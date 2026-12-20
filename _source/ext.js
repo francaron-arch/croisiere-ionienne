@@ -47,11 +47,12 @@ const now=()=>Date.now();
 
 /* ---------- clé d'équipage, stockage ---------- */
 const QS=new URLSearchParams(location.hash.slice(1));
-let TK=QS.get("k")||LS.get("ion27:k"),SKC=QS.get("s")||LS.get("ion27:s:"+(QS.get("k")||LS.get("ion27:k")));
+const VK=QS.get("v")&&!QS.get("k")?QS.get("v"):null,VIS=!!VK;
+let TK=VIS?null:(QS.get("k")||LS.get("ion27:k")),SKC=QS.get("s")||LS.get("ion27:s:"+(QS.get("k")||LS.get("ion27:k")));
 if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get("s"))}
 let ST=null,UID=null,ME=TK?LS.get("ion27:me:"+TK):null,ISSK=TK?LS.get("ion27:sk:"+TK)==="1":false;
 const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,mode:""};
-const DATA={crew:[],bring:[],shop:[],polls:[],exp:[],ideas:[]};
+const DATA={crew:[],bring:[],shop:[],polls:[],exp:[],ideas:[],docs:[],news:[],conf:[]};
 const crewLink=()=>location.origin+location.pathname+"#k="+TK;
 const skLink=()=>crewLink()+"&s="+SKC;
 
@@ -74,6 +75,7 @@ function makeLocal(K){
   return S}
 
 async function initStore(){
+  if(VIS){initVisitor();return}
   if(!TK){SYNC.ready=true;renderCrew();return}
   const cfg=window.FIREBASE_CONFIG;
   if(cfg&&cfg.apiKey&&!new URLSearchParams(location.search).has("local")){
@@ -86,9 +88,9 @@ async function initStore(){
   const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;cb(list);updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
     const d=Math.min(60000,(delay||2000)*2);clearTimeout(RETRY[c]);RETRY[c]=setTimeout(()=>fix(c,cb,d),d);RETRY[c+"_f"]=()=>fix(c,cb,2000)})}catch(e){console.warn(e)}};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
-  fix("prog",l=>{PROG=Object.fromEntries(l.map(d=>{const{id,...r}=d;return[id,r]}));schedRefresh()});
-  fix("days",l=>{DAYO=Object.fromEntries(l.map(d=>{const{id,...r}=d;return[id,r]}));schedRefresh()});
-  ["crew","bring","shop","polls","exp","ideas"].forEach(c=>fix(c,l=>{DATA[c]=l;schedCrew();if(c==="ideas"&&S.vb)draw()}));
+  fix("prog",l=>{PROG=Object.fromEntries(l.map(d=>{const{id,...r}=d;return[id,r]}));schedRefresh();schedPub()});
+  fix("days",l=>{DAYO=Object.fromEntries(l.map(d=>{const{id,...r}=d;return[id,r]}));schedRefresh();schedPub()});
+  ["crew","bring","shop","polls","exp","ideas","docs","news","conf"].forEach(c=>fix(c,l=>{DATA[c]=l;schedCrew();if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   if(SKC&&!ISSK)claimSkipper();else if(!ISSK&&ST.isDevice)ST.isDevice().then(v=>{if(v)setSk(true)}).catch(()=>{});
   renderCrew();updDot()}
@@ -131,7 +133,7 @@ const mName=id=>{const m=DATA.crew.find(x=>x.id===id);return m?m.name:(id==="ski
 const mCol=id=>{const i=members().findIndex(x=>x.id===id);return AVC[(i<0?0:i)%AVC.length]};
 const av=id=>'<span class="av" style="background:'+mCol(id)+'">'+esc((mName(id)||"?").slice(0,1).toUpperCase())+'</span>';
 let afterWho=null;
-function needMe(cb){if(ME&&DATA.crew.some(m=>m.id===ME)){cb();return}afterWho=cb;openWho()}
+function needMe(cb){if(VIS){toast("Lecture seule : mode visiteur");return}if(ME&&DATA.crew.some(m=>m.id===ME)){cb();return}afterWho=cb;openWho()}
 function openWho(){const ms=members();
   $("whoD").innerHTML='<h2>Bienvenue à bord !</h2><p>'+(ms.length?'Tu es qui ? Touche ton prénom ou ajoute-le.':'Ton prénom, pour que l\'équipage sache qui fait quoi.')+'</p>'+(ms.length?'<div class="namechips">'+ms.map(m=>'<button data-me="'+esc(m.id)+'">'+esc(m.name)+'</button>').join("")+'</div>':'')+
   '<form class="addf" id="whoF" style="margin-bottom:6px"><input name="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form><button class="btn s sm" id="whoX" style="margin-top:6px">Plus tard</button>';
@@ -148,14 +150,14 @@ function renderCrew(){
   const P=$("crewP");if(!P)return;
   const free=DATA.bring.filter(b=>!b.who).length,todo=DATA.shop.filter(s=>!s.done).length,toVote=ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length:DATA.polls.filter(p=>!p.closed).length;
   const nIdea=DATA.ideas.filter(i=>!i.prog&&ME&&!(i.likes&&i.likes[ME])&&i.by!==ME).length;
-  const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],shop:["Avitaillement",PHASE()==="prep"?0:todo],polls:["Votes",toVote],exp:["Caisse",0],crew:["Équipage",0]};
+  const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],shop:["Avitaillement",PHASE()==="prep"?0:todo],polls:["Votes",toVote],exp:["Caisse",0],docs:["Résas & infos",0],crew:["Équipage",0]};
   if(!CT)CT=tabOrder()[0];const tabs=tabOrder().map(k=>[k,TB[k][0],TB[k][1]]);
   $("crT").innerHTML='<button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂ Accueil</button>'+tabs.map(t=>'<button data-ct="'+t[0]+'" class="'+(CT===t[0]?"on":"")+'">'+t[1]+(t[2]?'<span class="cnt">'+t[2]+'</span>':'')+'</button>').join("");
   const ae=document.activeElement,keep=ae&&ae.closest&&ae.closest("#crB")&&ae.name?{n:ae.name,f:ae.form&&ae.form.dataset.f,v:ae.value}:null;
   let h="";
   if(!TK)h=noTrip();
   else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
-  else h=({ideas:tIdeas,bring:tBring,shop:tShop,polls:tPolls,exp:tExp,crew:tCrew})[CT]();
+  else h=({ideas:tIdeas,bring:tBring,shop:tShop,polls:tPolls,exp:tExp,docs:tDocs,crew:tCrew})[CT]();
   $("crB").innerHTML=h;
   if(keep){const el=$("crB").querySelector((keep.f?'form[data-f="'+keep.f+'"] ':'')+'[name="'+keep.n+'"]');if(el){el.value=keep.v;el.focus({preventScroll:true})}}
   updDot()}
@@ -239,7 +241,7 @@ let DEFERRED=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();
 
 /* ---------- mode skipper : édition ---------- */
 const PHK=()=>Object.keys(PH);
-const F_NAV=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand (ex. Me · 11:30)"],["pitch","En une phrase",2],["desc","Description",4],["moor","Mouillage & fonds",3],["serv","Sur place",2],["tip","Le bon plan",2],["warn","À vérifier",2]];
+const F_NAV=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand (ex. Me · 11:30)"],["pitch","En une phrase",2],["desc","Description",4],["moor","Mouillage & fonds",3],["serv","Sur place",2],["tip","Le bon plan",2],["warn","À vérifier",2],["navily","Lien Navily (https://www.navily.com/…)"]];
 const F_ACT=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand (ex. Me · 07:00)"],["dur","Durée"],["dist","Distance"],["dplus","Dénivelé"],["pitch","En une phrase",2],["desc","Description",4],["from","Départ",2],["need","À prévoir",2],["tip","Le bon plan",2],["warn","À vérifier",2]];
 const F_RESTO=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand (ex. Ma · 20:30)"],["pitch","En une phrase",2],["desc","Description",4],["from","Accès, réservation",2],["tip","Le bon plan",2],["warn","À vérifier",2]];
 let EDR=null;
@@ -263,7 +265,7 @@ function readEditor(){const f=$("edF"),fd=new FormData(f),o={...EDR.o};
   o.star=fd.get("star")?1:0;const ph=fd.get("ph");o.ph=ph==="url"?String(fd.get("phu")||"").trim():ph;o._day=fd.get("day");return o}
 function saveEditor(){const o=readEditor(),id=EDR.id||("u"+rid(8)),day=o._day;delete o._day;delete o.id;
   if(!o.name){toast("Il faut un nom");return}
-  const A=ACT_T.includes(o.type),keys=["type","name","short","when","pitch","desc","star","ph","la","lo",...(A?["dur","dist","dplus","lvl","from","need","near"]:["moor","serv"]),"tip","warn"];
+  const A=ACT_T.includes(o.type),keys=["type","name","short","when","pitch","desc","star","ph","la","lo",...(A?["dur","dist","dplus","lvl","from","need","near"]:["moor","serv","navily"]),"tip","warn"];
   const patch={};keys.forEach(k=>{if(o[k]!==undefined)patch[k]=o[k]});patch.day=A&&o.day==="long"?"long":day;
   if(!A&&patch.type!==(EDR.o.type))patch.type=o.type;
   ST.set("prog",id,patch,true);
@@ -332,7 +334,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
    ===================================================================== */
 const DEP=new Date(2027,7,21,14,15).getTime(),END=new Date(2027,7,28,21,0).getTime();
 function PHASE(){const t=Date.now(),q=new URLSearchParams(location.search).get("phase");if(q)return q;return t<DEP-10*864e5?"prep":t<DEP?"soon":t<END?"trip":"after"}
-function tabOrder(){const p=PHASE();return p==="prep"?["ideas","polls","bring","exp","shop","crew"]:p==="soon"?["shop","bring","polls","ideas","exp","crew"]:p==="trip"?["shop","exp","polls","ideas","bring","crew"]:["exp","ideas","polls","bring","shop","crew"]}
+function tabOrder(){const p=PHASE();return p==="prep"?["ideas","polls","docs","bring","exp","shop","crew"]:p==="soon"?["docs","shop","bring","polls","ideas","exp","crew"]:p==="trip"?["shop","exp","docs","polls","ideas","bring","crew"]:["exp","docs","ideas","polls","bring","shop","crew"]}
 IC.fork="M7 3v7M4.5 3v4a2.5 2.5 0 0 0 5 0V3M7 10v11M17 3c-2.2 0-3.5 2.3-3.5 5.5V13H17v8M17 3v18";
 TY.resto={l:"Resto & bar",i:"fork"};
 const ICAT={mouillage:["⚓","Mouillage","nuit"],plage:["🏖️","Plage, bain","bain"],resto:["🍽️","Resto","resto"],bar:["🍹","Bar, apéro","resto"],rando:["🥾","Balade, rando","rando"],visite:["🏛️","À visiter","visite"],autre:["✨","Autre","visite"]};
@@ -441,5 +443,189 @@ function updCrewBtn(){const b=$("goCrew");if(!b||!TK)return;const p=PHASE();if(p
   const v=ME?DATA.polls.filter(x=>!x.closed&&!(x.votes&&x.votes[ME]!=null)).length:0,i=ME?DATA.ideas.filter(x=>!x.prog&&x.by!==ME&&!(x.likes&&x.likes[ME])).length:0,n=v+i;
   b.innerHTML='Préparer ensemble'+(n?' <span class="cnt">'+n+'</span>':'');b.setAttribute("aria-label","Préparer ensemble"+(n?", "+n+" nouveautés":""))}
 const _rc=renderCrew;renderCrew=function(){_rc();updCrewBtn()};
+
+/* =====================================================================
+   Navily, météo, mode visiteur, annonces, résas, recherche d'idées
+   ===================================================================== */
+const NAVILY={ligia:"port/ligia-fishing-shelter/24985",skorpios:"mouillage/nsis-skorpios/17701",grotte:"mouillage/papanikolis/30179",abelike:"mouillage/abelake-bay/18128",
+  kalamos:"port/kalamos-marina/1450",portLeone:"mouillage/port-leone-kalamos/66092",kastos:"port/kastos-marina/1451",atokos:"mouillage/atoko-one-house-bay/18344",
+  kioni:"port/kioni/20640",gidaki:"mouillage/gidaki-beach/27275",vathyIth:"port/ithaka-citykai/4788",sarakiniko:"mouillage/sarakiniko-beach/42746",
+  afales:"mouillage/afales-beach/51180",foki:"mouillage/foki-beach/31751",agiaEfi:"port/agia-effimia/22678",vassiliki:"port/vasiliki-marina/1438",
+  pk:"mouillage/katziki/42867",egremni:"mouillage/egremni-beach/20394"};
+const NAVILY_REG="https://www.navily.com/fr/region/lonian-islands/10520";
+const gmaps=(q,la,lo)=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q+(la!=null?" @"+la.toFixed(5)+","+lo.toFixed(5):""));
+const windy=(la,lo)=>"https://www.windy.com/"+la.toFixed(3)+"/"+lo.toFixed(3)+"?"+la.toFixed(3)+","+lo.toFixed(3)+",11";
+function navilyUrl(o){if(o.navily&&/^https:\/\//.test(o.navily))return o.navily;const p=NAVILY[o.id];return p?"https://www.navily.com/fr/"+p:null}
+function navBtns(o){if(isAct(o))return"";const u=navilyUrl(o);
+  return'<div class="extl">'+(u?'<a class="btn s sm" href="'+esc(u)+'" target="_blank" rel="noopener">⚓ Fiche Navily ↗</a>':'<a class="btn s sm" href="'+NAVILY_REG+'" target="_blank" rel="noopener">⚓ Chercher dans Navily ↗</a>')+
+  '<a class="btn s sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">🌬️ Vent ici (Windy) ↗</a><button class="btn s sm" data-meteo="'+esc(o.id)+'">⛅ Météo</button></div>'}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-meteo]");if(!b)return;e.preventDefault();MET.at=b.dataset.meteo;closeSheet();openInfo("meteo")});
+
+/* ---------- météo skipper (Open-Meteo) ---------- */
+const MET={at:null,cache:{},busy:false};
+const DIRS=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSO","SO","OSO","O","ONO","NO","NNO"];
+const dirTxt=d=>d==null?"–":DIRS[Math.round(d/22.5)%16];
+const BFT=[1,4,7,11,17,22,28,34,41,48,56,64];
+const bft=kn=>{let i=0;while(i<BFT.length&&kn>=BFT[i])i++;return i};
+const bftCol=b=>["#9fd8e8","#9fd8e8","#7cc9a4","#5bbf6a","#b7cf3b","#f2c12e","#f28c28","#e4572e","#c62f4b","#9b2c8f","#6b2a8f","#4a1d6e","#2b0f45"][b];
+const WMO=c=>c==null?"":c<=1?"☀️":c<=2?"🌤️":c===3?"☁️":c<=48?"🌫️":c<=67?"🌧️":c<=77?"🌨️":c<=82?"🌦️":"⛈️";
+function metSpots(){const L=[],seen=new Set();DAYS.forEach(d=>{if(d.id==="s28")return;d.stops.forEach(id=>{const o=BY[id];if(o&&!seen.has(id)&&["nuit","port","base"].includes(o.type)){seen.add(id);L.push([id,d.d+" · "+o.short])}})});return L}
+function defMetSpot(){const t=PHASE()==="trip"&&todayDay();const d=t&&DAY[t];if(d&&d.night&&BY[d.night])return d.night;return"abelike"}
+async function getMet(o){const key=o.id,c=MET.cache[key];if(c&&Date.now()-c.t<30*60e3)return c;
+  const q="latitude="+o.la.toFixed(3)+"&longitude="+o.lo.toFixed(3)+"&timezone=Europe%2FAthens&forecast_days=7";
+  const [a,m]=await Promise.all([
+    fetch("https://api.open-meteo.com/v1/forecast?"+q+"&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kn").then(r=>r.ok?r.json():Promise.reject(new Error("météo "+r.status))),
+    fetch("https://marine-api.open-meteo.com/v1/marine?"+q+"&hourly=wave_height,wave_direction,wave_period,sea_surface_temperature&cell_selection=sea").then(r=>r.ok?r.json():null).catch(()=>null)]);
+  const res={t:Date.now(),a,m};MET.cache[key]=res;LS.set("ion27:met:"+key,JSON.stringify(res));return res}
+function renderMeteo(){const P=$("meteoP");if(!P)return;
+  if(!MET.at||!BY[MET.at])MET.at=defMetSpot();const o=BY[MET.at];
+  const spots=metSpots();if(!spots.some(s=>s[0]===MET.at))spots.unshift([MET.at,o.short]);
+  const phase=PHASE();
+  let h='<h2>Météo skipper</h2><p>Vent, rafales et mer pour les 7 prochains jours, au mouillage choisi. Données Open-Meteo (modèles ECMWF, ICON…), à recouper avant de partir.</p>';
+  if(phase==="prep"||phase==="soon")h+='<div class="note">On est loin du départ : ce sont les prévisions <b>d\'aujourd\'hui</b>, pour prendre la main. Le vrai suivi commence une semaine avant. En août, comptez sur le Maistro : nord-ouest 10 à 20 nœuds l\'après-midi, calme le matin, mer à 25–26 °C.</div>';
+  h+='<label class="metsel">Où<select id="metSel">'+spots.map(s=>'<option value="'+s[0]+'"'+(s[0]===MET.at?" selected":"")+'>'+esc(s[1])+'</option>').join("")+'</select></label>';
+  h+='<div class="extl"><a class="btn s sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">Windy ↗</a><a class="btn s sm" href="https://poseidon.hcmr.gr/" target="_blank" rel="noopener">Poseidon (HCMR) ↗</a><a class="btn s sm" href="https://www.meteo.gr/" target="_blank" rel="noopener">meteo.gr ↗</a></div>';
+  h+='<div id="metB"><p class="hint2">Chargement…</p></div>';
+  h+='<h3>Lire le tableau</h3><ul class="bl"><li><b>Vent</b> en nœuds, avec la direction d\'où il vient. La couleur suit l\'échelle de Beaufort : vert jusqu\'à force 4, orange à partir de 6.</li><li><b>Rafales</b> : au-delà de 25 nœuds, on prend un ris et on choisit un mouillage abrité.</li><li><b>Mer</b> : hauteur des vagues en mètres. Au-dessus de 1 m, les côtes exposées au nord-ouest (Porto Katsiki, Egremni) sont à éviter l\'après-midi.</li></ul>';
+  P.innerHTML=h;
+  const cached=LS.get("ion27:met:"+o.id);if(cached&&!MET.cache[o.id]){try{MET.cache[o.id]=JSON.parse(cached);MET.cache[o.id].t=0}catch(_){}}
+  if(MET.cache[o.id])drawMet(MET.cache[o.id],true);
+  getMet(o).then(r=>{if(MET.at===o.id)drawMet(r)}).catch(e=>{console.warn("meteo",e);const b=$("metB");if(b&&!MET.cache[o.id])b.innerHTML='<div class="note">Prévisions indisponibles pour l\'instant ('+esc(e.message||e)+'). Il faut du réseau.</div>';else if(b)b.insertAdjacentHTML("afterbegin",'<p class="hint2">Hors ligne : dernières prévisions reçues.</p>')})}
+function drawMet(r,stale){const b=$("metB");if(!b||!r||!r.a||!r.a.hourly)return;const H=r.a.hourly,M0=r.m&&r.m.hourly,M=M0&&M0.time&&M0.wave_height&&M0.sea_surface_temperature?M0:null,mi={};
+  if(M)M.time.forEach((t,i)=>mi[t]=i);
+  const days={};H.time.forEach((t,i)=>{const d=t.slice(0,10),hr=+t.slice(11,13);(days[d]=days[d]||[]).push(i)});
+  const fmtD=d=>new Date(d+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+  let h=stale?'<p class="hint2">Dernières prévisions gardées sur l\'appareil, mise à jour en cours…</p>':'';
+  Object.keys(days).forEach(d=>{const ix=days[d];
+    const mx=Math.max(...ix.map(i=>H.wind_speed_10m[i]||0)),gx=Math.max(...ix.map(i=>H.wind_gusts_10m[i]||0));
+    const wv=M?Math.max(...ix.map(i=>{const j=mi[H.time[i]];return j!=null&&M.wave_height[j]!=null?M.wave_height[j]:0})):null;
+    const sst=M?ix.map(i=>{const j=mi[H.time[i]];return j!=null?M.sea_surface_temperature[j]:null}).filter(x=>x!=null):[];
+    h+='<div class="metd"><div class="metdh"><b>'+esc(fmtD(d))+'</b><span>Vent max '+Math.round(mx)+' nds · rafales '+Math.round(gx)+(wv!=null?' · mer '+wv.toFixed(1)+' m':'')+(sst.length?' · eau '+Math.round(sst[0])+' °C':'')+'</span></div><div class="metr">';
+    ix.filter(i=>{const hr=+H.time[i].slice(11,13);return hr>=6&&hr<=21&&hr%3===0}).forEach(i=>{const kn=H.wind_speed_10m[i],g=H.wind_gusts_10m[i],dir=H.wind_direction_10m[i],bf=bft(kn||0),j=mi[H.time[i]],w=M&&j!=null?M.wave_height[j]:null;
+      h+='<div class="meth"><time>'+H.time[i].slice(11,13)+' h</time><span class="wx">'+WMO(H.weather_code[i])+'</span><span class="wd" style="background:'+bftCol(bf)+'"><i style="transform:rotate('+((dir||0)+180)+'deg)">↑</i>'+Math.round(kn||0)+'</span><small>'+dirTxt(dir)+' · '+Math.round(g||0)+'</small>'+(w!=null?'<small>🌊 '+w.toFixed(1)+' m</small>':'')+'<small>'+Math.round(H.temperature_2m[i])+'°'+(H.precipitation_probability[i]>30?' · 💧'+H.precipitation_probability[i]+'%':'')+'</small></div>'});
+    h+='</div></div>'});
+  b.innerHTML=h}
+document.addEventListener("change",e=>{if(e.target.id==="metSel"){MET.at=e.target.value;renderMeteo()}});
+{const _st=setTab;setTab=function(t){_st(t);if(t==="meteo")renderMeteo()}}
+
+/* ---------- mode visiteur ---------- */
+let PUBV=null,pT=0;
+const visLink=v=>location.origin+location.pathname+"#v="+v;
+function pubConf(){return DATA.conf.find(c=>c.id==="pub")||null}
+function schedPub(){if(!ISSK||!ST||!ST.pubSet)return;clearTimeout(pT);pT=setTimeout(publishPub,5000)}
+function pubData(){return{prog:PROG,days:DAYO,ideas:DATA.ideas.filter(i=>i.la!=null).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",img:i.img||"",near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})),at:Date.now()}}
+async function publishPub(force){const c=pubConf();if(!c||!c.vk||c.off||!ST||!ST.pubSet)return false;
+  try{await ST.regSkipper();await ST.pubSet(c.vk,pubData());return true}catch(e){console.warn("pub",e);if(force)toast("Échec : mets d'abord à jour les règles Firebase");return false}}
+async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté à Firebase");return}
+  let c=pubConf();const vk=c&&c.vk&&!c.off?c.vk:rid(16);if(!c||c.vk!==vk||c.off)ST.set("conf","pub",{vk,off:false,at:now()});
+  DATA.conf=DATA.conf.filter(x=>x.id!=="pub").concat([{id:"pub",vk,off:false}]);
+  toast("Publication de la vitrine…");const ok=await publishPub(true);if(!ok)return;
+  shareLink(visLink(vk),"La croisière Ionienne 2027 (lecture seule)")}
+async function stopVisLink(){const c=pubConf();if(!c||!c.vk)return;if(!confirm("Couper le lien visiteur ? Ceux qui l'ont ne pourront plus voir l'appli."))return;
+  try{await ST.regSkipper();await ST.pubDel(c.vk)}catch(e){console.warn(e)}ST.set("conf","pub",{vk:null,off:true,at:now()});toast("Lien visiteur coupé")}
+async function initVisitor(){document.documentElement.classList.add("isVis");SYNC.mode="visiteur";SYNC.ready=true;
+  const apply=d=>{if(!d)return;PROG=d.prog||{};DAYO=d.days||{};DATA.ideas=(d.ideas||[]).map(i=>({...i,likes:{}}));PUBV=d;schedRefresh();if(S.vb)draw()};
+  try{const c=LS.get("ion27:pub:"+VK);if(c)apply(JSON.parse(c))}catch(_){}
+  const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey)return;
+  try{const m=await import("./fb.js");const d=await m.readPub(cfg,VK,window.FIREBASE_EMU||null);
+    if(!d){toast("Ce lien visiteur n'est plus actif");return}LS.set("ion27:pub:"+VK,JSON.stringify(d));apply(d)}
+  catch(e){console.warn("visiteur",e);if(!PUBV)toast("Pas de réseau : programme d'origine affiché")}}
+if(VIS){document.documentElement.classList.add("isVis");const k=$("newsS");if(k)k.innerHTML='<span class="kick visb">👀 Aperçu en lecture seule</span> '}
+
+/* ---------- annonces du skipper ---------- */
+function newsList(){return DATA.news.slice().sort((a,b)=>(b.at||0)-(a.at||0))}
+function showNews(){const el=$("newsS");if(!el)return;const n=newsList()[0],seen=+(LS.get("ion27:news:"+TK)||0);
+  if(!n||n.at<=seen||Date.now()-n.at>30*864e5){el.innerHTML="";return}
+  el.innerHTML='<div class="newsb"><b>📣 Le skipper</b><p>'+esc(n.t)+'</p><button data-newsok="'+n.at+'">OK, vu</button></div>'}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-newsok]");if(!b)return;LS.set("ion27:news:"+TK,b.dataset.newsok);showNews()});
+function newsBlock(){const L=newsList().slice(0,5);let h='';
+  if(ISSK)h+='<h3>Annonce à l\'équipage</h3><p class="hint2">Ton message s\'affiche sur l\'accueil de chacun, jusqu\'à ce qu\'il le marque comme vu.</p><form class="frm" data-f="news"><textarea name="t" rows="3" maxlength="400" required placeholder="Ex. Pensez à prendre l\'assurance annulation avant le 15 mars"></textarea><div class="acts"><button class="btn">📣 Publier l\'annonce</button></div></form>';
+  if(L.length)h+=(ISSK?'':'<h3>Annonces du skipper</h3>')+'<ul class="lst">'+L.map(n=>'<li><div class="tx"><b>'+esc(n.t)+'</b><span>'+new Date(n.at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+'</span></div>'+(ISSK?'<button class="btn d sm" data-a2="delN" data-id="'+n.id+'">Retirer</button>':'')+'</li>').join("")+'</ul>';
+  return h}
+function visBlock(){if(!ISSK)return"";const c=pubConf(),on=c&&c.vk&&!c.off;
+  return'<h3>Lien visiteur (lecture seule)</h3><p class="hint2">Pour montrer l\'appli à d\'autres : ils voient la carte, le programme, les fiches, la météo et les idées (sans les prénoms), mais ni l\'équipage, ni les votes, ni la caisse, ni les résas, et ils ne peuvent rien modifier. La vitrine se met à jour toute seule quand tu modifies le programme.</p><div class="pa"><button class="btn" data-a2="vis">'+(on?"Partager le lien visiteur":"Créer le lien visiteur")+'</button>'+(on?'<button class="btn d sm" data-a2="visOff">Couper le lien</button>':'')+'</div>'}
+{const _tc=tCrew;tCrew=function(){const h=_tc(),i=h.indexOf('<h3>Inviter</h3>');const add=newsBlock()+visBlock();return i<0?h+add:h.slice(0,i)+add+h.slice(i)}}
+
+/* ---------- résas & infos pratiques ---------- */
+const DCAT={vol:["✈️","Vol"],taxi:["🚕","Taxi, transfert"],loc:["🚗","Location"],hotel:["🏨","Hébergement"],bateau:["⛵","Bateau"],autre:["📄","Autre"]};
+let DOCE=null;
+function tDocs(){const ms=members(),L=DATA.docs.slice().sort((a,b)=>String(a.when||"~").localeCompare(String(b.when||"~"))||(a.at||0)-(b.at||0));
+  let h='<h2>Résas & infos pratiques</h2><p class="hint2">Vols, taxis, location, hébergement : les infos utiles au même endroit, visibles par tout l\'équipage et gardées hors ligne.</p><div class="note">Pas de numéro de passeport, de carte bancaire ni de mot de passe ici : tout l\'équipage voit cette liste.</div>';
+  const e=DOCE||{};
+  h+='<h3>'+(e.id?"Modifier":"Ajouter une info")+'</h3><form class="frm" data-f="doc"><div class="r2"><label>Type<select name="cat">'+Object.keys(DCAT).map(k=>'<option value="'+k+'"'+((e.cat||"vol")===k?" selected":"")+'>'+DCAT[k][0]+' '+DCAT[k][1]+'</option>').join("")+'</select></label><label>Pour qui<select name="who"><option value="">Tout le monde</option>'+ms.map(m=>'<option value="'+esc(m.id)+'"'+(e.who===m.id?" selected":"")+'>'+esc(m.name)+'</option>').join("")+'</select></label></div>'+
+    '<label>Quoi<input name="t" maxlength="80" required value="'+esc(e.t||"")+'" placeholder="Ex. Vol Transavia TO 4220 Orly → Préveza"></label>'+
+    '<div class="r2"><label>Quand<input name="when" type="datetime-local" value="'+esc(e.when||"")+'"></label><label>N° de réservation<input name="ref" maxlength="40" value="'+esc(e.ref||"")+'"></label></div>'+
+    '<div class="r2"><label>Téléphone<input name="tel" inputmode="tel" maxlength="30" value="'+esc(e.tel||"")+'" placeholder="+30 …"></label><label>Lien<input name="url" inputmode="url" value="'+esc(e.url||"")+'" placeholder="https://…"></label></div>'+
+    '<label>Note<textarea name="note" rows="2" maxlength="400" placeholder="Terminal, point de rendez-vous, bagages…">'+esc(e.note||"")+'</textarea></label>'+
+    '<div class="acts">'+(e.id?'<button type="button" class="btn s" data-a2="docX">Annuler</button>':'')+'<button class="btn">'+(e.id?"Enregistrer":"Ajouter")+'</button></div></form>';
+  if(L.length){h+='<h3>Ce qui est noté</h3><ul class="lst docs">'+L.map(d=>{const c=DCAT[d.cat]||DCAT.autre,can=ISSK||d.by===ME,w=d.when?new Date(d.when):null;
+    return'<li><span class="ib2">'+c[0]+'</span><div class="tx"><b>'+esc(d.t)+'</b><span>'+esc([w&&!isNaN(w)?w.toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"",d.who?"pour "+mName(d.who):"tout le monde",d.ref?"réf. "+d.ref:""].filter(Boolean).join(" · "))+'</span>'+(d.note?'<span>'+esc(d.note)+'</span>':'')+
+    '<span class="dl">'+(d.tel?'<a href="tel:'+esc(d.tel.replace(/[^\d+]/g,""))+'">📞 '+esc(d.tel)+'</a>':'')+(d.url&&/^https:\/\//.test(d.url)?'<a href="'+esc(d.url)+'" target="_blank" rel="noopener">Lien ↗</a>':'')+(d.by?'<em>ajouté par '+esc(mName(d.by))+'</em>':'')+'</span></div>'+
+    (can?'<div class="pa"><button class="btn s sm" data-a2="docE" data-id="'+d.id+'">Modifier</button><button class="btn d sm" data-a2="docD" data-id="'+d.id+'">Suppr.</button></div>':'')+'</li>'}).join("")+'</ul>'}
+  else h+='<div class="empty">Rien pour l\'instant. Commence par ton vol !</div>';
+  return h}
+
+/* actions supplémentaires de l'espace équipage */
+$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a2]");if(!t)return;e.stopImmediatePropagation();const a=t.dataset.a2,id=t.dataset.id;
+  if(a==="vis")makeVisLink();else if(a==="visOff")stopVisLink();
+  else if(a==="delN"){if(confirm("Retirer cette annonce ?"))ST.del("news",id)}
+  else if(a==="docE"){DOCE={...DATA.docs.find(d=>d.id===id)};renderCrew();$("crewP").scrollTop=0}
+  else if(a==="docX"){DOCE=null;renderCrew()}
+  else if(a==="docD"){if(confirm("Supprimer cette info ?"))ST.del("docs",id)}
+  else if(a==="explore")openExplore(t.dataset.near||"")},true);
+$("crewP").addEventListener("submit",e=>{const f=e.target,k=f.dataset.f;if(k!=="news"&&k!=="doc")return;e.preventDefault();e.stopImmediatePropagation();const fd=new FormData(f);
+  if(k==="news"){const t=String(fd.get("t")||"").trim();if(!t)return;ST.add("news",{t,by:ME||"skipper",at:now()});f.reset();toast("Annonce publiée");return}
+  needMe(()=>{const g=n=>String(fd.get(n)||"").trim();let url=g("url");if(url&&!/^https:\/\//.test(url))url="https://"+url.replace(/^https?:\/\//,"");
+    const d={cat:g("cat")||"autre",who:g("who"),t:g("t"),when:g("when"),ref:g("ref"),tel:g("tel"),url,note:g("note")};if(!d.t){toast("Donne un titre");return}
+    if(DOCE&&DOCE.id)ST.set("docs",DOCE.id,d,true);else ST.add("docs",{...d,by:ME,at:now()});DOCE=null;toast("Enregistré");renderCrew()})},true);
+
+/* ---------- banque d'idées : recherche OpenStreetMap + Wikipédia ---------- */
+const BOX="20.40,38.95,21.10,38.20";
+const XCAT={resto:["🍽️ Restos","restaurant"],bar:["🍹 Bars & cafés","bar"],plage:["🏖️ Plages","beach"],voir:["🏛️ À voir","wiki"]};
+let XP={near:"",cat:"resto",q:"",res:[],busy:false,err:""};
+function osmCat(r){const c=r.category||r.class,t=r.type;if(c==="amenity"&&/restaurant|fast_food|taverna/.test(t))return"resto";if(c==="amenity"&&/bar|pub|cafe|ice_cream/.test(t))return"bar";if(t==="beach"||c==="natural"&&/beach|bay/.test(t))return t==="bay"?"mouillage":"plage";if(c==="historic"||t==="museum"||t==="attraction"||t==="viewpoint"||c==="tourism")return"visite";if(t==="peak"||c==="leisure")return"rando";return"autre"}
+async function nomi(q,box){const u="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&extratags=1&accept-language=fr&bounded=1&viewbox="+box+"&q="+encodeURIComponent(q);
+  const r=await fetch(u);if(!r.ok)throw new Error("OpenStreetMap "+r.status);const L=await r.json();
+  return L.map(x=>({src:"osm",t:(x.namedetails&&x.namedetails.name)||x.name||String(x.display_name||"").split(",")[0],sub:String(x.display_name||"").split(",").slice(1,3).join(",").trim(),la:+x.lat,lo:+x.lon,cat:osmCat(x),web:x.extratags&&(x.extratags.website||x.extratags["contact:website"])||"",wp:x.extratags&&x.extratags.wikipedia||"",img:x.extratags&&/^https:\/\/upload\.wikimedia\.org\//.test(x.extratags.image||"")?x.extratags.image:""})).filter(x=>x.t)}
+async function wikiNear(la,lo,lang){const u="https://"+lang+".wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord="+la+"%7C"+lo+"&ggsradius=10000&ggslimit=20&prop=pageimages%7Cextracts%7Ccoordinates%7Cinfo&inprop=url&piprop=thumbnail&pithumbsize=640&exintro=1&explaintext=1&exsentences=2&exlimit=20";
+  const r=await fetch(u);if(!r.ok)throw new Error("Wikipédia "+r.status);const j=await r.json();const P=j.query&&j.query.pages?Object.values(j.query.pages):[];
+  return P.filter(p=>p.coordinates).map(p=>({src:"wiki",t:p.title,sub:"Wikipédia",note:p.extract||"",la:p.coordinates[0].lat,lo:p.coordinates[0].lon,cat:"visite",url:p.fullurl,img:p.thumbnail&&p.thumbnail.source||""}))}
+async function wikiSum(tag){const m=/^([a-z-]+):(.+)$/.exec(tag||"");if(!m)return null;try{const r=await fetch("https://"+m[1]+".wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(m[2].replace(/ /g,"_")));if(!r.ok)return null;const j=await r.json();return{note:j.extract||"",img:j.thumbnail&&j.thumbnail.source||"",url:j.content_urls&&j.content_urls.desktop&&j.content_urls.desktop.page||""}}catch(_){return null}}
+function openExplore(near){XP={near:near||XP.near||defMetSpot(),cat:XP.cat||"resto",q:"",res:[],busy:false,err:""};S.editing=false;closeCrew();renderExplore();runExplore()}
+function renderExplore(){const stops=STOPS.filter(s=>s.day!=="long"||true).slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
+  let h='<div class="edh"><h2>Chercher des idées</h2><p>Restos, bars, plages et lieux à voir, d\'après OpenStreetMap et Wikipédia. Touche « Proposer » pour l\'ajouter aux idées de l\'équipage, qui pourra voter.</p></div><div class="edb">';
+  h+='<form class="addf" id="xpF"><input name="q" value="'+esc(XP.q)+'" placeholder="Un nom : taverne, plage, village…" autocomplete="off"><button class="btn">🔎</button></form>';
+  h+='<div class="xpc"><label>Autour de<select id="xpNear">'+stops.map(s=>'<option value="'+s.id+'"'+(s.id===XP.near?" selected":"")+'>'+esc(s.short)+'</option>').join("")+'</select></label></div>';
+  h+='<div class="tg2 xpcat">'+Object.keys(XCAT).map(k=>'<button type="button" class="'+(XP.cat===k&&!XP.q?"on":"")+'" data-xc="'+k+'">'+XCAT[k][0]+'</button>').join("")+'</div>';
+  if(XP.busy)h+='<p class="hint2">Recherche…</p>';else if(XP.err)h+='<div class="note">'+esc(XP.err)+'</div>';
+  else if(!XP.res.length)h+='<div class="empty">Rien trouvé ici. Essaie une autre escale ou un nom.</div>';
+  else h+='<div class="xpl">'+XP.res.map((r,i)=>{const c=ICAT[r.cat]||ICAT.autre,dup=DATA.ideas.some(x=>x.t.toLowerCase()===r.t.toLowerCase());
+    return'<div class="xpi">'+(r.img?'<img src="'+esc(r.img)+'" alt="" loading="lazy">':'<span class="xpe">'+c[0]+'</span>')+'<div><b>'+esc(r.t)+'</b><span>'+esc([c[1],r.sub].filter(Boolean).join(" · "))+'</span>'+(r.note?'<p>'+esc(r.note)+'</p>':'')+
+    '<div class="pa"><button class="btn sm" data-xi="'+i+'"'+(dup?' disabled':'')+'>'+(dup?"Déjà proposé":"💡 Proposer")+'</button><a class="btn s sm" href="'+esc(gmaps(r.t,r.la,r.lo))+'" target="_blank" rel="noopener">Google Maps ↗</a>'+(r.url?'<a class="btn s sm" href="'+esc(r.url)+'" target="_blank" rel="noopener">Wikipédia ↗</a>':'')+'</div></div></div>'}).join("")+'</div>';
+  h+='<p class="hint2">Photos et avis : bouton Google Maps. Données © contributeurs OpenStreetMap, textes et photos Wikipédia / Wikimedia Commons.</p><div class="acts"><button type="button" class="btn s" data-xx>Fermer</button></div></div>';
+  $("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on")}
+let xpLast=0;
+async function runExplore(){const o=BY[XP.near];if(!o&&!XP.q)return;XP.busy=true;XP.err="";renderExplore();
+  const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));xpLast=Date.now();
+  try{let R;const d=0.05,box=o?(o.lo-d)+","+(o.la+d)+","+(o.lo+d)+","+(o.la-d):BOX;
+    if(XP.q)R=await nomi(XP.q,BOX);
+    else if(XP.cat==="voir"){R=await wikiNear(o.la,o.lo,"fr");if(R.length<4)R=R.concat((await wikiNear(o.la,o.lo,"en")).filter(x=>!R.some(y=>Math.abs(y.la-x.la)<1e-3&&Math.abs(y.lo-x.lo)<1e-3)))}
+    else{R=await nomi(XCAT[XP.cat][1],box);if(XP.cat==="bar"){await new Promise(r=>setTimeout(r,1100));R=R.concat(await nomi("cafe",box))}}
+    if(o)R.sort((a,b)=>hav([o.la,o.lo],[a.la,a.lo])-hav([o.la,o.lo],[b.la,b.lo]));
+    XP.res=R.slice(0,25)}catch(e){XP.err="Recherche impossible pour l'instant ("+(e.message||e)+"). Il faut du réseau."}
+  XP.busy=false;if($("xpF"))renderExplore()}
+async function pickExplore(r){let x={...r};if(r.wp&&(!r.img||!r.note)){const w=await wikiSum(r.wp);if(w)x={...x,note:x.note||w.note,img:x.img||w.img,url:x.url||w.url}}
+  const near=XP.near&&BY[XP.near]&&hav([BY[XP.near].la,BY[XP.near].lo],[x.la,x.lo])<6?XP.near:"";
+  needMe(()=>ideaForm({t:x.t.slice(0,70),cat:x.cat,note:(x.note||"").slice(0,400),url:x.url||x.web||gmaps(x.t,x.la,x.lo),img:/^https:\/\//.test(x.img||"")?x.img:"",near,la:+x.la.toFixed(5),lo:+x.lo.toFixed(5)}))}
+$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-xc],[data-xi],[data-xx]");if(!t||!$("xpF"))return;e.stopImmediatePropagation();
+  if(t.dataset.xc){XP.cat=t.dataset.xc;XP.q="";runExplore()}else if(t.dataset.xi!=null){pickExplore(XP.res[+t.dataset.xi])}else closeSheet()},true);
+$("shB").addEventListener("submit",e=>{if(e.target.id!=="xpF")return;e.preventDefault();e.stopImmediatePropagation();XP.q=String(new FormData(e.target).get("q")||"").trim();runExplore()},true);
+$("shB").addEventListener("change",e=>{if(e.target.id==="xpNear"){XP.near=e.target.value;XP.q="";runExplore()}});
+{const _ti=tIdeas;tIdeas=function(){return _ti().replace('<div class="pa" style="margin:0 0 14px">','<div class="pa" style="margin:0 0 14px"><button class="btn" data-a2="explore">🔎 Chercher des idées</button>')}}
+{const _if=ideaForm;ideaForm=function(d){_if(d);const f=$("ideaF");if(f&&!d.id)f.insertAdjacentHTML("afterbegin",'<button type="button" class="btn s" data-a3="explore">🔎 Chercher un lieu (OpenStreetMap, Wikipédia)</button>')}}
+$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3]");if(!t)return;e.stopImmediatePropagation();const d=$("ideaF")?readIdea():{};openExplore(d.near||"")},true);
+{const _ih=ideasHere;ideasHere=function(o){const h=_ih(o);return h?h.replace('<h3 class="sec">Idées de l\'équipage ici</h3>','<h3 class="sec">Idées de l\'équipage ici</h3><div class="pa" style="margin:0 0 8px"><button class="btn s sm" data-a3n="'+o.id+'">🔎 Chercher des idées autour</button></div>'):h}}
+$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3n]");if(!t)return;e.stopImmediatePropagation();needMe(()=>openExplore(t.dataset.a3n))},true);
+if(TK&&!VIS)setTimeout(showNews,0);
 
 initStore();

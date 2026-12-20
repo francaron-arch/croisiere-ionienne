@@ -24,6 +24,19 @@ export async function makeFire(cfg,K,emu){
     del(c,id){bg(deleteDoc(dref(c,id)))},
     async createKey(code){try{await withTimeout(setDoc(dref("meta","skkey"),{code}),10000);return true}catch(e){return false}},
     async addDevice(code){await withTimeout(setDoc(dref("skdev",uid),{code}),10000);return true},
-    async isDevice(){try{const s=await getDoc(dref("skdev",uid));return s.exists()}catch(_){return false}}};
+    async isDevice(){try{const s=await getDoc(dref("skdev",uid));return s.exists()}catch(_){return false}},
+    async regSkipper(){await withTimeout(setDoc(doc(db,"skippers",uid),{k:K}),10000);return true},
+    async pubSet(v,data){await withTimeout(setDoc(doc(db,"pub",v),data),15000);return true},
+    async pubDel(v){await withTimeout(deleteDoc(doc(db,"pub",v)),10000);return true}};
   return S;
+}
+
+export async function readPub(cfg,v,emu){
+  const app=initializeApp(cfg,"pub");
+  let db;
+  try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}
+  catch(_){db=initializeFirestore(app,{})}
+  if(emu)connectFirestoreEmulator(db,emu.host,emu.fs);
+  const s=await withTimeout(getDoc(doc(db,"pub",v)),15000);
+  return s.exists()?s.data():null;
 }

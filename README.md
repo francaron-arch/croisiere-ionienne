@@ -4,7 +4,11 @@ Carnet de bord de la croisière en catamaran (Lefkada, 21–28 août 2027), en a
 
 - **Programme, carte et fiches** : marchent sans réseau une fois l'appli ouverte.
 - **Espace équipage** : qui apporte quoi, avitaillement, votes, caisse de bord. Partagé via Firebase (Firestore), accessible seulement avec le lien d'invitation.
-- **Mode skipper** : modification du programme, activé par le lien skipper.
+- **Mode skipper** : modification du programme, annonces à l'équipage, activé par le lien skipper.
+- **Lien visiteur** (`#v=…`) : vitrine en lecture seule (carte, programme, météo, idées sans prénoms), publiée par le skipper dans `pub/<clé>`.
+- **Météo** : Open-Meteo (vent, rafales, mer), liens Navily et Windy sur chaque fiche.
+- **Idées** : recherche OpenStreetMap (Nominatim) et Wikipédia, votes 👍.
+- **Résas & infos** : vols, taxis, locations partagés dans l'espace équipage.
 
 ## Fichiers
 
@@ -24,4 +28,4 @@ Les données de l'équipage sont rangées sous `trips/<clé du lien d'invitation
 
 ## Sources
 
-Le dossier `_source/` contient de quoi reconstruire l'appli (gabarit, scripts, données géographiques). Les clés du lien d'invitation et du lien skipper ne sont pas dans ce dépôt.
+Le dossier `_source/` contient (reconstruction : `python3 _source/scripts/build_repo.py --fb`, avec `firebase@11.10.0` et `esbuild` installés) de quoi reconstruire l'appli (gabarit, scripts, données géographiques). Les clés du lien d'invitation et du lien skipper ne sont pas dans ce dépôt.

@@ -1,8 +1,8 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
     match /trips/{k} {
-      function signed() { return request.auth != null; }
       function skipper() { return signed() && exists(/databases/$(database)/documents/trips/$(k)/skdev/$(request.auth.uid)); }
       match /meta/skkey {
         allow create: if signed() && request.resource.data.code is string && request.resource.data.code.size() >= 10;
@@ -16,9 +16,20 @@ service cloud.firestore {
       }
       match /prog/{id} { allow read: if signed(); allow write: if skipper(); }
       match /days/{id} { allow read: if signed(); allow write: if skipper(); }
+      match /news/{id} { allow read: if signed(); allow write: if skipper(); }
       match /{col}/{id} {
-        allow read, write: if signed() && col in ['crew', 'bring', 'shop', 'polls', 'exp'];
+        allow read, write: if signed() && !(col in ['meta', 'skdev', 'prog', 'days', 'news']);
       }
+    }
+    match /skippers/{uid} {
+      allow read: if signed() && request.auth.uid == uid;
+      allow create, update: if signed() && request.auth.uid == uid
+        && request.resource.data.k is string
+        && exists(/databases/$(database)/documents/trips/$(request.resource.data.k)/skdev/$(uid));
+    }
+    match /pub/{v} {
+      allow read: if true;
+      allow write: if signed() && exists(/databases/$(database)/documents/skippers/$(request.auth.uid));
     }
   }
 }
