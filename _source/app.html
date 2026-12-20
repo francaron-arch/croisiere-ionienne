@@ -762,7 +762,7 @@ cardsEl.addEventListener("click",e=>{
   const gg=e.target.closest("[data-go]");if(gg){const j=S.list.findIndex(x=>x.id===gg.dataset.go);if(j>=0){if(desk())activate(j);scrollToCard(j)}return}
   const op=e.target.closest("[data-open]");if(op){openSheet(op.dataset.open);return}
   const c=e.target.closest(".card");if(!c)return;const i=+c.dataset.i,it=S.list[i];
-  if(i!==S.act){if(desk())activate(i);else scrollToCard(i);return}
+  if(i!==S.act){if(desk())activate(i);else scrollToCard(i);if(it.k!=="st")return}
   if(it.k==="st")openSheet(it.id)});
 cardsEl.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowDown"){e.preventDefault();go(1)}else if(e.key==="ArrowLeft"||e.key==="ArrowUp"){e.preventDefault();go(-1)}});
 function go(n){const i=Math.max(0,Math.min(S.list.length-1,S.act+n));if(desk())activate(i);scrollToCard(i)}
