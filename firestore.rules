@@ -28,8 +28,18 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/trips/$(request.resource.data.k)/skdev/$(uid));
     }
     match /pub/{v} {
+      // La vitrine porte l'empreinte (SHA-256) de la clé du voyage : seul un skipper de CE voyage peut l'écrire.
+      function myk() { return get(/databases/$(database)/documents/skippers/$(request.auth.uid)).data.k; }
+      function mykh() { return hashing.sha256(myk()).toHexString().lower(); }
+      function isSk() {
+        return signed() && exists(/databases/$(database)/documents/skippers/$(request.auth.uid))
+          && exists(/databases/$(database)/documents/trips/$(myk())/skdev/$(request.auth.uid));
+      }
+      function mine() { return resource.data.get('kh', null) == null || resource.data.kh == mykh(); }
       allow read: if true;
-      allow write: if signed() && exists(/databases/$(database)/documents/skippers/$(request.auth.uid));
+      allow create: if isSk() && request.resource.data.kh == mykh();
+      allow update: if isSk() && mine() && request.resource.data.kh == mykh();
+      allow delete: if isSk() && mine();
     }
   }
 }

@@ -547,8 +547,10 @@ const visLink=v=>location.origin+location.pathname+"#v="+v;
 function pubConf(){return DATA.conf.find(c=>c.id==="pub")||null}
 function schedPub(){if(!ISSK||!ST||!ST.pubSet)return;clearTimeout(pT);pT=setTimeout(publishPub,5000)}
 function pubData(){return{prog:PROG,days:DAYO,ideas:DATA.ideas.filter(i=>i.la!=null).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",img:i.img||"",near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})),at:Date.now()}}
+/* empreinte de la clé du voyage : prouve aux règles Firebase que la vitrine appartient à ce voyage, sans révéler la clé */
+async function tripHash(){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(TK));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function publishPub(force){const c=pubConf();if(!c||!c.vk||c.off||!ST||!ST.pubSet)return false;
-  try{await ST.regSkipper();await ST.pubSet(c.vk,pubData());return true}catch(e){console.warn("pub",e);if(force)toast("Échec : mets d'abord à jour les règles Firebase");return false}}
+  try{await ST.regSkipper();await ST.pubSet(c.vk,{...pubData(),kh:await tripHash()});return true}catch(e){console.warn("pub",e);if(force)toast("Échec : mets d'abord à jour les règles Firebase");return false}}
 async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté à Firebase");return}
   let c=pubConf();const vk=c&&c.vk&&!c.off?c.vk:rid(16);if(!c||c.vk!==vk||c.off)ST.set("conf","pub",{vk,off:false,at:now()});
   DATA.conf=DATA.conf.filter(x=>x.id!=="pub").concat([{id:"pub",vk,off:false}]);
