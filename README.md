@@ -1,0 +1,23 @@
+# Croisière Ionienne 2027
+
+Carnet de bord de la croisière en catamaran (Lefkada, 21–28 août 2027), en appli web installable.
+
+- **Programme, carte et fiches** : marchent sans réseau une fois l'appli ouverte.
+- **Espace équipage** : qui apporte quoi, avitaillement, votes, caisse de bord. Partagé via Firebase (Firestore), accessible seulement avec le lien d'invitation.
+- **Mode skipper** : modification du programme, activé par le lien skipper.
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `index.html` | l'appli (carte, programme, équipage) |
+| `fb.js` | SDK Firebase (Firestore + connexion anonyme) |
+| `config.js` | configuration Firebase du projet (identifiants publics) |
+| `sw.js` | service worker : fonctionnement hors ligne |
+| `firestore.rules` | règles de sécurité à coller dans la console Firebase |
+
+## Règles de sécurité
+
+Console Firebase › Firestore Database › Règles › coller le contenu de `firestore.rules` › Publier.
+
+Les données de l'équipage sont rangées sous `trips/<clé du lien d'invitation>` : sans le lien, on ne peut ni les lire ni les lister. Seuls les appareils activés avec le lien skipper peuvent modifier le programme.
