@@ -680,4 +680,5 @@ $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3]");if(!
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3n]");if(!t)return;e.stopImmediatePropagation();needMe(()=>openExplore(t.dataset.a3n))},true);
 if(TK&&!VIS)setTimeout(showNews,0);
 
+{const v=$("spVer");if(v)v.textContent="v "+(window.APPV||"?")}
 initStore();
