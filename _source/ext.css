@@ -148,3 +148,9 @@
 .xpi b{display:block}.xpi span{font-size:13px;color:var(--muted)}.xpi p{margin:4px 0 0;font-size:13.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .xpi .pa{margin-top:6px}.xpi a.btn{text-decoration:none}
 #ideaF>[data-a3]{width:100%;margin-bottom:4px}
+.xpf{position:relative;margin:4px 0 12px}
+.xpf input{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:2px solid var(--turq);border-radius:14px;padding:12px 14px;min-height:50px}
+.xps{list-style:none;margin:6px 0 0;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--bg);box-shadow:var(--sh)}
+.xps button{display:grid;grid-template-columns:28px 1fr;gap:0 8px;width:100%;text-align:left;border:0;background:transparent;padding:9px 8px;border-radius:10px;cursor:pointer;font:inherit;color:var(--ink)}
+.xps button:hover,.xps button:focus{background:var(--panel)}
+.xps span{grid-row:span 2;font-size:20px;align-self:center}.xps small{color:var(--muted);font-size:12.5px}
