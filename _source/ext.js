@@ -615,7 +615,7 @@ $("crewP").addEventListener("submit",e=>{const f=e.target,k=f.dataset.f;if(k!=="
 /* ---------- banque d'idées : recherche OpenStreetMap + Wikipédia ---------- */
 const BOX="20.40,38.95,21.10,38.20";
 const XCAT={resto:["🍽️ Restos","restaurant"],bar:["🍹 Bars & cafés","bar"],plage:["🏖️ Plages","beach"],voir:["🏛️ À voir","wiki"]};
-let XP={near:"",cat:"resto",q:"",res:[],busy:false,err:""};
+let XP={near:"",cat:"resto",q:"",res:[],sug:[],busy:false,err:"",browse:false};
 function osmCat(r){const c=r.category||r.class,t=r.type;if(c==="amenity"&&/restaurant|fast_food|taverna/.test(t))return"resto";if(c==="amenity"&&/bar|pub|cafe|ice_cream/.test(t))return"bar";if(t==="beach"||c==="natural"&&/beach|bay/.test(t))return t==="bay"?"mouillage":"plage";if(c==="historic"||t==="museum"||t==="attraction"||t==="viewpoint"||c==="tourism")return"visite";if(t==="peak"||c==="leisure")return"rando";return"autre"}
 async function nomi(q,box){const u="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&extratags=1&accept-language=fr&bounded=1&viewbox="+box+"&q="+encodeURIComponent(q);
   const r=await fetch(u);if(!r.ok)throw new Error("OpenStreetMap "+r.status);const L=await r.json();
@@ -624,39 +624,56 @@ async function wikiNear(la,lo,lang){const u="https://"+lang+".wikipedia.org/w/ap
   const r=await fetch(u);if(!r.ok)throw new Error("Wikipédia "+r.status);const j=await r.json();const P=j.query&&j.query.pages?Object.values(j.query.pages):[];
   return P.filter(p=>p.coordinates).map(p=>({src:"wiki",t:p.title,sub:"Wikipédia",note:p.extract||"",la:p.coordinates[0].lat,lo:p.coordinates[0].lon,cat:"visite",url:p.fullurl,img:p.thumbnail&&p.thumbnail.source||""}))}
 async function wikiSum(tag){const m=/^([a-z-]+):(.+)$/.exec(tag||"");if(!m)return null;try{const r=await fetch("https://"+m[1]+".wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(m[2].replace(/ /g,"_")));if(!r.ok)return null;const j=await r.json();return{note:j.extract||"",img:j.thumbnail&&j.thumbnail.source||"",url:j.content_urls&&j.content_urls.desktop&&j.content_urls.desktop.page||""}}catch(_){return null}}
-function openExplore(near){XP={near:near||XP.near||defMetSpot(),cat:XP.cat||"resto",q:"",res:[],busy:false,err:""};S.editing=false;closeCrew();renderExplore();runExplore()}
-function renderExplore(){const stops=STOPS.filter(s=>s.day!=="long"||true).slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
-  let h='<div class="edh"><h2>Chercher des idées</h2><p>Restos, bars, plages et lieux à voir, d\'après OpenStreetMap et Wikipédia. Touche « Proposer » pour l\'ajouter aux idées de l\'équipage, qui pourra voter.</p></div><div class="edb">';
-  h+='<form class="addf" id="xpF"><input name="q" value="'+esc(XP.q)+'" placeholder="Un nom : taverne, plage, village…" autocomplete="off"><button class="btn">🔎</button></form>';
-  h+='<div class="xpc"><label>Autour de<select id="xpNear">'+stops.map(s=>'<option value="'+s.id+'"'+(s.id===XP.near?" selected":"")+'>'+esc(s.short)+'</option>').join("")+'</select></label></div>';
-  h+='<div class="tg2 xpcat">'+Object.keys(XCAT).map(k=>'<button type="button" class="'+(XP.cat===k&&!XP.q?"on":"")+'" data-xc="'+k+'">'+XCAT[k][0]+'</button>').join("")+'</div>';
-  if(XP.busy)h+='<p class="hint2">Recherche…</p>';else if(XP.err)h+='<div class="note">'+esc(XP.err)+'</div>';
-  else if(!XP.res.length)h+='<div class="empty">Rien trouvé ici. Essaie une autre escale ou un nom.</div>';
-  else h+='<div class="xpl">'+XP.res.map((r,i)=>{const c=ICAT[r.cat]||ICAT.autre,dup=DATA.ideas.some(x=>x.t.toLowerCase()===r.t.toLowerCase());
-    return'<div class="xpi">'+(r.img?'<img src="'+esc(r.img)+'" alt="" loading="lazy">':'<span class="xpe">'+c[0]+'</span>')+'<div><b>'+esc(r.t)+'</b><span>'+esc([c[1],r.sub].filter(Boolean).join(" · "))+'</span>'+(r.note?'<p>'+esc(r.note)+'</p>':'')+
-    '<div class="pa"><button class="btn sm" data-xi="'+i+'"'+(dup?' disabled':'')+'>'+(dup?"Déjà proposé":"💡 Proposer")+'</button><a class="btn s sm" href="'+esc(gmaps(r.t,r.la,r.lo))+'" target="_blank" rel="noopener">Google Maps ↗</a>'+(r.url?'<a class="btn s sm" href="'+esc(r.url)+'" target="_blank" rel="noopener">Wikipédia ↗</a>':'')+'</div></div></div>'}).join("")+'</div>';
+function nearStop(la,lo){let best=null,bd=1e9;STOPS.forEach(s=>{if(s.day==="long")return;const d=hav([s.la,s.lo],[la,lo]);if(d<bd){bd=d;best=s}});return best&&bd<8?best:null}
+function photonCat(p){return osmCat({category:p.osm_key,type:p.osm_value})}
+async function photon(q){const b=BOX.split(","),u="https://photon.komoot.io/api/?limit=10&lang=fr&bbox="+b[0]+","+b[3]+","+b[2]+","+b[1]+"&lat=38.6&lon=20.75&q="+encodeURIComponent(q);
+  const r=await fetch(u);if(!r.ok)throw new Error("recherche "+r.status);const j=await r.json();
+  return(j.features||[]).map(f=>{const p=f.properties||{},c=f.geometry&&f.geometry.coordinates||[];return{src:"osm",t:p.name||"",sub:[p.street,p.city||p.district||p.locality||p.county].filter(Boolean).join(", "),la:+c[1],lo:+c[0],cat:photonCat(p),web:p.extent?"":"",wp:""}}).filter(x=>x.t&&isFinite(x.la))}
+function openExplore(near){XP={near:near||"",cat:XP.cat||"resto",q:"",res:[],sug:[],busy:false,err:"",browse:!!near};S.editing=false;closeCrew();renderExplore();if(near)runExplore();setTimeout(()=>{const i=$("xpQ");if(i&&!near)i.focus()},120)}
+function xpItem(r,i){const c=ICAT[r.cat]||ICAT.autre,dup=DATA.ideas.some(x=>x.t.toLowerCase()===r.t.toLowerCase()),ns=nearStop(r.la,r.lo);
+  return'<div class="xpi">'+(r.img?'<img src="'+esc(r.img)+'" alt="" loading="lazy">':'<span class="xpe">'+c[0]+'</span>')+'<div><b>'+esc(r.t)+'</b><span>'+esc([c[1],r.sub,ns&&!(r.sub||"").includes(ns.short)?"près de "+ns.short:""].filter(Boolean).join(" · "))+'</span>'+(r.note?'<p>'+esc(r.note)+'</p>':'')+
+  '<div class="pa"><button class="btn sm" data-xi="'+i+'"'+(dup?' disabled':'')+'>'+(dup?"Déjà proposé":"💡 Proposer")+'</button><a class="btn s sm" href="'+esc(gmaps(r.t,r.la,r.lo))+'" target="_blank" rel="noopener">Google Maps ↗</a>'+(r.url?'<a class="btn s sm" href="'+esc(r.url)+'" target="_blank" rel="noopener">Wikipédia ↗</a>':'')+'</div></div></div>'}
+function xpResults(){if(XP.busy)return'<p class="hint2">Recherche…</p>';if(XP.err)return'<div class="note">'+esc(XP.err)+'</div>';
+  if(XP.q&&!XP.res.length)return'<div class="empty">Rien trouvé pour « '+esc(XP.q)+' ». Essaie un autre mot, ou parcours par genre ci-dessous.</div>';
+  if(!XP.res.length)return XP.browse?'<div class="empty">Rien trouvé ici. Essaie un autre endroit.</div>':'';
+  return'<div class="xpl">'+XP.res.map(xpItem).join("")+'</div>'}
+function renderExplore(){const stops=STOPS.filter(s=>s.day!=="long").slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
+  let h='<div class="edh"><h2>Chercher des idées</h2><p>Tape un nom de resto, de plage ou de village : les suggestions arrivent en tapant, sur toute la zone de la croisière. Ou parcours par genre. « Proposer » l\'ajoute aux idées, et l\'équipage vote.</p></div><div class="edb">';
+  h+='<form class="xpf" id="xpF" autocomplete="off"><input id="xpQ" name="q" value="'+esc(XP.q)+'" placeholder="Ex. taverne Kioni, plage Meganisi…" autocomplete="off" enterkeyhint="search"><div id="xpS"></div></form>';
+  h+='<div id="xpR">'+(XP.q?xpResults():'')+'</div>';
+  h+='<h3 class="sec">Parcourir par genre</h3><div class="tg2 xpcat">'+Object.keys(XCAT).map(k=>'<button type="button" class="'+(XP.browse&&XP.cat===k&&!XP.q?"on":"")+'" data-xc="'+k+'">'+XCAT[k][0]+'</button>').join("")+'</div>';
+  h+='<div class="xpc"><label>Où<select id="xpNear"><option value="">Tout le parcours</option>'+stops.map(s=>'<option value="'+s.id+'"'+(s.id===XP.near?" selected":"")+'>Autour de '+esc(s.short)+'</option>').join("")+'</select></label></div>';
+  if(!XP.q)h+=xpResults();
   h+='<p class="hint2">Photos et avis : bouton Google Maps. Données © contributeurs OpenStreetMap, textes et photos Wikipédia / Wikimedia Commons.</p><div class="acts"><button type="button" class="btn s" data-xx>Fermer</button></div></div>';
   $("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on")}
-let xpLast=0;
-async function runExplore(){const o=BY[XP.near];if(!o&&!XP.q)return;XP.busy=true;XP.err="";renderExplore();
+let xpLast=0,acT=0,acN=0;
+function showSug(){const s=$("xpS");if(!s)return;s.innerHTML=XP.sug.length?'<ul class="xps">'+XP.sug.map((r,i)=>{const c=ICAT[r.cat]||ICAT.autre,ns=nearStop(r.la,r.lo);return'<li><button type="button" data-xs="'+i+'"><span>'+c[0]+'</span><b>'+esc(r.t)+'</b><small>'+esc([r.sub,ns&&!(r.sub||"").includes(ns.short)?"près de "+ns.short:""].filter(Boolean).join(" · "))+'</small></button></li>'}).join("")+'</ul>':''}
+function onXpInput(v){clearTimeout(acT);v=v.trim();if(v.length<3){XP.sug=[];showSug();return}const n=++acN;
+  acT=setTimeout(async()=>{try{const R=await photon(v);if(n!==acN)return;XP.sug=R.slice(0,8);showSug()}catch(e){console.warn("suggestions",e)}},350)}
+async function runExplore(){const o=BY[XP.near];XP.busy=true;XP.err="";XP.sug=[];renderExplore();
   const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));xpLast=Date.now();
   try{let R;const d=0.05,box=o?(o.lo-d)+","+(o.la+d)+","+(o.lo+d)+","+(o.la-d):BOX;
-    if(XP.q)R=await nomi(XP.q,BOX);
-    else if(XP.cat==="voir"){R=await wikiNear(o.la,o.lo,"fr");if(R.length<4)R=R.concat((await wikiNear(o.la,o.lo,"en")).filter(x=>!R.some(y=>Math.abs(y.la-x.la)<1e-3&&Math.abs(y.lo-x.lo)<1e-3)))}
-    else{R=await nomi(XCAT[XP.cat][1],box);if(XP.cat==="bar"){await new Promise(r=>setTimeout(r,1100));R=R.concat(await nomi("cafe",box))}}
+    if(XP.q){try{R=await photon(XP.q)}catch(_){R=[]}if(!R.length)R=await nomi(XP.q,BOX)}
+    else if(XP.cat==="voir"){const pts=o?[o]:STOPS.filter(s=>s.day!=="long"&&["nuit","port","base"].includes(s.type));R=[];
+      for(const s of pts.slice(0,o?1:8)){const add=await wikiNear(s.la,s.lo,"fr");add.forEach(x=>{if(!R.some(y=>y.t===x.t))R.push(x)})}
+      if(o&&R.length<4)R=R.concat((await wikiNear(o.la,o.lo,"en")).filter(x=>!R.some(y=>Math.abs(y.la-x.la)<1e-3&&Math.abs(y.lo-x.lo)<1e-3)))}
+    else{R=await nomi(XCAT[XP.cat][1],box);if(XP.cat==="bar"){await new Promise(r=>setTimeout(r,1100));R=R.concat(await nomi("cafe",box))}
+      if(!o)R=R.filter(x=>nearStop(x.la,x.lo))}
     if(o)R.sort((a,b)=>hav([o.la,o.lo],[a.la,a.lo])-hav([o.la,o.lo],[b.la,b.lo]));
-    XP.res=R.slice(0,25)}catch(e){XP.err="Recherche impossible pour l'instant ("+(e.message||e)+"). Il faut du réseau."}
+    XP.res=R.slice(0,30)}catch(e){XP.err="Recherche impossible pour l'instant ("+(e.message||e)+"). Il faut du réseau."}
   XP.busy=false;if($("xpF"))renderExplore()}
 async function pickExplore(r){let x={...r};if(r.wp&&(!r.img||!r.note)){const w=await wikiSum(r.wp);if(w)x={...x,note:x.note||w.note,img:x.img||w.img,url:x.url||w.url}}
-  const near=XP.near&&BY[XP.near]&&hav([BY[XP.near].la,BY[XP.near].lo],[x.la,x.lo])<6?XP.near:"";
+  const ns=nearStop(x.la,x.lo),near=ns?ns.id:"";
   needMe(()=>ideaForm({t:x.t.slice(0,70),cat:x.cat,note:(x.note||"").slice(0,400),url:x.url||x.web||gmaps(x.t,x.la,x.lo),img:/^https:\/\//.test(x.img||"")?x.img:"",near,la:+x.la.toFixed(5),lo:+x.lo.toFixed(5)}))}
-$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-xc],[data-xi],[data-xx]");if(!t||!$("xpF"))return;e.stopImmediatePropagation();
-  if(t.dataset.xc){XP.cat=t.dataset.xc;XP.q="";runExplore()}else if(t.dataset.xi!=null){pickExplore(XP.res[+t.dataset.xi])}else closeSheet()},true);
+$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-xc],[data-xi],[data-xx],[data-xs]");if(!t||!$("xpF"))return;e.stopImmediatePropagation();
+  if(t.dataset.xs!=null){const r=XP.sug[+t.dataset.xs];XP.sug=[];if(r)pickExplore(r)}
+  else if(t.dataset.xc){XP.cat=t.dataset.xc;XP.q="";XP.browse=true;runExplore()}else if(t.dataset.xi!=null){pickExplore(XP.res[+t.dataset.xi])}else closeSheet()},true);
 $("shB").addEventListener("submit",e=>{if(e.target.id!=="xpF")return;e.preventDefault();e.stopImmediatePropagation();XP.q=String(new FormData(e.target).get("q")||"").trim();runExplore()},true);
-$("shB").addEventListener("change",e=>{if(e.target.id==="xpNear"){XP.near=e.target.value;XP.q="";runExplore()}});
+$("shB").addEventListener("change",e=>{if(e.target.id==="xpNear"){XP.near=e.target.value;XP.q="";XP.browse=true;runExplore()}});
+$("shB").addEventListener("input",e=>{if(e.target.id==="xpQ")onXpInput(e.target.value)});
 {const _ti=tIdeas;tIdeas=function(){return _ti().replace('<div class="pa" style="margin:0 0 14px">','<div class="pa" style="margin:0 0 14px"><button class="btn" data-a2="explore">🔎 Chercher des idées</button>')}}
 {const _if=ideaForm;ideaForm=function(d){_if(d);const f=$("ideaF");if(f&&!d.id)f.insertAdjacentHTML("afterbegin",'<button type="button" class="btn s" data-a3="explore">🔎 Chercher un lieu (OpenStreetMap, Wikipédia)</button>')}}
-$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3]");if(!t)return;e.stopImmediatePropagation();const d=$("ideaF")?readIdea():{};openExplore(d.near||"")},true);
+$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3]");if(!t)return;e.stopImmediatePropagation();openExplore("")},true);
 {const _ih=ideasHere;ideasHere=function(o){const h=_ih(o);return h?h.replace('<h3 class="sec">Idées de l\'équipage ici</h3>','<h3 class="sec">Idées de l\'équipage ici</h3><div class="pa" style="margin:0 0 8px"><button class="btn s sm" data-a3n="'+o.id+'">🔎 Chercher des idées autour</button></div>'):h}}
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3n]");if(!t)return;e.stopImmediatePropagation();needMe(()=>openExplore(t.dataset.a3n))},true);
 if(TK&&!VIS)setTimeout(showNews,0);
