@@ -11,7 +11,8 @@ ph={}
 for f in sorted(glob.glob('/home/claude/photos3/*.jpg')):
     k=os.path.basename(f)[:-4];shutil.copy(f,D+'/photos/'+k+'.jpg');ph[k]='photos/'+k+'.jpg'
 data='const LAND='+json.dumps(land,separators=(',',':'))+';const ROUTES='+json.dumps(routes,separators=(',',':'))+';const EUROPE='+json.dumps(eu,separators=(',',':'))+';const PHOTOS='+json.dumps(ph,separators=(',',':'))+';'
-out=T.replace('/*DATA*/',data).replace('/*EXTCSS*/',open(R+'/src/ext.css',encoding='utf-8').read()).replace('/*EXTJS*/',open(R+'/src/ext.js',encoding='utf-8').read())
+import datetime
+out=T.replace('/*DATA*/','window.APPV="'+datetime.datetime.now().strftime('%d/%m %H:%M')+'";'+data).replace('/*EXTCSS*/',open(R+'/src/ext.css',encoding='utf-8').read()).replace('/*EXTJS*/',open(R+'/src/ext.js',encoding='utf-8').read())
 open(D+'/index.html','w',encoding='utf-8').write(out)
 subprocess.run([R+'/node_modules/.bin/esbuild',R+'/src/fb-entry.js','--bundle','--format=esm','--minify','--target=es2020','--outfile='+D+'/fb.js','--log-level=warning'],check=True)
 if not os.path.exists(D+'/config.js') or '--reset-config' in sys.argv:
