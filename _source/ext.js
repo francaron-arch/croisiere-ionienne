@@ -5,6 +5,7 @@
 /* ---------- sécurité : on ne fait confiance à aucune donnée reçue du serveur ---------- */
 const okId=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(x);
 const okUrl=x=>typeof x==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(x);
+const okImg=x=>okUrl(x)||(typeof x==="string"&&x.length<350000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x));
 const okDocs=l=>(Array.isArray(l)?l:[]).filter(d=>d&&okId(d.id));
 const P_STR=["name","short","when","pitch","desc","moor","serv","tip","warn","navily","dur","dist","dplus","from","need","day","near","lvl","ph"];
 function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
@@ -30,7 +31,7 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     out[id]=q}
   return out}
 function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(i=>({...i,t:String(i.t==null?"":i.t),cat:typeof i.cat==="string"?i.cat:"autre",
-  near:okId(i.near)?i.near:"",url:okUrl(i.url)?i.url:"",img:okUrl(i.img)?i.img:"",
+  near:okId(i.near)?i.near:"",url:okUrl(i.url)?i.url:"",img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
   likes:i.likes&&typeof i.likes==="object"?i.likes:{},by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null}))}
 
@@ -399,7 +400,7 @@ function ideasHere(o){if(!TK||isAct(o))return"";const L=DATA.ideas.filter(i=>!i.
 let IDR=null;
 function openIdea(id){const i=DATA.ideas.find(x=>x.id===id);if(!i)return;S.sheetId=null;S.editing=false;EDR=null;DED=null;IDR=null;
   const c=ICAT[i.cat]||ICAT.autre,n=likeN(i),mine=ME&&i.likes&&i.likes[ME],can=ISSK||i.by===ME,near=ideaNear(i);
-  let h='<div style="--c:'+PINK+'"><figure class="hero2">'+(i.img&&/^https:\/\//.test(i.img)?'<img src="'+esc(i.img)+'" alt="">':'<div class="im" style="position:absolute;inset:0;background:linear-gradient(140deg,#f07aa3,#8c1f4b)"><div class="noph" style="font-size:64px">'+c[0]+'</div></div>')+'</figure><div class="sb">';
+  let h='<div style="--c:'+PINK+'"><figure class="hero2">'+(i.img&&okImg(i.img)?'<img src="'+esc(i.img)+'" alt="">'+(i.imgc?'<figcaption>Photo : '+esc(i.imgc)+'</figcaption>':''):'<div class="im" style="position:absolute;inset:0;background:linear-gradient(140deg,#f07aa3,#8c1f4b)"><div class="noph" style="font-size:64px">'+c[0]+'</div></div>')+'</figure><div class="sb">';
   h+='<div class="badges"><span class="bdg c" style="background:'+PINK+';color:#fff">💡 Idée · '+esc(c[1])+'</span>'+(i.prog?'<span class="bdg">Au programme ✓</span>':'')+'</div><h2 id="shT">'+esc(i.t)+'</h2><p class="lead">'+esc([near?"Près de "+near:"",i.by?"proposé par "+mName(i.by):""].filter(Boolean).join(", "))+'</p>'+(i.note?'<p>'+esc(i.note)+'</p>':'');
   if(i.url&&/^https:\/\//.test(i.url))h+='<p><a href="'+esc(i.url)+'" target="_blank" rel="noopener">Voir le lien ↗</a></p>';
   h+='<div class="pa" style="margin:6px 0 14px"><button class="btn'+(mine?"":" s")+'" data-a="like" data-id="'+i.id+'">👍 '+(mine?"Ça me tente":"J'aime")+(n?" · "+n:"")+'</button></div>'+(n?'<p class="hint2">'+esc(likeWho(i))+'</p>':'');
@@ -414,16 +415,16 @@ function ideaForm(d){S.editing=true;IDR=d;const nearSel=STOPS.slice().sort((a,b)
   h+='<label>Genre</label><div class="tg2">'+Object.keys(ICAT).map(k=>'<label><input type="radio" name="cat" value="'+k+'"'+((d.cat||"resto")===k?" checked":"")+'>'+ICAT[k][0]+' '+ICAT[k][1]+'</label>').join("")+'</div>';
   h+='<label>Pourquoi ça vaut le coup<textarea name="note" rows="3" maxlength="400" placeholder="Ce qu\'on en dit, le plat à prendre, l\'heure idéale…">'+esc(d.note||"")+'</textarea></label>';
   h+='<label>Lien (site, Google Maps, avis…)<input name="url" inputmode="url" value="'+esc(d.url||"")+'" placeholder="https://…"></label>';
-  h+='<label>Lien d\'une photo (facultatif)<input name="img" inputmode="url" value="'+esc(d.img||"")+'" placeholder="https://…jpg"></label>';
+  h+='<label>Photo (facultatif)</label><div class="phb"><input type="hidden" name="img" value="'+esc(d.img||"")+'"><input type="hidden" name="imgc" value="'+esc(d.imgc||"")+'"><div id="phPrev">'+phPrev(d.img,d.imgc)+'</div><div class="pa" style="margin-top:6px"><button type="button" class="btn s sm" data-ph="near">🖼️ Photos du coin</button><label class="btn s sm phup">📷 Ma photo<input type="file" accept="image/*" id="phFile" hidden></label>'+(d.img?'<button type="button" class="btn d sm" data-ph="none">Retirer</button>':'')+'</div><div id="phPick"></div></div>';
   h+='<label>Près de quelle escale<select name="near"><option value="">—</option>'+nearSel.map(s=>'<option value="'+s.id+'"'+(d.near===s.id?" selected":"")+'>'+esc(s.short)+'</option>').join("")+'</select></label>';
   h+='<div class="note" style="margin:0">'+(d.la!=null?'Position choisie sur la carte ✓':'Sans position précise, l\'idée sera placée à côté de l\'escale choisie.')+' <button type="button" class="btn s sm" data-a="ideaPlace" style="margin-left:6px">'+(d.la!=null?"Déplacer":"Placer sur la carte")+'</button></div>';
   h+='<div class="acts"><button type="button" class="btn s" data-a="ideaCancel">Annuler</button><button class="btn">'+(d.id?"Enregistrer":"Proposer")+'</button></div></form></div>';
   closeCrew();$("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0}
-function readIdea(){const f=$("ideaF"),fd=new FormData(f);return{...IDR,t:String(fd.get("t")||"").trim(),cat:fd.get("cat")||"autre",note:String(fd.get("note")||"").trim(),url:String(fd.get("url")||"").trim(),img:String(fd.get("img")||"").trim(),near:fd.get("near")||""}}
+function readIdea(){const f=$("ideaF"),fd=new FormData(f);return{...IDR,t:String(fd.get("t")||"").trim(),cat:fd.get("cat")||"autre",note:String(fd.get("note")||"").trim(),url:String(fd.get("url")||"").trim(),img:String(fd.get("img")||"").trim(),imgc:String(fd.get("imgc")||"").trim(),near:fd.get("near")||""}}
 function saveIdea(){const d=readIdea();if(!d.t){toast("Donne un nom à ton idée");return}
-  if(d.url&&!/^https:\/\//.test(d.url))d.url="https://"+d.url.replace(/^https?:\/\//,"");if(d.img&&!/^https:\/\//.test(d.img))d.img="";
+  if(d.url&&!/^https:\/\//.test(d.url))d.url="https://"+d.url.replace(/^https?:\/\//,"");if(d.img&&!okImg(d.img)){d.img="";d.imgc=""}
   if(d.la==null){const s=BY[d.near];if(!s){toast("Choisis une escale ou place l'idée sur la carte");return}d.la=+(s.la+0.003).toFixed(5);d.lo=+(s.lo+0.004).toFixed(5)}
-  needMe(()=>{const data={t:d.t,cat:d.cat,note:d.note,url:d.url,img:d.img,near:d.near,la:d.la,lo:d.lo};
+  needMe(()=>{const data={t:d.t,cat:d.cat,note:d.note,url:d.url,img:d.img,imgc:d.img?d.imgc||"":"",near:d.near,la:d.la,lo:d.lo};
     if(d.id)ST.set("ideas",d.id,data,true);else{data.by=ME;data.at=now();data.likes={[ME]:true};d.id=ST.add("ideas",data)}
     IDR=null;S.editing=false;toast("Merci ! L'idée est partagée");const id=d.id;setTimeout(()=>openIdea(id),150)})}
 function startIdeaPlacing(d){startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;ideaForm(d)})}
@@ -557,7 +558,7 @@ let PUBV=null,pT=0;
 const visLink=v=>location.origin+location.pathname+"#v="+v;
 function pubConf(){return DATA.conf.find(c=>c.id==="pub")||null}
 function schedPub(){if(!ISSK||!ST||!ST.pubSet)return;clearTimeout(pT);pT=setTimeout(publishPub,5000)}
-function pubData(){return{prog:PROG,days:DAYO,ideas:DATA.ideas.filter(i=>i.la!=null).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",img:i.img||"",near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})),at:Date.now()}}
+function pubData(){let room=600000;const pimg=i=>{const x=i.img||"";if(!x.startsWith("data:"))return x;if(x.length>room)return"";room-=x.length;return x};return{prog:PROG,days:DAYO,ideas:DATA.ideas.filter(i=>i.la!=null).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",img:pimg(i),imgc:pimg(i)?i.imgc||"":"",near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})),at:Date.now()}}
 /* empreinte de la clé du voyage : prouve aux règles Firebase que la vitrine appartient à ce voyage, sans révéler la clé */
 async function tripHash(){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(TK));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function publishPub(force){const c=pubConf();if(!c||!c.vk||c.off||!ST||!ST.pubSet)return false;
@@ -686,7 +687,7 @@ async function runExplore(){const o=BY[XP.near];XP.busy=true;XP.err="";XP.sug=[]
   XP.busy=false;if($("xpF"))renderExplore()}
 async function pickExplore(r){let x={...r};if(r.wp&&(!r.img||!r.note)){const w=await wikiSum(r.wp);if(w)x={...x,note:x.note||w.note,img:x.img||w.img,url:x.url||w.url}}
   const ns=nearStop(x.la,x.lo),near=ns?ns.id:"";
-  needMe(()=>ideaForm({t:x.t.slice(0,70),cat:x.cat,note:(x.note||"").slice(0,400),url:x.url||x.web||gmaps(x.t,x.la,x.lo),img:/^https:\/\//.test(x.img||"")?x.img:"",near,la:+x.la.toFixed(5),lo:+x.lo.toFixed(5)}))}
+  needMe(()=>ideaForm({t:x.t.slice(0,70),cat:x.cat,note:(x.note||"").slice(0,400),url:x.url||x.web||gmaps(x.t,x.la,x.lo),img:/^https:\/\//.test(x.img||"")?x.img:"",imgc:x.img?"Wikipédia / Wikimedia Commons":"",near,la:+x.la.toFixed(5),lo:+x.lo.toFixed(5)}))}
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-xc],[data-xi],[data-xx],[data-xs]");if(!t||!$("xpF"))return;e.stopImmediatePropagation();
   if(t.dataset.xs!=null){const r=XP.sug[+t.dataset.xs];XP.sug=[];if(r)pickExplore(r)}
   else if(t.dataset.xc){XP.cat=t.dataset.xc;XP.q="";XP.browse=true;runExplore()}else if(t.dataset.xi!=null){pickExplore(XP.res[+t.dataset.xi])}else closeSheet()},true);
@@ -700,5 +701,24 @@ $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3]");if(!
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3n]");if(!t)return;e.stopImmediatePropagation();needMe(()=>openExplore(t.dataset.a3n))},true);
 if(TK&&!VIS)setTimeout(showNews,0);
 
+/* ---------- photo d'une idée : Wikimedia Commons autour du lieu, ou la sienne ---------- */
+function phPrev(img,c){return img&&okImg(img)?'<div class="php"><img src="'+esc(img)+'" alt=""><span>'+esc(c||"")+'</span></div>':'<p class="hint2" style="margin:0">Pas encore de photo.</p>'}
+function setPh(img,c){const f=$("ideaF");if(!f)return;f.elements.img.value=img||"";f.elements.imgc.value=c||"";$("phPrev").innerHTML=phPrev(img,c);$("phPick").innerHTML=""}
+const strip=h=>String(h||"").replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim();
+let PHL=[];
+async function commonsNear(la,lo,r){const u="https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggsnamespace=6&ggscoord="+la+"%7C"+lo+"&ggsradius="+r+"&ggslimit=30&prop=imageinfo&iiprop=url%7Cextmetadata%7Cmime&iiurlwidth=800";
+  const res=await fetch(u);if(!res.ok)throw new Error("Wikimedia "+res.status);const j=await res.json();
+  return Object.values(j.query&&j.query.pages||{}).map(p=>{const ii=p.imageinfo&&p.imageinfo[0];if(!ii||!/jpeg|png/.test(ii.mime||""))return null;const m=ii.extmetadata||{};return{img:ii.thumburl||ii.url,c:(strip(m.Artist&&m.Artist.value)||"auteur inconnu").slice(0,80)+" · Wikimedia Commons"+(m.LicenseShortName?" ("+strip(m.LicenseShortName.value)+")":"")}}).filter(x=>x&&/^https:\/\//.test(x.img))}
+async function pickNear(){const d=readIdea(),box=$("phPick");let la=d.la,lo=d.lo;if(la==null&&BY[d.near]){la=BY[d.near].la;lo=BY[d.near].lo}
+  if(la==null){box.innerHTML='<p class="hint2">Choisis d\'abord une escale ou place l\'idée sur la carte.</p>';return}
+  box.innerHTML='<p class="hint2">Recherche de photos autour…</p>';
+  try{let L=await commonsNear(la,lo,800);if(L.length<6)L=L.concat((await commonsNear(la,lo,4000)).filter(x=>!L.some(y=>y.img===x.img)));PHL=L.slice(0,24);
+    box.innerHTML=PHL.length?'<p class="hint2">Photos prises près du lieu (Wikimedia Commons). Touche celle qui convient.</p><div class="phg">'+PHL.map((x,i)=>'<button type="button" data-phi="'+i+'"><img src="'+esc(x.img)+'" alt="" loading="lazy"></button>').join("")+'</div>':'<p class="hint2">Aucune photo publiée près d\'ici. Ajoute la tienne avec « Ma photo ».</p>'}
+  catch(e){box.innerHTML='<p class="hint2">Recherche impossible ('+esc(e.message||e)+'). Il faut du réseau.</p>'}}
+function shrink(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,900/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+  const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);URL.revokeObjectURL(u);let q=.72,out=c.toDataURL("image/jpeg",q);while(out.length>240000&&q>.35){q-=.1;out=c.toDataURL("image/jpeg",q)}ok(out)};im.onerror=()=>ko(new Error("image illisible"));im.src=u})}
+$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-ph],[data-phi]");if(!t||!$("ideaF"))return;e.preventDefault();e.stopImmediatePropagation();
+  if(t.dataset.phi!=null){const x=PHL[+t.dataset.phi];if(x)setPh(x.img,x.c)}else if(t.dataset.ph==="near")pickNear();else if(t.dataset.ph==="none")setPh("","")},true);
+$("shB").addEventListener("change",async e=>{if(e.target.id!=="phFile"||!e.target.files[0])return;try{const d=await shrink(e.target.files[0]);setPh(d,ME?mName(ME):"l'équipage")}catch(err){toast("Photo illisible");console.warn(err)}});
 {const v=$("spVer");if(v)v.textContent=window.APPV||"?"}
 initStore();
