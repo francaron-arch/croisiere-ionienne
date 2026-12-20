@@ -21,3 +21,7 @@ Carnet de bord de la croisière en catamaran (Lefkada, 21–28 août 2027), en a
 Console Firebase › Firestore Database › Règles › coller le contenu de `firestore.rules` › Publier.
 
 Les données de l'équipage sont rangées sous `trips/<clé du lien d'invitation>` : sans le lien, on ne peut ni les lire ni les lister. Seuls les appareils activés avec le lien skipper peuvent modifier le programme.
+
+## Sources
+
+Le dossier `_source/` contient de quoi reconstruire l'appli (gabarit, scripts, données géographiques). Les clés du lien d'invitation et du lien skipper ne sont pas dans ce dépôt.

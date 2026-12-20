@@ -1,0 +1,322 @@
+
+/* =====================================================================
+   Appli installable : programme modifiable + espace équipage partagé
+   ===================================================================== */
+function applyProg(){
+  const clone=o=>JSON.parse(JSON.stringify(o));
+  const items=[...STOPS0,...POIS0].map(clone),byId=Object.fromEntries(items.map(o=>[o.id,o]));
+  for(const id in PROG){const p=PROG[id];if(!p)continue;if(byId[id])Object.assign(byId[id],p);else if(p.type&&p.la!=null&&p.name){const o={id,...p};items.push(o);byId[id]=o}}
+  const live=items.filter(o=>!o._del&&(NAV_T.includes(o.type)||ACT_T.includes(o.type)));
+  live.forEach(o=>{if(!o.short)o.short=o.name;if(!o.pitch)o.pitch="";if(!o.desc)o.desc="";if(!o.when)o.when=""});
+  STOPS=live.filter(o=>NAV_T.includes(o.type));POIS=live.filter(o=>ACT_T.includes(o.type));
+  ALL=[...STOPS,...POIS];BY=Object.fromEntries(ALL.map(o=>[o.id,o]));
+  DAYS=DAYS0.map(clone);DAY=Object.fromEntries(DAYS.map(d=>[d.id,d]));
+  DAYS.forEach((d,i)=>{const o=DAYO[d.id];
+    if(o){if(o.t)d.t=o.t;if(Array.isArray(o.tl))d.tl=o.tl;
+      if(Array.isArray(o.seq)){d.seq=o.seq.filter(x=>BY[x]);d.stops=d.seq.filter(x=>NAV_T.includes(BY[x].type));if(d.id!=="s28"&&d.id!=="sam")resegment(d,i);else d.segs=[];d.edited=1}}
+    if(d.seq)d.seq=d.seq.filter(x=>BY[x]);d.stops=d.stops.filter(x=>BY[x])});
+  USED=new Set(["sam1"]);DAYS.forEach(d=>d.segs.forEach(k=>USED.add(k)));Object.values(LONGD).forEach(d=>d.segs.forEach(k=>USED.add(k)));
+  const uniq=a=>a.filter((x,i)=>a.indexOf(x)===i);
+  W_MAIN=uniq(DAYS.filter(d=>d.id!=="s28").flatMap(d=>d.stops));
+  W_LONG=uniq(DAYS.filter(d=>d.id!=="s28").flatMap(d=>LONGD[d.id]?LONGD[d.id].stops:d.stops));
+  TOT=DAYS.reduce((s,d)=>s+dayLen(d),0);
+  TOTL=TOT-dayLen(DAY.jeu)-dayLen(DAY.ven)+["L1","L2","L3","L4","L5"].reduce((s,k)=>s+(LEN[k]||0),0);
+}
+function resegment(d,i){
+  const prevDay=DAYS[i-1];let prev=prevDay?(prevDay.night||prevDay.stops[prevDay.stops.length-1]):null;const segs=[];
+  d.stops.forEach(s=>{if(!prev||s===prev){prev=s;return}
+    let k=Object.keys(SEGS).find(x=>x[0]!=="L"&&SEGS[x][0]===prev&&SEGS[x][1]===s&&ROUTES[x]);
+    if(k&&k.slice(0,3)!==d.id){const a=d.id+"~"+prev+"~"+s;ROUTES[a]=ROUTES[k];LEN[a]=LEN[k];k=a}
+    if(!k){const A=BY[prev],B=BY[s];k=d.id+"~"+prev+"~"+s;ROUTES[k]=[[A.la,A.lo],[B.la,B.lo]];LEN[k]=hav([A.la,A.lo],[B.la,B.lo])*1.15;SYN.add(k)}
+    segs.push(k);prev=s});
+  d.segs=segs;
+  const nights=d.stops.filter(x=>["nuit","base"].includes(BY[x].type));d.night=nights.length?nights[nights.length-1]:(d.stops[d.stops.length-1]||d.night);
+}
+function drawRoutes(){$("rtG").innerHTML=RK().map(k=>{const d=pathD(ROUTES[k]),dash=k[0]==="L"||k==="sam1"||SYN.has(k);return'<g class="seg" data-s="'+k+'"><path class="rt case" d="'+d+'"/><path class="rt ln'+(dash?" dash":"")+'" style="stroke:'+segCol(k)+'" d="'+d+'"/></g>'}).join("")}
+function renderNights(){const rows=[];DAYS.forEach(d=>{d.stops.forEach(id=>{const o=BY[id];if(o.type==="port")rows.push([d,o,"port"])});if(d.night&&BY[d.night]&&d.id!=="s28")rows.push([d,BY[d.night],BY[d.night].type==="base"?"base":"nuit"])});
+  $("nights").innerHTML=rows.map(([d,o,t])=>'<div style="--c:'+d.c+'"><span class="k'+(t==="base"?" h":"")+'" style="'+(t==="port"?"border-radius:9px":"")+'">'+ico(TY[t].i)+'</span><div><b>'+esc(d.d)+' · '+esc(o.name)+'</b><span>'+esc(TY[t].l)+(o.pitch?' — '+esc(o.pitch):'')+'</span></div></div>').join("")}
+
+/* ---------- utilitaires ---------- */
+const LS={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}}};
+const rid=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("")};
+const slug=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30)||"m"+rid(4);
+const eur=c=>(c/100).toLocaleString("fr-FR",{style:"currency",currency:"EUR"});
+const AVC=["#e4572e","#17a398","#3b8bd4","#8e5bc0","#ee7f2d","#c2588e","#2fa86e","#d99a00","#0a3b58","#6b7787","#b5651d","#12a5a0"];
+function toast(t){let el=$("toast");if(!el){el=document.createElement("div");el.id="toast";el.className="toast";document.body.appendChild(el)}el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),2400)}
+const now=()=>Date.now();
+
+/* ---------- clé d'équipage, stockage ---------- */
+const QS=new URLSearchParams(location.hash.slice(1));
+let TK=QS.get("k")||LS.get("ion27:k"),SKC=QS.get("s")||LS.get("ion27:s:"+(QS.get("k")||LS.get("ion27:k")));
+if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get("s"))}
+let ST=null,UID=null,ME=TK?LS.get("ion27:me:"+TK):null,ISSK=TK?LS.get("ion27:sk:"+TK)==="1":false;
+const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,mode:""};
+const DATA={crew:[],bring:[],shop:[],polls:[],exp:[]};
+const crewLink=()=>location.origin+location.pathname+"#k="+TK;
+const skLink=()=>crewLink()+"&s="+SKC;
+
+function makeLocal(K){
+  const key="ion27db:"+K;let db={};const load=()=>{try{db=JSON.parse(localStorage.getItem(key))||{}}catch(_){db={}}};load();
+  const L={},save=()=>{try{localStorage.setItem(key,JSON.stringify(db))}catch(_){}};
+  const emit=c=>(L[c]||[]).forEach(cb=>cb(Object.entries(db[c]||{}).map(([id,v])=>({id,...v})),{pending:false,cache:false}));
+  addEventListener("storage",e=>{if(e.key===key){load();Object.keys(L).forEach(emit)}});
+  let uid=LS.get("ion27:uid");if(!uid){uid="l"+rid(10);LS.set("ion27:uid",uid)}
+  const setP=(o,path,v)=>{const ks=path.split(".");let t=o;for(let i=0;i<ks.length-1;i++){if(!t[ks[i]]||typeof t[ks[i]]!=="object")t[ks[i]]={};t=t[ks[i]]}t[ks[ks.length-1]]=v};
+  const S={uid,mode:"local",
+    sub(c,cb){(L[c]=L[c]||[]).push(cb);setTimeout(()=>emit(c))},
+    set(c,id,v,merge){db[c]=db[c]||{};db[c][id]=merge?{...(db[c][id]||{}),...v}:v;save();emit(c)},
+    add(c,v){const id=rid(12);S.set(c,id,v);return id},
+    upd(c,id,p){db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();emit(c)},
+    del(c,id){if(db[c])delete db[c][id];save();emit(c)},
+    async createKey(code){if(db.meta&&db.meta.skkey)return false;db.meta=db.meta||{};db.meta.skkey={code};save();return true},
+    async addDevice(code){return!!(db.meta&&db.meta.skkey&&db.meta.skkey.code===code)},
+    async isDevice(){return false}};
+  return S}
+
+async function initStore(){
+  if(!TK){SYNC.ready=true;renderCrew();return}
+  const cfg=window.FIREBASE_CONFIG;
+  if(cfg&&cfg.apiKey){
+    try{const m=await import("./fb.js");ST=await m.makeFire(cfg,TK,window.FIREBASE_EMU||null)}
+    catch(e){console.warn("Firebase",e);SYNC.err=String(e&&e.message||e);renderCrew();
+      addEventListener("online",()=>{if(!ST)location.reload()},{once:true});return}
+  }else ST=makeLocal(TK);
+  UID=ST.uid;SYNC.mode=ST.mode;
+  const fix=(c,cb)=>ST.sub(c,(list,meta)=>{SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;cb(list);updDot()},err=>{SYNC.err=String(err&&err.message||err);renderCrew();updDot()});
+  fix("prog",l=>{PROG=Object.fromEntries(l.map(d=>{const{id,...r}=d;return[id,r]}));schedRefresh()});
+  fix("days",l=>{DAYO=Object.fromEntries(l.map(d=>{const{id,...r}=d;return[id,r]}));schedRefresh()});
+  ["crew","bring","shop","polls","exp"].forEach(c=>fix(c,l=>{DATA[c]=l;schedCrew()}));
+  SYNC.ready=true;
+  if(SKC&&!ISSK)claimSkipper();else if(!ISSK&&ST.isDevice)ST.isDevice().then(v=>{if(v)setSk(true)}).catch(()=>{});
+  renderCrew();updDot()}
+function setSk(v){ISSK=v;LS.set("ion27:sk:"+TK,v?"1":null);document.documentElement.classList.toggle("isSk",v);if(ME&&v)ST.set("crew",ME,{sk:true},true);renderCrew();refreshProg()}
+async function claimSkipper(){
+  try{const first=await ST.createKey(SKC);if(first)seed();const ok=await ST.addDevice(SKC);if(ok){setSk(true);toast("Mode skipper activé sur cet appareil")}}
+  catch(e){console.warn("skipper",e);toast("Mode skipper : connexion nécessaire la première fois")}}
+function seed(){
+  [["b1","Enceinte étanche"],["b2","Masques et tubas"],["b3","Jeux de cartes, Uno"],["b4","Trousse à pharmacie"],["b5","Frontales"],["b6","Multiprise USB 12 V"],["b7","Glacière souple pour l'annexe"],["b8","Appareil photo étanche"]].forEach(([id,t],i)=>ST.set("bring",id,{t,who:null,at:now()+i,by:"skipper"}));
+  [["s1","sam:ligia","Eau en packs (≈ 100 bouteilles)"],["s2","sam:ligia","Petit-déjeuner pour 4 jours"],["s3","sam:ligia","Apéro : ouzo, olives, chips"],["s4","sam:ligia","Crème solaire minérale"],["s5","lun:kalamos","Pain, fruits, légumes"],["s6","mer:vathyIth","Plein de frais pour 3 jours"]].forEach(([id,g,t],i)=>ST.set("shop",id,{t,g,done:false,at:now()+i,by:"skipper"}));
+  ST.set("polls","p1",{q:"Option longue côte ouest jeudi–vendredi ?",opts:["Oui, on y va","Non, on reste à l'est","Selon la météo"],votes:{},by:"skipper",at:now(),closed:false});
+  ST.set("polls","p2",{q:"Rando Anogi → Kioni mercredi à 7 h : qui vient ?",opts:["Je viens","Je dors"],votes:{},by:"skipper",at:now()+1,closed:false});
+  ST.set("polls","p3",{q:"Jeudi soir à Fiskardo",opts:["Resto sur le port","Dîner à bord à Foki"],votes:{},by:"skipper",at:now()+2,closed:false})}
+
+let rT=0,cT=0;
+function schedRefresh(){cancelAnimationFrame(rT);rT=requestAnimationFrame(refreshProg)}
+function schedCrew(){cancelAnimationFrame(cT);cT=requestAnimationFrame(renderCrew)}
+function refreshProg(){
+  applyProg();drawRoutes();pills();renderNights();
+  const cur=S.list[S.act];const fid=cur&&cur.k==="st"?cur.id:null;
+  if(S.day&&!DAY[S.day])S.day=null;
+  renderCards(fid&&BY[fid]?fid:null,true);
+  if($("sheet").classList.contains("on")&&S.sheetId&&!S.editing){if(BY[S.sheetId])openSheet(S.sheetId,true);else closeSheet()}
+}
+function updDot(){const d=$("crewDot");if(!d)return;const pend=Object.values(SYNC.pending).some(Boolean);
+  d.className="dot "+(!TK?"off":SYNC.err?"wait":pend?"wait":(SYNC.mode==="local"||!SYNC.cache)?"ok":"off");
+  const s=$("syncL");if(s)s.outerHTML=syncLine()}
+function syncLine(){const pend=Object.values(SYNC.pending).some(Boolean);
+  let c="#2fa86e",t="À jour, synchronisé avec l'équipage";
+  if(SYNC.mode==="local"){c="#3b8bd4";t="Mode démo : données gardées sur cet appareil seulement"}
+  else if(SYNC.err){c="#d64550";t="Pas de connexion au serveur pour l'instant. Tes ajouts sont gardés et partiront au retour du réseau."}
+  else if(pend){c="#f2a03d";t="Hors ligne : tes modifications partiront au retour du réseau"}
+  else if(SYNC.cache||!navigator.onLine){c="#9aa9b3";t="Hors ligne : affichage des dernières données reçues"}
+  return'<div class="syncL" id="syncL"><i style="background:'+c+'"></i><span>'+esc(t)+'</span></div>'}
+addEventListener("online",()=>{SYNC.online=true;updDot()});addEventListener("offline",()=>{SYNC.online=false;updDot()});
+
+/* ---------- membres ---------- */
+const members=()=>DATA.crew.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","fr"));
+const mName=id=>{const m=DATA.crew.find(x=>x.id===id);return m?m.name:(id==="skipper"?"Skipper":"?")};
+const mCol=id=>{const i=members().findIndex(x=>x.id===id);return AVC[(i<0?0:i)%AVC.length]};
+const av=id=>'<span class="av" style="background:'+mCol(id)+'">'+esc((mName(id)||"?").slice(0,1).toUpperCase())+'</span>';
+let afterWho=null;
+function needMe(cb){if(ME&&DATA.crew.some(m=>m.id===ME)){cb();return}afterWho=cb;openWho()}
+function openWho(){const ms=members();
+  $("whoD").innerHTML='<h2>Bienvenue à bord !</h2><p>'+(ms.length?'Tu es qui ? Touche ton prénom ou ajoute-le.':'Ton prénom, pour que l\'équipage sache qui fait quoi.')+'</p>'+(ms.length?'<div class="namechips">'+ms.map(m=>'<button data-me="'+esc(m.id)+'">'+esc(m.name)+'</button>').join("")+'</div>':'')+
+  '<form class="addf" id="whoF" style="margin-bottom:6px"><input name="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form><button class="btn s sm" id="whoX" style="margin-top:6px">Plus tard</button>';
+  $("whoM").classList.add("on")}
+function setMe(id,name){ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
+  const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex?ex.name:name,uids,at:ex&&ex.at||now(),...(ISSK?{sk:true}:{})},true);
+  $("whoM").classList.remove("on");toast("Salut "+(ex?ex.name:name)+" !");const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
+
+/* ---------- espace équipage ---------- */
+let CT="bring";
+function openCrew(t){if(t)CT=t;$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60);if(TK&&SYNC.ready&&ST&&!ME&&!$("whoM").classList.contains("on"))setTimeout(()=>needMe(()=>{}),350)}
+function closeCrew(){$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
+function renderCrew(){
+  const P=$("crewP");if(!P)return;
+  const free=DATA.bring.filter(b=>!b.who).length,todo=DATA.shop.filter(s=>!s.done).length,toVote=ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length:DATA.polls.filter(p=>!p.closed).length;
+  const tabs=[["bring","Qui apporte",free],["shop","Courses",todo],["polls","Votes",toVote],["exp","Caisse",0],["crew","Équipage",0]];
+  $("crT").innerHTML=tabs.map(t=>'<button data-ct="'+t[0]+'" class="'+(CT===t[0]?"on":"")+'">'+t[1]+(t[2]?'<span class="cnt">'+t[2]+'</span>':'')+'</button>').join("");
+  const ae=document.activeElement,keep=ae&&ae.closest&&ae.closest("#crB")&&ae.name?{n:ae.name,f:ae.form&&ae.form.dataset.f,v:ae.value}:null;
+  let h="";
+  if(!TK)h=noTrip();
+  else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
+  else h=({bring:tBring,shop:tShop,polls:tPolls,exp:tExp,crew:tCrew})[CT]();
+  $("crB").innerHTML=h;
+  if(keep){const el=$("crB").querySelector((keep.f?'form[data-f="'+keep.f+'"] ':'')+'[name="'+keep.n+'"]');if(el){el.value=keep.v;el.focus({preventScroll:true})}}
+  updDot()}
+function noTrip(){return'<h2>Rejoindre l\'équipage</h2><p>Pour partager les listes, les votes et la caisse, ouvre le lien d\'invitation envoyé par le skipper. Tu peux aussi le coller ici :</p><form class="addf" id="joinF"><input name="l" placeholder="https://…#k=…" autocomplete="off"><button class="btn">Rejoindre</button></form><p class="hint2">Le programme, la carte et les fiches marchent sans invitation.</p>'+installHelp()}
+function tBring(){const L=DATA.bring.slice().sort((a,b)=>(a.at||0)-(b.at||0));
+  return'<h2>Qui apporte quoi</h2><p class="hint2">Ajoute ce qui serait utile à bord, et prends ce que tu peux apporter.</p><form class="addf" data-f="bring"><input name="t" placeholder="Ex. enceinte étanche" maxlength="80" required><button class="btn">Ajouter</button></form>'+
+  (L.length?'<ul class="lst">'+L.map(b=>'<li><div class="tx"><b>'+esc(b.t)+'</b>'+(b.who?'<span class="who">'+av(b.who)+esc(mName(b.who))+' s\'en occupe</span>':'<span>Personne pour l\'instant</span>')+'</div>'+(!b.who?'<button class="btn sm" data-a="take" data-id="'+b.id+'">Je prends</button>':b.who===ME?'<button class="btn s sm" data-a="drop" data-id="'+b.id+'">Je lâche</button>':'')+'<button class="x" data-a="delB" data-id="'+b.id+'" aria-label="Supprimer">✕</button></li>').join("")+'</ul>':'<div class="empty">Rien pour l\'instant.</div>')}
+function shopGroups(){const g=[];DAYS.forEach(d=>d.stops.forEach(id=>{const o=BY[id];if(o&&(o.type==="port"||o.type==="base")&&d.id!=="s28"){const k=d.id+":"+id;if(!g.some(x=>x.k===k))g.push({k,l:d.d+" · "+o.short,c:d.c})}}));g.push({k:"autre",l:"Plus tard / ailleurs",c:"#6b7787"});return g}
+function tShop(){const G=shopGroups(),known=new Set(G.map(g=>g.k));const items=DATA.shop.map(s=>({...s,g:known.has(s.g)?s.g:"autre"}));
+  let h='<h2>Avitaillement</h2><p class="hint2">La liste partagée par escale : coche au supermarché, tout le monde le voit.</p><form class="addf" data-f="shop"><input name="t" placeholder="Ex. 6 packs d\'eau" maxlength="80" required><select name="g" aria-label="Escale">'+G.map(g=>'<option value="'+g.k+'">'+esc(g.l)+'</option>').join("")+'</select><button class="btn">Ajouter</button></form>';
+  G.forEach(g=>{const L=items.filter(s=>s.g===g.k).sort((a,b)=>(a.done-b.done)||(a.at||0)-(b.at||0));if(!L.length)return;const left=L.filter(s=>!s.done).length;
+    h+='<div class="grp"><h3 style="color:'+g.c+'">'+esc(g.l)+'</h3><span>'+(left?left+" à acheter":"tout est pris ✓")+'</span>'+(L.length-left?'<button class="btn s sm" style="margin-left:auto" data-a="clear" data-g="'+g.k+'">Retirer les cochés</button>':'')+'</div><ul class="lst">'+
+    L.map(s=>'<li class="'+(s.done?"done":"")+'"><button class="ck" data-a="tick" data-id="'+s.id+'" aria-label="'+(s.done?"Décocher":"Cocher")+'">'+(s.done?"✓":"")+'</button><div class="tx"><b>'+esc(s.t)+'</b>'+(s.done&&s.doneBy?'<span>Acheté par '+esc(mName(s.doneBy))+'</span>':'')+'</div><button class="x" data-a="delS" data-id="'+s.id+'" aria-label="Supprimer">✕</button></li>').join("")+'</ul>'});
+  if(!items.length)h+='<div class="empty">La liste est vide.</div>';return h}
+function tPolls(){const L=DATA.polls.slice().sort((a,b)=>(a.closed-b.closed)||(b.at||0)-(a.at||0));
+  let h='<h2>Les votes</h2><p class="hint2">Touche ton choix ; touche-le encore pour l\'annuler.</p>';
+  h+=L.map(p=>{const v=p.votes||{},n=(p.opts||[]).map((_,i)=>Object.keys(v).filter(k=>v[k]===i)),tot=n.reduce((s,a)=>s+a.length,0),mine=ME!=null?v[ME]:null,can=p.by===ME||ISSK;
+    return'<div class="poll'+(p.closed?" closed":"")+'"><h3>'+esc(p.q)+'</h3><div class="meta">'+tot+' vote'+(tot>1?"s":"")+(p.closed?' · clos':'')+(p.by&&p.by!=="skipper"?' · proposé par '+esc(mName(p.by)):'')+'</div>'+
+    (p.opts||[]).map((o,i)=>'<button class="opt'+(mine===i?" me":"")+'" data-a="vote" data-id="'+p.id+'" data-i="'+i+'"'+(p.closed?' disabled':'')+'><i style="width:'+(tot?n[i].length/tot*100:0).toFixed(0)+'%"></i><b>'+esc(o)+'</b><span>'+(n[i].length?esc(n[i].map(mName).join(", ")):"—")+'</span><em>'+n[i].length+'</em></button>').join("")+
+    (can?'<div class="pa"><button class="btn s sm" data-a="close" data-id="'+p.id+'">'+(p.closed?"Rouvrir":"Clore le vote")+'</button><button class="btn d sm" data-a="delP" data-id="'+p.id+'">Supprimer</button></div>':'')+'</div>'}).join("")||'<div class="empty">Aucun vote en cours.</div>';
+  h+='<h3>Proposer un vote</h3><form class="frm" data-f="poll"><label>Question<input name="q" maxlength="120" required placeholder="Ex. Dîner de vendredi"></label><label>Choix, un par ligne<textarea name="o" rows="3" required placeholder="Poisson grillé au port&#10;Barbecue à bord"></textarea></label><button class="btn">Lancer le vote</button></form>';return h}
+function balances(){const ms=members(),bal={};ms.forEach(m=>bal[m.id]=0);let tot=0;
+  DATA.exp.forEach(e=>{const amt=Math.round(e.amt||0),f=(e.for&&e.for.length?e.for:ms.map(m=>m.id));if(!amt||!f.length)return;tot+=amt;bal[e.payer]=(bal[e.payer]||0)+amt;const share=Math.floor(amt/f.length);let rest=amt-share*f.length;f.forEach((id,i)=>{bal[id]=(bal[id]||0)-share-(i<rest?1:0)})});
+  const pos=Object.entries(bal).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>[...x]),neg=Object.entries(bal).filter(x=>x[1]<0).sort((a,b)=>a[1]-b[1]).map(x=>[...x]),xf=[];
+  let i=0,j=0;while(i<pos.length&&j<neg.length){const m=Math.min(pos[i][1],-neg[j][1]);if(m>0)xf.push([neg[j][0],pos[i][0],m]);pos[i][1]-=m;neg[j][1]+=m;if(pos[i][1]<=0)i++;if(neg[j][1]>=0)j++}
+  return{bal,tot,xf}}
+function tExp(){const ms=members(),{bal,tot,xf}=balances(),L=DATA.exp.slice().sort((a,b)=>(b.at||0)-(a.at||0));
+  let h='<h2>La caisse de bord</h2><p class="hint2">Chacun note ce qu\'il paie ; l\'appli calcule qui doit combien à qui.</p>';
+  h+='<div class="sum"><div><b>'+eur(tot)+'</b><span>dépensé en tout</span></div><div><b>'+eur(ms.length?Math.round(tot/ms.length):0)+'</b><span>par personne ('+ms.length+')</span></div></div>';
+  if(ms.length)h+='<div class="bal">'+ms.map(m=>{const b=bal[m.id]||0;return'<div>'+av(m.id)+'<b>'+esc(m.name)+'</b><span class="'+(b>0?"p":b<0?"n":"")+'">'+(b>0?"+ ":"")+eur(b)+'</span></div>'}).join("")+'</div>';
+  if(xf.length)h+='<div class="xfer"><b>Pour être quittes</b>'+xf.map(x=>'<div>'+esc(mName(x[0]))+' → '+esc(mName(x[1]))+' : '+eur(x[2])+'</div>').join("")+'</div>';
+  h+='<h3>Ajouter une dépense</h3>'+(ms.length?'<form class="frm" data-f="exp"><label>Quoi<input name="l" maxlength="60" required placeholder="Ex. Courses Ligia"></label><div class="r2"><label>Montant (€)<input name="a" inputmode="decimal" required placeholder="0,00"></label><label>Payé par<select name="p">'+ms.map(m=>'<option value="'+esc(m.id)+'"'+(m.id===ME?" selected":"")+'>'+esc(m.name)+'</option>').join("")+'</select></label></div><label>Pour qui<div class="tg2">'+ms.map(m=>'<label><input type="checkbox" name="f" value="'+esc(m.id)+'" checked>'+esc(m.name)+'</label>').join("")+'</div></label><button class="btn">Enregistrer</button></form>':'<div class="empty">Les dépenses se partagent entre les membres de l\'équipage : ajoutez d\'abord vos prénoms (onglet Équipage).</div>');
+  if(L.length)h+='<h3>Historique</h3><ul class="lst">'+L.map(e=>'<li><div class="tx"><b>'+esc(e.l)+' · '+eur(e.amt||0)+'</b><span>Payé par '+esc(mName(e.payer))+' · pour '+((e.for&&e.for.length)?(e.for.length===ms.length?"tout le monde":e.for.length+" pers."):"tout le monde")+' · '+new Date(e.at||0).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+'</span></div><button class="x" data-a="delE" data-id="'+e.id+'" aria-label="Supprimer">✕</button></li>').join("")+'</ul>';
+  return h}
+function installHelp(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  if(standalone)return'<h3>Appli installée ✓</h3><p class="hint2">Elle s\'ouvre depuis ton écran d\'accueil et marche sans réseau.</p>';
+  return'<h3>Installer l\'appli</h3>'+(DEFERRED?'<button class="btn" data-a="install">Installer sur cet appareil</button>':'<ul class="bl"><li><b>iPhone</b> : dans Safari, bouton Partager › « Sur l\'écran d\'accueil ».</li><li><b>Android</b> : dans Chrome, menu ⋮ › « Installer l\'application ».</li></ul>')+'<p class="hint2">Ouvre-la une fois avec du réseau avant de partir : ensuite tout marche hors ligne.</p>'}
+function tCrew(){const ms=members();
+  let h='<h2>L\'équipage</h2>'+syncLine();
+  h+='<div class="lst" style="margin-bottom:10px">'+(ME&&DATA.crew.some(m=>m.id===ME)?'<li><div class="tx"><b>Tu es '+esc(mName(ME))+'</b><span>Sur cet appareil</span></div><button class="btn s sm" data-a="who">Changer</button></li>':'<li><div class="tx"><b>Tu n\'as pas encore choisi ton prénom</b></div><button class="btn sm" data-a="who">Choisir</button></li>')+'</div>';
+  h+=ms.length?'<ul class="lst">'+ms.map(m=>'<li><span class="av" style="background:'+mCol(m.id)+';width:30px;height:30px;font-size:14px;border-radius:15px">'+esc(m.name.slice(0,1).toUpperCase())+'</span><div class="tx"><b>'+esc(m.name)+(m.sk?' · skipper':'')+'</b></div>'+(ISSK&&m.id!==ME?'<button class="x" data-a="delM" data-id="'+esc(m.id)+'" aria-label="Retirer">✕</button>':'')+'</li>').join("")+'</ul>':'<div class="empty">Personne pour l\'instant.</div>';
+  h+='<h3>Inviter</h3><p class="hint2">Envoie ce lien aux mousses (WhatsApp, SMS…). Il donne accès aux listes, aux votes et à la caisse : ne le publie pas.</p><button class="btn" data-a="share">Partager le lien d\'invitation</button>';
+  if(ISSK)h+='<h3>Mode skipper ✓</h3><p class="hint2">Sur cet appareil, tu peux modifier le programme : bouton « Modifier » sur chaque fiche et sur la carte de chaque journée. Pour l\'activer sur un autre appareil, ouvre-y ton lien skipper (à garder pour toi).</p><button class="btn s" data-a="skshare">Copier mon lien skipper</button>';
+  return h+installHelp()}
+
+/* actions de l'espace équipage */
+function onCrewClick(e){const t=e.target.closest("[data-ct],[data-a],[data-me]");if(!t)return;
+  if(t.dataset.ct){CT=t.dataset.ct;renderCrew();$("crewP").scrollTop=0;return}
+  if(t.dataset.me){setMe(t.dataset.me);return}
+  const a=t.dataset.a,id=t.dataset.id;
+  const act={
+    take:()=>needMe(()=>ST.upd("bring",id,{who:ME})),drop:()=>ST.upd("bring",id,{who:null}),
+    delB:()=>{if(confirm("Supprimer cet élément ?"))ST.del("bring",id)},
+    tick:()=>needMe(()=>{const s=DATA.shop.find(x=>x.id===id);ST.upd("shop",id,{done:!s.done,doneBy:!s.done?ME:null})}),
+    delS:()=>ST.del("shop",id),
+    clear:()=>{DATA.shop.filter(s=>s.done&&s.g===t.dataset.g).forEach(s=>ST.del("shop",s.id))},
+    vote:()=>needMe(()=>{const p=DATA.polls.find(x=>x.id===id),i=+t.dataset.i,cur=p.votes?p.votes[ME]:null;ST.upd("polls",id,{["votes."+ME]:cur===i?null:i})}),
+    close:()=>{const p=DATA.polls.find(x=>x.id===id);ST.upd("polls",id,{closed:!p.closed})},
+    delP:()=>{if(confirm("Supprimer ce vote ?"))ST.del("polls",id)},
+    delE:()=>{if(confirm("Supprimer cette dépense ?"))ST.del("exp",id)},
+    delM:()=>{if(confirm("Retirer "+mName(id)+" de l'équipage ?"))ST.del("crew",id)},
+    who:()=>{afterWho=null;openWho()},
+    share:()=>shareLink(crewLink(),"Rejoins l'équipage de la croisière Ionienne"),
+    skshare:()=>{copy(skLink());toast("Lien skipper copié : garde-le pour toi")},
+    install:()=>{if(DEFERRED){DEFERRED.prompt();DEFERRED=null;renderCrew()}}}[a];
+  if(act)act()}
+function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormData(f);
+  if(f.id==="joinF"){const v=String(fd.get("l")||"");const m=v.match(/[#&]k=([a-z0-9]+)/i);if(!m){toast("Ce lien ne contient pas d'invitation");return}LS.set("ion27:k",m[1]);const s=v.match(/[#&]s=([a-z0-9]+)/i);if(s)LS.set("ion27:s:"+m[1],s[1]);location.hash="k="+m[1]+(s?"&s="+s[1]:"");location.reload();return}
+  if(f.id==="whoF"){const n=String(fd.get("n")||"").trim();if(!n)return;const id=slug(n);setMe(id,n);return}
+  const k=f.dataset.f;
+  needMe(()=>{
+    if(k==="bring"){const t=String(fd.get("t")||"").trim();if(t)ST.add("bring",{t,who:null,by:ME,at:now()})}
+    else if(k==="shop"){const t=String(fd.get("t")||"").trim();if(t)ST.add("shop",{t,g:fd.get("g"),done:false,by:ME,at:now()})}
+    else if(k==="poll"){const q=String(fd.get("q")||"").trim(),o=String(fd.get("o")||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,8);if(!q||o.length<2){toast("Il faut au moins deux choix");return}ST.add("polls",{q,opts:o,votes:{},by:ME,at:now(),closed:false})}
+    else if(k==="exp"){const amt=Math.round(parseFloat(String(fd.get("a")||"").replace(/\s/g,"").replace(",","."))*100);if(!(amt>0)){toast("Montant invalide");return}const fo=fd.getAll("f");if(!fo.length){toast("Choisis au moins une personne");return}
+      ST.add("exp",{l:String(fd.get("l")||"").trim()||"Dépense",amt,payer:fd.get("p")||ME,for:fo.length===members().length?[]:fo,by:ME,at:now()});toast("Dépense ajoutée")}
+    f.reset();const i=f.querySelector("input");if(i&&k!=="exp"&&k!=="poll")i.focus({preventScroll:true})})}
+async function shareLink(url,title){try{if(navigator.share){await navigator.share({title,text:title,url});return}}catch(_){return}copy(url);toast("Lien copié")}
+function copy(t){try{navigator.clipboard.writeText(t)}catch(_){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}}
+let DEFERRED=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();DEFERRED=e;renderCrew()});
+
+/* ---------- mode skipper : édition ---------- */
+const PHK=()=>Object.keys(PH);
+const F_NAV=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand (ex. Me · 11:30)"],["pitch","En une phrase",2],["desc","Description",4],["moor","Mouillage & fonds",3],["serv","Sur place",2],["tip","Le bon plan",2],["warn","À vérifier",2]];
+const F_ACT=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand (ex. Me · 07:00)"],["dur","Durée"],["dist","Distance"],["dplus","Dénivelé"],["pitch","En une phrase",2],["desc","Description",4],["from","Départ",2],["need","À prévoir",2],["tip","Le bon plan",2],["warn","À vérifier",2]];
+let EDR=null;
+function skTop(id){return ISSK&&!S.editing?'<div class="skbar"><button class="btn sm" data-edit="'+id+'">✎ Modifier cette fiche</button></div>':''}
+function dayOf(id){const d=DAYS.find(d=>seqOf(d).includes(id));return d?d.id:(BY[id]&&BY[id].day)||"dim"}
+function openEditor(id,draft){
+  const base=draft||(id?{...BY[id]}:null);if(!base)return;EDR={id,o:base,isNew:!BY[id]};S.editing=true;S.sheetId=id;
+  const o=base,A=ACT_T.includes(o.type),F=A?F_ACT:F_NAV,types=A?ACT_T:NAV_T,curD=BY[o.id]?dayOf(o.id):(o.day||"dim");
+  const ta=(k,l,r)=>'<label>'+esc(l)+(r?'<textarea name="'+k+'" rows="'+r+'">'+esc(o[k]||"")+'</textarea>':'<input name="'+k+'" value="'+esc(o[k]||"")+'">')+'</label>';
+  let h='<div class="edh"><h2>'+(EDR.isNew?"Nouveau spot":"Modifier la fiche")+'</h2><p>'+(EDR.isNew?"Il apparaîtra sur la carte et dans la journée choisie.":"Les changements sont visibles par tout l'équipage dès l'enregistrement.")+'</p></div><div class="edb"><form class="frm" id="edF">';
+  h+='<div class="r2"><label>Type<select name="type">'+types.map(t=>'<option value="'+t+'"'+(o.type===t?" selected":"")+'>'+esc(TY[t].l)+'</option>').join("")+'</select></label>'+(A?'<label>Niveau<select name="lvl">'+["","Facile","Moyen","Sportif"].map(l=>'<option'+(o.lvl===l?" selected":"")+'>'+l+'</option>').join("")+'</select></label>':'<label>Jour<select name="day">'+DAYS.map(d=>'<option value="'+d.id+'"'+(curD===d.id?" selected":"")+'>'+esc(d.d)+'</option>').join("")+'</select></label>')+'</div>';
+  if(A)h+='<div class="r2"><label>Jour<select name="day">'+DAYS.map(d=>'<option value="'+d.id+'"'+(curD===d.id?" selected":"")+'>'+esc(d.d)+'</option>').join("")+'</select></label><label>Depuis l\'escale<select name="near"><option value="">—</option>'+STOPS.map(s=>'<option value="'+s.id+'"'+(o.near===s.id?" selected":"")+'>'+esc(s.short)+'</option>').join("")+'</select></label></div>';
+  F.forEach(f=>h+=ta(f[0],f[1],f[2]));
+  h+='<label class="cb"><input type="checkbox" name="star"'+(o.star?" checked":"")+'> ★ Incontournable</label>';
+  const phs=PHK();h+='<label>Photo<select name="ph"><option value="">Aucune</option>'+phs.map(k=>'<option value="'+k+'"'+(o.ph===k?" selected":"")+'>'+esc(PH[k].c||k)+'</option>').join("")+'<option value="url"'+(o.ph&&!PH[o.ph]?" selected":"")+'>Lien vers une image…</option></select></label><label>Lien de l\'image (https://…)<input name="phu" value="'+esc(o.ph&&!PH[o.ph]?o.ph:"")+'" placeholder="Seulement si « Lien vers une image »"></label>';
+  h+='<div class="note" style="margin:0">Position : '+o.la.toFixed(4)+' N, '+o.lo.toFixed(4)+' E <button type="button" class="btn s sm" data-a="move" style="margin-left:8px">Déplacer sur la carte</button></div>';
+  h+='<div class="acts"><button type="button" class="btn s" data-a="cancel">Annuler</button><button class="btn">Enregistrer</button></div>'+(EDR.isNew?'':'<button type="button" class="btn d" data-a="del">Supprimer ce spot</button>')+'</form></div>';
+  $("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0}
+function readEditor(){const f=$("edF"),fd=new FormData(f),o={...EDR.o};
+  ["type","lvl","near",...F_ACT.map(x=>x[0]),...F_NAV.map(x=>x[0])].forEach(k=>{if(f.elements[k])o[k]=String(fd.get(k)||"").trim()});
+  o.star=fd.get("star")?1:0;const ph=fd.get("ph");o.ph=ph==="url"?String(fd.get("phu")||"").trim():ph;o._day=fd.get("day");return o}
+function saveEditor(){const o=readEditor(),id=EDR.id||("u"+rid(8)),day=o._day;delete o._day;delete o.id;
+  if(!o.name){toast("Il faut un nom");return}
+  const A=ACT_T.includes(o.type),keys=["type","name","short","when","pitch","desc","star","ph","la","lo",...(A?["dur","dist","dplus","lvl","from","need","near"]:["moor","serv"]),"tip","warn"];
+  const patch={};keys.forEach(k=>{if(o[k]!==undefined)patch[k]=o[k]});patch.day=A&&o.day==="long"?"long":day;
+  if(!A&&patch.type!==(EDR.o.type))patch.type=o.type;
+  ST.set("prog",id,patch,true);
+  const cur=dayOf(id);if(EDR.isNew||cur!==day){const nd=DAY[day];const seqN=seqOf(nd).filter(x=>x!==id).concat([id]);const upd={[day]:seqN};
+    if(!EDR.isNew&&DAY[cur]&&cur!==day)upd[cur]=seqOf(DAY[cur]).filter(x=>x!==id);
+    for(const d in upd)ST.set("days",d,{seq:upd[d]},true)}
+  S.editing=false;EDR=null;toast("Enregistré");
+  setTimeout(()=>{applyProg();if(BY[id])openSheet(id)},80)}
+function delEditor(){if(!confirm("Supprimer « "+EDR.o.name+" » du programme ?"))return;ST.set("prog",EDR.id,{_del:true},true);S.editing=false;EDR=null;closeSheet();toast("Spot supprimé")}
+function startPlacing(msg,cb){S.placing={cb};$("placeT").textContent=msg;$("placeB").classList.add("on");svg.classList.add("placing");closeSheetRaw()}
+function endPlacing(){S.placing=null;$("placeB").classList.remove("on");svg.classList.remove("placing")}
+function closeSheetRaw(){$("sheet").classList.remove("on");if(!$("infoP").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
+function placeAt(e){const r=svg.getBoundingClientRect(),[W]=size(),k=S.vb.w/W,x=S.vb.x+(e.clientX-r.left)*k,y=S.vb.y+(e.clientY-r.top)*k;const lo=x/(60*COS)+LON0,la=LAT0-y/60;const cb=S.placing.cb;endPlacing();cb(+la.toFixed(5),+lo.toFixed(5))}
+
+/* éditeur de journée */
+let DED=null;
+function openDayEditor(id){const d=DAY[id];if(!d)return;if(S.long&&LONGD[id]){toast("Désactive l'option longue pour modifier cette journée");return}
+  DED=DED&&DED.id===id?DED:{id,t:d.t,tl:d.tl.map(x=>x.slice()),seq:seqOf(d).slice()};S.editing=true;S.sheetId=null;renderDayEditor()}
+function renderDayEditor(){const d=DAY[DED.id];
+  let h='<div class="edh"><h2>'+esc(d.D)+'</h2><p>Titre, horaires et ordre des étapes. Les distances sont recalculées ; un trajet nouveau est tracé en ligne droite, à titre indicatif.</p></div><div class="edb"><form class="frm" id="dayF">';
+  h+='<label>Titre de la journée<input name="t" value="'+esc(DED.t)+'"></label>';
+  h+='<label>Déroulé</label><div class="tlE">'+DED.tl.map((r,i)=>'<div><input data-tl="'+i+'" data-c="0" value="'+esc(r[0])+'" aria-label="Heure"><input data-tl="'+i+'" data-c="1" value="'+esc(r[1])+'" aria-label="Quoi"><button type="button" data-a="tlDel" data-i="'+i+'" aria-label="Supprimer la ligne">✕</button></div>').join("")+'</div><button type="button" class="btn s sm" data-a="tlAdd">＋ Ajouter une ligne</button>';
+  h+='<label style="margin-top:8px">Escales et activités, dans l\'ordre</label><div class="seqL">'+DED.seq.map((x,i)=>{const o=BY[x];if(!o)return"";const A=isAct(o);return'<div style="--c:'+stopCol(o)+'"><i class="'+(A?"a":"")+'"></i><b>'+esc(o.name)+'</b><button type="button" data-a="up" data-i="'+i+'" aria-label="Monter"'+(i?"":" disabled")+'>↑</button><button type="button" data-a="dn" data-i="'+i+'" aria-label="Descendre"'+(i<DED.seq.length-1?"":" disabled")+'>↓</button><button type="button" data-a="rm" data-i="'+i+'" aria-label="Retirer de la journée">✕</button></div>'}).join("")+'</div>';
+  const others=ALL.filter(o=>!DED.seq.includes(o.id)&&o.day!=="long").sort((a,b)=>a.name.localeCompare(b.name,"fr"));
+  h+='<div class="addf" style="margin:4px 0 0"><select id="addSel" aria-label="Ajouter un spot existant"><option value="">Ajouter un spot existant…</option>'+others.map(o=>'<option value="'+o.id+'">'+esc(o.name)+' ('+esc(TY[o.type].l)+')</option>').join("")+'</select><button type="button" class="btn s" data-a="seqAdd">Ajouter</button></div><button type="button" class="btn s sm" data-a="newSpot">＋ Nouveau spot sur la carte</button>';
+  h+='<div class="acts"><button type="button" class="btn s" data-a="dcancel">Annuler</button><button class="btn">Enregistrer</button></div>'+(DAYO[DED.id]?'<button type="button" class="btn d" data-a="dreset">Revenir au programme d\'origine</button>':'')+'</form></div>';
+  $("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on")}
+function syncDayInputs(){document.querySelectorAll("#dayF [data-tl]").forEach(inp=>{DED.tl[+inp.dataset.tl][+inp.dataset.c]=inp.value});const t=document.querySelector('#dayF [name="t"]');if(t)DED.t=t.value}
+function saveDay(){syncDayInputs();const id=DED.id,seq=DED.seq.filter(x=>BY[x]);
+  ST.set("days",id,{t:DED.t.trim()||DAY[id].t,tl:DED.tl.filter(r=>r[0].trim()||r[1].trim()).map(r=>[r[0].trim(),r[1].trim()]),seq},true);
+  seq.forEach(x=>{const o=BY[x];if(o.day!==id&&o.day!=="long"){DAYS.forEach(d=>{if(d.id!==id&&seqOf(d).includes(x))ST.set("days",d.id,{seq:seqOf(d).filter(y=>y!==x)},true)});ST.set("prog",x,{day:id},true)}});
+  DED=null;S.editing=false;closeSheet();toast("Journée enregistrée");setTimeout(()=>setDay(id),120)}
+function onSheetEdit(e){const t=e.target.closest("[data-edit],[data-a],[data-eday]");if(!t)return false;
+  if(t.dataset.edit){openEditor(t.dataset.edit);return true}
+  if(t.dataset.eday){openDayEditor(t.dataset.eday);return true}
+  const a=t.dataset.a;
+  if(EDR&&$("edF")){if(a==="cancel"){const id=EDR.id;S.editing=false;EDR=null;if(BY[id])openSheet(id);else closeSheet();return true}
+    if(a==="del"){delEditor();return true}
+    if(a==="move"){const d=readEditor();d.id=EDR.id;const isNew=EDR.isNew;startPlacing("Touche la carte au nouvel endroit",(la,lo)=>{d.la=la;d.lo=lo;openEditor(isNew?null:d.id,d);if(isNew)EDR.isNew=true});return true}}
+  if(DED&&$("dayF")){syncDayInputs();const i=+t.dataset.i;
+    if(a==="tlAdd")DED.tl.push(["",""]);else if(a==="tlDel")DED.tl.splice(i,1);
+    else if(a==="up"&&i>0)[DED.seq[i-1],DED.seq[i]]=[DED.seq[i],DED.seq[i-1]];else if(a==="dn"&&i<DED.seq.length-1)[DED.seq[i+1],DED.seq[i]]=[DED.seq[i],DED.seq[i+1]];
+    else if(a==="rm")DED.seq.splice(i,1);
+    else if(a==="seqAdd"){const v=$("addSel").value;if(v)DED.seq.push(v)}
+    else if(a==="newSpot"){const dd=DED;startPlacing("Touche la carte à l'endroit du nouveau spot",(la,lo)=>{const o={type:"nuit",name:"",short:"",la,lo,day:dd.id,when:""};EDR=null;openEditor(null,o);EDR.isNew=true;EDR.afterDay=dd});return true}
+    else if(a==="dcancel"){DED=null;S.editing=false;closeSheet();return true}
+    else if(a==="dreset"){if(confirm("Effacer tes modifications de cette journée ?")){ST.del("days",DED.id);DED=null;S.editing=false;closeSheet()}return true}
+    else return false;
+    renderDayEditor();return true}
+  return false}
+function onSheetSubmit(e){if(e.target.id==="edF"){e.preventDefault();saveEditor()}else if(e.target.id==="dayF"){e.preventDefault();saveDay()}}
+
+/* ---------- branchements ---------- */
+$("crewB").onclick=()=>openCrew();$("crX").onclick=closeCrew;
+$("crewP").addEventListener("click",onCrewClick);$("crewP").addEventListener("submit",onCrewSubmit);
+$("whoM").addEventListener("click",e=>{if(e.target.id==="whoX"||e.target===$("whoM")){$("whoM").classList.remove("on");afterWho=null;return}const b=e.target.closest("[data-me]");if(b)setMe(b.dataset.me)});
+$("whoM").addEventListener("submit",onCrewSubmit);
+$("shB").addEventListener("submit",onSheetSubmit);
+$("placeX").onclick=()=>{endPlacing();if(DED)renderDayEditor()};
+document.documentElement.classList.toggle("isSk",ISSK);
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+initStore();
