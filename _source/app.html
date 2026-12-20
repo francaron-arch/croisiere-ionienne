@@ -853,7 +853,7 @@ $("creds").innerHTML=Object.keys(PH).map(k=>'<li>'+esc(PH[k].c)+' — <a href="'
 const SLIDES=["gidaki","kastosSunrise","pk","sarakiniko","kioni","abelike"];
 $("slides").innerHTML=SLIDES.map((k,i)=>'<div class="sl'+(i?"":" on")+'"><img src="'+img(k)+'" alt="'+esc(PH[k].c)+'"'+(i?' loading="lazy"':'')+'></div>').join("");
 $("dots").innerHTML=SLIDES.map((_,i)=>'<i'+(i?"":' class="on"')+'></i>').join("");
-$("sfig").innerHTML=[["7","jours en mer"],["≈ "+Math.round(TOT),"milles nautiques"],["5","nuits au mouillage"],["≈ "+Math.round((4960+300)/9+234)+" €","par pers. bateau + vol"]].map(f=>"<div><b>"+esc(f[0])+"</b><span>"+esc(f[1])+"</span></div>").join("");
+$("sfig").innerHTML=[["7","jours en mer"],["≈ "+Math.round(TOT),"milles nautiques"],["5","nuits au mouillage"],["9","îles à explorer"]].map(f=>"<div><b>"+esc(f[0])+"</b><span>"+esc(f[1])+"</span></div>").join("");
 {const t=new Date(2027,7,21,14,15)-Date.now(),d=Math.ceil(t/864e5);$("spCount").textContent=d>0?"J − "+d:"Bon vent !"}
 let si=0,sT=0;const setCred=()=>{const k=SLIDES[si];$("spCred").textContent=PH[k].c+" · © "+PH[k].a};setCred();
 function slide(){const sl=document.querySelectorAll(".sl"),dt=document.querySelectorAll("#dots i");sl[si].classList.remove("on");dt[si].classList.remove("on");si=(si+1)%SLIDES.length;sl[si].classList.add("on");dt[si].classList.add("on");setCred()}
