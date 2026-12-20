@@ -93,4 +93,6 @@ rep('$("homeB").onclick=()=>{$("splash").classList.remove("off");startSlides();s
 rep('<button class="ghost" id="goCrew">Espace équipage</button>','<button class="ghost" id="goCrew">Espace équipage</button><button class="ghost inst" id="goInst" hidden>📲 Installer l\'appli</button>')
 rep('<div class="dlg" id="whoM"','<div class="dlg" id="instM" role="dialog" aria-modal="true" aria-label="Installer l\'appli"><div id="instD"></div></div>\n<div class="dlg" id="whoM"')
 rep('<nav class="itabs" id="itabs">\n    <button data-t="voyage" class="on">','<nav class="itabs" id="itabs">\n    <button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂ Accueil</button><button data-t="voyage" class="on">')
+rep('  const showSplash=d.splash!=null?d.splash:!seen;','  const showSplash=d.splash!=null?d.splash:(PHASE()!=="trip"||!seen);')
+rep('function start(d){d=d||{};S.long=!!d.long;S.day=d.day||null;','function start(d){d=d||{};S.long=!!d.long;S.day=d.day||(PHASE()==="trip"?todayDay():null);')
 open('/home/claude/pwa/src/app.html','w',encoding='utf-8').write(s);print('ok',len(s))

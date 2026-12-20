@@ -434,4 +434,12 @@ $("goInst").onclick=doInstall;
 addEventListener("appinstalled",()=>{DEFERRED=null;updInst();toast("C'est installé : l'icône est sur ton écran d'accueil")});
 updInst();
 
+
+/* accueil : jour du voyage, nouveautés à préparer */
+function todayDay(){const n=new Date(),d=n.getDate(),m=n.getMonth();if(n.getFullYear()!==2027||m!==7)return null;return{21:"sam",22:"dim",23:"lun",24:"mar",25:"mer",26:"jeu",27:"ven",28:"s28"}[d]||null}
+function updCrewBtn(){const b=$("goCrew");if(!b||!TK)return;const p=PHASE();if(p==="trip"||p==="after")return;
+  const v=ME?DATA.polls.filter(x=>!x.closed&&!(x.votes&&x.votes[ME]!=null)).length:0,i=ME?DATA.ideas.filter(x=>!x.prog&&x.by!==ME&&!(x.likes&&x.likes[ME])).length:0,n=v+i;
+  b.innerHTML='Préparer ensemble'+(n?' <span class="cnt">'+n+'</span>':'');b.setAttribute("aria-label","Préparer ensemble"+(n?", "+n+" nouveautés":""))}
+const _rc=renderCrew;renderCrew=function(){_rc();updCrewBtn()};
+
 initStore();

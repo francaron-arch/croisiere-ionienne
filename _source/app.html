@@ -828,9 +828,9 @@ $("homeB").onclick=()=>goHome();
 /*EXTJS*/
 const hot=window.claude&&window.claude.hot;
 function snap(){if(hot&&hot.snapshot)hot.snapshot(()=>({day:S.day,top:S.top,long:S.long,act:S.act,splash:!$("splash").classList.contains("off")}))}
-function start(d){d=d||{};S.long=!!d.long;S.day=d.day||null;S.top=!!d.top&&!S.day;pills();
+function start(d){d=d||{};S.long=!!d.long;S.day=d.day||(PHASE()==="trip"?todayDay():null);S.top=!!d.top&&!S.day;pills();
   let seen=false;try{seen=localStorage.getItem("ionien27")==="1"}catch(_){}
-  const showSplash=d.splash!=null?d.splash:!seen;
+  const showSplash=d.splash!=null?d.splash:(PHASE()!=="trip"||!seen);
   S.list=cardsList();cardsEl.innerHTML=S.list.map((it,i)=>it.k==="ov"?ovCard(it,i):stopCard(BY[it.id],i)).join("");
   const i=Math.min(d.act||0,S.list.length-1);
   requestAnimationFrame(()=>{jumpTo(i);S.act=i;[...cardsEl.children].forEach((el,j)=>el.classList.toggle("act",j===i));const it=S.list[i];S.sel=it&&it.k==="st"?it.id:null;setV(curView())});
