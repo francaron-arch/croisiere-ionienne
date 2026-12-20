@@ -657,13 +657,13 @@ $("zOut").onclick=()=>{anim++;S.touched=true;const[W,H]=size();zoomAt(1/.6,W/2,(
 $("zFit").onclick=()=>{S.touched=false;goV(curView())};
 svg.addEventListener("wheel",e=>{e.preventDefault();anim++;S.touched=true;const r=svg.getBoundingClientRect();zoomAt(Math.exp(e.deltaY*(e.deltaMode?0.05:0.0015)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
 const ptrs=new Map();let drag=null,moved=0;
-svg.addEventListener("pointerdown",e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);anim++;moved=0;drag={vb:{...S.vb},pts:new Map(ptrs)};try{svg.setPointerCapture(e.pointerId)}catch(_){}});
+svg.addEventListener("pointerdown",e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);anim++;moved=0;drag={vb:{...S.vb},pts:new Map(ptrs),t:e.target.closest&&e.target.closest("[data-id]")};try{svg.setPointerCapture(e.pointerId)}catch(_){}});
 svg.addEventListener("pointermove",e=>{if(!ptrs.has(e.pointerId)||!drag)return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);const[W]=size(),s=drag.vb.w/W,r=svg.getBoundingClientRect(),a=[...drag.pts.values()],b=[...ptrs.values()];
   if(a.length>=2&&b.length>=2){S.touched=true;const d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),d1=Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]),f=d0/Math.max(d1,1),m0=[(a[0][0]+a[1][0])/2-r.left,(a[0][1]+a[1][1])/2-r.top],m1=[(b[0][0]+b[1][0])/2-r.left,(b[0][1]+b[1][1])/2-r.top],px=drag.vb.x+m0[0]*s,py=drag.vb.y+m0[1]*s,nw=drag.vb.w*f;moved=99;setV({x:px-m1[0]*nw/W,y:py-m1[1]*nw/W,w:nw})}
   else{const p0=a[0],dx=e.clientX-p0[0],dy=e.clientY-p0[1];moved=Math.max(moved,Math.hypot(dx,dy));if(moved>5){S.touched=true;svg.classList.add("drag");setV({x:drag.vb.x-dx*s,y:drag.vb.y-dy*s,w:drag.vb.w})}}});
 const endP=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);svg.classList.remove("drag");if(ptrs.size){drag={vb:{...S.vb},pts:new Map(ptrs)};moved=99;return}
   if(drag&&moved<7&&S.placing){placeAt(e);drag=null;return}
-  if(drag&&moved<7){const t=e.target.closest&&e.target.closest("[data-id]");if(t)tapId(t.dataset.id)}drag=null};
+  if(drag&&moved<7){const t=drag.t||(e.target.closest&&e.target.closest("[data-id]"));if(t)tapId(t.dataset.id)}drag=null};
 svg.addEventListener("pointerup",endP);svg.addEventListener("pointercancel",e=>{ptrs.delete(e.pointerId);drag=null});
 svg.addEventListener("dblclick",e=>{const r=svg.getBoundingClientRect();anim++;S.touched=true;zoomAt(.5,e.clientX-r.left,e.clientY-r.top)});
 svg.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const t=e.target.closest("[data-id]");if(t){e.preventDefault();tapId(t.dataset.id)}}});
@@ -769,8 +769,8 @@ function go(n){const i=Math.max(0,Math.min(S.list.length-1,S.act+n));if(desk())a
 function setDay(id,focusId){S.top=id==="top";S.day=S.top?null:(id||null);pills();renderCards(focusId)}
 function tapId(id){if(id.indexOf("idea:")===0){openIdea(id.slice(5));return}const o=BY[id];if(!o)return;
   let i=S.list.findIndex(x=>x.id===id);
-  if(i<0){let d=isAct(o)?dayOfAct(o):o.day;if(o.day==="long"){S.long=true;if(!isAct(o))d=["agiaEfi","vassiliki"].includes(id)?"jeu":"ven"}setDay(d,id);return}
-  if(desk()){activate(i);scrollToCard(i)}else if(i===S.act)openSheet(id);else scrollToCard(i)}
+  if(i<0){let d=isAct(o)?dayOfAct(o):o.day;if(o.day==="long"){S.long=true;if(!isAct(o))d=["agiaEfi","vassiliki"].includes(id)?"jeu":"ven"}setDay(d,id);setTimeout(()=>openSheet(id),300);return}
+  openSheet(id)}
 $("grip").onclick=()=>{S.mini=!S.mini;dock.classList.toggle("mini",S.mini);$("gripT").textContent=S.mini?"Photos":"Réduire";$("grip").setAttribute("aria-expanded",!S.mini);requestAnimationFrame(()=>{jumpTo(S.act);if(!S.touched)goV(curView())})};
 
 /* ---------- fiche ---------- */
