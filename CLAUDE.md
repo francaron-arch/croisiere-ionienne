@@ -17,7 +17,10 @@ python3 _source/scripts/build_repo.py          # index.html + sw.js
 python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 ```
 
-`--fb` demande `firebase@11.10.0` et `esbuild` installés via npm dans `/home/user/build` (chemins codés en dur en tête du script, à adapter). La version affichée dans l'onglet Équipage est l'heure de Paris au moment de la construction.
+`--fb` demande `firebase@11.10.0` et `esbuild` installés via npm dans `/home/user/build` (chemins codés en dur en tête du script, à adapter). La version affichée (accueil, onglet Équipage, journal) est `v<numéro> · <date heure de Paris>`, par exemple `v1.6.0 · 21/12 00:52`. Le numéro est dans `_source/VERSION`. Avant chaque push, l'augmenter :
+- **correctif** (bug, texte, réglage) : dernier chiffre, 1.6.0 → 1.6.1 ;
+- **nouvelle fonction** : chiffre du milieu, 1.6.1 → 1.7.0 ;
+- **refonte majeure** : premier chiffre, 1.7.0 → 2.0.0.
 
 Tester avant de pousser : servir le dossier en local et ouvrir `index.html?local#k=test&s=codeskipper123` (mode démo sans Firebase). Vérifier la console et faire des captures en viewport mobile.
 

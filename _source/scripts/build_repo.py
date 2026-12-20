@@ -8,7 +8,8 @@ routes={k:[[r4(a),r4(b)] for a,b in (v['pts'] if isinstance(v,dict) else v)] for
 eu=[[[round(a,2),round(b,2)] for a,b in poly] for poly in eu]
 ph={os.path.basename(f)[:-4]:'photos/'+os.path.basename(f) for f in sorted(glob.glob(R+'/photos/*.jpg'))}
 data='const LAND='+json.dumps(land,separators=(',',':'))+';const ROUTES='+json.dumps(routes,separators=(',',':'))+';const EUROPE='+json.dumps(eu,separators=(',',':'))+';const PHOTOS='+json.dumps(ph,separators=(',',':'))+';'
-A=[x for x in sys.argv[1:] if not x.startswith('--')];appv=A[0] if A else (datetime.datetime.utcnow()+datetime.timedelta(hours=1)).strftime('%d/%m %H:%M')
+A=[x for x in sys.argv[1:] if not x.startswith('--')];stamp=A[0] if A else (datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=1)).strftime('%d/%m %H:%M')
+appv='v'+open(S+'/VERSION').read().strip()+' · '+stamp
 out=T.replace('/*DATA*/','window.APPV="'+appv+'";'+data).replace('/*EXTCSS*/',open(S+'/ext.css',encoding='utf-8').read()).replace('/*EXTJS*/',open(S+'/ext.js',encoding='utf-8').read())
 open(D+'/index.html','w',encoding='utf-8').write(out)
 if '--fb' in sys.argv:
