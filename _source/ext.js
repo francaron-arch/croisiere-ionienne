@@ -2,6 +2,38 @@
 /* =====================================================================
    Appli installable : programme modifiable + espace équipage partagé
    ===================================================================== */
+/* ---------- sécurité : on ne fait confiance à aucune donnée reçue du serveur ---------- */
+const okId=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(x);
+const okUrl=x=>typeof x==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(x);
+const okDocs=l=>(Array.isArray(l)?l:[]).filter(d=>d&&okId(d.id));
+const P_STR=["name","short","when","pitch","desc","moor","serv","tip","warn","navily","dur","dist","dplus","from","need","day","near","lvl","ph"];
+function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
+  for(const id in src){const p=src[id];if(!okId(id)||!p||typeof p!=="object")continue;const q={};
+    for(const k in p){const v=p[k];
+      if(k==="la"||k==="lo"){if(typeof v==="number"&&isFinite(v))q[k]=v}
+      else if(k==="star"||k==="_del"){q[k]=v?1:0}
+      else if(k==="type"){if(NAV_T.includes(v)||ACT_T.includes(v))q[k]=v}
+      else if(k==="span"){if(typeof v==="number"&&v>0&&v<50)q[k]=v}
+      else if(k==="path"){if(Array.isArray(v)&&v.every(a=>Array.isArray(a)&&a.length===2&&a.every(n=>typeof n==="number"&&isFinite(n))))q[k]=v}
+      else if(P_STR.includes(k)&&typeof v==="string")q[k]=v}
+    if(q.ph&&!PHOTOS[q.ph]&&!PH[q.ph]&&!okUrl(q.ph))q.ph="";
+    if(q.navily&&!okUrl(q.navily))q.navily="";
+    if(q.near&&!okId(q.near))q.near="";
+    if(q.lvl&&!["Facile","Moyen","Sportif"].includes(q.lvl))q.lvl="";
+    out[id]=q}
+  return out}
+function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
+  for(const id in src){const d=src[id];if(!okId(id)||!d||typeof d!=="object")continue;const q={};
+    if(typeof d.t==="string")q.t=d.t;
+    if(Array.isArray(d.tl))q.tl=d.tl.filter(r=>Array.isArray(r)).map(r=>[String(r[0]==null?"":r[0]),String(r[1]==null?"":r[1])]);
+    if(Array.isArray(d.seq))q.seq=d.seq.filter(okId);
+    out[id]=q}
+  return out}
+function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(i=>({...i,t:String(i.t==null?"":i.t),cat:typeof i.cat==="string"?i.cat:"autre",
+  near:okId(i.near)?i.near:"",url:okUrl(i.url)?i.url:"",img:okUrl(i.img)?i.img:"",
+  la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
+  likes:i.likes&&typeof i.likes==="object"?i.likes:{},by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null}))}
+
 function applyProg(){
   const clone=o=>JSON.parse(JSON.stringify(o));
   const items=[...STOPS0,...POIS0].map(clone),byId=Object.fromEntries(items.map(o=>[o.id,o]));
@@ -88,9 +120,9 @@ async function initStore(){
   const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;cb(list);updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
     const d=Math.min(60000,(delay||2000)*2);clearTimeout(RETRY[c]);RETRY[c]=setTimeout(()=>fix(c,cb,d),d);RETRY[c+"_f"]=()=>fix(c,cb,2000)})}catch(e){console.warn(e)}};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
-  fix("prog",l=>{PROG=Object.fromEntries(l.map(d=>{const{id,...r}=d;return[id,r]}));schedRefresh();schedPub()});
-  fix("days",l=>{DAYO=Object.fromEntries(l.map(d=>{const{id,...r}=d;return[id,r]}));schedRefresh();schedPub()});
-  ["crew","bring","shop","polls","exp","ideas","docs","news","conf"].forEach(c=>fix(c,l=>{DATA[c]=l;schedCrew();if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
+  fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
+  fix("days",l=>{DAYO=cleanDays(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
+  ["crew","bring","shop","polls","exp","ideas","docs","news","conf"].forEach(c=>fix(c,l=>{l=c==="ideas"?cleanIdeas(l):okDocs(l);DATA[c]=l;schedCrew();if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   if(SKC&&!ISSK)claimSkipper();else if(!ISSK&&ST.isDevice)ST.isDevice().then(v=>{if(v)setSk(true)}).catch(()=>{});
   renderCrew();updDot()}
@@ -524,7 +556,7 @@ async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté 
 async function stopVisLink(){const c=pubConf();if(!c||!c.vk)return;if(!confirm("Couper le lien visiteur ? Ceux qui l'ont ne pourront plus voir l'appli."))return;
   try{await ST.regSkipper();await ST.pubDel(c.vk)}catch(e){console.warn(e)}ST.set("conf","pub",{vk:null,off:true,at:now()});toast("Lien visiteur coupé")}
 async function initVisitor(){document.documentElement.classList.add("isVis");SYNC.mode="visiteur";SYNC.ready=true;
-  const apply=d=>{if(!d)return;PROG=d.prog||{};DAYO=d.days||{};DATA.ideas=(d.ideas||[]).map(i=>({...i,likes:{}}));PUBV=d;schedRefresh();if(S.vb)draw()};
+  const apply=d=>{if(!d||typeof d!=="object")return;PROG=cleanProg(d.prog);DAYO=cleanDays(d.days);DATA.ideas=cleanIdeas(d.ideas).map(i=>({...i,likes:{},by:null}));PUBV=d;schedRefresh();if(S.vb)draw()};
   try{const c=LS.get("ion27:pub:"+VK);if(c)apply(JSON.parse(c))}catch(_){}
   const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey)return;
   try{const m=await import("./fb.js");const d=await m.readPub(cfg,VK,window.FIREBASE_EMU||null);
