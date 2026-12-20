@@ -295,7 +295,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
 
 <div id="app">
   <header id="top">
-    <button class="ib" id="homeB" aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v14M12 4l6.5 11H12M10.5 6 5 15h5.5M3 18.5h18l-2 2.5H5z"/></svg></button>
+    <button class="ib txt" id="homeB" aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg><span>Accueil</span></button>
     <span class="sp"></span>
     <nav id="pills" role="tablist" aria-label="Choisir un jour"></nav>
     <button class="ib txt" id="crewB" aria-label="Espace équipage : listes, votes, caisse"><svg class="ic" viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M20 20v-1.4a3.3 3.3 0 0 0-2.5-3.2M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/></svg><span>Équipage</span><i class="dot" id="crewDot"></i></button>
@@ -328,7 +328,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
     <h1>Une semaine en catamaran, de crique en crique</h1>
     <p>Lefkada, Meganisi, Kalamos, Kastos, Ithaque, Céphalonie. Neuf mousses, des nuits au mouillage dans l'eau turquoise, des dîners les pieds dans le port.</p>
     <div class="sfig" id="sfig"></div>
-    <div class="sbt"><button class="cta" id="goB">Embarquer <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="ghost" id="goInfo">Vol, bateau, budget</button><button class="ghost" id="goCrew">Espace équipage</button></div>
+    <div class="sbt"><button class="cta" id="goB">Embarquer <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="ghost" id="goInfo">Vol, bateau, budget</button><button class="ghost" id="goCrew">Espace équipage</button><button class="ghost inst" id="goInst" hidden>📲 Installer l'appli</button></div>
     <div class="dots" id="dots"></div>
   </div>
   <div class="spcred" id="spCred"></div>
@@ -336,21 +336,22 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
 
 <div class="scrim" id="scrim"></div>
 <aside class="panel" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
-  <div class="px"><button id="shX" aria-label="Fermer la fiche">✕</button></div>
+  <div class="px"><button class="hm" data-home aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg> Accueil</button><button id="shX" aria-label="Fermer la fiche">✕</button></div>
   <div id="shB"></div>
 </aside>
 
 <aside class="panel" id="crewP" role="dialog" aria-modal="true" aria-label="Espace équipage">
-  <div class="px"><button id="crX" aria-label="Fermer l'espace équipage">✕</button></div>
+  <div class="px"><button class="hm" data-home aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg> Accueil</button><button id="crX" aria-label="Fermer l'espace équipage">✕</button></div>
   <nav class="itabs" id="crT"></nav>
   <section class="ipane on" id="crB"></section>
 </aside>
+<div class="dlg" id="instM" role="dialog" aria-modal="true" aria-label="Installer l'appli"><div id="instD"></div></div>
 <div class="dlg" id="whoM" role="dialog" aria-modal="true" aria-label="Qui es-tu ?"><div id="whoD"></div></div>
 
 <aside class="panel" id="infoP" role="dialog" aria-modal="true" aria-label="Infos pratiques">
-  <div class="px"><button id="inX" aria-label="Fermer les infos">✕</button></div>
+  <div class="px"><button class="hm" data-home aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg> Accueil</button><button id="inX" aria-label="Fermer les infos">✕</button></div>
   <nav class="itabs" id="itabs">
-    <button data-t="voyage" class="on">Le voyage</button><button data-t="rythme">Mouillages &amp; ports</button><button data-t="bateau">Le bateau</button><button data-t="budget">Budget</button><button data-t="verif">Vérifié</button><button data-t="bord">À bord</button>
+    <button class="hmt" data-home aria-label="Revenir à l'accueil">⌂ Accueil</button><button data-t="voyage" class="on">Le voyage</button><button data-t="rythme">Mouillages &amp; ports</button><button data-t="bateau">Le bateau</button><button data-t="budget">Budget</button><button data-t="verif">Vérifié</button><button data-t="bord">À bord</button>
   </nav>
 
   <section class="ipane on" data-p="voyage">
@@ -821,7 +822,7 @@ let entered=false;
 function enter(){$("splash").classList.add("off");clearInterval(sT);try{localStorage.setItem("ionien27","1")}catch(_){}
   if(!entered){entered=true;requestAnimationFrame(()=>{setV(home());goV(curView());if(!desk()&&!reduced()&&S.act===0)setTimeout(()=>{cardsEl.scrollTo({left:cardsEl.scrollLeft+90,behavior:"smooth"});setTimeout(()=>cardsEl.scrollTo({left:cardOffset(0),behavior:"smooth"}),550)},900)})}else requestAnimationFrame(()=>goV(curView()));snap()}
 $("goB").onclick=enter;$("goCrew").onclick=()=>{enter();openCrew()};$("goInfo").onclick=()=>{enter();openInfo("voyage")};
-$("homeB").onclick=()=>{$("splash").classList.remove("off");startSlides();snap()};
+$("homeB").onclick=()=>goHome();
 
 /* ---------- persistance, démarrage ---------- */
 /*EXTJS*/

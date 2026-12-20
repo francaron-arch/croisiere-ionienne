@@ -147,7 +147,7 @@ function renderCrew(){
   const nIdea=DATA.ideas.filter(i=>!i.prog&&ME&&!(i.likes&&i.likes[ME])&&i.by!==ME).length;
   const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],shop:["Avitaillement",PHASE()==="prep"?0:todo],polls:["Votes",toVote],exp:["Caisse",0],crew:["Équipage",0]};
   if(!CT)CT=tabOrder()[0];const tabs=tabOrder().map(k=>[k,TB[k][0],TB[k][1]]);
-  $("crT").innerHTML=tabs.map(t=>'<button data-ct="'+t[0]+'" class="'+(CT===t[0]?"on":"")+'">'+t[1]+(t[2]?'<span class="cnt">'+t[2]+'</span>':'')+'</button>').join("");
+  $("crT").innerHTML='<button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂ Accueil</button>'+tabs.map(t=>'<button data-ct="'+t[0]+'" class="'+(CT===t[0]?"on":"")+'">'+t[1]+(t[2]?'<span class="cnt">'+t[2]+'</span>':'')+'</button>').join("");
   const ae=document.activeElement,keep=ae&&ae.closest&&ae.closest("#crB")&&ae.name?{n:ae.name,f:ae.form&&ae.form.dataset.f,v:ae.value}:null;
   let h="";
   if(!TK)h=noTrip();
@@ -189,7 +189,7 @@ function tExp(){const ms=members(),{bal,tot,xf}=balances(),L=DATA.exp.slice().so
   return h}
 function installHelp(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   if(standalone)return'<h3>Appli installée ✓</h3><p class="hint2">Elle s\'ouvre depuis ton écran d\'accueil et marche sans réseau.</p>';
-  return'<h3>Installer l\'appli</h3>'+(DEFERRED?'<button class="btn" data-a="install">Installer sur cet appareil</button>':'<ul class="bl"><li><b>iPhone</b> : dans Safari, bouton Partager › « Sur l\'écran d\'accueil ».</li><li><b>Android</b> : dans Chrome, menu ⋮ › « Installer l\'application ».</li></ul>')+'<p class="hint2">Ouvre-la une fois avec du réseau avant de partir : ensuite tout marche hors ligne.</p>'}
+  return'<h3>Installer l\'appli</h3><button class="btn" data-a="install">📲 Installer sur ce téléphone</button>'+'<p class="hint2">Ouvre-la une fois avec du réseau avant de partir : ensuite tout marche hors ligne.</p>'}
 function tCrew(){const ms=members();
   let h='<h2>L\'équipage</h2>'+syncLine();
   h+='<div class="lst" style="margin-bottom:10px">'+(ME&&DATA.crew.some(m=>m.id===ME)?'<li><div class="tx"><b>Tu es '+esc(mName(ME))+'</b><span>Sur cet appareil</span></div><button class="btn s sm" data-a="who">Changer</button></li>':'<li><div class="tx"><b>Tu n\'as pas encore choisi ton prénom</b></div><button class="btn sm" data-a="who">Choisir</button></li>')+'</div>';
@@ -217,7 +217,7 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-a],[data-me]")
     who:()=>{afterWho=null;openWho()},
     share:()=>shareLink(crewLink(),"Rejoins l'équipage de la croisière Ionienne"),
     skshare:()=>{copy(skLink());toast("Lien skipper copié : garde-le pour toi")},
-    install:()=>{if(DEFERRED){DEFERRED.prompt();DEFERRED=null;renderCrew()}}}[a];
+    install:()=>doInstall()}[a];
   if(act)act()}
 function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormData(f);
   if(f.id==="joinF"){const v=String(fd.get("l")||"");const m=v.match(/[#&]k=([a-z0-9]+)/i);if(!m){toast("Ce lien ne contient pas d'invitation");return}LS.set("ion27:k",m[1]);const s=v.match(/[#&]s=([a-z0-9]+)/i);if(s)LS.set("ion27:s:"+m[1],s[1]);location.hash="k="+m[1]+(s?"&s="+s[1]:"");location.reload();return}
@@ -404,5 +404,31 @@ $("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlac
   go.textContent=lbl+" ";if(arrow)go.appendChild(arrow);
   cr.textContent=p==="trip"?"Espace équipage":p==="after"?"Comptes & souvenirs":"Préparer ensemble";
   if(p==="prep"||p==="soon"){cr.classList.add("hl");go.after(cr)}})();
+
+
+/* =====================================================================
+   Retour à l'accueil, installation
+   ===================================================================== */
+function goHome(){if(S.editing&&!confirm("Quitter sans enregistrer tes modifications ?"))return;
+  if(S.placing)endPlacing();closeSheet();closeInfo();closeCrew();$("whoM").classList.remove("on");$("instM").classList.remove("on");$("scrim").classList.remove("on");
+  $("splash").classList.remove("off");startSlides();updInst();snap()}
+document.addEventListener("click",e=>{const h=e.target.closest("[data-home]");if(h){e.preventDefault();e.stopPropagation();goHome()}},true);
+const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+function updInst(){const b=$("goInst");if(b)b.hidden=isStandalone()}
+function doInstall(){if(DEFERRED){const d=DEFERRED;DEFERRED=null;d.prompt();d.userChoice.then(r=>{if(r&&r.outcome==="accepted")toast("C'est installé : l'icône est sur ton écran d'accueil");updInst();renderCrew()}).catch(()=>{});return}openInstHelp()}
+function openInstHelp(){const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),android=/android/i.test(ua),safari=ios&&!/crios|fxios|edgios/i.test(ua);
+  let steps;
+  if(ios)steps=['Touche le bouton <b>Partager</b> <span class="kb">⬆︎</span> '+(safari?'en bas de Safari':'du navigateur'),'Fais défiler et choisis <b>« Sur l\'écran d\'accueil »</b>','Touche <b>Ajouter</b> : l\'icône du voilier apparaît'];
+  else if(android)steps=['Touche le menu <span class="kb">⋮</span> en haut à droite de Chrome','Choisis <b>« Installer l\'application »</b> (ou « Ajouter à l\'écran d\'accueil »)','Confirme : l\'icône du voilier apparaît'];
+  else steps=['Clique sur l\'icône d\'installation <span class="kb">⊕</span> à droite de la barre d\'adresse','Ou menu du navigateur › <b>« Installer Croisière Ionienne »</b>'];
+  let h='<h2>Installer l\'appli</h2><p>Une icône sur ton écran d\'accueil, et la carte, le programme et les photos marchent même sans réseau.</p><ol class="steps">'+steps.map(x=>'<li>'+x+'</li>').join("")+'</ol>';
+  if(ios&&TK)h+='<p class="hint2">Sur iPhone, l\'appli installée ne connaît pas encore ton invitation : copie ton lien maintenant, et colle-le dans l\'onglet Équipage si elle te le demande.</p><button class="btn s" data-a="instCopy" style="width:100%;margin-bottom:8px">Copier mon lien d\'invitation</button>';
+  h+='<button class="btn" data-a="instOk" style="width:100%">OK</button>';
+  $("instD").innerHTML=h;$("instM").classList.add("on")}
+$("instM").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(e.target===$("instM")||(t&&t.dataset.a==="instOk")){$("instM").classList.remove("on");return}
+  if(t&&t.dataset.a==="instCopy"){copy(ISSK&&SKC?skLink():crewLink());toast(ISSK?"Lien skipper copié":"Lien d'invitation copié")}});
+$("goInst").onclick=doInstall;
+addEventListener("appinstalled",()=>{DEFERRED=null;updInst();toast("C'est installé : l'icône est sur ton écran d'accueil")});
+updInst();
 
 initStore();

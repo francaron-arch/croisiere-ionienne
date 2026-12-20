@@ -399,6 +399,15 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
 .specs{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))!important}
 .eq{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .eq span{background:var(--panel);border-radius:10px;padding:6px 10px;font-size:13.5px;font-weight:700}
+.px{justify-content:space-between;pointer-events:none}.px button{pointer-events:auto}
+.px .hm{width:auto;padding:0 14px 0 11px;gap:6px;display:flex;align-items:center;font:800 14px var(--fh)}
+#infoP .px .hm,#crewP .px .hm{display:none}
+.itabs .hmt{background:var(--panel)!important;border-color:var(--line)!important;color:var(--ink)!important}
+#homeB span{font-size:13.5px}
+@media(max-width:899px){#homeB{padding:0 10px;gap:5px}}
+.ghost.inst{border-style:dashed}
+.steps{padding-left:22px;margin:8px 0 14px}.steps li{margin-bottom:10px;line-height:1.45}
+.kb{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:6px;background:var(--panel);border:1px solid var(--line);font-weight:900;padding:0 4px}
 
 </style>
 </head>
@@ -406,7 +415,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
 
 <div id="app">
   <header id="top">
-    <button class="ib" id="homeB" aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v14M12 4l6.5 11H12M10.5 6 5 15h5.5M3 18.5h18l-2 2.5H5z"/></svg></button>
+    <button class="ib txt" id="homeB" aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg><span>Accueil</span></button>
     <span class="sp"></span>
     <nav id="pills" role="tablist" aria-label="Choisir un jour"></nav>
     <button class="ib txt" id="crewB" aria-label="Espace équipage : listes, votes, caisse"><svg class="ic" viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M20 20v-1.4a3.3 3.3 0 0 0-2.5-3.2M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/></svg><span>Équipage</span><i class="dot" id="crewDot"></i></button>
@@ -439,7 +448,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
     <h1>Une semaine en catamaran, de crique en crique</h1>
     <p>Lefkada, Meganisi, Kalamos, Kastos, Ithaque, Céphalonie. Neuf mousses, des nuits au mouillage dans l'eau turquoise, des dîners les pieds dans le port.</p>
     <div class="sfig" id="sfig"></div>
-    <div class="sbt"><button class="cta" id="goB">Embarquer <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="ghost" id="goInfo">Vol, bateau, budget</button><button class="ghost" id="goCrew">Espace équipage</button></div>
+    <div class="sbt"><button class="cta" id="goB">Embarquer <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="ghost" id="goInfo">Vol, bateau, budget</button><button class="ghost" id="goCrew">Espace équipage</button><button class="ghost inst" id="goInst" hidden>📲 Installer l'appli</button></div>
     <div class="dots" id="dots"></div>
   </div>
   <div class="spcred" id="spCred"></div>
@@ -447,21 +456,22 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
 
 <div class="scrim" id="scrim"></div>
 <aside class="panel" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
-  <div class="px"><button id="shX" aria-label="Fermer la fiche">✕</button></div>
+  <div class="px"><button class="hm" data-home aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg> Accueil</button><button id="shX" aria-label="Fermer la fiche">✕</button></div>
   <div id="shB"></div>
 </aside>
 
 <aside class="panel" id="crewP" role="dialog" aria-modal="true" aria-label="Espace équipage">
-  <div class="px"><button id="crX" aria-label="Fermer l'espace équipage">✕</button></div>
+  <div class="px"><button class="hm" data-home aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg> Accueil</button><button id="crX" aria-label="Fermer l'espace équipage">✕</button></div>
   <nav class="itabs" id="crT"></nav>
   <section class="ipane on" id="crB"></section>
 </aside>
+<div class="dlg" id="instM" role="dialog" aria-modal="true" aria-label="Installer l'appli"><div id="instD"></div></div>
 <div class="dlg" id="whoM" role="dialog" aria-modal="true" aria-label="Qui es-tu ?"><div id="whoD"></div></div>
 
 <aside class="panel" id="infoP" role="dialog" aria-modal="true" aria-label="Infos pratiques">
-  <div class="px"><button id="inX" aria-label="Fermer les infos">✕</button></div>
+  <div class="px"><button class="hm" data-home aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg> Accueil</button><button id="inX" aria-label="Fermer les infos">✕</button></div>
   <nav class="itabs" id="itabs">
-    <button data-t="voyage" class="on">Le voyage</button><button data-t="rythme">Mouillages &amp; ports</button><button data-t="bateau">Le bateau</button><button data-t="budget">Budget</button><button data-t="verif">Vérifié</button><button data-t="bord">À bord</button>
+    <button class="hmt" data-home aria-label="Revenir à l'accueil">⌂ Accueil</button><button data-t="voyage" class="on">Le voyage</button><button data-t="rythme">Mouillages &amp; ports</button><button data-t="bateau">Le bateau</button><button data-t="budget">Budget</button><button data-t="verif">Vérifié</button><button data-t="bord">À bord</button>
   </nav>
 
   <section class="ipane on" data-p="voyage">
@@ -932,7 +942,7 @@ let entered=false;
 function enter(){$("splash").classList.add("off");clearInterval(sT);try{localStorage.setItem("ionien27","1")}catch(_){}
   if(!entered){entered=true;requestAnimationFrame(()=>{setV(home());goV(curView());if(!desk()&&!reduced()&&S.act===0)setTimeout(()=>{cardsEl.scrollTo({left:cardsEl.scrollLeft+90,behavior:"smooth"});setTimeout(()=>cardsEl.scrollTo({left:cardOffset(0),behavior:"smooth"}),550)},900)})}else requestAnimationFrame(()=>goV(curView()));snap()}
 $("goB").onclick=enter;$("goCrew").onclick=()=>{enter();openCrew()};$("goInfo").onclick=()=>{enter();openInfo("voyage")};
-$("homeB").onclick=()=>{$("splash").classList.remove("off");startSlides();snap()};
+$("homeB").onclick=()=>goHome();
 
 /* ---------- persistance, démarrage ---------- */
 
@@ -1084,7 +1094,7 @@ function renderCrew(){
   const nIdea=DATA.ideas.filter(i=>!i.prog&&ME&&!(i.likes&&i.likes[ME])&&i.by!==ME).length;
   const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],shop:["Avitaillement",PHASE()==="prep"?0:todo],polls:["Votes",toVote],exp:["Caisse",0],crew:["Équipage",0]};
   if(!CT)CT=tabOrder()[0];const tabs=tabOrder().map(k=>[k,TB[k][0],TB[k][1]]);
-  $("crT").innerHTML=tabs.map(t=>'<button data-ct="'+t[0]+'" class="'+(CT===t[0]?"on":"")+'">'+t[1]+(t[2]?'<span class="cnt">'+t[2]+'</span>':'')+'</button>').join("");
+  $("crT").innerHTML='<button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂ Accueil</button>'+tabs.map(t=>'<button data-ct="'+t[0]+'" class="'+(CT===t[0]?"on":"")+'">'+t[1]+(t[2]?'<span class="cnt">'+t[2]+'</span>':'')+'</button>').join("");
   const ae=document.activeElement,keep=ae&&ae.closest&&ae.closest("#crB")&&ae.name?{n:ae.name,f:ae.form&&ae.form.dataset.f,v:ae.value}:null;
   let h="";
   if(!TK)h=noTrip();
@@ -1126,7 +1136,7 @@ function tExp(){const ms=members(),{bal,tot,xf}=balances(),L=DATA.exp.slice().so
   return h}
 function installHelp(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   if(standalone)return'<h3>Appli installée ✓</h3><p class="hint2">Elle s\'ouvre depuis ton écran d\'accueil et marche sans réseau.</p>';
-  return'<h3>Installer l\'appli</h3>'+(DEFERRED?'<button class="btn" data-a="install">Installer sur cet appareil</button>':'<ul class="bl"><li><b>iPhone</b> : dans Safari, bouton Partager › « Sur l\'écran d\'accueil ».</li><li><b>Android</b> : dans Chrome, menu ⋮ › « Installer l\'application ».</li></ul>')+'<p class="hint2">Ouvre-la une fois avec du réseau avant de partir : ensuite tout marche hors ligne.</p>'}
+  return'<h3>Installer l\'appli</h3><button class="btn" data-a="install">📲 Installer sur ce téléphone</button>'+'<p class="hint2">Ouvre-la une fois avec du réseau avant de partir : ensuite tout marche hors ligne.</p>'}
 function tCrew(){const ms=members();
   let h='<h2>L\'équipage</h2>'+syncLine();
   h+='<div class="lst" style="margin-bottom:10px">'+(ME&&DATA.crew.some(m=>m.id===ME)?'<li><div class="tx"><b>Tu es '+esc(mName(ME))+'</b><span>Sur cet appareil</span></div><button class="btn s sm" data-a="who">Changer</button></li>':'<li><div class="tx"><b>Tu n\'as pas encore choisi ton prénom</b></div><button class="btn sm" data-a="who">Choisir</button></li>')+'</div>';
@@ -1154,7 +1164,7 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-a],[data-me]")
     who:()=>{afterWho=null;openWho()},
     share:()=>shareLink(crewLink(),"Rejoins l'équipage de la croisière Ionienne"),
     skshare:()=>{copy(skLink());toast("Lien skipper copié : garde-le pour toi")},
-    install:()=>{if(DEFERRED){DEFERRED.prompt();DEFERRED=null;renderCrew()}}}[a];
+    install:()=>doInstall()}[a];
   if(act)act()}
 function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormData(f);
   if(f.id==="joinF"){const v=String(fd.get("l")||"");const m=v.match(/[#&]k=([a-z0-9]+)/i);if(!m){toast("Ce lien ne contient pas d'invitation");return}LS.set("ion27:k",m[1]);const s=v.match(/[#&]s=([a-z0-9]+)/i);if(s)LS.set("ion27:s:"+m[1],s[1]);location.hash="k="+m[1]+(s?"&s="+s[1]:"");location.reload();return}
@@ -1341,6 +1351,32 @@ $("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlac
   go.textContent=lbl+" ";if(arrow)go.appendChild(arrow);
   cr.textContent=p==="trip"?"Espace équipage":p==="after"?"Comptes & souvenirs":"Préparer ensemble";
   if(p==="prep"||p==="soon"){cr.classList.add("hl");go.after(cr)}})();
+
+
+/* =====================================================================
+   Retour à l'accueil, installation
+   ===================================================================== */
+function goHome(){if(S.editing&&!confirm("Quitter sans enregistrer tes modifications ?"))return;
+  if(S.placing)endPlacing();closeSheet();closeInfo();closeCrew();$("whoM").classList.remove("on");$("instM").classList.remove("on");$("scrim").classList.remove("on");
+  $("splash").classList.remove("off");startSlides();updInst();snap()}
+document.addEventListener("click",e=>{const h=e.target.closest("[data-home]");if(h){e.preventDefault();e.stopPropagation();goHome()}},true);
+const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+function updInst(){const b=$("goInst");if(b)b.hidden=isStandalone()}
+function doInstall(){if(DEFERRED){const d=DEFERRED;DEFERRED=null;d.prompt();d.userChoice.then(r=>{if(r&&r.outcome==="accepted")toast("C'est installé : l'icône est sur ton écran d'accueil");updInst();renderCrew()}).catch(()=>{});return}openInstHelp()}
+function openInstHelp(){const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),android=/android/i.test(ua),safari=ios&&!/crios|fxios|edgios/i.test(ua);
+  let steps;
+  if(ios)steps=['Touche le bouton <b>Partager</b> <span class="kb">⬆︎</span> '+(safari?'en bas de Safari':'du navigateur'),'Fais défiler et choisis <b>« Sur l\'écran d\'accueil »</b>','Touche <b>Ajouter</b> : l\'icône du voilier apparaît'];
+  else if(android)steps=['Touche le menu <span class="kb">⋮</span> en haut à droite de Chrome','Choisis <b>« Installer l\'application »</b> (ou « Ajouter à l\'écran d\'accueil »)','Confirme : l\'icône du voilier apparaît'];
+  else steps=['Clique sur l\'icône d\'installation <span class="kb">⊕</span> à droite de la barre d\'adresse','Ou menu du navigateur › <b>« Installer Croisière Ionienne »</b>'];
+  let h='<h2>Installer l\'appli</h2><p>Une icône sur ton écran d\'accueil, et la carte, le programme et les photos marchent même sans réseau.</p><ol class="steps">'+steps.map(x=>'<li>'+x+'</li>').join("")+'</ol>';
+  if(ios&&TK)h+='<p class="hint2">Sur iPhone, l\'appli installée ne connaît pas encore ton invitation : copie ton lien maintenant, et colle-le dans l\'onglet Équipage si elle te le demande.</p><button class="btn s" data-a="instCopy" style="width:100%;margin-bottom:8px">Copier mon lien d\'invitation</button>';
+  h+='<button class="btn" data-a="instOk" style="width:100%">OK</button>';
+  $("instD").innerHTML=h;$("instM").classList.add("on")}
+$("instM").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(e.target===$("instM")||(t&&t.dataset.a==="instOk")){$("instM").classList.remove("on");return}
+  if(t&&t.dataset.a==="instCopy"){copy(ISSK&&SKC?skLink():crewLink());toast(ISSK?"Lien skipper copié":"Lien d'invitation copié")}});
+$("goInst").onclick=doInstall;
+addEventListener("appinstalled",()=>{DEFERRED=null;updInst();toast("C'est installé : l'icône est sur ton écran d'accueil")});
+updInst();
 
 initStore();
 

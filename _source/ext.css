@@ -109,3 +109,12 @@
 .specs{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))!important}
 .eq{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .eq span{background:var(--panel);border-radius:10px;padding:6px 10px;font-size:13.5px;font-weight:700}
+.px{justify-content:space-between;pointer-events:none}.px button{pointer-events:auto}
+.px .hm{width:auto;padding:0 14px 0 11px;gap:6px;display:flex;align-items:center;font:800 14px var(--fh)}
+#infoP .px .hm,#crewP .px .hm{display:none}
+.itabs .hmt{background:var(--panel)!important;border-color:var(--line)!important;color:var(--ink)!important}
+#homeB span{font-size:13.5px}
+@media(max-width:899px){#homeB{padding:0 10px;gap:5px}}
+.ghost.inst{border-style:dashed}
+.steps{padding-left:22px;margin:8px 0 14px}.steps li{margin-bottom:10px;line-height:1.45}
+.kb{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:6px;background:var(--panel);border:1px solid var(--line);font-weight:900;padding:0 4px}
