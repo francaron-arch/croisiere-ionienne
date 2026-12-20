@@ -106,7 +106,7 @@ function makeLocal(K){
     async isDevice(){return false}};
   return S}
 
-async function initStore(){
+async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.APPV,"invitation:"+!!TK,"skipper:"+ISSK,"visiteur:"+VIS,"phase:"+PHASE());
   if(VIS){initVisitor();return}
   if(!TK){SYNC.ready=true;renderCrew();return}
   const cfg=window.FIREBASE_CONFIG;
@@ -115,7 +115,7 @@ async function initStore(){
     catch(e){console.warn("Firebase",e);SYNC.err=String(e&&e.message||e);renderCrew();
       addEventListener("online",()=>{if(!ST)location.reload()},{once:true});return}
   }else ST=makeLocal(TK);
-  UID=ST.uid;SYNC.mode=ST.mode;
+  UID=ST.uid;SYNC.mode=ST.mode;if(window.DBG)DBG.log("connecté",ST.mode,"uid "+String(UID).slice(0,6));
   const ERRS={},RETRY={};
   const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;cb(list);updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
     const d=Math.min(60000,(delay||2000)*2);clearTimeout(RETRY[c]);RETRY[c]=setTimeout(()=>fix(c,cb,d),d);RETRY[c+"_f"]=()=>fix(c,cb,2000)})}catch(e){console.warn(e)}};
@@ -176,7 +176,7 @@ function setMe(id,name){ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(
 
 /* ---------- espace équipage ---------- */
 let CT=null;
-function openCrew(t){CT=t||CT||tabOrder()[0];$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60);if(TK&&SYNC.ready&&ST&&!ME&&!$("whoM").classList.contains("on"))setTimeout(()=>needMe(()=>{}),350)}
+function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));CT=t||CT||tabOrder()[0];$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60);if(TK&&SYNC.ready&&ST&&!ME&&!$("whoM").classList.contains("on"))setTimeout(()=>needMe(()=>{}),350)}
 function closeCrew(){$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
 function renderCrew(){
   const P=$("crewP");if(!P)return;
@@ -189,7 +189,8 @@ function renderCrew(){
   let h="";
   if(!TK)h=noTrip();
   else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
-  else h=({ideas:tIdeas,bring:tBring,shop:tShop,polls:tPolls,exp:tExp,docs:tDocs,crew:tCrew})[CT]();
+  else{try{h=({ideas:tIdeas,bring:tBring,shop:tShop,polls:tPolls,exp:tExp,docs:tDocs,crew:tCrew})[CT]()}catch(err){console.error("onglet "+CT,err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
+  if(!h)console.warn("onglet vide",CT,"TK:"+!!TK,"ST:"+!!ST,"mode:"+SYNC.mode);
   $("crB").innerHTML=h;
   if(keep){const el=$("crB").querySelector((keep.f?'form[data-f="'+keep.f+'"] ':'')+'[name="'+keep.n+'"]');if(el){el.value=keep.v;el.focus({preventScroll:true})}}
   updDot()}
@@ -233,7 +234,7 @@ function tCrew(){const ms=members();
   h+=ms.length?'<ul class="lst">'+ms.map(m=>'<li><span class="av" style="background:'+mCol(m.id)+';width:30px;height:30px;font-size:14px;border-radius:15px">'+esc(m.name.slice(0,1).toUpperCase())+'</span><div class="tx"><b>'+esc(m.name)+(m.sk?' · skipper':'')+'</b></div>'+(ISSK&&m.id!==ME?'<button class="x" data-a="delM" data-id="'+esc(m.id)+'" aria-label="Retirer">✕</button>':'')+'</li>').join("")+'</ul>':'<div class="empty">Personne pour l\'instant.</div>';
   h+='<h3>Inviter</h3><p class="hint2">Envoie ce lien aux mousses (WhatsApp, SMS…). Il donne accès aux listes, aux votes et à la caisse : ne le publie pas.</p><button class="btn" data-a="share">Partager le lien d\'invitation</button>';
   if(ISSK)h+='<h3>Mode skipper ✓</h3><p class="hint2">Sur cet appareil, tu peux modifier le programme : bouton « Modifier » sur chaque fiche et sur la carte de chaque journée. Pour l\'activer sur un autre appareil, ouvre-y ton lien skipper (à garder pour toi).</p><button class="btn s" data-a="skshare">Copier mon lien skipper</button>';
-  return h+installHelp()+'<p class="hint2" style="margin-top:18px">Version '+(window.APPV||'?')+' · '+esc(SYNC.mode||'–')+(UID?' · '+UID.slice(0,6):'')+'</p>'}
+  return h+installHelp()+'<p class="hint2" style="margin-top:18px"><button class="btn s sm" data-dbg>🐞 Journal technique</button></p><p class="hint2">Version '+(window.APPV||'?')+' · '+esc(SYNC.mode||'–')+(UID?' · '+UID.slice(0,6):'')+'</p>'}
 
 /* actions de l'espace équipage */
 function onCrewClick(e){const t=e.target.closest("[data-ct],[data-a],[data-me]");if(!t)return;

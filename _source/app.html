@@ -451,6 +451,44 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
 </aside>
 
 <script>
+/* Journal de débogage : capte erreurs et avertissements, consultable sur le téléphone */
+(function(){
+  const KEY="ion27:log",MAX=300;let L=[];try{L=JSON.parse(localStorage.getItem(KEY))||[]}catch(_){L=[]}
+  const mask=s=>String(s).replace(/([#&?](k|s|v)=)[a-z0-9]+/gi,"$1•••");
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(L.slice(-MAX)))}catch(_){}};
+  const fmt=a=>a.map(x=>{if(x instanceof Error)return x.name+": "+x.message+(x.stack?"\n"+x.stack.split("\n").slice(1,4).join("\n"):"");if(x&&typeof x==="object"){try{return JSON.stringify(x).slice(0,400)}catch(_){return String(x)}}return String(x)}).join(" ");
+  function add(lv,args){L.push([Date.now(),lv,mask(fmt(args)).slice(0,1200)]);if(L.length>MAX*1.2)L=L.slice(-MAX);save();if(D.on)draw()}
+  const D=window.DBG={on:false,log:(...a)=>add("i",a),open,close};
+  ["error","warn"].forEach(k=>{const o=console[k].bind(console);console[k]=(...a)=>{add(k==="error"?"e":"w",a);o(...a)}});
+  addEventListener("error",e=>add("e",["JS",e.message,(e.filename||"").split("/").pop()+":"+e.lineno+":"+e.colno,e.error||""]));
+  addEventListener("unhandledrejection",e=>add("e",["Promesse rejetée",e.reason||""]));
+  addEventListener("online",()=>add("i",["réseau : en ligne"]));addEventListener("offline",()=>add("i",["réseau : hors ligne"]));
+  document.addEventListener("visibilitychange",()=>add("i",["visibilité : "+document.visibilityState]));
+  add("i",["--- ouverture",mask(location.pathname+location.search+location.hash),"| "+navigator.userAgent.replace(/Mozilla\/5\.0 /,""),"| installée : "+(matchMedia("(display-mode: standalone)").matches||navigator.standalone===true),"| réseau : "+navigator.onLine,"| service worker : "+(navigator.serviceWorker&&navigator.serviceWorker.controller?"actif":"aucun")]);
+  let box=null;
+  function draw(){if(!box)return;const t=box.querySelector("pre");t.textContent=L.slice().reverse().map(r=>new Date(r[0]).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"})+" "+({e:"❌",w:"⚠️",i:"·"})[r[1]]+" "+r[2]).join("\n")}
+  const txt=()=>"Version "+(window.APPV||"?")+"\n"+L.map(r=>new Date(r[0]).toISOString().slice(5,19)+" "+r[1]+" "+r[2]).join("\n");
+  function open(){D.on=true;if(!box){box=document.createElement("div");box.id="dbgBox";
+    box.style.cssText="position:fixed;inset:0;z-index:9999;background:#0b1720;color:#e7eff5;display:flex;flex-direction:column;font:12px/1.4 ui-monospace,Menlo,monospace;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))";
+    box.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;font:700 14px system-ui"><b style="flex:1 1 100%;font-size:16px">🐞 Journal technique <span id="dbgV" style="font-weight:400;opacity:.7"></span></b>'+
+      [["share","Envoyer"],["copy","Copier"],["upd","Forcer la mise à jour"],["clr","Effacer"],["x","Fermer"]].map(b=>'<button data-d="'+b[0]+'" style="border:0;border-radius:10px;padding:9px 12px;font:700 14px system-ui;background:'+(b[0]==="x"?"#ff6a3d":"#24404f")+';color:#fff">'+b[1]+'</button>').join("")+
+      '</div><pre style="flex:1;overflow:auto;margin:0;white-space:pre-wrap;word-break:break-word;background:#06101a;border-radius:10px;padding:8px"></pre>';
+    box.addEventListener("click",async e=>{const b=e.target.closest("[data-d]");if(!b)return;const a=b.dataset.d;
+      if(a==="x")close();
+      else if(a==="clr"){L=[];save();draw()}
+      else if(a==="copy"){try{await navigator.clipboard.writeText(txt());b.textContent="Copié ✓"}catch(_){b.textContent="Échec"}}
+      else if(a==="share"){try{if(navigator.share)await navigator.share({title:"Journal appli croisière",text:txt()});else{await navigator.clipboard.writeText(txt());b.textContent="Copié ✓"}}catch(_){}}
+      else if(a==="upd"){b.textContent="…";add("i",["mise à jour forcée"]);try{const rs=navigator.serviceWorker?await navigator.serviceWorker.getRegistrations():[];await Promise.all(rs.map(r=>r.unregister()));if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(err){add("e",[err])}location.reload()}});
+    document.body.appendChild(box)}
+    box.style.display="flex";box.querySelector("#dbgV").textContent="· version "+(window.APPV||"?");draw()}
+  function close(){D.on=false;if(box)box.style.display="none"}
+  let taps=0,tT=0;
+  document.addEventListener("click",e=>{if(e.target.closest("[data-dbg]")){e.preventDefault();open();return}
+    if(e.target.closest("#spCount")){taps++;clearTimeout(tT);tT=setTimeout(()=>taps=0,1500);if(taps>=3){taps=0;open()}}},true);
+  if(/debug/.test(location.search+location.hash))addEventListener("load",open);
+})();
+</script>
+<script>
 /*DATA*/
 (()=>{
 const $=id=>document.getElementById(id);
