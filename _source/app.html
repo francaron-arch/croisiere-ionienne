@@ -310,6 +310,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
     <div class="mctl">
       <button id="zIn" aria-label="Zoomer">+</button>
       <button id="zOut" aria-label="Dézoomer">−</button>
+      <button id="ideaB" aria-label="Proposer une idée sur la carte" title="Proposer une idée">💡</button>
       <button id="zFit" aria-label="Recentrer"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
   </div>
@@ -373,7 +374,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
     <p>Ce qu'on aime : les nuits au mouillage. On ne passe au port que pour refaire l'eau et les courses, en 1 à 3 heures, puis on repart dormir dans une baie.</p>
     <div class="nights" id="nights"></div>
     <h3>L'eau douce, le vrai sujet</h3>
-    <p style="color:var(--muted);margin:0">Le Lagoon 39 emporte environ 300 L d'eau douce. À neuf, ça fait un à deux jours en faisant attention : on remplit dès qu'on touche un quai.</p>
+    <p style="color:var(--muted);margin:0">Le Lagoon 39 emporte 600 L d'eau douce. À neuf, ça fait deux à trois jours en faisant attention : on remplit dès qu'on touche un quai.</p>
     <div class="water" id="water"></div>
     <ul class="bl" style="margin-top:28px">
       <li><b>Douche à l'eau de mer</b> sur la jupe, rinçage rapide à l'eau douce.</li>
@@ -386,14 +387,32 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
   <section class="ipane" data-p="bateau">
     <h2>Lagoon 39 « Deep Blue »</h2>
     <p>Catamaran de 2016 loué via SamBoat au départ de Ligia, sans skipper : François est chef de bord. Stable au mouillage, grand carré ouvert sur le cockpit, deux jupes pour plonger.</p>
-    <div class="specs"><div><b>11,7 m</b><span>longueur</span></div><div><b>6,8 m</b><span>largeur</span></div><div><b>≈ 1,2 m</b><span>tirant d'eau</span></div><div><b>4</b><span>cabines</span></div><div><b>10</b><span>couchages (9 à bord)</span></div><div><b>≈ 300 L</b><span>eau douce</span></div></div>
+    <div class="gal" id="boatGal">
+      <figure><img src="photos/boatExt.jpg" alt="Deep Blue au ponton de Ligia" loading="lazy"><figcaption>Au ponton de Ligia</figcaption></figure>
+      <figure><img src="photos/boatSalon.jpg" alt="Le carré et la cuisine" loading="lazy"><figcaption>Le carré et la cuisine</figcaption></figure>
+      <figure><img src="photos/boatCockpit.jpg" alt="Le cockpit et sa table" loading="lazy"><figcaption>Le cockpit, notre salle à manger</figcaption></figure>
+      <figure><img src="photos/boatTrampo.jpg" alt="Le trampoline avant avec ses bains de soleil" loading="lazy"><figcaption>Le trampoline et ses bains de soleil</figcaption></figure>
+      <figure><img src="photos/boatCabine.jpg" alt="Une cabine double" loading="lazy"><figcaption>Une des 4 cabines doubles</figcaption></figure>
+      <figure><img src="photos/boatBarre.jpg" alt="Le poste de barre" loading="lazy"><figcaption>Le poste de barre, sous bimini</figcaption></figure>
+      <figure><img src="photos/boatAerien.jpg" alt="Le bateau vu du ciel" loading="lazy"><figcaption>Vu du ciel</figcaption></figure>
+      <figure class="plan"><img src="photos/boatPlan.jpg" alt="Plan du Lagoon 39 en version 4 cabines" loading="lazy"><figcaption>Le plan : 4 cabines, 4 salles d'eau</figcaption></figure>
+    </div>
+    <p class="hint2" style="margin-top:6px">Photos de l'annonce SamBoat. Glisse pour toutes les voir.</p>
+    <div class="specs"><div><b>11,7 m</b><span>longueur</span></div><div><b>6,8 m</b><span>largeur</span></div><div><b>1,2 m</b><span>tirant d'eau</span></div><div><b>4 + 4</b><span>cabines doubles, salles d'eau</span></div><div><b>10</b><span>couchages (9 à bord)</span></div><div><b>600 L</b><span>eau douce</span></div><div><b>400 L</b><span>gasoil</span></div><div><b>2 × 45 ch</b><span>moteurs diesel</span></div></div>
+    <h3>À bord</h3>
+    <div class="eq">
+      <span>🧭 Pilote automatique</span><span>📡 GPS, sondeur, radar</span><span>📻 VHF</span><span>⚓ Guindeau électrique</span><span>🪢 Winch électrique</span><span>☀️ Panneau solaire</span><span>🔌 Prises 220 V</span><span>🚿 Eau chaude, douche de pont</span><span>🧊 Congélateur, four</span><span>🔊 Enceintes extérieures</span><span>⛱️ Bimini, taud de soleil</span><span>🪜 Échelle de bain, passerelle</span>
+    </div>
+    <h3>Le pack charter (obligatoire, 300 €)</h3>
+    <p style="margin:0 0 8px">Ménage de fin de location, <b>annexe avec moteur hors-bord</b>, draps et serviettes pour chacun, une bouteille de gaz, et un accueil grec : vin local, eau gazeuse, fruits secs et confiture.</p>
     <ul class="bl">
       <li>Faible tirant d'eau : on mouille plus près des plages que les monocoques.</li>
       <li>Presque 7 m de large : ancre + amarres à terre dans les baies étroites (Abelike, Kioni, Foki).</li>
       <li>Embarquement 17 h, débarquement 9 h ; on rentre à Ligia la veille au soir et on dort à bord.</li>
-      <li>Inclus : linge de lit, serviettes, pack de bienvenue. Gasoil non inclus.</li>
-      <li>À demander à la base : 2 aussières de 50 m, annexe avec moteur, 2 jerricans, carte papier.</li>
+      <li>Gasoil non inclus. Caution de 3 500 € gérée par le loueur. Pas d'animaux à bord.</li>
+      <li>À demander à la base : 2 aussières de 50 m, 2 jerricans, carte papier.</li>
     </ul>
+    <p><a href="https://www.samboat.fr/location-bateau/ligia/catamaran/226556" target="_blank" rel="noopener">L'annonce complète sur SamBoat ↗</a></p>
   </section>
 
   <section class="ipane" data-p="budget">
@@ -458,7 +477,7 @@ const IC={
 };
 const ico=(k,st)=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"'+(st?' style="'+st+'"':'')+'><path d="'+IC[k]+'"/></svg>';
 const TY={base:{l:"Port de base",i:"house"},nuit:{l:"Nuit au mouillage",i:"anchor"},port:{l:"Escale au port",i:"bag"},bain:{l:"Bain & pause",i:"wave"},terre:{l:"À terre",i:"walk"},rando:{l:"Rando",i:"walk"},visite:{l:"Visite",i:"cols"},vue:{l:"Point de vue",i:"sun"}};
-const isAct=o=>!!o&&(o.type==="rando"||o.type==="visite"||o.type==="vue");const OCH="#c27a1e";
+const isAct=o=>!!o&&["rando","visite","vue","resto"].includes(o.type);const OCH="#c27a1e";
 
 /* ---------- photos ---------- */
 const FL="https://www.flickr.com/photos/";
@@ -506,7 +525,7 @@ const LONGD={
  jeu:{t:"Option longue : Céphalonie → Vassiliki",stops:["agiaEfi","vassiliki"],seq:["agiaEfi","melissani","vassiliki"],segs:["L1","L2"],ph:"vassiliki",night:"vassiliki",tl:[["07:00","Départ de Sarakiniko"],["10:30","★ Agia Efimia : Melissani & Myrtos"],["13:00","Remontée du chenal d'Ithaque"],["17:30","Vassiliki, ancre au fond de la baie"]]},
  ven:{t:"Option longue : plages de l'ouest",stops:["pk","egremni","ligia"],seq:["pk","egremni","ligia"],segs:["L3","L4","L5"],ph:"egremni",night:"ligia",tl:[["07:00","Départ de Vassiliki"],["08:15","Porto Katsiki, avant la foule"],["09:30","Egremni, par la mer"],["11:00","Tour du cap Lefkatas"],["16:30","Ligia"]]}
 };
-let DAYS=[],DAY={},PROG={},DAYO={},USED=new Set(),TOT=0,TOTL=0;const SYN=new Set();const NAV_T=["nuit","port","bain","base"],ACT_T=["rando","visite","vue"];
+let DAYS=[],DAY={},PROG={},DAYO={},USED=new Set(),TOT=0,TOTL=0;const SYN=new Set();const NAV_T=["nuit","port","bain","base"],ACT_T=["rando","visite","vue","resto"];
 const LONGC="#7a1faf",NAVY="#0a3b58";
 
 /* ---------- escales ---------- */
@@ -653,11 +672,12 @@ function draw(){
   const amk=pois.map(({o,p,sel,dim})=>{if(!dim&&(sel||dseq||S.top||ppn>30)){const t=sel&&big?o.name:o.short,b=place(p[0],p[1],t,11.5,11,sel,700);if(b)lab.push('<text x="'+b.x+'" y="'+(b.y+b.h/2)+'" dominant-baseline="central" font-size="11.5" font-style="italic" font-weight="700" stroke-width="3" style="fill:light-dark(#8a4a14,#eab06e)">'+esc(t)+'</text>')}return{sel,h:actMk(o,p,sel,dim)}});
   const mk=st.sort((a,b)=>a.sel-b.sel).map(o=>({sel:o.sel,h:marker(o.s,o.p,o.sel,o.dim,big)})).concat(amk).sort((a,b)=>a.sel-b.sel).map(x=>x.h);
   $("ov").setAttribute("transform","translate("+v.x+" "+v.y+") scale("+k+")");
-  $("ov").innerHTML=out.join("")+lab.join("")+mk.join("");
+  const IM=ideaMk(toS,inV,boxes,place,lab,ppn);
+  $("ov").innerHTML=out.join("")+lab.join("")+IM.join("")+mk.join("");
 }
 /* légende */
 const legIc=(t,c)=>{const o={type:t,day:"dim",id:"x",name:""},r=10,f=t==="bain"?"var(--bg)":(t==="base"?NAVY:c),s=t==="bain"?c:"#fff";return'<svg viewBox="0 0 26 26">'+((t==="port"||t==="base")?'<rect x="3" y="3" width="20" height="20" rx="5" style="fill:'+f+';stroke:'+s+';stroke-width:2"/>':'<circle cx="13" cy="13" r="10" style="fill:'+f+';stroke:'+s+';stroke-width:2.4"/>')+'<path class="ico" d="'+IC[TY[t].i]+'" transform="translate(5.5 5.5) scale(.625)" style="fill:none;stroke:'+(t==="bain"?c:"#fff")+';stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"/></svg>'};
-$("legend").innerHTML=[["nuit","Nuit au mouillage (on dort à l'ancre)"],["port","Escale au port : eau, courses, 1 à 3 h"],["bain","Bain ou pause dans la journée"],["base","Ligia, la base (1re et dernière nuit)"]].map(x=>'<div>'+legIc(x[0],"#3b8bd4")+'<span>'+esc(x[1])+'</span></div>').join("")+'<div><svg viewBox="0 0 26 26"><rect x="6" y="6" width="14" height="14" rx="3" transform="rotate(45 13 13)" style="fill:'+OCH+';stroke:#fff;stroke-width:2"/><circle cx="20.5" cy="5.5" r="4" style="fill:#ffd23f;stroke:#fff;stroke-width:1.4"/></svg><span>Rando, visite ou point de vue (★ incontournable)</span></div><div><svg viewBox="0 0 26 26"><path d="M2 13h22" style="stroke:'+OCH+';stroke-width:3.4;stroke-dasharray:.1 6;stroke-linecap:round"/></svg><span>Tracé de rando, indicatif</span></div><div><svg viewBox="0 0 26 26"><path d="M2 13h22" style="stroke:'+LONGC+';stroke-width:3.4;stroke-dasharray:5 4"/></svg><span>Option longue côte ouest</span></div>';
+$("legend").innerHTML=[["nuit","Nuit au mouillage (on dort à l'ancre)"],["port","Escale au port : eau, courses, 1 à 3 h"],["bain","Bain ou pause dans la journée"],["base","Ligia, la base (1re et dernière nuit)"]].map(x=>'<div>'+legIc(x[0],"#3b8bd4")+'<span>'+esc(x[1])+'</span></div>').join("")+'<div><svg viewBox="0 0 26 26"><rect x="6" y="6" width="14" height="14" rx="3" transform="rotate(45 13 13)" style="fill:'+OCH+';stroke:#fff;stroke-width:2"/><circle cx="20.5" cy="5.5" r="4" style="fill:#ffd23f;stroke:#fff;stroke-width:1.4"/></svg><span>Rando, visite ou point de vue (★ incontournable)</span></div><div><svg viewBox="0 0 26 26"><path d="M2 13h22" style="stroke:'+OCH+';stroke-width:3.4;stroke-dasharray:.1 6;stroke-linecap:round"/></svg><span>Tracé de rando, indicatif</span></div><div><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" style="fill:#e0457b;stroke:#fff;stroke-width:2"/><text x="13" y="14" font-size="11" text-anchor="middle" dominant-baseline="central">💡</text></svg><span>Idée de l’équipage (bouton 💡 pour en proposer)</span></div><div><svg viewBox="0 0 26 26"><path d="M2 13h22" style="stroke:'+LONGC+';stroke-width:3.4;stroke-dasharray:5 4"/></svg><span>Option longue côte ouest</span></div>';
 $("legB").onclick=()=>{const on=$("legend").classList.toggle("on");$("legB").setAttribute("aria-expanded",on)};
 
 /* ---------- jours ---------- */
@@ -707,7 +727,7 @@ cardsEl.addEventListener("click",e=>{
 cardsEl.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowDown"){e.preventDefault();go(1)}else if(e.key==="ArrowLeft"||e.key==="ArrowUp"){e.preventDefault();go(-1)}});
 function go(n){const i=Math.max(0,Math.min(S.list.length-1,S.act+n));if(desk())activate(i);scrollToCard(i)}
 function setDay(id,focusId){S.top=id==="top";S.day=S.top?null:(id||null);pills();renderCards(focusId)}
-function tapId(id){const o=BY[id];if(!o)return;
+function tapId(id){if(id.indexOf("idea:")===0){openIdea(id.slice(5));return}const o=BY[id];if(!o)return;
   let i=S.list.findIndex(x=>x.id===id);
   if(i<0){let d=isAct(o)?dayOfAct(o):o.day;if(o.day==="long"){S.long=true;if(!isAct(o))d=["agiaEfi","vassiliki"].includes(id)?"jeu":"ven"}setDay(d,id);return}
   if(desk()){activate(i);scrollToCard(i)}else if(i===S.act)openSheet(id);else scrollToCard(i)}
@@ -733,6 +753,7 @@ function openSheet(id,quiet){const o=BY[id];if(!o)return;S.sheetId=id;S.editing=
   const row=(k,t,v,w)=>v?'<div'+(w?' class="w"':'')+'><span class="k">'+k+'</span><div><b>'+esc(t)+'</b>'+esc(v)+'</div></div>':'';
   h+='<div class="kv">'+row(ico("anchor"),"Mouillage & fonds",o.moor)+row(ico("bag"),"Sur place",o.serv)+row(ico("walk"),"Départ",o.from)+row("✓","À prévoir",o.need)+row("★","Le bon plan",o.tip)+row("!","À vérifier",o.warn,1)+(o.moor?row("i","Rappel",'Indications à recouper avec la carte marine et le pilote côtier.'):'')+(A&&o.path?row("i","Tracé",'Indicatif, pour situer la balade : suivre le balisage sur place ou une appli de rando.'):'')+'</div>';
   if(A&&BY[o.near])h+='<div class="nav2" style="margin-top:0"><button data-open="'+o.near+'">'+ico(TY[BY[o.near].type].i)+' Depuis : '+esc(BY[o.near].short)+'</button></div>';
+  h+=ideasHere(o);
   h+=miniMap(o);
   const L=S.list.filter(x=>x.k==="st").map(x=>x.id),i=L.indexOf(id);
   if(i>=0&&L.length>1){const pv=L[i-1],nx=L[i+1];h+='<div class="nav2">'+(pv?'<button data-open="'+pv+'">‹ '+esc(BY[pv].short)+'</button>':'')+(nx?'<button data-open="'+nx+'">'+esc(BY[nx].short)+' ›</button>':'')+'</div>'}

@@ -93,3 +93,19 @@
 .tg2 label{text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);font-weight:700;display:inline-flex}
 .tg2 label:has(input:checked){color:#fff}
 #placeB{font-size:14px;line-height:1.25}#placeB button{flex:none}
+.ib2{flex:none;width:40px;height:40px;border-radius:12px;border:0;background:#e0457b;font-size:20px;cursor:pointer;display:grid;place-items:center;padding:0}
+.lst .tx[data-a]{cursor:pointer}
+.like{flex:none;border:1.5px solid var(--line);background:var(--bg);border-radius:18px;padding:6px 11px;font-weight:800;cursor:pointer;min-width:52px}
+.like.on{background:#e0457b;border-color:#e0457b;color:#fff}
+.tagok{display:inline-block;font-size:11.5px;font-weight:800;background:#2fa86e;color:#fff;border-radius:7px;padding:1px 6px;margin-left:4px;vertical-align:1px}
+.ghost.hl{background:#fff;color:#0a3b58;border-color:#fff}
+#ideaB{font-size:20px}
+.gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -4px 0;padding:0 4px 6px;scrollbar-width:thin}
+.gal figure{flex:none;width:min(78vw,380px);margin:0;scroll-snap-align:start;border-radius:16px;overflow:hidden;background:var(--panel);position:relative}
+.gal img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+.gal .plan img{object-fit:contain;background:#fff}
+.gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:18px 12px 8px;color:#fff;font-weight:800;font-size:13.5px;background:linear-gradient(transparent,rgba(0,0,0,.6))}
+.gal .plan figcaption{color:var(--ink);background:none;position:static;padding:6px 12px 10px}
+.specs{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))!important}
+.eq{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.eq span{background:var(--panel);border-radius:10px;padding:6px 10px;font-size:13.5px;font-weight:700}

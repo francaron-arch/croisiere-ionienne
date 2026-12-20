@@ -71,4 +71,18 @@ m=re.search(r'<meta name="claude:search"[^>]*>\n',s);assert m;s=s[:m.start()]+s[
 s=s.replace('</style>\n</head>','/*EXTCSS*/\n</style>\n</head>',1)
 rep('const hot=window.claude&&window.claude.hot;','/*EXTJS*/\nconst hot=window.claude&&window.claude.hot;')
 m=re.search(r'addEventListener\("claude:export"[^\n]*\n',s);assert m;s=s[:m.start()]+s[m.end():]
+
+# --- v2 : idées de l'équipage, phases
+rep('const isAct=o=>!!o&&(o.type==="rando"||o.type==="visite"||o.type==="vue");','const isAct=o=>!!o&&["rando","visite","vue","resto"].includes(o.type);')
+rep('"rando","visite","vue"];','"rando","visite","vue","resto"];')
+rep('  $("ov").innerHTML=out.join("")+lab.join("")+mk.join("");','  const IM=ideaMk(toS,inV,boxes,place,lab,ppn);\n  $("ov").innerHTML=out.join("")+lab.join("")+IM.join("")+mk.join("");')
+rep('  h+=miniMap(o);\n','  h+=ideasHere(o);\n  h+=miniMap(o);\n')
+rep('function tapId(id){const o=BY[id];if(!o)return;','function tapId(id){if(id.indexOf("idea:")===0){openIdea(id.slice(5));return}const o=BY[id];if(!o)return;')
+rep('      <button id="zFit" aria-label="Recentrer">','      <button id="ideaB" aria-label="Proposer une idée sur la carte" title="Proposer une idée">💡</button>\n      <button id="zFit" aria-label="Recentrer">')
+
+rep('Tracé de rando, indicatif</span></div>','Tracé de rando, indicatif</span></div><div><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" style="fill:#e0457b;stroke:#fff;stroke-width:2"/><text x="13" y="14" font-size="11" text-anchor="middle" dominant-baseline="central">💡</text></svg><span>Idée de l’équipage (bouton 💡 pour en proposer)</span></div>')
+import re as _re
+_m=_re.search(r'  <section class="ipane" data-p="bateau">.*?</section>\n',s,_re.S);assert _m
+s=s[:_m.start()]+open('/home/claude/pwa/scripts/boat_section.html',encoding='utf-8').read()+s[_m.end():]
+rep("Le Lagoon 39 emporte environ 300 L d'eau douce. À neuf, ça fait un à deux jours en faisant attention : on remplit dès qu'on touche un quai.","Le Lagoon 39 emporte 600 L d'eau douce. À neuf, ça fait deux à trois jours en faisant attention : on remplit dès qu'on touche un quai.")
 open('/home/claude/pwa/src/app.html','w',encoding='utf-8').write(s);print('ok',len(s))
