@@ -741,5 +741,13 @@ function setFlt(f){S.flt=S.flt===f?null:f;S.sel=null;
   L.addEventListener("click",e=>{const d=e.target.closest("[data-flt]");if(d)setFlt(d.dataset.flt)});
   L.addEventListener("keydown",e=>{const d=e.target.closest("[data-flt]");if(d&&(e.key==="Enter"||e.key===" ")){e.preventDefault();setFlt(d.dataset.flt)}});
   $("legB").insertAdjacentHTML("afterend",'<button id="fltB" class="fltb" hidden></button>');$("fltB").onclick=()=>setFlt(S.flt)}
+/* ---------- barre des jours : toute la semaine d'un coup d'œil, largeur selon les milles ---------- */
+$("top").insertAdjacentHTML("beforeend",'<nav id="dayBar" aria-label="Jours, largeur selon les milles à faire"></nav>');
+{const _p=pills;pills=function(){
+  const cur=S.top?"top":S.day;
+  $("pills").innerHTML=[{id:"",l:"Semaine",c:"#14a8bd"},{id:"top",l:"★",c:"#d99a00",t:"Incontournables"}].map(it=>'<button class="pill'+((cur||"")===it.id?" on":"")+'" data-d="'+it.id+'" style="--c:'+it.c+'"'+(it.t?' aria-label="'+it.t+'"':'')+'><i></i>'+esc(it.l)+(it.t?'<span class="plt"> '+it.t+'</span>':'')+'</button>').join("");
+  const L=DAYS.map(d0=>{const d=eff(d0),mn=dayLen(d);return{id:d.id,d:d.d,c:dayCol(d),mn,lg:!!d.lg}});
+  $("dayBar").innerHTML=L.map(x=>'<button class="dseg'+(cur===x.id?" on":"")+'" data-d="'+x.id+'" style="--c:'+x.c+';flex-grow:'+x.mn.toFixed(1)+'" aria-pressed="'+(cur===x.id)+'" aria-label="'+esc(x.d+(x.mn?", "+fmt(x.mn)+" milles":", à terre"))+'"><b>'+esc(x.d.slice(0,2))+'</b><small>'+(x.mn?fmt(x.mn):"⚓")+'</small></button>').join("")}}
+$("dayBar").addEventListener("click",e=>{const b=e.target.closest(".dseg");if(!b)return;setDay(S.day===b.dataset.d?null:b.dataset.d)});
 {const v=$("spVer");if(v)v.textContent=window.APPV||"?"}
 initStore();
