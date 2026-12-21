@@ -381,7 +381,7 @@ IC.fork="M7 3v7M4.5 3v4a2.5 2.5 0 0 0 5 0V3M7 10v11M17 3c-2.2 0-3.5 2.3-3.5 5.5V
 TY.resto={l:"Resto & bar",i:"fork"};
 const ICAT={mouillage:["⚓","Mouillage","nuit"],plage:["🏖️","Plage, bain","bain"],resto:["🍽️","Resto","resto"],bar:["🍹","Bar, apéro","resto"],rando:["🥾","Balade, rando","rando"],visite:["🏛️","À visiter","visite"],autre:["✨","Autre","visite"]};
 const PINK="#e0457b";
-function ideaMk(toS,inV,boxes,place,lab,ppn){const out=[];if(S.placing||ppn<7)return out;
+function ideaMk(toS,inV,boxes,place,lab,ppn){const out=[];if(S.placing||(ppn<7&&S.flt!=="idea"))return out;
   DATA.ideas.forEach(i=>{if(i.la==null||i.prog)return;const p=toS(i.la,i.lo);if(!inV(p))return;const sel=S.sel==="idea:"+i.id,b={x:p[0]-10,y:p[1]-10,w:20,h:20};
     if(!sel&&ppn<30&&boxes.some(q=>hit(q,b)))return;boxes.push(b);const r=sel?12:9.5,em=(ICAT[i.cat]||ICAT.autre)[0];
     out.push('<g class="mk" data-id="idea:'+i.id+'" tabindex="0" role="button" aria-label="'+esc("Idée : "+i.t)+'"><circle class="hc" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+9)+'"/>'+(sel?'<circle class="pulse" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+7)+'" style="stroke:'+PINK+'"/>':'')+'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" style="fill:'+PINK+';stroke:#fff;stroke-width:2"/><text x="'+p[0]+'" y="'+(p[1]+.5)+'" font-size="'+(r*1.05)+'" text-anchor="middle" dominant-baseline="central" stroke-width="0">'+em+'</text></g>');
@@ -720,5 +720,26 @@ function shrink(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(f
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-ph],[data-phi]");if(!t||!$("ideaF"))return;e.preventDefault();e.stopImmediatePropagation();
   if(t.dataset.phi!=null){const x=PHL[+t.dataset.phi];if(x)setPh(x.img,x.c)}else if(t.dataset.ph==="near")pickNear();else if(t.dataset.ph==="none")setPh("","")},true);
 $("shB").addEventListener("change",async e=>{if(e.target.id!=="phFile"||!e.target.files[0])return;try{const d=await shrink(e.target.files[0]);setPh(d,ME?mName(ME):"l'équipage")}catch(err){toast("Photo illisible");console.warn(err)}});
+/* ---------- filtres de la légende : voir tous les mouillages, ports, randos, restos, idées ---------- */
+const FLT={nuit:"Mouillages de nuit",port:"Ports",bain:"Bains & pauses",base:"Base de Ligia",act:"Randos & visites",resto:"Restos & bars",idea:"Idées de l'équipage"};
+S.flt=null;
+function fltStops(){return["nuit","port","bain","base"].includes(S.flt)?STOPS.filter(s=>s.type===S.flt):[]}
+function fltPoi(o){return S.flt==="act"?["rando","visite","vue"].includes(o.type):S.flt==="resto"?o.type==="resto":false}
+function fltPts(){if(S.flt==="idea")return DATA.ideas.filter(i=>i.la!=null&&!i.prog).map(i=>[i.la,i.lo]);return fltStops().concat(POIS.filter(fltPoi)).map(o=>[o.la,o.lo])}
+function setFlt(f){S.flt=S.flt===f?null:f;S.sel=null;
+  document.querySelectorAll("#legend [data-flt]").forEach(d=>d.classList.toggle("on",d.dataset.flt===S.flt));
+  const b=$("fltB");b.hidden=!S.flt;if(S.flt)b.innerHTML='Filtre : '+esc(FLT[S.flt])+' <span aria-hidden="true">✕</span>';
+  const pts=S.flt?fltPts():[];if(S.flt&&!pts.length)toast("Rien de ce type pour l'instant");
+  if(pts.length){S.touched=true;goV(fitPts(pts.length>1?pts:[pts[0],[pts[0][0]+.02,pts[0][1]+.02]],.75))}else if(!S.flt){S.touched=false;goV(curView())}else draw();
+  if(S.flt){$("legend").classList.remove("on");$("legB").setAttribute("aria-expanded",false)}}
+{const L=$("legend"),rows=[...L.children],keys=["nuit","port","bain","base","act",null,"idea",null];
+  rows.forEach((d,i)=>{const k=keys[i];if(!k)return;d.dataset.flt=k;d.setAttribute("role","button");d.tabIndex=0});
+  const r=document.createElement("div");r.dataset.flt="resto";r.setAttribute("role","button");r.tabIndex=0;
+  r.innerHTML='<svg viewBox="0 0 26 26"><rect x="6" y="6" width="14" height="14" rx="3" transform="rotate(45 13 13)" style="fill:'+OCH+';stroke:#fff;stroke-width:2"/></svg><span>Resto ou bar au programme</span>';
+  if(rows[4])rows[4].after(r);
+  L.insertAdjacentHTML("afterbegin",'<p class="lgh">Touche une ligne pour ne voir que ce type sur toute la semaine.</p>');
+  L.addEventListener("click",e=>{const d=e.target.closest("[data-flt]");if(d)setFlt(d.dataset.flt)});
+  L.addEventListener("keydown",e=>{const d=e.target.closest("[data-flt]");if(d&&(e.key==="Enter"||e.key===" ")){e.preventDefault();setFlt(d.dataset.flt)}});
+  $("legB").insertAdjacentHTML("afterend",'<button id="fltB" class="fltb" hidden></button>');$("fltB").onclick=()=>setFlt(S.flt)}
 {const v=$("spVer");if(v)v.textContent=window.APPV||"?"}
 initStore();
