@@ -185,3 +185,11 @@
 .spc>*{flex:none}
 #newsS:empty{display:none}
 @media(max-height:760px){#splash h1{font-size:clamp(28px,8vw,48px)}.sfig{margin-bottom:12px}.newsb{padding:8px 10px}.newsb p{font-size:14px!important}}
+
+/* annonces : carrousel quand plusieurs non lues */
+.newsc{max-width:520px;margin-bottom:12px;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;max-width:100%}
+.newsc::-webkit-scrollbar{display:none}
+.newsc>.newsb{flex:0 0 100%;scroll-snap-align:start;box-sizing:border-box;margin:0}
+.newsn{float:right;font-weight:600;opacity:.7;font-size:13px}
+.newsh{display:inline-block;margin-left:10px;font-size:12px;opacity:.7}
+#newsS{width:100%;max-width:520px}.newsc{max-width:100%}

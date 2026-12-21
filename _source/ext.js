@@ -581,10 +581,12 @@ if(VIS){document.documentElement.classList.add("isVis");const k=$("newsS");if(k)
 
 /* ---------- annonces du skipper ---------- */
 function newsList(){return DATA.news.slice().sort((a,b)=>(b.at||0)-(a.at||0))}
-function showNews(){if(window.DBG)DBG.log("annonces",DATA.news.length,"invitation:"+!!TK);const el=$("newsS");if(!el)return;const n=newsList()[0],seen=+(LS.get("ion27:news:"+TK)||0);
-  if(!n||n.at<=seen||Date.now()-n.at>30*864e5){el.innerHTML="";return}
-  el.innerHTML='<div class="newsb"><b>📣 Le skipper</b><p>'+esc(n.t)+'</p><button data-newsok="'+n.at+'">OK, vu</button></div>'}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-newsok]");if(!b)return;LS.set("ion27:news:"+TK,b.dataset.newsok);showNews()});
+function newsSeen(){const old=+(LS.get("ion27:news:"+TK)||0);let L=[];try{L=JSON.parse(LS.get("ion27:news2:"+TK)||"[]")}catch(_){}return{old,L:Array.isArray(L)?L:[]}}
+function newsUnread(){const S=newsSeen();return newsList().filter(n=>n.at>S.old&&!S.L.includes(n.at)&&Date.now()-n.at<=30*864e5)}
+function showNews(){if(window.DBG)DBG.log("annonces",DATA.news.length,"invitation:"+!!TK);const el=$("newsS");if(!el||VIS)return;const U=newsUnread();
+  if(!U.length){el.innerHTML="";return}
+  el.innerHTML='<div class="newsc">'+U.map((n,i)=>'<div class="newsb"><b>📣 Le skipper'+(U.length>1?'<span class="newsn">'+(i+1)+'/'+U.length+'</span>':'')+'</b><p>'+esc(n.t)+'</p><button data-newsok="'+n.at+'">OK, vu</button>'+(U.length>1&&i<U.length-1?'<span class="newsh">glisse pour la suivante →</span>':'')+'</div>').join("")+'</div>'}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-newsok]");if(!b)return;const S=newsSeen(),keep=new Set(DATA.news.map(n=>n.at));const L=S.L.filter(a=>keep.has(a));L.push(+b.dataset.newsok);LS.set("ion27:news2:"+TK,JSON.stringify(L));showNews()});
 function newsBlock(){const L=newsList().slice(0,5);let h='';
   if(ISSK)h+='<h3>Annonce à l\'équipage</h3><p class="hint2">Ton message s\'affiche sur l\'accueil de chacun, jusqu\'à ce qu\'il le marque comme vu.</p><form class="frm" data-f="news"><textarea name="t" rows="3" maxlength="400" required placeholder="Ex. Pensez à prendre l\'assurance annulation avant le 15 mars"></textarea><div class="acts"><button class="btn">📣 Publier l\'annonce</button></div></form>';
   if(L.length)h+=(ISSK?'':'<h3>Annonces du skipper</h3>')+'<ul class="lst">'+L.map(n=>'<li><div class="tx"><b>'+esc(n.t)+'</b><span>'+new Date(n.at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+'</span></div>'+(ISSK?'<button class="btn d sm" data-a2="delN" data-id="'+n.id+'">Retirer</button>':'')+'</li>').join("")+'</ul>';
