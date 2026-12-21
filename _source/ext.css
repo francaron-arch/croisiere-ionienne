@@ -170,3 +170,10 @@
 .dseg b{font-size:13.5px;font-weight:900;line-height:1.1}.dseg small{font-size:11px;font-weight:800;opacity:.8;white-space:nowrap;line-height:1.1}
 .dseg.on{background:var(--c);color:#fff;box-shadow:none}.dseg.on small{opacity:1}
 @media(max-width:899px){.plt{display:none}}
+.pill.tpill{background:#ffd23f;border-color:#ffd23f;color:#3b2a00}.pill.tpill i{display:none}.pill.tpill.on{background:#d99a00;border-color:#d99a00;color:#fff}
+@media(min-width:900px){.pm{display:none}}
+@media(max-width:899px){#pills .pill{padding:0 10px}}
+.dseg.dall,.dseg.dtop{flex:0 0 40px!important}
+.dseg.dtop{background:#ffd23f;color:#3b2a00;box-shadow:inset 0 -4px 0 #d99a00}.dseg.dtop.on{background:#d99a00;color:#fff}
+@media(max-width:899px){#pills{display:none}#top .sp{flex:1}}
+@media(min-width:900px){.dseg.dall,.dseg.dtop{display:none}}
