@@ -191,6 +191,7 @@ function renderCrew(){
   if(!TK)h=noTrip();
   else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
   else{try{h=({ideas:tIdeas,bring:tBring,shop:tShop,polls:tPolls,exp:tExp,docs:tDocs,crew:tCrew})[CT]()}catch(err){console.error("onglet "+CT,err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
+  if(TK&&ST&&CT!=="crew"){const n=newsList()[0];if(n&&Date.now()-n.at<30*864e5)h='<div class="newsb in"><b>📣 Le skipper</b><p>'+esc(n.t)+'</p></div>'+h}
   if(!h)console.warn("onglet vide",CT,"TK:"+!!TK,"ST:"+!!ST,"mode:"+SYNC.mode);
   $("crB").innerHTML=h;
   if(keep){const el=$("crB").querySelector((keep.f?'form[data-f="'+keep.f+'"] ':'')+'[name="'+keep.n+'"]');if(el){el.value=keep.v;el.focus({preventScroll:true})}}
@@ -581,7 +582,7 @@ if(VIS){document.documentElement.classList.add("isVis");const k=$("newsS");if(k)
 
 /* ---------- annonces du skipper ---------- */
 function newsList(){return DATA.news.slice().sort((a,b)=>(b.at||0)-(a.at||0))}
-function showNews(){const el=$("newsS");if(!el)return;const n=newsList()[0],seen=+(LS.get("ion27:news:"+TK)||0);
+function showNews(){if(window.DBG)DBG.log("annonces",DATA.news.length,"invitation:"+!!TK);const el=$("newsS");if(!el)return;const n=newsList()[0],seen=+(LS.get("ion27:news:"+TK)||0);
   if(!n||n.at<=seen||Date.now()-n.at>30*864e5){el.innerHTML="";return}
   el.innerHTML='<div class="newsb"><b>📣 Le skipper</b><p>'+esc(n.t)+'</p><button data-newsok="'+n.at+'">OK, vu</button></div>'}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-newsok]");if(!b)return;LS.set("ion27:news:"+TK,b.dataset.newsok);showNews()});
