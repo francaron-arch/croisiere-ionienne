@@ -123,7 +123,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
   fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
   fix("days",l=>{DAYO=cleanDays(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
-  ["crew","bring","shop","polls","exp","ideas","docs","news","conf"].forEach(c=>fix(c,l=>{l=c==="ideas"?cleanIdeas(l):okDocs(l);DATA[c]=l;schedCrew();if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
+  ["crew","bring","shop","polls","exp","ideas","docs","news","conf"].forEach(c=>fix(c,l=>{l=c==="ideas"?cleanIdeas(l):okDocs(l);if(c==="crew")schedAskMe();DATA[c]=l;schedCrew();if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   if(SKC&&!ISSK)claimSkipper();else if(!ISSK&&ST.isDevice)ST.isDevice().then(v=>{if(v)setSk(true)}).catch(()=>{});
   renderCrew();updDot()}
@@ -168,7 +168,7 @@ const av=id=>'<span class="av" style="background:'+mCol(id)+'">'+esc((mName(id)|
 let afterWho=null;
 function needMe(cb){if(VIS){toast("Lecture seule : mode visiteur");return}if(ME&&DATA.crew.some(m=>m.id===ME)){cb();return}afterWho=cb;openWho()}
 function openWho(){const ms=members();
-  $("whoD").innerHTML='<h2>Bienvenue à bord !</h2><p>'+(ms.length?'Tu es qui ? Touche ton prénom ou ajoute-le.':'Ton prénom, pour que l\'équipage sache qui fait quoi.')+'</p>'+(ms.length?'<div class="namechips">'+ms.map(m=>'<button data-me="'+esc(m.id)+'">'+esc(m.name)+'</button>').join("")+'</div>':'')+
+  $("whoD").innerHTML='<h2>Bienvenue à bord !</h2><p>'+(ms.length?'Ajoute-toi à l\'équipage : touche ton prénom s\'il est déjà là, sinon écris-le.':'Ajoute-toi à l\'équipage : ton prénom, pour que chacun sache qui fait quoi.')+'</p>'+(ms.length?'<div class="namechips">'+ms.map(m=>'<button data-me="'+esc(m.id)+'">'+esc(m.name)+'</button>').join("")+'</div>':'')+
   '<form class="addf" id="whoF" style="margin-bottom:6px"><input name="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form><button class="btn s sm" id="whoX" style="margin-top:6px">Plus tard</button>';
   $("whoM").classList.add("on")}
 function setMe(id,name){ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
@@ -751,5 +751,10 @@ $("top").insertAdjacentHTML("beforeend",'<nav id="dayBar" aria-label="Jours, lar
   $("dayBar").insertAdjacentHTML("afterbegin",'<button class="dseg dall'+(!cur?" on":"")+'" data-d="" style="--c:#14a8bd" aria-label="Toute la semaine"><b>7 j</b><small>tout</small></button>');
   $("dayBar").insertAdjacentHTML("beforeend",'<button class="dseg dtop'+(cur==="top"?" on":"")+'" data-d="top" style="--c:#d99a00" aria-label="Les incontournables"><b>★</b><small>top</small></button>')}}
 $("dayBar").addEventListener("click",e=>{const b=e.target.closest(".dseg");if(!b)return;const d=b.dataset.d,cur=S.top?"top":S.day;setDay(!d||cur===d?null:d)});
+/* ---------- première ouverture : on demande à chacun de s'ajouter à l'équipage ---------- */
+let askedMe=false,amT=0;
+function schedAskMe(){if(askedMe||VIS||!TK)return;clearTimeout(amT);amT=setTimeout(()=>{if(askedMe)return;
+  if(ME&&DATA.crew.some(m=>m.id===ME))return;
+  if($("whoM").classList.contains("on")||S.editing)return;askedMe=true;if(window.DBG)DBG.log("demande du prénom");openWho()},1800)}
 {const v=$("spVer");if(v)v.textContent=window.APPV||"?"}
 initStore();
