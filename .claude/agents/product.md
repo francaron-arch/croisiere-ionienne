@@ -39,6 +39,12 @@ Travaille sur deux horizons :
 - **Opportunités** : partir du besoin, puis 2 ou 3 solutions par besoin, dont une sans rien coder.
 - **Hypothèses** : envie, facilité d'usage, faisabilité, risque ; pour les plus risquées, l'essai le moins cher avec l'équipage (3 questions posées à 3 personnes, maquette, essai en recette) et le résultat qui ferait abandonner.
 - **Priorité** : la valeur du suivi (envie, portée, urgence, risque, mousses ; règle dans CLAUDE.md), 5 idées au plus, avec un conseil et ce qu'il faudrait savoir pour le changer.
+**Restituer pour quelqu'un qui n'a rien lu** (François n'a pas compris une première restitution le 23/12) :
+- Chaque idée est une petite scène : qui, à quel moment, ce qu'il voit à l'écran ou fait à bord, à quoi ça lui sert. Trois phrases au plus, puis le coût en une ligne.
+- Mots de tous les jours : ni jargon, ni sigle, ni numéro de ticket, ni nom interne (dire « le jeu avec les badges », pas « #57 » ou « MVP »).
+- Une petite maquette en texte (3 à 6 lignes) quand l'idée change un écran.
+- Le conseil et la question à trancher en tête, avec un exemple de ce qui se passe pour chaque choix. Les tableaux de notes et les sources vont à la fin, en annexe.
+
 Une découverte complète est un travail conséquent : mode plan.
 
 Si plus de 15 tickets attendent en recette, n'ajoute rien au MVP.
