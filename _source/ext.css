@@ -199,3 +199,5 @@
 
 /* recette : bandeau orange permanent, pour ne jamais la confondre avec l'appli de l'équipage */
 .isRec body::before{content:"RECETTE · données d'essai";position:fixed;z-index:9999;top:0;left:50%;transform:translateX(-50%);background:#ff7a00;color:#fff;font:800 11px/1 system-ui,sans-serif;letter-spacing:.06em;padding:4px 12px 5px;border-radius:0 0 10px 10px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+/* lien discret « Tu es le skipper ? Se connecter avec Google » (v1.15) */
+.skg{margin-top:18px;opacity:.85}.lnk{background:none;border:0;padding:0;color:#127a8a;text-decoration:underline;font:inherit;cursor:pointer}

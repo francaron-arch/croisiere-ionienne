@@ -71,6 +71,9 @@ const now=()=>Date.now();
 const QS=new URLSearchParams(location.hash.slice(1));
 const VK=QS.get("v")&&!QS.get("k")?QS.get("v"):null,VIS=!!VK;
 let TK=VIS?null:(QS.get("k")||LS.get("ion27:k")),SKC=QS.get("s")||LS.get("ion27:s:"+(QS.get("k")||LS.get("ion27:k")));
+/* Recette sans invitation : un voyage d'essai propre à cet appareil, pour tout essayer (dont
+   la connexion Google du skipper) sans avoir de lien à retrouver. */
+if(window.RECETTE&&!VIS&&!TK){TK="essai-"+rid(16);LS.set("ion27:k",TK)}
 if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get("s"))}
 let ST=null,UID=null,ME=TK?LS.get("ion27:me:"+TK):null,ISSK=TK?LS.get("ion27:sk:"+TK)==="1":false;
 const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,mode:""};
@@ -95,7 +98,11 @@ function makeLocal(K){
     del(c,id){if(db[c])delete db[c][id];save();emit(c)},
     async createKey(code){if(db.meta&&db.meta.skkey)return false;db.meta=db.meta||{};db.meta.skkey={code};save();return true},
     async addDevice(code){return!!(db.meta&&db.meta.skkey&&db.meta.skkey.code===code)},
-    async isDevice(){return false}};
+    async isDevice(){return false},
+    // connexion Google simulée : en démo, « Se connecter avec Google » réussit toujours
+    isGoogle(){return LS.get("ion27:gg")==="1"},async google(){LS.set("ion27:gg","1");return{ok:true}},
+    async getOwner(){return db.meta&&db.meta.owner?db.meta.owner.uid:null},
+    async claimOwner(){if(db.meta&&db.meta.owner)throw new Error("déjà un propriétaire");if(db.meta&&db.meta.skkey&&!ISSK)throw new Error("code skipper requis");if(!S.isGoogle())throw new Error("Google requis");db.meta=db.meta||{};db.meta.owner={uid};save();return true}};
   return S}
 
 /* Démarrage de la synchro. Chaque collection est suivie en direct (ST.sub) ; en cas
@@ -107,7 +114,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   if(!TK){SYNC.ready=true;renderCrew();return}
   const cfg=window.FIREBASE_CONFIG;
   if(cfg&&cfg.apiKey&&!new URLSearchParams(location.search).has("local")){
-    try{const m=await import("./fb.js");ST=await m.makeFire(cfg,tripPath(TK,!!window.RECETTE),window.FIREBASE_EMU||null)}
+    try{const m=await import("./fb.js");ST=await m.makeFire(cfg,tripPath(TK,!!window.RECETTE),window.FIREBASE_EMU||null,window.RECETTE?"recette":undefined)}
     catch(e){console.warn("Firebase",e);SYNC.err=String(e&&e.message||e);renderCrew();
       addEventListener("online",()=>{if(!ST)location.reload()},{once:true});return}
   }else ST=makeLocal(TK);
@@ -120,8 +127,46 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   fix("days",l=>{DAYO=cleanDays(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
   ["crew","bring","shop","polls","exp","ideas","docs","news","conf"].forEach(c=>fix(c,l=>{l=c==="ideas"?cleanIdeas(l):okDocs(l);if(c==="crew"){schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
-  if(SKC&&!ISSK)claimSkipper();else if(!ISSK&&ST.isDevice)ST.isDevice().then(v=>{if(v)setSk(true)}).catch(()=>{});
+  skInit();
   renderCrew();updDot()}
+/* Bloc « skipper » de l'onglet Équipage : propriétaire Google, ancien mode à relier, ou
+   simple lien discret pour le skipper qui ouvre l'appli sur un nouvel appareil. */
+function skBlock(){const G=!!(ST&&ST.isGoogle&&ST.isGoogle());
+  if(ISSK&&OWNER===UID)return'<h3>Mode skipper ✓</h3><p class="hint2">Connecté avec ton compte Google : toi seul peux modifier le programme (bouton « Modifier » sur chaque fiche et chaque journée). Sur un autre appareil, ouvre le lien d\'invitation puis connecte-toi avec le même compte.</p>';
+  if(ISSK)return'<h3>Mode skipper ✓</h3><p class="hint2">Tu peux modifier le programme : bouton « Modifier » sur chaque fiche et chaque journée. Connecte ton compte Google : il remplacera le code skipper, et plus personne d\'autre ne pourra devenir skipper.</p><button class="btn" data-a="skGoogle">Se connecter avec Google</button>';
+  if(!ST||!ST.google)return'';
+  // en recette, la connexion est ce qu'on vient essayer : bouton bien visible
+  if(window.RECETTE&&OWNER===null)return'<h3>Essai du mode skipper</h3><p class="hint2">Connecte-toi avec ton compte Google pour devenir le skipper de ce voyage d\'essai.</p><button class="btn" data-a="skGoogle">Se connecter avec Google</button>';
+  return'<p class="hint2 skg">Tu es le skipper ? <button class="lnk" data-a="skGoogle">Se connecter avec Google</button>'+(G?' (compte Google relié, mais pas skipper de ce voyage)':'')+'</p>'}
+/* Qui est skipper (v1.15, voir skRole dans core.js). 1) S'il existe un propriétaire Google,
+   lui seul l'est. 2) Sinon, ancien mode par code (lien #s= ou appareil déjà rattaché).
+   3) Un appareil skipper connecté avec Google enregistre tout seul son compte comme
+   propriétaire : c'est la bascule, sans code à retrouver. Hors ligne, on garde l'état connu. */
+let OWNER=null;
+async function skInit(){if(!ST||!ST.getOwner)return;
+  const owner=await ST.getOwner();OWNER=owner;
+  if(owner===null){if(SKC&&!ISSK)await claimSkipper();else if(!ISSK&&ST.isDevice&&await ST.isDevice().catch(()=>false))setSk(true)}
+  const r=skRole({owner,uid:UID,device:ISSK,wasSk:ISSK});if(window.DBG)DBG.log("rôle skipper",r,"google:"+ST.isGoogle());
+  if(r==="owner"){if(!ISSK)setSk(true)}else if(r==="no"&&ISSK)setSk(false);
+  if(owner===null&&ISSK&&ST.isGoogle())await claimOwner();
+  renderCrew()}
+/* Enregistre le compte Google comme propriétaire. Si l'appli a changé de compte (Google déjà
+   relié ailleurs), ce nouveau compte doit d'abord se rattacher avec le code gardé sur
+   l'appareil : sans cela les règles refuseraient. */
+async function claimOwner(){
+  if(SKC&&ISSK){try{await ST.addDevice(SKC)}catch(_){}}
+  try{await ST.claimOwner();OWNER=UID;if(!ISSK)setSk(true);toast("Compte Google enregistré : toi seul es skipper");if(window.DBG)DBG.log("propriétaire enregistré")}
+  catch(e){console.warn("propriétaire",e)}}
+async function googleSk(){if(!ST||!ST.google){toast("Il faut être connecté à Firebase");return}
+  if(!navigator.onLine){toast("Il faut du réseau pour se connecter");return}
+  const r=await ST.google();
+  if(!r.ok){toast(/popup-blocked|cancelled|closed/.test(r.code)?"Fenêtre Google fermée ou bloquée : réessaie":r.code==="auth/operation-not-allowed"?"Connexion Google pas encore activée dans Firebase":"Échec de la connexion Google");console.warn("google",r.code);return}
+  if(r.switched){location.reload();return}
+  await skInit();
+  // voyage sans code skipper (essai tout neuf) : le premier compte Google en devient propriétaire,
+  // les règles refusent sinon
+  if(OWNER===null&&!ISSK){await claimOwner();renderCrew()}
+  if(!ISSK)toast("Connecté avec Google, mais ce compte n'est pas le skipper de ce voyage")}
 function setSk(v){ISSK=v;LS.set("ion27:sk:"+TK,v?"1":null);document.documentElement.classList.toggle("isSk",v);if(ME&&v)ST.set("crew",ME,{sk:true},true);renderCrew();refreshProg();showNews()}
 /* Mode skipper : le premier appareil qui ouvre le lien skipper crée la clé skipper du voyage
    (et remplit les listes d'exemple), les suivants s'y rattachent avec le même code. Les
@@ -228,7 +273,7 @@ function tCrew(){const ms=members();
   h+='<div class="lst" style="margin-bottom:10px">'+(ME&&DATA.crew.some(m=>m.id===ME)?'<li><div class="tx"><b>Tu es '+esc(mName(ME))+'</b><span>Sur cet appareil</span></div><button class="btn s sm" data-a="who">Changer</button></li>':'<li><div class="tx"><b>Tu n\'as pas encore choisi ton prénom</b></div><button class="btn sm" data-a="who">Choisir</button></li>')+'</div>';
   h+=ms.length?'<ul class="lst">'+ms.map(m=>'<li><span class="av" style="background:'+mCol(m.id)+';width:30px;height:30px;font-size:14px;border-radius:15px">'+esc(m.name.slice(0,1).toUpperCase())+'</span><div class="tx"><b>'+esc(m.name)+(m.sk?' · skipper':'')+'</b></div>'+(ISSK&&m.id!==ME?'<button class="x" data-a="delM" data-id="'+esc(m.id)+'" aria-label="Retirer">✕</button>':'')+'</li>').join("")+'</ul>':'<div class="empty">Personne pour l\'instant.</div>';
   h+='<h3>Inviter</h3><p class="hint2">Envoie ce lien aux mousses (WhatsApp, SMS…). Il donne accès aux listes, aux votes et à la caisse : ne le publie pas.</p><button class="btn" data-a="share">Partager le lien d\'invitation</button>';
-  if(ISSK)h+='<h3>Mode skipper ✓</h3><p class="hint2">Sur cet appareil, tu peux modifier le programme : bouton « Modifier » sur chaque fiche et sur la carte de chaque journée. Pour l\'activer sur un autre appareil, ouvre-y ton lien skipper (à garder pour toi).</p><button class="btn s" data-a="skshare">Copier mon lien skipper</button>';
+  h+=skBlock();
   return h+installHelp()+'<p class="hint2" style="margin-top:18px"><button class="btn s sm" data-dbg>🐞 Journal technique</button></p><p class="hint2">Version '+(window.APPV||'?')+' · '+esc(SYNC.mode||'–')+(UID?' · '+UID.slice(0,6):'')+'</p>'}
 
 /* actions de l'espace équipage */
@@ -250,6 +295,7 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-a],[data-me]")
     who:()=>{afterWho=null;openWho()},
     share:()=>shareLink(crewLink(),"Rejoins l'équipage de la croisière Ionienne"),
     skshare:()=>{copy(skLink());toast("Lien skipper copié : garde-le pour toi")},
+    skGoogle:()=>googleSk(),
     install:()=>doInstall()}[a];
   if(act)act()}
 function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormData(f);

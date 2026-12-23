@@ -2,8 +2,27 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signed() { return request.auth != null; }
+    function google() { return signed() && 'google.com' in request.auth.token.firebase.identities; }
+    // Skipper du voyage k (v1.15) : le propriétaire Google s'il existe, sinon (avant la bascule)
+    // un appareil rattaché par l'ancien code. Une fois le propriétaire enregistré, le code ne donne plus rien.
+    function ownerP(k) { return /databases/$(database)/documents/trips/$(k)/meta/owner; }
+    function skOf(k) {
+      return signed() && (exists(ownerP(k))
+        ? get(ownerP(k)).data.uid == request.auth.uid
+        : exists(/databases/$(database)/documents/trips/$(k)/skdev/$(request.auth.uid)));
+    }
     match /trips/{k} {
-      function skipper() { return signed() && exists(/databases/$(database)/documents/trips/$(k)/skdev/$(request.auth.uid)); }
+      function skipper() { return skOf(k); }
+      // Propriétaire : enregistré une seule fois, par un compte Google qui est déjà skipper par
+      // code (ou sur un voyage tout neuf, sans code). Jamais modifiable ni supprimable depuis l'appli.
+      match /meta/owner {
+        allow read: if signed();
+        allow create: if google() && request.resource.data.keys().hasOnly(['uid'])
+          && request.resource.data.uid == request.auth.uid
+          && (exists(/databases/$(database)/documents/trips/$(k)/skdev/$(request.auth.uid))
+              || !exists(/databases/$(database)/documents/trips/$(k)/meta/skkey));
+        allow update, delete: if false;
+      }
       match /meta/skkey {
         allow create: if signed() && request.resource.data.code is string && request.resource.data.code.size() >= 10;
         allow read, update, delete: if false;
@@ -25,7 +44,7 @@ service cloud.firestore {
       allow read: if signed() && request.auth.uid == uid;
       allow create, update: if signed() && request.auth.uid == uid
         && request.resource.data.k is string
-        && exists(/databases/$(database)/documents/trips/$(request.resource.data.k)/skdev/$(uid));
+        && skOf(request.resource.data.k);
     }
     match /pub/{v} {
       // La vitrine porte l'empreinte (SHA-256) de la clé du voyage : seul un skipper de CE voyage peut l'écrire.
@@ -33,7 +52,7 @@ service cloud.firestore {
       function mykh() { return hashing.sha256(myk()).toHexString().lower(); }
       function isSk() {
         return signed() && exists(/databases/$(database)/documents/skippers/$(request.auth.uid))
-          && exists(/databases/$(database)/documents/trips/$(myk())/skdev/$(request.auth.uid));
+          && skOf(myk());
       }
       function mine() { return resource.data.get('kh', null) == null || resource.data.kh == mykh(); }
       allow read: if true;

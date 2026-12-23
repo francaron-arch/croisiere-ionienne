@@ -67,6 +67,12 @@ function unreadNews(list,seen,now){return list.filter(n=>n.at>seen.old&&!seen.L.
    En recette, les données vont sous trips/rec_<clé> : même ouverte avec le vrai lien
    d'invitation, la recette ne lit ni n'écrit jamais les données de l'équipage. */
 function tripPath(k,rec){return rec?"rec_"+k:k}
+/* Rôle skipper (v1.15). Dès qu'un propriétaire (compte Google) est enregistré pour le voyage,
+   lui seul est skipper : les anciens appareils « skipper par code » redeviennent équipiers.
+   Tant qu'il n'y en a pas, l'ancien mode par code reste valable, pour basculer sans se bloquer.
+   owner : uid du propriétaire, null s'il n'y en a pas, undefined si on n'a pas pu le lire
+   (hors ligne sans copie) : on garde alors l'état connu de l'appareil (wasSk). */
+function skRole(o){if(o.owner===undefined)return o.wasSk?"keep":"no";if(o.owner)return o.owner===o.uid?"owner":"no";return o.device?"code":"no"}
 
 /* ---------- textes ---------- */
 /* Bonjour personnalisé : « Bonjour Dada » pour Daniel (demande de François), insensible aux accents et à la casse. */

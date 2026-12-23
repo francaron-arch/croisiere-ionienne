@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -154,4 +154,12 @@ test('U20 restauration : documents à remettre et à retirer ; noms de copie', (
   assert.deepEqual(plain(BK.restorePlan(null, { a: {} })), { write: ['a'], del: [] });
   assert.equal(BK.backupName(Date.UTC(2027, 0, 4, 3)), 'sauvegarde-2027-01-04');
   assert.equal(BK.backupName(Date.UTC(2027, 0, 4), ['sauvegarde-2027-01-04']), 'sauvegarde-2027-01-04-2');
+});
+test('U21 rôle skipper : propriétaire Google, ancien code, hors ligne', () => {
+  assert.equal(C.skRole({ owner: 'u1', uid: 'u1' }), 'owner');
+  assert.equal(C.skRole({ owner: 'u1', uid: 'u2', device: true }), 'no'); // le code ne vaut plus rien
+  assert.equal(C.skRole({ owner: null, uid: 'u2', device: true }), 'code'); // avant la bascule
+  assert.equal(C.skRole({ owner: null, uid: 'u2', device: false }), 'no');
+  assert.equal(C.skRole({ owner: undefined, wasSk: true }), 'keep'); // en mer, sans réseau
+  assert.equal(C.skRole({ owner: undefined, wasSk: false }), 'no');
 });

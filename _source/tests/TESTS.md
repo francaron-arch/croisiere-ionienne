@@ -42,6 +42,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U18 | Sauvegarde : nombre de jours depuis la dernière copie (alerte au-delà de 9) | unit |
 | U19 | Sauvegarde : le résumé du journal ne contient que des nombres | unit |
 | U20 | Restauration : documents à remettre et à retirer, noms des copies | unit |
+| U21 | Rôle skipper : propriétaire Google, ancien code, hors ligne | unit |
 
 ## Accueil
 
@@ -97,6 +98,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | S1 | Publier une annonce (visible sur l'accueil), puis la retirer | auto |
 | S2 | Modifier une fiche et l'enregistrer | auto |
 | S3 | Un équipier n'a ni « Modifier » ni le formulaire d'annonce | auto |
+| S4 | Connexion Google : propriétaire enregistré, le code ne donne plus rien sur un autre appareil | auto |
+| S5 | Un équipier ne voit qu'un lien discret « Tu es le skipper ? » | auto |
+| B3 | Règles Firestore du skipper Google sur émulateur (`owner-emu.mjs`) | auto CI |
+| S6 | Recette, sur le téléphone de François : connexion Google dans l'appli installée, puis mode avion | main |
 | S4 | Règles Firestore : un équipier ne peut pas écrire `prog`, `days`, `news` (émulateur Firestore) | main |
 
 ## Lien visiteur
@@ -119,8 +124,8 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 
 | Id | Vérifie | Type |
 |---|---|---|
-| R1 | Recette : bandeau orange, titre « Recette », icône orange « RECETTE », ne voit ni la clé ni l'équipage de la production, localStorage préfixé `rec:`, service worker et caches séparés dans les deux sens | auto |
-| R2 | Recette sur le téléphone : ouverture de `…/recette/`, installation à côté de l'appli de l'équipage | main |
+| R1 | Recette : bandeau orange, titre « Recette », icône orange « RECETTE », ne voit ni la clé ni l'équipage de la production, localStorage préfixé `rec:`, service worker et caches séparés dans les deux sens ; sans lien, voyage d'essai et bouton Google | auto |
+| R2 | Recette sur le téléphone : ouverture de `…/croisiere-ionienne-recette/`, installation à côté de l'appli de l'équipage | main |
 
 ## Technique
 
@@ -144,3 +149,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.13.0 | Recette et livraison : 16 tests unitaires et 31 tests auto (R1 ajouté) au vert. |
 | 23/12/2026 | v1.13.1 | Icône de la recette orange avec « RECETTE » (R1 complété). |
 | 23/12/2026 | v1.14.0 | Sauvegarde : 20 tests unitaires, B1 sur émulateur, 31 tests auto au vert. |
+| 23/12/2026 | v1.15.0 | Connexion Google du skipper : 21 tests unitaires, B1 et B3 sur émulateur, 33 tests auto. Recette dans son propre dépôt. |

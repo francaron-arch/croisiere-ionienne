@@ -1,8 +1,8 @@
-# Livraison et recette.
+# Livraison et essais.
 # - Branche « livraison » : contrôle de la doc, tests unitaires et de bout en bout ; si tout est
 #   vert, fusion dans main, que GitHub Pages publie (production). Sinon rien n'est publié.
-# - Branche « recette » : construction de la version recette, publiée dans le dossier recette/
-#   de main (…/croisiere-ionienne/recette/). Les tests tournent pour information, sans bloquer.
+# - Branche « recette » : les tests tournent pour information, sans bloquer. La version recette
+#   est publiée à part, dans le dépôt croisiere-ionienne-recette (voir CLAUDE.md).
 # - main : on n'y pousse plus directement (hook Claude Code) ; contrôle conservé par sécurité.
 name: Contrôles
 on:
@@ -25,7 +25,7 @@ jobs:
       - name: Test de la sauvegarde (faux Firebase)
         run: |
           npm install --no-save --no-audit --no-fund firebase@11.10.0 firebase-tools@13 >/dev/null
-          npx firebase emulators:exec --project demo-ion27 "node _source/tests/backup-emu.mjs"
+          npx firebase emulators:exec --project demo-ion27 "node _source/tests/backup-emu.mjs && node _source/tests/owner-emu.mjs"
       - name: Tests de bout en bout (mode démo, sans Firebase)
         run: |
           npm install --no-save --prefix /tmp/pp puppeteer-core@24
@@ -57,26 +57,3 @@ jobs:
           done
           exit 1
 
-  recette:
-    if: github.ref_name == 'recette'
-    runs-on: ubuntu-latest
-    concurrency: { group: publication-main, cancel-in-progress: false }
-    steps:
-      - uses: actions/checkout@v4
-        with: { path: src }
-      - uses: actions/checkout@v4
-        with: { ref: main, path: site, fetch-depth: 0 }
-      - name: Construction de la recette
-        run: |
-          rm -rf site/recette
-          python3 src/_source/scripts/build_repo.py --recette=$PWD/site/recette
-      - name: Publication dans recette/ de main
-        run: |
-          cd site
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A recette
-          git diff --cached --quiet && { echo "Recette inchangée"; exit 0; }
-          git commit -q -m "Recette : ${GITHUB_SHA::7}"
-          for i in 1 2 3; do git push origin HEAD:main && exit 0; git pull -q --rebase origin main; done
-          exit 1

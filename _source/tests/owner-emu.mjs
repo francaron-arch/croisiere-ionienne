@@ -1,0 +1,75 @@
+/* Test des règles du skipper Google (v1.15), sur un faux Firebase (émulateur) avec les vraies
+   règles firestore.rules. Aucune donnée réelle.
+     npx firebase emulators:exec --project demo-ion27 "node _source/tests/owner-emu.mjs"
+   Les comptes Google sont simulés par l'émulateur (jeton factice). */
+import assert from 'node:assert/strict';
+import { initializeApp } from 'firebase/app';
+import { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, deleteDoc } from 'firebase/firestore';
+import { getAuth, signInAnonymously, connectAuthEmulator, GoogleAuthProvider, linkWithCredential, signInWithCredential } from 'firebase/auth';
+
+const K = 'voyage-owner-' + Date.now(), CODE = 'codeskipper-test', base = 'trips/' + K;
+let n = 0;
+// un « appareil » = une appli Firebase séparée, avec son propre compte anonyme
+async function device() {
+  const app = initializeApp({ apiKey: 'fake-api-key', projectId: 'demo-ion27' }, 'd' + (n++));
+  const db = getFirestore(app), auth = getAuth(app);
+  connectFirestoreEmulator(db, '127.0.0.1', 8085); connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  await signInAnonymously(auth);
+  return { db, auth, get uid() { return auth.currentUser.uid; }, d: p => doc(db, base + '/' + p) };
+}
+const gcred = sub => GoogleAuthProvider.credential(JSON.stringify({ sub, email: sub + '@example.com', email_verified: true }));
+const denied = async (p, what) => { await assert.rejects(p, /permission|PERMISSION/, what + ' aurait dû être refusé'); };
+
+// 1. le téléphone du skipper, rattaché par l'ancien code
+const sk = await device();
+await setDoc(sk.d('meta/skkey'), { code: CODE });
+await setDoc(sk.d('skdev/' + sk.uid), { code: CODE });
+await setDoc(sk.d('news/n1'), { t: 'avant bascule', at: 1 });          // ancien mode : marche encore
+
+// 2. un équipier qui a récupéré le code (lien qui a fuité) : skipper tant qu'il n'y a pas de propriétaire
+const pirate = await device();
+await setDoc(pirate.d('skdev/' + pirate.uid), { code: CODE });
+// … mais un compte anonyme ne peut pas devenir propriétaire
+await denied(setDoc(pirate.d('meta/owner'), { uid: pirate.uid }), 'propriétaire anonyme');
+
+// 3. bascule : le skipper relie Google à son compte (même uid) et s'enregistre propriétaire
+const uid0 = sk.uid;
+await linkWithCredential(sk.auth.currentUser, gcred('g-francois')); await sk.auth.currentUser.getIdToken(true);
+assert.equal(sk.uid, uid0, "l'uid doit rester le même après la liaison Google");
+await denied(setDoc(sk.d('meta/owner'), { uid: 'quelquun-dautre' }), 'propriétaire pour un autre uid');
+await setDoc(sk.d('meta/owner'), { uid: sk.uid });
+assert.equal((await getDoc(sk.d('meta/owner'))).data().uid, sk.uid);
+await setDoc(sk.d('news/n2'), { t: 'après bascule', at: 2 });          // le propriétaire écrit
+
+// 4. le code ne donne plus rien : ni l'ancien appareil pirate, ni un nouveau
+await denied(setDoc(pirate.d('news/n3'), { t: 'x', at: 3 }), 'écriture par code après bascule');
+const neuf = await device();
+await setDoc(neuf.d('skdev/' + neuf.uid), { code: CODE });
+await denied(setDoc(neuf.d('prog/kioni'), { tip: 'x' }), 'nouvel appareil par code');
+// personne ne remplace ni ne supprime le propriétaire, même avec un compte Google
+await linkWithCredential(pirate.auth.currentUser, gcred('g-pirate')); await pirate.auth.currentUser.getIdToken(true);
+await denied(setDoc(pirate.d('meta/owner'), { uid: pirate.uid }), 'remplacement du propriétaire');
+await denied(deleteDoc(sk.d('meta/owner')), 'suppression du propriétaire');
+// un équipier continue d'écrire dans les listes ouvertes, pas dans les annonces
+await setDoc(neuf.d('bring/b1'), { t: 'Masque', at: 1 });
+await denied(setDoc(neuf.d('news/n4'), { t: 'x', at: 4 }), 'annonce par un équipier');
+
+// 5. deuxième appareil du skipper : connexion directe avec le même compte Google = même uid = skipper
+const tel2 = await device();
+await signInWithCredential(tel2.auth, gcred('g-francois'));
+assert.equal(tel2.uid, sk.uid, 'même compte Google, même uid');
+await setDoc(tel2.d('days/sam'), { t: 'ok' });
+
+// 6. vitrine : seul le propriétaire publie
+await setDoc(doc(tel2.db, 'skippers/' + tel2.uid), { k: K });
+await denied(setDoc(doc(pirate.db, 'skippers/' + pirate.uid), { k: K }), 'pirate inscrit comme skipper');
+const kh = (await import('node:crypto')).createHash('sha256').update(K).digest('hex');
+await setDoc(doc(tel2.db, 'pub/vitrine-test'), { kh, at: 1 });
+
+// 7. voyage tout neuf sans code (recette) : le premier compte Google devient propriétaire
+const rec = await device();
+await linkWithCredential(rec.auth.currentUser, gcred('g-rec')); await rec.auth.currentUser.getIdToken(true);
+const d2 = doc(rec.db, 'trips/rec_' + K + '/meta/owner');
+await setDoc(d2, { uid: rec.uid });
+console.log('B3 règles du skipper Google : OK');
+process.exit(0);

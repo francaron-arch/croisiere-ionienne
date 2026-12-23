@@ -308,6 +308,29 @@ T('S3', 'Non-skipper : pas de bouton « Modifier », pas de formulaire d\'annonc
   return p;
 });
 
+T('S4', 'Skipper : connexion Google, propriétaire enregistré, le code ne marche plus ailleurs', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await crew(p, 'crew');
+  ok(await vis(p, '#crB [data-a="skGoogle"]'), 'bouton « Se connecter avec Google » absent');
+  await p.click('#crB [data-a="skGoogle"]'); await sleep(600);
+  ok(/Connecté avec ton compte Google/.test(await txt(p, '#crB')), 'pas d\'état « connecté avec Google » : ' + (await txt(p, '#crB')).slice(0, 200));
+  const own = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).meta.owner.uid === localStorage.getItem('ion27:uid'));
+  ok(own, 'propriétaire non enregistré');
+  await shot(p, 'S4');
+  // autre appareil avec le lien skipper (autre uid, pas de Google) : plus skipper
+  await p.evaluate(() => { localStorage.setItem('ion27:uid', 'lautre1234'); localStorage.removeItem('ion27:gg'); });
+  await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  ok(!(await cls(p, 'html', 'isSk')), 'le code skipper donne encore les droits après la bascule');
+  await crew(p, 'crew'); ok(!(await has(p, '#crB form[data-f="news"]')), 'formulaire d\'annonce visible après la bascule');
+  ok(await vis(p, '#crB .skg [data-a="skGoogle"]'), 'lien discret « Tu es le skipper ? » absent');
+  return p;
+});
+T('S5', 'Équipier : lien discret « Tu es le skipper ? », pas de bouton Google en avant', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p, 'crew');
+  ok(await vis(p, '#crB .skg [data-a="skGoogle"]'), 'lien discret absent');
+  ok(!(await has(p, '#crB .btn[data-a="skGoogle"]')), 'gros bouton Google visible pour un équipier');
+  return p;
+});
+
 /* =================== LIEN VISITEUR =================== */
 T('V1', 'Visiteur : prénom demandé, bonjour fixe, rien n\'est inscrit dans l\'équipage', async () => {
   const p = await page(); await open(p, { hash: 'v=vistest', query: '', k: 'none', wait: 2500 });
@@ -372,7 +395,14 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     ok(/RECETTE/.test(await p.evaluate(() => getComputedStyle(document.body, '::before').content)), 'bandeau absent');
     ok(/^Recette/.test(await p.title()), 'titre : ' + await p.title());
     ok(fs.readFileSync(path.join(dir, 'recette/icons/icon-192.png')).length !== fs.readFileSync(path.join(root, 'icons/icon-192.png')).length, 'icône de la recette identique à celle de l\'appli');
-    ok(!(await p.evaluate(() => localStorage.getItem('ion27:k'))), 'la recette lit la clé de la production');
+    ok(/^essai-/.test(await p.evaluate(() => localStorage.getItem('ion27:k'))), 'pas de voyage d\'essai, ou la recette lit la clé de la production');
+    if (await cls(p, '#whoM', 'on')) { await p.$eval('#whoX', e => e.click()); await sleep(500); }
+    await crew(p, 'crew');
+    if (await cls(p, '#whoM', 'on')) { await p.$eval('#whoX', e => e.click()); await sleep(600); }
+    await ctab(p, 'crew');
+    ok(await vis(p, '#crB .btn[data-a="skGoogle"]'), 'recette sans lien : bouton Google absent');
+    await p.$eval('#crB .btn[data-a="skGoogle"]', e => e.click()); await sleep(800);
+    ok(await cls(p, 'html', 'isSk'), 'recette : pas skipper après connexion Google');
     ok(!/Bonjour Paul/.test(await txt(p, '#newsS') || ''), 'la recette voit l\'équipier de la production');
     await p.goto(B + '/recette/?local#k=essai', { waitUntil: 'load' }); await p.reload({ waitUntil: 'load' }); await sleep(2000);
     const keys = await p.evaluate(() => { const o = []; for (let i = 0; i < localStorage.length; i++) o.push(localStorage.key(i)); return o; });

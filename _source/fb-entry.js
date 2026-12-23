@@ -1,11 +1,13 @@
 import {initializeApp} from "firebase/app";
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc} from "firebase/firestore";
-import {getAuth,signInAnonymously,connectAuthEmulator} from "firebase/auth";
+import {getAuth,signInAnonymously,connectAuthEmulator,GoogleAuthProvider,linkWithPopup,signInWithCredential} from "firebase/auth";
 
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
 
-export async function makeFire(cfg,K,emu){
-  const app=initializeApp(cfg);
+export async function makeFire(cfg,K,emu,name){
+  // la recette est sur le même domaine que l'appli : un nom d'appli à part lui donne sa propre
+  // session Firebase, pour qu'une connexion Google à l'essai ne touche pas la vraie appli
+  const app=name?initializeApp(cfg,name):initializeApp(cfg);
   let db;
   try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}
   catch(_){db=initializeFirestore(app,{})}
@@ -27,7 +29,23 @@ export async function makeFire(cfg,K,emu){
     async isDevice(){try{const s=await getDoc(dref("skdev",uid));return s.exists()}catch(_){return false}},
     async regSkipper(){await withTimeout(setDoc(doc(db,"skippers",uid),{k:K}),10000);return true},
     async pubSet(v,data){await withTimeout(setDoc(doc(db,"pub",v),data),15000);return true},
-    async pubDel(v){await withTimeout(deleteDoc(doc(db,"pub",v)),10000);return true}};
+    async pubDel(v){await withTimeout(deleteDoc(doc(db,"pub",v)),10000);return true},
+    /* Connexion Google du skipper (v1.15). On RELIE le compte Google au compte anonyme de
+       l'appareil (linkWithPopup) : l'uid ne change pas, donc l'appareil garde ses droits
+       actuels et peut enregistrer le propriétaire. Si ce compte Google est déjà relié à un
+       autre uid (autre téléphone), on se connecte sur celui-là et l'appli se recharge.
+       Fenêtre surgissante et pas redirection : l'appli n'est pas sur le domaine de Firebase,
+       et la redirection y échoue dans les navigateurs qui cloisonnent le stockage. */
+    isGoogle(){const u=auth.currentUser;return!!u&&u.providerData.some(p=>p.providerId==="google.com")},
+    async google(){const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
+      try{await linkWithPopup(auth.currentUser,p);await auth.currentUser.getIdToken(true);return{ok:true}}
+      catch(e){if(e&&e.code==="auth/credential-already-in-use"){const c=GoogleAuthProvider.credentialFromError(e);if(c){await signInWithCredential(auth,c);return{ok:true,switched:true}}}
+        if(e&&e.code==="auth/provider-already-linked")return{ok:true};return{ok:false,code:e&&e.code||String(e)}}},
+    /* propriétaire du voyage : uid, null s'il n'y en a pas, undefined si illisible (hors ligne sans copie) */
+    async getOwner(){try{const s=await withTimeout(getDoc(dref("meta","owner")),8000);return s.exists()?String(s.data().uid||""):null}
+      // refusé = anciennes règles, qui ne connaissent pas ce document : il n'y a donc pas de propriétaire
+      catch(e){return e&&e.code==="permission-denied"?null:undefined}},
+    async claimOwner(){await withTimeout(setDoc(dref("meta","owner"),{uid}),10000);return true}};
   return S;
 }
 

@@ -57,10 +57,10 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 
 GitHub Pages publie la branche `main` (réglage inchangeable d'ici). **On ne pousse jamais directement sur `main`** (le hook le bloque) :
 - **Production** : `git push origin HEAD:livraison`. GitHub Actions lance le contrôle de doc, les tests unitaires et de bout en bout ; s'ils passent, il fusionne `livraison` dans `main`, qui est publié. S'ils échouent, rien n'est publié : corriger et repousser.
-- **Recette** : `git push -f origin HEAD:recette`. GitHub construit la version recette (`build_repo.py --recette=…`) et la publie dans le dossier `recette/` de `main`, à l'adresse `…/croisiere-ionienne/recette/`. Les tests tournent pour information sans bloquer. Le dossier `recette/` de `main` est généré : ne pas le modifier à la main.
+- **Recette** : dépôt public à part, `francaron-arch/croisiere-ionienne-recette`, publié par Pages (branche `main`) à `https://francaron-arch.github.io/croisiere-ionienne-recette/`. Il est hors du dossier de la vraie appli, sinon Chrome sur Android refuse de l'installer (périmètres imbriqués). Pour publier : cloner ce dépôt à côté, `python3 _source/scripts/build_repo.py --recette=../croisiere-ionienne-recette`, commit, `git push`. Pousser aussi le code sur la branche `recette` (`git push -f origin HEAD:recette`) pour faire tourner les tests, sans blocage. Fichiers du dépôt recette : générés, ne pas les modifier à la main.
 - **Flux** : évolution → recette → feu vert de François → livraison. Petit correctif → livraison directement.
 - Après `livraison`, `main` contient un commit de fusion du robot : faire `git pull --rebase origin main` avant de repartir.
-- La recette se reconnaît (bandeau orange, nom « Recette »), a ses données sous `trips/rec_<clé>` dans Firebase, son localStorage préfixé `rec:`, son service worker et ses caches (`ion27rec-`), son manifeste et son icône orange « RECETTE » (`_source/icons-recette/`). Elle ne publie pas la vitrine visiteur.
+- La recette se reconnaît (bandeau orange, nom « Recette »), a ses données sous `trips/rec_<clé>` dans Firebase, son localStorage préfixé `rec:`, sa propre session Firebase (appli nommée « recette »), son service worker et ses caches (`ion27rec-`), son manifeste et son icône orange « RECETTE » (`_source/icons-recette/`). Elle ne publie pas la vitrine visiteur. Ouverte sans invitation, elle crée un voyage d'essai propre à l'appareil (`essai-…`), sur lequel la connexion Google rend skipper.
 - Le service worker reprend la nouvelle version à la réouverture de l'appli.
 
 ## Sauvegarde (depuis la v1.14, voulue par François)
@@ -70,27 +70,28 @@ GitHub Pages publie la branche `main` (réglage inchangeable d'ici). **On ne pou
 - Secrets du dépôt privé, saisis par François et jamais vus par Claude : `TRIP_KEY`, `SK_CODE`.
 - Restauration : quand François le demande, lancer le workflow « Restaurer » (`gh api -X POST repos/francaron-arch/croisiere-ionienne-sauvegardes/actions/workflows/restaurer.yml/dispatches -f ref=main -f 'inputs[copie]=derniere' -f 'inputs[parties]=exp'`), puis vérifier le journal. Il copie l'état actuel avant de restaurer.
 - Au point mensuel : vérifier la date de la dernière release.
-- Test : `npm run test:backup` (émulateur Firestore, Java nécessaire).
+- Test : `npm run test:backup` (émulateur Firestore, Java nécessaire ; lance aussi les règles du skipper, `owner-emu.mjs`).
+- Accès à revoir (choisi par François le 23/12) : compte de service en lecture seule (secret `FIREBASE_SA`) à la place de `TRIP_KEY`/`SK_CODE`. Pas encore fait.
 
 ## Firebase
 
-- Projet `croisiere-ionienne`, Firestore avec connexion anonyme. `config.js` contient des identifiants publics.
+- Projet `croisiere-ionienne`, Firestore avec connexion anonyme (et Google pour le skipper, à activer dans la console). `config.js` contient des identifiants publics.
 - Les données sont sous `trips/<clé du lien d'invitation>`. Les clés d'invitation et de skipper ne sont jamais dans le dépôt.
 - `firestore.rules` : François colle lui-même ces règles dans la console Firebase. Toute modification des règles doit lui être envoyée en entier, avec le chemin *Firestore Database › Règles › Publier*.
-- Seul le skipper modifie `prog`, `days` et `news`. Les autres collections de `trips/<clé>` sont ouvertes à l'équipage connecté.
+- Seul le skipper modifie `prog`, `days` et `news` : le propriétaire Google (`meta/owner`, créé une seule fois, jamais modifiable) ou, tant qu'il n'existe pas, un appareil rattaché par le code. Aucune adresse e-mail dans le dépôt ni dans les règles. Les autres collections de `trips/<clé>` sont ouvertes à l'équipage connecté.
 - Lien visiteur `#v=<clé>` : vitrine en lecture seule dans `pub/<clé>`, publiée par l'appareil du skipper.
 
-## Fonctions (v1.14)
+## Fonctions (v1.15)
 
 - **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour Dada » pour Daniel, « Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
 - **Programme** : barre des jours en haut (largeur selon les milles, « 7 j tout », « ★ top »), cartes et repères qui ouvrent la fiche, légende qui filtre la carte.
 - **Fiches** : liens Navily et météo (Météo Consult si un point est à moins de 5,5 MN, sinon Windy).
 - **Infos** : voyage, bateau, budget, onglet Météo skipper (Open-Meteo vent et mer).
 - **Équipage** : prénom demandé à la première ouverture, idées (recherche Photon/Nominatim/Wikipédia, photos Commons ou galerie, 👍), votes, qui apporte quoi, avitaillement, caisse, résas & infos. Les annonces sont listées dans l'onglet Équipage, pas en tête des autres onglets.
-- **Skipper** : modifier fiches et journées, annonces, lien visiteur.
+- **Skipper** : modifier fiches et journées, annonces, lien visiteur. Depuis la v1.15, connexion Google : le compte enregistré dans `trips/<clé>/meta/owner` est le seul skipper (voir `skRole` dans core.js) ; avant cet enregistrement, l'ancien lien `#s=` marche encore. Onglet Équipage : bouton « Se connecter avec Google », ou lien discret « Tu es le skipper ? ».
 - **Visiteur** (`#v=`) : lecture seule, prénom demandé et gardé sur l'appareil seulement (`ion27:visname`), jamais inscrit dans l'équipage.
 - **Sauvegarde** : batch hebdomadaire hors de l'appli, voir « Sauvegarde ».
-- **Recette** (`…/recette/`) : copie d'essai séparée de la production, voir « Déploiement ».
+- **Recette** (`…/croisiere-ionienne-recette/`) : copie d'essai séparée de la production, voir « Déploiement ».
 - **Journal technique** : toucher la version (ou 3 fois le compteur), avec « Forcer la mise à jour ».
 
 ## Règles produit
