@@ -520,12 +520,14 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     await p.$eval('#demoB [data-demo="fill"]', e => e.click()); await sleep(2500);
     let d = await db();
     for (const c of ['crew', 'ideas', 'envies', 'polls', 'bring', 'shop', 'exp', 'docs', 'news', 'carnet', 'carnetp']) ok(Object.keys(d[c] || {}).some(k => k.startsWith('demo-')), 'rien dans ' + c);
+    ok(d.boat && d.boat.fiche && d.boat.fiche.mmsi === '237000000', 'fiche du bateau non remplie');
     ok(Object.values(d.carnet).some(x => /^data:image\/jpeg/.test(x.img)), 'carnet sans photo');
     for (const t of ['ideas', 'polls', 'bring', 'shop', 'exp', 'docs', 'carnet', 'crew']) { await ctab(p, t); ok(!/cet onglet a planté/.test(await txt(p, '#crB') || ''), 'onglet planté : ' + t); }
     ok(/Alice \(essai\)/.test(await txt(p, '#crB')), 'faux équipiers absents');
     await p.screenshot({ path: SHOTS + '/R1-essai.png' });
     await p.$eval('#demoB [data-demo="clear"]', e => e.click()); await sleep(1200);
     d = await db();
+    ok(!(d.boat || {}).fiche, 'la fiche du bateau fictive est restée');
     ok(!demoIds(d).length, 'restes : ' + demoIds(d).join(', '));
     ok(mine(d) === before, 'une saisie à la main a disparu : ' + mine(d) + ' au lieu de ' + before);
     await p.goto(B + '/index.html', { waitUntil: 'load' }); await sleep(1500);
@@ -816,6 +818,63 @@ T('E19', 'Votes 👍 👎 visibles et touchables sur petit écran : escale, acti
   }
 });
 
+T('I6', 'Sécurité : fiches lisibles sans jeu, VHF et exemples avec le bateau, équipier sans saisie', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, boat: { fiche: { indicatif: 'SVTEST', mmsi: '237000000', gilets: '<b>Carré</b>' } } } }); await enter(p);
+  await p.$eval('#infoB', e => e.click()); await sleep(500);
+  await p.$eval('#itabs [data-t="sec"]', e => e.click()); await sleep(400);
+  ok(/Homme à la mer/.test(await txt(p, '#secP')) && /passent avant/.test(await txt(p, '#secP')), 'fiches réflexes');
+  await p.$eval('#secP [data-f="homme"] summary', e => e.click()); await sleep(200);
+  await noOverflow(p, 'réflexes'); await shot(p, 'I6-reflexes');
+  await p.$eval('#secP [data-sec="vhf"]', e => e.click()); await sleep(300);
+  await p.$$eval('#secP details', l => l.forEach(d => d.open = true));
+  const v = await txt(p, '#secP');
+  ok(/Lefkas Marina, this is Deep Blue/.test(v) && /MAYDAY Deep Blue, call sign SVTEST, MMSI 237000000/.test(v), 'exemples');
+  ok(/Delta · Echo · Echo · Papa/.test(v), 'nom épelé');
+  await p.$eval('#secP [data-m="port"]', e => e.scrollIntoView()); await noOverflow(p, 'VHF'); await shot(p, 'I6-vhf');
+  await p.$eval('#secP [data-sec="bateau"]', e => e.click()); await sleep(300);
+  ok(!(await p.$('#boatF')), 'un équipier ne doit pas pouvoir modifier la fiche');
+  ok(/<b>Carré<\/b>/.test(await txt(p, '#secP [data-ch="gilets"]')), 'texte non échappé');
+  return p;
+});
+T('I7', 'Fiche du bateau saisie par le skipper, reprise dans les exemples ; MMSI faux refusé', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await enter(p);
+  await p.$eval('#infoB', e => e.click()); await sleep(500);
+  await p.$eval('#itabs [data-t="sec"]', e => e.click()); await sleep(300);
+  await p.$eval('#secP [data-sec="bateau"]', e => e.click()); await sleep(300);
+  await p.type('#boatF [name=indicatif]', 'svabc'); await p.type('#boatF [name=mmsi]', '123');
+  await p.$eval('#boatF .acts .btn', e => e.click()); await sleep(400);
+  ok(!(await DB(p)).boat, 'MMSI faux enregistré');
+  await p.type('#boatF [name=mmsi]', '456789'); await shot(p, 'I7-fiche');
+  await p.$eval('#boatF .acts .btn', e => e.click()); await sleep(500);
+  ok((await DB(p)).boat.fiche.mmsi === '123456789', 'non enregistré');
+  await p.$eval('#secP [data-sec="vhf"]', e => e.click()); await sleep(300);
+  ok(/Call sign SVABC\. MMSI 123456789/.test(await txt(p, '#secP')), 'exemples non mis à jour');
+  return p;
+});
+T('I8', 'Brevet du mousse : trois épreuves, erreur sans blocage, badges gardés', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW } }); await enter(p);
+  await p.$eval('#infoB', e => e.click()); await sleep(500);
+  await p.$eval('#itabs [data-t="sec"]', e => e.click()); await sleep(300);
+  await p.$eval('#secP [data-sec="jeu"]', e => e.click()); await sleep(300);
+  for (const id of ['quiz', 'ordre', 'epeler']) {
+    await p.$eval('#secP [data-play="' + id + '"]', e => e.click()); await sleep(200);
+    let fautes = 0;
+    for (let n = 0; n < 60 && await p.$('#secP .schoix'); n++) {
+      /* essaie les choix l'un après l'autre : une erreur laisse réessayer */
+      const ks = await p.$$eval('#secP .schoix:not(:disabled)', l => l.map(b => b.dataset.k));
+      const avant = await txt(p, '#secP');
+      for (const k of ks) { await p.$eval('#secP .schoix[data-k="' + k + '"]', e => e.click()); await sleep(40); if (/Pas tout à fait|Essaie encore|Pas encore/.test(await txt(p, '#secP'))) fautes++; else if ((await txt(p, '#secP')) !== avant) break; }
+    }
+    ok(/Épreuve réussie/.test(await txt(p, '#secP')), id + ' non terminée');
+    p.note = (p.note || '') + id + ' : ' + fautes + ' erreur(s) essayée(s). ';
+  }
+  ok(/Mousse paré/.test(await txt(p, '#secP')), 'brevet');
+  await shot(p, 'I8-brevet');
+  await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  ok((await p.evaluate(() => JSON.parse(localStorage.getItem('ion27:brevet')))).length === 3, 'badges perdus');
+  ok(!(await DB(p)).boat, 'le jeu ne doit rien écrire');
+  return p;
+});
 T('E20', 'Bouton Propositions coupé : une idée qu\'on vient d\'ajouter disparaît aussi de la carte', async () => {
   const p = await page(); await open(p, { me: 'lea', db: { crew: CREW } }); await enter(p);
   /* comme à la main : bouton 💡, toucher la carte, garder « Juste une idée » */

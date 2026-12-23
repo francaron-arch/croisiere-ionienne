@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.20.4** · en préparation : **v1.21.0**
+État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.22.0**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -283,7 +283,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Rien ne passe dans la vraie appli sans que le skipper le demande (ticket #9).
 - 🧪 Ouverte sans invitation, elle crée un voyage d'essai propre au téléphone.
 
-**Données d'essai** (🧪, 23/12/2026, recette seulement, jamais dans la vraie appli). Dans Équipage, « Remplir » ajoute 8 faux équipiers marqués « (essai) », des idées et escales proposées, votes, listes, dépenses, résas, annonces et carnet avec photos. « Retirer » efface ces seules données : ce qui a été saisi à la main reste, et une escale fictive retenue au programme en sort. Sans le rôle skipper, pas d'annonces ni de carnet publié.
+**Données d'essai** (🧪, 23/12/2026, recette seulement, jamais dans la vraie appli). Dans Équipage, « Remplir » ajoute 8 faux équipiers marqués « (essai) », des idées et escales proposées, votes, listes, dépenses, résas, annonces, carnet avec photos et, si elle est vide, la fiche du bateau. « Retirer » efface ces seules données : ce qui a été saisi à la main reste, et une escale fictive retenue au programme en sort. Sans le rôle skipper, pas d'annonces ni de carnet publié.
 
 ## Ajouts en recette (1.18)
 
@@ -319,6 +319,20 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - La photo est réduite à 900 px sur le téléphone avant l'envoi.
 - Le format HEIF (certains téléphones) est lu grâce à un décodeur libre (libheif, licence LGPL) servi avec l'appli, chargé seulement dans ce cas et disponible hors ligne.
 - Pendant la préparation, le bouton d'envoi est bloqué. Si la photo est illisible, un message reste affiché et il faut en choisir une autre ou dire « Continuer sans photo ».
+
+## Sécurité à bord et VHF (1.22, ticket #25)
+
+🧪 En recette, pas encore chez l'équipage.
+
+**Qui** : tout le monde lit ; le skipper remplit la fiche du bateau.
+
+- Infos, onglet « Sécurité », utilisable sans réseau. Cinq rubriques : réflexes, règles, VHF, notre bateau, jeu.
+- Les fiches d'urgence sont la première rubrique, sans passer par le jeu. Le briefing du skipper et la documentation du bateau passent avant.
+- Exemples à lire : appel au port, MAYDAY, PAN PAN, SÉCURITÉ, en anglais avec la traduction. Les situations sont inventées.
+- La fiche du bateau (nom, indicatif, MMSI, personnes à bord, place du matériel) remplit les exemples. Ce qui manque s'affiche « à relever ».
+- Les visiteurs ne voient pas la fiche du bateau.
+- « Brevet du mousse » : trois épreuves, badges gardés sur le téléphone, sans classement.
+- À vérifier à la base : certificat radio exigé en Grèce, canaux des ports, matériel.
 
 ## Escales proposées et votes (1.20, ticket #28)
 

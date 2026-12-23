@@ -56,7 +56,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U32 | Insertion d'une escale : détour le plus court, jamais après la nuit | unit |
 | U33 | Propositions d'escale : type, jour, votes et « à vérifier » nettoyés | unit |
 | U34 | « À retirer » : compté à part du 👍, équipiers partis ignorés | unit |
-| U35 | Données d'essai (recette) : identifiants « demo- », acceptées par les filtres, comptes justes | unit |
+| U35 | Fiche du bateau : champs connus seulement, MMSI à 9 chiffres, valeurs par défaut | unit |
+| U36 | VHF : messages complétés, champ manquant visible, nom épelé | unit |
+| U37 | Contenu sécurité : identifiants uniques, ni HTML ni tableaux imbriqués | unit |
+| U38 | Données d'essai (recette) : identifiants « demo- », acceptées par les filtres, comptes justes | unit |
 
 ## Accueil
 
@@ -169,6 +172,9 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | I3 | Urgences : numéros à appeler, « à vérifier », contacts repris des résas | auto |
 | I4 | Mon sac : coché, compté, retenu après rechargement | auto |
 | I5 | Eau douce : 600 L affichés (bateau et conseils), plus de 300 L ni de « à vérifier » | auto |
+| I6 | Sécurité : fiches sans passer par le jeu, exemples VHF avec le bateau, texte échappé, équipier sans saisie | auto |
+| I7 | Fiche du bateau saisie par le skipper et reprise dans les exemples, MMSI faux refusé | auto |
+| I8 | Brevet du mousse : trois épreuves, erreur sans blocage, badges gardés | auto |
 |---|---|---|
 | X1 | Toucher la version : journal des versions (sans mention de recette en production), puis journal technique | auto |
 | X2 | Hors ligne après une première visite : accueil et programme s'affichent | auto |
@@ -207,4 +213,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.20.3 | Copie hors ligne après « Forcer la mise à jour » (X8, en échec avant), traces du journal, correctif de connexion skipper ; toute la suite. |
 | 23/12/2026 | v1.20.4 | Validées visibles sur la vue 7 jours : E21 (en échec avant), toute la suite. |
 | 23/12/2026 | v1.21.0 | 4 onglets, carnet à lire, photos HEIF : tests unitaires et toute la suite de bout en bout (dont E23 à E25). |
-| 23/12/2026 | recette | Données d'essai (recette seulement) : U35 ajouté, R1 complété. |
+| 23/12/2026 | v1.22.0 | Sécurité à bord, VHF, fiche du bateau, jeu : U35 à U37 et I6 à I8 ajoutés, toute la suite au vert. |
+| 23/12/2026 | recette | Données d'essai (recette seulement) : U38 ajouté, R1 complété. |

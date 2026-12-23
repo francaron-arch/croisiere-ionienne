@@ -8,6 +8,7 @@ Appli web installable (PWA) de la croisière en catamaran Lagoon 39, Lefkada, 21
 - `SPECS.md` : comment marche chaque fonction (droits, règles, prod ou recette), pour un lecteur non développeur. Mêmes précautions qu'`ARCHITECTURE.md` (dépôt public).
 - `_source/app.html` : gabarit de l'appli (HTML, CSS de base, carte, fiches, données des escales `STOPS0`, `POIS0`, `DAYS0`).
 - `_source/core.js` : fonctions pures (filtrage de sécurité des données reçues, caisse, annonces non lues, bonjour, grec → latin), sans DOM ni Firebase, testées par `_source/tests/unit.js`. Injecté juste avant `ext.js`.
+- `_source/securite.js` : contenu de l'onglet Sécurité (données seules, sans code), injecté entre `core.js` et `ext.js`.
 - `_source/ext.js` et `_source/ext.css` : espace équipage, mode skipper, idées, météo, lien visiteur, résas, annonces. Ce code est injecté dans `app.html` à la place de `/*EXTJS*/` et `/*EXTCSS*/`, à l'intérieur de la même fonction.
 - `_source/fb-entry.js` : point d'entrée Firebase, compilé en `fb.js`.
 - `_source/geo/` : géographie (terres, routes, Europe). `photos/` : photos des escales.
@@ -36,7 +37,10 @@ python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 - **Évolution** (nouvelle fonction, refonte) : d'abord un plan court dans `_source/plans/` (modèle dans `_source/plans/README.md`) : but, ce qui change, ce qui pourrait casser, tests. Le montrer à François avant de coder si le changement est gros. Compléter le bilan après le push.
 - **Petit correctif** : pas de plan, mais tests et doc à jour.
 - François n'a rien à faire dans GitHub : tout passe par le fil du projet.
-- **Chaque demande a son ticket** dans le dépôt privé `francaron-arch/croisiere-ionienne-suivi` (issues). Étapes : Idées → À faire → En cours → En recette, à valider → En prod. Le créer à la demande, le faire avancer au fil du travail ; chaque ticket dit le but en une ligne, la priorité et ce qui est attendu de François. Vérifier qu'un dépôt est privé avant d'y écrire. Ici (dépôt public), ne citer d'un ticket que son numéro.
+- **Chaque demande a son ticket** dans le dépôt privé `francaron-arch/croisiere-ionienne-suivi` (issues). Étapes : Idées → À faire → En cours → En recette, à valider → En prod. Le créer à la demande, le faire avancer au fil du travail ; chaque ticket dit le but en une ligne, la priorité et ce qui est attendu de François. Titre « <version> · … » dès que la version est connue (X.Y pour une nouvelle fonction, X.Y.Z pour un correctif ; à mettre à jour si elle change) ; pas de version pour une idée non planifiée ni pour un ticket hors appli. Champ `**Temps de Claude :**` (temps de travail de Claude, pas de François) : « environ N min » constaté sur les fils et commits, « estimé N min » pour le reste à faire, « lot « nom » : environ N min » pour plusieurs tickets faits d'un bloc ; absent sans base, jamais inventé.
+- **Points de chaque ticket** (demandés par François le 23/12), à remplir à la création et à corriger une fois codé, avec le détail en liste repliée (`<details>`) pour vérification. Champs `**COSMIC :** N CFP` et `**PT :** N PT` ; préfixe « estimé » si pas codé ; « — (raison) » ou « à chiffrer (raison) » sans base. La page kanban affiche le total CFP + PT.
+  - **CFP** (vrai COSMIC, ISO/IEC 19761) : par processus fonctionnel, 1 point par entrée, sortie, lecture ou écriture d'un groupe de données. Pour une évolution, les mouvements ajoutés, modifiés ou supprimés. Rien de fonctionnel : « — ».
+  - **PT** (mesure maison, pas une norme) : 1 point par élément créé ou modifié : composant ou module ; règle de sécurité ou droit ; étape de chaîne ou tâche automatique ; service externe branché ; reprise ou compatibilité de données ; scénario de test automatique ; document de référence. La mise à jour de routine de la doc, du journal et du catalogue ne compte pas ; un service et l'étape qui ne sert qu'à l'appeler comptent une fois. Après tout changement de ticket, régénérer la page kanban privée (marche à suivre dans le dossier partagé du projet, `kanban/README.md`). Vérifier qu'un dépôt est privé avant d'y écrire. Ici (dépôt public), ne citer d'un ticket que son numéro.
 - **Chaque évolution met à jour la spec concernée** dans `SPECS.md` (date, versions, ✅ ou 🧪).
 - **Rien ne part en production sans l'accord de François dans le chat** (voir « Déploiement »).
 
@@ -102,7 +106,7 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 - Seul le skipper modifie `prog`, `days`, `news`, `carnet` et `boat` : le propriétaire Google (`meta/owner`, créé une seule fois, jamais modifiable) ou, tant qu'il n'existe pas, un appareil rattaché par le code. Aucune adresse e-mail dans le dépôt ni dans les règles. Les autres collections de `trips/<clé>` sont ouvertes à l'équipage connecté.
 - Lien visiteur `#v=<clé>` : vitrine en lecture seule dans `pub/<clé>`, publiée par l'appareil du skipper.
 
-## Fonctions (v1.21)
+## Fonctions (v1.22)
 
 - **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
 - **Programme** : barre des jours en haut (largeur selon les milles, « 7 j tout », « ★ top »), cartes et repères qui ouvrent la fiche, légende qui filtre la carte.
@@ -112,6 +116,7 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 - **Ma position** (📍 sur la carte) : GPS lu à la demande seulement, jamais enregistré ni envoyé ; distance à vol d'oiseau (`gpsInfo`).
 - **👍 sur le programme** : sur chaque fiche ; un document `envies/<équipier>` par personne ; absent pour les visiteurs.
 - **Urgences** (Infos) : numéros publics dans `URG` (ext.js ; contenus nouveaux en données pures : une constante par sujet, identifiants stables, sans HTML ni tableaux imbriqués), « à vérifier » si une seule source non officielle ; les contacts privés viennent des résas. Jamais de numéro personnel dans le code.
+- **Sécurité** (Infos) : contenu dans `_source/securite.js` (données pures) : fiches réflexes, règles, VHF et exemples, jeu « Brevet du mousse » (badges `ion27:brevet`, sur le téléphone). Fiche du bateau `boat/fiche` saisie par le skipper, filtrée par `cleanBoat`, jamais publiée aux visiteurs.
 - **Abri de la nuit** (fiche) : secteur exposé dans `ABRIS` (ext.js), seulement s'il est sourcé ; alerte à moins de 7 jours (`nightRisk`).
 - **Carnet de bord** (Équipage) : `carnetp` = propositions, ouvertes à l'équipage ; `carnet` = publié, écrit par le skipper seul (règles Firestore).
 - **Mon sac** (Infos) : liste gardée sur le téléphone (`ion27:sac`).

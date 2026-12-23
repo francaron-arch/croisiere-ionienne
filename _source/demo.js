@@ -51,10 +51,16 @@ function demoData(now,photos){
     .forEach(([day,text],i)=>out.carnetp[id("q",i)]={day,text:"Essai : "+text,img:ph(i+6),by:m(i+5),at:now-(3-i)*H});
   return out}
 
+/* Fiche du bateau fictive (rubrique Sécurité). Un seul document, sans « demo- » : on ne l'écrit
+   que si elle est vide, et on ne la retire que si rien n'y a été changé. Le nom et le nombre
+   de personnes, connus d'avance, ne sont pas touchés. */
+const DEMOBOAT={indicatif:"SVESSAI",mmsi:"237000000",vhf:"Essai : table à cartes",gilets:"Essai : coffre du carré",extincteurs:"Essai : cuisine et cabines",radeau:"Essai : à l'arrière",trousse:"Essai : sous la banquette"};
+const isDemoBoat=b=>{const k=Object.keys(b||{});return k.length===Object.keys(DEMOBOAT).length&&k.every(x=>b[x]===DEMOBOAT[x])};
+
 /* ----- écran (absent des tests unitaires, qui chargent ce fichier sans navigateur) ----- */
 if(typeof document!=="undefined"&&window.RECETTE===true){
   /* dossiers que seul le skipper peut écrire (règles Firestore) */
-  const SKONLY=["news","carnet"];
+  const SKONLY=["news","carnet"],noBoat=()=>!Object.keys(DATA.boat).length;
   let busy=false;
   const ready=()=>!!(ST&&TK&&SYNC.ready&&!VIS);
   /* photos réelles de l'appli, réduites comme une photo du téléphone ; une photo illisible est sautée */
@@ -65,15 +71,17 @@ if(typeof document!=="undefined"&&window.RECETTE===true){
   const demoFill=async()=>{if(!ready()||busy)return;busy=true;renderCrew();
     try{const d=demoData(Date.now(),await demoPhotos()),n=WFAILS;
       for(const c in d)if(ISSK||!SKONLY.includes(c))for(const id in d[c])ST.set(c,id,d[c][id]);
-      if(WFAILS===n)toast(ISSK?"Données d'essai ajoutées":"Ajoutées, sans annonces ni carnet publié (réservés au skipper)",5000)}
+      if(ISSK&&noBoat())ST.set("boat","fiche",DEMOBOAT);
+      if(WFAILS===n)toast(ISSK?"Données d'essai ajoutées":"Ajoutées, sans annonces, carnet publié ni fiche du bateau (réservés au skipper)",5000)}
     finally{busy=false;renderCrew()}};
   const demoClear=()=>{if(!ready()||!confirm("Retirer toutes les données d'essai ? Ce que tu as saisi toi-même reste."))return;
     /* une escale fictive retenue au programme en sort aussi (jamais une escale d'origine) */
     if(ISSK)DATA.ideas.filter(i=>i.id.startsWith(DEMO)&&i.prog&&![...STOPS0,...POIS0].some(o=>o.id===i.prog)).forEach(i=>ST.del("prog",i.prog));
     for(const c in demoData(0,[]))if(ISSK||!SKONLY.includes(c))DATA[c].filter(x=>x.id.startsWith(DEMO)).forEach(x=>ST.del(c,x.id));
+    if(ISSK&&isDemoBoat(DATA.boat))ST.del("boat","fiche");
     toast("Données d'essai retirées")};
   const demoBlock=()=>{const has=DATA.crew.some(x=>x.id.startsWith(DEMO));
-    return'<div class="note" id="demoB"><b>🧪 Données d\'essai (recette seulement)</b><br>Un faux équipage avec idées, votes, listes, dépenses, résas, annonces et carnet. La vraie appli n\'est pas touchée.'+
+    return'<div class="note" id="demoB"><b>🧪 Données d\'essai (recette seulement)</b><br>Un faux équipage avec idées, votes, listes, dépenses, résas, annonces, carnet et fiche du bateau. La vraie appli n\'est pas touchée.'+
       '<div class="pa" style="margin-top:8px"><button type="button" class="btn sm" data-demo="fill"'+(busy||!SYNC.ready?" disabled":"")+'>'+(busy?"Ajout en cours…":"Remplir")+'</button>'+
       '<button type="button" class="btn s sm" data-demo="clear"'+(busy||!has?" disabled":"")+'>Retirer</button></div></div>'};
   {const _tc=tCrew;tCrew=function(){const h=_tc(),i=h.indexOf("</h2>")+5;return h.slice(0,i)+demoBlock()+h.slice(i)}}
