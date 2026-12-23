@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 1.14.3
+Dans la vraie appli : 1.20.4
 
 ## 1.21.0 · 23/12
 - « Préparer ensemble » : 4 onglets (Idées, Listes, Groupe, Carnet) au lieu de 8, chacun avec ses rubriques.
