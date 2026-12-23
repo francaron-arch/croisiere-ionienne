@@ -149,7 +149,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;cb(list);updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
     const d=Math.min(60000,(delay||2000)*2);clearTimeout(RETRY[c]);RETRY[c]=setTimeout(()=>fix(c,cb,d),d);RETRY[c+"_f"]=()=>fix(c,cb,2000)})}catch(e){console.warn(e)}};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
-  fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
+  fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedCrew();schedPub()});
   fix("days",l=>{DAYO=cleanDays(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
   ["crew","bring","shop","polls","exp","ideas","docs","news","conf","envies","carnet","carnetp"].forEach(c=>fix(c,l=>{l=c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):okDocs(l);if(c==="crew"){schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;

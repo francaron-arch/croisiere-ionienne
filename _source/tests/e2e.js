@@ -777,6 +777,7 @@ T('E26', 'Escale retenue puis supprimée : la proposition redevient à retenir, 
   await p.$eval('#shB [data-edit="' + id2 + '"]', e => e.click()); await sleep(600);
   await p.$eval('#edF [data-a="del"]', e => e.click()); await sleep(900);
   db = await DB(p); ok(db.prog.abelike.type === 'nuit', 'retirée puis supprimée : la journée reste sans nuit');
+  await crew(p, 'ideas'); ok(!/au programme ✓/.test(await txt(p, '#crB')), 'retirée puis supprimée : encore « au programme ✓ » dans la liste');
   return p;
 });
 
