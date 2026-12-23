@@ -1,4 +1,8 @@
-/* Service worker : l'appli marche sans réseau, et prend toujours la dernière version quand il y a du réseau. */
+/* Service worker : l'appli marche sans réseau, et prend toujours la dernière version quand il y a du réseau.
+   __VER__ (empreinte des fichiers) et __FILES__ sont remplis par build_repo.py : une nouvelle
+   empreinte = un nouveau cache, l'ancien est supprimé à l'activation.
+   Stratégie : index.html, config.js et sw.js en réseau d'abord (4 s max, sinon la copie en
+   cache) ; le reste (photos, fb.js, icônes) en cache d'abord ; polices Google en cache à part. */
 const V="ion27-__VER__",FILES=__FILES__,FRESH=["index.html","config.js","./","sw.js"];
 /* À l'installation, on contourne le cache HTTP du navigateur (GitHub Pages garde les fichiers 10 min). */
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(FILES.map(f=>fetch(new Request(f,{cache:"reload"})).then(res=>{if(!res.ok)throw new Error(f+" "+res.status);return c.put(f==="./"?"index.html":f,res)})))).then(()=>self.skipWaiting()))});

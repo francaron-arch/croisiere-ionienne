@@ -7,6 +7,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Doc à jour
         run: python3 _source/scripts/check_docs.py
+      - name: Tests unitaires
+        run: node --test _source/tests/unit.js
       - name: Tests automatiques (mode démo, sans Firebase)
         run: |
           npm install --no-save --prefix /tmp/pp puppeteer-core@24

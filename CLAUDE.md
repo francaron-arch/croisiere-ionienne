@@ -5,10 +5,12 @@ Appli web installable (PWA) de la croisière en catamaran Lagoon 39, Lefkada, 21
 ## Structure
 
 - `_source/app.html` : gabarit de l'appli (HTML, CSS de base, carte, fiches, données des escales `STOPS0`, `POIS0`, `DAYS0`).
+- `_source/core.js` : fonctions pures (filtrage de sécurité des données reçues, caisse, annonces non lues, bonjour, grec → latin), sans DOM ni Firebase, testées par `_source/tests/unit.js`. Injecté juste avant `ext.js`.
 - `_source/ext.js` et `_source/ext.css` : espace équipage, mode skipper, idées, météo, lien visiteur, résas, annonces. Ce code est injecté dans `app.html` à la place de `/*EXTJS*/` et `/*EXTCSS*/`, à l'intérieur de la même fonction.
 - `_source/fb-entry.js` : point d'entrée Firebase, compilé en `fb.js`.
 - `_source/geo/` : géographie (terres, routes, Europe). `photos/` : photos des escales.
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
+- `package.json` : raccourcis (`npm run build`, `npm test`) et dépendance de test, pas de code de l'appli.
 
 ## Construire
 
@@ -37,8 +39,16 @@ Avant toute évolution, relire ce fichier et `_source/tests/TESTS.md`. Après, l
 
 Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (`gh api repos/francaron-arch/croisiere-ionienne/commits/<sha>/check-runs`, environ 3 min) et corriger tout de suite s'il est rouge. François ne surveille pas GitHub. Ne jamais masquer ni désactiver un échec pour éviter ses mails.
 
+## Règles de code (sans qu'on ait à les redemander)
+
+- **Tests unitaires** pour toute logique de calcul ou de filtrage (caisse, données reçues, dates, textes) : la mettre en fonction pure dans `core.js` et l'ajouter à `unit.js`. **Tests de bout en bout** pour tout ce que l'utilisateur voit ou touche.
+- **Code commenté** : chaque fichier commence par un sommaire ; chaque section, chaque fonction importante et chaque passage délicat (contournement d'un bug, choix non évident, sécurité) a un commentaire court en français qui dit pourquoi, pas seulement quoi.
+- **Sécurité** : toute donnée venant de Firestore passe par les filtres de `core.js` ; tout nouveau champ y est ajouté et testé.
+- Style existant compact conservé : pas de reformatage massif, qui rendrait l'historique illisible.
+
 ## Tester
 
+- Tests unitaires : `node --test _source/tests/unit.js` (moins d'une seconde).
 - Tests automatiques : `_source/tests/e2e.js` (puppeteer-core), catalogue dans `_source/tests/TESTS.md`. Servir la racine sur le port 8765 puis `NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js [préfixe]`. Ils tournent en mode démo : Firebase et les services externes sont bloqués ou simulés, aucune donnée réelle n'est touchée.
 - Avant chaque push : relancer au moins les tests de la partie modifiée, et toute la suite pour une nouvelle fonction. Ajouter un test et une ligne au catalogue pour chaque nouvelle fonction ou bug corrigé, et noter la campagne dans l'historique de `TESTS.md`.
 - À la main : `index.html?local#k=test&s=codeskipper123` (mode démo skipper). Vérifier la console et faire des captures en viewport mobile.

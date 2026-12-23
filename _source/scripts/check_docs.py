@@ -22,6 +22,9 @@ auto_js = set(re.findall(r"^T\('([A-Z]\d+)'", rd('_source/tests/e2e.js'), re.M))
 auto_md = set(re.findall(r'^\| ([A-Z]\d+) \|.*\| auto \|$', cat, re.M))
 if auto_js - auto_md: err.append('TESTS.md : tests auto absents du catalogue : ' + ', '.join(sorted(auto_js - auto_md)))
 if auto_md - auto_js: err.append('TESTS.md : marqués « auto » mais absents de e2e.js : ' + ', '.join(sorted(auto_md - auto_js)))
+unit_js = set(re.findall(r"^test\('(U\d+) ", rd('_source/tests/unit.js'), re.M))
+unit_md = set(re.findall(r'^\| (U\d+) \|.*\| unit \|$', cat, re.M))
+if unit_js != unit_md: err.append('TESTS.md : tests unitaires différents de unit.js : ' + ', '.join(sorted(unit_js ^ unit_md)))
 if not re.search(r'^\| [^|]+ \| v' + re.escape(mm) + r'\.\d+ \|', cat, re.M):
     err.append(f"TESTS.md : aucune ligne d'historique pour la v{mm}.x. Lancer les tests et noter le résultat.")
 

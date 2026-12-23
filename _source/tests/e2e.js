@@ -75,6 +75,7 @@ async function shot(p, name) { await p.screenshot({ path: SHOTS + '/' + name + '
 async function enter(p) { await p.click('#goB'); await sleep(900); }
 async function crew(p, tab) {
   if (await p.$eval('#sheet', e => e.classList.contains('on'))) { await p.click('#shX'); await sleep(400); }
+  await p.waitForFunction(() => !document.getElementById('scrim').classList.contains('on') && getComputedStyle(document.getElementById('scrim')).visibility === 'hidden', { timeout: 3000 }).catch(() => {});
   if (!(await cls(p, '#splash', 'off')) && await vis(p, '#goCrew')) await p.click('#goCrew'); else await p.click('#crewB');
   await sleep(500); if (tab) await ctab(p, tab);
 }

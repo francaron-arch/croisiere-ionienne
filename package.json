@@ -1,0 +1,15 @@
+{
+  "name": "croisiere-ionienne",
+  "private": true,
+  "description": "Appli PWA de la croisière Ionienne 2027. Le site publié est le dossier racine (GitHub Pages) ; ce fichier ne sert qu'aux outils.",
+  "scripts": {
+    "build": "python3 _source/scripts/build_repo.py",
+    "check": "python3 _source/scripts/check_docs.py",
+    "test:unit": "node --test _source/tests/unit.js",
+    "test:e2e": "node _source/tests/e2e.js",
+    "test": "npm run check && npm run test:unit && npm run test:e2e"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}

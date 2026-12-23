@@ -1,0 +1,123 @@
+/* Tests unitaires des fonctions pures de _source/core.js.
+ *
+ *   node --test _source/tests/unit.js     (ou : npm run test:unit)
+ *
+ * core.js est chargé seul dans un bac à sable (vm), avec les quelques constantes
+ * d'app.html dont il a besoin. Aucun navigateur, aucun réseau : moins d'une seconde.
+ * Chaque test commence par son identifiant du catalogue (_source/tests/TESTS.md).
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const box = {
+  NAV_T: ['nuit', 'bain', 'port', 'base'], ACT_T: ['rando', 'visite', 'resto'],
+  PHOTOS: { ligia: 'photos/ligia.jpg' }, PH: { kioni: {} },
+  rid: n => 'x'.repeat(n),
+};
+vm.createContext(box);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin})', box);
+const C = box;
+const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
+const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+
+/* ---------- caisse ---------- */
+test('U1 caisse : 90 € pour 3, un seul payeur', () => {
+  const r = C.splitExpenses([{ amt: 9000, payer: 'a' }], ['a', 'b', 'c']);
+  assert.deepEqual(plain(r.bal), { a: 6000, b: -3000, c: -3000 });
+  assert.equal(r.tot, 9000);
+  assert.deepEqual(plain(r.xf).sort(), [['b', 'a', 3000], ['c', 'a', 3000]]);
+});
+test('U2 caisse : centimes indivisibles (100 € pour 3), la somme des soldes reste nulle', () => {
+  const r = C.splitExpenses([{ amt: 10000, payer: 'a' }], ['a', 'b', 'c']);
+  assert.equal(sum(r.bal), 0);
+  assert.deepEqual(plain(r.bal), { a: 6666, b: -3333, c: -3333 });
+});
+test('U3 caisse : dépense pour une partie du groupe seulement', () => {
+  const r = C.splitExpenses([{ amt: 4000, payer: 'a', for: ['b', 'c'] }], ['a', 'b', 'c', 'd']);
+  assert.deepEqual(plain(r.bal), { a: 4000, b: -2000, c: -2000, d: 0 });
+});
+test('U4 caisse : plusieurs payeurs, virements qui soldent tout le monde', () => {
+  const ids = ['a', 'b', 'c', 'd'];
+  const r = C.splitExpenses([{ amt: 12000, payer: 'a' }, { amt: 4000, payer: 'b' }, { amt: 1999, payer: 'c', for: ['c', 'd'] }], ids);
+  assert.equal(sum(r.bal), 0);
+  const after = { ...plain(r.bal) };
+  r.xf.forEach(([from, to, m]) => { assert.ok(m > 0); after[from] += m; after[to] -= m; });
+  ids.forEach(id => assert.equal(after[id], 0, 'solde restant pour ' + id));
+  assert.ok(r.xf.length <= ids.length - 1, 'trop de virements : ' + r.xf.length);
+});
+test('U5 caisse : montants nuls ou absents ignorés, membre parti conservé dans les soldes', () => {
+  const r = C.splitExpenses([{ amt: 0, payer: 'a' }, { payer: 'a' }, { amt: 3000, payer: 'ancien' }], ['a', 'b']);
+  assert.equal(r.tot, 3000);
+  assert.equal(sum(r.bal), 0);
+  assert.equal(r.bal.ancien, 3000);
+});
+test('U6 caisse : aucune dépense', () => {
+  const r = C.splitExpenses([], ['a', 'b']);
+  assert.deepEqual(plain(r), { bal: { a: 0, b: 0 }, tot: 0, xf: [] });
+});
+
+/* ---------- filtrage des données reçues ---------- */
+test('U7 filtres de base : identifiants, liens, images', () => {
+  assert.ok(C.okId('abc_D-9')); assert.ok(!C.okId('a b')); assert.ok(!C.okId('<x>')); assert.ok(!C.okId('x'.repeat(65))); assert.ok(!C.okId(12));
+  assert.ok(C.okUrl('https://www.navily.com/port/x')); assert.ok(!C.okUrl('http://x.fr')); assert.ok(!C.okUrl('javascript:alert(1)'));
+  assert.ok(!C.okUrl('https://x.fr/"onerror="x')); assert.ok(!C.okUrl('https://x.fr/a b'));
+  assert.ok(C.okImg('data:image/jpeg;base64,AAAA')); assert.ok(!C.okImg('data:image/svg+xml;base64,AAAA')); assert.ok(!C.okImg('data:image/jpeg;base64,' + 'A'.repeat(350000)));
+});
+test('U8 cleanProg : champs inconnus et valeurs piégées retirés', () => {
+  const r = plain(C.cleanProg({
+    ok1: { name: 'Kioni', la: 38.4, lo: 20.7, type: 'nuit', star: 'oui', navily: 'javascript:x', ph: 'kioni', lvl: 'Extrême', onclick: 'x', desc: 42 },
+    'mauvais id': { name: 'x' }, ok2: null, ok3: { type: 'piège', la: 'NaN', ph: 'inconnue', near: '<b>', path: [[1, 2], [3, 'x']] },
+  }));
+  assert.deepEqual(Object.keys(r).sort(), ['ok1', 'ok3']);
+  assert.deepEqual(r.ok1, { name: 'Kioni', la: 38.4, lo: 20.7, type: 'nuit', star: 1, navily: '', ph: 'kioni', lvl: '' });
+  assert.deepEqual(r.ok3, { ph: '', near: '' });
+  assert.deepEqual(plain(C.cleanProg('texte')), {});
+});
+test('U9 cleanDays : horaires convertis en texte, étapes filtrées', () => {
+  const r = plain(C.cleanDays({ lun: { t: 'Lundi', tl: [['09:00', 'Départ'], 'x', [null, 5]], seq: ['kioni', '<x>', 3], hack: 1 }, '<i>': { t: 'x' } }));
+  assert.deepEqual(r, { lun: { t: 'Lundi', tl: [['09:00', 'Départ'], ['', '5']], seq: ['kioni'] } });
+});
+test('U10 cleanIdeas : liens, images, positions et auteur nettoyés', () => {
+  const r = plain(C.cleanIdeas([
+    { id: 'i1', t: 'Taverne', url: 'http://x', img: 'data:image/png;base64,AA', la: 38.4, lo: 20.7, by: 'paul', likes: { paul: true }, imgc: 'c'.repeat(300) },
+    { id: 'i 2', t: 'x' }, { id: 'i3', t: null, la: Infinity, lo: 1 }, { id: 'i4', la: 38, lo: 'x', by: '<b>', cat: 3 },
+  ]));
+  assert.equal(r.length, 2);
+  assert.equal(r[0].url, ''); assert.equal(r[0].img, ''); assert.equal(r[0].imgc.length, 160); assert.equal(r[0].la, 38.4);
+  assert.deepEqual([r[1].la, r[1].lo, r[1].by, r[1].cat, r[1].t], [null, null, null, 'autre', '']);
+});
+test('U11 okDocs : seuls les documents avec un identifiant valide passent', () => {
+  assert.deepEqual(plain(C.okDocs([{ id: 'a' }, { id: '../x' }, null, { t: 'sans id' }])), [{ id: 'a' }]);
+  assert.deepEqual(plain(C.okDocs('pas une liste')), []);
+});
+
+/* ---------- annonces ---------- */
+test('U12 annonces non lues : vues une par une, ancien système, plus de 30 jours', () => {
+  const now = 1e12, d = 864e5;
+  const list = [{ at: now - 1000 }, { at: now - 2 * d }, { at: now - 10 * d }, { at: now - 31 * d }];
+  assert.deepEqual(plain(C.unreadNews(list, { old: 0, L: [] }, now)).map(n => n.at), [now - 1000, now - 2 * d, now - 10 * d]);
+  assert.deepEqual(plain(C.unreadNews(list, { old: 0, L: [now - 2 * d] }, now)).map(n => n.at), [now - 1000, now - 10 * d]);
+  assert.deepEqual(plain(C.unreadNews(list, { old: now - 2 * d, L: [] }, now)).map(n => n.at), [now - 1000]);
+});
+
+/* ---------- textes ---------- */
+test('U13 bonjour : Daniel → Dada, quelle que soit l\'écriture', () => {
+  for (const n of ['Daniel', 'daniel', ' DANIEL ', 'Daniel Martin', 'Daniel-Pierre', 'Dániel']) assert.equal(C.hello(n), 'Bonjour Dada !', n);
+  assert.equal(C.hello('Danielle'), 'Bonjour Danielle !');
+  assert.equal(C.hello('Léa'), 'Bonjour Léa !');
+});
+test('U14 identifiant tiré du prénom', () => {
+  assert.equal(C.slug('Léa'), 'lea'); assert.equal(C.slug('Jean-François'), 'jean-francois'); assert.equal(C.slug('  Anne Marie '), 'anne-marie');
+  assert.equal(C.slug('李'), 'mxxxx');
+});
+test('U15 grec → latin', () => {
+  assert.equal(C.latin('Ταβέρνα Καλλιόπη'), 'Taverna Kalliopi');
+  assert.equal(C.latin('Μπούκα'), 'Bouka');
+  assert.equal(C.latin('Κιόνι'), 'Kioni');
+  assert.equal(C.latin('Kioni beach'), 'Kioni beach');
+  assert.equal(C.latin('Δήμος Ιθάκης'), 'Ithakis');
+});

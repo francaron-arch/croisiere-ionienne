@@ -1,39 +1,23 @@
 
 /* =====================================================================
-   Appli installable : programme modifiable + espace équipage partagé
+   ext.js : tout ce qui est partagé ou modifiable (injecté dans app.html après core.js).
+
+   Sommaire
+   - applyProg, renderNights ....... applique au programme d'origine les modifs du skipper
+   - utilitaires ................... LS (localStorage sans erreur), rid, eur, toast
+   - clé d'équipage, stockage ...... lecture du lien (#k, #s, #v), makeLocal (mode démo),
+                                     initStore (abonnement Firestore + filtrage), mode skipper
+   - membres, espace équipage ...... onglets Idées, Votes, Résas, Qui apporte quoi, Caisse,
+                                     Avitaillement, Équipage (render + clics + formulaires)
+   - mode skipper : édition ........ éditeur de fiche et de journée, placement sur la carte
+   - phases, idées ................. PHASE() (prép., juste avant, pendant, après), idées
+   - accueil, installation ......... goHome, aide à l'installation
+   - Navily, météo, visiteur, annonces, résas, recherche d'idées, photos d'idées
+   - filtres de la légende, barre des jours, prénom à la première ouverture
+
+   Données : DATA.<collection> (listes déjà filtrées par core.js), PROG/DAYO (modifs du
+   skipper). Écriture toujours via ST.set/add/upd/del, qui vise Firestore ou le mode démo.
    ===================================================================== */
-/* ---------- sécurité : on ne fait confiance à aucune donnée reçue du serveur ---------- */
-const okId=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(x);
-const okUrl=x=>typeof x==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(x);
-const okImg=x=>okUrl(x)||(typeof x==="string"&&x.length<350000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x));
-const okDocs=l=>(Array.isArray(l)?l:[]).filter(d=>d&&okId(d.id));
-const P_STR=["name","short","when","pitch","desc","moor","serv","tip","warn","navily","dur","dist","dplus","from","need","day","near","lvl","ph"];
-function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
-  for(const id in src){const p=src[id];if(!okId(id)||!p||typeof p!=="object")continue;const q={};
-    for(const k in p){const v=p[k];
-      if(k==="la"||k==="lo"){if(typeof v==="number"&&isFinite(v))q[k]=v}
-      else if(k==="star"||k==="_del"){q[k]=v?1:0}
-      else if(k==="type"){if(NAV_T.includes(v)||ACT_T.includes(v))q[k]=v}
-      else if(k==="span"){if(typeof v==="number"&&v>0&&v<50)q[k]=v}
-      else if(k==="path"){if(Array.isArray(v)&&v.every(a=>Array.isArray(a)&&a.length===2&&a.every(n=>typeof n==="number"&&isFinite(n))))q[k]=v}
-      else if(P_STR.includes(k)&&typeof v==="string")q[k]=v}
-    if(q.ph&&!PHOTOS[q.ph]&&!PH[q.ph]&&!okUrl(q.ph))q.ph="";
-    if(q.navily&&!okUrl(q.navily))q.navily="";
-    if(q.near&&!okId(q.near))q.near="";
-    if(q.lvl&&!["Facile","Moyen","Sportif"].includes(q.lvl))q.lvl="";
-    out[id]=q}
-  return out}
-function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
-  for(const id in src){const d=src[id];if(!okId(id)||!d||typeof d!=="object")continue;const q={};
-    if(typeof d.t==="string")q.t=d.t;
-    if(Array.isArray(d.tl))q.tl=d.tl.filter(r=>Array.isArray(r)).map(r=>[String(r[0]==null?"":r[0]),String(r[1]==null?"":r[1])]);
-    if(Array.isArray(d.seq))q.seq=d.seq.filter(okId);
-    out[id]=q}
-  return out}
-function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(i=>({...i,t:String(i.t==null?"":i.t),cat:typeof i.cat==="string"?i.cat:"autre",
-  near:okId(i.near)?i.near:"",url:okUrl(i.url)?i.url:"",img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
-  la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
-  likes:i.likes&&typeof i.likes==="object"?i.likes:{},by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null}))}
 
 function applyProg(){
   const clone=o=>JSON.parse(JSON.stringify(o));
@@ -72,13 +56,18 @@ function renderNights(){const rows=[];DAYS.forEach(d=>{d.stops.forEach(id=>{cons
 /* ---------- utilitaires ---------- */
 const LS={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}}};
 const rid=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("")};
-const slug=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30)||"m"+rid(4);
+
 const eur=c=>(c/100).toLocaleString("fr-FR",{style:"currency",currency:"EUR"});
 const AVC=["#e4572e","#17a398","#3b8bd4","#8e5bc0","#ee7f2d","#c2588e","#2fa86e","#d99a00","#0a3b58","#6b7787","#b5651d","#12a5a0"];
 function toast(t){let el=$("toast");if(!el){el=document.createElement("div");el.id="toast";el.className="toast";document.body.appendChild(el)}el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),2400)}
 const now=()=>Date.now();
 
-/* ---------- clé d'équipage, stockage ---------- */
+/* ---------- clé d'équipage, stockage ----------
+   Le lien d'invitation porte la clé du voyage dans le hash (#k=…), jamais envoyé au serveur
+   web. #s=… ajoute le code skipper, #v=… ouvre la vitrine visiteur. Les clés sont gardées
+   dans le localStorage pour que l'appli installée s'en souvienne :
+   ion27:k (voyage), ion27:s:<k> (code skipper), ion27:me:<k> (qui je suis),
+   ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur). */
 const QS=new URLSearchParams(location.hash.slice(1));
 const VK=QS.get("v")&&!QS.get("k")?QS.get("v"):null,VIS=!!VK;
 let TK=VIS?null:(QS.get("k")||LS.get("ion27:k")),SKC=QS.get("s")||LS.get("ion27:s:"+(QS.get("k")||LS.get("ion27:k")));
@@ -89,6 +78,8 @@ const DATA={crew:[],bring:[],shop:[],polls:[],exp:[],ideas:[],docs:[],news:[],co
 const crewLink=()=>location.origin+location.pathname+"#k="+TK;
 const skLink=()=>crewLink()+"&s="+SKC;
 
+/* Mode démo (?local) : même interface que makeFire (fb-entry.js), mais tout reste dans le
+   localStorage de l'appareil (clé ion27db:<k>). Sert aux tests et aux essais sans Firebase. */
 function makeLocal(K){
   const key="ion27db:"+K;let db={};const load=()=>{try{db=JSON.parse(localStorage.getItem(key))||{}}catch(_){db={}}};load();
   const L={},save=()=>{try{localStorage.setItem(key,JSON.stringify(db))}catch(_){}};
@@ -107,6 +98,10 @@ function makeLocal(K){
     async isDevice(){return false}};
   return S}
 
+/* Démarrage de la synchro. Chaque collection est suivie en direct (ST.sub) ; en cas
+   d'erreur réseau, on réessaie avec un délai qui double (2 s → 60 s max) et tout de suite
+   au retour sur l'appli. Les données reçues passent par les filtres de core.js avant
+   d'aller dans DATA, puis l'affichage est redessiné au prochain rafraîchissement d'écran. */
 async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.APPV,"invitation:"+!!TK,"skipper:"+ISSK,"visiteur:"+VIS,"phase:"+PHASE());
   if(VIS){initVisitor();return}
   if(!TK){SYNC.ready=true;renderCrew();return}
@@ -128,6 +123,9 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   if(SKC&&!ISSK)claimSkipper();else if(!ISSK&&ST.isDevice)ST.isDevice().then(v=>{if(v)setSk(true)}).catch(()=>{});
   renderCrew();updDot()}
 function setSk(v){ISSK=v;LS.set("ion27:sk:"+TK,v?"1":null);document.documentElement.classList.toggle("isSk",v);if(ME&&v)ST.set("crew",ME,{sk:true},true);renderCrew();refreshProg();showNews()}
+/* Mode skipper : le premier appareil qui ouvre le lien skipper crée la clé skipper du voyage
+   (et remplit les listes d'exemple), les suivants s'y rattachent avec le même code. Les
+   règles Firestore n'autorisent l'écriture de prog, days et news qu'aux appareils rattachés. */
 async function claimSkipper(){
   try{const first=await ST.createKey(SKC);if(first)seed();const ok=await ST.addDevice(SKC);if(ok){setSk(true);toast("Mode skipper activé sur cet appareil")}}
   catch(e){console.warn("skipper",e);toast("Mode skipper : connexion nécessaire la première fois")}}
@@ -213,11 +211,7 @@ function tPolls(){const L=DATA.polls.slice().sort((a,b)=>(a.closed-b.closed)||(b
     (p.opts||[]).map((o,i)=>'<button class="opt'+(mine===i?" me":"")+'" data-a="vote" data-id="'+p.id+'" data-i="'+i+'"'+(p.closed?' disabled':'')+'><i style="width:'+(tot?n[i].length/tot*100:0).toFixed(0)+'%"></i><b>'+esc(o)+'</b><span>'+(n[i].length?esc(n[i].map(mName).join(", ")):"—")+'</span><em>'+n[i].length+'</em></button>').join("")+
     (can?'<div class="pa"><button class="btn s sm" data-a="close" data-id="'+p.id+'">'+(p.closed?"Rouvrir":"Clore le vote")+'</button><button class="btn d sm" data-a="delP" data-id="'+p.id+'">Supprimer</button></div>':'')+'</div>'}).join("")||'<div class="empty">Aucun vote en cours.</div>';
   h+='<h3>Proposer un vote</h3><form class="frm" data-f="poll"><label>Question<input name="q" maxlength="120" required placeholder="Ex. Dîner de vendredi"></label><label>Choix, un par ligne<textarea name="o" rows="3" required placeholder="Poisson grillé au port&#10;Barbecue à bord"></textarea></label><button class="btn">Lancer le vote</button></form>';return h}
-function balances(){const ms=members(),bal={};ms.forEach(m=>bal[m.id]=0);let tot=0;
-  DATA.exp.forEach(e=>{const amt=Math.round(e.amt||0),f=(e.for&&e.for.length?e.for:ms.map(m=>m.id));if(!amt||!f.length)return;tot+=amt;bal[e.payer]=(bal[e.payer]||0)+amt;const share=Math.floor(amt/f.length);let rest=amt-share*f.length;f.forEach((id,i)=>{bal[id]=(bal[id]||0)-share-(i<rest?1:0)})});
-  const pos=Object.entries(bal).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>[...x]),neg=Object.entries(bal).filter(x=>x[1]<0).sort((a,b)=>a[1]-b[1]).map(x=>[...x]),xf=[];
-  let i=0,j=0;while(i<pos.length&&j<neg.length){const m=Math.min(pos[i][1],-neg[j][1]);if(m>0)xf.push([neg[j][0],pos[i][0],m]);pos[i][1]-=m;neg[j][1]+=m;if(pos[i][1]<=0)i++;if(neg[j][1]>=0)j++}
-  return{bal,tot,xf}}
+function balances(){return splitExpenses(DATA.exp,members().map(m=>m.id))}
 function tExp(){const ms=members(),{bal,tot,xf}=balances(),L=DATA.exp.slice().sort((a,b)=>(b.at||0)-(a.at||0));
   let h='<h2>La caisse de bord</h2><p class="hint2">Chacun note ce qu\'il paie ; l\'appli calcule qui doit combien à qui.</p>';
   h+='<div class="sum"><div><b>'+eur(tot)+'</b><span>dépensé en tout</span></div><div><b>'+eur(ms.length?Math.round(tot/ms.length):0)+'</b><span>par personne ('+ms.length+')</span></div></div>';
@@ -361,6 +355,10 @@ $("whoM").addEventListener("submit",onCrewSubmit);
 $("shB").addEventListener("submit",onSheetSubmit);
 $("placeX").onclick=()=>{endPlacing();if(DED)renderDayEditor()};
 document.documentElement.classList.toggle("isSk",ISSK);
+/* Mises à jour : le service worker (sw.js) est revérifié à chaque retour sur l'appli et
+   toutes les 30 min. Quand une nouvelle version prend la main, on recharge seulement si
+   personne n'est en train de saisir ou d'éditer ; sinon elle s'affichera à la prochaine
+   ouverture. « Forcer la mise à jour » du journal technique vide les caches. */
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
   const hadCtrl=!!navigator.serviceWorker.controller;let reloading=false;
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!hadCtrl||reloading)return;
@@ -375,6 +373,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
    Phases du voyage et idées de l'équipage
    ===================================================================== */
 const DEP=new Date(2027,7,21,14,15).getTime(),END=new Date(2027,7,28,21,0).getTime();
+/* Phase du voyage selon la date (ou ?phase=prep|soon|trip|after pour tester) : change l'ordre des onglets et les boutons de l'accueil. */
 function PHASE(){const t=Date.now(),q=new URLSearchParams(location.search).get("phase");if(q)return q;return t<DEP-10*864e5?"prep":t<DEP?"soon":t<END?"trip":"after"}
 function tabOrder(){const p=PHASE();return p==="prep"?["ideas","polls","docs","bring","exp","shop","crew"]:p==="soon"?["docs","shop","bring","polls","ideas","exp","crew"]:p==="trip"?["shop","exp","docs","polls","ideas","bring","crew"]:["exp","docs","ideas","polls","bring","shop","crew"]}
 IC.fork="M7 3v7M4.5 3v4a2.5 2.5 0 0 0 5 0V3M7 10v11M17 3c-2.2 0-3.5 2.3-3.5 5.5V13H17v8M17 3v18";
@@ -557,6 +556,7 @@ document.addEventListener("change",e=>{if(e.target.id==="metSel"){MET.at=e.targe
 let PUBV=null,pT=0;
 const visLink=v=>location.origin+location.pathname+"#v="+v;
 function pubConf(){return DATA.conf.find(c=>c.id==="pub")||null}
+/* Vitrine visiteur : l'appareil du skipper republie pub/<clé visiteur> quelques secondes après chaque modif du programme ou des idées (sans prénoms, images limitées en taille). */
 function schedPub(){if(!ISSK||!ST||!ST.pubSet)return;clearTimeout(pT);pT=setTimeout(publishPub,5000)}
 function pubData(){let room=600000;const pimg=i=>{const x=i.img||"";if(!x.startsWith("data:"))return x;if(x.length>room)return"";room-=x.length;return x};return{prog:PROG,days:DAYO,ideas:DATA.ideas.filter(i=>i.la!=null).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",img:pimg(i),imgc:pimg(i)?i.imgc||"":"",near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})),at:Date.now()}}
 /* empreinte de la clé du voyage : prouve aux règles Firebase que la vitrine appartient à ce voyage, sans révéler la clé */
@@ -587,9 +587,10 @@ if(VIS){document.documentElement.classList.add("isVis");visBadge();
 
 /* ---------- annonces du skipper ---------- */
 function newsList(){return DATA.news.slice().sort((a,b)=>(b.at||0)-(a.at||0))}
-function hello(n){n=String(n||"").trim();const k=n.split(/[\s-]/)[0].normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();return k==="daniel"?"Bonjour Dada !":"Bonjour "+n+" !"}
+
+/* Annonces vues sur cet appareil : ancien format (une date, ion27:news:<k>) et nouveau (liste de dates, ion27:news2:<k>). Voir unreadNews dans core.js. */
 function newsSeen(){const old=+(LS.get("ion27:news:"+TK)||0);let L=[];try{L=JSON.parse(LS.get("ion27:news2:"+TK)||"[]")}catch(_){}return{old,L:Array.isArray(L)?L:[]}}
-function newsUnread(){const S=newsSeen();return newsList().filter(n=>n.at>S.old&&!S.L.includes(n.at)&&Date.now()-n.at<=30*864e5)}
+function newsUnread(){return unreadNews(newsList(),newsSeen(),Date.now())}
 function showNews(){if(window.DBG)DBG.log("annonces",DATA.news.length,"invitation:"+!!TK);const el=$("newsS");if(!el||VIS)return;const U=newsUnread();
   const me=ME&&DATA.crew.find(m=>m.id===ME),hb=(me||ISSK)?'<span class="kick visb hello">👋 '+esc(me?hello(me.name).replace(/ !$/,""):"Bonjour capitaine")+'</span>':'';
   if(!U.length){el.innerHTML=hb;return}
@@ -648,14 +649,7 @@ async function wikiNear(la,lo,lang){const u="https://"+lang+".wikipedia.org/w/ap
   const r=await fetch(u);if(!r.ok)throw new Error("Wikipédia "+r.status);const j=await r.json();const P=j.query&&j.query.pages?Object.values(j.query.pages):[];
   return P.filter(p=>p.coordinates).map(p=>({src:"wiki",t:p.title,sub:"Wikipédia",note:p.extract||"",la:p.coordinates[0].lat,lo:p.coordinates[0].lon,cat:"visite",url:p.fullurl,img:p.thumbnail&&p.thumbnail.source||""}))}
 async function wikiSum(tag){const m=/^([a-z-]+):(.+)$/.exec(tag||"");if(!m)return null;try{const r=await fetch("https://"+m[1]+".wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(m[2].replace(/ /g,"_")));if(!r.ok)return null;const j=await r.json();return{note:j.extract||"",img:j.thumbnail&&j.thumbnail.source||"",url:j.content_urls&&j.content_urls.desktop&&j.content_urls.desktop.page||""}}catch(_){return null}}
-const GRK={"ου":"ou","αι":"ai","ει":"ei","οι":"oi","αυ":"av","ευ":"ev","μπ":"b","ντ":"nt","γκ":"g","γγ":"ng","θ":"th","χ":"ch","ψ":"ps","ξ":"x","α":"a","β":"v","γ":"g","δ":"d","ε":"e","ζ":"z","η":"i","ι":"i","κ":"k","λ":"l","μ":"m","ν":"n","ο":"o","π":"p","ρ":"r","σ":"s","ς":"s","τ":"t","υ":"y","φ":"f","ω":"o"};
-function latin(t){t=String(t||"");if(!/[\u0370-\u03ff\u1f00-\u1fff]/.test(t))return t;
-  const n=t.normalize("NFD").replace(/[\u0300-\u036f]/g,"");let o="";
-  for(let i=0;i<n.length;){const two=n.slice(i,i+2).toLowerCase(),one=n[i].toLowerCase();let r=null,k=1;
-    if(GRK[two]){r=GRK[two];k=2}else if(GRK[one])r=GRK[one];
-    if(r==null){o+=n[i];i++;continue}
-    const up=n[i]!==n[i].toLowerCase();o+=up?r[0].toUpperCase()+r.slice(1):r;i+=k}
-  return o.replace(/\bPerifereiaki Enotita\b|\bDimotiki Enotita\b|\bDimos\b|\bKoinotita\b/g,"").replace(/\s+/g," ").trim()}
+
 const stopLbl=s=>String(s.name||s.short).split(",")[0].replace(/ \(option longue\)/,"");
 function nearStop(la,lo){let best=null,bd=1e9;STOPS.forEach(s=>{if(s.day==="long")return;const d=hav([s.la,s.lo],[la,lo]);if(d<bd){bd=d;best=s}});return best&&bd<8?best:null}
 function photonCat(p){return osmCat({category:p.osm_key,type:p.osm_value})}
@@ -763,6 +757,7 @@ $("top").insertAdjacentHTML("beforeend",'<nav id="dayBar" aria-label="Jours, lar
 $("dayBar").addEventListener("click",e=>{const b=e.target.closest(".dseg");if(!b)return;const d=b.dataset.d,cur=S.top?"top":S.day;setDay(!d||cur===d?null:d)});
 /* ---------- première ouverture : on demande à chacun de s'ajouter à l'équipage ---------- */
 let askedMe=false,amT=0;
+/* Première ouverture : si l'appareil n'est pas encore dans l'équipage, on propose de s'y ajouter une fois la liste reçue (1,8 s), une seule fois par ouverture. */
 function schedAskMe(){if(askedMe||VIS||!TK)return;clearTimeout(amT);amT=setTimeout(()=>{if(askedMe)return;
   if(ME&&DATA.crew.some(m=>m.id===ME))return;
   if($("whoM").classList.contains("on")||S.editing)return;askedMe=true;if(window.DBG)DBG.log("demande du prénom");openWho()},1800)}

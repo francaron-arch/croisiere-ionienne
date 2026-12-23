@@ -19,7 +19,8 @@ Carnet de bord de la croisière en catamaran (Lefkada, 21–28 août 2027), en a
 | `fb.js` | SDK Firebase (Firestore + connexion anonyme) |
 | `config.js` | configuration Firebase du projet (identifiants publics) |
 | `sw.js` | service worker : fonctionnement hors ligne |
-| `_source/tests/` | tests automatiques (`e2e.js`) et catalogue de tests (`TESTS.md`) |
+| `_source/tests/` | tests unitaires (`unit.js`), tests de bout en bout (`e2e.js`) et catalogue (`TESTS.md`) |
+| `_source/plans/` | plans des évolutions |
 | `firestore.rules` | règles de sécurité à coller dans la console Firebase |
 
 ## Règles de sécurité

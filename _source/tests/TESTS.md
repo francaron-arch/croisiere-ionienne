@@ -1,10 +1,11 @@
 # Catalogue de tests
 
-Chaque test a un identifiant. Les tests marqués **auto** sont joués par `_source/tests/e2e.js`. Les tests marqués **main** se font à la main sur un vrai téléphone, parce qu'ils dépendent du réseau réel, de Firebase ou d'Android.
+Chaque test a un identifiant. Les tests marqués **unit** sont les tests unitaires de `_source/tests/unit.js` (fonctions pures de `_source/core.js`, sans navigateur, moins d'une seconde). Les tests marqués **auto** sont joués par `_source/tests/e2e.js` (l'appli dans un vrai navigateur, comme un utilisateur). Les tests marqués **main** se font à la main sur un vrai téléphone, parce qu'ils dépendent du réseau réel, de Firebase ou d'Android.
 
-## Lancer les tests automatiques
+## Lancer les tests
 
 ```
+node --test _source/tests/unit.js                      # tests unitaires
 python3 _source/scripts/build_repo.py
 python3 -m http.server 8765 &                          # à la racine du dépôt
 NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js      # tout
@@ -16,6 +17,26 @@ Il faut `puppeteer-core` (npm) et Chrome ou Chromium (variable `CHROME` si le ch
 **Les vraies données ne sont jamais touchées.** Les tests tournent en mode démo (`?local`, base dans le `localStorage` d'un profil de navigateur jetable). Toute requête qui ne vise pas le serveur local est soit simulée (Open-Meteo, Photon, Nominatim, Wikipédia, Commons), soit bloquée, y compris Firebase.
 
 Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la console pendant son déroulement.
+
+## Tests unitaires (core.js)
+
+| Id | Vérifie | Type |
+|---|---|---|
+| U1 | Caisse : 90 € pour 3, un seul payeur, deux virements de 30 € | unit |
+| U2 | Caisse : centimes indivisibles (100 € pour 3), somme des soldes nulle | unit |
+| U3 | Caisse : dépense pour une partie du groupe seulement | unit |
+| U4 | Caisse : plusieurs payeurs, les virements soldent tout le monde, au plus n − 1 virements | unit |
+| U5 | Caisse : montants nuls ignorés, équipier parti gardé dans les soldes | unit |
+| U6 | Caisse : aucune dépense | unit |
+| U7 | Filtres : identifiants, liens https seulement, images https ou JPEG intégré de taille limitée | unit |
+| U8 | Programme reçu : champs inconnus, liens piégés, types et niveaux invalides retirés | unit |
+| U9 | Journées reçues : horaires en texte, étapes à identifiant valide seulement | unit |
+| U10 | Idées reçues : liens, images, positions, auteur et légende nettoyés | unit |
+| U11 | Documents reçus : identifiant valide obligatoire | unit |
+| U12 | Annonces non lues : vues une par une, ancien format, plus de 30 jours | unit |
+| U13 | Bonjour : Daniel → « Bonjour Dada » quelle que soit l'écriture, pas Danielle | unit |
+| U14 | Identifiant tiré du prénom (accents, tirets, espaces, alphabet non latin) | unit |
+| U15 | Grec → latin (digrammes, majuscules, mots administratifs retirés) | unit |
 
 ## Accueil
 
@@ -98,3 +119,4 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | 23/12/2026 | v1.12.4 | 30 tests auto sur 30 passent. Corrigé pendant la campagne : photos figées avec « réduire les animations » (v1.12.3), crédit photo par-dessus les boutons de l'accueil sur petit écran (v1.12.4). |
 | 23/12/2026 | v1.12.5 | Ajout du contrôle automatique de la doc (`check_docs.py`, hook avant push, GitHub Actions). Pas de changement de l'appli. |
 | 23/12/2026 | v1.12.6 | Méthode : plans d'évolution dans `_source/plans/`, exigés par le contrôle à chaque nouvelle version mineure. Pas de changement de l'appli. |
+| 23/12/2026 | v1.12.7 | Fonctions pures isolées dans `core.js`, 15 tests unitaires ajoutés (15/15), code commenté. 30 tests auto sur 30 passent après le déplacement. |
