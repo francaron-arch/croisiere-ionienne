@@ -754,7 +754,7 @@ function draw(){
   const mk=st.sort((a,b)=>a.sel-b.sel).map(o=>({sel:o.sel,h:marker(o.s,o.p,o.sel,o.dim,big)})).concat(amk).sort((a,b)=>a.sel-b.sel).map(x=>x.h);
   $("ov").setAttribute("transform","translate("+v.x+" "+v.y+") scale("+k+")");
   const IM=S.flt&&S.flt!=="idea"?[]:ideaMk(toS,inV,boxes,place,lab,ppn);
-  $("ov").innerHTML=out.join("")+lab.join("")+IM.join("")+mk.join("")+propMk(toS,inV,lab,ppn).join("")+gpsMk(toS,ppn);
+  $("ov").innerHTML=out.join("")+lab.join("")+IM.join("")+mk.join("")+propMk(toS,inV,lab,ppn,st.map(o=>o.s).concat(pois.map(o=>o.o))).join("")+gpsMk(toS,ppn);
 }
 /* légende */
 const legIc=(t,c)=>{const o={type:t,day:"dim",id:"x",name:""},r=10,f=t==="bain"?"var(--bg)":(t==="base"?NAVY:c),s=t==="bain"?c:"#fff";return'<svg viewBox="0 0 26 26">'+((t==="port"||t==="base")?'<rect x="3" y="3" width="20" height="20" rx="5" style="fill:'+f+';stroke:'+s+';stroke-width:2"/>':'<circle cx="13" cy="13" r="10" style="fill:'+f+';stroke:'+s+';stroke-width:2.4"/>')+'<path class="ico" d="'+IC[TY[t].i]+'" transform="translate(5.5 5.5) scale(.625)" style="fill:none;stroke:'+(t==="bain"?c:"#fff")+';stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"/></svg>'};

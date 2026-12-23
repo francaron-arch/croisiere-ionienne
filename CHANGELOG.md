@@ -8,6 +8,9 @@ Dans la vraie appli : 1.14.3
 - Infos : un onglet Sécurité, utilisable sans réseau : fiches réflexes, règles du bord, VHF avec des exemples à lire (appel au port, MAYDAY, PAN PAN, SÉCURITÉ) et un jeu « Brevet du mousse ».
 - Le skipper remplit la fiche du bateau (indicatif, MMSI, emplacement du matériel) ; les exemples la reprennent.
 
+## 1.20.2 · 23/12
+- 👍 et 👎 côte à côte partout (cartes du programme, fiches, idées), avec leurs compteurs, visibles aussi sur la carte. Le 👎 remplace « À retirer ».
+
 ## 1.20.1 · 23/12
 - Eau douce : le bateau emporte bien 600 L, les conseils sont à jour.
 

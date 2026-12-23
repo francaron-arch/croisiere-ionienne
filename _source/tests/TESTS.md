@@ -115,7 +115,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E15 | Carnet : un équipier propose, le skipper publie, lui seul | auto |
 | E16 | Escale proposée : sur la carte, bouton Propositions, vote pour ou contre, pas de « retenir » pour un équipier | auto |
 | E17 | Le skipper retient une escale : aperçu des milles, programme, « à vérifier », alerte et horaires à revoir | auto |
-| E18 | Voter « à retirer », retirer une escale puis la remettre | auto |
+| E18 | Voter 👎 sur une escale, la retirer puis la remettre | auto |
+| E19 | Votes 👍 👎 réellement touchables sur petit écran (360 × 640), équipier et skipper : cartes du programme, fiches d'escale et d'activité, liste et fiche d'une proposition | auto |
 
 ## Mode skipper
 
@@ -198,4 +199,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.18.0 | Position, urgences, mon sac, 👍, abri de la nuit, carnet : 28 tests unitaires, 44 tests auto, B1 et B3 sur émulateur ; vraie appli (1.14.3) essayée avec les nouvelles règles sur émulateur. |
 | 23/12/2026 | v1.20.0 | Escales proposées et votes : 34 tests unitaires, toute la suite de bout en bout au vert (dont E16 à E18). Règles Firestore inchangées. |
 | 23/12/2026 | v1.20.1 | Eau douce 600 L (confirmé par le skipper, I5 ajouté) : tests unitaires et de bout en bout au vert. |
+| 23/12/2026 | v1.20.2 | Un seul bloc 👍 👎 : tests unitaires et toute la suite de bout en bout (dont E19). |
 | 23/12/2026 | v1.21.0 | Sécurité à bord, VHF, fiche du bateau, jeu : U35 à U37 et I6 à I8 ajoutés, toute la suite au vert. |

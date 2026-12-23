@@ -468,17 +468,17 @@ function tIdeas(){const L=DATA.ideas.slice().sort((a,b)=>(!!a.prog-!!b.prog)||(l
   let h='<h2>Les idées de l\'équipage</h2><p class="hint2">Un mouillage, une plage, un resto, une balade… Propose, et 👍 ce qui te tente : le skipper ajoute au programme les idées qui plaisent.</p><div class="pa" style="margin:0 0 14px"><button class="btn" data-a="newIdea">＋ Proposer une idée</button><button class="btn s" data-a="ideaMap">💡 Placer sur la carte</button><button class="btn s" data-a="newStop">⚓ Proposer une escale</button></div>';
   h+=L.length?'<ul class="lst">'+L.map(i=>{const c=ICAT[i.cat]||ICAT.autre,n=likeN(i),mine=ME&&i.likes&&i.likes[ME],near=ideaNear(i);
     const P=isProp(i);
-    return'<li><button class="ib2" data-a="showIdea" data-id="'+i.id+'" aria-label="Voir l\'idée">'+c[0]+'</button><div class="tx" data-a="showIdea" data-id="'+i.id+'"><b>'+esc(i.t)+(i.prog?' <span class="tagok">au programme ✓</span>':'')+'</b><span>'+esc([P?"Escale proposée : "+STOPL[i.stop]:c[1],near?"près de "+near:"",P&&i.day?DAY[i.day].d:"",i.by?"par "+mName(i.by):""].filter(Boolean).join(" · "))+'</span></div><button class="like'+(mine?" on":"")+'" data-a="like" data-id="'+i.id+'" aria-label="J\'aime">👍 '+(n||"")+'</button>'+(P?'<button class="like no'+(ME&&i.nons[ME]?" on":"")+'" data-a="nope" data-id="'+i.id+'" aria-label="Contre">👎 '+(nopeN(i)||"")+'</button>':'')+'</li>'}).join("")+'</ul>':'<div class="empty">Aucune idée pour l\'instant. Lance-toi !</div>';
+    return'<li><button class="ib2" data-a="showIdea" data-id="'+i.id+'" aria-label="Voir l\'idée">'+c[0]+'</button><div class="tx" data-a="showIdea" data-id="'+i.id+'"><b>'+esc(i.t)+(i.prog?' <span class="tagok">au programme ✓</span>':'')+'</b><span>'+esc([P?"Escale proposée : "+STOPL[i.stop]:c[1],near?"près de "+near:"",P&&i.day?DAY[i.day].d:"",i.by?"par "+mName(i.by):""].filter(Boolean).join(" · "))+'</span></div>'+voteHtml(n,nopeN(i),mine,!!ME&&!!i.nons[ME],'data-a="like" data-id="'+i.id+'"','data-a="nope" data-id="'+i.id+'"',true)+'</li>'}).join("")+'</ul>':'<div class="empty">Aucune idée pour l\'instant. Lance-toi !</div>';
   return h+outList()}
 function ideasHere(o){if(!TK||isAct(o))return"";const L=DATA.ideas.filter(i=>!i.prog&&(i.near===o.id||(!i.near&&i.la!=null&&hav([o.la,o.lo],[i.la,i.lo])<1.2)));
-  return'<h3 class="sec">Idées de l\'équipage ici</h3>'+(L.length?'<div class="todo">'+L.map(i=>{const c=ICAT[i.cat]||ICAT.autre;return'<button data-a="showIdea" data-id="'+i.id+'"><span class="k" style="background:'+PINK+'">'+c[0]+'</span><div><b>'+esc(i.t)+'</b><span>'+esc(c[1])+(likeN(i)?' · 👍 '+likeN(i):'')+(i.by?' · par '+esc(mName(i.by)):'')+'</span></div></button>'}).join("")+'</div>':'')+'<div class="pa" style="margin:0 0 14px"><button class="btn s sm" data-a="newIdea" data-near="'+o.id+'">＋ Proposer un resto, une plage, une balade près d\'ici</button></div>'}
+  return'<h3 class="sec">Idées de l\'équipage ici</h3>'+(L.length?'<div class="todo">'+L.map(i=>{const c=ICAT[i.cat]||ICAT.autre;return'<button data-a="showIdea" data-id="'+i.id+'"><span class="k" style="background:'+PINK+'">'+c[0]+'</span><div><b>'+esc(i.t)+'</b><span>'+esc(c[1])+(likeN(i)?' · 👍 '+likeN(i):'')+(nopeN(i)?' · 👎 '+nopeN(i):'')+(i.by?' · par '+esc(mName(i.by)):'')+'</span></div></button>'}).join("")+'</div>':'')+'<div class="pa" style="margin:0 0 14px"><button class="btn s sm" data-a="newIdea" data-near="'+o.id+'">＋ Proposer un resto, une plage, une balade près d\'ici</button></div>'}
 let IDR=null;
 function openIdea(id){const i=DATA.ideas.find(x=>x.id===id);if(!i)return;S.sheetId=null;S.editing=false;EDR=null;DED=null;IDR=null;
   const c=ICAT[i.cat]||ICAT.autre,n=likeN(i),mine=ME&&i.likes&&i.likes[ME],can=ISSK||i.by===ME,near=ideaNear(i);
   let h='<div style="--c:'+PINK+'"><figure class="hero2">'+(i.img&&okImg(i.img)?'<img src="'+esc(i.img)+'" alt="">'+(i.imgc?'<figcaption>Photo : '+esc(i.imgc)+'</figcaption>':''):'<div class="im" style="position:absolute;inset:0;background:linear-gradient(140deg,#f07aa3,#8c1f4b)"><div class="noph" style="font-size:64px">'+c[0]+'</div></div>')+'</figure><div class="sb">';
   h+='<div class="badges"><span class="bdg c" style="background:'+PINK+';color:#fff">'+(isProp(i)?"🗳 Escale proposée · "+esc(STOPL[i.stop]):"💡 Idée · "+esc(c[1]))+'</span>'+(isProp(i)&&i.day?'<span class="bdg">'+esc(DAY[i.day].D)+'</span>':'')+(i.prog?'<span class="bdg">Au programme ✓</span>':'')+'</div><h2 id="shT">'+esc(i.t)+'</h2><p class="lead">'+esc([near?"Près de "+near:"",i.by?"proposé par "+mName(i.by):""].filter(Boolean).join(", "))+'</p>'+(i.note?'<p>'+esc(i.note)+'</p>':'');
   if(i.url&&/^https:\/\//.test(i.url))h+='<p><a href="'+esc(i.url)+'" target="_blank" rel="noopener">Voir le lien ↗</a></p>';
-  h+='<div class="pa" style="margin:6px 0 14px"><button class="btn'+(mine?"":" s")+'" data-a="like" data-id="'+i.id+'">👍 '+(mine?"Ça me tente":"J'aime")+(n?" · "+n:"")+'</button>'+(isProp(i)?'<button class="btn'+(ME&&i.nons[ME]?"":" s")+'" data-a="nope" data-id="'+i.id+'">👎 Contre'+(nopeN(i)?" · "+nopeN(i):"")+'</button>':'')+'</div>'+(n?'<p class="hint2">👍 '+esc(likeWho(i))+'</p>':'')+(isProp(i)&&nopeN(i)?'<p class="hint2">👎 '+esc(Object.keys(i.nons).filter(k=>i.nons[k]).map(mName).join(", "))+'</p>':'');
+  h+='<div class="envy">'+voteHtml(n,nopeN(i),mine,!!ME&&!!i.nons[ME],'data-a="like" data-id="'+i.id+'"','data-a="nope" data-id="'+i.id+'"')+'</div>'+(n?'<p class="hint2">👍 '+esc(likeWho(i))+'</p>':'')+(nopeN(i)?'<p class="hint2">👎 '+esc(Object.keys(i.nons).filter(k=>i.nons[k]).map(mName).join(", "))+'</p>':'');
   if(isProp(i))h+='<div class="note">À vérifier avant d\'y aller : fond et tenue, abri du vent, profondeur (1,21 m de tirant d\'eau) et place pour 6,79 m de large.</div>';
   if(ISSK&&isProp(i))h+=retainPanel(i);
   else if(ISSK&&!i.prog)h+='<div class="skbar"><button class="btn sm" data-a="ideaProg" data-id="'+i.id+'">＋ Ajouter au programme</button></div>';
@@ -517,7 +517,7 @@ function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
   if(a==="restore"){restoreStop(id);return true}
   if(a==="retain"){retainIdea(id);return true}
   if(a==="newStop"){needMe(()=>ideaForm({stop:"nuit",cat:"mouillage"}));return true}
-  if(a==="like"||a==="nope"){needMe(()=>{const i=DATA.ideas.find(x=>x.id===id),m=a==="like"?"likes":"nons",on=!(i[m]&&i[m][ME]),p={[m+"."+ME]:on};if(on&&i.stop)p[(a==="like"?"nons":"likes")+"."+ME]=false;ST.upd("ideas",id,p);if($("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))setTimeout(()=>openIdea(id),60)});return true}
+  if(a==="like"||a==="nope"){needMe(()=>{const i=DATA.ideas.find(x=>x.id===id),m=a==="like"?"likes":"nons",on=!(i[m]&&i[m][ME]),p={[m+"."+ME]:on};if(on)p[(a==="like"?"nons":"likes")+"."+ME]=false;ST.upd("ideas",id,p);if($("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))setTimeout(()=>openIdea(id),60)});return true}
   if(a==="editIdea"){const i=DATA.ideas.find(x=>x.id===id);ideaForm({...i});return true}
   if(a==="delIdea"){if(confirm("Supprimer cette idée ?")){ST.del("ideas",id);closeSheet();S.sel=null;draw()}return true}
   if(a==="ideaPlace"){const d=readIdea();startIdeaPlacing(d);return true}
@@ -879,18 +879,27 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 /* ---------- 👍 sur le programme ---------- */
 const crewIds=()=>DATA.crew.map(m=>m.id);
 /* bloc de la fiche : bouton et prénoms. Rien pour un visiteur ni sans voyage. */
-function envyBlock(o){if(!TK||VIS)return"";const who=envyWho(DATA.envies,o.id,crewIds()),mine=!!ME&&who.includes(ME);
-  return'<div class="envy" id="envyB"><button class="btn sm'+(mine?"":" s")+'" data-envy="'+esc(o.id)+'" aria-pressed="'+mine+'">👍 Ça me tente'+(who.length?' · '+who.length:'')+'</button>'+(who.length?'<span>'+esc(who.map(mName).join(", "))+'</span>':'')+outRow(o)+'</div>'}
-/* pastille sur les cartes du programme */
-function envyTag(id){if(!TK||VIS)return"";const n=envyWho(DATA.envies,id,crewIds()).length;return n?'<span class="envyT">👍 '+n+'</span>':''}
-/* 👍 (champ s) et « à retirer » (champ r) s'excluent : cocher l'un décoche l'autre */
+/* Un seul bloc de vote partout : 👍 et 👎 côte à côte, avec leurs compteurs. Toucher l'un remplace
+   l'autre, le retoucher annule. short : version sans les mots, pour les cartes et les listes. */
+function voteHtml(n,m,up,down,aUp,aDown,short){const b=(on,cls,ico,word,count,attr)=>'<button type="button" class="vt '+cls+(on?" on":"")+'" '+attr+' aria-pressed="'+!!on+'" aria-label="'+word+(count?" : "+count:"")+'">'+ico+(short?" "+(count||""):" "+word+(count?" · "+count:""))+'</button>';
+  return'<div class="votes'+(short?" sm":"")+'">'+b(up,"up","👍","Ça me tente",n,aUp)+b(down,"dn","👎","Pas pour moi",m,aDown)+'</div>'}
+/* escales et activités : les votes sont dans envies (s = pour, r = contre) */
+function stopVotes(id,short){const ids=crewIds(),who=envyWho(DATA.envies,id,ids),no=outWho(DATA.envies,id,ids);
+  return voteHtml(who.length,no.length,!!ME&&who.includes(ME),!!ME&&no.includes(ME),'data-vote="s" data-id="'+esc(id)+'"','data-vote="r" data-id="'+esc(id)+'"',short)}
+function envyBlock(o){if(!TK||VIS)return"";const ids=crewIds(),who=envyWho(DATA.envies,o.id,ids),no=outWho(DATA.envies,o.id,ids);
+  return'<div class="envy" id="envyB">'+stopVotes(o.id)+(who.length?'<span>👍 '+esc(who.map(mName).join(", "))+'</span>':'')+(no.length?'<span>👎 '+esc(no.map(mName).join(", "))+'</span>':'')+outRow(o)+'</div>'}
+/* les mêmes boutons sur les cartes du programme */
+function envyTag(id){if(!TK||VIS)return"";return'<div class="envyT">'+stopVotes(id,true)+'</div>'}
+/* 👍 (champ s) et 👎 (champ r) s'excluent : cocher l'un décoche l'autre */
 function toggleEnvy(id,field="s"){needMe(()=>{const d=DATA.envies.find(x=>x.id===ME)||{},s=d.s||[],r=d.r||[],cur=field==="s"?s:r,on=!cur.includes(id),other=field==="s"?r:s;
   const v={[field]:on?cur.concat(id):cur.filter(x=>x!==id)};if(on)v[field==="s"?"r":"s"]=other.filter(x=>x!==id);ST.set("envies",ME,v,true)})}
 /* on ne redessine que ce qui montre les 👍, pour ne pas faire sauter la fiche ou la liste */
 function envyRefresh(){if(S.vb)draw();const b=$("envyB");if(b&&S.sheetId&&BY[S.sheetId])b.outerHTML=envyBlock(BY[S.sheetId]);
   [...cardsEl.children].forEach((el,i)=>{const it=S.list[i];if(!it||it.k!=="st")return;const t=el.querySelector(".envyT");if(t)t.remove();const im=el.querySelector(".im");if(im)im.insertAdjacentHTML("beforeend",envyTag(it.id))})}
-$("shB").addEventListener("click",e=>{const b=e.target.closest("[data-envy],[data-outv],[data-rm],[data-cok]");if(!b)return;
-  if(b.dataset.envy)toggleEnvy(b.dataset.envy);else if(b.dataset.outv)toggleEnvy(b.dataset.outv,"r");else if(b.dataset.rm)removeStop(b.dataset.rm);else toggleCheck(b.dataset.cok,b.dataset.k)});
+$("shB").addEventListener("click",e=>{const b=e.target.closest("[data-vote],[data-rm],[data-cok]");if(!b)return;
+  if(b.dataset.vote)toggleEnvy(b.dataset.id,b.dataset.vote);else if(b.dataset.rm)removeStop(b.dataset.rm);else toggleCheck(b.dataset.cok,b.dataset.k)});
+/* sur une carte, voter ne doit pas ouvrir la fiche : on intercepte avant l'écouteur des cartes */
+cardsEl.addEventListener("click",e=>{const b=e.target.closest("[data-vote]");if(!b)return;e.stopImmediatePropagation();toggleEnvy(b.dataset.id,b.dataset.vote)},true);
 
 /* ---------- escales proposées, retenues, écartées (v1.20) ----------
    Une proposition est une idée qui porte un type d'escale (champ stop). L'équipage vote, le skipper
@@ -941,9 +950,9 @@ function restoreStop(id){const o=BY[id];if(!o||!ISSK)return;const day=PDAYS.incl
   ST.set("days",day,{seq},true);toast("Escale remise au programme ("+d.d+")")}
 function outList(){const L=STOPS.filter(o=>o.out);if(!L.length||VIS)return"";
   return'<h3>Escales écartées</h3><ul class="lst">'+L.map(o=>'<li><div class="tx" data-a="showStop" data-id="'+o.id+'"><b>'+esc(o.name)+'</b><span>'+esc(TY[o.type].l)+'</span></div>'+(ISSK?'<button class="btn s sm" data-a="restore" data-id="'+o.id+'">Remettre</button>':'')+'</li>').join("")+'</ul>'}
-/* sur la fiche d'une escale : voter pour l'enlever, et pour le skipper la retirer */
-function outRow(o){if(isAct(o)||o.type==="base")return"";const who=outWho(DATA.envies,o.id,crewIds()),mine=!!ME&&who.includes(ME),can=ISSK&&DAYS.some(d=>seqOf(d).includes(o.id));
-  return'<div class="outr">'+(o.out?'<span class="tagout">Écartée du programme</span>':'<button class="btn sm'+(mine?" d":" s")+'" data-outv="'+esc(o.id)+'" aria-pressed="'+mine+'">✕ À retirer'+(who.length?' · '+who.length:'')+'</button>'+(who.length?'<span>'+esc(who.map(mName).join(", "))+'</span>':'')+(can?'<button class="btn d sm" data-rm="'+esc(o.id)+'">Retirer du programme</button>':''))+'</div>'}
+/* sur la fiche d'une escale : le skipper peut la retirer (les votes, eux, ne font que conseiller) */
+function outRow(o){if(isAct(o)||o.type==="base")return"";if(o.out)return'<div class="outr"><span class="tagout">Écartée du programme</span></div>';
+  return ISSK&&DAYS.some(d=>seqOf(d).includes(o.id))?'<div class="outr"><button class="btn d sm" data-rm="'+esc(o.id)+'">Retirer du programme</button></div>':''}
 /* escale ajoutée par l'équipage : « à vérifier » tant que le skipper n'a pas coché les quatre points */
 function checkBlock(o){if(!o.prop||VIS)return"";const ok=o.cok||[];if(ok.length>=4)return"";
   return'<div class="chk"><b>⚠ À vérifier avant d\'y aller</b>'+Object.entries(COKL).map(([k,l])=>ISSK?'<button data-cok="'+esc(o.id)+'" data-k="'+k+'" aria-pressed="'+ok.includes(k)+'">'+(ok.includes(k)?"☑":"☐")+' '+esc(l)+'</button>':'<span>'+(ok.includes(k)?"☑":"☐")+' '+esc(l)+'</span>').join("")+'</div>'}
@@ -954,12 +963,17 @@ let PROPS=LS.get("ion27:props")?LS.get("ion27:props")==="1":PHASE()!=="trip";
 function propBtn(){const b=$("propB");b.hidden=!TK||VIS;b.setAttribute("aria-pressed",PROPS);b.textContent="🗳 Propositions"+(PROPS?" ✓":"")}
 $("propB").onclick=()=>{PROPS=!PROPS;LS.set("ion27:props",PROPS?"1":"0");propBtn();draw()};
 function pillSvg(x,y,t,bg){const w=tw(t,11.5)+14;return'<g pointer-events="none"><rect x="'+(x-w/2)+'" y="'+(y-10)+'" width="'+w+'" height="20" rx="10" style="fill:'+bg+';stroke:#fff;stroke-width:1.5"/><text x="'+x+'" y="'+(y+.5)+'" font-size="11.5" font-weight="800" text-anchor="middle" dominant-baseline="central" stroke-width="0" style="fill:#fff">'+esc(t)+'</text></g>'}
-function propMk(toS,inV,lab,ppn){const out=[];if(!PROPS||VIS||!TK||S.placing)return out;const navF=["nuit","port","bain","base"].includes(S.flt);
-  DATA.ideas.forEach(i=>{if(!isProp(i)||(S.flt&&S.flt!=="idea"&&!(navF&&i.stop===S.flt)))return;const p=toS(i.la,i.lo);if(!inV(p))return;const sel=S.sel==="idea:"+i.id,r=sel?14:12,n=likeN(i),m=nopeN(i);
+const voteTxt=(n,m)=>[n?"👍 "+n:"",m?"👎 "+m:""].filter(Boolean).join("  ");
+/* shown : escales et activités réellement dessinées, pour ne pas poser de votes dans le vide */
+function propMk(toS,inV,lab,ppn,shown){const out=[];if(!PROPS||VIS||!TK||S.placing)return out;const navF=["nuit","port","bain","base"].includes(S.flt);
+  DATA.ideas.forEach(i=>{if(i.la==null||i.prog)return;const p=toS(i.la,i.lo);if(!inV(p))return;const t=voteTxt(likeN(i),nopeN(i));
+    /* idée simple : son repère est dessiné par ideaMk, on n'ajoute que les votes */
+    if(!i.stop){if(t&&ppn>=7&&(!S.flt||S.flt==="idea"))out.push(pillSvg(p[0],p[1]+21,t,PINK));return}
+    if(S.flt&&S.flt!=="idea"&&!(navF&&i.stop===S.flt))return;const sel=S.sel==="idea:"+i.id,r=sel?14:12;
     out.push('<g class="mk prop" data-id="idea:'+i.id+'" tabindex="0" role="button" aria-label="'+esc("Escale proposée : "+i.t)+'"><circle class="hc" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+9)+'"/><circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" style="fill:var(--bg);stroke:'+PINK+';stroke-width:2.6;stroke-dasharray:4 3"/><text x="'+p[0]+'" y="'+(p[1]+1)+'" font-size="15" font-weight="900" text-anchor="middle" dominant-baseline="central" stroke-width="0" style="fill:'+PINK+'">?</text></g>');
     if(ppn>9||sel)out.push('<text class="lbl" x="'+(p[0]-r-4)+'" y="'+p[1]+'" text-anchor="end" dominant-baseline="central" font-size="12" stroke-width="3.4" style="fill:'+PINK+'">'+esc(i.t.length>18?i.t.slice(0,17)+"…":i.t)+'</text>');
-    if(n||m)out.push(pillSvg(p[0],p[1]+r+11,(n?"👍 "+n:"")+(n&&m?"  ":"")+(m?"👎 "+m:""),PINK))});
-  const ids=crewIds();STOPS.forEach(o=>{if(o.out||(o.day==="long"&&!S.long))return;const n=outWho(DATA.envies,o.id,ids).length,p=toS(o.la,o.lo);if(n&&inV(p))out.push(pillSvg(p[0],p[1]+24,"✕ "+n+" à retirer","#c62f3b"))});
+    if(t)out.push(pillSvg(p[0],p[1]+r+11,t,PINK))});
+  const ids=crewIds();shown.forEach(o=>{const t=voteTxt(envyWho(DATA.envies,o.id,ids).length,outWho(DATA.envies,o.id,ids).length),p=toS(o.la,o.lo);if(t&&inV(p))out.push(pillSvg(p[0],p[1]+22,t,"#0a3b58"))});
   return out}
 propBtn();
 
