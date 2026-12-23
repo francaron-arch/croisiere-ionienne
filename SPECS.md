@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.15.1**
+État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.20.4**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -29,6 +29,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 17. [Hors ligne et mises à jour](#hors-ligne-et-mises-à-jour)
 18. [Sauvegarde](#sauvegarde)
 19. [Recette](#recette)
+20. [Ajouts en recette (1.18)](#ajouts-en-recette-118)
 
 ---
 
@@ -258,7 +259,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Ouvrir l'appli une fois avec du réseau avant de partir. Ensuite, programme, carte, fiches, photos et listes marchent en mer.
 - Les ajouts faits sans réseau partent à son retour.
 - La météo et la recherche de lieux demandent du réseau.
-- Une nouvelle version arrive à la réouverture. « Forcer la mise à jour » est dans le journal technique.
+- Une nouvelle version arrive à la réouverture. « Forcer la mise à jour » est dans le journal technique : elle retélécharge la copie hors ligne sans la vider d'abord. À chaque ouverture, les fichiers manquants de cette copie sont repris.
 
 ## Sauvegarde
 
@@ -280,3 +281,65 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Ses données sont des données d'essai : rien ne touche celles de l'équipage.
 - Rien ne passe dans la vraie appli sans que le skipper le demande (ticket #9).
 - 🧪 Ouverte sans invitation, elle crée un voyage d'essai propre au téléphone.
+
+## Ajouts en recette (1.18)
+
+🧪 En recette, pas encore chez l'équipage.
+
+### Ma position (ticket #19)
+- Bouton 📍 sur la carte : un point et la distance à vol d'oiseau jusqu'à l'escale.
+- La position est lue seulement après avoir touché le bouton, jamais enregistrée ni envoyée. Un second toucher coupe.
+- C'est un repère, pas un outil de navigation.
+
+### « Ça me tente » (ticket #20)
+- Un 👍 sur chaque escale et balade du programme, avec les prénoms. Le visiteur ne le voit pas.
+
+### Urgences et contacts (ticket #21)
+- Un onglet dans Infos, utilisable sans réseau. Les numéros non confirmés par une source officielle sont marqués « à vérifier ».
+- Les contacts privés viennent des résas. Aucun numéro personnel dans le code.
+
+### Mon sac (ticket #22)
+- Une liste à cocher, gardée sur le téléphone seulement.
+
+### Abri de la nuit (ticket #23)
+- La fiche indique le côté exposé quand une source le dit, et alerte à moins de 7 jours si le vent prévu la nuit en vient.
+
+### Carnet de bord (ticket #24)
+- Chaque équipier propose une photo ou un mot pour un jour. Seul le skipper publie (les règles Firebase le font respecter).
+
+## Escales proposées et votes (1.20, ticket #28)
+
+🧪 En recette, pas encore chez l'équipage.
+
+**Qui** : l'équipage propose et vote, le skipper décide. Les votes conseillent : rien ne change tout seul.
+
+### Proposer et voter
+- Dans « Idées », « ⚓ Proposer une escale » : un nom, un point sur la carte, un type (nuit au mouillage, port de 2 à 3 h, bain) et un jour souhaité.
+- Chacun vote 👍 ou 👎.
+- La proposition est sur la carte : rond rose en pointillés avec « ? », votes en dessous.
+- Le bouton « Propositions » affiche ou cache les escales proposées et les idées. Affichées par défaut pendant la préparation, cachées pendant la croisière.
+- Les visiteurs ne voient ni les propositions ni les votes.
+
+### Retenir (skipper)
+- Sur la fiche de la proposition : choisir la journée, voir les milles avant et après et les alertes, puis confirmer.
+- Une nouvelle nuit remplace celle du jour : l'ancienne devient une pause bain ou sort de la journée, au choix.
+- Une escale de port ou de bain se glisse là où le détour est le plus court, avant la nuit.
+- L'escale porte « À vérifier » tant que le skipper n'a pas coché : fond et tenue, abri du vent, profondeur (1,21 m de tirant d'eau), place pour 6,79 m de large.
+
+### 👍 et 👎 (1.20.2)
+- Le même bloc partout : cartes du programme, fiches d'escale et d'activité, idées et propositions.
+- Toucher l'un remplace l'autre, le retoucher annule.
+- Sur la carte : « 👍 n 👎 n » sous les repères qui ont des votes, tant que « Propositions » est affiché.
+- « Propositions » coupé : la carte ne montre que le programme validé, ni escales proposées ni idées (sauf en filtrant sur les idées dans la légende). Ce qui a été validé (ajouté au programme), resto et balade compris, se voit toujours sur la vue « 7 j », carte et fiches. Il est coupé au départ pendant la croisière.
+- Les votes « à retirer » déjà enregistrés comptent comme des 👎.
+
+### Enlever une escale
+- Le skipper « Retire du programme » : l'escale quitte les journées et la carte. Rien n'est effacé.
+- Elle est listée dans « Idées », « Escales écartées », avec « Remettre ».
+- La base ne peut pas être retirée. Les options longues de jeudi et vendredi ne se modifient pas.
+
+### Trajets et alertes
+- Un trajet nouveau est calculé sur le téléphone, même hors ligne, en contournant les terres. Il est indicatif : ni profondeurs, ni hauts-fonds.
+- Chaque journée repart de l'endroit où l'on a dormi la veille.
+- Alertes sur la journée : plus de 25 MN, départ tard le premier samedi, retour à la base tardif le vendredi, pas de nuit au mouillage.
+- « Horaires à revoir » : les escales d'une journée ont changé, pas ses horaires. Le skipper les corrige avec « Modifier la journée ».

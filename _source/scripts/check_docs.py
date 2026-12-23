@@ -28,6 +28,10 @@ if unit_js != unit_md: err.append('TESTS.md : tests unitaires différents de uni
 if not re.search(r'^\| [^|]+ \| v' + re.escape(mm) + r'\.\d+ \|', cat, re.M):
     err.append(f"TESTS.md : aucune ligne d'historique pour la v{mm}.x. Lancer les tests et noter le résultat.")
 
+# 2 bis. Journal des versions : une entrée pour la version en cours
+if not re.search(r'^## ' + re.escape(ver) + r'\b', rd('CHANGELOG.md'), re.M):
+    err.append(f'CHANGELOG.md : pas d\'entrée « ## {ver} » (ce qui change pour l\'équipage).')
+
 # 3. Avant un push : version augmentée si le code change
 if '--push' in sys.argv:
     g = lambda *a: subprocess.run(['git', '-C', R, *a], capture_output=True, text=True).stdout

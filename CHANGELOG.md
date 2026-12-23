@@ -1,0 +1,97 @@
+# Journal des versions
+
+Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
+
+Dans la vraie appli : 1.20.4
+
+## 1.20.4 · 23/12
+- Une proposition ou une idée validée (resto et balade compris) se voit sur la vue « 7 j », sur la carte et dans les fiches, même « Propositions » coupé.
+
+## 1.20.3 · 23/12
+- Bouton « Propositions » coupé : les idées disparaissent aussi de la carte, plus seulement les escales proposées.
+- « Forcer la mise à jour » ne laisse plus l'appli sans copie hors ligne quand elle est ouverte deux fois ; une copie incomplète se répare toute seule à l'ouverture.
+- Journal technique : il note l'ajout et la validation d'une proposition (sans le texte).
+- Connexion Google : le téléphone du skipper garde ses droits même si le compte était déjà utilisé ailleurs.
+
+## 1.20.2 · 23/12
+- 👍 et 👎 côte à côte partout (cartes du programme, fiches, idées), avec leurs compteurs, visibles aussi sur la carte. Le 👎 remplace « À retirer ».
+
+## 1.20.1 · 23/12
+- Eau douce : le bateau emporte bien 600 L, les conseils sont à jour.
+
+## 1.20.0 · 23/12
+- Propose une escale, vote 👍 ou 👎 : les propositions se voient sur la carte, avec un bouton pour les cacher.
+- Vote « à retirer » sur une escale. Le skipper décide, et une escale écartée peut être remise.
+- Trajets qui contournent les terres, milles recalculés et alertes sur les journées.
+
+## 1.18.0 · 23/12
+- Bouton 📍 : ta position sur la carte et la distance jusqu'à l'escale. Repère seulement, pas pour naviguer.
+- 👍 « Ça me tente » sur chaque escale et balade du programme.
+- Infos : un onglet Urgences et contacts, utilisable sans réseau, et une liste « Mon sac » à cocher.
+- Abri de la nuit : alerte sur la fiche si le vent prévu vient du côté exposé.
+- Carnet de bord : propose une photo ou un mot, le skipper publie.
+
+## 1.17.0 · 23/12
+- La carte de la semaine tient entière à l'écran, même sur un petit téléphone.
+- Les vols et la réserve d'eau douce sont marqués « à confirmer » : rien n'est encore vérifié pour 2027.
+- « Forcer la mise à jour » ne touche plus à l'autre version de l'appli (essai ou équipage).
+- Les pages visiteur sont mieux protégées.
+- Le skipper peut enregistrer les changements d'une journée (cela échouait), et un message prévient quand un enregistrement rate.
+
+## 1.16.0 · 23/12
+- Journal des versions : touche le numéro de version pour voir ce qui a changé.
+
+## 1.15 · 23/12
+- Le skipper peut se connecter avec son compte Google, après confirmation.
+- La version d'essai s'installe à côté de la vraie appli.
+
+## 1.14 · 23/12
+- Les données de l'équipage sont sauvegardées chaque semaine.
+- Le même « Bonjour » pour tout le monde.
+
+## 1.13 · 23/12
+- Une version d'essai, séparée de la vraie appli.
+
+## 1.12 · 23/12
+- Les visiteurs donnent leur prénom, et chacun voit « Bonjour » sur l'accueil.
+- Les photos de l'accueil défilent sur tous les appareils.
+
+## 1.11 · 21/12
+- Plusieurs annonces défilent l'une après l'autre, chacune avec « OK, vu ».
+
+## 1.10 · 21/12
+- On demande à chacun de s'ajouter à l'équipage.
+- L'accueil se lit mieux sur les petits écrans.
+
+## 1.9 · 21/12
+- Barre des jours en haut, avec toute la semaine visible.
+
+## 1.8 · 21/12
+- La légende filtre la carte : mouillages, ports, bains, randos, restos, idées.
+
+## 1.7 · 20/12
+- Des photos pour les idées.
+- Un toucher sur une escale ou un repère ouvre sa fiche.
+
+## 1.6 · 20/12
+- Le numéro de version apparaît dans l'appli.
+
+Les versions 1.0 à 1.5 datent d'avant la numérotation : leurs numéros ont été donnés après coup.
+
+## 1.5 · 20/12
+- Liens Météo Consult, et mises à jour automatiques de l'appli.
+
+## 1.4 · 20/12
+- Les données sont mieux protégées, et la recherche d'idées est plus simple.
+
+## 1.3 · 20/12
+- Lien visiteur, météo, liens Navily, recherche d'idées, réservations et annonces.
+
+## 1.2 · 20/12
+- L'accueil à chaque ouverture, le bouton « Installer » et la reconnexion automatique.
+
+## 1.1 · 20/12
+- Les idées de l'équipage, les étapes du voyage et la fiche du bateau.
+
+## 1.0 · 20/12
+- La carte, le programme de la semaine et les escales.

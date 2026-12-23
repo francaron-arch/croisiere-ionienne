@@ -1,6 +1,6 @@
 # Architecture de l'appli
 
-État au **23/12/2026**. Version de l'équipage : **v1.14**. Version en recette : **v1.16**.
+État au **23/12/2026**. Version de l'équipage : **v1.14**. Version en recette : **v1.20.4** 🧪.
 
 Le détail de chaque fonction est dans [SPECS.md](SPECS.md).
 
@@ -66,6 +66,8 @@ En recette, en cours, à décider, puis envisageables. Rien d'envisageable n'est
 | Hors ligne d'abord | utilisable en mer | les autres ne voient les ajouts qu'au retour du réseau |
 | Photos d'idées dans la base | pas de stockage en plus à gérer | photos réduites et de taille limitée |
 | Code public | hébergement gratuit | programme et photos de l'appli visibles par tous ; aucune donnée d'équipage dans le code |
+
+Les règles Firebase ont leurs propres tests, sur un faux Firebase : ce qui doit être refusé l'est.
 
 ## Où est le code
 

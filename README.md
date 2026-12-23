@@ -19,7 +19,7 @@ Une copie des données de l'équipage est faite chaque semaine dans un dépôt p
 
 ## Recette
 
-Une copie d'essai, avec ses propres données, est publiée à l'adresse `…/croisiere-ionienne/recette/` (bandeau orange). La production n'est publiée que si les tests passent.
+Une copie d'essai, avec ses propres données, est publiée dans le dépôt `croisiere-ionienne-recette`, à l'adresse `https://francaron-arch.github.io/croisiere-ionienne-recette/` (bandeau orange). La production n'est publiée que si les tests passent.
 
 ## Fichiers
 
