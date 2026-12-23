@@ -222,3 +222,24 @@ function dayAlerts(d){const a=[];if(d.id==="s28")return a;
 function bestInsert(start,pts,p,max){let bi=0,bd=Infinity;const n=max==null?pts.length:max;
   for(let i=0;i<=n;i++){const a=i?pts[i-1]:start,b=pts[i],add=(a?distNm(a,p):0)+(b?distNm(p,b):0)-(a&&b?distNm(a,b):0);if(add<bd-1e-9){bd=add;bi=i}}
   return bi}
+
+/* ---------- sécurité et VHF (v1.21) ----------
+   Le contenu est dans securite.js ; ici, seulement les calculs. */
+
+/* Fiche du bateau reçue : un seul document « fiche », seulement les champs connus, en texte court.
+   Le MMSI n'est gardé que s'il a ses 9 chiffres : un numéro faux dans un MAYDAY serait pire que rien. */
+function cleanBoat(l,champs){const d=(Array.isArray(l)?l:[]).find(x=>x&&x.id==="fiche")||{},o={};
+  champs.forEach(c=>{let v=typeof d[c.id]==="string"?d[c.id].trim().slice(0,120):"";
+    if(c.id==="mmsi"){v=v.replace(/[\s.]/g,"");if(!/^\d{9}$/.test(v))v=""}
+    if(c.id==="indicatif")v=v.toUpperCase();
+    if(v)o[c.id]=v});
+  return o}
+/* Fiche complétée par les valeurs connues d'avance (nom du bateau, personnes à bord). */
+function boatValues(boat,champs){const o={};champs.forEach(c=>o[c.id]=(boat&&boat[c.id])||c.defaut||"");return o}
+/* Remplace les {champs} d'un message ; ce qui manque se voit, pour ne pas lire un blanc à la radio. */
+function fillMsg(s,v){return String(s).replace(/\{(\w+)\}/g,(_,k)=>v[k]||"[à relever]")}
+/* Épelle un mot avec l'alphabet radio ; les chiffres restent des chiffres. */
+function spellOut(word,alphabet){const A=alphabet.split(" ");
+  return Array.from(String(word).normalize("NFD").toUpperCase()).map(ch=>/[A-Z]/.test(ch)?A[ch.charCodeAt(0)-65]:/\d/.test(ch)?ch:"").filter(Boolean)}
+/* Mélange sans modifier l'original ; « rnd » est passé en paramètre pour les tests. */
+function shuffled(a,rnd){const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.floor((rnd||Math.random)()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r}

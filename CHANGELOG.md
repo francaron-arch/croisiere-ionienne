@@ -4,6 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.14.3
 
+## 1.21.0 · 23/12
+- Infos : un onglet Sécurité, utilisable sans réseau : fiches réflexes, règles du bord, VHF avec des exemples à lire (appel au port, MAYDAY, PAN PAN, SÉCURITÉ) et un jeu « Brevet du mousse ».
+- Le skipper remplit la fiche du bateau (indicatif, MMSI, emplacement du matériel) ; les exemples la reprennent.
+
 ## 1.20.1 · 23/12
 - Eau douce : le bateau emporte bien 600 L, les conseils sont à jour.
 

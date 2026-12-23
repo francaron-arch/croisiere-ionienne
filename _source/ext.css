@@ -236,3 +236,21 @@
 .ret h3{margin:0}.ret label{display:grid;gap:4px;font-weight:700;font-size:13px}.ret select{min-height:44px;font:inherit;border-radius:10px;padding:0 8px}.retm{margin:0}
 /* la colonne de boutons ne doit pas avaler les touchers sur la carte à côté d'eux */
 .mtl{pointer-events:none}.mtl>*{pointer-events:auto}
+
+/* ---------- sécurité et VHF ---------- */
+.stabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.stabs button{min-height:38px;padding:0 13px;border-radius:19px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:800;cursor:pointer}
+.stabs button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.sfic{background:var(--panel);border-radius:14px;margin:0 0 8px;padding:0 13px}
+.sfic summary{cursor:pointer;font:900 17px var(--fh);padding:14px 0}
+.sfic ol{margin:0 0 12px;padding-left:22px}.sfic li{margin:6px 0;line-height:1.4}.sfic p{margin:0 0 12px}
+.scan{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.scan li{display:flex;gap:12px;background:var(--panel);border-radius:12px;padding:9px 12px}.scan b{flex:none;width:34%}
+.sdit{background:var(--bg);border-radius:12px;padding:8px 11px;margin:0 0 8px}.sdit.eux{margin-left:22px;border:1.5px dashed var(--line)}
+.sdit small{display:block;color:var(--muted);font-weight:800}.sdit b{display:block;line-height:1.4}.sdit span{display:block;color:var(--muted);font-size:13.5px;margin-top:3px}
+.salpha{display:flex;flex-wrap:wrap;gap:6px}.salpha span{background:var(--panel);border-radius:9px;padding:5px 9px}
+.sgame,.schoix{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:0 0 8px;padding:8px 13px;border:1.5px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.sgame i{margin-left:auto;font-style:normal;color:var(--muted)}.sgame.ok{border-color:var(--turq)}
+.schoix:disabled{opacity:.55;border-color:var(--turq)}
+.sbrevet{font:900 22px var(--fh);text-align:center}.slettre{font-size:30px}
+#urgP [data-open-sec]{margin:0 0 6px}

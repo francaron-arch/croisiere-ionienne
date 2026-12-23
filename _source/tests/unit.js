@@ -255,3 +255,26 @@ test('U34 « à retirer » : compté à part du 👍, équipiers partis ignorés
   assert.deepEqual(plain(C.outWho(L, 'atokos', ['lea', 'paul'])), ['lea']);
   assert.deepEqual(plain(C.outWho(L, 'kioni', ['lea'])), []);
 });
+
+/* ---------- sécurité et VHF ---------- */
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'securite.js'), 'utf8') +
+  ';Object.assign(globalThis,{cleanBoat,boatValues,fillMsg,spellOut,shuffled,SEC:{SEC_REFLEXES,SEC_REGLES,SEC_VHF_DROIT,SEC_CANAUX,SEC_MOTS,SEC_ASN,SEC_MESSAGES,BOAT_CHAMPS,SEC_QUIZ,SEC_ORDRES},ALPHA:SEC_ALPHABET})', box);
+test('U35 fiche du bateau : champs connus seulement, MMSI à 9 chiffres, défauts', () => {
+  const f = C.SEC.BOAT_CHAMPS;
+  const b = plain(C.cleanBoat([{ id: 'fiche', indicatif: ' sv1234 ', mmsi: '237 000 000', gilets: 'x'.repeat(300), pirate: 'non', radeau: 12 }], f));
+  assert.deepEqual(Object.keys(b).sort(), ['gilets', 'indicatif', 'mmsi']);
+  assert.equal(b.indicatif, 'SV1234'); assert.equal(b.mmsi, '237000000'); assert.equal(b.gilets.length, 120);
+  assert.deepEqual(plain(C.cleanBoat([{ id: 'fiche', mmsi: '1234' }, { id: 'autre', nom: 'X' }], f)), {});
+  const v = C.boatValues(b, f); assert.equal(v.nom, 'Deep Blue'); assert.equal(v.pers, '9'); assert.equal(v.radeau, '');
+});
+test('U36 VHF : messages complétés, manque visible, nom épelé', () => {
+  assert.equal(C.fillMsg('{nom}, MMSI {mmsi}.', { nom: 'Deep Blue', mmsi: '' }), 'Deep Blue, MMSI [à relever].');
+  assert.deepEqual(plain(C.spellOut('Deep Blue 2', C.ALPHA)), ['Delta', 'Echo', 'Echo', 'Papa', 'Bravo', 'Lima', 'Uniform', 'Echo', '2']);
+  assert.deepEqual(plain(C.shuffled([1, 2, 3], () => 0)), [2, 3, 1]);
+});
+test('U37 contenu sécurité : identifiants uniques, ni HTML ni tableaux imbriqués', () => {
+  for (const [nom, liste] of Object.entries(plain(C.SEC))) {
+    const ids = liste.map(x => x.id); assert.equal(new Set(ids).size, ids.length, nom);
+    assert.ok(!C.fsProblem({ liste }), nom); assert.ok(!/<[a-z\/]/i.test(JSON.stringify(liste)), nom);
+  }
+});

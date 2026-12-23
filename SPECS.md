@@ -307,6 +307,20 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ### Carnet de bord (ticket #24)
 - Chaque équipier propose une photo ou un mot pour un jour. Seul le skipper publie (les règles Firebase le font respecter).
 
+## Sécurité à bord et VHF (1.21, ticket #25)
+
+🧪 En recette, pas encore chez l'équipage.
+
+**Qui** : tout le monde lit ; le skipper remplit la fiche du bateau.
+
+- Infos, onglet « Sécurité », utilisable sans réseau. Cinq rubriques : réflexes, règles, VHF, notre bateau, jeu.
+- Les fiches d'urgence sont la première rubrique, sans passer par le jeu. Le briefing du skipper et la documentation du bateau passent avant.
+- Exemples à lire : appel au port, MAYDAY, PAN PAN, SÉCURITÉ, en anglais avec la traduction. Les situations sont inventées.
+- La fiche du bateau (nom, indicatif, MMSI, personnes à bord, place du matériel) remplit les exemples. Ce qui manque s'affiche « à relever ».
+- Les visiteurs ne voient pas la fiche du bateau.
+- « Brevet du mousse » : trois épreuves, badges gardés sur le téléphone, sans classement.
+- À vérifier à la base : certificat radio exigé en Grèce, canaux des ports, matériel.
+
 ## Escales proposées et votes (1.20, ticket #28)
 
 🧪 En recette, pas encore chez l'équipage.

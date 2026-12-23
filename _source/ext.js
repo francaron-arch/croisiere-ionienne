@@ -100,7 +100,7 @@ if(window.RECETTE&&!VIS&&!TK){TK="essai-"+rid(16);LS.set("ion27:k",TK)}
 if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get("s"))}
 let ST=null,UID=null,ME=TK?LS.get("ion27:me:"+TK):null,ISSK=TK?LS.get("ion27:sk:"+TK)==="1":false;
 const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,mode:""};
-const DATA={crew:[],bring:[],shop:[],polls:[],exp:[],ideas:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[]};
+const DATA={crew:[],bring:[],shop:[],polls:[],exp:[],ideas:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[],boat:{}};
 const crewLink=()=>location.origin+location.pathname+"#k="+TK;
 const skLink=()=>crewLink()+"&s="+SKC;
 
@@ -151,7 +151,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
   fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
   fix("days",l=>{DAYO=cleanDays(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
-  ["crew","bring","shop","polls","exp","ideas","docs","news","conf","envies","carnet","carnetp"].forEach(c=>fix(c,l=>{l=c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):okDocs(l);if(c==="crew"){schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
+  ["crew","bring","shop","polls","exp","ideas","docs","news","conf","envies","carnet","carnetp","boat"].forEach(c=>fix(c,l=>{l=c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):okDocs(l);if(c==="crew"){schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="boat")renderSec(true);if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   skInit();
   renderCrew();updDot()}
@@ -985,7 +985,7 @@ const URG=[
  {id:"taxi-ithaque",groupe:"terre",nom:"Taxi à Ithaque",tel:"+30 26740 33030",sur:false}];
 const telL=n=>'<a href="tel:'+esc(String(n).replace(/[^\d+]/g,""))+'">📞 '+esc(n)+'</a>';
 function renderUrg(){const P=$("urgP");if(!P)return;const mine=VIS?[]:DATA.docs.filter(d=>d.tel);
-  P.innerHTML='<h2>Urgences et contacts</h2><p>Touche un numéro pour appeler. La page marche sans réseau, l\'appel a besoin du téléphone. En mer, la VHF <b>canal 16</b> reste le premier réflexe.</p>'+
+  P.innerHTML='<h2>Urgences et contacts</h2><p>Touche un numéro pour appeler. La page marche sans réseau, l\'appel a besoin du téléphone. En mer, la VHF <b>canal 16</b> reste le premier réflexe.</p><button class="btn s" data-open-sec>🛟 Que faire, et quoi dire à la VHF</button>'+
     URG_GROUPES.map(g=>'<h3>'+esc(g.titre)+'</h3><ul class="urg">'+URG.filter(x=>x.groupe===g.id).map(x=>'<li><span>'+esc(x.nom)+(x.sur?'':' <em>à vérifier</em>')+'</span>'+telL(x.tel)+'</li>').join("")+'</ul>').join("")+
     (VIS?'':'<h3>Nos contacts</h3>'+(mine.length?'<ul class="urg">'+mine.map(d=>'<li><span>'+esc(d.t)+'</span>'+telL(d.tel)+'</li>').join("")+'</ul>':'<p class="hint2">Ajoute la base, le taxi ou le loueur avec leur téléphone dans « Résas & infos » (espace équipage) : ils apparaîtront ici, même hors ligne.</p>'))}
 
@@ -1013,7 +1013,81 @@ function renderSac(){const P=$("sacP");if(!P)return;const done=sacGet(),n=SAC.fi
   P.innerHTML='<h2>Mon sac</h2><p>'+n+' sur '+SAC.length+' prêts. Ta liste reste sur ce téléphone.</p>'+
     SAC_GROUPES.map(g=>'<h3>'+esc(g.titre)+'</h3><ul class="sac">'+SAC.filter(x=>x.groupe===g.id).map(x=>'<li><label><input type="checkbox" data-sac="'+x.id+'"'+(done.includes(x.id)?" checked":"")+'><span>'+esc(x.nom)+'</span></label></li>').join("")+'</ul>').join("")}
 $("sacP").addEventListener("change",e=>{const c=e.target.closest("[data-sac]");if(!c)return;const s=new Set(sacGet());if(c.checked)s.add(c.dataset.sac);else s.delete(c.dataset.sac);LS.set("ion27:sac",JSON.stringify([...s]));renderSac()});
-{const _st=setTab;setTab=function(t){_st(t);if(t==="urg")renderUrg();if(t==="sac")renderSac()}}
+{const _st=setTab;setTab=function(t){_st(t);if(t==="urg")renderUrg();if(t==="sac")renderSac();if(t==="sec")renderSec()}}
+$("urgP").addEventListener("click",e=>{if(e.target.closest("[data-open-sec]"))setTab("sec")});
+
+/* ---------- sécurité à bord et VHF ----------
+   Contenu dans securite.js. Cinq rubriques ; les fiches d'urgence sont la première, sans passer
+   par le jeu. La fiche du bateau est saisie par le skipper (collection « boat », règles
+   Firestore) et remplit les exemples de messages ; elle n'est pas publiée aux visiteurs. */
+const SEC={tab:"reflex",game:null};
+const secBadges=()=>{try{const v=JSON.parse(LS.get("ion27:brevet"));return Array.isArray(v)?v.filter(x=>typeof x==="string"):[]}catch(_){return[]}};
+const BREVETS=[{id:"quiz",nom:"Quiz du bord",icone:"❓"},{id:"ordre",nom:"Dans le bon ordre",icone:"🔢"},{id:"epeler",nom:"Alphabet radio",icone:"🔤"}];
+const sLi=a=>a.map(x=>'<li>'+esc(x)+'</li>').join("");
+const sSur=ok=>ok?'':' <em>à vérifier</em>';
+function secReflex(){return'<p class="note">Le briefing du skipper et la documentation du bateau passent avant l\'appli.</p>'+
+  SEC_REFLEXES.map(f=>'<details class="sfic" data-f="'+f.id+'"><summary>'+f.icone+' '+esc(f.titre)+'</summary><ol>'+sLi(f.etapes)+'</ol>'+(f.note?'<p><b>'+esc(f.note)+'</b></p>':'')+'</details>').join("")}
+function secRegles(){return'<div class="tips">'+SEC_REGLES.map(r=>'<div><b>'+r.icone+' '+esc(r.titre)+'</b>'+esc(r.texte)+'</div>').join("")+'</div>'}
+function secVhf(){const v=boatValues(DATA.boat,BOAT_CHAMPS),spell=w=>spellOut(w,SEC_ALPHABET).join(" · ");
+  return'<h3>Qui a le droit</h3><ul class="bl">'+sLi(SEC_VHF_DROIT.map(x=>x.texte))+'</ul>'+
+  '<h3>Canaux</h3><ul class="scan">'+SEC_CANAUX.map(c=>'<li><b>'+esc(c.canal)+'</b><span>'+esc(c.usage)+sSur(c.sur)+'</span></li>').join("")+'</ul>'+
+  '<h3>Les trois mots (dits trois fois)</h3><ul class="scan">'+SEC_MOTS.map(m=>'<li><b>'+m.mot+'</b><span>'+esc(m.quand)+'</span></li>').join("")+'</ul>'+
+  '<h3>La touche de détresse</h3><ol class="bl">'+sLi(SEC_ASN.map(x=>x.texte))+'</ol>'+
+  '<h3>Exemples à lire</h3><p class="hint2">Situations inventées, pour s\'entraîner. On appuie sur la pédale pour parler, on la lâche pour écouter.</p>'+
+  SEC_MESSAGES.map(m=>'<details class="sfic smsg" data-m="'+m.id+'"><summary>'+esc(m.titre)+'</summary><p class="hint2">'+esc(m.situation)+' <b>'+esc(m.canal)+'.</b></p>'+
+    m.lignes.map(l=>'<div class="sdit '+(l.qui==="eux"?"eux":"nous")+'"><small>'+(l.qui==="eux"?"Réponse":"Nous")+'</small><b lang="en">'+esc(fillMsg(l.dit,v))+'</b><span>'+esc(fillMsg(l.sens,v))+'</span></div>').join("")+'</details>').join("")+
+  '<h3>Épeler notre bateau</h3><p><b>'+esc(v.nom)+'</b> : '+esc(spell(v.nom))+(v.indicatif?'<br><b>'+esc(v.indicatif)+'</b> : '+esc(spell(v.indicatif)):'')+'</p>'+
+  '<h3>Alphabet radio</h3><p class="salpha">'+SEC_ALPHABET.split(" ").map(w=>'<span><b>'+w[0]+'</b>'+w.slice(1)+'</span>').join("")+'</p>'}
+function secBateau(){const v=boatValues(DATA.boat,BOAT_CHAMPS),G=[{id:"radio",titre:"Pour la radio"},{id:"materiel",titre:"Où est le matériel"}];
+  if(ISSK&&ST)return'<p class="hint2">Remplis à la base, avec le loueur. L\'équipage le voit, les exemples VHF le reprennent. Pas les visiteurs.</p><form class="frm" id="boatF">'+
+    G.map(g=>'<h3>'+g.titre+'</h3>'+BOAT_CHAMPS.filter(c=>c.groupe===g.id).map(c=>'<label>'+esc(c.nom)+'<input name="'+c.id+'" maxlength="120" value="'+esc(v[c.id])+'"'+(c.ex?' placeholder="Ex. '+esc(c.ex)+'"':'')+(c.id==="mmsi"||c.id==="pers"?' inputmode="numeric"':'')+'></label>').join("")).join("")+
+    '<div class="acts"><button class="btn">Enregistrer la fiche</button></div></form>';
+  return'<p class="hint2">Remplie par le skipper à la base.</p>'+G.map(g=>'<h3>'+g.titre+'</h3><ul class="scan">'+BOAT_CHAMPS.filter(c=>c.groupe===g.id).map(c=>'<li data-ch="'+c.id+'"><b>'+esc(c.nom)+'</b><span>'+(v[c.id]?esc(v[c.id]):'<em>à relever</em>')+'</span></li>').join("")+'</ul>').join("")}
+
+/* Jeu « Brevet du mousse » : trois épreuves, un badge chacune, gardé sur ce téléphone seulement
+   (ni classement ni score visible des autres). Une erreur ne fait que proposer de réessayer. */
+function gameStart(id){const g={id,i:0,msg:""};
+  if(id==="quiz")g.items=shuffled(SEC_QUIZ).map(q=>({q,c:shuffled([q.bon,q.faux1,q.faux2])}));
+  if(id==="ordre")g.items=SEC_ORDRES.map(o=>({o,c:shuffled(o.etapes.map((_,i)=>i)),fait:0}));
+  if(id==="epeler"){const A=SEC_ALPHABET.split(" "),nom=boatValues(DATA.boat,BOAT_CHAMPS).nom;
+    g.items=spellOut(nom,SEC_ALPHABET).filter(w=>A.includes(w)).map(w=>({l:w[0],bon:w,c:shuffled([w,...shuffled(A.filter(x=>x!==w)).slice(0,2)])}));g.nom=nom}
+  SEC.game=g;renderSec()}
+function gameNext(){const g=SEC.game;g.i++;g.msg="";
+  if(g.i>=g.items.length){const b=new Set(secBadges());b.add(g.id);LS.set("ion27:brevet",JSON.stringify([...b]));g.fini=true}}
+function gamePick(k){const g=SEC.game;if(!g||g.fini)return;const it=g.items[g.i];
+  if(g.id==="quiz"){if(it.c[k]===it.q.bon){toast("Bien vu ! "+it.q.pourquoi,4000);gameNext()}else g.msg="Pas tout à fait. "+it.q.pourquoi}
+  else if(g.id==="epeler"){if(it.c[k]===it.bon)gameNext();else g.msg="Essaie encore."}
+  else if(k===it.fait){it.fait++;g.msg="";if(it.fait===it.o.etapes.length)gameNext()}else g.msg="Pas encore : quelle étape vient avant ?";
+  renderSec()}
+function secJeu(){const g=SEC.game,done=secBadges();
+  if(!g||g.fini){const all=BREVETS.every(b=>done.includes(b.id));
+    return(g&&g.fini?'<p class="note">Épreuve réussie !</p>':'')+(all?'<p class="sbrevet">🎖️ Mousse paré !</p>':'<p class="hint2">Trois épreuves, à refaire autant que tu veux. Tes badges restent sur ton téléphone.</p>')+
+    BREVETS.map(b=>'<button class="sgame'+(done.includes(b.id)?" ok":"")+'" data-play="'+b.id+'"><span>'+b.icone+'</span><b>'+esc(b.nom)+'</b><i>'+(done.includes(b.id)?"✓ réussi":"à jouer")+'</i></button>').join("")}
+  const it=g.items[g.i],head='<button class="btn s sm" data-quit>← Les épreuves</button><p class="hint2">Exercice, rien n\'est envoyé. '+(g.i+1)+' sur '+g.items.length+'</p>';
+  const ch=(txt,k,off)=>'<button class="schoix" data-k="'+k+'"'+(off?' disabled':'')+'>'+esc(txt)+'</button>';
+  let h="";
+  if(g.id==="quiz")h='<h3>'+esc(it.q.q)+'</h3>'+it.c.map((x,k)=>ch(x,k)).join("");
+  else if(g.id==="epeler")h='<h3>Épelle « '+esc(g.nom)+' » : la lettre <span class="slettre">'+it.l+'</span></h3>'+it.c.map((x,k)=>ch(x,k)).join("");
+  else h='<h3>'+esc(it.o.titre)+' : touche les étapes dans l\'ordre</h3>'+it.c.map(k=>ch((k<it.fait?(k+1)+". ":"")+it.o.etapes[k],k,k<it.fait)).join("");
+  return head+h+(g.msg?'<p class="note" role="status">'+esc(g.msg)+'</p>':'')}
+const SEC_TABS=[{id:"reflex",nom:"Réflexes"},{id:"regles",nom:"Règles"},{id:"vhf",nom:"VHF"},{id:"bateau",nom:"Notre bateau"},{id:"jeu",nom:"Jeu"}];
+/* sync : appel venu de la synchro ; on ne redessine pas un formulaire en cours de saisie. */
+function renderSec(sync){const P=$("secP");if(!P)return;
+  if(sync&&SEC.tab==="bateau"&&P.contains(document.activeElement))return;
+  const open=[...P.querySelectorAll("details[open]")].map(d=>d.dataset.f||d.dataset.m);
+  if(VIS&&SEC.tab==="bateau")SEC.tab="reflex";
+  P.innerHTML='<h2>Sécurité à bord</h2><div class="stabs">'+SEC_TABS.filter(t=>!(VIS&&t.id==="bateau")).map(t=>'<button data-sec="'+t.id+'" aria-pressed="'+(t.id===SEC.tab)+'">'+t.nom+'</button>').join("")+'</div>'+
+    ({reflex:secReflex,regles:secRegles,vhf:secVhf,bateau:secBateau,jeu:secJeu})[SEC.tab]();
+  open.forEach(id=>{const d=P.querySelector('[data-f="'+id+'"],[data-m="'+id+'"]');if(d)d.open=true})}
+$("secP").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.sec){SEC.tab=d.sec;SEC.game=null;renderSec()}
+  else if(d.play)gameStart(d.play);
+  else if("quit" in d){SEC.game=null;renderSec()}
+  else if("k" in d)gamePick(+d.k)});
+$("secP").addEventListener("submit",e=>{e.preventDefault();if(e.target.id!=="boatF"||!ISSK||!ST)return;
+  const fd=new FormData(e.target),o={};BOAT_CHAMPS.forEach(c=>o[c.id]=String(fd.get(c.id)||"").trim().slice(0,120));
+  const bad=o.mmsi&&!/^\d{9}$/.test(o.mmsi.replace(/[\s.]/g,""));if(bad){toast("Le MMSI doit avoir 9 chiffres",5000);return}
+  ST.set("boat","fiche",o);DATA.boat=cleanBoat([{id:"fiche",...o}],BOAT_CHAMPS);toast("Fiche du bateau enregistrée")});
 
 /* ---------- abri de la nuit ----------
    Sur les mouillages dont une source donne le secteur exposé. La prévision n'arrive qu'à une
