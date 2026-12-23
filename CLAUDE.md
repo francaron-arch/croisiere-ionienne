@@ -22,11 +22,17 @@ python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 - **nouvelle fonction** : chiffre du milieu, 1.6.1 → 1.7.0 ;
 - **refonte majeure** : premier chiffre, 1.7.0 → 2.0.0.
 
+## Méthode (validée par François le 23/12/2026)
+
+- **Évolution** (nouvelle fonction, refonte) : d'abord un plan court dans `_source/plans/` (modèle dans `_source/plans/README.md`) : but, ce qui change, ce qui pourrait casser, tests. Le montrer à François avant de coder si le changement est gros. Compléter le bilan après le push.
+- **Petit correctif** : pas de plan, mais tests et doc à jour.
+- François n'a rien à faire dans GitHub : tout passe par le fil du projet.
+
 ## Doc qui suit le code (obligatoire)
 
 Avant toute évolution, relire ce fichier et `_source/tests/TESTS.md`. Après, les mettre à jour dans le même push. Trois garde-fous le vérifient avec `_source/scripts/check_docs.py` :
 - `build_repo.py` affiche un avertissement si la doc est en retard ;
-- le hook Claude Code `.claude/settings.json` **bloque tout `git push`** si la section « Fonctions » n'est pas à la version mineure de `_source/VERSION`, si un test auto manque au catalogue, si l'historique des tests n'a pas de ligne pour la version, ou si le code change sans version augmentée ni `index.html` reconstruit ;
+- le hook Claude Code `.claude/settings.json` **bloque tout `git push`** si la section « Fonctions » n'est pas à la version mineure de `_source/VERSION`, si un test auto manque au catalogue, si l'historique des tests n'a pas de ligne pour la version, si le code change sans version augmentée ni `index.html` reconstruit, ou si la version mineure change sans plan dans `_source/plans/` ;
 - GitHub Actions (`.github/workflows/checks.yml`) relance ce contrôle et toute la suite de tests à chaque push ; un échec s'affiche en rouge sur le commit (le site est publié quand même).
 
 ## Tester

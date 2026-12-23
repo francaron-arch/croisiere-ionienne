@@ -33,6 +33,9 @@ if '--push' in sys.argv:
     code = {f for f in ch if f.startswith('_source/') and re.search(r'\.(js|css|html)$', f) and not f.startswith('_source/tests/')}
     if code and '_source/VERSION' not in ch:
         err.append('Le code change (' + ', '.join(sorted(code)) + ') mais _source/VERSION n\'a pas été augmenté.')
+    base = g('show', 'origin/main:_source/VERSION').strip().split('.')
+    if len(base) == 3 and ver.split('.')[:2] != base[:2] and not any(f.startswith('_source/plans/2') for f in ch):
+        err.append(f"Nouvelle version {base[0]}.{base[1]} → {mm} : il faut un plan dans _source/plans/ (voir _source/plans/README.md).")
     if code and 'index.html' not in ch:
         err.append('Le code change mais index.html n\'a pas été reconstruit (build_repo.py).')
 
