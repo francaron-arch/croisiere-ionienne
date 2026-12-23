@@ -4,6 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.14.3
 
+## 1.18.0 · 23/12
+- Bouton 📍 : ta position sur la carte et la distance jusqu'à l'escale. Repère seulement, pas pour naviguer.
+- 👍 « Ça me tente » sur chaque escale et balade du programme.
+- Infos : un onglet Urgences et contacts, utilisable sans réseau, et une liste « Mon sac » à cocher.
+
 ## 1.16.0 · 23/12
 - Journal des versions : touche le numéro de version pour voir ce qui a changé.
 

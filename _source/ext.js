@@ -77,7 +77,7 @@ if(window.RECETTE&&!VIS&&!TK){TK="essai-"+rid(16);LS.set("ion27:k",TK)}
 if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get("s"))}
 let ST=null,UID=null,ME=TK?LS.get("ion27:me:"+TK):null,ISSK=TK?LS.get("ion27:sk:"+TK)==="1":false;
 const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,mode:""};
-const DATA={crew:[],bring:[],shop:[],polls:[],exp:[],ideas:[],docs:[],news:[],conf:[]};
+const DATA={crew:[],bring:[],shop:[],polls:[],exp:[],ideas:[],docs:[],news:[],conf:[],envies:[]};
 const crewLink=()=>location.origin+location.pathname+"#k="+TK;
 const skLink=()=>crewLink()+"&s="+SKC;
 
@@ -125,7 +125,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
   fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
   fix("days",l=>{DAYO=cleanDays(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
-  ["crew","bring","shop","polls","exp","ideas","docs","news","conf"].forEach(c=>fix(c,l=>{l=c==="ideas"?cleanIdeas(l):okDocs(l);if(c==="crew"){schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
+  ["crew","bring","shop","polls","exp","ideas","docs","news","conf","envies"].forEach(c=>fix(c,l=>{l=c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):okDocs(l);if(c==="crew"){schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   skInit();
   renderCrew();updDot()}
@@ -812,3 +812,69 @@ function schedAskMe(){if(askedMe||VIS||!TK)return;clearTimeout(amT);amT=setTimeo
   if($("whoM").classList.contains("on")||S.editing)return;askedMe=true;if(window.DBG)DBG.log("demande du prénom");openWho()},1800)}
 {const v=$("spVer");if(v)v.textContent=window.APPV||"?"}
 initStore();
+
+/* ---------- ma position sur la carte ----------
+   Le GPS n'est lu que si on touche 📍, et coupé au second toucher ou quand l'appli passe en
+   arrière-plan (batterie). La position reste en mémoire : ni stockage, ni envoi, ni journal. */
+const GPS={watch:null,pos:null,first:false};
+function gpsStop(){if(GPS.watch!=null)navigator.geolocation.clearWatch(GPS.watch);GPS.watch=null;GPS.pos=null;gpsShow();draw()}
+function gpsStart(){
+  if(!navigator.geolocation){toast("Ce téléphone ne donne pas sa position");return}
+  GPS.first=true;GPS.watch=navigator.geolocation.watchPosition(r=>{
+    GPS.pos={la:r.coords.latitude,lo:r.coords.longitude,acc:r.coords.accuracy};gpsShow();
+    /* au premier point, on cadre la carte sur soi et l'escale visée ; ensuite on laisse la main */
+    if(GPS.first){GPS.first=false;const i=gpsInfo(GPS.pos,activeStops(),S.sel);if(!i.far){S.touched=true;goV(fitPts([[GPS.pos.la,GPS.pos.lo],[BY[i.id].la,BY[i.id].lo]],2));return}}
+    draw()},
+    err=>{gpsStop();toast(err.code===1?"Position refusée : autorise-la dans les réglages du téléphone":"Position introuvable pour l'instant")},
+    {enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+  gpsShow()}
+function gpsShow(){const b=$("gpsBox"),on=GPS.watch!=null;$("gpsB").classList.toggle("on",on);$("gpsB").setAttribute("aria-pressed",String(on));b.hidden=!on;
+  if(!on)return;
+  if(!GPS.pos){b.innerHTML='<b>Recherche de ta position…</b>';return}
+  const i=gpsInfo(GPS.pos,activeStops(),S.sel);
+  b.innerHTML='<b>'+esc(i.text)+'</b><span>Position à ± '+Math.round(GPS.pos.acc||0)+' m. Repère indicatif, pas pour naviguer.</span>'}
+/* point bleu et cercle de précision, ajoutés par-dessus la carte (appelé par draw) */
+function gpsMk(toS,ppn){if(!GPS.pos)return"";if(GPS.watch!=null)gpsShow();const p=toS(GPS.pos.la,GPS.pos.lo),r=Math.min(120,(GPS.pos.acc||0)/1852*ppn);
+  return'<g class="me" pointer-events="none"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+Math.max(12,r)+'" style="fill:#1a73e8;opacity:.18"/><circle cx="'+p[0]+'" cy="'+p[1]+'" r="8" style="fill:#1a73e8;stroke:#fff;stroke-width:3"/></g>'}
+$("gpsB").onclick=()=>GPS.watch!=null?gpsStop():gpsStart();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&GPS.watch!=null)gpsStop()});
+
+/* ---------- 👍 sur le programme ---------- */
+const crewIds=()=>DATA.crew.map(m=>m.id);
+/* bloc de la fiche : bouton et prénoms. Rien pour un visiteur ni sans voyage. */
+function envyBlock(o){if(!TK||VIS)return"";const who=envyWho(DATA.envies,o.id,crewIds()),mine=!!ME&&who.includes(ME);
+  return'<div class="envy" id="envyB"><button class="btn sm'+(mine?"":" s")+'" data-envy="'+esc(o.id)+'" aria-pressed="'+mine+'">👍 Ça me tente'+(who.length?' · '+who.length:'')+'</button>'+(who.length?'<span>'+esc(who.map(mName).join(", "))+'</span>':'')+'</div>'}
+/* pastille sur les cartes du programme */
+function envyTag(id){if(!TK||VIS)return"";const n=envyWho(DATA.envies,id,crewIds()).length;return n?'<span class="envyT">👍 '+n+'</span>':''}
+function toggleEnvy(id){needMe(()=>{const cur=(DATA.envies.find(d=>d.id===ME)||{}).s||[];ST.set("envies",ME,{s:cur.includes(id)?cur.filter(x=>x!==id):cur.concat(id)})})}
+/* on ne redessine que ce qui montre les 👍, pour ne pas faire sauter la fiche ou la liste */
+function envyRefresh(){const b=$("envyB");if(b&&S.sheetId&&BY[S.sheetId])b.outerHTML=envyBlock(BY[S.sheetId]);
+  [...cardsEl.children].forEach((el,i)=>{const it=S.list[i];if(!it||it.k!=="st")return;const t=el.querySelector(".envyT");if(t)t.remove();const im=el.querySelector(".im");if(im)im.insertAdjacentHTML("beforeend",envyTag(it.id))})}
+$("shB").addEventListener("click",e=>{const b=e.target.closest("[data-envy]");if(b)toggleEnvy(b.dataset.envy)});
+
+/* ---------- urgences et contacts ----------
+   Numéros publics seulement (dépôt public). « ok » : source officielle ou deux sources ;
+   sinon affiché « à vérifier ». Les contacts privés (base, taxi réservé) viennent des
+   « Résas & infos » de l'équipage, jamais du code. Relevés le 23/12/2026. */
+const URG=[
+ ["En mer",[["Urgence (Europe)","112",1],["Garde-côtes","108",1],["Police portuaire de Lefkada","+30 26450 22322",1],["Police portuaire de Nydri","+30 26450 92509",1],["Police portuaire de Vathy (Ithaque)","+30 26740 32909",1],["Police portuaire de Fiskardo","+30 26740 41400",0]]],
+ ["Santé",[["Ambulance","166",1],["Hôpital de Lefkada","+30 26450 38200",1],["Centre de santé de Meganisi","+30 26450 51304",0],["Centre de santé de Vathy (Ithaque)","+30 26740 32222",0]]],
+ ["À terre",[["Police","100",1],["Pompiers","199",1],["Taxi à Lefkada","+30 26450 21200",0],["Taxi à Ithaque","+30 26740 33030",0]]]];
+const telL=n=>'<a href="tel:'+esc(String(n).replace(/[^\d+]/g,""))+'">📞 '+esc(n)+'</a>';
+function renderUrg(){const P=$("urgP");if(!P)return;const mine=VIS?[]:DATA.docs.filter(d=>d.tel);
+  P.innerHTML='<h2>Urgences et contacts</h2><p>Touche un numéro pour appeler. La page marche sans réseau, l\'appel a besoin du téléphone. En mer, la VHF <b>canal 16</b> reste le premier réflexe.</p>'+
+    URG.map(g=>'<h3>'+g[0]+'</h3><ul class="urg">'+g[1].map(x=>'<li><span>'+esc(x[0])+(x[2]?'':' <em>à vérifier</em>')+'</span>'+telL(x[1])+'</li>').join("")+'</ul>').join("")+
+    (VIS?'':'<h3>Nos contacts</h3>'+(mine.length?'<ul class="urg">'+mine.map(d=>'<li><span>'+esc(d.t)+'</span>'+telL(d.tel)+'</li>').join("")+'</ul>':'<p class="hint2">Ajoute la base, le taxi ou le loueur avec leur téléphone dans « Résas & infos » (espace équipage) : ils apparaîtront ici, même hors ligne.</p>'))}
+
+/* ---------- mon sac ----------
+   Liste personnelle, gardée sur ce téléphone seulement. */
+const SAC=[["Papiers et argent",["Carte d'identité ou passeport","Carte européenne d'assurance maladie","Espèces pour les petites îles"]],
+ ["Sur le bateau",["Sac souple (pas de valise rigide)","Lampe frontale","Masque et tuba","Chaussures d'eau","Serviette de bain qui sèche vite","Crème solaire minérale","Casquette et lunettes de soleil","Un pull pour le soir","Médicaments personnels et mal de mer"]],
+ ["À terre",["Chaussures de marche","Gourde","Chargeur et batterie externe"]]];
+const sacGet=()=>{try{const v=JSON.parse(LS.get("ion27:sac"));return Array.isArray(v)?v.filter(x=>typeof x==="string"):[]}catch(_){return[]}};
+function renderSac(){const P=$("sacP");if(!P)return;const done=sacGet(),all=SAC.flatMap(g=>g[1]),n=all.filter(x=>done.includes(x)).length;
+  P.innerHTML='<h2>Mon sac</h2><p>'+n+' sur '+all.length+' prêts. Ta liste reste sur ce téléphone.</p>'+
+    SAC.map(g=>'<h3>'+esc(g[0])+'</h3><ul class="sac">'+g[1].map(x=>'<li><label><input type="checkbox" data-sac="'+esc(x)+'"'+(done.includes(x)?" checked":"")+'><span>'+esc(x)+'</span></label></li>').join("")+'</ul>').join("")}
+$("sacP").addEventListener("change",e=>{const c=e.target.closest("[data-sac]");if(!c)return;const s=new Set(sacGet());if(c.checked)s.add(c.dataset.sac);else s.delete(c.dataset.sac);LS.set("ion27:sac",JSON.stringify([...s]));renderSac()});
+{const _st=setTab;setTab=function(t){_st(t);if(t==="urg")renderUrg();if(t==="sac")renderSac()}}
+

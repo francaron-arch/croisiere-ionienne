@@ -2,7 +2,7 @@
    Sauvegarde : fonctions pures (testées par _source/tests/unit.js).
    Aucune donnée personnelle ne doit sortir de summary() : seulement des nombres.
    ===================================================================== */
-const COLLECTIONS = ['crew', 'bring', 'shop', 'polls', 'exp', 'ideas', 'docs', 'news', 'conf', 'prog', 'days'];
+const COLLECTIONS = ['crew', 'bring', 'shop', 'polls', 'exp', 'ideas', 'docs', 'news', 'conf', 'prog', 'days', 'envies'];
 const SKIPPER_ONLY = ['prog', 'days', 'news']; // écriture réservée au skipper (règles Firestore)
 const DAY = 864e5;
 

@@ -472,6 +472,56 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
   return p;
 });
 
+/* le GPS est simulé : aucune vraie position n'est lue */
+T('P6', 'Ma position : point et distance à la demande, coupé au second toucher', async () => {
+  const p = await page(); await p.ctx.overridePermissions(BASE, ['geolocation']);
+  await p.setGeolocation({ latitude: 38.50, longitude: 20.70, accuracy: 12 });
+  await open(p, { me: 'lea', db: { crew: CREW } }); await enter(p);
+  ok(!(await vis(p, '#gpsBox')) && !(await has(p, '#ov .me')), 'position montrée sans la demander');
+  await p.click('#gpsB'); await sleep(1500);
+  ok(/à vol d'oiseau/.test(await txt(p, '#gpsBox')) && /pas pour naviguer/.test(await txt(p, '#gpsBox')), await txt(p, '#gpsBox'));
+  ok(await has(p, '#ov .me'), 'pas de point sur la carte');
+  ok(!(await p.evaluate(() => JSON.stringify(localStorage).includes('38.5,'))), 'position enregistrée');
+  await shot(p, 'P6-position');
+  await p.click('#gpsB'); await sleep(300);
+  ok(!(await vis(p, '#gpsBox')) && !(await has(p, '#ov .me')), 'position encore là');
+  return p;
+});
+T('E14', '👍 sur le programme : depuis la fiche, compté, retiré, absent chez le visiteur', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, envies: { paul: { s: ['skorpios'] } } } }); await enter(p);
+  await p.click('#dayBar .dseg:nth-child(3)'); await sleep(700); await card(p);
+  ok(/· 1/.test(await txt(p, '#envyB')) && /Paul/.test(await txt(p, '#envyB')), 'avant : ' + await txt(p, '#envyB'));
+  await p.click('#envyB [data-envy]'); await sleep(500);
+  ok(/· 2/.test(await txt(p, '#envyB')) && /Léa/.test(await txt(p, '#envyB')), 'après : ' + await txt(p, '#envyB'));
+  await shot(p, 'E14-envie');
+  ok(/👍 2/.test(await p.$eval('#cards', e => e.textContent)), 'pastille absente de la carte');
+  await p.click('#envyB [data-envy]'); await sleep(500);
+  ok(/· 1/.test(await txt(p, '#envyB')), 'non retiré');
+  await open(p, { hash: 'v=vis123' }); await p.$eval('#whoM', e => e.classList.remove('on')); await enter(p); await card(p);
+  ok(!(await has(p, '#envyB')), 'un visiteur voit les 👍');
+  return p;
+});
+T('I3', 'Urgences : numéros à appeler, « à vérifier », contacts tirés des résas', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, docs: { d1: { t: 'Base de Ligia', tel: '+30 690 000 0000', by: 'lea' } } } });
+  await p.click('#goInfo'); await sleep(700); await p.click('#itabs [data-t="urg"]'); await sleep(500);
+  ok(await has(p, '#urgP a[href="tel:112"]') && await has(p, '#urgP a[href="tel:+302645022322"]'), 'numéros absents');
+  ok(/à vérifier/.test(await txt(p, '#urgP')), 'rien à vérifier signalé');
+  ok(/Base de Ligia/.test(await txt(p, '#urgP')) && await has(p, '#urgP a[href="tel:+306900000000"]'), 'contact de l\'équipage absent');
+  await noOverflow(p, 'urgences'); await shot(p, 'I3-urgences');
+  return p;
+});
+T('I4', 'Mon sac : coché, compté, retenu après rechargement', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW } });
+  await p.click('#goInfo'); await sleep(700); await p.$eval('#itabs [data-t="sac"]', e => e.click()); await sleep(400);
+  await p.$eval('#sacP [data-sac="Lampe frontale"]', e => e.click()); await sleep(200);
+  ok(/1 sur/.test(await txt(p, '#sacP')), 'compteur');
+  await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  await p.click('#goInfo'); await sleep(700); await p.$eval('#itabs [data-t="sac"]', e => e.click()); await sleep(400);
+  ok(await p.$eval('#sacP [data-sac="Lampe frontale"]', e => e.checked), 'non retenu');
+  await shot(p, 'I4-sac');
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });

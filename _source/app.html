@@ -306,10 +306,12 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
       <rect id="seaR" style="fill:var(--sea)"></rect><g id="landG"></g><g id="rtG"></g><g id="ov" class="ov"></g>
     </svg>
     <div class="mtl"><div class="scale"><span id="scaleT"></span><div id="scaleB"></div></div><button id="legB" aria-expanded="false">Légende</button><div id="legend"></div></div>
+    <div id="gpsBox" role="status" hidden></div>
     <div id="placeB" role="status"><span id="placeT"></span><button id="placeX">Annuler</button></div>
     <div class="mctl">
       <button id="zIn" aria-label="Zoomer">+</button>
       <button id="zOut" aria-label="Dézoomer">−</button>
+      <button id="gpsB" aria-label="Voir ma position" aria-pressed="false" title="Ma position">📍</button>
       <button id="ideaB" aria-label="Proposer une idée sur la carte" title="Proposer une idée">💡</button>
       <button id="zFit" aria-label="Recentrer"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
@@ -351,7 +353,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
 <aside class="panel" id="infoP" role="dialog" aria-modal="true" aria-label="Infos pratiques">
   <div class="px"><button class="hm" data-home aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg> Accueil</button><button id="inX" aria-label="Fermer les infos">✕</button></div>
   <nav class="itabs" id="itabs">
-    <button class="hmt" data-home aria-label="Revenir à l'accueil">⌂ Accueil</button><button data-t="voyage" class="on">Le voyage</button><button data-t="rythme">Mouillages &amp; ports</button><button data-t="bateau">Le bateau</button><button data-t="meteo">Météo</button><button data-t="budget" class="nvis">Budget</button><button data-t="verif">Vérifié</button><button data-t="bord">À bord</button>
+    <button class="hmt" data-home aria-label="Revenir à l'accueil">⌂ Accueil</button><button data-t="voyage" class="on">Le voyage</button><button data-t="urg">🆘 Urgences</button><button data-t="rythme">Mouillages &amp; ports</button><button data-t="bateau">Le bateau</button><button data-t="meteo">Météo</button><button data-t="budget" class="nvis">Budget</button><button data-t="verif">Vérifié</button><button data-t="bord">À bord</button><button data-t="sac">Mon sac</button>
   </nav>
 
   <section class="ipane on" data-p="voyage">
@@ -369,6 +371,9 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
     </ol>
     <div class="note">Option seulement si tout est prêt avant 19 h 30 : filer à Tranquil Bay (≈ 6 MN). Arrivée à la nuit tombée dans un mouillage bondé : on ne le recommande pas.</div>
   </section>
+
+  <section class="ipane" data-p="urg" id="urgP"></section>
+  <section class="ipane" data-p="sac" id="sacP"></section>
 
   <section class="ipane" data-p="rythme">
     <h2>Mouillages et ports</h2>
@@ -742,7 +747,7 @@ function draw(){
   const mk=st.sort((a,b)=>a.sel-b.sel).map(o=>({sel:o.sel,h:marker(o.s,o.p,o.sel,o.dim,big)})).concat(amk).sort((a,b)=>a.sel-b.sel).map(x=>x.h);
   $("ov").setAttribute("transform","translate("+v.x+" "+v.y+") scale("+k+")");
   const IM=S.flt&&S.flt!=="idea"?[]:ideaMk(toS,inV,boxes,place,lab,ppn);
-  $("ov").innerHTML=out.join("")+lab.join("")+IM.join("")+mk.join("");
+  $("ov").innerHTML=out.join("")+lab.join("")+IM.join("")+mk.join("")+gpsMk(toS,ppn);
 }
 /* légende */
 const legIc=(t,c)=>{const o={type:t,day:"dim",id:"x",name:""},r=10,f=t==="bain"?"var(--bg)":(t==="base"?NAVY:c),s=t==="bain"?c:"#fff";return'<svg viewBox="0 0 26 26">'+((t==="port"||t==="base")?'<rect x="3" y="3" width="20" height="20" rx="5" style="fill:'+f+';stroke:'+s+';stroke-width:2"/>':'<circle cx="13" cy="13" r="10" style="fill:'+f+';stroke:'+s+';stroke-width:2.4"/>')+'<path class="ico" d="'+IC[TY[t].i]+'" transform="translate(5.5 5.5) scale(.625)" style="fill:none;stroke:'+(t==="bain"?c:"#fff")+';stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"/></svg>'};
@@ -765,7 +770,7 @@ const tyBadge=o=>'<span class="ty t-'+o.type+'"><b>'+ico(TY[o.type].i)+'</b>'+es
 const longToggle=lbl=>'<button class="tg'+(S.long?" on":"")+'" data-long="1"><span class="sw"></span><span>'+esc(lbl)+'</span></button>';
 function stopCard(o,i){const c=stopCol(o),ph=img(o.ph),dl=S.top&&dayTag(o)?(/^(Lu|Ma|Me|Je|Ve|Sa|Di) ·/.test(o.when)?o.when.replace(/^\w\w/,dayTag(o).slice(0,-3)):dayTag(o)+o.when):o.when,A=isAct(o);const short=A?(o.from||"").split(/[,(]/)[0]:(o.moor||o.serv||"").split(/[.,;]/)[0];const an=A?[]:actsNear(o).filter(a=>!S.day||seqOf(eff(DAY[S.day])).includes(a.id)).length?actsNear(o):[];
   const ft=A?'<span>'+ico("walk")+' '+esc(short)+'</span>':(an.length&&!S.day?'<span>'+ico("walk")+' '+an.length+' à faire à terre</span>':'<span>'+(o.moor?ico("anchor")+" ":"")+esc(short)+'</span>');
-  return'<article class="card'+(A?" ac":"")+'" data-i="'+i+'" style="--c:'+c+'" aria-label="'+esc(o.name)+'"><div class="im">'+(ph?'<img src="'+ph+'" alt="'+esc(phm(o.ph).c)+'" decoding="async">':'<div class="noph">'+ico(TY[o.type].i)+'</div>')+tyBadge(o)+'<span class="when">'+esc(dl)+'</span>'+starB(o)+(ph&&phm(o.ph).a?'<span class="cred">© '+esc(phm(o.ph).a)+'</span>':'')+'</div><div class="bd"><h3>'+esc(o.name)+'</h3>'+(A?chips(o):'')+'<p>'+esc(o.pitch)+'</p><div class="ft">'+ft+'<button class="more" data-open="'+o.id+'">Fiche</button></div></div></article>'}
+  return'<article class="card'+(A?" ac":"")+'" data-i="'+i+'" style="--c:'+c+'" aria-label="'+esc(o.name)+'"><div class="im">'+(ph?'<img src="'+ph+'" alt="'+esc(phm(o.ph).c)+'" decoding="async">':'<div class="noph">'+ico(TY[o.type].i)+'</div>')+tyBadge(o)+envyTag(o.id)+'<span class="when">'+esc(dl)+'</span>'+starB(o)+(ph&&phm(o.ph).a?'<span class="cred">© '+esc(phm(o.ph).a)+'</span>':'')+'</div><div class="bd"><h3>'+esc(o.name)+'</h3>'+(A?chips(o):'')+'<p>'+esc(o.pitch)+'</p><div class="ft">'+ft+'<button class="more" data-open="'+o.id+'">Fiche</button></div></div></article>'}
 function ovCard(it,i){
   if(it.d==="top"){const L=mustList(),na=L.filter(id=>isAct(BY[id])).length;
     return'<article class="card ovc" data-i="'+i+'" style="--c:#d99a00"><div class="im"><img src="'+img("anogi")+'" alt="'+esc(PH.anogi.c)+'" decoding="async"><div class="ovt"><small>La sélection du skipper</small><h3>★ Les incontournables</h3></div></div><div class="bd"><div class="stats"><span>'+ico("walk")+' '+na+' à terre</span><span>'+ico("wave")+' '+(L.length-na)+' en mer</span></div><div class="must">'+L.map(id=>{const o=BY[id],dd=isAct(o)?dayOfAct(o):(o.day==="long"?(id==="agiaEfi"?"jeu":"ven"):o.day),D=DAY[dd];return'<button data-go="'+id+'" style="--c:'+(isAct(o)?OCH:stopCol(o))+'"><i></i><b>'+esc(D?D.d.slice(0,2):"")+'</b><span>'+esc(o.name)+'</span><em>'+esc(isAct(o)?(o.dur||TY[o.type].l):TY[o.type].l)+'</em></button>'}).join("")+'</div><p class="hint">Randos : chaussures fermées, 1,5 L d\'eau chacun, départ avant 9 h ou après 17 h. Les tracés sont indicatifs : suivre le balisage sur place.</p></div></article>'}
@@ -815,7 +820,7 @@ function miniMap(o){const span=o.span||3,w=400,h=230,s=w/span,bb=o.path?[(Math.m
   return'<div class="mmap"><svg viewBox="0 0 '+w+' '+h+'" aria-label="Zoom sur les environs">'+g+'</svg><div><span>'+o.la.toFixed(4)+' N, '+o.lo.toFixed(4)+' E</span><a href="'+osm(o.la,o.lo)+'" target="_blank" rel="noopener">Carte marine OpenSeaMap ↗</a></div></div>'}
 function openSheet(id,quiet){const o=BY[id];if(!o)return;S.sheetId=id;S.editing=false;EDR=null;DED=null;const c=stopCol(o),ph=img(o.ph);
   let h='<div style="--c:'+c+'"><figure class="hero2">'+(ph?'<img src="'+ph+'" alt="'+esc(phm(o.ph).c)+'"><figcaption>'+esc(phm(o.ph).c)+' · photo <a href="'+phm(o.ph).u+'" target="_blank" rel="noopener">'+esc(phm(o.ph).a)+' ↗</a></figcaption>':'<div class="im" style="position:absolute;inset:0"><div class="noph">'+ico(TY[o.type].i)+'</div></div>')+'</figure><div class="sb">'+skTop(id);
-  const A=isAct(o);h+='<div class="badges"><span class="bdg c">'+ico(TY[o.type].i)+' '+esc(TY[o.type].l)+'</span>'+(o.star?'<span class="bdg" style="background:#ffd23f;color:#3b2a00">★ Incontournable</span>':'')+(o.when?'<span class="bdg">'+esc(o.when)+'</span>':'')+(o.day==="long"?'<span class="bdg" style="color:'+LONGC+'">Option longue</span>':'')+'</div><h2 id="shT">'+esc(o.name)+'</h2><p class="lead">'+esc(o.pitch)+'</p>';
+  const A=isAct(o);h+='<div class="badges"><span class="bdg c">'+ico(TY[o.type].i)+' '+esc(TY[o.type].l)+'</span>'+(o.star?'<span class="bdg" style="background:#ffd23f;color:#3b2a00">★ Incontournable</span>':'')+(o.when?'<span class="bdg">'+esc(o.when)+'</span>':'')+(o.day==="long"?'<span class="bdg" style="color:'+LONGC+'">Option longue</span>':'')+'</div><h2 id="shT">'+esc(o.name)+'</h2><p class="lead">'+esc(o.pitch)+'</p>'+envyBlock(o);
   if(A){const f=[["Durée",o.dur],["Distance",o.dist],["Dénivelé",o.dplus],["Niveau",o.lvl]].filter(x=>x[1]);if(f.length)h+='<div class="facts">'+f.map(x=>'<div><b'+(x[0]==="Niveau"?' class="lv-'+x[1]+'"':'')+'>'+esc(x[1])+'</b><span>'+x[0]+'</span></div>').join("")+'</div>'}
   h+='<p>'+esc(o.desc)+'</p>';
   const an=A?[]:actsNear(o);if(an.length)h+='<h3 class="sec">À faire à terre</h3><div class="todo">'+an.map(a=>'<button data-open="'+a.id+'"><span class="k">'+ico(TY[a.type].i)+'</span><div><b>'+(a.star?"★ ":"")+esc(a.name)+'</b><span>'+esc([a.when,a.dur,a.lvl].filter(Boolean).join(" · "))+'</span></div></button>').join("")+'</div>';

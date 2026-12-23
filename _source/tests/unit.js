@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,distNm,gpsInfo,cleanEnvies,envyWho})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -179,3 +179,19 @@ test('U23 journal : une ligne par voyage (équipiers, éléments, dernier ajout)
   assert.match(L[1], /inconnu$/);
   assert.ok(!/cle|Paul|secret/.test(L.join()));
 });
+test('U25 position : distance à l\'escale choisie ou à la plus proche, hors zone au-delà de 60 MN', () => {
+  const stops = [{ id: 'kioni', short: 'Kioni', la: 38.4474, lo: 20.6945 }, { id: 'ligia', short: 'Ligia', la: 38.7884, lo: 20.7209 }];
+  assert.ok(Math.abs(C.distNm([38, 20], [39, 20]) - 60) < 0.2);
+  const near = C.gpsInfo({ la: 38.50, lo: 20.70 }, stops, null);
+  assert.equal(near.id, 'kioni'); assert.match(near.text, /^Kioni à 3,2 MN à vol d'oiseau, ≈ 35 min/);
+  assert.equal(C.gpsInfo({ la: 38.50, lo: 20.70 }, stops, 'ligia').id, 'ligia');
+  assert.equal(C.gpsInfo({ la: 38.4475, lo: 20.6946 }, stops, null).text, 'Tu es à Kioni.');
+  assert.equal(C.gpsInfo({ la: 48.85, lo: 2.35 }, stops, null).far, true);
+  assert.equal(C.gpsInfo({ la: 38.5, lo: 20.7 }, [], null).far, true);
+});
+test('U26 👍 : données reçues nettoyées, équipiers partis non comptés', () => {
+  const L = C.cleanEnvies([{ id: 'lea', s: ['kioni', 'kioni', '<img>', 5] }, { id: 'paul', s: 'kioni' }, { id: '<x>', s: [] }, { id: 'parti', s: ['kioni'] }]);
+  assert.deepEqual(plain(L), [{ id: 'lea', s: ['kioni'] }, { id: 'paul', s: [] }, { id: 'parti', s: ['kioni'] }]);
+  assert.deepEqual(plain(C.envyWho(L, 'kioni', ['lea', 'paul'])), ['lea']);
+});
+

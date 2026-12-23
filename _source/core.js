@@ -92,3 +92,24 @@ function latin(t){t=String(t||"");if(!/[\u0370-\u03ff\u1f00-\u1fff]/.test(t))ret
 
 /* Montant saisi à la caisse (« 12,50 », « 1 200 ») → centimes ; null si vide, nul, négatif ou illisible. */
 function parseAmount(t){const c=Math.round(parseFloat(String(t||"").replace(/\s/g,"").replace(",","."))*100);return c>0&&c<1e9?c:null}
+
+/* ---------- position GPS ----------
+   La position n'est jamais enregistrée ni envoyée : ces fonctions ne font que calculer. */
+/* distance en milles marins entre deux points [latitude, longitude] (à vol d'oiseau) */
+function distNm(a,b){const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2),y=Math.sin((b[1]-a[1])*r/2);return 2*3440.1*Math.asin(Math.sqrt(x*x+Math.cos(a[0]*r)*Math.cos(b[0]*r)*y*y))}
+/* Texte sous la carte. cible = escale choisie, sinon la plus proche des escales. Au-delà de
+   60 MN on est hors de la zone : une distance n'aurait pas de sens pour la navigation. */
+function gpsInfo(pos,stops,selId){const here=[pos.la,pos.lo],L=stops.map(o=>({o,d:distNm(here,[o.la,o.lo])})).sort((a,b)=>a.d-b.d);
+  if(!L.length||L[0].d>60)return{far:true,text:"Tu es loin de la zone de la croisière."};
+  const t=L.find(x=>x.o.id===selId)||L[0],nom=t.o.short||t.o.name;
+  if(t.d<0.15)return{far:false,id:t.o.id,text:"Tu es à "+nom+"."};
+  const min=Math.round(t.d/5.5*60/5)*5,dur=min<5?"moins de 5 min":min<60?"≈ "+min+" min":"≈ "+Math.floor(min/60)+" h"+(min%60?" "+String(min%60).padStart(2,"0"):"");
+  return{far:false,id:t.o.id,text:nom+" à "+t.d.toFixed(1).replace(".",",")+" MN à vol d'oiseau, "+dur+" à 5,5 nœuds"}}
+
+/* ---------- 👍 sur le programme ----------
+   Un document par équipier (envies/<son identifiant>) : {s:[identifiants d'escales]}. Chacun
+   n'écrit que le sien, deux personnes ne s'écrasent donc jamais. */
+function cleanEnvies(l){return okDocs(l).map(d=>({id:d.id,s:Array.from(new Set((Array.isArray(d.s)?d.s:[]).filter(okId))).slice(0,100)}))}
+/* qui veut cette escale, parmi les équipiers encore inscrits */
+function envyWho(envies,id,crewIds){return envies.filter(d=>crewIds.includes(d.id)&&d.s.includes(id)).map(d=>d.id)}
+

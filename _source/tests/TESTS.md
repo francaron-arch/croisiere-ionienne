@@ -46,6 +46,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U22 | Montant de la caisse : virgule et espaces acceptés ; vide, nul, négatif, texte refusés | unit |
 | U24 | Sauvegarde de tous les voyages : totaux seulement, aucune clé dans le résumé | unit |
 | U23 | Journal de sauvegarde : une ligne par voyage, sans clé ni contenu | unit |
+| U25 | Position : distance à l'escale choisie ou la plus proche, hors zone | unit |
+| U26 | 👍 : données reçues nettoyées, équipiers partis non comptés | unit |
 
 ## Accueil
 
@@ -69,6 +71,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | P4 | La légende filtre la carte, le bandeau « Filtre : … ✕ » retire le filtre | auto |
 | P5 | Chaque fiche a un lien Navily et un lien météo (Météo Consult, sinon Windy) | auto |
 | P6 | Liens Navily et Météo Consult : ils ouvrent la bonne page (réseau réel) | main |
+| P6 | Ma position (GPS simulé) : point et distance à la demande, rien d'enregistré, coupé au second toucher | auto |
 
 ## Infos et météo
 
@@ -95,6 +98,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E9 | Recherche d'idées : autocomplétion, nom grec translittéré, formulaire prérempli | auto |
 | E10 | Synchro entre deux téléphones (Firebase réel) : un ajout apparaît chez l'autre | main |
 | E11 | Photo d'idée : « Photos du coin » (Commons réel) et « Ma photo » depuis la galerie | main |
+| E14 | 👍 sur le programme : depuis la fiche, compté, pastille sur la carte, retiré, absent chez le visiteur | auto |
 
 ## Mode skipper
 
@@ -137,6 +141,8 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 ## Technique
 
 | Id | Vérifie | Type |
+| I3 | Urgences : numéros à appeler, « à vérifier », contacts repris des résas | auto |
+| I4 | Mon sac : coché, compté, retenu après rechargement | auto |
 |---|---|---|
 | X1 | Toucher la version : journal des versions (sans mention de recette en production), puis journal technique | auto |
 | X2 | Hors ligne après une première visite : accueil et programme s'affichent | auto |
