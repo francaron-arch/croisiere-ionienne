@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,cnPatch,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,cnPatch,expFor,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -297,6 +297,35 @@ test('U39 données d\'essai : identifiants « demo- », acceptées par les filtr
   assert.equal(C.cleanEnvies(list('envies')).length, 8);
   assert.equal(sum(C.splitExpenses(list('exp'), Object.keys(d.crew)).bal), 0);
   for (const c in d) for (const v of Object.values(d[c])) assert.equal(C.fsProblem(v) || '', '', c);
+});
+
+test('U41 caisse : une personne arrivée après ne paie pas les dépenses d\'avant', () => {
+  const since = { a: 1, b: 2, c: 50 };
+  assert.deepEqual(plain(C.splitExpenses([{ amt: 3000, payer: 'a', at: 10 }], ['a', 'b', 'c'], since).bal), { a: 1500, b: -1500, c: 0 });
+  assert.deepEqual(plain(C.splitExpenses([{ amt: 3000, payer: 'a', at: 60, for: ['a', 'b', 'c'], all: true }], ['a', 'b', 'c', 'd'], since).bal), { a: 2000, b: -1000, c: -1000, d: 0 });
+  /* un doublon retiré de l'équipage ne garde pas de part ; une liste choisie à la main ne change pas */
+  assert.deepEqual(plain(C.expFor({ for: ['a', 'x'], all: true }, ['a', 'b'], {})), ['a']);
+  assert.deepEqual(plain(C.expFor({ for: ['a', 'x'] }, ['a', 'b'], {})), ['a', 'x']);
+});
+
+test('U42 nuit remplacée : celle notée sur l\'escale redevient la nuit', () => {
+  const T = { a: 'bain', b: 'bain', s: 'bain', n: 'nuit' }, was = x => x === 'b', rep = m => x => m[x], gone = l => x => l.includes(x);
+  const back = (seqs, m, del = []) => plain(C.nightsBack(seqs, 'n', x => T[x], was, undefined, rep(m), gone(del)));
+  assert.deepEqual(back([['b', 's', 'n']], { n: 's' }), ['s']);          // nuit créée par le skipper, pas l'autre bain
+  assert.deepEqual(back([['b', 'n'], ['a']], { n: 'a' }), ['a']);        // journée changée entre-temps
+  assert.deepEqual(back([['b', 'n']], { n: 's', s: 'b' }, ['s']), ['b']); // intermédiaire supprimée
+  assert.deepEqual(back([['b', 'n']], {}), ['b']);                        // retenue avant : règle précédente
+});
+
+test('U43 escale remise : à sa place d\'origine', () => {
+  const orig = ['s', 'g', 'n', 'k'], nav = x => x !== 'k', r = (seq, id, night, asNight) => plain(C.restoreSeq(seq, id, orig, nav, night, asNight));
+  assert.deepEqual(r(['s', 'k'], 'g'), ['s', 'g', 'k']);
+  assert.deepEqual(r(['g', 'k'], 's'), ['s', 'g', 'k']);
+  assert.deepEqual(r(['s', 'g', 'k'], 'n', null, true), ['s', 'g', 'n', 'k']);
+  assert.deepEqual(r(['s', 'k', 'u'], 'n', null, true), ['s', 'k', 'u', 'n']); // la nuit reste la dernière escale
+  assert.deepEqual(r(['s', 'u'], 'g', 'u'), ['s', 'g', 'u']);      // jamais après la nuit
+  assert.deepEqual(r(['x'], 'g'), null);
+  assert.deepEqual(r(['s'], 'zz'), null);
 });
 
 test('U38 Escale supprimée : idée à retenir de nouveau, ancienne nuit rétablie', () => {

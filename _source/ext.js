@@ -310,14 +310,16 @@ function tPolls(){const L=DATA.polls.slice().sort((a,b)=>(a.closed-b.closed)||(b
     (p.opts||[]).map((o,i)=>'<button class="opt'+(mine===i?" me":"")+'" data-a="vote" data-id="'+p.id+'" data-i="'+i+'"'+(p.closed?' disabled':'')+'><i style="width:'+(tot?n[i].length/tot*100:0).toFixed(0)+'%"></i><b>'+esc(o)+'</b><span>'+(n[i].length?esc(n[i].map(mName).join(", ")):"—")+'</span><em>'+n[i].length+'</em></button>').join("")+
     (can?'<div class="pa"><button class="btn s sm" data-a="close" data-id="'+p.id+'">'+(p.closed?"Rouvrir":"Clore le vote")+'</button><button class="btn d sm" data-a="delP" data-id="'+p.id+'">Supprimer</button></div>':'')+'</div>'}).join("")||'<div class="empty">Aucun vote en cours.</div>';
   h+='<h3>Proposer un vote</h3><form class="frm" data-f="poll"><label>Question<input name="q" maxlength="120" required placeholder="Ex. Dîner de vendredi"></label><label>Choix, un par ligne<textarea name="o" rows="3" required placeholder="Poisson grillé au port&#10;Barbecue à bord"></textarea></label><button class="btn">Lancer le vote</button></form>';return h}
-function balances(){return splitExpenses(DATA.exp,members().map(m=>m.id))}
+const sinceMap=()=>Object.fromEntries(DATA.crew.map(m=>[m.id,m.at||0]));
+function balances(){return splitExpenses(DATA.exp,members().map(m=>m.id),sinceMap())}
+function expLabel(e,ms){const ids=ms.map(m=>m.id),n=expFor(e,ids,sinceMap()).length;return n>=ids.length&&ids.every(x=>expFor(e,ids,sinceMap()).includes(x))?"tout le monde":n+" pers."}
 function tExp(){const ms=members(),{bal,tot,xf}=balances(),L=DATA.exp.slice().sort((a,b)=>(b.at||0)-(a.at||0));
   let h='<h2>La caisse de bord</h2><p class="hint2">Chacun note ce qu\'il paie ; l\'appli calcule qui doit combien à qui.</p>';
   h+='<div class="sum"><div><b>'+eur(tot)+'</b><span>dépensé en tout</span></div><div><b>'+eur(ms.length?Math.round(tot/ms.length):0)+'</b><span>par personne ('+ms.length+')</span></div></div>';
   if(ms.length)h+='<div class="bal">'+ms.map(m=>{const b=bal[m.id]||0;return'<div>'+av(m.id)+'<b>'+esc(m.name)+'</b><span class="'+(b>0?"p":b<0?"n":"")+'">'+(b>0?"+ ":"")+eur(b)+'</span></div>'}).join("")+'</div>';
   if(xf.length)h+='<div class="xfer"><b>Pour être quittes</b>'+xf.map(x=>'<div>'+esc(mName(x[0]))+' → '+esc(mName(x[1]))+' : '+eur(x[2])+'</div>').join("")+'</div>';
   h+='<h3>Ajouter une dépense</h3>'+(ms.length?'<form class="frm" data-f="exp"><label>Quoi<input name="l" maxlength="60" required placeholder="Ex. Courses Ligia"></label><div class="r2"><label>Montant (€)<input name="a" inputmode="decimal" required placeholder="0,00"></label><label>Payé par<select name="p">'+ms.map(m=>'<option value="'+esc(m.id)+'"'+(m.id===ME?" selected":"")+'>'+esc(m.name)+'</option>').join("")+'</select></label></div><label>Pour qui<div class="tg2">'+ms.map(m=>'<label><input type="checkbox" name="f" value="'+esc(m.id)+'" checked>'+esc(m.name)+'</label>').join("")+'</div></label><button class="btn">Enregistrer</button></form>':'<div class="empty">Les dépenses se partagent entre les membres de l\'équipage : ajoutez d\'abord vos prénoms (Groupe › Équipage).</div>');
-  if(L.length)h+='<h3>Historique</h3><ul class="lst">'+L.map(e=>'<li><div class="tx"><b>'+esc(e.l)+' · '+eur(e.amt||0)+'</b><span>Payé par '+esc(mName(e.payer))+' · pour '+((e.for&&e.for.length)?(e.for.length===ms.length?"tout le monde":e.for.length+" pers."):"tout le monde")+' · '+new Date(e.at||0).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+'</span></div><button class="x" data-a="delE" data-id="'+e.id+'" aria-label="Supprimer">✕</button></li>').join("")+'</ul>';
+  if(L.length)h+='<h3>Historique</h3><ul class="lst">'+L.map(e=>'<li><div class="tx"><b>'+esc(e.l)+' · '+eur(e.amt||0)+'</b><span>Payé par '+esc(mName(e.payer))+' · pour '+expLabel(e,ms)+' · '+new Date(e.at||0).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+'</span></div><button class="x" data-a="delE" data-id="'+e.id+'" aria-label="Supprimer">✕</button></li>').join("")+'</ul>';
   return h}
 function installHelp(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   if(standalone)return'<h3>Appli installée ✓</h3><p class="hint2">Elle s\'ouvre depuis ton écran d\'accueil et marche sans réseau.</p>';
@@ -365,7 +367,7 @@ function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormDa
     else if(k==="shop"){const t=String(fd.get("t")||"").trim();if(t)ST.add("shop",{t,g:fd.get("g"),done:false,by:ME,at:now()})}
     else if(k==="poll"){const q=String(fd.get("q")||"").trim(),o=String(fd.get("o")||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,8);if(!q||o.length<2){toast("Il faut au moins deux choix");return}ST.add("polls",{q,opts:o,votes:{},by:ME,at:now(),closed:false})}
     else if(k==="exp"){const amt=parseAmount(fd.get("a"));if(!amt){toast("Montant invalide");return}const fo=fd.getAll("f");if(!fo.length){toast("Choisis au moins une personne");return}
-      ST.add("exp",{l:String(fd.get("l")||"").trim()||"Dépense",amt,payer:fd.get("p")||ME,for:fo.length===members().length?[]:fo,by:ME,at:now()});toast("Dépense ajoutée")}
+      ST.add("exp",{l:String(fd.get("l")||"").trim()||"Dépense",amt,payer:fd.get("p")||ME,for:fo,...(fo.length===members().length?{all:true}:{}),by:ME,at:now()});toast("Dépense ajoutée")}
     f.reset();const i=f.querySelector("input");if(i&&k!=="exp"&&k!=="poll")i.focus({preventScroll:true})})}
 async function shareLink(url,title){try{if(navigator.share){await navigator.share({title,text:title,url});return}}catch(_){return}copy(url);toast("Lien copié")}
 function copy(t){try{navigator.clipboard.writeText(t)}catch(_){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}}
@@ -410,7 +412,7 @@ function saveEditor(){const o=readEditor(),id=EDR.id||("u"+rid(8)),day=o._day;de
 function delEditor(){if(!confirm("Supprimer « "+EDR.o.name+" » du programme ?"))return;const id=EDR.id;
   /* la pause bain qui avait cédé la nuit la reprend : sinon la journée resterait sans mouillage */
   const back=nightsBack(DAYS.map(d=>seqOf(d)),id,x=>BY[x]&&BY[x].type,x=>STOPS0.some(s=>s.id===x&&s.type==="nuit")||DATA.ideas.some(i=>i.prog===x&&i.stop==="nuit"),
-    DAY[BY[id]&&BY[id].day]&&seqOf(DAY[BY[id].day]));
+    DAY[BY[id]&&BY[id].day]&&seqOf(DAY[BY[id].day]),x=>BY[x]?BY[x].rep:PROG[x]&&PROG[x].rep,x=>!!(PROG[x]&&PROG[x]._del));
   back.forEach(x=>ST.set("prog",x,{type:"nuit"},true));ST.set("prog",id,{_del:true},true);S.editing=false;EDR=null;closeSheet();toast("Spot supprimé")}
 function startPlacing(msg,cb){S.placing={cb};$("placeT").textContent=msg;$("placeB").classList.add("on");svg.classList.add("placing");closeSheetRaw()}
 function endPlacing(){S.placing=null;$("placeB").classList.remove("on");svg.classList.remove("placing")}
@@ -582,8 +584,11 @@ $("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlac
    Retour à l'accueil, installation
    ===================================================================== */
 function goHome(){if(S.editing&&!confirm("Quitter sans enregistrer tes modifications ?"))return;
+  /* depuis un panneau, l'accueil doit le couvrir tout de suite : avec le fondu, on voyait la carte un instant */
+  const sp=$("splash"),sec=$("crewP").classList.contains("on")||$("infoP").classList.contains("on");
+  if(sec){sp.style.transition="none";sp.classList.remove("off");void sp.offsetWidth;sp.style.transition=""}
   if(S.placing)endPlacing();closeSheet();closeInfo();closeCrew();$("whoM").classList.remove("on");$("instM").classList.remove("on");$("scrim").classList.remove("on");
-  $("splash").classList.remove("off");startSlides();updInst();snap()}
+  sp.classList.remove("off");startSlides();updInst();snap()}
 document.addEventListener("click",e=>{const h=e.target.closest("[data-home]");if(h){e.preventDefault();e.stopPropagation();goHome()}},true);
 const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 function updInst(){const b=$("goInst");if(b)b.hidden=isStandalone()}
@@ -985,7 +990,7 @@ function tryProg(prog,days){const P0=PROG,D0=DAYO;PROG={...PROG};DAYO={...DAYO};
    sans jamais passer après l'endroit où l'on dort. */
 function planStop(id,o,day,old){const d=DAY[day],prog={},i=DAYS.indexOf(d);let seq=seqOf(d).filter(x=>x!==id);
   const night=d.night&&BY[d.night]&&seq.includes(d.night)?d.night:null;
-  if(o.type==="nuit"){if(night&&BY[night].type==="nuit"){if(old==="rm")seq=seq.filter(x=>x!==night);else prog[night]={type:"bain"}}
+  if(o.type==="nuit"){if(night&&BY[night].type==="nuit"){if(old==="rm")seq=seq.filter(x=>x!==night);else{prog[night]={type:"bain"};prog[id]={rep:night}}}
     seq=seq.concat(id)}
   else{const navs=seq.filter(x=>NAV_T.includes(BY[x].type)),p=DAYS[i-1],start=p&&BY[p.night]?[BY[p.night].la,BY[p.night].lo]:null;
     const at=bestInsert(start,navs.map(x=>[BY[x].la,BY[x].lo]),[o.la,o.lo],night?navs.indexOf(night):navs.length);
@@ -1012,8 +1017,12 @@ function retainIdea(iid){const i=DATA.ideas.find(x=>x.id===iid);if(!i||!ISSK||!R
 function removeStop(id){const o=BY[id],ds=DAYS.filter(d=>seqOf(d).includes(id));if(!o||!ISSK||!ds.length)return;
   if(!confirm("Retirer « "+o.name+" » du programme ? Tu pourras la remettre."))return;
   ds.forEach(d=>ST.set("days",d.id,{seq:seqOf(d).filter(x=>x!==id)},true));closeSheet();toast("Escale écartée : elle est dans l'onglet Idées")}
-function restoreStop(id){const o=BY[id];if(!o||!ISSK)return;const day=PDAYS.includes(o.day)?o.day:"dim",d=DAY[day];let seq=seqOf(d).slice();
-  if(o.type==="nuit"&&!(d.night&&BY[d.night]&&BY[d.night].type==="nuit"))seq.push(id);
+function restoreStop(id){const o=BY[id];if(!o||!ISSK)return;
+  /* escale d'origine : sa journée et sa place d'origine ; sinon au plus court */
+  const home=DAYS0.find(x=>PDAYS.includes(x.id)&&(x.seq||x.stops).includes(id)),day=PDAYS.includes(o.day)?o.day:home?home.id:"dim",d=DAY[day];let seq=seqOf(d).slice();
+  const night=d.night&&BY[d.night]&&BY[d.night].type==="nuit"?d.night:null,asNight=o.type==="nuit"&&!night;
+  const was=home&&home.id===day&&restoreSeq(seq,id,home.seq||home.stops,x=>!!BY[x]&&NAV_T.includes(BY[x].type),night,asNight);
+  if(was)seq=was;else if(asNight)seq.push(id);
   else seq=planStop(id,{...o,type:"bain"},day).days[day].seq;
   ST.set("days",day,{seq},true);toast("Escale remise au programme ("+d.d+")")}
 function outList(){const L=STOPS.filter(o=>o.out);if(!L.length||VIS)return"";

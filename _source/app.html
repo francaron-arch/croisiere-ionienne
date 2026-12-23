@@ -859,7 +859,7 @@ $("shB").addEventListener("click",e=>{if(onSheetEdit(e))return;const b=e.target.
 /* Infos ou l'espace équipage ouverts depuis l'accueil (« info » / « crew ») : les fermer y ramène.
    Toute autre ouverture, ou une fermeture faite par l'appli (vers une fiche, la carte), l'oublie. */
 let FROMHOME=null;
-function userClose(which){const back=FROMHOME===which;if(which==="crew")closeCrew();else closeInfo();if(back)goHome()}
+function userClose(which){if(FROMHOME===which)goHome();else if(which==="crew")closeCrew();else closeInfo()}
 function openInfo(tab){FROMHOME=null;if(tab)setTab(tab);$("infoP").classList.add("on");$("scrim").classList.add("on");setTimeout(()=>$("inX").focus({preventScroll:true}),60)}
 function closeInfo(){if(FROMHOME==="info")FROMHOME=null;$("infoP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
 /* Onglets du panneau Infos. Ne touche qu'aux panneaux de #infoP : viser toutes les .ipane vidait aussi le panneau Équipage (bug corrigé). */

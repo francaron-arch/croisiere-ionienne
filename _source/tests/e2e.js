@@ -757,6 +757,12 @@ T('E28', 'Fermer « Préparer ensemble » ou les infos ramène à l\'écran d\'o
     await press(btn); await p.keyboard.press('Escape'); ok(await home(), btn + ' puis Échap : pas revenu à l\'accueil');
     ok(!(await cls(p, panel, 'on')), 'panneau resté ouvert');
   }
+  /* pas de flash de la carte : dès la fermeture, l'accueil est opaque par-dessus le panneau */
+  for (const [btn, x] of [['#goCrew', '#crX'], ['#goInfo', '#inX']]) {
+    await press(btn);
+    const o = await p.$eval(x, e => { e.click(); const s = getComputedStyle(document.getElementById('splash')); return s.visibility + ' ' + s.opacity; });
+    ok(o === 'visible 1', 'accueil pas encore opaque à la fermeture (' + btn + ') : ' + o); await sleep(600);
+  }
   /* rechargement : l'accueil, puis depuis le programme on reste sur le programme */
   await press('#goCrew'); await p.reload({ waitUntil: 'load' }); await sleep(1500);
   ok(await home() && !(await cls(p, '#crewP', 'on')), 'après rechargement : pas l\'accueil seul');
@@ -1028,6 +1034,38 @@ T('E26', 'Escale retenue puis supprimée : la proposition redevient à retenir, 
   await p.$eval('#edF [data-a="del"]', e => e.click()); await sleep(900);
   db = await DB(p); ok(db.prog.abelike.type === 'nuit', 'retirée puis supprimée : la journée reste sans nuit');
   await crew(p, 'ideas'); ok(!/au programme ✓/.test(await txt(p, '#crB')), 'retirée puis supprimée : encore « au programme ✓ » dans la liste');
+  return p;
+});
+
+T('E30', 'La nuit remplacée redevient la nuit ; les escales remises retrouvent leur place', async () => {
+  /* le skipper avait fait de la grotte la nuit (Abelike en bain), puis on retient une autre nuit */
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, ideas: { s1: PROP }, prog: { abelike: { type: 'bain' }, grotte: { type: 'nuit' } } } }); await enter(p);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  await p.$eval('#retB [data-a="retain"]', e => e.click()); await sleep(900);
+  let db = await DB(p); const id = db.ideas.s1.prog; ok(db.prog.grotte.type === 'bain' && db.prog[id].rep === 'grotte', 'nuit remplacée non notée');
+  await p.$eval('#shB [data-edit="' + id + '"]', e => e.click()); await sleep(600);
+  await p.$eval('#edF [data-a="del"]', e => e.click()); await sleep(900);
+  db = await DB(p); ok(db.prog.grotte.type === 'nuit' && db.prog.abelike.type === 'bain', 'mauvaise nuit rétablie');
+  /* retirer deux escales d'origine, les remettre : même ordre qu'avant */
+  const q = await page(); await open(q, { sk: true, me: 'fran', db: { crew: CREW, days: { dim: { seq: ['skorpios', 'katomeri'] } } } }); await enter(q);
+  await crew(q, 'ideas');
+  for (const x of ['abelike', 'grotte']) { await q.$eval('#crB [data-a="restore"][data-id="' + x + '"]', e => e.click()); await sleep(700); await crew(q, 'ideas'); }
+  const seq = (await DB(q)).days.dim.seq; ok(seq.join() === 'skorpios,grotte,abelike,katomeri', 'ordre : ' + seq.join());
+  await p.ctx.close();
+  return q;
+});
+
+T('E31', 'Caisse : une personne ajoutée après ne paie pas les dépenses d\'avant', async () => {
+  const crewAt = { fran: { name: 'François', sk: true, at: 1 }, paul: { name: 'Paul', at: 2 }, lea: { name: 'Léa', at: Date.now() } };
+  const p = await page(); await open(p, { me: 'paul', db: { crew: crewAt, exp: { x1: { l: 'Acompte', amt: 6000, payer: 'fran', for: [], at: 100 } } } });
+  await crew(p, 'exp');
+  let t = await txt(p, '#crB'); ok(/pour 2 pers\./.test(t) && /30/.test(t), 'ancienne dépense : ' + t.slice(0, 300));
+  await p.$eval('#crB form[data-f="exp"] [name="l"]', e => e.value = 'Courses');
+  await p.$eval('#crB form[data-f="exp"] [name="a"]', e => e.value = '90');
+  await p.$eval('#crB form[data-f="exp"] .btn', e => e.click()); await sleep(500);
+  const e = Object.values((await DB(p)).exp).find(x => x.l === 'Courses');
+  ok(e.all === true && e.for.length === 3, 'personnes du moment non enregistrées : ' + JSON.stringify(e));
+  t = await txt(p, '#crB'); ok(/Courses.*pour tout le monde/.test(t), 'libellé : ' + t.slice(0, 400));
   return p;
 });
 

@@ -4,6 +4,12 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.20.4
 
+## 1.23.1 · 23/12
+- Caisse : une dépense « pour tout le monde » ne concerne que les personnes déjà inscrites quand elle est saisie.
+- Supprimer une nuit retenue rétablit bien celle qu'elle remplaçait.
+- Une escale écartée puis remise retrouve sa place dans la journée.
+- Fermer « Préparer ensemble » ou les infos ne montre plus la carte un instant avant l'accueil.
+
 ## 1.23.0 · 23/12
 - Carnet de bord : un bouton « Modifier » corrige le jour, le mot ou la photo d'un souvenir (le skipper partout, un équipier sur sa proposition pas encore publiée).
 - Fermer « Préparer ensemble » ou les infos ouverts depuis l'accueil ramène à l'accueil.

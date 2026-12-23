@@ -26,6 +26,7 @@ function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
       else if(k==="star"||k==="_del"||k==="prop"){q[k]=v?1:0}
       else if(k==="cok"){if(Array.isArray(v))q[k]=COK.filter(x=>v.includes(x))}
       else if(k==="type"){if(NAV_T.includes(v)||ACT_T.includes(v))q[k]=v}
+      else if(k==="rep"){if(okId(v))q[k]=v} /* nuit que cette escale a remplacée */
       else if(k==="span"){if(typeof v==="number"&&v>0&&v<50)q[k]=v}
       else if(k==="path"){if(Array.isArray(v)&&v.every(a=>Array.isArray(a)&&a.length===2&&a.every(n=>typeof n==="number"&&isFinite(n))))q[k]=v}
       else if(P_STR.includes(k)&&typeof v==="string")q[k]=v}
@@ -65,8 +66,14 @@ function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFini
    [débiteur, créancier, centimes]}. Les centimes indivisibles vont aux premiers de la liste,
    pour que la somme des soldes reste exactement nulle. Les virements sont calculés en
    appariant les plus gros soldes, ce qui limite leur nombre. */
-function splitExpenses(exps,ids){const bal={};ids.forEach(id=>bal[id]=0);let tot=0;
-  (exps||[]).forEach(e=>{const amt=Math.round(e.amt||0),f=(e.for&&e.for.length?e.for:ids);if(!amt||!f.length)return;tot+=amt;bal[e.payer]=(bal[e.payer]||0)+amt;const share=Math.floor(amt/f.length);let rest=amt-share*f.length;f.forEach((id,i)=>{bal[id]=(bal[id]||0)-share-(i<rest?1:0)})});
+/* Qui partage une dépense. Liste saisie : ces personnes (« all » : tout l'équipage d'alors, sans
+   les fiches retirées depuis, comme un doublon). Ancienne dépense « pour tout le monde » sans liste :
+   les personnes déjà inscrites à sa date (since = {id:date d'arrivée}). */
+function expFor(e,ids,since){let f=Array.isArray(e.for)?e.for:[];
+  if(f.length){if(e.all)f=f.filter(x=>ids.includes(x))}else f=ids.filter(x=>!(since&&since[x]>e.at));
+  return f.length?f:ids}
+function splitExpenses(exps,ids,since){const bal={};ids.forEach(id=>bal[id]=0);let tot=0;
+  (exps||[]).forEach(e=>{const amt=Math.round(e.amt||0),f=expFor(e,ids,since);if(!amt||!f.length)return;tot+=amt;bal[e.payer]=(bal[e.payer]||0)+amt;const share=Math.floor(amt/f.length);let rest=amt-share*f.length;f.forEach((id,i)=>{bal[id]=(bal[id]||0)-share-(i<rest?1:0)})});
   const pos=Object.entries(bal).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>[...x]),neg=Object.entries(bal).filter(x=>x[1]<0).sort((a,b)=>a[1]-b[1]).map(x=>[...x]),xf=[];
   let i=0,j=0;while(i<pos.length&&j<neg.length){const m=Math.min(pos[i][1],-neg[j][1]);if(m>0)xf.push([neg[j][0],pos[i][0],m]);pos[i][1]-=m;neg[j][1]+=m;if(pos[i][1]<=0)i++;if(neg[j][1]>=0)j++}
   return{bal,tot,xf}}
@@ -227,12 +234,27 @@ const ideaInProg=(i,prog)=>!!i.prog&&!(prog&&prog[i.prog]&&prog[i.prog]._del);
    seqs : étapes de chaque journée ; home : étapes du jour de l'escale, si elle a déjà été retirée.
    Dans chaque journée qui n'aurait plus de nuit, on prend l'escale qui est aujourd'hui un bain et qui
    était une nuit à l'origine : d'abord avant la supprimée, sinon après (ordre changé à la main). */
-function nightsBack(seqs,delId,typeOf,wasNight,home){const out=[];if(typeOf(delId)!=="nuit")return out;
+function nightsBack(seqs,delId,typeOf,wasNight,home,repOf,gone){const out=[];if(typeOf(delId)!=="nuit")return out;
+  /* la nuit remplacée est notée sur l'escale (rep) ; si elle a été supprimée, on remonte à la sienne */
+  let rep=repOf&&repOf(delId);for(const vu=new Set();rep&&gone&&gone(rep)&&!vu.has(rep);rep=repOf(rep))vu.add(rep);
+  if(rep&&typeOf(rep)==="bain"&&!(gone&&gone(rep))){
+    return seqs.some(q=>q.includes(rep)&&q.some(x=>x!==delId&&typeOf(x)==="nuit"))?out:[rep]}
   const used=seqs.filter(q=>q.includes(delId));
   (used.length?used:home?[home]:[]).forEach(seq=>{if(seq.some(x=>x!==delId&&typeOf(x)==="nuit"))return;
     const at=seq.indexOf(delId),n=at<0?seq.length:at;
     const x=seq.slice(0,n).reverse().concat(seq.slice(n+1)).find(x=>typeOf(x)==="bain"&&wasNight(x));if(x)out.push(x)});
   return out}
+
+/* Remettre une escale à sa place d'origine : après l'étape qui la précédait, sinon avant celle qui
+   la suivait. orig : ordre d'origine de la journée. Une escale ne passe pas après la nuit ; une nuit
+   vient après les autres escales. Rend null si l'ordre d'origine ne dit rien (escale ajoutée). */
+function restoreSeq(seq,id,orig,isNav,night,asNight){const i=orig.indexOf(id);if(i<0)return null;
+  const s=seq.filter(x=>x!==id),prev=orig.slice(0,i).reverse().find(x=>s.includes(x)),next=orig.slice(i+1).find(x=>s.includes(x));
+  if(prev===undefined&&next===undefined)return null;
+  let at=prev!==undefined?s.indexOf(prev)+1:s.indexOf(next);
+  if(asNight){const last=s.reduce((m,x,k)=>isNav(x)?k:m,-1);at=Math.max(at,last+1)}
+  else if(isNav(id)&&night&&s.includes(night))at=Math.min(at,s.indexOf(night));
+  s.splice(at,0,id);return s}
 
 /* Où glisser le point p dans la tournée [départ, escale 1, …] pour allonger le moins possible.
    Rend la position (0 = avant la première escale). max : on n'insère pas après cette position. */
