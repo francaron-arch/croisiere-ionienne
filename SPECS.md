@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.20.3**
+État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.20.4**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -330,7 +330,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Le même bloc partout : cartes du programme, fiches d'escale et d'activité, idées et propositions.
 - Toucher l'un remplace l'autre, le retoucher annule.
 - Sur la carte : « 👍 n 👎 n » sous les repères qui ont des votes, tant que « Propositions » est affiché.
-- « Propositions » coupé : la carte ne montre que le programme validé, ni escales proposées ni idées (sauf en filtrant sur les idées dans la légende). Il est coupé au départ pendant la croisière.
+- « Propositions » coupé : la carte ne montre que le programme validé, ni escales proposées ni idées (sauf en filtrant sur les idées dans la légende). Ce qui a été validé (ajouté au programme), resto et balade compris, se voit toujours sur la vue « 7 j », carte et fiches. Il est coupé au départ pendant la croisière.
 - Les votes « à retirer » déjà enregistrés comptent comme des 👎.
 
 ### Enlever une escale

@@ -114,6 +114,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E17 | Le skipper retient une escale : aperçu des milles, programme, « à vérifier », alerte et horaires à revoir | auto |
 | E18 | Voter 👎 sur une escale, la retirer puis la remettre | auto |
 | E19 | Votes 👍 👎 réellement touchables sur petit écran (360 × 640), équipier et skipper : cartes du programme, fiches d'escale et d'activité, liste et fiche d'une proposition | auto |
+| E21 | Idée validée (resto, balade) : visible sur la vue des 7 jours, carte et fiches, même « Propositions » coupé | auto |
 | E20 | Bouton Propositions coupé : une idée qu'on vient d'ajouter disparaît aussi de la carte, puis revient | auto |
 
 ## Mode skipper
@@ -200,3 +201,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.20.2 | Bascule avec un compte Google déjà connu : rattachement du téléphone skipper (S10, B3 complété). |
 | 23/12/2026 | v1.20.3 | Idée qui restait sur la carte : E20 (en échec avant la correction) et E1x. |
 | 23/12/2026 | v1.20.3 | Copie hors ligne après « Forcer la mise à jour » (X8, en échec avant), traces du journal, correctif de connexion skipper ; toute la suite. |
+| 23/12/2026 | v1.20.4 | Validées visibles sur la vue 7 jours : E21 (en échec avant), toute la suite. |

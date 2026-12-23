@@ -734,6 +734,26 @@ T('E20', 'Bouton Propositions coupé : une idée qu\'on vient d\'ajouter dispara
   return p;
 });
 
+T('E21', 'Idée validée (resto ou balade) : visible sur la vue des 7 jours, carte et fiches, même « Propositions » coupé', async () => {
+  const idea = (t, cat, la, lo) => ({ t, stop: '', cat, la, lo, likes: {}, by: 'lea', at: 1 });
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, ideas: { s1: idea('Zeta resto', 'resto', 38.6228, 20.6845), s2: idea('Zeta balade', 'rando', 38.66, 20.76) } } }); await enter(p);
+  for (let n = 0; n < 2; n++) {
+    await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]' + (n ? '[data-id="s2"]' : '[data-id="s1"]'), e => e.click()); await sleep(900);
+    await p.$eval('#shB [data-a="ideaProg"]', e => e.click()); await sleep(900);
+    await p.$eval('#edF .acts .btn:not(.s)', e => e.click()); await sleep(900); await p.click('#shX'); await sleep(500);
+  }
+  const see = async (tag) => {
+    await p.click('#dayBar .dseg:nth-child(1)'); await sleep(900);
+    for (const name of ['Zeta resto', 'Zeta balade']) {
+      ok(await p.$$eval('#ov .mk', (L, n) => L.some(e => (e.getAttribute('aria-label') || '').includes(n)), name), tag + ' : ' + name + ' absent de la carte 7 jours');
+      ok(await has(p, '#cards .card[aria-label="' + name + '"]'), tag + ' : ' + name + ' absent des fiches 7 jours');
+    }
+  };
+  await see('juste validée'); await shot(p, 'E21-7j');
+  await p.click('#propB'); await sleep(400); await see('« Propositions » coupé');
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });

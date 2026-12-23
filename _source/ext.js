@@ -829,6 +829,12 @@ const FLT={nuit:"Mouillages de nuit",port:"Ports",bain:"Bains & pauses",base:"Ba
 S.flt=null;
 function fltStops(){return["nuit","port","bain","base"].includes(S.flt)?STOPS.filter(s=>s.type===S.flt):[]}
 function fltPoi(o){return S.flt==="act"?["rando","visite","vue"].includes(o.type):S.flt==="resto"?o.type==="resto":false}
+/* ids ajoutés au programme depuis une proposition ou une idée : ils font partie de la semaine, donc on
+   les montre aussi sur la vue « 7 j » (sinon une activité n'apparaît que dans sa journée) */
+function validated(){return new Set(DATA.ideas.map(i=>i.prog).filter(id=>id&&BY[id]))}
+/* place les activités validées parmi les escales de la semaine : après la dernière escale de leur journée */
+function withValidated(ids){const out=ids.slice(),V=validated();DAYS.forEach(d=>{const seq=seqOf(S.long?eff(d):d),add=seq.filter(x=>V.has(x)&&!out.includes(x)&&(BY[x].day!=="long"||S.long));if(!add.length)return;
+  let at=-1;seq.forEach(x=>{at=Math.max(at,out.lastIndexOf(x))});out.splice(at<0?out.length:at+1,0,...add)});return out}
 function fltPts(){if(S.flt==="idea")return DATA.ideas.filter(i=>i.la!=null&&!i.prog).map(i=>[i.la,i.lo]);return fltStops().concat(POIS.filter(fltPoi)).map(o=>[o.la,o.lo])}
 function setFlt(f){S.flt=S.flt===f?null:f;S.sel=null;
   document.querySelectorAll("#legend [data-flt]").forEach(d=>d.classList.toggle("on",d.dataset.flt===S.flt));
