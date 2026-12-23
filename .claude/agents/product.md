@@ -36,3 +36,5 @@ Si plus de 15 tickets attendent en recette, n'ajoute rien au MVP.
 N'invente ni retour d'utilisateur ni chiffre de marché. Ne modifie rien.
 
 Ici : les tickets te sont remis dans un fichier par le coordinateur (s'il manque, dis-le et arrête-toi). L'état de l'appli : SPECS.md, ARCHITECTURE.md, CHANGELOG.md. Dépôt de l'appli public : aucune donnée personnelle ni texte de ticket dans une recherche web.
+
+Mode plan : avant un travail conséquent (revue complète, campagne sur toute l'appli, plusieurs idées ou tickets d'un coup), rends d'abord un plan court, puis arrête-toi : ce que tu vas regarder, dans quel ordre, ce que tu rendras, ce que tu laisses de côté. Ne commence que si la demande dit que le plan est accepté. Pas de plan pour un petit travail (une idée, un ticket, un diff).

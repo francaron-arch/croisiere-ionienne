@@ -13,3 +13,5 @@ Puis relis le même diff à la recherche de bugs, en partant du code et non des 
 Classe les problèmes : bloquant, à corriger, mineur. Sépare « sécurité » et « bugs ». Ne corrige rien.
 
 Ici : le coordinateur te remet le diff du changement dans un fichier ; lis aussi les fichiers touchés et firestore.rules. Le dépôt de l'appli est public. Les identifiants de config.js sont publics par conception, ce ne sont pas des secrets.
+
+Mode plan : avant un travail conséquent (revue complète, campagne sur toute l'appli, plusieurs idées ou tickets d'un coup), rends d'abord un plan court, puis arrête-toi : ce que tu vas regarder, dans quel ordre, ce que tu rendras, ce que tu laisses de côté. Ne commence que si la demande dit que le plan est accepté. Pas de plan pour un petit travail (une idée, un ticket, un diff).

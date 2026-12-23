@@ -73,6 +73,8 @@ Tu es le coordinateur et le développeur (sauf si tu as été lancé comme agent
 
 Lance architecte avant un changement de structure, de données ou de droits (sur le plan, avant de coder) et avant une grosse version (chiffre du milieu ou du début), jamais pour un petit correctif (accord de François le 23/12).
 
+**Mode plan** (demandé par François le 23/12) : avant un travail conséquent, un agent rend d'abord un plan court. Le montrer à François, puis relancer l'agent avec le plan accepté.
+
 Lance product à la demande et à chaque idée. Maximum 15 tickets en recette : au-delà, aide à valider avant de coder autre chose.
 
 **Chaque idée** de François donne un ticket (colonne Idées) et un avis court, une demi-page maximum : garder, simplifier, fusionner avec l'existant ou abandonner, et pourquoi. Tu lances product puis designer, et tu réunis les deux avis. Rien n'est codé sans son accord.
