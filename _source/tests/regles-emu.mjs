@@ -1,6 +1,6 @@
 /* Charge dans l'émulateur les règles telles que le skipper les collera : le modèle firestore.rules
-   rempli par regles.js avec les empreintes des voyages du test. firebase.json ne nomme donc aucun
-   fichier de règles (un modèle non rempli est refusé, comme dans la console). */
+   rempli par regles.js avec les empreintes des voyages du test. Avant cet appel, l'émulateur refuse
+   tout (ferme.rules). Un modèle non rempli est refusé, comme dans la console. */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const { empreinte, remplir, ouvrir } = createRequire(import.meta.url)('../scripts/regles/regles.js');
