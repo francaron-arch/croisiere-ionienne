@@ -62,7 +62,9 @@ Tu es le coordinateur et le développeur (sauf si tu as été lancé comme agent
 4. Tu publies en recette avec une liste de 5 vérifications maximum.
 5. Mise en prod uniquement après un « OK prod » de François.
 
-Lance product seulement à la demande. Maximum 15 tickets en recette : au-delà, aide à valider avant de coder autre chose.
+Lance product à la demande et à chaque idée. Maximum 15 tickets en recette : au-delà, aide à valider avant de coder autre chose.
+
+**Chaque idée** de François donne un ticket (colonne Idées) et un avis court, une demi-page maximum : garder, simplifier, fusionner avec l'existant ou abandonner, et pourquoi. Tu lances product puis designer, et tu réunis les deux avis. Rien n'est codé sans son accord.
 
 Pour les agents : chaque ticket porte des « Critères » vérifiables (remis à testeur) ; securite reçoit le diff et product l'export des tickets, dans un fichier hors du dépôt. « OK prod » ne vaut que pour la version dont on parle.
 
