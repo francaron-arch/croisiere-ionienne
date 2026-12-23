@@ -123,7 +123,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
   fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
   fix("days",l=>{DAYO=cleanDays(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
-  ["crew","bring","shop","polls","exp","ideas","docs","news","conf"].forEach(c=>fix(c,l=>{l=c==="ideas"?cleanIdeas(l):okDocs(l);if(c==="crew")schedAskMe();DATA[c]=l;schedCrew();if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
+  ["crew","bring","shop","polls","exp","ideas","docs","news","conf"].forEach(c=>fix(c,l=>{l=c==="ideas"?cleanIdeas(l):okDocs(l);if(c==="crew"){schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   if(SKC&&!ISSK)claimSkipper();else if(!ISSK&&ST.isDevice)ST.isDevice().then(v=>{if(v)setSk(true)}).catch(()=>{});
   renderCrew();updDot()}
@@ -173,7 +173,7 @@ function openWho(){const ms=members();
   $("whoM").classList.add("on")}
 function setMe(id,name){ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
   const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex?ex.name:name,uids,at:ex&&ex.at||now(),...(ISSK?{sk:true}:{})},true);
-  $("whoM").classList.remove("on");toast(hello(ex?ex.name:name));const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
+  $("whoM").classList.remove("on");toast(hello(ex?ex.name:name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
 
 /* ---------- espace équipage ---------- */
 let CT=null;
@@ -591,8 +591,9 @@ function hello(n){n=String(n||"").trim();const k=n.split(/[\s-]/)[0].normalize("
 function newsSeen(){const old=+(LS.get("ion27:news:"+TK)||0);let L=[];try{L=JSON.parse(LS.get("ion27:news2:"+TK)||"[]")}catch(_){}return{old,L:Array.isArray(L)?L:[]}}
 function newsUnread(){const S=newsSeen();return newsList().filter(n=>n.at>S.old&&!S.L.includes(n.at)&&Date.now()-n.at<=30*864e5)}
 function showNews(){if(window.DBG)DBG.log("annonces",DATA.news.length,"invitation:"+!!TK);const el=$("newsS");if(!el||VIS)return;const U=newsUnread();
-  if(!U.length){el.innerHTML="";return}
-  el.innerHTML='<div class="newsc">'+U.map((n,i)=>'<div class="newsb"><b>📣 Le skipper'+(U.length>1?'<span class="newsn">'+(i+1)+'/'+U.length+'</span>':'')+'</b><p>'+esc(n.t)+'</p><button data-newsok="'+n.at+'">OK, vu</button>'+(U.length>1&&i<U.length-1?'<span class="newsh">glisse pour la suivante →</span>':'')+'</div>').join("")+'</div>'}
+  const me=ME&&DATA.crew.find(m=>m.id===ME),hb=me?'<span class="kick visb hello">👋 '+esc(hello(me.name).replace(/ !$/,""))+'</span>':'';
+  if(!U.length){el.innerHTML=hb;return}
+  el.innerHTML=hb+'<div class="newsc">'+U.map((n,i)=>'<div class="newsb"><b>📣 Le skipper'+(U.length>1?'<span class="newsn">'+(i+1)+'/'+U.length+'</span>':'')+'</b><p>'+esc(n.t)+'</p><button data-newsok="'+n.at+'">OK, vu</button>'+(U.length>1&&i<U.length-1?'<span class="newsh">glisse pour la suivante →</span>':'')+'</div>').join("")+'</div>'}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-newsok]");if(!b)return;const S=newsSeen(),keep=new Set(DATA.news.map(n=>n.at));const L=S.L.filter(a=>keep.has(a));L.push(+b.dataset.newsok);LS.set("ion27:news2:"+TK,JSON.stringify(L));showNews()});
 function newsBlock(){const L=newsList().slice(0,5);let h='';
   if(ISSK)h+='<h3>Annonce à l\'équipage</h3><p class="hint2">Ton message s\'affiche sur l\'accueil de chacun, jusqu\'à ce qu\'il le marque comme vu.</p><form class="frm" data-f="news"><textarea name="t" rows="3" maxlength="400" required placeholder="Ex. Pensez à prendre l\'assurance annulation avant le 15 mars"></textarea><div class="acts"><button class="btn">📣 Publier l\'annonce</button></div></form>';
