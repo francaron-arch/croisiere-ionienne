@@ -506,6 +506,30 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     const sw2 = await p.evaluate(() => navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL);
     ok(/:\d+\/sw\.js$/.test(sw2 || ''), 'production contrôlée par : ' + sw2);
     const cs = await p.evaluate(() => caches.keys()); ok(cs.some(k => k.startsWith('ion27rec-')) && cs.some(k => k.startsWith('ion27-') && k !== 'ion27-fonts'), 'un des caches a été supprimé : ' + cs.join(', '));
+    /* données d'essai : en recette seulement, puis retrait sans toucher au reste */
+    ok(!/demoData|data-demo/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), 'la vraie appli contient les données d\'essai');
+    const prod0 = await p.evaluate(() => localStorage.getItem('ion27db:vraiecle'));
+    await p.goto(B + '/recette/?local#k=essai2&s=codeskipper123', { waitUntil: 'load' }); await p.reload({ waitUntil: 'load' }); await sleep(2500);
+    const closeWho = async () => { if (await cls(p, '#whoM', 'on')) { await p.$eval('#whoX', e => e.click()); await sleep(500); } };
+    await closeWho(); await crew(p, 'crew'); await closeWho(); await ctab(p, 'crew');
+    /* dans la page de recette, localStorage ajoute « rec: » tout seul */
+    const db = () => p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:essai2') || '{}'));
+    const demoIds = d => Object.entries(d).flatMap(([c, o]) => Object.keys(o).filter(k => k.startsWith('demo-')).map(k => c + '/' + k));
+    const mine = d => JSON.stringify(Object.fromEntries(Object.entries(d).filter(([c]) => c !== 'meta').map(([c, o]) => [c, Object.keys(o).filter(k => !k.startsWith('demo-')).sort()]).filter(x => x[1].length)));
+    const before = mine(await db());
+    await p.$eval('#demoB [data-demo="fill"]', e => e.click()); await sleep(2500);
+    let d = await db();
+    for (const c of ['crew', 'ideas', 'envies', 'polls', 'bring', 'shop', 'exp', 'docs', 'news', 'carnet', 'carnetp']) ok(Object.keys(d[c] || {}).some(k => k.startsWith('demo-')), 'rien dans ' + c);
+    ok(Object.values(d.carnet).some(x => /^data:image\/jpeg/.test(x.img)), 'carnet sans photo');
+    for (const t of ['ideas', 'polls', 'bring', 'shop', 'exp', 'docs', 'carnet', 'crew']) { await ctab(p, t); ok(!/cet onglet a planté/.test(await txt(p, '#crB') || ''), 'onglet planté : ' + t); }
+    ok(/Alice \(essai\)/.test(await txt(p, '#crB')), 'faux équipiers absents');
+    await p.screenshot({ path: SHOTS + '/R1-essai.png' });
+    await p.$eval('#demoB [data-demo="clear"]', e => e.click()); await sleep(1200);
+    d = await db();
+    ok(!demoIds(d).length, 'restes : ' + demoIds(d).join(', '));
+    ok(mine(d) === before, 'une saisie à la main a disparu : ' + mine(d) + ' au lieu de ' + before);
+    await p.goto(B + '/index.html', { waitUntil: 'load' }); await sleep(1500);
+    ok(prod0 && await p.evaluate(() => localStorage.getItem('ion27db:vraiecle')) === prod0, 'les données de la vraie appli ont changé');
     p.errs = p.errs.filter(e => !/Failed to load|net::/i.test(e));
   } finally { srv.kill(); fs.rmSync(dir, { recursive: true, force: true }); }
   return p;

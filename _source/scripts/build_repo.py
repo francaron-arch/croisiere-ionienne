@@ -28,7 +28,8 @@ if REC:
     T=T.replace('<head>','<head>\n<script>window.RECETTE=true;document.documentElement.classList.add("isRec");(()=>{const P="rec:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script>',1)
     T=T.replace('<title>','<title>Recette · ',1).replace('<meta name="theme-color" content="#0a3b58">','<meta name="theme-color" content="#ff7a00">',1)
 chg='window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';'+('window.PRODV='+json.dumps(prodv)+';' if REC else '')
-out=T.replace('/*DATA*/','window.APPV="'+appv+'";'+chg+data).replace('/*EXTCSS*/',open(S+'/ext.css',encoding='utf-8').read()).replace('/*EXTJS*/',open(S+'/core.js',encoding='utf-8').read()+'\n'+open(S+'/ext.js',encoding='utf-8').read())
+out=T.replace('/*DATA*/','window.APPV="'+appv+'";'+chg+data).replace('/*EXTCSS*/',open(S+'/ext.css',encoding='utf-8').read()).replace('/*EXTJS*/',open(S+'/core.js',encoding='utf-8').read()+'\n'+open(S+'/ext.js',encoding='utf-8').read()
+  +('\n'+open(S+'/demo.js',encoding='utf-8').read() if REC else ''))  # données d'essai : jamais dans la vraie appli
 open(D+'/index.html','w',encoding='utf-8').write(out)
 if '--fb' in sys.argv:
     import shutil;shutil.copy(S+'/fb-entry.js',BUILD+'/fb-entry.js')

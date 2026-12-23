@@ -56,6 +56,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U32 | Insertion d'une escale : détour le plus court, jamais après la nuit | unit |
 | U33 | Propositions d'escale : type, jour, votes et « à vérifier » nettoyés | unit |
 | U34 | « À retirer » : compté à part du 👍, équipiers partis ignorés | unit |
+| U35 | Données d'essai (recette) : identifiants « demo- », acceptées par les filtres, comptes justes | unit |
 
 ## Accueil
 
@@ -159,7 +160,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 
 | Id | Vérifie | Type |
 |---|---|---|
-| R1 | Recette : bandeau orange, titre « Recette », icône orange « RECETTE », ne voit ni la clé ni l'équipage de la production, localStorage préfixé `rec:`, service worker et caches séparés dans les deux sens ; sans lien, voyage d'essai et bouton Google ; le journal signale ce qui n'est pas encore en production | auto |
+| R1 | Recette : bandeau orange, titre « Recette », icône orange « RECETTE », ne voit ni la clé ni l'équipage de la production, localStorage préfixé `rec:`, service worker et caches séparés dans les deux sens ; sans lien, voyage d'essai et bouton Google ; le journal signale ce qui n'est pas encore en production ; données d'essai : présentes en recette, absentes des fichiers de la vraie appli, « Remplir » puis « Retirer » sans reste ni perte des saisies | auto |
 | R2 | Recette sur le téléphone : ouverture de `…/croisiere-ionienne-recette/`, installation à côté de l'appli de l'équipage | main |
 
 ## Technique
@@ -206,3 +207,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.20.3 | Copie hors ligne après « Forcer la mise à jour » (X8, en échec avant), traces du journal, correctif de connexion skipper ; toute la suite. |
 | 23/12/2026 | v1.20.4 | Validées visibles sur la vue 7 jours : E21 (en échec avant), toute la suite. |
 | 23/12/2026 | v1.21.0 | 4 onglets, carnet à lire, photos HEIF : tests unitaires et toute la suite de bout en bout (dont E23 à E25). |
+| 23/12/2026 | recette | Données d'essai (recette seulement) : U35 ajouté, R1 complété. |

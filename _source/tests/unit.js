@@ -255,3 +255,18 @@ test('U34 « à retirer » : compté à part du 👍, équipiers partis ignorés
   assert.deepEqual(plain(C.outWho(L, 'atokos', ['lea', 'paul'])), ['lea']);
   assert.deepEqual(plain(C.outWho(L, 'kioni', ['lea'])), []);
 });
+
+/* ---------- données d'essai de la recette (demo.js) ---------- */
+test('U35 données d\'essai : identifiants « demo- », acceptées par les filtres, aucune escale perdue', () => {
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'demo.js'), 'utf8') + ';globalThis.demoData=demoData', box);
+  const img = 'data:image/jpeg;base64,AAAA', d = plain(C.demoData(1e12, [img]));
+  for (const c in d) for (const id in d[c]) assert.ok(id.startsWith('demo-') && C.okId(id), c + '/' + id);
+  const list = c => Object.entries(d[c]).map(([id, v]) => ({ id, ...v }));
+  const ideas = C.cleanIdeas(list('ideas'));
+  assert.equal(ideas.filter(i => i.stop && i.day && i.img === img).length, 3);
+  assert.equal(C.cleanCarnet(list('carnet')).length, list('carnet').length);
+  assert.equal(C.cleanCarnet(list('carnetp')).length, list('carnetp').length);
+  assert.equal(C.cleanEnvies(list('envies')).length, 8);
+  assert.equal(sum(C.splitExpenses(list('exp'), Object.keys(d.crew)).bal), 0);
+  for (const c in d) for (const v of Object.values(d[c])) assert.equal(C.fsProblem(v) || '', '', c);
+});

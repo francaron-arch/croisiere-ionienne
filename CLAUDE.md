@@ -80,6 +80,7 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 - Réglage GitHub Pages : source « GitHub Actions » (fait par François le 23/12).
 - Après `livraison`, `main` contient un commit de fusion du robot : faire `git pull --rebase origin main` avant de repartir.
 - La recette se reconnaît (bandeau orange, nom « Recette »), a ses données sous `trips/rec_<clé>` dans Firebase, son localStorage préfixé `rec:`, sa propre session Firebase (appli nommée « recette »), son service worker et ses caches (`ion27rec-`), son manifeste et son icône orange « RECETTE » (`_source/icons-recette/`). Elle ne publie pas la vitrine visiteur. Ouverte sans invitation, elle crée un voyage d'essai propre à l'appareil (`essai-…`), sur lequel la connexion Google rend skipper.
+- **Données d'essai** (recette seulement) : `_source/demo.js`, injecté par `build_repo.py` pour `--recette` uniquement, ajoute un bloc dans Équipage (« Remplir » / « Retirer »). Tout ce qu'il crée a un identifiant `demo-` : « Retirer » n'efface que cela. Un nouveau dossier de données partagé doit y être ajouté (et à `demoData`).
 - Le service worker reprend la nouvelle version à la réouverture de l'appli.
 
 ## Sauvegarde (depuis la v1.14, voulue par François)
