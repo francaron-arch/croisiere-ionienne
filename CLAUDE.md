@@ -4,7 +4,7 @@ Appli web installable (PWA) de la croisière en catamaran Lagoon 39, Lefkada, 21
 
 ## Structure
 
-- `ARCHITECTURE.md` : vue d'ensemble avec schémas, pour un lecteur non développeur (dépôt public : ni clé, ni code, ni prénom, ni e-mail).
+- `ARCHITECTURE.md` : architecture fonctionnelle, solution et technique (un schéma par niveau), pour un lecteur non développeur (dépôt public : ni clé, ni code, ni prénom, ni e-mail).
 - `_source/app.html` : gabarit de l'appli (HTML, CSS de base, carte, fiches, données des escales `STOPS0`, `POIS0`, `DAYS0`).
 - `_source/core.js` : fonctions pures (filtrage de sécurité des données reçues, caisse, annonces non lues, bonjour, grec → latin), sans DOM ni Firebase, testées par `_source/tests/unit.js`. Injecté juste avant `ext.js`.
 - `_source/ext.js` et `_source/ext.css` : espace équipage, mode skipper, idées, météo, lien visiteur, résas, annonces. Ce code est injecté dans `app.html` à la place de `/*EXTJS*/` et `/*EXTCSS*/`, à l'intérieur de la même fonction.

@@ -1,115 +1,183 @@
-# Comment l'appli est construite
+# Architecture de l'appli
 
-État au **23/12/2026**. Version de l'équipage : **v1.14**. Ce document explique, sans jargon, de quoi l'appli est faite. Le détail des règles de travail est dans [CLAUDE.md](CLAUDE.md).
+État au **23/12/2026**. Version de l'équipage : **v1.14.2**.
 
-✅ en service · 🧪 en essai (recette) · ⏳ prévu, pas encore en marche
+✅ en service · 🧪 en essai (recette) · ⏳ pas encore en marche
 
-## Vue d'ensemble
+1. [Fonctionnelle](#1-architecture-fonctionnelle) : à quoi sert l'appli, et pour qui
+2. [Solution](#2-architecture-solution) : de quelles briques elle est faite
+3. [Technique](#3-architecture-technique) : comment ça marche à l'intérieur
 
-```mermaid
-flowchart TD
-    Tel["📱 Téléphone<br/>l'appli, utilisable hors ligne"]
-    Pages["GitHub Pages<br/>héberge l'appli"]
-    Base[("Firebase<br/>données partagées")]
-    Ext["Services extérieurs<br/>météo, lieux, photos"]
-    Copie["GitHub privé<br/>sauvegardes ⏳"]
+---
 
-    Pages -- "envoie l'appli et ses mises à jour" --> Tel
-    Tel <-- "lit et écrit" --> Base
-    Tel -- "interroge" --> Ext
-    Base -. "copie chaque lundi ⏳" .-> Copie
-```
-
-## L'appli sur le téléphone ✅
-
-C'est une page web qu'on peut installer sur l'écran d'accueil. Il n'y a pas de serveur à nous : GitHub envoie des fichiers, et tout le reste se passe sur le téléphone.
-
-- **Hors ligne** : l'appli, les fiches, la carte et les photos sont gardées sur le téléphone. Les données d'équipage aussi (dernière copie reçue) ; les ajouts partent au retour du réseau. La météo a besoin du réseau.
-- **Mises à jour** : la nouvelle version arrive quand on rouvre l'appli avec du réseau.
-
-## Qui voit quoi
-
-| Qui | Comment il entre | Ce qu'il peut faire |
-|---|---|---|
-| Équipage | lien d'invitation | tout lire ; écrire idées, votes, caisse, courses, résas |
-| Skipper | lien skipper ✅, ou compte Google 🧪 | en plus : programme, journées, annonces, lien visiteur |
-| Visiteur | lien visiteur | regarder seulement, sans les prénoms |
-
-**Le lien d'invitation est la clé** : toute personne qui l'a peut lire et écrire les données de l'équipage. Il ne se partage qu'avec l'équipage.
-
-## Les données partagées (Firebase) ✅
+## 1. Architecture fonctionnelle
 
 ```mermaid
 flowchart LR
-    E["Équipage"] <--> V["Dossier<br/>du voyage"]
-    S["Skipper"] --> P["Programme<br/>et annonces"]
-    S --> Pub["Vitrine sans<br/>les prénoms"]
-    Pub --> Vis["Visiteur"]
+    Sk["Skipper"] --> Pil["Piloter"]
+    Eq["Équipier"] --> Dec["Découvrir"]
+    Eq --> Pre["Préparer<br/>ensemble"]
+    Eq --> Nav["Naviguer"]
+    Vis["Visiteur"] --> Dec
 ```
 
-- **Dossier du voyage** : équipage, idées, votes, qui apporte quoi, courses, caisse, résas, réglages.
-- **Programme et annonces** : lus par tout l'équipage, écrits par le skipper seul.
+### Les acteurs
 
-- Chaque appareil se connecte tout seul, sans compte à créer.
-- Les droits sont fixés par les règles de sécurité ([firestore.rules](firestore.rules)), collées à la main dans la console Firebase.
-- L'appli nettoie tout ce qu'elle reçoit avant de l'afficher.
-
-## Services extérieurs ✅
-
-| Service | Sert à |
-|---|---|
-| Open-Meteo | vent et mer dans l'onglet Météo |
-| OpenStreetMap (Photon, Nominatim) | chercher un lieu pour une idée |
-| Wikipédia et Wikimedia Commons | descriptions et photos |
-| Google Fonts | la police d'écriture |
-| Navily, Météo Consult, Windy | simples liens, ouverts à côté |
-
-La carte est dessinée par l'appli à partir de ses propres données : elle marche sans réseau.
-
-## Les trois dépôts GitHub
-
-| Dépôt | Visibilité | Contenu |
+| Acteur | Qui c'est | Ses droits |
 |---|---|---|
-| `croisiere-ionienne` ✅ | public | le code et la vraie appli |
-| `croisiere-ionienne-recette` 🧪 | public | la copie d'essai, installable à part |
-| `croisiere-ionienne-sauvegardes` ⏳ | **privé** | les copies des données |
+| Équipier | a reçu le lien d'invitation | tout lire, participer à la préparation |
+| Skipper | un équipier avec des droits en plus | modifier le programme, annoncer, inviter des visiteurs |
+| Visiteur | a reçu le lien visiteur | regarder seulement, sans les prénoms |
 
-Les dépôts publics ne contiennent ni clé d'accès au voyage ni données de l'équipage.
+### Les fonctions par domaine
 
-## La mise en ligne ✅
+| Domaine | Fonctions |
+|---|---|
+| **Découvrir** le programme | accueil en photos, carte, jour par jour, fiches des escales (mouillages et ports distingués), infos sur le voyage, le bateau et le budget |
+| **Préparer** ensemble | idées avec photos et 👍, votes, qui apporte quoi, avitaillement, caisse de bord, résas et infos, liste de l'équipage |
+| **Naviguer** | programme et carte hors ligne, météo vent et mer, liens Navily et météo marine sur les fiches |
+| **Piloter** (skipper) | modifier fiches et journées, ajouter ou retirer un spot, publier une annonce, créer ou couper le lien visiteur |
+
+### Les parcours principaux
+
+- **Rejoindre** : ouvrir le lien d'invitation → donner son prénom → participer.
+- **Proposer une escale** : chercher un lieu → publier l'idée → les autres votent 👍 → le skipper l'ajoute au programme.
+- **Partager les frais** : noter la dépense → la caisse calcule qui doit combien à qui.
+- **Prévenir l'équipage** : le skipper publie une annonce → elle s'affiche sur l'accueil → chacun touche « OK, vu ».
+- **Montrer à un proche** : le skipper crée le lien visiteur → le proche regarde, sans rien modifier.
+- **En mer** : ouvrir l'appli sans réseau → programme, carte et listes sont là.
+
+---
+
+## 2. Architecture solution
 
 ```mermaid
 flowchart TD
-    C["Changement du code"] --> Q{"Évolution<br/>ou petit correctif ?"}
-    Q -- "évolution" --> R["Recette<br/>essai sur téléphone"]
-    R -- "feu vert du skipper" --> T
-    Q -- "correctif" --> T{"Tests automatiques"}
-    T -- "réussis" --> Prod["Vraie appli"]
-    T -- "échec" --> Stop["Rien n'est publié"]
+    Pages["GitHub Pages<br/>héberge l'appli ✅"] --> Tel["📱 Appli installée<br/>sur le téléphone ✅"]
+    Tel <--> Base[("Firebase<br/>données partagées ✅")]
+    Tel <--> Ext["Services web<br/>météo, lieux, photos ✅"]
+    Base -.-> Copie["Dépôt privé<br/>sauvegardes ✅"]
 ```
 
-La recette a ses propres données, à part de celles de l'équipage, et se reconnaît à son bandeau orange.
+### Les briques
 
-## La sauvegarde ⏳
+| Brique | Rôle |
+|---|---|
+| Appli web installable | tous les écrans et les calculs, sur le téléphone |
+| GitHub Pages | distribue l'appli et ses mises à jour |
+| Firebase (base Firestore) | garde les données de l'équipage et vérifie les droits |
+| GitHub Actions | teste, met en ligne, sauvegarde |
 
-Le programme de sauvegarde et de restauration est écrit, testé et installé, mais **aucune copie des vraies données n'a encore été faite** : il manque l'accès à Firebase. Prévu : une copie chaque lundi, gardée environ un mois (au moins les 4 dernières), et une restauration à la demande.
+Il n'y a **pas de serveur à nous** : rien à administrer.
 
-## En essai et à venir
+### Les échanges
 
-- 🧪 **Connexion Google du skipper** (v1.15) : en recette seulement.
-- 🧪 **Recette dans son propre dépôt** : utilisée pour la v1.15. La version en production garde encore l'ancienne méthode (dossier `recette/`), remplacée avec la v1.15.
-- ⏳ **Accès de sauvegarde en lecture seule**, puis première copie réelle.
+| Avec | Ce qui passe |
+|---|---|
+| Firebase | données de l'équipage, dans les deux sens |
+| Open-Meteo | prévisions de vent et de mer |
+| OpenStreetMap (Photon, Nominatim) | recherche d'un lieu |
+| Wikipédia, Wikimedia Commons | descriptions et photos |
+| Google Fonts | police d'écriture |
+| Navily, Météo Consult, Windy | simples liens, ouverts à côté |
+
+### Les environnements
+
+| Environnement | Données | Usage |
+|---|---|---|
+| Production ✅ | celles de l'équipage | l'appli de tous |
+| Recette ✅ | d'essai, séparées (même projet Firebase) | essayer une évolution sur un vrai téléphone |
+| Démo ✅ | restent sur l'appareil | tests automatiques |
+
+Trois dépôts GitHub : `croisiere-ionienne` (public : code et production), `croisiere-ionienne-recette` (public : recette), `croisiere-ionienne-sauvegardes` (privé : copies des données).
+
+---
+
+## 3. Architecture technique
+
+### Le modèle de données Firebase
+
+```mermaid
+flowchart LR
+    Base[("Firestore")] --> T["trips<br/>un voyage"]
+    Base --> Pub["pub<br/>la vitrine"]
+    Base --> Sk["skippers<br/>qui publie"]
+```
+
+Les rubriques d'un voyage :
+
+| Rubrique | Contenu | Qui écrit |
+|---|---|---|
+| `crew` | prénoms et appareils de chacun | équipage |
+| `ideas` | idées, position, photo, 👍 | équipage |
+| `polls` | questions, choix, votes | équipage |
+| `bring`, `shop` | qui apporte quoi, courses par escale | équipage |
+| `exp` | dépenses en centimes, payeur, bénéficiaires | équipage |
+| `docs` | résas et infos | équipage |
+| `conf` | réglages, dont le lien visiteur | équipage |
+| `news` | annonces | skipper |
+| `prog`, `days` | **seulement les modifications** du programme | skipper |
+| `meta`, `skdev` | qui a les droits du skipper | protégé |
+
+Le programme d'origine (escales, journées, carte) est dans le code. La base ne garde que ce que le skipper change, et l'appli superpose les deux.
+
+### Authentification et droits
+
+- **Équipier** ✅ : chaque appareil se connecte tout seul à Firebase, en anonyme. Ce qui donne accès au voyage, c'est la clé contenue dans le lien d'invitation. Le prénom est déclaré, pas vérifié.
+- **Skipper** ✅ : un lien avec un code rattache l'appareil.
+- **Skipper** 🧪 : un compte Google, enregistré une seule fois comme propriétaire du voyage. Il remplace alors le code.
+- **Visiteur** ✅ : lit une copie publiée à part (la vitrine), sans les prénoms.
+- **Contrôle** : Firebase applique les règles de sécurité ([firestore.rules](firestore.rules)), collées à la main dans sa console. L'appli nettoie aussi tout ce qu'elle reçoit avant de l'afficher.
+
+### Hors ligne et synchro ✅
+
+- Un « service worker » garde l'appli et les photos sur le téléphone. La page est cherchée d'abord sur le réseau (4 secondes au plus), puis dans cette copie.
+- La base garde aussi une copie locale des données. Les ajouts faits sans réseau partent à son retour.
+- Avec du réseau, les changements des autres arrivent en direct. Si deux personnes modifient la même chose, la dernière écriture gagne.
+- La météo demande du réseau.
+
+### La chaîne de mise en ligne ✅
+
+1. Le code est dans `_source/`. Un script fabrique `index.html`, `fb.js` et `sw.js`, qu'on ne modifie pas à la main.
+2. Une évolution passe d'abord en **recette**, puis attend le feu vert du skipper. Un petit correctif va directement en livraison.
+3. La **livraison** déclenche les contrôles : documentation à jour, ESLint (erreurs de code), tests unitaires, test de sauvegarde sur un faux Firebase, tests dans un navigateur.
+4. Tout est vert : publication. Sinon rien n'est publié.
+5. CodeQL cherche à part des failles de sécurité. Il n'empêche pas la publication.
+
+### La sauvegarde ✅
+
+- **Rythme** : chaque lundi, copie de tous les voyages (hors recette) vers le dépôt privé, gardée environ un mois et au moins les 4 dernières.
+- **Accès** : un compte technique Firebase en lecture seule. Pour restaurer, on lui ajoute le droit d'écrire, le temps de l'opération.
+- **État au 23/12** : première copie des vraies données faite, lancée à la main. Le passage automatique du lundi n'a pas encore eu lieu, et la restauration n'a été essayée que sur un faux Firebase.
+
+### Les choix structurants et leurs limites
+
+| Choix | Pourquoi | Limite |
+|---|---|---|
+| Page web installable, sans magasin d'applis | un lien suffit, mise à jour sans rien faire | pas de notifications sur le téléphone pour l'instant |
+| Pas de serveur à nous | gratuit, rien à administrer | dépend de GitHub, de Firebase et de leurs quotas gratuits |
+| Un lien comme clé | aucun compte à créer | qui a le lien peut lire et écrire ; on ne retire pas l'accès à une seule personne |
+| Hors ligne d'abord | utilisable en mer | les autres ne voient les ajouts qu'au retour du réseau |
+| Photos d'idées dans la base | pas de stockage en plus à gérer | photos réduites et de taille limitée |
+| Code public | hébergement gratuit | programme et photos de l'appli visibles par tous ; aucune donnée d'équipage dans le code |
+
+---
+
+## Ce qui arrive
+
+- 🧪 **Connexion Google du skipper** (v1.15), en recette.
+- 🧪 **Recette dans son propre dépôt** : déjà utilisée pour les essais. La documentation de travail en production décrit encore l'ancienne méthode, remplacée avec la v1.15.
 
 ## Où est le code
 
 | Fichier | Rôle |
 |---|---|
-| `_source/app.html` | la page : écrans, carte, fiches, programme |
-| `_source/ext.js` et `ext.css` | l'espace équipage et le mode skipper |
-| `_source/core.js` | les calculs (caisse) et le nettoyage des données reçues |
-| `_source/fb-entry.js` | le branchement à Firebase |
-| `_source/sw.js` | le fonctionnement hors ligne |
-| `_source/backup/` | la sauvegarde et la restauration |
-| `_source/tests/` | les tests ([catalogue](_source/tests/TESTS.md)) |
+| `_source/app.html` | écrans, carte, fiches, programme d'origine |
+| `_source/ext.js`, `ext.css` | équipage et mode skipper |
+| `_source/core.js` | calculs (caisse) et nettoyage des données reçues |
+| `_source/fb-entry.js` | branchement à Firebase |
+| `_source/sw.js` | hors ligne |
+| `_source/backup/` | sauvegarde et restauration |
+| `_source/tests/` | tests ([catalogue](_source/tests/TESTS.md)) |
 
-`index.html`, `fb.js` et `sw.js` à la racine sont **fabriqués** à partir de `_source/` : on ne les modifie pas à la main.
+Les règles de travail détaillées sont dans [CLAUDE.md](CLAUDE.md).
