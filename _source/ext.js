@@ -173,7 +173,7 @@ function openWho(){const ms=members();
   $("whoM").classList.add("on")}
 function setMe(id,name){ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
   const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex?ex.name:name,uids,at:ex&&ex.at||now(),...(ISSK?{sk:true}:{})},true);
-  $("whoM").classList.remove("on");toast("Salut "+(ex?ex.name:name)+" !");const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
+  $("whoM").classList.remove("on");toast(hello(ex?ex.name:name));const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
 
 /* ---------- espace équipage ---------- */
 let CT=null;
@@ -577,10 +577,17 @@ async function initVisitor(){document.documentElement.classList.add("isVis");SYN
   try{const m=await import("./fb.js");const d=await m.readPub(cfg,VK,window.FIREBASE_EMU||null);
     if(!d){toast("Ce lien visiteur n'est plus actif");return}LS.set("ion27:pub:"+VK,JSON.stringify(d));apply(d)}
   catch(e){console.warn("visiteur",e);if(!PUBV)toast("Pas de réseau : programme d'origine affiché")}}
-if(VIS){document.documentElement.classList.add("isVis");const k=$("newsS");if(k)k.innerHTML='<span class="kick visb">👀 Aperçu en lecture seule</span> '}
+function visBadge(){const k=$("newsS");if(!k)return;const n=LS.get("ion27:visname")||"";k.innerHTML=(n?'<span class="kick visb">👋 '+esc(hello(n).replace(/ !$/,""))+'</span> ':'')+'<span class="kick visb">👀 Aperçu en lecture seule</span> '}
+function openVisWho(){$("whoD").innerHTML='<h2>Bienvenue !</h2><p>Tu regardes l\'appli de notre croisière en lecture seule. Comment tu t\'appelles ?</p><form class="addf" id="visF" style="margin-bottom:6px"><input name="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form><button class="btn s sm" id="visX" style="margin-top:6px">Passer</button>';
+  $("whoM").classList.add("on");setTimeout(()=>{const i=$("whoD").querySelector("input");if(i)i.focus()},100)}
+if(VIS){document.documentElement.classList.add("isVis");visBadge();
+  document.addEventListener("submit",e=>{if(e.target.id!=="visF")return;e.preventDefault();e.stopImmediatePropagation();const n=String(new FormData(e.target).get("n")||"").trim().slice(0,24);if(!n)return;LS.set("ion27:visname",n);$("whoM").classList.remove("on");toast(hello(n));visBadge()},true);
+  document.addEventListener("click",e=>{if(e.target.id==="visX"){LS.set("ion27:visname","");LS.set("ion27:visskip","1");$("whoM").classList.remove("on")}});
+  if(!LS.get("ion27:visname")&&!LS.get("ion27:visskip"))setTimeout(openVisWho,1500)}
 
 /* ---------- annonces du skipper ---------- */
 function newsList(){return DATA.news.slice().sort((a,b)=>(b.at||0)-(a.at||0))}
+function hello(n){n=String(n||"").trim();const k=n.split(/[\s-]/)[0].normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();return k==="daniel"?"Bonjour Dada !":"Salut "+n+" !"}
 function newsSeen(){const old=+(LS.get("ion27:news:"+TK)||0);let L=[];try{L=JSON.parse(LS.get("ion27:news2:"+TK)||"[]")}catch(_){}return{old,L:Array.isArray(L)?L:[]}}
 function newsUnread(){const S=newsSeen();return newsList().filter(n=>n.at>S.old&&!S.L.includes(n.at)&&Date.now()-n.at<=30*864e5)}
 function showNews(){if(window.DBG)DBG.log("annonces",DATA.news.length,"invitation:"+!!TK);const el=$("newsS");if(!el||VIS)return;const U=newsUnread();
