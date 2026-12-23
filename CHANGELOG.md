@@ -7,29 +7,57 @@ Dans la vraie appli : 1.14.3
 ## 1.16.0 · 23/12
 - Journal des versions : touche le numéro de version pour voir ce qui a changé.
 
-## 1.15.2 · 23/12
+## 1.15 · 23/12
 - Le skipper peut se connecter avec son compte Google, après confirmation.
 - La version d'essai s'installe à côté de la vraie appli.
 
-## 1.14.3 · 23/12
-- Le même « Bonjour » pour tout le monde.
-
 ## 1.14 · 23/12
 - Les données de l'équipage sont sauvegardées chaque semaine.
+- Le même « Bonjour » pour tout le monde.
 
-## 1.12 et 1.13 · 23/12
-- Les visiteurs donnent leur prénom, et chacun voit « Bonjour » sur l'accueil.
-- Les photos de l'accueil défilent sur tous les appareils.
+## 1.13 · 23/12
 - Une version d'essai, séparée de la vraie appli.
 
-## 1.10 et 1.11 · 21/12
-- On demande à chacun de s'ajouter à l'équipage.
+## 1.12 · 23/12
+- Les visiteurs donnent leur prénom, et chacun voit « Bonjour » sur l'accueil.
+- Les photos de l'accueil défilent sur tous les appareils.
+
+## 1.11 · 21/12
 - Plusieurs annonces défilent l'une après l'autre, chacune avec « OK, vu ».
+
+## 1.10 · 21/12
+- On demande à chacun de s'ajouter à l'équipage.
 - L'accueil se lit mieux sur les petits écrans.
 
-## 1.8 et 1.9 · 20–21/12
+## 1.9 · 21/12
 - Barre des jours en haut, avec toute la semaine visible.
-- Filtres de la carte dans la légende, et fiches qui s'ouvrent d'un toucher.
 
-## 1.6 et 1.7 · 20/12
-- Numéro de version visible, et photos pour les idées.
+## 1.8 · 21/12
+- La légende filtre la carte : mouillages, ports, bains, randos, restos, idées.
+
+## 1.7 · 20/12
+- Des photos pour les idées.
+- Un toucher sur une escale ou un repère ouvre sa fiche.
+
+## 1.6 · 20/12
+- Le numéro de version apparaît dans l'appli.
+
+Les versions 1.0 à 1.5 datent d'avant la numérotation : leurs numéros ont été donnés après coup.
+
+## 1.5 · 20/12
+- Liens Météo Consult, et mises à jour automatiques de l'appli.
+
+## 1.4 · 20/12
+- Les données sont mieux protégées, et la recherche d'idées est plus simple.
+
+## 1.3 · 20/12
+- Lien visiteur, météo, liens Navily, recherche d'idées, réservations et annonces.
+
+## 1.2 · 20/12
+- L'accueil à chaque ouverture, le bouton « Installer » et la reconnexion automatique.
+
+## 1.1 · 20/12
+- Les idées de l'équipage, les étapes du voyage et la fiche du bateau.
+
+## 1.0 · 20/12
+- La carte, le programme de la semaine et les escales.
