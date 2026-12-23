@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,cnPatch,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -210,6 +210,11 @@ test('U28 abri de la nuit : vent du secteur exposé entre 18 h et 8 h, calme ou 
 test('U29 carnet : jour connu, texte limité, image sûre, entrées vides retirées, tri par jour', () => {
   const L = C.cleanCarnet([{ id: 'b', day: 'mar', text: 'x'.repeat(500), at: 2 }, { id: 'a', day: 'dim', img: 'javascript:alert(1)', text: 'ok', by: '<b>' }, { id: 'c', day: 'xxx', text: 'non' }, { id: 'd', day: 'lun' }]);
   assert.deepEqual(plain(L.map(x => x.id)), ['a', 'b']); assert.equal(L[0].img, ''); assert.equal(L[0].by, ''); assert.equal(L[1].text.length, 400);
+});
+test('U40 carnet modifié : seuls les champs changés partent, photo retirée comprise', () => {
+  const base = { day: 'dim', text: 'a', img: 'data:x' };
+  assert.deepEqual(plain(C.cnPatch(base, { ...base })), {});
+  assert.deepEqual(plain(C.cnPatch(base, { day: 'lun', text: 'a', img: '' })), { day: 'lun', img: '' });
 });
 test('U30 trajet en mer : contourne les terres, proche des trajets dessinés à la main', () => {
   const root = path.join(__dirname, '..', 'geo');

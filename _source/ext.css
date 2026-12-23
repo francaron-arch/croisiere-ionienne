@@ -242,16 +242,16 @@
 /* la colonne de boutons ne doit pas avaler les touchers sur la carte à côté d'eux */
 .mtl{pointer-events:none}.mtl>*{pointer-events:auto}
 
-/* espace équipage : ⌂ et les 4 onglets sur la rangée de la croix (tiennent à 360 px), puis les rubriques */
-#crT{flex-direction:column;gap:6px;overflow:visible;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
-#crT>div{display:flex;gap:4px}
-#crT .crg{padding-right:50px}
-#crT .crg button{flex:1 1 0;min-width:0;height:44px;padding:0;font-size:13.5px;position:relative;border-radius:22px}
-#crT .crg .hmt{flex:0 0 34px;font-size:18px}
-#crT .crg .cnt{position:absolute;top:-6px;right:-2px;margin:0;min-width:18px;height:18px;font-size:11px}
-#crT .crs button{flex:1 1 auto;min-width:0;height:34px;padding:0 6px;font-size:13px;border-width:0 0 3px;border-radius:0;color:var(--muted)}
-#crT .crs button.on{background:none;border-color:var(--accent);color:var(--ink)}
-#crT .crs button.on .cnt{background:var(--accent);color:#fff}
+/* équipage et infos : ⌂ et les 4 onglets sur la rangée de la croix (tiennent à 360 px), puis les rubriques */
+#crT,#itabs{flex-direction:column;gap:6px;overflow:visible;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+#crT>div,#itabs>div{display:flex;gap:4px}
+#crT .crg,#itabs .crg{padding-right:50px}
+#crT .crg button,#itabs .crg button{flex:1 1 0;min-width:0;height:44px;padding:0;font-size:13.5px;position:relative;border-radius:22px}
+#crT .crg .hmt,#itabs .crg .hmt{flex:0 0 34px;font-size:18px}
+#crT .crg .cnt,#itabs .crg .cnt{position:absolute;top:-6px;right:-2px;margin:0;min-width:18px;height:18px;font-size:11px}
+#crT .crs button,#itabs .crs button{flex:1 1 auto;min-width:0;height:34px;padding:0 6px;font-size:13px;border-width:0 0 3px;border-radius:0;color:var(--muted)}
+#crT .crs button.on,#itabs .crs button.on{background:none;border-color:var(--accent);color:var(--ink)}
+#crT .crs button.on .cnt,#itabs .crs button.on .cnt{background:var(--accent);color:#fff}
 /* carnet : ajout qu'on vient de faire */
 .cne.cnew{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
 /* recette : le bandeau orange ne doit pas recouvrir les onglets ni la croix */

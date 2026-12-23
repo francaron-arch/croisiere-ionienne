@@ -138,19 +138,21 @@ Articulation avec « Méthode » : le plan en 5 lignes se donne dans le fil pour
 - Seul le skipper modifie `prog`, `days`, `news`, `carnet` et `boat` : le propriétaire Google (`meta/owner`, créé une seule fois, jamais modifiable) ou, tant qu'il n'existe pas, un appareil rattaché par le code. Aucune adresse e-mail dans le dépôt ni dans les règles. Les autres collections de `trips/<clé>` sont ouvertes à l'équipage connecté.
 - Lien visiteur `#v=<clé>` : vitrine en lecture seule dans `pub/<clé>`, publiée par l'appareil du skipper.
 
-## Fonctions (v1.22)
+## Fonctions (v1.23)
 
 - **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
 - **Programme** : barre des jours en haut (largeur selon les milles, « 7 j tout », « ★ top »), cartes et repères qui ouvrent la fiche, légende qui filtre la carte.
 - **Fiches** : liens Navily et météo (Météo Consult si un point est à moins de 5,5 MN, sinon Windy).
-- **Infos** : voyage, bateau, budget, onglet Météo skipper (Open-Meteo vent et mer).
+- **Infos** : quatre onglets avec rubriques (`#itabs`, `data-ig` / `data-t`) : voyage, bateau, mer (météo Open-Meteo), sécurité.
+- **Retour** : un panneau ouvert depuis l'accueil y ramène (`FROMHOME`, `userClose`).
+- **Nom du bateau** : `[data-boat]` + `applyBoatName` (ext.js) ; nom par défaut pour les visiteurs.
 - **Équipage** : 4 onglets (Idées, Listes, Groupe, Carnet) avec rubriques ; carnet de bord lu par tout l'équipage, publié par le skipper ; prénom demandé à la première ouverture, idées (recherche Photon/Nominatim/Wikipédia, photos Commons ou galerie, 👍), votes, qui apporte quoi, avitaillement, caisse, résas & infos. Les annonces sont listées dans l'onglet Équipage, pas en tête des autres onglets.
 - **Ma position** (📍 sur la carte) : GPS lu à la demande seulement, jamais enregistré ni envoyé ; distance à vol d'oiseau (`gpsInfo`).
 - **👍 sur le programme** : sur chaque fiche ; un document `envies/<équipier>` par personne ; absent pour les visiteurs.
 - **Urgences** (Infos) : numéros publics dans `URG` (ext.js ; contenus nouveaux en données pures : une constante par sujet, identifiants stables, sans HTML ni tableaux imbriqués), « à vérifier » si une seule source non officielle ; les contacts privés viennent des résas. Jamais de numéro personnel dans le code.
-- **Sécurité** (Infos) : contenu dans `_source/securite.js` (données pures) : fiches réflexes, règles, VHF et exemples, jeu « Brevet du mousse » (badges `ion27:brevet`, sur le téléphone). Fiche du bateau `boat/fiche` saisie par le skipper, filtrée par `cleanBoat`, jamais publiée aux visiteurs.
+- **Sécurité** (Infos) : contenu dans `_source/securite.js` (données pures) : fiches réflexes, règles, VHF et exemples, jeu « Brevet du mousse » (carte dans Équipage, rubrique Équipage ; badges `ion27:brevet`, sur le téléphone). Fiche du bateau `boat/fiche` saisie par le skipper, filtrée par `cleanBoat`, jamais publiée aux visiteurs.
 - **Abri de la nuit** (fiche) : secteur exposé dans `ABRIS` (ext.js), seulement s'il est sourcé ; alerte à moins de 7 jours (`nightRisk`).
-- **Carnet de bord** (Équipage) : `carnetp` = propositions, ouvertes à l'équipage ; `carnet` = publié, écrit par le skipper seul (règles Firestore).
+- **Carnet de bord** (Équipage) : `carnetp` = propositions, ouvertes à l'équipage ; `carnet` = publié, écrit par le skipper seul (règles Firestore). Modification (`cnCanEdit`, ext.js) : skipper tout, équipier sa proposition (par l'écran) ; seuls les champs changés sont écrits (`cnPatch`).
 - **Mon sac** (Infos) : liste gardée sur le téléphone (`ion27:sac`).
 - **Escales proposées** : une idée avec un champ `stop` ; votes `likes`/`nons`, 👎 des escales et activités dans `envies.r` (un seul bloc de vote : `voteHtml`). Le skipper retient (écrit `prog` et `days`). Trajets calculés par `seaRoute` (core.js), rejoués par `routeDays` (ext.js) ; rien de calculé n'est enregistré.
 - **Skipper** : modifier fiches et journées, annonces, lien visiteur. Depuis la v1.15, connexion Google : le compte enregistré dans `trips/<clé>/meta/owner` est le seul skipper (voir `skRole` dans core.js) ; avant cet enregistrement, l'ancien lien `#s=` marche encore. Avant l'enregistrement (définitif), une confirmation affiche le compte choisi. Onglet Équipage : bouton « Se connecter avec Google », ou lien discret « Tu es le skipper ? ».

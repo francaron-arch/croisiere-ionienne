@@ -4,6 +4,13 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.20.4
 
+## 1.23.0 · 23/12
+- Carnet de bord : un bouton « Modifier » corrige le jour, le mot ou la photo d'un souvenir (le skipper partout, un équipier sur sa proposition pas encore publiée).
+- Fermer « Préparer ensemble » ou les infos ouverts depuis l'accueil ramène à l'accueil.
+- Infos : quatre onglets (Voyage, Bateau, Mer, Sécurité) avec leurs rubriques, au lieu de dix à faire glisser.
+- Le « Brevet du mousse » passe dans « Préparer ensemble » (Groupe, Équipage). Les badges gagnés restent.
+- Le nom du bateau saisi dans la fiche s'affiche aussi sur l'accueil et la page Le bateau.
+
 ## 1.22.1 · 23/12
 - Skipper : après « Supprimer ce spot » sur une escale retenue, la proposition peut être retenue à nouveau, et la nuit qu'elle remplaçait redevient la nuit.
 

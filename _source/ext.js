@@ -153,7 +153,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
   fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedCrew();schedPub()});
   fix("days",l=>{DAYO=cleanDays(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
-  ["crew","bring","shop","polls","exp","ideas","docs","news","conf","envies","carnet","carnetp","boat"].forEach(c=>fix(c,l=>{l=c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):okDocs(l);if(c==="crew"){schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="boat")renderSec(true);if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
+  ["crew","bring","shop","polls","exp","ideas","docs","news","conf","envies","carnet","carnetp","boat"].forEach(c=>fix(c,l=>{l=c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):okDocs(l);if(c==="crew"){schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   skInit();
   renderCrew();updDot()}
@@ -260,27 +260,32 @@ function setMe(id,name){ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(
    Quatre onglets (v1.22), chacun avec ses rubriques sur une seconde ligne : les huit onglets
    à la suite ne tenaient pas sur un téléphone. CT reste la rubrique affichée. */
 let CT=null;
+/* Sécurité : rubrique affichée et partie en cours. JEU : le Brevet du mousse est ouvert dans la rubrique Équipage. */
+const SEC={tab:"reflex",game:null};
+let JEU=false;
 const GROUPS={idees:["Idées",["ideas","polls"]],listes:["Listes",["bring","shop"]],groupe:["Groupe",["crew","exp","docs"]],carnet:["Carnet",["carnet"]]};
 const LASTSUB={};
 const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));
 /* Rubriques d'un onglet, dans l'ordre utile selon la période (voir tabOrder). */
 const subsOf=g=>tabOrder().filter(k=>GROUPS[g][1].includes(k));
 function groupOrder(){const p=PHASE();return p==="prep"?["idees","listes","groupe","carnet"]:p==="soon"?["groupe","listes","idees","carnet"]:p==="trip"?["listes","groupe","carnet","idees"]:["carnet","groupe","idees","listes"]}
-function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));CT=t||CT||tabOrder()[0];$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60);if(TK&&SYNC.ready&&ST&&!ME&&!$("whoM").classList.contains("on"))setTimeout(()=>needMe(()=>{}),350)}
-function closeCrew(){$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
+function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));CT=t||CT||tabOrder()[0];FROMHOME=null;JEU=false;SEC.game=null;$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60);if(TK&&SYNC.ready&&ST&&!ME&&!$("whoM").classList.contains("on"))setTimeout(()=>needMe(()=>{}),350)}
+function closeCrew(){if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
 function renderCrew(){
   const P=$("crewP");if(!P)return;
   const free=DATA.bring.filter(b=>!b.who).length,todo=DATA.shop.filter(s=>!s.done).length,toVote=ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length:DATA.polls.filter(p=>!p.closed).length;
   const nIdea=DATA.ideas.filter(i=>!ideaInProg(i,PROG)&&ME&&!(i.likes&&i.likes[ME])&&i.by!==ME).length;
   const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],shop:["Avitaillement",PHASE()==="prep"?0:todo],polls:["Votes",toVote],exp:["Caisse",0],docs:["Résas & infos",0],crew:["Équipage",0],carnet:["Carnet",ISSK?DATA.carnetp.length:0]};
   if(!CT)CT=tabOrder()[0];const cg=groupOf(CT);LASTSUB[cg]=CT;
+  if(CT!=="crew"){JEU=false;SEC.game=null}
   const cnt=n=>n?'<span class="cnt">'+n+'</span>':'',on=c=>c?' class="on" aria-current="true"':'';
   $("crT").innerHTML='<div class="crg"><button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂</button>'+
     groupOrder().map(g=>'<button data-cg="'+g+'"'+on(g===cg)+'>'+GROUPS[g][0]+cnt(GROUPS[g][1].reduce((n,k)=>n+TB[k][1],0))+'</button>').join("")+'</div>'+
     (GROUPS[cg][1].length>1?'<div class="crs">'+subsOf(cg).map(k=>'<button data-ct="'+k+'"'+on(k===CT)+'>'+TB[k][0]+cnt(TB[k][1])+'</button>').join("")+'</div>':'');
   const ae=document.activeElement,keep=ae&&ae.closest&&ae.closest("#crB")&&ae.name?{n:ae.name,f:ae.form&&ae.form.dataset.f,v:ae.value}:null;
   let h="";
-  if(!TK)h=noTrip();
+  if((!TK||!ST)&&CT==="crew")h=JEU?tCrew():(!TK?noTrip():'<h2>Connexion…</h2>'+syncLine())+jeuCard();
+  else if(!TK)h=noTrip();
   else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
   else{try{h=({ideas:tIdeas,bring:tBring,shop:tShop,polls:tPolls,exp:tExp,docs:tDocs,crew:tCrew,carnet:tCarnet})[CT]()}catch(err){console.error("onglet "+CT,err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
   if(!h)console.warn("onglet vide",CT,"TK:"+!!TK,"ST:"+!!ST,"mode:"+SYNC.mode);
@@ -317,8 +322,11 @@ function tExp(){const ms=members(),{bal,tot,xf}=balances(),L=DATA.exp.slice().so
 function installHelp(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   if(standalone)return'<h3>Appli installée ✓</h3><p class="hint2">Elle s\'ouvre depuis ton écran d\'accueil et marche sans réseau.</p>';
   return'<h3>Installer l\'appli</h3><button class="btn" data-a="install">📲 Installer sur ce téléphone</button>'+'<p class="hint2">Ouvre-la une fois avec du réseau avant de partir : ensuite tout marche hors ligne.</p>'}
-function tCrew(){const ms=members();
-  let h='<h2>L\'équipage</h2>'+syncLine();
+/* Carte « Brevet du mousse » ; les badges restent sous la même clé qu'avant (ion27:brevet). */
+const jeuCard=()=>'<button class="sgame" data-jeu="1"><span>🎖️</span><b>Brevet du mousse</b><i>'+BREVETS.filter(b=>secBadges().includes(b.id)).length+' sur '+BREVETS.length+'</i></button>';
+function tCrew(){if(JEU)return'<button class="btn s sm" data-jeu="0">← L\'équipage</button><h2>Brevet du mousse</h2>'+secJeu();
+  const ms=members();
+  let h='<h2>L\'équipage</h2>'+syncLine()+jeuCard();
   h+='<div class="lst" style="margin-bottom:10px">'+(ME&&DATA.crew.some(m=>m.id===ME)?'<li><div class="tx"><b>Tu es '+esc(mName(ME))+'</b><span>Sur cet appareil</span></div><button class="btn s sm" data-a="who">Changer</button></li>':'<li><div class="tx"><b>Tu n\'as pas encore choisi ton prénom</b></div><button class="btn sm" data-a="who">Choisir</button></li>')+'</div>';
   h+=ms.length?'<ul class="lst">'+ms.map(m=>'<li><span class="av" style="background:'+mCol(m.id)+';width:30px;height:30px;font-size:14px;border-radius:15px">'+esc(m.name.slice(0,1).toUpperCase())+'</span><div class="tx"><b>'+esc(m.name)+(m.sk?' · skipper':'')+'</b></div>'+(ISSK&&m.id!==ME?'<button class="x" data-a="delM" data-id="'+esc(m.id)+'" aria-label="Retirer">✕</button>':'')+'</li>').join("")+'</ul>':'<div class="empty">Personne pour l\'instant.</div>';
   h+='<h3>Inviter</h3><p class="hint2">Envoie ce lien aux mousses (WhatsApp, SMS…). Il donne accès aux listes, aux votes et à la caisse : ne le publie pas.</p><button class="btn" data-a="share">Partager le lien d\'invitation</button>';
@@ -448,7 +456,7 @@ function onSheetEdit(e){const t=e.target.closest("[data-edit],[data-a],[data-eda
 function onSheetSubmit(e){if(e.target.id==="edF"){e.preventDefault();saveEditor()}else if(e.target.id==="dayF"){e.preventDefault();saveDay()}}
 
 /* ---------- branchements ---------- */
-$("crewB").onclick=()=>openCrew();$("crX").onclick=closeCrew;
+$("crewB").onclick=()=>openCrew();$("crX").onclick=()=>userClose("crew");
 $("crewP").addEventListener("click",onCrewClick);$("crewP").addEventListener("submit",onCrewSubmit);
 $("whoM").addEventListener("click",e=>{if(e.target.id==="whoX"||e.target===$("whoM")){$("whoM").classList.remove("on");afterWho=null;return}const b=e.target.closest("[data-me]");if(b)setMe(b.dataset.me)});
 $("whoM").addEventListener("submit",onCrewSubmit);
@@ -1094,7 +1102,6 @@ $("urgP").addEventListener("click",e=>{if(e.target.closest("[data-open-sec]"))se
    Contenu dans securite.js. Cinq rubriques ; les fiches d'urgence sont la première, sans passer
    par le jeu. La fiche du bateau est saisie par le skipper (collection « boat », règles
    Firestore) et remplit les exemples de messages ; elle n'est pas publiée aux visiteurs. */
-const SEC={tab:"reflex",game:null};
 const secBadges=()=>{try{const v=JSON.parse(LS.get("ion27:brevet"));return Array.isArray(v)?v.filter(x=>typeof x==="string"):[]}catch(_){return[]}};
 const BREVETS=[{id:"quiz",nom:"Quiz du bord",icone:"❓"},{id:"ordre",nom:"Dans le bon ordre",icone:"🔢"},{id:"epeler",nom:"Alphabet radio",icone:"🔤"}];
 const sLi=a=>a.map(x=>'<li>'+esc(x)+'</li>').join("");
@@ -1125,14 +1132,14 @@ function gameStart(id){const g={id,i:0,msg:""};
   if(id==="ordre")g.items=SEC_ORDRES.map(o=>({o,c:shuffled(o.etapes.map((_,i)=>i)),fait:0}));
   if(id==="epeler"){const A=SEC_ALPHABET.split(" "),nom=boatValues(DATA.boat,BOAT_CHAMPS).nom;
     g.items=spellOut(nom,SEC_ALPHABET).filter(w=>A.includes(w)).map(w=>({l:w[0],bon:w,c:shuffled([w,...shuffled(A.filter(x=>x!==w)).slice(0,2)])}));g.nom=nom}
-  SEC.game=g;renderSec()}
+  SEC.game=g;renderCrew()}
 function gameNext(){const g=SEC.game;g.i++;g.msg="";
   if(g.i>=g.items.length){const b=new Set(secBadges());b.add(g.id);LS.set("ion27:brevet",JSON.stringify([...b]));g.fini=true}}
 function gamePick(k){const g=SEC.game;if(!g||g.fini)return;const it=g.items[g.i];
   if(g.id==="quiz"){if(it.c[k]===it.q.bon){toast("Bien vu ! "+it.q.pourquoi,4000);gameNext()}else g.msg="Pas tout à fait. "+it.q.pourquoi}
   else if(g.id==="epeler"){if(it.c[k]===it.bon)gameNext();else g.msg="Essaie encore."}
   else if(k===it.fait){it.fait++;g.msg="";if(it.fait===it.o.etapes.length)gameNext()}else g.msg="Pas encore : quelle étape vient avant ?";
-  renderSec()}
+  renderCrew()}
 function secJeu(){const g=SEC.game,done=secBadges();
   if(!g||g.fini){const all=BREVETS.every(b=>done.includes(b.id));
     return(g&&g.fini?'<p class="note">Épreuve réussie !</p>':'')+(all?'<p class="sbrevet">🎖️ Mousse paré !</p>':'<p class="hint2">Trois épreuves, à refaire autant que tu veux. Tes badges restent sur ton téléphone.</p>')+
@@ -1144,24 +1151,36 @@ function secJeu(){const g=SEC.game,done=secBadges();
   else if(g.id==="epeler")h='<h3>Épelle « '+esc(g.nom)+' » : la lettre <span class="slettre">'+it.l+'</span></h3>'+it.c.map((x,k)=>ch(x,k)).join("");
   else h='<h3>'+esc(it.o.titre)+' : touche les étapes dans l\'ordre</h3>'+it.c.map(k=>ch((k<it.fait?(k+1)+". ":"")+it.o.etapes[k],k,k<it.fait)).join("");
   return head+h+(g.msg?'<p class="note" role="status">'+esc(g.msg)+'</p>':'')}
-const SEC_TABS=[{id:"reflex",nom:"Réflexes"},{id:"regles",nom:"Règles"},{id:"vhf",nom:"VHF"},{id:"bateau",nom:"Notre bateau"},{id:"jeu",nom:"Jeu"}];
+const SEC_TABS=[{id:"reflex",nom:"Réflexes"},{id:"regles",nom:"Règles"},{id:"vhf",nom:"VHF"},{id:"bateau",nom:"Notre bateau"}];
 /* sync : appel venu de la synchro ; on ne redessine pas un formulaire en cours de saisie. */
 function renderSec(sync){const P=$("secP");if(!P)return;
   if(sync&&SEC.tab==="bateau"&&P.contains(document.activeElement))return;
   const open=[...P.querySelectorAll("details[open]")].map(d=>d.dataset.f||d.dataset.m);
   if(VIS&&SEC.tab==="bateau")SEC.tab="reflex";
   P.innerHTML='<h2>Sécurité à bord</h2><div class="stabs">'+SEC_TABS.filter(t=>!(VIS&&t.id==="bateau")).map(t=>'<button data-sec="'+t.id+'" aria-pressed="'+(t.id===SEC.tab)+'">'+t.nom+'</button>').join("")+'</div>'+
-    ({reflex:secReflex,regles:secRegles,vhf:secVhf,bateau:secBateau,jeu:secJeu})[SEC.tab]();
+    ({reflex:secReflex,regles:secRegles,vhf:secVhf,bateau:secBateau})[SEC.tab]();
   open.forEach(id=>{const d=P.querySelector('[data-f="'+id+'"],[data-m="'+id+'"]');if(d)d.open=true})}
 $("secP").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-  if(d.sec){SEC.tab=d.sec;SEC.game=null;renderSec()}
+  if(d.sec){SEC.tab=d.sec;renderSec()}});
+$("crB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if("jeu" in d){JEU=d.jeu==="1";SEC.game=null;renderCrew();$("crewP").scrollTop=0}
   else if(d.play)gameStart(d.play);
-  else if("quit" in d){SEC.game=null;renderSec()}
+  else if("quit" in d){SEC.game=null;renderCrew()}
   else if("k" in d)gamePick(+d.k)});
 $("secP").addEventListener("submit",e=>{e.preventDefault();if(e.target.id!=="boatF"||!ISSK||!ST)return;
   const fd=new FormData(e.target),o={};BOAT_CHAMPS.forEach(c=>o[c.id]=String(fd.get(c.id)||"").trim().slice(0,120));
   const bad=o.mmsi&&!/^\d{9}$/.test(o.mmsi.replace(/[\s.]/g,""));if(bad){toast("Le MMSI doit avoir 9 chiffres",5000);return}
-  ST.set("boat","fiche",o);DATA.boat=cleanBoat([{id:"fiche",...o}],BOAT_CHAMPS);toast("Fiche du bateau enregistrée")});
+  ST.set("boat","fiche",o);DATA.boat=cleanBoat([{id:"fiche",...o}],BOAT_CHAMPS);applyBoatName(true);toast("Fiche du bateau enregistrée")});
+
+/* ---------- nom du bateau ----------
+   Il suit la fiche du skipper partout où l'appli l'affiche. Gardé sur le téléphone pour l'accueil
+   avant la synchro et hors ligne. Les visiteurs ne voient pas la fiche : nom par défaut. */
+const BOATKEY="ion27:boatname:"+TK;
+function applyBoatName(recu){const def=boatValues({},BOAT_CHAMPS).nom;
+  if(recu&&!VIS&&TK)LS.set(BOATKEY,DATA.boat.nom||"");
+  const n=(!VIS&&TK&&(DATA.boat.nom||LS.get(BOATKEY)))||def;
+  document.querySelectorAll("[data-boat]").forEach(e=>{e.textContent=n})}
+applyBoatName();
 
 /* ---------- abri de la nuit ----------
    Sur les mouillages dont une source donne le secteur exposé. La prévision n'arrive qu'à une
@@ -1201,16 +1220,36 @@ function cnView(){let v=$("cnV");const L=CNV?DATA[CNV.c]:[],i=CNV?L.findIndex(x=
 function cnViewClick(e){const b=e.target.closest("[data-v]");if(!b)return;if(b.dataset.v==="x")CNV=null;else{const L=DATA[CNV.c],y=L[L.findIndex(x=>x.id===CNV.id)+ +b.dataset.v];if(y)CNV.id=y.id}cnView()}
 addEventListener("keydown",e=>{if(e.key==="Escape"&&CNV){e.stopImmediatePropagation();CNV=null;cnView()}},true);
 function cnEntry(x,actions){return'<article class="cne" data-cnid="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Ouvrir ce souvenir">'+(x.img?'<img src="'+esc(x.img)+'" alt="Photo du '+esc(dayName(x.day))+'" loading="lazy">':'')+(x.text?'<p>'+esc(x.text)+'</p>':'')+'<small>'+esc(x.by?mName(x.by):"")+'</small>'+(actions?'<div class="pa">'+actions+'</div>':'')+'</article>'}
+/* Qui peut modifier : le skipper tout ; un équipier sa propre proposition tant qu'elle n'est pas
+   publiée. Le carnet publié est verrouillé par les règles Firebase ; le « sien » d'une
+   proposition ne tient qu'à l'écran, comme les idées et les listes. */
+const cnCanEdit=(c,x)=>ISSK||(c==="carnetp"&&!!ME&&x.by===ME);
+const cnBlank=()=>({day:"",text:"",img:""});
+function cnReset(){CNE=cnBlank();CNW=false;CNP="";CNS++}
+function cnEdit(id){const c=DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",x=DATA[c].find(y=>y.id===id);if(!x||!cnCanEdit(c,x))return;
+  const e=CNE.edit,dirty=e?Object.keys(cnPatch(e.base,CNE)).length:(CNE.text||CNE.img);
+  if(dirty&&!confirm("Abandonner ce que tu étais en train d'écrire ?"))return;
+  const base={day:x.day,text:x.text,img:x.img};cnReset();CNE={...base,edit:{c,id,base}};CNW=true;renderCrew();
+  const f=$("crB").querySelector('form[data-f="carnet"]');if(f)f.scrollIntoView({block:"start"})}
+function cnSave(text){const{c:from,id,base}=CNE.edit,img=CNE.img;
+  /* une proposition publiée pendant que le skipper la corrigeait : on corrige la version publiée */
+  const c=[from,ISSK?"carnet":from].find(k=>DATA[k].some(x=>x.id===id)),x=c&&DATA[c].find(y=>y.id===id);
+  if(!x||!cnCanEdit(c,x)){delete CNE.edit;CNE.text=text;toast("Ce souvenir vient d'être publié ou retiré : ta saisie reste à l'écran",6000);renderCrew();return}
+  const p=cnPatch(base,{day:CNE.day,text,img});
+  if(!Object.keys(p).length){cnReset();renderCrew();return}
+  const after={...x,...p};if(!after.text&&!after.img){toast("Garde un mot ou une photo");return}
+  const n=WFAILS;ST.upd(c,id,p);if(WFAILS!==n)return;CNF=id;cnReset();toast("Souvenir modifié");renderCrew()}
 const cnBtn=(a,id,l,cls)=>'<button class="btn sm'+(cls||"")+'" data-cn="'+a+'" data-id="'+id+'">'+l+'</button>';
 function tCarnet(){const day=CNE.day||todayDay()||"sam",pub=DATA.carnet,prop=DATA.carnetp;
   let h='<h2>Carnet de bord</h2><p class="hint2">'+(ISSK?"Tu publies ce qui entre dans le carnet, et tu peux y écrire toi-même.":"Propose une photo ou un mot : le skipper choisit ce qui entre dans le carnet.")+'</p>';
   /* le carnet s'ouvre sur les souvenirs : le formulaire ne se déplie qu'à la demande (ou s'il reste un brouillon) */
   const open=CNW||!!(CNE.text||CNE.img||CNP);
-  h+='<button class="btn'+(open?" s":"")+'" data-cn="write" aria-expanded="'+open+'">'+(open?"Fermer":ISSK?"✍️ Écrire":"✍️ Proposer")+'</button>';
-  if(open)h+='<form class="frm" data-f="carnet"><label>Jour<select name="day">'+CDAYS.map(d=>'<option value="'+d+'"'+(d===day?" selected":"")+'>'+esc(dayName(d))+'</option>').join("")+'</select></label><label>Un mot<textarea name="text" rows="3" maxlength="400" placeholder="Le moment du jour…">'+esc(CNE.text)+'</textarea></label><label>Photo (facultatif)<input type="file" name="file" accept="image/*"></label>'+(CNP==="wait"?'<p class="hint2 phwait">⏳ Préparation de la photo…</p>':CNP==="err"?'<p class="pherr" role="alert">'+PHERR+'</p><button type="button" class="btn s sm" data-cn="nophoto">Continuer sans photo</button>':CNE.img?'<img class="cnprev" src="'+esc(CNE.img)+'" alt="Photo choisie">':'')+'<div class="acts"><button class="btn"'+(CNP?" disabled":"")+'>'+(ISSK?"Publier":"Proposer")+'</button></div></form>';
-  CDAYS.forEach(d=>{const L=pub.filter(x=>x.day===d);if(L.length)h+='<h3>'+esc(dayName(d))+'</h3>'+L.map(x=>cnEntry(x,ISSK?cnBtn("del",x.id,"Retirer"," d"):"")).join("")});
+  const ed=CNE.edit;
+  h+='<button class="btn'+(open?" s":"")+'" data-cn="write" aria-expanded="'+open+'">'+(ed?"Annuler la modification":open?"Fermer":ISSK?"✍️ Écrire":"✍️ Proposer")+'</button>';
+  if(open)h+='<form class="frm" data-f="carnet">'+(ed?'<h3>Modifier le souvenir</h3>':'')+'<label>Jour<select name="day">'+CDAYS.map(d=>'<option value="'+d+'"'+(d===day?" selected":"")+'>'+esc(dayName(d))+'</option>').join("")+'</select></label><label>Un mot<textarea name="text" rows="3" maxlength="400" placeholder="Le moment du jour…">'+esc(CNE.text)+'</textarea></label><label>Photo (facultatif)<input type="file" name="file" accept="image/*"></label>'+(CNP==="wait"?'<p class="hint2 phwait">⏳ Préparation de la photo…</p>':CNP==="err"?'<p class="pherr" role="alert">'+PHERR+'</p><button type="button" class="btn s sm" data-cn="nophoto">Continuer sans photo</button>':CNE.img?'<img class="cnprev" src="'+esc(CNE.img)+'" alt="Photo choisie"><button type="button" class="btn s sm" data-cn="rmphoto">Retirer la photo</button>':'')+'<div class="acts"><button class="btn"'+(CNP?" disabled":"")+'>'+(ed?"Enregistrer":ISSK?"Publier":"Proposer")+'</button></div></form>';
+  CDAYS.forEach(d=>{const L=pub.filter(x=>x.day===d);if(L.length)h+='<h3>'+esc(dayName(d))+'</h3>'+L.map(x=>cnEntry(x,ISSK?cnBtn("edit",x.id,"Modifier"," s")+cnBtn("del",x.id,"Retirer"," d"):"")).join("")});
   if(!pub.length)h+='<div class="empty">Le carnet se remplira pendant la croisière.</div>';
-  if(prop.length)h+='<h3>Propositions</h3>'+prop.map(x=>'<div class="cnp"><b>'+esc(dayName(x.day))+'</b>'+cnEntry(x,(ISSK?cnBtn("pub",x.id,"Publier")+cnBtn("no",x.id,"Écarter"," s"):x.by===ME?cnBtn("no",x.id,"Retirer"," s"):""))+'</div>').join("");
+  if(prop.length)h+='<h3>Propositions</h3>'+prop.map(x=>'<div class="cnp"><b>'+esc(dayName(x.day))+'</b>'+cnEntry(x,(ISSK?cnBtn("pub",x.id,"Publier")+cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Écarter"," s"):cnCanEdit("carnetp",x)?cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Retirer"," s"):""))+'</div>').join("");
   return h}
 $("crewP").addEventListener("input",e=>{const f=e.target.form;if(!f||f.dataset.f!=="carnet")return;if(e.target.name==="day")CNE.day=e.target.value;if(e.target.name==="text")CNE.text=e.target.value});
 $("crewP").addEventListener("change",e=>{if(e.target.name!=="file"||!e.target.form||e.target.form.dataset.f!=="carnet"||!e.target.files[0])return;
@@ -1220,15 +1259,18 @@ $("crewP").addEventListener("change",e=>{if(e.target.name!=="file"||!e.target.fo
 $("crewP").addEventListener("submit",e=>{if(e.target.dataset.f!=="carnet")return;e.preventDefault();e.stopImmediatePropagation();
   const fd=new FormData(e.target),day=String(fd.get("day")),text=String(fd.get("text")||"").trim(),img=CNE.img;
   if(CNP)return;
+  if(CNE.edit){CNE.day=day;cnSave(text);return}
   if(!text&&!img){toast("Ajoute un mot ou une photo");return}
   /* un refus immédiat garde le brouillon et n'annonce rien ; ST.onError affiche l'échec */
-  const save=()=>{const n=WFAILS,id=ST.add(ISSK?"carnet":"carnetp",{day,text,img,by:ME,at:now()});if(WFAILS!==n)return;CNF=id;CNE={day:"",text:"",img:""};CNW=false;toast(ISSK?"Publié dans le carnet":"Proposé au skipper");renderCrew()};
+  const save=()=>{const n=WFAILS,id=ST.add(ISSK?"carnet":"carnetp",{day,text,img,by:ME,at:now()});if(WFAILS!==n)return;CNF=id;CNE=cnBlank();CNW=false;toast(ISSK?"Publié dans le carnet":"Proposé au skipper");renderCrew()};
   if(ISSK)save();else needMe(save)},true);
 const cnOpen=a=>{const id=a.dataset.cnid;CNV={c:DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",id};cnView();$("cnV").querySelector(".cnx").focus()};
 $("crewP").addEventListener("keydown",e=>{const a=e.target.closest(".cne");if(a&&e.target===a&&(e.key==="Enter"||e.key===" ")){e.preventDefault();cnOpen(a)}});
 $("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-cn]");if(!t){const a=e.target.closest(".cne");if(a)cnOpen(a);return}const a=t.dataset.cn,id=t.dataset.id;
-  if(a==="write"){if(t.getAttribute("aria-expanded")==="true"){CNW=false;CNP="";CNS++;CNE={day:"",text:"",img:""}}else CNW=true;renderCrew();return}
+  if(a==="write"){if(t.getAttribute("aria-expanded")==="true")cnReset();else CNW=true;renderCrew();return}
   if(a==="nophoto"){CNP="";renderCrew()}
+  else if(a==="rmphoto"){CNE.img="";CNS++;renderCrew()}
+  else if(a==="edit")cnEdit(id);
   else if(a==="pub"&&ISSK){const x=DATA.carnetp.find(y=>y.id===id);/* un seul envoi : si le serveur refuse la publication, la proposition reste */
     if(x){CNF=id;ST.move("carnetp","carnet",id,{day:x.day,text:x.text,img:x.img,by:x.by,at:x.at});renderCrew()}}
   else if(a==="no"&&confirm("Retirer cette proposition ?"))ST.del("carnetp",id);

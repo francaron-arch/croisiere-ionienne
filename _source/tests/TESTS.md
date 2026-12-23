@@ -61,6 +61,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U37 | Contenu sécurité : identifiants uniques, ni HTML ni tableaux imbriqués | unit |
 | U38 | Escale supprimée : idée à retenir de nouveau, ancienne nuit rétablie | unit |
 | U39 | Données d'essai (recette) : identifiants « demo- », acceptées par les filtres, comptes justes | unit |
+| U40 | Carnet modifié : seuls les champs changés sont envoyés, photo retirée comprise | unit |
 
 ## Accueil
 
@@ -124,6 +125,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E20 | Bouton Propositions coupé : une idée qu'on vient d'ajouter disparaît aussi de la carte, puis revient | auto |
 | E23 | 4 onglets sans défilement à 360 px, chaque rubrique à un geste, retenue ; à bord, courses et caisse en premier | auto |
 | E24 | Carnet : l'ajout est amené à l'écran ; un refus d'écriture garde le brouillon et se voit | auto |
+| E27 | Carnet : modifier (skipper tout, équipier sa proposition), photo retirée, souvenir vide refusé, proposition publiée entre-temps | auto |
+| E28 | Fermer « Préparer ensemble » ou les infos ramène à l'accueil ou au programme selon l'origine (✕, Échap, rechargement, après une fiche) | auto |
+| E29 | Le nom du bateau saisi dans la fiche suit sur l'accueil et la page Le bateau, y compris à la réouverture | auto |
 | E25 | Carnet : photo HEIF lue, fichier illisible signalé et envoi bloqué, visible et ouvert en grand par un équipier | auto |
 
 ## Mode skipper
@@ -220,3 +224,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | recette | Données d'essai (recette seulement) : U39 ajouté, R1 complété. |
 | 23/12/2026 | v1.20.5 | Escale retenue puis supprimée : E26 et U38 (E26 en échec avant la correction) ; toute la suite. |
 | 23/12/2026 | v1.22.1 | Correctif #40 repris dans la recette (E26, U38) ; toute la suite. |
+| 23/12/2026 | v1.23.0 | Carnet modifiable et retour à l'écran d'origine : U40, E27 à E29 ; I1 (Infos en 4 onglets) et I8 (Brevet dans Préparer ensemble) adaptés ; toute la suite. |

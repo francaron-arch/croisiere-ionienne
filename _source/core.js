@@ -148,6 +148,9 @@ function nightRisk(h,date,sect){const next=new Date(Date.parse(date+"T12:00:00Z"
 const CDAYS=["sam","dim","lun","mar","mer","jeu","ven","s28"];
 function cleanCarnet(l){return okDocs(l).filter(d=>CDAYS.includes(d.day)).map(d=>({id:d.id,day:d.day,text:String(d.text==null?"":d.text).slice(0,400),img:okImg(d.img)?d.img:"",by:okId(d.by)?d.by:"",at:typeof d.at==="number"&&isFinite(d.at)?d.at:0}))
   .filter(d=>d.text||d.img).sort((a,b)=>CDAYS.indexOf(a.day)-CDAYS.indexOf(b.day)||a.at-b.at)}
+/* Modification d'un souvenir : on n'envoie que ce qui a changé par rapport à ce qu'on avait
+   ouvert, pour ne pas écraser ce qu'un autre a corrigé entre-temps sur un autre champ. */
+function cnPatch(base,next){const p={};for(const k of["day","text","img"])if(next[k]!==base[k])p[k]=next[k];return p}
 
 /* ---------- trajets en mer (v1.20) ----------
    Une escale ajoutée ou déplacée n'a pas de trajet dessiné à la main : on le calcule sur le

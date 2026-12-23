@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.22.0**
+État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.22.1** · en préparation : **v1.23.0**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -75,6 +75,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - Le numéro de version est en bas. Le toucher ouvre le journal technique.
 - Un bouton propose d'installer l'appli tant qu'elle ne l'est pas.
+
+🧪 v1.23 : « Préparer ensemble » et « Vol, bateau, budget » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Le bouton retour du téléphone n'est pas géré.
 
 ## Programme et carte
 
@@ -313,6 +315,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 🧪 Le formulaire se déplie avec « Écrire » (skipper) ou « Proposer » (équipier). Après l'envoi, l'écran va sur l'ajout.
 - 🧪 Toucher un souvenir l'ouvre en grand, avec des flèches pour feuilleter.
 - 🧪 Publier une proposition se fait en une seule écriture : si le serveur refuse, la proposition reste.
+- 🧪 v1.23, « Modifier » : jour, mot et photo (ou « Retirer la photo »). Le skipper modifie tout ; un équipier seulement sa proposition tant qu'elle n'est pas publiée (limite posée par l'écran, comme pour les idées ; le carnet publié, lui, est verrouillé par les règles Firebase).
+- 🧪 L'auteur et l'ordre dans la journée ne changent pas. Sans mot ni photo, l'enregistrement est refusé. Une photo remplacée ou retirée n'est pas récupérable.
+- 🧪 Seuls les champs changés sont envoyés : si deux personnes corrigent le même champ, la dernière l'emporte. Hors ligne, la correction s'affiche tout de suite et part au retour du réseau.
+- 🧪 Proposition publiée ou retirée pendant qu'on la corrige : un message, et la saisie reste à l'écran. Si la correction a été faite hors ligne, elle peut être perdue.
 
 ### Photos (carnet et idées)
 🧪 v1.21
@@ -326,12 +332,14 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Qui** : tout le monde lit ; le skipper remplit la fiche du bateau.
 
-- Infos, onglet « Sécurité », utilisable sans réseau. Cinq rubriques : réflexes, règles, VHF, notre bateau, jeu.
+- Infos, onglet « Sécurité », rubrique « Sécurité & VHF », utilisable sans réseau. Quatre parties : réflexes, règles, VHF, notre bateau.
+- 🧪 v1.23 : Infos a quatre onglets avec leurs rubriques : Voyage (le voyage, budget, vérifié), Bateau (le bateau, à bord, mon sac), Mer (météo, mouillages et ports), Sécurité (urgences, ouvertes en premier, puis sécurité et VHF).
+- 🧪 v1.23 : le nom du bateau saisi dans la fiche remplace le nom d'origine sur l'accueil et la page Le bateau, et reste après réouverture. Les visiteurs voient le nom d'origine.
 - Les fiches d'urgence sont la première rubrique, sans passer par le jeu. Le briefing du skipper et la documentation du bateau passent avant.
 - Exemples à lire : appel au port, MAYDAY, PAN PAN, SÉCURITÉ, en anglais avec la traduction. Les situations sont inventées.
 - La fiche du bateau (nom, indicatif, MMSI, personnes à bord, place du matériel) remplit les exemples. Ce qui manque s'affiche « à relever ».
 - Les visiteurs ne voient pas la fiche du bateau.
-- « Brevet du mousse » : trois épreuves, badges gardés sur le téléphone, sans classement.
+- « Brevet du mousse » : trois épreuves, badges gardés sur le téléphone, sans classement. 🧪 v1.23 : il est dans « Préparer ensemble », Groupe, Équipage. Les visiteurs n'y ont donc plus accès.
 - À vérifier à la base : certificat radio exigé en Grèce, canaux des ports, matériel.
 
 ## Escales proposées et votes (1.20, ticket #28)
