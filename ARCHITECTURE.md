@@ -1,6 +1,8 @@
 # Architecture de l'appli
 
-État au **23/12/2026**. Version de l'équipage : **v1.14**.
+État au **23/12/2026**. Version de l'équipage : **v1.14**. Version en recette : **v1.16**.
+
+Le détail de chaque fonction est dans [SPECS.md](SPECS.md).
 
 ✅ en service · 🧪 en essai (recette) · ⏳ pas encore en marche
 
@@ -12,14 +14,7 @@
 
 ## 1. Architecture fonctionnelle
 
-```mermaid
-flowchart LR
-    Sk["Skipper"] --> Pil["Piloter"]
-    Eq["Équipier"] --> Dec["Découvrir"]
-    Eq --> Pre["Préparer<br/>ensemble"]
-    Eq --> Nav["Naviguer"]
-    Vis["Visiteur"] --> Dec
-```
+<img src="docs/archi/1-fonctionnelle.png" width="460" alt="Schéma fonctionnel : ce que font l'équipier, le skipper et le visiteur">
 
 ### Les acteurs
 
@@ -51,13 +46,7 @@ flowchart LR
 
 ## 2. Architecture solution
 
-```mermaid
-flowchart TD
-    Pages["GitHub Pages<br/>héberge l'appli ✅"] --> Tel["📱 Appli installée<br/>sur le téléphone ✅"]
-    Tel <--> Base[("Firebase<br/>données partagées ✅")]
-    Tel <--> Ext["Services web<br/>météo, lieux, photos ✅"]
-    Base -.-> Copie["Dépôt privé<br/>sauvegardes ✅"]
-```
+<img src="docs/archi/2-solution.png" width="460" alt="Schéma solution : GitHub, le téléphone, Firebase, les services web et les sauvegardes">
 
 ### Les briques
 
@@ -97,12 +86,7 @@ Trois dépôts GitHub : `croisiere-ionienne` (public : code et production), `cro
 
 ### Le modèle de données Firebase
 
-```mermaid
-flowchart LR
-    Base[("Firestore")] --> T["trips<br/>un voyage"]
-    Base --> Pub["pub<br/>la vitrine"]
-    Base --> Sk["skippers<br/>qui publie"]
-```
+<img src="docs/archi/3-technique.png" width="460" alt="Schéma technique : le rangement des données dans Firebase">
 
 Les rubriques d'un voyage :
 
@@ -140,9 +124,9 @@ Le programme d'origine (escales, journées, carte) est dans le code. La base ne 
 
 1. Le code est dans `_source/`. Un script fabrique `index.html`, `fb.js` et `sw.js`, qu'on ne modifie pas à la main.
 2. Tout changement de l'appli, même un petit correctif, passe d'abord en **recette**. La vraie appli ne change que si le skipper le demande, et la chaîne bloque le reste. La doc, les tests et la sauvegarde passent sans cet accord.
-3. La **livraison** déclenche les contrôles : documentation à jour, ESLint (erreurs de code), tests unitaires, test de sauvegarde sur un faux Firebase, tests dans un navigateur.
-4. Tout est vert : publication. Sinon rien n'est publié.
-5. CodeQL cherche à part des failles de sécurité. Il n'empêche pas la publication.
+3. À l'envoi du code, les contrôles tournent : documentation à jour, ESLint (erreurs de code), tests unitaires, test de sauvegarde sur un faux Firebase, tests dans un navigateur. S'ils passent, le code de référence est mis à jour. **Rien n'est publié à ce stade.**
+4. La **mise en production** est un geste à part, lancé à la demande, sur la version exacte essayée en recette. Les tests sont rejoués, le site en ligne est vérifié, et on peut revenir à la version précédente.
+5. CodeQL cherche à part des failles de sécurité. Il ne bloque rien.
 
 ### La sauvegarde ✅
 
@@ -166,7 +150,7 @@ Le programme d'origine (escales, journées, carte) est dans le code. La base ne 
 ## Ce qui arrive
 
 - 🧪 **Connexion Google du skipper** (v1.15), en recette.
-- 🧪 **Recette dans son propre dépôt** : déjà utilisée pour les essais. La documentation de travail en production décrit encore l'ancienne méthode, remplacée avec la v1.15.
+- 🧪 **Journal des versions** dans l'appli (v1.16), en recette.
 
 ## Où est le code
 

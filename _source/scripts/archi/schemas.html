@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<!-- Source des trois schémas d'ARCHITECTURE.md. Un bloc <section id="…"> = une image
+     docs/archi/<id>.png. Après une modification : node _source/scripts/archi/render.js
+     Largeur étroite et gros texte : les images doivent se lire sur un téléphone tenu droit. -->
+<html lang="fr"><head><meta charset="utf-8"><style>
+body{margin:0;background:#fff;font:19px/1.35 "DejaVu Sans","Liberation Sans",Arial,sans-serif;color:#0c2333}
+section{width:460px;box-sizing:border-box;padding:18px;background:#fff}
+h1{font-size:25px;margin:0 0 16px;text-align:center}
+.b{border:3px solid #0a3b58;border-radius:14px;padding:12px 14px;background:#eef5f8;text-align:center}
+.b b{display:block;font-size:22px}
+.who{background:#0a3b58;color:#fff}
+.sk{background:#8a3b00;border-color:#8a3b00;color:#fff}
+.priv{border-style:dashed}
+ul{margin:8px 0 0;padding-left:22px;text-align:left}
+li{margin:3px 0}
+.a{text-align:center;font-size:17px;color:#33576e;padding:4px 0}
+.a i{display:block;font-style:normal;font-size:30px;line-height:1;color:#0a3b58}
+.two{display:flex;gap:12px}.two>*{flex:1;min-width:0}
+.gap{height:22px}
+.tree{margin-left:20px;border-left:4px solid #0a3b58;padding-left:16px}
+.tree>.b{position:relative;margin-top:12px}
+.tree>.b::before{content:"";position:absolute;left:-19px;top:28px;width:16px;border-top:4px solid #0a3b58}
+.g{border-radius:10px;background:#fff;border:2px solid #9bb7c6;padding:8px 12px;margin-top:10px;text-align:left}
+.g em{font-style:normal;font-weight:bold;display:block}
+</style></head><body>
+
+<section id="1-fonctionnelle">
+<h1>1. Qui fait quoi</h1>
+<div class="b who"><b>Équipier</b>avec le lien d'invitation</div>
+<div class="a"><i>↓</i></div>
+<div class="b"><b>Découvrir</b><ul><li>programme et carte</li><li>fiches des escales</li><li>voyage, bateau, budget</li></ul></div>
+<div class="a"></div>
+<div class="b"><b>Préparer ensemble</b><ul><li>idées et votes</li><li>qui apporte quoi, courses</li><li>caisse de bord</li><li>résas et infos</li></ul></div>
+<div class="a"></div>
+<div class="b"><b>Naviguer</b><ul><li>tout consulter hors ligne</li><li>météo vent et mer</li><li>liens Navily et météo marine</li></ul></div>
+<div class="gap"></div>
+<div class="b sk"><b>Skipper</b>un équipier, avec en plus</div>
+<div class="a"><i>↓</i></div>
+<div class="b"><b>Piloter</b><ul><li>modifier le programme</li><li>publier une annonce</li><li>gérer le lien visiteur</li></ul></div>
+<div class="gap"></div>
+<div class="b who"><b>Visiteur</b>avec le lien visiteur</div>
+<div class="a"><i>↓</i></div>
+<div class="b"><b>Regarder seulement</b>programme et idées,<br>sans les prénoms</div>
+</section>
+
+<section id="2-solution">
+<h1>2. Les briques</h1>
+<div class="b"><b>GitHub Actions</b>teste, et publie<br>à la demande</div>
+<div class="a"><i>↓</i>nouvelle version</div>
+<div class="b"><b>GitHub Pages</b>héberge l'appli</div>
+<div class="a"><i>↓</i>l'appli et ses mises à jour</div>
+<div class="b who"><b>📱 Téléphone</b>l'appli installée,<br>utilisable hors ligne</div>
+<div class="two"><div class="a"><i>↕</i>lit et écrit</div><div class="a"><i>↕</i>interroge</div></div>
+<div class="two"><div class="b"><b>Firebase</b>données de l'équipage et droits</div><div class="b"><b>Services web</b>météo, lieux, photos</div></div>
+<div class="two"><div class="a"><i>↓</i>copie chaque lundi</div><div></div></div>
+<div class="two"><div class="b priv"><b>Dépôt privé</b>sauvegardes</div><div></div></div>
+</section>
+
+<section id="3-technique">
+<h1>3. Où sont les données</h1>
+<div class="b who"><b>Base Firebase</b>(Firestore)</div>
+<div class="tree">
+  <div class="b"><b>trips</b>un dossier par voyage, ouvert par la clé du lien
+    <div class="g"><em>Écrit par l'équipage</em>prénoms, idées, votes, qui apporte quoi, courses, caisse, résas, réglages</div>
+    <div class="g"><em>Écrit par le skipper</em>annonces, modifications du programme</div>
+    <div class="g"><em>Protégé</em>qui est skipper</div>
+  </div>
+  <div class="b"><b>pub</b>la vitrine du visiteur,<br>sans les prénoms</div>
+  <div class="b"><b>skippers</b>qui a le droit de publier la vitrine</div>
+</div>
+<div class="gap"></div>
+<div class="b priv"><b>Dans le code de l'appli</b>le programme d'origine, la carte, les photos</div>
+</section>
+</body></html>
