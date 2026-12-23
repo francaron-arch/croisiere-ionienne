@@ -1,0 +1,30 @@
+# CodeQL : analyse de sécurité de GitHub (gratuite pour un dépôt public). Résultats dans l'onglet
+# Security › Code scanning. Workflow à part : une alerte ne bloque jamais la mise en ligne.
+# Lancé à chaque livraison et recette, et chaque lundi sur main (nouvelles règles de GitHub).
+name: CodeQL
+on:
+  push:
+    branches: [livraison, recette]
+  schedule:
+    - cron: '30 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript, python, actions
+          build-mode: none
+          # fichiers générés ou minifiés : le code à analyser est dans _source/
+          config: |
+            paths-ignore:
+              - index.html
+              - fb.js
+              - sw.js
+              - recette
+      - uses: github/codeql-action/analyze@v4

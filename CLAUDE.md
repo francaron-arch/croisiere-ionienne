@@ -48,6 +48,8 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 
 ## Tester
 
+- ESLint : `npm run lint` (`_source/scripts/lint.mjs`) cherche les vraies erreurs, pas le style, sur les sources recollées comme au build. Seule une alerte nouvelle bloque la livraison ; les alertes déjà connues sont dans `_source/scripts/eslint-baseline.json` (après en avoir corrigé, `node _source/scripts/lint.mjs --maj`).
+- CodeQL (`.github/workflows/codeql.yml`) : analyse de sécurité de GitHub à chaque envoi et chaque lundi, sans jamais bloquer. Vérifié le 23/12/2026 : les alertes `js/xss` sur `index.html` sont des fausses alertes (textes échappés, essayé avec des données piégées) ; tout nouveau champ affiché doit passer par `esc()`.
 - Tests unitaires : `node --test _source/tests/unit.js` (moins d'une seconde).
 - Tests automatiques : `_source/tests/e2e.js` (puppeteer-core), catalogue dans `_source/tests/TESTS.md`. Servir la racine sur le port 8765 puis `NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js [préfixe]`. Ils tournent en mode démo : Firebase et les services externes sont bloqués ou simulés, aucune donnée réelle n'est touchée.
 - Avant chaque push : relancer au moins les tests de la partie modifiée, et toute la suite pour une nouvelle fonction. Ajouter un test et une ligne au catalogue pour chaque nouvelle fonction ou bug corrigé, et noter la campagne dans l'historique de `TESTS.md`.
