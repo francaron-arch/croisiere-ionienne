@@ -1046,6 +1046,16 @@ T('E30', 'La nuit remplacée redevient la nuit ; les escales remises retrouvent 
   await p.$eval('#shB [data-edit="' + id + '"]', e => e.click()); await sleep(600);
   await p.$eval('#edF [data-a="del"]', e => e.click()); await sleep(900);
   db = await DB(p); ok(db.prog.grotte.type === 'nuit' && db.prog.abelike.type === 'bain', 'mauvaise nuit rétablie');
+  /* « Sort de la journée » puis suppression : la nuit sortie revient */
+  const r = await page(); await open(r, { sk: true, me: 'fran', db: { crew: CREW, ideas: { s1: PROP } } }); await enter(r);
+  await crew(r, 'ideas'); await r.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  await r.$eval('#retOld', e => { e.value = 'rm'; e.dispatchEvent(new Event('change', { bubbles: true })); });
+  await r.$eval('#retB [data-a="retain"]', e => e.click()); await sleep(900);
+  let d3 = await DB(r); const id3 = d3.ideas.s1.prog; ok(!d3.days.dim.seq.includes('abelike'), 'préparation : nuit sortie');
+  await r.$eval('#shB [data-edit="' + id3 + '"]', e => e.click()); await sleep(600);
+  await r.$eval('#edF [data-a="del"]', e => e.click()); await sleep(900);
+  d3 = await DB(r); ok(d3.days.dim.seq.includes('abelike'), 'nuit sortie non remise : ' + d3.days.dim.seq.join());
+  await r.ctx.close();
   /* retirer deux escales d'origine, les remettre : même ordre qu'avant */
   const q = await page(); await open(q, { sk: true, me: 'fran', db: { crew: CREW, days: { dim: { seq: ['skorpios', 'katomeri'] } } } }); await enter(q);
   await crew(q, 'ideas');
@@ -1066,6 +1076,11 @@ T('E31', 'Caisse : une personne ajoutée après ne paie pas les dépenses d\'ava
   const e = Object.values((await DB(p)).exp).find(x => x.l === 'Courses');
   ok(e.all === true && e.for.length === 3, 'personnes du moment non enregistrées : ' + JSON.stringify(e));
   t = await txt(p, '#crB'); ok(/Courses.*pour tout le monde/.test(t), 'libellé : ' + t.slice(0, 400));
+  /* retirer quelqu'un fige les anciennes dépenses : remis ensuite, il les paie encore */
+  const q = await page(); await open(q, { sk: true, me: 'fran', db: { crew: crewAt, exp: { x1: { l: 'Acompte', amt: 6000, payer: 'fran', for: [], at: 100 } } } });
+  await crew(q, 'crew'); await q.$eval('#crB [data-a="delM"][data-id="paul"]', e => e.click()); await sleep(700);
+  const x = (await DB(q)).exp.x1; ok(x.all === true && x.for.join() === 'fran,paul', 'ancienne dépense non figée : ' + JSON.stringify(x));
+  await q.ctx.close();
   return p;
 });
 

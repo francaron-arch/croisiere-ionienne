@@ -65,6 +65,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U41 | Caisse : une personne arrivée après ne paie pas les dépenses d'avant | unit |
 | U42 | Nuit remplacée : celle notée sur l'escale redevient la nuit | unit |
 | U43 | Escale remise à sa place d'origine | unit |
+| U44 | Champs reçus « rep » et « all » filtrés | unit |
 
 ## Accueil
 
@@ -129,7 +130,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E23 | 4 onglets sans défilement à 360 px, chaque rubrique à un geste, retenue ; à bord, courses et caisse en premier | auto |
 | E24 | Carnet : l'ajout est amené à l'écran ; un refus d'écriture garde le brouillon et se voit | auto |
 | E27 | Carnet : modifier (skipper tout, équipier sa proposition), photo retirée, souvenir vide refusé, proposition publiée entre-temps | auto |
-| E28 | Fermer « Préparer ensemble » ou les infos ramène à l'accueil ou au programme selon l'origine (✕, Échap, rechargement, après une fiche) | auto |
+| E28 | Fermer « Préparer ensemble » ou les infos ramène à l'accueil ou au programme selon l'origine (✕, Échap, rechargement, après une fiche), sans montrer la carte | auto |
 | E29 | Le nom du bateau saisi dans la fiche suit sur l'accueil et la page Le bateau, y compris à la réouverture | auto |
 | E30 | La nuit remplacée redevient la nuit ; escales retirées puis remises à leur place | auto |
 | E31 | Caisse : une personne ajoutée après ne paie pas les dépenses d'avant | auto |
@@ -230,4 +231,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.20.5 | Escale retenue puis supprimée : E26 et U38 (E26 en échec avant la correction) ; toute la suite. |
 | 23/12/2026 | v1.22.1 | Correctif #40 repris dans la recette (E26, U38) ; toute la suite. |
 | 23/12/2026 | v1.23.0 | Carnet modifiable et retour à l'écran d'origine : U40, E27 à E29 ; I1 (Infos en 4 onglets) et I8 (Brevet dans Préparer ensemble) adaptés ; toute la suite. |
-| 23/12/2026 | v1.23.1 | Caisse, nuit remplacée, ordre des escales : U41 à U43, E30, E31 ; E28 complété (pas de flash) ; toute la suite. |
+| 23/12/2026 | v1.23.1 | Caisse, nuit remplacée, ordre des escales : U41 à U44, E30, E31 ; E28 complété (pas de flash) ; toute la suite. |

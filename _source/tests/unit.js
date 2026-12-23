@@ -308,6 +308,12 @@ test('U41 caisse : une personne arrivée après ne paie pas les dépenses d\'ava
   assert.deepEqual(plain(C.expFor({ for: ['a', 'x'] }, ['a', 'b'], {})), ['a', 'x']);
 });
 
+test('U44 caisse et nuit : champs reçus filtrés', () => {
+  assert.equal(C.cleanProg({ u1: { rep: 'a/b' } }).u1.rep, undefined);
+  assert.equal(C.cleanProg({ u1: { rep: 'abelike' } }).u1.rep, 'abelike');
+  assert.deepEqual(plain(C.expFor({ for: ['a', 'x'], all: 'oui' }, ['a'], {})), ['a', 'x']);
+});
+
 test('U42 nuit remplacée : celle notée sur l\'escale redevient la nuit', () => {
   const T = { a: 'bain', b: 'bain', s: 'bain', n: 'nuit' }, was = x => x === 'b', rep = m => x => m[x], gone = l => x => l.includes(x);
   const back = (seqs, m, del = []) => plain(C.nightsBack(seqs, 'n', x => T[x], was, undefined, rep(m), gone(del)));
@@ -315,6 +321,9 @@ test('U42 nuit remplacée : celle notée sur l\'escale redevient la nuit', () =>
   assert.deepEqual(back([['b', 'n'], ['a']], { n: 'a' }), ['a']);        // journée changée entre-temps
   assert.deepEqual(back([['b', 'n']], { n: 's', s: 'b' }, ['s']), ['b']); // intermédiaire supprimée
   assert.deepEqual(back([['b', 'n']], {}), ['b']);                        // retenue avant : règle précédente
+  assert.deepEqual(plain(C.nightsBack([['b', 'n']], 'n', x => ({ ...T, r: 'nuit' })[x], was, undefined, rep({ n: 'r' }), gone([]))), ['r']); // sortie de la journée
+  assert.deepEqual(back([['b', 'n'], ['a', 'm']], { n: 'a' }).length, 1);
+  assert.deepEqual(plain(C.nightsBack([['b', 'n'], ['a', 'm']], 'n', x => ({ ...T, m: 'nuit' })[x], was, undefined, rep({ n: 'a' }), gone([]))), ['b']); // son jour a déjà une nuit
 });
 
 test('U43 escale remise : à sa place d\'origine', () => {

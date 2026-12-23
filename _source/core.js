@@ -70,7 +70,7 @@ function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFini
    les fiches retirées depuis, comme un doublon). Ancienne dépense « pour tout le monde » sans liste :
    les personnes déjà inscrites à sa date (since = {id:date d'arrivée}). */
 function expFor(e,ids,since){let f=Array.isArray(e.for)?e.for:[];
-  if(f.length){if(e.all)f=f.filter(x=>ids.includes(x))}else f=ids.filter(x=>!(since&&since[x]>e.at));
+  if(f.length){if(e.all===true)f=f.filter(x=>ids.includes(x))}else f=ids.filter(x=>!(since&&since[x]>e.at));
   return f.length?f:ids}
 function splitExpenses(exps,ids,since){const bal={};ids.forEach(id=>bal[id]=0);let tot=0;
   (exps||[]).forEach(e=>{const amt=Math.round(e.amt||0),f=expFor(e,ids,since);if(!amt||!f.length)return;tot+=amt;bal[e.payer]=(bal[e.payer]||0)+amt;const share=Math.floor(amt/f.length);let rest=amt-share*f.length;f.forEach((id,i)=>{bal[id]=(bal[id]||0)-share-(i<rest?1:0)})});
@@ -237,8 +237,11 @@ const ideaInProg=(i,prog)=>!!i.prog&&!(prog&&prog[i.prog]&&prog[i.prog]._del);
 function nightsBack(seqs,delId,typeOf,wasNight,home,repOf,gone){const out=[];if(typeOf(delId)!=="nuit")return out;
   /* la nuit remplacée est notée sur l'escale (rep) ; si elle a été supprimée, on remonte à la sienne */
   let rep=repOf&&repOf(delId);for(const vu=new Set();rep&&gone&&gone(rep)&&!vu.has(rep);rep=repOf(rep))vu.add(rep);
-  if(rep&&typeOf(rep)==="bain"&&!(gone&&gone(rep))){
-    return seqs.some(q=>q.includes(rep)&&q.some(x=>x!==delId&&typeOf(x)==="nuit"))?out:[rep]}
+  /* nuit restée au programme : seulement si sa journée n'en a pas d'autre. Sortie du programme : elle
+     revient si la journée de l'escale supprimée n'en a plus. Sinon, règle ci-dessous. */
+  if(rep&&!(gone&&gone(rep))&&(typeOf(rep)==="bain"||typeOf(rep)==="nuit")){
+    const autre=q=>q.some(x=>x!==delId&&x!==rep&&typeOf(x)==="nuit"),mine=seqs.filter(q=>q.includes(rep)),dest=seqs.filter(q=>q.includes(delId)),where=mine.length?mine:dest.length?dest:home?[home]:[];
+    if(!where.some(autre)){if(!mine.length||typeOf(rep)==="bain")return[rep];return out}}
   const used=seqs.filter(q=>q.includes(delId));
   (used.length?used:home?[home]:[]).forEach(seq=>{if(seq.some(x=>x!==delId&&typeOf(x)==="nuit"))return;
     const at=seq.indexOf(delId),n=at<0?seq.length:at;

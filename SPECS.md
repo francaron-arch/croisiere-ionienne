@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.22.1** · en préparation : **v1.23.0**
+État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.22.1** · en préparation : **v1.23.1**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -189,7 +189,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **Règles**
 - Une dépense : quoi, combien (en euros), qui a payé, pour qui.
 - Par défaut, elle est pour tout le monde.
-- 🧪 v1.23.1 : « tout le monde » veut dire les personnes inscrites quand la dépense est saisie. Une personne ajoutée après ne la paie pas ; pour l'y ajouter, supprimer la dépense et la ressaisir. Pour les dépenses saisies avant, la date d'arrivée de chacun dans l'appli fait foi.
+- 🧪 v1.23.1 : « tout le monde » veut dire les personnes inscrites quand la dépense est saisie. Une personne ajoutée après ne la paie pas ; pour l'y ajouter, supprimer la dépense et la ressaisir. Pour les dépenses saisies avant, la date d'arrivée de chacun dans l'appli fait foi. Retirer puis remettre une personne ne change pas ce qu'elle doit.
 - Dans l'appli de l'équipage, c'est encore l'équipage au moment du calcul.
 - La part est égale. Les centimes impossibles à couper sont répartis pour que le total tombe juste.
 - L'appli affiche le solde de chacun et les virements à faire pour être quittes.
@@ -379,4 +379,4 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Chaque journée repart de l'endroit où l'on a dormi la veille.
 - Alertes sur la journée : plus de 25 MN, départ tard le premier samedi, retour à la base tardif le vendredi, pas de nuit au mouillage.
 - « Horaires à revoir » : les escales d'une journée ont changé, pas ses horaires. Le skipper les corrige avec « Modifier la journée ».
-- « Supprimer ce spot » sur une escale retenue (1.20.5) : la proposition redevient à retenir, et la nuit qu'elle avait changée en pause bain redevient la nuit, même si l'escale avait d'abord été retirée. 🧪 v1.23.1 : l'escale retenue note la nuit qu'elle remplace, qui redevient la nuit même si le skipper l'avait créée ou si la journée a changé. Pour une escale retenue avant, seule une nuit d'origine est rétablie.
+- « Supprimer ce spot » sur une escale retenue (1.20.5) : la proposition redevient à retenir, et la nuit qu'elle avait changée en pause bain redevient la nuit, même si l'escale avait d'abord été retirée. 🧪 v1.23.1 : l'escale retenue note la nuit qu'elle remplace, qui redevient la nuit même si le skipper l'avait créée ou si la journée a changé. Elle revient aussi si elle était « sortie de la journée ». Pour une escale retenue avant, seule une nuit d'origine est rétablie. Une journée ne garde qu'une nuit.

@@ -351,7 +351,10 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
     close:()=>{const p=DATA.polls.find(x=>x.id===id);ST.upd("polls",id,{closed:!p.closed})},
     delP:()=>{if(confirm("Supprimer ce vote ?"))ST.del("polls",id)},
     delE:()=>{if(confirm("Supprimer cette dépense ?"))ST.del("exp",id)},
-    delM:()=>{if(confirm("Retirer "+mName(id)+" de l'équipage ?"))ST.del("crew",id)},
+    delM:()=>{if(!confirm("Retirer "+mName(id)+" de l'équipage ?"))return;
+      /* les anciennes dépenses sans liste sont figées avant : remise ensuite, la personne les paie encore */
+      const ids=members().map(m=>m.id),since=sinceMap();DATA.exp.filter(e=>!(e.for&&e.for.length)).forEach(e=>ST.upd("exp",e.id,{for:expFor(e,ids,since),all:true}));
+      ST.del("crew",id)},
     who:()=>{afterWho=null;openWho()},
     share:()=>shareLink(crewLink(),"Rejoins l'équipage de la croisière Ionienne"),
     skshare:()=>{copy(skLink());toast("Lien skipper copié : garde-le pour toi")},
@@ -413,7 +416,12 @@ function delEditor(){if(!confirm("Supprimer « "+EDR.o.name+" » du programme ?"
   /* la pause bain qui avait cédé la nuit la reprend : sinon la journée resterait sans mouillage */
   const back=nightsBack(DAYS.map(d=>seqOf(d)),id,x=>BY[x]&&BY[x].type,x=>STOPS0.some(s=>s.id===x&&s.type==="nuit")||DATA.ideas.some(i=>i.prog===x&&i.stop==="nuit"),
     DAY[BY[id]&&BY[id].day]&&seqOf(DAY[BY[id].day]),x=>BY[x]?BY[x].rep:PROG[x]&&PROG[x].rep,x=>!!(PROG[x]&&PROG[x]._del));
-  back.forEach(x=>ST.set("prog",x,{type:"nuit"},true));ST.set("prog",id,{_del:true},true);S.editing=false;EDR=null;closeSheet();toast("Spot supprimé")}
+  back.forEach(x=>ST.set("prog",x,{type:"nuit"},true));
+  /* nuit « sortie de la journée » quand on a retenu celle-ci : elle y revient */
+  const d=DAYS.find(q=>seqOf(q).includes(id))||DAY[BY[id]&&BY[id].day],lost=back.filter(x=>!DAYS.some(q=>seqOf(q).includes(x)));
+  if(d&&lost.length){let seq=seqOf(d).filter(x=>x!==id);const orig=(DAYS0.find(q=>q.id===d.id)||{});
+    lost.forEach(x=>{seq=restoreSeq(seq,x,orig.seq||orig.stops||[],y=>!!BY[y]&&NAV_T.includes(BY[y].type),null,true)||seq.concat(x)});ST.set("days",d.id,{seq},true)}
+  ST.set("prog",id,{_del:true},true);S.editing=false;EDR=null;closeSheet();toast("Spot supprimé")}
 function startPlacing(msg,cb){S.placing={cb};$("placeT").textContent=msg;$("placeB").classList.add("on");svg.classList.add("placing");closeSheetRaw()}
 function endPlacing(){S.placing=null;$("placeB").classList.remove("on");svg.classList.remove("placing")}
 function closeSheetRaw(){$("sheet").classList.remove("on");if(!$("infoP").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
@@ -990,7 +998,7 @@ function tryProg(prog,days){const P0=PROG,D0=DAYO;PROG={...PROG};DAYO={...DAYO};
    sans jamais passer après l'endroit où l'on dort. */
 function planStop(id,o,day,old){const d=DAY[day],prog={},i=DAYS.indexOf(d);let seq=seqOf(d).filter(x=>x!==id);
   const night=d.night&&BY[d.night]&&seq.includes(d.night)?d.night:null;
-  if(o.type==="nuit"){if(night&&BY[night].type==="nuit"){if(old==="rm")seq=seq.filter(x=>x!==night);else{prog[night]={type:"bain"};prog[id]={rep:night}}}
+  if(o.type==="nuit"){if(night&&BY[night].type==="nuit"){prog[id]={rep:night};if(old==="rm")seq=seq.filter(x=>x!==night);else prog[night]={type:"bain"}}
     seq=seq.concat(id)}
   else{const navs=seq.filter(x=>NAV_T.includes(BY[x].type)),p=DAYS[i-1],start=p&&BY[p.night]?[BY[p.night].la,BY[p.night].lo]:null;
     const at=bestInsert(start,navs.map(x=>[BY[x].la,BY[x].lo]),[o.la,o.lo],night?navs.indexOf(night):navs.length);
@@ -1024,6 +1032,7 @@ function restoreStop(id){const o=BY[id];if(!o||!ISSK)return;
   const was=home&&home.id===day&&restoreSeq(seq,id,home.seq||home.stops,x=>!!BY[x]&&NAV_T.includes(BY[x].type),night,asNight);
   if(was)seq=was;else if(asNight)seq.push(id);
   else seq=planStop(id,{...o,type:"bain"},day).days[day].seq;
+  if(o.type==="nuit"&&night)ST.set("prog",id,{type:"bain"},true); /* une seule nuit par jour */
   ST.set("days",day,{seq},true);toast("Escale remise au programme ("+d.d+")")}
 function outList(){const L=STOPS.filter(o=>o.out);if(!L.length||VIS)return"";
   return'<h3>Escales écartées</h3><ul class="lst">'+L.map(o=>'<li><div class="tx" data-a="showStop" data-id="'+o.id+'"><b>'+esc(o.name)+'</b><span>'+esc(TY[o.type].l)+'</span></div>'+(ISSK?'<button class="btn s sm" data-a="restore" data-id="'+o.id+'">Remettre</button>':'')+'</li>').join("")+'</ul>'}
