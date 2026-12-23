@@ -44,7 +44,7 @@ Avant toute évolution, relire ce fichier, `SPECS.md` et `_source/tests/TESTS.md
 
 Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (et « integration » pour livraison) (`gh api repos/francaron-arch/croisiere-ionienne/commits/<sha>/check-runs`, environ 3 min), et corriger tout de suite si c'est rouge. François ne surveille pas GitHub. Ne jamais masquer ni désactiver un échec pour éviter ses mails.
 
-`ARCHITECTURE.md` se met aussi à jour à chaque évolution, dans le même push : date et version en tête, schémas, et ce qui passe de « prévu » (⏳) à « en essai » (🧪) puis « en service » (✅). Ce point n'est pas vérifié par `check_docs.py`. Les schémas sont des images (`docs/archi/`), lisibles sur téléphone : modifier `_source/scripts/archi/schemas.html`, lancer `node _source/scripts/archi/render.js`, regarder chaque image avant d'envoyer. Pas de bloc Mermaid (non dessiné sur le téléphone de François).
+`ARCHITECTURE.md` se met aussi à jour à chaque évolution, dans le même push : date et version en tête, schémas, et ce qui passe de « prévu » (⏳) à « en essai » (🧪) puis « en service » (✅). Ce point n'est pas vérifié par `check_docs.py`. Les schémas sont huit planches détaillées (`docs/archi/`, PNG et SVG), au niveau d'un dossier d'architecture (ne pas les simplifier) : modifier `_source/scripts/archi/planches.js` (contenu) ou `lib.js` (dessin), lancer `node _source/scripts/archi/render.js`, regarder chaque image avant d'envoyer. Pas de bloc Mermaid (non dessiné sur le téléphone de François).
 
 ## Règles de code (sans qu'on ait à les redemander)
 

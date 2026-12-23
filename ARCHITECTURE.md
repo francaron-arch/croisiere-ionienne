@@ -4,137 +4,59 @@
 
 Le détail de chaque fonction est dans [SPECS.md](SPECS.md).
 
-✅ en service · 🧪 en essai (recette) · ⏳ pas encore en marche
+Huit planches. Toucher une image pour l'ouvrir en grand et zoomer ; chaque planche existe aussi en [SVG](docs/archi/), net à toutes les tailles.
 
-1. [Fonctionnelle](#1-architecture-fonctionnelle) : à quoi sert l'appli, et pour qui
-2. [Solution](#2-architecture-solution) : de quelles briques elle est faite
-3. [Technique](#3-architecture-technique) : comment ça marche à l'intérieur
-
----
+Couleurs : bleu = en service, orange = en recette, violet = en cours, brun = réservé au skipper ou à décider, gris = visiteur, service extérieur ou idée non décidée.
 
 ## 1. Architecture fonctionnelle
 
-<img src="docs/archi/1-fonctionnelle.png" width="460" alt="Schéma fonctionnel : ce que font l'équipier, le skipper et le visiteur">
+Acteurs, domaines, fonctions et matrice des droits, avec ce qui les fait respecter (les règles Firebase, ou seulement l'écran).
 
-### Les acteurs
+[![1. Architecture fonctionnelle](docs/archi/1-fonctionnel.png)](docs/archi/1-fonctionnel.png)
 
-| Acteur | Qui c'est | Ses droits |
-|---|---|---|
-| Équipier | a reçu le lien d'invitation | tout lire, participer à la préparation |
-| Skipper | un équipier avec des droits en plus | modifier le programme, annoncer, inviter des visiteurs |
-| Visiteur | a reçu le lien visiteur | regarder seulement, sans les prénoms |
+## 2. Parcours clés
 
-### Les fonctions par domaine
+Arrivée d'un équipier, idée qui devient une étape du programme, annonce du skipper, avec ce qui s'écrit à chaque étape.
 
-| Domaine | Fonctions |
-|---|---|
-| **Découvrir** le programme | accueil en photos, carte, jour par jour, fiches des escales (mouillages et ports distingués), infos sur le voyage, le bateau et le budget |
-| **Préparer** ensemble | idées avec photos et 👍, votes, qui apporte quoi, avitaillement, caisse de bord, résas et infos, liste de l'équipage |
-| **Naviguer** | programme et carte hors ligne, météo vent et mer, liens Navily et météo marine sur les fiches |
-| **Piloter** (skipper) | modifier fiches et journées, ajouter ou retirer un spot, publier une annonce, créer ou couper le lien visiteur |
+[![2. Parcours clés](docs/archi/2-parcours.png)](docs/archi/2-parcours.png)
 
-### Les parcours principaux
+## 3. Architecture solution
 
-- **Rejoindre** : ouvrir le lien d'invitation → donner son prénom → participer.
-- **Proposer une escale** : chercher un lieu → publier l'idée → les autres votent 👍 → le skipper l'ajoute au programme.
-- **Partager les frais** : noter la dépense → la caisse calcule qui doit combien à qui.
-- **Prévenir l'équipage** : le skipper publie une annonce → elle s'affiche sur l'accueil → chacun touche « OK, vu ».
-- **Montrer à un proche** : le skipper crée le lien visiteur → le proche regarde, sans rien modifier.
-- **En mer** : ouvrir l'appli sans réseau → programme, carte et listes sont là.
+Tous les composants et huit flux numérotés, avec leur sens, leur protocole et leur fréquence.
 
----
+[![3. Architecture solution](docs/archi/3-solution.png)](docs/archi/3-solution.png)
 
-## 2. Architecture solution
+## 4. Code et fabrication
 
-<img src="docs/archi/2-solution.png" width="460" alt="Schéma solution : GitHub, le téléphone, Firebase, les services web et les sauvegardes">
+Les modules du code, leur assemblage en fichiers publiés et les contrôles.
 
-### Les briques
+[![4. Code et fabrication](docs/archi/4-code.png)](docs/archi/4-code.png)
 
-| Brique | Rôle |
-|---|---|
-| Appli web installable | tous les écrans et les calculs, sur le téléphone |
-| GitHub Pages | distribue l'appli et ses mises à jour |
-| Firebase (base Firestore) | garde les données de l'équipage et vérifie les droits |
-| GitHub Actions | teste, met en ligne, sauvegarde |
+## 5. Modèle de données et droits
 
-Il n'y a **pas de serveur à nous** : rien à administrer.
+Chaque rubrique de la base, ses champs, qui lit et qui écrit. Les règles exactes sont dans [firestore.rules](firestore.rules).
 
-### Les échanges
+[![5. Modèle de données et droits](docs/archi/5-donnees.png)](docs/archi/5-donnees.png)
 
-| Avec | Ce qui passe |
-|---|---|
-| Firebase | données de l'équipage, dans les deux sens |
-| Open-Meteo | prévisions de vent et de mer |
-| OpenStreetMap (Photon, Nominatim) | recherche d'un lieu |
-| Wikipédia, Wikimedia Commons | descriptions et photos |
-| Google Fonts | police d'écriture |
-| Navily, Météo Consult, Windy | simples liens, ouverts à côté |
+## 6. Connexion, hors ligne et synchronisation
 
-### Les environnements
+La séquence d'une ouverture, puis d'une écriture faite sans réseau.
 
-| Environnement | Données | Usage |
-|---|---|---|
-| Production ✅ | celles de l'équipage | l'appli de tous |
-| Recette ✅ | d'essai, séparées (même projet Firebase) | essayer une évolution sur un vrai téléphone |
-| Démo ✅ | restent sur l'appareil | tests automatiques |
+[![6. Connexion, hors ligne et synchronisation](docs/archi/6-connexion-synchro.png)](docs/archi/6-connexion-synchro.png)
 
-Trois dépôts GitHub : `croisiere-ionienne` (public : code et production), `croisiere-ionienne-recette` (public : recette), `croisiere-ionienne-sauvegardes` (privé : copies des données).
+## 7. Chaîne de mise en ligne
 
----
+De la demande à la production. La doc, les tests et la sauvegarde ne demandent pas d'accord ; tout changement de l'appli, si.
 
-## 3. Architecture technique
+[![7. Chaîne de mise en ligne](docs/archi/7-mise-en-ligne.png)](docs/archi/7-mise-en-ligne.png)
 
-### Le modèle de données Firebase
+## 8. Évolutions
 
-<img src="docs/archi/3-technique.png" width="460" alt="Schéma technique : le rangement des données dans Firebase">
+En recette, en cours, à décider, puis envisageables. Rien d'envisageable n'est décidé.
 
-Les rubriques d'un voyage :
+[![8. Évolutions](docs/archi/8-evolutions.png)](docs/archi/8-evolutions.png)
 
-| Rubrique | Contenu | Qui écrit |
-|---|---|---|
-| `crew` | prénoms et appareils de chacun | équipage |
-| `ideas` | idées, position, photo, 👍 | équipage |
-| `polls` | questions, choix, votes | équipage |
-| `bring`, `shop` | qui apporte quoi, courses par escale | équipage |
-| `exp` | dépenses en centimes, payeur, bénéficiaires | équipage |
-| `docs` | résas et infos | équipage |
-| `conf` | réglages, dont le lien visiteur | équipage |
-| `news` | annonces | skipper |
-| `prog`, `days` | **seulement les modifications** du programme | skipper |
-| `meta`, `skdev` | qui a les droits du skipper | protégé |
-
-Le programme d'origine (escales, journées, carte) est dans le code. La base ne garde que ce que le skipper change, et l'appli superpose les deux.
-
-### Authentification et droits
-
-- **Équipier** ✅ : chaque appareil se connecte tout seul à Firebase, en anonyme. Ce qui donne accès au voyage, c'est la clé contenue dans le lien d'invitation. Le prénom est déclaré, pas vérifié.
-- **Skipper** ✅ : un lien avec un code rattache l'appareil.
-- **Skipper** 🧪 : un compte Google, enregistré une seule fois comme propriétaire du voyage. Il remplace alors le code.
-- **Visiteur** ✅ : lit une copie publiée à part (la vitrine), sans les prénoms.
-- **Contrôle** : Firebase applique les règles de sécurité ([firestore.rules](firestore.rules)), collées à la main dans sa console. L'appli nettoie aussi tout ce qu'elle reçoit avant de l'afficher.
-
-### Hors ligne et synchro ✅
-
-- Un « service worker » garde l'appli et les photos sur le téléphone. La page est cherchée d'abord sur le réseau (4 secondes au plus), puis dans cette copie.
-- La base garde aussi une copie locale des données. Les ajouts faits sans réseau partent à son retour.
-- Avec du réseau, les changements des autres arrivent en direct. Si deux personnes modifient la même chose, la dernière écriture gagne.
-- La météo demande du réseau.
-
-### La chaîne de mise en ligne ✅
-
-1. Le code est dans `_source/`. Un script fabrique `index.html`, `fb.js` et `sw.js`, qu'on ne modifie pas à la main.
-2. Tout changement de l'appli, même un petit correctif, passe d'abord en **recette**. La vraie appli ne change que si le skipper le demande, et la chaîne bloque le reste. La doc, les tests et la sauvegarde passent sans cet accord.
-3. À l'envoi du code, les contrôles tournent : documentation à jour, ESLint (erreurs de code), tests unitaires, test de sauvegarde sur un faux Firebase, tests dans un navigateur. S'ils passent, le code de référence est mis à jour. **Rien n'est publié à ce stade.**
-4. La **mise en production** est un geste à part, lancé à la demande, sur la version exacte essayée en recette. Les tests sont rejoués, le site en ligne est vérifié, et on peut revenir à la version précédente.
-5. CodeQL cherche à part des failles de sécurité. Il ne bloque rien.
-
-### La sauvegarde ✅
-
-- **Rythme** : chaque lundi, copie de tous les voyages (hors recette) vers le dépôt privé, gardée environ un mois et au moins les 4 dernières.
-- **Accès** : un compte technique Firebase en lecture seule. Pour restaurer, on lui ajoute le droit d'écrire, le temps de l'opération.
-- **État au 23/12** : première copie des vraies données faite, lancée à la main. Le passage automatique du lundi n'a pas encore eu lieu, et la restauration n'a été essayée que sur un faux Firebase.
-
-### Les choix structurants et leurs limites
+## Choix structurants et limites
 
 | Choix | Pourquoi | Limite |
 |---|---|---|
@@ -144,13 +66,6 @@ Le programme d'origine (escales, journées, carte) est dans le code. La base ne 
 | Hors ligne d'abord | utilisable en mer | les autres ne voient les ajouts qu'au retour du réseau |
 | Photos d'idées dans la base | pas de stockage en plus à gérer | photos réduites et de taille limitée |
 | Code public | hébergement gratuit | programme et photos de l'appli visibles par tous ; aucune donnée d'équipage dans le code |
-
----
-
-## Ce qui arrive
-
-- 🧪 **Connexion Google du skipper** (v1.15), en recette.
-- 🧪 **Journal des versions** dans l'appli (v1.16), en recette.
 
 ## Où est le code
 
