@@ -10,6 +10,7 @@ Dans la vraie appli : 1.20.4
 - Infos : quatre onglets (Voyage, Bateau, Mer, Sécurité) avec leurs rubriques, au lieu de dix à faire glisser.
 - Le « Brevet du mousse » passe dans « Préparer ensemble » (Groupe, Équipage). Les badges gagnés restent.
 - Le nom du bateau saisi dans la fiche s'affiche aussi sur l'accueil et la page Le bateau.
+- Corrections : « Alphabet radio » avec un nom de bateau en grec, liste d'équipage avec une fiche sans prénom.
 
 ## 1.22.1 · 23/12
 - Skipper : après « Supprimer ce spot » sur une escale retenue, la proposition peut être retenue à nouveau, et la nuit qu'elle remplaçait redevient la nuit.

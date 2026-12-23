@@ -242,7 +242,7 @@ function syncLine(){const pend=Object.values(SYNC.pending).some(Boolean);
 addEventListener("online",()=>{SYNC.online=true;updDot()});addEventListener("offline",()=>{SYNC.online=false;updDot()});
 
 /* ---------- membres ---------- */
-const members=()=>DATA.crew.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","fr"));
+const members=()=>DATA.crew.filter(m=>m.name) /* une fiche sans prénom ferait planter la liste */.sort((a,b)=>(a.name||"").localeCompare(b.name||"","fr"));
 const mName=id=>{const m=DATA.crew.find(x=>x.id===id);return m?m.name:(id==="skipper"?"Skipper":"?")};
 const mCol=id=>{const i=members().findIndex(x=>x.id===id);return AVC[(i<0?0:i)%AVC.length]};
 const av=id=>'<span class="av" style="background:'+mCol(id)+'">'+esc((mName(id)||"?").slice(0,1).toUpperCase())+'</span>';
@@ -1130,8 +1130,10 @@ function secBateau(){const v=boatValues(DATA.boat,BOAT_CHAMPS),G=[{id:"radio",ti
 function gameStart(id){const g={id,i:0,msg:""};
   if(id==="quiz")g.items=shuffled(SEC_QUIZ).map(q=>({q,c:shuffled([q.bon,q.faux1,q.faux2])}));
   if(id==="ordre")g.items=SEC_ORDRES.map(o=>({o,c:shuffled(o.etapes.map((_,i)=>i)),fait:0}));
-  if(id==="epeler"){const A=SEC_ALPHABET.split(" "),nom=boatValues(DATA.boat,BOAT_CHAMPS).nom;
-    g.items=spellOut(nom,SEC_ALPHABET).filter(w=>A.includes(w)).map(w=>({l:w[0],bon:w,c:shuffled([w,...shuffled(A.filter(x=>x!==w)).slice(0,2)])}));g.nom=nom}
+  if(id==="epeler"){const A=SEC_ALPHABET.split(" "),lettres=n=>spellOut(n,SEC_ALPHABET).filter(w=>A.includes(w));
+    /* un nom sans lettre latine (grec…) ne s'épelle pas : on joue avec le nom d'origine */
+    let nom=boatValues(DATA.boat,BOAT_CHAMPS).nom;if(!lettres(nom).length)nom=boatValues({},BOAT_CHAMPS).nom;
+    g.items=lettres(nom).map(w=>({l:w[0],bon:w,c:shuffled([w,...shuffled(A.filter(x=>x!==w)).slice(0,2)])}));g.nom=nom}
   SEC.game=g;renderCrew()}
 function gameNext(){const g=SEC.game;g.i++;g.msg="";
   if(g.i>=g.items.length){const b=new Set(secBadges());b.add(g.id);LS.set("ion27:brevet",JSON.stringify([...b]));g.fini=true}}
@@ -1227,14 +1229,14 @@ const cnCanEdit=(c,x)=>ISSK||(c==="carnetp"&&!!ME&&x.by===ME);
 const cnBlank=()=>({day:"",text:"",img:""});
 function cnReset(){CNE=cnBlank();CNW=false;CNP="";CNS++}
 function cnEdit(id){const c=DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",x=DATA[c].find(y=>y.id===id);if(!x||!cnCanEdit(c,x))return;
-  const e=CNE.edit,dirty=e?Object.keys(cnPatch(e.base,CNE)).length:(CNE.text||CNE.img);
+  const e=CNE.edit,dirty=CNP||(e?Object.keys(cnPatch(e.base,CNE)).length:(CNE.text||CNE.img));
   if(dirty&&!confirm("Abandonner ce que tu étais en train d'écrire ?"))return;
   const base={day:x.day,text:x.text,img:x.img};cnReset();CNE={...base,edit:{c,id,base}};CNW=true;renderCrew();
   const f=$("crB").querySelector('form[data-f="carnet"]');if(f)f.scrollIntoView({block:"start"})}
 function cnSave(text){const{c:from,id,base}=CNE.edit,img=CNE.img;
   /* une proposition publiée pendant que le skipper la corrigeait : on corrige la version publiée */
   const c=[from,ISSK?"carnet":from].find(k=>DATA[k].some(x=>x.id===id)),x=c&&DATA[c].find(y=>y.id===id);
-  if(!x||!cnCanEdit(c,x)){delete CNE.edit;CNE.text=text;toast("Ce souvenir vient d'être publié ou retiré : ta saisie reste à l'écran",6000);renderCrew();return}
+  if(!x||!cnCanEdit(c,x)){delete CNE.edit;CNE.text=text;toast("Ce souvenir vient d'être publié ou retiré. Si tu l\'envoies, ce sera un nouveau souvenir. Ta saisie reste à l'écran",6000);renderCrew();return}
   const p=cnPatch(base,{day:CNE.day,text,img});
   if(!Object.keys(p).length){cnReset();renderCrew();return}
   const after={...x,...p};if(!after.text&&!after.img){toast("Garde un mot ou une photo");return}

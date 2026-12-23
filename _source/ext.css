@@ -252,6 +252,7 @@
 #crT .crs button,#itabs .crs button{flex:1 1 auto;min-width:0;height:34px;padding:0 6px;font-size:13px;border-width:0 0 3px;border-radius:0;color:var(--muted)}
 #crT .crs button.on,#itabs .crs button.on{background:none;border-color:var(--accent);color:var(--ink)}
 #crT .crs button.on .cnt,#itabs .crs button.on .cnt{background:var(--accent);color:#fff}
+@media(max-width:340px){#crT .crg button,#itabs .crg button{font-size:12px}#crT .crg .hmt,#itabs .crg .hmt{flex-basis:28px}}
 /* carnet : ajout qu'on vient de faire */
 .cne.cnew{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
 /* recette : le bandeau orange ne doit pas recouvrir les onglets ni la croix */

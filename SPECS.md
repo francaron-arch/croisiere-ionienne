@@ -121,7 +121,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Qui** : tout le monde (le budget est caché aux visiteurs).
 
-**Onglets** : Le voyage, Mouillages & ports, Le bateau, Météo, Budget, Vérifié, À bord.
+**Onglets** : en recette (v1.23), quatre onglets avec rubriques, détaillés dans « Sécurité à bord et VHF ». Dans l'appli de l'équipage, les rubriques sont à la suite.
 
 **Météo**
 - Vent, rafales, mer, température, sur 7 jours, au mouillage choisi (données Open-Meteo).

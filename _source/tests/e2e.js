@@ -779,6 +779,19 @@ T('E29', 'Le nom du bateau saisi dans la fiche suit partout, hors ligne compris'
   await p.$eval('#boatF button', e => e.click()); await sleep(500);
   ok((await noms()).every(n => n === 'Ma <Sirène>'), 'nom pas suivi : ' + await noms());
   ok(!/Deep Blue/.test(await txt(p, '#splash') + await txt(p, '#infoP')), 'ancien nom encore affiché');
+  /* un nom en grec ne fait pas planter « Alphabet radio » */
+  await p.$eval('#boatF [name="nom"]', e => e.value = 'Δελφίνι');
+  await p.$eval('#boatF button', e => e.click()); await sleep(500);
+  await p.$eval('#inX', e => e.click()); await sleep(500);
+  await p.$eval('#goCrew', e => e.click()); await sleep(600);
+  await p.$eval('#crT [data-cg="groupe"]', e => e.click()); await p.$eval('#crT [data-ct="crew"]', e => e.click()); await sleep(300);
+  await p.$eval('#crB [data-jeu="1"]', e => e.click()); await p.$eval('#crB [data-play="epeler"]', e => e.click()); await sleep(300);
+  ok(!!(await p.$('#crB .schoix')), 'Alphabet radio planté avec un nom grec');
+  await p.$eval('#crX', e => e.click()); await sleep(500);
+  await p.$eval('#goInfo', e => e.click()); await sleep(600);
+  await p.$eval('#itabs [data-t="sec"]', e => e.click()); await p.$eval('#secP [data-sec="bateau"]', e => e.click()); await sleep(300);
+  await p.$eval('#boatF [name="nom"]', e => e.value = 'Ma <Sirène>');
+  await p.$eval('#boatF button', e => e.click()); await sleep(500);
   await p.setOfflineMode(true); await p.reload({ waitUntil: 'load' }).catch(() => {}); await p.setOfflineMode(false);
   await p.reload({ waitUntil: 'load' }); await sleep(1200);
   ok((await noms()).every(n => n === 'Ma <Sirène>'), 'nom perdu à la réouverture : ' + await noms());
