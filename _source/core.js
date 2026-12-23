@@ -89,3 +89,6 @@ function latin(t){t=String(t||"");if(!/[\u0370-\u03ff\u1f00-\u1fff]/.test(t))ret
     if(r==null){o+=n[i];i++;continue}
     const up=n[i]!==n[i].toLowerCase();o+=up?r[0].toUpperCase()+r.slice(1):r;i+=k}
   return o.replace(/\bPerifereiaki Enotita\b|\bDimotiki Enotita\b|\bDimos\b|\bKoinotita\b/g,"").replace(/\s+/g," ").trim()}
+
+/* Montant saisi à la caisse (« 12,50 », « 1 200 ») → centimes ; null si vide, nul, négatif ou illisible. */
+function parseAmount(t){const c=Math.round(parseFloat(String(t||"").replace(/\s/g,"").replace(",","."))*100);return c>0&&c<1e9?c:null}

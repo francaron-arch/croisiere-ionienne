@@ -1,6 +1,6 @@
 import {initializeApp} from "firebase/app";
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc} from "firebase/firestore";
-import {getAuth,signInAnonymously,connectAuthEmulator,GoogleAuthProvider,linkWithPopup,signInWithCredential} from "firebase/auth";
+import {getAuth,signInAnonymously,connectAuthEmulator,GoogleAuthProvider,linkWithPopup,signInWithCredential,unlink} from "firebase/auth";
 
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
 
@@ -37,6 +37,8 @@ export async function makeFire(cfg,K,emu,name){
        Fenêtre surgissante et pas redirection : l'appli n'est pas sur le domaine de Firebase,
        et la redirection y échoue dans les navigateurs qui cloisonnent le stockage. */
     isGoogle(){const u=auth.currentUser;return!!u&&u.providerData.some(p=>p.providerId==="google.com")},
+    email(){const u=auth.currentUser,p=u&&u.providerData.find(p=>p.providerId==="google.com");return p&&p.email||""},
+    async unlink(){await unlink(auth.currentUser,"google.com");await auth.currentUser.getIdToken(true)},
     async google(){const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
       try{await linkWithPopup(auth.currentUser,p);await auth.currentUser.getIdToken(true);return{ok:true}}
       catch(e){if(e&&e.code==="auth/credential-already-in-use"){const c=GoogleAuthProvider.credentialFromError(e);if(c){await signInWithCredential(auth,c);return{ok:true,switched:true}}}

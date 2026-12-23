@@ -61,6 +61,20 @@ await denied(deleteDoc(sk.d('meta/owner')), 'suppression du propriétaire');
 await setDoc(neuf.d('bring/b1'), { t: 'Masque', at: 1 });
 await denied(setDoc(neuf.d('news/n4'), { t: 'x', at: 4 }), 'annonce par un équipier');
 
+// 4 bis. mousse connecté à Google mais sans le code : ni propriétaire, ni droits ; mauvais code refusé
+const K2 = K + '-b';
+await setDoc(doc(sk.db, 'trips/' + K2 + '/meta/skkey'), { code: CODE });
+const mousse = await device();
+await linkWithCredential(mousse.auth.currentUser, gcred('g-mousse')); await mousse.auth.currentUser.getIdToken(true);
+await denied(setDoc(doc(mousse.db, 'trips/' + K2 + '/meta/owner'), { uid: mousse.uid }), 'propriétaire par un mousse Google');
+await denied(setDoc(doc(mousse.db, 'trips/' + K2 + '/skdev/' + mousse.uid), { code: 'mauvais-code-123' }), 'mauvais code');
+await denied(setDoc(mousse.d('prog/kioni'), { tip: 'x' }), 'programme par un mousse');
+await denied(setDoc(mousse.d('days/sam'), { t: 'x' }), 'journée par un mousse');
+await denied(getDoc(mousse.d('meta/skkey')), 'lecture du code skipper');
+// 4 ter. déconnecté : plus rien n'est lisible
+await mousse.auth.signOut();
+await denied(getDoc(mousse.d('bring/b1')), 'lecture sans connexion');
+
 // 5. deuxième appareil du skipper : connexion directe avec le même compte Google = même uid = skipper
 const tel2 = await device();
 await signInWithCredential(tel2.auth, gcred('g-francois'));

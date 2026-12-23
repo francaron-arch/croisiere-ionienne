@@ -88,7 +88,7 @@ GitHub Pages publie la branche `main` (réglage inchangeable d'ici). **On ne pou
 - **Fiches** : liens Navily et météo (Météo Consult si un point est à moins de 5,5 MN, sinon Windy).
 - **Infos** : voyage, bateau, budget, onglet Météo skipper (Open-Meteo vent et mer).
 - **Équipage** : prénom demandé à la première ouverture, idées (recherche Photon/Nominatim/Wikipédia, photos Commons ou galerie, 👍), votes, qui apporte quoi, avitaillement, caisse, résas & infos. Les annonces sont listées dans l'onglet Équipage, pas en tête des autres onglets.
-- **Skipper** : modifier fiches et journées, annonces, lien visiteur. Depuis la v1.15, connexion Google : le compte enregistré dans `trips/<clé>/meta/owner` est le seul skipper (voir `skRole` dans core.js) ; avant cet enregistrement, l'ancien lien `#s=` marche encore. Onglet Équipage : bouton « Se connecter avec Google », ou lien discret « Tu es le skipper ? ».
+- **Skipper** : modifier fiches et journées, annonces, lien visiteur. Depuis la v1.15, connexion Google : le compte enregistré dans `trips/<clé>/meta/owner` est le seul skipper (voir `skRole` dans core.js) ; avant cet enregistrement, l'ancien lien `#s=` marche encore. Avant l'enregistrement (définitif), une confirmation affiche le compte choisi. Onglet Équipage : bouton « Se connecter avec Google », ou lien discret « Tu es le skipper ? ».
 - **Visiteur** (`#v=`) : lecture seule, prénom demandé et gardé sur l'appareil seulement (`ion27:visname`), jamais inscrit dans l'équipage.
 - **Sauvegarde** : batch hebdomadaire hors de l'appli, voir « Sauvegarde ».
 - **Recette** (`…/croisiere-ionienne-recette/`) : copie d'essai séparée de la production, voir « Déploiement ».

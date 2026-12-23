@@ -43,6 +43,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U19 | Sauvegarde : le résumé du journal ne contient que des nombres | unit |
 | U20 | Restauration : documents à remettre et à retirer, noms des copies | unit |
 | U21 | Rôle skipper : propriétaire Google, ancien code, hors ligne | unit |
+| U22 | Montant de la caisse : virgule et espaces acceptés ; vide, nul, négatif, texte refusés | unit |
 
 ## Accueil
 
@@ -80,6 +81,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | Id | Vérifie | Type |
 |---|---|---|
 | E1 | Première ouverture : la fenêtre « Bienvenue à bord » demande le prénom et l'ajoute à l'équipage | auto |
+| E12 | Caisse : montants vides, nuls, négatifs ou illisibles refusés, virgule acceptée | auto |
+| E13 | Texte piégé dans une annonce, un apport ou une idée : affiché tel quel, jamais exécuté | auto |
 | E2 | Tous les onglets s'affichent sans planter, sans annonce en tête, sans débordement | auto |
 | E3 | Qui apporte quoi : ajouter, « je prends » | auto |
 | E4 | Avitaillement : ajouter, cocher | auto |
@@ -100,9 +103,11 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | S3 | Un équipier n'a ni « Modifier » ni le formulaire d'annonce | auto |
 | S4 | Connexion Google : propriétaire enregistré, le code ne donne plus rien sur un autre appareil | auto |
 | S5 | Un équipier ne voit qu'un lien discret « Tu es le skipper ? » | auto |
-| B3 | Règles Firestore du skipper Google sur émulateur (`owner-emu.mjs`) | auto CI |
+| S7 | Un mousse connecté à Google sur un voyage avec code skipper ne devient pas skipper | auto |
+| S8 | Mauvais compte Google : « Annuler » à la confirmation n'enregistre rien et permet de réessayer | auto |
+| S9 | Skipper Google : le reste après rechargement et hors ligne | auto |
+| B3 | Règles sur émulateur (`owner-emu.mjs`) : ancien code avant et après la bascule, mousse Google, mauvais code, propriétaire ni remplacé ni supprimé, second appareil, vitrine, déconnecté | auto CI |
 | S6 | Recette, sur le téléphone de François : connexion Google dans l'appli installée, puis mode avion | main |
-| S4 | Règles Firestore : un équipier ne peut pas écrire `prog`, `days`, `news` (émulateur Firestore) | main |
 
 ## Lien visiteur
 
@@ -150,3 +155,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.13.1 | Icône de la recette orange avec « RECETTE » (R1 complété). |
 | 23/12/2026 | v1.14.0 | Sauvegarde : 20 tests unitaires, B1 sur émulateur, 31 tests auto au vert. |
 | 23/12/2026 | v1.15.0 | Connexion Google du skipper : 21 tests unitaires, B1 et B3 sur émulateur, 33 tests auto. Recette dans son propre dépôt. |
+| 23/12/2026 | v1.15.1 | Confirmation avant d'enregistrer le skipper Google ; scénarios ajoutés : 22 tests unitaires, 38 tests auto, B1 et B3 sur émulateur. |

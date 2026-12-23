@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -162,4 +162,10 @@ test('U21 rôle skipper : propriétaire Google, ancien code, hors ligne', () => 
   assert.equal(C.skRole({ owner: null, uid: 'u2', device: false }), 'no');
   assert.equal(C.skRole({ owner: undefined, wasSk: true }), 'keep'); // en mer, sans réseau
   assert.equal(C.skRole({ owner: undefined, wasSk: false }), 'no');
+});
+test('U22 montant de la caisse : virgule, espaces ; vide, nul, négatif, texte et montant absurde refusés', () => {
+  assert.equal(C.parseAmount('12,50'), 1250);
+  assert.equal(C.parseAmount('1 200'), 120000);
+  assert.equal(C.parseAmount('0.1'), 10);
+  for (const x of ['', '0', '-5', 'abc', null, '99999999']) assert.equal(C.parseAmount(x), null, String(x));
 });

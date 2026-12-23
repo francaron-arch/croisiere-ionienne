@@ -100,7 +100,7 @@ function makeLocal(K){
     async addDevice(code){return!!(db.meta&&db.meta.skkey&&db.meta.skkey.code===code)},
     async isDevice(){return false},
     // connexion Google simulée : en démo, « Se connecter avec Google » réussit toujours
-    isGoogle(){return LS.get("ion27:gg")==="1"},async google(){LS.set("ion27:gg","1");return{ok:true}},
+    isGoogle(){return LS.get("ion27:gg")==="1"},email(){return"skipper@example.com"},async unlink(){LS.set("ion27:gg",null)},async google(){LS.set("ion27:gg","1");return{ok:true}},
     async getOwner(){return db.meta&&db.meta.owner?db.meta.owner.uid:null},
     async claimOwner(){if(db.meta&&db.meta.owner)throw new Error("déjà un propriétaire");if(db.meta&&db.meta.skkey&&!ISSK)throw new Error("code skipper requis");if(!S.isGoogle())throw new Error("Google requis");db.meta=db.meta||{};db.meta.owner={uid};save();return true}};
   return S}
@@ -154,6 +154,9 @@ async function skInit(){if(!ST||!ST.getOwner)return;
    relié ailleurs), ce nouveau compte doit d'abord se rattacher avec le code gardé sur
    l'appareil : sans cela les règles refuseraient. */
 async function claimOwner(){
+  // définitif : on fait confirmer, et on détache le compte Google s'il s'agit du mauvais
+  if(!confirm("Faire de "+(ST.email()||"ce compte Google")+" le seul skipper de ce voyage ? C'est définitif.")){
+    try{await ST.unlink()}catch(e){console.warn(e)}toast("Compte non enregistré : reconnecte-toi avec le bon");renderCrew();return}
   if(SKC&&ISSK){try{await ST.addDevice(SKC)}catch(_){}}
   try{await ST.claimOwner();OWNER=UID;if(!ISSK)setSk(true);toast("Compte Google enregistré : toi seul es skipper");if(window.DBG)DBG.log("propriétaire enregistré")}
   catch(e){console.warn("propriétaire",e)}}
@@ -306,7 +309,7 @@ function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormDa
     if(k==="bring"){const t=String(fd.get("t")||"").trim();if(t)ST.add("bring",{t,who:null,by:ME,at:now()})}
     else if(k==="shop"){const t=String(fd.get("t")||"").trim();if(t)ST.add("shop",{t,g:fd.get("g"),done:false,by:ME,at:now()})}
     else if(k==="poll"){const q=String(fd.get("q")||"").trim(),o=String(fd.get("o")||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,8);if(!q||o.length<2){toast("Il faut au moins deux choix");return}ST.add("polls",{q,opts:o,votes:{},by:ME,at:now(),closed:false})}
-    else if(k==="exp"){const amt=Math.round(parseFloat(String(fd.get("a")||"").replace(/\s/g,"").replace(",","."))*100);if(!(amt>0)){toast("Montant invalide");return}const fo=fd.getAll("f");if(!fo.length){toast("Choisis au moins une personne");return}
+    else if(k==="exp"){const amt=parseAmount(fd.get("a"));if(!amt){toast("Montant invalide");return}const fo=fd.getAll("f");if(!fo.length){toast("Choisis au moins une personne");return}
       ST.add("exp",{l:String(fd.get("l")||"").trim()||"Dépense",amt,payer:fd.get("p")||ME,for:fo.length===members().length?[]:fo,by:ME,at:now()});toast("Dépense ajoutée")}
     f.reset();const i=f.querySelector("input");if(i&&k!=="exp"&&k!=="poll")i.focus({preventScroll:true})})}
 async function shareLink(url,title){try{if(navigator.share){await navigator.share({title,text:title,url});return}}catch(_){return}copy(url);toast("Lien copié")}

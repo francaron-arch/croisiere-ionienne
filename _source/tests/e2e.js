@@ -254,6 +254,22 @@ T('E6', 'Caisse : dépense partagée, soldes cohérents', async () => {
   ok(/30/.test(t), 'part de 30 € introuvable (90 € pour 3)');
   return p;
 });
+T('E12', 'Caisse : montants refusés (vide, zéro, négatif, texte), virgule acceptée', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p, 'exp');
+  const n = () => p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('ion27db:demo')).exp || {}).length);
+  const add = async a => { await p.$eval('#crB form[data-f="exp"] [name="a"]', (e, a) => e.value = a, a); await p.$eval('#crB form[data-f="exp"] [name="l"]', e => e.value = 'x'); await p.click('#crB form[data-f="exp"] .btn'); await sleep(300); };
+  for (const a of ['0', '-4', 'abc']) { await add(a); ok((await n()) === 0, 'montant accepté : ' + a); }
+  await add('12,50'); ok((await n()) === 1, '12,50 refusé');
+  return p;
+});
+T('E13', 'Texte piégé (annonce, apport, idée) : affiché tel quel, jamais exécuté', async () => {
+  const X = '<img src=x onerror="window.PWN=1">';
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, news: { n1: { t: X, at: Date.now() } }, bring: { b1: { t: X, who: null, at: 1 } }, ideas: { i1: { t: X, cat: 'bain', note: X, at: 1, likes: {} } } } });
+  await crew(p, 'bring'); await ctab(p, 'ideas'); await ctab(p, 'crew'); await sleep(500);
+  ok(!(await p.evaluate(() => window.PWN)), 'code exécuté');
+  ok(/onerror/.test(await txt(p, '#crB')), 'annonce non affichée en texte');
+  return p;
+});
 T('E7', 'Résas & infos : ajouter, modifier, supprimer', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p, 'docs');
   await p.type('#crB form[data-f="doc"] [name="t"]', 'Vol test Orly'); await p.type('#crB form[data-f="doc"] [name="ref"]', 'ABC123'); await p.click('#crB form[data-f="doc"] button:not([type="button"])'); await sleep(400);
@@ -329,6 +345,33 @@ T('S5', 'Équipier : lien discret « Tu es le skipper ? », pas de bouton Google
   ok(await vis(p, '#crB .skg [data-a="skGoogle"]'), 'lien discret absent');
   ok(!(await has(p, '#crB .btn[data-a="skGoogle"]')), 'gros bouton Google visible pour un équipier');
   return p;
+});
+
+T('S7', 'Mousse connecté à Google sur un voyage avec code skipper : pas skipper', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, meta: { skkey: { code: 'codeskipper123' } } } }); await crew(p, 'crew');
+  await p.click('#crB .skg [data-a="skGoogle"]'); await sleep(700);
+  ok(!(await cls(p, 'html', 'isSk')), 'un mousse est devenu skipper');
+  ok(/pas le skipper/.test(await txt(p, '#toast')), 'message : ' + await txt(p, '#toast'));
+  ok(!(await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).meta.owner)), 'propriétaire enregistré par un mousse');
+  return p;
+});
+T('S8', 'Mauvais compte Google : « Annuler » à la confirmation n\'enregistre rien', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await crew(p, 'crew');
+  p.removeAllListeners('dialog'); p.on('dialog', d => d.dismiss());
+  await p.click('#crB [data-a="skGoogle"]'); await sleep(700);
+  ok(!(await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).meta.owner)), 'propriétaire enregistré malgré « Annuler »');
+  ok(!(await p.evaluate(() => localStorage.getItem('ion27:gg'))), 'compte Google pas détaché');
+  ok(await vis(p, '#crB .btn[data-a="skGoogle"]'), 'impossible de réessayer');
+  return p;
+});
+T('S9', 'Skipper Google : le reste après rechargement et hors ligne', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await crew(p, 'crew');
+  await p.click('#crB [data-a="skGoogle"]'); await sleep(700);
+  await p.reload({ waitUntil: 'load' }); await sleep(1500); ok(await cls(p, 'html', 'isSk'), 'plus skipper après rechargement');
+  await p.evaluate(() => navigator.serviceWorker.ready); await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  await p.setOfflineMode(true); await p.reload({ waitUntil: 'load' }); await sleep(2000);
+  ok(await cls(p, 'html', 'isSk'), 'plus skipper hors ligne'); await p.setOfflineMode(false);
+  p.errs = []; return p;
 });
 
 /* =================== LIEN VISITEUR =================== */
