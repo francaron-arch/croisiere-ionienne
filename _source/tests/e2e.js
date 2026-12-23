@@ -805,6 +805,15 @@ T('E29', 'Le nom du bateau saisi dans la fiche suit partout, hors ligne compris'
   ok((await noms()).every(n => n === 'Ma <Sirène>'), 'nom perdu à la réouverture : ' + await noms());
   return p;
 });
+T('E32', 'Infos : trajet avant le départ, météo pendant la croisière, à la première ouverture', async () => {
+  const on = p => p.$eval('#itabs [data-t].on', e => e.dataset.t);
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.$eval('#goInfo', e => e.click()); await sleep(500); ok(await on(p) === 'voyage', 'avant le départ : ' + await on(p));
+  const q = await page(); await open(q, { me: 'paul', db: { crew: CREW }, query: '?local&phase=trip' });
+  await q.$eval('#goInfo', e => e.click()); await sleep(900); ok(await on(q) === 'meteo', 'en croisière : ' + await on(q));
+  await q.ctx.close();
+  return p;
+});
 T('E23', 'Équipage : 4 onglets visibles sans défilement à 360 px, chaque rubrique à un geste', async () => {
   const p = await page({ width: 360, height: 740, isMobile: true, hasTouch: true });
   await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' }); await crew(p);

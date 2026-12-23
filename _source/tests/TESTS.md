@@ -134,6 +134,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E29 | Le nom du bateau saisi dans la fiche suit sur l'accueil et la page Le bateau, y compris à la réouverture | auto |
 | E30 | La nuit remplacée redevient la nuit ; escales retirées puis remises à leur place | auto |
 | E31 | Caisse : une personne ajoutée après ne paie pas les dépenses d'avant | auto |
+| E32 | Infos : première ouverture sur le trajet avant le départ, sur la météo pendant la croisière | auto |
 | E25 | Carnet : photo HEIF lue, fichier illisible signalé et envoi bloqué, visible et ouvert en grand par un équipier | auto |
 
 ## Mode skipper
@@ -231,5 +232,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.20.5 | Escale retenue puis supprimée : E26 et U38 (E26 en échec avant la correction) ; toute la suite. |
 | 23/12/2026 | v1.22.1 | Correctif #40 repris dans la recette (E26, U38) ; toute la suite. |
 | 23/12/2026 | v1.23.0 | Carnet modifiable et retour à l'écran d'origine : U40, E27 à E29 ; I1 (Infos en 4 onglets) et I8 (Brevet dans Préparer ensemble) adaptés ; toute la suite. |
-| 23/12/2026 | v1.23.2 | Infos en 3 onglets : I1 adapté ; toute la suite. |
+| 23/12/2026 | v1.23.2 | Infos en 3 onglets : I1 adapté, E32 ; toute la suite. |
 | 23/12/2026 | v1.23.1 | Caisse, nuit remplacée, ordre des escales : U41 à U44, E30, E31 ; E28 complété (pas de flash) ; toute la suite. |

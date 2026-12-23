@@ -371,6 +371,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
       <li><time>Nuit</time>À bord, au ponton de la base<small>Départ dimanche 8 h 30, reposés et le plein d'eau fait</small></li>
     </ol>
     <div class="note">Option seulement si tout est prêt avant 19 h 30 : filer à Tranquil Bay (≈ 6 MN). Arrivée à la nuit tombée dans un mouillage bondé : on ne le recommande pas.</div>
+    <p>Avant de partir : installe l'appli sur ton écran d'accueil et ouvre-la une fois avec du réseau. La carte, les fiches et les photos marchent ensuite sans réseau.</p>
   </section>
 
   <section class="ipane" data-p="urg" id="urgP"></section>
@@ -859,7 +860,7 @@ function openInfo(tab){FROMHOME=null;if(tab||!INFOVU)setTab(tab||infoHome());INF
 function infoHome(){return PHASE()==="trip"?"meteo":"voyage"}
 function closeInfo(){if(FROMHOME==="info")FROMHOME=null;$("infoP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
 /* Onglets du panneau Infos. Ne touche qu'aux panneaux de #infoP : viser toutes les .ipane vidait aussi le panneau Équipage (bug corrigé). */
-/* Deux lignes : quatre groupes, puis les rubriques du groupe affiché. */
+/* Deux lignes : trois groupes, puis les rubriques du groupe affiché. */
 function setTab(t){const cur=document.querySelector('#itabs [data-t="'+t+'"]'),g=cur&&cur.dataset.g;
   document.querySelectorAll("#itabs [data-t]").forEach(b=>{b.classList.toggle("on",b.dataset.t===t);b.hidden=b.dataset.g!==g});
   document.querySelectorAll("#itabs [data-ig]").forEach(b=>b.classList.toggle("on",b.dataset.ig===g));

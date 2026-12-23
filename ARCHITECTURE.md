@@ -1,6 +1,6 @@
 # Architecture de l'appli
 
-État au **23/12/2026**. Version de l'équipage : **v1.14**. Version en recette : **v1.22** 🧪. En préparation : **v1.23** (carnet modifiable, Infos en 4 onglets, caisse et nuits corrigées).
+État au **23/12/2026**. Version de l'équipage : **v1.14**. Version en recette : **v1.22** 🧪. En préparation : **v1.23** (carnet modifiable, Infos en 3 onglets, caisse et nuits corrigées).
 
 Le détail de chaque fonction est dans [SPECS.md](SPECS.md).
 
