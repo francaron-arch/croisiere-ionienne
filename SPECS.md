@@ -1,0 +1,282 @@
+# Comment marche l'appli
+
+Les règles de chaque fonction, pour relire ou décider sans lire le code.
+
+État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.15.1**
+
+✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
+
+Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles de travail dans [CLAUDE.md](CLAUDE.md), les vérifications dans le [catalogue de tests](_source/tests/TESTS.md).
+
+## Sommaire
+
+1. [Qui a droit à quoi](#qui-a-droit-à-quoi)
+2. [Accueil](#accueil)
+3. [Programme et carte](#programme-et-carte)
+4. [Fiches](#fiches)
+5. [Infos et météo](#infos-et-météo)
+6. [Rejoindre l'équipage](#rejoindre-léquipage)
+7. [Idées](#idées)
+8. [Votes](#votes)
+9. [Qui apporte quoi](#qui-apporte-quoi)
+10. [Avitaillement](#avitaillement)
+11. [Caisse de bord](#caisse-de-bord)
+12. [Résas et infos](#résas-et-infos)
+13. [Onglet Équipage](#onglet-équipage)
+14. [Annonces](#annonces)
+15. [Mode skipper](#mode-skipper)
+16. [Mode visiteur](#mode-visiteur)
+17. [Hors ligne et mises à jour](#hors-ligne-et-mises-à-jour)
+18. [Sauvegarde](#sauvegarde)
+19. [Recette](#recette)
+
+---
+
+## Qui a droit à quoi
+
+| Action | Équipier | Skipper | Visiteur |
+|---|:-:|:-:|:-:|
+| Voir programme, carte, fiches, météo | oui | oui | oui |
+| Voir le budget | oui | oui | non |
+| Voir les idées | oui | oui | oui, sans les prénoms |
+| Listes, votes, caisse, résas | oui | oui | non |
+| Modifier le programme | non | oui | non |
+| Publier une annonce | non | oui | non |
+| Créer ou couper le lien visiteur | non | oui | non |
+| Retirer quelqu'un de l'équipage | non | oui | non |
+
+- **Équipier** : a reçu le lien d'invitation. Aucun compte à créer.
+- **Skipper** : un équipier avec des droits en plus.
+- **Visiteur** : a reçu le lien visiteur.
+
+---
+
+## Accueil
+
+✅
+
+**À quoi ça sert** : donner envie, dire bonjour, faire passer les annonces.
+
+**Qui** : tout le monde.
+
+**Règles**
+- Les photos défilent en continu, même avec l'option « réduire les animations » du téléphone (fondu sans zoom).
+- Badge « 👋 Bonjour » suivi du prénom, le même pour tous. Un skipper sans prénom lit « Bonjour capitaine ».
+- Les annonces non lues s'affichent ici (voir [Annonces](#annonces)).
+- Les boutons changent selon la période :
+
+| Période | Bouton principal | Bouton équipage |
+|---|---|---|
+| Préparation | Découvrir le programme | Préparer ensemble (mis en avant) |
+| 10 jours avant | Découvrir le programme | Préparer ensemble (mis en avant) |
+| Pendant la croisière | Embarquer | Espace équipage |
+| Après | Revivre la croisière | Comptes & souvenirs |
+
+- Le numéro de version est en bas. Le toucher ouvre le journal technique.
+- Un bouton propose d'installer l'appli tant qu'elle ne l'est pas.
+
+## Programme et carte
+
+✅
+
+**À quoi ça sert** : voir la semaine, jour par jour.
+
+**Qui** : tout le monde.
+
+**Règles**
+- Barre des jours en haut : la largeur de chaque jour suit le nombre de milles. « 7 j tout » montre la semaine, « ★ top » les incontournables.
+- Deux options longues, jeudi et vendredi, qu'on active avec un interrupteur. Elles ne sont pas le programme de base.
+- Toucher une carte ou un repère ouvre sa fiche.
+- La légende filtre la carte par type (mouillages de nuit, ports, bains, base, randos et visites, restos, idées). « Filtre : … ✕ » le retire.
+- Mouillages et ports sont toujours distingués.
+- Pendant la croisière, l'appli s'ouvre sur le jour en cours.
+
+## Fiches
+
+✅
+
+**À quoi ça sert** : tout savoir sur une escale ou une activité avant d'y aller.
+
+**Qui** : tout le monde. Seul le skipper modifie.
+
+**Contenu**
+- Escale : photo créditée, description, mouillage et fonds, ce qu'on trouve sur place, le bon plan, ce qui reste à vérifier.
+- Activité (rando, visite, resto) : durée, distance, dénivelé, niveau, départ, à prévoir.
+- Une petite carte des environs.
+- Les idées de l'équipage près de ce lieu.
+
+**Règles**
+- Lien Navily et lien météo sur chaque fiche.
+- La météo ouvre Météo Consult si un de ses points est à moins de 5,5 milles, sinon Windy.
+- Uniquement des photos réelles, jamais fabriquées par IA.
+
+## Infos et météo
+
+✅
+
+**À quoi ça sert** : les réponses pratiques sur le voyage.
+
+**Qui** : tout le monde (le budget est caché aux visiteurs).
+
+**Onglets** : Le voyage, Mouillages & ports, Le bateau, Météo, Budget, Vérifié, À bord.
+
+**Météo**
+- Vent, rafales, mer, température, sur 7 jours, au mouillage choisi (données Open-Meteo).
+- Loin du départ, ce sont les prévisions du jour, pour prendre la main.
+- Sans réseau : les dernières prévisions reçues restent affichées.
+
+## Rejoindre l'équipage
+
+✅
+
+- Ouvrir le lien d'invitation une fois : le téléphone s'en souvient.
+- À la première ouverture, l'appli demande le prénom. S'il est déjà dans la liste, on le touche.
+- « Plus tard » est possible, mais le prénom est demandé avant de participer.
+- Sans invitation : le programme, la carte et les fiches marchent quand même.
+- Le lien d'invitation donne accès aux listes : il ne se publie pas.
+
+## Idées
+
+✅
+
+**À quoi ça sert** : proposer un mouillage, une plage, un resto, un bar, une balade, une visite.
+
+**Qui** : toute l'équipe.
+
+**Règles**
+- Une idée a un nom, un genre, et un lieu (une escale ou un point sur la carte). Note, lien et photo sont facultatifs.
+- La recherche trouve un lieu dans toute la zone de la croisière (OpenStreetMap, Wikipédia).
+- La photo vient de Wikimedia Commons autour du lieu, ou de la galerie du téléphone (elle est réduite).
+- Chacun soutient avec 👍. L'auteur a le sien d'office. Les idées les plus soutenues sont en tête.
+- Modifier ou supprimer : l'auteur ou le skipper.
+- Le skipper peut ajouter une idée au programme. Elle reste dans la liste, marquée « au programme ✓ ».
+
+## Votes
+
+✅
+
+- Tout le monde peut lancer un vote : une question, de 2 à 8 choix.
+- Une voix par personne. On la change en touchant un autre choix, on l'annule en retouchant le même.
+- On voit qui a voté quoi.
+- Clore, rouvrir ou supprimer : l'auteur du vote ou le skipper.
+
+## Qui apporte quoi
+
+✅
+
+- Tout le monde ajoute un objet utile à bord.
+- « Je prends » : l'objet est à ton nom. Toi seul as le bouton « Je lâche ».
+- Tout le monde peut supprimer une ligne (avec confirmation).
+
+## Avitaillement
+
+✅
+
+- Une liste de courses rangée par escale avec port, plus « Plus tard / ailleurs ».
+- Chacun coche ce qu'il achète ; son nom reste affiché.
+- « Retirer les cochés » nettoie une escale.
+- Tout le monde peut ajouter, cocher et supprimer.
+
+## Caisse de bord
+
+✅
+
+**À quoi ça sert** : partager les frais à bord sans faire les comptes à la main.
+
+**Règles**
+- Une dépense : quoi, combien (en euros), qui a payé, pour qui.
+- Par défaut, elle est pour tout le monde.
+- Attention : « tout le monde » veut dire l'équipage au moment du calcul. Une personne ajoutée après prend sa part des anciennes dépenses « pour tout le monde ».
+- La part est égale. Les centimes impossibles à couper sont répartis pour que le total tombe juste.
+- L'appli affiche le solde de chacun et les virements à faire pour être quittes.
+- Tout le monde peut supprimer une dépense (avec confirmation). On ne peut pas la modifier.
+
+## Résas et infos
+
+✅
+
+- Vols, taxi, location, hébergement, bateau, autre.
+- Par ligne : quoi, quand, pour qui, n° de réservation, téléphone, lien, note.
+- Modifier ou supprimer : l'auteur ou le skipper.
+- Jamais de passeport, de carte bancaire ni de mot de passe : tout l'équipage voit la liste.
+
+## Onglet Équipage
+
+✅
+
+- La liste de l'équipage, le prénom de ce téléphone (modifiable), le partage du lien d'invitation, l'installation de l'appli, le journal technique.
+- Une pastille indique si les données sont synchronisées.
+- L'ordre des onglets de l'espace équipage change selon la période : les idées d'abord en préparation, les résas juste avant, les courses pendant, la caisse après.
+
+## Annonces
+
+✅
+
+**Qui** : le skipper publie, tout le monde lit.
+
+**Règles**
+- 400 caractères au plus.
+- Sur l'accueil, les non lues défilent une à une, chacune avec « OK, vu ». C'est retenu sur le téléphone.
+- Après 30 jours, une annonce quitte l'accueil.
+- Les 5 dernières restent listées dans l'onglet Équipage, et nulle part en tête des autres onglets.
+- Le skipper peut en retirer une.
+- Pas de notification sur le téléphone : il faut ouvrir l'appli.
+
+## Mode skipper
+
+✅ · connexion Google 🧪
+
+**À quoi ça sert** : tenir le programme à jour pour tout le monde.
+
+**Ce qu'il permet**
+- Modifier une fiche, ajouter ou retirer un spot, le déplacer sur la carte.
+- Modifier une journée : titre, horaires, ordre des étapes. Un trajet nouveau est tracé en ligne droite, à titre indicatif.
+- Revenir au programme d'origine pour une journée.
+- Publier les annonces, gérer le lien visiteur, retirer quelqu'un de l'équipage.
+
+**Comment on le devient**
+- ✅ Par un lien skipper, à garder pour soi.
+- 🧪 Par un compte Google, enregistré une seule fois. Une confirmation s'affiche avant, car c'est définitif. Il remplace alors le lien skipper.
+
+## Mode visiteur
+
+✅
+
+**À quoi ça sert** : montrer le voyage à des proches.
+
+**Règles**
+- Lecture seule : programme, carte, fiches, météo, idées sans les prénoms.
+- Ni équipage, ni votes, ni caisse, ni résas, ni budget, ni 👍.
+- Le visiteur donne son prénom (facultatif), gardé sur son téléphone seulement. Il n'est pas inscrit dans l'équipage.
+- La vitrine se met à jour quand le skipper modifie le programme.
+- Le skipper peut couper le lien à tout moment.
+
+## Hors ligne et mises à jour
+
+✅
+
+- Ouvrir l'appli une fois avec du réseau avant de partir. Ensuite, programme, carte, fiches, photos et listes marchent en mer.
+- Les ajouts faits sans réseau partent à son retour.
+- La météo et la recherche de lieux demandent du réseau.
+- Une nouvelle version arrive à la réouverture. « Forcer la mise à jour » est dans le journal technique.
+
+## Sauvegarde
+
+✅
+
+- Chaque lundi, une copie des données de l'équipage est gardée à part, dans un espace privé.
+- Les copies sont gardées environ un mois, et toujours les 4 dernières.
+- La restauration se fait à la demande du skipper.
+- À vérifier : le premier passage automatique du lundi, et une vraie restauration.
+
+## Recette
+
+✅
+
+**À quoi ça sert** : essayer une évolution sur un vrai téléphone avant l'équipage.
+
+**Règles**
+- Une appli à part, avec un bandeau orange, qu'on installe à côté de la vraie.
+- Ses données sont des données d'essai : rien ne touche celles de l'équipage.
+- Rien ne passe dans la vraie appli sans que le skipper le demande.
+- 🧪 Ouverte sans invitation, elle crée un voyage d'essai propre au téléphone.

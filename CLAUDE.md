@@ -5,6 +5,7 @@ Appli web installable (PWA) de la croisière en catamaran Lagoon 39, Lefkada, 21
 ## Structure
 
 - `ARCHITECTURE.md` : architecture fonctionnelle, solution et technique (un schéma par niveau), pour un lecteur non développeur (dépôt public : ni clé, ni code, ni prénom, ni e-mail).
+- `SPECS.md` : comment marche chaque fonction (droits, règles, prod ou recette), pour un lecteur non développeur. Mêmes précautions qu'`ARCHITECTURE.md` (dépôt public).
 - `_source/app.html` : gabarit de l'appli (HTML, CSS de base, carte, fiches, données des escales `STOPS0`, `POIS0`, `DAYS0`).
 - `_source/core.js` : fonctions pures (filtrage de sécurité des données reçues, caisse, annonces non lues, bonjour, grec → latin), sans DOM ni Firebase, testées par `_source/tests/unit.js`. Injecté juste avant `ext.js`.
 - `_source/ext.js` et `_source/ext.css` : espace équipage, mode skipper, idées, météo, lien visiteur, résas, annonces. Ce code est injecté dans `app.html` à la place de `/*EXTJS*/` et `/*EXTCSS*/`, à l'intérieur de la même fonction.
@@ -30,10 +31,13 @@ python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 - **Évolution** (nouvelle fonction, refonte) : d'abord un plan court dans `_source/plans/` (modèle dans `_source/plans/README.md`) : but, ce qui change, ce qui pourrait casser, tests. Le montrer à François avant de coder si le changement est gros. Compléter le bilan après le push.
 - **Petit correctif** : pas de plan, mais tests et doc à jour.
 - François n'a rien à faire dans GitHub : tout passe par le fil du projet.
+- **Chaque demande a son ticket** dans le dépôt privé `francaron-arch/croisiere-ionienne-suivi` (issues). Étapes : Idées → À faire → En cours → En recette, à valider → En prod. Le créer à la demande, le faire avancer au fil du travail ; chaque ticket dit le but en une ligne, la priorité et ce qui est attendu de François. Vérifier qu'un dépôt est privé avant d'y écrire. Ici (dépôt public), ne citer d'un ticket que son numéro.
+- **Chaque évolution met à jour la spec concernée** dans `SPECS.md` (date, versions, ✅ ou 🧪).
+- **Rien ne part en production sans l'accord de François dans le chat** (voir « Déploiement »).
 
 ## Doc qui suit le code (obligatoire)
 
-Avant toute évolution, relire ce fichier et `_source/tests/TESTS.md`. Après, les mettre à jour dans le même push. Trois garde-fous le vérifient avec `_source/scripts/check_docs.py` :
+Avant toute évolution, relire ce fichier, `SPECS.md` et `_source/tests/TESTS.md`. Après, les mettre à jour dans le même push (`check_docs.py` ne vérifie pas `SPECS.md`). Trois garde-fous le vérifient avec `_source/scripts/check_docs.py` :
 - `build_repo.py` affiche un avertissement si la doc est en retard ;
 - le hook Claude Code `.claude/settings.json` **bloque tout push direct sur `main`**, et bloque tout push sur `livraison` si la section « Fonctions » n'est pas à la version mineure de `_source/VERSION`, si un test auto manque au catalogue, si l'historique des tests n'a pas de ligne pour la version, si le code change sans version augmentée ni `index.html` reconstruit, ou si la version mineure change sans plan dans `_source/plans/` ;
 - GitHub Actions (`.github/workflows/checks.yml`) relance ce contrôle et toute la suite de tests ; sur `livraison`, un échec bloque la mise en ligne.
