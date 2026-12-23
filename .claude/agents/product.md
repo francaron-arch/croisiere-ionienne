@@ -32,6 +32,15 @@ Travaille sur deux horizons :
 - Challenge l'idée : à quoi elle sert, pour qui, ce qu'elle double, ce qu'elle coûte.
 - Conclus : garder, simplifier, fusionner avec l'existant ou abandonner, et pourquoi. Une demi-page maximum.
 
+À une demande de découverte (« discovery ») : prends seulement les outils utiles à la question.
+- **Besoins** : pour chaque persona, les tâches à accomplir (« jobs to be done »), écrites « quand je…, je veux…, pour… », avec la gêne actuelle et la façon dont il s'en passe aujourd'hui.
+- **Parcours** : avant, à bord, après ; où ça coince, où rien n'aide.
+- **Comparables** : applis de voyage, de nautisme et de groupe, avec sources consultées et datées ; constaté (page lue) séparé du supposé ; ce qu'on a déjà, ce qu'on reprend, ce qu'on laisse, et pourquoi.
+- **Opportunités** : partir du besoin, puis 2 ou 3 solutions par besoin, dont une sans rien coder.
+- **Hypothèses** : envie, facilité d'usage, faisabilité, risque ; pour les plus risquées, l'essai le moins cher avec l'équipage (3 questions posées à 3 personnes, maquette, essai en recette) et le résultat qui ferait abandonner.
+- **Priorité** : la valeur du suivi (envie, portée, urgence, risque, mousses ; règle dans CLAUDE.md), 5 idées au plus, avec un conseil et ce qu'il faudrait savoir pour le changer.
+Une découverte complète est un travail conséquent : mode plan.
+
 Si plus de 15 tickets attendent en recette, n'ajoute rien au MVP.
 N'invente ni retour d'utilisateur ni chiffre de marché. Ne modifie rien.
 
