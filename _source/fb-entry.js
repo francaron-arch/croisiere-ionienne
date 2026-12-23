@@ -1,5 +1,5 @@
 import {initializeApp} from "firebase/app";
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc} from "firebase/firestore";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc,writeBatch} from "firebase/firestore";
 import {getAuth,signInAnonymously,connectAuthEmulator,GoogleAuthProvider,linkWithPopup,signInWithCredential,unlink} from "firebase/auth";
 
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
@@ -27,6 +27,8 @@ export async function makeFire(cfg,K,emu,name){
     add(c,v){const r=doc(col(c));bg(()=>setDoc(r,v));return r.id},
     upd(c,id,p){bg(()=>updateDoc(dref(c,id),p))},
     del(c,id){bg(()=>deleteDoc(dref(c,id)))},
+    /* déplace un document : écriture et suppression ensemble, ou rien du tout */
+    move(from,to,id,v){bg(()=>{const b=writeBatch(db);b.set(dref(to,id),v);b.delete(dref(from,id));return b.commit()})},
     async createKey(code){try{await withTimeout(setDoc(dref("meta","skkey"),{code}),10000);return true}catch(e){return false}},
     async addDevice(code){await withTimeout(setDoc(dref("skdev",uid),{code}),10000);return true},
     async isDevice(){try{const s=await getDoc(dref("skdev",uid));return s.exists()}catch(_){return false}},

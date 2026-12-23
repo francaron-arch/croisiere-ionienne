@@ -56,9 +56,19 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U32 | Insertion d'une escale : détour le plus court, jamais après la nuit | unit |
 | U33 | Propositions d'escale : type, jour, votes et « à vérifier » nettoyés | unit |
 | U34 | « À retirer » : compté à part du 👍, équipiers partis ignorés | unit |
-| U41 | Règles à coller : invitation lue dans un texte collé (ponctuation, autre site, lien visiteur), même empreinte pour la vraie appli et la recette | unit |
-| U43 | Règles à coller : tous les voyages connus du téléphone listés, le dernier ouvert repéré, clés d'essai signalées | unit |
-| U42 | Règles à coller : texte complet, liste vide ou empreinte abîmée refusée, retour arrière | unit |
+| U35 | Fiche du bateau : champs connus seulement, MMSI à 9 chiffres, valeurs par défaut | unit |
+| U36 | VHF : messages complétés, champ manquant visible, nom épelé | unit |
+| U37 | Contenu sécurité : identifiants uniques, ni HTML ni tableaux imbriqués | unit |
+| U38 | Escale supprimée : idée à retenir de nouveau, ancienne nuit rétablie | unit |
+| U39 | Données d'essai (recette) : identifiants « demo- », acceptées par les filtres, comptes justes | unit |
+| U40 | Carnet modifié : seuls les champs changés sont envoyés, photo retirée comprise | unit |
+| U41 | Caisse : une personne arrivée après ne paie pas les dépenses d'avant | unit |
+| U42 | Nuit remplacée : celle notée sur l'escale redevient la nuit | unit |
+| U43 | Escale remise à sa place d'origine | unit |
+| U44 | Champs reçus « rep » et « all » filtrés | unit |
+| U45 | Règles à coller : invitation lue dans un texte collé (ponctuation, autre site, lien visiteur), même empreinte pour la vraie appli et la recette | unit |
+| U47 | Règles à coller : tous les voyages connus du téléphone listés, le dernier ouvert repéré, clés d'essai signalées | unit |
+| U46 | Règles à coller : texte complet, liste vide ou empreinte abîmée refusée, retour arrière | unit |
 
 ## Contrôles bloquants
 
@@ -122,7 +132,17 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E18 | Voter 👎 sur une escale, la retirer puis la remettre | auto |
 | E19 | Votes 👍 👎 réellement touchables sur petit écran (360 × 640), équipier et skipper : cartes du programme, fiches d'escale et d'activité, liste et fiche d'une proposition | auto |
 | E21 | Idée validée (resto, balade) : visible sur la vue des 7 jours, carte et fiches, même « Propositions » coupé | auto |
+| E26 | Escale retenue puis supprimée : la proposition redevient à retenir, l'ancienne nuit redevient une nuit | auto |
 | E20 | Bouton Propositions coupé : une idée qu'on vient d'ajouter disparaît aussi de la carte, puis revient | auto |
+| E23 | 4 onglets sans défilement à 360 px, chaque rubrique à un geste, retenue ; à bord, courses et caisse en premier | auto |
+| E24 | Carnet : l'ajout est amené à l'écran ; un refus d'écriture garde le brouillon et se voit | auto |
+| E27 | Carnet : modifier (skipper tout, équipier sa proposition), photo retirée, souvenir vide refusé, proposition publiée entre-temps | auto |
+| E28 | Fermer « Préparer ensemble » ou les infos ramène à l'accueil ou au programme selon l'origine (✕, Échap, rechargement, après une fiche), sans montrer la carte | auto |
+| E29 | Le nom du bateau saisi dans la fiche suit sur l'accueil et la page Le bateau, y compris à la réouverture | auto |
+| E30 | La nuit remplacée redevient la nuit ; escales retirées puis remises à leur place | auto |
+| E31 | Caisse : une personne ajoutée après ne paie pas les dépenses d'avant | auto |
+| E32 | Infos : première ouverture sur le trajet avant le départ, sur la météo pendant la croisière | auto |
+| E25 | Carnet : photo HEIF lue, fichier illisible signalé et envoi bloqué, visible et ouvert en grand par un équipier | auto |
 
 ## Mode skipper
 
@@ -164,7 +184,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 
 | Id | Vérifie | Type |
 |---|---|---|
-| R1 | Recette : bandeau orange, titre « Recette », icône orange « RECETTE », ne voit ni la clé ni l'équipage de la production, localStorage préfixé `rec:`, service worker et caches séparés dans les deux sens ; sans lien, voyage d'essai et bouton Google ; le journal signale ce qui n'est pas encore en production | auto |
+| R1 | Recette : bandeau orange, titre « Recette », icône orange « RECETTE », ne voit ni la clé ni l'équipage de la production, localStorage préfixé `rec:`, service worker et caches séparés dans les deux sens ; sans lien, voyage d'essai et bouton Google ; le journal signale ce qui n'est pas encore en production ; données d'essai : présentes en recette, absentes des fichiers de la vraie appli, « Remplir » puis « Retirer » sans reste ni perte des saisies | auto |
 | R3 | Page des règles : trouve seule les voyages du téléphone, ne montre aucune clé, n'appelle rien, refuse la copie sans la vraie appli, lien collé dans une phrase, dernier lien ouvert = un essai, retour arrière | auto |
 | R2 | Recette sur le téléphone : ouverture de `…/croisiere-ionienne-recette/`, installation à côté de l'appli de l'équipage | main |
 
@@ -174,6 +194,9 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | I3 | Urgences : numéros à appeler, « à vérifier », contacts repris des résas | auto |
 | I4 | Mon sac : coché, compté, retenu après rechargement | auto |
 | I5 | Eau douce : 600 L affichés (bateau et conseils), plus de 300 L ni de « à vérifier » | auto |
+| I6 | Sécurité : fiches sans passer par le jeu, exemples VHF avec le bateau, texte échappé, équipier sans saisie | auto |
+| I7 | Fiche du bateau saisie par le skipper et reprise dans les exemples, MMSI faux refusé | auto |
+| I8 | Brevet du mousse : trois épreuves, erreur sans blocage, badges gardés | auto |
 |---|---|---|
 | X1 | Toucher la version : journal des versions (sans mention de recette en production), puis journal technique | auto |
 | X2 | Hors ligne après une première visite : accueil et programme s'affichent | auto |
@@ -214,3 +237,11 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.20.4 | Mise en production : R1 ne suppose plus que la recette est en avance sur la production. |
 | 23/12/2026 | v1.20.4 | Contrôles bloquants (chaîne, sans changement de l'appli) : controles-test.py. |
 | 23/12/2026 | v1.20.4 | Écriture limitée aux voyages déclarés (règles, sans changement de l'appli) : unitaires, B1, B3, B4, B5, R3. Corrigé après relecture : ponctuation prise dans la clé, voyage précédent oublié. Versions 1.14.3, 1.20.4 et 1.23.0 essayées sur émulateur avec le texte sorti de la page : inscription, ajout, ajout hors ligne, vitrine visiteur, voyage inventé refusé. |
+| 23/12/2026 | v1.21.0 | 4 onglets, carnet à lire, photos HEIF : tests unitaires et toute la suite de bout en bout (dont E23 à E25). |
+| 23/12/2026 | v1.22.0 | Sécurité à bord, VHF, fiche du bateau, jeu : U35 à U37 et I6 à I8 ajoutés, toute la suite au vert. |
+| 23/12/2026 | recette | Données d'essai (recette seulement) : U39 ajouté, R1 complété. |
+| 23/12/2026 | v1.20.5 | Escale retenue puis supprimée : E26 et U38 (E26 en échec avant la correction) ; toute la suite. |
+| 23/12/2026 | v1.22.1 | Correctif #40 repris dans la recette (E26, U38) ; toute la suite. |
+| 23/12/2026 | v1.23.0 | Carnet modifiable et retour à l'écran d'origine : U40, E27 à E29 ; I1 (Infos en 4 onglets) et I8 (Brevet dans Préparer ensemble) adaptés ; toute la suite. |
+| 23/12/2026 | v1.23.2 | Infos en 3 onglets : I1 adapté, E32 ; toute la suite. |
+| 23/12/2026 | v1.23.1 | Caisse, nuit remplacée, ordre des escales : U41 à U44, E30, E31 ; E28 complété (pas de flash) ; toute la suite. |

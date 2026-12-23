@@ -4,6 +4,35 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.20.4
 
+## 1.23.2 · 23/12
+- Infos : trois onglets, Départ (trajet, bateau, mon sac, budget), À bord (météo, mouillages, eau et courses) et Sécurité. Les conseils en double sont retirés.
+
+## 1.23.1 · 23/12
+- Caisse : une dépense « pour tout le monde » ne concerne que les personnes déjà inscrites quand elle est saisie.
+- Supprimer une nuit retenue rétablit bien celle qu'elle remplaçait.
+- Une escale écartée puis remise retrouve sa place dans la journée.
+- Fermer « Préparer ensemble » ou les infos ne montre plus la carte un instant avant l'accueil.
+
+## 1.23.0 · 23/12
+- Carnet de bord : un bouton « Modifier » corrige le jour, le mot ou la photo d'un souvenir (le skipper partout, un équipier sur sa proposition pas encore publiée).
+- Fermer « Préparer ensemble » ou les infos ouverts depuis l'accueil ramène à l'accueil.
+- Infos : quatre onglets (Voyage, Bateau, Mer, Sécurité) avec leurs rubriques, au lieu de dix à faire glisser.
+- Le « Brevet du mousse » passe dans « Préparer ensemble » (Groupe, Équipage). Les badges gagnés restent.
+- Le nom du bateau saisi dans la fiche s'affiche aussi sur l'accueil et la page Le bateau.
+- Corrections : « Alphabet radio » avec un nom de bateau en grec, liste d'équipage avec une fiche sans prénom.
+
+## 1.22.1 · 23/12
+- Skipper : après « Supprimer ce spot » sur une escale retenue, la proposition peut être retenue à nouveau, et la nuit qu'elle remplaçait redevient la nuit.
+
+## 1.22.0 · 23/12
+- Infos : un onglet Sécurité, utilisable sans réseau : fiches réflexes, règles du bord, VHF avec des exemples à lire (appel au port, MAYDAY, PAN PAN, SÉCURITÉ) et un jeu « Brevet du mousse ».
+- Le skipper remplit la fiche du bateau (indicatif, MMSI, emplacement du matériel) ; les exemples la reprennent.
+
+## 1.21.0 · 23/12
+- « Préparer ensemble » : 4 onglets (Idées, Listes, Groupe, Carnet) au lieu de 8, chacun avec ses rubriques.
+- Carnet de bord : il s'ouvre sur les souvenirs, on en touche un pour le voir en grand, et ce qu'on ajoute s'affiche aussitôt.
+- Les photos prises au format HEIF sont maintenant lues. Une photo illisible est signalée et rien ne part sans elle à ton insu.
+
 ## 1.20.4 · 23/12
 - Une proposition ou une idée validée (resto et balade compris) se voit sur la vue « 7 j », sur la carte et dans les fiches, même « Propositions » coupé.
 

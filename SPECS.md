@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.20.4**
+État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.22.1** · en préparation : **v1.23.2**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -76,6 +76,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Le numéro de version est en bas. Le toucher ouvre le journal technique.
 - Un bouton propose d'installer l'appli tant qu'elle ne l'est pas.
 
+🧪 v1.23 : « Préparer ensemble » et « Vol, bateau, budget » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Le bouton retour du téléphone n'est pas géré.
+
 ## Programme et carte
 
 ✅
@@ -119,7 +121,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Qui** : tout le monde (le budget est caché aux visiteurs).
 
-**Onglets** : Le voyage, Mouillages & ports, Le bateau, Météo, Budget, Vérifié, À bord.
+**Onglets** : en recette (v1.23.2), trois onglets avec rubriques, détaillés dans « Sécurité à bord et VHF ». Dans l'appli de l'équipage, les rubriques sont à la suite.
 
 **Météo**
 - Vent, rafales, mer, température, sur 7 jours, au mouillage choisi (données Open-Meteo).
@@ -187,7 +189,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **Règles**
 - Une dépense : quoi, combien (en euros), qui a payé, pour qui.
 - Par défaut, elle est pour tout le monde.
-- Attention : « tout le monde » veut dire l'équipage au moment du calcul. Une personne ajoutée après prend sa part des anciennes dépenses « pour tout le monde ».
+- 🧪 v1.23.1 : « tout le monde » veut dire les personnes inscrites quand la dépense est saisie. Une personne ajoutée après ne la paie pas ; pour l'y ajouter, supprimer la dépense et la ressaisir. Pour les dépenses saisies avant, la date d'arrivée de chacun dans l'appli fait foi. Retirer puis remettre une personne ne change pas ce qu'elle doit.
+- Dans l'appli de l'équipage, c'est encore l'équipage au moment du calcul.
 - La part est égale. Les centimes impossibles à couper sont répartis pour que le total tombe juste.
 - L'appli affiche le solde de chacun et les virements à faire pour être quittes.
 - Tout le monde peut supprimer une dépense (avec confirmation). On ne peut pas la modifier.
@@ -207,7 +210,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - La liste de l'équipage, le prénom de ce téléphone (modifiable), le partage du lien d'invitation, l'installation de l'appli, le journal technique.
 - Une pastille indique si les données sont synchronisées.
-- L'ordre des onglets de l'espace équipage change selon la période : les idées d'abord en préparation, les résas juste avant, les courses pendant, la caisse après.
+- 🧪 v1.21 : l'espace a 4 onglets qui tiennent sur un petit téléphone : Idées (idées, votes), Listes (qui apporte quoi, avitaillement), Groupe (équipage, caisse, résas et infos) et Carnet. Les rubriques sont sur une seconde ligne ; les compteurs d'un onglet additionnent les leurs.
+- L'ordre des onglets et des rubriques change selon la période : les idées d'abord en préparation, les résas juste avant, les courses pendant, le carnet après. L'appli retient la rubrique quittée.
 
 ## Annonces
 
@@ -284,6 +288,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ⏳ Quand les règles du ticket #74 seront publiées, la base n'acceptera d'ajouts que dans les voyages déclarés par le skipper. Pour l'équipage, rien ne change. Un voyage d'essai non déclaré affiche « Échec : ce changement n'a pas été enregistré » ; un ajout fait hors ligne y est refusé au retour du réseau, donc perdu, et la connexion Google n'y rend pas skipper.
 - ⏳ Page « Règles de la base » pour le skipper : elle liste les voyages connus de son téléphone, il coche ceux à garder et copie le texte à coller dans Firebase. Un voyage inconnu du téléphone s'ajoute en collant son lien d'invitation (liens visiteur, démo ou d'un autre site refusés). Une clé de moins de 10 caractères est décochée. Copie bloquée sans voyage de la vraie appli ; aucune clé affichée ni envoyée. Un second bouton copie les règles d'avant.
 
+**Données d'essai** (🧪, 23/12/2026, recette seulement, jamais dans la vraie appli). Dans Équipage, « Remplir » ajoute 8 faux équipiers marqués « (essai) », des idées et escales proposées, votes, listes, dépenses, résas, annonces, carnet avec photos et, si elle est vide, la fiche du bateau. « Retirer » efface ces seules données : ce qui a été saisi à la main reste, et une escale fictive retenue au programme en sort. Sans le rôle skipper, pas d'annonces ni de carnet publié.
+
 ## Ajouts en recette (1.18)
 
 🧪 En recette, pas encore chez l'équipage.
@@ -308,6 +314,36 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ### Carnet de bord (ticket #24)
 - Chaque équipier propose une photo ou un mot pour un jour. Seul le skipper publie (les règles Firebase le font respecter).
+- 🧪 v1.21 : le carnet publié est le même pour l'équipage et le skipper, jour après jour ; seuls les boutons de gestion sont réservés au skipper. Les visiteurs n'y ont pas accès.
+- 🧪 Le formulaire se déplie avec « Écrire » (skipper) ou « Proposer » (équipier). Après l'envoi, l'écran va sur l'ajout.
+- 🧪 Toucher un souvenir l'ouvre en grand, avec des flèches pour feuilleter.
+- 🧪 Publier une proposition se fait en une seule écriture : si le serveur refuse, la proposition reste.
+- 🧪 v1.23, « Modifier » : jour, mot et photo (ou « Retirer la photo »). Le skipper modifie tout ; un équipier seulement sa proposition tant qu'elle n'est pas publiée (limite posée par l'écran, comme pour les idées ; le carnet publié, lui, est verrouillé par les règles Firebase).
+- 🧪 L'auteur et l'ordre dans la journée ne changent pas. Sans mot ni photo, l'enregistrement est refusé. Une photo remplacée ou retirée n'est pas récupérable.
+- 🧪 Seuls les champs changés sont envoyés : si deux personnes corrigent le même champ, la dernière l'emporte. Hors ligne, la correction s'affiche tout de suite et part au retour du réseau.
+- 🧪 Proposition publiée ou retirée pendant qu'on la corrige : un message, et la saisie reste à l'écran. Si la correction a été faite hors ligne, elle peut être perdue.
+
+### Photos (carnet et idées)
+🧪 v1.21
+- La photo est réduite à 900 px sur le téléphone avant l'envoi.
+- Le format HEIF (certains téléphones) est lu grâce à un décodeur libre (libheif, licence LGPL) servi avec l'appli, chargé seulement dans ce cas et disponible hors ligne.
+- Pendant la préparation, le bouton d'envoi est bloqué. Si la photo est illisible, un message reste affiché et il faut en choisir une autre ou dire « Continuer sans photo ».
+
+## Sécurité à bord et VHF (1.22, ticket #25)
+
+🧪 En recette, pas encore chez l'équipage.
+
+**Qui** : tout le monde lit ; le skipper remplit la fiche du bateau.
+
+- Infos, onglet « Sécurité », rubrique « Sécurité & VHF », utilisable sans réseau. Quatre parties : réflexes, règles, VHF, notre bateau.
+- 🧪 v1.23.2 : Infos a trois onglets : Départ (trajet, le bateau, mon sac, budget), À bord (météo, mouillages et ports avec les spots vérifiés, eau et courses), Sécurité (urgences, ouvertes en premier, puis que faire et VHF). La première ouverture montre le trajet avant le départ et la météo pendant la croisière.
+- 🧪 v1.23 : le nom du bateau saisi dans la fiche remplace le nom d'origine sur l'accueil et la page Le bateau, et reste après réouverture. Les visiteurs voient le nom d'origine.
+- Les fiches d'urgence sont la première rubrique, sans passer par le jeu. Le briefing du skipper et la documentation du bateau passent avant.
+- Exemples à lire : appel au port, MAYDAY, PAN PAN, SÉCURITÉ, en anglais avec la traduction. Les situations sont inventées.
+- La fiche du bateau (nom, indicatif, MMSI, personnes à bord, place du matériel) remplit les exemples. Ce qui manque s'affiche « à relever ».
+- Les visiteurs ne voient pas la fiche du bateau.
+- « Brevet du mousse » : trois épreuves, badges gardés sur le téléphone, sans classement. 🧪 v1.23 : il est dans « Préparer ensemble », Groupe, Équipage. Les visiteurs n'y ont donc plus accès.
+- À vérifier à la base : certificat radio exigé en Grèce, canaux des ports, matériel.
 
 ## Escales proposées et votes (1.20, ticket #28)
 
@@ -337,7 +373,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ### Enlever une escale
 - Le skipper « Retire du programme » : l'escale quitte les journées et la carte. Rien n'est effacé.
-- Elle est listée dans « Idées », « Escales écartées », avec « Remettre ».
+- Elle est listée dans « Idées », « Escales écartées », avec « Remettre ». 🧪 v1.23.1 : une escale d'origine retrouve sa place dans la journée.
 - La base ne peut pas être retirée. Les options longues de jeudi et vendredi ne se modifient pas.
 
 ### Trajets et alertes
@@ -345,3 +381,4 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Chaque journée repart de l'endroit où l'on a dormi la veille.
 - Alertes sur la journée : plus de 25 MN, départ tard le premier samedi, retour à la base tardif le vendredi, pas de nuit au mouillage.
 - « Horaires à revoir » : les escales d'une journée ont changé, pas ses horaires. Le skipper les corrige avec « Modifier la journée ».
+- « Supprimer ce spot » sur une escale retenue (1.20.5) : la proposition redevient à retenir, et la nuit qu'elle avait changée en pause bain redevient la nuit, même si l'escale avait d'abord été retirée. 🧪 v1.23.1 : l'escale retenue note la nuit qu'elle remplace, qui redevient la nuit même si le skipper l'avait créée ou si la journée a changé. Elle revient aussi si elle était « sortie de la journée ». Pour une escale retenue avant, seule une nuit d'origine est rétablie. Une journée ne garde qu'une nuit.

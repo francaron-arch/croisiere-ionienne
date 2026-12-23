@@ -73,6 +73,8 @@ jobs:
         run: |
           git checkout -q -- . && mkdir _site
           cp -r index.html fb.js sw.js config.js manifest.webmanifest icons photos _site/
+          # un retour arrière peut viser un commit d'avant le décodeur de photos
+          if [ -d vendor ]; then cp -r vendor _site/; fi
       - name: Différence avec le site en ligne (information)
         run: |
           for f in index.html sw.js fb.js; do

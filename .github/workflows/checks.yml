@@ -75,7 +75,7 @@ jobs:
           for i in 1 2 3; do
             git fetch -q origin main && git reset -q --hard origin/main
             # tant que Pages publie encore la branche main, les fichiers de l'appli n'y entrent pas
-            if ! git diff --quiet origin/main...$GITHUB_SHA -- index.html fb.js sw.js config.js manifest.webmanifest icons photos \
+            if ! git diff --quiet origin/main...$GITHUB_SHA -- index.html fb.js sw.js config.js manifest.webmanifest icons photos vendor \
                && [ "$(gh api repos/$GITHUB_REPOSITORY/pages --jq .build_type)" != "workflow" ]; then
               echo "::error::Fusion refusée : Pages publie encore main, l'appli changerait sans mise en production."; exit 1
             fi

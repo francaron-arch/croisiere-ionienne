@@ -8,9 +8,11 @@ Appli web installable (PWA) de la croisière en catamaran Lagoon 39, Lefkada, 21
 - `SPECS.md` : comment marche chaque fonction (droits, règles, prod ou recette), pour un lecteur non développeur. Mêmes précautions qu'`ARCHITECTURE.md` (dépôt public).
 - `_source/app.html` : gabarit de l'appli (HTML, CSS de base, carte, fiches, données des escales `STOPS0`, `POIS0`, `DAYS0`).
 - `_source/core.js` : fonctions pures (filtrage de sécurité des données reçues, caisse, annonces non lues, bonjour, grec → latin), sans DOM ni Firebase, testées par `_source/tests/unit.js`. Injecté juste avant `ext.js`.
+- `_source/securite.js` : contenu de l'onglet Sécurité (données seules, sans code), injecté entre `core.js` et `ext.js`.
 - `_source/ext.js` et `_source/ext.css` : espace équipage, mode skipper, idées, météo, lien visiteur, résas, annonces. Ce code est injecté dans `app.html` à la place de `/*EXTJS*/` et `/*EXTCSS*/`, à l'intérieur de la même fonction.
 - `_source/fb-entry.js` : point d'entrée Firebase, compilé en `fb.js`.
 - `_source/geo/` : géographie (terres, routes, Europe). `photos/` : photos des escales.
+- `vendor/` : décodeur libheif (LGPL, copié tel quel de `libheif-js@1.19.8`, `libheif-wasm/libheif-bundle.js`) pour les photos HEIF ; publié avec le site.
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendance de test, pas de code de l'appli.
 
@@ -137,6 +139,7 @@ Articulation avec « Méthode » : le plan en 5 lignes se donne dans le fil pour
 - Réglage GitHub Pages : source « GitHub Actions » (fait par François le 23/12).
 - Après `livraison`, `main` contient un commit de fusion du robot : faire `git pull --rebase origin main` avant de repartir.
 - La recette se reconnaît (bandeau orange, nom « Recette »), a ses données sous `trips/rec_<clé>` dans Firebase, son localStorage préfixé `rec:`, sa propre session Firebase (appli nommée « recette »), son service worker et ses caches (`ion27rec-`), son manifeste et son icône orange « RECETTE » (`_source/icons-recette/`). Elle ne publie pas la vitrine visiteur. Ouverte sans invitation, elle crée un voyage d'essai propre à l'appareil (`essai-…`), sur lequel la connexion Google rend skipper. Avec les règles du ticket #74, ce voyage refuse les écritures tant qu'il n'est pas déclaré : pour essayer sur un autre téléphone, partager l'invitation de la recette.
+- **Données d'essai** (recette seulement) : `_source/demo.js`, injecté par `build_repo.py` pour `--recette` uniquement, ajoute un bloc dans Équipage (« Remplir » / « Retirer »). Tout ce qu'il crée a un identifiant `demo-` : « Retirer » n'efface que cela. Un nouveau dossier de données partagé doit y être ajouté (et à `demoData`).
 - Le service worker reprend la nouvelle version à la réouverture de l'appli.
 
 ## Sauvegarde (depuis la v1.14, voulue par François)
@@ -160,18 +163,21 @@ Articulation avec « Méthode » : le plan en 5 lignes se donne dans le fil pour
 - Seul le skipper modifie `prog`, `days`, `news`, `carnet` et `boat` : le propriétaire Google (`meta/owner`, créé une seule fois, jamais modifiable) ou, tant qu'il n'existe pas, un appareil rattaché par le code. Aucune adresse e-mail dans le dépôt ni dans les règles. Les autres collections de `trips/<clé>` sont ouvertes à l'équipage connecté.
 - Lien visiteur `#v=<clé>` : vitrine en lecture seule dans `pub/<clé>`, publiée par l'appareil du skipper.
 
-## Fonctions (v1.20)
+## Fonctions (v1.23)
 
 - **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
 - **Programme** : barre des jours en haut (largeur selon les milles, « 7 j tout », « ★ top »), cartes et repères qui ouvrent la fiche, légende qui filtre la carte.
 - **Fiches** : liens Navily et météo (Météo Consult si un point est à moins de 5,5 MN, sinon Windy).
-- **Infos** : voyage, bateau, budget, onglet Météo skipper (Open-Meteo vent et mer).
-- **Équipage** : prénom demandé à la première ouverture, idées (recherche Photon/Nominatim/Wikipédia, photos Commons ou galerie, 👍), votes, qui apporte quoi, avitaillement, caisse, résas & infos. Les annonces sont listées dans l'onglet Équipage, pas en tête des autres onglets.
+- **Infos** : trois onglets avec rubriques (`#itabs`, `data-ig` / `data-t`) : départ, à bord (météo Open-Meteo), sécurité.
+- **Retour** : un panneau ouvert depuis l'accueil y ramène (`FROMHOME`, `userClose`).
+- **Nom du bateau** : `[data-boat]` + `applyBoatName` (ext.js) ; nom par défaut pour les visiteurs.
+- **Équipage** : 4 onglets (Idées, Listes, Groupe, Carnet) avec rubriques ; carnet de bord lu par tout l'équipage, publié par le skipper ; prénom demandé à la première ouverture, idées (recherche Photon/Nominatim/Wikipédia, photos Commons ou galerie, 👍), votes, qui apporte quoi, avitaillement, caisse, résas & infos. Les annonces sont listées dans l'onglet Équipage, pas en tête des autres onglets.
 - **Ma position** (📍 sur la carte) : GPS lu à la demande seulement, jamais enregistré ni envoyé ; distance à vol d'oiseau (`gpsInfo`).
 - **👍 sur le programme** : sur chaque fiche ; un document `envies/<équipier>` par personne ; absent pour les visiteurs.
 - **Urgences** (Infos) : numéros publics dans `URG` (ext.js ; contenus nouveaux en données pures : une constante par sujet, identifiants stables, sans HTML ni tableaux imbriqués), « à vérifier » si une seule source non officielle ; les contacts privés viennent des résas. Jamais de numéro personnel dans le code.
+- **Sécurité** (Infos) : contenu dans `_source/securite.js` (données pures) : fiches réflexes, règles, VHF et exemples, jeu « Brevet du mousse » (carte dans Équipage, rubrique Équipage ; badges `ion27:brevet`, sur le téléphone). Fiche du bateau `boat/fiche` saisie par le skipper, filtrée par `cleanBoat`, jamais publiée aux visiteurs.
 - **Abri de la nuit** (fiche) : secteur exposé dans `ABRIS` (ext.js), seulement s'il est sourcé ; alerte à moins de 7 jours (`nightRisk`).
-- **Carnet de bord** (Équipage) : `carnetp` = propositions, ouvertes à l'équipage ; `carnet` = publié, écrit par le skipper seul (règles Firestore).
+- **Carnet de bord** (Équipage) : `carnetp` = propositions, ouvertes à l'équipage ; `carnet` = publié, écrit par le skipper seul (règles Firestore). Modification (`cnCanEdit`, ext.js) : skipper tout, équipier sa proposition (par l'écran) ; seuls les champs changés sont écrits (`cnPatch`).
 - **Mon sac** (Infos) : liste gardée sur le téléphone (`ion27:sac`).
 - **Escales proposées** : une idée avec un champ `stop` ; votes `likes`/`nons`, 👎 des escales et activités dans `envies.r` (un seul bloc de vote : `voteHtml`). Le skipper retient (écrit `prog` et `days`). Trajets calculés par `seaRoute` (core.js), rejoués par `routeDays` (ext.js) ; rien de calculé n'est enregistré.
 - **Skipper** : modifier fiches et journées, annonces, lien visiteur. Depuis la v1.15, connexion Google : le compte enregistré dans `trips/<clé>/meta/owner` est le seul skipper (voir `skRole` dans core.js) ; avant cet enregistrement, l'ancien lien `#s=` marche encore. Avant l'enregistrement (définitif), une confirmation affiche le compte choisi. Onglet Équipage : bouton « Se connecter avec Google », ou lien discret « Tu es le skipper ? ».

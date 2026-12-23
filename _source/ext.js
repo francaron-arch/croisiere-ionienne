@@ -98,9 +98,10 @@ let TK=VIS?null:(QS.get("k")||LS.get("ion27:k")),SKC=QS.get("s")||LS.get("ion27:
    la connexion Google du skipper) sans avoir de lien à retrouver. */
 if(window.RECETTE&&!VIS&&!TK){TK="essai-"+rid(16);LS.set("ion27:k",TK)}
 if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get("s"))}
+let WFAILS=0;
 let ST=null,UID=null,ME=TK?LS.get("ion27:me:"+TK):null,ISSK=TK?LS.get("ion27:sk:"+TK)==="1":false;
 const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,mode:""};
-const DATA={crew:[],bring:[],shop:[],polls:[],exp:[],ideas:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[]};
+const DATA={crew:[],bring:[],shop:[],polls:[],exp:[],ideas:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[],boat:{}};
 const crewLink=()=>location.origin+location.pathname+"#k="+TK;
 const skLink=()=>crewLink()+"&s="+SKC;
 
@@ -120,6 +121,7 @@ function makeLocal(K){
     add(c,v){const id=rid(12);S.set(c,id,v);return id},
     upd(c,id,p){if(bad(p))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();emit(c)},
     del(c,id){if(db[c])delete db[c][id];save();emit(c)},
+    move(from,to,id,v){if(bad(v))return;S.set(to,id,v);S.del(from,id)},
     async createKey(code){if(db.meta&&db.meta.skkey)return false;db.meta=db.meta||{};db.meta.skkey={code};save();return true},
     async addDevice(code){if(!(db.meta&&db.meta.skkey&&db.meta.skkey.code===code))return false;(db.meta.dev=db.meta.dev||{})[uid]=1;save();return true},
     async isDevice(){return!!(db.meta&&db.meta.dev&&db.meta.dev[uid])},
@@ -143,15 +145,15 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
       addEventListener("online",()=>{if(!ST)location.reload()},{once:true});return}
   }else ST=makeLocal(TK);
   /* après le « Enregistré » affiché par l'action elle-même, pour que l'échec ait le dernier mot */
-  ST.onError=()=>setTimeout(()=>toast("Échec : ce changement n'a pas été enregistré",6000),0);
+  ST.onError=()=>(WFAILS++,setTimeout(()=>toast("Échec : ce changement n'a pas été enregistré",6000),0));
   UID=ST.uid;SYNC.mode=ST.mode;if(window.DBG)DBG.log("connecté",ST.mode,"uid "+String(UID).slice(0,6));
   const ERRS={},RETRY={};
   const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;cb(list);updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
     const d=Math.min(60000,(delay||2000)*2);clearTimeout(RETRY[c]);RETRY[c]=setTimeout(()=>fix(c,cb,d),d);RETRY[c+"_f"]=()=>fix(c,cb,2000)})}catch(e){console.warn(e)}};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
-  fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
+  fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedCrew();schedPub()});
   fix("days",l=>{DAYO=cleanDays(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
-  ["crew","bring","shop","polls","exp","ideas","docs","news","conf","envies","carnet","carnetp"].forEach(c=>fix(c,l=>{l=c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):okDocs(l);if(c==="crew"){schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
+  ["crew","bring","shop","polls","exp","ideas","docs","news","conf","envies","carnet","carnetp","boat"].forEach(c=>fix(c,l=>{l=c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):okDocs(l);if(c==="crew"){schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   skInit();
   renderCrew();updDot()}
@@ -240,7 +242,7 @@ function syncLine(){const pend=Object.values(SYNC.pending).some(Boolean);
 addEventListener("online",()=>{SYNC.online=true;updDot()});addEventListener("offline",()=>{SYNC.online=false;updDot()});
 
 /* ---------- membres ---------- */
-const members=()=>DATA.crew.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","fr"));
+const members=()=>DATA.crew.filter(m=>m.name) /* une fiche sans prénom ferait planter la liste */.sort((a,b)=>(a.name||"").localeCompare(b.name||"","fr"));
 const mName=id=>{const m=DATA.crew.find(x=>x.id===id);return m?m.name:(id==="skipper"?"Skipper":"?")};
 const mCol=id=>{const i=members().findIndex(x=>x.id===id);return AVC[(i<0?0:i)%AVC.length]};
 const av=id=>'<span class="av" style="background:'+mCol(id)+'">'+esc((mName(id)||"?").slice(0,1).toUpperCase())+'</span>';
@@ -254,20 +256,36 @@ function setMe(id,name){ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(
   const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex?ex.name:name,uids,at:ex&&ex.at||now(),...(ISSK?{sk:true}:{})},true);
   $("whoM").classList.remove("on");toast(hello(ex?ex.name:name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
 
-/* ---------- espace équipage ---------- */
+/* ---------- espace équipage ----------
+   Quatre onglets (v1.22), chacun avec ses rubriques sur une seconde ligne : les huit onglets
+   à la suite ne tenaient pas sur un téléphone. CT reste la rubrique affichée. */
 let CT=null;
-function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));CT=t||CT||tabOrder()[0];$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60);if(TK&&SYNC.ready&&ST&&!ME&&!$("whoM").classList.contains("on"))setTimeout(()=>needMe(()=>{}),350)}
-function closeCrew(){$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
+/* Sécurité : rubrique affichée et partie en cours. JEU : le Brevet du mousse est ouvert dans la rubrique Équipage. */
+const SEC={tab:"reflex",game:null};
+let JEU=false;
+const GROUPS={idees:["Idées",["ideas","polls"]],listes:["Listes",["bring","shop"]],groupe:["Groupe",["crew","exp","docs"]],carnet:["Carnet",["carnet"]]};
+const LASTSUB={};
+const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));
+/* Rubriques d'un onglet, dans l'ordre utile selon la période (voir tabOrder). */
+const subsOf=g=>tabOrder().filter(k=>GROUPS[g][1].includes(k));
+function groupOrder(){const p=PHASE();return p==="prep"?["idees","listes","groupe","carnet"]:p==="soon"?["groupe","listes","idees","carnet"]:p==="trip"?["listes","groupe","carnet","idees"]:["carnet","groupe","idees","listes"]}
+function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));CT=t||CT||tabOrder()[0];FROMHOME=null;JEU=false;SEC.game=null;$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60);if(TK&&SYNC.ready&&ST&&!ME&&!$("whoM").classList.contains("on"))setTimeout(()=>needMe(()=>{}),350)}
+function closeCrew(){if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
 function renderCrew(){
   const P=$("crewP");if(!P)return;
   const free=DATA.bring.filter(b=>!b.who).length,todo=DATA.shop.filter(s=>!s.done).length,toVote=ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length:DATA.polls.filter(p=>!p.closed).length;
-  const nIdea=DATA.ideas.filter(i=>!i.prog&&ME&&!(i.likes&&i.likes[ME])&&i.by!==ME).length;
+  const nIdea=DATA.ideas.filter(i=>!ideaInProg(i,PROG)&&ME&&!(i.likes&&i.likes[ME])&&i.by!==ME).length;
   const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],shop:["Avitaillement",PHASE()==="prep"?0:todo],polls:["Votes",toVote],exp:["Caisse",0],docs:["Résas & infos",0],crew:["Équipage",0],carnet:["Carnet",ISSK?DATA.carnetp.length:0]};
-  if(!CT)CT=tabOrder()[0];const tabs=tabOrder().map(k=>[k,TB[k][0],TB[k][1]]);
-  $("crT").innerHTML='<button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂ Accueil</button>'+tabs.map(t=>'<button data-ct="'+t[0]+'" class="'+(CT===t[0]?"on":"")+'">'+t[1]+(t[2]?'<span class="cnt">'+t[2]+'</span>':'')+'</button>').join("");
+  if(!CT)CT=tabOrder()[0];const cg=groupOf(CT);LASTSUB[cg]=CT;
+  if(CT!=="crew"){JEU=false;SEC.game=null}
+  const cnt=n=>n?'<span class="cnt">'+n+'</span>':'',on=c=>c?' class="on" aria-current="true"':'';
+  $("crT").innerHTML='<div class="crg"><button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂</button>'+
+    groupOrder().map(g=>'<button data-cg="'+g+'"'+on(g===cg)+'>'+GROUPS[g][0]+cnt(GROUPS[g][1].reduce((n,k)=>n+TB[k][1],0))+'</button>').join("")+'</div>'+
+    (GROUPS[cg][1].length>1?'<div class="crs">'+subsOf(cg).map(k=>'<button data-ct="'+k+'"'+on(k===CT)+'>'+TB[k][0]+cnt(TB[k][1])+'</button>').join("")+'</div>':'');
   const ae=document.activeElement,keep=ae&&ae.closest&&ae.closest("#crB")&&ae.name?{n:ae.name,f:ae.form&&ae.form.dataset.f,v:ae.value}:null;
   let h="";
-  if(!TK)h=noTrip();
+  if((!TK||!ST)&&CT==="crew")h=JEU?tCrew():(!TK?noTrip():'<h2>Connexion…</h2>'+syncLine())+jeuCard();
+  else if(!TK)h=noTrip();
   else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
   else{try{h=({ideas:tIdeas,bring:tBring,shop:tShop,polls:tPolls,exp:tExp,docs:tDocs,crew:tCrew,carnet:tCarnet})[CT]()}catch(err){console.error("onglet "+CT,err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
   if(!h)console.warn("onglet vide",CT,"TK:"+!!TK,"ST:"+!!ST,"mode:"+SYNC.mode);
@@ -292,20 +310,25 @@ function tPolls(){const L=DATA.polls.slice().sort((a,b)=>(a.closed-b.closed)||(b
     (p.opts||[]).map((o,i)=>'<button class="opt'+(mine===i?" me":"")+'" data-a="vote" data-id="'+p.id+'" data-i="'+i+'"'+(p.closed?' disabled':'')+'><i style="width:'+(tot?n[i].length/tot*100:0).toFixed(0)+'%"></i><b>'+esc(o)+'</b><span>'+(n[i].length?esc(n[i].map(mName).join(", ")):"—")+'</span><em>'+n[i].length+'</em></button>').join("")+
     (can?'<div class="pa"><button class="btn s sm" data-a="close" data-id="'+p.id+'">'+(p.closed?"Rouvrir":"Clore le vote")+'</button><button class="btn d sm" data-a="delP" data-id="'+p.id+'">Supprimer</button></div>':'')+'</div>'}).join("")||'<div class="empty">Aucun vote en cours.</div>';
   h+='<h3>Proposer un vote</h3><form class="frm" data-f="poll"><label>Question<input name="q" maxlength="120" required placeholder="Ex. Dîner de vendredi"></label><label>Choix, un par ligne<textarea name="o" rows="3" required placeholder="Poisson grillé au port&#10;Barbecue à bord"></textarea></label><button class="btn">Lancer le vote</button></form>';return h}
-function balances(){return splitExpenses(DATA.exp,members().map(m=>m.id))}
+const sinceMap=()=>Object.fromEntries(DATA.crew.map(m=>[m.id,m.at||0]));
+function balances(){return splitExpenses(DATA.exp,members().map(m=>m.id),sinceMap())}
+function expLabel(e,ms){const ids=ms.map(m=>m.id),n=expFor(e,ids,sinceMap()).length;return n>=ids.length&&ids.every(x=>expFor(e,ids,sinceMap()).includes(x))?"tout le monde":n+" pers."}
 function tExp(){const ms=members(),{bal,tot,xf}=balances(),L=DATA.exp.slice().sort((a,b)=>(b.at||0)-(a.at||0));
   let h='<h2>La caisse de bord</h2><p class="hint2">Chacun note ce qu\'il paie ; l\'appli calcule qui doit combien à qui.</p>';
   h+='<div class="sum"><div><b>'+eur(tot)+'</b><span>dépensé en tout</span></div><div><b>'+eur(ms.length?Math.round(tot/ms.length):0)+'</b><span>par personne ('+ms.length+')</span></div></div>';
   if(ms.length)h+='<div class="bal">'+ms.map(m=>{const b=bal[m.id]||0;return'<div>'+av(m.id)+'<b>'+esc(m.name)+'</b><span class="'+(b>0?"p":b<0?"n":"")+'">'+(b>0?"+ ":"")+eur(b)+'</span></div>'}).join("")+'</div>';
   if(xf.length)h+='<div class="xfer"><b>Pour être quittes</b>'+xf.map(x=>'<div>'+esc(mName(x[0]))+' → '+esc(mName(x[1]))+' : '+eur(x[2])+'</div>').join("")+'</div>';
-  h+='<h3>Ajouter une dépense</h3>'+(ms.length?'<form class="frm" data-f="exp"><label>Quoi<input name="l" maxlength="60" required placeholder="Ex. Courses Ligia"></label><div class="r2"><label>Montant (€)<input name="a" inputmode="decimal" required placeholder="0,00"></label><label>Payé par<select name="p">'+ms.map(m=>'<option value="'+esc(m.id)+'"'+(m.id===ME?" selected":"")+'>'+esc(m.name)+'</option>').join("")+'</select></label></div><label>Pour qui<div class="tg2">'+ms.map(m=>'<label><input type="checkbox" name="f" value="'+esc(m.id)+'" checked>'+esc(m.name)+'</label>').join("")+'</div></label><button class="btn">Enregistrer</button></form>':'<div class="empty">Les dépenses se partagent entre les membres de l\'équipage : ajoutez d\'abord vos prénoms (onglet Équipage).</div>');
-  if(L.length)h+='<h3>Historique</h3><ul class="lst">'+L.map(e=>'<li><div class="tx"><b>'+esc(e.l)+' · '+eur(e.amt||0)+'</b><span>Payé par '+esc(mName(e.payer))+' · pour '+((e.for&&e.for.length)?(e.for.length===ms.length?"tout le monde":e.for.length+" pers."):"tout le monde")+' · '+new Date(e.at||0).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+'</span></div><button class="x" data-a="delE" data-id="'+e.id+'" aria-label="Supprimer">✕</button></li>').join("")+'</ul>';
+  h+='<h3>Ajouter une dépense</h3>'+(ms.length?'<form class="frm" data-f="exp"><label>Quoi<input name="l" maxlength="60" required placeholder="Ex. Courses Ligia"></label><div class="r2"><label>Montant (€)<input name="a" inputmode="decimal" required placeholder="0,00"></label><label>Payé par<select name="p">'+ms.map(m=>'<option value="'+esc(m.id)+'"'+(m.id===ME?" selected":"")+'>'+esc(m.name)+'</option>').join("")+'</select></label></div><label>Pour qui<div class="tg2">'+ms.map(m=>'<label><input type="checkbox" name="f" value="'+esc(m.id)+'" checked>'+esc(m.name)+'</label>').join("")+'</div></label><button class="btn">Enregistrer</button></form>':'<div class="empty">Les dépenses se partagent entre les membres de l\'équipage : ajoutez d\'abord vos prénoms (Groupe › Équipage).</div>');
+  if(L.length)h+='<h3>Historique</h3><ul class="lst">'+L.map(e=>'<li><div class="tx"><b>'+esc(e.l)+' · '+eur(e.amt||0)+'</b><span>Payé par '+esc(mName(e.payer))+' · pour '+expLabel(e,ms)+' · '+new Date(e.at||0).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+'</span></div><button class="x" data-a="delE" data-id="'+e.id+'" aria-label="Supprimer">✕</button></li>').join("")+'</ul>';
   return h}
 function installHelp(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   if(standalone)return'<h3>Appli installée ✓</h3><p class="hint2">Elle s\'ouvre depuis ton écran d\'accueil et marche sans réseau.</p>';
   return'<h3>Installer l\'appli</h3><button class="btn" data-a="install">📲 Installer sur ce téléphone</button>'+'<p class="hint2">Ouvre-la une fois avec du réseau avant de partir : ensuite tout marche hors ligne.</p>'}
-function tCrew(){const ms=members();
-  let h='<h2>L\'équipage</h2>'+syncLine();
+/* Carte « Brevet du mousse » ; les badges restent sous la même clé qu'avant (ion27:brevet). */
+const jeuCard=()=>'<button class="sgame" data-jeu="1"><span>🎖️</span><b>Brevet du mousse</b><i>'+BREVETS.filter(b=>secBadges().includes(b.id)).length+' sur '+BREVETS.length+'</i></button>';
+function tCrew(){if(JEU)return'<button class="btn s sm" data-jeu="0">← L\'équipage</button><h2>Brevet du mousse</h2>'+secJeu();
+  const ms=members();
+  let h='<h2>L\'équipage</h2>'+syncLine()+jeuCard();
   h+='<div class="lst" style="margin-bottom:10px">'+(ME&&DATA.crew.some(m=>m.id===ME)?'<li><div class="tx"><b>Tu es '+esc(mName(ME))+'</b><span>Sur cet appareil</span></div><button class="btn s sm" data-a="who">Changer</button></li>':'<li><div class="tx"><b>Tu n\'as pas encore choisi ton prénom</b></div><button class="btn sm" data-a="who">Choisir</button></li>')+'</div>';
   h+=ms.length?'<ul class="lst">'+ms.map(m=>'<li><span class="av" style="background:'+mCol(m.id)+';width:30px;height:30px;font-size:14px;border-radius:15px">'+esc(m.name.slice(0,1).toUpperCase())+'</span><div class="tx"><b>'+esc(m.name)+(m.sk?' · skipper':'')+'</b></div>'+(ISSK&&m.id!==ME?'<button class="x" data-a="delM" data-id="'+esc(m.id)+'" aria-label="Retirer">✕</button>':'')+'</li>').join("")+'</ul>':'<div class="empty">Personne pour l\'instant.</div>';
   h+='<h3>Inviter</h3><p class="hint2">Envoie ce lien aux mousses (WhatsApp, SMS…). Il donne accès aux listes, aux votes et à la caisse : ne le publie pas.</p><button class="btn" data-a="share">Partager le lien d\'invitation</button>';
@@ -313,7 +336,8 @@ function tCrew(){const ms=members();
   return h+installHelp()+'<p class="hint2" style="margin-top:18px"><button class="btn s sm" data-dbg>🐞 Journal technique</button></p><p class="hint2">Version '+(window.APPV||'?')+' · '+esc(SYNC.mode||'–')+(UID?' · '+UID.slice(0,6):'')+'</p>'}
 
 /* actions de l'espace équipage */
-function onCrewClick(e){const t=e.target.closest("[data-ct],[data-a],[data-me]");if(!t)return;
+function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[data-me]");if(!t)return;
+  if(t.dataset.cg){const g=t.dataset.cg;CT=LASTSUB[g]||subsOf(g)[0];renderCrew();$("crewP").scrollTop=0;return}
   if(t.dataset.ct){CT=t.dataset.ct;renderCrew();$("crewP").scrollTop=0;return}
   if(t.dataset.me){setMe(t.dataset.me);return}
   const a=t.dataset.a,id=t.dataset.id;
@@ -327,7 +351,10 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-a],[data-me]")
     close:()=>{const p=DATA.polls.find(x=>x.id===id);ST.upd("polls",id,{closed:!p.closed})},
     delP:()=>{if(confirm("Supprimer ce vote ?"))ST.del("polls",id)},
     delE:()=>{if(confirm("Supprimer cette dépense ?"))ST.del("exp",id)},
-    delM:()=>{if(confirm("Retirer "+mName(id)+" de l'équipage ?"))ST.del("crew",id)},
+    delM:()=>{if(!confirm("Retirer "+mName(id)+" de l'équipage ?"))return;
+      /* les anciennes dépenses sans liste sont figées avant : remise ensuite, la personne les paie encore */
+      const ids=members().map(m=>m.id),since=sinceMap();DATA.exp.filter(e=>!(e.for&&e.for.length)).forEach(e=>ST.upd("exp",e.id,{for:expFor(e,ids,since),all:true}));
+      ST.del("crew",id)},
     who:()=>{afterWho=null;openWho()},
     share:()=>shareLink(crewLink(),"Rejoins l'équipage de la croisière Ionienne"),
     skshare:()=>{copy(skLink());toast("Lien skipper copié : garde-le pour toi")},
@@ -343,7 +370,7 @@ function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormDa
     else if(k==="shop"){const t=String(fd.get("t")||"").trim();if(t)ST.add("shop",{t,g:fd.get("g"),done:false,by:ME,at:now()})}
     else if(k==="poll"){const q=String(fd.get("q")||"").trim(),o=String(fd.get("o")||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,8);if(!q||o.length<2){toast("Il faut au moins deux choix");return}ST.add("polls",{q,opts:o,votes:{},by:ME,at:now(),closed:false})}
     else if(k==="exp"){const amt=parseAmount(fd.get("a"));if(!amt){toast("Montant invalide");return}const fo=fd.getAll("f");if(!fo.length){toast("Choisis au moins une personne");return}
-      ST.add("exp",{l:String(fd.get("l")||"").trim()||"Dépense",amt,payer:fd.get("p")||ME,for:fo.length===members().length?[]:fo,by:ME,at:now()});toast("Dépense ajoutée")}
+      ST.add("exp",{l:String(fd.get("l")||"").trim()||"Dépense",amt,payer:fd.get("p")||ME,for:fo,...(fo.length===members().length?{all:true}:{}),by:ME,at:now()});toast("Dépense ajoutée")}
     f.reset();const i=f.querySelector("input");if(i&&k!=="exp"&&k!=="poll")i.focus({preventScroll:true})})}
 async function shareLink(url,title){try{if(navigator.share){await navigator.share({title,text:title,url});return}}catch(_){return}copy(url);toast("Lien copié")}
 function copy(t){try{navigator.clipboard.writeText(t)}catch(_){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}}
@@ -385,7 +412,16 @@ function saveEditor(){const o=readEditor(),id=EDR.id||("u"+rid(8)),day=o._day;de
   if(EDR.fromIdea){ST.upd("ideas",EDR.fromIdea,{prog:id});if(window.DBG)DBG.log("idée ajoutée au programme","type:"+patch.type,"jour:"+patch.day)}
   S.editing=false;EDR=null;toast("Enregistré");
   setTimeout(()=>{applyProg();if(BY[id])openSheet(id)},80)}
-function delEditor(){if(!confirm("Supprimer « "+EDR.o.name+" » du programme ?"))return;ST.set("prog",EDR.id,{_del:true},true);S.editing=false;EDR=null;closeSheet();toast("Spot supprimé")}
+function delEditor(){if(!confirm("Supprimer « "+EDR.o.name+" » du programme ?"))return;const id=EDR.id;
+  /* la pause bain qui avait cédé la nuit la reprend : sinon la journée resterait sans mouillage */
+  const back=nightsBack(DAYS.map(d=>seqOf(d)),id,x=>BY[x]&&BY[x].type,x=>STOPS0.some(s=>s.id===x&&s.type==="nuit")||DATA.ideas.some(i=>i.prog===x&&i.stop==="nuit"),
+    DAY[BY[id]&&BY[id].day]&&seqOf(DAY[BY[id].day]),x=>BY[x]?BY[x].rep:PROG[x]&&PROG[x].rep,x=>!!(PROG[x]&&PROG[x]._del));
+  back.forEach(x=>ST.set("prog",x,{type:"nuit"},true));
+  /* nuit « sortie de la journée » quand on a retenu celle-ci : elle y revient */
+  const d=DAYS.find(q=>seqOf(q).includes(id))||DAY[BY[id]&&BY[id].day],lost=back.filter(x=>!DAYS.some(q=>seqOf(q).includes(x)));
+  if(d&&lost.length){let seq=seqOf(d).filter(x=>x!==id);const orig=(DAYS0.find(q=>q.id===d.id)||{});
+    lost.forEach(x=>{seq=restoreSeq(seq,x,orig.seq||orig.stops||[],y=>!!BY[y]&&NAV_T.includes(BY[y].type),null,true)||seq.concat(x)});ST.set("days",d.id,{seq},true)}
+  ST.set("prog",id,{_del:true},true);S.editing=false;EDR=null;closeSheet();toast("Spot supprimé")}
 function startPlacing(msg,cb){S.placing={cb};$("placeT").textContent=msg;$("placeB").classList.add("on");svg.classList.add("placing");closeSheetRaw()}
 function endPlacing(){S.placing=null;$("placeB").classList.remove("on");svg.classList.remove("placing")}
 function closeSheetRaw(){$("sheet").classList.remove("on");if(!$("infoP").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
@@ -430,7 +466,7 @@ function onSheetEdit(e){const t=e.target.closest("[data-edit],[data-a],[data-eda
 function onSheetSubmit(e){if(e.target.id==="edF"){e.preventDefault();saveEditor()}else if(e.target.id==="dayF"){e.preventDefault();saveDay()}}
 
 /* ---------- branchements ---------- */
-$("crewB").onclick=()=>openCrew();$("crX").onclick=closeCrew;
+$("crewB").onclick=()=>openCrew();$("crX").onclick=()=>userClose("crew");
 $("crewP").addEventListener("click",onCrewClick);$("crewP").addEventListener("submit",onCrewSubmit);
 $("whoM").addEventListener("click",e=>{if(e.target.id==="whoX"||e.target===$("whoM")){$("whoM").classList.remove("on");afterWho=null;return}const b=e.target.closest("[data-me]");if(b)setMe(b.dataset.me)});
 $("whoM").addEventListener("submit",onCrewSubmit);
@@ -468,7 +504,7 @@ function ideaMk(toS,inV,boxes,place,lab,ppn){const out=[];if(S.placing||(ppn<7&&
   /* « Propositions » coupé = seulement le programme validé : les simples idées partent aussi (sinon celle qu'on vient
      d'ajouter reste là). Sauf si on filtre exprès sur les idées, ou sans bouton (visiteur, hors voyage). */
   if(!PROPS&&TK&&!VIS&&S.flt!=="idea")return out;
-  DATA.ideas.forEach(i=>{if(i.la==null||i.prog||i.stop)return;const p=toS(i.la,i.lo);if(!inV(p))return;const sel=S.sel==="idea:"+i.id,b={x:p[0]-10,y:p[1]-10,w:20,h:20};
+  DATA.ideas.forEach(i=>{if(i.la==null||ideaInProg(i,PROG)||i.stop)return;const p=toS(i.la,i.lo);if(!inV(p))return;const sel=S.sel==="idea:"+i.id,b={x:p[0]-10,y:p[1]-10,w:20,h:20};
     if(!sel&&ppn<30&&boxes.some(q=>hit(q,b)))return;boxes.push(b);const r=sel?12:9.5,em=(ICAT[i.cat]||ICAT.autre)[0];
     out.push('<g class="mk" data-id="idea:'+i.id+'" tabindex="0" role="button" aria-label="'+esc("Idée : "+i.t)+'"><circle class="hc" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+9)+'"/>'+(sel?'<circle class="pulse" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+7)+'" style="stroke:'+PINK+'"/>':'')+'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" style="fill:'+PINK+';stroke:#fff;stroke-width:2"/><text x="'+p[0]+'" y="'+(p[1]+.5)+'" font-size="'+(r*1.05)+'" text-anchor="middle" dominant-baseline="central" stroke-width="0">'+em+'</text></g>');
     if(ppn>26||sel){const t=i.t.length>28?i.t.slice(0,27)+"…":i.t,bb=place(p[0],p[1],t,11.5,r,sel,700);if(bb)lab.push('<text x="'+bb.x+'" y="'+(bb.y+bb.h/2)+'" dominant-baseline="central" font-size="11.5" font-weight="700" stroke-width="3" style="fill:light-dark(#b02a5c,#f58bb0)">'+esc(t)+'</text>')}});
@@ -476,24 +512,24 @@ function ideaMk(toS,inV,boxes,place,lab,ppn){const out=[];if(S.placing||(ppn<7&&
 const likeN=i=>Object.keys(i.likes||{}).filter(k=>i.likes[k]).length;
 const likeWho=i=>Object.keys(i.likes||{}).filter(k=>i.likes[k]).map(mName).join(", ");
 function ideaNear(i){if(i.near&&BY[i.near])return BY[i.near].short;let best=null,bd=1e9;STOPS.forEach(s=>{const d=hav([s.la,s.lo],[i.la,i.lo]);if(d<bd){bd=d;best=s}});return best&&bd<4?best.short:""}
-function tIdeas(){const L=DATA.ideas.slice().sort((a,b)=>(!!a.prog-!!b.prog)||(likeN(b)-likeN(a))||(b.at||0)-(a.at||0));
+function tIdeas(){const L=DATA.ideas.slice().sort((a,b)=>(ideaInProg(a,PROG)-ideaInProg(b,PROG))||(likeN(b)-likeN(a))||(b.at||0)-(a.at||0));
   let h='<h2>Les idées de l\'équipage</h2><p class="hint2">Un mouillage, une plage, un resto, une balade… Propose, et 👍 ce qui te tente : le skipper ajoute au programme les idées qui plaisent.</p><div class="pa" style="margin:0 0 14px"><button class="btn" data-a="newIdea">＋ Proposer une idée</button><button class="btn s" data-a="ideaMap">💡 Placer sur la carte</button><button class="btn s" data-a="newStop">⚓ Proposer une escale</button></div>';
   h+=L.length?'<ul class="lst">'+L.map(i=>{const c=ICAT[i.cat]||ICAT.autre,n=likeN(i),mine=ME&&i.likes&&i.likes[ME],near=ideaNear(i);
     const P=isProp(i);
-    return'<li><button class="ib2" data-a="showIdea" data-id="'+i.id+'" aria-label="Voir l\'idée">'+c[0]+'</button><div class="tx" data-a="showIdea" data-id="'+i.id+'"><b>'+esc(i.t)+(i.prog?' <span class="tagok">au programme ✓</span>':'')+'</b><span>'+esc([P?"Escale proposée : "+STOPL[i.stop]:c[1],near?"près de "+near:"",P&&i.day?DAY[i.day].d:"",i.by?"par "+mName(i.by):""].filter(Boolean).join(" · "))+'</span></div>'+voteHtml(n,nopeN(i),mine,!!ME&&!!i.nons[ME],'data-a="like" data-id="'+i.id+'"','data-a="nope" data-id="'+i.id+'"',true)+'</li>'}).join("")+'</ul>':'<div class="empty">Aucune idée pour l\'instant. Lance-toi !</div>';
+    return'<li><button class="ib2" data-a="showIdea" data-id="'+i.id+'" aria-label="Voir l\'idée">'+c[0]+'</button><div class="tx" data-a="showIdea" data-id="'+i.id+'"><b>'+esc(i.t)+(ideaInProg(i,PROG)?' <span class="tagok">au programme ✓</span>':'')+'</b><span>'+esc([P?"Escale proposée : "+STOPL[i.stop]:c[1],near?"près de "+near:"",P&&i.day?DAY[i.day].d:"",i.by?"par "+mName(i.by):""].filter(Boolean).join(" · "))+'</span></div>'+voteHtml(n,nopeN(i),mine,!!ME&&!!i.nons[ME],'data-a="like" data-id="'+i.id+'"','data-a="nope" data-id="'+i.id+'"',true)+'</li>'}).join("")+'</ul>':'<div class="empty">Aucune idée pour l\'instant. Lance-toi !</div>';
   return h+outList()}
-function ideasHere(o){if(!TK||isAct(o))return"";const L=DATA.ideas.filter(i=>!i.prog&&(i.near===o.id||(!i.near&&i.la!=null&&hav([o.la,o.lo],[i.la,i.lo])<1.2)));
+function ideasHere(o){if(!TK||isAct(o))return"";const L=DATA.ideas.filter(i=>!ideaInProg(i,PROG)&&(i.near===o.id||(!i.near&&i.la!=null&&hav([o.la,o.lo],[i.la,i.lo])<1.2)));
   return'<h3 class="sec">Idées de l\'équipage ici</h3>'+(L.length?'<div class="todo">'+L.map(i=>{const c=ICAT[i.cat]||ICAT.autre;return'<button data-a="showIdea" data-id="'+i.id+'"><span class="k" style="background:'+PINK+'">'+c[0]+'</span><div><b>'+esc(i.t)+'</b><span>'+esc(c[1])+(likeN(i)?' · 👍 '+likeN(i):'')+(nopeN(i)?' · 👎 '+nopeN(i):'')+(i.by?' · par '+esc(mName(i.by)):'')+'</span></div></button>'}).join("")+'</div>':'')+'<div class="pa" style="margin:0 0 14px"><button class="btn s sm" data-a="newIdea" data-near="'+o.id+'">＋ Proposer un resto, une plage, une balade près d\'ici</button></div>'}
 let IDR=null;
 function openIdea(id){const i=DATA.ideas.find(x=>x.id===id);if(!i)return;S.sheetId=null;S.editing=false;EDR=null;DED=null;IDR=null;
   const c=ICAT[i.cat]||ICAT.autre,n=likeN(i),mine=ME&&i.likes&&i.likes[ME],can=ISSK||i.by===ME,near=ideaNear(i);
   let h='<div style="--c:'+PINK+'"><figure class="hero2">'+(i.img&&okImg(i.img)?'<img src="'+esc(i.img)+'" alt="">'+(i.imgc?'<figcaption>Photo : '+esc(i.imgc)+'</figcaption>':''):'<div class="im" style="position:absolute;inset:0;background:linear-gradient(140deg,#f07aa3,#8c1f4b)"><div class="noph" style="font-size:64px">'+c[0]+'</div></div>')+'</figure><div class="sb">';
-  h+='<div class="badges"><span class="bdg c" style="background:'+PINK+';color:#fff">'+(isProp(i)?"🗳 Escale proposée · "+esc(STOPL[i.stop]):"💡 Idée · "+esc(c[1]))+'</span>'+(isProp(i)&&i.day?'<span class="bdg">'+esc(DAY[i.day].D)+'</span>':'')+(i.prog?'<span class="bdg">Au programme ✓</span>':'')+'</div><h2 id="shT">'+esc(i.t)+'</h2><p class="lead">'+esc([near?"Près de "+near:"",i.by?"proposé par "+mName(i.by):""].filter(Boolean).join(", "))+'</p>'+(i.note?'<p>'+esc(i.note)+'</p>':'');
+  h+='<div class="badges"><span class="bdg c" style="background:'+PINK+';color:#fff">'+(isProp(i)?"🗳 Escale proposée · "+esc(STOPL[i.stop]):"💡 Idée · "+esc(c[1]))+'</span>'+(isProp(i)&&i.day?'<span class="bdg">'+esc(DAY[i.day].D)+'</span>':'')+(ideaInProg(i,PROG)?'<span class="bdg">Au programme ✓</span>':'')+'</div><h2 id="shT">'+esc(i.t)+'</h2><p class="lead">'+esc([near?"Près de "+near:"",i.by?"proposé par "+mName(i.by):""].filter(Boolean).join(", "))+'</p>'+(i.note?'<p>'+esc(i.note)+'</p>':'');
   if(i.url&&/^https:\/\//.test(i.url))h+='<p><a href="'+esc(i.url)+'" target="_blank" rel="noopener">Voir le lien ↗</a></p>';
   h+='<div class="envy">'+voteHtml(n,nopeN(i),mine,!!ME&&!!i.nons[ME],'data-a="like" data-id="'+i.id+'"','data-a="nope" data-id="'+i.id+'"')+'</div>'+(n?'<p class="hint2">👍 '+esc(likeWho(i))+'</p>':'')+(nopeN(i)?'<p class="hint2">👎 '+esc(Object.keys(i.nons).filter(k=>i.nons[k]).map(mName).join(", "))+'</p>':'');
   if(isProp(i))h+='<div class="note">À vérifier avant d\'y aller : fond et tenue, abri du vent, profondeur (1,21 m de tirant d\'eau) et place pour 6,79 m de large.</div>';
   if(ISSK&&isProp(i))h+=retainPanel(i);
-  else if(ISSK&&!i.prog)h+='<div class="skbar"><button class="btn sm" data-a="ideaProg" data-id="'+i.id+'">＋ Ajouter au programme</button></div>';
+  else if(ISSK&&!ideaInProg(i,PROG))h+='<div class="skbar"><button class="btn sm" data-a="ideaProg" data-id="'+i.id+'">＋ Ajouter au programme</button></div>';
   if(can)h+='<div class="pa" style="margin:0 0 14px"><button class="btn s sm" data-a="editIdea" data-id="'+i.id+'">Modifier</button><button class="btn d sm" data-a="delIdea" data-id="'+i.id+'">Supprimer</button></div>';
   if(i.la!=null)h+=miniMap({id:"_idea",la:i.la,lo:i.lo,span:3,type:"bain",day:"dim"}).replace("</svg>",'<circle cx="200" cy="115" r="11" style="fill:'+PINK+';stroke:#fff;stroke-width:2.5"/></svg>');
   $("shB").innerHTML=h+'</div></div>';closeCrew();$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0;
@@ -556,8 +592,11 @@ $("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlac
    Retour à l'accueil, installation
    ===================================================================== */
 function goHome(){if(S.editing&&!confirm("Quitter sans enregistrer tes modifications ?"))return;
+  /* depuis un panneau, l'accueil doit le couvrir tout de suite : avec le fondu, on voyait la carte un instant */
+  const sp=$("splash"),sec=$("crewP").classList.contains("on")||$("infoP").classList.contains("on");
+  if(sec){sp.style.transition="none";sp.classList.remove("off");void sp.offsetWidth;sp.style.transition=""}
   if(S.placing)endPlacing();closeSheet();closeInfo();closeCrew();$("whoM").classList.remove("on");$("instM").classList.remove("on");$("scrim").classList.remove("on");
-  $("splash").classList.remove("off");startSlides();updInst();snap()}
+  sp.classList.remove("off");startSlides();updInst();snap()}
 document.addEventListener("click",e=>{const h=e.target.closest("[data-home]");if(h){e.preventDefault();e.stopPropagation();goHome()}},true);
 const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 function updInst(){const b=$("goInst");if(b)b.hidden=isStandalone()}
@@ -568,7 +607,7 @@ function openInstHelp(){const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.tes
   else if(android)steps=['Touche le menu <span class="kb">⋮</span> en haut à droite de Chrome','Choisis <b>« Installer l\'application »</b> (ou « Ajouter à l\'écran d\'accueil »)','Confirme : l\'icône du voilier apparaît'];
   else steps=['Clique sur l\'icône d\'installation <span class="kb">⊕</span> à droite de la barre d\'adresse','Ou menu du navigateur › <b>« Installer Croisière Ionienne »</b>'];
   let h='<h2>Installer l\'appli</h2><p>Une icône sur ton écran d\'accueil, et la carte, le programme et les photos marchent même sans réseau.</p><ol class="steps">'+steps.map(x=>'<li>'+x+'</li>').join("")+'</ol>';
-  if(ios&&TK)h+='<p class="hint2">Sur iPhone, l\'appli installée ne connaît pas encore ton invitation : copie ton lien maintenant, et colle-le dans l\'onglet Équipage si elle te le demande.</p><button class="btn s" data-a="instCopy" style="width:100%;margin-bottom:8px">Copier mon lien d\'invitation</button>';
+  if(ios&&TK)h+='<p class="hint2">Sur iPhone, l\'appli installée ne connaît pas encore ton invitation : copie ton lien maintenant, et colle-le dans Groupe › Équipage si elle te le demande.</p><button class="btn s" data-a="instCopy" style="width:100%;margin-bottom:8px">Copier mon lien d\'invitation</button>';
   h+='<button class="btn" data-a="instOk" style="width:100%">OK</button>';
   $("instD").innerHTML=h;$("instM").classList.add("on")}
 $("instM").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(e.target===$("instM")||(t&&t.dataset.a==="instOk")){$("instM").classList.remove("on");return}
@@ -581,7 +620,7 @@ updInst();
 /* accueil : jour du voyage, nouveautés à préparer */
 function todayDay(){const n=new Date(),d=n.getDate(),m=n.getMonth();if(n.getFullYear()!==2027||m!==7)return null;return{21:"sam",22:"dim",23:"lun",24:"mar",25:"mer",26:"jeu",27:"ven",28:"s28"}[d]||null}
 function updCrewBtn(){const b=$("goCrew");if(!b||!TK)return;const p=PHASE();if(p==="trip"||p==="after")return;
-  const v=ME?DATA.polls.filter(x=>!x.closed&&!(x.votes&&x.votes[ME]!=null)).length:0,i=ME?DATA.ideas.filter(x=>!x.prog&&x.by!==ME&&!(x.likes&&x.likes[ME])).length:0,n=v+i;
+  const v=ME?DATA.polls.filter(x=>!x.closed&&!(x.votes&&x.votes[ME]!=null)).length:0,i=ME?DATA.ideas.filter(x=>!ideaInProg(x,PROG)&&x.by!==ME&&!(x.likes&&x.likes[ME])).length:0,n=v+i;
   b.innerHTML='Préparer ensemble'+(n?' <span class="cnt">'+n+'</span>':'');b.setAttribute("aria-label","Préparer ensemble"+(n?", "+n+" nouveautés":""))}
 const _rc=renderCrew;renderCrew=function(){_rc();updCrewBtn()};
 
@@ -626,7 +665,8 @@ function renderMeteo(){const P=$("meteoP");if(!P)return;
   const spots=metSpots();if(!spots.some(s=>s[0]===MET.at))spots.unshift([MET.at,o.short]);
   const phase=PHASE();
   let h='<h2>Météo skipper</h2><p>Vent, rafales et mer pour les 7 prochains jours, au mouillage choisi. Données Open-Meteo (modèles ECMWF, ICON…), à recouper avant de partir.</p>';
-  if(phase==="prep"||phase==="soon")h+='<div class="note">On est loin du départ : ce sont les prévisions <b>d\'aujourd\'hui</b>, pour prendre la main. Le vrai suivi commence une semaine avant. En août, comptez sur le Maistro : nord-ouest 10 à 20 nœuds l\'après-midi, calme le matin, mer à 25–26 °C.</div>';
+  if(phase==="prep"||phase==="soon")h+='<div class="note">On est loin du départ : ce sont les prévisions <b>d\'aujourd\'hui</b>, pour prendre la main. Le vrai suivi commence une semaine avant. En août, comptez sur le Maistro : nord-ouest 10 à 20 nœuds l\'après-midi, calme le matin, mer à 25–26 °C. On navigue le matin, on se baigne à midi, on mouille avant 15 h.</div>';
+  else h+='<p class="hint2">Le Maistro (nord-ouest, 10 à 20 nœuds) se lève vers 12–14 h et tombe au coucher du soleil. On navigue le matin, on se baigne à midi, on mouille avant 15 h.</p>';
   h+='<label class="metsel">Où<select id="metSel">'+spots.map(s=>'<option value="'+s[0]+'"'+(s[0]===MET.at?" selected":"")+'>'+esc(s[1])+'</option>').join("")+'</select></label>';
   const mc=mcons(o.la,o.lo);h+='<div class="extl">'+(mc?'<a class="btn sm" href="'+mc[3]+'" target="_blank" rel="noopener">🌊 Météo Consult · '+esc(mc[0])+' ↗</a>':'<a class="btn sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">🌬️ Windy ici ↗</a>')+'<a class="btn s sm" href="'+MC_LARGE+'" target="_blank" rel="noopener">Météo Consult large ↗</a><a class="btn s sm" href="'+MC_MAP+'" target="_blank" rel="noopener">Carte Météo Consult ↗</a><a class="btn s sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">Windy ↗</a><a class="btn s sm" href="https://poseidon.hcmr.gr/" target="_blank" rel="noopener">Poseidon (HCMR) ↗</a><a class="btn s sm" href="https://www.meteo.gr/" target="_blank" rel="noopener">meteo.gr ↗</a></div>';
   h+='<div id="metB"><p class="hint2">Chargement…</p></div>';
@@ -819,11 +859,32 @@ async function pickNear(){const d=readIdea(),box=$("phPick");let la=d.la,lo=d.lo
   try{let L=await commonsNear(la,lo,800);if(L.length<6)L=L.concat((await commonsNear(la,lo,4000)).filter(x=>!L.some(y=>y.img===x.img)));PHL=L.slice(0,24);
     box.innerHTML=PHL.length?'<p class="hint2">Photos prises près du lieu (Wikimedia Commons). Touche celle qui convient.</p><div class="phg">'+PHL.map((x,i)=>'<button type="button" data-phi="'+i+'"><img src="'+esc(x.img)+'" alt="" loading="lazy"></button>').join("")+'</div>':'<p class="hint2">Aucune photo publiée près d\'ici. Ajoute la tienne avec « Ma photo ».</p>'}
   catch(e){box.innerHTML='<p class="hint2">Recherche impossible ('+esc(e.message||e)+'). Il faut du réseau.</p>'}}
-function shrink(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,900/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
-  const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);URL.revokeObjectURL(u);let q=.72,out=c.toDataURL("image/jpeg",q);while(out.length>240000&&q>.35){q-=.1;out=c.toDataURL("image/jpeg",q)}ok(out)};im.onerror=()=>ko(new Error("image illisible"));im.src=u})}
+/* Photos choisies sur le téléphone : réduites à 900 px en JPEG (moins de 240 000 caractères).
+   Certains Android (et les iPhone) enregistrent en HEIF, que Chrome ne sait pas lire : dans ce
+   cas seulement on charge le décodeur libheif (LGPL, vendor/), gardé hors ligne par le service
+   worker. */
+function isHeif(buf){const b=new Uint8Array(buf,0,Math.min(12,buf.byteLength));return b.length===12&&String.fromCharCode(...b.slice(4,8))==="ftyp"&&/^(hei|hev|mif1|msf1)/.test(String.fromCharCode(...b.slice(8,12)))}
+let HEIF=null;
+function heifLib(){return HEIF||(HEIF=new Promise((ok,ko)=>{const s=document.createElement("script");s.src="vendor/libheif-bundle.js";
+  s.onload=()=>{Promise.resolve(typeof window.libheif==="function"?window.libheif():window.libheif).then(ok,ko)};s.onerror=()=>{HEIF=null;s.remove();ko(new Error("décodeur HEIF indisponible"))};document.head.appendChild(s)}))}
+async function heifCanvas(buf){const lib=await heifLib(),img=new lib.HeifDecoder().decode(new Uint8Array(buf))[0];if(!img)throw new Error("HEIF illisible");
+  const c=document.createElement("canvas");c.width=img.get_width();c.height=img.get_height();const x=c.getContext("2d"),d=x.createImageData(c.width,c.height);
+  await new Promise((ok,ko)=>img.display(d,r=>r?ok():ko(new Error("HEIF illisible"))));x.putImageData(d,0,0);return c}
+const loadImg=file=>new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error("image"))};im.src=u});
+function toJpeg(src){let w=src.naturalWidth||src.width,h=src.naturalHeight||src.height;const k=Math.min(1,900/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+  const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(src,0,0,w,h);let q=.72,out=c.toDataURL("image/jpeg",q);while(out.length>240000&&q>.35){q-=.1;out=c.toDataURL("image/jpeg",q)}return out}
+async function shrink(file){let src;
+  try{src=await loadImg(file)}catch(err){const buf=await file.arrayBuffer();if(!isHeif(buf))throw err;src=await heifCanvas(buf)}
+  return toJpeg(src)}
+const PHERR="Impossible de lire cette photo. Essaie-en une autre, ou une capture d'écran de la photo.";
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-ph],[data-phi]");if(!t||!$("ideaF"))return;e.preventDefault();e.stopImmediatePropagation();
   if(t.dataset.phi!=null){const x=PHL[+t.dataset.phi];if(x)setPh(x.img,x.c)}else if(t.dataset.ph==="near")pickNear();else if(t.dataset.ph==="none")setPh("","")},true);
-$("shB").addEventListener("change",async e=>{if(e.target.id!=="phFile"||!e.target.files[0])return;try{const d=await shrink(e.target.files[0]);setPh(d,ME?mName(ME):"l'équipage")}catch(err){toast("Photo illisible");console.warn(err)}});
+$("shB").addEventListener("change",async e=>{if(e.target.id!=="phFile"||!e.target.files[0])return;
+  const f=$("ideaF"),file=e.target.files[0],go=f.querySelector(".acts .btn:not(.s)");e.target.value="";go.disabled=true;
+  $("phPrev").innerHTML='<p class="hint2 phwait" style="margin:0">⏳ Préparation de la photo…</p>';
+  try{const d=await shrink(file);setPh(d,ME?mName(ME):"l'équipage")}
+  catch(err){console.warn(err);if(f.isConnected)$("phPrev").innerHTML=phPrev(f.elements.img.value,f.elements.imgc.value)+'<p class="pherr" role="alert">'+PHERR+'</p>'}
+  go.disabled=false});
 /* ---------- filtres de la légende : voir tous les mouillages, ports, randos, restos, idées ---------- */
 const FLT={nuit:"Mouillages de nuit",port:"Ports",bain:"Bains & pauses",base:"Base de Ligia",act:"Randos & visites",resto:"Restos & bars",idea:"Idées de l'équipage"};
 S.flt=null;
@@ -835,7 +896,7 @@ function validated(){return new Set(DATA.ideas.map(i=>i.prog).filter(id=>id&&BY[
 /* place les activités validées parmi les escales de la semaine : après la dernière escale de leur journée */
 function withValidated(ids){const out=ids.slice(),V=validated();DAYS.forEach(d=>{const seq=seqOf(S.long?eff(d):d),add=seq.filter(x=>V.has(x)&&!out.includes(x)&&(BY[x].day!=="long"||S.long));if(!add.length)return;
   let at=-1;seq.forEach(x=>{at=Math.max(at,out.lastIndexOf(x))});out.splice(at<0?out.length:at+1,0,...add)});return out}
-function fltPts(){if(S.flt==="idea")return DATA.ideas.filter(i=>i.la!=null&&!i.prog).map(i=>[i.la,i.lo]);return fltStops().concat(POIS.filter(fltPoi)).map(o=>[o.la,o.lo])}
+function fltPts(){if(S.flt==="idea")return DATA.ideas.filter(i=>i.la!=null&&!ideaInProg(i,PROG)).map(i=>[i.la,i.lo]);return fltStops().concat(POIS.filter(fltPoi)).map(o=>[o.la,o.lo])}
 function setFlt(f){S.flt=S.flt===f?null:f;S.sel=null;
   document.querySelectorAll("#legend [data-flt]").forEach(d=>d.classList.toggle("on",d.dataset.flt===S.flt));
   const b=$("fltB");b.hidden=!S.flt;if(S.flt)b.innerHTML='Filtre : '+esc(FLT[S.flt])+' <span aria-hidden="true">✕</span>';
@@ -927,7 +988,7 @@ cardsEl.addEventListener("click",e=>{const b=e.target.closest("[data-vote]");if(
    Retirer une escale l'enlève des journées sans rien effacer : on peut la remettre. */
 const STOPL={nuit:"Nuit au mouillage",port:"Port, 2 à 3 h",bain:"Bain & pause"};
 const COKL={fond:"Fond et tenue de l'ancre",vent:"Abri du vent",prof:"Profondeur (1,21 m de tirant d'eau)",large:"Place pour 6,79 m de large"};
-const isProp=i=>!!i.stop&&!i.prog&&i.la!=null;
+const isProp=i=>!!i.stop&&!ideaInProg(i,PROG)&&i.la!=null;
 const nopeN=i=>Object.keys(i.nons||{}).filter(k=>i.nons[k]).length;
 /* Ce que changerait une modif du programme, sans rien enregistrer : on l'applique, on lit, on revient. */
 function tryProg(prog,days){const P0=PROG,D0=DAYO;PROG={...PROG};DAYO={...DAYO};
@@ -938,7 +999,7 @@ function tryProg(prog,days){const P0=PROG,D0=DAYO;PROG={...PROG};DAYO={...DAYO};
    sans jamais passer après l'endroit où l'on dort. */
 function planStop(id,o,day,old){const d=DAY[day],prog={},i=DAYS.indexOf(d);let seq=seqOf(d).filter(x=>x!==id);
   const night=d.night&&BY[d.night]&&seq.includes(d.night)?d.night:null;
-  if(o.type==="nuit"){if(night&&BY[night].type==="nuit"){if(old==="rm")seq=seq.filter(x=>x!==night);else prog[night]={type:"bain"}}
+  if(o.type==="nuit"){if(night&&BY[night].type==="nuit"){prog[id]={rep:night};if(old==="rm")seq=seq.filter(x=>x!==night);else prog[night]={type:"bain"}}
     seq=seq.concat(id)}
   else{const navs=seq.filter(x=>NAV_T.includes(BY[x].type)),p=DAYS[i-1],start=p&&BY[p.night]?[BY[p.night].la,BY[p.night].lo]:null;
     const at=bestInsert(start,navs.map(x=>[BY[x].la,BY[x].lo]),[o.la,o.lo],night?navs.indexOf(night):navs.length);
@@ -965,9 +1026,14 @@ function retainIdea(iid){const i=DATA.ideas.find(x=>x.id===iid);if(!i||!ISSK||!R
 function removeStop(id){const o=BY[id],ds=DAYS.filter(d=>seqOf(d).includes(id));if(!o||!ISSK||!ds.length)return;
   if(!confirm("Retirer « "+o.name+" » du programme ? Tu pourras la remettre."))return;
   ds.forEach(d=>ST.set("days",d.id,{seq:seqOf(d).filter(x=>x!==id)},true));closeSheet();toast("Escale écartée : elle est dans l'onglet Idées")}
-function restoreStop(id){const o=BY[id];if(!o||!ISSK)return;const day=PDAYS.includes(o.day)?o.day:"dim",d=DAY[day];let seq=seqOf(d).slice();
-  if(o.type==="nuit"&&!(d.night&&BY[d.night]&&BY[d.night].type==="nuit"))seq.push(id);
+function restoreStop(id){const o=BY[id];if(!o||!ISSK)return;
+  /* escale d'origine : sa journée et sa place d'origine ; sinon au plus court */
+  const home=DAYS0.find(x=>PDAYS.includes(x.id)&&(x.seq||x.stops).includes(id)),day=PDAYS.includes(o.day)?o.day:home?home.id:"dim",d=DAY[day];let seq=seqOf(d).slice();
+  const night=d.night&&BY[d.night]&&BY[d.night].type==="nuit"?d.night:null,asNight=o.type==="nuit"&&!night;
+  const was=home&&home.id===day&&restoreSeq(seq,id,home.seq||home.stops,x=>!!BY[x]&&NAV_T.includes(BY[x].type),night,asNight);
+  if(was)seq=was;else if(asNight)seq.push(id);
   else seq=planStop(id,{...o,type:"bain"},day).days[day].seq;
+  if(o.type==="nuit"&&night)ST.set("prog",id,{type:"bain"},true); /* une seule nuit par jour */
   ST.set("days",day,{seq},true);toast("Escale remise au programme ("+d.d+")")}
 function outList(){const L=STOPS.filter(o=>o.out);if(!L.length||VIS)return"";
   return'<h3>Escales écartées</h3><ul class="lst">'+L.map(o=>'<li><div class="tx" data-a="showStop" data-id="'+o.id+'"><b>'+esc(o.name)+'</b><span>'+esc(TY[o.type].l)+'</span></div>'+(ISSK?'<button class="btn s sm" data-a="restore" data-id="'+o.id+'">Remettre</button>':'')+'</li>').join("")+'</ul>'}
@@ -987,7 +1053,7 @@ function pillSvg(x,y,t,bg){const w=tw(t,11.5)+14;return'<g pointer-events="none"
 const voteTxt=(n,m)=>[n?"👍 "+n:"",m?"👎 "+m:""].filter(Boolean).join("  ");
 /* shown : escales et activités réellement dessinées, pour ne pas poser de votes dans le vide */
 function propMk(toS,inV,lab,ppn,shown){const out=[];if(!PROPS||VIS||!TK||S.placing)return out;const navF=["nuit","port","bain","base"].includes(S.flt);
-  DATA.ideas.forEach(i=>{if(i.la==null||i.prog)return;const p=toS(i.la,i.lo);if(!inV(p))return;const t=voteTxt(likeN(i),nopeN(i));
+  DATA.ideas.forEach(i=>{if(i.la==null||ideaInProg(i,PROG))return;const p=toS(i.la,i.lo);if(!inV(p))return;const t=voteTxt(likeN(i),nopeN(i));
     /* idée simple : son repère est dessiné par ideaMk, on n'ajoute que les votes */
     if(!i.stop){if(t&&ppn>=7&&(!S.flt||S.flt==="idea"))out.push(pillSvg(p[0],p[1]+21,t,PINK));return}
     if(S.flt&&S.flt!=="idea"&&!(navF&&i.stop===S.flt))return;const sel=S.sel==="idea:"+i.id,r=sel?14:12;
@@ -1020,7 +1086,7 @@ const URG=[
  {id:"taxi-ithaque",groupe:"terre",nom:"Taxi à Ithaque",tel:"+30 26740 33030",sur:false}];
 const telL=n=>'<a href="tel:'+esc(String(n).replace(/[^\d+]/g,""))+'">📞 '+esc(n)+'</a>';
 function renderUrg(){const P=$("urgP");if(!P)return;const mine=VIS?[]:DATA.docs.filter(d=>d.tel);
-  P.innerHTML='<h2>Urgences et contacts</h2><p>Touche un numéro pour appeler. La page marche sans réseau, l\'appel a besoin du téléphone. En mer, la VHF <b>canal 16</b> reste le premier réflexe.</p>'+
+  P.innerHTML='<h2>Urgences et contacts</h2><p>Touche un numéro pour appeler. La page marche sans réseau, l\'appel a besoin du téléphone. En mer, la VHF <b>canal 16</b> reste le premier réflexe.</p><button class="btn s" data-open-sec>🛟 Que faire, et quoi dire à la VHF</button>'+
     URG_GROUPES.map(g=>'<h3>'+esc(g.titre)+'</h3><ul class="urg">'+URG.filter(x=>x.groupe===g.id).map(x=>'<li><span>'+esc(x.nom)+(x.sur?'':' <em>à vérifier</em>')+'</span>'+telL(x.tel)+'</li>').join("")+'</ul>').join("")+
     (VIS?'':'<h3>Nos contacts</h3>'+(mine.length?'<ul class="urg">'+mine.map(d=>'<li><span>'+esc(d.t)+'</span>'+telL(d.tel)+'</li>').join("")+'</ul>':'<p class="hint2">Ajoute la base, le taxi ou le loueur avec leur téléphone dans « Résas & infos » (espace équipage) : ils apparaîtront ici, même hors ligne.</p>'))}
 
@@ -1048,7 +1114,94 @@ function renderSac(){const P=$("sacP");if(!P)return;const done=sacGet(),n=SAC.fi
   P.innerHTML='<h2>Mon sac</h2><p>'+n+' sur '+SAC.length+' prêts. Ta liste reste sur ce téléphone.</p>'+
     SAC_GROUPES.map(g=>'<h3>'+esc(g.titre)+'</h3><ul class="sac">'+SAC.filter(x=>x.groupe===g.id).map(x=>'<li><label><input type="checkbox" data-sac="'+x.id+'"'+(done.includes(x.id)?" checked":"")+'><span>'+esc(x.nom)+'</span></label></li>').join("")+'</ul>').join("")}
 $("sacP").addEventListener("change",e=>{const c=e.target.closest("[data-sac]");if(!c)return;const s=new Set(sacGet());if(c.checked)s.add(c.dataset.sac);else s.delete(c.dataset.sac);LS.set("ion27:sac",JSON.stringify([...s]));renderSac()});
-{const _st=setTab;setTab=function(t){_st(t);if(t==="urg")renderUrg();if(t==="sac")renderSac()}}
+{const _st=setTab;setTab=function(t){_st(t);if(t==="urg")renderUrg();if(t==="sac")renderSac();if(t==="sec")renderSec()}}
+$("urgP").addEventListener("click",e=>{if(e.target.closest("[data-open-sec]"))setTab("sec")});
+
+/* ---------- sécurité à bord et VHF ----------
+   Contenu dans securite.js. Cinq rubriques ; les fiches d'urgence sont la première, sans passer
+   par le jeu. La fiche du bateau est saisie par le skipper (collection « boat », règles
+   Firestore) et remplit les exemples de messages ; elle n'est pas publiée aux visiteurs. */
+const secBadges=()=>{try{const v=JSON.parse(LS.get("ion27:brevet"));return Array.isArray(v)?v.filter(x=>typeof x==="string"):[]}catch(_){return[]}};
+const BREVETS=[{id:"quiz",nom:"Quiz du bord",icone:"❓"},{id:"ordre",nom:"Dans le bon ordre",icone:"🔢"},{id:"epeler",nom:"Alphabet radio",icone:"🔤"}];
+const sLi=a=>a.map(x=>'<li>'+esc(x)+'</li>').join("");
+const sSur=ok=>ok?'':' <em>à vérifier</em>';
+function secReflex(){return'<p class="note">Le briefing du skipper et la documentation du bateau passent avant l\'appli.</p>'+
+  SEC_REFLEXES.map(f=>'<details class="sfic" data-f="'+f.id+'"><summary>'+f.icone+' '+esc(f.titre)+'</summary><ol>'+sLi(f.etapes)+'</ol>'+(f.note?'<p><b>'+esc(f.note)+'</b></p>':'')+'</details>').join("")}
+function secRegles(){return'<div class="tips">'+SEC_REGLES.map(r=>'<div><b>'+r.icone+' '+esc(r.titre)+'</b>'+esc(r.texte)+'</div>').join("")+'</div>'}
+function secVhf(){const v=boatValues(DATA.boat,BOAT_CHAMPS),spell=w=>spellOut(w,SEC_ALPHABET).join(" · ");
+  return'<h3>Qui a le droit</h3><ul class="bl">'+sLi(SEC_VHF_DROIT.map(x=>x.texte))+'</ul>'+
+  '<h3>Canaux</h3><ul class="scan">'+SEC_CANAUX.map(c=>'<li><b>'+esc(c.canal)+'</b><span>'+esc(c.usage)+sSur(c.sur)+'</span></li>').join("")+'</ul>'+
+  '<h3>Les trois mots (dits trois fois)</h3><ul class="scan">'+SEC_MOTS.map(m=>'<li><b>'+m.mot+'</b><span>'+esc(m.quand)+'</span></li>').join("")+'</ul>'+
+  '<h3>La touche de détresse</h3><ol class="bl">'+sLi(SEC_ASN.map(x=>x.texte))+'</ol>'+
+  '<h3>Exemples à lire</h3><p class="hint2">Situations inventées, pour s\'entraîner. On appuie sur la pédale pour parler, on la lâche pour écouter.</p>'+
+  SEC_MESSAGES.map(m=>'<details class="sfic smsg" data-m="'+m.id+'"><summary>'+esc(m.titre)+'</summary><p class="hint2">'+esc(m.situation)+' <b>'+esc(m.canal)+'.</b></p>'+
+    m.lignes.map(l=>'<div class="sdit '+(l.qui==="eux"?"eux":"nous")+'"><small>'+(l.qui==="eux"?"Réponse":"Nous")+'</small><b lang="en">'+esc(fillMsg(l.dit,v))+'</b><span>'+esc(fillMsg(l.sens,v))+'</span></div>').join("")+'</details>').join("")+
+  '<h3>Épeler notre bateau</h3><p><b>'+esc(v.nom)+'</b> : '+esc(spell(v.nom))+(v.indicatif?'<br><b>'+esc(v.indicatif)+'</b> : '+esc(spell(v.indicatif)):'')+'</p>'+
+  '<h3>Alphabet radio</h3><p class="salpha">'+SEC_ALPHABET.split(" ").map(w=>'<span><b>'+w[0]+'</b>'+w.slice(1)+'</span>').join("")+'</p>'}
+function secBateau(){const v=boatValues(DATA.boat,BOAT_CHAMPS),G=[{id:"radio",titre:"Pour la radio"},{id:"materiel",titre:"Où est le matériel"}];
+  if(ISSK&&ST)return'<p class="hint2">Remplis à la base, avec le loueur. L\'équipage le voit, les exemples VHF le reprennent. Pas les visiteurs.</p><form class="frm" id="boatF">'+
+    G.map(g=>'<h3>'+g.titre+'</h3>'+BOAT_CHAMPS.filter(c=>c.groupe===g.id).map(c=>'<label>'+esc(c.nom)+'<input name="'+c.id+'" maxlength="120" value="'+esc(v[c.id])+'"'+(c.ex?' placeholder="Ex. '+esc(c.ex)+'"':'')+(c.id==="mmsi"||c.id==="pers"?' inputmode="numeric"':'')+'></label>').join("")).join("")+
+    '<div class="acts"><button class="btn">Enregistrer la fiche</button></div></form>';
+  return'<p class="hint2">Remplie par le skipper à la base.</p>'+G.map(g=>'<h3>'+g.titre+'</h3><ul class="scan">'+BOAT_CHAMPS.filter(c=>c.groupe===g.id).map(c=>'<li data-ch="'+c.id+'"><b>'+esc(c.nom)+'</b><span>'+(v[c.id]?esc(v[c.id]):'<em>à relever</em>')+'</span></li>').join("")+'</ul>').join("")}
+
+/* Jeu « Brevet du mousse » : trois épreuves, un badge chacune, gardé sur ce téléphone seulement
+   (ni classement ni score visible des autres). Une erreur ne fait que proposer de réessayer. */
+function gameStart(id){const g={id,i:0,msg:""};
+  if(id==="quiz")g.items=shuffled(SEC_QUIZ).map(q=>({q,c:shuffled([q.bon,q.faux1,q.faux2])}));
+  if(id==="ordre")g.items=SEC_ORDRES.map(o=>({o,c:shuffled(o.etapes.map((_,i)=>i)),fait:0}));
+  if(id==="epeler"){const A=SEC_ALPHABET.split(" "),lettres=n=>spellOut(n,SEC_ALPHABET).filter(w=>A.includes(w));
+    /* un nom sans lettre latine (grec…) ne s'épelle pas : on joue avec le nom d'origine */
+    let nom=boatValues(DATA.boat,BOAT_CHAMPS).nom;if(!lettres(nom).length)nom=boatValues({},BOAT_CHAMPS).nom;
+    g.items=lettres(nom).map(w=>({l:w[0],bon:w,c:shuffled([w,...shuffled(A.filter(x=>x!==w)).slice(0,2)])}));g.nom=nom}
+  SEC.game=g;renderCrew()}
+function gameNext(){const g=SEC.game;g.i++;g.msg="";
+  if(g.i>=g.items.length){const b=new Set(secBadges());b.add(g.id);LS.set("ion27:brevet",JSON.stringify([...b]));g.fini=true}}
+function gamePick(k){const g=SEC.game;if(!g||g.fini)return;const it=g.items[g.i];
+  if(g.id==="quiz"){if(it.c[k]===it.q.bon){toast("Bien vu ! "+it.q.pourquoi,4000);gameNext()}else g.msg="Pas tout à fait. "+it.q.pourquoi}
+  else if(g.id==="epeler"){if(it.c[k]===it.bon)gameNext();else g.msg="Essaie encore."}
+  else if(k===it.fait){it.fait++;g.msg="";if(it.fait===it.o.etapes.length)gameNext()}else g.msg="Pas encore : quelle étape vient avant ?";
+  renderCrew()}
+function secJeu(){const g=SEC.game,done=secBadges();
+  if(!g||g.fini){const all=BREVETS.every(b=>done.includes(b.id));
+    return(g&&g.fini?'<p class="note">Épreuve réussie !</p>':'')+(all?'<p class="sbrevet">🎖️ Mousse paré !</p>':'<p class="hint2">Trois épreuves, à refaire autant que tu veux. Tes badges restent sur ton téléphone.</p>')+
+    BREVETS.map(b=>'<button class="sgame'+(done.includes(b.id)?" ok":"")+'" data-play="'+b.id+'"><span>'+b.icone+'</span><b>'+esc(b.nom)+'</b><i>'+(done.includes(b.id)?"✓ réussi":"à jouer")+'</i></button>').join("")}
+  const it=g.items[g.i],head='<button class="btn s sm" data-quit>← Les épreuves</button><p class="hint2">Exercice, rien n\'est envoyé. '+(g.i+1)+' sur '+g.items.length+'</p>';
+  const ch=(txt,k,off)=>'<button class="schoix" data-k="'+k+'"'+(off?' disabled':'')+'>'+esc(txt)+'</button>';
+  let h="";
+  if(g.id==="quiz")h='<h3>'+esc(it.q.q)+'</h3>'+it.c.map((x,k)=>ch(x,k)).join("");
+  else if(g.id==="epeler")h='<h3>Épelle « '+esc(g.nom)+' » : la lettre <span class="slettre">'+it.l+'</span></h3>'+it.c.map((x,k)=>ch(x,k)).join("");
+  else h='<h3>'+esc(it.o.titre)+' : touche les étapes dans l\'ordre</h3>'+it.c.map(k=>ch((k<it.fait?(k+1)+". ":"")+it.o.etapes[k],k,k<it.fait)).join("");
+  return head+h+(g.msg?'<p class="note" role="status">'+esc(g.msg)+'</p>':'')}
+const SEC_TABS=[{id:"reflex",nom:"Réflexes"},{id:"regles",nom:"Règles"},{id:"vhf",nom:"VHF"},{id:"bateau",nom:"Notre bateau"}];
+/* sync : appel venu de la synchro ; on ne redessine pas un formulaire en cours de saisie. */
+function renderSec(sync){const P=$("secP");if(!P)return;
+  if(sync&&SEC.tab==="bateau"&&P.contains(document.activeElement))return;
+  const open=[...P.querySelectorAll("details[open]")].map(d=>d.dataset.f||d.dataset.m);
+  if(VIS&&SEC.tab==="bateau")SEC.tab="reflex";
+  P.innerHTML='<h2>Sécurité à bord</h2><div class="stabs">'+SEC_TABS.filter(t=>!(VIS&&t.id==="bateau")).map(t=>'<button data-sec="'+t.id+'" aria-pressed="'+(t.id===SEC.tab)+'">'+t.nom+'</button>').join("")+'</div>'+
+    ({reflex:secReflex,regles:secRegles,vhf:secVhf,bateau:secBateau})[SEC.tab]();
+  open.forEach(id=>{const d=P.querySelector('[data-f="'+id+'"],[data-m="'+id+'"]');if(d)d.open=true})}
+$("secP").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.sec){SEC.tab=d.sec;renderSec()}});
+$("crB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if("jeu" in d){JEU=d.jeu==="1";SEC.game=null;renderCrew();$("crewP").scrollTop=0}
+  else if(d.play)gameStart(d.play);
+  else if("quit" in d){SEC.game=null;renderCrew()}
+  else if("k" in d)gamePick(+d.k)});
+$("secP").addEventListener("submit",e=>{e.preventDefault();if(e.target.id!=="boatF"||!ISSK||!ST)return;
+  const fd=new FormData(e.target),o={};BOAT_CHAMPS.forEach(c=>o[c.id]=String(fd.get(c.id)||"").trim().slice(0,120));
+  const bad=o.mmsi&&!/^\d{9}$/.test(o.mmsi.replace(/[\s.]/g,""));if(bad){toast("Le MMSI doit avoir 9 chiffres",5000);return}
+  ST.set("boat","fiche",o);DATA.boat=cleanBoat([{id:"fiche",...o}],BOAT_CHAMPS);applyBoatName(true);toast("Fiche du bateau enregistrée")});
+
+/* ---------- nom du bateau ----------
+   Il suit la fiche du skipper partout où l'appli l'affiche. Gardé sur le téléphone pour l'accueil
+   avant la synchro et hors ligne. Les visiteurs ne voient pas la fiche : nom par défaut. */
+const BOATKEY="ion27:boatname:"+TK;
+function applyBoatName(recu){const def=boatValues({},BOAT_CHAMPS).nom;
+  if(recu&&!VIS&&TK)LS.set(BOATKEY,DATA.boat.nom||"");
+  const n=(!VIS&&TK&&(DATA.boat.nom||LS.get(BOATKEY)))||def;
+  document.querySelectorAll("[data-boat]").forEach(e=>{e.textContent=n})}
+applyBoatName();
 
 /* ---------- abri de la nuit ----------
    Sur les mouillages dont une source donne le secteur exposé. La prévision n'arrive qu'à une
@@ -1070,26 +1223,76 @@ function shelterCheck(o){const date="2027-08-"+DAYNUM[o.day],away=(Date.parse(da
 /* ---------- carnet de bord ----------
    L'équipage propose une photo et un mot ; le skipper publie (ou écrit directement). Le
    brouillon est gardé à part : un rafraîchissement de la page ne doit pas perdre la photo. */
-let CNE={day:"",text:"",img:""};
+let CNE={day:"",text:"",img:""},CNW=false,CNP=""; /* CNW : formulaire déplié ; CNP : "wait" ou "err" pour la photo choisie */
+/* Ajout à montrer : l'écran y est amené dès qu'il est dessiné (avec Firebase, il n'arrive pas
+   forcément au rafraîchissement qui suit l'envoi). */
+let CNF=null,CNS=0,CNH=null; /* CNH : souvenir encadré quelques secondes, à chaque redessin */
+function cnFocus(){if(CT!=="carnet")return;const at=id=>id&&$("crB").querySelector('[data-cnid="'+id+'"]'),h=at(CNH);if(h)h.classList.add("cnew");
+  const el=at(CNF);if(!el)return;CNH=CNF;CNF=null;el.classList.add("cnew");el.scrollIntoView({block:"center"});setTimeout(()=>{CNH=null;const x=$("crB").querySelector(".cnew");if(x)x.classList.remove("cnew")},4000)}
+{const _r=renderCrew;renderCrew=function(){_r();cnFocus();if(CNV)cnView()}}
 const dayName=id=>DAY[id]?DAY[id].D:id;
-function cnEntry(x,actions){return'<article class="cne">'+(x.img?'<img src="'+esc(x.img)+'" alt="Photo du '+esc(dayName(x.day))+'" loading="lazy">':'')+(x.text?'<p>'+esc(x.text)+'</p>':'')+'<small>'+esc(x.by?mName(x.by):"")+'</small>'+(actions?'<div class="pa">'+actions+'</div>':'')+'</article>'}
+/* Page du carnet en grand : la photo plein écran, le mot dessous, et les flèches pour
+   feuilleter les souvenirs publiés (ou les propositions) dans l'ordre. */
+let CNV=null; /* {c:collection, id} */
+function cnView(){let v=$("cnV");const L=CNV?DATA[CNV.c]:[],i=CNV?L.findIndex(x=>x.id===CNV.id):-1;
+  if(i<0){CNV=null;if(v)v.remove();return}
+  if(!v){v=document.createElement("div");v.id="cnV";v.setAttribute("role","dialog");v.setAttribute("aria-modal","true");v.setAttribute("aria-label","Souvenir du carnet");document.body.appendChild(v);v.onclick=cnViewClick}
+  const x=L[i];v.innerHTML='<button class="cnx" data-v="x" aria-label="Fermer le souvenir">✕</button><div class="cnpg">'+(x.img?'<img src="'+esc(x.img)+'" alt="Photo du '+esc(dayName(x.day))+'">':'')+'<h3>'+esc(dayName(x.day))+'</h3>'+(x.text?'<p>'+esc(x.text)+'</p>':'')+'<small>'+esc(x.by?mName(x.by):"")+'</small></div><div class="cnnav"><button data-v="-1"'+(i?"":" disabled")+' aria-label="Souvenir précédent">‹</button><span>'+(i+1)+' / '+L.length+'</span><button data-v="1"'+(i<L.length-1?"":" disabled")+' aria-label="Souvenir suivant">›</button></div>'}
+function cnViewClick(e){const b=e.target.closest("[data-v]");if(!b)return;if(b.dataset.v==="x")CNV=null;else{const L=DATA[CNV.c],y=L[L.findIndex(x=>x.id===CNV.id)+ +b.dataset.v];if(y)CNV.id=y.id}cnView()}
+addEventListener("keydown",e=>{if(e.key==="Escape"&&CNV){e.stopImmediatePropagation();CNV=null;cnView()}},true);
+function cnEntry(x,actions){return'<article class="cne" data-cnid="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Ouvrir ce souvenir">'+(x.img?'<img src="'+esc(x.img)+'" alt="Photo du '+esc(dayName(x.day))+'" loading="lazy">':'')+(x.text?'<p>'+esc(x.text)+'</p>':'')+'<small>'+esc(x.by?mName(x.by):"")+'</small>'+(actions?'<div class="pa">'+actions+'</div>':'')+'</article>'}
+/* Qui peut modifier : le skipper tout ; un équipier sa propre proposition tant qu'elle n'est pas
+   publiée. Le carnet publié est verrouillé par les règles Firebase ; le « sien » d'une
+   proposition ne tient qu'à l'écran, comme les idées et les listes. */
+const cnCanEdit=(c,x)=>ISSK||(c==="carnetp"&&!!ME&&x.by===ME);
+const cnBlank=()=>({day:"",text:"",img:""});
+function cnReset(){CNE=cnBlank();CNW=false;CNP="";CNS++}
+function cnEdit(id){const c=DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",x=DATA[c].find(y=>y.id===id);if(!x||!cnCanEdit(c,x))return;
+  const e=CNE.edit,dirty=CNP||(e?Object.keys(cnPatch(e.base,CNE)).length:(CNE.text||CNE.img));
+  if(dirty&&!confirm("Abandonner ce que tu étais en train d'écrire ?"))return;
+  const base={day:x.day,text:x.text,img:x.img};cnReset();CNE={...base,edit:{c,id,base}};CNW=true;renderCrew();
+  const f=$("crB").querySelector('form[data-f="carnet"]');if(f)f.scrollIntoView({block:"start"})}
+function cnSave(text){const{c:from,id,base}=CNE.edit,img=CNE.img;
+  /* une proposition publiée pendant que le skipper la corrigeait : on corrige la version publiée */
+  const c=[from,ISSK?"carnet":from].find(k=>DATA[k].some(x=>x.id===id)),x=c&&DATA[c].find(y=>y.id===id);
+  if(!x||!cnCanEdit(c,x)){delete CNE.edit;CNE.text=text;toast("Ce souvenir vient d'être publié ou retiré. Si tu l\'envoies, ce sera un nouveau souvenir. Ta saisie reste à l'écran",6000);renderCrew();return}
+  const p=cnPatch(base,{day:CNE.day,text,img});
+  if(!Object.keys(p).length){cnReset();renderCrew();return}
+  const after={...x,...p};if(!after.text&&!after.img){toast("Garde un mot ou une photo");return}
+  const n=WFAILS;ST.upd(c,id,p);if(WFAILS!==n)return;CNF=id;cnReset();toast("Souvenir modifié");renderCrew()}
 const cnBtn=(a,id,l,cls)=>'<button class="btn sm'+(cls||"")+'" data-cn="'+a+'" data-id="'+id+'">'+l+'</button>';
 function tCarnet(){const day=CNE.day||todayDay()||"sam",pub=DATA.carnet,prop=DATA.carnetp;
   let h='<h2>Carnet de bord</h2><p class="hint2">'+(ISSK?"Tu publies ce qui entre dans le carnet, et tu peux y écrire toi-même.":"Propose une photo ou un mot : le skipper choisit ce qui entre dans le carnet.")+'</p>';
-  CDAYS.forEach(d=>{const L=pub.filter(x=>x.day===d);if(L.length)h+='<h3>'+esc(dayName(d))+'</h3>'+L.map(x=>cnEntry(x,ISSK?cnBtn("del",x.id,"Retirer"," d"):"")).join("")});
+  /* le carnet s'ouvre sur les souvenirs : le formulaire ne se déplie qu'à la demande (ou s'il reste un brouillon) */
+  const open=CNW||!!(CNE.text||CNE.img||CNP);
+  const ed=CNE.edit;
+  h+='<button class="btn'+(open?" s":"")+'" data-cn="write" aria-expanded="'+open+'">'+(ed?"Annuler la modification":open?"Fermer":ISSK?"✍️ Écrire":"✍️ Proposer")+'</button>';
+  if(open)h+='<form class="frm" data-f="carnet">'+(ed?'<h3>Modifier le souvenir</h3>':'')+'<label>Jour<select name="day">'+CDAYS.map(d=>'<option value="'+d+'"'+(d===day?" selected":"")+'>'+esc(dayName(d))+'</option>').join("")+'</select></label><label>Un mot<textarea name="text" rows="3" maxlength="400" placeholder="Le moment du jour…">'+esc(CNE.text)+'</textarea></label><label>Photo (facultatif)<input type="file" name="file" accept="image/*"></label>'+(CNP==="wait"?'<p class="hint2 phwait">⏳ Préparation de la photo…</p>':CNP==="err"?'<p class="pherr" role="alert">'+PHERR+'</p><button type="button" class="btn s sm" data-cn="nophoto">Continuer sans photo</button>':CNE.img?'<img class="cnprev" src="'+esc(CNE.img)+'" alt="Photo choisie"><button type="button" class="btn s sm" data-cn="rmphoto">Retirer la photo</button>':'')+'<div class="acts"><button class="btn"'+(CNP?" disabled":"")+'>'+(ed?"Enregistrer":ISSK?"Publier":"Proposer")+'</button></div></form>';
+  CDAYS.forEach(d=>{const L=pub.filter(x=>x.day===d);if(L.length)h+='<h3>'+esc(dayName(d))+'</h3>'+L.map(x=>cnEntry(x,ISSK?cnBtn("edit",x.id,"Modifier"," s")+cnBtn("del",x.id,"Retirer"," d"):"")).join("")});
   if(!pub.length)h+='<div class="empty">Le carnet se remplira pendant la croisière.</div>';
-  if(prop.length)h+='<h3>Propositions</h3>'+prop.map(x=>'<div class="cnp"><b>'+esc(dayName(x.day))+'</b>'+cnEntry(x,(ISSK?cnBtn("pub",x.id,"Publier")+cnBtn("no",x.id,"Écarter"," s"):x.by===ME?cnBtn("no",x.id,"Retirer"," s"):""))+'</div>').join("");
-  h+='<h3>'+(ISSK?"Écrire":"Proposer")+'</h3><form class="frm" data-f="carnet"><label>Jour<select name="day">'+CDAYS.map(d=>'<option value="'+d+'"'+(d===day?" selected":"")+'>'+esc(dayName(d))+'</option>').join("")+'</select></label><label>Un mot<textarea name="text" rows="3" maxlength="400" placeholder="Le moment du jour…">'+esc(CNE.text)+'</textarea></label><label>Photo (facultatif)<input type="file" name="file" accept="image/*"></label>'+(CNE.img?'<img class="cnprev" src="'+esc(CNE.img)+'" alt="Photo choisie">':'')+'<div class="acts"><button class="btn">'+(ISSK?"Publier":"Proposer")+'</button></div></form>';
+  if(prop.length)h+='<h3>Propositions</h3>'+prop.map(x=>'<div class="cnp"><b>'+esc(dayName(x.day))+'</b>'+cnEntry(x,(ISSK?cnBtn("pub",x.id,"Publier")+cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Écarter"," s"):cnCanEdit("carnetp",x)?cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Retirer"," s"):""))+'</div>').join("");
   return h}
 $("crewP").addEventListener("input",e=>{const f=e.target.form;if(!f||f.dataset.f!=="carnet")return;if(e.target.name==="day")CNE.day=e.target.value;if(e.target.name==="text")CNE.text=e.target.value});
 $("crewP").addEventListener("change",e=>{if(e.target.name!=="file"||!e.target.form||e.target.form.dataset.f!=="carnet"||!e.target.files[0])return;
-  shrink(e.target.files[0]).then(d=>{CNE.img=d;renderCrew()}).catch(()=>toast("Photo illisible"))});
+  /* le numéro écarte la réponse d'une photo remplacée ou abandonnée entre-temps */
+  const file=e.target.files[0],n=++CNS;e.target.value="";CNE.img="";CNP="wait";renderCrew();
+  shrink(file).then(d=>{if(n!==CNS)return;CNE.img=d;CNP="";renderCrew()}).catch(err=>{console.warn(err);if(n!==CNS)return;CNP="err";renderCrew()})});
 $("crewP").addEventListener("submit",e=>{if(e.target.dataset.f!=="carnet")return;e.preventDefault();e.stopImmediatePropagation();
   const fd=new FormData(e.target),day=String(fd.get("day")),text=String(fd.get("text")||"").trim(),img=CNE.img;
+  if(CNP)return;
+  if(CNE.edit){CNE.day=day;cnSave(text);return}
   if(!text&&!img){toast("Ajoute un mot ou une photo");return}
-  const save=()=>{ST.add(ISSK?"carnet":"carnetp",{day,text,img,by:ME,at:now()});CNE={day:"",text:"",img:""};toast(ISSK?"Publié dans le carnet":"Proposé au skipper");renderCrew()};
+  /* un refus immédiat garde le brouillon et n'annonce rien ; ST.onError affiche l'échec */
+  const save=()=>{const n=WFAILS,id=ST.add(ISSK?"carnet":"carnetp",{day,text,img,by:ME,at:now()});if(WFAILS!==n)return;CNF=id;CNE=cnBlank();CNW=false;toast(ISSK?"Publié dans le carnet":"Proposé au skipper");renderCrew()};
   if(ISSK)save();else needMe(save)},true);
-$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-cn]");if(!t)return;const a=t.dataset.cn,id=t.dataset.id;
-  if(a==="pub"&&ISSK){const x=DATA.carnetp.find(y=>y.id===id);if(x){ST.set("carnet",id,{day:x.day,text:x.text,img:x.img,by:x.by,at:x.at});ST.del("carnetp",id)}}
+const cnOpen=a=>{const id=a.dataset.cnid;CNV={c:DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",id};cnView();$("cnV").querySelector(".cnx").focus()};
+$("crewP").addEventListener("keydown",e=>{const a=e.target.closest(".cne");if(a&&e.target===a&&(e.key==="Enter"||e.key===" ")){e.preventDefault();cnOpen(a)}});
+$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-cn]");if(!t){const a=e.target.closest(".cne");if(a)cnOpen(a);return}const a=t.dataset.cn,id=t.dataset.id;
+  if(a==="write"){if(t.getAttribute("aria-expanded")==="true")cnReset();else CNW=true;renderCrew();return}
+  if(a==="nophoto"){CNP="";renderCrew()}
+  else if(a==="rmphoto"){CNE.img="";CNS++;renderCrew()}
+  else if(a==="edit")cnEdit(id);
+  else if(a==="pub"&&ISSK){const x=DATA.carnetp.find(y=>y.id===id);/* un seul envoi : si le serveur refuse la publication, la proposition reste */
+    if(x){CNF=id;ST.move("carnetp","carnet",id,{day:x.day,text:x.text,img:x.img,by:x.by,at:x.at});renderCrew()}}
   else if(a==="no"&&confirm("Retirer cette proposition ?"))ST.del("carnetp",id);
   else if(a==="del"&&ISSK&&confirm("Retirer du carnet ?"))ST.del("carnet",id)});

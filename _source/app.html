@@ -324,7 +324,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
 
 <div id="splash" role="dialog" aria-label="Accueil">
   <div id="slides"></div>
-  <div class="sptop"><span>⛵ Lagoon 39 « Deep Blue »</span><span id="spCount"></span></div>
+  <div class="sptop"><span>⛵ Lagoon 39 « <span data-boat>Deep Blue</span> »</span><span id="spCount"></span></div>
   <div class="spc">
     <div id="newsS"></div><span class="kick">21 → 28 août 2027 · îles Ioniennes</span>
     <h1>Une semaine en catamaran, de crique en crique</h1>
@@ -353,7 +353,8 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
 <aside class="panel" id="infoP" role="dialog" aria-modal="true" aria-label="Infos pratiques">
   <div class="px"><button class="hm" data-home aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg> Accueil</button><button id="inX" aria-label="Fermer les infos">✕</button></div>
   <nav class="itabs" id="itabs">
-    <button class="hmt" data-home aria-label="Revenir à l'accueil">⌂ Accueil</button><button data-t="voyage" class="on">Le voyage</button><button data-t="urg">🆘 Urgences</button><button data-t="rythme">Mouillages &amp; ports</button><button data-t="bateau">Le bateau</button><button data-t="meteo">Météo</button><button data-t="budget" class="nvis">Budget</button><button data-t="verif">Vérifié</button><button data-t="bord">À bord</button><button data-t="sac">Mon sac</button>
+    <div class="crg"><button class="hmt" data-home aria-label="Revenir à l'accueil">⌂</button><button data-ig="depart" class="on">Départ</button><button data-ig="abord">À bord</button><button data-ig="secu">Sécurité</button></div>
+    <div class="crs"><button data-t="voyage" data-g="depart" class="on">Trajet</button><button data-t="bateau" data-g="depart">Le bateau</button><button data-t="sac" data-g="depart">Mon sac</button><button data-t="budget" data-g="depart" class="nvis">Budget</button><button data-t="meteo" data-g="abord" hidden>Météo</button><button data-t="rythme" data-g="abord" hidden>Mouillages &amp; ports</button><button data-t="eau" data-g="abord" hidden>Eau &amp; courses</button><button data-t="urg" data-g="secu" hidden>🆘 Urgences</button><button data-t="sec" data-g="secu" hidden>🛟 Que faire &amp; VHF</button></div>
   </nav>
 
   <section class="ipane on" data-p="voyage">
@@ -370,16 +371,28 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
       <li><time>Nuit</time>À bord, au ponton de la base<small>Départ dimanche 8 h 30, reposés et le plein d'eau fait</small></li>
     </ol>
     <div class="note">Option seulement si tout est prêt avant 19 h 30 : filer à Tranquil Bay (≈ 6 MN). Arrivée à la nuit tombée dans un mouillage bondé : on ne le recommande pas.</div>
+    <p>Avant de partir : installe l'appli sur ton écran d'accueil et ouvre-la une fois avec du réseau. La carte, les fiches et les photos marchent ensuite sans réseau.</p>
   </section>
 
   <section class="ipane" data-p="urg" id="urgP"></section>
+  <section class="ipane" data-p="sec" id="secP"></section>
   <section class="ipane" data-p="sac" id="sacP"></section>
 
   <section class="ipane" data-p="rythme">
     <h2>Mouillages et ports</h2>
     <p>Ce qu'on aime : les nuits au mouillage. On ne passe au port que pour refaire l'eau et les courses, en 1 à 3 heures, puis on repart dormir dans une baie.</p>
     <div class="nights" id="nights"></div>
-    <h3>L'eau douce, le vrai sujet</h3>
+    <div class="tips" style="margin-top:22px">
+      <div><b>Mouiller</b>Ancre + amarres à terre dans les baies étroites. Jamais dans la posidonie : viser les taches de sable claires.</div>
+      <div><b>Ports de repli</b>Coup de vent ou orage : Vathy (Ithaque), Sivota et Vlicho (Lefkada), Vathy (Meganisi).</div>
+    </div>
+    <h3>Spots vérifiés</h3>
+    <p>Chaque spot recoupé avec les guides nautiques et des récits récents, pour fin août et un cata de 12 m. Vert : bon. Orange : à confirmer avant de partir.</p>
+    <div class="checks" id="checks"></div>
+  </section>
+
+  <section class="ipane" data-p="eau">
+    <h2>Eau douce et courses</h2>
     <p style="color:var(--muted);margin:0">Le Lagoon 39 emporte 600 L d'eau douce. À neuf, ça fait deux à trois jours en faisant attention : on remplit dès qu'on touche un quai.</p>
     <div class="water" id="water"></div>
     <ul class="bl" style="margin-top:28px">
@@ -388,13 +401,14 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
       <li><b>Eau de boisson en packs</b> : 1,5 L par personne et par jour, achetés à part (≈ 100 bouteilles la semaine).</li>
       <li>Demander à la base <b>deux jerricans de 20 L</b> : ils font la différence à Port Leone ou Sarakiniko.</li>
     </ul>
+    <div class="tips"><div><b>Ravitailler</b>Grosses courses samedi soir à Lefkada, puis Kalamos lundi et Vathy mercredi. Eau au quai à Kalamos et Vathy.</div></div>
   </section>
 
   <section class="ipane" data-p="bateau">
-    <h2>Lagoon 39 « Deep Blue »</h2>
+    <h2>Lagoon 39 « <span data-boat>Deep Blue</span> »</h2>
     <p>Catamaran de 2016 loué via SamBoat au départ de Ligia, sans skipper : François est chef de bord. Stable au mouillage, grand carré ouvert sur le cockpit, deux jupes pour plonger.</p>
     <div class="gal" id="boatGal">
-      <figure><img src="photos/boatExt.jpg" alt="Deep Blue au ponton de Ligia" loading="lazy"><figcaption>Au ponton de Ligia</figcaption></figure>
+      <figure><img src="photos/boatExt.jpg" alt="Le bateau au ponton de Ligia" loading="lazy"><figcaption>Au ponton de Ligia</figcaption></figure>
       <figure><img src="photos/boatSalon.jpg" alt="Le carré et la cuisine" loading="lazy"><figcaption>Le carré et la cuisine</figcaption></figure>
       <figure><img src="photos/boatCockpit.jpg" alt="Le cockpit et sa table" loading="lazy"><figcaption>Le cockpit, notre salle à manger</figcaption></figure>
       <figure><img src="photos/boatTrampo.jpg" alt="Le trampoline avant avec ses bains de soleil" loading="lazy"><figcaption>Le trampoline et ses bains de soleil</figcaption></figure>
@@ -405,7 +419,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
     </div>
     <p class="hint2" style="margin-top:6px">Photos de l'annonce SamBoat. Glisse pour toutes les voir.</p>
     <div class="specs"><div><b>11,7 m</b><span>longueur</span></div><div><b>6,8 m</b><span>largeur</span></div><div><b>1,2 m</b><span>tirant d'eau</span></div><div><b>4 + 4</b><span>cabines doubles, salles d'eau</span></div><div><b>10</b><span>couchages (9 à bord)</span></div><div><b>600 L</b><span>eau douce</span></div><div><b>400 L</b><span>gasoil</span></div><div><b>2 × 45 ch</b><span>moteurs diesel</span></div></div>
-    <h3>À bord</h3>
+    <h3>Équipements</h3>
     <div class="eq">
       <span>🧭 Pilote automatique</span><span>📡 GPS, sondeur, radar</span><span>📻 VHF</span><span>⚓ Guindeau électrique</span><span>🪢 Winch électrique</span><span>☀️ Panneau solaire</span><span>🔌 Prises 220 V</span><span>🚿 Eau chaude, douche de pont</span><span>🧊 Congélateur, four</span><span>🔊 Enceintes extérieures</span><span>⛱️ Bimini, taud de soleil</span><span>🪜 Échelle de bain, passerelle</span>
     </div>
@@ -419,6 +433,9 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
       <li>À demander à la base : 2 aussières de 50 m, 2 jerricans, carte papier.</li>
     </ul>
     <p><a href="https://www.samboat.fr/location-bateau/ligia/catamaran/226556" target="_blank" rel="noopener">L'annonce complète sur SamBoat ↗</a></p>
+    <h3>Photos</h3>
+    <ul class="creds" id="creds"></ul>
+    <p style="font-size:13px;color:var(--muted);margin-top:12px">Carte : trait de côte GSHHG haute résolution, distances par la route la plus courte en contournant la terre, en milles nautiques. Schéma indicatif, il ne remplace ni la carte marine ni le pilote côtier.</p>
   </section>
 
   <section class="ipane" data-p="meteo" id="meteoP"></section>
@@ -432,27 +449,6 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
     <div class="note">En plus : la caisse de bord (courses, restos, gasoil, eau, quelques ports), à fixer ensemble. Caution de 3 500 € gérée par le propriétaire. Options facultatives : assurance annulation 198,40 €, rachat de caution 248 € (≈ 28 €/pers), assistance 198,40 €.</div>
   </section>
 
-  <section class="ipane" data-p="verif">
-    <h2>Ce qu'on a vérifié</h2>
-    <p>Chaque spot recoupé avec les guides nautiques et des récits récents, pour fin août et un cata de 12 m. Vert : bon. Orange : à confirmer avant de partir.</p>
-    <div class="checks" id="checks"></div>
-  </section>
-
-  <section class="ipane" data-p="bord">
-    <h2>À bord, en août</h2>
-    <p>Astuce : installe l'appli sur ton écran d'accueil et ouvre-la une fois avant de partir : la carte, les fiches et les photos marchent ensuite sans réseau.</p>
-    <div class="tips">
-      <div><b>Le vent</b>Le Maistro (nord-ouest, 10 à 20 nœuds) se lève vers 12–14 h et tombe au coucher du soleil. On navigue le matin, on se baigne à midi, on mouille avant 15 h.</div>
-      <div><b>Mouiller</b>Ancre + amarres à terre dans les baies étroites. Jamais dans la posidonie : viser les taches de sable claires.</div>
-      <div><b>Ravitailler</b>Grosses courses samedi soir à Lefkada, puis Kalamos lundi et Vathy mercredi. Eau au quai à Kalamos et Vathy.</div>
-      <div><b>Ports de repli</b>Coup de vent ou orage : Vathy (Ithaque), Sivota et Vlicho (Lefkada), Vathy (Meganisi).</div>
-      <div><b>Urgences</b>Garde-côtes 108 · Urgences 112 · VHF canal 16.</div>
-      <div><b>À emporter</b>Sacs souples, masque et tuba, chaussures d'eau, frontale, crème solaire minérale, un pull pour les soirées.</div>
-    </div>
-    <h3>Photos</h3>
-    <ul class="creds" id="creds"></ul>
-    <p style="font-size:13px;color:var(--muted);margin-top:12px">Carte : trait de côte GSHHG haute résolution, distances par la route la plus courte en contournant la terre, en milles nautiques. Schéma indicatif, il ne remplace ni la carte marine ni le pilote côtier.</p>
-  </section>
 </aside>
 
 <script>
@@ -854,14 +850,26 @@ $("shB").addEventListener("click",e=>{if(onSheetEdit(e))return;const b=e.target.
 {let y0=null;$("sheet").addEventListener("touchstart",e=>{y0=$("sheet").scrollTop<=0&&!S.editing?e.touches[0].clientY:null},{passive:true});$("sheet").addEventListener("touchend",e=>{if(y0!==null&&e.changedTouches[0].clientY-y0>110)closeSheet();y0=null},{passive:true})}
 
 /* ---------- infos ---------- */
-function openInfo(tab){if(tab)setTab(tab);$("infoP").classList.add("on");$("scrim").classList.add("on");setTimeout(()=>$("inX").focus({preventScroll:true}),60)}
-function closeInfo(){$("infoP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
+/* Infos ou l'espace équipage ouverts depuis l'accueil (« info » / « crew ») : les fermer y ramène.
+   Toute autre ouverture, ou une fermeture faite par l'appli (vers une fiche, la carte), l'oublie. */
+let FROMHOME=null;
+function userClose(which){if(FROMHOME===which)goHome();else if(which==="crew")closeCrew();else closeInfo()}
+/* Première ouverture : le trajet avant le départ, la météo pendant la croisière ; ensuite on retrouve sa rubrique. */
+let INFOVU=false;
+function openInfo(tab){FROMHOME=null;if(tab||!INFOVU)setTab(tab||infoHome());INFOVU=true;$("infoP").classList.add("on");$("scrim").classList.add("on");setTimeout(()=>$("inX").focus({preventScroll:true}),60)}
+function infoHome(){return PHASE()==="trip"?"meteo":"voyage"}
+function closeInfo(){if(FROMHOME==="info")FROMHOME=null;$("infoP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
 /* Onglets du panneau Infos. Ne touche qu'aux panneaux de #infoP : viser toutes les .ipane vidait aussi le panneau Équipage (bug corrigé). */
-function setTab(t){document.querySelectorAll("#itabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));document.querySelectorAll("#infoP .ipane").forEach(p=>p.classList.toggle("on",p.dataset.p===t));$("infoP").scrollTop=0;const b=document.querySelector('#itabs [data-t="'+t+'"]');if(b)b.scrollIntoView({inline:"center",block:"nearest"})}
-$("itabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.t)});
-$("infoB").onclick=()=>openInfo();$("inX").onclick=closeInfo;
-$("scrim").onclick=()=>{if(S.editing)return;closeSheet();closeInfo();closeCrew()};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("whoM").classList.contains("on"))$("whoM").classList.remove("on");else if(S.placing){endPlacing()}else if($("sheet").classList.contains("on")){if(!S.editing)closeSheet()}else if($("crewP").classList.contains("on"))closeCrew();else if($("infoP").classList.contains("on"))closeInfo();else if(!$("splash").classList.contains("off"))enter()}});
+/* Deux lignes : trois groupes, puis les rubriques du groupe affiché. */
+function setTab(t){const cur=document.querySelector('#itabs [data-t="'+t+'"]'),g=cur&&cur.dataset.g;
+  document.querySelectorAll("#itabs [data-t]").forEach(b=>{b.classList.toggle("on",b.dataset.t===t);b.hidden=b.dataset.g!==g});
+  document.querySelectorAll("#itabs [data-ig]").forEach(b=>b.classList.toggle("on",b.dataset.ig===g));
+  document.querySelectorAll("#infoP .ipane").forEach(p=>p.classList.toggle("on",p.dataset.p===t));$("infoP").scrollTop=0}
+/* toucher un groupe ouvre sa première rubrique (les urgences pour « Sécurité ») */
+$("itabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.t)setTab(b.dataset.t);else if(b.dataset.ig)setTab(document.querySelector('#itabs [data-g="'+b.dataset.ig+'"]').dataset.t)});
+$("infoB").onclick=()=>openInfo();$("inX").onclick=()=>userClose("info");
+$("scrim").onclick=()=>{if(S.editing)return;const w=!$("sheet").classList.contains("on")&&FROMHOME;closeSheet();if(w)userClose(w);closeInfo();closeCrew()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("whoM").classList.contains("on"))$("whoM").classList.remove("on");else if(S.placing){endPlacing()}else if($("sheet").classList.contains("on")){if(!S.editing)closeSheet()}else if($("crewP").classList.contains("on"))userClose("crew");else if($("infoP").classList.contains("on"))userClose("info");else if(!$("splash").classList.contains("off"))enter()}});
 { /* vol */
  const W=600,H=340,lo0=-6,lo1=26,la0=52,la1=35.5,kx=W/(lo1-lo0),ky=H/(la0-la1);
  const Q=(la,lo)=>[((lo-lo0)*kx).toFixed(1),((la0-la)*ky).toFixed(1)];
@@ -908,7 +916,7 @@ function startSlides(){clearInterval(sT);sT=setInterval(slide,reduced()?8000:520
 let entered=false;
 function enter(){$("splash").classList.add("off");clearInterval(sT);try{localStorage.setItem("ionien27","1")}catch(_){}
   if(!entered){entered=true;requestAnimationFrame(()=>{setV(home());goV(curView());if(!desk()&&!reduced()&&S.act===0)setTimeout(()=>{cardsEl.scrollTo({left:cardsEl.scrollLeft+90,behavior:"smooth"});setTimeout(()=>cardsEl.scrollTo({left:cardOffset(0),behavior:"smooth"}),550)},900)})}else requestAnimationFrame(()=>goV(curView()));snap()}
-$("goB").onclick=enter;$("goCrew").onclick=()=>{enter();openCrew()};$("goInfo").onclick=()=>{enter();openInfo("voyage")};
+$("goB").onclick=enter;$("goCrew").onclick=()=>{enter();openCrew();FROMHOME="crew"};$("goInfo").onclick=()=>{enter();openInfo(infoHome());FROMHOME="info"};
 $("homeB").onclick=()=>goHome();
 
 /* ---------- persistance, démarrage ---------- */

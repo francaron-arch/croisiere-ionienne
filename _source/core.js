@@ -26,6 +26,7 @@ function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
       else if(k==="star"||k==="_del"||k==="prop"){q[k]=v?1:0}
       else if(k==="cok"){if(Array.isArray(v))q[k]=COK.filter(x=>v.includes(x))}
       else if(k==="type"){if(NAV_T.includes(v)||ACT_T.includes(v))q[k]=v}
+      else if(k==="rep"){if(okId(v))q[k]=v} /* nuit que cette escale a remplacée */
       else if(k==="span"){if(typeof v==="number"&&v>0&&v<50)q[k]=v}
       else if(k==="path"){if(Array.isArray(v)&&v.every(a=>Array.isArray(a)&&a.length===2&&a.every(n=>typeof n==="number"&&isFinite(n))))q[k]=v}
       else if(P_STR.includes(k)&&typeof v==="string")q[k]=v}
@@ -65,8 +66,14 @@ function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFini
    [débiteur, créancier, centimes]}. Les centimes indivisibles vont aux premiers de la liste,
    pour que la somme des soldes reste exactement nulle. Les virements sont calculés en
    appariant les plus gros soldes, ce qui limite leur nombre. */
-function splitExpenses(exps,ids){const bal={};ids.forEach(id=>bal[id]=0);let tot=0;
-  (exps||[]).forEach(e=>{const amt=Math.round(e.amt||0),f=(e.for&&e.for.length?e.for:ids);if(!amt||!f.length)return;tot+=amt;bal[e.payer]=(bal[e.payer]||0)+amt;const share=Math.floor(amt/f.length);let rest=amt-share*f.length;f.forEach((id,i)=>{bal[id]=(bal[id]||0)-share-(i<rest?1:0)})});
+/* Qui partage une dépense. Liste saisie : ces personnes (« all » : tout l'équipage d'alors, sans
+   les fiches retirées depuis, comme un doublon). Ancienne dépense « pour tout le monde » sans liste :
+   les personnes déjà inscrites à sa date (since = {id:date d'arrivée}). */
+function expFor(e,ids,since){let f=Array.isArray(e.for)?e.for:[];
+  if(f.length){if(e.all===true)f=f.filter(x=>ids.includes(x))}else f=ids.filter(x=>!(since&&since[x]>e.at));
+  return f.length?f:ids}
+function splitExpenses(exps,ids,since){const bal={};ids.forEach(id=>bal[id]=0);let tot=0;
+  (exps||[]).forEach(e=>{const amt=Math.round(e.amt||0),f=expFor(e,ids,since);if(!amt||!f.length)return;tot+=amt;bal[e.payer]=(bal[e.payer]||0)+amt;const share=Math.floor(amt/f.length);let rest=amt-share*f.length;f.forEach((id,i)=>{bal[id]=(bal[id]||0)-share-(i<rest?1:0)})});
   const pos=Object.entries(bal).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>[...x]),neg=Object.entries(bal).filter(x=>x[1]<0).sort((a,b)=>a[1]-b[1]).map(x=>[...x]),xf=[];
   let i=0,j=0;while(i<pos.length&&j<neg.length){const m=Math.min(pos[i][1],-neg[j][1]);if(m>0)xf.push([neg[j][0],pos[i][0],m]);pos[i][1]-=m;neg[j][1]+=m;if(pos[i][1]<=0)i++;if(neg[j][1]>=0)j++}
   return{bal,tot,xf}}
@@ -148,6 +155,9 @@ function nightRisk(h,date,sect){const next=new Date(Date.parse(date+"T12:00:00Z"
 const CDAYS=["sam","dim","lun","mar","mer","jeu","ven","s28"];
 function cleanCarnet(l){return okDocs(l).filter(d=>CDAYS.includes(d.day)).map(d=>({id:d.id,day:d.day,text:String(d.text==null?"":d.text).slice(0,400),img:okImg(d.img)?d.img:"",by:okId(d.by)?d.by:"",at:typeof d.at==="number"&&isFinite(d.at)?d.at:0}))
   .filter(d=>d.text||d.img).sort((a,b)=>CDAYS.indexOf(a.day)-CDAYS.indexOf(b.day)||a.at-b.at)}
+/* Modification d'un souvenir : on n'envoie que ce qui a changé par rapport à ce qu'on avait
+   ouvert, pour ne pas écraser ce qu'un autre a corrigé entre-temps sur un autre champ. */
+function cnPatch(base,next){const p={};for(const k of["day","text","img"])if(next[k]!==base[k])p[k]=next[k];return p}
 
 /* ---------- trajets en mer (v1.20) ----------
    Une escale ajoutée ou déplacée n'a pas de trajet dessiné à la main : on le calcule sur le
@@ -217,8 +227,61 @@ function dayAlerts(d){const a=[];if(d.id==="s28")return a;
     else if(d.miles/5.5+d.types.length-1>7.5)a.push("Retour à la base tard (après 15 h 30 en partant à 8 h)")}
   if(d.id!=="sam"&&d.night!=="nuit"&&d.night!=="base")a.push("Pas de nuit au mouillage");
   return a}
+/* ---------- suppression d'une escale retenue (v1.20.5) ---------- */
+/* Une idée n'est « au programme » que si sa fiche existe encore : supprimée, elle redevient à retenir. */
+const ideaInProg=(i,prog)=>!!i.prog&&!(prog&&prog[i.prog]&&prog[i.prog]._del);
+/* Supprimer la nuit d'une journée : les anciennes nuits passées en pause bain à sa place sont à rétablir.
+   seqs : étapes de chaque journée ; home : étapes du jour de l'escale, si elle a déjà été retirée.
+   Dans chaque journée qui n'aurait plus de nuit, on prend l'escale qui est aujourd'hui un bain et qui
+   était une nuit à l'origine : d'abord avant la supprimée, sinon après (ordre changé à la main). */
+function nightsBack(seqs,delId,typeOf,wasNight,home,repOf,gone){const out=[];if(typeOf(delId)!=="nuit")return out;
+  /* la nuit remplacée est notée sur l'escale (rep) ; si elle a été supprimée, on remonte à la sienne */
+  let rep=repOf&&repOf(delId);for(const vu=new Set();rep&&gone&&gone(rep)&&!vu.has(rep);rep=repOf(rep))vu.add(rep);
+  /* nuit restée au programme : seulement si sa journée n'en a pas d'autre. Sortie du programme : elle
+     revient si la journée de l'escale supprimée n'en a plus. Sinon, règle ci-dessous. */
+  if(rep&&!(gone&&gone(rep))&&(typeOf(rep)==="bain"||typeOf(rep)==="nuit")){
+    const autre=q=>q.some(x=>x!==delId&&x!==rep&&typeOf(x)==="nuit"),mine=seqs.filter(q=>q.includes(rep)),dest=seqs.filter(q=>q.includes(delId)),where=mine.length?mine:dest.length?dest:home?[home]:[];
+    if(!where.some(autre)){if(!mine.length||typeOf(rep)==="bain")return[rep];return out}}
+  const used=seqs.filter(q=>q.includes(delId));
+  (used.length?used:home?[home]:[]).forEach(seq=>{if(seq.some(x=>x!==delId&&typeOf(x)==="nuit"))return;
+    const at=seq.indexOf(delId),n=at<0?seq.length:at;
+    const x=seq.slice(0,n).reverse().concat(seq.slice(n+1)).find(x=>typeOf(x)==="bain"&&wasNight(x));if(x)out.push(x)});
+  return out}
+
+/* Remettre une escale à sa place d'origine : après l'étape qui la précédait, sinon avant celle qui
+   la suivait. orig : ordre d'origine de la journée. Une escale ne passe pas après la nuit ; une nuit
+   vient après les autres escales. Rend null si l'ordre d'origine ne dit rien (escale ajoutée). */
+function restoreSeq(seq,id,orig,isNav,night,asNight){const i=orig.indexOf(id);if(i<0)return null;
+  const s=seq.filter(x=>x!==id),prev=orig.slice(0,i).reverse().find(x=>s.includes(x)),next=orig.slice(i+1).find(x=>s.includes(x));
+  if(prev===undefined&&next===undefined)return null;
+  let at=prev!==undefined?s.indexOf(prev)+1:s.indexOf(next);
+  if(asNight){const last=s.reduce((m,x,k)=>isNav(x)?k:m,-1);at=Math.max(at,last+1)}
+  else if(isNav(id)&&night&&s.includes(night))at=Math.min(at,s.indexOf(night));
+  s.splice(at,0,id);return s}
+
 /* Où glisser le point p dans la tournée [départ, escale 1, …] pour allonger le moins possible.
    Rend la position (0 = avant la première escale). max : on n'insère pas après cette position. */
 function bestInsert(start,pts,p,max){let bi=0,bd=Infinity;const n=max==null?pts.length:max;
   for(let i=0;i<=n;i++){const a=i?pts[i-1]:start,b=pts[i],add=(a?distNm(a,p):0)+(b?distNm(p,b):0)-(a&&b?distNm(a,b):0);if(add<bd-1e-9){bd=add;bi=i}}
   return bi}
+
+/* ---------- sécurité et VHF (v1.21) ----------
+   Le contenu est dans securite.js ; ici, seulement les calculs. */
+
+/* Fiche du bateau reçue : un seul document « fiche », seulement les champs connus, en texte court.
+   Le MMSI n'est gardé que s'il a ses 9 chiffres : un numéro faux dans un MAYDAY serait pire que rien. */
+function cleanBoat(l,champs){const d=(Array.isArray(l)?l:[]).find(x=>x&&x.id==="fiche")||{},o={};
+  champs.forEach(c=>{let v=typeof d[c.id]==="string"?d[c.id].trim().slice(0,120):"";
+    if(c.id==="mmsi"){v=v.replace(/[\s.]/g,"");if(!/^\d{9}$/.test(v))v=""}
+    if(c.id==="indicatif")v=v.toUpperCase();
+    if(v)o[c.id]=v});
+  return o}
+/* Fiche complétée par les valeurs connues d'avance (nom du bateau, personnes à bord). */
+function boatValues(boat,champs){const o={};champs.forEach(c=>o[c.id]=(boat&&boat[c.id])||c.defaut||"");return o}
+/* Remplace les {champs} d'un message ; ce qui manque se voit, pour ne pas lire un blanc à la radio. */
+function fillMsg(s,v){return String(s).replace(/\{(\w+)\}/g,(_,k)=>v[k]||"[à relever]")}
+/* Épelle un mot avec l'alphabet radio ; les chiffres restent des chiffres. */
+function spellOut(word,alphabet){const A=alphabet.split(" ");
+  return Array.from(String(word).normalize("NFD").toUpperCase()).map(ch=>/[A-Z]/.test(ch)?A[ch.charCodeAt(0)-65]:/\d/.test(ch)?ch:"").filter(Boolean)}
+/* Mélange sans modifier l'original ; « rnd » est passé en paramètre pour les tests. */
+function shuffled(a,rnd){const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.floor((rnd||Math.random)()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r}

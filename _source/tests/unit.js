@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,cnPatch,expFor,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -211,6 +211,11 @@ test('U29 carnet : jour connu, texte limité, image sûre, entrées vides retir�
   const L = C.cleanCarnet([{ id: 'b', day: 'mar', text: 'x'.repeat(500), at: 2 }, { id: 'a', day: 'dim', img: 'javascript:alert(1)', text: 'ok', by: '<b>' }, { id: 'c', day: 'xxx', text: 'non' }, { id: 'd', day: 'lun' }]);
   assert.deepEqual(plain(L.map(x => x.id)), ['a', 'b']); assert.equal(L[0].img, ''); assert.equal(L[0].by, ''); assert.equal(L[1].text.length, 400);
 });
+test('U40 carnet modifié : seuls les champs changés partent, photo retirée comprise', () => {
+  const base = { day: 'dim', text: 'a', img: 'data:x' };
+  assert.deepEqual(plain(C.cnPatch(base, { ...base })), {});
+  assert.deepEqual(plain(C.cnPatch(base, { day: 'lun', text: 'a', img: '' })), { day: 'lun', img: '' });
+});
 test('U30 trajet en mer : contourne les terres, proche des trajets dessinés à la main', () => {
   const root = path.join(__dirname, '..', 'geo');
   const land = JSON.parse(fs.readFileSync(path.join(root, 'landS.json'))).map(p => p.pts);
@@ -259,7 +264,7 @@ test('U34 « à retirer » : compté à part du 👍, équipiers partis ignorés
 /* ---------- règles Firestore à coller (_source/scripts/regles/regles.js) ---------- */
 const RG = require('../scripts/regles/regles.js');
 const MODELE = fs.readFileSync(path.join(__dirname, '..', '..', 'firestore.rules'), 'utf8');
-test('U41 règles : invitation lue dans un texte collé, empreinte identique pour la vraie appli et la recette', async () => {
+test('U45 règles : invitation lue dans un texte collé, empreinte identique pour la vraie appli et la recette', async () => {
   const A = 'https://francaron-arch.github.io/croisiere-ionienne/', L = t => { const l = RG.lireLien(t); return l && l.cle + (l.rec ? ' rec' : ''); };
   // la ponctuation collée au lien donnait une fausse clé, donc un équipage coupé
   for (const t of ['#k=abc-12', '#k=abc-12&s=zz', '#s=zz&k=abc-12', '#k=abc-12.', '#k=abc-12)', '#k=abc-12-', '#k=abc-12_', '#k=abc-12*).', '#k=abc-12 à bientôt', 'index.html#k=abc-12\n']) assert.equal(L('Viens (recette aussi) : ' + A + t), 'abc-12', t);
@@ -269,7 +274,7 @@ test('U41 règles : invitation lue dans un texte collé, empreinte identique pou
   const ref = require('crypto').createHash('sha256').update('clé-é').digest('hex');
   assert.equal(await RG.empreinte('clé-é'), ref); assert.equal(await RG.empreinte('rec_clé-é'), ref);
 });
-test('U42 règles : texte à coller complet, sans repère ni doublon ; liste vide ou empreinte abîmée refusée', async () => {
+test('U46 règles : texte à coller complet, sans repère ni doublon ; liste vide ou empreinte abîmée refusée', async () => {
   const a = await RG.empreinte('a'), b = await RG.empreinte('b'), t = RG.remplir(MODELE, [a, b, a]);
   assert.ok(t.includes("in ['" + a + "', '" + b + "'];")); assert.ok(!/@@|MODÈLE/.test(t));
   for (const L of [[], [''], [a.toUpperCase()], [a.slice(1)], [a, "x'] || true"]]) assert.throws(() => RG.remplir(MODELE, L));
@@ -277,9 +282,100 @@ test('U42 règles : texte à coller complet, sans repère ni doublon ; liste vid
   assert.ok(!/@@|MODÈLE|hashing\.sha256\(k/.test(o)); assert.equal(o.split('return true;').length, 2);
   assert.throws(() => RG.remplir('autre', [a])); assert.throws(() => RG.ouvrir('autre'));
 });
-test('U43 règles : tous les voyages du téléphone listés, le dernier ouvert repéré, clés d\'essai signalées', () => {
+test('U47 règles : tous les voyages du téléphone listés, le dernier ouvert repéré, clés d\'essai signalées', () => {
   const L = RG.voyagesConnus({ 'ion27:k': 'test', 'ion27:me:vraievraie1': 'paul', 'ion27:sk:vraievraie1': '1', 'ion27:s:vraievraie1': 'x', 'ion27:me:null': 'x', 'ion27:sac': '[]', 'rec:ion27:k': 'essai-abcdefgh' });
   assert.deepEqual(L.map(v => [v.cle, v.rec, v.actuel, v.moi, v.skipper, v.courte]), [
     ['test', false, true, '', false, true], ['vraievraie1', false, false, 'paul', true, false], ['essai-abcdefgh', true, true, '', false, false]]);
   assert.deepEqual(RG.voyagesConnus({}), []);
+});
+
+/* ---------- sécurité et VHF ---------- */
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'securite.js'), 'utf8') +
+  ';Object.assign(globalThis,{cleanBoat,boatValues,fillMsg,spellOut,shuffled,SEC:{SEC_REFLEXES,SEC_REGLES,SEC_VHF_DROIT,SEC_CANAUX,SEC_MOTS,SEC_ASN,SEC_MESSAGES,BOAT_CHAMPS,SEC_QUIZ,SEC_ORDRES},ALPHA:SEC_ALPHABET})', box);
+test('U35 fiche du bateau : champs connus seulement, MMSI à 9 chiffres, défauts', () => {
+  const f = C.SEC.BOAT_CHAMPS;
+  const b = plain(C.cleanBoat([{ id: 'fiche', indicatif: ' sv1234 ', mmsi: '237 000 000', gilets: 'x'.repeat(300), pirate: 'non', radeau: 12 }], f));
+  assert.deepEqual(Object.keys(b).sort(), ['gilets', 'indicatif', 'mmsi']);
+  assert.equal(b.indicatif, 'SV1234'); assert.equal(b.mmsi, '237000000'); assert.equal(b.gilets.length, 120);
+  assert.deepEqual(plain(C.cleanBoat([{ id: 'fiche', mmsi: '1234' }, { id: 'autre', nom: 'X' }], f)), {});
+  const v = C.boatValues(b, f); assert.equal(v.nom, 'Deep Blue'); assert.equal(v.pers, '9'); assert.equal(v.radeau, '');
+});
+test('U36 VHF : messages complétés, manque visible, nom épelé', () => {
+  assert.equal(C.fillMsg('{nom}, MMSI {mmsi}.', { nom: 'Deep Blue', mmsi: '' }), 'Deep Blue, MMSI [à relever].');
+  assert.deepEqual(plain(C.spellOut('Deep Blue 2', C.ALPHA)), ['Delta', 'Echo', 'Echo', 'Papa', 'Bravo', 'Lima', 'Uniform', 'Echo', '2']);
+  assert.deepEqual(plain(C.shuffled([1, 2, 3], () => 0)), [2, 3, 1]);
+});
+test('U37 contenu sécurité : identifiants uniques, ni HTML ni tableaux imbriqués', () => {
+  for (const [nom, liste] of Object.entries(plain(C.SEC))) {
+    const ids = liste.map(x => x.id); assert.equal(new Set(ids).size, ids.length, nom);
+    assert.ok(!C.fsProblem({ liste }), nom); assert.ok(!/<[a-z\/]/i.test(JSON.stringify(liste)), nom);
+  }
+});
+
+/* ---------- données d'essai de la recette (demo.js) ---------- */
+test('U39 données d\'essai : identifiants « demo- », acceptées par les filtres, aucune escale perdue', () => {
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'demo.js'), 'utf8') + ';globalThis.demoData=demoData', box);
+  const img = 'data:image/jpeg;base64,AAAA', d = plain(C.demoData(1e12, [img]));
+  for (const c in d) for (const id in d[c]) assert.ok(id.startsWith('demo-') && C.okId(id), c + '/' + id);
+  const list = c => Object.entries(d[c]).map(([id, v]) => ({ id, ...v }));
+  const ideas = C.cleanIdeas(list('ideas'));
+  assert.equal(ideas.filter(i => i.stop && i.day && i.img === img).length, 3);
+  assert.equal(C.cleanCarnet(list('carnet')).length, list('carnet').length);
+  assert.equal(C.cleanCarnet(list('carnetp')).length, list('carnetp').length);
+  assert.equal(C.cleanEnvies(list('envies')).length, 8);
+  assert.equal(sum(C.splitExpenses(list('exp'), Object.keys(d.crew)).bal), 0);
+  for (const c in d) for (const v of Object.values(d[c])) assert.equal(C.fsProblem(v) || '', '', c);
+});
+
+test('U41 caisse : une personne arrivée après ne paie pas les dépenses d\'avant', () => {
+  const since = { a: 1, b: 2, c: 50 };
+  assert.deepEqual(plain(C.splitExpenses([{ amt: 3000, payer: 'a', at: 10 }], ['a', 'b', 'c'], since).bal), { a: 1500, b: -1500, c: 0 });
+  assert.deepEqual(plain(C.splitExpenses([{ amt: 3000, payer: 'a', at: 60, for: ['a', 'b', 'c'], all: true }], ['a', 'b', 'c', 'd'], since).bal), { a: 2000, b: -1000, c: -1000, d: 0 });
+  /* un doublon retiré de l'équipage ne garde pas de part ; une liste choisie à la main ne change pas */
+  assert.deepEqual(plain(C.expFor({ for: ['a', 'x'], all: true }, ['a', 'b'], {})), ['a']);
+  assert.deepEqual(plain(C.expFor({ for: ['a', 'x'] }, ['a', 'b'], {})), ['a', 'x']);
+});
+
+test('U44 caisse et nuit : champs reçus filtrés', () => {
+  assert.equal(C.cleanProg({ u1: { rep: 'a/b' } }).u1.rep, undefined);
+  assert.equal(C.cleanProg({ u1: { rep: 'abelike' } }).u1.rep, 'abelike');
+  assert.deepEqual(plain(C.expFor({ for: ['a', 'x'], all: 'oui' }, ['a'], {})), ['a', 'x']);
+});
+
+test('U42 nuit remplacée : celle notée sur l\'escale redevient la nuit', () => {
+  const T = { a: 'bain', b: 'bain', s: 'bain', n: 'nuit' }, was = x => x === 'b', rep = m => x => m[x], gone = l => x => l.includes(x);
+  const back = (seqs, m, del = []) => plain(C.nightsBack(seqs, 'n', x => T[x], was, undefined, rep(m), gone(del)));
+  assert.deepEqual(back([['b', 's', 'n']], { n: 's' }), ['s']);          // nuit créée par le skipper, pas l'autre bain
+  assert.deepEqual(back([['b', 'n'], ['a']], { n: 'a' }), ['a']);        // journée changée entre-temps
+  assert.deepEqual(back([['b', 'n']], { n: 's', s: 'b' }, ['s']), ['b']); // intermédiaire supprimée
+  assert.deepEqual(back([['b', 'n']], {}), ['b']);                        // retenue avant : règle précédente
+  assert.deepEqual(plain(C.nightsBack([['b', 'n']], 'n', x => ({ ...T, r: 'nuit' })[x], was, undefined, rep({ n: 'r' }), gone([]))), ['r']); // sortie de la journée
+  assert.deepEqual(back([['b', 'n'], ['a', 'm']], { n: 'a' }).length, 1);
+  assert.deepEqual(plain(C.nightsBack([['b', 'n'], ['a', 'm']], 'n', x => ({ ...T, m: 'nuit' })[x], was, undefined, rep({ n: 'a' }), gone([]))), ['b']); // son jour a déjà une nuit
+});
+
+test('U43 escale remise : à sa place d\'origine', () => {
+  const orig = ['s', 'g', 'n', 'k'], nav = x => x !== 'k', r = (seq, id, night, asNight) => plain(C.restoreSeq(seq, id, orig, nav, night, asNight));
+  assert.deepEqual(r(['s', 'k'], 'g'), ['s', 'g', 'k']);
+  assert.deepEqual(r(['g', 'k'], 's'), ['s', 'g', 'k']);
+  assert.deepEqual(r(['s', 'g', 'k'], 'n', null, true), ['s', 'g', 'n', 'k']);
+  assert.deepEqual(r(['s', 'k', 'u'], 'n', null, true), ['s', 'k', 'u', 'n']); // la nuit reste la dernière escale
+  assert.deepEqual(r(['s', 'u'], 'g', 'u'), ['s', 'g', 'u']);      // jamais après la nuit
+  assert.deepEqual(r(['x'], 'g'), null);
+  assert.deepEqual(r(['s'], 'zz'), null);
+});
+
+test('U38 Escale supprimée : idée à retenir de nouveau, ancienne nuit rétablie', () => {
+  assert.equal(C.ideaInProg({ prog: 'u1' }, { u1: { type: 'nuit' } }), true);
+  assert.equal(C.ideaInProg({ prog: 'u1' }, {}), true);
+  assert.equal(C.ideaInProg({ prog: 'u1' }, { u1: { _del: 1 } }), false);
+  assert.equal(C.ideaInProg({ prog: null }, {}), false);
+  const T = { a: 'bain', b: 'bain', n: 'nuit', p: 'port' }, was = x => x === 'b';
+  const back = (seqs, id, t = T) => plain(C.nightsBack(seqs, id, x => t[x], was));
+  assert.deepEqual(back([['a', 'b', 'p', 'n']], 'n'), ['b']);
+  assert.deepEqual(back([['a', 'n']], 'n'), []);               // aucun bain n'était une nuit
+  assert.deepEqual(back([['b', 'n']], 'p'), []);               // on ne supprime pas une nuit
+  assert.deepEqual(back([['b', 'm', 'n']], 'n', { ...T, m: 'nuit' }), []); // il reste une nuit
+  assert.deepEqual(back([['n', 'b']], 'n'), ['b']);            // ordre changé à la main
+  assert.deepEqual(plain(C.nightsBack([['a']], 'n', x => T[x], was, ['a', 'b'])), ['b']); // retirée avant d'être supprimée
 });

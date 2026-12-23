@@ -241,3 +241,52 @@
 .ret h3{margin:0}.ret label{display:grid;gap:4px;font-weight:700;font-size:13px}.ret select{min-height:44px;font:inherit;border-radius:10px;padding:0 8px}.retm{margin:0}
 /* la colonne de boutons ne doit pas avaler les touchers sur la carte à côté d'eux */
 .mtl{pointer-events:none}.mtl>*{pointer-events:auto}
+
+/* équipage et infos : ⌂ et les 4 onglets sur la rangée de la croix (tiennent à 360 px), puis les rubriques */
+#crT,#itabs{flex-direction:column;gap:6px;overflow:visible;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+#crT>div,#itabs>div{display:flex;gap:4px}
+#crT .crg,#itabs .crg{padding-right:50px}
+#crT .crg button,#itabs .crg button{flex:1 1 0;min-width:0;height:44px;padding:0;font-size:13.5px;position:relative;border-radius:22px}
+#crT .crg .hmt,#itabs .crg .hmt{flex:0 0 34px;font-size:18px}
+#crT .crg .cnt,#itabs .crg .cnt{position:absolute;top:-6px;right:-2px;margin:0;min-width:18px;height:18px;font-size:11px}
+#crT .crs button,#itabs .crs button{flex:1 1 auto;min-width:0;height:34px;padding:0 6px;font-size:13px;border-width:0 0 3px;border-radius:0;color:var(--muted)}
+#crT .crs button.on,#itabs .crs button.on{background:none;border-color:var(--accent);color:var(--ink)}
+#crT .crs button.on .cnt,#itabs .crs button.on .cnt{background:var(--accent);color:#fff}
+@media(max-width:340px){#crT .crg button,#itabs .crg button{font-size:12px}#crT .crg .hmt,#itabs .crg .hmt{flex-basis:28px}}
+/* carnet : ajout qu'on vient de faire */
+.cne.cnew{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
+/* recette : le bandeau orange ne doit pas recouvrir les onglets ni la croix */
+.isRec body::before{white-space:nowrap}
+.isRec .itabs{padding-top:calc(env(safe-area-inset-top) + 28px)}
+.isRec #crewP .px button,.isRec #infoP .px button{margin-top:calc(env(safe-area-inset-top) + 28px)}
+/* carnet : bouton d'écriture détaché des souvenirs, photo en préparation ou illisible */
+#crB>[data-cn="write"]{margin-bottom:14px}
+#crB form[data-f="carnet"]{margin-bottom:18px}
+.pherr{color:#d64550;font-weight:800;margin:8px 0}
+.cne{cursor:pointer}
+/* souvenir en grand : au-dessus de tout, comme une page de carnet */
+#cnV{position:fixed;inset:0;z-index:200;background:#061a26;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#cnV .cnpg{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;padding:64px 16px 12px;text-align:center}
+#cnV img{flex:0 1 auto;width:100%;min-height:45vh;max-height:100%;object-fit:contain;margin-bottom:14px}
+#cnV h3{margin:0 0 6px}#cnV p{margin:0 0 8px;white-space:pre-wrap;font-size:17px}#cnV small{opacity:.7}
+#cnV button{border:0;border-radius:22px;width:44px;height:44px;background:rgba(255,255,255,.14);color:#fff;font-size:22px;cursor:pointer}
+#cnV button:disabled{opacity:.25}
+#cnV .cnx{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 28px)}
+#cnV .cnnav{display:flex;align-items:center;justify-content:center;gap:24px;padding:8px 0 16px}
+/* ---------- sécurité et VHF ---------- */
+.stabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.stabs button{min-height:38px;padding:0 13px;border-radius:19px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:800;cursor:pointer}
+.stabs button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.sfic{background:var(--panel);border-radius:14px;margin:0 0 8px;padding:0 13px}
+.sfic summary{cursor:pointer;font:900 17px var(--fh);padding:14px 0}
+.sfic ol{margin:0 0 12px;padding-left:22px}.sfic li{margin:6px 0;line-height:1.4}.sfic p{margin:0 0 12px}
+.scan{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.scan li{display:flex;gap:12px;background:var(--panel);border-radius:12px;padding:9px 12px}.scan b{flex:none;width:34%}
+.sdit{background:var(--bg);border-radius:12px;padding:8px 11px;margin:0 0 8px}.sdit.eux{margin-left:22px;border:1.5px dashed var(--line)}
+.sdit small{display:block;color:var(--muted);font-weight:800}.sdit b{display:block;line-height:1.4}.sdit span{display:block;color:var(--muted);font-size:13.5px;margin-top:3px}
+.salpha{display:flex;flex-wrap:wrap;gap:6px}.salpha span{background:var(--panel);border-radius:9px;padding:5px 9px}
+.sgame,.schoix{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:0 0 8px;padding:8px 13px;border:1.5px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.sgame i{margin-left:auto;font-style:normal;color:var(--muted)}.sgame.ok{border-color:var(--turq)}
+.schoix:disabled{opacity:.55;border-color:var(--turq)}
+.sbrevet{font:900 22px var(--fh);text-align:center}.slettre{font-size:30px}
+#urgP [data-open-sec]{margin:0 0 6px}

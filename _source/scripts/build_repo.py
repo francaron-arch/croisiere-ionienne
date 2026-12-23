@@ -28,19 +28,20 @@ if REC:
     T=T.replace('<head>','<head>\n<script>window.RECETTE=true;document.documentElement.classList.add("isRec");(()=>{const P="rec:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script>',1)
     T=T.replace('<title>','<title>Recette · ',1).replace('<meta name="theme-color" content="#0a3b58">','<meta name="theme-color" content="#ff7a00">',1)
 chg='window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';'+('window.PRODV='+json.dumps(prodv)+';' if REC else '')
-out=T.replace('/*DATA*/','window.APPV="'+appv+'";'+chg+data).replace('/*EXTCSS*/',open(S+'/ext.css',encoding='utf-8').read()).replace('/*EXTJS*/',open(S+'/core.js',encoding='utf-8').read()+'\n'+open(S+'/ext.js',encoding='utf-8').read())
+out=T.replace('/*DATA*/','window.APPV="'+appv+'";'+chg+data).replace('/*EXTCSS*/',open(S+'/ext.css',encoding='utf-8').read()).replace('/*EXTJS*/',open(S+'/core.js',encoding='utf-8').read()+'\n'+open(S+'/securite.js',encoding='utf-8').read()+'\n'+open(S+'/ext.js',encoding='utf-8').read()
+  +('\n'+open(S+'/demo.js',encoding='utf-8').read() if REC else ''))  # données d'essai : jamais dans la vraie appli
 open(D+'/index.html','w',encoding='utf-8').write(out)
 if '--fb' in sys.argv:
     import shutil;shutil.copy(S+'/fb-entry.js',BUILD+'/fb-entry.js')
     subprocess.run([BUILD+'/node_modules/.bin/esbuild',BUILD+'/fb-entry.js','--bundle','--format=esm','--minify','--target=es2020','--outfile='+D+'/fb.js','--log-level=warning'],check=True,cwd=BUILD)
-files=['./','index.html','fb.js','config.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png']+[ph[k] for k in ph]
+files=['./','index.html','fb.js','config.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','vendor/libheif-bundle.js']+[ph[k] for k in ph]
 h=hashlib.sha1()
-for f in ['index.html','fb.js']+[ph[k] for k in ph]:h.update(open((D if f=='index.html' else R)+'/'+f,'rb').read())
+for f in ['index.html','fb.js','vendor/libheif-bundle.js']+[ph[k] for k in ph]:h.update(open((D if f=='index.html' else R)+'/'+f,'rb').read())
 ver=h.hexdigest()[:10]
 if REC:
     import shutil
     for f in ['fb.js','config.js']:shutil.copy(R+'/'+f,D+'/'+f)
-    for d in ['icons','photos']:shutil.copytree(R+'/'+d,D+'/'+d,dirs_exist_ok=True)
+    for d in ['icons','photos','vendor']:shutil.copytree(R+'/'+d,D+'/'+d,dirs_exist_ok=True)
     shutil.copytree(S+'/icons-recette',D+'/icons',dirs_exist_ok=True)  # icône orange « RECETTE » : on la distingue de l'appli de l'équipage sur l'écran d'accueil
     m=json.load(open(R+'/manifest.webmanifest',encoding='utf-8'))
     m.update(name='Recette · Croisière Ionienne',short_name='Recette 27',theme_color='#ff7a00',background_color='#ff7a00',id='recette')
