@@ -254,6 +254,22 @@ T('E6', 'Caisse : dépense partagée, soldes cohérents', async () => {
   ok(/30/.test(t), 'part de 30 € introuvable (90 € pour 3)');
   return p;
 });
+T('E12', 'Caisse : montants refusés (vide, zéro, négatif, texte), virgule acceptée', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p, 'exp');
+  const n = () => p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('ion27db:demo')).exp || {}).length);
+  const add = async a => { await p.$eval('#crB form[data-f="exp"] [name="a"]', (e, a) => e.value = a, a); await p.$eval('#crB form[data-f="exp"] [name="l"]', e => e.value = 'x'); await p.click('#crB form[data-f="exp"] .btn'); await sleep(300); };
+  for (const a of ['0', '-4', 'abc']) { await add(a); ok((await n()) === 0, 'montant accepté : ' + a); }
+  await add('12,50'); ok((await n()) === 1, '12,50 refusé');
+  return p;
+});
+T('E13', 'Texte piégé (annonce, apport, idée) : affiché tel quel, jamais exécuté', async () => {
+  const X = '<img src=x onerror="window.PWN=1">';
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, news: { n1: { t: X, at: Date.now() } }, bring: { b1: { t: X, who: null, at: 1 } }, ideas: { i1: { t: X, cat: 'bain', note: X, at: 1, likes: {} } } } });
+  await crew(p, 'bring'); await ctab(p, 'ideas'); await ctab(p, 'crew'); await sleep(500);
+  ok(!(await p.evaluate(() => window.PWN)), 'code exécuté');
+  ok(/onerror/.test(await txt(p, '#crB')), 'annonce non affichée en texte');
+  return p;
+});
 T('E7', 'Résas & infos : ajouter, modifier, supprimer', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p, 'docs');
   await p.type('#crB form[data-f="doc"] [name="t"]', 'Vol test Orly'); await p.type('#crB form[data-f="doc"] [name="ref"]', 'ABC123'); await p.click('#crB form[data-f="doc"] button:not([type="button"])'); await sleep(400);
@@ -301,11 +317,95 @@ T('S2', 'Skipper : modifier une fiche et l\'enregistrer', async () => {
   ok(/Bon plan test/.test(await txt(p, '#shB')), 'modification non visible dans la fiche');
   return p;
 });
+T('S10', 'Skipper : modifier le déroulé d’une journée, enregistré sous une forme acceptée par Firebase', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await enter(p);
+  await p.click('#dayBar [data-d="lun"]'); await sleep(900);
+  await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500);
+  await p.$eval('#dayF [data-tl="0"][data-c="1"]', e => { e.value = 'Départ test'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+  await p.$eval('#dayF', f => f.requestSubmit()); await sleep(800);
+  const d = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).days.lun);
+  ok(d && d.horaires && d.horaires[0].x === 'Départ test' && !d.tl, 'journée mal enregistrée : ' + JSON.stringify(d));
+  await p.reload({ waitUntil: 'load' }); await sleep(1500); await enter(p);
+  await p.click('#dayBar [data-d="lun"]'); await sleep(900);
+  ok(/Départ test/.test(await txt(p, '#cards')), 'déroulé modifié absent après rechargement');
+  return p;
+});
+T('S11', 'Enregistrement raté : un message le dit', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p, 'bring');
+  await p.evaluate(() => { const s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (String(k).startsWith('ion27db:')) throw new Error('plein'); return s.call(this, k, v); }; });
+  await p.type('#crB form[data-f="bring"] [name="t"]', 'Objet perdu'); await p.click('#crB form[data-f="bring"] .btn'); await sleep(400);
+  ok(/n'a pas été enregistré/.test(await txt(p, '#toast') || ''), 'aucun message d’échec');
+  return p;
+});
+T('I5', 'Eau douce : 600 L partout, plus de 300 L ni de doute', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
+  const t = await p.evaluate(() => [...document.querySelectorAll('#infoP .ipane')].map(e => e.textContent).join(' ') + ' ' + JSON.stringify([...document.querySelectorAll('.specs')].map(e => e.textContent)));
+  ok(/emporte 600 L d'eau douce/.test(t) && /600 Leau douce/.test(t), 'capacité 600 L absente');
+  ok(!/300 (ou|L)|eau douce, à vérifier/.test(t), 'ancienne valeur encore affichée');
+  return p;
+});
 T('S3', 'Non-skipper : pas de bouton « Modifier », pas de formulaire d\'annonce', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await enter(p);
   await card(p); ok(!(await vis(p, '#shB [data-edit]')), 'bouton Modifier visible pour un équipier');
   await crew(p, 'crew'); ok(!(await has(p, '#crB form[data-f="news"]')), 'formulaire d\'annonce visible pour un équipier');
   return p;
+});
+
+T('S4', 'Skipper : connexion Google, propriétaire enregistré, le code ne marche plus ailleurs', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await crew(p, 'crew');
+  ok(await vis(p, '#crB [data-a="skGoogle"]'), 'bouton « Se connecter avec Google » absent');
+  await p.click('#crB [data-a="skGoogle"]'); await sleep(600);
+  ok(/Connecté avec ton compte Google/.test(await txt(p, '#crB')), 'pas d\'état « connecté avec Google » : ' + (await txt(p, '#crB')).slice(0, 200));
+  const own = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).meta.owner.uid === localStorage.getItem('ion27:uid'));
+  ok(own, 'propriétaire non enregistré');
+  await shot(p, 'S4');
+  // autre appareil avec le lien skipper (autre uid, pas de Google) : plus skipper
+  await p.evaluate(() => { localStorage.setItem('ion27:uid', 'lautre1234'); localStorage.removeItem('ion27:gg'); });
+  await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  ok(!(await cls(p, 'html', 'isSk')), 'le code skipper donne encore les droits après la bascule');
+  await crew(p, 'crew'); ok(!(await has(p, '#crB form[data-f="news"]')), 'formulaire d\'annonce visible après la bascule');
+  ok(await vis(p, '#crB .skg [data-a="skGoogle"]'), 'lien discret « Tu es le skipper ? » absent');
+  return p;
+});
+T('S5', 'Équipier : lien discret « Tu es le skipper ? », pas de bouton Google en avant', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p, 'crew');
+  ok(await vis(p, '#crB .skg [data-a="skGoogle"]'), 'lien discret absent');
+  ok(!(await has(p, '#crB .btn[data-a="skGoogle"]')), 'gros bouton Google visible pour un équipier');
+  return p;
+});
+
+T('S10', 'Skipper par code dont le compte change (Google déjà connu) : reste skipper et se rattache', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } });
+  await p.evaluate(() => localStorage.setItem('ion27:uid', 'lcompteconnu')); await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  ok(await cls(p, 'html', 'isSk'), 'plus skipper après changement de compte');
+  ok(await p.evaluate(() => !!JSON.parse(localStorage.getItem('ion27db:demo')).meta.dev.lcompteconnu), 'nouveau compte pas rattaché');
+  return p;
+});
+T('S7', 'Mousse connecté à Google sur un voyage avec code skipper : pas skipper', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, meta: { skkey: { code: 'codeskipper123' } } } }); await crew(p, 'crew');
+  await p.click('#crB .skg [data-a="skGoogle"]'); await sleep(700);
+  ok(!(await cls(p, 'html', 'isSk')), 'un mousse est devenu skipper');
+  ok(/pas le skipper/.test(await txt(p, '#toast')), 'message : ' + await txt(p, '#toast'));
+  ok(!(await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).meta.owner)), 'propriétaire enregistré par un mousse');
+  return p;
+});
+T('S8', 'Mauvais compte Google : « Annuler » à la confirmation n\'enregistre rien', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await crew(p, 'crew');
+  p.removeAllListeners('dialog'); p.on('dialog', d => d.dismiss());
+  await p.click('#crB [data-a="skGoogle"]'); await sleep(700);
+  ok(!(await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).meta.owner)), 'propriétaire enregistré malgré « Annuler »');
+  ok(!(await p.evaluate(() => localStorage.getItem('ion27:gg'))), 'compte Google pas détaché');
+  ok(await vis(p, '#crB .btn[data-a="skGoogle"]'), 'impossible de réessayer');
+  return p;
+});
+T('S9', 'Skipper Google : le reste après rechargement et hors ligne', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await crew(p, 'crew');
+  await p.click('#crB [data-a="skGoogle"]'); await sleep(700);
+  await p.reload({ waitUntil: 'load' }); await sleep(1500); ok(await cls(p, 'html', 'isSk'), 'plus skipper après rechargement');
+  await p.evaluate(() => navigator.serviceWorker.ready); await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  await p.setOfflineMode(true); await p.reload({ waitUntil: 'load' }); await sleep(2000);
+  ok(await cls(p, 'html', 'isSk'), 'plus skipper hors ligne'); await p.setOfflineMode(false);
+  p.errs = []; return p;
 });
 
 /* =================== LIEN VISITEUR =================== */
@@ -321,11 +421,17 @@ T('V1', 'Visiteur : prénom demandé, bonjour fixe, rien n\'est inscrit dans l\'
 });
 
 /* =================== TECHNIQUE =================== */
-T('X1', 'Journal technique : s\'ouvre depuis la version', async () => {
+T('X1', 'Toucher la version : journal des versions, puis journal technique', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
-  await p.click('#spVer'); await sleep(400); ok(await vis(p, '#dbgBox'), 'journal non ouvert');
+  await p.click('#spVer'); await sleep(400); ok(await vis(p, '#chgBox'), 'journal des versions non ouvert');
+  const t = await txt(p, '#chgBox'); ok(/1\.16\.0/.test(t) && /OK, vu/.test(t), 'contenu du journal : ' + (t || '').slice(0, 100));
+  ok(!/pas encore dans la vraie appli|Dans la vraie appli/.test(t), 'mention réservée à la recette');
+  await shot(p, 'X1');
+  await p.evaluate(() => [...document.querySelectorAll('#chgBox button')].find(b => /technique/.test(b.textContent)).click()); await sleep(400);
+  ok(await vis(p, '#dbgBox') && !(await vis(p, '#chgBox')), 'journal technique non ouvert');
   return p;
 });
+
 T('X2', 'Hors ligne : après une première visite, l\'appli se recharge sans réseau', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW }, wait: 4000 });
   await p.reload({ waitUntil: 'load' }); await sleep(2500);
@@ -372,7 +478,16 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     ok(/RECETTE/.test(await p.evaluate(() => getComputedStyle(document.body, '::before').content)), 'bandeau absent');
     ok(/^Recette/.test(await p.title()), 'titre : ' + await p.title());
     ok(fs.readFileSync(path.join(dir, 'recette/icons/icon-192.png')).length !== fs.readFileSync(path.join(root, 'icons/icon-192.png')).length, 'icône de la recette identique à celle de l\'appli');
-    ok(!(await p.evaluate(() => localStorage.getItem('ion27:k'))), 'la recette lit la clé de la production');
+    await p.$eval('#spVer', e => e.click()); await sleep(400); ok(/pas encore dans la vraie appli/.test(await txt(p, '#chgBox') || ''), 'recette : versions absentes de la production non signalées');
+    await p.$eval('#chgBox button', e => e.click()); await sleep(300);
+    ok(/^essai-/.test(await p.evaluate(() => localStorage.getItem('ion27:k'))), 'pas de voyage d\'essai, ou la recette lit la clé de la production');
+    if (await cls(p, '#whoM', 'on')) { await p.$eval('#whoX', e => e.click()); await sleep(500); }
+    await crew(p, 'crew');
+    if (await cls(p, '#whoM', 'on')) { await p.$eval('#whoX', e => e.click()); await sleep(600); }
+    await ctab(p, 'crew');
+    ok(await vis(p, '#crB .btn[data-a="skGoogle"]'), 'recette sans lien : bouton Google absent');
+    await p.$eval('#crB .btn[data-a="skGoogle"]', e => e.click()); await sleep(800);
+    ok(await cls(p, 'html', 'isSk'), 'recette : pas skipper après connexion Google');
     ok(!/Bonjour Paul/.test(await txt(p, '#newsS') || ''), 'la recette voit l\'équipier de la production');
     await p.goto(B + '/recette/?local#k=essai', { waitUntil: 'load' }); await p.reload({ waitUntil: 'load' }); await sleep(2000);
     const keys = await p.evaluate(() => { const o = []; for (let i = 0; i < localStorage.length; i++) o.push(localStorage.key(i)); return o; });
@@ -388,6 +503,254 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     const cs = await p.evaluate(() => caches.keys()); ok(cs.some(k => k.startsWith('ion27rec-')) && cs.some(k => k.startsWith('ion27-') && k !== 'ion27-fonts'), 'un des caches a été supprimé : ' + cs.join(', '));
     p.errs = p.errs.filter(e => !/Failed to load|net::/i.test(e));
   } finally { srv.kill(); fs.rmSync(dir, { recursive: true, force: true }); }
+  return p;
+});
+
+T('P7', 'Carte : sur un petit écran, toute la semaine est visible au-dessus des cartes', async () => {
+  let p;
+  for (const [width, height] of [[375, 553], [390, 660]]) {
+    if (p) await p.ctx.close();
+    p = await page({ width, height, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await enter(p); await sleep(1500);
+    const out = await p.evaluate(() => {
+      const top = document.getElementById('map').getBoundingClientRect().top, bottom = document.getElementById('dock').getBoundingClientRect().top; let n = 0;
+      document.querySelectorAll('#rtG .seg .ln').forEach(e => { const k = e.parentNode.dataset.s; if (k === 'sam1' || k[0] === 'L') return;
+        const L = e.getTotalLength(), m = e.getScreenCTM(); for (let i = 0; i <= 20; i++) { const q = e.getPointAtLength(L * i / 20).matrixTransform(m); if (q.x < 0 || q.x > innerWidth || q.y < top || q.y > bottom) n++; } });
+      return n;
+    });
+    ok(out === 0, width + '×' + height + ' : ' + out + ' points du parcours hors champ');
+  }
+  return p;
+});
+T('X7', '« Forcer la mise à jour » ne vide que les copies hors ligne de cette appli', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.evaluate(async () => { await navigator.serviceWorker.ready; for (const k of ['ion27rec-autre', 'ion27-fonts', 'ion27-vieux']) await (await caches.open(k)).put('x', new Response('x')); });
+  await p.click('#spVer'); await sleep(400);
+  await p.evaluate(() => [...document.querySelectorAll('#chgBox button')].find(b => /technique/.test(b.textContent)).click()); await sleep(400);
+  await Promise.all([p.waitForNavigation({ waitUntil: 'load' }), p.click('[data-d="upd"]')]);
+  const cs = await p.evaluate(() => caches.keys());
+  ok(cs.includes('ion27rec-autre'), 'cache de la recette effacé : ' + cs.join(', '));
+  ok(cs.includes('ion27-fonts'), 'cache des polices effacé : ' + cs.join(', '));
+  ok(!cs.includes('ion27-vieux'), 'ancien cache de l’appli gardé : ' + cs.join(', '));
+  return p;
+});
+T('X8', '« Forcer la mise à jour » avec l\'appli ouverte deux fois : la copie hors ligne reste complète', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.evaluate(() => navigator.serviceWorker.ready); await sleep(2000);
+  const count = () => p.evaluate(async () => { let n = 0; for (const k of await caches.keys()) if (k.startsWith('ion27-') && k !== 'ion27-fonts') n += (await (await caches.open(k)).keys()).length; return n; });
+  const full = await count(); ok(full > 20, 'copie hors ligne incomplète dès le départ : ' + full);
+  /* seconde fenêtre (onglet du navigateur à côté de l'appli installée) : elle bloquait la réinstallation */
+  const q = await p.browserContext().newPage(); await q.goto(p.url(), { waitUntil: 'load' }); await sleep(1500);
+  await p.bringToFront(); await p.click('#spVer'); await sleep(400);
+  await p.evaluate(() => [...document.querySelectorAll('#chgBox button')].find(b => /technique/.test(b.textContent)).click()); await sleep(400);
+  await Promise.all([p.waitForNavigation({ waitUntil: 'load' }), p.click('[data-d="upd"]')]);
+  await sleep(2500); const n = await count(); await q.close();
+  ok(n === full, 'copie hors ligne après mise à jour forcée : ' + n + ' fichiers sur ' + full);
+  return p;
+});
+
+/* le GPS est simulé : aucune vraie position n'est lue */
+T('P6', 'Ma position : point et distance à la demande, coupé au second toucher', async () => {
+  const p = await page(); await p.ctx.overridePermissions(BASE, ['geolocation']);
+  await p.setGeolocation({ latitude: 38.50, longitude: 20.70, accuracy: 12 });
+  await open(p, { me: 'lea', db: { crew: CREW } }); await enter(p);
+  ok(!(await vis(p, '#gpsBox')) && !(await has(p, '#ov .me')), 'position montrée sans la demander');
+  await p.click('#gpsB'); await sleep(1500);
+  ok(/à vol d'oiseau/.test(await txt(p, '#gpsBox')) && /pas pour naviguer/.test(await txt(p, '#gpsBox')), await txt(p, '#gpsBox'));
+  ok(await has(p, '#ov .me'), 'pas de point sur la carte');
+  ok(!(await p.evaluate(() => JSON.stringify(localStorage).includes('38.5,'))), 'position enregistrée');
+  await shot(p, 'P6-position');
+  await p.click('#gpsB'); await sleep(300);
+  ok(!(await vis(p, '#gpsBox')) && !(await has(p, '#ov .me')), 'position encore là');
+  return p;
+});
+T('E14', '👍 sur le programme : depuis la fiche, compté, retiré, absent chez le visiteur', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, envies: { paul: { s: ['skorpios'] } } } }); await enter(p);
+  await p.click('#dayBar .dseg:nth-child(3)'); await sleep(700); await card(p);
+  ok(/· 1/.test(await txt(p, '#envyB')) && /Paul/.test(await txt(p, '#envyB')), 'avant : ' + await txt(p, '#envyB'));
+  await p.click('#envyB [data-vote="s"]'); await sleep(500);
+  ok(/· 2/.test(await txt(p, '#envyB')) && /Léa/.test(await txt(p, '#envyB')), 'après : ' + await txt(p, '#envyB'));
+  await shot(p, 'E14-envie');
+  ok(/👍 2/.test(await p.$eval('#cards', e => e.textContent)), 'pastille absente de la carte');
+  await p.click('#envyB [data-vote="s"]'); await sleep(500);
+  ok(/· 1/.test(await txt(p, '#envyB')), 'non retiré');
+  await open(p, { hash: 'v=vis123' }); await p.$eval('#whoM', e => e.classList.remove('on')); await enter(p); await card(p);
+  ok(!(await has(p, '#envyB')), 'un visiteur voit les 👍');
+  return p;
+});
+T('I3', 'Urgences : numéros à appeler, « à vérifier », contacts tirés des résas', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, docs: { d1: { t: 'Base de Ligia', tel: '+30 690 000 0000', by: 'lea' } } } });
+  await p.click('#goInfo'); await sleep(700); await p.click('#itabs [data-t="urg"]'); await sleep(500);
+  ok(await has(p, '#urgP a[href="tel:112"]') && await has(p, '#urgP a[href="tel:+302645022322"]'), 'numéros absents');
+  ok(/à vérifier/.test(await txt(p, '#urgP')), 'rien à vérifier signalé');
+  ok(/Base de Ligia/.test(await txt(p, '#urgP')) && await has(p, '#urgP a[href="tel:+306900000000"]'), 'contact de l\'équipage absent');
+  await noOverflow(p, 'urgences'); await shot(p, 'I3-urgences');
+  return p;
+});
+T('I4', 'Mon sac : coché, compté, retenu après rechargement', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW } });
+  await p.click('#goInfo'); await sleep(700); await p.$eval('#itabs [data-t="sac"]', e => e.click()); await sleep(400);
+  await p.$eval('#sacP [data-sac="frontale"]', e => e.click()); await sleep(200);
+  ok(/1 sur/.test(await txt(p, '#sacP')), 'compteur');
+  await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  await p.click('#goInfo'); await sleep(700); await p.$eval('#itabs [data-t="sac"]', e => e.click()); await sleep(400);
+  ok(await p.$eval('#sacP [data-sac="frontale"]', e => e.checked), 'non retenu');
+  await shot(p, 'I4-sac');
+  return p;
+});
+
+T('F1', 'Abri de la nuit : rappel loin du départ, alerte quand la prévision vient du côté exposé', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW } }); await enter(p);
+  const sheet = async () => { await p.click('#dayBar .dseg:nth-child(6)'); await sleep(700); await p.$eval('#cards [data-i]:not(.ovc)', () => 0); const i = await p.$$eval('#cards .card', l => l.findIndex(c => c.getAttribute('aria-label') === 'Sarakiniko, Ithaque')); const c = (await p.$$('#cards .card'))[i]; await c.$eval('.more', e => e.click()); await sleep(900); };
+  await sheet();
+  ok(/Exposé au vent de sud/.test(await txt(p, '#shelB')) && /une semaine avant/.test(await txt(p, '#shelB')), await txt(p, '#shelB'));
+  /* on avance l'horloge au 24/08/2027 et on simule un vent de sud cette nuit-là */
+  const saved = H.slice(); H.splice(0, H.length, ...Array.from({ length: 168 }, (_, i) => new Date(Date.UTC(2027, 7, 24) + i * 36e5).toISOString().slice(0, 13) + ':00'));
+  const w = MOCK[1][1]; MOCK[1][1] = () => ({ hourly: { time: H, temperature_2m: H.map(() => 27), weather_code: H.map(() => 1), precipitation_probability: H.map(() => 0), wind_speed_10m: H.map(() => 16), wind_direction_10m: H.map(() => 180), wind_gusts_10m: H.map(() => 24) } });
+  try {
+    await p.evaluate(() => { localStorage.removeItem('ion27:met:sarakiniko'); Date.now = () => new Date('2027-08-24T10:00:00').getTime(); });
+    await p.click('#shX'); await sleep(400); await sheet(); await sleep(700);
+    ok(/Vent exposé prévu cette nuit : 16 nœuds, rafales 24/.test(await txt(p, '#shelB')), await txt(p, '#shelB'));
+    await p.$eval('#shelB', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'F1-abri');
+  } finally { H.splice(0, H.length, ...saved); MOCK[1][1] = w; }
+  return p;
+});
+T('E15', 'Carnet : un équipier propose, le skipper publie, seul le skipper publie', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW } });
+  await crew(p, 'carnet');
+  await p.select('#crB form[data-f="carnet"] select', 'dim'); await p.type('#crB textarea[name="text"]', 'Premier bain !');
+  await p.$eval('#crB form[data-f="carnet"] .acts .btn', e => e.click()); await sleep(500);
+  ok(/Propositions/.test(await txt(p, '#crB')) && /Premier bain/.test(await txt(p, '#crB')), 'proposition absente');
+  ok(!(await has(p, '#crB [data-cn="pub"]')), 'un équipier peut publier');
+  const db = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+  ok(Object.keys(db.carnetp || {}).length === 1 && !db.carnet, 'écrit au mauvais endroit');
+  await open(p, { sk: true, me: 'fran', db });
+  await crew(p, 'carnet'); await p.$eval('#crB [data-cn="pub"]', e => e.click()); await sleep(600);
+  const d2 = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+  ok(Object.keys(d2.carnet || {}).length === 1 && !Object.keys(d2.carnetp).length, 'non publié');
+  ok(/Dimanche 22/.test(await txt(p, '#crB')) && /Premier bain/.test(await txt(p, '#crB')), 'carnet vide');
+  await shot(p, 'E15-carnet');
+  return p;
+});
+
+const PROP = { t: 'Sivota', cat: 'mouillage', stop: 'nuit', day: 'dim', note: 'Baie abritée.', la: 38.6228, lo: 20.6845, likes: { paul: true }, nons: {}, by: 'paul', at: 1 };
+const DB = p => p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+T('E16', 'Escale proposée : sur la carte, bouton Propositions, vote pour ou contre', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, ideas: { s1: PROP } } }); await enter(p);
+  ok(await has(p, '#ov .mk.prop'), 'proposition absente de la carte');
+  await shot(p, 'E16-carte');
+  await p.click('#propB'); await sleep(300); ok(!(await has(p, '#ov .mk.prop')), 'le bouton ne masque pas');
+  await p.click('#propB'); await sleep(300);
+  await crew(p, 'ideas'); ok(/Escale proposée : Nuit au mouillage/.test(await txt(p, '#crB')), 'liste');
+  await p.$eval('#crB [data-a="nope"]', e => e.click()); await sleep(400);
+  let db = await DB(p); ok(db.ideas.s1.nons.lea === true && db.ideas.s1.likes.lea === false, 'vote contre');
+  await p.$eval('#crB [data-a="like"]', e => e.click()); await sleep(400);
+  db = await DB(p); ok(db.ideas.s1.likes.lea === true && db.ideas.s1.nons.lea === false, 'le pour ne remplace pas le contre');
+  await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(700);
+  ok(/Escale proposée/.test(await txt(p, '#shB')) && !(await has(p, '#retB')), 'un équipier ne doit pas pouvoir retenir');
+  return p;
+});
+T('E17', 'Escale retenue par le skipper : programme, trajets, milles, « à vérifier »', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, ideas: { s1: PROP } } }); await enter(p);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  ok(/MN → .* MN ce jour-là/.test(await txt(p, '#retB')), 'aperçu des milles : ' + await txt(p, '#retB'));
+  await p.$eval('#retB', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'E17-retenir');
+  await p.$eval('#retB [data-a="retain"]', e => e.click()); await sleep(900);
+  let db = await DB(p); const id = db.ideas.s1.prog, seq = db.days.dim.seq;
+  ok(db.prog[id].type === 'nuit' && db.prog[id].prop === 1 && seq.includes(id), 'pas au programme');
+  ok(db.prog.abelike.type === 'bain' && seq.indexOf('abelike') < seq.indexOf(id), "l'ancienne nuit n'est pas devenue un bain");
+  ok(/À vérifier avant/.test(await txt(p, '#shB')), 'mention à vérifier');
+  for (let i = 0; i < 4; i++) { await p.$$eval('#shB [data-cok]', (l, i) => l[i].click(), i); await sleep(500); }
+  db = await DB(p); ok(db.prog[id].cok.length === 4, 'les quatre points ne sont pas cochés');
+  await p.click('#shX'); await sleep(500);
+  await p.click('#dayBar .dseg:nth-child(3)'); await sleep(900);
+  ok(/Sivota/.test(await txt(p, '#cards')) && /Horaires à revoir/.test(await txt(p, '#cards')), 'carte du dimanche');
+  ok(await p.$eval('#cards .alr', e => e.getBoundingClientRect().height > 10), 'alerte écrasée');
+  await shot(p, 'E17-dimanche');
+  return p;
+});
+T('E18', 'Voter pour enlever une escale ; le skipper la retire puis la remet', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, envies: { lea: { s: [], r: ['atokos'] } } } }); await enter(p);
+  ok(/👎 1/.test(await txt(p, '#ov')), 'vote absent de la carte');
+  await p.click('#dayBar .dseg:nth-child(5)'); await sleep(900);
+  const i = await p.$$eval('#cards .card', l => l.findIndex(c => c.getAttribute('aria-label') === 'Atokos, One House Bay'));
+  await (await p.$$('#cards .card'))[i].$eval('.more', e => e.click()); await sleep(900);
+  await p.$eval('#envyB [data-vote="r"]', e => e.click()); await sleep(500);
+  ok(/Pas pour moi · 2/.test(await txt(p, '#envyB')), await txt(p, '#envyB'));
+  await p.$eval('#envyB [data-vote="s"]', e => e.click()); await sleep(500);
+  let db = await DB(p); ok(db.envies.fran.s.includes('atokos') && !db.envies.fran.r.includes('atokos'), '👍 et 👎 non exclusifs');
+  await shot(p, 'E18-fiche');
+  await p.$eval('#envyB [data-rm]', e => e.click()); await sleep(800);
+  db = await DB(p); ok(db.days.mar.seq && !db.days.mar.seq.includes('atokos'), 'toujours au programme');
+  ok(!(await p.$('#ov .mk[data-id="atokos"]')), 'toujours sur la carte');
+  await crew(p, 'ideas'); ok(/Escales écartées/.test(await txt(p, '#crB')) && /Atokos/.test(await txt(p, '#crB')), 'liste des écartées');
+  await p.$eval('#crB [data-a="restore"]', e => e.click()); await sleep(800);
+  ok((await DB(p)).days.mar.seq.includes('atokos'), 'non remise');
+  return p;
+});
+
+/* un bouton « présent » peut être écrasé ou recouvert : on vérifie qu'on peut vraiment le toucher */
+const touchable = (p, sel) => p.$eval(sel, e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.width >= 36 && r.height >= 36 && !!h && (h === e || e.contains(h)); }).catch(() => false);
+T('E19', 'Votes 👍 👎 visibles et touchables sur petit écran : escale, activité, proposition, carte du programme', async () => {
+  for (const sk of [false, true]) {
+    const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { sk, me: 'lea', db: { crew: CREW, ideas: { s1: PROP } } }); await enter(p);
+    const who = sk ? 'skipper' : 'équipier';
+    await p.click('#dayBar .dseg:nth-child(3)'); await sleep(900);
+    for (const name of ['Skorpios', 'Coucher de soleil à Katomeri']) {
+      const card = '#cards .card[aria-label="' + name + '"]';
+      await p.$eval(card, e => e.scrollIntoView({ inline: 'center', block: 'nearest' })); await sleep(700);
+      for (const v of ['s', 'r']) ok(await p.$eval(card + ' [data-vote="' + v + '"]', e => { const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.height >= 36 && !!h && e.contains(h); }), who + ' : vote caché sur la carte ' + name);
+      await p.click(card + ' [data-vote="r"]'); await sleep(500);
+      ok(!(await cls(p, '#sheet', 'on')), 'voter sur la carte ouvre la fiche');
+      await p.$eval(card + ' .more', e => e.click()); await sleep(900);
+      for (const v of ['s', 'r']) ok(await touchable(p, '#envyB [data-vote="' + v + '"]'), who + ' : vote caché sur la fiche ' + name);
+      ok(/Pas pour moi · 1/.test(await txt(p, '#envyB')), 'vote de la carte non repris : ' + await txt(p, '#envyB'));
+      await p.click('#envyB [data-vote="r"]'); await sleep(500);
+      ok(!/Pas pour moi · /.test(await txt(p, '#envyB')), 'un second toucher n\'annule pas');
+      await p.click('#shX'); await sleep(500);
+    }
+    await crew(p, 'ideas');
+    for (const a of ['like', 'nope']) ok(await touchable(p, '#crB [data-a="' + a + '"]'), who + ' : vote caché dans la liste des idées');
+    await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+    for (const a of ['like', 'nope']) ok(await touchable(p, '#shB [data-a="' + a + '"]'), who + ' : vote caché sur la proposition');
+    if (!sk) await p.ctx.close(); else return p;
+  }
+});
+
+T('E20', 'Bouton Propositions coupé : une idée qu\'on vient d\'ajouter disparaît aussi de la carte', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW } }); await enter(p);
+  /* comme à la main : bouton 💡, toucher la carte, garder « Juste une idée » */
+  await p.click('#ideaB'); await sleep(500); await p.mouse.click(120, 330); await sleep(800);
+  await p.type('#ideaF [name=t]', 'Taverne test'); await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(1200);
+  await p.click('#shX'); await sleep(700);
+  const marks = () => p.$$eval('#ov [data-id^="idea:"]', e => e.length);
+  ok(await marks() === 1, 'idée absente de la carte');
+  await p.click('#propB'); await sleep(400);
+  ok(await marks() === 0 && !/Taverne/.test(await txt(p, '#ov')), 'l\'idée reste sur la carte, bouton coupé');
+  await p.click('#propB'); await sleep(400);
+  ok(await marks() === 1, 'l\'idée ne revient pas');
+  /* journal technique : ce qui s'est passé, sans texte saisi */
+  const log = await p.evaluate(() => localStorage.getItem('ion27:log'));
+  ok(/idée ajoutée type:simple idée/.test(log) && /propositions cachées/.test(log), 'traces absentes du journal'); ok(!/Taverne/.test(log), 'texte saisi dans le journal');
+  return p;
+});
+
+T('E21', 'Idée validée (resto ou balade) : visible sur la vue des 7 jours, carte et fiches, même « Propositions » coupé', async () => {
+  const idea = (t, cat, la, lo) => ({ t, stop: '', cat, la, lo, likes: {}, by: 'lea', at: 1 });
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, ideas: { s1: idea('Zeta resto', 'resto', 38.6228, 20.6845), s2: idea('Zeta balade', 'rando', 38.66, 20.76) } } }); await enter(p);
+  for (let n = 0; n < 2; n++) {
+    await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]' + (n ? '[data-id="s2"]' : '[data-id="s1"]'), e => e.click()); await sleep(900);
+    await p.$eval('#shB [data-a="ideaProg"]', e => e.click()); await sleep(900);
+    await p.$eval('#edF .acts .btn:not(.s)', e => e.click()); await sleep(900); await p.click('#shX'); await sleep(500);
+  }
+  const see = async (tag) => {
+    await p.click('#dayBar .dseg:nth-child(1)'); await sleep(900);
+    for (const name of ['Zeta resto', 'Zeta balade']) {
+      ok(await p.$$eval('#ov .mk', (L, n) => L.some(e => (e.getAttribute('aria-label') || '').includes(n)), name), tag + ' : ' + name + ' absent de la carte 7 jours');
+      ok(await has(p, '#cards .card[aria-label="' + name + '"]'), tag + ' : ' + name + ' absent des fiches 7 jours');
+    }
+  };
+  await see('juste validée'); await shot(p, 'E21-7j');
+  await p.click('#propB'); await sleep(400); await see('« Propositions » coupé');
   return p;
 });
 

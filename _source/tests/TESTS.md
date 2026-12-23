@@ -42,8 +42,20 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U18 | Sauvegarde : nombre de jours depuis la dernière copie (alerte au-delà de 9) | unit |
 | U19 | Sauvegarde : le résumé du journal ne contient que des nombres | unit |
 | U20 | Restauration : documents à remettre et à retirer, noms des copies | unit |
-| U21 | Sauvegarde de tous les voyages : totaux seulement, aucune clé dans le résumé | unit |
+| U21 | Rôle skipper : propriétaire Google, ancien code, hors ligne | unit |
+| U22 | Montant de la caisse : virgule et espaces acceptés ; vide, nul, négatif, texte refusés | unit |
+| U24 | Sauvegarde de tous les voyages : totaux seulement, aucune clé dans le résumé | unit |
+| U25 | Journées : enregistrées sans tableaux imbriqués (refusés par Firebase), relues à l'identique | unit |
 | U23 | Journal de sauvegarde : une ligne par voyage, sans clé ni contenu | unit |
+| U26 | Position : distance à l'escale choisie ou la plus proche, hors zone | unit |
+| U27 | 👍 : données reçues nettoyées, équipiers partis non comptés | unit |
+| U28 | Abri de la nuit : vent du secteur exposé entre 18 h et 8 h | unit |
+| U29 | Carnet : données reçues nettoyées, triées par jour | unit |
+| U30 | Trajet en mer : contourne les terres, proche des trajets dessinés à la main | unit |
+| U31 | Alertes de journée : 25 MN, premier samedi, retour du vendredi, nuit | unit |
+| U32 | Insertion d'une escale : détour le plus court, jamais après la nuit | unit |
+| U33 | Propositions d'escale : type, jour, votes et « à vérifier » nettoyés | unit |
+| U34 | « À retirer » : compté à part du 👍, équipiers partis ignorés | unit |
 
 ## Accueil
 
@@ -67,6 +79,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | P4 | La légende filtre la carte, le bandeau « Filtre : … ✕ » retire le filtre | auto |
 | P5 | Chaque fiche a un lien Navily et un lien météo (Météo Consult, sinon Windy) | auto |
 | P6 | Liens Navily et Météo Consult : ils ouvrent la bonne page (réseau réel) | main |
+| P7 | Sur un petit écran (375×553, 390×660), tout le parcours de la semaine est visible au-dessus des cartes | auto |
+| P6 | Ma position (GPS simulé) : point et distance à la demande, rien d'enregistré, coupé au second toucher | auto |
+| F1 | Abri de la nuit : rappel loin du départ, alerte quand la prévision vient du côté exposé | auto |
 
 ## Infos et météo
 
@@ -81,6 +96,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | Id | Vérifie | Type |
 |---|---|---|
 | E1 | Première ouverture : la fenêtre « Bienvenue à bord » demande le prénom et l'ajoute à l'équipage | auto |
+| E12 | Caisse : montants vides, nuls, négatifs ou illisibles refusés, virgule acceptée | auto |
+| E13 | Texte piégé dans une annonce, un apport ou une idée : affiché tel quel, jamais exécuté | auto |
 | E2 | Tous les onglets s'affichent sans planter, sans annonce en tête, sans débordement | auto |
 | E3 | Qui apporte quoi : ajouter, « je prends » | auto |
 | E4 | Avitaillement : ajouter, cocher | auto |
@@ -91,6 +108,14 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E9 | Recherche d'idées : autocomplétion, nom grec translittéré, formulaire prérempli | auto |
 | E10 | Synchro entre deux téléphones (Firebase réel) : un ajout apparaît chez l'autre | main |
 | E11 | Photo d'idée : « Photos du coin » (Commons réel) et « Ma photo » depuis la galerie | main |
+| E14 | 👍 sur le programme : depuis la fiche, compté, pastille sur la carte, retiré, absent chez le visiteur | auto |
+| E15 | Carnet : un équipier propose, le skipper publie, lui seul | auto |
+| E16 | Escale proposée : sur la carte, bouton Propositions, vote pour ou contre, pas de « retenir » pour un équipier | auto |
+| E17 | Le skipper retient une escale : aperçu des milles, programme, « à vérifier », alerte et horaires à revoir | auto |
+| E18 | Voter 👎 sur une escale, la retirer puis la remettre | auto |
+| E19 | Votes 👍 👎 réellement touchables sur petit écran (360 × 640), équipier et skipper : cartes du programme, fiches d'escale et d'activité, liste et fiche d'une proposition | auto |
+| E21 | Idée validée (resto, balade) : visible sur la vue des 7 jours, carte et fiches, même « Propositions » coupé | auto |
+| E20 | Bouton Propositions coupé : une idée qu'on vient d'ajouter disparaît aussi de la carte, puis revient | auto |
 
 ## Mode skipper
 
@@ -99,7 +124,17 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | S1 | Publier une annonce (visible sur l'accueil), puis la retirer | auto |
 | S2 | Modifier une fiche et l'enregistrer | auto |
 | S3 | Un équipier n'a ni « Modifier » ni le formulaire d'annonce | auto |
-| S4 | Règles Firestore : un équipier ne peut pas écrire `prog`, `days`, `news` (émulateur Firestore) | main |
+| S10 | Skipper : le déroulé d'une journée s'enregistre sous une forme acceptée par Firebase et revient après rechargement | auto |
+| S11 | Un enregistrement raté affiche un message clair | auto |
+| S4 | Connexion Google : propriétaire enregistré, le code ne donne plus rien sur un autre appareil | auto |
+| S5 | Un équipier ne voit qu'un lien discret « Tu es le skipper ? » | auto |
+| S10 | Skipper par code dont le compte change : reste skipper, le nouveau compte est rattaché | auto |
+| S7 | Un mousse connecté à Google sur un voyage avec code skipper ne devient pas skipper | auto |
+| S8 | Mauvais compte Google : « Annuler » à la confirmation n'enregistre rien et permet de réessayer | auto |
+| S9 | Skipper Google : le reste après rechargement et hors ligne | auto |
+| B3 | Règles sur émulateur (`owner-emu.mjs`) : ancien code avant et après la bascule, mousse Google, mauvais code, propriétaire ni remplacé ni supprimé, second appareil, vitrine, déconnecté | auto CI |
+| B4 | Règles sur émulateur (`rules-emu.mjs`, lancé avec B3) : une vitrine se lit avec son lien mais ne se liste jamais, pas de liste des voyages, programme et annonces fermés à l'équipage, code et appareils skipper illisibles, rien sans connexion | auto CI |
+| S6 | Recette, sur le téléphone de François : connexion Google dans l'appli installée, puis mode avion | main |
 
 ## Lien visiteur
 
@@ -121,19 +156,24 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 
 | Id | Vérifie | Type |
 |---|---|---|
-| R1 | Recette : bandeau orange, titre « Recette », icône orange « RECETTE », ne voit ni la clé ni l'équipage de la production, localStorage préfixé `rec:`, service worker et caches séparés dans les deux sens | auto |
-| R2 | Recette sur le téléphone : ouverture de `…/recette/`, installation à côté de l'appli de l'équipage | main |
+| R1 | Recette : bandeau orange, titre « Recette », icône orange « RECETTE », ne voit ni la clé ni l'équipage de la production, localStorage préfixé `rec:`, service worker et caches séparés dans les deux sens ; sans lien, voyage d'essai et bouton Google ; le journal signale ce qui n'est pas encore en production | auto |
+| R2 | Recette sur le téléphone : ouverture de `…/croisiere-ionienne-recette/`, installation à côté de l'appli de l'équipage | main |
 
 ## Technique
 
 | Id | Vérifie | Type |
+| I3 | Urgences : numéros à appeler, « à vérifier », contacts repris des résas | auto |
+| I4 | Mon sac : coché, compté, retenu après rechargement | auto |
+| I5 | Eau douce : 600 L affichés (bateau et conseils), plus de 300 L ni de « à vérifier » | auto |
 |---|---|---|
-| X1 | Le journal technique s'ouvre depuis la version | auto |
+| X1 | Toucher la version : journal des versions (sans mention de recette en production), puis journal technique | auto |
 | X2 | Hors ligne après une première visite : accueil et programme s'affichent | auto |
 | X3 | Aucun débordement horizontal à 360, 390, 820 et 1280 px de large | auto |
 | X4 | Aucune requête externe non prévue pendant les tests | auto |
 | X5 | Mise à jour : après un push, la nouvelle version arrive à la réouverture, ou avec « Forcer la mise à jour » | main |
 | X6 | Appli installée sur Android : icône, ouverture plein écran, invitation conservée | main |
+| X7 | « Forcer la mise à jour » ne supprime que les copies hors ligne de cette appli (la recette et les polices restent) | auto |
+| X8 | « Forcer la mise à jour » avec l'appli ouverte deux fois : la copie hors ligne reste complète | auto |
 
 ## Historique
 
@@ -146,6 +186,19 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.13.0 | Recette et livraison : 16 tests unitaires et 31 tests auto (R1 ajouté) au vert. |
 | 23/12/2026 | v1.13.1 | Icône de la recette orange avec « RECETTE » (R1 complété). |
 | 23/12/2026 | v1.14.0 | Sauvegarde : 20 tests unitaires, B1 sur émulateur, 31 tests auto au vert. |
+| 23/12/2026 | v1.15.0 | Connexion Google du skipper : 21 tests unitaires, B1 et B3 sur émulateur, 33 tests auto. Recette dans son propre dépôt. |
+| 23/12/2026 | v1.15.1 | Confirmation avant d'enregistrer le skipper Google ; scénarios ajoutés : 22 tests unitaires, 38 tests auto, B1 et B3 sur émulateur. |
 | 23/12/2026 | v1.14.1 | Sauvegarde par compte de service : 21 tests unitaires, B1 sur émulateur. |
 | 23/12/2026 | v1.14.2 | Sauvegarde : publication corrigée (GH_REPO), ligne par voyage dans le journal ; 22 tests unitaires, B1. |
 | 23/12/2026 | v1.14.3 | Règle particulière sur un prénom retirée : tests unitaires et de bout en bout au vert. |
+| 23/12/2026 | v1.15.2 | Recette réalignée sur la version en ligne (même bonjour pour tous, nouvelle chaîne). |
+| 23/12/2026 | v1.16.0 | Journal des versions : 24 tests unitaires, tests de bout en bout et émulateur au vert. |
+| 23/12/2026 | v1.17.0 | Audit : carte sur petit écran, vols et eau « à confirmer », « Forcer la mise à jour » limité à son appli, vitrines non listables, journées enregistrables (S10, S11) ; tests unitaires et de bout en bout, B1, B3 et B4 sur émulateur, version en ligne essayée avec les nouvelles règles. |
+| 23/12/2026 | v1.18.0 | Position, urgences, mon sac, 👍, abri de la nuit, carnet : 28 tests unitaires, 44 tests auto, B1 et B3 sur émulateur ; vraie appli (1.14.3) essayée avec les nouvelles règles sur émulateur. |
+| 23/12/2026 | v1.20.0 | Escales proposées et votes : 34 tests unitaires, toute la suite de bout en bout au vert (dont E16 à E18). Règles Firestore inchangées. |
+| 23/12/2026 | v1.20.1 | Eau douce 600 L (confirmé par le skipper, I5 ajouté) : tests unitaires et de bout en bout au vert. |
+| 23/12/2026 | v1.20.2 | Un seul bloc 👍 👎 : tests unitaires et toute la suite de bout en bout (dont E19). |
+| 23/12/2026 | v1.20.2 | Bascule avec un compte Google déjà connu : rattachement du téléphone skipper (S10, B3 complété). |
+| 23/12/2026 | v1.20.3 | Idée qui restait sur la carte : E20 (en échec avant la correction) et E1x. |
+| 23/12/2026 | v1.20.3 | Copie hors ligne après « Forcer la mise à jour » (X8, en échec avant), traces du journal, correctif de connexion skipper ; toute la suite. |
+| 23/12/2026 | v1.20.4 | Validées visibles sur la vue 7 jours : E21 (en échec avant), toute la suite. |

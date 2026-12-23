@@ -16,12 +16,15 @@ const okId=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(x);
 const okUrl=x=>typeof x==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(x);
 const okImg=x=>okUrl(x)||(typeof x==="string"&&x.length<350000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x));
 const okDocs=l=>(Array.isArray(l)?l:[]).filter(d=>d&&okId(d.id));
+const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"],PDAYS=["dim","lun","mar","mer","jeu","ven"];
+const okVotes=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
 const P_STR=["name","short","when","pitch","desc","moor","serv","tip","warn","navily","dur","dist","dplus","from","need","day","near","lvl","ph"];
 function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
   for(const id in src){const p=src[id];if(!okId(id)||!p||typeof p!=="object")continue;const q={};
     for(const k in p){const v=p[k];
       if(k==="la"||k==="lo"){if(typeof v==="number"&&isFinite(v))q[k]=v}
-      else if(k==="star"||k==="_del"){q[k]=v?1:0}
+      else if(k==="star"||k==="_del"||k==="prop"){q[k]=v?1:0}
+      else if(k==="cok"){if(Array.isArray(v))q[k]=COK.filter(x=>v.includes(x))}
       else if(k==="type"){if(NAV_T.includes(v)||ACT_T.includes(v))q[k]=v}
       else if(k==="span"){if(typeof v==="number"&&v>0&&v<50)q[k]=v}
       else if(k==="path"){if(Array.isArray(v)&&v.every(a=>Array.isArray(a)&&a.length===2&&a.every(n=>typeof n==="number"&&isFinite(n))))q[k]=v}
@@ -32,17 +35,29 @@ function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
     if(q.lvl&&!["Facile","Moyen","Sportif"].includes(q.lvl))q.lvl="";
     out[id]=q}
   return out}
+/* Firestore refuse un tableau dans un tableau, et la valeur undefined. Renvoie ce qui cloche, ou "" :
+   le mode démo s'en sert pour refuser ce que la vraie base refuserait. */
+function fsProblem(v,inArr){
+  if(v===undefined)return"valeur absente (undefined)";
+  if(Array.isArray(v)){if(inArr)return"tableau dans un tableau";for(const x of v){const e=fsProblem(x,true);if(e)return e}return""}
+  if(v&&typeof v==="object")for(const k in v){const e=fsProblem(v[k],false);if(e)return e}
+  return""}
+/* Journée telle qu'on l'enregistre : les horaires [[heure, quoi]] de l'appli deviennent horaires:[{h,x}].
+   Nom de champ nouveau exprès : un téléphone resté sur une ancienne version l'ignore et garde le
+   déroulé d'origine, au lieu d'en afficher un vide. */
+function packDay(d){const{tl,...r}=d||{};if(tl)r.horaires=tl.map(([h,x])=>({h:String(h),x:String(x)}));return r}
 function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
   for(const id in src){const d=src[id];if(!okId(id)||!d||typeof d!=="object")continue;const q={};
     if(typeof d.t==="string")q.t=d.t;
-    if(Array.isArray(d.tl))q.tl=d.tl.filter(r=>Array.isArray(r)).map(r=>[String(r[0]==null?"":r[0]),String(r[1]==null?"":r[1])]);
+    const s=v=>String(v==null?"":v),h=Array.isArray(d.horaires)?d.horaires:d.tl; /* tl : ancienne forme du mode démo */
+    if(Array.isArray(h))q.tl=h.filter(r=>r&&typeof r==="object").map(r=>Array.isArray(r)?[s(r[0]),s(r[1])]:[s(r.h),s(r.x)]);
     if(Array.isArray(d.seq))q.seq=d.seq.filter(okId);
     out[id]=q}
   return out}
 function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(i=>({...i,t:String(i.t==null?"":i.t),cat:typeof i.cat==="string"?i.cat:"autre",
   near:okId(i.near)?i.near:"",url:okUrl(i.url)?i.url:"",img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
-  likes:i.likes&&typeof i.likes==="object"?i.likes:{},by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null}))}
+  likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:PDAYS.includes(i.day)?i.day:"",by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null}))}
 
 /* ---------- caisse de bord ----------
    exps : [{amt (centimes), payer, for:[ids] (vide = tout le monde)}], ids : membres actuels.
@@ -67,6 +82,12 @@ function unreadNews(list,seen,now){return list.filter(n=>n.at>seen.old&&!seen.L.
    En recette, les données vont sous trips/rec_<clé> : même ouverte avec le vrai lien
    d'invitation, la recette ne lit ni n'écrit jamais les données de l'équipage. */
 function tripPath(k,rec){return rec?"rec_"+k:k}
+/* Rôle skipper (v1.15). Dès qu'un propriétaire (compte Google) est enregistré pour le voyage,
+   lui seul est skipper : les anciens appareils « skipper par code » redeviennent équipiers.
+   Tant qu'il n'y en a pas, l'ancien mode par code reste valable, pour basculer sans se bloquer.
+   owner : uid du propriétaire, null s'il n'y en a pas, undefined si on n'a pas pu le lire
+   (hors ligne sans copie) : on garde alors l'état connu de l'appareil (wasSk). */
+function skRole(o){if(o.owner===undefined)return o.wasSk?"keep":"no";if(o.owner)return o.owner===o.uid?"owner":"no";return o.device?"code":"no"}
 
 /* ---------- textes ---------- */
 /* Le même bonjour pour tout le monde : « Bonjour » suivi du prénom. */
@@ -83,3 +104,121 @@ function latin(t){t=String(t||"");if(!/[\u0370-\u03ff\u1f00-\u1fff]/.test(t))ret
     if(r==null){o+=n[i];i++;continue}
     const up=n[i]!==n[i].toLowerCase();o+=up?r[0].toUpperCase()+r.slice(1):r;i+=k}
   return o.replace(/\bPerifereiaki Enotita\b|\bDimotiki Enotita\b|\bDimos\b|\bKoinotita\b/g,"").replace(/\s+/g," ").trim()}
+
+/* Montant saisi à la caisse (« 12,50 », « 1 200 ») → centimes ; null si vide, nul, négatif ou illisible. */
+function parseAmount(t){const c=Math.round(parseFloat(String(t||"").replace(/\s/g,"").replace(",","."))*100);return c>0&&c<1e9?c:null}
+
+/* ---------- position GPS ----------
+   La position n'est jamais enregistrée ni envoyée : ces fonctions ne font que calculer. */
+/* distance en milles marins entre deux points [latitude, longitude] (à vol d'oiseau) */
+function distNm(a,b){const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2),y=Math.sin((b[1]-a[1])*r/2);return 2*3440.1*Math.asin(Math.sqrt(x*x+Math.cos(a[0]*r)*Math.cos(b[0]*r)*y*y))}
+/* Texte sous la carte. cible = escale choisie, sinon la plus proche des escales. Au-delà de
+   60 MN on est hors de la zone : une distance n'aurait pas de sens pour la navigation. */
+function gpsInfo(pos,stops,selId){const here=[pos.la,pos.lo],L=stops.map(o=>({o,d:distNm(here,[o.la,o.lo])})).sort((a,b)=>a.d-b.d);
+  if(!L.length||L[0].d>60)return{far:true,text:"Tu es loin de la zone de la croisière."};
+  const t=L.find(x=>x.o.id===selId)||L[0],nom=t.o.short||t.o.name;
+  if(t.d<0.15)return{far:false,id:t.o.id,text:"Tu es à "+nom+"."};
+  const min=Math.round(t.d/5.5*60/5)*5,dur=min<5?"moins de 5 min":min<60?"≈ "+min+" min":"≈ "+Math.floor(min/60)+" h"+(min%60?" "+String(min%60).padStart(2,"0"):"");
+  return{far:false,id:t.o.id,text:nom+" à "+t.d.toFixed(1).replace(".",",")+" MN à vol d'oiseau, "+dur+" à 5,5 nœuds"}}
+
+/* ---------- 👍 sur le programme ----------
+   Un document par équipier (envies/<son identifiant>) : {s:[identifiants d'escales]}. Chacun
+   n'écrit que le sien, deux personnes ne s'écrasent donc jamais. */
+function cleanEnvies(l){const ids=a=>Array.from(new Set((Array.isArray(a)?a:[]).filter(okId))).slice(0,100);return okDocs(l).map(d=>({id:d.id,s:ids(d.s),r:ids(d.r)}))}
+/* qui veut cette escale, parmi les équipiers encore inscrits */
+function envyWho(envies,id,crewIds){return envies.filter(d=>crewIds.includes(d.id)&&d.s.includes(id)).map(d=>d.id)}
+/* « à retirer » (champ r du même document) : qui voudrait enlever cette escale */
+function outWho(envies,id,crewIds){return envies.filter(d=>crewIds.includes(d.id)&&(d.r||[]).includes(id)).map(d=>d.id)}
+
+/* ---------- abri de la nuit ----------
+   sect = [de, à] en degrés : d'où vient le vent qui entre dans le mouillage (peut passer par 0).
+   La nuit va de 18 h à 8 h le lendemain (heures locales, comme les prévisions reçues).
+   Seuil : 12 nœuds établis ou 20 en rafales depuis ce secteur. covered = la prévision va
+   jusqu'à cette nuit. */
+const inSector=(d,s)=>s[0]<=s[1]?d>=s[0]&&d<=s[1]:d>=s[0]||d<=s[1];
+function nightRisk(h,date,sect){const next=new Date(Date.parse(date+"T12:00:00Z")+864e5).toISOString().slice(0,10);
+  let covered=false,worst=null;
+  ((h&&h.time)||[]).forEach((t,i)=>{const d=t.slice(0,10),hr=+t.slice(11,13);if(!((d===date&&hr>=18)||(d===next&&hr<=8)))return;covered=true;
+    const kn=h.wind_speed_10m[i]||0,g=h.wind_gusts_10m[i]||0;
+    if(inSector(h.wind_direction_10m[i],sect)&&(kn>=12||g>=20)&&(!worst||g>worst.gust))worst={kn:Math.round(kn),gust:Math.round(g),hour:hr}});
+  return{covered,worst}}
+
+/* ---------- carnet de bord ----------
+   carnet : ce qui est publié (skipper seul). carnetp : les propositions de l'équipage. */
+const CDAYS=["sam","dim","lun","mar","mer","jeu","ven","s28"];
+function cleanCarnet(l){return okDocs(l).filter(d=>CDAYS.includes(d.day)).map(d=>({id:d.id,day:d.day,text:String(d.text==null?"":d.text).slice(0,400),img:okImg(d.img)?d.img:"",by:okId(d.by)?d.by:"",at:typeof d.at==="number"&&isFinite(d.at)?d.at:0}))
+  .filter(d=>d.text||d.img).sort((a,b)=>CDAYS.indexOf(a.day)-CDAYS.indexOf(b.day)||a.at-b.at)}
+
+/* ---------- trajets en mer (v1.20) ----------
+   Une escale ajoutée ou déplacée n'a pas de trajet dessiné à la main : on le calcule sur le
+   téléphone (aussi hors ligne), sur une grille d'environ 160 m qui contourne les terres
+   (A*, avec une préférence pour rester au large). Indicatif : ce n'est pas une route de
+   navigation (ni profondeurs, ni hauts-fonds, ni trafic). */
+var SEA={la0:38.2,lo0:20.35,dla:0.0015,dlo:0.0019,h:534,w:422};
+function seaGrid(land){const{la0,lo0,dla,dlo,h,w}=SEA,g=new Uint8Array(w*h);
+  /* remplissage des polygones de terre ligne par ligne */
+  for(const poly of land)for(let y=0;y<h;y++){const la=la0+y*dla,xs=[];
+    for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[0]>la)!==(b[0]>la))xs.push(a[1]+(la-a[0])/(b[0]-a[0])*(b[1]-a[1]))}
+    xs.sort((p,q)=>p-q);for(let i=0;i+1<xs.length;i+=2){const x0=Math.max(0,Math.ceil((xs[i]-lo0)/dlo)),x1=Math.min(w-1,Math.floor((xs[i+1]-lo0)/dlo));for(let x=x0;x<=x1;x++)g[y*w+x]=1}}
+  /* 2 = en mer mais au ras de la côte */
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(!g[y*w+x])for(const[dy,dx]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const Y=y+dy,X=x+dx;if(Y>=0&&Y<h&&X>=0&&X<w&&g[Y*w+X]===1){g[y*w+x]=2;break}}
+  /* traits de côte rangés par case : un pas d'une case à l'autre ne doit pas enjamber une langue
+     de terre plus fine que la grille */
+  const bk=new Map();for(const poly of land)for(let i=0,j=poly.length-1;i<poly.length;j=i++){const p=poly[j],q=poly[i],e=[p,q],n=Math.ceil(Math.max(Math.abs(q[0]-p[0])/dla,Math.abs(q[1]-p[1])/dlo)*3)||1;let last=-1;
+    for(let t=0;t<=n;t++){const y=Math.round((p[0]+(q[0]-p[0])*t/n-la0)/dla),x=Math.round((p[1]+(q[1]-p[1])*t/n-lo0)/dlo),k=y*w+x;if(k===last||x<0||x>=w||y<0||y>=h)continue;last=k;let l=bk.get(k);if(!l)bk.set(k,l=[]);l.push(e)}}
+  const at=k=>{const x=k%w;return[la0+(k-x)/w*dla,lo0+x*dlo]};
+  const cut=(k,q)=>{const A=bk.get(k),B=bk.get(q);if(!A&&!B)return false;const a=at(k),b=at(q);return(A||[]).concat(B||[]).some(e=>segCross(a,b,e[0],e[1]))};
+  /* la plus grande étendue d'eau reliée : on n'accroche pas une escale à une lagune fermée */
+  const comp=new Int32Array(w*h);let best=0,bn=0,c=0;const st=[];
+  for(let s=0;s<w*h;s++){if(g[s]===1||comp[s])continue;c++;let n=0;comp[s]=c;st.push(s);
+    while(st.length){const k=st.pop();n++;const x=k%w,y=(k-x)/w;for(const q of[x>0?k-1:-1,x<w-1?k+1:-1,y>0?k-w:-1,y<h-1?k+w:-1])if(q>=0&&g[q]!==1&&!comp[q]&&!cut(k,q)){comp[q]=c;st.push(q)}}
+    if(n>bn){bn=n;best=c}}
+  return{g,comp,sea:best,land,cut}}
+/* les segments a–b et p–q se croisent-ils ? */
+function segCross(a,b,p,q){const side=(u,v,r)=>(v[1]-u[1])*(r[0]-u[0])-(v[0]-u[0])*(r[1]-u[1]);return side(a,b,p)*side(a,b,q)<0&&side(p,q,a)*side(p,q,b)<0}
+/* le segment a–b coupe-t-il un trait de côte ? (test exact, pour les îles plus fines que la grille) */
+function crossesLand(land,a,b){const x0=Math.min(a[1],b[1]),x1=Math.max(a[1],b[1]),y0=Math.min(a[0],b[0]),y1=Math.max(a[0],b[0]);
+  for(const poly of land)for(let i=0,j=poly.length-1;i<poly.length;j=i++){const p=poly[i],q=poly[j];
+    if(Math.max(p[1],q[1])<x0||Math.min(p[1],q[1])>x1||Math.max(p[0],q[0])<y0||Math.min(p[0],q[0])>y1)continue;
+    if(segCross(a,b,p,q))return true}
+  return false}
+/* a, b : [latitude, longitude]. Rend la liste des points du trajet, extrémités comprises. */
+function seaRoute(G,a,b){const{la0,lo0,dla,dlo,h,w}=SEA,{g,comp,sea}=G,N=w*h;
+  const pt=k=>{const x=k%w;return[+(la0+(k-x)/w*dla).toFixed(4),+(lo0+x*dlo).toFixed(4)]};
+  /* case d'eau libre la plus proche (les ports tombent souvent « dans » la terre) */
+  const snap=p=>{const y=Math.round((p[0]-la0)/dla),x=Math.round((p[1]-lo0)/dlo);
+    for(let r=0;r<40;r++){let bk=-1,bd=1e9;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dy),Math.abs(dx))!==r)continue;const Y=y+dy,X=x+dx;if(Y<0||Y>=h||X<0||X>=w)continue;const k=Y*w+X;if(comp[k]!==sea)continue;const d=dy*dy+dx*dx;if(d<bd){bd=d;bk=k}}if(bk>=0)return bk}
+    return-1};
+  const s=snap(a),t=snap(b);if(s<0||t<0)return[a,b];
+  const cost=new Float64Array(N).fill(Infinity),from=new Int32Array(N).fill(-1),done=new Uint8Array(N),heap=[];
+  const push=(f,k)=>{let i=heap.push([f,k])-1;while(i>0){const p=(i-1)>>1;if(heap[p][0]<=f)break;heap[i]=heap[p];i=p}heap[i]=[f,k]};
+  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){let i=0;for(;;){let c=2*i+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=last[0])break;heap[i]=heap[c];i=c}heap[i]=last}return top[1]};
+  const tx=t%w,ty=(t-tx)/w,H=k=>{const x=k%w;return Math.hypot(x-tx,(k-x)/w-ty)};
+  cost[s]=0;push(H(s),s);
+  while(heap.length){const k=pop();if(k===t)break;if(done[k])continue;done[k]=1;const x=k%w,y=(k-x)/w;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X<0||X>=w||Y<0||Y>=h)continue;const q=Y*w+X;if(g[q]===1||done[q]||G.cut(k,q))continue;
+      const c=cost[k]+(dx&&dy?1.4142:1)*(g[q]===2?1.8:1);if(c<cost[q]){cost[q]=c;from[q]=k;push(c+H(q),q)}}}
+  if(s!==t&&from[t]<0)return[a,b];
+  const cells=[];for(let k=t;k>=0;k=from[k]){cells.push(k);if(k===s)break}cells.reverse();
+  /* lissage : on saute les points intermédiaires quand la ligne droite reste au large */
+  const open=(p,q)=>{const n=Math.ceil(Math.max(Math.abs(q[0]-p[0])/dla,Math.abs(q[1]-p[1])/dlo)*2);for(let i=1;i<n;i++){const y=Math.round((p[0]+(q[0]-p[0])*i/n-la0)/dla),x=Math.round((p[1]+(q[1]-p[1])*i/n-lo0)/dlo);if(g[y*w+x]!==0)return false}return!crossesLand(G.land,p,q)};
+  const pts=cells.map(pt),out=[pts[0]];
+  for(let i=0;i<pts.length-1;){let j=pts.length-1;while(j>i+1&&!open(pts[i],pts[j]))j--;out.push(pts[j]);i=j}
+  return[a,...out,b]}
+
+/* ---------- alertes d'une journée ----------
+   d = {id, miles, types:[types des escales dans l'ordre], night: type de l'endroit où l'on dort}.
+   Règles du voyage : 25 MN au plus, départ tard le premier samedi, retour à la base à temps le
+   vendredi (départ 8 h, 5,5 nœuds, 1 h par escale), une nuit au mouillage (ou à la base). */
+function dayAlerts(d){const a=[];if(d.id==="s28")return a;
+  if(d.miles>25)a.push("Plus de 25 MN dans la journée");
+  if(d.id==="sam"&&d.miles>6)a.push("Départ vers 20 h : garder une étape très courte");
+  if(d.id==="ven"){if(d.types[d.types.length-1]!=="base")a.push("Le vendredi doit finir à la base");
+    else if(d.miles/5.5+d.types.length-1>7.5)a.push("Retour à la base tard (après 15 h 30 en partant à 8 h)")}
+  if(d.id!=="sam"&&d.night!=="nuit"&&d.night!=="base")a.push("Pas de nuit au mouillage");
+  return a}
+/* Où glisser le point p dans la tournée [départ, escale 1, …] pour allonger le moins possible.
+   Rend la position (0 = avant la première escale). max : on n'insère pas après cette position. */
+function bestInsert(start,pts,p,max){let bi=0,bd=Infinity;const n=max==null?pts.length:max;
+  for(let i=0;i<=n;i++){const a=i?pts[i-1]:start,b=pts[i],add=(a?distNm(a,p):0)+(b?distNm(p,b):0)-(a&&b?distNm(a,b):0);if(add<bd-1e-9){bd=add;bi=i}}
+  return bi}

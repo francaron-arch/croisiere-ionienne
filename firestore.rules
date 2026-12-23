@@ -1,42 +1,82 @@
+// RÈGLES DE SÉCURITÉ — Croisière Ionienne 2027
+// Elles disent qui a le droit de lire et d'écrire dans la base. Tout ce qui n'est pas
+// autorisé ci-dessous est refusé. « read » = lire, « create » = créer, « update » = modifier,
+// « delete » = supprimer, « write » = les trois derniers.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Connecté : l'appli connecte chaque appareil en anonyme, sans compte à créer.
     function signed() { return request.auth != null; }
+    // Connecté avec un compte Google (seul le skipper en a besoin).
+    function google() { return signed() && 'google.com' in request.auth.token.firebase.identities; }
+    // Qui est le skipper du voyage k ?
+    // - si un propriétaire Google est enregistré : lui seul ;
+    // - sinon (ancien mode) : les appareils qui ont donné le code skipper.
+    function ownerP(k) { return /databases/$(database)/documents/trips/$(k)/meta/owner; }
+    function skOf(k) {
+      return signed() && (exists(ownerP(k))
+        ? get(ownerP(k)).data.uid == request.auth.uid
+        : exists(/databases/$(database)/documents/trips/$(k)/skdev/$(request.auth.uid)));
+    }
+    // LE VOYAGE. {k} est la clé du lien d'invitation : sans elle, on ne trouve rien.
     match /trips/{k} {
-      function skipper() { return signed() && exists(/databases/$(database)/documents/trips/$(k)/skdev/$(request.auth.uid)); }
+      function skipper() { return skOf(k); }
+      // Le propriétaire : enregistré une seule fois, jamais remplacé ni supprimé depuis l'appli.
+      // Il faut un compte Google et être déjà skipper par code (ou un voyage d'essai sans code).
+      match /meta/owner {
+        allow read: if signed();
+        allow create: if google() && request.resource.data.keys().hasOnly(['uid'])
+          && request.resource.data.uid == request.auth.uid
+          && (exists(/databases/$(database)/documents/trips/$(k)/skdev/$(request.auth.uid))
+              || !exists(/databases/$(database)/documents/trips/$(k)/meta/skkey));
+        allow update, delete: if false;
+      }
+      // L'ancien code skipper : on peut le créer une fois (10 caractères minimum), jamais le relire.
       match /meta/skkey {
         allow create: if signed() && request.resource.data.code is string && request.resource.data.code.size() >= 10;
         allow read, update, delete: if false;
       }
+      // Les appareils skipper de l'ancien mode : un appareil s'ajoute seulement avec le bon code.
       match /skdev/{uid} {
         allow read: if signed() && request.auth.uid == uid;
         allow create: if signed() && request.auth.uid == uid
           && request.resource.data.code == get(/databases/$(database)/documents/trips/$(k)/meta/skkey).data.code;
         allow update, delete: if false;
       }
+      // Programme, journées et annonces : tout l'équipage lit, seul le skipper écrit.
       match /prog/{id} { allow read: if signed(); allow write: if skipper(); }
       match /days/{id} { allow read: if signed(); allow write: if skipper(); }
       match /news/{id} { allow read: if signed(); allow write: if skipper(); }
+      // Carnet de bord publié : le skipper seul écrit (les propositions, carnetp, restent ouvertes).
+      match /carnet/{id} { allow read: if signed(); allow write: if skipper(); }
+      // Fiche du bateau (nom, indicatif, MMSI, matériel) : le skipper seul écrit.
+      match /boat/{id} { allow read: if signed(); allow write: if skipper(); }
+      // Tout le reste (équipage, idées, votes, caisse, courses, résas) : ouvert à l'équipage,
+      // sauf les dossiers protégés listés ci-dessus.
       match /{col}/{id} {
-        allow read, write: if signed() && !(col in ['meta', 'skdev', 'prog', 'days', 'news']);
+        allow read, write: if signed() && !(col in ['meta', 'skdev', 'prog', 'days', 'news', 'carnet', 'boat']);
       }
     }
+    // Fiche « je publie la vitrine » : un skipper y note son voyage.
     match /skippers/{uid} {
       allow read: if signed() && request.auth.uid == uid;
       allow create, update: if signed() && request.auth.uid == uid
         && request.resource.data.k is string
-        && exists(/databases/$(database)/documents/trips/$(request.resource.data.k)/skdev/$(uid));
+        && skOf(request.resource.data.k);
     }
+    // LA VITRINE des visiteurs (lien #v=) : lecture seule pour tous.
     match /pub/{v} {
-      // La vitrine porte l'empreinte (SHA-256) de la clé du voyage : seul un skipper de CE voyage peut l'écrire.
+      // La vitrine porte l'empreinte de la clé du voyage : seul un skipper de CE voyage
+      // peut l'écrire, et personne ne peut récupérer la clé à partir de l'empreinte.
       function myk() { return get(/databases/$(database)/documents/skippers/$(request.auth.uid)).data.k; }
       function mykh() { return hashing.sha256(myk()).toHexString().lower(); }
       function isSk() {
         return signed() && exists(/databases/$(database)/documents/skippers/$(request.auth.uid))
-          && exists(/databases/$(database)/documents/trips/$(myk())/skdev/$(request.auth.uid));
+          && skOf(myk());
       }
       function mine() { return resource.data.get('kh', null) == null || resource.data.kh == mykh(); }
-      allow read: if true;
+      // « get » (lire une vitrine dont on a le lien) et pas « read », qui permettrait aussi de les lister.
+      allow get: if true;
       allow create: if isSk() && request.resource.data.kh == mykh();
       allow update: if isSk() && mine() && request.resource.data.kh == mykh();
       allow delete: if isSk() && mine();
