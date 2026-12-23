@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<!-- la page n'appelle aucun réseau : la clé lue ici ne peut pas en sortir -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Règles de la base</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:20px 16px 48px;max-width:560px;font:16px/1.5 system-ui,sans-serif;color:#0a3b58;background:#f4f8fa}
+h1{font-size:23px;line-height:1.25;margin:0 0 8px}h2{font-size:17px;margin:28px 0 8px}p{margin:0 0 12px}
+.v{background:#fff;border:1px solid #cddbe3;border-radius:10px;padding:12px 14px;margin:0 0 8px}
+.v b{display:block}.ok b::before{content:"✓ ";color:#157a4c}.no b::before{content:"✕ ";color:#b3341c}
+button,a.b{display:block;width:100%;min-height:48px;padding:11px 14px;border-radius:10px;border:1px solid #0a3b58;background:#0a3b58;color:#fff;font:600 16px/1.5 system-ui,sans-serif;text-align:center;text-decoration:none;margin:0 0 10px}
+button.s,a.s{background:#fff;color:#0a3b58}button:disabled{opacity:.4}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #ee7f2d;outline-offset:2px}
+label{display:block;font-weight:600;margin:0 0 6px}input,textarea{width:100%;padding:11px;border:1px solid #8aa3b1;border-radius:10px;font:16px/1.4 system-ui,sans-serif;background:#fff;color:inherit}
+textarea{height:180px;font:12px/1.4 monospace}summary{padding:12px 0;font-weight:600}#dit{min-height:24px;font-weight:600}
+</style>
+</head>
+<body>
+<h1>Règles de la base</h1>
+<p>Cette page prépare le texte à coller dans Firebase. Tout se passe sur ton téléphone : ta clé n'est ni affichée ni envoyée.</p>
+<h2>Voyages acceptés</h2>
+<div id="liste"></div>
+<details id="autre"><summary>Ajouter un autre voyage</summary>
+<label for="lien">Son lien d'invitation</label>
+<input id="lien" autocomplete="off" autocapitalize="off" spellcheck="false">
+<p></p><button class="s" id="ajout">Ajouter ce voyage</button></details>
+<h2>Copier puis publier</h2>
+<button id="copie" disabled>Copier les règles</button>
+<a class="b s" href="https://console.firebase.google.com/project/@@PROJET@@/firestore/rules" target="_blank" rel="noopener noreferrer">Ouvrir Firebase</a>
+<p id="dit" role="status"></p>
+<textarea id="texte" readonly hidden aria-label="Règles à coller"></textarea>
+<h2>En cas de souci</h2>
+<p>Ce texte remet les règles d'avant : tous les voyages sont de nouveau acceptés.</p>
+<button class="s" id="retour">Copier les règles d'avant</button>
+<script>
+/*REGLES*/
+const MODELE=/*MODELE*/;
+const $=i=>document.getElementById(i);
+// Même site que la vraie appli et la recette : leur mémoire est lisible d'ici (la recette préfixe la sienne par « rec: »).
+const lire=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
+const voyages=[]; // {nom, e} : jamais la clé
+let vrai=false;
+async function ajouter(nom,cle){const e=await empreinte(cle);if(voyages.some(v=>v.e===e))return false;voyages.push({nom,e});return true}
+function ligne(ok,titre,texte){const d=document.createElement("div"),b=document.createElement("b");d.className="v "+(ok?"ok":"no");b.textContent=titre;d.append(b,texte);$("liste").append(d)}
+function afficher(){$("liste").textContent="";
+  if(!vrai)ligne(false,"Vraie appli introuvable ici","Ouvre cette page avec le navigateur du téléphone où la vraie appli est installée, ou ajoute ton lien d'invitation ci-dessous.");
+  voyages.forEach(v=>ligne(true,v.nom,"Empreinte "+v.e.slice(0,8)+"…"));
+  $("copie").disabled=!vrai}
+async function copier(t,dit){$("texte").value=t;
+  try{await navigator.clipboard.writeText(t);$("texte").hidden=true;$("dit").textContent=dit}
+  catch(_){$("texte").hidden=false;$("texte").focus();$("texte").select();$("dit").textContent="Copie automatique refusée : copie le texte ci-dessous en entier."}}
+$("ajout").onclick=async()=>{const k=cleDuLien($("lien").value);
+  if(!k){$("dit").textContent="Ce lien ne contient pas d'invitation.";return}
+  // un lien de la recette ne suffit pas à débloquer la copie : la vraie appli doit être dans la liste
+  const rec=$("lien").value.includes("croisiere-ionienne-recette");
+  const neuf=await ajouter(rec?"Autre voyage d'essai":"Autre voyage",k);if(!rec)vrai=true;
+  $("lien").value="";$("dit").textContent=neuf?"Voyage ajouté.":"Ce voyage est déjà dans la liste.";afficher()};
+$("copie").onclick=()=>copier(remplir(MODELE,voyages.map(v=>v.e)),"Règles copiées ("+voyages.length+" voyage"+(voyages.length>1?"s":"")+"). Dans Firebase : tout effacer, coller, Publier.");
+$("retour").onclick=()=>copier(ouvrir(MODELE),"Règles d'avant copiées. Dans Firebase : tout effacer, coller, Publier.");
+(async()=>{const p=lire("ion27:k"),r=lire("rec:ion27:k");
+  if(p){vrai=true;await ajouter(p===r?"Vraie appli et recette":"Vraie appli",p)}
+  if(r)await ajouter("Recette",r);
+  if(!p)$("autre").open=true;
+  afficher()})();
+</script>
+</body>
+</html>

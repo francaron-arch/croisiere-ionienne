@@ -281,6 +281,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Ses données sont des données d'essai : rien ne touche celles de l'équipage.
 - Rien ne passe dans la vraie appli sans que le skipper le demande (ticket #9).
 - 🧪 Ouverte sans invitation, elle crée un voyage d'essai propre au téléphone.
+- ⏳ Quand les règles du ticket #74 seront publiées, la base n'acceptera d'ajouts que dans les voyages déclarés par le skipper. Pour l'équipage, rien ne change. Un voyage d'essai non déclaré affiche « Échec : ce changement n'a pas été enregistré ».
 
 ## Ajouts en recette (1.18)
 

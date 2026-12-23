@@ -7,8 +7,10 @@ import assert from 'node:assert/strict';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, deleteDoc } from 'firebase/firestore';
 import { getAuth, signInAnonymously, connectAuthEmulator, GoogleAuthProvider, linkWithCredential, signInWithCredential } from 'firebase/auth';
+import { declarer } from './regles-emu.mjs';
 
 const K = 'voyage-owner-' + Date.now(), CODE = 'codeskipper-test', base = 'trips/' + K;
+await declarer(K, K + '-b', K + '-c'); // les voyages de ce test ; la recette rec_<K> suit sans être nommée
 let n = 0;
 // un « appareil » = une appli Firebase séparée, avec son propre compte anonyme
 async function device() {

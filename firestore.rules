@@ -2,6 +2,9 @@
 // Elles disent qui a le droit de lire et d'écrire dans la base. Tout ce qui n'est pas
 // autorisé ci-dessous est refusé. « read » = lire, « create » = créer, « update » = modifier,
 // « delete » = supprimer, « write » = les trois derniers.
+//
+// CE FICHIER EST UN MODÈLE : ne pas le coller tel quel (la console le refuserait, et rien ne
+// changerait). La page de _source/scripts/regles/ met les empreintes à la place du repère.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -9,12 +12,19 @@ service cloud.firestore {
     function signed() { return request.auth != null; }
     // Connecté avec un compte Google (seul le skipper en a besoin).
     function google() { return signed() && 'google.com' in request.auth.token.firebase.identities; }
+    // On n'écrit que dans les voyages déclarés ici. Sans cela, un inconnu connecté en anonyme
+    // pourrait inventer des voyages et épuiser le quota gratuit. On garde l'empreinte de la clé
+    // du lien, jamais la clé. Une empreinte vaut pour la vraie appli et pour la recette (rec_).
+    // Seule l'écriture est limitée : un voyage non déclaré reste lisible avec son lien.
+    function declare(k) {
+      return hashing.sha256(k.replace('^rec_', '')).toHexString().lower() in [@@EMPREINTES@@];
+    }
     // Qui est le skipper du voyage k ?
     // - si un propriétaire Google est enregistré : lui seul ;
     // - sinon (ancien mode) : les appareils qui ont donné le code skipper.
     function ownerP(k) { return /databases/$(database)/documents/trips/$(k)/meta/owner; }
     function skOf(k) {
-      return signed() && (exists(ownerP(k))
+      return signed() && declare(k) && (exists(ownerP(k))
         ? get(ownerP(k)).data.uid == request.auth.uid
         : exists(/databases/$(database)/documents/trips/$(k)/skdev/$(request.auth.uid)));
     }
@@ -25,7 +35,7 @@ service cloud.firestore {
       // Il faut un compte Google et être déjà skipper par code (ou un voyage d'essai sans code).
       match /meta/owner {
         allow read: if signed();
-        allow create: if google() && request.resource.data.keys().hasOnly(['uid'])
+        allow create: if google() && declare(k) && request.resource.data.keys().hasOnly(['uid'])
           && request.resource.data.uid == request.auth.uid
           && (exists(/databases/$(database)/documents/trips/$(k)/skdev/$(request.auth.uid))
               || !exists(/databases/$(database)/documents/trips/$(k)/meta/skkey));
@@ -33,13 +43,13 @@ service cloud.firestore {
       }
       // L'ancien code skipper : on peut le créer une fois (10 caractères minimum), jamais le relire.
       match /meta/skkey {
-        allow create: if signed() && request.resource.data.code is string && request.resource.data.code.size() >= 10;
+        allow create: if signed() && declare(k) && request.resource.data.code is string && request.resource.data.code.size() >= 10;
         allow read, update, delete: if false;
       }
       // Les appareils skipper de l'ancien mode : un appareil s'ajoute seulement avec le bon code.
       match /skdev/{uid} {
         allow read: if signed() && request.auth.uid == uid;
-        allow create: if signed() && request.auth.uid == uid
+        allow create: if signed() && declare(k) && request.auth.uid == uid
           && request.resource.data.code == get(/databases/$(database)/documents/trips/$(k)/meta/skkey).data.code;
         allow update, delete: if false;
       }
@@ -54,7 +64,9 @@ service cloud.firestore {
       // Tout le reste (équipage, idées, votes, caisse, courses, résas) : ouvert à l'équipage,
       // sauf les dossiers protégés listés ci-dessus.
       match /{col}/{id} {
-        allow read, write: if signed() && !(col in ['meta', 'skdev', 'prog', 'days', 'news', 'carnet', 'boat']);
+        function ouvert() { return signed() && !(col in ['meta', 'skdev', 'prog', 'days', 'news', 'carnet', 'boat']); }
+        allow read: if ouvert();
+        allow write: if ouvert() && declare(k);
       }
     }
     // Fiche « je publie la vitrine » : un skipper y note son voyage.

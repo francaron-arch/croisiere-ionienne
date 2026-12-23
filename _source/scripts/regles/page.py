@@ -1,0 +1,17 @@
+"""Fabrique la page qui prépare les règles Firestore sur le téléphone du skipper.
+
+  python3 _source/scripts/regles/page.py ../croisiere-ionienne-recette
+
+Écrit <dossier>/recette/regles.html. Le sous-dossier « recette/ » est volontaire : le service worker
+le laisse passer (voir sw.js), sinon la page prendrait la place de l'appli dans la copie hors ligne.
+Lancé à la main, jamais par build_repo.py : la page n'est publiée qu'après relecture des règles.
+"""
+import json, os, re, sys
+ICI = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(os.path.dirname(os.path.dirname(ICI)))
+lire = lambda f: open(f, encoding='utf-8').read()
+projet = re.search(r'projectId["\']?\s*:\s*["\']([a-z0-9-]+)', lire(R + '/config.js'))[1]
+page = lire(ICI + '/page.html').replace('@@PROJET@@', projet)
+page = page.replace('/*REGLES*/', lire(ICI + '/regles.js')).replace('/*MODELE*/', json.dumps(lire(R + '/firestore.rules'), ensure_ascii=False).replace('</', '<\\/'))
+d = os.path.join(sys.argv[1], 'recette'); os.makedirs(d, exist_ok=True)
+open(d + '/regles.html', 'w', encoding='utf-8').write(page)
+print('page écrite :', d + '/regles.html')

@@ -56,6 +56,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U32 | Insertion d'une escale : détour le plus court, jamais après la nuit | unit |
 | U33 | Propositions d'escale : type, jour, votes et « à vérifier » nettoyés | unit |
 | U34 | « À retirer » : compté à part du 👍, équipiers partis ignorés | unit |
+| U41 | Règles à coller : clé tirée du lien, même empreinte pour la vraie appli et la recette | unit |
+| U42 | Règles à coller : texte complet, liste vide ou empreinte abîmée refusée, retour arrière | unit |
 
 ## Contrôles bloquants
 
@@ -138,6 +140,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | S9 | Skipper Google : le reste après rechargement et hors ligne | auto |
 | B3 | Règles sur émulateur (`owner-emu.mjs`) : ancien code avant et après la bascule, mousse Google, mauvais code, propriétaire ni remplacé ni supprimé, second appareil, vitrine, déconnecté | auto CI |
 | B4 | Règles sur émulateur (`rules-emu.mjs`, lancé avec B3) : une vitrine se lit avec son lien mais ne se liste jamais, pas de liste des voyages, programme et annonces fermés à l'équipage, code et appareils skipper illisibles, rien sans connexion | auto CI |
+| B5 | Règles sur émulateur (dans `rules-emu.mjs`) : voyage non déclaré = aucune écriture (liste, code, propriétaire, appareil, vitrine) ; voyage déclaré et sa recette = équipage normal ; lecture inchangée ; modèle non rempli refusé ; retour arrière | auto CI |
 | S6 | Recette, sur le téléphone de François : connexion Google dans l'appli installée, puis mode avion | main |
 
 ## Lien visiteur
@@ -161,6 +164,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | Id | Vérifie | Type |
 |---|---|---|
 | R1 | Recette : bandeau orange, titre « Recette », icône orange « RECETTE », ne voit ni la clé ni l'équipage de la production, localStorage préfixé `rec:`, service worker et caches séparés dans les deux sens ; sans lien, voyage d'essai et bouton Google ; le journal signale ce qui n'est pas encore en production | auto |
+| R3 | Page des règles : trouve seule les voyages du téléphone, ne montre aucune clé, n'appelle rien, refuse la copie sans la vraie appli, retour arrière | auto |
 | R2 | Recette sur le téléphone : ouverture de `…/croisiere-ionienne-recette/`, installation à côté de l'appli de l'équipage | main |
 
 ## Technique
@@ -208,3 +212,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.20.4 | Validées visibles sur la vue 7 jours : E21 (en échec avant), toute la suite. |
 | 23/12/2026 | v1.20.4 | Mise en production : R1 ne suppose plus que la recette est en avance sur la production. |
 | 23/12/2026 | v1.20.4 | Contrôles bloquants (chaîne, sans changement de l'appli) : controles-test.py. |
+| 23/12/2026 | v1.20.4 | Écriture limitée aux voyages déclarés (règles, sans changement de l'appli) : unitaires, B1, B3, B4, B5, R3. Versions 1.14.3, 1.20.4 et 1.23.0 essayées sur émulateur avec le texte sorti de la page : inscription, ajout, ajout hors ligne, vitrine visiteur, voyage inventé refusé. |

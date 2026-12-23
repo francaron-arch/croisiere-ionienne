@@ -255,3 +255,23 @@ test('U34 « à retirer » : compté à part du 👍, équipiers partis ignorés
   assert.deepEqual(plain(C.outWho(L, 'atokos', ['lea', 'paul'])), ['lea']);
   assert.deepEqual(plain(C.outWho(L, 'kioni', ['lea'])), []);
 });
+
+/* ---------- règles Firestore à coller (_source/scripts/regles/regles.js) ---------- */
+const RG = require('../scripts/regles/regles.js');
+const MODELE = fs.readFileSync(path.join(__dirname, '..', '..', 'firestore.rules'), 'utf8');
+test('U41 règles : clé tirée du lien, empreinte identique pour la vraie appli et la recette', async () => {
+  assert.equal(RG.cleDuLien('https://x.fr/a/#k=abc-12&s=zz'), 'abc-12');
+  assert.equal(RG.cleDuLien('Rejoins-nous : https://x.fr/#s=zz&k=abc\nà bientôt'), 'abc');
+  for (const t of ['', null, 'https://x.fr/#v=abc', 'https://x.fr/#k=', 'https://x.fr/#k=%']) assert.equal(RG.cleDuLien(t), null);
+  // valeur de référence calculée par une autre bibliothèque
+  const ref = require('crypto').createHash('sha256').update('clé-é').digest('hex');
+  assert.equal(await RG.empreinte('clé-é'), ref); assert.equal(await RG.empreinte('rec_clé-é'), ref);
+});
+test('U42 règles : texte à coller complet, sans repère ni doublon ; liste vide ou empreinte abîmée refusée', async () => {
+  const a = await RG.empreinte('a'), b = await RG.empreinte('b'), t = RG.remplir(MODELE, [a, b, a]);
+  assert.ok(t.includes("in ['" + a + "', '" + b + "'];")); assert.ok(!/@@|MODÈLE/.test(t));
+  for (const L of [[], [''], [a.toUpperCase()], [a.slice(1)], [a, "x'] || true"]]) assert.throws(() => RG.remplir(MODELE, L));
+  const o = RG.ouvrir(MODELE);
+  assert.ok(!/@@|MODÈLE|hashing\.sha256\(k/.test(o)); assert.equal(o.split('return true;').length, 2);
+  assert.throws(() => RG.remplir('autre', [a])); assert.throws(() => RG.ouvrir('autre'));
+});
