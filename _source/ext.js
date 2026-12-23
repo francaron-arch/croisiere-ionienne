@@ -121,8 +121,8 @@ function makeLocal(K){
     upd(c,id,p){if(bad(p))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();emit(c)},
     del(c,id){if(db[c])delete db[c][id];save();emit(c)},
     async createKey(code){if(db.meta&&db.meta.skkey)return false;db.meta=db.meta||{};db.meta.skkey={code};save();return true},
-    async addDevice(code){return!!(db.meta&&db.meta.skkey&&db.meta.skkey.code===code)},
-    async isDevice(){return false},
+    async addDevice(code){if(!(db.meta&&db.meta.skkey&&db.meta.skkey.code===code))return false;(db.meta.dev=db.meta.dev||{})[uid]=1;save();return true},
+    async isDevice(){return!!(db.meta&&db.meta.dev&&db.meta.dev[uid])},
     // connexion Google simulée : en démo, « Se connecter avec Google » réussit toujours
     isGoogle(){return LS.get("ion27:gg")==="1"},email(){return"skipper@example.com"},async unlink(){LS.set("ion27:gg",null)},async google(){LS.set("ion27:gg","1");return{ok:true}},
     async getOwner(){return db.meta&&db.meta.owner?db.meta.owner.uid:null},
@@ -171,23 +171,30 @@ function skBlock(){const G=!!(ST&&ST.isGoogle&&ST.isGoogle());
 let OWNER=null;
 async function skInit(){if(!ST||!ST.getOwner)return;
   const owner=await ST.getOwner();OWNER=owner;
-  if(owner===null){if(SKC&&!ISSK)await claimSkipper();else if(!ISSK&&ST.isDevice&&await ST.isDevice().catch(()=>false))setSk(true)}
+  if(owner===null){if(SKC&&!ISSK)await claimSkipper();else if(SKC)await attach();else if(!ISSK&&ST.isDevice&&await ST.isDevice().catch(()=>false))setSk(true)}
   const r=skRole({owner,uid:UID,device:ISSK,wasSk:ISSK});if(window.DBG)DBG.log("rôle skipper",r,"google:"+ST.isGoogle());
   if(r==="owner"){if(!ISSK)setSk(true)}else if(r==="no"&&ISSK)setSk(false);
   if(owner===null&&ISSK&&ST.isGoogle())await claimOwner();
   renderCrew()}
+/* Un téléphone skipper par code doit rester rattaché sous son compte du moment. Ce compte change
+   quand le compte Google était déjà connu (essai en recette, autre téléphone) : sans ce
+   rattachement, l'appli se dirait skipper mais toutes ses écritures seraient refusées. Refait à
+   chaque ouverture tant qu'il n'y a pas de propriétaire, donc réparable après un échec réseau. */
+async function attach(){if(!SKC||!ISSK)return;try{if(!(await ST.isDevice()))await ST.addDevice(SKC)}catch(e){console.warn("rattachement",e)}}
 /* Enregistre le compte Google comme propriétaire. Si l'appli a changé de compte (Google déjà
    relié ailleurs), ce nouveau compte doit d'abord se rattacher avec le code gardé sur
    l'appareil : sans cela les règles refuseraient. */
 async function claimOwner(){
   // définitif : on fait confirmer, et on détache le compte Google s'il s'agit du mauvais
   if(!confirm("Faire de "+(ST.email()||"ce compte Google")+" le seul skipper de ce voyage ? C'est définitif.")){
-    try{await ST.unlink()}catch(e){console.warn(e)}toast("Compte non enregistré : reconnecte-toi avec le bon");renderCrew();return}
-  if(SKC&&ISSK){try{await ST.addDevice(SKC)}catch(_){}}
+    try{await ST.unlink()}catch(e){console.warn(e)}await attach();toast("Compte non enregistré : reconnecte-toi avec le bon");renderCrew();return}
+  await attach();
   try{await ST.claimOwner();OWNER=UID;if(!ISSK)setSk(true);toast("Compte Google enregistré : toi seul es skipper");if(window.DBG)DBG.log("propriétaire enregistré")}
   catch(e){console.warn("propriétaire",e)}}
 async function googleSk(){if(!ST||!ST.google){toast("Il faut être connecté à Firebase");return}
   if(!navigator.onLine){toast("Il faut du réseau pour se connecter");return}
+  // sans le code gardé sur l'appareil, un changement de compte ferait perdre le mode skipper
+  if(OWNER===null&&ISSK&&!SKC){toast("Ouvre d'abord ton lien skipper sur ce téléphone, puis reconnecte-toi");return}
   const r=await ST.google();
   if(!r.ok){toast(/popup-blocked|cancelled|closed/.test(r.code)?"Fenêtre Google fermée ou bloquée : réessaie":r.code==="auth/operation-not-allowed"?"Connexion Google pas encore activée dans Firebase":"Échec de la connexion Google");console.warn("google",r.code);return}
   if(r.switched){location.reload();return}

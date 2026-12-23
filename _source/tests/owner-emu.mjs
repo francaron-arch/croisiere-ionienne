@@ -104,5 +104,24 @@ const rec = await device();
 await linkWithCredential(rec.auth.currentUser, gcred('g-rec')); await rec.auth.currentUser.getIdToken(true);
 const d2 = doc(rec.db, 'trips/rec_' + K + '/meta/owner');
 await setDoc(d2, { uid: rec.uid });
+// 8. bascule quand le compte Google sert déjà ailleurs (recette) : le téléphone change de compte
+const K3 = K + '-c', p3 = 'trips/' + K3 + '/';
+const ailleurs = await device();                                    // la session « recette » du même téléphone
+await linkWithCredential(ailleurs.auth.currentUser, gcred('g-deja')); const uidR = ailleurs.uid;
+const tel = await device(), uidA = tel.uid;                         // la vraie appli, skipper par code
+await setDoc(doc(tel.db, p3 + 'meta/skkey'), { code: CODE });
+await setDoc(doc(tel.db, p3 + 'skdev/' + uidA), { code: CODE });
+await assert.rejects(linkWithCredential(tel.auth.currentUser, gcred('g-deja')), /credential-already-in-use/);
+await signInWithCredential(tel.auth, gcred('g-deja'));
+assert.equal(tel.uid, uidR, "l'appli passe sur le compte déjà connu");
+await denied(setDoc(doc(tel.db, p3 + 'news/x'), { t: 'x', at: 1 }), 'sans rattachement, le nouveau compte ne peut rien écrire');
+await setDoc(doc(tel.db, p3 + 'skdev/' + tel.uid), { code: CODE });  // ce que fait attach() : rattachement avec le code gardé
+await setDoc(doc(tel.db, p3 + 'news/1'), { t: 'avant propriétaire', at: 1 });
+const autre = await device();                                        // l'ancien lien marche tant qu'il n'y a pas de propriétaire
+await setDoc(doc(autre.db, p3 + 'skdev/' + autre.uid), { code: CODE });
+await setDoc(doc(autre.db, p3 + 'news/2'), { t: 'code encore valable', at: 2 });
+await setDoc(doc(tel.db, p3 + 'meta/owner'), { uid: tel.uid });       // confirmation faite
+await setDoc(doc(tel.db, p3 + 'news/3'), { t: 'propriétaire', at: 3 });
+await denied(setDoc(doc(autre.db, p3 + 'news/4'), { t: 'x', at: 4 }), "l'ancien lien est coupé seulement maintenant");
 console.log('B3 règles du skipper Google : OK');
 process.exit(0);

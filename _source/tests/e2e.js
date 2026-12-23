@@ -374,6 +374,13 @@ T('S5', 'Équipier : lien discret « Tu es le skipper ? », pas de bouton Google
   return p;
 });
 
+T('S10', 'Skipper par code dont le compte change (Google déjà connu) : reste skipper et se rattache', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } });
+  await p.evaluate(() => localStorage.setItem('ion27:uid', 'lcompteconnu')); await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  ok(await cls(p, 'html', 'isSk'), 'plus skipper après changement de compte');
+  ok(await p.evaluate(() => !!JSON.parse(localStorage.getItem('ion27db:demo')).meta.dev.lcompteconnu), 'nouveau compte pas rattaché');
+  return p;
+});
 T('S7', 'Mousse connecté à Google sur un voyage avec code skipper : pas skipper', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, meta: { skkey: { code: 'codeskipper123' } } } }); await crew(p, 'crew');
   await p.click('#crB .skg [data-a="skGoogle"]'); await sleep(700);
