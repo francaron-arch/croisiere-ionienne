@@ -478,7 +478,10 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     ok(/RECETTE/.test(await p.evaluate(() => getComputedStyle(document.body, '::before').content)), 'bandeau absent');
     ok(/^Recette/.test(await p.title()), 'titre : ' + await p.title());
     ok(fs.readFileSync(path.join(dir, 'recette/icons/icon-192.png')).length !== fs.readFileSync(path.join(root, 'icons/icon-192.png')).length, 'icône de la recette identique à celle de l\'appli');
-    await p.$eval('#spVer', e => e.click()); await sleep(400); ok(/pas encore dans la vraie appli/.test(await txt(p, '#chgBox') || ''), 'recette : versions absentes de la production non signalées');
+    await p.$eval('#spVer', e => e.click()); await sleep(400); // signalées seulement s'il y en a : juste après une mise en production, la recette n'a rien d'avance
+  const log = fs.readFileSync(path.join(__dirname, '../../CHANGELOG.md'), 'utf8');
+  const enAvance = log.match(/^Dans la vraie appli : (\S+)/m)[1] !== log.match(/^## (\S+)/m)[1];
+  ok(/pas encore dans la vraie appli/.test(await txt(p, '#chgBox') || '') === enAvance, 'recette : versions absentes de la production mal signalées (en avance : ' + enAvance + ')');
     await p.$eval('#chgBox button', e => e.click()); await sleep(300);
     ok(/^essai-/.test(await p.evaluate(() => localStorage.getItem('ion27:k'))), 'pas de voyage d\'essai, ou la recette lit la clé de la production');
     if (await cls(p, '#whoM', 'on')) { await p.$eval('#whoX', e => e.click()); await sleep(500); }
