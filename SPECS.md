@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.20.2**
+État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.20.3**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -259,7 +259,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Ouvrir l'appli une fois avec du réseau avant de partir. Ensuite, programme, carte, fiches, photos et listes marchent en mer.
 - Les ajouts faits sans réseau partent à son retour.
 - La météo et la recherche de lieux demandent du réseau.
-- Une nouvelle version arrive à la réouverture. « Forcer la mise à jour » est dans le journal technique.
+- Une nouvelle version arrive à la réouverture. « Forcer la mise à jour » est dans le journal technique : elle retélécharge la copie hors ligne sans la vider d'abord. À chaque ouverture, les fichiers manquants de cette copie sont repris.
 
 ## Sauvegarde
 
@@ -317,7 +317,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Dans « Idées », « ⚓ Proposer une escale » : un nom, un point sur la carte, un type (nuit au mouillage, port de 2 à 3 h, bain) et un jour souhaité.
 - Chacun vote 👍 ou 👎.
 - La proposition est sur la carte : rond rose en pointillés avec « ? », votes en dessous.
-- Le bouton « Propositions » les affiche ou les cache. Affichées par défaut pendant la préparation, cachées pendant la croisière.
+- Le bouton « Propositions » affiche ou cache les escales proposées et les idées. Affichées par défaut pendant la préparation, cachées pendant la croisière.
 - Les visiteurs ne voient ni les propositions ni les votes.
 
 ### Retenir (skipper)
@@ -330,6 +330,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Le même bloc partout : cartes du programme, fiches d'escale et d'activité, idées et propositions.
 - Toucher l'un remplace l'autre, le retoucher annule.
 - Sur la carte : « 👍 n 👎 n » sous les repères qui ont des votes, tant que « Propositions » est affiché.
+- « Propositions » coupé : la carte ne montre que le programme validé, ni escales proposées ni idées (sauf en filtrant sur les idées dans la légende). Il est coupé au départ pendant la croisière.
 - Les votes « à retirer » déjà enregistrés comptent comme des 👎.
 
 ### Enlever une escale

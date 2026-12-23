@@ -4,6 +4,12 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.14.3
 
+## 1.20.3 · 23/12
+- Bouton « Propositions » coupé : les idées disparaissent aussi de la carte, plus seulement les escales proposées.
+- « Forcer la mise à jour » ne laisse plus l'appli sans copie hors ligne quand elle est ouverte deux fois ; une copie incomplète se répare toute seule à l'ouverture.
+- Journal technique : il note l'ajout et la validation d'une proposition (sans le texte).
+- Connexion Google : le téléphone du skipper garde ses droits même si le compte était déjà utilisé ailleurs.
+
 ## 1.20.2 · 23/12
 - 👍 et 👎 côte à côte partout (cartes du programme, fiches, idées), avec leurs compteurs, visibles aussi sur la carte. Le 👎 remplace « À retirer ».
 

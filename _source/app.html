@@ -459,7 +459,8 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
 /* Journal de débogage : capte erreurs et avertissements, consultable sur le téléphone */
 (function(){
   const KEY="ion27:log",MAX=300;let L=[];try{L=JSON.parse(localStorage.getItem(KEY))||[]}catch(_){L=[]}
-  const mask=s=>String(s).replace(/([#&?](k|s|v)=)[a-z0-9]+/gi,"$1•••");
+  /* ni clé de lien, ni chemin de base (il contient la clé du voyage) dans le journal */
+  const mask=s=>String(s).replace(/([#&?](k|s|v)=)[a-z0-9]+/gi,"$1•••").replace(/\b(trips|pub)\/[\w-]+/g,"$1/•••");
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(L.slice(-MAX)))}catch(_){}};
   const fmt=a=>a.map(x=>{if(x instanceof Error)return x.name+": "+x.message+(x.stack?"\n"+x.stack.split("\n").slice(1,4).join("\n"):"");if(x&&typeof x==="object"){try{return JSON.stringify(x).slice(0,400)}catch(_){return String(x)}}return String(x)}).join(" ");
   function add(lv,args){L.push([Date.now(),lv,mask(fmt(args)).slice(0,1200)]);if(L.length>MAX*1.2)L=L.slice(-MAX);save();if(D.on)draw()}
@@ -483,8 +484,12 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
       else if(a==="clr"){L=[];save();draw()}
       else if(a==="copy"){try{await navigator.clipboard.writeText(txt());b.textContent="Copié ✓"}catch(_){b.textContent="Échec"}}
       else if(a==="share"){try{if(navigator.share)await navigator.share({title:"Journal appli croisière",text:txt()});else{await navigator.clipboard.writeText(txt());b.textContent="Copié ✓"}}catch(_){}}
-      else if(a==="upd"){b.textContent="…";add("i",["mise à jour forcée"]);/* seulement SON service worker et SES caches : l'appli et la recette sont sur le même domaine, et vider l'autre lui ferait perdre son hors ligne */
-        try{const rg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(rg)await rg.unregister();if(window.caches){const own=window.RECETTE?"ion27rec-":"ion27-",ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith(own)&&k!=="ion27-fonts").map(k=>caches.delete(k)))}}catch(err){add("e",[err])}location.reload()}});
+      else if(a==="upd"){b.textContent="…";add("i",["mise à jour forcée"]);/* on demande au service worker de retélécharger toute sa copie hors ligne, puis on recharge. On ne le
+           désinscrit plus : avec l'appli ouverte deux fois, il ne se réinstallait pas et la copie restait vide. */
+        try{const rg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
+          if(rg){await rg.update().catch(()=>{});const w=rg.installing||rg.waiting||rg.active;
+            const ok=w&&await new Promise(fin=>{const c=new MessageChannel();c.port1.onmessage=m=>fin(m.data);setTimeout(()=>fin(false),30000);w.postMessage({remplir:true},[c.port2])});
+            add(ok?"i":"w",[ok?"copie hors ligne refaite":"copie hors ligne non refaite (réseau ?), l'ancienne est gardée"]);}}catch(err){add("e",[err])}location.reload()}});
     document.body.appendChild(box)}
     box.style.display="flex";box.querySelector("#dbgV").textContent="· version "+(window.APPV||"?");draw()}
   function close(){D.on=false;if(box)box.style.display="none"}

@@ -121,8 +121,8 @@ function makeLocal(K){
     upd(c,id,p){if(bad(p))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();emit(c)},
     del(c,id){if(db[c])delete db[c][id];save();emit(c)},
     async createKey(code){if(db.meta&&db.meta.skkey)return false;db.meta=db.meta||{};db.meta.skkey={code};save();return true},
-    async addDevice(code){return!!(db.meta&&db.meta.skkey&&db.meta.skkey.code===code)},
-    async isDevice(){return false},
+    async addDevice(code){if(!(db.meta&&db.meta.skkey&&db.meta.skkey.code===code))return false;(db.meta.dev=db.meta.dev||{})[uid]=1;save();return true},
+    async isDevice(){return!!(db.meta&&db.meta.dev&&db.meta.dev[uid])},
     // connexion Google simulée : en démo, « Se connecter avec Google » réussit toujours
     isGoogle(){return LS.get("ion27:gg")==="1"},email(){return"skipper@example.com"},async unlink(){LS.set("ion27:gg",null)},async google(){LS.set("ion27:gg","1");return{ok:true}},
     async getOwner(){return db.meta&&db.meta.owner?db.meta.owner.uid:null},
@@ -171,23 +171,30 @@ function skBlock(){const G=!!(ST&&ST.isGoogle&&ST.isGoogle());
 let OWNER=null;
 async function skInit(){if(!ST||!ST.getOwner)return;
   const owner=await ST.getOwner();OWNER=owner;
-  if(owner===null){if(SKC&&!ISSK)await claimSkipper();else if(!ISSK&&ST.isDevice&&await ST.isDevice().catch(()=>false))setSk(true)}
+  if(owner===null){if(SKC&&!ISSK)await claimSkipper();else if(SKC)await attach();else if(!ISSK&&ST.isDevice&&await ST.isDevice().catch(()=>false))setSk(true)}
   const r=skRole({owner,uid:UID,device:ISSK,wasSk:ISSK});if(window.DBG)DBG.log("rôle skipper",r,"google:"+ST.isGoogle());
   if(r==="owner"){if(!ISSK)setSk(true)}else if(r==="no"&&ISSK)setSk(false);
   if(owner===null&&ISSK&&ST.isGoogle())await claimOwner();
   renderCrew()}
+/* Un téléphone skipper par code doit rester rattaché sous son compte du moment. Ce compte change
+   quand le compte Google était déjà connu (essai en recette, autre téléphone) : sans ce
+   rattachement, l'appli se dirait skipper mais toutes ses écritures seraient refusées. Refait à
+   chaque ouverture tant qu'il n'y a pas de propriétaire, donc réparable après un échec réseau. */
+async function attach(){if(!SKC||!ISSK)return;try{if(!(await ST.isDevice()))await ST.addDevice(SKC)}catch(e){console.warn("rattachement",e)}}
 /* Enregistre le compte Google comme propriétaire. Si l'appli a changé de compte (Google déjà
    relié ailleurs), ce nouveau compte doit d'abord se rattacher avec le code gardé sur
    l'appareil : sans cela les règles refuseraient. */
 async function claimOwner(){
   // définitif : on fait confirmer, et on détache le compte Google s'il s'agit du mauvais
   if(!confirm("Faire de "+(ST.email()||"ce compte Google")+" le seul skipper de ce voyage ? C'est définitif.")){
-    try{await ST.unlink()}catch(e){console.warn(e)}toast("Compte non enregistré : reconnecte-toi avec le bon");renderCrew();return}
-  if(SKC&&ISSK){try{await ST.addDevice(SKC)}catch(_){}}
+    try{await ST.unlink()}catch(e){console.warn(e)}await attach();toast("Compte non enregistré : reconnecte-toi avec le bon");renderCrew();return}
+  await attach();
   try{await ST.claimOwner();OWNER=UID;if(!ISSK)setSk(true);toast("Compte Google enregistré : toi seul es skipper");if(window.DBG)DBG.log("propriétaire enregistré")}
   catch(e){console.warn("propriétaire",e)}}
 async function googleSk(){if(!ST||!ST.google){toast("Il faut être connecté à Firebase");return}
   if(!navigator.onLine){toast("Il faut du réseau pour se connecter");return}
+  // sans le code gardé sur l'appareil, un changement de compte ferait perdre le mode skipper
+  if(OWNER===null&&ISSK&&!SKC){toast("Ouvre d'abord ton lien skipper sur ce téléphone, puis reconnecte-toi");return}
   const r=await ST.google();
   if(!r.ok){toast(/popup-blocked|cancelled|closed/.test(r.code)?"Fenêtre Google fermée ou bloquée : réessaie":r.code==="auth/operation-not-allowed"?"Connexion Google pas encore activée dans Firebase":"Échec de la connexion Google");console.warn("google",r.code);return}
   if(r.switched){location.reload();return}
@@ -375,7 +382,7 @@ function saveEditor(){const o=readEditor(),id=EDR.id||("u"+rid(8)),day=o._day;de
   const cur=dayOf(id);if(EDR.isNew||cur!==day){const nd=DAY[day];const seqN=seqOf(nd).filter(x=>x!==id).concat([id]);const upd={[day]:seqN};
     if(!EDR.isNew&&DAY[cur]&&cur!==day)upd[cur]=seqOf(DAY[cur]).filter(x=>x!==id);
     for(const d in upd)ST.set("days",d,{seq:upd[d]},true)}
-  if(EDR.fromIdea)ST.upd("ideas",EDR.fromIdea,{prog:id});
+  if(EDR.fromIdea){ST.upd("ideas",EDR.fromIdea,{prog:id});if(window.DBG)DBG.log("idée ajoutée au programme","type:"+patch.type,"jour:"+patch.day)}
   S.editing=false;EDR=null;toast("Enregistré");
   setTimeout(()=>{applyProg();if(BY[id])openSheet(id)},80)}
 function delEditor(){if(!confirm("Supprimer « "+EDR.o.name+" » du programme ?"))return;ST.set("prog",EDR.id,{_del:true},true);S.editing=false;EDR=null;closeSheet();toast("Spot supprimé")}
@@ -433,13 +440,15 @@ document.documentElement.classList.toggle("isSk",ISSK);
 /* Mises à jour : le service worker (sw.js) est revérifié à chaque retour sur l'appli et
    toutes les 30 min. Quand une nouvelle version prend la main, on recharge seulement si
    personne n'est en train de saisir ou d'éditer ; sinon elle s'affichera à la prochaine
-   ouverture. « Forcer la mise à jour » du journal technique vide les caches. */
+   ouverture. « Forcer la mise à jour » du journal technique retélécharge la copie hors ligne. */
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
   const hadCtrl=!!navigator.serviceWorker.controller;let reloading=false;
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!hadCtrl||reloading)return;
     if(window.DBG)DBG.log("nouvelle version installée");
     const busy=S.editing||document.querySelector(".panel.on")||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
     if(!busy){reloading=true;location.reload()}else toast("Nouvelle version prête : elle s'affichera à la prochaine ouverture")});
+  /* à chaque ouverture : répare une copie hors ligne incomplète (fichiers manquants seulement) */
+  navigator.serviceWorker.ready.then(reg=>{if(navigator.onLine&&reg.active)reg.active.postMessage({remplir:false})});
   addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>{
     const up=()=>reg.update().catch(()=>{});setInterval(up,30*60e3);
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")up()})}).catch(e=>console.warn("service worker",e)))}
@@ -456,6 +465,9 @@ TY.resto={l:"Resto & bar",i:"fork"};
 const ICAT={mouillage:["⚓","Mouillage","nuit"],plage:["🏖️","Plage, bain","bain"],resto:["🍽️","Resto","resto"],bar:["🍹","Bar, apéro","resto"],rando:["🥾","Balade, rando","rando"],visite:["🏛️","À visiter","visite"],autre:["✨","Autre","visite"]};
 const PINK="#e0457b";
 function ideaMk(toS,inV,boxes,place,lab,ppn){const out=[];if(S.placing||(ppn<7&&S.flt!=="idea"))return out;
+  /* « Propositions » coupé = seulement le programme validé : les simples idées partent aussi (sinon celle qu'on vient
+     d'ajouter reste là). Sauf si on filtre exprès sur les idées, ou sans bouton (visiteur, hors voyage). */
+  if(!PROPS&&TK&&!VIS&&S.flt!=="idea")return out;
   DATA.ideas.forEach(i=>{if(i.la==null||i.prog||i.stop)return;const p=toS(i.la,i.lo);if(!inV(p))return;const sel=S.sel==="idea:"+i.id,b={x:p[0]-10,y:p[1]-10,w:20,h:20};
     if(!sel&&ppn<30&&boxes.some(q=>hit(q,b)))return;boxes.push(b);const r=sel?12:9.5,em=(ICAT[i.cat]||ICAT.autre)[0];
     out.push('<g class="mk" data-id="idea:'+i.id+'" tabindex="0" role="button" aria-label="'+esc("Idée : "+i.t)+'"><circle class="hc" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+9)+'"/>'+(sel?'<circle class="pulse" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+7)+'" style="stroke:'+PINK+'"/>':'')+'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" style="fill:'+PINK+';stroke:#fff;stroke-width:2"/><text x="'+p[0]+'" y="'+(p[1]+.5)+'" font-size="'+(r*1.05)+'" text-anchor="middle" dominant-baseline="central" stroke-width="0">'+em+'</text></g>');
@@ -506,6 +518,8 @@ function saveIdea(){const d=readIdea();if(!d.t){toast("Donne un nom à ton idée
   if(d.stop&&d.la==null){toast("Pour une escale, place-la précisément sur la carte");return}
   if(d.la==null){const s=BY[d.near];if(!s){toast("Choisis une escale ou place l'idée sur la carte");return}d.la=+(s.la+0.003).toFixed(5);d.lo=+(s.lo+0.004).toFixed(5)}
   needMe(()=>{const data={t:d.t,cat:d.cat,note:d.note,url:d.url,img:d.img,imgc:d.img?d.imgc||"":"",near:d.near,la:d.la,lo:d.lo,stop:d.stop,day:d.stop?d.day:""};
+    /* journal : le type et le jour seulement, jamais le texte ni le prénom */
+    if(window.DBG)DBG.log(d.id?"idée modifiée":"idée ajoutée","type:"+(d.stop||"simple idée"),"jour:"+(data.day||"-"));
     if(d.id)ST.set("ideas",d.id,data,true);else{data.by=ME;data.at=now();data.likes={[ME]:true};d.id=ST.add("ideas",data)}
     IDR=null;S.editing=false;toast(d.stop?"Merci ! À l'équipage de voter":"Merci ! L'idée est partagée");const id=d.id;setTimeout(()=>openIdea(id),150)})}
 function startIdeaPlacing(d){startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;ideaForm(d)})}
@@ -938,6 +952,7 @@ $("shB").addEventListener("change",e=>{const t=e.target;if(!RET||(t.id!=="retDay
   const i=DATA.ideas.find(x=>x.id===RET.idea);if(i)$("retB").innerHTML=retainBody(i)});
 function retainIdea(iid){const i=DATA.ideas.find(x=>x.id===iid);if(!i||!ISSK||!RET||RET.idea!==iid)return;
   const{id,day,old}=RET,o={...newStopOf(i),day},plan=planStop(id,o,day,old);
+  if(window.DBG)DBG.log("escale retenue au programme","type:"+o.type,"jour:"+day);
   ST.set("prog",id,o,true);for(const k in plan.prog)ST.set("prog",k,plan.prog[k],true);
   ST.set("days",day,plan.days[day],true);ST.upd("ideas",iid,{prog:id});RET=null;closeSheet();toast("Escale ajoutée au programme");
   setTimeout(()=>{if(BY[id])openSheet(id)},150)}
@@ -961,7 +976,7 @@ function toggleCheck(id,k){const o=BY[id];if(!o||!ISSK)return;const ok=o.cok||[]
 /* affichés pendant la préparation, masqués pendant la croisière ; le choix du bouton est retenu */
 let PROPS=LS.get("ion27:props")?LS.get("ion27:props")==="1":PHASE()!=="trip";
 function propBtn(){const b=$("propB");b.hidden=!TK||VIS;b.setAttribute("aria-pressed",PROPS);b.textContent="🗳 Propositions"+(PROPS?" ✓":"")}
-$("propB").onclick=()=>{PROPS=!PROPS;LS.set("ion27:props",PROPS?"1":"0");propBtn();draw()};
+$("propB").onclick=()=>{PROPS=!PROPS;if(window.DBG)DBG.log("propositions "+(PROPS?"affichées":"cachées"));LS.set("ion27:props",PROPS?"1":"0");propBtn();draw()};
 function pillSvg(x,y,t,bg){const w=tw(t,11.5)+14;return'<g pointer-events="none"><rect x="'+(x-w/2)+'" y="'+(y-10)+'" width="'+w+'" height="20" rx="10" style="fill:'+bg+';stroke:#fff;stroke-width:1.5"/><text x="'+x+'" y="'+(y+.5)+'" font-size="11.5" font-weight="800" text-anchor="middle" dominant-baseline="central" stroke-width="0" style="fill:#fff">'+esc(t)+'</text></g>'}
 const voteTxt=(n,m)=>[n?"👍 "+n:"",m?"👎 "+m:""].filter(Boolean).join("  ");
 /* shown : escales et activités réellement dessinées, pour ne pas poser de votes dans le vide */
