@@ -5,10 +5,18 @@
    Stratégie : index.html, config.js et sw.js en réseau d'abord (4 s max, sinon la copie en
    cache) ; le reste (photos, fb.js, icônes) en cache d'abord ; polices Google en cache à part. */
 const P="__PFX__",V=P+"__VER__",FILES=__FILES__,FRESH=["index.html","config.js","./","sw.js"];
-/* À l'installation, on contourne le cache HTTP du navigateur (GitHub Pages garde les fichiers 10 min). */
-self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(FILES.map(f=>fetch(new Request(f,{cache:"reload"})).then(res=>{if(!res.ok)throw new Error(f+" "+res.status);return c.put(f==="./"?"index.html":f,res)})))).then(()=>self.skipWaiting()))});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith(P)&&k!==V&&k!=="ion27-fonts").map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener("message",e=>{if(e.data==="skip")self.skipWaiting()});
+/* (Re)télécharge la copie hors ligne : tout (installation, « Forcer la mise à jour ») ou seulement ce qui
+   manque (à chaque ouverture). On écrit par-dessus sans rien vider d'abord : sans réseau, l'ancienne copie
+   reste. cache:"reload" contourne le cache HTTP du navigateur (GitHub Pages garde les fichiers 10 min). */
+const remplir=tout=>caches.open(V).then(c=>Promise.all(FILES.map(f=>{const k=f==="./"?"index.html":f;
+  return(tout?Promise.resolve():c.match(k)).then(m=>m||fetch(new Request(f,{cache:"reload"})).then(res=>{if(!res.ok)throw new Error(f+" "+res.status);return c.put(k,res)}))})));
+/* seulement les anciens caches de cette appli : ni ceux de la recette (ou de la vraie), ni les polices */
+const menage=()=>caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith(P)&&k!==V&&k!=="ion27-fonts").map(k=>caches.delete(k))));
+self.addEventListener("install",e=>{e.waitUntil(remplir(true).then(()=>self.skipWaiting()))});
+self.addEventListener("activate",e=>{e.waitUntil(menage().then(()=>self.clients.claim()))});
+self.addEventListener("message",e=>{if(e.data==="skip")self.skipWaiting();
+  if(e.data&&typeof e.data.remplir==="boolean"){const dire=ok=>{if(e.ports[0])e.ports[0].postMessage(ok)};
+    e.waitUntil(remplir(e.data.remplir).then(()=>e.data.remplir?menage():0).then(()=>dire(true),()=>dire(false)))}});
 self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;const u=new URL(r.url);
   if(u.hostname==="fonts.googleapis.com"||u.hostname==="fonts.gstatic.com"){e.respondWith(caches.open("ion27-fonts").then(c=>c.match(r).then(m=>m||fetch(r).then(res=>{c.put(r,res.clone());return res}))));return}
   if(u.origin!==location.origin)return;

@@ -16,7 +16,7 @@ Voir tous les onglets sur un téléphone, et lire le carnet comme un carnet, pho
 - La mise en production doit utiliser le `deploy.yml` qui copie `vendor/`, sinon l'installation hors ligne échoue.
 
 ## Tests
-- E20, E21, E22 ajoutés ; E15 et R1 adaptés.
+- E23, E24, E25 ajoutés ; E15 et R1 adaptés.
 - À essayer par François en recette avec une vraie photo de son téléphone.
 
 ## Bilan (après le push)
