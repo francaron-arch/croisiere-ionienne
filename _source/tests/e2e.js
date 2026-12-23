@@ -337,6 +337,13 @@ T('S11', 'Enregistrement raté : un message le dit', async () => {
   ok(/n'a pas été enregistré/.test(await txt(p, '#toast') || ''), 'aucun message d’échec');
   return p;
 });
+T('I5', 'Eau douce : 600 L partout, plus de 300 L ni de doute', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
+  const t = await p.evaluate(() => [...document.querySelectorAll('#infoP .ipane')].map(e => e.textContent).join(' ') + ' ' + JSON.stringify([...document.querySelectorAll('.specs')].map(e => e.textContent)));
+  ok(/emporte 600 L d'eau douce/.test(t) && /600 Leau douce/.test(t), 'capacité 600 L absente');
+  ok(!/300 (ou|L)|eau douce, à vérifier/.test(t), 'ancienne valeur encore affichée');
+  return p;
+});
 T('S3', 'Non-skipper : pas de bouton « Modifier », pas de formulaire d\'annonce', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await enter(p);
   await card(p); ok(!(await vis(p, '#shB [data-edit]')), 'bouton Modifier visible pour un équipier');

@@ -160,6 +160,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | Id | Vérifie | Type |
 | I3 | Urgences : numéros à appeler, « à vérifier », contacts repris des résas | auto |
 | I4 | Mon sac : coché, compté, retenu après rechargement | auto |
+| I5 | Eau douce : 600 L affichés (bateau et conseils), plus de 300 L ni de « à vérifier » | auto |
 |---|---|---|
 | X1 | Toucher la version : journal des versions (sans mention de recette en production), puis journal technique | auto |
 | X2 | Hors ligne après une première visite : accueil et programme s'affichent | auto |
@@ -190,3 +191,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.17.0 | Audit : carte sur petit écran, vols et eau « à confirmer », « Forcer la mise à jour » limité à son appli, vitrines non listables, journées enregistrables (S10, S11) ; tests unitaires et de bout en bout, B1, B3 et B4 sur émulateur, version en ligne essayée avec les nouvelles règles. |
 | 23/12/2026 | v1.18.0 | Position, urgences, mon sac, 👍, abri de la nuit, carnet : 28 tests unitaires, 44 tests auto, B1 et B3 sur émulateur ; vraie appli (1.14.3) essayée avec les nouvelles règles sur émulateur. |
 | 23/12/2026 | v1.20.0 | Escales proposées et votes : 34 tests unitaires, toute la suite de bout en bout au vert (dont E16 à E18). Règles Firestore inchangées. |
+| 23/12/2026 | v1.20.1 | Eau douce 600 L (confirmé par le skipper, I5 ajouté) : tests unitaires et de bout en bout au vert. |

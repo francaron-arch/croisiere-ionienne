@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.14.3
 
+## 1.20.1 · 23/12
+- Eau douce : le bateau emporte bien 600 L, les conseils sont à jour.
+
 ## 1.20.0 · 23/12
 - Propose une escale, vote 👍 ou 👎 : les propositions se voient sur la carte, avec un bouton pour les cacher.
 - Vote « à retirer » sur une escale. Le skipper décide, et une escale écartée peut être remise.
