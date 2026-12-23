@@ -19,6 +19,13 @@ log=open(R+'/CHANGELOG.md',encoding='utf-8').read()
 prodv=next((l.split(':',1)[1].strip() for l in log.split('\n') if l.startswith('Dans la vraie appli')),'')
 changes=log[log.index('\n## ')+1:]
 data='const LAND='+json.dumps(land,separators=(',',':'))+';const ROUTES='+json.dumps(routes,separators=(',',':'))+';const EUROPE='+json.dumps(eu,separators=(',',':'))+';const PHOTOS='+json.dumps(ph,separators=(',',':'))+';'
+# Contenu du voyage : chaque clé des fichiers _source/data/*.json devient une constante de l'appli.
+contenu={}
+for f in sorted(glob.glob(S+'/data/*.json')):
+    for k,v in json.load(open(f,encoding='utf-8')).items():
+        if k in contenu: sys.exit('Contenu en double : '+k+' ('+os.path.basename(f)+')')
+        contenu[k]=v
+contenu=''.join('const '+k+'='+json.dumps(v,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')+';\n' for k,v in contenu.items())
 A=[x for x in sys.argv[1:] if not x.startswith('--')];stamp=A[0] if A else (datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=1)).strftime('%d/%m %H:%M')
 REC=next((x.split('=',1)[1] for x in sys.argv if x.startswith('--recette=')),None)
 appv='v'+open(S+'/VERSION').read().strip()+(' recette' if REC else '')+' · '+stamp
@@ -28,7 +35,7 @@ if REC:
     T=T.replace('<head>','<head>\n<script>window.RECETTE=true;document.documentElement.classList.add("isRec");(()=>{const P="rec:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script>',1)
     T=T.replace('<title>','<title>Recette · ',1).replace('<meta name="theme-color" content="#0a3b58">','<meta name="theme-color" content="#ff7a00">',1)
 chg='window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';'+('window.PRODV='+json.dumps(prodv)+';' if REC else '')
-out=T.replace('/*DATA*/','window.APPV="'+appv+'";'+chg+data).replace('/*EXTCSS*/',open(S+'/ext.css',encoding='utf-8').read()).replace('/*EXTJS*/',open(S+'/core.js',encoding='utf-8').read()+'\n'+open(S+'/ext.js',encoding='utf-8').read())
+out=T.replace('/*DATA*/','window.APPV="'+appv+'";'+chg+data).replace('/*CONTENU*/',contenu).replace('/*EXTCSS*/',open(S+'/ext.css',encoding='utf-8').read()).replace('/*EXTJS*/',open(S+'/core.js',encoding='utf-8').read()+'\n'+open(S+'/ext.js',encoding='utf-8').read())
 open(D+'/index.html','w',encoding='utf-8').write(out)
 if '--fb' in sys.argv:
     import shutil;shutil.copy(S+'/fb-entry.js',BUILD+'/fb-entry.js')

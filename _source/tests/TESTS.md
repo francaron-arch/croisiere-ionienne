@@ -56,6 +56,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U32 | Insertion d'une escale : détour le plus court, jamais après la nuit | unit |
 | U33 | Propositions d'escale : type, jour, votes et « à vérifier » nettoyés | unit |
 | U34 | « À retirer » : compté à part du 👍, équipiers partis ignorés | unit |
+| U35 | Contenu du voyage (`_source/data/`) : identifiants uniques, étapes, trajets, photos et références existants | unit |
 
 ## Accueil
 

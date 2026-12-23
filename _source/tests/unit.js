@@ -255,3 +255,25 @@ test('U34 « à retirer » : compté à part du 👍, équipiers partis ignorés
   assert.deepEqual(plain(C.outWho(L, 'atokos', ['lea', 'paul'])), ['lea']);
   assert.deepEqual(plain(C.outWho(L, 'kioni', ['lea'])), []);
 });
+
+/* ---------- contenu du voyage (_source/data) ---------- */
+test('U35 contenu : identifiants uniques et toutes les références existent', () => {
+  const D = {};
+  for (const f of fs.readdirSync(path.join(__dirname, '..', 'data')).filter(f => f.endsWith('.json')))
+    Object.assign(D, JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', f), 'utf8')));
+  const spots = [...D.STOPS0, ...D.POIS0], ids = spots.map(o => o.id), known = new Set(ids);
+  assert.equal(known.size, ids.length, 'identifiant en double');
+  for (const o of spots) {
+    assert.ok(box.NAV_T.includes(o.type) || ['rando', 'visite', 'vue', 'resto'].includes(o.type), o.id + ' : type');
+    assert.ok(Number.isFinite(o.la) && Number.isFinite(o.lo), o.id + ' : position');
+    if (o.ph) assert.ok(D.PH[o.ph], o.id + ' : photo sans crédit');
+    if (o.near) assert.ok(known.has(o.near), o.id + ' : escale voisine inconnue');
+  }
+  for (const d of [...D.DAYS0, ...Object.values(D.LONGD)]) {
+    for (const x of [...d.stops, ...d.seq]) assert.ok(known.has(x), (d.id || d.t) + ' : étape inconnue ' + x);
+    for (const k of d.segs) assert.ok(D.SEGS[k], (d.id || d.t) + ' : trajet inconnu ' + k);
+    assert.ok(D.PH[d.ph], (d.id || d.t) + ' : photo');
+  }
+  for (const k of [...D.SLIDES]) assert.ok(D.PH[k], 'diaporama : ' + k);
+  for (const c of D.CHECKS) assert.ok(c.length === 4 && ['ok', 'warn', 'no'].includes(c[0]), 'vérification : ' + c[1]);
+});

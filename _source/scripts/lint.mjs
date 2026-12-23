@@ -21,6 +21,10 @@ const R = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BASE = join(R, '_source/scripts/eslint-baseline.json');
 const lines = f => readFileSync(join(R, f), 'utf8').split('\n').map((t, i) => ({f, n: i + 1, t}));
 
+/* contenu : les fichiers de données, transformés en constantes comme le fait build_repo.py */
+const contenu = () => readdirSync(join(R, '_source/data')).filter(f => f.endsWith('.json')).sort().flatMap(f =>
+  Object.entries(JSON.parse(readFileSync(join(R, '_source/data', f), 'utf8'))).map(([k, v]) => ({f: '_source/data/' + f, n: 1, t: 'const ' + k + '=' + JSON.stringify(v) + ';'})));
+
 /* assemble : un morceau par <script> en ligne de app.html, avec EXTJS remplacé par core.js puis ext.js */
 function assemble() {
   const out = []; let cur = null;
@@ -28,7 +32,8 @@ function assemble() {
     if (l.t.trim() === '<script>') cur = [];
     else if (l.t.trim() === '</script>' && cur) { out.push(cur); cur = null; }
     else if (cur) {
-      if (l.t.trim() === '/*EXTJS*/') cur.push(...lines('_source/core.js'), ...lines('_source/ext.js'));
+      if (l.t.trim() === '/*CONTENU*/') cur.push(...contenu());
+      else if (l.t.trim() === '/*EXTJS*/') cur.push(...lines('_source/core.js'), ...lines('_source/ext.js'));
       else cur.push(l);
     }
   }

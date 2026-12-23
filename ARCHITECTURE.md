@@ -73,7 +73,8 @@ Les règles Firebase ont leurs propres tests, sur un faux Firebase : ce qui doit
 
 | Fichier | Rôle |
 |---|---|
-| `_source/app.html` | écrans, carte, fiches, programme d'origine |
+| `_source/app.html` | écrans, carte, fiches |
+| `_source/data/` | contenu du voyage : programme, escales, activités, vérifications, crédits photos, liens |
 | `_source/ext.js`, `ext.css` | équipage et mode skipper |
 | `_source/core.js` | calculs (caisse) et nettoyage des données reçues |
 | `_source/fb-entry.js` | branchement à Firebase |
