@@ -5,6 +5,7 @@ Appli web installable (PWA) de la croisière en catamaran Lagoon 39, Lefkada, 21
 ## Structure
 
 - `ARCHITECTURE.md` : architecture fonctionnelle, solution et technique (un schéma par niveau), pour un lecteur non développeur (dépôt public : ni clé, ni code, ni prénom, ni e-mail).
+- `SPECS.md` : comment marche chaque fonction (droits, règles, prod ou recette), pour un lecteur non développeur. Mêmes précautions qu'`ARCHITECTURE.md` (dépôt public).
 - `_source/app.html` : gabarit de l'appli (HTML, CSS de base, carte, fiches, données des escales `STOPS0`, `POIS0`, `DAYS0`).
 - `_source/core.js` : fonctions pures (filtrage de sécurité des données reçues, caisse, annonces non lues, bonjour, grec → latin), sans DOM ni Firebase, testées par `_source/tests/unit.js`. Injecté juste avant `ext.js`.
 - `_source/ext.js` et `_source/ext.css` : espace équipage, mode skipper, idées, météo, lien visiteur, résas, annonces. Ce code est injecté dans `app.html` à la place de `/*EXTJS*/` et `/*EXTCSS*/`, à l'intérieur de la même fonction.
@@ -34,17 +35,20 @@ python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 - **Évolution** (nouvelle fonction, refonte) : d'abord un plan court dans `_source/plans/` (modèle dans `_source/plans/README.md`) : but, ce qui change, ce qui pourrait casser, tests. Le montrer à François avant de coder si le changement est gros. Compléter le bilan après le push.
 - **Petit correctif** : pas de plan, mais tests et doc à jour.
 - François n'a rien à faire dans GitHub : tout passe par le fil du projet.
+- **Chaque demande a son ticket** dans le dépôt privé `francaron-arch/croisiere-ionienne-suivi` (issues). Étapes : Idées → À faire → En cours → En recette, à valider → En prod. Le créer à la demande, le faire avancer au fil du travail ; chaque ticket dit le but en une ligne, la priorité et ce qui est attendu de François. Vérifier qu'un dépôt est privé avant d'y écrire. Ici (dépôt public), ne citer d'un ticket que son numéro.
+- **Chaque évolution met à jour la spec concernée** dans `SPECS.md` (date, versions, ✅ ou 🧪).
+- **Rien ne part en production sans l'accord de François dans le chat** (voir « Déploiement »).
 
 ## Doc qui suit le code (obligatoire)
 
-Avant toute évolution, relire ce fichier et `_source/tests/TESTS.md`. Après, les mettre à jour dans le même push. Trois garde-fous le vérifient avec `_source/scripts/check_docs.py` :
+Avant toute évolution, relire ce fichier, `SPECS.md` et `_source/tests/TESTS.md`. Après, les mettre à jour dans le même push (`check_docs.py` ne vérifie pas `SPECS.md`). Trois garde-fous le vérifient avec `_source/scripts/check_docs.py` :
 - `build_repo.py` affiche un avertissement si la doc est en retard ;
 - le hook Claude Code `.claude/settings.json` **bloque tout push direct sur `main`**, et bloque tout push sur `livraison` si la section « Fonctions » n'est pas à la version mineure de `_source/VERSION`, si un test auto manque au catalogue, si l'historique des tests n'a pas de ligne pour la version, si le code change sans version augmentée ni `index.html` reconstruit, ou si la version mineure change sans plan dans `_source/plans/` ;
 - GitHub Actions (`.github/workflows/checks.yml`) relance ce contrôle et toute la suite de tests ; sur `livraison`, un échec bloque la mise en ligne.
 
 Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (et « integration » pour livraison) (`gh api repos/francaron-arch/croisiere-ionienne/commits/<sha>/check-runs`, environ 3 min), et corriger tout de suite si c'est rouge. François ne surveille pas GitHub. Ne jamais masquer ni désactiver un échec pour éviter ses mails.
 
-`ARCHITECTURE.md` se met aussi à jour à chaque évolution, dans le même push : date et version en tête, schémas, et ce qui passe de « prévu » (⏳) à « en essai » (🧪) puis « en service » (✅). Ce point n'est pas vérifié par `check_docs.py`.
+`ARCHITECTURE.md` se met aussi à jour à chaque évolution, dans le même push : date et version en tête, schémas, et ce qui passe de « prévu » (⏳) à « en essai » (🧪) puis « en service » (✅). Ce point n'est pas vérifié par `check_docs.py`. Les schémas sont huit planches détaillées (`docs/archi/`, PNG et SVG), au niveau d'un dossier d'architecture (ne pas les simplifier) : modifier `_source/scripts/archi/planches.js` (contenu) ou `lib.js` (dessin), lancer `node _source/scripts/archi/render.js`, regarder chaque image avant d'envoyer. Pas de bloc Mermaid (non dessiné sur le téléphone de François).
 
 ## Règles de code (sans qu'on ait à les redemander)
 
@@ -72,6 +76,7 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 - Il rejoue tous les tests, publie les fichiers du commit tels quels, vérifie le site en ligne et pose une étiquette `prod/…`. Retour arrière : relancer avec le commit de l'étiquette précédente (sur sa demande aussi).
 - `main` porte le code, `livraison` sert à l'y faire entrer après les tests ; aucun push ne publie. Tant que le réglage Pages n'est pas passé sur « GitHub Actions », `checks.yml` refuse d'y faire entrer les fichiers de l'appli.
 - **Recette** : dépôt public à part, `francaron-arch/croisiere-ionienne-recette`, publié par Pages (branche `main`) à `https://francaron-arch.github.io/croisiere-ionienne-recette/`. Il est hors du dossier de la vraie appli, sinon Chrome sur Android refuse de l'installer (périmètres imbriqués). Pour publier : cloner ce dépôt à côté, `python3 _source/scripts/build_repo.py --recette=../croisiere-ionienne-recette`, commit, `git push`. Pousser aussi le code sur la branche `recette` (`git push -f origin HEAD:recette`) : les tests y tournent, et la mise en production n'accepte qu'un commit de cette branche. Fichiers du dépôt recette : générés, ne pas les modifier à la main.
+- Réglage GitHub Pages : source « GitHub Actions » (fait par François le 23/12).
 - Après `livraison`, `main` contient un commit de fusion du robot : faire `git pull --rebase origin main` avant de repartir.
 - La recette se reconnaît (bandeau orange, nom « Recette »), a ses données sous `trips/rec_<clé>` dans Firebase, son localStorage préfixé `rec:`, sa propre session Firebase (appli nommée « recette »), son service worker et ses caches (`ion27rec-`), son manifeste et son icône orange « RECETTE » (`_source/icons-recette/`). Elle ne publie pas la vitrine visiteur. Ouverte sans invitation, elle crée un voyage d'essai propre à l'appareil (`essai-…`), sur lequel la connexion Google rend skipper.
 - Le service worker reprend la nouvelle version à la réouverture de l'appli.
