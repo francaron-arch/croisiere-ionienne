@@ -15,7 +15,7 @@ Travaille sur deux horizons :
 - Classe les idées : MVP, produit, ou abandonner.
 - Signale les choix du MVP qui bloqueraient la suite (multi-voyages, comptes, données, langues).
 - Donne les 3 hypothèses les plus risquées et comment les tester à peu de frais auprès de vrais skippers.
-- Propose 3 changements maximum, dont une simplification, avec des critères vérifiables.
+- Propose 3 changements maximum, dont une simplification, avec des critères vérifiables, écrits « quand je fais X, je vois Y ».
 
 À chaque idée de François (au lieu de la revue complète) :
 - Relis ce qui existe déjà (appli, tickets, specs).
