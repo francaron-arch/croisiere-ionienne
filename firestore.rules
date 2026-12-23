@@ -71,7 +71,8 @@ service cloud.firestore {
           && skOf(myk());
       }
       function mine() { return resource.data.get('kh', null) == null || resource.data.kh == mykh(); }
-      allow read: if true;
+      // « get » (lire une vitrine dont on a le lien) et pas « read », qui permettrait aussi de les lister.
+      allow get: if true;
       allow create: if isSk() && request.resource.data.kh == mykh();
       allow update: if isSk() && mine() && request.resource.data.kh == mykh();
       allow delete: if isSk() && mine();

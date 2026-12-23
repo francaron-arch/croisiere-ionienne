@@ -17,13 +17,16 @@ export async function makeFire(cfg,K,emu,name){
   if(!auth.currentUser)await withTimeout(signInAnonymously(auth),15000);
   const uid=auth.currentUser.uid,base="trips/"+K;
   const col=c=>collection(db,base+"/"+c),dref=(c,id)=>doc(db,base+"/"+c+"/"+id);
-  const bg=p=>p.catch(e=>console.warn("write",e));
+  /* Toute écriture ratée est signalée à l'appli (S.onError) : refus du serveur (après coup) comme
+     donnée refusée tout de suite par la bibliothèque (elle lève alors une erreur sans attendre). */
+  const fail=e=>{console.warn("write",e);if(S.onError)S.onError(e)};
+  const bg=f=>{try{f().catch(fail)}catch(e){fail(e)}};
   const S={uid,mode:"fire",
     sub(c,cb,err){return onSnapshot(col(c),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({id:d.id,...d.data()})),{pending:s.metadata.hasPendingWrites,cache:s.metadata.fromCache}),err)},
-    set(c,id,v,merge){bg(setDoc(dref(c,id),v,{merge:!!merge}))},
-    add(c,v){const r=doc(col(c));bg(setDoc(r,v));return r.id},
-    upd(c,id,p){bg(updateDoc(dref(c,id),p))},
-    del(c,id){bg(deleteDoc(dref(c,id)))},
+    set(c,id,v,merge){bg(()=>setDoc(dref(c,id),v,{merge:!!merge}))},
+    add(c,v){const r=doc(col(c));bg(()=>setDoc(r,v));return r.id},
+    upd(c,id,p){bg(()=>updateDoc(dref(c,id),p))},
+    del(c,id){bg(()=>deleteDoc(dref(c,id)))},
     async createKey(code){try{await withTimeout(setDoc(dref("meta","skkey"),{code}),10000);return true}catch(e){return false}},
     async addDevice(code){await withTimeout(setDoc(dref("skdev",uid),{code}),10000);return true},
     async isDevice(){try{const s=await getDoc(dref("skdev",uid));return s.exists()}catch(_){return false}},

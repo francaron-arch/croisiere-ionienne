@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,fsProblem,packDay})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -178,4 +178,11 @@ test('U23 journal : une ligne par voyage (équipiers, éléments, dernier ajout)
   assert.equal(L[0], '  voyage 1 : 1 équipiers, 1 éléments, dernier ajout 2026-12-23');
   assert.match(L[1], /inconnu$/);
   assert.ok(!/cle|Paul|secret/.test(L.join()));
+});
+test('U25 journées : forme enregistrée sans tableaux imbriqués, relue à l’identique', () => {
+  assert.equal(C.fsProblem({ tl: [['a', 'b']] }), 'tableau dans un tableau');
+  assert.ok(C.fsProblem({ a: undefined })); assert.equal(C.fsProblem({ a: [{ h: '1' }], b: null }), '');
+  const d = C.packDay({ t: 'Lundi', tl: [['09:00', 'Départ']], seq: ['kioni'] });
+  assert.equal(C.fsProblem(d), ''); assert.ok(!('tl' in d));
+  assert.deepEqual(plain(C.cleanDays({ lun: d })), { lun: { t: 'Lundi', tl: [['09:00', 'Départ']], seq: ['kioni'] } });
 });

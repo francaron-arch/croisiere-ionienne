@@ -317,6 +317,26 @@ T('S2', 'Skipper : modifier une fiche et l\'enregistrer', async () => {
   ok(/Bon plan test/.test(await txt(p, '#shB')), 'modification non visible dans la fiche');
   return p;
 });
+T('S10', 'Skipper : modifier le déroulé d’une journée, enregistré sous une forme acceptée par Firebase', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await enter(p);
+  await p.click('#dayBar [data-d="lun"]'); await sleep(900);
+  await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500);
+  await p.$eval('#dayF [data-tl="0"][data-c="1"]', e => { e.value = 'Départ test'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+  await p.$eval('#dayF', f => f.requestSubmit()); await sleep(800);
+  const d = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).days.lun);
+  ok(d && d.horaires && d.horaires[0].x === 'Départ test' && !d.tl, 'journée mal enregistrée : ' + JSON.stringify(d));
+  await p.reload({ waitUntil: 'load' }); await sleep(1500); await enter(p);
+  await p.click('#dayBar [data-d="lun"]'); await sleep(900);
+  ok(/Départ test/.test(await txt(p, '#cards')), 'déroulé modifié absent après rechargement');
+  return p;
+});
+T('S11', 'Enregistrement raté : un message le dit', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p, 'bring');
+  await p.evaluate(() => { const s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (String(k).startsWith('ion27db:')) throw new Error('plein'); return s.call(this, k, v); }; });
+  await p.type('#crB form[data-f="bring"] [name="t"]', 'Objet perdu'); await p.click('#crB form[data-f="bring"] .btn'); await sleep(400);
+  ok(/n'a pas été enregistré/.test(await txt(p, '#toast') || ''), 'aucun message d’échec');
+  return p;
+});
 T('S3', 'Non-skipper : pas de bouton « Modifier », pas de formulaire d\'annonce', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await enter(p);
   await card(p); ok(!(await vis(p, '#shB [data-edit]')), 'bouton Modifier visible pour un équipier');
@@ -469,6 +489,34 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     const cs = await p.evaluate(() => caches.keys()); ok(cs.some(k => k.startsWith('ion27rec-')) && cs.some(k => k.startsWith('ion27-') && k !== 'ion27-fonts'), 'un des caches a été supprimé : ' + cs.join(', '));
     p.errs = p.errs.filter(e => !/Failed to load|net::/i.test(e));
   } finally { srv.kill(); fs.rmSync(dir, { recursive: true, force: true }); }
+  return p;
+});
+
+T('P7', 'Carte : sur un petit écran, toute la semaine est visible au-dessus des cartes', async () => {
+  let p;
+  for (const [width, height] of [[375, 553], [390, 660]]) {
+    if (p) await p.ctx.close();
+    p = await page({ width, height, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await enter(p); await sleep(1500);
+    const out = await p.evaluate(() => {
+      const top = document.getElementById('map').getBoundingClientRect().top, bottom = document.getElementById('dock').getBoundingClientRect().top; let n = 0;
+      document.querySelectorAll('#rtG .seg .ln').forEach(e => { const k = e.parentNode.dataset.s; if (k === 'sam1' || k[0] === 'L') return;
+        const L = e.getTotalLength(), m = e.getScreenCTM(); for (let i = 0; i <= 20; i++) { const q = e.getPointAtLength(L * i / 20).matrixTransform(m); if (q.x < 0 || q.x > innerWidth || q.y < top || q.y > bottom) n++; } });
+      return n;
+    });
+    ok(out === 0, width + '×' + height + ' : ' + out + ' points du parcours hors champ');
+  }
+  return p;
+});
+T('X7', '« Forcer la mise à jour » ne vide que les copies hors ligne de cette appli', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.evaluate(async () => { await navigator.serviceWorker.ready; for (const k of ['ion27rec-autre', 'ion27-fonts', 'ion27-vieux']) await (await caches.open(k)).put('x', new Response('x')); });
+  await p.click('#spVer'); await sleep(400);
+  await p.evaluate(() => [...document.querySelectorAll('#chgBox button')].find(b => /technique/.test(b.textContent)).click()); await sleep(400);
+  await Promise.all([p.waitForNavigation({ waitUntil: 'load' }), p.click('[data-d="upd"]')]);
+  const cs = await p.evaluate(() => caches.keys());
+  ok(cs.includes('ion27rec-autre'), 'cache de la recette effacé : ' + cs.join(', '));
+  ok(cs.includes('ion27-fonts'), 'cache des polices effacé : ' + cs.join(', '));
+  ok(!cs.includes('ion27-vieux'), 'ancien cache de l’appli gardé : ' + cs.join(', '));
   return p;
 });
 

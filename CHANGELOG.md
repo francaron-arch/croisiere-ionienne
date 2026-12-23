@@ -4,6 +4,13 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.14.3
 
+## 1.17.0 · 23/12
+- La carte de la semaine tient entière à l'écran, même sur un petit téléphone.
+- Les vols et la réserve d'eau douce sont marqués « à confirmer » : rien n'est encore vérifié pour 2027.
+- « Forcer la mise à jour » ne touche plus à l'autre version de l'appli (essai ou équipage).
+- Les pages visiteur sont mieux protégées.
+- Le skipper peut enregistrer les changements d'une journée (cela échouait), et un message prévient quand un enregistrement rate.
+
 ## 1.16.0 · 23/12
 - Journal des versions : touche le numéro de version pour voir ce qui a changé.
 

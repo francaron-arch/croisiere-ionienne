@@ -32,10 +32,22 @@ function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
     if(q.lvl&&!["Facile","Moyen","Sportif"].includes(q.lvl))q.lvl="";
     out[id]=q}
   return out}
+/* Firestore refuse un tableau dans un tableau, et la valeur undefined. Renvoie ce qui cloche, ou "" :
+   le mode démo s'en sert pour refuser ce que la vraie base refuserait. */
+function fsProblem(v,inArr){
+  if(v===undefined)return"valeur absente (undefined)";
+  if(Array.isArray(v)){if(inArr)return"tableau dans un tableau";for(const x of v){const e=fsProblem(x,true);if(e)return e}return""}
+  if(v&&typeof v==="object")for(const k in v){const e=fsProblem(v[k],false);if(e)return e}
+  return""}
+/* Journée telle qu'on l'enregistre : les horaires [[heure, quoi]] de l'appli deviennent horaires:[{h,x}].
+   Nom de champ nouveau exprès : un téléphone resté sur une ancienne version l'ignore et garde le
+   déroulé d'origine, au lieu d'en afficher un vide. */
+function packDay(d){const{tl,...r}=d||{};if(tl)r.horaires=tl.map(([h,x])=>({h:String(h),x:String(x)}));return r}
 function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
   for(const id in src){const d=src[id];if(!okId(id)||!d||typeof d!=="object")continue;const q={};
     if(typeof d.t==="string")q.t=d.t;
-    if(Array.isArray(d.tl))q.tl=d.tl.filter(r=>Array.isArray(r)).map(r=>[String(r[0]==null?"":r[0]),String(r[1]==null?"":r[1])]);
+    const s=v=>String(v==null?"":v),h=Array.isArray(d.horaires)?d.horaires:d.tl; /* tl : ancienne forme du mode démo */
+    if(Array.isArray(h))q.tl=h.filter(r=>r&&typeof r==="object").map(r=>Array.isArray(r)?[s(r[0]),s(r[1])]:[s(r.h),s(r.x)]);
     if(Array.isArray(d.seq))q.seq=d.seq.filter(okId);
     out[id]=q}
   return out}
