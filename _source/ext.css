@@ -207,8 +207,14 @@
 #gpsBox{position:absolute;left:10px;right:64px;top:104px;z-index:4;background:var(--bg);color:var(--ink);border:2px solid #1a73e8;border-radius:14px;padding:8px 11px;box-shadow:var(--sh);font-size:14px;line-height:1.3}
 #gpsBox[hidden]{display:none}#gpsBox b{display:block}#gpsBox span{font-size:12.5px;color:var(--muted)}
 .envy{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 12px}
-.envy .btn{min-height:44px}.envy span{font-size:13px;color:var(--muted)}
-.envyT{position:absolute;left:10px;top:44px;background:#fff;color:#0c2333;border-radius:12px;padding:3px 9px;font-weight:900;font-size:13px}
+.envy .btn{min-height:44px}.envy>span{font-size:13px;color:var(--muted)}
+.envyT{position:absolute;left:10px;top:44px;z-index:1}
+/* bloc de vote 👍 👎, le même partout */
+.votes{display:flex;gap:8px;flex:none}
+.vt{min-height:44px;min-width:52px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:22px;padding:0 14px;font-weight:800;cursor:pointer;white-space:nowrap}
+.vt.up.on{background:#1f7a50;border-color:#1f7a50;color:#fff}.vt.dn.on{background:#c62f3b;border-color:#c62f3b;color:#fff}
+.votes.sm{gap:6px}.votes.sm .vt{min-height:40px;min-width:48px;padding:0 10px}
+.isVis .votes{display:none}
 .urg,.sac{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 .urg li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);border-radius:14px;padding:6px 8px 6px 13px;font-size:14.5px}
 .urg em{font-style:normal;font-size:12px;font-weight:800;color:light-dark(#8a4b00,#f2b35a)}
@@ -226,7 +232,6 @@
 /* ---------- escales proposées et votes (v1.20) ---------- */
 #propB{min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;box-shadow:var(--sh);padding:0 14px;font-weight:800;cursor:pointer}
 #propB[hidden]{display:none}#propB[aria-pressed=true]{background:#e0457b;border-color:#e0457b;color:#fff}
-.like.no.on{background:#c62f3b;border-color:#c62f3b}.like.no{margin-left:6px}
 .outr{display:flex;flex-wrap:wrap;align-items:center;gap:10px;flex-basis:100%}
 .tagout{font-weight:800;color:#c62f3b}
 .alr{flex:none;margin:4px 0;font-weight:800;font-size:13.5px;color:light-dark(#a3430b,#ffb37a)}.alr.s{color:var(--muted)}

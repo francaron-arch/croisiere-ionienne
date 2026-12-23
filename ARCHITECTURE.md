@@ -1,6 +1,6 @@
 # Architecture de l'appli
 
-État au **23/12/2026**. Version de l'équipage : **v1.14**. Version en recette : **v1.20** 🧪.
+État au **23/12/2026**. Version de l'équipage : **v1.14**. Version en recette : **v1.20.2** 🧪.
 
 Le détail de chaque fonction est dans [SPECS.md](SPECS.md).
 

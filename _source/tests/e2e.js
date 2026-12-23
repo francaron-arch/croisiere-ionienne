@@ -545,11 +545,11 @@ T('E14', '👍 sur le programme : depuis la fiche, compté, retiré, absent chez
   const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, envies: { paul: { s: ['skorpios'] } } } }); await enter(p);
   await p.click('#dayBar .dseg:nth-child(3)'); await sleep(700); await card(p);
   ok(/· 1/.test(await txt(p, '#envyB')) && /Paul/.test(await txt(p, '#envyB')), 'avant : ' + await txt(p, '#envyB'));
-  await p.click('#envyB [data-envy]'); await sleep(500);
+  await p.click('#envyB [data-vote="s"]'); await sleep(500);
   ok(/· 2/.test(await txt(p, '#envyB')) && /Léa/.test(await txt(p, '#envyB')), 'après : ' + await txt(p, '#envyB'));
   await shot(p, 'E14-envie');
   ok(/👍 2/.test(await p.$eval('#cards', e => e.textContent)), 'pastille absente de la carte');
-  await p.click('#envyB [data-envy]'); await sleep(500);
+  await p.click('#envyB [data-vote="s"]'); await sleep(500);
   ok(/· 1/.test(await txt(p, '#envyB')), 'non retiré');
   await open(p, { hash: 'v=vis123' }); await p.$eval('#whoM', e => e.classList.remove('on')); await enter(p); await card(p);
   ok(!(await has(p, '#envyB')), 'un visiteur voit les 👍');
@@ -648,14 +648,14 @@ T('E17', 'Escale retenue par le skipper : programme, trajets, milles, « à vér
 });
 T('E18', 'Voter pour enlever une escale ; le skipper la retire puis la remet', async () => {
   const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, envies: { lea: { s: [], r: ['atokos'] } } } }); await enter(p);
-  ok(/1 à retirer/.test(await txt(p, '#ov')), 'vote absent de la carte');
+  ok(/👎 1/.test(await txt(p, '#ov')), 'vote absent de la carte');
   await p.click('#dayBar .dseg:nth-child(5)'); await sleep(900);
   const i = await p.$$eval('#cards .card', l => l.findIndex(c => c.getAttribute('aria-label') === 'Atokos, One House Bay'));
   await (await p.$$('#cards .card'))[i].$eval('.more', e => e.click()); await sleep(900);
-  await p.$eval('#envyB [data-outv]', e => e.click()); await sleep(500);
-  ok(/À retirer · 2/.test(await txt(p, '#envyB')), await txt(p, '#envyB'));
-  await p.$eval('#envyB [data-envy]', e => e.click()); await sleep(500);
-  let db = await DB(p); ok(db.envies.fran.s.includes('atokos') && !db.envies.fran.r.includes('atokos'), '👍 et « à retirer » non exclusifs');
+  await p.$eval('#envyB [data-vote="r"]', e => e.click()); await sleep(500);
+  ok(/Pas pour moi · 2/.test(await txt(p, '#envyB')), await txt(p, '#envyB'));
+  await p.$eval('#envyB [data-vote="s"]', e => e.click()); await sleep(500);
+  let db = await DB(p); ok(db.envies.fran.s.includes('atokos') && !db.envies.fran.r.includes('atokos'), '👍 et 👎 non exclusifs');
   await shot(p, 'E18-fiche');
   await p.$eval('#envyB [data-rm]', e => e.click()); await sleep(800);
   db = await DB(p); ok(db.days.mar.seq && !db.days.mar.seq.includes('atokos'), 'toujours au programme');
@@ -664,6 +664,34 @@ T('E18', 'Voter pour enlever une escale ; le skipper la retire puis la remet', a
   await p.$eval('#crB [data-a="restore"]', e => e.click()); await sleep(800);
   ok((await DB(p)).days.mar.seq.includes('atokos'), 'non remise');
   return p;
+});
+
+/* un bouton « présent » peut être écrasé ou recouvert : on vérifie qu'on peut vraiment le toucher */
+const touchable = (p, sel) => p.$eval(sel, e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.width >= 36 && r.height >= 36 && !!h && (h === e || e.contains(h)); }).catch(() => false);
+T('E19', 'Votes 👍 👎 visibles et touchables sur petit écran : escale, activité, proposition, carte du programme', async () => {
+  for (const sk of [false, true]) {
+    const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { sk, me: 'lea', db: { crew: CREW, ideas: { s1: PROP } } }); await enter(p);
+    const who = sk ? 'skipper' : 'équipier';
+    await p.click('#dayBar .dseg:nth-child(3)'); await sleep(900);
+    for (const name of ['Skorpios', 'Coucher de soleil à Katomeri']) {
+      const card = '#cards .card[aria-label="' + name + '"]';
+      await p.$eval(card, e => e.scrollIntoView({ inline: 'center', block: 'nearest' })); await sleep(700);
+      for (const v of ['s', 'r']) ok(await p.$eval(card + ' [data-vote="' + v + '"]', e => { const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.height >= 36 && !!h && e.contains(h); }), who + ' : vote caché sur la carte ' + name);
+      await p.click(card + ' [data-vote="r"]'); await sleep(500);
+      ok(!(await cls(p, '#sheet', 'on')), 'voter sur la carte ouvre la fiche');
+      await p.$eval(card + ' .more', e => e.click()); await sleep(900);
+      for (const v of ['s', 'r']) ok(await touchable(p, '#envyB [data-vote="' + v + '"]'), who + ' : vote caché sur la fiche ' + name);
+      ok(/Pas pour moi · 1/.test(await txt(p, '#envyB')), 'vote de la carte non repris : ' + await txt(p, '#envyB'));
+      await p.click('#envyB [data-vote="r"]'); await sleep(500);
+      ok(!/Pas pour moi · /.test(await txt(p, '#envyB')), 'un second toucher n\'annule pas');
+      await p.click('#shX'); await sleep(500);
+    }
+    await crew(p, 'ideas');
+    for (const a of ['like', 'nope']) ok(await touchable(p, '#crB [data-a="' + a + '"]'), who + ' : vote caché dans la liste des idées');
+    await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+    for (const a of ['like', 'nope']) ok(await touchable(p, '#shB [data-a="' + a + '"]'), who + ' : vote caché sur la proposition');
+    if (!sk) await p.ctx.close(); else return p;
+  }
 });
 
 /* ---------- exécution ---------- */

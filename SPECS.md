@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.20.0**
+État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.20.2**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -315,7 +315,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ### Proposer et voter
 - Dans « Idées », « ⚓ Proposer une escale » : un nom, un point sur la carte, un type (nuit au mouillage, port de 2 à 3 h, bain) et un jour souhaité.
-- Chacun vote 👍 pour ou 👎 contre, un seul des deux.
+- Chacun vote 👍 ou 👎.
 - La proposition est sur la carte : rond rose en pointillés avec « ? », votes en dessous.
 - Le bouton « Propositions » les affiche ou les cache. Affichées par défaut pendant la préparation, cachées pendant la croisière.
 - Les visiteurs ne voient ni les propositions ni les votes.
@@ -326,8 +326,13 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Une escale de port ou de bain se glisse là où le détour est le plus court, avant la nuit.
 - L'escale porte « À vérifier » tant que le skipper n'a pas coché : fond et tenue, abri du vent, profondeur (1,21 m de tirant d'eau), place pour 6,79 m de large.
 
+### 👍 et 👎 (1.20.2)
+- Le même bloc partout : cartes du programme, fiches d'escale et d'activité, idées et propositions.
+- Toucher l'un remplace l'autre, le retoucher annule.
+- Sur la carte : « 👍 n 👎 n » sous les repères qui ont des votes, tant que « Propositions » est affiché.
+- Les votes « à retirer » déjà enregistrés comptent comme des 👎.
+
 ### Enlever une escale
-- Sur la fiche d'une escale : « ✕ À retirer », à la place du 👍. Le nombre s'affiche en rouge sur la carte.
 - Le skipper « Retire du programme » : l'escale quitte les journées et la carte. Rien n'est effacé.
 - Elle est listée dans « Idées », « Escales écartées », avec « Remettre ».
 - La base ne peut pas être retirée. Les options longues de jeudi et vendredi ne se modifient pas.

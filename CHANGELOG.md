@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.14.3
 
+## 1.20.2 · 23/12
+- 👍 et 👎 côte à côte partout (cartes du programme, fiches, idées), avec leurs compteurs, visibles aussi sur la carte. Le 👎 remplace « À retirer ».
+
 ## 1.20.1 · 23/12
 - Eau douce : le bateau emporte bien 600 L, les conseils sont à jour.
 

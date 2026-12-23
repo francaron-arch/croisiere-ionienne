@@ -165,7 +165,7 @@ PLANCHES.push(() => {
     ['news', 't, by, at', 'équipage', 'skipper'],
     ['prog / {spot}', 'seulement les champs modifiés d\'une fiche : nom, textes, position, type, supprimé', 'équipage', 'skipper'],
     ['days / {journée}', 't (titre), tl (horaires), seq (ordre des étapes)', 'équipage', 'skipper'],
-    ['envies / {équipier}', 's : ce qui tente ; r : escales à retirer (recette, v1.18 et v1.20)', 'équipage', 'équipage'],
+    ['envies / {équipier}', 's : ce qui tente ; r : ce qui ne tente pas (recette, v1.18 et v1.20)', 'équipage', 'équipage'],
     ['carnetp', 'propositions pour le carnet : day, text, img, by, at (recette, v1.18)', 'équipage', 'équipage'],
     ['carnet', 'carnet de bord publié : day, text, img, by, at (recette, v1.18)', 'équipage', 'skipper'],
     ['meta / skkey', 'code skipper (ancien mode)', 'personne', 'créé une fois'],
