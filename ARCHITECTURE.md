@@ -139,7 +139,7 @@ Le programme d'origine (escales, journées, carte) est dans le code. La base ne 
 ### La chaîne de mise en ligne ✅
 
 1. Le code est dans `_source/`. Un script fabrique `index.html`, `fb.js` et `sw.js`, qu'on ne modifie pas à la main.
-2. Une évolution passe d'abord en **recette**, puis attend le feu vert du skipper. Un petit correctif va directement en livraison.
+2. Tout changement de l'appli, même un petit correctif, passe d'abord en **recette**. La vraie appli ne change que si le skipper le demande, et la chaîne bloque le reste. La doc, les tests et la sauvegarde passent sans cet accord.
 3. La **livraison** déclenche les contrôles : documentation à jour, ESLint (erreurs de code), tests unitaires, test de sauvegarde sur un faux Firebase, tests dans un navigateur.
 4. Tout est vert : publication. Sinon rien n'est publié.
 5. CodeQL cherche à part des failles de sécurité. Il n'empêche pas la publication.
