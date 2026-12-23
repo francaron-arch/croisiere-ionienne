@@ -245,7 +245,7 @@ PLANCHES.push(() => {
   const cols = [['En recette', 'essayable, attend un accord', C.rec, false], ['En cours', 'en développement, pas encore en recette', C.wip, false], ['À décider', 'plan présenté, attend une réponse', C.sk, true]];
   const items = [
     [['Connexion Google du skipper', 'v1.15. Remplace le lien à code.'], ['Journal des versions', 'v1.16. Visible en touchant le numéro de version.']],
-    [['Corrections (v1.17)', 'Forcer la mise à jour, carte sur petit écran, textes, enregistrement d\'une journée par le skipper (en échec aujourd\'hui).'], ['Idées de l\'audit (v1.18)', 'Position GPS, urgences et contacts, 👍 sur le programme, mon sac, abri selon le vent, carnet de bord.']],
+    [['Corrections (v1.17)', 'Forcer la mise à jour, carte sur petit écran, textes, enregistrement d\'une journée par le skipper (en échec aujourd\'hui).'], ['Idées de l\'audit (v1.18)', 'Position GPS, urgences et contacts, 👍 sur le programme, mon sac, abri selon le vent, carnet de bord.'], ['Proposer et voter les escales', 'En 3 étapes : propositions et votes sur la carte.']],
     [['Sécurité à bord et VHF', 'Fiches «\u00a0que\u00a0faire\u00a0», bases VHF, petit jeu, fiche du bateau.'], ['Contenu séparé du code', 'Fichiers de données ou base : choix non tranché.']],
   ];
   let bottom = 0;
@@ -256,7 +256,6 @@ PLANCHES.push(() => {
   s.table(40, y + 16, [260, 330, 390, 430, 110], [
     ['Idée', 'Quand ça vaudrait le coup', 'Intérêt', 'Coût et contraintes', 'Effort'],
     ['Notifications sur le téléphone', 'annonces importantes manquées', 'prévenir sans ouvrir l\'appli', 'envoi côté serveur : formule Firebase payante à l\'usage (Blaze) ; sur iPhone, appli installée obligatoire', 'M'],
-    ['Changer d\'escale par vote', 'programme souvent discuté à bord', 'un vote gagné modifie la journée après accord du skipper', 'aucun coût ; lier votes et programme', 'M'],
     ['Plusieurs voyages', 'une deuxième croisière se prépare', 'réutiliser l\'appli, garder les souvenirs', 'suppose d\'abord le contenu séparé du code', 'L'],
     ['Retirer l\'accès à une personne', 'lien d\'invitation trop diffusé', 'aujourd\'hui le lien vaut clé pour tous', 'changer de clé et déplacer les données, ou comptes nominatifs', 'M à L'],
     ['Vérification de l\'appli (App Check)', 'avant de diffuser plus largement', 'Firebase n\'accepte que les requêtes venant de l\'appli', 'gratuit attendu à cette taille (à confirmer) ; à tester hors ligne', 'S à M'],
