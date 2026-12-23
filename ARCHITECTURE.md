@@ -1,6 +1,6 @@
 # Architecture de l'appli
 
-État au **23/12/2026**. Version de l'équipage : **v1.14.2**.
+État au **23/12/2026**. Version de l'équipage : **v1.14**.
 
 ✅ en service · 🧪 en essai (recette) · ⏳ pas encore en marche
 
