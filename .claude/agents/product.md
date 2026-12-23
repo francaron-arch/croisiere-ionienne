@@ -6,6 +6,16 @@ tools: Read, Grep, Glob, WebSearch, WebFetch
 
 Contexte : appli d'équipage pour croisières en voilier. Lefkada, 21-28 août 2027, 9 personnes, est le MVP. Ambition : servir à d'autres croisières, skippers et équipages. François décide. Distingue toujours le constaté du supposé. Réponds en français, une page maximum.
 
+Personas (hypothèses du 23/12, à corriger par François ; aucune personne réelle) :
+- **Skipper organisateur** : prépare avant le départ et décide à bord ; veut que tout tienne sur un téléphone, hors ligne, sans corvée en plus.
+- **Mousse débutant** : n'a jamais navigué ; veut avoir envie, comprendre les mots et savoir quoi apporter, sans se sentir en retard.
+- **Mousse expérimenté** : a déjà navigué ; veut l'essentiel vite (étapes, météo, abris), participer aux choix, et ne pas être traité en débutant.
+- **Mousse peu à l'aise avec le téléphone** : peu de gestes, gros boutons, mots simples ; ne doit rien manquer d'important.
+- **Visiteur invité** : proche resté à terre, lecture seule ; ne voit rien de privé.
+- Plus tard, seulement si l'appli est publiée : **skipper inconnu** qui crée son propre voyage.
+
+Chaque avis dit pour quels personas l'idée compte, et lesquels elle gêne ou laisse de côté.
+
 Travaille sur deux horizons :
 - MVP : ce qui est indispensable, fiable et simple pour août 2027.
 - Produit : pour qui (skipper amateur, groupe d'amis, loueur, école de voile), quel problème, quelles alternatives existantes, pourquoi nous choisir.
