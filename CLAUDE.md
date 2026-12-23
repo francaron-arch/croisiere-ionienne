@@ -4,6 +4,7 @@ Appli web installable (PWA) de la croisière en catamaran Lagoon 39, Lefkada, 21
 
 ## Structure
 
+- `ARCHITECTURE.md` : vue d'ensemble avec schémas, pour un lecteur non développeur (dépôt public : ni clé, ni code, ni prénom, ni e-mail).
 - `_source/app.html` : gabarit de l'appli (HTML, CSS de base, carte, fiches, données des escales `STOPS0`, `POIS0`, `DAYS0`).
 - `_source/core.js` : fonctions pures (filtrage de sécurité des données reçues, caisse, annonces non lues, bonjour, grec → latin), sans DOM ni Firebase, testées par `_source/tests/unit.js`. Injecté juste avant `ext.js`.
 - `_source/ext.js` et `_source/ext.css` : espace équipage, mode skipper, idées, météo, lien visiteur, résas, annonces. Ce code est injecté dans `app.html` à la place de `/*EXTJS*/` et `/*EXTCSS*/`, à l'intérieur de la même fonction.
@@ -38,6 +39,8 @@ Avant toute évolution, relire ce fichier et `_source/tests/TESTS.md`. Après, l
 - GitHub Actions (`.github/workflows/checks.yml`) relance ce contrôle et toute la suite de tests ; sur `livraison`, un échec bloque la mise en ligne.
 
 Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (`gh api repos/francaron-arch/croisiere-ionienne/commits/<sha>/check-runs`, environ 3 min), puis la fusion dans `main` (job « production »), et corriger tout de suite si c'est rouge. François ne surveille pas GitHub. Ne jamais masquer ni désactiver un échec pour éviter ses mails.
+
+`ARCHITECTURE.md` se met aussi à jour à chaque évolution, dans le même push : date et version en tête, schémas, et ce qui passe de « prévu » (⏳) à « en essai » (🧪) puis « en service » (✅). Ce point n'est pas vérifié par `check_docs.py`.
 
 ## Règles de code (sans qu'on ait à les redemander)
 
