@@ -2,9 +2,23 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 1.14.3
+Dans la vraie appli : 1.20.4
 
 ## 1.21.0 · 23/12
+- « Préparer ensemble » : 4 onglets (Idées, Listes, Groupe, Carnet) au lieu de 8, chacun avec ses rubriques.
+- Carnet de bord : il s'ouvre sur les souvenirs, on en touche un pour le voir en grand, et ce qu'on ajoute s'affiche aussitôt.
+- Les photos prises au format HEIF sont maintenant lues. Une photo illisible est signalée et rien ne part sans elle à ton insu.
+
+## 1.20.4 · 23/12
+- Une proposition ou une idée validée (resto et balade compris) se voit sur la vue « 7 j », sur la carte et dans les fiches, même « Propositions » coupé.
+
+## 1.20.3 · 23/12
+- Bouton « Propositions » coupé : les idées disparaissent aussi de la carte, plus seulement les escales proposées.
+- « Forcer la mise à jour » ne laisse plus l'appli sans copie hors ligne quand elle est ouverte deux fois ; une copie incomplète se répare toute seule à l'ouverture.
+- Journal technique : il note l'ajout et la validation d'une proposition (sans le texte).
+- Connexion Google : le téléphone du skipper garde ses droits même si le compte était déjà utilisé ailleurs.
+
+## 1.22.0 · 23/12
 - Infos : un onglet Sécurité, utilisable sans réseau : fiches réflexes, règles du bord, VHF avec des exemples à lire (appel au port, MAYDAY, PAN PAN, SÉCURITÉ) et un jeu « Brevet du mousse ».
 - Le skipper remplit la fiche du bateau (indicatif, MMSI, emplacement du matériel) ; les exemples la reprennent.
 

@@ -117,6 +117,11 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E17 | Le skipper retient une escale : aperçu des milles, programme, « à vérifier », alerte et horaires à revoir | auto |
 | E18 | Voter 👎 sur une escale, la retirer puis la remettre | auto |
 | E19 | Votes 👍 👎 réellement touchables sur petit écran (360 × 640), équipier et skipper : cartes du programme, fiches d'escale et d'activité, liste et fiche d'une proposition | auto |
+| E21 | Idée validée (resto, balade) : visible sur la vue des 7 jours, carte et fiches, même « Propositions » coupé | auto |
+| E20 | Bouton Propositions coupé : une idée qu'on vient d'ajouter disparaît aussi de la carte, puis revient | auto |
+| E23 | 4 onglets sans défilement à 360 px, chaque rubrique à un geste, retenue ; à bord, courses et caisse en premier | auto |
+| E24 | Carnet : l'ajout est amené à l'écran ; un refus d'écriture garde le brouillon et se voit | auto |
+| E25 | Carnet : photo HEIF lue, fichier illisible signalé et envoi bloqué, visible et ouvert en grand par un équipier | auto |
 
 ## Mode skipper
 
@@ -129,6 +134,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | S11 | Un enregistrement raté affiche un message clair | auto |
 | S4 | Connexion Google : propriétaire enregistré, le code ne donne plus rien sur un autre appareil | auto |
 | S5 | Un équipier ne voit qu'un lien discret « Tu es le skipper ? » | auto |
+| S10 | Skipper par code dont le compte change : reste skipper, le nouveau compte est rattaché | auto |
 | S7 | Un mousse connecté à Google sur un voyage avec code skipper ne devient pas skipper | auto |
 | S8 | Mauvais compte Google : « Annuler » à la confirmation n'enregistre rien et permet de réessayer | auto |
 | S9 | Skipper Google : le reste après rechargement et hors ligne | auto |
@@ -176,6 +182,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | X5 | Mise à jour : après un push, la nouvelle version arrive à la réouverture, ou avec « Forcer la mise à jour » | main |
 | X6 | Appli installée sur Android : icône, ouverture plein écran, invitation conservée | main |
 | X7 | « Forcer la mise à jour » ne supprime que les copies hors ligne de cette appli (la recette et les polices restent) | auto |
+| X8 | « Forcer la mise à jour » avec l'appli ouverte deux fois : la copie hors ligne reste complète | auto |
 
 ## Historique
 
@@ -200,4 +207,9 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.20.0 | Escales proposées et votes : 34 tests unitaires, toute la suite de bout en bout au vert (dont E16 à E18). Règles Firestore inchangées. |
 | 23/12/2026 | v1.20.1 | Eau douce 600 L (confirmé par le skipper, I5 ajouté) : tests unitaires et de bout en bout au vert. |
 | 23/12/2026 | v1.20.2 | Un seul bloc 👍 👎 : tests unitaires et toute la suite de bout en bout (dont E19). |
-| 23/12/2026 | v1.21.0 | Sécurité à bord, VHF, fiche du bateau, jeu : U35 à U37 et I6 à I8 ajoutés, toute la suite au vert. |
+| 23/12/2026 | v1.20.2 | Bascule avec un compte Google déjà connu : rattachement du téléphone skipper (S10, B3 complété). |
+| 23/12/2026 | v1.20.3 | Idée qui restait sur la carte : E20 (en échec avant la correction) et E1x. |
+| 23/12/2026 | v1.20.3 | Copie hors ligne après « Forcer la mise à jour » (X8, en échec avant), traces du journal, correctif de connexion skipper ; toute la suite. |
+| 23/12/2026 | v1.20.4 | Validées visibles sur la vue 7 jours : E21 (en échec avant), toute la suite. |
+| 23/12/2026 | v1.21.0 | 4 onglets, carnet à lire, photos HEIF : tests unitaires et toute la suite de bout en bout (dont E23 à E25). |
+| 23/12/2026 | v1.22.0 | Sécurité à bord, VHF, fiche du bateau, jeu : U35 à U37 et I6 à I8 ajoutés, toute la suite au vert. |

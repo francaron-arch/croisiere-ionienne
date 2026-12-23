@@ -25,6 +25,7 @@ jobs:
             paths-ignore:
               - index.html
               - fb.js
+              - vendor
               - sw.js
               - recette
       - uses: github/codeql-action/analyze@v4

@@ -128,7 +128,7 @@ PLANCHES.push(() => {
   s.box(1040, 240, 520, 'sw.js', ['Liste des fichiers gardés hors ligne et numéro de cache.']);
   s.box(1040, 336, 520, 'photos/ et icons/ (34 photos, 2,7 Mo)', ['Photos réelles créditées.']);
   s.box(1040, 432, 520, 'config.js, manifest.webmanifest', ['Identifiants publics du projet Firebase ; installation sur le téléphone.']);
-  s.box(1040, 620, 520, 'fb.js (environ 480 Ko)', ['SDK Firebase et l\'interface d\'accès, chargés quand on a rejoint un voyage ou ouvert un lien visiteur.']);
+  s.box(1040, 620, 520, 'fb.js (environ 480 Ko) et vendor/ (1,5 Mo)', ['SDK Firebase, chargé quand on rejoint un voyage ; décodeur de photos HEIF (libheif), chargé seulement au besoin.']);
   [590, 575, 596, 616].forEach((x, i) => { const [yy, h] = ys[i]; s.arrow([[542, yy + h / 2], [x, yy + h / 2], [x, 300 + i * 40], [638, 300 + i * 40]]); });
   { const [yy, h] = ys[5]; s.arrow([[542, yy + h / 2], [630, yy + h / 2], [630, 470], [638, 470]]); }
   { const [yy, h] = ys[4]; s.arrow([[542, yy + h / 2], [565, yy + h / 2], [565, 670], [638, 670]]); }
