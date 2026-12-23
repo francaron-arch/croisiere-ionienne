@@ -4,6 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.20.4
 
+## 1.22.0 · 23/12
+- Infos : un onglet Sécurité, utilisable sans réseau : fiches réflexes, règles du bord, VHF avec des exemples à lire (appel au port, MAYDAY, PAN PAN, SÉCURITÉ) et un jeu « Brevet du mousse ».
+- Le skipper remplit la fiche du bateau (indicatif, MMSI, emplacement du matériel) ; les exemples la reprennent.
+
 ## 1.21.0 · 23/12
 - « Préparer ensemble » : 4 onglets (Idées, Listes, Groupe, Carnet) au lieu de 8, chacun avec ses rubriques.
 - Carnet de bord : il s'ouvre sur les souvenirs, on en touche un pour le voir en grand, et ce qu'on ajoute s'affiche aussitôt.
@@ -17,10 +21,6 @@ Dans la vraie appli : 1.20.4
 - « Forcer la mise à jour » ne laisse plus l'appli sans copie hors ligne quand elle est ouverte deux fois ; une copie incomplète se répare toute seule à l'ouverture.
 - Journal technique : il note l'ajout et la validation d'une proposition (sans le texte).
 - Connexion Google : le téléphone du skipper garde ses droits même si le compte était déjà utilisé ailleurs.
-
-## 1.22.0 · 23/12
-- Infos : un onglet Sécurité, utilisable sans réseau : fiches réflexes, règles du bord, VHF avec des exemples à lire (appel au port, MAYDAY, PAN PAN, SÉCURITÉ) et un jeu « Brevet du mousse ».
-- Le skipper remplit la fiche du bateau (indicatif, MMSI, emplacement du matériel) ; les exemples la reprennent.
 
 ## 1.20.2 · 23/12
 - 👍 et 👎 côte à côte partout (cartes du programme, fiches, idées), avec leurs compteurs, visibles aussi sur la carte. Le 👎 remplace « À retirer ».
