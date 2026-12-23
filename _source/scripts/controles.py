@@ -5,20 +5,24 @@
   3. test-retire : un test qui existait dans la version de comparaison et n'existe plus, ou mis de côté.
   4. sans-test   : un correctif (seul le dernier chiffre de la version monte) sans test ajouté.
 
-  python3 _source/scripts/controles.py [--base <commit>] [--repo <dossier>]
+  python3 _source/scripts/controles.py [--base <commit>] [--repo <dossier>] [--secrets]
+
+--secrets : le seul contrôle 1, lancé par le hook avant tout envoi (un secret envoyé est déjà public).
+C'est un filet contre les oublis, pas une barrière : voir les limites dans CLAUDE.md.
 
 La base est la version de comparaison (origin/main par défaut). On lit ce qui est enregistré
 (HEAD), pas les fichiers en cours de modification.
 Faux positif : ajouter une ligne dans _source/scripts/controles-autorises.txt, avec sa raison, et le
 dire dans le fil. La ligne à ajouter est donnée dans le message d'erreur.
 """
-import argparse, hashlib, json, os, re, subprocess, sys
+import argparse, collections, hashlib, json, os, re, subprocess, sys
 
 AUTORISES = '_source/scripts/controles-autorises.txt'
 ICI = os.path.dirname(os.path.abspath(__file__))
 p = argparse.ArgumentParser()
 p.add_argument('--base', default='origin/main')
 p.add_argument('--repo', default=os.path.dirname(os.path.dirname(ICI)))
+p.add_argument('--secrets', action='store_true')
 A = p.parse_args()
 
 def git(*a, ok=False):
@@ -46,26 +50,37 @@ def refuser(genre, cle, texte):
     if (genre, cle) not in permis: err.append(f'{texte}\n    Si c\'est voulu : « {genre} {cle} : <raison> » dans {AUTORISES}')
 
 # ---------- 1. secrets ----------
-SECRETS = [
+# formes reconnaissables sans erreur : cherchées partout, fichiers générés compris (fb.js est publié tel quel)
+SURS = [
     r'-----BEGIN [A-Z ]*PRIVATE KEY-----', r'"private_key"\s*:', r'"type"\s*:\s*"service_account"',
-    r'\bgh[pousr]_[A-Za-z0-9]{30,}', r'\bgithub_pat_[A-Za-z0-9_]{30,}', r'\bsk-(?:ant-)?[A-Za-z0-9_-]{24,}',
-    r'\bAKIA[0-9A-Z]{16}\b', r'\bxox[abprs]-[A-Za-z0-9-]{10,}', r'\bAIza[0-9A-Za-z_-]{35}',
-    r'[#&]s=[A-Za-z0-9_-]{10,}', r'[#&]k=[A-Za-z0-9_-]{16,}',   # lien skipper ou lien d'invitation réel
-    r'(?i)\b(?:password|passwd|mot_de_passe|mdp|secret|api_?key|token)["\']?\s*[:=]\s*["\'][^"\'\s${}<>()+]{8,}["\']',
+    r'\bgh[pousr]_[A-Za-z0-9]{30,}', r'\bgithub_pat_[A-Za-z0-9_]{30,}', r'\bsk-ant-[A-Za-z0-9_-]{24,}',
+    r'\bAKIA[0-9A-Z]{16}\b', r'\bxox[abprs]-[A-Za-z0-9-]{10,}', r'\bGOCSPX-[A-Za-z0-9_-]{20,}',
+]
+# formes plus larges : seulement dans les fichiers écrits à la main (trop de hasards dans le code compilé)
+LARGES = [
+    r'\bsk-[A-Za-z0-9_-]{24,}', r'\bAIza[0-9A-Za-z_-]{35}',
+    r'[#&]s=[A-Za-z0-9_-]{10,}', r'[#&][kv]=[A-Za-z0-9_-]{16,}',   # liens skipper, invitation, visiteur réels
+    r'(?i)\b(?:password|passwd|mot_de_passe|mdp|secret|api_?key|token|sk_?code|trip_?key)["\']?\s*[:=]\s*["\'][^"\'\s${}<>()+]{8,}["\']',
+    r'(?m)^\s*(?:export\s+)?(?:SK_CODE|TRIP_KEY|PASSWORD|TOKEN|SECRET)\s*[:=]\s*[A-Za-z0-9_-]{8,}\s*$',   # .env, YAML
 ]
 # valeurs publiques connues : le code skipper du mode démo, la clé factice de l'émulateur, et la clé Firebase de config.js (publique par nature)
-def publique(f, v): return v.endswith('s=codeskipper123') or 'fake-api-key' in v or (f == 'config.js' and 'AIza' in v)
-GENERES = ('index.html', 'fb.js')   # reconstruits depuis les sources, qui sont lues
+def publique(f, v): return v.endswith('s=codeskipper123') or 'fake-api-key' in v or (f in ('config.js', 'index.html', 'fb.js') and 'AIza' in v)
 for f in F:
-    if f in GENERES or f.startswith('vendor/') or re.search(r'\.(jpg|jpeg|png|webp|heif|ico|woff2?)$', f): continue
+    if f.startswith('vendor/') or re.search(r'\.(jpg|jpeg|png|webp|heif|ico|woff2?)$', f): continue
     texte = lire('HEAD', f)
-    for motif in SECRETS:
+    for motif in SURS + ([] if f in ('index.html', 'fb.js') else LARGES):
         for m in re.finditer(motif, texte):
             v = m.group(0)
             if publique(f, v): continue
             h = hashlib.sha256(v.encode()).hexdigest()[:12]
             ligne = texte.count('\n', 0, m.start()) + 1
             refuser('secret', h, f'Secret possible dans {f}, ligne {ligne} (valeur non affichée).')
+
+def conclure():
+    if err:
+        print('Contrôles refusés :\n- ' + '\n- '.join(err), file=sys.stderr); sys.exit(1)
+    print(f'Contrôles au vert (comparé à {A.base}).' if not A.secrets else 'Aucun secret repéré.'); sys.exit(0)
+if A.secrets: conclure()
 
 # ---------- 2. dépendances ----------
 def dependances():
@@ -78,7 +93,11 @@ def dependances():
         if f.startswith('.github/workflows/'):
             t = lire('HEAD', f)
             for a in re.findall(r'^\s*(?:-\s*)?uses:\s*([^@\s]+)@', t, re.M): D['action:' + a] = f
-            for cmd in re.findall(r'\bnpm (?:install|i|exec)\b([^\n>|;&]*)', t):
+            for outil in re.findall(r'\b(pip3? +install|apt(?:-get)? +install|yarn +add|pnpm +add)\b', t):
+                D['commande:' + re.sub(r' +', '-', outil)] = f
+            for n in re.findall(r'\bnpx +(?:--yes +|-y +)?([@\w./-]+)', t):
+                if n != 'firebase': D['npm:' + re.sub(r'(?<=.)@[^@/]*$', '', n)] = f
+            for cmd in re.findall(r'\bnpm +(?:--prefix +\S+ +)?(?:install|i|add|exec)\b([^\n>|;&]*)', t):
                 mots = cmd.split()
                 for i, m in enumerate(mots):
                     if m.startswith('-') or (i and mots[i - 1] == '--prefix'): continue
@@ -98,10 +117,10 @@ for nom, ou in sorted(dependances().items()):
     refuser('dependance', nom, f'Dépendance non autorisée : {nom} (vue dans {ou}).')
 
 # ---------- 3. tests retirés ou mis de côté ----------
-def tests(ref):
-    ids = set(re.findall(r"^T\('([A-Z]\d+)'", lire(ref, '_source/tests/e2e.js'), re.M))
-    ids |= set(re.findall(r"^test\('(U\d+) ", lire(ref, '_source/tests/unit.js'), re.M))
-    return ids
+def tests(ref):   # compte chaque identifiant : deux tests peuvent porter le même, en retirer un doit se voir
+    ids = re.findall(r"^T\(['\"]([A-Z]\d+)['\"]", lire(ref, '_source/tests/e2e.js'), re.M)
+    ids += re.findall(r"^test\(['\"](U\d+) ", lire(ref, '_source/tests/unit.js'), re.M)
+    return collections.Counter(ids)
 suivis = lambda ref: {f for f in fichiers(ref) if re.match(r'_source/tests/.*\.(js|mjs|py)$', f)}
 for f in sorted(suivis(A.base) - set(F)): refuser('test-retire', f, f'Fichier de tests retiré : {f}.')
 for i in sorted(tests(A.base) - tests('HEAD')): refuser('test-retire', i, f'Test retiré : {i}.')
@@ -110,15 +129,16 @@ for f in sorted(suivis('HEAD')):
         refuser('test-retire', f, f'Test mis de côté (skip, only ou todo) dans {f}.')
 
 # ---------- 4. correctif sans test ----------
-ver = lambda ref: tuple(lire(ref, '_source/VERSION').strip().split('.'))
+ver = lambda ref: tuple(int(x) for x in lire(ref, '_source/VERSION').strip().split('.'))
 avant, apres = ver(A.base), ver('HEAD')
-# correctif = mêmes deux premiers chiffres, dernier chiffre plus grand (règle de version de CLAUDE.md)
-if len(avant) == len(apres) == 3 and avant[:2] == apres[:2] and int(apres[2]) > int(avant[2]):
-    verifs = lambda ref: sum(len(re.findall(r'\b(?:ok|assert(?:\.\w+)?)\(', lire(ref, f))) for f in suivis(ref))
+APPLI = re.compile(r'_source/(?:app\.html|sw\.js|securite\.js|(?:core|ext|fb-entry)\.(?:js|css)|data/.*)$')
+change = any(APPLI.match(f) for f in git('diff', '--name-only', A.base, 'HEAD').split())
+# correctif = le dernier chiffre monte, ou le code de l'appli change sans que la version monte (oubli)
+if apres[:2] == avant[:2] and (apres[2] > avant[2] or (apres == avant and change)):
+    def verifs(ref):   # les vérifications en commentaire ne comptent pas
+        return sum(len(re.findall(r'\b(?:ok|assert(?:\.\w+)?)\(', re.sub(r'(?m)^\s*(?://|#).*$', '', lire(ref, f)))) for f in suivis(ref))
     if not (tests('HEAD') - tests(A.base)) and verifs('HEAD') <= verifs(A.base):
-        v = '.'.join(apres)
-        refuser('sans-test', v, f'Correctif {".".join(avant)} → {v} sans test ajouté (ni nouveau test, ni nouvelle vérification).')
+        v = '.'.join(map(str, apres))
+        refuser('sans-test', v, f'Correctif (version {v}) sans test ajouté (ni nouveau test, ni nouvelle vérification).')
 
-if err:
-    print('Contrôles refusés :\n- ' + '\n- '.join(err), file=sys.stderr); sys.exit(1)
-print(f'Contrôles au vert (comparé à {A.base}).')
+conclure()

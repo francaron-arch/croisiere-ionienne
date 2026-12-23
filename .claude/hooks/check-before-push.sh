@@ -10,8 +10,12 @@ case "$cmd" in
     echo "Push direct sur main interdit. Production : git push origin HEAD:livraison (GitHub publie si les tests passent). Essai : git push -f origin HEAD:recette." >&2
     exit 2 ;;
 esac
-case "$cmd" in *recette*) exit 0 ;; esac
 root=$(cd "$(dirname "$0")/../.." && pwd)
+# tout envoi : un secret parti dans un dépôt public est déjà exposé
+if [ -f "$root/_source/scripts/controles.py" ]; then
+  out=$(python3 "$root/_source/scripts/controles.py" --secrets --base HEAD 2>&1) || { echo "$out" >&2; exit 2; }
+fi
+case "$cmd" in *recette*) exit 0 ;; esac
 out=$(python3 "$root/_source/scripts/check_docs.py" --push 2>&1) && exit 0
 echo "$out
 Avant de pousser : relire CLAUDE.md et _source/tests/TESTS.md, les mettre à jour, relancer les tests." >&2
