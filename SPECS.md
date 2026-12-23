@@ -224,7 +224,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Mode skipper
 
-✅ · connexion Google 🧪
+✅ · connexion Google 🧪 (ticket #8)
 
 **À quoi ça sert** : tenir le programme à jour pour tout le monde.
 
@@ -267,7 +267,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Chaque lundi, une copie des données de l'équipage est gardée à part, dans un espace privé.
 - Les copies sont gardées environ un mois, et toujours les 4 dernières.
 - La restauration se fait à la demande du skipper.
-- À vérifier : le premier passage automatique du lundi, et une vraie restauration.
+- À vérifier : le premier passage automatique du lundi, et une vraie restauration (ticket #7).
 
 ## Recette
 
@@ -278,5 +278,5 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **Règles**
 - Une appli à part, avec un bandeau orange, qu'on installe à côté de la vraie.
 - Ses données sont des données d'essai : rien ne touche celles de l'équipage.
-- Rien ne passe dans la vraie appli sans que le skipper le demande.
+- Rien ne passe dans la vraie appli sans que le skipper le demande (ticket #9).
 - 🧪 Ouverte sans invitation, elle crée un voyage d'essai propre au téléphone.
