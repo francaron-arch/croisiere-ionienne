@@ -1,0 +1,78 @@
+"""Vérifie que chacun des quatre contrôles (scripts/controles.py) refuse bien un cas fautif.
+Chaque cas part d'un petit dépôt jetable, fait une faute, et attend un refus.
+  python3 _source/tests/controles-test.py
+"""
+import os, subprocess, sys, tempfile, unittest
+
+SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts', 'controles.py')
+BASE = {
+    'package.json': '{"devDependencies":{"eslint":"9"}}',
+    '_source/VERSION': '1.0.0\n',
+    '_source/tests/unit.js': "test('U1 somme', () => {\n  assert.equal(1, 1);\n});\n",
+    '_source/tests/e2e.js': "T('A1', 'accueil', async () => {\n  ok(true);\n});\n",
+    '_source/scripts/controles-autorises.txt': 'dependance npm:eslint : relecture\n',
+    'config.js': '',
+}
+
+def essai(changes, retirer=()):
+    with tempfile.TemporaryDirectory() as d:
+        def g(*a): subprocess.run(['git', '-C', d, '-c', 'user.name=t', '-c', 'user.email=t@t', *a], check=True, capture_output=True)
+        def ecrire(F):
+            for f, t in F.items():
+                os.makedirs(os.path.dirname(os.path.join(d, f)) or d, exist_ok=True)
+                with open(os.path.join(d, f), 'w', encoding='utf-8') as h: h.write(t)
+            g('add', '-A'); g('commit', '-qm', 'x', '--allow-empty')
+        g('init', '-q'); ecrire(BASE); g('tag', 'base')
+        for f in retirer: os.remove(os.path.join(d, f))
+        ecrire(changes)
+        r = subprocess.run([sys.executable, SCRIPT, '--repo', d, '--base', 'base'], capture_output=True, text=True)
+        return r.returncode, r.stdout + r.stderr
+
+class Controles(unittest.TestCase):
+    def refuse(self, motif, changes, **k):
+        code, out = essai(changes, **k); self.assertEqual(code, 1, out); self.assertIn(motif, out)
+    def accepte(self, changes):
+        code, out = essai(changes); self.assertEqual(code, 0, out)
+
+    def test_rien_a_signaler(self):
+        self.accepte({'README.md': 'texte'})
+
+    def test_secret(self):
+        # assemblés ici pour que ce fichier ne se fasse pas refuser lui-même
+        for v in ['ghp_' + 'a1' * 18, 'mdp = "' + 'Kalamos2027!' + '"', '#s=' + 'Zq81kd02LmXa', '-----BEGIN ' + 'PRIVATE KEY-----', 'AIza' + 'x' * 35]:
+            code, out = essai({'note.md': v}); self.assertEqual(code, 1, v); self.assertNotIn(v, out, 'le secret ne doit pas être affiché')
+
+    def test_dependance(self):
+        self.refuse('npm:leftpad', {'package.json': '{"devDependencies":{"eslint":"9","leftpad":"1"}}'})
+        self.refuse('npm:leftpad', {'.github/workflows/x.yml': '  - run: npm install --no-save leftpad@1\n'})
+        self.refuse('service:cdn.exemple.com', {'_source/app.html': '<script src="https://cdn.exemple.com/a.js"></script>'})
+        self.refuse('service:api.exemple.com', {'_source/ext.js': 'fetch("https://api.exemple.com/v1")'})
+        self.refuse('fichier:vendor/lib.js', {'vendor/lib.js': 'x'})
+
+    def test_test_retire(self):
+        self.refuse('Test retiré : A1', {'_source/tests/e2e.js': '// vide\n'})
+        self.refuse('Test retiré : U1', {'_source/tests/unit.js': "// test('U1 somme', () => {});\n"})
+        self.refuse('Fichier de tests retiré', {}, retirer=['_source/tests/unit.js'])
+        self.refuse('mis de côté', {'_source/tests/unit.js': BASE['_source/tests/unit.js'] + "test.skip('U2 x', () => {});\n"})
+
+    def test_correctif_sans_test(self):
+        self.refuse('sans test ajouté', {'_source/VERSION': '1.0.1\n'})
+
+    def test_correctif_avec_test(self):
+        self.accepte({'_source/VERSION': '1.0.1\n', '_source/tests/unit.js': BASE['_source/tests/unit.js'] + "test('U2 bug', () => {});\n"})
+        self.accepte({'_source/VERSION': '1.0.1\n', '_source/tests/e2e.js': BASE['_source/tests/e2e.js'].replace('ok(true);', 'ok(true);\n  ok(1);')})
+
+    def test_nouvelle_fonction_non_concernee(self):
+        self.accepte({'_source/VERSION': '1.1.0\n'})
+
+    def test_passer_outre_avec_raison_seulement(self):
+        L = BASE['_source/scripts/controles-autorises.txt']
+        self.accepte({'_source/VERSION': '1.0.1\n', '_source/scripts/controles-autorises.txt': L + 'sans-test 1.0.1 : faute de frappe\n'})
+        self.refuse('sans test ajouté', {'_source/VERSION': '1.0.1\n', '_source/scripts/controles-autorises.txt': L + 'sans-test 1.0.1 :\n'})
+
+    def test_base_introuvable(self):
+        r = subprocess.run([sys.executable, SCRIPT, '--base', 'nexiste-pas'], capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+
+if __name__ == '__main__':
+    unittest.main()

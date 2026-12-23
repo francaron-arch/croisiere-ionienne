@@ -1,0 +1,39 @@
+# Ce que les contrôles (controles.py) acceptent. Une ligne : genre  clé : raison.
+# genre = dependance, secret, test-retire ou sans-test. Une ligne sans raison ne compte pas.
+# Ajouter une ligne est une décision : la dire à François dans le fil.
+
+dependance action:actions/checkout : Étapes GitHub officielles des contrôles, de l'analyse et de la mise en ligne
+dependance action:actions/deploy-pages : Étapes GitHub officielles des contrôles, de l'analyse et de la mise en ligne
+dependance action:actions/upload-artifact : Étapes GitHub officielles des contrôles, de l'analyse et de la mise en ligne
+dependance action:actions/upload-pages-artifact : Étapes GitHub officielles des contrôles, de l'analyse et de la mise en ligne
+dependance action:github/codeql-action/analyze : Étapes GitHub officielles des contrôles, de l'analyse et de la mise en ligne
+dependance action:github/codeql-action/init : Étapes GitHub officielles des contrôles, de l'analyse et de la mise en ligne
+
+dependance npm:firebase : Base de données et connexion de l'appli, et son émulateur pour les tests
+dependance npm:firebase-admin : Base de données et connexion de l'appli, et son émulateur pour les tests
+dependance npm:firebase-tools : Base de données et connexion de l'appli, et son émulateur pour les tests
+
+dependance npm:eslint : Outils de test et de relecture, jamais dans l'appli
+dependance npm:@eslint/js : Outils de test et de relecture, jamais dans l'appli
+dependance npm:globals : Outils de test et de relecture, jamais dans l'appli
+dependance npm:puppeteer-core : Outils de test et de relecture, jamais dans l'appli
+
+dependance fichier:vendor/libheif-bundle.js : Lecture des photos HEIF, gardée dans l'appli pour le hors ligne (1.21)
+dependance fichier:vendor/libheif-LICENSE.txt : Lecture des photos HEIF, gardée dans l'appli pour le hors ligne (1.21)
+
+dependance service:api.open-meteo.com : Météo vent et mer (Open-Meteo)
+dependance service:marine-api.open-meteo.com : Météo vent et mer (Open-Meteo)
+
+dependance service:photon.komoot.io : Recherche de lieux et photos des idées
+dependance service:nominatim.openstreetmap.org : Recherche de lieux et photos des idées
+dependance service:commons.wikimedia.org : Recherche de lieux et photos des idées
+
+dependance service:fonts.googleapis.com : Polices de caractères, gardées hors ligne
+dependance service:fonts.gstatic.com : Polices de caractères, gardées hors ligne
+
+dependance service:marine.meteoconsult.fr : Simples liens proposés à l'utilisateur
+dependance service:www.meteo.gr : Simples liens proposés à l'utilisateur
+dependance service:poseidon.hcmr.gr : Simples liens proposés à l'utilisateur
+dependance service:www.windy.com : Simples liens proposés à l'utilisateur
+dependance service:www.navily.com : Simples liens proposés à l'utilisateur
+dependance service:www.google.com : Simples liens proposés à l'utilisateur

@@ -39,6 +39,18 @@ jobs:
             if [ "$ESSAI" = "true" ]; then echo "::warning::Ce commit n'est pas passé par la recette : publication réelle impossible."
             else echo "::error::Ce commit n'est pas passé par la recette."; exit 1; fi
           fi
+      # le script et sa liste viennent de la version de main qui lance la mise en production, pas du
+      # commit publié : un commit ancien ne peut pas s'en passer. Comparaison : la dernière mise en production.
+      - name: Contrôles bloquants (sauf retour arrière)
+        if: steps.c.outputs.retour != '1'
+        env:
+          OUTILS: ${{ github.sha }}
+        run: |
+          mkdir -p /tmp/controles
+          for f in controles.py controles-autorises.txt; do git show "$OUTILS:_source/scripts/$f" > /tmp/controles/$f; done
+          base=$(git tag -l 'prod/*' --merged HEAD --no-contains HEAD | sort | tail -1)
+          [ -n "$base" ] || { echo "::error::Aucune mise en production précédente dans l'histoire de ce commit : comparaison impossible."; exit 1; }
+          python3 /tmp/controles/controles.py --repo "$GITHUB_WORKSPACE" --base "$base"
       - name: index.html et sw.js correspondent aux sources
         run: |
           stamp=$(grep -o 'window.APPV="v[^"]*"' index.html | sed 's/.*· //; s/"$//')
