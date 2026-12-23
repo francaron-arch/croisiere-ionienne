@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 1.14.3
+Dans la vraie appli : 1.20.4
 
 ## 1.20.4 · 23/12
 - Une proposition ou une idée validée (resto et balade compris) se voit sur la vue « 7 j », sur la carte et dans les fiches, même « Propositions » coupé.
