@@ -34,7 +34,7 @@ python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 
 Avant toute évolution, relire ce fichier et `_source/tests/TESTS.md`. Après, les mettre à jour dans le même push. Trois garde-fous le vérifient avec `_source/scripts/check_docs.py` :
 - `build_repo.py` affiche un avertissement si la doc est en retard ;
-- le hook Claude Code `.claude/settings.json` **bloque tout push direct sur `main`**, et tout push sur `livraison` la section « Fonctions » n'est pas à la version mineure de `_source/VERSION`, si un test auto manque au catalogue, si l'historique des tests n'a pas de ligne pour la version, si le code change sans version augmentée ni `index.html` reconstruit, ou si la version mineure change sans plan dans `_source/plans/` ;
+- le hook Claude Code `.claude/settings.json` **bloque tout push direct sur `main`**, et bloque tout push sur `livraison` si la section « Fonctions » n'est pas à la version mineure de `_source/VERSION`, si un test auto manque au catalogue, si l'historique des tests n'a pas de ligne pour la version, si le code change sans version augmentée ni `index.html` reconstruit, ou si la version mineure change sans plan dans `_source/plans/` ;
 - GitHub Actions (`.github/workflows/checks.yml`) relance ce contrôle et toute la suite de tests ; sur `livraison`, un échec bloque la mise en ligne.
 
 Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (`gh api repos/francaron-arch/croisiere-ionienne/commits/<sha>/check-runs`, environ 3 min), puis la fusion dans `main` (job « production »), et corriger tout de suite si c'est rouge. François ne surveille pas GitHub. Ne jamais masquer ni désactiver un échec pour éviter ses mails.
