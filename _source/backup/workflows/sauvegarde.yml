@@ -1,7 +1,7 @@
 # Sauvegarde hebdomadaire des données de la croisière.
 # À installer dans le dépôt PRIVÉ croisiere-ionienne-sauvegardes (.github/workflows/).
 # Le code vient du dépôt de l'appli (_source/backup/), les copies restent ici en releases privées.
-# Secrets du dépôt : TRIP_KEY (clé du voyage). Journal : nombres seulement.
+# Secret du dépôt : FIREBASE_SA (clé d'un compte de service en lecture seule). Journal : nombres seulement.
 name: Sauvegarde
 on:
   schedule:
@@ -13,15 +13,17 @@ concurrency: sauvegardes
 jobs:
   sauvegarde:
     runs-on: ubuntu-latest
+    env:
+      GH_REPO: ${{ github.repository }}   # les commandes gh visent ce dépôt privé (le dossier courant n'est pas un dépôt git)
     steps:
       - uses: actions/checkout@v4
         with: { repository: francaron-arch/croisiere-ionienne, path: app }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: cd app && npm install --no-save --no-audit --no-fund firebase@11.10.0 >/dev/null
+      - run: cd app && npm install --no-save --no-audit --no-fund firebase-admin@13 >/dev/null
       - name: Copie des données
         env:
-          TRIP_KEY: ${{ secrets.TRIP_KEY }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           SUMMARY_FILE: /tmp/resume.txt
         run: node app/_source/backup/backup.mjs /tmp/copie.json.gz
       - name: Publication, purge et contrôle des trous

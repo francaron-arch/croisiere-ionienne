@@ -29,9 +29,23 @@ function summary(data) {
   for (const c of COLLECTIONS) { const n = Object.keys((data && data[c]) || {}).length; out[c] = n; total += n; }
   return { counts: out, total };
 }
+/* Même résumé pour toute la copie : total par collection sur tous les voyages, sans leurs clés. */
+function summaryAll(trips) {
+  const counts = Object.fromEntries(COLLECTIONS.map(c => [c, 0])); let total = 0;
+  for (const data of Object.values(trips || {})) { const s = summary(data); total += s.total; for (const c of COLLECTIONS) counts[c] += s.counts[c]; }
+  return { trips: Object.keys(trips || {}).length, counts, total };
+}
+/* Une ligne par voyage, pour reconnaître le vrai sans montrer sa clé : nombre d'équipiers,
+   d'éléments et date du dernier ajout. Les plus fournis en premier. */
+function tripLines(trips) {
+  return Object.values(trips || {}).map(data => {
+    let at = 0; for (const c of COLLECTIONS) for (const d of Object.values((data && data[c]) || {})) if (typeof d.at === 'number' && d.at > at && d.at < 4e12) at = d.at;
+    return { crew: Object.keys((data && data.crew) || {}).length, total: summary(data).total, at };
+  }).sort((a, b) => b.crew - a.crew || b.total - a.total).map((t, i) => '  voyage ' + (i + 1) + ' : ' + t.crew + ' équipiers, ' + t.total + ' éléments, dernier ajout ' + (t.at ? new Date(t.at).toISOString().slice(0, 10) : 'inconnu'));
+}
 /* Plan de restauration d'une collection : documents à écrire et à supprimer. */
 function restorePlan(current, saved) {
   const cur = current || {}, sav = saved || {};
   return { write: Object.keys(sav).sort(), del: Object.keys(cur).filter(id => !(id in sav)).sort() };
 }
-module.exports = { COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, restorePlan };
+module.exports = { COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan };

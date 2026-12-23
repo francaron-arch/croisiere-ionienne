@@ -75,8 +75,8 @@ function tripPath(k,rec){return rec?"rec_"+k:k}
 function skRole(o){if(o.owner===undefined)return o.wasSk?"keep":"no";if(o.owner)return o.owner===o.uid?"owner":"no";return o.device?"code":"no"}
 
 /* ---------- textes ---------- */
-/* Bonjour personnalisé : « Bonjour Dada » pour Daniel (demande de François), insensible aux accents et à la casse. */
-function hello(n){n=String(n||"").trim();const k=n.split(/[\s-]/)[0].normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();return k==="daniel"?"Bonjour Dada !":"Bonjour "+n+" !"}
+/* Le même bonjour pour tout le monde : « Bonjour » suivi du prénom. */
+function hello(n){return"Bonjour "+String(n||"").trim()+" !"}
 /* Identifiant d'équipier tiré du prénom (« Léa » → « lea »). rid() vient de ext.js : appelé seulement si le prénom ne donne rien. */
 const slug=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30)||"m"+rid(4);
 /* Translittération grec → latin pour les noms de lieux renvoyés par OpenStreetMap

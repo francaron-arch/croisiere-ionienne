@@ -1,37 +1,35 @@
-/* Connexion à Firestore comme un appareil de l'équipage (connexion anonyme + clé du voyage).
-   Config publique lue dans config.js (racine du dépôt de l'appli, ou CONFIG_JS).
-   FIRESTORE_EMULATOR_HOST / FIREBASE_AUTH_EMULATOR_HOST : faux Firebase pour les tests. */
-import { readFileSync } from 'node:fs';
-import { initializeApp } from 'firebase/app';
-import { getFirestore, connectFirestoreEmulator, collection, getDocs, doc, setDoc, deleteDoc, writeBatch } from 'firebase/firestore';
-import { getAuth, signInAnonymously, connectAuthEmulator } from 'firebase/auth';
+/* Accès à Firestore avec un compte de service (secret FIREBASE_SA du dépôt privé), sans passer
+   par aucun lien ni code de l'appli. En temps normal le compte a seulement le rôle « Lecteur
+   Cloud Datastore » ; le rôle « Utilisateur » est ajouté le temps d'une restauration.
+   FIRESTORE_EMULATOR_HOST : faux Firebase pour les tests (aucun secret nécessaire). */
+import { initializeApp, cert } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
 
-export function readConfig(path) {
-  const src = readFileSync(path, 'utf8');
-  const cfg = {};
-  for (const k of ['apiKey', 'authDomain', 'projectId', 'appId']) { const m = src.match(new RegExp(k + '\\s*:\\s*"([^"]+)"')); if (m) cfg[k] = m[1]; }
-  return cfg;
-}
-export async function connect(cfg, key) {
-  if (!key || !/^[A-Za-z0-9_-]{6,64}$/.test(key)) throw new Error('TRIP_KEY absente ou invalide');
-  const app = initializeApp(cfg), db = getFirestore(app), auth = getAuth(app);
-  if (process.env.FIRESTORE_EMULATOR_HOST) { const [h, p] = process.env.FIRESTORE_EMULATOR_HOST.split(':'); connectFirestoreEmulator(db, h, +p); }
-  if (process.env.FIREBASE_AUTH_EMULATOR_HOST) connectAuthEmulator(auth, 'http://' + process.env.FIREBASE_AUTH_EMULATOR_HOST, { disableWarnings: true });
-  await signInAnonymously(auth);
-  const base = 'trips/' + key;
+export function connect() {
+  let app;
+  if (process.env.FIRESTORE_EMULATOR_HOST) app = initializeApp({ projectId: process.env.GCLOUD_PROJECT || 'demo-ion27' });
+  else {
+    let sa; try { sa = JSON.parse(process.env.FIREBASE_SA); } catch (_) { throw new Error('FIREBASE_SA absent ou illisible (coller tout le fichier JSON de la clé)'); }
+    app = initializeApp({ credential: cert(sa), projectId: sa.project_id });
+  }
+  const db = getFirestore(app);
   return {
-    uid: auth.currentUser.uid,
-    async read(c) { const s = await getDocs(collection(db, base + '/' + c)); const o = {}; s.forEach(d => { o[d.id] = d.data(); }); return o; },
-    async claimSkipper(code) { await setDoc(doc(db, base + '/skdev/' + auth.currentUser.uid), { code }); },
-    async apply(c, saved, plan) {
+    /* les voyages (clés des liens), y compris ceux sans document propre ; la recette est ignorée */
+    async trips() { return (await db.collection('trips').listDocuments()).map(d => d.id).filter(id => !id.startsWith('rec_')); },
+    async read(k, c) { const s = await db.collection('trips/' + k + '/' + c).get(); const o = {}; s.forEach(d => { o[d.id] = d.data(); }); return o; },
+    async apply(k, c, saved, plan) {
       // écritures par lots de 400 (limite Firestore : 500 opérations par lot)
       const ops = [...plan.del.map(id => ['del', id]), ...plan.write.map(id => ['set', id])];
       for (let i = 0; i < ops.length; i += 400) {
-        const b = writeBatch(db);
-        for (const [op, id] of ops.slice(i, i + 400)) { const r = doc(db, base + '/' + c + '/' + id); op === 'del' ? b.delete(r) : b.set(r, saved[id]); }
+        const b = db.batch();
+        for (const [op, id] of ops.slice(i, i + 400)) { const r = db.doc('trips/' + k + '/' + c + '/' + id); op === 'del' ? b.delete(r) : b.set(r, saved[id]); }
         await b.commit();
       }
     },
-    async close() { const { terminate } = await import('firebase/firestore'); await terminate(db); },
   };
+}
+/* message d'erreur sans chemin de document : un chemin contient la clé du voyage */
+export function fail(e) {
+  console.error(e && e.code === 7 ? 'Accès refusé : pour restaurer, ajouter le rôle « Utilisateur Cloud Datastore » au compte de service.' : 'Erreur Firebase' + (e && e.code !== undefined ? ' (code ' + e.code + ')' : ' : ' + String(e && e.message).replace(/trips\/\S+/g, 'trips/…')));
+  process.exit(1);
 }

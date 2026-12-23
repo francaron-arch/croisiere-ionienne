@@ -1,0 +1,12 @@
+[
+ "_source/app.html | no-unused-vars | 'cardCol' is assigned a value but never used.",
+ "_source/app.html | no-unused-vars | 'o' is assigned a value but never used.",
+ "_source/app.html | no-unused-vars | 'progScroll' is assigned a value but never used.",
+ "_source/app.html | no-unused-vars | 'r' is assigned a value but never used.",
+ "_source/backup/fire.mjs | no-unused-vars | 'deleteDoc' is defined but never used.",
+ "_source/backup/rotate.mjs | no-unused-vars | 'readFileSync' is defined but never used.",
+ "_source/ext.js | no-unused-vars | '_p' is assigned a value but never used.",
+ "_source/ext.js | no-unused-vars | 'hr' is assigned a value but never used.",
+ "_source/ext.js | no-unused-vars | 'ios' is assigned a value but never used.",
+ "_source/tests/e2e.js | no-unused-vars | 'results' is assigned a value but never used."
+]

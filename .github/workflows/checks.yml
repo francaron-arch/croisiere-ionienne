@@ -1,9 +1,8 @@
-# Livraison et essais.
-# - Branche « livraison » : contrôle de la doc, tests unitaires et de bout en bout ; si tout est
-#   vert, fusion dans main, que GitHub Pages publie (production). Sinon rien n'est publié.
-# - Branche « recette » : les tests tournent pour information, sans bloquer. La version recette
-#   est publiée à part, dans le dépôt croisiere-ionienne-recette (voir CLAUDE.md).
-# - main : on n'y pousse plus directement (hook Claude Code) ; contrôle conservé par sécurité.
+# Contrôles de chaque envoi. Rien ici ne publie l'appli : la production passe uniquement par
+# deploy.yml, lancé à la main.
+# - « livraison » : si les tests passent, le commit testé est fusionné dans main (le code de référence).
+# - « recette » : les tests tournent pour information. La recette est publiée à part
+#   (dépôt croisiere-ionienne-recette).
 name: Contrôles
 on:
   push:
@@ -20,11 +19,17 @@ jobs:
       - name: Doc à jour
         if: github.ref_name != 'recette'
         run: python3 _source/scripts/check_docs.py
+      - name: ESLint (erreurs de code, pas le style)
+        run: |
+          npm install --no-save --prefix /tmp/eslint eslint@9 @eslint/js@9 globals@15 >/dev/null
+          ln -s /tmp/eslint/node_modules node_modules
+          node _source/scripts/lint.mjs
+          rm node_modules
       - name: Tests unitaires
         run: node --test _source/tests/unit.js
       - name: Test de la sauvegarde (faux Firebase)
         run: |
-          npm install --no-save --no-audit --no-fund firebase@11.10.0 firebase-tools@13 >/dev/null
+          npm install --no-save --no-audit --no-fund firebase@11.10.0 firebase-admin@13 firebase-tools@13 >/dev/null
           npx firebase emulators:exec --project demo-ion27 "node _source/tests/backup-emu.mjs && node _source/tests/owner-emu.mjs"
       - name: Tests de bout en bout (mode démo, sans Firebase)
         run: |
@@ -37,23 +42,31 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: captures, path: /tmp/shots, if-no-files-found: ignore }
 
-  production:
+  integration:
     needs: doc-et-tests
     if: github.ref_name == 'livraison'
     runs-on: ubuntu-latest
     concurrency: { group: publication-main, cancel-in-progress: false }
+    permissions: { contents: write, pages: read }
     steps:
       - uses: actions/checkout@v4
         with: { ref: main, fetch-depth: 0 }
-      - name: Fusion de livraison dans main (mise en ligne)
+      - name: Fusion du commit testé dans main
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for i in 1 2 3; do
-            git fetch -q origin main livraison && git reset -q --hard origin/main
-            git merge --no-edit -m "Mise en ligne de ${GITHUB_SHA::7} (tests au vert)" origin/livraison
+            git fetch -q origin main && git reset -q --hard origin/main
+            # tant que Pages publie encore la branche main, les fichiers de l'appli n'y entrent pas
+            if ! git diff --quiet origin/main...$GITHUB_SHA -- index.html fb.js sw.js config.js manifest.webmanifest icons photos \
+               && [ "$(gh api repos/$GITHUB_REPOSITORY/pages --jq .build_type)" != "workflow" ]; then
+              echo "::error::Fusion refusée : Pages publie encore main, l'appli changerait sans mise en production."; exit 1
+            fi
+            # le commit qui vient d'être testé, pas ce qui a pu arriver depuis sur livraison
+            git merge --no-edit -m "Intégration de ${GITHUB_SHA::7} (tests au vert)" $GITHUB_SHA
             git push origin HEAD:main && exit 0
             sleep 5
           done
           exit 1
-

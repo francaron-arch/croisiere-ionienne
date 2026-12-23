@@ -33,7 +33,7 @@ if '--push' in sys.argv:
     g = lambda *a: subprocess.run(['git', '-C', R, *a], capture_output=True, text=True).stdout
     subprocess.run(['git', '-C', R, 'fetch', '-q', 'origin', 'main'], capture_output=True)
     ch = set(g('diff', '--name-only', 'origin/main...HEAD').split())
-    code = {f for f in ch if f.startswith('_source/') and re.search(r'\.(js|css|html)$', f) and not f.startswith('_source/tests/')}
+    code = {f for f in ch if f.startswith('_source/') and re.search(r'\.(js|css|html)$', f) and not f.startswith(('_source/tests/', '_source/backup/', '_source/scripts/'))}  # seuls les fichiers qui font l'appli changent sa version
     if code and '_source/VERSION' not in ch:
         err.append('Le code change (' + ', '.join(sorted(code)) + ') mais _source/VERSION n\'a pas été augmenté.')
     base = g('show', 'origin/main:_source/VERSION').strip().split('.')

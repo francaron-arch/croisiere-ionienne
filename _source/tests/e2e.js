@@ -108,9 +108,9 @@ T('A2', 'Accueil : les photos défilent (normal et « réduire les animations »
     ok(!p.errs.length, p.errs.join(' | ')); await p.ctx.close();
   }
 });
-T('A3', 'Accueil : bonjour fixe, Daniel → « Bonjour Dada », skipper sans prénom → capitaine', async () => {
-  let p = await page(); await open(p, { me: 'dan', db: { crew: { dan: { name: 'Daniel' } } } });
-  ok((await txt(p, '#newsS .hello')) === '👋 Bonjour Dada', 'badge Daniel : ' + await txt(p, '#newsS .hello'));
+T('A3', 'Accueil : bonjour fixe avec le prénom, skipper sans prénom → capitaine', async () => {
+  let p = await page(); await open(p, { me: 'nico', db: { crew: { nico: { name: 'Nicolas' } } } });
+  ok((await txt(p, '#newsS .hello')) === '👋 Bonjour Nicolas', 'badge : ' + await txt(p, '#newsS .hello'));
   await p.ctx.close();
   p = await page(); await open(p, { me: 'lea', db: { crew: CREW } });
   ok((await txt(p, '#newsS .hello')) === '👋 Bonjour Léa', 'badge Léa : ' + await txt(p, '#newsS .hello'));
@@ -208,10 +208,10 @@ T('I2', 'Infos puis Équipage : le panneau équipage n\'est pas vide (ancien bug
 T('E1', 'Équipage : première ouverture, on demande le prénom et on l\'ajoute', async () => {
   const p = await page(); await open(p, { db: { crew: CREW }, wait: 3500 });
   ok(await cls(p, '#whoM', 'on'), 'pas de fenêtre « Bienvenue à bord »');
-  await p.type('#whoF input', 'Daniel'); await p.click('#whoF .btn'); await sleep(500);
-  ok((await txt(p, '#toast')) === 'Bonjour Dada !', 'message : ' + await txt(p, '#toast'));
+  await p.type('#whoF input', 'Nicolas'); await p.click('#whoF .btn'); await sleep(500);
+  ok((await txt(p, '#toast')) === 'Bonjour Nicolas !', 'message : ' + await txt(p, '#toast'));
   const db = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
-  ok(Object.values(db.crew).some(m => m.name === 'Daniel'), 'Daniel non ajouté à l\'équipage');
+  ok(Object.values(db.crew).some(m => m.name === 'Nicolas'), 'prénom non ajouté à l\'équipage');
   return p;
 });
 T('E2', 'Équipage : tous les onglets s\'affichent sans planter', async () => {
@@ -377,9 +377,9 @@ T('S9', 'Skipper Google : le reste après rechargement et hors ligne', async () 
 /* =================== LIEN VISITEUR =================== */
 T('V1', 'Visiteur : prénom demandé, bonjour fixe, rien n\'est inscrit dans l\'équipage', async () => {
   const p = await page(); await open(p, { hash: 'v=vistest', query: '', k: 'none', wait: 2500 });
-  ok(await cls(p, '#whoM', 'on'), 'pas de fenêtre de prénom'); await p.type('#visF input', 'daniel'); await p.click('#visF button'); await sleep(400);
-  ok((await txt(p, '#toast')) === 'Bonjour Dada !', 'toast : ' + await txt(p, '#toast'));
-  ok(/Bonjour Dada/.test(await txt(p, '#newsS')), 'badge absent');
+  ok(await cls(p, '#whoM', 'on'), 'pas de fenêtre de prénom'); await p.type('#visF input', 'nicolas'); await p.click('#visF button'); await sleep(400);
+  ok((await txt(p, '#toast')) === 'Bonjour nicolas !', 'toast : ' + await txt(p, '#toast'));
+  ok(/Bonjour nicolas/i.test(await txt(p, '#newsS')), 'badge absent');
   const keys = await p.evaluate(() => Object.keys(localStorage).filter(k => /^ion27db|^ion27:me/.test(k))); ok(!keys.length, 'données équipage écrites : ' + keys);
   ok(!(await vis(p, '#goCrew')), '« Préparer ensemble » visible pour un visiteur');
   await p.reload({ waitUntil: 'load' }); await sleep(2500); ok(!(await cls(p, '#whoM', 'on')), 'prénom redemandé après rechargement');

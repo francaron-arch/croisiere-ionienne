@@ -34,7 +34,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U10 | Idées reçues : liens, images, positions, auteur et légende nettoyés | unit |
 | U11 | Documents reçus : identifiant valide obligatoire | unit |
 | U12 | Annonces non lues : vues une par une, ancien format, plus de 30 jours | unit |
-| U13 | Bonjour : Daniel → « Bonjour Dada » quelle que soit l'écriture, pas Danielle | unit |
+| U13 | Bonjour : « Bonjour » suivi du prénom saisi, le même pour tous | unit |
 | U14 | Identifiant tiré du prénom (accents, tirets, espaces, alphabet non latin) | unit |
 | U15 | Grec → latin (digrammes, majuscules, mots administratifs retirés) | unit |
 | U16 | Recette : données sous `trips/rec_<clé>`, jamais celles de l'équipage | unit |
@@ -44,6 +44,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U20 | Restauration : documents à remettre et à retirer, noms des copies | unit |
 | U21 | Rôle skipper : propriétaire Google, ancien code, hors ligne | unit |
 | U22 | Montant de la caisse : virgule et espaces acceptés ; vide, nul, négatif, texte refusés | unit |
+| U24 | Sauvegarde de tous les voyages : totaux seulement, aucune clé dans le résumé | unit |
+| U23 | Journal de sauvegarde : une ligne par voyage, sans clé ni contenu | unit |
 
 ## Accueil
 
@@ -51,7 +53,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 |---|---|---|
 | A1 | L'accueil se charge sans erreur, la version `vX.Y.Z · jj/mm hh:mm` est affichée | auto |
 | A2 | Les photos défilent, y compris avec « réduire les animations » (fondu sans zoom) | auto |
-| A3 | Bonjour fixe : « Bonjour Léa », « Bonjour Dada » pour Daniel, « Bonjour capitaine » pour le skipper sans prénom | auto |
+| A3 | Bonjour fixe : « Bonjour Léa », « Bonjour capitaine » pour le skipper sans prénom | auto |
 | A4 | Annonces non lues en carrousel (1/2), « OK, vu » une par une, retenu après rechargement, annonce de plus de 30 jours ignorée | auto |
 | A5 | Écran court de navigateur : l'annonce n'est pas sous la barre d'adresse, l'accueil défile jusqu'aux boutons | auto |
 | A6 | Pas de prix sur l'accueil, tuile « îles à explorer » | auto |
@@ -122,7 +124,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 
 | Id | Vérifie | Type |
 |---|---|---|
-| B1 | Sauvegarde d'un voyage de test, journal sans prénom ni clé ni contenu, restauration de la caisse seule, annonces restaurables seulement avec le code skipper, mauvaise clé qui fait échouer au lieu de produire une copie vide | émulateur |
+| B1 | Sauvegarde par compte de service (tous les voyages, recette ignorée), journal sans prénom ni clé ni contenu, restauration de la caisse seule puis des annonces, base vide qui fait échouer au lieu de produire une copie vide | émulateur |
 | B2 | Premier vrai passage dans le dépôt privé : release créée, journal lisible, purge | main |
 
 ## Recette
@@ -156,3 +158,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.14.0 | Sauvegarde : 20 tests unitaires, B1 sur émulateur, 31 tests auto au vert. |
 | 23/12/2026 | v1.15.0 | Connexion Google du skipper : 21 tests unitaires, B1 et B3 sur émulateur, 33 tests auto. Recette dans son propre dépôt. |
 | 23/12/2026 | v1.15.1 | Confirmation avant d'enregistrer le skipper Google ; scénarios ajoutés : 22 tests unitaires, 38 tests auto, B1 et B3 sur émulateur. |
+| 23/12/2026 | v1.14.1 | Sauvegarde par compte de service : 21 tests unitaires, B1 sur émulateur. |
+| 23/12/2026 | v1.14.2 | Sauvegarde : publication corrigée (GH_REPO), ligne par voyage dans le journal ; 22 tests unitaires, B1. |
+| 23/12/2026 | v1.14.3 | Règle particulière sur un prénom retirée : tests unitaires et de bout en bout au vert. |
+| 23/12/2026 | v1.15.2 | Recette réalignée sur la version en ligne (même bonjour pour tous, nouvelle chaîne). |

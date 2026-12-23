@@ -4,6 +4,7 @@ Appli web installable (PWA) de la croisière en catamaran Lagoon 39, Lefkada, 21
 
 ## Structure
 
+- `ARCHITECTURE.md` : architecture fonctionnelle, solution et technique (un schéma par niveau), pour un lecteur non développeur (dépôt public : ni clé, ni code, ni prénom, ni e-mail).
 - `_source/app.html` : gabarit de l'appli (HTML, CSS de base, carte, fiches, données des escales `STOPS0`, `POIS0`, `DAYS0`).
 - `_source/core.js` : fonctions pures (filtrage de sécurité des données reçues, caisse, annonces non lues, bonjour, grec → latin), sans DOM ni Firebase, testées par `_source/tests/unit.js`. Injecté juste avant `ext.js`.
 - `_source/ext.js` et `_source/ext.css` : espace équipage, mode skipper, idées, météo, lien visiteur, résas, annonces. Ce code est injecté dans `app.html` à la place de `/*EXTJS*/` et `/*EXTCSS*/`, à l'intérieur de la même fonction.
@@ -19,7 +20,7 @@ python3 _source/scripts/build_repo.py          # index.html + sw.js
 python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 ```
 
-`--fb` demande `firebase@11.10.0` et `esbuild` installés via npm dans le dossier `$BUILD` (par défaut `/home/user/build`). `--recette=DOSSIER` construit la version recette. La version affichée (accueil, onglet Équipage, journal) est `v<numéro> · <date heure de Paris>`, par exemple `v1.6.0 · 21/12 00:52`. Le numéro est dans `_source/VERSION`. Avant chaque push, l'augmenter :
+`--fb` demande `firebase@11.10.0` et `esbuild` installés via npm dans le dossier `$BUILD` (par défaut `/home/user/build`). `--recette=DOSSIER` construit la version recette. La version affichée (accueil, onglet Équipage, journal) est `v<numéro> · <date heure de Paris>`, par exemple `v1.6.0 · 21/12 00:52`. Le numéro est dans `_source/VERSION`. Avant d'envoyer un changement **de l'appli**, l'augmenter (un changement de sauvegarde, de tests, de doc ou de contrôles ne change ni la version ni `index.html` : ne pas reconstruire) :
 - **correctif** (bug, texte, réglage) : dernier chiffre, 1.6.0 → 1.6.1 ;
 - **nouvelle fonction** : chiffre du milieu, 1.6.1 → 1.7.0 ;
 - **refonte majeure** : premier chiffre, 1.7.0 → 2.0.0.
@@ -37,28 +38,35 @@ Avant toute évolution, relire ce fichier et `_source/tests/TESTS.md`. Après, l
 - le hook Claude Code `.claude/settings.json` **bloque tout push direct sur `main`**, et bloque tout push sur `livraison` si la section « Fonctions » n'est pas à la version mineure de `_source/VERSION`, si un test auto manque au catalogue, si l'historique des tests n'a pas de ligne pour la version, si le code change sans version augmentée ni `index.html` reconstruit, ou si la version mineure change sans plan dans `_source/plans/` ;
 - GitHub Actions (`.github/workflows/checks.yml`) relance ce contrôle et toute la suite de tests ; sur `livraison`, un échec bloque la mise en ligne.
 
-Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (`gh api repos/francaron-arch/croisiere-ionienne/commits/<sha>/check-runs`, environ 3 min), puis la fusion dans `main` (job « production »), et corriger tout de suite si c'est rouge. François ne surveille pas GitHub. Ne jamais masquer ni désactiver un échec pour éviter ses mails.
+Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (et « integration » pour livraison) (`gh api repos/francaron-arch/croisiere-ionienne/commits/<sha>/check-runs`, environ 3 min), et corriger tout de suite si c'est rouge. François ne surveille pas GitHub. Ne jamais masquer ni désactiver un échec pour éviter ses mails.
+
+`ARCHITECTURE.md` se met aussi à jour à chaque évolution, dans le même push : date et version en tête, schémas, et ce qui passe de « prévu » (⏳) à « en essai » (🧪) puis « en service » (✅). Ce point n'est pas vérifié par `check_docs.py`.
 
 ## Règles de code (sans qu'on ait à les redemander)
 
 - **Tests unitaires** pour toute logique de calcul ou de filtrage (caisse, données reçues, dates, textes) : la mettre en fonction pure dans `core.js` et l'ajouter à `unit.js`. **Tests de bout en bout** pour tout ce que l'utilisateur voit ou touche.
 - **Code commenté** : chaque fichier commence par un sommaire ; chaque section, chaque fonction importante et chaque passage délicat (contournement d'un bug, choix non évident, sécurité) a un commentaire court en français qui dit pourquoi, pas seulement quoi.
 - **Sécurité** : toute donnée venant de Firestore passe par les filtres de `core.js` ; tout nouveau champ y est ajouté et testé.
+- **Pas de cas particulier pour une personne nommée** dans le code (surnom, règle ou affichage réservé à un prénom) : tout le monde est traité pareil.
 - Style existant compact conservé : pas de reformatage massif, qui rendrait l'historique illisible.
 
 ## Tester
 
+- ESLint : `npm run lint` (`_source/scripts/lint.mjs`) cherche les vraies erreurs, pas le style, sur les sources recollées comme au build. Seule une alerte nouvelle bloque la livraison ; les alertes déjà connues sont dans `_source/scripts/eslint-baseline.json` (après en avoir corrigé, `node _source/scripts/lint.mjs --maj`).
+- CodeQL (`.github/workflows/codeql.yml`) : analyse de sécurité de GitHub à chaque envoi et chaque lundi, sans jamais bloquer. Vérifié le 23/12/2026 : les alertes `js/xss` sur `index.html` sont des fausses alertes (textes échappés, essayé avec des données piégées) ; tout nouveau champ affiché doit passer par `esc()`.
 - Tests unitaires : `node --test _source/tests/unit.js` (moins d'une seconde).
 - Tests automatiques : `_source/tests/e2e.js` (puppeteer-core), catalogue dans `_source/tests/TESTS.md`. Servir la racine sur le port 8765 puis `NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js [préfixe]`. Ils tournent en mode démo : Firebase et les services externes sont bloqués ou simulés, aucune donnée réelle n'est touchée.
 - Avant chaque push : relancer au moins les tests de la partie modifiée, et toute la suite pour une nouvelle fonction. Ajouter un test et une ligne au catalogue pour chaque nouvelle fonction ou bug corrigé, et noter la campagne dans l'historique de `TESTS.md`.
 - À la main : `index.html?local#k=test&s=codeskipper123` (mode démo skipper). Vérifier la console et faire des captures en viewport mobile.
 
-## Déploiement : recette et production (depuis la v1.13)
+## Déploiement : recette et production
 
-GitHub Pages publie la branche `main` (réglage inchangeable d'ici). **On ne pousse jamais directement sur `main`** (le hook le bloque) :
-- **Production** : `git push origin HEAD:livraison`. GitHub Actions lance le contrôle de doc, les tests unitaires et de bout en bout ; s'ils passent, il fusionne `livraison` dans `main`, qui est publié. S'ils échouent, rien n'est publié : corriger et repousser.
-- **Recette** : dépôt public à part, `francaron-arch/croisiere-ionienne-recette`, publié par Pages (branche `main`) à `https://francaron-arch.github.io/croisiere-ionienne-recette/`. Il est hors du dossier de la vraie appli, sinon Chrome sur Android refuse de l'installer (périmètres imbriqués). Pour publier : cloner ce dépôt à côté, `python3 _source/scripts/build_repo.py --recette=../croisiere-ionienne-recette`, commit, `git push`. Pousser aussi le code sur la branche `recette` (`git push -f origin HEAD:recette`) pour faire tourner les tests, sans blocage. Fichiers du dépôt recette : générés, ne pas les modifier à la main.
-- **Flux** : évolution → recette → feu vert de François → livraison. Petit correctif → livraison directement.
+**Règle de François (23/12/2026) : rien ne change dans la vraie appli sans qu'il le demande, petites corrections comprises.** Il donne son accord dans le chat.
+- La production ne part que par le workflow « Mise en production » (`.github/workflows/deploy.yml`), lancé à la main avec le commit exact essayé en recette : `gh api -X POST repos/francaron-arch/croisiere-ionienne/actions/workflows/deploy.yml/dispatches -f ref=main -f 'inputs[sha]=<40 caractères>' -f 'inputs[essai]=false'`. `essai=true` (défaut) contrôle sans publier.
+- **Ne le lancer avec `essai=false` que sur un message de François qui demande cette mise en production précise.** Un accord ne vaut que pour la version dont on parlait ; dans le doute, c'est non.
+- Il rejoue tous les tests, publie les fichiers du commit tels quels, vérifie le site en ligne et pose une étiquette `prod/…`. Retour arrière : relancer avec le commit de l'étiquette précédente (sur sa demande aussi).
+- `main` porte le code, `livraison` sert à l'y faire entrer après les tests ; aucun push ne publie. Tant que le réglage Pages n'est pas passé sur « GitHub Actions », `checks.yml` refuse d'y faire entrer les fichiers de l'appli.
+- **Recette** : dépôt public à part, `francaron-arch/croisiere-ionienne-recette`, publié par Pages (branche `main`) à `https://francaron-arch.github.io/croisiere-ionienne-recette/`. Il est hors du dossier de la vraie appli, sinon Chrome sur Android refuse de l'installer (périmètres imbriqués). Pour publier : cloner ce dépôt à côté, `python3 _source/scripts/build_repo.py --recette=../croisiere-ionienne-recette`, commit, `git push`. Pousser aussi le code sur la branche `recette` (`git push -f origin HEAD:recette`) : les tests y tournent, et la mise en production n'accepte qu'un commit de cette branche. Fichiers du dépôt recette : générés, ne pas les modifier à la main.
 - Après `livraison`, `main` contient un commit de fusion du robot : faire `git pull --rebase origin main` avant de repartir.
 - La recette se reconnaît (bandeau orange, nom « Recette »), a ses données sous `trips/rec_<clé>` dans Firebase, son localStorage préfixé `rec:`, sa propre session Firebase (appli nommée « recette »), son service worker et ses caches (`ion27rec-`), son manifeste et son icône orange « RECETTE » (`_source/icons-recette/`). Elle ne publie pas la vitrine visiteur. Ouverte sans invitation, elle crée un voyage d'essai propre à l'appareil (`essai-…`), sur lequel la connexion Google rend skipper.
 - Le service worker reprend la nouvelle version à la réouverture de l'appli.
@@ -67,7 +75,7 @@ GitHub Pages publie la branche `main` (réglage inchangeable d'ici). **On ne pou
 
 - Batch GitHub Actions chaque lundi 3 h UTC dans le dépôt **privé** `francaron-arch/croisiere-ionienne-sauvegardes` (le dépôt de l'appli est public : jamais de copie, de clé ni de donnée personnelle ici). Code dans `_source/backup/` (lib.js pur et testé, backup.mjs, restore.mjs, rotate.mjs) ; modèles des workflows dans `_source/backup/workflows/`, à recopier dans le dépôt privé quand ils changent.
 - Copies en releases privées `sauvegarde-AAAA-MM-JJ` ; purge des copies de plus de 31 jours en gardant toujours les 4 dernières ; échec volontaire (mail à François) si la précédente a plus de 9 jours. Journal : nombres seulement.
-- Secrets du dépôt privé, saisis par François et jamais vus par Claude : `TRIP_KEY`, `SK_CODE`.
+- Accès : compte de service Google, secret `FIREBASE_SA` du dépôt privé, saisi par François et jamais vu par Claude. Rôle « Lecteur Cloud Datastore » en temps normal ; pour restaurer, François ajoute le temps de l'opération le rôle « Utilisateur Cloud Datastore ». Tous les voyages sont copiés (sauf la recette), sans clé de lien ni code skipper.
 - Restauration : quand François le demande, lancer le workflow « Restaurer » (`gh api -X POST repos/francaron-arch/croisiere-ionienne-sauvegardes/actions/workflows/restaurer.yml/dispatches -f ref=main -f 'inputs[copie]=derniere' -f 'inputs[parties]=exp'`), puis vérifier le journal. Il copie l'état actuel avant de restaurer.
 - Au point mensuel : vérifier la date de la dernière release.
 - Test : `npm run test:backup` (émulateur Firestore, Java nécessaire ; lance aussi les règles du skipper, `owner-emu.mjs`).
@@ -83,7 +91,7 @@ GitHub Pages publie la branche `main` (réglage inchangeable d'ici). **On ne pou
 
 ## Fonctions (v1.15)
 
-- **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour Dada » pour Daniel, « Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
+- **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
 - **Programme** : barre des jours en haut (largeur selon les milles, « 7 j tout », « ★ top »), cartes et repères qui ouvrent la fiche, légende qui filtre la carte.
 - **Fiches** : liens Navily et météo (Météo Consult si un point est à moins de 5,5 MN, sinon Windy).
 - **Infos** : voyage, bateau, budget, onglet Météo skipper (Open-Meteo vent et mer).

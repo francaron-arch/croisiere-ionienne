@@ -3,7 +3,7 @@
      npx firebase emulators:exec --project demo-ion27 "node _source/tests/backup-emu.mjs"
    (firebase et firebase-tools installés par npm, NODE_PATH si besoin.) */
 import { execFileSync } from 'node:child_process';
-import { writeFileSync, mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,9 +16,7 @@ import { getAuth, signInAnonymously, connectAuthEmulator } from 'firebase/auth';
 const here = dirname(fileURLToPath(import.meta.url)), B = join(here, '..', 'backup');
 const KEY = 'testvoyage123', CODE = 'codeskipper-test';
 const tmp = mkdtempSync(join(tmpdir(), 'ion27bk-'));
-const cfgFile = join(tmp, 'config.js');
-writeFileSync(cfgFile, 'window.FIREBASE_CONFIG={apiKey:"fake-api-key",authDomain:"demo-ion27.firebaseapp.com",projectId:"demo-ion27",appId:"1:1:web:1"};');
-const env = { ...process.env, CONFIG_JS: cfgFile, TRIP_KEY: KEY };
+const env = { ...process.env, GCLOUD_PROJECT: 'demo-ion27' };
 
 // 1. un voyage de test, écrit comme l'appli : skipper puis équipiers
 const app = initializeApp({ apiKey: 'fake-api-key', projectId: 'demo-ion27' }, 'seed'), db = getFirestore(app), auth = getAuth(app);
@@ -34,12 +32,15 @@ await setDoc(doc(db, base + '/exp/e2'), { l: 'Gasoil', amt: 4000, payer: 'lea' }
 await setDoc(doc(db, base + '/prog/kioni'), { tip: 'Bon plan' });
 await setDoc(doc(db, base + '/news/n1'), { t: 'Annonce', at: 1 });
 
+await setDoc(doc(db, 'trips/rec_' + KEY + '/crew/essai'), { name: 'Essai' });
+
 // 2. sauvegarde
 const file = join(tmp, 'copie.json.gz');
 const log = execFileSync('node', [join(B, 'backup.mjs'), file], { env, encoding: 'utf8' });
 assert.match(log, /Éléments copiés : 6/);
+assert.match(log, /Voyages : 1/); // le voyage de recette (rec_) n'est pas copié
 assert.ok(!log.includes('Paul') && !log.includes('Léa') && !log.includes(KEY) && !log.includes('Courses'), 'données personnelles ou clé dans le journal : ' + log);
-const saved = JSON.parse(gunzipSync(readFileSync(file))).data;
+const saved = JSON.parse(gunzipSync(readFileSync(file))).trips[KEY];
 assert.equal(saved.exp.e1.amt, 9000); assert.equal(saved.crew.paul.name, 'Paul Dupont-Secret');
 
 // 3. accident : une dépense effacée, une ajoutée, l'annonce effacée
@@ -54,13 +55,13 @@ const exp = (await getDocs(collection(db, base + '/exp'))).docs.map(d => d.id).s
 assert.deepEqual(exp, ['e1', 'e2']);
 assert.equal((await getDocs(collection(db, base + '/news'))).size, 0);
 
-// 5. annonces (réservées au skipper) : refus sans code, réussite avec
-assert.throws(() => execFileSync('node', [join(B, 'restore.mjs'), file, 'news'], { env, encoding: 'utf8', stdio: 'pipe' }));
-execFileSync('node', [join(B, 'restore.mjs'), file, 'news'], { env: { ...env, SK_CODE: CODE }, encoding: 'utf8' });
+// 5. annonces (réservées au skipper dans l'appli) : le compte de service les restaure sans code
+execFileSync('node', [join(B, 'restore.mjs'), file, 'news'], { env, encoding: 'utf8' });
 assert.equal((await getDocs(collection(db, base + '/news'))).size, 1);
 
-// 6. mauvaise clé : la sauvegarde échoue (aucune donnée lue) au lieu de produire une copie vide
-assert.throws(() => execFileSync('node', [join(B, 'backup.mjs'), join(tmp, 'vide.json.gz')], { env: { ...env, TRIP_KEY: 'mauvaisecle' }, stdio: 'pipe' }));
+// 6. base vide : la sauvegarde échoue au lieu de produire une copie vide
+await fetch('http://127.0.0.1:8085/emulator/v1/projects/demo-ion27/databases/(default)/documents', { method: 'DELETE' });
+assert.throws(() => execFileSync('node', [join(B, 'backup.mjs'), join(tmp, 'vide.json.gz')], { env, stdio: 'pipe' }));
 
-console.log('✓ B1 sauvegarde, journal sans données personnelles, restauration partielle, annonces avec code skipper, mauvaise clé');
+console.log('✓ B1 sauvegarde de tous les voyages sans clé de lien, journal sans données personnelles, restauration, base vide');
 process.exit(0);

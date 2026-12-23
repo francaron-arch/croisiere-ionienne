@@ -105,10 +105,9 @@ test('U12 annonces non lues : vues une par une, ancien système, plus de 30 jour
 });
 
 /* ---------- textes ---------- */
-test('U13 bonjour : Daniel → Dada, quelle que soit l\'écriture', () => {
-  for (const n of ['Daniel', 'daniel', ' DANIEL ', 'Daniel Martin', 'Daniel-Pierre', 'Dániel']) assert.equal(C.hello(n), 'Bonjour Dada !', n);
-  assert.equal(C.hello('Danielle'), 'Bonjour Danielle !');
+test('U13 bonjour : « Bonjour » suivi du prénom saisi, sans espaces autour', () => {
   assert.equal(C.hello('Léa'), 'Bonjour Léa !');
+  assert.equal(C.hello(' Jean-Pierre '), 'Bonjour Jean-Pierre !');
 });
 test('U14 identifiant tiré du prénom', () => {
   assert.equal(C.slug('Léa'), 'lea'); assert.equal(C.slug('Jean-François'), 'jean-francois'); assert.equal(C.slug('  Anne Marie '), 'anne-marie');
@@ -168,4 +167,15 @@ test('U22 montant de la caisse : virgule, espaces ; vide, nul, négatif, texte e
   assert.equal(C.parseAmount('1 200'), 120000);
   assert.equal(C.parseAmount('0.1'), 10);
   for (const x of ['', '0', '-5', 'abc', null, '99999999']) assert.equal(C.parseAmount(x), null, String(x));
+});
+test('U24 sauvegarde de tous les voyages : totaux par collection, aucune clé dans le résumé', () => {
+  const s = BK.summaryAll({ cleSecrete1: { exp: { a: {} } }, cleSecrete2: { exp: { b: {} }, crew: { p: {} } } });
+  assert.equal(s.trips, 2); assert.equal(s.total, 3); assert.equal(s.counts.exp, 2);
+  assert.ok(!JSON.stringify(s).includes('cleSecrete'));
+});
+test('U23 journal : une ligne par voyage (équipiers, éléments, dernier ajout), sans clé ni contenu', () => {
+  const L = plain(BK.tripLines({ cleA: { bring: { b: { t: 'secret', at: 0 } } }, cleB: { crew: { p: { name: 'Paul', at: Date.UTC(2026, 11, 23) } } } }));
+  assert.equal(L[0], '  voyage 1 : 1 équipiers, 1 éléments, dernier ajout 2026-12-23');
+  assert.match(L[1], /inconnu$/);
+  assert.ok(!/cle|Paul|secret/.test(L.join()));
 });
