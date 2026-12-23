@@ -160,3 +160,9 @@ test('U21 sauvegarde de tous les voyages : totaux par collection, aucune clé da
   assert.equal(s.trips, 2); assert.equal(s.total, 3); assert.equal(s.counts.exp, 2);
   assert.ok(!JSON.stringify(s).includes('cleSecrete'));
 });
+test('U23 journal : une ligne par voyage (équipiers, éléments, dernier ajout), sans clé ni contenu', () => {
+  const L = plain(BK.tripLines({ cleA: { bring: { b: { t: 'secret', at: 0 } } }, cleB: { crew: { p: { name: 'Paul', at: Date.UTC(2026, 11, 23) } } } }));
+  assert.equal(L[0], '  voyage 1 : 1 équipiers, 1 éléments, dernier ajout 2026-12-23');
+  assert.match(L[1], /inconnu$/);
+  assert.ok(!/cle|Paul|secret/.test(L.join()));
+});

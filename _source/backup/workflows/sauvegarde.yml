@@ -13,6 +13,8 @@ concurrency: sauvegardes
 jobs:
   sauvegarde:
     runs-on: ubuntu-latest
+    env:
+      GH_REPO: ${{ github.repository }}   # les commandes gh visent ce dépôt privé (le dossier courant n'est pas un dépôt git)
     steps:
       - uses: actions/checkout@v4
         with: { repository: francaron-arch/croisiere-ionienne, path: app }

@@ -43,6 +43,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U19 | Sauvegarde : le résumé du journal ne contient que des nombres | unit |
 | U20 | Restauration : documents à remettre et à retirer, noms des copies | unit |
 | U21 | Sauvegarde de tous les voyages : totaux seulement, aucune clé dans le résumé | unit |
+| U23 | Journal de sauvegarde : une ligne par voyage, sans clé ni contenu | unit |
 
 ## Accueil
 
@@ -146,3 +147,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.13.1 | Icône de la recette orange avec « RECETTE » (R1 complété). |
 | 23/12/2026 | v1.14.0 | Sauvegarde : 20 tests unitaires, B1 sur émulateur, 31 tests auto au vert. |
 | 23/12/2026 | v1.14.1 | Sauvegarde par compte de service : 21 tests unitaires, B1 sur émulateur. |
+| 23/12/2026 | v1.14.2 | Sauvegarde : publication corrigée (GH_REPO), ligne par voyage dans le journal ; 22 tests unitaires, B1. |
