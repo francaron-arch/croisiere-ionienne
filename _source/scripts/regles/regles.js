@@ -6,10 +6,11 @@ const REPERE = '@@EMPREINTES@@';
 
 /* 1. Invitation contenue dans un texte collé : {cle, rec} (rec = lien de la recette), ou null.
    Strict exprès : une clé mal lue donnerait une fausse empreinte, et l'équipage serait coupé.
-   Il faut l'adresse d'une des deux applis ; la ponctuation qui suit le lien est ignorée. */
+   Il faut l'adresse exacte d'une des deux applis ; ce qui est collé après le lien (point, parenthèse,
+   tiret, soulignés d'un texte en italique) est ignoré : une clé finit par une lettre ou un chiffre. */
 function lireLien(t) {
-  const u = String(t || '').match(/\/(croisiere-ionienne(?:-recette)?)\/(?:index\.html)?#(\S+)/);
-  const m = u && u[2].match(/(?:^|&)k=([A-Za-z0-9_-]+)(?=$|&|[.,;:!?)\]>»"'’…]+$)/);
+  const u = String(t || '').match(/https:\/\/francaron-arch\.github\.io\/(croisiere-ionienne(?:-recette)?)\/(?:index\.html)?#(\S+)/);
+  const m = u && !/(?:^|&)v=/.test(u[2]) && u[2].match(/(?:^|&)k=([A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?)(?=$|&|[-_*.,;:!?)\]}>»"”'’…]+$)/);
   return m ? { cle: m[1], rec: u[1].endsWith('-recette') } : null;
 }
 

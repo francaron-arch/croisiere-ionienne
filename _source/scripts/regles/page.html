@@ -59,7 +59,8 @@ function afficher(){$("liste").textContent="";
   voyages.forEach(v=>{const l=document.createElement("label"),c=document.createElement("input"),d=document.createElement("div"),b=document.createElement("b");
     l.className="v";c.type="checkbox";c.checked=v.oui;c.onchange=()=>{v.oui=c.checked;etat()};b.textContent=v.titre;d.append(b,v.detail);l.append(c,d);$("liste").append(l)});
   etat()}
-function etat(){const L=choisis(),vrai=L.filter(v=>v.vrai);$("copie").disabled=!vrai.length;
+// tout changement de liste périme le texte déjà affiché : on le referme
+function etat(){$("texte").hidden=true;$("texte").value="";const L=choisis(),vrai=L.filter(v=>v.vrai);$("copie").disabled=!vrai.length;
   $("avis").textContent=!vrai.length?"Coche au moins un voyage de la vraie appli pour copier.":
     (vrai.some(v=>v.skipper)?"":"Attention : tu n'es skipper d'aucun voyage coché de la vraie appli. Vérifie que c'est le bon. ")+"Un voyage absent ou décoché ne pourra plus rien enregistrer."}
 async function copier(t,dit){$("texte").value=t;
@@ -68,7 +69,7 @@ async function copier(t,dit){$("texte").value=t;
 $("ajout").onclick=async()=>{const l=lireLien($("lien").value);
   if(!l){$("dit").textContent="Ce texte ne contient pas un lien d'invitation de l'appli.";return}
   const n=voyages.length;(await ajouter({...l,colle:true,courte:l.cle.length<10})).oui=l.cle.length>=10;
-  $("lien").value="";$("dit").textContent=voyages.length>n?"Voyage ajouté.":"Ce voyage est déjà dans la liste.";afficher()};
+  $("lien").value="";$("dit").textContent=voyages.length>n?"Voyage ajouté.":"Ce voyage était déjà dans la liste : il est coché.";afficher()};
 $("lien").onkeydown=e=>{if(e.key==="Enter")$("ajout").click()};
 $("copie").onclick=()=>{const L=choisis();copier(remplir(MODELE,L.map(v=>v.e)),"Règles copiées ("+L.length+" voyage"+(L.length>1?"s":"")+"). Dans Firebase : tout effacer, coller, Publier.")};
 $("retour").onclick=()=>copier(ouvrir(MODELE),"Règles d'avant copiées. Dans Firebase : tout effacer, coller, Publier.");

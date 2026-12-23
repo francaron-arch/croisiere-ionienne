@@ -543,16 +543,18 @@ T('R3', 'Page des règles : trouve les voyages du téléphone, ne montre aucune 
   await ouvrir({ 'rec:ion27:k': 'essai-recette' });
   const bloque = () => p.$eval('#copie', e => e.disabled), lien = async v => { await p.$eval('#lien', (e, v) => { e.value = v; }, v); await p.click('#ajout'); await sleep(300); };
   ok(await bloque(), 'copie possible sans la vraie appli');
-  await lien('https://exemple.fr/croisiere-ionienne/#v=visiteur'); ok(await bloque(), 'lien visiteur accepté');
-  await lien('https://exemple.fr/croisiere-ionienne-recette/#k=autrevoyage'); ok(await bloque(), 'un lien de recette débloque la copie');
-  await lien('https://exemple.fr/croisiere-ionienne/#k=clevraie12'); ok(!(await bloque()), 'copie bloquée avec le vrai lien');
+  await lien('https://francaron-arch.github.io/croisiere-ionienne/#v=visiteur'); ok(await bloque(), 'lien visiteur accepté');
+  await lien('https://francaron-arch.github.io/croisiere-ionienne-recette/#k=autrevoyage'); ok(await bloque(), 'un lien de recette débloque la copie');
+  await lien('https://exemple.fr/croisiere-ionienne/#k=clevraie12'); ok(await bloque(), 'lien d\'un autre site accepté');
+  await lien('https://francaron-arch.github.io/croisiere-ionienne/#k=clevraie12'); ok(!(await bloque()), 'copie bloquée avec le vrai lien');
   ok((await copie('#copie')).includes(await empreinte('clevraie12')), 'lien collé absent du texte');
   // dernier lien ouvert = un essai : le vrai voyage reste proposé et coché, l'essai non
   await ouvrir({ 'ion27:k': 'test', 'ion27:me:clevraie12': 'paul', 'ion27:sk:clevraie12': '1' });
   const u = await copie('#copie'); ok(u.includes(await empreinte('clevraie12')) && !u.includes(await empreinte('test')), 'mauvais voyages déclarés');
   await p.click('#liste label:nth-of-type(2) input'); ok(await bloque(), 'copie possible sans voyage coché');
   // lien collé dans une phrase
-  await ouvrir({}); await lien('Voici (https://exemple.fr/croisiere-ionienne/#k=clevraie12).'); ok((await copie('#copie')).includes(await empreinte('clevraie12')), 'ponctuation prise dans la clé');
+  await ouvrir({}); await lien('Voici (https://francaron-arch.github.io/croisiere-ionienne/#k=clevraie12).'); ok((await copie('#copie')).includes(await empreinte('clevraie12')), 'ponctuation prise dans la clé');
+  await p.click('#liste label input'); ok(!(await p.$eval('#texte', e => e.value)), 'texte périmé gardé après un changement de liste');
   ok(!appels.filter(u => !u.endsWith('/favicon.ico')).length, 'appels réseau : ' + appels.join());
   return p;
 });
