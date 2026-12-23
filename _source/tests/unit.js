@@ -127,3 +127,31 @@ test('U16 recette : données sous trips/rec_<clé>, jamais celles de l\'équipag
   assert.equal(C.tripPath('abc123', true), 'rec_abc123');
   assert.equal(C.tripPath('abc123', false), 'abc123');
 });
+
+/* ---------- sauvegarde (_source/backup/lib.js) ---------- */
+const BK = require('../backup/lib.js');
+const D = 864e5, NOW = Date.UTC(2027, 0, 31);
+const weeks = n => Array.from({ length: n }, (_, i) => ({ name: 'b' + i, at: NOW - i * 7 * D }));
+test('U17 purge : plus de 31 jours supprimés, toujours les 4 plus récentes gardées', () => {
+  assert.deepEqual(plain(BK.backupsToPurge([], NOW)), []);
+  assert.deepEqual(plain(BK.backupsToPurge(weeks(3), NOW)), []);
+  assert.deepEqual(plain(BK.backupsToPurge(weeks(10), NOW)), ['b5', 'b6', 'b7', 'b8', 'b9']); // b4 = 28 j, gardée
+  const old = [0, 1, 2, 3, 4, 5].map(i => ({ name: 'v' + i, at: NOW - (60 + i * 7) * D })); // batch en panne depuis 2 mois
+  assert.deepEqual(plain(BK.backupsToPurge(old, NOW)), ['v4', 'v5']);
+});
+test('U18 trou dans les sauvegardes : nombre de jours depuis la dernière', () => {
+  assert.equal(BK.gapDays([], NOW), null);
+  assert.equal(BK.gapDays(weeks(3), NOW + 3 * D), 3);
+  assert.equal(BK.gapDays([{ name: 'x', at: NOW - 10 * D }], NOW), 10);
+});
+test('U19 journal de sauvegarde : seulement des nombres', () => {
+  const s = BK.summary({ crew: { paul: { name: 'Paul Secret' } }, exp: { e1: { l: 'Courses', amt: 1 }, e2: {} } });
+  assert.equal(s.total, 3); assert.equal(s.counts.exp, 2); assert.equal(s.counts.ideas, 0);
+  assert.ok(!JSON.stringify(s).includes('Paul') && !JSON.stringify(s).includes('Courses'));
+});
+test('U20 restauration : documents à remettre et à retirer ; noms de copie', () => {
+  assert.deepEqual(plain(BK.restorePlan({ e1: {}, e3: {} }, { e1: {}, e2: {} })), { write: ['e1', 'e2'], del: ['e3'] });
+  assert.deepEqual(plain(BK.restorePlan(null, { a: {} })), { write: ['a'], del: [] });
+  assert.equal(BK.backupName(Date.UTC(2027, 0, 4, 3)), 'sauvegarde-2027-01-04');
+  assert.equal(BK.backupName(Date.UTC(2027, 0, 4), ['sauvegarde-2027-01-04']), 'sauvegarde-2027-01-04-2');
+});

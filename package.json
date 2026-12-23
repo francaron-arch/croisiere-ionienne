@@ -7,9 +7,12 @@
     "check": "python3 _source/scripts/check_docs.py",
     "test:unit": "node --test _source/tests/unit.js",
     "test:e2e": "node _source/tests/e2e.js",
-    "test": "npm run check && npm run test:unit && npm run test:e2e"
+    "test": "npm run check && npm run test:unit && npm run test:e2e",
+    "test:backup": "firebase emulators:exec --project demo-ion27 \"node _source/tests/backup-emu.mjs\""
   },
   "devDependencies": {
-    "puppeteer-core": "^24.0.0"
+    "puppeteer-core": "^24.0.0",
+    "firebase": "11.10.0",
+    "firebase-tools": "^13.35.1"
   }
 }

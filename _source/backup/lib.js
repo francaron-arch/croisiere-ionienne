@@ -1,0 +1,37 @@
+/* =====================================================================
+   Sauvegarde : fonctions pures (testées par _source/tests/unit.js).
+   Aucune donnée personnelle ne doit sortir de summary() : seulement des nombres.
+   ===================================================================== */
+const COLLECTIONS = ['crew', 'bring', 'shop', 'polls', 'exp', 'ideas', 'docs', 'news', 'conf', 'prog', 'days'];
+const SKIPPER_ONLY = ['prog', 'days', 'news']; // écriture réservée au skipper (règles Firestore)
+const DAY = 864e5;
+
+/* Nom d'une copie, d'après sa date UTC : sauvegarde-2027-01-04 (suffixe -2, -3… si plusieurs le même jour). */
+function backupName(date, existing = []) {
+  const base = 'sauvegarde-' + new Date(date).toISOString().slice(0, 10);
+  let n = base, i = 2; while (existing.includes(n)) n = base + '-' + i++;
+  return n;
+}
+/* Copies à supprimer : plus de 31 jours, mais on garde toujours les 4 plus récentes
+   (jamais zéro copie, même après plusieurs semaines d'échec). list = [{name, at}] */
+function backupsToPurge(list, now, { maxAgeDays = 31, keep = 4 } = {}) {
+  const sorted = list.slice().sort((a, b) => b.at - a.at);
+  return sorted.slice(keep).filter(b => now - b.at > maxAgeDays * DAY).map(b => b.name);
+}
+/* Trou dans les sauvegardes : la précédente a plus de maxDays jours (ou il n'y en a pas). */
+function gapDays(list, now) {
+  if (!list.length) return null;
+  return Math.floor((now - Math.max(...list.map(b => b.at))) / DAY);
+}
+/* Résumé pour le journal : nombre d'éléments par collection, rien d'autre. */
+function summary(data) {
+  const out = {}; let total = 0;
+  for (const c of COLLECTIONS) { const n = Object.keys((data && data[c]) || {}).length; out[c] = n; total += n; }
+  return { counts: out, total };
+}
+/* Plan de restauration d'une collection : documents à écrire et à supprimer. */
+function restorePlan(current, saved) {
+  const cur = current || {}, sav = saved || {};
+  return { write: Object.keys(sav).sort(), del: Object.keys(cur).filter(id => !(id in sav)).sort() };
+}
+module.exports = { COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, restorePlan };

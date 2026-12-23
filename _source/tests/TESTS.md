@@ -38,6 +38,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U14 | Identifiant tiré du prénom (accents, tirets, espaces, alphabet non latin) | unit |
 | U15 | Grec → latin (digrammes, majuscules, mots administratifs retirés) | unit |
 | U16 | Recette : données sous `trips/rec_<clé>`, jamais celles de l'équipage | unit |
+| U17 | Sauvegarde, purge : plus de 31 jours supprimés, toujours les 4 plus récentes gardées (0, 3, 10 copies, batch en panne) | unit |
+| U18 | Sauvegarde : nombre de jours depuis la dernière copie (alerte au-delà de 9) | unit |
+| U19 | Sauvegarde : le résumé du journal ne contient que des nombres | unit |
+| U20 | Restauration : documents à remettre et à retirer, noms des copies | unit |
 
 ## Accueil
 
@@ -102,6 +106,15 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | V1 | Prénom demandé, bonjour fixe, rien d'écrit dans l'équipage, pas de « Préparer ensemble », prénom retenu | auto |
 | V2 | Vitrine réelle : le lien publié par le skipper montre le programme à jour | main |
 
+## Sauvegarde
+
+Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `firestore.rules`) : `npm run test:backup`.
+
+| Id | Vérifie | Type |
+|---|---|---|
+| B1 | Sauvegarde d'un voyage de test, journal sans prénom ni clé ni contenu, restauration de la caisse seule, annonces restaurables seulement avec le code skipper, mauvaise clé qui fait échouer au lieu de produire une copie vide | émulateur |
+| B2 | Premier vrai passage dans le dépôt privé : release créée, journal lisible, purge | main |
+
 ## Recette
 
 | Id | Vérifie | Type |
@@ -130,3 +143,4 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | 23/12/2026 | v1.12.7 | Fonctions pures isolées dans `core.js`, 15 tests unitaires ajoutés (15/15), code commenté. 30 tests auto sur 30 passent après le déplacement. |
 | 23/12/2026 | v1.13.0 | Recette et livraison : 16 tests unitaires et 31 tests auto (R1 ajouté) au vert. |
 | 23/12/2026 | v1.13.1 | Icône de la recette orange avec « RECETTE » (R1 complété). |
+| 23/12/2026 | v1.14.0 | Sauvegarde : 20 tests unitaires, B1 sur émulateur, 31 tests auto au vert. |

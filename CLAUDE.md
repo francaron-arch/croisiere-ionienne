@@ -63,6 +63,15 @@ GitHub Pages publie la branche `main` (réglage inchangeable d'ici). **On ne pou
 - La recette se reconnaît (bandeau orange, nom « Recette »), a ses données sous `trips/rec_<clé>` dans Firebase, son localStorage préfixé `rec:`, son service worker et ses caches (`ion27rec-`), son manifeste et son icône orange « RECETTE » (`_source/icons-recette/`). Elle ne publie pas la vitrine visiteur.
 - Le service worker reprend la nouvelle version à la réouverture de l'appli.
 
+## Sauvegarde (depuis la v1.14, voulue par François)
+
+- Batch GitHub Actions chaque lundi 3 h UTC dans le dépôt **privé** `francaron-arch/croisiere-ionienne-sauvegardes` (le dépôt de l'appli est public : jamais de copie, de clé ni de donnée personnelle ici). Code dans `_source/backup/` (lib.js pur et testé, backup.mjs, restore.mjs, rotate.mjs) ; modèles des workflows dans `_source/backup/workflows/`, à recopier dans le dépôt privé quand ils changent.
+- Copies en releases privées `sauvegarde-AAAA-MM-JJ` ; purge des copies de plus de 31 jours en gardant toujours les 4 dernières ; échec volontaire (mail à François) si la précédente a plus de 9 jours. Journal : nombres seulement.
+- Secrets du dépôt privé, saisis par François et jamais vus par Claude : `TRIP_KEY`, `SK_CODE`.
+- Restauration : quand François le demande, lancer le workflow « Restaurer » (`gh api -X POST repos/francaron-arch/croisiere-ionienne-sauvegardes/actions/workflows/restaurer.yml/dispatches -f ref=main -f 'inputs[copie]=derniere' -f 'inputs[parties]=exp'`), puis vérifier le journal. Il copie l'état actuel avant de restaurer.
+- Au point mensuel : vérifier la date de la dernière release.
+- Test : `npm run test:backup` (émulateur Firestore, Java nécessaire).
+
 ## Firebase
 
 - Projet `croisiere-ionienne`, Firestore avec connexion anonyme. `config.js` contient des identifiants publics.
@@ -71,7 +80,7 @@ GitHub Pages publie la branche `main` (réglage inchangeable d'ici). **On ne pou
 - Seul le skipper modifie `prog`, `days` et `news`. Les autres collections de `trips/<clé>` sont ouvertes à l'équipage connecté.
 - Lien visiteur `#v=<clé>` : vitrine en lecture seule dans `pub/<clé>`, publiée par l'appareil du skipper.
 
-## Fonctions (v1.13)
+## Fonctions (v1.14)
 
 - **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour Dada » pour Daniel, « Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
 - **Programme** : barre des jours en haut (largeur selon les milles, « 7 j tout », « ★ top »), cartes et repères qui ouvrent la fiche, légende qui filtre la carte.
@@ -80,6 +89,7 @@ GitHub Pages publie la branche `main` (réglage inchangeable d'ici). **On ne pou
 - **Équipage** : prénom demandé à la première ouverture, idées (recherche Photon/Nominatim/Wikipédia, photos Commons ou galerie, 👍), votes, qui apporte quoi, avitaillement, caisse, résas & infos. Les annonces sont listées dans l'onglet Équipage, pas en tête des autres onglets.
 - **Skipper** : modifier fiches et journées, annonces, lien visiteur.
 - **Visiteur** (`#v=`) : lecture seule, prénom demandé et gardé sur l'appareil seulement (`ion27:visname`), jamais inscrit dans l'équipage.
+- **Sauvegarde** : batch hebdomadaire hors de l'appli, voir « Sauvegarde ».
 - **Recette** (`…/recette/`) : copie d'essai séparée de la production, voir « Déploiement ».
 - **Journal technique** : toucher la version (ou 3 fois le compteur), avec « Forcer la mise à jour ».
 

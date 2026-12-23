@@ -2,7 +2,7 @@
 
 Demandé par François le 23/12/2026 : « peut-être faire une sauvegarde automatique des données tous les 7 jours plutôt non ? Avec purge une fois par mois », puis « pas possible de générer un batch automatique ? Avec logs ».
 
-**Statut : plan v2 (batch planifié), à valider par François avant de coder.** La v1, une sauvegarde déclenchée quand le skipper ouvre l'appli, a été écartée par François.
+**Statut : validé par François le 23/12/2026, codé en v1.14.0.** La v1, une sauvegarde déclenchée quand le skipper ouvre l'appli, a été écartée par François.
 
 ## But
 
@@ -64,4 +64,6 @@ Presque rien : CLAUDE.md (sauvegarde, restauration, vérification mensuelle) et 
 
 ## Bilan (après le push)
 
-À compléter.
+- v1.14.0 : `_source/backup/` (lib.js, backup.mjs, restore.mjs, rotate.mjs, modèles de workflows). Dépôt privé créé par François (Claude n'a pas le droit d'en créer), workflows installés.
+- Tests : U17 à U20, B1 sur émulateur Firestore avec les vraies règles (journal sans donnée personnelle vérifié). Ajouté à GitHub Actions.
+- Reste : secrets à saisir par François, puis premier passage manuel (B2).
