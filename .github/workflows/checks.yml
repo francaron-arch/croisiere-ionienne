@@ -1,0 +1,19 @@
+name: Contrôles
+on: [push, workflow_dispatch]
+jobs:
+  doc-et-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Doc à jour
+        run: python3 _source/scripts/check_docs.py
+      - name: Tests automatiques (mode démo, sans Firebase)
+        run: |
+          npm install --no-save --prefix /tmp/pp puppeteer-core@24
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 1
+          NODE_PATH=/tmp/pp/node_modules CHROME=$(which google-chrome) SHOTS=/tmp/shots node _source/tests/e2e.js
+      - name: Captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: captures, path: /tmp/shots, if-no-files-found: ignore }

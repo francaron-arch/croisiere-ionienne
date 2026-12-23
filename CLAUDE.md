@@ -22,6 +22,13 @@ python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 - **nouvelle fonction** : chiffre du milieu, 1.6.1 → 1.7.0 ;
 - **refonte majeure** : premier chiffre, 1.7.0 → 2.0.0.
 
+## Doc qui suit le code (obligatoire)
+
+Avant toute évolution, relire ce fichier et `_source/tests/TESTS.md`. Après, les mettre à jour dans le même push. Trois garde-fous le vérifient avec `_source/scripts/check_docs.py` :
+- `build_repo.py` affiche un avertissement si la doc est en retard ;
+- le hook Claude Code `.claude/settings.json` **bloque tout `git push`** si la section « Fonctions » n'est pas à la version mineure de `_source/VERSION`, si un test auto manque au catalogue, si l'historique des tests n'a pas de ligne pour la version, ou si le code change sans version augmentée ni `index.html` reconstruit ;
+- GitHub Actions (`.github/workflows/checks.yml`) relance ce contrôle et toute la suite de tests à chaque push ; un échec s'affiche en rouge sur le commit (le site est publié quand même).
+
 ## Tester
 
 - Tests automatiques : `_source/tests/e2e.js` (puppeteer-core), catalogue dans `_source/tests/TESTS.md`. Servir la racine sur le port 8765 puis `NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js [préfixe]`. Ils tournent en mode démo : Firebase et les services externes sont bloqués ou simulés, aucune donnée réelle n'est touchée.

@@ -96,3 +96,4 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | Date | Version | Résultat |
 |---|---|---|
 | 23/12/2026 | v1.12.4 | 30 tests auto sur 30 passent. Corrigé pendant la campagne : photos figées avec « réduire les animations » (v1.12.3), crédit photo par-dessus les boutons de l'accueil sur petit écran (v1.12.4). |
+| 23/12/2026 | v1.12.5 | Ajout du contrôle automatique de la doc (`check_docs.py`, hook avant push, GitHub Actions). Pas de changement de l'appli. |

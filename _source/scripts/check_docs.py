@@ -1,0 +1,41 @@
+"""Contrôle que la doc suit le code. Lancé par build_repo.py (avertissement),
+par le hook Claude Code avant chaque `git push` (bloquant) et par GitHub Actions.
+
+  python3 _source/scripts/check_docs.py          # contrôles de cohérence
+  python3 _source/scripts/check_docs.py --push   # + compare avec origin/main (ce qui va partir)
+"""
+import os, re, subprocess, sys
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+rd = lambda p: open(os.path.join(R, p), encoding='utf-8').read()
+err = []
+ver = rd('_source/VERSION').strip()
+mm = '.'.join(ver.split('.')[:2])
+
+# 1. CLAUDE.md décrit les fonctions de la version mineure en cours
+m = re.search(r'^## Fonctions \(v(\d+\.\d+)\)', rd('CLAUDE.md'), re.M)
+if not m: err.append("CLAUDE.md : section « ## Fonctions (vX.Y) » introuvable")
+elif m.group(1) != mm: err.append(f"CLAUDE.md : la liste des fonctions est en v{m.group(1)}, l'appli en v{ver}. Mettre à jour la section « Fonctions » et son titre (v{mm}).")
+
+# 2. Le catalogue de tests suit les tests automatiques, et la campagne est notée
+cat = rd('_source/tests/TESTS.md')
+auto_js = set(re.findall(r"^T\('([A-Z]\d+)'", rd('_source/tests/e2e.js'), re.M))
+auto_md = set(re.findall(r'^\| ([A-Z]\d+) \|.*\| auto \|$', cat, re.M))
+if auto_js - auto_md: err.append('TESTS.md : tests auto absents du catalogue : ' + ', '.join(sorted(auto_js - auto_md)))
+if auto_md - auto_js: err.append('TESTS.md : marqués « auto » mais absents de e2e.js : ' + ', '.join(sorted(auto_md - auto_js)))
+if not re.search(r'^\| [^|]+ \| v' + re.escape(mm) + r'\.\d+ \|', cat, re.M):
+    err.append(f"TESTS.md : aucune ligne d'historique pour la v{mm}.x. Lancer les tests et noter le résultat.")
+
+# 3. Avant un push : version augmentée si le code change
+if '--push' in sys.argv:
+    g = lambda *a: subprocess.run(['git', '-C', R, *a], capture_output=True, text=True).stdout
+    subprocess.run(['git', '-C', R, 'fetch', '-q', 'origin', 'main'], capture_output=True)
+    ch = set(g('diff', '--name-only', 'origin/main...HEAD').split())
+    code = {f for f in ch if f.startswith('_source/') and re.search(r'\.(js|css|html)$', f) and not f.startswith('_source/tests/')}
+    if code and '_source/VERSION' not in ch:
+        err.append('Le code change (' + ', '.join(sorted(code)) + ') mais _source/VERSION n\'a pas été augmenté.')
+    if code and 'index.html' not in ch:
+        err.append('Le code change mais index.html n\'a pas été reconstruit (build_repo.py).')
+
+if err:
+    print('Doc ou version pas à jour :\n- ' + '\n- '.join(err), file=sys.stderr); sys.exit(1)
+print(f'Doc à jour (v{ver}).')

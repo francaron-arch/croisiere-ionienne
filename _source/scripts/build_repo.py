@@ -21,3 +21,5 @@ for f in ['index.html','fb.js']+[ph[k] for k in ph]:h.update(open(D+'/'+f,'rb').
 ver=h.hexdigest()[:10]
 open(D+'/sw.js','w').write(open(S+'/sw.js').read().replace('__VER__',ver).replace('__FILES__',json.dumps(files)))
 print('built',ver,len(out))
+r=subprocess.run([sys.executable,S+'/scripts/check_docs.py'])
+if r.returncode: print('ATTENTION : mettre la doc à jour avant de pousser (le push sera bloqué)')
