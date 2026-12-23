@@ -1,10 +1,8 @@
-# Livraison et recette.
-# - Branche « livraison » : contrôle de la doc, tests unitaires et de bout en bout ; si tout est
-#   vert, fusion dans main. Les fichiers de l'appli n'y passent qu'avec _source/PROD_OK (accord
-#   de François pour cette version) ; la doc, les tests et la sauvegarde passent sans.
-# - Branche « recette » : construction de la version recette, publiée dans le dossier recette/
-#   de main (…/croisiere-ionienne/recette/). Les tests tournent pour information, sans bloquer.
-# - main : on n'y pousse plus directement (hook Claude Code) ; contrôle conservé par sécurité.
+# Contrôles de chaque envoi. Rien ici ne publie l'appli : la production passe uniquement par
+# deploy.yml, lancé à la main.
+# - « livraison » : si les tests passent, le commit testé est fusionné dans main (le code de référence).
+# - « recette » : les tests tournent pour information. La recette est publiée à part
+#   (dépôt croisiere-ionienne-recette).
 name: Contrôles
 on:
   push:
@@ -44,56 +42,31 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: captures, path: /tmp/shots, if-no-files-found: ignore }
 
-  production:
+  integration:
     needs: doc-et-tests
     if: github.ref_name == 'livraison'
     runs-on: ubuntu-latest
     concurrency: { group: publication-main, cancel-in-progress: false }
+    permissions: { contents: write, pages: read }
     steps:
       - uses: actions/checkout@v4
         with: { ref: main, fetch-depth: 0 }
-      - name: Fusion de livraison dans main (mise en ligne)
+      - name: Fusion du commit testé dans main
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for i in 1 2 3; do
-            git fetch -q origin main livraison && git reset -q --hard origin/main
-            # VERROU : l'appli publiée ne change que si François l'a demandé. Ses fichiers ne
-            # passent que si _source/PROD_OK (dans le commit testé) porte la nouvelle version.
-            APP="index.html fb.js sw.js config.js manifest.webmanifest icons photos"
-            if ! git diff --quiet origin/main...$GITHUB_SHA -- $APP; then
-              V=$(git show $GITHUB_SHA:_source/VERSION); OK=$(git show $GITHUB_SHA:_source/PROD_OK 2>/dev/null || true)
-              if [ "$V" != "$OK" ] || [ "$V" = "$(git show origin/main:_source/VERSION)" ]; then
-                echo "::warning::Pas de mise en ligne : l'appli change sans accord (_source/PROD_OK) pour la version $V."; exit 0
-              fi
+            git fetch -q origin main && git reset -q --hard origin/main
+            # tant que Pages publie encore la branche main, les fichiers de l'appli n'y entrent pas
+            if ! git diff --quiet origin/main...$GITHUB_SHA -- index.html fb.js sw.js config.js manifest.webmanifest icons photos \
+               && [ "$(gh api repos/$GITHUB_REPOSITORY/pages --jq .build_type)" != "workflow" ]; then
+              echo "::error::Fusion refusée : Pages publie encore main, l'appli changerait sans mise en production."; exit 1
             fi
-            # on fusionne le commit qui vient d'être testé, pas ce qui a pu arriver depuis sur livraison
-            git merge --no-edit -m "Mise en ligne de ${GITHUB_SHA::7} (tests au vert)" $GITHUB_SHA
+            # le commit qui vient d'être testé, pas ce qui a pu arriver depuis sur livraison
+            git merge --no-edit -m "Intégration de ${GITHUB_SHA::7} (tests au vert)" $GITHUB_SHA
             git push origin HEAD:main && exit 0
             sleep 5
           done
-          exit 1
-
-  recette:
-    if: github.ref_name == 'recette'
-    runs-on: ubuntu-latest
-    concurrency: { group: publication-main, cancel-in-progress: false }
-    steps:
-      - uses: actions/checkout@v4
-        with: { path: src }
-      - uses: actions/checkout@v4
-        with: { ref: main, path: site, fetch-depth: 0 }
-      - name: Construction de la recette
-        run: |
-          rm -rf site/recette
-          python3 src/_source/scripts/build_repo.py --recette=$PWD/site/recette
-      - name: Publication dans recette/ de main
-        run: |
-          cd site
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A recette
-          git diff --cached --quiet && { echo "Recette inchangée"; exit 0; }
-          git commit -q -m "Recette : ${GITHUB_SHA::7}"
-          for i in 1 2 3; do git push origin HEAD:main && exit 0; git pull -q --rebase origin main; done
           exit 1

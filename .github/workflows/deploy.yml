@@ -1,0 +1,101 @@
+# Mise en production : la SEULE voie qui publie l'appli (GitHub Pages en mode « GitHub Actions »).
+# - Lancement à la main uniquement, avec le commit exact essayé en recette. Aucun push ne publie.
+#   Claude ne la lance que sur un message de François qui demande cette mise en production.
+# - Tous les tests sont rejoués sur ce commit ; on publie ses fichiers tels quels, puis on
+#   vérifie le site en ligne, et on pose une étiquette prod/… (journal des mises en production).
+# - Retour arrière : relancer avec le commit d'une étiquette prod/… précédente (tests déjà passés).
+# - essai = vrai : tout sauf la publication.
+name: Mise en production
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit complet (40 caractères) essayé en recette"
+        required: true
+      essai:
+        description: "Essai à blanc : contrôler sans publier"
+        type: boolean
+        default: true
+concurrency: { group: production, cancel-in-progress: false }
+permissions:
+  contents: read
+env:
+  SHA: ${{ inputs.sha }}
+  SITE: https://francaron-arch.github.io/croisiere-ionienne
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.sha }}", fetch-depth: 0 }
+      - name: Le commit demandé
+        id: c
+        env:
+          ESSAI: ${{ inputs.essai }}
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] && [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "::error::Donner le commit complet (40 caractères)."; exit 1; }
+          if git tag --points-at HEAD | grep -q '^prod/'; then echo "retour=1" >> "$GITHUB_OUTPUT"; echo "Déjà publié auparavant : retour arrière."
+          elif ! git merge-base --is-ancestor HEAD origin/recette; then
+            if [ "$ESSAI" = "true" ]; then echo "::warning::Ce commit n'est pas passé par la recette : publication réelle impossible."
+            else echo "::error::Ce commit n'est pas passé par la recette."; exit 1; fi
+          fi
+      - name: index.html et sw.js correspondent aux sources
+        run: |
+          stamp=$(grep -o 'window.APPV="v[^"]*"' index.html | sed 's/.*· //; s/"$//')
+          python3 _source/scripts/build_repo.py "$stamp"
+          git diff --exit-code --stat index.html sw.js
+      - name: Tests (sauf retour arrière)
+        if: steps.c.outputs.retour != '1'
+        run: |
+          python3 _source/scripts/check_docs.py
+          npm install --no-save --prefix /tmp/eslint eslint@9 @eslint/js@9 globals@15 >/dev/null
+          ln -s /tmp/eslint/node_modules node_modules && node _source/scripts/lint.mjs && rm node_modules
+          node --test _source/tests/unit.js
+          npm install --no-save --no-audit --no-fund firebase@11.10.0 firebase-admin@13 firebase-tools@13 >/dev/null
+          npx firebase emulators:exec --project demo-ion27 "node _source/tests/backup-emu.mjs$([ -f _source/tests/owner-emu.mjs ] && echo ' && node _source/tests/owner-emu.mjs')"
+          npm install --no-save --prefix /tmp/pp puppeteer-core@24
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 1
+          NODE_PATH=/tmp/pp/node_modules CHROME=$(which google-chrome) SHOTS=/tmp/shots node _source/tests/e2e.js
+      - name: Fichiers à publier
+        run: |
+          git checkout -q -- . && mkdir _site
+          cp -r index.html fb.js sw.js config.js manifest.webmanifest icons photos _site/
+      - name: Différence avec le site en ligne (information)
+        run: |
+          for f in index.html sw.js fb.js; do
+            if curl -fsS "$SITE/$f?c=$RANDOM" | cmp -s - "_site/$f"; then echo "$f : identique au site"; else echo "$f : différent du site"; fi
+          done
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+
+  publication:
+    needs: controle
+    if: ${{ !inputs.essai }}
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
+
+  verification:
+    needs: publication
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.sha }}" }
+      - name: Le site en ligne est bien ce commit
+        run: |
+          for i in $(seq 30); do
+            ok=1
+            for f in index.html sw.js fb.js; do curl -fsS "$SITE/$f?c=$RANDOM$i" | cmp -s - "$f" || ok=0; done
+            [ $ok = 1 ] && { echo "Site conforme au commit $SHA"; exit 0; }
+            sleep 10
+          done
+          echo "::error::Le site en ligne ne correspond pas au commit publié."; exit 1
+      - name: Trace de la mise en production
+        run: |
+          tag="prod/$(date -u +%Y%m%d-%H%M%S)-v$(cat _source/VERSION)"
+          git tag "$tag" && git push -q origin "$tag" && echo "Étiquette $tag"

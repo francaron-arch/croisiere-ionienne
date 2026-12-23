@@ -38,7 +38,7 @@ Avant toute évolution, relire ce fichier et `_source/tests/TESTS.md`. Après, l
 - le hook Claude Code `.claude/settings.json` **bloque tout push direct sur `main`**, et bloque tout push sur `livraison` si la section « Fonctions » n'est pas à la version mineure de `_source/VERSION`, si un test auto manque au catalogue, si l'historique des tests n'a pas de ligne pour la version, si le code change sans version augmentée ni `index.html` reconstruit, ou si la version mineure change sans plan dans `_source/plans/` ;
 - GitHub Actions (`.github/workflows/checks.yml`) relance ce contrôle et toute la suite de tests ; sur `livraison`, un échec bloque la mise en ligne.
 
-Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (`gh api repos/francaron-arch/croisiere-ionienne/commits/<sha>/check-runs`, environ 3 min), puis la fusion dans `main` (job « production »), et corriger tout de suite si c'est rouge. François ne surveille pas GitHub. Ne jamais masquer ni désactiver un échec pour éviter ses mails.
+Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (et « integration » pour livraison) (`gh api repos/francaron-arch/croisiere-ionienne/commits/<sha>/check-runs`, environ 3 min), et corriger tout de suite si c'est rouge. François ne surveille pas GitHub. Ne jamais masquer ni désactiver un échec pour éviter ses mails.
 
 `ARCHITECTURE.md` se met aussi à jour à chaque évolution, dans le même push : date et version en tête, schémas, et ce qui passe de « prévu » (⏳) à « en essai » (🧪) puis « en service » (✅). Ce point n'est pas vérifié par `check_docs.py`.
 
@@ -59,12 +59,14 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 - Avant chaque push : relancer au moins les tests de la partie modifiée, et toute la suite pour une nouvelle fonction. Ajouter un test et une ligne au catalogue pour chaque nouvelle fonction ou bug corrigé, et noter la campagne dans l'historique de `TESTS.md`.
 - À la main : `index.html?local#k=test&s=codeskipper123` (mode démo skipper). Vérifier la console et faire des captures en viewport mobile.
 
-## Déploiement : recette et production (depuis la v1.13)
+## Déploiement : recette et production
 
-GitHub Pages publie la branche `main` (réglage inchangeable d'ici). **On ne pousse jamais directement sur `main`** (le hook le bloque) :
-- **Production** : `git push origin HEAD:livraison`. GitHub Actions lance le contrôle de doc, les tests unitaires et de bout en bout ; s'ils passent, il fusionne `livraison` dans `main`, qui est publié. S'ils échouent, rien n'est publié : corriger et repousser.
+**Règle de François (23/12/2026) : rien ne change dans la vraie appli sans qu'il le demande, petites corrections comprises.** Il donne son accord dans le chat.
+- La production ne part que par le workflow « Mise en production » (`.github/workflows/deploy.yml`), lancé à la main avec le commit exact essayé en recette : `gh api -X POST repos/francaron-arch/croisiere-ionienne/actions/workflows/deploy.yml/dispatches -f ref=main -f 'inputs[sha]=<40 caractères>' -f 'inputs[essai]=false'`. `essai=true` (défaut) contrôle sans publier.
+- **Ne le lancer avec `essai=false` que sur un message de François qui demande cette mise en production précise.** Un accord ne vaut que pour la version dont on parlait ; dans le doute, c'est non.
+- Il rejoue tous les tests, publie les fichiers du commit tels quels, vérifie le site en ligne et pose une étiquette `prod/…`. Retour arrière : relancer avec le commit de l'étiquette précédente (sur sa demande aussi).
+- `main` porte le code, `livraison` sert à l'y faire entrer après les tests ; aucun push ne publie. Tant que le réglage Pages n'est pas passé sur « GitHub Actions », `checks.yml` refuse d'y faire entrer les fichiers de l'appli.
 - **Recette** : `git push -f origin HEAD:recette`. GitHub construit la version recette (`build_repo.py --recette=…`) et la publie dans le dossier `recette/` de `main`, à l'adresse `…/croisiere-ionienne/recette/`. Les tests tournent pour information sans bloquer. Le dossier `recette/` de `main` est généré : ne pas le modifier à la main.
-- **Règle de François (23/12/2026) : rien ne change dans la vraie appli sans qu'il le demande, petites corrections comprises.** Flux : tout changement de l'appli → recette → il demande la mise en production → écrire le numéro de version dans `_source/PROD_OK` → `livraison`. Ne jamais écrire `PROD_OK` sans sa demande pour cette version. La chaîne bloque les fichiers de l'appli sinon (voir `checks.yml`). Doc, tests et sauvegarde passent par `livraison` sans accord.
 - Après `livraison`, `main` contient un commit de fusion du robot : faire `git pull --rebase origin main` avant de repartir.
 - La recette se reconnaît (bandeau orange, nom « Recette »), a ses données sous `trips/rec_<clé>` dans Firebase, son localStorage préfixé `rec:`, son service worker et ses caches (`ion27rec-`), son manifeste et son icône orange « RECETTE » (`_source/icons-recette/`). Elle ne publie pas la vitrine visiteur.
 - Le service worker reprend la nouvelle version à la réouverture de l'appli.
