@@ -75,6 +75,8 @@ Lance product à la demande et à chaque idée. Maximum 15 tickets en recette : 
 
 **Chaque idée** de François donne un ticket (colonne Idées) et un avis court, une demi-page maximum : garder, simplifier, fusionner avec l'existant ou abandonner, et pourquoi. Tu lances product puis designer, et tu réunis les deux avis. Rien n'est codé sans son accord.
 
+**À la création d'un ticket** (demandé par François le 23/12), idée ou non : propositions de product (avec designer pour une idée), chiffrage (COSMIC, PT, ou « à chiffrer ») et valeur, sur une ligne : `**Valeur :** équipage N · urgence N · risque N · taille N (proposées)`. Valeur pour l'équipage, urgence et risque évité de 1 à 5 ; taille 1, 2, 3, 5 ou 8. La page kanban calcule le score (somme ÷ taille) et trie Idées et À faire. Barème ajustable par François ; retirer « (proposées) » quand il a validé. La priorité haute, moyenne ou basse reste tant qu'il n'a pas tranché.
+
 Pour les agents : chaque ticket porte des « Critères » vérifiables (remis à testeur), écrits avant de coder sous la forme « quand je fais X, je vois Y » ; securite reçoit le diff (sécurité et bugs) et product l'export des tickets, dans un fichier hors du dépôt. « OK prod » ne vaut que pour la version dont on parle.
 
 ## Règles de code (sans qu'on ait à les redemander)
