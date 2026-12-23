@@ -1,49 +1,66 @@
 # Sauvegarde automatique des données de l'équipage (v1.14.0)
 
-Demandé par François le 23/12/2026 : « peut-être faire une sauvegarde automatique des données tous les 7 jours plutôt non ? Avec purge une fois par mois ».
+Demandé par François le 23/12/2026 : « peut-être faire une sauvegarde automatique des données tous les 7 jours plutôt non ? Avec purge une fois par mois », puis « pas possible de générer un batch automatique ? Avec logs ».
 
-**Statut : plan à valider par François avant de coder.**
+**Statut : plan v2 (batch planifié), à valider par François avant de coder.** La v1, une sauvegarde déclenchée quand le skipper ouvre l'appli, a été écartée par François.
 
 ## But
 
-Pouvoir revenir en arrière si quelqu'un efface par erreur la caisse, les idées, les résas, ou si le programme est abîmé. Sans formule Blaze, sans rien à faire pour François au quotidien, et sans que les données personnelles de l'équipage sortent de l'endroit protégé où elles sont déjà.
+Une copie complète des données de l'équipage chaque semaine, sans que personne n'y pense, avec un journal de chaque passage, une purge automatique et une restauration simple. Sans formule Blaze, et sans que les données personnelles se retrouvent dans un endroit public.
 
-## Où ranger les copies : choix proposé
+## Comment
 
-**Dans Firebase, à côté des données, dans une zone réservée au skipper** (`trips/<clé>/backups/…`).
+**Un batch GitHub Actions hebdomadaire, dans un second dépôt privé** `croisiere-ionienne-sauvegardes` :
 
-- Gratuit, sans Blaze. Une sauvegarde par semaine représente quelques dizaines d'écritures, très loin du quota gratuit (20 000 par jour).
-- Les données restent là où elles sont déjà, avec les mêmes protections. Les règles Firestore réservent la lecture et l'écriture de `backups` aux appareils skipper : un équipier ne peut ni les lire ni les effacer.
-- Restauration en deux touches depuis l'appli.
+- **Quand** : chaque lundi à 4 h (heure de Paris), plus un lancement à la demande.
+- **Ce qu'il fait** : il se connecte à Firebase comme un appareil de l'équipage (connexion anonyme + clé du voyage). Il lit toutes les collections du voyage : équipage, idées, votes, qui apporte quoi, avitaillement, caisse, résas, annonces, réglages, programme et journées modifiés. Il range la copie compressée dans une « release » privée du dépôt, nommée par la date (`sauvegarde-2027-01-04`).
+- **Journal (logs)** : date, durée, nombre d'éléments par collection, taille de la copie, copies supprimées par la purge. **Jamais de contenu, de prénom ni de clé.** GitHub masque en plus les secrets d'office. Le même résumé est écrit dans la description de chaque release.
+- **Purge** : à chaque passage, les copies de plus de 31 jours sont supprimées, **en gardant toujours les 4 plus récentes**. On a donc 4 à 5 semaines d'historique, et jamais zéro copie, même après plusieurs échecs.
+- **Échec ou passage manqué** :
+  - un échec met le passage en rouge, et GitHub envoie un mail à François ;
+  - chaque passage vérifie que la copie précédente a moins de 9 jours. Sinon, il signale le trou dans le journal et échoue volontairement, ce qui envoie aussi un mail ;
+  - Claude vérifie la date de la dernière copie lors du point mensuel.
 
-Écartés :
-- **Dans le dépôt GitHub ou dans les « artefacts » GitHub** : le dépôt est public, les copies seraient lisibles par n'importe qui.
-- **Sauvegarde automatique Firebase** : demande la formule Blaze.
-- **Copie hors Firebase** (tâche GitHub programmée qui lit Firestore et range une copie chiffrée dans un dépôt privé) : protège aussi contre la perte du projet Firebase, mais demande de mettre la clé du voyage dans les secrets GitHub et un second dépôt. Gardée en option pour plus tard.
+## Pourquoi ces choix
 
-## Ce qui change
+- **Un dépôt privé séparé, pas celui de l'appli** : le dépôt de l'appli est public, donc ses journaux et ses fichiers sont lisibles par tous. Dans le dépôt privé, les journaux, les copies et les secrets ne sont visibles que de François. Autre avantage : GitHub suspend les tâches planifiées d'un dépôt public après 60 jours sans activité, et cette règle ne vise pas les dépôts privés. De toute façon, le batch crée une release chaque semaine.
+- **Des releases plutôt que des fichiers dans le dépôt** : une copie supprimée d'une release disparaît vraiment, alors qu'un fichier supprimé resterait dans l'historique git. La purge est donc réelle.
+- **Accès** : la clé du voyage donne exactement les droits d'un équipier, sur ce seul voyage, et rien d'autre dans Firebase. Le batch ne fait que lire. Le code skipper ne sert qu'à restaurer le programme, les journées et les annonces.
+  - Variante plus stricte, si François préfère : un compte de service Google en lecture seule (« Cloud Datastore Viewer »). Il ne peut rien modifier, mais il peut lire toute la base, et il demande une dizaine de clics dans la console Google Cloud. La restauration demanderait alors un autre accès.
+- **Coût** : gratuit. Le batch prend environ une minute de calcul par semaine, sur les 2 000 minutes par mois offertes pour les dépôts privés. Il fait quelques centaines de lectures Firestore, sur les 50 000 gratuites par jour. Pas de formule Blaze.
 
-- **Déclenchement** : à chaque ouverture de l'appli par un appareil skipper, si la dernière sauvegarde a plus de 7 jours, une nouvelle est faite en arrière-plan. Bouton « Sauvegarder maintenant » en plus. Pas de serveur ni de tâche programmée : ça repose sur l'appareil du skipper. François ouvre l'appli au moins une fois par semaine, donc c'est suffisant. L'onglet Équipage du skipper affiche « Dernière sauvegarde : il y a N jours », en orange au-delà de 10 jours.
-- **Contenu** : toutes les collections (équipage, idées, votes, qui apporte quoi, avitaillement, caisse, résas, annonces, réglages, programme et journées modifiés). Un document Firestore est limité à 1 Mo, donc on fait un document par collection et par sauvegarde (`backups/<date>-<collection>`), et les idées avec photos sont découpées en morceaux de 700 Ko. Un document d'en-tête `backups/<date>` porte la date, l'auteur, le nombre d'éléments par collection et la version de l'appli.
-- **Purge** : à chaque sauvegarde, on supprime les sauvegardes de plus de 31 jours, **en gardant toujours les 4 plus récentes** (on ne se retrouve jamais sans copie, même si l'appli n'a pas été ouverte depuis longtemps).
-- **Restauration** (skipper, onglet Équipage › Sauvegardes) : liste des sauvegardes avec la date et le nombre d'éléments, puis « Restaurer » pour tout, ou pour une seule collection (par exemple seulement la caisse). Avant de restaurer, l'appli fait une sauvegarde « avant restauration » de l'état actuel, ce qui permet d'annuler. Elle demande confirmation, en disant ce qui sera remplacé.
-- **Règles Firestore** : ajout d'un bloc `backups` réservé au skipper. François devra coller les nouvelles règles (texte complet fourni, *Firestore Database › Règles › Publier*). Tant que ce n'est pas fait, la sauvegarde échoue sans gêner le reste de l'appli, avec un message pour le skipper.
-- **Fichiers** : `core.js` (choix des sauvegardes à purger, échéance, découpage), `ext.js` (sauvegarde, purge, écran de restauration), `fb-entry.js` (lecture/suppression des sauvegardes), `firestore.rules`, CLAUDE.md, TESTS.md.
+## Restauration
+
+Une seconde tâche, « Restaurer », se lance à la demande avec deux choix : la date de la copie, et tout ou une seule collection (par exemple seulement la caisse). Avant de restaurer, elle fait une copie de l'état actuel, ce qui permet d'annuler. François n'a qu'à le demander dans le fil : Claude lance la tâche et vérifie le résultat. Le journal ne contient que les nombres d'éléments remplacés.
+
+## Ce que François devra faire (une seule fois, environ 3 minutes)
+
+1. Valider ce plan. Claude crée alors le dépôt privé et y installe le batch.
+2. Sur GitHub, dans ce dépôt : *Settings › Secrets and variables › Actions › New repository secret*. Ajouter deux secrets :
+   - `TRIP_KEY` : la clé du voyage, c'est-à-dire ce qui suit `#k=` dans le lien d'invitation ;
+   - `SK_CODE` : le code skipper, ce qui suit `&s=` dans le lien skipper. Il ne sert qu'à la restauration.
+
+   Claude ne connaît pas ces clés, et elles ne doivent pas passer dans le fil. C'est pour ça que François les saisit lui-même.
+3. Garder les mails « Run failed » de ce dépôt : ce sont les alertes de sauvegarde.
+
+Rien à changer dans Firebase : les règles actuelles permettent déjà cette lecture.
+
+## Ce qui change dans le dépôt de l'appli
+
+Presque rien : CLAUDE.md (sauvegarde, restauration, vérification mensuelle) et ce plan. Le code de l'appli n'est pas modifié.
 
 ## Ce qui pourrait casser
 
-- Restauration qui écrase des ajouts récents : d'où la sauvegarde « avant restauration » et la restauration par collection.
-- Photos d'idées volumineuses : le découpage, testé avec des idées à la taille maximale.
-- Règles mal collées : le reste de l'appli n'en dépend pas. Test des règles sur un faux serveur Firebase (émulateur) pour vérifier qu'un équipier ne lit pas les sauvegardes.
-- Hors ligne : pas de sauvegarde sans réseau, on réessaie à la prochaine ouverture.
-- Mode visiteur et équipiers : aucun changement visible.
+- Si la clé du voyage change un jour, le batch échoue (avec un mail) jusqu'à ce que le secret soit mis à jour.
+- Les photos d'idées volumineuses peuvent faire peser la copie quelques Mo, très en dessous de la limite de 2 Go par fichier de release.
+- Une restauration pourrait écraser des ajouts récents : d'où la copie automatique juste avant, et la restauration par collection.
+- GitHub décale ou saute parfois un passage planifié, en cas de forte charge. C'est rattrapé au passage suivant, et le contrôle des 9 jours le signale.
 
 ## Tests
 
-- Unitaires : `backupDue` (7 jours), `backupsToPurge` (plus de 31 jours, toujours les 4 dernières, cas avec 0, 3, 10 sauvegardes), découpage des idées sous 1 Mo, reconstitution après découpage.
-- Bout en bout (mode démo) : sauvegarde faite à l'ouverture skipper, pas à l'ouverture équipier ; purge ; suppression d'une dépense puis restauration de la caisse seule ; sauvegarde « avant restauration » créée.
-- Règles (émulateur) : un équipier ne peut ni lire ni écrire `backups` ; le skipper peut.
-- À la main : une vraie sauvegarde sur le téléphone de François après qu'il a collé les règles.
+- Unitaires : choix des copies à purger (plus de 31 jours, toujours les 4 dernières ; cas à 0, 3 et 10 copies), détection d'un trou de plus de 9 jours, résumé du journal sans contenu personnel.
+- Bout en bout sur l'émulateur Firestore : sauvegarde d'un voyage de test, suppression d'une dépense, restauration de la caisse seule. Vérifier que le journal ne contient ni prénom ni clé.
+- En vrai : un premier lancement manuel après l'ajout des secrets, puis contrôle de la release et du journal avec François.
 
 ## Bilan (après le push)
 
