@@ -113,3 +113,21 @@ function cleanEnvies(l){return okDocs(l).map(d=>({id:d.id,s:Array.from(new Set((
 /* qui veut cette escale, parmi les équipiers encore inscrits */
 function envyWho(envies,id,crewIds){return envies.filter(d=>crewIds.includes(d.id)&&d.s.includes(id)).map(d=>d.id)}
 
+/* ---------- abri de la nuit ----------
+   sect = [de, à] en degrés : d'où vient le vent qui entre dans le mouillage (peut passer par 0).
+   La nuit va de 18 h à 8 h le lendemain (heures locales, comme les prévisions reçues).
+   Seuil : 12 nœuds établis ou 20 en rafales depuis ce secteur. covered = la prévision va
+   jusqu'à cette nuit. */
+const inSector=(d,s)=>s[0]<=s[1]?d>=s[0]&&d<=s[1]:d>=s[0]||d<=s[1];
+function nightRisk(h,date,sect){const next=new Date(Date.parse(date+"T12:00:00Z")+864e5).toISOString().slice(0,10);
+  let covered=false,worst=null;
+  ((h&&h.time)||[]).forEach((t,i)=>{const d=t.slice(0,10),hr=+t.slice(11,13);if(!((d===date&&hr>=18)||(d===next&&hr<=8)))return;covered=true;
+    const kn=h.wind_speed_10m[i]||0,g=h.wind_gusts_10m[i]||0;
+    if(inSector(h.wind_direction_10m[i],sect)&&(kn>=12||g>=20)&&(!worst||g>worst.gust))worst={kn:Math.round(kn),gust:Math.round(g),hour:hr}});
+  return{covered,worst}}
+
+/* ---------- carnet de bord ----------
+   carnet : ce qui est publié (skipper seul). carnetp : les propositions de l'équipage. */
+const CDAYS=["sam","dim","lun","mar","mer","jeu","ven","s28"];
+function cleanCarnet(l){return okDocs(l).filter(d=>CDAYS.includes(d.day)).map(d=>({id:d.id,day:d.day,text:String(d.text==null?"":d.text).slice(0,400),img:okImg(d.img)?d.img:"",by:okId(d.by)?d.by:"",at:typeof d.at==="number"&&isFinite(d.at)?d.at:0}))
+  .filter(d=>d.text||d.img).sort((a,b)=>CDAYS.indexOf(a.day)-CDAYS.indexOf(b.day)||a.at-b.at)}

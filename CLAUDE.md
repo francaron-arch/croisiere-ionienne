@@ -90,7 +90,7 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 - Projet `croisiere-ionienne`, Firestore avec connexion anonyme (et Google pour le skipper, à activer dans la console). `config.js` contient des identifiants publics.
 - Les données sont sous `trips/<clé du lien d'invitation>`. Les clés d'invitation et de skipper ne sont jamais dans le dépôt.
 - `firestore.rules` : François colle lui-même ces règles dans la console Firebase. Toute modification des règles doit lui être envoyée en entier, avec le chemin *Firestore Database › Règles › Publier*.
-- Seul le skipper modifie `prog`, `days` et `news` : le propriétaire Google (`meta/owner`, créé une seule fois, jamais modifiable) ou, tant qu'il n'existe pas, un appareil rattaché par le code. Aucune adresse e-mail dans le dépôt ni dans les règles. Les autres collections de `trips/<clé>` sont ouvertes à l'équipage connecté.
+- Seul le skipper modifie `prog`, `days`, `news`, `carnet` et `boat` : le propriétaire Google (`meta/owner`, créé une seule fois, jamais modifiable) ou, tant qu'il n'existe pas, un appareil rattaché par le code. Aucune adresse e-mail dans le dépôt ni dans les règles. Les autres collections de `trips/<clé>` sont ouvertes à l'équipage connecté.
 - Lien visiteur `#v=<clé>` : vitrine en lecture seule dans `pub/<clé>`, publiée par l'appareil du skipper.
 
 ## Fonctions (v1.18)
@@ -102,7 +102,9 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 - **Équipage** : prénom demandé à la première ouverture, idées (recherche Photon/Nominatim/Wikipédia, photos Commons ou galerie, 👍), votes, qui apporte quoi, avitaillement, caisse, résas & infos. Les annonces sont listées dans l'onglet Équipage, pas en tête des autres onglets.
 - **Ma position** (📍 sur la carte) : GPS lu à la demande seulement, jamais enregistré ni envoyé ; distance à vol d'oiseau (`gpsInfo`).
 - **👍 sur le programme** : sur chaque fiche ; un document `envies/<équipier>` par personne ; absent pour les visiteurs.
-- **Urgences** (Infos) : numéros publics dans `URG` (ext.js), « à vérifier » si une seule source non officielle ; les contacts privés viennent des résas. Jamais de numéro personnel dans le code.
+- **Urgences** (Infos) : numéros publics dans `URG` (ext.js ; contenus nouveaux en données pures : une constante par sujet, identifiants stables, sans HTML ni tableaux imbriqués), « à vérifier » si une seule source non officielle ; les contacts privés viennent des résas. Jamais de numéro personnel dans le code.
+- **Abri de la nuit** (fiche) : secteur exposé dans `ABRIS` (ext.js), seulement s'il est sourcé ; alerte à moins de 7 jours (`nightRisk`).
+- **Carnet de bord** (Équipage) : `carnetp` = propositions, ouvertes à l'équipage ; `carnet` = publié, écrit par le skipper seul (règles Firestore).
 - **Mon sac** (Infos) : liste gardée sur le téléphone (`ion27:sac`).
 - **Skipper** : modifier fiches et journées, annonces, lien visiteur. Depuis la v1.15, connexion Google : le compte enregistré dans `trips/<clé>/meta/owner` est le seul skipper (voir `skRole` dans core.js) ; avant cet enregistrement, l'ancien lien `#s=` marche encore. Avant l'enregistrement (définitif), une confirmation affiche le compte choisi. Onglet Équipage : bouton « Se connecter avec Google », ou lien discret « Tu es le skipper ? ».
 - **Visiteur** (`#v=`) : lecture seule, prénom demandé et gardé sur l'appareil seulement (`ion27:visname`), jamais inscrit dans l'équipage.

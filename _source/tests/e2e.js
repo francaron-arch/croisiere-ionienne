@@ -513,12 +513,46 @@ T('I3', 'Urgences : numéros à appeler, « à vérifier », contacts tirés des
 T('I4', 'Mon sac : coché, compté, retenu après rechargement', async () => {
   const p = await page(); await open(p, { me: 'lea', db: { crew: CREW } });
   await p.click('#goInfo'); await sleep(700); await p.$eval('#itabs [data-t="sac"]', e => e.click()); await sleep(400);
-  await p.$eval('#sacP [data-sac="Lampe frontale"]', e => e.click()); await sleep(200);
+  await p.$eval('#sacP [data-sac="frontale"]', e => e.click()); await sleep(200);
   ok(/1 sur/.test(await txt(p, '#sacP')), 'compteur');
   await p.reload({ waitUntil: 'load' }); await sleep(1500);
   await p.click('#goInfo'); await sleep(700); await p.$eval('#itabs [data-t="sac"]', e => e.click()); await sleep(400);
-  ok(await p.$eval('#sacP [data-sac="Lampe frontale"]', e => e.checked), 'non retenu');
+  ok(await p.$eval('#sacP [data-sac="frontale"]', e => e.checked), 'non retenu');
   await shot(p, 'I4-sac');
+  return p;
+});
+
+T('F1', 'Abri de la nuit : rappel loin du départ, alerte quand la prévision vient du côté exposé', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW } }); await enter(p);
+  const sheet = async () => { await p.click('#dayBar .dseg:nth-child(6)'); await sleep(700); await p.$eval('#cards [data-i]:not(.ovc)', () => 0); const i = await p.$$eval('#cards .card', l => l.findIndex(c => c.getAttribute('aria-label') === 'Sarakiniko, Ithaque')); const c = (await p.$$('#cards .card'))[i]; await c.$eval('.more', e => e.click()); await sleep(900); };
+  await sheet();
+  ok(/Exposé au vent de sud/.test(await txt(p, '#shelB')) && /une semaine avant/.test(await txt(p, '#shelB')), await txt(p, '#shelB'));
+  /* on avance l'horloge au 24/08/2027 et on simule un vent de sud cette nuit-là */
+  const saved = H.slice(); H.splice(0, H.length, ...Array.from({ length: 168 }, (_, i) => new Date(Date.UTC(2027, 7, 24) + i * 36e5).toISOString().slice(0, 13) + ':00'));
+  const w = MOCK[1][1]; MOCK[1][1] = () => ({ hourly: { time: H, temperature_2m: H.map(() => 27), weather_code: H.map(() => 1), precipitation_probability: H.map(() => 0), wind_speed_10m: H.map(() => 16), wind_direction_10m: H.map(() => 180), wind_gusts_10m: H.map(() => 24) } });
+  try {
+    await p.evaluate(() => { localStorage.removeItem('ion27:met:sarakiniko'); Date.now = () => new Date('2027-08-24T10:00:00').getTime(); });
+    await p.click('#shX'); await sleep(400); await sheet(); await sleep(700);
+    ok(/Vent exposé prévu cette nuit : 16 nœuds, rafales 24/.test(await txt(p, '#shelB')), await txt(p, '#shelB'));
+    await p.$eval('#shelB', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'F1-abri');
+  } finally { H.splice(0, H.length, ...saved); MOCK[1][1] = w; }
+  return p;
+});
+T('E15', 'Carnet : un équipier propose, le skipper publie, seul le skipper publie', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW } });
+  await crew(p, 'carnet');
+  await p.select('#crB form[data-f="carnet"] select', 'dim'); await p.type('#crB textarea[name="text"]', 'Premier bain !');
+  await p.$eval('#crB form[data-f="carnet"] .acts .btn', e => e.click()); await sleep(500);
+  ok(/Propositions/.test(await txt(p, '#crB')) && /Premier bain/.test(await txt(p, '#crB')), 'proposition absente');
+  ok(!(await has(p, '#crB [data-cn="pub"]')), 'un équipier peut publier');
+  const db = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+  ok(Object.keys(db.carnetp || {}).length === 1 && !db.carnet, 'écrit au mauvais endroit');
+  await open(p, { sk: true, me: 'fran', db });
+  await crew(p, 'carnet'); await p.$eval('#crB [data-cn="pub"]', e => e.click()); await sleep(600);
+  const d2 = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+  ok(Object.keys(d2.carnet || {}).length === 1 && !Object.keys(d2.carnetp).length, 'non publié');
+  ok(/Dimanche 22/.test(await txt(p, '#crB')) && /Premier bain/.test(await txt(p, '#crB')), 'carnet vide');
+  await shot(p, 'E15-carnet');
   return p;
 });
 

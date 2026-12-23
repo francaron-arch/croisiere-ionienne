@@ -60,6 +60,17 @@ await denied(deleteDoc(sk.d('meta/owner')), 'suppression du propriétaire');
 // un équipier continue d'écrire dans les listes ouvertes, pas dans les annonces
 await setDoc(neuf.d('bring/b1'), { t: 'Masque', at: 1 });
 await denied(setDoc(neuf.d('news/n4'), { t: 'x', at: 4 }), 'annonce par un équipier');
+// carnet de bord : proposer oui, publier non ; le skipper publie et retire. 👍 : ouvert à l'équipage
+await setDoc(neuf.d('carnetp/p1'), { day: 'dim', text: 'proposé', at: 1 });
+await setDoc(neuf.d('envies/' + neuf.uid), { s: ['kioni'] });
+await denied(setDoc(neuf.d('carnet/c1'), { day: 'dim', text: 'x', at: 1 }), 'carnet publié par un équipier');
+await setDoc(sk.d('carnet/c1'), { day: 'dim', text: 'ok', at: 1 });
+assert.equal((await getDoc(neuf.d('carnet/c1'))).data().text, 'ok');
+await denied(deleteDoc(neuf.d('carnet/c1')), 'carnet retiré par un équipier');
+await deleteDoc(sk.d('carnetp/p1'));
+await denied(setDoc(neuf.d('boat/fiche'), { nom: 'x' }), 'fiche du bateau par un équipier');
+await setDoc(sk.d('boat/fiche'), { nom: 'ok' });
+assert.equal((await getDoc(neuf.d('boat/fiche'))).data().nom, 'ok');
 
 // 4 bis. mousse connecté à Google mais sans le code : ni propriétaire, ni droits ; mauvais code refusé
 const K2 = K + '-b';

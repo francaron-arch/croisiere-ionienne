@@ -47,10 +47,14 @@ service cloud.firestore {
       match /prog/{id} { allow read: if signed(); allow write: if skipper(); }
       match /days/{id} { allow read: if signed(); allow write: if skipper(); }
       match /news/{id} { allow read: if signed(); allow write: if skipper(); }
+      // Carnet de bord publié : le skipper seul écrit (les propositions, carnetp, restent ouvertes).
+      match /carnet/{id} { allow read: if signed(); allow write: if skipper(); }
+      // Fiche du bateau (nom, indicatif, MMSI, matériel) : le skipper seul écrit.
+      match /boat/{id} { allow read: if signed(); allow write: if skipper(); }
       // Tout le reste (équipage, idées, votes, caisse, courses, résas) : ouvert à l'équipage,
       // sauf les dossiers protégés listés ci-dessus.
       match /{col}/{id} {
-        allow read, write: if signed() && !(col in ['meta', 'skdev', 'prog', 'days', 'news']);
+        allow read, write: if signed() && !(col in ['meta', 'skdev', 'prog', 'days', 'news', 'carnet', 'boat']);
       }
     }
     // Fiche « je publie la vitrine » : un skipper y note son voyage.
@@ -71,7 +75,8 @@ service cloud.firestore {
           && skOf(myk());
       }
       function mine() { return resource.data.get('kh', null) == null || resource.data.kh == mykh(); }
-      allow read: if true;
+      // « get » (lire une vitrine dont on a le lien) et pas « read », qui permettrait aussi de les lister.
+      allow get: if true;
       allow create: if isSk() && request.resource.data.kh == mykh();
       allow update: if isSk() && mine() && request.resource.data.kh == mykh();
       allow delete: if isSk() && mine();

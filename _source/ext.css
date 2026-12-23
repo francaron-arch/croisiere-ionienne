@@ -217,3 +217,8 @@
 .sac input{width:22px;height:22px;flex:none}.sac input:checked+span{text-decoration:line-through;opacity:.6}
 .isVis #gpsB{display:flex}
 
+/* abri de la nuit et carnet de bord */
+.shw{margin:6px 0 0;font-weight:800;color:light-dark(#a3310f,#ff9a7a)}.shok{margin:6px 0 0;font-weight:700;color:light-dark(#1c6b45,#7ed6a8)}
+.cne{background:var(--panel);border-radius:14px;padding:10px 12px;margin:0 0 10px}
+.cne img,.cnprev{display:block;width:100%;border-radius:10px;margin-bottom:8px}
+.cne p{margin:0 0 6px;white-space:pre-wrap}.cne small{color:var(--muted)}.cne .pa{margin-top:8px}

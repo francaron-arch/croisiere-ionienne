@@ -48,6 +48,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U23 | Journal de sauvegarde : une ligne par voyage, sans clé ni contenu | unit |
 | U25 | Position : distance à l'escale choisie ou la plus proche, hors zone | unit |
 | U26 | 👍 : données reçues nettoyées, équipiers partis non comptés | unit |
+| U27 | Abri de la nuit : vent du secteur exposé entre 18 h et 8 h | unit |
+| U28 | Carnet : données reçues nettoyées, triées par jour | unit |
 
 ## Accueil
 
@@ -72,6 +74,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | P5 | Chaque fiche a un lien Navily et un lien météo (Météo Consult, sinon Windy) | auto |
 | P6 | Liens Navily et Météo Consult : ils ouvrent la bonne page (réseau réel) | main |
 | P6 | Ma position (GPS simulé) : point et distance à la demande, rien d'enregistré, coupé au second toucher | auto |
+| F1 | Abri de la nuit : rappel loin du départ, alerte quand la prévision vient du côté exposé | auto |
 
 ## Infos et météo
 
@@ -99,6 +102,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E10 | Synchro entre deux téléphones (Firebase réel) : un ajout apparaît chez l'autre | main |
 | E11 | Photo d'idée : « Photos du coin » (Commons réel) et « Ma photo » depuis la galerie | main |
 | E14 | 👍 sur le programme : depuis la fiche, compté, pastille sur la carte, retiré, absent chez le visiteur | auto |
+| E15 | Carnet : un équipier propose, le skipper publie, lui seul | auto |
 
 ## Mode skipper
 
@@ -169,3 +173,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.14.3 | Règle particulière sur un prénom retirée : tests unitaires et de bout en bout au vert. |
 | 23/12/2026 | v1.15.2 | Recette réalignée sur la version en ligne (même bonjour pour tous, nouvelle chaîne). |
 | 23/12/2026 | v1.16.0 | Journal des versions : 24 tests unitaires, tests de bout en bout et émulateur au vert. |
+| 23/12/2026 | v1.18.0 | Position, urgences, mon sac, 👍, abri de la nuit, carnet : 28 tests unitaires, 44 tests auto, B1 et B3 sur émulateur ; vraie appli (1.14.3) essayée avec les nouvelles règles sur émulateur. |

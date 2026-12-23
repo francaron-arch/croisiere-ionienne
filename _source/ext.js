@@ -77,7 +77,7 @@ if(window.RECETTE&&!VIS&&!TK){TK="essai-"+rid(16);LS.set("ion27:k",TK)}
 if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get("s"))}
 let ST=null,UID=null,ME=TK?LS.get("ion27:me:"+TK):null,ISSK=TK?LS.get("ion27:sk:"+TK)==="1":false;
 const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,mode:""};
-const DATA={crew:[],bring:[],shop:[],polls:[],exp:[],ideas:[],docs:[],news:[],conf:[],envies:[]};
+const DATA={crew:[],bring:[],shop:[],polls:[],exp:[],ideas:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[]};
 const crewLink=()=>location.origin+location.pathname+"#k="+TK;
 const skLink=()=>crewLink()+"&s="+SKC;
 
@@ -125,7 +125,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
   fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
   fix("days",l=>{DAYO=cleanDays(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
-  ["crew","bring","shop","polls","exp","ideas","docs","news","conf","envies"].forEach(c=>fix(c,l=>{l=c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):okDocs(l);if(c==="crew"){schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
+  ["crew","bring","shop","polls","exp","ideas","docs","news","conf","envies","carnet","carnetp"].forEach(c=>fix(c,l=>{l=c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):okDocs(l);if(c==="crew"){schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   skInit();
   renderCrew();updDot()}
@@ -229,14 +229,14 @@ function renderCrew(){
   const P=$("crewP");if(!P)return;
   const free=DATA.bring.filter(b=>!b.who).length,todo=DATA.shop.filter(s=>!s.done).length,toVote=ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length:DATA.polls.filter(p=>!p.closed).length;
   const nIdea=DATA.ideas.filter(i=>!i.prog&&ME&&!(i.likes&&i.likes[ME])&&i.by!==ME).length;
-  const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],shop:["Avitaillement",PHASE()==="prep"?0:todo],polls:["Votes",toVote],exp:["Caisse",0],docs:["Résas & infos",0],crew:["Équipage",0]};
+  const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],shop:["Avitaillement",PHASE()==="prep"?0:todo],polls:["Votes",toVote],exp:["Caisse",0],docs:["Résas & infos",0],crew:["Équipage",0],carnet:["Carnet",ISSK?DATA.carnetp.length:0]};
   if(!CT)CT=tabOrder()[0];const tabs=tabOrder().map(k=>[k,TB[k][0],TB[k][1]]);
   $("crT").innerHTML='<button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂ Accueil</button>'+tabs.map(t=>'<button data-ct="'+t[0]+'" class="'+(CT===t[0]?"on":"")+'">'+t[1]+(t[2]?'<span class="cnt">'+t[2]+'</span>':'')+'</button>').join("");
   const ae=document.activeElement,keep=ae&&ae.closest&&ae.closest("#crB")&&ae.name?{n:ae.name,f:ae.form&&ae.form.dataset.f,v:ae.value}:null;
   let h="";
   if(!TK)h=noTrip();
   else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
-  else{try{h=({ideas:tIdeas,bring:tBring,shop:tShop,polls:tPolls,exp:tExp,docs:tDocs,crew:tCrew})[CT]()}catch(err){console.error("onglet "+CT,err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
+  else{try{h=({ideas:tIdeas,bring:tBring,shop:tShop,polls:tPolls,exp:tExp,docs:tDocs,crew:tCrew,carnet:tCarnet})[CT]()}catch(err){console.error("onglet "+CT,err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
   if(!h)console.warn("onglet vide",CT,"TK:"+!!TK,"ST:"+!!ST,"mode:"+SYNC.mode);
   $("crB").innerHTML=h;
   if(keep){const el=$("crB").querySelector((keep.f?'form[data-f="'+keep.f+'"] ':'')+'[name="'+keep.n+'"]');if(el){el.value=keep.v;el.focus({preventScroll:true})}}
@@ -424,7 +424,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
 const DEP=new Date(2027,7,21,14,15).getTime(),END=new Date(2027,7,28,21,0).getTime();
 /* Phase du voyage selon la date (ou ?phase=prep|soon|trip|after pour tester) : change l'ordre des onglets et les boutons de l'accueil. */
 function PHASE(){const t=Date.now(),q=new URLSearchParams(location.search).get("phase");if(q)return q;return t<DEP-10*864e5?"prep":t<DEP?"soon":t<END?"trip":"after"}
-function tabOrder(){const p=PHASE();return p==="prep"?["ideas","polls","docs","bring","exp","shop","crew"]:p==="soon"?["docs","shop","bring","polls","ideas","exp","crew"]:p==="trip"?["shop","exp","docs","polls","ideas","bring","crew"]:["exp","docs","ideas","polls","bring","shop","crew"]}
+function tabOrder(){const p=PHASE();return p==="prep"?["ideas","polls","docs","bring","exp","shop","crew","carnet"]:p==="soon"?["docs","shop","bring","polls","ideas","exp","crew","carnet"]:p==="trip"?["shop","exp","carnet","docs","polls","ideas","bring","crew"]:["carnet","exp","docs","ideas","polls","bring","shop","crew"]}
 IC.fork="M7 3v7M4.5 3v4a2.5 2.5 0 0 0 5 0V3M7 10v11M17 3c-2.2 0-3.5 2.3-3.5 5.5V13H17v8M17 3v18";
 TY.resto={l:"Resto & bar",i:"fork"};
 const ICAT={mouillage:["⚓","Mouillage","nuit"],plage:["🏖️","Plage, bain","bain"],resto:["🍽️","Resto","resto"],bar:["🍹","Bar, apéro","resto"],rando:["🥾","Balade, rando","rando"],visite:["🏛️","À visiter","visite"],autre:["✨","Autre","visite"]};
@@ -856,25 +856,94 @@ $("shB").addEventListener("click",e=>{const b=e.target.closest("[data-envy]");if
    Numéros publics seulement (dépôt public). « ok » : source officielle ou deux sources ;
    sinon affiché « à vérifier ». Les contacts privés (base, taxi réservé) viennent des
    « Résas & infos » de l'équipage, jamais du code. Relevés le 23/12/2026. */
+const URG_GROUPES=[{id:"mer",titre:"En mer"},{id:"sante",titre:"Santé"},{id:"terre",titre:"À terre"}];
 const URG=[
- ["En mer",[["Urgence (Europe)","112",1],["Garde-côtes","108",1],["Police portuaire de Lefkada","+30 26450 22322",1],["Police portuaire de Nydri","+30 26450 92509",1],["Police portuaire de Vathy (Ithaque)","+30 26740 32909",1],["Police portuaire de Fiskardo","+30 26740 41400",0]]],
- ["Santé",[["Ambulance","166",1],["Hôpital de Lefkada","+30 26450 38200",1],["Centre de santé de Meganisi","+30 26450 51304",0],["Centre de santé de Vathy (Ithaque)","+30 26740 32222",0]]],
- ["À terre",[["Police","100",1],["Pompiers","199",1],["Taxi à Lefkada","+30 26450 21200",0],["Taxi à Ithaque","+30 26740 33030",0]]]];
+ {id:"europe",groupe:"mer",nom:"Urgence (Europe)",tel:"112",sur:true},
+ {id:"gardecotes",groupe:"mer",nom:"Garde-côtes",tel:"108",sur:true},
+ {id:"port-lefkada",groupe:"mer",nom:"Police portuaire de Lefkada",tel:"+30 26450 22322",sur:true},
+ {id:"port-nydri",groupe:"mer",nom:"Police portuaire de Nydri",tel:"+30 26450 92509",sur:true},
+ {id:"port-vathy",groupe:"mer",nom:"Police portuaire de Vathy (Ithaque)",tel:"+30 26740 32909",sur:true},
+ {id:"port-fiskardo",groupe:"mer",nom:"Police portuaire de Fiskardo",tel:"+30 26740 41400",sur:false},
+ {id:"ambulance",groupe:"sante",nom:"Ambulance",tel:"166",sur:true},
+ {id:"hopital-lefkada",groupe:"sante",nom:"Hôpital de Lefkada",tel:"+30 26450 38200",sur:true},
+ {id:"sante-meganisi",groupe:"sante",nom:"Centre de santé de Meganisi",tel:"+30 26450 51304",sur:false},
+ {id:"sante-vathy",groupe:"sante",nom:"Centre de santé de Vathy (Ithaque)",tel:"+30 26740 32222",sur:false},
+ {id:"police",groupe:"terre",nom:"Police",tel:"100",sur:true},
+ {id:"pompiers",groupe:"terre",nom:"Pompiers",tel:"199",sur:true},
+ {id:"taxi-lefkada",groupe:"terre",nom:"Taxi à Lefkada",tel:"+30 26450 21200",sur:false},
+ {id:"taxi-ithaque",groupe:"terre",nom:"Taxi à Ithaque",tel:"+30 26740 33030",sur:false}];
 const telL=n=>'<a href="tel:'+esc(String(n).replace(/[^\d+]/g,""))+'">📞 '+esc(n)+'</a>';
 function renderUrg(){const P=$("urgP");if(!P)return;const mine=VIS?[]:DATA.docs.filter(d=>d.tel);
   P.innerHTML='<h2>Urgences et contacts</h2><p>Touche un numéro pour appeler. La page marche sans réseau, l\'appel a besoin du téléphone. En mer, la VHF <b>canal 16</b> reste le premier réflexe.</p>'+
-    URG.map(g=>'<h3>'+g[0]+'</h3><ul class="urg">'+g[1].map(x=>'<li><span>'+esc(x[0])+(x[2]?'':' <em>à vérifier</em>')+'</span>'+telL(x[1])+'</li>').join("")+'</ul>').join("")+
+    URG_GROUPES.map(g=>'<h3>'+esc(g.titre)+'</h3><ul class="urg">'+URG.filter(x=>x.groupe===g.id).map(x=>'<li><span>'+esc(x.nom)+(x.sur?'':' <em>à vérifier</em>')+'</span>'+telL(x.tel)+'</li>').join("")+'</ul>').join("")+
     (VIS?'':'<h3>Nos contacts</h3>'+(mine.length?'<ul class="urg">'+mine.map(d=>'<li><span>'+esc(d.t)+'</span>'+telL(d.tel)+'</li>').join("")+'</ul>':'<p class="hint2">Ajoute la base, le taxi ou le loueur avec leur téléphone dans « Résas & infos » (espace équipage) : ils apparaîtront ici, même hors ligne.</p>'))}
 
 /* ---------- mon sac ----------
    Liste personnelle, gardée sur ce téléphone seulement. */
-const SAC=[["Papiers et argent",["Carte d'identité ou passeport","Carte européenne d'assurance maladie","Espèces pour les petites îles"]],
- ["Sur le bateau",["Sac souple (pas de valise rigide)","Lampe frontale","Masque et tuba","Chaussures d'eau","Serviette de bain qui sèche vite","Crème solaire minérale","Casquette et lunettes de soleil","Un pull pour le soir","Médicaments personnels et mal de mer"]],
- ["À terre",["Chaussures de marche","Gourde","Chargeur et batterie externe"]]];
+const SAC_GROUPES=[{id:"papiers",titre:"Papiers et argent"},{id:"bord",titre:"Sur le bateau"},{id:"terre",titre:"À terre"}];
+const SAC=[
+ {id:"identite",groupe:"papiers",nom:"Carte d'identité ou passeport"},
+ {id:"ceam",groupe:"papiers",nom:"Carte européenne d'assurance maladie"},
+ {id:"especes",groupe:"papiers",nom:"Espèces pour les petites îles"},
+ {id:"sac-souple",groupe:"bord",nom:"Sac souple (pas de valise rigide)"},
+ {id:"frontale",groupe:"bord",nom:"Lampe frontale"},
+ {id:"masque",groupe:"bord",nom:"Masque et tuba"},
+ {id:"chaussures-eau",groupe:"bord",nom:"Chaussures d'eau"},
+ {id:"serviette",groupe:"bord",nom:"Serviette de bain qui sèche vite"},
+ {id:"creme",groupe:"bord",nom:"Crème solaire minérale"},
+ {id:"casquette",groupe:"bord",nom:"Casquette et lunettes de soleil"},
+ {id:"pull",groupe:"bord",nom:"Un pull pour le soir"},
+ {id:"medicaments",groupe:"bord",nom:"Médicaments personnels et mal de mer"},
+ {id:"marche",groupe:"terre",nom:"Chaussures de marche"},
+ {id:"gourde",groupe:"terre",nom:"Gourde"},
+ {id:"batterie",groupe:"terre",nom:"Chargeur et batterie externe"}];
 const sacGet=()=>{try{const v=JSON.parse(LS.get("ion27:sac"));return Array.isArray(v)?v.filter(x=>typeof x==="string"):[]}catch(_){return[]}};
-function renderSac(){const P=$("sacP");if(!P)return;const done=sacGet(),all=SAC.flatMap(g=>g[1]),n=all.filter(x=>done.includes(x)).length;
-  P.innerHTML='<h2>Mon sac</h2><p>'+n+' sur '+all.length+' prêts. Ta liste reste sur ce téléphone.</p>'+
-    SAC.map(g=>'<h3>'+esc(g[0])+'</h3><ul class="sac">'+g[1].map(x=>'<li><label><input type="checkbox" data-sac="'+esc(x)+'"'+(done.includes(x)?" checked":"")+'><span>'+esc(x)+'</span></label></li>').join("")+'</ul>').join("")}
+function renderSac(){const P=$("sacP");if(!P)return;const done=sacGet(),n=SAC.filter(x=>done.includes(x.id)).length;
+  P.innerHTML='<h2>Mon sac</h2><p>'+n+' sur '+SAC.length+' prêts. Ta liste reste sur ce téléphone.</p>'+
+    SAC_GROUPES.map(g=>'<h3>'+esc(g.titre)+'</h3><ul class="sac">'+SAC.filter(x=>x.groupe===g.id).map(x=>'<li><label><input type="checkbox" data-sac="'+x.id+'"'+(done.includes(x.id)?" checked":"")+'><span>'+esc(x.nom)+'</span></label></li>').join("")+'</ul>').join("")}
 $("sacP").addEventListener("change",e=>{const c=e.target.closest("[data-sac]");if(!c)return;const s=new Set(sacGet());if(c.checked)s.add(c.dataset.sac);else s.delete(c.dataset.sac);LS.set("ion27:sac",JSON.stringify([...s]));renderSac()});
 {const _st=setTab;setTab=function(t){_st(t);if(t==="urg")renderUrg();if(t==="sac")renderSac()}}
 
+/* ---------- abri de la nuit ----------
+   Sur les mouillages dont une source donne le secteur exposé. La prévision n'arrive qu'à une
+   semaine : avant, on rappelle seulement d'où vient le danger. Ne remplace pas le skipper. */
+const ABRIS={
+ portLeone:{de:35,a:100,vent:"de nord-est à est",source:"CruisersWiki"},
+ kioni:{de:45,a:90,vent:"d'est-nord-est",source:"Törnfinder"},
+ sarakiniko:{de:150,a:210,vent:"de sud",source:"CruisersWiki, Navily"}};
+const DAYNUM={sam:21,dim:22,lun:23,mar:24,mer:25,jeu:26,ven:27};
+function shelterBlock(o){const x=ABRIS[o.id];if(!x||!DAYNUM[o.day])return"";setTimeout(()=>shelterCheck(o),0);
+  return'<div class="note" id="shelB"><b>Abri de la nuit</b><br>Exposé au vent '+esc(x.vent)+' (source : '+esc(x.source)+').<div id="shelR"></div></div>'}
+function shelterCheck(o){const date="2027-08-"+DAYNUM[o.day],away=(Date.parse(date+"T18:00:00")-Date.now())/864e5;
+  const out=t=>{const r=$("shelR");if(r&&S.sheetId===o.id)r.innerHTML=t};
+  if(away>7||away< -1){out('<span class="hint2">La prévision pour cette nuit arrive une semaine avant.</span>');return}
+  getMet(o).then(res=>{const n=nightRisk(res.a.hourly,date,[ABRIS[o.id].de,ABRIS[o.id].a]);
+    out(!n.covered?'<span class="hint2">Pas encore de prévision pour cette nuit.</span>':n.worst?'<p class="shw">⚠️ Vent exposé prévu cette nuit : '+n.worst.kn+' nœuds, rafales '+n.worst.gust+' vers '+n.worst.hour+' h. Voir un repli avec le skipper.</p>':'<p class="shok">Pas de vent prévu du côté exposé cette nuit. À revérifier le soir.</p>')})
+  .catch(()=>out('<span class="hint2">Prévision indisponible : il faut du réseau.</span>'))}
+
+/* ---------- carnet de bord ----------
+   L'équipage propose une photo et un mot ; le skipper publie (ou écrit directement). Le
+   brouillon est gardé à part : un rafraîchissement de la page ne doit pas perdre la photo. */
+let CNE={day:"",text:"",img:""};
+const dayName=id=>DAY[id]?DAY[id].D:id;
+function cnEntry(x,actions){return'<article class="cne">'+(x.img?'<img src="'+esc(x.img)+'" alt="Photo du '+esc(dayName(x.day))+'" loading="lazy">':'')+(x.text?'<p>'+esc(x.text)+'</p>':'')+'<small>'+esc(x.by?mName(x.by):"")+'</small>'+(actions?'<div class="pa">'+actions+'</div>':'')+'</article>'}
+const cnBtn=(a,id,l,cls)=>'<button class="btn sm'+(cls||"")+'" data-cn="'+a+'" data-id="'+id+'">'+l+'</button>';
+function tCarnet(){const day=CNE.day||todayDay()||"sam",pub=DATA.carnet,prop=DATA.carnetp;
+  let h='<h2>Carnet de bord</h2><p class="hint2">'+(ISSK?"Tu publies ce qui entre dans le carnet, et tu peux y écrire toi-même.":"Propose une photo ou un mot : le skipper choisit ce qui entre dans le carnet.")+'</p>';
+  CDAYS.forEach(d=>{const L=pub.filter(x=>x.day===d);if(L.length)h+='<h3>'+esc(dayName(d))+'</h3>'+L.map(x=>cnEntry(x,ISSK?cnBtn("del",x.id,"Retirer"," d"):"")).join("")});
+  if(!pub.length)h+='<div class="empty">Le carnet se remplira pendant la croisière.</div>';
+  if(prop.length)h+='<h3>Propositions</h3>'+prop.map(x=>'<div class="cnp"><b>'+esc(dayName(x.day))+'</b>'+cnEntry(x,(ISSK?cnBtn("pub",x.id,"Publier")+cnBtn("no",x.id,"Écarter"," s"):x.by===ME?cnBtn("no",x.id,"Retirer"," s"):""))+'</div>').join("");
+  h+='<h3>'+(ISSK?"Écrire":"Proposer")+'</h3><form class="frm" data-f="carnet"><label>Jour<select name="day">'+CDAYS.map(d=>'<option value="'+d+'"'+(d===day?" selected":"")+'>'+esc(dayName(d))+'</option>').join("")+'</select></label><label>Un mot<textarea name="text" rows="3" maxlength="400" placeholder="Le moment du jour…">'+esc(CNE.text)+'</textarea></label><label>Photo (facultatif)<input type="file" name="file" accept="image/*"></label>'+(CNE.img?'<img class="cnprev" src="'+esc(CNE.img)+'" alt="Photo choisie">':'')+'<div class="acts"><button class="btn">'+(ISSK?"Publier":"Proposer")+'</button></div></form>';
+  return h}
+$("crewP").addEventListener("input",e=>{const f=e.target.form;if(!f||f.dataset.f!=="carnet")return;if(e.target.name==="day")CNE.day=e.target.value;if(e.target.name==="text")CNE.text=e.target.value});
+$("crewP").addEventListener("change",e=>{if(e.target.name!=="file"||!e.target.form||e.target.form.dataset.f!=="carnet"||!e.target.files[0])return;
+  shrink(e.target.files[0]).then(d=>{CNE.img=d;renderCrew()}).catch(()=>toast("Photo illisible"))});
+$("crewP").addEventListener("submit",e=>{if(e.target.dataset.f!=="carnet")return;e.preventDefault();e.stopImmediatePropagation();
+  const fd=new FormData(e.target),day=String(fd.get("day")),text=String(fd.get("text")||"").trim(),img=CNE.img;
+  if(!text&&!img){toast("Ajoute un mot ou une photo");return}
+  const save=()=>{ST.add(ISSK?"carnet":"carnetp",{day,text,img,by:ME,at:now()});CNE={day:"",text:"",img:""};toast(ISSK?"Publié dans le carnet":"Proposé au skipper");renderCrew()};
+  if(ISSK)save();else needMe(save)},true);
+$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-cn]");if(!t)return;const a=t.dataset.cn,id=t.dataset.id;
+  if(a==="pub"&&ISSK){const x=DATA.carnetp.find(y=>y.id===id);if(x){ST.set("carnet",id,{day:x.day,text:x.text,img:x.img,by:x.by,at:x.at});ST.del("carnetp",id)}}
+  else if(a==="no"&&confirm("Retirer cette proposition ?"))ST.del("carnetp",id);
+  else if(a==="del"&&ISSK&&confirm("Retirer du carnet ?"))ST.del("carnet",id)});
