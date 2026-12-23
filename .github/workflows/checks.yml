@@ -1,15 +1,28 @@
+# Livraison et recette.
+# - Branche « livraison » : contrôle de la doc, tests unitaires et de bout en bout ; si tout est
+#   vert, fusion dans main, que GitHub Pages publie (production). Sinon rien n'est publié.
+# - Branche « recette » : construction de la version recette, publiée dans le dossier recette/
+#   de main (…/croisiere-ionienne/recette/). Les tests tournent pour information, sans bloquer.
+# - main : on n'y pousse plus directement (hook Claude Code) ; contrôle conservé par sécurité.
 name: Contrôles
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [livraison, recette, main]
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   doc-et-tests:
     runs-on: ubuntu-latest
+    continue-on-error: ${{ github.ref_name == 'recette' }}
     steps:
       - uses: actions/checkout@v4
       - name: Doc à jour
+        if: github.ref_name != 'recette'
         run: python3 _source/scripts/check_docs.py
       - name: Tests unitaires
         run: node --test _source/tests/unit.js
-      - name: Tests automatiques (mode démo, sans Firebase)
+      - name: Tests de bout en bout (mode démo, sans Firebase)
         run: |
           npm install --no-save --prefix /tmp/pp puppeteer-core@24
           python3 -m http.server 8765 >/dev/null 2>&1 &
@@ -19,3 +32,47 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with: { name: captures, path: /tmp/shots, if-no-files-found: ignore }
+
+  production:
+    needs: doc-et-tests
+    if: github.ref_name == 'livraison'
+    runs-on: ubuntu-latest
+    concurrency: { group: publication-main, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+      - name: Fusion de livraison dans main (mise en ligne)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch -q origin main livraison && git reset -q --hard origin/main
+            git merge --no-edit -m "Mise en ligne de ${GITHUB_SHA::7} (tests au vert)" origin/livraison
+            git push origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
+
+  recette:
+    if: github.ref_name == 'recette'
+    runs-on: ubuntu-latest
+    concurrency: { group: publication-main, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: src }
+      - uses: actions/checkout@v4
+        with: { ref: main, path: site, fetch-depth: 0 }
+      - name: Construction de la recette
+        run: |
+          rm -rf site/recette
+          python3 src/_source/scripts/build_repo.py --recette=$PWD/site/recette
+      - name: Publication dans recette/ de main
+        run: |
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A recette
+          git diff --cached --quiet && { echo "Recette inchangée"; exit 0; }
+          git commit -q -m "Recette : ${GITHUB_SHA::7}"
+          for i in 1 2 3; do git push origin HEAD:main && exit 0; git pull -q --rebase origin main; done
+          exit 1

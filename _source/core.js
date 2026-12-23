@@ -63,6 +63,11 @@ function splitExpenses(exps,ids){const bal={};ids.forEach(id=>bal[id]=0);let tot
    de 30 jours n'est plus montrée sur l'accueil. */
 function unreadNews(list,seen,now){return list.filter(n=>n.at>seen.old&&!seen.L.includes(n.at)&&now-n.at<=30*864e5)}
 
+/* ---------- recette ----------
+   En recette, les données vont sous trips/rec_<clé> : même ouverte avec le vrai lien
+   d'invitation, la recette ne lit ni n'écrit jamais les données de l'équipage. */
+function tripPath(k,rec){return rec?"rec_"+k:k}
+
 /* ---------- textes ---------- */
 /* Bonjour personnalisé : « Bonjour Dada » pour Daniel (demande de François), insensible aux accents et à la casse. */
 function hello(n){n=String(n||"").trim();const k=n.split(/[\s-]/)[0].normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();return k==="daniel"?"Bonjour Dada !":"Bonjour "+n+" !"}

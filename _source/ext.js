@@ -107,7 +107,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   if(!TK){SYNC.ready=true;renderCrew();return}
   const cfg=window.FIREBASE_CONFIG;
   if(cfg&&cfg.apiKey&&!new URLSearchParams(location.search).has("local")){
-    try{const m=await import("./fb.js");ST=await m.makeFire(cfg,TK,window.FIREBASE_EMU||null)}
+    try{const m=await import("./fb.js");ST=await m.makeFire(cfg,tripPath(TK,!!window.RECETTE),window.FIREBASE_EMU||null)}
     catch(e){console.warn("Firebase",e);SYNC.err=String(e&&e.message||e);renderCrew();
       addEventListener("online",()=>{if(!ST)location.reload()},{once:true});return}
   }else ST=makeLocal(TK);
@@ -557,7 +557,7 @@ let PUBV=null,pT=0;
 const visLink=v=>location.origin+location.pathname+"#v="+v;
 function pubConf(){return DATA.conf.find(c=>c.id==="pub")||null}
 /* Vitrine visiteur : l'appareil du skipper republie pub/<clé visiteur> quelques secondes après chaque modif du programme ou des idées (sans prénoms, images limitées en taille). */
-function schedPub(){if(!ISSK||!ST||!ST.pubSet)return;clearTimeout(pT);pT=setTimeout(publishPub,5000)}
+function schedPub(){if(window.RECETTE||!ISSK||!ST||!ST.pubSet)return;clearTimeout(pT);pT=setTimeout(publishPub,5000)}
 function pubData(){let room=600000;const pimg=i=>{const x=i.img||"";if(!x.startsWith("data:"))return x;if(x.length>room)return"";room-=x.length;return x};return{prog:PROG,days:DAYO,ideas:DATA.ideas.filter(i=>i.la!=null).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",img:pimg(i),imgc:pimg(i)?i.imgc||"":"",near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})),at:Date.now()}}
 /* empreinte de la clé du voyage : prouve aux règles Firebase que la vitrine appartient à ce voyage, sans révéler la clé */
 async function tripHash(){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(TK));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}

@@ -347,6 +347,49 @@ T('X4', 'Sécurité des tests : aucune requête vers Firebase ou Google', async 
   p.note = p.blocked.length ? 'requêtes bloquées : ' + [...new Set(p.blocked.map(u => u.split('/')[2]))].join(', ') : 'aucune requête externe'; return p;
 });
 
+/* =================== RECETTE =================== */
+T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', async () => {
+  // site de test complet (production + recette/) servi sur un second port
+  const os = require('os'), path = require('path'), cp = require('child_process');
+  const root = path.join(__dirname, '..', '..'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ion27rec-'));
+  for (const f of ['index.html', 'sw.js', 'fb.js', 'config.js', 'manifest.webmanifest']) fs.copyFileSync(path.join(root, f), path.join(dir, f));
+  for (const d of ['icons', 'photos']) fs.cpSync(path.join(root, d), path.join(dir, d), { recursive: true });
+  cp.execFileSync('python3', [path.join(root, '_source/scripts/build_repo.py'), '--recette=' + path.join(dir, 'recette')], { stdio: 'ignore' });
+  const port = 8766, srv = cp.spawn('python3', ['-m', 'http.server', String(port), '-d', dir], { stdio: 'ignore' });
+  await sleep(800);
+  const B = 'http://localhost:' + port;
+  const p = await page();
+  p.removeAllListeners('request'); p.on('request', r => r.url().startsWith(B) ? r.continue() : r.abort());
+  try {
+    // la production connaît une invitation et un équipier
+    await p.goto(B + '/index.html?local#k=vraiecle', { waitUntil: 'load' });
+    await p.evaluate(() => { localStorage.clear(); localStorage.setItem('ion27db:vraiecle', JSON.stringify({ crew: { paul: { name: 'Paul' } } })); localStorage.setItem('ion27:me:vraiecle', 'paul'); });
+    await p.reload({ waitUntil: 'load' }); await sleep(2500);
+    ok(!(await p.evaluate(() => document.documentElement.classList.contains('isRec'))), 'bandeau recette en production');
+    // la recette ne doit rien voir de tout ça
+    await p.goto(B + '/recette/?local', { waitUntil: 'load' }); await sleep(2500);
+    ok(await p.evaluate(() => document.documentElement.classList.contains('isRec') && window.RECETTE === true), 'pas de mode recette');
+    ok(/RECETTE/.test(await p.evaluate(() => getComputedStyle(document.body, '::before').content)), 'bandeau absent');
+    ok(/^Recette/.test(await p.title()), 'titre : ' + await p.title());
+    ok(!(await p.evaluate(() => localStorage.getItem('ion27:k'))), 'la recette lit la clé de la production');
+    ok(!/Bonjour Paul/.test(await txt(p, '#newsS') || ''), 'la recette voit l\'équipier de la production');
+    await p.goto(B + '/recette/?local#k=essai', { waitUntil: 'load' }); await p.reload({ waitUntil: 'load' }); await sleep(2000);
+    const keys = await p.evaluate(() => { const o = []; for (let i = 0; i < localStorage.length; i++) o.push(localStorage.key(i)); return o; });
+    ok(keys.includes('rec:ion27:k'), 'clé recette non préfixée : ' + keys.join(', '));
+    ok(keys.includes('ion27:k'), 'clé de production perdue');
+    // service workers et caches séparés
+    await p.reload({ waitUntil: 'load' }); await sleep(1500);
+    const sw = await p.evaluate(() => navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL);
+    ok(/\/recette\/sw\.js$/.test(sw || ''), 'recette contrôlée par : ' + sw);
+    await p.goto(B + '/index.html', { waitUntil: 'load' }); await sleep(2500); await p.reload({ waitUntil: 'load' }); await sleep(1500);
+    const sw2 = await p.evaluate(() => navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL);
+    ok(/:\d+\/sw\.js$/.test(sw2 || ''), 'production contrôlée par : ' + sw2);
+    const cs = await p.evaluate(() => caches.keys()); ok(cs.some(k => k.startsWith('ion27rec-')) && cs.some(k => k.startsWith('ion27-') && k !== 'ion27-fonts'), 'un des caches a été supprimé : ' + cs.join(', '));
+    p.errs = p.errs.filter(e => !/Failed to load|net::/i.test(e));
+  } finally { srv.kill(); fs.rmSync(dir, { recursive: true, force: true }); }
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });

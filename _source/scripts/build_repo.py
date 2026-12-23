@@ -1,6 +1,9 @@
 import json,glob,os,hashlib,sys,datetime,subprocess
 # Construit index.html (gabarit + données + core.js + ext.js) et sw.js ; --fb refait aussi fb.js.
 # BUILD = dossier où firebase@11.10.0 et esbuild sont installés par npm (pour --fb seulement).
+# --recette=DOSSIER : construit la version recette dans DOSSIER (bandeau, données sous
+#   trips/rec_<clé>, localStorage préfixé rec:, service worker et manifeste à part) sans
+#   toucher aux fichiers de production. Utilisé par GitHub Actions (branche recette).
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));S=R+'/_source';D=R
 BUILD=os.environ.get('BUILD','/home/user/build')
 T=open(S+'/app.html',encoding='utf-8').read()
@@ -12,7 +15,13 @@ eu=[[[round(a,2),round(b,2)] for a,b in poly] for poly in eu]
 ph={os.path.basename(f)[:-4]:'photos/'+os.path.basename(f) for f in sorted(glob.glob(R+'/photos/*.jpg'))}
 data='const LAND='+json.dumps(land,separators=(',',':'))+';const ROUTES='+json.dumps(routes,separators=(',',':'))+';const EUROPE='+json.dumps(eu,separators=(',',':'))+';const PHOTOS='+json.dumps(ph,separators=(',',':'))+';'
 A=[x for x in sys.argv[1:] if not x.startswith('--')];stamp=A[0] if A else (datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=1)).strftime('%d/%m %H:%M')
-appv='v'+open(S+'/VERSION').read().strip()+' · '+stamp
+REC=next((x.split('=',1)[1] for x in sys.argv if x.startswith('--recette=')),None)
+appv='v'+open(S+'/VERSION').read().strip()+(' recette' if REC else '')+' · '+stamp
+if REC:
+    os.makedirs(REC,exist_ok=True);D=REC
+    # avant tout autre script : localStorage préfixé, pour ne jamais lire la clé ni les données de la production
+    T=T.replace('<head>','<head>\n<script>window.RECETTE=true;document.documentElement.classList.add("isRec");(()=>{const P="rec:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script>',1)
+    T=T.replace('<title>','<title>Recette · ',1).replace('<meta name="theme-color" content="#0a3b58">','<meta name="theme-color" content="#ff7a00">',1)
 out=T.replace('/*DATA*/','window.APPV="'+appv+'";'+data).replace('/*EXTCSS*/',open(S+'/ext.css',encoding='utf-8').read()).replace('/*EXTJS*/',open(S+'/core.js',encoding='utf-8').read()+'\n'+open(S+'/ext.js',encoding='utf-8').read())
 open(D+'/index.html','w',encoding='utf-8').write(out)
 if '--fb' in sys.argv:
@@ -20,9 +29,16 @@ if '--fb' in sys.argv:
     subprocess.run([BUILD+'/node_modules/.bin/esbuild',BUILD+'/fb-entry.js','--bundle','--format=esm','--minify','--target=es2020','--outfile='+D+'/fb.js','--log-level=warning'],check=True,cwd=BUILD)
 files=['./','index.html','fb.js','config.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png']+[ph[k] for k in ph]
 h=hashlib.sha1()
-for f in ['index.html','fb.js']+[ph[k] for k in ph]:h.update(open(D+'/'+f,'rb').read())
+for f in ['index.html','fb.js']+[ph[k] for k in ph]:h.update(open((D if f=='index.html' else R)+'/'+f,'rb').read())
 ver=h.hexdigest()[:10]
-open(D+'/sw.js','w').write(open(S+'/sw.js').read().replace('__VER__',ver).replace('__FILES__',json.dumps(files)))
+if REC:
+    import shutil
+    for f in ['fb.js','config.js']:shutil.copy(R+'/'+f,D+'/'+f)
+    for d in ['icons','photos']:shutil.copytree(R+'/'+d,D+'/'+d,dirs_exist_ok=True)
+    m=json.load(open(R+'/manifest.webmanifest',encoding='utf-8'))
+    m.update(name='Recette · Croisière Ionienne',short_name='Recette 27',theme_color='#ff7a00',background_color='#ff7a00',id='recette')
+    json.dump(m,open(D+'/manifest.webmanifest','w',encoding='utf-8'),ensure_ascii=False,indent=1)
+open(D+'/sw.js','w').write(open(S+'/sw.js').read().replace('__PFX__','ion27rec-' if REC else 'ion27-').replace('__VER__',ver).replace('__FILES__',json.dumps(files)))
 print('built',ver,len(out))
-r=subprocess.run([sys.executable,S+'/scripts/check_docs.py'])
-if r.returncode: print('ATTENTION : mettre la doc à jour avant de pousser (le push sera bloqué)')
+r=subprocess.run([sys.executable,S+'/scripts/check_docs.py']) if not REC else None
+if r and r.returncode: print('ATTENTION : mettre la doc à jour avant de pousser (le push sera bloqué)')

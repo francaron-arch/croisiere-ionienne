@@ -19,7 +19,7 @@ python3 _source/scripts/build_repo.py          # index.html + sw.js
 python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 ```
 
-`--fb` demande `firebase@11.10.0` et `esbuild` installés via npm dans `/home/user/build` (chemins codés en dur en tête du script, à adapter). La version affichée (accueil, onglet Équipage, journal) est `v<numéro> · <date heure de Paris>`, par exemple `v1.6.0 · 21/12 00:52`. Le numéro est dans `_source/VERSION`. Avant chaque push, l'augmenter :
+`--fb` demande `firebase@11.10.0` et `esbuild` installés via npm dans le dossier `$BUILD` (par défaut `/home/user/build`). `--recette=DOSSIER` construit la version recette. La version affichée (accueil, onglet Équipage, journal) est `v<numéro> · <date heure de Paris>`, par exemple `v1.6.0 · 21/12 00:52`. Le numéro est dans `_source/VERSION`. Avant chaque push, l'augmenter :
 - **correctif** (bug, texte, réglage) : dernier chiffre, 1.6.0 → 1.6.1 ;
 - **nouvelle fonction** : chiffre du milieu, 1.6.1 → 1.7.0 ;
 - **refonte majeure** : premier chiffre, 1.7.0 → 2.0.0.
@@ -34,10 +34,10 @@ python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 
 Avant toute évolution, relire ce fichier et `_source/tests/TESTS.md`. Après, les mettre à jour dans le même push. Trois garde-fous le vérifient avec `_source/scripts/check_docs.py` :
 - `build_repo.py` affiche un avertissement si la doc est en retard ;
-- le hook Claude Code `.claude/settings.json` **bloque tout `git push`** si la section « Fonctions » n'est pas à la version mineure de `_source/VERSION`, si un test auto manque au catalogue, si l'historique des tests n'a pas de ligne pour la version, si le code change sans version augmentée ni `index.html` reconstruit, ou si la version mineure change sans plan dans `_source/plans/` ;
-- GitHub Actions (`.github/workflows/checks.yml`) relance ce contrôle et toute la suite de tests à chaque push ; un échec s'affiche en rouge sur le commit (le site est publié quand même).
+- le hook Claude Code `.claude/settings.json` **bloque tout push direct sur `main`**, et tout push sur `livraison` la section « Fonctions » n'est pas à la version mineure de `_source/VERSION`, si un test auto manque au catalogue, si l'historique des tests n'a pas de ligne pour la version, si le code change sans version augmentée ni `index.html` reconstruit, ou si la version mineure change sans plan dans `_source/plans/` ;
+- GitHub Actions (`.github/workflows/checks.yml`) relance ce contrôle et toute la suite de tests ; sur `livraison`, un échec bloque la mise en ligne.
 
-Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (`gh api repos/francaron-arch/croisiere-ionienne/commits/<sha>/check-runs`, environ 3 min) et corriger tout de suite s'il est rouge. François ne surveille pas GitHub. Ne jamais masquer ni désactiver un échec pour éviter ses mails.
+Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (`gh api repos/francaron-arch/croisiere-ionienne/commits/<sha>/check-runs`, environ 3 min), puis la fusion dans `main` (job « production »), et corriger tout de suite si c'est rouge. François ne surveille pas GitHub. Ne jamais masquer ni désactiver un échec pour éviter ses mails.
 
 ## Règles de code (sans qu'on ait à les redemander)
 
@@ -53,9 +53,15 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 - Avant chaque push : relancer au moins les tests de la partie modifiée, et toute la suite pour une nouvelle fonction. Ajouter un test et une ligne au catalogue pour chaque nouvelle fonction ou bug corrigé, et noter la campagne dans l'historique de `TESTS.md`.
 - À la main : `index.html?local#k=test&s=codeskipper123` (mode démo skipper). Vérifier la console et faire des captures en viewport mobile.
 
-## Déploiement
+## Déploiement : recette et production (depuis la v1.13)
 
-GitHub Pages publie à chaque push sur `main`. C'est le flux habituel : pas de pull request. Le service worker reprend la nouvelle version à la réouverture de l'appli.
+GitHub Pages publie la branche `main` (réglage inchangeable d'ici). **On ne pousse jamais directement sur `main`** (le hook le bloque) :
+- **Production** : `git push origin HEAD:livraison`. GitHub Actions lance le contrôle de doc, les tests unitaires et de bout en bout ; s'ils passent, il fusionne `livraison` dans `main`, qui est publié. S'ils échouent, rien n'est publié : corriger et repousser.
+- **Recette** : `git push -f origin HEAD:recette`. GitHub construit la version recette (`build_repo.py --recette=…`) et la publie dans le dossier `recette/` de `main`, à l'adresse `…/croisiere-ionienne/recette/`. Les tests tournent pour information sans bloquer. Le dossier `recette/` de `main` est généré : ne pas le modifier à la main.
+- **Flux** : évolution → recette → feu vert de François → livraison. Petit correctif → livraison directement.
+- Après `livraison`, `main` contient un commit de fusion du robot : faire `git pull --rebase origin main` avant de repartir.
+- La recette se reconnaît (bandeau orange, nom « Recette »), a ses données sous `trips/rec_<clé>` dans Firebase, son localStorage préfixé `rec:`, son service worker et ses caches (`ion27rec-`), son manifeste. Elle ne publie pas la vitrine visiteur.
+- Le service worker reprend la nouvelle version à la réouverture de l'appli.
 
 ## Firebase
 
@@ -65,7 +71,7 @@ GitHub Pages publie à chaque push sur `main`. C'est le flux habituel : pas de p
 - Seul le skipper modifie `prog`, `days` et `news`. Les autres collections de `trips/<clé>` sont ouvertes à l'équipage connecté.
 - Lien visiteur `#v=<clé>` : vitrine en lecture seule dans `pub/<clé>`, publiée par l'appareil du skipper.
 
-## Fonctions (v1.12)
+## Fonctions (v1.13)
 
 - **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour Dada » pour Daniel, « Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
 - **Programme** : barre des jours en haut (largeur selon les milles, « 7 j tout », « ★ top »), cartes et repères qui ouvrent la fiche, légende qui filtre la carte.
@@ -74,6 +80,7 @@ GitHub Pages publie à chaque push sur `main`. C'est le flux habituel : pas de p
 - **Équipage** : prénom demandé à la première ouverture, idées (recherche Photon/Nominatim/Wikipédia, photos Commons ou galerie, 👍), votes, qui apporte quoi, avitaillement, caisse, résas & infos. Les annonces sont listées dans l'onglet Équipage, pas en tête des autres onglets.
 - **Skipper** : modifier fiches et journées, annonces, lien visiteur.
 - **Visiteur** (`#v=`) : lecture seule, prénom demandé et gardé sur l'appareil seulement (`ion27:visname`), jamais inscrit dans l'équipage.
+- **Recette** (`…/recette/`) : copie d'essai séparée de la production, voir « Déploiement ».
 - **Journal technique** : toucher la version (ou 3 fois le compteur), avec « Forcer la mise à jour ».
 
 ## Règles produit

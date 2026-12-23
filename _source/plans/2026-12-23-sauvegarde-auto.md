@@ -1,4 +1,4 @@
-# Sauvegarde automatique des données de l'équipage (v1.13.0)
+# Sauvegarde automatique des données de l'équipage (v1.14.0)
 
 Demandé par François le 23/12/2026 : « peut-être faire une sauvegarde automatique des données tous les 7 jours plutôt non ? Avec purge une fois par mois ».
 

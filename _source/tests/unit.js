@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -120,4 +120,10 @@ test('U15 grec → latin', () => {
   assert.equal(C.latin('Κιόνι'), 'Kioni');
   assert.equal(C.latin('Kioni beach'), 'Kioni beach');
   assert.equal(C.latin('Δήμος Ιθάκης'), 'Ithakis');
+});
+
+/* ---------- recette ---------- */
+test('U16 recette : données sous trips/rec_<clé>, jamais celles de l\'équipage', () => {
+  assert.equal(C.tripPath('abc123', true), 'rec_abc123');
+  assert.equal(C.tripPath('abc123', false), 'abc123');
 });

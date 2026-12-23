@@ -37,6 +37,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U13 | Bonjour : Daniel → « Bonjour Dada » quelle que soit l'écriture, pas Danielle | unit |
 | U14 | Identifiant tiré du prénom (accents, tirets, espaces, alphabet non latin) | unit |
 | U15 | Grec → latin (digrammes, majuscules, mots administratifs retirés) | unit |
+| U16 | Recette : données sous `trips/rec_<clé>`, jamais celles de l'équipage | unit |
 
 ## Accueil
 
@@ -101,6 +102,13 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | V1 | Prénom demandé, bonjour fixe, rien d'écrit dans l'équipage, pas de « Préparer ensemble », prénom retenu | auto |
 | V2 | Vitrine réelle : le lien publié par le skipper montre le programme à jour | main |
 
+## Recette
+
+| Id | Vérifie | Type |
+|---|---|---|
+| R1 | Recette : bandeau orange, titre « Recette », ne voit ni la clé ni l'équipage de la production, localStorage préfixé `rec:`, service worker et caches séparés dans les deux sens | auto |
+| R2 | Recette sur le téléphone : ouverture de `…/recette/`, installation à côté de l'appli de l'équipage | main |
+
 ## Technique
 
 | Id | Vérifie | Type |
@@ -120,3 +128,4 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | 23/12/2026 | v1.12.5 | Ajout du contrôle automatique de la doc (`check_docs.py`, hook avant push, GitHub Actions). Pas de changement de l'appli. |
 | 23/12/2026 | v1.12.6 | Méthode : plans d'évolution dans `_source/plans/`, exigés par le contrôle à chaque nouvelle version mineure. Pas de changement de l'appli. |
 | 23/12/2026 | v1.12.7 | Fonctions pures isolées dans `core.js`, 15 tests unitaires ajoutés (15/15), code commenté. 30 tests auto sur 30 passent après le déplacement. |
+| 23/12/2026 | v1.13.0 | Recette et livraison : 16 tests unitaires et 31 tests auto (R1 ajouté) au vert. |

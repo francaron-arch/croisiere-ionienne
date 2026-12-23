@@ -11,6 +11,10 @@ Carnet de bord de la croisière en catamaran (Lefkada, 21–28 août 2027), en a
 - **Idées** : recherche avec autocomplétion (OpenStreetMap, Wikipédia), photos, votes 👍.
 - **Résas & infos** : vols, taxis, locations partagés dans l'espace équipage.
 
+## Recette
+
+Une copie d'essai, avec ses propres données, est publiée à l'adresse `…/croisiere-ionienne/recette/` (bandeau orange). La production n'est publiée que si les tests passent.
+
 ## Fichiers
 
 | Fichier | Rôle |
