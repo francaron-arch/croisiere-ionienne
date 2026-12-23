@@ -857,7 +857,7 @@ $("sfig").innerHTML=[["7","jours en mer"],["≈ "+Math.round(TOT),"milles nautiq
 {const t=new Date(2027,7,21,14,15)-Date.now(),d=Math.ceil(t/864e5);$("spCount").textContent=d>0?"J − "+d:"Bon vent !"}
 let si=0,sT=0;const setCred=()=>{const k=SLIDES[si];$("spCred").textContent=PH[k].c+" · © "+PH[k].a};setCred();
 function slide(){const sl=document.querySelectorAll(".sl"),dt=document.querySelectorAll("#dots i");sl[si].classList.remove("on");dt[si].classList.remove("on");si=(si+1)%SLIDES.length;sl[si].classList.add("on");dt[si].classList.add("on");setCred()}
-function startSlides(){clearInterval(sT);if(!reduced())sT=setInterval(slide,5200)}
+function startSlides(){clearInterval(sT);sT=setInterval(slide,reduced()?8000:5200)}
 let entered=false;
 function enter(){$("splash").classList.add("off");clearInterval(sT);try{localStorage.setItem("ionien27","1")}catch(_){}
   if(!entered){entered=true;requestAnimationFrame(()=>{setV(home());goV(curView());if(!desk()&&!reduced()&&S.act===0)setTimeout(()=>{cardsEl.scrollTo({left:cardsEl.scrollLeft+90,behavior:"smooth"});setTimeout(()=>cardsEl.scrollTo({left:cardOffset(0),behavior:"smooth"}),550)},900)})}else requestAnimationFrame(()=>goV(curView()));snap()}

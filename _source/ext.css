@@ -194,3 +194,4 @@
 .newsh{display:inline-block;margin-left:10px;font-size:12px;opacity:.7}
 #newsS{width:100%;max-width:520px}.newsc{max-width:100%}
 .visb.hello{background:#127a8a!important}
+@media(prefers-reduced-motion:reduce){.sl img,.sl.on img{transform:none!important;transition:none!important}.sl{transition:opacity .8s ease!important}}
