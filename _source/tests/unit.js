@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -179,7 +179,14 @@ test('U23 journal : une ligne par voyage (équipiers, éléments, dernier ajout)
   assert.match(L[1], /inconnu$/);
   assert.ok(!/cle|Paul|secret/.test(L.join()));
 });
-test('U25 position : distance à l\'escale choisie ou à la plus proche, hors zone au-delà de 60 MN', () => {
+test('U25 journées : forme enregistrée sans tableaux imbriqués, relue à l’identique', () => {
+  assert.equal(C.fsProblem({ tl: [['a', 'b']] }), 'tableau dans un tableau');
+  assert.ok(C.fsProblem({ a: undefined })); assert.equal(C.fsProblem({ a: [{ h: '1' }], b: null }), '');
+  const d = C.packDay({ t: 'Lundi', tl: [['09:00', 'Départ']], seq: ['kioni'] });
+  assert.equal(C.fsProblem(d), ''); assert.ok(!('tl' in d));
+  assert.deepEqual(plain(C.cleanDays({ lun: d })), { lun: { t: 'Lundi', tl: [['09:00', 'Départ']], seq: ['kioni'] } });
+});
+test('U26 position : distance à l\'escale choisie ou à la plus proche, hors zone au-delà de 60 MN', () => {
   const stops = [{ id: 'kioni', short: 'Kioni', la: 38.4474, lo: 20.6945 }, { id: 'ligia', short: 'Ligia', la: 38.7884, lo: 20.7209 }];
   assert.ok(Math.abs(C.distNm([38, 20], [39, 20]) - 60) < 0.2);
   const near = C.gpsInfo({ la: 38.50, lo: 20.70 }, stops, null);
@@ -189,18 +196,18 @@ test('U25 position : distance à l\'escale choisie ou à la plus proche, hors zo
   assert.equal(C.gpsInfo({ la: 48.85, lo: 2.35 }, stops, null).far, true);
   assert.equal(C.gpsInfo({ la: 38.5, lo: 20.7 }, [], null).far, true);
 });
-test('U26 👍 : données reçues nettoyées, équipiers partis non comptés', () => {
+test('U27 👍 : données reçues nettoyées, équipiers partis non comptés', () => {
   const L = C.cleanEnvies([{ id: 'lea', s: ['kioni', 'kioni', '<img>', 5] }, { id: 'paul', s: 'kioni' }, { id: '<x>', s: [] }, { id: 'parti', s: ['kioni'] }]);
   assert.deepEqual(plain(L), [{ id: 'lea', s: ['kioni'] }, { id: 'paul', s: [] }, { id: 'parti', s: ['kioni'] }]);
   assert.deepEqual(plain(C.envyWho(L, 'kioni', ['lea', 'paul'])), ['lea']);
 });
-test('U27 abri de la nuit : vent du secteur exposé entre 18 h et 8 h, calme ou autre secteur ignorés', () => {
+test('U28 abri de la nuit : vent du secteur exposé entre 18 h et 8 h, calme ou autre secteur ignorés', () => {
   const h = { time: ['2027-08-25T17:00', '2027-08-25T23:00', '2027-08-26T03:00', '2027-08-26T12:00'], wind_speed_10m: [20, 8, 14, 30], wind_direction_10m: [180, 180, 190, 180], wind_gusts_10m: [30, 12, 18, 40] };
   assert.deepEqual(plain(C.nightRisk(h, '2027-08-25', [150, 210])), { covered: true, worst: { kn: 14, gust: 18, hour: 3 } });
   assert.equal(C.nightRisk(h, '2027-08-25', [330, 30]).worst, null);
   assert.equal(C.nightRisk(h, '2027-08-20', [150, 210]).covered, false);
 });
-test('U28 carnet : jour connu, texte limité, image sûre, entrées vides retirées, tri par jour', () => {
+test('U29 carnet : jour connu, texte limité, image sûre, entrées vides retirées, tri par jour', () => {
   const L = C.cleanCarnet([{ id: 'b', day: 'mar', text: 'x'.repeat(500), at: 2 }, { id: 'a', day: 'dim', img: 'javascript:alert(1)', text: 'ok', by: '<b>' }, { id: 'c', day: 'xxx', text: 'non' }, { id: 'd', day: 'lun' }]);
   assert.deepEqual(plain(L.map(x => x.id)), ['a', 'b']); assert.equal(L[0].img, ''); assert.equal(L[0].by, ''); assert.equal(L[1].text.length, 400);
 });

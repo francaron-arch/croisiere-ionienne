@@ -2,6 +2,7 @@
    règles firestore.rules. Aucune donnée réelle.
      npx firebase emulators:exec --project demo-ion27 "node _source/tests/owner-emu.mjs"
    Les comptes Google sont simulés par l'émulateur (jeton factice). */
+import './rules-emu.mjs'; // B4 d'abord : les interdictions de base et les vitrines
 import assert from 'node:assert/strict';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, deleteDoc } from 'firebase/firestore';

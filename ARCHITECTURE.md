@@ -144,6 +144,8 @@ Le programme d'origine (escales, journées, carte) est dans le code. La base ne 
 4. Tout est vert : publication. Sinon rien n'est publié.
 5. CodeQL cherche à part des failles de sécurité. Il n'empêche pas la publication.
 
+Les règles Firebase ont leurs propres tests, sur un faux Firebase : ce qui doit être refusé l'est.
+
 ### La sauvegarde ✅
 
 - **Rythme** : chaque lundi, copie de tous les voyages (hors recette) vers le dépôt privé, gardée environ un mois et au moins les 4 dernières.

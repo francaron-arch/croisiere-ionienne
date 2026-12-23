@@ -45,11 +45,12 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U21 | Rôle skipper : propriétaire Google, ancien code, hors ligne | unit |
 | U22 | Montant de la caisse : virgule et espaces acceptés ; vide, nul, négatif, texte refusés | unit |
 | U24 | Sauvegarde de tous les voyages : totaux seulement, aucune clé dans le résumé | unit |
+| U25 | Journées : enregistrées sans tableaux imbriqués (refusés par Firebase), relues à l'identique | unit |
 | U23 | Journal de sauvegarde : une ligne par voyage, sans clé ni contenu | unit |
-| U25 | Position : distance à l'escale choisie ou la plus proche, hors zone | unit |
-| U26 | 👍 : données reçues nettoyées, équipiers partis non comptés | unit |
-| U27 | Abri de la nuit : vent du secteur exposé entre 18 h et 8 h | unit |
-| U28 | Carnet : données reçues nettoyées, triées par jour | unit |
+| U26 | Position : distance à l'escale choisie ou la plus proche, hors zone | unit |
+| U27 | 👍 : données reçues nettoyées, équipiers partis non comptés | unit |
+| U28 | Abri de la nuit : vent du secteur exposé entre 18 h et 8 h | unit |
+| U29 | Carnet : données reçues nettoyées, triées par jour | unit |
 
 ## Accueil
 
@@ -73,6 +74,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | P4 | La légende filtre la carte, le bandeau « Filtre : … ✕ » retire le filtre | auto |
 | P5 | Chaque fiche a un lien Navily et un lien météo (Météo Consult, sinon Windy) | auto |
 | P6 | Liens Navily et Météo Consult : ils ouvrent la bonne page (réseau réel) | main |
+| P7 | Sur un petit écran (375×553, 390×660), tout le parcours de la semaine est visible au-dessus des cartes | auto |
 | P6 | Ma position (GPS simulé) : point et distance à la demande, rien d'enregistré, coupé au second toucher | auto |
 | F1 | Abri de la nuit : rappel loin du départ, alerte quand la prévision vient du côté exposé | auto |
 
@@ -111,12 +113,15 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | S1 | Publier une annonce (visible sur l'accueil), puis la retirer | auto |
 | S2 | Modifier une fiche et l'enregistrer | auto |
 | S3 | Un équipier n'a ni « Modifier » ni le formulaire d'annonce | auto |
+| S10 | Skipper : le déroulé d'une journée s'enregistre sous une forme acceptée par Firebase et revient après rechargement | auto |
+| S11 | Un enregistrement raté affiche un message clair | auto |
 | S4 | Connexion Google : propriétaire enregistré, le code ne donne plus rien sur un autre appareil | auto |
 | S5 | Un équipier ne voit qu'un lien discret « Tu es le skipper ? » | auto |
 | S7 | Un mousse connecté à Google sur un voyage avec code skipper ne devient pas skipper | auto |
 | S8 | Mauvais compte Google : « Annuler » à la confirmation n'enregistre rien et permet de réessayer | auto |
 | S9 | Skipper Google : le reste après rechargement et hors ligne | auto |
 | B3 | Règles sur émulateur (`owner-emu.mjs`) : ancien code avant et après la bascule, mousse Google, mauvais code, propriétaire ni remplacé ni supprimé, second appareil, vitrine, déconnecté | auto CI |
+| B4 | Règles sur émulateur (`rules-emu.mjs`, lancé avec B3) : une vitrine se lit avec son lien mais ne se liste jamais, pas de liste des voyages, programme et annonces fermés à l'équipage, code et appareils skipper illisibles, rien sans connexion | auto CI |
 | S6 | Recette, sur le téléphone de François : connexion Google dans l'appli installée, puis mode avion | main |
 
 ## Lien visiteur
@@ -154,6 +159,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | X4 | Aucune requête externe non prévue pendant les tests | auto |
 | X5 | Mise à jour : après un push, la nouvelle version arrive à la réouverture, ou avec « Forcer la mise à jour » | main |
 | X6 | Appli installée sur Android : icône, ouverture plein écran, invitation conservée | main |
+| X7 | « Forcer la mise à jour » ne supprime que les copies hors ligne de cette appli (la recette et les polices restent) | auto |
 
 ## Historique
 
@@ -173,4 +179,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.14.3 | Règle particulière sur un prénom retirée : tests unitaires et de bout en bout au vert. |
 | 23/12/2026 | v1.15.2 | Recette réalignée sur la version en ligne (même bonjour pour tous, nouvelle chaîne). |
 | 23/12/2026 | v1.16.0 | Journal des versions : 24 tests unitaires, tests de bout en bout et émulateur au vert. |
+| 23/12/2026 | v1.17.0 | Audit : carte sur petit écran, vols et eau « à confirmer », « Forcer la mise à jour » limité à son appli, vitrines non listables, journées enregistrables (S10, S11) ; tests unitaires et de bout en bout, B1, B3 et B4 sur émulateur, version en ligne essayée avec les nouvelles règles. |
 | 23/12/2026 | v1.18.0 | Position, urgences, mon sac, 👍, abri de la nuit, carnet : 28 tests unitaires, 44 tests auto, B1 et B3 sur émulateur ; vraie appli (1.14.3) essayée avec les nouvelles règles sur émulateur. |

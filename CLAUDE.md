@@ -51,6 +51,7 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 - **Tests unitaires** pour toute logique de calcul ou de filtrage (caisse, données reçues, dates, textes) : la mettre en fonction pure dans `core.js` et l'ajouter à `unit.js`. **Tests de bout en bout** pour tout ce que l'utilisateur voit ou touche.
 - **Code commenté** : chaque fichier commence par un sommaire ; chaque section, chaque fonction importante et chaque passage délicat (contournement d'un bug, choix non évident, sécurité) a un commentaire court en français qui dit pourquoi, pas seulement quoi.
 - **Sécurité** : toute donnée venant de Firestore passe par les filtres de `core.js` ; tout nouveau champ y est ajouté et testé.
+- **Firestore** refuse les tableaux dans des tableaux et `undefined` : le mode démo les refuse aussi (`fsProblem`). Les horaires d'une journée sont enregistrés en `horaires:[{h,x}]` (`packDay`). Une écriture ratée passe par `ST.onError` et affiche un message.
 - **Pas de cas particulier pour une personne nommée** dans le code (surnom, règle ou affichage réservé à un prénom) : tout le monde est traité pareil.
 - Style existant compact conservé : pas de reformatage massif, qui rendrait l'historique illisible.
 
@@ -89,6 +90,7 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 
 - Projet `croisiere-ionienne`, Firestore avec connexion anonyme (et Google pour le skipper, à activer dans la console). `config.js` contient des identifiants publics.
 - Les données sont sous `trips/<clé du lien d'invitation>`. Les clés d'invitation et de skipper ne sont jamais dans le dépôt.
+- Tests des règles : `npm run test:rules` (émulateur, `owner-emu.mjs` qui importe `rules-emu.mjs`, joué aussi par les contrôles). Les règles sont communes à la recette et à la production : avant de les changer, vérifier que la version en ligne marche encore.
 - `firestore.rules` : François colle lui-même ces règles dans la console Firebase. Toute modification des règles doit lui être envoyée en entier, avec le chemin *Firestore Database › Règles › Publier*.
 - Seul le skipper modifie `prog`, `days`, `news`, `carnet` et `boat` : le propriétaire Google (`meta/owner`, créé une seule fois, jamais modifiable) ou, tant qu'il n'existe pas, un appareil rattaché par le code. Aucune adresse e-mail dans le dépôt ni dans les règles. Les autres collections de `trips/<clé>` sont ouvertes à l'équipage connecté.
 - Lien visiteur `#v=<clé>` : vitrine en lecture seule dans `pub/<clé>`, publiée par l'appareil du skipper.
