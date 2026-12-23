@@ -106,7 +106,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 
 | Id | Vérifie | Type |
 |---|---|---|
-| R1 | Recette : bandeau orange, titre « Recette », ne voit ni la clé ni l'équipage de la production, localStorage préfixé `rec:`, service worker et caches séparés dans les deux sens | auto |
+| R1 | Recette : bandeau orange, titre « Recette », icône orange « RECETTE », ne voit ni la clé ni l'équipage de la production, localStorage préfixé `rec:`, service worker et caches séparés dans les deux sens | auto |
 | R2 | Recette sur le téléphone : ouverture de `…/recette/`, installation à côté de l'appli de l'équipage | main |
 
 ## Technique
@@ -129,3 +129,4 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | 23/12/2026 | v1.12.6 | Méthode : plans d'évolution dans `_source/plans/`, exigés par le contrôle à chaque nouvelle version mineure. Pas de changement de l'appli. |
 | 23/12/2026 | v1.12.7 | Fonctions pures isolées dans `core.js`, 15 tests unitaires ajoutés (15/15), code commenté. 30 tests auto sur 30 passent après le déplacement. |
 | 23/12/2026 | v1.13.0 | Recette et livraison : 16 tests unitaires et 31 tests auto (R1 ajouté) au vert. |
+| 23/12/2026 | v1.13.1 | Icône de la recette orange avec « RECETTE » (R1 complété). |

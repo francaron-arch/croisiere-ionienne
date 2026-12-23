@@ -371,6 +371,7 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     ok(await p.evaluate(() => document.documentElement.classList.contains('isRec') && window.RECETTE === true), 'pas de mode recette');
     ok(/RECETTE/.test(await p.evaluate(() => getComputedStyle(document.body, '::before').content)), 'bandeau absent');
     ok(/^Recette/.test(await p.title()), 'titre : ' + await p.title());
+    ok(fs.readFileSync(path.join(dir, 'recette/icons/icon-192.png')).length !== fs.readFileSync(path.join(root, 'icons/icon-192.png')).length, 'icône de la recette identique à celle de l\'appli');
     ok(!(await p.evaluate(() => localStorage.getItem('ion27:k'))), 'la recette lit la clé de la production');
     ok(!/Bonjour Paul/.test(await txt(p, '#newsS') || ''), 'la recette voit l\'équipier de la production');
     await p.goto(B + '/recette/?local#k=essai', { waitUntil: 'load' }); await p.reload({ waitUntil: 'load' }); await sleep(2000);

@@ -60,7 +60,7 @@ GitHub Pages publie la branche `main` (réglage inchangeable d'ici). **On ne pou
 - **Recette** : `git push -f origin HEAD:recette`. GitHub construit la version recette (`build_repo.py --recette=…`) et la publie dans le dossier `recette/` de `main`, à l'adresse `…/croisiere-ionienne/recette/`. Les tests tournent pour information sans bloquer. Le dossier `recette/` de `main` est généré : ne pas le modifier à la main.
 - **Flux** : évolution → recette → feu vert de François → livraison. Petit correctif → livraison directement.
 - Après `livraison`, `main` contient un commit de fusion du robot : faire `git pull --rebase origin main` avant de repartir.
-- La recette se reconnaît (bandeau orange, nom « Recette »), a ses données sous `trips/rec_<clé>` dans Firebase, son localStorage préfixé `rec:`, son service worker et ses caches (`ion27rec-`), son manifeste. Elle ne publie pas la vitrine visiteur.
+- La recette se reconnaît (bandeau orange, nom « Recette »), a ses données sous `trips/rec_<clé>` dans Firebase, son localStorage préfixé `rec:`, son service worker et ses caches (`ion27rec-`), son manifeste et son icône orange « RECETTE » (`_source/icons-recette/`). Elle ne publie pas la vitrine visiteur.
 - Le service worker reprend la nouvelle version à la réouverture de l'appli.
 
 ## Firebase
