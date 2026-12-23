@@ -19,11 +19,12 @@ Ce que ça apporte à l'équipage, en une ou deux phrases. Ma lecture de la dema
 
 ## Ce qui pourrait casser
 - fonctions voisines, hors ligne, visiteur, règles Firestore, vieux téléphones
+- cas tordus : annuler, supprimer puis remettre, filtre coupé, deux personnes en même temps
 
 ## Tests
 - tests auto ajoutés ou modifiés (identifiants du catalogue)
 - vérifications à la main
 
 ## Bilan (après le push)
-Version poussée, résultat des tests, écarts avec le plan.
+Version poussée, résultat des tests, écarts avec le plan. Après la mise en prod : ce qui nous a échappé, et la règle ou le test à ajouter.
 ```

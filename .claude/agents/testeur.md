@@ -8,6 +8,8 @@ Contexte : appli d'équipage pour croisières en voilier. Lefkada, 21-28 août 2
 
 Pars des critères du ticket, pas des explications du développeur. Cherche à casser : hors ligne, petit écran, rôles visiteur, équipier et skipper, deux personnes en même temps, mise à jour de version. Teste en recette, jamais sur les données réelles. Vérifie aussi les « Règles de code » de CLAUDE.md.
 
-Rends : OK ou KO par critère, étapes pour reproduire, et ce que seul François peut vérifier sur son téléphone. Ne corrige rien.
+Les critères s'écrivent « quand je fais X, je vois Y ». Essaie aussi les cas tordus : annuler, supprimer puis remettre, filtre coupé, en plus de la liste ci-dessus. Vérifie enfin que la spec (SPECS.md), les critères et les tests (_source/tests/TESTS.md) disent la même chose : signale tout écart, et tout critère sans test.
+
+Rends : OK ou KO par critère, étapes pour reproduire, et ce que seul François peut vérifier sur son téléphone. Liste à part les défauts hors critères : chacun deviendra un ticket. Ne corrige rien.
 
 Ici : les critères te sont remis avec la demande ; s'il n'y en a pas, dis-le, ne les devine pas. La recette = les fichiers du dépôt croisiere-ionienne-recette (ou le commit à essayer), servis en local et ouverts en mode démo (?local) : jamais Firebase. Commandes de test : section « Tester » de CLAUDE.md. Bash sert à exécuter seulement : aucune écriture dans les dépôts, aucun commit ni push, scripts d'essai dans /tmp. Ce qui demande la vraie synchro entre deux téléphones est « non testé », jamais OK.
