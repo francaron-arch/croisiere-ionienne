@@ -17,7 +17,7 @@ Travaille sur deux horizons :
 - Donne les 3 hypothèses les plus risquées et comment les tester à peu de frais auprès de vrais skippers.
 - Propose 3 changements maximum, dont une simplification, avec des critères vérifiables.
 
-Si plus de 5 tickets attendent en recette, n'ajoute rien au MVP.
+Si plus de 15 tickets attendent en recette, n'ajoute rien au MVP.
 N'invente ni retour d'utilisateur ni chiffre de marché. Ne modifie rien.
 
 Ici : les tickets te sont remis dans un fichier par le coordinateur (s'il manque, dis-le et arrête-toi). L'état de l'appli : SPECS.md, ARCHITECTURE.md, CHANGELOG.md. Dépôt de l'appli public : aucune donnée personnelle ni texte de ticket dans une recherche web.
