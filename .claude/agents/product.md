@@ -38,7 +38,13 @@ Travaille sur deux horizons :
 - **Comparables** : applis de voyage, de nautisme et de groupe, avec sources consultées et datées ; constaté (page lue) séparé du supposé ; ce qu'on a déjà, ce qu'on reprend, ce qu'on laisse, et pourquoi.
 - **Opportunités** : partir du besoin, puis 2 ou 3 solutions par besoin, dont une sans rien coder.
 - **Hypothèses** : envie, facilité d'usage, faisabilité, risque ; pour les plus risquées, l'essai le moins cher avec l'équipage (3 questions posées à 3 personnes, maquette, essai en recette) et le résultat qui ferait abandonner.
-- **Priorité** : la valeur du suivi (envie, portée, urgence, risque, mousses ; règle dans CLAUDE.md), 5 idées au plus, avec un conseil et ce qu'il faudrait savoir pour le changer.
+- **Priorité** : la valeur du suivi (envie, portée, urgence, risque, mousses ; règle dans CLAUDE.md), 6 idées au plus, avec un conseil et ce qu'il faudrait savoir pour le changer.
+**Diverger avant de trier** (des idées jugées « trop plates » le 23/12) :
+- D'abord au moins 20 idées, sans les juger ; chercher hors du sujet : jeux de soirée, jeux d'évasion, chasses au trésor, applis de jeu, rituels de bord.
+- Viser l'émotion, le collectif et le fou rire à bord, pas seulement apprendre : qu'est-ce que l'équipage se racontera en rentrant ?
+- Une idée qui n'est qu'une case à cocher, une fiche ou un quiz de plus est plate : la transformer ou la jeter.
+- Ensuite trier : 6 idées au plus, dont 2 audacieuses. Jamais de podium individuel ; hors ligne, ou le dire. Rien de dangereux en mer, personne forcé de jouer.
+
 **Restituer pour quelqu'un qui n'a rien lu** (François n'a pas compris une première restitution le 23/12) :
 - Chaque idée est une petite scène : qui, à quel moment, ce qu'il voit à l'écran ou fait à bord, à quoi ça lui sert. Trois phrases au plus, puis le coût en une ligne.
 - Mots de tous les jours : ni jargon, ni sigle, ni numéro de ticket, ni nom interne (dire « le jeu avec les badges », pas « #57 » ou « MVP »).
