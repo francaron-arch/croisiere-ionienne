@@ -35,6 +35,8 @@ Avant toute évolution, relire ce fichier et `_source/tests/TESTS.md`. Après, l
 - le hook Claude Code `.claude/settings.json` **bloque tout `git push`** si la section « Fonctions » n'est pas à la version mineure de `_source/VERSION`, si un test auto manque au catalogue, si l'historique des tests n'a pas de ligne pour la version, si le code change sans version augmentée ni `index.html` reconstruit, ou si la version mineure change sans plan dans `_source/plans/` ;
 - GitHub Actions (`.github/workflows/checks.yml`) relance ce contrôle et toute la suite de tests à chaque push ; un échec s'affiche en rouge sur le commit (le site est publié quand même).
 
+Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (`gh api repos/francaron-arch/croisiere-ionienne/commits/<sha>/check-runs`, environ 3 min) et corriger tout de suite s'il est rouge. François ne surveille pas GitHub. Ne jamais masquer ni désactiver un échec pour éviter ses mails.
+
 ## Tester
 
 - Tests automatiques : `_source/tests/e2e.js` (puppeteer-core), catalogue dans `_source/tests/TESTS.md`. Servir la racine sur le port 8765 puis `NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js [préfixe]`. Ils tournent en mode démo : Firebase et les services externes sont bloqués ou simulés, aucune donnée réelle n'est touchée.
