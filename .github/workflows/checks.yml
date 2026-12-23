@@ -20,6 +20,12 @@ jobs:
       - name: Doc à jour
         if: github.ref_name != 'recette'
         run: python3 _source/scripts/check_docs.py
+      - name: ESLint (erreurs de code, pas le style)
+        run: |
+          npm install --no-save --prefix /tmp/eslint eslint@9 @eslint/js@9 globals@15 >/dev/null
+          ln -s /tmp/eslint/node_modules node_modules
+          node _source/scripts/lint.mjs
+          rm node_modules
       - name: Tests unitaires
         run: node --test _source/tests/unit.js
       - name: Test de la sauvegarde (faux Firebase)
