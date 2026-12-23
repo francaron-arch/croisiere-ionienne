@@ -191,8 +191,9 @@ T('I1', 'Infos : chaque onglet s\'affiche, Météo dessinée avec les données s
   await p.click('#goInfo'); await sleep(600);
   const tabs = await p.$$eval('#itabs [data-t]', a => a.filter(e => e.offsetParent).map(e => e.dataset.t));
   ok(tabs.length >= 3, 'onglets Infos : ' + tabs.join());
-  for (const t of tabs) { await p.click('#itabs [data-t="' + t + '"]'); await sleep(t === 'meteo' ? 1500 : 300); const n = await p.$$eval('#infoP .ipane.on', a => a.length); ok(n === 1, 'onglet ' + t + ' : ' + n + ' panneau(x) affiché(s)'); }
-  if (tabs.includes('meteo')) { await p.click('#itabs [data-t="meteo"]'); await sleep(1500); const t = await txt(p, '#meteoP'); ok(/nd|km\/h|vent/i.test(t), 'météo vide'); await shot(p, 'I1_meteo'); }
+  const itab = t => p.$eval('#itabs [data-t="' + t + '"]', e => { e.scrollIntoView({ inline: 'center' }); e.click(); });
+  for (const t of tabs) { await itab(t); await sleep(t === 'meteo' ? 1500 : 300); const n = await p.$$eval('#infoP .ipane.on', a => a.length); ok(n === 1, 'onglet ' + t + ' : ' + n + ' panneau(x) affiché(s)'); }
+  if (tabs.includes('meteo')) { await itab('meteo'); await sleep(1500); const t = await txt(p, '#meteoP'); ok(/nd|km\/h|vent/i.test(t), 'météo vide'); await shot(p, 'I1_meteo'); }
   return p;
 });
 T('I2', 'Infos puis Équipage : le panneau équipage n\'est pas vide (ancien bug)', async () => {
