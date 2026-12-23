@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.20.4
 
+## 1.20.5 · 23/12
+- Skipper : après « Supprimer ce spot » sur une escale retenue, la proposition peut être retenue à nouveau, et la nuit qu'elle remplaçait redevient la nuit.
+
 ## 1.20.4 · 23/12
 - Une proposition ou une idée validée (resto et balade compris) se voit sur la vue « 7 j », sur la carte et dans les fiches, même « Propositions » coupé.
 

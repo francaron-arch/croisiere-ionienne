@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -254,4 +254,16 @@ test('U34 « à retirer » : compté à part du 👍, équipiers partis ignorés
   const L = C.cleanEnvies([{ id: 'lea', s: ['kioni'], r: ['atokos', '<x>'] }, { id: 'parti', r: ['atokos'] }]);
   assert.deepEqual(plain(C.outWho(L, 'atokos', ['lea', 'paul'])), ['lea']);
   assert.deepEqual(plain(C.outWho(L, 'kioni', ['lea'])), []);
+});
+test('U38 Escale supprimée : idée à retenir de nouveau, ancienne nuit rétablie', () => {
+  assert.equal(C.ideaInProg({ prog: 'u1' }, { u1: { type: 'nuit' } }), true);
+  assert.equal(C.ideaInProg({ prog: 'u1' }, {}), true);
+  assert.equal(C.ideaInProg({ prog: 'u1' }, { u1: { _del: 1 } }), false);
+  assert.equal(C.ideaInProg({ prog: null }, {}), false);
+  const T = { a: 'bain', b: 'bain', n: 'nuit', p: 'port' }, was = x => x === 'b';
+  const back = (seqs, id, t = T) => plain(C.nightsBack(seqs, id, x => t[x], was));
+  assert.deepEqual(back([['a', 'b', 'p', 'n']], 'n'), ['b']);
+  assert.deepEqual(back([['a', 'n']], 'n'), []);               // aucun bain n'était une nuit
+  assert.deepEqual(back([['b', 'n']], 'p'), []);               // on ne supprime pas une nuit
+  assert.deepEqual(back([['b', 'm', 'n']], 'n', { ...T, m: 'nuit' }), []); // il reste une nuit
 });

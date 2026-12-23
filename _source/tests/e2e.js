@@ -757,6 +757,20 @@ T('E21', 'Idée validée (resto ou balade) : visible sur la vue des 7 jours, car
   return p;
 });
 
+T('E26', 'Escale retenue puis supprimée : la proposition redevient à retenir, l\'ancienne nuit redevient une nuit', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, ideas: { s1: PROP } } }); await enter(p);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  await p.$eval('#retB [data-a="retain"]', e => e.click()); await sleep(900);
+  let db = await DB(p); const id = db.ideas.s1.prog; ok(db.prog.abelike.type === 'bain', 'préparation : ancienne nuit en bain');
+  await p.$eval('#shB [data-edit="' + id + '"]', e => e.click()); await sleep(600);
+  await p.$eval('#edF [data-a="del"]', e => e.click()); await sleep(900);
+  db = await DB(p); ok(db.prog.abelike.type === 'nuit', "l'ancienne nuit reste une pause bain");
+  await crew(p, 'ideas'); ok(!/au programme ✓/.test(await txt(p, '#crB')), 'encore marquée « au programme ✓ »');
+  await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  ok(await has(p, '#retB [data-a="retain"]'), 'impossible de la retenir à nouveau');
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });

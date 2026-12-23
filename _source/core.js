@@ -217,6 +217,17 @@ function dayAlerts(d){const a=[];if(d.id==="s28")return a;
     else if(d.miles/5.5+d.types.length-1>7.5)a.push("Retour à la base tard (après 15 h 30 en partant à 8 h)")}
   if(d.id!=="sam"&&d.night!=="nuit"&&d.night!=="base")a.push("Pas de nuit au mouillage");
   return a}
+/* ---------- suppression d'une escale retenue (v1.20.5) ---------- */
+/* Une idée n'est « au programme » que si sa fiche existe encore : supprimée, elle redevient à retenir. */
+const ideaInProg=(i,prog)=>!!i.prog&&!(prog&&prog[i.prog]&&prog[i.prog]._del);
+/* Supprimer la nuit d'une journée : les anciennes nuits passées en pause bain à sa place sont à rétablir.
+   seqs : étapes de chaque journée. Dans chacune qui n'aurait plus de nuit, on prend l'escale la plus
+   proche avant la supprimée qui est aujourd'hui un bain et qui était une nuit à l'origine. */
+function nightsBack(seqs,delId,typeOf,wasNight){const out=[];if(typeOf(delId)!=="nuit")return out;
+  seqs.forEach(seq=>{const at=seq.indexOf(delId);if(at<0||seq.some(x=>x!==delId&&typeOf(x)==="nuit"))return;
+    for(let k=at-1;k>=0;k--)if(typeOf(seq[k])==="bain"&&wasNight(seq[k])){out.push(seq[k]);return}});
+  return out}
+
 /* Où glisser le point p dans la tournée [départ, escale 1, …] pour allonger le moins possible.
    Rend la position (0 = avant la première escale). max : on n'insère pas après cette position. */
 function bestInsert(start,pts,p,max){let bi=0,bd=Infinity;const n=max==null?pts.length:max;
