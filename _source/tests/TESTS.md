@@ -1,0 +1,98 @@
+# Catalogue de tests
+
+Chaque test a un identifiant. Les tests marqués **auto** sont joués par `_source/tests/e2e.js`. Les tests marqués **main** se font à la main sur un vrai téléphone, parce qu'ils dépendent du réseau réel, de Firebase ou d'Android.
+
+## Lancer les tests automatiques
+
+```
+python3 _source/scripts/build_repo.py
+python3 -m http.server 8765 &                          # à la racine du dépôt
+NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js      # tout
+NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js E    # seulement les tests E…
+```
+
+Il faut `puppeteer-core` (npm) et Chrome ou Chromium (variable `CHROME` si le chemin est différent). Les captures vont dans `/tmp/ion27-shots` (variable `SHOTS`). La suite complète prend environ 3 minutes.
+
+**Les vraies données ne sont jamais touchées.** Les tests tournent en mode démo (`?local`, base dans le `localStorage` d'un profil de navigateur jetable). Toute requête qui ne vise pas le serveur local est soit simulée (Open-Meteo, Photon, Nominatim, Wikipédia, Commons), soit bloquée, y compris Firebase.
+
+Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la console pendant son déroulement.
+
+## Accueil
+
+| Id | Vérifie | Type |
+|---|---|---|
+| A1 | L'accueil se charge sans erreur, la version `vX.Y.Z · jj/mm hh:mm` est affichée | auto |
+| A2 | Les photos défilent, y compris avec « réduire les animations » (fondu sans zoom) | auto |
+| A3 | Bonjour fixe : « Bonjour Léa », « Bonjour Dada » pour Daniel, « Bonjour capitaine » pour le skipper sans prénom | auto |
+| A4 | Annonces non lues en carrousel (1/2), « OK, vu » une par une, retenu après rechargement, annonce de plus de 30 jours ignorée | auto |
+| A5 | Écran court de navigateur : l'annonce n'est pas sous la barre d'adresse, l'accueil défile jusqu'aux boutons | auto |
+| A6 | Pas de prix sur l'accueil, tuile « îles à explorer » | auto |
+| A7 | Sur Android dans Chrome, avec la barre d'adresse : rien de caché en haut | main |
+
+## Programme et carte
+
+| Id | Vérifie | Type |
+|---|---|---|
+| P1 | Barre des jours (un segment par jour, largeur selon les milles), « 7 j tout » et « ★ top », pas de débordement | auto |
+| P2 | Toucher une carte d'escale ouvre sa fiche | auto |
+| P3 | Toucher un repère sur la carte ouvre sa fiche | auto |
+| P4 | La légende filtre la carte, le bandeau « Filtre : … ✕ » retire le filtre | auto |
+| P5 | Chaque fiche a un lien Navily et un lien météo (Météo Consult, sinon Windy) | auto |
+| P6 | Liens Navily et Météo Consult : ils ouvrent la bonne page (réseau réel) | main |
+
+## Infos et météo
+
+| Id | Vérifie | Type |
+|---|---|---|
+| I1 | Chaque onglet Infos s'affiche seul, la météo se dessine avec les données Open-Meteo | auto |
+| I2 | Infos puis Équipage : le panneau équipage n'est pas vide (ancien bug) | auto |
+| I3 | Météo avec le vrai Open-Meteo, hors ligne : message clair | main |
+
+## Espace équipage
+
+| Id | Vérifie | Type |
+|---|---|---|
+| E1 | Première ouverture : la fenêtre « Bienvenue à bord » demande le prénom et l'ajoute à l'équipage | auto |
+| E2 | Tous les onglets s'affichent sans planter, sans annonce en tête, sans débordement | auto |
+| E3 | Qui apporte quoi : ajouter, « je prends » | auto |
+| E4 | Avitaillement : ajouter, cocher | auto |
+| E5 | Votes : créer un vote à deux choix, voter | auto |
+| E6 | Caisse : dépense de 90 € pour 3, part de 30 € | auto |
+| E7 | Résas & infos : ajouter, modifier, supprimer | auto |
+| E8 | Idées : proposer près d'une escale, l'auteur a son 👍 | auto |
+| E9 | Recherche d'idées : autocomplétion, nom grec translittéré, formulaire prérempli | auto |
+| E10 | Synchro entre deux téléphones (Firebase réel) : un ajout apparaît chez l'autre | main |
+| E11 | Photo d'idée : « Photos du coin » (Commons réel) et « Ma photo » depuis la galerie | main |
+
+## Mode skipper
+
+| Id | Vérifie | Type |
+|---|---|---|
+| S1 | Publier une annonce (visible sur l'accueil), puis la retirer | auto |
+| S2 | Modifier une fiche et l'enregistrer | auto |
+| S3 | Un équipier n'a ni « Modifier » ni le formulaire d'annonce | auto |
+| S4 | Règles Firestore : un équipier ne peut pas écrire `prog`, `days`, `news` (émulateur Firestore) | main |
+
+## Lien visiteur
+
+| Id | Vérifie | Type |
+|---|---|---|
+| V1 | Prénom demandé, bonjour fixe, rien d'écrit dans l'équipage, pas de « Préparer ensemble », prénom retenu | auto |
+| V2 | Vitrine réelle : le lien publié par le skipper montre le programme à jour | main |
+
+## Technique
+
+| Id | Vérifie | Type |
+|---|---|---|
+| X1 | Le journal technique s'ouvre depuis la version | auto |
+| X2 | Hors ligne après une première visite : accueil et programme s'affichent | auto |
+| X3 | Aucun débordement horizontal à 360, 390, 820 et 1280 px de large | auto |
+| X4 | Aucune requête externe non prévue pendant les tests | auto |
+| X5 | Mise à jour : après un push, la nouvelle version arrive à la réouverture, ou avec « Forcer la mise à jour » | main |
+| X6 | Appli installée sur Android : icône, ouverture plein écran, invitation conservée | main |
+
+## Historique
+
+| Date | Version | Résultat |
+|---|---|---|
+| 23/12/2026 | v1.12.4 | 30 tests auto sur 30 passent. Corrigé pendant la campagne : photos figées avec « réduire les animations » (v1.12.3), crédit photo par-dessus les boutons de l'accueil sur petit écran (v1.12.4). |

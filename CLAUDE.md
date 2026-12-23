@@ -22,7 +22,11 @@ python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 - **nouvelle fonction** : chiffre du milieu, 1.6.1 → 1.7.0 ;
 - **refonte majeure** : premier chiffre, 1.7.0 → 2.0.0.
 
-Tester avant de pousser : servir le dossier en local et ouvrir `index.html?local#k=test&s=codeskipper123` (mode démo sans Firebase). Vérifier la console et faire des captures en viewport mobile.
+## Tester
+
+- Tests automatiques : `_source/tests/e2e.js` (puppeteer-core), catalogue dans `_source/tests/TESTS.md`. Servir la racine sur le port 8765 puis `NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js [préfixe]`. Ils tournent en mode démo : Firebase et les services externes sont bloqués ou simulés, aucune donnée réelle n'est touchée.
+- Avant chaque push : relancer au moins les tests de la partie modifiée, et toute la suite pour une nouvelle fonction. Ajouter un test et une ligne au catalogue pour chaque nouvelle fonction ou bug corrigé, et noter la campagne dans l'historique de `TESTS.md`.
+- À la main : `index.html?local#k=test&s=codeskipper123` (mode démo skipper). Vérifier la console et faire des captures en viewport mobile.
 
 ## Déploiement
 
@@ -35,6 +39,17 @@ GitHub Pages publie à chaque push sur `main`. C'est le flux habituel : pas de p
 - `firestore.rules` : François colle lui-même ces règles dans la console Firebase. Toute modification des règles doit lui être envoyée en entier, avec le chemin *Firestore Database › Règles › Publier*.
 - Seul le skipper modifie `prog`, `days` et `news`. Les autres collections de `trips/<clé>` sont ouvertes à l'équipage connecté.
 - Lien visiteur `#v=<clé>` : vitrine en lecture seule dans `pub/<clé>`, publiée par l'appareil du skipper.
+
+## Fonctions (v1.12)
+
+- **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour Dada » pour Daniel, « Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
+- **Programme** : barre des jours en haut (largeur selon les milles, « 7 j tout », « ★ top »), cartes et repères qui ouvrent la fiche, légende qui filtre la carte.
+- **Fiches** : liens Navily et météo (Météo Consult si un point est à moins de 5,5 MN, sinon Windy).
+- **Infos** : voyage, bateau, budget, onglet Météo skipper (Open-Meteo vent et mer).
+- **Équipage** : prénom demandé à la première ouverture, idées (recherche Photon/Nominatim/Wikipédia, photos Commons ou galerie, 👍), votes, qui apporte quoi, avitaillement, caisse, résas & infos. Les annonces sont listées dans l'onglet Équipage, pas en tête des autres onglets.
+- **Skipper** : modifier fiches et journées, annonces, lien visiteur.
+- **Visiteur** (`#v=`) : lecture seule, prénom demandé et gardé sur l'appareil seulement (`ion27:visname`), jamais inscrit dans l'équipage.
+- **Journal technique** : toucher la version (ou 3 fois le compteur), avec « Forcer la mise à jour ».
 
 ## Règles produit
 

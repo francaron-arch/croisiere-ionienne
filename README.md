@@ -6,8 +6,9 @@ Carnet de bord de la croisière en catamaran (Lefkada, 21–28 août 2027), en a
 - **Espace équipage** : qui apporte quoi, avitaillement, votes, caisse de bord. Partagé via Firebase (Firestore), accessible seulement avec le lien d'invitation.
 - **Mode skipper** : modification du programme, annonces à l'équipage, activé par le lien skipper.
 - **Lien visiteur** (`#v=…`) : vitrine en lecture seule (carte, programme, météo, idées sans prénoms), publiée par le skipper dans `pub/<clé>`.
-- **Météo** : Open-Meteo (vent, rafales, mer), liens Navily et Windy sur chaque fiche.
-- **Idées** : recherche OpenStreetMap (Nominatim) et Wikipédia, votes 👍.
+- **Accueil** : bonjour personnalisé, annonces du skipper en carrousel, photos des escales.
+- **Météo** : Open-Meteo (vent, rafales, mer), liens Navily et Météo Consult (ou Windy) sur chaque fiche.
+- **Idées** : recherche avec autocomplétion (OpenStreetMap, Wikipédia), photos, votes 👍.
 - **Résas & infos** : vols, taxis, locations partagés dans l'espace équipage.
 
 ## Fichiers
@@ -18,6 +19,7 @@ Carnet de bord de la croisière en catamaran (Lefkada, 21–28 août 2027), en a
 | `fb.js` | SDK Firebase (Firestore + connexion anonyme) |
 | `config.js` | configuration Firebase du projet (identifiants publics) |
 | `sw.js` | service worker : fonctionnement hors ligne |
+| `_source/tests/` | tests automatiques (`e2e.js`) et catalogue de tests (`TESTS.md`) |
 | `firestore.rules` | règles de sécurité à coller dans la console Firebase |
 
 ## Règles de sécurité
