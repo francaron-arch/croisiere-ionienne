@@ -25,6 +25,13 @@ const sk = await device();
 await setDoc(sk.d('meta/skkey'), { code: CODE });
 await setDoc(sk.d('skdev/' + sk.uid), { code: CODE });
 await setDoc(sk.d('news/n1'), { t: 'avant bascule', at: 1 });          // ancien mode : marche encore
+// … y compris la vitrine visiteur : les nouvelles règles ne changent rien à la vraie appli actuelle
+const khOld = (await import('node:crypto')).createHash('sha256').update(K).digest('hex');
+await setDoc(doc(sk.db, 'skippers/' + sk.uid), { k: K });
+await setDoc(doc(sk.db, 'pub/vitrine-avant-' + K), { kh: khOld, at: 1 });
+await setDoc(doc(sk.db, 'pub/vitrine-avant-' + K), { kh: khOld, at: 2 });
+await setDoc(sk.d('prog/kioni'), { tip: 'avant bascule' });
+await setDoc(sk.d('days/sam'), { t: 'avant bascule' });
 
 // 2. un équipier qui a récupéré le code (lien qui a fuité) : skipper tant qu'il n'y a pas de propriétaire
 const pirate = await device();
