@@ -483,7 +483,10 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     ok(/RECETTE/.test(await p.evaluate(() => getComputedStyle(document.body, '::before').content)), 'bandeau absent');
     ok(/^Recette/.test(await p.title()), 'titre : ' + await p.title());
     ok(fs.readFileSync(path.join(dir, 'recette/icons/icon-192.png')).length !== fs.readFileSync(path.join(root, 'icons/icon-192.png')).length, 'icône de la recette identique à celle de l\'appli');
-    await p.$eval('#spVer', e => e.click()); await sleep(400); ok(/pas encore dans la vraie appli/.test(await txt(p, '#chgBox') || ''), 'recette : versions absentes de la production non signalées');
+    await p.$eval('#spVer', e => e.click()); await sleep(400); // signalées seulement s'il y en a : juste après une mise en production, la recette n'a rien d'avance
+  const log = fs.readFileSync(path.join(__dirname, '../../CHANGELOG.md'), 'utf8');
+  const enAvance = log.match(/^Dans la vraie appli : (\S+)/m)[1] !== log.match(/^## (\S+)/m)[1];
+  ok(/pas encore dans la vraie appli/.test(await txt(p, '#chgBox') || '') === enAvance, 'recette : versions absentes de la production mal signalées (en avance : ' + enAvance + ')');
     await p.$eval('#chgBox button', e => e.click()); await sleep(300);
     ok(/^essai-/.test(await p.evaluate(() => localStorage.getItem('ion27:k'))), 'pas de voyage d\'essai, ou la recette lit la clé de la production');
     if (await cls(p, '#whoM', 'on')) { await p.$eval('#whoX', e => e.click()); await sleep(500); }
@@ -910,6 +913,30 @@ T('E21', 'Idée validée (resto ou balade) : visible sur la vue des 7 jours, car
   };
   await see('juste validée'); await shot(p, 'E21-7j');
   await p.click('#propB'); await sleep(400); await see('« Propositions » coupé');
+  return p;
+});
+
+T('E26', 'Escale retenue puis supprimée : la proposition redevient à retenir, l\'ancienne nuit redevient une nuit', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, ideas: { s1: PROP } } }); await enter(p);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  await p.$eval('#retB [data-a="retain"]', e => e.click()); await sleep(900);
+  let db = await DB(p); const id = db.ideas.s1.prog; ok(db.prog.abelike.type === 'bain', 'préparation : ancienne nuit en bain');
+  await p.$eval('#shB [data-edit="' + id + '"]', e => e.click()); await sleep(600);
+  await p.$eval('#edF [data-a="del"]', e => e.click()); await sleep(900);
+  db = await DB(p); ok(db.prog.abelike.type === 'nuit', "l'ancienne nuit reste une pause bain");
+  await crew(p, 'ideas'); ok(!/au programme ✓/.test(await txt(p, '#crB')), 'encore marquée « au programme ✓ »');
+  await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  ok(await has(p, '#retB [data-a="retain"]'), 'impossible de la retenir à nouveau');
+  ok(!/Au programme ✓/.test(await txt(p, '#shB')), 'la fiche de la proposition dit encore « Au programme ✓ »');
+  /* second cas : retenir de nouveau, « Retirer du programme », puis supprimer la fiche écartée */
+  await p.$eval('#retB [data-a="retain"]', e => e.click()); await sleep(900);
+  db = await DB(p); const id2 = db.ideas.s1.prog;
+  await p.$eval('#shB [data-rm="' + id2 + '"]', e => e.click()); await sleep(900);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showStop"][data-id="' + id2 + '"]', e => e.click()); await sleep(900);
+  await p.$eval('#shB [data-edit="' + id2 + '"]', e => e.click()); await sleep(600);
+  await p.$eval('#edF [data-a="del"]', e => e.click()); await sleep(900);
+  db = await DB(p); ok(db.prog.abelike.type === 'nuit', 'retirée puis supprimée : la journée reste sans nuit');
+  await crew(p, 'ideas'); ok(!/au programme ✓/.test(await txt(p, '#crB')), 'retirée puis supprimée : encore « au programme ✓ » dans la liste');
   return p;
 });
 

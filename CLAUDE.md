@@ -55,6 +55,22 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 
 `ARCHITECTURE.md` se met aussi à jour à chaque évolution, dans le même push : date et version en tête, schémas, et ce qui passe de « prévu » (⏳) à « en essai » (🧪) puis « en service » (✅). Ce point n'est pas vérifié par `check_docs.py`. Les schémas sont huit planches détaillées (`docs/archi/`, PNG et SVG), au niveau d'un dossier d'architecture (ne pas les simplifier) : modifier `_source/scripts/archi/planches.js` (contenu) ou `lib.js` (dessin), lancer `node _source/scripts/archi/render.js`, regarder chaque image avant d'envoyer. Pas de bloc Mermaid (non dessiné sur le téléphone de François).
 
+## Équipe
+
+Tu es le coordinateur et le développeur (sauf si tu as été lancé comme agent : suis alors ta fiche dans `.claude/agents/`).
+1. François choisit un ticket.
+2. Tu codes, puis tu lances testeur et securite séparément.
+3. Tu corriges, 2 allers-retours maximum, puis tu demandes à François.
+4. Tu publies en recette avec une liste de 5 vérifications maximum.
+5. Mise en prod uniquement après un « OK prod » de François.
+6. Après chaque mise en prod, un bilan de 3 lignes dans le fil : ce qui nous a échappé (bug trouvé par François ou en prod), pourquoi, et la règle ou le test à ajouter. Rien n'a échappé : le dire en une ligne. S'il y a un plan, le recopier dans son « Bilan ».
+
+Lance product à la demande et à chaque idée. Maximum 15 tickets en recette : au-delà, aide à valider avant de coder autre chose.
+
+**Chaque idée** de François donne un ticket (colonne Idées) et un avis court, une demi-page maximum : garder, simplifier, fusionner avec l'existant ou abandonner, et pourquoi. Tu lances product puis designer, et tu réunis les deux avis. Rien n'est codé sans son accord.
+
+Pour les agents : chaque ticket porte des « Critères » vérifiables (remis à testeur), écrits avant de coder sous la forme « quand je fais X, je vois Y » ; securite reçoit le diff (sécurité et bugs) et product l'export des tickets, dans un fichier hors du dépôt. « OK prod » ne vaut que pour la version dont on parle.
+
 ## Règles de code (sans qu'on ait à les redemander)
 
 - **Tests unitaires** pour toute logique de calcul ou de filtrage (caisse, données reçues, dates, textes) : la mettre en fonction pure dans `core.js` et l'ajouter à `unit.js`. **Tests de bout en bout** pour tout ce que l'utilisateur voit ou touche.
@@ -63,6 +79,22 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 - **Firestore** refuse les tableaux dans des tableaux et `undefined` : le mode démo les refuse aussi (`fsProblem`). Les horaires d'une journée sont enregistrés en `horaires:[{h,x}]` (`packDay`). Une écriture ratée passe par `ST.onError` et affiche un message.
 - **Pas de cas particulier pour une personne nommée** dans le code (surnom, règle ou affichage réservé à un prénom) : tout le monde est traité pareil.
 - Style existant compact conservé : pas de reformatage massif, qui rendrait l'historique illisible.
+- Un ticket = une branche = un changement limité. Rien hors du ticket.
+- Avant de coder : plan en 5 lignes. Attends l'accord de François si tu touches aux données, aux droits ou à la navigation.
+- Avant de coder : sous le plan, les cas tordus qui s'appliquent (annuler, supprimer puis remettre, filtre coupé, hors ligne, deux personnes en même temps, visiteur, équipier, skipper) et ce qu'on attend pour chacun. Ils vont dans les « Critères » du ticket.
+- Gros changement (données, droits, navigation, ou nouvelle fonction à plusieurs lectures possibles) : poser d'abord à François les questions qui changeraient le résultat, 5 au plus, à choix, avec une recommandation. Aucune question s'il n'y a pas de doute.
+- Tout défaut constaté et non corrigé (par toi, un agent ou François) devient un ticket, même mineur.
+- Avant la recette : la spec (`SPECS.md`), les critères du ticket et les tests disent la même chose.
+- Aucun contenu de voyage dans le code : dates, escales, noms et bateau sont des données.
+- Toute nouvelle donnée est rattachée à un voyage.
+- Tout doit marcher hors ligne, ou l'indiquer clairement à l'écran.
+- Chaque correction de bug ajoute un test qui échouait avant.
+- Ne supprime et n'affaiblis jamais un test pour le faire passer.
+- Pas de nouvelle dépendance sans la justifier.
+- Aucun secret dans le code.
+- Toute évolution des données prévoit la reprise de l'existant et un retour arrière.
+
+Articulation avec « Méthode » : le plan en 5 lignes se donne dans le fil pour chaque ticket, petit correctif compris ; le fichier dans `_source/plans/` reste réservé aux évolutions. La règle sur le contenu vaut pour tout nouveau code ; le contenu déjà dans le code est repris par le ticket #27.
 
 ## Tester
 

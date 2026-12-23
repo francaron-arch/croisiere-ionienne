@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.20.4
 
+## 1.22.1 · 23/12
+- Skipper : après « Supprimer ce spot » sur une escale retenue, la proposition peut être retenue à nouveau, et la nuit qu'elle remplaçait redevient la nuit.
+
 ## 1.22.0 · 23/12
 - Infos : un onglet Sécurité, utilisable sans réseau : fiches réflexes, règles du bord, VHF avec des exemples à lire (appel au port, MAYDAY, PAN PAN, SÉCURITÉ) et un jeu « Brevet du mousse ».
 - Le skipper remplit la fiche du bateau (indicatif, MMSI, emplacement du matériel) ; les exemples la reprennent.

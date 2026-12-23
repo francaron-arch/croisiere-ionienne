@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -280,7 +280,7 @@ test('U37 contenu sécurité : identifiants uniques, ni HTML ni tableaux imbriqu
 });
 
 /* ---------- données d'essai de la recette (demo.js) ---------- */
-test('U38 données d\'essai : identifiants « demo- », acceptées par les filtres, aucune escale perdue', () => {
+test('U39 données d\'essai : identifiants « demo- », acceptées par les filtres, aucune escale perdue', () => {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'demo.js'), 'utf8') + ';globalThis.demoData=demoData', box);
   const img = 'data:image/jpeg;base64,AAAA', d = plain(C.demoData(1e12, [img]));
   for (const c in d) for (const id in d[c]) assert.ok(id.startsWith('demo-') && C.okId(id), c + '/' + id);
@@ -292,4 +292,19 @@ test('U38 données d\'essai : identifiants « demo- », acceptées par les filtr
   assert.equal(C.cleanEnvies(list('envies')).length, 8);
   assert.equal(sum(C.splitExpenses(list('exp'), Object.keys(d.crew)).bal), 0);
   for (const c in d) for (const v of Object.values(d[c])) assert.equal(C.fsProblem(v) || '', '', c);
+});
+
+test('U38 Escale supprimée : idée à retenir de nouveau, ancienne nuit rétablie', () => {
+  assert.equal(C.ideaInProg({ prog: 'u1' }, { u1: { type: 'nuit' } }), true);
+  assert.equal(C.ideaInProg({ prog: 'u1' }, {}), true);
+  assert.equal(C.ideaInProg({ prog: 'u1' }, { u1: { _del: 1 } }), false);
+  assert.equal(C.ideaInProg({ prog: null }, {}), false);
+  const T = { a: 'bain', b: 'bain', n: 'nuit', p: 'port' }, was = x => x === 'b';
+  const back = (seqs, id, t = T) => plain(C.nightsBack(seqs, id, x => t[x], was));
+  assert.deepEqual(back([['a', 'b', 'p', 'n']], 'n'), ['b']);
+  assert.deepEqual(back([['a', 'n']], 'n'), []);               // aucun bain n'était une nuit
+  assert.deepEqual(back([['b', 'n']], 'p'), []);               // on ne supprime pas une nuit
+  assert.deepEqual(back([['b', 'm', 'n']], 'n', { ...T, m: 'nuit' }), []); // il reste une nuit
+  assert.deepEqual(back([['n', 'b']], 'n'), ['b']);            // ordre changé à la main
+  assert.deepEqual(plain(C.nightsBack([['a']], 'n', x => T[x], was, ['a', 'b'])), ['b']); // retirée avant d'être supprimée
 });

@@ -59,7 +59,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U35 | Fiche du bateau : champs connus seulement, MMSI à 9 chiffres, valeurs par défaut | unit |
 | U36 | VHF : messages complétés, champ manquant visible, nom épelé | unit |
 | U37 | Contenu sécurité : identifiants uniques, ni HTML ni tableaux imbriqués | unit |
-| U38 | Données d'essai (recette) : identifiants « demo- », acceptées par les filtres, comptes justes | unit |
+| U38 | Escale supprimée : idée à retenir de nouveau, ancienne nuit rétablie | unit |
+| U39 | Données d'essai (recette) : identifiants « demo- », acceptées par les filtres, comptes justes | unit |
 
 ## Accueil
 
@@ -119,6 +120,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E18 | Voter 👎 sur une escale, la retirer puis la remettre | auto |
 | E19 | Votes 👍 👎 réellement touchables sur petit écran (360 × 640), équipier et skipper : cartes du programme, fiches d'escale et d'activité, liste et fiche d'une proposition | auto |
 | E21 | Idée validée (resto, balade) : visible sur la vue des 7 jours, carte et fiches, même « Propositions » coupé | auto |
+| E26 | Escale retenue puis supprimée : la proposition redevient à retenir, l'ancienne nuit redevient une nuit | auto |
 | E20 | Bouton Propositions coupé : une idée qu'on vient d'ajouter disparaît aussi de la carte, puis revient | auto |
 | E23 | 4 onglets sans défilement à 360 px, chaque rubrique à un geste, retenue ; à bord, courses et caisse en premier | auto |
 | E24 | Carnet : l'ajout est amené à l'écran ; un refus d'écriture garde le brouillon et se voit | auto |
@@ -212,6 +214,9 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.20.3 | Idée qui restait sur la carte : E20 (en échec avant la correction) et E1x. |
 | 23/12/2026 | v1.20.3 | Copie hors ligne après « Forcer la mise à jour » (X8, en échec avant), traces du journal, correctif de connexion skipper ; toute la suite. |
 | 23/12/2026 | v1.20.4 | Validées visibles sur la vue 7 jours : E21 (en échec avant), toute la suite. |
+| 23/12/2026 | v1.20.4 | Mise en production : R1 ne suppose plus que la recette est en avance sur la production. |
 | 23/12/2026 | v1.21.0 | 4 onglets, carnet à lire, photos HEIF : tests unitaires et toute la suite de bout en bout (dont E23 à E25). |
 | 23/12/2026 | v1.22.0 | Sécurité à bord, VHF, fiche du bateau, jeu : U35 à U37 et I6 à I8 ajoutés, toute la suite au vert. |
-| 23/12/2026 | recette | Données d'essai (recette seulement) : U38 ajouté, R1 complété. |
+| 23/12/2026 | recette | Données d'essai (recette seulement) : U39 ajouté, R1 complété. |
+| 23/12/2026 | v1.20.5 | Escale retenue puis supprimée : E26 et U38 (E26 en échec avant la correction) ; toute la suite. |
+| 23/12/2026 | v1.22.1 | Correctif #40 repris dans la recette (E26, U38) ; toute la suite. |
