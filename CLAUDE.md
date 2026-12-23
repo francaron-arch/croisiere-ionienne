@@ -56,9 +56,10 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 ## Contrôles bloquants (voulus par François le 23/12/2026)
 
 `python3 _source/scripts/controles.py [--base <commit>]` refuse : un **secret** dans les fichiers ; une **dépendance** non autorisée (outil npm, action GitHub, fichier de `vendor/`, service ou adresse appelés par l'appli) ; un **test retiré** ou mis de côté ; un **correctif sans test**. Il tourne sur `livraison` (bloque l'entrée dans `main`), à la mise en production (bloque la publication, comparaison avec la dernière) et sur `recette` (informe seulement). Il se vérifie lui-même : `python3 _source/tests/controles-test.py`.
-- **Correctif** = seul le dernier chiffre de la version monte par rapport à la base ; il faut un nouveau test ou une nouvelle vérification (`ok(`, `assert`). Un correctif livré dans une nouvelle fonction (chiffre du milieu) n'est pas repéré.
+- **Correctif** = seul le dernier chiffre de la version monte par rapport à la base, ou le code de l'appli change sans que la version monte ; il faut un nouveau test ou une nouvelle vérification (`ok(`, `assert`). Un correctif livré dans une nouvelle fonction (chiffre du milieu) n'est pas repéré.
 - **Faux positif** ou ajout voulu : une ligne « genre clé : raison » dans `_source/scripts/controles-autorises.txt` (le message d'erreur la donne), **et le dire à François dans le fil**. Ne jamais l'ajouter pour faire passer une faute.
-- Limites : un test affaibli mais gardé, ou un secret d'une forme inconnue ou déjà dans l'historique Git, ne sont pas repérés.
+- Le hook refuse aussi tout envoi contenant un secret repéré (un secret envoyé est déjà public : le changer).
+- **C'est un filet contre les oublis, pas une barrière.** Non repérés : un test vidé ou désactivé autrement, un secret d'une forme inconnue, encodé ou dans l'historique Git, une adresse construite en morceaux ou appelée depuis `app.html`, une installation inhabituelle. La relecture (securite, testeur) reste nécessaire.
 
 ## Équipe
 

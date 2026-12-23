@@ -18,14 +18,16 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - name: Les contrôles refusent bien les cas fautifs
+        continue-on-error: ${{ github.ref_name == 'recette' }}
         run: python3 _source/tests/controles-test.py
       # secrets, dépendances, tests retirés, correctif sans test ; bloque « livraison », informe sur « recette »
       - name: Contrôles bloquants
+        continue-on-error: ${{ github.ref_name == 'recette' }}
         env:
           REF: ${{ github.ref_name }}
           AVANT: ${{ github.event.before }}
         run: |
-          base=origin/main
+          base=$(git merge-base origin/main HEAD || echo origin/main)
           # hors livraison, on compare à ce qui était là avant cet envoi (ancêtre commun si l'historique a été réécrit)
           if [ "$REF" != "livraison" ] && git cat-file -e "$AVANT^{commit}" 2>/dev/null; then base=$(git merge-base "$AVANT" HEAD || echo origin/main); fi
           python3 _source/scripts/controles.py --base "$base"

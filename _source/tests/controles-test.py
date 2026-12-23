@@ -2,9 +2,11 @@
 Chaque cas part d'un petit dépôt jetable, fait une faute, et attend un refus.
   python3 _source/tests/controles-test.py
 """
-import os, subprocess, sys, tempfile, unittest
+import os, shutil, subprocess, sys, tempfile, unittest
 
-SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts', 'controles.py')
+# copie du script seul : la vraie liste d'exceptions du projet ne doit pas fausser les cas
+ISOLE = tempfile.mkdtemp()
+SCRIPT = shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts', 'controles.py'), ISOLE)
 BASE = {
     'package.json': '{"devDependencies":{"eslint":"9"}}',
     '_source/VERSION': '1.0.0\n',
@@ -61,6 +63,25 @@ class Controles(unittest.TestCase):
     def test_correctif_avec_test(self):
         self.accepte({'_source/VERSION': '1.0.1\n', '_source/tests/unit.js': BASE['_source/tests/unit.js'] + "test('U2 bug', () => {});\n"})
         self.accepte({'_source/VERSION': '1.0.1\n', '_source/tests/e2e.js': BASE['_source/tests/e2e.js'].replace('ok(true);', 'ok(true);\n  ok(1);')})
+
+    def test_trous_bouches(self):
+        for f, v in [('fb.js', 'ghp_' + 'a1' * 18), ('index.html', 'GOCSPX-' + 'a' * 24), ('.env', 'SK_CODE=' + 'Zq81kd02LmXa'), ('n.md', '#v=' + 'Zq81kd02LmXa9bcd')]:
+            code, out = essai({f: v}); self.assertEqual(code, 1, f + ' : ' + out)
+        self.refuse('npm:leftpad', {'.github/workflows/x.yml': 'run: npm --prefix /tmp/a  add leftpad\n'})
+        self.refuse('commande:pip-install', {'.github/workflows/x.yml': 'run: pip install requests\n'})
+        self.refuse('sans test ajouté', {'_source/ext.js': 'code changé, version oubliée'})
+        self.refuse('sans test ajouté', {'_source/VERSION': '1.0.1\n', '_source/tests/e2e.js': BASE['_source/tests/e2e.js'] + '// ok(1)\n'})
+        deux = BASE['_source/tests/e2e.js'] * 2
+        seul = BASE['_source/tests/e2e.js']; BASE['_source/tests/e2e.js'] = deux
+        try: self.refuse('Test retiré : A1', {'_source/tests/e2e.js': seul})
+        finally: BASE['_source/tests/e2e.js'] = seul
+
+    def test_exceptions_des_autres_genres(self):
+        L = BASE['_source/scripts/controles-autorises.txt']; A = '_source/scripts/controles-autorises.txt'
+        self.accepte({A: L + 'dependance npm:leftpad : voulu\n', 'package.json': '{"devDependencies":{"eslint":"9","leftpad":"1"}}'})
+        self.accepte({A: L + 'test-retire A1 : remplacé\n', '_source/tests/e2e.js': '// vide\n'})
+        _, out = essai({'note.md': 'ghp_' + 'a1' * 18}); cle = out.split('« secret ')[1].split()[0]
+        self.accepte({A: L + f'secret {cle} : valeur factice\n', 'note.md': 'ghp_' + 'a1' * 18})
 
     def test_nouvelle_fonction_non_concernee(self):
         self.accepte({'_source/VERSION': '1.1.0\n'})

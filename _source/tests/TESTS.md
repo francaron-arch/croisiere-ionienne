@@ -58,6 +58,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U34 | « À retirer » : compté à part du 👍, équipiers partis ignorés | unit |
 | U38 | Escale supprimée : idée à retenir de nouveau, ancienne nuit rétablie | unit |
 
+## Contrôles bloquants
+
+`python3 _source/tests/controles-test.py` : chaque contrôle de `_source/scripts/controles.py` (secret, dépendance, test retiré, correctif sans test) refuse un cas fautif, et une exception avec raison le laisse passer. Joué par GitHub Actions.
+
 ## Accueil
 
 | Id | Vérifie | Type |
@@ -206,3 +210,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.20.4 | Validées visibles sur la vue 7 jours : E21 (en échec avant), toute la suite. |
 | 23/12/2026 | v1.20.4 | Mise en production : R1 ne suppose plus que la recette est en avance sur la production. |
 | 23/12/2026 | v1.20.5 | Escale retenue puis supprimée : E26 et U38 (E26 en échec avant la correction) ; toute la suite. |
+| 23/12/2026 | v1.20.5 | Contrôles bloquants (chaîne, sans changement de l'appli) : controles-test.py. |
