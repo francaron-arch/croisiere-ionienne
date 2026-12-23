@@ -266,4 +266,6 @@ test('U38 Escale supprimée : idée à retenir de nouveau, ancienne nuit rétabl
   assert.deepEqual(back([['a', 'n']], 'n'), []);               // aucun bain n'était une nuit
   assert.deepEqual(back([['b', 'n']], 'p'), []);               // on ne supprime pas une nuit
   assert.deepEqual(back([['b', 'm', 'n']], 'n', { ...T, m: 'nuit' }), []); // il reste une nuit
+  assert.deepEqual(back([['n', 'b']], 'n'), ['b']);            // ordre changé à la main
+  assert.deepEqual(plain(C.nightsBack([['a']], 'n', x => T[x], was, ['a', 'b'])), ['b']); // retirée avant d'être supprimée
 });

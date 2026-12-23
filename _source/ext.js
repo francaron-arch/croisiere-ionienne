@@ -387,7 +387,8 @@ function saveEditor(){const o=readEditor(),id=EDR.id||("u"+rid(8)),day=o._day;de
   setTimeout(()=>{applyProg();if(BY[id])openSheet(id)},80)}
 function delEditor(){if(!confirm("Supprimer « "+EDR.o.name+" » du programme ?"))return;const id=EDR.id;
   /* la pause bain qui avait cédé la nuit la reprend : sinon la journée resterait sans mouillage */
-  const back=nightsBack(DAYS.map(d=>seqOf(d)),id,x=>BY[x]&&BY[x].type,x=>STOPS0.some(s=>s.id===x&&s.type==="nuit")||DATA.ideas.some(i=>i.prog===x&&i.stop==="nuit"));
+  const back=nightsBack(DAYS.map(d=>seqOf(d)),id,x=>BY[x]&&BY[x].type,x=>STOPS0.some(s=>s.id===x&&s.type==="nuit")||DATA.ideas.some(i=>i.prog===x&&i.stop==="nuit"),
+    DAY[BY[id]&&BY[id].day]&&seqOf(DAY[BY[id].day]));
   back.forEach(x=>ST.set("prog",x,{type:"nuit"},true));ST.set("prog",id,{_del:true},true);S.editing=false;EDR=null;closeSheet();toast("Spot supprimé")}
 function startPlacing(msg,cb){S.placing={cb};$("placeT").textContent=msg;$("placeB").classList.add("on");svg.classList.add("placing");closeSheetRaw()}
 function endPlacing(){S.placing=null;$("placeB").classList.remove("on");svg.classList.remove("placing")}
@@ -491,7 +492,7 @@ let IDR=null;
 function openIdea(id){const i=DATA.ideas.find(x=>x.id===id);if(!i)return;S.sheetId=null;S.editing=false;EDR=null;DED=null;IDR=null;
   const c=ICAT[i.cat]||ICAT.autre,n=likeN(i),mine=ME&&i.likes&&i.likes[ME],can=ISSK||i.by===ME,near=ideaNear(i);
   let h='<div style="--c:'+PINK+'"><figure class="hero2">'+(i.img&&okImg(i.img)?'<img src="'+esc(i.img)+'" alt="">'+(i.imgc?'<figcaption>Photo : '+esc(i.imgc)+'</figcaption>':''):'<div class="im" style="position:absolute;inset:0;background:linear-gradient(140deg,#f07aa3,#8c1f4b)"><div class="noph" style="font-size:64px">'+c[0]+'</div></div>')+'</figure><div class="sb">';
-  h+='<div class="badges"><span class="bdg c" style="background:'+PINK+';color:#fff">'+(isProp(i)?"🗳 Escale proposée · "+esc(STOPL[i.stop]):"💡 Idée · "+esc(c[1]))+'</span>'+(isProp(i)&&i.day?'<span class="bdg">'+esc(DAY[i.day].D)+'</span>':'')+(i.prog?'<span class="bdg">Au programme ✓</span>':'')+'</div><h2 id="shT">'+esc(i.t)+'</h2><p class="lead">'+esc([near?"Près de "+near:"",i.by?"proposé par "+mName(i.by):""].filter(Boolean).join(", "))+'</p>'+(i.note?'<p>'+esc(i.note)+'</p>':'');
+  h+='<div class="badges"><span class="bdg c" style="background:'+PINK+';color:#fff">'+(isProp(i)?"🗳 Escale proposée · "+esc(STOPL[i.stop]):"💡 Idée · "+esc(c[1]))+'</span>'+(isProp(i)&&i.day?'<span class="bdg">'+esc(DAY[i.day].D)+'</span>':'')+(ideaInProg(i,PROG)?'<span class="bdg">Au programme ✓</span>':'')+'</div><h2 id="shT">'+esc(i.t)+'</h2><p class="lead">'+esc([near?"Près de "+near:"",i.by?"proposé par "+mName(i.by):""].filter(Boolean).join(", "))+'</p>'+(i.note?'<p>'+esc(i.note)+'</p>':'');
   if(i.url&&/^https:\/\//.test(i.url))h+='<p><a href="'+esc(i.url)+'" target="_blank" rel="noopener">Voir le lien ↗</a></p>';
   h+='<div class="envy">'+voteHtml(n,nopeN(i),mine,!!ME&&!!i.nons[ME],'data-a="like" data-id="'+i.id+'"','data-a="nope" data-id="'+i.id+'"')+'</div>'+(n?'<p class="hint2">👍 '+esc(likeWho(i))+'</p>':'')+(nopeN(i)?'<p class="hint2">👎 '+esc(Object.keys(i.nons).filter(k=>i.nons[k]).map(mName).join(", "))+'</p>':'');
   if(isProp(i))h+='<div class="note">À vérifier avant d\'y aller : fond et tenue, abri du vent, profondeur (1,21 m de tirant d\'eau) et place pour 6,79 m de large.</div>';

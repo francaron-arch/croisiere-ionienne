@@ -768,6 +768,15 @@ T('E26', 'Escale retenue puis supprimée : la proposition redevient à retenir, 
   await crew(p, 'ideas'); ok(!/au programme ✓/.test(await txt(p, '#crB')), 'encore marquée « au programme ✓ »');
   await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
   ok(await has(p, '#retB [data-a="retain"]'), 'impossible de la retenir à nouveau');
+  ok(!/Au programme ✓/.test(await txt(p, '#shB')), 'la fiche de la proposition dit encore « Au programme ✓ »');
+  /* second cas : retenir de nouveau, « Retirer du programme », puis supprimer la fiche écartée */
+  await p.$eval('#retB [data-a="retain"]', e => e.click()); await sleep(900);
+  db = await DB(p); const id2 = db.ideas.s1.prog;
+  await p.$eval('#shB [data-rm="' + id2 + '"]', e => e.click()); await sleep(900);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showStop"][data-id="' + id2 + '"]', e => e.click()); await sleep(900);
+  await p.$eval('#shB [data-edit="' + id2 + '"]', e => e.click()); await sleep(600);
+  await p.$eval('#edF [data-a="del"]', e => e.click()); await sleep(900);
+  db = await DB(p); ok(db.prog.abelike.type === 'nuit', 'retirée puis supprimée : la journée reste sans nuit');
   return p;
 });
 

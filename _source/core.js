@@ -221,11 +221,14 @@ function dayAlerts(d){const a=[];if(d.id==="s28")return a;
 /* Une idée n'est « au programme » que si sa fiche existe encore : supprimée, elle redevient à retenir. */
 const ideaInProg=(i,prog)=>!!i.prog&&!(prog&&prog[i.prog]&&prog[i.prog]._del);
 /* Supprimer la nuit d'une journée : les anciennes nuits passées en pause bain à sa place sont à rétablir.
-   seqs : étapes de chaque journée. Dans chacune qui n'aurait plus de nuit, on prend l'escale la plus
-   proche avant la supprimée qui est aujourd'hui un bain et qui était une nuit à l'origine. */
-function nightsBack(seqs,delId,typeOf,wasNight){const out=[];if(typeOf(delId)!=="nuit")return out;
-  seqs.forEach(seq=>{const at=seq.indexOf(delId);if(at<0||seq.some(x=>x!==delId&&typeOf(x)==="nuit"))return;
-    for(let k=at-1;k>=0;k--)if(typeOf(seq[k])==="bain"&&wasNight(seq[k])){out.push(seq[k]);return}});
+   seqs : étapes de chaque journée ; home : étapes du jour de l'escale, si elle a déjà été retirée.
+   Dans chaque journée qui n'aurait plus de nuit, on prend l'escale qui est aujourd'hui un bain et qui
+   était une nuit à l'origine : d'abord avant la supprimée, sinon après (ordre changé à la main). */
+function nightsBack(seqs,delId,typeOf,wasNight,home){const out=[];if(typeOf(delId)!=="nuit")return out;
+  const used=seqs.filter(q=>q.includes(delId));
+  (used.length?used:home?[home]:[]).forEach(seq=>{if(seq.some(x=>x!==delId&&typeOf(x)==="nuit"))return;
+    const at=seq.indexOf(delId),n=at<0?seq.length:at;
+    const x=seq.slice(0,n).reverse().concat(seq.slice(n+1)).find(x=>typeOf(x)==="bain"&&wasNight(x));if(x)out.push(x)});
   return out}
 
 /* Où glisser le point p dans la tournée [départ, escale 1, …] pour allonger le moins possible.
