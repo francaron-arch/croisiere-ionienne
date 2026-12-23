@@ -387,11 +387,17 @@ T('V1', 'Visiteur : prénom demandé, bonjour fixe, rien n\'est inscrit dans l\'
 });
 
 /* =================== TECHNIQUE =================== */
-T('X1', 'Journal technique : s\'ouvre depuis la version', async () => {
+T('X1', 'Toucher la version : journal des versions, puis journal technique', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
-  await p.click('#spVer'); await sleep(400); ok(await vis(p, '#dbgBox'), 'journal non ouvert');
+  await p.click('#spVer'); await sleep(400); ok(await vis(p, '#chgBox'), 'journal des versions non ouvert');
+  const t = await txt(p, '#chgBox'); ok(/1\.16\.0/.test(t) && /OK, vu/.test(t), 'contenu du journal : ' + (t || '').slice(0, 100));
+  ok(!/pas encore dans la vraie appli|Dans la vraie appli/.test(t), 'mention réservée à la recette');
+  await shot(p, 'X1');
+  await p.evaluate(() => [...document.querySelectorAll('#chgBox button')].find(b => /technique/.test(b.textContent)).click()); await sleep(400);
+  ok(await vis(p, '#dbgBox') && !(await vis(p, '#chgBox')), 'journal technique non ouvert');
   return p;
 });
+
 T('X2', 'Hors ligne : après une première visite, l\'appli se recharge sans réseau', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW }, wait: 4000 });
   await p.reload({ waitUntil: 'load' }); await sleep(2500);
@@ -438,6 +444,8 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     ok(/RECETTE/.test(await p.evaluate(() => getComputedStyle(document.body, '::before').content)), 'bandeau absent');
     ok(/^Recette/.test(await p.title()), 'titre : ' + await p.title());
     ok(fs.readFileSync(path.join(dir, 'recette/icons/icon-192.png')).length !== fs.readFileSync(path.join(root, 'icons/icon-192.png')).length, 'icône de la recette identique à celle de l\'appli');
+    await p.$eval('#spVer', e => e.click()); await sleep(400); ok(/pas encore dans la vraie appli/.test(await txt(p, '#chgBox') || ''), 'recette : versions absentes de la production non signalées');
+    await p.$eval('#chgBox button', e => e.click()); await sleep(300);
     ok(/^essai-/.test(await p.evaluate(() => localStorage.getItem('ion27:k'))), 'pas de voyage d\'essai, ou la recette lit la clé de la production');
     if (await cls(p, '#whoM', 'on')) { await p.$eval('#whoX', e => e.click()); await sleep(500); }
     await crew(p, 'crew');

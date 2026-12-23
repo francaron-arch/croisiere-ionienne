@@ -329,7 +329,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
     <p>Lefkada, Meganisi, Kalamos, Kastos, Ithaque, Céphalonie. Neuf mousses, des nuits au mouillage dans l'eau turquoise, des dîners les pieds dans le port.</p>
     <div class="sfig" id="sfig"></div>
     <div class="sbt"><button class="cta" id="goB">Embarquer <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="ghost" id="goInfo">Vol, bateau, budget</button><button class="ghost" id="goCrew">Espace équipage</button><button class="ghost inst" id="goInst" hidden>📲 Installer l'appli</button></div>
-    <div class="dots" id="dots"></div><button class="spver" id="spVer" data-dbg aria-label="Version de l'appli, ouvrir le journal technique"></button>
+    <div class="dots" id="dots"></div><button class="spver" id="spVer" data-chg aria-label="Version de l'appli, ouvrir le journal des versions"></button>
   </div>
   <div class="spcred" id="spCred"></div>
 </div>
@@ -482,6 +482,24 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
     document.body.appendChild(box)}
     box.style.display="flex";box.querySelector("#dbgV").textContent="· version "+(window.APPV||"?");draw()}
   function close(){D.on=false;if(box)box.style.display="none"}
+  /* Journal des versions : le texte de CHANGELOG.md, affiché ligne par ligne (textContent, jamais
+     de HTML). En recette, les versions absentes de la vraie appli sont signalées. */
+  let cbox=null;
+  const newer=(a,b)=>{const x=a.split("."),y=b.split(".");for(let i=0;i<3;i++){const d=(+x[i]||0)-(+y[i]||0);if(d)return d>0}return false};
+  function changes(){if(!cbox){cbox=document.createElement("div");cbox.id="chgBox";
+      cbox.style.cssText="position:fixed;inset:0;z-index:9990;background:#fff;color:#0a3b58;overflow:auto;padding:max(16px,env(safe-area-inset-top)) 18px 40px";
+      const w=document.createElement("div");w.style.cssText="max-width:560px;margin:0 auto";cbox.appendChild(w);
+      const el=(t,x,c)=>{const n=document.createElement(t);n.textContent=x;if(c)n.style.cssText=c;w.appendChild(n);return n};
+      el("h2","Journal des versions");let ul=null;
+      (window.CHANGES||"").split("\n").forEach(l=>{
+        if(l.startsWith("## ")){const v=l.slice(3).split(" ")[0];el("h3",l.slice(3)+(window.PRODV&&newer(v,window.PRODV)?" · pas encore dans la vraie appli":""),"margin:18px 0 4px");ul=null}
+        else if(l.startsWith("- ")){if(!ul)ul=el("ul","","padding-left:20px;margin:4px 0");const li=document.createElement("li");li.textContent=l.slice(2);ul.appendChild(li)}});
+      const btn=(x,f,c)=>{const b=el("button",x,"width:100%;border:0;border-radius:12px;padding:12px;margin-top:10px;font:700 15px system-ui;"+c);b.addEventListener("click",f);return b};
+      btn("Fermer",()=>cbox.style.display="none","background:#0a3b58;color:#fff;margin-top:22px");
+      btn("🐞 Journal technique",()=>{cbox.style.display="none";open()},"background:#eef2f5;color:#0a3b58");
+      document.body.appendChild(cbox)}
+    cbox.style.display="block";cbox.scrollTop=0}
+  document.addEventListener("click",e=>{if(e.target.closest("[data-chg]")){e.preventDefault();changes()}},true);
   let taps=0,tT=0;
   document.addEventListener("click",e=>{if(e.target.closest("[data-dbg]")){e.preventDefault();open();return}
     if(e.target.closest("#spCount")){taps++;clearTimeout(tT);tT=setTimeout(()=>taps=0,1500);if(taps>=3){taps=0;open()}}},true);

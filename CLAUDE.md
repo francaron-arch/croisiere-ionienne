@@ -25,6 +25,10 @@ python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 - **nouvelle fonction** : chiffre du milieu, 1.6.1 → 1.7.0 ;
 - **refonte majeure** : premier chiffre, 1.7.0 → 2.0.0.
 
+## Journal des versions
+
+`CHANGELOG.md` : une entrée `## X.Y.Z · jj/mm` pour chaque nouvelle version (le contrôle l'exige), une ou deux lignes en langage simple, seulement ce qui change pour l'utilisateur ; ni prénom ni détail de sécurité exploitable. La ligne « Dans la vraie appli : X.Y.Z » est à mettre à jour après chaque mise en production (la recette signale les versions plus récentes) ; elle ne change pas l'appli en ligne.
+
 ## Méthode (validée par François le 23/12/2026)
 
 - **Évolution** (nouvelle fonction, refonte) : d'abord un plan court dans `_source/plans/` (modèle dans `_source/plans/README.md`) : but, ce qui change, ce qui pourrait casser, tests. Le montrer à François avant de coder si le changement est gros. Compléter le bilan après le push.
@@ -89,7 +93,7 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 - Seul le skipper modifie `prog`, `days` et `news` : le propriétaire Google (`meta/owner`, créé une seule fois, jamais modifiable) ou, tant qu'il n'existe pas, un appareil rattaché par le code. Aucune adresse e-mail dans le dépôt ni dans les règles. Les autres collections de `trips/<clé>` sont ouvertes à l'équipage connecté.
 - Lien visiteur `#v=<clé>` : vitrine en lecture seule dans `pub/<clé>`, publiée par l'appareil du skipper.
 
-## Fonctions (v1.15)
+## Fonctions (v1.16)
 
 - **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
 - **Programme** : barre des jours en haut (largeur selon les milles, « 7 j tout », « ★ top »), cartes et repères qui ouvrent la fiche, légende qui filtre la carte.
@@ -100,7 +104,8 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 - **Visiteur** (`#v=`) : lecture seule, prénom demandé et gardé sur l'appareil seulement (`ion27:visname`), jamais inscrit dans l'équipage.
 - **Sauvegarde** : batch hebdomadaire hors de l'appli, voir « Sauvegarde ».
 - **Recette** (`…/croisiere-ionienne-recette/`) : copie d'essai séparée de la production, voir « Déploiement ».
-- **Journal technique** : toucher la version (ou 3 fois le compteur), avec « Forcer la mise à jour ».
+- **Journal des versions** : toucher la version ; c'est `CHANGELOG.md` (source unique, ajouté à l'appli par `build_repo.py`).
+- **Journal technique** : bouton dans le journal des versions, ou 3 fois le compteur, avec « Forcer la mise à jour ».
 
 ## Règles produit
 
