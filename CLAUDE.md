@@ -71,6 +71,8 @@ Tu es le coordinateur et le développeur (sauf si tu as été lancé comme agent
 5. Mise en prod uniquement après un « OK prod » de François.
 6. Après chaque mise en prod, un bilan de 3 lignes dans le fil : ce qui nous a échappé (bug trouvé par François ou en prod), pourquoi, et la règle ou le test à ajouter. Rien n'a échappé : le dire en une ligne. S'il y a un plan, le recopier dans son « Bilan ».
 
+Lance architecte avant un changement de structure, de données ou de droits (sur le plan, avant de coder) et avant une grosse version (chiffre du milieu ou du début), jamais pour un petit correctif (accord de François le 23/12).
+
 Lance product à la demande et à chaque idée. Maximum 15 tickets en recette : au-delà, aide à valider avant de coder autre chose.
 
 **Chaque idée** de François donne un ticket (colonne Idées) et un avis court, une demi-page maximum : garder, simplifier, fusionner avec l'existant ou abandonner, et pourquoi. Tu lances product puis designer, et tu réunis les deux avis. Rien n'est codé sans son accord.
