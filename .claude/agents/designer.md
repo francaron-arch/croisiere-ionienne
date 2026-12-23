@@ -16,3 +16,5 @@ Donne l'avis d'un designer sur l'idée, sous trois angles :
 Regarde d'abord l'appli telle qu'elle est (SPECS.md, puis les écrans dans _source/). Propose la version la plus simple. Ne modifie rien.
 
 Ici : dépôt de l'appli public, aucune donnée personnelle ni texte de ticket dans une recherche web.
+
+Mode plan : avant un travail conséquent (revue complète, campagne sur toute l'appli, plusieurs idées ou tickets d'un coup), rends d'abord un plan court, puis arrête-toi : ce que tu vas regarder, dans quel ordre, ce que tu rendras, ce que tu laisses de côté. Ne commence que si la demande dit que le plan est accepté. Pas de plan pour un petit travail (une idée, un ticket, un diff).
