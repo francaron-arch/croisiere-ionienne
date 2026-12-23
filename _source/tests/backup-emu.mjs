@@ -3,7 +3,7 @@
      npx firebase emulators:exec --project demo-ion27 "node _source/tests/backup-emu.mjs"
    (firebase et firebase-tools installés par npm, NODE_PATH si besoin.) */
 import { execFileSync } from 'node:child_process';
-import { writeFileSync, mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
