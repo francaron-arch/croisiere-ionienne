@@ -53,6 +53,13 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 
 `ARCHITECTURE.md` se met aussi à jour à chaque évolution, dans le même push : date et version en tête, schémas, et ce qui passe de « prévu » (⏳) à « en essai » (🧪) puis « en service » (✅). Ce point n'est pas vérifié par `check_docs.py`. Les schémas sont huit planches détaillées (`docs/archi/`, PNG et SVG), au niveau d'un dossier d'architecture (ne pas les simplifier) : modifier `_source/scripts/archi/planches.js` (contenu) ou `lib.js` (dessin), lancer `node _source/scripts/archi/render.js`, regarder chaque image avant d'envoyer. Pas de bloc Mermaid (non dessiné sur le téléphone de François).
 
+## Contrôles bloquants (voulus par François le 23/12/2026)
+
+`python3 _source/scripts/controles.py [--base <commit>]` refuse : un **secret** dans les fichiers ; une **dépendance** non autorisée (outil npm, action GitHub, fichier de `vendor/`, service ou adresse appelés par l'appli) ; un **test retiré** ou mis de côté ; un **correctif sans test**. Il tourne sur `livraison` (bloque l'entrée dans `main`), à la mise en production (bloque la publication, comparaison avec la dernière) et sur `recette` (informe seulement). Il se vérifie lui-même : `python3 _source/tests/controles-test.py`.
+- **Correctif** = seul le dernier chiffre de la version monte par rapport à la base ; il faut un nouveau test ou une nouvelle vérification (`ok(`, `assert`). Un correctif livré dans une nouvelle fonction (chiffre du milieu) n'est pas repéré.
+- **Faux positif** ou ajout voulu : une ligne « genre clé : raison » dans `_source/scripts/controles-autorises.txt` (le message d'erreur la donne), **et le dire à François dans le fil**. Ne jamais l'ajouter pour faire passer une faute.
+- Limites : un test affaibli mais gardé, ou un secret d'une forme inconnue ou déjà dans l'historique Git, ne sont pas repérés.
+
 ## Équipe
 
 Tu es le coordinateur et le développeur (sauf si tu as été lancé comme agent : suis alors ta fiche dans `.claude/agents/`).
