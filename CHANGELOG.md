@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.20.4
 
+## 1.23.2 · 23/12
+- Infos : trois onglets, Départ (trajet, bateau, mon sac, budget), À bord (météo, mouillages, eau et courses) et Sécurité. Les conseils en double sont retirés.
+
 ## 1.23.1 · 23/12
 - Caisse : une dépense « pour tout le monde » ne concerne que les personnes déjà inscrites quand elle est saisie.
 - Supprimer une nuit retenue rétablit bien celle qu'elle remplaçait.

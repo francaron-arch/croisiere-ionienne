@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.22.1** · en préparation : **v1.23.1**
+État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.22.1** · en préparation : **v1.23.2**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -121,7 +121,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Qui** : tout le monde (le budget est caché aux visiteurs).
 
-**Onglets** : en recette (v1.23), quatre onglets avec rubriques, détaillés dans « Sécurité à bord et VHF ». Dans l'appli de l'équipage, les rubriques sont à la suite.
+**Onglets** : en recette (v1.23.2), trois onglets avec rubriques, détaillés dans « Sécurité à bord et VHF ». Dans l'appli de l'équipage, les rubriques sont à la suite.
 
 **Météo**
 - Vent, rafales, mer, température, sur 7 jours, au mouillage choisi (données Open-Meteo).
@@ -334,7 +334,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **Qui** : tout le monde lit ; le skipper remplit la fiche du bateau.
 
 - Infos, onglet « Sécurité », rubrique « Sécurité & VHF », utilisable sans réseau. Quatre parties : réflexes, règles, VHF, notre bateau.
-- 🧪 v1.23 : Infos a quatre onglets avec leurs rubriques : Voyage (le voyage, budget, vérifié), Bateau (le bateau, à bord, mon sac), Mer (météo, mouillages et ports), Sécurité (urgences, ouvertes en premier, puis sécurité et VHF).
+- 🧪 v1.23.2 : Infos a trois onglets : Départ (trajet, le bateau, mon sac, budget), À bord (météo, mouillages et ports avec les spots vérifiés, eau et courses), Sécurité (urgences, ouvertes en premier, puis que faire et VHF). La première ouverture montre le trajet avant le départ et la météo pendant la croisière.
 - 🧪 v1.23 : le nom du bateau saisi dans la fiche remplace le nom d'origine sur l'accueil et la page Le bateau, et reste après réouverture. Les visiteurs voient le nom d'origine.
 - Les fiches d'urgence sont la première rubrique, sans passer par le jeu. Le briefing du skipper et la documentation du bateau passent avant.
 - Exemples à lire : appel au port, MAYDAY, PAN PAN, SÉCURITÉ, en anglais avec la traduction. Les situations sont inventées.

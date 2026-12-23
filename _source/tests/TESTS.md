@@ -231,4 +231,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.20.5 | Escale retenue puis supprimée : E26 et U38 (E26 en échec avant la correction) ; toute la suite. |
 | 23/12/2026 | v1.22.1 | Correctif #40 repris dans la recette (E26, U38) ; toute la suite. |
 | 23/12/2026 | v1.23.0 | Carnet modifiable et retour à l'écran d'origine : U40, E27 à E29 ; I1 (Infos en 4 onglets) et I8 (Brevet dans Préparer ensemble) adaptés ; toute la suite. |
+| 23/12/2026 | v1.23.2 | Infos en 3 onglets : I1 adapté ; toute la suite. |
 | 23/12/2026 | v1.23.1 | Caisse, nuit remplacée, ordre des escales : U41 à U44, E30, E31 ; E28 complété (pas de flash) ; toute la suite. |

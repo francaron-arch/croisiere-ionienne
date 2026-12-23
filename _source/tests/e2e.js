@@ -197,12 +197,14 @@ T('I1', 'Infos : chaque onglet s\'affiche, Météo dessinée avec les données s
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
   await p.click('#goInfo'); await sleep(600);
   const groupes = await p.$$eval('#itabs [data-ig]', a => a.map(e => e.dataset.ig));
-  ok(groupes.join() === 'voyage,bateau,mer,secu', 'groupes Infos : ' + groupes.join());
+  ok(groupes.join() === 'depart,abord,secu', 'groupes Infos : ' + groupes.join());
   const tabs = await p.$$eval('#itabs [data-t]', a => a.map(e => e.dataset.t));
   await noOverflow(p, 'onglets Infos');
   await p.$eval('#itabs [data-ig="secu"]', e => e.click()); await sleep(300);
   ok(await p.$eval('#itabs [data-t="urg"]', e => e.classList.contains('on') && !!e.offsetParent), 'Sécurité n\'ouvre pas les urgences');
-  ok(tabs.length === 10, 'rubriques Infos : ' + tabs.join());
+  ok(tabs.join() === 'voyage,bateau,sac,budget,meteo,rythme,eau,urg,sec', 'rubriques Infos : ' + tabs.join());
+  ok(await p.$$eval('#creds li', l => l.length) > 0 && await p.$$eval('#checks .chk', l => l.length) > 0, 'crédits ou spots vérifiés perdus');
+  ok(!/À emporter|Garde-côtes 108 · Urgences 112/.test(await txt(p, '#infoP')), 'doublons encore là');
   const itab = t => p.$eval('#itabs [data-t="' + t + '"]', e => { e.scrollIntoView({ inline: 'center' }); e.click(); });
   for (const t of tabs) { await itab(t); await sleep(t === 'meteo' ? 1500 : 300); const n = await p.$$eval('#infoP .ipane.on', a => a.length); ok(n === 1, 'onglet ' + t + ' : ' + n + ' panneau(x) affiché(s)'); }
   if (tabs.includes('meteo')) { await itab('meteo'); await sleep(1500); const t = await txt(p, '#meteoP'); ok(/nd|km\/h|vent/i.test(t), 'météo vide'); await shot(p, 'I1_meteo'); }

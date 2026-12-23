@@ -353,8 +353,8 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
 <aside class="panel" id="infoP" role="dialog" aria-modal="true" aria-label="Infos pratiques">
   <div class="px"><button class="hm" data-home aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg> Accueil</button><button id="inX" aria-label="Fermer les infos">✕</button></div>
   <nav class="itabs" id="itabs">
-    <div class="crg"><button class="hmt" data-home aria-label="Revenir à l'accueil">⌂</button><button data-ig="voyage" class="on">Voyage</button><button data-ig="bateau">Bateau</button><button data-ig="mer">Mer</button><button data-ig="secu">Sécurité</button></div>
-    <div class="crs"><button data-t="voyage" data-g="voyage" class="on">Le voyage</button><button data-t="budget" data-g="voyage" class="nvis">Budget</button><button data-t="verif" data-g="voyage">Vérifié</button><button data-t="bateau" data-g="bateau" hidden>Le bateau</button><button data-t="bord" data-g="bateau" hidden>À bord</button><button data-t="sac" data-g="bateau" hidden>Mon sac</button><button data-t="meteo" data-g="mer" hidden>Météo</button><button data-t="rythme" data-g="mer" hidden>Mouillages &amp; ports</button><button data-t="urg" data-g="secu" hidden>🆘 Urgences</button><button data-t="sec" data-g="secu" hidden>🛟 Sécurité &amp; VHF</button></div>
+    <div class="crg"><button class="hmt" data-home aria-label="Revenir à l'accueil">⌂</button><button data-ig="depart" class="on">Départ</button><button data-ig="abord">À bord</button><button data-ig="secu">Sécurité</button></div>
+    <div class="crs"><button data-t="voyage" data-g="depart" class="on">Trajet</button><button data-t="bateau" data-g="depart">Le bateau</button><button data-t="sac" data-g="depart">Mon sac</button><button data-t="budget" data-g="depart" class="nvis">Budget</button><button data-t="meteo" data-g="abord" hidden>Météo</button><button data-t="rythme" data-g="abord" hidden>Mouillages &amp; ports</button><button data-t="eau" data-g="abord" hidden>Eau &amp; courses</button><button data-t="urg" data-g="secu" hidden>🆘 Urgences</button><button data-t="sec" data-g="secu" hidden>🛟 Que faire &amp; VHF</button></div>
   </nav>
 
   <section class="ipane on" data-p="voyage">
@@ -381,7 +381,17 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
     <h2>Mouillages et ports</h2>
     <p>Ce qu'on aime : les nuits au mouillage. On ne passe au port que pour refaire l'eau et les courses, en 1 à 3 heures, puis on repart dormir dans une baie.</p>
     <div class="nights" id="nights"></div>
-    <h3>L'eau douce, le vrai sujet</h3>
+    <div class="tips" style="margin-top:22px">
+      <div><b>Mouiller</b>Ancre + amarres à terre dans les baies étroites. Jamais dans la posidonie : viser les taches de sable claires.</div>
+      <div><b>Ports de repli</b>Coup de vent ou orage : Vathy (Ithaque), Sivota et Vlicho (Lefkada), Vathy (Meganisi).</div>
+    </div>
+    <h3>Spots vérifiés</h3>
+    <p>Chaque spot recoupé avec les guides nautiques et des récits récents, pour fin août et un cata de 12 m. Vert : bon. Orange : à confirmer avant de partir.</p>
+    <div class="checks" id="checks"></div>
+  </section>
+
+  <section class="ipane" data-p="eau">
+    <h2>Eau douce et courses</h2>
     <p style="color:var(--muted);margin:0">Le Lagoon 39 emporte 600 L d'eau douce. À neuf, ça fait deux à trois jours en faisant attention : on remplit dès qu'on touche un quai.</p>
     <div class="water" id="water"></div>
     <ul class="bl" style="margin-top:28px">
@@ -390,6 +400,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
       <li><b>Eau de boisson en packs</b> : 1,5 L par personne et par jour, achetés à part (≈ 100 bouteilles la semaine).</li>
       <li>Demander à la base <b>deux jerricans de 20 L</b> : ils font la différence à Port Leone ou Sarakiniko.</li>
     </ul>
+    <div class="tips"><div><b>Ravitailler</b>Grosses courses samedi soir à Lefkada, puis Kalamos lundi et Vathy mercredi. Eau au quai à Kalamos et Vathy.</div></div>
   </section>
 
   <section class="ipane" data-p="bateau">
@@ -407,7 +418,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
     </div>
     <p class="hint2" style="margin-top:6px">Photos de l'annonce SamBoat. Glisse pour toutes les voir.</p>
     <div class="specs"><div><b>11,7 m</b><span>longueur</span></div><div><b>6,8 m</b><span>largeur</span></div><div><b>1,2 m</b><span>tirant d'eau</span></div><div><b>4 + 4</b><span>cabines doubles, salles d'eau</span></div><div><b>10</b><span>couchages (9 à bord)</span></div><div><b>600 L</b><span>eau douce</span></div><div><b>400 L</b><span>gasoil</span></div><div><b>2 × 45 ch</b><span>moteurs diesel</span></div></div>
-    <h3>À bord</h3>
+    <h3>Équipements</h3>
     <div class="eq">
       <span>🧭 Pilote automatique</span><span>📡 GPS, sondeur, radar</span><span>📻 VHF</span><span>⚓ Guindeau électrique</span><span>🪢 Winch électrique</span><span>☀️ Panneau solaire</span><span>🔌 Prises 220 V</span><span>🚿 Eau chaude, douche de pont</span><span>🧊 Congélateur, four</span><span>🔊 Enceintes extérieures</span><span>⛱️ Bimini, taud de soleil</span><span>🪜 Échelle de bain, passerelle</span>
     </div>
@@ -421,6 +432,9 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
       <li>À demander à la base : 2 aussières de 50 m, 2 jerricans, carte papier.</li>
     </ul>
     <p><a href="https://www.samboat.fr/location-bateau/ligia/catamaran/226556" target="_blank" rel="noopener">L'annonce complète sur SamBoat ↗</a></p>
+    <h3>Photos</h3>
+    <ul class="creds" id="creds"></ul>
+    <p style="font-size:13px;color:var(--muted);margin-top:12px">Carte : trait de côte GSHHG haute résolution, distances par la route la plus courte en contournant la terre, en milles nautiques. Schéma indicatif, il ne remplace ni la carte marine ni le pilote côtier.</p>
   </section>
 
   <section class="ipane" data-p="meteo" id="meteoP"></section>
@@ -434,27 +448,6 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
     <div class="note">En plus : la caisse de bord (courses, restos, gasoil, eau, quelques ports), à fixer ensemble. Caution de 3 500 € gérée par le propriétaire. Options facultatives : assurance annulation 198,40 €, rachat de caution 248 € (≈ 28 €/pers), assistance 198,40 €.</div>
   </section>
 
-  <section class="ipane" data-p="verif">
-    <h2>Ce qu'on a vérifié</h2>
-    <p>Chaque spot recoupé avec les guides nautiques et des récits récents, pour fin août et un cata de 12 m. Vert : bon. Orange : à confirmer avant de partir.</p>
-    <div class="checks" id="checks"></div>
-  </section>
-
-  <section class="ipane" data-p="bord">
-    <h2>À bord, en août</h2>
-    <p>Astuce : installe l'appli sur ton écran d'accueil et ouvre-la une fois avant de partir : la carte, les fiches et les photos marchent ensuite sans réseau.</p>
-    <div class="tips">
-      <div><b>Le vent</b>Le Maistro (nord-ouest, 10 à 20 nœuds) se lève vers 12–14 h et tombe au coucher du soleil. On navigue le matin, on se baigne à midi, on mouille avant 15 h.</div>
-      <div><b>Mouiller</b>Ancre + amarres à terre dans les baies étroites. Jamais dans la posidonie : viser les taches de sable claires.</div>
-      <div><b>Ravitailler</b>Grosses courses samedi soir à Lefkada, puis Kalamos lundi et Vathy mercredi. Eau au quai à Kalamos et Vathy.</div>
-      <div><b>Ports de repli</b>Coup de vent ou orage : Vathy (Ithaque), Sivota et Vlicho (Lefkada), Vathy (Meganisi).</div>
-      <div><b>Urgences</b>Garde-côtes 108 · Urgences 112 · VHF canal 16.</div>
-      <div><b>À emporter</b>Sacs souples, masque et tuba, chaussures d'eau, frontale, crème solaire minérale, un pull pour les soirées.</div>
-    </div>
-    <h3>Photos</h3>
-    <ul class="creds" id="creds"></ul>
-    <p style="font-size:13px;color:var(--muted);margin-top:12px">Carte : trait de côte GSHHG haute résolution, distances par la route la plus courte en contournant la terre, en milles nautiques. Schéma indicatif, il ne remplace ni la carte marine ni le pilote côtier.</p>
-  </section>
 </aside>
 
 <script>
@@ -860,7 +853,10 @@ $("shB").addEventListener("click",e=>{if(onSheetEdit(e))return;const b=e.target.
    Toute autre ouverture, ou une fermeture faite par l'appli (vers une fiche, la carte), l'oublie. */
 let FROMHOME=null;
 function userClose(which){if(FROMHOME===which)goHome();else if(which==="crew")closeCrew();else closeInfo()}
-function openInfo(tab){FROMHOME=null;if(tab)setTab(tab);$("infoP").classList.add("on");$("scrim").classList.add("on");setTimeout(()=>$("inX").focus({preventScroll:true}),60)}
+/* Première ouverture : le trajet avant le départ, la météo pendant la croisière ; ensuite on retrouve sa rubrique. */
+let INFOVU=false;
+function openInfo(tab){FROMHOME=null;if(tab||!INFOVU)setTab(tab||infoHome());INFOVU=true;$("infoP").classList.add("on");$("scrim").classList.add("on");setTimeout(()=>$("inX").focus({preventScroll:true}),60)}
+function infoHome(){return PHASE()==="trip"?"meteo":"voyage"}
 function closeInfo(){if(FROMHOME==="info")FROMHOME=null;$("infoP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
 /* Onglets du panneau Infos. Ne touche qu'aux panneaux de #infoP : viser toutes les .ipane vidait aussi le panneau Équipage (bug corrigé). */
 /* Deux lignes : quatre groupes, puis les rubriques du groupe affiché. */
@@ -919,7 +915,7 @@ function startSlides(){clearInterval(sT);sT=setInterval(slide,reduced()?8000:520
 let entered=false;
 function enter(){$("splash").classList.add("off");clearInterval(sT);try{localStorage.setItem("ionien27","1")}catch(_){}
   if(!entered){entered=true;requestAnimationFrame(()=>{setV(home());goV(curView());if(!desk()&&!reduced()&&S.act===0)setTimeout(()=>{cardsEl.scrollTo({left:cardsEl.scrollLeft+90,behavior:"smooth"});setTimeout(()=>cardsEl.scrollTo({left:cardOffset(0),behavior:"smooth"}),550)},900)})}else requestAnimationFrame(()=>goV(curView()));snap()}
-$("goB").onclick=enter;$("goCrew").onclick=()=>{enter();openCrew();FROMHOME="crew"};$("goInfo").onclick=()=>{enter();openInfo("voyage");FROMHOME="info"};
+$("goB").onclick=enter;$("goCrew").onclick=()=>{enter();openCrew();FROMHOME="crew"};$("goInfo").onclick=()=>{enter();openInfo(infoHome());FROMHOME="info"};
 $("homeB").onclick=()=>goHome();
 
 /* ---------- persistance, démarrage ---------- */

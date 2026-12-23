@@ -143,7 +143,7 @@ Articulation avec « Méthode » : le plan en 5 lignes se donne dans le fil pour
 - **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
 - **Programme** : barre des jours en haut (largeur selon les milles, « 7 j tout », « ★ top »), cartes et repères qui ouvrent la fiche, légende qui filtre la carte.
 - **Fiches** : liens Navily et météo (Météo Consult si un point est à moins de 5,5 MN, sinon Windy).
-- **Infos** : quatre onglets avec rubriques (`#itabs`, `data-ig` / `data-t`) : voyage, bateau, mer (météo Open-Meteo), sécurité.
+- **Infos** : trois onglets avec rubriques (`#itabs`, `data-ig` / `data-t`) : départ, à bord (météo Open-Meteo), sécurité.
 - **Retour** : un panneau ouvert depuis l'accueil y ramène (`FROMHOME`, `userClose`).
 - **Nom du bateau** : `[data-boat]` + `applyBoatName` (ext.js) ; nom par défaut pour les visiteurs.
 - **Équipage** : 4 onglets (Idées, Listes, Groupe, Carnet) avec rubriques ; carnet de bord lu par tout l'équipage, publié par le skipper ; prénom demandé à la première ouverture, idées (recherche Photon/Nominatim/Wikipédia, photos Commons ou galerie, 👍), votes, qui apporte quoi, avitaillement, caisse, résas & infos. Les annonces sont listées dans l'onglet Équipage, pas en tête des autres onglets.
