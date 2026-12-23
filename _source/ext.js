@@ -127,7 +127,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   SYNC.ready=true;
   if(SKC&&!ISSK)claimSkipper();else if(!ISSK&&ST.isDevice)ST.isDevice().then(v=>{if(v)setSk(true)}).catch(()=>{});
   renderCrew();updDot()}
-function setSk(v){ISSK=v;LS.set("ion27:sk:"+TK,v?"1":null);document.documentElement.classList.toggle("isSk",v);if(ME&&v)ST.set("crew",ME,{sk:true},true);renderCrew();refreshProg()}
+function setSk(v){ISSK=v;LS.set("ion27:sk:"+TK,v?"1":null);document.documentElement.classList.toggle("isSk",v);if(ME&&v)ST.set("crew",ME,{sk:true},true);renderCrew();refreshProg();showNews()}
 async function claimSkipper(){
   try{const first=await ST.createKey(SKC);if(first)seed();const ok=await ST.addDevice(SKC);if(ok){setSk(true);toast("Mode skipper activé sur cet appareil")}}
   catch(e){console.warn("skipper",e);toast("Mode skipper : connexion nécessaire la première fois")}}
@@ -587,11 +587,11 @@ if(VIS){document.documentElement.classList.add("isVis");visBadge();
 
 /* ---------- annonces du skipper ---------- */
 function newsList(){return DATA.news.slice().sort((a,b)=>(b.at||0)-(a.at||0))}
-function hello(n){n=String(n||"").trim();const k=n.split(/[\s-]/)[0].normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();return k==="daniel"?"Bonjour Dada !":"Salut "+n+" !"}
+function hello(n){n=String(n||"").trim();const k=n.split(/[\s-]/)[0].normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();return k==="daniel"?"Bonjour Dada !":"Bonjour "+n+" !"}
 function newsSeen(){const old=+(LS.get("ion27:news:"+TK)||0);let L=[];try{L=JSON.parse(LS.get("ion27:news2:"+TK)||"[]")}catch(_){}return{old,L:Array.isArray(L)?L:[]}}
 function newsUnread(){const S=newsSeen();return newsList().filter(n=>n.at>S.old&&!S.L.includes(n.at)&&Date.now()-n.at<=30*864e5)}
 function showNews(){if(window.DBG)DBG.log("annonces",DATA.news.length,"invitation:"+!!TK);const el=$("newsS");if(!el||VIS)return;const U=newsUnread();
-  const me=ME&&DATA.crew.find(m=>m.id===ME),hb=me?'<span class="kick visb hello">👋 '+esc(hello(me.name).replace(/ !$/,""))+'</span>':'';
+  const me=ME&&DATA.crew.find(m=>m.id===ME),hb=(me||ISSK)?'<span class="kick visb hello">👋 '+esc(me?hello(me.name).replace(/ !$/,""):"Bonjour capitaine")+'</span>':'';
   if(!U.length){el.innerHTML=hb;return}
   el.innerHTML=hb+'<div class="newsc">'+U.map((n,i)=>'<div class="newsb"><b>📣 Le skipper'+(U.length>1?'<span class="newsn">'+(i+1)+'/'+U.length+'</span>':'')+'</b><p>'+esc(n.t)+'</p><button data-newsok="'+n.at+'">OK, vu</button>'+(U.length>1&&i<U.length-1?'<span class="newsh">glisse pour la suivante →</span>':'')+'</div>').join("")+'</div>'}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-newsok]");if(!b)return;const S=newsSeen(),keep=new Set(DATA.news.map(n=>n.at));const L=S.L.filter(a=>keep.has(a));L.push(+b.dataset.newsok);LS.set("ion27:news2:"+TK,JSON.stringify(L));showNews()});
