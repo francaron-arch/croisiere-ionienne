@@ -47,6 +47,7 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 - **Tests unitaires** pour toute logique de calcul ou de filtrage (caisse, données reçues, dates, textes) : la mettre en fonction pure dans `core.js` et l'ajouter à `unit.js`. **Tests de bout en bout** pour tout ce que l'utilisateur voit ou touche.
 - **Code commenté** : chaque fichier commence par un sommaire ; chaque section, chaque fonction importante et chaque passage délicat (contournement d'un bug, choix non évident, sécurité) a un commentaire court en français qui dit pourquoi, pas seulement quoi.
 - **Sécurité** : toute donnée venant de Firestore passe par les filtres de `core.js` ; tout nouveau champ y est ajouté et testé.
+- **Pas de cas particulier pour une personne nommée** dans le code (surnom, règle ou affichage réservé à un prénom) : tout le monde est traité pareil.
 - Style existant compact conservé : pas de reformatage massif, qui rendrait l'historique illisible.
 
 ## Tester
@@ -87,7 +88,7 @@ GitHub Pages publie la branche `main` (réglage inchangeable d'ici). **On ne pou
 
 ## Fonctions (v1.14)
 
-- **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour Dada » pour Daniel, « Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
+- **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
 - **Programme** : barre des jours en haut (largeur selon les milles, « 7 j tout », « ★ top »), cartes et repères qui ouvrent la fiche, légende qui filtre la carte.
 - **Fiches** : liens Navily et météo (Météo Consult si un point est à moins de 5,5 MN, sinon Windy).
 - **Infos** : voyage, bateau, budget, onglet Météo skipper (Open-Meteo vent et mer).

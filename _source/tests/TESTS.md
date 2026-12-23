@@ -34,7 +34,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U10 | Idées reçues : liens, images, positions, auteur et légende nettoyés | unit |
 | U11 | Documents reçus : identifiant valide obligatoire | unit |
 | U12 | Annonces non lues : vues une par une, ancien format, plus de 30 jours | unit |
-| U13 | Bonjour : Daniel → « Bonjour Dada » quelle que soit l'écriture, pas Danielle | unit |
+| U13 | Bonjour : « Bonjour » suivi du prénom saisi, le même pour tous | unit |
 | U14 | Identifiant tiré du prénom (accents, tirets, espaces, alphabet non latin) | unit |
 | U15 | Grec → latin (digrammes, majuscules, mots administratifs retirés) | unit |
 | U16 | Recette : données sous `trips/rec_<clé>`, jamais celles de l'équipage | unit |
@@ -51,7 +51,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 |---|---|---|
 | A1 | L'accueil se charge sans erreur, la version `vX.Y.Z · jj/mm hh:mm` est affichée | auto |
 | A2 | Les photos défilent, y compris avec « réduire les animations » (fondu sans zoom) | auto |
-| A3 | Bonjour fixe : « Bonjour Léa », « Bonjour Dada » pour Daniel, « Bonjour capitaine » pour le skipper sans prénom | auto |
+| A3 | Bonjour fixe : « Bonjour Léa », « Bonjour capitaine » pour le skipper sans prénom | auto |
 | A4 | Annonces non lues en carrousel (1/2), « OK, vu » une par une, retenu après rechargement, annonce de plus de 30 jours ignorée | auto |
 | A5 | Écran court de navigateur : l'annonce n'est pas sous la barre d'adresse, l'accueil défile jusqu'aux boutons | auto |
 | A6 | Pas de prix sur l'accueil, tuile « îles à explorer » | auto |
@@ -148,3 +148,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.14.0 | Sauvegarde : 20 tests unitaires, B1 sur émulateur, 31 tests auto au vert. |
 | 23/12/2026 | v1.14.1 | Sauvegarde par compte de service : 21 tests unitaires, B1 sur émulateur. |
 | 23/12/2026 | v1.14.2 | Sauvegarde : publication corrigée (GH_REPO), ligne par voyage dans le journal ; 22 tests unitaires, B1. |
+| 23/12/2026 | v1.14.3 | Règle particulière sur un prénom retirée : tests unitaires et de bout en bout au vert. |
