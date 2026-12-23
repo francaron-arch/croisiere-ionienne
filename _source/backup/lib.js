@@ -29,9 +29,15 @@ function summary(data) {
   for (const c of COLLECTIONS) { const n = Object.keys((data && data[c]) || {}).length; out[c] = n; total += n; }
   return { counts: out, total };
 }
+/* Même résumé pour toute la copie : total par collection sur tous les voyages, sans leurs clés. */
+function summaryAll(trips) {
+  const counts = Object.fromEntries(COLLECTIONS.map(c => [c, 0])); let total = 0;
+  for (const data of Object.values(trips || {})) { const s = summary(data); total += s.total; for (const c of COLLECTIONS) counts[c] += s.counts[c]; }
+  return { trips: Object.keys(trips || {}).length, counts, total };
+}
 /* Plan de restauration d'une collection : documents à écrire et à supprimer. */
 function restorePlan(current, saved) {
   const cur = current || {}, sav = saved || {};
   return { write: Object.keys(sav).sort(), del: Object.keys(cur).filter(id => !(id in sav)).sort() };
 }
-module.exports = { COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, restorePlan };
+module.exports = { COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, restorePlan };

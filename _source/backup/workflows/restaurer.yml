@@ -1,6 +1,6 @@
 # Restauration à la demande (lancée par Claude quand François le demande dans le fil).
 # À installer dans le dépôt PRIVÉ croisiere-ionienne-sauvegardes (.github/workflows/).
-# Secrets : TRIP_KEY, SK_CODE (code skipper, pour le programme, les journées et les annonces).
+# Secret : FIREBASE_SA. Ajouter au compte le rôle « Utilisateur Cloud Datastore » le temps de la restauration.
 name: Restaurer
 on:
   workflow_dispatch:
@@ -22,10 +22,10 @@ jobs:
         with: { repository: francaron-arch/croisiere-ionienne, path: app }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: cd app && npm install --no-save --no-audit --no-fund firebase@11.10.0 >/dev/null
+      - run: cd app && npm install --no-save --no-audit --no-fund firebase-admin@13 >/dev/null
       - name: Copie de l'état actuel (pour pouvoir annuler)
         env:
-          TRIP_KEY: ${{ secrets.TRIP_KEY }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           SUMMARY_FILE: /tmp/resume.txt
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -43,7 +43,6 @@ jobs:
           gh release download "$COPIE" -p copie.json.gz -O /tmp/copie.json.gz
       - name: Restauration
         env:
-          TRIP_KEY: ${{ secrets.TRIP_KEY }}
-          SK_CODE: ${{ secrets.SK_CODE }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           PARTIES: ${{ inputs.parties }}
         run: node app/_source/backup/restore.mjs /tmp/copie.json.gz "$PARTIES"

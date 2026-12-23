@@ -42,6 +42,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U18 | Sauvegarde : nombre de jours depuis la dernière copie (alerte au-delà de 9) | unit |
 | U19 | Sauvegarde : le résumé du journal ne contient que des nombres | unit |
 | U20 | Restauration : documents à remettre et à retirer, noms des copies | unit |
+| U21 | Sauvegarde de tous les voyages : totaux seulement, aucune clé dans le résumé | unit |
 
 ## Accueil
 
@@ -112,7 +113,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 
 | Id | Vérifie | Type |
 |---|---|---|
-| B1 | Sauvegarde d'un voyage de test, journal sans prénom ni clé ni contenu, restauration de la caisse seule, annonces restaurables seulement avec le code skipper, mauvaise clé qui fait échouer au lieu de produire une copie vide | émulateur |
+| B1 | Sauvegarde par compte de service (tous les voyages, recette ignorée), journal sans prénom ni clé ni contenu, restauration de la caisse seule puis des annonces, base vide qui fait échouer au lieu de produire une copie vide | émulateur |
 | B2 | Premier vrai passage dans le dépôt privé : release créée, journal lisible, purge | main |
 
 ## Recette
@@ -144,3 +145,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.13.0 | Recette et livraison : 16 tests unitaires et 31 tests auto (R1 ajouté) au vert. |
 | 23/12/2026 | v1.13.1 | Icône de la recette orange avec « RECETTE » (R1 complété). |
 | 23/12/2026 | v1.14.0 | Sauvegarde : 20 tests unitaires, B1 sur émulateur, 31 tests auto au vert. |
+| 23/12/2026 | v1.14.1 | Sauvegarde par compte de service : 21 tests unitaires, B1 sur émulateur. |

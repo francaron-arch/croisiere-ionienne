@@ -155,3 +155,8 @@ test('U20 restauration : documents à remettre et à retirer ; noms de copie', (
   assert.equal(BK.backupName(Date.UTC(2027, 0, 4, 3)), 'sauvegarde-2027-01-04');
   assert.equal(BK.backupName(Date.UTC(2027, 0, 4), ['sauvegarde-2027-01-04']), 'sauvegarde-2027-01-04-2');
 });
+test('U21 sauvegarde de tous les voyages : totaux par collection, aucune clé dans le résumé', () => {
+  const s = BK.summaryAll({ cleSecrete1: { exp: { a: {} } }, cleSecrete2: { exp: { b: {} }, crew: { p: {} } } });
+  assert.equal(s.trips, 2); assert.equal(s.total, 3); assert.equal(s.counts.exp, 2);
+  assert.ok(!JSON.stringify(s).includes('cleSecrete'));
+});

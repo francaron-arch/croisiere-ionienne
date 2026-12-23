@@ -30,7 +30,7 @@ jobs:
         run: node --test _source/tests/unit.js
       - name: Test de la sauvegarde (faux Firebase)
         run: |
-          npm install --no-save --no-audit --no-fund firebase@11.10.0 firebase-tools@13 >/dev/null
+          npm install --no-save --no-audit --no-fund firebase@11.10.0 firebase-admin@13 firebase-tools@13 >/dev/null
           npx firebase emulators:exec --project demo-ion27 "node _source/tests/backup-emu.mjs"
       - name: Tests de bout en bout (mode démo, sans Firebase)
         run: |

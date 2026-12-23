@@ -72,7 +72,7 @@ GitHub Pages publie la branche `main` (réglage inchangeable d'ici). **On ne pou
 
 - Batch GitHub Actions chaque lundi 3 h UTC dans le dépôt **privé** `francaron-arch/croisiere-ionienne-sauvegardes` (le dépôt de l'appli est public : jamais de copie, de clé ni de donnée personnelle ici). Code dans `_source/backup/` (lib.js pur et testé, backup.mjs, restore.mjs, rotate.mjs) ; modèles des workflows dans `_source/backup/workflows/`, à recopier dans le dépôt privé quand ils changent.
 - Copies en releases privées `sauvegarde-AAAA-MM-JJ` ; purge des copies de plus de 31 jours en gardant toujours les 4 dernières ; échec volontaire (mail à François) si la précédente a plus de 9 jours. Journal : nombres seulement.
-- Secrets du dépôt privé, saisis par François et jamais vus par Claude : `TRIP_KEY`, `SK_CODE`.
+- Accès : compte de service Google, secret `FIREBASE_SA` du dépôt privé, saisi par François et jamais vu par Claude. Rôle « Lecteur Cloud Datastore » en temps normal ; pour restaurer, François ajoute le temps de l'opération le rôle « Utilisateur Cloud Datastore ». Tous les voyages sont copiés (sauf la recette), sans clé de lien ni code skipper.
 - Restauration : quand François le demande, lancer le workflow « Restaurer » (`gh api -X POST repos/francaron-arch/croisiere-ionienne-sauvegardes/actions/workflows/restaurer.yml/dispatches -f ref=main -f 'inputs[copie]=derniere' -f 'inputs[parties]=exp'`), puis vérifier le journal. Il copie l'état actuel avant de restaurer.
 - Au point mensuel : vérifier la date de la dernière release.
 - Test : `npm run test:backup` (émulateur Firestore, Java nécessaire).
