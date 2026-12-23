@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.18.0**
+État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.20.0**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -306,3 +306,34 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ### Carnet de bord (ticket #24)
 - Chaque équipier propose une photo ou un mot pour un jour. Seul le skipper publie (les règles Firebase le font respecter).
+
+## Escales proposées et votes (1.20, ticket #28)
+
+🧪 En recette, pas encore chez l'équipage.
+
+**Qui** : l'équipage propose et vote, le skipper décide. Les votes conseillent : rien ne change tout seul.
+
+### Proposer et voter
+- Dans « Idées », « ⚓ Proposer une escale » : un nom, un point sur la carte, un type (nuit au mouillage, port de 2 à 3 h, bain) et un jour souhaité.
+- Chacun vote 👍 pour ou 👎 contre, un seul des deux.
+- La proposition est sur la carte : rond rose en pointillés avec « ? », votes en dessous.
+- Le bouton « Propositions » les affiche ou les cache. Affichées par défaut pendant la préparation, cachées pendant la croisière.
+- Les visiteurs ne voient ni les propositions ni les votes.
+
+### Retenir (skipper)
+- Sur la fiche de la proposition : choisir la journée, voir les milles avant et après et les alertes, puis confirmer.
+- Une nouvelle nuit remplace celle du jour : l'ancienne devient une pause bain ou sort de la journée, au choix.
+- Une escale de port ou de bain se glisse là où le détour est le plus court, avant la nuit.
+- L'escale porte « À vérifier » tant que le skipper n'a pas coché : fond et tenue, abri du vent, profondeur (1,21 m de tirant d'eau), place pour 6,79 m de large.
+
+### Enlever une escale
+- Sur la fiche d'une escale : « ✕ À retirer », à la place du 👍. Le nombre s'affiche en rouge sur la carte.
+- Le skipper « Retire du programme » : l'escale quitte les journées et la carte. Rien n'est effacé.
+- Elle est listée dans « Idées », « Escales écartées », avec « Remettre ».
+- La base ne peut pas être retirée. Les options longues de jeudi et vendredi ne se modifient pas.
+
+### Trajets et alertes
+- Un trajet nouveau est calculé sur le téléphone, même hors ligne, en contournant les terres. Il est indicatif : ni profondeurs, ni hauts-fonds.
+- Chaque journée repart de l'endroit où l'on a dormi la veille.
+- Alertes sur la journée : plus de 25 MN, départ tard le premier samedi, retour à la base tardif le vendredi, pas de nuit au mouillage.
+- « Horaires à revoir » : les escales d'une journée ont changé, pas ses horaires. Le skipper les corrige avec « Modifier la journée ».

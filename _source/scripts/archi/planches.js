@@ -17,7 +17,7 @@ PLANCHES.push(() => {
   ];
   const hs = D.map(([t, l], i) => s.box(40 + i * 308, 272, 288, t, l, { h: 250, color: t === 'Piloter' ? C.sk : C.navy }));
   let y = 272 + Math.max(...hs) + 26;
-  s.text(40, y + 14, 'En recette seulement : connexion Google du skipper (v1.15), journal des versions (v1.16), idées de l\'audit (v1.18).', { size: 16, color: C.rec, bold: true });
+  s.text(40, y + 14, 'En recette seulement : connexion Google du skipper (v1.15), journal des versions (v1.16), idées de l\'audit (v1.18), escales proposées et votées (v1.20).', { size: 16, color: C.rec, bold: true });
   y += 44;
   s.text(40, y + 6, 'MATRICE DES DROITS', { size: 15, bold: true, color: C.mut });
   s.table(40, y + 20, [620, 200, 200, 200, 300], [
@@ -165,7 +165,7 @@ PLANCHES.push(() => {
     ['news', 't, by, at', 'équipage', 'skipper'],
     ['prog / {spot}', 'seulement les champs modifiés d\'une fiche : nom, textes, position, type, supprimé', 'équipage', 'skipper'],
     ['days / {journée}', 't (titre), tl (horaires), seq (ordre des étapes)', 'équipage', 'skipper'],
-    ['envies / {équipier}', 's : escales et balades qui tentent (recette, v1.18)', 'équipage', 'équipage'],
+    ['envies / {équipier}', 's : ce qui tente ; r : escales à retirer (recette, v1.18 et v1.20)', 'équipage', 'équipage'],
     ['carnetp', 'propositions pour le carnet : day, text, img, by, at (recette, v1.18)', 'équipage', 'équipage'],
     ['carnet', 'carnet de bord publié : day, text, img, by, at (recette, v1.18)', 'équipage', 'skipper'],
     ['meta / skkey', 'code skipper (ancien mode)', 'personne', 'créé une fois'],
@@ -247,8 +247,8 @@ PLANCHES.push(() => {
   const s = new Sheet('8-evolutions', 1600, '8. Évolutions : en route et envisageables', 'Rien de ce qui suit n\'est chez l\'équipage. Les couleurs disent où en est chaque sujet. Aucune idée « envisageable » n\'est décidée.');
   const cols = [['En recette', 'essayable, attend un accord', C.rec, false], ['En cours', 'en développement, pas encore en recette', C.wip, false], ['À décider', 'plan présenté, attend une réponse', C.sk, true]];
   const items = [
-    [['Connexion Google du skipper', 'v1.15. Remplace le lien à code.'], ['Journal des versions', 'v1.16. Visible en touchant le numéro de version.'], ['Corrections (v1.17)', 'Carte sur petit écran, textes, forcer la mise à jour, enregistrement d\'une journée.'], ['Idées de l\'audit (v1.18)', 'Position GPS, urgences, mon sac, 👍 sur le programme, abri selon le vent, carnet de bord.']],
-    [['Proposer et voter les escales', 'En 3 étapes : propositions et votes sur la carte.']],
+    [['Proposer et voter les escales', 'v1.20. Propositions et votes sur la carte.'], ['Connexion Google du skipper', 'v1.15. Remplace le lien à code.'], ['Journal des versions', 'v1.16. Visible en touchant le numéro de version.'], ['Corrections (v1.17)', 'Carte sur petit écran, textes, forcer la mise à jour, enregistrement d\'une journée.'], ['Idées de l\'audit (v1.18)', 'Position GPS, urgences, mon sac, 👍 sur le programme, abri selon le vent, carnet de bord.']],
+    [],
     [['Sécurité à bord et VHF', 'Fiches «\u00a0que\u00a0faire\u00a0», bases VHF, petit jeu, fiche du bateau.'], ['Contenu séparé du code', 'Fichiers de données ou base : choix non tranché.']],
   ];
   let bottom = 0;

@@ -222,3 +222,17 @@
 .cne{background:var(--panel);border-radius:14px;padding:10px 12px;margin:0 0 10px}
 .cne img,.cnprev{display:block;width:100%;border-radius:10px;margin-bottom:8px}
 .cne p{margin:0 0 6px;white-space:pre-wrap}.cne small{color:var(--muted)}.cne .pa{margin-top:8px}
+
+/* ---------- escales proposées et votes (v1.20) ---------- */
+#propB{min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;box-shadow:var(--sh);padding:0 14px;font-weight:800;cursor:pointer}
+#propB[hidden]{display:none}#propB[aria-pressed=true]{background:#e0457b;border-color:#e0457b;color:#fff}
+.like.no.on{background:#c62f3b;border-color:#c62f3b}.like.no{margin-left:6px}
+.outr{display:flex;flex-wrap:wrap;align-items:center;gap:10px;flex-basis:100%}
+.tagout{font-weight:800;color:#c62f3b}
+.alr{flex:none;margin:4px 0;font-weight:800;font-size:13.5px;color:light-dark(#a3430b,#ffb37a)}.alr.s{color:var(--muted)}
+.chk{display:grid;gap:4px;margin:0 0 14px;padding:10px 12px;border-radius:12px;border:2px dashed #d99a00}
+.chk button{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:8px 0;cursor:pointer}
+.ret{display:grid;gap:8px;margin:0 0 16px;padding:12px;border-radius:14px;border:2px solid #d99a00}
+.ret h3{margin:0}.ret label{display:grid;gap:4px;font-weight:700;font-size:13px}.ret select{min-height:44px;font:inherit;border-radius:10px;padding:0 8px}.retm{margin:0}
+/* la colonne de boutons ne doit pas avaler les touchers sur la carte à côté d'eux */
+.mtl{pointer-events:none}.mtl>*{pointer-events:auto}

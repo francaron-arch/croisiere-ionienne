@@ -603,6 +603,62 @@ T('E15', 'Carnet : un équipier propose, le skipper publie, seul le skipper publ
   return p;
 });
 
+const PROP = { t: 'Sivota', cat: 'mouillage', stop: 'nuit', day: 'dim', note: 'Baie abritée.', la: 38.6228, lo: 20.6845, likes: { paul: true }, nons: {}, by: 'paul', at: 1 };
+const DB = p => p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+T('E16', 'Escale proposée : sur la carte, bouton Propositions, vote pour ou contre', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, ideas: { s1: PROP } } }); await enter(p);
+  ok(await has(p, '#ov .mk.prop'), 'proposition absente de la carte');
+  await shot(p, 'E16-carte');
+  await p.click('#propB'); await sleep(300); ok(!(await has(p, '#ov .mk.prop')), 'le bouton ne masque pas');
+  await p.click('#propB'); await sleep(300);
+  await crew(p, 'ideas'); ok(/Escale proposée : Nuit au mouillage/.test(await txt(p, '#crB')), 'liste');
+  await p.$eval('#crB [data-a="nope"]', e => e.click()); await sleep(400);
+  let db = await DB(p); ok(db.ideas.s1.nons.lea === true && db.ideas.s1.likes.lea === false, 'vote contre');
+  await p.$eval('#crB [data-a="like"]', e => e.click()); await sleep(400);
+  db = await DB(p); ok(db.ideas.s1.likes.lea === true && db.ideas.s1.nons.lea === false, 'le pour ne remplace pas le contre');
+  await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(700);
+  ok(/Escale proposée/.test(await txt(p, '#shB')) && !(await has(p, '#retB')), 'un équipier ne doit pas pouvoir retenir');
+  return p;
+});
+T('E17', 'Escale retenue par le skipper : programme, trajets, milles, « à vérifier »', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, ideas: { s1: PROP } } }); await enter(p);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  ok(/MN → .* MN ce jour-là/.test(await txt(p, '#retB')), 'aperçu des milles : ' + await txt(p, '#retB'));
+  await p.$eval('#retB', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'E17-retenir');
+  await p.$eval('#retB [data-a="retain"]', e => e.click()); await sleep(900);
+  let db = await DB(p); const id = db.ideas.s1.prog, seq = db.days.dim.seq;
+  ok(db.prog[id].type === 'nuit' && db.prog[id].prop === 1 && seq.includes(id), 'pas au programme');
+  ok(db.prog.abelike.type === 'bain' && seq.indexOf('abelike') < seq.indexOf(id), "l'ancienne nuit n'est pas devenue un bain");
+  ok(/À vérifier avant/.test(await txt(p, '#shB')), 'mention à vérifier');
+  for (let i = 0; i < 4; i++) { await p.$$eval('#shB [data-cok]', (l, i) => l[i].click(), i); await sleep(500); }
+  db = await DB(p); ok(db.prog[id].cok.length === 4, 'les quatre points ne sont pas cochés');
+  await p.click('#shX'); await sleep(500);
+  await p.click('#dayBar .dseg:nth-child(3)'); await sleep(900);
+  ok(/Sivota/.test(await txt(p, '#cards')) && /Horaires à revoir/.test(await txt(p, '#cards')), 'carte du dimanche');
+  ok(await p.$eval('#cards .alr', e => e.getBoundingClientRect().height > 10), 'alerte écrasée');
+  await shot(p, 'E17-dimanche');
+  return p;
+});
+T('E18', 'Voter pour enlever une escale ; le skipper la retire puis la remet', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, envies: { lea: { s: [], r: ['atokos'] } } } }); await enter(p);
+  ok(/1 à retirer/.test(await txt(p, '#ov')), 'vote absent de la carte');
+  await p.click('#dayBar .dseg:nth-child(5)'); await sleep(900);
+  const i = await p.$$eval('#cards .card', l => l.findIndex(c => c.getAttribute('aria-label') === 'Atokos, One House Bay'));
+  await (await p.$$('#cards .card'))[i].$eval('.more', e => e.click()); await sleep(900);
+  await p.$eval('#envyB [data-outv]', e => e.click()); await sleep(500);
+  ok(/À retirer · 2/.test(await txt(p, '#envyB')), await txt(p, '#envyB'));
+  await p.$eval('#envyB [data-envy]', e => e.click()); await sleep(500);
+  let db = await DB(p); ok(db.envies.fran.s.includes('atokos') && !db.envies.fran.r.includes('atokos'), '👍 et « à retirer » non exclusifs');
+  await shot(p, 'E18-fiche');
+  await p.$eval('#envyB [data-rm]', e => e.click()); await sleep(800);
+  db = await DB(p); ok(db.days.mar.seq && !db.days.mar.seq.includes('atokos'), 'toujours au programme');
+  ok(!(await p.$('#ov .mk[data-id="atokos"]')), 'toujours sur la carte');
+  await crew(p, 'ideas'); ok(/Escales écartées/.test(await txt(p, '#crB')) && /Atokos/.test(await txt(p, '#crB')), 'liste des écartées');
+  await p.$eval('#crB [data-a="restore"]', e => e.click()); await sleep(800);
+  ok((await DB(p)).days.mar.seq.includes('atokos'), 'non remise');
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });

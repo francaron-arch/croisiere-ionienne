@@ -51,6 +51,11 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U27 | 👍 : données reçues nettoyées, équipiers partis non comptés | unit |
 | U28 | Abri de la nuit : vent du secteur exposé entre 18 h et 8 h | unit |
 | U29 | Carnet : données reçues nettoyées, triées par jour | unit |
+| U30 | Trajet en mer : contourne les terres, proche des trajets dessinés à la main | unit |
+| U31 | Alertes de journée : 25 MN, premier samedi, retour du vendredi, nuit | unit |
+| U32 | Insertion d'une escale : détour le plus court, jamais après la nuit | unit |
+| U33 | Propositions d'escale : type, jour, votes et « à vérifier » nettoyés | unit |
+| U34 | « À retirer » : compté à part du 👍, équipiers partis ignorés | unit |
 
 ## Accueil
 
@@ -105,6 +110,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E11 | Photo d'idée : « Photos du coin » (Commons réel) et « Ma photo » depuis la galerie | main |
 | E14 | 👍 sur le programme : depuis la fiche, compté, pastille sur la carte, retiré, absent chez le visiteur | auto |
 | E15 | Carnet : un équipier propose, le skipper publie, lui seul | auto |
+| E16 | Escale proposée : sur la carte, bouton Propositions, vote pour ou contre, pas de « retenir » pour un équipier | auto |
+| E17 | Le skipper retient une escale : aperçu des milles, programme, « à vérifier », alerte et horaires à revoir | auto |
+| E18 | Voter « à retirer », retirer une escale puis la remettre | auto |
 
 ## Mode skipper
 
@@ -181,3 +189,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.16.0 | Journal des versions : 24 tests unitaires, tests de bout en bout et émulateur au vert. |
 | 23/12/2026 | v1.17.0 | Audit : carte sur petit écran, vols et eau « à confirmer », « Forcer la mise à jour » limité à son appli, vitrines non listables, journées enregistrables (S10, S11) ; tests unitaires et de bout en bout, B1, B3 et B4 sur émulateur, version en ligne essayée avec les nouvelles règles. |
 | 23/12/2026 | v1.18.0 | Position, urgences, mon sac, 👍, abri de la nuit, carnet : 28 tests unitaires, 44 tests auto, B1 et B3 sur émulateur ; vraie appli (1.14.3) essayée avec les nouvelles règles sur émulateur. |
+| 23/12/2026 | v1.20.0 | Escales proposées et votes : 34 tests unitaires, toute la suite de bout en bout au vert (dont E16 à E18). Règles Firestore inchangées. |

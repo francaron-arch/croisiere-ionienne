@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -198,7 +198,7 @@ test('U26 position : distance à l\'escale choisie ou à la plus proche, hors zo
 });
 test('U27 👍 : données reçues nettoyées, équipiers partis non comptés', () => {
   const L = C.cleanEnvies([{ id: 'lea', s: ['kioni', 'kioni', '<img>', 5] }, { id: 'paul', s: 'kioni' }, { id: '<x>', s: [] }, { id: 'parti', s: ['kioni'] }]);
-  assert.deepEqual(plain(L), [{ id: 'lea', s: ['kioni'] }, { id: 'paul', s: [] }, { id: 'parti', s: ['kioni'] }]);
+  assert.deepEqual(plain(L), [{ id: 'lea', s: ['kioni'], r: [] }, { id: 'paul', s: [], r: [] }, { id: 'parti', s: ['kioni'], r: [] }]);
   assert.deepEqual(plain(C.envyWho(L, 'kioni', ['lea', 'paul'])), ['lea']);
 });
 test('U28 abri de la nuit : vent du secteur exposé entre 18 h et 8 h, calme ou autre secteur ignorés', () => {
@@ -210,4 +210,48 @@ test('U28 abri de la nuit : vent du secteur exposé entre 18 h et 8 h, calme ou 
 test('U29 carnet : jour connu, texte limité, image sûre, entrées vides retirées, tri par jour', () => {
   const L = C.cleanCarnet([{ id: 'b', day: 'mar', text: 'x'.repeat(500), at: 2 }, { id: 'a', day: 'dim', img: 'javascript:alert(1)', text: 'ok', by: '<b>' }, { id: 'c', day: 'xxx', text: 'non' }, { id: 'd', day: 'lun' }]);
   assert.deepEqual(plain(L.map(x => x.id)), ['a', 'b']); assert.equal(L[0].img, ''); assert.equal(L[0].by, ''); assert.equal(L[1].text.length, 400);
+});
+test('U30 trajet en mer : contourne les terres, proche des trajets dessinés à la main', () => {
+  const root = path.join(__dirname, '..', 'geo');
+  const land = JSON.parse(fs.readFileSync(path.join(root, 'landS.json'))).map(p => p.pts);
+  const hand = JSON.parse(fs.readFileSync(path.join(root, 'routes3.json')));
+  const G = C.seaGrid(land), len = p => p.slice(1).reduce((t, q, i) => t + C.distNm(p[i], q), 0);
+  /* les premiers et derniers bouts sortent du port ; entre les deux, aucune côte traversée */
+  const cuts = r => r.slice(1).map((q, i) => C.crossesLand(land, r[i], q)).slice(1, -1).filter(Boolean).length;
+  for (const k in hand) { const pts = hand[k].pts || hand[k], r = plain(C.seaRoute(G, pts[0], pts[pts.length - 1]));
+    assert.equal(cuts(r), 0, k + ' traverse la terre'); assert.ok(Math.abs(len(r) - len(pts)) < 1, k + ' : ' + len(r).toFixed(1) + ' au lieu de ' + len(pts).toFixed(1)); }
+  /* Sivota, hors programme : derrière des langues de terre */
+  for (const [a, b] of [[[38.6705, 20.7885], [38.6228, 20.6845]], [[38.6228, 20.6845], [38.6227, 20.9318]], [[38.7884, 20.7209], [38.6228, 20.6845]]]) assert.equal(cuts(plain(C.seaRoute(G, a, b))), 0);
+});
+test('U31 alertes de journée : 25 MN, premier samedi, retour du vendredi, nuit', () => {
+  const a = d => plain(C.dayAlerts({ types: ['bain', 'nuit'], night: 'nuit', miles: 10, id: 'lun', ...d }));
+  assert.deepEqual(a({}), []);
+  assert.match(a({ miles: 26 })[0], /25 MN/);
+  assert.match(a({ id: 'sam', miles: 8, types: ['base'], night: 'base' })[0], /20 h/);
+  assert.match(a({ id: 'ven', types: ['bain', 'nuit'] })[0], /finir à la base/);
+  assert.match(a({ id: 'ven', miles: 40, types: ['bain', 'base'], night: 'base' }).join(), /Retour à la base tard/);
+  assert.deepEqual(a({ id: 'ven', miles: 24.5, types: ['bain', 'base'], night: 'base' }), []);
+  assert.match(a({ night: 'port' })[0], /Pas de nuit/);
+  assert.deepEqual(a({ id: 's28', night: '' }), []);
+});
+test('U32 insertion d\'une escale : détour le plus court, jamais après la nuit', () => {
+  const day = [[38.60, 20.70], [38.50, 20.70]];
+  assert.equal(C.bestInsert([38.70, 20.70], day, [38.55, 20.70]), 1);
+  assert.equal(C.bestInsert([38.70, 20.70], day, [38.65, 20.70]), 0);
+  assert.equal(C.bestInsert([38.70, 20.70], day, [38.45, 20.70]), 2);
+  assert.equal(C.bestInsert([38.70, 20.70], day, [38.45, 20.70], 1), 1);
+  assert.equal(C.bestInsert(null, [], [38, 20]), 0);
+});
+test('U33 propositions d\'escale : type, jour, votes, « à vérifier » nettoyés', () => {
+  const [i] = plain(C.cleanIdeas([{ id: 'a', t: 'x', stop: 'nuit', day: 'mar', nons: { paul: true } }]));
+  assert.equal(i.stop, 'nuit'); assert.equal(i.day, 'mar'); assert.deepEqual(i.nons, { paul: true });
+  const [j] = plain(C.cleanIdeas([{ id: 'b', t: 'x', stop: '<b>', day: 's28', nons: ['x'] }]));
+  assert.equal(j.stop, ''); assert.equal(j.day, ''); assert.deepEqual(j.nons, {});
+  const P = plain(C.cleanProg({ u1: { type: 'nuit', prop: true, cok: ['prof', '<i>', 'fond'] } }));
+  assert.equal(P.u1.prop, 1); assert.deepEqual(P.u1.cok, ['fond', 'prof']);
+});
+test('U34 « à retirer » : compté à part du 👍, équipiers partis ignorés', () => {
+  const L = C.cleanEnvies([{ id: 'lea', s: ['kioni'], r: ['atokos', '<x>'] }, { id: 'parti', r: ['atokos'] }]);
+  assert.deepEqual(plain(C.outWho(L, 'atokos', ['lea', 'paul'])), ['lea']);
+  assert.deepEqual(plain(C.outWho(L, 'kioni', ['lea'])), []);
 });

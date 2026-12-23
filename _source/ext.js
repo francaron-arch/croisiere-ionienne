@@ -3,7 +3,8 @@
    ext.js : tout ce qui est partagé ou modifiable (injecté dans app.html après core.js).
 
    Sommaire
-   - applyProg, renderNights ....... applique au programme d'origine les modifs du skipper
+   - applyProg, renderNights ....... applique au programme d'origine les modifs du skipper,
+                                     recalcule les trajets en mer et les alertes
    - utilitaires ................... LS (localStorage sans erreur), rid, eur, toast
    - clé d'équipage, stockage ...... lecture du lien (#k, #s, #v), makeLocal (mode démo),
                                      initStore (abonnement Firestore + filtrage), mode skipper
@@ -11,6 +12,7 @@
                                      Avitaillement, Équipage (render + clics + formulaires)
    - mode skipper : édition ........ éditeur de fiche et de journée, placement sur la carte
    - phases, idées ................. PHASE() (prép., juste avant, pendant, après), idées
+   - escales proposées ............. votes, « retenir », retirer et remettre, carte
    - accueil, installation ......... goHome, aide à l'installation
    - Navily, météo, visiteur, annonces, résas, recherche d'idées, photos d'idées
    - filtres de la légende, barre des jours, prénom à la première ouverture
@@ -30,24 +32,45 @@ function applyProg(){
   DAYS=DAYS0.map(clone);DAY=Object.fromEntries(DAYS.map(d=>[d.id,d]));
   DAYS.forEach((d,i)=>{const o=DAYO[d.id];
     if(o){if(o.t)d.t=o.t;if(Array.isArray(o.tl))d.tl=o.tl;
-      if(Array.isArray(o.seq)){d.seq=o.seq.filter(x=>BY[x]);d.stops=d.seq.filter(x=>NAV_T.includes(BY[x].type));if(d.id!=="s28"&&d.id!=="sam")resegment(d,i);else d.segs=[];d.edited=1}}
+      if(Array.isArray(o.seq)){d.seq=o.seq.filter(x=>BY[x]);d.stops=d.seq.filter(x=>NAV_T.includes(BY[x].type));d.edited=1}}
     if(d.seq)d.seq=d.seq.filter(x=>BY[x]);d.stops=d.stops.filter(x=>BY[x])});
+  routeDays(clone);
+  /* escale « écartée » : plus dans aucune journée ; sa fiche est gardée, mais elle quitte la carte */
+  const inSeq=new Set(DAYS.concat(Object.values(LONGD)).flatMap(d=>d.seq||d.stops));
+  STOPS.forEach(o=>o.out=o.type!=="base"&&!inSeq.has(o.id));
   USED=new Set(["sam1"]);DAYS.forEach(d=>d.segs.forEach(k=>USED.add(k)));Object.values(LONGD).forEach(d=>d.segs.forEach(k=>USED.add(k)));
   const uniq=a=>a.filter((x,i)=>a.indexOf(x)===i);
   W_MAIN=uniq(DAYS.filter(d=>d.id!=="s28").flatMap(d=>d.stops));
   W_LONG=uniq(DAYS.filter(d=>d.id!=="s28").flatMap(d=>LONGD[d.id]?LONGD[d.id].stops:d.stops));
   TOT=DAYS.reduce((s,d)=>s+dayLen(d),0);
-  TOTL=TOT-dayLen(DAY.jeu)-dayLen(DAY.ven)+["L1","L2","L3","L4","L5"].reduce((s,k)=>s+(LEN[k]||0),0);
+  TOTL=TOT-dayLen(DAY.jeu)-dayLen(DAY.ven)+dayLen(LONGD.jeu)+dayLen(LONGD.ven);
 }
-function resegment(d,i){
-  const prevDay=DAYS[i-1];let prev=prevDay?(prevDay.night||prevDay.stops[prevDay.stops.length-1]):null;const segs=[];
+/* Refait les trajets de toute la semaine : chaque journée part de l'endroit où l'on a dormi la
+   veille, même quand c'est la veille qui a changé. Les trajets dessinés à la main sont gardés tant
+   que les deux escales n'ont pas bougé ; les autres sont calculés (seaRoute, core.js).
+   Appelée dès le premier affichage : n'utiliser ici ni DATA ni les constantes de ce fichier. */
+function routeDays(clone){
+  Object.keys(ROUTES).forEach(k=>{if(k.includes("~")){delete ROUTES[k];delete LEN[k];SYN.delete(k)}});
+  DAYS.forEach((d,i)=>{if(d.id==="sam"||d.id==="s28"){d.segs=[];return}const p=DAYS[i-1];resegment(d,p.night||p.stops[p.stops.length-1],d.id)});
+  /* options longues : on repart toujours de l'original, puis on enchaîne depuis la veille */
+  const L0=applyProg.long0||(applyProg.long0=clone(LONGD));let prev=DAY.mer.night;
+  ["jeu","ven"].forEach(id=>{const d=clone(L0[id]);d.seq=d.seq.filter(x=>BY[x]);d.stops=d.seq.filter(x=>NAV_T.includes(BY[x].type));resegment(d,prev,"L");prev=d.night;LONGD[id]=d});
+  DAYS.forEach((d,i)=>{const b=DAYS0[i];
+    d.stale=!(DAYO[d.id]&&DAYO[d.id].tl)&&(d.stops.join()!==b.stops.join()||(i>0&&d.id!=="s28"&&DAYS[i-1].night!==DAYS0[i-1].night));
+    d.alerts=dayAlerts({id:d.id,miles:dayLen(d),types:d.stops.map(x=>BY[x].type),night:d.night&&BY[d.night]?BY[d.night].type:""})})}
+function stopMoved(id){const o=STOPS0.find(x=>x.id===id);return!!o&&(o.la!==BY[id].la||o.lo!==BY[id].lo)}
+function resegment(d,start,tag){
+  const long=tag==="L";let prev=start;const segs=[];
   d.stops.forEach(s=>{if(!prev||s===prev){prev=s;return}
-    let k=Object.keys(SEGS).find(x=>x[0]!=="L"&&SEGS[x][0]===prev&&SEGS[x][1]===s&&ROUTES[x]);
-    if(k&&k.slice(0,3)!==d.id){const a=d.id+"~"+prev+"~"+s;ROUTES[a]=ROUTES[k];LEN[a]=LEN[k];k=a}
-    if(!k){const A=BY[prev],B=BY[s];k=d.id+"~"+prev+"~"+s;ROUTES[k]=[[A.la,A.lo],[B.la,B.lo]];LEN[k]=hav([A.la,A.lo],[B.la,B.lo])*1.15;SYN.add(k)}
+    let k=Object.keys(SEGS).find(x=>(x[0]==="L")===long&&SEGS[x][0]===prev&&SEGS[x][1]===s&&ROUTES[x]&&!stopMoved(prev)&&!stopMoved(s));
+    if(k&&!long&&k.slice(0,3)!==d.id){const a=d.id+"~"+prev+"~"+s;ROUTES[a]=ROUTES[k];LEN[a]=LEN[k];k=a}
+    if(!k){const A=BY[prev],B=BY[s];if(!A||!B){prev=s;return}
+      const key=[A.la,A.lo,B.la,B.lo].join(),memo=applyProg.memo||(applyProg.memo={});
+      if(!memo[key])memo[key]=seaRoute(applyProg.grid||(applyProg.grid=seaGrid(LAND)),[A.la,A.lo],[B.la,B.lo]);
+      k=(long?"L":d.id)+"~"+prev+"~"+s;ROUTES[k]=memo[key];LEN[k]=plen(memo[key]);SYN.add(k)}
     segs.push(k);prev=s});
   d.segs=segs;
-  const nights=d.stops.filter(x=>["nuit","base"].includes(BY[x].type));d.night=nights.length?nights[nights.length-1]:(d.stops[d.stops.length-1]||d.night);
+  const nights=d.stops.filter(x=>["nuit","base"].includes(BY[x].type));d.night=nights.length?nights[nights.length-1]:(d.stops[d.stops.length-1]||start);
 }
 function drawRoutes(){$("rtG").innerHTML=RK().map(k=>{const d=pathD(ROUTES[k]),dash=k[0]==="L"||k==="sam1"||SYN.has(k);return'<g class="seg" data-s="'+k+'"><path class="rt case" d="'+d+'"/><path class="rt ln'+(dash?" dash":"")+'" style="stroke:'+segCol(k)+'" d="'+d+'"/></g>'}).join("")}
 function renderNights(){const rows=[];DAYS.forEach(d=>{d.stops.forEach(id=>{const o=BY[id];if(o.type==="port")rows.push([d,o,"port"])});if(d.night&&BY[d.night]&&d.id!=="s28")rows.push([d,BY[d.night],BY[d.night].type==="base"?"base":"nuit"])});
@@ -433,7 +456,7 @@ TY.resto={l:"Resto & bar",i:"fork"};
 const ICAT={mouillage:["⚓","Mouillage","nuit"],plage:["🏖️","Plage, bain","bain"],resto:["🍽️","Resto","resto"],bar:["🍹","Bar, apéro","resto"],rando:["🥾","Balade, rando","rando"],visite:["🏛️","À visiter","visite"],autre:["✨","Autre","visite"]};
 const PINK="#e0457b";
 function ideaMk(toS,inV,boxes,place,lab,ppn){const out=[];if(S.placing||(ppn<7&&S.flt!=="idea"))return out;
-  DATA.ideas.forEach(i=>{if(i.la==null||i.prog)return;const p=toS(i.la,i.lo);if(!inV(p))return;const sel=S.sel==="idea:"+i.id,b={x:p[0]-10,y:p[1]-10,w:20,h:20};
+  DATA.ideas.forEach(i=>{if(i.la==null||i.prog||i.stop)return;const p=toS(i.la,i.lo);if(!inV(p))return;const sel=S.sel==="idea:"+i.id,b={x:p[0]-10,y:p[1]-10,w:20,h:20};
     if(!sel&&ppn<30&&boxes.some(q=>hit(q,b)))return;boxes.push(b);const r=sel?12:9.5,em=(ICAT[i.cat]||ICAT.autre)[0];
     out.push('<g class="mk" data-id="idea:'+i.id+'" tabindex="0" role="button" aria-label="'+esc("Idée : "+i.t)+'"><circle class="hc" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+9)+'"/>'+(sel?'<circle class="pulse" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+7)+'" style="stroke:'+PINK+'"/>':'')+'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" style="fill:'+PINK+';stroke:#fff;stroke-width:2"/><text x="'+p[0]+'" y="'+(p[1]+.5)+'" font-size="'+(r*1.05)+'" text-anchor="middle" dominant-baseline="central" stroke-width="0">'+em+'</text></g>');
     if(ppn>26||sel){const t=i.t.length>28?i.t.slice(0,27)+"…":i.t,bb=place(p[0],p[1],t,11.5,r,sel,700);if(bb)lab.push('<text x="'+bb.x+'" y="'+(bb.y+bb.h/2)+'" dominant-baseline="central" font-size="11.5" font-weight="700" stroke-width="3" style="fill:light-dark(#b02a5c,#f58bb0)">'+esc(t)+'</text>')}});
@@ -442,27 +465,32 @@ const likeN=i=>Object.keys(i.likes||{}).filter(k=>i.likes[k]).length;
 const likeWho=i=>Object.keys(i.likes||{}).filter(k=>i.likes[k]).map(mName).join(", ");
 function ideaNear(i){if(i.near&&BY[i.near])return BY[i.near].short;let best=null,bd=1e9;STOPS.forEach(s=>{const d=hav([s.la,s.lo],[i.la,i.lo]);if(d<bd){bd=d;best=s}});return best&&bd<4?best.short:""}
 function tIdeas(){const L=DATA.ideas.slice().sort((a,b)=>(!!a.prog-!!b.prog)||(likeN(b)-likeN(a))||(b.at||0)-(a.at||0));
-  let h='<h2>Les idées de l\'équipage</h2><p class="hint2">Un mouillage, une plage, un resto, une balade… Propose, et 👍 ce qui te tente : le skipper ajoute au programme les idées qui plaisent.</p><div class="pa" style="margin:0 0 14px"><button class="btn" data-a="newIdea">＋ Proposer une idée</button><button class="btn s" data-a="ideaMap">💡 Placer sur la carte</button></div>';
+  let h='<h2>Les idées de l\'équipage</h2><p class="hint2">Un mouillage, une plage, un resto, une balade… Propose, et 👍 ce qui te tente : le skipper ajoute au programme les idées qui plaisent.</p><div class="pa" style="margin:0 0 14px"><button class="btn" data-a="newIdea">＋ Proposer une idée</button><button class="btn s" data-a="ideaMap">💡 Placer sur la carte</button><button class="btn s" data-a="newStop">⚓ Proposer une escale</button></div>';
   h+=L.length?'<ul class="lst">'+L.map(i=>{const c=ICAT[i.cat]||ICAT.autre,n=likeN(i),mine=ME&&i.likes&&i.likes[ME],near=ideaNear(i);
-    return'<li><button class="ib2" data-a="showIdea" data-id="'+i.id+'" aria-label="Voir l\'idée">'+c[0]+'</button><div class="tx" data-a="showIdea" data-id="'+i.id+'"><b>'+esc(i.t)+(i.prog?' <span class="tagok">au programme ✓</span>':'')+'</b><span>'+esc([c[1],near?"près de "+near:"",i.by?"par "+mName(i.by):""].filter(Boolean).join(" · "))+'</span></div><button class="like'+(mine?" on":"")+'" data-a="like" data-id="'+i.id+'" aria-label="J\'aime">👍 '+(n||"")+'</button></li>'}).join("")+'</ul>':'<div class="empty">Aucune idée pour l\'instant. Lance-toi !</div>';
-  return h}
+    const P=isProp(i);
+    return'<li><button class="ib2" data-a="showIdea" data-id="'+i.id+'" aria-label="Voir l\'idée">'+c[0]+'</button><div class="tx" data-a="showIdea" data-id="'+i.id+'"><b>'+esc(i.t)+(i.prog?' <span class="tagok">au programme ✓</span>':'')+'</b><span>'+esc([P?"Escale proposée : "+STOPL[i.stop]:c[1],near?"près de "+near:"",P&&i.day?DAY[i.day].d:"",i.by?"par "+mName(i.by):""].filter(Boolean).join(" · "))+'</span></div><button class="like'+(mine?" on":"")+'" data-a="like" data-id="'+i.id+'" aria-label="J\'aime">👍 '+(n||"")+'</button>'+(P?'<button class="like no'+(ME&&i.nons[ME]?" on":"")+'" data-a="nope" data-id="'+i.id+'" aria-label="Contre">👎 '+(nopeN(i)||"")+'</button>':'')+'</li>'}).join("")+'</ul>':'<div class="empty">Aucune idée pour l\'instant. Lance-toi !</div>';
+  return h+outList()}
 function ideasHere(o){if(!TK||isAct(o))return"";const L=DATA.ideas.filter(i=>!i.prog&&(i.near===o.id||(!i.near&&i.la!=null&&hav([o.la,o.lo],[i.la,i.lo])<1.2)));
   return'<h3 class="sec">Idées de l\'équipage ici</h3>'+(L.length?'<div class="todo">'+L.map(i=>{const c=ICAT[i.cat]||ICAT.autre;return'<button data-a="showIdea" data-id="'+i.id+'"><span class="k" style="background:'+PINK+'">'+c[0]+'</span><div><b>'+esc(i.t)+'</b><span>'+esc(c[1])+(likeN(i)?' · 👍 '+likeN(i):'')+(i.by?' · par '+esc(mName(i.by)):'')+'</span></div></button>'}).join("")+'</div>':'')+'<div class="pa" style="margin:0 0 14px"><button class="btn s sm" data-a="newIdea" data-near="'+o.id+'">＋ Proposer un resto, une plage, une balade près d\'ici</button></div>'}
 let IDR=null;
 function openIdea(id){const i=DATA.ideas.find(x=>x.id===id);if(!i)return;S.sheetId=null;S.editing=false;EDR=null;DED=null;IDR=null;
   const c=ICAT[i.cat]||ICAT.autre,n=likeN(i),mine=ME&&i.likes&&i.likes[ME],can=ISSK||i.by===ME,near=ideaNear(i);
   let h='<div style="--c:'+PINK+'"><figure class="hero2">'+(i.img&&okImg(i.img)?'<img src="'+esc(i.img)+'" alt="">'+(i.imgc?'<figcaption>Photo : '+esc(i.imgc)+'</figcaption>':''):'<div class="im" style="position:absolute;inset:0;background:linear-gradient(140deg,#f07aa3,#8c1f4b)"><div class="noph" style="font-size:64px">'+c[0]+'</div></div>')+'</figure><div class="sb">';
-  h+='<div class="badges"><span class="bdg c" style="background:'+PINK+';color:#fff">💡 Idée · '+esc(c[1])+'</span>'+(i.prog?'<span class="bdg">Au programme ✓</span>':'')+'</div><h2 id="shT">'+esc(i.t)+'</h2><p class="lead">'+esc([near?"Près de "+near:"",i.by?"proposé par "+mName(i.by):""].filter(Boolean).join(", "))+'</p>'+(i.note?'<p>'+esc(i.note)+'</p>':'');
+  h+='<div class="badges"><span class="bdg c" style="background:'+PINK+';color:#fff">'+(isProp(i)?"🗳 Escale proposée · "+esc(STOPL[i.stop]):"💡 Idée · "+esc(c[1]))+'</span>'+(isProp(i)&&i.day?'<span class="bdg">'+esc(DAY[i.day].D)+'</span>':'')+(i.prog?'<span class="bdg">Au programme ✓</span>':'')+'</div><h2 id="shT">'+esc(i.t)+'</h2><p class="lead">'+esc([near?"Près de "+near:"",i.by?"proposé par "+mName(i.by):""].filter(Boolean).join(", "))+'</p>'+(i.note?'<p>'+esc(i.note)+'</p>':'');
   if(i.url&&/^https:\/\//.test(i.url))h+='<p><a href="'+esc(i.url)+'" target="_blank" rel="noopener">Voir le lien ↗</a></p>';
-  h+='<div class="pa" style="margin:6px 0 14px"><button class="btn'+(mine?"":" s")+'" data-a="like" data-id="'+i.id+'">👍 '+(mine?"Ça me tente":"J'aime")+(n?" · "+n:"")+'</button></div>'+(n?'<p class="hint2">'+esc(likeWho(i))+'</p>':'');
-  if(ISSK&&!i.prog)h+='<div class="skbar"><button class="btn sm" data-a="ideaProg" data-id="'+i.id+'">＋ Ajouter au programme</button></div>';
+  h+='<div class="pa" style="margin:6px 0 14px"><button class="btn'+(mine?"":" s")+'" data-a="like" data-id="'+i.id+'">👍 '+(mine?"Ça me tente":"J'aime")+(n?" · "+n:"")+'</button>'+(isProp(i)?'<button class="btn'+(ME&&i.nons[ME]?"":" s")+'" data-a="nope" data-id="'+i.id+'">👎 Contre'+(nopeN(i)?" · "+nopeN(i):"")+'</button>':'')+'</div>'+(n?'<p class="hint2">👍 '+esc(likeWho(i))+'</p>':'')+(isProp(i)&&nopeN(i)?'<p class="hint2">👎 '+esc(Object.keys(i.nons).filter(k=>i.nons[k]).map(mName).join(", "))+'</p>':'');
+  if(isProp(i))h+='<div class="note">À vérifier avant d\'y aller : fond et tenue, abri du vent, profondeur (1,21 m de tirant d\'eau) et place pour 6,79 m de large.</div>';
+  if(ISSK&&isProp(i))h+=retainPanel(i);
+  else if(ISSK&&!i.prog)h+='<div class="skbar"><button class="btn sm" data-a="ideaProg" data-id="'+i.id+'">＋ Ajouter au programme</button></div>';
   if(can)h+='<div class="pa" style="margin:0 0 14px"><button class="btn s sm" data-a="editIdea" data-id="'+i.id+'">Modifier</button><button class="btn d sm" data-a="delIdea" data-id="'+i.id+'">Supprimer</button></div>';
   if(i.la!=null)h+=miniMap({id:"_idea",la:i.la,lo:i.lo,span:3,type:"bain",day:"dim"}).replace("</svg>",'<circle cx="200" cy="115" r="11" style="fill:'+PINK+';stroke:#fff;stroke-width:2.5"/></svg>');
   $("shB").innerHTML=h+'</div></div>';closeCrew();$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0;
   if(i.la!=null){S.sel="idea:"+i.id;S.touched=false;goV(centerOn(i.la,i.lo,Math.max(5,Math.min(9,S.vb?S.vb.w:9))))}}
 function ideaForm(d){S.editing=true;IDR=d;const nearSel=STOPS.slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
-  let h='<div class="edh"><h2>'+(d.id?"Modifier l'idée":"Proposer une idée")+'</h2><p>Tout l\'équipage la verra sur la carte et pourra la soutenir.</p></div><div class="edb"><form class="frm" id="ideaF">';
+  let h='<div class="edh"><h2>'+(d.id?"Modifier":"Proposer")+(d.stop?" une escale":" une idée")+'</h2><p>'+(d.stop?"Tout l\'équipage la verra sur la carte et votera. Le skipper décide.":"Tout l\'équipage la verra sur la carte et pourra la soutenir.")+'</p></div><div class="edb"><form class="frm" id="ideaF">';
   h+='<label>Quoi<input name="t" maxlength="70" required value="'+esc(d.t||"")+'" placeholder="Ex. Taverne Spavento, à Kioni"></label>';
+  h+='<label>Type d\'escale</label><div class="tg2">'+[["","Juste une idée"]].concat(Object.entries(STOPL)).map(([k,l])=>'<label><input type="radio" name="stop" value="'+k+'"'+((d.stop||"")===k?" checked":"")+'>'+esc(l)+'</label>').join("")+'</div>';
+  h+='<label>Quel jour, si c\'est une escale<select name="day"><option value="">Peu importe</option>'+PDAYS.map(k=>'<option value="'+k+'"'+(d.day===k?" selected":"")+'>'+esc(DAY[k].D)+'</option>').join("")+'</select></label>';
   h+='<label>Genre</label><div class="tg2">'+Object.keys(ICAT).map(k=>'<label><input type="radio" name="cat" value="'+k+'"'+((d.cat||"resto")===k?" checked":"")+'>'+ICAT[k][0]+' '+ICAT[k][1]+'</label>').join("")+'</div>';
   h+='<label>Pourquoi ça vaut le coup<textarea name="note" rows="3" maxlength="400" placeholder="Ce qu\'on en dit, le plat à prendre, l\'heure idéale…">'+esc(d.note||"")+'</textarea></label>';
   h+='<label>Lien (site, Google Maps, avis…)<input name="url" inputmode="url" value="'+esc(d.url||"")+'" placeholder="https://…"></label>';
@@ -471,19 +499,25 @@ function ideaForm(d){S.editing=true;IDR=d;const nearSel=STOPS.slice().sort((a,b)
   h+='<div class="note" style="margin:0">'+(d.la!=null?'Position choisie sur la carte ✓':'Sans position précise, l\'idée sera placée à côté de l\'escale choisie.')+' <button type="button" class="btn s sm" data-a="ideaPlace" style="margin-left:6px">'+(d.la!=null?"Déplacer":"Placer sur la carte")+'</button></div>';
   h+='<div class="acts"><button type="button" class="btn s" data-a="ideaCancel">Annuler</button><button class="btn">'+(d.id?"Enregistrer":"Proposer")+'</button></div></form></div>';
   closeCrew();$("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0}
-function readIdea(){const f=$("ideaF"),fd=new FormData(f);return{...IDR,t:String(fd.get("t")||"").trim(),cat:fd.get("cat")||"autre",note:String(fd.get("note")||"").trim(),url:String(fd.get("url")||"").trim(),img:String(fd.get("img")||"").trim(),imgc:String(fd.get("imgc")||"").trim(),near:fd.get("near")||""}}
+function readIdea(){const f=$("ideaF"),fd=new FormData(f);return{...IDR,t:String(fd.get("t")||"").trim(),cat:fd.get("cat")||"autre",note:String(fd.get("note")||"").trim(),url:String(fd.get("url")||"").trim(),img:String(fd.get("img")||"").trim(),imgc:String(fd.get("imgc")||"").trim(),near:fd.get("near")||"",stop:fd.get("stop")||"",day:fd.get("day")||""}}
+
 function saveIdea(){const d=readIdea();if(!d.t){toast("Donne un nom à ton idée");return}
   if(d.url&&!/^https:\/\//.test(d.url))d.url="https://"+d.url.replace(/^https?:\/\//,"");if(d.img&&!okImg(d.img)){d.img="";d.imgc=""}
+  if(d.stop&&d.la==null){toast("Pour une escale, place-la précisément sur la carte");return}
   if(d.la==null){const s=BY[d.near];if(!s){toast("Choisis une escale ou place l'idée sur la carte");return}d.la=+(s.la+0.003).toFixed(5);d.lo=+(s.lo+0.004).toFixed(5)}
-  needMe(()=>{const data={t:d.t,cat:d.cat,note:d.note,url:d.url,img:d.img,imgc:d.img?d.imgc||"":"",near:d.near,la:d.la,lo:d.lo};
+  needMe(()=>{const data={t:d.t,cat:d.cat,note:d.note,url:d.url,img:d.img,imgc:d.img?d.imgc||"":"",near:d.near,la:d.la,lo:d.lo,stop:d.stop,day:d.stop?d.day:""};
     if(d.id)ST.set("ideas",d.id,data,true);else{data.by=ME;data.at=now();data.likes={[ME]:true};d.id=ST.add("ideas",data)}
-    IDR=null;S.editing=false;toast("Merci ! L'idée est partagée");const id=d.id;setTimeout(()=>openIdea(id),150)})}
+    IDR=null;S.editing=false;toast(d.stop?"Merci ! À l'équipage de voter":"Merci ! L'idée est partagée");const id=d.id;setTimeout(()=>openIdea(id),150)})}
 function startIdeaPlacing(d){startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;ideaForm(d)})}
 function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
   if(a==="newIdea"){needMe(()=>ideaForm({near:t.dataset.near||""}));return true}
   if(a==="ideaMap"){needMe(()=>{closeCrew();startIdeaPlacing({})});return true}
   if(a==="showIdea"){openIdea(id);return true}
-  if(a==="like"){needMe(()=>{const i=DATA.ideas.find(x=>x.id===id);const on=!(i.likes&&i.likes[ME]);ST.upd("ideas",id,{["likes."+ME]:on});if($("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))setTimeout(()=>openIdea(id),60)});return true}
+  if(a==="showStop"){closeCrew();openSheet(id);return true}
+  if(a==="restore"){restoreStop(id);return true}
+  if(a==="retain"){retainIdea(id);return true}
+  if(a==="newStop"){needMe(()=>ideaForm({stop:"nuit",cat:"mouillage"}));return true}
+  if(a==="like"||a==="nope"){needMe(()=>{const i=DATA.ideas.find(x=>x.id===id),m=a==="like"?"likes":"nons",on=!(i[m]&&i[m][ME]),p={[m+"."+ME]:on};if(on&&i.stop)p[(a==="like"?"nons":"likes")+"."+ME]=false;ST.upd("ideas",id,p);if($("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))setTimeout(()=>openIdea(id),60)});return true}
   if(a==="editIdea"){const i=DATA.ideas.find(x=>x.id===id);ideaForm({...i});return true}
   if(a==="delIdea"){if(confirm("Supprimer cette idée ?")){ST.del("ideas",id);closeSheet();S.sel=null;draw()}return true}
   if(a==="ideaPlace"){const d=readIdea();startIdeaPlacing(d);return true}
@@ -492,8 +526,8 @@ function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
     openEditor(null,{type:c[2],name:i.t,short:i.t.length>22?i.t.slice(0,21)+"…":i.t,pitch:i.note?i.note.split(/[.!?]/)[0]:"",desc:i.note||"",la:i.la,lo:i.lo,day,near:i.near||"",when:"",tip:i.url?"Lien : "+i.url:""});EDR.isNew=true;EDR.fromIdea=id;return true}
   return false}
 /* branchements idées */
-$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&["newIdea","ideaMap","showIdea","like"].includes(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t)}},true);
-$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&/^(newIdea|showIdea|like|editIdea|delIdea|ideaPlace|ideaCancel|ideaProg)$/.test(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t)}},true);
+$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&["newIdea","ideaMap","showIdea","like","nope","newStop","restore","showStop"].includes(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t)}},true);
+$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&/^(newIdea|showIdea|like|nope|retain|editIdea|delIdea|ideaPlace|ideaCancel|ideaProg)$/.test(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t)}},true);
 $("shB").addEventListener("submit",e=>{if(e.target.id==="ideaF"){e.preventDefault();e.stopImmediatePropagation();saveIdea()}},true);
 $("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlacing({}))};
 /* accueil selon la phase */
@@ -610,7 +644,7 @@ const visLink=v=>location.origin+location.pathname+"#v="+v;
 function pubConf(){return DATA.conf.find(c=>c.id==="pub")||null}
 /* Vitrine visiteur : l'appareil du skipper republie pub/<clé visiteur> quelques secondes après chaque modif du programme ou des idées (sans prénoms, images limitées en taille). */
 function schedPub(){if(window.RECETTE||!ISSK||!ST||!ST.pubSet)return;clearTimeout(pT);pT=setTimeout(publishPub,5000)}
-function pubData(){let room=600000;const pimg=i=>{const x=i.img||"";if(!x.startsWith("data:"))return x;if(x.length>room)return"";room-=x.length;return x};return{prog:PROG,days:Object.fromEntries(Object.entries(DAYO).map(([k,d])=>[k,packDay(d)])),ideas:DATA.ideas.filter(i=>i.la!=null).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",img:pimg(i),imgc:pimg(i)?i.imgc||"":"",near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})),at:Date.now()}}
+function pubData(){let room=600000;const pimg=i=>{const x=i.img||"";if(!x.startsWith("data:"))return x;if(x.length>room)return"";room-=x.length;return x};return{prog:PROG,days:Object.fromEntries(Object.entries(DAYO).map(([k,d])=>[k,packDay(d)])),ideas:DATA.ideas.filter(i=>i.la!=null&&!isProp(i)).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",img:pimg(i),imgc:pimg(i)?i.imgc||"":"",near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})),at:Date.now()}}
 /* empreinte de la clé du voyage : prouve aux règles Firebase que la vitrine appartient à ce voyage, sans révéler la clé */
 async function tripHash(){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(TK));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function publishPub(force){const c=pubConf();if(!c||!c.vk||c.off||!ST||!ST.pubSet)return false;
@@ -846,14 +880,88 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 const crewIds=()=>DATA.crew.map(m=>m.id);
 /* bloc de la fiche : bouton et prénoms. Rien pour un visiteur ni sans voyage. */
 function envyBlock(o){if(!TK||VIS)return"";const who=envyWho(DATA.envies,o.id,crewIds()),mine=!!ME&&who.includes(ME);
-  return'<div class="envy" id="envyB"><button class="btn sm'+(mine?"":" s")+'" data-envy="'+esc(o.id)+'" aria-pressed="'+mine+'">👍 Ça me tente'+(who.length?' · '+who.length:'')+'</button>'+(who.length?'<span>'+esc(who.map(mName).join(", "))+'</span>':'')+'</div>'}
+  return'<div class="envy" id="envyB"><button class="btn sm'+(mine?"":" s")+'" data-envy="'+esc(o.id)+'" aria-pressed="'+mine+'">👍 Ça me tente'+(who.length?' · '+who.length:'')+'</button>'+(who.length?'<span>'+esc(who.map(mName).join(", "))+'</span>':'')+outRow(o)+'</div>'}
 /* pastille sur les cartes du programme */
 function envyTag(id){if(!TK||VIS)return"";const n=envyWho(DATA.envies,id,crewIds()).length;return n?'<span class="envyT">👍 '+n+'</span>':''}
-function toggleEnvy(id){needMe(()=>{const cur=(DATA.envies.find(d=>d.id===ME)||{}).s||[];ST.set("envies",ME,{s:cur.includes(id)?cur.filter(x=>x!==id):cur.concat(id)},true)})}
+/* 👍 (champ s) et « à retirer » (champ r) s'excluent : cocher l'un décoche l'autre */
+function toggleEnvy(id,field="s"){needMe(()=>{const d=DATA.envies.find(x=>x.id===ME)||{},s=d.s||[],r=d.r||[],cur=field==="s"?s:r,on=!cur.includes(id),other=field==="s"?r:s;
+  const v={[field]:on?cur.concat(id):cur.filter(x=>x!==id)};if(on)v[field==="s"?"r":"s"]=other.filter(x=>x!==id);ST.set("envies",ME,v,true)})}
 /* on ne redessine que ce qui montre les 👍, pour ne pas faire sauter la fiche ou la liste */
-function envyRefresh(){const b=$("envyB");if(b&&S.sheetId&&BY[S.sheetId])b.outerHTML=envyBlock(BY[S.sheetId]);
+function envyRefresh(){if(S.vb)draw();const b=$("envyB");if(b&&S.sheetId&&BY[S.sheetId])b.outerHTML=envyBlock(BY[S.sheetId]);
   [...cardsEl.children].forEach((el,i)=>{const it=S.list[i];if(!it||it.k!=="st")return;const t=el.querySelector(".envyT");if(t)t.remove();const im=el.querySelector(".im");if(im)im.insertAdjacentHTML("beforeend",envyTag(it.id))})}
-$("shB").addEventListener("click",e=>{const b=e.target.closest("[data-envy]");if(b)toggleEnvy(b.dataset.envy)});
+$("shB").addEventListener("click",e=>{const b=e.target.closest("[data-envy],[data-outv],[data-rm],[data-cok]");if(!b)return;
+  if(b.dataset.envy)toggleEnvy(b.dataset.envy);else if(b.dataset.outv)toggleEnvy(b.dataset.outv,"r");else if(b.dataset.rm)removeStop(b.dataset.rm);else toggleCheck(b.dataset.cok,b.dataset.k)});
+
+/* ---------- escales proposées, retenues, écartées (v1.20) ----------
+   Une proposition est une idée qui porte un type d'escale (champ stop). L'équipage vote, le skipper
+   retient : l'escale entre alors dans prog et days, que les règles Firestore réservent au skipper.
+   Retirer une escale l'enlève des journées sans rien effacer : on peut la remettre. */
+const STOPL={nuit:"Nuit au mouillage",port:"Port, 2 à 3 h",bain:"Bain & pause"};
+const COKL={fond:"Fond et tenue de l'ancre",vent:"Abri du vent",prof:"Profondeur (1,21 m de tirant d'eau)",large:"Place pour 6,79 m de large"};
+const isProp=i=>!!i.stop&&!i.prog&&i.la!=null;
+const nopeN=i=>Object.keys(i.nons||{}).filter(k=>i.nons[k]).length;
+/* Ce que changerait une modif du programme, sans rien enregistrer : on l'applique, on lit, on revient. */
+function tryProg(prog,days){const P0=PROG,D0=DAYO;PROG={...PROG};DAYO={...DAYO};
+  for(const id in prog)PROG[id]={...PROG[id],...prog[id]};for(const id in days)DAYO[id]={...DAYO[id],...days[id]};
+  applyProg();const r=Object.fromEntries(DAYS.map(d=>[d.id,{miles:dayLen(d),alerts:d.alerts}]));PROG=P0;DAYO=D0;applyProg();return r}
+/* Où mettre une escale dans la journée day. type "nuit" : à la fin, et l'ancienne nuit devient un
+   bain (old="bain") ou sort de la journée (old="rm"). Sinon : là où le détour est le plus court,
+   sans jamais passer après l'endroit où l'on dort. */
+function planStop(id,o,day,old){const d=DAY[day],prog={},i=DAYS.indexOf(d);let seq=seqOf(d).filter(x=>x!==id);
+  const night=d.night&&BY[d.night]&&seq.includes(d.night)?d.night:null;
+  if(o.type==="nuit"){if(night&&BY[night].type==="nuit"){if(old==="rm")seq=seq.filter(x=>x!==night);else prog[night]={type:"bain"}}
+    seq=seq.concat(id)}
+  else{const navs=seq.filter(x=>NAV_T.includes(BY[x].type)),p=DAYS[i-1],start=p&&BY[p.night]?[BY[p.night].la,BY[p.night].lo]:null;
+    const at=bestInsert(start,navs.map(x=>[BY[x].la,BY[x].lo]),[o.la,o.lo],night?navs.indexOf(night):navs.length);
+    if(at<navs.length)seq.splice(seq.indexOf(navs[at]),0,id);else seq.push(id)}
+  return{prog,days:{[day]:{seq}}}}
+let RET=null;
+function newStopOf(i){return{type:i.stop,name:i.t,short:i.t.length>22?i.t.slice(0,21)+"…":i.t,pitch:i.note?i.note.split(/[.!?]/)[0]:"",desc:i.note||"",la:i.la,lo:i.lo,when:"",tip:i.url?"Lien : "+i.url:"",prop:1,cok:[]}}
+function retainPanel(i){if(!RET||RET.idea!==i.id)RET={idea:i.id,id:"u"+rid(8),day:i.day||(i.near&&PDAYS.includes(dayOf(i.near))?dayOf(i.near):"dim"),old:"bain"};
+  return'<div class="ret" id="retB">'+retainBody(i)+'</div>'}
+function retainBody(i){const d=DAY[RET.day],night=d.night&&BY[d.night],o=newStopOf(i);
+  const before=dayLen(d),stops=planStop(RET.id,o,RET.day,RET.old),after=tryProg({...stops.prog,[RET.id]:o},stops.days)[RET.day];
+  return'<h3>Retenir cette escale</h3><label>Journée<select id="retDay">'+PDAYS.map(k=>'<option value="'+k+'"'+(k===RET.day?" selected":"")+'>'+esc(DAY[k].D)+'</option>').join("")+'</select></label>'+
+    (o.type==="nuit"&&night&&night.type==="nuit"?'<label>La nuit prévue à '+esc(night.short)+'<select id="retOld"><option value="bain"'+(RET.old==="bain"?" selected":"")+'>Devient une pause bain</option><option value="rm"'+(RET.old==="rm"?" selected":"")+'>Sort de la journée</option></select></label>':'')+
+    '<p class="retm">'+fmt(before)+' MN → <b>'+fmt(after.miles)+' MN</b> ce jour-là</p>'+after.alerts.map(a=>'<p class="alr">⚠ '+esc(a)+'</p>').join("")+
+    '<button class="btn" data-a="retain" data-id="'+i.id+'">✓ Retenir au programme</button>'}
+$("shB").addEventListener("change",e=>{const t=e.target;if(!RET||(t.id!=="retDay"&&t.id!=="retOld"))return;if(t.id==="retDay")RET.day=t.value;else RET.old=t.value;
+  const i=DATA.ideas.find(x=>x.id===RET.idea);if(i)$("retB").innerHTML=retainBody(i)});
+function retainIdea(iid){const i=DATA.ideas.find(x=>x.id===iid);if(!i||!ISSK||!RET||RET.idea!==iid)return;
+  const{id,day,old}=RET,o={...newStopOf(i),day},plan=planStop(id,o,day,old);
+  ST.set("prog",id,o,true);for(const k in plan.prog)ST.set("prog",k,plan.prog[k],true);
+  ST.set("days",day,plan.days[day],true);ST.upd("ideas",iid,{prog:id});RET=null;closeSheet();toast("Escale ajoutée au programme");
+  setTimeout(()=>{if(BY[id])openSheet(id)},150)}
+function removeStop(id){const o=BY[id],ds=DAYS.filter(d=>seqOf(d).includes(id));if(!o||!ISSK||!ds.length)return;
+  if(!confirm("Retirer « "+o.name+" » du programme ? Tu pourras la remettre."))return;
+  ds.forEach(d=>ST.set("days",d.id,{seq:seqOf(d).filter(x=>x!==id)},true));closeSheet();toast("Escale écartée : elle est dans l'onglet Idées")}
+function restoreStop(id){const o=BY[id];if(!o||!ISSK)return;const day=PDAYS.includes(o.day)?o.day:"dim",d=DAY[day];let seq=seqOf(d).slice();
+  if(o.type==="nuit"&&!(d.night&&BY[d.night]&&BY[d.night].type==="nuit"))seq.push(id);
+  else seq=planStop(id,{...o,type:"bain"},day).days[day].seq;
+  ST.set("days",day,{seq},true);toast("Escale remise au programme ("+d.d+")")}
+function outList(){const L=STOPS.filter(o=>o.out);if(!L.length||VIS)return"";
+  return'<h3>Escales écartées</h3><ul class="lst">'+L.map(o=>'<li><div class="tx" data-a="showStop" data-id="'+o.id+'"><b>'+esc(o.name)+'</b><span>'+esc(TY[o.type].l)+'</span></div>'+(ISSK?'<button class="btn s sm" data-a="restore" data-id="'+o.id+'">Remettre</button>':'')+'</li>').join("")+'</ul>'}
+/* sur la fiche d'une escale : voter pour l'enlever, et pour le skipper la retirer */
+function outRow(o){if(isAct(o)||o.type==="base")return"";const who=outWho(DATA.envies,o.id,crewIds()),mine=!!ME&&who.includes(ME),can=ISSK&&DAYS.some(d=>seqOf(d).includes(o.id));
+  return'<div class="outr">'+(o.out?'<span class="tagout">Écartée du programme</span>':'<button class="btn sm'+(mine?" d":" s")+'" data-outv="'+esc(o.id)+'" aria-pressed="'+mine+'">✕ À retirer'+(who.length?' · '+who.length:'')+'</button>'+(who.length?'<span>'+esc(who.map(mName).join(", "))+'</span>':'')+(can?'<button class="btn d sm" data-rm="'+esc(o.id)+'">Retirer du programme</button>':''))+'</div>'}
+/* escale ajoutée par l'équipage : « à vérifier » tant que le skipper n'a pas coché les quatre points */
+function checkBlock(o){if(!o.prop||VIS)return"";const ok=o.cok||[];if(ok.length>=4)return"";
+  return'<div class="chk"><b>⚠ À vérifier avant d\'y aller</b>'+Object.entries(COKL).map(([k,l])=>ISSK?'<button data-cok="'+esc(o.id)+'" data-k="'+k+'" aria-pressed="'+ok.includes(k)+'">'+(ok.includes(k)?"☑":"☐")+' '+esc(l)+'</button>':'<span>'+(ok.includes(k)?"☑":"☐")+' '+esc(l)+'</span>').join("")+'</div>'}
+function toggleCheck(id,k){const o=BY[id];if(!o||!ISSK)return;const ok=o.cok||[];ST.set("prog",id,{cok:ok.includes(k)?ok.filter(x=>x!==k):ok.concat(k)},true)}
+/* ---------- propositions et votes sur la carte ---------- */
+/* affichés pendant la préparation, masqués pendant la croisière ; le choix du bouton est retenu */
+let PROPS=LS.get("ion27:props")?LS.get("ion27:props")==="1":PHASE()!=="trip";
+function propBtn(){const b=$("propB");b.hidden=!TK||VIS;b.setAttribute("aria-pressed",PROPS);b.textContent="🗳 Propositions"+(PROPS?" ✓":"")}
+$("propB").onclick=()=>{PROPS=!PROPS;LS.set("ion27:props",PROPS?"1":"0");propBtn();draw()};
+function pillSvg(x,y,t,bg){const w=tw(t,11.5)+14;return'<g pointer-events="none"><rect x="'+(x-w/2)+'" y="'+(y-10)+'" width="'+w+'" height="20" rx="10" style="fill:'+bg+';stroke:#fff;stroke-width:1.5"/><text x="'+x+'" y="'+(y+.5)+'" font-size="11.5" font-weight="800" text-anchor="middle" dominant-baseline="central" stroke-width="0" style="fill:#fff">'+esc(t)+'</text></g>'}
+function propMk(toS,inV,lab,ppn){const out=[];if(!PROPS||VIS||!TK||S.placing)return out;const navF=["nuit","port","bain","base"].includes(S.flt);
+  DATA.ideas.forEach(i=>{if(!isProp(i)||(S.flt&&S.flt!=="idea"&&!(navF&&i.stop===S.flt)))return;const p=toS(i.la,i.lo);if(!inV(p))return;const sel=S.sel==="idea:"+i.id,r=sel?14:12,n=likeN(i),m=nopeN(i);
+    out.push('<g class="mk prop" data-id="idea:'+i.id+'" tabindex="0" role="button" aria-label="'+esc("Escale proposée : "+i.t)+'"><circle class="hc" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+9)+'"/><circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" style="fill:var(--bg);stroke:'+PINK+';stroke-width:2.6;stroke-dasharray:4 3"/><text x="'+p[0]+'" y="'+(p[1]+1)+'" font-size="15" font-weight="900" text-anchor="middle" dominant-baseline="central" stroke-width="0" style="fill:'+PINK+'">?</text></g>');
+    if(ppn>9||sel)out.push('<text class="lbl" x="'+(p[0]-r-4)+'" y="'+p[1]+'" text-anchor="end" dominant-baseline="central" font-size="12" stroke-width="3.4" style="fill:'+PINK+'">'+esc(i.t.length>18?i.t.slice(0,17)+"…":i.t)+'</text>');
+    if(n||m)out.push(pillSvg(p[0],p[1]+r+11,(n?"👍 "+n:"")+(n&&m?"  ":"")+(m?"👎 "+m:""),PINK))});
+  const ids=crewIds();STOPS.forEach(o=>{if(o.out||(o.day==="long"&&!S.long))return;const n=outWho(DATA.envies,o.id,ids).length,p=toS(o.la,o.lo);if(n&&inV(p))out.push(pillSvg(p[0],p[1]+24,"✕ "+n+" à retirer","#c62f3b"))});
+  return out}
+propBtn();
 
 /* ---------- urgences et contacts ----------
    Numéros publics seulement (dépôt public). « ok » : source officielle ou deux sources ;

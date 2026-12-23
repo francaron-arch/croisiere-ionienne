@@ -4,6 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.14.3
 
+## 1.20.0 · 23/12
+- Propose une escale, vote 👍 ou 👎 : les propositions se voient sur la carte, avec un bouton pour les cacher.
+- Vote « à retirer » sur une escale. Le skipper décide, et une escale écartée peut être remise.
+- Trajets qui contournent les terres, milles recalculés et alertes sur les journées.
+
 ## 1.18.0 · 23/12
 - Bouton 📍 : ta position sur la carte et la distance jusqu'à l'escale. Repère seulement, pas pour naviguer.
 - 👍 « Ça me tente » sur chaque escale et balade du programme.
