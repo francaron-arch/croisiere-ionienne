@@ -4,6 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.14.3
 
+## 1.21.0 · 23/12
+- « Préparer ensemble » : 4 onglets (Idées, Listes, Groupe, Carnet) au lieu de 8, chacun avec ses rubriques.
+- Carnet de bord : il s'ouvre sur les souvenirs, on en touche un pour le voir en grand, et ce qu'on ajoute s'affiche aussitôt.
+- Les photos prises au format HEIF sont maintenant lues. Une photo illisible est signalée et rien ne part sans elle à ton insu.
+
 ## 1.20.2 · 23/12
 - 👍 et 👎 côte à côte partout (cartes du programme, fiches, idées), avec leurs compteurs, visibles aussi sur la carte. Le 👎 remplace « À retirer ».
 

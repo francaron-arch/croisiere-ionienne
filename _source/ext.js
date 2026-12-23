@@ -98,6 +98,7 @@ let TK=VIS?null:(QS.get("k")||LS.get("ion27:k")),SKC=QS.get("s")||LS.get("ion27:
    la connexion Google du skipper) sans avoir de lien à retrouver. */
 if(window.RECETTE&&!VIS&&!TK){TK="essai-"+rid(16);LS.set("ion27:k",TK)}
 if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get("s"))}
+let WFAILS=0;
 let ST=null,UID=null,ME=TK?LS.get("ion27:me:"+TK):null,ISSK=TK?LS.get("ion27:sk:"+TK)==="1":false;
 const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,mode:""};
 const DATA={crew:[],bring:[],shop:[],polls:[],exp:[],ideas:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[]};
@@ -120,6 +121,7 @@ function makeLocal(K){
     add(c,v){const id=rid(12);S.set(c,id,v);return id},
     upd(c,id,p){if(bad(p))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();emit(c)},
     del(c,id){if(db[c])delete db[c][id];save();emit(c)},
+    move(from,to,id,v){if(bad(v))return;S.set(to,id,v);S.del(from,id)},
     async createKey(code){if(db.meta&&db.meta.skkey)return false;db.meta=db.meta||{};db.meta.skkey={code};save();return true},
     async addDevice(code){return!!(db.meta&&db.meta.skkey&&db.meta.skkey.code===code)},
     async isDevice(){return false},
@@ -143,7 +145,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
       addEventListener("online",()=>{if(!ST)location.reload()},{once:true});return}
   }else ST=makeLocal(TK);
   /* après le « Enregistré » affiché par l'action elle-même, pour que l'échec ait le dernier mot */
-  ST.onError=()=>setTimeout(()=>toast("Échec : ce changement n'a pas été enregistré",6000),0);
+  ST.onError=()=>(WFAILS++,setTimeout(()=>toast("Échec : ce changement n'a pas été enregistré",6000),0));
   UID=ST.uid;SYNC.mode=ST.mode;if(window.DBG)DBG.log("connecté",ST.mode,"uid "+String(UID).slice(0,6));
   const ERRS={},RETRY={};
   const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;cb(list);updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
@@ -247,8 +249,16 @@ function setMe(id,name){ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(
   const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex?ex.name:name,uids,at:ex&&ex.at||now(),...(ISSK?{sk:true}:{})},true);
   $("whoM").classList.remove("on");toast(hello(ex?ex.name:name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
 
-/* ---------- espace équipage ---------- */
+/* ---------- espace équipage ----------
+   Quatre onglets (v1.22), chacun avec ses rubriques sur une seconde ligne : les huit onglets
+   à la suite ne tenaient pas sur un téléphone. CT reste la rubrique affichée. */
 let CT=null;
+const GROUPS={idees:["Idées",["ideas","polls"]],listes:["Listes",["bring","shop"]],groupe:["Groupe",["crew","exp","docs"]],carnet:["Carnet",["carnet"]]};
+const LASTSUB={};
+const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));
+/* Rubriques d'un onglet, dans l'ordre utile selon la période (voir tabOrder). */
+const subsOf=g=>tabOrder().filter(k=>GROUPS[g][1].includes(k));
+function groupOrder(){const p=PHASE();return p==="prep"?["idees","listes","groupe","carnet"]:p==="soon"?["groupe","listes","idees","carnet"]:p==="trip"?["listes","groupe","carnet","idees"]:["carnet","groupe","idees","listes"]}
 function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));CT=t||CT||tabOrder()[0];$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60);if(TK&&SYNC.ready&&ST&&!ME&&!$("whoM").classList.contains("on"))setTimeout(()=>needMe(()=>{}),350)}
 function closeCrew(){$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
 function renderCrew(){
@@ -256,8 +266,11 @@ function renderCrew(){
   const free=DATA.bring.filter(b=>!b.who).length,todo=DATA.shop.filter(s=>!s.done).length,toVote=ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length:DATA.polls.filter(p=>!p.closed).length;
   const nIdea=DATA.ideas.filter(i=>!i.prog&&ME&&!(i.likes&&i.likes[ME])&&i.by!==ME).length;
   const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],shop:["Avitaillement",PHASE()==="prep"?0:todo],polls:["Votes",toVote],exp:["Caisse",0],docs:["Résas & infos",0],crew:["Équipage",0],carnet:["Carnet",ISSK?DATA.carnetp.length:0]};
-  if(!CT)CT=tabOrder()[0];const tabs=tabOrder().map(k=>[k,TB[k][0],TB[k][1]]);
-  $("crT").innerHTML='<button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂ Accueil</button>'+tabs.map(t=>'<button data-ct="'+t[0]+'" class="'+(CT===t[0]?"on":"")+'">'+t[1]+(t[2]?'<span class="cnt">'+t[2]+'</span>':'')+'</button>').join("");
+  if(!CT)CT=tabOrder()[0];const cg=groupOf(CT);LASTSUB[cg]=CT;
+  const cnt=n=>n?'<span class="cnt">'+n+'</span>':'',on=c=>c?' class="on" aria-current="true"':'';
+  $("crT").innerHTML='<div class="crg"><button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂</button>'+
+    groupOrder().map(g=>'<button data-cg="'+g+'"'+on(g===cg)+'>'+GROUPS[g][0]+cnt(GROUPS[g][1].reduce((n,k)=>n+TB[k][1],0))+'</button>').join("")+'</div>'+
+    (GROUPS[cg][1].length>1?'<div class="crs">'+subsOf(cg).map(k=>'<button data-ct="'+k+'"'+on(k===CT)+'>'+TB[k][0]+cnt(TB[k][1])+'</button>').join("")+'</div>':'');
   const ae=document.activeElement,keep=ae&&ae.closest&&ae.closest("#crB")&&ae.name?{n:ae.name,f:ae.form&&ae.form.dataset.f,v:ae.value}:null;
   let h="";
   if(!TK)h=noTrip();
@@ -291,7 +304,7 @@ function tExp(){const ms=members(),{bal,tot,xf}=balances(),L=DATA.exp.slice().so
   h+='<div class="sum"><div><b>'+eur(tot)+'</b><span>dépensé en tout</span></div><div><b>'+eur(ms.length?Math.round(tot/ms.length):0)+'</b><span>par personne ('+ms.length+')</span></div></div>';
   if(ms.length)h+='<div class="bal">'+ms.map(m=>{const b=bal[m.id]||0;return'<div>'+av(m.id)+'<b>'+esc(m.name)+'</b><span class="'+(b>0?"p":b<0?"n":"")+'">'+(b>0?"+ ":"")+eur(b)+'</span></div>'}).join("")+'</div>';
   if(xf.length)h+='<div class="xfer"><b>Pour être quittes</b>'+xf.map(x=>'<div>'+esc(mName(x[0]))+' → '+esc(mName(x[1]))+' : '+eur(x[2])+'</div>').join("")+'</div>';
-  h+='<h3>Ajouter une dépense</h3>'+(ms.length?'<form class="frm" data-f="exp"><label>Quoi<input name="l" maxlength="60" required placeholder="Ex. Courses Ligia"></label><div class="r2"><label>Montant (€)<input name="a" inputmode="decimal" required placeholder="0,00"></label><label>Payé par<select name="p">'+ms.map(m=>'<option value="'+esc(m.id)+'"'+(m.id===ME?" selected":"")+'>'+esc(m.name)+'</option>').join("")+'</select></label></div><label>Pour qui<div class="tg2">'+ms.map(m=>'<label><input type="checkbox" name="f" value="'+esc(m.id)+'" checked>'+esc(m.name)+'</label>').join("")+'</div></label><button class="btn">Enregistrer</button></form>':'<div class="empty">Les dépenses se partagent entre les membres de l\'équipage : ajoutez d\'abord vos prénoms (onglet Équipage).</div>');
+  h+='<h3>Ajouter une dépense</h3>'+(ms.length?'<form class="frm" data-f="exp"><label>Quoi<input name="l" maxlength="60" required placeholder="Ex. Courses Ligia"></label><div class="r2"><label>Montant (€)<input name="a" inputmode="decimal" required placeholder="0,00"></label><label>Payé par<select name="p">'+ms.map(m=>'<option value="'+esc(m.id)+'"'+(m.id===ME?" selected":"")+'>'+esc(m.name)+'</option>').join("")+'</select></label></div><label>Pour qui<div class="tg2">'+ms.map(m=>'<label><input type="checkbox" name="f" value="'+esc(m.id)+'" checked>'+esc(m.name)+'</label>').join("")+'</div></label><button class="btn">Enregistrer</button></form>':'<div class="empty">Les dépenses se partagent entre les membres de l\'équipage : ajoutez d\'abord vos prénoms (Groupe › Équipage).</div>');
   if(L.length)h+='<h3>Historique</h3><ul class="lst">'+L.map(e=>'<li><div class="tx"><b>'+esc(e.l)+' · '+eur(e.amt||0)+'</b><span>Payé par '+esc(mName(e.payer))+' · pour '+((e.for&&e.for.length)?(e.for.length===ms.length?"tout le monde":e.for.length+" pers."):"tout le monde")+' · '+new Date(e.at||0).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+'</span></div><button class="x" data-a="delE" data-id="'+e.id+'" aria-label="Supprimer">✕</button></li>').join("")+'</ul>';
   return h}
 function installHelp(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
@@ -306,7 +319,8 @@ function tCrew(){const ms=members();
   return h+installHelp()+'<p class="hint2" style="margin-top:18px"><button class="btn s sm" data-dbg>🐞 Journal technique</button></p><p class="hint2">Version '+(window.APPV||'?')+' · '+esc(SYNC.mode||'–')+(UID?' · '+UID.slice(0,6):'')+'</p>'}
 
 /* actions de l'espace équipage */
-function onCrewClick(e){const t=e.target.closest("[data-ct],[data-a],[data-me]");if(!t)return;
+function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[data-me]");if(!t)return;
+  if(t.dataset.cg){const g=t.dataset.cg;CT=LASTSUB[g]||subsOf(g)[0];renderCrew();$("crewP").scrollTop=0;return}
   if(t.dataset.ct){CT=t.dataset.ct;renderCrew();$("crewP").scrollTop=0;return}
   if(t.dataset.me){setMe(t.dataset.me);return}
   const a=t.dataset.a,id=t.dataset.id;
@@ -554,7 +568,7 @@ function openInstHelp(){const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.tes
   else if(android)steps=['Touche le menu <span class="kb">⋮</span> en haut à droite de Chrome','Choisis <b>« Installer l\'application »</b> (ou « Ajouter à l\'écran d\'accueil »)','Confirme : l\'icône du voilier apparaît'];
   else steps=['Clique sur l\'icône d\'installation <span class="kb">⊕</span> à droite de la barre d\'adresse','Ou menu du navigateur › <b>« Installer Croisière Ionienne »</b>'];
   let h='<h2>Installer l\'appli</h2><p>Une icône sur ton écran d\'accueil, et la carte, le programme et les photos marchent même sans réseau.</p><ol class="steps">'+steps.map(x=>'<li>'+x+'</li>').join("")+'</ol>';
-  if(ios&&TK)h+='<p class="hint2">Sur iPhone, l\'appli installée ne connaît pas encore ton invitation : copie ton lien maintenant, et colle-le dans l\'onglet Équipage si elle te le demande.</p><button class="btn s" data-a="instCopy" style="width:100%;margin-bottom:8px">Copier mon lien d\'invitation</button>';
+  if(ios&&TK)h+='<p class="hint2">Sur iPhone, l\'appli installée ne connaît pas encore ton invitation : copie ton lien maintenant, et colle-le dans Groupe › Équipage si elle te le demande.</p><button class="btn s" data-a="instCopy" style="width:100%;margin-bottom:8px">Copier mon lien d\'invitation</button>';
   h+='<button class="btn" data-a="instOk" style="width:100%">OK</button>';
   $("instD").innerHTML=h;$("instM").classList.add("on")}
 $("instM").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(e.target===$("instM")||(t&&t.dataset.a==="instOk")){$("instM").classList.remove("on");return}
@@ -805,11 +819,32 @@ async function pickNear(){const d=readIdea(),box=$("phPick");let la=d.la,lo=d.lo
   try{let L=await commonsNear(la,lo,800);if(L.length<6)L=L.concat((await commonsNear(la,lo,4000)).filter(x=>!L.some(y=>y.img===x.img)));PHL=L.slice(0,24);
     box.innerHTML=PHL.length?'<p class="hint2">Photos prises près du lieu (Wikimedia Commons). Touche celle qui convient.</p><div class="phg">'+PHL.map((x,i)=>'<button type="button" data-phi="'+i+'"><img src="'+esc(x.img)+'" alt="" loading="lazy"></button>').join("")+'</div>':'<p class="hint2">Aucune photo publiée près d\'ici. Ajoute la tienne avec « Ma photo ».</p>'}
   catch(e){box.innerHTML='<p class="hint2">Recherche impossible ('+esc(e.message||e)+'). Il faut du réseau.</p>'}}
-function shrink(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,900/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
-  const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);URL.revokeObjectURL(u);let q=.72,out=c.toDataURL("image/jpeg",q);while(out.length>240000&&q>.35){q-=.1;out=c.toDataURL("image/jpeg",q)}ok(out)};im.onerror=()=>ko(new Error("image illisible"));im.src=u})}
+/* Photos choisies sur le téléphone : réduites à 900 px en JPEG (moins de 240 000 caractères).
+   Certains Android (et les iPhone) enregistrent en HEIF, que Chrome ne sait pas lire : dans ce
+   cas seulement on charge le décodeur libheif (LGPL, vendor/), gardé hors ligne par le service
+   worker. */
+function isHeif(buf){const b=new Uint8Array(buf,0,Math.min(12,buf.byteLength));return b.length===12&&String.fromCharCode(...b.slice(4,8))==="ftyp"&&/^(hei|hev|mif1|msf1)/.test(String.fromCharCode(...b.slice(8,12)))}
+let HEIF=null;
+function heifLib(){return HEIF||(HEIF=new Promise((ok,ko)=>{const s=document.createElement("script");s.src="vendor/libheif-bundle.js";
+  s.onload=()=>{Promise.resolve(typeof window.libheif==="function"?window.libheif():window.libheif).then(ok,ko)};s.onerror=()=>{HEIF=null;s.remove();ko(new Error("décodeur HEIF indisponible"))};document.head.appendChild(s)}))}
+async function heifCanvas(buf){const lib=await heifLib(),img=new lib.HeifDecoder().decode(new Uint8Array(buf))[0];if(!img)throw new Error("HEIF illisible");
+  const c=document.createElement("canvas");c.width=img.get_width();c.height=img.get_height();const x=c.getContext("2d"),d=x.createImageData(c.width,c.height);
+  await new Promise((ok,ko)=>img.display(d,r=>r?ok():ko(new Error("HEIF illisible"))));x.putImageData(d,0,0);return c}
+const loadImg=file=>new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error("image"))};im.src=u});
+function toJpeg(src){let w=src.naturalWidth||src.width,h=src.naturalHeight||src.height;const k=Math.min(1,900/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+  const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(src,0,0,w,h);let q=.72,out=c.toDataURL("image/jpeg",q);while(out.length>240000&&q>.35){q-=.1;out=c.toDataURL("image/jpeg",q)}return out}
+async function shrink(file){let src;
+  try{src=await loadImg(file)}catch(err){const buf=await file.arrayBuffer();if(!isHeif(buf))throw err;src=await heifCanvas(buf)}
+  return toJpeg(src)}
+const PHERR="Impossible de lire cette photo. Essaie-en une autre, ou une capture d'écran de la photo.";
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-ph],[data-phi]");if(!t||!$("ideaF"))return;e.preventDefault();e.stopImmediatePropagation();
   if(t.dataset.phi!=null){const x=PHL[+t.dataset.phi];if(x)setPh(x.img,x.c)}else if(t.dataset.ph==="near")pickNear();else if(t.dataset.ph==="none")setPh("","")},true);
-$("shB").addEventListener("change",async e=>{if(e.target.id!=="phFile"||!e.target.files[0])return;try{const d=await shrink(e.target.files[0]);setPh(d,ME?mName(ME):"l'équipage")}catch(err){toast("Photo illisible");console.warn(err)}});
+$("shB").addEventListener("change",async e=>{if(e.target.id!=="phFile"||!e.target.files[0])return;
+  const f=$("ideaF"),file=e.target.files[0],go=f.querySelector(".acts .btn:not(.s)");e.target.value="";go.disabled=true;
+  $("phPrev").innerHTML='<p class="hint2 phwait" style="margin:0">⏳ Préparation de la photo…</p>';
+  try{const d=await shrink(file);setPh(d,ME?mName(ME):"l'équipage")}
+  catch(err){console.warn(err);if(f.isConnected)$("phPrev").innerHTML=phPrev(f.elements.img.value,f.elements.imgc.value)+'<p class="pherr" role="alert">'+PHERR+'</p>'}
+  go.disabled=false});
 /* ---------- filtres de la légende : voir tous les mouillages, ports, randos, restos, idées ---------- */
 const FLT={nuit:"Mouillages de nuit",port:"Ports",bain:"Bains & pauses",base:"Base de Ligia",act:"Randos & visites",resto:"Restos & bars",idea:"Idées de l'équipage"};
 S.flt=null;
@@ -1049,26 +1084,53 @@ function shelterCheck(o){const date="2027-08-"+DAYNUM[o.day],away=(Date.parse(da
 /* ---------- carnet de bord ----------
    L'équipage propose une photo et un mot ; le skipper publie (ou écrit directement). Le
    brouillon est gardé à part : un rafraîchissement de la page ne doit pas perdre la photo. */
-let CNE={day:"",text:"",img:""};
+let CNE={day:"",text:"",img:""},CNW=false,CNP=""; /* CNW : formulaire déplié ; CNP : "wait" ou "err" pour la photo choisie */
+/* Ajout à montrer : l'écran y est amené dès qu'il est dessiné (avec Firebase, il n'arrive pas
+   forcément au rafraîchissement qui suit l'envoi). */
+let CNF=null,CNS=0,CNH=null; /* CNH : souvenir encadré quelques secondes, à chaque redessin */
+function cnFocus(){if(CT!=="carnet")return;const at=id=>id&&$("crB").querySelector('[data-cnid="'+id+'"]'),h=at(CNH);if(h)h.classList.add("cnew");
+  const el=at(CNF);if(!el)return;CNH=CNF;CNF=null;el.classList.add("cnew");el.scrollIntoView({block:"center"});setTimeout(()=>{CNH=null;const x=$("crB").querySelector(".cnew");if(x)x.classList.remove("cnew")},4000)}
+{const _r=renderCrew;renderCrew=function(){_r();cnFocus();if(CNV)cnView()}}
 const dayName=id=>DAY[id]?DAY[id].D:id;
-function cnEntry(x,actions){return'<article class="cne">'+(x.img?'<img src="'+esc(x.img)+'" alt="Photo du '+esc(dayName(x.day))+'" loading="lazy">':'')+(x.text?'<p>'+esc(x.text)+'</p>':'')+'<small>'+esc(x.by?mName(x.by):"")+'</small>'+(actions?'<div class="pa">'+actions+'</div>':'')+'</article>'}
+/* Page du carnet en grand : la photo plein écran, le mot dessous, et les flèches pour
+   feuilleter les souvenirs publiés (ou les propositions) dans l'ordre. */
+let CNV=null; /* {c:collection, id} */
+function cnView(){let v=$("cnV");const L=CNV?DATA[CNV.c]:[],i=CNV?L.findIndex(x=>x.id===CNV.id):-1;
+  if(i<0){CNV=null;if(v)v.remove();return}
+  if(!v){v=document.createElement("div");v.id="cnV";v.setAttribute("role","dialog");v.setAttribute("aria-modal","true");v.setAttribute("aria-label","Souvenir du carnet");document.body.appendChild(v);v.onclick=cnViewClick}
+  const x=L[i];v.innerHTML='<button class="cnx" data-v="x" aria-label="Fermer le souvenir">✕</button><div class="cnpg">'+(x.img?'<img src="'+esc(x.img)+'" alt="Photo du '+esc(dayName(x.day))+'">':'')+'<h3>'+esc(dayName(x.day))+'</h3>'+(x.text?'<p>'+esc(x.text)+'</p>':'')+'<small>'+esc(x.by?mName(x.by):"")+'</small></div><div class="cnnav"><button data-v="-1"'+(i?"":" disabled")+' aria-label="Souvenir précédent">‹</button><span>'+(i+1)+' / '+L.length+'</span><button data-v="1"'+(i<L.length-1?"":" disabled")+' aria-label="Souvenir suivant">›</button></div>'}
+function cnViewClick(e){const b=e.target.closest("[data-v]");if(!b)return;if(b.dataset.v==="x")CNV=null;else{const L=DATA[CNV.c],y=L[L.findIndex(x=>x.id===CNV.id)+ +b.dataset.v];if(y)CNV.id=y.id}cnView()}
+addEventListener("keydown",e=>{if(e.key==="Escape"&&CNV){e.stopImmediatePropagation();CNV=null;cnView()}},true);
+function cnEntry(x,actions){return'<article class="cne" data-cnid="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Ouvrir ce souvenir">'+(x.img?'<img src="'+esc(x.img)+'" alt="Photo du '+esc(dayName(x.day))+'" loading="lazy">':'')+(x.text?'<p>'+esc(x.text)+'</p>':'')+'<small>'+esc(x.by?mName(x.by):"")+'</small>'+(actions?'<div class="pa">'+actions+'</div>':'')+'</article>'}
 const cnBtn=(a,id,l,cls)=>'<button class="btn sm'+(cls||"")+'" data-cn="'+a+'" data-id="'+id+'">'+l+'</button>';
 function tCarnet(){const day=CNE.day||todayDay()||"sam",pub=DATA.carnet,prop=DATA.carnetp;
   let h='<h2>Carnet de bord</h2><p class="hint2">'+(ISSK?"Tu publies ce qui entre dans le carnet, et tu peux y écrire toi-même.":"Propose une photo ou un mot : le skipper choisit ce qui entre dans le carnet.")+'</p>';
+  /* le carnet s'ouvre sur les souvenirs : le formulaire ne se déplie qu'à la demande (ou s'il reste un brouillon) */
+  const open=CNW||!!(CNE.text||CNE.img||CNP);
+  h+='<button class="btn'+(open?" s":"")+'" data-cn="write" aria-expanded="'+open+'">'+(open?"Fermer":ISSK?"✍️ Écrire":"✍️ Proposer")+'</button>';
+  if(open)h+='<form class="frm" data-f="carnet"><label>Jour<select name="day">'+CDAYS.map(d=>'<option value="'+d+'"'+(d===day?" selected":"")+'>'+esc(dayName(d))+'</option>').join("")+'</select></label><label>Un mot<textarea name="text" rows="3" maxlength="400" placeholder="Le moment du jour…">'+esc(CNE.text)+'</textarea></label><label>Photo (facultatif)<input type="file" name="file" accept="image/*"></label>'+(CNP==="wait"?'<p class="hint2 phwait">⏳ Préparation de la photo…</p>':CNP==="err"?'<p class="pherr" role="alert">'+PHERR+'</p><button type="button" class="btn s sm" data-cn="nophoto">Continuer sans photo</button>':CNE.img?'<img class="cnprev" src="'+esc(CNE.img)+'" alt="Photo choisie">':'')+'<div class="acts"><button class="btn"'+(CNP?" disabled":"")+'>'+(ISSK?"Publier":"Proposer")+'</button></div></form>';
   CDAYS.forEach(d=>{const L=pub.filter(x=>x.day===d);if(L.length)h+='<h3>'+esc(dayName(d))+'</h3>'+L.map(x=>cnEntry(x,ISSK?cnBtn("del",x.id,"Retirer"," d"):"")).join("")});
   if(!pub.length)h+='<div class="empty">Le carnet se remplira pendant la croisière.</div>';
   if(prop.length)h+='<h3>Propositions</h3>'+prop.map(x=>'<div class="cnp"><b>'+esc(dayName(x.day))+'</b>'+cnEntry(x,(ISSK?cnBtn("pub",x.id,"Publier")+cnBtn("no",x.id,"Écarter"," s"):x.by===ME?cnBtn("no",x.id,"Retirer"," s"):""))+'</div>').join("");
-  h+='<h3>'+(ISSK?"Écrire":"Proposer")+'</h3><form class="frm" data-f="carnet"><label>Jour<select name="day">'+CDAYS.map(d=>'<option value="'+d+'"'+(d===day?" selected":"")+'>'+esc(dayName(d))+'</option>').join("")+'</select></label><label>Un mot<textarea name="text" rows="3" maxlength="400" placeholder="Le moment du jour…">'+esc(CNE.text)+'</textarea></label><label>Photo (facultatif)<input type="file" name="file" accept="image/*"></label>'+(CNE.img?'<img class="cnprev" src="'+esc(CNE.img)+'" alt="Photo choisie">':'')+'<div class="acts"><button class="btn">'+(ISSK?"Publier":"Proposer")+'</button></div></form>';
   return h}
 $("crewP").addEventListener("input",e=>{const f=e.target.form;if(!f||f.dataset.f!=="carnet")return;if(e.target.name==="day")CNE.day=e.target.value;if(e.target.name==="text")CNE.text=e.target.value});
 $("crewP").addEventListener("change",e=>{if(e.target.name!=="file"||!e.target.form||e.target.form.dataset.f!=="carnet"||!e.target.files[0])return;
-  shrink(e.target.files[0]).then(d=>{CNE.img=d;renderCrew()}).catch(()=>toast("Photo illisible"))});
+  /* le numéro écarte la réponse d'une photo remplacée ou abandonnée entre-temps */
+  const file=e.target.files[0],n=++CNS;e.target.value="";CNE.img="";CNP="wait";renderCrew();
+  shrink(file).then(d=>{if(n!==CNS)return;CNE.img=d;CNP="";renderCrew()}).catch(err=>{console.warn(err);if(n!==CNS)return;CNP="err";renderCrew()})});
 $("crewP").addEventListener("submit",e=>{if(e.target.dataset.f!=="carnet")return;e.preventDefault();e.stopImmediatePropagation();
   const fd=new FormData(e.target),day=String(fd.get("day")),text=String(fd.get("text")||"").trim(),img=CNE.img;
+  if(CNP)return;
   if(!text&&!img){toast("Ajoute un mot ou une photo");return}
-  const save=()=>{ST.add(ISSK?"carnet":"carnetp",{day,text,img,by:ME,at:now()});CNE={day:"",text:"",img:""};toast(ISSK?"Publié dans le carnet":"Proposé au skipper");renderCrew()};
+  /* un refus immédiat garde le brouillon et n'annonce rien ; ST.onError affiche l'échec */
+  const save=()=>{const n=WFAILS,id=ST.add(ISSK?"carnet":"carnetp",{day,text,img,by:ME,at:now()});if(WFAILS!==n)return;CNF=id;CNE={day:"",text:"",img:""};CNW=false;toast(ISSK?"Publié dans le carnet":"Proposé au skipper");renderCrew()};
   if(ISSK)save();else needMe(save)},true);
-$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-cn]");if(!t)return;const a=t.dataset.cn,id=t.dataset.id;
-  if(a==="pub"&&ISSK){const x=DATA.carnetp.find(y=>y.id===id);if(x){ST.set("carnet",id,{day:x.day,text:x.text,img:x.img,by:x.by,at:x.at});ST.del("carnetp",id)}}
+const cnOpen=a=>{const id=a.dataset.cnid;CNV={c:DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",id};cnView();$("cnV").querySelector(".cnx").focus()};
+$("crewP").addEventListener("keydown",e=>{const a=e.target.closest(".cne");if(a&&e.target===a&&(e.key==="Enter"||e.key===" ")){e.preventDefault();cnOpen(a)}});
+$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-cn]");if(!t){const a=e.target.closest(".cne");if(a)cnOpen(a);return}const a=t.dataset.cn,id=t.dataset.id;
+  if(a==="write"){if(t.getAttribute("aria-expanded")==="true"){CNW=false;CNP="";CNS++;CNE={day:"",text:"",img:""}}else CNW=true;renderCrew();return}
+  if(a==="nophoto"){CNP="";renderCrew()}
+  else if(a==="pub"&&ISSK){const x=DATA.carnetp.find(y=>y.id===id);/* un seul envoi : si le serveur refuse la publication, la proposition reste */
+    if(x){CNF=id;ST.move("carnetp","carnet",id,{day:x.day,text:x.text,img:x.img,by:x.by,at:x.at});renderCrew()}}
   else if(a==="no"&&confirm("Retirer cette proposition ?"))ST.del("carnetp",id);
   else if(a==="del"&&ISSK&&confirm("Retirer du carnet ?"))ST.del("carnet",id)});

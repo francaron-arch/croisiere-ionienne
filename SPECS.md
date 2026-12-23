@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.20.2**
+État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.20.2** · en préparation : **v1.21.0**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -207,7 +207,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - La liste de l'équipage, le prénom de ce téléphone (modifiable), le partage du lien d'invitation, l'installation de l'appli, le journal technique.
 - Une pastille indique si les données sont synchronisées.
-- L'ordre des onglets de l'espace équipage change selon la période : les idées d'abord en préparation, les résas juste avant, les courses pendant, la caisse après.
+- 🧪 v1.21 : l'espace a 4 onglets qui tiennent sur un petit téléphone : Idées (idées, votes), Listes (qui apporte quoi, avitaillement), Groupe (équipage, caisse, résas et infos) et Carnet. Les rubriques sont sur une seconde ligne ; les compteurs d'un onglet additionnent les leurs.
+- L'ordre des onglets et des rubriques change selon la période : les idées d'abord en préparation, les résas juste avant, les courses pendant, le carnet après. L'appli retient la rubrique quittée.
 
 ## Annonces
 
@@ -306,6 +307,16 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ### Carnet de bord (ticket #24)
 - Chaque équipier propose une photo ou un mot pour un jour. Seul le skipper publie (les règles Firebase le font respecter).
+- 🧪 v1.21 : le carnet publié est le même pour l'équipage et le skipper, jour après jour ; seuls les boutons de gestion sont réservés au skipper. Les visiteurs n'y ont pas accès.
+- 🧪 Le formulaire se déplie avec « Écrire » (skipper) ou « Proposer » (équipier). Après l'envoi, l'écran va sur l'ajout.
+- 🧪 Toucher un souvenir l'ouvre en grand, avec des flèches pour feuilleter.
+- 🧪 Publier une proposition se fait en une seule écriture : si le serveur refuse, la proposition reste.
+
+### Photos (carnet et idées)
+🧪 v1.21
+- La photo est réduite à 900 px sur le téléphone avant l'envoi.
+- Le format HEIF (certains téléphones) est lu grâce à un décodeur libre (libheif, licence LGPL) servi avec l'appli, chargé seulement dans ce cas et disponible hors ligne.
+- Pendant la préparation, le bouton d'envoi est bloqué. Si la photo est illisible, un message reste affiché et il faut en choisir une autre ou dire « Continuer sans photo ».
 
 ## Escales proposées et votes (1.20, ticket #28)
 
