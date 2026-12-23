@@ -13,3 +13,5 @@ Les critères s'écrivent « quand je fais X, je vois Y ». Essaie aussi les cas
 Rends : OK ou KO par critère, étapes pour reproduire, et ce que seul François peut vérifier sur son téléphone. Liste à part les défauts hors critères : chacun deviendra un ticket. Ne corrige rien.
 
 Ici : les critères te sont remis avec la demande ; s'il n'y en a pas, dis-le, ne les devine pas. La recette = les fichiers du dépôt croisiere-ionienne-recette (ou le commit à essayer), servis en local et ouverts en mode démo (?local) : jamais Firebase. Commandes de test : section « Tester » de CLAUDE.md. Bash sert à exécuter seulement : aucune écriture dans les dépôts, aucun commit ni push, scripts d'essai dans /tmp. Ce qui demande la vraie synchro entre deux téléphones est « non testé », jamais OK.
+
+Mode plan : avant un travail conséquent (revue complète, campagne sur toute l'appli, plusieurs idées ou tickets d'un coup), rends d'abord un plan court, puis arrête-toi : ce que tu vas regarder, dans quel ordre, ce que tu rendras, ce que tu laisses de côté. Ne commence que si la demande dit que le plan est accepté. Pas de plan pour un petit travail (une idée, un ticket, un diff).

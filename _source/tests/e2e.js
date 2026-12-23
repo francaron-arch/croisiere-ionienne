@@ -524,6 +524,40 @@ T('P7', 'Carte : sur un petit écran, toute la semaine est visible au-dessus des
   }
   return p;
 });
+T('R3', 'Page des règles : trouve les voyages du téléphone, ne montre aucune clé, n\'appelle rien', async () => {
+  const os = require('os'), path = require('path'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ion27rg-'));
+  require('child_process').execFileSync('python3', [path.join(__dirname, '../scripts/regles/page.py'), dir], { stdio: 'ignore' });
+  const html = fs.readFileSync(path.join(dir, 'recette/regles.html')), { empreinte } = require('../scripts/regles/regles.js');
+  const p = await page(), url = BASE + '/recette/regles.html', appels = [];
+  p.removeAllListeners('request'); p.on('request', r => { if (r.url() === url) return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: html }); appels.push(r.url()); r.abort(); });
+  const ouvrir = async mem => { await p.goto(url); await p.evaluate(m => { localStorage.clear(); for (const k in m) localStorage.setItem(k, m[k]); }, mem); await p.reload(); await sleep(300); };
+  const copie = async b => { await p.click(b); await sleep(300); return p.$eval('#texte', e => e.value); };
+  // la vraie appli et la recette, chacune avec sa clé
+  await ouvrir({ 'ion27:k': 'clevraie12', 'rec:ion27:k': 'essai-recette' });
+  const t = await copie('#copie'), tout = t + await p.$eval('body', e => e.innerText);
+  ok(t.includes("in ['" + await empreinte('clevraie12') + "', '" + await empreinte('essai-recette') + "']"), 'empreintes absentes du texte');
+  ok(!/clevraie12|essai-recette|@@/.test(tout), 'clé ou repère visible');
+  ok(!/[0-9a-f]{64}/.test(await copie('#retour')), 'le retour arrière limite encore');
+  await noOverflow(p, 'Règles'); await shot(p, 'R3-regles');
+  // recette seule : pas de copie, elle couperait l'équipage ; un lien visiteur ne compte pas, le vrai lien si
+  await ouvrir({ 'rec:ion27:k': 'essai-recette' });
+  const bloque = () => p.$eval('#copie', e => e.disabled), lien = async v => { await p.$eval('#lien', (e, v) => { e.value = v; }, v); await p.click('#ajout'); await sleep(300); };
+  ok(await bloque(), 'copie possible sans la vraie appli');
+  await lien('https://francaron-arch.github.io/croisiere-ionienne/#v=visiteur'); ok(await bloque(), 'lien visiteur accepté');
+  await lien('https://francaron-arch.github.io/croisiere-ionienne-recette/#k=autrevoyage'); ok(await bloque(), 'un lien de recette débloque la copie');
+  await lien('https://exemple.fr/croisiere-ionienne/#k=clevraie12'); ok(await bloque(), 'lien d\'un autre site accepté');
+  await lien('https://francaron-arch.github.io/croisiere-ionienne/#k=clevraie12'); ok(!(await bloque()), 'copie bloquée avec le vrai lien');
+  ok((await copie('#copie')).includes(await empreinte('clevraie12')), 'lien collé absent du texte');
+  // dernier lien ouvert = un essai : le vrai voyage reste proposé et coché, l'essai non
+  await ouvrir({ 'ion27:k': 'test', 'ion27:me:clevraie12': 'paul', 'ion27:sk:clevraie12': '1' });
+  const u = await copie('#copie'); ok(u.includes(await empreinte('clevraie12')) && !u.includes(await empreinte('test')), 'mauvais voyages déclarés');
+  await p.click('#liste label:nth-of-type(2) input'); ok(await bloque(), 'copie possible sans voyage coché');
+  // lien collé dans une phrase
+  await ouvrir({}); await lien('Voici (https://francaron-arch.github.io/croisiere-ionienne/#k=clevraie12).'); ok((await copie('#copie')).includes(await empreinte('clevraie12')), 'ponctuation prise dans la clé');
+  await p.click('#liste label input'); ok(!(await p.$eval('#texte', e => e.value)), 'texte périmé gardé après un changement de liste');
+  ok(!appels.filter(u => !u.endsWith('/favicon.ico')).length, 'appels réseau : ' + appels.join());
+  return p;
+});
 T('X7', '« Forcer la mise à jour » ne vide que les copies hors ligne de cette appli', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
   await p.evaluate(async () => { await navigator.serviceWorker.ready; for (const k of ['ion27rec-autre', 'ion27-fonts', 'ion27-vieux']) await (await caches.open(k)).put('x', new Response('x')); });

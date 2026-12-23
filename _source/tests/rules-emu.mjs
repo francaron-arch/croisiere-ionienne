@@ -6,16 +6,18 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, connectFirestoreEmulator, collection, doc, setDoc, getDoc, getDocs, deleteDoc } from 'firebase/firestore';
-import { getAuth, signInAnonymously, connectAuthEmulator } from 'firebase/auth';
+import { getAuth, signInAnonymously, connectAuthEmulator, GoogleAuthProvider, linkWithCredential } from 'firebase/auth';
+import { modele, poser, declarer, toutOuvrir } from './regles-emu.mjs';
 
 const K = 'voyage-regles-' + Date.now(), CODE = 'codeskipper-test', base = 'trips/' + K;
+await declarer(K);
 let n = 0;
 async function device(signIn = true) {
   const app = initializeApp({ apiKey: 'fake-api-key', projectId: 'demo-ion27' }, 'r' + (n++));
   const db = getFirestore(app), auth = getAuth(app);
   connectFirestoreEmulator(db, '127.0.0.1', 8085); connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   if (signIn) await signInAnonymously(auth);
-  return { db, get uid() { return auth.currentUser.uid; } };
+  return { db, auth, get uid() { return auth.currentUser.uid; } };
 }
 const denied = (p, what) => assert.rejects(p, /permission|PERMISSION/, what + ' aurait dû être refusé');
 const at = (x, p) => doc(x.db, p);
@@ -53,3 +55,37 @@ await denied(setDoc(at(out, base + '/bring/b2'), { t: 'x' }), 'écriture sans co
 // Le skipper coupe son lien visiteur.
 await deleteDoc(at(sk, pub));
 console.log('B4 règles de base et vitrines : OK');
+
+/* B5 : on n'écrit que dans les voyages déclarés (empreinte de la clé). */
+await assert.rejects(poser(modele), /refusées/, 'le modèle non rempli doit être refusé : collé par erreur, il ne change rien');
+// un inconnu invente un voyage : aucune des portes d'entrée ne s'ouvre, même avec un compte Google
+const X = 'invente-' + Date.now(), inc = await device();
+await linkWithCredential(inc.auth.currentUser, GoogleAuthProvider.credential(JSON.stringify({ sub: 'g-inconnu', email: 'inconnu@example.com', email_verified: true })));
+await inc.auth.currentUser.getIdToken(true);
+for (const k of [X, 'rec_' + X, 'rec_essai-' + X, K + 'x', K.toUpperCase(), 'rec_rec_' + K]) {
+  const t = 'trips/' + k;
+  await denied(setDoc(at(inc, t + '/bring/b1'), { t: 'x' }), 'liste dans ' + k);
+  await denied(setDoc(at(inc, t + '/nimporte/quoi'), { t: 'x' }), 'dossier inventé dans ' + k);
+  await denied(setDoc(at(inc, t + '/meta/skkey'), { code: CODE }), 'code skipper dans ' + k);
+  await denied(setDoc(at(inc, t + '/meta/owner'), { uid: inc.uid }), 'propriétaire de ' + k);
+  await denied(setDoc(at(inc, t + '/skdev/' + inc.uid), { code: CODE }), 'appareil skipper dans ' + k);
+}
+await denied(setDoc(at(inc, 'skippers/' + inc.uid), { k: X }), 'fiche skipper d’un voyage inventé');
+await denied(setDoc(at(inc, 'pub/x'), { kh: createHash('sha256').update(X).digest('hex') }), 'vitrine d’un voyage inventé');
+// le voyage déclaré et sa recette acceptent l'équipage : ajouter, modifier, supprimer, remettre
+for (const b of [base, 'trips/rec_' + K]) {
+  const d = at(eq, b + '/shop/s1');
+  await setDoc(d, { t: 'Eau', at: 1 }); await setDoc(d, { t: 'Eau x2' }, { merge: true }); await deleteDoc(d); await setDoc(d, { t: 'Eau', at: 2 });
+}
+// voyage retiré de la liste : il reste lisible, personne n'y écrit plus, pas même son skipper
+await declarer(X);
+assert.ok((await getDoc(at(eq, base + '/shop/s1'))).exists(), 'voyage non déclaré illisible');
+await denied(setDoc(at(eq, base + '/shop/s2'), { t: 'x' }), 'équipier dans un voyage non déclaré');
+await denied(setDoc(at(sk, base + '/news/n1'), { t: 'x' }), 'skipper dans un voyage non déclaré');
+await denied(setDoc(at(sk, pub), { kh, at: 3 }), 'vitrine d’un voyage non déclaré');
+await setDoc(at(inc, 'trips/' + X + '/bring/b1'), { t: 'x' });
+// retour arrière : tout remarche comme avant, sans ouvrir ce qui était déjà fermé
+await toutOuvrir();
+await setDoc(at(eq, base + '/shop/s2'), { t: 'x' }); await setDoc(at(sk, base + '/news/n1'), { t: 'x' });
+await denied(setDoc(at(eq, base + '/news/n2'), { t: 'x' }), 'annonce par un équipier après retour arrière');
+console.log('B5 voyages déclarés : OK');

@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, connectFirestoreEmulator, doc, setDoc, deleteDoc, getDocs, collection } from 'firebase/firestore';
 import { getAuth, signInAnonymously, connectAuthEmulator } from 'firebase/auth';
+import { declarer } from './regles-emu.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), B = join(here, '..', 'backup');
 const KEY = 'testvoyage123', CODE = 'codeskipper-test';
@@ -22,6 +23,7 @@ const env = { ...process.env, GCLOUD_PROJECT: 'demo-ion27' };
 const app = initializeApp({ apiKey: 'fake-api-key', projectId: 'demo-ion27' }, 'seed'), db = getFirestore(app), auth = getAuth(app);
 connectFirestoreEmulator(db, '127.0.0.1', 8085); connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 await signInAnonymously(auth);
+await declarer(KEY);
 const base = 'trips/' + KEY, uid = auth.currentUser.uid;
 await setDoc(doc(db, base + '/meta/skkey'), { code: CODE });
 await setDoc(doc(db, base + '/skdev/' + uid), { code: CODE });

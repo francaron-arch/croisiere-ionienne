@@ -255,3 +255,31 @@ test('U34 « à retirer » : compté à part du 👍, équipiers partis ignorés
   assert.deepEqual(plain(C.outWho(L, 'atokos', ['lea', 'paul'])), ['lea']);
   assert.deepEqual(plain(C.outWho(L, 'kioni', ['lea'])), []);
 });
+
+/* ---------- règles Firestore à coller (_source/scripts/regles/regles.js) ---------- */
+const RG = require('../scripts/regles/regles.js');
+const MODELE = fs.readFileSync(path.join(__dirname, '..', '..', 'firestore.rules'), 'utf8');
+test('U41 règles : invitation lue dans un texte collé, empreinte identique pour la vraie appli et la recette', async () => {
+  const A = 'https://francaron-arch.github.io/croisiere-ionienne/', L = t => { const l = RG.lireLien(t); return l && l.cle + (l.rec ? ' rec' : ''); };
+  // la ponctuation collée au lien donnait une fausse clé, donc un équipage coupé
+  for (const t of ['#k=abc-12', '#k=abc-12&s=zz', '#s=zz&k=abc-12', '#k=abc-12.', '#k=abc-12)', '#k=abc-12-', '#k=abc-12_', '#k=abc-12*).', '#k=abc-12 à bientôt', 'index.html#k=abc-12\n']) assert.equal(L('Viens (recette aussi) : ' + A + t), 'abc-12', t);
+  assert.equal(L('https://francaron-arch.github.io/croisiere-ionienne-recette/#k=essai-z'), 'essai-z rec');
+  for (const t of ['', null, '#k=abc', 'https://autre.fr/#k=abc', A + '#v=abc', A + '#v=abc&k=abcd', 'https://exemple.fr/croisiere-ionienne/#k=abc', 'https://francaron-arch.github.io.mal.fr/croisiere-ionienne/#k=abc', A + '#k=', A + '#k=ab%20c', A + '#k=abcé', A + '?local#k=test']) assert.equal(L(t), null, String(t));
+  // valeur de référence calculée par une autre bibliothèque
+  const ref = require('crypto').createHash('sha256').update('clé-é').digest('hex');
+  assert.equal(await RG.empreinte('clé-é'), ref); assert.equal(await RG.empreinte('rec_clé-é'), ref);
+});
+test('U42 règles : texte à coller complet, sans repère ni doublon ; liste vide ou empreinte abîmée refusée', async () => {
+  const a = await RG.empreinte('a'), b = await RG.empreinte('b'), t = RG.remplir(MODELE, [a, b, a]);
+  assert.ok(t.includes("in ['" + a + "', '" + b + "'];")); assert.ok(!/@@|MODÈLE/.test(t));
+  for (const L of [[], [''], [a.toUpperCase()], [a.slice(1)], [a, "x'] || true"]]) assert.throws(() => RG.remplir(MODELE, L));
+  const o = RG.ouvrir(MODELE);
+  assert.ok(!/@@|MODÈLE|hashing\.sha256\(k/.test(o)); assert.equal(o.split('return true;').length, 2);
+  assert.throws(() => RG.remplir('autre', [a])); assert.throws(() => RG.ouvrir('autre'));
+});
+test('U43 règles : tous les voyages du téléphone listés, le dernier ouvert repéré, clés d\'essai signalées', () => {
+  const L = RG.voyagesConnus({ 'ion27:k': 'test', 'ion27:me:vraievraie1': 'paul', 'ion27:sk:vraievraie1': '1', 'ion27:s:vraievraie1': 'x', 'ion27:me:null': 'x', 'ion27:sac': '[]', 'rec:ion27:k': 'essai-abcdefgh' });
+  assert.deepEqual(L.map(v => [v.cle, v.rec, v.actuel, v.moi, v.skipper, v.courte]), [
+    ['test', false, true, '', false, true], ['vraievraie1', false, false, 'paul', true, false], ['essai-abcdefgh', true, true, '', false, false]]);
+  assert.deepEqual(RG.voyagesConnus({}), []);
+});

@@ -31,11 +31,11 @@ Une copie d'essai, avec ses propres données, est publiée dans le dépôt `croi
 | `sw.js` | service worker : fonctionnement hors ligne |
 | `_source/tests/` | tests unitaires (`unit.js`), tests de bout en bout (`e2e.js`) et catalogue (`TESTS.md`) |
 | `_source/plans/` | plans des évolutions |
-| `firestore.rules` | règles de sécurité à coller dans la console Firebase |
+| `firestore.rules` | modèle des règles de sécurité (à remplir, voir plus bas) |
 
 ## Règles de sécurité
 
-Console Firebase › Firestore Database › Règles › coller le contenu de `firestore.rules` › Publier.
+`firestore.rules` est un modèle : on n'écrit que dans les voyages déclarés, par l'empreinte de leur clé. `python3 _source/scripts/regles/page.py <dossier>` fabrique une page qui prépare le texte complet sur le téléphone du skipper. Puis : console Firebase › Firestore Database › Règles › tout remplacer › Publier.
 
 Les données de l'équipage sont rangées sous `trips/<clé du lien d'invitation>` : sans le lien, on ne peut ni les lire ni les lister. Seuls les appareils activés avec le lien skipper peuvent modifier le programme.
 
