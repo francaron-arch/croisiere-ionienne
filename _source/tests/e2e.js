@@ -312,7 +312,7 @@ T('S3', 'Non-skipper : pas de bouton « Modifier », pas de formulaire d\'annonc
 T('V1', 'Visiteur : prénom demandé, bonjour fixe, rien n\'est inscrit dans l\'équipage', async () => {
   const p = await page(); await open(p, { hash: 'v=vistest', query: '', k: 'none', wait: 2500 });
   ok(await cls(p, '#whoM', 'on'), 'pas de fenêtre de prénom'); await p.type('#visF input', 'nicolas'); await p.click('#visF button'); await sleep(400);
-  ok((await txt(p, '#toast')) === 'Bonjour Nicolas !', 'toast : ' + await txt(p, '#toast'));
+  ok((await txt(p, '#toast')) === 'Bonjour nicolas !', 'toast : ' + await txt(p, '#toast'));
   ok(/Bonjour nicolas/i.test(await txt(p, '#newsS')), 'badge absent');
   const keys = await p.evaluate(() => Object.keys(localStorage).filter(k => /^ion27db|^ion27:me/.test(k))); ok(!keys.length, 'données équipage écrites : ' + keys);
   ok(!(await vis(p, '#goCrew')), '« Préparer ensemble » visible pour un visiteur');

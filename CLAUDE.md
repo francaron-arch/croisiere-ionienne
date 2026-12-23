@@ -20,7 +20,7 @@ python3 _source/scripts/build_repo.py          # index.html + sw.js
 python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 ```
 
-`--fb` demande `firebase@11.10.0` et `esbuild` installés via npm dans le dossier `$BUILD` (par défaut `/home/user/build`). `--recette=DOSSIER` construit la version recette. La version affichée (accueil, onglet Équipage, journal) est `v<numéro> · <date heure de Paris>`, par exemple `v1.6.0 · 21/12 00:52`. Le numéro est dans `_source/VERSION`. Avant chaque push, l'augmenter :
+`--fb` demande `firebase@11.10.0` et `esbuild` installés via npm dans le dossier `$BUILD` (par défaut `/home/user/build`). `--recette=DOSSIER` construit la version recette. La version affichée (accueil, onglet Équipage, journal) est `v<numéro> · <date heure de Paris>`, par exemple `v1.6.0 · 21/12 00:52`. Le numéro est dans `_source/VERSION`. Avant d'envoyer un changement **de l'appli**, l'augmenter (un changement de sauvegarde, de tests, de doc ou de contrôles ne change ni la version ni `index.html` : ne pas reconstruire) :
 - **correctif** (bug, texte, réglage) : dernier chiffre, 1.6.0 → 1.6.1 ;
 - **nouvelle fonction** : chiffre du milieu, 1.6.1 → 1.7.0 ;
 - **refonte majeure** : premier chiffre, 1.7.0 → 2.0.0.
@@ -64,7 +64,7 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 GitHub Pages publie la branche `main` (réglage inchangeable d'ici). **On ne pousse jamais directement sur `main`** (le hook le bloque) :
 - **Production** : `git push origin HEAD:livraison`. GitHub Actions lance le contrôle de doc, les tests unitaires et de bout en bout ; s'ils passent, il fusionne `livraison` dans `main`, qui est publié. S'ils échouent, rien n'est publié : corriger et repousser.
 - **Recette** : `git push -f origin HEAD:recette`. GitHub construit la version recette (`build_repo.py --recette=…`) et la publie dans le dossier `recette/` de `main`, à l'adresse `…/croisiere-ionienne/recette/`. Les tests tournent pour information sans bloquer. Le dossier `recette/` de `main` est généré : ne pas le modifier à la main.
-- **Flux** : évolution → recette → feu vert de François → livraison. Petit correctif → livraison directement.
+- **Règle de François (23/12/2026) : rien ne change dans la vraie appli sans qu'il le demande, petites corrections comprises.** Flux : tout changement de l'appli → recette → il demande la mise en production → écrire le numéro de version dans `_source/PROD_OK` → `livraison`. Ne jamais écrire `PROD_OK` sans sa demande pour cette version. La chaîne bloque les fichiers de l'appli sinon (voir `checks.yml`). Doc, tests et sauvegarde passent par `livraison` sans accord.
 - Après `livraison`, `main` contient un commit de fusion du robot : faire `git pull --rebase origin main` avant de repartir.
 - La recette se reconnaît (bandeau orange, nom « Recette »), a ses données sous `trips/rec_<clé>` dans Firebase, son localStorage préfixé `rec:`, son service worker et ses caches (`ion27rec-`), son manifeste et son icône orange « RECETTE » (`_source/icons-recette/`). Elle ne publie pas la vitrine visiteur.
 - Le service worker reprend la nouvelle version à la réouverture de l'appli.

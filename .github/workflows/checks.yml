@@ -1,6 +1,7 @@
 # Livraison et recette.
 # - Branche « livraison » : contrôle de la doc, tests unitaires et de bout en bout ; si tout est
-#   vert, fusion dans main, que GitHub Pages publie (production). Sinon rien n'est publié.
+#   vert, fusion dans main. Les fichiers de l'appli n'y passent qu'avec _source/PROD_OK (accord
+#   de François pour cette version) ; la doc, les tests et la sauvegarde passent sans.
 # - Branche « recette » : construction de la version recette, publiée dans le dossier recette/
 #   de main (…/croisiere-ionienne/recette/). Les tests tournent pour information, sans bloquer.
 # - main : on n'y pousse plus directement (hook Claude Code) ; contrôle conservé par sécurité.
@@ -57,7 +58,17 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for i in 1 2 3; do
             git fetch -q origin main livraison && git reset -q --hard origin/main
-            git merge --no-edit -m "Mise en ligne de ${GITHUB_SHA::7} (tests au vert)" origin/livraison
+            # VERROU : l'appli publiée ne change que si François l'a demandé. Ses fichiers ne
+            # passent que si _source/PROD_OK (dans le commit testé) porte la nouvelle version.
+            APP="index.html fb.js sw.js config.js manifest.webmanifest icons photos"
+            if ! git diff --quiet origin/main...$GITHUB_SHA -- $APP; then
+              V=$(git show $GITHUB_SHA:_source/VERSION); OK=$(git show $GITHUB_SHA:_source/PROD_OK 2>/dev/null || true)
+              if [ "$V" != "$OK" ] || [ "$V" = "$(git show origin/main:_source/VERSION)" ]; then
+                echo "::warning::Pas de mise en ligne : l'appli change sans accord (_source/PROD_OK) pour la version $V."; exit 0
+              fi
+            fi
+            # on fusionne le commit qui vient d'être testé, pas ce qui a pu arriver depuis sur livraison
+            git merge --no-edit -m "Mise en ligne de ${GITHUB_SHA::7} (tests au vert)" $GITHUB_SHA
             git push origin HEAD:main && exit 0
             sleep 5
           done
