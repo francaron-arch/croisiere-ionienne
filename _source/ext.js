@@ -846,7 +846,7 @@ function envyBlock(o){if(!TK||VIS)return"";const who=envyWho(DATA.envies,o.id,cr
   return'<div class="envy" id="envyB"><button class="btn sm'+(mine?"":" s")+'" data-envy="'+esc(o.id)+'" aria-pressed="'+mine+'">👍 Ça me tente'+(who.length?' · '+who.length:'')+'</button>'+(who.length?'<span>'+esc(who.map(mName).join(", "))+'</span>':'')+'</div>'}
 /* pastille sur les cartes du programme */
 function envyTag(id){if(!TK||VIS)return"";const n=envyWho(DATA.envies,id,crewIds()).length;return n?'<span class="envyT">👍 '+n+'</span>':''}
-function toggleEnvy(id){needMe(()=>{const cur=(DATA.envies.find(d=>d.id===ME)||{}).s||[];ST.set("envies",ME,{s:cur.includes(id)?cur.filter(x=>x!==id):cur.concat(id)})})}
+function toggleEnvy(id){needMe(()=>{const cur=(DATA.envies.find(d=>d.id===ME)||{}).s||[];ST.set("envies",ME,{s:cur.includes(id)?cur.filter(x=>x!==id):cur.concat(id)},true)})}
 /* on ne redessine que ce qui montre les 👍, pour ne pas faire sauter la fiche ou la liste */
 function envyRefresh(){const b=$("envyB");if(b&&S.sheetId&&BY[S.sheetId])b.outerHTML=envyBlock(BY[S.sheetId]);
   [...cardsEl.children].forEach((el,i)=>{const it=S.list[i];if(!it||it.k!=="st")return;const t=el.querySelector(".envyT");if(t)t.remove();const im=el.querySelector(".im");if(im)im.insertAdjacentHTML("beforeend",envyTag(it.id))})}
