@@ -1,0 +1,140 @@
+//~ Phases du voyage, idées du voyage, accueil et installation.
+/* =====================================================================
+   Phases du voyage et idées de l'équipage
+   ===================================================================== */
+const DEP=new Date(2027,7,21,14,15).getTime(),END=new Date(2027,7,28,21,0).getTime();
+/* Phase du voyage selon la date (ou ?phase=prep|soon|trip|after pour tester) : change l'ordre des onglets et les boutons de l'accueil. */
+function PHASE(){const t=Date.now(),q=new URLSearchParams(location.search).get("phase");if(q)return q;return t<DEP-10*864e5?"prep":t<DEP?"soon":t<END?"trip":"after"}
+function tabOrder(){const p=PHASE();return p==="prep"?["ideas","polls","docs","bring","crew","jeu"]:p==="soon"?["docs","bring","polls","ideas","crew","jeu"]:p==="trip"?["docs","polls","ideas","bring","crew","jeu"]:["docs","ideas","polls","bring","crew","jeu"]}
+IC.fork="M7 3v7M4.5 3v4a2.5 2.5 0 0 0 5 0V3M7 10v11M17 3c-2.2 0-3.5 2.3-3.5 5.5V13H17v8M17 3v18";
+TY.resto={l:"Resto & bar",i:"fork"};
+const ICAT={mouillage:["⚓","Mouillage","nuit"],plage:["🏖️","Plage, bain","bain"],resto:["🍽️","Resto","resto"],bar:["🍹","Bar, apéro","resto"],rando:["🥾","Balade, rando","rando"],visite:["🏛️","À visiter","visite"],autre:["✨","Autre","visite"]};
+const PINK="#e0457b";
+function ideaMk(toS,inV,boxes,place,lab,ppn){const out=[];if(S.placing||(ppn<7&&S.flt!=="idea"))return out;
+  /* « Propositions » coupé = seulement le programme validé : les simples idées partent aussi (sinon celle qu'on vient
+     d'ajouter reste là). Sauf si on filtre exprès sur les idées, ou sans bouton (visiteur, hors voyage). */
+  if(!PROPS&&TK&&!VIS&&S.flt!=="idea")return out;
+  DATA.ideas.forEach(i=>{if(i.la==null||ideaInProg(i,PROG)||i.stop)return;const p=toS(i.la,i.lo);if(!inV(p))return;const sel=S.sel==="idea:"+i.id,b={x:p[0]-10,y:p[1]-10,w:20,h:20};
+    if(!sel&&ppn<30&&boxes.some(q=>hit(q,b)))return;boxes.push(b);const r=sel?12:9.5,em=(ICAT[i.cat]||ICAT.autre)[0];
+    out.push('<g class="mk" data-id="idea:'+i.id+'" tabindex="0" role="button" aria-label="'+esc("Idée : "+i.t)+'"><circle class="hc" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+9)+'"/>'+(sel?'<circle class="pulse" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+7)+'" style="stroke:'+PINK+'"/>':'')+'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" style="fill:'+PINK+';stroke:#fff;stroke-width:2"/><text x="'+p[0]+'" y="'+(p[1]+.5)+'" font-size="'+(r*1.05)+'" text-anchor="middle" dominant-baseline="central" stroke-width="0">'+em+'</text></g>');
+    if(ppn>26||sel){const t=i.t.length>28?i.t.slice(0,27)+"…":i.t,bb=place(p[0],p[1],t,11.5,r,sel,700);if(bb)lab.push('<text x="'+bb.x+'" y="'+(bb.y+bb.h/2)+'" dominant-baseline="central" font-size="11.5" font-weight="700" stroke-width="3" style="fill:light-dark(#b02a5c,#f58bb0)">'+esc(t)+'</text>')}});
+  return out}
+const likeN=i=>Object.keys(i.likes||{}).filter(k=>i.likes[k]).length;
+const likeWho=i=>Object.keys(i.likes||{}).filter(k=>i.likes[k]).map(mName).join(", ");
+function ideaNear(i){if(i.near&&BY[i.near])return BY[i.near].short;let best=null,bd=1e9;STOPS.forEach(s=>{const d=hav([s.la,s.lo],[i.la,i.lo]);if(d<bd){bd=d;best=s}});return best&&bd<4?best.short:""}
+function tIdeas(){const L=DATA.ideas.slice().sort((a,b)=>(ideaInProg(a,PROG)-ideaInProg(b,PROG))||(likeN(b)-likeN(a))||(b.at||0)-(a.at||0));
+  let h='<h2>Les idées de l\'équipage</h2><p class="hint2">Un mouillage, une plage, un resto, une balade… Propose, et 👍 ce qui te tente : le skipper ajoute au programme les idées qui plaisent.</p><div class="pa" style="margin:0 0 14px"><button class="btn" data-a="newIdea">＋ Proposer une idée</button><button class="btn s" data-a="ideaMap">💡 Placer sur la carte</button><button class="btn s" data-a="newStop">⚓ Proposer une escale</button></div>';
+  h+=L.length?'<ul class="lst">'+L.map(i=>{const c=ICAT[i.cat]||ICAT.autre,n=likeN(i),mine=ME&&i.likes&&i.likes[ME],near=ideaNear(i);
+    const P=isProp(i);
+    return'<li><button class="ib2" data-a="showIdea" data-id="'+i.id+'" aria-label="Voir l\'idée">'+c[0]+'</button><div class="tx" data-a="showIdea" data-id="'+i.id+'"><b>'+esc(i.t)+(ideaInProg(i,PROG)?' <span class="tagok">au programme ✓</span>':'')+'</b><span>'+esc([P?"Escale proposée : "+STOPL[i.stop]:c[1],near?"près de "+near:"",P&&i.day?DAY[i.day].d:"",i.by?"par "+mName(i.by):""].filter(Boolean).join(" · "))+'</span></div>'+voteHtml(n,nopeN(i),mine,!!ME&&!!i.nons[ME],'data-a="like" data-id="'+i.id+'"','data-a="nope" data-id="'+i.id+'"',true)+'</li>'}).join("")+'</ul>':'<div class="empty">Aucune idée pour l\'instant. Lance-toi !</div>';
+  return h+outList()}
+function ideasHere(o){if(!TK||isAct(o))return"";const L=DATA.ideas.filter(i=>!ideaInProg(i,PROG)&&(i.near===o.id||(!i.near&&i.la!=null&&hav([o.la,o.lo],[i.la,i.lo])<1.2)));
+  return'<h3 class="sec">Idées de l\'équipage ici</h3>'+(L.length?'<div class="todo">'+L.map(i=>{const c=ICAT[i.cat]||ICAT.autre;return'<button data-a="showIdea" data-id="'+i.id+'"><span class="k" style="background:'+PINK+'">'+c[0]+'</span><div><b>'+esc(i.t)+'</b><span>'+esc(c[1])+(likeN(i)?' · 👍 '+likeN(i):'')+(nopeN(i)?' · 👎 '+nopeN(i):'')+(i.by?' · par '+esc(mName(i.by)):'')+'</span></div></button>'}).join("")+'</div>':'')+'<div class="pa" style="margin:0 0 14px"><button class="btn s sm" data-a="newIdea" data-near="'+o.id+'">＋ Proposer un resto, une plage, une balade près d\'ici</button></div>'}
+let IDR=null;
+function openIdea(id){const i=DATA.ideas.find(x=>x.id===id);if(!i)return;S.sheetId=null;S.editing=false;EDR=null;DED=null;IDR=null;
+  const c=ICAT[i.cat]||ICAT.autre,n=likeN(i),mine=ME&&i.likes&&i.likes[ME],can=ISSK||i.by===ME,near=ideaNear(i);
+  let h='<div style="--c:'+PINK+'"><figure class="hero2">'+(i.img&&okImg(i.img)?'<img src="'+esc(i.img)+'" alt="">'+(i.imgc?'<figcaption>Photo : '+esc(i.imgc)+'</figcaption>':''):'<div class="im" style="position:absolute;inset:0;background:linear-gradient(140deg,#f07aa3,#8c1f4b)"><div class="noph" style="font-size:64px">'+c[0]+'</div></div>')+'</figure><div class="sb">';
+  h+='<div class="badges"><span class="bdg c" style="background:'+PINK+';color:#fff">'+(isProp(i)?"🗳 Escale proposée · "+esc(STOPL[i.stop]):"💡 Idée · "+esc(c[1]))+'</span>'+(isProp(i)&&i.day?'<span class="bdg">'+esc(DAY[i.day].D)+'</span>':'')+(ideaInProg(i,PROG)?'<span class="bdg">Au programme ✓</span>':'')+'</div><h2 id="shT">'+esc(i.t)+'</h2><p class="lead">'+esc([near?"Près de "+near:"",i.by?"proposé par "+mName(i.by):""].filter(Boolean).join(", "))+'</p>'+(i.note?'<p>'+esc(i.note)+'</p>':'');
+  if(i.url&&/^https:\/\//.test(i.url))h+='<p><a href="'+esc(i.url)+'" target="_blank" rel="noopener">Voir le lien ↗</a></p>';
+  h+='<div class="envy">'+voteHtml(n,nopeN(i),mine,!!ME&&!!i.nons[ME],'data-a="like" data-id="'+i.id+'"','data-a="nope" data-id="'+i.id+'"')+'</div>'+(n?'<p class="hint2">👍 '+esc(likeWho(i))+'</p>':'')+(nopeN(i)?'<p class="hint2">👎 '+esc(Object.keys(i.nons).filter(k=>i.nons[k]).map(mName).join(", "))+'</p>':'');
+  if(isProp(i))h+='<div class="note">À vérifier avant d\'y aller : fond et tenue, abri du vent, profondeur (1,21 m de tirant d\'eau) et place pour 6,79 m de large.</div>';
+  if(ISSK&&isProp(i))h+=retainPanel(i);
+  else if(ISSK&&!ideaInProg(i,PROG))h+='<div class="skbar"><button class="btn sm" data-a="ideaProg" data-id="'+i.id+'">＋ Ajouter au programme</button></div>';
+  if(can)h+='<div class="pa" style="margin:0 0 14px"><button class="btn s sm" data-a="editIdea" data-id="'+i.id+'">Modifier</button><button class="btn d sm" data-a="delIdea" data-id="'+i.id+'">Supprimer</button></div>';
+  if(i.la!=null)h+=miniMap({id:"_idea",la:i.la,lo:i.lo,span:3,type:"bain",day:"dim"}).replace("</svg>",'<circle cx="200" cy="115" r="11" style="fill:'+PINK+';stroke:#fff;stroke-width:2.5"/></svg>');
+  $("shB").innerHTML=h+'</div></div>';closeCrew();$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0;
+  if(i.la!=null){S.sel="idea:"+i.id;S.touched=false;goV(centerOn(i.la,i.lo,Math.max(5,Math.min(9,S.vb?S.vb.w:9))))}}
+function ideaForm(d){S.editing=true;IDR=d;const nearSel=STOPS.slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
+  let h='<div class="edh"><h2>'+(d.id?"Modifier":"Proposer")+(d.stop?" une escale":" une idée")+'</h2><p>'+(d.stop?"Tout l\'équipage la verra sur la carte et votera. Le skipper décide.":"Tout l\'équipage la verra sur la carte et pourra la soutenir.")+'</p></div><div class="edb"><form class="frm" id="ideaF">';
+  h+='<label>Quoi<input name="t" maxlength="70" required value="'+esc(d.t||"")+'" placeholder="Ex. Taverne Spavento, à Kioni"></label>';
+  h+='<label>Type d\'escale</label><div class="tg2">'+[["","Juste une idée"]].concat(Object.entries(STOPL)).map(([k,l])=>'<label><input type="radio" name="stop" value="'+k+'"'+((d.stop||"")===k?" checked":"")+'>'+esc(l)+'</label>').join("")+'</div>';
+  h+='<label>Quel jour, si c\'est une escale<select name="day"><option value="">Peu importe</option>'+PDAYS.map(k=>'<option value="'+k+'"'+(d.day===k?" selected":"")+'>'+esc(DAY[k].D)+'</option>').join("")+'</select></label>';
+  h+='<label>Genre</label><div class="tg2">'+Object.keys(ICAT).map(k=>'<label><input type="radio" name="cat" value="'+k+'"'+((d.cat||"resto")===k?" checked":"")+'>'+ICAT[k][0]+' '+ICAT[k][1]+'</label>').join("")+'</div>';
+  h+='<label>Pourquoi ça vaut le coup<textarea name="note" rows="3" maxlength="400" placeholder="Ce qu\'on en dit, le plat à prendre, l\'heure idéale…">'+esc(d.note||"")+'</textarea></label>';
+  h+='<label>Lien (site, Google Maps, avis…)<input name="url" inputmode="url" value="'+esc(d.url||"")+'" placeholder="https://…"></label>';
+  h+='<label>Photo (facultatif)</label><div class="phb"><input type="hidden" name="img" value="'+esc(d.img||"")+'"><input type="hidden" name="imgc" value="'+esc(d.imgc||"")+'"><div id="phPrev">'+phPrev(d.img,d.imgc)+'</div><div class="pa" style="margin-top:6px"><button type="button" class="btn s sm" data-ph="near">🖼️ Photos du coin</button><label class="btn s sm phup">📷 Ma photo<input type="file" accept="image/*" id="phFile" hidden></label>'+(d.img?'<button type="button" class="btn d sm" data-ph="none">Retirer</button>':'')+'</div><div id="phPick"></div></div>';
+  h+='<label>Près de quelle escale<select name="near"><option value="">—</option>'+nearSel.map(s=>'<option value="'+s.id+'"'+(d.near===s.id?" selected":"")+'>'+esc(s.short)+'</option>').join("")+'</select></label>';
+  h+='<div class="note" style="margin:0">'+(d.la!=null?'Position choisie sur la carte ✓':'Sans position précise, l\'idée sera placée à côté de l\'escale choisie.')+' <button type="button" class="btn s sm" data-a="ideaPlace" style="margin-left:6px">'+(d.la!=null?"Déplacer":"Placer sur la carte")+'</button></div>';
+  h+='<div class="acts"><button type="button" class="btn s" data-a="ideaCancel">Annuler</button><button class="btn">'+(d.id?"Enregistrer":"Proposer")+'</button></div></form></div>';
+  closeCrew();$("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0}
+function readIdea(){const f=$("ideaF"),fd=new FormData(f);return{...IDR,t:String(fd.get("t")||"").trim(),cat:fd.get("cat")||"autre",note:String(fd.get("note")||"").trim(),url:String(fd.get("url")||"").trim(),img:String(fd.get("img")||"").trim(),imgc:String(fd.get("imgc")||"").trim(),near:fd.get("near")||"",stop:fd.get("stop")||"",day:fd.get("day")||""}}
+
+function saveIdea(){const d=readIdea();if(!d.t){toast("Donne un nom à ton idée");return}
+  if(d.url&&!/^https:\/\//.test(d.url))d.url="https://"+d.url.replace(/^https?:\/\//,"");if(d.img&&!okImg(d.img)){d.img="";d.imgc=""}
+  if(d.stop&&d.la==null){toast("Pour une escale, place-la précisément sur la carte");return}
+  if(d.la==null){const s=BY[d.near];if(!s){toast("Choisis une escale ou place l'idée sur la carte");return}d.la=+(s.la+0.003).toFixed(5);d.lo=+(s.lo+0.004).toFixed(5)}
+  if(d.id&&!DATA.ideas.some(x=>x.id===d.id)){toast("Cette idée vient d'être écartée");return}
+  needMe(()=>{const data={t:d.t,cat:d.cat,note:d.note,url:d.url,img:d.img,imgc:d.img?d.imgc||"":"",near:d.near,la:d.la,lo:d.lo,stop:d.stop,day:d.stop?d.day:""};
+    /* journal : le type et le jour seulement, jamais le texte ni le prénom */
+    if(window.DBG)DBG.log(d.id?"idée modifiée":"idée ajoutée","type:"+(d.stop||"simple idée"),"jour:"+(data.day||"-"));
+    if(d.id)ST.set("ideas",d.id,data,true);else{data.by=ME;data.at=now();data.likes={[ME]:true};d.id=ST.add("ideas",data)}
+    IDR=null;S.editing=false;toast(d.stop?"Merci ! À l'équipage de voter":"Merci ! L'idée est partagée");const id=d.id;setTimeout(()=>openIdea(id),150)})}
+function startIdeaPlacing(d){startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;ideaForm(d)})}
+function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
+  if(a==="newIdea"){needMe(()=>ideaForm({near:t.dataset.near||""}));return true}
+  if(a==="ideaMap"){needMe(()=>{closeCrew();startIdeaPlacing({})});return true}
+  if(a==="showIdea"){openIdea(id);return true}
+  if(a==="showStop"){closeCrew();openSheet(id);return true}
+  if(a==="restore"){restoreStop(id);return true}
+  if(a==="retain"){retainIdea(id);return true}
+  if(a==="newStop"){needMe(()=>ideaForm({stop:"nuit",cat:"mouillage"}));return true}
+  if((a==="like"||a==="nope"||a==="editIdea"||a==="ideaProg")&&!DATA.ideas.some(x=>x.id===id)){toast("Cette idée vient d'être écartée");return true}
+  if(a==="like"||a==="nope"){needMe(()=>{const i=DATA.ideas.find(x=>x.id===id),m=a==="like"?"likes":"nons",on=!(i[m]&&i[m][ME]),p={[m+"."+ME]:on};if(on)p[(a==="like"?"nons":"likes")+"."+ME]=false;ST.upd("ideas",id,p);if($("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))setTimeout(()=>openIdea(id),60)});return true}
+  if(a==="editIdea"){const i=DATA.ideas.find(x=>x.id===id);ideaForm({...i});return true}
+  if(a==="delIdea"){if(confirm("Supprimer cette idée ? Elle ira dans « Écartés », d'où tu pourras la remettre.")){ST.upd("ideas",id,{del:now()});closeSheet();S.sel=null;draw();toast("Idée écartée")}return true}
+  if(a==="restoreIdea"){const i=DATA.ideasOut.find(x=>x.id===id);if(i&&(ISSK||(ME&&i.by===ME))){ST.upd("ideas",id,{del:null});toast("Idée remise")}return true}
+  if(a==="restoreSpot"){restoreSpot(id);return true}
+  if(a==="ideaPlace"){const d=readIdea();startIdeaPlacing(d);return true}
+  if(a==="ideaCancel"){IDR=null;S.editing=false;closeSheet();return true}
+  if(a==="ideaProg"){const i=DATA.ideas.find(x=>x.id===id),c=ICAT[i.cat]||ICAT.autre;const day=i.near?dayOf(i.near):"dim";
+    openEditor(null,{type:c[2],name:i.t,short:i.t.length>22?i.t.slice(0,21)+"…":i.t,pitch:i.note?i.note.split(/[.!?]/)[0]:"",desc:i.note||"",la:i.la,lo:i.lo,day,near:i.near||"",when:"",tip:i.url?"Lien : "+i.url:""});EDR.isNew=true;EDR.fromIdea=id;return true}
+  return false}
+/* branchements idées */
+$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&["newIdea","ideaMap","showIdea","like","nope","newStop","restore","showStop","restoreIdea","restoreSpot"].includes(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t)}},true);
+$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&/^(newIdea|showIdea|like|nope|retain|editIdea|delIdea|ideaPlace|ideaCancel|ideaProg)$/.test(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t)}},true);
+$("shB").addEventListener("submit",e=>{if(e.target.id==="ideaF"){e.preventDefault();e.stopImmediatePropagation();saveIdea()}},true);
+$("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlacing({}))};
+/* accueil selon la phase */
+(function(){const p=PHASE(),go=$("goB"),cr=$("goCrew"),arrow=go.querySelector("svg");
+  const lbl={prep:"Découvrir le programme",soon:"Découvrir le programme",trip:"Embarquer",after:"Revivre la croisière"}[p];
+  go.textContent=lbl+" ";if(arrow)go.appendChild(arrow);
+  cr.textContent=p==="trip"||p==="after"?"Espace équipage":"Préparer ensemble";
+  if(p==="prep"||p==="soon"){cr.classList.add("hl");go.after(cr)}})();
+
+
+/* =====================================================================
+   Retour à l'accueil, installation
+   ===================================================================== */
+function goHome(){if(S.editing&&!confirm("Quitter sans enregistrer tes modifications ?"))return;
+  /* depuis un panneau, l'accueil doit le couvrir tout de suite : avec le fondu, on voyait la carte un instant */
+  const sp=$("splash"),sec=$("crewP").classList.contains("on")||$("infoP").classList.contains("on");
+  if(sec){sp.style.transition="none";sp.classList.remove("off");void sp.offsetWidth;sp.style.transition=""}
+  if(S.placing)endPlacing();closeSheet();closeInfo();closeCrew();$("whoM").classList.remove("on");$("instM").classList.remove("on");$("scrim").classList.remove("on");
+  sp.classList.remove("off");startSlides();updInst();snap()}
+document.addEventListener("click",e=>{const h=e.target.closest("[data-home]");if(h){e.preventDefault();e.stopPropagation();goHome()}},true);
+const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+function updInst(){const b=$("goInst");if(b)b.hidden=isStandalone()}
+function doInstall(){if(DEFERRED){const d=DEFERRED;DEFERRED=null;d.prompt();d.userChoice.then(r=>{if(r&&r.outcome==="accepted")toast("C'est installé : l'icône est sur ton écran d'accueil");updInst();renderCrew()}).catch(()=>{});return}openInstHelp()}
+function openInstHelp(){const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),android=/android/i.test(ua),safari=ios&&!/crios|fxios|edgios/i.test(ua);
+  let steps;
+  if(ios)steps=['Touche le bouton <b>Partager</b> <span class="kb">⬆︎</span> '+(safari?'en bas de Safari':'du navigateur'),'Fais défiler et choisis <b>« Sur l\'écran d\'accueil »</b>','Touche <b>Ajouter</b> : l\'icône du voilier apparaît'];
+  else if(android)steps=['Touche le menu <span class="kb">⋮</span> en haut à droite de Chrome','Choisis <b>« Installer l\'application »</b> (ou « Ajouter à l\'écran d\'accueil »)','Confirme : l\'icône du voilier apparaît'];
+  else steps=['Clique sur l\'icône d\'installation <span class="kb">⊕</span> à droite de la barre d\'adresse','Ou menu du navigateur › <b>« Installer Croisière Ionienne »</b>'];
+  let h='<h2>Installer l\'appli</h2><p>Une icône sur ton écran d\'accueil, et la carte, le programme et les photos marchent même sans réseau.</p><ol class="steps">'+steps.map(x=>'<li>'+x+'</li>').join("")+'</ol>';
+  if(ios&&TK)h+='<p class="hint2">Sur iPhone, l\'appli installée ne connaît pas encore ton invitation : copie ton lien maintenant, et colle-le dans Groupe › Équipage si elle te le demande.</p><button class="btn s" data-a="instCopy" style="width:100%;margin-bottom:8px">Copier mon lien d\'invitation</button>';
+  h+='<button class="btn" data-a="instOk" style="width:100%">OK</button>';
+  $("instD").innerHTML=h;$("instM").classList.add("on")}
+$("instM").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(e.target===$("instM")||(t&&t.dataset.a==="instOk")){$("instM").classList.remove("on");return}
+  if(t&&t.dataset.a==="instCopy"){copy(ISSK&&SKC?skLink():crewLink());toast(ISSK?"Lien skipper copié":"Lien d'invitation copié")}});
+$("goInst").onclick=doInstall;
+addEventListener("appinstalled",()=>{DEFERRED=null;updInst();toast("C'est installé : l'icône est sur ton écran d'accueil")});
+updInst();
+
+
+/* accueil : jour du voyage, nouveautés à préparer */
+function todayDay(){const n=new Date(),d=n.getDate(),m=n.getMonth();if(n.getFullYear()!==2027||m!==7)return null;return{21:"sam",22:"dim",23:"lun",24:"mar",25:"mer",26:"jeu",27:"ven",28:"s28"}[d]||null}
+function updCrewBtn(){const b=$("goCrew");if(!b||!TK)return;const p=PHASE();if(p==="trip"||p==="after")return;
+  const v=ME?DATA.polls.filter(x=>!x.closed&&!(x.votes&&x.votes[ME]!=null)).length:0,i=ME?DATA.ideas.filter(x=>!ideaInProg(x,PROG)&&x.by!==ME&&!(x.likes&&x.likes[ME])).length:0,n=v+i;
+  b.innerHTML='Préparer ensemble'+(n?' <span class="cnt">'+n+'</span>':'');b.setAttribute("aria-label","Préparer ensemble"+(n?", "+n+" nouveautés":""))}
+const _rc=renderCrew;renderCrew=function(){_rc();updCrewBtn()};
+

@@ -1,0 +1,120 @@
+//~ Membres et espace équipage : onglets, listes, votes.
+/* ---------- membres ---------- */
+const members=()=>DATA.crew.filter(m=>m.name) /* une fiche sans prénom ferait planter la liste */.sort((a,b)=>(a.name||"").localeCompare(b.name||"","fr"));
+const mName=id=>{const m=DATA.crew.find(x=>x.id===id);return m?m.name:(id==="skipper"?"Skipper":"?")};
+const mCol=id=>{const i=members().findIndex(x=>x.id===id);return AVC[(i<0?0:i)%AVC.length]};
+const av=id=>'<span class="av" style="background:'+mCol(id)+'">'+esc((mName(id)||"?").slice(0,1).toUpperCase())+'</span>';
+let afterWho=null;
+function needMe(cb){if(VIS){toast("Lecture seule : mode visiteur");return}if(ME&&DATA.crew.some(m=>m.id===ME)){cb();return}afterWho=cb;openWho()}
+function openWho(){const ms=members();
+  $("whoD").innerHTML='<h2>Bienvenue à bord !</h2><p>'+(ms.length?'Ajoute-toi à l\'équipage : touche ton prénom s\'il est déjà là, sinon écris-le.':'Ajoute-toi à l\'équipage : ton prénom, pour que chacun sache qui fait quoi.')+'</p>'+(ms.length?'<div class="namechips">'+ms.map(m=>'<button data-me="'+esc(m.id)+'">'+esc(m.name)+'</button>').join("")+'</div>':'')+
+  '<form class="addf" id="whoF" style="margin-bottom:6px"><input name="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form><button class="btn s sm" id="whoX" style="margin-top:6px">Plus tard</button>';
+  $("whoM").classList.add("on")}
+function setMe(id,name){SEC.game=null; /* une partie appartient à une seule personne */ ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
+  const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex?ex.name:name,uids,at:ex&&ex.at||now(),...(ISSK?{sk:true}:{})},true);
+  $("whoM").classList.remove("on");toast(hello(ex?ex.name:name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
+
+/* ---------- espace équipage ----------
+   Quatre onglets (v1.22), chacun avec ses rubriques sur une seconde ligne : les huit onglets
+   à la suite ne tenaient pas sur un téléphone. CT reste la rubrique affichée. */
+let CT=null;
+/* Sécurité : rubrique affichée. Jeu : partie en cours (le Brevet du mousse a son onglet depuis la 1.24). */
+const SEC={tab:"reflex",game:null,rub:""};
+const GROUPS={idees:["Idées",["ideas","polls"]],listes:["Listes",["bring"]],groupe:["Groupe",["crew","docs"]],jeu:["Jeu",["jeu"]]};
+const LASTSUB={};
+const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));
+/* Rubriques d'un onglet, dans l'ordre utile selon la période (voir tabOrder). */
+const subsOf=g=>tabOrder().filter(k=>GROUPS[g][1].includes(k));
+function groupOrder(){const p=PHASE();return p==="prep"?["idees","listes","groupe","jeu"]:p==="soon"||p==="trip"?["groupe","listes","idees","jeu"]:["groupe","idees","listes","jeu"]}
+function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));CT=t||CT||tabOrder()[0];FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60);if(TK&&SYNC.ready&&ST&&!ME&&!$("whoM").classList.contains("on"))setTimeout(()=>needMe(()=>{}),350)}
+function closeCrew(){if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
+function renderCrew(){
+  const P=$("crewP");if(!P)return;
+  const free=DATA.bring.filter(b=>!b.who).length,toVote=ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length:DATA.polls.filter(p=>!p.closed).length;
+  const nIdea=DATA.ideas.filter(i=>!ideaInProg(i,PROG)&&ME&&!(i.likes&&i.likes[ME])&&i.by!==ME).length;
+  const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],polls:["Votes",toVote],docs:["Résas & infos",0],crew:["Équipage",0],jeu:["Jeu",0]};
+  if(!CT)CT=tabOrder()[0];const cg=groupOf(CT);LASTSUB[cg]=CT;
+  if(CT!=="jeu"){SEC.game=null;SEC.rub=""}
+  const cnt=n=>n?'<span class="cnt">'+n+'</span>':'',on=c=>c?' class="on" aria-current="true"':'';
+  $("crT").innerHTML='<div class="crg"><button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂</button>'+
+    groupOrder().map(g=>'<button data-cg="'+g+'"'+on(g===cg)+'>'+GROUPS[g][0]+cnt(GROUPS[g][1].reduce((n,k)=>n+TB[k][1],0))+'</button>').join("")+'</div>'+
+    (GROUPS[cg][1].length>1?'<div class="crs">'+subsOf(cg).map(k=>'<button data-ct="'+k+'"'+on(k===CT)+'>'+TB[k][0]+cnt(TB[k][1])+'</button>').join("")+'</div>':'');
+  const ae=document.activeElement,keep=ae&&ae.closest&&ae.closest("#crB")&&ae.name?{n:ae.name,f:ae.form&&ae.form.dataset.f,v:ae.value}:null;
+  let h="";
+  if(CT==="jeu")h=tJeu(); /* le jeu marche sans invitation ni connexion */
+  else if(!TK)h=noTrip();
+  else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
+  else{try{h=({ideas:tIdeas,bring:tBring,polls:tPolls,docs:tDocs,crew:tCrew})[CT]()}catch(err){console.error("onglet "+CT,err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
+  if(!h)console.warn("onglet vide",CT,"TK:"+!!TK,"ST:"+!!ST,"mode:"+SYNC.mode);
+  const nx=ae&&ae.id==="qzN";
+  const open=[...$("crB").querySelectorAll("details.sfic[open]")].map(d=>d.dataset.f);
+  $("crB").innerHTML=h;
+  open.forEach(id=>{const d=$("crB").querySelector('details[data-f="'+id+'"]');if(d)d.open=true});
+  if(nx&&$("qzN"))$("qzN").focus({preventScroll:true});
+  if(keep){const el=$("crB").querySelector((keep.f?'form[data-f="'+keep.f+'"] ':'')+'[name="'+keep.n+'"]');if(el){el.value=keep.v;el.focus({preventScroll:true})}}
+  updDot()}
+function noTrip(){return'<h2>Rejoindre l\'équipage</h2><p>Pour partager les listes et les votes, ouvre le lien d\'invitation envoyé par le skipper. Tu peux aussi le coller ici :</p><form class="addf" id="joinF"><input name="l" placeholder="https://…#k=…" autocomplete="off"><button class="btn">Rejoindre</button></form><p class="hint2">Le programme, la carte et les fiches marchent sans invitation.</p>'+installHelp()}
+function tBring(){const L=DATA.bring.slice().sort((a,b)=>(a.at||0)-(b.at||0));
+  return'<h2>Qui apporte quoi</h2><p class="hint2">Ajoute ce qui serait utile à bord, et prends ce que tu peux apporter.</p><form class="addf" data-f="bring"><input name="t" placeholder="Ex. enceinte étanche" maxlength="80" required><button class="btn">Ajouter</button></form>'+
+  (L.length?'<ul class="lst">'+L.map(b=>'<li><div class="tx"><b>'+esc(b.t)+'</b>'+(b.who?'<span class="who">'+av(b.who)+esc(mName(b.who))+' s\'en occupe</span>':'<span>Personne pour l\'instant</span>')+'</div>'+(!b.who?'<button class="btn sm" data-a="take" data-id="'+b.id+'">Je prends</button>':b.who===ME?'<button class="btn s sm" data-a="drop" data-id="'+b.id+'">Je lâche</button>':'')+'<button class="x" data-a="delB" data-id="'+b.id+'" aria-label="Supprimer">✕</button></li>').join("")+'</ul>':'<div class="empty">Rien pour l\'instant.</div>')}
+function tPolls(){const L=DATA.polls.slice().sort((a,b)=>(a.closed-b.closed)||(b.at||0)-(a.at||0));
+  let h='<h2>Les votes</h2><p class="hint2">Touche ton choix ; touche-le encore pour l\'annuler.</p>';
+  h+=L.map(p=>{const v=p.votes||{},n=(p.opts||[]).map((_,i)=>Object.keys(v).filter(k=>v[k]===i)),tot=n.reduce((s,a)=>s+a.length,0),mine=ME!=null?v[ME]:null,can=p.by===ME||ISSK;
+    return'<div class="poll'+(p.closed?" closed":"")+'"><h3>'+esc(p.q)+'</h3><div class="meta">'+tot+' vote'+(tot>1?"s":"")+(p.closed?' · clos':'')+(p.by&&p.by!=="skipper"?' · proposé par '+esc(mName(p.by)):'')+'</div>'+
+    (p.opts||[]).map((o,i)=>'<button class="opt'+(mine===i?" me":"")+'" data-a="vote" data-id="'+p.id+'" data-i="'+i+'"'+(p.closed?' disabled':'')+'><i style="width:'+(tot?n[i].length/tot*100:0).toFixed(0)+'%"></i><b>'+esc(o)+'</b><span>'+(n[i].length?esc(n[i].map(mName).join(", ")):"—")+'</span><em>'+n[i].length+'</em></button>').join("")+
+    (can?'<div class="pa"><button class="btn s sm" data-a="close" data-id="'+p.id+'">'+(p.closed?"Rouvrir":"Clore le vote")+'</button><button class="btn d sm" data-a="delP" data-id="'+p.id+'">Supprimer</button></div>':'')+'</div>'}).join("")||'<div class="empty">Aucun vote en cours.</div>';
+  h+='<h3>Proposer un vote</h3><form class="frm" data-f="poll"><label>Question<input name="q" maxlength="120" required placeholder="Ex. Dîner de vendredi"></label><label>Choix, un par ligne<textarea name="o" rows="3" required placeholder="Poisson grillé au port&#10;Barbecue à bord"></textarea></label><button class="btn">Lancer le vote</button></form>';return h}
+function installHelp(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  if(standalone)return'<h3>Appli installée ✓</h3><p class="hint2">Elle s\'ouvre depuis ton écran d\'accueil et marche sans réseau.</p>';
+  return'<h3>Installer l\'appli</h3><button class="btn" data-a="install">📲 Installer sur ce téléphone</button>'+'<p class="hint2">Ouvre-la une fois avec du réseau avant de partir : ensuite tout marche hors ligne.</p>'}
+/* Badges d'un membre, à côté de son prénom. La liste reste alphabétique : seul le podium du quiz classe. */
+function crewBadges(m){const l=earned(m.badges);if(!l.length)return'';
+  return'<button class="bdg" data-a="bdg" data-id="'+esc(m.id)+'">'+l.map(b=>'<i role="img" aria-label="'+esc(b.nom)+'" title="'+esc(b.nom)+'">'+b.icone+'</i>').join("")+' '+(l.length===BREVETS.length?'Mousse paré':l.length+' sur '+BREVETS.length)+'</button>'}
+function tCrew(){
+  const ms=members();
+  let h='<h2>L\'équipage</h2>'+syncLine();
+  h+='<div class="lst" style="margin-bottom:10px">'+(ME&&DATA.crew.some(m=>m.id===ME)?'<li><div class="tx"><b>Tu es '+esc(mName(ME))+'</b><span>Sur cet appareil</span></div><button class="btn s sm" data-a="who">Changer</button></li>':'<li><div class="tx"><b>Tu n\'as pas encore choisi ton prénom</b></div><button class="btn sm" data-a="who">Choisir</button></li>')+'</div>';
+  h+=ms.length?'<ul class="lst">'+ms.map(m=>'<li><span class="av" style="background:'+mCol(m.id)+';width:30px;height:30px;font-size:14px;border-radius:15px">'+esc(m.name.slice(0,1).toUpperCase())+'</span><div class="tx"><b>'+esc(m.name)+(m.sk?' · skipper':'')+'</b>'+crewBadges(m)+'</div>'+(ISSK&&m.id!==ME?'<button class="x" data-a="delM" data-id="'+esc(m.id)+'" aria-label="Retirer">✕</button>':'')+'</li>').join("")+'</ul>':'<div class="empty">Personne pour l\'instant.</div>';
+  h+='<h3>Inviter</h3><p class="hint2">Envoie ce lien aux mousses (WhatsApp, SMS…). Il donne accès aux listes et aux votes : ne le publie pas.</p><button class="btn" data-a="share">Partager le lien d\'invitation</button>';
+  h+=skBlock();
+  return h+installHelp()+'<p class="hint2" style="margin-top:18px"><button class="btn s sm" data-dbg>🐞 Journal technique</button></p><p class="hint2">Version '+(window.APPV||'?')+' · '+esc(SYNC.mode||'–')+(UID?' · '+UID.slice(0,6):'')+'</p>'}
+
+/* actions de l'espace équipage */
+function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[data-me]");if(!t)return;
+  if(t.dataset.cg){const g=t.dataset.cg;SEC.rub="";SEC.game=null;CT=LASTSUB[g]||subsOf(g)[0];renderCrew();$("crewP").scrollTop=0;return}
+  if(t.dataset.ct){CT=t.dataset.ct;renderCrew();$("crewP").scrollTop=0;return}
+  if(t.dataset.me){setMe(t.dataset.me);return}
+  const a=t.dataset.a,id=t.dataset.id;
+  const act={
+    bdg:()=>{const m=DATA.crew.find(x=>x.id===id);if(m)toast(m.name+" : "+earned(m.badges).map(b=>b.nom).join(", "),5000)},
+    take:()=>needMe(()=>ST.upd("bring",id,{who:ME})),drop:()=>ST.upd("bring",id,{who:null}),
+    delB:()=>{if(confirm("Supprimer cet élément ?"))ST.del("bring",id)},
+    vote:()=>needMe(()=>{const p=DATA.polls.find(x=>x.id===id),i=+t.dataset.i,cur=p.votes?p.votes[ME]:null;ST.upd("polls",id,{["votes."+ME]:cur===i?null:i})}),
+    close:()=>{const p=DATA.polls.find(x=>x.id===id);ST.upd("polls",id,{closed:!p.closed})},
+    delP:()=>{if(confirm("Supprimer ce vote ?"))ST.del("polls",id)},
+    delM:()=>{if(confirm("Retirer "+mName(id)+" de l'équipage ?"))ST.del("crew",id)},
+    who:()=>{afterWho=null;openWho()},
+    share:()=>shareLink(crewLink(),"Rejoins l'équipage de la croisière Ionienne"),
+    skshare:()=>{copy(skLink());toast("Lien skipper copié : garde-le pour toi")},
+    skGoogle:()=>googleSk(),
+    install:()=>doInstall()}[a];
+  if(act)act()}
+function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormData(f);
+  if(f.id==="joinF"){const i=parseInvite(fd.get("l"));if(!i){toast("Ce lien ne contient pas d'invitation");return}LS.set("ion27:k",i.k);if(i.s)LS.set("ion27:s:"+i.k,i.s);location.hash="k="+i.k+(i.s?"&s="+i.s:"");location.reload();return}
+  if(f.id==="whoF"){const n=String(fd.get("n")||"").trim();if(!n)return;const id=slug(n);setMe(id,n);return}
+  const k=f.dataset.f;
+  needMe(()=>{
+    if(k==="bring"){const t=String(fd.get("t")||"").trim();if(t)ST.add("bring",{t,who:null,by:ME,at:now()})}
+    else if(k==="poll"){const q=String(fd.get("q")||"").trim(),o=String(fd.get("o")||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,8);if(!q||o.length<2){toast("Il faut au moins deux choix");return}ST.add("polls",{q,opts:o,votes:{},by:ME,at:now(),closed:false})}
+    f.reset();const i=f.querySelector("input");if(i&&k!=="poll")i.focus({preventScroll:true})})}
+async function shareLink(url,title){try{if(navigator.share){await navigator.share({title,text:title,url});return}}catch(_){return}copy(url);toast("Lien copié")}
+function copy(t){try{navigator.clipboard.writeText(t)}catch(_){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}}
+let DEFERRED=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();DEFERRED=e;renderCrew()});
+
+/* les idées écartées comptent encore pour ce qu'elles ont mis au programme */
+function allIdeas(){return DATA.ideas.concat(DATA.ideasOut)}
+function setIdeas(l){const s=splitIdeas(l);DATA.ideas=s.on;DATA.ideasOut=s.out}
+
+/* l'idée va changer de fiche : l'ancienne, supprimée, ne doit pas reparaître seule dans « Écartés » */
+function keepLinked(iid){const i=allIdeas().find(x=>x.id===iid);if(i&&i.prog&&PROG[i.prog]&&PROG[i.prog]._del)ST.set("prog",i.prog,{prop:1},true)}
+

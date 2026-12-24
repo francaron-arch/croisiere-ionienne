@@ -6,11 +6,14 @@ Appli web installable (PWA) de la croisière en catamaran Lagoon 39, Lefkada, 21
 
 - `ARCHITECTURE.md` : architecture fonctionnelle, solution et technique (un schéma par niveau), pour un lecteur non développeur (dépôt public : ni clé, ni code, ni prénom, ni e-mail).
 - `SPECS.md` : comment marche chaque fonction (droits, règles, prod ou recette), pour un lecteur non développeur. Mêmes précautions qu'`ARCHITECTURE.md` (dépôt public).
-- `_source/app.html` : gabarit de l'appli (HTML, CSS de base, carte, fiches, données des escales `STOPS0`, `POIS0`, `DAYS0`).
+- **Fichiers recollés** : une ligne `/*@inclure chemin*/` est remplacée par le fichier, tel quel (`lire` dans `build_repo.py`). La page reste une seule page, une seule portée : pas de modules. Les lignes `//~` en tête d'un fichier en donnent le sommaire et ne sont pas publiées.
+- `_source/app.html` : gabarit de l'appli (HTML, écrans). Ses styles sont dans `_source/app.css`, son script dans `_source/app/` (`base`, `carte`, `programme`, `fiche`, `infos`).
+- `_source/donnees/` : **le contenu du voyage** (journées, escales, photos et crédits, vérifications, liens, urgences, sac, abris). Données seules.
 - `_source/core.js` : fonctions pures (filtrage de sécurité des données reçues, annonces non lues, bonjour, grec → latin), sans DOM ni Firebase, testées par `_source/tests/unit.js`. Injecté juste avant `ext.js`.
 - `_source/securite.js` : contenu de l'onglet Sécurité (données seules, sans code), injecté entre `core.js` et `ext.js`.
 - `_source/brevet.js` : contenu des rubriques du Brevet du mousse et des séries « mouillage » du grand quiz (données seules ; comment corriger une question : en tête de `QUIZ_MOUILLAGE`), injecté après `securite.js`.
-- `_source/ext.js` et `_source/ext.css` : espace équipage, mode skipper, idées, météo, lien visiteur, résas, annonces. Ce code est injecté dans `app.html` à la place de `/*EXTJS*/` et `/*EXTCSS*/`, à l'intérieur de la même fonction.
+- `_source/ext.js` (sommaire et ordre de recollage) et `_source/ext/` : espace équipage, mode skipper, idées, météo, lien visiteur, résas, annonces, quiz, carnet. Avec `_source/ext.css`, injecté dans `app.html` à la place de `/*EXTJS*/` et `/*EXTCSS*/`, à l'intérieur de la même fonction.
+- Preuve d'un rangement : `python3 _source/scripts/preuve.py <commit avant>` (page identique à l'octet près).
 - `_source/fb-entry.js` : point d'entrée Firebase, compilé en `fb.js`.
 - `_source/geo/` : géographie (terres, routes, Europe). `photos/` : photos des escales.
 - `vendor/` : décodeur libheif (LGPL, copié tel quel de `libheif-js@1.19.8`, `libheif-wasm/libheif-bundle.js`) pour les photos HEIF ; publié avec le site.
@@ -180,9 +183,9 @@ Articulation avec « Méthode » : le plan en 5 lignes se donne dans le fil pour
 - **Équipage** : 4 onglets (Idées, Listes, Groupe, Jeu) avec rubriques ; carnet de bord (dans Infos › À bord) lu par tout l'équipage, publié par le skipper ; prénom demandé à la première ouverture, idées (recherche Photon/Nominatim/Wikipédia, photos Commons ou galerie, 👍), votes, qui apporte quoi, résas & infos. Les annonces sont listées dans l'onglet Équipage, pas en tête des autres onglets.
 - **Ma position** (📍 sur la carte) : GPS lu à la demande seulement, jamais enregistré ni envoyé ; distance à vol d'oiseau (`gpsInfo`).
 - **👍 sur le programme** : sur chaque fiche ; un document `envies/<équipier>` par personne ; absent pour les visiteurs.
-- **Urgences** (Infos) : numéros publics dans `URG` (ext.js ; contenus nouveaux en données pures : une constante par sujet, identifiants stables, sans HTML ni tableaux imbriqués), « à vérifier » si une seule source non officielle ; les contacts privés viennent des résas. Jamais de numéro personnel dans le code.
+- **Urgences** (Infos) : numéros publics dans `URG` (`donnees/urgences.js` ; contenus nouveaux en données pures : une constante par sujet, identifiants stables, sans HTML ni tableaux imbriqués), « à vérifier » si une seule source non officielle ; les contacts privés viennent des résas. Jamais de numéro personnel dans le code.
 - **Sécurité** (Infos) : contenu dans `_source/securite.js` (données pures) : fiches réflexes, règles, VHF et exemples, jeu « Brevet du mousse » (onglet « Jeu » de Préparer ensemble ; intégré au grand quiz en 1.28 ; badges écrits sur la fiche d'équipage `crew.badges`, copie locale `ion27:brevet` et son propriétaire `ion27:brevetof`). Fiche du bateau `boat/fiche` saisie par le skipper, filtrée par `cleanBoat`, jamais publiée aux visiteurs.
-- **Abri de la nuit** (fiche) : secteur exposé dans `ABRIS` (ext.js), seulement s'il est sourcé ; alerte à moins de 7 jours (`nightRisk`).
+- **Abri de la nuit** (fiche) : secteur exposé dans `ABRIS` (`donnees/abris.js`), seulement s'il est sourcé ; alerte à moins de 7 jours (`nightRisk`).
 - **Carnet de bord** (Infos › À bord, `renderCarnet`) : `carnetp` = propositions, ouvertes à l'équipage ; `carnet` = publié, écrit par le skipper seul (règles Firestore). Modification (`cnCanEdit`, ext.js) : skipper tout, équipier sa proposition (par l'écran) ; seuls les champs changés sont écrits (`cnPatch`).
 - **Mon sac** (Infos) : liste gardée sur le téléphone (`ion27:sac`).
 - **Escales proposées** : une idée avec un champ `stop` ; votes `likes`/`nons`, 👎 des escales et activités dans `envies.r` (un seul bloc de vote : `voteHtml`). Le skipper retient (écrit `prog` et `days`). Trajets calculés par `seaRoute` (core.js), rejoués par `routeDays` (ext.js) ; rien de calculé n'est enregistré.

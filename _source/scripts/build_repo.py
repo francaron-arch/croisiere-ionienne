@@ -10,7 +10,7 @@ BUILD=os.environ.get('BUILD','/home/user/build')
 # les sources sont rangées en fichiers, la page fabriquée reste la même.
 INCLURE=re.compile(r'^(?:/\*|<!--)@inclure (\S+?)(?:\*/|-->)\n',re.M)
 # Les lignes « //~ » en tête d'un fichier inclus en donnent le sommaire : elles restent dans la source.
-ENTETE=re.compile(r'\A(?://~.*\n)+')
+ENTETE=re.compile(r'\A(?://~.*\n|/\*~.*\*/\n)+')
 def lire(chemin):return INCLURE.sub(lambda m:lire(S+'/'+m[1]),ENTETE.sub('',open(chemin,encoding='utf-8').read()))
 T=lire(S+'/app.html')
 land=json.load(open(S+'/geo/landS.json'));routes=json.load(open(S+'/geo/routes3.json'));eu=json.load(open(S+'/geo/europe.json'))
