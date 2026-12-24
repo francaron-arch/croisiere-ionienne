@@ -5,7 +5,7 @@ Carnet de bord de la croisière en catamaran (Lefkada, 21–28 août 2027), en a
 Comment l'appli est construite, avec des schémas : [ARCHITECTURE.md](ARCHITECTURE.md).
 
 - **Programme, carte et fiches** : marchent sans réseau une fois l'appli ouverte.
-- **Espace équipage** : qui apporte quoi, avitaillement, votes, caisse de bord. Partagé via Firebase (Firestore), accessible seulement avec le lien d'invitation.
+- **Espace équipage** : qui apporte quoi, votes, résas. Partagé via Firebase (Firestore), accessible seulement avec le lien d'invitation.
 - **Mode skipper** : modification du programme, annonces à l'équipage, activé par le lien skipper.
 - **Lien visiteur** (`#v=…`) : vitrine en lecture seule (carte, programme, météo, idées sans prénoms), publiée par le skipper dans `pub/<clé>`.
 - **Accueil** : bonjour personnalisé, annonces du skipper en carrousel, photos des escales.

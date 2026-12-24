@@ -5,11 +5,11 @@
    Sommaire
    - applyProg, renderNights ....... applique au programme d'origine les modifs du skipper,
                                      recalcule les trajets en mer et les alertes
-   - utilitaires ................... LS (localStorage sans erreur), rid, eur, toast
+   - utilitaires ................... LS (localStorage sans erreur), rid, toast
    - clé d'équipage, stockage ...... lecture du lien (#k, #s, #v), makeLocal (mode démo),
                                      initStore (abonnement Firestore + filtrage), mode skipper
-   - membres, espace équipage ...... onglets Idées, Votes, Résas, Qui apporte quoi, Caisse,
-                                     Avitaillement, Équipage (render + clics + formulaires)
+   - membres, espace équipage ...... onglets Idées, Votes, Résas, Qui apporte quoi,
+                                     Équipage (render + clics + formulaires)
    - mode skipper : édition ........ éditeur de fiche et de journée, placement sur la carte
    - phases, idées ................. PHASE() (prép., juste avant, pendant, après), idées
    - escales proposées ............. votes, « retenir », retirer et remettre, carte
@@ -80,7 +80,6 @@ function renderNights(){const rows=[];DAYS.forEach(d=>{d.stops.forEach(id=>{cons
 const LS={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}}};
 const rid=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("")};
 
-const eur=c=>(c/100).toLocaleString("fr-FR",{style:"currency",currency:"EUR"});
 const AVC=["#e4572e","#17a398","#3b8bd4","#8e5bc0","#ee7f2d","#c2588e","#2fa86e","#d99a00","#0a3b58","#6b7787","#b5651d","#12a5a0"];
 function toast(t,ms){let el=$("toast");if(!el){el=document.createElement("div");el.id="toast";el.className="toast";document.body.appendChild(el)}el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),ms||2400)}
 const now=()=>Date.now();
@@ -101,7 +100,9 @@ if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get(
 let WFAILS=0;
 let ST=null,UID=null,ME=TK?LS.get("ion27:me:"+TK):null,ISSK=TK?LS.get("ion27:sk:"+TK)==="1":false;
 const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,mode:""};
-const DATA={crew:[],bring:[],shop:[],polls:[],exp:[],ideas:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[],boat:{}};
+/* shop et exp (courses et caisse, retirées en 1.24) restent dans la base et la sauvegarde,
+   mais l'appli ne les lit plus. */
+const DATA={crew:[],bring:[],polls:[],ideas:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[],boat:{}};
 const crewLink=()=>location.origin+location.pathname+"#k="+TK;
 const skLink=()=>crewLink()+"&s="+SKC;
 
@@ -153,7 +154,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
   fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedCrew();schedPub()});
   fix("days",l=>{DAYO=cleanDays(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
-  ["crew","bring","shop","polls","exp","ideas","docs","news","conf","envies","carnet","carnetp","boat"].forEach(c=>fix(c,l=>{l=c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):c==="crew"?cleanCrew(l):okDocs(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
+  ["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat"].forEach(c=>fix(c,l=>{l=c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):c==="crew"?cleanCrew(l):okDocs(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   skInit();
   renderCrew();updDot()}
@@ -214,7 +215,6 @@ async function claimSkipper(){
   catch(e){console.warn("skipper",e);toast("Mode skipper : connexion nécessaire la première fois")}}
 function seed(){
   [["b1","Enceinte étanche"],["b2","Masques et tubas"],["b3","Jeux de cartes, Uno"],["b4","Trousse à pharmacie"],["b5","Frontales"],["b6","Multiprise USB 12 V"],["b7","Glacière souple pour l'annexe"],["b8","Appareil photo étanche"]].forEach(([id,t],i)=>ST.set("bring",id,{t,who:null,at:now()+i,by:"skipper"}));
-  [["s1","sam:ligia","Eau en packs (≈ 100 bouteilles)"],["s2","sam:ligia","Petit-déjeuner pour 4 jours"],["s3","sam:ligia","Apéro : ouzo, olives, chips"],["s4","sam:ligia","Crème solaire minérale"],["s5","lun:kalamos","Pain, fruits, légumes"],["s6","mer:vathyIth","Plein de frais pour 3 jours"]].forEach(([id,g,t],i)=>ST.set("shop",id,{t,g,done:false,at:now()+i,by:"skipper"}));
   ST.set("polls","p1",{q:"Option longue côte ouest jeudi–vendredi ?",opts:["Oui, on y va","Non, on reste à l'est","Selon la météo"],votes:{},by:"skipper",at:now(),closed:false});
   ST.set("polls","p2",{q:"Rando Anogi → Kioni mercredi à 7 h : qui vient ?",opts:["Je viens","Je dors"],votes:{},by:"skipper",at:now()+1,closed:false});
   ST.set("polls","p3",{q:"Jeudi soir à Fiskardo",opts:["Resto sur le port","Dîner à bord à Foki"],votes:{},by:"skipper",at:now()+2,closed:false})}
@@ -260,51 +260,43 @@ function setMe(id,name){ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(
    Quatre onglets (v1.22), chacun avec ses rubriques sur une seconde ligne : les huit onglets
    à la suite ne tenaient pas sur un téléphone. CT reste la rubrique affichée. */
 let CT=null;
-/* Sécurité : rubrique affichée et partie en cours. JEU : le Brevet du mousse est ouvert dans la rubrique Équipage. */
+/* Sécurité : rubrique affichée. Jeu : partie en cours (le Brevet du mousse a son onglet depuis la 1.24). */
 const SEC={tab:"reflex",game:null,rub:""};
-let JEU=false;
-const GROUPS={idees:["Idées",["ideas","polls"]],listes:["Listes",["bring","shop"]],groupe:["Groupe",["crew","exp","docs"]],carnet:["Carnet",["carnet"]]};
+const GROUPS={idees:["Idées",["ideas","polls"]],listes:["Listes",["bring"]],groupe:["Groupe",["crew","docs"]],jeu:["Jeu",["jeu"]]};
 const LASTSUB={};
 const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));
 /* Rubriques d'un onglet, dans l'ordre utile selon la période (voir tabOrder). */
 const subsOf=g=>tabOrder().filter(k=>GROUPS[g][1].includes(k));
-function groupOrder(){const p=PHASE();return p==="prep"?["idees","listes","groupe","carnet"]:p==="soon"?["groupe","listes","idees","carnet"]:p==="trip"?["listes","groupe","carnet","idees"]:["carnet","groupe","idees","listes"]}
-function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));CT=t||CT||tabOrder()[0];FROMHOME=null;JEU=false;SEC.game=null;$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60);if(TK&&SYNC.ready&&ST&&!ME&&!$("whoM").classList.contains("on"))setTimeout(()=>needMe(()=>{}),350)}
+function groupOrder(){const p=PHASE();return p==="prep"?["idees","listes","groupe","jeu"]:p==="soon"||p==="trip"?["groupe","listes","idees","jeu"]:["groupe","idees","listes","jeu"]}
+function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));CT=t||CT||tabOrder()[0];FROMHOME=null;SEC.game=null;$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60);if(TK&&SYNC.ready&&ST&&!ME&&!$("whoM").classList.contains("on"))setTimeout(()=>needMe(()=>{}),350)}
 function closeCrew(){if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
 function renderCrew(){
   const P=$("crewP");if(!P)return;
-  const free=DATA.bring.filter(b=>!b.who).length,todo=DATA.shop.filter(s=>!s.done).length,toVote=ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length:DATA.polls.filter(p=>!p.closed).length;
+  const free=DATA.bring.filter(b=>!b.who).length,toVote=ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length:DATA.polls.filter(p=>!p.closed).length;
   const nIdea=DATA.ideas.filter(i=>!ideaInProg(i,PROG)&&ME&&!(i.likes&&i.likes[ME])&&i.by!==ME).length;
-  const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],shop:["Avitaillement",PHASE()==="prep"?0:todo],polls:["Votes",toVote],exp:["Caisse",0],docs:["Résas & infos",0],crew:["Équipage",0],carnet:["Carnet",ISSK?DATA.carnetp.length:0]};
+  const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],polls:["Votes",toVote],docs:["Résas & infos",0],crew:["Équipage",0],jeu:["Jeu",0]};
   if(!CT)CT=tabOrder()[0];const cg=groupOf(CT);LASTSUB[cg]=CT;
-  if(CT!=="crew"){JEU=false;SEC.game=null}
+  if(CT!=="jeu"){SEC.game=null;SEC.rub=""}
   const cnt=n=>n?'<span class="cnt">'+n+'</span>':'',on=c=>c?' class="on" aria-current="true"':'';
   $("crT").innerHTML='<div class="crg"><button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂</button>'+
     groupOrder().map(g=>'<button data-cg="'+g+'"'+on(g===cg)+'>'+GROUPS[g][0]+cnt(GROUPS[g][1].reduce((n,k)=>n+TB[k][1],0))+'</button>').join("")+'</div>'+
     (GROUPS[cg][1].length>1?'<div class="crs">'+subsOf(cg).map(k=>'<button data-ct="'+k+'"'+on(k===CT)+'>'+TB[k][0]+cnt(TB[k][1])+'</button>').join("")+'</div>':'');
   const ae=document.activeElement,keep=ae&&ae.closest&&ae.closest("#crB")&&ae.name?{n:ae.name,f:ae.form&&ae.form.dataset.f,v:ae.value}:null;
   let h="";
-  if((!TK||!ST)&&CT==="crew")h=JEU?tCrew():(!TK?noTrip():'<h2>Connexion…</h2>'+syncLine())+jeuCard();
+  if(CT==="jeu")h=tJeu(); /* le jeu marche sans invitation ni connexion */
   else if(!TK)h=noTrip();
   else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
-  else{try{h=({ideas:tIdeas,bring:tBring,shop:tShop,polls:tPolls,exp:tExp,docs:tDocs,crew:tCrew,carnet:tCarnet})[CT]()}catch(err){console.error("onglet "+CT,err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
+  else{try{h=({ideas:tIdeas,bring:tBring,polls:tPolls,docs:tDocs,crew:tCrew})[CT]()}catch(err){console.error("onglet "+CT,err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
   if(!h)console.warn("onglet vide",CT,"TK:"+!!TK,"ST:"+!!ST,"mode:"+SYNC.mode);
   const open=[...$("crB").querySelectorAll("details.sfic[open]")].map(d=>d.dataset.f);
   $("crB").innerHTML=h;
   open.forEach(id=>{const d=$("crB").querySelector('details[data-f="'+id+'"]');if(d)d.open=true});
   if(keep){const el=$("crB").querySelector((keep.f?'form[data-f="'+keep.f+'"] ':'')+'[name="'+keep.n+'"]');if(el){el.value=keep.v;el.focus({preventScroll:true})}}
   updDot()}
-function noTrip(){return'<h2>Rejoindre l\'équipage</h2><p>Pour partager les listes, les votes et la caisse, ouvre le lien d\'invitation envoyé par le skipper. Tu peux aussi le coller ici :</p><form class="addf" id="joinF"><input name="l" placeholder="https://…#k=…" autocomplete="off"><button class="btn">Rejoindre</button></form><p class="hint2">Le programme, la carte et les fiches marchent sans invitation.</p>'+installHelp()}
+function noTrip(){return'<h2>Rejoindre l\'équipage</h2><p>Pour partager les listes et les votes, ouvre le lien d\'invitation envoyé par le skipper. Tu peux aussi le coller ici :</p><form class="addf" id="joinF"><input name="l" placeholder="https://…#k=…" autocomplete="off"><button class="btn">Rejoindre</button></form><p class="hint2">Le programme, la carte et les fiches marchent sans invitation.</p>'+installHelp()}
 function tBring(){const L=DATA.bring.slice().sort((a,b)=>(a.at||0)-(b.at||0));
   return'<h2>Qui apporte quoi</h2><p class="hint2">Ajoute ce qui serait utile à bord, et prends ce que tu peux apporter.</p><form class="addf" data-f="bring"><input name="t" placeholder="Ex. enceinte étanche" maxlength="80" required><button class="btn">Ajouter</button></form>'+
   (L.length?'<ul class="lst">'+L.map(b=>'<li><div class="tx"><b>'+esc(b.t)+'</b>'+(b.who?'<span class="who">'+av(b.who)+esc(mName(b.who))+' s\'en occupe</span>':'<span>Personne pour l\'instant</span>')+'</div>'+(!b.who?'<button class="btn sm" data-a="take" data-id="'+b.id+'">Je prends</button>':b.who===ME?'<button class="btn s sm" data-a="drop" data-id="'+b.id+'">Je lâche</button>':'')+'<button class="x" data-a="delB" data-id="'+b.id+'" aria-label="Supprimer">✕</button></li>').join("")+'</ul>':'<div class="empty">Rien pour l\'instant.</div>')}
-function shopGroups(){const g=[];DAYS.forEach(d=>d.stops.forEach(id=>{const o=BY[id];if(o&&(o.type==="port"||o.type==="base")&&d.id!=="s28"){const k=d.id+":"+id;if(!g.some(x=>x.k===k))g.push({k,l:d.d+" · "+o.short,c:d.c})}}));g.push({k:"autre",l:"Plus tard / ailleurs",c:"#6b7787"});return g}
-function tShop(){const G=shopGroups(),known=new Set(G.map(g=>g.k));const items=DATA.shop.map(s=>({...s,g:known.has(s.g)?s.g:"autre"}));
-  let h='<h2>Avitaillement</h2>'+(PHASE()==="prep"?'<div class="note">Pas d\'urgence : cette liste servira sur place, les derniers jours avant le départ. Tu peux déjà y noter tes envies.</div>':'')+'<p class="hint2">La liste partagée par escale : coche au supermarché, tout le monde le voit.</p><form class="addf" data-f="shop"><input name="t" placeholder="Ex. 6 packs d\'eau" maxlength="80" required><select name="g" aria-label="Escale">'+G.map(g=>'<option value="'+g.k+'">'+esc(g.l)+'</option>').join("")+'</select><button class="btn">Ajouter</button></form>';
-  G.forEach(g=>{const L=items.filter(s=>s.g===g.k).sort((a,b)=>(a.done-b.done)||(a.at||0)-(b.at||0));if(!L.length)return;const left=L.filter(s=>!s.done).length;
-    h+='<div class="grp"><h3 style="color:'+g.c+'">'+esc(g.l)+'</h3><span>'+(left?left+" à acheter":"tout est pris ✓")+'</span>'+(L.length-left?'<button class="btn s sm" style="margin-left:auto" data-a="clear" data-g="'+g.k+'">Retirer les cochés</button>':'')+'</div><ul class="lst">'+
-    L.map(s=>'<li class="'+(s.done?"done":"")+'"><button class="ck" data-a="tick" data-id="'+s.id+'" aria-label="'+(s.done?"Décocher":"Cocher")+'">'+(s.done?"✓":"")+'</button><div class="tx"><b>'+esc(s.t)+'</b>'+(s.done&&s.doneBy?'<span>Acheté par '+esc(mName(s.doneBy))+'</span>':'')+'</div><button class="x" data-a="delS" data-id="'+s.id+'" aria-label="Supprimer">✕</button></li>').join("")+'</ul>'});
-  if(!items.length)h+='<div class="empty">La liste est vide.</div>';return h}
 function tPolls(){const L=DATA.polls.slice().sort((a,b)=>(a.closed-b.closed)||(b.at||0)-(a.at||0));
   let h='<h2>Les votes</h2><p class="hint2">Touche ton choix ; touche-le encore pour l\'annuler.</p>';
   h+=L.map(p=>{const v=p.votes||{},n=(p.opts||[]).map((_,i)=>Object.keys(v).filter(k=>v[k]===i)),tot=n.reduce((s,a)=>s+a.length,0),mine=ME!=null?v[ME]:null,can=p.by===ME||ISSK;
@@ -312,31 +304,20 @@ function tPolls(){const L=DATA.polls.slice().sort((a,b)=>(a.closed-b.closed)||(b
     (p.opts||[]).map((o,i)=>'<button class="opt'+(mine===i?" me":"")+'" data-a="vote" data-id="'+p.id+'" data-i="'+i+'"'+(p.closed?' disabled':'')+'><i style="width:'+(tot?n[i].length/tot*100:0).toFixed(0)+'%"></i><b>'+esc(o)+'</b><span>'+(n[i].length?esc(n[i].map(mName).join(", ")):"—")+'</span><em>'+n[i].length+'</em></button>').join("")+
     (can?'<div class="pa"><button class="btn s sm" data-a="close" data-id="'+p.id+'">'+(p.closed?"Rouvrir":"Clore le vote")+'</button><button class="btn d sm" data-a="delP" data-id="'+p.id+'">Supprimer</button></div>':'')+'</div>'}).join("")||'<div class="empty">Aucun vote en cours.</div>';
   h+='<h3>Proposer un vote</h3><form class="frm" data-f="poll"><label>Question<input name="q" maxlength="120" required placeholder="Ex. Dîner de vendredi"></label><label>Choix, un par ligne<textarea name="o" rows="3" required placeholder="Poisson grillé au port&#10;Barbecue à bord"></textarea></label><button class="btn">Lancer le vote</button></form>';return h}
-const sinceMap=()=>Object.fromEntries(DATA.crew.map(m=>[m.id,m.at||0]));
-function balances(){return splitExpenses(DATA.exp,members().map(m=>m.id),sinceMap())}
-function expLabel(e,ms){const ids=ms.map(m=>m.id),n=expFor(e,ids,sinceMap()).length;return n>=ids.length&&ids.every(x=>expFor(e,ids,sinceMap()).includes(x))?"tout le monde":n+" pers."}
-function tExp(){const ms=members(),{bal,tot,xf}=balances(),L=DATA.exp.slice().sort((a,b)=>(b.at||0)-(a.at||0));
-  let h='<h2>La caisse de bord</h2><p class="hint2">Chacun note ce qu\'il paie ; l\'appli calcule qui doit combien à qui.</p>';
-  h+='<div class="sum"><div><b>'+eur(tot)+'</b><span>dépensé en tout</span></div><div><b>'+eur(ms.length?Math.round(tot/ms.length):0)+'</b><span>par personne ('+ms.length+')</span></div></div>';
-  if(ms.length)h+='<div class="bal">'+ms.map(m=>{const b=bal[m.id]||0;return'<div>'+av(m.id)+'<b>'+esc(m.name)+'</b><span class="'+(b>0?"p":b<0?"n":"")+'">'+(b>0?"+ ":"")+eur(b)+'</span></div>'}).join("")+'</div>';
-  if(xf.length)h+='<div class="xfer"><b>Pour être quittes</b>'+xf.map(x=>'<div>'+esc(mName(x[0]))+' → '+esc(mName(x[1]))+' : '+eur(x[2])+'</div>').join("")+'</div>';
-  h+='<h3>Ajouter une dépense</h3>'+(ms.length?'<form class="frm" data-f="exp"><label>Quoi<input name="l" maxlength="60" required placeholder="Ex. Courses Ligia"></label><div class="r2"><label>Montant (€)<input name="a" inputmode="decimal" required placeholder="0,00"></label><label>Payé par<select name="p">'+ms.map(m=>'<option value="'+esc(m.id)+'"'+(m.id===ME?" selected":"")+'>'+esc(m.name)+'</option>').join("")+'</select></label></div><label>Pour qui<div class="tg2">'+ms.map(m=>'<label><input type="checkbox" name="f" value="'+esc(m.id)+'" checked>'+esc(m.name)+'</label>').join("")+'</div></label><button class="btn">Enregistrer</button></form>':'<div class="empty">Les dépenses se partagent entre les membres de l\'équipage : ajoutez d\'abord vos prénoms (Groupe › Équipage).</div>');
-  if(L.length)h+='<h3>Historique</h3><ul class="lst">'+L.map(e=>'<li><div class="tx"><b>'+esc(e.l)+' · '+eur(e.amt||0)+'</b><span>Payé par '+esc(mName(e.payer))+' · pour '+expLabel(e,ms)+' · '+new Date(e.at||0).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+'</span></div><button class="x" data-a="delE" data-id="'+e.id+'" aria-label="Supprimer">✕</button></li>').join("")+'</ul>';
-  return h}
 function installHelp(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   if(standalone)return'<h3>Appli installée ✓</h3><p class="hint2">Elle s\'ouvre depuis ton écran d\'accueil et marche sans réseau.</p>';
   return'<h3>Installer l\'appli</h3><button class="btn" data-a="install">📲 Installer sur ce téléphone</button>'+'<p class="hint2">Ouvre-la une fois avec du réseau avant de partir : ensuite tout marche hors ligne.</p>'}
-/* Carte « Brevet du mousse » ; les badges restent sous la même clé qu'avant (ion27:brevet). */
-const jeuCard=()=>'<button class="sgame" data-jeu="1"><span>🎖️</span><b>Brevet du mousse</b><i>'+earned(myBadges().mine).length+' sur '+BREVETS.length+'</i></button>';
+/* Onglet Jeu : les badges restent sous la même clé qu'avant (ion27:brevet). */
+const tJeu=()=>'<h2>Brevet du mousse</h2>'+secJeu();
 /* Badges d'un membre, à côté de son prénom. Aucun classement : la liste reste alphabétique. */
 function crewBadges(m){const l=earned(m.badges);if(!l.length)return'';
   return'<span class="bdg">'+l.map(b=>'<i role="img" aria-label="'+esc(b.nom)+'" title="'+esc(b.nom)+'">'+b.icone+'</i>').join("")+' '+(l.length===BREVETS.length?'Mousse paré':l.length+' sur '+BREVETS.length)+'</span>'}
-function tCrew(){if(JEU)return'<button class="btn s sm" data-jeu="0">← L\'équipage</button><h2>Brevet du mousse</h2>'+secJeu();
+function tCrew(){
   const ms=members();
-  let h='<h2>L\'équipage</h2>'+syncLine()+jeuCard();
+  let h='<h2>L\'équipage</h2>'+syncLine();
   h+='<div class="lst" style="margin-bottom:10px">'+(ME&&DATA.crew.some(m=>m.id===ME)?'<li><div class="tx"><b>Tu es '+esc(mName(ME))+'</b><span>Sur cet appareil</span></div><button class="btn s sm" data-a="who">Changer</button></li>':'<li><div class="tx"><b>Tu n\'as pas encore choisi ton prénom</b></div><button class="btn sm" data-a="who">Choisir</button></li>')+'</div>';
   h+=ms.length?'<ul class="lst">'+ms.map(m=>'<li><span class="av" style="background:'+mCol(m.id)+';width:30px;height:30px;font-size:14px;border-radius:15px">'+esc(m.name.slice(0,1).toUpperCase())+'</span><div class="tx"><b>'+esc(m.name)+(m.sk?' · skipper':'')+'</b>'+crewBadges(m)+'</div>'+(ISSK&&m.id!==ME?'<button class="x" data-a="delM" data-id="'+esc(m.id)+'" aria-label="Retirer">✕</button>':'')+'</li>').join("")+'</ul>':'<div class="empty">Personne pour l\'instant.</div>';
-  h+='<h3>Inviter</h3><p class="hint2">Envoie ce lien aux mousses (WhatsApp, SMS…). Il donne accès aux listes, aux votes et à la caisse : ne le publie pas.</p><button class="btn" data-a="share">Partager le lien d\'invitation</button>';
+  h+='<h3>Inviter</h3><p class="hint2">Envoie ce lien aux mousses (WhatsApp, SMS…). Il donne accès aux listes et aux votes : ne le publie pas.</p><button class="btn" data-a="share">Partager le lien d\'invitation</button>';
   h+=skBlock();
   return h+installHelp()+'<p class="hint2" style="margin-top:18px"><button class="btn s sm" data-dbg>🐞 Journal technique</button></p><p class="hint2">Version '+(window.APPV||'?')+' · '+esc(SYNC.mode||'–')+(UID?' · '+UID.slice(0,6):'')+'</p>'}
 
@@ -349,17 +330,10 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
   const act={
     take:()=>needMe(()=>ST.upd("bring",id,{who:ME})),drop:()=>ST.upd("bring",id,{who:null}),
     delB:()=>{if(confirm("Supprimer cet élément ?"))ST.del("bring",id)},
-    tick:()=>needMe(()=>{const s=DATA.shop.find(x=>x.id===id);ST.upd("shop",id,{done:!s.done,doneBy:!s.done?ME:null})}),
-    delS:()=>ST.del("shop",id),
-    clear:()=>{DATA.shop.filter(s=>s.done&&s.g===t.dataset.g).forEach(s=>ST.del("shop",s.id))},
     vote:()=>needMe(()=>{const p=DATA.polls.find(x=>x.id===id),i=+t.dataset.i,cur=p.votes?p.votes[ME]:null;ST.upd("polls",id,{["votes."+ME]:cur===i?null:i})}),
     close:()=>{const p=DATA.polls.find(x=>x.id===id);ST.upd("polls",id,{closed:!p.closed})},
     delP:()=>{if(confirm("Supprimer ce vote ?"))ST.del("polls",id)},
-    delE:()=>{if(confirm("Supprimer cette dépense ?"))ST.del("exp",id)},
-    delM:()=>{if(!confirm("Retirer "+mName(id)+" de l'équipage ?"))return;
-      /* les anciennes dépenses sans liste sont figées avant : remise ensuite, la personne les paie encore */
-      const ids=members().map(m=>m.id),since=sinceMap();DATA.exp.filter(e=>!(e.for&&e.for.length)).forEach(e=>ST.upd("exp",e.id,{for:expFor(e,ids,since),all:true}));
-      ST.del("crew",id)},
+    delM:()=>{if(confirm("Retirer "+mName(id)+" de l'équipage ?"))ST.del("crew",id)},
     who:()=>{afterWho=null;openWho()},
     share:()=>shareLink(crewLink(),"Rejoins l'équipage de la croisière Ionienne"),
     skshare:()=>{copy(skLink());toast("Lien skipper copié : garde-le pour toi")},
@@ -372,11 +346,8 @@ function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormDa
   const k=f.dataset.f;
   needMe(()=>{
     if(k==="bring"){const t=String(fd.get("t")||"").trim();if(t)ST.add("bring",{t,who:null,by:ME,at:now()})}
-    else if(k==="shop"){const t=String(fd.get("t")||"").trim();if(t)ST.add("shop",{t,g:fd.get("g"),done:false,by:ME,at:now()})}
     else if(k==="poll"){const q=String(fd.get("q")||"").trim(),o=String(fd.get("o")||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,8);if(!q||o.length<2){toast("Il faut au moins deux choix");return}ST.add("polls",{q,opts:o,votes:{},by:ME,at:now(),closed:false})}
-    else if(k==="exp"){const amt=parseAmount(fd.get("a"));if(!amt){toast("Montant invalide");return}const fo=fd.getAll("f");if(!fo.length){toast("Choisis au moins une personne");return}
-      ST.add("exp",{l:String(fd.get("l")||"").trim()||"Dépense",amt,payer:fd.get("p")||ME,for:fo,...(fo.length===members().length?{all:true}:{}),by:ME,at:now()});toast("Dépense ajoutée")}
-    f.reset();const i=f.querySelector("input");if(i&&k!=="exp"&&k!=="poll")i.focus({preventScroll:true})})}
+    f.reset();const i=f.querySelector("input");if(i&&k!=="poll")i.focus({preventScroll:true})})}
 async function shareLink(url,title){try{if(navigator.share){await navigator.share({title,text:title,url});return}}catch(_){return}copy(url);toast("Lien copié")}
 function copy(t){try{navigator.clipboard.writeText(t)}catch(_){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}}
 let DEFERRED=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();DEFERRED=e;renderCrew()});
@@ -500,7 +471,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
 const DEP=new Date(2027,7,21,14,15).getTime(),END=new Date(2027,7,28,21,0).getTime();
 /* Phase du voyage selon la date (ou ?phase=prep|soon|trip|after pour tester) : change l'ordre des onglets et les boutons de l'accueil. */
 function PHASE(){const t=Date.now(),q=new URLSearchParams(location.search).get("phase");if(q)return q;return t<DEP-10*864e5?"prep":t<DEP?"soon":t<END?"trip":"after"}
-function tabOrder(){const p=PHASE();return p==="prep"?["ideas","polls","docs","bring","exp","shop","crew","carnet"]:p==="soon"?["docs","shop","bring","polls","ideas","exp","crew","carnet"]:p==="trip"?["shop","exp","carnet","docs","polls","ideas","bring","crew"]:["carnet","exp","docs","ideas","polls","bring","shop","crew"]}
+function tabOrder(){const p=PHASE();return p==="prep"?["ideas","polls","docs","bring","crew","jeu"]:p==="soon"?["docs","bring","polls","ideas","crew","jeu"]:p==="trip"?["docs","polls","ideas","bring","crew","jeu"]:["docs","ideas","polls","bring","crew","jeu"]}
 IC.fork="M7 3v7M4.5 3v4a2.5 2.5 0 0 0 5 0V3M7 10v11M17 3c-2.2 0-3.5 2.3-3.5 5.5V13H17v8M17 3v18";
 TY.resto={l:"Resto & bar",i:"fork"};
 const ICAT={mouillage:["⚓","Mouillage","nuit"],plage:["🏖️","Plage, bain","bain"],resto:["🍽️","Resto","resto"],bar:["🍹","Bar, apéro","resto"],rando:["🥾","Balade, rando","rando"],visite:["🏛️","À visiter","visite"],autre:["✨","Autre","visite"]};
@@ -589,7 +560,7 @@ $("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlac
 (function(){const p=PHASE(),go=$("goB"),cr=$("goCrew"),arrow=go.querySelector("svg");
   const lbl={prep:"Découvrir le programme",soon:"Découvrir le programme",trip:"Embarquer",after:"Revivre la croisière"}[p];
   go.textContent=lbl+" ";if(arrow)go.appendChild(arrow);
-  cr.textContent=p==="trip"?"Espace équipage":p==="after"?"Comptes & souvenirs":"Préparer ensemble";
+  cr.textContent=p==="trip"||p==="after"?"Espace équipage":"Préparer ensemble";
   if(p==="prep"||p==="soon"){cr.classList.add("hl");go.after(cr)}})();
 
 
@@ -746,7 +717,7 @@ function newsBlock(){const L=newsList().slice(0,5);let h='';
   if(L.length)h+=(ISSK?'':'<h3>Annonces du skipper</h3>')+'<ul class="lst">'+L.map(n=>'<li><div class="tx"><b>'+esc(n.t)+'</b><span>'+new Date(n.at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+'</span></div>'+(ISSK?'<button class="btn d sm" data-a2="delN" data-id="'+n.id+'">Retirer</button>':'')+'</li>').join("")+'</ul>';
   return h}
 function visBlock(){if(!ISSK)return"";const c=pubConf(),on=c&&c.vk&&!c.off;
-  return'<h3>Lien visiteur (lecture seule)</h3><p class="hint2">Pour montrer l\'appli à d\'autres : ils voient la carte, le programme, les fiches, la météo et les idées (sans les prénoms), mais ni l\'équipage, ni les votes, ni la caisse, ni les résas, et ils ne peuvent rien modifier. La vitrine se met à jour toute seule quand tu modifies le programme.</p><div class="pa"><button class="btn" data-a2="vis">'+(on?"Partager le lien visiteur":"Créer le lien visiteur")+'</button>'+(on?'<button class="btn d sm" data-a2="visOff">Couper le lien</button>':'')+'</div>'}
+  return'<h3>Lien visiteur (lecture seule)</h3><p class="hint2">Pour montrer l\'appli à d\'autres : ils voient la carte, le programme, les fiches, la météo et les idées (sans les prénoms), mais ni l\'équipage, ni les votes, ni les résas, et ils ne peuvent rien modifier. La vitrine se met à jour toute seule quand tu modifies le programme.</p><div class="pa"><button class="btn" data-a2="vis">'+(on?"Partager le lien visiteur":"Créer le lien visiteur")+'</button>'+(on?'<button class="btn d sm" data-a2="visOff">Couper le lien</button>':'')+'</div>'}
 {const _tc=tCrew;tCrew=function(){const h=_tc(),i=h.indexOf('<h3>Inviter</h3>');const add=newsBlock()+visBlock();return i<0?h+add:h.slice(0,i)+add+h.slice(i)}}
 
 /* ---------- résas & infos pratiques ---------- */
@@ -1205,8 +1176,7 @@ function renderSec(sync){const P=$("secP");if(!P)return;
 $("secP").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.sec){SEC.tab=d.sec;renderSec()}});
 $("crB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-  if("jeu" in d){JEU=d.jeu==="1";SEC.game=null;SEC.rub="";renderCrew();$("crewP").scrollTop=0}
-  else if("rub" in d){SEC.rub=d.rub;SEC.game=null;renderCrew();$("crewP").scrollTop=0}
+  if("rub" in d){SEC.rub=d.rub;SEC.game=null;renderCrew();$("crewP").scrollTop=0}
   else if(d.play)gameStart(d.play);
   else if("quit" in d){SEC.game=null;renderCrew()}
   else if("k" in d)gamePick(+d.k)});
@@ -1249,9 +1219,24 @@ let CNE={day:"",text:"",img:""},CNW=false,CNP=""; /* CNW : formulaire déplié ;
 /* Ajout à montrer : l'écran y est amené dès qu'il est dessiné (avec Firebase, il n'arrive pas
    forcément au rafraîchissement qui suit l'envoi). */
 let CNF=null,CNS=0,CNH=null; /* CNH : souvenir encadré quelques secondes, à chaque redessin */
-function cnFocus(){if(CT!=="carnet")return;const at=id=>id&&$("crB").querySelector('[data-cnid="'+id+'"]'),h=at(CNH);if(h)h.classList.add("cnew");
-  const el=at(CNF);if(!el)return;CNH=CNF;CNF=null;el.classList.add("cnew");el.scrollIntoView({block:"center"});setTimeout(()=>{CNH=null;const x=$("crB").querySelector(".cnew");if(x)x.classList.remove("cnew")},4000)}
-{const _r=renderCrew;renderCrew=function(){_r();cnFocus();if(CNV)cnView()}}
+function cnFocus(){if(!$("carnetP").classList.contains("on"))return;const at=id=>id&&$("cnB").querySelector('[data-cnid="'+id+'"]'),h=at(CNH);if(h)h.classList.add("cnew");
+  const el=at(CNF);if(!el)return;CNH=CNF;CNF=null;el.classList.add("cnew");el.scrollIntoView({block:"center"});setTimeout(()=>{CNH=null;const x=$("cnB").querySelector(".cnew");if(x)x.classList.remove("cnew")},4000)}
+/* branché ici, après les variables du carnet : un rendu plus tôt au démarrage ne les lit pas */
+{const _r=renderCrew;renderCrew=function(){_r();renderCarnet();cnFocus();if(CNV)cnView()}}
+/* Carnet de bord (dans Infos › À bord depuis la 1.24). Redessiné avec l'espace équipage, à chaque
+   donnée reçue ; le champ en cours de saisie retrouve le curseur. */
+function renderCarnet(){const P=$("cnB");if(!P)return;
+  const ae=document.activeElement,keep=ae&&ae.name&&P.contains(ae)?ae.name:null,at=keep&&ae.selectionStart;
+  let h;
+  if(!TK)h='<h2>Carnet de bord</h2><p>Le carnet est celui de l\'équipage : ouvre le lien d\'invitation envoyé par le skipper.</p>';
+  else if(!ST)h='<h2>Carnet de bord</h2>'+syncLine();
+  else try{h=tCarnet()}catch(err){console.error("carnet",err);h='<h2>Oups, le carnet a planté</h2><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}
+  P.innerHTML=h;
+  if(keep){const el=P.querySelector('form [name="'+keep+'"]');if(el){el.focus({preventScroll:true});if(at!=null)try{el.setSelectionRange(at,at)}catch(_){}}}
+  /* propositions à relire : le skipper les voit sur la rubrique et sur « À bord » */
+  const n=ISSK?DATA.carnetp.length:0;
+  document.querySelectorAll('#itabs [data-t="carnet"],#itabs [data-ig="abord"]').forEach(b=>{let c=b.querySelector(".cnt");if(!n){if(c)c.remove();return}if(!c){c=document.createElement("span");c.className="cnt";b.appendChild(c)}c.textContent=n})}
+{const _st=setTab;setTab=function(t){_st(t);if(t==="carnet"){renderCarnet();cnFocus()}}}
 const dayName=id=>DAY[id]?DAY[id].D:id;
 /* Page du carnet en grand : la photo plein écran, le mot dessous, et les flèches pour
    feuilleter les souvenirs publiés (ou les propositions) dans l'ordre. */
@@ -1273,7 +1258,7 @@ function cnEdit(id){const c=DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",x=
   const e=CNE.edit,dirty=CNP||(e?Object.keys(cnPatch(e.base,CNE)).length:(CNE.text||CNE.img));
   if(dirty&&!confirm("Abandonner ce que tu étais en train d'écrire ?"))return;
   const base={day:x.day,text:x.text,img:x.img};cnReset();CNE={...base,edit:{c,id,base}};CNW=true;renderCrew();
-  const f=$("crB").querySelector('form[data-f="carnet"]');if(f)f.scrollIntoView({block:"start"})}
+  const f=$("cnB").querySelector('form[data-f="carnet"]');if(f)f.scrollIntoView({block:"start"})}
 function cnSave(text){const{c:from,id,base}=CNE.edit,img=CNE.img;
   /* une proposition publiée pendant que le skipper la corrigeait : on corrige la version publiée */
   const c=[from,ISSK?"carnet":from].find(k=>DATA[k].some(x=>x.id===id)),x=c&&DATA[c].find(y=>y.id===id);
@@ -1294,12 +1279,12 @@ function tCarnet(){const day=CNE.day||todayDay()||"sam",pub=DATA.carnet,prop=DAT
   if(!pub.length)h+='<div class="empty">Le carnet se remplira pendant la croisière.</div>';
   if(prop.length)h+='<h3>Propositions</h3>'+prop.map(x=>'<div class="cnp"><b>'+esc(dayName(x.day))+'</b>'+cnEntry(x,(ISSK?cnBtn("pub",x.id,"Publier")+cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Écarter"," s"):cnCanEdit("carnetp",x)?cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Retirer"," s"):""))+'</div>').join("");
   return h}
-$("crewP").addEventListener("input",e=>{const f=e.target.form;if(!f||f.dataset.f!=="carnet")return;if(e.target.name==="day")CNE.day=e.target.value;if(e.target.name==="text")CNE.text=e.target.value});
-$("crewP").addEventListener("change",e=>{if(e.target.name!=="file"||!e.target.form||e.target.form.dataset.f!=="carnet"||!e.target.files[0])return;
+$("cnB").addEventListener("input",e=>{const f=e.target.form;if(!f||f.dataset.f!=="carnet")return;if(e.target.name==="day")CNE.day=e.target.value;if(e.target.name==="text")CNE.text=e.target.value});
+$("cnB").addEventListener("change",e=>{if(e.target.name!=="file"||!e.target.form||e.target.form.dataset.f!=="carnet"||!e.target.files[0])return;
   /* le numéro écarte la réponse d'une photo remplacée ou abandonnée entre-temps */
   const file=e.target.files[0],n=++CNS;e.target.value="";CNE.img="";CNP="wait";renderCrew();
   shrink(file).then(d=>{if(n!==CNS)return;CNE.img=d;CNP="";renderCrew()}).catch(err=>{console.warn(err);if(n!==CNS)return;CNP="err";renderCrew()})});
-$("crewP").addEventListener("submit",e=>{if(e.target.dataset.f!=="carnet")return;e.preventDefault();e.stopImmediatePropagation();
+$("cnB").addEventListener("submit",e=>{if(e.target.dataset.f!=="carnet")return;e.preventDefault();e.stopImmediatePropagation();
   const fd=new FormData(e.target),day=String(fd.get("day")),text=String(fd.get("text")||"").trim(),img=CNE.img;
   if(CNP)return;
   if(CNE.edit){CNE.day=day;cnSave(text);return}
@@ -1308,8 +1293,8 @@ $("crewP").addEventListener("submit",e=>{if(e.target.dataset.f!=="carnet")return
   const save=()=>{const n=WFAILS,id=ST.add(ISSK?"carnet":"carnetp",{day,text,img,by:ME,at:now()});if(WFAILS!==n)return;CNF=id;CNE=cnBlank();CNW=false;toast(ISSK?"Publié dans le carnet":"Proposé au skipper");renderCrew()};
   if(ISSK)save();else needMe(save)},true);
 const cnOpen=a=>{const id=a.dataset.cnid;CNV={c:DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",id};cnView();$("cnV").querySelector(".cnx").focus()};
-$("crewP").addEventListener("keydown",e=>{const a=e.target.closest(".cne");if(a&&e.target===a&&(e.key==="Enter"||e.key===" ")){e.preventDefault();cnOpen(a)}});
-$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-cn]");if(!t){const a=e.target.closest(".cne");if(a)cnOpen(a);return}const a=t.dataset.cn,id=t.dataset.id;
+$("cnB").addEventListener("keydown",e=>{const a=e.target.closest(".cne");if(a&&e.target===a&&(e.key==="Enter"||e.key===" ")){e.preventDefault();cnOpen(a)}});
+$("cnB").addEventListener("click",e=>{const t=e.target.closest("[data-cn]");if(!t){const a=e.target.closest(".cne");if(a)cnOpen(a);return}const a=t.dataset.cn,id=t.dataset.id;
   if(a==="write"){if(t.getAttribute("aria-expanded")==="true")cnReset();else CNW=true;renderCrew();return}
   if(a==="nophoto"){CNP="";renderCrew()}
   else if(a==="rmphoto"){CNE.img="";CNS++;renderCrew()}

@@ -37,3 +37,16 @@ dependance service:poseidon.hcmr.gr : Simples liens proposés à l'utilisateur
 dependance service:www.windy.com : Simples liens proposés à l'utilisateur
 dependance service:www.navily.com : Simples liens proposés à l'utilisateur
 dependance service:www.google.com : Simples liens proposés à l'utilisateur
+
+test-retire U1 : Fonction retirée à la demande de François (caisse et courses, 1.24.0)
+test-retire U2 : Fonction retirée à la demande de François (caisse et courses, 1.24.0)
+test-retire U3 : Fonction retirée à la demande de François (caisse et courses, 1.24.0)
+test-retire U4 : Fonction retirée à la demande de François (caisse et courses, 1.24.0)
+test-retire U5 : Fonction retirée à la demande de François (caisse et courses, 1.24.0)
+test-retire U6 : Fonction retirée à la demande de François (caisse et courses, 1.24.0)
+test-retire U22 : Fonction retirée à la demande de François (caisse et courses, 1.24.0)
+test-retire U41 : Fonction retirée à la demande de François (caisse et courses, 1.24.0)
+test-retire E4 : Fonction retirée à la demande de François (caisse et courses, 1.24.0)
+test-retire E6 : Fonction retirée à la demande de François (caisse et courses, 1.24.0)
+test-retire E12 : Fonction retirée à la demande de François (caisse et courses, 1.24.0)
+test-retire E31 : Fonction retirée à la demande de François (caisse et courses, 1.24.0)

@@ -7,8 +7,9 @@ Appli web installable (PWA) de la croisière en catamaran Lagoon 39, Lefkada, 21
 - `ARCHITECTURE.md` : architecture fonctionnelle, solution et technique (un schéma par niveau), pour un lecteur non développeur (dépôt public : ni clé, ni code, ni prénom, ni e-mail).
 - `SPECS.md` : comment marche chaque fonction (droits, règles, prod ou recette), pour un lecteur non développeur. Mêmes précautions qu'`ARCHITECTURE.md` (dépôt public).
 - `_source/app.html` : gabarit de l'appli (HTML, CSS de base, carte, fiches, données des escales `STOPS0`, `POIS0`, `DAYS0`).
-- `_source/core.js` : fonctions pures (filtrage de sécurité des données reçues, caisse, annonces non lues, bonjour, grec → latin), sans DOM ni Firebase, testées par `_source/tests/unit.js`. Injecté juste avant `ext.js`.
+- `_source/core.js` : fonctions pures (filtrage de sécurité des données reçues, annonces non lues, bonjour, grec → latin), sans DOM ni Firebase, testées par `_source/tests/unit.js`. Injecté juste avant `ext.js`.
 - `_source/securite.js` : contenu de l'onglet Sécurité (données seules, sans code), injecté entre `core.js` et `ext.js`.
+- `_source/brevet.js` : contenu des rubriques du Brevet du mousse (données seules), injecté après `securite.js`.
 - `_source/ext.js` et `_source/ext.css` : espace équipage, mode skipper, idées, météo, lien visiteur, résas, annonces. Ce code est injecté dans `app.html` à la place de `/*EXTJS*/` et `/*EXTCSS*/`, à l'intérieur de la même fonction.
 - `_source/fb-entry.js` : point d'entrée Firebase, compilé en `fb.js`.
 - `_source/geo/` : géographie (terres, routes, Europe). `photos/` : photos des escales.
@@ -37,6 +38,7 @@ python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 - **Évolution** (nouvelle fonction, refonte) : d'abord un plan court dans `_source/plans/` (modèle dans `_source/plans/README.md`) : but, ce qui change, ce qui pourrait casser, tests. Le montrer à François avant de coder si le changement est gros. Compléter le bilan après le push.
 - **Petit correctif** : pas de plan, mais tests et doc à jour.
 - François n'a rien à faire dans GitHub : tout passe par le fil du projet.
+- **Priorités (24/12) :** François classe la colonne « À faire » avec les flèches de la page kanban ; cet ordre (base de la page, `ordre/afaire`) prime sur la valeur. Le lire avant de proposer le ticket suivant.
 - **Chaque demande a son ticket** dans le dépôt privé `francaron-arch/croisiere-ionienne-suivi` (issues). Étapes : Idées → En affinage (étiquette « 1 bis · En affinage » : questions posées à François, réponse complète attendue) → Idées affinées (« 1 ter · Idée affinée » : analysée et précisée, pas encore décidée) → À faire → En cours → En recette, à valider → En prod. Le créer à la demande, le faire avancer au fil du travail ; chaque ticket dit le but en une ligne et ce qui est attendu de François. Titre « <version> · … » dès que la version est connue (X.Y pour une nouvelle fonction, X.Y.Z pour un correctif ; à mettre à jour si elle change) ; pas de version pour une idée non planifiée ni pour un ticket hors appli. Champ `**Temps de Claude :**` (temps de travail de Claude, pas de François) : « environ N min » constaté sur les fils et commits, « estimé N min » pour le reste à faire, « lot « nom » : environ N min » pour plusieurs tickets faits d'un bloc ; absent sans base, jamais inventé.
 - **Points de chaque ticket** (demandés par François le 23/12), à remplir à la création et à corriger une fois codé, avec le détail en liste repliée (`<details>`) pour vérification. Champs `**COSMIC :** N CFP` et `**PT :** N PT` ; préfixe « estimé » si pas codé ; « — (raison) » s'il n'y a rien à compter. La page kanban affiche le total CFP + PT.
   - **CFP** (vrai COSMIC, ISO/IEC 19761) : par processus fonctionnel, 1 point par entrée, sortie, lecture ou écriture d'un groupe de données. Pour une évolution, les mouvements ajoutés, modifiés ou supprimés. Rien de fonctionnel : « — ».
@@ -96,7 +98,7 @@ Pour les agents : chaque ticket porte des « Critères » vérifiables (remis à
 
 ## Règles de code (sans qu'on ait à les redemander)
 
-- **Tests unitaires** pour toute logique de calcul ou de filtrage (caisse, données reçues, dates, textes) : la mettre en fonction pure dans `core.js` et l'ajouter à `unit.js`. **Tests de bout en bout** pour tout ce que l'utilisateur voit ou touche.
+- **Tests unitaires** pour toute logique de calcul ou de filtrage (données reçues, dates, textes) : la mettre en fonction pure dans `core.js` et l'ajouter à `unit.js`. **Tests de bout en bout** pour tout ce que l'utilisateur voit ou touche.
 - **Code commenté** : chaque fichier commence par un sommaire ; chaque section, chaque fonction importante et chaque passage délicat (contournement d'un bug, choix non évident, sécurité) a un commentaire court en français qui dit pourquoi, pas seulement quoi.
 - **Sécurité** : toute donnée venant de Firestore passe par les filtres de `core.js` ; tout nouveau champ y est ajouté et testé.
 - **Firestore** refuse les tableaux dans des tableaux et `undefined` : le mode démo les refuse aussi (`fsProblem`). Les horaires d'une journée sont enregistrés en `horaires:[{h,x}]` (`packDay`). Une écriture ratée passe par `ST.onError` et affiche un message.
@@ -163,21 +165,21 @@ Articulation avec « Méthode » : le plan en 5 lignes se donne dans le fil pour
 - Seul le skipper modifie `prog`, `days`, `news`, `carnet` et `boat` : le propriétaire Google (`meta/owner`, créé une seule fois, jamais modifiable) ou, tant qu'il n'existe pas, un appareil rattaché par le code. Aucune adresse e-mail dans le dépôt ni dans les règles. Les autres collections de `trips/<clé>` sont ouvertes à l'équipage connecté.
 - Lien visiteur `#v=<clé>` : vitrine en lecture seule dans `pub/<clé>`, publiée par l'appareil du skipper.
 
-## Fonctions (v1.23)
+## Fonctions (v1.25)
 
 - **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
 - **Programme** : barre des jours en haut (largeur selon les milles, « 7 j tout », « ★ top »), cartes et repères qui ouvrent la fiche, légende qui filtre la carte.
 - **Fiches** : liens Navily et météo (Météo Consult si un point est à moins de 5,5 MN, sinon Windy).
-- **Infos** : trois onglets avec rubriques (`#itabs`, `data-ig` / `data-t`) : départ, à bord (météo Open-Meteo), sécurité.
+- **Infos** (accueil : « Infos et sécurité » et « Urgences ») : trois onglets avec rubriques (`#itabs`, `data-ig` / `data-t`) : départ, à bord (météo Open-Meteo), sécurité.
 - **Retour** : un panneau ouvert depuis l'accueil y ramène (`FROMHOME`, `userClose`).
 - **Nom du bateau** : `[data-boat]` + `applyBoatName` (ext.js) ; nom par défaut pour les visiteurs.
-- **Équipage** : 4 onglets (Idées, Listes, Groupe, Carnet) avec rubriques ; carnet de bord lu par tout l'équipage, publié par le skipper ; prénom demandé à la première ouverture, idées (recherche Photon/Nominatim/Wikipédia, photos Commons ou galerie, 👍), votes, qui apporte quoi, avitaillement, caisse, résas & infos. Les annonces sont listées dans l'onglet Équipage, pas en tête des autres onglets.
+- **Équipage** : 4 onglets (Idées, Listes, Groupe, Jeu) avec rubriques ; carnet de bord (dans Infos › À bord) lu par tout l'équipage, publié par le skipper ; prénom demandé à la première ouverture, idées (recherche Photon/Nominatim/Wikipédia, photos Commons ou galerie, 👍), votes, qui apporte quoi, résas & infos. Les annonces sont listées dans l'onglet Équipage, pas en tête des autres onglets.
 - **Ma position** (📍 sur la carte) : GPS lu à la demande seulement, jamais enregistré ni envoyé ; distance à vol d'oiseau (`gpsInfo`).
 - **👍 sur le programme** : sur chaque fiche ; un document `envies/<équipier>` par personne ; absent pour les visiteurs.
 - **Urgences** (Infos) : numéros publics dans `URG` (ext.js ; contenus nouveaux en données pures : une constante par sujet, identifiants stables, sans HTML ni tableaux imbriqués), « à vérifier » si une seule source non officielle ; les contacts privés viennent des résas. Jamais de numéro personnel dans le code.
-- **Sécurité** (Infos) : contenu dans `_source/securite.js` (données pures) : fiches réflexes, règles, VHF et exemples, jeu « Brevet du mousse » (carte dans Équipage, rubrique Équipage ; badges `ion27:brevet`, sur le téléphone). Fiche du bateau `boat/fiche` saisie par le skipper, filtrée par `cleanBoat`, jamais publiée aux visiteurs.
+- **Sécurité** (Infos) : contenu dans `_source/securite.js` (données pures) : fiches réflexes, règles, VHF et exemples, jeu « Brevet du mousse » (onglet « Jeu » de Préparer ensemble ; trois épreuves dans `securite.js`, six rubriques à lire dans `_source/brevet.js` ; badges écrits sur la fiche d'équipage `crew.badges`, copie locale `ion27:brevet` et son propriétaire `ion27:brevetof`). Fiche du bateau `boat/fiche` saisie par le skipper, filtrée par `cleanBoat`, jamais publiée aux visiteurs.
 - **Abri de la nuit** (fiche) : secteur exposé dans `ABRIS` (ext.js), seulement s'il est sourcé ; alerte à moins de 7 jours (`nightRisk`).
-- **Carnet de bord** (Équipage) : `carnetp` = propositions, ouvertes à l'équipage ; `carnet` = publié, écrit par le skipper seul (règles Firestore). Modification (`cnCanEdit`, ext.js) : skipper tout, équipier sa proposition (par l'écran) ; seuls les champs changés sont écrits (`cnPatch`).
+- **Carnet de bord** (Infos › À bord, `renderCarnet`) : `carnetp` = propositions, ouvertes à l'équipage ; `carnet` = publié, écrit par le skipper seul (règles Firestore). Modification (`cnCanEdit`, ext.js) : skipper tout, équipier sa proposition (par l'écran) ; seuls les champs changés sont écrits (`cnPatch`).
 - **Mon sac** (Infos) : liste gardée sur le téléphone (`ion27:sac`).
 - **Escales proposées** : une idée avec un champ `stop` ; votes `likes`/`nons`, 👎 des escales et activités dans `envies.r` (un seul bloc de vote : `voteHtml`). Le skipper retient (écrit `prog` et `days`). Trajets calculés par `seaRoute` (core.js), rejoués par `routeDays` (ext.js) ; rien de calculé n'est enregistré.
 - **Skipper** : modifier fiches et journées, annonces, lien visiteur. Depuis la v1.15, connexion Google : le compte enregistré dans `trips/<clé>/meta/owner` est le seul skipper (voir `skRole` dans core.js) ; avant cet enregistrement, l'ancien lien `#s=` marche encore. Avant l'enregistrement (définitif), une confirmation affiche le compte choisi. Onglet Équipage : bouton « Se connecter avec Google », ou lien discret « Tu es le skipper ? ».

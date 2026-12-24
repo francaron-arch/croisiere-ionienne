@@ -19,7 +19,7 @@ const DEMO="demo-";
 function demoData(now,photos){
   const ph=i=>photos.length?photos[i%photos.length]:"",H=36e5,id=(c,i)=>DEMO+c+i;
   const names=["Alice","Bastien","Chloé","Diego","Elsa","Farid","Gaëlle","Hugo"],m=i=>id("m",i%names.length);
-  const out={crew:{},ideas:{},envies:{},polls:{},bring:{},shop:{},exp:{},docs:{},news:{},carnet:{},carnetp:{}};
+  const out={crew:{},ideas:{},envies:{},polls:{},bring:{},docs:{},news:{},carnet:{},carnetp:{}};
   names.forEach((n,i)=>out.crew[m(i)]={name:n+" (essai)",uids:[],at:now-(20-i)*H,...(i<3?{badges:["quiz","ordre","epeler","vocab","noeuds"].slice(0,5-2*i)}:{})});
   const votes=l=>Object.fromEntries(l.map(i=>[m(i),true]));
   /* 3 escales proposées (nuit, port, bain) et 3 simples idées */
@@ -37,11 +37,6 @@ function demoData(now,photos){
    ["Essai : réveil à 7 h pour la rando ?",["Partant","Je dors"],[0,0,1,1,1]]
   ].forEach(([q,opts,v],i)=>out.polls[id("p",i)]={q,opts,votes:Object.fromEntries(v.map((c,k)=>[m(k),c])),by:m(i),at:now-(8-i)*H,closed:false});
   ["Essai : jeu de pétanque","Essai : guitare","Essai : hamac","Essai : filet de pêche","Essai : cafetière italienne"].forEach((t,i)=>out.bring[id("b",i)]={t,who:i<3?m(i+2):null,by:m(i),at:now-(9-i)*H});
-  [["sam:ligia","Essai : 6 packs d'eau"],["sam:ligia","Essai : café et thé"],["lun:kalamos","Essai : tomates et feta"],["lun:kalamos","Essai : pain"],["mer:vathyIth","Essai : glaçons"],["autre","Essai : charbon"]]
-    .forEach(([g,t],i)=>out.shop[id("s",i)]={t,g,done:i%3===0,doneBy:i%3===0?m(i):null,by:m(i),at:now-(9-i)*H});
-  /* montants en centimes ; for vide = tout le monde */
-  [["Courses du samedi",18640,0,[]],["Essence de l'annexe",3250,1,[]],["Taverne",21000,2,[0,1,2,3,4]],["Glaces",1875,3,[3,4,5]]]
-    .forEach(([l,amt,p,f],i)=>out.exp[id("e",i)]={l:"Essai : "+l,amt,payer:m(p),for:f.map(m),by:m(p),at:now-(7-i)*H});
   [["vol",m(0),"Essai : vol aller Orly → Préveza","2027-08-21T08:00"],["taxi","","Essai : taxi aéroport → Ligia","2027-08-21T12:30"],["hotel",m(1),"Essai : nuit à Lefkada","2027-08-20T18:00"]]
     .forEach(([cat,who,t,when],i)=>out.docs[id("d",i)]={cat,who,t,when,ref:"ESSAI"+i,tel:"",url:"",note:"Réservation fictive.",by:m(i),at:now-(6-i)*H});
   ["Essai : pensez à vos maillots de rechange.","Essai : rendez-vous à la marina à 16 h."].forEach((t,i)=>out.news[id("n",i)]={t,by:"skipper",at:now-(2-i)*H});
@@ -81,7 +76,7 @@ if(typeof document!=="undefined"&&window.RECETTE===true){
     if(ISSK&&isDemoBoat(DATA.boat))ST.del("boat","fiche");
     toast("Données d'essai retirées")};
   const demoBlock=()=>{const has=DATA.crew.some(x=>x.id.startsWith(DEMO));
-    return'<div class="note" id="demoB"><b>🧪 Données d\'essai (recette seulement)</b><br>Un faux équipage avec idées, votes, listes, dépenses, résas, annonces, carnet et fiche du bateau. La vraie appli n\'est pas touchée.'+
+    return'<div class="note" id="demoB"><b>🧪 Données d\'essai (recette seulement)</b><br>Un faux équipage avec idées, votes, listes, résas, annonces, carnet et fiche du bateau. La vraie appli n\'est pas touchée.'+
       '<div class="pa" style="margin-top:8px"><button type="button" class="btn sm" data-demo="fill"'+(busy||!SYNC.ready?" disabled":"")+'>'+(busy?"Ajout en cours…":"Remplir")+'</button>'+
       '<button type="button" class="btn s sm" data-demo="clear"'+(busy||!has?" disabled":"")+'>Retirer</button></div></div>'};
   {const _tc=tCrew;tCrew=function(){const h=_tc(),i=h.indexOf("</h2>")+5;return h.slice(0,i)+demoBlock()+h.slice(i)}}
