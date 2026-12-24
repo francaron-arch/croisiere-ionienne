@@ -10,6 +10,15 @@ case "$cmd" in
     echo "Push direct sur main interdit. Production : git push origin HEAD:livraison (GitHub publie si les tests passent). Essai : git push -f origin HEAD:recette." >&2
     exit 2 ;;
 esac
+# la recette passe par recette.py (contrôles et relectures obligatoires) ; RECETTE_HORS_APPLI=1 : page des règles
+case "$cmd" in
+  *RECETTE_HORS_APPLI=1*) ;;
+  *) if printf '%s' "$cmd" | grep -Eq 'git[^;&|]* push[^;&|]*([ :]recette)([^-_/.a-zA-Z0-9]|$)' \
+       || { printf '%s' "$cmd" | grep -q 'croisiere-ionienne-recette' && printf '%s' "$cmd" | grep -Eq 'git[^;&|]* push'; }; then
+       echo "Envoi manuel vers la recette interdit : python3 _source/scripts/recette.py --testeur \"OK : …\" --securite \"OK : …\"." >&2
+       exit 2
+     fi ;;
+esac
 root=$(cd "$(dirname "$0")/../.." && pwd)
 # tout envoi : un secret parti dans un dépôt public est déjà exposé
 if [ -f "$root/_source/scripts/controles.py" ]; then
