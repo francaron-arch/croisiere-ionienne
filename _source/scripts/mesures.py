@@ -21,15 +21,19 @@ def lit(etiquettes):
     out = []
     for e in etiquettes:
         m = ETIQUETTE.match(e)
-        if m:
-            out.append((datetime.strptime(m[1], '%Y%m%d-%H%M%S').replace(tzinfo=timezone.utc), tuple(map(int, m.group(2, 3, 4))), e))
+        try:
+            if m:
+                out.append((datetime.strptime(m[1], '%Y%m%d-%H%M%S').replace(tzinfo=timezone.utc), tuple(map(int, m.group(2, 3, 4))), e))
+        except ValueError:  # date impossible
+            pass
     return sorted(out)
 
 
 def echecs(prods):
-    """[(mise en production fautive, durée avant la correction)]."""
-    return [(a[2], b[0] - a[0]) for a, b in zip(prods, prods[1:])
-            if b[0] - a[0] <= FENETRE and (b[1] < a[1] or (b[1][:2] == a[1][:2] and b[1] > a[1]))]
+    """[(mise en production fautive, durée avant la correction)]. Un retour arrière n'est pas lui-même fautif :
+    le correctif qui le suit répare la version d'avant, déjà comptée."""
+    return [(a[2], b[0] - a[0]) for i, (a, b) in enumerate(zip(prods, prods[1:]))
+            if not (i and a[1] < prods[i - 1][1]) and b[0] - a[0] <= FENETRE and (b[1] < a[1] or (b[1][:2] == a[1][:2] and b[1] > a[1]))]
 
 
 def duree(d):
@@ -39,15 +43,17 @@ def duree(d):
 
 def rapport(prods, delais, maintenant, jours):
     """Les lignes à montrer. prods : toutes ; delais : {étiquette: [durée commit → production]}."""
+    jours = max(1, jours)
     debut = maintenant - timedelta(days=jours)
     vus = [p for p in prods if p[0] >= debut]
     if not vus:
         return [f'Aucune mise en production depuis {jours} jours : rien à mesurer.']
     noms = {p[2] for p in vus}
+    recul = min(jours, max(1, (maintenant - prods[0][0]).days + 1))  # avant la première étiquette, rien n'était mesuré
     ko = [(e, d) for e, d in echecs(prods) if e in noms]
     tous = [d for p in vus for d in delais.get(p[2], [])]
     return [f'Sur {jours} jours, {len(vus)} mise{"s" if len(vus) > 1 else ""} en production.',
-            '1. Fréquence : ' + f'{len(vus) * 7 / jours:.1f}'.replace('.', ',') + ' par semaine',
+            '1. Fréquence : ' + (f'{len(vus) * 7 / recul:.1f}'.replace('.', ',') + ' par semaine' if recul >= 14 else f'{len(vus)} en {recul} jour{"s" if recul > 1 else ""} (trop court pour un rythme)'),
             '2. Délai du commit à la production : ' + (f'{duree(statistics.median(tous))} (médiane de {len(tous)} commits)' if tous else 'pas de donnée'),
             f'3. Mises en production à corriger : {len(ko)} sur {len(vus)}' + (' (peu de cas : un pourcentage ne voudrait rien dire)' if len(vus) < 10 else f', soit {100 * len(ko) // len(vus)} %'),
             '4. Temps de retour : ' + (duree(statistics.median([d for _, d in ko])) + ' (médiane)' if ko else 'pas encore de cas'),
@@ -60,8 +66,9 @@ def main():
     subprocess.run(['git', 'fetch', '-q', 'origin', '--tags'], check=True)
     prods = lit(git('tag', '-l', 'prod/*'))
     delais = {}
-    for avant, p in zip(prods, prods[1:]):  # la première étiquette n'a pas de point de départ connu
-        delais[p[2]] = [p[0] - datetime.fromtimestamp(int(l), timezone.utc) for l in git('log', '--no-merges', '--format=%ct', f'{avant[2]}..{p[2]}') if l]
+    for i, p in enumerate(prods[1:], 1):  # la première étiquette n'a pas de point de départ connu
+        # tout ce qui était déjà parti est exclu : après un retour arrière, un commit ne compte pas deux fois
+        delais[p[2]] = [p[0] - datetime.fromtimestamp(int(l), timezone.utc) for l in git('log', '--no-merges', '--format=%ct', p[2], '--not', *[a[2] for a in prods[:i]]) if l]
     print('\n'.join(l for l in rapport(prods, delais, datetime.now(timezone.utc), jours) if l))
 
 

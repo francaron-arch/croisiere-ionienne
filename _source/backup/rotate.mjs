@@ -4,12 +4,11 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-const { backupName, backupsToPurge, gapDays } = createRequire(import.meta.url)('./lib.js');
+const { copies, backupName, backupsToPurge, gapDays } = createRequire(import.meta.url)('./lib.js');
 
 const [file, summaryFile, suffix = ''] = process.argv.slice(2);
 const gh = (...a) => execFileSync('gh', a, { encoding: 'utf8' });
-const list = JSON.parse(gh('release', 'list', '--limit', '200', '--json', 'tagName,createdAt'))
-  .filter(r => r.tagName.startsWith('sauvegarde-')).map(r => ({ name: r.tagName, at: Date.parse(r.createdAt) }));
+const list = copies(JSON.parse(gh('release', 'list', '--limit', '200', '--json', 'tagName,publishedAt')));
 const now = Date.now(), gap = gapDays(list, now);
 const name = backupName(now, list.map(b => b.name)) + (suffix ? '-' + suffix : '');
 gh('release', 'create', name, file + '#copie.json.gz', '--title', name, '--notes-file', summaryFile);

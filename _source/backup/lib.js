@@ -12,6 +12,15 @@ function backupName(date, existing = []) {
   let n = base, i = 2; while (existing.includes(n)) n = base + '-' + i++;
   return n;
 }
+/* Copies d'après « gh release list ». Date = publishedAt : createdAt est celle du dernier commit du dépôt, la même
+   pour toutes les copies tant que rien n'y est modifié ; la purge et l'alerte se tromperaient. */
+function copies(releases) {
+  return releases.filter(r => r.tagName.startsWith('sauvegarde-')).map(r => ({ name: r.tagName, at: Date.parse(r.publishedAt) }));
+}
+/* Contenu d'une copie (.json.gz). Le message d'origine de JSON.parse cite un extrait, qui finirait dans le journal. */
+function ouvrir(gz) {
+  try { return JSON.parse(require('node:zlib').gunzipSync(gz)); } catch (_) { throw new Error('Copie illisible (fichier abîmé).'); }
+}
 /* Copies à supprimer : plus de 31 jours, mais on garde toujours les 4 plus récentes
    (jamais zéro copie, même après plusieurs semaines d'échec). list = [{name, at}] */
 function backupsToPurge(list, now, { maxAgeDays = 31, keep = 4 } = {}) {
@@ -59,4 +68,4 @@ function ecarts(a, b) {
   }
   return out;
 }
-module.exports = { COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, ecarts };
+module.exports = { COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, ecarts, copies, ouvrir };

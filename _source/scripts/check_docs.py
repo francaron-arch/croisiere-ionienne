@@ -47,8 +47,11 @@ if '--push' in sys.argv:
     if code and 'index.html' not in ch:
         err.append('Le code change mais index.html n\'a pas été reconstruit (build_repo.py).')
     # 4. Une fiche d'agent changée a été réessayée sur les défauts connus (_source/tests/agents/README.md)
-    fiches = sorted(f for f in ch if re.fullmatch(r'\.claude/agents/(architecte|securite|testeur)\.md', f))
-    if fiches and '_source/tests/agents/ESSAIS.md' not in ch:
+    # --no-renames : une fiche renommée apparaît sous son ancien nom ; il faut une ligne ajoutée pour chaque agent
+    touches = re.findall(r'^\.claude/agents/(architecte|securite|testeur)\.md$', g('diff', '--name-only', '--no-renames', 'origin/main...HEAD'), re.M)
+    essais = re.findall(r'^\+\| [^|]+ \| (\w+) \|', g('diff', 'origin/main...HEAD', '--', '_source/tests/agents/ESSAIS.md'), re.M)
+    fiches = sorted(set(touches) - set(essais))
+    if fiches:
         err.append('Fiche d\'agent changée (' + ', '.join(fiches) + ') sans essai noté dans _source/tests/agents/ESSAIS.md.')
 
 if err:

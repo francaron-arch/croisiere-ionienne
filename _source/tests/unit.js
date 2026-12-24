@@ -118,6 +118,16 @@ test('U20 restauration : documents à remettre et à retirer ; noms de copie', (
   assert.equal(BK.backupName(Date.UTC(2027, 0, 4, 3)), 'sauvegarde-2027-01-04');
   assert.equal(BK.backupName(Date.UTC(2027, 0, 4), ['sauvegarde-2027-01-04']), 'sauvegarde-2027-01-04-2');
 });
+test('U91 copies : datées par leur publication, et illisibles sans rien citer', () => {
+  const r = (n, p) => ({ tagName: n, createdAt: '2026-12-23T14:37:48Z', publishedAt: p }); // cas réel : même createdAt pour toutes
+  const l = BK.copies([r('sauvegarde-a', '2027-01-04T03:00:00Z'), r('sauvegarde-b', '2027-02-08T03:00:00Z'), r('autre', '2027-02-09T03:00:00Z')]);
+  assert.deepEqual(plain(l.map(x => x.name)), ['sauvegarde-a', 'sauvegarde-b']);
+  assert.equal(BK.gapDays(l, Date.parse('2027-02-15T03:00:00Z')), 7);
+  const abime = require('node:zlib').gzipSync('{"trips":{"cle-secrete":');
+  assert.throws(() => BK.ouvrir(abime), e => /illisible/.test(e.message) && !/cle-secrete/.test(e.message));
+  const fs = require('node:fs'), d = require('node:path').join(__dirname, '../backup/');
+  for (const f of ['rotate.mjs', 'workflows/restaurer.yml', 'workflows/repetition.yml']) assert.ok(!/createdAt/.test(fs.readFileSync(d + f, 'utf8')), f);
+});
 test('U90 répétition de restauration : écarts comptés par collection', () => {
   const v = { k1: { crew: { p: { name: 'A', b: { x: 1, y: [2] } } }, exp: { e1: { amt: 1 }, e2: { amt: 2 } } } };
   assert.deepEqual(plain(BK.ecarts(v, { k1: { crew: { p: { b: { y: [2], x: 1 }, name: 'A' } }, exp: { e2: { amt: 2 }, e1: { amt: 1 } } } })), {}); // ordre des champs indifférent

@@ -145,13 +145,17 @@ class Mesures(unittest.TestCase):
     def test_quatre_mesures(self):
         import mesures as m
         from datetime import timedelta
-        noms = ['prod/20270301-100000-v2.0.0', 'prod/20270302-100000-v2.0.1', 'prod/20270320-100000-v2.1.0', 'prod/20270322-100000-v2.0.1', 'n-importe-quoi']
+        noms = ['prod/20270301-100000-v2.0.0', 'prod/20270302-100000-v2.0.1', 'prod/20270320-100000-v2.1.0', 'prod/20270322-100000-v2.0.1', 'n-importe-quoi', 'prod/20271399-100000-v2.0.0']
         p = m.lit(reversed(noms))
         self.assertEqual([x[2] for x in p], noms[:4])
         # correctif de la même version, puis retour arrière ; une nouvelle fonction n'est pas un échec
         self.assertEqual([(e, d.days) for e, d in m.echecs(p)], [(noms[0], 1), (noms[2], 2)])
         # le même correctif, 8 jours plus tard, n'est plus rattaché
         self.assertEqual(m.echecs(m.lit(['prod/20270301-100000-v2.0.0', 'prod/20270309-110000-v2.0.1'])), [])
+        # après un retour arrière, le correctif ne compte pas un second échec
+        self.assertEqual([e for e, _ in m.echecs(m.lit(['prod/20270301-100000-v2.0.1', 'prod/20270302-100000-v2.0.0', 'prod/20270303-100000-v2.0.2']))], ['prod/20270301-100000-v2.0.1'])
+        self.assertIn('1,3 par semaine', '\n'.join(m.rapport(p, {}, p[-1][0], 30)))
+        self.assertIn('1 en 1 jour (trop court', '\n'.join(m.rapport(p[:1], {}, p[0][0], 0)))
         r = '\n'.join(m.rapport(p, {noms[1]: [timedelta(hours=5), timedelta(hours=7)]}, p[-1][0] + timedelta(days=8), 30))
         for mot in ('4 mises en production', '6 h (médiane de 2 commits)', ': 2 sur 4', '36 h (médiane)'):
             self.assertIn(mot, r)
@@ -175,12 +179,14 @@ class Fiches(unittest.TestCase):
         git('add', '-A')
         git('commit', '-qm', 'main')
         git('update-ref', 'refs/remotes/origin/main', 'HEAD')
-        for f, refus in (('.claude/agents/securite.md', True), ('_source/tests/agents/ESSAIS.md', False)):
+        essais = '_source/tests/agents/ESSAIS.md'
+        for f, ligne, refus in (('.claude/agents/securite.md', '', True), (essais, '', True), (essais, '| 01/01/2027 | testeur | opus | 2 sur 2 | |', True),
+                                (essais, '| 01/01/2027 | securite | opus | 4 sur 4 | |', False)):
             with open(os.path.join(d, f), 'a', encoding='utf-8') as h:
-                h.write('\nessai\n')
+                h.write(ligne + '\n')
             git('commit', '-qam', f)
             r = subprocess.run([sys.executable, os.path.join(d, '_source/scripts/check_docs.py'), '--push'], env=env, capture_output=True, text=True)
-            self.assertEqual("Fiche d'agent changée" in r.stderr, refus, f)
+            self.assertEqual("Fiche d'agent changée" in r.stderr, refus, f + ligne)
 
 
 class Retours(unittest.TestCase):

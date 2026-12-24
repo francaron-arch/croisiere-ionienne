@@ -12,12 +12,14 @@ Savoir si la chaîne s'améliore, si une copie se restaure vraiment, et si un ag
 
 ## Ce qui pourrait casser
 - Peu de mises en production : le script le dit au lieu de donner un pourcentage.
-- Copie trop vieille ou absente : la répétition échoue, donc un mail.
+- Copie de plus de 9 jours ou absente : la répétition échoue, donc un mail.
 - La répétition prouve la copie et le code de restauration, pas le droit d'écriture sur la vraie base.
 - Retour arrière : retirer les fichiers, rien d'autre n'en dépend.
 
 ## Tests
-U90, B1 complété, `agentique-test.py` (Mesures, Fiches).
+U90, U91, B1 complété, `agentique-test.py` (Mesures, Fiches).
 
 ## Bilan (après le push)
+Relecture : securite a trouvé un défaut plus ancien et sérieux, vérifié sur la vraie copie. Les copies étaient datées par `createdAt`, la date du dernier commit du dépôt, la même pour toutes : au bout d'un mois, la purge aurait pu effacer la mauvaise copie, l'alerte des 9 jours sonner à tort chaque lundi, et « derniere » restaurer une ancienne. Corrigé (U91). À retenir : ne pas se fier au nom d'un champ, le comparer à un cas réel.
+
 Premier essai des trois agents : tous les défauts posés ont été trouvés. À compléter après la première répétition.
