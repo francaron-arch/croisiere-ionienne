@@ -45,8 +45,8 @@ def duree(d):
 
 
 def bugs(tickets, debut):
-    """(trouvés depuis debut, dont encore ouverts). Un ticket écarté sans suite n'est pas un bug."""
-    vus = [t for t in tickets if 'pull_request' not in t and t.get('state_reason') != 'not_planned'
+    """(trouvés depuis debut, dont encore ouverts). Un ticket écarté ou en double n'est pas un bug."""
+    vus = [t for t in tickets if 'pull_request' not in t and t.get('state_reason') not in ('not_planned', 'duplicate')
            and re.search(r'^\*\*Type ?:\*\*\s*bug prod\b', t.get('body') or '', re.M)
            and datetime.fromisoformat(t['created_at'].replace('Z', '+00:00')) >= debut]
     return len(vus), sum(t['state'] == 'open' for t in vus)
@@ -58,6 +58,8 @@ def lit_tickets():
     try:
         while True:  # page par page : « --paginate » peut s'arrêter en silence
             lot = json.loads(subprocess.run(['gh', 'api', f'repos/{SUIVI}/issues?state=all&per_page=100&page={page}'], capture_output=True, text=True, check=True).stdout)
+            if not isinstance(lot, list):
+                return None
             out += lot
             if len(lot) < 100:
                 return out

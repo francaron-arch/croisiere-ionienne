@@ -85,7 +85,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 |---|---|---|
 | Règle GitHub de `main` | réglage GitHub, posé par François | tout envoi direct, toute fusion sans tests verts |
 | `fusion.yml`, qui lance `checks.yml` | GitHub, à chaque demande de fusion | doc en retard, contrôle ou test au rouge |
-| `deploy.yml` | GitHub, à la main | un commit qui n'est pas passé en recette, un test au rouge, une version différente de celle acceptée, un accord sans identifiant de message |
+| `deploy.yml` | GitHub, à la main | un commit qui n'est pas passé en recette, un test au rouge, une version différente de celle acceptée, un accord sans identifiant de message ou déjà utilisé |
 | `recette.py` | poste du fil | recette sans avis favorables, sans tests verts |
 | `.githooks/pre-push`, posé par `garde.py` | poste du fil | envoi direct vers `main` ou la recette |
 | `.claude/hooks/check-before-push.sh` (avec `push_cible.py`) | poste du fil | la même chose, plus la doc, quand il est chargé |

@@ -92,7 +92,11 @@ def main():
     print(f'Attente des tests GitHub (environ 16 min, {ATTENTE} au plus)…', flush=True)
     for _ in range(ATTENTE * 4):
         time.sleep(15)
-        e = etat_ci(json.loads(lire('gh', 'api', f'repos/{APPLI}/commits/{sha}/check-runs?per_page=100'))['check_runs'])
+        r = subprocess.run(['gh', 'api', f'repos/{APPLI}/commits/{sha}/check-runs?per_page=100'], capture_output=True, text=True)
+        if r.returncode:  # une coupure passagère ne fait pas perdre l'attente
+            print('GitHub ne répond pas, nouvel essai :', r.stderr.strip()[:150], flush=True)
+            continue
+        e = etat_ci(json.loads(r.stdout)['check_runs'])
         if e == 'vert':
             break
         if e == 'rouge':

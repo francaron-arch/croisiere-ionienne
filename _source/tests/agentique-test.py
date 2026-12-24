@@ -207,7 +207,7 @@ class Mesures(unittest.TestCase):
         import mesures as m
         from datetime import datetime, timezone
         def t(typ, jour, etat='open', raison=None, **k): return {'body': f'**But :** x\n**Type :** {typ}\n', 'created_at': f'2027-03-{jour:02}T10:00:00Z', 'state': etat, 'state_reason': raison, **k}
-        L = [t('bug prod', 20), t('bug prod', 21, 'closed', 'completed'), t('bug prod', 21, 'closed', 'not_planned'), t('bug prod', 1),
+        L = [t('bug prod', 20), t('bug prod', 21, 'closed', 'completed'), t('bug prod', 21, 'closed', 'not_planned'), t('bug prod', 21, 'closed', 'duplicate'), t('bug prod', 1),
              t('anomalie recette', 21), t('bug prod', 21, pull_request={}), {**t('US', 21), 'body': None}, {**t('US', 21), 'body': 'on cite **Type :** bug prod'}]
         self.assertEqual(m.bugs(L, datetime(2027, 3, 10, tzinfo=timezone.utc)), (2, 1))
         fin = datetime(2027, 3, 31, tzinfo=timezone.utc)
@@ -248,7 +248,11 @@ class Accord(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, '_source'))
             with open(os.path.join(d, '_source/VERSION'), 'w') as h: h.write('2.1.1\n')
-            for version, accord, passe in (('2.1.1', bon, True), ('2.1.0', bon, False), ('', bon, False), ('2.1.1', '', False),
+            git = lambda *a: subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', *a], cwd=d, check=True, capture_output=True)
+            git('init', '-q'); git('add', '.'); git('commit', '-qm', 'Accord : ' + bon)  # le message d'un commit n'est pas une étiquette annotée
+            vieux = 'cmsg_01' + 'zZ9' * 10
+            git('tag', '-a', 'prod/1', '-m', 'Accord : ' + vieux)
+            for version, accord, passe in (('2.1.1', vieux, False), ('2.1.1', bon, True), ('2.1.0', bon, False), ('', bon, False), ('2.1.1', '', False),
                                            ('2.1.1', 'OK prod', False), ('2.1.1', bon + '\n$(id)', False)):
                 r = subprocess.run(['bash', '-e', '-c', script], cwd=d, env={**os.environ, 'VERSION': version, 'ACCORD': accord}, capture_output=True, text=True)
                 self.assertEqual(r.returncode == 0, passe, (version, accord, r.stdout))

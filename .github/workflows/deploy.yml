@@ -55,6 +55,8 @@ jobs:
         run: |
           [ "$VERSION" = "$(cat _source/VERSION)" ] || { echo "::error::Le commit contient la version $(cat _source/VERSION), pas celle qui a été acceptée."; exit 1; }
           [[ "$ACCORD" =~ ^cmsg_[A-Za-z0-9]{20,80}$ ]] || { echo "::error::Donner l'identifiant du message où François accepte cette version."; exit 1; }
+          # un accord sert une fois : relancer un ancien passage ne republie pas une ancienne version
+          if git for-each-ref --format='%(contents)' 'refs/tags/prod/*' | grep -qF "$ACCORD"; then echo "::error::Cet accord a déjà servi : il en faut un nouveau."; exit 1; fi
       # le script et sa liste viennent de la version de main qui lance la mise en production, pas du
       # commit publié : un commit ancien ne peut pas s'en passer. Comparaison : la dernière mise en production.
       - name: Contrôles bloquants (sauf retour arrière)

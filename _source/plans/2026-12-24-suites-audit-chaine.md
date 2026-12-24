@@ -22,4 +22,4 @@ Réparer ce que l'audit a trouvé, sans ajouter d'agent ni de geste pour Franço
 `agentique-test.py` (3 cas), `outils_test.py` du suivi, F3 et F4 en boucle.
 
 ## Bilan (après le push)
-À compléter.
+Fait le 24/12/2026, sans mise en production. Les deux relectures (testeur, securite) n'ont rien trouvé de bloquant ; elles ont fait ajouter : un accord ne sert qu'une fois, l'estimation reste à côté du constaté, une coupure de GitHub ne fait pas perdre l'attente. À voir en vrai à la prochaine mise en production : l'étiquette annotée posée par le robot.
