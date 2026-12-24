@@ -4,6 +4,7 @@
 Gros ticket (nouvelle version X.Y ou règles Firebase changées) : l'avis d'architecte est exigé aussi.
 Ordre : avis des relectures, doc, contrôles bloquants, tests unitaires, envoi sur la
 branche « recette » et attente des tests GitHub (bout en bout, lint), puis publication.
+À lancer en arrière-plan : elle attend les tests, jusqu'à 25 minutes.
 La production n'est pas concernée : elle reste sur « OK prod » de François."""
 import argparse, json, os, re, subprocess, sys, tempfile, time
 
@@ -11,6 +12,7 @@ R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 APPLI = 'francaron-arch/croisiere-ionienne'
 os.environ['RECETTE_PAR_SCRIPT'] = '1'  # laisse passer nos envois au garde-fou (.githooks/pre-push)
 JOB = 'doc-et-tests'
+ATTENTE = 25  # minutes. Les tests en prennent 16 : à 9, il fallait relancer à chaque recette
 
 
 def avis_ok(texte):
@@ -87,16 +89,20 @@ def main():
     run(sys.executable, '_source/scripts/controles.py', '--base', base)
     run('node', '--test', '_source/tests/unit.js')
     run('git', 'push', 'origin', sha + ':recette')
-    print('Attente des tests GitHub (environ 16 min ; cette commande rend la main après 9 : la relancer)…', flush=True)
-    for _ in range(36):
+    print(f'Attente des tests GitHub (environ 16 min, {ATTENTE} au plus)…', flush=True)
+    for _ in range(ATTENTE * 4):
         time.sleep(15)
-        e = etat_ci(json.loads(lire('gh', 'api', f'repos/{APPLI}/commits/{sha}/check-runs?per_page=100'))['check_runs'])
+        r = subprocess.run(['gh', 'api', f'repos/{APPLI}/commits/{sha}/check-runs?per_page=100'], capture_output=True, text=True)
+        if r.returncode:  # une coupure passagère ne fait pas perdre l'attente
+            print('GitHub ne répond pas, nouvel essai :', r.stderr.strip()[:150], flush=True)
+            continue
+        e = etat_ci(json.loads(r.stdout)['check_runs'])
         if e == 'vert':
             break
         if e == 'rouge':
             stop('tests GitHub au rouge sur ce commit.')
     else:
-        stop('tests GitHub sans résultat après 9 minutes : relancer la commande.')
+        stop(f'tests GitHub sans résultat après {ATTENTE} minutes : regarder ce qui bloque sur GitHub, puis relancer.')
     propre(dest, 'le dépôt de recette')
     run('git', 'pull', '-q', '--ff-only', cwd=dest)
     # construit depuis une copie du commit testé : ce qui a changé ici pendant l'attente n'y entre pas
