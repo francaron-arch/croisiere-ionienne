@@ -132,6 +132,12 @@ class Controles(unittest.TestCase):
         _, out = essai({'note.md': 'ghp_' + 'a1' * 18}); cle = out.split('« secret ')[1].split()[0]
         self.accepte({A: L + f'secret {cle} : valeur factice\n', 'note.md': 'ghp_' + 'a1' * 18})
 
+    def test_contenu_dans_le_code(self):
+        V = {'_source/VERSION': '1.1.0\n', '_source/donnees/escales.js': 'const S=[{short:"Fiskardo"}];\n'}
+        self.refuse('Contenu du voyage', {**V, '_source/core.js': 'const d="2027-08-21";\n'})
+        self.refuse('« Fiskardo »', {**V, '_source/core.js': 'const n="Fiskardo";\n'})
+        self.accepte({**V, '_source/core.js': '// le 21 août à Fiskardo\nconst n=1;\n'})
+
     def test_nouvelle_fonction_non_concernee(self):
         self.accepte({'_source/VERSION': '1.1.0\n'})
 

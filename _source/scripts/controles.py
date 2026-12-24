@@ -43,7 +43,7 @@ chemin = os.path.join(ICI, 'controles-autorises.txt')
 if os.path.exists(chemin): textes.append(open(chemin, encoding='utf-8').read())
 for t in textes:
     for l in t.splitlines():
-        m = re.match(r'\s*(secret|dependance|test-retire|sans-test)\s+(\S+)\s*:\s*(\S.*)', l)
+        m = re.match(r'\s*(secret|dependance|test-retire|sans-test|contenu)\s+(\S+)\s*:\s*(\S.*)', l)
         if m: permis[(m[1], m[2])] = m[3]   # une ligne sans raison ne compte pas
 err = []
 def refuser(genre, cle, texte):
@@ -201,5 +201,23 @@ if apres[:2] == avant[:2] and (apres[2] > avant[2] or (apres == avant and change
     if not (tests('HEAD') - tests(A.base)) and verifs('HEAD') <= verifs(A.base):
         v = '.'.join(map(str, apres))
         refuser('sans-test', v, f'Correctif (version {v}) sans test ajouté (ni nouveau test, ni nouvelle vérification).')
+
+# ---------- 5. contenu du voyage écrit dans le code (#27) ----------
+# Une date ou un nom d'escale de plus dans le code est refusé : sa place est dans _source/donnees/.
+# On compte sur tout le code à la fois : déplacer une ligne d'un fichier à l'autre ne change rien.
+CODE = re.compile(r'_source/(?:app\.html|core\.js|ext\.js|(?:app|ext)/.*)$')
+def code(ref):   # sans les commentaires : ils peuvent citer une escale
+    T = '\n'.join(lire(ref, f) for f in fichiers(ref) if CODE.match(f))
+    return re.sub(r'(?<![\w"\'=])/\*(?s:.*?)\*/|<!--(?s:.*?)-->|(?m:^[ \t]*//[^\n]*)', '', T)
+MOIS = 'janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre'
+DATE = re.compile(rf'\b20[2-9]\d(?:-\d\d-\d\d)?\b|\b\d{{1,2}}(?:er)? (?:{MOIS})\b')
+noms = {n for f in F if f.startswith('_source/donnees/') for n in re.findall(r'\bshort:"([^"]{4,})"', lire('HEAD', f))}
+ici, base = code('HEAD'), code(A.base)
+trop = collections.Counter(DATE.findall(ici)) - collections.Counter(DATE.findall(base))
+for n in noms:
+    compte = lambda t: len(re.findall(rf'(?<!\w){re.escape(n)}(?!\w)', t))
+    if compte(ici) > compte(base): trop[n] = compte(ici) - compte(base)
+for terme in sorted(trop):
+    refuser('contenu', terme.replace(' ', '_'), f'Contenu du voyage ajouté dans le code : « {terme} ». Il va dans _source/donnees/.')
 
 conclure()
