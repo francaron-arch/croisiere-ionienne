@@ -72,7 +72,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U61 | Quiz reçu : questions connues et nombres permis seulement | unit |
 | U62 | Quiz : votes par réponse et questions maudites | unit |
 | U63 | Mode démo : fusion comme Firestore | unit |
-| U64 | Séries du mouillage : questions complètes, identifiants uniques | unit |
+| U64 | Séries du mouillage et des gestes : questions complètes, identifiants uniques, chaque série dans une seule famille | unit |
+| U65 | Quiz : prochaine série à jouer, en repartant du début | unit |
+| U68 | Aperçu d’une escale : le programme est remis en place même si le calcul échoue | unit |
 | U90 | Répétition de restauration : écarts entre deux copies comptés par collection | unit |
 | U91 | Copies datées par leur publication (pas par le dernier commit) ; copie abîmée signalée sans citer son contenu | unit |
 | U92 | Rotation des copies : rien d'effacé pendant une restauration ; brouillons et copies d'avant restauration ne faussent ni la purge ni l'alerte | unit |
@@ -81,6 +83,20 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U55 | Classement du quiz : points additionnés, égalités, hors équipage ignorés (remplace le compteur de badges) | unit |
 | U56 | Correction en attente : terminée, ou perdue si publiée sans elle | unit |
 | U57 | Alphabet radio : au moins deux leurres par lettre, même initiale, hors de l'alphabet | unit |
+| U66 | Retours : ni clé ni chemin, longueurs bornées, message vide refusé | unit |
+| U67 | Erreurs signalées : pas le réseau, une fois chacune, 5 par jour | unit |
+
+## Faux Firebase et comparaison d'écrans (filet de la refonte)
+
+`emu-e2e.js` : l'appli branchée à l'émulateur Firebase avec les vraies règles (contrôles GitHub). `ecrans.js <avant> <après>` : compare 12 écrans de deux copies de l'appli, à lancer autour d'un rangement.
+
+| Id | Vérifie | Type |
+|---|---|---|
+| F1 | Journée modifiée par le skipper : écrite dans la base, relue par un autre téléphone | auto (émulateur) |
+| F2 | Escale retenue : programme écrit, visible ailleurs | auto (émulateur) |
+| F3 | Vote d'un équipier : compté dans la base et chez les autres | auto (émulateur) |
+| F4 | Carnet : proposition publiée par transaction, lue par l'équipage | auto (émulateur) |
+| F5 | Aucune différence de texte ni d'image entre deux copies de l'appli | à la demande |
 
 ## Contrôles bloquants
 
@@ -174,11 +190,14 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | Q5 | Quiz : questions maudites, podium envoyé au groupe, fiche « relever l'ancre » | auto |
 | Q6 | Quiz : prénom et réponses reçues exigés avant les points, double appui sans effet | auto |
 | Q7 | Quiz : départ pendant une question, écriture refusée, changement de prénom, fiche sans prénom | auto |
+| Q8 | Quiz : familles repliées, nombre à jouer juste, choix gardé quand une donnée arrive | auto |
+| Q9 | Quiz : « Série suivante » saute ce qui est joué et disparaît à la fin | auto |
 | E48 | Rejoindre : clé à tiret pas coupée | auto |
 | I11 | Météo sans réseau : message en français | auto |
 | I12 | Alphabet radio : trois mots de même initiale | auto |
 | R4 | Recette : voyage d'essai non déclaré, message clair même après la connexion Google | auto |
 | E25 | Carnet : photo HEIF lue, fichier illisible signalé et envoi bloqué, visible et ouvert en grand par un équipier | auto |
+| E60 | « Un souci ? » : message et erreur partent sans clé ; absent pour le visiteur | auto |
 
 ## Mode skipper
 
@@ -292,6 +311,11 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | outillage (v1.27.1) | Barrière de recette et retours : `agentique-test.py` (10 cas) ; sauvegarde complétée (lecture des retours) ; tests unitaires. |
 | 24/12/2026 | v1.27.2 | Épingle depuis la carte, genres, photos du coin : U59, E50 ; toute la suite. |
 | 24/12/2026 | v1.28.0 | Grand quiz : Q1 à Q7, U60 à U64 ; E47 et U55 portent sur le classement qui remplace le compteur ; I8, I9, I10, E34 adaptés (badge à une erreur au plus, treize badges) ; règles : dossier quiz ; toute la suite. |
+| 24/12/2026 | refonte (#66) | Filet avant la refonte : F1 à F4 (émulateur), F5 stable trois fois de suite et sensible à un titre changé. Aucun changement de l'appli. |
+| 24/12/2026 | refonte (#70, #72) | Fonctions réécrites remplacées par des appels écrits ; aperçu remis en état (U68). Toute la suite (98 tests), F1 à F4 répétés 6 fois (attente de la fiche d'équipage ajoutée), F5. |
 | 24/12/2026 | outillage (v1.28.0) | Garde-fou des envois joué par git (`.githooks/pre-push`) : 5 cas ajoutés à `agentique-test.py`, avec de vrais envois vers des dépôts jetables ; contrôles bloquants. |
 | 24/12/2026 | outillage (v1.28.0) | Entrée dans main par demande de fusion : envoi sur `livraison` refusé (l'effacer reste possible), contrôle du workflow (`agentique-test.py`, 1 cas ajouté, 2 complétés). |
 | 24/12/2026 | outillage (v1.28.0) | Mesures et répétitions : U90 à U92, B1 complété (copie identique acceptée, élément manquant refusé), `agentique-test.py` (2 cas ajoutés), premier essai des agents (`agents/ESSAIS.md`). |
+| 24/12/2026 | v1.29.0 | Quiz, six thèmes de plus et familles : Q8, Q9, U65, U64 étendu ; I8 et I9 adaptés (dix-neuf badges) ; toute la suite. |
+| 24/12/2026 | v2.0.0 | Refonte (#27 C, D1, E) : page identique pour les textes, puis 16 écrans identiques avant, au départ, pendant et après la croisière ; contrôle du contenu écrit en dur (20 essais des contrôles). |
+| 24/12/2026 | v2.1.0 | « Un souci ? » et envoi des erreurs : U66, U67, E60 ; suite complète. |

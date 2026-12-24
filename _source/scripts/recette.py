@@ -43,6 +43,19 @@ def lire(*a, cwd=R):
 
 
 def propre(dossier, quoi):
+    if lire('git', 'status', '--porcelain', cwd=dossier):
+        stop(f'{quoi} a des changements non enregistrés.')
+
+
+def main():
+    p = argparse.ArgumentParser(description='Publie la recette, après tous les contrôles.')
+    p.add_argument('--testeur', required=True, help='avis de la relecture testeur : « OK : … »')
+    p.add_argument('--securite', required=True, help='avis de la relecture securite : « OK : … »')
+    p.add_argument('--recette', default=os.path.join(R, '..', 'croisiere-ionienne-recette'))
+    a = p.parse_args()
+    for nom in ('testeur', 'securite'):
+        if not avis_ok(getattr(a, nom)):
+            stop(f'avis {nom} absent ou non favorable (« OK : ce qui a été vérifié »).')
     dest = os.path.abspath(a.recette)
     if not os.path.isdir(os.path.join(dest, '.git')):
         stop(f'dépôt de recette introuvable : {dest}')

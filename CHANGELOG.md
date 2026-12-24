@@ -2,7 +2,17 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 1.28.0
+Dans la vraie appli : 2.1.0
+
+## 2.1.0 · 24/12
+- « Un souci ? Une idée ? » : un bouton sur l'accueil et dans Équipage pour écrire ce qui ne va pas ou ce qui manque. Les erreurs de l'appli sont aussi envoyées automatiquement.
+
+## 2.0.0 · 24/12
+- Grand rangement à l'intérieur de l'appli, pour la faire évoluer plus sûrement. Rien ne change dans son usage.
+
+## 1.29.0 · 24/12
+- Grand quiz : six séries de plus, trente questions. Quai à la grecque, annexe, baignade et petites bêtes, winchs, voiles, et lire le vent sur l'eau.
+- Les séries sont rangées en quatre familles à déplier, avec ce qu'il te reste à jouer. À la fin d'une série, un bouton mène à la suivante.
 
 ## 1.28.0 · 24/12
 - Onglet Jeu : le grand quiz de l'équipage. Onze séries de questions, dont quatre nouvelles sur le mouillage (la chaîne, poser et relever l'ancre, l'orin), ouvertes jusqu'au départ.

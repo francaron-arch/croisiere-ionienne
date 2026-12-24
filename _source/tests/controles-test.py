@@ -50,12 +50,25 @@ class Controles(unittest.TestCase):
         self.refuse('service:cdn.exemple.com', {'_source/app.html': '<script src="https://cdn.exemple.com/a.js"></script>'})
         self.refuse('service:api.exemple.com', {'_source/ext.js': 'fetch("https://api.exemple.com/v1")'})
         self.refuse('fichier:vendor/lib.js', {'vendor/lib.js': 'x'})
+        # les sources rangées en fichiers (refonte) restent contrôlées
+        self.refuse('service:api.exemple.com', {'_source/ext/a.js': 'fetch("https://api.exemple.com/v1")'})
+        self.refuse('service:api.exemple.com', {'_source/donnees/a.js': 'const U="https://api.exemple.com/v1";'})
+        self.refuse('service:cdn.exemple.com', {'_source/app/a.js': 'fetch("https://cdn.exemple.com/a")'})
 
     def test_test_retire(self):
         self.refuse('Test retiré : A1', {'_source/tests/e2e.js': '// vide\n'})
         self.refuse('Test retiré : U1', {'_source/tests/unit.js': "// test('U1 somme', () => {});\n"})
         self.refuse('Fichier de tests retiré', {}, retirer=['_source/tests/unit.js'])
         self.refuse('mis de côté', {'_source/tests/unit.js': BASE['_source/tests/unit.js'] + "test.skip('U2 x', () => {});\n"})
+
+    def test_parcours_emulateur_et_outils(self):
+        emu = "const T = [\n  ['F1', 'x', async k => {\n    ok(k, 'x');\n  }],\n];\n"
+        BASE['_source/tests/emu-e2e.js'] = emu
+        try:
+            self.refuse('Test retiré : F1', {'_source/tests/emu-e2e.js': 'const T = [];\n'})
+            self.refuse('Test vidé : F1', {'_source/tests/emu-e2e.js': emu.replace("    ok(k, 'x');\n", '')})
+        finally: del BASE['_source/tests/emu-e2e.js']
+        self.refuse('npm:leftpad', {'_source/outils-fb/package.json': '{"devDependencies":{"leftpad":"1"}}'})
 
     def test_test_vide(self):
         self.refuse('Test vidé : A1', {'_source/tests/e2e.js': "T('A1', 'accueil', async () => {\n  // ok(true);\n});\n"})
@@ -93,6 +106,9 @@ class Controles(unittest.TestCase):
     def test_correctif_sans_test(self):
         self.refuse('sans test ajouté', {'_source/VERSION': '1.0.1\n'})
 
+    def test_correctif_dans_un_fichier_range(self):
+        self.refuse('sans test ajouté', {'_source/ext/a.js': '// correction\n'})
+
     def test_correctif_avec_test(self):
         self.accepte({'_source/VERSION': '1.0.1\n', '_source/tests/unit.js': BASE['_source/tests/unit.js'] + "test('U2 bug', () => {});\n"})
         self.accepte({'_source/VERSION': '1.0.1\n', '_source/tests/e2e.js': BASE['_source/tests/e2e.js'].replace('ok(true);', 'ok(true);\n  ok(1);')})
@@ -115,6 +131,16 @@ class Controles(unittest.TestCase):
         self.accepte({A: L + 'test-retire A1 : remplacé\n', '_source/tests/e2e.js': '// vide\n'})
         _, out = essai({'note.md': 'ghp_' + 'a1' * 18}); cle = out.split('« secret ')[1].split()[0]
         self.accepte({A: L + f'secret {cle} : valeur factice\n', 'note.md': 'ghp_' + 'a1' * 18})
+
+    def test_adresse_dans_les_styles(self):
+        for f in ('_source/app.css', '_source/ext.css'):
+            self.refuse('espion.example.com', {f: 'body{background:url(https://espion.example.com/x.png)}\n'})
+
+    def test_contenu_dans_le_code(self):
+        V = {'_source/VERSION': '1.1.0\n', '_source/donnees/escales.js': 'const S=[{short:"Fiskardo"}];\n'}
+        self.refuse('Contenu du voyage', {**V, '_source/core.js': 'const d="2027-08-21";\n'})
+        self.refuse('« Fiskardo »', {**V, '_source/core.js': 'const n="Fiskardo";\n'})
+        self.accepte({**V, '_source/core.js': '// le 21 août à Fiskardo\nconst n=1;\n'})
 
     def test_nouvelle_fonction_non_concernee(self):
         self.accepte({'_source/VERSION': '1.1.0\n'})

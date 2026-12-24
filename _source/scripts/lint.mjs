@@ -19,7 +19,12 @@ import globals from 'globals';
 
 const R = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BASE = join(R, '_source/scripts/eslint-baseline.json');
-const lines = f => readFileSync(join(R, f), 'utf8').split('\n').map((t, i) => ({f, n: i + 1, t}));
+/* une ligne « @inclure » est remplacée par les lignes du fichier, comme dans build_repo.py */
+const INCLURE = /^(?:\/\*|<!--)@inclure (\S+?)(?:\*\/|-->)$/;
+const lines = f => readFileSync(join(R, f), 'utf8').split('\n').flatMap((t, i) => {
+  const m = t.match(INCLURE);
+  return m ? lines('_source/' + m[1]).filter((l, j, a) => j < a.length - 1 || l.t) : [{f, n: i + 1, t}];
+});
 
 /* assemble : un morceau par <script> en ligne de app.html, avec EXTJS remplacé par core.js puis ext.js */
 function assemble() {
@@ -55,7 +60,6 @@ const rules = {
   'no-empty': ['error', {allowEmptyCatch: true}],            // « catch(_){} » est voulu (stockage indisponible)
   'no-unused-vars': ['error', {args: 'none', caughtErrors: 'none'}],
   'no-useless-escape': 'off',                                // style, pas une erreur
-  'no-func-assign': 'off',                                   // voulu : ext.js complète des fonctions en les réassignant
 };
 
 const found = [];

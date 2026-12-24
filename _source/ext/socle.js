@@ -1,0 +1,237 @@
+//~ Trajets, utilitaires, clé d’équipage, stockage et synchro, rôle du skipper.
+
+function applyProg(){
+  const clone=o=>JSON.parse(JSON.stringify(o));
+  const items=[...STOPS0,...POIS0].map(clone),byId=Object.fromEntries(items.map(o=>[o.id,o]));
+  for(const id in PROG){const p=PROG[id];if(!p)continue;if(byId[id])Object.assign(byId[id],p);else if(p.type&&p.la!=null&&p.name){const o={id,...p};items.push(o);byId[id]=o}}
+  const live=items.filter(o=>!o._del&&(NAV_T.includes(o.type)||ACT_T.includes(o.type)));
+  live.forEach(o=>{if(!o.short)o.short=o.name;if(!o.pitch)o.pitch="";if(!o.desc)o.desc="";if(!o.when)o.when=""});
+  STOPS=live.filter(o=>NAV_T.includes(o.type));POIS=live.filter(o=>ACT_T.includes(o.type));
+  ALL=[...STOPS,...POIS];BY=Object.fromEntries(ALL.map(o=>[o.id,o]));
+  DAYS=DAYS0.map(clone);DAY=Object.fromEntries(DAYS.map(d=>[d.id,d]));
+  DAYS.forEach((d,i)=>{const o=DAYO[d.id];
+    if(o){if(o.t)d.t=o.t;if(Array.isArray(o.tl))d.tl=o.tl;
+      if(Array.isArray(o.seq)){d.seq=o.seq.filter(x=>BY[x]);d.stops=d.seq.filter(x=>NAV_T.includes(BY[x].type));d.edited=1}}
+    if(d.seq)d.seq=d.seq.filter(x=>BY[x]);d.stops=d.stops.filter(x=>BY[x])});
+  routeDays(clone);
+  /* escale « écartée » : plus dans aucune journée ; sa fiche est gardée, mais elle quitte la carte */
+  const inSeq=new Set(DAYS.concat(Object.values(LONGD)).flatMap(d=>d.seq||d.stops));
+  STOPS.forEach(o=>o.out=o.type!=="base"&&!inSeq.has(o.id));
+  USED=new Set(["sam1"]);DAYS.forEach(d=>d.segs.forEach(k=>USED.add(k)));Object.values(LONGD).forEach(d=>d.segs.forEach(k=>USED.add(k)));
+  const uniq=a=>a.filter((x,i)=>a.indexOf(x)===i);
+  W_MAIN=uniq(DAYS.filter(d=>d.id!=="s28").flatMap(d=>d.stops));
+  W_LONG=uniq(DAYS.filter(d=>d.id!=="s28").flatMap(d=>LONGD[d.id]?LONGD[d.id].stops:d.stops));
+  TOT=DAYS.reduce((s,d)=>s+dayLen(d),0);
+  TOTL=TOT-dayLen(DAY.jeu)-dayLen(DAY.ven)+dayLen(LONGD.jeu)+dayLen(LONGD.ven);
+}
+/* Refait les trajets de toute la semaine : chaque journée part de l'endroit où l'on a dormi la
+   veille, même quand c'est la veille qui a changé. Les trajets dessinés à la main sont gardés tant
+   que les deux escales n'ont pas bougé ; les autres sont calculés (seaRoute, core.js).
+   Appelée dès le premier affichage : n'utiliser ici ni DATA ni les constantes de ce fichier. */
+function routeDays(clone){
+  Object.keys(ROUTES).forEach(k=>{if(k.includes("~")){delete ROUTES[k];delete LEN[k];SYN.delete(k)}});
+  DAYS.forEach((d,i)=>{if(d.id==="sam"||d.id==="s28"){d.segs=[];return}const p=DAYS[i-1];resegment(d,p.night||p.stops[p.stops.length-1],d.id)});
+  /* options longues : on repart toujours de l'original, puis on enchaîne depuis la veille */
+  const L0=applyProg.long0||(applyProg.long0=clone(LONGD));let prev=DAY.mer.night;
+  ["jeu","ven"].forEach(id=>{const d=clone(L0[id]);d.seq=d.seq.filter(x=>BY[x]);d.stops=d.seq.filter(x=>NAV_T.includes(BY[x].type));resegment(d,prev,"L");prev=d.night;LONGD[id]=d});
+  DAYS.forEach((d,i)=>{const b=DAYS0[i];
+    d.stale=!(DAYO[d.id]&&DAYO[d.id].tl)&&(d.stops.join()!==b.stops.join()||(i>0&&d.id!=="s28"&&DAYS[i-1].night!==DAYS0[i-1].night));
+    d.alerts=dayAlerts({id:d.id,miles:dayLen(d),types:d.stops.map(x=>BY[x].type),night:d.night&&BY[d.night]?BY[d.night].type:""})})}
+function stopMoved(id){const o=STOPS0.find(x=>x.id===id);return!!o&&(o.la!==BY[id].la||o.lo!==BY[id].lo)}
+function resegment(d,start,tag){
+  const long=tag==="L";let prev=start;const segs=[];
+  d.stops.forEach(s=>{if(!prev||s===prev){prev=s;return}
+    let k=Object.keys(SEGS).find(x=>(x[0]==="L")===long&&SEGS[x][0]===prev&&SEGS[x][1]===s&&ROUTES[x]&&!stopMoved(prev)&&!stopMoved(s));
+    if(k&&!long&&k.slice(0,3)!==d.id){const a=d.id+"~"+prev+"~"+s;ROUTES[a]=ROUTES[k];LEN[a]=LEN[k];k=a}
+    if(!k){const A=BY[prev],B=BY[s];if(!A||!B){prev=s;return}
+      const key=[A.la,A.lo,B.la,B.lo].join(),memo=applyProg.memo||(applyProg.memo={});
+      if(!memo[key])memo[key]=seaRoute(applyProg.grid||(applyProg.grid=seaGrid(LAND)),[A.la,A.lo],[B.la,B.lo]);
+      k=(long?"L":d.id)+"~"+prev+"~"+s;ROUTES[k]=memo[key];LEN[k]=plen(memo[key]);SYN.add(k)}
+    segs.push(k);prev=s});
+  d.segs=segs;
+  const nights=d.stops.filter(x=>["nuit","base"].includes(BY[x].type));d.night=nights.length?nights[nights.length-1]:(d.stops[d.stops.length-1]||start);
+}
+function drawRoutes(){$("rtG").innerHTML=RK().map(k=>{const d=pathD(ROUTES[k]),dash=k[0]==="L"||k==="sam1"||SYN.has(k);return'<g class="seg" data-s="'+k+'"><path class="rt case" d="'+d+'"/><path class="rt ln'+(dash?" dash":"")+'" style="stroke:'+segCol(k)+'" d="'+d+'"/></g>'}).join("")}
+function renderNights(){const rows=[];DAYS.forEach(d=>{d.stops.forEach(id=>{const o=BY[id];if(o.type==="port")rows.push([d,o,"port"])});if(d.night&&BY[d.night]&&d.id!=="s28")rows.push([d,BY[d.night],BY[d.night].type==="base"?"base":"nuit"])});
+  $("nights").innerHTML=rows.map(([d,o,t])=>'<div style="--c:'+d.c+'"><span class="k'+(t==="base"?" h":"")+'" style="'+(t==="port"?"border-radius:9px":"")+'">'+ico(TY[t].i)+'</span><div><b>'+esc(d.d)+' · '+esc(o.name)+'</b><span>'+esc(TY[t].l)+(o.pitch?' — '+esc(o.pitch):'')+'</span></div></div>').join("")}
+
+/* ---------- utilitaires ---------- */
+const LS={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}}};
+const rid=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("")};
+
+const AVC=["#e4572e","#17a398","#3b8bd4","#8e5bc0","#ee7f2d","#c2588e","#2fa86e","#d99a00","#0a3b58","#6b7787","#b5651d","#12a5a0"];
+function toast(t,ms){let el=$("toast");if(!el){el=document.createElement("div");el.id="toast";el.className="toast";document.body.appendChild(el)}el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),ms||2400)}
+const now=()=>Date.now();
+
+/* ---------- clé d'équipage, stockage ----------
+   Le lien d'invitation porte la clé du voyage dans le hash (#k=…), jamais envoyé au serveur
+   web. #s=… ajoute le code skipper, #v=… ouvre la vitrine visiteur. Les clés sont gardées
+   dans le localStorage pour que l'appli installée s'en souvienne :
+   ion27:k (voyage), ion27:s:<k> (code skipper), ion27:me:<k> (qui je suis),
+   ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur). */
+const QS=new URLSearchParams(location.hash.slice(1));
+const VK=QS.get("v")&&!QS.get("k")?QS.get("v"):null,VIS=!!VK;
+let TK=VIS?null:(QS.get("k")||LS.get("ion27:k")),SKC=QS.get("s")||LS.get("ion27:s:"+(QS.get("k")||LS.get("ion27:k")));
+/* Recette sans invitation : un voyage d'essai propre à cet appareil, pour tout essayer (dont
+   la connexion Google du skipper) sans avoir de lien à retrouver. */
+if(window.RECETTE&&!VIS&&!TK){TK="essai-"+rid(16);LS.set("ion27:k",TK)}
+if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get("s"))}
+let WFAILS=0;
+let ST=null,UID=null,ME=TK?LS.get("ion27:me:"+TK):null,ISSK=TK?LS.get("ion27:sk:"+TK)==="1":false;
+const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,mode:""};
+/* shop et exp (courses et caisse, retirées en 1.24) restent dans la base et la sauvegarde,
+   mais l'appli ne les lit plus. */
+const DATA={crew:[],bring:[],polls:[],ideas:[],ideasOut:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[],boat:{},quiz:[]};
+/* dossiers reçus au moins une fois depuis l'ouverture (copie du téléphone comprise) */
+const GOT={};
+/* Une liste vide venue de la seule copie du téléphone ne prouve rien (hors ligne, dossier jamais
+   reçu) : elle ne vaut que si le serveur a déjà répondu une fois ici. */
+function gotIt(c,l){const k="ion27:got:"+c+":"+TK;if(!SYNC.cache&&!GOT[c])LS.set(k,"1");if(l.length||!SYNC.cache||LS.get(k)==="1")GOT[c]=1}
+const crewLink=()=>location.origin+location.pathname+"#k="+TK;
+const skLink=()=>crewLink()+"&s="+SKC;
+
+/* Mode démo (?local) : même interface que makeFire (fb-entry.js), mais tout reste dans le
+   localStorage de l'appareil (clé ion27db:<k>). Sert aux tests et aux essais sans Firebase. */
+function makeLocal(K){
+  const key="ion27db:"+K;let db={};const load=()=>{try{db=JSON.parse(localStorage.getItem(key))||{}}catch(_){db={}}};load();
+  const L={},fail=e=>{console.warn("write",e);if(S.onError)S.onError(e)},save=()=>{try{localStorage.setItem(key,JSON.stringify(db))}catch(e){fail(e)}};
+  const bad=v=>{const e=fsProblem(v);if(e)fail(new Error(e));return!!e||denied()};
+  /* essai d'un voyage non déclaré (tests) : la base refuse, comme les règles Firebase */
+  const denied=()=>{if(LS.get("ion27:deny")!=="1")return false;fail({code:"permission-denied"});return true};
+  const emit=c=>(L[c]||[]).forEach(cb=>cb(Object.entries(db[c]||{}).map(([id,v])=>({id,...v})),{pending:!navigator.onLine /* comme Firebase : hors ligne, rien n'est confirmé */,cache:LS.get("ion27:cache")==="1" /* tests : rien reçu du serveur */}));
+  addEventListener("storage",e=>{if(e.key===key){load();Object.keys(L).forEach(emit)}});
+  let uid=LS.get("ion27:uid");if(!uid){uid="l"+rid(10);LS.set("ion27:uid",uid)}
+  const setP=(o,path,v)=>{const ks=path.split(".");let t=o;for(let i=0;i<ks.length-1;i++){if(!t[ks[i]]||typeof t[ks[i]]!=="object")t[ks[i]]={};t=t[ks[i]]}t[ks[ks.length-1]]=v};
+  const S={uid,mode:"local",
+    sub(c,cb){(L[c]=L[c]||[]).push(cb);setTimeout(()=>emit(c))},
+    set(c,id,v,merge){if(bad(v))return;db[c]=db[c]||{};db[c][id]=merge?mergeDeep(db[c][id],v):v;save();emit(c)},
+    add(c,v){const id=rid(12);S.set(c,id,v);return id},
+    upd(c,id,p){if(bad(p))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();emit(c)},
+    del(c,id){if(db[c])delete db[c][id];save();emit(c)},
+    move(from,to,id,v){if(bad(v))return;S.set(to,id,v);S.del(from,id)},
+    async publish(from,to,id,make){load();const d=db[from]&&db[from][id];if(!d)return false;const v=make(d);if(bad(v))return false;S.move(from,to,id,v);return true},
+    async createKey(code){if(db.meta&&db.meta.skkey)return false;db.meta=db.meta||{};db.meta.skkey={code};save();return true},
+    async addDevice(code){if(!(db.meta&&db.meta.skkey&&db.meta.skkey.code===code))return false;(db.meta.dev=db.meta.dev||{})[uid]=1;save();return true},
+    async isDevice(){return!!(db.meta&&db.meta.dev&&db.meta.dev[uid])},
+    // connexion Google simulée : en démo, « Se connecter avec Google » réussit toujours
+    isGoogle(){return LS.get("ion27:gg")==="1"},email(){return"skipper@example.com"},async unlink(){LS.set("ion27:gg",null)},async google(){LS.set("ion27:gg","1");return{ok:true}},
+    async getOwner(){return db.meta&&db.meta.owner?db.meta.owner.uid:null},
+    async claimOwner(){if(LS.get("ion27:deny")==="1")throw{code:"permission-denied"};if(db.meta&&db.meta.owner)throw new Error("déjà un propriétaire");if(db.meta&&db.meta.skkey&&!ISSK)throw new Error("code skipper requis");if(!S.isGoogle())throw new Error("Google requis");db.meta=db.meta||{};db.meta.owner={uid};save();return true}};
+  return S}
+
+/* Recette : le voyage d'essai créé par l'appareil n'est pas déclaré dans les règles Firebase,
+   qui refusent alors toute écriture (#74). On dit pourquoi, au lieu d'un échec muet. */
+const UNDECL_MSG="Ce voyage d'essai n'est pas déclaré dans la base : rien ne s'y enregistre. Ouvre plutôt l'invitation de la recette.";
+let UNDECL=false;
+function undeclared(e){if(!(window.RECETTE&&TK&&TK.startsWith("essai-")&&e&&e.code==="permission-denied"))return false;
+  UNDECL=true;toast(UNDECL_MSG,9000);renderCrew();return true}
+
+/* Démarrage de la synchro. Chaque collection est suivie en direct (ST.sub) ; en cas
+   d'erreur réseau, on réessaie avec un délai qui double (2 s → 60 s max) et tout de suite
+   au retour sur l'appli. Les données reçues passent par les filtres de core.js avant
+   d'aller dans DATA, puis l'affichage est redessiné au prochain rafraîchissement d'écran. */
+async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.APPV,"invitation:"+!!TK,"skipper:"+ISSK,"visiteur:"+VIS,"phase:"+PHASE());
+  if(VIS){initVisitor();return}
+  if(!TK){SYNC.ready=true;renderCrew();return}
+  const cfg=window.FIREBASE_CONFIG;
+  if(cfg&&cfg.apiKey&&!new URLSearchParams(location.search).has("local")){
+    try{const m=await import("./fb.js");ST=await m.makeFire(cfg,tripPath(TK,!!window.RECETTE),window.FIREBASE_EMU||null,window.RECETTE?"recette":undefined)}
+    catch(e){console.warn("Firebase",e);SYNC.err=String(e&&e.message||e);renderCrew();
+      addEventListener("online",()=>{if(!ST)location.reload()},{once:true});return}
+  }else ST=makeLocal(TK);
+  /* après le « Enregistré » affiché par l'action elle-même, pour que l'échec ait le dernier mot */
+  ST.onError=e=>(WFAILS++,setTimeout(()=>{if(!undeclared(e))toast("Échec : ce changement n'a pas été enregistré",6000)},0));
+  UID=ST.uid;SYNC.mode=ST.mode;if(window.DBG)DBG.log("connecté",ST.mode,"uid "+String(UID).slice(0,6));
+  const ERRS={},RETRY={};
+  const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;FRESH[c]=!meta.cache&&!meta.pending;cb(list);if(c.startsWith("carnet"))cnCheck();updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
+    const d=Math.min(60000,(delay||2000)*2);clearTimeout(RETRY[c]);RETRY[c]=setTimeout(()=>fix(c,cb,d),d);RETRY[c+"_f"]=()=>fix(c,cb,2000)})}catch(e){console.warn(e)}};
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
+  fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedCrew();schedPub()});
+  fix("days",l=>{DAYO=cleanDays(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
+  ["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat","quiz"].forEach(c=>fix(c,l=>{gotIt(c,l);l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):c==="crew"?cleanCrew(l):okDocs(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
+  SYNC.ready=true;
+  skInit();
+  renderCrew();updDot()}
+/* Bloc « skipper » de l'onglet Équipage : propriétaire Google, ancien mode à relier, ou
+   simple lien discret pour le skipper qui ouvre l'appli sur un nouvel appareil. */
+function skBlock(){const G=!!(ST&&ST.isGoogle&&ST.isGoogle());
+  if(ISSK&&OWNER===UID)return'<h3>Mode skipper ✓</h3><p class="hint2">Connecté avec ton compte Google : toi seul peux modifier le programme (bouton « Modifier » sur chaque fiche et chaque journée). Sur un autre appareil, ouvre le lien d\'invitation puis connecte-toi avec le même compte.</p>';
+  if(ISSK)return'<h3>Mode skipper ✓</h3><p class="hint2">Tu peux modifier le programme : bouton « Modifier » sur chaque fiche et chaque journée. Connecte ton compte Google : il remplacera le code skipper, et plus personne d\'autre ne pourra devenir skipper.</p><button class="btn" data-a="skGoogle">Se connecter avec Google</button>';
+  if(!ST||!ST.google)return'';
+  if(UNDECL)return'<p class="note">'+esc(UNDECL_MSG)+'</p><button class="btn s sm" data-a="skGoogle">Se connecter avec Google</button>';
+  // en recette, la connexion est ce qu'on vient essayer : bouton bien visible
+  if(window.RECETTE&&OWNER===null)return'<h3>Essai du mode skipper</h3><p class="hint2">Connecte-toi avec ton compte Google pour devenir le skipper de ce voyage d\'essai.</p><button class="btn" data-a="skGoogle">Se connecter avec Google</button>';
+  return'<p class="hint2 skg">Tu es le skipper ? <button class="lnk" data-a="skGoogle">Se connecter avec Google</button>'+(G?' (compte Google relié, mais pas skipper de ce voyage)':'')+'</p>'}
+/* Qui est skipper (v1.15, voir skRole dans core.js). 1) S'il existe un propriétaire Google,
+   lui seul l'est. 2) Sinon, ancien mode par code (lien #s= ou appareil déjà rattaché).
+   3) Un appareil skipper connecté avec Google enregistre tout seul son compte comme
+   propriétaire : c'est la bascule, sans code à retrouver. Hors ligne, on garde l'état connu. */
+let OWNER=null;
+async function skInit(){if(!ST||!ST.getOwner)return;
+  const owner=await ST.getOwner();OWNER=owner;
+  if(owner===null){if(SKC&&!ISSK)await claimSkipper();else if(SKC)await attach();else if(!ISSK&&ST.isDevice&&await ST.isDevice().catch(()=>false))setSk(true)}
+  const r=skRole({owner,uid:UID,device:ISSK,wasSk:ISSK});if(window.DBG)DBG.log("rôle skipper",r,"google:"+ST.isGoogle());
+  if(r==="owner"){if(!ISSK)setSk(true)}else if(r==="no"&&ISSK)setSk(false);
+  if(owner===null&&ISSK&&ST.isGoogle())await claimOwner();
+  renderCrew()}
+/* Un téléphone skipper par code doit rester rattaché sous son compte du moment. Ce compte change
+   quand le compte Google était déjà connu (essai en recette, autre téléphone) : sans ce
+   rattachement, l'appli se dirait skipper mais toutes ses écritures seraient refusées. Refait à
+   chaque ouverture tant qu'il n'y a pas de propriétaire, donc réparable après un échec réseau. */
+async function attach(){if(!SKC||!ISSK)return;try{if(!(await ST.isDevice()))await ST.addDevice(SKC)}catch(e){console.warn("rattachement",e)}}
+/* Enregistre le compte Google comme propriétaire. Si l'appli a changé de compte (Google déjà
+   relié ailleurs), ce nouveau compte doit d'abord se rattacher avec le code gardé sur
+   l'appareil : sans cela les règles refuseraient. */
+async function claimOwner(){
+  // définitif : on fait confirmer, et on détache le compte Google s'il s'agit du mauvais
+  if(!confirm("Faire de "+(ST.email()||"ce compte Google")+" le seul skipper de ce voyage ? C'est définitif.")){
+    try{await ST.unlink()}catch(e){console.warn(e)}await attach();toast("Compte non enregistré : reconnecte-toi avec le bon");renderCrew();return}
+  await attach();
+  try{await ST.claimOwner();OWNER=UID;if(!ISSK)setSk(true);toast("Compte Google enregistré : toi seul es skipper");if(window.DBG)DBG.log("propriétaire enregistré")}
+  catch(e){console.warn("propriétaire",e);undeclared(e)}}
+async function googleSk(){if(!ST||!ST.google){toast("Il faut être connecté à Firebase");return}
+  if(!navigator.onLine){toast("Il faut du réseau pour se connecter");return}
+  // sans le code gardé sur l'appareil, un changement de compte ferait perdre le mode skipper
+  if(OWNER===null&&ISSK&&!SKC){toast("Ouvre d'abord ton lien skipper sur ce téléphone, puis reconnecte-toi");return}
+  const r=await ST.google();
+  if(!r.ok){toast(/popup-blocked|cancelled|closed/.test(r.code)?"Fenêtre Google fermée ou bloquée : réessaie":r.code==="auth/operation-not-allowed"?"Connexion Google pas encore activée dans Firebase":"Échec de la connexion Google");console.warn("google",r.code);return}
+  if(r.switched){location.reload();return}
+  await skInit();
+  // voyage sans code skipper (essai tout neuf) : le premier compte Google en devient propriétaire,
+  // les règles refusent sinon
+  if(OWNER===null&&!ISSK){await claimOwner();renderCrew()}
+  if(!ISSK)toast(UNDECL?UNDECL_MSG:"Connecté avec Google, mais ce compte n'est pas le skipper de ce voyage",UNDECL?9000:undefined)}
+function setSk(v){ISSK=v;LS.set("ion27:sk:"+TK,v?"1":null);document.documentElement.classList.toggle("isSk",v);if(ME&&v)ST.set("crew",ME,{sk:true},true);renderCrew();refreshProg();showNews()}
+/* Mode skipper : le premier appareil qui ouvre le lien skipper crée la clé skipper du voyage
+   (et remplit les listes d'exemple), les suivants s'y rattachent avec le même code. Les
+   règles Firestore n'autorisent l'écriture de prog, days et news qu'aux appareils rattachés. */
+async function claimSkipper(){
+  try{const first=await ST.createKey(SKC);if(first)seed();const ok=await ST.addDevice(SKC);if(ok){setSk(true);toast("Mode skipper activé sur cet appareil")}}
+  catch(e){console.warn("skipper",e);toast("Mode skipper : connexion nécessaire la première fois")}}
+/*@inclure donnees/listes.js*/
+function seed(){
+  LISTE_BORD.forEach(([id,t],i)=>ST.set("bring",id,{t,who:null,at:now()+i,by:"skipper"}));
+  SONDAGES.forEach(({id,q,opts},i)=>ST.set("polls",id,{q,opts,votes:{},by:"skipper",at:now()+i,closed:false}))}
+
+let rT=0,cT=0;
+function schedRefresh(){cancelAnimationFrame(rT);rT=requestAnimationFrame(refreshProg)}
+function schedCrew(){cancelAnimationFrame(cT);cT=requestAnimationFrame(renderCrew)}
+function refreshProg(){
+  applyProg();drawRoutes();pills();renderNights();
+  const cur=S.list[S.act];const fid=cur&&cur.k==="st"?cur.id:null;
+  if(S.day&&!DAY[S.day])S.day=null;
+  renderCards(fid&&BY[fid]?fid:null,true);
+  if($("sheet").classList.contains("on")&&S.sheetId&&!S.editing){if(BY[S.sheetId])openSheet(S.sheetId,true);else closeSheet()}
+}
+function updDot(){const d=$("crewDot");if(!d)return;const pend=Object.values(SYNC.pending).some(Boolean);
+  d.className="dot "+(!TK?"off":SYNC.err?"wait":pend?"wait":(SYNC.mode==="local"||!SYNC.cache)?"ok":"off");
+  const s=$("syncL");if(s)s.outerHTML=syncLine()}
+function syncLine(){const pend=Object.values(SYNC.pending).some(Boolean);
+  let c="#2fa86e",t="À jour, synchronisé avec l'équipage";
+  if(SYNC.mode==="local"){c="#3b8bd4";t="Mode démo : données gardées sur cet appareil seulement"}
+  else if(SYNC.err){c="#d64550";t="Pas de connexion au serveur pour l'instant. Tes ajouts sont gardés et partiront au retour du réseau."}
+  else if(pend){c="#f2a03d";t="Hors ligne : tes modifications partiront au retour du réseau"}
+  else if(SYNC.cache||!navigator.onLine){c="#9aa9b3";t="Hors ligne : affichage des dernières données reçues"}
+  return'<div class="syncL" id="syncL"><i style="background:'+c+'"></i><span>'+esc(t)+'</span></div>'}
+addEventListener("online",()=>{SYNC.online=true;updDot()});addEventListener("offline",()=>{SYNC.online=false;updDot()});
+
