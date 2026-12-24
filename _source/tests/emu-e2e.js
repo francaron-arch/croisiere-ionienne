@@ -51,7 +51,8 @@ async function phone(k, { sk = false, me = null } = {}) {
   });
   await p.evaluateOnNewDocument((emu, k, me) => { window.FIREBASE_EMU = emu; if (me) localStorage.setItem('ion27:me:' + k, me); }, EMU, k, me);
   await p.goto(BASE + '/index.html#k=' + k + (sk ? '&s=codeskipper123' : ''), { waitUntil: 'load' });
-  if (sk) await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper');
+  /* « isSk » est posé dès la lecture du lien : on attend que l'appareil soit rattaché dans la base */
+  if (sk) await until(async () => (await db.collection('trips/' + k + '/skdev').get()).size > 0, 'appareil skipper rattaché');
   return p;
 }
 const enter = async p => { await click(p, '#goB'); await until(() => p.$eval('#splash', e => e.classList.contains('off')), 'accueil fermé'); };
@@ -89,7 +90,7 @@ const TESTS = [
     await click(p, '#crB [data-a="like"]');
     await until(async () => (await read(k, 'ideas/s1')).likes.paul === true, 'vote dans la base');
     const q = await phone(k, { me: 'lea' }); await enter(q); await ideas(q);
-    await until(async () => /Paul/.test(await txt(q, '#crB')), 'vote de Paul sur le second téléphone');
+    await until(() => q.$('#crB [data-a="like"][aria-label="Ça me tente : 1"]'), 'un 👍 compté sur le second téléphone');
     return [p, q];
   }],
   ['F4', 'Carnet : proposition publiée par le skipper (transaction), lue par l’équipage', async k => {

@@ -57,6 +57,15 @@ class Controles(unittest.TestCase):
         self.refuse('Fichier de tests retiré', {}, retirer=['_source/tests/unit.js'])
         self.refuse('mis de côté', {'_source/tests/unit.js': BASE['_source/tests/unit.js'] + "test.skip('U2 x', () => {});\n"})
 
+    def test_parcours_emulateur_et_outils(self):
+        emu = "const T = [\n  ['F1', 'x', async k => {\n    ok(k, 'x');\n  }],\n];\n"
+        BASE['_source/tests/emu-e2e.js'] = emu
+        try:
+            self.refuse('Test retiré : F1', {'_source/tests/emu-e2e.js': 'const T = [];\n'})
+            self.refuse('Test vidé : F1', {'_source/tests/emu-e2e.js': emu.replace("    ok(k, 'x');\n", '')})
+        finally: del BASE['_source/tests/emu-e2e.js']
+        self.refuse('npm:leftpad', {'_source/outils-fb/package.json': '{"devDependencies":{"leftpad":"1"}}'})
+
     def test_test_vide(self):
         self.refuse('Test vidé : A1', {'_source/tests/e2e.js': "T('A1', 'accueil', async () => {\n  // ok(true);\n});\n"})
         self.refuse('Test vidé : U1', {'_source/tests/unit.js': "test('U1 somme', () => {\n  /* assert.equal(1, 1); */\n});\n"})

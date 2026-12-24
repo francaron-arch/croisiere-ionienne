@@ -56,7 +56,7 @@ jobs:
           stamp=$(grep -o 'window.APPV="v[^"]*"' index.html | sed 's/.*· //; s/"$//')
           # un retour arrière peut viser un commit d'avant les versions figées : fb.js n'est alors pas refait
           FB=""
-          if [ -f _source/outils-fb/package-lock.json ]; then
+          if [ "${{ steps.c.outputs.retour }}" != "1" ] && [ -f _source/outils-fb/package-lock.json ]; then
             mkdir -p /tmp/fb && cp _source/outils-fb/package.json _source/outils-fb/package-lock.json /tmp/fb/
             npm install --prefix /tmp/fb --no-audit --no-fund >/dev/null
             FB=--fb
@@ -76,6 +76,9 @@ jobs:
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1
           NODE_PATH=/tmp/pp/node_modules CHROME=$(which google-chrome) SHOTS=/tmp/shots node _source/tests/e2e.js
+          if [ -f _source/tests/emu-e2e.js ]; then
+            NODE_PATH=/tmp/pp/node_modules:$PWD/node_modules CHROME=$(which google-chrome) npx firebase emulators:exec --project demo-ion27 "node _source/tests/emu-e2e.js"
+          fi
       - name: Fichiers à publier
         run: |
           git checkout -q -- . && mkdir _site

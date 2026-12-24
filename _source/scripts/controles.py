@@ -115,10 +115,12 @@ def colle(t):
 
 def dependances():
     D = {}
-    if 'package.json' in F:
-        j = json.loads(lire('HEAD', 'package.json'))
-        for k in ('dependencies', 'devDependencies', 'optionalDependencies'):
-            for n in j.get(k, {}): D['npm:' + n] = 'package.json'
+    # les outils de fb.js sont installés à la mise en production : contrôlés comme le reste
+    for pj in ('package.json', '_source/outils-fb/package.json'):
+        if pj in F:
+            j = json.loads(lire('HEAD', pj))
+            for k in ('dependencies', 'devDependencies', 'optionalDependencies'):
+                for n in j.get(k, {}): D['npm:' + n] = pj
     for f in F:
         if f.startswith('.github/workflows/'):
             t = lire('HEAD', f)
@@ -165,6 +167,7 @@ for nom, ou in sorted(dependances().items()):
 def tests(ref):   # compte chaque identifiant : deux tests peuvent porter le même, en retirer un doit se voir
     ids = re.findall(r"^T\(['\"]([A-Z]\d+)['\"]", lire(ref, '_source/tests/e2e.js'), re.M)
     ids += re.findall(r"^test\(['\"](U\d+) ", lire(ref, '_source/tests/unit.js'), re.M)
+    ids += re.findall(r"^  \['(F\d+)',", lire(ref, '_source/tests/emu-e2e.js'), re.M)
     return collections.Counter(ids)
 suivis = lambda ref: {f for f in fichiers(ref) if re.match(r'_source/tests/.*\.(js|mjs|py)$', f)}
 for f in sorted(suivis(A.base) - set(F)): refuser('test-retire', f, f'Fichier de tests retiré : {f}.')
@@ -172,11 +175,12 @@ for i in sorted(tests(A.base) - tests('HEAD')): refuser('test-retire', i, f'Test
 def verifs_par_test(ref):
     """Nombre de vérifications de chaque test : un test gardé mais vidé ne vérifie plus rien."""
     d = collections.Counter()
-    for f in ('_source/tests/e2e.js', '_source/tests/unit.js'):
+    for f in ('_source/tests/e2e.js', '_source/tests/unit.js', '_source/tests/emu-e2e.js'):
         texte = re.sub(r'(?m)^\s*//.*$', '', re.sub(r'/\*[\s\S]*?\*/', '', lire(ref, f)))
-        for bloc in re.split(r'(?m)^(?=(?:T|test)\()', texte)[1:]:
-            m = re.match(r'(?:T\([\'"]([A-Z]\d+)[\'"]|test\([\'"](U\d+) )', bloc)
-            if m: d[m[1] or m[2]] += len(re.findall(r'\b(?:ok|assert(?:\.\w+)?|noOverflow)\(', re.split(r'(?m)^\}\);', bloc)[0]))
+        for bloc in re.split(r'(?m)^(?=(?:T|test)\(|  \[\'F\d)', texte)[1:]:
+            m = re.match(r'(?:T\([\'"]([A-Z]\d+)[\'"]|test\([\'"](U\d+) |  \[\'(F\d+)\')', bloc)
+            # une attente « until » vérifie aussi ; un parcours émulateur finit à « }], »
+            if m: d[m[1] or m[2] or m[3]] += len(re.findall(r'\b(?:ok|assert(?:\.\w+)?|noOverflow|until)\(', re.split(r'(?m)^\}\);|^  \}\],', bloc)[0]))
     return d
 apres_v = verifs_par_test('HEAD')
 for i, n in sorted(verifs_par_test(A.base).items()):

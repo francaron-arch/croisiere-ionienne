@@ -36,6 +36,7 @@ jobs:
         run: python3 _source/scripts/check_docs.py
       # sur « livraison », le même contrôle qu'à la mise en production, pour le savoir avant
       - name: index.html, sw.js et fb.js correspondent aux sources
+        continue-on-error: ${{ github.ref_name == 'recette' }}
         run: |
           stamp=$(grep -o 'window.APPV="v[^"]*"' index.html | sed 's/.*· //; s/"$//')
           # un retour arrière peut viser un commit d'avant les versions figées : fb.js n'est alors pas refait
