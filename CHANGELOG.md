@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 1.23.2
+Dans la vraie appli : 1.25.0
 
 ## 1.25.0 · 24/12
 - Brevet du mousse : six rubriques à lire, avec leurs questions (mots du bord, manœuvres, nœuds, rôles, vent, systèmes du bateau).
