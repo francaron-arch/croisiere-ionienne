@@ -1,15 +1,17 @@
 # Contrôles de chaque envoi. Rien ici ne publie l'appli : la production passe uniquement par
 # deploy.yml, lancé à la main.
-# - « livraison » : si les tests passent, le commit testé est fusionné dans main (le code de référence).
+# - demande de fusion vers main (« pull request ») : lancé par fusion.yml, la seule entrée du code de référence.
+# - « main » : les mêmes tests après la fusion, pour repérer deux changements qui se gênent.
 # - « recette » : les tests tournent pour information. La recette est publiée à part
 #   (dépôt croisiere-ionienne-recette).
 name: Contrôles
 on:
   push:
-    branches: [livraison, recette, main]
+    branches: [recette, main]
+  workflow_call:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   doc-et-tests:
     runs-on: ubuntu-latest
@@ -22,20 +24,22 @@ jobs:
         run: python3 _source/tests/controles-test.py
       - name: La barrière de recette et les retours
         run: python3 _source/tests/agentique-test.py
-      # secrets, dépendances, tests retirés, correctif sans test ; bloque « livraison », informe sur « recette »
+      # secrets, dépendances, tests retirés, correctif sans test ; bloque la demande de fusion, informe sur « recette »
       - name: Contrôles bloquants
         continue-on-error: ${{ github.ref_name == 'recette' }}
         env:
-          REF: ${{ github.ref_name }}
-          AVANT: ${{ github.event.before }}
+          # sur une demande de fusion, « before » est l'envoi précédent : s'y comparer cacherait un test retiré plus tôt
+          AVANT: ${{ github.event_name == 'push' && github.event.before || '' }}
         run: |
           base=$(git merge-base origin/main HEAD || echo origin/main)
-          # hors livraison, on compare à ce qui était là avant cet envoi (ancêtre commun si l'historique a été réécrit)
-          if [ "$REF" != "livraison" ] && git cat-file -e "$AVANT^{commit}" 2>/dev/null; then base=$(git merge-base "$AVANT" HEAD || echo origin/main); fi
+          # demande de fusion : comparée à main (AVANT vide). Envoi : à ce qui était là avant lui
+          # (ancêtre commun si l'historique a été réécrit).
+          if git cat-file -e "$AVANT^{commit}" 2>/dev/null; then base=$(git merge-base "$AVANT" HEAD || echo origin/main); fi
           python3 _source/scripts/controles.py --base "$base"
       - name: Doc à jour
         if: github.ref_name != 'recette'
-        run: python3 _source/scripts/check_docs.py
+        # --push : compare aussi à main (version augmentée, index.html refait, plan présent)
+        run: python3 _source/scripts/check_docs.py ${{ github.event_name == 'pull_request' && '--push' || '' }}
       - name: ESLint (erreurs de code, pas le style)
         run: |
           npm install --no-save --prefix /tmp/eslint eslint@9 @eslint/js@9 globals@15 >/dev/null
@@ -58,32 +62,3 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with: { name: captures, path: /tmp/shots, if-no-files-found: ignore }
-
-  integration:
-    needs: doc-et-tests
-    if: github.ref_name == 'livraison'
-    runs-on: ubuntu-latest
-    concurrency: { group: publication-main, cancel-in-progress: false }
-    permissions: { contents: write, pages: read }
-    steps:
-      - uses: actions/checkout@v4
-        with: { ref: main, fetch-depth: 0 }
-      - name: Fusion du commit testé dans main
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for i in 1 2 3; do
-            git fetch -q origin main && git reset -q --hard origin/main
-            # tant que Pages publie encore la branche main, les fichiers de l'appli n'y entrent pas
-            if ! git diff --quiet origin/main...$GITHUB_SHA -- index.html fb.js sw.js config.js manifest.webmanifest icons photos vendor \
-               && [ "$(gh api repos/$GITHUB_REPOSITORY/pages --jq .build_type)" != "workflow" ]; then
-              echo "::error::Fusion refusée : Pages publie encore main, l'appli changerait sans mise en production."; exit 1
-            fi
-            # le commit qui vient d'être testé, pas ce qui a pu arriver depuis sur livraison
-            git merge --no-edit -m "Intégration de ${GITHUB_SHA::7} (tests au vert)" $GITHUB_SHA
-            git push origin HEAD:main && exit 0
-            sleep 5
-          done
-          exit 1

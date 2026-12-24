@@ -1,7 +1,7 @@
 """Garde-fou des envois (.githooks/pre-push), barrière de recette (recette.py et hook) et fabrication des tickets de retour (retours.py).
   python3 _source/tests/agentique-test.py
 """
-import json, os, subprocess, sys, unittest
+import json, os, re, subprocess, sys, unittest
 
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(R, '_source/scripts'))
@@ -71,7 +71,7 @@ class Garde(unittest.TestCase):
         self.git('init', '-q', '-b', 'claude/x', ici)
         self.git('-C', ici, 'remote', 'add', 'origin', loin)
         self.git('-C', ici, 'commit', '-q', '--allow-empty', '-m', 'essai')
-        self.git('-C', ici, 'push', '-q', 'origin', 'HEAD:main', 'HEAD:refs/tags/prod/1')
+        self.git('-C', ici, 'push', '-q', 'origin', 'HEAD:main', 'HEAD:livraison', 'HEAD:refs/tags/prod/1')
         self.git('-C', ici, 'commit', '-q', '--allow-empty', '-m', 'suite')
         self.git('-C', ici, 'config', 'core.hooksPath', os.path.join(R, '.githooks'))  # la version suivie
         return ici
@@ -84,13 +84,13 @@ class Garde(unittest.TestCase):
         for cmd, mot in ((['HEAD:main'], 'main'), (['HEAD:refs/heads/main'], 'main'), (['+HEAD:main'], 'main'), (['--all'], 'main'),
                          ([':main'], 'main'), ([':refs/tags/prod/1'], 'Étiquette'), (['-f', 'HEAD:refs/tags/prod/1'], 'Étiquette'), (['HEAD:refs/tags/prod/2'], 'Étiquette'),
                          (['HEAD:claude/y', 'HEAD:main'], 'main'),
-                         (['HEAD:recette'], 'recette.py')):
+                         (['HEAD:livraison'], 'demande de fusion'), (['HEAD:recette'], 'recette.py')):
             r = self.git('-C', self.app, 'push', 'origin', *cmd)
             self.assertNotEqual(r.returncode, 0, cmd)
             self.assertIn(mot, r.stderr, cmd)
 
     def test_laisse_passer(self):
-        for cmd, env in ((['HEAD:claude/x'], {}), ([':claude/x'], {}), (['HEAD:recette'], {'RECETTE_PAR_SCRIPT': '1'})):
+        for cmd, env in ((['HEAD:claude/x'], {}), ([':claude/x'], {}), ([':livraison'], {}), (['HEAD:recette'], {'RECETTE_PAR_SCRIPT': '1'})):
             r = self.git('-C', self.app, 'push', 'origin', *cmd, **env)
             self.assertEqual(r.returncode, 0, r.stderr)
 
@@ -120,6 +120,25 @@ class Garde(unittest.TestCase):
         finally:
             os.environ.pop('GITHUB_ACTIONS', None)
             if avant: os.environ['GITHUB_ACTIONS'] = avant
+
+
+class Chaine(unittest.TestCase):
+    """Rien n'entre dans main sans demande de fusion testée : le robot des contrôles ne doit plus pouvoir y écrire."""
+    def test_controles_sur_la_demande_de_fusion(self):
+        def lit(nom):
+            with open(os.path.join(R, '.github/workflows', nom), encoding='utf-8') as f:
+                return f.read()
+        y, porte = lit('checks.yml'), lit('fusion.yml')
+        self.assertRegex(porte, r'pull_request:\n    branches: \[main\]')
+        self.assertRegex(porte, r'\n  porte-main:\n    uses: ./.github/workflows/checks.yml')  # nom exigé par la règle de main
+        self.assertRegex(y, r'\n  doc-et-tests:')  # suite de ce nom, attendu aussi par recette.py
+        self.assertIn('\n  workflow_call:', y)
+        self.assertNotIn('\n  pull_request:', y)  # sinon le contrôle exigé aurait le même nom que celui de la recette
+        # au 2e envoi d'une demande, « before » est l'envoi précédent : il ne doit pas servir de base
+        self.assertIn("AVANT: ${{ github.event_name == 'push' && github.event.before || '' }}", y)
+        self.assertIn("github.event_name == 'pull_request' && '--push'", y)
+        for interdit in ('git push', 'contents: write', 'pull_request_target'):
+            self.assertNotIn(interdit, y + re.sub('(?m)^#.*', '', porte))
 
 
 class Retours(unittest.TestCase):

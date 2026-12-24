@@ -1,14 +1,14 @@
 #!/bin/sh
 # Hook Claude Code (PreToolUse, Bash), avant tout `git push` :
-# - interdit de pousser directement sur main : le code principal passe par la branche « livraison »
-#   (tests puis fusion par le robot ; aucun envoi ne publie l'appli) ;
-# - pour livraison, bloque si la doc ou la version ne suivent pas le code (check_docs.py).
+# - interdit de pousser directement sur main : le code principal passe par une demande de fusion
+#   testée par GitHub (aucun envoi ne publie l'appli) ;
+# - bloque si la doc ou la version ne suivent pas le code (check_docs.py).
 entree=$(cat)
 cmd=$(printf '%s' "$entree" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("tool_input",{}).get("command",""))' 2>/dev/null)
 case "$cmd" in *git*push*) ;; *) exit 0 ;; esac
 case "$cmd" in
   *:main*|*" main"|*" main "*|*" main;"*|*" main&"*)
-    echo "Push direct sur main interdit. Vers le code principal : git push origin HEAD:livraison (le robot fusionne si les tests passent)." >&2
+    echo "Push direct sur main interdit. Vers le code principal : pousser sa branche claude/…, ouvrir une demande de fusion vers main, fusionner quand « porte-main / doc-et-tests » est vert." >&2
     exit 2 ;;
 esac
 root=$(cd "$(dirname "$0")/../.." && pwd)

@@ -1,10 +1,12 @@
 # CodeQL : analyse de sécurité de GitHub (gratuite pour un dépôt public). Résultats dans l'onglet
 # Security › Code scanning. Workflow à part : une alerte ne bloque jamais la mise en ligne.
-# Lancé à chaque livraison et recette, et chaque lundi sur main (nouvelles règles de GitHub).
+# Lancé à chaque demande de fusion vers main, à chaque recette, et chaque lundi sur main (nouvelles règles de GitHub).
 name: CodeQL
 on:
   push:
-    branches: [livraison, recette]
+    branches: [recette]
+  pull_request:
+    branches: [main]
   schedule:
     - cron: '30 4 * * 1'
   workflow_dispatch:
