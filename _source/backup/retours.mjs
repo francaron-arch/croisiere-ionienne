@@ -15,6 +15,6 @@ try {
   }
 } catch (e) { fail(e); }
 liste.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
-writeFileSync(out, JSON.stringify(liste.slice(-200), null, 1) + '\n');
+writeFileSync(out, JSON.stringify(liste.slice(-500), null, 1) + '\n');
 console.log('Retours lus : ' + liste.length);
 process.exit(0);

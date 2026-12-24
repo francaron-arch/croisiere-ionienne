@@ -22,3 +22,4 @@ Ni coût, ni règle Firebase nouvelle, ni changement de qui met en production.
 `_source/tests/agentique-test.py` (barrière, hook, fabrication des tickets) ; étape 2 : unitaires (filtre) et bout en bout (bouton, erreur, visiteur).
 
 ## Bilan (après le push)
+Étape 1 : relectures securite et testeur (premier passage KO : envois manuels mal reconnus, texte reçu repris dans le repère du ticket, recette construite sur le dossier et non sur le commit testé) ; corrigé. L'étape 2 attend la refonte 2.0.
