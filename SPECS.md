@@ -24,15 +24,17 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Sommaire
 
-1. [Qui a droit à quoi](#qui-a-droit-à-quoi)
-2. [Accueil](#accueil)
-3. [Programme et carte](#programme-et-carte)
-4. [Fiches](#fiches)
-5. [Infos et météo](#infos-et-météo)
-6. [Rejoindre l'équipage](#rejoindre-léquipage)
-7. [Idées](#idées)
-8. [Votes](#votes)
-9. [Qui apporte quoi](#qui-apporte-quoi)
+1. [Chaîne de travail et retours](#chaîne-de-travail-et-retours-24122026--pas-une-version-de-lappli)
+2. [« Un souci ? Une idée ? »](#-un-souci--une-idée---v21-)
+3. [Qui a droit à quoi](#qui-a-droit-à-quoi)
+4. [Accueil](#accueil)
+5. [Programme et carte](#programme-et-carte)
+6. [Fiches](#fiches)
+7. [Infos et météo](#infos-et-météo)
+8. [Rejoindre l'équipage](#rejoindre-léquipage)
+9. [Idées](#idées)
+10. [Votes](#votes)
+11. [Qui apporte quoi](#qui-apporte-quoi)
 12. [Résas et infos](#résas-et-infos)
 13. [Onglet Équipage](#onglet-équipage)
 14. [Annonces](#annonces)
@@ -42,6 +44,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 18. [Sauvegarde](#sauvegarde)
 19. [Recette](#recette)
 20. [Ajouts de la 1.18](#ajouts-de-la-118)
+21. [Sécurité à bord et VHF (1.22, ticket #25)](#sécurité-à-bord-et-vhf-122-ticket-25)
+22. [Escales proposées et votes (1.20, ticket #28)](#escales-proposées-et-votes-120-ticket-28)
 
 ---
 
@@ -50,7 +54,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 | Action | Équipier | Skipper | Visiteur |
 |---|:-:|:-:|:-:|
 | Voir programme, carte, fiches, météo | oui | oui | oui |
-| Voir le budget | oui | oui | non |
+| Voir le budget | oui | oui | non (quelques prix restent visibles, ticket #64) |
 | Voir les idées | oui | oui | oui, sans les prénoms |
 | Listes, votes, résas | oui | oui | non |
 | Modifier le programme | non | oui | non |
@@ -85,7 +89,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 | Pendant la croisière | Embarquer | Espace équipage |
 | Après | Revivre la croisière | Espace équipage |
 
-- Le numéro de version est en bas. Le toucher ouvre le journal technique.
+- Le numéro de version est en bas. Le toucher ouvre le journal des versions ; le journal technique est derrière.
 - Un bouton propose d'installer l'appli tant qu'elle ne l'est pas.
 
 ✅ v1.24 : l'accueil propose aussi « Infos et sécurité » (ex « Vol, bateau, budget ») et « 🆘 Urgences », qui ouvre directement les numéros.
@@ -124,8 +128,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Les idées de l'équipage près de ce lieu.
 
 **Règles**
-- Lien Navily et lien météo sur chaque fiche.
-- La météo ouvre Météo Consult si un de ses points est à moins de 5,5 milles, sinon Windy.
+- Liens Navily et météo sur chaque fiche d'escale (pas sur les activités).
+- Windy est toujours proposé ; Météo Consult en plus si un de ses points est à moins de 5,5 milles.
 - Uniquement des photos réelles, jamais fabriquées par IA.
 
 ## Infos et météo
@@ -134,14 +138,14 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **À quoi ça sert** : les réponses pratiques sur le voyage.
 
-**Qui** : tout le monde (le budget est caché aux visiteurs).
+**Qui** : tout le monde (la rubrique Budget est cachée aux visiteurs ; quelques prix restent dans « Trajet », « Le bateau » et « Spots vérifiés », ticket #64).
 
 **Onglets** : trois onglets avec rubriques (v1.23.2), détaillés dans « Sécurité à bord et VHF ».
 
 **Météo**
 - Vent, rafales, mer, température, sur 7 jours, au mouillage choisi (données Open-Meteo).
 - Loin du départ, ce sont les prévisions du jour, pour prendre la main.
-- Sans réseau : les dernières prévisions reçues restent affichées.
+- Sans réseau : les dernières prévisions reçues restent affichées, seulement pour les lieux déjà ouverts et sans l'heure de réception (ticket #138).
 - ✅ v1.27 : sans réseau et sans prévisions gardées, le message est en français, sans détail technique.
 
 ## Rejoindre l'équipage
@@ -238,7 +242,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Ce qu'il permet**
 - Modifier une fiche, ajouter ou retirer un spot, le déplacer sur la carte.
-- Modifier une journée : titre, horaires, ordre des étapes. Un trajet nouveau est tracé en ligne droite, à titre indicatif.
+- Modifier une journée : titre, horaires, ordre des étapes. Un trajet nouveau est calculé en contournant les terres, à titre indicatif.
 - Revenir au programme d'origine pour une journée.
 - Publier les annonces, gérer le lien visiteur, retirer quelqu'un de l'équipage.
 
@@ -254,10 +258,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Règles**
 - Lecture seule : programme, carte, fiches, météo, idées sans les prénoms.
-- Ni équipage, ni votes, ni résas, ni budget, ni 👍.
+- Ni équipage, ni votes, ni résas, ni rubrique Budget, ni 👍. Écarts connus : tickets #64 et #136.
 - Le visiteur donne son prénom (facultatif), gardé sur son téléphone seulement. Il n'est pas inscrit dans l'équipage.
 - La vitrine se met à jour quand le skipper modifie le programme.
-- Le skipper peut couper le lien à tout moment.
+- Le skipper peut couper le lien quand il a du réseau. Un téléphone qui l'avait déjà ouvert garde sa dernière copie (ticket #136).
 
 ## Hors ligne et mises à jour
 
@@ -275,7 +279,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Chaque lundi, une copie des données de l'équipage est gardée à part, dans un espace privé.
 - Les copies sont gardées environ un mois, et toujours les 4 dernières.
 - La restauration se fait à la demande du skipper.
-- À vérifier : le premier passage automatique du lundi, et une vraie restauration (ticket #7).
+- La restauration a été essayée le 24/12/2026 sur une base jetable, avec une vraie copie : contenu identique. Elle est rejouée le 2 de chaque mois.
+- À vérifier : le premier passage automatique du lundi (ticket #59).
 
 ## Recette
 
@@ -304,10 +309,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - La position est lue seulement après avoir touché le bouton, jamais enregistrée ni envoyée. Un second toucher coupe.
 - C'est un repère, pas un outil de navigation.
 
-### « Ça me tente » (ticket #20)
+### « Ça me tente » (ticket #21)
 - Un 👍 sur chaque escale et balade du programme, avec les prénoms. Le visiteur ne le voit pas.
 
-### Urgences et contacts (ticket #21)
+### Urgences et contacts (ticket #20)
 - Un onglet dans Infos, utilisable sans réseau. Les numéros non confirmés par une source officielle sont marqués « à vérifier ».
 - Les contacts privés viennent des résas. Aucun numéro personnel dans le code.
 
@@ -343,7 +348,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Qui** : tout le monde lit ; le skipper remplit la fiche du bateau.
 
-- Infos, onglet « Sécurité », rubrique « Sécurité & VHF », utilisable sans réseau. Quatre parties : réflexes, règles, VHF, notre bateau.
+- Infos, onglet « Sécurité », rubrique « Que faire & VHF », utilisable sans réseau. Quatre parties : réflexes, règles, VHF, notre bateau.
 - ✅ v1.23.2 : Infos a trois onglets : Départ (trajet, le bateau, mon sac, budget), À bord (météo, mouillages et ports avec les spots vérifiés, eau et courses, et le carnet depuis la v1.24), Sécurité (urgences, ouvertes en premier, puis que faire et VHF). La première ouverture montre le trajet avant le départ et la météo pendant la croisière.
 - ✅ v1.23 : le nom du bateau saisi dans la fiche remplace le nom d'origine sur l'accueil et la page Le bateau, et reste après réouverture. Les visiteurs voient le nom d'origine.
 - Les fiches d'urgence sont la première rubrique, sans passer par le jeu. Le briefing du skipper et la documentation du bateau passent avant.
@@ -359,7 +364,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ✅ v1.28 et v1.29. Podium et chrono décidés le 24/12/2026 (avant : ni rang, ni chrono).
 
-- Dix-sept séries, 84 questions, toutes ouvertes jusqu'au jour du départ : quatre sur le mouillage (la chaîne, poser l'ancre, relever l'ancre, l'orin et les pièges), six sur les gestes du bord (v1.29 : quai à la grecque, annexe, baignade et petites bêtes, winchs, voiles, lire le vent), les six rubriques et le quiz du bord. Les cinquante questions des dix premières ne sont **pas encore relues par le skipper**.
+- Dix-sept séries, 84 questions, toutes ouvertes jusqu'au jour du départ : quatre sur le mouillage (la chaîne, poser l'ancre, relever l'ancre, l'orin et les pièges), six sur les gestes du bord (v1.29 : quai à la grecque, annexe, baignade et petites bêtes, winchs, voiles, lire le vent), les six rubriques et le quiz du bord. Les cinquante questions des dix premières ne sont **pas encore relues par le skipper** (ticket #151).
 - ✅ v1.29 : les séries sont rangées en quatre familles repliées (mouillage et quai, voiles et vent, à l'eau, la vie à bord). Chacune dit combien de séries il reste à jouer : celles où il reste des points à gagner, ou un badge si les points ne comptent pas. La première où il reste à jouer est ouverte. À la fin d'une série, « Série suivante » mène à la prochaine.
 - « Dans le bon ordre » et « Alphabet radio » restent à part, sans points.
 - Trois réponses par question, mélangées. Après avoir répondu : la bonne réponse, pourquoi, et combien d'équipiers ont choisi chacune, jamais qui. Rien n'est montré avant.

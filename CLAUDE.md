@@ -24,6 +24,7 @@ Ces fichiers ne se chargent pas toujours seuls : les ouvrir. En changer un vaut 
 | créer, noter ou faire avancer un ticket | `.claude/rules/tickets.md` |
 | sauvegarder, restaurer, faire le point mensuel | `.claude/rules/sauvegarde.md` |
 | mener un ticket ou un sprint de bout en bout, faire une rétrospective | compétence `chantier` |
+| auditer toute l'appli et remettre la doc à jour | `.claude/skills/audit/SKILL.md` |
 | comprendre ou changer la chaîne (agents, étapes, verrous) | `CHAINE-AGENTIQUE.md` |
 
 ## Méthode (validée par François le 23/12/2026)

@@ -103,6 +103,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | Chaque ticket | paliers 25, 50, 75, 100 % sur le kanban | fil |
 | Chaque mise en ligne | suivi, bilan, `nouveautes.py` | fil |
 | Fin de sprint, ou incident | rétrospective, puis product propose le sprint suivant | fil, puis fil du kanban |
+| À la demande, et avant le gel de juin 2027 | audit complet de l'appli (`.claude/skills/audit/SKILL.md`) | fil |
 | Chaque heure, de 8 h à 23 h | la page du kanban est refaite si un ticket a changé (rattrapage) | tâche planifiée, fil du kanban |
 | Chaque jour | les retours de l'appli sont copiés ; `retours.py` en fait des tickets | robot, fil |
 | Chaque lundi | sauvegarde de la base | robot |
@@ -123,7 +124,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 4. Préférer un verrou à une consigne, et retirer ce qui ne sert plus.
 5. Un script, un robot, une règle ou un agent ajouté sans être cité ici : `check_docs.py` refuse la demande de fusion.
 
-Outils du dépôt, par ordre d'usage : `garde.py` (pose le garde-fou), `build_repo.py` (construit l'appli), `lint.mjs`, `controles.py`, `check_docs.py`, `recette.py`, `preuve.py` (prouve qu'un rangement du code ne change pas la page fabriquée), `nouveautes.py`, `retours.py`, `mesures.py`. Dossiers : `archi` (planches), `regles` (page des règles Firebase). Compétence : `chantier`. Robots des sauvegardes, copiés dans le dépôt privé : `sauvegarde.yml`, `restaurer.yml`, `repetition.yml`, `retours.yml`.
+Outils du dépôt, par ordre d'usage : `garde.py` (pose le garde-fou), `build_repo.py` (construit l'appli), `lint.mjs`, `controles.py`, `check_docs.py`, `recette.py`, `preuve.py` (prouve qu'un rangement du code ne change pas la page fabriquée), `nouveautes.py`, `retours.py`, `mesures.py`. Dossiers : `archi` (planches), `regles` (page des règles Firebase). Compétences : `chantier` et `.claude/skills/audit/SKILL.md` (audit complet : lance product, designer, testeur, architecte et securite, puis remet la doc à jour). Robots des sauvegardes, copiés dans le dépôt privé : `sauvegarde.yml`, `restaurer.yml`, `repetition.yml`, `retours.yml`.
 
 ## 9. Choix faits, à ne pas rouvrir sans raison nouvelle
 

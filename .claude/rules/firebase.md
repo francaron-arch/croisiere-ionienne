@@ -9,7 +9,7 @@ paths:
 ---
 # Firebase : données, droits, règles
 
-- Projet `croisiere-ionienne`, Firestore avec connexion anonyme (et Google pour le skipper, à activer dans la console). `config.js` contient des identifiants publics.
+- Projet `croisiere-ionienne`, Firestore avec connexion anonyme (et Google pour le skipper, en service). `config.js` contient des identifiants publics.
 - Les données sont sous `trips/<clé du lien d'invitation>`. Les clés d'invitation et de skipper ne sont jamais dans le dépôt.
 - Tests des règles : `npm run test:rules` (émulateur, `owner-emu.mjs` qui importe `rules-emu.mjs`, joué aussi par les contrôles). Les règles sont communes à la recette et à la production : avant de les changer, vérifier que la version en ligne marche encore.
 - `firestore.rules` est un **modèle** : le repère des empreintes y est volontairement invalide, la console refuse le fichier brut. Le texte à coller est fabriqué sur le téléphone de François par la page `recette/regles.html` du dépôt recette (source `_source/scripts/regles/`, `python3 _source/scripts/regles/page.py ../croisiere-ionienne-recette`), qui y met l'empreinte SHA-256 de ses clés. Chemin : *Firestore Database › Règles › Publier*. Ne publier la page qu'après relecture des règles par le coordinateur ; ni clé ni empreinte dans le dépôt, les tickets ou le chat.
