@@ -72,7 +72,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U61 | Quiz reçu : questions connues et nombres permis seulement | unit |
 | U62 | Quiz : votes par réponse et questions maudites | unit |
 | U63 | Mode démo : fusion comme Firestore | unit |
-| U64 | Séries du mouillage : questions complètes, identifiants uniques | unit |
+| U64 | Séries du mouillage et des gestes : questions complètes, identifiants uniques, chaque série dans une seule famille | unit |
+| U65 | Quiz : prochaine série à jouer, en repartant du début | unit |
 | U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
 | U54 | Lien collé : clé avec tiret gardée entière, code skipper à part | unit |
 | U55 | Classement du quiz : points additionnés, égalités, hors équipage ignorés (remplace le compteur de badges) | unit |
@@ -171,6 +172,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | Q5 | Quiz : questions maudites, podium envoyé au groupe, fiche « relever l'ancre » | auto |
 | Q6 | Quiz : prénom et réponses reçues exigés avant les points, double appui sans effet | auto |
 | Q7 | Quiz : départ pendant une question, écriture refusée, changement de prénom, fiche sans prénom | auto |
+| Q8 | Quiz : familles repliées, nombre à jouer juste, choix gardé quand une donnée arrive | auto |
+| Q9 | Quiz : « Série suivante » saute ce qui est joué et disparaît à la fin | auto |
 | E48 | Rejoindre : clé à tiret pas coupée | auto |
 | I11 | Météo sans réseau : message en français | auto |
 | I12 | Alphabet radio : trois mots de même initiale | auto |
@@ -288,3 +291,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | v1.27.1 | Autour d'un point : épingle visible et déplaçable, distances sur la carte, photos et descriptifs : U58, E49, E40 adapté (la liste s'ouvre par le bandeau) ; toute la suite. |
 | 24/12/2026 | v1.27.2 | Épingle depuis la carte, genres, photos du coin : U59, E50 ; toute la suite. |
 | 24/12/2026 | v1.28.0 | Grand quiz : Q1 à Q7, U60 à U64 ; E47 et U55 portent sur le classement qui remplace le compteur ; I8, I9, I10, E34 adaptés (badge à une erreur au plus, treize badges) ; règles : dossier quiz ; toute la suite. |
+| 24/12/2026 | v1.29.0 | Quiz, six thèmes de plus et familles : Q8, Q9, U65, U64 étendu ; I8 et I9 adaptés (dix-neuf badges) ; toute la suite. |
