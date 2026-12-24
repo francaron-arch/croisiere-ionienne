@@ -27,7 +27,7 @@ $("urgP").addEventListener("click",e=>{if(e.target.closest("[data-open-sec]"))se
    Firestore) et remplit les exemples de messages ; elle n'est pas publiée aux visiteurs. */
 const secBadges=()=>{try{const v=JSON.parse(LS.get("ion27:brevet"));return Array.isArray(v)?v.filter(x=>typeof x==="string"):[]}catch(_){return[]}};
 /* Les séries à questions du grand quiz, puis les deux épreuves sans questions : un badge chacune. */
-const SERIES=[...QUIZ_MOUILLAGE,...BREV_RUBRIQUES,{id:"quiz",nom:"Quiz du bord",icone:"❓",intro:"Sécurité et bons réflexes. Les fiches sont dans Infos, Sécurité.",fiches:[],quiz:SEC_QUIZ}];
+const SERIES=[...QUIZ_MOUILLAGE,...QUIZ_GESTES,...BREV_RUBRIQUES,{id:"quiz",nom:"Quiz du bord",icone:"❓",intro:"Sécurité et bons réflexes. Les fiches sont dans Infos, Sécurité.",fiches:[],quiz:SEC_QUIZ}];
 const BREVETS=[...SERIES,{id:"ordre",nom:"Dans le bon ordre",icone:"🔢"},{id:"epeler",nom:"Alphabet radio",icone:"🔤"}];
 const QKEYS=SERIES.flatMap(s=>s.quiz.map(q=>s.id+"_"+q.id));
 const rubOf=id=>SERIES.find(r=>r.id===id);

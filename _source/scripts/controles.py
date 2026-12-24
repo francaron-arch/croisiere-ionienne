@@ -153,7 +153,7 @@ def dependances():
             t = re.sub(variable, '', t)
             for h in re.findall(r'(?:https?|wss?)://([A-Za-z0-9.-]+\.[a-z]{2,})', t): D['service:' + h] = f
             if re.search(r'\b(?:https?|wss?):(?://)?(?:["\'`]\s*\+|\$\{)', t): D['service:adresse-construite'] = f
-        if f == '_source/app.html' or f.startswith('_source/app/'):
+        if f in ('_source/app.html', '_source/app.css', '_source/ext.css') or f.startswith('_source/app/'):
             t = colle(lire('HEAD', f))
             for h in re.findall(r'(?:\bfetch\s*\(|\.src\s*=|\.open\s*\(\s*["\'][A-Z]+["\']\s*,|sendBeacon\s*\(|WebSocket\s*\(|EventSource\s*\(|<(?:img|iframe|video|audio|source)\b[^>]*?\bsrc=|url\()\s*["\'`]?(?:https?:|wss?:)?//([A-Za-z0-9.-]+\.[a-z]{2,})', t): D['service:' + h] = f
             if re.search(r'\bfetch\s*\(\s*["\'`]\b(?:https?|wss?):(?://)?(?:["\'`]\s*\+|\$\{)', t): D['service:adresse-construite'] = f

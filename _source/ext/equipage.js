@@ -10,7 +10,7 @@ function openWho(){const ms=members();
   $("whoD").innerHTML='<h2>Bienvenue à bord !</h2><p>'+(ms.length?'Ajoute-toi à l\'équipage : touche ton prénom s\'il est déjà là, sinon écris-le.':'Ajoute-toi à l\'équipage : ton prénom, pour que chacun sache qui fait quoi.')+'</p>'+(ms.length?'<div class="namechips">'+ms.map(m=>'<button data-me="'+esc(m.id)+'">'+esc(m.name)+'</button>').join("")+'</div>':'')+
   '<form class="addf" id="whoF" style="margin-bottom:6px"><input name="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form><button class="btn s sm" id="whoX" style="margin-top:6px">Plus tard</button>';
   $("whoM").classList.add("on")}
-function setMe(id,name){SEC.game=null; /* une partie appartient à une seule personne */ ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
+function setMe(id,name){SEC.game=null;SEC.fam=null; /* une partie appartient à une seule personne */ ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
   const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex?ex.name:name,uids,at:ex&&ex.at||now(),...(ISSK?{sk:true}:{})},true);
   $("whoM").classList.remove("on");toast(hello(ex?ex.name:name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
 
@@ -19,7 +19,7 @@ function setMe(id,name){SEC.game=null; /* une partie appartient à une seule per
    à la suite ne tenaient pas sur un téléphone. CT reste la rubrique affichée. */
 let CT=null;
 /* Sécurité : rubrique affichée. Jeu : partie en cours (le Brevet du mousse a son onglet depuis la 1.24). */
-const SEC={tab:"reflex",game:null,rub:""};
+const SEC={tab:"reflex",game:null,rub:"",fam:null}; /* fam : familles de séries ouvertes à l'écran (null : pas encore choisi) */
 const GROUPS={idees:["Idées",["ideas","polls"]],listes:["Listes",["bring"]],groupe:["Groupe",["crew","docs"]],jeu:["Jeu",["jeu"]]};
 const LASTSUB={};
 const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));

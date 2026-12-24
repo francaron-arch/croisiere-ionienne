@@ -48,3 +48,4 @@ Relu par l'architecte le 24/12/2026 : avis favorable, ses trois points sont int�
 - Bout en bout : partie complète, chrono non relancé, rejouer sans points, place privée, classement arrêté, hors ligne, sans voyage. I8, I9, I10 et E47 adaptés.
 
 ## Bilan (après le push)
+1.28.0 en recette le 24/12/2026 (commit 4096196, 1.27.2 comprise), contrôles GitHub au vert. Écarts avec le plan : prénom et première réception exigés avant de jouer pour les points, 0,6 s sans effet après un changement d'écran (double appui), réponse refusée annoncée ; tous trois trouvés par testeur et securite. Les 20 questions du mouillage restent à relire par le skipper. Tests numérotés U60 à U64 après la fusion.

@@ -162,6 +162,9 @@ function quizBoard(docs,ids){const L=docs.filter(d=>ids.includes(d.id)).map(d=>(
 function quizVotes(docs,ids,key){const v=[0,0,0];docs.forEach(d=>{const n=d.a[key];if(n&&ids.includes(d.id))v[n>=100?0:n]++});return v}
 /* « Questions maudites » : les plus ratées, dès que trois personnes ont joué. Seulement celles que
    « me » a déjà passées, pour ne pas lui donner la réponse avant son essai qui compte. */
+/* L'élément suivant de la liste L après « id » qui convient à ok, en repartant du début ; ni « id »
+   lui-même, ni rien si aucun ne convient. Sert à « Série suivante ». */
+function nextOf(L,id,ok){const i=L.indexOf(id);return[...L.slice(i+1),...L.slice(0,Math.max(0,i))].find(ok)}
 function quizHard(docs,ids,me,max){const D=docs.filter(d=>ids.includes(d.id)&&Object.keys(d.a).length),m=D.find(d=>d.id===me);if(D.length<3||!m)return[];
   return Object.keys(m.a).map(k=>{const v=quizVotes(D,ids,k),bad=v[1]+v[2];return{k,bad,part:bad/(bad+v[0])}}).filter(x=>x.bad)
     .sort((x,y)=>y.part-x.part||y.bad-x.bad||(x.k<y.k?-1:1)).slice(0,max).map(x=>x.k)}

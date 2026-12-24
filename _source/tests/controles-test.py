@@ -132,6 +132,10 @@ class Controles(unittest.TestCase):
         _, out = essai({'note.md': 'ghp_' + 'a1' * 18}); cle = out.split('« secret ')[1].split()[0]
         self.accepte({A: L + f'secret {cle} : valeur factice\n', 'note.md': 'ghp_' + 'a1' * 18})
 
+    def test_adresse_dans_les_styles(self):
+        for f in ('_source/app.css', '_source/ext.css'):
+            self.refuse('espion.example.com', {f: 'body{background:url(https://espion.example.com/x.png)}\n'})
+
     def test_contenu_dans_le_code(self):
         V = {'_source/VERSION': '1.1.0\n', '_source/donnees/escales.js': 'const S=[{short:"Fiskardo"}];\n'}
         self.refuse('Contenu du voyage', {**V, '_source/core.js': 'const d="2027-08-21";\n'})

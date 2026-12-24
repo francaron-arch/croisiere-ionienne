@@ -4,7 +4,6 @@
  "_source/app/carte.js | no-unused-vars | 'r' is assigned a value but never used.",
  "_source/app/programme.js | no-unused-vars | 'progScroll' is assigned a value but never used.",
  "_source/backup/rotate.mjs | no-unused-vars | 'readFileSync' is defined but never used.",
- "_source/ext/carte.js | no-unused-vars | '_p' is assigned a value but never used.",
  "_source/ext/equipage.js | no-unused-vars | 'ios' is assigned a value but never used.",
  "_source/ext/meteo-visiteur.js | no-unused-vars | 'hr' is assigned a value but never used.",
  "_source/tests/e2e.js | no-unused-vars | 'results' is assigned a value but never used."

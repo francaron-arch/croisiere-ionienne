@@ -102,7 +102,7 @@ async function noOverflow(p, where) { const o = await p.evaluate(() => document.
 const CREW = { fran: { name: 'François', sk: true }, paul: { name: 'Paul' }, lea: { name: 'Léa' } };
 /* Grand quiz : le contenu lu dans les sources, pour savoir quelle réponse est la bonne. */
 const QUIZ = (() => { const b = {}; const vm = require('vm'); vm.createContext(b);
-  vm.runInContext(['securite.js', 'brevet.js'].map(f => fs.readFileSync(__dirname + '/../' + f, 'utf8')).join(';') + ';globalThis.L=[...QUIZ_MOUILLAGE,...BREV_RUBRIQUES,{id:"quiz",quiz:SEC_QUIZ}]', b); return b.L; })();
+  vm.runInContext(['securite.js', 'brevet.js'].map(f => fs.readFileSync(__dirname + '/../' + f, 'utf8')).join(';') + ';globalThis.L=[...QUIZ_MOUILLAGE,...QUIZ_GESTES,...BREV_RUBRIQUES,{id:"quiz",quiz:SEC_QUIZ}]', b); return b.L; })();
 const qzOf = id => QUIZ.find(s => s.id === id).quiz;
 const qzClick = (p, s) => p.$eval(s, e => e.click()).then(() => sleep(120));
 async function qzStart(p, id) { await qzClick(p, '#crB [data-rub="' + id + '"]'); await qzClick(p, '#crB [data-play="' + id + '"]'); }
@@ -1050,7 +1050,7 @@ T('I8', 'Brevet du mousse : trois épreuves, erreur sans blocage, badges gardés
     ok(/Épreuve réussie/.test(await txt(p, '#crB')), id + ' non terminée');
     p.note = (p.note || '') + id + ' : ' + fautes + ' erreur(s) essayée(s). ';
   }
-  ok(!/Mousse paré/.test(await txt(p, '#crB')), 'trois badges sur treize ne suffisent pas');
+  ok(!/Mousse paré/.test(await txt(p, '#crB')), 'trois badges sur dix-neuf ne suffisent pas');
   await shot(p, 'I8-brevet');
   await p.reload({ waitUntil: 'load' }); await sleep(1500);
   ok((await p.evaluate(() => JSON.parse(localStorage.getItem('ion27:brevet')))).length === 3, 'badges perdus');
@@ -1065,7 +1065,7 @@ T('I9', 'Brevet : rubrique à lire puis badge, visible par tous à côté du pr�
   const p = await page(); await open(p, { me: 'lea', db: { crew } }); await enter(p);
   await p.$eval('#goCrew', e => e.click()); await sleep(600);
   await ctab(p, 'crew');
-  ok(/1 sur 13/.test(await txt(p, '#crB .bdg')), 'badge d\'un autre équipier invisible');
+  ok(/1 sur 19/.test(await txt(p, '#crB .bdg')), 'badge d\'un autre équipier invisible');
   await ctab(p, 'jeu');
   await p.$eval('#crB [data-rub="vocab"]', e => e.click()); await sleep(200);
   ok((await p.$$('#crB details.sfic')).length >= 4, 'fiches absentes');
@@ -1632,6 +1632,36 @@ T('Q7', 'Quiz : départ pendant une question, écriture refusée, changement de 
   await qzStart(p, 'poser'); ok(await has(p, '#qzT'), 'chrono absent'); const t0 = JSON.stringify((await DB(p)).quiz);
   await p.evaluate(() => { const n = Date.now; Date.now = () => n() + 400 * 864e5; }); await qzAnswer(p, 'poser');
   ok(JSON.stringify((await DB(p)).quiz) === t0, 'réponse comptée après le départ');
+  return p;
+});
+T('Q8', 'Quiz : séries rangées par familles repliées, nombre à jouer juste, choix gardé quand une donnée arrive', async () => {
+  const quiz = { lea: { a: Object.fromEntries(['chaine', 'poser', 'relever', 'orin'].flatMap(s => qzOf(s).map(q => [s + '_' + q.id, 120]))) } };
+  const cr = JSON.parse(JSON.stringify(CREW)); cr.lea.badges = ['chaine', 'vocab'];
+  const p = await page(); await open(p, { me: 'lea', db: { crew: cr, quiz } }); await crew(p); await ctab(p, 'jeu');
+  ok(/1re, 2.400 points/.test(await txt(p, '#myRank')) && (await p.$$('#crB .sgame.ok')).length === 2, 'points ou badges d\'avant changés : ' + await txt(p, '#myRank'));
+  const fam = () => p.$$eval('#crB .qfam', l => l.map(d => (d.open ? '+' : '-') + d.querySelector('summary i').textContent).join('|'));
+  ok(await fam() === '+1 sur 5 à jouer|-4 sur 4 à jouer|-2 sur 2 à jouer|-6 sur 6 à jouer', 'familles : ' + await fam());
+  await shot(p, 'Q8'); await noOverflow(p, 'Jeu');
+  await p.click('#crB [data-fam="f-mouillage"] summary'); await p.click('#crB [data-fam="f-eau"] summary');
+  await p.evaluate(() => { const x = JSON.parse(localStorage.getItem('ion27db:demo')); x.crew.zoe = { name: 'Zoé' }; localStorage.setItem('ion27db:demo', JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); });
+  await sleep(400); ok(/^-1 .*\|-4 .*\|\+2 .*\|-6 /.test(await fam()), 'familles rouvertes ou refermées toutes seules : ' + await fam());
+  await p.click('#crB [data-rub="annexe"]'); await sleep(200); ok(/annexe/i.test(await txt(p, '#crB h3')), 'série non ouverte');
+  await qzClick(p, '#crB [data-rub=""]'); ok(/\|\+2 /.test(await fam()), 'famille refermée au retour');
+  /* un autre prénom, qui n'a rien joué : la liste s'ouvre pour lui */
+  await ctab(p, 'crew'); await p.$eval('#crB [data-a="who"]', e => e.click()); await sleep(200);
+  await p.$eval('#whoD [data-me="paul"]', e => e.click()); await sleep(400); await ctab(p, 'jeu');
+  ok(/^\+5 sur 5/.test(await fam()), 'familles de la personne précédente : ' + await fam());
+  return p;
+});
+T('Q9', 'Quiz : « Série suivante » mène à la prochaine série à jouer, et disparaît quand tout est joué', async () => {
+  const a = Object.fromEntries(QUIZ.flatMap(s => s.quiz.map(q => [s.id + '_' + q.id, 120]))); for (const s of ['quai', 'souffle']) for (const q of qzOf(s)) delete a[s + '_' + q.id];
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, quiz: { lea: { a } } } }); await crew(p); await ctab(p, 'jeu');
+  /* le voisin de liste (voiles) est déjà joué : il est sauté */
+  ok(/Série suivante : D'où ça souffle/.test(await qzPlay(p, 'quai')), 'suivante : ' + await txt(p, '#qzEnd')); await shot(p, 'Q9'); await noOverflow(p, 'Résultat');
+  await p.click('#qzEnd [data-rub]'); await sleep(200); ok(/souffle/.test(await txt(p, '#crB h3')) && await has(p, '#crB [data-play="souffle"]'), 'mauvaise série ouverte');
+  const notes = (await DB(p)).quiz.lea.a; ok(qzOf('quai').every(q => notes['quai_' + q.id] >= 100 && notes['quai_' + q.id] <= 150), 'points d\'une nouvelle série');
+  await qzClick(p, '#crB [data-rub=""]');
+  ok(!/Série suivante/.test(await qzPlay(p, 'souffle')) && (await p.$$eval('#crB .qfam i', l => l.filter(i => /tout joué/.test(i.textContent)).length)) === 4, 'il reste une série à jouer');
   return p;
 });
 T('E48', 'Rejoindre : une clé à tiret (voyage d\'essai) n\'est pas coupée', async () => {
