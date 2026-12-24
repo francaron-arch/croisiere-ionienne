@@ -125,7 +125,7 @@ const T = (id, name, fn) => TESTS.push({ id, name, fn });
 
 /* =================== ACCUEIL =================== */
 T('A1', 'Accueil : chargement sans erreur JS, version affichée', async () => {
-  const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW } });
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
   const v = await txt(p, '#spVer'); ok(/^v\d+\.\d+\.\d+ · \d\d\/\d\d \d\d:\d\d$/.test(v || ''), 'version absente ou mal formée : ' + v);
   ok(await vis(p, '#goB'), 'bouton « Découvrir le programme » invisible');
   await shot(p, 'A1'); return p;
@@ -1684,7 +1684,7 @@ T('R4', 'Recette : un voyage d\'essai non déclaré dit pourquoi rien ne s\'enre
 });
 
 T('E60', 'Un souci ? : le message et l\'erreur partent sans clé ; absent pour le visiteur', async () => {
-  const p = await page(); await open(p, { me: 'paul', db: { crew: { paul: { name: 'Paul' } } } });
+  const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: { paul: { name: 'Paul' } } } });
   ok(await vis(p, '#spRet'), 'bouton absent de l\'accueil');
   await p.click('#spRet'); await sleep(300);
   await p.type('#retF textarea', 'La carte reste vide, clé codeskipper123 #k=demo'); await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(400);
