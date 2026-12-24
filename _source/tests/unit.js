@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,mergeDeep,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,mergeDeep,envyWho,nightRisk,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -196,9 +196,24 @@ test('U27 👍 : données reçues nettoyées, équipiers partis non comptés', (
 });
 test('U28 abri de la nuit : vent du secteur exposé entre 18 h et 8 h, calme ou autre secteur ignorés', () => {
   const h = { time: ['2027-08-25T17:00', '2027-08-25T23:00', '2027-08-26T03:00', '2027-08-26T12:00'], wind_speed_10m: [20, 8, 14, 30], wind_direction_10m: [180, 180, 190, 180], wind_gusts_10m: [30, 12, 18, 40] };
-  assert.deepEqual(plain(C.nightRisk(h, '2027-08-25', [150, 210])), { covered: true, worst: { kn: 14, gust: 18, hour: 3 } });
+  assert.deepEqual(plain(C.nightRisk(h, '2027-08-25', [150, 210])), { covered: true, worst: { kn: 14, gust: 18, hour: 3 }, complete: false });
   assert.equal(C.nightRisk(h, '2027-08-25', [330, 30]).worst, null);
   assert.equal(C.nightRisk(h, '2027-08-20', [150, 210]).covered, false);
+});
+test('U95 position radio : degrés et minutes, hémisphères, arrondi qui passe au degré suivant', () => {
+  assert.equal(C.radioPos(38.705, 20.7357), "38° 42,3' Nord, 020° 44,1' Est");
+  assert.equal(C.radioPos(-33.999999, -7.5), "34° 00,0' Sud, 007° 30,0' Ouest");
+});
+test('U96 âge d’une prévision : ancienne à partir de 24 h, jour et heure de réception affichés', () => {
+  const t = new Date(2027, 7, 24, 7, 40).getTime();
+  assert.equal(C.metAge(t, t + 864e5 - 1).old, false); assert.equal(C.metAge(t, t + 864e5).old, true);
+  assert.equal(C.metAge(t, t).text, 'reçue mardi à 7 h 40');
+});
+test('U97 abri de la nuit : prévision complète seulement avec presque toutes les heures de 18 h à 8 h', () => {
+  const time = []; for (let i = 0; i < 15; i++) time.push(new Date(Date.UTC(2027, 7, 25, 18 + i)).toISOString().slice(0, 16));
+  const h = n => ({ time: time.slice(0, n), wind_speed_10m: time.map(() => 5), wind_direction_10m: time.map(() => 180), wind_gusts_10m: time.map(() => 8) });
+  assert.equal(C.nightRisk(h(15), '2027-08-25', [150, 210]).complete, true);
+  assert.equal(C.nightRisk(h(14), '2027-08-25', [150, 210]).complete, false);
 });
 test('U29 carnet : jour connu, texte limité, image sûre, entrées vides retirées, tri par jour', () => {
   const L = C.cleanCarnet([{ id: 'b', day: 'mar', text: 'x'.repeat(500), at: 2 }, { id: 'a', day: 'dim', img: 'javascript:alert(1)', text: 'ok', by: '<b>' }, { id: 'c', day: 'xxx', text: 'non' }, { id: 'd', day: 'lun' }]);

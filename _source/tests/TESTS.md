@@ -80,6 +80,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U92 | Rotation des copies : rien d'effacé pendant une restauration ; brouillons et copies d'avant restauration ne faussent ni la purge ni l'alerte | unit |
 | U93 | Restauration : un dossier inconnu de la copie est laissé, un dossier vide est vidé (#114) | unit |
 | U94 | Fichier Firebase périmé : remplacé et vérifié, gardé sans réseau ou si le fichier reçu est faux, repris après une coupure (#104) | unit |
+| U95 | Position radio : degrés et minutes, hémisphères, arrondi au degré suivant (#146) | unit |
+| U96 | Âge d'une prévision : ancienne à partir de 24 h, jour et heure affichés (#138) | unit |
+| U97 | Abri de la nuit : prévision complète seulement avec presque toutes les heures de 18 h à 8 h (#138) | unit |
 | U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
 | U54 | Lien collé : clé avec tiret gardée entière, code skipper à part | unit |
 | U55 | Classement du quiz : points additionnés, égalités, hors équipage ignorés (remplace le compteur de badges) | unit |
@@ -212,6 +215,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E62 | Fermer un formulaire rempli demande confirmation ; vide, non (#158) | auto |
 | E63 | Carnet : la photo choisie reste quand une donnée arrive pendant le choix (#97) | auto |
 | E64 | Placer sur la carte puis renoncer rend la saisie ; « Annuler » d’une résa demande ; « retour » ferme le journal d’abord (#58, #158) | auto |
+| E65 | Dernier programme reçu affiché quand la base ne répond pas, sans modification possible (#137) | auto |
+| E66 | Ma position pour la radio : degrés et minutes à la demande, rien d'enregistré (#146) | auto |
+| E67 | Météo sans réseau : prévision gardée affichée avec sa date, périmée après 24 h (#138) | auto |
+| E68 | Réseau qui ne répond plus : l'appli gardée s'ouvre en quelques secondes (#137) | auto |
 
 ## Mode skipper
 
@@ -331,3 +338,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | outillage (v2.1.0) | Chaîne agentique documentée : carte contrôlée par `check_docs.py`, nouveautés pour l'équipage (`agentique-test.py`, 1 cas ajouté, 1 complété). |
 | 24/12/2026 | outillage (v2.1.0) | Suites de l'audit de la chaîne : F3 et F4 échouaient par moments parce que le test touchait un bouton déjà remplacé (5 échecs sur 9 en local, puis 0 sur 46 une fois corrigé) ; accord exigé pour publier, bugs trouvés, attente de la recette (`agentique-test.py`, 3 cas ajoutés). |
 | 25/12/2026 | v2.1.1 | Sprint 1, lot A : U93, U94, E61 à E64 (E63 échoue sans la correction) ; passage de la 2.1.0 installée à un fb.js neuf, essayé à la main dans un navigateur ; toute la suite. |
+| 25/12/2026 | v2.2.0 | Sprint 1, lot B : U95 à U97, E65 à E68 (E68 : 8 s avant, 1 s après) ; toute la suite. |

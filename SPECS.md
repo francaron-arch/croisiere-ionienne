@@ -145,7 +145,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **Météo**
 - Vent, rafales, mer, température, sur 7 jours, au mouillage choisi (données Open-Meteo).
 - Loin du départ, ce sont les prévisions du jour, pour prendre la main.
-- Sans réseau : les dernières prévisions reçues restent affichées, seulement pour les lieux déjà ouverts et sans l'heure de réception (ticket #138).
+- 🧪 v2.2.0 : la prévision affiche le jour et l'heure de sa réception ; après 24 h, elle est signalée périmée. Sans réseau, la copie gardée reste affichée. Pendant la croisière, avec du réseau, la météo des nuits à venir est gardée d'avance.
+- 🧪 v2.2.0 : sur une fiche de nuit, une alerte de vent reste affichée même ancienne, avec son âge ; « pas de vent prévu du côté exposé » demande une prévision de moins de 24 h couvrant presque toute la nuit (18 h à 8 h).
 - ✅ v1.27 : sans réseau et sans prévisions gardées, le message est en français, sans détail technique.
 
 ## Retour et formulaires (v2.1.1, 🧪)
@@ -274,7 +275,9 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - Ouvrir l'appli une fois avec du réseau avant de partir. Ensuite, programme, carte, fiches, photos et listes marchent en mer.
 - Les ajouts faits sans réseau partent à son retour.
-- La météo et la recherche de lieux demandent du réseau.
+- La recherche de lieux demande du réseau. La météo aussi, sauf la dernière prévision gardée.
+- 🧪 v2.2.0 : avec un réseau qui répond mal, l'appli s'ouvre depuis sa copie (environ une seconde) et affiche le dernier programme confirmé par le serveur. Le skipper ne peut ni modifier ni publier tant que la synchro n'est pas revenue. La connexion est réessayée toute seule, sans recharger la page.
+- 🧪 v2.2.0 : « Ma position pour la radio » (Urgences) donne degrés, minutes décimales et précision ; la position n'est ni enregistrée ni envoyée.
 - Une nouvelle version arrive à la réouverture. « Forcer la mise à jour » est dans le journal technique : elle retélécharge la copie hors ligne sans la vider d'abord. À chaque ouverture, les fichiers manquants de cette copie sont repris.
 - 🧪 v2.1.1 : juste après une mise à jour, le fichier de connexion de l'ancienne version est remplacé avant d'être utilisé ; sans réseau, l'ancien est gardé.
 

@@ -1787,6 +1787,74 @@ T('E64', 'Placer sur la carte puis renoncer rend la saisie ; « Annuler » d\'un
   return p;
 });
 
+T('E65', 'Dernier programme reçu affiché quand la base ne répond pas, sans modification possible (#137)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW } });
+  await p.evaluate(() => { const k = 'ion27db:demo', db = JSON.parse(localStorage.getItem(k)); db.prog = { abelike: { name: 'Crique gardée', short: 'Crique gardée' } }; localStorage.setItem(k, JSON.stringify(db)); });
+  await p.reload(); await sleep(1500);
+  ok(await p.evaluate(() => !!localStorage.getItem('ion27:snap:demo')), 'programme reçu non gardé');
+  /* la base ne rend plus que sa copie, vide */
+  await p.evaluate(() => { const k = 'ion27db:demo', db = JSON.parse(localStorage.getItem(k)); delete db.prog; localStorage.setItem(k, JSON.stringify(db)); localStorage.setItem('ion27:cache', '1'); });
+  await p.reload(); await sleep(1500);
+  await enter(p);
+  ok(/Crique gardée/.test(await txt(p, '#cards')), 'le programme gardé a été effacé par une réponse vide');
+  await card(p);
+  await p.$eval('#shB [data-edit]', e => e.click()); await sleep(500);
+  ok(!(await has(p, '#edF')), 'modification ouverte avant la synchro');
+  ok(/pas encore synchronisé/.test(await txt(p, 'body')), 'refus sans explication');
+  return p;
+});
+
+T('E66', 'Ma position pour la radio : degrés et minutes à la demande, rien d\'enregistré (#146)', async () => {
+  const p = await page(); await p.ctx.overridePermissions(BASE, ['geolocation']);
+  await p.setGeolocation({ latitude: 38.705, longitude: 20.7357, accuracy: 12 });
+  await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.$eval('#goInfo', e => e.click()); await sleep(600); await p.$eval('#itabs [data-ig="secu"]', e => e.click()); await sleep(400);
+  await p.$eval('[data-radio]', e => e.click()); await sleep(900);
+  const t = await txt(p, '#radioP');
+  ok(t.includes("38° 42,3' Nord, 020° 44,1' Est") && /± 12 m/.test(t), 'position mal affichée : ' + t);
+  const garde = await p.evaluate(() => JSON.stringify(localStorage));
+  ok(!/38\.705|20\.7357|38° 42/.test(garde), 'position enregistrée sur le téléphone');
+  await noOverflow(p, 'position radio'); await shot(p, 'E66-radio');
+  return p;
+});
+
+T('E67', 'Météo sans réseau : la prévision gardée s\'affiche avec sa date, et s\'annonce périmée après 24 h (#138)', async () => {
+  const p = await page();
+  await p.evaluateOnNewDocument(() => { const f = window.fetch; window.fetch = (u, o) => localStorage.getItem('test:sansmeteo') && /open-meteo/.test(String(u)) ? Promise.reject(new Error('coupé')) : f(u, o); });
+  await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.evaluate(() => { const h = ['2027-08-24T12:00']; /* avant le voyage, la météo s'ouvre sur Abelike */
+    localStorage.setItem('ion27:met:abelike', JSON.stringify({ t: Date.now() - 30 * 36e5, p: '38.670,20.788', a: { hourly: { time: h, temperature_2m: [25], weather_code: [0], precipitation_probability: [0], wind_speed_10m: [9], wind_direction_10m: [300], wind_gusts_10m: [14] } }, m: null }));
+    localStorage.setItem('test:sansmeteo', '1'); });
+  await p.$eval('#goInfo', e => e.click()); await sleep(600); await p.$eval('#itabs [data-t="meteo"]', e => e.click()); await sleep(1200);
+  const t = await txt(p, '#metB');
+  ok(/Prévision reçue \S+ à \d+ h \d\d · hors ligne/.test(t), 'date de la prévision absente : ' + t.slice(0, 160));
+  ok(/plus de 24 h/.test(t), 'vieille prévision non signalée');
+  await shot(p, 'E67-meteo');
+  return p;
+});
+
+T('E68', 'Réseau qui ne répond plus : l\'appli déjà gardée s\'ouvre quand même en quelques secondes (#137)', async () => {
+  const http = require('http'), path = require('path'), root = path.join(__dirname, '..', '..');
+  let muet = false;
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg' };
+  const srv = http.createServer((q, r) => { if (muet) return; let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/') f = '/index.html';
+    fs.readFile(path.join(root, f), (e, d) => { if (e) { r.statusCode = 404; return r.end(); } r.setHeader('Content-Type', types[path.extname(f)] || 'application/octet-stream'); r.end(d); }); });
+  await new Promise(ok => srv.listen(8767, ok));
+  const B = 'http://localhost:8767', p = await page();
+  p.removeAllListeners('request'); p.on('request', r => r.url().startsWith(B) ? r.continue() : r.abort());
+  try {
+    await p.goto(B + '/index.html?local#k=demo', { waitUntil: 'load' }); await p.evaluate(() => navigator.serviceWorker.ready); await sleep(2500);
+    await p.reload({ waitUntil: 'load' }); await sleep(2000);
+    muet = true;
+    const t0 = Date.now(); await p.reload({ waitUntil: 'load', timeout: 20000 });
+    const ms = Date.now() - t0;
+    ok(await has(p, '#goB'), 'appli non affichée');
+    ok(ms < 5000, 'ouverture en ' + ms + ' ms');
+    p.note = ms + ' ms';
+  } finally { srv.closeAllConnections(); srv.close(); }
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });

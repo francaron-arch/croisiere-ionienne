@@ -8,6 +8,7 @@ let EDR=null;
 function skTop(id){return ISSK&&!S.editing?'<div class="skbar"><button class="btn sm" data-edit="'+id+'">✎ Modifier cette fiche</button></div>':''}
 function dayOf(id){const d=DAYS.find(d=>seqOf(d).includes(id));return d?d.id:(BY[id]&&BY[id].day)||"dim"}
 function openEditor(id,draft){
+  if(progLock())return;
   const base=draft||(id?{...BY[id]}:null);if(!base)return;quitNew();EDR={id,o:base,isNew:!BY[id]};S.editing=true;S.sheetId=id;
   const o=base,A=ACT_T.includes(o.type),R=o.type==="resto",F=R?F_RESTO:A?F_ACT:F_NAV,types=A?ACT_T:NAV_T,curD=BY[o.id]?dayOf(o.id):(o.day||"dim");
   const ta=(k,l,r)=>'<label>'+esc(l)+(r?'<textarea name="'+k+'" rows="'+r+'">'+esc(o[k]||"")+'</textarea>':'<input name="'+k+'" value="'+esc(o[k]||"")+'">')+'</label>';
@@ -58,7 +59,7 @@ function placeAt(e){const r=svg.getBoundingClientRect(),[W]=size(),k=S.vb.w/W,x=
 
 /* éditeur de journée */
 let DED=null;
-function openDayEditor(id){const d=DAY[id];if(!d)return;if(S.long&&LONGD[id]){toast("Désactive l'option longue pour modifier cette journée");return}
+function openDayEditor(id){const d=DAY[id];if(!d||progLock())return;if(S.long&&LONGD[id]){toast("Désactive l'option longue pour modifier cette journée");return}
   DED=DED&&DED.id===id?DED:{id,t:d.t,tl:d.tl.map(x=>x.slice()),seq:seqOf(d).slice()};quitNew();S.editing=true;S.sheetId=null;renderDayEditor()}
 function renderDayEditor(){const d=DAY[DED.id];
   let h='<div class="edh"><h2>'+esc(d.D)+'</h2><p>Titre, horaires et ordre des étapes. Les distances sont recalculées ; un trajet nouveau est tracé en ligne droite, à titre indicatif.</p></div><div class="edb"><form class="frm" id="dayF">';

@@ -130,20 +130,20 @@ function retainBody(i){const d=DAY[RET.day],night=d.night&&BY[d.night],o=newStop
     '<button class="btn" data-a="retain" data-id="'+i.id+'">✓ Retenir au programme</button>'}
 $("shB").addEventListener("change",e=>{const t=e.target;if(!RET||(t.id!=="retDay"&&t.id!=="retOld"))return;if(t.id==="retDay")RET.day=t.value;else RET.old=t.value;
   const i=DATA.ideas.find(x=>x.id===RET.idea);if(i)$("retB").innerHTML=retainBody(i)});
-function retainIdea(iid){const i=DATA.ideas.find(x=>x.id===iid);if(!i||!ISSK||!RET||RET.idea!==iid)return;
+function retainIdea(iid){const i=DATA.ideas.find(x=>x.id===iid);if(!i||!ISSK||!RET||RET.idea!==iid||progLock())return;
   const{id,day,old}=RET,o={...newStopOf(i),day},plan=planStop(id,o,day,old);
   if(window.DBG)DBG.log("escale retenue au programme","type:"+o.type,"jour:"+day);
   ST.set("prog",id,o,true);for(const k in plan.prog)ST.set("prog",k,plan.prog[k],true);
   ST.set("days",day,plan.days[day],true);keepLinked(iid);ST.upd("ideas",iid,{prog:id});RET=null;closeSheet();toast("Escale ajoutée au programme");
   setTimeout(()=>{if(BY[id])openSheet(id)},150)}
-function removeStop(id){const o=BY[id],ds=DAYS.filter(d=>seqOf(d).includes(id));if(!o||!ISSK||!ds.length)return;
+function removeStop(id){const o=BY[id],ds=DAYS.filter(d=>seqOf(d).includes(id));if(!o||!ISSK||!ds.length||progLock())return;
   if(!confirm("Retirer « "+o.name+" » du programme ? Tu pourras la remettre."))return;
   const{d:jour,lost}=nightFix(id);
   Object.keys(PROG).filter(x=>x!==id&&PROG[x].rep===id).forEach(x=>ST.set("prog",x,{rep:(PROG[id]&&PROG[id].rep)||""},true));
   ds.forEach(d=>{const seq=seqOf(d).filter(x=>x!==id);ST.set("days",d.id,{seq:jour&&d.id===jour.id?putBack(d,seq,lost):seq},true)});
   if(jour&&lost.length&&!ds.includes(jour))ST.set("days",jour.id,{seq:putBack(jour,seqOf(jour),lost)},true);
   closeSheet();toast("Escale écartée : elle est dans « Écartés » (onglet Idées)")}
-function restoreStop(id){const o=BY[id];if(!o||!ISSK)return;
+function restoreStop(id){const o=BY[id];if(!o||!ISSK||progLock())return;
   /* escale d'origine : sa journée et sa place d'origine ; sinon au plus court */
   const home=DAYS0.find(x=>PDAYS.includes(x.id)&&(x.seq||x.stops).includes(id)),day=PDAYS.includes(o.day)?o.day:home?home.id:"dim",d=DAY[day];let seq=seqOf(d).slice();
   /* la nuit de CETTE journée : d.night peut être celle de la veille (journée vidée) ou l'escale elle-même */
@@ -169,7 +169,7 @@ function outList(){if(VIS)return"";const I=DATA.ideasOut,L=STOPS.filter(o=>o.out
     bloc("Spots supprimés",D.map(o=>li(o.name,(TY[o.type]||{}).l||"","",ISSK?back("restoreSpot",o.id):"")))+'</details>'}
 $("crewP").addEventListener("toggle",e=>{if(e.target.id==="outD")OUTOPEN=e.target.open},true);
 /* Remettre un spot supprimé : la fiche revient, puis une escale reprend sa place au programme. */
-function restoreSpot(id){if(!ISSK||!PROG[id])return;PROG={...PROG,[id]:{...PROG[id],_del:0}};applyProg();ST.set("prog",id,{_del:false},true);
+function restoreSpot(id){if(!ISSK||!PROG[id]||progLock())return;PROG={...PROG,[id]:{...PROG[id],_del:0}};applyProg();ST.set("prog",id,{_del:false},true);
   const o=BY[id];if(!o){schedRefresh();return}
   if(NAV_T.includes(o.type)&&o.type!=="base"&&o.day!=="long")restoreStop(id);else toast("Spot remis");schedRefresh();schedCrew()}
 /* sur la fiche d'une escale : le skipper peut la retirer (les votes, eux, ne font que conseiller) */
@@ -178,7 +178,7 @@ function outRow(o){if(isAct(o)||o.type==="base")return"";if(o.out)return'<div cl
 /* escale ajoutée par l'équipage : « à vérifier » tant que le skipper n'a pas coché les quatre points */
 function checkBlock(o){if(!o.prop||VIS)return"";const ok=o.cok||[];if(ok.length>=4)return"";
   return'<div class="chk"><b>⚠ À vérifier avant d\'y aller</b>'+Object.entries(COKL).map(([k,l])=>ISSK?'<button data-cok="'+esc(o.id)+'" data-k="'+k+'" aria-pressed="'+ok.includes(k)+'">'+(ok.includes(k)?"☑":"☐")+' '+esc(l)+'</button>':'<span>'+(ok.includes(k)?"☑":"☐")+' '+esc(l)+'</span>').join("")+'</div>'}
-function toggleCheck(id,k){const o=BY[id];if(!o||!ISSK)return;const ok=o.cok||[];ST.set("prog",id,{cok:ok.includes(k)?ok.filter(x=>x!==k):ok.concat(k)},true)}
+function toggleCheck(id,k){const o=BY[id];if(!o||!ISSK||progLock())return;const ok=o.cok||[];ST.set("prog",id,{cok:ok.includes(k)?ok.filter(x=>x!==k):ok.concat(k)},true)}
 /* ---------- propositions et votes sur la carte ---------- */
 /* affichés pendant la préparation, masqués pendant la croisière ; le choix du bouton est retenu */
 let PROPS=LS.get("ion27:props")?LS.get("ion27:props")==="1":PHASE()!=="trip";

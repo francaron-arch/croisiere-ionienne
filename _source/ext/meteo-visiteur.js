@@ -23,12 +23,27 @@ const bftCol=b=>["#9fd8e8","#9fd8e8","#7cc9a4","#5bbf6a","#b7cf3b","#f2c12e","#f
 const WMO=c=>c==null?"":c<=1?"☀️":c<=2?"🌤️":c===3?"☁️":c<=48?"🌫️":c<=67?"🌧️":c<=77?"🌨️":c<=82?"🌦️":"⛈️";
 function metSpots(){const L=[],seen=new Set();DAYS.forEach(d=>{if(d.id==="s28")return;d.stops.forEach(id=>{const o=BY[id];if(o&&!seen.has(id)&&["nuit","port","base"].includes(o.type)){seen.add(id);L.push([id,d.d+" · "+o.short])}})});return L}
 function defMetSpot(){const t=PHASE()==="trip"&&todayDay();const d=t&&DAY[t];if(d&&d.night&&BY[d.night])return d.night;return"abelike"}
-async function getMet(o){const key=o.id,c=MET.cache[key];if(c&&Date.now()-c.t<30*60e3)return c;
+/* Prévision gardée sur le téléphone : {t:reçue le,p:position,a,m}. Une escale déplacée ne
+   reprend pas la prévision de son ancien endroit. */
+const metPos=o=>o.la.toFixed(3)+","+o.lo.toFixed(3);
+function metStored(o){try{const c=JSON.parse(LS.get("ion27:met:"+o.id));return c&&c.p===metPos(o)&&c.t>0&&c.a&&c.a.hourly&&Array.isArray(c.a.hourly.time)?c:null}catch(_){return null}}
+/* Fraîche de moins de 30 min : telle quelle. Sinon on redemande (8 s au plus) ; sans réponse,
+   la copie gardée, avec sa vraie date. maxAge sert au préchargement. */
+async function getMet(o,maxAge){const c=metStored(o);if(c&&Date.now()-c.t<(maxAge||30*60e3))return c;
   const q="latitude="+o.la.toFixed(3)+"&longitude="+o.lo.toFixed(3)+"&timezone=Europe%2FAthens&forecast_days=7";
-  const [a,m]=await Promise.all([
-    fetch("https://api.open-meteo.com/v1/forecast?"+q+"&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kn").then(r=>r.ok?r.json():Promise.reject(new Error("météo "+r.status))),
-    fetch("https://marine-api.open-meteo.com/v1/marine?"+q+"&hourly=wave_height,wave_direction,wave_period,sea_surface_temperature&cell_selection=sea").then(r=>r.ok?r.json():null).catch(()=>null)]);
-  const res={t:Date.now(),a,m};MET.cache[key]=res;LS.set("ion27:met:"+key,JSON.stringify(res));return res}
+  const ask=u=>{const a=new AbortController();setTimeout(()=>a.abort(),8000);return fetch(u,{signal:a.signal}).then(r=>r.ok?r.json():Promise.reject(new Error("météo "+r.status)))};
+  try{const [a,m]=await Promise.all([
+      ask("https://api.open-meteo.com/v1/forecast?"+q+"&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kn"),
+      ask("https://marine-api.open-meteo.com/v1/marine?"+q+"&hourly=wave_height,wave_direction,wave_period,sea_surface_temperature&cell_selection=sea").catch(()=>null)]);
+    const res={t:Date.now(),p:metPos(o),a,m};LS.set("ion27:met:"+o.id,JSON.stringify(res));return res}
+  catch(e){if(c)return{...c,offline:1};throw e}}
+/* Pendant la croisière, avec du réseau : garder la météo des nuits à venir, une escale après l'autre. */
+let metPT=0;
+function metPrefetch(){clearTimeout(metPT);if(VIS||PHASE()!=="trip")return;
+  metPT=setTimeout(async()=>{const k=todayDay(),i=DAYS.findIndex(d=>d.id===k);if(i<0||navigator.onLine===false)return;
+    for(const id of Array.from(new Set(DAYS.slice(i).map(d=>d.night).filter(Boolean)))){const o=BY[id];if(o)await getMet(o,3*36e5).catch(()=>{})}},3000)}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")metPrefetch()});
+addEventListener("online",metPrefetch);
 function renderMeteo(){const P=$("meteoP");if(!P)return;
   if(!MET.at||!BY[MET.at])MET.at=defMetSpot();const o=BY[MET.at];
   const spots=metSpots();if(!spots.some(s=>s[0]===MET.at))spots.unshift([MET.at,o.short]);
@@ -41,14 +56,15 @@ function renderMeteo(){const P=$("meteoP");if(!P)return;
   h+='<div id="metB"><p class="hint2">Chargement…</p></div>';
   h+='<h3>Lire le tableau</h3><ul class="bl"><li><b>Vent</b> en nœuds, avec la direction d\'où il vient. La couleur suit l\'échelle de Beaufort : vert jusqu\'à force 4, orange à partir de 6.</li><li><b>Rafales</b> : au-delà de 25 nœuds, on prend un ris et on choisit un mouillage abrité.</li><li><b>Mer</b> : hauteur des vagues en mètres. Au-dessus de 1 m, les côtes exposées au nord-ouest (Porto Katsiki, Egremni) sont à éviter l\'après-midi.</li></ul>';
   P.innerHTML=h;
-  const cached=LS.get("ion27:met:"+o.id);if(cached&&!MET.cache[o.id]){try{MET.cache[o.id]=JSON.parse(cached);MET.cache[o.id].t=0}catch(_){}}
-  if(MET.cache[o.id])drawMet(MET.cache[o.id],true);
-  getMet(o).then(r=>{if(MET.at===o.id)drawMet(r)}).catch(e=>{console.warn("meteo",e);const b=$("metB");if(b&&!MET.cache[o.id])b.innerHTML='<div class="note">Prévisions indisponibles pour l\'instant. Il faut du réseau.</div>';else if(b)b.insertAdjacentHTML("afterbegin",'<p class="hint2">Hors ligne : dernières prévisions reçues.</p>')})}
+  const c=metStored(o);if(c)drawMet(c,true);
+  getMet(o).then(r=>{if(MET.at===o.id)drawMet(r)}).catch(e=>{console.warn("meteo",e);const b=$("metB");if(b&&!c)b.innerHTML='<div class="note">Prévisions indisponibles pour l\'instant. Il faut du réseau.</div>'})}
 function drawMet(r,stale){const b=$("metB");if(!b||!r||!r.a||!r.a.hourly)return;const H=r.a.hourly,M0=r.m&&r.m.hourly,M=M0&&M0.time&&M0.wave_height&&M0.sea_surface_temperature?M0:null,mi={};
   if(M)M.time.forEach((t,i)=>mi[t]=i);
   const days={};H.time.forEach((t,i)=>{const d=t.slice(0,10),hr=+t.slice(11,13);(days[d]=days[d]||[]).push(i)});
   const fmtD=d=>new Date(d+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
-  let h=stale?'<p class="hint2">Dernières prévisions gardées sur l\'appareil, mise à jour en cours…</p>':'';
+  const age=metAge(r.t,Date.now());
+  let h='<p class="hint2 metage">Prévision '+esc(age.text)+(r.offline?" · hors ligne":stale&&Date.now()-r.t>30*60e3?" · mise à jour en cours…":"")+'</p>'+
+    (age.old?'<p class="shw">⚠️ Cette prévision a plus de 24 h : à ne pas suivre sans la rafraîchir.</p>':'');
   Object.keys(days).forEach(d=>{const ix=days[d];
     const mx=Math.max(...ix.map(i=>H.wind_speed_10m[i]||0)),gx=Math.max(...ix.map(i=>H.wind_gusts_10m[i]||0));
     const wv=M?Math.max(...ix.map(i=>{const j=mi[H.time[i]];return j!=null&&M.wave_height[j]!=null?M.wave_height[j]:0})):null;
@@ -66,11 +82,11 @@ let PUBV=null,pT=0;
 const visLink=v=>location.origin+location.pathname+"#v="+v;
 function pubConf(){return DATA.conf.find(c=>c.id==="pub")||null}
 /* Vitrine visiteur : l'appareil du skipper republie pub/<clé visiteur> quelques secondes après chaque modif du programme ou des idées (sans prénoms, images limitées en taille). */
-function schedPub(){if(window.RECETTE||!ISSK||!ST||!ST.pubSet)return;clearTimeout(pT);pT=setTimeout(publishPub,5000)}
+function schedPub(){if(window.RECETTE||!ISSK||!progReady()||!ST.pubSet)return;clearTimeout(pT);pT=setTimeout(publishPub,5000)}
 function pubData(){let room=600000;const pimg=i=>{const x=i.img||"";if(!x.startsWith("data:"))return x;if(x.length>room)return"";room-=x.length;return x};return{prog:PROG,days:Object.fromEntries(Object.entries(DAYO).map(([k,d])=>[k,packDay(d)])),ideas:DATA.ideas.filter(i=>i.la!=null&&!isProp(i)).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",img:pimg(i),imgc:pimg(i)?i.imgc||"":"",near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})).concat(DATA.ideasOut.filter(i=>i.prog).map(i=>({id:i.id,t:"",prog:i.prog,del:i.del}))),at:Date.now()}}
 /* empreinte de la clé du voyage : prouve aux règles Firebase que la vitrine appartient à ce voyage, sans révéler la clé */
 async function tripHash(){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(TK));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-async function publishPub(force){const c=pubConf();if(!c||!c.vk||c.off||!ST||!ST.pubSet)return false;
+async function publishPub(force){const c=pubConf();if(!progReady()||!c||!c.vk||c.off||!ST||!ST.pubSet)return false;
   try{await ST.regSkipper();await ST.pubSet(c.vk,{...pubData(),kh:await tripHash()});return true}catch(e){console.warn("pub",e);if(force)toast("Échec : mets d'abord à jour les règles Firebase");return false}}
 async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté à Firebase");return}
   let c=pubConf();const vk=c&&c.vk&&!c.off?c.vk:rid(16);if(!c||c.vk!==vk||c.off)ST.set("conf","pub",{vk,off:false,at:now()});
@@ -83,9 +99,10 @@ async function initVisitor(){document.documentElement.classList.add("isVis");SYN
   const apply=d=>{if(!d||typeof d!=="object")return;PROG=cleanProg(d.prog);DAYO=cleanDays(d.days);setIdeas(cleanIdeas(d.ideas).map(i=>({...i,likes:{},by:null})));PUBV=d;schedRefresh();if(S.vb)draw()};
   try{const c=LS.get("ion27:pub:"+VK);if(c)apply(JSON.parse(c))}catch(_){}
   const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey)return;
-  try{await freshFb();const m=await import("./fb.js");const d=await m.readPub(cfg,VK,window.FIREBASE_EMU||null);
-    if(!d){toast("Ce lien visiteur n'est plus actif");return}LS.set("ion27:pub:"+VK,JSON.stringify(d));apply(d)}
-  catch(e){console.warn("visiteur",e);if(!PUBV)toast("Pas de réseau : programme d'origine affiché")}}
+  for(let n=0,w=2000,m=null;;n++,w=Math.min(60000,w*2)){
+  try{await freshFb();m=m||await import("./fb.js"+(n?"?r="+n:""));const d=await m.readPub(cfg,VK,window.FIREBASE_EMU||null);
+    if(!d){toast("Ce lien visiteur n'est plus actif");return}LS.set("ion27:pub:"+VK,JSON.stringify(d));apply(d);return}
+  catch(e){console.warn("visiteur",e);if(!PUBV&&!n)toast("Pas de réseau : programme d'origine affiché");await retryWait(w)}}}
 function visBadge(){const k=$("newsS");if(!k)return;const n=LS.get("ion27:visname")||"";k.innerHTML=(n?'<span class="kick visb">👋 '+esc(hello(n).replace(/ !$/,""))+'</span> ':'')+'<span class="kick visb">👀 Aperçu en lecture seule</span> '}
 function openVisWho(){$("whoD").innerHTML='<h2>Bienvenue !</h2><p>Tu regardes l\'appli de notre croisière en lecture seule. Comment tu t\'appelles ?</p><form class="addf" id="visF" style="margin-bottom:6px"><input name="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form><button class="btn s sm" id="visX" style="margin-top:6px">Passer</button>';
   $("whoM").classList.add("on");setTimeout(()=>{const i=$("whoD").querySelector("input");if(i)i.focus()},100)}

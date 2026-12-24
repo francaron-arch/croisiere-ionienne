@@ -113,6 +113,18 @@ function gpsInfo(pos,stops,selId){const here=[pos.la,pos.lo],L=stops.map(o=>({o,
   const min=Math.round(t.d/5.5*60/5)*5,dur=min<5?"moins de 5 min":min<60?"≈ "+min+" min":"≈ "+Math.floor(min/60)+" h"+(min%60?" "+String(min%60).padStart(2,"0"):"");
   return{far:false,id:t.o.id,text:nom+" à "+t.d.toFixed(1).replace(".",",")+" MN à vol d'oiseau, "+dur+" à 5,5 nœuds"}}
 
+/* Position telle qu'elle se dit à la radio : degrés et minutes décimales (#146). L'arrondi se fait
+   sur le total des dixièmes de minute, pour ne jamais dire « 60,0' ». */
+function radioPos(la,lo){
+  const un=(v,n,pos,neg)=>{const t=Math.round(Math.abs(v)*600),d=Math.floor(t/600),m=((t-d*600)/10).toFixed(1).replace(".",",");
+    return String(d).padStart(n,"0")+"° "+m.padStart(4,"0")+"' "+(v<0?neg:pos)};
+  return un(la,2,"Nord","Sud")+", "+un(lo,3,"Est","Ouest")}
+
+/* ---------- âge d'une prévision météo (#138) ----------
+   t et now en millisecondes. « old » après 24 h : on ne rassure plus avec elle. */
+function metAge(t,now){const d=new Date(t);
+  return{old:!(now-t<864e5),text:"reçue "+d.toLocaleDateString("fr-FR",{weekday:"long"})+" à "+d.getHours()+" h "+String(d.getMinutes()).padStart(2,"0")}}
+
 /* ---------- 👍 sur le programme ----------
    Un document par équipier (envies/<son identifiant>) : {s:[identifiants d'escales]}. Chacun
    n'écrit que le sien, deux personnes ne s'écrasent donc jamais. */
@@ -125,15 +137,16 @@ function outWho(envies,id,crewIds){return envies.filter(d=>crewIds.includes(d.id
 /* ---------- abri de la nuit ----------
    sect = [de, à] en degrés : d'où vient le vent qui entre dans le mouillage (peut passer par 0).
    La nuit va de 18 h à 8 h le lendemain (heures locales, comme les prévisions reçues).
-   Seuil : 12 nœuds établis ou 20 en rafales depuis ce secteur. covered = la prévision va
-   jusqu'à cette nuit. */
+   Seuil : 12 nœuds établis ou 20 en rafales depuis ce secteur. covered = la prévision touche
+   cette nuit ; complete = elle donne le vent à chacune de ses heures (sinon pas de « tout va bien »). */
 const inSector=(d,s)=>s[0]<=s[1]?d>=s[0]&&d<=s[1]:d>=s[0]||d<=s[1];
 function nightRisk(h,date,sect){const next=new Date(Date.parse(date+"T12:00:00Z")+864e5).toISOString().slice(0,10);
-  let covered=false,worst=null;
+  let covered=false,worst=null,heures=0;
   ((h&&h.time)||[]).forEach((t,i)=>{const d=t.slice(0,10),hr=+t.slice(11,13);if(!((d===date&&hr>=18)||(d===next&&hr<=8)))return;covered=true;
+    if([h.wind_speed_10m,h.wind_gusts_10m,h.wind_direction_10m].every(x=>typeof(x&&x[i])==="number"))heures++;
     const kn=h.wind_speed_10m[i]||0,g=h.wind_gusts_10m[i]||0;
     if(inSector(h.wind_direction_10m[i],sect)&&(kn>=12||g>=20)&&(!worst||g>worst.gust))worst={kn:Math.round(kn),gust:Math.round(g),hour:hr}});
-  return{covered,worst}}
+  return{covered,worst,complete:heures>=15}}
 
 /* ---------- lien d'invitation collé ----------
    Rend la clé du voyage (et le code skipper) d'un lien ou d'un message qui le contient. Les

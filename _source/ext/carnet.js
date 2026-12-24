@@ -13,14 +13,22 @@ applyBoatName();
    Sur les mouillages dont une source donne le secteur exposé. La prévision n'arrive qu'à une
    semaine : avant, on rappelle seulement d'où vient le danger. Ne remplace pas le skipper. */
 /*@inclure donnees/abris.js*/
-function shelterBlock(o){const x=ABRIS[o.id];if(!x||!DAYNUM[o.day])return"";setTimeout(()=>shelterCheck(o),0);
+function shelterBlock(o){const x=ABRIS[o.id];if(!DAYNUM[o.day])return"";
+  if(!x)return o.type==="nuit"?'<div class="note" id="shelB"><b>Abri de la nuit</b><br>Exposition au vent non renseignée pour ce mouillage : à voir avec le skipper.</div>':"";
+  setTimeout(()=>shelterCheck(o),0);
   return'<div class="note" id="shelB"><b>Abri de la nuit</b><br>Exposé au vent '+esc(x.vent)+' (source : '+esc(x.source)+').<div id="shelR"></div></div>'}
+/* Une alerte de vent reste affichée même ancienne, avec son âge ; le « tout va bien » demande une
+   prévision de moins de 24 h couvrant toute la nuit (choix de François, #138). */
 function shelterCheck(o){const date=VOYAGE.annee+"-"+String(VOYAGE.mois+1).padStart(2,"0")+"-"+DAYNUM[o.day],away=(Date.parse(date+"T18:00:00")-Date.now())/864e5;
   const out=t=>{const r=$("shelR");if(r&&S.sheetId===o.id)r.innerHTML=t};
   if(away>7||away< -1){out('<span class="hint2">La prévision pour cette nuit arrive une semaine avant.</span>');return}
-  getMet(o).then(res=>{const n=nightRisk(res.a.hourly,date,[ABRIS[o.id].de,ABRIS[o.id].a]);
-    out(!n.covered?'<span class="hint2">Pas encore de prévision pour cette nuit.</span>':n.worst?'<p class="shw">⚠️ Vent exposé prévu cette nuit : '+n.worst.kn+' nœuds, rafales '+n.worst.gust+' vers '+n.worst.hour+' h. Voir un repli avec le skipper.</p>':'<p class="shok">Pas de vent prévu du côté exposé cette nuit. À revérifier le soir.</p>')})
-  .catch(()=>out('<span class="hint2">Prévision indisponible : il faut du réseau.</span>'))}
+  const show=res=>{const n=nightRisk(res.a.hourly,date,[ABRIS[o.id].de,ABRIS[o.id].a]),age=metAge(res.t,Date.now()),quand='<span class="hint2">Prévision '+esc(age.text)+'.</span>';
+    out((n.worst?'<p class="shw">⚠️ Vent exposé prévu cette nuit : '+n.worst.kn+' nœuds, rafales '+n.worst.gust+' vers '+n.worst.hour+' h. Voir un repli avec le skipper.</p>':
+      !n.covered?'<span class="hint2">Pas encore de prévision pour cette nuit.</span><br>':
+      age.old||!n.complete?'<p class="shw">Prévision '+(age.old?"trop ancienne":"incomplète")+' pour juger cette nuit. À revérifier avec du réseau.</p>':
+      '<p class="shok">Pas de vent prévu du côté exposé cette nuit. À revérifier le soir.</p>')+quand)};
+  const c=metStored(o);if(c)show(c);
+  getMet(o).then(show).catch(()=>{if(!c)out('<span class="hint2">Prévision indisponible : il faut du réseau.</span>')})}
 
 /* ---------- carnet de bord ----------
    L'équipage propose une photo et un mot ; le skipper publie (ou écrit directement). Le

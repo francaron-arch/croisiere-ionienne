@@ -4,7 +4,9 @@ import {getAuth,signInAnonymously,connectAuthEmulator,GoogleAuthProvider,linkWit
 
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
 
-export async function makeFire(cfg,K,emu,name){
+/* La connexion peut être réessayée sans recharger la page (#137) : la base n'est créée qu'une fois. */
+let CTX=null,PUBDB=null;
+function open(cfg,emu,name){
   // la recette est sur le même domaine que l'appli : un nom d'appli à part lui donne sa propre
   // session Firebase, pour qu'une connexion Google à l'essai ne touche pas la vraie appli
   const app=name?initializeApp(cfg,name):initializeApp(cfg);
@@ -13,7 +15,12 @@ export async function makeFire(cfg,K,emu,name){
   catch(_){db=initializeFirestore(app,{})}
   const auth=getAuth(app);
   if(emu){connectFirestoreEmulator(db,emu.host,emu.fs);connectAuthEmulator(auth,"http://"+emu.host+":"+emu.auth,{disableWarnings:true})}
-  await auth.authStateReady();
+  return{db,auth}}
+
+export async function makeFire(cfg,K,emu,name){
+  CTX=CTX||open(cfg,emu,name);
+  const{db,auth}=CTX;
+  await withTimeout(auth.authStateReady(),10000);
   if(!auth.currentUser)await withTimeout(signInAnonymously(auth),15000);
   const uid=auth.currentUser.uid,base="trips/"+K;
   const col=c=>collection(db,base+"/"+c),dref=(c,id)=>doc(db,base+"/"+c+"/"+id);
@@ -63,12 +70,16 @@ export async function makeFire(cfg,K,emu,name){
   return S;
 }
 
-export async function readPub(cfg,v,emu){
+function openPub(cfg,emu){
   const app=initializeApp(cfg,"pub");
   let db;
   try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}
   catch(_){db=initializeFirestore(app,{})}
   if(emu)connectFirestoreEmulator(db,emu.host,emu.fs);
+  return db}
+
+export async function readPub(cfg,v,emu){
+  const db=PUBDB=PUBDB||openPub(cfg,emu);
   const s=await withTimeout(getDoc(doc(db,"pub",v)),15000);
   return s.exists()?s.data():null;
 }
