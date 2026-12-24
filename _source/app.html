@@ -712,14 +712,16 @@ $("zFit").onclick=()=>{S.touched=false;goV(curView())};
 svg.addEventListener("wheel",e=>{e.preventDefault();anim++;S.touched=true;const r=svg.getBoundingClientRect();zoomAt(Math.exp(e.deltaY*(e.deltaMode?0.05:0.0015)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
 const ptrs=new Map();let drag=null,moved=0;
 /* Gestes sur la carte : glisser, pincer, toucher. La cible du toucher est notée au pointerdown (drag.t) : après setPointerCapture, e.target devient le SVG et le repère touché serait perdu. Un toucher = moins de 7 px de déplacement. */
-svg.addEventListener("pointerdown",e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);anim++;moved=0;drag={vb:{...S.vb},pts:new Map(ptrs),t:e.target.closest&&e.target.closest("[data-id]")};try{svg.setPointerCapture(e.pointerId)}catch(_){}});
+svg.addEventListener("pointerdown",e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);anim++;moved=0;drag={vb:{...S.vb},pts:new Map(ptrs),t:e.target.closest&&e.target.closest("[data-id]")};
+  /* épingle « autour d'un point » saisie (ext.js) : on garde l'écart entre le doigt et sa pointe */
+  if(ptrs.size===1&&!S.placing&&e.target.closest&&e.target.closest(".xppin")){const q=pinScreen();drag.pin=[q[0]-e.clientX,q[1]-e.clientY]}try{svg.setPointerCapture(e.pointerId)}catch(_){}});
 svg.addEventListener("pointermove",e=>{if(!ptrs.has(e.pointerId)||!drag)return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);const[W]=size(),s=drag.vb.w/W,r=svg.getBoundingClientRect(),a=[...drag.pts.values()],b=[...ptrs.values()];
   if(a.length>=2&&b.length>=2){S.touched=true;const d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),d1=Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]),f=d0/Math.max(d1,1),m0=[(a[0][0]+a[1][0])/2-r.left,(a[0][1]+a[1][1])/2-r.top],m1=[(b[0][0]+b[1][0])/2-r.left,(b[0][1]+b[1][1])/2-r.top],px=drag.vb.x+m0[0]*s,py=drag.vb.y+m0[1]*s,nw=drag.vb.w*f;moved=99;setV({x:px-m1[0]*nw/W,y:py-m1[1]*nw/W,w:nw})}
-  else{const p0=a[0],dx=e.clientX-p0[0],dy=e.clientY-p0[1];moved=Math.max(moved,Math.hypot(dx,dy));if(moved>5){S.touched=true;svg.classList.add("drag");setV({x:drag.vb.x-dx*s,y:drag.vb.y-dy*s,w:drag.vb.w})}}});
-const endP=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);svg.classList.remove("drag");if(ptrs.size){drag={vb:{...S.vb},pts:new Map(ptrs)};moved=99;return}
+  else{const p0=a[0],dx=e.clientX-p0[0],dy=e.clientY-p0[1];moved=Math.max(moved,Math.hypot(dx,dy));if(drag.pin){if(moved>5)pinDrag(e.clientX+drag.pin[0],e.clientY+drag.pin[1])}else if(moved>5){S.touched=true;svg.classList.add("drag");setV({x:drag.vb.x-dx*s,y:drag.vb.y-dy*s,w:drag.vb.w})}}});
+const endP=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);svg.classList.remove("drag");if(!ptrs.size)pinDrop();if(ptrs.size){drag={vb:{...S.vb},pts:new Map(ptrs)};moved=99;return}
   if(drag&&moved<7&&S.placing){placeAt(e);drag=null;return}
   if(drag&&moved<7){const t=drag.t||(e.target.closest&&e.target.closest("[data-id]"));if(t)tapId(t.dataset.id)}drag=null};
-svg.addEventListener("pointerup",endP);svg.addEventListener("pointercancel",e=>{ptrs.delete(e.pointerId);drag=null});
+svg.addEventListener("pointerup",endP);svg.addEventListener("pointercancel",e=>{ptrs.delete(e.pointerId);drag=null;pinDrop()});
 svg.addEventListener("dblclick",e=>{const r=svg.getBoundingClientRect();anim++;S.touched=true;zoomAt(.5,e.clientX-r.left,e.clientY-r.top)});
 svg.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const t=e.target.closest("[data-id]");if(t){e.preventDefault();tapId(t.dataset.id)}}});
 

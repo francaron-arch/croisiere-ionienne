@@ -274,6 +274,12 @@ function sortByDist(list,here,max){const vu=new Set();
   return list.map(r=>({...r,nm:distNm(here,[r.la,r.lo])})).filter(r=>r.nm<=max).sort((a,b)=>a.nm-b.nm)
     .filter(r=>{const k=r.t.toLowerCase();if(vu.has(k))return false;vu.add(k);return true})}
 
+/* Court descriptif d'un lieu à partir des champs libres d'OpenStreetMap (extratags) : texte,
+   cuisine connue, horaires. Rien d'inventé : sans ces champs, rend "". */
+const CUISINE={greek:"cuisine grecque",seafood:"fruits de mer",fish:"poisson",pizza:"pizzas",italian:"cuisine italienne",mediterranean:"cuisine méditerranéenne",regional:"cuisine locale",coffee_shop:"café"};
+function osmNote(x){x=x||{};const c=String(x.cuisine||"").split(";").map(k=>CUISINE[k.trim()]).filter(Boolean).join(", ");
+  return[x["description:fr"]||x.description,c,x.opening_hours?"horaires : "+x.opening_hours:""].filter(Boolean).join(" · ").slice(0,200)}
+
 /* Où glisser le point p dans la tournée [départ, escale 1, …] pour allonger le moins possible.
    Rend la position (0 = avant la première escale). max : on n'insère pas après cette position. */
 function bestInsert(start,pts,p,max){let bi=0,bd=Infinity;const n=max==null?pts.length:max;

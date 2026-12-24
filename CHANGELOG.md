@@ -4,6 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.23.2
 
+## 1.27.1 · 24/12
+- Autour d'un point : l'épingle est bien visible et se déplace en la faisant glisser ; la distance à l'épingle s'affiche aussi sur la carte.
+- Recherche d'idées : une photo libre créditée et un court descriptif sur chaque lieu, quand ils existent.
+
 ## 1.27.0 · 24/12
 - La demande de prénom ne recouvre plus les infos, et « Urgences » reste visible sur un petit téléphone.
 - Carnet : publier garde la dernière correction (il faut du réseau), et une correction écrite hors ligne n'est plus perdue.

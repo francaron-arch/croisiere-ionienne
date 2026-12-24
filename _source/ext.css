@@ -66,7 +66,7 @@
 /* bandeau « autour de ton point » (ticket #34) et liste « Écartés » (ticket #37) */
 #xpB{position:absolute;left:56%;top:12px;transform:translateX(-50%);z-index:4;display:none;align-items:center;gap:8px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);font-weight:800;font-size:14px;border-radius:14px;padding:6px 8px 6px 12px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.2)}
 #xpB.on{display:flex}#xpB button{border:0;border-radius:10px;background:var(--navy);color:#fff;font-weight:800;min-height:40px;min-width:40px;padding:6px 10px;cursor:pointer}
-.xpmap{width:100%;margin-bottom:10px}.xpi .xpd{display:block;font-weight:800;color:var(--ink)}
+.xpmap{width:100%;margin-bottom:10px}.xpi .xpcr{display:block;font-size:11.5px;color:var(--muted);margin-top:4px}.xpi .xpno{color:var(--muted)}.xpi .xpd{display:block;font-weight:800;color:var(--ink)}
 .outd{margin-top:14px}.outd summary{cursor:pointer;font-weight:900;font-size:18px;padding:10px 0;min-height:44px}.outd h4{margin:10px 0 6px;font-size:14px;color:var(--muted)}#placeB button{border:0;border-radius:10px;background:#2c2000;color:#fff;font-weight:800;padding:7px 10px;cursor:pointer}
 #map.placing{cursor:crosshair}
 .dlg{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:18px;background:rgba(3,20,31,.55)}

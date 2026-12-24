@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -394,4 +394,11 @@ test('U57 Alphabet radio : au moins deux leurres par lettre, même initiale, hor
   const box = {}; vm.createContext(box);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'securite.js'), 'utf8') + ';globalThis.L=SEC_LEURRES;globalThis.A=SEC_ALPHABET', box);
   for (const w of box.A.split(' ')) { const l = plain(box.L)[w[0]]; assert.ok(l && l.length >= 2 && l.every(x => x[0] === w[0] && !box.A.split(' ').includes(x)), w); }
+});
+
+test('U58 descriptif d’un lieu OpenStreetMap : champs libres connus seulement, rien d’inventé', () => {
+  assert.equal(C.osmNote({ cuisine: 'greek;seafood;inconnue', opening_hours: '12:00-23:00' }), 'cuisine grecque, fruits de mer · horaires : 12:00-23:00');
+  assert.equal(C.osmNote({ description: 'En', 'description:fr': 'Au bord de l’eau' }), 'Au bord de l’eau');
+  assert.equal(C.osmNote(undefined), '');
+  assert.equal(C.osmNote({ description: 'x'.repeat(500) }).length, 200);
 });

@@ -1237,6 +1237,8 @@ T('E40', 'Chercher autour d’un point : du plus près au plus loin, sur la cart
   /* le point est posé à côté de Kioni, où sont les lieux simulés */
   const r = await p.$eval('#ov .mk[data-id="kioni"]', e => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
   await p.mouse.click(r.x + 2, r.y + 2); await sleep(5000);
+  ok(!(await cls(p, '#sheet', 'on')) && await has(p, '#ov .xppin'), 'épingle non visible après la pose');
+  await p.click('#xpBL'); await sleep(700);
   const nm = await p.$$eval('#shB .xpd', l => l.map(e => parseFloat(e.textContent.replace('à ', '').replace(',', '.'))));
   ok(nm.length >= 2, 'lieux trouvés : ' + nm.length + ' ' + await txt(p, '#xpR'));
   ok(nm.every((v, i) => !i || v >= nm[i - 1]), 'pas du plus près au plus loin : ' + nm.join());
@@ -1245,7 +1247,17 @@ T('E40', 'Chercher autour d’un point : du plus près au plus loin, sur la cart
   await p.$eval('#shB [data-xm]', e => e.click()); await sleep(900);
   ok(!(await cls(p, '#sheet', 'on')) && await has(p, '#ov .xppin') && (await p.$$('#ov .mk[data-id^="xp:"]')).length === nm.length, 'repères absents de la carte');
   ok(/lieux autour/.test(await txt(p, '#xpB')), 'bandeau : ' + await txt(p, '#xpB'));
+  const km = await p.$$eval('#ov .xpkm text', l => l.map(e => e.textContent));
+  ok(km.length >= 1 && km.every(t => /^\d+(,\d)? MN$/.test(t)), 'distances absentes de la carte : ' + km.join());
   await shot(p, 'E40-carte');
+  /* un genre trie autour du point sans le perdre ni ses distances */
+  await p.click('#xpBL'); await sleep(500);
+  await p.$eval('#shB [data-xc="resto"]', e => e.click()); await sleep(500);
+  const restos = await p.$$eval('#shB .xpd', l => l.length);
+  ok(restos >= 1 && restos < nm.length && await has(p, '#ov .xppin'), 'après « Restos » : ' + restos + ' lieux avec distance');
+  await p.$eval('#shB [data-xc="resto"]', e => e.click()); await sleep(500);
+  ok((await p.$$('#shB .xpd')).length === nm.length, 'retoucher le genre ne rend pas tout');
+  await p.$eval('#shB [data-xm]', e => e.click()); await sleep(900);
   await p.click('#xpBL'); await sleep(500);
   await p.$eval('#shB [data-xi="0"]', e => e.click()); await sleep(900);
   ok(await p.$eval('#ideaF [name="t"]', e => e.value.length > 2) && /Position choisie/.test(await txt(p, '#ideaF')), 'idée non préremplie');
@@ -1256,7 +1268,7 @@ T('E40', 'Chercher autour d’un point : du plus près au plus loin, sur la cart
   await choose();
   await p.setOfflineMode(true);
   await p.mouse.click(r.x + 2, r.y + 2); await sleep(900);
-  ok(/il faut du réseau/i.test(await txt(p, '#shB')), 'pas de message hors ligne');
+  ok(/il faut du réseau/i.test(await txt(p, '#xpB')), 'pas de message hors ligne');
   ok(await has(p, '#ov .xppin'), 'le point a disparu');
   await p.setOfflineMode(false);
   const v = await page(); await open(v, { hash: 'v=vitrine' }); await enter(v);
@@ -1296,6 +1308,44 @@ T('E42', 'Idée écartée par un autre pendant que sa fiche est ouverte : pas d�
   await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'like'; b.dataset.id = 'i1'; document.getElementById('shB').appendChild(b); b.click(); }); await sleep(300);
   ok(/vient d'être écartée/.test(await txt(p, '#toast')), 'message : ' + await txt(p, '#toast'));
   return p;
+});
+T('E49', 'Petit écran : épingle visible et déplaçable, photo, descriptif et crédit sur chaque résultat', async () => {
+  const commons = [/commons\.wikimedia\.org/, u => ({ query: { pages: { 1: { title: 'File:K.jpg', imageinfo: [{ mime: 'image/jpeg', thumburl: 'https://upload.wikimedia.org/k' + encodeURIComponent((u.match(/ggscoord=([^&]+)/) || [])[1]) + '.jpg', extmetadata: { Artist: { value: '<b>Ana</b>' }, LicenseShortName: { value: 'CC BY-SA 4.0' } } }] } } } })];
+  const nomi = [/nominatim/, () => [{ lat: '38.4480', lon: '20.6950', name: 'Taverna Kalliopi', display_name: 'Taverna Kalliopi, Kioni', category: 'amenity', type: 'restaurant', extratags: { cuisine: 'greek', opening_hours: '12:00-23:00' } }, { lat: '38.4600', lon: '20.7000', name: 'Bar Sans Rien', display_name: 'Bar Sans Rien, Kioni', category: 'amenity', type: 'bar', extratags: {} }]];
+  MOCK.unshift(commons, nomi);
+  try {
+    const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: CREW } }); await enter(p);
+    await crew(p, 'ideas'); await p.click('#crB [data-a2="explore"]'); await sleep(500);
+    await p.$eval('#xpNear', e => { e.value = '__pin'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(900);
+    const k = await p.$eval('#ov .mk[data-id="kioni"]', e => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
+    await p.mouse.click(k.x, k.y); await sleep(5000);
+    /* la tête de l'épingle est à l'écran et au premier plan : on peut la saisir */
+    const tete = () => p.$eval('#ov .xppin path', e => { const b = e.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + 12, h = document.elementFromPoint(x, y); return { x, y, ok: !!h && !!h.closest('.xppin') }; });
+    const a = await tete(); ok(a.ok, 'épingle cachée'); await shot(p, 'E49-epingle');
+    ok(a.y - 12 > await p.$eval('.mtl', e => e.getBoundingClientRect().bottom), 'épingle sous les boutons de la carte');
+    const km = () => p.$$eval('#ov .xpkm text', l => l.map(e => e.textContent).join());
+    const avant = await km(), pos = await p.$eval('#ov .xppin path', e => e.getAttribute('d'));
+    await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(a.x + 30, a.y + 20, { steps: 4 }); await p.mouse.move(a.x + 70, a.y + 40, { steps: 4 }); await p.mouse.up(); await sleep(5000);
+    const b = await tete(); ok(b.ok && Math.hypot(b.x - a.x, b.y - a.y) > 60, 'épingle non déplacée : ' + Math.hypot(b.x - a.x, b.y - a.y));
+    ok((await p.$eval('#ov .xppin path', e => e.getAttribute('d'))) !== pos && (await km()) !== avant, 'les distances ne suivent pas : ' + avant + ' / ' + await km());
+    await shot(p, 'E49-deplacee');
+    await p.click('#xpBL'); await sleep(1500);
+    const items = await p.$$eval('#shB .xpi', l => l.map(e => ({ img: !!e.querySelector('img'), txt: e.textContent })));
+    ok(items.length >= 2 && items.every(x => x.img && /Photo : /.test(x.txt)), 'photo ou crédit absent : ' + JSON.stringify(items));
+    ok(items.some(x => /Ana · Wikimedia Commons \(CC BY-SA 4\.0\) · prise à proximité/.test(x.txt)), 'crédit ou mention « à proximité » absent');
+    ok(items.some(x => /cuisine grecque · horaires : 12:00-23:00/.test(x.txt)) && items.some(x => /Pas de description publiée/.test(x.txt)), 'descriptif absent : ' + items.map(x => x.txt).join(' | '));
+    await shot(p, 'E49-liste');
+    /* déplacer l'épingle hors ligne garde les lieux déjà trouvés */
+    await p.click('#shX'); await sleep(600);
+    await p.setOfflineMode(true);
+    const c = await tete(); await p.mouse.move(c.x, c.y); await p.mouse.down(); await p.mouse.move(c.x - 30, c.y - 20, { steps: 4 }); await p.mouse.up(); await sleep(900);
+    ok((await p.$$('#ov .mk[data-id^="xp:"]')).length === items.length && /réseau/.test(await txt(p, '#xpB')), 'hors ligne : lieux perdus ou pas de message');
+    await p.setOfflineMode(false);
+    /* lâchée sous les cartes du bas : la carte la remontre */
+    const d = await tete(); await p.mouse.move(d.x, d.y); await p.mouse.down(); await p.mouse.move(d.x, 600, { steps: 6 }); await p.mouse.up(); await sleep(5000);
+    ok((await tete()).ok, 'épingle lâchée en bas : cachée');
+    return p;
+  } finally { MOCK.splice(MOCK.indexOf(commons), 1); MOCK.splice(MOCK.indexOf(nomi), 1); }
 });
 T('E33', 'Caisse et courses retirées : plus de rubrique, anciennes données laissées en base', async () => {
   const old = { exp: { x1: { l: 'Ancienne dépense', amt: 6000, payer: 'paul', for: [], at: 100 } }, shop: { s1: { t: 'Vieux pain', g: 'autre', done: false, at: 1 } } };

@@ -66,6 +66,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U50 | Rubriques du Brevet : identifiants uniques, questions complètes, ni HTML ni tableaux imbriqués | unit |
 | U51 | Idée écartée : « del » filtré, liste à part | unit |
 | U52 | Retour à l'origine d'une journée : propositions à retenir et nuit à rétablir | unit |
+| U58 | Descriptif d'un lieu OpenStreetMap : champs connus seulement | unit |
 | U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
 | U54 | Lien collé : clé avec tiret gardée entière, code skipper à part | unit |
 | U55 | Compteur d'équipage : badges additionnés, inconnus et fiches sans prénom ignorés | unit |
@@ -149,6 +150,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E39 | Écartés : spot supprimé et escale retirée, remis par le skipper seul | auto |
 | E40 | Autour d'un point : tri, carte et liste, proposer, hors ligne, visiteur | auto |
 | E41 | Retraits en chaîne puis remise : les nuits reviennent à leur place | auto |
+| E49 | Petit écran : épingle visible et déplaçable, photo, descriptif et crédit sur chaque résultat | auto |
 | E42 | Idée écartée pendant que sa fiche est ouverte : message, pas d'erreur | auto |
 | E43 | La demande de prénom ne recouvre ni les urgences ni une fiche | auto |
 | E44 | Accueil 360 × 640 avec annonce non lue : « Urgences » visible sans défiler | auto |
@@ -269,3 +271,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | v1.25.0 | Brevet du mousse : six rubriques et badges visibles : I9, I10, U48 à U50 ; I8 adapté (neuf badges) ; X5 (haut du journal des versions) ; toute la suite. |
 | 24/12/2026 | v1.26.0 | Sprint itinéraire : U51 à U53, E35 à E42 ; toute la suite. |
 | 24/12/2026 | v1.27.0 | Sprint 2 : U54 à U57, E43 à E48, I11, I12, R4, V1 complété ; contrôles bloquants renforcés (16 cas) ; suite complète. |
+| 24/12/2026 | v1.27.1 | Autour d'un point : épingle visible et déplaçable, distances sur la carte, photos et descriptifs : U58, E49, E40 adapté (la liste s'ouvre par le bandeau) ; toute la suite. |
