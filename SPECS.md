@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **24/12/2026** · équipage : **v1.27.1** · recette : **v2.0.0**
+État au **24/12/2026** · équipage : **v1.27.1** · recette : **v2.1.0**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -12,7 +12,15 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - Un ticket lancé par le skipper avance seul jusqu'à la recette ; l'idée, la recette et la mise en production restent ses décisions.
 - La recette refuse une version sans relecture de test et de sécurité, avec une doc en retard ou un test au rouge.
-- Les retours enregistrés par l'appli sont copiés chaque jour dans un dépôt privé et deviennent des tickets « Idée » (10 au plus par passage, sans doublon). Le bouton « Un souci ? » viendra avec une prochaine version.
+- Les retours enregistrés par l'appli sont copiés chaque jour dans un dépôt privé et deviennent des tickets « Idée » (10 au plus par passage, sans doublon).
+
+## « Un souci ? Une idée ? » (v2.1, 🧪)
+
+- Bouton en bas de l'accueil et dans l'onglet Équipage, pour l'équipage et le skipper. Le visiteur ne le voit pas.
+- Le message (1 000 caractères au plus) est enregistré avec la version, l'écran et l'identifiant de la personne. Hors ligne, il part au retour du réseau.
+- Les erreurs de l'appli sont envoyées sans rien demander : pas les coupures de réseau, chacune une fois, 5 par jour et par appareil au plus.
+- Ni clé de lien ni code skipper ne partent. L'équipage qui a l'invitation peut techniquement lire ces messages dans la base. L'appli ne les affiche nulle part.
+- Ils ne sont ni sauvegardés chaque semaine ni créés par les données d'essai.
 
 ## Sommaire
 

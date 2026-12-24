@@ -1,6 +1,6 @@
 # Architecture de l'appli
 
-État au **24/12/2026**. Version de l'équipage : **v1.27.1**. Version en recette : **v2.0** 🧪 (rangement intérieur sans changement d'usage ; grand quiz de l'équipage avec podium et chrono, 17 séries ; publication du carnet fiable et correction hors ligne gardée ; contrôles renforcés ; caisse de bord et liste de courses retirées ; Brevet du mousse enrichi ; liste « Écartés » ; recherche autour d'un point de la carte).
+État au **24/12/2026**. Version de l'équipage : **v1.27.1**. Version en recette : **v2.1** 🧪 (bouton « Un souci ? » et envoi des erreurs vers les tickets ; rangement intérieur sans changement d'usage ; grand quiz de l'équipage avec podium et chrono, 17 séries ; publication du carnet fiable et correction hors ligne gardée ; contrôles renforcés ; caisse de bord et liste de courses retirées ; Brevet du mousse enrichi ; liste « Écartés » ; recherche autour d'un point de la carte).
 
 Le détail de chaque fonction est dans [SPECS.md](SPECS.md).
 
