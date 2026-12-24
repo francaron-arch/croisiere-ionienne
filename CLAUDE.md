@@ -24,7 +24,7 @@ python3 _source/scripts/build_repo.py          # index.html + sw.js
 python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 ```
 
-`--fb` demande `firebase@11.10.0` et `esbuild` installés via npm dans le dossier `$BUILD` (par défaut `/home/user/build`). `--recette=DOSSIER` construit la version recette. La version affichée (accueil, onglet Équipage, journal) est `v<numéro> · <date heure de Paris>`, par exemple `v1.6.0 · 21/12 00:52`. Le numéro est dans `_source/VERSION`. Avant d'envoyer un changement **de l'appli**, l'augmenter (un changement de sauvegarde, de tests, de doc ou de contrôles ne change ni la version ni `index.html` : ne pas reconstruire) :
+`--fb` demande les versions figées de `_source/outils-fb/` (`firebase` et `esbuild`), installées via npm dans le dossier `$BUILD` (par défaut `/home/user/build`). La mise en production refait `fb.js` et refuse s’il diffère. `--recette=DOSSIER` construit la version recette. La version affichée (accueil, onglet Équipage, journal) est `v<numéro> · <date heure de Paris>`, par exemple `v1.6.0 · 21/12 00:52`. Le numéro est dans `_source/VERSION`. Avant d'envoyer un changement **de l'appli**, l'augmenter (un changement de sauvegarde, de tests, de doc ou de contrôles ne change ni la version ni `index.html` : ne pas reconstruire) :
 - **correctif** (bug, texte, réglage) : dernier chiffre, 1.6.0 → 1.6.1 ;
 - **nouvelle fonction** : chiffre du milieu, 1.6.1 → 1.7.0 ;
 - **refonte majeure** : premier chiffre, 1.7.0 → 2.0.0.

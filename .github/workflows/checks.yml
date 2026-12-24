@@ -34,6 +34,19 @@ jobs:
       - name: Doc à jour
         if: github.ref_name != 'recette'
         run: python3 _source/scripts/check_docs.py
+      # sur « livraison », le même contrôle qu'à la mise en production, pour le savoir avant
+      - name: index.html, sw.js et fb.js correspondent aux sources
+        run: |
+          stamp=$(grep -o 'window.APPV="v[^"]*"' index.html | sed 's/.*· //; s/"$//')
+          # un retour arrière peut viser un commit d'avant les versions figées : fb.js n'est alors pas refait
+          FB=""
+          if [ -f _source/outils-fb/package-lock.json ]; then
+            mkdir -p /tmp/fb && cp _source/outils-fb/package.json _source/outils-fb/package-lock.json /tmp/fb/
+            npm install --prefix /tmp/fb --no-audit --no-fund >/dev/null
+            FB=--fb
+          fi
+          BUILD=/tmp/fb python3 _source/scripts/build_repo.py "$stamp" $FB
+          git diff --exit-code --stat index.html sw.js fb.js
       - name: ESLint (erreurs de code, pas le style)
         run: |
           npm install --no-save --prefix /tmp/eslint eslint@9 @eslint/js@9 globals@15 >/dev/null

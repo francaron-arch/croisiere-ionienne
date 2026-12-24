@@ -52,3 +52,4 @@ test-retire E4 : Fonction retirée à la demande de François (caisse et courses
 test-retire E6 : Fonction retirée à la demande de François (caisse et courses, 1.24.0)
 test-retire E12 : Fonction retirée à la demande de François (caisse et courses, 1.24.0)
 test-retire E31 : Fonction retirée à la demande de François (caisse et courses, 1.24.0)
+dependance npm:esbuild : Fabrique fb.js ; version figée dans _source/outils-fb (refonte, #67)
