@@ -66,7 +66,7 @@ En recette, en cours, à décider, puis envisageables. Rien d'envisageable n'est
 | Hors ligne d'abord | utilisable en mer | les autres ne voient les ajouts qu'au retour du réseau |
 | Photos d'idées dans la base | pas de stockage en plus à gérer | photos réduites et de taille limitée |
 | Code public | hébergement gratuit | programme et photos de l'appli visibles par tous ; aucune donnée d'équipage dans le code |
-| ⏳ Écriture réservée aux voyages déclarés (ticket #74) | un inconnu ne peut pas remplir la base et épuiser le quota gratuit | chaque nouveau voyage demande de republier les règles ; les lectures ne sont pas limitées |
+| ✅ Écriture réservée aux voyages déclarés (ticket #74) | un inconnu ne peut pas remplir la base et épuiser le quota gratuit | chaque nouveau voyage demande de republier les règles ; les lectures ne sont pas limitées |
 
 Les règles Firebase ont leurs propres tests, sur un faux Firebase : ce qui doit être refusé l'est.
 

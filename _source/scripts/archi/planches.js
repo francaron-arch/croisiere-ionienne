@@ -176,7 +176,7 @@ PLANCHES.push(() => {
   s.box(580, y, 440, 'skippers / {appareil}', ['Voyage pour lequel cet appareil peut publier une vitrine.', 'Lecture : l\'appareil lui-même.', 'Écriture : lui-même, s\'il est skipper de ce voyage.'], { h: b1 });
   s.box(1060, y, 500, 'Hors de la base', ['Dans le code : programme d\'origine, escales, activités, carte, photos.', 'Sur le téléphone : clé du voyage, prénom, annonces vues, dernières météos.', 'L\'appli superpose prog et days au contenu d\'origine.'], { h: b1, color: C.sk });
   y += b1 + 30;
-  s.para(40, y, 'Avant affichage, l\'appli nettoie les données reçues (types, longueurs, liens https, images) et échappe les textes.', 1520, { size: 16, color: C.mut });
+  s.para(40, y, 'Avant affichage, l\'appli nettoie les données reçues (types, longueurs, liens https, images) et échappe les textes. La base n\'accepte d\'écriture que dans les voyages déclarés par le skipper (empreinte de leur clé, inscrite dans les règles) ; la recette suit la même liste.', 1520, { size: 16, color: C.mut });
   return s;
 });
 
