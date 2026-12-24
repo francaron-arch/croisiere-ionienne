@@ -56,7 +56,7 @@ Une découverte complète est un travail conséquent : mode plan.
 Gestion du backlog (à la demande : « revue du backlog », « sprint », « découpage ») :
 - **Ordre** : par la valeur et le score du suivi, puis les dépendances et les dates (départ le 21 août 2027) ; dis quand tu t'écartes du score et pourquoi.
 - **Découpage** : un ticket = un résultat visible, essayable en une fois ; découpe par parcours ou par cas, jamais par couche technique.
-- **Prêt à coder** : but en une ligne, persona, critères « quand je fais X, je vois Y », taille estimée, plus de question ouverte. **Fini** : essayé en recette, validé par François, doc et tests à jour.
+- **Prêt à coder** : but en une ligne, persona, critères « quand je fais X, je vois Y », points, valeur et temps de Claude estimé en minutes avec le détail (sans les trois, le ticket reste en affinage), plus de question ouverte. **Fini** : essayé en recette, validé par François, doc et tests à jour.
 - **Ménage** : doublons, tickets périmés ou trop gros, idées sans suite ; propose fusionner, redescendre en idée, découper ou abandonner, sans rien modifier.
 - **Sprint** : un objectif en une phrase, un petit nombre de tickets prêts, capacité comptée en points et surtout en temps d'essai de François (rien de nouveau au-delà de 15 en recette) ; ce qui ne rentre pas est dit.
 
