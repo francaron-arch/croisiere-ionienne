@@ -4,6 +4,15 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.27.1
 
+## 1.28.0 · 24/12
+- Onglet Jeu : le grand quiz de l'équipage. Onze séries de questions, dont quatre nouvelles sur le mouillage (la chaîne, poser et relever l'ancre, l'orin), ouvertes jusqu'au départ.
+- 20 secondes par question pour marquer des points, un podium pour les trois premiers, et ta propre place. Un badge par série avec une erreur au plus. Il remplace le compteur de badges.
+
+## 1.27.2 · 24/12
+- Épingle depuis la carte : bouton 🔎 en haut à gauche, ou doigt tenu sur la carte.
+- Plus de genres (glaces, courses, boulangerie, pharmacie…) et un genre à taper soi-même.
+- Photos des résultats : moins de manques ; une « vue du coin » est montrée quand le lieu n'a pas sa photo. Lien vers le site du lieu quand il est connu.
+
 ## 1.27.1 · 24/12
 - Autour d'un point : l'épingle est bien visible et se déplace en la faisant glisser ; la distance à l'épingle s'affiche aussi sur la carte.
 - Recherche d'idées : une photo libre créditée et un court descriptif sur chaque lieu, quand ils existent.

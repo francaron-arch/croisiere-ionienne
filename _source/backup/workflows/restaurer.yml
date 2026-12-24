@@ -9,7 +9,7 @@ on:
         description: "Copie à restaurer (ex. sauvegarde-2027-01-04), ou « derniere »"
         default: derniere
       parties:
-        description: "tout, ou une liste : crew,bring,shop,polls,exp,ideas,docs,news,conf,prog,days"
+        description: "tout, ou une liste : crew,bring,shop,polls,exp,ideas,docs,news,conf,prog,days,envies,carnet,carnetp,boat,quiz (« tout » vide les dossiers absents de la copie)"
         default: tout
 permissions:
   contents: write

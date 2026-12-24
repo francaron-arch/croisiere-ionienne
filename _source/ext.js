@@ -102,7 +102,12 @@ let ST=null,UID=null,ME=TK?LS.get("ion27:me:"+TK):null,ISSK=TK?LS.get("ion27:sk:
 const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,mode:""};
 /* shop et exp (courses et caisse, retirées en 1.24) restent dans la base et la sauvegarde,
    mais l'appli ne les lit plus. */
-const DATA={crew:[],bring:[],polls:[],ideas:[],ideasOut:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[],boat:{}};
+const DATA={crew:[],bring:[],polls:[],ideas:[],ideasOut:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[],boat:{},quiz:[]};
+/* dossiers reçus au moins une fois depuis l'ouverture (copie du téléphone comprise) */
+const GOT={};
+/* Une liste vide venue de la seule copie du téléphone ne prouve rien (hors ligne, dossier jamais
+   reçu) : elle ne vaut que si le serveur a déjà répondu une fois ici. */
+function gotIt(c,l){const k="ion27:got:"+c+":"+TK;if(!SYNC.cache&&!GOT[c])LS.set(k,"1");if(l.length||!SYNC.cache||LS.get(k)==="1")GOT[c]=1}
 const crewLink=()=>location.origin+location.pathname+"#k="+TK;
 const skLink=()=>crewLink()+"&s="+SKC;
 
@@ -114,13 +119,13 @@ function makeLocal(K){
   const bad=v=>{const e=fsProblem(v);if(e)fail(new Error(e));return!!e||denied()};
   /* essai d'un voyage non déclaré (tests) : la base refuse, comme les règles Firebase */
   const denied=()=>{if(LS.get("ion27:deny")!=="1")return false;fail({code:"permission-denied"});return true};
-  const emit=c=>(L[c]||[]).forEach(cb=>cb(Object.entries(db[c]||{}).map(([id,v])=>({id,...v})),{pending:!navigator.onLine /* comme Firebase : hors ligne, rien n'est confirmé */,cache:false}));
+  const emit=c=>(L[c]||[]).forEach(cb=>cb(Object.entries(db[c]||{}).map(([id,v])=>({id,...v})),{pending:!navigator.onLine /* comme Firebase : hors ligne, rien n'est confirmé */,cache:LS.get("ion27:cache")==="1" /* tests : rien reçu du serveur */}));
   addEventListener("storage",e=>{if(e.key===key){load();Object.keys(L).forEach(emit)}});
   let uid=LS.get("ion27:uid");if(!uid){uid="l"+rid(10);LS.set("ion27:uid",uid)}
   const setP=(o,path,v)=>{const ks=path.split(".");let t=o;for(let i=0;i<ks.length-1;i++){if(!t[ks[i]]||typeof t[ks[i]]!=="object")t[ks[i]]={};t=t[ks[i]]}t[ks[ks.length-1]]=v};
   const S={uid,mode:"local",
     sub(c,cb){(L[c]=L[c]||[]).push(cb);setTimeout(()=>emit(c))},
-    set(c,id,v,merge){if(bad(v))return;db[c]=db[c]||{};db[c][id]=merge?{...(db[c][id]||{}),...v}:v;save();emit(c)},
+    set(c,id,v,merge){if(bad(v))return;db[c]=db[c]||{};db[c][id]=merge?mergeDeep(db[c][id],v):v;save();emit(c)},
     add(c,v){const id=rid(12);S.set(c,id,v);return id},
     upd(c,id,p){if(bad(p))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();emit(c)},
     del(c,id){if(db[c])delete db[c][id];save();emit(c)},
@@ -164,7 +169,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
   fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedCrew();schedPub()});
   fix("days",l=>{DAYO=cleanDays(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
-  ["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat"].forEach(c=>fix(c,l=>{l=c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):c==="crew"?cleanCrew(l):okDocs(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
+  ["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat","quiz"].forEach(c=>fix(c,l=>{gotIt(c,l);l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):c==="crew"?cleanCrew(l):okDocs(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   skInit();
   renderCrew();updDot()}
@@ -263,7 +268,7 @@ function openWho(){const ms=members();
   $("whoD").innerHTML='<h2>Bienvenue à bord !</h2><p>'+(ms.length?'Ajoute-toi à l\'équipage : touche ton prénom s\'il est déjà là, sinon écris-le.':'Ajoute-toi à l\'équipage : ton prénom, pour que chacun sache qui fait quoi.')+'</p>'+(ms.length?'<div class="namechips">'+ms.map(m=>'<button data-me="'+esc(m.id)+'">'+esc(m.name)+'</button>').join("")+'</div>':'')+
   '<form class="addf" id="whoF" style="margin-bottom:6px"><input name="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form><button class="btn s sm" id="whoX" style="margin-top:6px">Plus tard</button>';
   $("whoM").classList.add("on")}
-function setMe(id,name){ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
+function setMe(id,name){SEC.game=null; /* une partie appartient à une seule personne */ ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
   const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex?ex.name:name,uids,at:ex&&ex.at||now(),...(ISSK?{sk:true}:{})},true);
   $("whoM").classList.remove("on");toast(hello(ex?ex.name:name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
 
@@ -299,9 +304,11 @@ function renderCrew(){
   else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
   else{try{h=({ideas:tIdeas,bring:tBring,polls:tPolls,docs:tDocs,crew:tCrew})[CT]()}catch(err){console.error("onglet "+CT,err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
   if(!h)console.warn("onglet vide",CT,"TK:"+!!TK,"ST:"+!!ST,"mode:"+SYNC.mode);
+  const nx=ae&&ae.id==="qzN";
   const open=[...$("crB").querySelectorAll("details.sfic[open]")].map(d=>d.dataset.f);
   $("crB").innerHTML=h;
   open.forEach(id=>{const d=$("crB").querySelector('details[data-f="'+id+'"]');if(d)d.open=true});
+  if(nx&&$("qzN"))$("qzN").focus({preventScroll:true});
   if(keep){const el=$("crB").querySelector((keep.f?'form[data-f="'+keep.f+'"] ':'')+'[name="'+keep.n+'"]');if(el){el.value=keep.v;el.focus({preventScroll:true})}}
   updDot()}
 function noTrip(){return'<h2>Rejoindre l\'équipage</h2><p>Pour partager les listes et les votes, ouvre le lien d\'invitation envoyé par le skipper. Tu peux aussi le coller ici :</p><form class="addf" id="joinF"><input name="l" placeholder="https://…#k=…" autocomplete="off"><button class="btn">Rejoindre</button></form><p class="hint2">Le programme, la carte et les fiches marchent sans invitation.</p>'+installHelp()}
@@ -318,10 +325,7 @@ function tPolls(){const L=DATA.polls.slice().sort((a,b)=>(a.closed-b.closed)||(b
 function installHelp(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   if(standalone)return'<h3>Appli installée ✓</h3><p class="hint2">Elle s\'ouvre depuis ton écran d\'accueil et marche sans réseau.</p>';
   return'<h3>Installer l\'appli</h3><button class="btn" data-a="install">📲 Installer sur ce téléphone</button>'+'<p class="hint2">Ouvre-la une fois avec du réseau avant de partir : ensuite tout marche hors ligne.</p>'}
-/* Onglet Jeu : les badges restent sous la même clé qu'avant (ion27:brevet). */
-function tJeu(){const t=!VIS&&ST?crewTally(DATA.crew,BREVETS.map(b=>b.id)):null;
-  return'<h2>Brevet du mousse</h2>'+(t&&t.all?'<p class="sbrevet" id="tally">L\'équipage a '+t.won+' badge'+(t.won>1?'s':'')+' sur '+t.all+'</p>':'')+secJeu()}
-/* Badges d'un membre, à côté de son prénom. Aucun classement : la liste reste alphabétique. */
+/* Badges d'un membre, à côté de son prénom. La liste reste alphabétique : seul le podium du quiz classe. */
 function crewBadges(m){const l=earned(m.badges);if(!l.length)return'';
   return'<button class="bdg" data-a="bdg" data-id="'+esc(m.id)+'">'+l.map(b=>'<i role="img" aria-label="'+esc(b.nom)+'" title="'+esc(b.nom)+'">'+b.icone+'</i>').join("")+' '+(l.length===BREVETS.length?'Mousse paré':l.length+' sur '+BREVETS.length)+'</button>'}
 function tCrew(){
@@ -790,14 +794,16 @@ $("crewP").addEventListener("submit",e=>{const f=e.target,k=f.dataset.f;if(k!=="
 
 /* ---------- banque d'idées : recherche OpenStreetMap + Wikipédia ---------- */
 const BOX="20.40,38.95,21.10,38.20";
-const XCAT={resto:["🍽️ Restos","restaurant"],bar:["🍹 Bars & cafés","bar"],plage:["🏖️ Plages","beach"],voir:["🏛️ À voir","wiki"]};
+const XCAT={resto:["🍽️ Restos","restaurant"],bar:["🍹 Bars & cafés","bar"],plage:["🏖️ Plages","beach"],voir:["🏛️ À voir","wiki"],glace:["🍦 Glaces","ice cream"],courses:["🛒 Courses","supermarket"],pain:["🥖 Boulangerie","bakery"],pharma:["💊 Pharmacie","pharmacy"],dab:["🏧 Distributeur","atm"],carbu:["⛽ Carburant","fuel"]};
+/* le mot envoyé à OpenStreetMap pour un genre : celui de la liste, ou celui que l'équipier a tapé */
+const genreQ=k=>k==="libre"?genreTerm(XP.lib):XCAT[k][1];
 var XP={near:"",cat:"resto",q:"",res:[],sug:[],busy:false,err:"",browse:false};
 function osmCat(r){const c=r.category||r.class,t=r.type;if(c==="amenity"&&/restaurant|fast_food|taverna/.test(t))return"resto";if(c==="amenity"&&/bar|pub|cafe|ice_cream/.test(t))return"bar";if(t==="beach"||c==="natural"&&/beach|bay/.test(t))return t==="bay"?"mouillage":"plage";if(c==="historic"||t==="museum"||t==="attraction"||t==="viewpoint"||c==="tourism")return"visite";if(t==="peak"||c==="leisure")return"rando";return"autre"}
 async function nomi(q,box){const u="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&extratags=1&accept-language=fr&bounded=1&viewbox="+box+"&q="+encodeURIComponent(q);
   const r=await fetch(u);if(!r.ok)throw new Error("OpenStreetMap "+r.status);const L=await r.json();
   return L.map(x=>({src:"osm",t:latin((x.namedetails&&x.namedetails.name)||x.name||String(x.display_name||"").split(",")[0]),sub:latin(String(x.display_name||"").split(",").slice(1,3).join(",").trim()),la:+x.lat,lo:+x.lon,cat:osmCat(x),note:osmNote(x.extratags),web:x.extratags&&(x.extratags.website||x.extratags["contact:website"])||"",wp:x.extratags&&x.extratags.wikipedia||"",img:x.extratags&&/^https:\/\/upload\.wikimedia\.org\//.test(x.extratags.image||"")?x.extratags.image:""})).filter(x=>x.t)}
 async function wikiNear(la,lo,lang){const u="https://"+lang+".wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord="+la+"%7C"+lo+"&ggsradius=10000&ggslimit=20&prop=pageimages%7Cextracts%7Ccoordinates%7Cinfo&inprop=url&piprop=thumbnail&pithumbsize=640&exintro=1&explaintext=1&exsentences=2&exlimit=20";
-  const r=await fetch(u);if(!r.ok)throw new Error("Wikipédia "+r.status);const j=await r.json();const P=j.query&&j.query.pages?Object.values(j.query.pages):[];
+  const r=await fetch(u);if(!r.ok)throw new Error("Wikipédia "+r.status);const j=await r.json();if(j.error)throw new Error("Wikipédia "+j.error.code);const P=j.query&&j.query.pages?Object.values(j.query.pages):[];
   return P.filter(p=>p.coordinates).map(p=>({src:"wiki",t:p.title,sub:"Wikipédia",note:p.extract||"",la:p.coordinates[0].lat,lo:p.coordinates[0].lon,cat:"visite",url:p.fullurl,img:p.thumbnail&&p.thumbnail.source||""}))}
 async function wikiSum(tag){const m=/^([a-z-]+):(.+)$/.exec(tag||"");if(!m)return null;try{const r=await fetch("https://"+m[1]+".wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(m[2].replace(/ /g,"_")));if(!r.ok)return null;const j=await r.json();return{note:j.extract||"",img:j.thumbnail&&j.thumbnail.source||"",url:j.content_urls&&j.content_urls.desktop&&j.content_urls.desktop.page||""}}catch(_){return null}}
 
@@ -807,31 +813,37 @@ function photonCat(p){return osmCat({category:p.osm_key,type:p.osm_value})}
 async function photon(q){const b=BOX.split(","),u="https://photon.komoot.io/api/?limit=10&lang=fr&bbox="+b[0]+","+b[3]+","+b[2]+","+b[1]+"&lat=38.6&lon=20.75&q="+encodeURIComponent(q);
   const r=await fetch(u);if(!r.ok)throw new Error("recherche "+r.status);const j=await r.json();
   return(j.features||[]).filter(f=>{const p=f.properties||{};return p.osm_key!=="boundary"&&!(p.osm_key==="place"&&/^(state|region|county|municipality)$/.test(p.osm_value))}).map(f=>{const p=f.properties||{},c=f.geometry&&f.geometry.coordinates||[];return{src:"osm",t:latin(p.name||""),sub:latin([p.street,p.city||p.locality||p.district].filter(Boolean).join(", ")),la:+c[1],lo:+c[0],cat:photonCat(p),web:p.extent?"":"",wp:""}}).filter(x=>x.t&&isFinite(x.la))}
-function openExplore(near){if(XP.pin)pinEnd();XP={pin:null,near:near||"",cat:XP.cat||"resto",q:"",res:[],sug:[],busy:false,err:"",browse:!!near};S.editing=false;closeCrew();renderExplore();if(near)runExplore();setTimeout(()=>{const i=$("xpQ");if(i&&!near)i.focus()},120)}
+function openExplore(near){if(XP.pin)pinEnd();XP={pin:null,near:near||"",cat:XP.cat&&XP.cat!=="libre"?XP.cat:"resto",q:"",res:[],sug:[],busy:false,err:"",browse:!!near};S.editing=false;closeCrew();renderExplore();if(near)runExplore();setTimeout(()=>{const i=$("xpQ");if(i&&!near)i.focus()},120)}
 /* Complète les résultats après leur affichage : page Wikipédia du lieu s'il en a une, sinon une
    photo libre de Wikimedia Commons prise à moins de 150 m, signalée comme telle. Quatre requêtes à
    la fois ; chaque fiche est redessinée seule, pour ne pas faire sauter la liste. */
 async function enrich(){const file=XP.res.filter(r=>!r.done&&!r.doing);
   const un=async()=>{for(let r;(r=file.shift());){if(!XP.res.includes(r))continue;r.doing=true;r.fail=false;
     if(r.wp&&(!r.img||!r.note)){const w=await wikiSum(r.wp);if(w){r.note=r.note||w.note;r.img=r.img||w.img;r.url=r.url||w.url}else r.fail=true}
-    if(!r.img)try{const P2=await commonsNear(r.la,r.lo,150),pris=new Set(XP.res.map(x=>x.img)),ph=P2.find(p=>!pris.has(p.img));if(ph){r.img=ph.img;r.imgc=ph.c;r.autour=true}}catch(e){console.warn("photo",e);r.fail=true}
+    /* à 150 m du lieu, sinon une vue du coin (800 m, puis 4 km), de préférence pas déjà montrée */
+    if(!r.img)try{let ph,prem,d=0;for(const ray of[150,800,4000]){const L=await commonsNear(+r.la.toFixed(ray>150?3:5),+r.lo.toFixed(ray>150?3:5),ray),pris=new Set(XP.res.map(x=>x.img));
+        if(L[0]&&!prem){prem=L[0];d=ray}ph=L.find(p=>!pris.has(p.img));if(ph){d=ray;break}}
+      ph=ph||prem;if(ph){r.img=ph.img;r.imgc=ph.c;r.autour=true;r.loin=d>150}}catch(e){console.warn("photo",e);r.fail=true}
     r.doing=false;r.done=!r.fail;const i=XP.res.indexOf(r),el=$("xpi"+i);if(i>=0&&el)el.outerHTML=xpItem(r,i)}};
-  await Promise.all([un(),un(),un(),un()])}
+  await Promise.all([un(),un()])}
 function xpItem(r,i){const c=ICAT[r.cat]||ICAT.autre,dup=DATA.ideas.some(x=>x.t.toLowerCase()===r.t.toLowerCase()),ns=nearStop(r.la,r.lo);
   return'<div class="xpi" id="xpi'+i+'">'+(r.img?'<img src="'+esc(r.img)+'" alt="" loading="lazy">':'<span class="xpe">'+c[0]+'</span>')+'<div><b>'+(XP.pin?(i+1)+'. ':'')+esc(r.t)+'</b>'+(XP.pin?'<span class="xpd">'+(r.nm<.1?"tout près":"à "+fmt(r.nm)+" MN")+' de ton point</span>':'')+'<span>'+esc([c[1],r.sub,ns&&!(r.sub||"").includes(ns.short)?"près de "+stopLbl(ns):""].filter(Boolean).join(" · "))+'</span>'+(r.note?'<p>'+esc(r.note)+'</p>':r.done?'<p class="xpno">Pas de description publiée.</p>':'')+
-  '<small class="xpcr">'+(r.img?"Photo : "+esc(r.imgc||"Wikipédia / Wikimedia Commons")+(r.autour?" · prise à proximité, pas forcément ce lieu":""):r.done?"Pas de photo libre de ce lieu.":r.fail?"Photo indisponible sans réseau.":"Recherche d'une photo…")+'</small>'+
-  '<div class="pa"><button class="btn sm" data-xi="'+i+'"'+(dup?' disabled':'')+'>'+(dup?"Déjà proposé":"💡 Proposer")+'</button><a class="btn s sm" href="'+esc(gmaps(r.t,r.la,r.lo))+'" target="_blank" rel="noopener">Google Maps ↗</a>'+(r.url?'<a class="btn s sm" href="'+esc(r.url)+'" target="_blank" rel="noopener">Wikipédia ↗</a>':'')+'</div></div></div>'}
+  '<small class="xpcr">'+(r.img?"Photo : "+esc(r.imgc||"Wikipédia / Wikimedia Commons")+(r.loin?" · vue du coin, pas ce lieu":r.autour?" · prise à proximité, pas forcément ce lieu":""):r.done?"Pas de photo libre par ici.":r.fail?"Photo pas reçue (banque d’images occupée ou réseau faible).":"Recherche d'une photo…")+'</small>'+
+  '<div class="pa"><button class="btn sm" data-xi="'+i+'"'+(dup?' disabled':'')+'>'+(dup?"Déjà proposé":"💡 Proposer")+'</button><a class="btn s sm" href="'+esc(gmaps(r.t,r.la,r.lo))+'" target="_blank" rel="noopener">Google Maps ↗</a>'+(/^https?:\/\//.test(r.web||"")?'<a class="btn s sm" href="'+esc(r.web)+'" target="_blank" rel="noopener">Site ↗</a>':'')+(r.url?'<a class="btn s sm" href="'+esc(r.url)+'" target="_blank" rel="noopener">Wikipédia ↗</a>':'')+'</div></div></div>'}
 function xpResults(){if(XP.busy)return'<p class="hint2">Recherche…</p>';if(XP.err&&!(XP.pin&&XP.res.length))return'<div class="note">'+esc(XP.err)+'</div>';
   if(XP.q&&!XP.res.length)return'<div class="empty">Rien trouvé pour « '+esc(XP.q)+' ». Essaie un autre mot, ou parcours par genre ci-dessous.</div>';
   if(XP.pin&&XP.res.length)return(XP.err?'<div class="note">'+esc(XP.err)+'</div>':'')+'<button type="button" class="btn s xpmap" data-xm>🗺️ Voir les '+XP.res.length+' lieux sur la carte</button><div class="xpl">'+XP.res.map(xpItem).join("")+'</div>';
-  if(XP.pin&&XP.f&&!XP.res.length)return'<div class="empty">Rien de ce genre près de ton point. Retouche le genre pour tout revoir.</div>';
+  if(XP.pin&&XP.f&&!XP.res.length)return'<div class="empty">Rien de ce genre près de ton point. '+(XP.f==="libre"?"Vide le champ « Autre genre » et valide":"Retouche le genre")+' pour tout revoir.</div>';
   if(!XP.res.length)return XP.browse?'<div class="empty">Rien trouvé ici. Essaie un autre endroit.</div>':'';
   return'<div class="xpl">'+XP.res.map(xpItem).join("")+'</div>'}
 function renderExplore(){const stops=STOPS.filter(s=>s.day!=="long").slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
   let h='<div class="edh"><h2>Chercher des idées</h2><p>Tape un nom de resto, de plage ou de village : les suggestions arrivent en tapant, sur toute la zone de la croisière. Ou parcours par genre. « Proposer » l\'ajoute aux idées, et l\'équipage vote.</p></div><div class="edb">';
   h+='<form class="xpf" id="xpF" autocomplete="off"><input id="xpQ" name="q" value="'+esc(XP.q)+'" placeholder="Ex. taverne Kioni, plage Meganisi…" autocomplete="off" enterkeyhint="search"><div id="xpS"></div></form>';
   h+='<div id="xpR">'+(XP.q?xpResults():'')+'</div>';
+  if(!XP.pin)h+='<button type="button" class="btn xppb" data-xp>📍 Chercher autour d’un point de la carte</button>';
   h+='<h3 class="sec">Parcourir par genre</h3><div class="tg2 xpcat">'+Object.keys(XCAT).map(k=>'<button type="button" class="'+((XP.pin?XP.f===k:XP.browse&&XP.cat===k&&!XP.q)?"on":"")+'" data-xc="'+k+'">'+XCAT[k][0]+'</button>').join("")+'</div>';
+  const libre=XP.pin?XP.f==="libre":XP.cat==="libre"&&XP.browse&&!XP.q;
+  h+='<form class="xpg" id="xpG" autocomplete="off"><input name="g" id="xpGQ" maxlength="40" value="'+(libre?esc(XP.lib):"")+'" placeholder="Autre genre : plongée, crêpes…" aria-label="Autre genre à chercher" enterkeyhint="search"'+(libre?' class="on"':'')+'><button class="btn s">Chercher</button></form>';
   h+='<div class="xpc"><label>Où<select id="xpNear"><option value="">Tout le parcours</option>'+(XP.pin?'<option value="__ici" selected>📍 Autour de ton point</option>':'')+'<option value="__pin">📍 Un point sur la carte</option>'+stops.map(s=>'<option value="'+s.id+'"'+(s.id===XP.near&&!XP.pin?" selected":"")+'>Autour de '+esc(s.short)+'</option>').join("")+'</select></label></div>';
   if(!XP.q)h+=xpResults();
   h+='<p class="hint2">Avis des visiteurs : bouton Google Maps. Données © contributeurs OpenStreetMap, textes et photos Wikipédia / Wikimedia Commons.</p><div class="acts"><button type="button" class="btn s" data-xx>Fermer</button></div></div>';
@@ -844,19 +856,38 @@ function onXpInput(v){clearTimeout(acT);v=v.trim();if(v.length<3){XP.sug=[];show
    Rien n'est enregistré : le point et les lieux trouvés restent en mémoire tant que la recherche est
    ouverte. Mêmes sources libres que la recherche (Wikipédia, OpenStreetMap), une requête à la fois. */
 const PIN_MAX=5,PIN_ERR="Il faut du réseau pour chercher autour de ton point. Le point reste sur la carte : réessaie dès que le réseau revient.";
-function startPin(){startPlacing("Touche la carte à l'endroit à explorer",(la,lo)=>{XP={...XP,pin:[la,lo],near:"",q:"",res:[],all:[],f:"",sug:[],browse:true,fit:true};S.touched=false;goV(centerOn(la,lo,5));runPin()})}
+/* sur téléphone les cartes du bas prennent la moitié de l'écran : on les replie pendant la recherche
+   autour d'un point, et on les rouvre à la fin si c'est nous qui les avons repliées */
+let pinMini=false;
+function dockMini(on){S.mini=on;dock.classList.toggle("mini",on);$("gripT").textContent=on?"Photos":"Réduire";$("grip").setAttribute("aria-expanded",!on)}
+function pinAt(la,lo){if(!desk()&&!S.mini){dockMini(true);pinMini=true}XP={...XP,pin:[la,lo],near:"",q:"",res:[],all:[],f:"",sug:[],browse:true,fit:true};S.touched=false;goV(centerOn(la,lo,5));runPin()}
+function startPin(){startPlacing("Touche la carte à l'endroit à explorer",pinAt)}
+/* depuis la carte : le bouton, ou un doigt tenu 0,6 s sans bouger (comme dans les applis de cartes).
+   Jamais pour un visiteur. */
+const pinOk=()=>!!TK&&!VIS;
+$("pinB").onclick=()=>{if(S.placing)return;if(XP.pin)pinEnd();XP.err="";startPin()};
+let holdT=0;
+function holdEnd(){clearTimeout(holdT);holdT=0}
+function holdStart(e){holdEnd();if(!pinOk()||S.placing||S.editing||ptrs.size!==1||e.pointerType==="mouse"||e.target.closest("[data-id],.xppin"))return;
+  const x=e.clientX,y=e.clientY;
+  holdT=setTimeout(()=>{if(ptrs.size!==1||moved>=7||!drag||S.placing)return;const r=svg.getBoundingClientRect(),k=S.vb.w/size()[0];
+    drag=null;moved=99;if(navigator.vibrate)try{navigator.vibrate(30)}catch(_){}
+    pinAt(+(LAT0-(S.vb.y+(y-r.top)*k)/60).toFixed(5),+((S.vb.x+(x-r.left)*k)/(60*COS)+LON0).toFixed(5))},600)}
+svg.addEventListener("contextmenu",e=>e.preventDefault());
 let pinN=0;
 /* la liste n'est redessinée que si elle est encore à l'écran : sinon la fenêtre se rouvrirait seule */
 const xpOpen=()=>!!$("xpF")&&$("sheet").classList.contains("on");
 async function runPin(){const here=XP.pin,n=++pinN,fin=()=>n===pinN&&XP.pin===here;if(!here)return;
   XP.busy=true;XP.err="";if(xpOpen())renderExplore();pinBar();draw();
-  let R=[],ok=0;
+  let R=[],ok=0,gko=false;
   const take=async f=>{try{R=R.concat(await f());ok++}catch(e){console.warn("autour",e)}};
   if(navigator.onLine!==false){const[la,lo]=here,box=(lo-0.065)+","+(la+0.05)+","+(lo+0.065)+","+(la-0.05);
     await take(()=>wikiNear(la,lo,"fr"));
-    for(const q of["restaurant","beach","bar"]){const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));if(!fin())return;xpLast=Date.now();await take(()=>nomi(q,box))}}
+    const g=XP.f&&!PIN_G[XP.f]?XP.f:"";
+    for(const q of["restaurant","beach","bar"].concat(g?[genreQ(g)]:[])){const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));if(!fin())return;xpLast=Date.now();
+      if(g&&q===genreQ(g))try{R=(await nomi(q,box)).map(x=>({...x,g})).concat(R);ok++}catch(e){gko=true;console.warn("autour",e)}else await take(()=>nomi(q,box))}}
   if(!fin())return;
-  if(ok)XP.all=sortByDist(R,here,PIN_MAX);pinFilter();XP.busy=false;if(!ok)XP.err=PIN_ERR;
+  if(ok)XP.all=sortByDist(R,here,PIN_MAX);pinFilter();XP.busy=false;if(!ok)XP.err=PIN_ERR;else if(gko)XP.err="Ce genre n’a pas pu être cherché (réseau faible ou service occupé). Réessaie.";
   if(xpOpen())renderExplore();pinBar();
   /* premier résultat : on cadre le point et les lieux, sauf si la carte a été bougée entre-temps */
   if(XP.fit){XP.fit=false;if(!xpOpen()){if(!S.touched&&XP.res.length)goV(pinFit([here,...XP.res.map(r=>[r.la,r.lo])]));toast(XP.err||"Fais glisser l'épingle pour la déplacer",5000)}}
@@ -867,22 +898,24 @@ function pinDrag(cx,cy){const r=svg.getBoundingClientRect(),k=S.vb.w/size()[0],x
   XP.pin=[+(LAT0-y/60).toFixed(5),+(x/(60*COS)+LON0).toFixed(5)];XP.dragged=true;XP.fit=false;(XP.all||[]).forEach(o=>o.nm=distNm(XP.pin,[o.la,o.lo]));draw()}
 function pinDrop(){if(!XP.dragged)return;XP.dragged=false;if(XP.pin){pinShow();runPin()}}
 /* lâchée sous les cartes, sous les boutons ou hors champ : la carte glisse pour la remontrer */
-function pinShow(){const[x,y]=pinScreen(),r=svg.getBoundingClientRect(),[W]=size(),[top,Ha]=freeH(),m=document.querySelector(".mtl").getBoundingClientRect(),lo=r.top+top+Ha;
+function pinShow(){const[x,y]=pinScreen(),r=svg.getBoundingClientRect(),[W]=size(),[top,Ha]=freeH(),m=mapBtns(),lo=r.top+top+Ha;
   if(x>r.left+20&&x<r.right-20&&y>r.top+45&&y<lo&&!(x<m.right+20&&y<m.bottom+45))return;
   const q=P(XP.pin[0],XP.pin[1]),k=S.vb.w/W;goV({x:q[0]-W/2*k,y:q[1]-(top+Ha/2+20)*k,w:S.vb.w})}
+/* le bas et le bord droit des boutons en haut à gauche de la carte */
+function mapBtns(){const L=[...document.querySelectorAll(".mtl button")].map(b=>b.getBoundingClientRect()).filter(b=>b.height);return{bottom:Math.max(0,...L.map(b=>b.bottom)),right:Math.max(0,...L.map(b=>b.right))}}
 /* cadre les points sous les boutons de la carte : l'épingle (45 px au-dessus de son point) reste
    à saisir. La largeur minimale est appliquée avant le centrage, sinon clampV décale la vue. */
 function pinFit(pts){const q=pts.map(p=>P(p[0],p[1])),X=q.map(p=>p[0]),Y=q.map(p=>p[1]),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y);
-  const[W]=size(),[top,Ha]=freeH(),m=document.querySelector(".mtl").getBoundingClientRect().bottom-svg.getBoundingClientRect().top,
+  const[W]=size(),[top,Ha]=freeH(),m=mapBtns().bottom-svg.getBoundingClientRect().top,
     T=Math.max(top,m+52),B=Math.max(T+60,top+Ha),w=Math.max(2,W*Math.max((x1-x0+1)/(W-60),(y1-y0+1)/(B-T)));
   return{x:(x0+x1)/2-w/2,y:(y0+y1)/2-(T+B)/2*w/W,w}}
 /* les genres trient les lieux déjà trouvés : le point et les distances restent */
 const PIN_G={resto:["resto"],bar:["bar"],plage:["plage","mouillage"],voir:["visite","rando"]};
-function pinFilter(){XP.res=(XP.all||[]).filter(r=>!XP.f||PIN_G[XP.f].includes(r.cat)).slice(0,30)}
+function pinFilter(){XP.res=(XP.all||[]).filter(r=>!XP.f||(PIN_G[XP.f]?PIN_G[XP.f].includes(r.cat):r.g===XP.f)).slice(0,30)}
 /* bandeau sur la carte : il permet de rouvrir la liste après l'avoir fermée pour regarder la carte */
-function pinBar(){const b=$("xpB");b.classList.toggle("on",!!XP.pin&&!S.placing);if(XP.pin)$("xpBT").textContent="📍 "+(XP.busy?"Recherche…":XP.err?"Il faut du réseau":XP.res.length+" lieu"+(XP.res.length>1?"x":"")+" autour")}
+function pinBar(){const b=$("xpB");$("pinB").hidden=!!XP.pin||!pinOk();b.classList.toggle("on",!!XP.pin&&!S.placing);if(XP.pin)$("xpBT").textContent="📍 "+(XP.busy?"Recherche…":XP.err?"Il faut du réseau":XP.res.length+" lieu"+(XP.res.length>1?"x":"")+" autour")}
 function pinMap(){closeSheet();if(XP.pin){S.touched=false;goV(pinFit([XP.pin,...XP.res.map(r=>[r.la,r.lo])]))}draw()}
-function pinEnd(){pinN++;XP.pin=null;XP.res=[];XP.busy=false;pinBar();draw()}
+function pinEnd(){if(pinMini){pinMini=false;if(S.mini)dockMini(false)}pinN++;XP.pin=null;XP.res=[];XP.busy=false;pinBar();draw()}
 $("xpBL").onclick=()=>{if($("xpBL")&&XP.pin){renderExplore();if(XP.err&&navigator.onLine!==false)runPin()}};
 $("xpBX").onclick=pinEnd;
 /* repères du point et des lieux trouvés (numéros de la liste), ajoutés à la carte par draw() */
@@ -900,19 +933,24 @@ async function runExplore(){const o=BY[XP.near];if(XP.pin)pinEnd();const n=++pin
     else if(XP.cat==="voir"){const pts=o?[o]:STOPS.filter(s=>s.day!=="long"&&["nuit","port","base"].includes(s.type));R=[];
       for(const s of pts.slice(0,o?1:8)){const add=await wikiNear(s.la,s.lo,"fr");add.forEach(x=>{if(!R.some(y=>y.t===x.t))R.push(x)})}
       if(o&&R.length<4)R=R.concat((await wikiNear(o.la,o.lo,"en")).filter(x=>!R.some(y=>Math.abs(y.la-x.la)<1e-3&&Math.abs(y.lo-x.lo)<1e-3)))}
-    else{R=await nomi(XCAT[XP.cat][1],box);if(XP.cat==="bar"){await new Promise(r=>setTimeout(r,1100));R=R.concat(await nomi("cafe",box))}
+    else{R=await nomi(genreQ(XP.cat),box);if(XP.cat==="bar"){await new Promise(r=>setTimeout(r,1100));R=R.concat(await nomi("cafe",box))}
       if(!o)R=R.filter(x=>nearStop(x.la,x.lo))}
     if(o)R.sort((a,b)=>hav([o.la,o.lo],[a.la,a.lo])-hav([o.la,o.lo],[b.la,b.lo]));
     if(n!==pinN)return;XP.res=R.slice(0,30)}catch(e){if(n!==pinN)return;console.warn("recherche",e);XP.err="Recherche impossible pour l'instant. Il faut du réseau."}
   XP.busy=false;if(xpOpen())renderExplore()}
 async function pickExplore(r){let x={...r};if(r.wp&&(!r.img||!r.note)){const w=await wikiSum(r.wp);if(w)x={...x,note:x.note||w.note,img:x.img||w.img,url:x.url||w.url}}
   const ns=nearStop(x.la,x.lo),near=ns?ns.id:"";
-  needMe(()=>ideaForm({t:x.t.slice(0,70),cat:x.cat,note:(x.note||"").slice(0,400),url:x.url||x.web||gmaps(x.t,x.la,x.lo),img:/^https:\/\//.test(x.img||"")?x.img:"",imgc:x.img?((x.imgc||"Wikipédia / Wikimedia Commons")+(x.autour?" (prise à proximité)":"")).slice(0,160):"",near,la:+x.la.toFixed(5),lo:+x.lo.toFixed(5)}))}
-$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-xc],[data-xi],[data-xx],[data-xs],[data-xm]");if(!t||!$("xpF"))return;e.stopImmediatePropagation();
+  needMe(()=>ideaForm({t:x.t.slice(0,70),cat:x.cat,note:(x.note||"").slice(0,400),url:x.url||x.web||gmaps(x.t,x.la,x.lo),img:/^https:\/\//.test(x.img||"")?x.img:"",imgc:x.img?((x.imgc||"Wikipédia / Wikimedia Commons")+(x.loin?" (vue du coin)":x.autour?" (prise à proximité)":"")).slice(0,160):"",near,la:+x.la.toFixed(5),lo:+x.lo.toFixed(5)}))}
+$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-xc],[data-xi],[data-xx],[data-xs],[data-xm],[data-xp]");if(!t||!$("xpF"))return;e.stopImmediatePropagation();
   if(t.dataset.xm!=null){pinMap();return}
   if(t.dataset.xs!=null){const r=XP.sug[+t.dataset.xs];XP.sug=[];if(r)pickExplore(r)}
-  else if(t.dataset.xc&&XP.pin){XP.f=XP.f===t.dataset.xc?"":t.dataset.xc;pinFilter();renderExplore();draw()}
+  else if(t.dataset.xp!=null){startPin()}
+  else if(t.dataset.xc&&XP.pin){XP.f=XP.f===t.dataset.xc?"":t.dataset.xc;if(XP.f&&!PIN_G[XP.f])runPin();else{pinFilter();renderExplore();draw()}}
   else if(t.dataset.xc){XP.cat=t.dataset.xc;XP.q="";XP.browse=true;runExplore()}else if(t.dataset.xi!=null){pickExplore(XP.res[+t.dataset.xi])}else closeSheet()},true);
+/* genre saisi à la main */
+$("shB").addEventListener("submit",e=>{if(e.target.id!=="xpG")return;e.preventDefault();e.stopImmediatePropagation();
+  const v=String(new FormData(e.target).get("g")||"").trim().slice(0,40);if(!v){if(XP.pin&&XP.f){XP.f="";pinFilter();renderExplore();draw()}return}XP.lib=v;XP.q="";
+  if(XP.pin){XP.f="libre";runPin()}else{XP.cat="libre";XP.browse=true;runExplore()}},true);
 $("shB").addEventListener("submit",e=>{if(e.target.id!=="xpF")return;e.preventDefault();e.stopImmediatePropagation();XP.q=String(new FormData(e.target).get("q")||"").trim();runExplore()},true);
 $("shB").addEventListener("change",e=>{if(e.target.id==="xpNear"){const v=e.target.value;if(v==="__pin"){startPin();return}if(v==="__ici")return;XP.near=v;XP.q="";XP.browse=true;runExplore()}});
 $("shB").addEventListener("input",e=>{if(e.target.id==="xpQ")onXpInput(e.target.value)});
@@ -928,8 +966,15 @@ function phPrev(img,c){return img&&okImg(img)?'<div class="php"><img src="'+esc(
 function setPh(img,c){const f=$("ideaF");if(!f)return;f.elements.img.value=img||"";f.elements.imgc.value=c||"";$("phPrev").innerHTML=phPrev(img,c);$("phPick").innerHTML=""}
 const strip=h=>String(h||"").replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim();
 let PHL=[];
+/* Wikimedia signale ses erreurs dans une réponse 200 : on réessaie deux fois, puis on le dit.
+   Les réponses réussies sont gardées le temps de la visite (les restos d'un village partagent la même). */
+const WM=new Map();
+async function wmJson(u){if(WM.has(u))return WM.get(u);
+  for(let essai=0;;essai++){const res=await fetch(u);if(!res.ok&&res.status!==429&&res.status!==503)throw new Error("Wikimedia "+res.status);const j=res.ok?await res.json():{error:{code:res.status}};
+    if(!j.error){WM.set(u,j);return j}
+    if(essai>1)throw new Error("Wikimedia "+j.error.code);await new Promise(r=>setTimeout(r,1500*(essai+1)))}}
 async function commonsNear(la,lo,r){const u="https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggsnamespace=6&ggscoord="+la+"%7C"+lo+"&ggsradius="+r+"&ggslimit=30&prop=imageinfo&iiprop=url%7Cextmetadata%7Cmime&iiurlwidth=800";
-  const res=await fetch(u);if(!res.ok)throw new Error("Wikimedia "+res.status);const j=await res.json();
+  const j=await wmJson(u);
   return Object.values(j.query&&j.query.pages||{}).map(p=>{const ii=p.imageinfo&&p.imageinfo[0];if(!ii||!/jpeg|png/.test(ii.mime||""))return null;const m=ii.extmetadata||{};return{img:ii.thumburl||ii.url,c:(strip(m.Artist&&m.Artist.value)||"auteur inconnu").slice(0,80)+" · Wikimedia Commons"+(m.LicenseShortName?" ("+strip(m.LicenseShortName.value)+")":"")}}).filter(x=>x&&/^https:\/\//.test(x.img))}
 async function pickNear(){const d=readIdea(),box=$("phPick");let la=d.la,lo=d.lo;if(la==null&&BY[d.near]){la=BY[d.near].la;lo=BY[d.near].lo}
   if(la==null){box.innerHTML='<p class="hint2">Choisis d\'abord une escale ou place l\'idée sur la carte.</p>';return}
@@ -1151,7 +1196,7 @@ function toggleCheck(id,k){const o=BY[id];if(!o||!ISSK)return;const ok=o.cok||[]
 /* ---------- propositions et votes sur la carte ---------- */
 /* affichés pendant la préparation, masqués pendant la croisière ; le choix du bouton est retenu */
 let PROPS=LS.get("ion27:props")?LS.get("ion27:props")==="1":PHASE()!=="trip";
-function propBtn(){const b=$("propB");b.hidden=!TK||VIS;b.setAttribute("aria-pressed",PROPS);b.textContent="🗳 Propositions"+(PROPS?" ✓":"")}
+function propBtn(){const b=$("propB");b.hidden=!TK||VIS;$("pinB").hidden=b.hidden;b.setAttribute("aria-pressed",PROPS);b.textContent="🗳 Propositions"+(PROPS?" ✓":"")}
 $("propB").onclick=()=>{PROPS=!PROPS;if(window.DBG)DBG.log("propositions "+(PROPS?"affichées":"cachées"));LS.set("ion27:props",PROPS?"1":"0");propBtn();draw()};
 function pillSvg(x,y,t,bg){const w=tw(t,11.5)+14;return'<g pointer-events="none"><rect x="'+(x-w/2)+'" y="'+(y-10)+'" width="'+w+'" height="20" rx="10" style="fill:'+bg+';stroke:#fff;stroke-width:1.5"/><text x="'+x+'" y="'+(y+.5)+'" font-size="11.5" font-weight="800" text-anchor="middle" dominant-baseline="central" stroke-width="0" style="fill:#fff">'+esc(t)+'</text></g>'}
 const voteTxt=(n,m)=>[n?"👍 "+n:"",m?"👎 "+m:""].filter(Boolean).join("  ");
@@ -1226,8 +1271,11 @@ $("urgP").addEventListener("click",e=>{if(e.target.closest("[data-open-sec]"))se
    par le jeu. La fiche du bateau est saisie par le skipper (collection « boat », règles
    Firestore) et remplit les exemples de messages ; elle n'est pas publiée aux visiteurs. */
 const secBadges=()=>{try{const v=JSON.parse(LS.get("ion27:brevet"));return Array.isArray(v)?v.filter(x=>typeof x==="string"):[]}catch(_){return[]}};
-const BREVETS=[{id:"quiz",nom:"Quiz du bord",icone:"❓"},{id:"ordre",nom:"Dans le bon ordre",icone:"🔢"},{id:"epeler",nom:"Alphabet radio",icone:"🔤"},...BREV_RUBRIQUES];
-const rubOf=id=>BREV_RUBRIQUES.find(r=>r.id===id);
+/* Les séries à questions du grand quiz, puis les deux épreuves sans questions : un badge chacune. */
+const SERIES=[...QUIZ_MOUILLAGE,...BREV_RUBRIQUES,{id:"quiz",nom:"Quiz du bord",icone:"❓",intro:"Sécurité et bons réflexes. Les fiches sont dans Infos, Sécurité.",fiches:[],quiz:SEC_QUIZ}];
+const BREVETS=[...SERIES,{id:"ordre",nom:"Dans le bon ordre",icone:"🔢"},{id:"epeler",nom:"Alphabet radio",icone:"🔤"}];
+const QKEYS=SERIES.flatMap(s=>s.quiz.map(q=>s.id+"_"+q.id));
+const rubOf=id=>SERIES.find(r=>r.id===id);
 const earned=ids=>BREVETS.filter(b=>(ids||[]).includes(b.id));
 /* Les badges appartiennent à une personne : ils sont notés sur sa fiche d'équipage, donc vus par
    tous. Le téléphone en garde une copie (ion27:brevet) avec son propriétaire (ion27:brevetof),
@@ -1265,40 +1313,125 @@ function secBateau(){const v=boatValues(DATA.boat,BOAT_CHAMPS),G=[{id:"radio",ti
     '<div class="acts"><button class="btn">Enregistrer la fiche</button></div></form>';
   return'<p class="hint2">Remplie par le skipper à la base.</p>'+G.map(g=>'<h3>'+g.titre+'</h3><ul class="scan">'+BOAT_CHAMPS.filter(c=>c.groupe===g.id).map(c=>'<li data-ch="'+c.id+'"><b>'+esc(c.nom)+'</b><span>'+(v[c.id]?esc(v[c.id]):'<em>à relever</em>')+'</span></li>').join("")+'</ul>').join("")}
 
-/* Jeu « Brevet du mousse » : un badge par épreuve ou rubrique (contenu : securite.js et
-   brevet.js). Badges visibles par l'équipage, sans classement. Une erreur propose de réessayer. */
-function gameStart(id){const g={id,i:0,msg:""};
-  if(id==="quiz"||rubOf(id))g.items=shuffled(id==="quiz"?SEC_QUIZ:rubOf(id).quiz).map(q=>({q,c:shuffled([q.bon,q.faux1,q.faux2])}));
+/* ---------- grand quiz de l'équipage (v1.28) ----------
+   Onze séries de questions (brevet.js, securite.js) et deux épreuves plus anciennes. Un badge par
+   série : une erreur au plus, sans limite de temps ni d'essais. Les points ne comptent qu'au
+   premier essai (dossier « quiz », voir core.js) ; le classement s'arrête au départ (DEP).
+   Le podium se voit de tous ; sa propre place ne s'affiche que sur son téléphone. */
+const QMAP=Object.fromEntries(SERIES.flatMap(s=>s.quiz.map(q=>[s.id+"_"+q.id,q])));
+/* seulement les fiches avec un prénom : une fiche vide n'a pas sa place sur le podium */
+const quizIds=()=>DATA.crew.filter(m=>m.name).map(m=>m.id);
+const quizOpen=()=>["prep","soon"].includes(PHASE());
+const quizMine=()=>(DATA.quiz.find(d=>d.id===ME)||{a:{}}).a;
+const quizDay=()=>new Date(DEP).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
+const fmtPts=n=>n.toLocaleString("fr-FR")+" point"+(n>1?"s":"");
+/* Les réponses ne comptent que si l'on sait qui joue et ce qu'il a déjà répondu : tant que
+   l'équipage et le quiz n'ont pas été reçus une première fois (nouveau téléphone), rien n'est
+   noté, pour ne pas écraser un vrai premier essai. */
+const quizCounts=()=>!!(ST&&!UNDECL&&meCrew()&&GOT.crew&&GOT.quiz&&quizOpen());
+/* Heure d'affichage de chaque question, gardée sur le téléphone par personne : quitter puis
+   revenir ne relance pas le chrono. */
+const qtKey=()=>"ion27:qt:"+TK;
+const qtGet=()=>{try{return okVotes(JSON.parse(LS.get(qtKey())))}catch(_){return{}}};
+function qtStart(key){const t=qtGet(),k=ME+" "+key;if(typeof t[k]!=="number"){t[k]=now();LS.set(qtKey(),JSON.stringify(t))}return t[k]}
+function qtDone(key){const t=qtGet();delete t[ME+" "+key];LS.set(qtKey(),JSON.stringify(t))}
+/* Avant une série qui peut rapporter des points : il faut un prénom et les réponses déjà données.
+   Sinon on verrait les bonnes réponses sans que l'essai compte, puis on rejouerait pour les points.
+   Sans invitation, voyage non déclaré ou après le départ : on joue librement, sans points. */
+function quizGate(id){if(!TK||VIS||UNDECL||!quizOpen()||quizCounts())return true;
+  if(!ST||!GOT.crew||!GOT.quiz){toast("Il faut du réseau une première fois sur ce téléphone pour jouer au classement",5000);return false}
+  /* la fiche qu'on vient de créer arrive un instant après */
+  const go=n=>meCrew()||n>30?gameStart(id):setTimeout(()=>go(n+1),100);needMe(()=>go(0));return false}
+/* Un double appui sur « Jouer », « Question suivante » ou « Voir le résultat » ne doit pas toucher
+   ce qui vient d'apparaître dessous : rien n'est pris pendant 0,6 s. */
+let qzHold=0;const quizHold=()=>{qzHold=performance.now()+600};
+let qzTick=0;
+/* Prépare la question affichée : compte-t-elle ? Si oui, le chrono part. */
+function quizShow(){clearInterval(qzTick);const g=SEC.game,it=g&&!g.fini&&g.items[g.i];if(!it||!it.key)return;
+  it.live=!g.libre&&quizCounts()&&!(it.key in quizMine());if(!it.live)return;
+  it.me=ME;it.t0=qtStart(it.key);
+  /* seul le chrono est redessiné ; il s'arrête de lui-même quand on quitte la question */
+  qzTick=setInterval(()=>{const e=$("qzT");if(!e||!$("crewP").classList.contains("on")||SEC.game!==g||g.items[g.i]!==it||it.pick!=null){clearInterval(qzTick);return}quizClock(e,it)},250)}
+const quizLeft=it=>Math.min(QZ_MS,Math.max(0,QZ_MS-(now()-it.t0)));
+function quizClock(e,it){const l=quizLeft(it);e.firstElementChild.style.width=(l/QZ_MS*100)+"%";e.lastElementChild.textContent=l?Math.ceil(l/1000)+" s":"Temps écoulé : réponds quand même, 100 points à prendre"}
+function quizPick(g,it,k){if(it.pick!=null)return;it.pick=it.c[k];const good=it.pick===0;if(good)g.ok++;
+  if(it.live&&it.me===ME&&quizCounts()&&!(it.key in quizMine())){it.pts=good?quizPts(now()-it.t0):0;g.pts+=it.pts;qtDone(it.key);
+    ST.set("quiz",ME,{a:{[it.key]:good?it.pts:it.pick}},true)}
+  else it.live=false}
+
+function gameStart(id){if(rubOf(id)&&!quizGate(id))return;const g={id,i:0,msg:"",ok:0,pts:0,wf:WFAILS,libre:id==="maudites"};
+  const item=key=>({key,q:QMAP[key],c:shuffled([0,1,2])});
+  if(id==="maudites")g.items=quizHard(DATA.quiz,quizIds(),ME,5).map(item);
+  else if(rubOf(id))g.items=shuffled(rubOf(id).quiz).map(q=>item(id+"_"+q.id));
   if(id==="ordre")g.items=SEC_ORDRES.map(o=>({o,c:shuffled(o.etapes.map((_,i)=>i)),fait:0}));
   if(id==="epeler"){const A=SEC_ALPHABET.split(" "),lettres=n=>spellOut(n,SEC_ALPHABET).filter(w=>A.includes(w));
     /* un nom sans lettre latine (grec…) ne s'épelle pas : on joue avec le nom d'origine */
     let nom=boatValues(DATA.boat,BOAT_CHAMPS).nom;if(!lettres(nom).length)nom=boatValues({},BOAT_CHAMPS).nom;
     g.items=lettres(nom).map(w=>({l:w[0],bon:w,c:shuffled([w,...shuffled(SEC_LEURRES[w[0]]).slice(0,2)])}));g.nom=nom}
-  SEC.game=g;renderCrew()}
+  if(!g.items||!g.items.length)return;
+  SEC.game=g;if(g.items[0].key)quizHold();quizShow();renderCrew();$("crewP").scrollTop=0}
+/* Fin d'une série de questions : badge à une erreur au plus. Les deux autres épreuves laissent
+   réessayer chaque étape : les finir suffit. */
 function gameNext(){const g=SEC.game;g.i++;g.msg="";
-  if(g.i>=g.items.length){g.fini=true;winBadge(g.id)}}
+  if(rubOf(g.id)||g.libre)quizHold();
+  if(g.i>=g.items.length){g.fini=true;g.badge=!g.libre&&(!rubOf(g.id)||g.ok>=g.items.length-1);if(g.badge)winBadge(g.id)}
+  quizShow()}
 function gamePick(k){const g=SEC.game;if(!g||g.fini)return;const it=g.items[g.i];
-  if(g.id==="quiz"||rubOf(g.id)){if(it.c[k]===it.q.bon){toast("Bien vu ! "+it.q.pourquoi,4000);gameNext()}else g.msg="Pas tout à fait. "+it.q.pourquoi}
-  else if(g.id==="epeler"){if(it.c[k]===it.bon)gameNext();else g.msg="Essaie encore."}
+  if(it.key){quizPick(g,it,k);renderCrew();const n=$("qzN");if(n)n.focus({preventScroll:true});return}
+  if(g.id==="epeler"){if(it.c[k]===it.bon)gameNext();else g.msg="Essaie encore."}
   else if(k===it.fait){it.fait++;g.msg="";if(it.fait===it.o.etapes.length)gameNext()}else g.msg="Pas encore : quelle étape vient avant ?";
   renderCrew()}
-/* Une rubrique : les fiches à lire, puis le bouton qui lance les questions. */
-function secRub(r,ok){return'<button class="btn s sm" data-rub="">← Les épreuves</button><h3>'+r.icone+' '+esc(r.nom)+'</h3><p class="hint2">'+esc(r.intro)+'</p>'+
-  r.fiches.map(f=>'<details class="sfic" data-f="'+f.id+'"><summary>'+esc(f.t)+'</summary><p>'+esc(f.x)+sSur(f.sur!==false)+'</p></details>').join("")+
-  '<button class="btn" data-play="'+r.id+'">'+(ok?'Rejouer les questions':'Gagner le badge')+'</button>'}
+/* Une série : les fiches à lire s'il y en a, puis le bouton qui lance les questions. */
+function secRub(r,ok){const n=quizDone(r),st=quizCounts()&&n<r.quiz.length;
+  return'<button class="btn s sm" data-rub="">← Les séries</button><h3>'+r.icone+' '+esc(r.nom)+'</h3><p class="hint2">'+esc(r.intro)+(r.relu===false?' <em>Questions pas encore relues par le skipper.</em>':'')+'</p>'+
+  r.fiches.map(f=>'<details class="sfic" data-f="'+f.id+'"><summary>'+esc(f.t)+'</summary>'+(f.etapes?'<ol>'+sLi(f.etapes)+'</ol>':'')+'<p>'+esc(f.x)+sSur(f.sur!==false)+'</p></details>').join("")+
+  '<p class="note">'+r.quiz.length+' questions. Badge avec une erreur au plus, à refaire autant que tu veux.'+(st?' Les points comptent au premier essai : 20 secondes par question, plus tu es rapide, plus tu en gagnes.':'')+'</p>'+
+  '<button class="btn" data-play="'+r.id+'">'+(ok||n===r.quiz.length?'Rejouer':'Jouer')+'</button>'}
+const quizDone=s=>{const a=quizMine();return s.quiz.filter(q=>(s.id+"_"+q.id) in a).length};
+/* Podium : les trois premières places, ex æquo compris. Les places suivantes ne sont montrées
+   qu'à la personne concernée. */
+const quizTop=()=>quizBoard(DATA.quiz,quizIds()).filter(x=>x.rank<=3);
+function quizPodium(){if(VIS||!ST)return'';
+  if(UNDECL)return'<p class="note">'+esc(UNDECL_MSG)+'</p>';
+  const L=quizBoard(DATA.quiz,quizIds()),top=quizTop(),me=L.find(x=>x.id===ME),on=quizOpen();
+  return'<p class="hint2" id="qzWhen">'+(on?'Le classement est ouvert jusqu\'au '+quizDay()+'.':'Classement final, arrêté au départ. Tu peux toujours jouer pour t\'entraîner.')+'</p>'+
+    (top.length?'<ol class="qpod" id="podium">'+top.map(x=>'<li class="r'+x.rank+'"><i role="img" aria-label="Place '+x.rank+'">'+["🥇","🥈","🥉"][x.rank-1]+'</i><b>'+esc(mName(x.id))+'</b><span>'+fmtPts(x.pts)+'</span></li>').join("")+'</ol>':on?'<p class="note" id="podium">Le podium est vide : la première place est à prendre.</p>':'')+
+    '<p class="qme" id="myRank">'+(!meCrew()?'Choisis ton prénom pour entrer au classement. <button class="btn s sm" data-a="who">Choisir</button>':me?'Ta place : <b>'+me.rank+(me.rank===1?'re':'e')+'</b>, '+fmtPts(me.pts):on?Object.keys(quizMine()).length?'Pas encore de points : une bonne réponse suffit.':'Joue une série pour entrer au classement.':'Tu n\'es pas au classement.')+'</p>'+
+    (top.length?'<button class="btn s sm" data-qshare>Envoyer le podium au groupe</button>':'')}
+async function quizShare(){const t='🏆 Le grand quiz de l\'équipage\n'+quizTop().map(x=>x.rank+'. '+mName(x.id)+', '+fmtPts(x.pts)).join('\n')+'\n'+(quizOpen()?'À toi de jouer dans l\'appli, onglet Jeu, jusqu\'au '+quizDay()+' !':'Classement final. Bravo !');
+  try{if(navigator.share){await navigator.share({text:t});return}}catch(_){return}
+  copy(t);toast("Message copié : colle-le dans le groupe")}
+/* Accueil du jeu : podium, ma place, séries, épreuves. */
+function tJeu(){if(SEC.game&&!SEC.game.fini||!SEC.game&&rubOf(SEC.rub))return secJeu();
+  return'<h2>Le grand quiz</h2>'+(SEC.game?secFin(SEC.game):'')+quizPodium()+secJeu()}
+/* Résultat d'une partie, en tête de l'accueil du jeu. */
+function secFin(g){const n=g.items.length;
+  return'<div class="note" id="qzEnd" role="status">'+(g.badge?'<b>Épreuve réussie !</b> ':'')+(!rubOf(g.id)&&!g.libre?'':g.ok+' bonne'+(g.ok>1?'s':'')+' réponse'+(g.ok>1?'s':'')+' sur '+n+'.'+(WFAILS>g.wf?' Des réponses n\'ont pas été enregistrées : elles ne comptent pas.':g.pts?' +'+fmtPts(g.pts)+'.':'')+
+    (g.libre||g.badge?'':' Il en faut '+(n-1)+' pour le badge : tu peux rejouer tout de suite.')+'<div class="pa"><button class="btn s sm" data-play="'+g.id+'">Rejouer</button></div>')+'</div>'}
 function secJeu(){const g=SEC.game,done=myBadges().mine;
   if(!g&&rubOf(SEC.rub))return secRub(rubOf(SEC.rub),done.includes(SEC.rub));
-  if(!g||g.fini){const all=BREVETS.every(b=>done.includes(b.id));
-    const carte=b=>'<button class="sgame'+(done.includes(b.id)?" ok":"")+'" '+(rubOf(b.id)?'data-rub':'data-play')+'="'+b.id+'"><span>'+b.icone+'</span><b>'+esc(b.nom)+'</b><i>'+(done.includes(b.id)?"✓ réussi":rubOf(b.id)?"à lire":"à jouer")+'</i></button>';
-    return(g&&g.fini?'<p class="note">Épreuve réussie !</p>':'')+(all?'<p class="sbrevet">🎖️ Mousse paré !</p>':'<p class="hint2">Un badge par rubrique, à refaire autant que tu veux. '+(meCrew()?'Tes badges se voient à côté de ton prénom dans l\'équipage, sans classement.':'Tes badges sont gardés sur ce téléphone.')+'</p>')+
-    '<h3>Apprendre</h3>'+BREVETS.filter(b=>rubOf(b.id)).map(carte).join("")+'<h3>Les épreuves du bord</h3>'+BREVETS.filter(b=>!rubOf(b.id)).map(carte).join("")}
-  const it=g.items[g.i],head='<button class="btn s sm" data-quit>← Les épreuves</button><p class="hint2">Exercice : seule la réussite est notée. '+(g.i+1)+' sur '+g.items.length+'</p>';
+  if(!g||g.fini){const all=BREVETS.every(b=>done.includes(b.id)),dur=VIS?[]:quizHard(DATA.quiz,quizIds(),ME,5);
+    const carte=b=>{const s=rubOf(b.id),n=s&&ST?quizDone(s):0;
+      return'<button class="sgame'+(done.includes(b.id)?" ok":"")+'" '+(s?'data-rub':'data-play')+'="'+b.id+'"><span>'+b.icone+'</span><b>'+esc(b.nom)+'</b><i>'+(done.includes(b.id)?"✓ badge":n===0||n===(s&&s.quiz.length)?(n?"à rejouer":"à jouer"):n+" sur "+s.quiz.length)+'</i></button>'};
+    return(all?'<p class="sbrevet">🎖️ Mousse paré !</p>':'<p class="hint2">Un badge par série, avec une erreur au plus. '+(meCrew()?'Tes badges se voient à côté de ton prénom dans l\'équipage.':'Tes badges sont gardés sur ce téléphone.')+'</p>')+
+    '<h3>Le mouillage</h3>'+QUIZ_MOUILLAGE.map(carte).join("")+'<h3>La vie à bord</h3>'+SERIES.filter(s=>!QUIZ_MOUILLAGE.includes(s)).map(carte).join("")+
+    (dur.length?'<h3>Nos questions maudites</h3><button class="sgame" data-play="maudites"><span>😈</span><b>Celles que l\'équipage rate le plus</b><i>sans points</i></button>':'')+
+    '<h3>Les épreuves du bord</h3>'+BREVETS.filter(b=>!rubOf(b.id)).map(carte).join("")}
+  const it=g.items[g.i],head='<button class="btn s sm" data-quit>← Les séries</button><p class="hint2">'+(g.i+1)+' sur '+g.items.length+(it.key?'':' · Exercice : seule la réussite est notée.')+'</p>';
+  if(it.key)return head+quizView(g,it);
   const ch=(txt,k,off)=>'<button class="schoix" data-k="'+k+'"'+(off?' disabled':'')+'>'+esc(txt)+'</button>';
   let h="";
-  if(g.id==="quiz"||rubOf(g.id))h='<h3>'+esc(it.q.q)+'</h3>'+it.c.map((x,k)=>ch(x,k)).join("");
-  else if(g.id==="epeler")h='<h3>Épelle « '+esc(g.nom)+' » : la lettre <span class="slettre">'+it.l+'</span></h3>'+it.c.map((x,k)=>ch(x,k)).join("");
+  if(g.id==="epeler")h='<h3>Épelle « '+esc(g.nom)+' » : la lettre <span class="slettre">'+it.l+'</span></h3>'+it.c.map((x,k)=>ch(x,k)).join("");
   else h='<h3>'+esc(it.o.titre)+' : touche les étapes dans l\'ordre</h3>'+it.c.map(k=>ch((k<it.fait?(k+1)+". ":"")+it.o.etapes[k],k,k<it.fait)).join("");
   return head+h+(g.msg?'<p class="note" role="status">'+esc(g.msg)+'</p>':'')}
+/* Une question. Avant de répondre : rien sur les choix des autres. Après : la bonne réponse,
+   pourquoi, et combien d'équipiers ont choisi chaque réponse (jamais qui). */
+function quizView(g,it){const txt=[it.q.bon,it.q.faux1,it.q.faux2],fini=it.pick!=null,v=fini&&ST?quizVotes(DATA.quiz,quizIds(),it.key):null,tot=v?v[0]+v[1]+v[2]:0;
+  let h='<h3>'+esc(it.q.q)+'</h3>';
+  if(!fini)h+=it.live?'<div class="qclk" id="qzT"><i style="width:'+(quizLeft(it)/QZ_MS*100)+'%"></i><span>'+Math.ceil(quizLeft(it)/1000)+' s</span></div>':'<p class="hint2">Sans points'+(g.libre||!ST||(it.key in quizMine())?'':UNDECL?' : ce voyage n\'est pas déclaré':quizOpen()?'':' : le classement est arrêté')+'.</p>';
+  h+=it.c.map((x,k)=>'<button class="schoix qz f'+k+(fini?x===0?' bon':x===it.pick?' non':'':'')+'" data-k="'+k+'"'+(fini?' disabled':'')+'><i aria-hidden="true">'+(fini&&x===0?"✓":fini&&x===it.pick?"✗":["▲","●","■"][k])+'</i><b>'+esc(txt[x])+'</b>'+(tot?'<span>'+v[x]+' sur '+tot+'</span>':'')+'</button>').join("");
+  if(fini)h+='<p class="note" role="status"><b>'+(it.pick===0?'Bien vu !'+(!it.live?'':WFAILS>g.wf?' Mais ce n\'est pas enregistré.':' +'+fmtPts(it.pts)):'Raté. Réponse : '+esc(it.q.bon))+'</b><br>'+esc(it.q.pourquoi)+'</p><button class="btn" id="qzN" data-next>'+(g.i+1<g.items.length?'Question suivante':'Voir le résultat')+'</button>';
+  return h}
 const SEC_TABS=[{id:"reflex",nom:"Réflexes"},{id:"regles",nom:"Règles"},{id:"vhf",nom:"VHF"},{id:"bateau",nom:"Notre bateau"}];
 /* sync : appel venu de la synchro ; on ne redessine pas un formulaire en cours de saisie. */
 function renderSec(sync){const P=$("secP");if(!P)return;
@@ -1310,9 +1443,11 @@ function renderSec(sync){const P=$("secP");if(!P)return;
   open.forEach(id=>{const d=P.querySelector('[data-f="'+id+'"],[data-m="'+id+'"]');if(d)d.open=true})}
 $("secP").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.sec){SEC.tab=d.sec;renderSec()}});
-$("crB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+$("crB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||(performance.now()<qzHold&&!("quit" in b.dataset)))return;const d=b.dataset;
   if("rub" in d){SEC.rub=d.rub;SEC.game=null;renderCrew();$("crewP").scrollTop=0}
   else if(d.play)gameStart(d.play);
+  else if("next" in d){const g=SEC.game;if(g&&!g.fini&&g.items[g.i].pick!=null){gameNext();renderCrew();$("crewP").scrollTop=0}}
+  else if("qshare" in d)quizShare();
   else if("quit" in d){SEC.game=null;SEC.rub="";renderCrew()}
   else if("k" in d)gamePick(+d.k)});
 $("secP").addEventListener("submit",e=>{e.preventDefault();if(e.target.id!=="boatF"||!ISSK||!ST)return;
