@@ -131,7 +131,7 @@ for f in sorted(suivis('HEAD')):
 # ---------- 4. correctif sans test ----------
 ver = lambda ref: tuple(int(x) for x in lire(ref, '_source/VERSION').strip().split('.'))
 avant, apres = ver(A.base), ver('HEAD')
-APPLI = re.compile(r'_source/(?:app\.html|sw\.js|securite\.js|(?:core|ext|fb-entry)\.(?:js|css)|data/.*)$')
+APPLI = re.compile(r'_source/(?:app\.html|sw\.js|securite\.js|brevet\.js|(?:core|ext|fb-entry)\.(?:js|css)|data/.*)$')
 change = any(APPLI.match(f) for f in git('diff', '--name-only', A.base, 'HEAD').split())
 # correctif = le dernier chiffre monte, ou le code de l'appli change sans que la version monte (oubli)
 if apres[:2] == avant[:2] and (apres[2] > avant[2] or (apres == avant and change)):

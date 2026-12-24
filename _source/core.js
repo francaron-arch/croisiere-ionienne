@@ -60,24 +60,6 @@ function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFini
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
   likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:PDAYS.includes(i.day)?i.day:"",by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null}))}
 
-/* ---------- caisse de bord ----------
-   exps : [{amt (centimes), payer, for:[ids] (vide = tout le monde)}], ids : membres actuels.
-   Rend {bal: solde par membre en centimes (+ on lui doit, - il doit), tot, xf: virements
-   [débiteur, créancier, centimes]}. Les centimes indivisibles vont aux premiers de la liste,
-   pour que la somme des soldes reste exactement nulle. Les virements sont calculés en
-   appariant les plus gros soldes, ce qui limite leur nombre. */
-/* Qui partage une dépense. Liste saisie : ces personnes (« all » : tout l'équipage d'alors, sans
-   les fiches retirées depuis, comme un doublon). Ancienne dépense « pour tout le monde » sans liste :
-   les personnes déjà inscrites à sa date (since = {id:date d'arrivée}). */
-function expFor(e,ids,since){let f=Array.isArray(e.for)?e.for:[];
-  if(f.length){if(e.all===true)f=f.filter(x=>ids.includes(x))}else f=ids.filter(x=>!(since&&since[x]>e.at));
-  return f.length?f:ids}
-function splitExpenses(exps,ids,since){const bal={};ids.forEach(id=>bal[id]=0);let tot=0;
-  (exps||[]).forEach(e=>{const amt=Math.round(e.amt||0),f=expFor(e,ids,since);if(!amt||!f.length)return;tot+=amt;bal[e.payer]=(bal[e.payer]||0)+amt;const share=Math.floor(amt/f.length);let rest=amt-share*f.length;f.forEach((id,i)=>{bal[id]=(bal[id]||0)-share-(i<rest?1:0)})});
-  const pos=Object.entries(bal).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>[...x]),neg=Object.entries(bal).filter(x=>x[1]<0).sort((a,b)=>a[1]-b[1]).map(x=>[...x]),xf=[];
-  let i=0,j=0;while(i<pos.length&&j<neg.length){const m=Math.min(pos[i][1],-neg[j][1]);if(m>0)xf.push([neg[j][0],pos[i][0],m]);pos[i][1]-=m;neg[j][1]+=m;if(pos[i][1]<=0)i++;if(neg[j][1]>=0)j++}
-  return{bal,tot,xf}}
-
 /* ---------- annonces du skipper ----------
    list : annonces triées de la plus récente à la plus ancienne. seen = {old, L} :
    old = date de la dernière annonce vue avec l'ancien système (v1.10, une seule date),
@@ -111,9 +93,6 @@ function latin(t){t=String(t||"");if(!/[\u0370-\u03ff\u1f00-\u1fff]/.test(t))ret
     if(r==null){o+=n[i];i++;continue}
     const up=n[i]!==n[i].toLowerCase();o+=up?r[0].toUpperCase()+r.slice(1):r;i+=k}
   return o.replace(/\bPerifereiaki Enotita\b|\bDimotiki Enotita\b|\bDimos\b|\bKoinotita\b/g,"").replace(/\s+/g," ").trim()}
-
-/* Montant saisi à la caisse (« 12,50 », « 1 200 ») → centimes ; null si vide, nul, négatif ou illisible. */
-function parseAmount(t){const c=Math.round(parseFloat(String(t||"").replace(/\s/g,"").replace(",","."))*100);return c>0&&c<1e9?c:null}
 
 /* ---------- position GPS ----------
    La position n'est jamais enregistrée ni envoyée : ces fonctions ne font que calculer. */
@@ -285,3 +264,15 @@ function spellOut(word,alphabet){const A=alphabet.split(" ");
   return Array.from(String(word).normalize("NFD").toUpperCase()).map(ch=>/[A-Z]/.test(ch)?A[ch.charCodeAt(0)-65]:/\d/.test(ch)?ch:"").filter(Boolean)}
 /* Mélange sans modifier l'original ; « rnd » est passé en paramètre pour les tests. */
 function shuffled(a,rnd){const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.floor((rnd||Math.random)()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r}
+
+/* ---------- badges du Brevet du mousse ----------
+   Ils sont écrits sur la fiche d'équipage (dossier ouvert à l'équipage) : on filtre ce qui en
+   revient. cleanCrew ne garde que des identifiants simples, sans doublon. */
+function cleanCrew(l){return okDocs(l).map(d=>d.badges===undefined?d:{...d,badges:Array.from(new Set((Array.isArray(d.badges)?d.badges:[]).filter(okId))).slice(0,30)})}
+/* local : badges gardés sur le téléphone ; owner : à qui ils sont ; me : le membre choisi sur ce
+   téléphone (null s'il n'est pas dans l'équipage) ; doc : badges de sa fiche.
+   Rend ses badges (mine), s'il faut les écrire sur sa fiche (push) et le propriétaire à noter. */
+function badgeState(local,owner,me,doc){const d=Array.isArray(doc)?doc:[];
+  if(!me)return{mine:local,push:false,owner:owner||null};
+  const loc=!owner||owner===me?local:[],mine=Array.from(new Set([...d,...loc]));
+  return{mine,push:mine.some(x=>!d.includes(x)),owner:loc.length?me:owner||null}}

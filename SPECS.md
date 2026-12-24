@@ -19,8 +19,6 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 7. [Idées](#idées)
 8. [Votes](#votes)
 9. [Qui apporte quoi](#qui-apporte-quoi)
-10. [Avitaillement](#avitaillement)
-11. [Caisse de bord](#caisse-de-bord)
 12. [Résas et infos](#résas-et-infos)
 13. [Onglet Équipage](#onglet-équipage)
 14. [Annonces](#annonces)
@@ -40,7 +38,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 | Voir programme, carte, fiches, météo | oui | oui | oui |
 | Voir le budget | oui | oui | non |
 | Voir les idées | oui | oui | oui, sans les prénoms |
-| Listes, votes, caisse, résas | oui | oui | non |
+| Listes, votes, résas | oui | oui | non |
 | Modifier le programme | non | oui | non |
 | Publier une annonce | non | oui | non |
 | Créer ou couper le lien visiteur | non | oui | non |
@@ -71,12 +69,14 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 | Préparation | Découvrir le programme | Préparer ensemble (mis en avant) |
 | 10 jours avant | Découvrir le programme | Préparer ensemble (mis en avant) |
 | Pendant la croisière | Embarquer | Espace équipage |
-| Après | Revivre la croisière | Comptes & souvenirs |
+| Après | Revivre la croisière | Espace équipage |
 
 - Le numéro de version est en bas. Le toucher ouvre le journal technique.
 - Un bouton propose d'installer l'appli tant qu'elle ne l'est pas.
 
-🧪 v1.23 : « Préparer ensemble » et « Vol, bateau, budget » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Le bouton retour du téléphone n'est pas géré.
+🧪 v1.24 : l'accueil propose aussi « Infos et sécurité » (ex « Vol, bateau, budget ») et « 🆘 Urgences », qui ouvre directement les numéros.
+
+🧪 v1.23 : « Préparer ensemble » et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Le bouton retour du téléphone n'est pas géré.
 
 ## Programme et carte
 
@@ -171,30 +171,6 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - « Je prends » : l'objet est à ton nom. Toi seul as le bouton « Je lâche ».
 - Tout le monde peut supprimer une ligne (avec confirmation).
 
-## Avitaillement
-
-✅
-
-- Une liste de courses rangée par escale avec port, plus « Plus tard / ailleurs ».
-- Chacun coche ce qu'il achète ; son nom reste affiché.
-- « Retirer les cochés » nettoie une escale.
-- Tout le monde peut ajouter, cocher et supprimer.
-
-## Caisse de bord
-
-✅
-
-**À quoi ça sert** : partager les frais à bord sans faire les comptes à la main.
-
-**Règles**
-- Une dépense : quoi, combien (en euros), qui a payé, pour qui.
-- Par défaut, elle est pour tout le monde.
-- 🧪 v1.23.1 : « tout le monde » veut dire les personnes inscrites quand la dépense est saisie. Une personne ajoutée après ne la paie pas ; pour l'y ajouter, supprimer la dépense et la ressaisir. Pour les dépenses saisies avant, la date d'arrivée de chacun dans l'appli fait foi. Retirer puis remettre une personne ne change pas ce qu'elle doit.
-- Dans l'appli de l'équipage, c'est encore l'équipage au moment du calcul.
-- La part est égale. Les centimes impossibles à couper sont répartis pour que le total tombe juste.
-- L'appli affiche le solde de chacun et les virements à faire pour être quittes.
-- Tout le monde peut supprimer une dépense (avec confirmation). On ne peut pas la modifier.
-
 ## Résas et infos
 
 ✅
@@ -210,8 +186,9 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - La liste de l'équipage, le prénom de ce téléphone (modifiable), le partage du lien d'invitation, l'installation de l'appli, le journal technique.
 - Une pastille indique si les données sont synchronisées.
-- 🧪 v1.21 : l'espace a 4 onglets qui tiennent sur un petit téléphone : Idées (idées, votes), Listes (qui apporte quoi, avitaillement), Groupe (équipage, caisse, résas et infos) et Carnet. Les rubriques sont sur une seconde ligne ; les compteurs d'un onglet additionnent les leurs.
-- L'ordre des onglets et des rubriques change selon la période : les idées d'abord en préparation, les résas juste avant, les courses pendant, le carnet après. L'appli retient la rubrique quittée.
+- 🧪 v1.21 : l'espace a 4 onglets qui tiennent sur un petit téléphone : Idées (idées, votes), Listes (qui apporte quoi), Groupe (équipage, résas et infos) et Jeu (Brevet du mousse, v1.24). Les rubriques sont sur une seconde ligne ; les compteurs d'un onglet additionnent les leurs.
+- L'ordre des onglets et des rubriques change selon la période : les idées d'abord en préparation, les résas juste avant, pendant et après.
+- 🧪 v1.24 (24/12) : la caisse de bord et la liste de courses sont retirées (Tricount et Listonic le font mieux). Ce qui avait été saisi reste dans la base et dans les sauvegardes, mais ne s'affiche plus. L'appli retient la rubrique quittée.
 
 ## Annonces
 
@@ -251,7 +228,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Règles**
 - Lecture seule : programme, carte, fiches, météo, idées sans les prénoms.
-- Ni équipage, ni votes, ni caisse, ni résas, ni budget, ni 👍.
+- Ni équipage, ni votes, ni résas, ni budget, ni 👍.
 - Le visiteur donne son prénom (facultatif), gardé sur son téléphone seulement. Il n'est pas inscrit dans l'équipage.
 - La vitrine se met à jour quand le skipper modifie le programme.
 - Le skipper peut couper le lien à tout moment.
@@ -288,7 +265,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ⏳ Quand les règles du ticket #74 seront publiées, la base n'acceptera d'ajouts que dans les voyages déclarés par le skipper. Pour l'équipage, rien ne change. Un voyage d'essai non déclaré affiche « Échec : ce changement n'a pas été enregistré » ; un ajout fait hors ligne y est refusé au retour du réseau, donc perdu, et la connexion Google n'y rend pas skipper.
 - ⏳ Page « Règles de la base » pour le skipper : elle liste les voyages connus de son téléphone, il coche ceux à garder et copie le texte à coller dans Firebase. Un voyage inconnu du téléphone s'ajoute en collant son lien d'invitation (liens visiteur, démo ou d'un autre site refusés). Une clé de moins de 10 caractères est décochée. Copie bloquée sans voyage de la vraie appli ; aucune clé affichée ni envoyée. Un second bouton copie les règles d'avant.
 
-**Données d'essai** (🧪, 23/12/2026, recette seulement, jamais dans la vraie appli). Dans Équipage, « Remplir » ajoute 8 faux équipiers marqués « (essai) », des idées et escales proposées, votes, listes, dépenses, résas, annonces, carnet avec photos et, si elle est vide, la fiche du bateau. « Retirer » efface ces seules données : ce qui a été saisi à la main reste, et une escale fictive retenue au programme en sort. Sans le rôle skipper, pas d'annonces ni de carnet publié.
+**Données d'essai** (🧪, 23/12/2026, recette seulement, jamais dans la vraie appli). Dans Équipage, « Remplir » ajoute 8 faux équipiers marqués « (essai) », des idées et escales proposées, votes, listes, résas, annonces, carnet avec photos et, si elle est vide, la fiche du bateau. « Retirer » efface ces seules données : ce qui a été saisi à la main reste, et une escale fictive retenue au programme en sort. Sans le rôle skipper, pas d'annonces ni de carnet publié.
 
 ## Ajouts en recette (1.18)
 
@@ -313,6 +290,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - La fiche indique le côté exposé quand une source le dit, et alerte à moins de 7 jours si le vent prévu la nuit en vient.
 
 ### Carnet de bord (ticket #24)
+- 🧪 v1.24 : le carnet est dans Infos, sous « À bord » (rubrique « Carnet »), et non plus dans « Préparer ensemble ». Mêmes droits. Le skipper y voit le nombre de propositions à relire. Il demande l'invitation ; les visiteurs n'ont pas la rubrique.
 - Chaque équipier propose une photo ou un mot pour un jour. Seul le skipper publie (les règles Firebase le font respecter).
 - 🧪 v1.21 : le carnet publié est le même pour l'équipage et le skipper, jour après jour ; seuls les boutons de gestion sont réservés au skipper. Les visiteurs n'y ont pas accès.
 - 🧪 Le formulaire se déplie avec « Écrire » (skipper) ou « Proposer » (équipier). Après l'envoi, l'écran va sur l'ajout.
@@ -336,13 +314,15 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **Qui** : tout le monde lit ; le skipper remplit la fiche du bateau.
 
 - Infos, onglet « Sécurité », rubrique « Sécurité & VHF », utilisable sans réseau. Quatre parties : réflexes, règles, VHF, notre bateau.
-- 🧪 v1.23.2 : Infos a trois onglets : Départ (trajet, le bateau, mon sac, budget), À bord (météo, mouillages et ports avec les spots vérifiés, eau et courses), Sécurité (urgences, ouvertes en premier, puis que faire et VHF). La première ouverture montre le trajet avant le départ et la météo pendant la croisière.
+- 🧪 v1.23.2 : Infos a trois onglets : Départ (trajet, le bateau, mon sac, budget), À bord (météo, mouillages et ports avec les spots vérifiés, eau et courses, et le carnet depuis la v1.24), Sécurité (urgences, ouvertes en premier, puis que faire et VHF). La première ouverture montre le trajet avant le départ et la météo pendant la croisière.
 - 🧪 v1.23 : le nom du bateau saisi dans la fiche remplace le nom d'origine sur l'accueil et la page Le bateau, et reste après réouverture. Les visiteurs voient le nom d'origine.
 - Les fiches d'urgence sont la première rubrique, sans passer par le jeu. Le briefing du skipper et la documentation du bateau passent avant.
 - Exemples à lire : appel au port, MAYDAY, PAN PAN, SÉCURITÉ, en anglais avec la traduction. Les situations sont inventées.
 - La fiche du bateau (nom, indicatif, MMSI, personnes à bord, place du matériel) remplit les exemples. Ce qui manque s'affiche « à relever ».
 - Les visiteurs ne voient pas la fiche du bateau.
-- « Brevet du mousse » : trois épreuves, badges gardés sur le téléphone, sans classement. 🧪 v1.23 : il est dans « Préparer ensemble », Groupe, Équipage. Les visiteurs n'y ont donc plus accès.
+- « Brevet du mousse » : trois épreuves, badges d'abord gardés sur le seul téléphone. 🧪 v1.23 : il est dans « Préparer ensemble », Groupe, Équipage. 🧪 v1.24 : il a son propre onglet « Jeu » dans « Préparer ensemble ». Les visiteurs n'y ont donc plus accès.
+- 🧪 v1.25 : six rubriques en plus des trois épreuves (mots du bord, manœuvres, nœuds, rôles à la manœuvre, vent et allures, systèmes du bord). Chacune se lit, puis ses questions donnent un badge : neuf badges en tout.
+- 🧪 v1.25 : les badges sont vus par tout l'équipage, à côté du prénom (Groupe, Équipage), sans classement ni ordre par score. Les visiteurs ne les voient pas. Ils suivent la personne : un téléphone prêté ne donne pas ses badges à un autre prénom. Comme pour les votes, rien n'empêche un équipier de modifier la fiche d'un autre.
 - À vérifier à la base : certificat radio exigé en Grèce, canaux des ports, matériel.
 
 ## Escales proposées et votes (1.20, ticket #28)

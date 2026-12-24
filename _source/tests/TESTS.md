@@ -22,12 +22,6 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 
 | Id | Vérifie | Type |
 |---|---|---|
-| U1 | Caisse : 90 € pour 3, un seul payeur, deux virements de 30 € | unit |
-| U2 | Caisse : centimes indivisibles (100 € pour 3), somme des soldes nulle | unit |
-| U3 | Caisse : dépense pour une partie du groupe seulement | unit |
-| U4 | Caisse : plusieurs payeurs, les virements soldent tout le monde, au plus n − 1 virements | unit |
-| U5 | Caisse : montants nuls ignorés, équipier parti gardé dans les soldes | unit |
-| U6 | Caisse : aucune dépense | unit |
 | U7 | Filtres : identifiants, liens https seulement, images https ou JPEG intégré de taille limitée | unit |
 | U8 | Programme reçu : champs inconnus, liens piégés, types et niveaux invalides retirés | unit |
 | U9 | Journées reçues : horaires en texte, étapes à identifiant valide seulement | unit |
@@ -43,7 +37,6 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U19 | Sauvegarde : le résumé du journal ne contient que des nombres | unit |
 | U20 | Restauration : documents à remettre et à retirer, noms des copies | unit |
 | U21 | Rôle skipper : propriétaire Google, ancien code, hors ligne | unit |
-| U22 | Montant de la caisse : virgule et espaces acceptés ; vide, nul, négatif, texte refusés | unit |
 | U24 | Sauvegarde de tous les voyages : totaux seulement, aucune clé dans le résumé | unit |
 | U25 | Journées : enregistrées sans tableaux imbriqués (refusés par Firebase), relues à l'identique | unit |
 | U23 | Journal de sauvegarde : une ligne par voyage, sans clé ni contenu | unit |
@@ -62,13 +55,15 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U38 | Escale supprimée : idée à retenir de nouveau, ancienne nuit rétablie | unit |
 | U39 | Données d'essai (recette) : identifiants « demo- », acceptées par les filtres, comptes justes | unit |
 | U40 | Carnet modifié : seuls les champs changés sont envoyés, photo retirée comprise | unit |
-| U41 | Caisse : une personne arrivée après ne paie pas les dépenses d'avant | unit |
 | U42 | Nuit remplacée : celle notée sur l'escale redevient la nuit | unit |
 | U43 | Escale remise à sa place d'origine | unit |
-| U44 | Champs reçus « rep » et « all » filtrés | unit |
+| U44 | Champ reçu « rep » filtré | unit |
 | U45 | Règles à coller : invitation lue dans un texte collé (ponctuation, autre site, lien visiteur), même empreinte pour la vraie appli et la recette | unit |
 | U47 | Règles à coller : tous les voyages connus du téléphone listés, le dernier ouvert repéré, clés d'essai signalées | unit |
 | U46 | Règles à coller : texte complet, liste vide ou empreinte abîmée refusée, retour arrière | unit |
+| U48 | Badges : fiche d'équipage filtrée (identifiants simples, sans doublon) | unit |
+| U49 | Badges : ils suivent la personne, pas le téléphone | unit |
+| U50 | Rubriques du Brevet : identifiants uniques, questions complètes, ni HTML ni tableaux imbriqués | unit |
 
 ## Contrôles bloquants
 
@@ -113,13 +108,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | Id | Vérifie | Type |
 |---|---|---|
 | E1 | Première ouverture : la fenêtre « Bienvenue à bord » demande le prénom et l'ajoute à l'équipage | auto |
-| E12 | Caisse : montants vides, nuls, négatifs ou illisibles refusés, virgule acceptée | auto |
 | E13 | Texte piégé dans une annonce, un apport ou une idée : affiché tel quel, jamais exécuté | auto |
 | E2 | Tous les onglets s'affichent sans planter, sans annonce en tête, sans débordement | auto |
 | E3 | Qui apporte quoi : ajouter, « je prends » | auto |
-| E4 | Avitaillement : ajouter, cocher | auto |
 | E5 | Votes : créer un vote à deux choix, voter | auto |
-| E6 | Caisse : dépense de 90 € pour 3, part de 30 € | auto |
 | E7 | Résas & infos : ajouter, modifier, supprimer | auto |
 | E8 | Idées : proposer près d'une escale, l'auteur a son 👍 | auto |
 | E9 | Recherche d'idées : autocomplétion, nom grec translittéré, formulaire prérempli | auto |
@@ -134,14 +126,15 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E21 | Idée validée (resto, balade) : visible sur la vue des 7 jours, carte et fiches, même « Propositions » coupé | auto |
 | E26 | Escale retenue puis supprimée : la proposition redevient à retenir, l'ancienne nuit redevient une nuit | auto |
 | E20 | Bouton Propositions coupé : une idée qu'on vient d'ajouter disparaît aussi de la carte, puis revient | auto |
-| E23 | 4 onglets sans défilement à 360 px, chaque rubrique à un geste, retenue ; à bord, courses et caisse en premier | auto |
+| E23 | 4 onglets sans défilement à 360 px, chaque rubrique à un geste, retenue ; à bord, résas avant l'équipage | auto |
 | E24 | Carnet : l'ajout est amené à l'écran ; un refus d'écriture garde le brouillon et se voit | auto |
 | E27 | Carnet : modifier (skipper tout, équipier sa proposition), photo retirée, souvenir vide refusé, proposition publiée entre-temps | auto |
 | E28 | Fermer « Préparer ensemble » ou les infos ramène à l'accueil ou au programme selon l'origine (✕, Échap, rechargement, après une fiche), sans montrer la carte | auto |
 | E29 | Le nom du bateau saisi dans la fiche suit sur l'accueil et la page Le bateau, y compris à la réouverture | auto |
 | E30 | La nuit remplacée redevient la nuit ; escales retirées puis remises à leur place | auto |
-| E31 | Caisse : une personne ajoutée après ne paie pas les dépenses d'avant | auto |
 | E32 | Infos : première ouverture sur le trajet avant le départ, sur la météo pendant la croisière | auto |
+| E33 | Caisse et courses retirées : plus de rubrique à aucune période ; anciennes données laissées en base, y compris en retirant quelqu'un | auto |
+| E34 | Accueil « Infos et sécurité » et « Urgences » ; carnet dans Infos › À bord ; jeu dans son onglet | auto |
 | E25 | Carnet : photo HEIF lue, fichier illisible signalé et envoi bloqué, visible et ouvert en grand par un équipier | auto |
 
 ## Mode skipper
@@ -197,7 +190,10 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | I6 | Sécurité : fiches sans passer par le jeu, exemples VHF avec le bateau, texte échappé, équipier sans saisie | auto |
 | I7 | Fiche du bateau saisie par le skipper et reprise dans les exemples, MMSI faux refusé | auto |
 | I8 | Brevet du mousse : trois épreuves, erreur sans blocage, badges gardés | auto |
+| I9 | Brevet : rubrique à lire puis badge, visible par tous à côté du prénom | auto |
+| I10 | Brevet : retour à la liste, copie complète des badges, pas d'écriture sans fin | auto |
 |---|---|---|
+| X5 | Journal des versions : « Fermer » reste en haut, mise à jour réservée au skipper | auto |
 | X1 | Toucher la version : journal des versions (sans mention de recette en production), puis journal technique | auto |
 | X2 | Hors ligne après une première visite : accueil et programme s'affichent | auto |
 | X3 | Aucun débordement horizontal à 360, 390, 820 et 1280 px de large | auto |
@@ -245,3 +241,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.23.0 | Carnet modifiable et retour à l'écran d'origine : U40, E27 à E29 ; I1 (Infos en 4 onglets) et I8 (Brevet dans Préparer ensemble) adaptés ; toute la suite. |
 | 23/12/2026 | v1.23.2 | Infos en 3 onglets : I1 adapté, E32 ; toute la suite. |
 | 23/12/2026 | v1.23.1 | Caisse, nuit remplacée, ordre des escales : U41 à U44, E30, E31 ; E28 complété (pas de flash) ; toute la suite. |
+| 24/12/2026 | v1.24.0 | Retrait de la caisse et de la liste de courses : E33 ; accueil, onglet Jeu et carnet dans À bord : E34, V1 complété, I1, I8, E15, E27, E29 adaptés ; U1 à U6, U22, U41, E4, E6, E12, E31 retirés avec la fonction ; E23 adapté ; toute la suite. |
+| 24/12/2026 | v1.25.0 | Brevet du mousse : six rubriques et badges visibles : I9, I10, U48 à U50 ; I8 adapté (neuf badges) ; X5 (haut du journal des versions) ; toute la suite. |

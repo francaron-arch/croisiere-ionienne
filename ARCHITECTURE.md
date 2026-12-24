@@ -1,6 +1,6 @@
 # Architecture de l'appli
 
-État au **23/12/2026**. Version de l'équipage : **v1.14**. Version en recette : **v1.22** 🧪. En préparation : **v1.23** (carnet modifiable, Infos en 3 onglets, caisse et nuits corrigées).
+État au **24/12/2026**. Version de l'équipage : **v1.23.2**. Version en recette : **v1.25** 🧪 (caisse de bord et liste de courses retirées ; Brevet du mousse enrichi, badges visibles par l’équipage).
 
 Le détail de chaque fonction est dans [SPECS.md](SPECS.md).
 
@@ -76,7 +76,7 @@ Les règles Firebase ont leurs propres tests, sur un faux Firebase : ce qui doit
 |---|---|
 | `_source/app.html` | écrans, carte, fiches, programme d'origine |
 | `_source/ext.js`, `ext.css` | équipage et mode skipper |
-| `_source/core.js` | calculs (caisse) et nettoyage des données reçues |
+| `_source/core.js` | calculs et nettoyage des données reçues |
 | `_source/fb-entry.js` | branchement à Firebase |
 | `_source/sw.js` | hors ligne |
 | `_source/backup/` | sauvegarde et restauration |
