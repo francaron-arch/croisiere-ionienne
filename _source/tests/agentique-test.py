@@ -17,6 +17,12 @@ def hook(cmd):
 
 
 class Recette(unittest.TestCase):
+    def test_le_script_demarre(self):
+        # il avait perdu sa fonction d'entrée : rien ne le voyait, faute de le lancer
+        chemin = os.path.join(os.path.dirname(os.path.abspath(recette.__file__)), 'recette.py')
+        r = subprocess.run([sys.executable, chemin, '--testeur', 'non', '--securite', 'non'], capture_output=True, text=True)
+        self.assertIn('avis testeur absent', r.stderr)
+
     def test_avis(self):
         self.assertTrue(recette.avis_ok('OK : 6 critères vérifiés'))
         for mauvais in ('', 'OK', 'KO : un bug bloquant', 'Okay je pense que ça va', 'OK : KO sur 3 critères'):
