@@ -5,6 +5,7 @@
    - BREV_RUBRIQUES ... six rubriques : des fiches à lire, puis des questions pour le badge
      vocab (mots du bord), manoeuvres, noeuds, roles (à la manœuvre), vent (vent et allures),
      bord (eau, toilettes, électricité, gaz, pompes, moteurs)
+   - QUIZ_MOUILLAGE ... quatre séries du grand quiz : chaine, poser, relever, orin
 
    Les trois premières épreuves (quiz de sécurité, ordre, alphabet radio) restent dans securite.js.
    Règle : ni HTML, ni fonction, ni tableau directement dans un tableau, un identifiant stable par
@@ -97,3 +98,55 @@ const BREV_RUBRIQUES=[
    {id:"b-batt",q:"Au mouillage, ce qui vide le plus les batteries :",bon:"Le frigo et les appareils branchés",faux1:"L'ancre",faux2:"Les voiles",pourquoi:"Pas de prise à terre : on économise."},
    {id:"b-eau",q:"Sous la douche du bord :",bon:"On coupe l'eau en se savonnant",faux1:"On laisse couler",faux2:"On se douche deux fois par jour",pourquoi:"La réserve est limitée et se refait aux escales."},
    {id:"b-gaz",q:"Après avoir cuisiné :",bon:"Je ferme le robinet de gaz",faux1:"Je laisse ouvert pour le suivant",faux2:"Je coupe l'eau seulement",pourquoi:"Une fuite de gaz s'accumule dans les fonds."}]}];
+
+/* ---------- séries « mouillage » du grand quiz (v1.28) ----------
+   PAS ENCORE RELUES par le skipper (24/12/2026) : à corriger librement ici.
+   Corriger une question :
+   - un mot, une tournure, l'explication : changer le texte, garder « id » ;
+   - la bonne réponse change, ou un leurre prend un autre sens : changer aussi « id », sinon les
+     réponses déjà données (1 = faux1, 2 = faux2) seraient lues de travers. Ne pas inverser les leurres.
+   Les scores sont rangés par « série_question » : ne jamais renommer une série, pas de « _ » dedans.
+   Sources lues le 24/12/2026 : Figaro Nautisme (art du mouillage, longueur de chaîne, guindeau,
+   ancre coincée), bateaux.com (orin, feu de mouillage), multihulls-world (patte d'oie), OQLF (« à pic »),
+   catamaranguru.com (mouillage en catamaran), yacht.de (chaînes croisées en Grèce).
+   À vérifier avec le loueur : longueur de chaîne à bord, patte d'oie et orin fournis ou non. */
+const QUIZ_MOUILLAGE=[
+ {id:"chaine",nom:"La chaîne",icone:"⛓️",intro:"Combien en mettre, et pourquoi ce n'est jamais au hasard.",
+  fiches:[],
+  quiz:[
+   {id:"nuit",q:"On passe la nuit au mouillage, par temps calme. Combien de chaîne ?",bon:"6 à 7 fois la hauteur",faux1:"2 fois la hauteur",faux2:"De quoi toucher le fond",pourquoi:"Pour une courte pause, 4 à 5 fois. Si le vent monte, davantage. Le skipper tranche."},
+   {id:"davier",q:"Cette hauteur se mesure du fond jusqu'où ?",bon:"Au davier, là où la chaîne quitte le bateau",faux1:"À la surface de l'eau",faux2:"En haut du mât",pourquoi:"On ajoute donc la hauteur du davier à la profondeur, 1 m par exemple."},
+   {id:"calcul",q:"4 m d'eau, davier 1 m au-dessus. On met 6 fois la hauteur. Combien de mètres ?",bon:"30 m",faux1:"24 m",faux2:"10 m",pourquoi:"(4 + 1) × 6 = 30. Avec 24 m, tu as oublié le davier."},
+   {id:"plat",q:"Pourquoi plus de chaîne tient-il mieux ?",bon:"Elle tire plus à plat sur l'ancre",faux1:"Elle freine le vent",faux2:"Elle fait peur aux voisins",pourquoi:"Si la chaîne tire vers le haut, elle finit par arracher l'ancre."},
+   {id:"evitage",q:"Alors pourquoi ne pas mettre toute la chaîne partout ?",bon:"Le bateau tourne plus large et peut toucher les voisins",faux1:"La chaîne s'use au soleil",faux2:"Le bateau coulerait de l'avant",pourquoi:"Ce cercle s'appelle l'évitage. Dans une baie pleine, il décide de tout."}]},
+ {id:"poser",nom:"Poser l'ancre",icone:"⚓",intro:"Du bon endroit jusqu'au feu qu'on allume pour la nuit.",
+  fiches:[],
+  quiz:[
+   {id:"sable",q:"Où pose-t-on l'ancre ?",bon:"Dans une tache de sable",faux1:"Dans l'herbier, c'est plus mou",faux2:"Sur la roche, c'est plus solide",pourquoi:"L'herbier est fragile et tient mal. Sur la roche, l'ancre se coince ou lâche."},
+   {id:"reculer",q:"La chaîne est sortie. Et maintenant ?",bon:"On recule au moteur, doucement puis plus fort",faux1:"On coupe tout, apéro",faux2:"On avance pour tendre la chaîne",pourquoi:"C'est le vrai test : si l'ancre lâche maintenant, elle aurait lâché cette nuit."},
+   {id:"reperes",q:"Comment savoir que le bateau ne bouge pas ?",bon:"Repères à terre et alarme de mouillage",faux1:"Le skipper a l'air détendu",faux2:"La chaîne ne fait pas de bruit",pourquoi:"On aligne deux choses à terre, un arbre et une maison par exemple. Si l'alignement s'ouvre peu à peu, on prévient le skipper."},
+   {id:"patte",q:"Sur un catamaran au mouillage, la patte d'oie sert à :",bon:"Limiter les embardées et soulager le guindeau",faux1:"Hisser l'annexe",faux2:"Éloigner les canards",pourquoi:"C'est un cordage en V entre les deux coques et la chaîne."},
+   {id:"feu",q:"Il fait nuit, on dort à l'ancre. Quel feu allumer ?",bon:"Un feu blanc visible de partout",faux1:"Les feux rouge et vert",faux2:"Aucun, ça attire les moustiques",pourquoi:"Rouge et vert disent « j'avance ». Le feu blanc dit « je suis là, je ne bouge pas »."}]},
+ {id:"relever",nom:"Relever l'ancre",icone:"🏗️",intro:"Quand remonter la chaîne, et comment le faire sans casse.",
+  fiches:[
+   {id:"relever-etapes",t:"Relever l'ancre en six étapes",x:"Le guindeau est réservé au skipper ou à la personne qu'il a formée.",etapes:[
+    "Moteurs en marche, chacun à son poste, signes convenus avec le skipper.",
+    "Le bateau avance doucement vers l'ancre.",
+    "Le guindeau ramasse la chaîne détendue. On retire la patte d'oie quand elle arrive.",
+    "Chaîne verticale : on annonce « à pic ».",
+    "Le bateau décroche l'ancre, pas le guindeau.",
+    "L'ancre est remontée et bloquée. On annonce que le bateau est libre."]}],
+  quiz:[
+   {id:"signal",q:"Quand commence-t-on à remonter la chaîne ?",bon:"Au signal du skipper, moteur en marche",faux1:"Dès que le café est prêt",faux2:"Une fois les moteurs coupés, pour le silence",pourquoi:"Le guindeau électrique vide la batterie si le moteur ne tourne pas."},
+   {id:"moteur",q:"Qu'est-ce qui fait avancer le bateau vers l'ancre ?",bon:"Le moteur, doucement",faux1:"Le guindeau, il est là pour ça",faux2:"Tout l'équipage, en tirant",pourquoi:"Le guindeau ramasse la chaîne détendue. Il n'est pas fait pour tirer le bateau."},
+   {id:"pic",q:"« L'ancre est à pic ! » Ça veut dire :",bon:"La chaîne est verticale, l'ancre va décrocher",faux1:"L'ancre est rangée",faux2:"L'ancre pique, attention aux doigts",pourquoi:"À partir de là, le bateau n'est presque plus tenu : le skipper doit le savoir tout de suite."},
+   {id:"coincee",q:"L'ancre refuse de remonter. Premier réflexe ?",bon:"On arrête le guindeau et on prévient le skipper",faux1:"On insiste, elle finira par céder",faux2:"On coupe la chaîne",pourquoi:"Forcer peut casser le guindeau. Le skipper se place au-dessus de l'ancre, puis essaie sous un autre angle."},
+   {id:"doigts",q:"La chaîne coince dans le guindeau. Tu :",bon:"Fais tout arrêter, sans y mettre les doigts",faux1:"La débloques vite à la main",faux2:"Donnes un coup de pied dedans",pourquoi:"Une chaîne en tension ne prévient pas. Mains et pieds restent loin."}]},
+ {id:"orin",nom:"L'orin et les pièges",icone:"🎣",intro:"Le petit cordage qui évite de perdre une ancre, et le grand classique des ports grecs.",
+  fiches:[],
+  quiz:[
+   {id:"def",q:"C'est quoi, un orin ?",bon:"Un cordage entre l'ancre et une bouée",faux1:"Un poisson de la mer Ionienne",faux2:"Le trou où passe la chaîne",pourquoi:"La bouée flotte à la verticale de l'ancre."},
+   {id:"role",q:"À quoi sert l'orin ?",bon:"À dégager l'ancre si elle se coince",faux1:"À mettre plus de chaîne",faux2:"À attacher l'annexe",pourquoi:"On tire l'ancre par l'autre bout, et elle bascule. Il montre aussi aux voisins où elle est."},
+   {id:"quand",q:"Quand installe-t-on l'orin ?",bon:"Avant de mouiller l'ancre",faux1:"Quand l'ancre est coincée",faux2:"Le lendemain matin",pourquoi:"Une fois l'ancre coincée au fond, il est trop tard."},
+   {id:"long",q:"Le risque avec un orin trop long ?",bon:"Il se prend dans une hélice",faux1:"L'ancre remonte toute seule",faux2:"La bouée s'ennuie",pourquoi:"Sa longueur idéale est la profondeur, pas plus."},
+   {id:"croisee",q:"Au port, ton ancre remonte avec la chaîne du voisin. On fait quoi ?",bon:"On reste calme et on dégage sa chaîne avec un bout",faux1:"On tire plus fort que lui",faux2:"On part avec, il suivra",pourquoi:"Cela arrive souvent en Grèce, où chacun pose son ancre devant le quai. On soutient sa chaîne avec un bout, on libère la nôtre, puis on relâche la sienne."}]}];

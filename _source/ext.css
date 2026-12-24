@@ -285,6 +285,13 @@
 .sgame,.schoix{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:0 0 8px;padding:8px 13px;border:1.5px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
 .sgame i{margin-left:auto;font-style:normal;color:var(--muted)}.sgame.ok{border-color:var(--turq)}
 .schoix:disabled{opacity:.55;border-color:var(--turq)}
+/* Grand quiz : une forme et une couleur par réponse (la forme suffit sans la couleur). */
+.schoix.qz{min-height:60px}.schoix.qz i{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-size:15px;color:#fff;background:#c23b22}
+.schoix.qz.f1 i{background:#1f6fae}.schoix.qz.f2 i{background:#7a5300}.schoix.qz span{margin-left:auto;flex:none;color:var(--muted);font-size:13px}
+.schoix.qz:disabled{cursor:default;border-color:var(--line)}.schoix.qz.bon:disabled{opacity:1;border:2.5px solid var(--turq)}.schoix.qz.non:disabled{opacity:1;border:2.5px solid #c23b22}
+.qclk{position:relative;height:28px;margin:0 0 12px;border-radius:14px;background:var(--panel);overflow:hidden}.qclk i{position:absolute;inset:0 auto 0 0;background:var(--turq);opacity:.35}.qclk span{position:relative;display:block;text-align:center;font-weight:800;font-size:13px;line-height:28px}
+.qpod{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}.qpod li{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:14px;padding:9px 13px}.qpod i{font-style:normal;font-size:22px}.qpod span{margin-left:auto;color:var(--muted);font-weight:800}.qpod .r1{font-size:18px}
+.qme{margin:0 0 10px}[data-qshare]{margin-bottom:12px}.qme .btn{margin-left:6px}
 .sbrevet{font:900 22px var(--fh);text-align:center}.slettre{font-size:30px}
 #urgP [data-open-sec]{margin:0 0 6px}
 /* Badges du Brevet à côté du prénom dans l'équipage. */

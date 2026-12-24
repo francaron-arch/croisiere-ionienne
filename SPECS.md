@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **24/12/2026** · équipage : **v1.23.2** · recette : **v1.26.0**
+État au **24/12/2026** · équipage : **v1.23.2** · recette : **v1.28.0**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -335,8 +335,27 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Les visiteurs ne voient pas la fiche du bateau.
 - « Brevet du mousse » : trois épreuves, badges d'abord gardés sur le seul téléphone. 🧪 v1.23 : il est dans « Préparer ensemble », Groupe, Équipage. 🧪 v1.24 : il a son propre onglet « Jeu » dans « Préparer ensemble ». Les visiteurs n'y ont donc plus accès.
 - 🧪 v1.25 : six rubriques en plus des trois épreuves (mots du bord, manœuvres, nœuds, rôles à la manœuvre, vent et allures, systèmes du bord). Chacune se lit, puis ses questions donnent un badge : neuf badges en tout.
-- 🧪 v1.25 : les badges sont vus par tout l'équipage, à côté du prénom (Groupe, Équipage), sans classement ni ordre par score. Les visiteurs ne les voient pas. Ils suivent la personne : un téléphone prêté ne donne pas ses badges à un autre prénom. Comme pour les votes, rien n'empêche un équipier de modifier la fiche d'un autre.
-- 🧪 v1.27 : l'onglet Jeu affiche « L'équipage a X badges sur Y » (tous les badges de tous les inscrits). Ni rang, ni chrono, ni comparaison. Absent sans voyage et pour les visiteurs.
+- 🧪 v1.25 : les badges sont vus par tout l'équipage, à côté du prénom (Groupe, Équipage), dans l'ordre alphabétique. Les visiteurs ne les voient pas. Ils suivent la personne : un téléphone prêté ne donne pas ses badges à un autre prénom. Comme pour les votes, rien n'empêche un équipier de modifier la fiche d'un autre.
+- 🧪 v1.28 : le compteur « L'équipage a X badges sur Y » (v1.27) est remplacé par le grand quiz, ci-dessous. Treize badges en tout.
+
+### Le grand quiz
+
+🧪 v1.28, en recette. Podium et chrono décidés le 24/12/2026 (avant : ni rang, ni chrono).
+
+- Onze séries, toutes ouvertes jusqu'au jour du départ : quatre sur le mouillage (la chaîne, poser l'ancre, relever l'ancre, l'orin et les pièges ; vingt questions **pas encore relues par le skipper**), les six rubriques et le quiz du bord. « Dans le bon ordre » et « Alphabet radio » restent à part, sans points.
+- Trois réponses par question, mélangées. Après avoir répondu : la bonne réponse, pourquoi, et combien d'équipiers ont choisi chacune, jamais qui. Rien n'est montré avant.
+- **Points** : premier essai seulement. 100 par bonne réponse, plus 50 au maximum selon la rapidité, sur 20 secondes. Le temps écoulé, on peut encore répondre pour 100 points. Quitter la question ne relance pas le chrono (sauf sur un autre téléphone).
+- **Badge** : une erreur au plus dans la série, sans limite de temps ni d'essais. Les badges déjà gagnés restent.
+- **Podium** : les trois premières places, visibles de tout l'équipage, ex æquo compris. Chacun voit sa propre place et son score, pas ceux des autres. C'est l'écran qui les cache : les réponses sont dans la base, comme les votes.
+- Un bouton prépare le podium à coller dans le groupe. Pas de notification.
+- **Questions maudites** : dès trois joueurs, les cinq questions les plus ratées parmi celles que j'ai déjà jouées. Sans points ni badge.
+- Au départ, le classement s'arrête ; on peut encore jouer et gagner des badges. Une réponse donnée hors ligne avant le départ compte même si elle arrive après.
+- Hors ligne : tout est jouable, points et badges partent au retour du réseau. Sans invitation ou sans prénom : on joue sans points ni place.
+- Les visiteurs ne voient ni le jeu ni le classement.
+- Limite : la même personne qui répond hors ligne sur deux téléphones garde la dernière réponse reçue.
+
+### Le reste de la sécurité
+
 - 🧪 v1.27 : « Alphabet radio » propose trois mots de même initiale ; le quiz du bord a une question de plus (la vanne des eaux noires).
 - À vérifier à la base : certificat radio exigé en Grèce, canaux des ports, matériel.
 
