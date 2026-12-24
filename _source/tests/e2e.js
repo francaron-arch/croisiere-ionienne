@@ -1361,6 +1361,45 @@ T('E49', 'Petit écran : épingle visible et déplaçable, photo, descriptif et 
     return p;
   } finally { MOCK.splice(MOCK.indexOf(commons), 1); MOCK.splice(MOCK.indexOf(nomi), 1); }
 });
+T('E50', 'Depuis la carte : bouton et appui long au doigt posent l’épingle ; genres en plus et genre tapé ; photo du coin quand rien de près, banque occupée réessayée', async () => {
+  let occupee = 1; const vus = [];
+  const commons = [/commons\.wikimedia\.org/, u => {
+    if (occupee-- > 0) return { error: { code: 'cirrussearch-too-busy-error' } };
+    if (!/ggsradius=4000/.test(u)) return { query: { pages: {} } };
+    return { query: { pages: { 1: { title: 'File:V.jpg', imageinfo: [{ mime: 'image/jpeg', thumburl: 'https://upload.wikimedia.org/village.jpg', extmetadata: { Artist: { value: 'Ana' } } }] } } } };
+  }];
+  const nomi = [/nominatim/, u => { const q = decodeURIComponent((u.match(/[?&]q=([^&]+)/) || [])[1] || ''); vus.push(q); const [x0, y0, x1, y1] = decodeURIComponent((u.match(/viewbox=([^&]+)/) || [])[1] || '20.6,38.5,20.8,38.3').split(',').map(Number); return [{ lat: String((y0 + y1) / 2 + .002), lon: String((x0 + x1) / 2), name: q === 'bakery' ? 'Fournil Test' : q === 'dive centre' ? 'Plongée Test' : 'Lieu ' + q, display_name: q, category: 'amenity', type: 'restaurant', extratags: { website: q === 'restaurant' ? 'https://exemple.test/' : 'javascript:alert(1)' } }]; }];
+  MOCK.unshift(commons, nomi);
+  try {
+    const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: CREW } }); await enter(p);
+    ok(await vis(p, '#pinB'), 'pas de bouton sur la carte');
+    /* appui long au doigt, sur un endroit libre de la carte */
+    const libre = () => p.evaluate(() => { for (let y = 200; y < 420; y += 14) for (let x = 40; x < 320; x += 14) { const h = document.elementFromPoint(x, y); if (h && h.closest('#map') && !h.closest('[data-id]')) return { x, y }; } });
+    const pt = await libre();
+    await p.touchscreen.touchStart(pt.x, pt.y); await sleep(900); await p.touchscreen.touchEnd(); await sleep(5500);
+    ok(await has(p, '#ov .xppin'), 'appui long : pas d’épingle');
+    ok(await cls(p, '#dock', 'mini'), 'les cartes du bas ne se replient pas');
+    await p.click('#xpBX'); await sleep(500); ok(!(await has(p, '#ov .xppin')), 'épingle restée');
+    ok(!(await cls(p, '#dock', 'mini')), 'les cartes du bas restent repliées');
+    /* un appui court ne pose rien */
+    await p.touchscreen.tap(pt.x, pt.y); await sleep(900); ok(!(await has(p, '#ov .xppin')), 'un simple toucher a posé une épingle');
+    await p.$eval('#sheet', e => { if (e.classList.contains('on')) document.querySelector('#shX').click(); }); await sleep(600);
+    /* le bouton de la carte */
+    await p.click('#pinB'); await sleep(900); const q = await libre(); await p.touchscreen.tap(q.x, q.y); await sleep(5500);
+    ok(await has(p, '#ov .xppin'), 'bouton : pas d’épingle ' + JSON.stringify([q, p.errs]));
+    await p.click('#xpBL'); await sleep(3500);
+    let t = await txt(p, '#shB');
+    ok(/vue du coin, pas ce lieu/.test(t), 'pas de photo du coin : ' + t.slice(-300));
+    ok(await has(p, '#shB .xpi a[href="https://exemple.test/"]') && !(await has(p, '#shB a[href^="javascript"]')), 'lien du site');
+    /* genre de la liste, puis genre tapé : autour du point, qui reste */
+    await p.$eval('#shB [data-xc="pain"]', e => e.click()); await sleep(6500);
+    t = await txt(p, '#xpR, #shB'); ok(/Fournil Test/.test(t) && !/Lieu restaurant/.test(t) && await has(p, '#ov .xppin'), 'genre Boulangerie : ' + t.slice(0, 400));
+    await p.type('#xpGQ', 'Plongée'); await p.keyboard.press('Enter'); await sleep(6500);
+    t = await txt(p, '#shB'); ok(/Plongée Test/.test(t) && vus.includes('dive centre'), 'genre tapé : ' + vus.join());
+    await shot(p, 'E50-genres');
+    return p;
+  } finally { MOCK.splice(MOCK.indexOf(commons), 1); MOCK.splice(MOCK.indexOf(nomi), 1); }
+});
 T('E33', 'Caisse et courses retirées : plus de rubrique, anciennes données laissées en base', async () => {
   const old = { exp: { x1: { l: 'Ancienne dépense', amt: 6000, payer: 'paul', for: [], at: 100 } }, shop: { s1: { t: 'Vieux pain', g: 'autre', done: false, at: 1 } } };
   for (const phase of ['prep', 'soon', 'trip', 'after']) {

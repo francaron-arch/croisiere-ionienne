@@ -1,6 +1,6 @@
 # Architecture de l'appli
 
-État au **24/12/2026**. Version de l'équipage : **v1.23.2**. Version en recette : **v1.28** 🧪 (grand quiz de l'équipage avec podium et chrono ; publication du carnet fiable et correction hors ligne gardée ; contrôles renforcés ; caisse de bord et liste de courses retirées ; Brevet du mousse enrichi ; liste « Écartés » ; recherche autour d'un point de la carte).
+État au **24/12/2026**. Version de l'équipage : **v1.27.1**. Version en recette : **v1.28** 🧪 (grand quiz de l'équipage avec podium et chrono ; publication du carnet fiable et correction hors ligne gardée ; contrôles renforcés ; caisse de bord et liste de courses retirées ; Brevet du mousse enrichi ; liste « Écartés » ; recherche autour d'un point de la carte).
 
 Le détail de chaque fonction est dans [SPECS.md](SPECS.md).
 

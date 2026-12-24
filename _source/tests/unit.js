@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,quizBoard,quizVotes,quizHard,mergeDeep,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,quizBoard,quizVotes,quizHard,mergeDeep,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -408,16 +408,25 @@ test('U58 descriptif d’un lieu OpenStreetMap : champs libres connus seulement,
   assert.equal(C.osmNote({ description: 'x'.repeat(500) }).length, 200);
 });
 
+test('U59 genre tapé à la main : mot français connu traduit, sinon gardé tel quel', () => {
+  assert.equal(C.genreTerm(' Boulangerie '), 'bakery');
+  assert.equal(C.genreTerm('Plongée'), 'dive centre');
+  assert.equal(C.genreTerm('glaces'), 'ice cream');
+  assert.equal(C.genreTerm('Souvlaki'), 'Souvlaki');
+  assert.equal(C.genreTerm('constructor'), 'constructor');
+  assert.equal(C.genreTerm(undefined), '');
+});
+
 /* ---------- grand quiz (v1.28) ---------- */
-test('U59 quiz : 150 points tout de suite, 100 à 20 s et après, horloge déréglée sans effet', () => {
+test('U60 quiz : 150 points tout de suite, 100 à 20 s et après, horloge déréglée sans effet', () => {
   assert.deepEqual([0, 10000, 20000, 9e9, -5000, NaN].map(C.quizPts), [150, 125, 100, 100, 150, 150]);
 });
-test('U60 quiz reçu : questions connues et nombres permis seulement', () => {
+test('U61 quiz reçu : questions connues et nombres permis seulement', () => {
   const l = plain(C.cleanQuiz([{ id: 'lea', a: { x: 150, y: 1, z: 2, w: 100, inconnue: 120 }, pirate: 1 }, { id: 'paul', a: { x: 151, y: 0, z: 99.5, w: '<b>' } }, { id: 'c', a: [120] }, { id: 'd' }, { id: '<x>', a: { x: 120 } }], ['x', 'y', 'z', 'w']));
   assert.deepEqual(l, [{ id: 'lea', a: { x: 150, y: 1, z: 2, w: 100 } }, { id: 'paul', a: {} }, { id: 'c', a: {} }, { id: 'd', a: {} }]);
   assert.equal(C.cleanQuiz([{ id: 'a', a: JSON.parse('{"__proto__":150,"x":120}') }], ['x'])[0].a.x, 120);
 });
-test('U61 quiz : votes par réponse, questions maudites dès trois joueurs et seulement celles déjà jouées', () => {
+test('U62 quiz : votes par réponse, questions maudites dès trois joueurs et seulement celles déjà jouées', () => {
   const D = [{ id: 'a', a: { x: 120, y: 1, z: 1 } }, { id: 'b', a: { x: 2, y: 2 } }, { id: 'c', a: { x: 100, z: 130 } }, { id: 'parti', a: { x: 1 } }], ids = ['a', 'b', 'c'];
   assert.deepEqual(plain(C.quizVotes(D, ids, 'x')), [2, 0, 1]);
   assert.deepEqual(plain(C.quizHard(D, ids, 'a', 5)), ['y', 'z', 'x']);
@@ -425,11 +434,11 @@ test('U61 quiz : votes par réponse, questions maudites dès trois joueurs et se
   assert.deepEqual(plain(C.quizHard(D, ids, 'a', 1)), ['y']);
   assert.deepEqual(plain(C.quizHard(D, ['a', 'b'], 'a', 5)), []); assert.deepEqual(plain(C.quizHard(D, ids, 'zoe', 5)), []);
 });
-test('U62 mode démo : fusion comme Firestore, les objets se complètent, le reste est remplacé', () => {
+test('U63 mode démo : fusion comme Firestore, les objets se complètent, le reste est remplacé', () => {
   assert.deepEqual(plain(C.mergeDeep({ a: { x: 1 }, l: [1, 2], n: 1 }, { a: { y: 2 }, l: [3], n: null })), { a: { x: 1, y: 2 }, l: [3], n: null });
   assert.deepEqual(plain(C.mergeDeep(undefined, { a: { y: 2 } })), { a: { y: 2 } });
 });
-test('U63 séries du mouillage : quatre séries de cinq questions complètes, identifiants uniques, ni HTML ni tableaux imbriqués', () => {
+test('U64 séries du mouillage : quatre séries de cinq questions complètes, identifiants uniques, ni HTML ni tableaux imbriqués', () => {
   const box = {}; vm.createContext(box);
   vm.runInContext(['securite.js', 'brevet.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join(';') + ';globalThis.M=QUIZ_MOUILLAGE;globalThis.R=BREV_RUBRIQUES;globalThis.S=SEC_QUIZ', box);
   const M = plain(box.M); assert.equal(M.length, 4);
