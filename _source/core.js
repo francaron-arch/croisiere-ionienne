@@ -43,6 +43,10 @@ function fsProblem(v,inArr){
   if(Array.isArray(v)){if(inArr)return"tableau dans un tableau";for(const x of v){const e=fsProblem(x,true);if(e)return e}return""}
   if(v&&typeof v==="object")for(const k in v){const e=fsProblem(v[k],false);if(e)return e}
   return""}
+/* Fusion comme Firestore (set avec merge) : les objets simples se complètent, le reste (tableau,
+   nombre, null) est remplacé. Sert au mode démo, qui doit se comporter comme la vraie base. */
+function mergeDeep(o,v){const map=x=>!!x&&typeof x==="object"&&!Array.isArray(x),r={...(map(o)?o:{})};
+  for(const k in v)r[k]=map(v[k])&&Object.keys(v[k]).length?mergeDeep(r[k],v[k]):v[k];return r}
 /* Journée telle qu'on l'enregistre : les horaires [[heure, quoi]] de l'appli deviennent horaires:[{h,x}].
    Nom de champ nouveau exprès : un téléphone resté sur une ancienne version l'ignore et garde le
    déroulé d'origine, au lieu d'en afficher un vide. */
@@ -137,11 +141,30 @@ function nightRisk(h,date,sect){const next=new Date(Date.parse(date+"T12:00:00Z"
 function parseInvite(v){const get=n=>{const m=String(v||"").match(new RegExp("[#&]"+n+"=([a-z0-9_-]+)","i"));return m?m[1].replace(/[-_]+$/,""):""};
   const k=get("k");return k?{k,s:get("s")}:null}
 
-/* ---------- compteur d'équipage du Brevet du mousse ----------
-   Les badges de tous les inscrits, additionnés, sur ce que l'équipage peut gagner en tout. Pas
-   de rang ni de comparaison entre personnes. */
-function crewTally(crew,ids){const M=(crew||[]).filter(m=>m&&m.name);
-  return{won:M.reduce((n,m)=>n+ids.filter(i=>(m.badges||[]).includes(i)).length,0),all:M.length*ids.length}}
+/* ---------- grand quiz de l'équipage (v1.28) ----------
+   Un document par équipier : a = { <série>_<question> : nombre }, premier essai seulement.
+   100 à 150 : bonne réponse et ses points ; 1 ou 2 : le leurre choisi (faux1, faux2). Score, place
+   et choix de l'équipage se déduisent toujours de ces nombres : rien d'autre n'est enregistré. */
+const QZ_MS=20000,qzPt=n=>n>=100?n:0;
+/* keys : questions connues de cette version ; toute autre clé est ignorée. */
+function cleanQuiz(l,keys){const K=new Set(keys);
+  return okDocs(l).map(d=>{const a={},s=okVotes(d.a);
+    for(const k in s)if(K.has(k)&&Number.isInteger(s[k])&&(s[k]===1||s[k]===2||(s[k]>=100&&s[k]<=150)))a[k]=s[k];
+    return{id:d.id,a}})}
+/* Points d'une bonne réponse selon le temps mis : 150 tout de suite, 100 au bout de 20 s ou plus.
+   Une horloge remise en arrière ne donne pas plus que le maximum. */
+function quizPts(ms){return 100+Math.round(50*(1-Math.min(QZ_MS,Math.max(0,+ms||0))/QZ_MS))}
+/* Classement des équipiers qui ont marqué. À égalité, même place (1, 2, 2, 4). */
+function quizBoard(docs,ids){const L=docs.filter(d=>ids.includes(d.id)).map(d=>({id:d.id,pts:Object.values(d.a).reduce((s,n)=>s+qzPt(n),0)})).filter(x=>x.pts>0)
+    .sort((x,y)=>y.pts-x.pts||(x.id<y.id?-1:1));
+  L.forEach((x,i)=>x.rank=i&&L[i-1].pts===x.pts?L[i-1].rank:i+1);return L}
+/* Combien d'équipiers ont choisi chaque réponse : [bonne, faux1, faux2]. */
+function quizVotes(docs,ids,key){const v=[0,0,0];docs.forEach(d=>{const n=d.a[key];if(n&&ids.includes(d.id))v[n>=100?0:n]++});return v}
+/* « Questions maudites » : les plus ratées, dès que trois personnes ont joué. Seulement celles que
+   « me » a déjà passées, pour ne pas lui donner la réponse avant son essai qui compte. */
+function quizHard(docs,ids,me,max){const D=docs.filter(d=>ids.includes(d.id)&&Object.keys(d.a).length),m=D.find(d=>d.id===me);if(D.length<3||!m)return[];
+  return Object.keys(m.a).map(k=>{const v=quizVotes(D,ids,k),bad=v[1]+v[2];return{k,bad,part:bad/(bad+v[0])}}).filter(x=>x.bad)
+    .sort((x,y)=>y.part-x.part||y.bad-x.bad||(x.k<y.k?-1:1)).slice(0,max).map(x=>x.k)}
 
 /* ---------- carnet de bord ----------
    carnet : ce qui est publié (skipper seul). carnetp : les propositions de l'équipage. */
@@ -276,6 +299,9 @@ function sortByDist(list,here,max){const vu=new Set();
 
 /* Court descriptif d'un lieu à partir des champs libres d'OpenStreetMap (extratags) : texte,
    cuisine connue, horaires. Rien d'inventé : sans ces champs, rend "". */
+/* genre tapé en français → le mot qu'OpenStreetMap comprend ; sinon le mot tel quel. */
+const GENRES={boulangerie:"bakery",patisserie:"pastry",supermarche:"supermarket",epicerie:"convenience",courses:"supermarket",pharmacie:"pharmacy",medecin:"doctors",distributeur:"atm",banque:"bank",essence:"fuel",carburant:"fuel",glacier:"ice cream",glaces:"ice cream",glace:"ice cream",plongee:"dive centre",kayak:"boat rental",bateau:"boat rental",marche:"marketplace",boucherie:"butcher",poissonnerie:"seafood",laverie:"laundry",toilettes:"toilets",eau:"drinking water",douches:"shower",taxi:"taxi",creperie:"crepe",eglise:"church",monastere:"monastery",musee:"museum",port:"marina"};
+function genreTerm(t){const k=String(t||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");return Object.prototype.hasOwnProperty.call(GENRES,k)?GENRES[k]:String(t||"").trim()}
 const CUISINE={greek:"cuisine grecque",seafood:"fruits de mer",fish:"poisson",pizza:"pizzas",italian:"cuisine italienne",mediterranean:"cuisine méditerranéenne",regional:"cuisine locale",coffee_shop:"café"};
 function osmNote(x){x=x||{};const c=String(x.cuisine||"").split(";").map(k=>CUISINE[k.trim()]).filter(Boolean).join(", ");
   return[x["description:fr"]||x.description,c,x.opening_hours?"horaires : "+x.opening_hours:""].filter(Boolean).join(" · ").slice(0,200)}

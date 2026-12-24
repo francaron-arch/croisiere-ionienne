@@ -66,6 +66,10 @@ await denied(setDoc(neuf.d('news/n4'), { t: 'x', at: 4 }), 'annonce par un équi
 // carnet de bord : proposer oui, publier non ; le skipper publie et retire. 👍 : ouvert à l'équipage
 await setDoc(neuf.d('carnetp/p1'), { day: 'dim', text: 'proposé', at: 1 });
 await setDoc(neuf.d('envies/' + neuf.uid), { s: ['kioni'] });
+// grand quiz (v1.28) : ouvert à l'équipage ; chaque réponse complète les précédentes au lieu de les remplacer
+await setDoc(neuf.d('quiz/lea'), { a: { chaine_nuit: 140 } }, { merge: true });
+await setDoc(neuf.d('quiz/lea'), { a: { chaine_plat: 1 } }, { merge: true });
+assert.deepEqual((await getDoc(neuf.d('quiz/lea'))).data().a, { chaine_nuit: 140, chaine_plat: 1 });
 await denied(setDoc(neuf.d('carnet/c1'), { day: 'dim', text: 'x', at: 1 }), 'carnet publié par un équipier');
 await setDoc(sk.d('carnet/c1'), { day: 'dim', text: 'ok', at: 1 });
 assert.equal((await getDoc(neuf.d('carnet/c1'))).data().text, 'ok');

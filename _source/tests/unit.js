@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,quizBoard,quizVotes,quizHard,mergeDeep,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -273,7 +273,7 @@ test('U37 contenu sécurité : identifiants uniques, ni HTML ni tableaux imbriqu
 /* ---------- données d'essai de la recette (demo.js) ---------- */
 test('U39 données d\'essai : identifiants « demo- », acceptées par les filtres, aucune escale perdue', () => {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'demo.js'), 'utf8') + ';globalThis.demoData=demoData', box);
-  const img = 'data:image/jpeg;base64,AAAA', d = plain(C.demoData(1e12, [img]));
+  const img = 'data:image/jpeg;base64,AAAA', d = plain(C.demoData(1e12, [img], ['q1', 'q2']));
   for (const c in d) for (const id in d[c]) assert.ok(id.startsWith('demo-') && C.okId(id), c + '/' + id);
   const list = c => Object.entries(d[c]).map(([id, v]) => ({ id, ...v }));
   const ideas = C.cleanIdeas(list('ideas'));
@@ -281,6 +281,7 @@ test('U39 données d\'essai : identifiants « demo- », acceptées par les filtr
   assert.equal(C.cleanCarnet(list('carnet')).length, list('carnet').length);
   assert.equal(C.cleanCarnet(list('carnetp')).length, list('carnetp').length);
   assert.equal(C.cleanEnvies(list('envies')).length, 8);
+  assert.deepEqual(plain(C.cleanQuiz(list('quiz'), ['q1', 'q2'])), list('quiz')); assert.equal(list('quiz').length, 6);
   for (const c in d) for (const v of Object.values(d[c])) assert.equal(C.fsProblem(v) || '', '', c);
 });
 
@@ -383,8 +384,12 @@ test('U54 lien collé : clé avec tiret gardée entière, code skipper à part',
   assert.deepEqual(plain(C.parseInvite('https://x/#k=abc.')), { k: 'abc', s: '' });
   assert.equal(C.parseInvite('rien'), null);
 });
-test('U55 compteur d\'équipage : badges additionnés, inconnus et fiches sans prénom ignorés', () => {
-  assert.deepEqual(plain(C.crewTally([{ name: 'A', badges: ['x', 'y', 'zz', 'x'] }, { name: 'B' }, { badges: ['x'] }], ['x', 'y'])), { won: 2, all: 4 });
+/* remplace le compteur de badges (retiré en 1.28) : même identifiant, même place dans l'appli */
+test('U55 classement du quiz : points additionnés, égalités à la même place, zéro point et hors équipage ignorés', () => {
+  const D = [{ id: 'a', a: { x: 120, y: 1 } }, { id: 'b', a: { x: 150, y: 100 } }, { id: 'c', a: { x: 120 } }, { id: 'd', a: { x: 110 } }, { id: 'e', a: { x: 2 } }, { id: 'parti', a: { x: 150 } }];
+  const L = plain(C.quizBoard(D, ['a', 'b', 'c', 'd', 'e']));
+  assert.deepEqual(L.map(x => [x.id, x.pts, x.rank]), [['b', 250, 1], ['a', 120, 2], ['c', 120, 2], ['d', 110, 4]]);
+  assert.deepEqual(plain(C.quizBoard([], ['a'])), []);
 });
 test('U56 correction en attente : terminée, ou perdue si publiée sans elle', () => {
   const j = { a: { text: 'n', k: ['text'] }, b: { text: 'n', k: ['text'] }, c: { text: 'n', k: ['text'] }, d: { text: 'n', k: ['text'] } };
@@ -401,4 +406,46 @@ test('U58 descriptif d’un lieu OpenStreetMap : champs libres connus seulement,
   assert.equal(C.osmNote({ description: 'En', 'description:fr': 'Au bord de l’eau' }), 'Au bord de l’eau');
   assert.equal(C.osmNote(undefined), '');
   assert.equal(C.osmNote({ description: 'x'.repeat(500) }).length, 200);
+});
+
+test('U59 genre tapé à la main : mot français connu traduit, sinon gardé tel quel', () => {
+  assert.equal(C.genreTerm(' Boulangerie '), 'bakery');
+  assert.equal(C.genreTerm('Plongée'), 'dive centre');
+  assert.equal(C.genreTerm('glaces'), 'ice cream');
+  assert.equal(C.genreTerm('Souvlaki'), 'Souvlaki');
+  assert.equal(C.genreTerm('constructor'), 'constructor');
+  assert.equal(C.genreTerm(undefined), '');
+});
+
+/* ---------- grand quiz (v1.28) ---------- */
+test('U60 quiz : 150 points tout de suite, 100 à 20 s et après, horloge déréglée sans effet', () => {
+  assert.deepEqual([0, 10000, 20000, 9e9, -5000, NaN].map(C.quizPts), [150, 125, 100, 100, 150, 150]);
+});
+test('U61 quiz reçu : questions connues et nombres permis seulement', () => {
+  const l = plain(C.cleanQuiz([{ id: 'lea', a: { x: 150, y: 1, z: 2, w: 100, inconnue: 120 }, pirate: 1 }, { id: 'paul', a: { x: 151, y: 0, z: 99.5, w: '<b>' } }, { id: 'c', a: [120] }, { id: 'd' }, { id: '<x>', a: { x: 120 } }], ['x', 'y', 'z', 'w']));
+  assert.deepEqual(l, [{ id: 'lea', a: { x: 150, y: 1, z: 2, w: 100 } }, { id: 'paul', a: {} }, { id: 'c', a: {} }, { id: 'd', a: {} }]);
+  assert.equal(C.cleanQuiz([{ id: 'a', a: JSON.parse('{"__proto__":150,"x":120}') }], ['x'])[0].a.x, 120);
+});
+test('U62 quiz : votes par réponse, questions maudites dès trois joueurs et seulement celles déjà jouées', () => {
+  const D = [{ id: 'a', a: { x: 120, y: 1, z: 1 } }, { id: 'b', a: { x: 2, y: 2 } }, { id: 'c', a: { x: 100, z: 130 } }, { id: 'parti', a: { x: 1 } }], ids = ['a', 'b', 'c'];
+  assert.deepEqual(plain(C.quizVotes(D, ids, 'x')), [2, 0, 1]);
+  assert.deepEqual(plain(C.quizHard(D, ids, 'a', 5)), ['y', 'z', 'x']);
+  assert.deepEqual(plain(C.quizHard(D, ids, 'c', 5)), ['z', 'x'], 'y pas encore jouée par c');
+  assert.deepEqual(plain(C.quizHard(D, ids, 'a', 1)), ['y']);
+  assert.deepEqual(plain(C.quizHard(D, ['a', 'b'], 'a', 5)), []); assert.deepEqual(plain(C.quizHard(D, ids, 'zoe', 5)), []);
+});
+test('U63 mode démo : fusion comme Firestore, les objets se complètent, le reste est remplacé', () => {
+  assert.deepEqual(plain(C.mergeDeep({ a: { x: 1 }, l: [1, 2], n: 1 }, { a: { y: 2 }, l: [3], n: null })), { a: { x: 1, y: 2 }, l: [3], n: null });
+  assert.deepEqual(plain(C.mergeDeep(undefined, { a: { y: 2 } })), { a: { y: 2 } });
+});
+test('U64 séries du mouillage : quatre séries de cinq questions complètes, identifiants uniques, ni HTML ni tableaux imbriqués', () => {
+  const box = {}; vm.createContext(box);
+  vm.runInContext(['securite.js', 'brevet.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join(';') + ';globalThis.M=QUIZ_MOUILLAGE;globalThis.R=BREV_RUBRIQUES;globalThis.S=SEC_QUIZ', box);
+  const M = plain(box.M); assert.equal(M.length, 4);
+  for (const r of M) { assert.ok(r.nom && r.icone && r.intro && r.quiz.length === 5 && !r.id.includes('_'), r.id);
+    for (const q of r.quiz) assert.ok(q.q && q.pourquoi && new Set([q.bon, q.faux1, q.faux2]).size === 3, q.id); }
+  assert.ok(M.find(r => r.id === 'relever').fiches[0].etapes.length === 6);
+  assert.ok(!C.fsProblem({ M }) && !/<[a-z\/]/i.test(JSON.stringify(M)));
+  const keys = [...M, ...plain(box.R), { id: 'quiz', quiz: plain(box.S) }].flatMap(r => r.quiz.map(q => r.id + '_' + q.id));
+  assert.equal(new Set(keys).size, keys.length); assert.ok(keys.every(C.okId)); assert.equal(keys.length, 54);
 });
