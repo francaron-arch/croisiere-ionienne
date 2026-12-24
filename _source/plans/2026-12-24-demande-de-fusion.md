@@ -23,4 +23,4 @@ Une seule porte vers le code de référence, tenue par GitHub et non par la bonn
 - Essai réel : ce changement entre lui-même par la première demande de fusion.
 
 ## Bilan (après le push)
-À compléter.
+Demande n° 1. Première relecture par testeur et securite : KO tous les deux, pour le même défaut (au 2e envoi, un test retiré au 1er devenait invisible) ; securite a vu aussi qu'un vert de recette aurait pu ouvrir `main`. Corrigés, puis revérifiés par les deux : OK. À retenir : un contrôle de chaîne se teste aussi au deuxième envoi.
