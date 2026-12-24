@@ -20,7 +20,7 @@ function demoData(now,photos){
   const ph=i=>photos.length?photos[i%photos.length]:"",H=36e5,id=(c,i)=>DEMO+c+i;
   const names=["Alice","Bastien","Chloé","Diego","Elsa","Farid","Gaëlle","Hugo"],m=i=>id("m",i%names.length);
   const out={crew:{},ideas:{},envies:{},polls:{},bring:{},shop:{},exp:{},docs:{},news:{},carnet:{},carnetp:{}};
-  names.forEach((n,i)=>out.crew[m(i)]={name:n+" (essai)",uids:[],at:now-(20-i)*H});
+  names.forEach((n,i)=>out.crew[m(i)]={name:n+" (essai)",uids:[],at:now-(20-i)*H,...(i<3?{badges:["quiz","ordre","epeler","vocab","noeuds"].slice(0,5-2*i)}:{})});
   const votes=l=>Object.fromEntries(l.map(i=>[m(i),true]));
   /* 3 escales proposées (nuit, port, bain) et 3 simples idées */
   [["Mouillage d'essai à Vliho","mouillage","nuit","dim",38.672,20.706,[0,1,2,3,4],[5]],

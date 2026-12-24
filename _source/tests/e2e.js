@@ -999,7 +999,7 @@ T('I8', 'Brevet du mousse : trois épreuves, erreur sans blocage, badges gardés
   await p.evaluate(() => localStorage.setItem('ion27:brevet', '["quiz"]'));
   await p.$eval('#goCrew', e => e.click()); await sleep(600);
   await p.$eval('#crT [data-cg="groupe"]', e => e.click()); await p.$eval('#crT [data-ct="crew"]', e => e.click()); await sleep(300);
-  ok(/1 sur 3/.test(await txt(p, '#crB [data-jeu="1"]')), 'badge déjà gagné perdu');
+  ok(/1 sur 9/.test(await txt(p, '#crB [data-jeu="1"]')), 'badge déjà gagné perdu');
   await p.$eval('#crB [data-jeu="1"]', e => e.click()); await sleep(300);
   for (const id of ['quiz', 'ordre', 'epeler']) {
     await p.$eval('#crB [data-play="' + id + '"]', e => e.click()); await sleep(200);
@@ -1013,11 +1013,38 @@ T('I8', 'Brevet du mousse : trois épreuves, erreur sans blocage, badges gardés
     ok(/Épreuve réussie/.test(await txt(p, '#crB')), id + ' non terminée');
     p.note = (p.note || '') + id + ' : ' + fautes + ' erreur(s) essayée(s). ';
   }
-  ok(/Mousse paré/.test(await txt(p, '#crB')), 'brevet');
+  ok(!/Mousse paré/.test(await txt(p, '#crB')), 'trois badges sur neuf ne suffisent pas');
   await shot(p, 'I8-brevet');
   await p.reload({ waitUntil: 'load' }); await sleep(1500);
   ok((await p.evaluate(() => JSON.parse(localStorage.getItem('ion27:brevet')))).length === 3, 'badges perdus');
-  ok(!(await DB(p)).boat, 'le jeu ne doit rien écrire');
+  const db = await DB(p);
+  ok(db.crew.lea.badges.length === 3, 'badges absents de la fiche de Léa');
+  ok(!db.boat, 'le jeu ne doit pas toucher au bateau');
+  return p;
+});
+T('I9', 'Brevet : rubrique à lire puis badge, visible par tous à côté du prénom', async () => {
+  const crew = JSON.parse(JSON.stringify(CREW));
+  const autre = Object.keys(crew).find(k => k !== 'lea'); crew[autre].badges = ['noeuds', '<b>'];
+  const p = await page(); await open(p, { me: 'lea', db: { crew } }); await enter(p);
+  await p.$eval('#goCrew', e => e.click()); await sleep(600);
+  await p.$eval('#crT [data-cg="groupe"]', e => e.click()); await p.$eval('#crT [data-ct="crew"]', e => e.click()); await sleep(300);
+  ok(/1 sur 9/.test(await txt(p, '#crB .bdg')), 'badge d\'un autre équipier invisible');
+  await p.$eval('#crB [data-jeu="1"]', e => e.click()); await sleep(300);
+  await p.$eval('#crB [data-rub="vocab"]', e => e.click()); await sleep(200);
+  ok((await p.$$('#crB details.sfic')).length >= 4, 'fiches absentes');
+  await p.$eval('#crB [data-play="vocab"]', e => e.click()); await sleep(200);
+  for (let n = 0; n < 60 && await p.$('#crB .schoix'); n++) {
+    const avant = await txt(p, '#crB');
+    for (const k of await p.$$eval('#crB .schoix', l => l.map(b => b.dataset.k))) {
+      await p.$eval('#crB .schoix[data-k="' + k + '"]', e => e.click()); await sleep(40);
+      const apres = await txt(p, '#crB'); if (apres !== avant && !/Pas tout à fait/.test(apres)) break;
+    }
+  }
+  ok(/Épreuve réussie/.test(await txt(p, '#crB')), 'rubrique non terminée');
+  ok((await DB(p)).crew.lea.badges.join() === 'vocab', 'badge non écrit sur la fiche');
+  await p.$eval('#crB [data-jeu="0"]', e => e.click()); await sleep(300);
+  ok((await p.$$('#crB .bdg')).length === 2, 'les deux équipiers devraient montrer leurs badges');
+  await shot(p, 'I9-badges');
   return p;
 });
 T('E20', 'Bouton Propositions coupé : une idée qu\'on vient d\'ajouter disparaît aussi de la carte', async () => {

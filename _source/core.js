@@ -285,3 +285,15 @@ function spellOut(word,alphabet){const A=alphabet.split(" ");
   return Array.from(String(word).normalize("NFD").toUpperCase()).map(ch=>/[A-Z]/.test(ch)?A[ch.charCodeAt(0)-65]:/\d/.test(ch)?ch:"").filter(Boolean)}
 /* Mélange sans modifier l'original ; « rnd » est passé en paramètre pour les tests. */
 function shuffled(a,rnd){const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.floor((rnd||Math.random)()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r}
+
+/* ---------- badges du Brevet du mousse ----------
+   Ils sont écrits sur la fiche d'équipage (dossier ouvert à l'équipage) : on filtre ce qui en
+   revient. cleanCrew ne garde que des identifiants simples, sans doublon. */
+function cleanCrew(l){return okDocs(l).map(d=>d.badges===undefined?d:{...d,badges:Array.from(new Set((Array.isArray(d.badges)?d.badges:[]).filter(okId))).slice(0,30)})}
+/* local : badges gardés sur le téléphone ; owner : à qui ils sont ; me : le membre choisi sur ce
+   téléphone (null s'il n'est pas dans l'équipage) ; doc : badges de sa fiche.
+   Rend ses badges (mine), s'il faut les écrire sur sa fiche (push) et le propriétaire à noter. */
+function badgeState(local,owner,me,doc){const d=Array.isArray(doc)?doc:[];
+  if(!me)return{mine:local,push:false,owner:owner||null};
+  const loc=!owner||owner===me?local:[],mine=Array.from(new Set([...d,...loc]));
+  return{mine,push:mine.some(x=>!d.includes(x)),owner:loc.length?me:owner||null}}

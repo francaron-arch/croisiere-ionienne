@@ -153,7 +153,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
   fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedCrew();schedPub()});
   fix("days",l=>{DAYO=cleanDays(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
-  ["crew","bring","shop","polls","exp","ideas","docs","news","conf","envies","carnet","carnetp","boat"].forEach(c=>fix(c,l=>{l=c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):okDocs(l);if(c==="crew"){schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
+  ["crew","bring","shop","polls","exp","ideas","docs","news","conf","envies","carnet","carnetp","boat"].forEach(c=>fix(c,l=>{l=c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):c==="crew"?cleanCrew(l):okDocs(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   skInit();
   renderCrew();updDot()}
@@ -261,7 +261,7 @@ function setMe(id,name){ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(
    à la suite ne tenaient pas sur un téléphone. CT reste la rubrique affichée. */
 let CT=null;
 /* Sécurité : rubrique affichée et partie en cours. JEU : le Brevet du mousse est ouvert dans la rubrique Équipage. */
-const SEC={tab:"reflex",game:null};
+const SEC={tab:"reflex",game:null,rub:""};
 let JEU=false;
 const GROUPS={idees:["Idées",["ideas","polls"]],listes:["Listes",["bring","shop"]],groupe:["Groupe",["crew","exp","docs"]],carnet:["Carnet",["carnet"]]};
 const LASTSUB={};
@@ -289,7 +289,9 @@ function renderCrew(){
   else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
   else{try{h=({ideas:tIdeas,bring:tBring,shop:tShop,polls:tPolls,exp:tExp,docs:tDocs,crew:tCrew,carnet:tCarnet})[CT]()}catch(err){console.error("onglet "+CT,err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
   if(!h)console.warn("onglet vide",CT,"TK:"+!!TK,"ST:"+!!ST,"mode:"+SYNC.mode);
+  const open=[...$("crB").querySelectorAll("details.sfic[open]")].map(d=>d.dataset.f);
   $("crB").innerHTML=h;
+  open.forEach(id=>{const d=$("crB").querySelector('details[data-f="'+id+'"]');if(d)d.open=true});
   if(keep){const el=$("crB").querySelector((keep.f?'form[data-f="'+keep.f+'"] ':'')+'[name="'+keep.n+'"]');if(el){el.value=keep.v;el.focus({preventScroll:true})}}
   updDot()}
 function noTrip(){return'<h2>Rejoindre l\'équipage</h2><p>Pour partager les listes, les votes et la caisse, ouvre le lien d\'invitation envoyé par le skipper. Tu peux aussi le coller ici :</p><form class="addf" id="joinF"><input name="l" placeholder="https://…#k=…" autocomplete="off"><button class="btn">Rejoindre</button></form><p class="hint2">Le programme, la carte et les fiches marchent sans invitation.</p>'+installHelp()}
@@ -325,12 +327,15 @@ function installHelp(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),s
   if(standalone)return'<h3>Appli installée ✓</h3><p class="hint2">Elle s\'ouvre depuis ton écran d\'accueil et marche sans réseau.</p>';
   return'<h3>Installer l\'appli</h3><button class="btn" data-a="install">📲 Installer sur ce téléphone</button>'+'<p class="hint2">Ouvre-la une fois avec du réseau avant de partir : ensuite tout marche hors ligne.</p>'}
 /* Carte « Brevet du mousse » ; les badges restent sous la même clé qu'avant (ion27:brevet). */
-const jeuCard=()=>'<button class="sgame" data-jeu="1"><span>🎖️</span><b>Brevet du mousse</b><i>'+BREVETS.filter(b=>secBadges().includes(b.id)).length+' sur '+BREVETS.length+'</i></button>';
+const jeuCard=()=>'<button class="sgame" data-jeu="1"><span>🎖️</span><b>Brevet du mousse</b><i>'+earned(myBadges().mine).length+' sur '+BREVETS.length+'</i></button>';
+/* Badges d'un membre, à côté de son prénom. Aucun classement : la liste reste alphabétique. */
+function crewBadges(m){const l=earned(m.badges);if(!l.length)return'';
+  return'<span class="bdg">'+l.map(b=>'<i role="img" aria-label="'+esc(b.nom)+'" title="'+esc(b.nom)+'">'+b.icone+'</i>').join("")+' '+(l.length===BREVETS.length?'Mousse paré':l.length+' sur '+BREVETS.length)+'</span>'}
 function tCrew(){if(JEU)return'<button class="btn s sm" data-jeu="0">← L\'équipage</button><h2>Brevet du mousse</h2>'+secJeu();
   const ms=members();
   let h='<h2>L\'équipage</h2>'+syncLine()+jeuCard();
   h+='<div class="lst" style="margin-bottom:10px">'+(ME&&DATA.crew.some(m=>m.id===ME)?'<li><div class="tx"><b>Tu es '+esc(mName(ME))+'</b><span>Sur cet appareil</span></div><button class="btn s sm" data-a="who">Changer</button></li>':'<li><div class="tx"><b>Tu n\'as pas encore choisi ton prénom</b></div><button class="btn sm" data-a="who">Choisir</button></li>')+'</div>';
-  h+=ms.length?'<ul class="lst">'+ms.map(m=>'<li><span class="av" style="background:'+mCol(m.id)+';width:30px;height:30px;font-size:14px;border-radius:15px">'+esc(m.name.slice(0,1).toUpperCase())+'</span><div class="tx"><b>'+esc(m.name)+(m.sk?' · skipper':'')+'</b></div>'+(ISSK&&m.id!==ME?'<button class="x" data-a="delM" data-id="'+esc(m.id)+'" aria-label="Retirer">✕</button>':'')+'</li>').join("")+'</ul>':'<div class="empty">Personne pour l\'instant.</div>';
+  h+=ms.length?'<ul class="lst">'+ms.map(m=>'<li><span class="av" style="background:'+mCol(m.id)+';width:30px;height:30px;font-size:14px;border-radius:15px">'+esc(m.name.slice(0,1).toUpperCase())+'</span><div class="tx"><b>'+esc(m.name)+(m.sk?' · skipper':'')+'</b>'+crewBadges(m)+'</div>'+(ISSK&&m.id!==ME?'<button class="x" data-a="delM" data-id="'+esc(m.id)+'" aria-label="Retirer">✕</button>':'')+'</li>').join("")+'</ul>':'<div class="empty">Personne pour l\'instant.</div>';
   h+='<h3>Inviter</h3><p class="hint2">Envoie ce lien aux mousses (WhatsApp, SMS…). Il donne accès aux listes, aux votes et à la caisse : ne le publie pas.</p><button class="btn" data-a="share">Partager le lien d\'invitation</button>';
   h+=skBlock();
   return h+installHelp()+'<p class="hint2" style="margin-top:18px"><button class="btn s sm" data-dbg>🐞 Journal technique</button></p><p class="hint2">Version '+(window.APPV||'?')+' · '+esc(SYNC.mode||'–')+(UID?' · '+UID.slice(0,6):'')+'</p>'}
@@ -1122,7 +1127,17 @@ $("urgP").addEventListener("click",e=>{if(e.target.closest("[data-open-sec]"))se
    par le jeu. La fiche du bateau est saisie par le skipper (collection « boat », règles
    Firestore) et remplit les exemples de messages ; elle n'est pas publiée aux visiteurs. */
 const secBadges=()=>{try{const v=JSON.parse(LS.get("ion27:brevet"));return Array.isArray(v)?v.filter(x=>typeof x==="string"):[]}catch(_){return[]}};
-const BREVETS=[{id:"quiz",nom:"Quiz du bord",icone:"❓"},{id:"ordre",nom:"Dans le bon ordre",icone:"🔢"},{id:"epeler",nom:"Alphabet radio",icone:"🔤"}];
+const BREVETS=[{id:"quiz",nom:"Quiz du bord",icone:"❓"},{id:"ordre",nom:"Dans le bon ordre",icone:"🔢"},{id:"epeler",nom:"Alphabet radio",icone:"🔤"},...BREV_RUBRIQUES];
+const rubOf=id=>BREV_RUBRIQUES.find(r=>r.id===id);
+const earned=ids=>BREVETS.filter(b=>(ids||[]).includes(b.id));
+/* Les badges appartiennent à une personne : ils sont notés sur sa fiche d'équipage, donc vus par
+   tous. Le téléphone en garde une copie (ion27:brevet) avec son propriétaire (ion27:brevetof),
+   pour qu'un téléphone prêté ne donne pas les badges de l'un à l'autre (voir badgeState). */
+const meCrew=()=>ME?DATA.crew.find(m=>m.id===ME):null;
+function myBadges(){const m=meCrew();return badgeState(secBadges(),LS.get("ion27:brevetof"),m?ME:null,m&&m.badges)}
+function syncBadges(){if(VIS||!ST)return;const b=myBadges();if(!b.push)return;LS.set("ion27:brevetof",b.owner);ST.upd("crew",ME,{badges:b.mine})}
+function winBadge(id){const m=meCrew(),of=LS.get("ion27:brevetof"),base=m&&of&&of!==ME?[]:secBadges();
+  LS.set("ion27:brevet",JSON.stringify([...new Set([...base,id])]));if(m)LS.set("ion27:brevetof",ME);syncBadges()}
 const sLi=a=>a.map(x=>'<li>'+esc(x)+'</li>').join("");
 const sSur=ok=>ok?'':' <em>à vérifier</em>';
 function secReflex(){return'<p class="note">Le briefing du skipper et la documentation du bateau passent avant l\'appli.</p>'+
@@ -1144,10 +1159,10 @@ function secBateau(){const v=boatValues(DATA.boat,BOAT_CHAMPS),G=[{id:"radio",ti
     '<div class="acts"><button class="btn">Enregistrer la fiche</button></div></form>';
   return'<p class="hint2">Remplie par le skipper à la base.</p>'+G.map(g=>'<h3>'+g.titre+'</h3><ul class="scan">'+BOAT_CHAMPS.filter(c=>c.groupe===g.id).map(c=>'<li data-ch="'+c.id+'"><b>'+esc(c.nom)+'</b><span>'+(v[c.id]?esc(v[c.id]):'<em>à relever</em>')+'</span></li>').join("")+'</ul>').join("")}
 
-/* Jeu « Brevet du mousse » : trois épreuves, un badge chacune, gardé sur ce téléphone seulement
-   (ni classement ni score visible des autres). Une erreur ne fait que proposer de réessayer. */
+/* Jeu « Brevet du mousse » : un badge par épreuve ou rubrique (contenu : securite.js et
+   brevet.js). Badges visibles par l'équipage, sans classement. Une erreur propose de réessayer. */
 function gameStart(id){const g={id,i:0,msg:""};
-  if(id==="quiz")g.items=shuffled(SEC_QUIZ).map(q=>({q,c:shuffled([q.bon,q.faux1,q.faux2])}));
+  if(id==="quiz"||rubOf(id))g.items=shuffled(id==="quiz"?SEC_QUIZ:rubOf(id).quiz).map(q=>({q,c:shuffled([q.bon,q.faux1,q.faux2])}));
   if(id==="ordre")g.items=SEC_ORDRES.map(o=>({o,c:shuffled(o.etapes.map((_,i)=>i)),fait:0}));
   if(id==="epeler"){const A=SEC_ALPHABET.split(" "),lettres=n=>spellOut(n,SEC_ALPHABET).filter(w=>A.includes(w));
     /* un nom sans lettre latine (grec…) ne s'épelle pas : on joue avec le nom d'origine */
@@ -1155,20 +1170,26 @@ function gameStart(id){const g={id,i:0,msg:""};
     g.items=lettres(nom).map(w=>({l:w[0],bon:w,c:shuffled([w,...shuffled(A.filter(x=>x!==w)).slice(0,2)])}));g.nom=nom}
   SEC.game=g;renderCrew()}
 function gameNext(){const g=SEC.game;g.i++;g.msg="";
-  if(g.i>=g.items.length){const b=new Set(secBadges());b.add(g.id);LS.set("ion27:brevet",JSON.stringify([...b]));g.fini=true}}
+  if(g.i>=g.items.length){g.fini=true;winBadge(g.id)}}
 function gamePick(k){const g=SEC.game;if(!g||g.fini)return;const it=g.items[g.i];
-  if(g.id==="quiz"){if(it.c[k]===it.q.bon){toast("Bien vu ! "+it.q.pourquoi,4000);gameNext()}else g.msg="Pas tout à fait. "+it.q.pourquoi}
+  if(g.id==="quiz"||rubOf(g.id)){if(it.c[k]===it.q.bon){toast("Bien vu ! "+it.q.pourquoi,4000);gameNext()}else g.msg="Pas tout à fait. "+it.q.pourquoi}
   else if(g.id==="epeler"){if(it.c[k]===it.bon)gameNext();else g.msg="Essaie encore."}
   else if(k===it.fait){it.fait++;g.msg="";if(it.fait===it.o.etapes.length)gameNext()}else g.msg="Pas encore : quelle étape vient avant ?";
   renderCrew()}
-function secJeu(){const g=SEC.game,done=secBadges();
+/* Une rubrique : les fiches à lire, puis le bouton qui lance les questions. */
+function secRub(r,ok){return'<button class="btn s sm" data-rub="">← Les épreuves</button><h3>'+r.icone+' '+esc(r.nom)+'</h3><p class="hint2">'+esc(r.intro)+'</p>'+
+  r.fiches.map(f=>'<details class="sfic" data-f="'+f.id+'"><summary>'+esc(f.t)+'</summary><p>'+esc(f.x)+sSur(f.sur!==false)+'</p></details>').join("")+
+  '<button class="btn" data-play="'+r.id+'">'+(ok?'Rejouer les questions':'Gagner le badge')+'</button>'}
+function secJeu(){const g=SEC.game,done=myBadges().mine;
+  if(!g&&rubOf(SEC.rub))return secRub(rubOf(SEC.rub),done.includes(SEC.rub));
   if(!g||g.fini){const all=BREVETS.every(b=>done.includes(b.id));
-    return(g&&g.fini?'<p class="note">Épreuve réussie !</p>':'')+(all?'<p class="sbrevet">🎖️ Mousse paré !</p>':'<p class="hint2">Trois épreuves, à refaire autant que tu veux. Tes badges restent sur ton téléphone.</p>')+
-    BREVETS.map(b=>'<button class="sgame'+(done.includes(b.id)?" ok":"")+'" data-play="'+b.id+'"><span>'+b.icone+'</span><b>'+esc(b.nom)+'</b><i>'+(done.includes(b.id)?"✓ réussi":"à jouer")+'</i></button>').join("")}
+    const carte=b=>'<button class="sgame'+(done.includes(b.id)?" ok":"")+'" '+(rubOf(b.id)?'data-rub':'data-play')+'="'+b.id+'"><span>'+b.icone+'</span><b>'+esc(b.nom)+'</b><i>'+(done.includes(b.id)?"✓ réussi":rubOf(b.id)?"à lire":"à jouer")+'</i></button>';
+    return(g&&g.fini?'<p class="note">Épreuve réussie !</p>':'')+(all?'<p class="sbrevet">🎖️ Mousse paré !</p>':'<p class="hint2">Un badge par rubrique, à refaire autant que tu veux. Tes badges se voient à côté de ton prénom dans l\'équipage, sans classement.</p>')+
+    '<h3>Apprendre</h3>'+BREVETS.filter(b=>rubOf(b.id)).map(carte).join("")+'<h3>Les épreuves du bord</h3>'+BREVETS.filter(b=>!rubOf(b.id)).map(carte).join("")}
   const it=g.items[g.i],head='<button class="btn s sm" data-quit>← Les épreuves</button><p class="hint2">Exercice, rien n\'est envoyé. '+(g.i+1)+' sur '+g.items.length+'</p>';
   const ch=(txt,k,off)=>'<button class="schoix" data-k="'+k+'"'+(off?' disabled':'')+'>'+esc(txt)+'</button>';
   let h="";
-  if(g.id==="quiz")h='<h3>'+esc(it.q.q)+'</h3>'+it.c.map((x,k)=>ch(x,k)).join("");
+  if(g.id==="quiz"||rubOf(g.id))h='<h3>'+esc(it.q.q)+'</h3>'+it.c.map((x,k)=>ch(x,k)).join("");
   else if(g.id==="epeler")h='<h3>Épelle « '+esc(g.nom)+' » : la lettre <span class="slettre">'+it.l+'</span></h3>'+it.c.map((x,k)=>ch(x,k)).join("");
   else h='<h3>'+esc(it.o.titre)+' : touche les étapes dans l\'ordre</h3>'+it.c.map(k=>ch((k<it.fait?(k+1)+". ":"")+it.o.etapes[k],k,k<it.fait)).join("");
   return head+h+(g.msg?'<p class="note" role="status">'+esc(g.msg)+'</p>':'')}
@@ -1184,7 +1205,8 @@ function renderSec(sync){const P=$("secP");if(!P)return;
 $("secP").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.sec){SEC.tab=d.sec;renderSec()}});
 $("crB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-  if("jeu" in d){JEU=d.jeu==="1";SEC.game=null;renderCrew();$("crewP").scrollTop=0}
+  if("jeu" in d){JEU=d.jeu==="1";SEC.game=null;SEC.rub="";renderCrew();$("crewP").scrollTop=0}
+  else if("rub" in d){SEC.rub=d.rub;SEC.game=null;renderCrew();$("crewP").scrollTop=0}
   else if(d.play)gameStart(d.play);
   else if("quit" in d){SEC.game=null;renderCrew()}
   else if("k" in d)gamePick(+d.k)});

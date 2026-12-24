@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,cnPatch,expFor,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,cnPatch,expFor,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -378,4 +378,30 @@ test('U38 Escale supprimée : idée à retenir de nouveau, ancienne nuit rétabl
   assert.deepEqual(back([['b', 'm', 'n']], 'n', { ...T, m: 'nuit' }), []); // il reste une nuit
   assert.deepEqual(back([['n', 'b']], 'n'), ['b']);            // ordre changé à la main
   assert.deepEqual(plain(C.nightsBack([['a']], 'n', x => T[x], was, ['a', 'b'])), ['b']); // retirée avant d'être supprimée
+});
+
+/* ---------- Brevet du mousse ---------- */
+test('U48 badges : fiche d\'équipage filtrée (identifiants simples, sans doublon)', () => {
+  const l = plain(C.cleanCrew([{ id: 'a', name: 'A', badges: ['quiz', 'quiz', '<img>', 4, null, 'noeuds'] }, { id: 'b', name: 'B', badges: 'quiz' }, { id: 'c', name: 'C' }, { id: '<x>' }]));
+  assert.deepEqual(l.map(m => m.badges), [['quiz', 'noeuds'], [], undefined]);
+});
+test('U49 badges : ils suivent la personne, pas le téléphone', () => {
+  const s = (...a) => plain(C.badgeState(...a));
+  assert.deepEqual(s(['quiz'], null, null, undefined), { mine: ['quiz'], push: false, owner: null });
+  assert.deepEqual(s(['quiz'], null, 'lea', []), { mine: ['quiz'], push: true, owner: 'lea' });
+  assert.deepEqual(s(['quiz'], 'lea', 'paul', ['ordre']), { mine: ['ordre'], push: false, owner: 'lea' });
+  assert.deepEqual(s([], 'lea', 'lea', ['vocab']), { mine: ['vocab'], push: false, owner: 'lea' });
+  assert.deepEqual(s(['quiz'], 'lea', 'lea', ['quiz']), { mine: ['quiz'], push: false, owner: 'lea' });
+});
+test('U50 rubriques du Brevet : identifiants uniques, questions complètes, ni HTML ni tableaux imbriqués', () => {
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'brevet.js'), 'utf8') + ';globalThis.RUB=BREV_RUBRIQUES', box);
+  const R = plain(C.RUB), ids = ['quiz', 'ordre', 'epeler', ...R.map(r => r.id)];
+  assert.equal(R.length, 6); assert.equal(new Set(ids).size, ids.length);
+  for (const r of R) {
+    assert.ok(r.nom && r.icone && r.intro && r.fiches.length >= 4 && r.quiz.length >= 4, r.id);
+    for (const l of [r.fiches, r.quiz]) assert.equal(new Set(l.map(x => x.id)).size, l.length, r.id);
+    for (const q of r.quiz) assert.ok(q.q && q.pourquoi && new Set([q.bon, q.faux1, q.faux2]).size === 3, q.id);
+  }
+  const fiches = R.flatMap(r => r.fiches.map(f => f.id)); assert.equal(new Set(fiches).size, fiches.length);
+  assert.ok(!C.fsProblem({ R }) && !/<[a-z\/]/i.test(JSON.stringify(R)));
 });
