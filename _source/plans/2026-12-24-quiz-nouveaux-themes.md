@@ -29,4 +29,4 @@ Une série oubliée dans les familles serait introuvable : un test le vérifie. 
 U64 étendu (contenu, familles, plafond de badges), Q8 (familles), Q9 (série suivante), I8 et I9 adaptés à 19 badges.
 
 ## Bilan (après le push)
-À compléter.
+1.29.0 en recette le 24/12/2026 (commit 9859c80). Écarts avec le plan : la famille ouverte d'office suit la personne (changement de prénom), trouvé par testeur et securite ; six textes de questions corrigés après relecture. Les 50 questions nouvelles (1.28 et 1.29) restent à relire par le skipper avant l'ouverture à l'équipage : le premier essai est définitif.
