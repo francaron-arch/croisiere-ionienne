@@ -27,6 +27,21 @@ regles = {f for f in os.listdir(os.path.join(R, '.claude/rules')) if f.endswith(
 for f in sorted(regles - cites): err.append(f'CLAUDE.md : la règle .claude/rules/{f} n\'est pas citée dans le tableau des sujets.')
 for f in sorted(cites - regles): err.append(f'CLAUDE.md : le tableau des sujets cite .claude/rules/{f}, qui n\'existe pas.')
 
+# 1 ter. La carte de la chaîne cite chaque pièce du dépôt, et ne cite que des fichiers qui existent
+HORS_DEPOT = {'orchestration.md', 'kanban/README.md', 'kanban/controle.py'}  # mémoire et dossier partagé du projet
+if not os.path.exists(os.path.join(R, 'CHAINE-AGENTIQUE.md')):
+    err.append('CHAINE-AGENTIQUE.md manque : c\'est le document de référence de la chaîne.')
+else:
+    carte = rd('CHAINE-AGENTIQUE.md')
+    for d in ('.claude/agents', '.claude/rules', '.claude/skills', '.claude/hooks', '.githooks', '.github/workflows', '_source/scripts', '_source/backup/workflows'):
+        for f in sorted(os.listdir(os.path.join(R, d))):
+            if f.startswith(('.', '__')) or f.endswith(('.json', '.txt')): continue
+            if not re.search(r'(?<![\w.-])' + re.escape(f) + r'(?![\w-])', carte): err.append(f'CHAINE-AGENTIQUE.md : {d}/{f} n\'est pas cité.')
+    noms = {f for d in ('.claude', '.githooks', '.github', '_source') for _, _, fs in os.walk(os.path.join(R, d)) for f in fs}
+    for f in sorted(set(re.findall(r'(?<![\w./-])\.?[\w][\w./-]*\.(?:py|mjs|js|yml|sh|md)\b', ' '.join(re.findall(r'`([^`]+)`', carte))))):
+        if f not in HORS_DEPOT and not (os.path.exists(os.path.join(R, f)) or ('/' not in f and f in noms)):
+            err.append(f'CHAINE-AGENTIQUE.md : cite {f}, qui n\'existe pas.')
+
 # 2. Le catalogue de tests suit les tests automatiques, et la campagne est notée
 cat = rd('_source/tests/TESTS.md')
 auto_js = set(re.findall(r"^T\('([A-Z]\d+)'", rd('_source/tests/e2e.js'), re.M))

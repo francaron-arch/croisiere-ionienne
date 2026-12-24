@@ -321,3 +321,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | v2.1.0 | « Un souci ? » et envoi des erreurs : U66, U67, E60 ; suite complète. |
 | 24/12/2026 | outillage (v2.1.0) | CLAUDE.md rangé par sujet : contrôle de sa longueur et des règles non citées (`agentique-test.py`, 1 cas complété) ; aucune ligne perdue, comparaison ligne à ligne. |
 | 24/12/2026 | outillage (v2.1.0) | Architecte et échanges entre agents : avis d'architecte exigé avant tout envoi (`agentique-test.py`, 2 cas ajoutés), nouveau cas `cas-echange.md` ; trois fiches réessayées, seules puis en échange (`agents/ESSAIS.md`). |
+| 24/12/2026 | outillage (v2.1.0) | Chaîne agentique documentée : carte contrôlée par `check_docs.py`, nouveautés pour l'équipage (`agentique-test.py`, 1 cas ajouté, 1 complété). |
