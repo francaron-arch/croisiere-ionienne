@@ -21,4 +21,5 @@ Empêcher un inconnu de remplir la base avec des voyages inventés et d'épuiser
 - Versions 1.14.3, 1.20.4 et 1.23.0 sur émulateur, avec le texte sorti de la page.
 
 ## Bilan (après la publication)
-À compléter.
+Règles publiées par François le 24/12/2026. Ajouts essayés par lui dans la recette et dans la vraie appli (1.23.2) : enregistrés. Page retirée du dépôt recette ensuite.
+Écart avec le plan : la page prenait la ponctuation collée au lien pour la clé, et oubliait un voyage ouvert auparavant ; trouvé par les relectures avant publication, tests U41, U43 et R3 ajoutés. Non essayé : un ajout depuis le téléphone d'un équipier (jugé inutile par François).
