@@ -3,7 +3,7 @@
 (le hook Claude Code, .claude/settings.json, ne se déclenche pas quand le fil démarre hors du dépôt).
 Posé par _source/scripts/garde.py. git donne l'adresse du dépôt visé en argument et, sur l'entrée,
 une ligne par référence envoyée : la destination est jugée sur ce qui part, pas sur la façon d'écrire la
-commande. Les contrôles de secrets et de doc, eux, lisent les fichiers de la branche ouverte.
+commande. Le contrôle des secrets, lui, lit les fichiers de la branche ouverte.
 garde.py en installe une copie dans .git/garde, qui reste en place quand on change de branche.
 C'est un filet contre les oublis : « --no-verify » et l'API GitHub passent à côté."""
 import os, re, subprocess, sys
@@ -12,50 +12,50 @@ ICI = os.path.dirname(os.path.realpath(__file__))
 # la copie installée sait où est le dépôt de l'appli grâce au fichier « racine » posé à côté d'elle
 R = open(os.path.join(ICI, 'racine'), encoding='utf-8').read().strip() if os.path.exists(os.path.join(ICI, 'racine')) else os.path.dirname(ICI)
 RIEN = re.compile(r'^0+$')
-MAIN = "Envoi direct sur main interdit. Vers le code principal : git push origin HEAD:livraison (le robot fusionne si les tests passent)."
+MAIN = "Envoi direct sur main interdit. Vers le code principal : pousser sa branche claude/…, ouvrir une demande de fusion vers main, fusionner quand « porte-main / doc-et-tests » est vert."
+LIVRAISON = "La branche livraison ne sert plus. Vers le code principal : pousser sa branche claude/…, ouvrir une demande de fusion vers main, fusionner quand « porte-main / doc-et-tests » est vert."
 RECETTE = 'Envoi manuel vers la recette interdit : python3 _source/scripts/recette.py --testeur "OK : …" --securite "OK : …" (page des règles : RECETTE_HORS_APPLI=1 git push).'
 PROD = "Étiquette de production : seul le robot la pose. Un commit étiqueté passe pour un retour arrière, sans tests."
 
 
 def juge(url, lignes, env):
-    """(message de refus ou None, vrai si livraison est visée)."""
+    """Message de refus, ou None si l'envoi est permis."""
     depot = re.sub(r'(\.git)?/*$', '', url).split('/')[-1]
     permis = env.get('RECETTE_PAR_SCRIPT') == '1' or env.get('RECETTE_HORS_APPLI') == '1'
     if depot == 'croisiere-ionienne-recette':
-        return (None if permis or not lignes else RECETTE), False
+        return None if permis or not lignes else RECETTE
     if depot != 'croisiere-ionienne':
-        return None, False
-    livraison = False
+        return None
     for l in lignes:
         _, local, cible, _ = l.split()
         if cible == 'refs/heads/main':
-            return MAIN, False
+            return MAIN
         if cible.startswith('refs/tags/prod/'):
-            return PROD, False
+            return PROD
         if cible == 'refs/heads/recette' and not permis:
-            return RECETTE, False
-        livraison |= cible == 'refs/heads/livraison' and not RIEN.match(local)
-    return None, livraison
+            return RECETTE
+        if cible == 'refs/heads/livraison' and not RIEN.match(local):  # l'effacer reste possible
+            return LIVRAISON
+    return None
 
 
 def main():
     # dans un hook, git impose son dossier aux commandes suivantes : on l'oublie pour contrôler ce dépôt-ci
     env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
     lignes = [l for l in sys.stdin.read().split('\n') if l.strip()]
-    refus, livraison = juge(sys.argv[2], lignes, os.environ)
+    refus = juge(sys.argv[2], lignes, os.environ)
     if refus:
         sys.exit(refus)
     if all(RIEN.match(l.split()[1]) for l in lignes):  # rien ne part (effacement de branche)
         return
     s = os.path.join(R, '_source/scripts')
-    controles = [['controles.py', '--secrets', '--base', 'HEAD']] + ([['check_docs.py', '--push']] if livraison else [])
-    for c in controles:
-        if not os.path.exists(os.path.join(s, c[0])):
-            print('Garde-fou : ' + c[0] + ' absent de cette branche, contrôle non fait.', file=sys.stderr)
-            continue
-        r = subprocess.run([sys.executable, os.path.join(s, c[0])] + c[1:], cwd=R, env=env, capture_output=True, text=True)
-        if r.returncode:
-            sys.exit((r.stdout + r.stderr).strip() + "\nEnvoi refusé. Corriger, relancer les tests, puis renvoyer.")
+    # un secret envoyé est déjà public : ce contrôle-là n'attend pas GitHub. La doc, elle, est jugée sur la demande de fusion.
+    if not os.path.exists(os.path.join(s, 'controles.py')):
+        print('Garde-fou : controles.py absent de cette branche, contrôle non fait.', file=sys.stderr)
+        return
+    r = subprocess.run([sys.executable, os.path.join(s, 'controles.py'), '--secrets', '--base', 'HEAD'], cwd=R, env=env, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit((r.stdout + r.stderr).strip() + "\nEnvoi refusé. Corriger, relancer les tests, puis renvoyer.")
 
 
 if __name__ == '__main__':

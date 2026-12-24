@@ -3,11 +3,11 @@
      npx firebase emulators:exec --project demo-ion27 "node _source/tests/backup-emu.mjs"
    (firebase et firebase-tools installés par npm, NODE_PATH si besoin.) */
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, connectFirestoreEmulator, doc, setDoc, deleteDoc, getDocs, collection } from 'firebase/firestore';
@@ -44,6 +44,18 @@ assert.match(log, /Voyages : 1/); // le voyage de recette (rec_) n'est pas copi�
 assert.ok(!log.includes('Paul') && !log.includes('Léa') && !log.includes(KEY) && !log.includes('Courses'), 'données personnelles ou clé dans le journal : ' + log);
 const saved = JSON.parse(gunzipSync(readFileSync(file))).trips[KEY];
 assert.equal(saved.exp.e1.amt, 9000); assert.equal(saved.crew.paul.name, 'Paul Dupont-Secret');
+
+// 2 bis. répétition : une copie identique passe, un élément manquant échoue, sans clé ni prénom au journal
+const relue = join(tmp, 'relue.json.gz'), rep = f => execFileSync('node', [join(B, 'repetition.mjs'), file, f], { encoding: 'utf8', stdio: 'pipe' });
+execFileSync('node', [join(B, 'restore.mjs'), file, 'tout'], { env, stdio: 'pipe' });
+execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' });
+assert.match(rep(relue), /^Répétition réussie : 6 éléments/);
+await deleteDoc(doc(db, base + '/news/n1'));
+execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' });
+assert.throws(() => rep(relue), e => /news\s+1 écart/.test(e.stdout) && /ratée/.test(e.stderr) && !(e.stdout + e.stderr).includes(KEY) && !(e.stdout + e.stderr).includes('Paul'));
+const vieille = join(tmp, 'vieille.json.gz'); writeFileSync(vieille, gzipSync(JSON.stringify({ ...JSON.parse(gunzipSync(readFileSync(file))), at: '2026-01-01T00:00:00Z' })));
+assert.throws(() => execFileSync('node', [join(B, 'repetition.mjs'), vieille, file], { encoding: 'utf8', stdio: 'pipe' }), e => /jours/.test(e.stderr));
+await setDoc(doc(db, base + '/news/n1'), { t: 'Annonce', at: 1 });
 
 // 3. accident : une dépense effacée, une ajoutée, l'annonce effacée
 await deleteDoc(doc(db, base + '/exp/e1'));

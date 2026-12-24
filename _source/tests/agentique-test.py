@@ -1,7 +1,7 @@
 """Garde-fou des envois (.githooks/pre-push), barrière de recette (recette.py et hook) et fabrication des tickets de retour (retours.py).
   python3 _source/tests/agentique-test.py
 """
-import json, os, subprocess, sys, unittest
+import json, os, re, subprocess, sys, unittest
 
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(R, '_source/scripts'))
@@ -71,7 +71,7 @@ class Garde(unittest.TestCase):
         self.git('init', '-q', '-b', 'claude/x', ici)
         self.git('-C', ici, 'remote', 'add', 'origin', loin)
         self.git('-C', ici, 'commit', '-q', '--allow-empty', '-m', 'essai')
-        self.git('-C', ici, 'push', '-q', 'origin', 'HEAD:main', 'HEAD:refs/tags/prod/1')
+        self.git('-C', ici, 'push', '-q', 'origin', 'HEAD:main', 'HEAD:livraison', 'HEAD:refs/tags/prod/1')
         self.git('-C', ici, 'commit', '-q', '--allow-empty', '-m', 'suite')
         self.git('-C', ici, 'config', 'core.hooksPath', os.path.join(R, '.githooks'))  # la version suivie
         return ici
@@ -84,13 +84,13 @@ class Garde(unittest.TestCase):
         for cmd, mot in ((['HEAD:main'], 'main'), (['HEAD:refs/heads/main'], 'main'), (['+HEAD:main'], 'main'), (['--all'], 'main'),
                          ([':main'], 'main'), ([':refs/tags/prod/1'], 'Étiquette'), (['-f', 'HEAD:refs/tags/prod/1'], 'Étiquette'), (['HEAD:refs/tags/prod/2'], 'Étiquette'),
                          (['HEAD:claude/y', 'HEAD:main'], 'main'),
-                         (['HEAD:recette'], 'recette.py')):
+                         (['HEAD:livraison'], 'demande de fusion'), (['HEAD:recette'], 'recette.py')):
             r = self.git('-C', self.app, 'push', 'origin', *cmd)
             self.assertNotEqual(r.returncode, 0, cmd)
             self.assertIn(mot, r.stderr, cmd)
 
     def test_laisse_passer(self):
-        for cmd, env in ((['HEAD:claude/x'], {}), ([':claude/x'], {}), (['HEAD:recette'], {'RECETTE_PAR_SCRIPT': '1'})):
+        for cmd, env in ((['HEAD:claude/x'], {}), ([':claude/x'], {}), ([':livraison'], {}), (['HEAD:recette'], {'RECETTE_PAR_SCRIPT': '1'})):
             r = self.git('-C', self.app, 'push', 'origin', *cmd, **env)
             self.assertEqual(r.returncode, 0, r.stderr)
 
@@ -120,6 +120,73 @@ class Garde(unittest.TestCase):
         finally:
             os.environ.pop('GITHUB_ACTIONS', None)
             if avant: os.environ['GITHUB_ACTIONS'] = avant
+
+
+class Chaine(unittest.TestCase):
+    """Rien n'entre dans main sans demande de fusion testée : le robot des contrôles ne doit plus pouvoir y écrire."""
+    def test_controles_sur_la_demande_de_fusion(self):
+        def lit(nom):
+            with open(os.path.join(R, '.github/workflows', nom), encoding='utf-8') as f:
+                return f.read()
+        y, porte = lit('checks.yml'), lit('fusion.yml')
+        self.assertRegex(porte, r'pull_request:\n    branches: \[main\]')
+        self.assertRegex(porte, r'\n  porte-main:\n    uses: ./.github/workflows/checks.yml')  # nom exigé par la règle de main
+        self.assertRegex(y, r'\n  doc-et-tests:')  # suite de ce nom, attendu aussi par recette.py
+        self.assertIn('\n  workflow_call:', y)
+        self.assertNotIn('\n  pull_request:', y)  # sinon le contrôle exigé aurait le même nom que celui de la recette
+        # au 2e envoi d'une demande, « before » est l'envoi précédent : il ne doit pas servir de base
+        self.assertIn("AVANT: ${{ github.event_name == 'push' && github.event.before || '' }}", y)
+        self.assertIn("github.event_name == 'pull_request' && '--push'", y)
+        for interdit in ('git push', 'contents: write', 'pull_request_target'):
+            self.assertNotIn(interdit, y + re.sub('(?m)^#.*', '', porte))
+
+
+class Mesures(unittest.TestCase):
+    def test_quatre_mesures(self):
+        import mesures as m
+        from datetime import timedelta
+        noms = ['prod/20270301-100000-v2.0.0', 'prod/20270302-100000-v2.0.1', 'prod/20270320-100000-v2.1.0', 'prod/20270322-100000-v2.0.1', 'n-importe-quoi', 'prod/20271399-100000-v2.0.0']
+        p = m.lit(reversed(noms))
+        self.assertEqual([x[2] for x in p], noms[:4])
+        # correctif de la même version, puis retour arrière ; une nouvelle fonction n'est pas un échec
+        self.assertEqual([(e, d.days) for e, d in m.echecs(p)], [(noms[0], 1), (noms[2], 2)])
+        # le même correctif, 8 jours plus tard, n'est plus rattaché
+        self.assertEqual(m.echecs(m.lit(['prod/20270301-100000-v2.0.0', 'prod/20270309-110000-v2.0.1'])), [])
+        # après un retour arrière, le correctif ne compte pas un second échec
+        self.assertEqual([e for e, _ in m.echecs(m.lit(['prod/20270301-100000-v2.0.1', 'prod/20270302-100000-v2.0.0', 'prod/20270303-100000-v2.0.2']))], ['prod/20270301-100000-v2.0.1'])
+        self.assertIn('1,3 par semaine', '\n'.join(m.rapport(p, {}, p[-1][0], 30)))
+        self.assertIn('1 en 1 jour (trop court', '\n'.join(m.rapport(p[:1], {}, p[0][0], 0)))
+        r = '\n'.join(m.rapport(p, {noms[1]: [timedelta(hours=5), timedelta(hours=7)]}, p[-1][0] + timedelta(days=8), 30))
+        for mot in ('4 mises en production', '6 h (médiane de 2 commits)', ': 2 sur 4', '36 h (médiane)'):
+            self.assertIn(mot, r)
+        self.assertIn('rien à mesurer', m.rapport(p, {}, p[-1][0] + timedelta(days=90), 30)[0])
+        self.assertIn('pas de donnée', '\n'.join(m.rapport(p, {}, p[-1][0], 30)))
+
+
+class Fiches(unittest.TestCase):
+    def test_fiche_changee_sans_essai(self):
+        """Copie jetable du dépôt : la vraie commande, sur un vrai écart avec origin/main."""
+        import shutil, tempfile
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        env = {**{k: v for k, v in os.environ.items() if not k.startswith('GIT_')}, 'GITHUB_ACTIONS': 'true'}
+        env.update({'GIT_' + a + '_' + b: 'essai@exemple.fr' for a in ('AUTHOR', 'COMMITTER') for b in ('NAME', 'EMAIL')})
+        shutil.copytree(R, d, dirs_exist_ok=True, ignore=shutil.ignore_patterns('.git', 'node_modules', 'photos', 'vendor', 'docs'))
+
+        def git(*a):
+            subprocess.run(['git', '-C', d, *a], env=env, check=True, capture_output=True)
+        git('init', '-q', '-b', 'x')
+        git('add', '-A')
+        git('commit', '-qm', 'main')
+        git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+        essais = '_source/tests/agents/ESSAIS.md'
+        for f, ligne, refus in (('.claude/agents/securite.md', '', True), (essais, '', True), (essais, '| 01/01/2027 | testeur | opus | 2 sur 2 | |', True),
+                                (essais, '| 01/01/2027 | securite | opus | 4 sur 4 | |', False)):
+            with open(os.path.join(d, f), 'a', encoding='utf-8') as h:
+                h.write(ligne + '\n')
+            git('commit', '-qam', f)
+            r = subprocess.run([sys.executable, os.path.join(d, '_source/scripts/check_docs.py'), '--push'], env=env, capture_output=True, text=True)
+            self.assertEqual("Fiche d'agent changée" in r.stderr, refus, f + ligne)
 
 
 class Retours(unittest.TestCase):

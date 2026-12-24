@@ -8,7 +8,7 @@ R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def pose(racine=R):
-    if os.environ.get('GITHUB_ACTIONS'):  # le robot, lui, envoie sur main
+    if os.environ.get('GITHUB_ACTIONS'):  # le robot, lui, fait son travail sans lui
         return []
     # un dossier .git, pas un fichier : une copie de travail temporaire (recette.py) partage les réglages
     # du vrai dépôt et les ferait pointer vers un dossier bientôt effacé

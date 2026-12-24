@@ -1,0 +1,13 @@
+# Porte de main : rejoue tous les contrôles sur chaque demande de fusion (« pull request »).
+# Workflow à part pour que son résultat, « porte-main / doc-et-tests », n'existe que sur une demande de fusion :
+# c'est ce nom que la règle GitHub de main exige. Un vert obtenu sur « recette », où certains échecs sont tolérés,
+# ne peut donc pas ouvrir main. Jamais « pull_request_target », qui donnerait des droits au code proposé.
+name: Porte de main
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  porte-main:
+    uses: ./.github/workflows/checks.yml

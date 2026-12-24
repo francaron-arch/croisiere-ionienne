@@ -46,6 +46,14 @@ if '--push' in sys.argv:
         err.append(f"Nouvelle version {base[0]}.{base[1]} → {mm} : il faut un plan dans _source/plans/ (voir _source/plans/README.md).")
     if code and 'index.html' not in ch:
         err.append('Le code change mais index.html n\'a pas été reconstruit (build_repo.py).')
+    # 4. Une fiche d'agent changée a été réessayée sur les défauts connus (_source/tests/agents/README.md)
+    # --no-renames : une fiche renommée apparaît sous son ancien nom ; il faut une ligne ajoutée pour chaque agent
+    touches = re.findall(r'^\.claude/agents/(architecte|securite|testeur)\.md$', g('diff', '--name-only', '--no-renames', 'origin/main...HEAD'), re.M)
+    essais = re.findall(r'^([+-])\| [^|]+ \| (\w+) \|', g('diff', 'origin/main...HEAD', '--', '_source/tests/agents/ESSAIS.md'), re.M)
+    # une ancienne ligne retouchée sort en - et en + : ce n'est pas un nouvel essai
+    fiches = sorted(a for a in set(touches) if essais.count(('+', a)) <= essais.count(('-', a)))
+    if fiches:
+        err.append('Fiche d\'agent changée (' + ', '.join(fiches) + ') sans essai noté dans _source/tests/agents/ESSAIS.md.')
 
 if err:
     print('Doc ou version pas à jour :\n- ' + '\n- '.join(err), file=sys.stderr); sys.exit(1)

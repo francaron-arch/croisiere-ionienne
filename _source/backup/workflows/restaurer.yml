@@ -21,7 +21,7 @@ jobs:
       GH_REPO: ${{ github.repository }}   # les commandes gh visent ce dépôt privé (le dossier courant n'est pas un dépôt git)
     steps:
       - uses: actions/checkout@v4
-        with: { repository: francaron-arch/croisiere-ionienne, path: app }
+        with: { repository: francaron-arch/croisiere-ionienne, path: app, persist-credentials: false }   # npm ne doit pas pouvoir lire le jeton
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: cd app && npm install --no-save --no-audit --no-fund firebase-admin@13 >/dev/null
@@ -32,14 +32,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           node app/_source/backup/backup.mjs /tmp/avant.json.gz
-          node app/_source/backup/rotate.mjs /tmp/avant.json.gz /tmp/resume.txt avant-restauration || true
+          node app/_source/backup/rotate.mjs /tmp/avant.json.gz /tmp/resume.txt avant-restauration   # un échec arrête tout : sans cette copie, on ne pourrait pas annuler
       - name: Récupération de la copie choisie
         env:
           GH_TOKEN: ${{ github.token }}
           COPIE: ${{ inputs.copie }}
         run: |
           if [ "$COPIE" = "derniere" ]; then
-            COPIE=$(gh release list --limit 200 --json tagName,createdAt --jq '[.[]|select(.tagName|startswith("sauvegarde-"))|select(.tagName|contains("avant-restauration")|not)]|sort_by(.createdAt)|last|.tagName')
+            COPIE=$(gh release list --limit 200 --json tagName,publishedAt --jq '[.[]|select(.tagName|startswith("sauvegarde-"))|select(.tagName|contains("avant-restauration")|not)]|sort_by(.publishedAt)|last|.tagName')
           fi
           echo "Copie restaurée : $COPIE"
           gh release download "$COPIE" -p copie.json.gz -O /tmp/copie.json.gz

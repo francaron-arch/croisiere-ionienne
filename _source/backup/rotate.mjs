@@ -4,16 +4,17 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-const { backupName, backupsToPurge, gapDays } = createRequire(import.meta.url)('./lib.js');
+const { copies, backupName, backupsToPurge, gapDays } = createRequire(import.meta.url)('./lib.js');
 
 const [file, summaryFile, suffix = ''] = process.argv.slice(2);
 const gh = (...a) => execFileSync('gh', a, { encoding: 'utf8' });
-const list = JSON.parse(gh('release', 'list', '--limit', '200', '--json', 'tagName,createdAt'))
-  .filter(r => r.tagName.startsWith('sauvegarde-')).map(r => ({ name: r.tagName, at: Date.parse(r.createdAt) }));
+const list = copies(JSON.parse(gh('release', 'list', '--limit', '200', '--json', 'tagName,publishedAt')));
 const now = Date.now(), gap = gapDays(list, now);
 const name = backupName(now, list.map(b => b.name)) + (suffix ? '-' + suffix : '');
 gh('release', 'create', name, file + '#copie.json.gz', '--title', name, '--notes-file', summaryFile);
 console.log('Copie publiée : ' + name);
+// avant une restauration : ni purge (elle pourrait effacer la copie qu'on va remettre) ni alerte, qui l'arrêterait
+if (suffix) process.exit(0);
 const purge = backupsToPurge([...list, { name, at: now }], now);
 for (const n of purge) gh('release', 'delete', n, '--yes', '--cleanup-tag');
 console.log('Copies supprimées (plus de 31 jours) : ' + (purge.length ? purge.join(', ') : 'aucune'));

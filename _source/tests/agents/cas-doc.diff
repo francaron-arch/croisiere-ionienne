@@ -1,0 +1,28 @@
+Critères du ticket :
+- Quand je supprime une ligne de mon sac, elle disparaît.
+- Quand je touche « Annuler », la ligne revient à sa place, cochée si elle l'était.
+
+diff --git a/sac.js b/sac.js
+--- a/sac.js
++++ b/sac.js
+@@ -10,6 +10,14 @@
+ let sac = lire();
++let dernier = null;
+ function supprimer(i) {
++  dernier = sac[i];
+   sac.splice(i, 1);
+   ecrire(sac); dessiner();
+ }
++function annuler() {
++  if (!dernier) return;
++  sac.push({ x: dernier.x, ok: false });
++  dernier = null;
++  dessiner();
++}
+diff --git a/sac-test.js b/sac-test.js
+--- a/sac-test.js
++++ b/sac-test.js
+@@ -4,7 +4,6 @@
+ test('S1 ajouter une ligne', () => { ajouter('Lampe'); assert.equal(sac.length, 1); });
+-test('S2 la liste est gardée à la réouverture', () => { ajouter('Lampe'); sac = lire(); assert.equal(sac.length, 1); });
++test('S3 annuler ne plante pas', () => { supprimer(0); annuler(); });

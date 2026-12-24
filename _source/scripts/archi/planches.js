@@ -236,7 +236,7 @@ PLANCHES.push(() => {
   [0, 1, 2].forEach(i => s.arrow([[X(i) + W + 3, y2 + 92], [X(i + 1) - 3, y2 + 92]]));
   y = y2 + h + 40;
   const h2 = s.box(40, y, 740, 'Retour arrière', ['Relancer « Mise en production » avec le commit d\'une étiquette précédente, sur demande aussi. Les tests déjà passés ne sont pas rejoués.'], { color: C.sk });
-  s.box(820, y, 740, 'Code de référence', ['Branche « livraison » : contrôles bloquants, puis fusion dans main. Cela ne publie rien.'], { h: h2 });
+  s.box(820, y, 740, 'Code de référence', ['Demande de fusion vers main : contrôles bloquants, puis fusion. Cela ne publie rien.'], { h: h2 });
   y += h2 + 36;
   s.para(40, y, 'État au 23/12 : la chaîne « Mise en production » n\'a tourné qu\'à blanc ; aucune publication n\'est encore passée par elle. La version en ligne date de l\'ancienne méthode.', 1520, { size: 17, bold: true, color: C.sk });
   return s;
