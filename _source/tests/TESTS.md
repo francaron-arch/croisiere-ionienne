@@ -79,6 +79,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U55 | Classement du quiz : points additionnés, égalités, hors équipage ignorés (remplace le compteur de badges) | unit |
 | U56 | Correction en attente : terminée, ou perdue si publiée sans elle | unit |
 | U57 | Alphabet radio : au moins deux leurres par lettre, même initiale, hors de l'alphabet | unit |
+| U66 | Retours : ni clé ni chemin, longueurs bornées, message vide refusé | unit |
+| U67 | Erreurs signalées : pas le réseau, une fois chacune, 5 par jour | unit |
 
 ## Faux Firebase et comparaison d'écrans (filet de la refonte)
 
@@ -189,6 +191,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | I12 | Alphabet radio : trois mots de même initiale | auto |
 | R4 | Recette : voyage d'essai non déclaré, message clair même après la connexion Google | auto |
 | E25 | Carnet : photo HEIF lue, fichier illisible signalé et envoi bloqué, visible et ouvert en grand par un équipier | auto |
+| E60 | « Un souci ? » : message et erreur partent sans clé ; absent pour le visiteur | auto |
 
 ## Mode skipper
 

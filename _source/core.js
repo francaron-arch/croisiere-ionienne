@@ -346,3 +346,18 @@ function badgeState(local,owner,me,doc){const d=Array.isArray(doc)?doc:[];
   if(!me)return{mine:local,push:false,owner:owner||null};
   const loc=!owner||owner===me?local:[],mine=Array.from(new Set([...d,...loc]));
   return{mine,push:mine.some(x=>!d.includes(x)),owner:loc.length?me:owner||null}}
+
+/* ---------- retours (« Un souci ? » et erreurs) ----------
+   Ce qui part de l'appli finit dans un ticket : ni clé de lien ni chemin de base (il contient
+   la clé du voyage), longueurs bornées. */
+const masqueCles=s=>String(s==null?"":s).replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]+/gi,"$1•••").replace(/(trips|pub)(\/|%2F)[\w-]+/gi,"$1$2•••");
+function retourDoc(kind,t,page,v,by,at){
+  const txt=masqueCles(t).trim().slice(0,1000);if(!txt)return null;
+  return{kind:["souci","idee","erreur"].includes(kind)?kind:"souci",t:txt,page:String(page||"").slice(0,60),v:String(v||"").slice(0,60),by:String(by||"").slice(0,40),at}}
+/* Une erreur à signaler est un défaut de l'appli, pas une coupure de réseau ni un refus de la base. */
+function errUtile(m){return!!m&&!/failed to fetch|load failed|networkerror|network request failed|importing a module|permission[- ]denied|insufficient permissions|unavailable|offline|timeout|quota|script error|resizeobserver|aborterror|notallowederror/i.test(m)}
+/* Au plus 5 erreurs par jour et par appareil, chacune une fois (les chiffres ne distinguent pas).
+   etat = {j:"2027-08-21",s:[signatures]} ; rend le nouvel état, ou null s'il ne faut rien envoyer. */
+function errGate(etat,m,jour){
+  const sig=masqueCles(m).split("\n")[0].replace(/\d+/g,"N").slice(0,120),s=etat&&etat.j===jour&&Array.isArray(etat.s)?etat.s:[];
+  return s.includes(sig)||s.length>=5?null:{j:jour,s:[...s,sig]}}

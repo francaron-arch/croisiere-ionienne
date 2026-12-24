@@ -40,7 +40,7 @@ function renderCarnet(){const P=$("cnB");if(!P)return;
   let h;
   if(!TK)h='<h2>Carnet de bord</h2><p>Le carnet est celui de l\'équipage : ouvre le lien d\'invitation envoyé par le skipper.</p>';
   else if(!ST)h='<h2>Carnet de bord</h2>'+syncLine();
-  else try{h=tCarnet()}catch(err){console.error("carnet",err);h='<h2>Oups, le carnet a planté</h2><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}
+  else try{h=tCarnet()}catch(err){console.error("carnet",err);signaleErreur(err);h='<h2>Oups, le carnet a planté</h2><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}
   P.innerHTML=h;
   if(keep){const el=P.querySelector('form [name="'+keep+'"]');if(el){el.focus({preventScroll:true});if(at!=null)try{el.setSelectionRange(at,at)}catch(_){}}}
   /* propositions à relire : le skipper les voit sur la rubrique et sur « À bord » */

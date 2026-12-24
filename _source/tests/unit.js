@@ -455,3 +455,19 @@ test('U65 aperçu : l’état est remis en place, même si le calcul échoue', (
   assert.equal(C.sansTrace(() => (etat = 2, etat * 10), () => { etat = 1; }), 20); assert.equal(etat, 1);
   assert.throws(() => C.sansTrace(() => { etat = 3; throw new Error('calcul'); }, () => { etat = 1; }), /calcul/); assert.equal(etat, 1);
 });
+test('U66 retours : ni clé ni chemin, longueurs bornées, message vide refusé', () => {
+  const d = C.retourDoc('pirate', '  voir #k=AbC-12 et trips/secret_9 et documents%2Ftrips%2Fsecret_8 ' + 'x'.repeat(2000), 'carte', 'v2', 'paul', 5);
+  assert.equal(d.kind, 'souci');
+  assert.ok(!/AbC|secret/.test(d.t) && d.t.length === 1000);
+  assert.equal(C.retourDoc('idee', '   ', '', '', '', 1), null);
+  assert.equal(C.retourDoc('idee', 'oui', undefined, undefined, undefined, 1).by, '');
+});
+test('U67 erreurs signalées : pas le réseau, une fois chacune, 5 par jour', () => {
+  for (const m of ['TypeError: Failed to fetch', 'Load failed', 'Missing or insufficient permissions.', 'Script error.', '']) assert.equal(C.errUtile(m), false, m);
+  assert.equal(C.errUtile("Cannot read properties of undefined (reading 'a')"), true);
+  let e = C.errGate(null, 'boum ligne 12', 'j1');
+  assert.equal(C.errGate(e, 'boum ligne 99', 'j1'), null);
+  for (const m of ['b', 'c', 'd', 'e']) e = C.errGate(e, m, 'j1');
+  assert.equal(C.errGate(e, 'f', 'j1'), null);
+  assert.equal(C.errGate(e, 'f', 'j2').s.length, 1);
+});
