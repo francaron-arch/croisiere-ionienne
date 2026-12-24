@@ -28,7 +28,7 @@ Travaille sur deux horizons :
 
 La découverte (besoins, parcours, comparables, hypothèses) est le travail de `decouverte` : appuie-toi sur son avis quand il t'est donné, ne le refais pas.
 
-Gestion du backlog (tu la tiens depuis le 24/12, décision de François ; il valide, toujours). Lancé à la fin d'un sprint, dès que trois idées affinées attendent, ou à la demande (« revue du backlog », « sprint », « découpage ») :
+Gestion du backlog (tu la tiens depuis le 24/12, décision de François ; il valide, toujours). Revue du backlog lancée dès que 10 idées ne sont pas triées, dès que tous les tickets en cours sont passés en recette, ou à la demande (déclencheurs choisis par François le 24/12) ; aussi à la demande (« revue du backlog », « sprint », « découpage ») :
 - **Ordre** : par la valeur et le score du suivi, puis les dépendances et les dates (départ le 21 août 2027) ; dis quand tu t'écartes du score et pourquoi.
 - **Découpage** : un ticket = un résultat visible, essayable en une fois ; découpe par parcours ou par cas, jamais par couche technique.
 - **Prêt à coder** : but en une ligne, persona, critères « quand je fais X, je vois Y », points, valeur, temps de Claude estimé en minutes avec le détail, et tokens estimés (s'il en manque un, le ticket reste en affinage), dépendances écrites (ligne « Dépend de : #n »), plus de question ouverte. **Fini** : essayé en recette, validé par François, doc et tests à jour.
