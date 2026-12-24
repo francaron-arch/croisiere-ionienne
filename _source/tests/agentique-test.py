@@ -187,6 +187,19 @@ class Chaine(unittest.TestCase):
 
 
 class Mesures(unittest.TestCase):
+    def test_nouveautes(self):
+        from nouveautes import depuis, nouveautes
+        j = '# Journal\n\nDans la vraie appli : 2.0.0\n\n## 2.10.0 · 03/01\n- C\n\n## 2.2.0 · 02/01\n- B\n- B2\n\n## 2.0.0 · 01/01\n- A\n'
+        # plusieurs versions d'un coup, dans l'ordre des nombres (2.10 après 2.2), sans celle déjà en ligne
+        self.assertEqual(nouveautes(j, (2, 0, 0), (2, 10, 0)), [((2, 2, 0), '- B\n- B2'), ((2, 10, 0), '- C')])
+        self.assertEqual(nouveautes(j, (2, 0, 0), (2, 2, 0)), [((2, 2, 0), '- B\n- B2')])  # la 2.10 est encore en recette
+        self.assertEqual(nouveautes('## 1.16.0\n- N\n## 1.15\n- vieux', (1, 15, 0), (1, 16, 0)), [((1, 16, 0), '- N')])
+        a, b, c = (1, 28, 0), (2, 1, 0), (2, 1, 1)
+        self.assertEqual(depuis([a, b]), a)
+        self.assertIsNone(depuis([a, b, a]))  # retour arrière : rien à annoncer
+        self.assertEqual(depuis([a, b, a, c]), b)
+        self.assertEqual(depuis([a, b, a, (1, 28, 1)]), a)
+
     def test_quatre_mesures(self):
         import mesures as m
         from datetime import timedelta
@@ -243,6 +256,9 @@ class Fiches(unittest.TestCase):
         self.assertIn('200 et 12 000 au plus', r.stderr)
         self.assertIn("oubliee.md n'est pas citée", r.stderr)
         self.assertIn("firebase.md, qui n'existe pas", r.stderr)
+        # la carte de la chaîne : une pièce du dépôt non citée, une citée qui a disparu
+        self.assertIn("CHAINE-AGENTIQUE.md : .claude/rules/oubliee.md n'est pas cité", r.stderr)
+        self.assertIn("CHAINE-AGENTIQUE.md : cite .claude/rules/firebase.md, qui n'existe pas", r.stderr)
 
 
 class Retours(unittest.TestCase):

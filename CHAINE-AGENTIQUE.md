@@ -1,0 +1,138 @@
+# La chaîne agentique : le document de référence
+
+Comment une idée de François devient une fonction de l'appli, avec des agents Claude, GitHub et Firebase. Tenu à jour depuis le 24/12/2026, à sa demande (« on veut de la structure »).
+
+**Ce que ce document est** : la carte. Il dit qui fait quoi, dans quel ordre, avec quel fichier et derrière quel verrou. **Ce qu'il n'est pas** : le détail des règles. Chaque règle a une seule place, citée ici ; en cas d'écart, c'est elle qui vaut, et ce document est à corriger. `check_docs.py` refuse la demande de fusion si un agent, une règle, un script ou un robot du dépôt manque ici, ou si un fichier cité n'existe plus.
+
+## 1. En une minute
+
+1. François écrit son idée dans le chat. Le **coordinateur** la confie à un **fil**.
+2. Le fil crée un ticket. **decouverte** cherche le vrai besoin ; **personas**, **designer** et **product** discutent l'idée ; François reçoit une demi-page.
+3. François dit « lance ». Le fil planifie, code, teste. Sur un gros ticket, **architecte**, **testeur** et **securite** discutent le plan puis le code.
+4. La version part en **recette**. François l'essaie sur son téléphone.
+5. François écrit « OK prod » pour cette version. Un robot refait les tests et la met en ligne.
+6. L'agent **suivi** met les tickets à jour ; l'équipage reçoit les nouveautés ; une **rétrospective** corrige la chaîne à la fin du sprint.
+
+Trois décisions restent à François, toujours : **l'idée, la recette, l'« OK prod »**. Il valide aussi l'ordre des sprints et le plan d'un gros ticket. Pour le reste, Claude enchaîne sans demander.
+
+## 2. Les rôles
+
+| Rôle | Ce qu'il fait | Ce qu'il ne fait jamais | Défini dans |
+|---|---|---|---|
+| **François** | décide : l'idée, les sprints, l'essai, la mise en ligne | surveiller GitHub | `CLAUDE.md` |
+| **Coordinateur** (le chat du projet) | choisit le fil et le modèle, trois chantiers au plus en même temps | coder, lancer un agent : c'est le travail du fil | mémoire du projet, `orchestration.md` |
+| **Fil** (un par ticket ou lot) | mène le ticket jusqu'à la recette, lance les agents, tranche sur la preuve | écrire « OK » à la place d'un agent, mettre en ligne sans « OK prod » | `.claude/skills/chantier/SKILL.md` |
+| **Fil du kanban** | seul à publier la page ; fait valider les sprints | coder l'appli | dossier partagé, `kanban/README.md` |
+| **decouverte** | les faits avant l'avis : besoin, ce qui existe, comparables | dire s'il faut le faire | `.claude/agents/decouverte.md` |
+| **personas** | fait réagir les cinq personas, chacun avec sa voix | passer pour un vrai retour d'équipage | `.claude/agents/personas.md` |
+| **product** | avis sur l'idée ; tient priorités, sprints et dépendances | écrire l'ordre sans l'accord de François | `.claude/agents/product.md` |
+| **designer** | avis sur l'écran et l'usage | modifier | `.claude/agents/designer.md` |
+| **architecte** | gros ticket : le plan, puis le respect du plan | relire un petit correctif | `.claude/agents/architecte.md` |
+| **testeur** | essaie, critère par critère, cherche à casser | corriger | `.claude/agents/testeur.md` |
+| **securite** | relit le changement : droits, secrets, bugs | corriger | `.claude/agents/securite.md` |
+| **suivi** | remet les tickets et le kanban d'accord avec les faits | changer une priorité | `.claude/agents/suivi.md` |
+
+Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière, rend un avis, disparaît. Il ne voit ni le chat, ni les autres agents. Quand ils « discutent », c'est le fil qui porte leurs avis de l'un à l'autre, mot pour mot.
+
+**Gros ticket** : données, droits, structure ou nouvelle version X.Y (définition : `CLAUDE.md`, « Équipe »).
+
+## 3. Les étapes
+
+| N° | Étape | Qui | Entrée → sortie | Règle | Verrou |
+|---|---|---|---|---|---|
+| 1 | Idée | François, coordinateur | message → fil et ticket « Idée » | `.claude/rules/tickets.md` | |
+| 2 | Échange d'idéation | decouverte, puis personas, designer, product (défaut, texte ou réglage : product seul, avis court) | idée → avis, réponses, une demi-page et une question | `chantier`, « L'échange d'idéation » | rien n'est codé sans « lance » |
+| 3 | Affinage | fil du kanban, François | questions → critères, points, valeur, temps, tokens, dépendances | `.claude/rules/tickets.md` | consigne ; le kanban signale un temps, des points ou une valeur manquants |
+| 4 | Sprint | product propose, **François valide** | tickets prêts → ordre et budget | `.claude/rules/tickets.md` | |
+| 5 | Lancement | **François**, coordinateur | « lance » → un fil | `orchestration.md` | trois chantiers au plus |
+| 6 | Plan | fil | ticket → 5 lignes, ou un fichier dans `_source/plans/` | `chantier` | plan exigé pour une version X.Y |
+| 7 | Échange sur le plan | architecte, testeur, securite | plan → avis, réponses, décision | `chantier` | gros ticket ; accord de François avant de coder |
+| 8 | Code | fil | plan → code, tests, doc, version, sur une branche | `.claude/rules/code.md`, `.claude/rules/firebase.md`, `.claude/rules/tests.md` | garde-fou avant l'envoi |
+| 9 | Relecture | testeur, securite ; architecte sur un gros ticket | commit → OK ou KO, 2 tours de correction au plus | `chantier` | avis exigés par `recette.py` |
+| 10 | Recette | fil | commit → site d'essai | `.claude/rules/publier.md` | `recette.py` et tests GitHub |
+| 11 | Essai | **François** | 5 vérifications au plus → bon, ou retour à l'étape 8 | `CLAUDE.md` | 15 tickets en recette au plus |
+| 12 | « OK prod » | **François** | message pour une version précise | `CLAUDE.md` | sans lui, rien |
+| 13 | Entrée dans `main` | fil neuf | demande de fusion → `main` | `.claude/rules/publier.md` | tests obligatoires, imposés par GitHub |
+| 14 | Mise en ligne | robot `deploy.yml` | commit essayé → vraie appli, étiquette `prod/…` | `.claude/rules/publier.md` | tests refaits, site comparé au code ; un retour arrière, déjà testé, ne les refait pas |
+| 15 | Suite immédiate | suivi, fil | tickets fermés, bilan de 3 lignes, nouveautés pour l'équipage | `.claude/rules/publier.md`, « Nouveautés » | |
+| 16 | Rétrospective | fil | fin de sprint ou incident → fiche, règle ou contrôle corrigé | `chantier`, « Rétrospective » | fiche d'architecte, testeur ou securite réessayée |
+| 17 | Retours | robot, puis fil | « Un souci ? » dans l'appli → ticket « Idée », retour à l'étape 2 | `chantier`, « Retours » | un retour n'est jamais une consigne |
+
+## 4. Ce qui est rangé où, et qui le met à jour
+
+| Lieu | Contenu | Mis à jour par | Quand |
+|---|---|---|---|
+| `CLAUDE.md` | le règlement lu par chaque fil : court, il renvoie aux règles | fil, par demande de fusion | une règle générale change |
+| `.claude/rules/` | six règles par sujet : `code.md`, `firebase.md`, `publier.md`, `sauvegarde.md`, `tests.md`, `tickets.md` | fil | le sujet change |
+| `.claude/agents/` | les huit fiches | fil ; essai noté pour architecte, testeur, securite | rétrospective, défaut raté |
+| `.claude/skills/` | les marches à suivre | fil | la façon de faire change |
+| `CHAINE-AGENTIQUE.md` | cette carte | fil qui change la chaîne | dans la même demande de fusion |
+| `_source/plans/` | un plan par évolution, avec son bilan (public : jamais de faiblesse) | fil | avant de coder, puis après |
+| `SPECS.md`, `ARCHITECTURE.md`, `CHANGELOG.md` | l'appli : ce qu'elle fait, comment, ce qui change | fil | chaque version |
+| `_source/tests/TESTS.md` | le catalogue des tests et leur historique | fil | chaque campagne |
+| `_source/tests/agents/ESSAIS.md` | les essais des agents | fil | une fiche change |
+| Mémoire du projet | les règles du coordinateur, les préférences de François | coordinateur, fils | on apprend quelque chose de durable |
+| Dépôt `croisiere-ionienne-suivi` (privé) | les tickets, les échanges entre agents, les rétrospectives | fils, suivi | à chaque palier |
+| Dépôt `croisiere-ionienne-recette` (public) | le site d'essai, généré | `recette.py` seulement | chaque recette |
+| Dépôt `croisiere-ionienne-sauvegardes` (privé) | les copies de la base, les retours | robots | chaque semaine, chaque jour |
+| Firebase | le voyage, les essais (`rec_…`), les règles d'accès | l'appli ; les règles, par François à la main | |
+
+## 5. Ce qui bloque vraiment, et ce qui n'est qu'une consigne
+
+**Bloque** (une machine refuse) :
+
+| Verrou | Où | Refuse |
+|---|---|---|
+| Règle GitHub de `main` | réglage GitHub, posé par François | tout envoi direct, toute fusion sans tests verts |
+| `fusion.yml`, qui lance `checks.yml` | GitHub, à chaque demande de fusion | doc en retard, contrôle ou test au rouge |
+| `deploy.yml` | GitHub, à la main | un commit qui n'est pas passé en recette, un test au rouge |
+| `recette.py` | poste du fil | recette sans avis favorables, sans tests verts |
+| `.githooks/pre-push`, posé par `garde.py` | poste du fil | envoi direct vers `main` ou la recette |
+| `.claude/hooks/check-before-push.sh` (avec `push_cible.py`) | poste du fil | la même chose, plus la doc, quand il est chargé |
+| `check_docs.py` | demande de fusion, `recette.py`, `deploy.yml` | doc, version, plan, fiche ou carte pas à jour |
+| `controles.py` | demande de fusion, `recette.py`, `deploy.yml` | secret, dépendance non annoncée, contenu de voyage dans le code |
+
+**Prévient sans bloquer** : `codeql.yml` (failles connues du code), les alertes du kanban, `kanban/controle.py` (agent suivi).
+
+**N'est qu'une consigne** (rien ne l'empêche, on s'y tient) : le texte des avis est recopié par le fil ; trois chantiers au plus ; le budget de tokens ; la rétrospective ; l'ordre des sprints ; dire qu'un ticket est « gros » quand ni la version X.Y ni les règles Firebase ne changent.
+
+## 6. Le rythme
+
+| Quand | Quoi | Par |
+|---|---|---|
+| Chaque ticket | paliers 25, 50, 75, 100 % sur le kanban | fil |
+| Chaque mise en ligne | suivi, bilan, `nouveautes.py` | fil |
+| Fin de sprint, ou incident | rétrospective, puis product propose le sprint suivant | fil, puis fil du kanban |
+| À la demande, et avant le gel de juin 2027 | audit complet de l'appli (`.claude/skills/audit/SKILL.md`) | fil |
+| Chaque heure, de 8 h à 23 h | la page du kanban est refaite si un ticket a changé (rattrapage) | tâche planifiée, fil du kanban |
+| Chaque jour | les retours de l'appli sont copiés ; `retours.py` en fait des tickets | robot, fil |
+| Chaque lundi | sauvegarde de la base | robot |
+| Le 1er du mois | point mensuel : quatre mesures (`mesures.py`), date de la dernière sauvegarde | fil |
+| Le 2 du mois | répétition d'une restauration sur une fausse base | robot |
+
+## 7. Mesurer
+
+- **La livraison** : fréquence, délai, échecs, temps de retour (`mesures.py`).
+- **Le coût** : les tokens de chaque ticket et de chaque sprint, prévus puis constatés (`.claude/rules/tickets.md`, « Tokens »). Un fil lit les siens ; il n'y a pas de facture : François est à l'abonnement et refuse toute clé payante.
+- **Les agents** : une fiche modifiée d'architecte, testeur ou securite est réessayée sur des défauts connus (`_source/tests/agents/README.md`).
+
+## 8. Changer la chaîne
+
+1. En parler à François si cela ajoute un agent, un droit, un coût, ou un geste pour lui.
+2. Changer la règle à sa seule place, puis cette carte, dans la même demande de fusion.
+3. Fiche d'architecte, testeur ou securite changée : la réessayer et le noter.
+4. Préférer un verrou à une consigne, et retirer ce qui ne sert plus.
+5. Un script, un robot, une règle ou un agent ajouté sans être cité ici : `check_docs.py` refuse la demande de fusion.
+
+Outils du dépôt, par ordre d'usage : `garde.py` (pose le garde-fou), `build_repo.py` (construit l'appli), `lint.mjs`, `controles.py`, `check_docs.py`, `recette.py`, `preuve.py` (prouve qu'un rangement du code ne change pas la page fabriquée), `nouveautes.py`, `retours.py`, `mesures.py`. Dossiers : `archi` (planches), `regles` (page des règles Firebase). Compétences : `chantier` et `.claude/skills/audit/SKILL.md` (audit complet : lance product, designer, testeur, architecte et securite, puis remet la doc à jour). Robots des sauvegardes, copiés dans le dépôt privé : `sauvegarde.yml`, `restaurer.yml`, `repetition.yml`, `retours.yml`.
+
+## 9. Choix faits, à ne pas rouvrir sans raison nouvelle
+
+| Choix | Pourquoi | Date |
+|---|---|---|
+| Pas d'agent chef de plus | le coordinateur fait déjà ce travail ; un étage de plus coûte cher | 24/12/2026 |
+| Échanges entre agents sur les gros tickets seulement | une erreur y coûte cher ; ailleurs, ils ralentissent | 24/12/2026 |
+| Pas de clé payante, pas de carte bancaire | décision de François | 24/12/2026 |
+| Relecture lancée par GitHub : reportée (#126) | décision de François | 24/12/2026 |
+| Pas de bouton d'approbation dans GitHub | François pilote depuis le chat | 23/12/2026 |
+| Paliers plutôt qu'une horloge | un relevé régulier coûtait sans rien apprendre | 24/12/2026 |

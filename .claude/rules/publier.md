@@ -5,6 +5,7 @@ paths:
   - "CHANGELOG.md"
   - "_source/scripts/build_repo.py"
   - "_source/scripts/recette.py"
+  - "_source/scripts/nouveautes.py"
   - "_source/icons-recette/**"
   - "_source/demo.js"
 ---
@@ -25,6 +26,10 @@ python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 ## Journal des versions
 
 `CHANGELOG.md` : une entrée `## X.Y.Z · jj/mm` pour chaque nouvelle version (le contrôle l'exige), une ou deux lignes en langage simple, seulement ce qui change pour l'utilisateur ; ni prénom ni détail de sécurité exploitable. La ligne « Dans la vraie appli : X.Y.Z » est à mettre à jour après chaque mise en production (la recette signale les versions plus récentes) ; elle ne change pas l'appli en ligne.
+
+## Nouveautés pour l'équipage
+
+À chaque mise en production (demandé par François le 24/12), une fois l'étiquette `prod/…` posée (avant, il ressortirait la livraison précédente), le fil qui la fait lance `python3 _source/scripts/nouveautes.py` : il sort tout ce que le journal ajoute depuis la mise en production précédente. Il en tire un message **prêt à copier** pour l'équipage, donné à François avec la confirmation de mise en ligne : cinq lignes au plus, ce qu'on peut faire de nouveau et où toucher, mots de tous les jours, ni numéro de version ni détail technique. Rien de visible pour l'équipage : le dire, et ne pas inventer de message. François l'envoie lui-même.
 
 ## Déploiement : recette et production
 
