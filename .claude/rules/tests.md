@@ -12,7 +12,7 @@ paths:
 
 ## Doc qui suit le code (obligatoire)
 
-Avant toute évolution, relire `CLAUDE.md`, la règle du sujet, `SPECS.md` et `_source/tests/TESTS.md`. Après, les mettre à jour dans le même push (`check_docs.py` ne vérifie pas `SPECS.md`). Garde-fous (la doc est contrôlée par `_source/scripts/check_docs.py`) :
+Avant toute évolution, relire `CLAUDE.md`, la règle du sujet, `SPECS.md` et `_source/tests/TESTS.md`. Après, les mettre à jour dans le même push (`check_docs.py` ne vérifie pas `SPECS.md`). Garde-fous (la doc est contrôlée par `_source/scripts/check_docs.py`, qui vérifie aussi que `CHAINE-AGENTIQUE.md` cite chaque agent, règle, compétence, script et robot) :
 - `build_repo.py` affiche un avertissement si la doc est en retard ;
 - le garde-fou des envois (`.githooks/pre-push`, joué par git) **bloque tout push direct sur `main`** et tout envoi d'un secret ;
 - la **demande de fusion** vers `main` (« pull request ») échoue si la section « Fonctions » (`.claude/rules/code.md`) n'est pas à la version mineure de `_source/VERSION`, si un test auto manque au catalogue, si l'historique des tests n'a pas de ligne pour la version, si `CLAUDE.md` dépasse 200 lignes ou 12 000 caractères ou ne cite pas une règle de `.claude/rules/`, si le code change sans version augmentée ni `index.html` reconstruit, ou si la version mineure change sans plan dans `_source/plans/` ;

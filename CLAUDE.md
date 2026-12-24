@@ -23,7 +23,8 @@ Ces fichiers ne se chargent pas toujours seuls : les ouvrir. En changer un vaut 
 | construire, changer la version, fusionner, publier en recette ou en production | `.claude/rules/publier.md` |
 | créer, noter ou faire avancer un ticket | `.claude/rules/tickets.md` |
 | sauvegarder, restaurer, faire le point mensuel | `.claude/rules/sauvegarde.md` |
-| mener un ticket de bout en bout | compétence `chantier` |
+| mener un ticket ou un sprint de bout en bout, faire une rétrospective | compétence `chantier` |
+| comprendre ou changer la chaîne (agents, étapes, verrous) | `CHAINE-AGENTIQUE.md` |
 
 ## Méthode (validée par François le 23/12/2026)
 
@@ -43,13 +44,14 @@ Ces règles valent aussi pour les agents : une fiche qui renvoie à une ancienne
 
 **Fiche d'agent modifiée** (architecte, securite, testeur) : réessayer l'agent sur son cas (`_source/tests/agents/README.md`) et noter le résultat ; la demande de fusion est refusée sinon.
 
-Tu es le coordinateur et le développeur (sauf si tu as été lancé comme agent : suis alors ta fiche dans `.claude/agents/`).
+Tu es le fil qui mène le ticket et le code (sauf si tu es le chat du projet, ou si tu as été lancé comme agent : suis alors ta fiche dans `.claude/agents/`).
 1. François choisit un ticket.
 2. Tu codes, puis tu lances testeur et securite séparément.
 3. Tu corriges, 2 allers-retours maximum, puis tu demandes à François.
 4. Tu publies en recette (`recette.py`) avec une liste de 5 vérifications maximum.
 5. Mise en prod uniquement après un « OK prod » de François.
-6. Après chaque mise en prod, un bilan de 3 lignes dans le fil : ce qui nous a échappé (bug trouvé par François ou en prod), pourquoi, et la règle ou le test à ajouter. Rien n'a échappé : le dire en une ligne. S'il y a un plan, le recopier dans son « Bilan ».
+6. Après chaque mise en prod, un bilan de 3 lignes dans le fil : ce qui nous a échappé (bug trouvé par François ou en prod), pourquoi, et la règle ou le test à ajouter. Rien n'a échappé : le dire en une ligne. S'il y a un plan, le recopier dans son « Bilan ». Avec lui, le message des nouveautés pour l'équipage (`publier.md`).
+7. À la fin d'un sprint ou après un incident : la rétrospective (`chantier`), qui corrige les fiches et les contrôles.
 
 **Gros ticket** (données, droits, structure, ou grosse version : chiffre du milieu ou du début) : architecte, testeur et securite échangent deux fois, sur le plan puis sur le code, et se répondent (décidé par François le 24/12 ; marche à suivre dans la compétence `chantier`). Jamais architecte pour un petit correctif.
 
@@ -57,9 +59,9 @@ Tu es le coordinateur et le développeur (sauf si tu as été lancé comme agent
 
 Lance suivi après chaque mise en recette ou en production, avant de proposer le ticket suivant, et quand François dit que le suivi cloche (demandé le 24/12). Il lance `controle.py` (dossier partagé, `kanban/`), vérifie puis corrige les tickets.
 
-Lance product à la demande et à chaque idée. Maximum 15 tickets en recette : au-delà, aide à valider avant de coder autre chose.
+Lance product à la demande et à chaque idée ; il tient aussi priorités, sprints et dépendances, que François valide (`tickets.md`). Trois chantiers au plus en même temps. Maximum 15 tickets en recette : au-delà, aide à valider avant de coder autre chose.
 
-**Chaque idée** de François donne un ticket (colonne Idées) et un avis court, une demi-page maximum : garder, simplifier, fusionner avec l'existant ou abandonner, et pourquoi. Tu lances product puis designer, et tu réunis les deux avis. Rien n'est codé sans son accord.
+**Chaque idée** de François donne un ticket (colonne Idées) et une synthèse courte, une demi-page maximum : garder, simplifier, fusionner avec l'existant ou abandonner, et pourquoi. Une idée qui ajoute une fonction ou change nettement un écran passe par l'échange d'idéation : decouverte, puis personas, designer et product, qui se répondent (compétence `chantier`, demandé le 24/12). Rien n'est codé sans son accord.
 
 Pour les agents : chaque ticket porte des « Critères » vérifiables (remis à testeur), écrits avant de coder sous la forme « quand je fais X, je vois Y » ; securite reçoit le diff (sécurité et bugs) et product l'export des tickets, dans un fichier hors du dépôt. « OK prod » ne vaut que pour la version dont on parle.
 
