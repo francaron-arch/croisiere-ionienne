@@ -161,6 +161,9 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 🧪 v1.27.1 : la distance est écrite aussi sous les repères de la carte (quand ils sont trop serrés, seule la plus proche s'affiche : zoomer). Les genres (restos, plages…) trient les lieux autour du point sans le perdre.
 - 🧪 v1.27.1 : après avoir posé le point, on reste sur la carte ; l'épingle rouge se déplace en la faisant glisser, les distances suivent et la recherche repart. La liste s'ouvre par le bandeau « Liste ».
 - 🧪 v1.27.1 : chaque résultat de recherche a une photo libre avec son crédit et un court descriptif (Wikipédia, champs d'OpenStreetMap). Sans photo du lieu, une photo prise à moins de 150 m est montrée et signalée « prise à proximité ». Quand il n'y a rien, c'est écrit. Le nombre d'avis Google n'est pas affiché (clé payante).
+- 🧪 v1.27.2 : l'épingle se pose aussi depuis la carte : bouton 🔎 à côté de « Légende », ou doigt tenu une demi-seconde. Pas pour les visiteurs.
+- 🧪 v1.27.2 : genres en plus (glaces, courses, boulangerie, pharmacie, distributeur, carburant) et champ « Autre genre » (plongée, crêpes…), sur tout le parcours, autour d'une escale ou de l'épingle. Les mots français courants sont compris ; les autres sont cherchés tels quels.
+- 🧪 v1.27.2 : sans photo à moins de 150 m, une photo prise jusqu'à 4 km est montrée, signalée « vue du coin, pas ce lieu » ; certains coins n'en ont aucune. Les restos n'ont presque jamais leur propre photo libre. Le site du lieu est proposé quand OpenStreetMap le connaît.
 - Le skipper peut ajouter une idée au programme. Elle reste dans la liste, marquée « au programme ✓ ».
 
 ## Votes

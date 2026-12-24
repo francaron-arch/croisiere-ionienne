@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -401,4 +401,13 @@ test('U58 descriptif d’un lieu OpenStreetMap : champs libres connus seulement,
   assert.equal(C.osmNote({ description: 'En', 'description:fr': 'Au bord de l’eau' }), 'Au bord de l’eau');
   assert.equal(C.osmNote(undefined), '');
   assert.equal(C.osmNote({ description: 'x'.repeat(500) }).length, 200);
+});
+
+test('U59 genre tapé à la main : mot français connu traduit, sinon gardé tel quel', () => {
+  assert.equal(C.genreTerm(' Boulangerie '), 'bakery');
+  assert.equal(C.genreTerm('Plongée'), 'dive centre');
+  assert.equal(C.genreTerm('glaces'), 'ice cream');
+  assert.equal(C.genreTerm('Souvlaki'), 'Souvlaki');
+  assert.equal(C.genreTerm('constructor'), 'constructor');
+  assert.equal(C.genreTerm(undefined), '');
 });

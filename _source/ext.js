@@ -790,14 +790,16 @@ $("crewP").addEventListener("submit",e=>{const f=e.target,k=f.dataset.f;if(k!=="
 
 /* ---------- banque d'idées : recherche OpenStreetMap + Wikipédia ---------- */
 const BOX="20.40,38.95,21.10,38.20";
-const XCAT={resto:["🍽️ Restos","restaurant"],bar:["🍹 Bars & cafés","bar"],plage:["🏖️ Plages","beach"],voir:["🏛️ À voir","wiki"]};
+const XCAT={resto:["🍽️ Restos","restaurant"],bar:["🍹 Bars & cafés","bar"],plage:["🏖️ Plages","beach"],voir:["🏛️ À voir","wiki"],glace:["🍦 Glaces","ice cream"],courses:["🛒 Courses","supermarket"],pain:["🥖 Boulangerie","bakery"],pharma:["💊 Pharmacie","pharmacy"],dab:["🏧 Distributeur","atm"],carbu:["⛽ Carburant","fuel"]};
+/* le mot envoyé à OpenStreetMap pour un genre : celui de la liste, ou celui que l'équipier a tapé */
+const genreQ=k=>k==="libre"?genreTerm(XP.lib):XCAT[k][1];
 var XP={near:"",cat:"resto",q:"",res:[],sug:[],busy:false,err:"",browse:false};
 function osmCat(r){const c=r.category||r.class,t=r.type;if(c==="amenity"&&/restaurant|fast_food|taverna/.test(t))return"resto";if(c==="amenity"&&/bar|pub|cafe|ice_cream/.test(t))return"bar";if(t==="beach"||c==="natural"&&/beach|bay/.test(t))return t==="bay"?"mouillage":"plage";if(c==="historic"||t==="museum"||t==="attraction"||t==="viewpoint"||c==="tourism")return"visite";if(t==="peak"||c==="leisure")return"rando";return"autre"}
 async function nomi(q,box){const u="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&extratags=1&accept-language=fr&bounded=1&viewbox="+box+"&q="+encodeURIComponent(q);
   const r=await fetch(u);if(!r.ok)throw new Error("OpenStreetMap "+r.status);const L=await r.json();
   return L.map(x=>({src:"osm",t:latin((x.namedetails&&x.namedetails.name)||x.name||String(x.display_name||"").split(",")[0]),sub:latin(String(x.display_name||"").split(",").slice(1,3).join(",").trim()),la:+x.lat,lo:+x.lon,cat:osmCat(x),note:osmNote(x.extratags),web:x.extratags&&(x.extratags.website||x.extratags["contact:website"])||"",wp:x.extratags&&x.extratags.wikipedia||"",img:x.extratags&&/^https:\/\/upload\.wikimedia\.org\//.test(x.extratags.image||"")?x.extratags.image:""})).filter(x=>x.t)}
 async function wikiNear(la,lo,lang){const u="https://"+lang+".wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord="+la+"%7C"+lo+"&ggsradius=10000&ggslimit=20&prop=pageimages%7Cextracts%7Ccoordinates%7Cinfo&inprop=url&piprop=thumbnail&pithumbsize=640&exintro=1&explaintext=1&exsentences=2&exlimit=20";
-  const r=await fetch(u);if(!r.ok)throw new Error("Wikipédia "+r.status);const j=await r.json();const P=j.query&&j.query.pages?Object.values(j.query.pages):[];
+  const r=await fetch(u);if(!r.ok)throw new Error("Wikipédia "+r.status);const j=await r.json();if(j.error)throw new Error("Wikipédia "+j.error.code);const P=j.query&&j.query.pages?Object.values(j.query.pages):[];
   return P.filter(p=>p.coordinates).map(p=>({src:"wiki",t:p.title,sub:"Wikipédia",note:p.extract||"",la:p.coordinates[0].lat,lo:p.coordinates[0].lon,cat:"visite",url:p.fullurl,img:p.thumbnail&&p.thumbnail.source||""}))}
 async function wikiSum(tag){const m=/^([a-z-]+):(.+)$/.exec(tag||"");if(!m)return null;try{const r=await fetch("https://"+m[1]+".wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(m[2].replace(/ /g,"_")));if(!r.ok)return null;const j=await r.json();return{note:j.extract||"",img:j.thumbnail&&j.thumbnail.source||"",url:j.content_urls&&j.content_urls.desktop&&j.content_urls.desktop.page||""}}catch(_){return null}}
 
@@ -807,31 +809,37 @@ function photonCat(p){return osmCat({category:p.osm_key,type:p.osm_value})}
 async function photon(q){const b=BOX.split(","),u="https://photon.komoot.io/api/?limit=10&lang=fr&bbox="+b[0]+","+b[3]+","+b[2]+","+b[1]+"&lat=38.6&lon=20.75&q="+encodeURIComponent(q);
   const r=await fetch(u);if(!r.ok)throw new Error("recherche "+r.status);const j=await r.json();
   return(j.features||[]).filter(f=>{const p=f.properties||{};return p.osm_key!=="boundary"&&!(p.osm_key==="place"&&/^(state|region|county|municipality)$/.test(p.osm_value))}).map(f=>{const p=f.properties||{},c=f.geometry&&f.geometry.coordinates||[];return{src:"osm",t:latin(p.name||""),sub:latin([p.street,p.city||p.locality||p.district].filter(Boolean).join(", ")),la:+c[1],lo:+c[0],cat:photonCat(p),web:p.extent?"":"",wp:""}}).filter(x=>x.t&&isFinite(x.la))}
-function openExplore(near){if(XP.pin)pinEnd();XP={pin:null,near:near||"",cat:XP.cat||"resto",q:"",res:[],sug:[],busy:false,err:"",browse:!!near};S.editing=false;closeCrew();renderExplore();if(near)runExplore();setTimeout(()=>{const i=$("xpQ");if(i&&!near)i.focus()},120)}
+function openExplore(near){if(XP.pin)pinEnd();XP={pin:null,near:near||"",cat:XP.cat&&XP.cat!=="libre"?XP.cat:"resto",q:"",res:[],sug:[],busy:false,err:"",browse:!!near};S.editing=false;closeCrew();renderExplore();if(near)runExplore();setTimeout(()=>{const i=$("xpQ");if(i&&!near)i.focus()},120)}
 /* Complète les résultats après leur affichage : page Wikipédia du lieu s'il en a une, sinon une
    photo libre de Wikimedia Commons prise à moins de 150 m, signalée comme telle. Quatre requêtes à
    la fois ; chaque fiche est redessinée seule, pour ne pas faire sauter la liste. */
 async function enrich(){const file=XP.res.filter(r=>!r.done&&!r.doing);
   const un=async()=>{for(let r;(r=file.shift());){if(!XP.res.includes(r))continue;r.doing=true;r.fail=false;
     if(r.wp&&(!r.img||!r.note)){const w=await wikiSum(r.wp);if(w){r.note=r.note||w.note;r.img=r.img||w.img;r.url=r.url||w.url}else r.fail=true}
-    if(!r.img)try{const P2=await commonsNear(r.la,r.lo,150),pris=new Set(XP.res.map(x=>x.img)),ph=P2.find(p=>!pris.has(p.img));if(ph){r.img=ph.img;r.imgc=ph.c;r.autour=true}}catch(e){console.warn("photo",e);r.fail=true}
+    /* à 150 m du lieu, sinon une vue du coin (800 m, puis 4 km), de préférence pas déjà montrée */
+    if(!r.img)try{let ph,prem,d=0;for(const ray of[150,800,4000]){const L=await commonsNear(+r.la.toFixed(ray>150?3:5),+r.lo.toFixed(ray>150?3:5),ray),pris=new Set(XP.res.map(x=>x.img));
+        if(L[0]&&!prem){prem=L[0];d=ray}ph=L.find(p=>!pris.has(p.img));if(ph){d=ray;break}}
+      ph=ph||prem;if(ph){r.img=ph.img;r.imgc=ph.c;r.autour=true;r.loin=d>150}}catch(e){console.warn("photo",e);r.fail=true}
     r.doing=false;r.done=!r.fail;const i=XP.res.indexOf(r),el=$("xpi"+i);if(i>=0&&el)el.outerHTML=xpItem(r,i)}};
-  await Promise.all([un(),un(),un(),un()])}
+  await Promise.all([un(),un()])}
 function xpItem(r,i){const c=ICAT[r.cat]||ICAT.autre,dup=DATA.ideas.some(x=>x.t.toLowerCase()===r.t.toLowerCase()),ns=nearStop(r.la,r.lo);
   return'<div class="xpi" id="xpi'+i+'">'+(r.img?'<img src="'+esc(r.img)+'" alt="" loading="lazy">':'<span class="xpe">'+c[0]+'</span>')+'<div><b>'+(XP.pin?(i+1)+'. ':'')+esc(r.t)+'</b>'+(XP.pin?'<span class="xpd">'+(r.nm<.1?"tout près":"à "+fmt(r.nm)+" MN")+' de ton point</span>':'')+'<span>'+esc([c[1],r.sub,ns&&!(r.sub||"").includes(ns.short)?"près de "+stopLbl(ns):""].filter(Boolean).join(" · "))+'</span>'+(r.note?'<p>'+esc(r.note)+'</p>':r.done?'<p class="xpno">Pas de description publiée.</p>':'')+
-  '<small class="xpcr">'+(r.img?"Photo : "+esc(r.imgc||"Wikipédia / Wikimedia Commons")+(r.autour?" · prise à proximité, pas forcément ce lieu":""):r.done?"Pas de photo libre de ce lieu.":r.fail?"Photo indisponible sans réseau.":"Recherche d'une photo…")+'</small>'+
-  '<div class="pa"><button class="btn sm" data-xi="'+i+'"'+(dup?' disabled':'')+'>'+(dup?"Déjà proposé":"💡 Proposer")+'</button><a class="btn s sm" href="'+esc(gmaps(r.t,r.la,r.lo))+'" target="_blank" rel="noopener">Google Maps ↗</a>'+(r.url?'<a class="btn s sm" href="'+esc(r.url)+'" target="_blank" rel="noopener">Wikipédia ↗</a>':'')+'</div></div></div>'}
+  '<small class="xpcr">'+(r.img?"Photo : "+esc(r.imgc||"Wikipédia / Wikimedia Commons")+(r.loin?" · vue du coin, pas ce lieu":r.autour?" · prise à proximité, pas forcément ce lieu":""):r.done?"Pas de photo libre par ici.":r.fail?"Photo pas reçue (banque d’images occupée ou réseau faible).":"Recherche d'une photo…")+'</small>'+
+  '<div class="pa"><button class="btn sm" data-xi="'+i+'"'+(dup?' disabled':'')+'>'+(dup?"Déjà proposé":"💡 Proposer")+'</button><a class="btn s sm" href="'+esc(gmaps(r.t,r.la,r.lo))+'" target="_blank" rel="noopener">Google Maps ↗</a>'+(/^https?:\/\//.test(r.web||"")?'<a class="btn s sm" href="'+esc(r.web)+'" target="_blank" rel="noopener">Site ↗</a>':'')+(r.url?'<a class="btn s sm" href="'+esc(r.url)+'" target="_blank" rel="noopener">Wikipédia ↗</a>':'')+'</div></div></div>'}
 function xpResults(){if(XP.busy)return'<p class="hint2">Recherche…</p>';if(XP.err&&!(XP.pin&&XP.res.length))return'<div class="note">'+esc(XP.err)+'</div>';
   if(XP.q&&!XP.res.length)return'<div class="empty">Rien trouvé pour « '+esc(XP.q)+' ». Essaie un autre mot, ou parcours par genre ci-dessous.</div>';
   if(XP.pin&&XP.res.length)return(XP.err?'<div class="note">'+esc(XP.err)+'</div>':'')+'<button type="button" class="btn s xpmap" data-xm>🗺️ Voir les '+XP.res.length+' lieux sur la carte</button><div class="xpl">'+XP.res.map(xpItem).join("")+'</div>';
-  if(XP.pin&&XP.f&&!XP.res.length)return'<div class="empty">Rien de ce genre près de ton point. Retouche le genre pour tout revoir.</div>';
+  if(XP.pin&&XP.f&&!XP.res.length)return'<div class="empty">Rien de ce genre près de ton point. '+(XP.f==="libre"?"Vide le champ « Autre genre » et valide":"Retouche le genre")+' pour tout revoir.</div>';
   if(!XP.res.length)return XP.browse?'<div class="empty">Rien trouvé ici. Essaie un autre endroit.</div>':'';
   return'<div class="xpl">'+XP.res.map(xpItem).join("")+'</div>'}
 function renderExplore(){const stops=STOPS.filter(s=>s.day!=="long").slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
   let h='<div class="edh"><h2>Chercher des idées</h2><p>Tape un nom de resto, de plage ou de village : les suggestions arrivent en tapant, sur toute la zone de la croisière. Ou parcours par genre. « Proposer » l\'ajoute aux idées, et l\'équipage vote.</p></div><div class="edb">';
   h+='<form class="xpf" id="xpF" autocomplete="off"><input id="xpQ" name="q" value="'+esc(XP.q)+'" placeholder="Ex. taverne Kioni, plage Meganisi…" autocomplete="off" enterkeyhint="search"><div id="xpS"></div></form>';
   h+='<div id="xpR">'+(XP.q?xpResults():'')+'</div>';
+  if(!XP.pin)h+='<button type="button" class="btn xppb" data-xp>📍 Chercher autour d’un point de la carte</button>';
   h+='<h3 class="sec">Parcourir par genre</h3><div class="tg2 xpcat">'+Object.keys(XCAT).map(k=>'<button type="button" class="'+((XP.pin?XP.f===k:XP.browse&&XP.cat===k&&!XP.q)?"on":"")+'" data-xc="'+k+'">'+XCAT[k][0]+'</button>').join("")+'</div>';
+  const libre=XP.pin?XP.f==="libre":XP.cat==="libre"&&XP.browse&&!XP.q;
+  h+='<form class="xpg" id="xpG" autocomplete="off"><input name="g" id="xpGQ" maxlength="40" value="'+(libre?esc(XP.lib):"")+'" placeholder="Autre genre : plongée, crêpes…" aria-label="Autre genre à chercher" enterkeyhint="search"'+(libre?' class="on"':'')+'><button class="btn s">Chercher</button></form>';
   h+='<div class="xpc"><label>Où<select id="xpNear"><option value="">Tout le parcours</option>'+(XP.pin?'<option value="__ici" selected>📍 Autour de ton point</option>':'')+'<option value="__pin">📍 Un point sur la carte</option>'+stops.map(s=>'<option value="'+s.id+'"'+(s.id===XP.near&&!XP.pin?" selected":"")+'>Autour de '+esc(s.short)+'</option>').join("")+'</select></label></div>';
   if(!XP.q)h+=xpResults();
   h+='<p class="hint2">Avis des visiteurs : bouton Google Maps. Données © contributeurs OpenStreetMap, textes et photos Wikipédia / Wikimedia Commons.</p><div class="acts"><button type="button" class="btn s" data-xx>Fermer</button></div></div>';
@@ -844,19 +852,38 @@ function onXpInput(v){clearTimeout(acT);v=v.trim();if(v.length<3){XP.sug=[];show
    Rien n'est enregistré : le point et les lieux trouvés restent en mémoire tant que la recherche est
    ouverte. Mêmes sources libres que la recherche (Wikipédia, OpenStreetMap), une requête à la fois. */
 const PIN_MAX=5,PIN_ERR="Il faut du réseau pour chercher autour de ton point. Le point reste sur la carte : réessaie dès que le réseau revient.";
-function startPin(){startPlacing("Touche la carte à l'endroit à explorer",(la,lo)=>{XP={...XP,pin:[la,lo],near:"",q:"",res:[],all:[],f:"",sug:[],browse:true,fit:true};S.touched=false;goV(centerOn(la,lo,5));runPin()})}
+/* sur téléphone les cartes du bas prennent la moitié de l'écran : on les replie pendant la recherche
+   autour d'un point, et on les rouvre à la fin si c'est nous qui les avons repliées */
+let pinMini=false;
+function dockMini(on){S.mini=on;dock.classList.toggle("mini",on);$("gripT").textContent=on?"Photos":"Réduire";$("grip").setAttribute("aria-expanded",!on)}
+function pinAt(la,lo){if(!desk()&&!S.mini){dockMini(true);pinMini=true}XP={...XP,pin:[la,lo],near:"",q:"",res:[],all:[],f:"",sug:[],browse:true,fit:true};S.touched=false;goV(centerOn(la,lo,5));runPin()}
+function startPin(){startPlacing("Touche la carte à l'endroit à explorer",pinAt)}
+/* depuis la carte : le bouton, ou un doigt tenu 0,6 s sans bouger (comme dans les applis de cartes).
+   Jamais pour un visiteur. */
+const pinOk=()=>!!TK&&!VIS;
+$("pinB").onclick=()=>{if(S.placing)return;if(XP.pin)pinEnd();XP.err="";startPin()};
+let holdT=0;
+function holdEnd(){clearTimeout(holdT);holdT=0}
+function holdStart(e){holdEnd();if(!pinOk()||S.placing||S.editing||ptrs.size!==1||e.pointerType==="mouse"||e.target.closest("[data-id],.xppin"))return;
+  const x=e.clientX,y=e.clientY;
+  holdT=setTimeout(()=>{if(ptrs.size!==1||moved>=7||!drag||S.placing)return;const r=svg.getBoundingClientRect(),k=S.vb.w/size()[0];
+    drag=null;moved=99;if(navigator.vibrate)try{navigator.vibrate(30)}catch(_){}
+    pinAt(+(LAT0-(S.vb.y+(y-r.top)*k)/60).toFixed(5),+((S.vb.x+(x-r.left)*k)/(60*COS)+LON0).toFixed(5))},600)}
+svg.addEventListener("contextmenu",e=>e.preventDefault());
 let pinN=0;
 /* la liste n'est redessinée que si elle est encore à l'écran : sinon la fenêtre se rouvrirait seule */
 const xpOpen=()=>!!$("xpF")&&$("sheet").classList.contains("on");
 async function runPin(){const here=XP.pin,n=++pinN,fin=()=>n===pinN&&XP.pin===here;if(!here)return;
   XP.busy=true;XP.err="";if(xpOpen())renderExplore();pinBar();draw();
-  let R=[],ok=0;
+  let R=[],ok=0,gko=false;
   const take=async f=>{try{R=R.concat(await f());ok++}catch(e){console.warn("autour",e)}};
   if(navigator.onLine!==false){const[la,lo]=here,box=(lo-0.065)+","+(la+0.05)+","+(lo+0.065)+","+(la-0.05);
     await take(()=>wikiNear(la,lo,"fr"));
-    for(const q of["restaurant","beach","bar"]){const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));if(!fin())return;xpLast=Date.now();await take(()=>nomi(q,box))}}
+    const g=XP.f&&!PIN_G[XP.f]?XP.f:"";
+    for(const q of["restaurant","beach","bar"].concat(g?[genreQ(g)]:[])){const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));if(!fin())return;xpLast=Date.now();
+      if(g&&q===genreQ(g))try{R=(await nomi(q,box)).map(x=>({...x,g})).concat(R);ok++}catch(e){gko=true;console.warn("autour",e)}else await take(()=>nomi(q,box))}}
   if(!fin())return;
-  if(ok)XP.all=sortByDist(R,here,PIN_MAX);pinFilter();XP.busy=false;if(!ok)XP.err=PIN_ERR;
+  if(ok)XP.all=sortByDist(R,here,PIN_MAX);pinFilter();XP.busy=false;if(!ok)XP.err=PIN_ERR;else if(gko)XP.err="Ce genre n’a pas pu être cherché (réseau faible ou service occupé). Réessaie.";
   if(xpOpen())renderExplore();pinBar();
   /* premier résultat : on cadre le point et les lieux, sauf si la carte a été bougée entre-temps */
   if(XP.fit){XP.fit=false;if(!xpOpen()){if(!S.touched&&XP.res.length)goV(pinFit([here,...XP.res.map(r=>[r.la,r.lo])]));toast(XP.err||"Fais glisser l'épingle pour la déplacer",5000)}}
@@ -867,22 +894,24 @@ function pinDrag(cx,cy){const r=svg.getBoundingClientRect(),k=S.vb.w/size()[0],x
   XP.pin=[+(LAT0-y/60).toFixed(5),+(x/(60*COS)+LON0).toFixed(5)];XP.dragged=true;XP.fit=false;(XP.all||[]).forEach(o=>o.nm=distNm(XP.pin,[o.la,o.lo]));draw()}
 function pinDrop(){if(!XP.dragged)return;XP.dragged=false;if(XP.pin){pinShow();runPin()}}
 /* lâchée sous les cartes, sous les boutons ou hors champ : la carte glisse pour la remontrer */
-function pinShow(){const[x,y]=pinScreen(),r=svg.getBoundingClientRect(),[W]=size(),[top,Ha]=freeH(),m=document.querySelector(".mtl").getBoundingClientRect(),lo=r.top+top+Ha;
+function pinShow(){const[x,y]=pinScreen(),r=svg.getBoundingClientRect(),[W]=size(),[top,Ha]=freeH(),m=mapBtns(),lo=r.top+top+Ha;
   if(x>r.left+20&&x<r.right-20&&y>r.top+45&&y<lo&&!(x<m.right+20&&y<m.bottom+45))return;
   const q=P(XP.pin[0],XP.pin[1]),k=S.vb.w/W;goV({x:q[0]-W/2*k,y:q[1]-(top+Ha/2+20)*k,w:S.vb.w})}
+/* le bas et le bord droit des boutons en haut à gauche de la carte */
+function mapBtns(){const L=[...document.querySelectorAll(".mtl button")].map(b=>b.getBoundingClientRect()).filter(b=>b.height);return{bottom:Math.max(0,...L.map(b=>b.bottom)),right:Math.max(0,...L.map(b=>b.right))}}
 /* cadre les points sous les boutons de la carte : l'épingle (45 px au-dessus de son point) reste
    à saisir. La largeur minimale est appliquée avant le centrage, sinon clampV décale la vue. */
 function pinFit(pts){const q=pts.map(p=>P(p[0],p[1])),X=q.map(p=>p[0]),Y=q.map(p=>p[1]),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y);
-  const[W]=size(),[top,Ha]=freeH(),m=document.querySelector(".mtl").getBoundingClientRect().bottom-svg.getBoundingClientRect().top,
+  const[W]=size(),[top,Ha]=freeH(),m=mapBtns().bottom-svg.getBoundingClientRect().top,
     T=Math.max(top,m+52),B=Math.max(T+60,top+Ha),w=Math.max(2,W*Math.max((x1-x0+1)/(W-60),(y1-y0+1)/(B-T)));
   return{x:(x0+x1)/2-w/2,y:(y0+y1)/2-(T+B)/2*w/W,w}}
 /* les genres trient les lieux déjà trouvés : le point et les distances restent */
 const PIN_G={resto:["resto"],bar:["bar"],plage:["plage","mouillage"],voir:["visite","rando"]};
-function pinFilter(){XP.res=(XP.all||[]).filter(r=>!XP.f||PIN_G[XP.f].includes(r.cat)).slice(0,30)}
+function pinFilter(){XP.res=(XP.all||[]).filter(r=>!XP.f||(PIN_G[XP.f]?PIN_G[XP.f].includes(r.cat):r.g===XP.f)).slice(0,30)}
 /* bandeau sur la carte : il permet de rouvrir la liste après l'avoir fermée pour regarder la carte */
-function pinBar(){const b=$("xpB");b.classList.toggle("on",!!XP.pin&&!S.placing);if(XP.pin)$("xpBT").textContent="📍 "+(XP.busy?"Recherche…":XP.err?"Il faut du réseau":XP.res.length+" lieu"+(XP.res.length>1?"x":"")+" autour")}
+function pinBar(){const b=$("xpB");$("pinB").hidden=!!XP.pin||!pinOk();b.classList.toggle("on",!!XP.pin&&!S.placing);if(XP.pin)$("xpBT").textContent="📍 "+(XP.busy?"Recherche…":XP.err?"Il faut du réseau":XP.res.length+" lieu"+(XP.res.length>1?"x":"")+" autour")}
 function pinMap(){closeSheet();if(XP.pin){S.touched=false;goV(pinFit([XP.pin,...XP.res.map(r=>[r.la,r.lo])]))}draw()}
-function pinEnd(){pinN++;XP.pin=null;XP.res=[];XP.busy=false;pinBar();draw()}
+function pinEnd(){if(pinMini){pinMini=false;if(S.mini)dockMini(false)}pinN++;XP.pin=null;XP.res=[];XP.busy=false;pinBar();draw()}
 $("xpBL").onclick=()=>{if($("xpBL")&&XP.pin){renderExplore();if(XP.err&&navigator.onLine!==false)runPin()}};
 $("xpBX").onclick=pinEnd;
 /* repères du point et des lieux trouvés (numéros de la liste), ajoutés à la carte par draw() */
@@ -900,19 +929,24 @@ async function runExplore(){const o=BY[XP.near];if(XP.pin)pinEnd();const n=++pin
     else if(XP.cat==="voir"){const pts=o?[o]:STOPS.filter(s=>s.day!=="long"&&["nuit","port","base"].includes(s.type));R=[];
       for(const s of pts.slice(0,o?1:8)){const add=await wikiNear(s.la,s.lo,"fr");add.forEach(x=>{if(!R.some(y=>y.t===x.t))R.push(x)})}
       if(o&&R.length<4)R=R.concat((await wikiNear(o.la,o.lo,"en")).filter(x=>!R.some(y=>Math.abs(y.la-x.la)<1e-3&&Math.abs(y.lo-x.lo)<1e-3)))}
-    else{R=await nomi(XCAT[XP.cat][1],box);if(XP.cat==="bar"){await new Promise(r=>setTimeout(r,1100));R=R.concat(await nomi("cafe",box))}
+    else{R=await nomi(genreQ(XP.cat),box);if(XP.cat==="bar"){await new Promise(r=>setTimeout(r,1100));R=R.concat(await nomi("cafe",box))}
       if(!o)R=R.filter(x=>nearStop(x.la,x.lo))}
     if(o)R.sort((a,b)=>hav([o.la,o.lo],[a.la,a.lo])-hav([o.la,o.lo],[b.la,b.lo]));
     if(n!==pinN)return;XP.res=R.slice(0,30)}catch(e){if(n!==pinN)return;console.warn("recherche",e);XP.err="Recherche impossible pour l'instant. Il faut du réseau."}
   XP.busy=false;if(xpOpen())renderExplore()}
 async function pickExplore(r){let x={...r};if(r.wp&&(!r.img||!r.note)){const w=await wikiSum(r.wp);if(w)x={...x,note:x.note||w.note,img:x.img||w.img,url:x.url||w.url}}
   const ns=nearStop(x.la,x.lo),near=ns?ns.id:"";
-  needMe(()=>ideaForm({t:x.t.slice(0,70),cat:x.cat,note:(x.note||"").slice(0,400),url:x.url||x.web||gmaps(x.t,x.la,x.lo),img:/^https:\/\//.test(x.img||"")?x.img:"",imgc:x.img?((x.imgc||"Wikipédia / Wikimedia Commons")+(x.autour?" (prise à proximité)":"")).slice(0,160):"",near,la:+x.la.toFixed(5),lo:+x.lo.toFixed(5)}))}
-$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-xc],[data-xi],[data-xx],[data-xs],[data-xm]");if(!t||!$("xpF"))return;e.stopImmediatePropagation();
+  needMe(()=>ideaForm({t:x.t.slice(0,70),cat:x.cat,note:(x.note||"").slice(0,400),url:x.url||x.web||gmaps(x.t,x.la,x.lo),img:/^https:\/\//.test(x.img||"")?x.img:"",imgc:x.img?((x.imgc||"Wikipédia / Wikimedia Commons")+(x.loin?" (vue du coin)":x.autour?" (prise à proximité)":"")).slice(0,160):"",near,la:+x.la.toFixed(5),lo:+x.lo.toFixed(5)}))}
+$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-xc],[data-xi],[data-xx],[data-xs],[data-xm],[data-xp]");if(!t||!$("xpF"))return;e.stopImmediatePropagation();
   if(t.dataset.xm!=null){pinMap();return}
   if(t.dataset.xs!=null){const r=XP.sug[+t.dataset.xs];XP.sug=[];if(r)pickExplore(r)}
-  else if(t.dataset.xc&&XP.pin){XP.f=XP.f===t.dataset.xc?"":t.dataset.xc;pinFilter();renderExplore();draw()}
+  else if(t.dataset.xp!=null){startPin()}
+  else if(t.dataset.xc&&XP.pin){XP.f=XP.f===t.dataset.xc?"":t.dataset.xc;if(XP.f&&!PIN_G[XP.f])runPin();else{pinFilter();renderExplore();draw()}}
   else if(t.dataset.xc){XP.cat=t.dataset.xc;XP.q="";XP.browse=true;runExplore()}else if(t.dataset.xi!=null){pickExplore(XP.res[+t.dataset.xi])}else closeSheet()},true);
+/* genre saisi à la main */
+$("shB").addEventListener("submit",e=>{if(e.target.id!=="xpG")return;e.preventDefault();e.stopImmediatePropagation();
+  const v=String(new FormData(e.target).get("g")||"").trim().slice(0,40);if(!v){if(XP.pin&&XP.f){XP.f="";pinFilter();renderExplore();draw()}return}XP.lib=v;XP.q="";
+  if(XP.pin){XP.f="libre";runPin()}else{XP.cat="libre";XP.browse=true;runExplore()}},true);
 $("shB").addEventListener("submit",e=>{if(e.target.id!=="xpF")return;e.preventDefault();e.stopImmediatePropagation();XP.q=String(new FormData(e.target).get("q")||"").trim();runExplore()},true);
 $("shB").addEventListener("change",e=>{if(e.target.id==="xpNear"){const v=e.target.value;if(v==="__pin"){startPin();return}if(v==="__ici")return;XP.near=v;XP.q="";XP.browse=true;runExplore()}});
 $("shB").addEventListener("input",e=>{if(e.target.id==="xpQ")onXpInput(e.target.value)});
@@ -928,8 +962,15 @@ function phPrev(img,c){return img&&okImg(img)?'<div class="php"><img src="'+esc(
 function setPh(img,c){const f=$("ideaF");if(!f)return;f.elements.img.value=img||"";f.elements.imgc.value=c||"";$("phPrev").innerHTML=phPrev(img,c);$("phPick").innerHTML=""}
 const strip=h=>String(h||"").replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim();
 let PHL=[];
+/* Wikimedia signale ses erreurs dans une réponse 200 : on réessaie deux fois, puis on le dit.
+   Les réponses réussies sont gardées le temps de la visite (les restos d'un village partagent la même). */
+const WM=new Map();
+async function wmJson(u){if(WM.has(u))return WM.get(u);
+  for(let essai=0;;essai++){const res=await fetch(u);if(!res.ok&&res.status!==429&&res.status!==503)throw new Error("Wikimedia "+res.status);const j=res.ok?await res.json():{error:{code:res.status}};
+    if(!j.error){WM.set(u,j);return j}
+    if(essai>1)throw new Error("Wikimedia "+j.error.code);await new Promise(r=>setTimeout(r,1500*(essai+1)))}}
 async function commonsNear(la,lo,r){const u="https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggsnamespace=6&ggscoord="+la+"%7C"+lo+"&ggsradius="+r+"&ggslimit=30&prop=imageinfo&iiprop=url%7Cextmetadata%7Cmime&iiurlwidth=800";
-  const res=await fetch(u);if(!res.ok)throw new Error("Wikimedia "+res.status);const j=await res.json();
+  const j=await wmJson(u);
   return Object.values(j.query&&j.query.pages||{}).map(p=>{const ii=p.imageinfo&&p.imageinfo[0];if(!ii||!/jpeg|png/.test(ii.mime||""))return null;const m=ii.extmetadata||{};return{img:ii.thumburl||ii.url,c:(strip(m.Artist&&m.Artist.value)||"auteur inconnu").slice(0,80)+" · Wikimedia Commons"+(m.LicenseShortName?" ("+strip(m.LicenseShortName.value)+")":"")}}).filter(x=>x&&/^https:\/\//.test(x.img))}
 async function pickNear(){const d=readIdea(),box=$("phPick");let la=d.la,lo=d.lo;if(la==null&&BY[d.near]){la=BY[d.near].la;lo=BY[d.near].lo}
   if(la==null){box.innerHTML='<p class="hint2">Choisis d\'abord une escale ou place l\'idée sur la carte.</p>';return}
@@ -1151,7 +1192,7 @@ function toggleCheck(id,k){const o=BY[id];if(!o||!ISSK)return;const ok=o.cok||[]
 /* ---------- propositions et votes sur la carte ---------- */
 /* affichés pendant la préparation, masqués pendant la croisière ; le choix du bouton est retenu */
 let PROPS=LS.get("ion27:props")?LS.get("ion27:props")==="1":PHASE()!=="trip";
-function propBtn(){const b=$("propB");b.hidden=!TK||VIS;b.setAttribute("aria-pressed",PROPS);b.textContent="🗳 Propositions"+(PROPS?" ✓":"")}
+function propBtn(){const b=$("propB");b.hidden=!TK||VIS;$("pinB").hidden=b.hidden;b.setAttribute("aria-pressed",PROPS);b.textContent="🗳 Propositions"+(PROPS?" ✓":"")}
 $("propB").onclick=()=>{PROPS=!PROPS;if(window.DBG)DBG.log("propositions "+(PROPS?"affichées":"cachées"));LS.set("ion27:props",PROPS?"1":"0");propBtn();draw()};
 function pillSvg(x,y,t,bg){const w=tw(t,11.5)+14;return'<g pointer-events="none"><rect x="'+(x-w/2)+'" y="'+(y-10)+'" width="'+w+'" height="20" rx="10" style="fill:'+bg+';stroke:#fff;stroke-width:1.5"/><text x="'+x+'" y="'+(y+.5)+'" font-size="11.5" font-weight="800" text-anchor="middle" dominant-baseline="central" stroke-width="0" style="fill:#fff">'+esc(t)+'</text></g>'}
 const voteTxt=(n,m)=>[n?"👍 "+n:"",m?"👎 "+m:""].filter(Boolean).join("  ");

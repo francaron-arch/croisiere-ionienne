@@ -276,6 +276,9 @@ function sortByDist(list,here,max){const vu=new Set();
 
 /* Court descriptif d'un lieu à partir des champs libres d'OpenStreetMap (extratags) : texte,
    cuisine connue, horaires. Rien d'inventé : sans ces champs, rend "". */
+/* genre tapé en français → le mot qu'OpenStreetMap comprend ; sinon le mot tel quel. */
+const GENRES={boulangerie:"bakery",patisserie:"pastry",supermarche:"supermarket",epicerie:"convenience",courses:"supermarket",pharmacie:"pharmacy",medecin:"doctors",distributeur:"atm",banque:"bank",essence:"fuel",carburant:"fuel",glacier:"ice cream",glaces:"ice cream",glace:"ice cream",plongee:"dive centre",kayak:"boat rental",bateau:"boat rental",marche:"marketplace",boucherie:"butcher",poissonnerie:"seafood",laverie:"laundry",toilettes:"toilets",eau:"drinking water",douches:"shower",taxi:"taxi",creperie:"crepe",eglise:"church",monastere:"monastery",musee:"museum",port:"marina"};
+function genreTerm(t){const k=String(t||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");return Object.prototype.hasOwnProperty.call(GENRES,k)?GENRES[k]:String(t||"").trim()}
 const CUISINE={greek:"cuisine grecque",seafood:"fruits de mer",fish:"poisson",pizza:"pizzas",italian:"cuisine italienne",mediterranean:"cuisine méditerranéenne",regional:"cuisine locale",coffee_shop:"café"};
 function osmNote(x){x=x||{};const c=String(x.cuisine||"").split(";").map(k=>CUISINE[k.trim()]).filter(Boolean).join(", ");
   return[x["description:fr"]||x.description,c,x.opening_hours?"horaires : "+x.opening_hours:""].filter(Boolean).join(" · ").slice(0,200)}
