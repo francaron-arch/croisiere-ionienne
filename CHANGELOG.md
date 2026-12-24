@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 1.20.4
+Dans la vraie appli : 1.23.2
 
 ## 1.23.2 · 23/12
 - Infos : trois onglets, Départ (trajet, bateau, mon sac, budget), À bord (météo, mouillages, eau et courses) et Sécurité. Les conseils en double sont retirés.
