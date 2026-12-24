@@ -1696,6 +1696,10 @@ T('E60', 'Un souci ? : le message et l\'erreur partent sans clé ; absent pour l
   const s = r.find(x => x.kind === 'souci'), e = r.find(x => x.kind === 'erreur');
   ok(s && s.by === 'paul' && s.page === 'accueil' && !s.t.includes('k=demo') && !s.t.includes('codeskipper123'), 'souci : ' + JSON.stringify(s));
   ok(e && /boum/.test(e.t), 'erreur : ' + JSON.stringify(e));
+  /* un autre onglet a atteint les 5 du jour : plus rien ne part d'ici */
+  await p.evaluate(() => { localStorage.setItem('ion27:err', JSON.stringify({ j: new Date().toISOString().slice(0, 10), s: ['a', 'b', 'c', 'd', 'e'] })); window.dispatchEvent(new ErrorEvent('error', { message: 'boum autre', error: new Error('boum autre') })); });
+  await sleep(300);
+  ok((await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('ion27db:demo')).retours).length)) === 2, 'plafond ignoré entre deux onglets');
   p.errs = p.errs.filter(x => !/boum/.test(x));
   const v = await page(); await open(v, { hash: 'v=abc', k: 'none' });
   ok(!(await vis(v, '#spRet')), 'bouton visible pour le visiteur');

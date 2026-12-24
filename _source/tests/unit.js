@@ -473,7 +473,7 @@ test('U66 retours : ni clé ni chemin, longueurs bornées, message vide refusé'
   assert.equal(C.retourDoc('idee', 'oui', undefined, undefined, undefined, 1).by, '');
 });
 test('U67 erreurs signalées : pas le réseau, une fois chacune, 5 par jour', () => {
-  for (const m of ['TypeError: Failed to fetch', 'Load failed', 'Missing or insufficient permissions.', 'Script error.', '']) assert.equal(C.errUtile(m), false, m);
+  for (const m of ['TypeError: Failed to fetch', 'Load failed', 'Missing or insufficient permissions.', 'Script error.', '', 'The network connection was lost.', 'Could not connect to the server.', 'auth/network-request-failed', 'error loading dynamically imported module', 'The user aborted a request.', 'Share canceled']) assert.equal(C.errUtile(m), false, m);
   assert.equal(C.errUtile("Cannot read properties of undefined (reading 'a')"), true);
   let e = C.errGate(null, 'boum ligne 12', 'j1');
   assert.equal(C.errGate(e, 'boum ligne 99', 'j1'), null);

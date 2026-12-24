@@ -358,7 +358,7 @@ function retourDoc(kind,t,page,v,by,at){
   const txt=masqueCles(t).trim().slice(0,1000);if(!txt)return null;
   return{kind:["souci","idee","erreur"].includes(kind)?kind:"souci",t:txt,page:String(page||"").slice(0,60),v:String(v||"").slice(0,60),by:String(by||"").slice(0,40),at}}
 /* Une erreur à signaler est un défaut de l'appli, pas une coupure de réseau ni un refus de la base. */
-function errUtile(m){return!!m&&!/failed to fetch|load failed|networkerror|network request failed|importing a module|permission[- ]denied|insufficient permissions|unavailable|offline|timeout|quota|script error|resizeobserver|aborterror|notallowederror/i.test(m)}
+function errUtile(m){return!!m&&!/failed to fetch|load failed|networkerror|network request failed|importing a module|dynamically imported module|network connection was lost|could not connect|network-request-failed|abort|share canceled|permission[- ]denied|insufficient permissions|unavailable|offline|timeout|quota|script error|resizeobserver|notallowederror/i.test(m)}
 /* Au plus 5 erreurs par jour et par appareil, chacune une fois (les chiffres ne distinguent pas).
    etat = {j:"2027-08-21",s:[signatures]} ; rend le nouvel état, ou null s'il ne faut rien envoyer. */
 function errGate(etat,m,jour){

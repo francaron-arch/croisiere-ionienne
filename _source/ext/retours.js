@@ -27,8 +27,9 @@ function signaleErreur(err){
   const m=String(err&&err.message||err||"");if(VIS||!TK||!errUtile(m))return;
   if(!ST){if(ERRQ.length<5){ERRQ.push(err);if(!errT)errT=setTimeout(errFlush,8000)}return}
   if(UNDECL)return;
-  /* le compte du jour est aussi gardé en mémoire : stockage bloqué, une erreur qui se répète ne part qu'une fois */
-  if(!errEt)try{errEt=JSON.parse(LS.get("ion27:err"))}catch(_){}
+  /* relu à chaque fois (un autre onglet ou l'appli installée compte aussi) ; la mémoire sert si le
+     stockage est bloqué, pour qu'une erreur qui se répète ne parte qu'une fois */
+  try{errEt=JSON.parse(LS.get("ion27:err"))||errEt}catch(_){}
   const n=errGate(errEt,m,new Date().toISOString().slice(0,10));if(!n)return;
   errEt=n;LS.set("ion27:err",JSON.stringify(n));
   const pile=err&&err.stack?String(err.stack).split("\n").slice(0,4).join("\n"):"";
