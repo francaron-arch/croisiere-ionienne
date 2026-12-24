@@ -105,7 +105,8 @@ const TESTS = [
   ['F4', 'Carnet : proposition publiée par le skipper (transaction), lue par l’équipage', async k => {
     const p = await phone(k, { sk: true, me: 'fran' });
     await carnet(p); await click(p, '#cnB [data-cn="pub"]');
-    const x = await until(() => read(k, 'carnet/c1'), 'page publiée dans la base');
+    /* l'appli se donne jusqu'à 30 s (écritures en attente, puis transaction) avant d'annoncer un échec : on attend un peu plus qu'elle */
+    const x = await until(() => read(k, 'carnet/c1'), 'page publiée dans la base', 45000);
     ok(x.text === 'Premier bain émulateur' && !(await read(k, 'carnetp/c1')), 'proposition pas déplacée');
     const q = await phone(k, { me: 'paul' }); await carnet(q);
     await until(async () => /Premier bain émulateur/.test(await txt(q, '#cnB')), 'page sur le second téléphone');
