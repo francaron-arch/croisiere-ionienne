@@ -70,7 +70,7 @@ function saveIdea(){const d=readIdea();if(!d.t){toast("Donne un nom à ton idée
     if(window.DBG)DBG.log(d.id?"idée modifiée":"idée ajoutée","type:"+(d.stop||"simple idée"),"jour:"+(data.day||"-"));
     if(d.id)ST.set("ideas",d.id,data,true);else{data.by=ME;data.at=now();data.likes={[ME]:true};d.id=ST.add("ideas",data)}
     IDR=null;S.editing=false;toast(d.stop?"Merci ! À l'équipage de voter":"Merci ! L'idée est partagée");const id=d.id;setTimeout(()=>openIdea(id),150)})}
-function startIdeaPlacing(d){startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;ideaForm(d)})}
+function startIdeaPlacing(d){startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;if(S.editing)SALE=true;ideaForm(d)},S.editing?()=>ideaForm(d):null)}
 function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
   if(a==="newIdea"){needMe(()=>ideaForm({near:t.dataset.near||""}));return true}
   if(a==="ideaMap"){needMe(()=>{closeCrew();startIdeaPlacing({})});return true}
@@ -106,7 +106,7 @@ $("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlac
 /* =====================================================================
    Retour à l'accueil, installation
    ===================================================================== */
-function goHome(){if(S.editing&&!confirm("Quitter sans enregistrer tes modifications ?"))return;
+function goHome(){if(!quitSheet())return;
   /* depuis un panneau, l'accueil doit le couvrir tout de suite : avec le fondu, on voyait la carte un instant */
   const sp=$("splash"),sec=$("crewP").classList.contains("on")||$("infoP").classList.contains("on");
   if(sec){sp.style.transition="none";sp.classList.remove("off");void sp.offsetWidth;sp.style.transition=""}

@@ -20,12 +20,15 @@ function mayClose(t){
   if(t.closest("#shX"))return quitSheet();
   if(t.closest("#crX"))return quitPanel($("crewP"));
   if(t.closest("#inX"))return quitPanel($("infoP"));
+  if(t.closest('[data-a2="docX"]'))return quitPanel($("crewP"));
   if(t.closest("#retX"))return quitPanel($("retM"));
   if(t.closest("[data-home]"))return quitPanel($("crewP"))&&quitPanel($("infoP"));
   if(t.id==="scrim"&&!S.editing)return quitPanel($("crewP"))&&quitPanel($("infoP"));
   return true}
 addEventListener("click",e=>{if(e.target.closest&&!mayClose(e.target)){e.preventDefault();e.stopImmediatePropagation()}},true);
-addEventListener("keydown",e=>{if(e.key!=="Escape")return;const r=$("retM")&&$("retM").classList.contains("on")?$("retM"):
+addEventListener("keydown",e=>{if(e.key!=="Escape")return;/* petite fenêtre ou placement au-dessus : Échap ne concerne pas le panneau */
+    if(on("whoM")||on("instM")||S.placing)return;
+    const r=$("retM")&&$("retM").classList.contains("on")?$("retM"):
     !$("sheet").classList.contains("on")?$("crewP").classList.contains("on")?$("crewP"):$("infoP").classList.contains("on")?$("infoP"):null:null;
   if(r&&!quitPanel(r)){e.preventDefault();e.stopImmediatePropagation()}},true);
 
@@ -35,7 +38,11 @@ addEventListener("keydown",e=>{if(e.key!=="Escape")return;const r=$("retM")&&$("
    Les entrées sont ajoutées à l'ouverture (donc après un toucher) : Chrome ignore celles ajoutées sans. */
 const on=id=>!!$(id)&&$(id).classList.contains("on");
 /* de la plus haute à la plus basse : ouverte ?, comment la fermer (false : la personne a refusé) */
+const shown=id=>!!$(id)&&$(id).style.display!=="none";
 const LAYERS=[
+  /* les journaux (technique, versions) couvrent tout */
+  [()=>shown("dbgBox"),()=>$("dbgBox").querySelector('[data-d="x"]').click()],
+  [()=>shown("chgBox"),()=>{$("chgBox").style.display="none"}],
   [()=>!!CNV,()=>{CNV=null;cnView()}],
   [()=>on("retM"),()=>{if(quitPanel($("retM")))$("retM").classList.remove("on")}],
   [()=>on("instM"),()=>$("instM").classList.remove("on")],
@@ -46,7 +53,8 @@ const LAYERS=[
   [()=>on("crewP"),()=>{if(quitPanel($("crewP")))userClose("crew")}],
 ];
 const openCount=()=>LAYERS.filter(l=>l[0]()).length;
-let HN=0,HWAIT=0;
+/* après un rechargement, les entrées d'avant sont encore là : syncHist les retire */
+let HN=history.state&&history.state.ion||0,HWAIT=0;
 function syncHist(){if(HWAIT)return;const n=openCount();
   if(n>HN){while(HN<n)history.pushState({ion:++HN},"")}
   else if(n<HN){const d=HN-n;HN=n;HWAIT=setTimeout(()=>{HWAIT=0;syncHist()},1000);history.go(-d)}}
@@ -55,8 +63,10 @@ addEventListener("popstate",()=>{
   const k=history.state&&history.state.ion||0;
   if(k<HN){HN=k;if(openCount()>k){const top=LAYERS.find(l=>l[0]());if(top)top[1]()}}
   syncHist()});
-if(history.state&&history.state.ion)history.replaceState(null,""); /* reste d'avant un rechargement */
 {const mo=new MutationObserver(syncHist),watch=el=>mo.observe(el,{attributes:true,attributeFilter:["class"]});
   ["sheet","infoP","crewP","whoM","instM","placeB"].forEach(id=>watch($(id)));
   /* le souvenir en grand et « Un souci ? » sont créés à la demande, au bout de la page */
-  new MutationObserver(l=>{l.forEach(m=>m.addedNodes.forEach(n=>{if(n.id==="retM")watch(n)}));syncHist()}).observe(document.body,{childList:true})}
+  const creee=n=>{if(n.id==="retM")watch(n);else if(n.id==="dbgBox"||n.id==="chgBox")mo.observe(n,{attributes:true,attributeFilter:["style"]})};
+  ["dbgBox","chgBox"].forEach(id=>{if($(id))creee($(id))});
+  new MutationObserver(l=>{l.forEach(m=>m.addedNodes.forEach(creee));syncHist()}).observe(document.body,{childList:true})}
+syncHist();

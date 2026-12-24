@@ -1753,6 +1753,26 @@ T('E63', 'Carnet : une donnée qui arrive pendant le choix de la photo ne la per
   return p;
 });
 
+T('E64', 'Placer sur la carte puis renoncer rend la saisie ; « Annuler » d\'une résa demande ; « retour » ferme le journal d\'abord (#58, #158)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW, docs: { d1: { cat: 'vol', t: 'Vol aller', note: '', by: 'paul', at: 1 } } } });
+  let reponse = false, demandes = 0; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes++; reponse ? d.accept() : d.dismiss(); });
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="newIdea"]', e => e.click()); await sleep(600);
+  await p.type('#ideaF input[name="t"]', 'Taverne');
+  await p.$eval('#shB [data-a="ideaPlace"]', e => e.click()); await sleep(500);
+  await retour(p);
+  ok(!demandes && await p.$eval('#ideaF input[name="t"]', e => e.value).catch(() => '') === 'Taverne', 'saisie perdue en renonçant à placer');
+  reponse = true; await p.click('#shX'); await sleep(600); ok(demandes === 1 && !(await cls(p, '#sheet', 'on')), 'pas de question ensuite');
+  reponse = false; demandes = 0;
+  await crew(p, 'docs'); await p.$eval('#crB [data-a2="docE"]', e => e.click()); await sleep(400);
+  await p.type('#crB form[data-f="doc"] textarea', 'Terminal 3');
+  await p.$eval('#crB [data-a2="docX"]', e => e.click()); await sleep(400);
+  ok(demandes === 1 && await p.$eval('#crB form[data-f="doc"] textarea', e => e.value) === 'Terminal 3', '« Annuler » efface sans demander');
+  await p.$eval('#crB [data-dbg]', e => e.click()).catch(() => p.evaluate(() => window.DBG.open())); await sleep(500);
+  await retour(p);
+  ok(await p.$eval('#dbgBox', e => e.style.display) === 'none' && await cls(p, '#crewP', 'on'), 'le journal reste, ou le panneau du dessous part');
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });

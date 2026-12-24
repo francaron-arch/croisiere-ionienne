@@ -50,7 +50,8 @@ function delEditor(){if(!confirm("Supprimer « "+EDR.o.name+" » du programme ? 
   if(d&&lost.length)ST.set("days",d.id,{seq:putBack(d,seqOf(d).filter(x=>x!==id),lost)},true);
   const idee=!!(PROG[id]&&PROG[id].prop)||allIdeas().some(i=>i.prog===id);
   ST.set("prog",id,{_del:true},true);S.editing=false;EDR=null;closeSheet();toast(idee?"Spot supprimé : l'idée est de nouveau proposée":"Spot supprimé : il est dans « Écartés »")}
-function startPlacing(msg,cb){S.placing={cb};$("placeT").textContent=msg;$("placeB").classList.add("on");svg.classList.add("placing");closeSheetRaw()}
+/* back : rouvre le formulaire d'où l'on vient si on renonce à placer (#158) */
+function startPlacing(msg,cb,back){S.placing={cb,back};$("placeT").textContent=msg;$("placeB").classList.add("on");svg.classList.add("placing");closeSheetRaw()}
 function endPlacing(){S.placing=null;$("placeB").classList.remove("on");svg.classList.remove("placing")}
 function closeSheetRaw(){$("sheet").classList.remove("on");if(!$("infoP").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
 function placeAt(e){const r=svg.getBoundingClientRect(),[W]=size(),k=S.vb.w/W,x=S.vb.x+(e.clientX-r.left)*k,y=S.vb.y+(e.clientY-r.top)*k;const lo=x/(60*COS)+LON0,la=LAT0-y/60;const cb=S.placing.cb;endPlacing();cb(+la.toFixed(5),+lo.toFixed(5))}
@@ -84,7 +85,7 @@ function onSheetEdit(e){const t=e.target.closest("[data-edit],[data-a],[data-eda
   const a=t.dataset.a;
   if(EDR&&$("edF")){if(a==="cancel"){if(!quitSheet())return true;const id=EDR.id;S.editing=false;EDR=null;if(BY[id])openSheet(id);else closeSheet();return true}
     if(a==="del"){delEditor();return true}
-    if(a==="move"){const d=readEditor();d.id=EDR.id;const isNew=EDR.isNew;startPlacing("Touche la carte au nouvel endroit",(la,lo)=>{d.la=la;d.lo=lo;openEditor(isNew?null:d.id,d);if(isNew)EDR.isNew=true});return true}}
+    if(a==="move"){const d=readEditor();d.id=EDR.id;const isNew=EDR.isNew,rouvre=()=>{openEditor(isNew?null:d.id,d);if(isNew)EDR.isNew=true};startPlacing("Touche la carte au nouvel endroit",(la,lo)=>{d.la=la;d.lo=lo;SALE=true;rouvre()},rouvre);return true}}
   if(DED&&$("dayF")){syncDayInputs();const i=+t.dataset.i;
     if(a==="tlAdd")DED.tl.push(["",""]);else if(a==="tlDel")DED.tl.splice(i,1);
     else if(a==="up"&&i>0)[DED.seq[i-1],DED.seq[i]]=[DED.seq[i],DED.seq[i-1]];else if(a==="dn"&&i<DED.seq.length-1)[DED.seq[i+1],DED.seq[i]]=[DED.seq[i],DED.seq[i+1]];
@@ -104,7 +105,7 @@ $("crewP").addEventListener("click",onCrewClick);$("crewP").addEventListener("su
 $("whoM").addEventListener("click",e=>{if(e.target.id==="whoX"||e.target===$("whoM")){$("whoM").classList.remove("on");afterWho=null;return}const b=e.target.closest("[data-me]");if(b)setMe(b.dataset.me)});
 $("whoM").addEventListener("submit",onCrewSubmit);
 $("shB").addEventListener("submit",onSheetSubmit);
-$("placeX").onclick=()=>{endPlacing();if(DED)renderDayEditor();pinBar()};
+$("placeX").onclick=()=>{const back=S.placing&&S.placing.back;endPlacing();if(back)back();else if(DED)renderDayEditor();pinBar()};
 document.documentElement.classList.toggle("isSk",ISSK);
 /* Mises à jour : le service worker (sw.js) est revérifié à chaque retour sur l'appli et
    toutes les 30 min. Quand une nouvelle version prend la main, on recharge seulement si

@@ -520,22 +520,28 @@ test('U93 restaurer : un dossier inconnu de la copie est laissé, un dossier vid
   assert.deepEqual(plain(BK.connus({ crew: { a: {} }, ideas: {} }, ['crew', 'ideas', 'quiz'])), ['crew', 'ideas']);
   assert.deepEqual(plain(BK.connus(undefined, ['quiz'])), []);
 });
-test('U94 fichier Firebase périmé : remplacé avec du réseau, gardé sans réseau, à jour intouché', async () => {
-  const base = () => {
-    const files = { 'ion27-a': { 'fb.js': 'vieux' }, 'ion27rec-a': { 'fb.js': 'vieux' } };
+test('U94 fichier Firebase périmé : remplacé et vérifié, gardé sans réseau ou si le fichier reçu est faux, repris après une coupure', async () => {
+  const rep = v => ({ ok: true, v, clone() { return rep(v); }, arrayBuffer: async () => v });
+  const base = init => {
+    const files = JSON.parse(JSON.stringify(init || { 'ion27-a': { 'fb.js': 'vieux' }, 'ion27rec-a': { 'fb.js': 'vieux' } }));
     const store = { keys: async () => Object.keys(files), open: async n => ({
-      match: async f => files[n][f] && { v: files[n][f], clone() { return { arrayBuffer: async () => files[n][f] }; } },
+      match: async f => files[n][f] === undefined ? undefined : rep(files[n][f]),
       delete: async f => { delete files[n][f]; }, put: async (f, r) => { files[n][f] = r.v; } }) };
     return { files, store };
   };
-  const sha = async x => x;
+  const sha = async x => x, ko = async () => { throw new Error('hors ligne'); };
   let t = base(), urls = [];
-  assert.equal(await C.dropStale(t.store, 'ion27-', 'fb.js', 'neuf', sha, async u => { urls.push(u); return { ok: true }; }), true);
+  assert.equal(await C.dropStale(t.store, 'ion27-', 'fb.js', 'neuf', sha, async u => { urls.push(u); return rep('neuf'); }), true);
   assert.deepEqual(urls, ['fb.js?h=neuf']);
-  assert.ok(!t.files['ion27-a']['fb.js'] && t.files['ion27rec-a']['fb.js'] === 'vieux');
+  assert.deepEqual(t.files, { 'ion27-a': { 'fb.js': 'neuf' }, 'ion27rec-a': { 'fb.js': 'vieux' } });
+  for (const get of [ko, async () => rep('page d erreur')]) {
+    t = base();
+    assert.equal(await C.dropStale(t.store, 'ion27-', 'fb.js', 'neuf', sha, get), false);
+    assert.deepEqual(t.files['ion27-a'], { 'fb.js': 'vieux' });
+  }
+  t = base({ 'ion27-a': { 'fb.js.ancien': 'vieux' } });
+  assert.equal(await C.dropStale(t.store, 'ion27-', 'fb.js', 'neuf', sha, ko), false);
+  assert.deepEqual(t.files['ion27-a'], { 'fb.js': 'vieux' });
   t = base();
-  assert.equal(await C.dropStale(t.store, 'ion27-', 'fb.js', 'neuf', sha, async () => { throw new Error('hors ligne'); }), false);
-  assert.equal(t.files['ion27-a']['fb.js'], 'vieux');
-  t = base();
-  assert.equal(await C.dropStale(t.store, 'ion27-', 'fb.js', 'vieux', sha, async () => { throw new Error('inutile'); }), false);
+  assert.equal(await C.dropStale(t.store, 'ion27-', 'fb.js', 'vieux', sha, ko), false);
 });

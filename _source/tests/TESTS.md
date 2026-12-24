@@ -79,7 +79,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U91 | Copies datées par leur publication (pas par le dernier commit) ; copie abîmée signalée sans citer son contenu | unit |
 | U92 | Rotation des copies : rien d'effacé pendant une restauration ; brouillons et copies d'avant restauration ne faussent ni la purge ni l'alerte | unit |
 | U93 | Restauration : un dossier inconnu de la copie est laissé, un dossier vide est vidé (#114) | unit |
-| U94 | Fichier Firebase périmé : remplacé avec du réseau, gardé sans réseau, à jour intouché (#104) | unit |
+| U94 | Fichier Firebase périmé : remplacé et vérifié, gardé sans réseau ou si le fichier reçu est faux, repris après une coupure (#104) | unit |
 | U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
 | U54 | Lien collé : clé avec tiret gardée entière, code skipper à part | unit |
 | U55 | Classement du quiz : points additionnés, égalités, hors équipage ignorés (remplace le compteur de badges) | unit |
@@ -211,6 +211,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E61 | « Retour » d’Android ferme la fenêtre du dessus, pas l’appli (#58) | auto |
 | E62 | Fermer un formulaire rempli demande confirmation ; vide, non (#158) | auto |
 | E63 | Carnet : la photo choisie reste quand une donnée arrive pendant le choix (#97) | auto |
+| E64 | Placer sur la carte puis renoncer rend la saisie ; « Annuler » d’une résa demande ; « retour » ferme le journal d’abord (#58, #158) | auto |
 
 ## Mode skipper
 
@@ -329,4 +330,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | outillage (v2.1.0) | Audit complet : 63 tests unitaires, 101 parcours, B1, B3 à B5 et F1 à F4 au vert, sans changement de l'appli. `ecrans.js` ouvrait la météo au lieu des urgences : corrigé, 16 écrans identiques. Identifiants en double renumérotés (I13, P8, X9). |
 | 24/12/2026 | outillage (v2.1.0) | Chaîne agentique documentée : carte contrôlée par `check_docs.py`, nouveautés pour l'équipage (`agentique-test.py`, 1 cas ajouté, 1 complété). |
 | 24/12/2026 | outillage (v2.1.0) | Suites de l'audit de la chaîne : F3 et F4 échouaient par moments parce que le test touchait un bouton déjà remplacé (5 échecs sur 9 en local, puis 0 sur 46 une fois corrigé) ; accord exigé pour publier, bugs trouvés, attente de la recette (`agentique-test.py`, 3 cas ajoutés). |
-| 24/12/2026 | v2.1.1 | Sprint 1, lot A : U93, U94, E61 à E63 (E63 échoue sans la correction) ; passage de la 2.1.0 installée à un fb.js neuf, essayé à la main dans un navigateur ; toute la suite. |
+| 25/12/2026 | v2.1.1 | Sprint 1, lot A : U93, U94, E61 à E64 (E63 échoue sans la correction) ; passage de la 2.1.0 installée à un fb.js neuf, essayé à la main dans un navigateur ; toute la suite. |
