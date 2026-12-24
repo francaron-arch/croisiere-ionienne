@@ -1426,10 +1426,11 @@ T('R4', 'Recette : un voyage d\'essai non déclaré dit pourquoi rien ne s\'enre
   const p = await page(); await p.evaluateOnNewDocument(() => { window.RECETTE = true; });
   await open(p, { hash: 'k=essai-test', k: 'essai-test', wait: 3000 });
   await p.evaluate(() => localStorage.setItem('ion27:deny', '1'));
-  await crew(p); await ctab(p, 'crew'); if (!(await cls(p, '#whoM', 'on'))) { await p.$eval('#crB [data-a="who"]', e => e.click()); await sleep(300); }
+  /* la demande de prénom de la première ouverture est déjà à l'écran : on y répond */
+  ok(await cls(p, '#whoM', 'on'), 'pas de demande de prénom');
   await p.type('#whoF input', 'Paul'); await p.$eval('#whoF button', e => e.click()); await sleep(700);
   ok(/pas déclaré/.test(await txt(p, '#toast')), 'message : ' + await txt(p, '#toast'));
-  await ctab(p, 'crew'); const g = await p.$('#crB [data-a="skGoogle"]'); if (g) { await g.evaluate(e => e.click()); await sleep(1200); }
+  await crew(p); await ctab(p, 'crew'); const g = await p.$('#crB [data-a="skGoogle"]'); if (g) { await g.evaluate(e => e.click()); await sleep(1200); }
   ok(!/pas le skipper/.test(await txt(p, '#toast')) && /pas déclaré/.test(await txt(p, '#crB')), 'message après Google : ' + await txt(p, '#toast'));
   return p;
 });
