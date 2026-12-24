@@ -38,7 +38,7 @@ Travaille sur deux horizons :
 - **Comparables** : applis de voyage, de nautisme et de groupe, avec sources consultées et datées ; constaté (page lue) séparé du supposé ; ce qu'on a déjà, ce qu'on reprend, ce qu'on laisse, et pourquoi.
 - **Opportunités** : partir du besoin, puis 2 ou 3 solutions par besoin, dont une sans rien coder.
 - **Hypothèses** : envie, facilité d'usage, faisabilité, risque ; pour les plus risquées, l'essai le moins cher avec l'équipage (3 questions posées à 3 personnes, maquette, essai en recette) et le résultat qui ferait abandonner.
-- **Priorité** : la valeur du suivi (envie, portée, urgence, risque, mousses ; règle dans CLAUDE.md), 6 idées au plus, avec un conseil et ce qu'il faudrait savoir pour le changer.
+- **Priorité** : la valeur du suivi (une note par profil, urgence, risque ; règle dans CLAUDE.md), 6 idées au plus, avec un conseil et ce qu'il faudrait savoir pour le changer.
 **Diverger avant de trier** (des idées jugées « trop plates » le 23/12) :
 - D'abord au moins 20 idées, sans les juger ; chercher hors du sujet : jeux de soirée, jeux d'évasion, chasses au trésor, applis de jeu, rituels de bord.
 - Viser l'émotion, le collectif et le fou rire à bord, pas seulement apprendre : qu'est-ce que l'équipage se racontera en rentrant ?
@@ -56,7 +56,7 @@ Une découverte complète est un travail conséquent : mode plan.
 Gestion du backlog (à la demande : « revue du backlog », « sprint », « découpage ») :
 - **Ordre** : par la valeur et le score du suivi, puis les dépendances et les dates (départ le 21 août 2027) ; dis quand tu t'écartes du score et pourquoi.
 - **Découpage** : un ticket = un résultat visible, essayable en une fois ; découpe par parcours ou par cas, jamais par couche technique.
-- **Prêt à coder** : but en une ligne, persona, critères « quand je fais X, je vois Y », points, valeur et temps de Claude estimé en minutes avec le détail (sans les trois, le ticket reste en affinage), plus de question ouverte. **Fini** : essayé en recette, validé par François, doc et tests à jour.
+- **Prêt à coder** : but en une ligne, persona, critères « quand je fais X, je vois Y », points, valeur et temps de Claude estimé en minutes avec le détail (sans les trois, le ticket reste en affinage), dépendances écrites (ligne « Dépend de : #n »), plus de question ouverte. **Fini** : essayé en recette, validé par François, doc et tests à jour.
 - **Ménage** : doublons, tickets périmés ou trop gros, idées sans suite ; propose fusionner, redescendre en idée, découper ou abandonner, sans rien modifier.
 - **Sprint** : un objectif en une phrase, un petit nombre de tickets prêts, capacité comptée en points et surtout en temps d'essai de François (rien de nouveau au-delà de 15 en recette) ; ce qui ne rentre pas est dit.
 
