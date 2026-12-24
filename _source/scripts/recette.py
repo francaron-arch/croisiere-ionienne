@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Seul chemin vers la recette : ne publie que ce qui a passé tous les contrôles.
-  python3 _source/scripts/recette.py --testeur "OK : …" --securite "OK : …" [--recette ../croisiere-ionienne-recette]
-Ordre : avis des deux relectures, doc, contrôles bloquants, tests unitaires, envoi sur la
+  python3 _source/scripts/recette.py --testeur "OK : …" --securite "OK : …" [--architecte "OK : …"] [--recette ../croisiere-ionienne-recette]
+Gros ticket (nouvelle version X.Y ou règles Firebase changées) : l'avis d'architecte est exigé aussi.
+Ordre : avis des relectures, doc, contrôles bloquants, tests unitaires, envoi sur la
 branche « recette » et attente des tests GitHub (bout en bout, lint), puis publication.
 La production n'est pas concernée : elle reste sur « OK prod » de François."""
 import argparse, json, os, re, subprocess, sys, tempfile, time
@@ -16,6 +17,13 @@ def avis_ok(texte):
     """Un avis accepté commence par « OK » et dit ce qui a été vérifié."""
     t = (texte or '').strip()
     return bool(re.match(r'OK\s*:\s*\S.{7,}', t, re.S)) and not re.search(r'\bKO\b', t[2:], re.I)
+
+
+def gros_ticket(avant, apres, fichiers):
+    """Pourquoi l'avis d'architecte est exigé, ou None. Le reste (structure, données) ne se devine pas : au fil de le dire."""
+    if avant.strip().split('.')[:2] != apres.strip().split('.')[:2]:
+        return f'nouvelle version {avant.strip()} → {apres.strip()}'
+    return 'règles Firebase changées' if 'firestore.rules' in fichiers else None
 
 
 def etat_ci(runs):
@@ -51,6 +59,7 @@ def main():
     p = argparse.ArgumentParser(description='Publie la recette, après tous les contrôles.')
     p.add_argument('--testeur', required=True, help='avis de la relecture testeur : « OK : … »')
     p.add_argument('--securite', required=True, help='avis de la relecture securite : « OK : … »')
+    p.add_argument('--architecte', help='gros ticket : « OK : … », le code suit le plan accepté')
     p.add_argument('--recette', default=os.path.join(R, '..', 'croisiere-ionienne-recette'))
     a = p.parse_args()
     for nom in ('testeur', 'securite'):
@@ -68,6 +77,12 @@ def main():
     base = lire('git', 'merge-base', 'origin/main', sha)
     if base == sha:  # déjà dans main : on compare au commit précédent, pas à lui-même
         base = sha + '~1'
+    # comparé à la dernière recette, pas à main : un correctif d'une version déjà relue n'est pas un gros ticket,
+    # et ce qui serait entré dans main sans recette est vu quand même
+    pourquoi = gros_ticket(lire('git', 'show', 'origin/recette:_source/VERSION'), lire('git', 'show', sha + ':_source/VERSION'),
+                           lire('git', 'diff', '--name-only', '--no-renames', 'origin/recette', sha).split('\n'))
+    if (pourquoi or a.architecte) and not avis_ok(a.architecte):
+        stop(f'avis architecte absent ou non favorable ({pourquoi or "avis donné"}) : voir « Les deux échanges », compétence chantier.')
     run(sys.executable, '_source/scripts/check_docs.py')
     run(sys.executable, '_source/scripts/controles.py', '--base', base)
     run('node', '--test', '_source/tests/unit.js')
