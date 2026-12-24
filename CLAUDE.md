@@ -166,7 +166,7 @@ Articulation avec « Méthode » : le plan en 5 lignes se donne dans le fil pour
 - Seul le skipper modifie `prog`, `days`, `news`, `carnet` et `boat` : le propriétaire Google (`meta/owner`, créé une seule fois, jamais modifiable) ou, tant qu'il n'existe pas, un appareil rattaché par le code. Aucune adresse e-mail dans le dépôt ni dans les règles. Les autres collections de `trips/<clé>` sont ouvertes à l'équipage connecté.
 - Lien visiteur `#v=<clé>` : vitrine en lecture seule dans `pub/<clé>`, publiée par l'appareil du skipper.
 
-## Fonctions (v1.25)
+## Fonctions (v1.27)
 
 - **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
 - **Programme** : barre des jours en haut (largeur selon les milles, « 7 j tout », « ★ top »), cartes et repères qui ouvrent la fiche, légende qui filtre la carte.
@@ -174,6 +174,7 @@ Articulation avec « Méthode » : le plan en 5 lignes se donne dans le fil pour
 - **Infos** (accueil : « Infos et sécurité » et « Urgences ») : trois onglets avec rubriques (`#itabs`, `data-ig` / `data-t`) : départ, à bord (météo Open-Meteo), sécurité.
 - **Retour** : un panneau ouvert depuis l'accueil y ramène (`FROMHOME`, `userClose`).
 - **Nom du bateau** : `[data-boat]` + `applyBoatName` (ext.js) ; nom par défaut pour les visiteurs.
+- **Depuis la v1.27** : prénom demandé hors lecture des infos (`reading`) ; publication du carnet par transaction (`ST.publish`, réseau requis) ; correction hors ligne gardée (`ion27:cnp:<clé>`, `cnPending`) ; compteur de badges d'équipage (`crewTally`) ; lien collé lu par `parseInvite` ; recette non déclarée annoncée (`undeclared`).
 - **Équipage** : 4 onglets (Idées, Listes, Groupe, Jeu) avec rubriques ; carnet de bord (dans Infos › À bord) lu par tout l'équipage, publié par le skipper ; prénom demandé à la première ouverture, idées (recherche Photon/Nominatim/Wikipédia, photos Commons ou galerie, 👍), votes, qui apporte quoi, résas & infos. Les annonces sont listées dans l'onglet Équipage, pas en tête des autres onglets.
 - **Ma position** (📍 sur la carte) : GPS lu à la demande seulement, jamais enregistré ni envoyé ; distance à vol d'oiseau (`gpsInfo`).
 - **👍 sur le programme** : sur chaque fiche ; un document `envies/<équipier>` par personne ; absent pour les visiteurs.

@@ -75,6 +75,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Un bouton propose d'installer l'appli tant qu'elle ne l'est pas.
 
 🧪 v1.24 : l'accueil propose aussi « Infos et sécurité » (ex « Vol, bateau, budget ») et « 🆘 Urgences », qui ouvre directement les numéros.
+- 🧪 v1.27 : sur un petit téléphone avec une annonce non lue, les chiffres s'effacent et les boutons se tassent : « Urgences » reste visible sans défiler.
 
 🧪 v1.23 : « Préparer ensemble » et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Le bouton retour du téléphone n'est pas géré.
 
@@ -127,6 +128,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Vent, rafales, mer, température, sur 7 jours, au mouillage choisi (données Open-Meteo).
 - Loin du départ, ce sont les prévisions du jour, pour prendre la main.
 - Sans réseau : les dernières prévisions reçues restent affichées.
+- 🧪 v1.27 : sans réseau et sans prévisions gardées, le message est en français, sans détail technique.
 
 ## Rejoindre l'équipage
 
@@ -135,6 +137,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Ouvrir le lien d'invitation une fois : le téléphone s'en souvient.
 - À la première ouverture, l'appli demande le prénom. S'il est déjà dans la liste, on le touche.
 - « Plus tard » est possible, mais le prénom est demandé avant de participer.
+- 🧪 v1.27 : la demande de prénom attend que les infos (urgences comprises) ou la fiche soient fermées.
+- 🧪 v1.27 : un lien collé dans « Rejoindre » garde sa clé entière, tiret compris (voyages d'essai).
 - Sans invitation : le programme, la carte et les fiches marchent quand même.
 - Le lien d'invitation donne accès aux listes : il ne se publie pas.
 
@@ -265,6 +269,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ⏳ Quand les règles du ticket #74 seront publiées, la base n'acceptera d'ajouts que dans les voyages déclarés par le skipper. Pour l'équipage, rien ne change. Un voyage d'essai non déclaré affiche « Échec : ce changement n'a pas été enregistré » ; un ajout fait hors ligne y est refusé au retour du réseau, donc perdu, et la connexion Google n'y rend pas skipper.
 - ⏳ Page « Règles de la base » pour le skipper : elle liste les voyages connus de son téléphone, il coche ceux à garder et copie le texte à coller dans Firebase. Un voyage inconnu du téléphone s'ajoute en collant son lien d'invitation (liens visiteur, démo ou d'un autre site refusés). Une clé de moins de 10 caractères est décochée. Copie bloquée sans voyage de la vraie appli ; aucune clé affichée ni envoyée. Un second bouton copie les règles d'avant.
 
+- 🧪 v1.27 : sur un voyage d'essai non déclaré, un message dit que rien ne s'enregistre et conseille d'ouvrir l'invitation de la recette ; la connexion Google ne dit plus « ce compte n'est pas le skipper ».
+
 **Données d'essai** (🧪, 23/12/2026, recette seulement, jamais dans la vraie appli). Dans Équipage, « Remplir » ajoute 8 faux équipiers marqués « (essai) », des idées et escales proposées, votes, listes, résas, annonces, carnet avec photos et, si elle est vide, la fiche du bateau. « Retirer » efface ces seules données : ce qui a été saisi à la main reste, et une escale fictive retenue au programme en sort. Sans le rôle skipper, pas d'annonces ni de carnet publié.
 
 ## Ajouts en recette (1.18)
@@ -299,7 +305,9 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 🧪 v1.23, « Modifier » : jour, mot et photo (ou « Retirer la photo »). Le skipper modifie tout ; un équipier seulement sa proposition tant qu'elle n'est pas publiée (limite posée par l'écran, comme pour les idées ; le carnet publié, lui, est verrouillé par les règles Firebase).
 - 🧪 L'auteur et l'ordre dans la journée ne changent pas. Sans mot ni photo, l'enregistrement est refusé. Une photo remplacée ou retirée n'est pas récupérable.
 - 🧪 Seuls les champs changés sont envoyés : si deux personnes corrigent le même champ, la dernière l'emporte. Hors ligne, la correction s'affiche tout de suite et part au retour du réseau.
-- 🧪 Proposition publiée ou retirée pendant qu'on la corrige : un message, et la saisie reste à l'écran. Si la correction a été faite hors ligne, elle peut être perdue.
+- 🧪 Proposition publiée ou retirée pendant qu'on la corrige : un message, et la saisie reste à l'écran. Si la correction a été faite hors ligne, elle peut être perdue (jusqu'à la v1.25).
+- 🧪 v1.27 : une correction faite hors ligne est gardée sur le téléphone ; si la proposition a été publiée ou retirée sans elle, le texte revient dans le formulaire avec un message.
+- 🧪 v1.27 : « Publier » relit la proposition sur le serveur au moment de publier, et garde donc la dernière correction reçue par la base. Il faut du réseau ; sinon un message le dit et la proposition reste en attente.
 
 ### Photos (carnet et idées)
 🧪 v1.21
@@ -323,6 +331,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - « Brevet du mousse » : trois épreuves, badges d'abord gardés sur le seul téléphone. 🧪 v1.23 : il est dans « Préparer ensemble », Groupe, Équipage. 🧪 v1.24 : il a son propre onglet « Jeu » dans « Préparer ensemble ». Les visiteurs n'y ont donc plus accès.
 - 🧪 v1.25 : six rubriques en plus des trois épreuves (mots du bord, manœuvres, nœuds, rôles à la manœuvre, vent et allures, systèmes du bord). Chacune se lit, puis ses questions donnent un badge : neuf badges en tout.
 - 🧪 v1.25 : les badges sont vus par tout l'équipage, à côté du prénom (Groupe, Équipage), sans classement ni ordre par score. Les visiteurs ne les voient pas. Ils suivent la personne : un téléphone prêté ne donne pas ses badges à un autre prénom. Comme pour les votes, rien n'empêche un équipier de modifier la fiche d'un autre.
+- 🧪 v1.27 : l'onglet Jeu affiche « L'équipage a X badges sur Y » (tous les badges de tous les inscrits). Ni rang, ni chrono, ni comparaison. Absent sans voyage et pour les visiteurs.
+- 🧪 v1.27 : « Alphabet radio » propose trois mots de même initiale ; le quiz du bord a une question de plus (la vanne des eaux noires).
 - À vérifier à la base : certificat radio exigé en Grèce, canaux des ports, matériel.
 
 ## Escales proposées et votes (1.20, ticket #28)
