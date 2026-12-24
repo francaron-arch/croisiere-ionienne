@@ -9,7 +9,7 @@ Comment l'appli est construite, avec des schémas : [ARCHITECTURE.md](ARCHITECTU
 - **Mode skipper** : modification du programme, annonces à l'équipage, activé par le lien skipper.
 - **Lien visiteur** (`#v=…`) : vitrine en lecture seule (carte, programme, météo, idées sans prénoms), publiée par le skipper dans `pub/<clé>`.
 - **Accueil** : bonjour personnalisé, annonces du skipper en carrousel, photos des escales.
-- **Météo** : Open-Meteo (vent, rafales, mer), liens Navily et Météo Consult (ou Windy) sur chaque fiche.
+- **Météo** : Open-Meteo (vent, rafales, mer), liens Navily et Windy sur chaque fiche d'escale, et Météo Consult quand un de ses points est proche.
 - **Idées** : recherche avec autocomplétion (OpenStreetMap, Wikipédia), photos, votes 👍.
 - **Résas & infos** : vols, taxis, locations partagés dans l'espace équipage.
 
@@ -26,7 +26,7 @@ Une copie d'essai, avec ses propres données, est publiée dans le dépôt `croi
 | Fichier | Rôle |
 |---|---|
 | `index.html` | l'appli (carte, programme, équipage) |
-| `fb.js` | SDK Firebase (Firestore + connexion anonyme) |
+| `fb.js` | SDK Firebase (Firestore, connexion anonyme, et Google pour le skipper) |
 | `config.js` | configuration Firebase du projet (identifiants publics) |
 | `sw.js` | service worker : fonctionnement hors ligne |
 | `_source/tests/` | tests unitaires (`unit.js`), tests de bout en bout (`e2e.js`) et catalogue (`TESTS.md`) |
@@ -37,7 +37,7 @@ Une copie d'essai, avec ses propres données, est publiée dans le dépôt `croi
 
 `firestore.rules` est un modèle : on n'écrit que dans les voyages déclarés, par l'empreinte de leur clé. `python3 _source/scripts/regles/page.py <dossier>` fabrique une page qui prépare le texte complet sur le téléphone du skipper. Puis : console Firebase › Firestore Database › Règles › tout remplacer › Publier.
 
-Les données de l'équipage sont rangées sous `trips/<clé du lien d'invitation>` : sans le lien, on ne peut ni les lire ni les lister. Seuls les appareils activés avec le lien skipper peuvent modifier le programme.
+Les données de l'équipage sont rangées sous `trips/<clé du lien d'invitation>` : sans le lien, on ne peut ni les lire ni les lister. Seul le compte Google enregistré comme skipper peut modifier le programme (ou, tant qu'aucun compte n'est enregistré, un appareil activé par le lien skipper).
 
 ## Sources
 

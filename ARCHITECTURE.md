@@ -6,7 +6,7 @@ Le détail de chaque fonction est dans [SPECS.md](SPECS.md).
 
 Huit planches. Toucher une image pour l'ouvrir en grand et zoomer ; chaque planche existe aussi en [SVG](docs/archi/), net à toutes les tailles.
 
-Couleurs : bleu = en service, orange = en recette, violet = en cours, brun = réservé au skipper ou à décider, gris = visiteur, service extérieur ou idée non décidée.
+Couleurs : bleu = en service, orange = en recette, violet = en cours ou proposé, vert = arrivé récemment en service, brun = réservé au skipper ou à décider, gris = visiteur, service extérieur ou idée non décidée.
 
 ## 1. Architecture fonctionnelle
 
@@ -22,7 +22,7 @@ Arrivée d'un équipier, idée qui devient une étape du programme, annonce du s
 
 ## 3. Architecture solution
 
-Tous les composants et huit flux numérotés, avec leur sens, leur protocole et leur fréquence.
+Les composants et dix flux numérotés, avec leur sens, leur protocole et leur fréquence.
 
 [![3. Architecture solution](docs/archi/3-solution.png)](docs/archi/3-solution.png)
 
@@ -52,7 +52,7 @@ De la demande à la production. La doc, les tests et la sauvegarde ne demandent 
 
 ## 8. Évolutions
 
-En recette, en cours, à décider, puis envisageables. Rien d'envisageable n'est décidé.
+Ce qui est arrivé en service, ce que propose l'audit du 24/12/2026, puis ce qui est envisageable. Rien de proposé ni d'envisageable n'est décidé.
 
 [![8. Évolutions](docs/archi/8-evolutions.png)](docs/archi/8-evolutions.png)
 
@@ -77,11 +77,14 @@ Les règles Firebase ont leurs propres tests, sur un faux Firebase : ce qui doit
 | `_source/app.html`, `app.css`, `app/` | écrans, styles, carte, programme, fiches, infos |
 | `_source/ext.js`, `ext/`, `ext.css` | équipage et mode skipper, un fichier par sujet |
 | `_source/donnees/` | contenu du voyage : dates, escales, textes, budget, urgences (✅) |
+| `_source/securite.js`, `brevet.js` | contenu des fiches de sécurité et du quiz |
 | `_source/core.js` | calculs et nettoyage des données reçues |
+| `_source/demo.js` | données d'essai, en recette seulement |
+| `_source/geo/` | côtes et routes de la carte |
 | `_source/fb-entry.js` | branchement à Firebase |
 | `_source/sw.js` | hors ligne |
 | `_source/scripts/` | fabrication de la page, contrôles bloquants, preuve qu'un rangement ne change rien |
 | `_source/backup/` | sauvegarde et restauration |
 | `_source/tests/` | tests ([catalogue](_source/tests/TESTS.md)) |
 
-Les règles de travail détaillées sont dans [CLAUDE.md](CLAUDE.md).
+Les règles de travail détaillées sont dans [CLAUDE.md](CLAUDE.md). Les agents, les verrous et la chaîne de travail sont décrits dans [CHAINE-AGENTIQUE.md](CHAINE-AGENTIQUE.md).

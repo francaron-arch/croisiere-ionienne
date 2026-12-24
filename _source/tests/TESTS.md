@@ -1,6 +1,6 @@
 # Catalogue de tests
 
-Chaque test a un identifiant. Les tests marqués **unit** sont les tests unitaires de `_source/tests/unit.js` (fonctions pures de `_source/core.js`, sans navigateur, moins d'une seconde). Les tests marqués **auto** sont joués par `_source/tests/e2e.js` (l'appli dans un vrai navigateur, comme un utilisateur). Les tests marqués **main** se font à la main sur un vrai téléphone, parce qu'ils dépendent du réseau réel, de Firebase ou d'Android.
+Chaque test a un identifiant (F1 et S10 servent deux fois : le titre les distingue). Les tests marqués **unit** sont les tests unitaires de `_source/tests/unit.js` (fonctions pures de `_source/core.js`, sans navigateur, moins d'une seconde). Les tests marqués **auto** sont joués par `_source/tests/e2e.js` (l'appli dans un vrai navigateur, comme un utilisateur). Les tests marqués **main** se font à la main sur un vrai téléphone, parce qu'ils dépendent du réseau réel, de Firebase ou d'Android.
 
 ## Lancer les tests
 
@@ -88,7 +88,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 
 ## Faux Firebase et comparaison d'écrans (filet de la refonte)
 
-`emu-e2e.js` : l'appli branchée à l'émulateur Firebase avec les vraies règles (contrôles GitHub). `ecrans.js <avant> <après>` : compare 12 écrans de deux copies de l'appli, à lancer autour d'un rangement.
+`emu-e2e.js` : l'appli branchée à l'émulateur Firebase avec les vraies règles (contrôles GitHub). `ecrans.js <avant> <après>` : compare 16 écrans de deux copies de l'appli, à lancer autour d'un rangement.
 
 | Id | Vérifie | Type |
 |---|---|---|
@@ -123,7 +123,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | P3 | Toucher un repère sur la carte ouvre sa fiche | auto |
 | P4 | La légende filtre la carte, le bandeau « Filtre : … ✕ » retire le filtre | auto |
 | P5 | Chaque fiche a un lien Navily et un lien météo (Météo Consult, sinon Windy) | auto |
-| P6 | Liens Navily et Météo Consult : ils ouvrent la bonne page (réseau réel) | main |
+| P8 | Liens Navily et Météo Consult : ils ouvrent la bonne page (réseau réel) | main |
 | P7 | Sur un petit écran (375×553, 390×660), tout le parcours de la semaine est visible au-dessus des cartes | auto |
 | P6 | Ma position (GPS simulé) : point et distance à la demande, rien d'enregistré, coupé au second toucher | auto |
 | F1 | Abri de la nuit : rappel loin du départ, alerte quand la prévision vient du côté exposé | auto |
@@ -134,7 +134,15 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 |---|---|---|
 | I1 | Chaque onglet Infos s'affiche seul, la météo se dessine avec les données Open-Meteo | auto |
 | I2 | Infos puis Équipage : le panneau équipage n'est pas vide (ancien bug) | auto |
-| I3 | Météo avec le vrai Open-Meteo, hors ligne : message clair | main |
+| I13 | Météo avec le vrai Open-Meteo, hors ligne : message clair | main |
+| I3 | Urgences : numéros à appeler, « à vérifier », contacts repris des résas | auto |
+| I4 | Mon sac : coché, compté, retenu après rechargement | auto |
+| I5 | Eau douce : 600 L affichés (bateau et conseils), plus de 300 L ni de « à vérifier » | auto |
+| I6 | Sécurité : fiches sans passer par le jeu, exemples VHF avec le bateau, texte échappé, équipier sans saisie | auto |
+| I7 | Fiche du bateau saisie par le skipper et reprise dans les exemples, MMSI faux refusé | auto |
+| I8 | Brevet du mousse : trois épreuves, erreur sans blocage, badges gardés | auto |
+| I9 | Brevet : rubrique à lire puis badge, visible par tous à côté du prénom | auto |
+| I10 | Brevet : retour à la liste, copie complète des badges, pas d'écriture sans fin | auto |
 
 ## Espace équipage
 
@@ -246,21 +254,13 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 ## Technique
 
 | Id | Vérifie | Type |
-| I3 | Urgences : numéros à appeler, « à vérifier », contacts repris des résas | auto |
-| I4 | Mon sac : coché, compté, retenu après rechargement | auto |
-| I5 | Eau douce : 600 L affichés (bateau et conseils), plus de 300 L ni de « à vérifier » | auto |
-| I6 | Sécurité : fiches sans passer par le jeu, exemples VHF avec le bateau, texte échappé, équipier sans saisie | auto |
-| I7 | Fiche du bateau saisie par le skipper et reprise dans les exemples, MMSI faux refusé | auto |
-| I8 | Brevet du mousse : trois épreuves, erreur sans blocage, badges gardés | auto |
-| I9 | Brevet : rubrique à lire puis badge, visible par tous à côté du prénom | auto |
-| I10 | Brevet : retour à la liste, copie complète des badges, pas d'écriture sans fin | auto |
 |---|---|---|
 | X5 | Journal des versions : « Fermer » reste en haut, mise à jour réservée au skipper | auto |
 | X1 | Toucher la version : journal des versions (sans mention de recette en production), puis journal technique | auto |
 | X2 | Hors ligne après une première visite : accueil et programme s'affichent | auto |
 | X3 | Aucun débordement horizontal à 360, 390, 820 et 1280 px de large | auto |
 | X4 | Aucune requête externe non prévue pendant les tests | auto |
-| X5 | Mise à jour : après un push, la nouvelle version arrive à la réouverture, ou avec « Forcer la mise à jour » | main |
+| X9 | Mise à jour : après un push, la nouvelle version arrive à la réouverture, ou avec « Forcer la mise à jour » | main |
 | X6 | Appli installée sur Android : icône, ouverture plein écran, invitation conservée | main |
 | X7 | « Forcer la mise à jour » ne supprime que les copies hors ligne de cette appli (la recette et les polices restent) | auto |
 | X8 | « Forcer la mise à jour » avec l'appli ouverte deux fois : la copie hors ligne reste complète | auto |
@@ -321,3 +321,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | v2.1.0 | « Un souci ? » et envoi des erreurs : U66, U67, E60 ; suite complète. |
 | 24/12/2026 | outillage (v2.1.0) | CLAUDE.md rangé par sujet : contrôle de sa longueur et des règles non citées (`agentique-test.py`, 1 cas complété) ; aucune ligne perdue, comparaison ligne à ligne. |
 | 24/12/2026 | outillage (v2.1.0) | Architecte et échanges entre agents : avis d'architecte exigé avant tout envoi (`agentique-test.py`, 2 cas ajoutés), nouveau cas `cas-echange.md` ; trois fiches réessayées, seules puis en échange (`agents/ESSAIS.md`). |
+| 24/12/2026 | outillage (v2.1.0) | Audit complet : 63 tests unitaires, 101 parcours, B1, B3 à B5 et F1 à F4 au vert, sans changement de l'appli. `ecrans.js` ouvrait la météo au lieu des urgences : corrigé, 16 écrans identiques. Identifiants en double renumérotés (I13, P8, X9). |

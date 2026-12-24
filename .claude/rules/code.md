@@ -11,12 +11,12 @@ paths:
 
 ## Structure
 
-- `ARCHITECTURE.md` : architecture fonctionnelle, solution et technique (un schéma par niveau), pour un lecteur non développeur (dépôt public : ni clé, ni code, ni prénom, ni e-mail).
+- `ARCHITECTURE.md` : architecture fonctionnelle, solution et technique (huit planches), pour un lecteur non développeur (dépôt public : ni clé, ni code, ni prénom, ni e-mail).
 - `SPECS.md` : comment marche chaque fonction (droits, règles, prod ou recette), pour un lecteur non développeur. Mêmes précautions qu'`ARCHITECTURE.md` (dépôt public).
 - **Fichiers recollés** : une ligne `/*@inclure chemin*/` est remplacée par le fichier, tel quel (`lire` dans `build_repo.py`). La page reste une seule page, une seule portée : pas de modules. Les lignes `//~` en tête d'un fichier en donnent le sommaire et ne sont pas publiées.
 - `_source/app.html` : gabarit de l'appli (HTML, écrans). Ses styles sont dans `_source/app.css`, son script dans `_source/app/` (`base`, `carte`, `programme`, `fiche`, `infos`).
 - `_source/donnees/` : **le contenu du voyage** (journées, escales, photos et crédits, vérifications, liens, urgences, sac, abris). Données seules.
-- `_source/core.js` : fonctions pures (filtrage de sécurité des données reçues, annonces non lues, bonjour, grec → latin), sans DOM ni Firebase, testées par `_source/tests/unit.js`. Injecté juste avant `ext.js`.
+- `_source/core.js` : fonctions pures (filtrage de sécurité des données reçues, annonces non lues, bonjour, grec → latin), sans DOM ni Firebase, testées par `_source/tests/unit.js`. Injecté en premier, puis `securite.js`, `brevet.js` et `ext.js`.
 - `_source/securite.js` : contenu de l'onglet Sécurité (données seules, sans code), injecté entre `core.js` et `ext.js`.
 - `_source/brevet.js` : contenu des rubriques du Brevet du mousse et des séries « mouillage » et « gestes du bord » du grand quiz, et leur rangement par familles (données seules ; comment corriger une question : en tête de `QUIZ_MOUILLAGE`), injecté après `securite.js`.
 - `_source/ext.js` (sommaire et ordre de recollage) et `_source/ext/` : espace équipage, mode skipper, idées, météo, lien visiteur, résas, annonces, quiz, carnet. Avec `_source/ext.css`, injecté dans `app.html` à la place de `/*EXTJS*/` et `/*EXTCSS*/`, à l'intérieur de la même fonction.
@@ -25,7 +25,7 @@ paths:
 - `_source/geo/` : géographie (terres, routes, Europe). `photos/` : photos des escales.
 - `vendor/` : décodeur libheif (LGPL, copié tel quel de `libheif-js@1.19.8`, `libheif-wasm/libheif-bundle.js`) pour les photos HEIF ; publié avec le site.
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
-- `package.json` : raccourcis (`npm run build`, `npm test`) et dépendance de test, pas de code de l'appli.
+- `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
 ## Fonctions (v2.1)
 
@@ -33,10 +33,10 @@ paths:
 
 - **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
 - **Programme** : barre des jours en haut (largeur selon les milles, « 7 j tout », « ★ top »), cartes et repères qui ouvrent la fiche, légende qui filtre la carte.
-- **Fiches** : liens Navily et météo (Météo Consult si un point est à moins de 5,5 MN, sinon Windy).
+- **Fiches** : liens Navily et météo sur les escales (Windy toujours, Météo Consult en plus si un point est à moins de 5,5 MN).
 - **Infos** (accueil : « Infos et sécurité » et « Urgences ») : trois onglets avec rubriques (`#itabs`, `data-ig` / `data-t`) : départ, à bord (météo Open-Meteo), sécurité.
 - **Retour** : un panneau ouvert depuis l'accueil y ramène (`FROMHOME`, `userClose`).
-- **Nom du bateau** : `[data-boat]` + `applyBoatName` (`ext/socle.js`) ; nom par défaut pour les visiteurs.
+- **Nom du bateau** : `[data-boat]` + `applyBoatName` (`ext/carnet.js`) ; nom par défaut pour les visiteurs.
 - **Depuis la v1.27** : prénom demandé hors lecture des infos (`reading`) ; publication du carnet par transaction (`ST.publish`, réseau requis) ; correction hors ligne gardée (`ion27:cnp:<clé>`, `cnPending`) ; lien collé lu par `parseInvite` ; recette non déclarée annoncée (`undeclared`).
 - **Grand quiz** (onglet Jeu, v1.28, décidé par François le 24/12 : podium et chrono, chacun ne voit que sa place) : `SERIES` (17 séries depuis la v1.29, 84 questions) plus deux épreuves, 19 badges (30 au plus par fiche) ; toute série est rangée dans `QUIZ_FAMILLES` (brevet.js), qui donne aussi l'ordre de « Série suivante » (`quizNext`) ; badge à une erreur au plus. Dossier `quiz`, un document par équipier, `a : { <série>_<question> : 100 à 150 | 1 | 2 }`, premier essai seul (`quizPick`) ; tout le reste se calcule (`quizBoard`, `quizVotes`, `quizHard`, core.js). Pas de série avant le départ sans prénom ni `crew` et `quiz` reçus une fois (`quizGate`, `GOT`) ; rien n'est noté après `DEP`. Chrono gardé dans `ion27:qt:<clé>`. Barème figé dès l'ouverture à l'équipage. Restaurer une copie d'avant le quiz avec « tout » effacerait les scores : restaurer par parties.
 - **Équipage** : 4 onglets (Idées, Listes, Groupe, Jeu) avec rubriques ; carnet de bord (dans Infos › À bord) lu par tout l'équipage, publié par le skipper ; prénom demandé à la première ouverture, idées (recherche Photon/Nominatim/Wikipédia, photos Commons ou galerie, 👍), votes, qui apporte quoi, résas & infos. Les annonces sont listées dans l'onglet Équipage, pas en tête des autres onglets.
