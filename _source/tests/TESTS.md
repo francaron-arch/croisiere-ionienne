@@ -273,3 +273,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | v1.27.0 | Sprint 2 : U54 à U57, E43 à E48, I11, I12, R4, V1 complété ; contrôles bloquants renforcés (16 cas) ; suite complète. |
 | 24/12/2026 | v1.27.1 | Autour d'un point : épingle visible et déplaçable, distances sur la carte, photos et descriptifs : U58, E49, E40 adapté (la liste s'ouvre par le bandeau) ; toute la suite. |
 | 24/12/2026 | outillage (v1.27.1) | Barrière de recette et retours : `agentique-test.py` (10 cas) ; sauvegarde complétée (lecture des retours) ; tests unitaires. |
+| 24/12/2026 | outillage (v1.27.1) | Garde-fou des envois joué par git (`.githooks/pre-push`) : 5 cas ajoutés à `agentique-test.py`, avec de vrais envois vers des dépôts jetables ; contrôles bloquants. |

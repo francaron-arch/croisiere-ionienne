@@ -6,6 +6,7 @@ import json,glob,os,hashlib,sys,datetime,subprocess
 #   toucher aux fichiers de production. Utilisé par GitHub Actions (branche recette).
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));S=R+'/_source';D=R
 BUILD=os.environ.get('BUILD','/home/user/build')
+import garde;garde.pose() # le garde-fou des envois se pose tout seul
 T=open(S+'/app.html',encoding='utf-8').read()
 land=json.load(open(S+'/geo/landS.json'));routes=json.load(open(S+'/geo/routes3.json'));eu=json.load(open(S+'/geo/europe.json'))
 r4=lambda x:round(x,4)

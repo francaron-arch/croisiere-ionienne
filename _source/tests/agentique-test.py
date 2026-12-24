@@ -1,4 +1,4 @@
-"""Barrière de recette (recette.py et hook) et fabrication des tickets de retour (retours.py).
+"""Garde-fou des envois (.githooks/pre-push), barrière de recette (recette.py et hook) et fabrication des tickets de retour (retours.py).
   python3 _source/tests/agentique-test.py
 """
 import json, os, subprocess, sys, unittest
@@ -53,6 +53,73 @@ class Recette(unittest.TestCase):
         for cmd in ('git status', 'python3 _source/scripts/recette.py --testeur "OK : x" --securite "OK : y"',
                     'RECETTE_HORS_APPLI=1 git push origin HEAD:recette'):
             self.assertNotIn('Envoi manuel', hook(cmd).stderr, cmd)
+
+
+class Garde(unittest.TestCase):
+    """De vrais « git push » vers des dépôts locaux jetables : on vérifie ce que git refuse, pas un texte."""
+    def setUp(self):
+        import shutil, tempfile
+        self.d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.d)
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith(('GIT_', 'RECETTE_'))}
+        self.env.update({'GIT_' + a + '_' + b: 'essai@exemple.fr' for a in ('AUTHOR', 'COMMITTER') for b in ('NAME', 'EMAIL')})
+        self.app = self.depot('croisiere-ionienne')
+
+    def depot(self, nom):
+        loin, ici = os.path.join(self.d, 'loin', nom + '.git'), os.path.join(self.d, nom)
+        self.git('init', '-q', '--bare', loin)
+        self.git('init', '-q', '-b', 'claude/x', ici)
+        self.git('-C', ici, 'remote', 'add', 'origin', loin)
+        self.git('-C', ici, 'commit', '-q', '--allow-empty', '-m', 'essai')
+        self.git('-C', ici, 'push', '-q', 'origin', 'HEAD:main', 'HEAD:refs/tags/prod/1')
+        self.git('-C', ici, 'commit', '-q', '--allow-empty', '-m', 'suite')
+        self.git('-C', ici, 'config', 'core.hooksPath', os.path.join(R, '.githooks'))  # la version suivie
+        return ici
+
+    def git(self, *a, **env):
+        return subprocess.run(['git', *a], env={**self.env, **env}, capture_output=True, text=True)
+
+    def test_refuse(self):
+        self.git('-C', self.app, 'branch', 'main')
+        for cmd, mot in ((['HEAD:main'], 'main'), (['HEAD:refs/heads/main'], 'main'), (['+HEAD:main'], 'main'), (['--all'], 'main'),
+                         ([':main'], 'main'), ([':refs/tags/prod/1'], 'Étiquette'), (['-f', 'HEAD:refs/tags/prod/1'], 'Étiquette'), (['HEAD:refs/tags/prod/2'], 'Étiquette'),
+                         (['HEAD:claude/y', 'HEAD:main'], 'main'),
+                         (['HEAD:recette'], 'recette.py')):
+            r = self.git('-C', self.app, 'push', 'origin', *cmd)
+            self.assertNotEqual(r.returncode, 0, cmd)
+            self.assertIn(mot, r.stderr, cmd)
+
+    def test_laisse_passer(self):
+        for cmd, env in ((['HEAD:claude/x'], {}), ([':claude/x'], {}), (['HEAD:recette'], {'RECETTE_PAR_SCRIPT': '1'})):
+            r = self.git('-C', self.app, 'push', 'origin', *cmd, **env)
+            self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_depot_de_recette(self):
+        rec = self.depot('croisiere-ionienne-recette')
+        self.assertIn('recette.py', self.git('-C', rec, 'push', 'origin', 'HEAD:main').stderr)
+        self.assertEqual(self.git('-C', rec, 'push', 'origin', 'HEAD:main', RECETTE_HORS_APPLI='1').returncode, 0)
+
+    def test_recette_py_est_admis(self):
+        self.assertEqual(os.environ.get('RECETTE_PAR_SCRIPT'), '1')
+
+    def test_pose(self):
+        import garde
+        avant = os.environ.pop('GITHUB_ACTIONS', None)
+        try:
+            self.assertEqual(garde.pose(self.app), [self.app])
+            # la branche ouverte ne contient pas .githooks : le garde-fou installé refuse quand même
+            r = self.git('-C', self.app, 'push', 'origin', 'HEAD:main')
+            self.assertIn('Envoi direct sur main interdit', r.stderr)
+            rec = self.depot('croisiere-ionienne-recette')
+            copie = os.path.join(self.d, 'copie')  # à côté de la recette : ne doit pas la détourner
+            self.git('-C', self.app, 'worktree', 'add', '-q', '--detach', copie)
+            self.assertEqual(garde.pose(copie), [])
+            self.assertNotIn('copie', self.git('-C', rec, 'config', 'core.hooksPath').stdout)
+            os.environ['GITHUB_ACTIONS'] = 'true'
+            self.assertEqual(garde.pose(self.app), [])
+        finally:
+            os.environ.pop('GITHUB_ACTIONS', None)
+            if avant: os.environ['GITHUB_ACTIONS'] = avant
 
 
 class Retours(unittest.TestCase):

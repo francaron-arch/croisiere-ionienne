@@ -51,7 +51,7 @@ python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 
 Avant toute évolution, relire ce fichier, `SPECS.md` et `_source/tests/TESTS.md`. Après, les mettre à jour dans le même push (`check_docs.py` ne vérifie pas `SPECS.md`). Trois garde-fous le vérifient avec `_source/scripts/check_docs.py` :
 - `build_repo.py` affiche un avertissement si la doc est en retard ;
-- le hook Claude Code `.claude/settings.json` **bloque tout push direct sur `main`**, et bloque tout push sur `livraison` si la section « Fonctions » n'est pas à la version mineure de `_source/VERSION`, si un test auto manque au catalogue, si l'historique des tests n'a pas de ligne pour la version, si le code change sans version augmentée ni `index.html` reconstruit, ou si la version mineure change sans plan dans `_source/plans/` ;
+- le garde-fou des envois (`.githooks/pre-push`, joué par git) **bloque tout push direct sur `main`**, et bloque tout push sur `livraison` si la section « Fonctions » n'est pas à la version mineure de `_source/VERSION`, si un test auto manque au catalogue, si l'historique des tests n'a pas de ligne pour la version, si le code change sans version augmentée ni `index.html` reconstruit, ou si la version mineure change sans plan dans `_source/plans/` ;
 - GitHub Actions (`.github/workflows/checks.yml`) relance ce contrôle et toute la suite de tests ; sur `livraison`, un échec bloque la mise en ligne.
 
 Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (et « integration » pour livraison) (`gh api repos/francaron-arch/croisiere-ionienne/commits/<sha>/check-runs`, environ 3 min), et corriger tout de suite si c'est rouge. François ne surveille pas GitHub. Ne jamais masquer ni désactiver un échec pour éviter ses mails.
@@ -63,7 +63,8 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 `python3 _source/scripts/controles.py [--base <commit>]` refuse : un **secret** dans les fichiers ; une **dépendance** non autorisée (outil npm, action GitHub, fichier de `vendor/`, service ou adresse appelés par l'appli) ; un **test retiré** ou mis de côté ; un **correctif sans test**. Il tourne sur `livraison` (bloque l'entrée dans `main`), à la mise en production (bloque la publication, comparaison avec la dernière) et sur `recette` (informe seulement). Il se vérifie lui-même : `python3 _source/tests/controles-test.py`.
 - **Correctif** = seul le dernier chiffre de la version monte par rapport à la base, ou le code de l'appli change sans que la version monte ; il faut un nouveau test ou une nouvelle vérification (`ok(`, `assert`). Un correctif livré dans une nouvelle fonction (chiffre du milieu) n'est pas repéré.
 - **Faux positif** ou ajout voulu : une ligne « genre clé : raison » dans `_source/scripts/controles-autorises.txt` (le message d'erreur la donne), **et le dire à François dans le fil**. Ne jamais l'ajouter pour faire passer une faute.
-- Le hook refuse aussi tout envoi contenant un secret repéré (un secret envoyé est déjà public : le changer).
+- Le garde-fou refuse aussi tout envoi contenant un secret repéré (un secret envoyé est déjà public : le changer), et toute création, tout effacement ou déplacement d'une étiquette `prod/…` (réservées au robot).
+- **Au début d'un fil qui touche au dépôt : `python3 _source/scripts/garde.py`** pose ce garde-fou (`build_repo.py` et `check_docs.py` le posent aussi). Le hook Claude Code (`.claude/settings.json`) ne s'est pas déclenché dans un fil démarré hors du dépôt (essai du 24/12) : ne pas compter dessus. Jamais de `--no-verify`.
 - **C'est un filet contre les oublis, pas une barrière.** Depuis la v1.27, refusés aussi : test vidé de ses vérifications, secret en base64 ou hexadécimal, adresse recollée de morceaux, appel depuis `app.html`, installations courantes hors des listes. Non repérés : un test court-circuité autrement (`return` en tête, condition fausse, vérification toujours vraie), un secret d'une forme inconnue, encodé deux fois, coupé en morceaux ou dans l'historique Git, une adresse assemblée par `join` ou `concat`, une installation rare. La relecture (securite, testeur) reste nécessaire.
 
 ## Tout agentique (demandé par François le 24/12)
@@ -161,7 +162,6 @@ Articulation avec « Méthode » : le plan en 5 lignes se donne dans le fil pour
 - Restauration : quand François le demande, lancer le workflow « Restaurer » (`gh api -X POST repos/francaron-arch/croisiere-ionienne-sauvegardes/actions/workflows/restaurer.yml/dispatches -f ref=main -f 'inputs[copie]=derniere' -f 'inputs[parties]=exp'`), puis vérifier le journal. Il copie l'état actuel avant de restaurer.
 - Au point mensuel : vérifier la date de la dernière release.
 - Test : `npm run test:backup` (émulateur Firestore, Java nécessaire ; lance aussi les règles du skipper, `owner-emu.mjs`).
-- Accès à revoir (choisi par François le 23/12) : compte de service en lecture seule (secret `FIREBASE_SA`) à la place de `TRIP_KEY`/`SK_CODE`. Pas encore fait.
 
 ## Firebase
 
