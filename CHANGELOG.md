@@ -4,6 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.23.2
 
+## 1.24.0 · 24/12
+- La caisse de bord et la liste de courses sont retirées : Tricount et Listonic le font mieux. Les autres listes restent.
+- Accueil : « Infos et sécurité », avec un bouton « Urgences » à côté.
+- Le carnet de bord est dans Infos, sous « À bord ». Le Brevet du mousse a son onglet « Jeu ».
+
 ## 1.23.2 · 23/12
 - Infos : trois onglets, Départ (trajet, bateau, mon sac, budget), À bord (météo, mouillages, eau et courses) et Sécurité. Les conseils en double sont retirés.
 

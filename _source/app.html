@@ -298,7 +298,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
     <button class="ib txt" id="homeB" aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg><span>Accueil</span></button>
     <span class="sp"></span>
     <nav id="pills" role="tablist" aria-label="Choisir un jour"></nav>
-    <button class="ib txt" id="crewB" aria-label="Espace équipage : listes, votes, caisse"><svg class="ic" viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M20 20v-1.4a3.3 3.3 0 0 0-2.5-3.2M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/></svg><span>Équipage</span><i class="dot" id="crewDot"></i></button>
+    <button class="ib txt" id="crewB" aria-label="Espace équipage : listes et votes"><svg class="ic" viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M20 20v-1.4a3.3 3.3 0 0 0-2.5-3.2M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/></svg><span>Équipage</span><i class="dot" id="crewDot"></i></button>
     <button class="ib txt" id="infoB" aria-label="Infos pratiques"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><span>Infos</span></button>
   </header>
   <div id="mapbox">
@@ -330,7 +330,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
     <h1>Une semaine en catamaran, de crique en crique</h1>
     <p>Lefkada, Meganisi, Kalamos, Kastos, Ithaque, Céphalonie. Neuf mousses, des nuits au mouillage dans l'eau turquoise, des dîners les pieds dans le port.</p>
     <div class="sfig" id="sfig"></div>
-    <div class="sbt"><button class="cta" id="goB">Embarquer <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="ghost" id="goInfo">Vol, bateau, budget</button><button class="ghost" id="goCrew">Espace équipage</button><button class="ghost inst" id="goInst" hidden>📲 Installer l'appli</button></div>
+    <div class="sbt"><button class="cta" id="goB">Embarquer <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="ghost" id="goInfo">Infos et sécurité</button><button class="ghost urgb" id="goUrg">🆘 Urgences</button><button class="ghost" id="goCrew">Espace équipage</button><button class="ghost inst" id="goInst" hidden>📲 Installer l'appli</button></div>
     <div class="dots" id="dots"></div><button class="spver" id="spVer" data-chg aria-label="Version de l'appli, ouvrir le journal des versions"></button>
   </div>
   <div class="spcred" id="spCred"></div>
@@ -354,7 +354,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
   <div class="px"><button class="hm" data-home aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg> Accueil</button><button id="inX" aria-label="Fermer les infos">✕</button></div>
   <nav class="itabs" id="itabs">
     <div class="crg"><button class="hmt" data-home aria-label="Revenir à l'accueil">⌂</button><button data-ig="depart" class="on">Départ</button><button data-ig="abord">À bord</button><button data-ig="secu">Sécurité</button></div>
-    <div class="crs"><button data-t="voyage" data-g="depart" class="on">Trajet</button><button data-t="bateau" data-g="depart">Le bateau</button><button data-t="sac" data-g="depart">Mon sac</button><button data-t="budget" data-g="depart" class="nvis">Budget</button><button data-t="meteo" data-g="abord" hidden>Météo</button><button data-t="rythme" data-g="abord" hidden>Mouillages &amp; ports</button><button data-t="eau" data-g="abord" hidden>Eau &amp; courses</button><button data-t="urg" data-g="secu" hidden>🆘 Urgences</button><button data-t="sec" data-g="secu" hidden>🛟 Que faire &amp; VHF</button></div>
+    <div class="crs"><button data-t="voyage" data-g="depart" class="on">Trajet</button><button data-t="bateau" data-g="depart">Le bateau</button><button data-t="sac" data-g="depart">Mon sac</button><button data-t="budget" data-g="depart" class="nvis">Budget</button><button data-t="meteo" data-g="abord" hidden>Météo</button><button data-t="rythme" data-g="abord" hidden>Mouillages &amp; ports</button><button data-t="eau" data-g="abord" hidden>Eau &amp; courses</button><button data-t="carnet" data-g="abord" class="nvis" hidden>Carnet</button><button data-t="urg" data-g="secu" hidden>🆘 Urgences</button><button data-t="sec" data-g="secu" hidden>🛟 Que faire &amp; VHF</button></div>
   </nav>
 
   <section class="ipane on" data-p="voyage">
@@ -374,6 +374,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
     <p>Avant de partir : installe l'appli sur ton écran d'accueil et ouvre-la une fois avec du réseau. La carte, les fiches et les photos marchent ensuite sans réseau.</p>
   </section>
 
+  <section class="ipane nvis" data-p="carnet" id="carnetP"><div id="cnB"></div></section>
   <section class="ipane" data-p="urg" id="urgP"></section>
   <section class="ipane" data-p="sec" id="secP"></section>
   <section class="ipane" data-p="sac" id="sacP"></section>
@@ -857,7 +858,7 @@ function userClose(which){if(FROMHOME===which)goHome();else if(which==="crew")cl
 /* Première ouverture : le trajet avant le départ, la météo pendant la croisière ; ensuite on retrouve sa rubrique. */
 let INFOVU=false;
 function openInfo(tab){FROMHOME=null;if(tab||!INFOVU)setTab(tab||infoHome());INFOVU=true;$("infoP").classList.add("on");$("scrim").classList.add("on");setTimeout(()=>$("inX").focus({preventScroll:true}),60)}
-function infoHome(){return PHASE()==="trip"?"meteo":"voyage"}
+function infoHome(){const p=PHASE();return p==="trip"?"meteo":p==="after"&&!document.documentElement.classList.contains("isVis")?"carnet":"voyage"}
 function closeInfo(){if(FROMHOME==="info")FROMHOME=null;$("infoP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
 /* Onglets du panneau Infos. Ne touche qu'aux panneaux de #infoP : viser toutes les .ipane vidait aussi le panneau Équipage (bug corrigé). */
 /* Deux lignes : trois groupes, puis les rubriques du groupe affiché. */
@@ -916,7 +917,7 @@ function startSlides(){clearInterval(sT);sT=setInterval(slide,reduced()?8000:520
 let entered=false;
 function enter(){$("splash").classList.add("off");clearInterval(sT);try{localStorage.setItem("ionien27","1")}catch(_){}
   if(!entered){entered=true;requestAnimationFrame(()=>{setV(home());goV(curView());if(!desk()&&!reduced()&&S.act===0)setTimeout(()=>{cardsEl.scrollTo({left:cardsEl.scrollLeft+90,behavior:"smooth"});setTimeout(()=>cardsEl.scrollTo({left:cardOffset(0),behavior:"smooth"}),550)},900)})}else requestAnimationFrame(()=>goV(curView()));snap()}
-$("goB").onclick=enter;$("goCrew").onclick=()=>{enter();openCrew();FROMHOME="crew"};$("goInfo").onclick=()=>{enter();openInfo(infoHome());FROMHOME="info"};
+$("goB").onclick=enter;$("goCrew").onclick=()=>{enter();openCrew();FROMHOME="crew"};$("goInfo").onclick=()=>{enter();openInfo(infoHome());FROMHOME="info"};$("goUrg").onclick=()=>{enter();openInfo("urg");FROMHOME="info"};
 $("homeB").onclick=()=>goHome();
 
 /* ---------- persistance, démarrage ---------- */
