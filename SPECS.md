@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.22.1** · en préparation : **v1.23.2**
+État au **24/12/2026** · équipage : **v1.23.2** · recette : **v1.26.0**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -152,6 +152,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - La photo vient de Wikimedia Commons autour du lieu, ou de la galerie du téléphone (elle est réduite).
 - Chacun soutient avec 👍. L'auteur a le sien d'office. Les idées les plus soutenues sont en tête.
 - Modifier ou supprimer : l'auteur ou le skipper.
+- 🧪 v1.26 : supprimer n'efface plus. L'idée va dans « Écartés (N) », une liste repliée en bas des Idées, sans votes. Elle quitte la carte, les listes et les compteurs. « Remettre » (auteur ou skipper) la rend avec sa photo, sa note et ses votes. Si elle était au programme, l'escale y reste. Les visiteurs ne voient pas cette liste.
+- 🧪 v1.26 : « Chercher des idées », « Où : un point sur la carte » : toucher la carte montre les lieux à moins de 5 MN (restos, bars, plages, lieux de Wikipédia), du plus près au plus loin, avec leur distance, en liste et en repères numérotés. « Proposer » prépare l'idée. Sources libres : ni notes ni avis du public. Il faut du réseau ; sans réseau, un message le dit et le point reste. Rien n'est enregistré.
 - Le skipper peut ajouter une idée au programme. Elle reste dans la liste, marquée « au programme ✓ ».
 
 ## Votes
@@ -354,6 +356,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ### Enlever une escale
 - Le skipper « Retire du programme » : l'escale quitte les journées et la carte. Rien n'est effacé.
 - Elle est listée dans « Idées », « Escales écartées », avec « Remettre ». 🧪 v1.23.1 : une escale d'origine retrouve sa place dans la journée.
+- 🧪 v1.26 : retirer la nuit rétablit celle qu'elle remplaçait. Remettre ensuite la nuit retirée reprend sa place, et l'autre redevient une pause bain.
+- 🧪 v1.26 : les escales retirées et les spots supprimés sont dans « Écartés », avec « Remettre » pour le skipper seul. Un spot né d'une proposition n'y est pas : la proposition redevient à retenir.
+- 🧪 v1.26 : « Revenir au programme d'origine » redonne sa nuit à la journée ; les escales retenues ce jour-là redeviennent des propositions.
+- 🧪 v1.26 : dans une journée vidée, la nuit remise en premier reste une nuit.
 - La base ne peut pas être retirée. Les options longues de jeudi et vendredi ne se modifient pas.
 
 ### Trajets et alertes

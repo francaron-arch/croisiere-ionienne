@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -352,4 +352,27 @@ test('U50 rubriques du Brevet : identifiants uniques, questions complètes, ni H
   }
   const fiches = R.flatMap(r => r.fiches.map(f => f.id)); assert.equal(new Set(fiches).size, fiches.length);
   assert.ok(!C.fsProblem({ R }) && !/<[a-z\/]/i.test(JSON.stringify(R)));
+});
+
+test('U51 idée écartée : « del » filtré, liste à part, la plus récente en tête', () => {
+  const L = C.cleanIdeas([{ id: 'a', t: 'A' }, { id: 'b', t: 'B', del: 5 }, { id: 'c', t: 'C', del: 9 }, { id: 'd', t: 'D', del: '<b>' }, { id: 'e', t: 'E', del: null }]);
+  const s = plain(C.splitIdeas(L));
+  assert.deepEqual(s.on.map(i => i.id), ['a', 'd', 'e']);
+  assert.deepEqual(s.out.map(i => i.id), ['c', 'b']);
+});
+
+test('U52 retour à l’origine d’une journée : propositions à retenir et nuit à rétablir', () => {
+  const type = { a: 'bain', b: 'bain', n: 'bain', x: 'nuit', y: 'bain' }, orig = { a: 'bain', b: 'bain', n: 'nuit' };
+  const reset = (o, cur, others, types) => plain(C.dayReset(o, cur, others, i => i === 'x' || i === 'y', i => (types || type)[i], i => orig[i]));
+  assert.deepEqual(reset(['a', 'n'], ['a', 'n', 'y', 'x'], []), { drop: ['y', 'x'], nights: ['n'] });
+  assert.deepEqual(reset(['a', 'n'], ['a', 'x'], [['x']]).drop, [], 'déplacée dans une autre journée : gardée');
+  assert.deepEqual(reset(['a', 'n'], ['a', 'n'], [], { a: 'bain', n: 'nuit' }).nights, []);
+  assert.deepEqual(reset(['a', 'b'], ['a'], []).nights, [], 'aucune nuit à l’origine');
+});
+
+test('U53 lieux autour d’un point : du plus près au plus loin, sans doublon ni lieu lointain', () => {
+  const L = [{ t: 'Loin', la: 38.6, lo: 20.7 }, { t: 'Près', la: 38.45, lo: 20.70 }, { t: 'Moyen', la: 38.47, lo: 20.70 }, { t: 'près', la: 38.49, lo: 20.70 }];
+  const r = plain(C.sortByDist(L, [38.45, 20.70], 5));
+  assert.deepEqual(r.map(x => x.t), ['Près', 'Moyen']);
+  assert.ok(r[0].nm < 0.01 && r[1].nm > 1);
 });

@@ -64,6 +64,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U48 | Badges : fiche d'équipage filtrée (identifiants simples, sans doublon) | unit |
 | U49 | Badges : ils suivent la personne, pas le téléphone | unit |
 | U50 | Rubriques du Brevet : identifiants uniques, questions complètes, ni HTML ni tableaux imbriqués | unit |
+| U51 | Idée écartée : « del » filtré, liste à part | unit |
+| U52 | Retour à l'origine d'une journée : propositions à retenir et nuit à rétablir | unit |
+| U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
 
 ## Contrôles bloquants
 
@@ -135,6 +138,14 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E32 | Infos : première ouverture sur le trajet avant le départ, sur la météo pendant la croisière | auto |
 | E33 | Caisse et courses retirées : plus de rubrique à aucune période ; anciennes données laissées en base, y compris en retirant quelqu'un | auto |
 | E34 | Accueil « Infos et sécurité » et « Urgences » ; carnet dans Infos › À bord ; jeu dans son onglet | auto |
+| E35 | Journée vidée : la nuit remise en premier reste une nuit | auto |
+| E36 | Retirer la nuit retenue : l'ancienne redevient la nuit | auto |
+| E37 | Revenir au programme d'origine : nuit rétablie, proposition à retenir | auto |
+| E38 | Idée supprimée : « Écartés » replié, hors carte, remise avec note et votes | auto |
+| E39 | Écartés : spot supprimé et escale retirée, remis par le skipper seul | auto |
+| E40 | Autour d'un point : tri, carte et liste, proposer, hors ligne, visiteur | auto |
+| E41 | Retraits en chaîne puis remise : les nuits reviennent à leur place | auto |
+| E42 | Idée écartée pendant que sa fiche est ouverte : message, pas d'erreur | auto |
 | E25 | Carnet : photo HEIF lue, fichier illisible signalé et envoi bloqué, visible et ouvert en grand par un équipier | auto |
 
 ## Mode skipper
@@ -243,3 +254,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.23.1 | Caisse, nuit remplacée, ordre des escales : U41 à U44, E30, E31 ; E28 complété (pas de flash) ; toute la suite. |
 | 24/12/2026 | v1.24.0 | Retrait de la caisse et de la liste de courses : E33 ; accueil, onglet Jeu et carnet dans À bord : E34, V1 complété, I1, I8, E15, E27, E29 adaptés ; U1 à U6, U22, U41, E4, E6, E12, E31 retirés avec la fonction ; E23 adapté ; toute la suite. |
 | 24/12/2026 | v1.25.0 | Brevet du mousse : six rubriques et badges visibles : I9, I10, U48 à U50 ; I8 adapté (neuf badges) ; X5 (haut du journal des versions) ; toute la suite. |
+| 24/12/2026 | v1.26.0 | Sprint itinéraire : U51 à U53, E35 à E42 ; toute la suite. |

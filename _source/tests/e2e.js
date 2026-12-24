@@ -1153,6 +1153,149 @@ T('E30', 'La nuit remplacée redevient la nuit ; les escales remises retrouvent 
 });
 
 
+T('E35', 'Journée vidée : la nuit remise en premier reste une nuit', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, days: { dim: { seq: [] } } } }); await enter(p);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="restore"][data-id="abelike"]', e => e.click()); await sleep(900);
+  const db = await DB(p); ok(db.days.dim.seq.join() === 'abelike', 'non remise : ' + db.days.dim.seq.join());
+  ok(!(db.prog && db.prog.abelike && db.prog.abelike.type === 'bain'), 'enregistrée en « Bain & pause »');
+  return p;
+});
+T('E36', 'Retirer du programme la nuit retenue : l’ancienne redevient la nuit', async () => {
+  for (const old of ['bain', 'rm']) {
+    const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, ideas: { s1: PROP } } }); await enter(p);
+    await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+    await p.$eval('#retOld', (e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, old);
+    await p.$eval('#retB [data-a="retain"]', e => e.click()); await sleep(900);
+    const id = (await DB(p)).ideas.s1.prog;
+    await p.$eval('#shB [data-rm="' + id + '"]', e => e.click()); await sleep(900);
+    const db = await DB(p);
+    ok(db.days.dim.seq.includes('abelike') && !db.days.dim.seq.includes(id), old + ' : ' + db.days.dim.seq.join());
+    ok(db.prog.abelike.type === 'nuit', old + " : l'ancienne nuit n'est pas redevenue la nuit");
+    if (old === 'bain') return p;
+    await p.ctx.close();
+  }
+});
+T('E37', 'Revenir au programme d’origine : la journée retrouve sa nuit, la proposition redevient à retenir', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, ideas: { s1: PROP } } }); await enter(p);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  await p.$eval('#retB [data-a="retain"]', e => e.click()); await sleep(900);
+  await p.click('#shX'); await sleep(500);
+  await p.click('#dayBar .dseg:nth-child(3)'); await sleep(900);
+  await p.$eval('#cards [data-eday="dim"]', e => e.click()); await sleep(700);
+  await p.$eval('#dayF [data-a="dreset"]', e => e.click()); await sleep(900);
+  const db = await DB(p); ok(!(db.days && db.days.dim), 'journée non effacée');
+  ok(db.prog.abelike.type === 'nuit', 'la journée reste sans nuit');
+  await crew(p, 'ideas'); ok(!/au programme ✓/.test(await txt(p, '#crB')), 'la proposition reste « au programme »');
+  ok(!(await has(p, '#outD')), 'la fiche effacée ne doit pas doubler la proposition dans Écartés');
+  await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  ok(await has(p, '#retB [data-a="retain"]'), 'impossible de la retenir à nouveau');
+  return p;
+});
+const IDEA = { t: 'Taverne du port', cat: 'resto', note: 'Poisson grillé.', img: '', la: 38.62, lo: 20.69, likes: { paul: true }, nons: {}, by: 'lea', at: 1 };
+T('E38', 'Idée supprimée : dans « Écartés » (repliée), plus sur la carte ; remise avec note et votes', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, ideas: { i1: IDEA } } }); await enter(p);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  await p.$eval('#shB [data-a="delIdea"]', e => e.click()); await sleep(800);
+  let db = await DB(p); ok(db.ideas.i1 && db.ideas.i1.del > 0, 'idée effacée au lieu d’être écartée');
+  ok(!(await p.$('#ov [data-id="idea:i1"]')), 'encore sur la carte');
+  await crew(p, 'ideas');
+  ok((await txt(p, '#outD summary')) === 'Écartés (1)', 'titre : ' + await txt(p, '#outD summary'));
+  ok(!(await p.$eval('#outD', e => e.open)), 'liste ouverte d’emblée');
+  ok(!(await has(p, '#outD .votes, #outD [data-a="like"]')), 'des votes dans Écartés');
+  await p.click('#outD summary'); await sleep(300); ok(await touchable(p, '#outD [data-a="restoreIdea"]'), '« Remettre » intouchable');
+  await shot(p, 'E38-ecartes');
+  await p.click('#outD [data-a="restoreIdea"]'); await sleep(800);
+  db = await DB(p); ok(!db.ideas.i1.del && db.ideas.i1.note === 'Poisson grillé.' && db.ideas.i1.likes.paul === true, 'note ou votes perdus');
+  ok(!(await has(p, '#outD')), 'toujours dans Écartés');
+  /* un autre équipier voit l'idée écartée mais ne peut pas la remettre ; un visiteur ne voit rien */
+  const q = await page(); await open(q, { me: 'paul', db: { crew: CREW, ideas: { i1: { ...IDEA, del: 5 } } } }); await enter(q);
+  await crew(q, 'ideas'); ok(/Écartés \(1\)/.test(await txt(q, '#crB')) && !(await has(q, '[data-a="restoreIdea"]')), 'un non-auteur peut remettre');
+  await q.ctx.close();
+  return p;
+});
+T('E39', 'Écartés : un spot supprimé et une escale retirée se remettent (skipper seul)', async () => {
+  const db0 = { crew: CREW, prog: { atokos: { _del: true } }, days: { dim: { seq: ['skorpios', 'abelike'] } } };
+  const q = await page(); await open(q, { me: 'lea', db: db0 }); await enter(q); await crew(q, 'ideas');
+  ok(/Atokos/.test(await txt(q, '#outD')) && !(await has(q, '#outD [data-a="restoreSpot"], #outD [data-a="restore"]')), 'un équipier peut remettre une escale');
+  await q.ctx.close();
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: db0 }); await enter(p); await crew(p, 'ideas');
+  await p.$eval('#outD [data-a="restoreSpot"][data-id="atokos"]', e => e.click()); await sleep(900);
+  const db = await DB(p); ok(!db.prog.atokos._del, 'toujours supprimé');
+  ok((await p.$('#ov .mk[data-id="atokos"]')) !== null, 'absent de la carte');
+  ok(!(await has(p, '#outD [data-id="atokos"]')), 'toujours dans Écartés');
+  return p;
+});
+T('E40', 'Chercher autour d’un point : du plus près au plus loin, sur la carte et en liste, proposer, hors ligne, visiteur', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW } }); await enter(p);
+  const choose = async () => {
+    await crew(p, 'ideas'); await p.click('#crB [data-a2="explore"]'); await sleep(500);
+    await p.$eval('#xpNear', e => { e.value = '__pin'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(700);
+  };
+  await choose();
+  ok(await vis(p, '#placeB') && !(await cls(p, '#sheet', 'on')), 'la carte n’est pas prête à recevoir le point');
+  /* le point est posé à côté de Kioni, où sont les lieux simulés */
+  const r = await p.$eval('#ov .mk[data-id="kioni"]', e => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
+  await p.mouse.click(r.x + 2, r.y + 2); await sleep(5000);
+  const nm = await p.$$eval('#shB .xpd', l => l.map(e => parseFloat(e.textContent.replace('à ', '').replace(',', '.'))));
+  ok(nm.length >= 2, 'lieux trouvés : ' + nm.length + ' ' + await txt(p, '#xpR'));
+  ok(nm.every((v, i) => !i || v >= nm[i - 1]), 'pas du plus près au plus loin : ' + nm.join());
+  ok(/village d'Ithaque/.test(await txt(p, '#shB')) && await has(p, '#shB .xpi .xpe'), 'descriptif ou icône absent');
+  await shot(p, 'E40-liste');
+  await p.$eval('#shB [data-xm]', e => e.click()); await sleep(900);
+  ok(!(await cls(p, '#sheet', 'on')) && await has(p, '#ov .xppin') && (await p.$$('#ov .mk[data-id^="xp:"]')).length === nm.length, 'repères absents de la carte');
+  ok(/lieux autour/.test(await txt(p, '#xpB')), 'bandeau : ' + await txt(p, '#xpB'));
+  await shot(p, 'E40-carte');
+  await p.click('#xpBL'); await sleep(500);
+  await p.$eval('#shB [data-xi="0"]', e => e.click()); await sleep(900);
+  ok(await p.$eval('#ideaF [name="t"]', e => e.value.length > 2) && /Position choisie/.test(await txt(p, '#ideaF')), 'idée non préremplie');
+  await p.click('#shX'); await sleep(500);
+  await p.$eval('#xpBX', e => e.click()); await sleep(300);
+  ok(!(await has(p, '#ov .xppin')) && !(await vis(p, '#xpB')), '✕ ne termine pas la recherche');
+  /* hors ligne : un message clair, le point reste */
+  await choose();
+  await p.setOfflineMode(true);
+  await p.mouse.click(r.x + 2, r.y + 2); await sleep(900);
+  ok(/il faut du réseau/i.test(await txt(p, '#shB')), 'pas de message hors ligne');
+  ok(await has(p, '#ov .xppin'), 'le point a disparu');
+  await p.setOfflineMode(false);
+  const v = await page(); await open(v, { hash: 'v=vitrine' }); await enter(v);
+  ok(!(await vis(v, '#ideaB')) && !(await vis(v, '#crewB')) && !(await vis(v, '#xpB')), 'un visiteur accède à la recherche');
+  await v.ctx.close();
+  return p;
+});
+T('E41', 'Retraits en chaîne, puis remettre : la nuit d’origine puis la nuit retirée reviennent', async () => {
+  const B = { ...PROP, t: 'Spartochori', la: 38.6570, lo: 20.7610, at: 2 };
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, ideas: { s1: PROP, s2: B } } }); await enter(p);
+  const retain = async id => {
+    await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"][data-id="' + id + '"]', e => e.click()); await sleep(800);
+    await p.$eval('#retB [data-a="retain"]', e => e.click()); await sleep(900);
+    return (await DB(p)).ideas[id].prog;
+  };
+  const retire = async id => {
+    await crew(p, 'ideas'); await p.click('#crB [data-a="showIdea"]').catch(() => {}); await sleep(300);
+    await p.$eval('#shX', e => e.click()); await sleep(400);
+    await p.evaluate(id => { const b = document.createElement('button'); b.dataset.rm = id; document.getElementById('shB').appendChild(b); b.click(); }, id); await sleep(900);
+  };
+  const a = await retain('s1'), b = await retain('s2');
+  await retire(a); await retire(b);
+  let db = await DB(p);
+  ok(!db.days.dim.seq.includes(a) && !db.days.dim.seq.includes(b), 'une escale retirée est revenue : ' + db.days.dim.seq.join());
+  ok(db.prog.abelike.type === 'nuit', 'la nuit d’origine n’est pas revenue');
+  /* remettre une nuit qui n'a remplacé personne d'encore présent ne fait pas deux nuits */
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="restore"][data-id="' + b + '"]', e => e.click()); await sleep(900);
+  db = await DB(p); ok(db.prog[b].type === 'nuit' && db.prog.abelike.type === 'bain', 'la nuit remise ne reprend pas sa place : ' + db.prog[b].type);
+  return p;
+});
+T('E42', 'Idée écartée par un autre pendant que sa fiche est ouverte : pas d’erreur, un message', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, ideas: { i1: IDEA } } }); await enter(p);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.ideas.i1.del = 5; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await p.$eval('#shB [data-a="delIdea"]', e => e.click()); await sleep(800);
+  await crew(p, 'ideas'); ok(/Écartés \(1\)/.test(await txt(p, '#crB')), 'liste');
+  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'like'; b.dataset.id = 'i1'; document.getElementById('shB').appendChild(b); b.click(); }); await sleep(300);
+  ok(/vient d'être écartée/.test(await txt(p, '#toast')), 'message : ' + await txt(p, '#toast'));
+  return p;
+});
 T('E33', 'Caisse et courses retirées : plus de rubrique, anciennes données laissées en base', async () => {
   const old = { exp: { x1: { l: 'Ancienne dépense', amt: 6000, payer: 'paul', for: [], at: 100 } }, shop: { s1: { t: 'Vieux pain', g: 'autre', done: false, at: 1 } } };
   for (const phase of ['prep', 'soon', 'trip', 'after']) {
