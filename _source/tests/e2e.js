@@ -1281,7 +1281,7 @@ T('E40', 'Rejoindre : une clé à tiret (voyage d\'essai) n\'est pas coupée', a
 });
 T('R4', 'Recette : un voyage d\'essai non déclaré dit pourquoi rien ne s\'enregistre', async () => {
   const p = await page(); await p.evaluateOnNewDocument(() => { window.RECETTE = true; });
-  await open(p, { hash: 'k=essai-test', k: 'essai-test' });
+  await open(p, { hash: 'k=essai-test', k: 'essai-test', wait: 3000 });
   await p.evaluate(() => localStorage.setItem('ion27:deny', '1'));
   await crew(p); await ctab(p, 'crew'); if (!(await cls(p, '#whoM', 'on'))) { await p.$eval('#crB [data-a="who"]', e => e.click()); await sleep(300); }
   await p.type('#whoF input', 'Paul'); await p.$eval('#whoF button', e => e.click()); await sleep(700);
