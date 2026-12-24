@@ -350,7 +350,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Un bouton prépare le podium à coller dans le groupe. Pas de notification.
 - **Questions maudites** : dès trois joueurs, les cinq questions les plus ratées parmi celles que j'ai déjà jouées. Sans points ni badge.
 - Au départ, le classement s'arrête ; on peut encore jouer et gagner des badges. Une réponse donnée hors ligne avant le départ compte même si elle arrive après.
-- Hors ligne : tout est jouable, points et badges partent au retour du réseau. Sans invitation ou sans prénom : on joue sans points ni place.
+- Hors ligne : tout est jouable, points et badges partent au retour du réseau. Sans invitation : on joue sans points ni place. Avec une invitation, le prénom est demandé avant la première question, et il faut avoir eu du réseau une fois sur ce téléphone : sinon on verrait les réponses avant l'essai qui compte.
 - Les visiteurs ne voient ni le jeu ni le classement.
 - Limite : la même personne qui répond hors ligne sur deux téléphones garde la dernière réponse reçue.
 

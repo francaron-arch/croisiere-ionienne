@@ -105,6 +105,9 @@ const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,m
 const DATA={crew:[],bring:[],polls:[],ideas:[],ideasOut:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[],boat:{},quiz:[]};
 /* dossiers reçus au moins une fois depuis l'ouverture (copie du téléphone comprise) */
 const GOT={};
+/* Une liste vide venue de la seule copie du téléphone ne prouve rien (hors ligne, dossier jamais
+   reçu) : elle ne vaut que si le serveur a déjà répondu une fois ici. */
+function gotIt(c,l){const k="ion27:got:"+c+":"+TK;if(!SYNC.cache&&!GOT[c])LS.set(k,"1");if(l.length||!SYNC.cache||LS.get(k)==="1")GOT[c]=1}
 const crewLink=()=>location.origin+location.pathname+"#k="+TK;
 const skLink=()=>crewLink()+"&s="+SKC;
 
@@ -116,7 +119,7 @@ function makeLocal(K){
   const bad=v=>{const e=fsProblem(v);if(e)fail(new Error(e));return!!e||denied()};
   /* essai d'un voyage non déclaré (tests) : la base refuse, comme les règles Firebase */
   const denied=()=>{if(LS.get("ion27:deny")!=="1")return false;fail({code:"permission-denied"});return true};
-  const emit=c=>(L[c]||[]).forEach(cb=>cb(Object.entries(db[c]||{}).map(([id,v])=>({id,...v})),{pending:!navigator.onLine /* comme Firebase : hors ligne, rien n'est confirmé */,cache:false}));
+  const emit=c=>(L[c]||[]).forEach(cb=>cb(Object.entries(db[c]||{}).map(([id,v])=>({id,...v})),{pending:!navigator.onLine /* comme Firebase : hors ligne, rien n'est confirmé */,cache:LS.get("ion27:cache")==="1" /* tests : rien reçu du serveur */}));
   addEventListener("storage",e=>{if(e.key===key){load();Object.keys(L).forEach(emit)}});
   let uid=LS.get("ion27:uid");if(!uid){uid="l"+rid(10);LS.set("ion27:uid",uid)}
   const setP=(o,path,v)=>{const ks=path.split(".");let t=o;for(let i=0;i<ks.length-1;i++){if(!t[ks[i]]||typeof t[ks[i]]!=="object")t[ks[i]]={};t=t[ks[i]]}t[ks[ks.length-1]]=v};
@@ -166,7 +169,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
   fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedCrew();schedPub()});
   fix("days",l=>{DAYO=cleanDays(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
-  ["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat","quiz"].forEach(c=>fix(c,l=>{GOT[c]=1;l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):c==="crew"?cleanCrew(l):okDocs(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
+  ["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat","quiz"].forEach(c=>fix(c,l=>{gotIt(c,l);l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):c==="crew"?cleanCrew(l):okDocs(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   skInit();
   renderCrew();updDot()}
@@ -265,7 +268,7 @@ function openWho(){const ms=members();
   $("whoD").innerHTML='<h2>Bienvenue à bord !</h2><p>'+(ms.length?'Ajoute-toi à l\'équipage : touche ton prénom s\'il est déjà là, sinon écris-le.':'Ajoute-toi à l\'équipage : ton prénom, pour que chacun sache qui fait quoi.')+'</p>'+(ms.length?'<div class="namechips">'+ms.map(m=>'<button data-me="'+esc(m.id)+'">'+esc(m.name)+'</button>').join("")+'</div>':'')+
   '<form class="addf" id="whoF" style="margin-bottom:6px"><input name="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form><button class="btn s sm" id="whoX" style="margin-top:6px">Plus tard</button>';
   $("whoM").classList.add("on")}
-function setMe(id,name){ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
+function setMe(id,name){SEC.game=null; /* une partie appartient à une seule personne */ ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
   const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex?ex.name:name,uids,at:ex&&ex.at||now(),...(ISSK?{sk:true}:{})},true);
   $("whoM").classList.remove("on");toast(hello(ex?ex.name:name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
 
@@ -301,9 +304,11 @@ function renderCrew(){
   else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
   else{try{h=({ideas:tIdeas,bring:tBring,polls:tPolls,docs:tDocs,crew:tCrew})[CT]()}catch(err){console.error("onglet "+CT,err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
   if(!h)console.warn("onglet vide",CT,"TK:"+!!TK,"ST:"+!!ST,"mode:"+SYNC.mode);
+  const nx=ae&&ae.id==="qzN";
   const open=[...$("crB").querySelectorAll("details.sfic[open]")].map(d=>d.dataset.f);
   $("crB").innerHTML=h;
   open.forEach(id=>{const d=$("crB").querySelector('details[data-f="'+id+'"]');if(d)d.open=true});
+  if(nx&&$("qzN"))$("qzN").focus({preventScroll:true});
   if(keep){const el=$("crB").querySelector((keep.f?'form[data-f="'+keep.f+'"] ':'')+'[name="'+keep.n+'"]');if(el){el.value=keep.v;el.focus({preventScroll:true})}}
   updDot()}
 function noTrip(){return'<h2>Rejoindre l\'équipage</h2><p>Pour partager les listes et les votes, ouvre le lien d\'invitation envoyé par le skipper. Tu peux aussi le coller ici :</p><form class="addf" id="joinF"><input name="l" placeholder="https://…#k=…" autocomplete="off"><button class="btn">Rejoindre</button></form><p class="hint2">Le programme, la carte et les fiches marchent sans invitation.</p>'+installHelp()}
@@ -1273,13 +1278,15 @@ function secBateau(){const v=boatValues(DATA.boat,BOAT_CHAMPS),G=[{id:"radio",ti
    premier essai (dossier « quiz », voir core.js) ; le classement s'arrête au départ (DEP).
    Le podium se voit de tous ; sa propre place ne s'affiche que sur son téléphone. */
 const QMAP=Object.fromEntries(SERIES.flatMap(s=>s.quiz.map(q=>[s.id+"_"+q.id,q])));
+/* seulement les fiches avec un prénom : une fiche vide n'a pas sa place sur le podium */
+const quizIds=()=>DATA.crew.filter(m=>m.name).map(m=>m.id);
 const quizOpen=()=>["prep","soon"].includes(PHASE());
 const quizMine=()=>(DATA.quiz.find(d=>d.id===ME)||{a:{}}).a;
 const quizDay=()=>new Date(DEP).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
 const fmtPts=n=>n.toLocaleString("fr-FR")+" point"+(n>1?"s":"");
 /* Les réponses ne comptent que si l'on sait qui joue et ce qu'il a déjà répondu : tant que
-   l'équipage et le quiz n'ont pas été reçus une première fois (nouveau téléphone), on joue sans
-   points, plutôt que d'écraser un vrai premier essai. */
+   l'équipage et le quiz n'ont pas été reçus une première fois (nouveau téléphone), rien n'est
+   noté, pour ne pas écraser un vrai premier essai. */
 const quizCounts=()=>!!(ST&&!UNDECL&&meCrew()&&GOT.crew&&GOT.quiz&&quizOpen());
 /* Heure d'affichage de chaque question, gardée sur le téléphone par personne : quitter puis
    revenir ne relance pas le chrono. */
@@ -1287,23 +1294,33 @@ const qtKey=()=>"ion27:qt:"+TK;
 const qtGet=()=>{try{return okVotes(JSON.parse(LS.get(qtKey())))}catch(_){return{}}};
 function qtStart(key){const t=qtGet(),k=ME+" "+key;if(typeof t[k]!=="number"){t[k]=now();LS.set(qtKey(),JSON.stringify(t))}return t[k]}
 function qtDone(key){const t=qtGet();delete t[ME+" "+key];LS.set(qtKey(),JSON.stringify(t))}
+/* Avant une série qui peut rapporter des points : il faut un prénom et les réponses déjà données.
+   Sinon on verrait les bonnes réponses sans que l'essai compte, puis on rejouerait pour les points.
+   Sans invitation, voyage non déclaré ou après le départ : on joue librement, sans points. */
+function quizGate(id){if(!TK||VIS||UNDECL||!quizOpen()||quizCounts())return true;
+  if(!ST||!GOT.crew||!GOT.quiz){toast("Il faut du réseau une première fois sur ce téléphone pour jouer au classement",5000);return false}
+  /* la fiche qu'on vient de créer arrive un instant après */
+  const go=n=>meCrew()||n>30?gameStart(id):setTimeout(()=>go(n+1),100);needMe(()=>go(0));return false}
+/* Un double appui sur « Jouer », « Question suivante » ou « Voir le résultat » ne doit pas toucher
+   ce qui vient d'apparaître dessous : rien n'est pris pendant 0,6 s. */
+let qzHold=0;const quizHold=()=>{qzHold=performance.now()+600};
 let qzTick=0;
 /* Prépare la question affichée : compte-t-elle ? Si oui, le chrono part. */
 function quizShow(){clearInterval(qzTick);const g=SEC.game,it=g&&!g.fini&&g.items[g.i];if(!it||!it.key)return;
   it.live=!g.libre&&quizCounts()&&!(it.key in quizMine());if(!it.live)return;
   it.me=ME;it.t0=qtStart(it.key);
   /* seul le chrono est redessiné ; il s'arrête de lui-même quand on quitte la question */
-  qzTick=setInterval(()=>{const e=$("qzT");if(!e||SEC.game!==g||g.items[g.i]!==it||it.pick!=null){clearInterval(qzTick);return}quizClock(e,it)},250)}
+  qzTick=setInterval(()=>{const e=$("qzT");if(!e||!$("crewP").classList.contains("on")||SEC.game!==g||g.items[g.i]!==it||it.pick!=null){clearInterval(qzTick);return}quizClock(e,it)},250)}
 const quizLeft=it=>Math.min(QZ_MS,Math.max(0,QZ_MS-(now()-it.t0)));
 function quizClock(e,it){const l=quizLeft(it);e.firstElementChild.style.width=(l/QZ_MS*100)+"%";e.lastElementChild.textContent=l?Math.ceil(l/1000)+" s":"Temps écoulé : réponds quand même, 100 points à prendre"}
 function quizPick(g,it,k){if(it.pick!=null)return;it.pick=it.c[k];const good=it.pick===0;if(good)g.ok++;
-  if(it.live&&it.me===ME&&meCrew()&&!(it.key in quizMine())){it.pts=good?quizPts(now()-it.t0):0;g.pts+=it.pts;qtDone(it.key);
+  if(it.live&&it.me===ME&&quizCounts()&&!(it.key in quizMine())){it.pts=good?quizPts(now()-it.t0):0;g.pts+=it.pts;qtDone(it.key);
     ST.set("quiz",ME,{a:{[it.key]:good?it.pts:it.pick}},true)}
   else it.live=false}
 
-function gameStart(id){const g={id,i:0,msg:"",ok:0,pts:0,libre:id==="maudites"};
+function gameStart(id){if(rubOf(id)&&!quizGate(id))return;const g={id,i:0,msg:"",ok:0,pts:0,wf:WFAILS,libre:id==="maudites"};
   const item=key=>({key,q:QMAP[key],c:shuffled([0,1,2])});
-  if(id==="maudites")g.items=quizHard(DATA.quiz,crewIds(),ME,5).map(item);
+  if(id==="maudites")g.items=quizHard(DATA.quiz,quizIds(),ME,5).map(item);
   else if(rubOf(id))g.items=shuffled(rubOf(id).quiz).map(q=>item(id+"_"+q.id));
   if(id==="ordre")g.items=SEC_ORDRES.map(o=>({o,c:shuffled(o.etapes.map((_,i)=>i)),fait:0}));
   if(id==="epeler"){const A=SEC_ALPHABET.split(" "),lettres=n=>spellOut(n,SEC_ALPHABET).filter(w=>A.includes(w));
@@ -1311,10 +1328,11 @@ function gameStart(id){const g={id,i:0,msg:"",ok:0,pts:0,libre:id==="maudites"};
     let nom=boatValues(DATA.boat,BOAT_CHAMPS).nom;if(!lettres(nom).length)nom=boatValues({},BOAT_CHAMPS).nom;
     g.items=lettres(nom).map(w=>({l:w[0],bon:w,c:shuffled([w,...shuffled(SEC_LEURRES[w[0]]).slice(0,2)])}));g.nom=nom}
   if(!g.items||!g.items.length)return;
-  SEC.game=g;quizShow();renderCrew();$("crewP").scrollTop=0}
+  SEC.game=g;if(g.items[0].key)quizHold();quizShow();renderCrew();$("crewP").scrollTop=0}
 /* Fin d'une série de questions : badge à une erreur au plus. Les deux autres épreuves laissent
    réessayer chaque étape : les finir suffit. */
 function gameNext(){const g=SEC.game;g.i++;g.msg="";
+  if(rubOf(g.id)||g.libre)quizHold();
   if(g.i>=g.items.length){g.fini=true;g.badge=!g.libre&&(!rubOf(g.id)||g.ok>=g.items.length-1);if(g.badge)winBadge(g.id)}
   quizShow()}
 function gamePick(k){const g=SEC.game;if(!g||g.fini)return;const it=g.items[g.i];
@@ -1324,20 +1342,20 @@ function gamePick(k){const g=SEC.game;if(!g||g.fini)return;const it=g.items[g.i]
   renderCrew()}
 /* Une série : les fiches à lire s'il y en a, puis le bouton qui lance les questions. */
 function secRub(r,ok){const n=quizDone(r),st=quizCounts()&&n<r.quiz.length;
-  return'<button class="btn s sm" data-rub="">← Les séries</button><h3>'+r.icone+' '+esc(r.nom)+'</h3><p class="hint2">'+esc(r.intro)+'</p>'+
+  return'<button class="btn s sm" data-rub="">← Les séries</button><h3>'+r.icone+' '+esc(r.nom)+'</h3><p class="hint2">'+esc(r.intro)+(r.relu===false?' <em>Questions pas encore relues par le skipper.</em>':'')+'</p>'+
   r.fiches.map(f=>'<details class="sfic" data-f="'+f.id+'"><summary>'+esc(f.t)+'</summary>'+(f.etapes?'<ol>'+sLi(f.etapes)+'</ol>':'')+'<p>'+esc(f.x)+sSur(f.sur!==false)+'</p></details>').join("")+
   '<p class="note">'+r.quiz.length+' questions. Badge avec une erreur au plus, à refaire autant que tu veux.'+(st?' Les points comptent au premier essai : 20 secondes par question, plus tu es rapide, plus tu en gagnes.':'')+'</p>'+
   '<button class="btn" data-play="'+r.id+'">'+(ok||n===r.quiz.length?'Rejouer':'Jouer')+'</button>'}
 const quizDone=s=>{const a=quizMine();return s.quiz.filter(q=>(s.id+"_"+q.id) in a).length};
 /* Podium : les trois premières places, ex æquo compris. Les places suivantes ne sont montrées
    qu'à la personne concernée. */
-const quizTop=()=>quizBoard(DATA.quiz,crewIds()).filter(x=>x.rank<=3);
+const quizTop=()=>quizBoard(DATA.quiz,quizIds()).filter(x=>x.rank<=3);
 function quizPodium(){if(VIS||!ST)return'';
   if(UNDECL)return'<p class="note">'+esc(UNDECL_MSG)+'</p>';
-  const L=quizBoard(DATA.quiz,crewIds()),top=quizTop(),me=L.find(x=>x.id===ME),on=quizOpen();
+  const L=quizBoard(DATA.quiz,quizIds()),top=quizTop(),me=L.find(x=>x.id===ME),on=quizOpen();
   return'<p class="hint2" id="qzWhen">'+(on?'Le classement est ouvert jusqu\'au '+quizDay()+'.':'Classement final, arrêté au départ. Tu peux toujours jouer pour t\'entraîner.')+'</p>'+
     (top.length?'<ol class="qpod" id="podium">'+top.map(x=>'<li class="r'+x.rank+'"><i role="img" aria-label="Place '+x.rank+'">'+["🥇","🥈","🥉"][x.rank-1]+'</i><b>'+esc(mName(x.id))+'</b><span>'+fmtPts(x.pts)+'</span></li>').join("")+'</ol>':on?'<p class="note" id="podium">Le podium est vide : la première place est à prendre.</p>':'')+
-    '<p class="qme" id="myRank">'+(!meCrew()?'Choisis ton prénom pour entrer au classement. <button class="btn s sm" data-a="who">Choisir</button>':me?'Ta place : <b>'+me.rank+(me.rank===1?'re':'e')+'</b>, '+fmtPts(me.pts):on?'Joue une série pour entrer au classement.':'Tu n\'es pas au classement.')+'</p>'+
+    '<p class="qme" id="myRank">'+(!meCrew()?'Choisis ton prénom pour entrer au classement. <button class="btn s sm" data-a="who">Choisir</button>':me?'Ta place : <b>'+me.rank+(me.rank===1?'re':'e')+'</b>, '+fmtPts(me.pts):on?Object.keys(quizMine()).length?'Pas encore de points : une bonne réponse suffit.':'Joue une série pour entrer au classement.':'Tu n\'es pas au classement.')+'</p>'+
     (top.length?'<button class="btn s sm" data-qshare>Envoyer le podium au groupe</button>':'')}
 async function quizShare(){const t='🏆 Le grand quiz de l\'équipage\n'+quizTop().map(x=>x.rank+'. '+mName(x.id)+', '+fmtPts(x.pts)).join('\n')+'\n'+(quizOpen()?'À toi de jouer dans l\'appli, onglet Jeu, jusqu\'au '+quizDay()+' !':'Classement final. Bravo !');
   try{if(navigator.share){await navigator.share({text:t});return}}catch(_){return}
@@ -1347,11 +1365,11 @@ function tJeu(){if(SEC.game&&!SEC.game.fini||!SEC.game&&rubOf(SEC.rub))return se
   return'<h2>Le grand quiz</h2>'+(SEC.game?secFin(SEC.game):'')+quizPodium()+secJeu()}
 /* Résultat d'une partie, en tête de l'accueil du jeu. */
 function secFin(g){const n=g.items.length;
-  return'<div class="note" id="qzEnd" role="status">'+(g.badge?'<b>Épreuve réussie !</b> ':'')+(!rubOf(g.id)&&!g.libre?'':g.ok+' bonne'+(g.ok>1?'s':'')+' réponse'+(g.ok>1?'s':'')+' sur '+n+'.'+(g.pts?' +'+fmtPts(g.pts)+'.':'')+
+  return'<div class="note" id="qzEnd" role="status">'+(g.badge?'<b>Épreuve réussie !</b> ':'')+(!rubOf(g.id)&&!g.libre?'':g.ok+' bonne'+(g.ok>1?'s':'')+' réponse'+(g.ok>1?'s':'')+' sur '+n+'.'+(WFAILS>g.wf?' Des réponses n\'ont pas été enregistrées : elles ne comptent pas.':g.pts?' +'+fmtPts(g.pts)+'.':'')+
     (g.libre||g.badge?'':' Il en faut '+(n-1)+' pour le badge : tu peux rejouer tout de suite.')+'<div class="pa"><button class="btn s sm" data-play="'+g.id+'">Rejouer</button></div>')+'</div>'}
 function secJeu(){const g=SEC.game,done=myBadges().mine;
   if(!g&&rubOf(SEC.rub))return secRub(rubOf(SEC.rub),done.includes(SEC.rub));
-  if(!g||g.fini){const all=BREVETS.every(b=>done.includes(b.id)),dur=VIS?[]:quizHard(DATA.quiz,crewIds(),ME,5);
+  if(!g||g.fini){const all=BREVETS.every(b=>done.includes(b.id)),dur=VIS?[]:quizHard(DATA.quiz,quizIds(),ME,5);
     const carte=b=>{const s=rubOf(b.id),n=s&&ST?quizDone(s):0;
       return'<button class="sgame'+(done.includes(b.id)?" ok":"")+'" '+(s?'data-rub':'data-play')+'="'+b.id+'"><span>'+b.icone+'</span><b>'+esc(b.nom)+'</b><i>'+(done.includes(b.id)?"✓ badge":n===0||n===(s&&s.quiz.length)?(n?"à rejouer":"à jouer"):n+" sur "+s.quiz.length)+'</i></button>'};
     return(all?'<p class="sbrevet">🎖️ Mousse paré !</p>':'<p class="hint2">Un badge par série, avec une erreur au plus. '+(meCrew()?'Tes badges se voient à côté de ton prénom dans l\'équipage.':'Tes badges sont gardés sur ce téléphone.')+'</p>')+
@@ -1367,11 +1385,11 @@ function secJeu(){const g=SEC.game,done=myBadges().mine;
   return head+h+(g.msg?'<p class="note" role="status">'+esc(g.msg)+'</p>':'')}
 /* Une question. Avant de répondre : rien sur les choix des autres. Après : la bonne réponse,
    pourquoi, et combien d'équipiers ont choisi chaque réponse (jamais qui). */
-function quizView(g,it){const txt=[it.q.bon,it.q.faux1,it.q.faux2],fini=it.pick!=null,v=fini&&ST?quizVotes(DATA.quiz,crewIds(),it.key):null,tot=v?v[0]+v[1]+v[2]:0;
+function quizView(g,it){const txt=[it.q.bon,it.q.faux1,it.q.faux2],fini=it.pick!=null,v=fini&&ST?quizVotes(DATA.quiz,quizIds(),it.key):null,tot=v?v[0]+v[1]+v[2]:0;
   let h='<h3>'+esc(it.q.q)+'</h3>';
-  if(!fini)h+=it.live?'<div class="qclk" id="qzT"><i style="width:'+(quizLeft(it)/QZ_MS*100)+'%"></i><span>'+Math.ceil(quizLeft(it)/1000)+' s</span></div>':'<p class="hint2">Sans points'+(g.libre||!ST||(it.key in quizMine())?'':quizOpen()?meCrew()?' : tes réponses arrivent, réessaie dans un instant':' : choisis ton prénom pour marquer':' : le classement est arrêté')+'.</p>';
+  if(!fini)h+=it.live?'<div class="qclk" id="qzT"><i style="width:'+(quizLeft(it)/QZ_MS*100)+'%"></i><span>'+Math.ceil(quizLeft(it)/1000)+' s</span></div>':'<p class="hint2">Sans points'+(g.libre||!ST||(it.key in quizMine())?'':UNDECL?' : ce voyage n\'est pas déclaré':quizOpen()?'':' : le classement est arrêté')+'.</p>';
   h+=it.c.map((x,k)=>'<button class="schoix qz f'+k+(fini?x===0?' bon':x===it.pick?' non':'':'')+'" data-k="'+k+'"'+(fini?' disabled':'')+'><i aria-hidden="true">'+(fini&&x===0?"✓":fini&&x===it.pick?"✗":["▲","●","■"][k])+'</i><b>'+esc(txt[x])+'</b>'+(tot?'<span>'+v[x]+' sur '+tot+'</span>':'')+'</button>').join("");
-  if(fini)h+='<p class="note" role="status"><b>'+(it.pick===0?'Bien vu !'+(it.live?' +'+fmtPts(it.pts):''):'Raté. Réponse : '+esc(it.q.bon))+'</b><br>'+esc(it.q.pourquoi)+'</p><button class="btn" id="qzN" data-next>'+(g.i+1<g.items.length?'Question suivante':'Voir le résultat')+'</button>';
+  if(fini)h+='<p class="note" role="status"><b>'+(it.pick===0?'Bien vu !'+(!it.live?'':WFAILS>g.wf?' Mais ce n\'est pas enregistré.':' +'+fmtPts(it.pts)):'Raté. Réponse : '+esc(it.q.bon))+'</b><br>'+esc(it.q.pourquoi)+'</p><button class="btn" id="qzN" data-next>'+(g.i+1<g.items.length?'Question suivante':'Voir le résultat')+'</button>';
   return h}
 const SEC_TABS=[{id:"reflex",nom:"Réflexes"},{id:"regles",nom:"Règles"},{id:"vhf",nom:"VHF"},{id:"bateau",nom:"Notre bateau"}];
 /* sync : appel venu de la synchro ; on ne redessine pas un formulaire en cours de saisie. */
@@ -1384,7 +1402,7 @@ function renderSec(sync){const P=$("secP");if(!P)return;
   open.forEach(id=>{const d=P.querySelector('[data-f="'+id+'"],[data-m="'+id+'"]');if(d)d.open=true})}
 $("secP").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.sec){SEC.tab=d.sec;renderSec()}});
-$("crB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+$("crB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||(performance.now()<qzHold&&!("quit" in b.dataset)))return;const d=b.dataset;
   if("rub" in d){SEC.rub=d.rub;SEC.game=null;renderCrew();$("crewP").scrollTop=0}
   else if(d.play)gameStart(d.play);
   else if("next" in d){const g=SEC.game;if(g&&!g.fini&&g.items[g.i].pick!=null){gameNext();renderCrew();$("crewP").scrollTop=0}}

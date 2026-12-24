@@ -24,7 +24,9 @@ La sauvegarde copie aussi `quiz`. Les données d'essai de la recette aussi.
 - Même personne sur deux téléphones hors ligne : la dernière réponse reçue reste, question par question (accepté).
 - Téléphone prêté : les réponses vont au prénom choisi au moment de répondre.
 - Personne retirée de l'équipage : sort du podium et des votes ; retrouve son score en revenant.
-- Sans invitation ou sans prénom : on joue, sans points ni place.
+- Sans invitation : on joue, sans points ni place. Avec une invitation : prénom demandé d'abord, et une première réception du réseau exigée (sinon on verrait les réponses avant l'essai qui compte).
+- Double appui : rien n'est pris pendant 0,6 s quand l'écran change.
+- Départ pendant une question : elle ne compte pas.
 - Égalité : même place ; tous les ex æquo des trois premières places sont sur le podium.
 - Après le départ (`DEP`) : on joue pour s'entraîner, le classement ne bouge plus.
 - Question corrigée : le texte change librement ; si la bonne réponse ou le sens d'un leurre change, changer aussi l'identifiant de la question.

@@ -167,6 +167,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | Q3 | Quiz : après le départ on joue encore, le classement ne bouge plus | auto |
 | Q4 | Quiz : jouable hors ligne, et sans voyage (sans points ni place) | auto |
 | Q5 | Quiz : questions maudites, podium envoyé au groupe, fiche « relever l'ancre » | auto |
+| Q6 | Quiz : prénom et réponses reçues exigés avant les points, double appui sans effet | auto |
+| Q7 | Quiz : départ pendant une question, écriture refusée, changement de prénom, fiche sans prénom | auto |
 | E48 | Rejoindre : clé à tiret pas coupée | auto |
 | I11 | Météo sans réseau : message en français | auto |
 | I12 | Alphabet radio : trois mots de même initiale | auto |
@@ -282,4 +284,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | v1.26.0 | Sprint itinéraire : U51 à U53, E35 à E42 ; toute la suite. |
 | 24/12/2026 | v1.27.0 | Sprint 2 : U54 à U57, E43 à E48, I11, I12, R4, V1 complété ; contrôles bloquants renforcés (16 cas) ; suite complète. |
 | 24/12/2026 | v1.27.1 | Autour d'un point : épingle visible et déplaçable, distances sur la carte, photos et descriptifs : U58, E49, E40 adapté (la liste s'ouvre par le bandeau) ; toute la suite. |
-| 24/12/2026 | v1.28.0 | Grand quiz : Q1 à Q5, U59 à U63 ; E47 et U55 portent sur le classement qui remplace le compteur ; I8, I9, I10, E34 adaptés (badge à une erreur au plus, treize badges) ; règles : dossier quiz ; toute la suite. |
+| 24/12/2026 | v1.28.0 | Grand quiz : Q1 à Q7, U59 à U63 ; E47 et U55 portent sur le classement qui remplace le compteur ; I8, I9, I10, E34 adaptés (badge à une erreur au plus, treize badges) ; règles : dossier quiz ; toute la suite. |
