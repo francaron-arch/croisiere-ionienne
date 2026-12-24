@@ -21,3 +21,4 @@ Que les mousses apprennent les mots, les gestes et le bateau avant de partir, et
 I8, I9, U48 à U50.
 
 ## Bilan (après le push)
+Recette 1.25.0 le 24/12 : 72 tests au vert, contrôles GitHub au vert. Relectures : écriture en boucle possible des badges, retour à la liste, copie des badges et textes corrigés. Écart au plan : les photos de nœuds restent à ajouter (Wikimedia a limité les téléchargements).
