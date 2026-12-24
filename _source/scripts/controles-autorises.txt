@@ -54,3 +54,4 @@ test-retire E12 : Fonction retirée à la demande de François (caisse et course
 test-retire E31 : Fonction retirée à la demande de François (caisse et courses, 1.24.0)
 dependance npm:esbuild : Fabrique fb.js ; version figée dans _source/outils-fb (refonte, #67)
 dependance service:www.flickr.com : Liens de crédit des photos (auteur), déplacés avec le contenu ; l'appli ne les appelle pas
+dependance service:www.samboat.fr : lien de l'annonce du bateau, déplacé dans _source/donnees/ sans changement
