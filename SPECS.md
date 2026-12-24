@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **24/12/2026** · équipage : **v2.1.0** · recette : **v2.1.0**
+État au **25/12/2026** · équipage : **v2.1.0** · recette : **v2.1.1**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -148,6 +148,11 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Sans réseau : les dernières prévisions reçues restent affichées, seulement pour les lieux déjà ouverts et sans l'heure de réception (ticket #138).
 - ✅ v1.27 : sans réseau et sans prévisions gardées, le message est en français, sans détail technique.
 
+## Retour et formulaires (v2.1.1, 🧪)
+
+- Sur Android, le geste ou le bouton « retour » ferme la fenêtre du dessus : souvenir en grand, demande de prénom, fiche, espace équipage, infos. Quand plus rien n'est ouvert, il quitte l'appli comme avant.
+- Fermer un formulaire rempli (✕, « Annuler », « retour », touche à côté) demande confirmation. Un formulaire vide se ferme sans question. Le brouillon du carnet reste quand on ferme le panneau.
+
 ## Rejoindre l'équipage
 
 ✅
@@ -271,6 +276,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Les ajouts faits sans réseau partent à son retour.
 - La météo et la recherche de lieux demandent du réseau.
 - Une nouvelle version arrive à la réouverture. « Forcer la mise à jour » est dans le journal technique : elle retélécharge la copie hors ligne sans la vider d'abord. À chaque ouverture, les fichiers manquants de cette copie sont repris.
+- 🧪 v2.1.1 : juste après une mise à jour, le fichier de connexion de l'ancienne version est remplacé avant d'être utilisé ; sans réseau, l'ancien est gardé.
 
 ## Sauvegarde
 
@@ -278,7 +284,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - Chaque lundi, une copie des données de l'équipage est gardée à part, dans un espace privé.
 - Les copies sont gardées environ un mois, et toujours les 4 dernières.
-- La restauration se fait à la demande du skipper.
+- La restauration se fait à la demande du skipper. Un dossier que la copie ne connaît pas (créé après elle) est laissé tel quel.
 - La restauration a été essayée le 24/12/2026 sur une base jetable, avec une vraie copie : contenu identique. Elle est rejouée le 2 de chaque mois.
 - À vérifier : le premier passage automatique du lundi (ticket #59).
 
@@ -335,6 +341,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ Proposition publiée ou retirée pendant qu'on la corrige : un message, et la saisie reste à l'écran. Si la correction a été faite hors ligne, elle peut être perdue (jusqu'à la v1.25).
 - ✅ v1.27 : une correction faite hors ligne est gardée sur le téléphone ; si la proposition a été publiée ou retirée sans elle, le texte revient dans le formulaire avec un message.
 - ✅ v1.27 : « Publier » relit la proposition sur le serveur au moment de publier, et garde donc la dernière correction reçue par la base. Il faut du réseau ; sinon un message le dit et la proposition reste en attente.
+
+- 🧪 v2.1.1 : la photo qu'on est en train de choisir reste, même si une donnée de l'équipage arrive au même moment.
 
 ### Photos (carnet et idées)
 ✅ v1.21

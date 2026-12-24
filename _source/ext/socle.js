@@ -126,6 +126,14 @@ let UNDECL=false;
 function undeclared(e){if(!(window.RECETTE&&TK&&TK.startsWith("essai-")&&e&&e.code==="permission-denied"))return false;
   UNDECL=true;toast(UNDECL_MSG,9000);renderCrew();return true}
 
+/* Remplace un fb.js resté de la version précédente avant de le charger (#104, voir dropStale). */
+async function freshFb(){
+  if(!window.FBH||!window.caches||!crypto.subtle)return;
+  const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("").slice(0,16);
+  /* réseau faible : au bout de 8 s on repart avec l'ancienne copie */
+  const get=u=>{const a=new AbortController();setTimeout(()=>a.abort(),8000);return fetch(u,{signal:a.signal}).then(async r=>{if(r.ok)await r.clone().arrayBuffer();return r})};
+  try{await dropStale(caches,window.RECETTE?"ion27rec-":"ion27-",new URL("fb.js",location.href).href,window.FBH,sha,get)}catch(e){console.warn("fb.js",e)}}
+
 /* Démarrage de la synchro. Chaque collection est suivie en direct (ST.sub) ; en cas
    d'erreur réseau, on réessaie avec un délai qui double (2 s → 60 s max) et tout de suite
    au retour sur l'appli. Les données reçues passent par les filtres de core.js avant
@@ -135,7 +143,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   if(!TK){SYNC.ready=true;renderCrew();return}
   const cfg=window.FIREBASE_CONFIG;
   if(cfg&&cfg.apiKey&&!new URLSearchParams(location.search).has("local")){
-    try{const m=await import("./fb.js");ST=await m.makeFire(cfg,tripPath(TK,!!window.RECETTE),window.FIREBASE_EMU||null,window.RECETTE?"recette":undefined)}
+    try{await freshFb();const m=await import("./fb.js");ST=await m.makeFire(cfg,tripPath(TK,!!window.RECETTE),window.FIREBASE_EMU||null,window.RECETTE?"recette":undefined)}
     catch(e){console.warn("Firebase",e);SYNC.err=String(e&&e.message||e);renderCrew();
       addEventListener("online",()=>{if(!ST)location.reload()},{once:true});return}
   }else ST=makeLocal(TK);

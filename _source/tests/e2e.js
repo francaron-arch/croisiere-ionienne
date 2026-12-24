@@ -1706,6 +1706,53 @@ T('E60', 'Un souci ? : le message et l\'erreur partent sans clé ; absent pour l
   return p;
 });
 
+/* « retour » d'Android : l'historique du navigateur recule d'un cran */
+const retour = async p => { await p.evaluate(() => history.back()); await sleep(700); };
+T('E61', '« Retour » d\'Android ferme la fenêtre du dessus, pas l\'appli (#58)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW } });
+  await enter(p); await card(p);
+  ok(await cls(p, '#sheet', 'on'), 'fiche pas ouverte');
+  await retour(p); ok(!(await cls(p, '#sheet', 'on')), 'la fiche reste ouverte');
+  ok((await p.evaluate(() => history.state)) === null && /index\.html/.test(p.url()), 'appli quittée');
+  await p.$eval('#crewB', e => e.click()); await sleep(600);
+  await retour(p); ok(!(await cls(p, '#crewP', 'on')), 'l\'espace équipage reste ouvert');
+  /* fermée au ✕ : plus d'entrée en trop, le « retour » suivant quittera */
+  await p.$eval('#infoB', e => e.click()); await sleep(600); await p.click('#inX'); await sleep(700);
+  ok((await p.evaluate(() => history.state)) === null, 'entrée restée après ✕');
+  return p;
+});
+T('E62', 'Fermer un formulaire rempli demande confirmation ; vide, non (#158)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW } });
+  let reponse = false, demandes = 0; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes++; reponse ? d.accept() : d.dismiss(); });
+  await crew(p, 'docs'); await p.click('#crX'); await sleep(600);
+  ok(!demandes && !(await cls(p, '#crewP', 'on')), 'formulaire vide : question posée');
+  await crew(p, 'docs'); await p.type('#crB form[data-f="doc"] input[name="t"]', 'Vol aller');
+  await p.click('#crX'); await sleep(600);
+  ok(demandes === 1 && await cls(p, '#crewP', 'on'), 'fermé malgré « Annuler »');
+  await retour(p); ok(demandes === 2 && await cls(p, '#crewP', 'on'), 'le « retour » ferme sans demander');
+  reponse = true; await p.click('#crX'); await sleep(600);
+  ok(!(await cls(p, '#crewP', 'on')), 'pas fermé après accord');
+  /* idée en cours dans la fiche */
+  reponse = false; demandes = 0;
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="newIdea"]', e => e.click()); await sleep(600);
+  await p.type('#ideaF input[name="t"]', 'Taverne'); await p.click('#shX'); await sleep(600);
+  ok(demandes === 1 && await has(p, '#ideaF'), 'idée perdue');
+  await p.$eval('#shB [data-a="ideaCancel"]', e => e.click()); await sleep(400);
+  ok(demandes === 2 && await has(p, '#ideaF'), '« Annuler » ne demande pas');
+  reponse = true; await p.click('#shX'); await sleep(600); ok(!(await cls(p, '#sheet', 'on')), 'pas fermée');
+  return p;
+});
+T('E63', 'Carnet : une donnée qui arrive pendant le choix de la photo ne la perd pas (#97)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW } });
+  await carnet(p); await p.$eval('#cnB [data-cn="write"]', e => e.click()); await sleep(400);
+  const champ = await p.$('#cnB input[type="file"]'); /* le sélecteur est ouvert sur ce champ */
+  await p.evaluate(() => { const k = 'ion27db:demo', db = JSON.parse(localStorage.getItem(k)); db.crew.zoe = { name: 'Zoé' }; localStorage.setItem(k, JSON.stringify(db)); window.dispatchEvent(new StorageEvent('storage', { key: k })); });
+  await sleep(600);
+  await champ.uploadFile('photos/' + fs.readdirSync('photos').find(f => /\.jpe?g$/.test(f))); await sleep(2500);
+  ok(await has(p, '#cnB .cnprev'), 'photo perdue');
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });

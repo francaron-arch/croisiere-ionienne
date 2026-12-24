@@ -516,3 +516,26 @@ test('U67 erreurs signalées : pas le réseau, une fois chacune, 5 par jour', ()
   assert.equal(C.errGate(e, 'f', 'j1'), null);
   assert.equal(C.errGate(e, 'f', 'j2').s.length, 1);
 });
+test('U93 restaurer : un dossier inconnu de la copie est laissé, un dossier vide est vidé', () => {
+  assert.deepEqual(plain(BK.connus({ crew: { a: {} }, ideas: {} }, ['crew', 'ideas', 'quiz'])), ['crew', 'ideas']);
+  assert.deepEqual(plain(BK.connus(undefined, ['quiz'])), []);
+});
+test('U94 fichier Firebase périmé : remplacé avec du réseau, gardé sans réseau, à jour intouché', async () => {
+  const base = () => {
+    const files = { 'ion27-a': { 'fb.js': 'vieux' }, 'ion27rec-a': { 'fb.js': 'vieux' } };
+    const store = { keys: async () => Object.keys(files), open: async n => ({
+      match: async f => files[n][f] && { v: files[n][f], clone() { return { arrayBuffer: async () => files[n][f] }; } },
+      delete: async f => { delete files[n][f]; }, put: async (f, r) => { files[n][f] = r.v; } }) };
+    return { files, store };
+  };
+  const sha = async x => x;
+  let t = base(), urls = [];
+  assert.equal(await C.dropStale(t.store, 'ion27-', 'fb.js', 'neuf', sha, async u => { urls.push(u); return { ok: true }; }), true);
+  assert.deepEqual(urls, ['fb.js?h=neuf']);
+  assert.ok(!t.files['ion27-a']['fb.js'] && t.files['ion27rec-a']['fb.js'] === 'vieux');
+  t = base();
+  assert.equal(await C.dropStale(t.store, 'ion27-', 'fb.js', 'neuf', sha, async () => { throw new Error('hors ligne'); }), false);
+  assert.equal(t.files['ion27-a']['fb.js'], 'vieux');
+  t = base();
+  assert.equal(await C.dropStale(t.store, 'ion27-', 'fb.js', 'vieux', sha, async () => { throw new Error('inutile'); }), false);
+});

@@ -350,6 +350,21 @@ function badgeState(local,owner,me,doc){const d=Array.isArray(doc)?doc:[];
   const loc=!owner||owner===me?local:[],mine=Array.from(new Set([...d,...loc]));
   return{mine,push:mine.some(x=>!d.includes(x)),owner:loc.length?me:owner||null}}
 
+/* ---------- fichier Firebase périmé (#104) ----------
+   Juste après une mise à jour, la page vient du réseau mais fb.js de l'ancienne copie hors ligne
+   (le service worker en place le sert d'abord). On efface la copie dont le contenu n'est pas celui
+   attendu et on le recharge ; sans réseau, l'ancienne est remise : mieux qu'une appli sans base.
+   store = caches ; sha = empreinte d'un contenu ; get = téléchargement. Rend true si remplacé. */
+async function dropStale(store,prefix,file,hash,sha,get){
+  const old=[];
+  for(const n of await store.keys()){if(!n.startsWith(prefix))continue;
+    const c=await store.open(n),r=await c.match(file,{ignoreSearch:true});
+    if(r&&await sha(await r.clone().arrayBuffer())!==hash)old.push([c,r])}
+  if(!old.length)return false;
+  for(const[c]of old)await c.delete(file,{ignoreSearch:true});
+  try{const r=await get(file+"?h="+hash);if(!r||!r.ok)throw new Error("fichier indisponible");return true}
+  catch(_){for(const[c,r]of old)await c.put(file,r);return false}}
+
 /* ---------- retours (« Un souci ? » et erreurs) ----------
    Ce qui part de l'appli finit dans un ticket : ni clé de lien ni chemin de base (il contient
    la clé du voyage), longueurs bornées. */

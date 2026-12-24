@@ -14,8 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }   # npm ne doit pas pouvoir lire le jeton qui écrit dans ce dépôt (#148)
       - uses: actions/checkout@v4
-        with: { repository: francaron-arch/croisiere-ionienne, path: app }
+        with: { repository: francaron-arch/croisiere-ionienne, path: app, persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: cd app && npm install --no-save --no-audit --no-fund firebase-admin@13 >/dev/null
@@ -24,8 +25,10 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
         run: mkdir -p retours && node app/_source/backup/retours.mjs retours/retours.json
       - name: Enregistrement s'il y a du nouveau
+        env:
+          GH_TOKEN: ${{ github.token }}   # donné à cette seule étape
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add retours/retours.json
-          git diff --cached --quiet || { git commit -qm "Retours" && git push -q; }
+          git diff --cached --quiet || { git commit -qm "Retours" && git -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q; }

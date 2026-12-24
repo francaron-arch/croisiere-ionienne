@@ -8,7 +8,7 @@ let EDR=null;
 function skTop(id){return ISSK&&!S.editing?'<div class="skbar"><button class="btn sm" data-edit="'+id+'">✎ Modifier cette fiche</button></div>':''}
 function dayOf(id){const d=DAYS.find(d=>seqOf(d).includes(id));return d?d.id:(BY[id]&&BY[id].day)||"dim"}
 function openEditor(id,draft){
-  const base=draft||(id?{...BY[id]}:null);if(!base)return;EDR={id,o:base,isNew:!BY[id]};S.editing=true;S.sheetId=id;
+  const base=draft||(id?{...BY[id]}:null);if(!base)return;quitNew();EDR={id,o:base,isNew:!BY[id]};S.editing=true;S.sheetId=id;
   const o=base,A=ACT_T.includes(o.type),R=o.type==="resto",F=R?F_RESTO:A?F_ACT:F_NAV,types=A?ACT_T:NAV_T,curD=BY[o.id]?dayOf(o.id):(o.day||"dim");
   const ta=(k,l,r)=>'<label>'+esc(l)+(r?'<textarea name="'+k+'" rows="'+r+'">'+esc(o[k]||"")+'</textarea>':'<input name="'+k+'" value="'+esc(o[k]||"")+'">')+'</label>';
   let h='<div class="edh"><h2>'+(EDR.isNew?"Nouveau spot":"Modifier la fiche")+'</h2><p>'+(EDR.isNew?"Il apparaîtra sur la carte et dans la journée choisie.":"Les changements sont visibles par tout l'équipage dès l'enregistrement.")+'</p></div><div class="edb"><form class="frm" id="edF">';
@@ -58,7 +58,7 @@ function placeAt(e){const r=svg.getBoundingClientRect(),[W]=size(),k=S.vb.w/W,x=
 /* éditeur de journée */
 let DED=null;
 function openDayEditor(id){const d=DAY[id];if(!d)return;if(S.long&&LONGD[id]){toast("Désactive l'option longue pour modifier cette journée");return}
-  DED=DED&&DED.id===id?DED:{id,t:d.t,tl:d.tl.map(x=>x.slice()),seq:seqOf(d).slice()};S.editing=true;S.sheetId=null;renderDayEditor()}
+  DED=DED&&DED.id===id?DED:{id,t:d.t,tl:d.tl.map(x=>x.slice()),seq:seqOf(d).slice()};quitNew();S.editing=true;S.sheetId=null;renderDayEditor()}
 function renderDayEditor(){const d=DAY[DED.id];
   let h='<div class="edh"><h2>'+esc(d.D)+'</h2><p>Titre, horaires et ordre des étapes. Les distances sont recalculées ; un trajet nouveau est tracé en ligne droite, à titre indicatif.</p></div><div class="edb"><form class="frm" id="dayF">';
   h+='<label>Titre de la journée<input name="t" value="'+esc(DED.t)+'"></label>';
@@ -82,7 +82,7 @@ function onSheetEdit(e){const t=e.target.closest("[data-edit],[data-a],[data-eda
   if(t.dataset.edit){openEditor(t.dataset.edit);return true}
   if(t.dataset.eday){openDayEditor(t.dataset.eday);return true}
   const a=t.dataset.a;
-  if(EDR&&$("edF")){if(a==="cancel"){const id=EDR.id;S.editing=false;EDR=null;if(BY[id])openSheet(id);else closeSheet();return true}
+  if(EDR&&$("edF")){if(a==="cancel"){if(!quitSheet())return true;const id=EDR.id;S.editing=false;EDR=null;if(BY[id])openSheet(id);else closeSheet();return true}
     if(a==="del"){delEditor();return true}
     if(a==="move"){const d=readEditor();d.id=EDR.id;const isNew=EDR.isNew;startPlacing("Touche la carte au nouvel endroit",(la,lo)=>{d.la=la;d.lo=lo;openEditor(isNew?null:d.id,d);if(isNew)EDR.isNew=true});return true}}
   if(DED&&$("dayF")){syncDayInputs();const i=+t.dataset.i;
@@ -91,10 +91,10 @@ function onSheetEdit(e){const t=e.target.closest("[data-edit],[data-a],[data-eda
     else if(a==="rm")DED.seq.splice(i,1);
     else if(a==="seqAdd"){const v=$("addSel").value;if(v)DED.seq.push(v)}
     else if(a==="newSpot"){const dd=DED;startPlacing("Touche la carte à l'endroit du nouveau spot",(la,lo)=>{const o={type:"nuit",name:"",short:"",la,lo,day:dd.id,when:""};EDR=null;openEditor(null,o);EDR.isNew=true;EDR.afterDay=dd});return true}
-    else if(a==="dcancel"){DED=null;S.editing=false;closeSheet();return true}
+    else if(a==="dcancel"){if(!quitSheet())return true;DED=null;S.editing=false;closeSheet();return true}
     else if(a==="dreset"){if(confirm("Effacer tes modifications de cette journée ? Les escales retenues ce jour-là redeviennent des propositions.")){resetDay(DED.id);DED=null;S.editing=false;closeSheet()}return true}
     else return false;
-    renderDayEditor();return true}
+    SALE=true;renderDayEditor();return true}
   return false}
 function onSheetSubmit(e){if(e.target.id==="edF"){e.preventDefault();saveEditor()}else if(e.target.id==="dayF"){e.preventDefault();saveDay()}}
 
