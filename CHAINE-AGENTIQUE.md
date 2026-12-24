@@ -85,35 +85,36 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 |---|---|---|
 | Règle GitHub de `main` | réglage GitHub, posé par François | tout envoi direct, toute fusion sans tests verts |
 | `fusion.yml`, qui lance `checks.yml` | GitHub, à chaque demande de fusion | doc en retard, contrôle ou test au rouge |
-| `deploy.yml` | GitHub, à la main | un commit qui n'est pas passé en recette, un test au rouge |
+| `deploy.yml` | GitHub, à la main | un commit qui n'est pas passé en recette, un test au rouge, une version différente de celle acceptée, un accord sans identifiant de message ou déjà utilisé |
 | `recette.py` | poste du fil | recette sans avis favorables, sans tests verts |
 | `.githooks/pre-push`, posé par `garde.py` | poste du fil | envoi direct vers `main` ou la recette |
 | `.claude/hooks/check-before-push.sh` (avec `push_cible.py`) | poste du fil | la même chose, plus la doc, quand il est chargé |
 | `check_docs.py` | demande de fusion, `recette.py`, `deploy.yml` | doc, version, plan, fiche ou carte pas à jour |
 | `controles.py` | demande de fusion, `recette.py`, `deploy.yml` | secret, dépendance non annoncée, contenu de voyage dans le code |
 
-**Prévient sans bloquer** : `codeql.yml` (failles connues du code), les alertes du kanban, `kanban/controle.py` (agent suivi).
+**Prévient sans bloquer** : `codeql.yml` (failles connues du code), les alertes du kanban, `kanban/controle.py` (agent suivi), qui signale aussi des tests de `main` au rouge.
 
-**N'est qu'une consigne** (rien ne l'empêche, on s'y tient) : le texte des avis est recopié par le fil ; trois chantiers au plus ; le budget de tokens ; la rétrospective ; l'ordre des sprints ; dire qu'un ticket est « gros » quand ni la version X.Y ni les règles Firebase ne changent.
+**N'est qu'une consigne** (rien ne l'empêche, on s'y tient) : **l'« OK prod »** lui-même, car Claude recopie l'identifiant du message et le robot ne peut pas le lire ; le texte des avis est recopié par le fil ; trois chantiers au plus ; le budget de tokens ; la rétrospective ; l'ordre des sprints ; dire qu'un ticket est « gros » quand ni la version X.Y ni les règles Firebase ne changent.
 
 ## 6. Le rythme
 
 | Quand | Quoi | Par |
 |---|---|---|
 | Chaque ticket | paliers 25, 50, 75, 100 % sur le kanban | fil |
+| Chaque fusion dans `main` | attendre les tests de `main` avant de clore | fil |
 | Chaque mise en ligne | suivi, bilan, `nouveautes.py` | fil |
 | Fin de sprint, ou incident | rétrospective, puis product propose le sprint suivant | fil, puis fil du kanban |
 | À la demande, et avant le gel de juin 2027 | audit complet de l'appli (`.claude/skills/audit/SKILL.md`) | fil |
-| Chaque heure, de 8 h à 23 h | la page du kanban est refaite si un ticket a changé (rattrapage) | tâche planifiée, fil du kanban |
+| Chaque matin, à 8 h 23 | la page du kanban est refaite si un ticket a changé (rattrapage : les paliers la refont déjà) | tâche planifiée, fil du kanban |
 | Chaque jour | les retours de l'appli sont copiés ; `retours.py` en fait des tickets | robot, fil |
 | Chaque lundi | sauvegarde de la base | robot |
-| Le 1er du mois | point mensuel : quatre mesures (`mesures.py`), date de la dernière sauvegarde | fil |
+| Le 1er du mois | point mensuel : cinq mesures (`mesures.py`), date de la dernière sauvegarde | fil |
 | Le 2 du mois | répétition d'une restauration sur une fausse base | robot |
 
 ## 7. Mesurer
 
-- **La livraison** : fréquence, délai, échecs, temps de retour (`mesures.py`).
-- **Le coût** : les tokens de chaque ticket et de chaque sprint, prévus puis constatés (`.claude/rules/tickets.md`, « Tokens »). Un fil lit les siens ; il n'y a pas de facture : François est à l'abonnement et refuse toute clé payante.
+- **La livraison** : fréquence, délai, échecs, temps de retour, bugs trouvés dans la vraie appli (`mesures.py`).
+- **Le coût** : les tokens de chaque ticket et de chaque sprint, prévus puis constatés à la mise en recette, en tenant compte du modèle (`.claude/rules/tickets.md`, « Tokens »). Un fil lit les siens ; il n'y a pas de facture : François est à l'abonnement et refuse toute clé payante.
 - **Les agents** : une fiche modifiée d'architecte, testeur ou securite est réessayée sur des défauts connus (`_source/tests/agents/README.md`).
 
 ## 8. Changer la chaîne
@@ -135,4 +136,5 @@ Outils du dépôt, par ordre d'usage : `garde.py` (pose le garde-fou), `build_re
 | Pas de clé payante, pas de carte bancaire | décision de François | 24/12/2026 |
 | Relecture lancée par GitHub : reportée (#126) | décision de François | 24/12/2026 |
 | Pas de bouton d'approbation dans GitHub | François pilote depuis le chat | 23/12/2026 |
+| Aucun agent ni règle de plus avant la rétrospective du sprint 1 | la chaîne doit servir avant de grandir | 24/12/2026 |
 | Paliers plutôt qu'une horloge | un relevé régulier coûtait sans rien apprendre | 24/12/2026 |

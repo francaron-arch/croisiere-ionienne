@@ -33,7 +33,9 @@ async function until(fn, msg, ms = 15000) {
 }
 const read = async (k, path) => (await db.doc('trips/' + k + '/' + path).get()).data();
 const txt = (p, s) => p.$eval(s, e => e.textContent).catch(() => '');
-const click = async (p, s) => { await until(() => p.$(s), s); await p.$eval(s, e => e.click()); };
+/* Trouver et toucher en un seul geste dans la page : « $eval » le fait en deux temps, et l'appli, qui se redessine
+   à l'arrivée des données, remplaçait parfois le bouton entre les deux. Le toucher partait alors dans le vide (#154). */
+const click = (p, s) => until(() => p.evaluate(s => { const e = document.querySelector(s); if (!e) return false; e.click(); return true; }, s), s);
 /* un « téléphone » : contexte neuf, donc sa propre session anonyme et aucun cache */
 async function phone(k, { sk = false, me = null } = {}) {
   const ctx = await browser.createBrowserContext();
