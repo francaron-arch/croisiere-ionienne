@@ -146,11 +146,11 @@ def dependances():
             for h in re.findall(variable, t): D['service:*.' + h] = f
             t = re.sub(variable, '', t)
             for h in re.findall(r'(?:https?|wss?)://([A-Za-z0-9.-]+\.[a-z]{2,})', t): D['service:' + h] = f
-            if re.search(r'(?:https?|wss?):(?://)?(?:["\'`]\s*\+|\$\{)', t): D['service:adresse-construite'] = f
+            if re.search(r'\b(?:https?|wss?):(?://)?(?:["\'`]\s*\+|\$\{)', t): D['service:adresse-construite'] = f
         if f == '_source/app.html':
             t = colle(lire('HEAD', f))
             for h in re.findall(r'(?:\bfetch\s*\(|\.open\s*\(\s*["\'][A-Z]+["\']\s*,|sendBeacon\s*\(|WebSocket\s*\(|EventSource\s*\(|<(?:img|iframe|video|audio|source)\b[^>]*?\bsrc=|url\()\s*["\'`]?(?:https?:|wss?:)?//([A-Za-z0-9.-]+\.[a-z]{2,})', t): D['service:' + h] = f
-            if re.search(r'\bfetch\s*\(\s*["\'`](?:https?|wss?):(?://)?(?:["\'`]\s*\+|\$\{)', t): D['service:adresse-construite'] = f
+            if re.search(r'\bfetch\s*\(\s*["\'`]\b(?:https?|wss?):(?://)?(?:["\'`]\s*\+|\$\{)', t): D['service:adresse-construite'] = f
             for h in re.findall(r'(?:<script[^>]+src=|<link[^>]+href=|\bfrom\s+|\bimport\s*\(\s*|importScripts\(\s*|new (?:Shared)?Worker\(\s*)["\']https?://([A-Za-z0-9.-]+)', lire('HEAD', f)):
                 D['service:' + h] = f
     return D
