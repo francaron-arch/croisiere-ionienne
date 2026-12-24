@@ -95,7 +95,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ✅ v1.24 : l'accueil propose aussi « Infos et sécurité » (ex « Vol, bateau, budget ») et « 🆘 Urgences », qui ouvre directement les numéros.
 - ✅ v1.27 : sur un petit téléphone avec une annonce non lue, les chiffres s'effacent et les boutons se tassent : « Urgences » reste visible sans défiler.
 
-✅ v1.23 : « Préparer ensemble » et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Le bouton retour du téléphone n'est pas géré.
+✅ v1.23 : « Préparer ensemble » et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Depuis la v2.1.1 (🧪), le « retour » du téléphone fait de même.
 
 ## Programme et carte
 
@@ -150,7 +150,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Retour et formulaires (v2.1.1, 🧪)
 
-- Sur Android, le geste ou le bouton « retour » ferme la fenêtre du dessus : souvenir en grand, demande de prénom, fiche, espace équipage, infos. Quand plus rien n'est ouvert, il quitte l'appli comme avant.
+- Sur Android, le geste ou le bouton « retour » ferme la fenêtre du dessus : journal, souvenir en grand, demande de prénom, fiche, espace équipage, infos, journaux. Quand plus rien n'est ouvert, il quitte l'appli comme avant.
 - Fermer un formulaire rempli (✕, « Annuler », « retour », touche à côté) demande confirmation. Un formulaire vide se ferme sans question. Le brouillon du carnet reste quand on ferme le panneau.
 
 ## Rejoindre l'équipage

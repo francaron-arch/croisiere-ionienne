@@ -51,7 +51,7 @@ function delEditor(){if(!confirm("Supprimer « "+EDR.o.name+" » du programme ? 
   const idee=!!(PROG[id]&&PROG[id].prop)||allIdeas().some(i=>i.prog===id);
   ST.set("prog",id,{_del:true},true);S.editing=false;EDR=null;closeSheet();toast(idee?"Spot supprimé : l'idée est de nouveau proposée":"Spot supprimé : il est dans « Écartés »")}
 /* back : rouvre le formulaire d'où l'on vient si on renonce à placer (#158) */
-function startPlacing(msg,cb,back){S.placing={cb,back};$("placeT").textContent=msg;$("placeB").classList.add("on");svg.classList.add("placing");closeSheetRaw()}
+function startPlacing(msg,cb,back){S.placing={cb,back:back||(S.placing&&S.placing.back)};$("placeT").textContent=msg;$("placeB").classList.add("on");svg.classList.add("placing");closeSheetRaw()}
 function endPlacing(){S.placing=null;$("placeB").classList.remove("on");svg.classList.remove("placing")}
 function closeSheetRaw(){$("sheet").classList.remove("on");if(!$("infoP").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
 function placeAt(e){const r=svg.getBoundingClientRect(),[W]=size(),k=S.vb.w/W,x=S.vb.x+(e.clientX-r.left)*k,y=S.vb.y+(e.clientY-r.top)*k;const lo=x/(60*COS)+LON0,la=LAT0-y/60;const cb=S.placing.cb;endPlacing();cb(+la.toFixed(5),+lo.toFixed(5))}

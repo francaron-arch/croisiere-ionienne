@@ -1767,6 +1767,20 @@ T('E64', 'Placer sur la carte puis renoncer rend la saisie ; « Annuler » d\'un
   await p.type('#crB form[data-f="doc"] textarea', 'Terminal 3');
   await p.$eval('#crB [data-a2="docX"]', e => e.click()); await sleep(400);
   ok(demandes === 1 && await p.$eval('#crB form[data-f="doc"] textarea', e => e.value) === 'Terminal 3', '« Annuler » efface sans demander');
+  reponse = true; await p.click('#crX'); await sleep(500); demandes = 0;
+  /* Échap pendant « Placer sur la carte » rend la saisie (ordinateur) */
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="newIdea"]', e => e.click()); await sleep(600);
+  await p.type('#ideaF input[name="t"]', 'Crique');
+  await p.$eval('#shB [data-a="ideaPlace"]', e => e.click()); await sleep(400);
+  await p.keyboard.press('Escape'); await sleep(600);
+  ok(!demandes && await p.$eval('#ideaF input[name="t"]', e => e.value).catch(() => '') === 'Crique', 'Échap : saisie perdue');
+  await p.click('#shX'); await sleep(600);
+  /* fiche du bateau refusée (MMSI faux) : la fermer demande encore */
+  await p.$eval('#infoB', e => e.click()); await sleep(500);
+  await p.$eval('#itabs [data-t="sec"]', e => e.click()); await sleep(300); await p.$eval('#secP [data-sec="bateau"]', e => e.click()); await sleep(300);
+  await p.$eval('#boatF input[name="mmsi"]', e => { e.value = '12345'; }); await p.$eval('#boatF', f => f.requestSubmit()); await sleep(400);
+  reponse = false; demandes = 0; await p.click('#inX'); await sleep(500); ok(demandes === 1, 'fiche refusée fermée sans demander'); reponse = true; await p.click('#inX'); await sleep(500);
+  await crew(p, 'docs');
   await p.$eval('#crB [data-dbg]', e => e.click()).catch(() => p.evaluate(() => window.DBG.open())); await sleep(500);
   await retour(p);
   ok(await p.$eval('#dbgBox', e => e.style.display) === 'none' && await cls(p, '#crewP', 'on'), 'le journal reste, ou le panneau du dessous part');
