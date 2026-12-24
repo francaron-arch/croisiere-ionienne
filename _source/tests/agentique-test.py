@@ -28,6 +28,9 @@ class Recette(unittest.TestCase):
         for mauvais in ('', 'OK', 'KO : un bug bloquant', 'Okay je pense que ça va', 'OK : KO sur 3 critères'):
             self.assertFalse(recette.avis_ok(mauvais), mauvais)
 
+    def test_attente_plus_longue_que_les_tests(self):
+        self.assertGreaterEqual(recette.ATTENTE, 20)  # les tests GitHub prennent 16 minutes (#134)
+
     def test_etat_ci(self):
         def r(c, h, s='completed'): return {'name': 'doc-et-tests', 'status': s, 'conclusion': c, 'started_at': h}
         self.assertEqual(recette.etat_ci([]), 'attente')
@@ -200,6 +203,17 @@ class Mesures(unittest.TestCase):
         self.assertEqual(depuis([a, b, a, c]), b)
         self.assertEqual(depuis([a, b, a, (1, 28, 1)]), a)
 
+    def test_bugs_trouves(self):
+        import mesures as m
+        from datetime import datetime, timezone
+        def t(typ, jour, etat='open', raison=None, **k): return {'body': f'**But :** x\n**Type :** {typ}\n', 'created_at': f'2027-03-{jour:02}T10:00:00Z', 'state': etat, 'state_reason': raison, **k}
+        L = [t('bug prod', 20), t('bug prod', 21, 'closed', 'completed'), t('bug prod', 21, 'closed', 'not_planned'), t('bug prod', 1),
+             t('anomalie recette', 21), t('bug prod', 21, pull_request={}), {**t('US', 21), 'body': None}, {**t('US', 21), 'body': 'on cite **Type :** bug prod'}]
+        self.assertEqual(m.bugs(L, datetime(2027, 3, 10, tzinfo=timezone.utc)), (2, 1))
+        fin = datetime(2027, 3, 31, tzinfo=timezone.utc)
+        self.assertIn(': 2, dont 1 encore ouvert', m.ligne_bugs(L, fin, 20))
+        self.assertIn('illisibles', m.ligne_bugs(None, fin, 20))  # pas lu n'est pas zéro
+
     def test_quatre_mesures(self):
         import mesures as m
         from datetime import timedelta
@@ -219,6 +233,27 @@ class Mesures(unittest.TestCase):
             self.assertIn(mot, r)
         self.assertIn('rien à mesurer', m.rapport(p, {}, p[-1][0] + timedelta(days=90), 30)[0])
         self.assertIn('pas de donnée', '\n'.join(m.rapport(p, {}, p[-1][0], 30)))
+
+
+class Accord(unittest.TestCase):
+    def test_accord_exige_pour_publier(self):
+        """Le vrai texte de l'étape de deploy.yml, joué tel quel."""
+        import textwrap
+        with open(os.path.join(R, '.github/workflows/deploy.yml'), encoding='utf-8') as f:
+            y = f.read()
+        etape = y.split('- name: Accord de François pour cette version\n')[1].split('\n      #')[0]
+        self.assertIn('if: ${{ !inputs.essai }}', etape)
+        script = textwrap.dedent(etape.split('run: |\n')[1])
+        bon = 'cmsg_01' + 'aB3' * 10
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, '_source'))
+            with open(os.path.join(d, '_source/VERSION'), 'w') as h: h.write('2.1.1\n')
+            for version, accord, passe in (('2.1.1', bon, True), ('2.1.0', bon, False), ('', bon, False), ('2.1.1', '', False),
+                                           ('2.1.1', 'OK prod', False), ('2.1.1', bon + '\n$(id)', False)):
+                r = subprocess.run(['bash', '-e', '-c', script], cwd=d, env={**os.environ, 'VERSION': version, 'ACCORD': accord}, capture_output=True, text=True)
+                self.assertEqual(r.returncode == 0, passe, (version, accord, r.stdout))
+        self.assertLess(y.index('Accord de François pour cette version'), y.index('  publication:'))
+        self.assertIn('needs: controle', y)
 
 
 class Fiches(unittest.TestCase):
