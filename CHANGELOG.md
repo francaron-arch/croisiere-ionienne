@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.27.1
 
+## 2.0.0 · 24/12
+- Grand rangement à l'intérieur de l'appli, pour la faire évoluer plus sûrement. Rien ne change dans son usage.
+
 ## 1.28.0 · 24/12
 - Onglet Jeu : le grand quiz de l'équipage. Onze séries de questions, dont quatre nouvelles sur le mouillage (la chaîne, poser et relever l'ancre, l'orin), ouvertes jusqu'au départ.
 - 20 secondes par question pour marquer des points, un podium pour les trois premiers, et ta propre place. Un badge par série avec une erreur au plus. Il remplace le compteur de badges.

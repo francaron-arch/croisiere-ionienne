@@ -303,3 +303,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | v1.28.0 | Grand quiz : Q1 à Q7, U60 à U64 ; E47 et U55 portent sur le classement qui remplace le compteur ; I8, I9, I10, E34 adaptés (badge à une erreur au plus, treize badges) ; règles : dossier quiz ; toute la suite. |
 | 24/12/2026 | refonte (#66) | Filet avant la refonte : F1 à F4 (émulateur), F5 stable trois fois de suite et sensible à un titre changé. Aucun changement de l'appli. |
 | 24/12/2026 | refonte (#70, #72) | Fonctions réécrites remplacées par des appels écrits ; aperçu remis en état (U65). Toute la suite (98 tests), F1 à F4 répétés 6 fois (attente de la fiche d'équipage ajoutée), F5. |
+| 24/12/2026 | v2.0.0 | Refonte (#27 C, D1, E) : page identique pour les textes, puis 16 écrans identiques avant, au départ, pendant et après la croisière ; contrôle du contenu écrit en dur (20 essais des contrôles). |

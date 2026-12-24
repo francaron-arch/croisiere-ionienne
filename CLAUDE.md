@@ -114,7 +114,7 @@ Pour les agents : chaque ticket porte des « Critères » vérifiables (remis à
 - Gros changement (données, droits, navigation, ou nouvelle fonction à plusieurs lectures possibles) : poser d'abord à François les questions qui changeraient le résultat, 5 au plus, à choix, avec une recommandation. Aucune question s'il n'y a pas de doute.
 - Tout défaut constaté et non corrigé (par toi, un agent ou François) devient un ticket, même mineur.
 - Avant la recette : la spec (`SPECS.md`), les critères du ticket et les tests disent la même chose.
-- Aucun contenu de voyage dans le code : dates, escales, noms et bateau sont des données.
+- Aucun contenu de voyage dans le code : dates, escales, noms et bateau sont des données (`_source/donnees/`). `controles.py` refuse une date ou un nom d'escale ajouté dans le code (`contenu …` dans les autorisations).
 - Toute nouvelle donnée est rattachée à un voyage.
 - Tout doit marcher hors ligne, ou l'indiquer clairement à l'écran.
 - Chaque correction de bug ajoute un test qui échouait avant.
@@ -170,7 +170,7 @@ Articulation avec « Méthode » : le plan en 5 lignes se donne dans le fil pour
 - Seul le skipper modifie `prog`, `days`, `news`, `carnet` et `boat` : le propriétaire Google (`meta/owner`, créé une seule fois, jamais modifiable) ou, tant qu'il n'existe pas, un appareil rattaché par le code. Aucune adresse e-mail dans le dépôt ni dans les règles. Les autres collections de `trips/<clé>` sont ouvertes à l'équipage connecté.
 - Lien visiteur `#v=<clé>` : vitrine en lecture seule dans `pub/<clé>`, publiée par l'appareil du skipper.
 
-## Fonctions (v1.28)
+## Fonctions (v2.0)
 
 - **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
 - **Programme** : barre des jours en haut (largeur selon les milles, « 7 j tout », « ★ top »), cartes et repères qui ouvrent la fiche, légende qui filtre la carte.
