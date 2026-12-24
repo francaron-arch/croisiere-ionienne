@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.22.1** · en préparation : **v1.23.2**
+État au **24/12/2026** · équipage : **v1.23.2** · recette : **v1.26.0**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -75,6 +75,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Un bouton propose d'installer l'appli tant qu'elle ne l'est pas.
 
 🧪 v1.24 : l'accueil propose aussi « Infos et sécurité » (ex « Vol, bateau, budget ») et « 🆘 Urgences », qui ouvre directement les numéros.
+- 🧪 v1.27 : sur un petit téléphone avec une annonce non lue, les chiffres s'effacent et les boutons se tassent : « Urgences » reste visible sans défiler.
 
 🧪 v1.23 : « Préparer ensemble » et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Le bouton retour du téléphone n'est pas géré.
 
@@ -127,6 +128,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Vent, rafales, mer, température, sur 7 jours, au mouillage choisi (données Open-Meteo).
 - Loin du départ, ce sont les prévisions du jour, pour prendre la main.
 - Sans réseau : les dernières prévisions reçues restent affichées.
+- 🧪 v1.27 : sans réseau et sans prévisions gardées, le message est en français, sans détail technique.
 
 ## Rejoindre l'équipage
 
@@ -135,6 +137,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Ouvrir le lien d'invitation une fois : le téléphone s'en souvient.
 - À la première ouverture, l'appli demande le prénom. S'il est déjà dans la liste, on le touche.
 - « Plus tard » est possible, mais le prénom est demandé avant de participer.
+- 🧪 v1.27 : la demande de prénom attend que les infos (urgences comprises) ou la fiche soient fermées.
+- 🧪 v1.27 : un lien collé dans « Rejoindre » garde sa clé entière, tiret compris (voyages d'essai).
 - Sans invitation : le programme, la carte et les fiches marchent quand même.
 - Le lien d'invitation donne accès aux listes : il ne se publie pas.
 
@@ -152,6 +156,11 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - La photo vient de Wikimedia Commons autour du lieu, ou de la galerie du téléphone (elle est réduite).
 - Chacun soutient avec 👍. L'auteur a le sien d'office. Les idées les plus soutenues sont en tête.
 - Modifier ou supprimer : l'auteur ou le skipper.
+- 🧪 v1.26 : supprimer n'efface plus. L'idée va dans « Écartés (N) », une liste repliée en bas des Idées, sans votes. Elle quitte la carte, les listes et les compteurs. « Remettre » (auteur ou skipper) la rend avec sa photo, sa note et ses votes. Si elle était au programme, l'escale y reste. Les visiteurs ne voient pas cette liste.
+- 🧪 v1.26 : « Chercher des idées », « Où : un point sur la carte » : toucher la carte montre les lieux à moins de 5 MN (restos, bars, plages, lieux de Wikipédia), du plus près au plus loin, avec leur distance, en liste et en repères numérotés. « Proposer » prépare l'idée. Sources libres : ni notes ni avis du public. Il faut du réseau ; sans réseau, un message le dit et le point reste et les lieux déjà trouvés aussi. Rien n'est enregistré.
+- 🧪 v1.27.1 : la distance est écrite aussi sous les repères de la carte (quand ils sont trop serrés, seule la plus proche s'affiche : zoomer). Les genres (restos, plages…) trient les lieux autour du point sans le perdre.
+- 🧪 v1.27.1 : après avoir posé le point, on reste sur la carte ; l'épingle rouge se déplace en la faisant glisser, les distances suivent et la recherche repart. La liste s'ouvre par le bandeau « Liste ».
+- 🧪 v1.27.1 : chaque résultat de recherche a une photo libre avec son crédit et un court descriptif (Wikipédia, champs d'OpenStreetMap). Sans photo du lieu, une photo prise à moins de 150 m est montrée et signalée « prise à proximité ». Quand il n'y a rien, c'est écrit. Le nombre d'avis Google n'est pas affiché (clé payante).
 - Le skipper peut ajouter une idée au programme. Elle reste dans la liste, marquée « au programme ✓ ».
 
 ## Votes
@@ -262,8 +271,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Ses données sont des données d'essai : rien ne touche celles de l'équipage.
 - Rien ne passe dans la vraie appli sans que le skipper le demande (ticket #9).
 - 🧪 Ouverte sans invitation, elle crée un voyage d'essai propre au téléphone.
-- ✅ Depuis le 24/12 (ticket #74), la base n'accepte d'ajouts que dans les voyages déclarés par le skipper. Pour l'équipage, rien ne change. Un voyage d'essai non déclaré affiche « Échec : ce changement n'a pas été enregistré » ; un ajout fait hors ligne y est refusé au retour du réseau, donc perdu, et la connexion Google n'y rend pas skipper.
+- ✅ Depuis le 24/12 (ticket #74), la base n'accepte d'ajouts que dans les voyages déclarés par le skipper. Pour l'équipage, rien ne change. Un voyage d'essai non déclaré refuse tout ajout (depuis la v1.27 un message dit pourquoi) ; un ajout fait hors ligne y est refusé au retour du réseau, donc perdu, et la connexion Google n'y rend pas skipper.
 - Page « Règles de la base » pour le skipper, mise en ligne seulement le temps de publier des règles (nouveau voyage, règle modifiée) : elle liste les voyages connus de son téléphone, il coche ceux à garder et copie le texte à coller dans Firebase. Un voyage inconnu du téléphone s'ajoute en collant son lien d'invitation (liens visiteur, démo ou d'un autre site refusés). Une clé de moins de 10 caractères est décochée. Copie bloquée sans voyage de la vraie appli ; aucune clé affichée ni envoyée. Un second bouton copie les règles d'avant.
+
+- 🧪 v1.27 : sur un voyage d'essai non déclaré, un message dit que rien ne s'enregistre et conseille d'ouvrir l'invitation de la recette ; la connexion Google ne dit plus « ce compte n'est pas le skipper ».
 
 **Données d'essai** (🧪, 23/12/2026, recette seulement, jamais dans la vraie appli). Dans Équipage, « Remplir » ajoute 8 faux équipiers marqués « (essai) », des idées et escales proposées, votes, listes, résas, annonces, carnet avec photos et, si elle est vide, la fiche du bateau. « Retirer » efface ces seules données : ce qui a été saisi à la main reste, et une escale fictive retenue au programme en sort. Sans le rôle skipper, pas d'annonces ni de carnet publié.
 
@@ -299,7 +310,9 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 🧪 v1.23, « Modifier » : jour, mot et photo (ou « Retirer la photo »). Le skipper modifie tout ; un équipier seulement sa proposition tant qu'elle n'est pas publiée (limite posée par l'écran, comme pour les idées ; le carnet publié, lui, est verrouillé par les règles Firebase).
 - 🧪 L'auteur et l'ordre dans la journée ne changent pas. Sans mot ni photo, l'enregistrement est refusé. Une photo remplacée ou retirée n'est pas récupérable.
 - 🧪 Seuls les champs changés sont envoyés : si deux personnes corrigent le même champ, la dernière l'emporte. Hors ligne, la correction s'affiche tout de suite et part au retour du réseau.
-- 🧪 Proposition publiée ou retirée pendant qu'on la corrige : un message, et la saisie reste à l'écran. Si la correction a été faite hors ligne, elle peut être perdue.
+- 🧪 Proposition publiée ou retirée pendant qu'on la corrige : un message, et la saisie reste à l'écran. Si la correction a été faite hors ligne, elle peut être perdue (jusqu'à la v1.25).
+- 🧪 v1.27 : une correction faite hors ligne est gardée sur le téléphone ; si la proposition a été publiée ou retirée sans elle, le texte revient dans le formulaire avec un message.
+- 🧪 v1.27 : « Publier » relit la proposition sur le serveur au moment de publier, et garde donc la dernière correction reçue par la base. Il faut du réseau ; sinon un message le dit et la proposition reste en attente.
 
 ### Photos (carnet et idées)
 🧪 v1.21
@@ -323,6 +336,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - « Brevet du mousse » : trois épreuves, badges d'abord gardés sur le seul téléphone. 🧪 v1.23 : il est dans « Préparer ensemble », Groupe, Équipage. 🧪 v1.24 : il a son propre onglet « Jeu » dans « Préparer ensemble ». Les visiteurs n'y ont donc plus accès.
 - 🧪 v1.25 : six rubriques en plus des trois épreuves (mots du bord, manœuvres, nœuds, rôles à la manœuvre, vent et allures, systèmes du bord). Chacune se lit, puis ses questions donnent un badge : neuf badges en tout.
 - 🧪 v1.25 : les badges sont vus par tout l'équipage, à côté du prénom (Groupe, Équipage), sans classement ni ordre par score. Les visiteurs ne les voient pas. Ils suivent la personne : un téléphone prêté ne donne pas ses badges à un autre prénom. Comme pour les votes, rien n'empêche un équipier de modifier la fiche d'un autre.
+- 🧪 v1.27 : l'onglet Jeu affiche « L'équipage a X badges sur Y » (tous les badges de tous les inscrits). Ni rang, ni chrono, ni comparaison. Absent sans voyage et pour les visiteurs.
+- 🧪 v1.27 : « Alphabet radio » propose trois mots de même initiale ; le quiz du bord a une question de plus (la vanne des eaux noires).
 - À vérifier à la base : certificat radio exigé en Grèce, canaux des ports, matériel.
 
 ## Escales proposées et votes (1.20, ticket #28)
@@ -354,6 +369,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ### Enlever une escale
 - Le skipper « Retire du programme » : l'escale quitte les journées et la carte. Rien n'est effacé.
 - Elle est listée dans « Idées », « Escales écartées », avec « Remettre ». 🧪 v1.23.1 : une escale d'origine retrouve sa place dans la journée.
+- 🧪 v1.26 : retirer la nuit rétablit celle qu'elle remplaçait. Remettre ensuite la nuit retirée reprend sa place, et l'autre redevient une pause bain.
+- 🧪 v1.26 : les escales retirées et les spots supprimés sont dans « Écartés », avec « Remettre » pour le skipper seul. Un spot né d'une proposition n'y est pas : la proposition redevient à retenir.
+- 🧪 v1.26 : « Revenir au programme d'origine » redonne sa nuit à la journée ; les escales retenues ce jour-là redeviennent des propositions.
+- 🧪 v1.26 : dans une journée vidée, la nuit remise en premier reste une nuit.
 - La base ne peut pas être retirée. Les options longues de jeudi et vendredi ne se modifient pas.
 
 ### Trajets et alertes

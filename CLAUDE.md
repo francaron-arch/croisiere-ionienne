@@ -64,7 +64,7 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 - **Correctif** = seul le dernier chiffre de la version monte par rapport à la base, ou le code de l'appli change sans que la version monte ; il faut un nouveau test ou une nouvelle vérification (`ok(`, `assert`). Un correctif livré dans une nouvelle fonction (chiffre du milieu) n'est pas repéré.
 - **Faux positif** ou ajout voulu : une ligne « genre clé : raison » dans `_source/scripts/controles-autorises.txt` (le message d'erreur la donne), **et le dire à François dans le fil**. Ne jamais l'ajouter pour faire passer une faute.
 - Le hook refuse aussi tout envoi contenant un secret repéré (un secret envoyé est déjà public : le changer).
-- **C'est un filet contre les oublis, pas une barrière.** Non repérés : un test vidé ou désactivé autrement, un secret d'une forme inconnue, encodé ou dans l'historique Git, une adresse construite en morceaux ou appelée depuis `app.html`, une installation inhabituelle. La relecture (securite, testeur) reste nécessaire.
+- **C'est un filet contre les oublis, pas une barrière.** Depuis la v1.27, refusés aussi : test vidé de ses vérifications, secret en base64 ou hexadécimal, adresse recollée de morceaux, appel depuis `app.html`, installations courantes hors des listes. Non repérés : un test court-circuité autrement (`return` en tête, condition fausse, vérification toujours vraie), un secret d'une forme inconnue, encodé deux fois, coupé en morceaux ou dans l'historique Git, une adresse assemblée par `join` ou `concat`, une installation rare. La relecture (securite, testeur) reste nécessaire.
 
 ## Équipe
 
@@ -166,7 +166,7 @@ Articulation avec « Méthode » : le plan en 5 lignes se donne dans le fil pour
 - Seul le skipper modifie `prog`, `days`, `news`, `carnet` et `boat` : le propriétaire Google (`meta/owner`, créé une seule fois, jamais modifiable) ou, tant qu'il n'existe pas, un appareil rattaché par le code. Aucune adresse e-mail dans le dépôt ni dans les règles. Les autres collections de `trips/<clé>` sont ouvertes à l'équipage connecté.
 - Lien visiteur `#v=<clé>` : vitrine en lecture seule dans `pub/<clé>`, publiée par l'appareil du skipper.
 
-## Fonctions (v1.25)
+## Fonctions (v1.27)
 
 - **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
 - **Programme** : barre des jours en haut (largeur selon les milles, « 7 j tout », « ★ top »), cartes et repères qui ouvrent la fiche, légende qui filtre la carte.
@@ -174,6 +174,7 @@ Articulation avec « Méthode » : le plan en 5 lignes se donne dans le fil pour
 - **Infos** (accueil : « Infos et sécurité » et « Urgences ») : trois onglets avec rubriques (`#itabs`, `data-ig` / `data-t`) : départ, à bord (météo Open-Meteo), sécurité.
 - **Retour** : un panneau ouvert depuis l'accueil y ramène (`FROMHOME`, `userClose`).
 - **Nom du bateau** : `[data-boat]` + `applyBoatName` (ext.js) ; nom par défaut pour les visiteurs.
+- **Depuis la v1.27** : prénom demandé hors lecture des infos (`reading`) ; publication du carnet par transaction (`ST.publish`, réseau requis) ; correction hors ligne gardée (`ion27:cnp:<clé>`, `cnPending`) ; compteur de badges d'équipage (`crewTally`) ; lien collé lu par `parseInvite` ; recette non déclarée annoncée (`undeclared`).
 - **Équipage** : 4 onglets (Idées, Listes, Groupe, Jeu) avec rubriques ; carnet de bord (dans Infos › À bord) lu par tout l'équipage, publié par le skipper ; prénom demandé à la première ouverture, idées (recherche Photon/Nominatim/Wikipédia, photos Commons ou galerie, 👍), votes, qui apporte quoi, résas & infos. Les annonces sont listées dans l'onglet Équipage, pas en tête des autres onglets.
 - **Ma position** (📍 sur la carte) : GPS lu à la demande seulement, jamais enregistré ni envoyé ; distance à vol d'oiseau (`gpsInfo`).
 - **👍 sur le programme** : sur chaque fiche ; un document `envies/<équipier>` par personne ; absent pour les visiteurs.
@@ -183,6 +184,8 @@ Articulation avec « Méthode » : le plan en 5 lignes se donne dans le fil pour
 - **Carnet de bord** (Infos › À bord, `renderCarnet`) : `carnetp` = propositions, ouvertes à l'équipage ; `carnet` = publié, écrit par le skipper seul (règles Firestore). Modification (`cnCanEdit`, ext.js) : skipper tout, équipier sa proposition (par l'écran) ; seuls les champs changés sont écrits (`cnPatch`).
 - **Mon sac** (Infos) : liste gardée sur le téléphone (`ion27:sac`).
 - **Escales proposées** : une idée avec un champ `stop` ; votes `likes`/`nons`, 👎 des escales et activités dans `envies.r` (un seul bloc de vote : `voteHtml`). Le skipper retient (écrit `prog` et `days`). Trajets calculés par `seaRoute` (core.js), rejoués par `routeDays` (ext.js) ; rien de calculé n'est enregistré.
+- **Écartés** (Idées) : une idée supprimée garde un champ `del` et se range à part (`DATA.ideasOut`, `splitIdeas`) ; ce qui compte pour le programme lit `allIdeas()`. Un spot supprimé reste `prog._del`. Liste repliée avec « Remettre ».
+- **Autour d'un point** (Chercher des idées) : lieux proches d'un point posé sur la carte (`runPin`, `sortByDist`), rien d'enregistré.
 - **Skipper** : modifier fiches et journées, annonces, lien visiteur. Depuis la v1.15, connexion Google : le compte enregistré dans `trips/<clé>/meta/owner` est le seul skipper (voir `skRole` dans core.js) ; avant cet enregistrement, l'ancien lien `#s=` marche encore. Avant l'enregistrement (définitif), une confirmation affiche le compte choisi. Onglet Équipage : bouton « Se connecter avec Google », ou lien discret « Tu es le skipper ? ».
 - **Visiteur** (`#v=`) : lecture seule, prénom demandé et gardé sur l'appareil seulement (`ion27:visname`), jamais inscrit dans l'équipage.
 - **Sauvegarde** : batch hebdomadaire hors de l'appli, voir « Sauvegarde ».

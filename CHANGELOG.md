@@ -4,6 +4,21 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 1.25.0
 
+## 1.27.1 · 24/12
+- Autour d'un point : l'épingle est bien visible et se déplace en la faisant glisser ; la distance à l'épingle s'affiche aussi sur la carte.
+- Recherche d'idées : une photo libre créditée et un court descriptif sur chaque lieu, quand ils existent.
+
+## 1.27.0 · 24/12
+- La demande de prénom ne recouvre plus les infos, et « Urgences » reste visible sur un petit téléphone.
+- Carnet : publier garde la dernière correction (il faut du réseau), et une correction écrite hors ligne n'est plus perdue.
+- Brevet du mousse : compteur de badges de l'équipage, mots de même lettre dans « Alphabet radio », une question de plus au quiz.
+- Météo sans réseau : message en français. Un lien d'invitation avec un tiret est bien lu.
+
+## 1.26.0 · 24/12
+- Ce qu'on supprime (idée, escale, spot) va dans « Écartés », en bas des Idées, et peut être remis.
+- « Chercher des idées » : « Un point sur la carte » montre les lieux autour, du plus près au plus loin.
+- Corrigé : retirer une escale, revenir au programme d'origine ou remettre une escale ne laisse plus une journée sans nuit.
+
 ## 1.25.0 · 24/12
 - Brevet du mousse : six rubriques à lire, avec leurs questions (mots du bord, manœuvres, nœuds, rôles, vent, systèmes du bateau).
 - Les badges de chacun se voient à côté de son prénom dans l'équipage, sans classement.

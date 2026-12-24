@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -352,4 +352,53 @@ test('U50 rubriques du Brevet : identifiants uniques, questions complètes, ni H
   }
   const fiches = R.flatMap(r => r.fiches.map(f => f.id)); assert.equal(new Set(fiches).size, fiches.length);
   assert.ok(!C.fsProblem({ R }) && !/<[a-z\/]/i.test(JSON.stringify(R)));
+});
+
+test('U51 idée écartée : « del » filtré, liste à part, la plus récente en tête', () => {
+  const L = C.cleanIdeas([{ id: 'a', t: 'A' }, { id: 'b', t: 'B', del: 5 }, { id: 'c', t: 'C', del: 9 }, { id: 'd', t: 'D', del: '<b>' }, { id: 'e', t: 'E', del: null }]);
+  const s = plain(C.splitIdeas(L));
+  assert.deepEqual(s.on.map(i => i.id), ['a', 'd', 'e']);
+  assert.deepEqual(s.out.map(i => i.id), ['c', 'b']);
+});
+
+test('U52 retour à l’origine d’une journée : propositions à retenir et nuit à rétablir', () => {
+  const type = { a: 'bain', b: 'bain', n: 'bain', x: 'nuit', y: 'bain' }, orig = { a: 'bain', b: 'bain', n: 'nuit' };
+  const reset = (o, cur, others, types) => plain(C.dayReset(o, cur, others, i => i === 'x' || i === 'y', i => (types || type)[i], i => orig[i]));
+  assert.deepEqual(reset(['a', 'n'], ['a', 'n', 'y', 'x'], []), { drop: ['y', 'x'], nights: ['n'] });
+  assert.deepEqual(reset(['a', 'n'], ['a', 'x'], [['x']]).drop, [], 'déplacée dans une autre journée : gardée');
+  assert.deepEqual(reset(['a', 'n'], ['a', 'n'], [], { a: 'bain', n: 'nuit' }).nights, []);
+  assert.deepEqual(reset(['a', 'b'], ['a'], []).nights, [], 'aucune nuit à l’origine');
+});
+
+test('U53 lieux autour d’un point : du plus près au plus loin, sans doublon ni lieu lointain', () => {
+  const L = [{ t: 'Loin', la: 38.6, lo: 20.7 }, { t: 'Près', la: 38.45, lo: 20.70 }, { t: 'Moyen', la: 38.47, lo: 20.70 }, { t: 'près', la: 38.49, lo: 20.70 }];
+  const r = plain(C.sortByDist(L, [38.45, 20.70], 5));
+  assert.deepEqual(r.map(x => x.t), ['Près', 'Moyen']);
+  assert.ok(r[0].nm < 0.01 && r[1].nm > 1);
+});
+
+/* ---------- sprint 2 ---------- */
+test('U54 lien collé : clé avec tiret gardée entière, code skipper à part', () => {
+  assert.deepEqual(plain(C.parseInvite('voici https://x/recette/#k=essai-abc&s=code12')), { k: 'essai-abc', s: 'code12' });
+  assert.deepEqual(plain(C.parseInvite('https://x/#k=abc.')), { k: 'abc', s: '' });
+  assert.equal(C.parseInvite('rien'), null);
+});
+test('U55 compteur d\'équipage : badges additionnés, inconnus et fiches sans prénom ignorés', () => {
+  assert.deepEqual(plain(C.crewTally([{ name: 'A', badges: ['x', 'y', 'zz', 'x'] }, { name: 'B' }, { badges: ['x'] }], ['x', 'y'])), { won: 2, all: 4 });
+});
+test('U56 correction en attente : terminée, ou perdue si publiée sans elle', () => {
+  const j = { a: { text: 'n', k: ['text'] }, b: { text: 'n', k: ['text'] }, c: { text: 'n', k: ['text'] }, d: { text: 'n', k: ['text'] } };
+  assert.deepEqual(plain(C.cnPending(j, [{ id: 'a', text: 'vieux' }], [{ id: 'b', text: 'n' }, { id: 'c', text: 'vieux' }])), { done: ['a', 'b'], lost: ['c', 'd'] });
+});
+test('U57 Alphabet radio : au moins deux leurres par lettre, même initiale, hors de l\'alphabet', () => {
+  const box = {}; vm.createContext(box);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'securite.js'), 'utf8') + ';globalThis.L=SEC_LEURRES;globalThis.A=SEC_ALPHABET', box);
+  for (const w of box.A.split(' ')) { const l = plain(box.L)[w[0]]; assert.ok(l && l.length >= 2 && l.every(x => x[0] === w[0] && !box.A.split(' ').includes(x)), w); }
+});
+
+test('U58 descriptif d’un lieu OpenStreetMap : champs libres connus seulement, rien d’inventé', () => {
+  assert.equal(C.osmNote({ cuisine: 'greek;seafood;inconnue', opening_hours: '12:00-23:00' }), 'cuisine grecque, fruits de mer · horaires : 12:00-23:00');
+  assert.equal(C.osmNote({ description: 'En', 'description:fr': 'Au bord de l’eau' }), 'Au bord de l’eau');
+  assert.equal(C.osmNote(undefined), '');
+  assert.equal(C.osmNote({ description: 'x'.repeat(500) }).length, 200);
 });

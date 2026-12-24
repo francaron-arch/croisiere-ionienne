@@ -58,7 +58,9 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
 function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(i=>({...i,t:String(i.t==null?"":i.t),cat:typeof i.cat==="string"?i.cat:"autre",
   near:okId(i.near)?i.near:"",url:okUrl(i.url)?i.url:"",img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
-  likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:PDAYS.includes(i.day)?i.day:"",by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null}))}
+  likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:PDAYS.includes(i.day)?i.day:"",by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}
+/* Une idée supprimée n'est pas effacée : elle porte « del » (date) et se range dans « Écartés ». */
+function splitIdeas(l){return{on:l.filter(i=>!i.del),out:l.filter(i=>i.del).sort((a,b)=>b.del-a.del)}}
 
 /* ---------- annonces du skipper ----------
    list : annonces triées de la plus récente à la plus ancienne. seen = {old, L} :
@@ -129,6 +131,18 @@ function nightRisk(h,date,sect){const next=new Date(Date.parse(date+"T12:00:00Z"
     if(inSector(h.wind_direction_10m[i],sect)&&(kn>=12||g>=20)&&(!worst||g>worst.gust))worst={kn:Math.round(kn),gust:Math.round(g),hour:hr}});
   return{covered,worst}}
 
+/* ---------- lien d'invitation collé ----------
+   Rend la clé du voyage (et le code skipper) d'un lien ou d'un message qui le contient. Les
+   voyages d'essai de la recette ont un tiret dans leur clé (« essai-… »). */
+function parseInvite(v){const get=n=>{const m=String(v||"").match(new RegExp("[#&]"+n+"=([a-z0-9_-]+)","i"));return m?m[1].replace(/[-_]+$/,""):""};
+  const k=get("k");return k?{k,s:get("s")}:null}
+
+/* ---------- compteur d'équipage du Brevet du mousse ----------
+   Les badges de tous les inscrits, additionnés, sur ce que l'équipage peut gagner en tout. Pas
+   de rang ni de comparaison entre personnes. */
+function crewTally(crew,ids){const M=(crew||[]).filter(m=>m&&m.name);
+  return{won:M.reduce((n,m)=>n+ids.filter(i=>(m.badges||[]).includes(i)).length,0),all:M.length*ids.length}}
+
 /* ---------- carnet de bord ----------
    carnet : ce qui est publié (skipper seul). carnetp : les propositions de l'équipage. */
 const CDAYS=["sam","dim","lun","mar","mer","jeu","ven","s28"];
@@ -136,6 +150,13 @@ function cleanCarnet(l){return okDocs(l).filter(d=>CDAYS.includes(d.day)).map(d=
   .filter(d=>d.text||d.img).sort((a,b)=>CDAYS.indexOf(a.day)-CDAYS.indexOf(b.day)||a.at-b.at)}
 /* Modification d'un souvenir : on n'envoie que ce qui a changé par rapport à ce qu'on avait
    ouvert, pour ne pas écraser ce qu'un autre a corrigé entre-temps sur un autre champ. */
+/* Corrections de propositions pas encore confirmées par le serveur (journal gardé sur le
+   téléphone : {id:{day,text,img,k:[champs changés]}}). Si la proposition a été publiée sans
+   elles (ou retirée), elles sont « perdues » et à rendre à leur auteur ; sinon, terminées. */
+function cnPending(j,prop,pub){const done=[],lost=[];
+  for(const id of Object.keys(j||{})){const e=j[id]||{},same=x=>(e.k||[]).every(k=>x[k]===e[k]),p=prop.find(x=>x.id===id),q=pub.find(x=>x.id===id);
+    if(p||(q&&same(q)))done.push(id);else lost.push(id)}
+  return{done,lost}}
 function cnPatch(base,next){const p={};for(const k of["day","text","img"])if(next[k]!==base[k])p[k]=next[k];return p}
 
 /* ---------- trajets en mer (v1.20) ----------
@@ -237,6 +258,27 @@ function restoreSeq(seq,id,orig,isNav,night,asNight){const i=orig.indexOf(id);if
   if(asNight){const last=s.reduce((m,x,k)=>isNav(x)?k:m,-1);at=Math.max(at,last+1)}
   else if(isNav(id)&&night&&s.includes(night))at=Math.min(at,s.indexOf(night));
   s.splice(at,0,id);return s}
+
+/* « Revenir au programme d'origine » pour une journée. orig : ordre d'origine ; cur : ordre actuel ;
+   others : ordres des autres journées ; fromIdea(x) : escale née d'une proposition.
+   drop : propositions retenues ce jour-là, qui redeviennent à retenir ; nights : nuits d'origine
+   passées en pause bain qu'il faut remettre en nuit, sinon la journée resterait sans mouillage. */
+function dayReset(orig,cur,others,fromIdea,typeOf,origType){
+  const drop=cur.filter(x=>!orig.includes(x)&&fromIdea(x)&&!others.some(q=>q.includes(x)));
+  const nights=orig.some(x=>typeOf(x)==="nuit"||typeOf(x)==="base")?[]:orig.filter(x=>origType(x)==="nuit"&&typeOf(x)==="bain").slice(-1);
+  return{drop,nights}}
+
+/* Lieux autour d'un point [latitude, longitude] : distance en milles (nm), du plus près au plus
+   loin, sans au-delà de max, et un seul exemplaire d'un même nom. */
+function sortByDist(list,here,max){const vu=new Set();
+  return list.map(r=>({...r,nm:distNm(here,[r.la,r.lo])})).filter(r=>r.nm<=max).sort((a,b)=>a.nm-b.nm)
+    .filter(r=>{const k=r.t.toLowerCase();if(vu.has(k))return false;vu.add(k);return true})}
+
+/* Court descriptif d'un lieu à partir des champs libres d'OpenStreetMap (extratags) : texte,
+   cuisine connue, horaires. Rien d'inventé : sans ces champs, rend "". */
+const CUISINE={greek:"cuisine grecque",seafood:"fruits de mer",fish:"poisson",pizza:"pizzas",italian:"cuisine italienne",mediterranean:"cuisine méditerranéenne",regional:"cuisine locale",coffee_shop:"café"};
+function osmNote(x){x=x||{};const c=String(x.cuisine||"").split(";").map(k=>CUISINE[k.trim()]).filter(Boolean).join(", ");
+  return[x["description:fr"]||x.description,c,x.opening_hours?"horaires : "+x.opening_hours:""].filter(Boolean).join(" · ").slice(0,200)}
 
 /* Où glisser le point p dans la tournée [départ, escale 1, …] pour allonger le moins possible.
    Rend la position (0 = avant la première escale). max : on n'insère pas après cette position. */

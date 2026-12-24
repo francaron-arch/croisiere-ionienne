@@ -64,10 +64,18 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U48 | Badges : fiche d'équipage filtrée (identifiants simples, sans doublon) | unit |
 | U49 | Badges : ils suivent la personne, pas le téléphone | unit |
 | U50 | Rubriques du Brevet : identifiants uniques, questions complètes, ni HTML ni tableaux imbriqués | unit |
+| U51 | Idée écartée : « del » filtré, liste à part | unit |
+| U52 | Retour à l'origine d'une journée : propositions à retenir et nuit à rétablir | unit |
+| U58 | Descriptif d'un lieu OpenStreetMap : champs connus seulement | unit |
+| U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
+| U54 | Lien collé : clé avec tiret gardée entière, code skipper à part | unit |
+| U55 | Compteur d'équipage : badges additionnés, inconnus et fiches sans prénom ignorés | unit |
+| U56 | Correction en attente : terminée, ou perdue si publiée sans elle | unit |
+| U57 | Alphabet radio : au moins deux leurres par lettre, même initiale, hors de l'alphabet | unit |
 
 ## Contrôles bloquants
 
-`python3 _source/tests/controles-test.py` : chaque contrôle de `_source/scripts/controles.py` (secret, dépendance, test retiré, correctif sans test) refuse un cas fautif, et une exception avec raison le laisse passer. Joué par GitHub Actions.
+`python3 _source/tests/controles-test.py` : chaque contrôle de `_source/scripts/controles.py` (secret, même encodé ; dépendance, y compris adresse en morceaux, service appelé depuis app.html et installation inhabituelle ; test retiré ou vidé ; correctif sans test) refuse un cas fautif, et une exception avec raison le laisse passer. Joué par GitHub Actions.
 
 ## Accueil
 
@@ -135,6 +143,24 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E32 | Infos : première ouverture sur le trajet avant le départ, sur la météo pendant la croisière | auto |
 | E33 | Caisse et courses retirées : plus de rubrique à aucune période ; anciennes données laissées en base, y compris en retirant quelqu'un | auto |
 | E34 | Accueil « Infos et sécurité » et « Urgences » ; carnet dans Infos › À bord ; jeu dans son onglet | auto |
+| E35 | Journée vidée : la nuit remise en premier reste une nuit | auto |
+| E36 | Retirer la nuit retenue : l'ancienne redevient la nuit | auto |
+| E37 | Revenir au programme d'origine : nuit rétablie, proposition à retenir | auto |
+| E38 | Idée supprimée : « Écartés » replié, hors carte, remise avec note et votes | auto |
+| E39 | Écartés : spot supprimé et escale retirée, remis par le skipper seul | auto |
+| E40 | Autour d'un point : tri, carte et liste, proposer, hors ligne, visiteur | auto |
+| E41 | Retraits en chaîne puis remise : les nuits reviennent à leur place | auto |
+| E49 | Petit écran : épingle visible et déplaçable, photo, descriptif et crédit sur chaque résultat | auto |
+| E42 | Idée écartée pendant que sa fiche est ouverte : message, pas d'erreur | auto |
+| E43 | La demande de prénom ne recouvre ni les urgences ni une fiche | auto |
+| E44 | Accueil 360 × 640 avec annonce non lue : « Urgences » visible sans défiler | auto |
+| E45 | Carnet : publier garde la correction pas encore reçue ; hors ligne, message et rien de publié | auto |
+| E46 | Carnet : correction hors ligne rendue si la proposition a été publiée entre-temps | auto |
+| E47 | Brevet : compteur de badges de l'équipage, sans classement, absent sans voyage | auto |
+| E48 | Rejoindre : clé à tiret pas coupée | auto |
+| I11 | Météo sans réseau : message en français | auto |
+| I12 | Alphabet radio : trois mots de même initiale | auto |
+| R4 | Recette : voyage d'essai non déclaré, message clair même après la connexion Google | auto |
 | E25 | Carnet : photo HEIF lue, fichier illisible signalé et envoi bloqué, visible et ouvert en grand par un équipier | auto |
 
 ## Mode skipper
@@ -243,3 +269,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.23.1 | Caisse, nuit remplacée, ordre des escales : U41 à U44, E30, E31 ; E28 complété (pas de flash) ; toute la suite. |
 | 24/12/2026 | v1.24.0 | Retrait de la caisse et de la liste de courses : E33 ; accueil, onglet Jeu et carnet dans À bord : E34, V1 complété, I1, I8, E15, E27, E29 adaptés ; U1 à U6, U22, U41, E4, E6, E12, E31 retirés avec la fonction ; E23 adapté ; toute la suite. |
 | 24/12/2026 | v1.25.0 | Brevet du mousse : six rubriques et badges visibles : I9, I10, U48 à U50 ; I8 adapté (neuf badges) ; X5 (haut du journal des versions) ; toute la suite. |
+| 24/12/2026 | v1.26.0 | Sprint itinéraire : U51 à U53, E35 à E42 ; toute la suite. |
+| 24/12/2026 | v1.27.0 | Sprint 2 : U54 à U57, E43 à E48, I11, I12, R4, V1 complété ; contrôles bloquants renforcés (16 cas) ; suite complète. |
+| 24/12/2026 | v1.27.1 | Autour d'un point : épingle visible et déplaçable, distances sur la carte, photos et descriptifs : U58, E49, E40 adapté (la liste s'ouvre par le bandeau) ; toute la suite. |

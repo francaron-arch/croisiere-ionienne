@@ -28,6 +28,8 @@ dependance service:photon.komoot.io : Recherche de lieux et photos des idées
 dependance service:nominatim.openstreetmap.org : Recherche de lieux et photos des idées
 dependance service:commons.wikimedia.org : Recherche de lieux et photos des idées
 
+dependance service:*.wikipedia.org : Recherche de lieux et résumés, dans la langue de la page (déjà en service, vu depuis le 24/12 par le contrôle)
+
 dependance service:fonts.googleapis.com : Polices de caractères, gardées hors ligne
 dependance service:fonts.gstatic.com : Polices de caractères, gardées hors ligne
 
