@@ -7,7 +7,7 @@ Dans la vraie appli : 1.23.2
 ## 1.25.0 · 24/12
 - Brevet du mousse : six rubriques à lire, avec leurs questions (mots du bord, manœuvres, nœuds, rôles, vent, systèmes du bateau).
 - Les badges de chacun se voient à côté de son prénom dans l'équipage, sans classement.
-- Journal des versions : « Fermer » reste en haut ; le skipper y trouve aussi le journal technique et la mise à jour.
+- Journal des versions : « Fermer » reste en haut ; le skipper y trouve aussi « Journal technique » et « Recharger ».
 
 ## 1.24.0 · 24/12
 - La caisse de bord et la liste de courses sont retirées : Tricount et Listonic le font mieux. Les autres listes restent.

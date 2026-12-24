@@ -502,12 +502,12 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
       const w=document.createElement("div");w.style.cssText="max-width:560px;margin:0 auto";cbox.appendChild(w);
       const el=(t,x,c)=>{const n=document.createElement(t);n.textContent=x;if(c)n.style.cssText=c;w.appendChild(n);return n};
       /* Barre du haut, qui reste visible en faisant défiler : « Fermer » pour tous ; journal technique
-         et mise à jour pour le skipper (et en recette, où l'on en a besoin à chaque essai). */
+         et « Recharger » (mise à jour forcée) pour le skipper seul. */
       const bar=el("div","","position:sticky;top:0;background:#fff;display:flex;flex-wrap:wrap;gap:6px;padding:max(12px,env(safe-area-inset-top)) 0 8px");
       const top=(x,a,f)=>{const b=document.createElement("button");b.textContent=x;b.dataset.top=a;b.style.cssText="border:0;border-radius:10px;padding:10px 12px;font:700 14px system-ui;"+(a==="x"?"background:#0a3b58;color:#fff":"background:#eef2f5;color:#0a3b58");b.addEventListener("click",()=>f(b));bar.appendChild(b)};
       top("✕ Fermer","x",()=>cbox.style.display="none");
       top("🐞 Journal technique","dbg",()=>{cbox.style.display="none";open()});
-      top("↻ Forcer la mise à jour","upd",forceUpd);
+      top("↻ Recharger","upd",forceUpd);
       el("h2","Journal des versions");let ul=null;
       (window.CHANGES||"").split("\n").forEach(l=>{
         if(l.startsWith("## ")){const v=l.slice(3).split(" ")[0];el("h3",l.slice(3)+(window.PRODV&&newer(v,window.PRODV)?" · pas encore dans la vraie appli":""),"margin:18px 0 4px");ul=null}
@@ -516,7 +516,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
       btn("Fermer",()=>cbox.style.display="none","background:#0a3b58;color:#fff;margin-top:22px");
       btn("🐞 Journal technique",()=>{cbox.style.display="none";open()},"background:#eef2f5;color:#0a3b58");
       document.body.appendChild(cbox)}
-    const adm=window.RECETTE||document.documentElement.classList.contains("isSk");
+    const adm=document.documentElement.classList.contains("isSk");
     cbox.querySelectorAll('[data-top]:not([data-top="x"])').forEach(b=>b.style.display=adm?"":"none");
     cbox.style.display="block";cbox.scrollTop=0}
   document.addEventListener("click",e=>{if(e.target.closest("[data-chg]")){e.preventDefault();changes()}},true);

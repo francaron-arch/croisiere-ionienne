@@ -189,7 +189,7 @@ Articulation avec « Méthode » : le plan en 5 lignes se donne dans le fil pour
 - **Visiteur** (`#v=`) : lecture seule, prénom demandé et gardé sur l'appareil seulement (`ion27:visname`), jamais inscrit dans l'équipage.
 - **Sauvegarde** : batch hebdomadaire hors de l'appli, voir « Sauvegarde ».
 - **Recette** (`…/croisiere-ionienne-recette/`) : copie d'essai séparée de la production, voir « Déploiement ».
-- **Journal des versions** : toucher la version ; c'est `CHANGELOG.md` (source unique, ajouté à l'appli par `build_repo.py`). « Fermer » reste en haut ; le skipper (et tout le monde en recette) y a aussi « Journal technique » et « Forcer la mise à jour ».
+- **Journal des versions** : toucher la version ; c'est `CHANGELOG.md` (source unique, ajouté à l'appli par `build_repo.py`). « Fermer » reste en haut ; le skipper y a aussi en haut « Journal technique » et « Recharger » (mise à jour forcée).
 - **Journal technique** : bouton dans le journal des versions, ou 3 fois le compteur, avec « Forcer la mise à jour ».
 
 ## Règles produit
