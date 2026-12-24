@@ -12,10 +12,18 @@ err = []
 ver = rd('_source/VERSION').strip()
 mm = '.'.join(ver.split('.')[:2])
 
-# 1. CLAUDE.md décrit les fonctions de la version mineure en cours
-m = re.search(r'^## Fonctions \(v(\d+\.\d+)\)', rd('CLAUDE.md'), re.M)
-if not m: err.append("CLAUDE.md : section « ## Fonctions (vX.Y) » introuvable")
-elif m.group(1) != mm: err.append(f"CLAUDE.md : la liste des fonctions est en v{m.group(1)}, l'appli en v{ver}. Mettre à jour la section « Fonctions » et son titre (v{mm}).")
+# 1. .claude/rules/code.md décrit les fonctions de la version mineure en cours
+m = re.search(r'^## Fonctions \(v(\d+\.\d+)\)', rd('.claude/rules/code.md'), re.M)
+if not m: err.append(".claude/rules/code.md : section « ## Fonctions (vX.Y) » introuvable")
+elif m.group(1) != mm: err.append(f".claude/rules/code.md : la liste des fonctions est en v{m.group(1)}, l'appli en v{ver}. Mettre à jour la section « Fonctions » et son titre (v{mm}).")
+
+# 1 bis. CLAUDE.md, lu en entier par chaque fil, reste court et mène à chaque règle (dans un fil démarré hors du
+# dépôt, .claude/rules ne se charge pas seul : une règle non citée ne serait jamais lue)
+cl = rd('CLAUDE.md')
+if len(cl.split('\n')) > 200 or len(cl) > 12000:
+    err.append(f"CLAUDE.md : {len(cl.split(chr(10)))} lignes, {len(cl)} caractères (200 et 12 000 au plus). Ranger le détail dans .claude/rules/.")
+for f in sorted(os.listdir(os.path.join(R, '.claude/rules'))):
+    if f'.claude/rules/{f}' not in cl: err.append(f'CLAUDE.md : la règle .claude/rules/{f} n\'est pas citée dans le tableau des sujets.')
 
 # 2. Le catalogue de tests suit les tests automatiques, et la campagne est notée
 cat = rd('_source/tests/TESTS.md')

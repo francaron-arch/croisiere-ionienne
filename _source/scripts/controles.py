@@ -8,7 +8,7 @@
   python3 _source/scripts/controles.py [--base <commit>] [--repo <dossier>] [--secrets]
 
 --secrets : le seul contrôle 1, lancé par le hook avant tout envoi (un secret envoyé est déjà public).
-C'est un filet contre les oublis, pas une barrière : voir les limites dans CLAUDE.md.
+C'est un filet contre les oublis, pas une barrière : voir les limites dans .claude/rules/tests.md.
 
 La base est la version de comparaison (origin/main par défaut). On lit ce qui est enregistré
 (HEAD), pas les fichiers en cours de modification.

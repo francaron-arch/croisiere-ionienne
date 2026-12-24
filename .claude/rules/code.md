@@ -1,0 +1,58 @@
+---
+paths:
+  - "_source/*.js"
+  - "_source/*.css"
+  - "_source/*.html"
+  - "_source/app/**"
+  - "_source/ext/**"
+  - "_source/donnees/**"
+---
+# Code de l'appli : fichiers et fonctions
+
+## Structure
+
+- `ARCHITECTURE.md` : architecture fonctionnelle, solution et technique (un schéma par niveau), pour un lecteur non développeur (dépôt public : ni clé, ni code, ni prénom, ni e-mail).
+- `SPECS.md` : comment marche chaque fonction (droits, règles, prod ou recette), pour un lecteur non développeur. Mêmes précautions qu'`ARCHITECTURE.md` (dépôt public).
+- **Fichiers recollés** : une ligne `/*@inclure chemin*/` est remplacée par le fichier, tel quel (`lire` dans `build_repo.py`). La page reste une seule page, une seule portée : pas de modules. Les lignes `//~` en tête d'un fichier en donnent le sommaire et ne sont pas publiées.
+- `_source/app.html` : gabarit de l'appli (HTML, écrans). Ses styles sont dans `_source/app.css`, son script dans `_source/app/` (`base`, `carte`, `programme`, `fiche`, `infos`).
+- `_source/donnees/` : **le contenu du voyage** (journées, escales, photos et crédits, vérifications, liens, urgences, sac, abris). Données seules.
+- `_source/core.js` : fonctions pures (filtrage de sécurité des données reçues, annonces non lues, bonjour, grec → latin), sans DOM ni Firebase, testées par `_source/tests/unit.js`. Injecté juste avant `ext.js`.
+- `_source/securite.js` : contenu de l'onglet Sécurité (données seules, sans code), injecté entre `core.js` et `ext.js`.
+- `_source/brevet.js` : contenu des rubriques du Brevet du mousse et des séries « mouillage » et « gestes du bord » du grand quiz, et leur rangement par familles (données seules ; comment corriger une question : en tête de `QUIZ_MOUILLAGE`), injecté après `securite.js`.
+- `_source/ext.js` (sommaire et ordre de recollage) et `_source/ext/` : espace équipage, mode skipper, idées, météo, lien visiteur, résas, annonces, quiz, carnet. Avec `_source/ext.css`, injecté dans `app.html` à la place de `/*EXTJS*/` et `/*EXTCSS*/`, à l'intérieur de la même fonction.
+- Preuve d'un rangement : `python3 _source/scripts/preuve.py <commit avant>` (page identique à l'octet près).
+- `_source/fb-entry.js` : point d'entrée Firebase, compilé en `fb.js`.
+- `_source/geo/` : géographie (terres, routes, Europe). `photos/` : photos des escales.
+- `vendor/` : décodeur libheif (LGPL, copié tel quel de `libheif-js@1.19.8`, `libheif-wasm/libheif-bundle.js`) pour les photos HEIF ; publié avec le site.
+- Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
+- `package.json` : raccourcis (`npm run build`, `npm test`) et dépendance de test, pas de code de l'appli.
+
+## Fonctions (v2.1)
+
+- **Retours** (v2.1, `ext/retours.js`) : bouton « Un souci ? Une idée ? » (accueil, Équipage ; absent pour le visiteur) et envoi des erreurs de l'appli (`errUtile`, 5 par jour et par appareil). Dossier `retours`, ni clé ni chemin (`retourDoc`). Hors sauvegarde et données d'essai : l'appli ne les relit jamais, la collecte quotidienne les copie.
+
+- **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.
+- **Programme** : barre des jours en haut (largeur selon les milles, « 7 j tout », « ★ top »), cartes et repères qui ouvrent la fiche, légende qui filtre la carte.
+- **Fiches** : liens Navily et météo (Météo Consult si un point est à moins de 5,5 MN, sinon Windy).
+- **Infos** (accueil : « Infos et sécurité » et « Urgences ») : trois onglets avec rubriques (`#itabs`, `data-ig` / `data-t`) : départ, à bord (météo Open-Meteo), sécurité.
+- **Retour** : un panneau ouvert depuis l'accueil y ramène (`FROMHOME`, `userClose`).
+- **Nom du bateau** : `[data-boat]` + `applyBoatName` (ext.js) ; nom par défaut pour les visiteurs.
+- **Depuis la v1.27** : prénom demandé hors lecture des infos (`reading`) ; publication du carnet par transaction (`ST.publish`, réseau requis) ; correction hors ligne gardée (`ion27:cnp:<clé>`, `cnPending`) ; lien collé lu par `parseInvite` ; recette non déclarée annoncée (`undeclared`).
+- **Grand quiz** (onglet Jeu, v1.28, décidé par François le 24/12 : podium et chrono, chacun ne voit que sa place) : `SERIES` (17 séries depuis la v1.29, 84 questions) plus deux épreuves, 19 badges (30 au plus par fiche) ; toute série est rangée dans `QUIZ_FAMILLES` (brevet.js), qui donne aussi l'ordre de « Série suivante » (`quizNext`) ; badge à une erreur au plus. Dossier `quiz`, un document par équipier, `a : { <série>_<question> : 100 à 150 | 1 | 2 }`, premier essai seul (`quizPick`) ; tout le reste se calcule (`quizBoard`, `quizVotes`, `quizHard`, core.js). Pas de série avant le départ sans prénom ni `crew` et `quiz` reçus une fois (`quizGate`, `GOT`) ; rien n'est noté après `DEP`. Chrono gardé dans `ion27:qt:<clé>`. Barème figé dès l'ouverture à l'équipage. Restaurer une copie d'avant le quiz avec « tout » effacerait les scores : restaurer par parties.
+- **Équipage** : 4 onglets (Idées, Listes, Groupe, Jeu) avec rubriques ; carnet de bord (dans Infos › À bord) lu par tout l'équipage, publié par le skipper ; prénom demandé à la première ouverture, idées (recherche Photon/Nominatim/Wikipédia, photos Commons ou galerie, 👍), votes, qui apporte quoi, résas & infos. Les annonces sont listées dans l'onglet Équipage, pas en tête des autres onglets.
+- **Ma position** (📍 sur la carte) : GPS lu à la demande seulement, jamais enregistré ni envoyé ; distance à vol d'oiseau (`gpsInfo`).
+- **👍 sur le programme** : sur chaque fiche ; un document `envies/<équipier>` par personne ; absent pour les visiteurs.
+- **Urgences** (Infos) : numéros publics dans `URG` (`donnees/urgences.js` ; contenus nouveaux en données pures : une constante par sujet, identifiants stables, sans HTML ni tableaux imbriqués), « à vérifier » si une seule source non officielle ; les contacts privés viennent des résas. Jamais de numéro personnel dans le code.
+- **Sécurité** (Infos) : contenu dans `_source/securite.js` (données pures) : fiches réflexes, règles, VHF et exemples, jeu « Brevet du mousse » (onglet « Jeu » de Préparer ensemble ; intégré au grand quiz en 1.28 ; badges écrits sur la fiche d'équipage `crew.badges`, copie locale `ion27:brevet` et son propriétaire `ion27:brevetof`). Fiche du bateau `boat/fiche` saisie par le skipper, filtrée par `cleanBoat`, jamais publiée aux visiteurs.
+- **Abri de la nuit** (fiche) : secteur exposé dans `ABRIS` (`donnees/abris.js`), seulement s'il est sourcé ; alerte à moins de 7 jours (`nightRisk`).
+- **Carnet de bord** (Infos › À bord, `renderCarnet`) : `carnetp` = propositions, ouvertes à l'équipage ; `carnet` = publié, écrit par le skipper seul (règles Firestore). Modification (`cnCanEdit`, ext.js) : skipper tout, équipier sa proposition (par l'écran) ; seuls les champs changés sont écrits (`cnPatch`).
+- **Mon sac** (Infos) : liste gardée sur le téléphone (`ion27:sac`).
+- **Escales proposées** : une idée avec un champ `stop` ; votes `likes`/`nons`, 👎 des escales et activités dans `envies.r` (un seul bloc de vote : `voteHtml`). Le skipper retient (écrit `prog` et `days`). Trajets calculés par `seaRoute` (core.js), rejoués par `routeDays` (ext.js) ; rien de calculé n'est enregistré.
+- **Écartés** (Idées) : une idée supprimée garde un champ `del` et se range à part (`DATA.ideasOut`, `splitIdeas`) ; ce qui compte pour le programme lit `allIdeas()`. Un spot supprimé reste `prog._del`. Liste repliée avec « Remettre ».
+- **Autour d'un point** (Chercher des idées) : lieux proches d'un point posé sur la carte (`runPin`, `sortByDist`), rien d'enregistré.
+- **Skipper** : modifier fiches et journées, annonces, lien visiteur. Depuis la v1.15, connexion Google : le compte enregistré dans `trips/<clé>/meta/owner` est le seul skipper (voir `skRole` dans core.js) ; avant cet enregistrement, l'ancien lien `#s=` marche encore. Avant l'enregistrement (définitif), une confirmation affiche le compte choisi. Onglet Équipage : bouton « Se connecter avec Google », ou lien discret « Tu es le skipper ? ».
+- **Visiteur** (`#v=`) : lecture seule, prénom demandé et gardé sur l'appareil seulement (`ion27:visname`), jamais inscrit dans l'équipage.
+- **Sauvegarde** : batch hebdomadaire hors de l'appli, voir « Sauvegarde ».
+- **Recette** (`…/croisiere-ionienne-recette/`) : copie d'essai séparée de la production, voir « Déploiement ».
+- **Journal des versions** : toucher la version ; c'est `CHANGELOG.md` (source unique, ajouté à l'appli par `build_repo.py`). « Fermer » reste en haut ; le skipper y a aussi en haut « Journal technique » et « Recharger » (mise à jour forcée).
+- **Journal technique** : bouton dans le journal des versions, ou 3 fois le compteur, avec « Forcer la mise à jour ».

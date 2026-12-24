@@ -1,0 +1,41 @@
+---
+paths:
+  - ".github/workflows/**"
+  - "_source/VERSION"
+  - "CHANGELOG.md"
+  - "_source/scripts/build_repo.py"
+  - "_source/scripts/recette.py"
+  - "_source/icons-recette/**"
+  - "_source/demo.js"
+---
+# Construire, versions, recette, production
+
+## Construire
+
+```
+python3 _source/scripts/build_repo.py          # index.html + sw.js
+python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
+```
+
+`--fb` demande les versions figées de `_source/outils-fb/` (`firebase` et `esbuild`), installées via npm dans le dossier `$BUILD` (par défaut `/home/user/build`). La mise en production refait `fb.js` et refuse s’il diffère. `--recette=DOSSIER` construit la version recette. La version affichée (accueil, onglet Équipage, journal) est `v<numéro> · <date heure de Paris>`, par exemple `v1.6.0 · 21/12 00:52`. Le numéro est dans `_source/VERSION`. Avant d'envoyer un changement **de l'appli**, l'augmenter (un changement de sauvegarde, de tests, de doc ou de contrôles ne change ni la version ni `index.html` : ne pas reconstruire) :
+- **correctif** (bug, texte, réglage) : dernier chiffre, 1.6.0 → 1.6.1 ;
+- **nouvelle fonction** : chiffre du milieu, 1.6.1 → 1.7.0 ;
+- **refonte majeure** : premier chiffre, 1.7.0 → 2.0.0.
+
+## Journal des versions
+
+`CHANGELOG.md` : une entrée `## X.Y.Z · jj/mm` pour chaque nouvelle version (le contrôle l'exige), une ou deux lignes en langage simple, seulement ce qui change pour l'utilisateur ; ni prénom ni détail de sécurité exploitable. La ligne « Dans la vraie appli : X.Y.Z » est à mettre à jour après chaque mise en production (la recette signale les versions plus récentes) ; elle ne change pas l'appli en ligne.
+
+## Déploiement : recette et production
+
+**Règle de François (23/12/2026) : rien ne change dans la vraie appli sans qu'il le demande, petites corrections comprises.** Il donne son accord dans le chat.
+- La production ne part que par le workflow « Mise en production » (`.github/workflows/deploy.yml`), lancé à la main avec le commit exact essayé en recette : `gh api -X POST repos/francaron-arch/croisiere-ionienne/actions/workflows/deploy.yml/dispatches -f ref=main -f 'inputs[sha]=<40 caractères>' -f 'inputs[essai]=false'`. `essai=true` (défaut) contrôle sans publier.
+- **Ne le lancer avec `essai=false` que sur un message de François qui demande cette mise en production précise.** Un accord ne vaut que pour la version dont on parlait ; dans le doute, c'est non. Le bouton « Livrer » du kanban n'est qu'une demande : lui montrer une carte de décision avec la version exacte et tout ce qu'elle emporte depuis la dernière étiquette `prod/…`, et attendre son accord.
+- Il rejoue tous les tests, publie les fichiers du commit tels quels, vérifie le site en ligne et pose une étiquette `prod/…`. Retour arrière : relancer avec le commit de l'étiquette précédente (sur sa demande aussi).
+- **Entrer dans `main`** (depuis le 24/12, la branche `livraison` ne sert plus) : pousser sa branche `claude/…`, ouvrir une demande de fusion vers `main`, attendre « porte-main / doc-et-tests » au vert, puis fusionner soi-même : `gh api -X PUT repos/francaron-arch/croisiere-ionienne/pulls/<n>/merge -f sha=<commit testé>`. François n'a rien à y faire. Une fusion ne publie rien tant que Pages reste sur « GitHub Actions » (ne jamais le remettre sur `main`).
+- **Recette** : dépôt public à part, `francaron-arch/croisiere-ionienne-recette`, publié par Pages (branche `main`) à `https://francaron-arch.github.io/croisiere-ionienne-recette/`. Il est hors du dossier de la vraie appli, sinon Chrome sur Android refuse de l'installer (périmètres imbriqués). Pour publier : cloner ce dépôt à côté, puis `python3 _source/scripts/recette.py --testeur "OK : …" --securite "OK : …"` : il pousse le code sur la branche `recette` (la mise en production n'accepte qu'un commit de cette branche), attend les tests, construit et publie. Fichiers du dépôt recette : générés, ne pas les modifier à la main.
+- Réglage GitHub Pages : source « GitHub Actions » (fait par François le 23/12).
+- Après une fusion, repartir de `origin/main`.
+- La recette se reconnaît (bandeau orange, nom « Recette »), a ses données sous `trips/rec_<clé>` dans Firebase, son localStorage préfixé `rec:`, sa propre session Firebase (appli nommée « recette »), son service worker et ses caches (`ion27rec-`), son manifeste et son icône orange « RECETTE » (`_source/icons-recette/`). Elle ne publie pas la vitrine visiteur. Ouverte sans invitation, elle crée un voyage d'essai propre à l'appareil (`essai-…`), sur lequel la connexion Google rend skipper. Depuis les règles du ticket #74, ce voyage refuse les écritures tant qu'il n'est pas déclaré : pour essayer sur un autre téléphone, partager l'invitation de la recette.
+- **Données d'essai** (recette seulement) : `_source/demo.js`, injecté par `build_repo.py` pour `--recette` uniquement, ajoute un bloc dans Équipage (« Remplir » / « Retirer »). Tout ce qu'il crée a un identifiant `demo-` : « Retirer » n'efface que cela. Un nouveau dossier de données partagé doit y être ajouté (et à `demoData`).
+- Le service worker reprend la nouvelle version à la réouverture de l'appli.

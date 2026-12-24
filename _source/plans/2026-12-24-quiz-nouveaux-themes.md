@@ -29,4 +29,4 @@ Une série oubliée dans les familles serait introuvable : un test le vérifie. 
 U64 étendu (contenu, familles, plafond de badges), Q8 (familles), Q9 (série suivante), I8 et I9 adaptés à 19 badges.
 
 ## Bilan (après le push)
-À compléter.
+En production le 24/12/2026 avec la 2.1.0 (commit d2ddebe). Rien ne nous a échappé à ce jour ; défaut connu et suivi : publication au carnet (#104).
