@@ -10,8 +10,8 @@ PLANCHES.push(() => {
   s.text(40, 256, 'DOMAINES ET FONCTIONS', { size: 15, bold: true, color: C.mut });
   const D = [
     ['Découvrir', ['• accueil en photos', '• carte dessinée par l\'appli', '• programme jour par jour, options longues', '• fiches escales et activités', '• mouillages et ports distingués', '• voyage, bateau, budget']],
-    ['Préparer', ['• idées de spots, avec lieu et photo', '• soutiens 👍', '• votes', '• qui apporte quoi', '• avitaillement par escale', '• résas et infos']],
-    ['Vivre à bord', ['• programme et listes hors ligne', '• météo vent et mer (7 jours)', '• liens Navily et météo marine', '• caisse de bord et virements', '• annonces «\u00a0OK,\u00a0vu\u00a0»']],
+    ['Préparer', ['• idées de spots, avec lieu et photo', '• soutiens 👍', '• votes', '• qui apporte quoi', '• jeu du mousse', '• résas et infos']],
+    ['Vivre à bord', ['• programme et listes hors ligne', '• météo vent et mer (7 jours)', '• liens Navily et météo marine', '• annonces «\u00a0OK,\u00a0vu\u00a0»']],
     ['Piloter', ['• modifier fiches et journées', '• ajouter, déplacer, retirer un spot', '• passer une idée au programme', '• publier et retirer une annonce', '• créer et couper le lien visiteur', '• retirer un équipier']],
     ['Exploiter', ['• recette séparée', '• sauvegarde chaque lundi', '• restauration à la demande', '• journal technique', '• forcer la mise à jour']],
   ];
@@ -24,7 +24,7 @@ PLANCHES.push(() => {
     ['Action', 'Équipier', 'Skipper', 'Visiteur', 'Qui fait respecter'],
     ['Voir programme, carte, fiches, météo', 'oui', 'oui', 'oui', 'public'],
     ['Voir les idées', 'oui', 'oui', 'sans les prénoms', 'règles + vitrine'],
-    ['Écrire idées, votes, listes, caisse, résas', 'oui', 'oui', 'non', 'règles Firebase'],
+    ['Écrire idées, votes, listes, résas', 'oui', 'oui', 'non', 'règles Firebase'],
     ['Modifier le programme, publier une annonce', 'non', 'oui', 'non', 'règles Firebase'],
     ['Publier ou couper la vitrine visiteur', 'non', 'oui', 'non', 'règles Firebase'],
     ['Supprimer l\'idée ou la résa d\'un autre', 'non', 'oui', 'non', 'écran de l\'appli seul'],
@@ -113,7 +113,7 @@ PLANCHES.push(() => {
   s.text(40, 130, 'SOURCES (_source/)', { size: 15, bold: true, color: C.mut });
   const src = [
     ['app.html', 'Page, styles, carte SVG, programme, fiches, infos, accueil, journal technique. Contient le contenu d\'origine : 8 journées, 19 escales, 14 activités.'],
-    ['core.js', 'Fonctions pures : nettoyage des données reçues, caisse, annonces, textes. Testées seules.'],
+    ['core.js', 'Fonctions pures : nettoyage des données reçues, annonces, textes. Testées seules.'],
     ['ext.js + ext.css', 'Espace équipage, mode skipper, idées, météo, visiteur, annonces, résas, synchro.'],
     ['geo/*.json', 'Côtes et routes : la carte marche sans réseau.'],
     ['fb-entry.js', 'Accès à Firebase derrière une petite interface (lire, écrire, se connecter).'],
@@ -138,7 +138,7 @@ PLANCHES.push(() => {
   s.text(40, y, 'CONTRÔLES DU CODE', { size: 15, bold: true, color: C.mut });
   s.table(40, y + 14, [300, 800, 420], [
     ['Contrôle', 'Ce qu\'il vérifie', 'Effet d\'un échec'],
-    ['Tests unitaires (22)', 'calculs de caisse, filtres des données reçues, textes, règles de sauvegarde', 'bloque'],
+    ['Tests unitaires (22)', 'filtres des données reçues, textes, règles de sauvegarde', 'bloque'],
     ['Tests dans un navigateur (31)', 'parcours complets en mode démo, hors ligne, mise en page ; aucune vraie donnée', 'bloque'],
     ['Faux Firebase', 'sauvegarde puis restauration avec les vraies règles', 'bloque'],
     ['ESLint', 'erreurs de code (pas le style) ; seules les nouvelles alertes comptent', 'bloque'],
@@ -158,8 +158,7 @@ PLANCHES.push(() => {
     ['ideas', 't, cat, note, url, img, imgc (crédit), near, la, lo, likes {équipier}, prog, by', 'équipage', 'équipage'],
     ['polls', 'q, opts (2 à 8), votes {équipier : choix}, closed, by', 'équipage', 'équipage'],
     ['bring', 't, who, by, at', 'équipage', 'équipage'],
-    ['shop', 't, g (jour et escale), done, doneBy, by, at', 'équipage', 'équipage'],
-    ['exp', 'l (libellé), amt (centimes), payer, for (vide = tous), by, at', 'équipage', 'équipage'],
+    ['shop, exp', 'anciennes courses et caisse (retirées en 1.24) : conservées, plus lues par l\'appli', 'équipage', 'équipage'],
     ['docs', 'cat, t, when, who, ref, tel, url, note, by', 'équipage', 'équipage'],
     ['conf', 'pub : vk (clé visiteur), off', 'équipage', 'équipage'],
     ['news', 't, by, at', 'équipage', 'skipper'],
@@ -199,7 +198,7 @@ PLANCHES.push(() => {
   msg(555, 4, 1, 'changements des autres, en direct', 8);
   s.text(40, 615, 'SANS RÉSEAU', { size: 15, bold: true, color: C.rec, halo: true });
   s.back.push(`<line x1="40" y1="590" x2="1560" y2="590" stroke="${C.rec}" stroke-width="2"/>`);
-  msg(660, 0, 1, 'ajoute une dépense', 9, { color: C.rec });
+  msg(660, 0, 1, 'ajoute un objet à bord', 9, { color: C.rec });
   msg(710, 1, 2, 'écrit dans la file locale', 10, { color: C.rec });
   msg(760, 2, 0, 'affichée tout de suite, marquée en attente', 11, { color: C.rec, dash: true });
   s.text(40, 820, 'RÉSEAU REVENU', { size: 15, bold: true, color: C.ok, halo: true });

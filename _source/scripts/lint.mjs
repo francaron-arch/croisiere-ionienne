@@ -28,7 +28,7 @@ function assemble() {
     if (l.t.trim() === '<script>') cur = [];
     else if (l.t.trim() === '</script>' && cur) { out.push(cur); cur = null; }
     else if (cur) {
-      if (l.t.trim() === '/*EXTJS*/') cur.push(...lines('_source/core.js'), ...lines('_source/securite.js'), ...lines('_source/ext.js'), ...lines('_source/demo.js'));
+      if (l.t.trim() === '/*EXTJS*/') cur.push(...lines('_source/core.js'), ...lines('_source/securite.js'), ...lines('_source/brevet.js'), ...lines('_source/ext.js'), ...lines('_source/demo.js'));
       else cur.push(l);
     }
   }

@@ -19,46 +19,10 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,splitExpenses,unreadNews,hello,slug,latin,tripPath,skRole,parseAmount,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,cnPatch,expFor,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
-const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 
-/* ---------- caisse ---------- */
-test('U1 caisse : 90 € pour 3, un seul payeur', () => {
-  const r = C.splitExpenses([{ amt: 9000, payer: 'a' }], ['a', 'b', 'c']);
-  assert.deepEqual(plain(r.bal), { a: 6000, b: -3000, c: -3000 });
-  assert.equal(r.tot, 9000);
-  assert.deepEqual(plain(r.xf).sort(), [['b', 'a', 3000], ['c', 'a', 3000]]);
-});
-test('U2 caisse : centimes indivisibles (100 € pour 3), la somme des soldes reste nulle', () => {
-  const r = C.splitExpenses([{ amt: 10000, payer: 'a' }], ['a', 'b', 'c']);
-  assert.equal(sum(r.bal), 0);
-  assert.deepEqual(plain(r.bal), { a: 6666, b: -3333, c: -3333 });
-});
-test('U3 caisse : dépense pour une partie du groupe seulement', () => {
-  const r = C.splitExpenses([{ amt: 4000, payer: 'a', for: ['b', 'c'] }], ['a', 'b', 'c', 'd']);
-  assert.deepEqual(plain(r.bal), { a: 4000, b: -2000, c: -2000, d: 0 });
-});
-test('U4 caisse : plusieurs payeurs, virements qui soldent tout le monde', () => {
-  const ids = ['a', 'b', 'c', 'd'];
-  const r = C.splitExpenses([{ amt: 12000, payer: 'a' }, { amt: 4000, payer: 'b' }, { amt: 1999, payer: 'c', for: ['c', 'd'] }], ids);
-  assert.equal(sum(r.bal), 0);
-  const after = { ...plain(r.bal) };
-  r.xf.forEach(([from, to, m]) => { assert.ok(m > 0); after[from] += m; after[to] -= m; });
-  ids.forEach(id => assert.equal(after[id], 0, 'solde restant pour ' + id));
-  assert.ok(r.xf.length <= ids.length - 1, 'trop de virements : ' + r.xf.length);
-});
-test('U5 caisse : montants nuls ou absents ignorés, membre parti conservé dans les soldes', () => {
-  const r = C.splitExpenses([{ amt: 0, payer: 'a' }, { payer: 'a' }, { amt: 3000, payer: 'ancien' }], ['a', 'b']);
-  assert.equal(r.tot, 3000);
-  assert.equal(sum(r.bal), 0);
-  assert.equal(r.bal.ancien, 3000);
-});
-test('U6 caisse : aucune dépense', () => {
-  const r = C.splitExpenses([], ['a', 'b']);
-  assert.deepEqual(plain(r), { bal: { a: 0, b: 0 }, tot: 0, xf: [] });
-});
 
 /* ---------- filtrage des données reçues ---------- */
 test('U7 filtres de base : identifiants, liens, images', () => {
@@ -161,12 +125,6 @@ test('U21 rôle skipper : propriétaire Google, ancien code, hors ligne', () => 
   assert.equal(C.skRole({ owner: null, uid: 'u2', device: false }), 'no');
   assert.equal(C.skRole({ owner: undefined, wasSk: true }), 'keep'); // en mer, sans réseau
   assert.equal(C.skRole({ owner: undefined, wasSk: false }), 'no');
-});
-test('U22 montant de la caisse : virgule, espaces ; vide, nul, négatif, texte et montant absurde refusés', () => {
-  assert.equal(C.parseAmount('12,50'), 1250);
-  assert.equal(C.parseAmount('1 200'), 120000);
-  assert.equal(C.parseAmount('0.1'), 10);
-  for (const x of ['', '0', '-5', 'abc', null, '99999999']) assert.equal(C.parseAmount(x), null, String(x));
 });
 test('U24 sauvegarde de tous les voyages : totaux par collection, aucune clé dans le résumé', () => {
   const s = BK.summaryAll({ cleSecrete1: { exp: { a: {} } }, cleSecrete2: { exp: { b: {} }, crew: { p: {} } } });
@@ -323,23 +281,13 @@ test('U39 données d\'essai : identifiants « demo- », acceptées par les filtr
   assert.equal(C.cleanCarnet(list('carnet')).length, list('carnet').length);
   assert.equal(C.cleanCarnet(list('carnetp')).length, list('carnetp').length);
   assert.equal(C.cleanEnvies(list('envies')).length, 8);
-  assert.equal(sum(C.splitExpenses(list('exp'), Object.keys(d.crew)).bal), 0);
   for (const c in d) for (const v of Object.values(d[c])) assert.equal(C.fsProblem(v) || '', '', c);
 });
 
-test('U41 caisse : une personne arrivée après ne paie pas les dépenses d\'avant', () => {
-  const since = { a: 1, b: 2, c: 50 };
-  assert.deepEqual(plain(C.splitExpenses([{ amt: 3000, payer: 'a', at: 10 }], ['a', 'b', 'c'], since).bal), { a: 1500, b: -1500, c: 0 });
-  assert.deepEqual(plain(C.splitExpenses([{ amt: 3000, payer: 'a', at: 60, for: ['a', 'b', 'c'], all: true }], ['a', 'b', 'c', 'd'], since).bal), { a: 2000, b: -1000, c: -1000, d: 0 });
-  /* un doublon retiré de l'équipage ne garde pas de part ; une liste choisie à la main ne change pas */
-  assert.deepEqual(plain(C.expFor({ for: ['a', 'x'], all: true }, ['a', 'b'], {})), ['a']);
-  assert.deepEqual(plain(C.expFor({ for: ['a', 'x'] }, ['a', 'b'], {})), ['a', 'x']);
-});
 
-test('U44 caisse et nuit : champs reçus filtrés', () => {
+test('U44 nuit remplacée : champ reçu filtré', () => {
   assert.equal(C.cleanProg({ u1: { rep: 'a/b' } }).u1.rep, undefined);
   assert.equal(C.cleanProg({ u1: { rep: 'abelike' } }).u1.rep, 'abelike');
-  assert.deepEqual(plain(C.expFor({ for: ['a', 'x'], all: 'oui' }, ['a'], {})), ['a', 'x']);
 });
 
 test('U42 nuit remplacée : celle notée sur l\'escale redevient la nuit', () => {
@@ -378,4 +326,30 @@ test('U38 Escale supprimée : idée à retenir de nouveau, ancienne nuit rétabl
   assert.deepEqual(back([['b', 'm', 'n']], 'n', { ...T, m: 'nuit' }), []); // il reste une nuit
   assert.deepEqual(back([['n', 'b']], 'n'), ['b']);            // ordre changé à la main
   assert.deepEqual(plain(C.nightsBack([['a']], 'n', x => T[x], was, ['a', 'b'])), ['b']); // retirée avant d'être supprimée
+});
+
+/* ---------- Brevet du mousse ---------- */
+test('U48 badges : fiche d\'équipage filtrée (identifiants simples, sans doublon)', () => {
+  const l = plain(C.cleanCrew([{ id: 'a', name: 'A', badges: ['quiz', 'quiz', '<img>', 4, null, 'noeuds'] }, { id: 'b', name: 'B', badges: 'quiz' }, { id: 'c', name: 'C' }, { id: '<x>' }]));
+  assert.deepEqual(l.map(m => m.badges), [['quiz', 'noeuds'], [], undefined]);
+});
+test('U49 badges : ils suivent la personne, pas le téléphone', () => {
+  const s = (...a) => plain(C.badgeState(...a));
+  assert.deepEqual(s(['quiz'], null, null, undefined), { mine: ['quiz'], push: false, owner: null });
+  assert.deepEqual(s(['quiz'], null, 'lea', []), { mine: ['quiz'], push: true, owner: 'lea' });
+  assert.deepEqual(s(['quiz'], 'lea', 'paul', ['ordre']), { mine: ['ordre'], push: false, owner: 'lea' });
+  assert.deepEqual(s([], 'lea', 'lea', ['vocab']), { mine: ['vocab'], push: false, owner: 'lea' });
+  assert.deepEqual(s(['quiz'], 'lea', 'lea', ['quiz']), { mine: ['quiz'], push: false, owner: 'lea' });
+});
+test('U50 rubriques du Brevet : identifiants uniques, questions complètes, ni HTML ni tableaux imbriqués', () => {
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'brevet.js'), 'utf8') + ';globalThis.RUB=BREV_RUBRIQUES', box);
+  const R = plain(C.RUB), ids = ['quiz', 'ordre', 'epeler', ...R.map(r => r.id)];
+  assert.equal(R.length, 6); assert.equal(new Set(ids).size, ids.length);
+  for (const r of R) {
+    assert.ok(r.nom && r.icone && r.intro && r.fiches.length >= 4 && r.quiz.length >= 4, r.id);
+    for (const l of [r.fiches, r.quiz]) assert.equal(new Set(l.map(x => x.id)).size, l.length, r.id);
+    for (const q of r.quiz) assert.ok(q.q && q.pourquoi && new Set([q.bon, q.faux1, q.faux2]).size === 3, q.id);
+  }
+  const fiches = R.flatMap(r => r.fiches.map(f => f.id)); assert.equal(new Set(fiches).size, fiches.length);
+  assert.ok(!C.fsProblem({ R }) && !/<[a-z\/]/i.test(JSON.stringify(R)));
 });
