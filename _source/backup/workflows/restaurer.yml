@@ -32,7 +32,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           node app/_source/backup/backup.mjs /tmp/avant.json.gz
-          node app/_source/backup/rotate.mjs /tmp/avant.json.gz /tmp/resume.txt avant-restauration || true
+          node app/_source/backup/rotate.mjs /tmp/avant.json.gz /tmp/resume.txt avant-restauration   # un échec arrête tout : sans cette copie, on ne pourrait pas annuler
       - name: Récupération de la copie choisie
         env:
           GH_TOKEN: ${{ github.token }}

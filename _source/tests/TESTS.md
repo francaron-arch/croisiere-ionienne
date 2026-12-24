@@ -75,6 +75,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U64 | Séries du mouillage : questions complètes, identifiants uniques | unit |
 | U90 | Répétition de restauration : écarts entre deux copies comptés par collection | unit |
 | U91 | Copies datées par leur publication (pas par le dernier commit) ; copie abîmée signalée sans citer son contenu | unit |
+| U92 | Rotation des copies : rien d'effacé pendant une restauration ; brouillons et copies d'avant restauration ne faussent ni la purge ni l'alerte | unit |
 | U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
 | U54 | Lien collé : clé avec tiret gardée entière, code skipper à part | unit |
 | U55 | Classement du quiz : points additionnés, égalités, hors équipage ignorés (remplace le compteur de badges) | unit |
@@ -293,4 +294,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | v1.28.0 | Grand quiz : Q1 à Q7, U60 à U64 ; E47 et U55 portent sur le classement qui remplace le compteur ; I8, I9, I10, E34 adaptés (badge à une erreur au plus, treize badges) ; règles : dossier quiz ; toute la suite. |
 | 24/12/2026 | outillage (v1.28.0) | Garde-fou des envois joué par git (`.githooks/pre-push`) : 5 cas ajoutés à `agentique-test.py`, avec de vrais envois vers des dépôts jetables ; contrôles bloquants. |
 | 24/12/2026 | outillage (v1.28.0) | Entrée dans main par demande de fusion : envoi sur `livraison` refusé (l'effacer reste possible), contrôle du workflow (`agentique-test.py`, 1 cas ajouté, 2 complétés). |
-| 24/12/2026 | outillage (v1.28.0) | Mesures et répétitions : U90, U91, B1 complété (copie identique acceptée, élément manquant refusé), `agentique-test.py` (2 cas ajoutés), premier essai des agents (`agents/ESSAIS.md`). |
+| 24/12/2026 | outillage (v1.28.0) | Mesures et répétitions : U90 à U92, B1 complété (copie identique acceptée, élément manquant refusé), `agentique-test.py` (2 cas ajoutés), premier essai des agents (`agents/ESSAIS.md`). |

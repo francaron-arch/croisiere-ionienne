@@ -4,7 +4,7 @@
    ===================================================================== */
 const COLLECTIONS = ['crew', 'bring', 'shop', 'polls', 'exp', 'ideas', 'docs', 'news', 'conf', 'prog', 'days', 'envies', 'carnet', 'carnetp', 'boat', 'quiz'];
 const SKIPPER_ONLY = ['prog', 'days', 'news', 'carnet', 'boat']; // écriture réservée au skipper (règles Firestore)
-const DAY = 864e5;
+const DAY = 864e5, AVANT = /avant-restauration/;
 
 /* Nom d'une copie, d'après sa date UTC : sauvegarde-2027-01-04 (suffixe -2, -3… si plusieurs le même jour). */
 function backupName(date, existing = []) {
@@ -15,7 +15,8 @@ function backupName(date, existing = []) {
 /* Copies d'après « gh release list ». Date = publishedAt : createdAt est celle du dernier commit du dépôt, la même
    pour toutes les copies tant que rien n'y est modifié ; la purge et l'alerte se tromperaient. */
 function copies(releases) {
-  return releases.filter(r => r.tagName.startsWith('sauvegarde-')).map(r => ({ name: r.tagName, at: Date.parse(r.publishedAt) }));
+  return releases.filter(r => r.tagName.startsWith('sauvegarde-')).map(r => ({ name: r.tagName, at: Date.parse(r.publishedAt) }))
+    .filter(c => c.at); // un brouillon (envoi interrompu) n'a pas de date : il fausserait le tri et rendrait l'alerte muette
 }
 /* Contenu d'une copie (.json.gz). Le message d'origine de JSON.parse cite un extrait, qui finirait dans le journal. */
 function ouvrir(gz) {
@@ -24,11 +25,13 @@ function ouvrir(gz) {
 /* Copies à supprimer : plus de 31 jours, mais on garde toujours les 4 plus récentes
    (jamais zéro copie, même après plusieurs semaines d'échec). list = [{name, at}] */
 function backupsToPurge(list, now, { maxAgeDays = 31, keep = 4 } = {}) {
-  const sorted = list.slice().sort((a, b) => b.at - a.at);
-  return sorted.slice(keep).filter(b => now - b.at > maxAgeDays * DAY).map(b => b.name);
+  // une copie d'avant restauration peut contenir l'erreur qu'on annule : elle ne compte pas parmi les gardées
+  const sorted = list.slice().sort((a, b) => b.at - a.at), gardees = sorted.filter(b => !AVANT.test(b.name)).slice(0, keep);
+  return sorted.filter(b => !gardees.includes(b) && now - b.at > maxAgeDays * DAY).map(b => b.name);
 }
 /* Trou dans les sauvegardes : la précédente a plus de maxDays jours (ou il n'y en a pas). */
-function gapDays(list, now) {
+function gapDays(tout, now) {
+  const list = tout.filter(b => !AVANT.test(b.name || '')); // une restauration ne prouve pas que le passage du lundi marche
   if (!list.length) return null;
   return Math.floor((now - Math.max(...list.map(b => b.at))) / DAY);
 }

@@ -13,6 +13,8 @@ const now = Date.now(), gap = gapDays(list, now);
 const name = backupName(now, list.map(b => b.name)) + (suffix ? '-' + suffix : '');
 gh('release', 'create', name, file + '#copie.json.gz', '--title', name, '--notes-file', summaryFile);
 console.log('Copie publiée : ' + name);
+// avant une restauration : ni purge (elle pourrait effacer la copie qu'on va remettre) ni alerte, qui l'arrêterait
+if (suffix) process.exit(0);
 const purge = backupsToPurge([...list, { name, at: now }], now);
 for (const n of purge) gh('release', 'delete', n, '--yes', '--cleanup-tag');
 console.log('Copies supprimées (plus de 31 jours) : ' + (purge.length ? purge.join(', ') : 'aucune'));

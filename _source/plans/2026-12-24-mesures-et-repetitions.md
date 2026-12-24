@@ -17,9 +17,9 @@ Savoir si la chaîne s'améliore, si une copie se restaure vraiment, et si un ag
 - Retour arrière : retirer les fichiers, rien d'autre n'en dépend.
 
 ## Tests
-U90, U91, B1 complété, `agentique-test.py` (Mesures, Fiches).
+U90 à U92, B1 complété, `agentique-test.py` (Mesures, Fiches).
 
 ## Bilan (après le push)
-Relecture : securite a trouvé un défaut plus ancien et sérieux, vérifié sur la vraie copie. Les copies étaient datées par `createdAt`, la date du dernier commit du dépôt, la même pour toutes : au bout d'un mois, la purge aurait pu effacer la mauvaise copie, l'alerte des 9 jours sonner à tort chaque lundi, et « derniere » restaurer une ancienne. Corrigé (U91). À retenir : ne pas se fier au nom d'un champ, le comparer à un cas réel.
+Relecture : securite a trouvé un défaut plus ancien et sérieux, vérifié sur la vraie copie. Les copies étaient datées par `createdAt`, la date du dernier commit du dépôt, la même pour toutes : au bout d'un mois, la purge aurait pu effacer la mauvaise copie, l'alerte des 9 jours sonner à tort chaque lundi, et « derniere » restaurer une ancienne. Corrigé (U91). Sa seconde passe a trouvé que la restauration purgeait avant de télécharger la copie choisie, et pouvait donc l'effacer : corrigé aussi (U92). À retenir : ne pas se fier au nom d'un champ, le comparer à un cas réel.
 
 Premier essai des trois agents : tous les défauts posés ont été trouvés. À compléter après la première répétition.

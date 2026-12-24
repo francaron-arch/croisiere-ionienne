@@ -128,6 +128,25 @@ test('U91 copies : datées par leur publication, et illisibles sans rien citer',
   const fs = require('node:fs'), d = require('node:path').join(__dirname, '../backup/');
   for (const f of ['rotate.mjs', 'workflows/restaurer.yml', 'workflows/repetition.yml']) assert.ok(!/createdAt/.test(fs.readFileSync(d + f, 'utf8')), f);
 });
+test('U92 rotation des copies : la restauration ne purge pas, les brouillons et copies d\'avant ne comptent pas', () => {
+  const fs = require('node:fs'), path = require('node:path'), { spawnSync } = require('node:child_process'), J = 864e5;
+  const d = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'ion27rot-'));
+  // faux gh : rend la liste, note les autres commandes
+  fs.writeFileSync(path.join(d, 'gh'), '#!/bin/sh\nif [ "$2" = list ]; then cat "' + d + '/liste"; else echo "$2 $3" >> "' + d + '/fait"; fi\n', { mode: 0o755 });
+  const lance = (jours, ...suffixe) => {
+    fs.writeFileSync(path.join(d, 'liste'), JSON.stringify(jours.map(([n, j]) => ({ tagName: 'sauvegarde-' + n, createdAt: '2026-01-01T00:00:00Z', publishedAt: j === null ? null : new Date(Date.now() - j * J).toISOString() }))));
+    fs.writeFileSync(path.join(d, 'fait'), '');
+    const r = spawnSync('node', [path.join(__dirname, '../backup/rotate.mjs'), 'c', 'r', ...suffixe], { env: { ...process.env, PATH: d + ':' + process.env.PATH }, encoding: 'utf8' });
+    return [r.status, fs.readFileSync(path.join(d, 'fait'), 'utf8').split('\n').filter(l => l.startsWith('delete')).map(l => l.slice(18))];
+  };
+  const semaines = [['a', 7], ['b', 14], ['c', 21], ['d', 28], ['e', 35]];
+  assert.deepEqual(lance(semaines), [0, ['e']]);
+  assert.deepEqual(lance(semaines, 'avant-restauration'), [0, []]); // « e » peut être celle qu'on restaure
+  assert.deepEqual(lance([['a', 20]], 'avant-restauration'), [0, []]); // pas d'alerte, qui arrêterait la restauration
+  assert.deepEqual(lance([['a', 20], ['brouillon', null], ['x-avant-restauration', 1]]), [1, []]); // le trou reste vu
+  assert.deepEqual(lance([['a', 7], ['x-avant-restauration', 40], ['b', 50], ['c', 60], ['d', 70]]), [0, ['x-avant-restauration', 'd']]);
+  fs.rmSync(d, { recursive: true });
+});
 test('U90 répétition de restauration : écarts comptés par collection', () => {
   const v = { k1: { crew: { p: { name: 'A', b: { x: 1, y: [2] } } }, exp: { e1: { amt: 1 }, e2: { amt: 2 } } } };
   assert.deepEqual(plain(BK.ecarts(v, { k1: { crew: { p: { b: { y: [2], x: 1 }, name: 'A' } }, exp: { e2: { amt: 2 }, e1: { amt: 1 } } } })), {}); // ordre des champs indifférent

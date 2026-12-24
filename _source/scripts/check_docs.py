@@ -49,8 +49,9 @@ if '--push' in sys.argv:
     # 4. Une fiche d'agent changée a été réessayée sur les défauts connus (_source/tests/agents/README.md)
     # --no-renames : une fiche renommée apparaît sous son ancien nom ; il faut une ligne ajoutée pour chaque agent
     touches = re.findall(r'^\.claude/agents/(architecte|securite|testeur)\.md$', g('diff', '--name-only', '--no-renames', 'origin/main...HEAD'), re.M)
-    essais = re.findall(r'^\+\| [^|]+ \| (\w+) \|', g('diff', 'origin/main...HEAD', '--', '_source/tests/agents/ESSAIS.md'), re.M)
-    fiches = sorted(set(touches) - set(essais))
+    essais = re.findall(r'^([+-])\| [^|]+ \| (\w+) \|', g('diff', 'origin/main...HEAD', '--', '_source/tests/agents/ESSAIS.md'), re.M)
+    # une ancienne ligne retouchée sort en - et en + : ce n'est pas un nouvel essai
+    fiches = sorted(a for a in set(touches) if essais.count(('+', a)) <= essais.count(('-', a)))
     if fiches:
         err.append('Fiche d\'agent changée (' + ', '.join(fiches) + ') sans essai noté dans _source/tests/agents/ESSAIS.md.')
 
