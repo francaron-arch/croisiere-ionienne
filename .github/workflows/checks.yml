@@ -20,6 +20,8 @@ jobs:
       - name: Les contrôles refusent bien les cas fautifs
         continue-on-error: ${{ github.ref_name == 'recette' }}
         run: python3 _source/tests/controles-test.py
+      - name: La barrière de recette et les retours
+        run: python3 _source/tests/agentique-test.py
       # secrets, dépendances, tests retirés, correctif sans test ; bloque « livraison », informe sur « recette »
       - name: Contrôles bloquants
         continue-on-error: ${{ github.ref_name == 'recette' }}
