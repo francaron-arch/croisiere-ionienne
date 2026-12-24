@@ -266,7 +266,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Ses données sont des données d'essai : rien ne touche celles de l'équipage.
 - Rien ne passe dans la vraie appli sans que le skipper le demande (ticket #9).
 - 🧪 Ouverte sans invitation, elle crée un voyage d'essai propre au téléphone.
-- ⏳ Quand les règles du ticket #74 seront publiées, la base n'acceptera d'ajouts que dans les voyages déclarés par le skipper. Pour l'équipage, rien ne change. Un voyage d'essai non déclaré affiche « Échec : ce changement n'a pas été enregistré » ; un ajout fait hors ligne y est refusé au retour du réseau, donc perdu, et la connexion Google n'y rend pas skipper.
+- ⏳ Quand les règles du ticket #74 seront publiées, la base n'acceptera d'ajouts que dans les voyages déclarés par le skipper. Pour l'équipage, rien ne change. Un voyage d'essai non déclaré refuse tout ajout (depuis la v1.27 un message dit pourquoi) ; un ajout fait hors ligne y est refusé au retour du réseau, donc perdu, et la connexion Google n'y rend pas skipper.
 - ⏳ Page « Règles de la base » pour le skipper : elle liste les voyages connus de son téléphone, il coche ceux à garder et copie le texte à coller dans Firebase. Un voyage inconnu du téléphone s'ajoute en collant son lien d'invitation (liens visiteur, démo ou d'un autre site refusés). Une clé de moins de 10 caractères est décochée. Copie bloquée sans voyage de la vraie appli ; aucune clé affichée ni envoyée. Un second bouton copie les règles d'avant.
 
 - 🧪 v1.27 : sur un voyage d'essai non déclaré, un message dit que rien ne s'enregistre et conseille d'ouvrir l'invitation de la recette ; la connexion Google ne dit plus « ce compte n'est pas le skipper ».

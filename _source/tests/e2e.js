@@ -1235,15 +1235,20 @@ T('E37', 'Carnet : publier garde la correction que le téléphone du skipper n\'
 T('E38', 'Carnet : une correction écrite hors ligne est rendue si la proposition a été publiée entre-temps', async () => {
   const db = { crew: CREW, carnetp: { p1: { day: 'lun', text: 'Ancien', img: '', by: 'paul', at: 2 } } };
   const p = await page(); await open(p, { me: 'paul', db }); await carnet(p);
+  await p.setOfflineMode(true);
   await p.$eval('#cnB [data-cn="edit"]', e => e.click()); await sleep(300);
   await p.$eval('#cnB textarea[name="text"]', e => { e.value = ''; }); await p.type('#cnB textarea[name="text"]', 'Ma correction');
   await p.$eval('#cnB form[data-f="carnet"] .acts .btn', e => e.click()); await sleep(200);
   /* comme hors ligne : la base a publié l'ancienne version, ma correction n'y est pas */
   await p.evaluate(() => { const k = 'ion27db:demo'; localStorage.setItem(k, JSON.stringify({ crew: JSON.parse(localStorage.getItem(k)).crew, carnet: { p1: { day: 'lun', text: 'Ancien', img: '', by: 'paul', at: 2 } } })); });
-  await p.reload({ waitUntil: 'load' }); await sleep(3500); await carnet(p);
+  await p.setOfflineMode(false); await p.reload({ waitUntil: 'load' }); await sleep(3500); await carnet(p);
   ok((await p.$eval('#cnB textarea[name="text"]', e => e.value).catch(() => '')) === 'Ma correction', 'texte perdu');
-  ok(!(await p.evaluate(() => localStorage.getItem('ion27:cnp:demo'))), 'correction rendue deux fois');
   await shot(p, 'E38');
+  /* fermée avant le renvoi : le texte revient encore ; envoyé, il ne revient plus */
+  await p.reload({ waitUntil: 'load' }); await sleep(3500); await carnet(p);
+  ok((await p.$eval('#cnB textarea[name="text"]', e => e.value).catch(() => '')) === 'Ma correction', 'texte perdu après rechargement');
+  await p.$eval('#cnB form[data-f="carnet"] .acts .btn', e => e.click()); await sleep(500);
+  ok(!(await p.evaluate(() => localStorage.getItem('ion27:cnp:demo'))), 'journal non vidé après l\'envoi');
   return p;
 });
 T('I12', 'Alphabet radio : les trois mots proposés commencent par la même lettre', async () => {

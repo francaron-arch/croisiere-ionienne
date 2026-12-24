@@ -67,7 +67,7 @@ LARGES = [
 def publique(f, v): return v.endswith('s=codeskipper123') or 'fake-api-key' in v or (f in ('config.js', 'index.html', 'fb.js') and 'AIza' in v)
 # un secret peut être caché en base64 ou en hexadécimal : on décode les longues suites et on cherche dedans
 def decodes(texte):
-    for m in re.finditer(r'(?<![A-Za-z0-9+/_-])(?:[A-Za-z0-9+/_-]{16,600}={0,2})(?![A-Za-z0-9+/=_-])', texte):
+    for m in re.finditer(r'(?<![A-Za-z0-9+/_-])(?:[A-Za-z0-9+/_-]{16,20000}={0,2})(?![A-Za-z0-9+/=_-])', texte):
         v = m.group(0)
         essais = [lambda: base64.b64decode(v.translate(str.maketrans('-_', '+/')) + '=' * (-len(v) % 4), validate=True)]
         if re.fullmatch(r'(?:[0-9a-fA-F]{2})+', v): essais.append(lambda: binascii.unhexlify(v))
@@ -99,7 +99,11 @@ if A.secrets: conclure()
 # ---------- 2. dépendances ----------
 # façons d'installer un outil qui passent à côté des listes ci-dessous
 INHABITUEL = [
-    (r'\b(?:curl|wget)\b[^\n]*\|\s*(?:sudo\s+)?(?:ba|z)?sh\b', 'telechargement-execute'),
+    (r'\b(?:curl|wget)\b[^\n]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:ba|z)?sh\b', 'telechargement-execute'),
+    (r'\b(?:ba|z)?sh\s+<\(\s*(?:curl|wget)\b', 'telechargement-execute'),
+    (r'\b(?:curl|wget)\b[^\n]*\s-[oO]\s*\S+[\s\S]{0,200}?(?:&&|;|\n)\s*(?:sudo\s+)?(?:ba|z)?sh\s', 'telechargement-execute'),
+    (r'\bdocker\s+run\b', 'autre-installateur'),
+    (r'\b(?:pipx|go)\s+run\b|\bapt(?:-get)?\s+-\S+\s+install\b', 'autre-installateur'),
     (r'\b(?:ba|z)?sh\s+(?:-c\s+)?["\']?\$\(\s*(?:curl|wget)\b', 'telechargement-execute'),
     (r'\b(?:curl|wget)\b[\s\S]{0,300}?\bchmod\s+\+x\b', 'telechargement-execute'),
     (r'\b(?:gem|cargo|go|brew|snap|pipx|deno|bun|dnf|yum|apk|choco)\s+(?:install|add|get)\b', 'autre-installateur'),
@@ -136,7 +140,7 @@ def dependances():
         if f == '_source/fb-entry.js':
             for n in re.findall(r'(?:from|import)\s*\(?\s*["\']([^"\'./][^"\']*)["\']', lire('HEAD', f)):
                 D['npm:' + '/'.join(n.split('/')[:2 if n[0] == '@' else 1])] = f
-        if f in ('_source/ext.js', '_source/core.js', '_source/sw.js', '_source/fb-entry.js', 'config.js'):
+        if f in ('_source/ext.js', '_source/core.js', '_source/securite.js', '_source/brevet.js', '_source/sw.js', '_source/fb-entry.js', 'config.js'):
             # seule exception : l'adresse de l'émulateur Firebase des tests, jamais jointe en vrai
             t = colle(lire('HEAD', f)).replace('"http://"+emu.host', '')
             # ajouter « https:// » devant un lien saisi par l'utilisateur n'appelle aucun service
@@ -149,7 +153,7 @@ def dependances():
             if re.search(r'\b(?:https?|wss?):(?://)?(?:["\'`]\s*\+|\$\{)', t): D['service:adresse-construite'] = f
         if f == '_source/app.html':
             t = colle(lire('HEAD', f))
-            for h in re.findall(r'(?:\bfetch\s*\(|\.open\s*\(\s*["\'][A-Z]+["\']\s*,|sendBeacon\s*\(|WebSocket\s*\(|EventSource\s*\(|<(?:img|iframe|video|audio|source)\b[^>]*?\bsrc=|url\()\s*["\'`]?(?:https?:|wss?:)?//([A-Za-z0-9.-]+\.[a-z]{2,})', t): D['service:' + h] = f
+            for h in re.findall(r'(?:\bfetch\s*\(|\.src\s*=|\.open\s*\(\s*["\'][A-Z]+["\']\s*,|sendBeacon\s*\(|WebSocket\s*\(|EventSource\s*\(|<(?:img|iframe|video|audio|source)\b[^>]*?\bsrc=|url\()\s*["\'`]?(?:https?:|wss?:)?//([A-Za-z0-9.-]+\.[a-z]{2,})', t): D['service:' + h] = f
             if re.search(r'\bfetch\s*\(\s*["\'`]\b(?:https?|wss?):(?://)?(?:["\'`]\s*\+|\$\{)', t): D['service:adresse-construite'] = f
             for h in re.findall(r'(?:<script[^>]+src=|<link[^>]+href=|\bfrom\s+|\bimport\s*\(\s*|importScripts\(\s*|new (?:Shared)?Worker\(\s*)["\']https?://([A-Za-z0-9.-]+)', lire('HEAD', f)):
                 D['service:' + h] = f

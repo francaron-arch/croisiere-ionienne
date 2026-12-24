@@ -1,5 +1,5 @@
 import {initializeApp} from "firebase/app";
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc,writeBatch,runTransaction} from "firebase/firestore";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc,writeBatch,runTransaction,waitForPendingWrites} from "firebase/firestore";
 import {getAuth,signInAnonymously,connectAuthEmulator,GoogleAuthProvider,linkWithPopup,signInWithCredential,unlink} from "firebase/auth";
 
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
@@ -31,7 +31,10 @@ export async function makeFire(cfg,K,emu,name){
     move(from,to,id,v){bg(()=>{const b=writeBatch(db);b.set(dref(to,id),v);b.delete(dref(from,id));return b.commit()})},
     /* publie une proposition : relue sur le serveur dans la même transaction, pour ne jamais
        écraser une correction que ce téléphone n'a pas encore reçue. Il faut donc du réseau. */
-    async publish(from,to,id,make){return withTimeout(runTransaction(db,async t=>{const s=await t.get(dref(from,id));if(!s.exists())return false;
+    async publish(from,to,id,make){
+      /* les corrections de ce téléphone partent d'abord, sinon la relecture ne les verrait pas */
+      await withTimeout(waitForPendingWrites(db),15000);
+      return withTimeout(runTransaction(db,async t=>{const s=await t.get(dref(from,id));if(!s.exists())return false;
       t.set(dref(to,id),make(s.data()));t.delete(dref(from,id));return true}),15000)},
     async createKey(code){try{await withTimeout(setDoc(dref("meta","skkey"),{code}),10000);return true}catch(e){return false}},
     async addDevice(code){await withTimeout(setDoc(dref("skdev",uid),{code}),10000);return true},

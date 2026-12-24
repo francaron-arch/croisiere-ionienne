@@ -114,7 +114,7 @@ function makeLocal(K){
   const bad=v=>{const e=fsProblem(v);if(e)fail(new Error(e));return!!e||denied()};
   /* essai d'un voyage non déclaré (tests) : la base refuse, comme les règles Firebase */
   const denied=()=>{if(LS.get("ion27:deny")!=="1")return false;fail({code:"permission-denied"});return true};
-  const emit=c=>(L[c]||[]).forEach(cb=>cb(Object.entries(db[c]||{}).map(([id,v])=>({id,...v})),{pending:false,cache:false}));
+  const emit=c=>(L[c]||[]).forEach(cb=>cb(Object.entries(db[c]||{}).map(([id,v])=>({id,...v})),{pending:!navigator.onLine /* comme Firebase : hors ligne, rien n'est confirmé */,cache:false}));
   addEventListener("storage",e=>{if(e.key===key){load();Object.keys(L).forEach(emit)}});
   let uid=LS.get("ion27:uid");if(!uid){uid="l"+rid(10);LS.set("ion27:uid",uid)}
   const setP=(o,path,v)=>{const ks=path.split(".");let t=o;for(let i=0;i<ks.length-1;i++){if(!t[ks[i]]||typeof t[ks[i]]!=="object")t[ks[i]]={};t=t[ks[i]]}t[ks[ks.length-1]]=v};
@@ -174,7 +174,7 @@ function skBlock(){const G=!!(ST&&ST.isGoogle&&ST.isGoogle());
   if(ISSK&&OWNER===UID)return'<h3>Mode skipper ✓</h3><p class="hint2">Connecté avec ton compte Google : toi seul peux modifier le programme (bouton « Modifier » sur chaque fiche et chaque journée). Sur un autre appareil, ouvre le lien d\'invitation puis connecte-toi avec le même compte.</p>';
   if(ISSK)return'<h3>Mode skipper ✓</h3><p class="hint2">Tu peux modifier le programme : bouton « Modifier » sur chaque fiche et chaque journée. Connecte ton compte Google : il remplacera le code skipper, et plus personne d\'autre ne pourra devenir skipper.</p><button class="btn" data-a="skGoogle">Se connecter avec Google</button>';
   if(!ST||!ST.google)return'';
-  if(UNDECL)return'<p class="note">'+esc(UNDECL_MSG)+'</p>';
+  if(UNDECL)return'<p class="note">'+esc(UNDECL_MSG)+'</p><button class="btn s sm" data-a="skGoogle">Se connecter avec Google</button>';
   // en recette, la connexion est ce qu'on vient essayer : bouton bien visible
   if(window.RECETTE&&OWNER===null)return'<h3>Essai du mode skipper</h3><p class="hint2">Connecte-toi avec ton compte Google pour devenir le skipper de ce voyage d\'essai.</p><button class="btn" data-a="skGoogle">Se connecter avec Google</button>';
   return'<p class="hint2 skg">Tu es le skipper ? <button class="lnk" data-a="skGoogle">Se connecter avec Google</button>'+(G?' (compte Google relié, mais pas skipper de ce voyage)':'')+'</p>'}
@@ -1278,7 +1278,7 @@ function cnEntry(x,actions){return'<article class="cne" data-cnid="'+esc(x.id)+'
    proposition ne tient qu'à l'écran, comme les idées et les listes. */
 const cnCanEdit=(c,x)=>ISSK||(c==="carnetp"&&!!ME&&x.by===ME);
 const cnBlank=()=>({day:"",text:"",img:""});
-function cnReset(){CNE=cnBlank();CNW=false;CNP="";CNS++}
+function cnReset(){if(CNE.lost)cnForget(CNE.lost);CNE=cnBlank();CNW=false;CNP="";CNS++;cnCheck()}
 function cnEdit(id){const c=DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",x=DATA[c].find(y=>y.id===id);if(!x||!cnCanEdit(c,x))return;
   const e=CNE.edit,dirty=CNP||(e?Object.keys(cnPatch(e.base,CNE)).length:(CNE.text||CNE.img));
   if(dirty&&!confirm("Abandonner ce que tu étais en train d'écrire ?"))return;
@@ -1292,20 +1292,22 @@ function cnJournal(){try{const j=JSON.parse(LS.get(cnKey())||"{}");return j&&typ
 /* la photo ne tient pas toujours dans le stockage du téléphone : dans ce cas le mot au moins est gardé */
 function cnStore(j){if(!Object.keys(j).length){LS.set(cnKey(),null);return}
   const s=JSON.stringify(j);LS.set(cnKey(),s);if(LS.get(cnKey())===s)return;
-  for(const id in j){delete j[id].img;j[id].k=j[id].k.filter(k=>k!=="img")}LS.set(cnKey(),JSON.stringify(j))}
+  for(const id in j)delete j[id].img;LS.set(cnKey(),JSON.stringify(j))}
 function cnKeep(id,after,p){const j=cnJournal(),old=j[id]||{k:[]},k=Array.from(new Set([...old.k,...Object.keys(p)]));
   j[id]={day:after.day,text:after.text,k};if(k.includes("img"))j[id].img=after.img;cnStore(j)}
 function cnForget(id){const j=cnJournal();delete j[id];cnStore(j)}
 /* On ne juge que sur des données confirmées par le serveur (ni copie, ni écriture en attente),
    après un court délai qui laisse les deux listes arriver. */
 const FRESH={};let cnT=0;
-function cnCheck(){clearTimeout(cnT);cnT=setTimeout(()=>{if(!FRESH.carnet||!FRESH.carnetp)return;
-  const j=cnJournal(),r=cnPending(j,DATA.carnetp,DATA.carnet);r.done.forEach(id=>delete j[id]);
-  /* un brouillon en cours n'est pas écrasé : on réessaiera quand il sera parti */
-  const id=r.lost[0];
-  if(id&&!CNE.text&&!CNE.img&&!CNE.edit&&!CNP){const e=j[id];delete j[id];CNE={day:e.day,text:e.text||"",img:e.img||""};CNW=true;
-    toast("Ta correction n'est pas passée : le souvenir a été publié ou retiré entre-temps. Ton texte est dans le carnet, envoie-le à nouveau.",9000)}
-  cnStore(j);if(id)renderCrew()},1500)}
+function cnCheck(){clearTimeout(cnT);if(!FRESH.carnet||!FRESH.carnetp)return;
+  /* ce qui est arrivé à bon port sort tout de suite du journal */
+  const j=cnJournal();cnPending(j,DATA.carnetp,DATA.carnet).done.forEach(id=>delete j[id]);cnStore(j);
+  cnT=setTimeout(()=>{const J=cnJournal(),id=cnPending(J,DATA.carnetp,DATA.carnet).lost[0];
+    /* un brouillon en cours n'est pas écrasé : on réessaiera quand il sera parti (cnReset) */
+    if(!id||CNE.text||CNE.img||CNE.edit||CNP)return;
+    /* l'entrée reste au journal : si l'appli est fermée avant l'envoi, le texte reviendra encore */
+    const e=J[id];CNE={day:e.day,text:e.text||"",img:e.img||"",lost:id};CNW=true;
+    toast("Ta correction n'est pas passée : le souvenir a été publié ou retiré entre-temps. Ton texte est dans le carnet, envoie-le à nouveau.",9000);renderCrew()},1500)}
 function cnSave(text){const{c:from,id,base}=CNE.edit,img=CNE.img;
   /* une proposition publiée pendant que le skipper la corrigeait : on corrige la version publiée */
   const c=[from,ISSK?"carnet":from].find(k=>DATA[k].some(x=>x.id===id)),x=c&&DATA[c].find(y=>y.id===id);
@@ -1319,7 +1321,7 @@ const cnBtn=(a,id,l,cls)=>'<button class="btn sm'+(cls||"")+'" data-cn="'+a+'" d
 /* Publier : la version écrite est celle du serveur (ST.publish), passée par les filtres. Hors
    ligne, on le dit au lieu de publier une version peut-être dépassée. */
 let CNPUB=false;
-async function cnPublish(id){if(CNPUB||!DATA.carnetp.some(y=>y.id===id))return;
+async function cnPublish(id){if(CNPUB){toast("Une publication est en cours, réessaie dans un instant");return}if(!DATA.carnetp.some(y=>y.id===id))return;
   const net="Il faut du réseau pour publier : la proposition reste en attente.";
   if(!navigator.onLine){toast(net,5000);return}
   CNPUB=true;CNF=id;
@@ -1349,7 +1351,7 @@ $("cnB").addEventListener("submit",e=>{if(e.target.dataset.f!=="carnet")return;e
   if(CNE.edit){CNE.day=day;cnSave(text);return}
   if(!text&&!img){toast("Ajoute un mot ou une photo");return}
   /* un refus immédiat garde le brouillon et n'annonce rien ; ST.onError affiche l'échec */
-  const save=()=>{const n=WFAILS,id=ST.add(ISSK?"carnet":"carnetp",{day,text,img,by:ME,at:now()});if(WFAILS!==n)return;CNF=id;CNE=cnBlank();CNW=false;toast(ISSK?"Publié dans le carnet":"Proposé au skipper");renderCrew()};
+  const save=()=>{const n=WFAILS,id=ST.add(ISSK?"carnet":"carnetp",{day,text,img,by:ME,at:now()});if(WFAILS!==n)return;CNF=id;if(CNE.lost)cnForget(CNE.lost);CNE=cnBlank();CNW=false;toast(ISSK?"Publié dans le carnet":"Proposé au skipper");renderCrew()};
   if(ISSK)save();else needMe(save)},true);
 const cnOpen=a=>{const id=a.dataset.cnid;CNV={c:DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",id};cnView();$("cnV").querySelector(".cnx").focus()};
 $("cnB").addEventListener("keydown",e=>{const a=e.target.closest(".cne");if(a&&e.target===a&&(e.key==="Enter"||e.key===" ")){e.preventDefault();cnOpen(a)}});

@@ -64,7 +64,7 @@ Après chaque push, vérifier soi-même le résultat du job « doc-et-tests » (
 - **Correctif** = seul le dernier chiffre de la version monte par rapport à la base, ou le code de l'appli change sans que la version monte ; il faut un nouveau test ou une nouvelle vérification (`ok(`, `assert`). Un correctif livré dans une nouvelle fonction (chiffre du milieu) n'est pas repéré.
 - **Faux positif** ou ajout voulu : une ligne « genre clé : raison » dans `_source/scripts/controles-autorises.txt` (le message d'erreur la donne), **et le dire à François dans le fil**. Ne jamais l'ajouter pour faire passer une faute.
 - Le hook refuse aussi tout envoi contenant un secret repéré (un secret envoyé est déjà public : le changer).
-- **C'est un filet contre les oublis, pas une barrière.** Non repérés : un test vidé ou désactivé autrement, un secret d'une forme inconnue, encodé ou dans l'historique Git, une adresse construite en morceaux ou appelée depuis `app.html`, une installation inhabituelle. La relecture (securite, testeur) reste nécessaire.
+- **C'est un filet contre les oublis, pas une barrière.** Depuis la v1.27, refusés aussi : test vidé de ses vérifications, secret en base64 ou hexadécimal, adresse recollée de morceaux, appel depuis `app.html`, installations courantes hors des listes. Non repérés : un test court-circuité autrement (`return` en tête, condition fausse, vérification toujours vraie), un secret d'une forme inconnue, encodé deux fois, coupé en morceaux ou dans l'historique Git, une adresse assemblée par `join` ou `concat`, une installation rare. La relecture (securite, testeur) reste nécessaire.
 
 ## Équipe
 

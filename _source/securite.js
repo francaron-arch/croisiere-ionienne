@@ -117,7 +117,7 @@ const SEC_ALPHABET="Alfa Bravo Charlie Delta Echo Foxtrot Golf Hotel India Julie
 
 /* Jeu « Alphabet radio » : les mauvaises réponses commencent par la même lettre que la bonne,
    pour qu'on ne devine pas à l'initiale. Aucun mot de l'alphabet radio ici. */
-const SEC_LEURRES={A:["Ancre","Avocat","Amarre"],B:["Bouée","Banane","Babord"],C:["Cordage","Citron","Cabine"],D:["Dauphin","Drisse","Dorade"],
+const SEC_LEURRES={A:["Ancre","Avocat","Amarre"],B:["Bouée","Banane","Bâbord"],C:["Cordage","Citron","Cabine"],D:["Dauphin","Drisse","Dorade"],
  E:["Encre","Escale","Espadon"],F:["Fanion","Figue","Filet"],G:["Gouvernail","Gilet","Grappin"],H:["Hublot","Hauban","Homard"],I:["Iode","Iguane","Igloo"],
  J:["Jumelles","Jetée","Jambon"],K:["Kayak","Kiwi","Koala"],L:["Lagon","Lanterne","Latte"],M:["Mouette","Melon","Mouillage"],N:["Nageoire","Noix","Nuage"],
  O:["Olive","Orage","Oursin"],P:["Pagaie","Poulpe","Pastis"],Q:["Quille","Quai","Quiche"],R:["Rame","Récif","Radeau"],S:["Sardine","Sel","Safran"],
