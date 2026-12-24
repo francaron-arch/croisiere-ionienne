@@ -25,7 +25,7 @@ Trois décisions restent à François, toujours : **l'idée, la recette, l'« OK
 | **Fil du kanban** | seul à publier la page ; fait valider les sprints | coder l'appli | dossier partagé, `kanban/README.md` |
 | **decouverte** | les faits avant l'avis : besoin, ce qui existe, comparables | dire s'il faut le faire | `.claude/agents/decouverte.md` |
 | **personas** | fait réagir les cinq personas, chacun avec sa voix | passer pour un vrai retour d'équipage | `.claude/agents/personas.md` |
-| **product** | avis sur l'idée ; tient priorités, sprints et dépendances | écrire l'ordre sans l'accord de François | `.claude/agents/product.md` |
+| **product** | avis sur l'idée ; tient priorités, sprints et dépendances ; revue complète du backlog | écrire l'ordre sans l'accord de François | `.claude/agents/product.md` |
 | **designer** | avis sur l'écran et l'usage | modifier | `.claude/agents/designer.md` |
 | **architecte** | gros ticket : le plan, puis le respect du plan | relire un petit correctif | `.claude/agents/architecte.md` |
 | **testeur** | essaie, critère par critère, cherche à casser | corriger | `.claude/agents/testeur.md` |
@@ -42,7 +42,8 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 |---|---|---|---|---|---|
 | 1 | Idée | François, coordinateur | message → fil et ticket « Idée » | `.claude/rules/tickets.md` | |
 | 2 | Échange d'idéation | decouverte, puis personas, designer, product (défaut, texte ou réglage : product seul, avis court) | idée → avis, réponses, une demi-page et une question | `chantier`, « L'échange d'idéation » | rien n'est codé sans « lance » |
-| 3 | Affinage | fil du kanban, François | questions → critères, points, valeur, temps, tokens, dépendances | `.claude/rules/tickets.md` | consigne ; le kanban signale un temps, des points ou une valeur manquants |
+| 3 | Affinage | fil du kanban, François | questions → en clair et exemple, critères, points, valeur, temps, tokens, dépendances | `.claude/rules/tickets.md` | consigne ; le kanban signale un temps, des points ou une valeur manquants |
+| 3 bis | Revue du backlog, à la demande | product, puis **François valide** | tous les tickets ouverts → ménage, affinage, chiffrage, classement, sprints | `.claude/agents/product.md`, « Revue du backlog » | rien n'est écrit sans son accord |
 | 4 | Sprint | product propose, **François valide** | tickets prêts → ordre et budget | `.claude/rules/tickets.md` | |
 | 5 | Lancement | **François**, coordinateur | « lance » → un fil | `orchestration.md` | trois chantiers au plus |
 | 6 | Plan | fil | ticket → 5 lignes, ou un fichier dans `_source/plans/` | `chantier` | plan exigé pour une version X.Y |
