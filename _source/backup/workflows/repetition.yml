@@ -1,0 +1,37 @@
+# Répétition de la restauration, le 2 de chaque mois : la dernière copie est restaurée sur un faux Firebase,
+# puis relue et comparée. La vraie base n'est ni lue ni touchée : ce workflow ne reçoit pas le secret FIREBASE_SA.
+# À installer dans le dépôt PRIVÉ croisiere-ionienne-sauvegardes (.github/workflows/). Un échec envoie un mail.
+name: Répétition
+on:
+  schedule:
+    - cron: '30 4 2 * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  repetition:
+    runs-on: ubuntu-latest
+    env:
+      GH_REPO: ${{ github.repository }}   # les commandes gh visent ce dépôt privé (le dossier courant n'est pas un dépôt git)
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: francaron-arch/croisiere-ionienne, path: app }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd app && npm install --no-save --no-audit --no-fund firebase-admin@13 firebase-tools@13 >/dev/null
+      - name: Dernière copie
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          COPIE=$(gh release list --limit 200 --json tagName,createdAt --jq '[.[]|select(.tagName|startswith("sauvegarde-"))|select(.tagName|contains("avant-restauration")|not)]|sort_by(.createdAt)|last|.tagName')
+          echo "Copie essayée : $COPIE"
+          gh release download "$COPIE" -p copie.json.gz -O /tmp/copie.json.gz
+      - name: Restauration sur un faux Firebase, puis comparaison
+        working-directory: app
+        env:
+          GCLOUD_PROJECT: demo-ion27
+        run: >-
+          npx firebase emulators:exec --only firestore --project demo-ion27
+          "node _source/backup/restore.mjs /tmp/copie.json.gz tout
+          && node _source/backup/backup.mjs /tmp/relue.json.gz
+          && node _source/backup/repetition.mjs /tmp/copie.json.gz /tmp/relue.json.gz"

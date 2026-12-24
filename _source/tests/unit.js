@@ -118,6 +118,12 @@ test('U20 restauration : documents à remettre et à retirer ; noms de copie', (
   assert.equal(BK.backupName(Date.UTC(2027, 0, 4, 3)), 'sauvegarde-2027-01-04');
   assert.equal(BK.backupName(Date.UTC(2027, 0, 4), ['sauvegarde-2027-01-04']), 'sauvegarde-2027-01-04-2');
 });
+test('U90 répétition de restauration : écarts comptés par collection', () => {
+  const v = { k1: { crew: { p: { name: 'A', b: { x: 1, y: [2] } } }, exp: { e1: { amt: 1 }, e2: { amt: 2 } } } };
+  assert.deepEqual(plain(BK.ecarts(v, { k1: { crew: { p: { b: { y: [2], x: 1 }, name: 'A' } }, exp: { e2: { amt: 2 }, e1: { amt: 1 } } } })), {}); // ordre des champs indifférent
+  assert.deepEqual(plain(BK.ecarts(v, { k1: { crew: { p: { name: 'B', b: { x: 1, y: [2] } } }, exp: { e1: { amt: 1 }, e3: {} } } })), { crew: 1, exp: 2 }); // changé ; absent et en trop
+  assert.deepEqual(plain(BK.ecarts(v, {})), { crew: 1, exp: 2 }); // voyage entier absent
+});
 test('U21 rôle skipper : propriétaire Google, ancien code, hors ligne', () => {
   assert.equal(C.skRole({ owner: 'u1', uid: 'u1' }), 'owner');
   assert.equal(C.skRole({ owner: 'u1', uid: 'u2', device: true }), 'no'); // le code ne vaut plus rien

@@ -48,4 +48,15 @@ function restorePlan(current, saved) {
   const cur = current || {}, sav = saved || {};
   return { write: Object.keys(sav).sort(), del: Object.keys(cur).filter(id => !(id in sav)).sort() };
 }
-module.exports = { COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan };
+/* Différences entre deux copies, par collection : nombre d'éléments absents, en trop ou changés. Jamais de clé ni de
+   contenu, le résultat va dans un journal. L'ordre des champs ne compte pas : Firestore ne le garde pas. */
+function ecarts(a, b) {
+  const range = v => Array.isArray(v) ? v.map(range) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, range(v[k])])) : v;
+  const out = {};
+  for (const k of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) for (const c of COLLECTIONS) {
+    const x = ((a || {})[k] || {})[c] || {}, y = ((b || {})[k] || {})[c] || {};
+    for (const id of new Set([...Object.keys(x), ...Object.keys(y)])) if (JSON.stringify(range(x[id])) !== JSON.stringify(range(y[id]))) out[c] = (out[c] || 0) + 1;
+  }
+  return out;
+}
+module.exports = { COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, ecarts };

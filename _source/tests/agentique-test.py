@@ -141,6 +141,48 @@ class Chaine(unittest.TestCase):
             self.assertNotIn(interdit, y + re.sub('(?m)^#.*', '', porte))
 
 
+class Mesures(unittest.TestCase):
+    def test_quatre_mesures(self):
+        import mesures as m
+        from datetime import timedelta
+        noms = ['prod/20270301-100000-v2.0.0', 'prod/20270302-100000-v2.0.1', 'prod/20270320-100000-v2.1.0', 'prod/20270322-100000-v2.0.1', 'n-importe-quoi']
+        p = m.lit(reversed(noms))
+        self.assertEqual([x[2] for x in p], noms[:4])
+        # correctif de la même version, puis retour arrière ; une nouvelle fonction n'est pas un échec
+        self.assertEqual([(e, d.days) for e, d in m.echecs(p)], [(noms[0], 1), (noms[2], 2)])
+        # le même correctif, 8 jours plus tard, n'est plus rattaché
+        self.assertEqual(m.echecs(m.lit(['prod/20270301-100000-v2.0.0', 'prod/20270309-110000-v2.0.1'])), [])
+        r = '\n'.join(m.rapport(p, {noms[1]: [timedelta(hours=5), timedelta(hours=7)]}, p[-1][0] + timedelta(days=8), 30))
+        for mot in ('4 mises en production', '6 h (médiane de 2 commits)', ': 2 sur 4', '36 h (médiane)'):
+            self.assertIn(mot, r)
+        self.assertIn('rien à mesurer', m.rapport(p, {}, p[-1][0] + timedelta(days=90), 30)[0])
+        self.assertIn('pas de donnée', '\n'.join(m.rapport(p, {}, p[-1][0], 30)))
+
+
+class Fiches(unittest.TestCase):
+    def test_fiche_changee_sans_essai(self):
+        """Copie jetable du dépôt : la vraie commande, sur un vrai écart avec origin/main."""
+        import shutil, tempfile
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        env = {**{k: v for k, v in os.environ.items() if not k.startswith('GIT_')}, 'GITHUB_ACTIONS': 'true'}
+        env.update({'GIT_' + a + '_' + b: 'essai@exemple.fr' for a in ('AUTHOR', 'COMMITTER') for b in ('NAME', 'EMAIL')})
+        shutil.copytree(R, d, dirs_exist_ok=True, ignore=shutil.ignore_patterns('.git', 'node_modules', 'photos', 'vendor', 'docs'))
+
+        def git(*a):
+            subprocess.run(['git', '-C', d, *a], env=env, check=True, capture_output=True)
+        git('init', '-q', '-b', 'x')
+        git('add', '-A')
+        git('commit', '-qm', 'main')
+        git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+        for f, refus in (('.claude/agents/securite.md', True), ('_source/tests/agents/ESSAIS.md', False)):
+            with open(os.path.join(d, f), 'a', encoding='utf-8') as h:
+                h.write('\nessai\n')
+            git('commit', '-qam', f)
+            r = subprocess.run([sys.executable, os.path.join(d, '_source/scripts/check_docs.py'), '--push'], env=env, capture_output=True, text=True)
+            self.assertEqual("Fiche d'agent changée" in r.stderr, refus, f)
+
+
 class Retours(unittest.TestCase):
     def test_ticket_cite_le_texte_sans_cle(self):
         [(titre, corps)] = retours.tickets([{'id': 'a1', 'kind': 'souci', 't': 'Carte vide @francaron ``` #k=abc123 <img>'}], [])

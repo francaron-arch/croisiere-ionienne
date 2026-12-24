@@ -1,0 +1,25 @@
+diff --git a/_source/ext.js b/_source/ext.js
+--- a/_source/ext.js
++++ b/_source/ext.js
+@@ -2100,0 +2101,14 @@
++/* Mot du jour : un mot par équipier, affiché en tête de l'onglet Groupe. */
++const MOT_AIDE = 'Un souci ? Appelle le skipper au 06 00 00 00 00';
++function renderMot() {
++  const l = Object.values(DATA.mots || {}).sort((a, b) => b.at - a.at);
++  $('#mots').innerHTML = l.map(m => '<p><b>' + esc(m.by) + '</b> ' + m.t + '</p>').join('') + '<small>' + MOT_AIDE + '</small>';
++}
++function saveMot() {
++  const t = $('#motTxt').value.trim(), lieu = $('#motLieu').value.trim();
++  if (!t) return;
++  ST.set('mots', ME.id, { t, by: ME.name, lieu: lieu || undefined, at: Date.now() });
++  $('#motTxt').value = '';
++  renderMot();
++}
+diff --git a/firestore.rules b/firestore.rules
+--- a/firestore.rules
++++ b/firestore.rules
+@@ -60,0 +61,4 @@
++    match /trips/{k}/mots/{id} {
++      allow read: if request.auth != null;
++      allow write: if request.auth != null;
++    }

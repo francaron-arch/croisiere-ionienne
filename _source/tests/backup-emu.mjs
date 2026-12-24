@@ -45,6 +45,16 @@ assert.ok(!log.includes('Paul') && !log.includes('Léa') && !log.includes(KEY) &
 const saved = JSON.parse(gunzipSync(readFileSync(file))).trips[KEY];
 assert.equal(saved.exp.e1.amt, 9000); assert.equal(saved.crew.paul.name, 'Paul Dupont-Secret');
 
+// 2 bis. répétition : une copie identique passe, un élément manquant échoue, sans clé ni prénom au journal
+const relue = join(tmp, 'relue.json.gz'), rep = f => execFileSync('node', [join(B, 'repetition.mjs'), file, f], { encoding: 'utf8', stdio: 'pipe' });
+execFileSync('node', [join(B, 'restore.mjs'), file, 'tout'], { env, stdio: 'pipe' });
+execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' });
+assert.match(rep(relue), /^Répétition réussie : 6 éléments/);
+await deleteDoc(doc(db, base + '/news/n1'));
+execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' });
+assert.throws(() => rep(relue), e => /news\s+1 écart/.test(e.stdout) && /ratée/.test(e.stderr) && !(e.stdout + e.stderr).includes(KEY));
+await setDoc(doc(db, base + '/news/n1'), { t: 'Annonce', at: 1 });
+
 // 3. accident : une dépense effacée, une ajoutée, l'annonce effacée
 await deleteDoc(doc(db, base + '/exp/e1'));
 await setDoc(doc(db, base + '/exp/e3'), { l: 'Erreur', amt: 1, payer: 'lea' });

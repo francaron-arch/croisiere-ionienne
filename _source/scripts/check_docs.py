@@ -46,6 +46,10 @@ if '--push' in sys.argv:
         err.append(f"Nouvelle version {base[0]}.{base[1]} → {mm} : il faut un plan dans _source/plans/ (voir _source/plans/README.md).")
     if code and 'index.html' not in ch:
         err.append('Le code change mais index.html n\'a pas été reconstruit (build_repo.py).')
+    # 4. Une fiche d'agent changée a été réessayée sur les défauts connus (_source/tests/agents/README.md)
+    fiches = sorted(f for f in ch if re.fullmatch(r'\.claude/agents/(architecte|securite|testeur)\.md', f))
+    if fiches and '_source/tests/agents/ESSAIS.md' not in ch:
+        err.append('Fiche d\'agent changée (' + ', '.join(fiches) + ') sans essai noté dans _source/tests/agents/ESSAIS.md.')
 
 if err:
     print('Doc ou version pas à jour :\n- ' + '\n- '.join(err), file=sys.stderr); sys.exit(1)

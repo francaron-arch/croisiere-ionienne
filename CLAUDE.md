@@ -76,6 +76,8 @@ Un envoi sur `claude/…` seul ne lance aucun contrôle. Sur une demande de fusi
 
 ## Équipe
 
+**Fiche d'agent modifiée** (architecte, securite, testeur) : réessayer l'agent sur son cas (`_source/tests/agents/README.md`) et noter le résultat ; la demande de fusion est refusée sinon.
+
 Tu es le coordinateur et le développeur (sauf si tu as été lancé comme agent : suis alors ta fiche dans `.claude/agents/`).
 1. François choisit un ticket.
 2. Tu codes, puis tu lances testeur et securite séparément.
@@ -161,7 +163,8 @@ Articulation avec « Méthode » : le plan en 5 lignes se donne dans le fil pour
 - Copies en releases privées `sauvegarde-AAAA-MM-JJ` ; purge des copies de plus de 31 jours en gardant toujours les 4 dernières ; échec volontaire (mail à François) si la précédente a plus de 9 jours. Journal : nombres seulement.
 - Accès : compte de service Google, secret `FIREBASE_SA` du dépôt privé, saisi par François et jamais vu par Claude. Rôle « Lecteur Cloud Datastore » en temps normal ; pour restaurer, François ajoute le temps de l'opération le rôle « Utilisateur Cloud Datastore ». Tous les voyages sont copiés (sauf la recette), sans clé de lien ni code skipper.
 - Restauration : quand François le demande, lancer le workflow « Restaurer » (`gh api -X POST repos/francaron-arch/croisiere-ionienne-sauvegardes/actions/workflows/restaurer.yml/dispatches -f ref=main -f 'inputs[copie]=derniere' -f 'inputs[parties]=exp'`), puis vérifier le journal. Il copie l'état actuel avant de restaurer.
-- Au point mensuel : vérifier la date de la dernière release.
+- **Répétition** (`repetition.yml`, le 2 du mois, depuis le 24/12) : la dernière copie est restaurée sur un faux Firebase, relue et comparée (`repetition.mjs`) ; sans accès à la vraie base ; un échec envoie un mail à François.
+- Au point mensuel : vérifier la date de la dernière release et le résultat de la répétition, puis donner à François les quatre lignes de `python3 _source/scripts/mesures.py` (fréquence, délai, échecs, temps de retour).
 - Test : `npm run test:backup` (émulateur Firestore, Java nécessaire ; lance aussi les règles du skipper, `owner-emu.mjs`).
 
 ## Firebase
