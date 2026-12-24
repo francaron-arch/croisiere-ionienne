@@ -80,6 +80,8 @@ Lance architecte avant un changement de structure, de données ou de droits (sur
 
 **Mode plan** (demandé par François le 23/12) : avant un travail conséquent, un agent rend d'abord un plan court. Le montrer à François, puis relancer l'agent avec le plan accepté.
 
+Lance suivi après chaque mise en recette ou en production, avant de proposer le ticket suivant, et quand François dit que le suivi cloche (demandé le 24/12). Il lance `controle.py` (dossier partagé, `kanban/`), vérifie puis corrige les tickets.
+
 Lance product à la demande et à chaque idée. Maximum 15 tickets en recette : au-delà, aide à valider avant de coder autre chose.
 
 **Chaque idée** de François donne un ticket (colonne Idées) et un avis court, une demi-page maximum : garder, simplifier, fusionner avec l'existant ou abandonner, et pourquoi. Tu lances product puis designer, et tu réunis les deux avis. Rien n'est codé sans son accord.
