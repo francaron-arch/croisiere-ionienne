@@ -125,7 +125,7 @@ const T = (id, name, fn) => TESTS.push({ id, name, fn });
 
 /* =================== ACCUEIL =================== */
 T('A1', 'Accueil : chargement sans erreur JS, version affichée', async () => {
-  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
+  const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW } });
   const v = await txt(p, '#spVer'); ok(/^v\d+\.\d+\.\d+ · \d\d\/\d\d \d\d:\d\d$/.test(v || ''), 'version absente ou mal formée : ' + v);
   ok(await vis(p, '#goB'), 'bouton « Découvrir le programme » invisible');
   await shot(p, 'A1'); return p;
@@ -1680,6 +1680,25 @@ T('R4', 'Recette : un voyage d\'essai non déclaré dit pourquoi rien ne s\'enre
   ok(/pas déclaré/.test(await txt(p, '#toast')), 'message : ' + await txt(p, '#toast'));
   await crew(p); await ctab(p, 'crew'); const g = await p.$('#crB [data-a="skGoogle"]'); if (g) { await g.evaluate(e => e.click()); await sleep(1200); }
   ok(!/pas le skipper/.test(await txt(p, '#toast')) && /pas déclaré/.test(await txt(p, '#crB')), 'message après Google : ' + await txt(p, '#toast'));
+  return p;
+});
+
+T('E60', 'Un souci ? : le message et l\'erreur partent sans clé ; absent pour le visiteur', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: { paul: { name: 'Paul' } } } });
+  ok(await vis(p, '#spRet'), 'bouton absent de l\'accueil');
+  await p.click('#spRet'); await sleep(300);
+  await p.type('#retF textarea', 'La carte reste vide, clé codeskipper123 #k=demo'); await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(400);
+  ok(!(await cls(p, '#retM', 'on')), 'la fenêtre reste ouverte');
+  await p.evaluate(() => { for (let i = 0; i < 3; i++) window.dispatchEvent(new ErrorEvent('error', { message: 'boum ' + i, error: new Error('boum ' + i) })); });
+  await sleep(300);
+  const r = await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ion27db:demo')).retours || {}));
+  ok(r.length === 2, 'retours : ' + r.length);
+  const s = r.find(x => x.kind === 'souci'), e = r.find(x => x.kind === 'erreur');
+  ok(s && s.by === 'paul' && s.page === 'accueil' && !s.t.includes('k=demo') && !s.t.includes('codeskipper123'), 'souci : ' + JSON.stringify(s));
+  ok(e && /boum/.test(e.t), 'erreur : ' + JSON.stringify(e));
+  p.errs = p.errs.filter(x => !/boum/.test(x));
+  const v = await page(); await open(v, { hash: 'v=abc', k: 'none' });
+  ok(!(await vis(v, '#spRet')), 'bouton visible pour le visiteur');
   return p;
 });
 

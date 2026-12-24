@@ -3,6 +3,7 @@
    ext.js : tout ce qui est partagé ou modifiable (injecté dans app.html après core.js).
 
    Sommaire
+   - retours ....................... « Un souci ? » et envoi des erreurs
    - applyProg, renderNights ....... applique au programme d'origine les modifs du skipper,
                                      recalcule les trajets en mer et les alertes
    - utilitaires ................... LS (localStorage sans erreur), rid, toast
@@ -21,6 +22,7 @@
    skipper). Écriture toujours via ST.set/add/upd/del, qui vise Firestore ou le mode démo.
    ===================================================================== */
 /*@inclure ext/socle.js*/
+/*@inclure ext/retours.js*/
 /*@inclure ext/equipage.js*/
 /*@inclure ext/skipper.js*/
 /*@inclure ext/phases.js*/
