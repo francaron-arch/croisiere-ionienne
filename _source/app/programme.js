@@ -1,0 +1,59 @@
+//~ Barre des jours et cartes d’escale.
+/* ---------- jours ---------- */
+function pills(){
+  const cur=S.top?"top":S.day;
+  $("pills").innerHTML=[{id:"",l:"Semaine",c:"#14a8bd"},{id:"top",l:"★",c:"#d99a00",t:"Incontournables",x:"tpill"}].map(it=>'<button class="pill'+(it.x?" "+it.x:"")+((cur||"")===it.id?" on":"")+'" data-d="'+it.id+'" style="--c:'+it.c+'"'+(it.t?' aria-label="'+it.t+'"':'')+'><i></i>'+esc(it.l)+(it.t?'&nbsp;<span class="pm">Top</span><span class="plt">'+it.t+'</span>':'')+'</button>').join("");
+  if(!$("dayBar"))return; /* la barre est créée par ext/carte.js : un dessin plus tôt la saute */
+  const L=DAYS.map(d0=>{const d=eff(d0),mn=dayLen(d);return{id:d.id,d:d.d,c:dayCol(d),mn,lg:!!d.lg}});
+  $("dayBar").innerHTML=L.map(x=>'<button class="dseg'+(cur===x.id?" on":"")+'" data-d="'+x.id+'" style="--c:'+x.c+';flex-grow:'+x.mn.toFixed(1)+'" aria-pressed="'+(cur===x.id)+'" aria-label="'+esc(x.d+(x.mn?", "+fmt(x.mn)+" milles":", à terre"))+'"><b>'+esc(x.d.slice(0,2))+'</b><small>'+(x.mn?fmt(x.mn):"⚓")+'</small></button>').join("");
+  $("dayBar").insertAdjacentHTML("afterbegin",'<button class="dseg dall'+(!cur?" on":"")+'" data-d="" style="--c:#14a8bd" aria-label="Toute la semaine"><b>7 j</b><small>tout</small></button>');
+  $("dayBar").insertAdjacentHTML("beforeend",'<button class="dseg dtop'+(cur==="top"?" on":"")+'" data-d="top" style="--c:#d99a00" aria-label="Les incontournables"><b>★</b><small>top</small></button>')}
+$("pills").addEventListener("click",e=>{const b=e.target.closest(".pill");if(b)setDay(b.dataset.d||null)});
+
+/* ---------- cartes d'escale ---------- */
+function cardsList(){if(S.top)return[{k:"ov",d:"top"}].concat(mustList().map(id=>({k:"st",id})));if(!S.day)return[{k:"ov",d:"week"}].concat(withValidated(S.long?W_LONG:W_MAIN).map(id=>({k:"st",id})));const d=eff(DAY[S.day]);return[{k:"ov",d:d.id}].concat(seqOf(d).filter(id=>BY[id]&&(BY[id].day!=="long"||S.long)).map(id=>({k:"st",id})))}
+const actsNear=o=>POIS.filter(a=>a.near===o.id&&(a.day!=="long"||S.long));
+const chips=o=>'<div class="chips">'+[[o.dur,"⏱"],[o.dist,"↔"],[o.dplus,"⛰"]].filter(x=>x[0]).map(x=>'<span>'+x[1]+' '+esc(x[0])+'</span>').join("")+(o.lvl?'<span class="lv-'+o.lvl+'">'+esc(o.lvl)+'</span>':'')+'</div>';
+const starB=o=>o.star?'<span class="star">★ Incontournable</span>':'';
+const dayTag=o=>{if(!S.top)return"";const d=isAct(o)?dayOfAct(o):(o.day==="long"?(o.id==="agiaEfi"||o.id==="vassiliki"?"jeu":"ven"):o.day);return DAY[d]?DAY[d].d+" · ":""};
+const tyBadge=o=>'<span class="ty t-'+o.type+'"><b>'+ico(TY[o.type].i)+'</b>'+esc(TY[o.type].l)+'</span>';
+const longToggle=lbl=>'<button class="tg'+(S.long?" on":"")+'" data-long="1"><span class="sw"></span><span>'+esc(lbl)+'</span></button>';
+function stopCard(o,i){const c=stopCol(o),ph=img(o.ph),dl=S.top&&dayTag(o)?(/^(Lu|Ma|Me|Je|Ve|Sa|Di) ·/.test(o.when)?o.when.replace(/^\w\w/,dayTag(o).slice(0,-3)):dayTag(o)+o.when):o.when,A=isAct(o);const short=A?(o.from||"").split(/[,(]/)[0]:(o.moor||o.serv||"").split(/[.,;]/)[0];const an=A?[]:actsNear(o).filter(a=>!S.day||seqOf(eff(DAY[S.day])).includes(a.id)).length?actsNear(o):[];
+  const ft=A?'<span>'+ico("walk")+' '+esc(short)+'</span>':(an.length&&!S.day?'<span>'+ico("walk")+' '+an.length+' à faire à terre</span>':'<span>'+(o.moor?ico("anchor")+" ":"")+esc(short)+'</span>');
+  return'<article class="card'+(A?" ac":"")+'" data-i="'+i+'" style="--c:'+c+'" aria-label="'+esc(o.name)+'"><div class="im">'+(ph?'<img src="'+ph+'" alt="'+esc(phm(o.ph).c)+'" decoding="async">':'<div class="noph">'+ico(TY[o.type].i)+'</div>')+tyBadge(o)+envyTag(o.id)+'<span class="when">'+esc(dl)+'</span>'+starB(o)+(ph&&phm(o.ph).a?'<span class="cred">© '+esc(phm(o.ph).a)+'</span>':'')+'</div><div class="bd"><h3>'+esc(o.name)+'</h3>'+(A?chips(o):'')+'<p>'+esc(o.pitch)+'</p><div class="ft">'+ft+'<button class="more" data-open="'+o.id+'">Fiche</button></div></div></article>'}
+function ovCard(it,i){
+  if(it.d==="top"){const L=mustList(),na=L.filter(id=>isAct(BY[id])).length;
+    return'<article class="card ovc" data-i="'+i+'" style="--c:#d99a00"><div class="im"><img src="'+img("anogi")+'" alt="'+esc(PH.anogi.c)+'" decoding="async"><div class="ovt"><small>La sélection du skipper</small><h3>★ Les incontournables</h3></div></div><div class="bd"><div class="stats"><span>'+ico("walk")+' '+na+' à terre</span><span>'+ico("wave")+' '+(L.length-na)+' en mer</span></div><div class="must">'+L.map(id=>{const o=BY[id],dd=isAct(o)?dayOfAct(o):(o.day==="long"?(id==="agiaEfi"?"jeu":"ven"):o.day),D=DAY[dd];return'<button data-go="'+id+'" style="--c:'+(isAct(o)?OCH:stopCol(o))+'"><i></i><b>'+esc(D?D.d.slice(0,2):"")+'</b><span>'+esc(o.name)+'</span><em>'+esc(isAct(o)?(o.dur||TY[o.type].l):TY[o.type].l)+'</em></button>'}).join("")+'</div><p class="hint">Randos : chaussures fermées, 1,5 L d\'eau chacun, départ avant 9 h ou après 17 h. Les tracés sont indicatifs : suivre le balisage sur place.</p></div></article>'}
+  if(it.d==="week"){const tot=S.long?TOTL:TOT;
+    return'<article class="card ovc" data-i="'+i+'" style="--c:#14a8bd"><div class="im"><img src="'+img("kastosSunrise")+'" alt="Lever de soleil depuis Kastos" decoding="async"><div class="ovt"><small>21 → 28 août 2027</small><h3>La semaine en un coup d\'œil</h3></div></div><div class="bd"><div class="stats"><span>'+ico("anchor")+' 5 nuits au mouillage</span><span>'+ico("bag")+' 3 escales au port</span><span>≈ '+Math.round(tot)+' MN</span><button class="topb" data-day="top">★ '+mustList().length+' incontournables</button></div><div class="wk">'+DAYS.filter(d=>d.segs.length).map(d0=>{const d=eff(d0);return'<button data-day="'+d.id+'" style="--c:'+dayCol(d)+'"><i></i><b>'+esc(d.d.slice(0,2))+'</b><span>'+esc(d.t.replace(/^Option longue : /,""))+'</span><em>'+(d.alerts&&d.alerts.length&&!d.lg?"⚠ ":"")+fmt(dayLen(d))+' MN</em></button>'}).join("")+'</div>'+longToggle("Option longue côte ouest (jeudi–vendredi)")+'</div></article>'}
+  const d=eff(DAY[it.d]),c=dayCol(d),mn=dayLen(d),nt=d.night?BY[d.night]:null;
+  const stats=(mn?'<span>'+fmt(mn)+' MN</span><span>'+navH(mn)+' de mer</span>':'')+(nt?'<span>'+ico(TY[nt.type].i)+' Nuit : '+esc(nt.short)+'</span>':'<span>'+ico("walk")+' Dernier matin</span>');
+  return'<article class="card ovc" data-i="'+i+'" style="--c:'+c+'"><div class="im"><img src="'+img(d.ph)+'" alt="'+esc(phm(d.ph).c)+'" decoding="async"><div class="ovt"><small>'+esc(d.D)+'</small><h3>'+esc(d.t)+'</h3></div></div><div class="bd"><div class="stats">'+stats+'</div>'+(d.lg?'':(d.alerts||[]).map(a=>'<div class="alr">⚠ '+esc(a)+'</div>').join("")+(d.stale?'<div class="alr s">Horaires à revoir : les escales ont changé</div>':''))+'<ol class="tl">'+d.tl.map(x=>'<li><time>'+esc(x[0])+'</time>'+esc(x[1])+'</li>').join("")+'</ol>'+(ISSK&&!(S.long&&LONGD[d.id])?'<button class="btn sm skd" data-eday="'+d.id+'" style="margin-top:8px">✎ Modifier la journée</button>':'')+(LONGD[d.id]?longToggle(d.id==="jeu"?"Option longue : Céphalonie → Vassiliki":"Option longue : Porto Katsiki & Egremni"):'')+'</div></article>'}
+function renderCards(focusId,noFly){S.list=cardsList();cardsEl.innerHTML=S.list.map((it,i)=>it.k==="ov"?ovCard(it,i):stopCard(BY[it.id],i)).join("");
+  let i=focusId?S.list.findIndex(x=>x.id===focusId):0;if(i<0)i=0;jumpTo(i);activate(i,noFly)}
+function cardOffset(i){const el=cardsEl.children[i];if(!el)return 0;return desk()?el.offsetTop-12:el.offsetLeft-(cardsEl.clientWidth-el.offsetWidth)/2}
+function jumpTo(i){const o=cardOffset(i);if(desk())cardsEl.scrollTop=o;else cardsEl.scrollLeft=o}
+let progScroll=0;
+function scrollToCard(i){const o=cardOffset(i);progScroll=Date.now();cardsEl.scrollTo(desk()?{top:o,behavior:reduced()?"auto":"smooth"}:{left:o,behavior:reduced()?"auto":"smooth"})}
+function curView(){const it=S.list[S.act];if(it&&it.k==="st")return stopView(it.id);return S.day?dayView(S.day):home()}
+function activate(i,noFly){S.act=i;[...cardsEl.children].forEach((el,j)=>el.classList.toggle("act",j===i));const it=S.list[i];S.sel=it&&it.k==="st"?it.id:null;if(!noFly){S.touched=false;goV(curView())}else draw();snap()}
+let scT=0;
+cardsEl.addEventListener("scroll",()=>{if(desk())return;clearTimeout(scT);scT=setTimeout(()=>{const r=cardsEl.getBoundingClientRect(),cx=r.left+r.width/2;let bi=0,bd=1e9;[...cardsEl.children].forEach((el,i)=>{const b=el.getBoundingClientRect(),d=Math.abs(b.left+b.width/2-cx);if(d<bd){bd=d;bi=i}});if(bi!==S.act)activate(bi)},110)},{passive:true});
+cardsEl.addEventListener("click",e=>{
+  const lg=e.target.closest("[data-long]");if(lg){e.stopPropagation();S.long=!S.long;pills();const cur=S.list[S.act];renderCards(cur&&cur.k==="st"?cur.id:null);return}
+  const ed=e.target.closest("[data-eday]");if(ed){openDayEditor(ed.dataset.eday);return}
+  const dy=e.target.closest("[data-day]");if(dy){setDay(dy.dataset.day);return}
+  const gg=e.target.closest("[data-go]");if(gg){const j=S.list.findIndex(x=>x.id===gg.dataset.go);if(j>=0){if(desk())activate(j);scrollToCard(j)}return}
+  const op=e.target.closest("[data-open]");if(op){openSheet(op.dataset.open);return}
+  const c=e.target.closest(".card");if(!c)return;const i=+c.dataset.i,it=S.list[i];
+  if(i!==S.act){if(desk())activate(i);else scrollToCard(i);if(it.k!=="st")return}
+  if(it.k==="st")openSheet(it.id)});
+cardsEl.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowDown"){e.preventDefault();go(1)}else if(e.key==="ArrowLeft"||e.key==="ArrowUp"){e.preventDefault();go(-1)}});
+function go(n){const i=Math.max(0,Math.min(S.list.length-1,S.act+n));if(desk())activate(i);scrollToCard(i)}
+function setDay(id,focusId){S.top=id==="top";S.day=S.top?null:(id||null);pills();renderCards(focusId)}
+function tapId(id){if(id.indexOf("xp:")===0){renderExplore();const el=$("xpi"+id.slice(3));if(el)el.scrollIntoView({block:"center"});return}if(id.indexOf("idea:")===0){openIdea(id.slice(5));return}const o=BY[id];if(!o)return;
+  let i=S.list.findIndex(x=>x.id===id);
+  if(i<0){let d=isAct(o)?dayOfAct(o):o.day;if(o.day==="long"){S.long=true;if(!isAct(o))d=["agiaEfi","vassiliki"].includes(id)?"jeu":"ven"}setDay(d,id);setTimeout(()=>openSheet(id),300);return}
+  openSheet(id)}
+$("grip").onclick=()=>{S.mini=!S.mini;dock.classList.toggle("mini",S.mini);$("gripT").textContent=S.mini?"Photos":"Réduire";$("grip").setAttribute("aria-expanded",!S.mini);requestAnimationFrame(()=>{jumpTo(S.act);if(!S.touched)goV(curView())})};
+

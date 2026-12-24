@@ -23,3 +23,4 @@ Ni coût, ni règle Firebase nouvelle, ni changement de qui met en production.
 
 ## Bilan (après le push)
 Étape 1 : relectures securite et testeur (premier passage KO : envois manuels mal reconnus, texte reçu repris dans le repère du ticket, recette construite sur le dossier et non sur le commit testé) ; corrigé. L'étape 2 attend la refonte 2.0.
+Étape 2 (v2.1.0) : bouton et envoi des erreurs sur la base 2.0.0. Relecture securite corrigée (clé recopiée seule, plafond sans stockage, erreurs d'avant connexion). Restent : un refus tardif de la base n'est pas signalé à l'écran.

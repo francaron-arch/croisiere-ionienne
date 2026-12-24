@@ -1,0 +1,9 @@
+{
+  "name": "outils-fb",
+  "private": true,
+  "description": "Versions figées des outils qui fabriquent fb.js (voir build_repo.py --fb).",
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "firebase": "11.10.0"
+  }
+}

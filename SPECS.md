@@ -2,17 +2,25 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **24/12/2026** · équipage : **v1.27.1** · recette : **v1.28.0**
+État au **24/12/2026** · équipage : **v2.1.0** · recette : **v2.1.0**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
 Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles de travail dans [CLAUDE.md](CLAUDE.md), les vérifications dans le [catalogue de tests](_source/tests/TESTS.md).
 
-## Chaîne de travail et retours (24/12/2026, 🧪, pas une version de l'appli)
+## Chaîne de travail et retours (24/12/2026, ✅, pas une version de l'appli)
 
 - Un ticket lancé par le skipper avance seul jusqu'à la recette ; l'idée, la recette et la mise en production restent ses décisions.
 - La recette refuse une version sans relecture de test et de sécurité, avec une doc en retard ou un test au rouge.
-- Les retours enregistrés par l'appli sont copiés chaque jour dans un dépôt privé et deviennent des tickets « Idée » (10 au plus par passage, sans doublon). Le bouton « Un souci ? » viendra avec une prochaine version.
+- Les retours enregistrés par l'appli sont copiés chaque jour dans un dépôt privé et deviennent des tickets « Idée » (10 au plus par passage, sans doublon).
+
+## « Un souci ? Une idée ? » (v2.1, ✅)
+
+- Bouton en bas de l'accueil et dans l'onglet Équipage, pour l'équipage et le skipper. Le visiteur ne le voit pas.
+- Le message (1 000 caractères au plus) est enregistré avec la version, l'écran et l'identifiant de la personne. Hors ligne, il part au retour du réseau.
+- Les erreurs de l'appli sont envoyées sans rien demander : pas les coupures de réseau, chacune une fois, 5 par jour et par appareil au plus.
+- Ni clé de lien ni code skipper ne partent. L'équipage qui a l'invitation peut techniquement lire ces messages dans la base. L'appli ne les affiche nulle part.
+- Ils ne sont ni sauvegardés chaque semaine ni créés par les données d'essai.
 
 ## Sommaire
 
@@ -33,7 +41,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 17. [Hors ligne et mises à jour](#hors-ligne-et-mises-à-jour)
 18. [Sauvegarde](#sauvegarde)
 19. [Recette](#recette)
-20. [Ajouts en recette (1.18)](#ajouts-en-recette-118)
+20. [Ajouts de la 1.18](#ajouts-de-la-118)
 
 ---
 
@@ -80,10 +88,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Le numéro de version est en bas. Le toucher ouvre le journal technique.
 - Un bouton propose d'installer l'appli tant qu'elle ne l'est pas.
 
-🧪 v1.24 : l'accueil propose aussi « Infos et sécurité » (ex « Vol, bateau, budget ») et « 🆘 Urgences », qui ouvre directement les numéros.
-- 🧪 v1.27 : sur un petit téléphone avec une annonce non lue, les chiffres s'effacent et les boutons se tassent : « Urgences » reste visible sans défiler.
+✅ v1.24 : l'accueil propose aussi « Infos et sécurité » (ex « Vol, bateau, budget ») et « 🆘 Urgences », qui ouvre directement les numéros.
+- ✅ v1.27 : sur un petit téléphone avec une annonce non lue, les chiffres s'effacent et les boutons se tassent : « Urgences » reste visible sans défiler.
 
-🧪 v1.23 : « Préparer ensemble » et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Le bouton retour du téléphone n'est pas géré.
+✅ v1.23 : « Préparer ensemble » et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Le bouton retour du téléphone n'est pas géré.
 
 ## Programme et carte
 
@@ -128,13 +136,13 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Qui** : tout le monde (le budget est caché aux visiteurs).
 
-**Onglets** : en recette (v1.23.2), trois onglets avec rubriques, détaillés dans « Sécurité à bord et VHF ». Dans l'appli de l'équipage, les rubriques sont à la suite.
+**Onglets** : trois onglets avec rubriques (v1.23.2), détaillés dans « Sécurité à bord et VHF ».
 
 **Météo**
 - Vent, rafales, mer, température, sur 7 jours, au mouillage choisi (données Open-Meteo).
 - Loin du départ, ce sont les prévisions du jour, pour prendre la main.
 - Sans réseau : les dernières prévisions reçues restent affichées.
-- 🧪 v1.27 : sans réseau et sans prévisions gardées, le message est en français, sans détail technique.
+- ✅ v1.27 : sans réseau et sans prévisions gardées, le message est en français, sans détail technique.
 
 ## Rejoindre l'équipage
 
@@ -143,8 +151,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Ouvrir le lien d'invitation une fois : le téléphone s'en souvient.
 - À la première ouverture, l'appli demande le prénom. S'il est déjà dans la liste, on le touche.
 - « Plus tard » est possible, mais le prénom est demandé avant de participer.
-- 🧪 v1.27 : la demande de prénom attend que les infos (urgences comprises) ou la fiche soient fermées.
-- 🧪 v1.27 : un lien collé dans « Rejoindre » garde sa clé entière, tiret compris (voyages d'essai).
+- ✅ v1.27 : la demande de prénom attend que les infos (urgences comprises) ou la fiche soient fermées.
+- ✅ v1.27 : un lien collé dans « Rejoindre » garde sa clé entière, tiret compris (voyages d'essai).
 - Sans invitation : le programme, la carte et les fiches marchent quand même.
 - Le lien d'invitation donne accès aux listes : il ne se publie pas.
 
@@ -162,14 +170,14 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - La photo vient de Wikimedia Commons autour du lieu, ou de la galerie du téléphone (elle est réduite).
 - Chacun soutient avec 👍. L'auteur a le sien d'office. Les idées les plus soutenues sont en tête.
 - Modifier ou supprimer : l'auteur ou le skipper.
-- 🧪 v1.26 : supprimer n'efface plus. L'idée va dans « Écartés (N) », une liste repliée en bas des Idées, sans votes. Elle quitte la carte, les listes et les compteurs. « Remettre » (auteur ou skipper) la rend avec sa photo, sa note et ses votes. Si elle était au programme, l'escale y reste. Les visiteurs ne voient pas cette liste.
-- 🧪 v1.26 : « Chercher des idées », « Où : un point sur la carte » : toucher la carte montre les lieux à moins de 5 MN (restos, bars, plages, lieux de Wikipédia), du plus près au plus loin, avec leur distance, en liste et en repères numérotés. « Proposer » prépare l'idée. Sources libres : ni notes ni avis du public. Il faut du réseau ; sans réseau, un message le dit et le point reste et les lieux déjà trouvés aussi. Rien n'est enregistré.
-- 🧪 v1.27.1 : la distance est écrite aussi sous les repères de la carte (quand ils sont trop serrés, seule la plus proche s'affiche : zoomer). Les genres (restos, plages…) trient les lieux autour du point sans le perdre.
-- 🧪 v1.27.1 : après avoir posé le point, on reste sur la carte ; l'épingle rouge se déplace en la faisant glisser, les distances suivent et la recherche repart. La liste s'ouvre par le bandeau « Liste ».
-- 🧪 v1.27.1 : chaque résultat de recherche a une photo libre avec son crédit et un court descriptif (Wikipédia, champs d'OpenStreetMap). Sans photo du lieu, une photo prise à moins de 150 m est montrée et signalée « prise à proximité ». Quand il n'y a rien, c'est écrit. Le nombre d'avis Google n'est pas affiché (clé payante).
-- 🧪 v1.27.2 : l'épingle se pose aussi depuis la carte : bouton 🔎 à côté de « Légende », ou doigt tenu une demi-seconde. Pas pour les visiteurs.
-- 🧪 v1.27.2 : genres en plus (glaces, courses, boulangerie, pharmacie, distributeur, carburant) et champ « Autre genre » (plongée, crêpes…), sur tout le parcours, autour d'une escale ou de l'épingle. Les mots français courants sont compris ; les autres sont cherchés tels quels.
-- 🧪 v1.27.2 : sans photo à moins de 150 m, une photo prise jusqu'à 4 km est montrée, signalée « vue du coin, pas ce lieu » ; certains coins n'en ont aucune. Les restos n'ont presque jamais leur propre photo libre. Le site du lieu est proposé quand OpenStreetMap le connaît.
+- ✅ v1.26 : supprimer n'efface plus. L'idée va dans « Écartés (N) », une liste repliée en bas des Idées, sans votes. Elle quitte la carte, les listes et les compteurs. « Remettre » (auteur ou skipper) la rend avec sa photo, sa note et ses votes. Si elle était au programme, l'escale y reste. Les visiteurs ne voient pas cette liste.
+- ✅ v1.26 : « Chercher des idées », « Où : un point sur la carte » : toucher la carte montre les lieux à moins de 5 MN (restos, bars, plages, lieux de Wikipédia), du plus près au plus loin, avec leur distance, en liste et en repères numérotés. « Proposer » prépare l'idée. Sources libres : ni notes ni avis du public. Il faut du réseau ; sans réseau, un message le dit et le point reste et les lieux déjà trouvés aussi. Rien n'est enregistré.
+- ✅ v1.27.1 : la distance est écrite aussi sous les repères de la carte (quand ils sont trop serrés, seule la plus proche s'affiche : zoomer). Les genres (restos, plages…) trient les lieux autour du point sans le perdre.
+- ✅ v1.27.1 : après avoir posé le point, on reste sur la carte ; l'épingle rouge se déplace en la faisant glisser, les distances suivent et la recherche repart. La liste s'ouvre par le bandeau « Liste ».
+- ✅ v1.27.1 : chaque résultat de recherche a une photo libre avec son crédit et un court descriptif (Wikipédia, champs d'OpenStreetMap). Sans photo du lieu, une photo prise à moins de 150 m est montrée et signalée « prise à proximité ». Quand il n'y a rien, c'est écrit. Le nombre d'avis Google n'est pas affiché (clé payante).
+- ✅ v1.27.2 : l'épingle se pose aussi depuis la carte : bouton 🔎 à côté de « Légende », ou doigt tenu une demi-seconde. Pas pour les visiteurs.
+- ✅ v1.27.2 : genres en plus (glaces, courses, boulangerie, pharmacie, distributeur, carburant) et champ « Autre genre » (plongée, crêpes…), sur tout le parcours, autour d'une escale ou de l'épingle. Les mots français courants sont compris ; les autres sont cherchés tels quels.
+- ✅ v1.27.2 : sans photo à moins de 150 m, une photo prise jusqu'à 4 km est montrée, signalée « vue du coin, pas ce lieu » ; certains coins n'en ont aucune. Les restos n'ont presque jamais leur propre photo libre. Le site du lieu est proposé quand OpenStreetMap le connaît.
 - Le skipper peut ajouter une idée au programme. Elle reste dans la liste, marquée « au programme ✓ ».
 
 ## Votes
@@ -204,9 +212,9 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - La liste de l'équipage, le prénom de ce téléphone (modifiable), le partage du lien d'invitation, l'installation de l'appli, le journal technique.
 - Une pastille indique si les données sont synchronisées.
-- 🧪 v1.21 : l'espace a 4 onglets qui tiennent sur un petit téléphone : Idées (idées, votes), Listes (qui apporte quoi), Groupe (équipage, résas et infos) et Jeu (Brevet du mousse, v1.24). Les rubriques sont sur une seconde ligne ; les compteurs d'un onglet additionnent les leurs.
+- ✅ v1.21 : l'espace a 4 onglets qui tiennent sur un petit téléphone : Idées (idées, votes), Listes (qui apporte quoi), Groupe (équipage, résas et infos) et Jeu (Brevet du mousse, v1.24). Les rubriques sont sur une seconde ligne ; les compteurs d'un onglet additionnent les leurs.
 - L'ordre des onglets et des rubriques change selon la période : les idées d'abord en préparation, les résas juste avant, pendant et après.
-- 🧪 v1.24 (24/12) : la caisse de bord et la liste de courses sont retirées (Tricount et Listonic le font mieux). Ce qui avait été saisi reste dans la base et dans les sauvegardes, mais ne s'affiche plus. L'appli retient la rubrique quittée.
+- ✅ v1.24 (24/12) : la caisse de bord et la liste de courses sont retirées (Tricount et Listonic le font mieux). Ce qui avait été saisi reste dans la base et dans les sauvegardes, mais ne s'affiche plus. L'appli retient la rubrique quittée.
 
 ## Annonces
 
@@ -224,7 +232,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Mode skipper
 
-✅ · connexion Google 🧪 (ticket #8)
+✅ · connexion Google ✅ (ticket #8)
 
 **À quoi ça sert** : tenir le programme à jour pour tout le monde.
 
@@ -236,7 +244,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Comment on le devient**
 - ✅ Par un lien skipper, à garder pour soi.
-- 🧪 Par un compte Google, enregistré une seule fois. Une confirmation s'affiche avant, car c'est définitif. Il remplace alors le lien skipper.
+- ✅ Par un compte Google, enregistré une seule fois. Une confirmation s'affiche avant, car c'est définitif. Il remplace alors le lien skipper.
 
 ## Mode visiteur
 
@@ -283,13 +291,13 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ Depuis le 24/12 (ticket #74), la base n'accepte d'ajouts que dans les voyages déclarés par le skipper. Pour l'équipage, rien ne change. Un voyage d'essai non déclaré refuse tout ajout (depuis la v1.27 un message dit pourquoi) ; un ajout fait hors ligne y est refusé au retour du réseau, donc perdu, et la connexion Google n'y rend pas skipper.
 - Page « Règles de la base » pour le skipper, mise en ligne seulement le temps de publier des règles (nouveau voyage, règle modifiée) : elle liste les voyages connus de son téléphone, il coche ceux à garder et copie le texte à coller dans Firebase. Un voyage inconnu du téléphone s'ajoute en collant son lien d'invitation (liens visiteur, démo ou d'un autre site refusés). Une clé de moins de 10 caractères est décochée. Copie bloquée sans voyage de la vraie appli ; aucune clé affichée ni envoyée. Un second bouton copie les règles d'avant.
 
-- 🧪 v1.27 : sur un voyage d'essai non déclaré, un message dit que rien ne s'enregistre et conseille d'ouvrir l'invitation de la recette ; la connexion Google ne dit plus « ce compte n'est pas le skipper ».
+- ✅ v1.27 : sur un voyage d'essai non déclaré, un message dit que rien ne s'enregistre et conseille d'ouvrir l'invitation de la recette ; la connexion Google ne dit plus « ce compte n'est pas le skipper ».
 
 **Données d'essai** (🧪, 23/12/2026, recette seulement, jamais dans la vraie appli). Dans Équipage, « Remplir » ajoute 8 faux équipiers marqués « (essai) », des idées et escales proposées, votes, listes, résas, annonces, carnet avec photos et, si elle est vide, la fiche du bateau. « Retirer » efface ces seules données : ce qui a été saisi à la main reste, et une escale fictive retenue au programme en sort. Sans le rôle skipper, pas d'annonces ni de carnet publié.
 
-## Ajouts en recette (1.18)
+## Ajouts de la 1.18
 
-🧪 En recette, pas encore chez l'équipage.
+✅ Dans l'appli de l'équipage depuis le 24/12/2026.
 
 ### Ma position (ticket #19)
 - Bouton 📍 sur la carte : un point et la distance à vol d'oiseau jusqu'à l'escale.
@@ -310,48 +318,50 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - La fiche indique le côté exposé quand une source le dit, et alerte à moins de 7 jours si le vent prévu la nuit en vient.
 
 ### Carnet de bord (ticket #24)
-- 🧪 v1.24 : le carnet est dans Infos, sous « À bord » (rubrique « Carnet »), et non plus dans « Préparer ensemble ». Mêmes droits. Le skipper y voit le nombre de propositions à relire. Il demande l'invitation ; les visiteurs n'ont pas la rubrique.
+- ✅ v1.24 : le carnet est dans Infos, sous « À bord » (rubrique « Carnet »), et non plus dans « Préparer ensemble ». Mêmes droits. Le skipper y voit le nombre de propositions à relire. Il demande l'invitation ; les visiteurs n'ont pas la rubrique.
 - Chaque équipier propose une photo ou un mot pour un jour. Seul le skipper publie (les règles Firebase le font respecter).
-- 🧪 v1.21 : le carnet publié est le même pour l'équipage et le skipper, jour après jour ; seuls les boutons de gestion sont réservés au skipper. Les visiteurs n'y ont pas accès.
-- 🧪 Le formulaire se déplie avec « Écrire » (skipper) ou « Proposer » (équipier). Après l'envoi, l'écran va sur l'ajout.
-- 🧪 Toucher un souvenir l'ouvre en grand, avec des flèches pour feuilleter.
-- 🧪 Publier une proposition se fait en une seule écriture : si le serveur refuse, la proposition reste.
-- 🧪 v1.23, « Modifier » : jour, mot et photo (ou « Retirer la photo »). Le skipper modifie tout ; un équipier seulement sa proposition tant qu'elle n'est pas publiée (limite posée par l'écran, comme pour les idées ; le carnet publié, lui, est verrouillé par les règles Firebase).
-- 🧪 L'auteur et l'ordre dans la journée ne changent pas. Sans mot ni photo, l'enregistrement est refusé. Une photo remplacée ou retirée n'est pas récupérable.
-- 🧪 Seuls les champs changés sont envoyés : si deux personnes corrigent le même champ, la dernière l'emporte. Hors ligne, la correction s'affiche tout de suite et part au retour du réseau.
-- 🧪 Proposition publiée ou retirée pendant qu'on la corrige : un message, et la saisie reste à l'écran. Si la correction a été faite hors ligne, elle peut être perdue (jusqu'à la v1.25).
-- 🧪 v1.27 : une correction faite hors ligne est gardée sur le téléphone ; si la proposition a été publiée ou retirée sans elle, le texte revient dans le formulaire avec un message.
-- 🧪 v1.27 : « Publier » relit la proposition sur le serveur au moment de publier, et garde donc la dernière correction reçue par la base. Il faut du réseau ; sinon un message le dit et la proposition reste en attente.
+- ✅ v1.21 : le carnet publié est le même pour l'équipage et le skipper, jour après jour ; seuls les boutons de gestion sont réservés au skipper. Les visiteurs n'y ont pas accès.
+- ✅ Le formulaire se déplie avec « Écrire » (skipper) ou « Proposer » (équipier). Après l'envoi, l'écran va sur l'ajout.
+- ✅ Toucher un souvenir l'ouvre en grand, avec des flèches pour feuilleter.
+- ✅ Publier une proposition se fait en une seule écriture : si le serveur refuse, la proposition reste.
+- ✅ v1.23, « Modifier » : jour, mot et photo (ou « Retirer la photo »). Le skipper modifie tout ; un équipier seulement sa proposition tant qu'elle n'est pas publiée (limite posée par l'écran, comme pour les idées ; le carnet publié, lui, est verrouillé par les règles Firebase).
+- ✅ L'auteur et l'ordre dans la journée ne changent pas. Sans mot ni photo, l'enregistrement est refusé. Une photo remplacée ou retirée n'est pas récupérable.
+- ✅ Seuls les champs changés sont envoyés : si deux personnes corrigent le même champ, la dernière l'emporte. Hors ligne, la correction s'affiche tout de suite et part au retour du réseau.
+- ✅ Proposition publiée ou retirée pendant qu'on la corrige : un message, et la saisie reste à l'écran. Si la correction a été faite hors ligne, elle peut être perdue (jusqu'à la v1.25).
+- ✅ v1.27 : une correction faite hors ligne est gardée sur le téléphone ; si la proposition a été publiée ou retirée sans elle, le texte revient dans le formulaire avec un message.
+- ✅ v1.27 : « Publier » relit la proposition sur le serveur au moment de publier, et garde donc la dernière correction reçue par la base. Il faut du réseau ; sinon un message le dit et la proposition reste en attente.
 
 ### Photos (carnet et idées)
-🧪 v1.21
+✅ v1.21
 - La photo est réduite à 900 px sur le téléphone avant l'envoi.
 - Le format HEIF (certains téléphones) est lu grâce à un décodeur libre (libheif, licence LGPL) servi avec l'appli, chargé seulement dans ce cas et disponible hors ligne.
 - Pendant la préparation, le bouton d'envoi est bloqué. Si la photo est illisible, un message reste affiché et il faut en choisir une autre ou dire « Continuer sans photo ».
 
 ## Sécurité à bord et VHF (1.22, ticket #25)
 
-🧪 En recette, pas encore chez l'équipage.
+✅ Dans l'appli de l'équipage depuis le 24/12/2026.
 
 **Qui** : tout le monde lit ; le skipper remplit la fiche du bateau.
 
 - Infos, onglet « Sécurité », rubrique « Sécurité & VHF », utilisable sans réseau. Quatre parties : réflexes, règles, VHF, notre bateau.
-- 🧪 v1.23.2 : Infos a trois onglets : Départ (trajet, le bateau, mon sac, budget), À bord (météo, mouillages et ports avec les spots vérifiés, eau et courses, et le carnet depuis la v1.24), Sécurité (urgences, ouvertes en premier, puis que faire et VHF). La première ouverture montre le trajet avant le départ et la météo pendant la croisière.
-- 🧪 v1.23 : le nom du bateau saisi dans la fiche remplace le nom d'origine sur l'accueil et la page Le bateau, et reste après réouverture. Les visiteurs voient le nom d'origine.
+- ✅ v1.23.2 : Infos a trois onglets : Départ (trajet, le bateau, mon sac, budget), À bord (météo, mouillages et ports avec les spots vérifiés, eau et courses, et le carnet depuis la v1.24), Sécurité (urgences, ouvertes en premier, puis que faire et VHF). La première ouverture montre le trajet avant le départ et la météo pendant la croisière.
+- ✅ v1.23 : le nom du bateau saisi dans la fiche remplace le nom d'origine sur l'accueil et la page Le bateau, et reste après réouverture. Les visiteurs voient le nom d'origine.
 - Les fiches d'urgence sont la première rubrique, sans passer par le jeu. Le briefing du skipper et la documentation du bateau passent avant.
 - Exemples à lire : appel au port, MAYDAY, PAN PAN, SÉCURITÉ, en anglais avec la traduction. Les situations sont inventées.
 - La fiche du bateau (nom, indicatif, MMSI, personnes à bord, place du matériel) remplit les exemples. Ce qui manque s'affiche « à relever ».
 - Les visiteurs ne voient pas la fiche du bateau.
-- « Brevet du mousse » : trois épreuves, badges d'abord gardés sur le seul téléphone. 🧪 v1.23 : il est dans « Préparer ensemble », Groupe, Équipage. 🧪 v1.24 : il a son propre onglet « Jeu » dans « Préparer ensemble ». Les visiteurs n'y ont donc plus accès.
-- 🧪 v1.25 : six rubriques en plus des trois épreuves (mots du bord, manœuvres, nœuds, rôles à la manœuvre, vent et allures, systèmes du bord). Chacune se lit, puis ses questions donnent un badge : neuf badges en tout.
-- 🧪 v1.25 : les badges sont vus par tout l'équipage, à côté du prénom (Groupe, Équipage), dans l'ordre alphabétique. Les visiteurs ne les voient pas. Ils suivent la personne : un téléphone prêté ne donne pas ses badges à un autre prénom. Comme pour les votes, rien n'empêche un équipier de modifier la fiche d'un autre.
-- 🧪 v1.28 : le compteur « L'équipage a X badges sur Y » (v1.27) est remplacé par le grand quiz, ci-dessous. Treize badges en tout.
+- « Brevet du mousse » : trois épreuves, badges d'abord gardés sur le seul téléphone. ✅ v1.23 : il est dans « Préparer ensemble », Groupe, Équipage. ✅ v1.24 : il a son propre onglet « Jeu » dans « Préparer ensemble ». Les visiteurs n'y ont donc plus accès.
+- ✅ v1.25 : six rubriques en plus des trois épreuves (mots du bord, manœuvres, nœuds, rôles à la manœuvre, vent et allures, systèmes du bord). Chacune se lit, puis ses questions donnent un badge : neuf badges en tout.
+- ✅ v1.25 : les badges sont vus par tout l'équipage, à côté du prénom (Groupe, Équipage), dans l'ordre alphabétique. Les visiteurs ne les voient pas. Ils suivent la personne : un téléphone prêté ne donne pas ses badges à un autre prénom. Comme pour les votes, rien n'empêche un équipier de modifier la fiche d'un autre.
+- ✅ v1.28 : le compteur « L'équipage a X badges sur Y » (v1.27) est remplacé par le grand quiz, ci-dessous. Treize badges en tout, dix-neuf depuis la v1.29.
 
 ### Le grand quiz
 
-🧪 v1.28, en recette. Podium et chrono décidés le 24/12/2026 (avant : ni rang, ni chrono).
+✅ v1.28 et v1.29. Podium et chrono décidés le 24/12/2026 (avant : ni rang, ni chrono).
 
-- Onze séries, toutes ouvertes jusqu'au jour du départ : quatre sur le mouillage (la chaîne, poser l'ancre, relever l'ancre, l'orin et les pièges ; vingt questions **pas encore relues par le skipper**), les six rubriques et le quiz du bord. « Dans le bon ordre » et « Alphabet radio » restent à part, sans points.
+- Dix-sept séries, 84 questions, toutes ouvertes jusqu'au jour du départ : quatre sur le mouillage (la chaîne, poser l'ancre, relever l'ancre, l'orin et les pièges), six sur les gestes du bord (v1.29 : quai à la grecque, annexe, baignade et petites bêtes, winchs, voiles, lire le vent), les six rubriques et le quiz du bord. Les cinquante questions des dix premières ne sont **pas encore relues par le skipper**.
+- ✅ v1.29 : les séries sont rangées en quatre familles repliées (mouillage et quai, voiles et vent, à l'eau, la vie à bord). Chacune dit combien de séries il reste à jouer : celles où il reste des points à gagner, ou un badge si les points ne comptent pas. La première où il reste à jouer est ouverte. À la fin d'une série, « Série suivante » mène à la prochaine.
+- « Dans le bon ordre » et « Alphabet radio » restent à part, sans points.
 - Trois réponses par question, mélangées. Après avoir répondu : la bonne réponse, pourquoi, et combien d'équipiers ont choisi chacune, jamais qui. Rien n'est montré avant.
 - **Points** : premier essai seulement. 100 par bonne réponse, plus 50 au maximum selon la rapidité, sur 20 secondes. Le temps écoulé, on peut encore répondre pour 100 points. Quitter la question ne relance pas le chrono (sauf sur un autre téléphone).
 - **Badge** : une erreur au plus dans la série, sans limite de temps ni d'essais. Les badges déjà gagnés restent.
@@ -365,12 +375,12 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ### Le reste de la sécurité
 
-- 🧪 v1.27 : « Alphabet radio » propose trois mots de même initiale ; le quiz du bord a une question de plus (la vanne des eaux noires).
+- ✅ v1.27 : « Alphabet radio » propose trois mots de même initiale ; le quiz du bord a une question de plus (la vanne des eaux noires).
 - À vérifier à la base : certificat radio exigé en Grèce, canaux des ports, matériel.
 
 ## Escales proposées et votes (1.20, ticket #28)
 
-🧪 En recette, pas encore chez l'équipage.
+✅ Dans l'appli de l'équipage depuis le 24/12/2026.
 
 **Qui** : l'équipage propose et vote, le skipper décide. Les votes conseillent : rien ne change tout seul.
 
@@ -396,11 +406,11 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ### Enlever une escale
 - Le skipper « Retire du programme » : l'escale quitte les journées et la carte. Rien n'est effacé.
-- Elle est listée dans « Idées », « Escales écartées », avec « Remettre ». 🧪 v1.23.1 : une escale d'origine retrouve sa place dans la journée.
-- 🧪 v1.26 : retirer la nuit rétablit celle qu'elle remplaçait. Remettre ensuite la nuit retirée reprend sa place, et l'autre redevient une pause bain.
-- 🧪 v1.26 : les escales retirées et les spots supprimés sont dans « Écartés », avec « Remettre » pour le skipper seul. Un spot né d'une proposition n'y est pas : la proposition redevient à retenir.
-- 🧪 v1.26 : « Revenir au programme d'origine » redonne sa nuit à la journée ; les escales retenues ce jour-là redeviennent des propositions.
-- 🧪 v1.26 : dans une journée vidée, la nuit remise en premier reste une nuit.
+- Elle est listée dans « Idées », « Escales écartées », avec « Remettre ». ✅ v1.23.1 : une escale d'origine retrouve sa place dans la journée.
+- ✅ v1.26 : retirer la nuit rétablit celle qu'elle remplaçait. Remettre ensuite la nuit retirée reprend sa place, et l'autre redevient une pause bain.
+- ✅ v1.26 : les escales retirées et les spots supprimés sont dans « Écartés », avec « Remettre » pour le skipper seul. Un spot né d'une proposition n'y est pas : la proposition redevient à retenir.
+- ✅ v1.26 : « Revenir au programme d'origine » redonne sa nuit à la journée ; les escales retenues ce jour-là redeviennent des propositions.
+- ✅ v1.26 : dans une journée vidée, la nuit remise en premier reste une nuit.
 - La base ne peut pas être retirée. Les options longues de jeudi et vendredi ne se modifient pas.
 
 ### Trajets et alertes
@@ -408,4 +418,4 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Chaque journée repart de l'endroit où l'on a dormi la veille.
 - Alertes sur la journée : plus de 25 MN, départ tard le premier samedi, retour à la base tardif le vendredi, pas de nuit au mouillage.
 - « Horaires à revoir » : les escales d'une journée ont changé, pas ses horaires. Le skipper les corrige avec « Modifier la journée ».
-- « Supprimer ce spot » sur une escale retenue (1.20.5) : la proposition redevient à retenir, et la nuit qu'elle avait changée en pause bain redevient la nuit, même si l'escale avait d'abord été retirée. 🧪 v1.23.1 : l'escale retenue note la nuit qu'elle remplace, qui redevient la nuit même si le skipper l'avait créée ou si la journée a changé. Elle revient aussi si elle était « sortie de la journée ». Pour une escale retenue avant, seule une nuit d'origine est rétablie. Une journée ne garde qu'une nuit.
+- « Supprimer ce spot » sur une escale retenue (1.20.5) : la proposition redevient à retenir, et la nuit qu'elle avait changée en pause bain redevient la nuit, même si l'escale avait d'abord été retirée. ✅ v1.23.1 : l'escale retenue note la nuit qu'elle remplace, qui redevient la nuit même si le skipper l'avait créée ou si la journée a changé. Elle revient aussi si elle était « sortie de la journée ». Pour une escale retenue avant, seule une nuit d'origine est rétablie. Une journée ne garde qu'une nuit.

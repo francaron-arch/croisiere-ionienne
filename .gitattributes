@@ -1,0 +1,4 @@
+# Fichiers fabriqués par build_repo.py : masqués dans les différences (leurs sources sont dans _source/).
+index.html -diff linguist-generated
+fb.js -diff linguist-generated
+sw.js -diff linguist-generated

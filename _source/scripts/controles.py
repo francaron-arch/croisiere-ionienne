@@ -43,7 +43,7 @@ chemin = os.path.join(ICI, 'controles-autorises.txt')
 if os.path.exists(chemin): textes.append(open(chemin, encoding='utf-8').read())
 for t in textes:
     for l in t.splitlines():
-        m = re.match(r'\s*(secret|dependance|test-retire|sans-test)\s+(\S+)\s*:\s*(\S.*)', l)
+        m = re.match(r'\s*(secret|dependance|test-retire|sans-test|contenu)\s+(\S+)\s*:\s*(\S.*)', l)
         if m: permis[(m[1], m[2])] = m[3]   # une ligne sans raison ne compte pas
 err = []
 def refuser(genre, cle, texte):
@@ -115,10 +115,12 @@ def colle(t):
 
 def dependances():
     D = {}
-    if 'package.json' in F:
-        j = json.loads(lire('HEAD', 'package.json'))
-        for k in ('dependencies', 'devDependencies', 'optionalDependencies'):
-            for n in j.get(k, {}): D['npm:' + n] = 'package.json'
+    # les outils de fb.js sont installés à la mise en production : contrôlés comme le reste
+    for pj in ('package.json', '_source/outils-fb/package.json'):
+        if pj in F:
+            j = json.loads(lire('HEAD', pj))
+            for k in ('dependencies', 'devDependencies', 'optionalDependencies'):
+                for n in j.get(k, {}): D['npm:' + n] = pj
     for f in F:
         if f.startswith('.github/workflows/'):
             t = lire('HEAD', f)
@@ -140,7 +142,7 @@ def dependances():
         if f == '_source/fb-entry.js':
             for n in re.findall(r'(?:from|import)\s*\(?\s*["\']([^"\'./][^"\']*)["\']', lire('HEAD', f)):
                 D['npm:' + '/'.join(n.split('/')[:2 if n[0] == '@' else 1])] = f
-        if f in ('_source/ext.js', '_source/core.js', '_source/securite.js', '_source/brevet.js', '_source/sw.js', '_source/fb-entry.js', 'config.js'):
+        if f in ('_source/ext.js', '_source/core.js', '_source/securite.js', '_source/brevet.js', '_source/sw.js', '_source/fb-entry.js', 'config.js') or f.startswith(('_source/ext/', '_source/donnees/')):
             # seule exception : l'adresse de l'émulateur Firebase des tests, jamais jointe en vrai
             t = colle(lire('HEAD', f)).replace('"http://"+emu.host', '')
             # ajouter « https:// » devant un lien saisi par l'utilisateur n'appelle aucun service
@@ -151,7 +153,7 @@ def dependances():
             t = re.sub(variable, '', t)
             for h in re.findall(r'(?:https?|wss?)://([A-Za-z0-9.-]+\.[a-z]{2,})', t): D['service:' + h] = f
             if re.search(r'\b(?:https?|wss?):(?://)?(?:["\'`]\s*\+|\$\{)', t): D['service:adresse-construite'] = f
-        if f == '_source/app.html':
+        if f in ('_source/app.html', '_source/app.css', '_source/ext.css') or f.startswith('_source/app/'):
             t = colle(lire('HEAD', f))
             for h in re.findall(r'(?:\bfetch\s*\(|\.src\s*=|\.open\s*\(\s*["\'][A-Z]+["\']\s*,|sendBeacon\s*\(|WebSocket\s*\(|EventSource\s*\(|<(?:img|iframe|video|audio|source)\b[^>]*?\bsrc=|url\()\s*["\'`]?(?:https?:|wss?:)?//([A-Za-z0-9.-]+\.[a-z]{2,})', t): D['service:' + h] = f
             if re.search(r'\bfetch\s*\(\s*["\'`]\b(?:https?|wss?):(?://)?(?:["\'`]\s*\+|\$\{)', t): D['service:adresse-construite'] = f
@@ -165,6 +167,7 @@ for nom, ou in sorted(dependances().items()):
 def tests(ref):   # compte chaque identifiant : deux tests peuvent porter le même, en retirer un doit se voir
     ids = re.findall(r"^T\(['\"]([A-Z]\d+)['\"]", lire(ref, '_source/tests/e2e.js'), re.M)
     ids += re.findall(r"^test\(['\"](U\d+) ", lire(ref, '_source/tests/unit.js'), re.M)
+    ids += re.findall(r"^  \['(F\d+)',", lire(ref, '_source/tests/emu-e2e.js'), re.M)
     return collections.Counter(ids)
 suivis = lambda ref: {f for f in fichiers(ref) if re.match(r'_source/tests/.*\.(js|mjs|py)$', f)}
 for f in sorted(suivis(A.base) - set(F)): refuser('test-retire', f, f'Fichier de tests retiré : {f}.')
@@ -172,11 +175,12 @@ for i in sorted(tests(A.base) - tests('HEAD')): refuser('test-retire', i, f'Test
 def verifs_par_test(ref):
     """Nombre de vérifications de chaque test : un test gardé mais vidé ne vérifie plus rien."""
     d = collections.Counter()
-    for f in ('_source/tests/e2e.js', '_source/tests/unit.js'):
+    for f in ('_source/tests/e2e.js', '_source/tests/unit.js', '_source/tests/emu-e2e.js'):
         texte = re.sub(r'(?m)^\s*//.*$', '', re.sub(r'/\*[\s\S]*?\*/', '', lire(ref, f)))
-        for bloc in re.split(r'(?m)^(?=(?:T|test)\()', texte)[1:]:
-            m = re.match(r'(?:T\([\'"]([A-Z]\d+)[\'"]|test\([\'"](U\d+) )', bloc)
-            if m: d[m[1] or m[2]] += len(re.findall(r'\b(?:ok|assert(?:\.\w+)?|noOverflow)\(', re.split(r'(?m)^\}\);', bloc)[0]))
+        for bloc in re.split(r'(?m)^(?=(?:T|test)\(|  \[\'F\d)', texte)[1:]:
+            m = re.match(r'(?:T\([\'"]([A-Z]\d+)[\'"]|test\([\'"](U\d+) |  \[\'(F\d+)\')', bloc)
+            # une attente « until » vérifie aussi ; un parcours émulateur finit à « }], »
+            if m: d[m[1] or m[2] or m[3]] += len(re.findall(r'\b(?:ok|assert(?:\.\w+)?|noOverflow|until)\(', re.split(r'(?m)^\}\);|^  \}\],', bloc)[0]))
     return d
 apres_v = verifs_par_test('HEAD')
 for i, n in sorted(verifs_par_test(A.base).items()):
@@ -188,7 +192,7 @@ for f in sorted(suivis('HEAD')):
 # ---------- 4. correctif sans test ----------
 ver = lambda ref: tuple(int(x) for x in lire(ref, '_source/VERSION').strip().split('.'))
 avant, apres = ver(A.base), ver('HEAD')
-APPLI = re.compile(r'_source/(?:app\.html|sw\.js|securite\.js|brevet\.js|(?:core|ext|fb-entry)\.(?:js|css)|data/.*)$')
+APPLI = re.compile(r'_source/(?:app\.html|sw\.js|securite\.js|brevet\.js|(?:core|ext|fb-entry|app)\.(?:js|css)|(?:data|donnees|ext|app)/.*)$')
 change = any(APPLI.match(f) for f in git('diff', '--name-only', A.base, 'HEAD').split())
 # correctif = le dernier chiffre monte, ou le code de l'appli change sans que la version monte (oubli)
 if apres[:2] == avant[:2] and (apres[2] > avant[2] or (apres == avant and change)):
@@ -197,5 +201,23 @@ if apres[:2] == avant[:2] and (apres[2] > avant[2] or (apres == avant and change
     if not (tests('HEAD') - tests(A.base)) and verifs('HEAD') <= verifs(A.base):
         v = '.'.join(map(str, apres))
         refuser('sans-test', v, f'Correctif (version {v}) sans test ajouté (ni nouveau test, ni nouvelle vérification).')
+
+# ---------- 5. contenu du voyage écrit dans le code (#27) ----------
+# Une date ou un nom d'escale de plus dans le code est refusé : sa place est dans _source/donnees/.
+# On compte sur tout le code à la fois : déplacer une ligne d'un fichier à l'autre ne change rien.
+CODE = re.compile(r'_source/(?:app\.html|core\.js|ext\.js|(?:app|ext)/.*)$')
+def code(ref):   # sans les commentaires : ils peuvent citer une escale
+    T = '\n'.join(lire(ref, f) for f in fichiers(ref) if CODE.match(f))
+    return re.sub(r'(?<![\w"\'=])/\*(?s:.*?)\*/|<!--(?s:.*?)-->|(?m:^[ \t]*//[^\n]*)', '', T)
+MOIS = 'janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre'
+DATE = re.compile(rf'\b20[2-9]\d(?:-\d\d-\d\d)?\b|\b\d{{1,2}}(?:er)? (?:{MOIS})\b')
+noms = {n for f in F if f.startswith('_source/donnees/') for n in re.findall(r'\bshort:"([^"]{4,})"', lire('HEAD', f))}
+ici, base = code('HEAD'), code(A.base)
+trop = collections.Counter(DATE.findall(ici)) - collections.Counter(DATE.findall(base))
+for n in noms:
+    compte = lambda t: len(re.findall(rf'(?<!\w){re.escape(n)}(?!\w)', t))
+    if compte(ici) > compte(base): trop[n] = compte(ici) - compte(base)
+for terme in sorted(trop):
+    refuser('contenu', terme.replace(' ', '_'), f'Contenu du voyage ajouté dans le code : « {terme} ». Il va dans _source/donnees/.')
 
 conclure()

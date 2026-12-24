@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,quizBoard,quizVotes,quizHard,mergeDeep,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,mergeDeep,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -473,14 +473,46 @@ test('U63 mode démo : fusion comme Firestore, les objets se complètent, le res
   assert.deepEqual(plain(C.mergeDeep({ a: { x: 1 }, l: [1, 2], n: 1 }, { a: { y: 2 }, l: [3], n: null })), { a: { x: 1, y: 2 }, l: [3], n: null });
   assert.deepEqual(plain(C.mergeDeep(undefined, { a: { y: 2 } })), { a: { y: 2 } });
 });
-test('U64 séries du mouillage : quatre séries de cinq questions complètes, identifiants uniques, ni HTML ni tableaux imbriqués', () => {
+test('U65 série suivante : la prochaine qui convient, en repartant du début, jamais la même', () => {
+  const L = ['a', 'b', 'c', 'd'], n = (id, ...ok) => C.nextOf(L, id, x => ok.includes(x));
+  assert.equal(n('a', 'c', 'd'), 'c'); assert.equal(n('c', 'a', 'b'), 'a'); assert.equal(n('d', 'b'), 'b');
+  assert.equal(n('b', 'b'), undefined); assert.equal(n('b'), undefined); assert.equal(n('zz', 'a'), 'a');
+});
+test('U64 séries du mouillage et des gestes : séries de cinq questions complètes, identifiants uniques, ni HTML ni tableaux imbriqués', () => {
   const box = {}; vm.createContext(box);
-  vm.runInContext(['securite.js', 'brevet.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join(';') + ';globalThis.M=QUIZ_MOUILLAGE;globalThis.R=BREV_RUBRIQUES;globalThis.S=SEC_QUIZ', box);
-  const M = plain(box.M); assert.equal(M.length, 4);
+  vm.runInContext(['securite.js', 'brevet.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join(';') + ';globalThis.M=[...QUIZ_MOUILLAGE,...QUIZ_GESTES];globalThis.F=QUIZ_FAMILLES;globalThis.R=BREV_RUBRIQUES;globalThis.S=SEC_QUIZ', box);
+  const M = plain(box.M); assert.equal(M.length, 10);
   for (const r of M) { assert.ok(r.nom && r.icone && r.intro && r.quiz.length === 5 && !r.id.includes('_'), r.id);
     for (const q of r.quiz) assert.ok(q.q && q.pourquoi && new Set([q.bon, q.faux1, q.faux2]).size === 3, q.id); }
   assert.ok(M.find(r => r.id === 'relever').fiches[0].etapes.length === 6);
   assert.ok(!C.fsProblem({ M }) && !/<[a-z\/]/i.test(JSON.stringify(M)));
   const keys = [...M, ...plain(box.R), { id: 'quiz', quiz: plain(box.S) }].flatMap(r => r.quiz.map(q => r.id + '_' + q.id));
-  assert.equal(new Set(keys).size, keys.length); assert.ok(keys.every(C.okId)); assert.equal(keys.length, 54);
+  assert.equal(new Set(keys).size, keys.length); assert.ok(keys.every(C.okId)); assert.equal(keys.length, 84);
+  /* chaque série est rangée dans une famille, et une seule : sinon elle serait introuvable à l'écran */
+  const F = plain(box.F), rangees = F.flatMap(f => f.series), toutes = [...M, ...plain(box.R), { id: 'quiz' }].map(r => r.id);
+  assert.deepEqual([...rangees].sort(), [...toutes].sort()); assert.ok(F.every(f => f.id && f.nom && f.icone));
+  /* une fiche garde 30 badges au plus (cleanCrew) : les séries et les deux épreuves doivent y tenir */
+  assert.ok(toutes.length + 2 <= 30);
+});
+
+test('U68 aperçu : l’état est remis en place, même si le calcul échoue', () => {
+  let etat = 1;
+  assert.equal(C.sansTrace(() => (etat = 2, etat * 10), () => { etat = 1; }), 20); assert.equal(etat, 1);
+  assert.throws(() => C.sansTrace(() => { etat = 3; throw new Error('calcul'); }, () => { etat = 1; }), /calcul/); assert.equal(etat, 1);
+});
+test('U66 retours : ni clé ni chemin, longueurs bornées, message vide refusé', () => {
+  const d = C.retourDoc('pirate', '  voir #k=AbC-12 et trips/secret_9 et documents%2Ftrips%2Fsecret_8 ' + 'x'.repeat(2000), 'carte', 'v2', 'paul', 5);
+  assert.equal(d.kind, 'souci');
+  assert.ok(!/AbC|secret/.test(d.t) && d.t.length === 1000);
+  assert.equal(C.retourDoc('idee', '   ', '', '', '', 1), null);
+  assert.equal(C.retourDoc('idee', 'oui', undefined, undefined, undefined, 1).by, '');
+});
+test('U67 erreurs signalées : pas le réseau, une fois chacune, 5 par jour', () => {
+  for (const m of ['TypeError: Failed to fetch', 'Load failed', 'Missing or insufficient permissions.', 'Script error.', '', 'The network connection was lost.', 'Could not connect to the server.', 'auth/network-request-failed', 'error loading dynamically imported module', 'The user aborted a request.', 'Share canceled']) assert.equal(C.errUtile(m), false, m);
+  assert.equal(C.errUtile("Cannot read properties of undefined (reading 'a')"), true);
+  let e = C.errGate(null, 'boum ligne 12', 'j1');
+  assert.equal(C.errGate(e, 'boum ligne 99', 'j1'), null);
+  for (const m of ['b', 'c', 'd', 'e']) e = C.errGate(e, m, 'j1');
+  assert.equal(C.errGate(e, 'f', 'j1'), null);
+  assert.equal(C.errGate(e, 'f', 'j2').s.length, 1);
 });
