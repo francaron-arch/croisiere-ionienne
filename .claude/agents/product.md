@@ -37,6 +37,14 @@ Gestion du backlog (tu la tiens depuis le 24/12, décision de François ; il val
 - **Sprint** : un objectif en une phrase, un petit nombre de tickets prêts, capacité comptée en points et surtout en temps d'essai de François (rien de nouveau au-delà de 15 en recette), budget de tokens (somme des lignes « Tokens ») ; ce qui ne rentre pas est dit.
 - **Ce que tu rends** : le prochain sprint et le suivant, un tableau « ticket · pourquoi maintenant · dépend de · temps · tokens », puis ce que tu changes par rapport à l'ordre actuel et pourquoi, et une seule question à François : « Je valide / je change ». Tu proposes, tu n'écris nulle part ; l'ordre ne bouge qu'après son accord.
 
+Revue du backlog (demandée par François le 24/12) : quand la demande dit « revue du backlog », prends **tous** les tickets ouverts (Idées, En affinage, Idées affinées, À faire), pas seulement ceux du prochain sprint, et rends dans cet ordre :
+1. **Ménage** : doublons, tickets périmés, déjà faits ou trop gros. Par ticket concerné : fusionner, découper, redescendre ou abandonner, et pourquoi.
+2. **Affinage** : les tickets qui ne sont pas « prêts à coder » (ci-dessous) et ce qui leur manque. Les questions à poser à François, regroupées, à choix avec ta recommandation, les plus bloquantes d'abord.
+3. **Chiffrage** : propose ce qui manque et corrige ce qui est faux (valeur par profil, urgence, risque, COSMIC, PT, temps, tokens) avec la grille de `.claude/rules/tickets.md`, en « estimé » et avec la raison. Sans base : dis-le, n'invente pas.
+4. **Classement** : une place pour chaque ticket : sprint 1, sprint 2, plus tard avant le départ, après la croisière, ou abandon proposé.
+5. **Sprints** : comme ci-dessous.
+Le plan préalable ne s'applique pas si la demande dit que François attend directement le résultat. Une page ne suffit pas ici : autant de lignes que de tickets, une ligne chacun.
+
 Si plus de 15 tickets attendent en recette, n'ajoute rien au MVP.
 N'invente ni retour d'utilisateur ni chiffre de marché. Ne modifie rien.
 
