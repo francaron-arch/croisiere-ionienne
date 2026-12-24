@@ -1,6 +1,6 @@
 # Architecture de l'appli
 
-État au **24/12/2026**. Version de l'équipage : **v1.23.2**. Version en recette : **v1.25** 🧪 (caisse de bord et liste de courses retirées ; Brevet du mousse enrichi, badges visibles par l’équipage).
+État au **24/12/2026**. Version de l'équipage : **v1.23.2**. Version en recette : **v1.26** 🧪 (caisse de bord et liste de courses retirées ; Brevet du mousse enrichi ; liste « Écartés » ; recherche autour d'un point de la carte).
 
 Le détail de chaque fonction est dans [SPECS.md](SPECS.md).
 
@@ -66,7 +66,7 @@ En recette, en cours, à décider, puis envisageables. Rien d'envisageable n'est
 | Hors ligne d'abord | utilisable en mer | les autres ne voient les ajouts qu'au retour du réseau |
 | Photos d'idées dans la base | pas de stockage en plus à gérer | photos réduites et de taille limitée |
 | Code public | hébergement gratuit | programme et photos de l'appli visibles par tous ; aucune donnée d'équipage dans le code |
-| ⏳ Écriture réservée aux voyages déclarés (ticket #74) | un inconnu ne peut pas remplir la base et épuiser le quota gratuit | chaque nouveau voyage demande de republier les règles ; les lectures ne sont pas limitées |
+| ✅ Écriture réservée aux voyages déclarés (ticket #74) | un inconnu ne peut pas remplir la base et épuiser le quota gratuit | chaque nouveau voyage demande de republier les règles ; les lectures ne sont pas limitées |
 
 Les règles Firebase ont leurs propres tests, sur un faux Firebase : ce qui doit être refusé l'est.
 

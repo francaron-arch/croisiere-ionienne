@@ -58,7 +58,9 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
 function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(i=>({...i,t:String(i.t==null?"":i.t),cat:typeof i.cat==="string"?i.cat:"autre",
   near:okId(i.near)?i.near:"",url:okUrl(i.url)?i.url:"",img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
-  likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:PDAYS.includes(i.day)?i.day:"",by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null}))}
+  likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:PDAYS.includes(i.day)?i.day:"",by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}
+/* Une idée supprimée n'est pas effacée : elle porte « del » (date) et se range dans « Écartés ». */
+function splitIdeas(l){return{on:l.filter(i=>!i.del),out:l.filter(i=>i.del).sort((a,b)=>b.del-a.del)}}
 
 /* ---------- annonces du skipper ----------
    list : annonces triées de la plus récente à la plus ancienne. seen = {old, L} :
@@ -256,6 +258,21 @@ function restoreSeq(seq,id,orig,isNav,night,asNight){const i=orig.indexOf(id);if
   if(asNight){const last=s.reduce((m,x,k)=>isNav(x)?k:m,-1);at=Math.max(at,last+1)}
   else if(isNav(id)&&night&&s.includes(night))at=Math.min(at,s.indexOf(night));
   s.splice(at,0,id);return s}
+
+/* « Revenir au programme d'origine » pour une journée. orig : ordre d'origine ; cur : ordre actuel ;
+   others : ordres des autres journées ; fromIdea(x) : escale née d'une proposition.
+   drop : propositions retenues ce jour-là, qui redeviennent à retenir ; nights : nuits d'origine
+   passées en pause bain qu'il faut remettre en nuit, sinon la journée resterait sans mouillage. */
+function dayReset(orig,cur,others,fromIdea,typeOf,origType){
+  const drop=cur.filter(x=>!orig.includes(x)&&fromIdea(x)&&!others.some(q=>q.includes(x)));
+  const nights=orig.some(x=>typeOf(x)==="nuit"||typeOf(x)==="base")?[]:orig.filter(x=>origType(x)==="nuit"&&typeOf(x)==="bain").slice(-1);
+  return{drop,nights}}
+
+/* Lieux autour d'un point [latitude, longitude] : distance en milles (nm), du plus près au plus
+   loin, sans au-delà de max, et un seul exemplaire d'un même nom. */
+function sortByDist(list,here,max){const vu=new Set();
+  return list.map(r=>({...r,nm:distNm(here,[r.la,r.lo])})).filter(r=>r.nm<=max).sort((a,b)=>a.nm-b.nm)
+    .filter(r=>{const k=r.t.toLowerCase();if(vu.has(k))return false;vu.add(k);return true})}
 
 /* Où glisser le point p dans la tournée [départ, escale 1, …] pour allonger le moins possible.
    Rend la position (0 = avant la première escale). max : on n'insère pas après cette position. */

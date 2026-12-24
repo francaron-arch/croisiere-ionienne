@@ -102,7 +102,7 @@ let ST=null,UID=null,ME=TK?LS.get("ion27:me:"+TK):null,ISSK=TK?LS.get("ion27:sk:
 const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,mode:""};
 /* shop et exp (courses et caisse, retirées en 1.24) restent dans la base et la sauvegarde,
    mais l'appli ne les lit plus. */
-const DATA={crew:[],bring:[],polls:[],ideas:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[],boat:{}};
+const DATA={crew:[],bring:[],polls:[],ideas:[],ideasOut:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[],boat:{}};
 const crewLink=()=>location.origin+location.pathname+"#k="+TK;
 const skLink=()=>crewLink()+"&s="+SKC;
 
@@ -164,7 +164,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
   fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedCrew();schedPub()});
   fix("days",l=>{DAYO=cleanDays(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
-  ["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat"].forEach(c=>fix(c,l=>{l=c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):c==="crew"?cleanCrew(l):okDocs(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
+  ["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat"].forEach(c=>fix(c,l=>{l=c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):c==="crew"?cleanCrew(l):okDocs(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   skInit();
   renderCrew();updDot()}
@@ -365,6 +365,13 @@ async function shareLink(url,title){try{if(navigator.share){await navigator.shar
 function copy(t){try{navigator.clipboard.writeText(t)}catch(_){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}}
 let DEFERRED=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();DEFERRED=e;renderCrew()});
 
+/* les idées écartées comptent encore pour ce qu'elles ont mis au programme */
+function allIdeas(){return DATA.ideas.concat(DATA.ideasOut)}
+function setIdeas(l){const s=splitIdeas(l);DATA.ideas=s.on;DATA.ideasOut=s.out}
+
+/* l'idée va changer de fiche : l'ancienne, supprimée, ne doit pas reparaître seule dans « Écartés » */
+function keepLinked(iid){const i=allIdeas().find(x=>x.id===iid);if(i&&i.prog&&PROG[i.prog]&&PROG[i.prog]._del)ST.set("prog",i.prog,{prop:1},true)}
+
 /* ---------- mode skipper : édition ---------- */
 const PHK=()=>Object.keys(PH);
 const F_NAV=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand (ex. Me · 11:30)"],["pitch","En une phrase",2],["desc","Description",4],["moor","Mouillage & fonds",3],["serv","Sur place",2],["tip","Le bon plan",2],["warn","À vérifier",2],["navily","Lien Navily (https://www.navily.com/…)"]];
@@ -398,19 +405,24 @@ function saveEditor(){const o=readEditor(),id=EDR.id||("u"+rid(8)),day=o._day;de
   const cur=dayOf(id);if(EDR.isNew||cur!==day){const nd=DAY[day];const seqN=seqOf(nd).filter(x=>x!==id).concat([id]);const upd={[day]:seqN};
     if(!EDR.isNew&&DAY[cur]&&cur!==day)upd[cur]=seqOf(DAY[cur]).filter(x=>x!==id);
     for(const d in upd)ST.set("days",d,{seq:upd[d]},true)}
-  if(EDR.fromIdea){ST.upd("ideas",EDR.fromIdea,{prog:id});if(window.DBG)DBG.log("idée ajoutée au programme","type:"+patch.type,"jour:"+patch.day)}
+  if(EDR.fromIdea){keepLinked(EDR.fromIdea);ST.upd("ideas",EDR.fromIdea,{prog:id});if(window.DBG)DBG.log("idée ajoutée au programme","type:"+patch.type,"jour:"+patch.day)}
   S.editing=false;EDR=null;toast("Enregistré");
   setTimeout(()=>{applyProg();if(BY[id])openSheet(id)},80)}
-function delEditor(){if(!confirm("Supprimer « "+EDR.o.name+" » du programme ?"))return;const id=EDR.id;
-  /* la pause bain qui avait cédé la nuit la reprend : sinon la journée resterait sans mouillage */
-  const back=nightsBack(DAYS.map(d=>seqOf(d)),id,x=>BY[x]&&BY[x].type,x=>STOPS0.some(s=>s.id===x&&s.type==="nuit")||DATA.ideas.some(i=>i.prog===x&&i.stop==="nuit"),
+/* La nuit sort du programme (spot supprimé ou retiré) : la pause bain qui lui avait cédé la place
+   la reprend, sinon la journée resterait sans mouillage. Écrit les types, rend la journée concernée
+   et les nuits « sorties de la journée » qu'il faut y remettre. */
+function nightFix(id){
+  const back=nightsBack(DAYS.map(d=>seqOf(d)),id,x=>BY[x]&&BY[x].type,x=>STOPS0.some(s=>s.id===x&&s.type==="nuit")||allIdeas().some(i=>i.prog===x&&i.stop==="nuit"),
     DAY[BY[id]&&BY[id].day]&&seqOf(DAY[BY[id].day]),x=>BY[x]?BY[x].rep:PROG[x]&&PROG[x].rep,x=>!!(PROG[x]&&PROG[x]._del));
   back.forEach(x=>ST.set("prog",x,{type:"nuit"},true));
-  /* nuit « sortie de la journée » quand on a retenu celle-ci : elle y revient */
-  const d=DAYS.find(q=>seqOf(q).includes(id))||DAY[BY[id]&&BY[id].day],lost=back.filter(x=>!DAYS.some(q=>seqOf(q).includes(x)));
-  if(d&&lost.length){let seq=seqOf(d).filter(x=>x!==id);const orig=(DAYS0.find(q=>q.id===d.id)||{});
-    lost.forEach(x=>{seq=restoreSeq(seq,x,orig.seq||orig.stops||[],y=>!!BY[y]&&NAV_T.includes(BY[y].type),null,true)||seq.concat(x)});ST.set("days",d.id,{seq},true)}
-  ST.set("prog",id,{_del:true},true);S.editing=false;EDR=null;closeSheet();toast("Spot supprimé")}
+  return{d:DAYS.find(q=>seqOf(q).includes(id))||DAY[BY[id]&&BY[id].day],lost:back.filter(x=>!DAYS.some(q=>seqOf(q).includes(x)))}}
+function putBack(d,seq,lost){const orig=(DAYS0.find(q=>q.id===d.id)||{});
+  lost.forEach(x=>{seq=restoreSeq(seq,x,orig.seq||orig.stops||[],y=>!!BY[y]&&NAV_T.includes(BY[y].type),null,true)||seq.concat(x)});return seq}
+function delEditor(){if(!confirm("Supprimer « "+EDR.o.name+" » du programme ? Tu pourras le remettre (Idées, « Écartés »)."))return;const id=EDR.id;
+  const{d,lost}=nightFix(id);
+  if(d&&lost.length)ST.set("days",d.id,{seq:putBack(d,seqOf(d).filter(x=>x!==id),lost)},true);
+  const idee=!!(PROG[id]&&PROG[id].prop)||allIdeas().some(i=>i.prog===id);
+  ST.set("prog",id,{_del:true},true);S.editing=false;EDR=null;closeSheet();toast(idee?"Spot supprimé : l'idée est de nouveau proposée":"Spot supprimé : il est dans « Écartés »")}
 function startPlacing(msg,cb){S.placing={cb};$("placeT").textContent=msg;$("placeB").classList.add("on");svg.classList.add("placing");closeSheetRaw()}
 function endPlacing(){S.placing=null;$("placeB").classList.remove("on");svg.classList.remove("placing")}
 function closeSheetRaw(){$("sheet").classList.remove("on");if(!$("infoP").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
@@ -434,6 +446,11 @@ function saveDay(){syncDayInputs();const id=DED.id,seq=DED.seq.filter(x=>BY[x]);
   ST.set("days",id,packDay({t:DED.t.trim()||DAY[id].t,tl:DED.tl.filter(r=>r[0].trim()||r[1].trim()).map(r=>[r[0].trim(),r[1].trim()]),seq}),true);
   seq.forEach(x=>{const o=BY[x];if(o.day!==id&&o.day!=="long"){DAYS.forEach(d=>{if(d.id!==id&&seqOf(d).includes(x))ST.set("days",d.id,{seq:seqOf(d).filter(y=>y!==x)},true)});ST.set("prog",x,{day:id},true)}});
   DED=null;S.editing=false;closeSheet();toast("Journée enregistrée");setTimeout(()=>setDay(id),120)}
+function resetDay(id){const o=DAYS0.find(q=>q.id===id),ideas=allIdeas();
+  const r=dayReset(o.seq||o.stops,seqOf(DAY[id]),DAYS.filter(d=>d.id!==id).map(d=>seqOf(d)),x=>ideas.some(i=>i.prog===x),
+    x=>BY[x]&&BY[x].type,x=>(STOPS0.find(s=>s.id===x)||{}).type);
+  r.drop.forEach(x=>ST.set("prog",x,{_del:true},true));r.nights.forEach(x=>ST.set("prog",x,{type:"nuit"},true));
+  ST.del("days",id)}
 function onSheetEdit(e){const t=e.target.closest("[data-edit],[data-a],[data-eday]");if(!t)return false;
   if(t.dataset.edit){openEditor(t.dataset.edit);return true}
   if(t.dataset.eday){openDayEditor(t.dataset.eday);return true}
@@ -448,7 +465,7 @@ function onSheetEdit(e){const t=e.target.closest("[data-edit],[data-a],[data-eda
     else if(a==="seqAdd"){const v=$("addSel").value;if(v)DED.seq.push(v)}
     else if(a==="newSpot"){const dd=DED;startPlacing("Touche la carte à l'endroit du nouveau spot",(la,lo)=>{const o={type:"nuit",name:"",short:"",la,lo,day:dd.id,when:""};EDR=null;openEditor(null,o);EDR.isNew=true;EDR.afterDay=dd});return true}
     else if(a==="dcancel"){DED=null;S.editing=false;closeSheet();return true}
-    else if(a==="dreset"){if(confirm("Effacer tes modifications de cette journée ?")){ST.del("days",DED.id);DED=null;S.editing=false;closeSheet()}return true}
+    else if(a==="dreset"){if(confirm("Effacer tes modifications de cette journée ? Les escales retenues ce jour-là redeviennent des propositions.")){resetDay(DED.id);DED=null;S.editing=false;closeSheet()}return true}
     else return false;
     renderDayEditor();return true}
   return false}
@@ -460,7 +477,7 @@ $("crewP").addEventListener("click",onCrewClick);$("crewP").addEventListener("su
 $("whoM").addEventListener("click",e=>{if(e.target.id==="whoX"||e.target===$("whoM")){$("whoM").classList.remove("on");afterWho=null;return}const b=e.target.closest("[data-me]");if(b)setMe(b.dataset.me)});
 $("whoM").addEventListener("submit",onCrewSubmit);
 $("shB").addEventListener("submit",onSheetSubmit);
-$("placeX").onclick=()=>{endPlacing();if(DED)renderDayEditor()};
+$("placeX").onclick=()=>{endPlacing();if(DED)renderDayEditor();pinBar()};
 document.documentElement.classList.toggle("isSk",ISSK);
 /* Mises à jour : le service worker (sw.js) est revérifié à chaque retour sur l'appli et
    toutes les 30 min. Quand une nouvelle version prend la main, on recharge seulement si
@@ -542,6 +559,7 @@ function saveIdea(){const d=readIdea();if(!d.t){toast("Donne un nom à ton idée
   if(d.url&&!/^https:\/\//.test(d.url))d.url="https://"+d.url.replace(/^https?:\/\//,"");if(d.img&&!okImg(d.img)){d.img="";d.imgc=""}
   if(d.stop&&d.la==null){toast("Pour une escale, place-la précisément sur la carte");return}
   if(d.la==null){const s=BY[d.near];if(!s){toast("Choisis une escale ou place l'idée sur la carte");return}d.la=+(s.la+0.003).toFixed(5);d.lo=+(s.lo+0.004).toFixed(5)}
+  if(d.id&&!DATA.ideas.some(x=>x.id===d.id)){toast("Cette idée vient d'être écartée");return}
   needMe(()=>{const data={t:d.t,cat:d.cat,note:d.note,url:d.url,img:d.img,imgc:d.img?d.imgc||"":"",near:d.near,la:d.la,lo:d.lo,stop:d.stop,day:d.stop?d.day:""};
     /* journal : le type et le jour seulement, jamais le texte ni le prénom */
     if(window.DBG)DBG.log(d.id?"idée modifiée":"idée ajoutée","type:"+(d.stop||"simple idée"),"jour:"+(data.day||"-"));
@@ -556,16 +574,19 @@ function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
   if(a==="restore"){restoreStop(id);return true}
   if(a==="retain"){retainIdea(id);return true}
   if(a==="newStop"){needMe(()=>ideaForm({stop:"nuit",cat:"mouillage"}));return true}
+  if((a==="like"||a==="nope"||a==="editIdea"||a==="ideaProg")&&!DATA.ideas.some(x=>x.id===id)){toast("Cette idée vient d'être écartée");return true}
   if(a==="like"||a==="nope"){needMe(()=>{const i=DATA.ideas.find(x=>x.id===id),m=a==="like"?"likes":"nons",on=!(i[m]&&i[m][ME]),p={[m+"."+ME]:on};if(on)p[(a==="like"?"nons":"likes")+"."+ME]=false;ST.upd("ideas",id,p);if($("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))setTimeout(()=>openIdea(id),60)});return true}
   if(a==="editIdea"){const i=DATA.ideas.find(x=>x.id===id);ideaForm({...i});return true}
-  if(a==="delIdea"){if(confirm("Supprimer cette idée ?")){ST.del("ideas",id);closeSheet();S.sel=null;draw()}return true}
+  if(a==="delIdea"){if(confirm("Supprimer cette idée ? Elle ira dans « Écartés », d'où tu pourras la remettre.")){ST.upd("ideas",id,{del:now()});closeSheet();S.sel=null;draw();toast("Idée écartée")}return true}
+  if(a==="restoreIdea"){const i=DATA.ideasOut.find(x=>x.id===id);if(i&&(ISSK||(ME&&i.by===ME))){ST.upd("ideas",id,{del:null});toast("Idée remise")}return true}
+  if(a==="restoreSpot"){restoreSpot(id);return true}
   if(a==="ideaPlace"){const d=readIdea();startIdeaPlacing(d);return true}
   if(a==="ideaCancel"){IDR=null;S.editing=false;closeSheet();return true}
   if(a==="ideaProg"){const i=DATA.ideas.find(x=>x.id===id),c=ICAT[i.cat]||ICAT.autre;const day=i.near?dayOf(i.near):"dim";
     openEditor(null,{type:c[2],name:i.t,short:i.t.length>22?i.t.slice(0,21)+"…":i.t,pitch:i.note?i.note.split(/[.!?]/)[0]:"",desc:i.note||"",la:i.la,lo:i.lo,day,near:i.near||"",when:"",tip:i.url?"Lien : "+i.url:""});EDR.isNew=true;EDR.fromIdea=id;return true}
   return false}
 /* branchements idées */
-$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&["newIdea","ideaMap","showIdea","like","nope","newStop","restore","showStop"].includes(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t)}},true);
+$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&["newIdea","ideaMap","showIdea","like","nope","newStop","restore","showStop","restoreIdea","restoreSpot"].includes(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t)}},true);
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&/^(newIdea|showIdea|like|nope|retain|editIdea|delIdea|ideaPlace|ideaCancel|ideaProg)$/.test(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t)}},true);
 $("shB").addEventListener("submit",e=>{if(e.target.id==="ideaF"){e.preventDefault();e.stopImmediatePropagation();saveIdea()}},true);
 $("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlacing({}))};
@@ -687,7 +708,7 @@ const visLink=v=>location.origin+location.pathname+"#v="+v;
 function pubConf(){return DATA.conf.find(c=>c.id==="pub")||null}
 /* Vitrine visiteur : l'appareil du skipper republie pub/<clé visiteur> quelques secondes après chaque modif du programme ou des idées (sans prénoms, images limitées en taille). */
 function schedPub(){if(window.RECETTE||!ISSK||!ST||!ST.pubSet)return;clearTimeout(pT);pT=setTimeout(publishPub,5000)}
-function pubData(){let room=600000;const pimg=i=>{const x=i.img||"";if(!x.startsWith("data:"))return x;if(x.length>room)return"";room-=x.length;return x};return{prog:PROG,days:Object.fromEntries(Object.entries(DAYO).map(([k,d])=>[k,packDay(d)])),ideas:DATA.ideas.filter(i=>i.la!=null&&!isProp(i)).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",img:pimg(i),imgc:pimg(i)?i.imgc||"":"",near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})),at:Date.now()}}
+function pubData(){let room=600000;const pimg=i=>{const x=i.img||"";if(!x.startsWith("data:"))return x;if(x.length>room)return"";room-=x.length;return x};return{prog:PROG,days:Object.fromEntries(Object.entries(DAYO).map(([k,d])=>[k,packDay(d)])),ideas:DATA.ideas.filter(i=>i.la!=null&&!isProp(i)).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",img:pimg(i),imgc:pimg(i)?i.imgc||"":"",near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})).concat(DATA.ideasOut.filter(i=>i.prog).map(i=>({id:i.id,t:"",prog:i.prog,del:i.del}))),at:Date.now()}}
 /* empreinte de la clé du voyage : prouve aux règles Firebase que la vitrine appartient à ce voyage, sans révéler la clé */
 async function tripHash(){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(TK));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function publishPub(force){const c=pubConf();if(!c||!c.vk||c.off||!ST||!ST.pubSet)return false;
@@ -700,7 +721,7 @@ async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté 
 async function stopVisLink(){const c=pubConf();if(!c||!c.vk)return;if(!confirm("Couper le lien visiteur ? Ceux qui l'ont ne pourront plus voir l'appli."))return;
   try{await ST.regSkipper();await ST.pubDel(c.vk)}catch(e){console.warn(e)}ST.set("conf","pub",{vk:null,off:true,at:now()});toast("Lien visiteur coupé")}
 async function initVisitor(){document.documentElement.classList.add("isVis");SYNC.mode="visiteur";SYNC.ready=true;
-  const apply=d=>{if(!d||typeof d!=="object")return;PROG=cleanProg(d.prog);DAYO=cleanDays(d.days);DATA.ideas=cleanIdeas(d.ideas).map(i=>({...i,likes:{},by:null}));PUBV=d;schedRefresh();if(S.vb)draw()};
+  const apply=d=>{if(!d||typeof d!=="object")return;PROG=cleanProg(d.prog);DAYO=cleanDays(d.days);setIdeas(cleanIdeas(d.ideas).map(i=>({...i,likes:{},by:null})));PUBV=d;schedRefresh();if(S.vb)draw()};
   try{const c=LS.get("ion27:pub:"+VK);if(c)apply(JSON.parse(c))}catch(_){}
   const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey)return;
   try{const m=await import("./fb.js");const d=await m.readPub(cfg,VK,window.FIREBASE_EMU||null);
@@ -770,7 +791,7 @@ $("crewP").addEventListener("submit",e=>{const f=e.target,k=f.dataset.f;if(k!=="
 /* ---------- banque d'idées : recherche OpenStreetMap + Wikipédia ---------- */
 const BOX="20.40,38.95,21.10,38.20";
 const XCAT={resto:["🍽️ Restos","restaurant"],bar:["🍹 Bars & cafés","bar"],plage:["🏖️ Plages","beach"],voir:["🏛️ À voir","wiki"]};
-let XP={near:"",cat:"resto",q:"",res:[],sug:[],busy:false,err:"",browse:false};
+var XP={near:"",cat:"resto",q:"",res:[],sug:[],busy:false,err:"",browse:false};
 function osmCat(r){const c=r.category||r.class,t=r.type;if(c==="amenity"&&/restaurant|fast_food|taverna/.test(t))return"resto";if(c==="amenity"&&/bar|pub|cafe|ice_cream/.test(t))return"bar";if(t==="beach"||c==="natural"&&/beach|bay/.test(t))return t==="bay"?"mouillage":"plage";if(c==="historic"||t==="museum"||t==="attraction"||t==="viewpoint"||c==="tourism")return"visite";if(t==="peak"||c==="leisure")return"rando";return"autre"}
 async function nomi(q,box){const u="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&extratags=1&accept-language=fr&bounded=1&viewbox="+box+"&q="+encodeURIComponent(q);
   const r=await fetch(u);if(!r.ok)throw new Error("OpenStreetMap "+r.status);const L=await r.json();
@@ -786,28 +807,58 @@ function photonCat(p){return osmCat({category:p.osm_key,type:p.osm_value})}
 async function photon(q){const b=BOX.split(","),u="https://photon.komoot.io/api/?limit=10&lang=fr&bbox="+b[0]+","+b[3]+","+b[2]+","+b[1]+"&lat=38.6&lon=20.75&q="+encodeURIComponent(q);
   const r=await fetch(u);if(!r.ok)throw new Error("recherche "+r.status);const j=await r.json();
   return(j.features||[]).filter(f=>{const p=f.properties||{};return p.osm_key!=="boundary"&&!(p.osm_key==="place"&&/^(state|region|county|municipality)$/.test(p.osm_value))}).map(f=>{const p=f.properties||{},c=f.geometry&&f.geometry.coordinates||[];return{src:"osm",t:latin(p.name||""),sub:latin([p.street,p.city||p.locality||p.district].filter(Boolean).join(", ")),la:+c[1],lo:+c[0],cat:photonCat(p),web:p.extent?"":"",wp:""}}).filter(x=>x.t&&isFinite(x.la))}
-function openExplore(near){XP={near:near||"",cat:XP.cat||"resto",q:"",res:[],sug:[],busy:false,err:"",browse:!!near};S.editing=false;closeCrew();renderExplore();if(near)runExplore();setTimeout(()=>{const i=$("xpQ");if(i&&!near)i.focus()},120)}
+function openExplore(near){if(XP.pin)pinEnd();XP={pin:null,near:near||"",cat:XP.cat||"resto",q:"",res:[],sug:[],busy:false,err:"",browse:!!near};S.editing=false;closeCrew();renderExplore();if(near)runExplore();setTimeout(()=>{const i=$("xpQ");if(i&&!near)i.focus()},120)}
 function xpItem(r,i){const c=ICAT[r.cat]||ICAT.autre,dup=DATA.ideas.some(x=>x.t.toLowerCase()===r.t.toLowerCase()),ns=nearStop(r.la,r.lo);
-  return'<div class="xpi">'+(r.img?'<img src="'+esc(r.img)+'" alt="" loading="lazy">':'<span class="xpe">'+c[0]+'</span>')+'<div><b>'+esc(r.t)+'</b><span>'+esc([c[1],r.sub,ns&&!(r.sub||"").includes(ns.short)?"près de "+stopLbl(ns):""].filter(Boolean).join(" · "))+'</span>'+(r.note?'<p>'+esc(r.note)+'</p>':'')+
+  return'<div class="xpi" id="xpi'+i+'">'+(r.img?'<img src="'+esc(r.img)+'" alt="" loading="lazy">':'<span class="xpe">'+c[0]+'</span>')+'<div><b>'+(XP.pin?(i+1)+'. ':'')+esc(r.t)+'</b>'+(XP.pin?'<span class="xpd">à '+fmt(r.nm)+' MN de ton point</span>':'')+'<span>'+esc([c[1],r.sub,ns&&!(r.sub||"").includes(ns.short)?"près de "+stopLbl(ns):""].filter(Boolean).join(" · "))+'</span>'+(r.note?'<p>'+esc(r.note)+'</p>':'')+
   '<div class="pa"><button class="btn sm" data-xi="'+i+'"'+(dup?' disabled':'')+'>'+(dup?"Déjà proposé":"💡 Proposer")+'</button><a class="btn s sm" href="'+esc(gmaps(r.t,r.la,r.lo))+'" target="_blank" rel="noopener">Google Maps ↗</a>'+(r.url?'<a class="btn s sm" href="'+esc(r.url)+'" target="_blank" rel="noopener">Wikipédia ↗</a>':'')+'</div></div></div>'}
 function xpResults(){if(XP.busy)return'<p class="hint2">Recherche…</p>';if(XP.err)return'<div class="note">'+esc(XP.err)+'</div>';
   if(XP.q&&!XP.res.length)return'<div class="empty">Rien trouvé pour « '+esc(XP.q)+' ». Essaie un autre mot, ou parcours par genre ci-dessous.</div>';
+  if(XP.pin&&XP.res.length)return'<button type="button" class="btn s xpmap" data-xm>🗺️ Voir les '+XP.res.length+' lieux sur la carte</button><div class="xpl">'+XP.res.map(xpItem).join("")+'</div>';
   if(!XP.res.length)return XP.browse?'<div class="empty">Rien trouvé ici. Essaie un autre endroit.</div>':'';
   return'<div class="xpl">'+XP.res.map(xpItem).join("")+'</div>'}
 function renderExplore(){const stops=STOPS.filter(s=>s.day!=="long").slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
   let h='<div class="edh"><h2>Chercher des idées</h2><p>Tape un nom de resto, de plage ou de village : les suggestions arrivent en tapant, sur toute la zone de la croisière. Ou parcours par genre. « Proposer » l\'ajoute aux idées, et l\'équipage vote.</p></div><div class="edb">';
   h+='<form class="xpf" id="xpF" autocomplete="off"><input id="xpQ" name="q" value="'+esc(XP.q)+'" placeholder="Ex. taverne Kioni, plage Meganisi…" autocomplete="off" enterkeyhint="search"><div id="xpS"></div></form>';
   h+='<div id="xpR">'+(XP.q?xpResults():'')+'</div>';
-  h+='<h3 class="sec">Parcourir par genre</h3><div class="tg2 xpcat">'+Object.keys(XCAT).map(k=>'<button type="button" class="'+(XP.browse&&XP.cat===k&&!XP.q?"on":"")+'" data-xc="'+k+'">'+XCAT[k][0]+'</button>').join("")+'</div>';
-  h+='<div class="xpc"><label>Où<select id="xpNear"><option value="">Tout le parcours</option>'+stops.map(s=>'<option value="'+s.id+'"'+(s.id===XP.near?" selected":"")+'>Autour de '+esc(s.short)+'</option>').join("")+'</select></label></div>';
+  h+='<h3 class="sec">Parcourir par genre</h3><div class="tg2 xpcat">'+Object.keys(XCAT).map(k=>'<button type="button" class="'+(XP.browse&&!XP.pin&&XP.cat===k&&!XP.q?"on":"")+'" data-xc="'+k+'">'+XCAT[k][0]+'</button>').join("")+'</div>';
+  h+='<div class="xpc"><label>Où<select id="xpNear"><option value="">Tout le parcours</option>'+(XP.pin?'<option value="__ici" selected>📍 Autour de ton point</option>':'')+'<option value="__pin">📍 Un point sur la carte</option>'+stops.map(s=>'<option value="'+s.id+'"'+(s.id===XP.near&&!XP.pin?" selected":"")+'>Autour de '+esc(s.short)+'</option>').join("")+'</select></label></div>';
   if(!XP.q)h+=xpResults();
   h+='<p class="hint2">Photos et avis : bouton Google Maps. Données © contributeurs OpenStreetMap, textes et photos Wikipédia / Wikimedia Commons.</p><div class="acts"><button type="button" class="btn s" data-xx>Fermer</button></div></div>';
-  $("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on")}
+  $("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on");pinBar()}
 let xpLast=0,acT=0,acN=0;
 function showSug(){const s=$("xpS");if(!s)return;s.innerHTML=XP.sug.length?'<ul class="xps">'+XP.sug.map((r,i)=>{const c=ICAT[r.cat]||ICAT.autre,ns=nearStop(r.la,r.lo);return'<li><button type="button" data-xs="'+i+'"><span>'+c[0]+'</span><b>'+esc(r.t)+'</b><small>'+esc([r.sub,ns&&!(r.sub||"").includes(ns.short)?"près de "+stopLbl(ns):""].filter(Boolean).join(" · "))+'</small></button></li>'}).join("")+'</ul>':''}
 function onXpInput(v){clearTimeout(acT);v=v.trim();if(v.length<3){XP.sug=[];showSug();return}const n=++acN;
   acT=setTimeout(async()=>{try{const R=await photon(v);if(n!==acN)return;XP.sug=R.slice(0,8);showSug()}catch(e){console.warn("suggestions",e)}},350)}
-async function runExplore(){const o=BY[XP.near];XP.busy=true;XP.err="";XP.sug=[];renderExplore();
+/* ---------- autour d'un point posé sur la carte (ticket #34) ----------
+   Rien n'est enregistré : le point et les lieux trouvés restent en mémoire tant que la recherche est
+   ouverte. Mêmes sources libres que la recherche (Wikipédia, OpenStreetMap), une requête à la fois. */
+const PIN_MAX=5,PIN_ERR="Il faut du réseau pour chercher autour de ton point. Le point reste sur la carte : réessaie dès que le réseau revient.";
+function startPin(){startPlacing("Touche la carte à l'endroit à explorer",(la,lo)=>{XP={...XP,pin:[la,lo],near:"",q:"",res:[],sug:[],browse:true};runPin()})}
+let pinN=0;
+/* la liste n'est redessinée que si elle est encore à l'écran : sinon la fenêtre se rouvrirait seule */
+const xpOpen=()=>!!$("xpF")&&$("sheet").classList.contains("on");
+async function runPin(){const here=XP.pin,n=++pinN,fin=()=>n===pinN&&XP.pin===here;if(!here)return;
+  XP.busy=true;XP.err="";XP.res=[];renderExplore();draw();
+  let R=[],ok=0;
+  const take=async f=>{try{R=R.concat(await f());ok++}catch(e){console.warn("autour",e)}};
+  if(navigator.onLine!==false){const[la,lo]=here,box=(lo-0.065)+","+(la+0.05)+","+(lo+0.065)+","+(la-0.05);
+    await take(()=>wikiNear(la,lo,"fr"));
+    for(const q of["restaurant","beach","bar"]){const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));if(!fin())return;xpLast=Date.now();await take(()=>nomi(q,box))}}
+  if(!fin())return;
+  XP.res=sortByDist(R,here,PIN_MAX).slice(0,30);XP.busy=false;if(!ok)XP.err=PIN_ERR;
+  if(xpOpen())renderExplore();pinBar();draw()}
+/* bandeau sur la carte : il permet de rouvrir la liste après l'avoir fermée pour regarder la carte */
+function pinBar(){const b=$("xpB");b.classList.toggle("on",!!XP.pin&&!S.placing);if(XP.pin)$("xpBT").textContent="📍 "+(XP.busy?"Recherche…":XP.err?"Pas de réseau":XP.res.length+" lieu"+(XP.res.length>1?"x":"")+" autour")}
+function pinMap(){closeSheet();if(XP.pin){S.touched=false;goV(centerOn(XP.pin[0],XP.pin[1],7))}draw()}
+function pinEnd(){pinN++;XP.pin=null;XP.res=[];XP.busy=false;pinBar();draw()}
+$("xpBL").onclick=()=>{if($("xpBL")&&XP.pin){renderExplore();if(XP.err&&navigator.onLine!==false)runPin()}};
+$("xpBX").onclick=pinEnd;
+/* repères du point et des lieux trouvés (numéros de la liste), ajoutés à la carte par draw() */
+function xpMk(toS){if(!XP||!XP.pin||S.placing)return"";const p=toS(XP.pin[0],XP.pin[1]);
+  return XP.res.map((r,i)=>{const q=toS(r.la,r.lo);return'<g class="mk" data-id="xp:'+i+'" tabindex="0" role="button" aria-label="'+esc(r.t)+'"><circle class="hc" cx="'+q[0]+'" cy="'+q[1]+'" r="18"/><circle cx="'+q[0]+'" cy="'+q[1]+'" r="10" style="fill:'+PINK+';stroke:#fff;stroke-width:2"/><text x="'+q[0]+'" y="'+(q[1]+.5)+'" font-size="11" font-weight="900" text-anchor="middle" dominant-baseline="central" stroke-width="0" style="fill:#fff">'+(i+1)+'</text></g>'}).reverse().join("")+
+    '<g class="xppin" pointer-events="none"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="8" style="fill:#0a3b58;stroke:#fff;stroke-width:3"/><circle cx="'+p[0]+'" cy="'+p[1]+'" r="15" style="fill:none;stroke:#0a3b58;stroke-width:2;stroke-dasharray:3 3"/></g>'}
+{const _t=tapId;tapId=function(id){if(id.indexOf("xp:")!==0)return _t(id);renderExplore();const el=$("xpi"+id.slice(3));if(el)el.scrollIntoView({block:"center"})}}
+async function runExplore(){const o=BY[XP.near];if(XP.pin)pinEnd();const n=++pinN;XP.busy=true;XP.err="";XP.sug=[];renderExplore();
   const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));xpLast=Date.now();
   try{let R;const d=0.05,box=o?(o.lo-d)+","+(o.la+d)+","+(o.lo+d)+","+(o.la-d):BOX;
     if(XP.q){try{R=await photon(XP.q)}catch(_){R=[]}if(!R.length)R=await nomi(XP.q,BOX)}
@@ -817,16 +868,17 @@ async function runExplore(){const o=BY[XP.near];XP.busy=true;XP.err="";XP.sug=[]
     else{R=await nomi(XCAT[XP.cat][1],box);if(XP.cat==="bar"){await new Promise(r=>setTimeout(r,1100));R=R.concat(await nomi("cafe",box))}
       if(!o)R=R.filter(x=>nearStop(x.la,x.lo))}
     if(o)R.sort((a,b)=>hav([o.la,o.lo],[a.la,a.lo])-hav([o.la,o.lo],[b.la,b.lo]));
-    XP.res=R.slice(0,30)}catch(e){console.warn("recherche",e);XP.err="Recherche impossible pour l'instant. Il faut du réseau."}
-  XP.busy=false;if($("xpF"))renderExplore()}
+    if(n!==pinN)return;XP.res=R.slice(0,30)}catch(e){if(n!==pinN)return;console.warn("recherche",e);XP.err="Recherche impossible pour l'instant. Il faut du réseau."}
+  XP.busy=false;if(xpOpen())renderExplore()}
 async function pickExplore(r){let x={...r};if(r.wp&&(!r.img||!r.note)){const w=await wikiSum(r.wp);if(w)x={...x,note:x.note||w.note,img:x.img||w.img,url:x.url||w.url}}
   const ns=nearStop(x.la,x.lo),near=ns?ns.id:"";
   needMe(()=>ideaForm({t:x.t.slice(0,70),cat:x.cat,note:(x.note||"").slice(0,400),url:x.url||x.web||gmaps(x.t,x.la,x.lo),img:/^https:\/\//.test(x.img||"")?x.img:"",imgc:x.img?"Wikipédia / Wikimedia Commons":"",near,la:+x.la.toFixed(5),lo:+x.lo.toFixed(5)}))}
-$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-xc],[data-xi],[data-xx],[data-xs]");if(!t||!$("xpF"))return;e.stopImmediatePropagation();
+$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-xc],[data-xi],[data-xx],[data-xs],[data-xm]");if(!t||!$("xpF"))return;e.stopImmediatePropagation();
+  if(t.dataset.xm!=null){pinMap();return}
   if(t.dataset.xs!=null){const r=XP.sug[+t.dataset.xs];XP.sug=[];if(r)pickExplore(r)}
   else if(t.dataset.xc){XP.cat=t.dataset.xc;XP.q="";XP.browse=true;runExplore()}else if(t.dataset.xi!=null){pickExplore(XP.res[+t.dataset.xi])}else closeSheet()},true);
 $("shB").addEventListener("submit",e=>{if(e.target.id!=="xpF")return;e.preventDefault();e.stopImmediatePropagation();XP.q=String(new FormData(e.target).get("q")||"").trim();runExplore()},true);
-$("shB").addEventListener("change",e=>{if(e.target.id==="xpNear"){XP.near=e.target.value;XP.q="";XP.browse=true;runExplore()}});
+$("shB").addEventListener("change",e=>{if(e.target.id==="xpNear"){const v=e.target.value;if(v==="__pin"){startPin();return}if(v==="__ici")return;XP.near=v;XP.q="";XP.browse=true;runExplore()}});
 $("shB").addEventListener("input",e=>{if(e.target.id==="xpQ")onXpInput(e.target.value)});
 {const _ti=tIdeas;tIdeas=function(){return _ti().replace('<div class="pa" style="margin:0 0 14px">','<div class="pa" style="margin:0 0 14px"><button class="btn" data-a2="explore">🔎 Chercher des idées</button>')}}
 {const _if=ideaForm;ideaForm=function(d){_if(d);const f=$("ideaF");if(f&&!d.id)f.insertAdjacentHTML("afterbegin",'<button type="button" class="btn s" data-a3="explore">🔎 Chercher un lieu (OpenStreetMap, Wikipédia)</button>')}}
@@ -882,7 +934,7 @@ function fltStops(){return["nuit","port","bain","base"].includes(S.flt)?STOPS.fi
 function fltPoi(o){return S.flt==="act"?["rando","visite","vue"].includes(o.type):S.flt==="resto"?o.type==="resto":false}
 /* ids ajoutés au programme depuis une proposition ou une idée : ils font partie de la semaine, donc on
    les montre aussi sur la vue « 7 j » (sinon une activité n'apparaît que dans sa journée) */
-function validated(){return new Set(DATA.ideas.map(i=>i.prog).filter(id=>id&&BY[id]))}
+function validated(){return new Set(allIdeas().map(i=>i.prog).filter(id=>id&&BY[id]))}
 /* place les activités validées parmi les escales de la semaine : après la dernière escale de leur journée */
 function withValidated(ids){const out=ids.slice(),V=validated();DAYS.forEach(d=>{const seq=seqOf(S.long?eff(d):d),add=seq.filter(x=>V.has(x)&&!out.includes(x)&&(BY[x].day!=="long"||S.long));if(!add.length)return;
   let at=-1;seq.forEach(x=>{at=Math.max(at,out.lastIndexOf(x))});out.splice(at<0?out.length:at+1,0,...add)});return out}
@@ -1015,22 +1067,44 @@ function retainIdea(iid){const i=DATA.ideas.find(x=>x.id===iid);if(!i||!ISSK||!R
   const{id,day,old}=RET,o={...newStopOf(i),day},plan=planStop(id,o,day,old);
   if(window.DBG)DBG.log("escale retenue au programme","type:"+o.type,"jour:"+day);
   ST.set("prog",id,o,true);for(const k in plan.prog)ST.set("prog",k,plan.prog[k],true);
-  ST.set("days",day,plan.days[day],true);ST.upd("ideas",iid,{prog:id});RET=null;closeSheet();toast("Escale ajoutée au programme");
+  ST.set("days",day,plan.days[day],true);keepLinked(iid);ST.upd("ideas",iid,{prog:id});RET=null;closeSheet();toast("Escale ajoutée au programme");
   setTimeout(()=>{if(BY[id])openSheet(id)},150)}
 function removeStop(id){const o=BY[id],ds=DAYS.filter(d=>seqOf(d).includes(id));if(!o||!ISSK||!ds.length)return;
   if(!confirm("Retirer « "+o.name+" » du programme ? Tu pourras la remettre."))return;
-  ds.forEach(d=>ST.set("days",d.id,{seq:seqOf(d).filter(x=>x!==id)},true));closeSheet();toast("Escale écartée : elle est dans l'onglet Idées")}
+  const{d:jour,lost}=nightFix(id);
+  Object.keys(PROG).filter(x=>x!==id&&PROG[x].rep===id).forEach(x=>ST.set("prog",x,{rep:(PROG[id]&&PROG[id].rep)||""},true));
+  ds.forEach(d=>{const seq=seqOf(d).filter(x=>x!==id);ST.set("days",d.id,{seq:jour&&d.id===jour.id?putBack(d,seq,lost):seq},true)});
+  if(jour&&lost.length&&!ds.includes(jour))ST.set("days",jour.id,{seq:putBack(jour,seqOf(jour),lost)},true);
+  closeSheet();toast("Escale écartée : elle est dans « Écartés » (onglet Idées)")}
 function restoreStop(id){const o=BY[id];if(!o||!ISSK)return;
   /* escale d'origine : sa journée et sa place d'origine ; sinon au plus court */
   const home=DAYS0.find(x=>PDAYS.includes(x.id)&&(x.seq||x.stops).includes(id)),day=PDAYS.includes(o.day)?o.day:home?home.id:"dim",d=DAY[day];let seq=seqOf(d).slice();
-  const night=d.night&&BY[d.night]&&BY[d.night].type==="nuit"?d.night:null,asNight=o.type==="nuit"&&!night;
+  /* la nuit de CETTE journée : d.night peut être celle de la veille (journée vidée) ou l'escale elle-même */
+  let night=seq.slice().reverse().find(x=>x!==id&&BY[x]&&BY[x].type==="nuit")||null;
+  if(o.type==="nuit"&&night&&o.rep===night){ST.set("prog",night,{type:"bain"},true);night=null}
+  const asNight=o.type==="nuit"&&!night;
   const was=home&&home.id===day&&restoreSeq(seq,id,home.seq||home.stops,x=>!!BY[x]&&NAV_T.includes(BY[x].type),night,asNight);
   if(was)seq=was;else if(asNight)seq.push(id);
   else seq=planStop(id,{...o,type:"bain"},day).days[day].seq;
   if(o.type==="nuit"&&night)ST.set("prog",id,{type:"bain"},true); /* une seule nuit par jour */
   ST.set("days",day,{seq},true);toast("Escale remise au programme ("+d.d+")")}
-function outList(){const L=STOPS.filter(o=>o.out);if(!L.length||VIS)return"";
-  return'<h3>Escales écartées</h3><ul class="lst">'+L.map(o=>'<li><div class="tx" data-a="showStop" data-id="'+o.id+'"><b>'+esc(o.name)+'</b><span>'+esc(TY[o.type].l)+'</span></div>'+(ISSK?'<button class="btn s sm" data-a="restore" data-id="'+o.id+'">Remettre</button>':'')+'</li>').join("")+'</ul>'}
+/* Tout ce qui a été écarté, dans une liste repliée, sans votes : idées supprimées, escales retirées
+   du programme, spots supprimés. Une fiche née d'une proposition n'y est pas : l'idée la représente. */
+let OUTOPEN=false;
+function deletedSpots(){const linked=new Set(allIdeas().map(i=>i.prog).filter(Boolean));
+  return Object.keys(PROG).filter(id=>PROG[id]._del&&!PROG[id].prop&&!linked.has(id)).map(id=>({...[...STOPS0,...POIS0].find(o=>o.id===id),...PROG[id],id})).filter(o=>o.type&&o.name)}
+function outList(){if(VIS)return"";const I=DATA.ideasOut,L=STOPS.filter(o=>o.out),D=deletedSpots(),n=I.length+L.length+D.length;if(!n)return"";
+  const li=(txt,sub,attr,btn)=>'<li><div class="tx"'+attr+'><b>'+esc(txt)+'</b><span>'+esc(sub)+'</span></div>'+btn+'</li>',back=(a,id)=>'<button class="btn s sm" data-a="'+a+'" data-id="'+id+'">Remettre</button>';
+  const bloc=(titre,rows)=>rows.length?'<h4>'+titre+'</h4><ul class="lst">'+rows.join("")+'</ul>':'';
+  return'<details class="outd" id="outD"'+(OUTOPEN?" open":"")+'><summary>Écartés ('+n+')</summary>'+
+    bloc("Idées",I.map(i=>li((ICAT[i.cat]||ICAT.autre)[0]+" "+i.t,i.by?"proposée par "+mName(i.by):"Idée","",ISSK||(ME&&i.by===ME)?back("restoreIdea",i.id):"")))+
+    bloc("Escales écartées",L.map(o=>li(o.name,TY[o.type].l,' data-a="showStop" data-id="'+o.id+'"',ISSK?back("restore",o.id):"")))+
+    bloc("Spots supprimés",D.map(o=>li(o.name,(TY[o.type]||{}).l||"","",ISSK?back("restoreSpot",o.id):"")))+'</details>'}
+$("crewP").addEventListener("toggle",e=>{if(e.target.id==="outD")OUTOPEN=e.target.open},true);
+/* Remettre un spot supprimé : la fiche revient, puis une escale reprend sa place au programme. */
+function restoreSpot(id){if(!ISSK||!PROG[id])return;PROG={...PROG,[id]:{...PROG[id],_del:0}};applyProg();ST.set("prog",id,{_del:false},true);
+  const o=BY[id];if(!o){schedRefresh();return}
+  if(NAV_T.includes(o.type)&&o.type!=="base"&&o.day!=="long")restoreStop(id);else toast("Spot remis");schedRefresh();schedCrew()}
 /* sur la fiche d'une escale : le skipper peut la retirer (les votes, eux, ne font que conseiller) */
 function outRow(o){if(isAct(o)||o.type==="base")return"";if(o.out)return'<div class="outr"><span class="tagout">Écartée du programme</span></div>';
   return ISSK&&DAYS.some(d=>seqOf(d).includes(o.id))?'<div class="outr"><button class="btn d sm" data-rm="'+esc(o.id)+'">Retirer du programme</button></div>':''}

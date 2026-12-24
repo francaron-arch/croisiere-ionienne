@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **23/12/2026** · équipage : **v1.14.3** · recette : **v1.22.1** · en préparation : **v1.23.2**
+État au **24/12/2026** · équipage : **v1.23.2** · recette : **v1.26.0**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -156,6 +156,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - La photo vient de Wikimedia Commons autour du lieu, ou de la galerie du téléphone (elle est réduite).
 - Chacun soutient avec 👍. L'auteur a le sien d'office. Les idées les plus soutenues sont en tête.
 - Modifier ou supprimer : l'auteur ou le skipper.
+- 🧪 v1.26 : supprimer n'efface plus. L'idée va dans « Écartés (N) », une liste repliée en bas des Idées, sans votes. Elle quitte la carte, les listes et les compteurs. « Remettre » (auteur ou skipper) la rend avec sa photo, sa note et ses votes. Si elle était au programme, l'escale y reste. Les visiteurs ne voient pas cette liste.
+- 🧪 v1.26 : « Chercher des idées », « Où : un point sur la carte » : toucher la carte montre les lieux à moins de 5 MN (restos, bars, plages, lieux de Wikipédia), du plus près au plus loin, avec leur distance, en liste et en repères numérotés. « Proposer » prépare l'idée. Sources libres : ni notes ni avis du public. Il faut du réseau ; sans réseau, un message le dit et le point reste. Rien n'est enregistré.
 - Le skipper peut ajouter une idée au programme. Elle reste dans la liste, marquée « au programme ✓ ».
 
 ## Votes
@@ -266,8 +268,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Ses données sont des données d'essai : rien ne touche celles de l'équipage.
 - Rien ne passe dans la vraie appli sans que le skipper le demande (ticket #9).
 - 🧪 Ouverte sans invitation, elle crée un voyage d'essai propre au téléphone.
-- ⏳ Quand les règles du ticket #74 seront publiées, la base n'acceptera d'ajouts que dans les voyages déclarés par le skipper. Pour l'équipage, rien ne change. Un voyage d'essai non déclaré refuse tout ajout (depuis la v1.27 un message dit pourquoi) ; un ajout fait hors ligne y est refusé au retour du réseau, donc perdu, et la connexion Google n'y rend pas skipper.
-- ⏳ Page « Règles de la base » pour le skipper : elle liste les voyages connus de son téléphone, il coche ceux à garder et copie le texte à coller dans Firebase. Un voyage inconnu du téléphone s'ajoute en collant son lien d'invitation (liens visiteur, démo ou d'un autre site refusés). Une clé de moins de 10 caractères est décochée. Copie bloquée sans voyage de la vraie appli ; aucune clé affichée ni envoyée. Un second bouton copie les règles d'avant.
+- ✅ Depuis le 24/12 (ticket #74), la base n'accepte d'ajouts que dans les voyages déclarés par le skipper. Pour l'équipage, rien ne change. Un voyage d'essai non déclaré refuse tout ajout (depuis la v1.27 un message dit pourquoi) ; un ajout fait hors ligne y est refusé au retour du réseau, donc perdu, et la connexion Google n'y rend pas skipper.
+- Page « Règles de la base » pour le skipper, mise en ligne seulement le temps de publier des règles (nouveau voyage, règle modifiée) : elle liste les voyages connus de son téléphone, il coche ceux à garder et copie le texte à coller dans Firebase. Un voyage inconnu du téléphone s'ajoute en collant son lien d'invitation (liens visiteur, démo ou d'un autre site refusés). Une clé de moins de 10 caractères est décochée. Copie bloquée sans voyage de la vraie appli ; aucune clé affichée ni envoyée. Un second bouton copie les règles d'avant.
 
 - 🧪 v1.27 : sur un voyage d'essai non déclaré, un message dit que rien ne s'enregistre et conseille d'ouvrir l'invitation de la recette ; la connexion Google ne dit plus « ce compte n'est pas le skipper ».
 
@@ -364,6 +366,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ### Enlever une escale
 - Le skipper « Retire du programme » : l'escale quitte les journées et la carte. Rien n'est effacé.
 - Elle est listée dans « Idées », « Escales écartées », avec « Remettre ». 🧪 v1.23.1 : une escale d'origine retrouve sa place dans la journée.
+- 🧪 v1.26 : retirer la nuit rétablit celle qu'elle remplaçait. Remettre ensuite la nuit retirée reprend sa place, et l'autre redevient une pause bain.
+- 🧪 v1.26 : les escales retirées et les spots supprimés sont dans « Écartés », avec « Remettre » pour le skipper seul. Un spot né d'une proposition n'y est pas : la proposition redevient à retenir.
+- 🧪 v1.26 : « Revenir au programme d'origine » redonne sa nuit à la journée ; les escales retenues ce jour-là redeviennent des propositions.
+- 🧪 v1.26 : dans une journée vidée, la nuit remise en premier reste une nuit.
 - La base ne peut pas être retirée. Les options longues de jeudi et vendredi ne se modifient pas.
 
 ### Trajets et alertes

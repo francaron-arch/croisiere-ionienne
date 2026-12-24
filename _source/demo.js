@@ -71,8 +71,8 @@ if(typeof document!=="undefined"&&window.RECETTE===true){
     finally{busy=false;renderCrew()}};
   const demoClear=()=>{if(!ready()||!confirm("Retirer toutes les données d'essai ? Ce que tu as saisi toi-même reste."))return;
     /* une escale fictive retenue au programme en sort aussi (jamais une escale d'origine) */
-    if(ISSK)DATA.ideas.filter(i=>i.id.startsWith(DEMO)&&i.prog&&![...STOPS0,...POIS0].some(o=>o.id===i.prog)).forEach(i=>ST.del("prog",i.prog));
-    for(const c in demoData(0,[]))if(ISSK||!SKONLY.includes(c))DATA[c].filter(x=>x.id.startsWith(DEMO)).forEach(x=>ST.del(c,x.id));
+    if(ISSK)allIdeas().filter(i=>i.id.startsWith(DEMO)&&i.prog&&![...STOPS0,...POIS0].some(o=>o.id===i.prog)).forEach(i=>ST.del("prog",i.prog));
+    for(const c in demoData(0,[]))if(ISSK||!SKONLY.includes(c))(c==="ideas"?allIdeas():DATA[c]).filter(x=>x.id.startsWith(DEMO)).forEach(x=>ST.del(c,x.id));
     if(ISSK&&isDemoBoat(DATA.boat))ST.del("boat","fiche");
     toast("Données d'essai retirées")};
   const demoBlock=()=>{const has=DATA.crew.some(x=>x.id.startsWith(DEMO));

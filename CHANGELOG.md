@@ -10,6 +10,11 @@ Dans la vraie appli : 1.23.2
 - Brevet du mousse : compteur de badges de l'équipage, mots de même lettre dans « Alphabet radio », une question de plus au quiz.
 - Météo sans réseau : message en français. Un lien d'invitation avec un tiret est bien lu.
 
+## 1.26.0 · 24/12
+- Ce qu'on supprime (idée, escale, spot) va dans « Écartés », en bas des Idées, et peut être remis.
+- « Chercher des idées » : « Un point sur la carte » montre les lieux autour, du plus près au plus loin.
+- Corrigé : retirer une escale, revenir au programme d'origine ou remettre une escale ne laisse plus une journée sans nuit.
+
 ## 1.25.0 · 24/12
 - Brevet du mousse : six rubriques à lire, avec leurs questions (mots du bord, manœuvres, nœuds, rôles, vent, systèmes du bateau).
 - Les badges de chacun se voient à côté de son prénom dans l'équipage, sans classement.
