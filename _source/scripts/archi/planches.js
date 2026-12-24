@@ -10,7 +10,7 @@ PLANCHES.push(() => {
   s.text(40, 256, 'DOMAINES ET FONCTIONS', { size: 15, bold: true, color: C.mut });
   const D = [
     ['Découvrir', ['• accueil en photos', '• carte dessinée par l\'appli', '• programme jour par jour, options longues', '• fiches escales et activités', '• mouillages et ports distingués', '• voyage, bateau, budget']],
-    ['Préparer', ['• idées de spots, avec lieu et photo', '• soutiens 👍', '• votes', '• qui apporte quoi', '• jeu du mousse', '• résas et infos']],
+    ['Préparer', ['• idées de spots, avec lieu et photo', '• soutiens 👍', '• votes', '• qui apporte quoi', '• grand quiz', '• résas et infos']],
     ['Vivre à bord', ['• programme et listes hors ligne', '• météo vent et mer (7 jours)', '• liens Navily et météo marine', '• annonces «\u00a0OK,\u00a0vu\u00a0»']],
     ['Piloter', ['• modifier fiches et journées', '• ajouter, déplacer, retirer un spot', '• passer une idée au programme', '• publier et retirer une annonce', '• créer et couper le lien visiteur', '• retirer un équipier']],
     ['Exploiter', ['• recette séparée', '• sauvegarde chaque lundi', '• restauration à la demande', '• journal technique', '• forcer la mise à jour']],
@@ -165,6 +165,7 @@ PLANCHES.push(() => {
     ['prog / {spot}', 'seulement les champs modifiés d\'une fiche : nom, textes, position, type, supprimé', 'équipage', 'skipper'],
     ['days / {journée}', 't (titre), tl (horaires), seq (ordre des étapes)', 'équipage', 'skipper'],
     ['envies / {équipier}', 's : ce qui tente ; r : ce qui ne tente pas (recette, v1.18 et v1.20)', 'équipage', 'équipage'],
+    ['quiz / {équipier}', 'a : une réponse par question, points compris, premier essai (recette, v1.28)', 'équipage', 'équipage'],
     ['carnetp', 'propositions pour le carnet : day, text, img, by, at (recette, v1.18)', 'équipage', 'équipage'],
     ['carnet', 'carnet de bord publié : day, text, img, by, at (recette, v1.18)', 'équipage', 'skipper'],
     ['meta / skkey', 'code skipper (ancien mode)', 'personne', 'créé une fois'],

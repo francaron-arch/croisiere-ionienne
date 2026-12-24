@@ -67,9 +67,15 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U51 | Idée écartée : « del » filtré, liste à part | unit |
 | U52 | Retour à l'origine d'une journée : propositions à retenir et nuit à rétablir | unit |
 | U58 | Descriptif d'un lieu OpenStreetMap : champs connus seulement | unit |
+| U59 | Genre tapé à la main : mots français traduits pour la recherche | unit |
+| U60 | Quiz : barème des points selon le temps | unit |
+| U61 | Quiz reçu : questions connues et nombres permis seulement | unit |
+| U62 | Quiz : votes par réponse et questions maudites | unit |
+| U63 | Mode démo : fusion comme Firestore | unit |
+| U64 | Séries du mouillage : questions complètes, identifiants uniques | unit |
 | U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
 | U54 | Lien collé : clé avec tiret gardée entière, code skipper à part | unit |
-| U55 | Compteur d'équipage : badges additionnés, inconnus et fiches sans prénom ignorés | unit |
+| U55 | Classement du quiz : points additionnés, égalités, hors équipage ignorés (remplace le compteur de badges) | unit |
 | U56 | Correction en attente : terminée, ou perdue si publiée sans elle | unit |
 | U57 | Alphabet radio : au moins deux leurres par lettre, même initiale, hors de l'alphabet | unit |
 
@@ -151,12 +157,20 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E40 | Autour d'un point : tri, carte et liste, proposer, hors ligne, visiteur | auto |
 | E41 | Retraits en chaîne puis remise : les nuits reviennent à leur place | auto |
 | E49 | Petit écran : épingle visible et déplaçable, photo, descriptif et crédit sur chaque résultat | auto |
+| E50 | Épingle depuis la carte (bouton, appui long), genres en plus et genre tapé, photo du coin, banque d'images occupée | auto |
 | E42 | Idée écartée pendant que sa fiche est ouverte : message, pas d'erreur | auto |
 | E43 | La demande de prénom ne recouvre ni les urgences ni une fiche | auto |
 | E44 | Accueil 360 × 640 avec annonce non lue : « Urgences » visible sans défiler | auto |
 | E45 | Carnet : publier garde la correction pas encore reçue ; hors ligne, message et rien de publié | auto |
 | E46 | Carnet : correction hors ligne rendue si la proposition a été publiée entre-temps | auto |
-| E47 | Brevet : compteur de badges de l'équipage, sans classement, absent sans voyage | auto |
+| E47 | Quiz : podium des trois premiers, sa place pour soi seul, compteur de badges retiré | auto |
+| Q1 | Quiz : série de bout en bout, choix de l'équipage après la réponse, badge à une erreur, rejouer sans points | auto |
+| Q2 | Quiz : quitter ne relance pas le chrono, réponse lente à 100 points, deux erreurs sans badge | auto |
+| Q3 | Quiz : après le départ on joue encore, le classement ne bouge plus | auto |
+| Q4 | Quiz : jouable hors ligne, et sans voyage (sans points ni place) | auto |
+| Q5 | Quiz : questions maudites, podium envoyé au groupe, fiche « relever l'ancre » | auto |
+| Q6 | Quiz : prénom et réponses reçues exigés avant les points, double appui sans effet | auto |
+| Q7 | Quiz : départ pendant une question, écriture refusée, changement de prénom, fiche sans prénom | auto |
 | E48 | Rejoindre : clé à tiret pas coupée | auto |
 | I11 | Météo sans réseau : message en français | auto |
 | I12 | Alphabet radio : trois mots de même initiale | auto |
@@ -273,4 +287,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | v1.27.0 | Sprint 2 : U54 à U57, E43 à E48, I11, I12, R4, V1 complété ; contrôles bloquants renforcés (16 cas) ; suite complète. |
 | 24/12/2026 | v1.27.1 | Autour d'un point : épingle visible et déplaçable, distances sur la carte, photos et descriptifs : U58, E49, E40 adapté (la liste s'ouvre par le bandeau) ; toute la suite. |
 | 24/12/2026 | outillage (v1.27.1) | Barrière de recette et retours : `agentique-test.py` (10 cas) ; sauvegarde complétée (lecture des retours) ; tests unitaires. |
-| 24/12/2026 | outillage (v1.27.1) | Garde-fou des envois joué par git (`.githooks/pre-push`) : 5 cas ajoutés à `agentique-test.py`, avec de vrais envois vers des dépôts jetables ; contrôles bloquants. |
+| 24/12/2026 | v1.27.2 | Épingle depuis la carte, genres, photos du coin : U59, E50 ; toute la suite. |
+| 24/12/2026 | v1.28.0 | Grand quiz : Q1 à Q7, U60 à U64 ; E47 et U55 portent sur le classement qui remplace le compteur ; I8, I9, I10, E34 adaptés (badge à une erreur au plus, treize badges) ; règles : dossier quiz ; toute la suite. |
+| 24/12/2026 | outillage (v1.28.0) | Garde-fou des envois joué par git (`.githooks/pre-push`) : 5 cas ajoutés à `agentique-test.py`, avec de vrais envois vers des dépôts jetables ; contrôles bloquants. |

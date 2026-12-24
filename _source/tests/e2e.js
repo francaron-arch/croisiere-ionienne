@@ -100,6 +100,26 @@ async function card(p) {
 async function noOverflow(p, where) { const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(o <= 1, where + ' : la page déborde de ' + o + ' px en largeur'); }
 
 const CREW = { fran: { name: 'François', sk: true }, paul: { name: 'Paul' }, lea: { name: 'Léa' } };
+/* Grand quiz : le contenu lu dans les sources, pour savoir quelle réponse est la bonne. */
+const QUIZ = (() => { const b = {}; const vm = require('vm'); vm.createContext(b);
+  vm.runInContext(['securite.js', 'brevet.js'].map(f => fs.readFileSync(__dirname + '/../' + f, 'utf8')).join(';') + ';globalThis.L=[...QUIZ_MOUILLAGE,...BREV_RUBRIQUES,{id:"quiz",quiz:SEC_QUIZ}]', b); return b.L; })();
+const qzOf = id => QUIZ.find(s => s.id === id).quiz;
+const qzClick = (p, s) => p.$eval(s, e => e.click()).then(() => sleep(120));
+async function qzStart(p, id) { await qzClick(p, '#crB [data-rub="' + id + '"]'); await qzClick(p, '#crB [data-play="' + id + '"]'); }
+/* répond à la question affichée (juste ou faux) sans passer à la suivante ; rend la question */
+async function qzAnswer(p, id, juste = true) {
+  const t = await txt(p, '#crB h3'), q = qzOf(id).find(x => x.q === t); ok(q, 'question inconnue : ' + t);
+  const l = await p.$$eval('#crB .schoix b', a => a.map(b => b.textContent)); ok(l.length === 3, 'trois réponses attendues');
+  await sleep(620); /* un appui trop rapide est ignoré exprès */
+  await qzClick(p, '#crB .schoix[data-k="' + l.indexOf(juste ? q.bon : q.faux1) + '"]'); return q;
+}
+/* joue toute la série avec « fautes » erreurs, jusqu'au résultat */
+async function qzPlay(p, id, fautes = 0) {
+  await qzStart(p, id);
+  for (let n = 0; n < qzOf(id).length; n++) { await qzAnswer(p, id, n >= fautes); await qzClick(p, '#qzN'); }
+  await sleep(620); return txt(p, '#qzEnd');
+}
+
 const TESTS = [];
 const T = (id, name, fn) => TESTS.push({ id, name, fn });
 
@@ -458,7 +478,7 @@ T('I10', 'Brevet : retour à la liste, copie complète des badges, pas d\'écrit
   await p.$eval('#crB [data-rub="vent"]', e => e.click()); await sleep(200);
   await p.$eval('#crB [data-play="vent"]', e => e.click()); await sleep(200);
   await p.$eval('#crB [data-quit]', e => e.click()); await sleep(200);
-  ok(await has(p, '#crB [data-rub="vocab"]'), 'retour à la liste des épreuves');
+  ok(await has(p, '#podium') && await has(p, '#crB [data-rub="vocab"]'), 'retour à la liste des épreuves');
   return p;
 });
 T('X2', 'Hors ligne : après une première visite, l\'appli se recharge sans réseau', async () => {
@@ -1017,7 +1037,8 @@ T('I8', 'Brevet du mousse : trois épreuves, erreur sans blocage, badges gardés
   await p.$eval('#goCrew', e => e.click()); await sleep(600);
   await ctab(p, 'jeu');
   ok(await p.$$eval('#crB .sgame.ok', l => l.length) === 1, 'badge déjà gagné perdu');
-  for (const id of ['quiz', 'ordre', 'epeler']) {
+  ok(/Épreuve réussie/.test(await qzPlay(p, 'quiz')), 'quiz non terminé');
+  for (const id of ['ordre', 'epeler']) {
     await p.$eval('#crB [data-play="' + id + '"]', e => e.click()); await sleep(200);
     let fautes = 0;
     for (let n = 0; n < 60 && await p.$('#crB .schoix'); n++) {
@@ -1029,7 +1050,7 @@ T('I8', 'Brevet du mousse : trois épreuves, erreur sans blocage, badges gardés
     ok(/Épreuve réussie/.test(await txt(p, '#crB')), id + ' non terminée');
     p.note = (p.note || '') + id + ' : ' + fautes + ' erreur(s) essayée(s). ';
   }
-  ok(!/Mousse paré/.test(await txt(p, '#crB')), 'trois badges sur neuf ne suffisent pas');
+  ok(!/Mousse paré/.test(await txt(p, '#crB')), 'trois badges sur treize ne suffisent pas');
   await shot(p, 'I8-brevet');
   await p.reload({ waitUntil: 'load' }); await sleep(1500);
   ok((await p.evaluate(() => JSON.parse(localStorage.getItem('ion27:brevet')))).length === 3, 'badges perdus');
@@ -1044,19 +1065,12 @@ T('I9', 'Brevet : rubrique à lire puis badge, visible par tous à côté du pr�
   const p = await page(); await open(p, { me: 'lea', db: { crew } }); await enter(p);
   await p.$eval('#goCrew', e => e.click()); await sleep(600);
   await ctab(p, 'crew');
-  ok(/1 sur 9/.test(await txt(p, '#crB .bdg')), 'badge d\'un autre équipier invisible');
+  ok(/1 sur 13/.test(await txt(p, '#crB .bdg')), 'badge d\'un autre équipier invisible');
   await ctab(p, 'jeu');
   await p.$eval('#crB [data-rub="vocab"]', e => e.click()); await sleep(200);
   ok((await p.$$('#crB details.sfic')).length >= 4, 'fiches absentes');
-  await p.$eval('#crB [data-play="vocab"]', e => e.click()); await sleep(200);
-  for (let n = 0; n < 60 && await p.$('#crB .schoix'); n++) {
-    const avant = await txt(p, '#crB');
-    for (const k of await p.$$eval('#crB .schoix', l => l.map(b => b.dataset.k))) {
-      await p.$eval('#crB .schoix[data-k="' + k + '"]', e => e.click()); await sleep(40);
-      const apres = await txt(p, '#crB'); if (apres !== avant && !/Pas tout à fait/.test(apres)) break;
-    }
-  }
-  ok(/Épreuve réussie/.test(await txt(p, '#crB')), 'rubrique non terminée');
+  await qzClick(p, '#crB [data-rub=""]');
+  ok(/Épreuve réussie/.test(await qzPlay(p, 'vocab')), 'rubrique non terminée');
   ok((await DB(p)).crew.lea.badges.join() === 'vocab', 'badge non écrit sur la fiche');
   await ctab(p, 'crew');
   ok((await p.$$('#crB .bdg')).length === 2, 'les deux équipiers devraient montrer leurs badges');
@@ -1347,6 +1361,45 @@ T('E49', 'Petit écran : épingle visible et déplaçable, photo, descriptif et 
     return p;
   } finally { MOCK.splice(MOCK.indexOf(commons), 1); MOCK.splice(MOCK.indexOf(nomi), 1); }
 });
+T('E50', 'Depuis la carte : bouton et appui long au doigt posent l’épingle ; genres en plus et genre tapé ; photo du coin quand rien de près, banque occupée réessayée', async () => {
+  let occupee = 1; const vus = [];
+  const commons = [/commons\.wikimedia\.org/, u => {
+    if (occupee-- > 0) return { error: { code: 'cirrussearch-too-busy-error' } };
+    if (!/ggsradius=4000/.test(u)) return { query: { pages: {} } };
+    return { query: { pages: { 1: { title: 'File:V.jpg', imageinfo: [{ mime: 'image/jpeg', thumburl: 'https://upload.wikimedia.org/village.jpg', extmetadata: { Artist: { value: 'Ana' } } }] } } } };
+  }];
+  const nomi = [/nominatim/, u => { const q = decodeURIComponent((u.match(/[?&]q=([^&]+)/) || [])[1] || ''); vus.push(q); const [x0, y0, x1, y1] = decodeURIComponent((u.match(/viewbox=([^&]+)/) || [])[1] || '20.6,38.5,20.8,38.3').split(',').map(Number); return [{ lat: String((y0 + y1) / 2 + .002), lon: String((x0 + x1) / 2), name: q === 'bakery' ? 'Fournil Test' : q === 'dive centre' ? 'Plongée Test' : 'Lieu ' + q, display_name: q, category: 'amenity', type: 'restaurant', extratags: { website: q === 'restaurant' ? 'https://exemple.test/' : 'javascript:alert(1)' } }]; }];
+  MOCK.unshift(commons, nomi);
+  try {
+    const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: CREW } }); await enter(p);
+    ok(await vis(p, '#pinB'), 'pas de bouton sur la carte');
+    /* appui long au doigt, sur un endroit libre de la carte */
+    const libre = () => p.evaluate(() => { for (let y = 200; y < 420; y += 14) for (let x = 40; x < 320; x += 14) { const h = document.elementFromPoint(x, y); if (h && h.closest('#map') && !h.closest('[data-id]')) return { x, y }; } });
+    const pt = await libre();
+    await p.touchscreen.touchStart(pt.x, pt.y); await sleep(900); await p.touchscreen.touchEnd(); await sleep(5500);
+    ok(await has(p, '#ov .xppin'), 'appui long : pas d’épingle');
+    ok(await cls(p, '#dock', 'mini'), 'les cartes du bas ne se replient pas');
+    await p.click('#xpBX'); await sleep(500); ok(!(await has(p, '#ov .xppin')), 'épingle restée');
+    ok(!(await cls(p, '#dock', 'mini')), 'les cartes du bas restent repliées');
+    /* un appui court ne pose rien */
+    await p.touchscreen.tap(pt.x, pt.y); await sleep(900); ok(!(await has(p, '#ov .xppin')), 'un simple toucher a posé une épingle');
+    await p.$eval('#sheet', e => { if (e.classList.contains('on')) document.querySelector('#shX').click(); }); await sleep(600);
+    /* le bouton de la carte */
+    await p.click('#pinB'); await sleep(900); const q = await libre(); await p.touchscreen.tap(q.x, q.y); await sleep(5500);
+    ok(await has(p, '#ov .xppin'), 'bouton : pas d’épingle ' + JSON.stringify([q, p.errs]));
+    await p.click('#xpBL'); await sleep(3500);
+    let t = await txt(p, '#shB');
+    ok(/vue du coin, pas ce lieu/.test(t), 'pas de photo du coin : ' + t.slice(-300));
+    ok(await has(p, '#shB .xpi a[href="https://exemple.test/"]') && !(await has(p, '#shB a[href^="javascript"]')), 'lien du site');
+    /* genre de la liste, puis genre tapé : autour du point, qui reste */
+    await p.$eval('#shB [data-xc="pain"]', e => e.click()); await sleep(6500);
+    t = await txt(p, '#xpR, #shB'); ok(/Fournil Test/.test(t) && !/Lieu restaurant/.test(t) && await has(p, '#ov .xppin'), 'genre Boulangerie : ' + t.slice(0, 400));
+    await p.type('#xpGQ', 'Plongée'); await p.keyboard.press('Enter'); await sleep(6500);
+    t = await txt(p, '#shB'); ok(/Plongée Test/.test(t) && vus.includes('dive centre'), 'genre tapé : ' + vus.join());
+    await shot(p, 'E50-genres');
+    return p;
+  } finally { MOCK.splice(MOCK.indexOf(commons), 1); MOCK.splice(MOCK.indexOf(nomi), 1); }
+});
 T('E33', 'Caisse et courses retirées : plus de rubrique, anciennes données laissées en base', async () => {
   const old = { exp: { x1: { l: 'Ancienne dépense', amt: 6000, payer: 'paul', for: [], at: 100 } }, shop: { s1: { t: 'Vieux pain', g: 'autre', done: false, at: 1 } } };
   for (const phase of ['prep', 'soon', 'trip', 'after']) {
@@ -1377,10 +1430,10 @@ T('E34', 'Accueil « Infos et sécurité » et bouton « Urgences » ; carnet da
   await noOverflow(p, 'Infos, carnet');
   await p.$eval('#inX', e => e.click()); await sleep(500);
   await crew(p); ok(!(await has(p, '#crT [data-cg="carnet"]')) && await has(p, '#crT [data-cg="jeu"]'), 'onglets');
-  await ctab(p, 'jeu'); ok(await has(p, '#crB [data-play="quiz"]'), 'jeu absent de son onglet');
+  await ctab(p, 'jeu'); ok(await has(p, '#crB [data-rub="quiz"]'), 'jeu absent de son onglet');
   /* sans invitation : le jeu reste jouable, le carnet ne montre rien */
   const q = await page(); await open(q, { hash: 'x=1' }); await crew(q); await ctab(q, 'jeu');
-  ok(await has(q, '#crB [data-play="quiz"]'), 'jeu fermé sans invitation'); await q.$eval('#crX', e => e.click()); await sleep(500);
+  ok(await has(q, '#crB [data-rub="quiz"]'), 'jeu fermé sans invitation'); await q.$eval('#crX', e => e.click()); await sleep(500);
   await carnet(q); ok(/invitation/.test(await txt(q, '#cnB')), 'carnet sans invitation');
   ok(await q.$eval('#cnB', e => !e.querySelector('form, .cne')), 'contenu du carnet sans invitation');
   await q.ctx.close();
@@ -1456,14 +1509,129 @@ T('I12', 'Alphabet radio : les trois mots proposés commencent par la même lett
   ok(n > 3, 'partie non jouée');
   return p;
 });
-T('E47', 'Brevet : compteur de badges de l\'équipage, sans classement, absent sans voyage', async () => {
-  const crewDb = JSON.parse(JSON.stringify(CREW)); const ids = Object.keys(crewDb); crewDb[ids[0]].badges = ['noeuds', 'vocab'];
-  const p = await page(); await open(p, { me: 'paul', db: { crew: crewDb } }); await crew(p); await ctab(p, 'jeu');
-  ok((await txt(p, '#tally')) === 'L\'équipage a 2 badges sur ' + ids.length * 9, 'compteur : ' + await txt(p, '#tally'));
-  await p.evaluate(k => { const x = JSON.parse(localStorage.getItem('ion27db:demo')); x.crew[k].badges = ['quiz']; localStorage.setItem('ion27db:demo', JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }, ids[1]);
-  await sleep(400); ok(/a 3 badges/.test(await txt(p, '#tally')), 'le compteur ne monte pas : ' + await txt(p, '#tally'));
-  await shot(p, 'E39');
-  const q = await page(); await open(q, { hash: 'x=1' }); await crew(q); await ctab(q, 'jeu'); ok(!(await has(q, '#tally')), 'compteur sans voyage'); await q.ctx.close();
+T('E47', 'Quiz : podium des trois premiers, sa place pour soi seul, compteur de badges retiré', async () => {
+  const crewDb = Object.fromEntries(['ana', 'bob', 'cleo', 'dan', 'eve'].map(n => [n, { name: n.toUpperCase() }])); crewDb.ana.badges = ['noeuds'];
+  const [k1, k2] = qzOf('chaine').map(q => 'chaine_' + q.id);
+  const quiz = { ana: { a: { [k1]: 150, [k2]: 150 } }, bob: { a: { [k1]: 140 } }, cleo: { a: { [k1]: 130 } }, dan: { a: { [k1]: 120 } }, eve: { a: { [k1]: 110, pirate: 150, [k2]: '<b>' } }, parti: { a: { [k1]: 150, [k2]: 149 } } };
+  const p = await page(); await open(p, { me: 'eve', db: { crew: crewDb, quiz } }); await crew(p); await ctab(p, 'jeu');
+  const pod = await p.$$eval('#podium li', l => l.map(e => e.textContent)); ok(pod.length === 3 && /ANA300 points/.test(pod[0]) && /CLEO/.test(pod[2]), 'podium : ' + pod);
+  ok(/Ta place : 5e, 110 points/.test(await txt(p, '#myRank')), 'place : ' + await txt(p, '#myRank'));
+  ok(!/DAN/.test(await txt(p, '#crB')) && !(await has(p, '#tally')) && !/badges? sur/.test(await txt(p, '#crB')), 'la 4e place ou le compteur se voit');
+  await shot(p, 'E47'); await noOverflow(p, 'Jeu');
+  /* le score d'un autre arrive : le podium suit */
+  await p.evaluate(k => { const x = JSON.parse(localStorage.getItem('ion27db:demo')); x.quiz.dan.a[k] = 150; localStorage.setItem('ion27db:demo', JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }, k2);
+  await sleep(400); ok(/DAN270/.test(await p.$eval('#podium li:nth-child(2)', e => e.textContent)), 'podium figé');
+  const q = await page(); await open(q, { hash: 'x=1' }); await crew(q); await ctab(q, 'jeu'); ok(!(await has(q, '#podium')), 'podium sans voyage'); await q.ctx.close();
+  return p;
+});
+T('Q1', 'Quiz : une série de bout en bout, choix de l\'équipage après la réponse, badge à une erreur, rejouer sans points', async () => {
+  const quiz = { paul: { a: Object.fromEntries(qzOf('chaine').map(q => ['chaine_' + q.id, 1])) } };
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, quiz } }); await crew(p); await ctab(p, 'jeu');
+  await qzStart(p, 'chaine');
+  ok(await has(p, '#qzT') && !(await has(p, '#crB .schoix span')) && !(await has(p, '#qzN')), 'choix des autres visibles avant de répondre');
+  await shot(p, 'Q1-question');
+  /* une donnée reçue en pleine question ne change ni la question ni l'ordre des réponses */
+  const vue = await p.$$eval('#crB h3, #crB .schoix b', l => l.map(e => e.textContent).join('|'));
+  await p.evaluate(() => { const x = JSON.parse(localStorage.getItem('ion27db:demo')); x.crew.zoe = { name: 'Zoé' }; localStorage.setItem('ion27db:demo', JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); });
+  await sleep(300); ok(vue === await p.$$eval('#crB h3, #crB .schoix b', l => l.map(e => e.textContent).join('|')), 'question redessinée autrement');
+  const q0 = await qzAnswer(p, 'chaine', false);
+  ok(/Raté/.test(await txt(p, '#crB')) && (await txt(p, '#crB')).includes(q0.pourquoi), 'explication absente');
+  ok((await p.$$eval('#crB .schoix span', l => l.map(e => e.textContent).sort().join())) === '0 sur 2,0 sur 2,2 sur 2', 'choix de l\'équipage');
+  ok(await p.evaluate(() => document.activeElement.id) === 'qzN', 'focus perdu après la réponse');
+  await p.$$eval('#crB .schoix', l => l.forEach(b => b.click())); /* on ne répond pas deux fois */
+  await shot(p, 'Q1-reponse'); await qzClick(p, '#qzN');
+  for (let n = 1; n < 5; n++) { await qzAnswer(p, 'chaine'); await qzClick(p, '#qzN'); }
+  await sleep(620);
+  ok(/Épreuve réussie.*4 bonnes réponses sur 5/.test(await txt(p, '#qzEnd')), 'résultat : ' + await txt(p, '#qzEnd'));
+  const a = (await DB(p)).quiz.lea.a, v = Object.values(a);
+  ok(v.length === 5 && a['chaine_' + q0.id] === 1 && v.filter(n => n >= 140 && n <= 150).length === 4, 'réponses écrites : ' + JSON.stringify(a));
+  ok((await DB(p)).crew.lea.badges.join() === 'chaine', 'badge non écrit');
+  await qzPlay(p, 'chaine'); ok(JSON.stringify((await DB(p)).quiz.lea.a) === JSON.stringify(a), 'rejouer a changé les points');
+  ok(/^Ta place : 1re, (5\d\d|600) points/.test(await txt(p, '#myRank')), 'place : ' + await txt(p, '#myRank'));
+  await shot(p, 'Q1-fin');
+  return p;
+});
+T('Q2', 'Quiz : quitter ne relance pas le chrono, 20 s passées on répond encore, deux erreurs ne donnent pas le badge', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW } }); await crew(p); await ctab(p, 'jeu');
+  await qzStart(p, 'orin'); const vue = await txt(p, '#crB h3');
+  /* la question a été affichée il y a plus de 20 s, puis l'appli fermée */
+  await p.evaluate(() => { const k = 'ion27:qt:demo', t = JSON.parse(localStorage.getItem(k)); for (const x in t) t[x] -= 30000; localStorage.setItem(k, JSON.stringify(t)); });
+  await p.reload({ waitUntil: 'load' }); await sleep(1500); await crew(p); await ctab(p, 'jeu'); await qzStart(p, 'orin');
+  let bon = 0;
+  for (let n = 0; n < 5; n++) {
+    const t = await txt(p, '#crB h3'), q = qzOf('orin').find(x => x.q === t);
+    if (t === vue) { ok(/Temps écoulé|^0 s/.test(await txt(p, '#qzT')), 'chrono relancé : ' + await txt(p, '#qzT')); await qzAnswer(p, 'orin'); ok((await DB(p)).quiz.lea.a['orin_' + q.id] === 100, 'une bonne réponse lente vaut 100'); }
+    else await qzAnswer(p, 'orin', bon++ > 1);
+    await qzClick(p, '#qzN');
+  }
+  ok(/3 bonnes réponses sur 5.*Il en faut 4/.test(await txt(p, '#qzEnd')), 'résultat : ' + await txt(p, '#qzEnd'));
+  ok(!(await DB(p)).crew.lea.badges, 'badge donné avec deux erreurs');
+  ok((await p.evaluate(() => localStorage.getItem('ion27:qt:demo'))) === '{}', 'heures de départ non nettoyées');
+  return p;
+});
+T('Q3', 'Quiz : après le départ on joue encore, le classement ne bouge plus', async () => {
+  const quiz = { paul: { a: { ['chaine_' + qzOf('chaine')[0].id]: 130 } } };
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, quiz }, query: '?local&phase=trip' }); await crew(p); await ctab(p, 'jeu');
+  ok(/Classement final/.test(await txt(p, '#qzWhen')) && /Paul/.test(await txt(p, '#podium')), 'classement final');
+  await qzStart(p, 'poser'); ok(!(await has(p, '#qzT')) && /arrêté/.test(await txt(p, '#crB')), 'chrono après le départ');
+  await sleep(620); await qzClick(p, '#crB [data-quit]'); ok(/Épreuve réussie/.test(await qzPlay(p, 'poser')), 'série non jouable');
+  const db = await DB(p); ok(!db.quiz.lea && db.crew.lea.badges.join() === 'poser', 'points après le départ, ou badge perdu');
+  return p;
+});
+T('Q4', 'Quiz : jouable hors ligne, et sans voyage (sans points ni place)', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW }, wait: 4000 }); await p.reload({ waitUntil: 'load' }); await sleep(2500);
+  await p.setOfflineMode(true); await p.reload({ waitUntil: 'load' }).catch(() => {}); await sleep(1500);
+  await crew(p); await ctab(p, 'jeu'); ok(/Épreuve réussie/.test(await qzPlay(p, 'relever')), 'série non jouable hors ligne');
+  ok(Object.keys((await DB(p)).quiz.lea.a).length === 5, 'réponses perdues hors ligne'); await p.setOfflineMode(false);
+  p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
+  const q = await page(); await open(q, { hash: 'x=1' }); await crew(q); await ctab(q, 'jeu');
+  await qzStart(q, 'chaine'); ok(!(await has(q, '#qzT')), 'chrono sans voyage'); await sleep(620); await qzClick(q, '#crB [data-quit]');
+  ok(/Épreuve réussie/.test(await qzPlay(q, 'chaine')) && !/point/.test(await txt(q, '#qzEnd')), 'fin sans voyage'); ok(!q.errs.length, q.errs.join(' | ')); await q.ctx.close();
+  return p;
+});
+T('Q5', 'Quiz : questions maudites dès trois joueurs, podium envoyé au groupe, fiche « relever l\'ancre »', async () => {
+  const k = qzOf('orin').map(q => 'orin_' + q.id), quiz = { fran: { a: { [k[0]]: 1, [k[1]]: 120 } }, paul: { a: { [k[0]]: 2, [k[2]]: 1 } }, lea: { a: { [k[0]]: 140, [k[1]]: 130 } } };
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, quiz } });
+  await p.evaluate(() => { window.__c = ''; Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__c = t; } }, configurable: true }); });
+  await crew(p); await ctab(p, 'jeu'); const avant = JSON.stringify((await DB(p)).quiz);
+  await qzClick(p, '#crB [data-qshare]'); const m = await p.evaluate(() => window.__c); ok(/1\. Léa, 270 points/.test(m) && !/#k=/.test(m), 'message : ' + m);
+  await qzClick(p, '#crB [data-play="maudites"]'); ok(/1 sur 1/.test(await txt(p, '#crB .hint2')) && await txt(p, '#crB h3') === qzOf('orin')[0].q, 'mauvaise question maudite');
+  await qzAnswer(p, 'orin'); await qzClick(p, '#qzN');
+  await sleep(620);
+  const db = await DB(p); ok(JSON.stringify(db.quiz) === avant && !db.crew.lea.badges, 'les questions maudites ont écrit quelque chose');
+  await qzClick(p, '#crB [data-rub="relever"]'); ok((await p.$$('#crB details.sfic ol li')).length === 6, 'fiche en six étapes');
+  return p;
+});
+T('Q6', 'Quiz : prénom et réponses reçues exigés avant de jouer pour les points, double appui sans effet', async () => {
+  const p = await page(); await open(p, { db: { crew: CREW } }); if (await has(p, '#whoX')) await p.$eval('#whoX', e => e.click());
+  await crew(p); await sleep(500); await p.$eval('#whoX', e => e.click()).catch(() => {}); await ctab(p, 'jeu');
+  await qzStart(p, 'chaine'); ok(await cls(p, '#whoM', 'on') && !(await has(p, '#crB .schoix')), 'les réponses se voient sans prénom');
+  await p.$eval('#whoD [data-me="lea"]', e => e.click()); await sleep(500); ok(await has(p, '#qzT'), 'la série ne démarre pas après le prénom');
+  await p.$eval('#crB .schoix', e => e.click()); await sleep(100); ok(!(await has(p, '#qzN')), 'double appui sur « Jouer » pris pour une réponse');
+  for (let n = 0; n < 5; n++) { await qzAnswer(p, 'chaine'); await qzClick(p, '#qzN'); }
+  await p.$eval('#crB [data-rub="chaine"]', e => e.click()); await sleep(100); ok(await has(p, '#qzEnd'), 'double appui sur « Voir le résultat » : résultat caché');
+  /* dossier « quiz » jamais reçu du serveur : une liste vide de la copie locale ne suffit pas */
+  const q = await page(); await open(q, { me: 'lea', db: { crew: CREW } });
+  await q.evaluate(() => { localStorage.removeItem('ion27:got:quiz:demo'); localStorage.setItem('ion27:cache', '1'); });
+  await q.reload({ waitUntil: 'load' }); await sleep(1500); await crew(q); await ctab(q, 'jeu'); await qzStart(q, 'chaine');
+  ok(!(await has(q, '#crB .schoix')) && /réseau/.test(await txt(q, '#toast')), 'premier essai possible sans connaître les réponses déjà données');
+  await q.evaluate(() => localStorage.setItem('ion27:got:quiz:demo', '1')); await q.reload({ waitUntil: 'load' }); await sleep(1500); await crew(q); await ctab(q, 'jeu'); await qzStart(q, 'chaine');
+  ok(await has(q, '#qzT'), 'hors ligne après une première réception : jouable'); await q.ctx.close();
+  return p;
+});
+T('Q7', 'Quiz : départ pendant une question, écriture refusée, changement de prénom, fiche sans prénom', async () => {
+  const p = await page(); await open(p, { me: 'lea', db: { crew: { ...CREW, vide: { sk: true } }, quiz: { vide: { a: { ['chaine_' + qzOf('chaine')[0].id]: 150 } } } } }); await crew(p); await ctab(p, 'jeu');
+  ok(/podium est vide/.test(await txt(p, '#podium')), 'fiche sans prénom au podium');
+  /* refus de la base : ni points annoncés, ni écriture */
+  await qzStart(p, 'orin'); await p.evaluate(() => localStorage.setItem('ion27:deny', '1')); await qzAnswer(p, 'orin');
+  ok(/pas enregistré/.test(await txt(p, '#crB')) && !/\+1\d\d/.test(await txt(p, '#crB')), 'points annoncés malgré le refus'); await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+  /* la même partie ne continue pas sous un autre prénom */
+  await qzClick(p, '#qzN'); await ctab(p, 'crew'); await p.$eval('#crB [data-a="who"]', e => e.click()); await sleep(200);
+  await p.$eval('#whoD [data-me="paul"]', e => e.click()); await sleep(400); await ctab(p, 'jeu'); ok(!(await has(p, '#crB .schoix')), 'partie poursuivie par un autre');
+  /* question ouverte avant le départ, réponse après */
+  await qzStart(p, 'poser'); ok(await has(p, '#qzT'), 'chrono absent'); const t0 = JSON.stringify((await DB(p)).quiz);
+  await p.evaluate(() => { const n = Date.now; Date.now = () => n() + 400 * 864e5; }); await qzAnswer(p, 'poser');
+  ok(JSON.stringify((await DB(p)).quiz) === t0, 'réponse comptée après le départ');
   return p;
 });
 T('E48', 'Rejoindre : une clé à tiret (voyage d\'essai) n\'est pas coupée', async () => {

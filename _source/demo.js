@@ -15,11 +15,11 @@
 /* Tout identifiant créé ici commence par DEMO : c'est ce qui permet de retirer les données
    fictives sans toucher à ce qui a été saisi à la main. */
 const DEMO="demo-";
-/* now : date en ms ; photos : images JPEG intégrées (liste, éventuellement vide). */
-function demoData(now,photos){
+/* now : date en ms ; photos : images JPEG intégrées (liste, éventuellement vide) ; keys : questions du quiz. */
+function demoData(now,photos,keys){
   const ph=i=>photos.length?photos[i%photos.length]:"",H=36e5,id=(c,i)=>DEMO+c+i;
   const names=["Alice","Bastien","Chloé","Diego","Elsa","Farid","Gaëlle","Hugo"],m=i=>id("m",i%names.length);
-  const out={crew:{},ideas:{},envies:{},polls:{},bring:{},docs:{},news:{},carnet:{},carnetp:{}};
+  const out={crew:{},ideas:{},envies:{},polls:{},bring:{},docs:{},news:{},carnet:{},carnetp:{},quiz:{}};
   names.forEach((n,i)=>out.crew[m(i)]={name:n+" (essai)",uids:[],at:now-(20-i)*H,...(i<3?{badges:["quiz","ordre","epeler","vocab","noeuds"].slice(0,5-2*i)}:{})});
   const votes=l=>Object.fromEntries(l.map(i=>[m(i),true]));
   /* 3 escales proposées (nuit, port, bain) et 3 simples idées */
@@ -44,6 +44,8 @@ function demoData(now,photos){
     .forEach(([day,text],i)=>out.carnet[id("c",i)]={day,text:"Essai : "+text,img:ph(i+1),by:m(i),at:now-(5-i)*H});
   [["jeu","Des dauphins devant l'étrave ?"],["ven","Dernière baignade."]]
     .forEach(([day,text],i)=>out.carnetp[id("q",i)]={day,text:"Essai : "+text,img:ph(i+6),by:m(i+5),at:now-(3-i)*H});
+  /* grand quiz : six joueurs, de plus en plus loin et de moins en moins justes */
+  (keys||[]).length&&[54,40,30,20,12,5].forEach((n,i)=>out.quiz[m(i)]={a:Object.fromEntries(keys.slice(0,n).map((k,j)=>[k,(j*7+i*3)%10<7-i?105+(j*11+i*7)%45:1+(j+i)%2]))});
   return out}
 
 /* Fiche du bateau fictive (rubrique Sécurité). Un seul document, sans « demo- » : on ne l'écrit
@@ -64,7 +66,7 @@ if(typeof document!=="undefined"&&window.RECETTE===true){
       try{const img=new Image();img.src=PHOTOS[k];await img.decode();out.push(toJpeg(img))}catch(e){console.warn("photo d'essai",k,e)}
     return out};
   const demoFill=async()=>{if(!ready()||busy)return;busy=true;renderCrew();
-    try{const d=demoData(Date.now(),await demoPhotos()),n=WFAILS;
+    try{const d=demoData(Date.now(),await demoPhotos(),QKEYS),n=WFAILS;
       for(const c in d)if(ISSK||!SKONLY.includes(c))for(const id in d[c])ST.set(c,id,d[c][id]);
       if(ISSK&&noBoat())ST.set("boat","fiche",DEMOBOAT);
       if(WFAILS===n)toast(ISSK?"Données d'essai ajoutées":"Ajoutées, sans annonces, carnet publié ni fiche du bateau (réservés au skipper)",5000)}
