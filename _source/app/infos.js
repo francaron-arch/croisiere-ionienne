@@ -14,7 +14,7 @@ function closeInfo(){if(FROMHOME==="info")FROMHOME=null;$("infoP").classList.rem
 function setTab(t){const cur=document.querySelector('#itabs [data-t="'+t+'"]'),g=cur&&cur.dataset.g;
   document.querySelectorAll("#itabs [data-t]").forEach(b=>{b.classList.toggle("on",b.dataset.t===t);b.hidden=b.dataset.g!==g});
   document.querySelectorAll("#itabs [data-ig]").forEach(b=>b.classList.toggle("on",b.dataset.ig===g));
-  document.querySelectorAll("#infoP .ipane").forEach(p=>p.classList.toggle("on",p.dataset.p===t));$("infoP").scrollTop=0}
+  document.querySelectorAll("#infoP .ipane").forEach(p=>p.classList.toggle("on",p.dataset.p===t));$("infoP").scrollTop=0;APRES_ONGLET.forEach(f=>f(t))}
 /* toucher un groupe ouvre sa première rubrique (les urgences pour « Sécurité ») */
 $("itabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.t)setTab(b.dataset.t);else if(b.dataset.ig)setTab(document.querySelector('#itabs [data-g="'+b.dataset.ig+'"]').dataset.t)});
 $("infoB").onclick=()=>openInfo();$("inX").onclick=()=>userClose("info");

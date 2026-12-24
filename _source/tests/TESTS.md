@@ -73,6 +73,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U62 | Quiz : votes par réponse et questions maudites | unit |
 | U63 | Mode démo : fusion comme Firestore | unit |
 | U64 | Séries du mouillage : questions complètes, identifiants uniques | unit |
+| U65 | Aperçu d’une escale : le programme est remis en place même si le calcul échoue | unit |
 | U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
 | U54 | Lien collé : clé avec tiret gardée entière, code skipper à part | unit |
 | U55 | Classement du quiz : points additionnés, égalités, hors équipage ignorés (remplace le compteur de badges) | unit |
@@ -301,3 +302,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | v1.27.2 | Épingle depuis la carte, genres, photos du coin : U59, E50 ; toute la suite. |
 | 24/12/2026 | v1.28.0 | Grand quiz : Q1 à Q7, U60 à U64 ; E47 et U55 portent sur le classement qui remplace le compteur ; I8, I9, I10, E34 adaptés (badge à une erreur au plus, treize badges) ; règles : dossier quiz ; toute la suite. |
 | 24/12/2026 | refonte (#66) | Filet avant la refonte : F1 à F4 (émulateur), F5 stable trois fois de suite et sensible à un titre changé. Aucun changement de l'appli. |
+| 24/12/2026 | refonte (#70, #72) | Fonctions réécrites remplacées par des appels écrits ; aperçu remis en état (U65). Toute la suite (98 tests), F1 à F4 répétés 6 fois (attente de la fiche d'équipage ajoutée), F5. |

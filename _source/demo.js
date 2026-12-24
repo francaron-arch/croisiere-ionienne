@@ -81,6 +81,6 @@ if(typeof document!=="undefined"&&window.RECETTE===true){
     return'<div class="note" id="demoB"><b>🧪 Données d\'essai (recette seulement)</b><br>Un faux équipage avec idées, votes, listes, résas, annonces, carnet et fiche du bateau. La vraie appli n\'est pas touchée.'+
       '<div class="pa" style="margin-top:8px"><button type="button" class="btn sm" data-demo="fill"'+(busy||!SYNC.ready?" disabled":"")+'>'+(busy?"Ajout en cours…":"Remplir")+'</button>'+
       '<button type="button" class="btn s sm" data-demo="clear"'+(busy||!has?" disabled":"")+'>Retirer</button></div></div>'};
-  {const _tc=tCrew;tCrew=function(){const h=_tc(),i=h.indexOf("</h2>")+5;return h.slice(0,i)+demoBlock()+h.slice(i)}}
+  TETE_CREW.push(demoBlock);
   $("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-demo]");if(!t)return;if(t.dataset.demo==="fill")demoFill();else demoClear()});
 }

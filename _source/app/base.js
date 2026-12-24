@@ -1,4 +1,6 @@
 //~ Constantes de la carte, icônes, contenu du voyage, état.
+/* Ce que les fichiers ajoutent à un écran du socle : ils s'inscrivent ici, au lieu de réécrire sa fonction. */
+const APRES_CREW=[],APRES_ONGLET=[],TETE_CREW=[];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LAT0=38.98,LON0=20.40,COS=Math.cos(38.6*Math.PI/180);

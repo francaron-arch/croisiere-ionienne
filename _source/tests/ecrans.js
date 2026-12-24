@@ -58,7 +58,8 @@ async function prendre(browser, racine, dir) {
       if (u.origin !== BASE) return r.abort();
       const f = path.join(racine, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
       if (!f.startsWith(path.resolve(racine) + path.sep) || !fs.existsSync(f)) return r.respond({ status: 404, body: '' });
-      r.respond({ status: 200, contentType: TYPES[f.split('.').pop()] || 'application/octet-stream', body: fs.readFileSync(f) });
+      r.respond({ status: 200, contentType: TYPES[f.split('.').pop()] || 'application/octet-stream', /* l'heure de fabrication diffère d'une copie à l'autre : elle est remplacée avant l'affichage */
+        body: f.endsWith('.html') ? fs.readFileSync(f, 'utf8').replace(/window\.APPV="[^"]*"/, 'window.APPV="v0 · 00/00 00:00"') : fs.readFileSync(f) });
     });
     await p.evaluateOnNewDocument((t, db) => {
       const D = Date; const t0 = D.now();

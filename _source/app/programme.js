@@ -1,8 +1,13 @@
 //~ Barre des jours et cartes d’escale.
 /* ---------- jours ---------- */
-function pills(){const items=[{id:null,l:"Semaine",c:"#14a8bd"},{id:"top",l:"★ Incontournables",c:"#d99a00"}].concat(DAYS.map(d0=>{const d=eff(d0);return{id:d.id,l:d.d,c:dayCol(d)}}));
-  const cur=S.top?"top":S.day;$("pills").innerHTML=items.map(it=>'<button class="pill'+(cur===it.id?" on":"")+'" role="tab" aria-selected="'+(cur===it.id)+'" data-d="'+(it.id||"")+'" style="--c:'+it.c+'"><i></i>'+esc(it.l)+'</button>').join("");
-  const on=$("pills").querySelector(".on");if(on&&!desk())on.scrollIntoView({inline:"center",block:"nearest"})}
+function pills(){
+  const cur=S.top?"top":S.day;
+  $("pills").innerHTML=[{id:"",l:"Semaine",c:"#14a8bd"},{id:"top",l:"★",c:"#d99a00",t:"Incontournables",x:"tpill"}].map(it=>'<button class="pill'+(it.x?" "+it.x:"")+((cur||"")===it.id?" on":"")+'" data-d="'+it.id+'" style="--c:'+it.c+'"'+(it.t?' aria-label="'+it.t+'"':'')+'><i></i>'+esc(it.l)+(it.t?'&nbsp;<span class="pm">Top</span><span class="plt">'+it.t+'</span>':'')+'</button>').join("");
+  if(!$("dayBar"))return; /* la barre est créée par ext/carte.js : un dessin plus tôt la saute */
+  const L=DAYS.map(d0=>{const d=eff(d0),mn=dayLen(d);return{id:d.id,d:d.d,c:dayCol(d),mn,lg:!!d.lg}});
+  $("dayBar").innerHTML=L.map(x=>'<button class="dseg'+(cur===x.id?" on":"")+'" data-d="'+x.id+'" style="--c:'+x.c+';flex-grow:'+x.mn.toFixed(1)+'" aria-pressed="'+(cur===x.id)+'" aria-label="'+esc(x.d+(x.mn?", "+fmt(x.mn)+" milles":", à terre"))+'"><b>'+esc(x.d.slice(0,2))+'</b><small>'+(x.mn?fmt(x.mn):"⚓")+'</small></button>').join("");
+  $("dayBar").insertAdjacentHTML("afterbegin",'<button class="dseg dall'+(!cur?" on":"")+'" data-d="" style="--c:#14a8bd" aria-label="Toute la semaine"><b>7 j</b><small>tout</small></button>');
+  $("dayBar").insertAdjacentHTML("beforeend",'<button class="dseg dtop'+(cur==="top"?" on":"")+'" data-d="top" style="--c:#d99a00" aria-label="Les incontournables"><b>★</b><small>top</small></button>')}
 $("pills").addEventListener("click",e=>{const b=e.target.closest(".pill");if(b)setDay(b.dataset.d||null)});
 
 /* ---------- cartes d'escale ---------- */
@@ -46,7 +51,7 @@ cardsEl.addEventListener("click",e=>{
 cardsEl.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowDown"){e.preventDefault();go(1)}else if(e.key==="ArrowLeft"||e.key==="ArrowUp"){e.preventDefault();go(-1)}});
 function go(n){const i=Math.max(0,Math.min(S.list.length-1,S.act+n));if(desk())activate(i);scrollToCard(i)}
 function setDay(id,focusId){S.top=id==="top";S.day=S.top?null:(id||null);pills();renderCards(focusId)}
-function tapId(id){if(id.indexOf("idea:")===0){openIdea(id.slice(5));return}const o=BY[id];if(!o)return;
+function tapId(id){if(id.indexOf("xp:")===0){renderExplore();const el=$("xpi"+id.slice(3));if(el)el.scrollIntoView({block:"center"});return}if(id.indexOf("idea:")===0){openIdea(id.slice(5));return}const o=BY[id];if(!o)return;
   let i=S.list.findIndex(x=>x.id===id);
   if(i<0){let d=isAct(o)?dayOfAct(o):o.day;if(o.day==="long"){S.long=true;if(!isAct(o))d=["agiaEfi","vassiliki"].includes(id)?"jeu":"ven"}setDay(d,id);setTimeout(()=>openSheet(id),300);return}
   openSheet(id)}

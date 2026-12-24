@@ -60,7 +60,6 @@ const rules = {
   'no-empty': ['error', {allowEmptyCatch: true}],            // « catch(_){} » est voulu (stockage indisponible)
   'no-unused-vars': ['error', {args: 'none', caughtErrors: 'none'}],
   'no-useless-escape': 'off',                                // style, pas une erreur
-  'no-func-assign': 'off',                                   // voulu : ext.js complète des fonctions en les réassignant
 };
 
 const found = [];

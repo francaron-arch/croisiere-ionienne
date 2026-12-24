@@ -32,7 +32,7 @@ let CNF=null,CNS=0,CNH=null; /* CNH : souvenir encadré quelques secondes, à ch
 function cnFocus(){if(!$("carnetP").classList.contains("on"))return;const at=id=>id&&$("cnB").querySelector('[data-cnid="'+id+'"]'),h=at(CNH);if(h)h.classList.add("cnew");
   const el=at(CNF);if(!el)return;CNH=CNF;CNF=null;el.classList.add("cnew");el.scrollIntoView({block:"center"});setTimeout(()=>{CNH=null;const x=$("cnB").querySelector(".cnew");if(x)x.classList.remove("cnew")},4000)}
 /* branché ici, après les variables du carnet : un rendu plus tôt au démarrage ne les lit pas */
-{const _r=renderCrew;renderCrew=function(){_r();renderCarnet();cnFocus();if(CNV)cnView()}}
+APRES_CREW.push(()=>{renderCarnet();cnFocus();if(CNV)cnView()});
 /* Carnet de bord (dans Infos › À bord depuis la 1.24). Redessiné avec l'espace équipage, à chaque
    donnée reçue ; le champ en cours de saisie retrouve le curseur. */
 function renderCarnet(){const P=$("cnB");if(!P)return;
@@ -46,7 +46,7 @@ function renderCarnet(){const P=$("cnB");if(!P)return;
   /* propositions à relire : le skipper les voit sur la rubrique et sur « À bord » */
   const n=ISSK?DATA.carnetp.length:0;
   document.querySelectorAll('#itabs [data-t="carnet"],#itabs [data-ig="abord"]').forEach(b=>{let c=b.querySelector(".cnt");if(!n){if(c)c.remove();return}if(!c){c=document.createElement("span");c.className="cnt";b.appendChild(c)}c.textContent=n})}
-{const _st=setTab;setTab=function(t){_st(t);if(t==="carnet"){renderCarnet();cnFocus()}}}
+APRES_ONGLET.push(t=>{if(t==="carnet"){renderCarnet();cnFocus()}});
 const dayName=id=>DAY[id]?DAY[id].D:id;
 /* Page du carnet en grand : la photo plein écran, le mot dessous, et les flèches pour
    feuilleter les souvenirs publiés (ou les propositions) dans l'ordre. */

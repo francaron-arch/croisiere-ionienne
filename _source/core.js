@@ -325,6 +325,8 @@ function cleanBoat(l,champs){const d=(Array.isArray(l)?l:[]).find(x=>x&&x.id==="
   return o}
 /* Fiche complétée par les valeurs connues d'avance (nom du bateau, personnes à bord). */
 function boatValues(boat,champs){const o={};champs.forEach(c=>o[c.id]=(boat&&boat[c.id])||c.defaut||"");return o}
+/* Applique, lit, puis remet en état même si la lecture échoue : un aperçu ne laisse jamais de traces. */
+function sansTrace(faire,defaire){try{return faire()}finally{defaire()}}
 /* Remplace les {champs} d'un message ; ce qui manque se voit, pour ne pas lire un blanc à la radio. */
 function fillMsg(s,v){return String(s).replace(/\{(\w+)\}/g,(_,k)=>v[k]||"[à relever]")}
 /* Épelle un mot avec l'alphabet radio ; les chiffres restent des chiffres. */

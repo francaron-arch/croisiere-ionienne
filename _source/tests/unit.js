@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,quizBoard,quizVotes,quizHard,mergeDeep,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,mergeDeep,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -448,4 +448,10 @@ test('U64 séries du mouillage : quatre séries de cinq questions complètes, id
   assert.ok(!C.fsProblem({ M }) && !/<[a-z\/]/i.test(JSON.stringify(M)));
   const keys = [...M, ...plain(box.R), { id: 'quiz', quiz: plain(box.S) }].flatMap(r => r.quiz.map(q => r.id + '_' + q.id));
   assert.equal(new Set(keys).size, keys.length); assert.ok(keys.every(C.okId)); assert.equal(keys.length, 54);
+});
+
+test('U65 aperçu : l’état est remis en place, même si le calcul échoue', () => {
+  let etat = 1;
+  assert.equal(C.sansTrace(() => (etat = 2, etat * 10), () => { etat = 1; }), 20); assert.equal(etat, 1);
+  assert.throws(() => C.sansTrace(() => { etat = 3; throw new Error('calcul'); }, () => { etat = 1; }), /calcul/); assert.equal(etat, 1);
 });

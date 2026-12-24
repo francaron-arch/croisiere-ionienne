@@ -20,7 +20,7 @@ const EMU = { host: '127.0.0.1', fs: 8085, auth: 9099 };
 const CONFIG = 'window.FIREBASE_CONFIG={apiKey:"demo",authDomain:"demo-ion27.firebaseapp.com",projectId:"demo-ion27",appId:"demo"};';
 const PROP = { t: 'Sivota', cat: 'mouillage', stop: 'nuit', day: 'dim', note: 'Baie abritée.', la: 38.6228, lo: 20.6845, likes: {}, nons: {}, by: 'paul', at: 1 };
 
-let browser, db, failed = 0;
+let browser, db, failed = 0, ouverts = [];
 function ok(c, msg) { if (!c) throw new Error(msg); }
 /* attend qu'une condition devienne vraie (dans la page ou la base) : pas de pause chronométrée */
 async function until(fn, msg, ms = 15000) {
@@ -37,7 +37,8 @@ const click = async (p, s) => { await until(() => p.$(s), s); await p.$eval(s, e
 /* un « téléphone » : contexte neuf, donc sa propre session anonyme et aucun cache */
 async function phone(k, { sk = false, me = null } = {}) {
   const ctx = await browser.createBrowserContext();
-  const p = await ctx.newPage(); p.errs = []; p.ctx = ctx;
+  const p = await ctx.newPage(); p.errs = []; p.ctx = ctx; p.logs = []; ouverts.push(p);
+  p.on('console', m => p.logs.push(m.text().slice(0, 160)));
   await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   await p.setBypassServiceWorker(true);
   p.on('pageerror', e => p.errs.push(e.message));
@@ -52,7 +53,15 @@ async function phone(k, { sk = false, me = null } = {}) {
   await p.evaluateOnNewDocument((emu, k, me) => { window.FIREBASE_EMU = emu; if (me) localStorage.setItem('ion27:me:' + k, me); }, EMU, k, me);
   await p.goto(BASE + '/index.html#k=' + k + (sk ? '&s=codeskipper123' : ''), { waitUntil: 'load' });
   /* « isSk » est posé dès la lecture du lien : on attend que l'appareil soit rattaché dans la base */
-  if (sk) await until(async () => (await db.collection('trips/' + k + '/skdev').get()).size > 0, 'appareil skipper rattaché');
+  if (sk) {
+    await until(async () => (await db.collection('trips/' + k + '/skdev').get()).size > 0, 'appareil skipper rattaché');
+    /* l'écran ne passe en mode skipper qu'au retour de cet envoi */
+    await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper');
+  }
+  /* rien à toucher avant que les fiches de l'équipage soient là : sinon l'appli demande le prénom */
+  /* le prénom sur l'accueil vient de la fiche reçue de la base */
+  const prenom = { fran: 'François', paul: 'Paul', lea: 'Léa' }[me];
+  if (prenom) await until(async () => (await txt(p, '#splash')).includes(prenom), 'fiche de ' + prenom + ' reçue');
   return p;
 }
 const enter = async p => { await click(p, '#goB'); await until(() => p.$eval('#splash', e => e.classList.contains('off')), 'accueil fermé'); };
@@ -112,14 +121,17 @@ const TESTS = [
   browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] });
   for (const [i, [id, name, fn]] of TESTS.entries()) {
     const k = keys[i], set = (path, v) => db.doc('trips/' + k + '/' + path).set(v);
-    let phones = [];
+    let phones = []; ouverts = [];
     try {
       await Promise.all([set('crew/fran', { name: 'François', sk: true }), set('crew/paul', { name: 'Paul' }), set('crew/lea', { name: 'Léa' }),
         set('ideas/s1', PROP), set('carnetp/c1', { day: 'dim', text: 'Premier bain émulateur', by: 'paul', at: 1 })]);
       phones = await fn(k);
       const errs = phones.flatMap(p => p.errs); ok(!errs.length, 'erreurs JavaScript : ' + errs.join(' | '));
       console.log('✅ ' + id + ' ' + name);
-    } catch (e) { failed++; console.log('❌ ' + id + ' ' + name + '\n   ' + e.message); }
+    } catch (e) {
+      failed++; console.log('❌ ' + id + ' ' + name + '\n   ' + e.message); phones = ouverts;
+      for (const p of ouverts) console.log('   écran : ' + await txt(p, '#toast') + ' | ' + p.logs.slice(-4).join(' / '));
+    }
     for (const p of phones) await p.ctx.close();
   }
   await browser.close();

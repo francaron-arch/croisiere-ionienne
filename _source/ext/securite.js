@@ -18,7 +18,7 @@ function renderSac(){const P=$("sacP");if(!P)return;const done=sacGet(),n=SAC.fi
   P.innerHTML='<h2>Mon sac</h2><p>'+n+' sur '+SAC.length+' prêts. Ta liste reste sur ce téléphone.</p>'+
     SAC_GROUPES.map(g=>'<h3>'+esc(g.titre)+'</h3><ul class="sac">'+SAC.filter(x=>x.groupe===g.id).map(x=>'<li><label><input type="checkbox" data-sac="'+x.id+'"'+(done.includes(x.id)?" checked":"")+'><span>'+esc(x.nom)+'</span></label></li>').join("")+'</ul>').join("")}
 $("sacP").addEventListener("change",e=>{const c=e.target.closest("[data-sac]");if(!c)return;const s=new Set(sacGet());if(c.checked)s.add(c.dataset.sac);else s.delete(c.dataset.sac);LS.set("ion27:sac",JSON.stringify([...s]));renderSac()});
-{const _st=setTab;setTab=function(t){_st(t);if(t==="urg")renderUrg();if(t==="sac")renderSac();if(t==="sec")renderSec()}}
+APRES_ONGLET.push(t=>{if(t==="urg")renderUrg();if(t==="sac")renderSac();if(t==="sec")renderSec()});
 $("urgP").addEventListener("click",e=>{if(e.target.closest("[data-open-sec]"))setTab("sec")});
 
 /* ---------- sécurité à bord et VHF ----------

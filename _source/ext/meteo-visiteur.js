@@ -59,7 +59,7 @@ function drawMet(r,stale){const b=$("metB");if(!b||!r||!r.a||!r.a.hourly)return;
     h+='</div></div>'});
   b.innerHTML=h}
 document.addEventListener("change",e=>{if(e.target.id==="metSel"){MET.at=e.target.value;renderMeteo()}});
-{const _st=setTab;setTab=function(t){_st(t);if(t==="meteo")renderMeteo()}}
+APRES_ONGLET.push(t=>{if(t==="meteo")renderMeteo()});
 
 /* ---------- mode visiteur ---------- */
 let PUBV=null,pT=0;
@@ -112,7 +112,6 @@ function newsBlock(){const L=newsList().slice(0,5);let h='';
   return h}
 function visBlock(){if(!ISSK)return"";const c=pubConf(),on=c&&c.vk&&!c.off;
   return'<h3>Lien visiteur (lecture seule)</h3><p class="hint2">Pour montrer l\'appli à d\'autres : ils voient la carte, le programme, les fiches, la météo et les idées (sans les prénoms), mais ni l\'équipage, ni les votes, ni les résas, et ils ne peuvent rien modifier. La vitrine se met à jour toute seule quand tu modifies le programme.</p><div class="pa"><button class="btn" data-a2="vis">'+(on?"Partager le lien visiteur":"Créer le lien visiteur")+'</button>'+(on?'<button class="btn d sm" data-a2="visOff">Couper le lien</button>':'')+'</div>'}
-{const _tc=tCrew;tCrew=function(){const h=_tc(),i=h.indexOf('<h3>Inviter</h3>');const add=newsBlock()+visBlock();return i<0?h+add:h.slice(0,i)+add+h.slice(i)}}
 
 /* ---------- résas & infos pratiques ---------- */
 const DCAT={vol:["✈️","Vol"],taxi:["🚕","Taxi, transfert"],loc:["🚗","Location"],hotel:["🏨","Hébergement"],bateau:["⛵","Bateau"],autre:["📄","Autre"]};
