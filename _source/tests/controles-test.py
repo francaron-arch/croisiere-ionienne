@@ -50,6 +50,10 @@ class Controles(unittest.TestCase):
         self.refuse('service:cdn.exemple.com', {'_source/app.html': '<script src="https://cdn.exemple.com/a.js"></script>'})
         self.refuse('service:api.exemple.com', {'_source/ext.js': 'fetch("https://api.exemple.com/v1")'})
         self.refuse('fichier:vendor/lib.js', {'vendor/lib.js': 'x'})
+        # les sources rangées en fichiers (refonte) restent contrôlées
+        self.refuse('service:api.exemple.com', {'_source/ext/a.js': 'fetch("https://api.exemple.com/v1")'})
+        self.refuse('service:api.exemple.com', {'_source/donnees/a.js': 'const U="https://api.exemple.com/v1";'})
+        self.refuse('service:cdn.exemple.com', {'_source/app/a.js': 'fetch("https://cdn.exemple.com/a")'})
 
     def test_test_retire(self):
         self.refuse('Test retiré : A1', {'_source/tests/e2e.js': '// vide\n'})
@@ -101,6 +105,9 @@ class Controles(unittest.TestCase):
 
     def test_correctif_sans_test(self):
         self.refuse('sans test ajouté', {'_source/VERSION': '1.0.1\n'})
+
+    def test_correctif_dans_un_fichier_range(self):
+        self.refuse('sans test ajouté', {'_source/ext/a.js': '// correction\n'})
 
     def test_correctif_avec_test(self):
         self.accepte({'_source/VERSION': '1.0.1\n', '_source/tests/unit.js': BASE['_source/tests/unit.js'] + "test('U2 bug', () => {});\n"})

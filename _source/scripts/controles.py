@@ -142,7 +142,7 @@ def dependances():
         if f == '_source/fb-entry.js':
             for n in re.findall(r'(?:from|import)\s*\(?\s*["\']([^"\'./][^"\']*)["\']', lire('HEAD', f)):
                 D['npm:' + '/'.join(n.split('/')[:2 if n[0] == '@' else 1])] = f
-        if f in ('_source/ext.js', '_source/core.js', '_source/securite.js', '_source/brevet.js', '_source/sw.js', '_source/fb-entry.js', 'config.js'):
+        if f in ('_source/ext.js', '_source/core.js', '_source/securite.js', '_source/brevet.js', '_source/sw.js', '_source/fb-entry.js', 'config.js') or f.startswith(('_source/ext/', '_source/donnees/')):
             # seule exception : l'adresse de l'émulateur Firebase des tests, jamais jointe en vrai
             t = colle(lire('HEAD', f)).replace('"http://"+emu.host', '')
             # ajouter « https:// » devant un lien saisi par l'utilisateur n'appelle aucun service
@@ -153,7 +153,7 @@ def dependances():
             t = re.sub(variable, '', t)
             for h in re.findall(r'(?:https?|wss?)://([A-Za-z0-9.-]+\.[a-z]{2,})', t): D['service:' + h] = f
             if re.search(r'\b(?:https?|wss?):(?://)?(?:["\'`]\s*\+|\$\{)', t): D['service:adresse-construite'] = f
-        if f == '_source/app.html':
+        if f == '_source/app.html' or f.startswith('_source/app/'):
             t = colle(lire('HEAD', f))
             for h in re.findall(r'(?:\bfetch\s*\(|\.src\s*=|\.open\s*\(\s*["\'][A-Z]+["\']\s*,|sendBeacon\s*\(|WebSocket\s*\(|EventSource\s*\(|<(?:img|iframe|video|audio|source)\b[^>]*?\bsrc=|url\()\s*["\'`]?(?:https?:|wss?:)?//([A-Za-z0-9.-]+\.[a-z]{2,})', t): D['service:' + h] = f
             if re.search(r'\bfetch\s*\(\s*["\'`]\b(?:https?|wss?):(?://)?(?:["\'`]\s*\+|\$\{)', t): D['service:adresse-construite'] = f
@@ -192,7 +192,7 @@ for f in sorted(suivis('HEAD')):
 # ---------- 4. correctif sans test ----------
 ver = lambda ref: tuple(int(x) for x in lire(ref, '_source/VERSION').strip().split('.'))
 avant, apres = ver(A.base), ver('HEAD')
-APPLI = re.compile(r'_source/(?:app\.html|sw\.js|securite\.js|brevet\.js|(?:core|ext|fb-entry)\.(?:js|css)|data/.*)$')
+APPLI = re.compile(r'_source/(?:app\.html|sw\.js|securite\.js|brevet\.js|(?:core|ext|fb-entry|app)\.(?:js|css)|(?:data|donnees|ext|app)/.*)$')
 change = any(APPLI.match(f) for f in git('diff', '--name-only', A.base, 'HEAD').split())
 # correctif = le dernier chiffre monte, ou le code de l'appli change sans que la version monte (oubli)
 if apres[:2] == avant[:2] and (apres[2] > avant[2] or (apres == avant and change)):

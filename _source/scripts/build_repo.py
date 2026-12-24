@@ -1,4 +1,4 @@
-import json,glob,os,hashlib,sys,datetime,subprocess
+import re,json,glob,os,hashlib,sys,datetime,subprocess
 # Construit index.html (gabarit + données + core.js + ext.js) et sw.js ; --fb refait aussi fb.js.
 # BUILD = dossier où firebase@11.10.0 et esbuild sont installés par npm (pour --fb seulement).
 # --recette=DOSSIER : construit la version recette dans DOSSIER (bandeau, données sous
@@ -6,7 +6,13 @@ import json,glob,os,hashlib,sys,datetime,subprocess
 #   toucher aux fichiers de production. Utilisé par GitHub Actions (branche recette).
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));S=R+'/_source';D=R
 BUILD=os.environ.get('BUILD','/home/user/build')
-T=open(S+'/app.html',encoding='utf-8').read()
+# Une ligne « /*@inclure chemin*/ » (ou <!--@inclure chemin-->) est remplacée par le fichier, tel quel :
+# les sources sont rangées en fichiers, la page fabriquée reste la même.
+INCLURE=re.compile(r'^(?:/\*|<!--)@inclure (\S+?)(?:\*/|-->)\n',re.M)
+# Les lignes « //~ » en tête d'un fichier inclus en donnent le sommaire : elles restent dans la source.
+ENTETE=re.compile(r'\A(?://~.*\n)+')
+def lire(chemin):return INCLURE.sub(lambda m:lire(S+'/'+m[1]),ENTETE.sub('',open(chemin,encoding='utf-8').read()))
+T=lire(S+'/app.html')
 land=json.load(open(S+'/geo/landS.json'));routes=json.load(open(S+'/geo/routes3.json'));eu=json.load(open(S+'/geo/europe.json'))
 r4=lambda x:round(x,4)
 land=[[[r4(a),r4(b)] for a,b in poly['pts']] for poly in land]
@@ -28,8 +34,8 @@ if REC:
     T=T.replace('<head>','<head>\n<script>window.RECETTE=true;document.documentElement.classList.add("isRec");(()=>{const P="rec:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script>',1)
     T=T.replace('<title>','<title>Recette · ',1).replace('<meta name="theme-color" content="#0a3b58">','<meta name="theme-color" content="#ff7a00">',1)
 chg='window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';'+('window.PRODV='+json.dumps(prodv)+';' if REC else '')
-out=T.replace('/*DATA*/','window.APPV="'+appv+'";'+chg+data).replace('/*EXTCSS*/',open(S+'/ext.css',encoding='utf-8').read()).replace('/*EXTJS*/',open(S+'/core.js',encoding='utf-8').read()+'\n'+open(S+'/securite.js',encoding='utf-8').read()+'\n'+open(S+'/brevet.js',encoding='utf-8').read()+'\n'+open(S+'/ext.js',encoding='utf-8').read()
-  +('\n'+open(S+'/demo.js',encoding='utf-8').read() if REC else ''))  # données d'essai : jamais dans la vraie appli
+out=T.replace('/*DATA*/','window.APPV="'+appv+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')).replace('/*EXTJS*/',lire(S+'/core.js')+'\n'+lire(S+'/securite.js')+'\n'+lire(S+'/brevet.js')+'\n'+lire(S+'/ext.js')
+  +('\n'+lire(S+'/demo.js') if REC else ''))  # données d'essai : jamais dans la vraie appli
 open(D+'/index.html','w',encoding='utf-8').write(out)
 if '--fb' in sys.argv:
     import shutil;shutil.copy(S+'/fb-entry.js',BUILD+'/fb-entry.js')

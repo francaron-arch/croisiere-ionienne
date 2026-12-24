@@ -641,16 +641,10 @@ const _rc=renderCrew;renderCrew=function(){_rc();updCrewBtn()};
 /* =====================================================================
    Navily, météo, mode visiteur, annonces, résas, recherche d'idées
    ===================================================================== */
-const NAVILY={ligia:"port/ligia-fishing-shelter/24985",skorpios:"mouillage/nsis-skorpios/17701",grotte:"mouillage/papanikolis/30179",abelike:"mouillage/abelake-bay/18128",
-  kalamos:"port/kalamos-marina/1450",portLeone:"mouillage/port-leone-kalamos/66092",kastos:"port/kastos-marina/1451",atokos:"mouillage/atoko-one-house-bay/18344",
-  kioni:"port/kioni/20640",gidaki:"mouillage/gidaki-beach/27275",vathyIth:"port/ithaka-citykai/4788",sarakiniko:"mouillage/sarakiniko-beach/42746",
-  afales:"mouillage/afales-beach/51180",foki:"mouillage/foki-beach/31751",agiaEfi:"port/agia-effimia/22678",vassiliki:"port/vasiliki-marina/1438",
-  pk:"mouillage/katziki/42867",egremni:"mouillage/egremni-beach/20394"};
-const NAVILY_REG="https://www.navily.com/fr/region/lonian-islands/10520";
+/*@inclure donnees/navily.js*/
 const gmaps=(q,la,lo)=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q+(la!=null?" @"+la.toFixed(5)+","+lo.toFixed(5):""));
 const windy=(la,lo)=>"https://www.windy.com/"+la.toFixed(3)+"/"+lo.toFixed(3)+"?"+la.toFixed(3)+","+lo.toFixed(3)+",11";
-const MCONS=[["Lefkas", 38.833, 20.711, "https://marine.meteoconsult.fr/meteo-marine/bulletin-detaille/port-1208/previsions-meteo-lefkas-marina-aujourdhui"], ["Nydri", 38.707, 20.712, "https://marine.meteoconsult.fr/meteo-marine/bulletin-detaille/port-1491/previsions-meteo-nydri-aujourdhui"], ["Spartochori", 38.664, 20.765, "https://marine.meteoconsult.fr/meteo-marine/bulletin-detaille/port-1968/previsions-meteo-spartakhori-aujourdhui"], ["Abelaki Bay", 38.671, 20.789, "https://marine.meteoconsult.fr/meteo-marine/bulletin-detaille/mouillage-782/previsions-meteo-abelaki-bay-aujourdhui"], ["Kioni", 38.447, 20.695, "https://marine.meteoconsult.fr/meteo-marine/bulletin-detaille/port-1613/previsions-meteo-port-kioni-aujourdhui"], ["Polis, Ithaque", 38.454, 20.632, "https://marine.meteoconsult.fr/meteo-marine/bulletin-detaille/mouillage-657/previsions-meteo-port-polis-ithaca-aujourdhui"], ["Vassiliki", 38.63, 20.607, "https://marine.meteoconsult.fr/meteo-marine/bulletin-detaille/port-1517/previsions-meteo-vasiliki-port-aujourdhui"]];
-const MC_LARGE="https://marine.meteoconsult.fr/meteo-marine/navigation-mediterranee-orientale-18/previsions-meteo-large",MC_MAP="https://marine.meteoconsult.fr/carte-marine/carte-interactive";
+/*@inclure donnees/meteoconsult.js*/
 function mcons(la,lo){const m=MCONS.slice().sort((a,b)=>hav([la,lo],[a[1],a[2]])-hav([la,lo],[b[1],b[2]]))[0];return hav([la,lo],[m[1],m[2]])<=5.5?m:null}
 function navilyUrl(o){if(o.navily&&/^https:\/\//.test(o.navily))return o.navily;const p=NAVILY[o.id];return p?"https://www.navily.com/fr/"+p:null}
 function navBtns(o){if(isAct(o))return"";const u=navilyUrl(o);
@@ -1217,22 +1211,7 @@ propBtn();
    Numéros publics seulement (dépôt public). « ok » : source officielle ou deux sources ;
    sinon affiché « à vérifier ». Les contacts privés (base, taxi réservé) viennent des
    « Résas & infos » de l'équipage, jamais du code. Relevés le 23/12/2026. */
-const URG_GROUPES=[{id:"mer",titre:"En mer"},{id:"sante",titre:"Santé"},{id:"terre",titre:"À terre"}];
-const URG=[
- {id:"europe",groupe:"mer",nom:"Urgence (Europe)",tel:"112",sur:true},
- {id:"gardecotes",groupe:"mer",nom:"Garde-côtes",tel:"108",sur:true},
- {id:"port-lefkada",groupe:"mer",nom:"Police portuaire de Lefkada",tel:"+30 26450 22322",sur:true},
- {id:"port-nydri",groupe:"mer",nom:"Police portuaire de Nydri",tel:"+30 26450 92509",sur:true},
- {id:"port-vathy",groupe:"mer",nom:"Police portuaire de Vathy (Ithaque)",tel:"+30 26740 32909",sur:true},
- {id:"port-fiskardo",groupe:"mer",nom:"Police portuaire de Fiskardo",tel:"+30 26740 41400",sur:false},
- {id:"ambulance",groupe:"sante",nom:"Ambulance",tel:"166",sur:true},
- {id:"hopital-lefkada",groupe:"sante",nom:"Hôpital de Lefkada",tel:"+30 26450 38200",sur:true},
- {id:"sante-meganisi",groupe:"sante",nom:"Centre de santé de Meganisi",tel:"+30 26450 51304",sur:false},
- {id:"sante-vathy",groupe:"sante",nom:"Centre de santé de Vathy (Ithaque)",tel:"+30 26740 32222",sur:false},
- {id:"police",groupe:"terre",nom:"Police",tel:"100",sur:true},
- {id:"pompiers",groupe:"terre",nom:"Pompiers",tel:"199",sur:true},
- {id:"taxi-lefkada",groupe:"terre",nom:"Taxi à Lefkada",tel:"+30 26450 21200",sur:false},
- {id:"taxi-ithaque",groupe:"terre",nom:"Taxi à Ithaque",tel:"+30 26740 33030",sur:false}];
+/*@inclure donnees/urgences.js*/
 const telL=n=>'<a href="tel:'+esc(String(n).replace(/[^\d+]/g,""))+'">📞 '+esc(n)+'</a>';
 function renderUrg(){const P=$("urgP");if(!P)return;const mine=VIS?[]:DATA.docs.filter(d=>d.tel);
   P.innerHTML='<h2>Urgences et contacts</h2><p>Touche un numéro pour appeler. La page marche sans réseau, l\'appel a besoin du téléphone. En mer, la VHF <b>canal 16</b> reste le premier réflexe.</p><button class="btn s" data-open-sec>🛟 Que faire, et quoi dire à la VHF</button>'+
@@ -1241,23 +1220,7 @@ function renderUrg(){const P=$("urgP");if(!P)return;const mine=VIS?[]:DATA.docs.
 
 /* ---------- mon sac ----------
    Liste personnelle, gardée sur ce téléphone seulement. */
-const SAC_GROUPES=[{id:"papiers",titre:"Papiers et argent"},{id:"bord",titre:"Sur le bateau"},{id:"terre",titre:"À terre"}];
-const SAC=[
- {id:"identite",groupe:"papiers",nom:"Carte d'identité ou passeport"},
- {id:"ceam",groupe:"papiers",nom:"Carte européenne d'assurance maladie"},
- {id:"especes",groupe:"papiers",nom:"Espèces pour les petites îles"},
- {id:"sac-souple",groupe:"bord",nom:"Sac souple (pas de valise rigide)"},
- {id:"frontale",groupe:"bord",nom:"Lampe frontale"},
- {id:"masque",groupe:"bord",nom:"Masque et tuba"},
- {id:"chaussures-eau",groupe:"bord",nom:"Chaussures d'eau"},
- {id:"serviette",groupe:"bord",nom:"Serviette de bain qui sèche vite"},
- {id:"creme",groupe:"bord",nom:"Crème solaire minérale"},
- {id:"casquette",groupe:"bord",nom:"Casquette et lunettes de soleil"},
- {id:"pull",groupe:"bord",nom:"Un pull pour le soir"},
- {id:"medicaments",groupe:"bord",nom:"Médicaments personnels et mal de mer"},
- {id:"marche",groupe:"terre",nom:"Chaussures de marche"},
- {id:"gourde",groupe:"terre",nom:"Gourde"},
- {id:"batterie",groupe:"terre",nom:"Chargeur et batterie externe"}];
+/*@inclure donnees/sac.js*/
 const sacGet=()=>{try{const v=JSON.parse(LS.get("ion27:sac"));return Array.isArray(v)?v.filter(x=>typeof x==="string"):[]}catch(_){return[]}};
 function renderSac(){const P=$("sacP");if(!P)return;const done=sacGet(),n=SAC.filter(x=>done.includes(x.id)).length;
   P.innerHTML='<h2>Mon sac</h2><p>'+n+' sur '+SAC.length+' prêts. Ta liste reste sur ce téléphone.</p>'+
@@ -1468,11 +1431,7 @@ applyBoatName();
 /* ---------- abri de la nuit ----------
    Sur les mouillages dont une source donne le secteur exposé. La prévision n'arrive qu'à une
    semaine : avant, on rappelle seulement d'où vient le danger. Ne remplace pas le skipper. */
-const ABRIS={
- portLeone:{de:35,a:100,vent:"de nord-est à est",source:"CruisersWiki"},
- kioni:{de:45,a:90,vent:"d'est-nord-est",source:"Törnfinder"},
- sarakiniko:{de:150,a:210,vent:"de sud",source:"CruisersWiki, Navily"}};
-const DAYNUM={sam:21,dim:22,lun:23,mar:24,mer:25,jeu:26,ven:27};
+/*@inclure donnees/abris.js*/
 function shelterBlock(o){const x=ABRIS[o.id];if(!x||!DAYNUM[o.day])return"";setTimeout(()=>shelterCheck(o),0);
   return'<div class="note" id="shelB"><b>Abri de la nuit</b><br>Exposé au vent '+esc(x.vent)+' (source : '+esc(x.source)+').<div id="shelR"></div></div>'}
 function shelterCheck(o){const date="2027-08-"+DAYNUM[o.day],away=(Date.parse(date+"T18:00:00")-Date.now())/864e5;
