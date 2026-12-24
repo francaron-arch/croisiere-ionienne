@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 1.25.0
+Dans la vraie appli : 1.27.1
 
 ## 1.27.1 · 24/12
 - Autour d'un point : l'épingle est bien visible et se déplace en la faisant glisser ; la distance à l'épingle s'affiche aussi sur la carte.
