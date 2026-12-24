@@ -76,7 +76,7 @@ async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté 
   let c=pubConf();const vk=c&&c.vk&&!c.off?c.vk:rid(16);if(!c||c.vk!==vk||c.off)ST.set("conf","pub",{vk,off:false,at:now()});
   DATA.conf=DATA.conf.filter(x=>x.id!=="pub").concat([{id:"pub",vk,off:false}]);
   toast("Publication de la vitrine…");const ok=await publishPub(true);if(!ok)return;
-  shareLink(visLink(vk),"La croisière Ionienne 2027 (lecture seule)")}
+  shareLink(visLink(vk),VOYAGE.nom+" (lecture seule)")}
 async function stopVisLink(){const c=pubConf();if(!c||!c.vk)return;if(!confirm("Couper le lien visiteur ? Ceux qui l'ont ne pourront plus voir l'appli."))return;
   try{await ST.regSkipper();await ST.pubDel(c.vk)}catch(e){console.warn(e)}ST.set("conf","pub",{vk:null,off:true,at:now()});toast("Lien visiteur coupé")}
 async function initVisitor(){document.documentElement.classList.add("isVis");SYNC.mode="visiteur";SYNC.ready=true;

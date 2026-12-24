@@ -35,10 +35,11 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("whoM").classL
  $("fmap").innerHTML=g;
 }
 renderNights();
-$("water").innerHTML=[["Sa","f","Ligia"],["Di",""],["Lu","f","Kalamos"],["Ma",""],["Me","f","Vathy"],["Je",""],["Ve","f","Ligia"]].map(w=>'<i class="'+w[1]+'" title="'+esc(w[2]||"")+'"><em>'+w[0]+(w[2]?" 💧":"")+'</em></i>').join("");
-{const boat=(4960+300)/9,fl=234,tot=boat+fl;$("perPers").textContent="≈ "+Math.round(tot)+" €";
- $("bars").innerHTML=[["Bateau (part de 9)",boat,"#14a8bd"],["Avion aller-retour",fl,"#ff6a3d"]].map(b=>'<div class="bar"><span>'+esc(b[0])+'</span><b>'+Math.round(b[1])+' €</b><div><span style="width:'+(b[1]/tot*100).toFixed(1)+'%;background:'+b[2]+'"></span></div></div>').join("");
- $("btab").innerHTML=[["Location 8 jours / 7 nuits","5 800 €"],["Remise SamBoat Club","− 840 €"],["Payé en ligne","4 960 €"],["Pack charter (sur place, obligatoire)","300 €"],["Total bateau","5 260 €"],["Soit par personne (÷ 9)",Math.round(boat)+" €"]].map((r,i,a)=>'<tr'+(i===a.length-1?' class="t"':'')+'><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join("")}
+/*@inclure donnees/budget.js*/
+$("water").innerHTML=EAU.map(w=>'<i class="'+w[1]+'" title="'+esc(w[2]||"")+'"><em>'+w[0]+(w[2]?" 💧":"")+'</em></i>').join("");
+{const boat=(BUDGET.paye+BUDGET.pack)/BUDGET.parts,fl=BUDGET.vol,tot=boat+fl;$("perPers").textContent="≈ "+Math.round(tot)+" €";
+ $("bars").innerHTML=[["Bateau (part de "+BUDGET.parts+")",boat,"#14a8bd"],["Avion aller-retour",fl,"#ff6a3d"]].map(b=>'<div class="bar"><span>'+esc(b[0])+'</span><b>'+Math.round(b[1])+' €</b><div><span style="width:'+(b[1]/tot*100).toFixed(1)+'%;background:'+b[2]+'"></span></div></div>').join("");
+ $("btab").innerHTML=[...BUDGET.lignes,["Soit par personne (÷ "+BUDGET.parts+")",Math.round(boat)+" €"]].map((r,i,a)=>'<tr'+(i===a.length-1?' class="t"':'')+'><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join("")}
 /*@inclure donnees/verifications.js*/
 $("checks").innerHTML=CHECKS.map(c=>'<div class="chk" style="--k:'+({ok:"#2fa86e",warn:"#f2a03d",no:"#d64550"})[c[0]]+'"><b>'+({ok:"✓ ",warn:"! ",no:"✕ "})[c[0]]+esc(c[1])+'</b><p>'+esc(c[2])+'</p><small>Source : '+esc(c[3])+'</small></div>').join("");
 $("creds").innerHTML=Object.keys(PH).map(k=>'<li>'+esc(PH[k].c)+' — <a href="'+PH[k].u+'" target="_blank" rel="noopener">'+esc(PH[k].a)+'</a></li>').join("")+'<li>Photos trouvées sur Flickr et Wikimedia Commons, pour un usage privé entre nous.</li>';
@@ -48,7 +49,7 @@ $("creds").innerHTML=Object.keys(PH).map(k=>'<li>'+esc(PH[k].c)+' — <a href="'
 $("slides").innerHTML=SLIDES.map((k,i)=>'<div class="sl'+(i?"":" on")+'"><img src="'+img(k)+'" alt="'+esc(PH[k].c)+'"'+(i?' loading="lazy"':'')+'></div>').join("");
 $("dots").innerHTML=SLIDES.map((_,i)=>'<i'+(i?"":' class="on"')+'></i>').join("");
 $("sfig").innerHTML=[["7","jours en mer"],["≈ "+Math.round(TOT),"milles nautiques"],["5","nuits au mouillage"],["9","îles à explorer"]].map(f=>"<div><b>"+esc(f[0])+"</b><span>"+esc(f[1])+"</span></div>").join("");
-{const t=new Date(2027,7,21,14,15)-Date.now(),d=Math.ceil(t/864e5);$("spCount").textContent=d>0?"J − "+d:"Bon vent !"}
+{const t=voyageLe(VOYAGE.depart)-Date.now(),d=Math.ceil(t/864e5);$("spCount").textContent=d>0?"J − "+d:"Bon vent !"}
 let si=0,sT=0;const setCred=()=>{const k=SLIDES[si];$("spCred").textContent=PH[k].c+" · © "+PH[k].a};setCred();
 function slide(){const sl=document.querySelectorAll(".sl"),dt=document.querySelectorAll("#dots i");sl[si].classList.remove("on");dt[si].classList.remove("on");si=(si+1)%SLIDES.length;sl[si].classList.add("on");dt[si].classList.add("on");setCred()}
 function startSlides(){clearInterval(sT);sT=setInterval(slide,reduced()?8000:5200)}

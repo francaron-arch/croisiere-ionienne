@@ -15,7 +15,7 @@ applyBoatName();
 /*@inclure donnees/abris.js*/
 function shelterBlock(o){const x=ABRIS[o.id];if(!x||!DAYNUM[o.day])return"";setTimeout(()=>shelterCheck(o),0);
   return'<div class="note" id="shelB"><b>Abri de la nuit</b><br>Exposé au vent '+esc(x.vent)+' (source : '+esc(x.source)+').<div id="shelR"></div></div>'}
-function shelterCheck(o){const date="2027-08-"+DAYNUM[o.day],away=(Date.parse(date+"T18:00:00")-Date.now())/864e5;
+function shelterCheck(o){const date=VOYAGE.annee+"-"+String(VOYAGE.mois+1).padStart(2,"0")+"-"+DAYNUM[o.day],away=(Date.parse(date+"T18:00:00")-Date.now())/864e5;
   const out=t=>{const r=$("shelR");if(r&&S.sheetId===o.id)r.innerHTML=t};
   if(away>7||away< -1){out('<span class="hint2">La prévision pour cette nuit arrive une semaine avant.</span>');return}
   getMet(o).then(res=>{const n=nightRisk(res.a.hourly,date,[ABRIS[o.id].de,ABRIS[o.id].a]);

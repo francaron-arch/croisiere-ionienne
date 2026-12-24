@@ -208,11 +208,10 @@ function setSk(v){ISSK=v;LS.set("ion27:sk:"+TK,v?"1":null);document.documentElem
 async function claimSkipper(){
   try{const first=await ST.createKey(SKC);if(first)seed();const ok=await ST.addDevice(SKC);if(ok){setSk(true);toast("Mode skipper activé sur cet appareil")}}
   catch(e){console.warn("skipper",e);toast("Mode skipper : connexion nécessaire la première fois")}}
+/*@inclure donnees/listes.js*/
 function seed(){
-  [["b1","Enceinte étanche"],["b2","Masques et tubas"],["b3","Jeux de cartes, Uno"],["b4","Trousse à pharmacie"],["b5","Frontales"],["b6","Multiprise USB 12 V"],["b7","Glacière souple pour l'annexe"],["b8","Appareil photo étanche"]].forEach(([id,t],i)=>ST.set("bring",id,{t,who:null,at:now()+i,by:"skipper"}));
-  ST.set("polls","p1",{q:"Option longue côte ouest jeudi–vendredi ?",opts:["Oui, on y va","Non, on reste à l'est","Selon la météo"],votes:{},by:"skipper",at:now(),closed:false});
-  ST.set("polls","p2",{q:"Rando Anogi → Kioni mercredi à 7 h : qui vient ?",opts:["Je viens","Je dors"],votes:{},by:"skipper",at:now()+1,closed:false});
-  ST.set("polls","p3",{q:"Jeudi soir à Fiskardo",opts:["Resto sur le port","Dîner à bord à Foki"],votes:{},by:"skipper",at:now()+2,closed:false})}
+  LISTE_BORD.forEach(([id,t],i)=>ST.set("bring",id,{t,who:null,at:now()+i,by:"skipper"}));
+  SONDAGES.forEach(({id,q,opts},i)=>ST.set("polls",id,{q,opts,votes:{},by:"skipper",at:now()+i,closed:false}))}
 
 let rT=0,cT=0;
 function schedRefresh(){cancelAnimationFrame(rT);rT=requestAnimationFrame(refreshProg)}

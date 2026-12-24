@@ -2,7 +2,7 @@
 /* =====================================================================
    Phases du voyage et idées de l'équipage
    ===================================================================== */
-const DEP=new Date(2027,7,21,14,15).getTime(),END=new Date(2027,7,28,21,0).getTime();
+const DEP=voyageLe(VOYAGE.depart).getTime(),END=voyageLe(VOYAGE.retour).getTime();
 /* Phase du voyage selon la date (ou ?phase=prep|soon|trip|after pour tester) : change l'ordre des onglets et les boutons de l'accueil. */
 function PHASE(){const t=Date.now(),q=new URLSearchParams(location.search).get("phase");if(q)return q;return t<DEP-10*864e5?"prep":t<DEP?"soon":t<END?"trip":"after"}
 function tabOrder(){const p=PHASE();return p==="prep"?["ideas","polls","docs","bring","crew","jeu"]:p==="soon"?["docs","bring","polls","ideas","crew","jeu"]:p==="trip"?["docs","polls","ideas","bring","crew","jeu"]:["docs","ideas","polls","bring","crew","jeu"]}
@@ -133,7 +133,7 @@ updInst();
 
 
 /* accueil : jour du voyage, nouveautés à préparer */
-function todayDay(){const n=new Date(),d=n.getDate(),m=n.getMonth();if(n.getFullYear()!==2027||m!==7)return null;return{21:"sam",22:"dim",23:"lun",24:"mar",25:"mer",26:"jeu",27:"ven",28:"s28"}[d]||null}
+function todayDay(){const n=new Date(),d=n.getDate(),m=n.getMonth();if(n.getFullYear()!==VOYAGE.annee||m!==VOYAGE.mois)return null;return VOYAGE.jours[d]||null}
 function updCrewBtn(){const b=$("goCrew");if(!b||!TK)return;const p=PHASE();if(p==="trip"||p==="after")return;
   const v=ME?DATA.polls.filter(x=>!x.closed&&!(x.votes&&x.votes[ME]!=null)).length:0,i=ME?DATA.ideas.filter(x=>!ideaInProg(x,PROG)&&x.by!==ME&&!(x.likes&&x.likes[ME])).length:0,n=v+i;
   b.innerHTML='Préparer ensemble'+(n?' <span class="cnt">'+n+'</span>':'');b.setAttribute("aria-label","Préparer ensemble"+(n?", "+n+" nouveautés":""))}

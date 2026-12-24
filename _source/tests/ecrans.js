@@ -16,7 +16,8 @@ const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/opt/pw-browser
 const OUT = process.env.SHOTS || '/tmp/ion27-ecrans';
 const BASE = 'http://appli.test';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const HEURE = Date.UTC(2027, 4, 15, 10, 0, 0); // bien avant le départ, toujours la même
+// toujours la même heure ; HEURE=2027-08-24T10:00:00Z pour regarder pendant ou après la croisière
+const HEURE = process.env.HEURE ? Date.parse(process.env.HEURE) : Date.UTC(2027, 4, 15, 10, 0, 0);
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png', jpg: 'image/jpeg', css: 'text/css' };
 const DB = {
   crew: { fran: { name: 'François', sk: true }, paul: { name: 'Paul' } },
@@ -35,6 +36,10 @@ const ECRANS = [
   ['fiche', '#sheet', async p => { await entrer(p); await clic(p, '#dayBar [data-d="lun"]'); await clic(p, '#cards .card:not(.ovc)'); }],
   ['infos-voyage', '#infoP', p => infos(p, 'voyage')],
   ['infos-carnet', '#infoP', p => infos(p, 'carnet')],
+  ['infos-bateau', '#infoP', p => infos(p, 'bateau')],
+  ['infos-rythme', '#infoP', p => infos(p, 'rythme')],
+  ['infos-eau', '#infoP', p => infos(p, 'eau')],
+  ['infos-budget', '#infoP', p => infos(p, 'budget')],
   ['urgences', '#infoP', async p => { await clic(p, '#goInfo'); }],
   ['idees', '#crewP', p => equipage(p, 'idees')],
   ['listes', '#crewP', p => equipage(p, 'listes')],
