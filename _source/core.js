@@ -129,6 +129,18 @@ function nightRisk(h,date,sect){const next=new Date(Date.parse(date+"T12:00:00Z"
     if(inSector(h.wind_direction_10m[i],sect)&&(kn>=12||g>=20)&&(!worst||g>worst.gust))worst={kn:Math.round(kn),gust:Math.round(g),hour:hr}});
   return{covered,worst}}
 
+/* ---------- lien d'invitation collé ----------
+   Rend la clé du voyage (et le code skipper) d'un lien ou d'un message qui le contient. Les
+   voyages d'essai de la recette ont un tiret dans leur clé (« essai-… »). */
+function parseInvite(v){const get=n=>{const m=String(v||"").match(new RegExp("[#&]"+n+"=([a-z0-9_-]+)","i"));return m?m[1]:""};
+  const k=get("k");return k?{k,s:get("s")}:null}
+
+/* ---------- compteur d'équipage du Brevet du mousse ----------
+   Les badges de tous les inscrits, additionnés, sur ce que l'équipage peut gagner en tout. Pas
+   de rang ni de comparaison entre personnes. */
+function crewTally(crew,ids){const M=(crew||[]).filter(m=>m&&m.name);
+  return{won:M.reduce((n,m)=>n+ids.filter(i=>(m.badges||[]).includes(i)).length,0),all:M.length*ids.length}}
+
 /* ---------- carnet de bord ----------
    carnet : ce qui est publié (skipper seul). carnetp : les propositions de l'équipage. */
 const CDAYS=["sam","dim","lun","mar","mer","jeu","ven","s28"];
@@ -136,6 +148,13 @@ function cleanCarnet(l){return okDocs(l).filter(d=>CDAYS.includes(d.day)).map(d=
   .filter(d=>d.text||d.img).sort((a,b)=>CDAYS.indexOf(a.day)-CDAYS.indexOf(b.day)||a.at-b.at)}
 /* Modification d'un souvenir : on n'envoie que ce qui a changé par rapport à ce qu'on avait
    ouvert, pour ne pas écraser ce qu'un autre a corrigé entre-temps sur un autre champ. */
+/* Corrections de propositions pas encore confirmées par le serveur (journal gardé sur le
+   téléphone : {id:{day,text,img,k:[champs changés]}}). Si la proposition a été publiée sans
+   elles (ou retirée), elles sont « perdues » et à rendre à leur auteur ; sinon, terminées. */
+function cnPending(j,prop,pub){const done=[],lost=[];
+  for(const id of Object.keys(j||{})){const e=j[id]||{},same=x=>(e.k||[]).every(k=>x[k]===e[k]),p=prop.find(x=>x.id===id),q=pub.find(x=>x.id===id);
+    if(p||(q&&same(q)))done.push(id);else lost.push(id)}
+  return{done,lost}}
 function cnPatch(base,next){const p={};for(const k of["day","text","img"])if(next[k]!==base[k])p[k]=next[k];return p}
 
 /* ---------- trajets en mer (v1.20) ----------

@@ -410,6 +410,7 @@ T('V1', 'Visiteur : prénom demandé, bonjour fixe, rien n\'est inscrit dans l\'
   ok(/Bonjour nicolas/i.test(await txt(p, '#newsS')), 'badge absent');
   const keys = await p.evaluate(() => Object.keys(localStorage).filter(k => /^ion27db|^ion27:me/.test(k))); ok(!keys.length, 'données équipage écrites : ' + keys);
   ok(!(await vis(p, '#goCrew')), '« Préparer ensemble » visible pour un visiteur');
+  ok(!/budget/i.test(await txt(p, '#goInfo')), 'le bouton promet un budget au visiteur');
   /* le carnet reste à l'équipage ; les urgences restent ouvertes à tous */
   await p.$eval('#goUrg', e => e.click()); await sleep(600);
   ok(await cls(p, '#itabs [data-t="urg"]', 'on'), 'urgences fermées au visiteur');
@@ -1190,6 +1191,98 @@ T('E34', 'Accueil « Infos et sécurité » et bouton « Urgences » ; carnet da
   await carnet(q); ok(/invitation/.test(await txt(q, '#cnB')), 'carnet sans invitation');
   ok(await q.$eval('#cnB', e => !e.querySelector('form, .cne')), 'contenu du carnet sans invitation');
   await q.ctx.close();
+  return p;
+});
+
+T('E35', 'Infos : la demande de prénom ne recouvre ni les urgences ni une fiche', async () => {
+  const p = await page(); await open(p, { db: { crew: CREW }, wait: 200 });
+  await p.$eval('#goUrg', e => e.click()); await sleep(3000);
+  ok(await cls(p, '#infoP', 'on') && !(await cls(p, '#whoM', 'on')), 'la fenêtre recouvre les urgences');
+  await p.$eval('#inX', e => e.click()); await sleep(2800);
+  ok(await cls(p, '#whoM', 'on'), 'prénom jamais demandé ensuite');
+  return p;
+});
+T('E36', 'Accueil 360 × 640 avec une annonce non lue : « Urgences » visible sans défiler', async () => {
+  const db = { news: { n1: { t: 'Pensez à prendre l’assurance annulation avant le 15 mars et à m’envoyer vos pièces d’identité, merci à tous.', at: Date.now() } } };
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { db });
+  ok(await has(p, '.newsb'), 'annonce absente');
+  const b = await p.$eval('#goUrg', e => e.getBoundingClientRect().bottom);
+  ok(b <= 640, '« Urgences » sous l\'écran : ' + Math.round(b)); await shot(p, 'E36');
+  return p;
+});
+T('I11', 'Météo sans réseau : message en français, sans message technique', async () => {
+  const p = await page(); await open(p, {});
+  await p.evaluate(() => { const f = window.fetch; window.fetch = (u, o) => /open-meteo/.test(String(u)) ? Promise.reject(new TypeError('Failed to fetch')) : f(u, o); });
+  await enter(p); await p.$eval('#goInfo', e => e.click()); await sleep(600); await p.$eval('#itabs [data-ig="abord"]', e => e.click()); await p.$eval('#itabs [data-t="meteo"]', e => e.click()); await sleep(1500);
+  const t = await txt(p, '#meteoP'); ok(/Il faut du réseau/.test(t) && !/Failed to fetch/.test(t), 'message : ' + t.slice(0, 200));
+  p.errs = p.errs.filter(e => !/meteo/i.test(e));
+  return p;
+});
+T('E37', 'Carnet : publier garde la correction que le téléphone du skipper n\'a pas encore reçue', async () => {
+  const db = { crew: CREW, carnetp: { p1: { day: 'lun', text: 'Ancien', img: '', by: 'paul', at: 2 } } };
+  const p = await page(); await open(p, { sk: true, me: 'fran', db }); await carnet(p);
+  /* la correction arrive dans la base sans prévenir cet écran */
+  await p.evaluate(() => { const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); x.carnetp.p1.text = 'Corrigé'; localStorage.setItem(k, JSON.stringify(x)); });
+  await p.$eval('#cnB [data-cn="pub"]', e => e.click()); await sleep(600);
+  const d = await DB(p); ok(d.carnet.p1.text === 'Corrigé' && !d.carnetp.p1, 'correction perdue : ' + JSON.stringify(d.carnet));
+  /* sans réseau : on le dit, rien n'est publié */
+  await open(p, { sk: true, me: 'fran', db }); await carnet(p); await p.setOfflineMode(true);
+  await p.$eval('#cnB [data-cn="pub"]', e => e.click()); await sleep(400);
+  ok(/Il faut du réseau/.test(await txt(p, '#toast')), 'pas de message : ' + await txt(p, '#toast'));
+  ok(!(await DB(p)).carnet, 'publié hors ligne'); await p.setOfflineMode(false);
+  return p;
+});
+T('E38', 'Carnet : une correction écrite hors ligne est rendue si la proposition a été publiée entre-temps', async () => {
+  const db = { crew: CREW, carnetp: { p1: { day: 'lun', text: 'Ancien', img: '', by: 'paul', at: 2 } } };
+  const p = await page(); await open(p, { me: 'paul', db }); await carnet(p);
+  await p.$eval('#cnB [data-cn="edit"]', e => e.click()); await sleep(300);
+  await p.$eval('#cnB textarea[name="text"]', e => { e.value = ''; }); await p.type('#cnB textarea[name="text"]', 'Ma correction');
+  await p.$eval('#cnB form[data-f="carnet"] .acts .btn', e => e.click()); await sleep(200);
+  /* comme hors ligne : la base a publié l'ancienne version, ma correction n'y est pas */
+  await p.evaluate(() => { const k = 'ion27db:demo'; localStorage.setItem(k, JSON.stringify({ crew: JSON.parse(localStorage.getItem(k)).crew, carnet: { p1: { day: 'lun', text: 'Ancien', img: '', by: 'paul', at: 2 } } })); });
+  await p.reload({ waitUntil: 'load' }); await sleep(3500); await carnet(p);
+  ok((await p.$eval('#cnB textarea[name="text"]', e => e.value).catch(() => '')) === 'Ma correction', 'texte perdu');
+  ok(!(await p.evaluate(() => localStorage.getItem('ion27:cnp:demo'))), 'correction rendue deux fois');
+  await shot(p, 'E38');
+  return p;
+});
+T('I12', 'Alphabet radio : les trois mots proposés commencent par la même lettre', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p); await ctab(p, 'jeu');
+  await p.$eval('#crB [data-play="epeler"]', e => e.click()); await sleep(300);
+  let n = 0;
+  while (await p.$('#crB .schoix') && n < 20) {
+    const l = await txt(p, '#crB .slettre'), mots = await p.$$eval('#crB .schoix', a => a.map(b => b.textContent));
+    ok(mots.length === 3 && mots.every(m => m[0] === l), 'lettre ' + l + ' : ' + mots); n++;
+    for (const k of await p.$$eval('#crB .schoix', a => a.map(b => b.dataset.k))) { await p.$eval('#crB .schoix[data-k="' + k + '"]', e => e.click()); await sleep(40); if ((await txt(p, '#crB .slettre')) !== l || !(await p.$('#crB .slettre'))) break; }
+  }
+  ok(n > 3, 'partie non jouée');
+  return p;
+});
+T('E39', 'Brevet : compteur de badges de l\'équipage, sans classement, absent sans voyage', async () => {
+  const crewDb = JSON.parse(JSON.stringify(CREW)); const ids = Object.keys(crewDb); crewDb[ids[0]].badges = ['noeuds', 'vocab'];
+  const p = await page(); await open(p, { me: 'paul', db: { crew: crewDb } }); await crew(p); await ctab(p, 'jeu');
+  ok((await txt(p, '#tally')) === 'L\'équipage a 2 badges sur ' + ids.length * 9, 'compteur : ' + await txt(p, '#tally'));
+  await p.evaluate(k => { const x = JSON.parse(localStorage.getItem('ion27db:demo')); x.crew[k].badges = ['quiz']; localStorage.setItem('ion27db:demo', JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }, ids[1]);
+  await sleep(400); ok(/a 3 badges/.test(await txt(p, '#tally')), 'le compteur ne monte pas : ' + await txt(p, '#tally'));
+  await shot(p, 'E39');
+  const q = await page(); await open(q, { hash: 'x=1' }); await crew(q); await ctab(q, 'jeu'); ok(!(await has(q, '#tally')), 'compteur sans voyage'); await q.ctx.close();
+  return p;
+});
+T('E40', 'Rejoindre : une clé à tiret (voyage d\'essai) n\'est pas coupée', async () => {
+  const p = await page(); await open(p, { hash: 'x=1', k: 'none' }); await crew(p);
+  await p.type('#joinF input', 'Viens : https://exemple/recette/#k=essai-abc234'); await p.$eval('#joinF button', e => e.click()); await sleep(1500);
+  ok((await p.evaluate(() => localStorage.getItem('ion27:k'))) === 'essai-abc234', 'clé : ' + await p.evaluate(() => localStorage.getItem('ion27:k')));
+  return p;
+});
+T('R4', 'Recette : un voyage d\'essai non déclaré dit pourquoi rien ne s\'enregistre', async () => {
+  const p = await page(); await p.evaluateOnNewDocument(() => { window.RECETTE = true; });
+  await open(p, { hash: 'k=essai-test', k: 'essai-test' });
+  await p.evaluate(() => localStorage.setItem('ion27:deny', '1'));
+  await crew(p); await ctab(p, 'crew'); if (!(await cls(p, '#whoM', 'on'))) { await p.$eval('#crB [data-a="who"]', e => e.click()); await sleep(300); }
+  await p.type('#whoF input', 'Paul'); await p.$eval('#whoF button', e => e.click()); await sleep(700);
+  ok(/pas déclaré/.test(await txt(p, '#toast')), 'message : ' + await txt(p, '#toast'));
+  await ctab(p, 'crew'); const g = await p.$('#crB [data-a="skGoogle"]'); if (g) { await g.evaluate(e => e.click()); await sleep(1200); }
+  ok(!/pas le skipper/.test(await txt(p, '#toast')) && /pas déclaré/.test(await txt(p, '#crB')), 'message après Google : ' + await txt(p, '#toast'));
   return p;
 });
 

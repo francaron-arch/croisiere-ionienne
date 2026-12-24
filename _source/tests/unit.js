@@ -353,3 +353,22 @@ test('U50 rubriques du Brevet : identifiants uniques, questions complètes, ni H
   const fiches = R.flatMap(r => r.fiches.map(f => f.id)); assert.equal(new Set(fiches).size, fiches.length);
   assert.ok(!C.fsProblem({ R }) && !/<[a-z\/]/i.test(JSON.stringify(R)));
 });
+
+/* ---------- sprint 2 ---------- */
+test('U51 lien collé : clé avec tiret gardée entière, code skipper à part', () => {
+  assert.deepEqual(plain(C.parseInvite('voici https://x/recette/#k=essai-abc&s=code12')), { k: 'essai-abc', s: 'code12' });
+  assert.deepEqual(plain(C.parseInvite('https://x/#k=abc.')), { k: 'abc', s: '' });
+  assert.equal(C.parseInvite('rien'), null);
+});
+test('U52 compteur d\'équipage : badges additionnés, inconnus et fiches sans prénom ignorés', () => {
+  assert.deepEqual(plain(C.crewTally([{ name: 'A', badges: ['x', 'y', 'zz', 'x'] }, { name: 'B' }, { badges: ['x'] }], ['x', 'y'])), { won: 2, all: 4 });
+});
+test('U53 correction en attente : terminée, ou perdue si publiée sans elle', () => {
+  const j = { a: { text: 'n', k: ['text'] }, b: { text: 'n', k: ['text'] }, c: { text: 'n', k: ['text'] }, d: { text: 'n', k: ['text'] } };
+  assert.deepEqual(plain(C.cnPending(j, [{ id: 'a', text: 'vieux' }], [{ id: 'b', text: 'n' }, { id: 'c', text: 'vieux' }])), { done: ['a', 'b'], lost: ['c', 'd'] });
+});
+test('U54 Alphabet radio : au moins deux leurres par lettre, même initiale, hors de l\'alphabet', () => {
+  const box = {}; vm.createContext(box);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'securite.js'), 'utf8') + ';globalThis.L=SEC_LEURRES;globalThis.A=SEC_ALPHABET', box);
+  for (const w of box.A.split(' ')) { const l = plain(box.L)[w[0]]; assert.ok(l && l.length >= 2 && l.every(x => x[0] === w[0] && !box.A.split(' ').includes(x)), w); }
+});

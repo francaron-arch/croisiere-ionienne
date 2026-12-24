@@ -15,7 +15,7 @@ La base est la version de comparaison (origin/main par défaut). On lit ce qui e
 Faux positif : ajouter une ligne dans _source/scripts/controles-autorises.txt, avec sa raison, et le
 dire dans le fil. La ligne à ajouter est donnée dans le message d'erreur.
 """
-import argparse, collections, hashlib, json, os, re, subprocess, sys
+import argparse, base64, binascii, collections, hashlib, json, os, re, subprocess, sys
 
 AUTORISES = '_source/scripts/controles-autorises.txt'
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -65,16 +65,30 @@ LARGES = [
 ]
 # valeurs publiques connues : le code skipper du mode démo, la clé factice de l'émulateur, et la clé Firebase de config.js (publique par nature)
 def publique(f, v): return v.endswith('s=codeskipper123') or 'fake-api-key' in v or (f in ('config.js', 'index.html', 'fb.js') and 'AIza' in v)
+# un secret peut être caché en base64 ou en hexadécimal : on décode les longues suites et on cherche dedans
+def decodes(texte):
+    for m in re.finditer(r'(?<![A-Za-z0-9+/_-])(?:[A-Za-z0-9+/_-]{16,600}={0,2})(?![A-Za-z0-9+/=_-])', texte):
+        v = m.group(0)
+        essais = [lambda: base64.b64decode(v.translate(str.maketrans('-_', '+/')) + '=' * (-len(v) % 4), validate=True)]
+        if re.fullmatch(r'(?:[0-9a-fA-F]{2})+', v): essais.append(lambda: binascii.unhexlify(v))
+        for essai in essais:
+            try: t = essai().decode('ascii')
+            except (ValueError, binascii.Error): continue
+            if t.isprintable() or '\n' in t: yield m.start(), t
+
 for f in F:
     if f.startswith('vendor/') or re.search(r'\.(jpg|jpeg|png|webp|heif|ico|woff2?)$', f): continue
     texte = lire('HEAD', f)
-    for motif in SURS + ([] if f in ('index.html', 'fb.js') else LARGES):
-        for m in re.finditer(motif, texte):
-            v = m.group(0)
-            if publique(f, v): continue
-            h = hashlib.sha256(v.encode()).hexdigest()[:12]
-            ligne = texte.count('\n', 0, m.start()) + 1
-            refuser('secret', h, f'Secret possible dans {f}, ligne {ligne} (valeur non affichée).')
+    motifs = SURS + ([] if f in ('index.html', 'fb.js') else LARGES)
+    caches = [] if f in ('index.html', 'fb.js') else list(decodes(texte))
+    for base, bloc, encode in [(0, texte, False)] + [(d, t, True) for d, t in caches]:
+        for motif in motifs:
+            for m in re.finditer(motif, bloc):
+                v = m.group(0)
+                if publique(f, v): continue
+                h = hashlib.sha256(v.encode()).hexdigest()[:12]
+                ligne = texte.count('\n', 0, base if encode else m.start()) + 1
+                refuser('secret', h, f'Secret possible{" (encodé)" if encode else ""} dans {f}, ligne {ligne} (valeur non affichée).')
 
 def conclure():
     if err:
@@ -83,6 +97,18 @@ def conclure():
 if A.secrets: conclure()
 
 # ---------- 2. dépendances ----------
+# façons d'installer un outil qui passent à côté des listes ci-dessous
+INHABITUEL = [
+    (r'\b(?:curl|wget)\b[^\n]*\|\s*(?:sudo\s+)?(?:ba|z)?sh\b', 'telechargement-execute'),
+    (r'\b(?:ba|z)?sh\s+(?:-c\s+)?["\']?\$\(\s*(?:curl|wget)\b', 'telechargement-execute'),
+    (r'\b(?:curl|wget)\b[\s\S]{0,300}?\bchmod\s+\+x\b', 'telechargement-execute'),
+    (r'\b(?:gem|cargo|go|brew|snap|pipx|deno|bun|dnf|yum|apk|choco)\s+(?:install|add|get)\b', 'autre-installateur'),
+    (r'\bnpm\s+(?:--\S+\s+\S+\s+)?(?:ci|exec|x)\b|\b(?:yarn|pnpm)\s+dlx\b', 'autre-installateur'),
+]
+def colle(t):
+    """Recolle les chaînes écrites en morceaux ('https://' + 'x.com') avant de chercher les adresses."""
+    return re.sub(r'(["\'`])\s*\+\s*\1', '', t)
+
 def dependances():
     D = {}
     if 'package.json' in F:
@@ -93,8 +119,11 @@ def dependances():
         if f.startswith('.github/workflows/'):
             t = lire('HEAD', f)
             for a in re.findall(r'^\s*(?:-\s*)?uses:\s*([^@\s]+)@', t, re.M): D['action:' + a] = f
+            for a in re.findall(r'^\s*(?:-\s*)?uses:\s*(docker://[^\s]+)', t, re.M): D['action:' + a] = f
             for outil in re.findall(r'\b(pip3? +install|apt(?:-get)? +install|yarn +add|pnpm +add)\b', t):
                 D['commande:' + re.sub(r' +', '-', outil)] = f
+            for motif, nom in INHABITUEL:
+                if re.search(motif, t): D['commande:' + nom] = f
             for n in re.findall(r'\bnpx +(?:--yes +|-y +)?([@\w./-]+)', t):
                 if n != 'firebase': D['npm:' + re.sub(r'(?<=.)@[^@/]*$', '', n)] = f
             for cmd in re.findall(r'\bnpm +(?:--prefix +\S+ +)?(?:install|i|add|exec)\b([^\n>|;&]*)', t):
@@ -108,8 +137,13 @@ def dependances():
             for n in re.findall(r'(?:from|import)\s*\(?\s*["\']([^"\'./][^"\']*)["\']', lire('HEAD', f)):
                 D['npm:' + '/'.join(n.split('/')[:2 if n[0] == '@' else 1])] = f
         if f in ('_source/ext.js', '_source/core.js', '_source/sw.js', '_source/fb-entry.js', 'config.js'):
-            for h in re.findall(r'https?://([A-Za-z0-9.-]+\.[a-z]{2,})', lire('HEAD', f)): D['service:' + h] = f
+            t = colle(lire('HEAD', f))
+            for h in re.findall(r'(?:https?|wss?)://([A-Za-z0-9.-]+\.[a-z]{2,})', t): D['service:' + h] = f
+            if re.search(r'(?:https?|wss?):(?://)?(?:["\'`]\s*\+|\$\{)', t): D['service:adresse-construite'] = f
         if f == '_source/app.html':
+            t = colle(lire('HEAD', f))
+            for h in re.findall(r'(?:\bfetch\s*\(|\.open\s*\(\s*["\'][A-Z]+["\']\s*,|sendBeacon\s*\(|WebSocket\s*\(|EventSource\s*\(|<(?:img|iframe|video|audio|source)\b[^>]*?\bsrc=|url\()\s*["\'`]?(?:https?:|wss?:)?//([A-Za-z0-9.-]+\.[a-z]{2,})', t): D['service:' + h] = f
+            if re.search(r'\bfetch\s*\(\s*["\'`](?:https?|wss?):(?://)?(?:["\'`]\s*\+|\$\{)', t): D['service:adresse-construite'] = f
             for h in re.findall(r'(?:<script[^>]+src=|<link[^>]+href=|\bfrom\s+|\bimport\s*\(\s*|importScripts\(\s*|new (?:Shared)?Worker\(\s*)["\']https?://([A-Za-z0-9.-]+)', lire('HEAD', f)):
                 D['service:' + h] = f
     return D
@@ -124,6 +158,18 @@ def tests(ref):   # compte chaque identifiant : deux tests peuvent porter le mê
 suivis = lambda ref: {f for f in fichiers(ref) if re.match(r'_source/tests/.*\.(js|mjs|py)$', f)}
 for f in sorted(suivis(A.base) - set(F)): refuser('test-retire', f, f'Fichier de tests retiré : {f}.')
 for i in sorted(tests(A.base) - tests('HEAD')): refuser('test-retire', i, f'Test retiré : {i}.')
+def verifs_par_test(ref):
+    """Nombre de vérifications de chaque test : un test gardé mais vidé ne vérifie plus rien."""
+    d = collections.Counter()
+    for f in ('_source/tests/e2e.js', '_source/tests/unit.js'):
+        texte = re.sub(r'(?m)^\s*//.*$', '', re.sub(r'/\*[\s\S]*?\*/', '', lire(ref, f)))
+        for bloc in re.split(r'(?m)^(?=(?:T|test)\()', texte)[1:]:
+            m = re.match(r'(?:T\([\'"]([A-Z]\d+)[\'"]|test\([\'"](U\d+) )', bloc)
+            if m: d[m[1] or m[2]] += len(re.findall(r'\b(?:ok|assert(?:\.\w+)?|noOverflow)\(', re.split(r'(?m)^\}\);', bloc)[0]))
+    return d
+apres_v = verifs_par_test('HEAD')
+for i, n in sorted(verifs_par_test(A.base).items()):
+    if n and tests('HEAD')[i] and not apres_v[i]: refuser('test-retire', i, f'Test vidé : {i} ne vérifie plus rien.')
 for f in sorted(suivis('HEAD')):
     if re.search(r'^\s*(?:test|it|describe|T)\.(?:skip|only|todo)\b|^(?:test|T)\([^\n]*\{\s*(?:skip|only|todo)\s*:', lire('HEAD', f), re.M):
         refuser('test-retire', f, f'Test mis de côté (skip, only ou todo) dans {f}.')

@@ -115,6 +115,15 @@ const SEC_MESSAGES=[
 
 const SEC_ALPHABET="Alfa Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-ray Yankee Zulu";
 
+/* Jeu « Alphabet radio » : les mauvaises réponses commencent par la même lettre que la bonne,
+   pour qu'on ne devine pas à l'initiale. Aucun mot de l'alphabet radio ici. */
+const SEC_LEURRES={A:["Ancre","Avocat","Amarre"],B:["Bouée","Banane","Babord"],C:["Cordage","Citron","Cabine"],D:["Dauphin","Drisse","Dorade"],
+ E:["Encre","Escale","Espadon"],F:["Fanion","Figue","Filet"],G:["Gouvernail","Gilet","Grappin"],H:["Hublot","Hauban","Homard"],I:["Iode","Iguane","Igloo"],
+ J:["Jumelles","Jetée","Jambon"],K:["Kayak","Kiwi","Koala"],L:["Lagon","Lanterne","Latte"],M:["Mouette","Melon","Mouillage"],N:["Nageoire","Noix","Nuage"],
+ O:["Olive","Orage","Oursin"],P:["Pagaie","Poulpe","Pastis"],Q:["Quille","Quai","Quiche"],R:["Rame","Récif","Radeau"],S:["Sardine","Sel","Safran"],
+ T:["Tuba","Taquet","Tomate"],U:["Ukulélé","Urne","Usine"],V:["Vague","Voile","Varech"],W:["Wagon","Wallaby","Wasabi"],X:["Xénon","Xylophone","Xérès"],
+ Y:["Yaourt","Yole","Yeti"],Z:["Zeste","Zodiac","Zigzag"]};
+
 /* Fiche du bateau. « defaut » ne sert qu'aux champs connus d'avance. */
 const BOAT_CHAMPS=[
  {id:"nom",groupe:"radio",nom:"Nom du bateau",defaut:"Deep Blue",ex:""},
@@ -142,6 +151,7 @@ const SEC_QUIZ=[
  {id:"q-pan",q:"Moteurs en panne, personne en danger immédiat. Quel mot ?",bon:"PAN PAN",faux1:"MAYDAY",faux2:"SÉCURITÉ",pourquoi:"MAYDAY est réservé au danger grave et immédiat."},
  {id:"q-huile",q:"L'huile prend feu dans la poêle.",bon:"Couverture anti-feu et gaz coupé",faux1:"Un seau d'eau",faux2:"Je jette la poêle à la mer",pourquoi:"L'eau sur l'huile projette les flammes."},
  {id:"q-abandon",q:"Quand monte-t-on dans le radeau ?",bon:"Sur ordre du skipper, en dernier recours",faux1:"Dès qu'il y a de l'eau dans la coque",faux2:"Quand on a peur",pourquoi:"Le bateau qui flotte reste le meilleur refuge."},
+ {id:"q-vanne",q:"Il faut fermer la vanne des eaux noires. Que fais-tu ?",bon:"Je demande laquelle avant de toucher à quoi que ce soit",faux1:"Je ferme la première vanne que je trouve",faux2:"Je coupe l'arrivée d'essence, ça fera pareil",pourquoi:"Histoire vraie : en s'occupant des eaux noires, on a coupé l'arrivée d'essence. Aucun nom ne sera donné."},
  {id:"q-baignade",q:"Avant de te baigner au mouillage :",bon:"Je préviens quelqu'un et les moteurs sont arrêtés",faux1:"Je plonge du trampoline sans rien dire",faux2:"Je prends l'annexe",pourquoi:"Quelqu'un doit savoir que tu es dans l'eau."}];
 
 const SEC_ORDRES=[

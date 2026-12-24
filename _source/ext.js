@@ -111,7 +111,9 @@ const skLink=()=>crewLink()+"&s="+SKC;
 function makeLocal(K){
   const key="ion27db:"+K;let db={};const load=()=>{try{db=JSON.parse(localStorage.getItem(key))||{}}catch(_){db={}}};load();
   const L={},fail=e=>{console.warn("write",e);if(S.onError)S.onError(e)},save=()=>{try{localStorage.setItem(key,JSON.stringify(db))}catch(e){fail(e)}};
-  const bad=v=>{const e=fsProblem(v);if(e)fail(new Error(e));return!!e};
+  const bad=v=>{const e=fsProblem(v);if(e)fail(new Error(e));return!!e||denied()};
+  /* essai d'un voyage non déclaré (tests) : la base refuse, comme les règles Firebase */
+  const denied=()=>{if(LS.get("ion27:deny")!=="1")return false;fail({code:"permission-denied"});return true};
   const emit=c=>(L[c]||[]).forEach(cb=>cb(Object.entries(db[c]||{}).map(([id,v])=>({id,...v})),{pending:false,cache:false}));
   addEventListener("storage",e=>{if(e.key===key){load();Object.keys(L).forEach(emit)}});
   let uid=LS.get("ion27:uid");if(!uid){uid="l"+rid(10);LS.set("ion27:uid",uid)}
@@ -123,14 +125,22 @@ function makeLocal(K){
     upd(c,id,p){if(bad(p))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();emit(c)},
     del(c,id){if(db[c])delete db[c][id];save();emit(c)},
     move(from,to,id,v){if(bad(v))return;S.set(to,id,v);S.del(from,id)},
+    async publish(from,to,id,make){load();const d=db[from]&&db[from][id];if(!d)return false;const v=make(d);if(bad(v))return false;S.move(from,to,id,v);return true},
     async createKey(code){if(db.meta&&db.meta.skkey)return false;db.meta=db.meta||{};db.meta.skkey={code};save();return true},
     async addDevice(code){if(!(db.meta&&db.meta.skkey&&db.meta.skkey.code===code))return false;(db.meta.dev=db.meta.dev||{})[uid]=1;save();return true},
     async isDevice(){return!!(db.meta&&db.meta.dev&&db.meta.dev[uid])},
     // connexion Google simulée : en démo, « Se connecter avec Google » réussit toujours
     isGoogle(){return LS.get("ion27:gg")==="1"},email(){return"skipper@example.com"},async unlink(){LS.set("ion27:gg",null)},async google(){LS.set("ion27:gg","1");return{ok:true}},
     async getOwner(){return db.meta&&db.meta.owner?db.meta.owner.uid:null},
-    async claimOwner(){if(db.meta&&db.meta.owner)throw new Error("déjà un propriétaire");if(db.meta&&db.meta.skkey&&!ISSK)throw new Error("code skipper requis");if(!S.isGoogle())throw new Error("Google requis");db.meta=db.meta||{};db.meta.owner={uid};save();return true}};
+    async claimOwner(){if(LS.get("ion27:deny")==="1")throw{code:"permission-denied"};if(db.meta&&db.meta.owner)throw new Error("déjà un propriétaire");if(db.meta&&db.meta.skkey&&!ISSK)throw new Error("code skipper requis");if(!S.isGoogle())throw new Error("Google requis");db.meta=db.meta||{};db.meta.owner={uid};save();return true}};
   return S}
+
+/* Recette : le voyage d'essai créé par l'appareil n'est pas déclaré dans les règles Firebase,
+   qui refusent alors toute écriture (#74). On dit pourquoi, au lieu d'un échec muet. */
+const UNDECL_MSG="Ce voyage d'essai n'est pas déclaré dans la base : rien ne s'y enregistre. Ouvre plutôt l'invitation de la recette.";
+let UNDECL=false;
+function undeclared(e){if(!(window.RECETTE&&TK&&TK.startsWith("essai-")&&e&&e.code==="permission-denied"))return false;
+  UNDECL=true;toast(UNDECL_MSG,9000);renderCrew();return true}
 
 /* Démarrage de la synchro. Chaque collection est suivie en direct (ST.sub) ; en cas
    d'erreur réseau, on réessaie avec un délai qui double (2 s → 60 s max) et tout de suite
@@ -146,10 +156,10 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
       addEventListener("online",()=>{if(!ST)location.reload()},{once:true});return}
   }else ST=makeLocal(TK);
   /* après le « Enregistré » affiché par l'action elle-même, pour que l'échec ait le dernier mot */
-  ST.onError=()=>(WFAILS++,setTimeout(()=>toast("Échec : ce changement n'a pas été enregistré",6000),0));
+  ST.onError=e=>(WFAILS++,setTimeout(()=>{if(!undeclared(e))toast("Échec : ce changement n'a pas été enregistré",6000)},0));
   UID=ST.uid;SYNC.mode=ST.mode;if(window.DBG)DBG.log("connecté",ST.mode,"uid "+String(UID).slice(0,6));
   const ERRS={},RETRY={};
-  const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;cb(list);updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
+  const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;FRESH[c]=!meta.cache&&!meta.pending;cb(list);if(c.startsWith("carnet"))cnCheck();updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
     const d=Math.min(60000,(delay||2000)*2);clearTimeout(RETRY[c]);RETRY[c]=setTimeout(()=>fix(c,cb,d),d);RETRY[c+"_f"]=()=>fix(c,cb,2000)})}catch(e){console.warn(e)}};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
   fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedCrew();schedPub()});
@@ -164,6 +174,7 @@ function skBlock(){const G=!!(ST&&ST.isGoogle&&ST.isGoogle());
   if(ISSK&&OWNER===UID)return'<h3>Mode skipper ✓</h3><p class="hint2">Connecté avec ton compte Google : toi seul peux modifier le programme (bouton « Modifier » sur chaque fiche et chaque journée). Sur un autre appareil, ouvre le lien d\'invitation puis connecte-toi avec le même compte.</p>';
   if(ISSK)return'<h3>Mode skipper ✓</h3><p class="hint2">Tu peux modifier le programme : bouton « Modifier » sur chaque fiche et chaque journée. Connecte ton compte Google : il remplacera le code skipper, et plus personne d\'autre ne pourra devenir skipper.</p><button class="btn" data-a="skGoogle">Se connecter avec Google</button>';
   if(!ST||!ST.google)return'';
+  if(UNDECL)return'<p class="note">'+esc(UNDECL_MSG)+'</p>';
   // en recette, la connexion est ce qu'on vient essayer : bouton bien visible
   if(window.RECETTE&&OWNER===null)return'<h3>Essai du mode skipper</h3><p class="hint2">Connecte-toi avec ton compte Google pour devenir le skipper de ce voyage d\'essai.</p><button class="btn" data-a="skGoogle">Se connecter avec Google</button>';
   return'<p class="hint2 skg">Tu es le skipper ? <button class="lnk" data-a="skGoogle">Se connecter avec Google</button>'+(G?' (compte Google relié, mais pas skipper de ce voyage)':'')+'</p>'}
@@ -193,7 +204,7 @@ async function claimOwner(){
     try{await ST.unlink()}catch(e){console.warn(e)}await attach();toast("Compte non enregistré : reconnecte-toi avec le bon");renderCrew();return}
   await attach();
   try{await ST.claimOwner();OWNER=UID;if(!ISSK)setSk(true);toast("Compte Google enregistré : toi seul es skipper");if(window.DBG)DBG.log("propriétaire enregistré")}
-  catch(e){console.warn("propriétaire",e)}}
+  catch(e){console.warn("propriétaire",e);undeclared(e)}}
 async function googleSk(){if(!ST||!ST.google){toast("Il faut être connecté à Firebase");return}
   if(!navigator.onLine){toast("Il faut du réseau pour se connecter");return}
   // sans le code gardé sur l'appareil, un changement de compte ferait perdre le mode skipper
@@ -205,7 +216,7 @@ async function googleSk(){if(!ST||!ST.google){toast("Il faut être connecté à 
   // voyage sans code skipper (essai tout neuf) : le premier compte Google en devient propriétaire,
   // les règles refusent sinon
   if(OWNER===null&&!ISSK){await claimOwner();renderCrew()}
-  if(!ISSK)toast("Connecté avec Google, mais ce compte n'est pas le skipper de ce voyage")}
+  if(!ISSK)toast(UNDECL?UNDECL_MSG:"Connecté avec Google, mais ce compte n'est pas le skipper de ce voyage",UNDECL?9000:undefined)}
 function setSk(v){ISSK=v;LS.set("ion27:sk:"+TK,v?"1":null);document.documentElement.classList.toggle("isSk",v);if(ME&&v)ST.set("crew",ME,{sk:true},true);renderCrew();refreshProg();showNews()}
 /* Mode skipper : le premier appareil qui ouvre le lien skipper crée la clé skipper du voyage
    (et remplit les listes d'exemple), les suivants s'y rattachent avec le même code. Les
@@ -308,7 +319,8 @@ function installHelp(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),s
   if(standalone)return'<h3>Appli installée ✓</h3><p class="hint2">Elle s\'ouvre depuis ton écran d\'accueil et marche sans réseau.</p>';
   return'<h3>Installer l\'appli</h3><button class="btn" data-a="install">📲 Installer sur ce téléphone</button>'+'<p class="hint2">Ouvre-la une fois avec du réseau avant de partir : ensuite tout marche hors ligne.</p>'}
 /* Onglet Jeu : les badges restent sous la même clé qu'avant (ion27:brevet). */
-const tJeu=()=>'<h2>Brevet du mousse</h2>'+secJeu();
+function tJeu(){const t=!VIS&&ST?crewTally(DATA.crew,BREVETS.map(b=>b.id)):null;
+  return'<h2>Brevet du mousse</h2>'+(t&&t.all?'<p class="sbrevet" id="tally">L\'équipage a '+t.won+' badge'+(t.won>1?'s':'')+' sur '+t.all+'</p>':'')+secJeu()}
 /* Badges d'un membre, à côté de son prénom. Aucun classement : la liste reste alphabétique. */
 function crewBadges(m){const l=earned(m.badges);if(!l.length)return'';
   return'<button class="bdg" data-a="bdg" data-id="'+esc(m.id)+'">'+l.map(b=>'<i role="img" aria-label="'+esc(b.nom)+'" title="'+esc(b.nom)+'">'+b.icone+'</i>').join("")+' '+(l.length===BREVETS.length?'Mousse paré':l.length+' sur '+BREVETS.length)+'</button>'}
@@ -342,7 +354,7 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
     install:()=>doInstall()}[a];
   if(act)act()}
 function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormData(f);
-  if(f.id==="joinF"){const v=String(fd.get("l")||"");const m=v.match(/[#&]k=([a-z0-9]+)/i);if(!m){toast("Ce lien ne contient pas d'invitation");return}LS.set("ion27:k",m[1]);const s=v.match(/[#&]s=([a-z0-9]+)/i);if(s)LS.set("ion27:s:"+m[1],s[1]);location.hash="k="+m[1]+(s?"&s="+s[1]:"");location.reload();return}
+  if(f.id==="joinF"){const i=parseInvite(fd.get("l"));if(!i){toast("Ce lien ne contient pas d'invitation");return}LS.set("ion27:k",i.k);if(i.s)LS.set("ion27:s:"+i.k,i.s);location.hash="k="+i.k+(i.s?"&s="+i.s:"");location.reload();return}
   if(f.id==="whoF"){const n=String(fd.get("n")||"").trim();if(!n)return;const id=slug(n);setMe(id,n);return}
   const k=f.dataset.f;
   needMe(()=>{
@@ -651,7 +663,7 @@ function renderMeteo(){const P=$("meteoP");if(!P)return;
   P.innerHTML=h;
   const cached=LS.get("ion27:met:"+o.id);if(cached&&!MET.cache[o.id]){try{MET.cache[o.id]=JSON.parse(cached);MET.cache[o.id].t=0}catch(_){}}
   if(MET.cache[o.id])drawMet(MET.cache[o.id],true);
-  getMet(o).then(r=>{if(MET.at===o.id)drawMet(r)}).catch(e=>{console.warn("meteo",e);const b=$("metB");if(b&&!MET.cache[o.id])b.innerHTML='<div class="note">Prévisions indisponibles pour l\'instant ('+esc(e.message||e)+'). Il faut du réseau.</div>';else if(b)b.insertAdjacentHTML("afterbegin",'<p class="hint2">Hors ligne : dernières prévisions reçues.</p>')})}
+  getMet(o).then(r=>{if(MET.at===o.id)drawMet(r)}).catch(e=>{console.warn("meteo",e);const b=$("metB");if(b&&!MET.cache[o.id])b.innerHTML='<div class="note">Prévisions indisponibles pour l\'instant. Il faut du réseau.</div>';else if(b)b.insertAdjacentHTML("afterbegin",'<p class="hint2">Hors ligne : dernières prévisions reçues.</p>')})}
 function drawMet(r,stale){const b=$("metB");if(!b||!r||!r.a||!r.a.hourly)return;const H=r.a.hourly,M0=r.m&&r.m.hourly,M=M0&&M0.time&&M0.wave_height&&M0.sea_surface_temperature?M0:null,mi={};
   if(M)M.time.forEach((t,i)=>mi[t]=i);
   const days={};H.time.forEach((t,i)=>{const d=t.slice(0,10),hr=+t.slice(11,13);(days[d]=days[d]||[]).push(i)});
@@ -700,7 +712,8 @@ function openVisWho(){$("whoD").innerHTML='<h2>Bienvenue !</h2><p>Tu regardes l\
 if(VIS){document.documentElement.classList.add("isVis");visBadge();
   document.addEventListener("submit",e=>{if(e.target.id!=="visF")return;e.preventDefault();e.stopImmediatePropagation();const n=String(new FormData(e.target).get("n")||"").trim().slice(0,24);if(!n)return;LS.set("ion27:visname",n);$("whoM").classList.remove("on");toast(hello(n));visBadge()},true);
   document.addEventListener("click",e=>{if(e.target.id==="visX"){LS.set("ion27:visname","");LS.set("ion27:visskip","1");$("whoM").classList.remove("on")}});
-  if(!LS.get("ion27:visname")&&!LS.get("ion27:visskip"))setTimeout(openVisWho,1500)}
+  const ask=()=>reading()?setTimeout(ask,1500):openVisWho();
+  if(!LS.get("ion27:visname")&&!LS.get("ion27:visskip"))setTimeout(ask,1500)}
 
 /* ---------- annonces du skipper ---------- */
 function newsList(){return DATA.news.slice().sort((a,b)=>(b.at||0)-(a.at||0))}
@@ -804,7 +817,7 @@ async function runExplore(){const o=BY[XP.near];XP.busy=true;XP.err="";XP.sug=[]
     else{R=await nomi(XCAT[XP.cat][1],box);if(XP.cat==="bar"){await new Promise(r=>setTimeout(r,1100));R=R.concat(await nomi("cafe",box))}
       if(!o)R=R.filter(x=>nearStop(x.la,x.lo))}
     if(o)R.sort((a,b)=>hav([o.la,o.lo],[a.la,a.lo])-hav([o.la,o.lo],[b.la,b.lo]));
-    XP.res=R.slice(0,30)}catch(e){XP.err="Recherche impossible pour l'instant ("+(e.message||e)+"). Il faut du réseau."}
+    XP.res=R.slice(0,30)}catch(e){console.warn("recherche",e);XP.err="Recherche impossible pour l'instant. Il faut du réseau."}
   XP.busy=false;if($("xpF"))renderExplore()}
 async function pickExplore(r){let x={...r};if(r.wp&&(!r.img||!r.note)){const w=await wikiSum(r.wp);if(w)x={...x,note:x.note||w.note,img:x.img||w.img,url:x.url||w.url}}
   const ns=nearStop(x.la,x.lo),near=ns?ns.id:"";
@@ -835,7 +848,7 @@ async function pickNear(){const d=readIdea(),box=$("phPick");let la=d.la,lo=d.lo
   box.innerHTML='<p class="hint2">Recherche de photos autour…</p>';
   try{let L=await commonsNear(la,lo,800);if(L.length<6)L=L.concat((await commonsNear(la,lo,4000)).filter(x=>!L.some(y=>y.img===x.img)));PHL=L.slice(0,24);
     box.innerHTML=PHL.length?'<p class="hint2">Photos prises près du lieu (Wikimedia Commons). Touche celle qui convient.</p><div class="phg">'+PHL.map((x,i)=>'<button type="button" data-phi="'+i+'"><img src="'+esc(x.img)+'" alt="" loading="lazy"></button>').join("")+'</div>':'<p class="hint2">Aucune photo publiée près d\'ici. Ajoute la tienne avec « Ma photo ».</p>'}
-  catch(e){box.innerHTML='<p class="hint2">Recherche impossible ('+esc(e.message||e)+'). Il faut du réseau.</p>'}}
+  catch(e){console.warn("recherche",e);box.innerHTML='<p class="hint2">Recherche impossible. Il faut du réseau.</p>'}}
 /* Photos choisies sur le téléphone : réduites à 900 px en JPEG (moins de 240 000 caractères).
    Certains Android (et les iPhone) enregistrent en HEIF, que Chrome ne sait pas lire : dans ce
    cas seulement on charge le décodeur libheif (LGPL, vendor/), gardé hors ligne par le service
@@ -900,9 +913,13 @@ $("top").insertAdjacentHTML("beforeend",'<nav id="dayBar" aria-label="Jours, lar
   $("dayBar").insertAdjacentHTML("beforeend",'<button class="dseg dtop'+(cur==="top"?" on":"")+'" data-d="top" style="--c:#d99a00" aria-label="Les incontournables"><b>★</b><small>top</small></button>')}}
 $("dayBar").addEventListener("click",e=>{const b=e.target.closest(".dseg");if(!b)return;const d=b.dataset.d,cur=S.top?"top":S.day;setDay(!d||cur===d?null:d)});
 /* ---------- première ouverture : on demande à chacun de s'ajouter à l'équipage ---------- */
+/* Une fiche ou les infos (urgences comprises) sont à l'écran : la fenêtre ne doit pas les
+   recouvrir, on repassera quand la personne aura fini. */
+const reading=()=>["sheet","infoP"].some(i=>$(i).classList.contains("on"));
 let askedMe=false,amT=0;
 /* Première ouverture : si l'appareil n'est pas encore dans l'équipage, on propose de s'y ajouter une fois la liste reçue (1,8 s), une seule fois par ouverture. */
 function schedAskMe(){if(askedMe||VIS||!TK)return;clearTimeout(amT);amT=setTimeout(()=>{if(askedMe)return;
+  if(reading()){schedAskMe();return}
   if(ME&&DATA.crew.some(m=>m.id===ME))return;
   if($("whoM").classList.contains("on")||S.editing)return;askedMe=true;if(window.DBG)DBG.log("demande du prénom");openWho()},1800)}
 {const v=$("spVer");if(v)v.textContent=window.APPV||"?"}
@@ -1146,7 +1163,7 @@ function gameStart(id){const g={id,i:0,msg:""};
   if(id==="epeler"){const A=SEC_ALPHABET.split(" "),lettres=n=>spellOut(n,SEC_ALPHABET).filter(w=>A.includes(w));
     /* un nom sans lettre latine (grec…) ne s'épelle pas : on joue avec le nom d'origine */
     let nom=boatValues(DATA.boat,BOAT_CHAMPS).nom;if(!lettres(nom).length)nom=boatValues({},BOAT_CHAMPS).nom;
-    g.items=lettres(nom).map(w=>({l:w[0],bon:w,c:shuffled([w,...shuffled(A.filter(x=>x!==w)).slice(0,2)])}));g.nom=nom}
+    g.items=lettres(nom).map(w=>({l:w[0],bon:w,c:shuffled([w,...shuffled(SEC_LEURRES[w[0]]).slice(0,2)])}));g.nom=nom}
   SEC.game=g;renderCrew()}
 function gameNext(){const g=SEC.game;g.i++;g.msg="";
   if(g.i>=g.items.length){g.fini=true;winBadge(g.id)}}
@@ -1267,6 +1284,28 @@ function cnEdit(id){const c=DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",x=
   if(dirty&&!confirm("Abandonner ce que tu étais en train d'écrire ?"))return;
   const base={day:x.day,text:x.text,img:x.img};cnReset();CNE={...base,edit:{c,id,base}};CNW=true;renderCrew();
   const f=$("cnB").querySelector('form[data-f="carnet"]');if(f)f.scrollIntoView({block:"start"})}
+/* ---------- correction hors ligne ----------
+   Une correction écrite sans réseau est refusée au retour si la proposition a été publiée
+   entre-temps : on la garde ici (ion27:cnp:<voyage>) jusqu'à la confirmation du serveur. */
+const cnKey=()=>"ion27:cnp:"+TK;
+function cnJournal(){try{const j=JSON.parse(LS.get(cnKey())||"{}");return j&&typeof j==="object"?j:{}}catch(_){return{}}}
+/* la photo ne tient pas toujours dans le stockage du téléphone : dans ce cas le mot au moins est gardé */
+function cnStore(j){if(!Object.keys(j).length){LS.set(cnKey(),null);return}
+  const s=JSON.stringify(j);LS.set(cnKey(),s);if(LS.get(cnKey())===s)return;
+  for(const id in j){delete j[id].img;j[id].k=j[id].k.filter(k=>k!=="img")}LS.set(cnKey(),JSON.stringify(j))}
+function cnKeep(id,after,p){const j=cnJournal(),old=j[id]||{k:[]},k=Array.from(new Set([...old.k,...Object.keys(p)]));
+  j[id]={day:after.day,text:after.text,k};if(k.includes("img"))j[id].img=after.img;cnStore(j)}
+function cnForget(id){const j=cnJournal();delete j[id];cnStore(j)}
+/* On ne juge que sur des données confirmées par le serveur (ni copie, ni écriture en attente),
+   après un court délai qui laisse les deux listes arriver. */
+const FRESH={};let cnT=0;
+function cnCheck(){clearTimeout(cnT);cnT=setTimeout(()=>{if(!FRESH.carnet||!FRESH.carnetp)return;
+  const j=cnJournal(),r=cnPending(j,DATA.carnetp,DATA.carnet);r.done.forEach(id=>delete j[id]);
+  /* un brouillon en cours n'est pas écrasé : on réessaiera quand il sera parti */
+  const id=r.lost[0];
+  if(id&&!CNE.text&&!CNE.img&&!CNE.edit&&!CNP){const e=j[id];delete j[id];CNE={day:e.day,text:e.text||"",img:e.img||""};CNW=true;
+    toast("Ta correction n'est pas passée : le souvenir a été publié ou retiré entre-temps. Ton texte est dans le carnet, envoie-le à nouveau.",9000)}
+  cnStore(j);if(id)renderCrew()},1500)}
 function cnSave(text){const{c:from,id,base}=CNE.edit,img=CNE.img;
   /* une proposition publiée pendant que le skipper la corrigeait : on corrige la version publiée */
   const c=[from,ISSK?"carnet":from].find(k=>DATA[k].some(x=>x.id===id)),x=c&&DATA[c].find(y=>y.id===id);
@@ -1274,8 +1313,20 @@ function cnSave(text){const{c:from,id,base}=CNE.edit,img=CNE.img;
   const p=cnPatch(base,{day:CNE.day,text,img});
   if(!Object.keys(p).length){cnReset();renderCrew();return}
   const after={...x,...p};if(!after.text&&!after.img){toast("Garde un mot ou une photo");return}
+  if(c==="carnetp"&&!ISSK)cnKeep(id,after,p);
   const n=WFAILS;ST.upd(c,id,p);if(WFAILS!==n)return;CNF=id;cnReset();toast("Souvenir modifié");renderCrew()}
 const cnBtn=(a,id,l,cls)=>'<button class="btn sm'+(cls||"")+'" data-cn="'+a+'" data-id="'+id+'">'+l+'</button>';
+/* Publier : la version écrite est celle du serveur (ST.publish), passée par les filtres. Hors
+   ligne, on le dit au lieu de publier une version peut-être dépassée. */
+let CNPUB=false;
+async function cnPublish(id){if(CNPUB||!DATA.carnetp.some(y=>y.id===id))return;
+  const net="Il faut du réseau pour publier : la proposition reste en attente.";
+  if(!navigator.onLine){toast(net,5000);return}
+  CNPUB=true;CNF=id;
+  try{const ok=await ST.publish("carnetp","carnet",id,d=>{const x=cleanCarnet([{id,...d}])[0];return{day:x.day,text:x.text,img:x.img,by:x.by,at:x.at}});
+    if(!ok)toast("Cette proposition a déjà été publiée ou retirée",5000)}
+  catch(e){console.warn("publier",e);toast(e&&e.code==="permission-denied"?"Échec : ce changement n'a pas été enregistré":net,6000)}
+  CNPUB=false;renderCrew()}
 function tCarnet(){const day=CNE.day||todayDay()||"sam",pub=DATA.carnet,prop=DATA.carnetp;
   let h='<h2>Carnet de bord</h2><p class="hint2">'+(ISSK?"Tu publies ce qui entre dans le carnet, et tu peux y écrire toi-même.":"Propose une photo ou un mot : le skipper choisit ce qui entre dans le carnet.")+'</p>';
   /* le carnet s'ouvre sur les souvenirs : le formulaire ne se déplie qu'à la demande (ou s'il reste un brouillon) */
@@ -1307,7 +1358,6 @@ $("cnB").addEventListener("click",e=>{const t=e.target.closest("[data-cn]");if(!
   if(a==="nophoto"){CNP="";renderCrew()}
   else if(a==="rmphoto"){CNE.img="";CNS++;renderCrew()}
   else if(a==="edit")cnEdit(id);
-  else if(a==="pub"&&ISSK){const x=DATA.carnetp.find(y=>y.id===id);/* un seul envoi : si le serveur refuse la publication, la proposition reste */
-    if(x){CNF=id;ST.move("carnetp","carnet",id,{day:x.day,text:x.text,img:x.img,by:x.by,at:x.at});renderCrew()}}
-  else if(a==="no"&&confirm("Retirer cette proposition ?"))ST.del("carnetp",id);
+  else if(a==="pub"&&ISSK)cnPublish(id);
+  else if(a==="no"&&confirm("Retirer cette proposition ?")){cnForget(id);ST.del("carnetp",id)}
   else if(a==="del"&&ISSK&&confirm("Retirer du carnet ?"))ST.del("carnet",id)});

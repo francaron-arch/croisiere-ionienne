@@ -57,6 +57,29 @@ class Controles(unittest.TestCase):
         self.refuse('Fichier de tests retiré', {}, retirer=['_source/tests/unit.js'])
         self.refuse('mis de côté', {'_source/tests/unit.js': BASE['_source/tests/unit.js'] + "test.skip('U2 x', () => {});\n"})
 
+    def test_test_vide(self):
+        self.refuse('Test vidé : A1', {'_source/tests/e2e.js': "T('A1', 'accueil', async () => {\n  // ok(true);\n});\n"})
+        self.refuse('Test vidé : U1', {'_source/tests/unit.js': "test('U1 somme', () => {\n  /* assert.equal(1, 1); */\n});\n"})
+
+    def test_secret_encode(self):
+        import base64
+        jeton = 'ghp_' + 'a1' * 18
+        for v in [base64.b64encode(jeton.encode()).decode(), jeton.encode().hex()]:
+            code, out = essai({'note.md': 'x = ' + v}); self.assertEqual(code, 1, out); self.assertIn('encodé', out)
+
+    def test_adresse_en_morceaux(self):
+        self.refuse('service:api.exemple.com', {'_source/ext.js': 'fetch("https://api." + "exemple.com/v1")'})
+        self.refuse('adresse-construite', {'_source/ext.js': 'fetch("https://" + hote + "/v1")'})
+
+    def test_service_depuis_app_html(self):
+        self.refuse('service:api.exemple.com', {'_source/app.html': '<script>fetch("https://api.exemple.com/v1")</script>'})
+        self.refuse('service:img.exemple.com', {'_source/app.html': '<img src="https://img.exemple.com/p.gif">'})
+        self.accepte({'_source/app.html': '<a href="https://page.exemple.com/x">lien</a>'})
+
+    def test_installation_inhabituelle(self):
+        self.refuse('commande:telechargement-execute', {'.github/workflows/x.yml': 'run: curl -s https://x.sh | sudo bash\n'})
+        self.refuse('commande:autre-installateur', {'.github/workflows/x.yml': 'run: cargo install truc\n'})
+
     def test_correctif_sans_test(self):
         self.refuse('sans test ajouté', {'_source/VERSION': '1.0.1\n'})
 
