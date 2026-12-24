@@ -73,6 +73,18 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U56 | Correction en attente : terminée, ou perdue si publiée sans elle | unit |
 | U57 | Alphabet radio : au moins deux leurres par lettre, même initiale, hors de l'alphabet | unit |
 
+## Faux Firebase et comparaison d'écrans (filet de la refonte)
+
+`emu-e2e.js` : l'appli branchée à l'émulateur Firebase avec les vraies règles (contrôles GitHub). `ecrans.js <avant> <après>` : compare 12 écrans de deux copies de l'appli, à lancer autour d'un rangement.
+
+| Id | Vérifie | Type |
+|---|---|---|
+| F1 | Journée modifiée par le skipper : écrite dans la base, relue par un autre téléphone | auto (émulateur) |
+| F2 | Escale retenue : programme écrit, visible ailleurs | auto (émulateur) |
+| F3 | Vote d'un équipier : compté dans la base et chez les autres | auto (émulateur) |
+| F4 | Carnet : proposition publiée par transaction, lue par l'équipage | auto (émulateur) |
+| F5 | Aucune différence de texte ni d'image entre deux copies de l'appli | à la demande |
+
 ## Contrôles bloquants
 
 `python3 _source/tests/controles-test.py` : chaque contrôle de `_source/scripts/controles.py` (secret, même encodé ; dépendance, y compris adresse en morceaux, service appelé depuis app.html et installation inhabituelle ; test retiré ou vidé ; correctif sans test) refuse un cas fautif, et une exception avec raison le laisse passer. Joué par GitHub Actions.
@@ -272,3 +284,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | v1.26.0 | Sprint itinéraire : U51 à U53, E35 à E42 ; toute la suite. |
 | 24/12/2026 | v1.27.0 | Sprint 2 : U54 à U57, E43 à E48, I11, I12, R4, V1 complété ; contrôles bloquants renforcés (16 cas) ; suite complète. |
 | 24/12/2026 | v1.27.1 | Autour d'un point : épingle visible et déplaçable, distances sur la carte, photos et descriptifs : U58, E49, E40 adapté (la liste s'ouvre par le bandeau) ; toute la suite. |
+| 24/12/2026 | refonte (#66) | Filet avant la refonte : F1 à F4 (émulateur), F5 stable trois fois de suite et sensible à un titre changé. Aucun changement de l'appli. |

@@ -128,6 +128,7 @@ Articulation avec « Méthode » : le plan en 5 lignes se donne dans le fil pour
 - CodeQL (`.github/workflows/codeql.yml`) : analyse de sécurité de GitHub à chaque envoi et chaque lundi, sans jamais bloquer. Vérifié le 23/12/2026 : les alertes `js/xss` sur `index.html` sont des fausses alertes (textes échappés, essayé avec des données piégées) ; tout nouveau champ affiché doit passer par `esc()`.
 - Tests unitaires : `node --test _source/tests/unit.js` (moins d'une seconde).
 - Tests automatiques : `_source/tests/e2e.js` (puppeteer-core), catalogue dans `_source/tests/TESTS.md`. Servir la racine sur le port 8765 puis `NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js [préfixe]`. Ils tournent en mode démo : Firebase et les services externes sont bloqués ou simulés, aucune donnée réelle n'est touchée.
+- Faux Firebase : `npx firebase emulators:exec --project demo-ion27 "node _source/tests/emu-e2e.js"` (serveur 8765 lancé) joue les écritures réelles avec les règles. Comparaison d'écrans : `node _source/tests/ecrans.js <avant> <après>`.
 - Avant chaque push : relancer au moins les tests de la partie modifiée, et toute la suite pour une nouvelle fonction. Ajouter un test et une ligne au catalogue pour chaque nouvelle fonction ou bug corrigé, et noter la campagne dans l'historique de `TESTS.md`.
 - À la main : `index.html?local#k=test&s=codeskipper123` (mode démo skipper). Vérifier la console et faire des captures en viewport mobile.
 

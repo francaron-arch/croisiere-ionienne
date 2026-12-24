@@ -1,0 +1,127 @@
+/* Parcours de bout en bout contre le FAUX Firebase (émulateur), avec les vraies règles (#66).
+ * e2e.js tourne en mode démo ; ici l'appli charge fb.js, se connecte, écrit et relit pour de bon.
+ * Filet posé avant la refonte : journée modifiée, escale retenue, vote, publication au carnet.
+ * Chaque écriture est vérifiée dans la base, puis relue par un second téléphone (sans cache).
+ *
+ *   python3 -m http.server 8765        (à la racine, dans un autre terminal)
+ *   npx firebase emulators:exec --project demo-ion27 "node _source/tests/emu-e2e.js"
+ *
+ * Aucune donnée réelle : projet « demo-ion27 », toute requête vers l'extérieur est bloquée.
+ */
+const puppeteer = require('puppeteer-core');
+const fs = require('fs');
+process.env.FIRESTORE_EMULATOR_HOST = process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8085';
+const admin = require('firebase-admin');
+const BASE = process.env.BASE || 'http://localhost:8765';
+const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/opt/pw-browsers/chromium', '/usr/bin/chromium'].find(f => fs.existsSync(f));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const EMU = { host: '127.0.0.1', fs: 8085, auth: 9099 };
+/* la configuration de l'appli est remplacée par celle du projet de test */
+const CONFIG = 'window.FIREBASE_CONFIG={apiKey:"demo",authDomain:"demo-ion27.firebaseapp.com",projectId:"demo-ion27",appId:"demo"};';
+const PROP = { t: 'Sivota', cat: 'mouillage', stop: 'nuit', day: 'dim', note: 'Baie abritée.', la: 38.6228, lo: 20.6845, likes: {}, nons: {}, by: 'paul', at: 1 };
+
+let browser, db, failed = 0;
+function ok(c, msg) { if (!c) throw new Error(msg); }
+/* attend qu'une condition devienne vraie (dans la page ou la base) : pas de pause chronométrée */
+async function until(fn, msg, ms = 15000) {
+  const end = Date.now() + ms; let last;
+  for (;;) {
+    try { const r = await fn(); if (r) return r; } catch (e) { last = e; }
+    if (Date.now() > end) throw new Error('jamais vu : ' + msg + (last ? ' (' + last.message + ')' : ''));
+    await sleep(100);
+  }
+}
+const read = async (k, path) => (await db.doc('trips/' + k + '/' + path).get()).data();
+const txt = (p, s) => p.$eval(s, e => e.textContent).catch(() => '');
+const click = async (p, s) => { await until(() => p.$(s), s); await p.$eval(s, e => e.click()); };
+/* un « téléphone » : contexte neuf, donc sa propre session anonyme et aucun cache */
+async function phone(k, { sk = false, me = null } = {}) {
+  const ctx = await browser.createBrowserContext();
+  const p = await ctx.newPage(); p.errs = []; p.ctx = ctx;
+  await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  await p.setBypassServiceWorker(true);
+  p.on('pageerror', e => p.errs.push(e.message));
+  p.on('dialog', d => d.accept());
+  await p.setRequestInterception(true);
+  p.on('request', r => {
+    const u = r.url();
+    if (u.startsWith(BASE + '/config.js')) return r.respond({ status: 200, contentType: 'text/javascript', body: CONFIG });
+    if (u.startsWith(BASE) || u.startsWith('data:') || u.startsWith('http://127.0.0.1:' + EMU.fs) || u.startsWith('http://127.0.0.1:' + EMU.auth)) return r.continue();
+    r.abort();
+  });
+  await p.evaluateOnNewDocument((emu, k, me) => { window.FIREBASE_EMU = emu; if (me) localStorage.setItem('ion27:me:' + k, me); }, EMU, k, me);
+  await p.goto(BASE + '/index.html#k=' + k + (sk ? '&s=codeskipper123' : ''), { waitUntil: 'load' });
+  if (sk) await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper');
+  return p;
+}
+const enter = async p => { await click(p, '#goB'); await until(() => p.$eval('#splash', e => e.classList.contains('off')), 'accueil fermé'); };
+const day = async (p, d) => { await enter(p); await click(p, '#dayBar [data-d="' + d + '"]'); await until(() => p.$('#cards [data-eday="' + d + '"], #cards .card'), 'cartes du jour'); };
+const ideas = async p => { await click(p, '#crewB'); await click(p, '#crT [data-cg="idees"]'); await until(() => p.$('#crB [data-a="showIdea"]'), 'idées'); };
+const carnet = async p => { await enter(p); await click(p, '#infoB'); await click(p, '#itabs [data-t="carnet"]'); };
+
+/* chaque parcours a son voyage (déclaré dans les règles) et ses données de départ */
+const TESTS = [
+  ['F1', 'Journée modifiée par le skipper : écrite dans la base, relue par un autre téléphone', async k => {
+    const p = await phone(k, { sk: true, me: 'fran' });
+    await day(p, 'lun');
+    await click(p, '#cards [data-eday="lun"]'); await until(() => p.$('#dayF [data-tl="0"][data-c="1"]'), 'éditeur de journée');
+    await p.$eval('#dayF [data-tl="0"][data-c="1"]', e => { e.value = 'Départ émulateur'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    await p.$eval('#dayF', f => f.requestSubmit());
+    const d = await until(async () => { const x = await read(k, 'days/lun'); return x && x.horaires && x; }, 'journée dans la base');
+    ok(d.horaires[0].x === 'Départ émulateur', 'mal écrite : ' + JSON.stringify(d));
+    const q = await phone(k, { me: 'paul' }); await day(q, 'lun');
+    await until(async () => /Départ émulateur/.test(await txt(q, '#cards')), 'déroulé sur le second téléphone');
+    return [p, q];
+  }],
+  ['F2', 'Escale retenue : programme écrit par le skipper, visible ailleurs', async k => {
+    const p = await phone(k, { sk: true, me: 'fran' });
+    await enter(p); await ideas(p); await click(p, '#crB [data-a="showIdea"]');
+    await click(p, '#retB [data-a="retain"]');
+    const id = await until(async () => (await read(k, 'ideas/s1')).prog, 'idée marquée au programme');
+    ok(await read(k, 'prog/' + id), 'escale absente du programme : ' + id);
+    const q = await phone(k, { me: 'paul' }); await day(q, 'dim');
+    await until(async () => /Sivota/.test(await txt(q, '#cards')), 'escale sur le second téléphone');
+    return [p, q];
+  }],
+  ['F3', 'Vote d’un équipier : compté dans la base et chez les autres', async k => {
+    const p = await phone(k, { me: 'paul' });
+    await enter(p); await ideas(p);
+    await click(p, '#crB [data-a="like"]');
+    await until(async () => (await read(k, 'ideas/s1')).likes.paul === true, 'vote dans la base');
+    const q = await phone(k, { me: 'lea' }); await enter(q); await ideas(q);
+    await until(async () => /Paul/.test(await txt(q, '#crB')), 'vote de Paul sur le second téléphone');
+    return [p, q];
+  }],
+  ['F4', 'Carnet : proposition publiée par le skipper (transaction), lue par l’équipage', async k => {
+    const p = await phone(k, { sk: true, me: 'fran' });
+    await carnet(p); await click(p, '#cnB [data-cn="pub"]');
+    const x = await until(() => read(k, 'carnet/c1'), 'page publiée dans la base');
+    ok(x.text === 'Premier bain émulateur' && !(await read(k, 'carnetp/c1')), 'proposition pas déplacée');
+    const q = await phone(k, { me: 'paul' }); await carnet(q);
+    await until(async () => /Premier bain émulateur/.test(await txt(q, '#cnB')), 'page sur le second téléphone');
+    return [p, q];
+  }],
+];
+
+(async () => {
+  const { declarer } = await import('./regles-emu.mjs');
+  admin.initializeApp({ projectId: 'demo-ion27' }); db = admin.firestore();
+  const keys = TESTS.map(([id]) => 'emu' + id + 'parcours' + Date.now().toString(36));
+  await declarer(...keys);
+  browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] });
+  for (const [i, [id, name, fn]] of TESTS.entries()) {
+    const k = keys[i], set = (path, v) => db.doc('trips/' + k + '/' + path).set(v);
+    let phones = [];
+    try {
+      await Promise.all([set('crew/fran', { name: 'François', sk: true }), set('crew/paul', { name: 'Paul' }), set('crew/lea', { name: 'Léa' }),
+        set('ideas/s1', PROP), set('carnetp/c1', { day: 'dim', text: 'Premier bain émulateur', by: 'paul', at: 1 })]);
+      phones = await fn(k);
+      const errs = phones.flatMap(p => p.errs); ok(!errs.length, 'erreurs JavaScript : ' + errs.join(' | '));
+      console.log('✅ ' + id + ' ' + name);
+    } catch (e) { failed++; console.log('❌ ' + id + ' ' + name + '\n   ' + e.message); }
+    for (const p of phones) await p.ctx.close();
+  }
+  await browser.close();
+  console.log('\n' + (TESTS.length - failed) + '/' + TESTS.length + ' parcours réussis');
+  process.exit(failed ? 1 : 0);
+})();
