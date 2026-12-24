@@ -193,6 +193,17 @@ class Fiches(unittest.TestCase):
             git('commit', '-qam', f)
             r = subprocess.run([sys.executable, os.path.join(d, '_source/scripts/check_docs.py'), '--push'], env=env, capture_output=True, text=True)
             self.assertEqual("Fiche d'agent changée" in r.stderr, refus, f + ligne)
+        # CLAUDE.md : trop long, ou une règle que rien ne cite
+        self.assertNotIn('CLAUDE.md :', r.stderr)
+        with open(os.path.join(d, 'CLAUDE.md'), 'a', encoding='utf-8') as h:
+            h.write('ligne\n' * 200)
+        with open(os.path.join(d, '.claude/rules/oubliee.md'), 'w', encoding='utf-8') as h:
+            h.write('# Oubliée\n')
+        os.rename(os.path.join(d, '.claude/rules/firebase.md'), os.path.join(d, 'ailleurs.md'))
+        r = subprocess.run([sys.executable, os.path.join(d, '_source/scripts/check_docs.py')], env=env, capture_output=True, text=True)
+        self.assertIn('200 et 12 000 au plus', r.stderr)
+        self.assertIn("oubliee.md n'est pas citée", r.stderr)
+        self.assertIn("firebase.md, qui n'existe pas", r.stderr)
 
 
 class Retours(unittest.TestCase):

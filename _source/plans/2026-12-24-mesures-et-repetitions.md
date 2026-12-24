@@ -22,4 +22,4 @@ U90 à U92, B1 complété, `agentique-test.py` (Mesures, Fiches).
 ## Bilan (après le push)
 Relecture : securite a trouvé un défaut plus ancien et sérieux, vérifié sur la vraie copie. Les copies étaient datées par `createdAt`, la date du dernier commit du dépôt, la même pour toutes : au bout d'un mois, la purge aurait pu effacer la mauvaise copie, l'alerte des 9 jours sonner à tort chaque lundi, et « derniere » restaurer une ancienne. Corrigé (U91). Sa seconde passe a trouvé que la restauration purgeait avant de télécharger la copie choisie, et pouvait donc l'effacer : corrigé aussi (U92). À retenir : ne pas se fier au nom d'un champ, le comparer à un cas réel.
 
-Premier essai des trois agents : tous les défauts posés ont été trouvés. À compléter après la première répétition.
+Premier essai des trois agents : tous les défauts posés ont été trouvés. Première répétition le 24/12, sur la vraie copie du 23/12 : 41 éléments restaurés à l'identique.

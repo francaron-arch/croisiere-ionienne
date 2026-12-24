@@ -41,4 +41,4 @@ Les données de l'équipage sont rangées sous `trips/<clé du lien d'invitation
 
 ## Sources
 
-Le dossier `_source/` contient (reconstruction : `python3 _source/scripts/build_repo.py --fb`, avec `firebase@11.10.0` et `esbuild` installés) de quoi reconstruire l'appli (gabarit, scripts, données géographiques). Les clés du lien d'invitation et du lien skipper ne sont pas dans ce dépôt.
+Le dossier `_source/` contient (reconstruction : `python3 _source/scripts/build_repo.py --fb`, avec les versions figées de `_source/outils-fb/`) de quoi reconstruire l'appli (gabarit, scripts, données géographiques). Les clés du lien d'invitation et du lien skipper ne sont pas dans ce dépôt.
