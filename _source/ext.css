@@ -249,8 +249,8 @@
 .isRec .itabs{padding-top:calc(env(safe-area-inset-top) + 28px)}
 .isRec #crewP .px button,.isRec #infoP .px button{margin-top:calc(env(safe-area-inset-top) + 28px)}
 /* carnet : bouton d'écriture détaché des souvenirs, photo en préparation ou illisible */
-#crB>[data-cn="write"]{margin-bottom:14px}
-#crB form[data-f="carnet"]{margin-bottom:18px}
+#cnB>[data-cn="write"]{margin-bottom:14px}
+#cnB form[data-f="carnet"]{margin-bottom:18px}
 .pherr{color:#d64550;font-weight:800;margin:8px 0}
 .cne{cursor:pointer}
 /* souvenir en grand : au-dessus de tout, comme une page de carnet */

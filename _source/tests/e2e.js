@@ -522,6 +522,8 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     ok(Object.values(d.carnet).some(x => /^data:image\/jpeg/.test(x.img)), 'carnet sans photo');
     for (const t of ['ideas', 'polls', 'bring', 'docs', 'crew']) { await ctab(p, t); ok(!/cet onglet a planté/.test(await txt(p, '#crB') || ''), 'onglet planté : ' + t); }
     ok(/Alice \(essai\)/.test(await txt(p, '#crB')), 'faux équipiers absents');
+    await p.$eval('#itabs [data-t="carnet"]', e => e.click()); await sleep(400);
+    ok(!/planté/.test(await txt(p, '#cnB')) && /Essai :/.test(await txt(p, '#cnB')), 'carnet avec les données d\'essai');
     await p.screenshot({ path: SHOTS + '/R1-essai.png' });
     await p.$eval('#demoB [data-demo="clear"]', e => e.click()); await sleep(1200);
     d = await db();
@@ -1127,6 +1129,12 @@ T('E34', 'Accueil « Infos et sécurité » et bouton « Urgences » ; carnet da
   await p.$eval('#inX', e => e.click()); await sleep(500);
   await crew(p); ok(!(await has(p, '#crT [data-cg="carnet"]')) && await has(p, '#crT [data-cg="jeu"]'), 'onglets');
   await ctab(p, 'jeu'); ok(await has(p, '#crB [data-play="quiz"]'), 'jeu absent de son onglet');
+  /* sans invitation : le jeu reste jouable, le carnet ne montre rien */
+  const q = await page(); await open(q, { hash: 'x=1' }); await crew(q); await ctab(q, 'jeu');
+  ok(await has(q, '#crB [data-play="quiz"]'), 'jeu fermé sans invitation'); await q.$eval('#crX', e => e.click()); await sleep(500);
+  await carnet(q); ok(/invitation/.test(await txt(q, '#cnB')), 'carnet sans invitation');
+  ok(await q.$eval('#cnB', e => !e.querySelector('form, .cne')), 'contenu du carnet sans invitation');
+  await q.ctx.close();
   return p;
 });
 

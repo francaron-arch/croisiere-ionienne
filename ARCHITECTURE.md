@@ -1,6 +1,6 @@
 # Architecture de l'appli
 
-État au **24/12/2026**. Version de l'équipage : **v1.20.4**. Version en recette : **v1.24** 🧪 (caisse de bord et liste de courses retirées).
+État au **24/12/2026**. Version de l'équipage : **v1.23.2**. Version en recette : **v1.24** 🧪 (caisse de bord et liste de courses retirées).
 
 Le détail de chaque fonction est dans [SPECS.md](SPECS.md).
 

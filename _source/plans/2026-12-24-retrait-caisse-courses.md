@@ -7,10 +7,10 @@ Une appli plus simple : Tricount et Listonic font mieux ces deux choses.
 
 ## Ce qui change
 - Les rubriques Caisse et Avitaillement disparaissent. « Listes » garde « Qui apporte quoi », « Groupe » garde Équipage et Résas & infos.
-- À bord, l'espace équipage s'ouvre sur le carnet (il s'ouvrait sur les courses).
+- À bord, l'espace équipage s'ouvre sur les résas (il s'ouvrait sur les courses).
 - Calculs de la caisse retirés de `core.js`, données d'essai comprises.
 - Données : rien n'est effacé. `shop` et `exp` restent dans la base et la sauvegarde ; l'appli ne les lit plus. Règles Firestore inchangées.
-- Retour arrière : republier la version précédente, qui relit les mêmes données.
+- Retour arrière : republier la version précédente, qui relit les mêmes données. Seule réserve : une personne retirée entre-temps ne fige plus les anciennes dépenses « pour tout le monde ».
 
 ## Ajouts du 24/12 (réponses de François)
 - Accueil : « Vol, bateau, budget » devient « Infos et sécurité », avec un bouton « Urgences ».
