@@ -19,4 +19,4 @@ Des règles mieux suivies et des fils moins chers : chaque fil relisait 5 800 mo
 Comparaison ligne à ligne avant et après ; `agentique-test.py` ; essai avec un agent neuf sur des questions de chaque sujet.
 
 ## Bilan (après le push)
-À compléter.
+Relecture : aucun texte perdu, mais deux règles rangées où le fil concerné ne les aurait pas lues (restaurer par parties, `esc()`). Remises à leur place. À retenir : déplacer sans perdre ne suffit pas, il faut vérifier que chaque règle est sur le chemin de celui qui en a besoin.

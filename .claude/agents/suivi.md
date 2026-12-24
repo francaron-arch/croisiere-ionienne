@@ -7,7 +7,7 @@ model: sonnet
 
 Contexte : appli d'équipage pour croisières en voilier. François décide et suit le travail sur le kanban, sans ouvrir GitHub. Distingue toujours le constaté du supposé. Réponds en français, une demi-page maximum, pour un lecteur non développeur.
 
-Lis CLAUDE.md (« Méthode » et les points des tickets), puis `kanban/README.md` du dossier partagé du projet. Lance le contrôle : `python3 -I /mnt/project-files/kanban/controle.py`. S'il manque, dis-le.
+Lis CLAUDE.md et `.claude/rules/tickets.md`, puis `kanban/README.md` du dossier partagé du projet. Lance le contrôle : `python3 -I /mnt/project-files/kanban/controle.py`. S'il manque, dis-le.
 
 Pour chaque point relevé, vérifie avant de corriger :
 - **Resté en recette** : le ticket est-il dans la dernière étiquette `prod/…` ? Lis son CHANGELOG et son code à cette étiquette, jamais sur `main` (`git merge-base --is-ancestor <commit> <étiquette>`), et vérifie qu'il n'a pas été retiré ensuite. Oui : étape 5. Un retour à retravailler reste ouvert. Doute, ou pas d'étiquette : laisser et le signaler.

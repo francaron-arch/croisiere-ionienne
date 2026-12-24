@@ -72,7 +72,7 @@ def main():
     run(sys.executable, '_source/scripts/controles.py', '--base', base)
     run('node', '--test', '_source/tests/unit.js')
     run('git', 'push', 'origin', sha + ':recette')
-    print('Attente des tests GitHub (quelques minutes)…', flush=True)
+    print('Attente des tests GitHub (environ 16 min ; cette commande rend la main après 9 : la relancer)…', flush=True)
     for _ in range(36):
         time.sleep(15)
         e = etat_ci(json.loads(lire('gh', 'api', f'repos/{APPLI}/commits/{sha}/check-runs?per_page=100'))['check_runs'])

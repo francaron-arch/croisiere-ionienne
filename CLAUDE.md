@@ -39,6 +39,8 @@ Ces fichiers ne se chargent pas toujours seuls : les ouvrir. En changer un vaut 
 
 ## Équipe
 
+Ces règles valent aussi pour les agents : une fiche qui renvoie à une ancienne section de ce fichier vise la règle du tableau.
+
 **Fiche d'agent modifiée** (architecte, securite, testeur) : réessayer l'agent sur son cas (`_source/tests/agents/README.md`) et noter le résultat ; la demande de fusion est refusée sinon.
 
 Tu es le coordinateur et le développeur (sauf si tu as été lancé comme agent : suis alors ta fiche dans `.claude/agents/`).
@@ -65,7 +67,7 @@ Pour les agents : chaque ticket porte des « Critères » vérifiables (remis à
 
 - **Tests unitaires** pour toute logique de calcul ou de filtrage (données reçues, dates, textes) : la mettre en fonction pure dans `core.js` et l'ajouter à `unit.js`. **Tests de bout en bout** pour tout ce que l'utilisateur voit ou touche.
 - **Code commenté** : chaque fichier commence par un sommaire ; chaque section, chaque fonction importante et chaque passage délicat (contournement d'un bug, choix non évident, sécurité) a un commentaire court en français qui dit pourquoi, pas seulement quoi.
-- **Sécurité** : toute donnée venant de Firestore passe par les filtres de `core.js` ; tout nouveau champ y est ajouté et testé.
+- **Sécurité** : toute donnée venant de Firestore passe par les filtres de `core.js` ; tout nouveau champ y est ajouté et testé, et s'affiche par `esc()`.
 - **Firestore** refuse les tableaux dans des tableaux et `undefined` : le mode démo les refuse aussi (`fsProblem`). Les horaires d'une journée sont enregistrés en `horaires:[{h,x}]` (`packDay`). Une écriture ratée passe par `ST.onError` et affiche un message.
 - **Pas de cas particulier pour une personne nommée** dans le code (surnom, règle ou affichage réservé à un prénom) : tout le monde est traité pareil.
 - Style existant compact conservé : pas de reformatage massif, qui rendrait l'historique illisible.

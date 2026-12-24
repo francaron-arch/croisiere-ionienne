@@ -3,6 +3,7 @@ paths:
   - "firestore.rules"
   - "_source/fb-entry.js"
   - "_source/core.js"
+  - "_source/ext/**"
   - "_source/scripts/regles/**"
   - "_source/tests/*emu*"
 ---
@@ -13,6 +14,7 @@ paths:
 - Tests des règles : `npm run test:rules` (émulateur, `owner-emu.mjs` qui importe `rules-emu.mjs`, joué aussi par les contrôles). Les règles sont communes à la recette et à la production : avant de les changer, vérifier que la version en ligne marche encore.
 - `firestore.rules` est un **modèle** : le repère des empreintes y est volontairement invalide, la console refuse le fichier brut. Le texte à coller est fabriqué sur le téléphone de François par la page `recette/regles.html` du dépôt recette (source `_source/scripts/regles/`, `python3 _source/scripts/regles/page.py ../croisiere-ionienne-recette`), qui y met l'empreinte SHA-256 de ses clés. Chemin : *Firestore Database › Règles › Publier*. Ne publier la page qu'après relecture des règles par le coordinateur ; ni clé ni empreinte dans le dépôt, les tickets ou le chat.
 - **Écriture limitée aux voyages déclarés** (`declare(k)`, ticket #74, en place depuis le 24/12/2026 ; page retirée, à remettre en ligne le temps de publier) : un nouveau voyage, d'essai compris, n'accepte rien tant que François n'a pas republié les règles depuis la page. Toute règle d'écriture sous `trips/` doit passer par `declare`. Les lectures ne sont pas limitées. La sauvegarde (compte de service) n'est pas concernée.
+- Nouveau dossier de données partagé : l'ajouter aussi aux données d'essai (`_source/demo.js` et `demoData`) et à la sauvegarde (`COLLECTIONS`, `_source/backup/lib.js`), sauf si l'appli ne le relit jamais (`retours`).
 - Tests sur émulateur : `regles-emu.mjs` charge les règles remplies ; déclarer les voyages du test avec `declarer(...)`.
 - Seul le skipper modifie `prog`, `days`, `news`, `carnet` et `boat` : le propriétaire Google (`meta/owner`, créé une seule fois, jamais modifiable) ou, tant qu'il n'existe pas, un appareil rattaché par le code. Aucune adresse e-mail dans le dépôt ni dans les règles. Les autres collections de `trips/<clé>` sont ouvertes à l'équipage connecté.
 - Lien visiteur `#v=<clé>` : vitrine en lecture seule dans `pub/<clé>`, publiée par l'appareil du skipper.

@@ -22,8 +22,10 @@ elif m.group(1) != mm: err.append(f".claude/rules/code.md : la liste des fonctio
 cl = rd('CLAUDE.md')
 if len(cl.split('\n')) > 200 or len(cl) > 12000:
     err.append(f"CLAUDE.md : {len(cl.split(chr(10)))} lignes, {len(cl)} caractères (200 et 12 000 au plus). Ranger le détail dans .claude/rules/.")
-for f in sorted(os.listdir(os.path.join(R, '.claude/rules'))):
-    if f'.claude/rules/{f}' not in cl: err.append(f'CLAUDE.md : la règle .claude/rules/{f} n\'est pas citée dans le tableau des sujets.')
+cites = set(re.findall(r'^\|.*`\.claude/rules/([\w-]+\.md)`', cl, re.M))
+regles = {f for f in os.listdir(os.path.join(R, '.claude/rules')) if f.endswith('.md')}
+for f in sorted(regles - cites): err.append(f'CLAUDE.md : la règle .claude/rules/{f} n\'est pas citée dans le tableau des sujets.')
+for f in sorted(cites - regles): err.append(f'CLAUDE.md : le tableau des sujets cite .claude/rules/{f}, qui n\'existe pas.')
 
 # 2. Le catalogue de tests suit les tests automatiques, et la campagne est notée
 cat = rd('_source/tests/TESTS.md')
