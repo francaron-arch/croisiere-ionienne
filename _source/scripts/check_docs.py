@@ -7,6 +7,7 @@ par le hook Claude Code avant chaque `git push` (bloquant) et par GitHub Actions
 import os, re, subprocess, sys
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 rd = lambda p: open(os.path.join(R, p), encoding='utf-8').read()
+import garde; garde.pose()  # le garde-fou des envois se pose tout seul
 err = []
 ver = rd('_source/VERSION').strip()
 mm = '.'.join(ver.split('.')[:2])

@@ -6,6 +6,7 @@ import re,json,glob,os,hashlib,sys,datetime,subprocess
 #   toucher aux fichiers de production. Utilisé par GitHub Actions (branche recette).
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));S=R+'/_source';D=R
 BUILD=os.environ.get('BUILD','/home/user/build')
+import garde;garde.pose() # le garde-fou des envois se pose tout seul
 # Une ligne « /*@inclure chemin*/ » (ou <!--@inclure chemin-->) est remplacée par le fichier, tel quel :
 # les sources sont rangées en fichiers, la page fabriquée reste la même.
 INCLURE=re.compile(r'^(?:/\*|<!--)@inclure (\S+?)(?:\*/|-->)\n',re.M)

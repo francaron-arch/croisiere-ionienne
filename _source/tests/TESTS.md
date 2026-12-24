@@ -302,9 +302,11 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | v1.26.0 | Sprint itinéraire : U51 à U53, E35 à E42 ; toute la suite. |
 | 24/12/2026 | v1.27.0 | Sprint 2 : U54 à U57, E43 à E48, I11, I12, R4, V1 complété ; contrôles bloquants renforcés (16 cas) ; suite complète. |
 | 24/12/2026 | v1.27.1 | Autour d'un point : épingle visible et déplaçable, distances sur la carte, photos et descriptifs : U58, E49, E40 adapté (la liste s'ouvre par le bandeau) ; toute la suite. |
+| 24/12/2026 | outillage (v1.27.1) | Barrière de recette et retours : `agentique-test.py` (10 cas) ; sauvegarde complétée (lecture des retours) ; tests unitaires. |
 | 24/12/2026 | v1.27.2 | Épingle depuis la carte, genres, photos du coin : U59, E50 ; toute la suite. |
 | 24/12/2026 | v1.28.0 | Grand quiz : Q1 à Q7, U60 à U64 ; E47 et U55 portent sur le classement qui remplace le compteur ; I8, I9, I10, E34 adaptés (badge à une erreur au plus, treize badges) ; règles : dossier quiz ; toute la suite. |
 | 24/12/2026 | refonte (#66) | Filet avant la refonte : F1 à F4 (émulateur), F5 stable trois fois de suite et sensible à un titre changé. Aucun changement de l'appli. |
 | 24/12/2026 | refonte (#70, #72) | Fonctions réécrites remplacées par des appels écrits ; aperçu remis en état (U68). Toute la suite (98 tests), F1 à F4 répétés 6 fois (attente de la fiche d'équipage ajoutée), F5. |
+| 24/12/2026 | outillage (v1.28.0) | Garde-fou des envois joué par git (`.githooks/pre-push`) : 5 cas ajoutés à `agentique-test.py`, avec de vrais envois vers des dépôts jetables ; contrôles bloquants. |
 | 24/12/2026 | v1.29.0 | Quiz, six thèmes de plus et familles : Q8, Q9, U65, U64 étendu ; I8 et I9 adaptés (dix-neuf badges) ; toute la suite. |
 | 24/12/2026 | v2.0.0 | Refonte (#27 C, D1, E) : page identique pour les textes, puis 16 écrans identiques avant, au départ, pendant et après la croisière ; contrôle du contenu écrit en dur (20 essais des contrôles). |

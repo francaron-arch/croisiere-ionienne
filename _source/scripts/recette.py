@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Seul chemin vers la recette : ne publie que ce qui a passé tous les contrôles.
+  python3 _source/scripts/recette.py --testeur "OK : …" --securite "OK : …" [--recette ../croisiere-ionienne-recette]
+Ordre : avis des deux relectures, doc, contrôles bloquants, tests unitaires, envoi sur la
+branche « recette » et attente des tests GitHub (bout en bout, lint), puis publication.
+La production n'est pas concernée : elle reste sur « OK prod » de François."""
+import argparse, json, os, re, subprocess, sys, tempfile, time
+
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+APPLI = 'francaron-arch/croisiere-ionienne'
+os.environ['RECETTE_PAR_SCRIPT'] = '1'  # laisse passer nos envois au garde-fou (.githooks/pre-push)
+JOB = 'doc-et-tests'
+
+
+def avis_ok(texte):
+    """Un avis accepté commence par « OK » et dit ce qui a été vérifié."""
+    t = (texte or '').strip()
+    return bool(re.match(r'OK\s*:\s*\S.{7,}', t, re.S)) and not re.search(r'\bKO\b', t[2:], re.I)
+
+
+def etat_ci(runs):
+    """'vert', 'rouge' ou 'attente', d'après le passage le plus récent du job de tests."""
+    r = sorted((x for x in runs if x.get('name') == JOB), key=lambda x: x.get('started_at') or '')
+    if not r or r[-1].get('status') != 'completed':
+        return 'attente'
+    return 'vert' if r[-1].get('conclusion') == 'success' else 'rouge'
+
+
+def stop(msg):
+    sys.exit('Recette refusée : ' + msg)
+
+
+def run(*a, cwd=R):
+    if subprocess.run(a, cwd=cwd).returncode:
+        stop('échec de « ' + ' '.join(a) + ' »')
+
+
+def lire(*a, cwd=R):
+    r = subprocess.run(a, cwd=cwd, capture_output=True, text=True)
+    if r.returncode:
+        stop(r.stderr.strip()[:300])
+    return r.stdout.strip()
+
+
+def propre(dossier, quoi):
+    dest = os.path.abspath(a.recette)
+    if not os.path.isdir(os.path.join(dest, '.git')):
+        stop(f'dépôt de recette introuvable : {dest}')
+    propre(R, "le dépôt de l'appli")
+    propre(dest, 'le dépôt de recette')
+    sha = lire('git', 'rev-parse', 'HEAD')
+    run('git', 'fetch', '-q', 'origin', 'main', 'recette')
+    if subprocess.run(['git', 'merge-base', '--is-ancestor', 'origin/recette', sha], cwd=R).returncode:
+        stop("la recette en cours contient des changements absents d'ici : « git merge origin/recette » d'abord.")
+    base = lire('git', 'merge-base', 'origin/main', sha)
+    if base == sha:  # déjà dans main : on compare au commit précédent, pas à lui-même
+        base = sha + '~1'
+    run(sys.executable, '_source/scripts/check_docs.py')
+    run(sys.executable, '_source/scripts/controles.py', '--base', base)
+    run('node', '--test', '_source/tests/unit.js')
+    run('git', 'push', 'origin', sha + ':recette')
+    print('Attente des tests GitHub (quelques minutes)…', flush=True)
+    for _ in range(36):
+        time.sleep(15)
+        e = etat_ci(json.loads(lire('gh', 'api', f'repos/{APPLI}/commits/{sha}/check-runs?per_page=100'))['check_runs'])
+        if e == 'vert':
+            break
+        if e == 'rouge':
+            stop('tests GitHub au rouge sur ce commit.')
+    else:
+        stop('tests GitHub sans résultat après 9 minutes : relancer la commande.')
+    propre(dest, 'le dépôt de recette')
+    run('git', 'pull', '-q', '--ff-only', cwd=dest)
+    # construit depuis une copie du commit testé : ce qui a changé ici pendant l'attente n'y entre pas
+    with tempfile.TemporaryDirectory() as tmp:
+        copie = os.path.join(tmp, 'appli')
+        run('git', 'worktree', 'add', '-q', '--detach', copie, sha)
+        try:
+            run(sys.executable, '_source/scripts/build_repo.py', '--recette=' + dest, cwd=copie)
+            version = open(os.path.join(copie, '_source/VERSION')).read().strip()
+        finally:
+            run('git', 'worktree', 'remove', '--force', copie)
+    run('git', 'add', '-A', cwd=dest)
+    # dépôt public : jamais le texte des avis, qui peut décrire une faiblesse
+    run('git', 'commit', '-q', '-m', f'Recette {version} ({sha[:7]}) : relectures OK', cwd=dest)
+    run('git', 'push', '-q', 'origin', 'HEAD', cwd=dest)
+    print(f'Recette {version} publiée. Commit essayé : {sha}')
+
+
+if __name__ == '__main__':
+    main()
