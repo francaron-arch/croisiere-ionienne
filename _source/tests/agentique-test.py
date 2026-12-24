@@ -1,7 +1,7 @@
 """Garde-fou des envois (.githooks/pre-push), barrière de recette (recette.py et hook) et fabrication des tickets de retour (retours.py).
   python3 _source/tests/agentique-test.py
 """
-import json, os, re, subprocess, sys, unittest
+import json, os, re, subprocess, sys, unittest, tempfile
 
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(R, '_source/scripts'))
@@ -34,6 +34,45 @@ class Recette(unittest.TestCase):
         self.assertEqual(recette.etat_ci([r('success', '1'), r(None, '2', 'in_progress')]), 'attente')
         self.assertEqual(recette.etat_ci([r('success', '1'), r('failure', '2')]), 'rouge')
         self.assertEqual(recette.etat_ci([r('success', '1'), {'name': 'autre'}]), 'vert')
+
+    def test_architecte_exige_avant_tout_envoi(self):
+        """Le vrai recette.py, dans des dépôts jetables : comparé à la dernière recette, pas à main."""
+        with tempfile.TemporaryDirectory() as d:
+            app, rec, src = (os.path.join(d, x) for x in ('appli', 'recette', 'origine.git'))
+            env = {**{k: v for k, v in os.environ.items() if not k.startswith('GIT_')}, 'GIT_CONFIG_GLOBAL': os.devnull,
+                   'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
+            def git(*a, cwd=app): return subprocess.run(['git', *a], cwd=cwd, env=env, capture_output=True, text=True, check=True).stdout.strip()
+            os.makedirs(os.path.join(app, '_source/scripts')); os.makedirs(rec)
+            subprocess.run(['cp', recette.__file__, os.path.join(app, '_source/scripts/recette.py')], check=True)
+            with open(os.path.join(app, '_source/scripts/check_docs.py'), 'w') as h:
+                h.write('raise SystemExit("ARRET DU TEST")\n')  # la suite n'est pas l'objet de ce cas
+            git('init', '-q', '--bare', src, cwd=d); git('init', '-q', cwd=rec); git('init', '-q'); git('remote', 'add', 'origin', src)
+            def version(v):
+                with open(os.path.join(app, '_source/VERSION'), 'w') as h: h.write(v + '\n')
+                git('add', '-A'); git('commit', '-qm', v)
+            def essai(*a):
+                r = subprocess.run([sys.executable, '_source/scripts/recette.py', '--testeur', 'OK : tout vérifié', '--securite', 'OK : tout vérifié',
+                                    '--recette', rec, *a], cwd=app, env=env, capture_output=True, text=True)
+                self.assertNotEqual(r.returncode, 0); return r.stdout + r.stderr
+            version('2.1.0'); git('push', '-q', 'origin', 'HEAD:main', 'HEAD:recette')
+            version('2.2.0'); avant = git('rev-parse', 'origin/recette')
+            self.assertIn('avis architecte absent', essai())
+            self.assertIn('avis architecte absent', essai('--architecte', 'KO : plan non suivi'))
+            self.assertIn('ARRET DU TEST', essai('--architecte', 'OK : le code suit le plan'))
+            self.assertEqual(git('ls-remote', src, 'refs/heads/recette').split()[0], avant)
+            git('push', '-q', 'origin', 'HEAD:recette')
+            version('2.2.1')  # correctif d'une version déjà en recette, pas encore dans main
+            self.assertIn('ARRET DU TEST', essai())
+            with open(os.path.join(app, 'firestore.rules'), 'w') as h: h.write('règles')
+            version('2.2.2'); git('push', '-q', 'origin', 'HEAD:main')  # entré dans main sans recette
+            version('2.2.3')
+            self.assertIn('règles Firebase changées', essai())
+
+    def test_gros_ticket(self):
+        self.assertIsNone(recette.gros_ticket('2.1.0', '2.1.1\n', ['_source/ext/socle.js', 'index.html']))
+        self.assertIn('2.2.0', recette.gros_ticket('2.1.3', '2.2.0', []))
+        self.assertIn('3.0.0', recette.gros_ticket('2.1.3', '3.0.0', []))
+        self.assertIn('Firebase', recette.gros_ticket('2.1.0', '2.1.1', ['firestore.rules']))
 
     def test_hook_refuse_l_envoi_manuel(self):
         for cmd in ('git push -f origin HEAD:recette', 'git push origin recette && echo ok',
