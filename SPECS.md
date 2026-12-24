@@ -8,6 +8,12 @@ Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
 Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles de travail dans [CLAUDE.md](CLAUDE.md), les vérifications dans le [catalogue de tests](_source/tests/TESTS.md).
 
+## Chaîne de travail et retours (24/12/2026, 🧪, pas une version de l'appli)
+
+- Un ticket lancé par le skipper avance seul jusqu'à la recette ; l'idée, la recette et la mise en production restent ses décisions.
+- La recette refuse une version sans relecture de test et de sécurité, avec une doc en retard ou un test au rouge.
+- Les retours enregistrés par l'appli sont copiés chaque jour dans un dépôt privé et deviennent des tickets « Idée » (10 au plus par passage, sans doublon). Le bouton « Un souci ? » viendra avec une prochaine version.
+
 ## Sommaire
 
 1. [Qui a droit à quoi](#qui-a-droit-à-quoi)

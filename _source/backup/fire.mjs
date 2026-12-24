@@ -14,8 +14,9 @@ export function connect() {
   }
   const db = getFirestore(app);
   return {
-    /* les voyages (clés des liens), y compris ceux sans document propre ; la recette est ignorée */
-    async trips() { return (await db.collection('trips').listDocuments()).map(d => d.id).filter(id => !id.startsWith('rec_')); },
+    /* les voyages (clés des liens), y compris ceux sans document propre ; la recette est ignorée,
+       sauf pour les retours (avecRecette) : c'est là que François essaie le bouton */
+    async trips(avecRecette) { return (await db.collection('trips').listDocuments()).map(d => d.id).filter(id => avecRecette || !id.startsWith('rec_')); },
     async read(k, c) { const s = await db.collection('trips/' + k + '/' + c).get(); const o = {}; s.forEach(d => { o[d.id] = d.data(); }); return o; },
     async apply(k, c, saved, plan) {
       // écritures par lots de 400 (limite Firestore : 500 opérations par lot)

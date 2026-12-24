@@ -61,6 +61,16 @@ assert.equal((await getDocs(collection(db, base + '/news'))).size, 0);
 execFileSync('node', [join(B, 'restore.mjs'), file, 'news'], { env, encoding: 'utf8' });
 assert.equal((await getDocs(collection(db, base + '/news'))).size, 1);
 
+// 5 bis. retours : ceux de la vraie appli et de la recette, sans clé ni prénom, journal en nombre
+await setDoc(doc(db, base + '/retours/r1'), { kind: 'souci', t: 'La carte est vide', v: 'v1', by: 'paul', at: 2 });
+await setDoc(doc(db, 'trips/rec_' + KEY + '/retours/r2'), { kind: 'idee', t: 'Un bouton', at: 3 });
+const out = join(tmp, 'retours.json');
+const qlog = execFileSync('node', [join(B, 'retours.mjs'), out], { env, encoding: 'utf8' });
+assert.equal(qlog.trim(), 'Retours lus : 2');
+const lus = JSON.parse(readFileSync(out, 'utf8'));
+assert.deepEqual(lus.map(r => [r.id, r.recette]), [['r1', false], ['r2', true]]);
+assert.ok(!readFileSync(out, 'utf8').includes(KEY) && !readFileSync(out, 'utf8').includes('paul'));
+
 // 6. base vide : la sauvegarde échoue au lieu de produire une copie vide
 await fetch('http://127.0.0.1:8085/emulator/v1/projects/demo-ion27/databases/(default)/documents', { method: 'DELETE' });
 assert.throws(() => execFileSync('node', [join(B, 'backup.mjs'), join(tmp, 'vide.json.gz')], { env, stdio: 'pipe' }));
