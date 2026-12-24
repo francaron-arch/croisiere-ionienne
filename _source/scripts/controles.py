@@ -139,6 +139,12 @@ def dependances():
         if f in ('_source/ext.js', '_source/core.js', '_source/sw.js', '_source/fb-entry.js', 'config.js'):
             # seule exception : l'adresse de l'émulateur Firebase des tests, jamais jointe en vrai
             t = colle(lire('HEAD', f)).replace('"http://"+emu.host', '')
+            # ajouter « https:// » devant un lien saisi par l'utilisateur n'appelle aucun service
+            t = re.sub(r'="https://"\+[\w.]+\.replace\(/\^https\?', '', t)
+            # sous-domaine variable (langue de Wikipédia) : c'est le domaine qu'on autorise
+            variable = r'["\'`]https?://["\'`]\s*\+\s*[\w.\[\]]+\s*\+\s*["\'`]\.([A-Za-z0-9.-]+\.[a-z]{2,})'
+            for h in re.findall(variable, t): D['service:*.' + h] = f
+            t = re.sub(variable, '', t)
             for h in re.findall(r'(?:https?|wss?)://([A-Za-z0-9.-]+\.[a-z]{2,})', t): D['service:' + h] = f
             if re.search(r'(?:https?|wss?):(?://)?(?:["\'`]\s*\+|\$\{)', t): D['service:adresse-construite'] = f
         if f == '_source/app.html':
