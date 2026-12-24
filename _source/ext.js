@@ -268,7 +268,7 @@ const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));
 /* Rubriques d'un onglet, dans l'ordre utile selon la période (voir tabOrder). */
 const subsOf=g=>tabOrder().filter(k=>GROUPS[g][1].includes(k));
 function groupOrder(){const p=PHASE();return p==="prep"?["idees","listes","groupe","jeu"]:p==="soon"||p==="trip"?["groupe","listes","idees","jeu"]:["groupe","idees","listes","jeu"]}
-function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));CT=t||CT||tabOrder()[0];FROMHOME=null;SEC.game=null;$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60);if(TK&&SYNC.ready&&ST&&!ME&&!$("whoM").classList.contains("on"))setTimeout(()=>needMe(()=>{}),350)}
+function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));CT=t||CT||tabOrder()[0];FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60);if(TK&&SYNC.ready&&ST&&!ME&&!$("whoM").classList.contains("on"))setTimeout(()=>needMe(()=>{}),350)}
 function closeCrew(){if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
 function renderCrew(){
   const P=$("crewP");if(!P)return;
@@ -311,7 +311,7 @@ function installHelp(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),s
 const tJeu=()=>'<h2>Brevet du mousse</h2>'+secJeu();
 /* Badges d'un membre, à côté de son prénom. Aucun classement : la liste reste alphabétique. */
 function crewBadges(m){const l=earned(m.badges);if(!l.length)return'';
-  return'<span class="bdg">'+l.map(b=>'<i role="img" aria-label="'+esc(b.nom)+'" title="'+esc(b.nom)+'">'+b.icone+'</i>').join("")+' '+(l.length===BREVETS.length?'Mousse paré':l.length+' sur '+BREVETS.length)+'</span>'}
+  return'<button class="bdg" data-a="bdg" data-id="'+esc(m.id)+'">'+l.map(b=>'<i role="img" aria-label="'+esc(b.nom)+'" title="'+esc(b.nom)+'">'+b.icone+'</i>').join("")+' '+(l.length===BREVETS.length?'Mousse paré':l.length+' sur '+BREVETS.length)+'</button>'}
 function tCrew(){
   const ms=members();
   let h='<h2>L\'équipage</h2>'+syncLine();
@@ -323,11 +323,12 @@ function tCrew(){
 
 /* actions de l'espace équipage */
 function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[data-me]");if(!t)return;
-  if(t.dataset.cg){const g=t.dataset.cg;CT=LASTSUB[g]||subsOf(g)[0];renderCrew();$("crewP").scrollTop=0;return}
+  if(t.dataset.cg){const g=t.dataset.cg;SEC.rub="";SEC.game=null;CT=LASTSUB[g]||subsOf(g)[0];renderCrew();$("crewP").scrollTop=0;return}
   if(t.dataset.ct){CT=t.dataset.ct;renderCrew();$("crewP").scrollTop=0;return}
   if(t.dataset.me){setMe(t.dataset.me);return}
   const a=t.dataset.a,id=t.dataset.id;
   const act={
+    bdg:()=>{const m=DATA.crew.find(x=>x.id===id);if(m)toast(m.name+" : "+earned(m.badges).map(b=>b.nom).join(", "),5000)},
     take:()=>needMe(()=>ST.upd("bring",id,{who:ME})),drop:()=>ST.upd("bring",id,{who:null}),
     delB:()=>{if(confirm("Supprimer cet élément ?"))ST.del("bring",id)},
     vote:()=>needMe(()=>{const p=DATA.polls.find(x=>x.id===id),i=+t.dataset.i,cur=p.votes?p.votes[ME]:null;ST.upd("polls",id,{["votes."+ME]:cur===i?null:i})}),
@@ -1105,9 +1106,16 @@ const earned=ids=>BREVETS.filter(b=>(ids||[]).includes(b.id));
    tous. Le téléphone en garde une copie (ion27:brevet) avec son propriétaire (ion27:brevetof),
    pour qu'un téléphone prêté ne donne pas les badges de l'un à l'autre (voir badgeState). */
 const meCrew=()=>ME?DATA.crew.find(m=>m.id===ME):null;
-function myBadges(){const m=meCrew();return badgeState(secBadges(),LS.get("ion27:brevetof"),m?ME:null,m&&m.badges)}
-function syncBadges(){if(VIS||!ST)return;const b=myBadges();if(!b.push)return;LS.set("ion27:brevetof",b.owner);ST.upd("crew",ME,{badges:b.mine})}
-function winBadge(id){const m=meCrew(),of=LS.get("ion27:brevetof"),base=m&&of&&of!==ME?[]:secBadges();
+/* Une fiche supprimée ne « possède » plus rien : sa personne garde ses badges en revenant. */
+const badgeOwner=()=>{const o=LS.get("ion27:brevetof");return o&&DATA.crew.some(m=>m.id===o)?o:null};
+function myBadges(){const m=meCrew();return badgeState(secBadges(),badgeOwner(),m?ME:null,m&&m.badges)}
+/* sentB : une seule écriture par contenu. Sans cela, une écriture refusée (ou une fiche déjà
+   pleine) repartirait à chaque synchro, sans fin. Le téléphone garde aussi la liste complète. */
+let sentB="";
+function syncBadges(){if(VIS||!ST||!meCrew())return;const b=myBadges();
+  if(b.owner===ME&&b.mine.length){LS.set("ion27:brevet",JSON.stringify(b.mine));LS.set("ion27:brevetof",ME)}
+  const key=ME+":"+b.mine.join();if(!b.push||key===sentB)return;sentB=key;LS.set("ion27:brevetof",b.owner);ST.upd("crew",ME,{badges:b.mine})}
+function winBadge(id){const m=meCrew(),of=badgeOwner(),base=m&&of&&of!==ME?[]:secBadges();
   LS.set("ion27:brevet",JSON.stringify([...new Set([...base,id])]));if(m)LS.set("ion27:brevetof",ME);syncBadges()}
 const sLi=a=>a.map(x=>'<li>'+esc(x)+'</li>').join("");
 const sSur=ok=>ok?'':' <em>à vérifier</em>';
@@ -1155,9 +1163,9 @@ function secJeu(){const g=SEC.game,done=myBadges().mine;
   if(!g&&rubOf(SEC.rub))return secRub(rubOf(SEC.rub),done.includes(SEC.rub));
   if(!g||g.fini){const all=BREVETS.every(b=>done.includes(b.id));
     const carte=b=>'<button class="sgame'+(done.includes(b.id)?" ok":"")+'" '+(rubOf(b.id)?'data-rub':'data-play')+'="'+b.id+'"><span>'+b.icone+'</span><b>'+esc(b.nom)+'</b><i>'+(done.includes(b.id)?"✓ réussi":rubOf(b.id)?"à lire":"à jouer")+'</i></button>';
-    return(g&&g.fini?'<p class="note">Épreuve réussie !</p>':'')+(all?'<p class="sbrevet">🎖️ Mousse paré !</p>':'<p class="hint2">Un badge par rubrique, à refaire autant que tu veux. Tes badges se voient à côté de ton prénom dans l\'équipage, sans classement.</p>')+
+    return(g&&g.fini?'<p class="note">Épreuve réussie !</p>':'')+(all?'<p class="sbrevet">🎖️ Mousse paré !</p>':'<p class="hint2">Un badge par rubrique, à refaire autant que tu veux. '+(meCrew()?'Tes badges se voient à côté de ton prénom dans l\'équipage, sans classement.':'Tes badges sont gardés sur ce téléphone.')+'</p>')+
     '<h3>Apprendre</h3>'+BREVETS.filter(b=>rubOf(b.id)).map(carte).join("")+'<h3>Les épreuves du bord</h3>'+BREVETS.filter(b=>!rubOf(b.id)).map(carte).join("")}
-  const it=g.items[g.i],head='<button class="btn s sm" data-quit>← Les épreuves</button><p class="hint2">Exercice, rien n\'est envoyé. '+(g.i+1)+' sur '+g.items.length+'</p>';
+  const it=g.items[g.i],head='<button class="btn s sm" data-quit>← Les épreuves</button><p class="hint2">Exercice : seule la réussite est notée. '+(g.i+1)+' sur '+g.items.length+'</p>';
   const ch=(txt,k,off)=>'<button class="schoix" data-k="'+k+'"'+(off?' disabled':'')+'>'+esc(txt)+'</button>';
   let h="";
   if(g.id==="quiz"||rubOf(g.id))h='<h3>'+esc(it.q.q)+'</h3>'+it.c.map((x,k)=>ch(x,k)).join("");
@@ -1178,7 +1186,7 @@ $("secP").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)
 $("crB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if("rub" in d){SEC.rub=d.rub;SEC.game=null;renderCrew();$("crewP").scrollTop=0}
   else if(d.play)gameStart(d.play);
-  else if("quit" in d){SEC.game=null;renderCrew()}
+  else if("quit" in d){SEC.game=null;SEC.rub="";renderCrew()}
   else if("k" in d)gamePick(+d.k)});
 $("secP").addEventListener("submit",e=>{e.preventDefault();if(e.target.id!=="boatF"||!ISSK||!ST)return;
   const fd=new FormData(e.target),o={};BOAT_CHAMPS.forEach(c=>o[c.id]=String(fd.get(c.id)||"").trim().slice(0,120));

@@ -75,7 +75,7 @@ const BREV_RUBRIQUES=[
    {id:"face",t:"Face au vent",x:"Aucun voilier n'avance droit contre le vent : les voiles battent. Il faut zigzaguer en virant de bord."},
    {id:"allures",t:"Les allures",x:"Près : le bateau remonte vers le vent. Travers : le vent vient du côté. Largue : de trois quarts arrière. Vent arrière : dans le dos. Un catamaran remonte moins bien au vent qu'un monocoque."},
    {id:"lof",t:"Lofer et abattre",x:"Lofer : tourner vers le vent. Abattre : s'en écarter."},
-   {id:"amures",t:"Qui passe ?",x:"Entre deux voiliers, celui qui reçoit le vent par bâbord s'écarte de celui qui le reçoit par tribord."},
+   {id:"amures",t:"Qui passe ?",x:"Entre deux voiliers à la voile : qui reçoit le vent par bâbord s'écarte de qui le reçoit par tribord ; à vent du même côté, celui qui est au vent s'écarte. Qui rattrape l'autre s'écarte toujours. Au moteur, les règles changent : le skipper décide."},
    {id:"beaufort",t:"La force du vent",x:"Échelle Beaufort : force 3, petite brise agréable (7 à 10 nœuds) ; force 5, ça bouge (17 à 21 nœuds). Un nœud vaut un mille (1,852 km) par heure."}],
   quiz:[
    {id:"a-face",q:"Le vent vient pile de la destination. Le voilier :",bon:"Doit tirer des bords",faux1:"Avance droit dessus à la voile",faux2:"Recule",pourquoi:"On zigzague, ou on met les moteurs."},
@@ -86,14 +86,14 @@ const BREV_RUBRIQUES=[
  {id:"bord",nom:"Les systèmes du bord",icone:"🔧",intro:"Ce qui fait que le bateau reste vivable. Le loueur montrera où tout se trouve.",
   fiches:[
    {id:"eau",t:"Eau douce",x:"600 litres à bord pour tout le monde, refaits aux escales : ça part vite. Douche courte, robinet fermé pendant le savonnage."},
-   {id:"wc",t:"Toilettes et eaux noires",x:"Toilettes marines : pomper, rien d'autre que ce qui sort du corps, le papier à la poubelle. Elles vont dans une cuve qu'on ne vide ni au port ni au mouillage. Règles grecques à demander au loueur.",sur:false},
+   {id:"wc",t:"Toilettes et eaux noires",x:"Toilettes marines : pomper, rien d'autre que ce qui sort du corps, le papier à la poubelle. Elles vont dans une cuve qu'on ne vide ni au port ni au mouillage. Après usage, remettre le levier comme le loueur l'a montré. Règles grecques à lui demander.",sur:false},
    {id:"elec",t:"Électricité",x:"Au mouillage, tout vient des batteries : le frigo en prend beaucoup. On éteint les lumières et on charge les téléphones quand les moteurs tournent ou au quai."},
-   {id:"gaz",t:"Gaz",x:"Ouvrir le robinet pour cuisiner, le fermer juste après. Odeur de gaz : pas de flamme, on prévient le skipper."},
+   {id:"gaz",t:"Gaz",x:"Ouvrir le robinet pour cuisiner, le fermer juste après. Odeur de gaz : pas de flamme, aucun interrupteur ni appareil électrique, pas de moteur ; fermer le robinet, aérer, prévenir le skipper."},
    {id:"cale",t:"Pompes et vannes",x:"Chaque coque a des fonds où l'eau peut s'accumuler, avec des pompes de cale. Les vannes sont des robinets sur les passages à travers la coque : savoir où elles sont."},
    {id:"moteurs",t:"Moteurs",x:"Deux moteurs diesel, un par coque, et environ 400 litres de gasoil. Avant de démarrer : rien qui traîne à l'eau, personne en train de nager."}],
   quiz:[
    {id:"b-wc",q:"Le papier toilette va :",bon:"À la poubelle",faux1:"Dans les toilettes",faux2:"Par-dessus bord",pourquoi:"Une toilette marine bouchée, c'est pour tout le monde."},
-   {id:"b-cuve",q:"Où vide-t-on la cuve des eaux noires ?",bon:"Jamais au port ni au mouillage",faux1:"Dans la crique où l'on se baigne",faux2:"Au quai, discrètement",pourquoi:"On se baigne là, les voisins aussi. Le skipper dit où et quand."},
+   {id:"b-cuve",q:"La cuve des eaux noires se vide :",bon:"Jamais au port ni au mouillage : au large, sur ordre du skipper",faux1:"Dans la crique où l'on se baigne",faux2:"Au quai, discrètement",pourquoi:"On se baigne là, les voisins aussi. Le skipper dit où et quand."},
    {id:"b-batt",q:"Au mouillage, ce qui vide le plus les batteries :",bon:"Le frigo et les appareils branchés",faux1:"L'ancre",faux2:"Les voiles",pourquoi:"Pas de prise à terre : on économise."},
    {id:"b-eau",q:"Sous la douche du bord :",bon:"On coupe l'eau en se savonnant",faux1:"On laisse couler",faux2:"On se douche deux fois par jour",pourquoi:"La réserve est limitée et se refait aux escales."},
    {id:"b-gaz",q:"Après avoir cuisiné :",bon:"Je ferme le robinet de gaz",faux1:"Je laisse ouvert pour le suivant",faux2:"Je coupe l'eau seulement",pourquoi:"Une fuite de gaz s'accumule dans les fonds."}]}];

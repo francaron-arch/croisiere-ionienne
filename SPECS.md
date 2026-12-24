@@ -320,7 +320,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Exemples à lire : appel au port, MAYDAY, PAN PAN, SÉCURITÉ, en anglais avec la traduction. Les situations sont inventées.
 - La fiche du bateau (nom, indicatif, MMSI, personnes à bord, place du matériel) remplit les exemples. Ce qui manque s'affiche « à relever ».
 - Les visiteurs ne voient pas la fiche du bateau.
-- « Brevet du mousse » : trois épreuves, badges gardés sur le téléphone, sans classement. 🧪 v1.23 : il est dans « Préparer ensemble », Groupe, Équipage. 🧪 v1.24 : il a son propre onglet « Jeu » dans « Préparer ensemble ». Les visiteurs n'y ont donc plus accès.
+- « Brevet du mousse » : trois épreuves, badges d'abord gardés sur le seul téléphone. 🧪 v1.23 : il est dans « Préparer ensemble », Groupe, Équipage. 🧪 v1.24 : il a son propre onglet « Jeu » dans « Préparer ensemble ». Les visiteurs n'y ont donc plus accès.
 - 🧪 v1.25 : six rubriques en plus des trois épreuves (mots du bord, manœuvres, nœuds, rôles à la manœuvre, vent et allures, systèmes du bord). Chacune se lit, puis ses questions donnent un badge : neuf badges en tout.
 - 🧪 v1.25 : les badges sont vus par tout l'équipage, à côté du prénom (Groupe, Équipage), sans classement ni ordre par score. Les visiteurs ne les voient pas. Ils suivent la personne : un téléphone prêté ne donne pas ses badges à un autre prénom. Comme pour les votes, rien n'empêche un équipier de modifier la fiche d'un autre.
 - À vérifier à la base : certificat radio exigé en Grèce, canaux des ports, matériel.

@@ -432,6 +432,34 @@ T('X1', 'Toucher la version : journal des versions, puis journal technique', asy
   return p;
 });
 
+T('X5', 'Journal des versions : « Fermer » reste en haut, mise à jour réservée au skipper', async () => {
+  const vus = p => p.$$eval('#chgBox [data-top]', l => l.filter(b => b.offsetParent).map(b => b.dataset.top).join());
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.click('#spVer'); await sleep(400);
+  ok(await vus(p) === 'x', 'un équipier ne doit voir que « Fermer » : ' + await vus(p));
+  await p.$eval('#chgBox', e => e.scrollTop = 600); await sleep(200);
+  const y = await p.$eval('#chgBox [data-top="x"]', b => b.getBoundingClientRect().top);
+  ok(y >= 0 && y < 80, '« Fermer » a défilé : ' + y);
+  await p.click('#chgBox [data-top="x"]'); await sleep(200); ok(!(await vis(p, '#chgBox')), 'journal resté ouvert');
+  await p.evaluate(() => document.documentElement.classList.add('isSk'));
+  await p.click('#spVer'); await sleep(400); ok(await vus(p) === 'x,dbg,upd', 'raccourcis du skipper absents : ' + await vus(p));
+  await shot(p, 'X5-haut');
+  return p;
+});
+T('I10', 'Brevet : retour à la liste, copie complète des badges, pas d\'écriture sans fin', async () => {
+  const crew = JSON.parse(JSON.stringify(CREW)); crew.lea.badges = Array.from({ length: 30 }, (_, i) => 'faux' + i);
+  const p = await page(); await open(p, { me: 'lea', db: { crew } });
+  await p.evaluate(() => { localStorage.setItem('ion27:brevet', '["quiz"]'); localStorage.setItem('ion27:brevetof', 'parti'); });
+  await p.reload({ waitUntil: 'load' }); await sleep(1500); await enter(p);
+  ok((await DB(p)).crew.lea.badges.filter(b => b === 'quiz').length === 1, 'badge d\'une fiche supprimée non repris');
+  await p.$eval('#goCrew', e => e.click()).catch(() => {}); await sleep(600);
+  await ctab(p, 'jeu');
+  await p.$eval('#crB [data-rub="vent"]', e => e.click()); await sleep(200);
+  await p.$eval('#crB [data-play="vent"]', e => e.click()); await sleep(200);
+  await p.$eval('#crB [data-quit]', e => e.click()); await sleep(200);
+  ok(await has(p, '#crB [data-rub="vocab"]'), 'retour à la liste des épreuves');
+  return p;
+});
 T('X2', 'Hors ligne : après une première visite, l\'appli se recharge sans réseau', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW }, wait: 4000 });
   await p.reload({ waitUntil: 'load' }); await sleep(2500);

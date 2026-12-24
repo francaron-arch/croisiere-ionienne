@@ -280,4 +280,4 @@
 .sbrevet{font:900 22px var(--fh);text-align:center}.slettre{font-size:30px}
 #urgP [data-open-sec]{margin:0 0 6px}
 /* Badges du Brevet à côté du prénom dans l'équipage. */
-.bdg{display:block;margin-top:2px;line-height:1.5}.bdg i{font-style:normal;margin-right:2px}
+.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none;padding:4px 0;font:inherit;color:var(--muted);text-align:left;cursor:pointer}.bdg i{font-style:normal;margin-right:2px}

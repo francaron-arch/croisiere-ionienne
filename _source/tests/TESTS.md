@@ -191,7 +191,9 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | I7 | Fiche du bateau saisie par le skipper et reprise dans les exemples, MMSI faux refusé | auto |
 | I8 | Brevet du mousse : trois épreuves, erreur sans blocage, badges gardés | auto |
 | I9 | Brevet : rubrique à lire puis badge, visible par tous à côté du prénom | auto |
+| I10 | Brevet : retour à la liste, copie complète des badges, pas d'écriture sans fin | auto |
 |---|---|---|
+| X5 | Journal des versions : « Fermer » reste en haut, mise à jour réservée au skipper | auto |
 | X1 | Toucher la version : journal des versions (sans mention de recette en production), puis journal technique | auto |
 | X2 | Hors ligne après une première visite : accueil et programme s'affichent | auto |
 | X3 | Aucun débordement horizontal à 360, 390, 820 et 1280 px de large | auto |
@@ -240,4 +242,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 23/12/2026 | v1.23.2 | Infos en 3 onglets : I1 adapté, E32 ; toute la suite. |
 | 23/12/2026 | v1.23.1 | Caisse, nuit remplacée, ordre des escales : U41 à U44, E30, E31 ; E28 complété (pas de flash) ; toute la suite. |
 | 24/12/2026 | v1.24.0 | Retrait de la caisse et de la liste de courses : E33 ; accueil, onglet Jeu et carnet dans À bord : E34, V1 complété, I1, I8, E15, E27, E29 adaptés ; U1 à U6, U22, U41, E4, E6, E12, E31 retirés avec la fonction ; E23 adapté ; toute la suite. |
-| 24/12/2026 | v1.25.0 | Brevet du mousse : six rubriques et badges visibles : I9, U48 à U50 ; I8 adapté (neuf badges) ; toute la suite. |
+| 24/12/2026 | v1.25.0 | Brevet du mousse : six rubriques et badges visibles : I9, I10, U48 à U50 ; I8 adapté (neuf badges) ; X5 (haut du journal des versions) ; toute la suite. |
