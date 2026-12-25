@@ -2391,6 +2391,68 @@ T('E109', 'Finitions : un seul nom d\'espace, « Nydri », Résas en liste d\'ab
   return p;
 });
 
+T('E130', 'Photos en grand : bateau, plan et fiche ; Échap, « retour » et le crédit gardent leur geste (#110)', async () => {
+  const p = await page(NARROW); await open(p, { me: 'lea', db: DBE(), query: '?local&phase=prep' }); await enter(p);
+  await p.click('#infoB'); await sleep(700); await p.$eval('#itabs [data-t="bateau"]', e => e.click()); await sleep(400);
+  await p.$eval('#boatGal img', e => e.click()); await sleep(500);
+  ok((await txt(p, '#vzV .cnnav span')) === '1 / 8' && /SamBoat/.test(await txt(p, '#vzV small')), 'bateau : ' + await txt(p, '#vzV'));
+  await p.click('#vzV [data-v="1"]'); ok((await txt(p, '#vzV .cnnav span')) === '2 / 8', 'photo suivante');
+  await p.keyboard.press('Escape'); await sleep(500); ok(!await has(p, '#vzV') && await cls(p, '#infoP', 'on'), 'Échap ferme la photo et elle seule');
+  await p.$eval('#boatGal .plan img', e => e.click()); await sleep(700);
+  const r = await p.$eval('#vzV img', e => { const b = e.getBoundingClientRect(); return [e.naturalWidth, b.left, b.top, b.right, b.bottom]; });
+  ok(r[0] > 0 && r[1] >= 0 && r[2] >= 0 && r[3] <= 361 && r[4] <= 641, 'plan entier à 360×640 : ' + r); await shot(p, 'E130-plan');
+  await retour(p); ok(!await has(p, '#vzV') && await cls(p, '#infoP', 'on'), '« retour » ferme la photo et elle seule');
+  await retour(p); ok(!await cls(p, '#infoP', 'on'), '« retour » ferme ensuite le panneau');
+  await p.click('#dayBar [data-d="dim"]'); await sleep(600); await p.$eval('#cards .card:not(.ovc) .more', e => e.click()); await sleep(700);
+  await p.$eval('#shB .hero2 figcaption a', a => { a.addEventListener('click', e => e.preventDefault()); a.click(); }); await sleep(300); ok(!await has(p, '#vzV'), 'le lien du crédit a ouvert la photo');
+  await p.$eval('#shB .hero2 img', e => e.click()); await sleep(500);
+  ok(await has(p, '#vzV') && !await has(p, '#vzV .cnnav') && /photo/.test(await txt(p, '#vzV small')), 'grande photo de la fiche, avec son crédit');
+  await shot(p, 'E130-fiche');
+  await p.click('#vzV [data-v="x"]'); await sleep(400); ok(!await has(p, '#vzV') && await cls(p, '#sheet', 'on'), 'la fiche reste ouverte');
+  return p;
+});
+T('E131', 'Idée : un seul choix de type, le genre pour une simple idée, le dessin suit le type (#119)', async () => {
+  const p = await page(); const db = DBE(); db.prog = { u1: { type: 'bain', name: 'Retenue', short: 'Retenue', la: 38.6, lo: 20.8, day: 'lun' } };
+  db.ideas = { port: { t: 'Quai', cat: 'resto', stop: 'port', la: 38.62, lo: 20.79, by: 'lea', at: J }, vieux: { t: 'Vieille crique', cat: 'mouillage', la: 38.61, lo: 20.81, by: 'lea', at: J }, ret: { t: 'Retenue', cat: 'plage', stop: 'bain', la: 38.6, lo: 20.8, by: 'lea', at: J, prog: 'u1' } };
+  await open(p, { me: 'lea', db, query: '?local&phase=prep' }); await enter(p);
+  ok(await p.evaluate(() => { const g = document.querySelector('[data-id="idea:port"]'); return !!g && !!g.querySelector('path') && !/\?/.test(g.textContent); }), 'carte : le repère de l\'escale proposée doit porter l\'icône de son type');
+  await crew(p, 'ideas'); const liste = await txt(p, '#crB'); ok(/Escale proposée : Escale au port/.test(liste), 'liste : ' + liste.slice(0, 200));
+  ok((await txt(p, '#crB button.ib2[data-id="port"]')) === '🛍️', 'liste : icône du port'); await shot(p, 'E131-liste');
+  await propo(p, '[data-a="newStop"]'); await sleep(700);
+  const genre = () => p.$eval('#ideaF .tg2[data-genre]', e => getComputedStyle(e).display !== 'none');
+  ok(!await genre(), 'genre demandé pour une escale'); ok((await p.$$('#ideaF [name="stop"]')).length === 4, 'quatre types'); await shot(p, 'E131-form');
+  await p.$eval('#ideaF [name="stop"][value=""]', e => e.click()); await sleep(200);
+  ok(await genre() && !await has(p, '#ideaF [name="cat"][value="mouillage"]') && /une idée/.test(await txt(p, '#shB .edh h2')), 'simple idée : genre sans « mouillage »');
+  await p.click('#shX'); await sleep(500); await crew(p, 'ideas'); await p.click('#crB [data-a="showIdea"][data-id="vieux"]'); await sleep(600); await p.click('#shB [data-a="editIdea"]'); await sleep(600);
+  ok(await p.$eval('#ideaF [name="cat"][value="mouillage"]', e => e.checked), 'ancienne idée : genre perdu');
+  await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(900); ok((await DB(p)).ideas.vieux.cat === 'mouillage', 'genre enregistré changé');
+  await p.click('#shX'); await sleep(500); await crew(p, 'ideas'); await p.click('#crB [data-a="showIdea"][data-id="port"]'); await sleep(600); await p.click('#shB [data-a="editIdea"]'); await sleep(600);
+  await p.$eval('#ideaF [name="stop"][value="bain"]', e => e.click()); await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(900);
+  const i = (await DB(p)).ideas.port; ok(i.stop === 'bain' && i.cat === 'plage', 'enregistré : ' + i.stop + ' ' + i.cat);
+  await p.click('#shX'); await sleep(500); await crew(p, 'ideas'); await p.click('#crB [data-a="showIdea"][data-id="ret"]'); await sleep(600); await p.click('#shB [data-a="editIdea"]'); await sleep(600);
+  ok(/ne change pas le programme/.test(await txt(p, '#ideaF')), 'idée retenue : rien ne le dit');
+  return p;
+});
+T('E132', 'Feuille de route : équipage seulement, sans privé, deux pages au plus, clé hors de l\'adresse (#90)', async () => {
+  const p = await page(); const db = DBE(); db.docs.c = { cat: 'autre', who: '', t: 'Contact privé', tel: '+33 6 00 00 00 00', by: 'lea', at: J };
+  await open(p, { me: 'lea', db, query: '?local&phase=prep' }); await enter(p); await p.click('#infoB'); await sleep(700);
+  ok(await vis(p, '#feuilleB'), 'bouton absent'); await p.$eval('#feuilleB', e => e.click()); await sleep(600);
+  const t = await txt(p, '#feuille'); ok(/feuille de route/.test(t) && /Canal 16/.test(t) && /112/.test(t) && /à vérifier/.test(t) && /Programme/.test(t), 'contenu : ' + t.slice(0, 200));
+  ok(!/Léa|Paul|François|\+33|Contact privé|Taxi|€|MMSI|Indicatif/i.test(t), 'donnée privée ou hors sujet : ' + t);
+  ok((await p.$$eval('#feuille tbody tr', l => l.length)) === 8, 'une ligne par jour');
+  ok(!/k=demo/.test(p.url()), 'la clé reste dans l\'adresse : ' + p.url()); await shot(p, 'E132');
+  await p.evaluate(() => { window.imprime = 0; window.print = () => { window.imprime++; }; }); await p.click('#feuille [data-fr="p"]'); ok(await p.evaluate(() => window.imprime) === 1, 'impression non demandée');
+  const pdf = Buffer.from(await p.pdf({ format: 'A4' })); fs.writeFileSync(SHOTS + '/E132.pdf', pdf);
+  const n = (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length; ok(n >= 1 && n <= 2, n + ' page(s)');
+  await p.emulateMediaType('print'); ok(await p.evaluate(() => [...document.body.children].filter(e => e.id !== 'feuille').every(e => getComputedStyle(e).display === 'none')), 'autre chose que la feuille s\'imprime'); await p.emulateMediaType(null);
+  await retour(p); ok(!await has(p, '#feuille') && await cls(p, '#infoP', 'on') && /k=demo/.test(p.url()), '« retour » : ' + p.url());
+  await p.$eval('#feuilleB', e => e.click()); await sleep(600); await p.keyboard.press('Escape'); await sleep(900); ok(!await has(p, '#feuille') && await cls(p, '#infoP', 'on') && /k=demo/.test(p.url()), 'Échap : ' + p.url());
+  await p.$eval('#feuilleB', e => e.click()); await sleep(600); await p.click('#feuille [data-fr="x"]'); await sleep(900); ok(!await has(p, '#feuille') && /k=demo/.test(p.url()), 'Fermer : ' + p.url());
+  await retour(p); ok(!await cls(p, '#infoP', 'on'), '« retour » ferme ensuite le panneau');
+  await open(p, { hash: 'v=vitrine123', db, query: '?local' }); ok(await p.$eval('#feuilleB', e => e.hidden), 'visiteur : bouton présent');
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });

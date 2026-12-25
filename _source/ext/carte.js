@@ -97,7 +97,11 @@ cardsEl.addEventListener("click",e=>{const b=e.target.closest("[data-vote]");if(
    Une proposition est une idée qui porte un type d'escale (champ stop). L'équipage vote, le skipper
    retient : l'escale entre alors dans prog et days, que les règles Firestore réservent au skipper.
    Retirer une escale l'enlève des journées sans rien effacer : on peut la remettre. */
-const STOPL={nuit:"Nuit au mouillage",port:"Port, 2 à 3 h",bain:"Bain & pause"};
+const STOPL={nuit:TY.nuit.l,port:TY.port.l,bain:TY.bain.l};
+/* le dessin d'une idée suit son type (#119) : une escale proposée ne porte pas l'icône d'un genre */
+const STOPE={nuit:"⚓",port:"🛍️",bain:"🌊"};
+const ideaIco=i=>i.stop?STOPE[i.stop]:(ICAT[i.cat]||ICAT.autre)[0];
+const ideaGenre=i=>i.stop?STOPL[i.stop]:(ICAT[i.cat]||ICAT.autre)[1];
 const COKL={fond:"Fond et tenue de l'ancre",vent:"Abri du vent",prof:"Profondeur (1,21 m de tirant d'eau)",large:"Place pour 6,79 m de large"};
 const isProp=i=>!!i.stop&&!ideaInProg(i,PROG)&&i.la!=null;
 const nopeN=i=>Object.keys(i.nons||{}).filter(k=>i.nons[k]).length;
@@ -164,7 +168,7 @@ function outList(){if(VIS)return"";const I=DATA.ideasOut,L=STOPS.filter(o=>o.out
   const li=(txt,sub,attr,btn)=>'<li><div class="tx"'+attr+'><b>'+esc(txt)+'</b><span>'+esc(sub)+'</span></div>'+btn+'</li>',back=(a,id,sk)=>'<button class="btn s sm'+(sk?" skm":"")+'" data-a="'+a+'" data-id="'+id+'">Remettre</button>';
   const bloc=(titre,rows)=>rows.length?'<h4>'+titre+'</h4><ul class="lst">'+rows.join("")+'</ul>':'';
   return'<details class="outd" id="outD"'+(OUTOPEN?" open":"")+'><summary>Écartés ('+n+')</summary>'+
-    bloc("Idées",I.map(i=>li((ICAT[i.cat]||ICAT.autre)[0]+" "+i.t,i.by?"proposée par "+mName(i.by):"Idée","",ISSK||(ME&&i.by===ME)?back("restoreIdea",i.id):"")))+
+    bloc("Idées",I.map(i=>li(ideaIco(i)+" "+i.t,i.by?"proposée par "+mName(i.by):"Idée","",ISSK||(ME&&i.by===ME)?back("restoreIdea",i.id):"")))+
     bloc("Escales écartées",L.map(o=>li(o.name,TY[o.type].l,' data-a="showStop" data-id="'+o.id+'"',ISSK?back("restore",o.id,1):"")))+
     bloc("Spots supprimés",D.map(o=>li(o.name,(TY[o.type]||{}).l||"","",ISSK?back("restoreSpot",o.id,1):"")))+'</details>'}
 $("crewP").addEventListener("toggle",e=>{if(e.target.id==="outD")OUTOPEN=e.target.open},true);
@@ -192,7 +196,7 @@ function propMk(toS,inV,lab,ppn,shown){const out=[];if(!PROPS||VIS||!TK||S.placi
     /* idée simple : son repère est dessiné par ideaMk, on n'ajoute que les votes */
     if(!i.stop){if(t&&ppn>=7&&(!S.flt||S.flt==="idea"))out.push(pillSvg(p[0],p[1]+21,t,PINK));return}
     if(S.flt&&S.flt!=="idea"&&!(navF&&i.stop===S.flt))return;const sel=S.sel==="idea:"+i.id,r=sel?14:12;
-    out.push('<g class="mk prop" data-id="idea:'+i.id+'" tabindex="0" role="button" aria-label="'+esc("Escale proposée : "+i.t)+'"><circle class="hc" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+9)+'"/><circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" style="fill:var(--bg);stroke:'+PINK+';stroke-width:2.6;stroke-dasharray:4 3"/><text x="'+p[0]+'" y="'+(p[1]+1)+'" font-size="15" font-weight="900" text-anchor="middle" dominant-baseline="central" stroke-width="0" style="fill:'+PINK+'">?</text></g>');
+    out.push('<g class="mk prop" data-id="idea:'+i.id+'" tabindex="0" role="button" aria-label="'+esc("Escale proposée : "+i.t)+'"><circle class="hc" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+9)+'"/><circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" style="fill:var(--bg);stroke:'+PINK+';stroke-width:2.6;stroke-dasharray:4 3"/><path d="'+IC[TY[i.stop].i]+'" transform="translate('+(p[0]-r*.65)+' '+(p[1]-r*.65)+') scale('+(r*1.3/24)+')" style="fill:none;stroke:'+PINK+';stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke"/></g>');
     if(ppn>9||sel)out.push('<text class="lbl" x="'+(p[0]-r-4)+'" y="'+p[1]+'" text-anchor="end" dominant-baseline="central" font-size="12" stroke-width="3.4" style="fill:'+PINK+'">'+esc(i.t.length>18?i.t.slice(0,17)+"…":i.t)+'</text>');
     if(t)out.push(pillSvg(p[0],p[1]+r+11,t,PINK))});
   const ids=crewIds();shown.forEach(o=>{const t=voteTxt(envyWho(DATA.envies,o.id,ids).length,outWho(DATA.envies,o.id,ids).length),p=toS(o.la,o.lo);if(t&&inV(p))out.push(pillSvg(p[0],p[1]+22,t,"#0a3b58"))});

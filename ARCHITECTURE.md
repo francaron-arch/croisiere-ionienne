@@ -77,7 +77,7 @@ Les règles Firebase ont leurs propres tests, sur un faux Firebase : ce qui doit
 | Fichier | Rôle |
 |---|---|
 | `_source/app.html`, `app.css`, `app/` | écrans, styles, carte, programme, fiches, infos |
-| `_source/ext.js`, `ext/`, `ext.css` | équipage et mode skipper, un fichier par sujet |
+| `_source/ext.js`, `ext/`, `ext.css` | équipage et mode skipper, un fichier par sujet (dont photos en grand et feuille de route à imprimer) |
 | `_source/donnees/` | contenu du voyage : dates, escales, textes, budget, urgences (✅) |
 | `_source/securite.js`, `brevet.js` | contenu des fiches de sécurité et du quiz |
 | `_source/core.js` | calculs et nettoyage des données reçues |

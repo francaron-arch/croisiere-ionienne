@@ -27,7 +27,11 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v2.3)
+## Fonctions (v2.4)
+
+- **Photo en grand** (v2.4, `ext/visionneuse.js`) : toute image portant `data-zoom` (grande photo de fiche ou d'idée) et les photos de `#boatGal` (crédit dans `data-cred`). Une nouvelle fenêtre plein écran se déclare dans `LAYERS` et dans la touche Échap de `ext/fermer.js`.
+- **Type d'une idée** (v2.4) : un seul choix (simple, nuit, port, bain) ; le genre ne se demande que sans type (`genresIdee`, `genreEnregistre`) ; dessin par `ideaIco` / `ideaGenre`, jamais par `ICAT[i.cat]` seul.
+- **Feuille de route** (v2.4, `ext/feuille.js`) : équipage seulement, rien de privé, l'adresse sans sa fin tant qu'elle est ouverte. Un numéro d'`URG` marqué `feuille:false` n'y figure pas.
 
 - **Liste ou carte** (v2.3, `app/programme.js`) : `syncVue()` montre ou cache la liste selon `S.vue` (`ion27:vue`), `S.placing` et `XP.pin` ; l'appeler dès que l'un d'eux change. Les cartes s'obtiennent par `cartes()`, jamais par `cardsEl.children` (des titres de jour s'intercalent). `vueAncre` / `vueRemet` gardent la place de lecture.
 - **Notes d'équipage, à faire, nouveautés** (v2.3, `ext/notes.js`) : dossier `notes`, identifiant `<équipier>_<escale>` vérifié par `cleanNotes` ; seul le bloc est redessiné (`notesRefresh`). Accueil : `aFaire`, `nouveautes` (core.js), vus gardés dans `ion27:vu:<clé>`.
