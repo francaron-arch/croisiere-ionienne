@@ -59,13 +59,15 @@ function renderTodo(){const B=$("todoH");if(!B)return;const p=PHASE();
   if(!TK||VIS||!ME||p==="after"||!["crew","docs","polls","ideas","notes"].every(c=>GOT[c])){B.innerHTML="";return}
   const L=p==="trip"?[]:aFaire({me:ME,polls:DATA.polls,sac:[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length]});
   const inv=accInvite({ouvert:quizOpen(),recu:!!GOT.quiz,compte:quizCounts(),reste:quizReste()});
-  /* un grand cadre qui invite, puis les choses à faire en petites pastilles */
-  let h=inv?'<button class="inv" data-todo="'+inv+'">'+(inv==="quiz"?"🏆 Quiz : à toi de jouer":"💡 Propose une idée")+' <i>›</i></button>':"";
-  if(L.length)h+='<div class="pas">'+L.map(x=>'<button data-todo="'+x.k+'">'+esc(x.t)+'</button>').join("")+'</div>';
+  /* une seule rangée de pastilles, pour laisser l'accueil léger : l'invitation d'abord, puis le reste */
+  let pas=inv?'<button class="inv" data-todo="'+inv+'" aria-label="'+(inv==="quiz"?'Quiz : à toi de jouer">🏆 Quiz':'Propose une idée">💡 Une idée ?')+'</button>':"";
+  pas+=L.map(x=>'<button data-todo="'+x.k+'">'+esc(x.t)+'</button>').join("");
   let vu=vuGet();if(!vu){vuSet();vu=vuGet()||[]}
-  const N=nouveautes(vuTout(),vu,ME),par=Object.keys(VUL).map(c=>[c,N.filter(x=>x.c===c).length]).filter(x=>x[1]);
-  if(N.length)h+='<button data-todo="vu" aria-expanded="'+VUO+'">🆕 Depuis ta dernière visite : '+esc(par.map(([c,n])=>VUL[c](n)).join(", "))+' <i>'+(VUO?"⌃":"⌄")+'</i></button>'+
-    (VUO?'<div class="vul">'+N.slice(0,12).map(x=>'<button data-vu="'+x.c+'" data-id="'+esc(x.id)+'"><b>'+esc(x.t)+'</b>'+(x.by?' <span>'+esc(mName(x.by))+'</span>':'')+'</button>').join("")+(N.length>12?'<span>et '+(N.length-12)+' de plus</span>':'')+'<button data-todo="ok">OK, vu</button></div>':'');
+  const N=nouveautes(vuTout(),vu,ME),par=Object.keys(VUL).map(c=>[c,N.filter(x=>x.c===c).length]).filter(x=>x[1]),
+    detail="Depuis ta dernière visite : "+par.map(([c,n])=>VUL[c](n)).join(", ");
+  if(N.length)pas+='<button data-todo="vu" aria-expanded="'+VUO+'" aria-label="'+esc(detail)+'">🆕 '+N.length+' '+(VUO?"⌃":"⌄")+'</button>';
+  let h=pas?'<div class="pas">'+pas+'</div>':"";
+  if(N.length&&VUO)h+='<div class="vul"><span>'+esc(detail)+'</span>'+N.slice(0,12).map(x=>'<button data-vu="'+x.c+'" data-id="'+esc(x.id)+'"><b>'+esc(x.t)+'</b>'+(x.by?' <span>'+esc(mName(x.by))+'</span>':'')+'</button>').join("")+(N.length>12?'<span>et '+(N.length-12)+' de plus</span>':'')+'<button data-todo="ok">OK, vu</button></div>';
   if(B.innerHTML!==h)B.innerHTML=h}
 $("todoH").addEventListener("click",e=>{const v=e.target.closest("[data-vu]"),t=e.target.closest("[data-todo]"),dep=()=>{$("splash").classList.add("off")};
   if(v){const id=v.dataset.id,c=v.dataset.vu;

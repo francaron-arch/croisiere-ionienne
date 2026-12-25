@@ -266,6 +266,32 @@ function quizHard(docs,ids,me,max){const D=docs.filter(d=>ids.includes(d.id)&&Ob
 const CDAYS=["sam","dim","lun","mar","mer","jeu","ven","s28"];
 function cleanCarnet(l){return okDocs(l).filter(d=>CDAYS.includes(d.day)).map(d=>({id:d.id,day:d.day,text:String(d.text==null?"":d.text).slice(0,400),img:okImg(d.img)?d.img:"",by:okId(d.by)?d.by:"",at:typeof d.at==="number"&&isFinite(d.at)?d.at:0}))
   .filter(d=>d.text||d.img).sort((a,b)=>CDAYS.indexOf(a.day)-CDAYS.indexOf(b.day)||a.at-b.at)}
+/* ---------- météo du carnet (#35) ----------
+   Un document « meteo-<jour> » du carnet publié : skipper seul l'écrit (règles de « carnet »). Sans mot
+   ni photo, cleanCarnet l'écarte : les versions d'avant l'ignorent. auto : calculée par l'appli, sinon
+   saisie par le skipper. demo : données d'essai de la recette. */
+const wxId=day=>"meteo-"+day;
+const wxNum=(v,min,max)=>typeof v==="number"&&v>=min&&v<=max;
+function cleanWx(l){const out={};okDocs(l).forEach(d=>{const w=d.wx;
+  if(!CDAYS.includes(d.day)||d.id!==wxId(d.day)||!w||!wxNum(w.kn,0,150)||!wxNum(w.code,0,99)||!wxNum(w.t,-30,60)||!(w.dir===null||wxNum(w.dir,0,360)))return;
+  out[d.day]={day:d.day,kn:Math.round(w.kn),dir:w.dir,code:Math.round(w.code),t:Math.round(w.t),spot:okId(d.spot)?d.spot:"",auto:d.auto===true,demo:d.demo===true}});return out}
+/* La journée d'un relevé horaire Open-Meteo, de 9 h à 19 h : vent moyen, direction moyenne (des
+   vecteurs, pas des degrés), temps le plus marqué, température maximale. Une seule heure sans
+   valeur : rien, pour ne jamais figer un chiffre faux. */
+function wxSummary(h,date){const t=(h&&h.time)||[];let x=0,y=0,v=0,code=0,max=-99,n=0;
+  for(let k=9;k<=19;k++){const i=t.indexOf(date+"T"+String(k).padStart(2,"0")+":00");if(i<0)return null;
+    const [s,d,c,tp]=["wind_speed_10m","wind_direction_10m","weather_code","temperature_2m"].map(f=>h[f]&&h[f][i]);
+    if([s,d,c,tp].some(a=>typeof a!=="number"||!isFinite(a)))return null;
+    v+=s;x+=s*Math.sin(d*Math.PI/180);y+=s*Math.cos(d*Math.PI/180);code=Math.max(code,c);max=Math.max(max,tp);n++}
+  return{kn:Math.round(v/n),dir:Math.hypot(x,y)<.5?null:Math.round(Math.atan2(x,y)*180/Math.PI+360)%360,code,t:Math.round(max)}}
+/* Date d'un jour du voyage, mouillage de sa nuit (le samedi du retour prend celle du vendredi) et
+   journée finie : après 20 h, ici = « AAAA-MM-JJTHH » à l'heure grecque. */
+function wxDate(day,v){const n=Object.keys(v.jours).find(k=>v.jours[k]===day);return v.annee+"-"+String(v.mois+1).padStart(2,"0")+"-"+String(n).padStart(2,"0")}
+function wxNuit(days,day){const d=days[day==="s28"?"ven":day];return d&&d.night||""}
+function wxFinie(date,ici){return ici>=date+"T20"}
+/* La prévision garde environ 92 jours de passé ; au-delà, seule l'archive répond. */
+function wxArchive(date,now){return now-Date.parse(date+"T12:00:00Z")>90*864e5}
+function wxCiel(c){return c<=1?"soleil":c<=2?"éclaircies":c===3?"nuageux":c<=48?"brume":c<=67?"pluie":c<=77?"neige":c<=82?"averses":"orage"}
 /* Modification d'un souvenir : on n'envoie que ce qui a changé par rapport à ce qu'on avait
    ouvert, pour ne pas écraser ce qu'un autre a corrigé entre-temps sur un autre champ. */
 /* Corrections de propositions pas encore confirmées par le serveur (journal gardé sur le

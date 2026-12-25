@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **25/12/2026** · équipage : **v2.6.4** · recette : **v2.7.0**
+État au **25/12/2026** · équipage : **v2.6.4** · recette : **v2.8.0**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -22,7 +22,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## « Une remarque sur l'appli ? » (v2.1, ✅ ; 25/12, v2.6.2 ✅)
 
-- Bouton au pied de l'accueil et dans l'onglet Équipage, sous le même nom, pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien ; quand il y a des pastilles « à faire », le texte d'accueil (et le titre sur petit écran) s'efface sur un écran court pour remonter le bouton. Sur un très petit téléphone avec des nouveautés ou une annonce, il peut rester à atteindre en défilant.
+- Bouton au pied de l'accueil et dans l'onglet Équipage, sous le même nom, pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien ; quand il y a des pastilles, le texte d'accueil (et le titre sur petit écran) s'efface sur un écran court pour remonter le bouton. Sur un très petit téléphone avec des nouveautés ou une annonce, il peut rester à atteindre en défilant.
 - La fenêtre propose « Plutôt dans Idées » pour une plage ou un resto (le texte commencé est gardé ; depuis l'accueil, « retour » y ramène), puis deux choix : « Ça ne marche pas » ou « Il manque, ou je ne trouve pas ». Le clavier ne s'ouvre pas seul.
 - Elle dit que les messages et les erreurs partent avec le prénom, que l'équipage peut techniquement les lire et qu'ils deviennent des tickets privés sans le prénom.
 - Le message (1 000 caractères au plus) est enregistré avec la version, l'écran et l'identifiant de la personne. Hors ligne, il part au retour du réseau.
@@ -107,9 +107,9 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v1.27 : sur un petit téléphone avec une annonce non lue, les chiffres s'effacent et les boutons se tassent : « Urgences » reste visible sans défiler.
 
 ✅ v2.3.0 (#143), avant le départ, pour un équipier qui a choisi son prénom :
-- 🧪 v2.7.1 (25/12, #280) : un grand cadre invite à jouer (« Quiz : à toi de jouer ») tant que des questions peuvent encore rapporter des points, puis « Propose une idée », même si personne n'a encore rien proposé. Il n'apparaît qu'une fois le quiz reçu, et plus après le départ.
-- Dessous, deux petites pastilles au plus : les votes à donner et le sac à finir. Un toucher mène au bon endroit. L'accueil ne parle plus des vols (ni « Noter ton vol », ni le compte du skipper) : un vol se note dans Espace équipage, Résas & infos.
-- « Depuis ta dernière visite » : idées, résas, votes et notes ajoutés par les autres, pas encore vus sur ce téléphone. La liste reste jusqu'à « OK, vu ». La première fois, tout est considéré comme vu. Pendant la croisière, seule cette ligne reste ; après, plus rien. Avec ces lignes, « 🆘 Urgences » passe en haut de l'écran, à toutes les tailles, et les chiffres laissent la place.
+- 🧪 v2.8.1 (25/12, #280) : au-dessus des boutons, une seule rangée de petites pastilles (deux sur un très petit écran). D'abord l'invitation, mise en couleur : « Quiz » tant que des questions peuvent encore rapporter des points, puis « Une idée ? », même si personne n'a encore rien proposé ; elle n'apparaît qu'une fois le quiz reçu, et plus après le départ. Puis les votes à donner, le sac à finir et le nombre de nouveautés.
+- L'accueil ne parle plus des vols (ni « Noter ton vol », ni le compte du skipper) : un vol se note dans Espace équipage, Résas & infos.
+- « Depuis ta dernière visite » : idées, résas, votes et notes ajoutés par les autres, pas encore vus sur ce téléphone. La pastille « 🆕 » déplie la liste, qui reste jusqu'à « OK, vu ». La première fois, tout est considéré comme vu. Pendant la croisière, seule cette ligne reste ; après, plus rien. Avec ces lignes, « 🆘 Urgences » passe en haut de l'écran, à toutes les tailles, et les chiffres laissent la place.
 - Rien ne s'affiche avant que les données soient arrivées, ni pour un visiteur.
 
 ✅ v1.23 : « Espace équipage » (nom unique depuis la ✅ v2.3.0, #150 ; avant « Préparer ensemble ») et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Depuis la v2.1.1 (✅), le « retour » du téléphone fait de même.
@@ -427,6 +427,15 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v1.27 : « Publier » relit la proposition sur le serveur au moment de publier, et garde donc la dernière correction reçue par la base. Il faut du réseau ; sinon un message le dit et la proposition reste en attente.
 
 - ✅ v2.1.1 : la photo qu'on est en train de choisir reste, même si une donnée de l'équipage arrive au même moment.
+
+**Météo de la journée** (🧪 v2.8.0, #35)
+- Chaque journée qui a un souvenir publié peut porter une ligne : escale, direction et force du vent, temps, température. L'équipage la lit, hors ligne aussi ; les visiteurs n'ont pas le carnet.
+- **Calculée** par le téléphone du skipper, avec du réseau, quand il ouvre le carnet et que la journée est finie (20 h, heure grecque). C'est une estimation d'Open-Meteo de 9 h à 19 h au mouillage de la nuit prévu au programme (le samedi du retour prend celui du vendredi), pas un relevé à bord : vent moyen, temps le plus marqué, température maximale. L'option longue affichée sur un téléphone ne compte pas.
+- Une heure sans valeur, pas de réseau ou pas de réponse : aucune ligne, et l'appli réessaie à la prochaine ouverture du carnet. Une fois calculée, elle n'est pas refaite.
+- Le skipper peut la **corriger** ou la **noter lui-même** : « notée par le skipper », jamais recalculée. « Revenir au calcul » demande du réseau ; sans réponse, sa version reste.
+- Au-delà de 90 jours, l'appli interroge les archives d'Open-Meteo.
+- Sauvegardée avec le carnet. Restaurer une copie plus ancienne efface les météos plus récentes : les calculées reviennent, les corrections non.
+- En recette, les données d'essai ajoutent une météo fictive (les dates du voyage n'ont pas encore de relevé).
 
 ### Photos (carnet et idées)
 ✅ v1.21
