@@ -7,7 +7,7 @@ Appli web installable (PWA) de la croisière en catamaran Lagoon 39, Lefkada, 21
 - **Rien ne part en production sans l'« OK prod » de François dans le chat**, écrit pour cette version précise, petites corrections comprises. Dans le doute, c'est non.
 - Dépôt **public** : ni clé, ni code d'accès, ni prénom d'équipier, ni e-mail, ni texte de ticket (son numéro seulement). Vérifier qu'un dépôt est privé avant d'y écrire un ticket ou une donnée.
 - Au début d'un fil qui touche au dépôt : `python3 _source/scripts/garde.py`. Jamais de `--no-verify`.
-- `main` ne se change que par une demande de fusion, avec « porte-main / doc-et-tests » au vert (17 à 28 min). La recette ne se publie que par `recette.py`.
+- `main` ne se change que par une demande de fusion, avec « porte-main / doc-et-tests » au vert (5 min environ). La recette ne se publie que par `recette.py`.
 - `index.html`, `fb.js` et `sw.js` sont **générés** : ne pas les modifier à la main.
 - François lit sur son téléphone et ne surveille pas GitHub : tout passe par le fil. Seul un réglage que Claude ne peut pas poser lui est demandé, avec le lien et les gestes.
 
@@ -64,7 +64,7 @@ Lance suivi après chaque mise en recette ou en production, avant de proposer le
 
 « Point usage » écrit par François : lire les totaux et lancer l'agent analytics (`sauvegarde.md`).
 
-Lance product à la demande et dans l'atelier de chaque idée ; il tient aussi priorités, sprints et dépendances, que François valide (`tickets.md`). Trois chantiers au plus en même temps. Maximum 20 tickets en recette (sans les versions toutes validées, qui n’attendent que la livraison) : au-delà, aide à valider avant de coder autre chose.
+Lance product à la demande et dans l'atelier de chaque idée ; il tient aussi priorités, sprints et dépendances, que François valide (`tickets.md`). Cinq chantiers au plus en même temps, jamais deux sur le même module. Maximum 20 tickets en recette (sans les versions toutes validées, qui n’attendent que la livraison) : au-delà, aide à valider avant de coder autre chose.
 
 **Chaque idée**, petite ou grande, donne un ticket (colonne Idées) et passe par l'atelier du besoin (compétence `chantier`, demandé le 25/12) : pas d'avis court, les agents travaillent le problème, pour qui, quand, les options, les critères et les questions à François, en quatre tours où ils se répondent (decouverte et personas, puis designer et product, puis contradiction, puis fiche de besoin). Rien n'est codé sans son accord, sauf une petite idée jugée bonne, sans question ni donnée, droit ou navigation (son choix du 25/12, `tickets.md`).
 
