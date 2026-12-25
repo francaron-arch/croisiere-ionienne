@@ -75,7 +75,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | `_source/plans/` | un plan par évolution, avec son bilan (public : jamais de faiblesse) | fil | avant de coder, puis après |
 | `SPECS.md`, `ARCHITECTURE.md`, `CHANGELOG.md` | l'appli : ce qu'elle fait, comment, ce qui change | fil | chaque version |
 | `docs/` | produit, design, les trois architectures, le kanban ; accueil dans `docs/README.md` | documentation, par demande de fusion | après chaque mise en production, ou quand la chaîne ou le kanban change |
-| Page privée « Documentation croisière » | toute la doc rangée par chapitres, fabriquée par `doc_page.py` | le fil, après documentation | en même temps que `docs/` |
+| Page privée « Documentation croisière » | toute la doc rangée par chapitres, schéma de la chaîne compris, fabriquée par `doc_page.py` | le fil, après documentation | en même temps que `docs/` |
 | `_source/tests/TESTS.md` | le catalogue des tests et leur historique | fil | chaque campagne |
 | `_source/tests/agents/ESSAIS.md` | les essais des agents | fil | une fiche change |
 | Mémoire du projet | les règles du coordinateur, les préférences de François | coordinateur, fils | on apprend quelque chose de durable |
@@ -134,7 +134,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 4. Préférer un verrou à une consigne, et retirer ce qui ne sert plus.
 5. Un script, un robot, une règle ou un agent ajouté sans être cité ici : `check_docs.py` refuse la demande de fusion.
 
-Outils du dépôt, par ordre d'usage : `garde.py` (pose le garde-fou), `build_repo.py` (construit l'appli), `lint.mjs`, `controles.py`, `check_docs.py`, `recette.py`, `preuve.py` (prouve qu'un rangement du code ne change pas la page fabriquée), `nouveautes.py`, `doc_page.py` (fabrique la page privée de la doc), `retours.py`, `mesures.py`, `flux.py` (déplace les tickets ; lancé par le garde-fou à l'envoi, par `recette.py` et par `suivi.yml`, jamais à la main sauf rattrapage). Dossiers : `archi` (planches), `regles` (page des règles Firebase). Compétences : `chantier` et `.claude/skills/audit/SKILL.md` (audit complet : lance product, designer, testeur, architecte et securite, puis remet la doc à jour). Robots des sauvegardes, copiés dans le dépôt privé : `sauvegarde.yml`, `restaurer.yml`, `repetition.yml`, `retours.yml`, `usage.yml`.
+Outils du dépôt, par ordre d'usage : `garde.py` (pose le garde-fou), `build_repo.py` (construit l'appli), `lint.mjs`, `controles.py`, `check_docs.py`, `recette.py`, `preuve.py` (prouve qu'un rangement du code ne change pas la page fabriquée), `nouveautes.py`, `doc_page.py` (fabrique la page privée de la doc, avec le schéma : contenu `schema_chaine.py`, dessin `schema_dessin.py`), `retours.py`, `mesures.py`, `flux.py` (déplace les tickets ; lancé par le garde-fou à l'envoi, par `recette.py` et par `suivi.yml`, jamais à la main sauf rattrapage). Dossiers : `archi` (planches), `regles` (page des règles Firebase). Compétences : `chantier` et `.claude/skills/audit/SKILL.md` (audit complet : lance product, designer, testeur, architecte et securite, puis remet la doc à jour). Robots des sauvegardes, copiés dans le dépôt privé : `sauvegarde.yml`, `restaurer.yml`, `repetition.yml`, `retours.yml`, `usage.yml`.
 
 ## 9. Choix faits, à ne pas rouvrir sans raison nouvelle
 

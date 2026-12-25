@@ -10,6 +10,8 @@ Sommaire : chapitres · conversion du markdown · assemblage de la page.
 import datetime, html, os, re, shutil, sys
 from zoneinfo import ZoneInfo
 
+import schema_chaine, schema_dessin
+
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REPO = 'https://github.com/francaron-arch/croisiere-ionienne/blob/main/'
 
@@ -23,6 +25,7 @@ CHAPITRES = [
     ('Architecture', 'solution', 'Solution', 'docs/architecture-solution.md'),
     ('Architecture', 'technique', 'Technique', 'docs/architecture-technique.md'),
     ('Architecture', 'planches', 'Les planches', 'ARCHITECTURE.md'),
+    ('Méthode', 'schema', 'Le schéma de la chaîne', None),  # dessiné : schema_chaine.py
     ('Méthode', 'kanban', 'Kanban', 'docs/kanban.md'),
     ('Méthode', 'chaine', 'Chaîne agentique', 'CHAINE-AGENTIQUE.md'),
 ]
@@ -34,10 +37,10 @@ RESUMES = {
     'design': 'écrans, couleurs, mots', 'fonctions': 'la règle exacte de chaque fonction',
     'fonctionnelle': 'qui fait quoi, avec quels droits', 'solution': 'les briques et leurs échanges',
     'technique': 'langages, hébergement, tests', 'planches': 'les huit schémas',
-    'kanban': 'colonnes, boutons, qui fait quoi', 'chaine': 'agents, étapes, verrous',
+    'kanban': 'colonnes, boutons, qui fait quoi', 'schema': 'la chaîne en images', 'chaine': 'agents, étapes, verrous',
     'agents': 'la consigne de chaque agent',
 }
-PAR_FICHIER = {f: i for _, i, _, f in CHAPITRES}
+PAR_FICHIER = {f: i for _, i, _, f in CHAPITRES if f}
 
 
 # ---------- Conversion du markdown (le sous-ensemble utilisé par la doc ; pas de dépendance) ----------
@@ -221,6 +224,7 @@ ICONES = {
     'technique': '<path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14"/>',
     'planches': '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>',
     'kanban': '<rect x="3" y="4" width="5" height="16" rx="1.500"/><rect x="9.500" y="4" width="5" height="10" rx="1.500"/><rect x="16" y="4" width="5" height="13" rx="1.500"/>',
+    'schema': '<circle cx="6" cy="5" r="2.500"/><circle cx="18" cy="12" r="2.500"/><circle cx="6" cy="19" r="2.500"/><path d="M8.500 5H12a6 6 0 0 1 6 4.500M15.500 12H6v4.500"/>',
     'chaine': '<path d="M10 14a4 4 0 0 0 6 .500l3-3a4 4 0 0 0-5.700-5.700l-1.500 1.500M14 10a4 4 0 0 0-6-.500l-3 3a4 4 0 0 0 5.700 5.700l1.500-1.500"/>',
     'agents': '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M9 13h.010M15 13h.010M9.500 16h5"/>',
 }
@@ -244,7 +248,8 @@ montre();
 
 def fabrique(dossier):
     lire = lambda p: open(os.path.join(R, p), encoding='utf-8').read()
-    chapitres = [(g, i, t, markdown(lire(f), os.path.dirname(f))) for g, i, t, f in CHAPITRES]
+    schema, feuille = schema_dessin.chapitre(schema_chaine)
+    chapitres = [(g, i, t, markdown(lire(f), os.path.dirname(f)) if f else schema) for g, i, t, f in CHAPITRES]
     fiches = ''.join(
         f'<h2>{html.escape(f[:-3])}</h2>' + markdown(lire(f'{AGENTS}/{f}'), AGENTS)
         for f in sorted(os.listdir(os.path.join(R, AGENTS))) if f.endswith('.md'))
@@ -282,12 +287,13 @@ def fabrique(dossier):
 <title>Documentation croisière</title>
 <meta name="claude:search" content="Toute la documentation du projet d'appli de croisière, rangée par chapitres : produit, design, architectures, kanban et chaîne d'agents. Un sommaire montre tous les chapitres d'un coup ; les schémas s'agrandissent au toucher.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
-<style>{STYLE}</style></head><body>
+<style>{STYLE}{schema_dessin.STYLE}</style></head><body>
 <header><b>Documentation croisière</b><small>Faite le {jour} à partir du dépôt (version {version})</small>
 <br><a class="retour" href="#sommaire">← Sommaire</a></header>
 <div class="page"><nav>{''.join(nav)}</nav><main>
 {articles}
 </main></div>
+{feuille}
 <script>{SCRIPT}</script></body></html>
 """
     os.makedirs(os.path.join(dossier, 'planches'), exist_ok=True)
