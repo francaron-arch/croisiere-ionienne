@@ -68,11 +68,13 @@ const now=()=>Date.now();
    web. #s=… ajoute le code skipper, #v=… ouvre la vitrine visiteur. Les clés sont gardées
    dans le localStorage pour que l'appli installée s'en souvienne :
    ion27:k (voyage), ion27:s:<k> (code skipper), ion27:me:<k> (qui je suis),
-   ion27:v (vitrine d'un visiteur), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur). */
+   ion27:v (vitrine d'un visiteur), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur), ion27:theme (affichage clair ou sombre). */
 const QS=new URLSearchParams(location.hash.slice(1));
 const VK=visKey(QS.get("k"),QS.get("v"),LS.get("ion27:k"),LS.get("ion27:v")),VIS=!!VK;
 /* un visiteur qui rouvre l'appli par l'icône, sans la fin du lien, reste visiteur (#149) */
 if(VIS)LS.set("ion27:v",VK);else if(QS.get("k"))LS.set("ion27:v",null);
+/* global poseAffichage -- défini dans l'en-tête d'app.html, avant les styles */
+if(VIS)poseAffichage(""); /* visiteur : toujours Auto, même sur le téléphone d'un équipier qui avait choisi (#50) */
 let TK=VIS?null:(QS.get("k")||LS.get("ion27:k")),SKC=QS.get("s")||LS.get("ion27:s:"+(QS.get("k")||LS.get("ion27:k")));
 /* Recette sans invitation : un voyage d'essai propre à cet appareil, pour tout essayer (dont
    la connexion Google du skipper) sans avoir de lien à retrouver. */

@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a3b58">
+<script>
+/* Affichage (#50) : posé avant les styles, pour rouvrir sans éclair de l'autre couleur. "light" ou "dark"
+   forcent les couleurs (app.css) ; tout le reste vaut Auto, comme le téléphone. */
+function poseAffichage(v){const r=document.documentElement;if(v==="light"||v==="dark")r.dataset.theme=v;else delete r.dataset.theme}
+try{poseAffichage(localStorage.getItem("ion27:theme"))}catch(_){}
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">

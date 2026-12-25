@@ -265,6 +265,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Une pastille indique si les données sont synchronisées.
 - ✅ v1.21 : l'espace a 4 onglets qui tiennent sur un petit téléphone : Idées (idées, votes), Listes (qui apporte quoi), Groupe (équipage, résas et infos) et Jeu (Brevet du mousse, v1.24). Les rubriques sont sur une seconde ligne ; les compteurs d'un onglet additionnent les leurs.
 - L'ordre des onglets et des rubriques change selon la période : les idées d'abord en préparation, les résas juste avant, pendant et après.
+- 🧪 v2.6.0 (#50) : « Affichage » : Auto (comme le téléphone), Clair ou Sombre, gardé sur ce téléphone, carte comprise, sans éclair de l'autre couleur à la réouverture. Les visiteurs restent en Auto et n'ont pas ce choix. La barre du haut garde sa couleur ; la feuille de route reste une page blanche.
 - ✅ v1.24 (24/12) : la caisse de bord et la liste de courses sont retirées (Tricount et Listonic le font mieux). Ce qui avait été saisi reste dans la base et dans les sauvegardes, mais ne s'affiche plus. L'appli retient la rubrique quittée.
 
 ## Annonces

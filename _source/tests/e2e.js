@@ -2461,6 +2461,29 @@ T('E132', 'Feuille de route : équipage seulement, sans privé, deux pages au pl
   return p;
 });
 
+T('E133', 'Affichage : Sombre et Clair forcés et gardés, Auto suit le téléphone, visiteur en Auto (#50)', async () => {
+  const p = await page(); const tel = m => p.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: m }]); await tel('light');
+  /* note l'affichage au moment où la page commence à se dessiner : pas d'éclair de l'autre couleur */
+  await p.evaluateOnNewDocument(() => new MutationObserver((_, o) => { if (document.body) { window.themeAuDessin = document.documentElement.dataset.theme || ''; o.disconnect(); } }).observe(document, { childList: true, subtree: true }));
+  const coul = () => p.evaluate(() => [getComputedStyle(document.body).color, getComputedStyle(document.body).backgroundColor, getComputedStyle(document.querySelector('.landp')).fill].join(' '));
+  const mode = () => p.evaluate(() => document.documentElement.dataset.theme || '');
+  const presse = () => p.$$eval('#crB [data-aff][aria-pressed="true"]', l => l.map(b => b.textContent).join());
+  await open(p, { me: 'lea', db: DBE() }); const clair = await coul(); await crew(p, 'crew');
+  ok(await presse() === 'Auto', 'au départ : ' + await presse()); await p.$eval('#crB [data-aff="dark"]', e => e.click()); await sleep(300);
+  const sombre = await coul(); ok(await mode() === 'dark' && sombre !== clair && await presse() === 'Sombre', 'sombre : ' + sombre);
+  ok(sombre.split('rgb').length === clair.split('rgb').length && sombre.split(') ').every((c, i) => c !== clair.split(') ')[i]), 'texte, fond ou carte inchangés : ' + clair + ' / ' + sombre);
+  await shot(p, 'E133');
+  await p.reload({ waitUntil: 'load' }); await sleep(1200); ok(await p.evaluate(() => window.themeAuDessin) === 'dark' && await coul() === sombre, 'choix perdu ou éclair à la réouverture');
+  await crew(p, 'crew'); await p.$eval('#crB [data-aff="light"]', e => e.click()); await tel('dark'); await sleep(300); ok(await coul() === clair, 'Clair sur un téléphone sombre : ' + await coul());
+  await p.$eval('#crB [data-aff=""]', e => e.click()); await sleep(300); ok(await mode() === '' && await coul() === sombre && await p.evaluate(() => localStorage.getItem('ion27:theme')) === null, 'Auto ne suit pas le téléphone');
+  await tel('light'); await sleep(300); ok(await coul() === clair, 'Auto, téléphone repassé en clair');
+  /* le même téléphone avec un choix gardé, ouvert par le lien visiteur */
+  await p.evaluate(() => localStorage.setItem('ion27:theme', 'dark')); await p.goto('about:blank'); await p.goto(BASE + '/index.html?local#v=vitrine123', { waitUntil: 'load' }); await sleep(1200);
+  ok(await mode() === '' && await coul() === clair, 'visiteur pas en Auto : ' + await coul()); await enter(p); await p.$eval('#crewB', e => e.click()); await sleep(600);
+  ok(!await has(p, '#crB [data-aff]'), 'visiteur : choix affiché');
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });

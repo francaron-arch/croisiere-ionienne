@@ -27,7 +27,7 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v2.4)
+## Fonctions (v2.6)
 
 - **Photo en grand** (v2.4, `ext/visionneuse.js`) : toute image portant `data-zoom` (grande photo de fiche ou d'idée) et les photos de `#boatGal` (crédit dans `data-cred`). Une nouvelle fenêtre plein écran se déclare dans `LAYERS` et dans la touche Échap de `ext/fermer.js`.
 - **Type d'une idée** (v2.4) : un seul choix (simple, nuit, port, bain) ; le genre ne se demande que sans type (`genresIdee`, `genreEnregistre`) ; dessin par `ideaIco` / `ideaGenre`, jamais par `ICAT[i.cat]` seul.
@@ -36,6 +36,7 @@ paths:
 - **Liste ou carte** (v2.3, `app/programme.js`) : `syncVue()` montre ou cache la liste selon `S.vue` (`ion27:vue`), `S.placing` et `XP.pin` ; l'appeler dès que l'un d'eux change. Les cartes s'obtiennent par `cartes()`, jamais par `cardsEl.children` (des titres de jour s'intercalent). `vueAncre` / `vueRemet` gardent la place de lecture.
 - **Notes d'équipage, à faire, nouveautés** (v2.3, `ext/notes.js`) : dossier `notes`, identifiant `<équipier>_<escale>` vérifié par `cleanNotes` ; seul le bloc est redessiné (`notesRefresh`). Accueil : `aFaire`, `nouveautes` (core.js), vus gardés dans `ion27:vu:<clé>`.
 - **Couleurs** (v2.3) : texte posé sur une couleur de jour par `var(--t)` (`cvar`, `texteSur`), sur corail, turquoise, doré ou ocre par `var(--fonce)`, jamais du blanc. Commande réservée au skipper : classe `skm`.
+- **Affichage** (v2.6, #50) : Auto, Clair ou Sombre, gardé sur le téléphone (`ion27:theme`), posé avant les styles par `poseAffichage` (app.html) ; les couleurs viennent de `light-dark()` (app.css), donc toute nouvelle couleur passe par là. Visiteur : toujours Auto.
 - **Réseau faible** (v2.2, `ext/socle.js`) : dernier programme confirmé gardé (`ion27:snap:<voyage>`) et affiché au démarrage ; `progReady()` / `progLock()` interdisent modifier et publier avant la synchro. Toute nouvelle action qui écrit le programme passe par `progLock()`.
 - **Météo datée** (`ext/meteo-visiteur.js`, `ext/carnet.js`) : prévision gardée par escale (`ion27:met:<id>`), 24 h au plus pour rassurer (`metAge`, `nightRisk.complete`).
 - **Position radio** (`ext/securite.js`) : en mémoire seulement, jamais enregistrée ni envoyée.
