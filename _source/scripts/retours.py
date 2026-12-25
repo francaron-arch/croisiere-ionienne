@@ -8,6 +8,7 @@ import hashlib, json, re, subprocess, sys
 SUIVI = 'francaron-arch/croisiere-ionienne-suivi'
 SOURCE = 'repos/francaron-arch/croisiere-ionienne-sauvegardes/contents/retours/retours.json'
 MAX = 10  # tickets par passage : un envoi en rafale ne noie pas le suivi
+ETIQUETTES = ['1 · Idée', 'Origine · appli']  # le kanban montre d'où vient la demande
 
 
 def masque(s):
@@ -91,7 +92,7 @@ def main():
         if '--essai' in sys.argv:
             print(titre)
             continue
-        i = api('-X', 'POST', f'repos/{SUIVI}/issues', entree={'title': titre, 'body': texte, 'labels': ['1 · Idée']})
+        i = api('-X', 'POST', f'repos/{SUIVI}/issues', entree={'title': titre, 'body': texte, 'labels': ETIQUETTES})
         print(f"#{i['number']} {titre}")
     print(f'{len(nouveaux)} nouveau(x) ticket(s).')
 

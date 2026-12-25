@@ -482,6 +482,9 @@ class Retours(unittest.TestCase):
         self.assertIn('reçu 3 fois', corps)
         self.assertEqual(retours.tickets(e, [corps]), [])
 
+    def test_origine_marquee(self):
+        self.assertIn('Origine · appli', retours.ETIQUETTES)
+
     def test_plafond(self):
         l = [{'id': str(i), 'kind': 'idee', 't': 'x'} for i in range(30)]
         self.assertEqual(len(retours.tickets(l, [])), retours.MAX)
