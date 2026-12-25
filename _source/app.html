@@ -8,7 +8,8 @@
 /* Affichage (#50) : posé avant les styles, pour rouvrir sans éclair de l'autre couleur. "light" ou "dark"
    forcent les couleurs (app.css) ; tout le reste vaut Auto, comme le téléphone. */
 function poseAffichage(v){const r=document.documentElement;if(v==="light"||v==="dark")r.dataset.theme=v;else delete r.dataset.theme}
-try{if(!/[#&]v=/.test(location.hash))poseAffichage(localStorage.getItem("ion27:theme"))}catch(_){}
+/* pas chez un visiteur : même règle que visKey (core.js), « k= » l'emporte sur « v= » et sur la vitrine gardée */
+try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[#&]v=/.test(h)||(!g("ion27:k")&&g("ion27:v"))))poseAffichage(g("ion27:theme"))}catch(_){}
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">

@@ -2579,6 +2579,9 @@ T('E133', 'Affichage : Sombre et Clair forcés et gardés, Auto suit le téléph
   await p.$eval('#crB [data-aff="dark"]', e => e.click()); await p.$eval('#spVer', e => e.click()); await sleep(300);
   ok(await p.$eval('#chgBox', e => getComputedStyle(e).backgroundColor) !== 'rgb(255, 255, 255)', 'journal des versions resté blanc');
   await open(p, { hash: 'sans-voyage' }); await crew(p, 'crew'); ok(await has(p, '#crB [data-aff="dark"]'), 'choix absent sans invitation');
+  /* lien qui porte les deux clés : c'est un équipier, son choix reste */
+  await p.evaluate(() => localStorage.setItem('ion27:theme', 'dark')); await p.goto('about:blank'); await p.goto(BASE + '/index.html?local#k=demo&v=vitrine123', { waitUntil: 'load' }); await sleep(1200); ok(await mode() === 'dark', 'k= et v= : choix perdu');
+  await open(p, { hash: 'sans-voyage' }); await p.evaluate(() => localStorage.setItem('ion27:theme', 'dark')); await p.reload({ waitUntil: 'load' }); await sleep(1200); await crew(p, 'crew');
   /* choix changé dans un autre onglet : celui-ci suit */
   const p2 = await p.ctx.newPage(); await p2.goto(BASE + '/manifest.webmanifest'); await p2.evaluate(() => localStorage.setItem('ion27:theme', 'light')); await p2.close(); await sleep(400);
   ok(await mode() === 'light' && await presse() === 'Clair', 'autre onglet : ' + await mode() + ' ' + await presse());
