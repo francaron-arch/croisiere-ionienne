@@ -12,6 +12,9 @@ Dans la vraie appli : 2.2.0
 - Quiz : réponses relues par le skipper (deux questions sur la chaîne changent et se rejouent), 30 secondes par question, et deux séries neuves : « Arriver au port » et « Virer et empanner ».
 - Textes plus lisibles au soleil et boutons plus grands. Le skipper repère ⚓ ce que lui seul peut faire.
 
+## 2.2.3 · 25/12
+- Sur Android, avant et après la croisière : après « Découvrir le programme » ou « Revivre la croisière », « retour » ramène à l'accueil au lieu de quitter l'appli.
+
 ## 2.2.2 · 25/12
 - Accueil : compte à rebours juste le jour du départ, nuits et milles qui suivent le programme, « Urgences » visible même sur un petit téléphone.
 - Hors ligne : une journée remise à l'origine le reste après relance, l'état de la synchro ne promet plus trop, et l'appli s'ouvre sans attendre les polices.

@@ -117,6 +117,7 @@ function goHome(){if(!quitSheet())return;
   /* depuis un panneau, l'accueil doit le couvrir tout de suite : avec le fondu, on voyait la carte un instant */
   const sp=$("splash"),sec=$("crewP").classList.contains("on")||$("infoP").classList.contains("on");
   if(sec){sp.style.transition="none";sp.classList.remove("off");void sp.offsetWidth;sp.style.transition=""}
+  VENU=false;
   if(S.placing)endPlacing();closeSheet();closeInfo();closeCrew();$("whoM").classList.remove("on");$("instM").classList.remove("on");$("scrim").classList.remove("on");
   sp.classList.remove("off");startSlides();updInst();renderTodo();snap()}
 document.addEventListener("click",e=>{const h=e.target.closest("[data-home]");if(h){e.preventDefault();e.stopPropagation();goHome()}},true);

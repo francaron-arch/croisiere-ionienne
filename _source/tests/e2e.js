@@ -1714,7 +1714,8 @@ T('E60', 'Un souci ? : le message et l\'erreur partent sans clé ; absent pour l
 /* « retour » d'Android : l'historique du navigateur recule d'un cran */
 const retour = async p => { await p.evaluate(() => history.back()); await sleep(700); };
 T('E61', '« Retour » d\'Android ferme la fenêtre du dessus, pas l\'appli (#58)', async () => {
-  const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW } });
+  /* à bord : la carte n'est pas une page, voir E94 pour avant et après (#198) */
+  const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW }, query: '?local&phase=trip' });
   await enter(p); await card(p);
   ok(await cls(p, '#sheet', 'on'), 'fiche pas ouverte');
   await retour(p); ok(!(await cls(p, '#sheet', 'on')), 'la fiche reste ouverte');
@@ -1725,6 +1726,46 @@ T('E61', '« Retour » d\'Android ferme la fenêtre du dessus, pas l\'appli (#58
   /* fermée au ✕ : plus d'entrée en trop, le « retour » suivant quittera */
   await p.$eval('#infoB', e => e.click()); await sleep(600); await p.click('#inX'); await sleep(700);
   ok((await p.evaluate(() => (history.state || {}).ion)) === 0, 'entrée restée après ✕');
+  return p;
+});
+T('E94', '« Retour » depuis la carte ramène à l\'accueil avant et après la croisière, pas à bord (#198)', async () => {
+  const p = await page();
+  const ion = () => p.evaluate(() => (history.state || {}).ion);
+  const accueil = async () => !(await cls(p, '#splash', 'off'));
+  for (const phase of ['prep', 'soon', 'after']) {
+    await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=' + phase });
+    await enter(p); ok(await ion() === 1, phase + ' : la carte n\'a pas sa page');
+    await retour(p); ok(await accueil(), phase + ' : « retour » n\'est pas revenu à l\'accueil');
+    ok(await ion() === 0, phase + ' : entrée en trop sur l\'accueil');
+  }
+  /* trois allers-retours : un seul « retour » reste à faire sur l'accueil, et le jour choisi est gardé */
+  await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' });
+  await enter(p); await p.$$eval('#dayBar button', l => l[3].click()); await sleep(500);
+  const jour = await p.$$eval('#dayBar button', l => l.findIndex(b => b.classList.contains('on')));
+  await retour(p);
+  for (let i = 0; i < 2; i++) { await enter(p); await retour(p); }
+  ok(await accueil() && await ion() === 0, 'entrées accumulées après trois allers-retours');
+  await enter(p); ok(jour > 0 && await p.$$eval('#dayBar button', l => l.findIndex(b => b.classList.contains('on'))) === jour, 'jour choisi perdu');
+  await retour(p);
+  /* « Préparer ensemble » depuis l'accueil : un seul « retour » */
+  await p.click('#goCrew'); await sleep(700);
+  await retour(p); ok(await accueil() && await ion() === 0, '« Préparer ensemble » demande plus d\'un « retour »');
+  /* une fiche : d'abord elle, puis l'accueil */
+  await enter(p); await card(p);
+  await retour(p); ok(!(await cls(p, '#sheet', 'on')) && !(await accueil()), 'la fiche n\'est pas fermée seule');
+  await retour(p); ok(await accueil(), 'pas revenu à l\'accueil après la fiche');
+  /* par « ⌂ Accueil » : rien ne reste, le « retour » suivant quittera */
+  await enter(p); await p.click('#homeB'); await sleep(900);
+  ok(await accueil() && await ion() === 0, 'entrée restée après « Accueil »');
+  /* panneau ouvert depuis l'accueil : un seul « retour » */
+  await p.click('#goInfo'); await sleep(700);
+  await retour(p); ok(await accueil() && await ion() === 0, 'les infos demandent plus d\'un « retour »');
+  /* rechargement sur la carte : l'accueil revient, sans entrée en trop */
+  await enter(p); await p.reload({ waitUntil: 'load' }); await sleep(1800);
+  ok(await accueil() && await ion() === 0, 'entrée restée après rechargement');
+  /* à bord */
+  await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=trip' });
+  await enter(p); ok(await ion() === 0, 'à bord, la carte ne doit pas retenir « retour »');
   return p;
 });
 T('E62', 'Fermer un formulaire rempli demande confirmation ; vide, non (#158)', async () => {
@@ -2221,7 +2262,7 @@ T('E102', 'Notes d\'équipage : écrire, lire avec le prénom, corriger, retirer
   const y = await p.$eval('#sheet', e => e.scrollTop); await arrive(p, db => { db.notes.lea_kioni.t = 'Deux tavernes'; }); ok(/Deux tavernes/.test(await txt(p, '#notesB')), 'mise à jour'); ok(Math.abs(await p.$eval('#sheet', e => e.scrollTop) - y) < 3, 'la fiche a sauté');
   await ecrit('Arriver avant midi'); await p.click('#noteF .acts .btn:not(.s)'); await sleep(400);
   ok(/avant midi/.test(await txt(p, '#notesB')) && !/tôt/.test(await txt(p, '#notesB')), 'correction');
-  await p.setOfflineMode(true); await ecrit('Écrit au large'); await p.click('#noteF .acts .btn:not(.s)'); await sleep(400); ok(/partira au retour du réseau/.test(await txt(p, '#notesB')), 'attente non dite'); await p.setOfflineMode(false);
+  await p.setOfflineMode(true); await ecrit('Écrit au large'); await p.click('#noteF .acts .btn:not(.s)'); await sleep(400); ok(/partira au retour du réseau/.test(await txt(p, '#notesB')), 'attente non dite'); await p.setOfflineMode(false); await sleep(300); await arrive(p, () => {}); /* Firebase confirme l'envoi */
   /* corrigée sur un autre téléphone : le formulaire part de la dernière version ; retirée ailleurs : il est vide */
   const champ = async () => { await p.$eval('#notesB [data-note]', e => e.click()); await sleep(300); const v = await p.$eval('#noteF textarea', e => e.value); await p.click('#noteF [data-note-x]'); await sleep(300); return v; };
   await arrive(p, db => { db.notes.paul_kioni.t = 'Corrigé ailleurs'; }); ok((await champ()) === 'Corrigé ailleurs', 'ancien texte proposé : ' + await champ());

@@ -157,7 +157,7 @@ function restoreStop(id){const o=BY[id];if(!o||!ISSK||progLock())return;
   ST.set("days",day,{seq},true);toast("Escale remise au programme ("+d.d+")")}
 /* Tout ce qui a été écarté, dans une liste repliée, sans votes : idées supprimées, escales retirées
    du programme, spots supprimés. Une fiche née d'une proposition n'y est pas : l'idée la représente. */
-let OUTOPEN=false;
+var OUTOPEN=false; /* var : un premier dessin peut arriver avant cette ligne, quand un spot est déjà écarté */
 function deletedSpots(){const linked=new Set(allIdeas().map(i=>i.prog).filter(Boolean));
   return Object.keys(PROG).filter(id=>PROG[id]._del&&!PROG[id].prop&&!linked.has(id)).map(id=>({...[...STOPS0,...POIS0].find(o=>o.id===id),...PROG[id],id})).filter(o=>o.type&&o.name)}
 function outList(){if(VIS)return"";const I=DATA.ideasOut,L=STOPS.filter(o=>o.out),D=deletedSpots(),n=I.length+L.length+D.length;if(!n)return"";

@@ -54,7 +54,15 @@ const LAYERS=[
   [()=>on("sheet"),()=>{if(quitSheet())closeSheet()}],
   [()=>on("infoP"),()=>{if(quitPanel($("infoP")))userClose("info")}],
   [()=>on("crewP"),()=>{if(quitPanel($("crewP")))userClose("crew")}],
+  /* tout en bas : la carte ouverte par le bouton principal de l'accueil (#198) */
+  [()=>VENU&&$("splash").classList.contains("off"),()=>goHome()],
 ];
+/* Avant et après la croisière, « retour » sur cette carte ramène à l'accueil ; à bord, il quitte (choix de
+   François). Seul le bouton principal compte : un panneau ouvert depuis l'accueil y revient déjà quand on le
+   ferme ; si l'on en sort vers la carte (une idée, une escale), « retour » quitte.
+   syncHist est rappelé ici : l'observateur peut passer avant que VENU soit posé. */
+var VENU=false;
+$("goB").addEventListener("click",()=>{VENU=PHASE()!=="trip";syncHist()});
 const openCount=()=>LAYERS.filter(l=>l[0]()).length;
 /* après un rechargement, les entrées d'avant sont encore là : syncHist les retire */
 let HN=history.state&&history.state.ion||0,HWAIT=0;
@@ -73,7 +81,7 @@ addEventListener("popstate",()=>{
   if(k<HN){HN=k;if(openCount()>k){const top=LAYERS.find(l=>l[0]());if(top)top[1]()}}
   syncHist()});
 {const mo=new MutationObserver(syncHist),watch=el=>mo.observe(el,{attributes:true,attributeFilter:["class"]});
-  ["sheet","infoP","crewP","whoM","instM","placeB"].forEach(id=>watch($(id)));
+  ["sheet","infoP","crewP","whoM","instM","placeB","splash"].forEach(id=>watch($(id)));
   /* le souvenir en grand et « Un souci ? » sont créés à la demande, au bout de la page */
   const creee=n=>{if(n.id==="retM")watch(n);else if(n.id==="dbgBox"||n.id==="chgBox")mo.observe(n,{attributes:true,attributeFilter:["style"]})};
   ["dbgBox","chgBox"].forEach(id=>{if($(id))creee($(id))});
