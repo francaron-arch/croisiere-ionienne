@@ -2,7 +2,7 @@
 
 Carnet de bord de la croisière en catamaran (Lefkada, 21–28 août 2027), en appli web installable.
 
-Comment l'appli est construite, avec des schémas : [ARCHITECTURE.md](ARCHITECTURE.md).
+Comment l'appli est construite, avec des schémas : [ARCHITECTURE.md](ARCHITECTURE.md). Toute la documentation, rangée : [docs/](docs/README.md).
 
 - **Programme, carte et fiches** : marchent sans réseau une fois l'appli ouverte.
 - **Espace équipage** : qui apporte quoi, votes, résas. Partagé via Firebase (Firestore), accessible seulement avec le lien d'invitation.

@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.2.0
+Dans la vraie appli : 2.6.0
 
 ## 2.6.2 · 25/12
 - « Une remarque sur l'appli ? » : un vrai bouton au pied de l'accueil. La fenêtre envoie vers Idées pour une plage ou un resto, et dit qui peut lire ton message.
