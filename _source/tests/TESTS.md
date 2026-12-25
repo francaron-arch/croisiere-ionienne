@@ -127,7 +127,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F3 | Vote d'un équipier : compté dans la base et chez les autres | auto (émulateur) |
 | F4 | Carnet : proposition publiée par transaction, lue par l'équipage | auto (émulateur) |
 | F6 | Lien visiteur : sans prénom, coupé pour de bon même avec une publication en route, échec dit sans réseau, vitrine déjà absente acceptée, pas recréée à la réouverture (#136, #157) | auto (émulateur) |
-| F8 | « Voir comme mes proches » : lien créé sans envoi, vue à jour, rien gardé, « Revenir » et « retour » ramènent en skipper (#31) | auto (émulateur) |
+| F8 | « Voir comme mes proches » : lien créé sans envoi, vue à jour, rien gardé, « Revenir » et « retour » ramènent en skipper, saisie commencée pendant la préparation gardée (#31) | auto (émulateur) |
+| F10 | Recette : sa vue des proches part au toucher seulement, avec sa propre empreinte (#31) | auto (émulateur) |
 | F7 | Lien coupé : le téléphone d'un autre skipper, revenu en ligne, ne le rouvre pas (#136) | auto (émulateur) |
 | F9 | Mesure d'usage : deux téléphones s'additionnent, hors ligne compris ; avec un ancien `fb.js`, rien ne bloque et rien n'est compté (#179) | auto (émulateur) |
 | F5 | Aucune différence de texte ni d'image entre deux copies de l'appli | à la demande |

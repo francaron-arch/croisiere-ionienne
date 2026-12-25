@@ -134,6 +134,10 @@
 .visb{background:#c5316a!important;color:#fff!important;margin-right:6px}
 /* aperçu du skipper (#31) : toujours à portée, au-dessus des panneaux, sous les messages */
 #apB{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 6px);z-index:65;min-height:44px;padding:8px 18px;border:2px solid #fff;border-radius:999px;background:#c5316a;color:#fff;font:700 14px/1.2 system-ui,sans-serif;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.35);cursor:pointer}
+/* le bas d'un panneau reste atteignable sous le bandeau */
+.isAp .panel::after{content:"";display:block;height:64px}
+.isAp #dock{padding-bottom:calc(env(safe-area-inset-bottom) + 58px)}
+.isAp #app.liste #cards{padding-bottom:70px}
 .isVis #crewB,.isVis #ideaB,.isVis #goCrew,.isVis #goInst,.isVis .nvis,.isVis .skbar,.isVis [data-a=like],.isVis [data-a=editIdea],.isVis [data-a=delIdea],.isVis [data-a=ideaProg],.isVis [data-a=newIdea]{display:none!important}
 .lst.docs li{align-items:flex-start}.lst.docs .ib2{background:var(--panel);border:1px solid var(--line);cursor:default}
 .lst.docs .tx span{display:block}.lst.docs .dl{display:flex!important;flex-wrap:wrap;gap:10px;margin-top:3px}.lst.docs .dl em{font-style:normal}

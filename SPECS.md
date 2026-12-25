@@ -336,7 +336,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - L'appli envoie d'abord la dernière version à la vitrine, puis ouvre la vraie vue visiteur, avec « Aperçu · Revenir ».
 - « Revenir », ou « retour » d'Android depuis l'accueil, ramène en skipper sur Équipage. Appli fermée puis rouverte : skipper.
 - Sans lien visiteur, l'appli demande avant d'en créer un ; il n'est envoyé à personne.
-- L'aperçu n'écrit rien, ne demande pas de prénom et reste en affichage Auto.
+- L'aperçu n'écrit rien dans la base, ne demande pas de prénom et reste en affichage Auto.
+- Panneau quitté ou texte commencé pendant la préparation : l'aperçu est annulé, rien n'est perdu.
 - Tant que le programme, les idées et le lien ne sont pas reçus de la base, rien n'est publié ni créé. En cas d'échec, on reste en skipper avec la raison.
 - Une adresse d'aperçu transmise à un proche ouvre la vue visiteur ordinaire.
 - En recette, c'est la vue de la recette, jamais celle de la vraie appli.

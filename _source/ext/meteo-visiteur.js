@@ -143,16 +143,21 @@ async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté 
    L'aperçu est la vraie vue visiteur, ouverte dans la même appli avec « ap=1 ». L'adresse remplace
    l'entrée en cours de l'historique : « retour » retrouve donc l'entrée du skipper (voir fermer.js). */
 let APBUSY=false;
-async function voirCommeProches(){if(APBUSY||navigator.onLine===false||!quitPanel($("crewP")))return;
+async function voirCommeProches(){if(APBUSY||navigator.onLine===false)return;
   if(!ST||!ST.pubSet){toast("Il faut être connecté à Firebase");return}
   APBUSY=true;apBouton();
   try{
     for(let t=0;t<8000&&!pubPret();t+=200)await new Promise(ok=>setTimeout(ok,200));
     if(!pubPret()){toast(PUB_ATTENTE,5000);return}
     const c=pubConf();let vk=c&&!c.off&&c.vk,err;
-    if(!vk){if(!confirm("Créer le lien visiteur ? Il n'est envoyé à personne."))return;({vk,err}=await creeVis())}
+    /* les deux questions avant de rien faire : un refus ne crée rien et ne perd rien */
+    if(!vk&&!confirm("Créer le lien visiteur ? Il n'est envoyé à personne."))return;
+    if(!on("crewP")||!quitPanel($("crewP")))return;
+    if(!vk)({vk,err}=await creeVis());
     else{toast("Préparation de l'aperçu…",40000);err=await publishPub()}
     if(err){toast(err,8000);return}
+    /* la préparation peut durer : panneau quitté ou saisie commencée entre-temps, on ne recharge pas */
+    if(!on("crewP")||on("sheet")||typing()){toast("Aperçu annulé : touche à nouveau quand tu as fini",5000);return}
     SS.set("ion27:apat",String(PUBAT));SS.set("ion27:apret","1");
     history.replaceState({ion:0,ap:1},"",location.pathname+location.search+"#v="+vk+"&ap=1");location.reload()}
   finally{APBUSY=false;apBouton()}}
@@ -183,12 +188,12 @@ async function initVisitor(){document.documentElement.classList.add("isVis");SYN
   for(let n=0,w=2000,m=null;;n++,w=Math.min(60000,w*2)){
   try{await freshFb();m=m||await import("./fb.js"+(n?"?r="+n:""));const d=await m.readPub(cfg,VK,window.FIREBASE_EMU||null);
     /* lien coupé : la copie gardée part aussi, on revient au programme d'origine (#136) */
-    if(!d){if(!APERCU)LS.set("ion27:pub:"+VK,null);apply({});PUBV=null;toast("Ce lien visiteur n'est plus actif : programme d'origine affiché",6000);return}
+    if(!d){if(!APERCU)LS.set("ion27:pub:"+VK,null);apply({});PUBV=null;if(APERCU)apEtat("Aperçu pas à jour");toast("Ce lien visiteur n'est plus actif : programme d'origine affiché",6000);return}
     if(!APERCU)LS.set("ion27:pub:"+VK,JSON.stringify(d));apply(d);
     /* plus ancien que ce qu'on vient de publier : la copie de la base, pas la vue des proches */
-    if(APERCU&&!(d.at>=+SS.get("ion27:apat")))apPasAJour();return}
-  catch(e){console.warn("visiteur",e);if(APERCU)apPasAJour();if(!PUBV&&!n)toast("Pas de réseau : programme d'origine affiché");await retryWait(w)}}}
-function apPasAJour(){const b=$("apB");if(b)b.firstElementChild.textContent="Aperçu pas à jour"}
+    if(APERCU)apEtat(d.at>=+SS.get("ion27:apat")?"Aperçu":"Aperçu pas à jour");return}
+  catch(e){console.warn("visiteur",e);if(APERCU)apEtat("Aperçu pas à jour");if(!PUBV&&!n)toast("Pas de réseau : programme d'origine affiché");await retryWait(w)}}}
+function apEtat(t){const b=$("apB");if(b)b.firstElementChild.textContent=t}
 function visBadge(){const k=$("newsS");if(!k)return;const n=APERCU?"":LS.get("ion27:visname")||"";k.innerHTML=(n?'<span class="kick visb">👋 '+esc(hello(n).replace(/ !$/,""))+'</span> ':'')+'<span class="kick visb">👀 Aperçu en lecture seule</span> '}
 function openVisWho(){$("whoD").innerHTML='<h2>Bienvenue !</h2><p>Tu regardes l\'appli de notre croisière en lecture seule. Comment tu t\'appelles ?</p><form class="addf" id="visF" style="margin-bottom:6px"><input name="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form><button class="btn s sm" id="visX" style="margin-top:6px">Passer</button>';
   $("whoM").classList.add("on");setTimeout(()=>{const i=$("whoD").querySelector("input");if(i)i.focus()},100)}
