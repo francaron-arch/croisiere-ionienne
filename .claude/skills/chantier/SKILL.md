@@ -22,7 +22,7 @@ Avant l'étape 1 : lire dans `CLAUDE.md` le tableau « Avant de toucher à un su
 ## L'atelier du besoin (avant l'accord de François)
 Demandé par François le 24/12 (échange d'idéation), changé le 25/12 : « je ne veux pas un avis court, je veux que les agents bossent le besoin ». Vaut pour **toute idée**, petite ou grande, de François ou venue de l'appli. Seul un défaut constaté (l'appli ne fait pas ce que `SPECS.md` dit) va droit à la correction.
 
-Les agents ne se voient pas : le fil porte leur travail de l'un à l'autre, **mot pour mot**, dans un dossier hors dépôt (`/tmp/besoin-N.md`), qui commence par la demande telle qu'elle a été écrite et les décisions déjà prises par François sur le sujet.
+Les agents ne se voient pas : le fil porte leur travail de l'un à l'autre, **mot pour mot**, dans un dossier hors dépôt (`/tmp/besoin-N.md`), qui commence par la demande telle qu'elle a été écrite et les décisions déjà prises par François sur le sujet. Avant le tour 1, le fil y ajoute ce qu'il a essayé lui-même : captures de l'écran en cause sur petit et grand téléphone, bouton réellement touché, tickets voisins (essai du 25/12 : c'est ce qui a montré qu'un bouton « peu visible » ne répondait pas).
 
 | Tour | Qui | Ce qui en sort |
 |---|---|---|
@@ -40,8 +40,11 @@ Le fil vérifie ensuite lui-même : les faits cités dans le code, les décision
 - **Conseil** et sa raison ; **désaccords** qui restent.
 - **Critères** « quand je fais X, je vois Y » ; **hors de l'idée** ; **comment on saura que c'est réussi**.
 - **Questions à François** : trois au plus, à choix, avec une recommandation. Aucune s'il n'y a pas de doute.
+- En dernier, trois lignes seules, lues par un script, donc avec ces mots exacts : `**Conseil :** faire | plus petit | fusionner #n | attendre | abandonner` ; `**Questions ouvertes :** N` (0 s'il n'y en a pas) ; `**Touche :** données, droits, navigation` (ceux qui s'appliquent), ou `rien`. Dans le doute, le citer.
 
 **À François** : dans le fil, pour chaque idée, le problème trouvé, l'option conseillée en une petite scène et les questions ; le reste est dans le ticket. Réactions des personas imaginées : le dire. **Trace** dans le ticket : `<details><summary>Atelier du besoin · N désaccords</summary>`, une ligne par point (qui, quoi, ce qui a été décidé). Questions posées : étape « 1 bis · En affinage » ; sinon « 1 ter · Idée affinée » si le ticket est « Prêt » (`tickets.md`). Rien n'est codé avant son « lance ».
+
+**Petite idée** (choix de François sur une carte, 25/12) : elle entre seule dans « À faire » quand la fiche dit « faire » ou « plus petit », sans question ouverte, qu'elle est « Prête », de 60 minutes au plus, que « Touche » dit `rien` (règles Firebase comprises) et qu'elle ne vient pas d'un retour de l'appli. Toutes les autres attendent son oui.
 
 ## Les deux échanges (gros ticket seulement)
 Décidé par François le 24/12. **Gros ticket** : défini dans `CLAUDE.md`, « Équipe ». Un petit correctif garde les relectures simples de l'étape 4. Dans le doute, le dire dans le fil et prendre l'échange.

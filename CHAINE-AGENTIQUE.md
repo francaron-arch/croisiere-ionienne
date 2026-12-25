@@ -41,7 +41,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | N° | Étape | Qui | Entrée → sortie | Règle | Verrou |
 |---|---|---|---|---|---|
 | 1 | Idée | François, coordinateur | message → fil et ticket « Idée » | `.claude/rules/tickets.md` | |
-| 2 | Atelier du besoin, pour toute idée | decouverte et personas, puis designer et product, puis contradiction (securite en plus si données ou droits), puis product | idée → fiche de besoin : problème, pour qui, quand, options, critères, questions | `chantier`, « L'atelier du besoin » | rien n'est codé sans « lance » |
+| 2 | Atelier du besoin, pour toute idée | decouverte et personas, puis designer et product, puis contradiction (securite en plus si données ou droits), puis product | idée → fiche de besoin : problème, pour qui, quand, options, critères, questions | `chantier`, « L'atelier du besoin » | rien n'est codé sans « lance » ; une petite idée sans question entre seule dans « À faire » (`chantier`, « Petite idée ») |
 | 3 | Affinage | fil du kanban, François | questions → en clair et exemple, critères, points, valeur, temps, tokens, dépendances | `.claude/rules/tickets.md` | consigne ; le kanban signale un temps, des points ou une valeur manquants |
 | 3 bis | Revue du backlog : 10 idées non triées, tous les tickets en cours passés en recette, ou demande | product, puis **François valide** | tous les tickets ouverts → ménage, affinage, chiffrage, classement, sprints | `.claude/agents/product.md`, « Revue du backlog » | rien n'est écrit sans son accord |
 | 4 | Sprint | product propose, **François valide** | tickets prêts → ordre et budget | `.claude/rules/tickets.md` | |
