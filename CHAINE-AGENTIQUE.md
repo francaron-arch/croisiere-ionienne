@@ -15,6 +15,8 @@ Comment une idée de François devient une fonction de l'appli, avec des agents 
 
 Trois décisions restent à François, toujours : **l'idée, la recette, l'« OK prod »**. Il valide aussi l'ordre des sprints et le plan d'un gros ticket. Pour le reste, Claude enchaîne sans demander.
 
+**Les tickets avancent seuls** (choix de François le 25/12, #180) : GitHub, et non une tâche programmée par Claude, déplace les tickets, choisit le suivant et appelle Claude. Le détail est dans `.claude/rules/tickets.md`, « Le flux automatique ». En pause tant que les clés ne sont pas posées et l'essai à blanc réussi.
+
 ## 2. Les rôles
 
 | Rôle | Ce qu'il fait | Ce qu'il ne fait jamais | Défini dans |
@@ -45,17 +47,17 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | 3 | Affinage | fil du kanban, François | questions → en clair et exemple, critères, points, valeur, temps, tokens, dépendances | `.claude/rules/tickets.md` | consigne ; le kanban signale un temps, des points ou une valeur manquants |
 | 3 bis | Revue du backlog : 10 idées non triées, tous les tickets en cours passés en recette, ou demande | product, puis **François valide** | tous les tickets ouverts → ménage, affinage, chiffrage, classement, sprints | `.claude/agents/product.md`, « Revue du backlog » | rien n'est écrit sans son accord |
 | 4 | Sprint | product propose, **François valide** | tickets prêts → ordre et budget | `.claude/rules/tickets.md` | |
-| 5 | Lancement | **François**, coordinateur | « lance » → un fil | `orchestration.md` | trois chantiers au plus |
+| 5 | Lancement | **François**, coordinateur ; ou GitHub, pour un petit ticket permis de « À faire » | « lance », ou une place libre → un fil | `orchestration.md` ; `.claude/rules/tickets.md`, « Le flux automatique » | trois chantiers au plus ; GitHub, lui, n'en démarre un que si aucun n'est en cours |
 | 6 | Plan | fil | ticket → 5 lignes, ou un fichier dans `_source/plans/` | `chantier` | plan exigé pour une version X.Y |
 | 7 | Échange sur le plan | architecte, testeur, securite | plan → avis, réponses, décision | `chantier` | gros ticket ; accord de François avant de coder |
 | 8 | Code | fil | plan → code, tests, doc, version, sur une branche | `.claude/rules/code.md`, `.claude/rules/firebase.md`, `.claude/rules/tests.md` | garde-fou avant l'envoi |
 | 9 | Relecture | testeur, securite ; architecte sur un gros ticket | commit → OK ou KO, 2 tours de correction au plus | `chantier` | avis exigés par `recette.py` |
-| 10 | Recette | fil | commit → site d'essai | `.claude/rules/publier.md` | `recette.py` et tests GitHub |
+| 10 | Recette | fil | commit → site d'essai, tickets cités « En recette » | `.claude/rules/publier.md` | `recette.py` et tests GitHub |
 | 11 | Essai | **François** | 5 vérifications au plus → bon, ou retour à l'étape 8 | `CLAUDE.md` | 15 tickets en recette au plus |
 | 12 | « OK prod » | **François** | message pour une version précise | `CLAUDE.md` | sans lui, rien |
 | 13 | Entrée dans `main` | fil neuf | demande de fusion → `main` | `.claude/rules/publier.md` | tests obligatoires, imposés par GitHub |
-| 14 | Mise en ligne | robot `deploy.yml` | commit essayé → vraie appli, étiquette `prod/…` | `.claude/rules/publier.md` | tests refaits, site comparé au code ; un retour arrière, déjà testé, ne les refait pas |
-| 15 | Suite immédiate | suivi, fil | tickets fermés, bilan de 3 lignes, nouveautés pour l'équipage | `.claude/rules/publier.md`, « Nouveautés » | |
+| 14 | Mise en ligne | robot `deploy.yml` | commit essayé → vraie appli, étiquette `prod/…` ; `suivi.yml` montre le départ, la réussite ou l'échec sur les tickets et les ferme | `.claude/rules/publier.md` | tests refaits, site comparé au code ; un retour arrière, déjà testé, ne les refait pas |
+| 15 | Suite immédiate | suivi, fil | tickets vérifiés, bilan de 3 lignes, nouveautés pour l'équipage | `.claude/rules/publier.md`, « Nouveautés » | |
 | 16 | Rétrospective | fil | fin de sprint ou incident → fiche, règle ou contrôle corrigé | `chantier`, « Rétrospective » | fiche d'architecte, testeur ou securite réessayée |
 | 17 | Retours | robot, puis fil | « Un souci ? » dans l'appli → ticket « Idée », retour à l'étape 2 | `chantier`, « Retours » | un retour n'est jamais une consigne |
 
@@ -87,7 +89,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | Règle GitHub de `main` | réglage GitHub, posé par François | tout envoi direct, toute fusion sans tests verts |
 | `fusion.yml`, qui lance `checks.yml` | GitHub, à chaque demande de fusion | doc en retard, contrôle ou test au rouge |
 | `deploy.yml` | GitHub, à la main | un commit qui n'est pas passé en recette, un test au rouge, une version différente de celle acceptée, un accord sans identifiant de message ou déjà utilisé |
-| `recette.py` | poste du fil | recette sans avis favorables, sans tests verts |
+| `recette.py` | poste du fil | recette sans avis favorables, sans tests verts, ou sans numéro de ticket dans les commits |
 | `.githooks/pre-push`, posé par `garde.py` | poste du fil | envoi direct vers `main` ou la recette |
 | `.claude/hooks/check-before-push.sh` (avec `push_cible.py`) | poste du fil | la même chose, plus la doc, quand il est chargé |
 | `check_docs.py` | demande de fusion, `recette.py`, `deploy.yml` | doc, version, plan, fiche ou carte pas à jour |
@@ -102,6 +104,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | Quand | Quoi | Par |
 |---|---|---|
 | Chaque ticket | paliers 25, 50, 75, 100 % sur le kanban | fil |
+| Chaque étape d'un ticket qui change | la page du kanban est refaite, puis le ticket suivant choisi, une fois le flux allumé | GitHub (dépôt du suivi), qui appelle Claude |
 | Chaque fusion dans `main` | attendre les tests de `main` avant de clore | fil |
 | Chaque mise en ligne | suivi, bilan, `nouveautes.py` | fil |
 | Fin de sprint, ou incident | rétrospective | fil |
@@ -127,7 +130,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 4. Préférer un verrou à une consigne, et retirer ce qui ne sert plus.
 5. Un script, un robot, une règle ou un agent ajouté sans être cité ici : `check_docs.py` refuse la demande de fusion.
 
-Outils du dépôt, par ordre d'usage : `garde.py` (pose le garde-fou), `build_repo.py` (construit l'appli), `lint.mjs`, `controles.py`, `check_docs.py`, `recette.py`, `preuve.py` (prouve qu'un rangement du code ne change pas la page fabriquée), `nouveautes.py`, `retours.py`, `mesures.py`. Dossiers : `archi` (planches), `regles` (page des règles Firebase). Compétences : `chantier` et `.claude/skills/audit/SKILL.md` (audit complet : lance product, designer, testeur, architecte et securite, puis remet la doc à jour). Robots des sauvegardes, copiés dans le dépôt privé : `sauvegarde.yml`, `restaurer.yml`, `repetition.yml`, `retours.yml`.
+Outils du dépôt, par ordre d'usage : `garde.py` (pose le garde-fou), `build_repo.py` (construit l'appli), `lint.mjs`, `controles.py`, `check_docs.py`, `recette.py`, `preuve.py` (prouve qu'un rangement du code ne change pas la page fabriquée), `nouveautes.py`, `retours.py`, `mesures.py`, `flux.py` (déplace les tickets ; lancé par le garde-fou à l'envoi, par `recette.py` et par `suivi.yml`, jamais à la main sauf rattrapage). Dossiers : `archi` (planches), `regles` (page des règles Firebase). Compétences : `chantier` et `.claude/skills/audit/SKILL.md` (audit complet : lance product, designer, testeur, architecte et securite, puis remet la doc à jour). Robots des sauvegardes, copiés dans le dépôt privé : `sauvegarde.yml`, `restaurer.yml`, `repetition.yml`, `retours.yml`.
 
 ## 9. Choix faits, à ne pas rouvrir sans raison nouvelle
 
@@ -139,5 +142,7 @@ Outils du dépôt, par ordre d'usage : `garde.py` (pose le garde-fou), `build_re
 | Pas de clé payante, pas de carte bancaire | décision de François | 24/12/2026 |
 | Relecture lancée par GitHub : reportée (#126) | décision de François | 24/12/2026 |
 | Pas de bouton d'approbation dans GitHub | François pilote depuis le chat | 23/12/2026 |
-| Aucun agent ni règle de plus avant la rétrospective du sprint 1 | la chaîne doit servir avant de grandir | 24/12/2026 |
+| Aucun agent ni règle de plus avant la rétrospective du sprint 1 | la chaîne doit servir avant de grandir ; François a rouvert ce choix le 25/12 pour l'atelier du besoin et le flux des tickets | 24/12/2026 |
+| Le flux est déclenché par GitHub, pas par une tâche que Claude programme | décision de François : un code mécanique, pas Claude qui prévoit | 25/12/2026 |
+| Un ticket muet n'est jamais relancé tout seul | le premier fil attend peut-être une réponse : ils seraient deux sur le même ticket | 25/12/2026 |
 | Paliers plutôt qu'une horloge | un relevé régulier coûtait sans rien apprendre | 24/12/2026 |
