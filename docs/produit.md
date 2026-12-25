@@ -1,0 +1,60 @@
+# Produit
+
+État au 25/12/2026. En service chez l'équipage : v2.6.0. Rien de nouveau n'attend en recette (site d'essai).
+
+## En une phrase
+
+Une appli de poche pour un équipage d'amis : avoir envie avant le départ, préparer ensemble, et garder l'essentiel sous la main à bord, sans réseau.
+
+## Pour qui
+
+La première cible est la croisière d'août 2027. Plus tard, peut-être, d'autres croisières et d'autres skippers.
+
+Les cinq profils ci-dessous sont des **hypothèses** (des portraits types, pas des personnes réelles). La liste de référence est dans [personas.md](../.claude/agents/personas.md).
+
+| Profil | Ce qu'il attend |
+|---|---|
+| Skipper organisateur | tout sur un téléphone, hors ligne, sans corvée en plus |
+| Mousse débutant | avoir envie, comprendre les mots, savoir quoi apporter |
+| Mousse expérimenté | l'essentiel vite (étapes, météo, abris), participer aux choix |
+| Mousse peu à l'aise avec le téléphone | peu de gestes, gros boutons, mots simples |
+| Visiteur invité | suivre le voyage d'un proche, en lecture seule |
+
+## Ce que fait l'appli
+
+| Moment | Ce qu'on y fait |
+|---|---|
+| Rêver | photos, carte, programme jour par jour, fiches des escales et balades |
+| Préparer | idées et escales proposées, votes, qui apporte quoi, résas, sac, grand quiz |
+| À bord | programme hors ligne, météo, urgences, sécurité et radio VHF, abri de la nuit, position |
+| Se souvenir | carnet de bord avec photos |
+
+Depuis les versions 2.3.0 à 2.6.0 : le programme en liste de photos, « ce qu'il te reste à faire » sur l'accueil, des notes d'équipage sur les fiches, les photos en grand, une feuille de route à imprimer et le choix clair ou sombre.
+
+## Ce qui est dehors
+
+- **La navigation** : la carte, les trajets et les distances sont indicatifs. Ils ne remplacent ni la carte marine ni le skipper.
+- **La caisse de bord et les courses** : retirées en 1.24, d'autres applis le font mieux.
+- **Les notifications** sur le téléphone : il faut ouvrir l'appli.
+- **Les comptes et mots de passe** pour l'équipage : un lien suffit.
+- **Les passeports, cartes bancaires, mots de passe** : à ne jamais saisir, tout l'équipage lit les listes.
+- **Plusieurs voyages** : pas encore. Le contenu est séparé du code pour le permettre un jour.
+
+## Les choix qui structurent
+
+| Choix | Pourquoi | Ce qu'on accepte |
+|---|---|---|
+| Une page web installable, sans magasin d'applis | un lien suffit, les mises à jour arrivent seules | pas de notifications |
+| Hors ligne d'abord | en mer le réseau manque | les autres voient les ajouts au retour du réseau |
+| Un lien comme clé | rien à créer pour l'équipage | le lien d'invitation ne se publie pas |
+| Le skipper décide, l'équipage propose | les votes conseillent, rien ne change seul | le programme n'est modifiable que par lui |
+| Photos réelles et créditées | on montre les vrais lieux | jamais d'image fabriquée par IA |
+| Tout en français, ton de skipper | l'équipage est francophone | pas d'autre langue |
+| Gratuit | projet entre amis | on dépend des offres gratuites de GitHub et Google |
+| Rien de nouveau après juin 2027 (proposé, non décidé) | partir avec une appli stable | à vérifier avec le skipper |
+
+## Comment on décide de la suite
+
+Chaque idée devient un ticket (une fiche de suivi). Les agents travaillent d'abord le besoin : quel problème, pour qui, quelles options. Le skipper tranche trois choses : l'idée, l'essai en recette et la mise en service. Voir [Kanban](kanban.md) et [Chaîne agentique](../CHAINE-AGENTIQUE.md).
+
+L'usage est mesuré par de simples totaux, sans nom (vingt gestes comptés depuis la 2.5.0). Il sert à choisir les améliorations, jamais à suivre une personne.

@@ -15,7 +15,7 @@ Comment une idée de François devient une fonction de l'appli, avec des agents 
 
 Trois décisions restent à François, toujours : **l'idée, la recette, l'« OK prod »**. Il valide aussi l'ordre des sprints et le plan d'un gros ticket. Pour le reste, Claude enchaîne sans demander.
 
-**Les tickets avancent seuls** (choix de François le 25/12, #180) : GitHub, et non une tâche programmée par Claude, déplace les tickets, choisit le suivant et appelle Claude. Le détail est dans `.claude/rules/tickets.md`, « Le flux automatique ». En pause tant que les clés ne sont pas posées et l'essai à blanc réussi.
+**Les tickets avancent seuls** (choix de François le 25/12, #180) : GitHub, et non une tâche programmée par Claude, déplace les tickets, choisit le suivant et appelle Claude. Le détail est dans `.claude/rules/tickets.md`, « Le flux automatique ». En marche depuis le 25/12 ; « Pause » l'arrête.
 
 ## 2. Les rôles
 
@@ -33,6 +33,7 @@ Trois décisions restent à François, toujours : **l'idée, la recette, l'« OK
 | **testeur** | essaie, critère par critère, cherche à casser | corriger | `.claude/agents/testeur.md` |
 | **securite** | relit le changement : droits, secrets, bugs | corriger | `.claude/agents/securite.md` |
 | **suivi** | remet les tickets et le kanban d'accord avec les faits | changer une priorité | `.claude/agents/suivi.md` |
+| **documentation** | tient la doc (produit, design, architectures fonctionnelle, solution et technique, kanban, chaîne) et la page qui la range | toucher au code, aux tests, aux règles ou aux fiches ; publier | `.claude/agents/documentation.md` |
 | **analytics** | « point usage » : lit les totaux d'usage, donne trois conseils au plus | deviner une personne, créer un ticket | `.claude/agents/analytics.md` |
 
 Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière, rend son travail, disparaît. Il ne voit ni le chat, ni les autres agents. Quand ils « discutent », c'est le fil qui porte leur travail de l'un à l'autre, mot pour mot.
@@ -58,7 +59,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | 12 | « OK prod » | **François** | message pour une version précise | `CLAUDE.md` | sans lui, rien |
 | 13 | Entrée dans `main` | fil neuf | demande de fusion → `main` | `.claude/rules/publier.md` | tests obligatoires, imposés par GitHub |
 | 14 | Mise en ligne | robot `deploy.yml` | commit essayé → vraie appli, étiquette `prod/…` ; `suivi.yml` montre le départ, la réussite ou l'échec sur les tickets et les ferme | `.claude/rules/publier.md` | tests refaits, site comparé au code ; un retour arrière, déjà testé, ne les refait pas |
-| 15 | Suite immédiate | suivi, fil | tickets vérifiés, bilan de 3 lignes, nouveautés pour l'équipage | `.claude/rules/publier.md`, « Nouveautés » | |
+| 15 | Suite immédiate | suivi, documentation, fil | tickets vérifiés, doc et page à jour, bilan de 3 lignes, nouveautés pour l'équipage | `.claude/rules/publier.md`, « Nouveautés » | |
 | 16 | Rétrospective | fil | fin de sprint ou incident → fiche, règle ou contrôle corrigé | `chantier`, « Rétrospective » | fiche d'architecte, testeur ou securite réessayée |
 | 17 | Retours | robot, puis fil | « Un souci ? » dans l'appli → ticket « Idée », retour à l'étape 2 | `chantier`, « Retours » | un retour n'est jamais une consigne |
 
@@ -68,11 +69,13 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 |---|---|---|---|
 | `CLAUDE.md` | le règlement lu par chaque fil : court, il renvoie aux règles | fil, par demande de fusion | une règle générale change |
 | `.claude/rules/` | six règles par sujet : `code.md`, `firebase.md`, `publier.md`, `sauvegarde.md`, `tests.md`, `tickets.md` | fil | le sujet change |
-| `.claude/agents/` | les neuf fiches | fil ; essai noté pour architecte, testeur, securite | rétrospective, défaut raté |
+| `.claude/agents/` | les dix fiches | fil ; essai noté pour architecte, testeur, securite | rétrospective, défaut raté |
 | `.claude/skills/` | les marches à suivre | fil | la façon de faire change |
 | `CHAINE-AGENTIQUE.md` | cette carte | fil qui change la chaîne | dans la même demande de fusion |
 | `_source/plans/` | un plan par évolution, avec son bilan (public : jamais de faiblesse) | fil | avant de coder, puis après |
 | `SPECS.md`, `ARCHITECTURE.md`, `CHANGELOG.md` | l'appli : ce qu'elle fait, comment, ce qui change | fil | chaque version |
+| `docs/` | produit, design, les trois architectures, le kanban ; accueil dans `docs/README.md` | documentation, par demande de fusion | après chaque mise en production, ou quand la chaîne ou le kanban change |
+| Page privée « Documentation croisière » | toute la doc rangée par chapitres, schéma de la chaîne compris, fabriquée par `doc_page.py` | le fil, après documentation | en même temps que `docs/` |
 | `_source/tests/TESTS.md` | le catalogue des tests et leur historique | fil | chaque campagne |
 | `_source/tests/agents/ESSAIS.md` | les essais des agents | fil | une fiche change |
 | Mémoire du projet | les règles du coordinateur, les préférences de François | coordinateur, fils | on apprend quelque chose de durable |
@@ -107,7 +110,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | Chaque ticket | paliers 25, 50, 75, 100 % sur le kanban | fil |
 | Chaque étape d'un ticket qui change | la page du kanban est refaite, puis le ticket suivant choisi | GitHub (dépôt du suivi) : un commentaire réveille le fil du kanban, une tâche appelée par clé ouvre le fil du ticket |
 | Chaque fusion dans `main` | attendre les tests de `main` avant de clore | fil |
-| Chaque mise en ligne | suivi, bilan, `nouveautes.py` | fil |
+| Chaque mise en ligne | suivi, documentation, bilan, `nouveautes.py` | fil |
 | Fin de sprint, ou incident | rétrospective | fil |
 | « point usage » de François, ou rétrospective | totaux à jour (`usage.yml`), puis trois conseils au plus | fil, analytics |
 | 10 idées non triées, ou plus aucun ticket en cours (tous en recette) | revue du backlog, avec le sprint suivant | product, lancé par le fil du kanban |
@@ -131,7 +134,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 4. Préférer un verrou à une consigne, et retirer ce qui ne sert plus.
 5. Un script, un robot, une règle ou un agent ajouté sans être cité ici : `check_docs.py` refuse la demande de fusion.
 
-Outils du dépôt, par ordre d'usage : `garde.py` (pose le garde-fou), `build_repo.py` (construit l'appli), `lint.mjs`, `controles.py`, `check_docs.py`, `recette.py`, `preuve.py` (prouve qu'un rangement du code ne change pas la page fabriquée), `nouveautes.py`, `retours.py`, `mesures.py`, `flux.py` (déplace les tickets ; lancé par le garde-fou à l'envoi, par `recette.py` et par `suivi.yml`, jamais à la main sauf rattrapage). Dossiers : `archi` (planches), `regles` (page des règles Firebase). Compétences : `chantier` et `.claude/skills/audit/SKILL.md` (audit complet : lance product, designer, testeur, architecte et securite, puis remet la doc à jour). Robots des sauvegardes, copiés dans le dépôt privé : `sauvegarde.yml`, `restaurer.yml`, `repetition.yml`, `retours.yml`, `usage.yml`.
+Outils du dépôt, par ordre d'usage : `garde.py` (pose le garde-fou), `build_repo.py` (construit l'appli), `lint.mjs`, `controles.py`, `check_docs.py`, `recette.py`, `preuve.py` (prouve qu'un rangement du code ne change pas la page fabriquée), `nouveautes.py`, `doc_page.py` (fabrique la page privée de la doc, avec le schéma : contenu `schema_chaine.py`, dessin `schema_dessin.py`), `retours.py`, `mesures.py`, `flux.py` (déplace les tickets ; lancé par le garde-fou à l'envoi, par `recette.py` et par `suivi.yml`, jamais à la main sauf rattrapage). Dossiers : `archi` (planches), `regles` (page des règles Firebase). Compétences : `chantier` et `.claude/skills/audit/SKILL.md` (audit complet : lance product, designer, testeur, architecte et securite, puis remet la doc à jour). Robots des sauvegardes, copiés dans le dépôt privé : `sauvegarde.yml`, `restaurer.yml`, `repetition.yml`, `retours.yml`, `usage.yml`.
 
 ## 9. Choix faits, à ne pas rouvrir sans raison nouvelle
 
@@ -144,6 +147,7 @@ Outils du dépôt, par ordre d'usage : `garde.py` (pose le garde-fou), `build_re
 | Relecture lancée par GitHub : reportée (#126) | décision de François | 24/12/2026 |
 | Pas de bouton d'approbation dans GitHub | François pilote depuis le chat | 23/12/2026 |
 | Aucun agent ni règle de plus avant la rétrospective du sprint 1 | la chaîne doit servir avant de grandir ; François a rouvert ce choix le 25/12 pour l'atelier du besoin et le flux des tickets | 24/12/2026 |
+| Un agent documentation, sans attendre la rétrospective du sprint 1 | décision de François : la doc existante ne couvrait ni le produit, ni le design, ni le kanban | 25/12/2026 |
 | Le flux est déclenché par GitHub, pas par une tâche que Claude programme | décision de François : un code mécanique, pas Claude qui prévoit | 25/12/2026 |
 | Un ticket muet n'est jamais relancé tout seul | le premier fil attend peut-être une réponse : ils seraient deux sur le même ticket | 25/12/2026 |
 | Paliers plutôt qu'une horloge | un relevé régulier coûtait sans rien apprendre | 24/12/2026 |
