@@ -1,6 +1,6 @@
 # Architecture fonctionnelle
 
-État au 25/12/2026. En service chez l'équipage : v2.6.2.
+État au 25/12/2026. En service chez l'équipage : v2.6.4.
 
 Ce document dit **qui** fait **quoi**. Les règles détaillées de chaque fonction sont dans [SPECS.md](../SPECS.md).
 
@@ -15,7 +15,7 @@ Ce document dit **qui** fait **quoi**. Les règles détaillées de chaque foncti
 | Visiteur | lien visiteur | un curieux à qui l'on montre l'appli, lecture seule |
 | Robots | sans écran | sauvegardent, relèvent les retours, comptent l'usage |
 
-Sans aucune invitation, le programme, la carte et les fiches restent visibles.
+Sans aucune invitation, le programme, la carte et les fiches restent visibles ; l'accueil dit alors qu'on n'est pas relié à l'équipage et propose de coller le lien.
 
 ## Les domaines
 
@@ -45,7 +45,7 @@ Les règles de la base (le gardien, côté Google, qui accepte ou refuse chaque 
 
 ![Parcours clés](archi/2-parcours.png)
 
-1. **Arriver** : le skipper envoie le lien ; l'équipier l'ouvre, choisit son prénom, installe l'appli.
+1. **Arriver** : le skipper envoie le lien ; l'équipier l'ouvre, choisit son prénom, installe l'appli. Si l'appli installée ne connaît pas l'invitation (cas de l'iPhone), il colle son lien depuis l'accueil.
 2. **D'une idée au programme** : un équipier propose un lieu, les autres votent, le skipper le retient sur une journée ; carte et trajets se recalculent.
 3. **Annoncer** : le skipper écrit un message court, chacun le lit sur l'accueil et touche « OK, vu ».
 4. **Carnet** : un équipier propose une photo ou un mot, seul le skipper publie.

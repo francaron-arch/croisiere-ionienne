@@ -62,7 +62,9 @@ function gameStart(id){if(rubOf(id)&&!quizGate(id))return;const g={id,i:0,msg:""
    réessayer chaque étape : les finir suffit. */
 function gameNext(){const g=SEC.game;g.i++;g.msg="";
   if(rubOf(g.id)||g.libre)quizHold();
-  if(g.i>=g.items.length){g.fini=true;if(g.compte)usage("quiz_ok");g.badge=!g.libre&&(!rubOf(g.id)||g.ok>=g.items.length-1);if(g.badge)winBadge(g.id)}
+  if(g.i>=g.items.length){g.fini=true;if(g.compte)usage("quiz_ok");g.badge=!g.libre&&(!rubOf(g.id)||g.ok>=g.items.length-1);
+    /* lu avant d'écrire le badge : rejouer une série gagnée ne le refête pas (#181) */
+    if(g.badge){g.deja=myBadges().mine.includes(g.id);winBadge(g.id)}}
   quizShow()}
 function gamePick(k){const g=SEC.game;if(!g||g.fini)return;const it=g.items[g.i];
   if(it.key){quizPick(g,it,k);renderCrew();const n=$("qzN");if(n)n.focus({preventScroll:true});return}
@@ -106,17 +108,21 @@ async function quizShare(){const t='🏆 Le grand quiz de l\'équipage\n'+quizTo
 /* Accueil du jeu : podium, ma place, séries, épreuves. */
 function tJeu(){if(SEC.game&&!SEC.game.fini||!SEC.game&&rubOf(SEC.rub))return secJeu();
   return'<h2>Le grand quiz</h2>'+(SEC.game?secFin(SEC.game):'')+quizPodium()+secJeu()}
+/* Le badge en grand, avec son nom : le moment où on le gagne doit se voir (#181). */
+function badgeGagne(g){const b=BREVETS.find(x=>x.id===g.id);
+  return'<div class="bwin"><span class="med" aria-hidden="true">'+b.icone+'</span><b>'+(g.deja?'Badge déjà gagné':'Badge gagné')+' : '+esc(b.nom)+'</b></div>'}
 /* Résultat d'une partie, en tête de l'accueil du jeu. */
 function secFin(g){const n=g.items.length,nx=rubOf(g.id)&&quizNext(g.id);
-  return'<div class="note" id="qzEnd" role="status">'+(g.badge?'<b>Épreuve réussie !</b> ':'')+(!rubOf(g.id)&&!g.libre?'':g.ok+' bonne'+(g.ok>1?'s':'')+' réponse'+(g.ok>1?'s':'')+' sur '+n+'.'+(WFAILS>g.wf?' Des réponses n\'ont pas été enregistrées : elles ne comptent pas.':g.pts?' +'+fmtPts(g.pts)+'.':'')+
-    (g.libre||g.badge?'':' Il en faut '+(n-1)+' pour le badge : tu peux rejouer tout de suite.')+'<div class="pa"><button class="btn s sm" data-play="'+g.id+'">Rejouer</button>'+(nx?'<button class="btn sm" data-rub="'+nx.id+'">Série suivante : '+esc(nx.nom)+'</button>':'')+'</div>')+'</div>'}
+  return'<div class="note" id="qzEnd" role="status">'+(g.badge?badgeGagne(g):'')+(!rubOf(g.id)&&!g.libre?'':g.ok+' bonne'+(g.ok>1?'s':'')+' réponse'+(g.ok>1?'s':'')+' sur '+n+'.'+(WFAILS>g.wf?' Des réponses n\'ont pas été enregistrées : elles ne comptent pas.':g.pts?' +'+fmtPts(g.pts)+'.':'')+
+    (g.libre||g.badge?'':myBadges().mine.includes(g.id)?' Ton badge reste gagné.':' Il en faut '+(n-1)+' pour le badge : tu peux rejouer tout de suite.')+'<div class="pa"><button class="btn s sm" data-play="'+g.id+'">Rejouer</button>'+(nx?'<button class="btn sm" data-rub="'+nx.id+'">Série suivante : '+esc(nx.nom)+'</button>':'')+'</div>')+'</div>'}
 function secJeu(){const g=SEC.game,done=myBadges().mine;
   if(!g&&rubOf(SEC.rub))return secRub(rubOf(SEC.rub),done.includes(SEC.rub));
   /* une fois qu'on sait qui joue et ce qu'il a répondu, la famille ouverte d'office ne change plus toute seule */
   if(!SEC.fam&&(quizCounts()||!TK||UNDECL||!quizOpen()))SEC.fam=famOpen();
   if(!g||g.fini){const all=BREVETS.every(b=>done.includes(b.id)),dur=VIS?[]:quizHard(DATA.quiz,quizIds(),ME,5);
-    const carte=b=>{const s=rubOf(b.id),n=s&&ST?quizDone(s):0;
-      return'<button class="sgame'+(done.includes(b.id)?" ok":"")+'" '+(s?'data-rub':'data-play')+'="'+b.id+'"><span>'+b.icone+'</span><b>'+esc(b.nom)+'</b><i>'+(done.includes(b.id)?"✓ badge"+(s&&quizTodo(s)?", à jouer":""):n===0||n===(s&&s.quiz.length)?(n?"à rejouer":"à jouer"):n+" sur "+s.quiz.length)+'</i></button>'};
+    /* rond plein : gagné ; rond vide en pointillé : à gagner. L'état est aussi écrit, pour qui ne voit pas le rond. */
+    const carte=b=>{const s=rubOf(b.id),gagne=done.includes(b.id);
+      return'<button class="sgame sbdg'+(gagne?" ok":"")+'" '+(s?'data-rub':'data-play')+'="'+b.id+'"><span class="med" aria-hidden="true">'+(gagne?b.icone:'')+'</span><b>'+esc(b.nom)+'</b><i>'+badgeEtat(gagne,!!s&&quizTodo(s),s&&ST?quizDone(s):0,s?s.quiz.length:0)+'</i></button>'};
     return(all?'<p class="sbrevet">🎖️ Mousse paré !</p>':'<p class="hint2">Un badge par série, avec une erreur au plus. '+(meCrew()?'Tes badges se voient à côté de ton prénom dans l\'équipage.':'Tes badges sont gardés sur ce téléphone.')+'</p>')+
     '<h3>Les séries</h3>'+QUIZ_FAMILLES.map(f=>{const L=f.series.map(rubOf),r=L.filter(quizTodo).length;
       return'<details class="qfam" data-fam="'+f.id+'"'+(famOpen().includes(f.id)?' open':'')+'><summary>'+f.icone+' '+esc(f.nom)+'<i>'+(r?r+" sur "+L.length+" à jouer":"✓ tout joué")+'</i></summary>'+L.map(carte).join("")+'</details>'}).join("")+

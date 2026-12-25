@@ -1,6 +1,6 @@
 # La documentation : quoi lire, où
 
-État au 25/12/2026. En service chez l'équipage : **v2.6.2**.
+État au 25/12/2026. En service chez l'équipage : **v2.6.4**.
 
 L'appli prépare et accompagne une croisière en catamaran à Lefkada, du 21 au 28 août 2027, à 9 adultes. Elle s'ouvre avec un lien, s'installe sur le téléphone et marche en mer sans réseau.
 

@@ -4,13 +4,13 @@ const PLANCHES = [];
 
 /* ---------------------------------------------------------------- 1. fonctionnel */
 PLANCHES.push(() => {
-  const s = new Sheet('1-fonctionnel', 1600, '1. Architecture fonctionnelle', 'Acteurs, domaines, fonctions et droits. Version en production : v2.6.2 (25/12/2026).');
+  const s = new Sheet('1-fonctionnel', 1600, '1. Architecture fonctionnelle', 'Acteurs, domaines, fonctions et droits. Version en production : v2.6.4 (25/12/2026).');
   const actors = [['Équipier', 'lien d\'invitation, sans compte', C.navy], ['Skipper', 'équipier avec droits en plus', C.sk], ['Visiteur', 'lien visiteur, lecture seule', C.idea]];
   actors.forEach(([n, d, c], i) => s.box(160 + i * 480, 120, 320, n, [d], { color: c }));
   s.text(40, 256, 'DOMAINES ET FONCTIONS', { size: 15, bold: true, color: C.mut });
   const D = [
     ['Découvrir', ['• accueil en photos', '• carte dessinée par l\'appli', '• programme sur la carte ou en liste, options longues', '• fiches escales et activités', '• mouillages et ports distingués', '• voyage, bateau, budget, mon sac', '• photos en grand, clair ou sombre']],
-    ['Préparer', ['• idées de spots, avec lieu et photo', '• escales proposées, votes 👍 👎', '• votes', '• qui apporte quoi', '• grand quiz et badges', '• résas et infos', '• à faire et nouveautés sur l\'accueil', '• notes d\'équipage sur les fiches']],
+    ['Préparer', ['• idées de spots, avec lieu et photo', '• escales proposées, votes 👍 👎', '• votes', '• qui apporte quoi', '• grand quiz et badges à gagner', '• résas et infos', '• à faire et nouveautés sur l\'accueil', '• notes d\'équipage sur les fiches']],
     ['Vivre à bord', ['• programme et listes hors ligne', '• météo vent et mer (7 jours)', '• urgences, sécurité et VHF', '• abri de la nuit, ma position', '• carnet de bord', '• annonces «\u00a0OK,\u00a0vu\u00a0»', '• feuille de route à imprimer']],
     ['Piloter', ['• modifier fiches et journées', '• ajouter, déplacer, retirer un spot', '• passer une idée au programme', '• publier et retirer une annonce', '• créer et couper le lien visiteur', '• publier le carnet, remplir la fiche du bateau', '• retirer un équipier']],
     ['Exploiter', ['• recette séparée', '• sauvegarde chaque lundi', '• restauration à la demande, répétée chaque mois', '• remarques et erreurs transmis', '• journal technique et des versions', '• totaux d\'usage, sans nom', '• forcer la mise à jour']],
@@ -50,7 +50,7 @@ PLANCHES.push(() => {
     ['Équipier', 'Ouvre le lien. Le téléphone retient la clé du voyage.', 'Mémoire du téléphone'],
     ['Appli', 'Se connecte en anonyme et écoute les rubriques.', 'Identifiant d\'appareil'],
     ['Équipier', 'Choisit ou écrit son prénom.', 'Écrit : crew'],
-    ['Équipier', 'Installe l\'appli sur l\'écran d\'accueil.', 'Copie hors ligne'],
+    ['Équipier', 'Installe l\'appli. Sans invitation, l\'accueil propose de coller le lien.', 'Copie hors ligne'],
   ]);
   y = flow(y + 56, 'B. D\'une idée au programme', [
     ['Équipier', 'Cherche un lieu ou le place sur la carte, ajoute note et photo.', 'Interroge OpenStreetMap, Wikipédia'],
@@ -97,7 +97,7 @@ PLANCHES.push(() => {
   s.table(40, 808, [60, 420, 190, 330, 520], [
     ['N°', 'Flux', 'Protocole', 'Quand', 'À savoir'],
     ['1', 'Publication des fichiers de l\'appli', 'GitHub Actions', 'sur demande du skipper uniquement', 'tests rejoués avant publication'],
-    ['2', 'Appli et mises à jour vers le téléphone', 'HTTPS', 'à l\'ouverture, puis toutes les 30 min', 'page : réseau d\'abord ; après 1 s, la copie locale'],
+    ['2', 'Appli et mises à jour vers le téléphone', 'HTTPS', 'à l\'ouverture, puis toutes les 30 min', 'réseau d\'abord ; copie locale après 1 s ou si erreur'],
     ['3', 'Identification de l\'appareil', 'Firebase Auth, HTTPS', 'à la première ouverture', 'aucun compte à créer pour l\'équipage'],
     ['4', 'Données de l\'équipage, dans les deux sens', 'SDK Firestore, HTTPS', 'en direct tant que l\'appli est ouverte', '15 rubriques écoutées ; écritures mises en file hors ligne'],
     ['5', 'Météo, recherche de lieux, photos, polices', 'HTTPS (API publiques)', 'quand on en a besoin', 'météo redemandée après 30 min ; aucune donnée d\'équipage envoyée'],
@@ -129,7 +129,7 @@ PLANCHES.push(() => {
   s.box(640, 260, 300, 'build_repo.py', ['Recolle les fichiers, puis injecte géographie, contenu, code et version.', 'Calcule l\'empreinte du cache hors ligne.', 'Option recette : bandeau, stockage et icône à part.'], { h: 250, color: C.sk });
   s.box(640, 620, 300, 'esbuild', ['Regroupe le SDK Firebase 11.10 et fb-entry.js (seulement sur demande).'], { color: C.sk, h: 130 });
   s.text(1040, 130, 'FICHIERS PUBLIÉS', { size: 15, bold: true, color: C.mut });
-  s.box(1040, 144, 520, 'index.html (environ 690 Ko)', ['Toute l\'appli et son contenu, en une page.']);
+  s.box(1040, 144, 520, 'index.html (environ 700 Ko)', ['Toute l\'appli et son contenu, en une page.']);
   s.box(1040, 240, 520, 'sw.js', ['Liste des fichiers gardés hors ligne et numéro de cache.']);
   s.box(1040, 336, 520, 'photos/ et icons/ (34 photos, 2,7 Mo)', ['Photos réelles créditées.']);
   s.box(1040, 432, 520, 'config.js, manifest.webmanifest', ['Identifiants publics du projet Firebase ; installation sur le téléphone.']);
@@ -143,8 +143,8 @@ PLANCHES.push(() => {
   s.text(40, y, 'CONTRÔLES DU CODE', { size: 15, bold: true, color: C.mut });
   s.table(40, y + 14, [300, 800, 420], [
     ['Contrôle', 'Ce qu\'il vérifie', 'Effet d\'un échec'],
-    ['Tests unitaires (92)', 'filtres des données reçues, textes, règles de sauvegarde', 'bloque'],
-    ['Tests dans un navigateur (150)', 'parcours complets en mode démo, hors ligne, mise en page ; aucune vraie donnée', 'bloque'],
+    ['Tests unitaires (95)', 'filtres des données reçues, textes, règles de sauvegarde', 'bloque'],
+    ['Tests dans un navigateur (156)', 'parcours complets en mode démo, hors ligne, mise en page ; aucune vraie donnée', 'bloque'],
     ['Faux Firebase', 'droits de chacun, sauvegarde puis restauration, 7 parcours d\'écran avec les vraies règles', 'bloque'],
     ['ESLint', 'erreurs de code (pas le style) ; seules les nouvelles alertes comptent', 'bloque'],
     ['controles.py', 'secrets, dépendances non autorisées, tests retirés, correctif sans test, contenu écrit dans le code', 'bloque'],
@@ -200,7 +200,7 @@ PLANCHES.push(() => {
   const msg = (y, a, b, label, n, o = {}) => { s.arrow([[X(a), y], [X(b) + (b > a ? -4 : 4), y]], o);
     const l = Math.min(X(a), X(b)); s.text(l + 24, y - 12, label, { size: 15, color: o.color || C.ink, halo: true }); s.num(X(a), y, n, o.color); };
   msg(205, 0, 1, 'ouvre le lien', 1);
-  msg(255, 1, 2, 'page et photos (copie après 1 s sans réponse)', 2);
+  msg(255, 1, 2, 'page et photos (copie après 1 s sans réponse, ou si erreur)', 2);
   msg(305, 1, 2, 'clé, prénom, dernier programme confirmé', 3);
   msg(355, 1, 3, 'connexion anonyme (réseau la première fois)', 4);
   msg(405, 3, 1, 'identifiant d\'appareil', 5);
@@ -248,18 +248,18 @@ PLANCHES.push(() => {
   const h2 = s.box(40, y, 740, 'Retour arrière', ['Relancer « Mise en production » avec le commit d\'une étiquette précédente, sur demande aussi. Les tests déjà passés ne sont pas rejoués.'], { color: C.sk });
   s.box(820, y, 740, 'Code de référence', ['Demande de fusion vers main : contrôles bloquants, puis fusion. Cela ne publie rien.'], { h: h2 });
   y += h2 + 36;
-  s.para(40, y, 'État au 25/12/2026 : la version en ligne (v2.6.2) est passée par cette chaîne. Agents, verrous et rôles : voir la documentation de la chaîne agentique.', 1520, { size: 17, bold: true, color: C.ok });
+  s.para(40, y, 'État au 25/12/2026 : la version en ligne (v2.6.4) est passée par cette chaîne. Agents, verrous et rôles : voir la documentation de la chaîne agentique.', 1520, { size: 17, bold: true, color: C.ok });
   return s;
 });
 
 /* ---------------------------------------------------------------- 8. évolutions */
 PLANCHES.push(() => {
-  const s = new Sheet('8-evolutions', 1600, '8. Évolutions : en service et envisageables', 'État au 25/12/2026, version v2.6.2. Aucun sujet « envisageable » n\'est décidé.');
-  const cols = [['En service : bases', 'versions 1.20 à 2.1', C.ok], ['En service : à bord', 'versions 2.1.1 à 2.2.2', C.ok], ['En service : usage', 'versions 2.3.0 à 2.6.2', C.ok]];
+  const s = new Sheet('8-evolutions', 1600, '8. Évolutions : en service et envisageables', 'État au 25/12/2026, version v2.6.4. Aucun sujet « envisageable » n\'est décidé.');
+  const cols = [['En service : bases', 'versions 1.20 à 2.1', C.ok], ['En service : à bord', 'versions 2.1.1 à 2.2.2', C.ok], ['En service : usage', 'versions 2.3.0 à 2.6.4', C.ok]];
   const items = [
     [['Escales proposées et votes', 'v1.20. Propositions et votes sur la carte.'], ['Sécurité à bord et VHF', 'v1.22. Fiches réflexes, exemples radio, fiche du bateau.'], ['Grand quiz', 'v1.28 et v1.29. Séries, podium, badges.'], ['Contenu séparé du code', 'v2.0. Un fichier par sujet, usage inchangé.'], ['Remarques sur l\'appli', 'v2.1. Messages et erreurs transmis au suivi.']],
-    [['Mise à jour sans mélange', 'v2.1.1. Page et connexion de la même version.'], ['Réseau faible', 'v2.2.0. Le dernier programme confirmé tout de suite.'], ['Météo datée', 'v2.2.0. Heure de réception, prévision périmée signalée.'], ['Position pour la radio', 'v2.2.0. Degrés et minutes dans Urgences.'], ['Saisie gardée', 'v2.2.1. Un ajout d\'un autre n\'efface plus ce qu\'on écrit.']],
-    [['Liste, accueil, notes', 'v2.3.0. Programme en liste, ce qu\'il reste à faire, notes.'], ['Lisible au soleil', 'v2.3.0. Contrastes et boutons plus grands.'], ['Photos et feuille de route', 'v2.4.0. Photos en grand, feuille à imprimer.'], ['Mesure d\'usage', 'v2.5.0. Totaux de la semaine, sans nom.'], ['Clair ou sombre', 'v2.6.0. Choix gardé sur le téléphone.'], ['Quiz et remarques', 'v2.6.1 : ta place au quiz. v2.6.2 : bouton de remarque.']],
+    [['Mise à jour sans mélange', 'v2.1.1. Page et connexion de la même version.'], ['Réseau faible', 'v2.2.0. Le dernier programme confirmé tout de suite.'], ['Météo datée', 'v2.2.0. Heure de réception, prévision périmée signalée.'], ['Position pour la radio', 'v2.2.0. Degrés et minutes dans Urgences.'], ['Saisie gardée', 'v2.2.1. Un ajout d\'un autre n\'efface plus ce qu\'on écrit.'], ['Accueil et vieux téléphones', 'v2.6.3. Lien à coller, lisible en clair, copie si panne.']],
+    [['Liste, accueil, notes', 'v2.3.0. Programme en liste, ce qu\'il reste à faire, notes.'], ['Lisible au soleil', 'v2.3.0. Contrastes et boutons plus grands.'], ['Photos et feuille de route', 'v2.4.0. Photos en grand, feuille à imprimer.'], ['Mesure d\'usage', 'v2.5.0. Totaux de la semaine, sans nom.'], ['Clair ou sombre', 'v2.6.0. Choix gardé sur le téléphone.'], ['Quiz et remarques', 'v2.6.1 : ta place. v2.6.2 : bouton de remarque. v2.6.4 : badges.']],
   ];
   let bottom = 0;
   cols.forEach(([t, d, c], i) => { const x = 40 + i * 516; s.text(x, 134, t, { size: 22, bold: true, color: c }); s.text(x, 158, d, { size: 15, color: C.mut });
