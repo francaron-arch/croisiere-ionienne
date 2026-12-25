@@ -30,7 +30,9 @@ function mayClose(t){
   return true}
 addEventListener("click",e=>{if(e.target.closest&&!mayClose(e.target)){e.preventDefault();e.stopImmediatePropagation()}},true);
 addEventListener("keydown",e=>{if(e.key!=="Escape")return;
-  if(VZ||$("feuille")){e.preventDefault();e.stopImmediatePropagation();if(VZ)vzClose();else frClose();return}/* petite fenêtre ou placement au-dessus : Échap ne concerne pas le panneau */
+  /* plein écran : Échap la ferme, et elle seule */
+  if(VZ||$("feuille")){e.preventDefault();e.stopImmediatePropagation();if(VZ)vzClose();else frClose();return}
+    /* petite fenêtre ou placement au-dessus : Échap ne concerne pas le panneau */
     if(on("whoM")||on("instM")||S.placing)return;
     const r=$("retM")&&$("retM").classList.contains("on")?$("retM"):
     !$("sheet").classList.contains("on")?$("crewP").classList.contains("on")?$("crewP"):$("infoP").classList.contains("on")?$("infoP"):null:null;

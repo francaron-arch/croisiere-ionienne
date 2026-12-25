@@ -12,7 +12,7 @@ function vzOpen(im){const g=im.closest("#boatGal"),l=g?[...g.querySelectorAll("i
 function vzView(){let v=$("vzV");if(!VZ){if(v)v.remove();return}
   if(!v){v=document.createElement("div");v.id="vzV";v.setAttribute("role","dialog");v.setAttribute("aria-modal","true");v.setAttribute("aria-label","Photo en grand");document.body.appendChild(v);v.onclick=vzClick}
   const x=VZ.l[VZ.i],n=VZ.l.length;
-  v.innerHTML='<button class="cnx" data-v="x" aria-label="Fermer la photo">✕</button><div class="cnpg"><img src="'+esc(x.src)+'" alt="'+esc(x.alt)+'"><p class="vzof" hidden>Photo pas encore chargée : elle s\'affichera avec du réseau.</p>'+(x.mot?'<p>'+esc(x.mot)+'</p>':'')+(x.cred?'<small>'+esc(x.cred)+'</small>':'')+'</div>'+
+  v.innerHTML='<button class="cnx" data-v="x" aria-label="Fermer la photo">✕</button><div class="cnpg"><img src="'+esc(x.src)+'" alt="'+esc(x.alt)+'"><p class="vzof" hidden>Photo pas encore chargée : rouvre-la avec du réseau.</p>'+(x.mot?'<p>'+esc(x.mot)+'</p>':'')+(x.cred?'<small>'+esc(x.cred)+'</small>':'')+'</div>'+
     (n>1?'<div class="cnnav"><button data-v="-1"'+(VZ.i?"":" disabled")+' aria-label="Photo précédente">‹</button><span>'+(VZ.i+1)+' / '+n+'</span><button data-v="1"'+(VZ.i<n-1?"":" disabled")+' aria-label="Photo suivante">›</button></div>':'');
   v.querySelector("img").onerror=function(){this.hidden=true;v.querySelector(".vzof").hidden=false}}
 /* Le pincement agrandit toute la page : sans cela elle resterait agrandie après la fermeture. */

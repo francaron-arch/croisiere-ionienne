@@ -464,6 +464,9 @@ function compteARebours(depart,maintenant){const n=joursAvant(depart,maintenant)
 /* « Mouillage » n'est plus proposé comme genre (le type « Nuit au mouillage » le dit mieux), sauf à
    une idée qui le porte déjà : elle le garde tant qu'on n'en choisit pas un autre. */
 function genresIdee(cles,actuel){return cles.filter(k=>k!=="mouillage"||actuel==="mouillage")}
+/* Le genre coché : celui de l'idée s'il est proposé ; une baie trouvée par la recherche, ou une nuit
+   repassée en simple idée, arrive en « mouillage » : on coche alors la plage. */
+function genreCoche(proposes,cat){return proposes.includes(cat)?cat:cat==="mouillage"?"plage":"resto"}
 /* Une escale n'a pas de genre à choisir : il découle de son type. */
 function genreEnregistre(stop,choisi){return stop?({nuit:"mouillage",bain:"plage"})[stop]||"autre":choisi||"autre"}
 

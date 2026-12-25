@@ -288,7 +288,7 @@
 #vzV{touch-action:pan-x pan-y pinch-zoom}
 #vzV img{flex:0 1 auto;width:100%;min-height:0;max-height:100%;object-fit:contain;margin-bottom:12px}
 [data-zoom]{cursor:zoom-in}
-.frm [hidden]{display:none}
+.frm [hidden],#feuilleB[hidden]{display:none}
 /* feuille de route (#90) : à l'écran une page blanche, à l'impression elle seule */
 #feuille{position:fixed;inset:0;z-index:200;overflow:auto;background:#fff;color:#111;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font-size:14px}
 #feuille .frp{max-width:760px;margin:0 auto;padding:12px 16px 32px}
@@ -302,7 +302,8 @@
 #feuille ul{margin:0;padding-left:18px}
 @media print{
   body.impfeuille>:not(#feuille){display:none!important}
-  html:has(body.impfeuille),body.impfeuille{height:auto;overflow:visible;background:#fff}
+  body.impfeuille{height:auto;overflow:visible;background:#fff}
+  html:has(body.impfeuille){height:auto;overflow:visible;background:#fff}
   #feuille{position:static;overflow:visible;font-size:11pt}
   #feuille .fra,#feuille .frh{display:none}
 }

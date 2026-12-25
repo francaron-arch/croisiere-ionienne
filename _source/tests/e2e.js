@@ -2413,7 +2413,7 @@ T('E130', 'Photos en grand : bateau, plan et fiche ; Échap, « retour » et le 
 });
 T('E131', 'Idée : un seul choix de type, le genre pour une simple idée, le dessin suit le type (#119)', async () => {
   const p = await page(); const db = DBE(); db.prog = { u1: { type: 'bain', name: 'Retenue', short: 'Retenue', la: 38.6, lo: 20.8, day: 'lun' } };
-  db.ideas = { port: { t: 'Quai', cat: 'resto', stop: 'port', la: 38.62, lo: 20.79, by: 'lea', at: J }, vieux: { t: 'Vieille crique', cat: 'mouillage', la: 38.61, lo: 20.81, by: 'lea', at: J }, ret: { t: 'Retenue', cat: 'plage', stop: 'bain', la: 38.6, lo: 20.8, by: 'lea', at: J, prog: 'u1' } };
+  db.ideas = { nuit: { t: 'Anse', cat: 'mouillage', stop: 'nuit', la: 38.63, lo: 20.78, by: 'lea', at: J }, port: { t: 'Quai', cat: 'resto', stop: 'port', la: 38.62, lo: 20.79, by: 'lea', at: J }, vieux: { t: 'Vieille crique', cat: 'mouillage', la: 38.61, lo: 20.81, by: 'lea', at: J }, ret: { t: 'Retenue', cat: 'plage', stop: 'bain', la: 38.6, lo: 20.8, by: 'lea', at: J, prog: 'u1' } };
   await open(p, { me: 'lea', db, query: '?local&phase=prep' }); await enter(p);
   ok(await p.evaluate(() => { const g = document.querySelector('[data-id="idea:port"]'); return !!g && !!g.querySelector('path') && !/\?/.test(g.textContent); }), 'carte : le repère de l\'escale proposée doit porter l\'icône de son type');
   await crew(p, 'ideas'); const liste = await txt(p, '#crB'); ok(/Escale proposée : Escale au port/.test(liste), 'liste : ' + liste.slice(0, 200));
@@ -2429,6 +2429,11 @@ T('E131', 'Idée : un seul choix de type, le genre pour une simple idée, le des
   await p.click('#shX'); await sleep(500); await crew(p, 'ideas'); await p.click('#crB [data-a="showIdea"][data-id="port"]'); await sleep(600); await p.click('#shB [data-a="editIdea"]'); await sleep(600);
   await p.$eval('#ideaF [name="stop"][value="bain"]', e => e.click()); await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(900);
   const i = (await DB(p)).ideas.port; ok(i.stop === 'bain' && i.cat === 'plage', 'enregistré : ' + i.stop + ' ' + i.cat);
+  /* une nuit enregistrée (genre « mouillage » posé par l'appli) repassée en simple idée : pas de « mouillage » */
+  await p.click('#shX'); await sleep(500); await crew(p, 'ideas'); await p.click('#crB [data-a="showIdea"][data-id="nuit"]'); await sleep(600); await p.click('#shB [data-a="editIdea"]'); await sleep(600);
+  await p.$eval('#ideaF [name="stop"][value=""]', e => e.click()); await sleep(200);
+  ok(!await has(p, '#ideaF [name="cat"][value="mouillage"]') && await p.$eval('#ideaF [name="cat"][value="plage"]', e => e.checked), 'nuit repassée en simple idée');
+  await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(900); const n = (await DB(p)).ideas.nuit; ok(!n.stop && n.cat === 'plage', 'enregistré : ' + n.cat);
   await p.click('#shX'); await sleep(500); await crew(p, 'ideas'); await p.click('#crB [data-a="showIdea"][data-id="ret"]'); await sleep(600); await p.click('#shB [data-a="editIdea"]'); await sleep(600);
   ok(/ne change pas le programme/.test(await txt(p, '#ideaF')), 'idée retenue : rien ne le dit');
   return p;
@@ -2449,7 +2454,7 @@ T('E132', 'Feuille de route : équipage seulement, sans privé, deux pages au pl
   await p.$eval('#feuilleB', e => e.click()); await sleep(600); await p.keyboard.press('Escape'); await sleep(900); ok(!await has(p, '#feuille') && await cls(p, '#infoP', 'on') && /k=demo/.test(p.url()), 'Échap : ' + p.url());
   await p.$eval('#feuilleB', e => e.click()); await sleep(600); await p.click('#feuille [data-fr="x"]'); await sleep(900); ok(!await has(p, '#feuille') && /k=demo/.test(p.url()), 'Fermer : ' + p.url());
   await retour(p); ok(!await cls(p, '#infoP', 'on'), '« retour » ferme ensuite le panneau');
-  await open(p, { hash: 'v=vitrine123', db, query: '?local' }); ok(await p.$eval('#feuilleB', e => e.hidden), 'visiteur : bouton présent');
+  await open(p, { hash: 'v=vitrine123', db, query: '?local' }); ok(await p.$eval('#feuilleB', e => getComputedStyle(e).display === 'none'), 'visiteur : bouton affiché');
   return p;
 });
 
