@@ -1,0 +1,35 @@
+# La documentation : quoi lire, où
+
+État au 25/12/2026. En service chez l'équipage : **v2.2.0**. En recette (site d'essai) : **v2.6.0**, dont la mise en service est en cours.
+
+L'appli prépare et accompagne une croisière en catamaran à Lefkada, du 21 au 28 août 2027, à 9 adultes. Elle s'ouvre avec un lien, s'installe sur le téléphone et marche en mer sans réseau.
+
+Dans tous les documents, **🧪** veut dire « dans la recette, pas encore constaté chez l'équipage ».
+
+## Comprendre l'appli
+
+| Tu veux savoir… | Lire |
+|---|---|
+| pour qui, pourquoi, ce qui est dedans ou dehors | [Produit](produit.md) |
+| à quoi ressemblent les écrans et comment on s'y déplace | [Design](design.md) |
+| qui fait quoi, avec quels droits | [Architecture fonctionnelle](architecture-fonctionnelle.md) |
+| quelles briques parlent à quelles briques | [Architecture solution](architecture-solution.md) |
+| avec quoi c'est fait et où c'est hébergé | [Architecture technique](architecture-technique.md) |
+| la règle exacte d'une fonction | [SPECS.md](../SPECS.md) |
+| les huit schémas | [ARCHITECTURE.md](../ARCHITECTURE.md) |
+| ce qui a changé à chaque version | [CHANGELOG.md](../CHANGELOG.md) |
+
+## Comprendre le travail
+
+| Tu veux savoir… | Lire |
+|---|---|
+| lire le tableau de suivi et ses boutons | [Kanban](kanban.md) |
+| qui code, qui relit, quels verrous | [Chaîne agentique](../CHAINE-AGENTIQUE.md) |
+| les règles de travail | [CLAUDE.md](../CLAUDE.md) |
+| ce qui est vérifié automatiquement | [Catalogue de tests](../_source/tests/TESTS.md) |
+
+## Qui tient quoi
+
+Chaque sujet a une seule place : un document renvoie à un autre, il ne le recopie pas. Les documents de ce dossier sont tenus par l'agent « documentation » (un assistant Claude spécialisé) après chaque mise en production, ou quand la chaîne ou le kanban change. En cas d'écart avec le code, c'est le code qui dit vrai.
+
+Ce dépôt est **public** : la documentation ne contient ni clé, ni code, ni prénom d'équipier, ni e-mail.

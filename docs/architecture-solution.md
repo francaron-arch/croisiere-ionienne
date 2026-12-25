@@ -1,0 +1,71 @@
+# Architecture solution
+
+État au 25/12/2026. En service : v2.2.0. En recette : v2.6.0 (🧪), mise en service en cours.
+
+Ce document dit quelles **briques** composent le tout et **qui parle à qui**. Il n'y a pas de serveur à nous : des services gratuits de GitHub et de Google, et l'appli sur chaque téléphone.
+
+![Composants et échanges](archi/3-solution.png)
+
+La planche peut retarder sur le texte.
+
+## Les briques
+
+| Brique | Rôle |
+|---|---|
+| Appli (équipage et skipper) | écrans, carte, calculs ; tourne sur le téléphone |
+| Gardien hors ligne (*service worker*) | garde une copie de l'appli et des photos sur le téléphone |
+| Copie locale de la base | garde les données et les écritures en attente |
+| Hébergement de l'appli (GitHub Pages) | distribue les fichiers |
+| Recette | même appli à une autre adresse, données d'essai |
+| Connexion (Firebase Authentication) | identifie chaque appareil, et le compte Google du skipper |
+| Base de données (Firestore) | données de l'équipage et vitrine visiteur, filtrées par des règles |
+| Vitrine visiteur | copie en lecture seule, sans les prénoms |
+| Services publics | météo, recherche de lieux, photos libres, police |
+| Robots | contrôler, publier, sauvegarder, relever les retours, compter |
+| Suivi (dépôt privé) | tickets et tableau kanban |
+
+## Les échanges
+
+| Qui appelle | Quoi | Quand | Sans réseau |
+|---|---|---|---|
+| Téléphone → hébergement | l'appli et ses mises à jour | à chaque ouverture | la copie locale sert, au bout d'une seconde si le réseau répond mal |
+| Appli → Connexion | connexion anonyme ; Google pour le skipper | à la première ouverture | les données déjà reçues restent lisibles |
+| Appli ↔ Base | lire et écrire les données | en direct tant que l'appli est ouverte | les ajouts attendent et partent au retour |
+| Appli du skipper → Vitrine | publie programme et idées sans prénoms | après une modification | au retour du réseau |
+| Visiteur → Vitrine | lit | à chaque ouverture du lien | dernière copie reçue |
+| Appli → météo (Open-Meteo) | vent, mer, température | quand on l'affiche ; les nuits à venir d'avance pendant la croisière | dernière prévision, datée, périmée après 24 h |
+| Appli → OpenStreetMap, Wikipédia, Wikimedia Commons | chercher un lieu, une photo | à la demande | message clair, rien d'autre ne casse |
+| Appli → Google Fonts | la police des titres | à la première ouverture | police du téléphone |
+
+L'appli n'envoie à ces services que la recherche ou la position d'un lieu, pas les données de l'équipage. Les liens vers Navily, Windy, les sites météo et les cartes marines s'ouvrent à part.
+
+## Les robots et leurs rendez-vous
+
+| Robot | Quand | Fait |
+|---|---|---|
+| Contrôles | envoi vers la recette ou vers la référence | tests et vérifications |
+| Mise en production | lancé à la main, après l'accord du skipper | refait les tests, publie, vérifie le site |
+| Suivi des tickets | à chaque mise en production | avance les tickets |
+| Sauvegarde | lundi 3 h UTC | copie la base dans le dépôt privé |
+| Retours | toutes les 2 heures | transforme « Un souci ? » et les erreurs en tickets |
+| Usage | jeudi | relève des totaux sans nom |
+| Répétition | le 2 du mois | restaure la copie sur une fausse base et compare |
+| Restauration | à la demande | remet les données d'une copie |
+
+*UTC* : l'heure de référence, une à deux heures de moins qu'à Paris.
+
+## Une ouverture, puis une écriture sans réseau
+
+![Connexion, hors ligne et synchronisation](archi/6-connexion-synchro.png)
+
+1. La page s'ouvre, depuis le réseau ou la copie.
+2. Le dernier programme confirmé s'affiche tout de suite.
+3. L'appli se connecte, puis suit la base en direct.
+4. Sans réseau, un ajout s'affiche aussitôt et attend.
+5. Au retour, il part ; la base accepte ou refuse, et l'appli le dit.
+
+## Ce qui peut casser
+
+- **GitHub ou Google indisponible** : les téléphones déjà ouverts une fois gardent l'essentiel.
+- **Un service public** (météo, lieux) : seule la fonction concernée manque.
+- **Quotas gratuits dépassés** : les écritures ne sont acceptées que dans les voyages déclarés, pour l'éviter.
