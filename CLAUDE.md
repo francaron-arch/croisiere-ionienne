@@ -64,9 +64,9 @@ Lance suivi après chaque mise en recette ou en production, avant de proposer le
 
 « Point usage » écrit par François : lire les totaux et lancer l'agent analytics (`sauvegarde.md`).
 
-Lance product à la demande et dans l'atelier de chaque idée ; il tient aussi priorités, sprints et dépendances, que François valide (`tickets.md`). Trois chantiers au plus en même temps. Maximum 15 tickets en recette (sans les versions toutes validées, qui n’attendent que la livraison) : au-delà, aide à valider avant de coder autre chose.
+Lance product à la demande et dans l'atelier de chaque idée ; il tient aussi priorités, sprints et dépendances, que François valide (`tickets.md`). Trois chantiers au plus en même temps. Maximum 20 tickets en recette (sans les versions toutes validées, qui n’attendent que la livraison) : au-delà, aide à valider avant de coder autre chose.
 
-**Chaque idée**, petite ou grande, donne un ticket (colonne Idées) et passe par l'atelier du besoin (compétence `chantier`, demandé le 25/12) : pas d'avis court, les agents travaillent le problème, pour qui, quand, les options, les critères et les questions à François, en quatre tours où ils se répondent (decouverte et personas, puis designer et product, puis contradiction, puis fiche de besoin). Rien n'est codé sans son accord.
+**Chaque idée**, petite ou grande, donne un ticket (colonne Idées) et passe par l'atelier du besoin (compétence `chantier`, demandé le 25/12) : pas d'avis court, les agents travaillent le problème, pour qui, quand, les options, les critères et les questions à François, en quatre tours où ils se répondent (decouverte et personas, puis designer et product, puis contradiction, puis fiche de besoin). Rien n'est codé sans son accord, sauf une petite idée jugée bonne, sans question ni donnée, droit ou navigation (son choix du 25/12, `tickets.md`).
 
 Pour les agents : chaque ticket porte des « Critères » vérifiables (remis à testeur), écrits avant de coder sous la forme « quand je fais X, je vois Y » ; securite reçoit le diff (sécurité et bugs) et product l'export des tickets, dans un fichier hors du dépôt. « OK prod » ne vaut que pour la version dont on parle.
 
