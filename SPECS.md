@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **25/12/2026** · équipage : **v2.6.4** · recette : **v2.8.2**
+État au **25/12/2026** · équipage : **v2.7.0** · recette : **v2.8.2**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -22,7 +22,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## « Une remarque sur l'appli ? » (v2.1, ✅ ; 25/12, v2.6.2 ✅)
 
-- Bouton au pied de l'accueil et dans l'onglet Équipage, sous le même nom, pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien ; quand « à faire » compte 3 lignes ou plus, le texte d'accueil (et le titre sur petit écran) s'efface pour remonter le bouton. Avec 5 lignes, ou 4 lignes sous une annonce, il peut rester à atteindre en défilant sur un petit téléphone.
+- Bouton au pied de l'accueil et dans l'onglet Équipage, sous le même nom, pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien ; quand il y a des pastilles, le texte d'accueil (et le titre sur petit écran) s'efface sur un écran court pour remonter le bouton. Avec une annonce, le titre s'efface aussi (toutes tailles) ; sur un petit téléphone avec des nouveautés ou une annonce, le bouton peut rester à atteindre en défilant.
 - La fenêtre propose « Plutôt dans Idées » pour une plage ou un resto (le texte commencé est gardé ; depuis l'accueil, « retour » y ramène), puis deux choix : « Ça ne marche pas » ou « Il manque, ou je ne trouve pas ». Le clavier ne s'ouvre pas seul.
 - Elle dit que les messages et les erreurs partent avec le prénom, que l'équipage peut techniquement les lire et qu'ils deviennent des tickets privés sans le prénom.
 - Le message (1 000 caractères au plus) est enregistré avec la version, l'écran et l'identifiant de la personne. Hors ligne, il part au retour du réseau.
@@ -68,7 +68,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 | Modifier le programme | non | oui | non |
 | Publier une annonce | non | oui | non |
 | Créer ou couper le lien visiteur | non | oui | non |
-| Voir l'appli comme ses proches (🧪 v2.7.0) | non | oui | non |
+| Voir l'appli comme ses proches (✅ v2.7.0) | non | oui | non |
 | Retirer quelqu'un de l'équipage | non | oui | non |
 
 - **Équipier** : a reçu le lien d'invitation. Aucun compte à créer.
@@ -107,8 +107,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v1.27 : sur un petit téléphone avec une annonce non lue, les chiffres s'effacent et les boutons se tassent : « Urgences » reste visible sans défiler.
 
 ✅ v2.3.0 (#143), avant le départ, pour un équipier qui a choisi son prénom :
-- Trois lignes « à faire » au plus : noter son vol, voter, finir son sac. Un toucher mène au bon endroit. Un vol est noté s'il est pour lui ou pour tout le monde. Le skipper lit aussi combien de vols sont notés, sur le nombre d'équipiers inscrits.
-- « Depuis ta dernière visite » : idées, résas, votes et notes ajoutés par les autres, pas encore vus sur ce téléphone. La liste reste jusqu'à « OK, vu ». La première fois, tout est considéré comme vu. Pendant la croisière, seule cette ligne reste ; après, plus rien. Avec ces lignes, « 🆘 Urgences » passe en haut de l'écran, à toutes les tailles, et les chiffres laissent la place.
+- 🧪 v2.8.1 (25/12, #280) : au-dessus des boutons, une seule rangée de petites pastilles (deux sur un très petit écran). D'abord l'invitation, mise en couleur : « Quiz » tant que des questions peuvent encore rapporter des points, puis « Une idée ? », même si personne n'a encore rien proposé ; elle n'apparaît qu'une fois le quiz reçu, et plus après le départ. Puis les votes à donner, le sac à finir et le nombre de nouveautés.
+- Le bonjour et les annonces sont en haut de l'écran ; les pastilles et les boutons restent en bas, sous le pouce.
+- L'accueil ne parle plus des vols (ni « Noter ton vol », ni le compte du skipper) : un vol se note dans Espace équipage, Résas & infos.
+- « Depuis ta dernière visite » : idées, résas, votes et notes ajoutés par les autres, pas encore vus sur ce téléphone. La pastille « 🆕 » déplie la liste, qui reste jusqu'à « OK, vu ». La première fois, tout est considéré comme vu. Pendant la croisière, seule cette ligne reste ; après, plus rien. Avec ces lignes, « 🆘 Urgences » passe en haut de l'écran, à toutes les tailles, et les chiffres laissent la place.
 - Rien ne s'affiche avant que les données soient arrivées, ni pour un visiteur.
 
 ✅ v1.23 : « Espace équipage » (nom unique depuis la ✅ v2.3.0, #150 ; avant « Préparer ensemble ») et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Depuis la v2.1.1 (✅), le « retour » du téléphone fait de même.
@@ -327,7 +329,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Voir comme mes proches
 
-🧪 v2.7.0 (#31)
+✅ v2.7.0 (#31)
 
 **À quoi ça sert** : le skipper vérifie ce que ses proches voient, sans chercher le lien.
 
@@ -354,10 +356,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.2.0 : avec un réseau qui répond mal, l'appli s'ouvre depuis sa copie (environ une seconde) et affiche le dernier programme confirmé par le serveur. Le skipper ne peut ni modifier ni publier tant que le serveur n'a pas confirmé le programme depuis l'ouverture (donc pas non plus après une ouverture sans réseau). La connexion est réessayée toute seule, sans recharger la page.
 - ✅ v2.2.0 : « Ma position pour la radio » (Urgences) donne degrés, minutes décimales et précision ; la position n'est ni enregistrée ni envoyée.
 - Une nouvelle version arrive à la réouverture. « Forcer la mise à jour » est dans le journal technique : elle retélécharge la copie hors ligne sans la vider d'abord. À chaque ouverture, les fichiers manquants de cette copie sont repris.
-- 🧪 v2.6.5 (#161) : une nouvelle version ne retélécharge que les fichiers qui ont changé (environ 0,25 Mo quand seule la page change, au lieu de 3,8 Mo ; mesuré sur ordinateur le 25/12). Chaque version donne l'empreinte de ses fichiers ; le téléphone garde ses copies identiques et reprend les autres, y compris une copie abîmée ou manquante (un fichier manquant est aussi repris à chaque ouverture, un fichier abîmé seulement à la mise à jour ou avec « Forcer »). La recette, la vraie appli et les polices gardent leurs copies à part. Coupée en route, la mise à jour laisse l'ancienne copie et reprend plus tard ce qui manque. Un fichier au contenu inattendu est redemandé une fois, puis refusé : l'ancienne copie reste, nouvel essai au retour sur l'appli ou dans les 30 minutes.
-- 🧪 v2.6.5 (#161) : « Forcer la mise à jour » redemande toujours tout, mais ne remplace pas une bonne copie par un fichier au contenu inattendu. Exception, comme avant : la page elle-même, que chaque ouverture avec du réseau reprend du serveur sans la comparer (elle peut être plus récente que la liste).
 - ✅ v2.6.3 (#271) : si l'hébergeur répond par une erreur (404, 503), c'est la copie gardée qui s'ouvre. Sans copie, on voit la réponse du serveur.
 - ✅ v2.6.3 (#270) : sur un navigateur ancien, qui ne sait pas mélanger clair et sombre, l'appli s'affiche en clair, fonds opaques (sans le choix Sombre).
+- ✅ v2.6.5 (#161) : une nouvelle version ne retélécharge que les fichiers qui ont changé (environ 0,25 Mo quand seule la page change, au lieu de 3,8 Mo ; mesuré sur ordinateur le 25/12). Chaque version donne l'empreinte de ses fichiers ; le téléphone garde ses copies identiques et reprend les autres, y compris une copie abîmée ou manquante (un fichier manquant est aussi repris à chaque ouverture, un fichier abîmé seulement à la mise à jour ou avec « Forcer »). La recette, la vraie appli et les polices gardent leurs copies à part. Coupée en route, la mise à jour laisse l'ancienne copie et reprend plus tard ce qui manque. Un fichier au contenu inattendu est redemandé une fois, puis refusé : l'ancienne copie reste, nouvel essai au retour sur l'appli ou dans les 30 minutes.
+- ✅ v2.6.5 (#161) : « Forcer la mise à jour » redemande toujours tout, mais ne remplace pas une bonne copie par un fichier au contenu inattendu. Exception, comme avant : la page elle-même, que chaque ouverture avec du réseau reprend du serveur sans la comparer (elle peut être plus récente que la liste).
 - ✅ v2.1.1 : juste après une mise à jour, le fichier de connexion de l'ancienne version est remplacé avant d'être utilisé ; sans réseau, l'ancien est gardé.
 
 ## Sauvegarde

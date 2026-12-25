@@ -1,6 +1,6 @@
 # Architecture technique
 
-État au 25/12/2026. En service chez l'équipage : v2.6.4.
+État au 25/12/2026. En service chez l'équipage : v2.7.0.
 
 ![Le code et sa fabrication](archi/4-code.png)
 
@@ -43,15 +43,15 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 
 - **Base** : un dossier par voyage, avec une rubrique par sujet (équipage, idées, votes, listes, résas, annonces, programme, journées, carnet, bateau, quiz…). La recette a ses dossiers à part. Détail des champs et droits : planche 5 et [firestore.rules](../firestore.rules).
 - Deux autres rubriques : les notes d'équipage et les totaux d'usage de la semaine.
-- **Téléphone** : la copie hors ligne de l'appli, la copie locale de la base, et de petits réglages (clé du voyage, prénom, sac, annonces vues).
+- **Téléphone** : la copie hors ligne de l'appli (une nouvelle version ne reprend que les fichiers changés), la copie locale de la base, et de petits réglages (clé du voyage, prénom, sac, annonces vues).
 - **Restent sur le téléphone** : la position GPS (jamais enregistrée ni envoyée) et la liste « Mon sac ».
 
 ## Tests
 
 | Contrôle | Vérifie |
 |---|---|
-| Tests unitaires (`unit.js`) | les calculs et les filtres : 95 en 2.6.4 |
-| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 156 en 2.6.4 |
+| Tests unitaires (`unit.js`) | les calculs et les filtres : 97 en 2.7.0 |
+| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 160 en 2.7.0 |
 | Faux Firebase (émulateur) | les droits, la sauvegarde et la restauration |
 | ESLint | les erreurs de code |
 | `controles.py` | secrets, dépendances, tests retirés, correctif sans test, contenu écrit dans le code |
