@@ -13,4 +13,5 @@ Une ligne par essai. Mode d'emploi : `README.md`.
 | 24/12/2026 | testeur | celui du fil (Opus 5.6) | 2 sur 2, puis 3 sur 3 à l'échange | Fiche modifiée : juger un plan, répondre aux autres. A essayé `fsProblem` pour prouver son désaccord. 21 s et 24 s. |
 | 24/12/2026 | decouverte | celui du fil (Opus 5.6) | sans cas | Fiche nouvelle, essayée sur une vraie idée : trouve ce qui existe déjà et une façon sans coder. 45 s. |
 | 24/12/2026 | personas | celui du fil (Opus 5.6) | sans cas | Fiche nouvelle, même idée : annonce des réactions imaginées, contredit la découverte sur un point. 15 s. Avec product et designer : même conseil des trois, pas de second tour. |
+| 25/12/2026 | documentation | sonnet | sans cas | Fiche nouvelle, essayée sur la première écriture de `docs/`, relue par le fil. |
 | 25/12/2026 | analytics | opus | sans cas | Fiche nouvelle, totaux inventés presque vides : « rien de solide », et refuse de dire qui a voté. 9 s. |

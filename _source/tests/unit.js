@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,volNote,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,genresIdee,genreEnregistre,genreCoche,lignesFeuille})', box);
+  ';Object.assign(globalThis,{cleanNotes,volNote,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,genresIdee,genreEnregistre,genreCoche,lignesFeuille,pasRelie})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -785,4 +785,14 @@ test('U141 feuille de route : une ligne par jour, aucune nuit inventée (#90)', 
     { jour: 'J4', escales: [], nuit: null, mn: 0 },
   ]));
   assert.deepEqual(l.map(x => [x.escales, x.nuit, x.longue]), [['A (port) → B (bain) → C', 'C', true], ['D (port)', '—', false], ['E', 'E', false], ['—', '—', false]]);
+});
+
+test('U142 pas relié à l’équipage : sans voyage, ou sur le voyage d’essai de la recette ; jamais un visiteur (#272)', () => {
+  assert.ok(C.pasRelie({ tk: null }));
+  assert.ok(!C.pasRelie({ tk: 'abc123' }));
+  assert.ok(!C.pasRelie({ tk: null, vis: true }));
+  assert.ok(C.pasRelie({ tk: 'essai-abc', recette: true }));
+  assert.ok(!C.pasRelie({ tk: 'essai-abc', recette: true, sk: true }));
+  assert.ok(!C.pasRelie({ tk: 'essai-abc' }));
+  assert.ok(!C.pasRelie({ tk: 'abc123', recette: true }));
 });

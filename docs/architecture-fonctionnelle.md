@@ -1,0 +1,68 @@
+# Architecture fonctionnelle
+
+État au 25/12/2026. En service chez l'équipage : v2.6.0. Rien de nouveau n'attend en recette (site d'essai).
+
+Ce document dit **qui** fait **quoi**. Les règles détaillées de chaque fonction sont dans [SPECS.md](../SPECS.md).
+
+![Acteurs, domaines et droits](archi/1-fonctionnel.png)
+
+## Les acteurs
+
+| Acteur | Comment il entre | Ce qu'il est |
+|---|---|---|
+| Équipier | lien d'invitation, sans compte | un membre de l'équipage |
+| Skipper | équipier qui se connecte avec son compte Google (ou, avant cet enregistrement, un lien skipper) | décide du programme |
+| Visiteur | lien visiteur | un proche, lecture seule |
+| Robots | sans écran | sauvegardent, relèvent les retours, comptent l'usage |
+
+Sans aucune invitation, le programme, la carte et les fiches restent visibles.
+
+## Les domaines
+
+| Domaine | Fonctions | Rangées dans |
+|---|---|---|
+| Découvrir | accueil, carte, programme (carte ou liste), fiches, photos en grand | accueil, carte |
+| Préparer | idées, escales proposées, votes, qui apporte quoi, résas, sac, budget, quiz, notes d'équipage, « ce qu'il te reste à faire » | espace équipage, Infos |
+| Vivre à bord | météo, urgences, sécurité et VHF, abri, position, carnet, annonces, feuille de route | Infos, carte, accueil |
+| Piloter | modifier fiches et journées, retenir une escale, publier une annonce ou le carnet, lien visiteur, fiche du bateau | réservé au skipper |
+| Entretenir | recette, sauvegarde, retours « Un souci ? », journal des versions | hors de l'écran de l'équipage, sauf les deux derniers |
+
+## Les droits
+
+| Action | Équipier | Skipper | Visiteur |
+|---|:-:|:-:|:-:|
+| Voir programme, carte, fiches, météo | oui | oui | oui |
+| Voir les idées | oui | oui | oui, sans les prénoms |
+| Voir le budget et les prix | oui | oui | non affiché |
+| Listes, votes, résas, quiz, carnet, notes d'équipage | oui | oui | non |
+| Proposer une idée, une escale, une photo du carnet | oui | oui | non |
+| Modifier le programme, publier annonce ou carnet | non | oui | non |
+| Créer ou couper le lien visiteur, retirer un équipier | non | oui | non |
+
+Les règles de la base (le gardien, côté Google, qui accepte ou refuse chaque écriture) protègent le programme, les annonces, le carnet publié, la fiche du bateau et le lien visiteur. Le détail est dans [ARCHITECTURE.md](../ARCHITECTURE.md), planches 1 et 5.
+
+## Les parcours clés
+
+![Parcours clés](archi/2-parcours.png)
+
+1. **Arriver** : le skipper envoie le lien ; l'équipier l'ouvre, choisit son prénom, installe l'appli.
+2. **D'une idée au programme** : un équipier propose un lieu, les autres votent, le skipper le retient sur une journée ; carte et trajets se recalculent.
+3. **Annoncer** : le skipper écrit un message court, chacun le lit sur l'accueil et touche « OK, vu ».
+4. **Carnet** : un équipier propose une photo ou un mot, seul le skipper publie.
+5. **Signaler** : « Un souci ? Une idée ? » envoie un message qui devient un ticket ; les erreurs de l'appli partent aussi.
+
+## Les périodes
+
+L'appli change selon la date :
+
+| Période | Accueil | Espace équipage |
+|---|---|---|
+| Préparation, puis 10 jours avant | « Découvrir le programme » | idées d'abord, puis résas quand le départ approche |
+| Pendant | « Embarquer », ouverture sur le jour en cours | résas, votes, puis idées |
+| Après | « Revivre la croisière » | résas et idées ; le classement du quiz est figé |
+
+## Ce qu'un skipper doit savoir
+
+- Modifier le programme demande que l'appli ait reçu le programme à jour depuis son ouverture, donc du réseau.
+- Deux corrections de la même donnée : la dernière reçue l'emporte.
+- Un nouveau voyage, même d'essai, demande de republier les règles de la base.

@@ -58,6 +58,8 @@ Tu es le fil qui mène le ticket et le code (sauf si tu es le chat du projet, ou
 
 **Mode plan** (demandé par François le 23/12) : avant un travail conséquent, un agent rend d'abord un plan court. Le montrer à François, puis relancer l'agent avec le plan accepté.
 
+Lance documentation après chaque mise en production, quand la chaîne ou le kanban change et quand François dit que la doc cloche (demandé le 25/12) : il met `docs/` d'accord avec les faits ; le fil vérifie, envoie par demande de fusion et republie la page « Documentation croisière » (`doc_page.py`, privée, même adresse : lien en mémoire du projet).
+
 Lance suivi après chaque mise en recette ou en production, avant de proposer le ticket suivant, et quand François dit que le suivi cloche (demandé le 24/12). Il lance `controle.py` (dossier partagé, `kanban/`), vérifie puis corrige les tickets.
 
 « Point usage » écrit par François : lire les totaux et lancer l'agent analytics (`sauvegarde.md`).

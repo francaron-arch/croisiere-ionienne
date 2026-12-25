@@ -1,6 +1,6 @@
 # Architecture de l'appli
 
-État au **25/12/2026**. Version de l'équipage : **v2.2.0** ✅ ; en recette : **v2.6.4** 🧪 (badges du jeu qu'on voit gagner), après la v2.6.2 (bouton « Une remarque sur l'appli ? » bien visible), après la v2.6.1 (sa place au quiz), la v2.6.0 (affichage Auto, Clair ou Sombre), la v2.5.0 (vingt totaux d'usage par semaine, sans nom), la v2.4.1 (trois textes du quiz) et la v2.4.0 (photos en grand, type d'une idée, feuille de route à imprimer) après la v2.3.0 (programme en liste ou sur la carte, à faire et nouveautés sur l'accueil, notes d'équipage, contrastes) après la v2.2.2 (petits défauts d'affichage et de réseau faible) et la v2.2.1 (saisies gardées quand un autre écrit, données abîmées filtrées, lien visiteur coupé pour de bon, liens d'invitation, mer absente dite). La 2.2.0 apporte (avec la 2.1.1) : position pour la radio, météo datée, dernier programme affiché sur réseau faible, retour d'Android, confirmation avant de perdre une saisie, fichier de connexion remplacé après une mise à jour. La 2.1.0 apporte : bouton « Un souci ? » et envoi des erreurs vers les tickets ; rangement intérieur sans changement d'usage ; grand quiz de l'équipage avec podium et chrono, 17 séries ; publication du carnet fiable et correction hors ligne gardée ; contrôles renforcés ; caisse de bord et liste de courses retirées ; Brevet du mousse enrichi ; liste « Écartés » ; recherche autour d'un point de la carte.
+État au **25/12/2026**. Version de l'équipage : **v2.6.0** ✅ ; en recette : **v2.6.4** 🧪 (badges du jeu qu'on voit gagner), après la v2.6.3 (lisible sur navigateur ancien, copie gardée devant une erreur de l'hébergeur, « pas relié à l'équipage » sur l'accueil), après la v2.6.2 (bouton « Une remarque sur l'appli ? » bien visible), la v2.6.1 (sa place au quiz), la v2.6.0 (affichage Auto, Clair ou Sombre, en service), la v2.5.0 (vingt totaux d'usage par semaine, sans nom), la v2.4.1 (trois textes du quiz) et la v2.4.0 (photos en grand, type d'une idée, feuille de route à imprimer) après la v2.3.0 (programme en liste ou sur la carte, à faire et nouveautés sur l'accueil, notes d'équipage, contrastes) après la v2.2.2 (petits défauts d'affichage et de réseau faible) et la v2.2.1 (saisies gardées quand un autre écrit, données abîmées filtrées, lien visiteur coupé pour de bon, liens d'invitation, mer absente dite). La 2.2.0 apporte (avec la 2.1.1) : position pour la radio, météo datée, dernier programme affiché sur réseau faible, retour d'Android, confirmation avant de perdre une saisie, fichier de connexion remplacé après une mise à jour. La 2.1.0 apporte : bouton « Un souci ? » et envoi des erreurs vers les tickets ; rangement intérieur sans changement d'usage ; grand quiz de l'équipage avec podium et chrono, 17 séries ; publication du carnet fiable et correction hors ligne gardée ; contrôles renforcés ; caisse de bord et liste de courses retirées ; Brevet du mousse enrichi ; liste « Écartés » ; recherche autour d'un point de la carte.
 
 Le détail de chaque fonction est dans [SPECS.md](SPECS.md).
 
@@ -42,7 +42,7 @@ Chaque rubrique de la base, ses champs, qui lit et qui écrit. Les règles exact
 
 La séquence d'une ouverture, puis d'une écriture faite sans réseau.
 
-Depuis la v2.2.0 (la planche ne le montre pas encore) : le service worker sert la copie après 1 seconde sans réponse ; le dernier programme confirmé par le serveur est affiché avant la connexion, sans modification possible tant que la synchro n'est pas là ; la connexion est réessayée dans la page.
+Depuis la v2.2.0 : le service worker (la copie hors ligne) sert la copie après 1 seconde sans réponse ; le dernier programme confirmé par le serveur est affiché avant la connexion, sans modification possible tant que la synchro n'est pas là ; la connexion est réessayée dans la page.
 
 [![6. Connexion, hors ligne et synchronisation](docs/archi/6-connexion-synchro.png)](docs/archi/6-connexion-synchro.png)
 
@@ -54,7 +54,7 @@ De la demande à la production. La doc, les tests et la sauvegarde ne demandent 
 
 ## 8. Évolutions
 
-Ce qui est arrivé en service, ce que propose l'audit du 24/12/2026, puis ce qui est envisageable. Rien de proposé ni d'envisageable n'est décidé.
+Ce qui est arrivé en service, puis ce qui est envisageable. Rien d'envisageable n'est décidé ; les demandes en cours sont sur le kanban.
 
 [![8. Évolutions](docs/archi/8-evolutions.png)](docs/archi/8-evolutions.png)
 

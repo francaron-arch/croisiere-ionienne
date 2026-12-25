@@ -98,6 +98,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U122 | Nouveautés : ajouts des autres jamais vus, même avec une vieille date (#143) | unit |
 | U140 | Genre d'une idée : « mouillage » seulement pour qui l'a déjà ; une escale le déduit de son type (#119) | unit |
 | U141 | Feuille de route : une ligne par jour, aucune nuit inventée (#90) | unit |
+| U142 | Pas relié à l'équipage : sans voyage ou voyage d'essai de la recette, jamais un visiteur (#272) | unit |
 | U123 | Texte sur une couleur : contraste de 4,5 sur chaque jour et type (#142) | unit |
 | U130 | Mesure d'usage : l'appli et le robot donnent la même date de lundi | unit |
 | U131 | Mesure d'usage : un geste une fois par semaine, repère abîmé repris à zéro, ancienne semaine effacée | unit |
@@ -286,6 +287,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E132 | Feuille de route : équipage seulement, sans privé, deux pages au plus, clé hors de l'adresse (#90) | auto |
 | E133 | Affichage : Sombre et Clair forcés et gardés, Auto suit le téléphone, visiteur en Auto (#50) | auto |
 | E134 | Quiz : ma place, les joueurs, le podium à portée, ce qu'il reste à gagner, hors ligne et après le départ (#178) | auto |
+| E151 | Navigateur ancien sans `light-dark()` : panneaux opaques en clair, Urgences lisible, même avec Sombre choisi (#270) | auto |
+| E152 | Hébergeur en erreur (503, 404) : la copie gardée passe devant ; sans copie, la réponse du serveur (#271) | auto |
+| E153 | Sans invitation : l'accueil le dit, coller le lien fait rejoindre ; autre texte refusé ; ni équipier ni visiteur ne voient la ligne (#272) | auto |
 | E150 | Bouton de remarque entier en 375×667, 390×844 et 412×915, crédit qui ne recouvre rien ; fenêtre sans clavier d'office, « Plutôt dans Idées » (texte gardé, « retour »), même nom dans Équipage, hors ligne (#177) | auto |
 | E181 | Badge gagné en grand avec son nom, hors ligne aussi, « déjà gagné » au rejeu ; dans la liste, rond vide en pointillé ou plein avec coche (#181) | auto |
 | I14 | Impression réelle ou PDF depuis un téléphone (adresse comprise), pincement puis fermeture, « retour » Android | main |
@@ -428,4 +432,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | v2.6.0 | Affichage Auto, Clair ou Sombre (#50) : E133 ; toute la suite. |
 | 25/12/2026 | v2.6.1 | Ma place au quiz (#178) : U135, E134 ; E47, Q1 et Q8 suivent le nouveau texte ; toute la suite. |
 | 25/12/2026 | v2.6.2 | Bouton de remarque et fenêtre (#177) : E150 ; E60, E61, E87, E107 ; toute la suite. |
+| 25/12/2026 | v2.6.3 | Grand audit, partie 2 (#270, #271, #272) : U142, E151 à E153 (E151 et E152 échouent sans la correction) ; toute la suite. |
 | 25/12/2026 | v2.6.4 | Badges qu'on voit gagner (#181) : U181, E181 ; I8, I9 et les séries Q suivent « Badge gagné » ; toute la suite. |

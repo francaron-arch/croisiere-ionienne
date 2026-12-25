@@ -30,5 +30,7 @@ self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;c
        d'une seconde, la copie gardée : en mer le réseau répond souvent à peine (#137) */
     const net=fetch(r.mode==="navigate"?new Request(u.pathname,{cache:"no-cache",credentials:"same-origin"}):new Request(r,{cache:"no-cache"})).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(key,c))}return res});
     e.waitUntil(net.catch(()=>{}));
-    e.respondWith(caches.match(key,{ignoreSearch:true}).then(m=>m?Promise.race([net,new Promise(ok=>setTimeout(ok,1000))]).then(res=>res||m).catch(()=>m):net));return}
+    /* une réponse en erreur (404, 503 : hébergeur en panne ou publication ratée) ne vaut pas mieux que pas de réseau :
+       la copie gardée passe devant (#271). Sans copie, on montre ce que le serveur répond. */
+    e.respondWith(caches.match(key,{ignoreSearch:true}).then(m=>m?Promise.race([net,new Promise(ok=>setTimeout(ok,1000))]).then(res=>res&&res.ok?res:m).catch(()=>m):net));return}
   e.respondWith(caches.match(r,{ignoreSearch:true}).then(m=>m||fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res})))});
