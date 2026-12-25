@@ -22,7 +22,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## « Une remarque sur l'appli ? » (v2.1, ✅ ; 25/12, v2.6.1 🧪)
 
-- Bouton au pied de l'accueil et dans l'onglet Équipage, sous le même nom, pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien ; quand « à faire » compte 3 lignes ou plus, le texte d'accueil (et le titre sur petit écran) s'efface pour garder le bouton au premier écran.
+- Bouton au pied de l'accueil et dans l'onglet Équipage, sous le même nom, pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien ; quand « à faire » compte 3 lignes ou plus, le texte d'accueil (et le titre sur petit écran) s'efface pour remonter le bouton. Avec 5 lignes, ou 4 lignes sous une annonce, il peut rester à atteindre en défilant sur un petit téléphone.
 - La fenêtre propose « Plutôt dans Idées » pour une plage ou un resto (le texte commencé est gardé ; depuis l'accueil, « retour » y ramène), puis deux choix : « Ça ne marche pas » ou « Il manque, ou je ne trouve pas ». Le clavier ne s'ouvre pas seul.
 - Elle dit que les messages et les erreurs partent avec le prénom, que l'équipage peut techniquement les lire et qu'ils deviennent des tickets privés sans le prénom.
 - Le message (1 000 caractères au plus) est enregistré avec la version, l'écran et l'identifiant de la personne. Hors ligne, il part au retour du réseau.
