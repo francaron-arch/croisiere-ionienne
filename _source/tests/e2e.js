@@ -2523,9 +2523,11 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
   await enter(p); await crew(p, 'ideas'); await p.click('#crB [data-propo]'); await sleep(200); await p.click('#crX'); await sleep(300); await crew(p, 'ideas'); ok(!(await has(p, '#propoL')), 'Proposer resté déplié'); await p.click('#crX'); await sleep(300);
   await p.setViewport({ width: 740, height: 360, isMobile: true, hasTouch: true }); await sleep(400); ok(await p.evaluate(() => { const b = document.getElementById('zFit'), r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + 22, r.top + 22)); }), 'couché : Recentrer caché'); await p.setViewport(NARROW);
   /* boutons bas deux par deux, pastilles et version sur une ligne (360 et 320 points de large, #280) */
-  for (const [w, h] of [[360, 756], [320, 568]]) {
+  for (const [w, h] of [[360, 756], [341, 700], [320, 568]]) {
     await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
     await p.$eval('#spVer', e => { e.textContent = 'v10.10.10 recette · 26/12 00:25'; });
+    /* avec deux chiffres sur « Espace équipage », la pastille reste dans le bouton */
+    await p.$eval('#goCrew', e => { let n = e.querySelector('.cnt'); if (!n) { n = document.createElement('span'); n.className = 'cnt'; e.append(' ', n); } n.textContent = '12'; });
     const m = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), v = document.getElementById('spVer'), l = [...document.querySelectorAll('#splash .sbt > button')].filter(e => e.offsetParent);
       return { h: l.map(e => r(e).height), deux: Math.abs(r(goCrew).top - r(goInfo).top), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id), ver: r(v).right <= innerWidth && r(v).height <= 46, pas: document.querySelector('#todoH .pas').offsetHeight }; });
     ok(m.h.every(x => x >= 44 && x <= 48) && m.deux < 2 && !m.coupe.length && m.ver && (w < 360 || m.pas <= 48), w + ' : accueil pas resserré ' + JSON.stringify(m));

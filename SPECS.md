@@ -114,7 +114,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Rien ne s'affiche avant que les données soient arrivées, ni pour un visiteur.
 
 ✅ v1.23 : « Espace équipage » (nom unique depuis la ✅ v2.3.0, #150 ; avant « Préparer ensemble ») et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Depuis la v2.1.1 (✅), le « retour » du téléphone fait de même.
-- 🧪 v2.8.4 (#280) : sur téléphone, des boutons bas (44 points au moins) : « Découvrir le programme » sur toute la largeur, les autres deux par deux ; pastilles sur une ligne à partir de 360 points de large ; la ligne de version tient sur une ligne.
+- 🧪 v2.8.4 (#280) : sur téléphone tenu debout (600 points de large au plus), des boutons bas (44 points au moins) : « Découvrir le programme » sur toute la largeur, les autres deux par deux ; pastilles sur une ligne à partir de 360 points de large ; la ligne de version tient sur une ligne.
 
 ## Programme et carte
 
