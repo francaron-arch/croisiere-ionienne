@@ -1864,7 +1864,7 @@ T('E69', 'Météo : sans réponse sur la mer, aucune hauteur de vagues (jamais l
   const p = await page();
   await p.evaluateOnNewDocument(() => { const f = window.fetch; window.fetch = (u, o) => /marine-api/.test(String(u)) ? Promise.reject(new Error('coupé')) : f(u, o); });
   await open(p, { me: 'paul', db: { crew: CREW } });
-  await p.evaluate(() => { localStorage.setItem('ion27:met:abelike', JSON.stringify({ t: Date.now() - 30 * 36e5, p: '38.670,20.788', a: { hourly: { time: ['2027-08-24T12:00'], wind_speed_10m: [9], wind_direction_10m: [300], wind_gusts_10m: [14] } }, m: { hourly: { time: ['2027-08-24T12:00'], wave_height: [1.4], sea_surface_temperature: [25] } } })); });
+  await p.evaluate(() => { localStorage.setItem('ion27:met:abelike', JSON.stringify({ t: Date.now() - 30 * 36e5, p: '38.670,20.788', a: { hourly: { time: ['2027-08-24T12:00'], temperature_2m: [25], weather_code: [0], precipitation_probability: [0], wind_speed_10m: [9], wind_direction_10m: [300], wind_gusts_10m: [14] } }, m: { hourly: { time: ['2027-08-24T12:00'], wave_height: [1.4], sea_surface_temperature: [25] } } })); });
   await p.$eval('#goInfo', e => e.click()); await sleep(600); await p.$eval('#itabs [data-t="meteo"]', e => e.click()); await sleep(1500);
   const t = await txt(p, '#metB');
   ok(/Vent max/.test(t) && !/plus de 24 h/.test(t), 'prévision non rafraîchie : ' + t.slice(0, 160));
