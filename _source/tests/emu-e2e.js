@@ -114,6 +114,36 @@ const TESTS = [
     await until(async () => /Premier bain émulateur/.test(await txt(q, '#cnB')), 'page sur le second téléphone');
     return [p, q];
   }],
+  ['F6', 'Lien visiteur : sans prénom, coupé pour de bon, et sans réseau on dit qu’il ne l’est pas (#136, #157)', async k => {
+    const p = await phone(k, { sk: true, me: 'fran' });
+    await db.doc('trips/' + k + '/prog/kioni').set({ name: 'Kioni modifié' });
+    await db.doc('trips/' + k + '/ideas/ph').set({ t: 'Plage photo', cat: 'plage', la: 38.6, lo: 20.8, by: 'paul', at: 2, img: 'data:image/jpeg;base64,/9j/4AAQ', imgc: 'Paul' });
+    await enter(p); await click(p, '#crewB'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]');
+    await click(p, '#crB [data-a2="vis"]');
+    const vk = await until(async () => { const c = await read(k, 'conf/pub'); return c && c.vk; }, 'clé de la vitrine');
+    const pub = async () => (await db.doc('pub/' + vk).get()).data();
+    const v = await until(async () => { const d = await pub(); return d && d.ideas.some(i => i.id === 'ph') && d.prog.kioni && d; }, 'vitrine publiée', 25000);
+    ok(v.ideas.find(i => i.id === 'ph').img && !/Paul/.test(JSON.stringify(v)), 'prénom dans la vitrine');
+    /* un proche ouvre le lien */
+    const ctx = await browser.createBrowserContext(), q = await ctx.newPage(); q.errs = []; q.logs = []; q.ctx = ctx; ouverts.push(q); await q.setBypassServiceWorker(true); await q.setRequestInterception(true);
+    q.on('request', r => { const u = r.url(); if (u.startsWith(BASE + '/config.js')) return r.respond({ status: 200, contentType: 'text/javascript', body: CONFIG });
+      if (u.startsWith(BASE) || u.startsWith('data:') || u.startsWith('http://127.0.0.1:')) return r.continue(); r.abort(); });
+    await q.evaluateOnNewDocument(emu => { window.FIREBASE_EMU = emu; }, EMU);
+    await q.goto(BASE + '/index.html#v=' + vk, { waitUntil: 'load' });
+    await until(async () => /Kioni modifié/.test(await txt(q, '#cards')), 'programme du skipper chez le visiteur');
+    /* sans réseau : rien n'est coupé, et c'est dit */
+    await p.evaluate(() => Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })); await click(p, '#crB [data-a2="visOff"]');
+    await until(async () => /n'est pas coupé/.test(await txt(p, '#toast')), 'échec annoncé'); ok(await pub() && (await read(k, 'conf/pub')).vk === vk, 'clé oubliée ou vitrine coupée sans réseau');
+    /* avec du réseau, une modification juste avant : la publication en attente ne recrée pas la vitrine */
+    await p.evaluate(() => { delete navigator.onLine; }); await db.doc('trips/' + k + '/prog/foki').set({ name: 'Foki modifié' });
+    await sleep(4300); await click(p, '#crB [data-a2="visOff"]');
+    await until(async () => /Lien visiteur coupé/.test(await txt(p, '#toast')), 'coupure confirmée'); await sleep(7000);
+    ok(!(await pub()), 'vitrine recréée après la coupure'); ok((await read(k, 'conf/pub')).off === true, 'coupure pas notée');
+    await q.reload({ waitUntil: 'load' });
+    await until(async () => /plus actif/.test(await txt(q, '#toast')), 'lien coupé annoncé'); await sleep(500);
+    ok(!/Kioni modifié/.test(await txt(q, '#cards')) && !(await q.evaluate(() => Object.keys(localStorage).some(x => x.startsWith('ion27:pub:')))), 'copie gardée après la coupure');
+    return [p, q];
+  }],
 ];
 
 (async () => {

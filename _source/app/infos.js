@@ -41,7 +41,7 @@ $("water").innerHTML=EAU.map(w=>'<i class="'+w[1]+'" title="'+esc(w[2]||"")+'"><
  $("bars").innerHTML=[["Bateau (part de "+BUDGET.parts+")",boat,"#14a8bd"],["Avion aller-retour",fl,"#ff6a3d"]].map(b=>'<div class="bar"><span>'+esc(b[0])+'</span><b>'+Math.round(b[1])+' €</b><div><span style="width:'+(b[1]/tot*100).toFixed(1)+'%;background:'+b[2]+'"></span></div></div>').join("");
  $("btab").innerHTML=[...BUDGET.lignes,["Soit par personne (÷ "+BUDGET.parts+")",Math.round(boat)+" €"]].map((r,i,a)=>'<tr'+(i===a.length-1?' class="t"':'')+'><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join("")}
 /*@inclure donnees/verifications.js*/
-$("checks").innerHTML=CHECKS.map(c=>'<div class="chk" style="--k:'+({ok:"#2fa86e",warn:"#f2a03d",no:"#d64550"})[c[0]]+'"><b>'+({ok:"✓ ",warn:"! ",no:"✕ "})[c[0]]+esc(c[1])+'</b><p>'+esc(c[2])+'</p><small>Source : '+esc(c[3])+'</small></div>').join("");
+$("checks").innerHTML=CHECKS.map(c=>'<div class="chk" style="--k:'+({ok:"#2fa86e",warn:"#f2a03d",no:"#d64550"})[c[0]]+'"><b>'+({ok:"✓ ",warn:"! ",no:"✕ "})[c[0]]+esc(c[1])+'</b><p>'+esc(c[2])+(c[4]?'<span class="nvis"> '+esc(c[4])+'</span>':'')+'</p><small>Source : '+esc(c[3])+'</small></div>').join("");
 $("creds").innerHTML=Object.keys(PH).map(k=>'<li>'+esc(PH[k].c)+' — <a href="'+PH[k].u+'" target="_blank" rel="noopener">'+esc(PH[k].a)+'</a></li>').join("")+'<li>Photos trouvées sur Flickr et Wikimedia Commons, pour un usage privé entre nous.</li>';
 
 /* ---------- accueil ---------- */

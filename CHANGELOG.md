@@ -4,6 +4,12 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.1.0
 
+## 2.2.1 · 25/12
+- Ce que tu écris (résa, vote, annonce, journée) reste en place quand quelqu'un d'autre ajoute quelque chose ; changer de rubrique demande confirmation. Deux touchers sur « Proposer » ne créent plus deux idées.
+- Un lien d'invitation marche même si l'appli est déjà ouverte, un visiteur reste visiteur, et un prénom déjà pris demande « C'est toi ? ».
+- Atokos : l'avertissement d'approche est sur la carte. L'abri de la nuit suit le programme, et la météo dit quand la mer manque.
+- Lien visiteur : plus de prix ni de prénom sous les photos, et « coupé » ne s'affiche que si c'est vrai.
+
 ## 2.2.0 · 25/12
 - « Ma position pour la radio » (Urgences) : latitude et longitude à dicter, lues à la demande, jamais enregistrées ni envoyées.
 - Météo : la date de réception est affichée ; après 24 h, la prévision est signalée comme périmée et la fiche n'annonce plus « pas de vent ».
