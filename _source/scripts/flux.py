@@ -25,15 +25,24 @@ def tickets_cites(messages):
     """Numéros en tête d'une parenthèse : « (#58, #97) », « (ticket #58) », « (#58 : lot 1) »,
     « (closes #58) », « (tickets #60 à #63) ». Un lot cité emmène tout le ticket : ne citer que le dernier.
     « pull request #7 » ou « (suite de #58) » ne comptent pas, ni un commit qui en annule un autre."""
-    out = set()
+    return tri(messages)[0]
+
+
+def tri(messages):
+    """(cités, retirés), du message le plus récent au plus ancien. « Retrait #12 » en début de ligne annule les citations d'avant (#306) : sans
+    lui, un ticket sorti du groupe passerait « En recette ». Cité de nouveau plus tard, il revient."""
+    out, partis = set(), set()
     for m in ([messages] if isinstance(messages, str) else messages):
+        partis |= {int(n) for l in re.findall(r'(?m)^Retrait (#\d+(?:(?:, ?| et )#\d+)*)', m) for n in re.findall(r'\d+', l)} - out
         if m.startswith('Revert '):
             continue
+        cites = set()
         for groupe in re.findall(r'(?i)\((?:(?:tickets?|closes|fixes|ferme) )?(#\d+(?:(?:\s*[,&/+]\s*|\s+(?:et|à)\s+)#\d+)*)(?=[\s):,;])', m):
-            out |= {int(n) for n in re.findall(r'#(\d+)', groupe)}
+            cites |= {int(n) for n in re.findall(r'#(\d+)', groupe)}
             for a, b in re.findall(r'#(\d+)\s+à\s+#(\d+)', groupe):
-                out |= set(range(int(a), min(int(b), int(a) + 30)))
-    return out
+                cites |= set(range(int(a), min(int(b), int(a) + 30)))
+        out |= cites - partis
+    return out, partis
 
 
 def lire_titre(titre):
@@ -87,7 +96,9 @@ def apres_code(tickets, cites):
 
 
 def apres_fini(tickets, cites):
-    return [(t['number'], {'plus': [FINI]}) for t in tickets if t['number'] in cites and t['state'] == 'open' and etape(t) == '3' and de_l_appli(t) and FINI not in noms(t)]
+    """Codé et relu : la place de chantier est rendue. La correction d'un ticket déjà en recette ou en production en prend une aussi."""
+    return [(t['number'], {'plus': [FINI]}) for t in tickets if t['number'] in cites and (t['state'] == 'open' and etape(t) == '3' or en_correction(t) and t.get('state_reason') != 'not_planned')
+            and de_l_appli(t) and FINI not in noms(t)]
 
 
 def apres_recette(tickets, cites, v):
@@ -215,8 +226,9 @@ def main(a):
         cites = tickets_cites(messages(a[2], a[1]))
         decide = lambda t: apres_fini(t, cites)
     elif a[:1] == ['recette'] and len(a) == 4:
-        cites = tickets_cites(messages(a[2], a[1]))
-        decide = lambda t: apres_recette(t, cites, a[3])
+        cites, partis = tri(messages(a[2], a[1]))
+        # un ticket retiré du groupe reste « En cours », et reprend sa place de chantier
+        decide = lambda t: apres_recette(t, cites, a[3]) + [(x['number'], {'moins': [FINI]}) for x in t if x['number'] in partis and FINI in noms(x)]
     elif a[:1] == ['prod'] and len(a) == 4:
         v = lire_titre(a[1])
         if not v:

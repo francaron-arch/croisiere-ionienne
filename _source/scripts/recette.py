@@ -62,14 +62,16 @@ def prochain_pas(moi, tete, contient_moi, publie, prise, libre_depuis, rouge=Fal
     Tests au rouge : seul le fil qui répare relance, les autres repartiraient avec le même défaut."""
     if publie: return 'publiee'
     if not contient_moi: return 'retire'
-    if prise or rouge and not repare: return 'attendre'
+    if prise: return 'attendre'
+    if rouge and not repare: return 'bloque' if libre_depuis >= PATIENCE else 'attendre'  # le réparateur a disparu : le dire, ne pas attendre sans fin
     return 'partir' if tete == moi or libre_depuis >= RELAIS else 'attendre'
 
 
 def version_prise(v, publiee, tete, tests_tete):
-    """Une version désigne un seul contenu, sans quoi un « OK prod » serait ambigu. Seule une version dont les tests ont échoué,
-    donc jamais publiée, peut resservir."""
-    return v == publiee or v == tete and tests_tete != 'rouge'
+    """Une version désigne un seul contenu, sans quoi un « OK prod » serait ambigu : elle monte à chaque recette. Seule une version dont
+    les tests ont échoué, donc jamais publiée, peut resservir ; la mise en production refuse un commit qui n'a pas été mis en recette."""
+    n = lambda x: tuple(int(i) for i in x.split('.'))
+    return bool(publiee) and n(v) <= n(publiee) or n(v) < n(tete) or v == tete and tests_tete != 'rouge'
 
 
 def attente_courte(minutes):
@@ -79,6 +81,9 @@ def attente_courte(minutes):
 
 
 RELAIS = 10  # minutes avant de reprendre la place d'un fil disparu
+PATIENCE = 60  # minutes laissées au fil qui répare des tests au rouge
+# ce que reçoit le téléphone (build_repo.py) : le changer change de version
+PUBLIES = ('index.html', 'sw.js', 'fb.js', 'config.js', 'icons', 'photos', 'vendor', 'firestore.rules')
 GROUPE = 'attente'  # branche : le prochain groupe, jamais publié directement
 
 
@@ -138,22 +143,26 @@ def version_de(commit, cwd=R):
 def controle_version(sha, dest, runs):
     """Refuse une version déjà donnée à une autre recette, si l'appli change."""
     tete, publiee = lire('git', 'rev-parse', 'origin/recette'), derniere_publiee(dest)
-    if sha == tete or not subprocess.run(['git', 'diff', '--quiet', tete, sha, '--', 'index.html'], cwd=R).returncode:
+    if sha == tete or not subprocess.run(['git', 'diff', '--quiet', tete, sha, '--', *PUBLIES], cwd=R).returncode:
         return
+    if runs is None:
+        stop('GitHub ne répond pas, impossible de savoir si la version est libre : relancer.')
     v = version_de(sha)
-    if version_prise(v, publiee and version_de(publiee), version_de(tete), etat_ci(runs or [])):
-        stop(f'la version {v} est déjà prise par une recette partie avant : prendre la suivante, reconstruire, puis relancer.')
+    if version_prise(v, publiee and version_de(publiee), version_de(tete), etat_ci(runs)):
+        stop(f'la version {v} est déjà prise ou dépassée par une recette partie avant : prendre la suivante, reconstruire, puis relancer.')
 
 
 def attendre_son_tour(sha, dest, repare=False):
     """Commit à lancer (le mien, ou la tête du groupe si son fil a disparu) ; None si le groupe est publié sans moi."""
-    libre, dit = None, ''
+    libre, dit, muets = None, '', 0
     for _ in range(ATTENTE * 3 * 2):  # deux recettes d'affilée et de la marge, par tours de 30 s
         tete = groupe()
         en_test = lire('git', 'rev-parse', 'origin/recette')
         publiee = derniere_publiee(dest)
         runs = controles_ci(en_test)
-        prise = runs is None or occupee(en_test, publiee, runs, datetime.datetime.now(datetime.timezone.utc))
+        muets = 0 if runs != [] or en_test == publiee else muets + 1
+        # vingt minutes sans que GitHub crée les tests : ils ne viendront pas
+        prise = runs is None or muets < 40 and occupee(en_test, publiee, runs, datetime.datetime.now(datetime.timezone.utc))
         libre = None if prise else libre or time.time()
         pas = prochain_pas(sha, tete, bool(tete) and contient(tete, sha) or contient(en_test, sha),
                            bool(publiee) and contient(publiee, sha), prise, (time.time() - (libre or time.time())) / 60, en_test != publiee and etat_ci(runs or []) == 'rouge', repare)
@@ -161,10 +170,14 @@ def attendre_son_tour(sha, dest, repare=False):
             return None
         if pas == 'retire':
             stop('ce code a été retiré du groupe : voir avec le fil qui l\'a retiré.')
+        if pas == 'bloque':
+            stop(f'tests au rouge depuis {PATIENCE} minutes et personne ne répare. Ce fil prend la suite : corriger (ou retirer le ticket fautif), puis relancer avec --repare.')
         if pas == 'partir':
+            if tete and not contient(tete, en_test):
+                stop("une autre recette est partie sans ce groupe : « git merge origin/recette », prendre la version suivante, puis relancer.")
             controle_version(tete or en_test, dest, runs)
             return tete or en_test
-        etat = 'une recette est en test' if prise else 'tests au rouge, le fil qui a lancé répare' if etat_ci(runs) == 'rouge' and en_test != publiee else 'le groupe est complété par un autre fil, qui va le lancer'
+        etat = 'une recette est en test' if prise else 'tests au rouge, le fil qui a lancé répare puis relance avec --repare' if etat_ci(runs) == 'rouge' and en_test != publiee else 'le groupe est complété par un autre fil, qui va le lancer'
         if etat != dit:
             print(f'En attente : {etat}.', flush=True)
             dit = etat
@@ -179,6 +192,14 @@ def depassee(sha, cwd=R):
     return lire('git', 'rev-parse', 'origin/recette', cwd=cwd) != sha
 
 
+def envoyer(sha, branche, neuf=False, cwd=R):
+    """Vrai si l'envoi a eu lieu. « neuf » : une branche déjà à ce commit veut dire qu'un autre fil vient de le lancer."""
+    r = subprocess.run(['git', 'push', '--porcelain', 'origin', f'{sha}:refs/heads/{branche}'], cwd=cwd, capture_output=True, text=True)
+    if r.returncode:
+        print(r.stderr.strip()[-300:], flush=True)
+    return not r.returncode and not (neuf and re.search(r'^=\t', r.stdout, re.M))
+
+
 def propre(dossier, quoi):
     if lire('git', 'status', '--porcelain', cwd=dossier):
         stop(f'{quoi} a des changements non enregistrés.')
@@ -191,6 +212,7 @@ def main():
     p.add_argument('--architecte', help='gros ticket : « OK : … », le code suit le plan accepté')
     p.add_argument('--recette', default=os.path.join(R, '..', 'croisiere-ionienne-recette'))
     p.add_argument('--hors-ticket', action='store_true', help="aucun commit ne cite de ticket, et c'est voulu")
+    p.add_argument('--petit', action='store_true', help="dans un groupe qui a déjà une nouvelle version X.Y : ce que j'apporte n'est qu'un correctif")
     p.add_argument('--repare', action='store_true', help='ce commit corrige une recette dont les tests ont échoué')
     a = p.parse_args()
     for nom in ('testeur', 'securite'):
@@ -208,7 +230,8 @@ def main():
     deja = groupe()
     if deja and not contient(sha, deja):
         stop("d'autres tickets finis attendent la prochaine recette. Les rejoindre : « git merge origin/attente », garder une seule version "
-             '(la plus haute) et une seule entrée au journal, reconstruire, rejouer les tests touchés, relancer.')
+             '(la plus haute) et une seule entrée au journal, reconstruire, rejouer les tests touchés, relancer. Un conflit dans le '
+             'code (autre que version, journal et fichiers générés) se fait relire par testeur et securite avant.')
     base = lire('git', 'merge-base', 'origin/main', sha)
     if base == sha:  # déjà dans main : on compare au commit précédent, pas à lui-même
         base = sha + '~1'
@@ -216,26 +239,43 @@ def main():
     # gros ticket, et ce qui serait entré dans main sans recette est vu quand même
     relu = deja or 'origin/recette'
     pourquoi = gros_ticket(version_de(relu), version_de(sha), lire('git', 'diff', '--name-only', '--no-renames', relu, sha).split('\n'))
+    # le groupe porte déjà la nouvelle version : le numéro ne dit plus si CE ticket est gros, le fil doit le dire
+    publiee = derniere_publiee(dest)
+    if not pourquoi and deja and deja != sha and not a.petit and gros_ticket(version_de(publiee or 'origin/recette'), version_de(sha), []):
+        pourquoi = 'groupe avec une nouvelle version ; un simple correctif se déclare avec --petit'
     if (pourquoi or a.architecte) and not avis_ok(a.architecte):
         stop(f'avis architecte absent ou non favorable ({pourquoi or "avis donné"}) : voir « Les deux échanges », compétence chantier.')
     # le kanban avance d'après ces numéros (#180). Comparé à la dernière recette PUBLIÉE : la branche « recette », elle,
     # avance avant les tests, et relancer après un échec oublierait les tickets du premier essai
     avant = derniere_publiee(dest) or lire('git', 'rev-parse', 'origin/recette')
-    if not a.hors_ticket and not flux.tickets_cites(flux.messages(sha, avant)):
+    miens = flux.tickets_cites(flux.messages(sha, avant))
+    if not a.hors_ticket and not miens:
         stop('aucun ticket cité depuis la dernière recette : écrire « (#12) » dans un message de commit, ou --hors-ticket.')
     run(sys.executable, '_source/scripts/check_docs.py')
     run(sys.executable, '_source/scripts/controles.py', '--base', base)
     run('node', '--test', '_source/tests/unit.js')
     controle_version(sha, dest, controles_ci(lire('git', 'rev-parse', 'origin/recette')))
-    run('git', 'push', 'origin', f'{sha}:refs/heads/{GROUPE}')  # refusé si un autre ticket vient d'entrer : relancer le dira
+    if not envoyer(sha, GROUPE):
+        stop("un autre ticket vient d'entrer dans le groupe : « git merge origin/attente », reconstruire, puis relancer.")
     # codé et relu : sa place de chantier est rendue, le robot peut lancer le ticket suivant
     subprocess.run([sys.executable, '_source/scripts/flux.py', 'fini', avant, sha], cwd=R)
-    sha = attendre_son_tour(sha, dest, a.repare)
-    if not sha:
-        print(f'Publiée avec le groupe : {version_de(derniere_publiee(dest))}. Tickets déplacés par le fil qui a lancé.')
-        return
+    moi = sha
+    for _ in range(5):
+        sha = attendre_son_tour(moi, dest, a.repare)
+        if not sha:
+            en_ligne = derniere_publiee(dest)
+            sortis = miens & flux.tri(flux.messages(en_ligne, avant))[1]
+            if sortis:
+                stop(f"{', '.join(f'#{n}' for n in sorted(sortis))} retiré du groupe par le fil qui a réparé : remettre son code (annuler l'annulation), corriger, prendre la version suivante, puis relancer.")
+            print(f'Publiée avec le groupe : {version_de(en_ligne)}. Tickets déplacés par le fil qui a lancé.')
+            return
+        deja_la = lire('git', 'rev-parse', 'origin/recette') == sha  # fil disparu pendant les tests : rien à renvoyer, on publie
+        if envoyer(sha, 'recette', neuf=not deja_la):
+            break
+        print('Un autre fil est parti au même moment : retour à l\'attente.', flush=True)
+    else:
+        stop('envoi refusé cinq fois sur la branche « recette » : regarder pourquoi sur GitHub, puis relancer.')
     avant = derniere_publiee(dest) or lire('git', 'rev-parse', 'origin/recette')
-    run('git', 'push', 'origin', sha + ':refs/heads/recette')
     print(f'Attente des tests GitHub (24 à 28 min en général, {ATTENTE} au plus)…', flush=True)
     debut = time.time()
     for _ in range(ATTENTE * 4):
@@ -253,6 +293,9 @@ def main():
     if depassee(sha):
         stop('une recette plus récente, qui contient celle-ci, est partie pendant les tests : c\'est elle qui sera publiée, avec tes tickets. '
              'Si elle échoue, son fil corrige pour les deux ; si elle est abandonnée : « git merge origin/recette », puis relancer.')
+    if derniere_publiee(dest) == sha:  # deux relais en même temps : une seule publication
+        print('Déjà publiée par un autre fil du groupe.')
+        return
     propre(dest, 'le dépôt de recette')
     run('git', 'pull', '-q', '--ff-only', cwd=dest)
     # construit depuis une copie du commit testé : ce qui a changé ici pendant l'attente n'y entre pas
@@ -270,7 +313,8 @@ def main():
     run('git', 'push', '-q', 'origin', 'HEAD', cwd=dest)
     print(f'Recette {version} publiée. Commit essayé : {sha}')
     # la recette est déjà en ligne : un ticket qui ne bouge pas se signale, il n'annule rien
-    if not a.hors_ticket and subprocess.run([sys.executable, '_source/scripts/flux.py', 'recette', avant, sha, version], cwd=R).returncode:
+    # --hors-ticket ne vaut que pour ce fil : les tickets du groupe, eux, passent en recette
+    if any(flux.tri(flux.messages(sha, avant))) and subprocess.run([sys.executable, '_source/scripts/flux.py', 'recette', avant, sha, version], cwd=R).returncode:
         print('ATTENTION : les tickets ne sont pas passés « En recette », à relancer : '
               f'python3 _source/scripts/flux.py recette {avant} {sha} {version}')
 

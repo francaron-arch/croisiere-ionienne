@@ -1,7 +1,7 @@
 """Garde-fou des envois (.githooks/pre-push), barrière de recette (recette.py et hook) et fabrication des tickets de retour (retours.py).
   python3 _source/tests/agentique-test.py
 """
-import json, os, re, subprocess, sys, unittest, tempfile
+import json, os, re, subprocess, sys, unittest, tempfile, textwrap
 
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(R, '_source/scripts'))
@@ -95,7 +95,7 @@ class Recette(unittest.TestCase):
             deux = envoi(); self.assertTrue(recette.depassee(un, app)); self.assertFalse(recette.depassee(deux, app))
 
     def test_groupe_qui_part(self):
-        """Regroupement (#297) : le dernier arrivé lance pour tous, une seule fois."""
+        """Regroupement (#306) : le dernier arrivé lance pour tous, une seule fois."""
         pas = recette.prochain_pas
         self.assertEqual(pas('a', 'a', True, False, False, 0), 'partir')
         self.assertEqual(pas('a', 'a', True, False, True, 0), 'attendre')      # une recette est en test
@@ -103,7 +103,8 @@ class Recette(unittest.TestCase):
         self.assertEqual(pas('a', 'b', True, False, False, 11), 'partir')      # b a disparu
         self.assertEqual(pas('a', None, True, True, False, 0), 'publiee')
         self.assertEqual(pas('a', 'b', False, False, False, 0), 'retire')
-        self.assertEqual(pas('a', 'a', True, False, False, 60, rouge=True), 'attendre')  # pas deux fois le même défaut
+        self.assertEqual(pas('a', 'a', True, False, False, 50, rouge=True), 'attendre')  # pas deux fois le même défaut
+        self.assertEqual(pas('a', 'b', True, False, False, 60, rouge=True), 'bloque')    # le réparateur a disparu
         self.assertEqual(pas('a', 'a', True, False, False, 0, rouge=True, repare=True), 'partir')
 
     def test_place_de_recette(self):
@@ -119,6 +120,21 @@ class Recette(unittest.TestCase):
         self.assertTrue(recette.version_prise('2.8.0', '2.8.0', '2.9.0', 'attente'))
         self.assertTrue(recette.version_prise('2.9.0', '2.8.0', '2.9.0', 'attente'))  # partie pendant que je finissais
         self.assertFalse(recette.version_prise('2.9.0', '2.8.0', '2.9.0', 'rouge')); self.assertFalse(recette.version_prise('2.9.1', '2.8.0', '2.9.0', 'vert'))
+        self.assertTrue(recette.version_prise('2.7.9', '2.8.0', '2.9.0', 'rouge')); self.assertFalse(recette.version_prise('2.10.0', '2.9.0', '2.9.0', 'vert'))
+        with open(os.path.join(R, '.github/workflows/deploy.yml'), encoding='utf-8') as h: s = h.read()
+        bout = s[s.index('- name: Le commit publié en recette'):]; code = textwrap.dedent(bout[bout.index('run: |\n') + 7:bout.index('      # le script et sa liste')])
+        with tempfile.TemporaryDirectory() as d:  # la vraie étape, sur un faux journal de recette
+            j = os.path.join(d, 'journal'); subprocess.run(['git', 'init', '-q', j], check=True)
+            subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'Recette 2.9.0 (aaaaaaa) : relectures OK'], cwd=j, check=True)
+            for v, sha, passe in (('2.9.0', 'a' * 40, True), ('2.9.0', 'b' * 40, False), ('2.9.1', 'a' * 40, False)):
+                r = subprocess.run(['bash', '-e', '-c', code.replace('/tmp/', d + f'/{v}{sha[0]}')], env={**os.environ, 'VERSION': v, 'SHA': sha, 'JOURNAL': j}, capture_output=True, text=True)
+                self.assertEqual(r.returncode == 0, passe, r.stdout + r.stderr)
+
+    def test_retrait_du_groupe(self):
+        """Un ticket retiré reste « En cours » ; remis plus tard, il revient (messages du plus récent au plus ancien)."""
+        sans = ['Version sans lui\n\nRetrait #2', 'travail (#3)', 'travail (#2)']
+        self.assertEqual(flux.tri(sans), ({3}, {2})); self.assertEqual(flux.tri(['refait (#2)'] + sans), ({2, 3}, set()))
+        self.assertEqual(flux.tri(['Revert "x (#2)"\n\nRetrait #2, #4']), (set(), {2, 4}))
 
     def test_groupe_dans_un_vrai_depot(self):
         """Branche absente, groupe en attente, puis groupe parti : lus dans un dépôt jetable."""
@@ -137,6 +153,7 @@ class Recette(unittest.TestCase):
     def test_fini_rend_la_place(self):
         t = lambda n, e, *l: {'number': n, 'state': 'open', 'title': 'x', 'body': '', 'labels': [{'name': x} for x in (flux.ETAPE[e], *l)]}
         self.assertEqual(flux.apres_fini([t(1, '3'), t(2, '4'), t(3, '3', flux.FINI), t(4, '3', 'Épopée · Méthode et suivi')], {1, 2, 3, 4}), [(1, {'plus': [flux.FINI]})])
+        corrige = {**t(5, '4'), 'body': '**Correction :** bouton'}; self.assertEqual([n for n, _ in flux.apres_fini([corrige], {5})], [5])
         self.assertEqual(flux.apres_recette([t(3, '3', flux.FINI)], {3}, '2.9.0')[0][1]['moins'], [flux.FINI])
 
     def test_gros_ticket(self):

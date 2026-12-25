@@ -59,6 +59,16 @@ jobs:
           [[ "$ACCORD" =~ ^cmsg_[A-Za-z0-9]{20,80}$ ]] || { echo "::error::Donner l'identifiant du message où François accepte cette version."; exit 1; }
           # un accord sert une fois : relancer un ancien passage ne republie pas une ancienne version
           if git for-each-ref --format='%(contents)' 'refs/tags/prod/*' | grep -qF "$ACCORD"; then echo "::error::Cet accord a déjà servi : il en faut un nouveau."; exit 1; fi
+      # une version désigne le commit publié en recette, celui que François a essayé, pas un autre commit de son groupe (#306)
+      - name: Le commit publié en recette sous cette version
+        if: ${{ !inputs.essai && steps.c.outputs.retour != '1' }}
+        env:
+          VERSION: ${{ inputs.version }}
+          JOURNAL: https://github.com/francaron-arch/croisiere-ionienne-recette
+        run: |
+          git clone -q --bare --filter=blob:none "$JOURNAL" /tmp/recette.git
+          git -C /tmp/recette.git log --format=%s > /tmp/recettes.txt
+          grep -qF "Recette $VERSION (${SHA:0:7})" /tmp/recettes.txt || { echo "::error::Ce commit n'est pas celui qui a été publié en recette sous cette version."; exit 1; }
       # le script et sa liste viennent de la version de main qui lance la mise en production, pas du
       # commit publié : un commit ancien ne peut pas s'en passer. Comparaison : la dernière mise en production.
       - name: Contrôles bloquants (sauf retour arrière)
