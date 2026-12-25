@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,volNote,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lignesFeuille,pasRelie})', box);
+  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lignesFeuille,pasRelie})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -679,11 +679,16 @@ test('U120 cleanNotes : une note par personne et par escale, texte borné (#144)
   assert.deepEqual(plain(C.cleanNotes(l)), [{ id: 'paul_kioni', s: 'kioni', by: 'paul', t: 'Arriver tôt', at: 5 }, { id: 'a_b_c', s: 'b_c', by: 'a', t: 'tiret bas', at: 0 }]);
   assert.equal(C.cleanNotes([{ id: 'a_b', s: 'b', by: 'a', t: 'x'.repeat(900) }])[0].t.length, 400);
 });
-test('U121 à faire : vol noté pour moi ou pour tous, votes ouverts, sac (#143)', () => {
-  const polls = [{ votes: {}, closed: false }, { votes: { paul: 0 }, closed: false }, { votes: {}, closed: true }], f = (docs, sac) => C.aFaire({ me: 'paul', docs, polls, sac }).map(x => x.k).join();
-  assert.equal(f([], [0, 15]), 'vol,votes,sac'); assert.equal(f([{ cat: 'vol', who: 'lea' }, { cat: 'taxi', who: '' }], [15, 15]), 'vol,votes');
-  assert.equal(f([{ cat: 'vol', who: 'paul' }], [15, 15]), 'votes'); assert.equal(f([{ cat: 'vol', who: '' }], [3, 15]), 'votes,sac');
-  assert.match(C.aFaire({ me: 'lea', docs: [], polls, sac: [1, 1] })[1].t, /2 votes t'attendent/);
+test('U121 à faire : votes ouverts et sac, plus aucune ligne sur les vols (#143, #280)', () => {
+  const polls = [{ votes: {}, closed: false }, { votes: { paul: 0 }, closed: false }, { votes: {}, closed: true }], f = (sac, docs) => C.aFaire({ me: 'paul', docs, polls, sac }).map(x => x.k).join();
+  assert.equal(f([0, 15], []), 'votes,sac'); assert.equal(f([15, 15], [{ cat: 'vol', who: 'lea' }]), 'votes');
+  assert.equal(C.aFaire({ me: 'paul', polls: [], sac: [15, 15] }).length, 0);
+  assert.equal(C.aFaire({ me: 'lea', polls, sac: [1, 1] })[0].t, '🗳 2 votes'); assert.equal(C.aFaire({ me: 'paul', polls, sac: [3, 15] })[1].t, '🎒 Sac 3/15');
+});
+test('U280 invitation de l\'accueil : quiz tant qu\'il compte, sinon idée ; rien après le départ ou avant réception (#280)', () => {
+  const f = o => C.accInvite({ ouvert: true, recu: true, compte: true, reste: 12, ...o });
+  assert.equal(f({}), 'quiz'); assert.equal(f({ reste: 0 }), 'idee'); assert.equal(f({ compte: false }), 'idee');
+  assert.equal(f({ recu: false }), null); assert.equal(f({ ouvert: false }), null);
 });
 test('U122 nouveautés : ajouts des autres jamais vus, même avec une vieille date (#143)', () => {
   const tout = { ideas: [{ id: 'a', by: 'lea', t: 'A', at: 1 }, { id: 'b', by: 'paul', t: 'B', at: 9 }], polls: [{ id: 'a', by: 'lea', q: 'Q ?', at: 5 }] };
@@ -865,4 +870,9 @@ test('U1110 plan du bateau : l’image garde la coque entière, plus haute que l
   let i = 2; while (b[i + 1] < 0xC0 || b[i + 1] > 0xC2) i += 2 + b.readUInt16BE(i + 2); // jusqu'à l'en-tête des dimensions
   const h = b.readUInt16BE(i + 5), l = b.readUInt16BE(i + 7);
   assert.ok(h > 1.4 * l, l + ' × ' + h);
+});
+test('U194 météo ajoutée à la main : le jour noté le plus proche est proposé, le précédent à égalité', () => {
+  const wx = { dim: {}, mar: {}, s28: {} };
+  assert.equal(C.wxProche(wx, 'lun'), 'dim'); assert.equal(C.wxProche(wx, 'mer'), 'mar'); assert.equal(C.wxProche(wx, 'ven'), 's28'); assert.equal(C.wxProche(wx, 'sam'), 'dim');
+  assert.equal(C.wxProche(wx, 'dim'), 'mar'); assert.equal(C.wxProche({}, 'lun'), '');
 });

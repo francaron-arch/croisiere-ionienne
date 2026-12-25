@@ -75,11 +75,13 @@ const DOC_STR=["cat","who","t","when","ref","tel","url","note"];
 /* notes d'une escale (#144) : un document par personne et par escale. L'identifiant doit être exactement
    <équipier>_<escale>, sinon quelqu'un pourrait avoir deux notes, ou signer pour un autre par erreur. */
 function cleanNotes(l){return okDocs(l).filter(n=>okId(n.by)&&okId(n.s)&&n.id===n.by+"_"+n.s).map(n=>({id:n.id,s:n.s,by:n.by,t:txtOf(n.t).trim().slice(0,400),at:numOf(n.at)})).filter(n=>n.t)}
-/* ---------- accueil : ce qu'il reste à faire, ce qui est nouveau (#143) ----------
-   Un vol est noté s'il est pour moi ou pour tout le monde. sac : [cochés, total]. */
-const volNote=(docs,id)=>docs.some(d=>d.cat==="vol"&&(!d.who||d.who===id));
-function aFaire({me,docs,polls,sac}){const n=polls.filter(p=>!p.closed&&p.votes[me]==null).length;
-  return[!volNote(docs,me)&&{k:"vol",t:"✈️ Noter ton vol"},n&&{k:"votes",t:"🗳 "+n+(n>1?" votes t'attendent":" vote t'attend")},sac[0]<sac[1]&&{k:"sac",t:"🎒 Mon sac : "+sac[0]+" sur "+sac[1]}].filter(Boolean)}
+/* ---------- accueil : l'invitation, ce qu'il reste à faire, ce qui est nouveau (#143, #280) ----------
+   Les vols ne sont plus sur l'accueil (#280) : ils se notent dans Résas & infos. sac : [cochés, total]. */
+function aFaire({me,polls,sac}){const n=polls.filter(p=>!p.closed&&p.votes[me]==null).length;
+  return[n&&{k:"votes",t:"🗳 "+n+(n>1?" votes":" vote")},sac[0]<sac[1]&&{k:"sac",t:"🎒 Sac "+sac[0]+"/"+sac[1]}].filter(Boolean)}
+/* Le grand cadre de l'accueil : le quiz tant que des réponses peuvent compter, sinon proposer une idée.
+   Rien après le départ, ni tant que le quiz n'est pas reçu : on inviterait à tort à jouer. */
+function accInvite({ouvert,recu,compte,reste}){return!ouvert||!recu?null:compte&&reste>0?"quiz":"idee"}
 const vuIds=tout=>Object.keys(tout).flatMap(c=>tout[c].map(x=>c+":"+x.id));
 /* ajouts des autres jamais vus sur ce téléphone, les plus récents d'abord */
 function nouveautes(tout,vus,me){const V=new Set(vus);
@@ -287,6 +289,8 @@ function wxSummary(h,date){const t=(h&&h.time)||[];let x=0,y=0,v=0,code=0,max=-9
 function wxDate(day,v){const n=Object.keys(v.jours).find(k=>v.jours[k]===day);return v.annee+"-"+String(v.mois+1).padStart(2,"0")+"-"+String(n).padStart(2,"0")}
 function wxNuit(days,day){const d=days[day==="s28"?"ven":day];return d&&d.night||""}
 function wxFinie(date,ici){return ici>=date+"T20"}
+/* Le jour noté le plus proche d'un jour sans météo (à égalité, le précédent) : sa météo est proposée à la saisie. */
+function wxProche(wx,day){const i=CDAYS.indexOf(day);return CDAYS.filter(d=>d!==day&&wx[d]).sort((a,b)=>Math.abs(CDAYS.indexOf(a)-i)-Math.abs(CDAYS.indexOf(b)-i)||CDAYS.indexOf(a)-CDAYS.indexOf(b))[0]||""}
 /* La prévision garde environ 92 jours de passé ; au-delà, seule l'archive répond. */
 function wxArchive(date,now){return now-Date.parse(date+"T12:00:00Z")>90*864e5}
 function wxCiel(c){return c<=1?"soleil":c<=2?"éclaircies":c===3?"nuageux":c<=48?"brume":c<=67?"pluie":c<=77?"neige":c<=82?"averses":"orage"}

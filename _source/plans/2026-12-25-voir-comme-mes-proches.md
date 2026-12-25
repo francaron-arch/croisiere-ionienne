@@ -21,4 +21,7 @@ U231, E231, F8 (faux Firebase), règles sur émulateur (B4).
 Remettre la version précédente : rien n'est enregistré de nouveau.
 
 ## Bilan
-À compléter après la mise en production.
+Mise en production le 25/12/2026, avec la 2.6.5.
+- Ce qui nous a échappé : rien de signalé en recette. La relecture a trouvé, avant la recette, une saisie perdue si l'on écrivait pendant la préparation et un bandeau qui couvrait l'écran.
+- Pourquoi : ces deux cas ne figuraient pas dans « Ce qui pourrait casser ».
+- Reste à voir : « retour » essayé sur ordinateur seulement, pas sur un vrai téléphone.

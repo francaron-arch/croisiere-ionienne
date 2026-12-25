@@ -28,7 +28,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
    ne compte pas. Météo et Résas s'affichent aussi sans qu'on les demande (première rubrique de leur groupe,
    ou de la période) : il faut les avoir choisies, ou avoir touché quelque chose dans les résas. */
 addEventListener("click",e=>{const t=e.target&&e.target.closest?e.target:null;if(!t)return;
-  const lien=t.closest("a[href]"),resas=t.closest('[data-ct="docs"],[data-vu="docs"],[data-todo^="vol"]')||(CT==="docs"&&t.closest("#crB"));
+  const lien=t.closest("a[href]"),resas=t.closest('[data-ct="docs"],[data-vu="docs"]')||(CT==="docs"&&t.closest("#crB"));
   if(t.closest('[data-meteo],#itabs [data-t="meteo"]'))usage("meteo");
   if(t.closest("[data-newsok]"))usage("annonce");
   if(lien&&/(^|\.)(navily|windy|meteoconsult)\.(com|fr)$/.test(lien.hostname))usage("lien");

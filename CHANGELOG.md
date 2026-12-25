@@ -2,11 +2,17 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.6.4
+Dans la vraie appli : 2.7.0
 
-## 2.8.2 · 25/12
+## 2.8.3 · 25/12
 - Infos › Le bateau : le plan montre le catamaran en entier, des deux pointes à l'arrière.
 - Toutes les photos de l'annonce du bateau y sont : 18, puis le plan.
+
+## 2.8.2 · 25/12
+- Carnet de bord : « Ajouter la météo » propose déjà des valeurs (celles du jour, sinon d'un jour proche), il n'y a plus qu'à ajuster.
+
+## 2.8.1 · 25/12
+- Accueil plus léger : une seule rangée de petites pastilles (quiz d'abord, votes, sac, nouveautés), et les messages du skipper en haut. Les vols n'y sont plus : ils se notent toujours dans Espace équipage, Résas & infos.
 
 ## 2.8.0 · 25/12
 - Carnet de bord : chaque journée qui a un souvenir garde sa météo (vent, temps, température). Le skipper peut la corriger ou la noter lui-même.
