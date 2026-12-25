@@ -15,6 +15,20 @@ paths:
   - **CFP** (vrai COSMIC, ISO/IEC 19761) : par processus fonctionnel, 1 point par entrée, sortie, lecture ou écriture d'un groupe de données. Pour une évolution, les mouvements ajoutés, modifiés ou supprimés. Rien de fonctionnel : « — ».
   - **PT** (mesure maison, pas une norme) : 1 point par élément créé ou modifié : composant ou module ; règle de sécurité ou droit ; étape de chaîne ou tâche automatique ; service externe branché ; reprise ou compatibilité de données ; scénario de test automatique ; document de référence. La mise à jour de routine de la doc, du journal et du catalogue ne compte pas ; un service et l'étape qui ne sert qu'à l'appeler comptent une fois. Après tout changement de ticket, régénérer la page kanban privée (marche à suivre dans le dossier partagé du projet, `kanban/README.md`). Vérifier qu'un dépôt est privé avant d'y écrire. Ici (dépôt public), ne citer d'un ticket que son numéro.
 
+## Le flux automatique (#180, 25/12)
+
+Demandé par François : « que la colonne À faire se remplisse et se trie toute seule », déclenché par du code dans GitHub.
+
+- **Citer le ticket** entre parenthèses dans chaque message de commit : « Retour Android (#58) », « (#58, #97) ». C'est ce qui le fait avancer. Un lot cité emmène tout le ticket : ne citer ainsi que le dernier.
+- **Ce qui bouge seul** (`flux.py`) : premier envoi d'une branche `claude/…`, « À faire » devient « En cours » ; recette publiée, « En recette » avec la version ; mise en production, « en cours », puis fermé ou « échouée » ; retour arrière, les tickets qui ne sont plus en ligne rouvrent. Un ticket de méthode ne bouge pas. Le fil vérifie, il ne refait pas.
+- **Ticket suivant** (`flux/flux.py` du dépôt privé) : dans l'ordre des sprints (flèches de François), puis de la valeur, un bloquant avant ce qu'il bloque. Il part seul s'il est « Prêt », de 60 minutes au plus, qu'il n'attend rien ni personne et qu'il ne touche à rien de sensible ; s'il vient d'un retour de l'appli, il lui faut l'accord de François. Un seul à la fois, trois par jour, jamais au-delà de 15 en recette. Les autres se lancent à la main.
+- **Lignes lues par le script**, une fois chacune, en début de ligne, avec ces mots exacts ; au moindre doute, le ticket attend :
+  - `**Touche :** rien`, ou données, droits, navigation (obligatoire) ; `**Conseil :**` et `**Questions ouvertes :**` viennent de la fiche de besoin (compétence `chantier`) ;
+  - `**Temps de Claude :** estimé 20 min (détail)` ; `**Dépend de :** #n, #m` ; `**Attendu de toi :** rien` ou la ligne absente quand François n'a rien à faire : tout autre texte fait attendre ;
+  - `**Accord :** oui, le 25/12` : François l'a dit dans le chat pour ce ticket. Jamais écrite sans son message ;
+  - `**Lancé :**`, écrite par le script seul ; `**Échec :** 2026-12-25 raison`, écrite par le fil lancé qui n'aboutit pas, en remettant le ticket « 1 bis · En affinage ». Deux échecs récents arrêtent le flux.
+- **« Pause »** : dès que François l'écrit, le fil ou le coordinateur met `marche` à `false` dans `flux/reglages.json` (branche `main` du dépôt privé) et le lui confirme. Plus rien ne démarre ; la page reste à jour.
+
 ## Prêt, création, valeur
 
 **Prêt (24/12, demandé par François) :** un ticket ne sort pas de l'affinage (ni « Idée affinée », ni « À faire ») sans ses points (COSMIC et PT), sa valeur, son temps (`**Temps de Claude :** estimé N min (détail)`) et ses tokens (`**Tokens :** estimé N M`). Ses dépendances sont écrites (`**Dépend de :** #n, #m`, ou pas de ligne s'il n'y en a pas, jamais inventées) : le kanban met un drapeau rouge quand un bloquant vient après. Sans estimation possible : écrire la question qui manque et le laisser « En affinage ».
