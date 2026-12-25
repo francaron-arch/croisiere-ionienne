@@ -178,7 +178,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ### Photos en grand (✅ v2.4.0, #110)
 
-- Toucher une photo du bateau, le plan, ou la grande photo d'une fiche ou d'une idée l'ouvre en plein écran, entière, avec son crédit ; les photos du bateau se feuillettent (‹ ›). On pince pour zoomer. ✅ v2.8.1 (#111) : le plan montre le bateau entier, de la pointe avant à l'arrière.
+- Toucher une photo du bateau, le plan, ou la grande photo d'une fiche ou d'une idée l'ouvre en plein écran, entière, avec son crédit ; les photos du bateau se feuillettent (‹ ›). On pince pour zoomer. ✅ v2.8.2 (#111) : le plan montre le bateau entier, de la pointe avant à l'arrière. ✅ v2.8.2 (#300) : les 18 photos de l'annonce, puis le plan.
 - ✕, Échap ou « retour » la ferment, et elle seule. Les vignettes du programme, de l'accueil et des listes gardent leur geste ; le lien d'un crédit reste un lien.
 - Sans réseau, une photo jamais chargée le dit.
 

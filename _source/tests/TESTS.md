@@ -113,7 +113,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U191 | Météo calculée de 9 h à 19 h : vent moyen, direction, temps le plus marqué, température maximale ; une heure vide : rien | unit |
 | U192 | Météo d'une journée passée : archive au-delà de 90 jours seulement ; le ciel en un mot | unit |
 | U193 | Météo : date du jour, mouillage de la nuit (samedi du retour : celui du vendredi), journée finie à 20 h | unit |
-| U111 | Plan du bateau : image entière, plus haute que large | unit |
+| U1110 | Plan du bateau : image entière, plus haute que large | unit |
 | U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
 | U54 | Lien collé : clé avec tiret gardée entière, code skipper à part | unit |
 | U55 | Classement du quiz : points additionnés, égalités, hors équipage ignorés (remplace le compteur de badges) | unit |
@@ -457,4 +457,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | outillage (v2.6.4) | Flux tiré (#294, #287) : recette dépassée par une plus récente (`agentique-test.py`, 1 cas ajouté) ; min et max du robot essayés dans le dépôt privé. |
 | 25/12/2026 | v2.7.0 | « Voir comme mes proches » (#31) : U231, E231, F8, F10, règles sur émulateur ; toute la suite e2e sur la base 2.6.4, puis unitaires et parcours touchés après reprise de la 2.6.5. |
 | 25/12/2026 | v2.8.0 | Météo du jour dans le carnet (#35) : U190 à U193, E190 à E193, F11 ; U39 et R1 suivent la météo d'essai ; toute la suite. |
-| 25/12/2026 | v2.8.1 | Plan du bateau entier (#111) : U111 (échoue avec l'ancienne image) ; E130. |
+| 25/12/2026 | v2.8.2 | Plan du bateau entier (#111) : U1110 (échoue avec l'ancienne image) ; les 18 photos de l'annonce (#300) : E130. |

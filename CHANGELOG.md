@@ -4,8 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.6.4
 
-## 2.8.1 · 25/12
+## 2.8.2 · 25/12
 - Infos › Le bateau : le plan montre le catamaran en entier, des deux pointes à l'arrière.
+- Toutes les photos de l'annonce du bateau y sont : 18, puis le plan.
 
 ## 2.8.0 · 25/12
 - Carnet de bord : chaque journée qui a un souvenir garde sa météo (vent, temps, température). Le skipper peut la corriger ou la noter lui-même.
