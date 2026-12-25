@@ -104,6 +104,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U132 | Mesure d'usage : compté seulement si l'on est sûr de ne pas être le skipper ; hors ligne, ce qu'on savait | unit |
 | U133 | Mesure d'usage : les vingt gestes sont les mêmes dans les règles, le robot et l'appli | unit |
 | U134 | Mesure d'usage : semaines closes après dix jours, sans trou, rattrapées, jamais refaites | unit |
+| U135 | Ma place : joueurs, écart au podium à portée seulement, tout joué, seul, après le départ | unit |
 | U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
 | U54 | Lien collé : clé avec tiret gardée entière, code skipper à part | unit |
 | U55 | Classement du quiz : points additionnés, égalités, hors équipage ignorés (remplace le compteur de badges) | unit |
@@ -234,7 +235,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | I12 | Alphabet radio : trois mots de même initiale | auto |
 | R4 | Recette : voyage d'essai non déclaré, message clair même après la connexion Google | auto |
 | E25 | Carnet : photo HEIF lue, fichier illisible signalé et envoi bloqué, visible et ouvert en grand par un équipier | auto |
-| E60 | « Un souci ? » : message et erreur partent sans clé ; absent pour le visiteur | auto |
+| E60 | Remarque sur l'appli : message et erreur partent sans clé ; absent pour le visiteur | auto |
 | E61 | « Retour » d’Android ferme la fenêtre du dessus, pas l’appli (#58) | auto |
 | E62 | Fermer un formulaire rempli demande confirmation ; vide, non (#158) | auto |
 | E63 | Carnet : la photo choisie reste quand une donnée arrive pendant le choix (#97) | auto |
@@ -283,6 +284,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E131 | Idée : un seul type, genre pour une simple idée, dessin selon le type, idée retenue signalée (#119) | auto |
 | E132 | Feuille de route : équipage seulement, sans privé, deux pages au plus, clé hors de l'adresse (#90) | auto |
 | E133 | Affichage : Sombre et Clair forcés et gardés, Auto suit le téléphone, visiteur en Auto (#50) | auto |
+| E134 | Quiz : ma place, les joueurs, le podium à portée, ce qu'il reste à gagner, hors ligne et après le départ (#178) | auto |
+| E150 | Bouton de remarque entier en 375×667, 390×844 et 412×915, crédit qui ne recouvre rien ; fenêtre sans clavier d'office, « Plutôt dans Idées » (texte gardé, « retour »), même nom dans Équipage, hors ligne (#177) | auto |
 | I14 | Impression réelle ou PDF depuis un téléphone (adresse comprise), pincement puis fermeture, « retour » Android | main |
 | E68 | Réseau qui ne répond plus : l'appli gardée s'ouvre en quelques secondes (#137) | auto |
 
@@ -421,3 +424,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | v2.4.1 | Quiz « Arriver au port » : trois textes corrigés par le skipper ; U64, séries Q ; toute la suite sur GitHub. |
 | 25/12/2026 | v2.5.0 | Mesure d'usage (#179) : U130 à U134, E110 à E114, F9, B7, B6 étendu ; toute la suite. |
 | 25/12/2026 | v2.6.0 | Affichage Auto, Clair ou Sombre (#50) : E133 ; toute la suite. |
+| 25/12/2026 | v2.6.1 | Ma place au quiz (#178) : U135, E134 ; E47, Q1 et Q8 suivent le nouveau texte ; toute la suite. |
+| 25/12/2026 | v2.6.2 | Bouton de remarque et fenêtre (#177) : E150 ; E60, E61, E87, E107 ; toute la suite. |

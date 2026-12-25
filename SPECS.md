@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **25/12/2026** · équipage : **v2.6.0** · recette : **v2.6.0**
+État au **25/12/2026** · équipage : **v2.6.2** · recette : **v2.6.2**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -20,9 +20,11 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
   - Un iPhone qui ouvre par Safari puis par l'icône compte deux fois ; un skipper pas encore connecté sur un téléphone neuf compte comme un équipier.
 - Les retours enregistrés par l'appli sont relevés toutes les deux heures dans un dépôt privé et deviennent des tickets « Idée » (10 au plus par passage, sans doublon).
 
-## « Un souci ? Une idée ? » (v2.1, ✅)
+## « Une remarque sur l'appli ? » (v2.1, ✅ ; 25/12, v2.6.2 ✅)
 
-- Bouton en bas de l'accueil et dans l'onglet Équipage, pour l'équipage et le skipper. Le visiteur ne le voit pas.
+- Bouton au pied de l'accueil et dans l'onglet Équipage, sous le même nom, pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien ; quand « à faire » compte 3 lignes ou plus, le texte d'accueil (et le titre sur petit écran) s'efface pour remonter le bouton. Avec 5 lignes, ou 4 lignes sous une annonce, il peut rester à atteindre en défilant sur un petit téléphone.
+- La fenêtre propose « Plutôt dans Idées » pour une plage ou un resto (le texte commencé est gardé ; depuis l'accueil, « retour » y ramène), puis deux choix : « Ça ne marche pas » ou « Il manque, ou je ne trouve pas ». Le clavier ne s'ouvre pas seul.
+- Elle dit que les messages et les erreurs partent avec le prénom, que l'équipage peut techniquement les lire et qu'ils deviennent des tickets privés sans le prénom.
 - Le message (1 000 caractères au plus) est enregistré avec la version, l'écran et l'identifiant de la personne. Hors ligne, il part au retour du réseau.
 - Les erreurs de l'appli sont envoyées sans rien demander : pas les coupures de réseau, chacune une fois, 5 par jour et par appareil au plus.
 - Ni clé de lien ni code skipper ne partent. L'équipage qui a l'invitation peut techniquement lire ces messages dans la base. L'appli ne les affiche nulle part.
@@ -31,7 +33,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ## Sommaire
 
 1. [Chaîne de travail et retours](#chaîne-de-travail-et-retours-24122026--pas-une-version-de-lappli)
-2. [« Un souci ? Une idée ? »](#-un-souci--une-idée---v21-)
+2. [« Une remarque sur l'appli ? »](#-une-remarque-sur-lappli---v21---2512-v262-)
 3. [Qui a droit à quoi](#qui-a-droit-à-quoi)
 4. [Accueil](#accueil)
 5. [Programme et carte](#programme-et-carte)
@@ -437,7 +439,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - **Points** : premier essai seulement. 100 par bonne réponse, plus 50 au maximum selon la rapidité, sur 30 secondes (20 avant la ✅ v2.3.0). Le temps écoulé, on peut encore répondre pour 100 points. Quitter la question ne relance pas le chrono (sauf sur un autre téléphone).
 - **Badge** : une erreur au plus dans la série, sans limite de temps ni d'essais. Les badges déjà gagnés restent.
 - **Podium** : les trois premières places, visibles de tout l'équipage, ex æquo compris. Chacun voit sa propre place et son score, pas ceux des autres. C'est l'écran qui les cache : les réponses sont dans la base, comme les votes.
-- Un bouton prépare le podium à coller dans le groupe. Pas de notification.
+- ✅ v2.6.1 (#178), sous le podium, pour soi seul : « Ta place : 5e sur 7 joueurs, 910 points » (seuls ceux qui ont marqué sont comptés ; seul classé : « Premier à jouer ») ; « Le podium est à N points de toi », seulement sous la 3e place et si les questions jamais jouées, à 150 points chacune, suffisent à y monter ; à égalité, même place ; sans point, comment entrer au classement, et sans prénom, le bouton « Choisir » ; puis ce qu'il reste : questions à points, sinon questions et badges, sinon badges, sinon rien. Aucun point des places suivantes n'est montré. Ces restes n'apparaissent qu'une fois ses réponses reçues. Hors ligne : « place calculée avec les derniers résultats reçus ». Après le départ : la place finale seule (« Seul au classement » s'il n'y a qu'un classé).
+- Un bouton prépare le podium à coller dans le groupe (les trois premières places seulement). Pas de notification.
 - **Questions maudites** : dès trois joueurs, les cinq questions les plus ratées parmi celles que j'ai déjà jouées. Sans points ni badge.
 - Au départ, le classement s'arrête ; on peut encore jouer et gagner des badges. Une réponse donnée hors ligne avant le départ compte même si elle arrive après.
 - Hors ligne : tout est jouable, points et badges partent au retour du réseau. Sans invitation : on joue sans points ni place. Avec une invitation, le prénom est demandé avant la première question, et il faut avoir eu du réseau une fois sur ce téléphone : sinon on verrait les réponses avant l'essai qui compte.
