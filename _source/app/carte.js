@@ -11,7 +11,7 @@ function size(){const r=svg.getBoundingClientRect();return[r.width||1,r.height||
 function ob(){if(desk())return 0;const[,H]=size();return Math.min(H*.7,dock.getBoundingClientRect().height)}
 /* Hauteur de carte vraiment visible au-dessus des cartes : [marge du haut, hauteur utile]. Sur un petit
    écran la marge se réduit, sinon une partie du parcours passerait sous les cartes. */
-function freeH(){const free=size()[1]-ob(),top=free<260?free*.08:50;return[top,Math.max(60,free-top-6)]}
+function freeH(){const free=size()[1]-ob(),top=free<260?free*.08:50;return[top,Math.max(60,free-top-(free<260?14:6))]}
 function fitPts(pts,pad){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(p=>{const q=P(p[0],p[1]);x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])});
   const[W]=size(),[top,Ha]=freeH(),w=x1-x0+2*pad,h=y1-y0+2*pad,s=Math.max(w/(W-20),h/Ha);return{x:(x0+x1)/2-W*s/2,y:(y0+y1)/2-(Ha/2+top)*s,w:W*s}}
 function centerOn(la,lo,w){const[W,H]=size(),q=P(la,lo),k=w/W,Ha=H-ob(),sh=desk()&&$("sheet").classList.contains("on")?Math.min(520,innerWidth)/2:0;return{x:q[0]-(W/2-sh)*k,y:q[1]-(Ha/2+20)*k,w}}
@@ -30,6 +30,12 @@ function zoomAt(f,cx,cy){const v=S.vb,[W]=size(),px=v.x+cx/W*v.w,py=v.y+cy/W*v.w
 $("zIn").onclick=()=>{anim++;S.touched=true;const[W,H]=size();zoomAt(.6,W/2,(H-ob())/2)};
 $("zOut").onclick=()=>{anim++;S.touched=true;const[W,H]=size();zoomAt(1/.6,W/2,(H-ob())/2)};
 $("zFit").onclick=()=>{S.touched=false;goV(curView())};
+/* sur un petit téléphone, 💡 rejoint la colonne de gauche (#253) */
+const petit=matchMedia("(max-width:899px) and (max-height:760px) and (min-height:451px)");
+function rangeIdee(){const b=$("ideaB");if(petit.matches)document.querySelector(".mtr").appendChild(b);else document.querySelector(".mctl").insertBefore(b,$("zFit"))}
+petit.addEventListener("change",rangeIdee);rangeIdee();
+/* place prise par les boutons posés sur la carte : aucun nom ne s'écrit dessous (#253) */
+function sousBoutons(){const o=svg.getBoundingClientRect();return[...document.querySelectorAll(".mtl .scale,.mtl button,.mctl button,#grip")].map(e=>e.getBoundingClientRect()).filter(r=>r.width).map(r=>({x:r.x-o.x,y:r.y-o.y,w:r.width,h:r.height}))}
 svg.addEventListener("wheel",e=>{e.preventDefault();anim++;S.touched=true;const r=svg.getBoundingClientRect();zoomAt(Math.exp(e.deltaY*(e.deltaMode?0.05:0.0015)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
 const ptrs=new Map();let drag=null,moved=0;
 /* Gestes sur la carte : glisser, pincer, toucher. La cible du toucher est notée au pointerdown (drag.t) : après setPointerCapture, e.target devient le SVG et le repère touché serait perdu. Un toucher = moins de 7 px de déplacement. */
@@ -66,7 +72,7 @@ function actMk(o,p,sel,dim){const r=sel?12.5:10,c=OCH,s=r*1.3/24;let g='<g class
   if(o.star)g+='<circle cx="'+(p[0]+r*.85)+'" cy="'+(p[1]-r*.85)+'" r="4.6" style="fill:#ffd23f;stroke:#fff;stroke-width:1.6"/>';
   return g+'</g>'}
 function draw(){
-  if(!S.vb)return;const v=S.vb,[W,H]=size(),k=v.w/W,toS=(la,lo)=>{const q=P(la,lo);return[(q[0]-v.x)/k,(q[1]-v.y)/k]},inV=p=>p[0]>-40&&p[0]<W+40&&p[1]>-40&&p[1]<H+40,ppn=1/k,out=[],boxes=[],lab=[];
+  if(!S.vb)return;const v=S.vb,[W,H]=size(),k=v.w/W,toS=(la,lo)=>{const q=P(la,lo);return[(q[0]-v.x)/k,(q[1]-v.y)/k]},inV=p=>p[0]>-40&&p[0]<W+40&&p[1]>-40&&p[1]<H+40,ppn=1/k,out=[],boxes=[],lab=[],couvert=sousBoutons();
   const nice=[.5,1,2,5,10,20],sn=nice.find(n=>n*ppn>=56)||20;$("scaleT").textContent=String(sn).replace(".",",")+" MN";$("scaleB").style.width=(sn*ppn)+"px";
   document.querySelectorAll("#rtG .seg").forEach(g=>{const s=g.dataset.s;g.style.display=(s[0]==="L"&&!S.long)?"none":"";g.classList.toggle("dim",segDim(s))});
   const big=ppn>34,fsL=big?13.5:12.5;
@@ -82,10 +88,13 @@ function draw(){
     const b={x:o.p[0]-11,y:o.p[1]-11,w:22,h:22};if(!o.sel&&!S.flt&&!val.has(o.o.id)&&boxes.some(q=>hit(q,b)))return;boxes.push(b);pois.push(o)});
   const trails=pois.filter(o=>o.o.path&&(o.sel||(dseq&&!o.dim)||ppn>30));
   trails.forEach(({o,sel})=>{const d=o.path.map((q,i)=>{const t=toS(q[0],q[1]);return(i?"L":"M")+t[0].toFixed(1)+" "+t[1].toFixed(1)}).join("");out.push('<path d="'+d+'" style="fill:none;stroke:var(--halo);stroke-width:'+(sel?7:6)+';stroke-linecap:round;stroke-linejoin:round;opacity:.85"/><path d="'+d+'" style="fill:none;stroke:'+OCH+';stroke-width:'+(sel?3.6:3)+';stroke-dasharray:.1 6.5;stroke-linecap:round;stroke-linejoin:round"/>')});
-  const place=(x,y,t,fs,r,force,wt)=>{const w=tw(t,fs,wt),h=fs+3,c=[[r+4,-h/2],[-r-4-w,-h/2],[-w/2,-r-3-h],[-w/2,r+3],[r*.7,-r*.7-h],[r*.7,r*.7],[-r*.7-w,-r*.7-h],[-r*.7-w,r*.7]];let best=null;
-    for(const[dx,dy]of c){const b={x:x+dx,y:y+dy,w,h};if(b.x<2||b.y<2||b.x+w>W-2||b.y+h>H-2)continue;const n=boxes.filter(q=>hit(q,b)).length;if(!n){best=b;break}if(force&&(!best||n<best.n))best={...b,n}}
+  const place=(x,y,t,fs,r,force,wt)=>{const w=tw(t,fs,wt),h=fs+3,c=[[r+4,-h/2],[-r-4-w,-h/2],[-w/2,-r-3-h],[-w/2,r+3],[r*.7,-r*.7-h],[r*.7,r*.7],[-r*.7-w,-r*.7-h],[-r*.7-w,r*.7],
+    /* un cran plus loin, avant de renoncer */
+    [r+16,-h/2],[-r-16-w,-h/2],[-w/2,-r-15-h],[-w/2,r+15],[r+6,-h-8],[r+6,8],[-r-6-w,-h-8],[-r-6-w,8]];let best=null;
+    /* sans place libre, le nom est omis plutôt qu'écrit sur un autre (#253) ; seul le repère choisi garde le sien */
+    for(const[dx,dy]of c){const b={x:x+dx,y:y+dy,w,h};if(b.x<2||b.y<2||b.x+w>W-2||b.y+h>H-2)continue;const n=boxes.filter(q=>hit(q,b)).length+couvert.filter(q=>hit(q,b)).length;if(!n){best=b;break}if(force&&(!best||n<best.n))best={...b,n}}
     if(best)boxes.push(best);return best};
-  st.sort((a,b)=>(b.sel-a.sel)||(a.dim-b.dim)).forEach(o=>{const t=big?o.s.name.replace(/ \(option longue\)/,""):o.s.short,fs=o.sel?fsL+2:fsL,b=place(o.p[0],o.p[1],t,fs,RR[o.s.type],!o.dim);if(b)lab.push('<text class="lbl" x="'+b.x+'" y="'+(b.y+b.h/2)+'" dominant-baseline="central" font-size="'+fs+'" stroke-width="3.6"'+(o.dim?' opacity=".4"':'')+(o.sel?' style="fill:'+stopCol(o.s)+'"':'')+'>'+esc(t)+'</text>')});
+  st.sort((a,b)=>(b.sel-a.sel)||(a.dim-b.dim)).forEach(o=>{const t=big?o.s.name.replace(/ \(option longue\)/,""):o.s.short,fs=o.sel?fsL+2:fsL,b=place(o.p[0],o.p[1],t,fs,RR[o.s.type],o.sel);if(b)lab.push('<text class="lbl" x="'+b.x+'" y="'+(b.y+b.h/2)+'" dominant-baseline="central" font-size="'+fs+'" stroke-width="3.6"'+(o.dim?' opacity=".4"':'')+(o.sel?' style="fill:'+stopCol(o.s)+'"':'')+'>'+esc(t)+'</text>')});
   if(ppn>11)RK().forEach(kk=>{if((kk[0]==="L"&&!S.long)||segDim(kk))return;const m=mid(ROUTES[kk]),p=toS(m[0],m[1]);if(!inV(p))return;const t=fmt(LEN[kk])+" MN",w=tw(t,11.5)+12,b={x:p[0]-w/2,y:p[1]-10,w,h:20};if(boxes.some(q=>hit(q,b)))return;boxes.push(b);
     lab.push('<g pointer-events="none"><rect x="'+b.x+'" y="'+b.y+'" width="'+w+'" height="20" rx="10" style="fill:var(--bg);stroke:'+segCol(kk)+';stroke-width:2"/><text x="'+p[0]+'" y="'+(p[1]+.5)+'" font-size="11.5" font-weight="800" text-anchor="middle" dominant-baseline="central" stroke-width="0" style="fill:var(--ink)">'+esc(t)+'</text></g>')});
   const amk=pois.map(({o,p,sel,dim})=>{if(!dim&&(sel||dseq||S.top||S.flt||val.has(o.id)||ppn>30)){const t=sel&&big?o.name:o.short,b=place(p[0],p[1],t,11.5,11,sel,700);if(b)lab.push('<text x="'+b.x+'" y="'+(b.y+b.h/2)+'" dominant-baseline="central" font-size="11.5" font-style="italic" font-weight="700" stroke-width="3" style="fill:#8a4a14;fill:light-dark(#8a4a14,#eab06e)">'+esc(t)+'</text>')}return{sel,h:actMk(o,p,sel,dim)}});
@@ -96,6 +105,6 @@ function draw(){
 }
 /* légende */
 const legIc=(t,c)=>{const o={type:t,day:"dim",id:"x",name:""},r=10,f=t==="bain"?"var(--bg)":(t==="base"?NAVY:c),s=t==="bain"?c:"#fff";return'<svg viewBox="0 0 26 26">'+((t==="port"||t==="base")?'<rect x="3" y="3" width="20" height="20" rx="5" style="fill:'+f+';stroke:'+s+';stroke-width:2"/>':'<circle cx="13" cy="13" r="10" style="fill:'+f+';stroke:'+s+';stroke-width:2.4"/>')+'<path class="ico" d="'+IC[TY[t].i]+'" transform="translate(5.5 5.5) scale(.625)" style="fill:none;stroke:'+(t==="bain"?c:"#fff")+';stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"/></svg>'};
-$("legend").innerHTML=[["nuit","Nuit au mouillage (on dort à l'ancre)"],["port","Escale au port : eau, courses, 1 à 3 h"],["bain","Bain ou pause dans la journée"],["base","Ligia, la base (1re et dernière nuit)"]].map(x=>'<div>'+legIc(x[0],"#3b8bd4")+'<span>'+esc(x[1])+'</span></div>').join("")+'<div><svg viewBox="0 0 26 26"><rect x="6" y="6" width="14" height="14" rx="3" transform="rotate(45 13 13)" style="fill:'+OCH+';stroke:#fff;stroke-width:2"/><circle cx="20.5" cy="5.5" r="4" style="fill:#ffd23f;stroke:#fff;stroke-width:1.4"/></svg><span>Rando, visite ou point de vue (★ incontournable)</span></div><div><svg viewBox="0 0 26 26"><path d="M2 13h22" style="stroke:'+OCH+';stroke-width:3.4;stroke-dasharray:.1 6;stroke-linecap:round"/></svg><span>Tracé de rando, indicatif</span></div><div><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" style="fill:var(--bg);stroke:#c5316a;stroke-width:2.4;stroke-dasharray:4 3"/></svg><span>Escale proposée, à voter</span></div><div><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" style="fill:#c5316a;stroke:#fff;stroke-width:2"/><text x="13" y="14" font-size="11" text-anchor="middle" dominant-baseline="central">💡</text></svg><span>Idée de l’équipage (bouton 💡 pour en proposer)</span></div><div><svg viewBox="0 0 26 26"><path d="M2 13h22" style="stroke:'+LONGC+';stroke-width:3.4;stroke-dasharray:5 4"/></svg><span>Option longue côte ouest</span></div>';
+$("legend").innerHTML=[["nuit","Nuit au mouillage (on dort à l'ancre)"],["port","Escale au port : eau, courses, 1 à 3 h"],["bain","Bain ou pause dans la journée"],["base","Ligia, la base (1re et dernière nuit)"]].map(x=>'<div>'+legIc(x[0],"#3b8bd4")+'<span>'+esc(x[1])+'</span></div>').join("")+'<div><svg viewBox="0 0 26 26"><rect x="6" y="6" width="14" height="14" rx="3" transform="rotate(45 13 13)" style="fill:'+OCH+';stroke:#fff;stroke-width:2"/><circle cx="20.5" cy="5.5" r="4" style="fill:#ffd23f;stroke:#fff;stroke-width:1.4"/></svg><span>Rando, visite ou point de vue (★ incontournable)</span></div><div><svg viewBox="0 0 26 26"><path d="M2 13h22" style="stroke:'+OCH+';stroke-width:3.4;stroke-dasharray:.1 6;stroke-linecap:round"/></svg><span>Tracé de rando, indicatif</span></div><div><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" style="fill:var(--bg);stroke:#c5316a;stroke-width:2.4;stroke-dasharray:4 3"/></svg><span>Escale proposée, à voter</span></div><div><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" style="fill:#c5316a;stroke:#fff;stroke-width:2"/><text x="13" y="14" font-size="11" text-anchor="middle" dominant-baseline="central">💡</text></svg><span>Idée de l’équipage (à proposer avec 💡 ou dans Équipage)</span></div><div><svg viewBox="0 0 26 26"><path d="M2 13h22" style="stroke:'+LONGC+';stroke-width:3.4;stroke-dasharray:5 4"/></svg><span>Option longue côte ouest</span></div>';
 $("legB").onclick=()=>{const on=$("legend").classList.toggle("on");$("legB").setAttribute("aria-expanded",on)};
 
