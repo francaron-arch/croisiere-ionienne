@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **25/12/2026** · équipage : **v2.6.4** · recette : **v2.8.0**
+État au **25/12/2026** · équipage : **v2.6.4** · recette : **v2.8.1**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -432,6 +432,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - **Calculée** par le téléphone du skipper, avec du réseau, quand il ouvre le carnet et que la journée est finie (20 h, heure grecque). C'est une estimation d'Open-Meteo de 9 h à 19 h au mouillage de la nuit prévu au programme (le samedi du retour prend celui du vendredi), pas un relevé à bord : vent moyen, temps le plus marqué, température maximale. L'option longue affichée sur un téléphone ne compte pas.
 - Une heure sans valeur, pas de réseau ou pas de réponse : aucune ligne, et l'appli réessaie à la prochaine ouverture du carnet. Une fois calculée, elle n'est pas refaite.
 - Le skipper peut la **corriger** ou la **noter lui-même** : « notée par le skipper », jamais recalculée. « Revenir au calcul » demande du réseau ; sans réponse, sa version reste.
+- 🧪 v2.8.1 : « Ajouter la météo » s'ouvre prérempli : la journée elle-même (Open-Meteo, ou hors ligne la prévision gardée sur le téléphone), sinon le jour noté le plus proche, avec sa provenance. Rien n'est enregistré sans « Enregistrer ».
 - Au-delà de 90 jours, l'appli interroge les archives d'Open-Meteo.
 - Sauvegardée avec le carnet. Restaurer une copie plus ancienne efface les météos plus récentes : les calculées reviennent, les corrections non.
 - En recette, les données d'essai ajoutent une météo fictive (les dates du voyage n'ont pas encore de relevé).

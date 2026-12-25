@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.6.4
 
+## 2.8.1 · 25/12
+- Carnet de bord : « Ajouter la météo » propose déjà des valeurs (celles du jour, sinon d'un jour proche), il n'y a plus qu'à ajuster.
+
 ## 2.8.0 · 25/12
 - Carnet de bord : chaque journée qui a un souvenir garde sa météo (vent, temps, température). Le skipper peut la corriger ou la noter lui-même.
 

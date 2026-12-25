@@ -3008,6 +3008,27 @@ T('E193', 'Météo du carnet : rôle illisible au démarrage, redemandé à la r
   ok((await base(p)).carnet['meteo-dim'], 'pas de météo après la réouverture');
   return p;
 });
+T('E194', 'Météo du carnet : « Ajouter » prérempli avec la journée, sinon le jour noté le plus proche, hors ligne aussi', async () => {
+  const p = await page(); await faireDate(p, '2027-08-23T10:00:00+03:00');
+  const db = { crew: CREW, carnet: { c1: { day: 'lun', text: 'En cours', by: 'fran', at: 1 }, 'meteo-dim': { day: 'dim', wx: { kn: 9, dir: 270, code: 3, t: 27 }, spot: '', auto: false } } };
+  await open(p, { sk: true, me: 'fran', db }); await carnet(p);
+  const champs = () => p.$eval('#cnB form[data-f="wx"]', f => [f.elements.wxkn.value, f.elements.wxdir.value, f.elements.wxcode.value, f.elements.wxt.value].join());
+  const src = () => txt(p, '#cnB .wxsrc');
+  /* journée pas finie, avec réseau : Open-Meteo de ce jour */
+  await wxBtn(p, 'wxedit', 'lun');
+  ok((await champs()) === '14,315,0,28' && /Open-Meteo pour ce jour/.test(await src()), await champs() + ' ' + await src());
+  await shot(p, 'E194-prerempli');
+  ok(!(await base(p)).carnet['meteo-lun'], 'enregistrée sans le demander');
+  /* hors ligne, sans prévision gardée : le jour noté le plus proche */
+  await wxBtn(p, 'wxno'); await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ion27:met:')).forEach(k => localStorage.removeItem(k)));
+  await p.setOfflineMode(true); await wxBtn(p, 'wxedit', 'lun');
+  ok((await champs()) === '9,270,3,27' && /Repris du dimanche 22/.test(await src()), await champs() + ' ' + await src());
+  await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
+  const w = (await base(p)).carnet['meteo-lun'];
+  ok(w && w.auto === false && w.wx.kn === 9 && w.spot, JSON.stringify(w));
+  await p.setOfflineMode(false);
+  return p;
+});
 T('E192', 'Météo du carnet : ouverte bien plus tard, elle vient de l\'archive', async () => {
   WXJ.vu.length = 0;
   const p = await page(); await faireDate(p, '2027-12-01T10:00:00+02:00'); await open(p, { sk: true, me: 'fran', db: { crew: CREW, carnet: { c1: { day: 'ven', text: 'Fin', by: 'fran', at: 1 } } } }); await carnet(p); await sleep(900);

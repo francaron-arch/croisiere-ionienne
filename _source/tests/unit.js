@@ -858,3 +858,8 @@ test('U193 météo : date du jour, mouillage de la nuit (samedi du retour : celu
   assert.equal(C.wxNuit(days, 'dim'), 'kioni'); assert.equal(C.wxNuit(days, 's28'), 'sivota'); assert.equal(C.wxNuit(days, 'lun'), '');
   assert.equal(C.wxFinie('2027-08-22', '2027-08-22T19'), false); assert.equal(C.wxFinie('2027-08-22', '2027-08-22T20'), true); assert.equal(C.wxFinie('2027-08-22', '2027-08-23T00'), true);
 });
+test('U194 météo ajoutée à la main : le jour noté le plus proche est proposé, le précédent à égalité', () => {
+  const wx = { dim: {}, mar: {}, s28: {} };
+  assert.equal(C.wxProche(wx, 'lun'), 'dim'); assert.equal(C.wxProche(wx, 'mer'), 'mar'); assert.equal(C.wxProche(wx, 'ven'), 's28'); assert.equal(C.wxProche(wx, 'sam'), 'dim');
+  assert.equal(C.wxProche(wx, 'dim'), 'mar'); assert.equal(C.wxProche({}, 'lun'), '');
+});
