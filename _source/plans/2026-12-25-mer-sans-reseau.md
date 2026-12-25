@@ -16,7 +16,7 @@ Pouvoir donner sa position à la radio, savoir de quand date la météo, et lire
 - Cas tordus : réponse vide venue de la seule copie de la base, escale déplacée (météo gardée de l'ancien endroit), position refusée.
 
 ## Tests
-- U95 à U99, U28 complété ; E65 à E68.
+- U95 à U99, U28 complété ; E65 à E69.
 - À la main : position radio en plein air, mode avion après une ouverture, réseau faible au port.
 
 ## Bilan (après le push)

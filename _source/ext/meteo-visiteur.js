@@ -36,7 +36,7 @@ async function getMet(o,maxAge){const c=metStored(o);if(c&&Date.now()-c.t<(maxAg
       ask("https://api.open-meteo.com/v1/forecast?"+q+"&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kn"),
       ask("https://marine-api.open-meteo.com/v1/marine?"+q+"&hourly=wave_height,wave_direction,wave_period,sea_surface_temperature&cell_selection=sea").catch(()=>null)]);
     if(!metOk(a))throw new Error("météo vide");
-    const res={t:Date.now(),p:metPos(o),a,m:m||(c&&c.m)||null};LS.set("ion27:met:"+o.id,JSON.stringify(res));return res}
+    const res={t:Date.now(),p:metPos(o),a,m}; /* jamais la mer d'avant sous une date neuve : sans réponse, pas de vagues */LS.set("ion27:met:"+o.id,JSON.stringify(res));return res}
   catch(e){if(c)return{...c,offline:1};throw e}}
 /* Pendant la croisière, avec du réseau : garder la météo des nuits à venir, une escale après l'autre. */
 let metPT=0;
@@ -69,7 +69,7 @@ function drawMet(r,stale){const b=$("metB");if(!b||!r||!r.a||!r.a.hourly)return;
   Object.keys(days).forEach(d=>{const ix=days[d];
     const vus=ix.filter(i=>typeof H.wind_speed_10m[i]==="number"); /* sans valeur : rien, jamais « 0 nœud » */
     const mx=Math.max(...vus.map(i=>H.wind_speed_10m[i])),gx=Math.max(...vus.map(i=>H.wind_gusts_10m[i]||0));
-    const wv=M?Math.max(...ix.map(i=>{const j=mi[H.time[i]];return j!=null&&M.wave_height[j]!=null?M.wave_height[j]:0})):null;
+    const vg=M?ix.map(i=>{const j=mi[H.time[i]];return j!=null?M.wave_height[j]:null}).filter(x=>x!=null):[],wv=vg.length?Math.max(...vg):null;
     const sst=M?ix.map(i=>{const j=mi[H.time[i]];return j!=null?M.sea_surface_temperature[j]:null}).filter(x=>x!=null):[];
     h+='<div class="metd"><div class="metdh"><b>'+esc(fmtD(d))+'</b><span>'+(vus.length?'Vent max '+Math.round(mx)+' nds · rafales '+Math.round(gx):'Vent non prévu')+(wv!=null?' · mer '+wv.toFixed(1)+' m':'')+(sst.length?' · eau '+Math.round(sst[0])+' °C':'')+'</span></div><div class="metr">';
     vus.filter(i=>{const hr=+H.time[i].slice(11,13);return hr>=6&&hr<=21&&hr%3===0}).forEach(i=>{const kn=H.wind_speed_10m[i],g=H.wind_gusts_10m[i],dir=H.wind_direction_10m[i],bf=bft(kn||0),j=mi[H.time[i]],w=M&&j!=null?M.wave_height[j]:null;

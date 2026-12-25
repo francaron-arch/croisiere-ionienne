@@ -228,6 +228,8 @@ test('U99 météo reçue sans vent : refusée ; nuit commencée jugée sur les h
   const n = { time, wind_speed_10m: time.map(() => 5), wind_direction_10m: time.map(() => 180), wind_gusts_10m: time.map(() => 8) };
   assert.equal(C.nightRisk(n, '2027-08-25', [150, 210], '2027-08-26T01').complete, true);
   assert.equal(C.nightRisk(n, '2027-08-25', [150, 210]).complete, false);
+  assert.equal(C.nightRisk(n, '2027-08-25', [150, 210], '2027-08-26T10').passed, true);
+  assert.equal(C.metOk({ hourly: { time: ['x'], wind_speed_10m: [4] } }), false);
 });
 test('U29 carnet : jour connu, texte limité, image sûre, entrées vides retirées, tri par jour', () => {
   const L = C.cleanCarnet([{ id: 'b', day: 'mar', text: 'x'.repeat(500), at: 2 }, { id: 'a', day: 'dim', img: 'javascript:alert(1)', text: 'ok', by: '<b>' }, { id: 'c', day: 'xxx', text: 'non' }, { id: 'd', day: 'lun' }]);

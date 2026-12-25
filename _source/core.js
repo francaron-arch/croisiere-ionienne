@@ -148,9 +148,9 @@ function nightRisk(h,date,sect,from){const next=new Date(Date.parse(date+"T12:00
     if(inSector(h.wind_direction_10m[i],sect)&&(kn>=12||g>=20)&&(!worst||g>worst.gust))worst={kn:Math.round(kn),gust:Math.round(g),hour:hr}});
   /* toute la nuit, ou ce qu'il en reste quand elle est commencée (from, « AAAA-MM-JJTHH » heure grecque) */
   let reste=0;for(let k=18;k<=32;k++)if(!from||(k<24?date+"T"+k:next+"T"+String(k-24).padStart(2,"0"))>=from)reste++;
-  return{covered,worst,complete:reste>0&&heures>=reste}}
+  return{covered,worst,complete:reste>0&&heures>=reste,...(reste?{}:{passed:true})}}
 /* Une réponse météo sans aucune valeur de vent ne remplace pas la prévision gardée. */
-const metOk=a=>!!(a&&a.hourly&&Array.isArray(a.hourly.time)&&a.hourly.time.length&&Array.isArray(a.hourly.wind_speed_10m)&&a.hourly.wind_speed_10m.some(x=>typeof x==="number"));
+const metOk=a=>!!(a&&a.hourly&&Array.isArray(a.hourly.time)&&a.hourly.time.length&&['wind_speed_10m','wind_gusts_10m','wind_direction_10m'].every(k=>Array.isArray(a.hourly[k]))&&a.hourly.wind_speed_10m.some(x=>typeof x==="number"));
 /* ---------- que faire d'une liste reçue (#137) ----------
    sure : le serveur a confirmé (seul cas qui autorise à modifier). take : on l'affiche. Une liste
    vide venue de la seule copie de la base n'efface pas le programme gardé. */
