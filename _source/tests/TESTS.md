@@ -12,7 +12,7 @@ NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js      # tout
 NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js E    # seulement les tests E…
 ```
 
-Il faut `puppeteer-core` (npm) et Chrome ou Chromium (variable `CHROME` si le chemin est différent). Les captures vont dans `/tmp/ion27-shots` (variable `SHOTS`). Sur GitHub, les contrôles complets prennent 17 à 28 minutes.
+Il faut `puppeteer-core` (npm) et Chrome ou Chromium (variable `CHROME` si le chemin est différent). Les captures vont dans `/tmp/ion27-shots` (variable `SHOTS`). Sur GitHub, les contrôles complets prennent 5 minutes environ (28 avant le 26/12).
 
 **Les vraies données ne sont jamais touchées.** Les tests tournent en mode démo (`?local`, base dans le `localStorage` d'un profil de navigateur jetable). Toute requête qui ne vise pas le serveur local est soit simulée (Open-Meteo, Photon, Nominatim, Wikipédia, Commons), soit bloquée, y compris Firebase.
 
@@ -462,4 +462,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | v2.8.0 | Météo du jour dans le carnet (#35) : U190 à U193, E190 à E193, F11 ; U39 et R1 suivent la météo d'essai ; toute la suite. |
 | 25/12/2026 | v2.8.1 | Accueil plus léger (#280) : U280 nouveau, U121 et E105 suivent (plus de vols) ; toute la suite. |
 | 25/12/2026 | v2.8.2 | Météo ajoutée à la main préremplie (#35) : U194, E194 ; toute la suite. |
+| 25/12/2026 | outillage (v2.7.0) | Recette groupée (#306) : `agentique-test.py`, 7 cas ajoutés ; tests d'écran répartis sur 4 machines (`ecrans.yml`) ; deux chantiers jamais sur le même module, essayé dans le dépôt privé. |
 | 25/12/2026 | v2.8.3 | Boutons et noms de la carte sur petit téléphone (#253) : E232 ; toute la suite. |

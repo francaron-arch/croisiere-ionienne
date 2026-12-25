@@ -2566,7 +2566,7 @@ T('E232', 'Petit téléphone : aucune escale sous un bouton, aucun nom sur un au
     const bts = [...document.querySelectorAll('.mctl button,.mtl button,.mtl .scale,#grip')].filter(e => e.offsetWidth), noms = [...document.querySelectorAll('#ov text.lbl')], mks = [...document.querySelectorAll('#ov g.mk .ico')];
     const sous = [...mks, ...noms].filter(m => bts.some(b => sur(R(m), R(b), 2))).length, doubles = noms.filter((a, i) => noms.slice(i + 1).some(b => sur(R(a), R(b), 3))).length;
     const caches = bts.filter(b => b.tagName === 'BUTTON' && !b.contains(document.elementFromPoint(R(b).left + R(b).width / 2, R(b).bottom - 4))).map(b => b.id).join();
-    return { sous, doubles, caches, noms: noms.length, gauche: [...document.querySelectorAll('.mtl button')].filter(e => e.offsetWidth).map(e => e.id).join() }; });
+    return { lesquels: [...mks, ...noms].filter(m => bts.some(b => sur(R(m), R(b), 2))).map(m => (m.textContent || m.closest("[data-id]").dataset.id) + " sous " + bts.filter(b => sur(R(m), R(b), 2)).map(b => b.id || b.className)), sous, doubles, caches, noms: noms.length, gauche: [...document.querySelectorAll('.mtl button')].filter(e => e.offsetWidth).map(e => e.id).join() }; });
   const p = await page(NARROW); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(800); await shot(p, 'E232');
   let m = await mesure(p); ok(!m.sous && !m.doubles && !m.caches && m.noms >= 8 && /ideaB/.test(m.gauche), '360×640 : ' + JSON.stringify(m));
   await p.click('#legB'); await sleep(300); ok(await p.$eval('#legend', e => e.getBoundingClientRect().bottom <= innerHeight), 'légende hors de l\'écran'); await p.click('#legB'); await sleep(200);
@@ -3081,7 +3081,9 @@ T('E192', 'Météo du carnet : ouverte bien plus tard, elle vient de l\'archive'
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });
   let fail = 0;
-  for (const t of TESTS) {
+  // LOT=3/12 : la quatrième part sur douze, jouée en parallèle des autres sur GitHub (ecrans.yml). Sans LOT, tous les tests
+  const [lot, lots] = (process.env.LOT || '0/1').split('/').map(Number);
+  for (const t of TESTS.filter((_, i) => i % lots === lot)) {
     if (ONLY && !t.id.startsWith(ONLY)) continue;
     const t0 = Date.now(); let err = null, note = '';
     try { const p = await t.fn(); if (p) { if (p.errs.length) err = new Error('erreurs JS : ' + p.errs.join(' | ')); note = p.note || ''; await p.ctx.close(); } }

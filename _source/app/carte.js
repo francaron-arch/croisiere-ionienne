@@ -72,8 +72,9 @@ function actMk(o,p,sel,dim){const r=sel?12.5:10,c=OCH,s=r*1.3/24;let g='<g class
   if(o.star)g+='<circle cx="'+(p[0]+r*.85)+'" cy="'+(p[1]-r*.85)+'" r="4.6" style="fill:#ffd23f;stroke:#fff;stroke-width:1.6"/>';
   return g+'</g>'}
 function draw(){
-  if(!S.vb)return;const v=S.vb,[W,H]=size(),k=v.w/W,toS=(la,lo)=>{const q=P(la,lo);return[(q[0]-v.x)/k,(q[1]-v.y)/k]},inV=p=>p[0]>-40&&p[0]<W+40&&p[1]>-40&&p[1]<H+40,ppn=1/k,out=[],boxes=[],lab=[],couvert=sousBoutons();
+  if(!S.vb)return;const v=S.vb,[W,H]=size(),k=v.w/W,toS=(la,lo)=>{const q=P(la,lo);return[(q[0]-v.x)/k,(q[1]-v.y)/k]},inV=p=>p[0]>-40&&p[0]<W+40&&p[1]>-40&&p[1]<H+40,ppn=1/k,out=[],boxes=[],lab=[];
   const nice=[.5,1,2,5,10,20],sn=nice.find(n=>n*ppn>=56)||20;$("scaleT").textContent=String(sn).replace(".",",")+" MN";$("scaleB").style.width=(sn*ppn)+"px";
+  const couvert=sousBoutons();
   document.querySelectorAll("#rtG .seg").forEach(g=>{const s=g.dataset.s;g.style.display=(s[0]==="L"&&!S.long)?"none":"";g.classList.toggle("dim",segDim(s))});
   const big=ppn>34,fsL=big?13.5:12.5;
   LANDLBL.forEach(L=>{const p=toS(L[1],L[2]);if(!inV(p))return;if((L[0]==="ARKOUDI"||L[0]==="SKORPIOS")&&ppn<40)return;const fs=Math.min(15,Math.max(10,ppn*.42));out.push('<text class="landl" x="'+p[0]+'" y="'+p[1]+'" font-size="'+fs+'" text-anchor="middle" stroke-width="0" transform="rotate('+L[3]+' '+p[0]+' '+p[1]+')">'+esc(L[0])+'</text>')});
