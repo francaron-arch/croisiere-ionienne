@@ -13,5 +13,5 @@ const URG=[
  {id:"sante-vathy",groupe:"sante",nom:"Centre de santé de Vathy (Ithaque)",tel:"+30 26740 32222",sur:false},
  {id:"police",groupe:"terre",nom:"Police",tel:"100",sur:true},
  {id:"pompiers",groupe:"terre",nom:"Pompiers",tel:"199",sur:true},
- {id:"taxi-lefkada",groupe:"terre",nom:"Taxi à Lefkada",tel:"+30 26450 21200",sur:false},
- {id:"taxi-ithaque",groupe:"terre",nom:"Taxi à Ithaque",tel:"+30 26740 33030",sur:false}];
+ {id:"taxi-lefkada",groupe:"terre",nom:"Taxi à Lefkada",tel:"+30 26450 21200",sur:false,feuille:false},
+ {id:"taxi-ithaque",groupe:"terre",nom:"Taxi à Ithaque",tel:"+30 26740 33030",sur:false,feuille:false}];

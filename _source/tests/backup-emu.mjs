@@ -88,19 +88,26 @@ await declarer(KEY, 'autrevoyage456');
 await setDoc(doc(db, 'trips/autrevoyage456/crew/zoe'), { name: 'Zoé' });
 await setDoc(doc(db, base + '/ideas/i1'), { t: 'Taverne secrète', by: 'lea', likes: { lea: true }, at: 5 });
 const uf = join(tmp, 'usage.json'), us = () => execFileSync('node', [join(B, 'usage.mjs'), uf], { env, encoding: 'utf8' });
-assert.equal(us().trim(), 'Relevés ajoutés : 2'); // la recette (rec_) n'y est pas
+assert.equal(us().trim(), 'Relevés ajoutés : 2, semaines closes : 0'); // la recette (rec_) n'y est pas
 const u1 = readFileSync(uf, 'utf8'), V = Object.values(JSON.parse(u1).voyages).map(v => Object.values(v.existant)[0]).sort((a, b) => b.equipiers - a.equipiers);
 assert.deepEqual(V.map(v => [v.equipiers, v.personnes.idee, v.personnes.vote_idee, v.proprietaire]), [[2, 1, 0, false], [1, 0, 0, false]]);
 for (const x of [KEY, 'autrevoyage456', 'Paul', 'lea', 'Léa', 'Zoé', 'Taverne', uid]) assert.ok(!u1.includes(x), 'donnée personnelle ou clé dans les totaux : ' + x);
 await setDoc(doc(db, base + '/ideas/i2'), { t: 'Autre', by: 'paul', at: 6 });
-assert.equal(us().trim(), 'Relevés ajoutés : 0'); assert.equal(readFileSync(uf, 'utf8'), u1, 'un relevé déjà fait a changé');
+assert.equal(us().trim(), 'Relevés ajoutés : 0, semaines closes : 0'); assert.equal(readFileSync(uf, 'utf8'), u1, 'un relevé déjà fait a changé');
 // semaine suivante, avec un propriétaire Google : un relevé de plus, l'ancien intact, le skipper à part
 writeFileSync(uf, u1.replaceAll(/"20\d\d-\d\d-\d\d"/g, '"2026-01-05"'));
 await toutOuvrir(); await fetch('http://127.0.0.1:8085/v1/projects/demo-ion27/databases/(default)/documents/' + base + '/meta/owner', { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { uid: { stringValue: 'g-lea' } } }) });
 await setDoc(doc(db, base + '/crew/lea'), { name: 'Léa', uids: ['g-lea'] });
-assert.equal(us().trim(), 'Relevés ajoutés : 2');
+assert.equal(us().trim(), 'Relevés ajoutés : 2, semaines closes : 0');
 const L2 = Object.values(JSON.parse(readFileSync(uf, 'utf8')).voyages).map(v => Object.values(v.existant)).find(v => v[1].proprietaire);
 assert.deepEqual(L2.map(r => [r.equipiers, r.fiches_skipper, r.personnes.idee]), [[2, 0, 1], [1, 1, 1]]); assert.ok(!readFileSync(uf, 'utf8').includes('g-lea'));
+// gestes comptés par l'appli : seules les semaines closes sortent, une fois, et la recette reste dehors
+const poserU = (k, sem, o) => fetch('http://127.0.0.1:8085/v1/projects/demo-ion27/databases/(default)/documents/trips/' + k + '/usage/' + sem, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(o).map(([g, v]) => [g, typeof v === 'number' ? { integerValue: v } : { stringValue: v }])) }) }).then(r => assert.ok(r.ok, 'écriture refusée')); // sans passer par les règles, qui refusent une semaine close
+const ilya = n => { const d = new Date(Date.now() - n * 864e5); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+await poserU(KEY, ilya(0), { sac: 5 }); await poserU(KEY, ilya(28), { sac: 3, by: 'lea' }); await poserU('rec_' + KEY, ilya(28), { sac: 9 });
+assert.match(us(), /Relevés ajoutés : 0, semaines closes : [34]/); const u3 = readFileSync(uf, 'utf8'), S3 = Object.values(JSON.parse(u3).voyages).find(v => v.semaines).semaines;
+assert.equal(S3[ilya(28)].sac, 3); assert.equal(S3[ilya(21)].sac, 0); assert.ok(!S3[ilya(0)] && !S3[ilya(28)].by && !u3.includes('"sac": 9'));
+await poserU(KEY, ilya(28), { sac: 4 }); us(); assert.equal(readFileSync(uf, 'utf8'), u3, 'une semaine relevée a changé');
 writeFileSync(join(tmp, 'casse.json'), '{"voy'); assert.throws(() => execFileSync('node', [join(B, 'usage.mjs'), join(tmp, 'casse.json')], { env, stdio: 'pipe' }));
 assert.equal(readFileSync(join(tmp, 'casse.json'), 'utf8'), '{"voy');
 

@@ -19,7 +19,7 @@ const DEMO="demo-";
 function demoData(now,photos,keys){
   const ph=i=>photos.length?photos[i%photos.length]:"",H=36e5,id=(c,i)=>DEMO+c+i;
   const names=["Alice","Bastien","Chloé","Diego","Elsa","Farid","Gaëlle","Hugo"],m=i=>id("m",i%names.length);
-  const out={crew:{},ideas:{},envies:{},polls:{},bring:{},docs:{},news:{},carnet:{},carnetp:{},quiz:{}};
+  const out={crew:{},ideas:{},envies:{},polls:{},bring:{},docs:{},news:{},carnet:{},carnetp:{},quiz:{},notes:{}};
   names.forEach((n,i)=>out.crew[m(i)]={name:n+" (essai)",uids:[],at:now-(20-i)*H,...(i<3?{badges:["quiz","ordre","epeler","vocab","noeuds"].slice(0,5-2*i)}:{})});
   const votes=l=>Object.fromEntries(l.map(i=>[m(i),true]));
   /* 3 escales proposées (nuit, port, bain) et 3 simples idées */
@@ -44,6 +44,9 @@ function demoData(now,photos,keys){
     .forEach(([day,text],i)=>out.carnet[id("c",i)]={day,text:"Essai : "+text,img:ph(i+1),by:m(i),at:now-(5-i)*H});
   [["jeu","Des dauphins devant l'étrave ?"],["ven","Dernière baignade."]]
     .forEach(([day,text],i)=>out.carnetp[id("q",i)]={day,text:"Essai : "+text,img:ph(i+6),by:m(i+5),at:now-(3-i)*H});
+  /* notes d'escale : l'identifiant doit être <équipier>_<escale> (cleanNotes) */
+  [[1,"kioni","Essai : s'amarrer cul à quai, côté église."],[4,"kioni","Essai : la taverne du bout pour le poisson."],[2,"atokos","Essai : arriver avant midi, il y a peu de place."]]
+    .forEach(([i,s,t],n)=>out.notes[m(i)+"_"+s]={s,by:m(i),t,at:now-(4-n)*H});
   /* grand quiz : six joueurs, de plus en plus loin et de moins en moins justes */
   (keys||[]).length&&[54,40,30,20,12,5].forEach((n,i)=>out.quiz[m(i)]={a:Object.fromEntries(keys.slice(0,n).map((k,j)=>[k,(j*7+i*3)%10<7-i?105+(j*11+i*7)%45:1+(j+i)%2]))});
   return out}

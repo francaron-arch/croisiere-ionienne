@@ -80,6 +80,6 @@ function secVhf(){const v=boatValues(DATA.boat,BOAT_CHAMPS),spell=w=>spellOut(w,
 function secBateau(){const v=boatValues(DATA.boat,BOAT_CHAMPS),G=[{id:"radio",titre:"Pour la radio"},{id:"materiel",titre:"Où est le matériel"}];
   if(ISSK&&ST)return'<p class="hint2">Remplis à la base, avec le loueur. L\'équipage le voit, les exemples VHF le reprennent. Pas les visiteurs.</p><form class="frm" id="boatF">'+
     G.map(g=>'<h3>'+g.titre+'</h3>'+BOAT_CHAMPS.filter(c=>c.groupe===g.id).map(c=>'<label>'+esc(c.nom)+'<input name="'+c.id+'" maxlength="120" value="'+esc(v[c.id])+'"'+(c.ex?' placeholder="Ex. '+esc(c.ex)+'"':'')+(c.id==="mmsi"||c.id==="pers"?' inputmode="numeric"':'')+'></label>').join("")).join("")+
-    '<div class="acts"><button class="btn">Enregistrer la fiche</button></div></form>';
+    '<div class="acts"><button class="btn s skm">Enregistrer la fiche</button></div></form>';
   return'<p class="hint2">Remplie par le skipper à la base.</p>'+G.map(g=>'<h3>'+g.titre+'</h3><ul class="scan">'+BOAT_CHAMPS.filter(c=>c.groupe===g.id).map(c=>'<li data-ch="'+c.id+'"><b>'+esc(c.nom)+'</b><span>'+(v[c.id]?esc(v[c.id]):'<em>à relever</em>')+'</span></li>').join("")+'</ul>').join("")}
 

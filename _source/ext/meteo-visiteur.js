@@ -8,9 +8,14 @@ const windy=(la,lo)=>"https://www.windy.com/"+la.toFixed(3)+"/"+lo.toFixed(3)+"?
 /*@inclure donnees/meteoconsult.js*/
 function mcons(la,lo){const m=MCONS.slice().sort((a,b)=>hav([la,lo],[a[1],a[2]])-hav([la,lo],[b[1],b[2]]))[0];return hav([la,lo],[m[1],m[2]])<=5.5?m:null}
 function navilyUrl(o){if(o.navily&&/^https:\/\//.test(o.navily))return o.navily;const p=NAVILY[o.id];return p?"https://www.navily.com/fr/"+p:null}
-function navBtns(o){if(isAct(o))return"";const u=navilyUrl(o);
+/* Voir le lieu dans Google Maps : la position seule part dans le lien, jamais le nom ni celle du téléphone.
+   Hors ligne, le lien ne mènerait nulle part : on le dit à la place (#102). */
+function mapsBtn(o){return navigator.onLine===false?'<span class="gml" data-gm="'+o.la+','+o.lo+'">Google Maps : il faut du réseau</span>':
+  '<a class="btn s sm gml" data-gm="'+o.la+','+o.lo+'" href="https://www.google.com/maps/search/?api=1&query='+o.la+','+o.lo+'" target="_blank" rel="noopener">📍 Voir dans Google Maps ↗</a>'}
+["online","offline"].forEach(t=>addEventListener(t,()=>document.querySelectorAll(".gml").forEach(e=>{const[la,lo]=e.dataset.gm.split(",");e.outerHTML=mapsBtn({la,lo})})));
+function navBtns(o){if(isAct(o))return'<div class="extl">'+mapsBtn(o)+'</div>';const u=navilyUrl(o);
   return'<div class="extl">'+(u?'<a class="btn s sm" href="'+esc(u)+'" target="_blank" rel="noopener">⚓ Fiche Navily ↗</a>':'<a class="btn s sm" href="'+NAVILY_REG+'" target="_blank" rel="noopener">⚓ Chercher dans Navily ↗</a>')+
-  (mcons(o.la,o.lo)?'<a class="btn s sm" href="'+mcons(o.la,o.lo)[3]+'" target="_blank" rel="noopener">🌊 Météo Consult · '+esc(mcons(o.la,o.lo)[0])+' ↗</a>':'')+'<a class="btn s sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">🌬️ Windy ↗</a><button class="btn s sm" data-meteo="'+esc(o.id)+'">⛅ Météo</button></div>'}
+  (mcons(o.la,o.lo)?'<a class="btn s sm" href="'+mcons(o.la,o.lo)[3]+'" target="_blank" rel="noopener">🌊 Météo Consult · '+esc(mcons(o.la,o.lo)[0])+' ↗</a>':'')+'<a class="btn s sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">🌬️ Windy ↗</a><button class="btn s sm" data-meteo="'+esc(o.id)+'">⛅ Météo</button>'+mapsBtn(o)+'</div>'}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-meteo]");if(!b)return;e.preventDefault();MET.at=b.dataset.meteo;closeSheet();openInfo("meteo")});
 
 /* ---------- météo skipper (Open-Meteo) ---------- */
@@ -27,9 +32,9 @@ function defMetSpot(){const t=PHASE()==="trip"&&todayDay();const d=t&&DAY[t];if(
    reprend pas la prévision de son ancien endroit. */
 const metPos=o=>o.la.toFixed(3)+","+o.lo.toFixed(3);
 function metStored(o){try{const c=JSON.parse(LS.get("ion27:met:"+o.id));return c&&c.p===metPos(o)&&c.t>0&&metOk(c.a)?c:null}catch(_){return null}}
-/* Fraîche de moins de 30 min : telle quelle. Sinon on redemande (8 s au plus) ; sans réponse,
+/* Fraîche de moins de 30 min (2 min s'il y manque la mer) : telle quelle. Sinon on redemande (8 s au plus) ; sans réponse,
    la copie gardée, avec sa vraie date. maxAge sert au préchargement. */
-async function getMet(o,maxAge){const c=metStored(o);if(c&&Date.now()-c.t<(maxAge||30*60e3))return c;
+async function getMet(o,maxAge){const c=metStored(o);if(metFresh(c,Date.now(),maxAge||30*60e3))return c;
   const q="latitude="+o.la.toFixed(3)+"&longitude="+o.lo.toFixed(3)+"&timezone=Europe%2FAthens&forecast_days=7";
   const ask=u=>{const a=new AbortController();setTimeout(()=>a.abort(),8000);return fetch(u,{signal:a.signal}).then(r=>r.ok?r.json():Promise.reject(new Error("météo "+r.status)))};
   try{const [a,m]=await Promise.all([
@@ -42,7 +47,9 @@ async function getMet(o,maxAge){const c=metStored(o);if(c&&Date.now()-c.t<(maxAg
 let metPT=0;
 function metPrefetch(){clearTimeout(metPT);if(VIS||PHASE()!=="trip")return;
   metPT=setTimeout(async()=>{const k=todayDay(),i=DAYS.findIndex(d=>d.id===k);if(i<0||navigator.onLine===false)return;
-    for(const id of Array.from(new Set(DAYS.slice(i).map(d=>d.night).filter(Boolean)))){const o=BY[id];if(o)await getMet(o,3*36e5).catch(()=>{})}},3000)}
+    for(const id of Array.from(new Set(DAYS.slice(i).map(d=>d.night).filter(Boolean)))){const o=BY[id],c=o&&metStored(o);
+      /* la mer manque : la page Météo insiste toutes les 2 min, pas le préchargement (données, batterie) */
+      if(o&&!(c&&Date.now()-c.t<30*60e3))await getMet(o,3*36e5).catch(()=>{})}},3000)}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")metPrefetch()});
 addEventListener("online",metPrefetch);
 function renderMeteo(){const P=$("meteoP");if(!P)return;
@@ -53,30 +60,39 @@ function renderMeteo(){const P=$("meteoP");if(!P)return;
   if(phase==="prep"||phase==="soon")h+='<div class="note">On est loin du départ : ce sont les prévisions <b>d\'aujourd\'hui</b>, pour prendre la main. Le vrai suivi commence une semaine avant. En août, comptez sur le Maistro : nord-ouest 10 à 20 nœuds l\'après-midi, calme le matin, mer à 25–26 °C. On navigue le matin, on se baigne à midi, on mouille avant 15 h.</div>';
   else h+='<p class="hint2">Le Maistro (nord-ouest, 10 à 20 nœuds) se lève vers 12–14 h et tombe au coucher du soleil. On navigue le matin, on se baigne à midi, on mouille avant 15 h.</p>';
   h+='<label class="metsel">Où<select id="metSel">'+spots.map(s=>'<option value="'+s[0]+'"'+(s[0]===MET.at?" selected":"")+'>'+esc(s[1])+'</option>').join("")+'</select></label>';
-  const mc=mcons(o.la,o.lo);h+='<div class="extl">'+(mc?'<a class="btn sm" href="'+mc[3]+'" target="_blank" rel="noopener">🌊 Météo Consult · '+esc(mc[0])+' ↗</a>':'<a class="btn sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">🌬️ Windy ici ↗</a>')+'<a class="btn s sm" href="'+MC_LARGE+'" target="_blank" rel="noopener">Météo Consult large ↗</a><a class="btn s sm" href="'+MC_MAP+'" target="_blank" rel="noopener">Carte Météo Consult ↗</a><a class="btn s sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">Windy ↗</a><a class="btn s sm" href="https://poseidon.hcmr.gr/" target="_blank" rel="noopener">Poseidon (HCMR) ↗</a><a class="btn s sm" href="https://www.meteo.gr/" target="_blank" rel="noopener">meteo.gr ↗</a></div>';
   h+='<div id="metB"><p class="hint2">Chargement…</p></div>';
+  const mc=mcons(o.la,o.lo);h+='<h3>Pour recouper</h3><div class="extl">'+(mc?'<a class="btn sm" href="'+mc[3]+'" target="_blank" rel="noopener">🌊 Météo Consult · '+esc(mc[0])+' ↗</a>':'<a class="btn sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">🌬️ Windy ici ↗</a>')+'<a class="btn s sm" href="'+MC_LARGE+'" target="_blank" rel="noopener">Météo Consult large ↗</a><a class="btn s sm" href="'+MC_MAP+'" target="_blank" rel="noopener">Carte Météo Consult ↗</a><a class="btn s sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">Windy ↗</a><a class="btn s sm" href="https://poseidon.hcmr.gr/" target="_blank" rel="noopener">Poseidon (HCMR) ↗</a><a class="btn s sm" href="https://www.meteo.gr/" target="_blank" rel="noopener">meteo.gr ↗</a></div>';
   h+='<h3>Lire le tableau</h3><ul class="bl"><li><b>Vent</b> en nœuds, avec la direction d\'où il vient. La couleur suit l\'échelle de Beaufort : vert jusqu\'à force 4, orange à partir de 6.</li><li><b>Rafales</b> : au-delà de 25 nœuds, on prend un ris et on choisit un mouillage abrité.</li><li><b>Mer</b> : hauteur des vagues en mètres. Au-dessus de 1 m, les côtes exposées au nord-ouest (Porto Katsiki, Egremni) sont à éviter l\'après-midi.</li></ul>';
   P.innerHTML=h;
   const c=metStored(o);if(c)drawMet(c,true);
   getMet(o).then(r=>{if(MET.at===o.id)drawMet(r)}).catch(e=>{console.warn("meteo",e);const b=$("metB");if(b&&!c)b.innerHTML='<div class="note">Prévisions indisponibles pour l\'instant. Il faut du réseau.</div>'})}
-function drawMet(r,stale){const b=$("metB");if(!b||!r||!r.a||!r.a.hourly)return;const H=r.a.hourly,M0=r.m&&r.m.hourly,M=M0&&M0.time&&M0.wave_height&&M0.sea_surface_temperature?M0:null,mi={};
+function drawMet(r,stale){const b=$("metB");if(!b||!r||!r.a||!r.a.hourly)return;const H=r.a.hourly,M=seaOk(r.m)?r.m.hourly:null,mi={};
   if(M)M.time.forEach((t,i)=>mi[t]=i);
   const days={};H.time.forEach((t,i)=>{const d=t.slice(0,10),hr=+t.slice(11,13);(days[d]=days[d]||[]).push(i)});
   const fmtD=d=>new Date(d+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   const age=metAge(r.t,Date.now());
   let h='<p class="hint2 metage">Prévision '+esc(age.text)+(r.offline?(navigator.onLine===false?" · hors ligne":" · pas pu la rafraîchir"):stale&&Date.now()-r.t>30*60e3?" · mise à jour en cours…":"")+'</p>'+
+    (M||(stale&&navigator.onLine!==false)?'':'<p class="shw" id="metSea">🌊 Données de mer absentes : '+(navigator.onLine===false?'elles seront redemandées dès que le réseau revient.':'nouvel essai dans 2 minutes.')+'</p>')+
     (age.old?'<p class="shw">⚠️ Cette prévision a plus de 24 h : à ne pas suivre sans la rafraîchir.</p>':'');
   Object.keys(days).forEach(d=>{const ix=days[d];
     const vus=ix.filter(i=>typeof H.wind_speed_10m[i]==="number"); /* sans valeur : rien, jamais « 0 nœud » */
     const mx=Math.max(...vus.map(i=>H.wind_speed_10m[i])),gx=Math.max(...vus.map(i=>H.wind_gusts_10m[i]||0));
     const vg=M?ix.map(i=>{const j=mi[H.time[i]];return j!=null?M.wave_height[j]:null}).filter(x=>x!=null):[],wv=vg.length?Math.max(...vg):null;
     const sst=M?ix.map(i=>{const j=mi[H.time[i]];return j!=null?M.sea_surface_temperature[j]:null}).filter(x=>x!=null):[];
-    h+='<div class="metd"><div class="metdh"><b>'+esc(fmtD(d))+'</b><span>'+(vus.length?'Vent max '+Math.round(mx)+' nds · rafales '+Math.round(gx):'Vent non prévu')+(wv!=null?' · mer '+wv.toFixed(1)+' m':'')+(sst.length?' · eau '+Math.round(sst[0])+' °C':'')+'</span></div><div class="metr">';
+    h+='<div class="metd"><div class="metdh"><b>'+esc(fmtD(d))+'</b><span>'+(vus.length?'Vent max '+Math.round(mx)+' nds · rafales '+Math.round(gx):'Vent non prévu')+(wv!=null?' · mer '+wv.toFixed(1)+' m':M?' · mer non prévue':'')+(sst.length?' · eau '+Math.round(sst[0])+' °C':'')+'</span></div><div class="metr">';
     vus.filter(i=>{const hr=+H.time[i].slice(11,13);return hr>=6&&hr<=21&&hr%3===0}).forEach(i=>{const kn=H.wind_speed_10m[i],g=H.wind_gusts_10m[i],dir=H.wind_direction_10m[i],bf=bft(kn||0),j=mi[H.time[i]],w=M&&j!=null?M.wave_height[j]:null;
       h+='<div class="meth"><time>'+H.time[i].slice(11,13)+' h</time><span class="wx">'+WMO(H.weather_code[i])+'</span><span class="wd" style="background:'+bftCol(bf)+'"><i style="transform:rotate('+((dir||0)+180)+'deg)">↑</i>'+Math.round(kn||0)+'</span><small>'+dirTxt(dir)+' · '+Math.round(g||0)+'</small>'+(w!=null?'<small>🌊 '+w.toFixed(1)+' m</small>':'')+'<small>'+Math.round(H.temperature_2m[i])+'°'+(H.precipitation_probability[i]>30?' · 💧'+H.precipitation_probability[i]+'%':'')+'</small></div>'});
     h+='</div></div>'});
-  b.innerHTML=h}
-document.addEventListener("change",e=>{if(e.target.id==="metSel"){MET.at=e.target.value;renderMeteo()}});
+  b.innerHTML=h;
+  clearTimeout(metRT);if(!M&&!stale)metRT=setTimeout(metAgain,2*60e3+1000)}
+/* mer absente ou prévision vieillie, page météo sous les yeux : on redemande au retour du réseau (#170) */
+let metRT=0;
+const metShown=()=>$("infoP").classList.contains("on")&&!!$("metB")&&$("metB").getClientRects().length>0;
+function metAgain(){const o=BY[MET.at];if(o&&metShown()&&navigator.onLine!==false&&!metFresh(metStored(o),Date.now(),30*60e3))getMet(o).then(r=>{if(MET.at===o.id)drawMet(r)}).catch(()=>{})}
+/* réseau revenu : le message change tout de suite, même si la demande attend les 2 minutes */
+addEventListener("online",()=>{const c=metShown()&&BY[MET.at]&&metStored(BY[MET.at]);if(c&&!seaOk(c.m))drawMet(c);metAgain()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")metAgain()});
+document.addEventListener("change",e=>{if(e.target.id==="metSel"){usage("meteo");MET.at=e.target.value;renderMeteo()}});
 APRES_ONGLET.push(t=>{if(t==="meteo")renderMeteo()});
 
 /* ---------- mode visiteur ---------- */
@@ -85,26 +101,42 @@ const visLink=v=>location.origin+location.pathname+"#v="+v;
 function pubConf(){return DATA.conf.find(c=>c.id==="pub")||null}
 /* Vitrine visiteur : l'appareil du skipper republie pub/<clé visiteur> quelques secondes après chaque modif du programme ou des idées (sans prénoms, images limitées en taille). */
 function schedPub(){if(window.RECETTE||!ISSK||!progReady()||!ST.pubSet)return;clearTimeout(pT);pT=setTimeout(publishPub,5000)}
-function pubData(){let room=600000;const pimg=i=>{const x=i.img||"";if(!x.startsWith("data:"))return x;if(x.length>room)return"";room-=x.length;return x};return{prog:PROG,days:Object.fromEntries(Object.entries(DAYO).map(([k,d])=>[k,packDay(d)])),ideas:DATA.ideas.filter(i=>i.la!=null&&!isProp(i)).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",img:pimg(i),imgc:pimg(i)?i.imgc||"":"",near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})).concat(DATA.ideasOut.filter(i=>i.prog).map(i=>({id:i.id,t:"",prog:i.prog,del:i.del}))),at:Date.now()}}
+function pubData(){let room=600000;const pimg=i=>{const x=i.img||"";if(!x.startsWith("data:"))return x;if(x.length>room)return"";room-=x.length;return x};return{prog:PROG,days:Object.fromEntries(Object.entries(DAYO).map(([k,d])=>[k,packDay(d)])),ideas:DATA.ideas.filter(i=>i.la!=null&&!isProp(i)).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",img:pimg(i),imgc:visCredit(i.img,i.imgc),near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})).concat(DATA.ideasOut.filter(i=>i.prog).map(i=>({id:i.id,t:"",prog:i.prog,del:i.del}))),at:Date.now()}}
 /* empreinte de la clé du voyage : prouve aux règles Firebase que la vitrine appartient à ce voyage, sans révéler la clé */
 async function tripHash(){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(TK));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-async function publishPub(force){const c=pubConf();if(!progReady()||!c||!c.vk||c.off||!ST||!ST.pubSet)return false;
+/* Publier et couper passent l'un après l'autre (#136) : une publication en route recréait la vitrine
+   juste après sa suppression. PUBCUT : vitrine à ne plus publier, même si la coupure a échoué ; gardée sur le téléphone, sinon la
+   prochaine ouverture la recréerait. */
+let PUBQ=Promise.resolve(),PUBCUT=LS.get("ion27:pubcut:"+TK);
+function pubCut(vk){PUBCUT=vk;LS.set("ion27:pubcut:"+TK,vk)}
+const pubSerie=f=>(PUBQ=PUBQ.then(f,f));
+const publishPub=force=>pubSerie(()=>pubNow(force));
+async function pubNow(force){const c=pubConf();if(!progReady()||!c||!c.vk||c.off||c.vk===PUBCUT||!ST||!ST.pubSet)return false;
   try{await ST.regSkipper();await ST.pubSet(c.vk,{...pubData(),kh:await tripHash()});return true}catch(e){console.warn("pub",e);if(force)toast("Échec : mets d'abord à jour les règles Firebase");return false}}
 async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté à Firebase");return}
-  if(progLock())return;
+  if(progLock())return;pubCut(null);
   let c=pubConf();const vk=c&&c.vk&&!c.off?c.vk:rid(16);if(!c||c.vk!==vk||c.off)ST.set("conf","pub",{vk,off:false,at:now()});
   DATA.conf=DATA.conf.filter(x=>x.id!=="pub").concat([{id:"pub",vk,off:false}]);
   toast("Publication de la vitrine…");const ok=await publishPub(true);if(!ok)return;
   shareLink(visLink(vk),VOYAGE.nom+" (lecture seule)")}
-async function stopVisLink(){const c=pubConf();if(!c||!c.vk)return;if(!confirm("Couper le lien visiteur ? Ceux qui l'ont ne pourront plus voir l'appli."))return;
-  try{await ST.regSkipper();await ST.pubDel(c.vk)}catch(e){console.warn(e)}ST.set("conf","pub",{vk:null,off:true,at:now()});toast("Lien visiteur coupé")}
+/* « Coupé » ne s'affiche que si la base a confirmé la suppression ; sinon le lien reste noté, pour
+   pouvoir réessayer. */
+async function stopVisLink(){const c=pubConf();if(!c||!c.vk)return;
+  if(navigator.onLine===false){toast("Pas de réseau : le lien visiteur n'est pas coupé. Réessaie avec du réseau.",6000);return}
+  if(!confirm("Couper le lien visiteur ? Ceux qui l'ont ne verront plus tes modifications, seulement le programme d'origine."))return;
+  clearTimeout(pT);pubCut(c.vk);toast("Coupure du lien…",70000);
+  const ok=await pubSerie(async()=>{try{await ST.regSkipper();await ST.pubDel(c.vk,{vk:null,off:true,at:now()});return true}catch(e){console.warn("coupure",e);return false}});
+  if(!ok){toast("Coupure pas confirmée : le lien visiteur marche peut-être encore. Réessaie avec du réseau.",8000);return}
+  DATA.conf=DATA.conf.filter(x=>x.id!=="pub").concat([{id:"pub",vk:null,off:true}]);
+  toast("Lien visiteur coupé");renderCrew()}
 async function initVisitor(){document.documentElement.classList.add("isVis");SYNC.mode="visiteur";SYNC.ready=true;
-  const apply=d=>{if(!d||typeof d!=="object")return;PROG=cleanProg(d.prog);DAYO=cleanDays(d.days);setIdeas(cleanIdeas(d.ideas).map(i=>({...i,likes:{},by:null})));PUBV=d;schedRefresh();if(S.vb)draw()};
+  const apply=d=>{if(!d||typeof d!=="object")return;PROG=cleanProg(d.prog);DAYO=cleanDays(d.days);setIdeas(cleanIdeas(d.ideas).map(i=>({...i,likes:{},by:null,imgc:visCredit(i.img,i.imgc)})));PUBV=d;schedRefresh();if(S.vb)draw()};
   try{const c=LS.get("ion27:pub:"+VK);if(c)apply(JSON.parse(c))}catch(_){}
-  const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey)return;
+  const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey||new URLSearchParams(location.search).has("local"))return; /* démo : aucun appel à la base (#130) */
   for(let n=0,w=2000,m=null;;n++,w=Math.min(60000,w*2)){
   try{await freshFb();m=m||await import("./fb.js"+(n?"?r="+n:""));const d=await m.readPub(cfg,VK,window.FIREBASE_EMU||null);
-    if(!d){toast("Ce lien visiteur n'est plus actif");return}LS.set("ion27:pub:"+VK,JSON.stringify(d));apply(d);return}
+    /* lien coupé : la copie gardée part aussi, on revient au programme d'origine (#136) */
+    if(!d){LS.set("ion27:pub:"+VK,null);apply({});PUBV=null;toast("Ce lien visiteur n'est plus actif : programme d'origine affiché",6000);return}LS.set("ion27:pub:"+VK,JSON.stringify(d));apply(d);return}
   catch(e){console.warn("visiteur",e);if(!PUBV&&!n)toast("Pas de réseau : programme d'origine affiché");await retryWait(w)}}}
 function visBadge(){const k=$("newsS");if(!k)return;const n=LS.get("ion27:visname")||"";k.innerHTML=(n?'<span class="kick visb">👋 '+esc(hello(n).replace(/ !$/,""))+'</span> ':'')+'<span class="kick visb">👀 Aperçu en lecture seule</span> '}
 function openVisWho(){$("whoD").innerHTML='<h2>Bienvenue !</h2><p>Tu regardes l\'appli de notre croisière en lecture seule. Comment tu t\'appelles ?</p><form class="addf" id="visF" style="margin-bottom:6px"><input name="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form><button class="btn s sm" id="visX" style="margin-top:6px">Passer</button>';
@@ -127,36 +159,38 @@ function showNews(){if(window.DBG)DBG.log("annonces",DATA.news.length,"invitatio
   el.innerHTML=hb+'<div class="newsc">'+U.map((n,i)=>'<div class="newsb"><b>📣 Le skipper'+(U.length>1?'<span class="newsn">'+(i+1)+'/'+U.length+'</span>':'')+'</b><p>'+esc(n.t)+'</p><button data-newsok="'+n.at+'">OK, vu</button>'+(U.length>1&&i<U.length-1?'<span class="newsh">glisse pour la suivante →</span>':'')+'</div>').join("")+'</div>'}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-newsok]");if(!b)return;const S=newsSeen(),keep=new Set(DATA.news.map(n=>n.at));const L=S.L.filter(a=>keep.has(a));L.push(+b.dataset.newsok);LS.set("ion27:news2:"+TK,JSON.stringify(L));showNews()});
 function newsBlock(){const L=newsList().slice(0,5);let h='';
-  if(ISSK)h+='<h3>Annonce à l\'équipage</h3><p class="hint2">Ton message s\'affiche sur l\'accueil de chacun, jusqu\'à ce qu\'il le marque comme vu.</p><form class="frm" data-f="news"><textarea name="t" rows="3" maxlength="400" required placeholder="Ex. Pensez à prendre l\'assurance annulation avant le 15 mars"></textarea><div class="acts"><button class="btn">📣 Publier l\'annonce</button></div></form>';
-  if(L.length)h+=(ISSK?'':'<h3>Annonces du skipper</h3>')+'<ul class="lst">'+L.map(n=>'<li><div class="tx"><b>'+esc(n.t)+'</b><span>'+new Date(n.at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+'</span></div>'+(ISSK?'<button class="btn d sm" data-a2="delN" data-id="'+n.id+'">Retirer</button>':'')+'</li>').join("")+'</ul>';
+  if(ISSK)h+='<h3>Annonce à l\'équipage</h3><p class="hint2">Ton message s\'affiche sur l\'accueil de chacun, jusqu\'à ce qu\'il le marque comme vu.</p><form class="frm" data-f="news"><textarea name="t" rows="3" maxlength="400" required placeholder="Ex. Pensez à prendre l\'assurance annulation avant le 15 mars"></textarea><div class="acts"><button class="btn s skm">📣 Publier l\'annonce</button></div></form>';
+  if(L.length)h+=(ISSK?'':'<h3>Annonces du skipper</h3>')+'<ul class="lst">'+L.map(n=>'<li><div class="tx"><b>'+esc(n.t)+'</b><span>'+new Date(n.at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+'</span></div>'+(ISSK?'<button class="btn d sm skm" data-a2="delN" data-id="'+n.id+'">Retirer</button>':'')+'</li>').join("")+'</ul>';
   return h}
 function visBlock(){if(!ISSK)return"";const c=pubConf(),on=c&&c.vk&&!c.off;
-  return'<h3>Lien visiteur (lecture seule)</h3><p class="hint2">Pour montrer l\'appli à d\'autres : ils voient la carte, le programme, les fiches, la météo et les idées (sans les prénoms), mais ni l\'équipage, ni les votes, ni les résas, et ils ne peuvent rien modifier. La vitrine se met à jour toute seule quand tu modifies le programme.</p><div class="pa"><button class="btn" data-a2="vis">'+(on?"Partager le lien visiteur":"Créer le lien visiteur")+'</button>'+(on?'<button class="btn d sm" data-a2="visOff">Couper le lien</button>':'')+'</div>'}
+  return'<h3>Lien visiteur (lecture seule)</h3><p class="hint2">Pour montrer l\'appli à d\'autres : ils voient la carte, le programme, les fiches, la météo et les idées (sans les prénoms), mais ni l\'équipage, ni les votes, ni les résas, et ils ne peuvent rien modifier. La vitrine se met à jour toute seule quand tu modifies le programme.</p><div class="pa"><button class="btn s skm" data-a2="vis">'+(on?"Partager le lien visiteur":"Créer le lien visiteur")+'</button>'+(on?'<button class="btn d sm skm" data-a2="visOff">Couper le lien</button>':'')+'</div>'}
 
 /* ---------- résas & infos pratiques ---------- */
 const DCAT={vol:["✈️","Vol"],taxi:["🚕","Taxi, transfert"],loc:["🚗","Location"],hotel:["🏨","Hébergement"],bateau:["⛵","Bateau"],autre:["📄","Autre"]};
 let DOCE=null;
 function tDocs(){const ms=members(),L=DATA.docs.slice().sort((a,b)=>String(a.when||"~").localeCompare(String(b.when||"~"))||(a.at||0)-(b.at||0));
   let h='<h2>Résas & infos pratiques</h2><p class="hint2">Vols, taxis, location, hébergement : les infos utiles au même endroit, visibles par tout l\'équipage et gardées hors ligne.</p><div class="note">Pas de numéro de passeport, de carte bancaire ni de mot de passe ici : tout l\'équipage voit cette liste.</div>';
-  const e=DOCE||{};
-  h+='<h3>'+(e.id?"Modifier":"Ajouter une info")+'</h3><form class="frm" data-f="doc"><div class="r2"><label>Type<select name="cat">'+Object.keys(DCAT).map(k=>'<option value="'+k+'"'+((e.cat||"vol")===k?" selected":"")+'>'+DCAT[k][0]+' '+DCAT[k][1]+'</option>').join("")+'</select></label><label>Pour qui<select name="who"><option value="">Tout le monde</option>'+ms.map(m=>'<option value="'+esc(m.id)+'"'+(e.who===m.id?" selected":"")+'>'+esc(m.name)+'</option>').join("")+'</select></label></div>'+
+  /* la liste d'abord (#150) ; le formulaire passe devant quand on modifie une ligne ou qu'on vient noter son vol */
+  const e=DOCE||{};let form='<h3>'+(e.id?"Modifier":"Ajouter une info")+'</h3><form class="frm" data-f="doc"><div class="r2"><label>Type<select name="cat">'+Object.keys(DCAT).map(k=>'<option value="'+k+'"'+((e.cat||"autre")===k?" selected":"")+'>'+DCAT[k][0]+' '+DCAT[k][1]+'</option>').join("")+'</select></label><label>Pour qui<select name="who"><option value="">Tout le monde</option>'+ms.map(m=>'<option value="'+esc(m.id)+'"'+(e.who===m.id?" selected":"")+'>'+esc(m.name)+'</option>').join("")+'</select></label></div>'+
     '<label>Quoi<input name="t" maxlength="80" required value="'+esc(e.t||"")+'" placeholder="Ex. Vol Transavia TO 4220 Orly → Préveza"></label>'+
     '<div class="r2"><label>Quand<input name="when" type="datetime-local" value="'+esc(e.when||"")+'"></label><label>N° de réservation<input name="ref" maxlength="40" value="'+esc(e.ref||"")+'"></label></div>'+
     '<div class="r2"><label>Téléphone<input name="tel" inputmode="tel" maxlength="30" value="'+esc(e.tel||"")+'" placeholder="+30 …"></label><label>Lien<input name="url" inputmode="url" value="'+esc(e.url||"")+'" placeholder="https://…"></label></div>'+
     '<label>Note<textarea name="note" rows="2" maxlength="400" placeholder="Terminal, point de rendez-vous, bagages…">'+esc(e.note||"")+'</textarea></label>'+
-    '<div class="acts">'+(e.id?'<button type="button" class="btn s" data-a2="docX">Annuler</button>':'')+'<button class="btn">'+(e.id?"Enregistrer":"Ajouter")+'</button></div></form>';
-  if(L.length){h+='<h3>Ce qui est noté</h3><ul class="lst docs">'+L.map(d=>{const c=DCAT[d.cat]||DCAT.autre,can=ISSK||d.by===ME,w=d.when?new Date(d.when):null;
+    '<div class="acts">'+(DOCE?'<button type="button" class="btn s" data-a2="docX">Annuler</button>':'')+'<button class="btn">'+(e.id?"Enregistrer":"Ajouter")+'</button></div></form>';
+  let liste="";
+  if(L.length){liste='<h3>Ce qui est noté</h3><ul class="lst docs">'+L.map(d=>{const c=DCAT[d.cat]||DCAT.autre,can=ISSK||d.by===ME,w=d.when?new Date(d.when):null;
     return'<li><span class="ib2">'+c[0]+'</span><div class="tx"><b>'+esc(d.t)+'</b><span>'+esc([w&&!isNaN(w)?w.toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"",d.who?"pour "+mName(d.who):"tout le monde",d.ref?"réf. "+d.ref:""].filter(Boolean).join(" · "))+'</span>'+(d.note?'<span>'+esc(d.note)+'</span>':'')+
     '<span class="dl">'+(d.tel?'<a href="tel:'+esc(d.tel.replace(/[^\d+]/g,""))+'">📞 '+esc(d.tel)+'</a>':'')+(d.url&&/^https:\/\//.test(d.url)?'<a href="'+esc(d.url)+'" target="_blank" rel="noopener">Lien ↗</a>':'')+(d.by?'<em>ajouté par '+esc(mName(d.by))+'</em>':'')+'</span></div>'+
     (can?'<div class="pa"><button class="btn s sm" data-a2="docE" data-id="'+d.id+'">Modifier</button><button class="btn d sm" data-a2="docD" data-id="'+d.id+'">Suppr.</button></div>':'')+'</li>'}).join("")+'</ul>'}
-  else h+='<div class="empty">Rien pour l\'instant. Commence par ton vol !</div>';
-  return h}
+  else liste='<div class="empty">Rien pour l\'instant. Commence par ton vol !</div>';
+  return h+(DOCE?form+liste:'<button class="btn" data-a2="docN">＋ Ajouter une info</button>'+liste+form)}
 
 /* actions supplémentaires de l'espace équipage */
 $("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a2]");if(!t)return;e.stopImmediatePropagation();const a=t.dataset.a2,id=t.dataset.id;
   if(a==="vis")makeVisLink();else if(a==="visOff")stopVisLink();
   else if(a==="delN"){if(confirm("Retirer cette annonce ?"))ST.del("news",id)}
   else if(a==="docE"){DOCE={...DATA.docs.find(d=>d.id===id)};renderCrew();$("crewP").scrollTop=0}
+  else if(a==="docN"){const f=$("crB").querySelector('form[data-f="doc"]');f.previousElementSibling.scrollIntoView({behavior:reduced()?"auto":"smooth"});f.elements.t.focus({preventScroll:true})}
   else if(a==="docX"){DOCE=null;renderCrew()}
   else if(a==="docD"){if(confirm("Supprimer cette info ?"))ST.del("docs",id)}
   else if(a==="explore")openExplore(t.dataset.near||"")},true);
@@ -164,5 +198,5 @@ $("crewP").addEventListener("submit",e=>{const f=e.target,k=f.dataset.f;if(k!=="
   if(k==="news"){const t=String(fd.get("t")||"").trim();if(!t)return;ST.add("news",{t,by:ME||"skipper",at:now()});f.reset();toast("Annonce publiée");return}
   needMe(()=>{const g=n=>String(fd.get(n)||"").trim();let url=g("url");if(url&&!/^https:\/\//.test(url))url="https://"+url.replace(/^https?:\/\//,"");
     const d={cat:g("cat")||"autre",who:g("who"),t:g("t"),when:g("when"),ref:g("ref"),tel:g("tel"),url,note:g("note")};if(!d.t){toast("Donne un titre");return}
-    if(DOCE&&DOCE.id)ST.set("docs",DOCE.id,d,true);else ST.add("docs",{...d,by:ME,at:now()});DOCE=null;toast("Enregistré");renderCrew()})},true);
+    if(DOCE&&DOCE.id)ST.set("docs",DOCE.id,d,true);else ST.add("docs",{...d,by:ME,at:now()});DOCE=null;crbReset("doc");toast("Enregistré");renderCrew()})},true);
 

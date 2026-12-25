@@ -85,6 +85,25 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U97 | Abri de la nuit : prévision complète seulement avec toutes les heures de 18 h à 8 h (#138) | unit |
 | U98 | Liste reçue : modification permise après le serveur seulement, réponse vide de la copie ignorée (#137) | unit |
 | U99 | Météo sans valeur de vent refusée ; nuit commencée jugée sur les heures restantes (#138) | unit |
+| U100 | Données abîmées : champ du mauvais type vidé, ligne sans texte ignorée, choix d'un vote gardés à leur place (#145) | unit |
+| U101 | Vitrine : jamais le crédit d'une photo de l'équipage (#157) | unit |
+| U102 | Mer absente reconnue, redemandée après 2 minutes (#170) | unit |
+| U103 | Abri : la nuit dormie vient du programme (#175) | unit |
+| U104 | Lien touché appli ouverte ; visiteur qui revient par l'icône (#149) | unit |
+| U105 | Compte à rebours en jours calendaires, juste le matin du départ (#124) | unit |
+| U106 | Chiffres de la semaine : nuits au mouillage, milles total, plus petite et plus grande journée (#105) | unit |
+| U107 | Synchro : « partiront » seulement avec des ajouts en file, jamais avant la connexion (#172) | unit |
+| U120 | Notes d'équipage : une par personne et par escale, identifiant vérifié, texte borné (#144) | unit |
+| U121 | À faire : vol noté pour moi ou pour tous, votes ouverts, sac (#143) | unit |
+| U122 | Nouveautés : ajouts des autres jamais vus, même avec une vieille date (#143) | unit |
+| U140 | Genre d'une idée : « mouillage » seulement pour qui l'a déjà ; une escale le déduit de son type (#119) | unit |
+| U141 | Feuille de route : une ligne par jour, aucune nuit inventée (#90) | unit |
+| U123 | Texte sur une couleur : contraste de 4,5 sur chaque jour et type (#142) | unit |
+| U130 | Mesure d'usage : l'appli et le robot donnent la même date de lundi | unit |
+| U131 | Mesure d'usage : un geste une fois par semaine, repère abîmé repris à zéro, ancienne semaine effacée | unit |
+| U132 | Mesure d'usage : compté seulement si l'on est sûr de ne pas être le skipper ; hors ligne, ce qu'on savait | unit |
+| U133 | Mesure d'usage : les vingt gestes sont les mêmes dans les règles, le robot et l'appli | unit |
+| U134 | Mesure d'usage : semaines closes après dix jours, sans trou, rattrapées, jamais refaites | unit |
 | U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
 | U54 | Lien collé : clé avec tiret gardée entière, code skipper à part | unit |
 | U55 | Classement du quiz : points additionnés, égalités, hors équipage ignorés (remplace le compteur de badges) | unit |
@@ -103,6 +122,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F2 | Escale retenue : programme écrit, visible ailleurs | auto (émulateur) |
 | F3 | Vote d'un équipier : compté dans la base et chez les autres | auto (émulateur) |
 | F4 | Carnet : proposition publiée par transaction, lue par l'équipage | auto (émulateur) |
+| F6 | Lien visiteur : sans prénom, coupé pour de bon même avec une publication en route, échec dit sans réseau, vitrine déjà absente acceptée, pas recréée à la réouverture (#136, #157) | auto (émulateur) |
+| F7 | Lien coupé : le téléphone d'un autre skipper, revenu en ligne, ne le rouvre pas (#136) | auto (émulateur) |
+| F9 | Mesure d'usage : deux téléphones s'additionnent, hors ligne compris ; avec un ancien `fb.js`, rien ne bloque et rien n'est compté (#179) | auto (émulateur) |
 | F5 | Aucune différence de texte ni d'image entre deux copies de l'appli | à la demande |
 
 ## Contrôles bloquants
@@ -221,6 +243,47 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E66 | Ma position pour la radio : degrés et minutes à la demande, rien d'enregistré (#146) | auto |
 | E67 | Météo sans réseau : prévision gardée affichée avec sa date, périmée après 24 h (#138) | auto |
 | E69 | Météo : sans réponse sur la mer, aucune hauteur de vagues (#138) | auto |
+| E71 | Visiteur : aucun montant ; l'équipage les voit (#64) | auto |
+| E72 | Résa, vote, annonce : tous les champs restent quand un autre écrit (#139) | auto |
+| E73 | Nouveau spot depuis une journée modifiée : la journée garde ses changements, « Annuler » sans saisie ne demande rien (#139) | auto |
+| E74 | Changer de rubrique avec un formulaire rempli demande confirmation (#165) | auto |
+| E75 | Données abîmées : chaque onglet s'ouvre (#145) | auto |
+| E76 | Deux touchers sur « Proposer » : une seule idée (#140) | auto |
+| E77 | Lien touché appli ouverte ; saisie en cours, on demande ; même lien : rien ne se ferme ; « retour » ne rouvre pas l'ancien voyage (#149) | auto |
+| E78 | Visiteur par l'icône : toujours visiteur ; un équipier, non (#149) | auto |
+| E79 | Prénom déjà pris : « C'est toi ? » (#149) | auto |
+| E80 | Mer absente dite, redemandée au retour du réseau et quand on rouvre Infos (#170) | auto |
+| E81 | Abri : la nuit jugée est celle du programme, nommée même sans exposition connue (#175) | auto |
+| E85 | Démo visiteur : aucun appel à la vraie base (#130) | auto |
+| E86 | Compte à rebours : en jours, juste le matin du départ, et à jour quand l'appli reste ouverte (#124) | auto |
+| E87 | Petit écran : « Urgences » visible sans défiler, même avec une annonce et la demande de prénom (#101) | auto |
+| E88 | Accueil et « Spots vérifiés » : nuits et milles suivent le programme (#105) | auto |
+| E89 | Éditeur de journée : le texte dit que le trajet contourne la terre (#106) | auto |
+| E90 | Recherche d'idées : le champ reste visible et libre quand la liste défile (#112) | auto |
+| E91 | Étiquettes des fiches et couleurs des « Spots vérifiés » intactes malgré le quiz (#141) | auto |
+| E92 | Hors ligne : revenir au programme d'origine, puis relancer, ne fait pas réapparaître l'ancienne journée (#171) | auto |
+| E93 | Police : un service qui ne répond pas ne retarde pas l'ouverture (#173) | auto |
+| E94 | « Retour » depuis la carte ouverte par l'accueil y ramène avant et après la croisière ; à bord, il quitte (#198) | auto |
+| E100 | Fiche : « Voir dans Google Maps », la position seule ; sans réseau, on le dit (#102) | auto |
+| E101 | Un seul « Proposer » dans Idées ; météo, le tableau avant les liens (#144) | auto |
+| E102 | Notes d'équipage : écrire, corriger, retirer, hors ligne, absentes pour le visiteur (#144) | auto |
+| E103 | Programme en liste : choix gardé, titres de jour, place gardée, carte cadrée, grand écran inchangé (#109) | auto |
+| E104 | Liste : placer une idée passe par la carte puis revient ; en croisière, jour en cours (#109) | auto |
+| E105 | Accueil : à faire, un toucher y mène, vols comptés pour le skipper, « Urgences » visible (#143) | auto |
+| E106 | Accueil : nouveautés gardées jusqu'à « OK, vu » (#143) | auto |
+| E107 | Contrastes, tailles de 44 points, boutons de la carte à 360 × 640, clair et sombre (#142) | auto |
+| E108 | Repère « skipper » sur ce que lui seul peut faire, nulle part ailleurs (#80) | auto |
+| E109 | Un seul nom d'espace, « Nydri », Résas en liste d'abord, adresse longue coupée, message annoncé (#150) | auto |
+| E110 | Mesure d'usage : une visite complète compte chaque geste une fois, refaire ne change rien, aucun nom (#179) | auto |
+| E111 | Mesure d'usage : idée et quiz commencés puis finis, recherche vide ; modifier, rejouer ou une panne ne comptent pas (#179) | auto |
+| E112 | Mesure d'usage : skipper, propriétaire inconnu, visiteur, stockage bloqué, météo d'office et synchro ne comptent pas ; retour la semaine suivante, Ma position (#179) | auto |
+| E113 | Mesure d'usage : ouverte par l'icône ; un envoi refusé ne se voit pas et ne crée aucun retour (#179) | auto |
+| E114 | Mesure d'usage : Mon sac ouvert depuis l'accueil compte ; météo et résas affichées d'office, position refusée, panne partielle et skipper connecté dans un autre onglet ne comptent pas (#179) | auto |
+| E130 | Photos en grand : bateau, plan entier à 360×640, fiche ; Échap, « retour » et le lien du crédit (#110) | auto |
+| E131 | Idée : un seul type, genre pour une simple idée, dessin selon le type, idée retenue signalée (#119) | auto |
+| E132 | Feuille de route : équipage seulement, sans privé, deux pages au plus, clé hors de l'adresse (#90) | auto |
+| E133 | Affichage : Sombre et Clair forcés et gardés, Auto suit le téléphone, visiteur en Auto (#50) | auto |
+| I14 | Impression réelle ou PDF depuis un téléphone (adresse comprise), pincement puis fermeture, « retour » Android | main |
 | E68 | Réseau qui ne répond plus : l'appli gardée s'ouvre en quelques secondes (#137) | auto |
 
 ## Mode skipper
@@ -241,6 +304,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | B3 | Règles sur émulateur (`owner-emu.mjs`) : ancien code avant et après la bascule, mousse Google, mauvais code, propriétaire ni remplacé ni supprimé, second appareil, vitrine, déconnecté | auto CI |
 | B4 | Règles sur émulateur (`rules-emu.mjs`, lancé avec B3) : une vitrine se lit avec son lien mais ne se liste jamais, pas de liste des voyages, programme et annonces fermés à l'équipage, code et appareils skipper illisibles, rien sans connexion | auto CI |
 | B5 | Règles sur émulateur (dans `rules-emu.mjs`) : voyage non déclaré = aucune écriture (liste, code, propriétaire, appareil, vitrine) ; voyage déclaré et sa recette = équipage normal ; lecture inchangée ; modèle non rempli refusé ; retour arrière | auto CI |
+| B7 | Règles sur émulateur (dans `rules-emu.mjs`) : totaux d'usage, +0 ou +1 seulement, geste connu, vrai lundi, semaine ouverte ; ni lecture ni suppression, skipper compris ; voyage non déclaré refusé | auto (émulateur) |
 | S6 | Recette, sur le téléphone de François : connexion Google dans l'appli installée, puis mode avion | main |
 
 ## Lien visiteur
@@ -260,7 +324,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | U110 | Mesure d'usage : une semaine porte la date de son lundi (UTC), dimanche soir et fin d'année compris | unit |
 | U111 | Mesure d'usage : nombre de personnes par geste, skipper à part, 👍 posé d'office et votes retirés non comptés, aucun nom | unit |
 | U112 | Mesure d'usage : repère de voyage court et stable, sans rapport visible avec la clé | unit |
-| B6 | Totaux d'usage sur émulateur (dans `backup-emu.mjs`) : ni clé, ni prénom, ni titre ; recette ignorée ; deux voyages séparés ; un relevé déjà fait ne change plus | auto (émulateur) |
+| B6 | Totaux d'usage sur émulateur (dans `backup-emu.mjs`) : ni clé, ni prénom, ni titre ; recette ignorée ; deux voyages séparés ; un relevé déjà fait ne change plus ; semaines closes seulement ; fichier abîmé laissé tel quel | auto (émulateur) |
 | B2 | Premier vrai passage dans le dépôt privé : release créée, journal lisible, purge | main |
 
 ## Recette
@@ -346,6 +410,14 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | outillage (v2.1.0) | Suites de l'audit de la chaîne : F3 et F4 échouaient par moments parce que le test touchait un bouton déjà remplacé (5 échecs sur 9 en local, puis 0 sur 46 une fois corrigé) ; accord exigé pour publier, bugs trouvés, attente de la recette (`agentique-test.py`, 3 cas ajoutés). |
 | 25/12/2026 | v2.1.1 | Sprint 1, lot A : U93, U94, E61 à E64 (E63 échoue sans la correction) ; passage de la 2.1.0 installée à un fb.js neuf, essayé à la main dans un navigateur ; toute la suite. |
 | 25/12/2026 | v2.2.0 | Sprint 1, lot B : U95 à U99, E65 à E69 (E68 : 8 s avant, 1 s après) ; toute la suite. |
+| 25/12/2026 | v2.2.1 | Sprint 2 : U100 à U104, E70 à E81, F6, F7 ; toute la suite. |
 | 25/12/2026 | outillage (v2.2.0) | Tickets qui avancent seuls (#180) : tickets cités, étapes après un envoi, une recette, une mise en production ou un retour arrière, recette sans numéro refusée, déclencheur du suivi (`agentique-test.py`, 41 cas au total) ; le choix du ticket suivant est essayé dans le dépôt privé (28 cas). |
+| 25/12/2026 | v2.2.2 | Sprint 3, petits défauts : U105 à U107, E85 à E93 (E92 échoue sans la correction) ; toute la suite. |
 | 25/12/2026 | outillage (v2.2.0) | Retours relevés toutes les deux heures et mis en tickets par GitHub (`agentique-test.py`, 1 cas ajouté). |
 | 25/12/2026 | outillage (v2.2.0) | Mesure d'usage, étape 1 (#179) : totaux de l'existant, U110 à U112 et B6 ; agent `analytics` essayé sur des totaux inventés. |
+| 25/12/2026 | v2.2.3 | « Retour » depuis la carte vers l'accueil (#198) : E94 (échoue sans la correction), E61 joué à bord ; toute la suite. |
+| 25/12/2026 | v2.3.0 | Sprint écrans, quiz relu (30 s, séries port et virer), E70 retiré avec le #160 : U120 à U123, E100 à E109, B5 étendu aux notes ; toute la suite. |
+| 25/12/2026 | v2.4.0 | Sprint 5 : photos en grand, type d'une idée, feuille de route (hors ligne comprise) : U140, U141, E130 à E132 ; toute la suite. I14 (impression et pincement sur téléphone) reste à faire à la main. |
+| 25/12/2026 | v2.4.1 | Quiz « Arriver au port » : trois textes corrigés par le skipper ; U64, séries Q ; toute la suite sur GitHub. |
+| 25/12/2026 | v2.5.0 | Mesure d'usage (#179) : U130 à U134, E110 à E114, F9, B7, B6 étendu ; toute la suite. |
+| 25/12/2026 | v2.6.0 | Affichage Auto, Clair ou Sombre (#50) : E133 ; toute la suite. |

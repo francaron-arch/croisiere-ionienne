@@ -11,7 +11,7 @@ function miniMap(o){const span=o.span||3,w=400,h=230,s=w/span,bb=o.path?[(Math.m
   const sb=span>=4?1:.5;g+='<g font-size="12" font-weight="800" style="fill:var(--ink)"><text x="'+(w-12)+'" y="20" text-anchor="end">N ↑</text><rect x="8" y="'+(h-28)+'" width="'+(sb*s+18)+'" height="22" rx="6" style="fill:var(--bg);opacity:.9"/><path d="M17 '+(h-12)+'h'+(sb*s)+'" style="stroke:var(--ink);stroke-width:2"/><text x="17" y="'+(h-15)+'">'+String(sb).replace(".",",")+' MN</text></g>';
   return'<div class="mmap"><svg viewBox="0 0 '+w+' '+h+'" aria-label="Zoom sur les environs">'+g+'</svg><div><span>'+o.la.toFixed(4)+' N, '+o.lo.toFixed(4)+' E</span><a href="'+osm(o.la,o.lo)+'" target="_blank" rel="noopener">Carte marine OpenSeaMap ↗</a></div></div>'}
 function openSheet(id,quiet){const o=BY[id];if(!o)return;S.sheetId=id;S.editing=false;EDR=null;DED=null;const c=stopCol(o),ph=img(o.ph);
-  let h='<div style="--c:'+c+'"><figure class="hero2">'+(ph?'<img src="'+ph+'" alt="'+esc(phm(o.ph).c)+'"><figcaption>'+esc(phm(o.ph).c)+' · photo <a href="'+phm(o.ph).u+'" target="_blank" rel="noopener">'+esc(phm(o.ph).a)+' ↗</a></figcaption>':'<div class="im" style="position:absolute;inset:0"><div class="noph">'+ico(TY[o.type].i)+'</div></div>')+'</figure><div class="sb">'+skTop(id);
+  let h='<div style="'+cvar(c)+'"><figure class="hero2">'+(ph?'<img src="'+ph+'" alt="'+esc(phm(o.ph).c)+'" data-zoom tabindex="0" role="button"><figcaption>'+esc(phm(o.ph).c)+' · photo <a href="'+phm(o.ph).u+'" target="_blank" rel="noopener">'+esc(phm(o.ph).a)+' ↗</a></figcaption>':'<div class="im" style="position:absolute;inset:0"><div class="noph">'+ico(TY[o.type].i)+'</div></div>')+'</figure><div class="sb">'+skTop(id);
   const A=isAct(o);h+='<div class="badges"><span class="bdg c">'+ico(TY[o.type].i)+' '+esc(TY[o.type].l)+'</span>'+(o.star?'<span class="bdg" style="background:#ffd23f;color:#3b2a00">★ Incontournable</span>':'')+(o.when?'<span class="bdg">'+esc(o.when)+'</span>':'')+(o.day==="long"?'<span class="bdg" style="color:'+LONGC+'">Option longue</span>':'')+'</div><h2 id="shT">'+esc(o.name)+'</h2><p class="lead">'+esc(o.pitch)+'</p>'+envyBlock(o)+checkBlock(o)+shelterBlock(o);
   if(A){const f=[["Durée",o.dur],["Distance",o.dist],["Dénivelé",o.dplus],["Niveau",o.lvl]].filter(x=>x[1]);if(f.length)h+='<div class="facts">'+f.map(x=>'<div><b'+(x[0]==="Niveau"?' class="lv-'+x[1]+'"':'')+'>'+esc(x[1])+'</b><span>'+x[0]+'</span></div>').join("")+'</div>'}
   h+='<p>'+esc(o.desc)+'</p>';
@@ -20,13 +20,15 @@ function openSheet(id,quiet){const o=BY[id];if(!o)return;S.sheetId=id;S.editing=
   h+='<div class="kv">'+row(ico("anchor"),"Mouillage & fonds",o.moor)+row(ico("bag"),"Sur place",o.serv)+row(ico("walk"),"Départ",o.from)+row("✓","À prévoir",o.need)+row("★","Le bon plan",o.tip)+row("!","À vérifier",o.warn,1)+(o.moor?row("i","Rappel",'Indications à recouper avec la carte marine et le pilote côtier.'):'')+(A&&o.path?row("i","Tracé",'Indicatif, pour situer la balade : suivre le balisage sur place ou une appli de rando.'):'')+'</div>';
   if(A&&BY[o.near])h+='<div class="nav2" style="margin-top:0"><button data-open="'+o.near+'">'+ico(TY[BY[o.near].type].i)+' Depuis : '+esc(BY[o.near].short)+'</button></div>';
   h+=navBtns(o);
+  h+=notesBlock(o);
   h+=ideasHere(o);
   h+=miniMap(o);
   const L=S.list.filter(x=>x.k==="st").map(x=>x.id),i=L.indexOf(id);
   if(i>=0&&L.length>1){const pv=L[i-1],nx=L[i+1];h+='<div class="nav2">'+(pv?'<button data-open="'+pv+'">‹ '+esc(BY[pv].short)+'</button>':'')+(nx?'<button data-open="'+nx+'">'+esc(BY[nx].short)+' ›</button>':'')+'</div>'}
-  $("shB").innerHTML=h+'</div></div>';$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0;
-  if(quiet)return;
-  const j=S.list.findIndex(x=>x.id===id);if(j>=0&&j!==S.act){jumpTo(j);activate(j)}else if(j<0){S.sel=id;goV(stopView(id))}else if(desk())goV(curView())
+  $("shB").innerHTML=h+'</div></div>';$("sheet").classList.add("on");$("scrim").classList.add("on");
+  if(quiet)return;usage("escale"); /* fiche redessinée parce qu'une donnée arrive : la lecture ne bouge pas */
+  $("sheet").scrollTop=0;
+  const j=S.list.findIndex(x=>x.id===id);if(j>=0&&j!==S.act){if(!VUEON)jumpTo(j);activate(j)}else if(j<0){S.sel=id;goV(stopView(id))}else if(desk())goV(curView())
   setTimeout(()=>$("shX").focus({preventScroll:true}),60)}
 function closeSheet(){S.editing=false;EDR=null;DED=null;S.sheetId=null;if(!$("sheet").classList.contains("on"))return;$("sheet").classList.remove("on");if(!$("infoP").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on");if(desk()&&!S.touched)goV(curView())}
 $("shX").onclick=closeSheet;
