@@ -112,7 +112,6 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | « point usage » de François, ou rétrospective | totaux à jour (`usage.yml`), puis trois conseils au plus | fil, analytics |
 | 10 idées non triées, ou plus aucun ticket en cours (tous en recette) | revue du backlog, avec le sprint suivant | product, lancé par le fil du kanban |
 | À la demande, et avant le gel de juin 2027 | audit complet de l'appli (`.claude/skills/audit/SKILL.md`) | fil |
-| Chaque matin, à 8 h 23 | la page du kanban est refaite si un ticket a changé (rattrapage : les paliers la refont déjà) | tâche planifiée, fil du kanban |
 | Toutes les deux heures | les retours de l'appli sont relevés ; `retours.py` en fait des tickets ; Claude n'est appelé que s'il y a du nouveau | robot |
 | Chaque lundi | sauvegarde de la base | robot |
 | Le 1er du mois | point mensuel : cinq mesures (`mesures.py`), date de la dernière sauvegarde | fil |
