@@ -26,4 +26,4 @@ Premier ticket parti seul le 25/12 à 14 h 02 (#50), en recette à 15 h 21, sans
 - **Pourquoi :** les essais à blanc portaient sur le choix du ticket, pas sur le réveil ni sur les mails.
 - **Ce qui a changé :** GitHub modifie un seul commentaire suivi par le fil du kanban, la limite ignore les versions validées, l'empreinte porte sur toute la page, avec des essais pour chacun.
 - **Reste à voir en vrai :** le passage « En prod » par `suivi.yml`, à la prochaine mise en production.
-- **Reste à faire :** arrêter la tâche planifiée de 8 h 23, devenue inutile, avec l'accord de François.
+- La tâche planifiée de 8 h 23, devenue inutile, est désactivée (accord de François, 25/12).
