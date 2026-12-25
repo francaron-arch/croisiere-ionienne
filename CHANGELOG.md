@@ -5,7 +5,7 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 Dans la vraie appli : 2.6.4
 
 ## 2.8.1 · 25/12
-- Accueil plus léger : une seule rangée de petites pastilles (quiz d'abord, votes, sac, nouveautés). Les vols n'y sont plus : ils se notent toujours dans Espace équipage, Résas & infos.
+- Accueil plus léger : une seule rangée de petites pastilles (quiz d'abord, votes, sac, nouveautés), et les messages du skipper en haut. Les vols n'y sont plus : ils se notent toujours dans Espace équipage, Résas & infos.
 
 ## 2.8.0 · 25/12
 - Carnet de bord : chaque journée qui a un souvenir garde sa météo (vent, temps, température). Le skipper peut la corriger ou la noter lui-même.

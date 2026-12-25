@@ -22,7 +22,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## « Une remarque sur l'appli ? » (v2.1, ✅ ; 25/12, v2.6.2 ✅)
 
-- Bouton au pied de l'accueil et dans l'onglet Équipage, sous le même nom, pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien ; quand il y a des pastilles, le texte d'accueil (et le titre sur petit écran) s'efface sur un écran court pour remonter le bouton. Sur un très petit téléphone avec des nouveautés ou une annonce, il peut rester à atteindre en défilant.
+- Bouton au pied de l'accueil et dans l'onglet Équipage, sous le même nom, pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien ; quand il y a des pastilles, le texte d'accueil (et le titre sur petit écran) s'efface sur un écran court pour remonter le bouton. Avec une annonce, le titre s'efface aussi (toutes tailles) ; sur un petit téléphone avec des nouveautés ou une annonce, le bouton peut rester à atteindre en défilant.
 - La fenêtre propose « Plutôt dans Idées » pour une plage ou un resto (le texte commencé est gardé ; depuis l'accueil, « retour » y ramène), puis deux choix : « Ça ne marche pas » ou « Il manque, ou je ne trouve pas ». Le clavier ne s'ouvre pas seul.
 - Elle dit que les messages et les erreurs partent avec le prénom, que l'équipage peut techniquement les lire et qu'ils deviennent des tickets privés sans le prénom.
 - Le message (1 000 caractères au plus) est enregistré avec la version, l'écran et l'identifiant de la personne. Hors ligne, il part au retour du réseau.
@@ -108,6 +108,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ✅ v2.3.0 (#143), avant le départ, pour un équipier qui a choisi son prénom :
 - 🧪 v2.8.1 (25/12, #280) : au-dessus des boutons, une seule rangée de petites pastilles (deux sur un très petit écran). D'abord l'invitation, mise en couleur : « Quiz » tant que des questions peuvent encore rapporter des points, puis « Une idée ? », même si personne n'a encore rien proposé ; elle n'apparaît qu'une fois le quiz reçu, et plus après le départ. Puis les votes à donner, le sac à finir et le nombre de nouveautés.
+- Le bonjour et les annonces sont en haut de l'écran ; les pastilles et les boutons restent en bas, sous le pouce.
 - L'accueil ne parle plus des vols (ni « Noter ton vol », ni le compte du skipper) : un vol se note dans Espace équipage, Résas & infos.
 - « Depuis ta dernière visite » : idées, résas, votes et notes ajoutés par les autres, pas encore vus sur ce téléphone. La pastille « 🆕 » déplie la liste, qui reste jusqu'à « OK, vu ». La première fois, tout est considéré comme vu. Pendant la croisière, seule cette ligne reste ; après, plus rien. Avec ces lignes, « 🆘 Urgences » passe en haut de l'écran, à toutes les tailles, et les chiffres laissent la place.
 - Rien ne s'affiche avant que les données soient arrivées, ni pour un visiteur.

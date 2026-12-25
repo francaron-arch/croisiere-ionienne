@@ -60,7 +60,7 @@ function renderTodo(){const B=$("todoH");if(!B)return;const p=PHASE();
   const L=p==="trip"?[]:aFaire({me:ME,polls:DATA.polls,sac:[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length]});
   const inv=accInvite({ouvert:quizOpen(),recu:!!GOT.quiz,compte:quizCounts(),reste:quizReste()});
   /* une seule rangée de pastilles, pour laisser l'accueil léger : l'invitation d'abord, puis le reste */
-  let pas=inv?'<button class="inv" data-todo="'+inv+'" aria-label="'+(inv==="quiz"?'Quiz : à toi de jouer">🏆 Quiz':'Propose une idée">💡 Une idée ?')+'</button>':"";
+  let pas=inv?'<button class="inv" data-todo="'+inv+'" aria-label="'+(inv==="quiz"?'Quiz : à toi de jouer">🏆 Quiz':'Une idée ? Propose la tienne">💡 Une idée ?')+'</button>':"";
   pas+=L.map(x=>'<button data-todo="'+x.k+'">'+esc(x.t)+'</button>').join("");
   let vu=vuGet();if(!vu){vuSet();vu=vuGet()||[]}
   const N=nouveautes(vuTout(),vu,ME),par=Object.keys(VUL).map(c=>[c,N.filter(x=>x.c===c).length]).filter(x=>x[1]),

@@ -201,6 +201,8 @@
 .spc::-webkit-scrollbar{display:none}
 .spc>:first-child,.spc>#lienH:empty+*{margin-top:auto}
 .spc>*{flex:none}
+/* le bonjour et les annonces se lisent en haut, sous « Urgences » ; le reste reste sous le pouce, la photo au milieu (#280) */
+.spc>#lienH:empty+#newsS{margin-top:0}.spc>#lienH:empty+#newsS+*{margin-top:auto}
 #newsS:empty{display:none}
 @media(max-height:760px){#splash h1{font-size:clamp(28px,8vw,48px)}.sfig{margin-bottom:12px}.newsb{padding:8px 10px}.newsb p{font-size:14px!important}}
 /* Petit écran avec une annonce non lue : « Urgences » doit rester à l'écran sans défiler. Les
