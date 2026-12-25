@@ -29,6 +29,12 @@ Demandé par François : « que la colonne À faire se remplisse et se trie tout
   - `**Lancé :**`, écrite par le script seul ; `**Échec :** 2026-12-25 raison`, écrite par le fil lancé qui n'aboutit pas, en remettant le ticket « 1 bis · En affinage ». Deux échecs récents arrêtent le flux.
 - **« Pause »** : dès que François l'écrit, le fil ou le coordinateur met `marche` à `false` dans `flux/reglages.json` (branche `main` du dépôt privé) et le lui confirme. Plus rien ne démarre ; la page reste à jour.
 
+## Origine et mise de côté
+
+Demandé par François le 25/12. Tout ticket porte son **origine**, une étiquette posée à la création (`ticket.py N origine toi|agents|appli` du dossier partagé) : `Origine · toi` 🙋 François l'a demandé ; `Origine · agents` 🤖 un agent, un audit, une relecture ou un fil l'a proposé ou constaté ; `Origine · appli` 📱 retour envoyé depuis l'appli (posée par `retours.py`). Sans preuve, pas d'étiquette.
+
+Retirer un ticket : **Annulé** = fermé « not_planned » ; **Supprimé en attente** = étiquette du même nom, sans étiquette d'étape (`ticket.py N etape annule|attente`). Le robot ne trie ni ne lance ces tickets. Un ticket en attente se reprend en « Idée ». Rien n'est effacé de GitHub.
+
 ## Prêt, création, valeur
 
 **Prêt (24/12, demandé par François) :** un ticket ne sort pas de l'affinage (ni « Idée affinée », ni « À faire ») sans ses points (COSMIC et PT), sa valeur, son temps (`**Temps de Claude :** estimé N min (détail)`) et ses tokens (`**Tokens :** estimé N M`). Ses dépendances sont écrites (`**Dépend de :** #n, #m`, ou pas de ligne s'il n'y en a pas, jamais inventées) : le kanban met un drapeau rouge quand un bloquant vient après. Sans estimation possible : écrire la question qui manque et le laisser « En affinage ».
