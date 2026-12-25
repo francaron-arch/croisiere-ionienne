@@ -138,8 +138,8 @@ def main():
     else:
         stop(f'tests GitHub sans résultat après {ATTENTE} minutes : regarder ce qui bloque sur GitHub, puis relancer.')
     if depassee(sha):
-        stop('une recette plus récente, qui contient celle-ci, est partie pendant les tests : c\'est elle qui sera publiée. '
-             'Si elle est abandonnée : « git merge origin/recette », puis relancer.')
+        stop('une recette plus récente, qui contient celle-ci, est partie pendant les tests : c\'est elle qui sera publiée, avec tes tickets. '
+             'Si elle échoue, son fil corrige pour les deux ; si elle est abandonnée : « git merge origin/recette », puis relancer.')
     propre(dest, 'le dépôt de recette')
     run('git', 'pull', '-q', '--ff-only', cwd=dest)
     # construit depuis une copie du commit testé : ce qui a changé ici pendant l'attente n'y entre pas
