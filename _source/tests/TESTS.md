@@ -445,3 +445,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | v2.6.5 | Mise à jour plus légère (#161) : U161, X10 à X12 (les trois X échouent avec l'ancien comportement) ; passage réel depuis la 2.6.2 et la 2.6.4 : 0,23 Mo au lieu de 3,8 ; toute la suite. |
 | 25/12/2026 | outillage (v2.6.0) | Suites du grand audit (#269) : robots de la base sur la dernière étiquette de production, étape jouée sur un dépôt jetable (`agentique-test.py`, 2 cas ajoutés, 1 durci) ; fiches d’agents réessayées. |
 | 25/12/2026 | v2.7.0 | « Voir comme mes proches » (#31) : U231, E231, F8, F10, règles sur émulateur ; toute la suite e2e sur la base 2.6.4, puis unitaires et parcours touchés après reprise de la 2.6.5. |
+| 25/12/2026 | outillage (v2.6.4) | Flux tiré (#294, #287) : recette dépassée par une plus récente (`agentique-test.py`, 1 cas ajouté) ; min et max du robot essayés dans le dépôt privé. |

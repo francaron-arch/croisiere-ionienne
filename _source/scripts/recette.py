@@ -71,6 +71,13 @@ def derniere_publiee(dest):
     return connu.stdout.strip() if connu and not connu.returncode else None
 
 
+def depassee(sha, cwd=R):
+    """Une recette partie après celle-ci ? Elle la contient (contrôle « git merge origin/recette ») : publier l'ancienne, dont les tests
+    finissent plus tard, remettrait en ligne la version d'avant."""
+    run('git', 'fetch', '-q', 'origin', 'recette', cwd=cwd)
+    return lire('git', 'rev-parse', 'origin/recette', cwd=cwd) != sha
+
+
 def propre(dossier, quoi):
     if lire('git', 'status', '--porcelain', cwd=dossier):
         stop(f'{quoi} a des changements non enregistrés.')
@@ -130,6 +137,9 @@ def main():
             stop('tests GitHub au rouge sur ce commit.')
     else:
         stop(f'tests GitHub sans résultat après {ATTENTE} minutes : regarder ce qui bloque sur GitHub, puis relancer.')
+    if depassee(sha):
+        stop('une recette plus récente, qui contient celle-ci, est partie pendant les tests : c\'est elle qui sera publiée, avec tes tickets. '
+             'Si elle échoue, son fil corrige pour les deux ; si elle est abandonnée : « git merge origin/recette », puis relancer.')
     propre(dest, 'le dépôt de recette')
     run('git', 'pull', '-q', '--ff-only', cwd=dest)
     # construit depuis une copie du commit testé : ce qui a changé ici pendant l'attente n'y entre pas
