@@ -18,6 +18,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
   - Pas comptés : le skipper connecté, le visiteur, un téléphone dont on ne sait pas encore s'il est au skipper, les pages Urgences et Sécurité, la météo et les résas affichées d'office (il faut les choisir, changer d'escale dans la météo ou toucher quelque chose dans les résas), une position refusée par le téléphone, un voyage sans propriétaire Google, une série déjà finie que l'on rejoue.
   - Hors ligne, le geste compte dans sa semaine s'il arrive avant le jeudi suivant. Le robot relève la semaine ce jour-là, une seule fois. La recette et la démo restent à part.
   - Un iPhone qui ouvre par Safari puis par l'icône compte deux fois ; un skipper pas encore connecté sur un téléphone neuf compte comme un équipier.
+- 🧪 v2.9.0 (la règle de la base est à republier) : treize gestes de plus, soit trente-trois. Appli ouverte aussi la semaine d'avant (« revenu ») ; ouverte trois jours différents dans la semaine ; ouverte sans aucune connexion ; rubriques d'Infos Le voyage, Le bateau, Budget, Rythme et Eau quand on les choisit ; feuille de route ; vue liste utilisée ; lien Google Maps ; photo en grand ; et « ce téléphone sait compter ces nouveaux gestes ».
+  - Le téléphone garde en plus, chez lui, les jours de la semaine où l'appli a été ouverte (trois au plus) ; la base ne reçoit toujours que des +1.
+  - Les jours et les semaines sont comptés en temps universel. La première semaine d'une mise à jour est partielle. Un réseau présent mais muet ne compte pas comme « sans réseau ». Les photos du carnet ne sont pas comptées. « Le voyage », affiché d'office, est sous-compté.
+  - Le relevé ne montre un nouveau geste que les semaines où il était mesuré, et ne montre plus Équipage, « OK, vu » ni le lien Navily ou météo (toujours acceptés).
 - Les retours enregistrés par l'appli sont relevés toutes les deux heures dans un dépôt privé et deviennent des tickets « Idée » (10 au plus par passage, sans doublon).
 
 ## « Une remarque sur l'appli ? » (v2.1, ✅ ; 25/12, v2.6.2 ✅)

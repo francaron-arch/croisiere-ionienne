@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.7.0
 
+## 2.9.0 · 26/12
+- Mesure d'usage, toujours en totaux sans nom : on saura aussi combien de téléphones reviennent d'une semaine à l'autre, l'ouvrent trois jours différents ou sans réseau, et quelles pages servent. Rien ne change à l'écran.
+
 ## 2.8.1 · 25/12
 - Accueil plus léger : une seule rangée de petites pastilles (quiz d'abord, votes, sac, nouveautés), et les messages du skipper en haut. Les vols n'y sont plus : ils se notent toujours dans Espace équipage, Résas & infos.
 
