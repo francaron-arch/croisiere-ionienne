@@ -108,6 +108,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U134 | Mesure d'usage : semaines closes après dix jours, sans trou, rattrapées, jamais refaites | unit |
 | U135 | Ma place : joueurs, écart au podium à portée seulement, tout joué, seul, après le départ | unit |
 | U181 | Badge : « gagné » ou « à gagner » dans la liste, avec ce qu'il reste à jouer | unit |
+| U161 | Copie hors ligne : la liste de `sw.js` donne l'empreinte exacte de chaque fichier publié, appli et recette (#161) | unit |
 | U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
 | U54 | Lien collé : clé avec tiret gardée entière, code skipper à part | unit |
 | U55 | Classement du quiz : points additionnés, égalités, hors équipage ignorés (remplace le compteur de badges) | unit |
@@ -361,6 +362,9 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | X6 | Appli installée sur Android : icône, ouverture plein écran, invitation conservée | main |
 | X7 | « Forcer la mise à jour » ne supprime que les copies hors ligne de cette appli (la recette et les polices restent) | auto |
 | X8 | « Forcer la mise à jour » avec l'appli ouverte deux fois : la copie hors ligne reste complète | auto |
+| X10 | Mise à jour : seuls les fichiers changés, manquants ou abîmés sont redemandés, une photo retirée n'est pas gardée, recette et polices intactes ; accueil, programme et photos sans réseau ensuite (#161) | auto |
+| X11 | Mise à jour coupée, ou fichier au contenu inattendu : l'ancienne copie s'ouvre, puis la mise à jour reprend sans redemander ce qui est reçu (#161) | auto |
+| X12 | « Forcer la mise à jour » redemande tout, même pendant une installation, sans remplacer une bonne copie par une mauvaise (#161) | auto |
 
 ## Historique
 
@@ -438,4 +442,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | v2.6.2 | Bouton de remarque et fenêtre (#177) : E150 ; E60, E61, E87, E107 ; toute la suite. |
 | 25/12/2026 | v2.6.3 | Grand audit, partie 2 (#270, #271, #272) : U142, E151 à E153 (E151 et E152 échouent sans la correction) ; toute la suite. |
 | 25/12/2026 | v2.6.4 | Badges qu'on voit gagner (#181) : U181, E181 ; I8, I9 et les séries Q suivent « Badge gagné » ; toute la suite. |
+| 25/12/2026 | v2.6.5 | Mise à jour plus légère (#161) : U161, X10 à X12 (les trois X échouent avec l'ancien comportement) ; passage réel depuis la 2.6.2 et la 2.6.4 : 0,23 Mo au lieu de 3,8 ; toute la suite. |
 | 25/12/2026 | outillage (v2.6.0) | Suites du grand audit (#269) : robots de la base sur la dernière étiquette de production, étape jouée sur un dépôt jetable (`agentique-test.py`, 2 cas ajoutés, 1 durci) ; fiches d’agents réessayées. |
+| 25/12/2026 | v2.7.0 | « Voir comme mes proches » (#31) : U231, E231, F8, F10, règles sur émulateur ; toute la suite e2e sur la base 2.6.4, puis unitaires et parcours touchés après reprise de la 2.6.5. |

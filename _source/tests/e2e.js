@@ -669,6 +669,124 @@ T('X8', '« Forcer la mise à jour » avec l\'appli ouverte deux fois : la copie
   return p;
 });
 
+/* Mise à jour légère (#161) : un site d'essai dont on change les fichiers, qui note chaque demande reçue.
+   `panne(f, url)` rend un contenu à servir à la place, ou "coupe" pour fermer la connexion sans répondre, ou 404. */
+async function siteMaj() {
+  const http = require('http'), path = require('path'), os = require('os'), { createHash } = require('crypto');
+  const root = path.join(__dirname, '..', '..'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ion27maj-'));
+  for (const f of ['index.html', 'sw.js', 'fb.js', 'config.js', 'manifest.webmanifest', 'icons', 'photos', 'vendor']) fs.cpSync(path.join(root, f), path.join(dir, f), { recursive: true });
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg' };
+  const s = { dir, recu: [], panne: null, coupe: false };
+  const srv = http.createServer((q, r) => { const f = decodeURIComponent(q.url.split('?')[0]).slice(1) || 'index.html';
+    /* l'installation contourne le cache du navigateur (cache:"reload"), l'ouverture de la page seulement le revalide */
+    s.recu.push({ f, url: q.url, install: q.headers.pragma === 'no-cache' });
+    const mal = s.coupe ? 'coupe' : s.panne && s.panne(f, q.url); if (mal === 'coupe') return q.socket.destroy(); if (mal === 404) { r.statusCode = 404; return r.end(); }
+    const abs = path.resolve(dir, f); if (!abs.startsWith(dir + path.sep) || !fs.existsSync(abs)) { r.statusCode = 404; return r.end(); }
+    r.setHeader('Content-Type', types[path.extname(f)] || 'application/octet-stream'); r.end(mal || fs.readFileSync(abs)); });
+  await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
+  s.base = 'http://localhost:' + srv.address().port;
+  const sw = () => fs.readFileSync(path.join(dir, 'sw.js'), 'utf8'), LISTE = /FILES=(\{[^}]*\})/;
+  s.liste = () => JSON.parse(sw().match(LISTE)[1]);
+  /* publie une version : fichiers changés ou retirés (null), empreintes et nom du cache refaits comme par build_repo.py */
+  s.publie = (changes, v) => { const l = s.liste();
+    for (const f in changes) { if (changes[f] === null) { delete l[f]; fs.rmSync(path.join(dir, f)); continue; }
+      fs.writeFileSync(path.join(dir, f), changes[f]); l[f] = createHash('sha256').update(changes[f]).digest('hex').slice(0, 16); }
+    fs.writeFileSync(path.join(dir, 'sw.js'), sw().replace(LISTE, () => 'FILES=' + JSON.stringify(l)).replace(/V=P\+"[^"]*"/, 'V=P+"' + v + '"')); s.recu = []; };
+  s.lit = f => fs.readFileSync(path.join(dir, f));
+  s.fin = () => { srv.closeAllConnections(); srv.close(); fs.rmSync(dir, { recursive: true, force: true }); };
+  /* page ouverte, première copie complète */
+  s.ouvre = async () => { const p = await page(); p.removeAllListeners('request'); p.on('request', r => r.url().startsWith(s.base) ? r.continue() : r.abort());
+    await p.goto(s.base + '/index.html?local#k=demo', { waitUntil: 'load' }); await p.evaluate(() => navigator.serviceWorker.ready); await sleep(1500);
+    await p.reload({ waitUntil: 'load' }); await sleep(1500); return p; };
+  /* la page se recharge seule quand la nouvelle version prend la main : une lecture coupée se rejoue */
+  s.dans = async (p, f, ...a) => { for (let i = 0; ; i++) try { return await p.evaluate(f, ...a); } catch (e) { if (i > 9 || !/context|navigat|detached/i.test(e.message)) throw e; await sleep(400); } };
+  s.caches = p => s.dans(p, () => caches.keys());
+  s.maj = p => s.dans(p, () => navigator.serviceWorker.getRegistration().then(r => r.update()).then(() => 1, () => 0));
+  s.attend = async (p, v) => { for (let i = 0; i < 60; i++) { const k = await s.caches(p); if (k.includes('ion27-' + v) && !k.some(x => x.startsWith('ion27-') && x !== 'ion27-' + v && x !== 'ion27-fonts')) { await sleep(1500); return; } await sleep(250); }
+    throw new Error('version ' + v + ' pas installée : ' + (await s.caches(p)).join(', ')); };
+  /* ce qui cloche dans la copie gardée : fichier absent, mauvais contenu, ou type perdu (un script serait refusé hors ligne) */
+  s.defauts = (p, v) => s.dans(p, async (v, l) => { const c = await caches.open('ion27-' + v), o = [];
+    for (const f in l) { const r = await c.match(f); if (!r) { o.push(f + ' absent'); continue; }
+      const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await r.clone().arrayBuffer()))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 16);
+      if (h !== l[f]) o.push(f + ' mauvais contenu'); const t = r.headers.get('content-type') || ''; if (/\.js$/.test(f) && !/javascript/.test(t) || /\.jpg$/.test(f) && !/image/.test(t)) o.push(f + ' type ' + t); }
+    return o; }, v, s.liste());
+  s.demandes = () => s.recu.filter(x => x.install && x.f !== 'sw.js').map(x => x.f).sort();
+  return s;
+}
+const PH1 = 'photos/abelike.jpg', PH2 = 'photos/kioni.jpg', PH3 = 'photos/afales.jpg', PH4 = 'photos/atokos.jpg';
+
+T('X10', 'Mise à jour : seuls les fichiers changés, retirés ou abîmés bougent ; tout marche ensuite sans réseau (#161)', async () => {
+  const s = await siteMaj();
+  try {
+    const p = await s.ouvre(), page1 = s.lit('index.html').toString();
+    await p.evaluate(async () => { for (const k of ['ion27rec-autre', 'ion27-fonts']) await (await caches.open(k)).put('x', new Response('x')); });
+    /* la recette a la même photo : elle ne doit pas servir à la vraie appli */
+    await p.evaluate(async f => { const r = await caches.match(f); await (await caches.open('ion27rec-autre')).put(f, r); }, PH4);
+    /* 1. la page seule change */
+    s.publie({ 'index.html': page1 + '<!-- v2 -->' }, 'v2'); await s.maj(p); await s.attend(p, 'v2');
+    let d = s.demandes(); ok(d.every(f => f === 'index.html') && d.length <= 1, 'page seule changée, l\'installation a demandé : ' + d.join(', '));
+    ok(!s.recu.some(x => /photos|vendor|fb\.js/.test(x.f)), 'fichiers inchangés redemandés');
+    let m = await s.defauts(p, 'v2'); ok(!m.length, 'copie v2 : ' + m.join(', '));
+    /* 2. une photo change, une est retirée, une copie est abîmée, une manque */
+    await p.evaluate(async (a, b) => { const c = await caches.open('ion27-v2'); await c.put(a, new Response('abîmée', { headers: { 'content-type': 'image/jpeg' } })); await c.delete(b); }, PH3, PH4);
+    s.publie({ 'index.html': page1 + '<!-- v3 -->', [PH1]: s.lit('photos/dimosari.jpg'), [PH2]: null }, 'v3'); await s.maj(p); await s.attend(p, 'v3');
+    d = s.demandes().filter(f => f !== 'index.html'); ok(d.join() === [PH1, PH3, PH4].sort().join(), 'demandés : ' + d.join(', '));
+    m = await s.defauts(p, 'v3'); ok(!m.length, 'copie v3 : ' + m.join(', '));
+    ok(!(await s.dans(p, f => caches.open('ion27-v3').then(c => c.match(f)).then(Boolean), PH2)), 'photo retirée recopiée');
+    const k = await s.caches(p); ok(k.includes('ion27rec-autre') && k.includes('ion27-fonts'), 'cache de la recette ou des polices effacé : ' + k.join(', '));
+    /* 3. sans réseau */
+    s.coupe = true; await p.reload({ waitUntil: 'load' }); await sleep(1500);
+    ok(await has(p, '#goB'), 'accueil absent sans réseau');
+    const ko = await p.evaluate(async l => { const o = []; for (const f of l) { const i = new Image(); i.src = f; await i.decode().catch(() => o.push(f)); } return o; }, Object.keys(s.liste()).filter(f => /^photos/.test(f)));
+    ok(!ko.length, 'photos absentes sans réseau : ' + ko.join(', '));
+    await enter(p); ok(await has(p, '#cards .card'), 'programme absent sans réseau'); return p;
+  } finally { s.fin(); }
+});
+
+T('X11', 'Mise à jour coupée, ou fichier inattendu : l\'ancienne copie reste, puis ça reprend sans tout refaire (#161)', async () => {
+  const s = await siteMaj();
+  try {
+    const p = await s.ouvre(), page1 = s.lit('index.html').toString(), n1 = s.lit('photos/dimosari.jpg'), n2 = s.lit('photos/foki.jpg');
+    const avant = (await s.caches(p)).find(k => k.startsWith('ion27-'));
+    /* 1. une photo arrive, l'autre est coupée */
+    s.publie({ 'index.html': page1 + '<!-- v2 -->', [PH1]: n1, [PH2]: n2 }, 'v2'); s.panne = f => f === PH2 && 'coupe';
+    await s.maj(p); await sleep(2500);
+    ok((await s.caches(p)).includes(avant), 'ancienne copie effacée après une coupure');
+    s.coupe = true; await p.reload({ waitUntil: 'load' }); await sleep(1500); ok(await has(p, '#goB'), 'l\'appli ne s\'ouvre plus après une mise à jour coupée');
+    const ph = await p.evaluate(async l => { const o = []; for (const f of l) { const i = new Image(); i.src = f; await i.decode().catch(() => o.push(f)); } return o; }, Object.keys(s.liste()).filter(f => /^photos/.test(f)));
+    ok(!ph.length, 'photos perdues après une mise à jour coupée : ' + ph.join(', '));
+    /* 2. le réseau revient, mais le serveur rend l'ancienne photo, deux fois */
+    s.coupe = false; s.panne = f => f === PH2 && n1; s.recu = []; await s.maj(p); await sleep(2500);
+    ok(s.demandes().join() === [PH2, PH2].join(), 'reprise : demandés ' + s.demandes().join(', '));
+    ok((await s.caches(p)).includes(avant), 'fichier inattendu accepté');
+    /* 3. bon au second essai : rangé sous son nom normal */
+    s.panne = (f, u) => f === PH2 && !/\?h=/.test(u) && n1; s.recu = []; await s.maj(p); await s.attend(p, 'v2');
+    ok(s.demandes().every(f => f === PH2), 'déjà reçus et redemandés : ' + s.demandes().join(', '));
+    let m = await s.defauts(p, 'v2'); ok(!m.length, 'copie v2 : ' + m.join(', '));
+    /* 4. une photo « introuvable » au premier essai (réponse encore en mémoire chez l'hébergeur) */
+    s.publie({ [PH3]: n2 }, 'v3'); s.panne = (f, u) => f === PH3 && !/\?h=/.test(u) && 404; await s.maj(p); await s.attend(p, 'v3');
+    m = await s.defauts(p, 'v3'); ok(!m.length, 'copie v3 : ' + m.join(', ')); return p;
+  } finally { s.fin(); }
+});
+
+T('X12', '« Forcer la mise à jour » redemande tout, même pendant une installation, sans jamais remplacer une bonne copie par une mauvaise (#161)', async () => {
+  const s = await siteMaj();
+  try {
+    const p = await s.ouvre(), tous = Object.keys(s.liste()).sort(), page1 = s.lit('index.html').toString();
+    const forcer = () => s.dans(p, async () => { const r = await navigator.serviceWorker.getRegistration(), w = r.installing || r.waiting || r.active;
+      return new Promise(fin => { const c = new MessageChannel(); c.port1.onmessage = m => fin(m.data); setTimeout(() => fin('muet'), 15000); w.postMessage({ remplir: true }, [c.port2]); }); });
+    s.publie({}, 'v1'); await s.maj(p); await s.attend(p, 'v1'); ok(!s.demandes().length, 'rien n\'a changé, demandés : ' + s.demandes().join(', '));
+    s.recu = []; ok(await forcer() === true, '« Forcer » a échoué'); ok(s.demandes().join() === tous.join(), '« Forcer » n\'a pas tout redemandé : ' + s.demandes().length + ' sur ' + tous.length);
+    s.panne = f => f === PH1 && Buffer.from('<html>portail wifi</html>'); ok(await forcer() === false, '« Forcer » dit oui avec un mauvais fichier');
+    let m = await s.defauts(p, 'v1'); ok(!m.length, 'bonne copie écrasée : ' + m.join(', ')); s.panne = null;
+    /* pendant l'installation : le ménage de « Forcer » efface les anciens caches qu'elle est en train de lire */
+    s.publie({ 'index.html': page1 + '<!-- v2 -->' }, 'v2');
+    await s.dans(p, async () => { const r = await navigator.serviceWorker.getRegistration(); await new Promise(ok => { r.addEventListener('updatefound', () => { r.installing.postMessage({ remplir: true }); ok(); }); r.update(); }); });
+    await s.attend(p, 'v2'); m = await s.defauts(p, 'v2'); ok(!m.length, 'copie incomplète : ' + m.join(', '));
+    s.coupe = true; await p.reload({ waitUntil: 'load' }); await sleep(1200); ok(await has(p, '#goB'), 'appli absente sans réseau'); return p;
+  } finally { s.fin(); }
+});
+
 /* le GPS est simulé : aucune vraie position n'est lue */
 T('P6', 'Ma position : point et distance à la demande, coupé au second toucher', async () => {
   const p = await page(); await p.ctx.overridePermissions(BASE, ['geolocation']);

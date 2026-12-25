@@ -801,3 +801,20 @@ test('U142 pas relié à l’équipage : sans voyage, ou sur le voyage d’essai
   assert.ok(!C.pasRelie({ tk: 'essai-abc' }));
   assert.ok(!C.pasRelie({ tk: 'abc123', recette: true }));
 });
+
+/* une empreinte fausse ferait refuser la mise à jour à tous les téléphones : comparée aux vrais fichiers, appli et recette */
+test('U161 copie hors ligne : la liste de sw.js donne l’empreinte exacte de chaque fichier publié (#161)', () => {
+  const os = require('os'), cp = require('child_process'), { createHash } = require('crypto');
+  const racine = path.join(__dirname, '..', '..'), rec = fs.mkdtempSync(path.join(os.tmpdir(), 'ion27u161-'));
+  const verifie = (dir, prefixe) => { const sw = fs.readFileSync(path.join(dir, 'sw.js'), 'utf8'), l = JSON.parse(sw.match(/FILES=(\{[^}]*\})/)[1]);
+    assert.ok(sw.includes('P="' + prefixe + '"') && !/__[A-Z]+__/.test(sw));
+    for (const f in l) assert.equal(l[f], createHash('sha256').update(fs.readFileSync(path.join(dir, f))).digest('hex').slice(0, 16), f);
+    for (const f of fs.readdirSync(path.join(dir, 'photos'))) if (/\.jpg$/.test(f)) assert.ok(l['photos/' + f], f + ' absent de la liste');
+    for (const f of ['index.html', 'fb.js', 'config.js', 'manifest.webmanifest', 'vendor/libheif-bundle.js']) assert.ok(l[f], f);
+    return l; };
+  try { const a = verifie(racine, 'ion27-');
+    cp.execFileSync('python3', [path.join(racine, '_source/scripts/build_repo.py'), '--recette=' + rec], { stdio: 'ignore' });
+    const b = verifie(rec, 'ion27rec-');
+    assert.notEqual(a['icons/icon-192.png'], b['icons/icon-192.png']); assert.notEqual(a['manifest.webmanifest'], b['manifest.webmanifest']);
+  } finally { fs.rmSync(rec, { recursive: true, force: true }); }
+});
