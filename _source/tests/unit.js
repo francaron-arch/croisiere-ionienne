@@ -587,6 +587,8 @@ test('U100 données abîmées : un champ du mauvais type est vidé, une ligne sa
   assert.deepEqual(plain(C.cleanConf([{ id: 'pub', vk: 'a/b', off: 0 }])), [{ id: 'pub', vk: null, off: false }]);
   assert.deepEqual(plain(C.cleanCrew([{ id: 'a', name: 12, uids: 'x' }, { id: 'b', name: {}, uids: ['u', 3] }])), [{ id: 'a', name: '12', uids: [] }, { id: 'b', name: '', uids: ['u'] }]);
   assert.equal(C.cleanIdeas([{ id: 'a', t: 'x', note: { y: 1 }, la: 1, lo: 1 }])[0].note, '');
+  assert.equal(C.cleanIdeas([{ id: 'a', t: { x: 1 }, la: 1, lo: 1 }])[0].t, '');
+  assert.equal(C.cleanNews([{ id: 'a', t: 'x', at: 1e300 }])[0].at, 0);
 });
 test('U101 vitrine : le crédit d\'une photo de l\'équipage (un prénom) n\'est jamais publié (#157)', () => {
   assert.equal(C.visCredit('data:image/jpeg;base64,AAA', 'Zoé'), '');

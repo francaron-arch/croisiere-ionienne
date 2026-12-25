@@ -16,10 +16,11 @@ applyBoatName();
 const nightDate=d=>VOYAGE.annee+"-"+String(VOYAGE.mois+1).padStart(2,"0")+"-"+DAYNUM[d];
 /* la nuit où l'on dort ici d'après le programme (option longue comprise), finie à 8 h le lendemain, heure grecque */
 const sleepHere=o=>sleepDay(DAYS.map(eff),o.id,d=>Date.parse(nightDate(d)+"T08:00:00+03:00")+864e5<Date.now());
-function shelterBlock(o){const x=ABRIS[o.id];if(!DAYNUM[o.day])return"";
-  if(!x)return o.type==="nuit"?'<div class="note" id="shelB"><b>Abri de la nuit</b><br>Exposition au vent non renseignée pour ce mouillage : à voir avec le skipper.</div>':"";
-  const nuit=sleepHere(o);if(nuit)setTimeout(()=>shelterCheck(o,nuit),0);
-  return'<div class="note" id="shelB"><b>Abri de la nuit</b><br>Exposé au vent '+esc(x.vent)+' (source : '+esc(x.source)+').<div id="shelR">'+(nuit?'':'<span class="hint2">Aucune nuit prévue ici dans le programme.</span>')+'</div></div>'}
+/* La nuit est nommée partout où l'on dort au mouillage, même sans source sur l'exposition (#175). */
+function shelterBlock(o){const x=ABRIS[o.id],nuit=o.type==="nuit"||x?sleepHere(o):null;if(!nuit&&!DAYNUM[o.day]||!x&&o.type!=="nuit")return"";
+  if(x&&nuit)setTimeout(()=>shelterCheck(o,nuit),0);
+  return'<div class="note" id="shelB"><b>Abri de la nuit</b><br>'+(x?'Exposé au vent '+esc(x.vent)+' (source : '+esc(x.source)+').':'Exposition au vent non renseignée pour ce mouillage : à voir avec le skipper.')+
+    '<div id="shelR"><span class="hint2">'+(nuit?'Nuit du '+esc(DAY[nuit].D.toLowerCase())+'.':'Aucune nuit prévue ici dans le programme.')+'</span></div></div>'}
 /* Une alerte de vent reste affichée même ancienne, avec son âge ; le « tout va bien » demande une
    prévision de moins de 24 h couvrant toute la nuit (choix de François, #138). */
 function shelterCheck(o,nuit){const date=nightDate(nuit),D=DAY[nuit].D.toLowerCase(),away=(Date.parse(date+"T18:00:00")-Date.now())/864e5;
@@ -28,7 +29,7 @@ function shelterCheck(o,nuit){const date=nightDate(nuit),D=DAY[nuit].D.toLowerCa
   if(away>7){out('<span class="hint2">La prévision pour la nuit du '+esc(D)+' arrive une semaine avant.</span>');return}
   const ici=new Date().toLocaleString("sv-SE",{timeZone:"Europe/Athens"}).slice(0,13).replace(" ","T");
   const show=res=>{const n=nightRisk(res.a.hourly,date,[ABRIS[o.id].de,ABRIS[o.id].a],ici),age=metAge(res.t,Date.now()),quand='<span class="hint2">Nuit du '+esc(D)+'. Prévision '+esc(age.text)+'.</span>';
-    if(n.passed){out('<span class="hint2">Cette nuit est passée.</span>');return}
+    if(n.passed){out('<span class="hint2">La nuit du '+esc(D)+' est passée.</span>');return}
     out((n.worst?'<p class="shw">⚠️ Vent exposé prévu cette nuit : '+n.worst.kn+' nœuds, rafales '+n.worst.gust+' vers '+n.worst.hour+' h. Voir un repli avec le skipper.</p>':
       !n.covered?'<span class="hint2">Pas encore de prévision pour cette nuit.</span><br>':
       age.old||!n.complete?'<p class="shw">Prévision '+(age.old?"trop ancienne":"incomplète")+' pour juger cette nuit. À revérifier avec du réseau.</p>':

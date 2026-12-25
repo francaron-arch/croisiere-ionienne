@@ -274,7 +274,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Ni équipage, ni votes, ni résas, ni prix, ni 👍. 🧪 v2.2.1 : la photo prise par un équipier est montrée sans son prénom.
 - Le visiteur donne son prénom (facultatif), gardé sur son téléphone seulement. Il n'est pas inscrit dans l'équipage.
 - La vitrine se met à jour quand le skipper modifie le programme.
-- Le skipper peut couper le lien quand il a du réseau. 🧪 v2.2.1 : « coupé » ne s'affiche que si la base l'a confirmé ; sinon l'appli dit que le lien marche encore, et on peut réessayer. À sa prochaine ouverture avec du réseau, un téléphone qui avait déjà ouvert le lien ne voit plus les modifications du skipper, seulement le programme d'origine.
+- Le skipper peut couper le lien quand il a du réseau. 🧪 v2.2.1 : « coupé » ne s'affiche que si la base l'a confirmé ; sinon l'appli dit que le lien marche peut-être encore, et on peut réessayer. Le téléphone d'un autre skipper, resté hors ligne, ne peut pas le rouvrir. À sa prochaine ouverture avec du réseau, un téléphone qui avait déjà ouvert le lien ne voit plus les modifications du skipper, seulement le programme d'origine.
 - 🧪 v2.2.1 : un visiteur qui rouvre l'appli par l'icône reste visiteur. Un téléphone de l'équipage qui a ouvert un lien visiteur revient à son équipage. Sur iPhone, l'appli installée ne connaît pas le lien ouvert dans Safari.
 
 ## Hors ligne et mises à jour
@@ -338,7 +338,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ### Abri de la nuit (ticket #23)
 - La fiche indique le côté exposé quand une source le dit, et alerte à moins de 7 jours si le vent prévu la nuit en vient.
-- 🧪 v2.2.1 : la nuit jugée est celle que le programme prévoit à cet endroit, modifications du skipper comprises, et elle est écrite (« Nuit du mercredi 25 août »). Un spot où l'on ne dort pas le dit, sans prévision.
+- 🧪 v2.2.1 : la nuit jugée est celle que le programme prévoit à cet endroit, modifications du skipper comprises, et elle est écrite (« Nuit du mercredi 25 août »), même quand l'exposition au vent du mouillage n'est pas connue. Un spot où l'on ne dort pas le dit, sans prévision.
 
 ### Carnet de bord (ticket #24)
 - ✅ v1.24 : le carnet est dans Infos, sous « À bord » (rubrique « Carnet »), et non plus dans « Préparer ensemble ». Mêmes droits. Le skipper y voit le nombre de propositions à relire. Il demande l'invitation ; les visiteurs n'ont pas la rubrique.

@@ -19,7 +19,7 @@ const okDocs=l=>(Array.isArray(l)?l:[]).filter(d=>d&&okId(d.id));
 const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"],PDAYS=["dim","lun","mar","mer","jeu","ven"];
 /* un texte reste un texte, un nombre le devient ; tout le reste (objet, liste, vrai/faux) est vidé */
 const txtOf=v=>typeof v==="string"?v:typeof v==="number"&&isFinite(v)?String(v):"";
-const numOf=v=>typeof v==="number"&&isFinite(v)?v:0;
+const numOf=v=>typeof v==="number"&&Math.abs(v)<=864e13?v:0; /* au-delà, ce n'est plus une date */
 const okVotes=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
 const P_STR=["name","short","when","pitch","desc","moor","serv","tip","warn","navily","dur","dist","dplus","from","need","day","near","lvl","ph"];
 function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
@@ -62,7 +62,7 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     if(Array.isArray(d.seq))q.seq=d.seq.filter(okId);
     out[id]=q}
   return out}
-function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(i=>({...i,t:String(i.t==null?"":i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
+function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(i=>({...i,t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
   near:okId(i.near)?i.near:"",url:okUrl(i.url)?i.url:"",img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
   likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:PDAYS.includes(i.day)?i.day:"",by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}

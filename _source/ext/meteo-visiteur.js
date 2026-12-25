@@ -84,7 +84,8 @@ function drawMet(r,stale){const b=$("metB");if(!b||!r||!r.a||!r.a.hourly)return;
 let metRT=0;
 const metShown=()=>$("infoP").classList.contains("on")&&!!$("metB")&&$("metB").getClientRects().length>0;
 function metAgain(){const o=BY[MET.at];if(o&&metShown()&&navigator.onLine!==false&&!metFresh(metStored(o),Date.now(),30*60e3))getMet(o).then(r=>{if(MET.at===o.id)drawMet(r)}).catch(()=>{})}
-addEventListener("online",metAgain);
+/* réseau revenu : le message change tout de suite, même si la demande attend les 2 minutes */
+addEventListener("online",()=>{const c=metShown()&&BY[MET.at]&&metStored(BY[MET.at]);if(c&&!seaOk(c.m))drawMet(c);metAgain()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")metAgain()});
 document.addEventListener("change",e=>{if(e.target.id==="metSel"){MET.at=e.target.value;renderMeteo()}});
 APRES_ONGLET.push(t=>{if(t==="meteo")renderMeteo()});
@@ -118,10 +119,10 @@ async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté 
 async function stopVisLink(){const c=pubConf();if(!c||!c.vk)return;
   if(navigator.onLine===false){toast("Pas de réseau : le lien visiteur n'est pas coupé. Réessaie avec du réseau.",6000);return}
   if(!confirm("Couper le lien visiteur ? Ceux qui l'ont ne verront plus tes modifications, seulement le programme d'origine."))return;
-  clearTimeout(pT);pubCut(c.vk);toast("Coupure du lien…",45000);
-  const ok=await pubSerie(async()=>{try{await ST.regSkipper();await ST.pubDel(c.vk);return true}catch(e){console.warn("coupure",e);return false}});
+  clearTimeout(pT);pubCut(c.vk);toast("Coupure du lien…",70000);
+  const ok=await pubSerie(async()=>{try{await ST.regSkipper();await ST.pubDel(c.vk,{vk:null,off:true,at:now()});return true}catch(e){console.warn("coupure",e);return false}});
   if(!ok){toast("Coupure pas confirmée : le lien visiteur marche peut-être encore. Réessaie avec du réseau.",8000);return}
-  ST.set("conf","pub",{vk:null,off:true,at:now()});DATA.conf=DATA.conf.filter(x=>x.id!=="pub").concat([{id:"pub",vk:null,off:true}]);
+  DATA.conf=DATA.conf.filter(x=>x.id!=="pub").concat([{id:"pub",vk:null,off:true}]);
   toast("Lien visiteur coupé");renderCrew()}
 async function initVisitor(){document.documentElement.classList.add("isVis");SYNC.mode="visiteur";SYNC.ready=true;
   const apply=d=>{if(!d||typeof d!=="object")return;PROG=cleanProg(d.prog);DAYO=cleanDays(d.days);setIdeas(cleanIdeas(d.ideas).map(i=>({...i,likes:{},by:null,imgc:visCredit(i.img,i.imgc)})));PUBV=d;schedRefresh();if(S.vb)draw()};

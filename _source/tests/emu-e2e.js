@@ -155,6 +155,20 @@ const TESTS = [
     await until(async () => /Lien visiteur coupé/.test(await txt(p, '#toast')), 'vitrine déjà absente : coupure refusée');
     return [p, q];
   }],
+  ['F7', 'Lien visiteur coupé : le téléphone d’un autre skipper, revenu en ligne, ne le rouvre pas (#136)', async k => {
+    const p = await phone(k, { sk: true, me: 'fran' }), b = await phone(k, { sk: true, me: 'fran' });
+    for (const x of [p, b]) { await enter(x); await click(x, '#crewB'); await click(x, '#crT [data-cg="groupe"]'); await click(x, '#crT [data-ct="crew"]'); }
+    await click(p, '#crB [data-a2="vis"]');
+    const vk = await until(async () => { const c = await read(k, 'conf/pub'); return c && c.vk; }, 'clé'), pub = async () => (await db.doc('pub/' + vk).get()).exists;
+    await until(pub, 'vitrine publiée', 25000); await until(() => b.$('#crB [data-a2="visOff"]'), 'lien connu du second'); await sleep(6000);
+    /* le second modifie une journée sans réseau : sa publication attend */
+    await b.setOfflineMode(true); await b.$eval('#crX', e => e.click()); await sleep(500); await click(b, '#dayBar [data-d="lun"]'); await until(() => b.$('#cards [data-eday]'), 'cartes de lundi'); await b.$eval('#cards [data-eday]', e => e.click()); await sleep(500);
+    await b.evaluate(() => { const e = document.querySelector('#dayF [name="t"]'); e.value = 'Journée du second'; e.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#dayF').requestSubmit(); }); await sleep(7000);
+    await click(p, '#crB [data-a2="visOff"]'); await until(async () => /Lien visiteur coupé/.test(await txt(p, '#toast')), 'coupure', 45000);
+    await b.setOfflineMode(false); await sleep(14000);
+    ok(!(await pub()), 'lien rouvert par le second téléphone'); ok((await read(k, 'conf/pub')).off === true, 'coupure oubliée');
+    return [p, b];
+  }],
 ];
 
 (async () => {
@@ -164,6 +178,7 @@ const TESTS = [
   await declarer(...keys);
   browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] });
   for (const [i, [id, name, fn]] of TESTS.entries()) {
+    if (process.argv[2] && process.argv[2] !== id) continue; /* un seul parcours : node emu-e2e.js F7 */
     const k = keys[i], set = (path, v) => db.doc('trips/' + k + '/' + path).set(v);
     let phones = []; ouverts = [];
     try {

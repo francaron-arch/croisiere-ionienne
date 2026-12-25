@@ -1932,7 +1932,9 @@ T('E73', 'Nouveau spot depuis une journée modifiée : la journée garde ses cha
   const titre = () => p.$eval('#dayF [name="t"]', e => e.value).catch(() => null);
   await p.$eval('#dayF [name="t"]', e => { e.value = 'Lundi changé'; e.dispatchEvent(new Event('input', { bubbles: true })); });
   const poser = async () => { await p.$eval('#shB [data-a="newSpot"]', e => e.click()); await sleep(500); await p.mouse.click(200, 250); await sleep(700); ok(await has(p, '#edF'), 'fiche du nouveau spot pas ouverte'); };
+  let demandes = 0; p.on('dialog', () => demandes++);
   await poser(); await p.$eval('#shB [data-a="cancel"]', e => e.click()); await sleep(500);
+  ok(!demandes, '« Annuler » sans saisie demande confirmation');
   ok(await titre() === 'Lundi changé', 'journée perdue après « Annuler »');
   await poser(); await p.$eval('#shB [data-a="move"]', e => e.click()); await sleep(500); await p.mouse.click(180, 260); await sleep(700);
   await p.type('#edF [name="name"]', 'Crique neuve'); await p.$eval('#edF', f => f.requestSubmit()); await sleep(800);
@@ -1995,9 +1997,14 @@ T('E77', 'Lien touché alors que l\'appli est ouverte : on rejoint l\'équipage 
   ok(/#k=demo$/.test(p.url()), 'adresse restée sur l\'autre voyage : ' + p.url().split('#')[1]);
   reponse = true; await p.evaluate(() => { location.hash = 'k=autre'; }); await sleep(2000);
   ok(await p.evaluate(() => localStorage.getItem('ion27:k')) === 'autre', 'accord : lien ignoré');
+  /* le lien de son propre voyage, panneau ouvert : rien ne se ferme */
+  await p.evaluate(() => { location.hash = ''; }); await sleep(300); await p.$eval('#goInfo', e => e.click()); await sleep(700); ok(await cls(p, '#infoP', 'on'), 'panneau pas ouvert');
+  await p.evaluate(() => { location.hash = 'k=autre'; }); await sleep(600); ok(await cls(p, '#infoP', 'on'), 'même lien : panneau fermé');
+  await p.$eval('#inX', e => e.click()); await sleep(500);
+  await p.evaluate(() => { location.hash = 'k=trois'; }); await sleep(2000);
   /* « retour » ensuite : l'ancien voyage ne revient pas */
   await p.evaluate(() => history.back()); await sleep(1500);
-  ok(await p.evaluate(() => localStorage.getItem('ion27:k')).catch(() => 'autre') === 'autre' && !/k=demo/.test(p.url()), 'retour : ancien voyage rouvert ' + p.url().split('#')[1]);
+  ok(await p.evaluate(() => localStorage.getItem('ion27:k')).catch(() => 'trois') === 'trois' && !/k=(demo|autre)/.test(p.url()), 'retour : ancien voyage rouvert ' + p.url().split('#')[1]);
   return p;
 });
 T('E78', 'Visiteur qui rouvre l\'appli par l\'icône : toujours visiteur ; un équipier, non (#149)', async () => {
@@ -2036,6 +2043,12 @@ T('E80', 'Météo : la mer absente est dite, et redemandée au retour du réseau
   /* trois minutes plus tard, le réseau revient */
   await p.evaluate(() => { localStorage.removeItem('test:sansmer'); const k = 'ion27:met:abelike', c = JSON.parse(localStorage.getItem(k)); c.t -= 3 * 60e3; localStorage.setItem(k, JSON.stringify(c)); window.dispatchEvent(new Event('online')); }); await sleep(1200);
   const t = await txt(p, '#metB'); ok(await p.evaluate(() => window.__mer) > n, 'mer pas redemandée'); ok(/mer \d/.test(t) && !/absentes/.test(t), 'mer toujours absente');
+  /* mer absente, panneau fermé le temps de l'attente : rouvrir Infos la redemande */
+  await p.evaluate(() => { localStorage.setItem('test:sansmer', '1'); const k = 'ion27:met:abelike', c = JSON.parse(localStorage.getItem(k)); c.t -= 40 * 60e3; localStorage.setItem(k, JSON.stringify(c)); window.dispatchEvent(new Event('online')); }); await sleep(1200);
+  ok(/Données de mer absentes/.test(await txt(p, '#metB')), 'seconde absence sans message'); await p.$eval('#inX', e => e.click()); await sleep(500);
+  await p.evaluate(() => { localStorage.removeItem('test:sansmer'); const k = 'ion27:met:abelike', c = JSON.parse(localStorage.getItem(k)); c.t -= 3 * 60e3; localStorage.setItem(k, JSON.stringify(c)); });
+  await p.$eval('#infoB', e => e.click()); await sleep(1200);
+  ok(!/absentes/.test(await txt(p, '#metB')), 'panneau rouvert : mer pas redemandée');
   return p;
 });
 T('E81', 'Abri : la nuit jugée est celle où l\'on dort d\'après le programme (#175)', async () => {
@@ -2047,6 +2060,9 @@ T('E81', 'Abri : la nuit jugée est celle où l\'on dort d\'après le programme 
   /* plus aucune nuit là : on le dit, sans juger une nuit au hasard */
   await arrive(p, db => { db.days.mer = { seq: ['kioni', 'sarakiniko'] }; });
   const u = await abri('mer'); ok(/Aucune nuit prévue ici/.test(u), 'nuit inventée : ' + u);
+  /* exposition inconnue : la nuit est nommée quand même */
+  await arrive(p, db => { db.days = {}; }); await p.click('#dayBar [data-d="dim"]'); await sleep(700); await p.$$eval('#cards [data-open]', l => l.find(e => e.dataset.open === 'abelike').click()); await sleep(800);
+  ok(/non renseignée.*Nuit du dimanche 22 août/.test(await txt(p, '#shelB')), 'Abelike : ' + await txt(p, '#shelB'));
   return p;
 });
 
