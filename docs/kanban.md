@@ -71,6 +71,8 @@ Les filtres permettent de trier et de ne garder qu'une version, une épopée, un
 
 ## Ce qui avance seul
 
+Un robot de GitHub lance seul les petits tickets sûrs, un à la fois, quand un ticket change. Le reste part sur ton « lance » : le chat du projet n'a pas d'horloge. Le détail est dans la [chaîne agentique](../CHAINE-AGENTIQUE.md), « Comment une tâche démarre seule ».
+
 - L'envoi du code fait passer « À faire » en « En cours » ; la recette publiée, en « En recette » ; la mise en service ferme le ticket.
 - Un petit ticket prêt (une heure au plus, rien à attendre de toi, rien sur les données, les droits ou la navigation) peut partir seul ; venu de l'appli, il lui faut ton accord.
 - Une petite idée jugée bonne, sans question pour toi, et un petit défaut entrent seuls dans « À faire », aux mêmes conditions.
