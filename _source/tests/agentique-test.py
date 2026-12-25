@@ -30,6 +30,7 @@ class Recette(unittest.TestCase):
 
     def test_attente_plus_longue_que_les_tests(self):
         self.assertGreaterEqual(recette.ATTENTE, 40)  # 28 minutes relevées le 25/12, avec de la marge (#134, #231)
+        self.assertIsNone(recette.attente_courte(28)); self.assertIn('augmenter ATTENTE', recette.attente_courte(recette.ATTENTE - 5))
 
     def test_etat_ci(self):
         def r(c, h, s='completed'): return {'name': 'doc-et-tests', 'status': s, 'conclusion': c, 'started_at': h}

@@ -72,7 +72,7 @@ L'ordre, les dépendances et le budget viennent de product, validés par Franço
 ## Rétrospective (fin de sprint ou incident)
 Demandée par François le 24/12 : ne pas refaire deux fois la même erreur.
 
-- **Quand** : tous les tickets du sprint sont en production ou écartés ; ou tout de suite après un **incident** : défaut trouvé dans la vraie appli, retour arrière, donnée perdue, contrôle contourné.
+- **Quand** : tous les tickets du sprint sont en production ou écartés ; ou tout de suite après un **incident** : défaut trouvé dans la vraie appli, retour arrière, donnée perdue, contrôle contourné, ou **défaut déjà corrigé qui revient** (#134, rouvert par #231).
 - **Qui** : le fil qui a fini le sprint ou réparé l'incident. Pas d'agent de plus.
 - **Matière** : les bilans de mise en production, les refus de testeur et securite, les désaccords des échanges, ce que François a trouvé lui-même, le temps et les tokens prévus et constatés, `mesures.py`.
 - **Trois constats au plus**, chacun avec sa cause et **une correction à la source** : la fiche de l'agent qui aurait dû le voir, une règle, un contrôle ou un test. Une fiche corrigée est réessayée ; pour architecte, testeur et securite, avec un cas inventé qui reproduit l'erreur (`_source/tests/agents/README.md`). Préférer un contrôle automatique à une phrase de plus ; retirer une règle qui ne sert pas compte aussi.

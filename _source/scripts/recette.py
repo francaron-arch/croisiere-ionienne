@@ -38,6 +38,12 @@ def etat_ci(runs):
     return 'vert' if r[-1].get('conclusion') == 'success' else 'rouge'
 
 
+def attente_courte(minutes):
+    """Avertissement quand les tests approchent de la limite : deux fois, elle a été dépassée sans que rien ne prévienne (#134, #231)."""
+    if minutes > ATTENTE * 0.75:
+        return f'ATTENTION : les tests ont pris {minutes:.0f} min, pour une attente de {ATTENTE} : augmenter ATTENTE avant la prochaine recette.'
+
+
 def stop(msg):
     sys.exit('Recette refusée : ' + msg)
 
@@ -109,6 +115,7 @@ def main():
     run('node', '--test', '_source/tests/unit.js')
     run('git', 'push', 'origin', sha + ':recette')
     print(f'Attente des tests GitHub (24 à 28 min en général, {ATTENTE} au plus)…', flush=True)
+    debut = time.time()
     for _ in range(ATTENTE * 4):
         time.sleep(15)
         r = subprocess.run(['gh', 'api', f'repos/{APPLI}/commits/{sha}/check-runs?per_page=100'], capture_output=True, text=True)
@@ -117,6 +124,7 @@ def main():
             continue
         e = etat_ci(json.loads(r.stdout)['check_runs'])
         if e == 'vert':
+            print(attente_courte((time.time() - debut) / 60) or 'Tests GitHub au vert.', flush=True)
             break
         if e == 'rouge':
             stop('tests GitHub au rouge sur ce commit.')
