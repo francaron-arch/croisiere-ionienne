@@ -5,14 +5,14 @@ const F_NAV=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand 
 const F_ACT=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand (ex. Me · 07:00)"],["dur","Durée"],["dist","Distance"],["dplus","Dénivelé"],["pitch","En une phrase",2],["desc","Description",4],["from","Départ",2],["need","À prévoir",2],["tip","Le bon plan",2],["warn","À vérifier",2]];
 const F_RESTO=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand (ex. Ma · 20:30)"],["pitch","En une phrase",2],["desc","Description",4],["from","Accès, réservation",2],["tip","Le bon plan",2],["warn","À vérifier",2]];
 let EDR=null;
-function skTop(id){return ISSK&&!S.editing?'<div class="skbar"><button class="btn sm" data-edit="'+id+'">✎ Modifier cette fiche</button></div>':''}
+function skTop(id){return ISSK&&!S.editing?'<div class="skbar"><button class="btn sm skm" data-edit="'+id+'">✎ Modifier cette fiche</button></div>':''}
 function dayOf(id){const d=DAYS.find(d=>seqOf(d).includes(id));return d?d.id:(BY[id]&&BY[id].day)||"dim"}
 function openEditor(id,draft){
   if(progLock())return;
   const base=draft||(id?{...BY[id]}:null);if(!base)return;quitNew();EDR={id,o:base,isNew:!BY[id]};S.editing=true;S.sheetId=id;
   const o=base,A=ACT_T.includes(o.type),R=o.type==="resto",F=R?F_RESTO:A?F_ACT:F_NAV,types=A?ACT_T:NAV_T,curD=BY[o.id]?dayOf(o.id):(o.day||"dim");
   const ta=(k,l,r)=>'<label>'+esc(l)+(r?'<textarea name="'+k+'" rows="'+r+'">'+esc(o[k]||"")+'</textarea>':'<input name="'+k+'" value="'+esc(o[k]||"")+'">')+'</label>';
-  let h='<div class="edh"><h2>'+(EDR.isNew?"Nouveau spot":"Modifier la fiche")+'</h2><p>'+(EDR.isNew?"Il apparaîtra sur la carte et dans la journée choisie.":"Les changements sont visibles par tout l'équipage dès l'enregistrement.")+'</p></div><div class="edb"><form class="frm" id="edF">';
+  let h='<div class="edh sk"><h2>'+(EDR.isNew?"Nouveau spot":"Modifier la fiche")+'</h2><p>'+(EDR.isNew?"Il apparaîtra sur la carte et dans la journée choisie.":"Les changements sont visibles par tout l'équipage dès l'enregistrement.")+'</p></div><div class="edb"><form class="frm" id="edF">';
   h+='<div class="r2"><label>Type<select name="type">'+types.map(t=>'<option value="'+t+'"'+(o.type===t?" selected":"")+'>'+esc(TY[t].l)+'</option>').join("")+'</select></label>'+(A&&!R?'<label>Niveau<select name="lvl">'+["","Facile","Moyen","Sportif"].map(l=>'<option'+(o.lvl===l?" selected":"")+'>'+l+'</option>').join("")+'</select></label>':'<label>Jour<select name="day">'+DAYS.map(d=>'<option value="'+d.id+'"'+(curD===d.id?" selected":"")+'>'+esc(d.d)+'</option>').join("")+'</select></label>')+'</div>';
   if(A)h+='<div class="r2"><label>Jour<select name="day">'+DAYS.map(d=>'<option value="'+d.id+'"'+(curD===d.id?" selected":"")+'>'+esc(d.d)+'</option>').join("")+'</select></label><label>Depuis l\'escale<select name="near"><option value="">—</option>'+STOPS.map(s=>'<option value="'+s.id+'"'+(o.near===s.id?" selected":"")+'>'+esc(s.short)+'</option>').join("")+'</select></label></div>';
   F.forEach(f=>h+=ta(f[0],f[1],f[2]));
@@ -24,7 +24,7 @@ function openEditor(id,draft){
 function readEditor(){const f=$("edF"),fd=new FormData(f),o={...EDR.o};
   ["type","lvl","near",...F_ACT.map(x=>x[0]),...F_NAV.map(x=>x[0])].forEach(k=>{if(f.elements[k])o[k]=String(fd.get(k)||"").trim()});
   o.star=fd.get("star")?1:0;const ph=fd.get("ph");o.ph=ph==="url"?String(fd.get("phu")||"").trim():ph;o._day=fd.get("day");return o}
-function saveEditor(){const o=readEditor(),id=EDR.id||("u"+rid(8)),day=o._day;delete o._day;delete o.id;
+function saveEditor(){if(!EDR)return;const jour=EDR.afterDay,o=readEditor(),id=EDR.id||("u"+rid(8)),day=o._day;delete o._day;delete o.id;
   if(!o.name){toast("Il faut un nom");return}
   const A=ACT_T.includes(o.type),keys=["type","name","short","when","pitch","desc","star","ph","la","lo",...(A?["dur","dist","dplus","lvl","from","need","near"]:["moor","serv","navily"]),"tip","warn"];
   const patch={};keys.forEach(k=>{if(o[k]!==undefined)patch[k]=o[k]});patch.day=A&&o.day==="long"?"long":day;
@@ -35,7 +35,10 @@ function saveEditor(){const o=readEditor(),id=EDR.id||("u"+rid(8)),day=o._day;de
     for(const d in upd)ST.set("days",d,{seq:upd[d]},true)}
   if(EDR.fromIdea){keepLinked(EDR.fromIdea);ST.upd("ideas",EDR.fromIdea,{prog:id});if(window.DBG)DBG.log("idée ajoutée au programme","type:"+patch.type,"jour:"+patch.day)}
   S.editing=false;EDR=null;toast("Enregistré");
-  setTimeout(()=>{applyProg();if(BY[id])openSheet(id)},80)}
+  setTimeout(()=>{applyProg();if(jour){if(jour.id===day&&!jour.seq.includes(id))jour.seq.push(id);backToDay(jour)}else if(BY[id])openSheet(id)},80)}
+/* Nouveau spot créé depuis une journée en cours de modification : on revient à cette journée, avec
+   ce qui y était déjà changé (#139). Fermer redemandera, tant qu'elle n'est pas enregistrée. */
+function backToDay(dd,sale=true){EDR=null;DED=dd;S.editing=true;S.sheetId=null;SALE=sale;renderDayEditor()}
 /* La nuit sort du programme (spot supprimé ou retiré) : la pause bain qui lui avait cédé la place
    la reprend, sinon la journée resterait sans mouillage. Écrit les types, rend la journée concernée
    et les nuits « sorties de la journée » qu'il faut y remettre. */
@@ -52,8 +55,8 @@ function delEditor(){if(!confirm("Supprimer « "+EDR.o.name+" » du programme ? 
   const idee=!!(PROG[id]&&PROG[id].prop)||allIdeas().some(i=>i.prog===id);
   ST.set("prog",id,{_del:true},true);S.editing=false;EDR=null;closeSheet();toast(idee?"Spot supprimé : l'idée est de nouveau proposée":"Spot supprimé : il est dans « Écartés »")}
 /* back : rouvre le formulaire d'où l'on vient si on renonce à placer (#158) */
-function startPlacing(msg,cb,back){S.placing={cb,back:back||(S.placing&&S.placing.back)};$("placeT").textContent=msg;$("placeB").classList.add("on");svg.classList.add("placing");closeSheetRaw()}
-function endPlacing(){S.placing=null;$("placeB").classList.remove("on");svg.classList.remove("placing")}
+function startPlacing(msg,cb,back){S.placing={cb,back:back||(S.placing&&S.placing.back)};$("placeT").textContent=msg;$("placeB").classList.add("on");svg.classList.add("placing");closeSheetRaw();syncVue()}
+function endPlacing(){S.placing=null;$("placeB").classList.remove("on");svg.classList.remove("placing");syncVue()}
 function closeSheetRaw(){$("sheet").classList.remove("on");if(!$("infoP").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
 function placeAt(e){const r=svg.getBoundingClientRect(),[W]=size(),k=S.vb.w/W,x=S.vb.x+(e.clientX-r.left)*k,y=S.vb.y+(e.clientY-r.top)*k;const lo=x/(60*COS)+LON0,la=LAT0-y/60;const cb=S.placing.cb;endPlacing();cb(+la.toFixed(5),+lo.toFixed(5))}
 
@@ -62,7 +65,7 @@ let DED=null;
 function openDayEditor(id){const d=DAY[id];if(!d||progLock())return;if(S.long&&LONGD[id]){toast("Désactive l'option longue pour modifier cette journée");return}
   DED=DED&&DED.id===id?DED:{id,t:d.t,tl:d.tl.map(x=>x.slice()),seq:seqOf(d).slice()};quitNew();S.editing=true;S.sheetId=null;renderDayEditor()}
 function renderDayEditor(){const d=DAY[DED.id];
-  let h='<div class="edh"><h2>'+esc(d.D)+'</h2><p>Titre, horaires et ordre des étapes. Les distances sont recalculées ; un trajet nouveau est tracé en ligne droite, à titre indicatif.</p></div><div class="edb"><form class="frm" id="dayF">';
+  let h='<div class="edh sk"><h2>'+esc(d.D)+'</h2><p>Titre, horaires et ordre des étapes. Les distances sont recalculées ; un trajet nouveau contourne la terre, à titre indicatif.</p></div><div class="edb"><form class="frm" id="dayF">';
   h+='<label>Titre de la journée<input name="t" value="'+esc(DED.t)+'"></label>';
   h+='<label>Déroulé</label><div class="tlE">'+DED.tl.map((r,i)=>'<div><input data-tl="'+i+'" data-c="0" value="'+esc(r[0])+'" aria-label="Heure"><input data-tl="'+i+'" data-c="1" value="'+esc(r[1])+'" aria-label="Quoi"><button type="button" data-a="tlDel" data-i="'+i+'" aria-label="Supprimer la ligne">✕</button></div>').join("")+'</div><button type="button" class="btn s sm" data-a="tlAdd">＋ Ajouter une ligne</button>';
   h+='<label style="margin-top:8px">Escales et activités, dans l\'ordre</label><div class="seqL">'+DED.seq.map((x,i)=>{const o=BY[x];if(!o)return"";const A=isAct(o);return'<div style="--c:'+stopCol(o)+'"><i class="'+(A?"a":"")+'"></i><b>'+esc(o.name)+'</b><button type="button" data-a="up" data-i="'+i+'" aria-label="Monter"'+(i?"":" disabled")+'>↑</button><button type="button" data-a="dn" data-i="'+i+'" aria-label="Descendre"'+(i<DED.seq.length-1?"":" disabled")+'>↓</button><button type="button" data-a="rm" data-i="'+i+'" aria-label="Retirer de la journée">✕</button></div>'}).join("")+'</div>';
@@ -71,7 +74,7 @@ function renderDayEditor(){const d=DAY[DED.id];
   h+='<div class="acts"><button type="button" class="btn s" data-a="dcancel">Annuler</button><button class="btn">Enregistrer</button></div>'+(DAYO[DED.id]?'<button type="button" class="btn d" data-a="dreset">Revenir au programme d\'origine</button>':'')+'</form></div>';
   $("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on")}
 function syncDayInputs(){document.querySelectorAll("#dayF [data-tl]").forEach(inp=>{DED.tl[+inp.dataset.tl][+inp.dataset.c]=inp.value});const t=document.querySelector('#dayF [name="t"]');if(t)DED.t=t.value}
-function saveDay(){syncDayInputs();const id=DED.id,seq=DED.seq.filter(x=>BY[x]);
+function saveDay(){if(!DED)return;syncDayInputs();const id=DED.id,seq=DED.seq.filter(x=>BY[x]);
   ST.set("days",id,packDay({t:DED.t.trim()||DAY[id].t,tl:DED.tl.filter(r=>r[0].trim()||r[1].trim()).map(r=>[r[0].trim(),r[1].trim()]),seq}),true);
   seq.forEach(x=>{const o=BY[x];if(o.day!==id&&o.day!=="long"){DAYS.forEach(d=>{if(d.id!==id&&seqOf(d).includes(x))ST.set("days",d.id,{seq:seqOf(d).filter(y=>y!==x)},true)});ST.set("prog",x,{day:id},true)}});
   DED=null;S.editing=false;closeSheet();toast("Journée enregistrée");setTimeout(()=>setDay(id),120)}
@@ -84,15 +87,15 @@ function onSheetEdit(e){const t=e.target.closest("[data-edit],[data-a],[data-eda
   if(t.dataset.edit){openEditor(t.dataset.edit);return true}
   if(t.dataset.eday){openDayEditor(t.dataset.eday);return true}
   const a=t.dataset.a;
-  if(EDR&&$("edF")){if(a==="cancel"){if(!quitSheet())return true;const id=EDR.id;S.editing=false;EDR=null;if(BY[id])openSheet(id);else closeSheet();return true}
+  if(EDR&&$("edF")){if(a==="cancel"){if(!(EDR.afterDay&&SALE==="jour")&&!quitSheet())return true;if(EDR.afterDay){backToDay(EDR.afterDay,!!EDR.afterDay.touchee);return true}const id=EDR.id;S.editing=false;EDR=null;if(BY[id])openSheet(id);else closeSheet();return true}
     if(a==="del"){delEditor();return true}
-    if(a==="move"){const d=readEditor();d.id=EDR.id;const isNew=EDR.isNew,rouvre=()=>{openEditor(isNew?null:d.id,d);if(isNew)EDR.isNew=true};startPlacing("Touche la carte au nouvel endroit",(la,lo)=>{d.la=la;d.lo=lo;SALE=true;rouvre()},rouvre);return true}}
+    if(a==="move"){const d=readEditor();d.id=EDR.id;const{isNew,afterDay,fromIdea}=EDR,rouvre=()=>{openEditor(isNew?null:d.id,d);Object.assign(EDR,{isNew,afterDay,fromIdea})}; /* d'où l'on vient : gardé en déplaçant */startPlacing("Touche la carte au nouvel endroit",(la,lo)=>{d.la=la;d.lo=lo;SALE=true;rouvre()},rouvre);return true}}
   if(DED&&$("dayF")){syncDayInputs();const i=+t.dataset.i;
     if(a==="tlAdd")DED.tl.push(["",""]);else if(a==="tlDel")DED.tl.splice(i,1);
     else if(a==="up"&&i>0)[DED.seq[i-1],DED.seq[i]]=[DED.seq[i],DED.seq[i-1]];else if(a==="dn"&&i<DED.seq.length-1)[DED.seq[i+1],DED.seq[i]]=[DED.seq[i],DED.seq[i+1]];
     else if(a==="rm")DED.seq.splice(i,1);
     else if(a==="seqAdd"){const v=$("addSel").value;if(v)DED.seq.push(v)}
-    else if(a==="newSpot"){const dd=DED;startPlacing("Touche la carte à l'endroit du nouveau spot",(la,lo)=>{const o={type:"nuit",name:"",short:"",la,lo,day:dd.id,when:""};EDR=null;openEditor(null,o);EDR.isNew=true;EDR.afterDay=dd});return true}
+    else if(a==="newSpot"){const dd=DED;dd.touchee=!!SALE;startPlacing("Touche la carte à l'endroit du nouveau spot",(la,lo)=>{const o={type:"nuit",name:"",short:"",la,lo,day:dd.id,when:""};EDR=null;openEditor(null,o);EDR.isNew=true;EDR.afterDay=dd;SALE=dd.touchee&&"jour"}); /* « jour » : seule la journée a changé, Annuler y ramène sans question */return true}
     else if(a==="dcancel"){if(!quitSheet())return true;DED=null;S.editing=false;closeSheet();return true}
     else if(a==="dreset"){if(confirm("Effacer tes modifications de cette journée ? Les escales retenues ce jour-là redeviennent des propositions.")){resetDay(DED.id);DED=null;S.editing=false;closeSheet()}return true}
     else return false;

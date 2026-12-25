@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { connect, fail } from './fire.mjs';
-const { lundi, repere, usageExistant } = createRequire(import.meta.url)('./lib.js');
+const { lundi, repere, usageExistant, semainesCloses } = createRequire(import.meta.url)('./lib.js');
 
 const out = process.argv[2]; if (!out) { console.error('usage : node usage.mjs <usage.json>'); process.exit(2); }
 /* clés des questions de chaque série, lues dans les données de l'appli (mêmes séries que SERIES, ext/securite.js) */
@@ -20,11 +20,14 @@ const DOSSIERS = ['crew', 'ideas', 'envies', 'polls', 'bring', 'docs', 'carnet',
 let total = { voyages: {} }; const sem = lundi(Date.now());
 /* fichier abîmé : on s'arrête sans l'écraser ni en citer un extrait */
 if (existsSync(out)) try { total = JSON.parse(readFileSync(out, 'utf8')); } catch (_) { console.error('Totaux illisibles (fichier abîmé).'); process.exit(1); }
-let neufs = 0;
+let neufs = 0, semaines = 0;
 try {
   const f = connect();
   for (const k of await f.trips()) {
     const v = total.voyages[repere(k)] || { existant: {} };
+    /* gestes comptés par l'appli : les semaines closes qui manquent (un jeudi manqué est rattrapé) */
+    const sems = semainesCloses(await f.read(k, 'usage'), v.semaines, Date.now()), nb = Object.keys(sems).length;
+    if (nb) { v.semaines = { ...v.semaines, ...sems }; total.voyages[repere(k)] = v; semaines += nb; }
     if (v.existant[sem]) continue;
     const data = {}; for (const c of DOSSIERS) data[c] = await f.read(k, c);
     const owner = await f.owner(k), u = usageExistant(data, series, owner);
@@ -33,5 +36,5 @@ try {
   }
 } catch (e) { fail(e); }
 writeFileSync(out, JSON.stringify(total, null, 1) + '\n');
-console.log('Relevés ajoutés : ' + neufs);
+console.log('Relevés ajoutés : ' + neufs + ', semaines closes : ' + semaines);
 process.exit(0);

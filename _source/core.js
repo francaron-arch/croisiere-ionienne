@@ -17,6 +17,9 @@ const okUrl=x=>typeof x==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(x);
 const okImg=x=>okUrl(x)||(typeof x==="string"&&x.length<350000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x));
 const okDocs=l=>(Array.isArray(l)?l:[]).filter(d=>d&&okId(d.id));
 const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"],PDAYS=["dim","lun","mar","mer","jeu","ven"];
+/* un texte reste un texte, un nombre le devient ; tout le reste (objet, liste, vrai/faux) est vidé */
+const txtOf=v=>typeof v==="string"?v:typeof v==="number"&&isFinite(v)?String(v):"";
+const numOf=v=>typeof v==="number"&&Math.abs(v)<=864e13?v:0; /* au-delà, ce n'est plus une date */
 const okVotes=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
 const P_STR=["name","short","when","pitch","desc","moor","serv","tip","warn","navily","dur","dist","dplus","from","need","day","near","lvl","ph"];
 function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
@@ -59,10 +62,39 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     if(Array.isArray(d.seq))q.seq=d.seq.filter(okId);
     out[id]=q}
   return out}
-function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(i=>({...i,t:String(i.t==null?"":i.t),cat:typeof i.cat==="string"?i.cat:"autre",
+function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(i=>({...i,t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
   near:okId(i.near)?i.near:"",url:okUrl(i.url)?i.url:"",img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
   likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:PDAYS.includes(i.day)?i.day:"",by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}
+/* Listes, votes, résas, annonces et réglages (#145) : une ligne sans texte est ignorée, un champ du
+   mauvais type est vidé, le reste de l'onglet s'affiche. */
+function cleanBring(l){return okDocs(l).map(b=>({...b,t:txtOf(b.t),who:okId(b.who)?b.who:null,by:okId(b.by)?b.by:null,at:numOf(b.at)})).filter(b=>b.t)}
+/* les choix ne sont jamais retirés : un vote désigne son choix par sa place dans la liste */
+function cleanPolls(l){return okDocs(l).map(p=>({...p,q:txtOf(p.q),opts:(Array.isArray(p.opts)?p.opts:[]).map(txtOf),votes:okVotes(p.votes),by:okId(p.by)?p.by:null,at:numOf(p.at),closed:p.closed===true})).filter(p=>p.q)}
+const DOC_STR=["cat","who","t","when","ref","tel","url","note"];
+/* notes d'une escale (#144) : un document par personne et par escale. L'identifiant doit être exactement
+   <équipier>_<escale>, sinon quelqu'un pourrait avoir deux notes, ou signer pour un autre par erreur. */
+function cleanNotes(l){return okDocs(l).filter(n=>okId(n.by)&&okId(n.s)&&n.id===n.by+"_"+n.s).map(n=>({id:n.id,s:n.s,by:n.by,t:txtOf(n.t).trim().slice(0,400),at:numOf(n.at)})).filter(n=>n.t)}
+/* ---------- accueil : ce qu'il reste à faire, ce qui est nouveau (#143) ----------
+   Un vol est noté s'il est pour moi ou pour tout le monde. sac : [cochés, total]. */
+const volNote=(docs,id)=>docs.some(d=>d.cat==="vol"&&(!d.who||d.who===id));
+function aFaire({me,docs,polls,sac}){const n=polls.filter(p=>!p.closed&&p.votes[me]==null).length;
+  return[!volNote(docs,me)&&{k:"vol",t:"✈️ Noter ton vol"},n&&{k:"votes",t:"🗳 "+n+(n>1?" votes t'attendent":" vote t'attend")},sac[0]<sac[1]&&{k:"sac",t:"🎒 Mon sac : "+sac[0]+" sur "+sac[1]}].filter(Boolean)}
+const vuIds=tout=>Object.keys(tout).flatMap(c=>tout[c].map(x=>c+":"+x.id));
+/* ajouts des autres jamais vus sur ce téléphone, les plus récents d'abord */
+function nouveautes(tout,vus,me){const V=new Set(vus);
+  return Object.keys(tout).flatMap(c=>tout[c].filter(x=>x.by!==me&&!V.has(c+":"+x.id)).map(x=>({c,id:x.id,by:x.by,t:c==="polls"?x.q:x.t,at:x.at}))).sort((a,b)=>b.at-a.at)}
+/* texte posé sur une couleur (#142) : blanc si le contraste atteint 4,5, sinon foncé */
+function lum(h){const v=[1,3,5].map(i=>{const x=parseInt(h.slice(i,i+2),16)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]}
+function contraste(a,b){const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+/* fonctions, pas constantes : l'écran s'en sert avant que ce fichier soit lu */
+function texteSur(c){return/^#[0-9a-f]{6}$/i.test(c)&&contraste("#ffffff",c)<4.5?"#06202f":"#ffffff"}
+function cleanDocs(l){return okDocs(l).map(d=>{const o={...d,by:okId(d.by)?d.by:null,at:numOf(d.at)};DOC_STR.forEach(k=>o[k]=txtOf(d[k]));return o}).filter(d=>d.t)}
+function cleanNews(l){return okDocs(l).map(n=>({...n,t:txtOf(n.t),at:numOf(n.at)})).filter(n=>n.t)}
+function cleanConf(l){return okDocs(l).map(c=>({...c,vk:okId(c.vk)?c.vk:null,off:!!c.off}))}
+/* Ce qu'un visiteur reçoit d'une idée : jamais le crédit d'une photo prise par l'équipage, car
+   c'est le prénom de son auteur (#157). Les crédits des photos publiées ailleurs restent. */
+const visCredit=(img,c)=>String(img||"").startsWith("data:")?"":c||"";
 /* Une idée supprimée n'est pas effacée : elle porte « del » (date) et se range dans « Écartés ». */
 function splitIdeas(l){return{on:l.filter(i=>!i.del),out:l.filter(i=>i.del).sort((a,b)=>b.del-a.del)}}
 
@@ -151,6 +183,13 @@ function nightRisk(h,date,sect,from){const next=new Date(Date.parse(date+"T12:00
   return{covered,worst,complete:reste>0&&heures>=reste,...(reste?{}:{passed:true})}}
 /* Une réponse météo sans aucune valeur de vent ne remplace pas la prévision gardée. */
 const metOk=a=>!!(a&&a.hourly&&Array.isArray(a.hourly.time)&&a.hourly.time.length&&['wind_speed_10m','wind_gusts_10m','wind_direction_10m'].every(k=>Array.isArray(a.hourly[k]))&&a.hourly.wind_speed_10m.some(x=>typeof x==="number"));
+/* La mer a-t-elle répondu ? Sans une seule hauteur de vagues, c'est « absente », pas « calme » (#170). */
+const seaOk=m=>!!(m&&m.hourly&&Array.isArray(m.hourly.time)&&Array.isArray(m.hourly.wave_height)&&Array.isArray(m.hourly.sea_surface_temperature)&&m.hourly.wave_height.some(x=>typeof x==="number"));
+/* Prévision gardée assez fraîche pour ne pas redemander ? Sans la mer, 2 minutes seulement. */
+const metFresh=(c,now,maxAge)=>!!c&&now-c.t<(seaOk(c.m)?maxAge:Math.min(maxAge,2*60e3));
+/* Journée dont on dort la nuit ici (#175) : c'est le programme qui le dit, pas le jour écrit sur la
+   fiche. Deux nuits au même endroit : la première qui n'est pas finie. past(id) : nuit déjà passée. */
+function sleepDay(days,id,past){const L=days.filter(d=>d.id!=="s28"&&d.night===id).map(d=>d.id);return L.find(d=>!past(d))||L[L.length-1]||null}
 /* ---------- que faire d'une liste reçue (#137) ----------
    sure : le serveur a confirmé (seul cas qui autorise à modifier). take : on l'affiche. Une liste
    vide venue de la seule copie de la base n'efface pas le programme gardé. */
@@ -162,17 +201,24 @@ function progDecide(n,cache,sure,kept){const s=!!(sure||!cache);return{sure:s,ta
 function parseInvite(v){const get=n=>{const m=String(v||"").match(new RegExp("[#&]"+n+"=([a-z0-9_-]+)","i"));return m?m[1].replace(/[-_]+$/,""):""};
   const k=get("k");return k?{k,s:get("s")}:null}
 
+/* Lien touché alors que l'appli est déjà ouverte (#149) : mène-t-il ailleurs que là où l'on est ?
+   ici = {k,s,v} : voyage, code skipper et vitrine ouverts en ce moment. */
+function otherLink(hash,ici){const q=new URLSearchParams(String(hash||"").replace(/^#/,"")),k=q.get("k"),s=q.get("s"),v=q.get("v");
+  return k?k!==ici.k||!!(s&&s!==ici.s):!!v&&v!==ici.v}
+/* Vitrine à ouvrir : celle du lien, sinon la dernière gardée si ce téléphone n'est d'aucun équipage. */
+const visKey=(k,v,myK,myV)=>k?null:v||(myK?null:myV||null);
+
 /* ---------- grand quiz de l'équipage (v1.28) ----------
    Un document par équipier : a = { <série>_<question> : nombre }, premier essai seulement.
    100 à 150 : bonne réponse et ses points ; 1 ou 2 : le leurre choisi (faux1, faux2). Score, place
    et choix de l'équipage se déduisent toujours de ces nombres : rien d'autre n'est enregistré. */
-const QZ_MS=20000,qzPt=n=>n>=100?n:0;
+const QZ_MS=30000,qzPt=n=>n>=100?n:0;
 /* keys : questions connues de cette version ; toute autre clé est ignorée. */
 function cleanQuiz(l,keys){const K=new Set(keys);
   return okDocs(l).map(d=>{const a={},s=okVotes(d.a);
     for(const k in s)if(K.has(k)&&Number.isInteger(s[k])&&(s[k]===1||s[k]===2||(s[k]>=100&&s[k]<=150)))a[k]=s[k];
     return{id:d.id,a}})}
-/* Points d'une bonne réponse selon le temps mis : 150 tout de suite, 100 au bout de 20 s ou plus.
+/* Points d'une bonne réponse selon le temps mis : 150 tout de suite, 100 au bout de 30 s ou plus (20 s avant la 2.3.0).
    Une horloge remise en arrière ne donne pas plus que le maximum. */
 function quizPts(ms){return 100+Math.round(50*(1-Math.min(QZ_MS,Math.max(0,+ms||0))/QZ_MS))}
 /* Classement des équipiers qui ont marqué. À égalité, même place (1, 2, 2, 4). */
@@ -362,7 +408,7 @@ function shuffled(a,rnd){const r=a.slice();for(let i=r.length-1;i>0;i--){const j
 /* ---------- badges du Brevet du mousse ----------
    Ils sont écrits sur la fiche d'équipage (dossier ouvert à l'équipage) : on filtre ce qui en
    revient. cleanCrew ne garde que des identifiants simples, sans doublon. */
-function cleanCrew(l){return okDocs(l).map(d=>d.badges===undefined?d:{...d,badges:Array.from(new Set((Array.isArray(d.badges)?d.badges:[]).filter(okId))).slice(0,30)})}
+function cleanCrew(l){return okDocs(l).map(d=>({...d,name:txtOf(d.name).trim(),...(d.uids===undefined?{}:{uids:(Array.isArray(d.uids)?d.uids:[]).filter(x=>typeof x==="string")})})).map(d=>d.badges===undefined?d:{...d,badges:Array.from(new Set((Array.isArray(d.badges)?d.badges:[]).filter(okId))).slice(0,30)})}
 /* local : badges gardés sur le téléphone ; owner : à qui ils sont ; me : le membre choisi sur ce
    téléphone (null s'il n'est pas dans l'équipage) ; doc : badges de sa fiche.
    Rend ses badges (mine), s'il faut les écrire sur sa fiche (push) et le propriétaire à noter. */
@@ -407,3 +453,53 @@ function errUtile(m){return!!m&&!/failed to fetch|load failed|networkerror|netwo
 function errGate(etat,m,jour){
   const sig=masqueCles(m).split("\n")[0].replace(/\d+/g,"N").slice(0,120),s=etat&&etat.j===jour&&Array.isArray(etat.s)?etat.s:[];
   return s.includes(sig)||s.length>=5?null:{j:jour,s:[...s,sig]}}
+
+/* ---------- accueil (#124, #105) ---------- */
+/* Jours calendaires avant le départ (dates locales du téléphone), pas des tranches de 24 h :
+   sinon le matin du départ, avant l'heure prévue, on lisait encore « J − 1 ». */
+function joursAvant(depart,maintenant){const j=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};return Math.round((j(depart)-j(maintenant))/864e5)}
+function compteARebours(depart,maintenant){const n=joursAvant(depart,maintenant);return n>0?"J − "+n:n===0?"C'est le jour J !":"Bon vent !"}
+
+/* ---------- type et genre d'une idée (#119) ---------- */
+/* « Mouillage » n'est plus proposé comme genre (le type « Nuit au mouillage » le dit mieux), sauf à
+   une idée qui le porte déjà : elle le garde tant qu'on n'en choisit pas un autre. */
+function genresIdee(cles,actuel){return cles.filter(k=>k!=="mouillage"||actuel==="mouillage")}
+/* Le genre coché : celui de l'idée s'il est proposé ; une baie trouvée par la recherche, ou une nuit
+   repassée en simple idée, arrive en « mouillage » : on coche alors la plage. */
+function genreCoche(proposes,cat){return proposes.includes(cat)?cat:cat==="mouillage"?"plage":"resto"}
+/* Une escale n'a pas de genre à choisir : il découle de son type. */
+function genreEnregistre(stop,choisi){return stop?({nuit:"mouillage",bain:"plage"})[stop]||"autre":choisi||"autre"}
+
+/* ---------- feuille de route à imprimer (#90) ---------- */
+/* Une ligne par journée. La nuit n'est écrite que si elle est prévue (mouillage ou port de base) :
+   à défaut, le programme désigne la dernière escale, ce qui inventerait une nuit.
+   jours : [{jour,escales:[{nom,type}],nuit:{nom,type}|null,mn,longue}] */
+function lignesFeuille(jours){const m={port:" (port)",bain:" (bain)"};
+  return jours.map(j=>({jour:j.jour,escales:j.escales.map(e=>e.nom+(m[e.type]||"")).join(" → ")||"—",
+    nuit:j.nuit&&(j.nuit.type==="nuit"||j.nuit.type==="base")?j.nuit.nom:"—",mn:j.mn,longue:!!j.longue}))}
+/* Chiffres de la semaine à partir des journées affichées : nuits au mouillage (le type de la
+   dernière nuit de chaque jour), et milles : total, plus petite et plus grande journée.
+   jours : [{nuit:"nuit"|"port"|"base"|…, mn}] ; les journées sans navigation ne comptent pas dans min. */
+function chiffresSemaine(jours){const mn=jours.map(j=>j.mn).filter(x=>x>=1);
+  return{nuits:jours.filter(j=>j.nuit==="nuit").length,total:Math.round(jours.reduce((s,j)=>s+j.mn,0)),min:mn.length?Math.round(Math.min(...mn)):0,max:mn.length?Math.round(Math.max(...mn)):0}}
+
+/* ---------- état de la synchro, en clair (#172) ----------
+   On ne promet « partiront » que si la base tient vraiment des ajouts en file (enAttente) ;
+   avant la première connexion, rien ne peut être gardé. Rend [couleur, texte]. */
+function etatSync(e){
+  if(e.demo)return["#3b8bd4","Mode démo : données gardées sur cet appareil seulement"];
+  if(e.erreur)return["#d64550",!e.connecte?"Pas encore connecté au serveur : nouvel essai en cours.":e.enAttente?"Pas de connexion au serveur pour l'instant. Tes ajouts en attente partiront au retour du réseau.":"Pas de connexion au serveur pour l'instant."];
+  if(e.enAttente)return["#f2a03d","Hors ligne : tes modifications partiront au retour du réseau"];
+  if(e.copie||e.horsLigne)return["#9aa9b3","Hors ligne : affichage des dernières données reçues"];
+  return["#2fa86e","À jour, synchronisé avec l'équipage"]}
+
+/* ---------- mesure d'usage (#179) ---------- */
+/* Date du lundi (UTC) de la semaine d'un instant : « 2026-12-21 ». C'est le nom de la fiche des totaux. */
+function lundiDe(t){const d=new Date(t);return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-(d.getUTCDay()+6)%7)).toISOString().slice(0,10)}
+/* Faut-il compter ce geste ? m = repère gardé sur le téléphone {s: semaine, g: gestes déjà comptés}. Rend le nouveau
+   repère, ou null si c'est déjà fait. Une nouvelle semaine efface l'ancienne : pas d'historique sur le téléphone. */
+function usageDu(m,s,g){const l=m&&m.s===s&&Array.isArray(m.g)?m.g:[];return l.includes(g)?null:{s,g:l.concat(g)}}
+/* Ce téléphone est-il sûrement celui d'un équipier ? Oui seulement si la base donne un propriétaire et que ce n'est pas
+   lui. Sans réponse (undefined, hors ligne) : ce qu'on savait déjà. Sans propriétaire (null) : non, car une lecture
+   ratée du rattachement par code ressemblerait à « pas skipper ». */
+function usageSur(owner,uid,sk,avant){return sk||owner===null||owner===uid?false:owner?true:avant}

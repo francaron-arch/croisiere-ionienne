@@ -10,7 +10,7 @@ Contexte : appli d'équipage pour croisières en voilier. Lefkada, 21-28 août 2
 
 **Ce que contient `usage.json`**, par voyage (repère court, sans nom), jamais à additionner entre voyages. Le vrai voyage est celui qui a le plus d'équipiers ; en cas de doute, dis-le.
 - `existant` : à la date du lundi, combien de **personnes** ont déjà fait quelque chose, skipper à part (`equipiers` = combien ont une fiche ; `sans_trace` = combien n'ont rien écrit, ce qui ne veut pas dire qu'elles ne lisent pas). Le relevé peut dater du jour ou de plusieurs jours : la date est celle du lundi. C'est un cumul depuis le début, pas une semaine : compare deux relevés pour voir ce qui bouge.
-- `semaines` (quand il existe) : combien de **téléphones** ont fait chaque geste au moins une fois dans la semaine. Un iPhone qui ouvre par Safari puis par l'icône compte deux fois : écris « au plus N téléphones ». `auteurs_idees` compte des personnes.
+- `semaines` (quand il existe) : combien de **téléphones** ont fait chaque geste au moins une fois dans la semaine. Un iPhone qui ouvre par Safari puis par l'icône compte deux fois : écris « au plus N téléphones ». Compare toujours à `ouverte` de la même semaine : « Mon sac : au plus 1 téléphone sur 6 ». Une semaine paraît une dizaine de jours après son début. Les gestes : `ouverte`, `icone` (par l'icône installée), `journee`, `escale` (fiche), `meteo`, `sac`, `carnet`, `equipage`, `apporte`, `resas`, `explorer` (recherche d'idées ouverte), `recherche` (sans résultat), `idee` et `idee_ok` (commencée, envoyée), `vote`, `quiz` et `quiz_ok` (série commencée, finie), `annonce` (« OK, vu »), `position`, `lien` (Navily, Windy, Météo Consult). Le skipper connecté n'y est pas. `meteo` et `resas` ne montent que si on les a choisies : quelqu'un qui lit les résas affichées d'office en ouvrant Équipage n'y est pas. Les chiffres sont un peu bas : un téléphone dont on ne sait pas encore s'il est au skipper (première ouverture sans réseau) ne compte pas. `proprietaire` à false : semaines à zéro parce que rien n'est mesuré, pas parce que rien ne sert.
 - `fiches_skipper` doit valoir 1. À 0, le skipper est peut-être compté parmi les autres ; à 2 ou plus, un équipier manque sans doute. Dis-le.
 
 **Rends** :
@@ -23,7 +23,7 @@ Contexte : appli d'équipage pour croisières en voilier. Lefkada, 21-28 août 2
 **Prudence**
 - Jamais de pourcentage. Toujours « sur » ceux qui sont comptés, jamais « sur 9 ».
 - Le persona est ton interprétation (Mon sac et les fiches parlent surtout du débutant, la météo et les votes de l'expérimenté, ce qui est commencé sans être fini du peu à l'aise). Dis-le chaque fois : l'appli ne sait pas qui touche l'écran.
-- « Commencé » compte des téléphones, « fini » des personnes : un écart est un indice, jamais un taux d'abandon.
+- Un écart entre commencé et fini est un indice, jamais un taux d'abandon : on a pu finir la semaine d'après, ou commencer plusieurs fois. Ne mélange pas les personnes d'`existant` et les téléphones de `semaines`.
 - Peu utilisé ne veut pas dire inutile : peut-être introuvable, ou pas encore le moment. Avant le départ, la météo et le carnet servent peu, c'est normal.
 
 **Jamais**

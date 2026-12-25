@@ -34,6 +34,7 @@ await setDoc(doc(sk.db, 'skippers/' + sk.uid), { k: K });
 await setDoc(doc(sk.db, 'pub/vitrine-avant-' + K), { kh: khOld, at: 1 });
 await setDoc(doc(sk.db, 'pub/vitrine-avant-' + K), { kh: khOld, at: 2 });
 await setDoc(sk.d('prog/kioni'), { tip: 'avant bascule' });
+await setDoc(sk.d('conf/pub'), { vk: 'avant' });
 await setDoc(sk.d('days/sam'), { t: 'avant bascule' });
 
 // 2. un équipier qui a récupéré le code (lien qui a fuité) : skipper tant qu'il n'y a pas de propriétaire
@@ -56,6 +57,10 @@ await denied(setDoc(pirate.d('news/n3'), { t: 'x', at: 3 }), 'écriture par code
 const neuf = await device();
 await setDoc(neuf.d('skdev/' + neuf.uid), { code: CODE });
 await denied(setDoc(neuf.d('prog/kioni'), { tip: 'x' }), 'nouvel appareil par code');
+// lien visiteur (#157) : le propriétaire le change, plus les appareils par code
+await setDoc(sk.d('conf/pub'), { vk: 'apres' }, { merge: true });
+await denied(setDoc(pirate.d('conf/pub'), { vk: 'x' }), 'lien visiteur par un ancien appareil'); await denied(deleteDoc(neuf.d('conf/pub')), 'lien visiteur supprimé par un appareil par code');
+assert.equal((await getDoc(neuf.d('conf/pub'))).data().vk, 'apres');
 // personne ne remplace ni ne supprime le propriétaire, même avec un compte Google
 await linkWithCredential(pirate.auth.currentUser, gcred('g-pirate')); await pirate.auth.currentUser.getIdToken(true);
 await denied(setDoc(pirate.d('meta/owner'), { uid: pirate.uid }), 'remplacement du propriétaire');

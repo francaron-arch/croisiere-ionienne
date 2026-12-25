@@ -55,12 +55,14 @@ function gameStart(id){if(rubOf(id)&&!quizGate(id))return;const g={id,i:0,msg:""
     let nom=boatValues(DATA.boat,BOAT_CHAMPS).nom;if(!lettres(nom).length)nom=boatValues({},BOAT_CHAMPS).nom;
     g.items=lettres(nom).map(w=>({l:w[0],bon:w,c:shuffled([w,...shuffled(SEC_LEURRES[w[0]]).slice(0,2)])}));g.nom=nom}
   if(!g.items||!g.items.length)return;
+  /* une série qui peut encore rapporter des points : rejouer ne compte ni comme commencée ni comme finie */
+  if(rubOf(id)&&quizCounts()&&quizDone(rubOf(id))<rubOf(id).quiz.length){g.compte=true;usage("quiz")}
   SEC.game=g;if(g.items[0].key)quizHold();quizShow();renderCrew();$("crewP").scrollTop=0}
 /* Fin d'une série de questions : badge à une erreur au plus. Les deux autres épreuves laissent
    réessayer chaque étape : les finir suffit. */
 function gameNext(){const g=SEC.game;g.i++;g.msg="";
   if(rubOf(g.id)||g.libre)quizHold();
-  if(g.i>=g.items.length){g.fini=true;g.badge=!g.libre&&(!rubOf(g.id)||g.ok>=g.items.length-1);if(g.badge)winBadge(g.id)}
+  if(g.i>=g.items.length){g.fini=true;if(g.compte)usage("quiz_ok");g.badge=!g.libre&&(!rubOf(g.id)||g.ok>=g.items.length-1);if(g.badge)winBadge(g.id)}
   quizShow()}
 function gamePick(k){const g=SEC.game;if(!g||g.fini)return;const it=g.items[g.i];
   if(it.key){quizPick(g,it,k);renderCrew();const n=$("qzN");if(n)n.focus({preventScroll:true});return}
@@ -71,7 +73,7 @@ function gamePick(k){const g=SEC.game;if(!g||g.fini)return;const it=g.items[g.i]
 function secRub(r,ok){const n=quizDone(r),st=quizCounts()&&n<r.quiz.length;
   return'<button class="btn s sm" data-rub="">← Les séries</button><h3>'+r.icone+' '+esc(r.nom)+'</h3><p class="hint2">'+esc(r.intro)+(r.relu===false?' <em>Questions pas encore relues par le skipper.</em>':'')+'</p>'+
   r.fiches.map(f=>'<details class="sfic" data-f="'+f.id+'"><summary>'+esc(f.t)+'</summary>'+(f.etapes?'<ol>'+sLi(f.etapes)+'</ol>':'')+'<p>'+esc(f.x)+sSur(f.sur!==false)+'</p></details>').join("")+
-  '<p class="note">'+r.quiz.length+' questions. Badge avec une erreur au plus, à refaire autant que tu veux.'+(st?' Les points comptent au premier essai : 20 secondes par question, plus tu es rapide, plus tu en gagnes.':'')+'</p>'+
+  '<p class="note">'+r.quiz.length+' questions. Badge avec une erreur au plus, à refaire autant que tu veux.'+(st?' Les points comptent au premier essai : '+QZ_MS/1000+' secondes par question, plus tu es rapide, plus tu en gagnes.':'')+'</p>'+
   '<button class="btn" data-play="'+r.id+'">'+(ok||n===r.quiz.length?'Rejouer':'Jouer')+'</button>'}
 const quizDone=s=>{const a=quizMine();return s.quiz.filter(q=>(s.id+"_"+q.id) in a).length};
 /* Reste-t-il à y gagner ? Des points si ses réponses comptent, sinon le badge. */
