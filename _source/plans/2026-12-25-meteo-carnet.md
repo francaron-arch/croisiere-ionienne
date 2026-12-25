@@ -17,6 +17,6 @@ Chaque journée du carnet de bord garde son vent, son temps et sa température, 
 - Hors ligne : lecture et correction possibles ; calcul au retour du réseau.
 
 ## Tests
-U190 à U193, E190 à E192, U39 et R1. À la main : impossible avant 2027 pour la vraie météo ; en recette, météo fictive.
+U190 à U193, E190 à E193 et F8, U39 et R1. À la main : impossible avant 2027 pour la vraie météo ; en recette, météo fictive.
 
 ## Bilan (après le push)

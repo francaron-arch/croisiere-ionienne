@@ -94,10 +94,13 @@ async function wxAuto(){if(WXB||!wxPeut())return;
   let v=null;
   try{v=await wxFetch(day)}catch(e){console.warn("météo du carnet",e)} /* pas de relevé : aucune ligne, sans message */
   /* une écriture refusée, elle, se signale comme les autres */
-  if(v&&wxPeut()&&!DATA.wx[day]&&v.spot===wxSpot(day))try{await ST.create("carnet",wxId(day),v)}catch(e){console.warn("météo du carnet",e);if(ST.onError)ST.onError(e)}
+  if(v&&wxPeut()&&!DATA.wx[day]&&v.spot===wxSpot(day))try{await ST.create("carnet",wxId(day),v)}
+    catch(e){console.warn("météo du carnet",e);if(e&&e.code==="permission-denied"&&ST.onError)ST.onError(e)} /* réseau trop lent : on réessaiera, sans message */
   WXB=false;wxAuto()}
 /* panneau rouvert ou réseau revenu : les journées restées sans météo sont réessayées */
-function wxReprise(){WXVU.clear();wxAuto()}
+function wxReprise(){WXVU.clear();
+  /* rôle illisible au démarrage (réseau faible) : on le redemande, sinon plus de météo jusqu'à la relance */
+  if(!SKSUR&&ISSK&&ST&&navigator.onLine)skInit().then(wxAuto).catch(e=>console.warn("rôle",e));else wxAuto()}
 APRES_INFOS.push(wxReprise);addEventListener("online",wxReprise);
 function wxLine(day){const w=DATA.wx[day],o=w&&BY[w.spot];
   if(WXE&&WXE.day===day)return wxForm(day);
@@ -121,11 +124,12 @@ function wxSave(f){const day=WXE.day,w=DATA.wx[day],kn=Number(f.elements.wxkn.va
 /* le relevé d'abord, le remplacement ensuite : sans réponse, la saisie du skipper reste */
 async function wxRevenir(day){const net="Il faut du réseau pour refaire le calcul : ta version reste.";
   if(!navigator.onLine){toast(net,5000);return}
-  if(!wxProg()){toast("Le programme n'est pas encore synchronisé : ta version reste. Réessaie dans un instant.",5000);return}
+  if(!wxProg()||!FRESH.carnet){toast("Le programme n'est pas encore synchronisé : ta version reste. Réessaie dans un instant.",5000);return}
   const avant=JSON.stringify(DATA.wx[day]);
   try{const v=await wxFetch(day);if(!v){toast("Pas de météo disponible pour cette journée : ta version reste.",5000);return}
     /* corrigée ailleurs pendant l'attente : la correction l'emporte */
-    if(JSON.stringify(DATA.wx[day])===avant&&!(WXE&&WXE.day===day))ST.set("carnet",wxId(day),v)}
+    if(JSON.stringify(DATA.wx[day])===avant&&!(WXE&&WXE.day===day)&&v.spot===wxSpot(day))ST.set("carnet",wxId(day),v);
+    else toast("La météo ou le programme vient de changer : rien n'a été remplacé.",5000)}
   catch(e){console.warn("météo du carnet",e);toast(net,5000)}}
 /* Page du carnet en grand : la photo plein écran, le mot dessous, et les flèches pour
    feuilleter les souvenirs publiés (ou les propositions) dans l'ordre. */

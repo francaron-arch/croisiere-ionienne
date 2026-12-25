@@ -2849,6 +2849,19 @@ T('E191', 'Météo du carnet : corriger, saisir, revenir au calcul ; relevé tro
   ok(/ne peut pas être publiée/.test(await txt(p, '#toast')) && e.carnet['meteo-s28'].wx.kn === 14 && e.carnetp['meteo-s28'], await txt(p, '#toast'));
   return p;
 });
+T('E193', 'Météo du carnet : rôle illisible au démarrage, redemandé à la réouverture', async () => {
+  WXJ.vu.length = 0;
+  const p = await page(); await faireDate(p, '2027-08-26T10:00:00+03:00');
+  /* téléphone déjà skipper (carnet encore vide), puis relancé avec un rôle illisible */
+  await open(p, { sk: true, me: 'fran', db: { crew: CREW } });
+  await p.evaluate(db => { localStorage.setItem('ion27db:demo', JSON.stringify(db)); localStorage.setItem('ion27:noowner', '1'); }, WXDB());
+  await p.reload({ waitUntil: 'load' }); await sleep(1500); await carnet(p); await sleep(700);
+  ok(WXJ.vu.length === 0, 'calculée sans rôle confirmé : ' + WXJ.vu.length);
+  await p.evaluate(() => localStorage.removeItem('ion27:noowner'));
+  await p.click('#inX'); await sleep(400); await p.$eval('#infoB', e => e.click()); await sleep(1200);
+  ok((await base(p)).carnet['meteo-dim'], 'pas de météo après la réouverture');
+  return p;
+});
 T('E192', 'Météo du carnet : ouverte bien plus tard, elle vient de l\'archive', async () => {
   WXJ.vu.length = 0;
   const p = await page(); await faireDate(p, '2027-12-01T10:00:00+02:00'); await open(p, { sk: true, me: 'fran', db: { crew: CREW, carnet: { c1: { day: 'ven', text: 'Fin', by: 'fran', at: 1 } } } }); await carnet(p); await sleep(900);

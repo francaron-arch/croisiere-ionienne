@@ -299,6 +299,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E181 | Badge gagné en grand avec son nom, hors ligne aussi, « déjà gagné » au rejeu ; dans la liste, rond vide en pointillé ou plein avec coche (#181) | auto |
 | E190 | Météo du carnet calculée pour les journées finies qui ont un souvenir, lue par l'équipage sans bouton, hors ligne aussi (#35) | auto |
 | E191 | Météo du carnet : corriger, saisir, revenir au calcul ; relevé troué ; samedi du retour ; proposition à l'identifiant d'une météo refusée (#35) | auto |
+| E193 | Météo du carnet : rôle illisible au démarrage, rien n'est calculé ; redemandé à la réouverture du panneau (#35) | auto |
 | E192 | Météo du carnet ouverte bien plus tard : demandée à l'archive (#35) ; la recette est dans R1 | auto |
 | I14 | Impression réelle ou PDF depuis un téléphone (adresse comprise), pincement puis fermeture, « retour » Android | main |
 | E68 | Réseau qui ne répond plus : l'appli gardée s'ouvre en quelques secondes (#137) | auto |
@@ -442,5 +443,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | v2.6.2 | Bouton de remarque et fenêtre (#177) : E150 ; E60, E61, E87, E107 ; toute la suite. |
 | 25/12/2026 | v2.6.3 | Grand audit, partie 2 (#270, #271, #272) : U142, E151 à E153 (E151 et E152 échouent sans la correction) ; toute la suite. |
 | 25/12/2026 | v2.6.4 | Badges qu'on voit gagner (#181) : U181, E181 ; I8, I9 et les séries Q suivent « Badge gagné » ; toute la suite. |
-| 25/12/2026 | v2.7.0 | Météo du jour dans le carnet (#35) : U190 à U193, E190 à E192, F8 ; U39 et R1 suivent la météo d'essai ; toute la suite. |
+| 25/12/2026 | v2.7.0 | Météo du jour dans le carnet (#35) : U190 à U193, E190 à E193, F8 ; U39 et R1 suivent la météo d'essai ; toute la suite. |
 | 25/12/2026 | outillage (v2.6.0) | Suites du grand audit (#269) : robots de la base sur la dernière étiquette de production, étape jouée sur un dépôt jetable (`agentique-test.py`, 2 cas ajoutés, 1 durci) ; fiches d’agents réessayées. |
