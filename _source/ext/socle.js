@@ -126,6 +126,43 @@ let UNDECL=false;
 function undeclared(e){if(!(window.RECETTE&&TK&&TK.startsWith("essai-")&&e&&e.code==="permission-denied"))return false;
   UNDECL=true;toast(UNDECL_MSG,9000);renderCrew();return true}
 
+/* Remplace un fb.js resté de la version précédente avant de le charger (#104, voir dropStale). */
+async function freshFb(){
+  if(!window.FBH||!window.caches||!crypto.subtle)return;
+  const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("").slice(0,16);
+  /* réseau faible : au bout de 8 s on repart avec l'ancienne copie */
+  const get=u=>{const a=new AbortController();setTimeout(()=>a.abort(),8000);return fetch(u,{signal:a.signal}).then(async r=>{if(r.ok)await r.clone().arrayBuffer();return r})};
+  try{await dropStale(caches,window.RECETTE?"ion27rec-":"ion27-",new URL("fb.js",location.href).href,window.FBH,sha,get)}catch(e){console.warn("fb.js",e)}}
+
+/* ---------- dernier programme reçu (#137) ----------
+   Avec un réseau qui répond à peine, la base met des dizaines de secondes à s'ouvrir. On garde sur
+   le téléphone les journées et le programme confirmés par le serveur, et on les affiche tout de
+   suite au démarrage. La copie ne sert qu'à l'affichage : tant que la synchro n'est pas là
+   (progReady), ni modification ni publication, pour ne rien écraser avec une vieille version. */
+const RDY={};let SNAP={};
+const snapKey=()=>"ion27:snap:"+tripPath(TK,!!window.RECETTE);
+const toMap=l=>Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]}));
+function progReady(){return!!(ST&&RDY.prog&&RDY.days)}
+function progLock(){if(progReady())return false;toast("Le programme n'est pas encore synchronisé : réessaie avec du réseau",4000);return true}
+function snapApply(){
+  try{const s=JSON.parse(LS.get(snapKey()));if(s&&s.at>0)SNAP=s}catch(_){}
+  if(!SNAP.at)return;
+  if(Array.isArray(SNAP.prog))PROG=cleanProg(toMap(SNAP.prog));
+  if(Array.isArray(SNAP.days))DAYO=cleanDays(toMap(SNAP.days));
+  schedRefresh();
+  setTimeout(()=>{if(!progReady()||SYNC.cache)toast("Programme "+metAge(SNAP.at,now()).text.replace("reçue","reçu")+" : mise à jour dès que le réseau répond",6000)},3000)}
+/* Faut-il prendre ce qui arrive ? Une liste vide venue de la seule copie de la base ne prouve rien
+   (elle effacerait le dernier programme) ; une liste vide confirmée par le serveur, si. */
+function progTake(c,l,meta){
+  const d=progDecide(l.length,meta.cache,RDY[c],Array.isArray(SNAP[c])&&SNAP[c].length);
+  if(!d.take)return false;
+  if(d.sure)RDY[c]=1;
+  if(!meta.cache&&!meta.pending){SNAP[c]=l;SNAP.at=now();const s=JSON.stringify(SNAP);LS.set(snapKey(),s);if(LS.get(snapKey())!==s)LS.set(snapKey(),null)}
+  return true}
+/* attend le délai, ou moins si le réseau revient ou si l'on revient sur l'appli */
+const retryWait=ms=>new Promise(ok=>{const fin=()=>{clearTimeout(t);removeEventListener("online",fin);document.removeEventListener("visibilitychange",vu);ok()},vu=()=>{if(document.visibilityState==="visible")fin()},t=setTimeout(fin,ms);
+  addEventListener("online",fin);document.addEventListener("visibilitychange",vu)});
+
 /* Démarrage de la synchro. Chaque collection est suivie en direct (ST.sub) ; en cas
    d'erreur réseau, on réessaie avec un délai qui double (2 s → 60 s max) et tout de suite
    au retour sur l'appli. Les données reçues passent par les filtres de core.js avant
@@ -133,21 +170,25 @@ function undeclared(e){if(!(window.RECETTE&&TK&&TK.startsWith("essai-")&&e&&e.co
 async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.APPV,"invitation:"+!!TK,"skipper:"+ISSK,"visiteur:"+VIS,"phase:"+PHASE());
   if(VIS){initVisitor();return}
   if(!TK){SYNC.ready=true;renderCrew();return}
+  snapApply();
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   const cfg=window.FIREBASE_CONFIG;
   if(cfg&&cfg.apiKey&&!new URLSearchParams(location.search).has("local")){
-    try{const m=await import("./fb.js");ST=await m.makeFire(cfg,tripPath(TK,!!window.RECETTE),window.FIREBASE_EMU||null,window.RECETTE?"recette":undefined)}
-    catch(e){console.warn("Firebase",e);SYNC.err=String(e&&e.message||e);renderCrew();
-      addEventListener("online",()=>{if(!ST)location.reload()},{once:true});return}
+    /* la connexion est réessayée sans recharger la page : 2 s, puis le double, 60 s au plus */
+    let mod=null;
+    for(let n=0,d=2000;!ST;n++,d=Math.min(60000,d*2)){
+      try{await freshFb();mod=mod||await import("./fb.js"+(n?"?r="+n:""));ST=await mod.makeFire(cfg,tripPath(TK,!!window.RECETTE),window.FIREBASE_EMU||null,window.RECETTE?"recette":undefined);SYNC.err=null}
+      catch(e){console.warn("Firebase",e);SYNC.err=String(e&&e.message||e);renderCrew();updDot();await retryWait(d)}}
   }else ST=makeLocal(TK);
   /* après le « Enregistré » affiché par l'action elle-même, pour que l'échec ait le dernier mot */
   ST.onError=e=>(WFAILS++,setTimeout(()=>{if(!undeclared(e))toast("Échec : ce changement n'a pas été enregistré",6000)},0));
   UID=ST.uid;SYNC.mode=ST.mode;if(window.DBG)DBG.log("connecté",ST.mode,"uid "+String(UID).slice(0,6));
   const ERRS={},RETRY={};
-  const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;FRESH[c]=!meta.cache&&!meta.pending;cb(list);if(c.startsWith("carnet"))cnCheck();updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
+  const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;FRESH[c]=!meta.cache&&!meta.pending;cb(list,meta);if(c.startsWith("carnet"))cnCheck();updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
     const d=Math.min(60000,(delay||2000)*2);clearTimeout(RETRY[c]);RETRY[c]=setTimeout(()=>fix(c,cb,d),d);RETRY[c+"_f"]=()=>fix(c,cb,2000)})}catch(e){console.warn(e)}};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
-  fix("prog",l=>{PROG=cleanProg(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedCrew();schedPub()});
-  fix("days",l=>{DAYO=cleanDays(Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]})));schedRefresh();schedPub()});
+  fix("prog",(l,meta)=>{if(!progTake("prog",l,meta))return;PROG=cleanProg(toMap(l));schedRefresh();schedCrew();schedPub();metPrefetch()});
+  fix("days",(l,meta)=>{if(!progTake("days",l,meta))return;DAYO=cleanDays(toMap(l));schedRefresh();schedPub();metPrefetch()});
   ["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat","quiz"].forEach(c=>fix(c,l=>{gotIt(c,l);l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):c==="crew"?cleanCrew(l):okDocs(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   skInit();

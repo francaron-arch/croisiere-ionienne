@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **24/12/2026** · équipage : **v2.1.0** · recette : **v2.1.0**
+État au **25/12/2026** · équipage : **v2.1.0** · recette : **v2.1.1**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -95,7 +95,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ✅ v1.24 : l'accueil propose aussi « Infos et sécurité » (ex « Vol, bateau, budget ») et « 🆘 Urgences », qui ouvre directement les numéros.
 - ✅ v1.27 : sur un petit téléphone avec une annonce non lue, les chiffres s'effacent et les boutons se tassent : « Urgences » reste visible sans défiler.
 
-✅ v1.23 : « Préparer ensemble » et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Le bouton retour du téléphone n'est pas géré.
+✅ v1.23 : « Préparer ensemble » et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Depuis la v2.1.1 (🧪), le « retour » du téléphone fait de même.
 
 ## Programme et carte
 
@@ -145,8 +145,14 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **Météo**
 - Vent, rafales, mer, température, sur 7 jours, au mouillage choisi (données Open-Meteo).
 - Loin du départ, ce sont les prévisions du jour, pour prendre la main.
-- Sans réseau : les dernières prévisions reçues restent affichées, seulement pour les lieux déjà ouverts et sans l'heure de réception (ticket #138).
+- 🧪 v2.2.0 : la prévision affiche le jour et l'heure de sa réception ; après 24 h, elle est signalée périmée (avec sa date). Sans réseau, la copie gardée reste affichée. Pendant la croisière, avec du réseau, la météo des nuits à venir est gardée d'avance.
+- 🧪 v2.2.0 : sur une fiche de nuit, une alerte de vent reste affichée même ancienne, avec son âge ; « pas de vent prévu du côté exposé » demande une prévision de moins de 24 h couvrant toute la nuit, de 18 h à 8 h, ou ce qu'il en reste.
 - ✅ v1.27 : sans réseau et sans prévisions gardées, le message est en français, sans détail technique.
+
+## Retour et formulaires (v2.1.1, 🧪)
+
+- Sur Android, le geste ou le bouton « retour » ferme la fenêtre du dessus : journal, souvenir en grand, demande de prénom, fiche, espace équipage, infos, journaux. Quand plus rien n'est ouvert, il quitte l'appli comme avant.
+- Fermer un formulaire rempli (✕, « Annuler », « retour », touche à côté) demande confirmation. Un formulaire vide se ferme sans question. Le brouillon du carnet reste quand on ferme le panneau.
 
 ## Rejoindre l'équipage
 
@@ -269,8 +275,11 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - Ouvrir l'appli une fois avec du réseau avant de partir. Ensuite, programme, carte, fiches, photos et listes marchent en mer.
 - Les ajouts faits sans réseau partent à son retour.
-- La météo et la recherche de lieux demandent du réseau.
+- La recherche de lieux demande du réseau. La météo aussi, sauf la dernière prévision gardée.
+- 🧪 v2.2.0 : avec un réseau qui répond mal, l'appli s'ouvre depuis sa copie (environ une seconde) et affiche le dernier programme confirmé par le serveur. Le skipper ne peut ni modifier ni publier tant que le serveur n'a pas confirmé le programme depuis l'ouverture (donc pas non plus après une ouverture sans réseau). La connexion est réessayée toute seule, sans recharger la page.
+- 🧪 v2.2.0 : « Ma position pour la radio » (Urgences) donne degrés, minutes décimales et précision ; la position n'est ni enregistrée ni envoyée.
 - Une nouvelle version arrive à la réouverture. « Forcer la mise à jour » est dans le journal technique : elle retélécharge la copie hors ligne sans la vider d'abord. À chaque ouverture, les fichiers manquants de cette copie sont repris.
+- 🧪 v2.1.1 : juste après une mise à jour, le fichier de connexion de l'ancienne version est remplacé avant d'être utilisé ; sans réseau, l'ancien est gardé.
 
 ## Sauvegarde
 
@@ -278,7 +287,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - Chaque lundi, une copie des données de l'équipage est gardée à part, dans un espace privé.
 - Les copies sont gardées environ un mois, et toujours les 4 dernières.
-- La restauration se fait à la demande du skipper.
+- La restauration se fait à la demande du skipper. Un dossier que la copie ne connaît pas (créé après elle) est laissé tel quel.
 - La restauration a été essayée le 24/12/2026 sur une base jetable, avec une vraie copie : contenu identique. Elle est rejouée le 2 de chaque mois.
 - À vérifier : le premier passage automatique du lundi (ticket #59).
 
@@ -335,6 +344,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ Proposition publiée ou retirée pendant qu'on la corrige : un message, et la saisie reste à l'écran. Si la correction a été faite hors ligne, elle peut être perdue (jusqu'à la v1.25).
 - ✅ v1.27 : une correction faite hors ligne est gardée sur le téléphone ; si la proposition a été publiée ou retirée sans elle, le texte revient dans le formulaire avec un message.
 - ✅ v1.27 : « Publier » relit la proposition sur le serveur au moment de publier, et garde donc la dernière correction reçue par la base. Il faut du réseau ; sinon un message le dit et la proposition reste en attente.
+
+- 🧪 v2.1.1 : la photo qu'on est en train de choisir reste, même si une donnée de l'équipage arrive au même moment.
 
 ### Photos (carnet et idées)
 ✅ v1.21

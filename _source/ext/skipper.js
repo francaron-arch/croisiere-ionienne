@@ -8,7 +8,8 @@ let EDR=null;
 function skTop(id){return ISSK&&!S.editing?'<div class="skbar"><button class="btn sm" data-edit="'+id+'">✎ Modifier cette fiche</button></div>':''}
 function dayOf(id){const d=DAYS.find(d=>seqOf(d).includes(id));return d?d.id:(BY[id]&&BY[id].day)||"dim"}
 function openEditor(id,draft){
-  const base=draft||(id?{...BY[id]}:null);if(!base)return;EDR={id,o:base,isNew:!BY[id]};S.editing=true;S.sheetId=id;
+  if(progLock())return;
+  const base=draft||(id?{...BY[id]}:null);if(!base)return;quitNew();EDR={id,o:base,isNew:!BY[id]};S.editing=true;S.sheetId=id;
   const o=base,A=ACT_T.includes(o.type),R=o.type==="resto",F=R?F_RESTO:A?F_ACT:F_NAV,types=A?ACT_T:NAV_T,curD=BY[o.id]?dayOf(o.id):(o.day||"dim");
   const ta=(k,l,r)=>'<label>'+esc(l)+(r?'<textarea name="'+k+'" rows="'+r+'">'+esc(o[k]||"")+'</textarea>':'<input name="'+k+'" value="'+esc(o[k]||"")+'">')+'</label>';
   let h='<div class="edh"><h2>'+(EDR.isNew?"Nouveau spot":"Modifier la fiche")+'</h2><p>'+(EDR.isNew?"Il apparaîtra sur la carte et dans la journée choisie.":"Les changements sont visibles par tout l'équipage dès l'enregistrement.")+'</p></div><div class="edb"><form class="frm" id="edF">';
@@ -50,15 +51,16 @@ function delEditor(){if(!confirm("Supprimer « "+EDR.o.name+" » du programme ? 
   if(d&&lost.length)ST.set("days",d.id,{seq:putBack(d,seqOf(d).filter(x=>x!==id),lost)},true);
   const idee=!!(PROG[id]&&PROG[id].prop)||allIdeas().some(i=>i.prog===id);
   ST.set("prog",id,{_del:true},true);S.editing=false;EDR=null;closeSheet();toast(idee?"Spot supprimé : l'idée est de nouveau proposée":"Spot supprimé : il est dans « Écartés »")}
-function startPlacing(msg,cb){S.placing={cb};$("placeT").textContent=msg;$("placeB").classList.add("on");svg.classList.add("placing");closeSheetRaw()}
+/* back : rouvre le formulaire d'où l'on vient si on renonce à placer (#158) */
+function startPlacing(msg,cb,back){S.placing={cb,back:back||(S.placing&&S.placing.back)};$("placeT").textContent=msg;$("placeB").classList.add("on");svg.classList.add("placing");closeSheetRaw()}
 function endPlacing(){S.placing=null;$("placeB").classList.remove("on");svg.classList.remove("placing")}
 function closeSheetRaw(){$("sheet").classList.remove("on");if(!$("infoP").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
 function placeAt(e){const r=svg.getBoundingClientRect(),[W]=size(),k=S.vb.w/W,x=S.vb.x+(e.clientX-r.left)*k,y=S.vb.y+(e.clientY-r.top)*k;const lo=x/(60*COS)+LON0,la=LAT0-y/60;const cb=S.placing.cb;endPlacing();cb(+la.toFixed(5),+lo.toFixed(5))}
 
 /* éditeur de journée */
 let DED=null;
-function openDayEditor(id){const d=DAY[id];if(!d)return;if(S.long&&LONGD[id]){toast("Désactive l'option longue pour modifier cette journée");return}
-  DED=DED&&DED.id===id?DED:{id,t:d.t,tl:d.tl.map(x=>x.slice()),seq:seqOf(d).slice()};S.editing=true;S.sheetId=null;renderDayEditor()}
+function openDayEditor(id){const d=DAY[id];if(!d||progLock())return;if(S.long&&LONGD[id]){toast("Désactive l'option longue pour modifier cette journée");return}
+  DED=DED&&DED.id===id?DED:{id,t:d.t,tl:d.tl.map(x=>x.slice()),seq:seqOf(d).slice()};quitNew();S.editing=true;S.sheetId=null;renderDayEditor()}
 function renderDayEditor(){const d=DAY[DED.id];
   let h='<div class="edh"><h2>'+esc(d.D)+'</h2><p>Titre, horaires et ordre des étapes. Les distances sont recalculées ; un trajet nouveau est tracé en ligne droite, à titre indicatif.</p></div><div class="edb"><form class="frm" id="dayF">';
   h+='<label>Titre de la journée<input name="t" value="'+esc(DED.t)+'"></label>';
@@ -82,19 +84,19 @@ function onSheetEdit(e){const t=e.target.closest("[data-edit],[data-a],[data-eda
   if(t.dataset.edit){openEditor(t.dataset.edit);return true}
   if(t.dataset.eday){openDayEditor(t.dataset.eday);return true}
   const a=t.dataset.a;
-  if(EDR&&$("edF")){if(a==="cancel"){const id=EDR.id;S.editing=false;EDR=null;if(BY[id])openSheet(id);else closeSheet();return true}
+  if(EDR&&$("edF")){if(a==="cancel"){if(!quitSheet())return true;const id=EDR.id;S.editing=false;EDR=null;if(BY[id])openSheet(id);else closeSheet();return true}
     if(a==="del"){delEditor();return true}
-    if(a==="move"){const d=readEditor();d.id=EDR.id;const isNew=EDR.isNew;startPlacing("Touche la carte au nouvel endroit",(la,lo)=>{d.la=la;d.lo=lo;openEditor(isNew?null:d.id,d);if(isNew)EDR.isNew=true});return true}}
+    if(a==="move"){const d=readEditor();d.id=EDR.id;const isNew=EDR.isNew,rouvre=()=>{openEditor(isNew?null:d.id,d);if(isNew)EDR.isNew=true};startPlacing("Touche la carte au nouvel endroit",(la,lo)=>{d.la=la;d.lo=lo;SALE=true;rouvre()},rouvre);return true}}
   if(DED&&$("dayF")){syncDayInputs();const i=+t.dataset.i;
     if(a==="tlAdd")DED.tl.push(["",""]);else if(a==="tlDel")DED.tl.splice(i,1);
     else if(a==="up"&&i>0)[DED.seq[i-1],DED.seq[i]]=[DED.seq[i],DED.seq[i-1]];else if(a==="dn"&&i<DED.seq.length-1)[DED.seq[i+1],DED.seq[i]]=[DED.seq[i],DED.seq[i+1]];
     else if(a==="rm")DED.seq.splice(i,1);
     else if(a==="seqAdd"){const v=$("addSel").value;if(v)DED.seq.push(v)}
     else if(a==="newSpot"){const dd=DED;startPlacing("Touche la carte à l'endroit du nouveau spot",(la,lo)=>{const o={type:"nuit",name:"",short:"",la,lo,day:dd.id,when:""};EDR=null;openEditor(null,o);EDR.isNew=true;EDR.afterDay=dd});return true}
-    else if(a==="dcancel"){DED=null;S.editing=false;closeSheet();return true}
+    else if(a==="dcancel"){if(!quitSheet())return true;DED=null;S.editing=false;closeSheet();return true}
     else if(a==="dreset"){if(confirm("Effacer tes modifications de cette journée ? Les escales retenues ce jour-là redeviennent des propositions.")){resetDay(DED.id);DED=null;S.editing=false;closeSheet()}return true}
     else return false;
-    renderDayEditor();return true}
+    SALE=true;renderDayEditor();return true}
   return false}
 function onSheetSubmit(e){if(e.target.id==="edF"){e.preventDefault();saveEditor()}else if(e.target.id==="dayF"){e.preventDefault();saveDay()}}
 
@@ -104,7 +106,7 @@ $("crewP").addEventListener("click",onCrewClick);$("crewP").addEventListener("su
 $("whoM").addEventListener("click",e=>{if(e.target.id==="whoX"||e.target===$("whoM")){$("whoM").classList.remove("on");afterWho=null;return}const b=e.target.closest("[data-me]");if(b)setMe(b.dataset.me)});
 $("whoM").addEventListener("submit",onCrewSubmit);
 $("shB").addEventListener("submit",onSheetSubmit);
-$("placeX").onclick=()=>{endPlacing();if(DED)renderDayEditor();pinBar()};
+$("placeX").onclick=()=>{const back=S.placing&&S.placing.back;endPlacing();if(back)back();else if(DED)renderDayEditor();pinBar()};
 document.documentElement.classList.toggle("isSk",ISSK);
 /* Mises à jour : le service worker (sw.js) est revérifié à chaque retour sur l'appli et
    toutes les 30 min. Quand une nouvelle version prend la main, on recharge seulement si

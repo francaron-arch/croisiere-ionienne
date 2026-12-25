@@ -113,6 +113,18 @@ function gpsInfo(pos,stops,selId){const here=[pos.la,pos.lo],L=stops.map(o=>({o,
   const min=Math.round(t.d/5.5*60/5)*5,dur=min<5?"moins de 5 min":min<60?"≈ "+min+" min":"≈ "+Math.floor(min/60)+" h"+(min%60?" "+String(min%60).padStart(2,"0"):"");
   return{far:false,id:t.o.id,text:nom+" à "+t.d.toFixed(1).replace(".",",")+" MN à vol d'oiseau, "+dur+" à 5,5 nœuds"}}
 
+/* Position telle qu'elle se dit à la radio : degrés et minutes décimales (#146). L'arrondi se fait
+   sur le total des dixièmes de minute, pour ne jamais dire « 60,0' ». */
+function radioPos(la,lo){
+  const un=(v,n,pos,neg)=>{const t=Math.round(Math.abs(v)*600),d=Math.floor(t/600),m=((t-d*600)/10).toFixed(1).replace(".",",");
+    return String(d).padStart(n,"0")+"° "+m.padStart(4,"0")+"' "+(v<0?neg:pos)};
+  return un(la,2,"Nord","Sud")+", "+un(lo,3,"Est","Ouest")}
+
+/* ---------- âge d'une prévision météo (#138) ----------
+   t et now en millisecondes. « old » après 24 h : on ne rassure plus avec elle. */
+function metAge(t,now){const d=new Date(t),old=!(now-t<864e5); /* passé un jour, « mardi » seul tromperait */
+  return{old,text:"reçue "+d.toLocaleDateString("fr-FR",old?{weekday:"long",day:"numeric",month:"long"}:{weekday:"long"})+" à "+d.getHours()+" h "+String(d.getMinutes()).padStart(2,"0")}}
+
 /* ---------- 👍 sur le programme ----------
    Un document par équipier (envies/<son identifiant>) : {s:[identifiants d'escales]}. Chacun
    n'écrit que le sien, deux personnes ne s'écrasent donc jamais. */
@@ -125,15 +137,24 @@ function outWho(envies,id,crewIds){return envies.filter(d=>crewIds.includes(d.id
 /* ---------- abri de la nuit ----------
    sect = [de, à] en degrés : d'où vient le vent qui entre dans le mouillage (peut passer par 0).
    La nuit va de 18 h à 8 h le lendemain (heures locales, comme les prévisions reçues).
-   Seuil : 12 nœuds établis ou 20 en rafales depuis ce secteur. covered = la prévision va
-   jusqu'à cette nuit. */
+   Seuil : 12 nœuds établis ou 20 en rafales depuis ce secteur. covered = la prévision touche
+   cette nuit ; complete = elle donne le vent à chacune de ses heures (sinon pas de « tout va bien »). */
 const inSector=(d,s)=>s[0]<=s[1]?d>=s[0]&&d<=s[1]:d>=s[0]||d<=s[1];
-function nightRisk(h,date,sect){const next=new Date(Date.parse(date+"T12:00:00Z")+864e5).toISOString().slice(0,10);
-  let covered=false,worst=null;
+function nightRisk(h,date,sect,from){const next=new Date(Date.parse(date+"T12:00:00Z")+864e5).toISOString().slice(0,10);
+  let covered=false,worst=null,heures=0;
   ((h&&h.time)||[]).forEach((t,i)=>{const d=t.slice(0,10),hr=+t.slice(11,13);if(!((d===date&&hr>=18)||(d===next&&hr<=8)))return;covered=true;
+    if(!(from&&t.slice(0,13)<from)&&[h.wind_speed_10m,h.wind_gusts_10m,h.wind_direction_10m].every(x=>typeof(x&&x[i])==="number"))heures++;
     const kn=h.wind_speed_10m[i]||0,g=h.wind_gusts_10m[i]||0;
     if(inSector(h.wind_direction_10m[i],sect)&&(kn>=12||g>=20)&&(!worst||g>worst.gust))worst={kn:Math.round(kn),gust:Math.round(g),hour:hr}});
-  return{covered,worst}}
+  /* toute la nuit, ou ce qu'il en reste quand elle est commencée (from, « AAAA-MM-JJTHH » heure grecque) */
+  let reste=0;for(let k=18;k<=32;k++)if(!from||(k<24?date+"T"+k:next+"T"+String(k-24).padStart(2,"0"))>=from)reste++;
+  return{covered,worst,complete:reste>0&&heures>=reste,...(reste?{}:{passed:true})}}
+/* Une réponse météo sans aucune valeur de vent ne remplace pas la prévision gardée. */
+const metOk=a=>!!(a&&a.hourly&&Array.isArray(a.hourly.time)&&a.hourly.time.length&&['wind_speed_10m','wind_gusts_10m','wind_direction_10m'].every(k=>Array.isArray(a.hourly[k]))&&a.hourly.wind_speed_10m.some(x=>typeof x==="number"));
+/* ---------- que faire d'une liste reçue (#137) ----------
+   sure : le serveur a confirmé (seul cas qui autorise à modifier). take : on l'affiche. Une liste
+   vide venue de la seule copie de la base n'efface pas le programme gardé. */
+function progDecide(n,cache,sure,kept){const s=!!(sure||!cache);return{sure:s,take:!!(n||s||!kept)}}
 
 /* ---------- lien d'invitation collé ----------
    Rend la clé du voyage (et le code skipper) d'un lien ou d'un message qui le contient. Les
@@ -349,6 +370,28 @@ function badgeState(local,owner,me,doc){const d=Array.isArray(doc)?doc:[];
   if(!me)return{mine:local,push:false,owner:owner||null};
   const loc=!owner||owner===me?local:[],mine=Array.from(new Set([...d,...loc]));
   return{mine,push:mine.some(x=>!d.includes(x)),owner:loc.length?me:owner||null}}
+
+/* ---------- fichier Firebase périmé (#104) ----------
+   Juste après une mise à jour, la page vient du réseau mais fb.js de l'ancienne copie hors ligne
+   (le service worker en place le sert d'abord). L'ancienne copie est mise de côté, le nouveau
+   fichier téléchargé, son empreinte vérifiée puis rangée ici même (sans compter sur le service
+   worker, qui le fait sans qu'on puisse l'attendre). Sans réseau ou fichier inattendu, on remet
+   l'ancienne : mieux qu'une appli sans base. Appli fermée en route : reprise à l'ouverture suivante.
+   store = caches ; sha = empreinte d'un contenu ; get = téléchargement. Rend true si remplacé. */
+async function dropStale(store,prefix,file,hash,sha,get){
+  const side=file+".ancien",old=[];
+  for(const n of await store.keys()){if(!n.startsWith(prefix))continue;
+    const c=await store.open(n);let r=await c.match(file,{ignoreSearch:true});
+    if(!r){r=await c.match(side);if(r)await c.put(file,r.clone())}
+    if(r&&await sha(await r.clone().arrayBuffer())!==hash)old.push([c,r]);
+    else await c.delete(side)}
+  if(!old.length)return false;
+  /* il faut l'effacer pour que le téléchargement passe : le service worker le servirait sinon */
+  for(const[c,r]of old){await c.put(side,r.clone());await c.delete(file,{ignoreSearch:true})}
+  let neuf=null;
+  try{const r=await get(file+"?h="+hash);if(r&&r.ok&&await sha(await r.clone().arrayBuffer())===hash)neuf=r}catch(_){}
+  for(const[c,r]of old){await c.delete(file,{ignoreSearch:true});await c.put(file,(neuf||r).clone());await c.delete(side)}
+  return!!neuf}
 
 /* ---------- retours (« Un souci ? » et erreurs) ----------
    Ce qui part de l'appli finit dans un ticket : ni clé de lien ni chemin de base (il contient

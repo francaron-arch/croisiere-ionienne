@@ -153,5 +153,7 @@ $("crB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
 $("secP").addEventListener("submit",e=>{e.preventDefault();if(e.target.id!=="boatF"||!ISSK||!ST)return;
   const fd=new FormData(e.target),o={};BOAT_CHAMPS.forEach(c=>o[c.id]=String(fd.get(c.id)||"").trim().slice(0,120));
   const bad=o.mmsi&&!/^\d{9}$/.test(o.mmsi.replace(/[\s.]/g,""));if(bad){toast("Le MMSI doit avoir 9 chiffres",5000);return}
+  /* enregistré : ce qui est à l'écran devient la valeur de départ, sinon le fermer demanderait (#158) */
+  [...e.target.elements].forEach(x=>{if(x.name)x.defaultValue=x.value});
   ST.set("boat","fiche",o);DATA.boat=cleanBoat([{id:"fiche",...o}],BOAT_CHAMPS);applyBoatName(true);toast("Fiche du bateau enregistrée")});
 
