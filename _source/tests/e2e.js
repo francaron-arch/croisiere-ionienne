@@ -2454,6 +2454,9 @@ T('E132', 'Feuille de route : équipage seulement, sans privé, deux pages au pl
   await p.$eval('#feuilleB', e => e.click()); await sleep(600); await p.keyboard.press('Escape'); await sleep(900); ok(!await has(p, '#feuille') && await cls(p, '#infoP', 'on') && /k=demo/.test(p.url()), 'Échap : ' + p.url());
   await p.$eval('#feuilleB', e => e.click()); await sleep(600); await p.click('#feuille [data-fr="x"]'); await sleep(900); ok(!await has(p, '#feuille') && /k=demo/.test(p.url()), 'Fermer : ' + p.url());
   await retour(p); ok(!await cls(p, '#infoP', 'on'), '« retour » ferme ensuite le panneau');
+  /* sans réseau, la feuille ne se dit pas à jour */
+  await p.click('#infoB'); await sleep(600); await p.setOfflineMode(true); await p.$eval('#feuilleB', e => e.click()); await sleep(600);
+  const h = await txt(p, '#feuille'); ok(/non synchronisé/.test(h) && !/à jour au/.test(h), 'hors ligne : ' + h.slice(0, 160)); await p.setOfflineMode(false);
   await open(p, { hash: 'v=vitrine123', db, query: '?local' }); ok(await p.$eval('#feuilleB', e => getComputedStyle(e).display === 'none'), 'visiteur : bouton affiché');
   return p;
 });
