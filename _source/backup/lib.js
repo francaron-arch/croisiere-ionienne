@@ -60,6 +60,9 @@ function restorePlan(current, saved) {
   const cur = current || {}, sav = saved || {};
   return { write: Object.keys(sav).sort(), del: Object.keys(cur).filter(id => !(id in sav)).sort() };
 }
+/* Dossiers à restaurer (#114) : une copie faite avant la création d'un dossier (le quiz par exemple) ne le connaît pas.
+   Elle ne dit rien de son contenu : on n'y touche pas. Un dossier présent mais vide, lui, est bien vidé. */
+const connus = (saved, cols) => cols.filter(c => saved && Object.prototype.hasOwnProperty.call(saved, c));
 /* Différences entre deux copies, par collection : nombre d'éléments absents, en trop ou changés. Jamais de clé ni de
    contenu, le résultat va dans un journal. L'ordre des champs ne compte pas : Firestore ne le garde pas. */
 function ecarts(a, b) {
@@ -71,4 +74,4 @@ function ecarts(a, b) {
   }
   return out;
 }
-module.exports = { COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, ecarts, copies, ouvrir };
+module.exports = { COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir };

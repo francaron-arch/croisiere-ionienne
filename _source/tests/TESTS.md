@@ -78,6 +78,13 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U90 | Répétition de restauration : écarts entre deux copies comptés par collection | unit |
 | U91 | Copies datées par leur publication (pas par le dernier commit) ; copie abîmée signalée sans citer son contenu | unit |
 | U92 | Rotation des copies : rien d'effacé pendant une restauration ; brouillons et copies d'avant restauration ne faussent ni la purge ni l'alerte | unit |
+| U93 | Restauration : un dossier inconnu de la copie est laissé, un dossier vide est vidé (#114) | unit |
+| U94 | Fichier Firebase périmé : remplacé et vérifié, gardé sans réseau ou si le fichier reçu est faux, repris après une coupure (#104) | unit |
+| U95 | Position radio : degrés et minutes, hémisphères, arrondi au degré suivant (#146) | unit |
+| U96 | Âge d'une prévision : ancienne à partir de 24 h, jour et heure affichés (#138) | unit |
+| U97 | Abri de la nuit : prévision complète seulement avec toutes les heures de 18 h à 8 h (#138) | unit |
+| U98 | Liste reçue : modification permise après le serveur seulement, réponse vide de la copie ignorée (#137) | unit |
+| U99 | Météo sans valeur de vent refusée ; nuit commencée jugée sur les heures restantes (#138) | unit |
 | U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
 | U54 | Lien collé : clé avec tiret gardée entière, code skipper à part | unit |
 | U55 | Classement du quiz : points additionnés, égalités, hors équipage ignorés (remplace le compteur de badges) | unit |
@@ -206,6 +213,15 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | R4 | Recette : voyage d'essai non déclaré, message clair même après la connexion Google | auto |
 | E25 | Carnet : photo HEIF lue, fichier illisible signalé et envoi bloqué, visible et ouvert en grand par un équipier | auto |
 | E60 | « Un souci ? » : message et erreur partent sans clé ; absent pour le visiteur | auto |
+| E61 | « Retour » d’Android ferme la fenêtre du dessus, pas l’appli (#58) | auto |
+| E62 | Fermer un formulaire rempli demande confirmation ; vide, non (#158) | auto |
+| E63 | Carnet : la photo choisie reste quand une donnée arrive pendant le choix (#97) | auto |
+| E64 | Placer sur la carte puis renoncer rend la saisie ; « Annuler » d’une résa demande ; « retour » ferme le journal d’abord (#58, #158) | auto |
+| E65 | Dernier programme reçu affiché quand la base ne répond pas, sans modification possible (#137) | auto |
+| E66 | Ma position pour la radio : degrés et minutes à la demande, rien d'enregistré (#146) | auto |
+| E67 | Météo sans réseau : prévision gardée affichée avec sa date, périmée après 24 h (#138) | auto |
+| E69 | Météo : sans réponse sur la mer, aucune hauteur de vagues (#138) | auto |
+| E68 | Réseau qui ne répond plus : l'appli gardée s'ouvre en quelques secondes (#137) | auto |
 
 ## Mode skipper
 
@@ -324,4 +340,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | outillage (v2.1.0) | Audit complet : 63 tests unitaires, 101 parcours, B1, B3 à B5 et F1 à F4 au vert, sans changement de l'appli. `ecrans.js` ouvrait la météo au lieu des urgences : corrigé, 16 écrans identiques. Identifiants en double renumérotés (I13, P8, X9). |
 | 24/12/2026 | outillage (v2.1.0) | Chaîne agentique documentée : carte contrôlée par `check_docs.py`, nouveautés pour l'équipage (`agentique-test.py`, 1 cas ajouté, 1 complété). |
 | 24/12/2026 | outillage (v2.1.0) | Suites de l'audit de la chaîne : F3 et F4 échouaient par moments parce que le test touchait un bouton déjà remplacé (5 échecs sur 9 en local, puis 0 sur 46 une fois corrigé) ; accord exigé pour publier, bugs trouvés, attente de la recette (`agentique-test.py`, 3 cas ajoutés). |
+| 25/12/2026 | v2.1.1 | Sprint 1, lot A : U93, U94, E61 à E64 (E63 échoue sans la correction) ; passage de la 2.1.0 installée à un fb.js neuf, essayé à la main dans un navigateur ; toute la suite. |
+| 25/12/2026 | v2.2.0 | Sprint 1, lot B : U95 à U99, E65 à E69 (E68 : 8 s avant, 1 s après) ; toute la suite. |
 | 25/12/2026 | outillage (v2.2.0) | Tickets qui avancent seuls (#180) : tickets cités, étapes après un envoi, une recette, une mise en production ou un retour arrière, recette sans numéro refusée, déclencheur du suivi (`agentique-test.py`, 41 cas au total) ; le choix du ticket suivant est essayé dans le dépôt privé (28 cas). |

@@ -4,6 +4,7 @@
 
    Sommaire
    - retours ....................... « Un souci ? » et envoi des erreurs
+   - fermer ........................ confirmer avant de perdre une saisie, « retour » d'Android
    - applyProg, renderNights ....... applique au programme d'origine les modifs du skipper,
                                      recalcule les trajets en mer et les alertes
    - utilitaires ................... LS (localStorage sans erreur), rid, toast
@@ -32,3 +33,4 @@
 /*@inclure ext/securite.js*/
 /*@inclure ext/jeu.js*/
 /*@inclure ext/carnet.js*/
+/*@inclure ext/fermer.js*/
