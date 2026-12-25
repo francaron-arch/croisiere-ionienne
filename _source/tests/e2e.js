@@ -3041,6 +3041,46 @@ T('E193', 'Météo du carnet : rôle illisible au démarrage, redemandé à la r
   ok((await base(p)).carnet['meteo-dim'], 'pas de météo après la réouverture');
   return p;
 });
+T('E194', 'Météo du carnet : « Ajouter » prérempli avec la journée, sinon le jour noté le plus proche, hors ligne aussi', async () => {
+  const p = await page(); await faireDate(p, '2027-08-23T10:00:00+03:00');
+  const db = { crew: CREW, carnet: { c1: { day: 'lun', text: 'En cours', by: 'fran', at: 1 }, 'meteo-dim': { day: 'dim', wx: { kn: 9, dir: 270, code: 3, t: 27 }, spot: '', auto: false } } };
+  await open(p, { sk: true, me: 'fran', db }); await carnet(p);
+  const champs = () => p.$eval('#cnB form[data-f="wx"]', f => [f.elements.wxkn.value, f.elements.wxdir.value, f.elements.wxcode.value, f.elements.wxt.value].join());
+  const src = () => txt(p, '#cnB .wxsrc');
+  /* journée pas finie, avec réseau : Open-Meteo de ce jour */
+  await wxBtn(p, 'wxedit', 'lun');
+  ok((await champs()) === '14,315,0,28' && /Open-Meteo pour ce jour/.test(await src()), await champs() + ' ' + await src());
+  await shot(p, 'E194-prerempli');
+  ok(!(await base(p)).carnet['meteo-lun'], 'enregistrée sans le demander');
+  /* hors ligne, sans prévision gardée : le jour noté le plus proche */
+  await wxBtn(p, 'wxno'); await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ion27:met:')).forEach(k => localStorage.removeItem(k)));
+  await p.setOfflineMode(true); await wxBtn(p, 'wxedit', 'lun');
+  ok((await champs()) === '9,270,3,27' && /Repris du dimanche 22/.test(await src()), await champs() + ' ' + await src());
+  await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
+  const w = (await base(p)).carnet['meteo-lun'];
+  ok(w && w.auto === false && w.wx.kn === 9 && w.spot, JSON.stringify(w));
+  await p.setOfflineMode(false);
+  /* aucune valeur connue : formulaire vide ; réponse arrivée alors qu'on a commencé à taper : rien ne change */
+  const q = await page(); await faireDate(q, '2027-08-23T10:00:00+03:00');
+  await q.evaluateOnNewDocument(() => { const f = window.fetch; window.fetch = (u, o) => /start_date=/.test(String(u)) ? new Promise(r => setTimeout(r, 1500)).then(() => f(u)) : f(u, o); });
+  await open(q, { sk: true, me: 'fran', db: { crew: CREW, carnet: { c1: db.carnet.c1 } } }); await carnet(q);
+  await wxBtn(q, 'wxedit', 'lun');
+  const lire = () => q.$eval('#cnB form[data-f="wx"]', f => f.elements.wxkn.value + '|' + f.elements.wxt.value);
+  ok((await lire()) === '|' && !(await has(q, '#cnB .wxsrc')), 'formulaire pas vide : ' + await lire());
+  await q.type('#cnB input[name="wxkn"]', '7'); await sleep(1800);
+  ok((await lire()) === '7|', 'saisie remplacée : ' + await lire());
+  await q.ctx.close();
+  /* hors ligne avec la prévision gardée sur le téléphone : elle est proposée, avec son âge */
+  const saved = H.slice(); H.splice(0, H.length, ...Array.from({ length: 168 }, (_, i) => new Date(Date.UTC(2027, 7, 23) + i * 36e5).toISOString().slice(0, 13) + ':00'));
+  try {
+    const r = await page(); await faireDate(r, '2027-08-23T10:00:00+03:00');
+    await open(r, { sk: true, me: 'fran', db: { crew: CREW, carnet: { c1: db.carnet.c1 } } }); await carnet(r); await sleep(4000);
+    await r.setOfflineMode(true); await wxBtn(r, 'wxedit', 'lun');
+    ok(/gardée sur ton téléphone, reçue/.test(await txt(r, '#cnB .wxsrc') || ''), 'prévision gardée non proposée : ' + await txt(r, '#cnB form[data-f="wx"]'));
+    await r.setOfflineMode(false); await r.ctx.close();
+  } finally { H.splice(0, H.length, ...saved); }
+  return p;
+});
 T('E192', 'Météo du carnet : ouverte bien plus tard, elle vient de l\'archive', async () => {
   WXJ.vu.length = 0;
   const p = await page(); await faireDate(p, '2027-12-01T10:00:00+02:00'); await open(p, { sk: true, me: 'fran', db: { crew: CREW, carnet: { c1: { day: 'ven', text: 'Fin', by: 'fran', at: 1 } } } }); await carnet(p); await sleep(900);

@@ -289,6 +289,8 @@ function wxSummary(h,date){const t=(h&&h.time)||[];let x=0,y=0,v=0,code=0,max=-9
 function wxDate(day,v){const n=Object.keys(v.jours).find(k=>v.jours[k]===day);return v.annee+"-"+String(v.mois+1).padStart(2,"0")+"-"+String(n).padStart(2,"0")}
 function wxNuit(days,day){const d=days[day==="s28"?"ven":day];return d&&d.night||""}
 function wxFinie(date,ici){return ici>=date+"T20"}
+/* Le jour noté le plus proche d'un jour sans météo (à égalité, le précédent) : sa météo est proposée à la saisie. */
+function wxProche(wx,day){const i=CDAYS.indexOf(day);return CDAYS.filter(d=>d!==day&&wx[d]).sort((a,b)=>Math.abs(CDAYS.indexOf(a)-i)-Math.abs(CDAYS.indexOf(b)-i)||CDAYS.indexOf(a)-CDAYS.indexOf(b))[0]||""}
 /* La prévision garde environ 92 jours de passé ; au-delà, seule l'archive répond. */
 function wxArchive(date,now){return now-Date.parse(date+"T12:00:00Z")>90*864e5}
 function wxCiel(c){return c<=1?"soleil":c<=2?"éclaircies":c===3?"nuageux":c<=48?"brume":c<=67?"pluie":c<=77?"neige":c<=82?"averses":"orage"}

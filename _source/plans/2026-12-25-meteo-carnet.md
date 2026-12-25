@@ -20,3 +20,5 @@ Chaque journée du carnet de bord garde son vent, son temps et sa température, 
 U190 à U193, E190 à E193 et F11, U39 et R1. À la main : impossible avant 2027 pour la vraie météo ; en recette, météo fictive.
 
 ## Bilan (après le push)
+
+25/12 : 2.8.0 en recette (69d1660), tests au vert. Écarts : version passée de 2.7.0 à 2.8.0 (une autre 2.7.0 publiée juste avant) ; « créer si absent » et parcours F11 sur le faux Firebase ajoutés au plan.
