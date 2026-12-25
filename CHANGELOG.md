@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.2.0
+Dans la vraie appli : 2.6.0
 
 ## 2.6.0 · 25/12
 - Équipage › Groupe › Équipage : choisir l'affichage Auto, Clair ou Sombre. Le choix reste sur ton téléphone ; pratique la nuit au mouillage.
