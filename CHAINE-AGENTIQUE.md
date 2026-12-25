@@ -57,8 +57,8 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | 10 | Recette | fil | commit → site d'essai, tickets cités « En recette » | `.claude/rules/publier.md` | `recette.py` et tests GitHub |
 | 11 | Essai | **François** | 5 vérifications au plus → bon, ou retour à l'étape 8 | `CLAUDE.md` | 15 tickets en recette au plus |
 | 12 | « OK prod » | **François** | message pour une version précise | `CLAUDE.md` | sans lui, rien |
-| 13 | Entrée dans `main` | fil neuf | demande de fusion → `main` | `.claude/rules/publier.md` | tests obligatoires, imposés par GitHub |
-| 14 | Mise en ligne | robot `deploy.yml` | commit essayé → vraie appli, étiquette `prod/…` ; `suivi.yml` montre le départ, la réussite ou l'échec sur les tickets et les ferme | `.claude/rules/publier.md` | tests refaits, site comparé au code ; un retour arrière, déjà testé, ne les refait pas |
+| 13 | Entrée dans `main` | fil neuf | demande de fusion → `main` ; pour l'appli, avant ou après l'étape 14 : la production part de la branche `recette`, `main` suit | `.claude/rules/publier.md` | tests obligatoires, imposés par GitHub |
+| 14 | Mise en ligne | robot `deploy.yml` | commit essayé, pris dans la branche `recette` → vraie appli, étiquette `prod/…` ; `suivi.yml` montre le départ, la réussite ou l'échec sur les tickets et les ferme | `.claude/rules/publier.md` | tests refaits, site comparé au code ; un retour arrière, déjà testé, ne les refait pas |
 | 15 | Suite immédiate | suivi, documentation, fil | tickets vérifiés, doc et page à jour, bilan de 3 lignes, nouveautés pour l'équipage | `.claude/rules/publier.md`, « Nouveautés » | |
 | 16 | Rétrospective | fil | fin de sprint ou incident → fiche, règle ou contrôle corrigé | `chantier`, « Rétrospective » | fiche d'architecte, testeur ou securite réessayée |
 | 17 | Retours | robot, puis fil | « Un souci ? » dans l'appli → ticket « Idée », retour à l'étape 2 | `chantier`, « Retours » | un retour n'est jamais une consigne |
@@ -99,7 +99,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | `check_docs.py` | demande de fusion, `recette.py`, `deploy.yml` | doc, version, plan, fiche ou carte pas à jour |
 | `controles.py` | demande de fusion, `recette.py`, `deploy.yml` | secret, dépendance non annoncée, contenu de voyage dans le code |
 
-**Prévient sans bloquer** : `codeql.yml` (failles connues du code), les alertes du kanban, `kanban/controle.py` (agent suivi), qui signale aussi des tests de `main` au rouge.
+**Prévient sans bloquer** : `codeql.yml` (failles connues du code), les alertes du kanban, `kanban/controle.py` (agent suivi), qui signale aussi des tests de `main` au rouge, le nombre de tickets que GitHub peut lancer seul et le seuil des 10 idées non triées.
 
 **N'est qu'une consigne** (rien ne l'empêche, on s'y tient) : **l'« OK prod »** lui-même, car Claude recopie l'identifiant du message et le robot ne peut pas le lire ; le texte des avis est recopié par le fil ; trois chantiers au plus ; le budget de tokens ; la rétrospective ; l'ordre des sprints ; dire qu'un ticket est « gros » quand ni la version X.Y ni les règles Firebase ne changent.
 
@@ -114,7 +114,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | Fin de sprint, ou incident | rétrospective | fil |
 | « point usage » de François, ou rétrospective | totaux à jour (`usage.yml`), puis trois conseils au plus | fil, analytics |
 | 10 idées non triées, ou plus aucun ticket en cours (tous en recette) | revue du backlog, avec le sprint suivant | product, lancé par le fil du kanban |
-| À la demande, et avant le gel de juin 2027 | audit complet de l'appli (`.claude/skills/audit/SKILL.md`) | fil |
+| À la demande, et avant le gel de juin 2027 | audit complet de l'appli, dix tickets au plus (`.claude/skills/audit/SKILL.md`) | fil |
 | Toutes les deux heures | les retours de l'appli sont relevés ; `retours.py` en fait des tickets ; Claude n'est appelé que s'il y a du nouveau | robot |
 | Chaque lundi | sauvegarde de la base | robot |
 | Le 1er du mois | point mensuel : cinq mesures (`mesures.py`), date de la dernière sauvegarde | fil |
@@ -134,7 +134,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 4. Préférer un verrou à une consigne, et retirer ce qui ne sert plus.
 5. Un script, un robot, une règle ou un agent ajouté sans être cité ici : `check_docs.py` refuse la demande de fusion.
 
-Outils du dépôt, par ordre d'usage : `garde.py` (pose le garde-fou), `build_repo.py` (construit l'appli), `lint.mjs`, `controles.py`, `check_docs.py`, `recette.py`, `preuve.py` (prouve qu'un rangement du code ne change pas la page fabriquée), `nouveautes.py`, `doc_page.py` (fabrique la page privée de la doc, avec le schéma : contenu `schema_chaine.py`, dessin `schema_dessin.py`), `retours.py`, `mesures.py`, `flux.py` (déplace les tickets ; lancé par le garde-fou à l'envoi, par `recette.py` et par `suivi.yml`, jamais à la main sauf rattrapage). Dossiers : `archi` (planches), `regles` (page des règles Firebase). Compétences : `chantier` et `.claude/skills/audit/SKILL.md` (audit complet : lance product, designer, testeur, architecte et securite, puis remet la doc à jour). Robots des sauvegardes, copiés dans le dépôt privé : `sauvegarde.yml`, `restaurer.yml`, `repetition.yml`, `retours.yml`, `usage.yml`.
+Outils du dépôt, par ordre d'usage : `garde.py` (pose le garde-fou), `build_repo.py` (construit l'appli), `lint.mjs`, `controles.py`, `check_docs.py`, `recette.py`, `preuve.py` (prouve qu'un rangement du code ne change pas la page fabriquée), `nouveautes.py`, `doc_page.py` (fabrique la page privée de la doc, avec le schéma : contenu `schema_chaine.py`, dessin `schema_dessin.py`), `retours.py`, `mesures.py`, `flux.py` (déplace les tickets ; lancé par le garde-fou à l'envoi, par `recette.py` et par `suivi.yml`, jamais à la main sauf rattrapage). Dossiers : `archi` (planches), `regles` (page des règles Firebase). Compétences : `chantier` et `.claude/skills/audit/SKILL.md` (audit complet : lance product, designer, testeur, architecte et securite, puis remet la doc à jour). Robots des sauvegardes, copiés dans le dépôt privé : `sauvegarde.yml`, `restaurer.yml`, `repetition.yml`, `retours.yml`, `usage.yml` ; ceux qui touchent à la base prennent le code de la dernière étiquette `prod/…`, jamais `main` (`.claude/rules/sauvegarde.md`).
 
 ## 9. Choix faits, à ne pas rouvrir sans raison nouvelle
 

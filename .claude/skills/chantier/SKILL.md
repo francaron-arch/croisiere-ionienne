@@ -14,7 +14,7 @@ Avant l'étape 1 : lire dans `CLAUDE.md` le tableau « Avant de toucher à un su
 3. **Code** sur une branche, chaque commit citant son ticket, « (#12) », avec tests, `SPECS.md`, `TESTS.md`, `CHANGELOG.md`, version.
 4. **Relectures** : lancer `testeur` (critères + commit) et `securite` (diff dans un fichier hors dépôt), séparément. Corriger, 2 allers-retours au plus, puis demander à François. Défaut non corrigé : un ticket. **Gros ticket** : échange 2 (plus bas) à la place.
 5. **Recette** : `python3 _source/scripts/recette.py --testeur "OK : …" --securite "OK : …"` ; gros ticket : ajouter `--architecte "OK : …"` (seul chemin ; ne jamais écrire « OK » à la place d'un agent).
-6. **Suivi** : vérifier que `recette.py` a passé le ticket en « 4 · En recette » ; compléter `**Commit :**` et `**Version :**`, « Attendu de toi » (5 vérifications au plus), kanban republié, message court à François avec le lien.
+6. **Suivi** : vérifier que `recette.py` a passé le ticket en « 4 · En recette » ; compléter `**Version :**`, « Attendu de toi » (5 vérifications au plus), kanban republié, message court à François avec le lien.
 7. **Arrêt.** La production n'est jamais dans la chaîne : « OK prod » de François, puis « Mise en production ».
 
 À chaque étape : ligne `**Avancement :**` et kanban republié.
@@ -72,7 +72,7 @@ L'ordre, les dépendances et le budget viennent de product, validés par Franço
 ## Rétrospective (fin de sprint ou incident)
 Demandée par François le 24/12 : ne pas refaire deux fois la même erreur.
 
-- **Quand** : tous les tickets du sprint sont en production ou écartés ; ou tout de suite après un **incident** : défaut trouvé dans la vraie appli, retour arrière, donnée perdue, contrôle contourné.
+- **Quand** : tous les tickets du sprint sont en production ou écartés ; ou tout de suite après un **incident** : défaut trouvé dans la vraie appli, retour arrière, donnée perdue, contrôle contourné, ou **défaut déjà corrigé qui revient** (#134, rouvert par #231).
 - **Qui** : le fil qui a fini le sprint ou réparé l'incident. Pas d'agent de plus.
 - **Matière** : les bilans de mise en production, les refus de testeur et securite, les désaccords des échanges, ce que François a trouvé lui-même, le temps et les tokens prévus et constatés, `mesures.py`.
 - **Trois constats au plus**, chacun avec sa cause et **une correction à la source** : la fiche de l'agent qui aurait dû le voir, une règle, un contrôle ou un test. Une fiche corrigée est réessayée ; pour architecte, testeur et securite, avec un cas inventé qui reproduit l'erreur (`_source/tests/agents/README.md`). Préférer un contrôle automatique à une phrase de plus ; retirer une règle qui ne sert pas compte aussi.

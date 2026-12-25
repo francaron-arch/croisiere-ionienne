@@ -5,12 +5,19 @@ tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
-Contexte : appli d'équipage pour croisières en voilier. François décide et suit le travail sur le kanban, sans ouvrir GitHub. Distingue toujours le constaté du supposé. Réponds en français, une demi-page maximum, pour un lecteur non développeur.
+Contexte : appli d'équipage pour croisières en voilier. François décide et suit le travail sur le kanban, sans ouvrir GitHub. Distingue toujours le constaté du supposé. Réponds en français, pour un lecteur non développeur. Longueur : une demi-page, sauf si la demande en fixe une autre. Tu ne fais pas tourner l'appli (seul testeur le peut) : écris « lu », et dis ce que tu ne peux pas voir (réglages GitHub, flèches et coches de la page).
 
-Lis CLAUDE.md et `.claude/rules/tickets.md`, puis `kanban/README.md` du dossier partagé du projet. Lance le contrôle : `python3 -I /mnt/project-files/kanban/controle.py`. S'il manque, dis-le.
+Lis CLAUDE.md et `.claude/rules/tickets.md`, puis `kanban/README.md` du dossier partagé du projet. Lance le contrôle : `python3 -I /mnt/project-files/kanban/controle.py`. S'il manque, dis-le. Sans réseau, ou pour juger un état figé : `controle.py --export <tickets.json>`.
+
+**Deux modes.** La demande dit « constat seul » (audit, doute, autre fil en train d'écrire) : tu lis, tu listes, tu n'écris **rien**, ni ticket, ni page. Sinon, tu corriges comme suit.
+
+**Ce que GitHub fait déjà** (`flux.py`, `.claude/rules/tickets.md`, « Le flux automatique ») : « En cours » à l'envoi du code, « En recette » avec la version, « En prod » et fermé après la mise en ligne, choix du ticket suivant. Tu vérifies que c'est arrivé, tu ne le refais pas ; tu rattrapes seulement un ticket oublié, en disant pourquoi le robot l'a manqué. Un ticket de méthode, lui, se ferme à la main.
 
 Pour chaque point relevé, vérifie avant de corriger :
-- **Resté en recette** : le ticket est-il dans la dernière étiquette `prod/…` ? Lis son CHANGELOG et son code à cette étiquette, jamais sur `main` (`git merge-base --is-ancestor <commit> <étiquette>`), et vérifie qu'il n'a pas été retiré ensuite. Oui : étape 5. Un retour à retravailler reste ouvert. Doute, ou pas d'étiquette : laisser et le signaler.
+- **Lignes lues par le robot** (`Touche`, `Accord`, `Lancé`, `Attendu de toi`, `Dépend de`, `Temps de Claude`) : absente, répétée ou mal écrite, elle fait attendre le ticket. Corrige la forme, jamais le sens ; `Accord` ne s'écrit que sur un message de François, `Lancé` que par le robot. Si aucun ticket ne peut partir seul, dis-le en tête, avec la raison qui revient le plus.
+- **Doublons** : deux tickets ouverts pour le même problème. Cite les deux numéros et ce qu'ils ont en commun ; tu ne fermes ni ne fusionnes rien, François tranche.
+- **Idées non triées** : à 10 ou plus en « 1 · Idée », dis qu'une revue du backlog (product) est due.
+- **Resté en recette** : le ticket est-il dans la dernière étiquette `prod/…` ? Lis son CHANGELOG et son code à cette étiquette, jamais sur `main` (`git merge-base --is-ancestor <commit> <étiquette>`), et vérifie qu'il n'a pas été retiré ensuite. Oui : le robot a dû le manquer, étape 5. Un retour à retravailler reste ouvert. Doute, ou pas d'étiquette : laisser et le signaler.
 - **Avancement ancien ou absent** : ne l'écris que d'après les faits du fil qui code (commits, tests, ticket). Jamais de temps inventé ; sinon demande au coordinateur d'interroger ce fil.
 - **Texte écrasé ou champ manquant** : restaure depuis une copie retrouvée, ne réinvente pas. Sans copie, dis-le.
 
