@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,mergeDeep,envyWho,nightRisk,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -196,9 +196,40 @@ test('U27 👍 : données reçues nettoyées, équipiers partis non comptés', (
 });
 test('U28 abri de la nuit : vent du secteur exposé entre 18 h et 8 h, calme ou autre secteur ignorés', () => {
   const h = { time: ['2027-08-25T17:00', '2027-08-25T23:00', '2027-08-26T03:00', '2027-08-26T12:00'], wind_speed_10m: [20, 8, 14, 30], wind_direction_10m: [180, 180, 190, 180], wind_gusts_10m: [30, 12, 18, 40] };
-  assert.deepEqual(plain(C.nightRisk(h, '2027-08-25', [150, 210])), { covered: true, worst: { kn: 14, gust: 18, hour: 3 } });
+  assert.deepEqual(plain(C.nightRisk(h, '2027-08-25', [150, 210])), { covered: true, worst: { kn: 14, gust: 18, hour: 3 }, complete: false });
   assert.equal(C.nightRisk(h, '2027-08-25', [330, 30]).worst, null);
   assert.equal(C.nightRisk(h, '2027-08-20', [150, 210]).covered, false);
+});
+test('U95 position radio : degrés et minutes, hémisphères, arrondi qui passe au degré suivant', () => {
+  assert.equal(C.radioPos(38.705, 20.7357), "38° 42,3' Nord, 020° 44,1' Est");
+  assert.equal(C.radioPos(-33.999999, -7.5), "34° 00,0' Sud, 007° 30,0' Ouest");
+});
+test('U96 âge d’une prévision : ancienne à partir de 24 h, jour et heure de réception affichés', () => {
+  const t = new Date(2027, 7, 24, 7, 40).getTime();
+  assert.equal(C.metAge(t, t + 864e5 - 1).old, false); assert.equal(C.metAge(t, t + 864e5).old, true);
+  assert.equal(C.metAge(t, t).text, 'reçue mardi à 7 h 40');
+});
+test('U97 abri de la nuit : prévision complète seulement avec presque toutes les heures de 18 h à 8 h', () => {
+  const time = []; for (let i = 0; i < 15; i++) time.push(new Date(Date.UTC(2027, 7, 25, 18 + i)).toISOString().slice(0, 16));
+  const h = n => ({ time: time.slice(0, n), wind_speed_10m: time.map(() => 5), wind_direction_10m: time.map(() => 180), wind_gusts_10m: time.map(() => 8) });
+  assert.equal(C.nightRisk(h(15), '2027-08-25', [150, 210]).complete, true);
+  assert.equal(C.nightRisk(h(14), '2027-08-25', [150, 210]).complete, false);
+});
+test('U98 liste reçue : modification permise après le serveur seulement, réponse vide de la copie ignorée', () => {
+  assert.deepEqual(plain(C.progDecide(3, true, 0, 0)), { sure: false, take: true });
+  assert.deepEqual(plain(C.progDecide(0, true, 0, 5)), { sure: false, take: false });
+  assert.deepEqual(plain(C.progDecide(0, false, 0, 5)), { sure: true, take: true });
+  assert.deepEqual(plain(C.progDecide(0, true, 1, 5)), { sure: true, take: true });
+});
+test('U99 météo reçue sans vent : refusée ; nuit commencée jugée sur les heures qui restent', () => {
+  const h = { time: ['2027-08-26T01:00'], wind_speed_10m: [null] };
+  for (const a of [null, {}, { hourly: { time: [] } }, { hourly: h }]) assert.equal(C.metOk(a), false);
+  const time = []; for (let i = 0; i < 8; i++) time.push('2027-08-26T0' + (i + 1) + ':00');
+  const n = { time, wind_speed_10m: time.map(() => 5), wind_direction_10m: time.map(() => 180), wind_gusts_10m: time.map(() => 8) };
+  assert.equal(C.nightRisk(n, '2027-08-25', [150, 210], '2027-08-26T01').complete, true);
+  assert.equal(C.nightRisk(n, '2027-08-25', [150, 210]).complete, false);
+  assert.equal(C.nightRisk(n, '2027-08-25', [150, 210], '2027-08-26T10').passed, true);
+  assert.equal(C.metOk({ hourly: { time: ['x'], wind_speed_10m: [4] } }), false);
 });
 test('U29 carnet : jour connu, texte limité, image sûre, entrées vides retirées, tri par jour', () => {
   const L = C.cleanCarnet([{ id: 'b', day: 'mar', text: 'x'.repeat(500), at: 2 }, { id: 'a', day: 'dim', img: 'javascript:alert(1)', text: 'ok', by: '<b>' }, { id: 'c', day: 'xxx', text: 'non' }, { id: 'd', day: 'lun' }]);
@@ -515,4 +546,33 @@ test('U67 erreurs signalées : pas le réseau, une fois chacune, 5 par jour', ()
   for (const m of ['b', 'c', 'd', 'e']) e = C.errGate(e, m, 'j1');
   assert.equal(C.errGate(e, 'f', 'j1'), null);
   assert.equal(C.errGate(e, 'f', 'j2').s.length, 1);
+});
+test('U93 restaurer : un dossier inconnu de la copie est laissé, un dossier vide est vidé', () => {
+  assert.deepEqual(plain(BK.connus({ crew: { a: {} }, ideas: {} }, ['crew', 'ideas', 'quiz'])), ['crew', 'ideas']);
+  assert.deepEqual(plain(BK.connus(undefined, ['quiz'])), []);
+});
+test('U94 fichier Firebase périmé : remplacé et vérifié, gardé sans réseau ou si le fichier reçu est faux, repris après une coupure', async () => {
+  const rep = v => ({ ok: true, v, clone() { return rep(v); }, arrayBuffer: async () => v });
+  const base = init => {
+    const files = JSON.parse(JSON.stringify(init || { 'ion27-a': { 'fb.js': 'vieux' }, 'ion27rec-a': { 'fb.js': 'vieux' } }));
+    const store = { keys: async () => Object.keys(files), open: async n => ({
+      match: async f => files[n][f] === undefined ? undefined : rep(files[n][f]),
+      delete: async f => { delete files[n][f]; }, put: async (f, r) => { files[n][f] = r.v; } }) };
+    return { files, store };
+  };
+  const sha = async x => x, ko = async () => { throw new Error('hors ligne'); };
+  let t = base(), urls = [];
+  assert.equal(await C.dropStale(t.store, 'ion27-', 'fb.js', 'neuf', sha, async u => { urls.push(u); return rep('neuf'); }), true);
+  assert.deepEqual(urls, ['fb.js?h=neuf']);
+  assert.deepEqual(t.files, { 'ion27-a': { 'fb.js': 'neuf' }, 'ion27rec-a': { 'fb.js': 'vieux' } });
+  for (const get of [ko, async () => rep('page d erreur')]) {
+    t = base();
+    assert.equal(await C.dropStale(t.store, 'ion27-', 'fb.js', 'neuf', sha, get), false);
+    assert.deepEqual(t.files['ion27-a'], { 'fb.js': 'vieux' });
+  }
+  t = base({ 'ion27-a': { 'fb.js.ancien': 'vieux' } });
+  assert.equal(await C.dropStale(t.store, 'ion27-', 'fb.js', 'neuf', sha, ko), false);
+  assert.deepEqual(t.files['ion27-a'], { 'fb.js': 'vieux' });
+  t = base();
+  assert.equal(await C.dropStale(t.store, 'ion27-', 'fb.js', 'vieux', sha, ko), false);
 });

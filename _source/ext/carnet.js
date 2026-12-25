@@ -13,14 +13,24 @@ applyBoatName();
    Sur les mouillages dont une source donne le secteur exposé. La prévision n'arrive qu'à une
    semaine : avant, on rappelle seulement d'où vient le danger. Ne remplace pas le skipper. */
 /*@inclure donnees/abris.js*/
-function shelterBlock(o){const x=ABRIS[o.id];if(!x||!DAYNUM[o.day])return"";setTimeout(()=>shelterCheck(o),0);
+function shelterBlock(o){const x=ABRIS[o.id];if(!DAYNUM[o.day])return"";
+  if(!x)return o.type==="nuit"?'<div class="note" id="shelB"><b>Abri de la nuit</b><br>Exposition au vent non renseignée pour ce mouillage : à voir avec le skipper.</div>':"";
+  setTimeout(()=>shelterCheck(o),0);
   return'<div class="note" id="shelB"><b>Abri de la nuit</b><br>Exposé au vent '+esc(x.vent)+' (source : '+esc(x.source)+').<div id="shelR"></div></div>'}
+/* Une alerte de vent reste affichée même ancienne, avec son âge ; le « tout va bien » demande une
+   prévision de moins de 24 h couvrant toute la nuit (choix de François, #138). */
 function shelterCheck(o){const date=VOYAGE.annee+"-"+String(VOYAGE.mois+1).padStart(2,"0")+"-"+DAYNUM[o.day],away=(Date.parse(date+"T18:00:00")-Date.now())/864e5;
   const out=t=>{const r=$("shelR");if(r&&S.sheetId===o.id)r.innerHTML=t};
   if(away>7||away< -1){out('<span class="hint2">La prévision pour cette nuit arrive une semaine avant.</span>');return}
-  getMet(o).then(res=>{const n=nightRisk(res.a.hourly,date,[ABRIS[o.id].de,ABRIS[o.id].a]);
-    out(!n.covered?'<span class="hint2">Pas encore de prévision pour cette nuit.</span>':n.worst?'<p class="shw">⚠️ Vent exposé prévu cette nuit : '+n.worst.kn+' nœuds, rafales '+n.worst.gust+' vers '+n.worst.hour+' h. Voir un repli avec le skipper.</p>':'<p class="shok">Pas de vent prévu du côté exposé cette nuit. À revérifier le soir.</p>')})
-  .catch(()=>out('<span class="hint2">Prévision indisponible : il faut du réseau.</span>'))}
+  const ici=new Date().toLocaleString("sv-SE",{timeZone:"Europe/Athens"}).slice(0,13).replace(" ","T");
+  const show=res=>{const n=nightRisk(res.a.hourly,date,[ABRIS[o.id].de,ABRIS[o.id].a],ici),age=metAge(res.t,Date.now()),quand='<span class="hint2">Prévision '+esc(age.text)+'.</span>';
+    if(n.passed){out('<span class="hint2">Cette nuit est passée.</span>');return}
+    out((n.worst?'<p class="shw">⚠️ Vent exposé prévu cette nuit : '+n.worst.kn+' nœuds, rafales '+n.worst.gust+' vers '+n.worst.hour+' h. Voir un repli avec le skipper.</p>':
+      !n.covered?'<span class="hint2">Pas encore de prévision pour cette nuit.</span><br>':
+      age.old||!n.complete?'<p class="shw">Prévision '+(age.old?"trop ancienne":"incomplète")+' pour juger cette nuit. À revérifier avec du réseau.</p>':
+      '<p class="shok">Pas de vent prévu du côté exposé cette nuit. À revérifier le soir.</p>')+quand)};
+  const c=metStored(o);if(c)show(c);
+  getMet(o).then(show).catch(()=>{if(!c)out('<span class="hint2">Prévision indisponible : il faut du réseau.</span>')})}
 
 /* ---------- carnet de bord ----------
    L'équipage propose une photo et un mot ; le skipper publie (ou écrit directement). Le
@@ -41,7 +51,10 @@ function renderCarnet(){const P=$("cnB");if(!P)return;
   if(!TK)h='<h2>Carnet de bord</h2><p>Le carnet est celui de l\'équipage : ouvre le lien d\'invitation envoyé par le skipper.</p>';
   else if(!ST)h='<h2>Carnet de bord</h2>'+syncLine();
   else try{h=tCarnet()}catch(err){console.error("carnet",err);signaleErreur(err);h='<h2>Oups, le carnet a planté</h2><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}
+  /* le sélecteur de photos ouvert est rattaché à ce champ : redessiné, son choix serait perdu (#97) */
+  const file=P.querySelector('form[data-f="carnet"] input[type=file]');
   P.innerHTML=h;
+  const neuf=file&&P.querySelector('form[data-f="carnet"] input[type=file]');if(neuf)neuf.replaceWith(file);
   if(keep){const el=P.querySelector('form [name="'+keep+'"]');if(el){el.focus({preventScroll:true});if(at!=null)try{el.setSelectionRange(at,at)}catch(_){}}}
   /* propositions à relire : le skipper les voit sur la rubrique et sur « À bord » */
   const n=ISSK?DATA.carnetp.length:0;
@@ -63,10 +76,11 @@ function cnEntry(x,actions){return'<article class="cne" data-cnid="'+esc(x.id)+'
    proposition ne tient qu'à l'écran, comme les idées et les listes. */
 const cnCanEdit=(c,x)=>ISSK||(c==="carnetp"&&!!ME&&x.by===ME);
 const cnBlank=()=>({day:"",text:"",img:""});
+/* du travail en cours serait perdu : photo en préparation, saisie, ou correction d'un souvenir */
+const cnDirty=()=>!!(CNP||(CNE.edit?Object.keys(cnPatch(CNE.edit.base,CNE)).length:(CNE.text||CNE.img)));
 function cnReset(){if(CNE.lost)cnForget(CNE.lost);CNE=cnBlank();CNW=false;CNP="";CNS++;cnCheck()}
 function cnEdit(id){const c=DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",x=DATA[c].find(y=>y.id===id);if(!x||!cnCanEdit(c,x))return;
-  const e=CNE.edit,dirty=CNP||(e?Object.keys(cnPatch(e.base,CNE)).length:(CNE.text||CNE.img));
-  if(dirty&&!confirm("Abandonner ce que tu étais en train d'écrire ?"))return;
+  if(cnDirty()&&!confirm("Abandonner ce que tu étais en train d'écrire ?"))return;
   const base={day:x.day,text:x.text,img:x.img};cnReset();CNE={...base,edit:{c,id,base}};CNW=true;renderCrew();
   const f=$("cnB").querySelector('form[data-f="carnet"]');if(f)f.scrollIntoView({block:"start"})}
 /* ---------- correction hors ligne ----------
@@ -141,7 +155,7 @@ $("cnB").addEventListener("submit",e=>{if(e.target.dataset.f!=="carnet")return;e
 const cnOpen=a=>{const id=a.dataset.cnid;CNV={c:DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",id};cnView();$("cnV").querySelector(".cnx").focus()};
 $("cnB").addEventListener("keydown",e=>{const a=e.target.closest(".cne");if(a&&e.target===a&&(e.key==="Enter"||e.key===" ")){e.preventDefault();cnOpen(a)}});
 $("cnB").addEventListener("click",e=>{const t=e.target.closest("[data-cn]");if(!t){const a=e.target.closest(".cne");if(a)cnOpen(a);return}const a=t.dataset.cn,id=t.dataset.id;
-  if(a==="write"){if(t.getAttribute("aria-expanded")==="true")cnReset();else CNW=true;renderCrew();return}
+  if(a==="write"){if(t.getAttribute("aria-expanded")==="true"){if(cnDirty()&&!confirm(QUIT_MSG))return;cnReset()}else CNW=true;renderCrew();return}
   if(a==="nophoto"){CNP="";renderCrew()}
   else if(a==="rmphoto"){CNE.img="";CNS++;renderCrew()}
   else if(a==="edit")cnEdit(id);

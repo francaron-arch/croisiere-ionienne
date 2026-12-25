@@ -1706,6 +1706,173 @@ T('E60', 'Un souci ? : le message et l\'erreur partent sans clé ; absent pour l
   return p;
 });
 
+/* « retour » d'Android : l'historique du navigateur recule d'un cran */
+const retour = async p => { await p.evaluate(() => history.back()); await sleep(700); };
+T('E61', '« Retour » d\'Android ferme la fenêtre du dessus, pas l\'appli (#58)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW } });
+  await enter(p); await card(p);
+  ok(await cls(p, '#sheet', 'on'), 'fiche pas ouverte');
+  await retour(p); ok(!(await cls(p, '#sheet', 'on')), 'la fiche reste ouverte');
+  ok((await p.evaluate(() => history.state)) === null && /index\.html/.test(p.url()), 'appli quittée');
+  await p.$eval('#crewB', e => e.click()); await sleep(600);
+  await retour(p); ok(!(await cls(p, '#crewP', 'on')), 'l\'espace équipage reste ouvert');
+  /* fermée au ✕ : plus d'entrée en trop, le « retour » suivant quittera */
+  await p.$eval('#infoB', e => e.click()); await sleep(600); await p.click('#inX'); await sleep(700);
+  ok((await p.evaluate(() => history.state)) === null, 'entrée restée après ✕');
+  return p;
+});
+T('E62', 'Fermer un formulaire rempli demande confirmation ; vide, non (#158)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW } });
+  let reponse = false, demandes = 0; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes++; reponse ? d.accept() : d.dismiss(); });
+  await crew(p, 'docs'); await p.click('#crX'); await sleep(600);
+  ok(!demandes && !(await cls(p, '#crewP', 'on')), 'formulaire vide : question posée');
+  await crew(p, 'docs'); await p.type('#crB form[data-f="doc"] input[name="t"]', 'Vol aller');
+  await p.click('#crX'); await sleep(600);
+  ok(demandes === 1 && await cls(p, '#crewP', 'on'), 'fermé malgré « Annuler »');
+  await retour(p); ok(demandes === 2 && await cls(p, '#crewP', 'on'), 'le « retour » ferme sans demander');
+  reponse = true; await p.click('#crX'); await sleep(600);
+  ok(!(await cls(p, '#crewP', 'on')), 'pas fermé après accord');
+  /* idée en cours dans la fiche */
+  reponse = false; demandes = 0;
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="newIdea"]', e => e.click()); await sleep(600);
+  await p.type('#ideaF input[name="t"]', 'Taverne'); await p.click('#shX'); await sleep(600);
+  ok(demandes === 1 && await has(p, '#ideaF'), 'idée perdue');
+  await p.$eval('#shB [data-a="ideaCancel"]', e => e.click()); await sleep(400);
+  ok(demandes === 2 && await has(p, '#ideaF'), '« Annuler » ne demande pas');
+  reponse = true; await p.click('#shX'); await sleep(600); ok(!(await cls(p, '#sheet', 'on')), 'pas fermée');
+  return p;
+});
+T('E63', 'Carnet : une donnée qui arrive pendant le choix de la photo ne la perd pas (#97)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW } });
+  await carnet(p); await p.$eval('#cnB [data-cn="write"]', e => e.click()); await sleep(400);
+  const champ = await p.$('#cnB input[type="file"]'); /* le sélecteur est ouvert sur ce champ */
+  await p.evaluate(() => { const k = 'ion27db:demo', db = JSON.parse(localStorage.getItem(k)); db.crew.zoe = { name: 'Zoé' }; localStorage.setItem(k, JSON.stringify(db)); window.dispatchEvent(new StorageEvent('storage', { key: k })); });
+  await sleep(600);
+  await champ.uploadFile('photos/' + fs.readdirSync('photos').find(f => /\.jpe?g$/.test(f))); await sleep(2500);
+  ok(await has(p, '#cnB .cnprev'), 'photo perdue');
+  return p;
+});
+
+T('E64', 'Placer sur la carte puis renoncer rend la saisie ; « Annuler » d\'une résa demande ; « retour » ferme le journal d\'abord (#58, #158)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW, docs: { d1: { cat: 'vol', t: 'Vol aller', note: '', by: 'paul', at: 1 } } } });
+  let reponse = false, demandes = 0; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes++; reponse ? d.accept() : d.dismiss(); });
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="newIdea"]', e => e.click()); await sleep(600);
+  await p.type('#ideaF input[name="t"]', 'Taverne');
+  await p.$eval('#shB [data-a="ideaPlace"]', e => e.click()); await sleep(500);
+  await retour(p);
+  ok(!demandes && await p.$eval('#ideaF input[name="t"]', e => e.value).catch(() => '') === 'Taverne', 'saisie perdue en renonçant à placer');
+  reponse = true; await p.click('#shX'); await sleep(600); ok(demandes === 1 && !(await cls(p, '#sheet', 'on')), 'pas de question ensuite');
+  reponse = false; demandes = 0;
+  await crew(p, 'docs'); await p.$eval('#crB [data-a2="docE"]', e => e.click()); await sleep(400);
+  await p.type('#crB form[data-f="doc"] textarea', 'Terminal 3');
+  await p.$eval('#crB [data-a2="docX"]', e => e.click()); await sleep(400);
+  ok(demandes === 1 && await p.$eval('#crB form[data-f="doc"] textarea', e => e.value) === 'Terminal 3', '« Annuler » efface sans demander');
+  reponse = true; await p.click('#crX'); await sleep(500); demandes = 0;
+  /* Échap pendant « Placer sur la carte » rend la saisie (ordinateur) */
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="newIdea"]', e => e.click()); await sleep(600);
+  await p.type('#ideaF input[name="t"]', 'Crique');
+  await p.$eval('#shB [data-a="ideaPlace"]', e => e.click()); await sleep(400);
+  await p.keyboard.press('Escape'); await sleep(600);
+  ok(!demandes && await p.$eval('#ideaF input[name="t"]', e => e.value).catch(() => '') === 'Crique', 'Échap : saisie perdue');
+  await p.click('#shX'); await sleep(600);
+  /* fiche du bateau refusée (MMSI faux) : la fermer demande encore */
+  await p.$eval('#infoB', e => e.click()); await sleep(500);
+  await p.$eval('#itabs [data-t="sec"]', e => e.click()); await sleep(300); await p.$eval('#secP [data-sec="bateau"]', e => e.click()); await sleep(300);
+  await p.$eval('#boatF input[name="mmsi"]', e => { e.value = '12345'; }); await p.$eval('#boatF', f => f.requestSubmit()); await sleep(400);
+  reponse = false; demandes = 0; await p.click('#inX'); await sleep(500); ok(demandes === 1, 'fiche refusée fermée sans demander'); reponse = true; await p.click('#inX'); await sleep(500);
+  await crew(p, 'docs');
+  await p.$eval('#crB [data-dbg]', e => e.click()).catch(() => p.evaluate(() => window.DBG.open())); await sleep(500);
+  await retour(p);
+  ok(await p.$eval('#dbgBox', e => e.style.display) === 'none' && await cls(p, '#crewP', 'on'), 'le journal reste, ou le panneau du dessous part');
+  return p;
+});
+
+T('E65', 'Dernier programme reçu affiché quand la base ne répond pas, sans modification possible (#137)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW } });
+  await p.evaluate(() => { const k = 'ion27db:demo', db = JSON.parse(localStorage.getItem(k)); db.prog = { abelike: { name: 'Crique gardée', short: 'Crique gardée' } }; localStorage.setItem(k, JSON.stringify(db)); });
+  await p.reload(); await sleep(1500);
+  ok(await p.evaluate(() => !!localStorage.getItem('ion27:snap:demo')), 'programme reçu non gardé');
+  /* la base ne rend plus que sa copie, vide */
+  await p.evaluate(() => { const k = 'ion27db:demo', db = JSON.parse(localStorage.getItem(k)); delete db.prog; localStorage.setItem(k, JSON.stringify(db)); localStorage.setItem('ion27:cache', '1'); });
+  await p.reload(); await sleep(1500);
+  await enter(p);
+  ok(/Crique gardée/.test(await txt(p, '#cards')), 'le programme gardé a été effacé par une réponse vide');
+  await card(p);
+  await p.$eval('#shB [data-edit]', e => e.click()); await sleep(500);
+  ok(!(await has(p, '#edF')), 'modification ouverte avant la synchro');
+  ok(/pas encore synchronisé/.test(await txt(p, 'body')), 'refus sans explication');
+  /* une copie non vide de la base ne suffit pas non plus : seul le serveur ouvre la modification */
+  await p.evaluate(() => { const k = 'ion27db:demo', db = JSON.parse(localStorage.getItem(k)); db.prog = { abelike: { name: 'Vieille crique' } }; db.days = { dim: { t: 'Vieux titre' } }; localStorage.setItem(k, JSON.stringify(db)); localStorage.removeItem('ion27:snap:demo'); });
+  await p.reload(); await sleep(1500); await enter(p); await card(p);
+  await p.$eval('#shB [data-edit]', e => e.click()); await sleep(500);
+  ok(!(await has(p, '#edF')), 'modification ouverte sur la seule copie de la base');
+  return p;
+});
+
+T('E66', 'Ma position pour la radio : degrés et minutes à la demande, rien d\'enregistré (#146)', async () => {
+  const p = await page(); await p.ctx.overridePermissions(BASE, ['geolocation']);
+  await p.setGeolocation({ latitude: 38.705, longitude: 20.7357, accuracy: 12 });
+  await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.$eval('#goInfo', e => e.click()); await sleep(600); await p.$eval('#itabs [data-ig="secu"]', e => e.click()); await sleep(400);
+  await p.$eval('[data-radio]', e => e.click()); await sleep(900);
+  const t = await txt(p, '#radioP');
+  ok(t.includes("38° 42,3' Nord, 020° 44,1' Est") && /± 12 m/.test(t), 'position mal affichée : ' + t);
+  const garde = await p.evaluate(() => JSON.stringify(localStorage));
+  ok(!/38\.705|20\.7357|38° 42/.test(garde), 'position enregistrée sur le téléphone');
+  await noOverflow(p, 'position radio'); await shot(p, 'E66-radio');
+  return p;
+});
+
+T('E67', 'Météo sans réseau : la prévision gardée s\'affiche avec sa date, et s\'annonce périmée après 24 h (#138)', async () => {
+  const p = await page();
+  await p.evaluateOnNewDocument(() => { const f = window.fetch; window.fetch = (u, o) => localStorage.getItem('test:sansmeteo') && /open-meteo/.test(String(u)) ? Promise.reject(new Error('coupé')) : f(u, o); });
+  await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.evaluate(() => { const h = ['2027-08-24T12:00']; /* avant le voyage, la météo s'ouvre sur Abelike */
+    localStorage.setItem('ion27:met:abelike', JSON.stringify({ t: Date.now() - 30 * 36e5, p: '38.670,20.788', a: { hourly: { time: h, temperature_2m: [25], weather_code: [0], precipitation_probability: [0], wind_speed_10m: [9], wind_direction_10m: [300], wind_gusts_10m: [14] } }, m: null }));
+    localStorage.setItem('test:sansmeteo', '1'); });
+  await p.$eval('#goInfo', e => e.click()); await sleep(600); await p.$eval('#itabs [data-t="meteo"]', e => e.click()); await sleep(1200);
+  const t = await txt(p, '#metB');
+  ok(/Prévision reçue [^·]+ à \d+ h \d\d · (hors ligne|pas pu la rafraîchir)/.test(t), 'date de la prévision absente : ' + t.slice(0, 160));
+  ok(/plus de 24 h/.test(t), 'vieille prévision non signalée');
+  await shot(p, 'E67-meteo');
+  return p;
+});
+
+T('E68', 'Réseau qui ne répond plus : l\'appli déjà gardée s\'ouvre quand même en quelques secondes (#137)', async () => {
+  const http = require('http'), path = require('path'), root = path.join(__dirname, '..', '..');
+  let muet = false;
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg' };
+  const srv = http.createServer((q, r) => { if (muet) return; let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/') f = '/index.html';
+    const abs = path.resolve(root, '.' + f); if (!abs.startsWith(root + path.sep)) { r.statusCode = 403; return r.end(); } /* jamais un fichier hors du dépôt */
+    fs.readFile(abs, (e, d) => { if (e) { r.statusCode = 404; return r.end(); } r.setHeader('Content-Type', types[path.extname(f)] || 'application/octet-stream'); r.end(d); }); });
+  await new Promise(ok => srv.listen(8767, '127.0.0.1', ok));
+  const B = 'http://localhost:8767', p = await page();
+  p.removeAllListeners('request'); p.on('request', r => r.url().startsWith(B) ? r.continue() : r.abort());
+  try {
+    await p.goto(B + '/index.html?local#k=demo', { waitUntil: 'load' }); await p.evaluate(() => navigator.serviceWorker.ready); await sleep(2500);
+    await p.reload({ waitUntil: 'load' }); await sleep(2000);
+    muet = true;
+    const t0 = Date.now(); await p.reload({ waitUntil: 'load', timeout: 20000 });
+    const ms = Date.now() - t0;
+    ok(await has(p, '#goB'), 'appli non affichée');
+    ok(ms < 5000, 'ouverture en ' + ms + ' ms');
+    p.note = ms + ' ms';
+  } finally { srv.closeAllConnections(); srv.close(); }
+  return p;
+});
+
+T('E69', 'Météo : sans réponse sur la mer, aucune hauteur de vagues (jamais l\'ancienne ni « 0 m ») (#138)', async () => {
+  const p = await page();
+  await p.evaluateOnNewDocument(() => { const f = window.fetch; window.fetch = (u, o) => /marine-api/.test(String(u)) ? Promise.reject(new Error('coupé')) : f(u, o); });
+  await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.evaluate(h => { localStorage.setItem('ion27:met:abelike', JSON.stringify({ t: Date.now() - 30 * 36e5, p: '38.670,20.788', a: { hourly: { time: ['2027-08-24T12:00'], temperature_2m: [25], weather_code: [0], precipitation_probability: [0], wind_speed_10m: [9], wind_direction_10m: [300], wind_gusts_10m: [14] } }, m: { hourly: { time: h, wave_height: h.map(() => 1.4), sea_surface_temperature: h.map(() => 25) } } })); }, H); /* mêmes heures que le vent simulé */
+  await p.$eval('#goInfo', e => e.click()); await sleep(600); await p.$eval('#itabs [data-t="meteo"]', e => e.click()); await sleep(1500);
+  const t = await txt(p, '#metB');
+  ok(/Vent max/.test(t) && !/plus de 24 h/.test(t), 'prévision non rafraîchie : ' + t.slice(0, 160));
+  ok(!/mer \d/.test(t), 'hauteur de vagues affichée sans réponse sur la mer : ' + t.slice(0, 200));
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });

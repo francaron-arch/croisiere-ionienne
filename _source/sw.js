@@ -2,8 +2,8 @@
    __VER__ (empreinte des fichiers) et __FILES__ sont remplis par build_repo.py : une nouvelle
    empreinte = un nouveau cache, l'ancien est supprimé à l'activation. __PFX__ vaut ion27- en
    production et ion27rec- en recette : chacun ne supprime que ses propres caches.
-   Stratégie : index.html, config.js et sw.js en réseau d'abord (4 s max, sinon la copie en
-   cache) ; le reste (photos, fb.js, icônes) en cache d'abord ; polices Google en cache à part. */
+   Stratégie : index.html et sw.js en réseau d'abord (1 s max, sinon la copie en cache) ;
+   config.js en cache d'abord, rafraîchi en arrière-plan ; le reste (photos, fb.js, icônes) en cache d'abord ; polices Google en cache à part. */
 const P="__PFX__",V=P+"__VER__",FILES=__FILES__,FRESH=["index.html","config.js","./","sw.js"];
 /* (Re)télécharge la copie hors ligne : tout (installation, « Forcer la mise à jour ») ou seulement ce qui
    manque (à chaque ouverture). On écrit par-dessus sans rien vider d'abord : sans réseau, l'ancienne copie
@@ -22,8 +22,13 @@ self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;c
   if(u.origin!==location.origin)return;
   const rel=u.pathname.slice(self.registration.scope.replace(location.origin,"").length)||"./";
   if(rel.startsWith("recette/"))return; /* la recette a son propre service worker (dossier recette/) */
+  /* config.js bloque l'affichage de la page : la copie tout de suite, la nouvelle pour la fois suivante */
+  if(rel==="config.js"){const net=fetch(new Request(r,{cache:"no-cache"})).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res});
+    e.waitUntil(net.catch(()=>{}));e.respondWith(caches.match(r,{ignoreSearch:true}).then(m=>m||net));return}
   if(r.mode==="navigate"||FRESH.includes(rel)){const key=r.mode==="navigate"?"index.html":r;
-    /* réseau d'abord, en revalidant auprès du serveur (pas de copie périmée du cache HTTP) */
+    /* réseau d'abord, en revalidant auprès du serveur (pas de copie périmée du cache HTTP) ; au bout
+       d'une seconde, la copie gardée : en mer le réseau répond souvent à peine (#137) */
     const net=fetch(r.mode==="navigate"?new Request(u.pathname,{cache:"no-cache",credentials:"same-origin"}):new Request(r,{cache:"no-cache"})).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(key,c))}return res});
-    e.respondWith(Promise.race([net,new Promise(ok=>setTimeout(ok,4000))]).then(res=>res||caches.match(key,{ignoreSearch:true}).then(m=>m||net)).catch(()=>caches.match(key,{ignoreSearch:true})));return}
+    e.waitUntil(net.catch(()=>{}));
+    e.respondWith(caches.match(key,{ignoreSearch:true}).then(m=>m?Promise.race([net,new Promise(ok=>setTimeout(ok,1000))]).then(res=>res||m).catch(()=>m):net));return}
   e.respondWith(caches.match(r,{ignoreSearch:true}).then(m=>m||fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res})))});

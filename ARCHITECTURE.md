@@ -1,6 +1,6 @@
 # Architecture de l'appli
 
-État au **24/12/2026**. Version de l'équipage : **v2.1.0** ✅, la même qu'en recette (bouton « Un souci ? » et envoi des erreurs vers les tickets ; rangement intérieur sans changement d'usage ; grand quiz de l'équipage avec podium et chrono, 17 séries ; publication du carnet fiable et correction hors ligne gardée ; contrôles renforcés ; caisse de bord et liste de courses retirées ; Brevet du mousse enrichi ; liste « Écartés » ; recherche autour d'un point de la carte).
+État au **25/12/2026**. Version de l'équipage : **v2.2.0** ✅ ; rien de plus récent en recette. La 2.2.0 apporte (avec la 2.1.1) : position pour la radio, météo datée, dernier programme affiché sur réseau faible, retour d'Android, confirmation avant de perdre une saisie, fichier de connexion remplacé après une mise à jour. La 2.1.0 apporte : bouton « Un souci ? » et envoi des erreurs vers les tickets ; rangement intérieur sans changement d'usage ; grand quiz de l'équipage avec podium et chrono, 17 séries ; publication du carnet fiable et correction hors ligne gardée ; contrôles renforcés ; caisse de bord et liste de courses retirées ; Brevet du mousse enrichi ; liste « Écartés » ; recherche autour d'un point de la carte.
 
 Le détail de chaque fonction est dans [SPECS.md](SPECS.md).
 
@@ -41,6 +41,8 @@ Chaque rubrique de la base, ses champs, qui lit et qui écrit. Les règles exact
 ## 6. Connexion, hors ligne et synchronisation
 
 La séquence d'une ouverture, puis d'une écriture faite sans réseau.
+
+Depuis la v2.2.0 (la planche ne le montre pas encore) : le service worker sert la copie après 1 seconde sans réponse ; le dernier programme confirmé par le serveur est affiché avant la connexion, sans modification possible tant que la synchro n'est pas là ; la connexion est réessayée dans la page.
 
 [![6. Connexion, hors ligne et synchronisation](docs/archi/6-connexion-synchro.png)](docs/archi/6-connexion-synchro.png)
 
