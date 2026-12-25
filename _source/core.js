@@ -212,13 +212,13 @@ const visKey=(k,v,myK,myV)=>k?null:v||(myK?null:myV||null);
    Un document par équipier : a = { <série>_<question> : nombre }, premier essai seulement.
    100 à 150 : bonne réponse et ses points ; 1 ou 2 : le leurre choisi (faux1, faux2). Score, place
    et choix de l'équipage se déduisent toujours de ces nombres : rien d'autre n'est enregistré. */
-const QZ_MS=20000,qzPt=n=>n>=100?n:0;
+const QZ_MS=30000,qzPt=n=>n>=100?n:0;
 /* keys : questions connues de cette version ; toute autre clé est ignorée. */
 function cleanQuiz(l,keys){const K=new Set(keys);
   return okDocs(l).map(d=>{const a={},s=okVotes(d.a);
     for(const k in s)if(K.has(k)&&Number.isInteger(s[k])&&(s[k]===1||s[k]===2||(s[k]>=100&&s[k]<=150)))a[k]=s[k];
     return{id:d.id,a}})}
-/* Points d'une bonne réponse selon le temps mis : 150 tout de suite, 100 au bout de 20 s ou plus.
+/* Points d'une bonne réponse selon le temps mis : 150 tout de suite, 100 au bout de 30 s ou plus (20 s avant la 2.3.0).
    Une horloge remise en arrière ne donne pas plus que le maximum. */
 function quizPts(ms){return 100+Math.round(50*(1-Math.min(QZ_MS,Math.max(0,+ms||0))/QZ_MS))}
 /* Classement des équipiers qui ont marqué. À égalité, même place (1, 2, 2, 4). */

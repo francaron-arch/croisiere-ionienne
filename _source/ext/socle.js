@@ -59,7 +59,7 @@ function renderNights(){const rows=[];DAYS.forEach(d=>{d.stops.forEach(id=>{cons
 const LS={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}}};
 const rid=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("")};
 
-const AVC=["#e4572e","#17a398","#3b8bd4","#8e5bc0","#ee7f2d","#c2588e","#2fa86e","#d99a00","#0a3b58","#6b7787","#b5651d","#12a5a0"];
+const AVC=["#e4572e","#17a398","#3b8bd4","#8e5bc0","#ee7f2d","#b84a82","#2fa86e","#d99a00","#0a3b58","#6b7787","#a05616","#12a5a0"];
 function toast(t,ms){const el=$("toast");el.textContent="";el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),ms||2400)}
 const now=()=>Date.now();
 

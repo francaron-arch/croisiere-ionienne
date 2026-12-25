@@ -235,7 +235,6 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E66 | Ma position pour la radio : degrés et minutes à la demande, rien d'enregistré (#146) | auto |
 | E67 | Météo sans réseau : prévision gardée affichée avec sa date, périmée après 24 h (#138) | auto |
 | E69 | Météo : sans réponse sur la mer, aucune hauteur de vagues (#138) | auto |
-| E70 | Atokos : avertissement sur la carte de l'escale et du jour (#160) | auto |
 | E71 | Visiteur : aucun montant ; l'équipage les voit (#64) | auto |
 | E72 | Résa, vote, annonce : tous les champs restent quand un autre écrit (#139) | auto |
 | E73 | Nouveau spot depuis une journée modifiée : la journée garde ses changements, « Annuler » sans saisie ne demande rien (#139) | auto |
@@ -390,4 +389,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | v2.2.1 | Sprint 2 : U100 à U104, E70 à E81, F6, F7 ; toute la suite. |
 | 25/12/2026 | outillage (v2.2.0) | Tickets qui avancent seuls (#180) : tickets cités, étapes après un envoi, une recette, une mise en production ou un retour arrière, recette sans numéro refusée, déclencheur du suivi (`agentique-test.py`, 41 cas au total) ; le choix du ticket suivant est essayé dans le dépôt privé (28 cas). |
 | 25/12/2026 | v2.2.2 | Sprint 3, petits défauts : U105 à U107, E85 à E93 (E92 échoue sans la correction) ; toute la suite. |
-| 25/12/2026 | v2.3.0 | Sprint écrans : U120 à U123, E100 à E109, B5 étendu aux notes ; toute la suite. |
+| 25/12/2026 | v2.3.0 | Sprint écrans, quiz relu (30 s, séries port et virer), E70 retiré avec le #160 : U120 à U123, E100 à E109, B5 étendu aux notes ; toute la suite. |

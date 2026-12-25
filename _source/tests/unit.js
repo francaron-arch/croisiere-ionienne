@@ -484,8 +484,8 @@ test('U59 genre tapé à la main : mot français connu traduit, sinon gardé tel
 });
 
 /* ---------- grand quiz (v1.28) ---------- */
-test('U60 quiz : 150 points tout de suite, 100 à 20 s et après, horloge déréglée sans effet', () => {
-  assert.deepEqual([0, 10000, 20000, 9e9, -5000, NaN].map(C.quizPts), [150, 125, 100, 100, 150, 150]);
+test('U60 quiz : 150 points tout de suite, 100 à 30 s et après, horloge déréglée sans effet', () => {
+  assert.deepEqual([0, 15000, 30000, 9e9, -5000, NaN].map(C.quizPts), [150, 125, 100, 100, 150, 150]);
 });
 test('U61 quiz reçu : questions connues et nombres permis seulement', () => {
   const l = plain(C.cleanQuiz([{ id: 'lea', a: { x: 150, y: 1, z: 2, w: 100, inconnue: 120 }, pirate: 1 }, { id: 'paul', a: { x: 151, y: 0, z: 99.5, w: '<b>' } }, { id: 'c', a: [120] }, { id: 'd' }, { id: '<x>', a: { x: 120 } }], ['x', 'y', 'z', 'w']));
@@ -512,13 +512,13 @@ test('U65 série suivante : la prochaine qui convient, en repartant du début, j
 test('U64 séries du mouillage et des gestes : séries de cinq questions complètes, identifiants uniques, ni HTML ni tableaux imbriqués', () => {
   const box = {}; vm.createContext(box);
   vm.runInContext(['securite.js', 'brevet.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join(';') + ';globalThis.M=[...QUIZ_MOUILLAGE,...QUIZ_GESTES];globalThis.F=QUIZ_FAMILLES;globalThis.R=BREV_RUBRIQUES;globalThis.S=SEC_QUIZ', box);
-  const M = plain(box.M); assert.equal(M.length, 10);
+  const M = plain(box.M); assert.equal(M.length, 12);
   for (const r of M) { assert.ok(r.nom && r.icone && r.intro && r.quiz.length === 5 && !r.id.includes('_'), r.id);
     for (const q of r.quiz) assert.ok(q.q && q.pourquoi && new Set([q.bon, q.faux1, q.faux2]).size === 3, q.id); }
   assert.ok(M.find(r => r.id === 'relever').fiches[0].etapes.length === 6);
   assert.ok(!C.fsProblem({ M }) && !/<[a-z\/]/i.test(JSON.stringify(M)));
   const keys = [...M, ...plain(box.R), { id: 'quiz', quiz: plain(box.S) }].flatMap(r => r.quiz.map(q => r.id + '_' + q.id));
-  assert.equal(new Set(keys).size, keys.length); assert.ok(keys.every(C.okId)); assert.equal(keys.length, 84);
+  assert.equal(new Set(keys).size, keys.length); assert.ok(keys.every(C.okId)); assert.equal(keys.length, 94);
   /* chaque série est rangée dans une famille, et une seule : sinon elle serait introuvable à l'écran */
   const F = plain(box.F), rangees = F.flatMap(f => f.series), toutes = [...M, ...plain(box.R), { id: 'quiz' }].map(r => r.id);
   assert.deepEqual([...rangees].sort(), [...toutes].sort()); assert.ok(F.every(f => f.id && f.nom && f.icone));
@@ -656,6 +656,6 @@ test('U122 nouveautés : ajouts des autres jamais vus, même avec une vieille da
   assert.deepEqual(plain(C.nouveautes(tout, ['polls:a'], 'paul')).map(x => x.t), ['A']); assert.equal(C.nouveautes(tout, C.vuIds(tout), 'paul').length, 0);
 });
 test('U123 texte sur une couleur : au moins 4,5 de contraste sur chaque jour et type (#142)', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'donnees', 'itineraire.js'), 'utf8'), L = [...src.matchAll(/c:"(#[0-9a-f]{6})"/g)].map(m => m[1]).concat('#c27a1e', '#7a1faf', '#0a3b58', '#14a8bd', '#d99a00', '#ff6a3d');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'donnees', 'itineraire.js'), 'utf8'), L = [...src.matchAll(/c:"(#[0-9a-f]{6})"/g)].map(m => m[1]).concat(...[...fs.readFileSync(path.join(__dirname, '..', 'ext', 'socle.js'), 'utf8').match(/AVC=\[([^\]]*)/)[1].matchAll(/#\w{6}/g)].map(m => m[0]), '#c27a1e', '#7a1faf', '#0a3b58', '#14a8bd', '#d99a00', '#ff6a3d');
   assert.ok(L.length >= 14); L.forEach(c => assert.ok(C.contraste(C.texteSur(c), c) >= 4.5, c)); assert.equal(C.texteSur('var(--x)'), '#ffffff');
 });

@@ -23,19 +23,20 @@ const cartes=()=>[...cardsEl.querySelectorAll(":scope>.card")]; /* sans les titr
 const carteKey=it=>it.k==="ov"?"ov:"+it.d:it.id;
 /* place de lecture : la première carte visible et sa hauteur à l'écran */
 function vueAncre(){const top=cardsEl.getBoundingClientRect().top,L=cartes(),i=L.findIndex(c=>c.getBoundingClientRect().bottom>top+60);
-  return i<0||!S.list[i]?null:{i,k:carteKey(S.list[i]),dy:L[i].getBoundingClientRect().top-top}}
-function vueRemet(a){const i=a?S.list.findIndex(x=>carteKey(x)===a.k):-1,c=cartes()[i];if(!c)return false;
+  return i<0||!S.list[i]?null:{i,k:carteKey(S.list[i]),suite:S.list.slice(i+1).map(carteKey),dy:L[i].getBoundingClientRect().top-top}}
+/* fiche retirée entre-temps par un autre : la suivante prend sa place */
+function vueRemet(a){const K=S.list.map(carteKey),i=a?K.indexOf([a.k,...a.suite].find(k=>K.includes(k))):-1,c=cartes()[i];if(!c)return false;
   cardsEl.scrollTop+=c.getBoundingClientRect().top-cardsEl.getBoundingClientRect().top-a.dy;return true}
 /* à appeler dès que S.vue, S.placing, XP.pin ou la largeur de l'écran change */
 function syncVue(){const on=liste(),b=$("vueB"),pris=!!S.placing||!!(XP&&XP.pin);
   if(on!==VUEON){
     if(VUEON&&!desk()){VUEA=vueAncre();const r=cartes()[S.act],h=cardsEl.getBoundingClientRect(),q=r&&r.getBoundingClientRect();
       /* la carte se cadre sur la fiche touchée si elle est encore à l'écran, sinon sur celle du haut */
-      if(VUEA&&!(q&&S.act&&q.bottom>h.top+60&&q.top<h.bottom-60))S.act=VUEA.i;if(VUEA)VUEA.act=S.act}
+      if(VUEA&&!(q&&S.act&&q.bottom>h.top+60&&q.top<h.bottom-60))S.act=VUEA.i;if(VUEA)VUEA.act=carteKey(S.list[S.act])}
     VUEON=on;$("app").classList.toggle("liste",on);dock.classList.toggle("mini",S.mini&&!on);
     if(on){$("legend").classList.remove("on");$("legB").setAttribute("aria-expanded",false)}
     const it=S.list[S.act],a=VUEA;renderCards(it&&it.k==="st"?it.id:null,!on&&pris);
-    if(on&&a&&a.act===S.act)vueRemet(a)}
+    if(on&&a&&S.list[S.act]&&a.act===carteKey(S.list[S.act]))vueRemet(a)}
   b.hidden=desk();b.disabled=pris;b.textContent=on?"🗺 Carte":"☰ Liste";b.setAttribute("aria-label",on?"Voir le programme sur la carte":"Voir le programme en liste")}
 function setVue(v){S.vue=v;try{localStorage.setItem("ion27:vue",v)}catch(_){}syncVue()}
 $("vueB").onclick=()=>setVue(VUEON?"carte":"liste");
@@ -48,15 +49,13 @@ function dayTitle(i){const de=j=>{const it=S.list[j];if(!it||it.k!=="st")return 
 function cardsList(){if(S.top)return[{k:"ov",d:"top"}].concat(mustList().map(id=>({k:"st",id})));if(!S.day)return[{k:"ov",d:"week"}].concat(withValidated(S.long?W_LONG:W_MAIN).map(id=>({k:"st",id})));const d=eff(DAY[S.day]);return[{k:"ov",d:d.id}].concat(seqOf(d).filter(id=>BY[id]&&(BY[id].day!=="long"||S.long)).map(id=>({k:"st",id})))}
 const actsNear=o=>POIS.filter(a=>a.near===o.id&&(a.day!=="long"||S.long));
 const chips=o=>'<div class="chips">'+[[o.dur,"⏱"],[o.dist,"↔"],[o.dplus,"⛰"]].filter(x=>x[0]).map(x=>'<span>'+x[1]+' '+esc(x[0])+'</span>').join("")+(o.lvl?'<span class="lv-'+o.lvl+'">'+esc(o.lvl)+'</span>':'')+'</div>';
-/* avertissement court d'une escale (#160), tant que sa fiche a un « À vérifier » : le skipper le retire en vidant ce champ */
-const alertOf=o=>o&&o.alerte&&o.warn?o.alerte:"";
 const starB=o=>o.star?'<span class="star">★ Incontournable</span>':'';
 const dayTag=o=>{if(!S.top)return"";const d=isAct(o)?dayOfAct(o):(o.day==="long"?(o.id==="agiaEfi"||o.id==="vassiliki"?"jeu":"ven"):o.day);return DAY[d]?DAY[d].d+" · ":""};
 const tyBadge=o=>'<span class="ty t-'+o.type+'"><b>'+ico(TY[o.type].i)+'</b>'+esc(TY[o.type].l)+'</span>';
 const longToggle=lbl=>'<button class="tg'+(S.long?" on":"")+'" data-long="1"><span class="sw"></span><span>'+esc(lbl)+'</span></button>';
 function stopCard(o,i){const c=stopCol(o),ph=img(o.ph),dl=S.top&&dayTag(o)?(/^(Lu|Ma|Me|Je|Ve|Sa|Di) ·/.test(o.when)?o.when.replace(/^\w\w/,dayTag(o).slice(0,-3)):dayTag(o)+o.when):o.when,A=isAct(o);const short=A?(o.from||"").split(/[,(]/)[0]:(o.moor||o.serv||"").split(/[.,;]/)[0];const an=A?[]:actsNear(o).filter(a=>!S.day||seqOf(eff(DAY[S.day])).includes(a.id)).length?actsNear(o):[];
   const ft=A?'<span>'+ico("walk")+' '+esc(short)+'</span>':(an.length&&!S.day?'<span>'+ico("walk")+' '+an.length+' à faire à terre</span>':'<span>'+(o.moor?ico("anchor")+" ":"")+esc(short)+'</span>');
-  return'<article class="card'+(A?" ac":"")+'" data-i="'+i+'" style="'+cvar(c)+'" aria-label="'+esc(o.name)+'"><div class="im">'+(ph?'<img src="'+ph+'" alt="'+esc(phm(o.ph).c)+'" decoding="async">':'<div class="noph">'+ico(TY[o.type].i)+'</div>')+tyBadge(o)+envyTag(o.id)+'<span class="when">'+esc(dl)+'</span>'+starB(o)+(ph&&phm(o.ph).a?'<span class="cred">© '+esc(phm(o.ph).a)+'</span>':'')+'</div><div class="bd"><h3>'+esc(o.name)+'</h3>'+(A?chips(o):'')+(alertOf(o)?'<div class="alr">⚠ '+esc(alertOf(o))+'</div>':'<p>'+esc(o.pitch)+'</p>')+'<div class="ft">'+ft+'<button class="more" data-open="'+o.id+'">Fiche</button></div></div></article>'}
+  return'<article class="card'+(A?" ac":"")+'" data-i="'+i+'" style="'+cvar(c)+'" aria-label="'+esc(o.name)+'"><div class="im">'+(ph?'<img src="'+ph+'" alt="'+esc(phm(o.ph).c)+'" decoding="async">':'<div class="noph">'+ico(TY[o.type].i)+'</div>')+tyBadge(o)+envyTag(o.id)+'<span class="when">'+esc(dl)+'</span>'+starB(o)+(ph&&phm(o.ph).a?'<span class="cred">© '+esc(phm(o.ph).a)+'</span>':'')+'</div><div class="bd"><h3>'+esc(o.name)+'</h3>'+(A?chips(o):'')+'<p>'+esc(o.pitch)+'</p>'+'<div class="ft">'+ft+'<button class="more" data-open="'+o.id+'">Fiche</button></div></div></article>'}
 function ovCard(it,i){
   if(it.d==="top"){const L=mustList(),na=L.filter(id=>isAct(BY[id])).length;
     return'<article class="card ovc" data-i="'+i+'" style="--c:#d99a00;--t:#06202f"><div class="im"><img src="'+img("anogi")+'" alt="'+esc(PH.anogi.c)+'" decoding="async"><div class="ovt"><small>La sélection du skipper</small><h3>★ Les incontournables</h3></div></div><div class="bd"><div class="stats"><span>'+ico("walk")+' '+na+' à terre</span><span>'+ico("wave")+' '+(L.length-na)+' en mer</span></div><div class="must">'+L.map(id=>{const o=BY[id],dd=isAct(o)?dayOfAct(o):(o.day==="long"?(id==="agiaEfi"?"jeu":"ven"):o.day),D=DAY[dd];return'<button data-go="'+id+'" style="'+cvar(isAct(o)?OCH:stopCol(o))+'"><i></i><b>'+esc(D?D.d.slice(0,2):"")+'</b><span>'+esc(o.name)+'</span><em>'+esc(isAct(o)?(o.dur||TY[o.type].l):TY[o.type].l)+'</em></button>'}).join("")+'</div><p class="hint">Randos : chaussures fermées, 1,5 L d\'eau chacun, départ avant 9 h ou après 17 h. Les tracés sont indicatifs : suivre le balisage sur place.</p></div></article>'}
@@ -66,7 +65,7 @@ function ovCard(it,i){
     return'<article class="card ovc" data-i="'+i+'" style="--c:#14a8bd;--t:#06202f"><div class="im"><img src="'+img("kastosSunrise")+'" alt="Lever de soleil depuis Kastos" decoding="async"><div class="ovt"><small>21 → 28 août 2027</small><h3>La semaine en un coup d\'œil</h3></div></div><div class="bd"><div class="stats"><span>'+ico("anchor")+' '+nuits+' nuit'+(nuits>1?'s':'')+' au mouillage</span><span>'+ico("bag")+' '+ports+' escale'+(ports>1?'s':'')+' au port</span><span>≈ '+Math.round(tot)+' MN</span><button class="topb" data-day="top">★ '+mustList().length+' incontournables</button></div><div class="wk">'+DAYS.filter(d=>d.segs.length).map(d0=>{const d=eff(d0);return'<button data-day="'+d.id+'" style="'+cvar(dayCol(d))+'"><i></i><b>'+esc(d.d.slice(0,2))+'</b><span>'+esc(d.t.replace(/^Option longue : /,""))+'</span><em>'+(d.alerts&&d.alerts.length&&!d.lg?"⚠ ":"")+fmt(dayLen(d))+' MN</em></button>'}).join("")+'</div>'+longToggle("Option longue côte ouest (jeudi–vendredi)")+'</div></article>'}
   const d=eff(DAY[it.d]),c=dayCol(d),mn=dayLen(d),nt=d.night?BY[d.night]:null;
   const stats=(mn?'<span>'+fmt(mn)+' MN</span><span>'+navH(mn)+' de mer</span>':'')+(nt?'<span>'+ico(TY[nt.type].i)+' Nuit : '+esc(nt.short)+'</span>':'<span>'+ico("walk")+' Dernier matin</span>');
-  return'<article class="card ovc" data-i="'+i+'" style="'+cvar(c)+'"><div class="im"><img src="'+img(d.ph)+'" alt="'+esc(phm(d.ph).c)+'" decoding="async"><div class="ovt"><small>'+esc(d.D)+'</small><h3>'+esc(d.t)+'</h3></div></div><div class="bd"><div class="stats">'+stats+'</div>'+seqOf(d).map(x=>BY[x]).filter(alertOf).map(o=>'<div class="alr">⚠ '+esc(o.short+" : "+alertOf(o).toLowerCase())+'</div>').join("")+(d.lg?'':(d.alerts||[]).map(a=>'<div class="alr">⚠ '+esc(a)+'</div>').join("")+(d.stale?'<div class="alr s">Horaires à revoir : les escales ont changé</div>':''))+'<ol class="tl">'+d.tl.map(x=>'<li><time>'+esc(x[0])+'</time>'+esc(x[1])+'</li>').join("")+'</ol>'+(ISSK&&!(S.long&&LONGD[d.id])?'<button class="btn sm skd skm" data-eday="'+d.id+'" style="margin-top:8px">✎ Modifier la journée</button>':'')+(LONGD[d.id]?longToggle(d.id==="jeu"?"Option longue : Céphalonie → Vassiliki":"Option longue : Porto Katsiki & Egremni"):'')+'</div></article>'}
+  return'<article class="card ovc" data-i="'+i+'" style="'+cvar(c)+'"><div class="im"><img src="'+img(d.ph)+'" alt="'+esc(phm(d.ph).c)+'" decoding="async"><div class="ovt"><small>'+esc(d.D)+'</small><h3>'+esc(d.t)+'</h3></div></div><div class="bd"><div class="stats">'+stats+'</div>'+(d.lg?'':(d.alerts||[]).map(a=>'<div class="alr">⚠ '+esc(a)+'</div>').join("")+(d.stale?'<div class="alr s">Horaires à revoir : les escales ont changé</div>':''))+'<ol class="tl">'+d.tl.map(x=>'<li><time>'+esc(x[0])+'</time>'+esc(x[1])+'</li>').join("")+'</ol>'+(ISSK&&!(S.long&&LONGD[d.id])?'<button class="btn sm skd skm" data-eday="'+d.id+'" style="margin-top:8px">✎ Modifier la journée</button>':'')+(LONGD[d.id]?longToggle(d.id==="jeu"?"Option longue : Céphalonie → Vassiliki":"Option longue : Porto Katsiki & Egremni"):'')+'</div></article>'}
 /* noFly : simple rafraîchissement ; en liste, la lecture ne bouge pas */
 function renderCards(focusId,noFly){const a=VUEON&&noFly?vueAncre():null;
   S.list=cardsList();const jours=VUEON&&!S.day&&!S.top;cardsEl.innerHTML=S.list.map((it,i)=>it.k==="ov"?ovCard(it,i):(jours?dayTitle(i):"")+stopCard(BY[it.id],i)).join("");

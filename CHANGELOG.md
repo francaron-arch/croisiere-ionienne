@@ -9,6 +9,7 @@ Dans la vraie appli : 2.2.0
 - L'accueil dit ce qu'il te reste à faire avant le départ (vol, votes, sac) et ce que les autres ont ajouté depuis ta dernière visite.
 - Notes d'équipage sur chaque fiche : un conseil, une bonne table, signés de ton prénom.
 - Un seul bouton « Proposer » dans Idées, un lien Google Maps sur les fiches, les résas avant le formulaire, le tableau météo avant les liens.
+- Quiz : réponses relues par le skipper, 30 secondes par question, et deux séries neuves : « Arriver au port » et « Virer et empanner ».
 - Textes plus lisibles au soleil et boutons plus grands. Le skipper repère ⚓ ce que lui seul peut faire.
 
 ## 2.2.2 · 25/12
@@ -19,7 +20,7 @@ Dans la vraie appli : 2.2.0
 ## 2.2.1 · 25/12
 - Ce que tu écris (résa, vote, annonce, journée) reste en place quand quelqu'un d'autre ajoute quelque chose ; changer de rubrique demande confirmation. Deux touchers sur « Proposer » ne créent plus deux idées.
 - Un lien d'invitation marche même si l'appli est déjà ouverte, un visiteur reste visiteur, et un prénom déjà pris demande « C'est toi ? ».
-- Atokos : l'avertissement d'approche est sur la carte. L'abri de la nuit suit le programme, et la météo dit quand la mer manque.
+- L'abri de la nuit suit le programme, et la météo dit quand la mer manque.
 - Lien visiteur : plus de prix ni de prénom sous les photos, et « coupé » ne s'affiche que si c'est vrai.
 
 ## 2.2.0 · 25/12

@@ -99,7 +99,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 🧪 v2.3.0 (#143), avant le départ, pour un équipier qui a choisi son prénom :
 - Trois lignes « à faire » au plus : noter son vol, voter, finir son sac. Un toucher mène au bon endroit. Un vol est noté s'il est pour lui ou pour tout le monde. Le skipper lit aussi combien de vols sont notés, sur le nombre d'équipiers inscrits.
-- « Depuis ta dernière visite » : idées, résas, votes et notes ajoutés par les autres, pas encore vus sur ce téléphone. La liste reste jusqu'à « OK, vu ». La première fois, tout est considéré comme vu. Pendant et après la croisière, seule cette ligne reste possible.
+- « Depuis ta dernière visite » : idées, résas, votes et notes ajoutés par les autres, pas encore vus sur ce téléphone. La liste reste jusqu'à « OK, vu ». La première fois, tout est considéré comme vu. Pendant la croisière, seule cette ligne reste ; après, plus rien. Avec ces lignes, « 🆘 Urgences » passe en haut de l'écran, à toutes les tailles, et les chiffres laissent la place.
 - Rien ne s'affiche avant que les données soient arrivées, ni pour un visiteur.
 
 ✅ v1.23 : « Espace équipage » (nom unique depuis la 🧪 v2.3.0, #150 ; avant « Préparer ensemble ») et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Depuis la v2.1.1 (✅), le « retour » du téléphone fait de même.
@@ -123,7 +123,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Pendant la croisière, l'appli s'ouvre sur le jour en cours.
 - 🧪 v2.3.0 (#109) : sur un téléphone, le bouton « Liste » en haut montre les mêmes cartes de haut en bas, avec un titre par jour en vue semaine ; « Carte » revient à la carte, cadrée sur la fiche lue. La première ouverture se fait sur la carte, puis le dernier choix est gardé sur le téléphone. La place est gardée quand on ferme une fiche, revient de l'accueil, ou qu'un autre modifie le programme. Placer un point ou chercher autour d'un point montre la carte, puis la liste revient. Grand écran inchangé.
 - 🧪 v2.3.0 (#142) : texte foncé sur les fonds clairs (contraste 4,5 au moins) ; jours, rubriques et ✕ à 44 points ; sur un téléphone étroit, la barre des jours défile et les boutons de la carte ne couvrent plus les escales.
-- 🧪 v2.2.1 : un avertissement court (Atokos, approche à moins de 300 m) s'affiche sur la carte de l'escale et sur celle du jour. Il part quand le skipper vide « À vérifier » dans la fiche.
+- L'avertissement d'approche d'Atokos se lit dans sa fiche (« À vérifier »). L'essai de l'afficher aussi sur les cartes (v2.2.1, #160) est retiré en 🧪 v2.3.0, à la demande de François.
 
 ## Fiches
 
@@ -402,17 +402,17 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - « Brevet du mousse » : trois épreuves, badges d'abord gardés sur le seul téléphone. ✅ v1.23 : il est dans « Espace équipage », Groupe, Équipage. ✅ v1.24 : il a son propre onglet « Jeu » dans « Espace équipage ». Les visiteurs n'y ont donc plus accès.
 - ✅ v1.25 : six rubriques en plus des trois épreuves (mots du bord, manœuvres, nœuds, rôles à la manœuvre, vent et allures, systèmes du bord). Chacune se lit, puis ses questions donnent un badge : neuf badges en tout.
 - ✅ v1.25 : les badges sont vus par tout l'équipage, à côté du prénom (Groupe, Équipage), dans l'ordre alphabétique. Les visiteurs ne les voient pas. Ils suivent la personne : un téléphone prêté ne donne pas ses badges à un autre prénom. Comme pour les votes, rien n'empêche un équipier de modifier la fiche d'un autre.
-- ✅ v1.28 : le compteur « L'équipage a X badges sur Y » (v1.27) est remplacé par le grand quiz, ci-dessous. Treize badges en tout, dix-neuf depuis la v1.29.
+- ✅ v1.28 : le compteur « L'équipage a X badges sur Y » (v1.27) est remplacé par le grand quiz, ci-dessous. Treize badges en tout, dix-neuf depuis la v1.29, vingt et un depuis la 🧪 v2.3.0.
 
 ### Le grand quiz
 
 ✅ v1.28 et v1.29. Podium et chrono décidés le 24/12/2026 (avant : ni rang, ni chrono).
 
-- Dix-sept séries, 84 questions, toutes ouvertes jusqu'au jour du départ : quatre sur le mouillage (la chaîne, poser l'ancre, relever l'ancre, l'orin et les pièges), six sur les gestes du bord (v1.29 : quai à la grecque, annexe, baignade et petites bêtes, winchs, voiles, lire le vent), les six rubriques et le quiz du bord. Les cinquante questions des dix premières ne sont **pas encore relues par le skipper** (ticket #151).
+- Dix-neuf séries, 94 questions, toutes ouvertes jusqu'au jour du départ : quatre sur le mouillage (la chaîne, poser l'ancre, relever l'ancre, l'orin et les pièges), six sur les gestes du bord (v1.29 : quai à la grecque, annexe, baignade et petites bêtes, winchs, voiles, lire le vent), les six rubriques et le quiz du bord. 🧪 v2.3.0 : les cinquante questions des dix premières sont relues par le skipper (#151) ; à sa demande, « Arriver au port » et « Virer et empanner » s'ajoutent, dix questions **encore à relire**.
 - ✅ v1.29 : les séries sont rangées en quatre familles repliées (mouillage et quai, voiles et vent, à l'eau, la vie à bord). Chacune dit combien de séries il reste à jouer : celles où il reste des points à gagner, ou un badge si les points ne comptent pas. La première où il reste à jouer est ouverte. À la fin d'une série, « Série suivante » mène à la prochaine.
 - « Dans le bon ordre » et « Alphabet radio » restent à part, sans points.
 - Trois réponses par question, mélangées. Après avoir répondu : la bonne réponse, pourquoi, et combien d'équipiers ont choisi chacune, jamais qui. Rien n'est montré avant.
-- **Points** : premier essai seulement. 100 par bonne réponse, plus 50 au maximum selon la rapidité, sur 20 secondes. Le temps écoulé, on peut encore répondre pour 100 points. Quitter la question ne relance pas le chrono (sauf sur un autre téléphone).
+- **Points** : premier essai seulement. 100 par bonne réponse, plus 50 au maximum selon la rapidité, sur 30 secondes (20 avant la 🧪 v2.3.0). Le temps écoulé, on peut encore répondre pour 100 points. Quitter la question ne relance pas le chrono (sauf sur un autre téléphone).
 - **Badge** : une erreur au plus dans la série, sans limite de temps ni d'essais. Les badges déjà gagnés restent.
 - **Podium** : les trois premières places, visibles de tout l'équipage, ex æquo compris. Chacun voit sa propre place et son score, pas ceux des autres. C'est l'écran qui les cache : les réponses sont dans la base, comme les votes.
 - Un bouton prépare le podium à coller dans le groupe. Pas de notification.

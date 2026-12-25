@@ -4,7 +4,10 @@
    personnes ne s'écrasent jamais. Corriger ou retirer « la sienne » n'est tenu que par l'écran : comme
    pour les idées, les règles Firebase laissent l'équipage écrire dans ce dossier. */
 const noteId=s=>ME+"_"+s;
-const NOTEP={}; /* texte envoyé, par escale : si la base refuse, on le retrouve dans le formulaire */
+/* texte envoyé, par personne et par escale : si la base refuse, on le retrouve dans le formulaire ;
+   oublié dès que la base (ou sa copie en attente) porte ce texte et que rien n'est en route */
+const NOTEP={};
+function noteTexte(m){const k=noteId(NOTED),p=NOTEP[k];if(p!=null&&m&&m.t===p&&!SYNC.pending.notes)delete NOTEP[k];return p!=null?p:m?m.t:""}
 function notesBlock(o){if(!TK||VIS)return"";const L=DATA.notes.filter(n=>n.s===o.id).sort((a,b)=>a.at-b.at),mine=L.find(n=>n.by===ME);
   return'<div id="notesB"><h3 class="sec">Notes de l\'équipage</h3>'+(L.length?'<ul class="lst">'+L.map(n=>'<li><div class="tx"><b>'+esc(mName(n.by))+'</b><span class="ntx">'+esc(n.t)+'</span></div></li>').join("")+'</ul>':'')+
     (mine&&SYNC.pending.notes?'<p class="hint2">Ta note partira au retour du réseau.</p>':'')+
@@ -13,10 +16,10 @@ function notesBlock(o){if(!TK||VIS)return"";const L=DATA.notes.filter(n=>n.s===o
 function notesRefresh(){const b=$("notesB");if(b&&S.sheetId&&!S.editing&&BY[S.sheetId])b.outerHTML=notesBlock(BY[S.sheetId])}
 let NOTED=null;
 function noteForm(s){const o=BY[s];if(!o)return;quitNew();S.editing=true;NOTED=s;const m=DATA.notes.find(n=>n.id===noteId(s));
-  $("shB").innerHTML='<div class="edh"><h2>Ma note sur '+esc(o.short)+'</h2><p>Tout l\'équipage la lira, avec ton prénom.</p></div><div class="edb"><form class="frm" id="noteF"><label>Note<textarea name="t" rows="5" maxlength="400" placeholder="Où s\'amarrer, la table à demander, ce qu\'on a adoré…">'+esc(m?m.t:NOTEP[s]||"")+'</textarea></label><div class="acts"><button type="button" class="btn s" data-note-x>Annuler</button><button class="btn">Enregistrer</button></div>'+
+  $("shB").innerHTML='<div class="edh"><h2>Ma note sur '+esc(o.short)+'</h2><p>Tout l\'équipage la lira, avec ton prénom.</p></div><div class="edb"><form class="frm" id="noteF"><label>Note<textarea name="t" rows="5" maxlength="400" placeholder="Où s\'amarrer, la table à demander, ce qu\'on a adoré…">'+esc(noteTexte(m))+'</textarea></label><div class="acts"><button type="button" class="btn s" data-note-x>Annuler</button><button class="btn">Enregistrer</button></div>'+
     (m?'<button type="button" class="btn d sm" data-note-d>Retirer ma note</button>':'')+'</form></div>';$("sheet").scrollTop=0;$("noteF").elements.t.focus()}
 function noteEnd(msg){const s=NOTED;NOTED=null;SALE=false;S.editing=false;if(msg)toast(msg);if(BY[s]){openSheet(s,true);const b=$("notesB");if(b)b.scrollIntoView({block:"center"})}else closeSheet()}
-function noteDel(){const s=NOTED;delete NOTEP[s];ST.del("notes",noteId(s));noteEnd("Note retirée")}
+function noteDel(){const s=NOTED;delete NOTEP[noteId(s)];ST.del("notes",noteId(s));noteEnd("Note retirée")}
 $("shB").addEventListener("click",e=>{const b=e.target.closest("[data-note]");if(b){needMe(()=>noteForm(b.dataset.note));return}
   if(!NOTED)return;
   if(e.target.closest("[data-note-x]")){if(quitSheet())noteEnd()}
@@ -24,7 +27,7 @@ $("shB").addEventListener("click",e=>{const b=e.target.closest("[data-note]");if
 $("shB").addEventListener("submit",e=>{if(e.target.id!=="noteF")return;e.preventDefault();e.stopImmediatePropagation();if(!NOTED)return;
   const s=NOTED,t=e.target.elements.t.value.trim(),had=DATA.notes.some(n=>n.id===noteId(s));
   if(!t){if(had)noteDel();else noteEnd();return}
-  NOTEP[s]=t;ST.set("notes",noteId(s),{s,by:ME,t,at:now()});noteEnd(navigator.onLine===false?"Note gardée : elle partira au retour du réseau":"Note enregistrée")},true);
+  NOTEP[noteId(s)]=t;ST.set("notes",noteId(s),{s,by:ME,t,at:now()});noteEnd(navigator.onLine===false?"Note gardée : elle partira au retour du réseau":"Note enregistrée")},true);
 
 /* ---------- accueil : à faire et nouveautés ----------
    Les calculs sont dans core.js (aFaire, nouveautes). Les éléments déjà vus sont gardés sur le
@@ -39,7 +42,7 @@ const VUL={ideas:n=>n+(n>1?" idées":" idée"),docs:n=>n+(n>1?" résas":" résa"
 let VUO=false; /* liste des nouveautés dépliée */
 function renderTodo(){const B=$("todoH");if(!B)return;const p=PHASE();
   if(!TK||VIS||!ME||p==="after"||!["crew","docs","polls","ideas","notes"].every(c=>GOT[c])){B.innerHTML="";return}
-  const ids=DATA.crew.map(m=>m.id),nv=ids.filter(i=>volNote(DATA.docs,i)).length,L=p==="trip"?[]:aFaire({me:ME,docs:DATA.docs,polls:DATA.polls,sac:[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length]});
+  const ids=members().map(m=>m.id),nv=ids.filter(i=>volNote(DATA.docs,i)).length,L=p==="trip"?[]:aFaire({me:ME,docs:DATA.docs,polls:DATA.polls,sac:[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length]});
   let h=L.map(x=>'<button data-todo="'+x.k+'">'+esc(x.t)+' <i>›</i></button>').join("");
   if(ISSK&&p!=="trip"&&ids.length)h+='<button data-todo="vols">✈️ '+nv+(nv>1?' vols notés':' vol noté')+' sur '+ids.length+(ids.length>1?' inscrits':' inscrit')+' <i>›</i></button>';
   let vu=vuGet();if(!vu){vuSet();vu=vuGet()||[]}
@@ -54,9 +57,12 @@ $("todoH").addEventListener("click",e=>{const v=e.target.closest("[data-vu]"),t=
   if(!t)return;const k=t.dataset.todo;
   if(k==="vu")VUO=!VUO;else if(k==="ok"){vuSet();VUO=false}
   else if(k==="vol"){DOCE={cat:"vol",who:ME};goCrewTab("docs");return}
-  else if(k==="vols"){goCrewTab("docs");return}else if(k==="votes"){goCrewTab("polls");return}
+  else if(k==="vols"){volOubli();goCrewTab("docs");return}else if(k==="votes"){goCrewTab("polls");return}
   else if(k==="sac"){$("goInfo").click();setTab("sac");return}
   renderTodo()});
+/* « Noter ton vol » fermé sans rien saisir : le formulaire redevient ordinaire, sinon un taxi ajouté
+   plus tard serait compté comme un vol */
+function volOubli(){if(DOCE&&!DOCE.id){DOCE=null;crbReset("doc")}}
 /* comme le bouton de l'accueil (fermer y ramène), mais à la bonne rubrique */
 function goCrewTab(t){$("goCrew").click();CT=t;renderCrew()}
 APRES_CREW.push(renderTodo);
