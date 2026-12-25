@@ -858,3 +858,11 @@ test('U193 météo : date du jour, mouillage de la nuit (samedi du retour : celu
   assert.equal(C.wxNuit(days, 'dim'), 'kioni'); assert.equal(C.wxNuit(days, 's28'), 'sivota'); assert.equal(C.wxNuit(days, 'lun'), '');
   assert.equal(C.wxFinie('2027-08-22', '2027-08-22T19'), false); assert.equal(C.wxFinie('2027-08-22', '2027-08-22T20'), true); assert.equal(C.wxFinie('2027-08-22', '2027-08-23T00'), true);
 });
+
+test('U111 plan du bateau : l’image garde la coque entière, plus haute que large (#111)', () => {
+  // La version coupée aux deux bouts était couchée (365 × 273) : un catamaran entier est bien plus long que large.
+  const b = fs.readFileSync(path.join(__dirname, '..', '..', 'photos', 'boatPlan.jpg'));
+  let i = 2; while (b[i + 1] < 0xC0 || b[i + 1] > 0xC2) i += 2 + b.readUInt16BE(i + 2); // jusqu'à l'en-tête des dimensions
+  const h = b.readUInt16BE(i + 5), l = b.readUInt16BE(i + 7);
+  assert.ok(h > 1.4 * l, l + ' × ' + h);
+});
