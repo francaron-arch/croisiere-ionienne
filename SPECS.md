@@ -107,7 +107,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v1.27 : sur un petit téléphone avec une annonce non lue, les chiffres s'effacent et les boutons se tassent : « Urgences » reste visible sans défiler.
 
 ✅ v2.3.0 (#143), avant le départ, pour un équipier qui a choisi son prénom :
-- Trois lignes « à faire » au plus : noter son vol, voter, finir son sac. Un toucher mène au bon endroit. Un vol est noté s'il est pour lui ou pour tout le monde. Le skipper lit aussi combien de vols sont notés, sur le nombre d'équipiers inscrits.
+- 🧪 v2.7.1 (25/12, #280) : un grand cadre invite à jouer (« Quiz : à toi de jouer ») tant que des questions peuvent encore rapporter des points, puis « Propose une idée », même si personne n'a encore rien proposé. Il n'apparaît qu'une fois le quiz reçu, et plus après le départ.
+- Dessous, deux petites pastilles au plus : les votes à donner et le sac à finir. Un toucher mène au bon endroit. L'accueil ne parle plus des vols (ni « Noter ton vol », ni le compte du skipper) : un vol se note dans Espace équipage, Résas & infos.
 - « Depuis ta dernière visite » : idées, résas, votes et notes ajoutés par les autres, pas encore vus sur ce téléphone. La liste reste jusqu'à « OK, vu ». La première fois, tout est considéré comme vu. Pendant la croisière, seule cette ligne reste ; après, plus rien. Avec ces lignes, « 🆘 Urgences » passe en haut de l'écran, à toutes les tailles, et les chiffres laissent la place.
 - Rien ne s'affiche avant que les données soient arrivées, ni pour un visiteur.
 

@@ -1,4 +1,4 @@
-//~ Notes d'équipage sur une escale (#144) ; accueil : « pas relié à l'équipage » (#272), « à faire » et nouveautés (#143).
+//~ Notes d'équipage sur une escale (#144) ; accueil : « pas relié à l'équipage » (#272), invitation, « à faire » et nouveautés (#143, #280).
 /* ---------- notes d'équipage ----------
    Un document par personne et par escale (notes/<équipier>_<escale>), lu par cleanNotes : deux
    personnes ne s'écrasent jamais. Corriger ou retirer « la sienne » n'est tenu que par l'écran : comme
@@ -44,8 +44,8 @@ $("lienH").addEventListener("submit",e=>{e.preventDefault();rejoindre(e.target.e
 ["online","offline"].forEach(t=>addEventListener(t,renderLien));
 APRES_CREW.push(renderLien);renderLien();
 
-/* ---------- accueil : à faire et nouveautés ----------
-   Les calculs sont dans core.js (aFaire, nouveautes). Les éléments déjà vus sont gardés sur le
+/* ---------- accueil : invitation, à faire et nouveautés ----------
+   Les calculs sont dans core.js (accInvite, aFaire, nouveautes). Les éléments déjà vus sont gardés sur le
    téléphone par identifiant (ion27:vu:<clé>), pas par date : un ajout parti hors ligne arrive avec une
    vieille date et serait manqué. Rien pour le visiteur ni sans prénom, ni avant d'avoir tout reçu. */
 const vuKey=()=>"ion27:vu:"+TK;
@@ -57,9 +57,11 @@ const VUL={ideas:n=>n+(n>1?" idées":" idée"),docs:n=>n+(n>1?" résas":" résa"
 let VUO=false; /* liste des nouveautés dépliée */
 function renderTodo(){const B=$("todoH");if(!B)return;const p=PHASE();
   if(!TK||VIS||!ME||p==="after"||!["crew","docs","polls","ideas","notes"].every(c=>GOT[c])){B.innerHTML="";return}
-  const ids=members().map(m=>m.id),nv=ids.filter(i=>volNote(DATA.docs,i)).length,L=p==="trip"?[]:aFaire({me:ME,docs:DATA.docs,polls:DATA.polls,sac:[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length]});
-  let h=L.map(x=>'<button data-todo="'+x.k+'">'+esc(x.t)+' <i>›</i></button>').join("");
-  if(ISSK&&p!=="trip"&&ids.length)h+='<button data-todo="vols">✈️ '+nv+(nv>1?' vols notés':' vol noté')+' sur '+ids.length+(ids.length>1?' inscrits':' inscrit')+' <i>›</i></button>';
+  const L=p==="trip"?[]:aFaire({me:ME,polls:DATA.polls,sac:[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length]});
+  const inv=accInvite({ouvert:quizOpen(),recu:!!GOT.quiz,compte:quizCounts(),reste:quizReste()});
+  /* un grand cadre qui invite, puis les choses à faire en petites pastilles */
+  let h=inv?'<button class="inv" data-todo="'+inv+'">'+(inv==="quiz"?"🏆 Quiz : à toi de jouer":"💡 Propose une idée")+' <i>›</i></button>':"";
+  if(L.length)h+='<div class="pas">'+L.map(x=>'<button data-todo="'+x.k+'">'+esc(x.t)+'</button>').join("")+'</div>';
   let vu=vuGet();if(!vu){vuSet();vu=vuGet()||[]}
   const N=nouveautes(vuTout(),vu,ME),par=Object.keys(VUL).map(c=>[c,N.filter(x=>x.c===c).length]).filter(x=>x[1]);
   if(N.length)h+='<button data-todo="vu" aria-expanded="'+VUO+'">🆕 Depuis ta dernière visite : '+esc(par.map(([c,n])=>VUL[c](n)).join(", "))+' <i>'+(VUO?"⌃":"⌄")+'</i></button>'+
@@ -71,13 +73,10 @@ $("todoH").addEventListener("click",e=>{const v=e.target.closest("[data-vu]"),t=
     else if(c==="ideas"){dep();openIdea(id)}else goCrewTab(c);return}
   if(!t)return;const k=t.dataset.todo;
   if(k==="vu")VUO=!VUO;else if(k==="ok"){vuSet();VUO=false}
-  else if(k==="vol"){DOCE={cat:"vol",who:ME};goCrewTab("docs");return}
-  else if(k==="vols"){volOubli();goCrewTab("docs");return}else if(k==="votes"){goCrewTab("polls");return}
+  else if(k==="quiz"){goCrewTab("jeu");return}
+  else if(k==="idee"){goCrewTab("ideas");return}else if(k==="votes"){goCrewTab("polls");return}
   else if(k==="sac"){$("goInfo").click();setTab("sac");return}
   renderTodo()});
-/* « Noter ton vol » fermé sans rien saisir : le formulaire redevient ordinaire, sinon un taxi ajouté
-   plus tard serait compté comme un vol */
-function volOubli(){if(DOCE&&!DOCE.id){DOCE=null;crbReset("doc")}}
 /* comme le bouton de l'accueil (fermer y ramène), mais à la bonne rubrique */
 function goCrewTab(t){$("goCrew").click();CT=t;renderCrew()}
 APRES_CREW.push(renderTodo);

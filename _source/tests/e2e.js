@@ -2489,22 +2489,21 @@ T('E104', 'Liste : placer une idée passe par la carte puis revient ; en croisi�
   await open(q, { me: 'paul', db: DBE() }); await enter(q); ok(/Mardi 24 août/i.test(await txt(q, '#cards .ovc')), 'pas ouvert sur le jour en cours'); await q.ctx.close();
   return p;
 });
-T('E105', 'Accueil : trois choses à faire au plus, un toucher y mène, le skipper compte les vols (#143)', async () => {
+T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, rien sur les vols (#143, #280)', async () => {
   const p = await page(NARROW); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
   const L = () => p.$$eval('#todoH [data-todo]', l => l.map(e => e.dataset.todo).join());
-  ok((await L()) === 'vol,votes,sac', 'lignes : ' + await L()); await shot(p, 'E105');
+  ok((await L()) === 'quiz,votes,sac', 'lignes : ' + await L()); await shot(p, 'E105');
   ok(await p.evaluate(() => { const b = [...document.querySelectorAll('#goUrg,#urgTop')].find(e => e.offsetParent || getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none'), r = b && b.getBoundingClientRect(); return !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; }), '« Urgences » hors de l\'écran');
-  await p.click('#todoH [data-todo="vol"]'); await sleep(600); ok((await p.$eval('#crB form[data-f="doc"] [name="cat"]', e => e.value)) === 'vol' && (await p.$eval('#crB form[data-f="doc"] [name="who"]', e => e.value)) === 'paul', 'formulaire de vol');
-  await p.type('#crB form[data-f="doc"] [name="t"]', 'Vol aller'); await p.click('#crB form[data-f="doc"] .acts .btn:not(.s)'); await sleep(500); await p.click('#crX'); await sleep(500);
-  ok((await L()) === 'votes,sac', 'vol noté, ligne restée : ' + await L());
-  await arrive(p, db => { db.docs = {}; }); ok((await L()) === 'vol,votes,sac', 'vol supprimé, ligne absente');
-  /* « Noter ton vol » fermé sans rien saisir : un taxi ajouté ensuite n'est pas compté comme un vol */
-  await p.click('#todoH [data-todo="vol"]'); await sleep(500); await p.click('#crX'); await sleep(500); await crew(p, 'docs'); ok((await p.$eval('#crB form[data-f="doc"] [name="cat"]', e => e.value)) === 'autre', 'formulaire resté sur « vol »');
-  await p.click('#crX'); await sleep(400); await p.click('#homeB'); await sleep(400);
+  ok(await p.$$eval('#todoH button', l => l.every(e => e.getBoundingClientRect().height >= 44)), 'cible de moins de 44 points');
+  await p.click('#todoH [data-todo="quiz"]'); await sleep(600); ok(/Le grand quiz/.test(await txt(p, '#crB h2')), 'quiz'); await p.click('#crX'); await sleep(500);
   await p.click('#todoH [data-todo="votes"]'); await sleep(500); ok(/Les votes/.test(await txt(p, '#crB h2')), 'votes'); await p.click('#crX'); await sleep(500);
   await p.click('#todoH [data-todo="sac"]'); await sleep(500); ok(await cls(p, '#sacP', 'on'), 'sac'); await p.click('#inX'); await sleep(500);
+  /* tout le quiz joué : l'invitation devient « Propose une idée », même sans aucune idée ; elle ouvre Idées */
+  const fini = DBE(); fini.quiz = { paul: { a: Object.fromEntries(QUIZ.flatMap(x => x.quiz.map(q => [x.id + '_' + q.id, 1]))) } };
+  await open(p, { me: 'paul', db: fini, query: '?local&phase=prep' }); ok((await L()) === 'idee,votes,sac', 'quiz fini : ' + await L());
+  await p.click('#todoH [data-todo="idee"]'); await sleep(600); ok(await cls(p, '#crewP', 'on') && (await has(p, '#crB [data-propo]')), 'onglet Idées pas ouvert'); await p.click('#crX'); await sleep(400);
   const db = DBE(); db.docs.x = { cat: 'vol', who: 'lea', t: 'Vol', by: 'lea', at: J };
-  await open(p, { sk: true, me: 'fran', db, query: '?local&phase=prep' }); ok(/1 vol noté sur 3 inscrits/.test(await txt(p, '#todoH')), 'skipper : ' + await txt(p, '#todoH'));
+  await open(p, { sk: true, me: 'fran', db, query: '?local&phase=prep' }); ok(!/vols?\b|✈/i.test(await txt(p, '#todoH')), 'skipper : ' + await txt(p, '#todoH'));
   /* « Proposer » se replie quand on ferme le panneau ; téléphone couché : « Recentrer » reste touchable */
   await enter(p); await crew(p, 'ideas'); await p.click('#crB [data-propo]'); await sleep(200); await p.click('#crX'); await sleep(300); await crew(p, 'ideas'); ok(!(await has(p, '#propoL')), 'Proposer resté déplié'); await p.click('#crX'); await sleep(300);
   await p.setViewport({ width: 740, height: 360, isMobile: true, hasTouch: true }); await sleep(400); ok(await p.evaluate(() => { const b = document.getElementById('zFit'), r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + 22, r.top + 22)); }), 'couché : Recentrer caché'); await p.setViewport(NARROW);

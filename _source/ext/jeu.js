@@ -78,6 +78,8 @@ function secRub(r,ok){const n=quizDone(r),st=quizCounts()&&n<r.quiz.length;
   '<p class="note">'+r.quiz.length+' questions. Badge avec une erreur au plus, à refaire autant que tu veux.'+(st?' Les points comptent au premier essai : '+QZ_MS/1000+' secondes par question, plus tu es rapide, plus tu en gagnes.':'')+'</p>'+
   '<button class="btn" data-play="'+r.id+'">'+(ok||n===r.quiz.length?'Rejouer':'Jouer')+'</button>'}
 const quizDone=s=>{const a=quizMine();return s.quiz.filter(q=>(s.id+"_"+q.id) in a).length};
+/* questions encore sans réponse, toutes séries */
+const quizReste=()=>SERIES.reduce((n,s)=>n+s.quiz.length-quizDone(s),0);
 /* Reste-t-il à y gagner ? Des points si ses réponses comptent, sinon le badge. */
 const quizTodo=s=>quizCounts()?quizDone(s)<s.quiz.length:!myBadges().mine.includes(s.id);
 const famOf=id=>QUIZ_FAMILLES.find(f=>f.series.includes(id));
@@ -91,7 +93,7 @@ function quizPodium(){if(VIS||!ST)return'';
   if(UNDECL)return'<p class="note">'+esc(UNDECL_MSG)+'</p>';
   const L=quizBoard(DATA.quiz,quizIds()),top=quizTop(),me=L.find(x=>x.id===ME),on=quizOpen();
   /* ce qu'il reste à jouer n'est annoncé qu'une fois ses réponses reçues (quizCounts) */
-  const rest=quizCounts()?SERIES.reduce((n,s)=>n+s.quiz.length-quizDone(s),0):null,done=myBadges().mine,
+  const rest=quizCounts()?quizReste():null,done=myBadges().mine,
     lignes=meCrew()?quizPlace(L,ME,rest,BREVETS.filter(b=>!done.includes(b.id)).length,on):[];
   /* sans point : d'abord comment entrer au classement, puis, s'il a tout raté, ce qu'il lui reste */
   const entree=!meCrew()?'Choisis ton prénom pour entrer au classement. <button class="btn s sm" data-a="who">Choisir</button>':me?'':!on?'Tu n\'es pas au classement.':rest===0?'':Object.keys(quizMine()).length?'Pas encore de points : une bonne réponse suffit.':'Joue une série pour entrer au classement.';

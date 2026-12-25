@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.6.4
 
+## 2.7.1 · 25/12
+- Accueil plus léger : le quiz en premier (puis « Propose une idée » quand tu l'as fini), votes et sac en petit. Les vols n'y sont plus : ils se notent toujours dans Espace équipage, Résas & infos.
+
 ## 2.7.0 · 25/12
 - Skipper : Équipage › Groupe › « Voir comme mes proches » montre l'appli telle que tes proches la voient, avec « Revenir ».
 
