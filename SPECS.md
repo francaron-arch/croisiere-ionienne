@@ -367,6 +367,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Chaque lundi, une copie des données de l'équipage est gardée à part, dans un espace privé.
 - Les copies sont gardées environ un mois, et toujours les 4 dernières.
 - La restauration se fait à la demande du skipper. Un dossier que la copie ne connaît pas (créé après elle) est laissé tel quel.
+- 🧪 Une restauration ne rouvre pas un lien visiteur coupé et ne change pas celui d'aujourd'hui. Après une perte complète, le lien revient coupé : le skipper en crée un nouveau.
+- 🧪 Après une perte complète, le skipper reprend son rôle avant de restaurer.
 - La restauration a été essayée le 24/12/2026 sur une base jetable, avec une vraie copie : contenu identique. Elle est rejouée le 2 de chaque mois.
 - À vérifier : le premier passage automatique du lundi (ticket #59).
 

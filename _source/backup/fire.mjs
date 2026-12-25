@@ -2,6 +2,7 @@
    par aucun lien ni code de l'appli. En temps normal le compte a seulement le rôle « Lecteur
    Cloud Datastore » ; le rôle « Utilisateur » est ajouté le temps d'une restauration.
    FIRESTORE_EMULATOR_HOST : faux Firebase pour les tests (aucun secret nécessaire). */
+import { createHash } from 'node:crypto';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
@@ -20,6 +21,15 @@ export function connect() {
     async read(k, c) { const s = await db.collection('trips/' + k + '/' + c).get(); const o = {}; s.forEach(d => { o[d.id] = d.data(); }); return o; },
     /* propriétaire Google du voyage (identifiant technique) ; lu seul, sans ouvrir le reste de « meta » */
     async owner(k) { const s = await db.doc('trips/' + k + '/meta/owner').get(); return s.exists ? String(s.data().uid || '') : ''; },
+    /* supprime les vues visiteur (pub/<clé>) d'un voyage, reconnues à l'empreinte que les règles exigent ;
+       « ancien » : clé connue de la copie, pour une vue publiée sans empreinte. Rend le nombre supprimé. */
+    async purgeVitrines(k, ancien) {
+      const h = createHash('sha256').update(k).digest('hex');
+      const refs = new Map((await db.collection('pub').where('kh', '==', h).get()).docs.map(d => [d.id, d.ref]));
+      if (ancien && !refs.has(ancien)) { const d = await db.doc('pub/' + ancien).get(); if (d.exists && !d.data().kh) refs.set(ancien, d.ref); }
+      for (const r of refs.values()) await r.delete();
+      return refs.size;
+    },
     async apply(k, c, saved, plan) {
       // écritures par lots de 400 (limite Firestore : 500 opérations par lot)
       const ops = [...plan.del.map(id => ['del', id]), ...plan.write.map(id => ['set', id])];
@@ -33,6 +43,6 @@ export function connect() {
 }
 /* message d'erreur sans chemin de document : un chemin contient la clé du voyage */
 export function fail(e) {
-  console.error(e && e.code === 7 ? 'Accès refusé : pour restaurer, ajouter le rôle « Utilisateur Cloud Datastore » au compte de service.' : 'Erreur Firebase' + (e && e.code !== undefined ? ' (code ' + e.code + ')' : ' : ' + String(e && e.message).replace(/trips\/\S+/g, 'trips/…')));
+  console.error(e && e.code === 7 ? 'Accès refusé : pour restaurer, ajouter le rôle « Utilisateur Cloud Datastore » au compte de service.' : 'Erreur Firebase' + (e && e.code !== undefined ? ' (code ' + e.code + ')' : ' : ' + String(e && e.message).replace(/(trips|pub)\/\S+/g, '$1/…')));
   process.exit(1);
 }
