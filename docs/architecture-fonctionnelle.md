@@ -1,6 +1,6 @@
 # Architecture fonctionnelle
 
-État au 25/12/2026. En service chez l'équipage : v2.6.0. Rien de nouveau n'attend en recette (site d'essai).
+État au 25/12/2026. En service chez l'équipage : v2.6.2.
 
 Ce document dit **qui** fait **quoi**. Les règles détaillées de chaque fonction sont dans [SPECS.md](../SPECS.md).
 
@@ -25,7 +25,7 @@ Sans aucune invitation, le programme, la carte et les fiches restent visibles.
 | Préparer | idées, escales proposées, votes, qui apporte quoi, résas, sac, budget, quiz, notes d'équipage, « ce qu'il te reste à faire » | espace équipage, Infos |
 | Vivre à bord | météo, urgences, sécurité et VHF, abri, position, carnet, annonces, feuille de route | Infos, carte, accueil |
 | Piloter | modifier fiches et journées, retenir une escale, publier une annonce ou le carnet, lien visiteur, fiche du bateau | réservé au skipper |
-| Entretenir | recette, sauvegarde, retours « Un souci ? », journal des versions | hors de l'écran de l'équipage, sauf les deux derniers |
+| Entretenir | recette, sauvegarde, remarques sur l'appli, journal des versions | hors de l'écran de l'équipage, sauf les deux derniers |
 
 ## Les droits
 
@@ -49,7 +49,7 @@ Les règles de la base (le gardien, côté Google, qui accepte ou refuse chaque 
 2. **D'une idée au programme** : un équipier propose un lieu, les autres votent, le skipper le retient sur une journée ; carte et trajets se recalculent.
 3. **Annoncer** : le skipper écrit un message court, chacun le lit sur l'accueil et touche « OK, vu ».
 4. **Carnet** : un équipier propose une photo ou un mot, seul le skipper publie.
-5. **Signaler** : « Un souci ? Une idée ? » envoie un message qui devient un ticket ; les erreurs de l'appli partent aussi.
+5. **Signaler** : « Une remarque sur l'appli ? » (équipier et skipper, pas le visiteur) envoie un message qui devient un ticket ; les erreurs de l'appli partent aussi.
 
 ## Les périodes
 
