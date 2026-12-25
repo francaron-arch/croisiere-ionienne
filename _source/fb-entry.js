@@ -48,7 +48,14 @@ export async function makeFire(cfg,K,emu,name){
     async isDevice(){try{const s=await getDoc(dref("skdev",uid));return s.exists()}catch(_){return false}},
     async regSkipper(){await withTimeout(setDoc(doc(db,"skippers",uid),{k:K}),10000);return true},
     async pubSet(v,data){await withTimeout(setDoc(doc(db,"pub",v),data),15000);return true},
-    async pubDel(v){await withTimeout(deleteDoc(doc(db,"pub",v)),10000);return true},
+    /* Couper la vitrine (#136). Les écritures en attente partent d'abord : une publication restée en
+       file la recréerait ensuite. Puis une transaction : jamais mise en file, donc un échec est un vrai
+       échec ; vitrine déjà absente (autre appareil, réponse perdue) : c'est coupé, pas une erreur. */
+    async pubDel(v){await withTimeout(waitForPendingWrites(db),15000);
+      let absente=false; /* sortie par une erreur : les règles refusent de valider une transaction sur un document absent */
+      try{await withTimeout(runTransaction(db,async t=>{const r=doc(db,"pub",v),s=await t.get(r);absente=!s.exists();if(absente)throw new Error("absente");t.delete(r)}),15000)}
+      catch(e){if(!absente)throw e}
+      return true},
     /* Connexion Google du skipper (v1.15). On RELIE le compte Google au compte anonyme de
        l'appareil (linkWithPopup) : l'uid ne change pas, donc l'appareil garde ses droits
        actuels et peut enregistrer le propriétaire. Si ce compte Google est déjà relié à un

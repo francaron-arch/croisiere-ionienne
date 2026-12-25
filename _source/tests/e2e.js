@@ -1913,6 +1913,10 @@ T('E72', 'Résa, vote et annonce en cours : tous les champs restent quand un aut
   await p.keyboard.type('X'); ok(await val('doc', 'note') === 'PoXrte 3', 'curseur déplacé : ' + await val('doc', 'note'));
   await p.$eval('#crB form[data-f="doc"]', f => f.requestSubmit()); await sleep(600);
   ok(await val('doc', 't') === '' && /Taxi aéroport/.test(await txt(p, '#crB .docs')), 'formulaire pas vidé après l\'envoi');
+  /* résa modifiée puis validée au clavier : l'ancien texte ne revient pas dans « Ajouter » */
+  await p.$eval('#crB [data-a2="docE"][data-id="d9"]', e => e.click()); await sleep(400);
+  await p.focus('#crB form[data-f="doc"] [name="t"]'); await p.keyboard.press('End'); await p.keyboard.type(' bis'); await p.keyboard.press('Enter'); await sleep(600);
+  ok(await val('doc', 't') === '' && /Vol de Léa bis/.test(await txt(p, '#crB .docs')), 'ancien titre revenu : ' + await val('doc', 't'));
   await ctab(p, 'polls'); await p.type('#crB form[data-f="poll"] [name="q"]', 'Dîner ?'); await p.type('#crB form[data-f="poll"] [name="o"]', 'Port');
   await arrive(p, db => { db.polls = { p1: { q: 'Autre vote', opts: ['a', 'b'], votes: {}, by: 'lea', at: 1, closed: false } }; });
   ok(await val('poll', 'q') === 'Dîner ?' && await val('poll', 'o') === 'Port', 'vote perdu');
@@ -1991,6 +1995,9 @@ T('E77', 'Lien touché alors que l\'appli est ouverte : on rejoint l\'équipage 
   ok(/#k=demo$/.test(p.url()), 'adresse restée sur l\'autre voyage : ' + p.url().split('#')[1]);
   reponse = true; await p.evaluate(() => { location.hash = 'k=autre'; }); await sleep(2000);
   ok(await p.evaluate(() => localStorage.getItem('ion27:k')) === 'autre', 'accord : lien ignoré');
+  /* « retour » ensuite : l'ancien voyage ne revient pas */
+  await p.evaluate(() => history.back()); await sleep(1500);
+  ok(await p.evaluate(() => localStorage.getItem('ion27:k')).catch(() => 'autre') === 'autre' && !/k=demo/.test(p.url()), 'retour : ancien voyage rouvert ' + p.url().split('#')[1]);
   return p;
 });
 T('E78', 'Visiteur qui rouvre l\'appli par l\'icône : toujours visiteur ; un équipier, non (#149)', async () => {
@@ -2014,6 +2021,9 @@ T('E79', 'Prénom déjà pris : « C\'est toi ? » avant de reprendre la fiche (
   await p.type('#whoF input', ' B'); await p.click('#whoF .btn'); await sleep(400); ok(msg.length === 1 && await moi() === 'lea-b', 'nouveau prénom refusé : ' + await moi());
   const q = await page(); await open(q, { db: { crew: { lea: { name: 'Léa', uids: ['autre'] } } }, wait: 3000 });
   await q.type('#whoF input', 'Léa'); await q.click('#whoF .btn'); await sleep(400); ok(await q.evaluate(() => localStorage.getItem('ion27:me:demo')) === 'lea', 'accord sans effet');
+  /* fiche au prénom abîmé : retaper son prénom la répare */
+  const r = await page(); await open(r, { db: { crew: { paul: { name: { x: 1 } } } }, wait: 3000 });
+  await r.type('#whoF input', 'Paul'); await r.click('#whoF .btn'); await sleep(400); ok(await r.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).crew.paul.name) === 'Paul', 'fiche pas réparée'); await r.ctx.close();
   await q.ctx.close(); return p;
 });
 T('E80', 'Météo : la mer absente est dite, et redemandée au retour du réseau (#170)', async () => {

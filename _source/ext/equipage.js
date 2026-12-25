@@ -11,8 +11,8 @@ function openWho(){const ms=members();
   '<form class="addf" id="whoF" style="margin-bottom:6px"><input name="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form><button class="btn s sm" id="whoX" style="margin-top:6px">Plus tard</button>';
   $("whoM").classList.add("on")}
 function setMe(id,name){SEC.game=null;SEC.fam=null; /* une partie appartient à une seule personne */ ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
-  const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex?ex.name:name,uids,at:ex&&ex.at||now(),...(ISSK?{sk:true}:{})},true);
-  $("whoM").classList.remove("on");toast(hello(ex?ex.name:name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
+  const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex&&ex.name||name,uids,at:ex&&ex.at||now(),...(ISSK?{sk:true}:{})},true);
+  $("whoM").classList.remove("on");toast(hello(ex&&ex.name||name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
 
 /* ---------- espace équipage ----------
    Quatre onglets (v1.22), chacun avec ses rubriques sur une seconde ligne : les huit onglets
@@ -34,9 +34,11 @@ function renderCrew(){dessinCrew();APRES_CREW.forEach(f=>f())}
 let CTD=null;
 function crbKeep(){const ae=document.activeElement;
   return[...$("crB").querySelectorAll("[name]")].filter(el=>el.type!=="file"&&(el===ae||(el.form&&fieldDirty(el)))).map(el=>{let sel=null;try{sel=[el.selectionStart,el.selectionEnd]}catch(_){}
-    return{f:el.form&&(el.form.dataset.f||el.form.id),n:el.name,v:el.value,c:el.checked,foc:el===ae,sel}})}
+    return{f:el.form&&(el.form.dataset.f||el.form.id),n:el.name,v:el.value,c:el.checked,foc:el===ae,sel,d:!el.form||fieldDirty(el)}})}
 function crbBack(k){const el=[...$("crB").querySelectorAll('[name="'+k.n+'"]')].find(e=>(e.form&&(e.form.dataset.f||e.form.id))===k.f&&(e.type!=="radio"||e.value===k.v));if(!el)return;
-  if(el.type==="checkbox"||el.type==="radio")el.checked=k.c;
+  /* champ actif mais pas touché : on rend le doigt, pas la valeur (sinon l'ancien texte d'une résa modifiée revient) */
+  if(!k.d);
+  else if(el.type==="checkbox"||el.type==="radio")el.checked=k.c;
   else if(el.tagName!=="SELECT"||[...el.options].some(o=>o.value===k.v))el.value=k.v; /* un choix disparu entre-temps ne vide pas la liste */
   if(k.foc){el.focus({preventScroll:true});if(k.sel&&k.sel[0]!=null)try{el.setSelectionRange(k.sel[0],k.sel[1])}catch(_){}}}
 /* après un envoi : vide le formulaire affiché (il a pu être redessiné depuis l'appui sur le bouton) */

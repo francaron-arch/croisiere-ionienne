@@ -42,7 +42,9 @@ async function getMet(o,maxAge){const c=metStored(o);if(metFresh(c,Date.now(),ma
 let metPT=0;
 function metPrefetch(){clearTimeout(metPT);if(VIS||PHASE()!=="trip")return;
   metPT=setTimeout(async()=>{const k=todayDay(),i=DAYS.findIndex(d=>d.id===k);if(i<0||navigator.onLine===false)return;
-    for(const id of Array.from(new Set(DAYS.slice(i).map(d=>d.night).filter(Boolean)))){const o=BY[id];if(o)await getMet(o,3*36e5).catch(()=>{})}},3000)}
+    for(const id of Array.from(new Set(DAYS.slice(i).map(d=>d.night).filter(Boolean)))){const o=BY[id],c=o&&metStored(o);
+      /* la mer manque : la page Météo insiste toutes les 2 min, pas le préchargement (données, batterie) */
+      if(o&&!(c&&Date.now()-c.t<30*60e3))await getMet(o,3*36e5).catch(()=>{})}},3000)}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")metPrefetch()});
 addEventListener("online",metPrefetch);
 function renderMeteo(){const P=$("meteoP");if(!P)return;
@@ -97,14 +99,16 @@ function pubData(){let room=600000;const pimg=i=>{const x=i.img||"";if(!x.starts
 /* empreinte de la clé du voyage : prouve aux règles Firebase que la vitrine appartient à ce voyage, sans révéler la clé */
 async function tripHash(){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(TK));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 /* Publier et couper passent l'un après l'autre (#136) : une publication en route recréait la vitrine
-   juste après sa suppression. PUBCUT : vitrine à ne plus publier, même si la coupure a échoué. */
-let PUBQ=Promise.resolve(),PUBCUT=null;
+   juste après sa suppression. PUBCUT : vitrine à ne plus publier, même si la coupure a échoué ; gardée sur le téléphone, sinon la
+   prochaine ouverture la recréerait. */
+let PUBQ=Promise.resolve(),PUBCUT=LS.get("ion27:pubcut:"+TK);
+function pubCut(vk){PUBCUT=vk;LS.set("ion27:pubcut:"+TK,vk)}
 const pubSerie=f=>(PUBQ=PUBQ.then(f,f));
 const publishPub=force=>pubSerie(()=>pubNow(force));
 async function pubNow(force){const c=pubConf();if(!progReady()||!c||!c.vk||c.off||c.vk===PUBCUT||!ST||!ST.pubSet)return false;
   try{await ST.regSkipper();await ST.pubSet(c.vk,{...pubData(),kh:await tripHash()});return true}catch(e){console.warn("pub",e);if(force)toast("Échec : mets d'abord à jour les règles Firebase");return false}}
 async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté à Firebase");return}
-  if(progLock())return;PUBCUT=null;
+  if(progLock())return;pubCut(null);
   let c=pubConf();const vk=c&&c.vk&&!c.off?c.vk:rid(16);if(!c||c.vk!==vk||c.off)ST.set("conf","pub",{vk,off:false,at:now()});
   DATA.conf=DATA.conf.filter(x=>x.id!=="pub").concat([{id:"pub",vk,off:false}]);
   toast("Publication de la vitrine…");const ok=await publishPub(true);if(!ok)return;
@@ -114,9 +118,9 @@ async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté 
 async function stopVisLink(){const c=pubConf();if(!c||!c.vk)return;
   if(navigator.onLine===false){toast("Pas de réseau : le lien visiteur n'est pas coupé. Réessaie avec du réseau.",6000);return}
   if(!confirm("Couper le lien visiteur ? Ceux qui l'ont ne verront plus tes modifications, seulement le programme d'origine."))return;
-  clearTimeout(pT);PUBCUT=c.vk;toast("Coupure du lien…",20000);
+  clearTimeout(pT);pubCut(c.vk);toast("Coupure du lien…",45000);
   const ok=await pubSerie(async()=>{try{await ST.regSkipper();await ST.pubDel(c.vk);return true}catch(e){console.warn("coupure",e);return false}});
-  if(!ok){toast("Le lien visiteur n'a pas pu être coupé : il marche encore. Réessaie avec du réseau.",8000);return}
+  if(!ok){toast("Coupure pas confirmée : le lien visiteur marche peut-être encore. Réessaie avec du réseau.",8000);return}
   ST.set("conf","pub",{vk:null,off:true,at:now()});DATA.conf=DATA.conf.filter(x=>x.id!=="pub").concat([{id:"pub",vk:null,off:true}]);
   toast("Lien visiteur coupé");renderCrew()}
 async function initVisitor(){document.documentElement.classList.add("isVis");SYNC.mode="visiteur";SYNC.ready=true;

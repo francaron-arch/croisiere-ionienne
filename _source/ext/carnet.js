@@ -24,7 +24,8 @@ function shelterBlock(o){const x=ABRIS[o.id];if(!DAYNUM[o.day])return"";
    prévision de moins de 24 h couvrant toute la nuit (choix de François, #138). */
 function shelterCheck(o,nuit){const date=nightDate(nuit),D=DAY[nuit].D.toLowerCase(),away=(Date.parse(date+"T18:00:00")-Date.now())/864e5;
   const out=t=>{const r=$("shelR");if(r&&S.sheetId===o.id)r.innerHTML=t};
-  if(away>7||away< -1){out('<span class="hint2">La prévision pour la nuit du '+esc(D)+' arrive une semaine avant.</span>');return}
+  if(away< -1){out('<span class="hint2">La nuit du '+esc(D)+' est passée.</span>');return}
+  if(away>7){out('<span class="hint2">La prévision pour la nuit du '+esc(D)+' arrive une semaine avant.</span>');return}
   const ici=new Date().toLocaleString("sv-SE",{timeZone:"Europe/Athens"}).slice(0,13).replace(" ","T");
   const show=res=>{const n=nightRisk(res.a.hourly,date,[ABRIS[o.id].de,ABRIS[o.id].a],ici),age=metAge(res.t,Date.now()),quand='<span class="hint2">Nuit du '+esc(D)+'. Prévision '+esc(age.text)+'.</span>';
     if(n.passed){out('<span class="hint2">Cette nuit est passée.</span>');return}

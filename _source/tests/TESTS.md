@@ -108,7 +108,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F2 | Escale retenue : programme écrit, visible ailleurs | auto (émulateur) |
 | F3 | Vote d'un équipier : compté dans la base et chez les autres | auto (émulateur) |
 | F4 | Carnet : proposition publiée par transaction, lue par l'équipage | auto (émulateur) |
-| F6 | Lien visiteur : sans prénom, coupé pour de bon même avec une publication en route, échec dit sans réseau (#136, #157) | auto (émulateur) |
+| F6 | Lien visiteur : sans prénom, coupé pour de bon même avec une publication en route, échec dit sans réseau, vitrine déjà absente acceptée, pas recréée à la réouverture (#136, #157) | auto (émulateur) |
 | F5 | Aucune différence de texte ni d'image entre deux copies de l'appli | à la demande |
 
 ## Contrôles bloquants

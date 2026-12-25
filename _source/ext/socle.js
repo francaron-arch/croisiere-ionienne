@@ -82,7 +82,8 @@ if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get(
    recharger. On recharge nous-mêmes, après accord si une saisie est en cours (refus : on revient). */
 const linkElsewhere=()=>otherLink(location.hash,{k:TK,s:SKC,v:VK});
 const typing=()=>(S.editing&&SALE)||!!S.placing||cnDirty()||["crewP","infoP","retM"].some(id=>$(id)&&dirtyForms($(id)).length);
-addEventListener("hashchange",()=>{if(!linkElsewhere())return;
+const HASH0=location.hash;
+addEventListener("hashchange",()=>{if(!linkElsewhere()||history.state)return; /* avec un état : « retour », voir fermer.js */
   if(typing()&&!confirm("Ouvrir ce lien ? Ta saisie en cours sera perdue.")){history.back();return}
   location.reload()});
 let WFAILS=0;

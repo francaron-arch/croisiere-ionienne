@@ -142,6 +142,17 @@ const TESTS = [
     await q.reload({ waitUntil: 'load' });
     await until(async () => /plus actif/.test(await txt(q, '#toast')), 'lien coupé annoncé'); await sleep(500);
     ok(!/Kioni modifié/.test(await txt(q, '#cards')) && !(await q.evaluate(() => Object.keys(localStorage).some(x => x.startsWith('ion27:pub:')))), 'copie gardée après la coupure');
+    /* nouvelle vitrine, réseau perdu sans que le téléphone le sache : échec dit, rien ne la recrée ; puis
+       déjà supprimée ailleurs : c'est coupé, pas une erreur sans fin */
+    await click(p, '#crB [data-a2="vis"]');
+    const vk2 = await until(async () => { const c = await read(k, 'conf/pub'); return c && c.vk; }, 'nouvelle clé'), pub2 = async () => (await db.doc('pub/' + vk2).get()).exists;
+    await until(pub2, 'nouvelle vitrine', 25000);
+    await p.setOfflineMode(true); await p.evaluate(() => Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })); await click(p, '#crB [data-a2="visOff"]');
+    await until(async () => /pas confirmée/.test(await txt(p, '#toast')), 'coupure ratée annoncée', 45000); ok(await pub2(), 'coupée sans réseau'); await p.setOfflineMode(false); await db.doc('pub/' + vk2).delete();
+    await p.reload({ waitUntil: 'load' }); await sleep(3000);
+    await db.doc('trips/' + k + '/prog/foki').set({ name: 'Foki encore' }); await sleep(7000); ok(!(await pub2()), 'vitrine recréée à la réouverture');
+    await enter(p); await click(p, '#crewB'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a2="visOff"]');
+    await until(async () => /Lien visiteur coupé/.test(await txt(p, '#toast')), 'vitrine déjà absente : coupure refusée');
     return [p, q];
   }],
 ];

@@ -87,7 +87,7 @@ function onSheetEdit(e){const t=e.target.closest("[data-edit],[data-a],[data-eda
   if(t.dataset.edit){openEditor(t.dataset.edit);return true}
   if(t.dataset.eday){openDayEditor(t.dataset.eday);return true}
   const a=t.dataset.a;
-  if(EDR&&$("edF")){if(a==="cancel"){if(!quitSheet())return true;if(EDR.afterDay){backToDay(EDR.afterDay);return true}const id=EDR.id;S.editing=false;EDR=null;if(BY[id])openSheet(id);else closeSheet();return true}
+  if(EDR&&$("edF")){if(a==="cancel"){if(!(EDR.afterDay&&SALE==="jour")&&!quitSheet())return true;if(EDR.afterDay){backToDay(EDR.afterDay);return true}const id=EDR.id;S.editing=false;EDR=null;if(BY[id])openSheet(id);else closeSheet();return true}
     if(a==="del"){delEditor();return true}
     if(a==="move"){const d=readEditor();d.id=EDR.id;const{isNew,afterDay,fromIdea}=EDR,rouvre=()=>{openEditor(isNew?null:d.id,d);Object.assign(EDR,{isNew,afterDay,fromIdea})}; /* d'où l'on vient : gardé en déplaçant */startPlacing("Touche la carte au nouvel endroit",(la,lo)=>{d.la=la;d.lo=lo;SALE=true;rouvre()},rouvre);return true}}
   if(DED&&$("dayF")){syncDayInputs();const i=+t.dataset.i;
@@ -95,7 +95,7 @@ function onSheetEdit(e){const t=e.target.closest("[data-edit],[data-a],[data-eda
     else if(a==="up"&&i>0)[DED.seq[i-1],DED.seq[i]]=[DED.seq[i],DED.seq[i-1]];else if(a==="dn"&&i<DED.seq.length-1)[DED.seq[i+1],DED.seq[i]]=[DED.seq[i],DED.seq[i+1]];
     else if(a==="rm")DED.seq.splice(i,1);
     else if(a==="seqAdd"){const v=$("addSel").value;if(v)DED.seq.push(v)}
-    else if(a==="newSpot"){const dd=DED;startPlacing("Touche la carte à l'endroit du nouveau spot",(la,lo)=>{const o={type:"nuit",name:"",short:"",la,lo,day:dd.id,when:""};EDR=null;openEditor(null,o);EDR.isNew=true;EDR.afterDay=dd});return true}
+    else if(a==="newSpot"){const dd=DED;startPlacing("Touche la carte à l'endroit du nouveau spot",(la,lo)=>{const o={type:"nuit",name:"",short:"",la,lo,day:dd.id,when:""};EDR=null;openEditor(null,o);EDR.isNew=true;EDR.afterDay=dd;SALE="jour"}); /* « jour » : seule la journée a changé, Annuler y ramène sans question */return true}
     else if(a==="dcancel"){if(!quitSheet())return true;DED=null;S.editing=false;closeSheet();return true}
     else if(a==="dreset"){if(confirm("Effacer tes modifications de cette journée ? Les escales retenues ce jour-là redeviennent des propositions.")){resetDay(DED.id);DED=null;S.editing=false;closeSheet()}return true}
     else return false;
