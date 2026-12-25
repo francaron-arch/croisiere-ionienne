@@ -37,7 +37,7 @@ const txt = (p, s) => p.$eval(s, e => e.textContent).catch(() => '');
    à l'arrivée des données, remplaçait parfois le bouton entre les deux. Le toucher partait alors dans le vide (#154). */
 const click = (p, s) => until(() => p.evaluate(s => { const e = document.querySelector(s); if (!e) return false; e.click(); return true; }, s), s);
 /* un « téléphone » : contexte neuf, donc sa propre session anonyme et aucun cache */
-async function phone(k, { sk = false, me = null, vieuxFb = false } = {}) {
+async function phone(k, { sk = false, me = null, vieuxFb = false, meteo = null, rec = false } = {}) {
   const ctx = await browser.createBrowserContext();
   const p = await ctx.newPage(); p.errs = []; p.ctx = ctx; p.logs = []; ouverts.push(p);
   p.on('console', m => p.logs.push(m.text().slice(0, 160)));
@@ -50,15 +50,20 @@ async function phone(k, { sk = false, me = null, vieuxFb = false } = {}) {
     const u = r.url();
     /* fb.js resté de la version d'avant : il ne connaît pas « plus » */
     if (vieuxFb && u.startsWith(BASE + '/fb.js')) return r.respond({ status: 200, contentType: 'text/javascript', body: fs.readFileSync('fb.js', 'utf8').replace(/\bplus\(/, 'plusAbsent(') });
+    /* journée passée demandée à Open-Meteo (carnet, #35) : réponse simulée */
+    if (meteo && /open-meteo\.com\/v1\/(forecast|archive)\?.*start_date=/.test(u)) { const d = /start_date=([0-9-]+)/.exec(u)[1], h = Array.from({ length: 24 }, (_, i) => d + 'T' + String(i).padStart(2, '0') + ':00');
+      return r.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ hourly: { time: h, temperature_2m: h.map(() => 28), weather_code: h.map(() => 1), wind_speed_10m: h.map(() => meteo), wind_direction_10m: h.map(() => 315) } }) }); }
     if (u.startsWith(BASE + '/config.js')) return r.respond({ status: 200, contentType: 'text/javascript', body: CONFIG });
     if (u.startsWith(BASE) || u.startsWith('data:') || u.startsWith('http://127.0.0.1:' + EMU.fs) || u.startsWith('http://127.0.0.1:' + EMU.auth)) return r.continue();
     r.abort();
   });
-  await p.evaluateOnNewDocument((emu, k, me) => { window.FIREBASE_EMU = emu; if (me) localStorage.setItem('ion27:me:' + k, me); }, EMU, k, me);
+  /* après la croisière, pour que ses journées soient finies */
+  if (meteo) await p.evaluateOnNewDocument(() => { const R = Date, d = new R('2027-09-01T10:00:00+03:00').getTime() - R.now(); window.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + d); } static now() { return R.now() + d; } }; });
+  await p.evaluateOnNewDocument((emu, k, me, rec) => { window.FIREBASE_EMU = emu; if (rec) window.RECETTE = true; if (me) localStorage.setItem('ion27:me:' + k, me); }, EMU, k, me, rec);
   await p.goto(BASE + '/index.html#k=' + k + (sk ? '&s=codeskipper123' : ''), { waitUntil: 'load' });
   /* « isSk » est posé dès la lecture du lien : on attend que l'appareil soit rattaché dans la base */
   if (sk) {
-    await until(async () => (await db.collection('trips/' + k + '/skdev').get()).size > 0, 'appareil skipper rattaché');
+    await until(async () => (await db.collection('trips/' + (rec ? 'rec_' : '') + k + '/skdev').get()).size > 0, 'appareil skipper rattaché');
     /* l'écran ne passe en mode skipper qu'au retour de cet envoi */
     await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper');
   }
@@ -157,6 +162,48 @@ const TESTS = [
     await until(async () => /Lien visiteur coupé/.test(await txt(p, '#toast')), 'vitrine déjà absente : coupure refusée');
     return [p, q];
   }],
+  ['F8', '« Voir comme mes proches » : lien créé sans envoi, vue à jour, « Revenir » et « retour » ramènent en skipper (#31)', async k => {
+    const p = await phone(k, { sk: true, me: 'fran' });
+    await db.doc('trips/' + k + '/prog/kioni').set({ name: 'Kioni modifié' });
+    const onglet = async () => { await click(p, '#crewB'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); };
+    const apercu = async () => { await click(p, '#crB [data-a2="ap"]'); await until(() => p.$('#apB'), 'aperçu ouvert', 40000); };
+    const skipper = () => until(() => p.evaluate(() => !document.getElementById('apB') && document.documentElement.classList.contains('isSk') && !!document.querySelector('#crewP.on [data-a2="ap"]')), 'retour en skipper, sur Équipage', 30000);
+    const vue = t => until(async () => new RegExp(t).test(await txt(p, '#cards')), t + ' dans l’aperçu', 30000);
+    await enter(p); await onglet();
+    /* un texte commencé pendant la préparation : pas de rechargement, rien de perdu */
+    await until(() => p.$('#crB form[data-f="news"] textarea'), 'annonce');
+    await until(() => p.evaluate(() => { const b = document.querySelector('#crB [data-a2="ap"]'); if (!b) return false; b.click(); document.querySelector('#crB form[data-f="news"] textarea').value = 'en cours'; return true; }), 'bouton');
+    await until(async () => /Aperçu annulé/.test(await txt(p, '#toast')), 'annulation dite', 40000);
+    ok(await p.$eval('#crB form[data-f="news"] textarea', e => e.value === 'en cours') && !(await p.$('#apB')), 'saisie perdue');
+    await p.$eval('#crB form[data-f="news"] textarea', e => { e.value = ''; });
+    await apercu(); await vue('Kioni modifié');
+    const conf = await read(k, 'conf/pub'); ok(conf && conf.vk && !conf.off, 'lien pas créé');
+    ok(await p.evaluate(() => !localStorage.getItem('ion27:v') && !Object.keys(localStorage).some(x => x.startsWith('ion27:pub:')) && !document.querySelector('#whoM.on')), 'l’aperçu a gardé ou demandé quelque chose');
+    await click(p, '#apB'); await skipper();
+    /* une modification, puis « Voir » aussitôt : elle y est, avec le même lien */
+    await db.doc('trips/' + k + '/prog/kioni').set({ name: 'Kioni encore changé' });
+    await until(async () => /Kioni encore changé/.test(await txt(p, '#cards')), 'modification reçue');
+    await apercu(); await vue('Kioni encore changé'); ok((await read(k, 'conf/pub')).vk === conf.vk, 'lien remplacé');
+    /* « retour » d'Android : la fiche se ferme d'abord, puis on revient en skipper, sans quitter l'appli */
+    await enter(p); await until(() => p.$('#cards .card'), 'cartes'); if (!(await p.$('#cards .card:not(.ovc)'))) await click(p, '#dayBar .dseg'); await sleep(600); await p.click('#cards .card:not(.ovc)'); await until(() => p.$('#sheet.on'), 'fiche'); await sleep(600);
+    await p.evaluate(() => history.back()); await until(() => p.evaluate(() => !document.querySelector('#sheet.on') && !!document.getElementById('apB')), 'fiche fermée, encore en aperçu');
+    await p.reload({ waitUntil: 'load' }); await until(() => p.$('#apB'), 'aperçu après rechargement');
+    await p.evaluate(() => history.back()); await skipper();
+    await p.evaluate(() => history.back()); await sleep(1500); ok(!(await p.$('#apB')), '« retour » ramène dans l’aperçu');
+    return [p];
+  }],
+  ['F10', 'Recette : sa vue des proches part au toucher seulement, avec sa propre empreinte (#31)', async k => {
+    const p = await phone(k, { sk: true, rec: true }), base = 'rec_' + k;
+    await db.doc('trips/' + base + '/prog/kioni').set({ name: 'Kioni recette' });
+    await click(p, '#goCrew'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]');
+    await until(() => p.evaluate(() => { const x = document.querySelector('#whoM.on'); if (x) x.classList.remove('on'); return true; }), 'prénom');
+    ok(!(await db.doc('trips/' + base + '/conf/pub').get()).exists, 'publié sans toucher');
+    await click(p, '#crB [data-a2="ap"]'); await until(() => p.$('#apB'), 'aperçu ouvert', 40000);
+    const vk = (await db.doc('trips/' + base + '/conf/pub').get()).data().vk, v = (await db.doc('pub/' + vk).get()).data();
+    ok(v.kh === require('crypto').createHash('sha256').update(base).digest('hex') && v.prog.kioni, 'vitrine de recette mal publiée');
+    ok(!(await read(k, 'conf/pub')), 'la recette a touché au voyage de la vraie appli');
+    return [p];
+  }],
   ['F7', 'Lien visiteur coupé : le téléphone d’un autre skipper, revenu en ligne, ne le rouvre pas (#136)', async k => {
     const p = await phone(k, { sk: true, me: 'fran' }), b = await phone(k, { sk: true, me: 'fran' });
     for (const x of [p, b]) { await enter(x); await click(x, '#crewB'); await click(x, '#crT [data-cg="groupe"]'); await click(x, '#crT [data-ct="crew"]'); }
@@ -170,6 +217,19 @@ const TESTS = [
     await b.setOfflineMode(false); await sleep(14000);
     ok(!(await pub()), 'lien rouvert par le second téléphone'); ok((await read(k, 'conf/pub')).off === true, 'coupure oubliée');
     return [p, b];
+  }],
+  ['F11', 'Météo du carnet : créée par le skipper avec les vraies règles, lue par l’équipage, correction jamais recouverte (#35)', async k => {
+    await db.doc('trips/' + k + '/carnet/c9').set({ day: 'dim', text: 'Premier bain', img: '', by: 'fran', at: 1 });
+    const p = await phone(k, { sk: true, me: 'fran', meteo: 14 }); await carnet(p);
+    const x = await until(() => read(k, 'carnet/meteo-dim'), 'météo écrite dans la base', 45000);
+    ok(x.auto === true && x.wx.kn === 14 && x.spot, 'météo : ' + JSON.stringify(x));
+    const q = await phone(k, { me: 'paul' }); await carnet(q);
+    await until(async () => /14 nds/.test(await txt(q, '#cnB')), 'météo sur le second téléphone');
+    await db.doc('trips/' + k + '/carnet/meteo-dim').set({ ...x, wx: { ...x.wx, kn: 22 }, auto: false });
+    const r = await phone(k, { sk: true, me: 'fran', meteo: 14 }); await carnet(r);
+    await until(async () => /22 nds/.test(await txt(r, '#cnB')), 'correction relue');
+    ok((await read(k, 'carnet/meteo-dim')).wx.kn === 22, 'correction recouverte');
+    return [p, q, r];
   }],
   ['F9', 'Mesure d’usage : deux téléphones s’additionnent, hors ligne compris, sans lecture possible (#179)', async k => {
     await db.doc('trips/' + k + '/meta/owner').set({ uid: 'proprietaire' });

@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,volNote,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,genresIdee,genreEnregistre,genreCoche,lignesFeuille,pasRelie})', box);
+  ';Object.assign(globalThis,{cleanNotes,volNote,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lignesFeuille,pasRelie})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -340,11 +340,14 @@ test('U37 contenu sécurité : identifiants uniques, ni HTML ni tableaux imbriqu
 test('U39 données d\'essai : identifiants « demo- », acceptées par les filtres, aucune escale perdue', () => {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'demo.js'), 'utf8') + ';globalThis.demoData=demoData', box);
   const img = 'data:image/jpeg;base64,AAAA', d = plain(C.demoData(1e12, [img], ['q1', 'q2']));
-  for (const c in d) for (const id in d[c]) assert.ok(id.startsWith('demo-') && C.okId(id), c + '/' + id);
+  /* la météo d'essai (#35) a un identifiant imposé par son jour : elle est marquée « demo » à la place */
+  for (const c in d) for (const [id, v] of Object.entries(d[c])) assert.ok((id.startsWith('demo-') || (c === 'carnet' && id.startsWith('meteo-') && v.demo === true)) && C.okId(id), c + '/' + id);
   const list = c => Object.entries(d[c]).map(([id, v]) => ({ id, ...v }));
   const ideas = C.cleanIdeas(list('ideas'));
   assert.equal(ideas.filter(i => i.stop && i.day && i.img === img).length, 3);
-  assert.equal(C.cleanCarnet(list('carnet')).length, list('carnet').length);
+  const meteo = list('carnet').filter(x => x.wx);
+  assert.equal(C.cleanCarnet(list('carnet')).length, list('carnet').length - meteo.length);
+  assert.equal(Object.keys(C.cleanWx(meteo)).length, meteo.length); assert.ok(meteo.length >= 3);
   assert.equal(C.cleanCarnet(list('carnetp')).length, list('carnetp').length);
   assert.equal(C.cleanEnvies(list('envies')).length, 8);
   assert.deepEqual(plain(C.cleanQuiz(list('quiz'), ['q1', 'q2'])), list('quiz')); assert.equal(list('quiz').length, 6);
@@ -643,6 +646,11 @@ test('U104 lien touché appli ouverte, et visiteur qui revient par l\'icône (#1
   assert.equal(C.visKey(null, null, null, 'vit'), 'vit'); assert.equal(C.visKey(null, null, 'abc', 'vit'), null);
   assert.equal(C.visKey(null, 'neuf', 'abc', 'vit'), 'neuf'); assert.equal(C.visKey('abc', 'neuf', null, 'vit'), null);
 });
+test('U231 aperçu « comme mes proches » : seulement sur un téléphone qui a son invitation (#31)', () => {
+  assert.equal(C.apercuDe('1', 'vit', 'abc'), true);
+  assert.equal(C.apercuDe('1', 'vit', null), false); /* lien transmis à un proche : vue visiteur ordinaire */
+  assert.equal(C.apercuDe(null, 'vit', 'abc'), false); assert.equal(C.apercuDe('1', null, 'abc'), false); assert.equal(C.apercuDe('0', 'vit', 'abc'), false);
+});
 test('U105 compte à rebours : en jours calendaires, juste le matin du départ (#124)', () => {
   const dep = new Date(2027, 7, 21, 14, 15).getTime(), a = (j, h) => C.compteARebours(dep, new Date(2027, 7, j, h).getTime());
   assert.equal(a(20, 10), 'J − 1');
@@ -795,4 +803,58 @@ test('U142 pas relié à l’équipage : sans voyage, ou sur le voyage d’essai
   assert.ok(!C.pasRelie({ tk: 'essai-abc', recette: true, sk: true }));
   assert.ok(!C.pasRelie({ tk: 'essai-abc' }));
   assert.ok(!C.pasRelie({ tk: 'abc123', recette: true }));
+});
+
+/* une empreinte fausse ferait refuser la mise à jour à tous les téléphones : comparée aux vrais fichiers, appli et recette */
+test('U161 copie hors ligne : la liste de sw.js donne l’empreinte exacte de chaque fichier publié (#161)', () => {
+  const os = require('os'), cp = require('child_process'), { createHash } = require('crypto');
+  const racine = path.join(__dirname, '..', '..'), rec = fs.mkdtempSync(path.join(os.tmpdir(), 'ion27u161-'));
+  const verifie = (dir, prefixe) => { const sw = fs.readFileSync(path.join(dir, 'sw.js'), 'utf8'), l = JSON.parse(sw.match(/FILES=(\{[^}]*\})/)[1]);
+    assert.ok(sw.includes('P="' + prefixe + '"') && !/__[A-Z]+__/.test(sw));
+    for (const f in l) assert.equal(l[f], createHash('sha256').update(fs.readFileSync(path.join(dir, f))).digest('hex').slice(0, 16), f);
+    for (const f of fs.readdirSync(path.join(dir, 'photos'))) if (/\.jpg$/.test(f)) assert.ok(l['photos/' + f], f + ' absent de la liste');
+    for (const f of ['index.html', 'fb.js', 'config.js', 'manifest.webmanifest', 'vendor/libheif-bundle.js']) assert.ok(l[f], f);
+    return l; };
+  try { const a = verifie(racine, 'ion27-');
+    cp.execFileSync('python3', [path.join(racine, '_source/scripts/build_repo.py'), '--recette=' + rec], { stdio: 'ignore' });
+    const b = verifie(rec, 'ion27rec-');
+    assert.notEqual(a['icons/icon-192.png'], b['icons/icon-192.png']); assert.notEqual(a['manifest.webmanifest'], b['manifest.webmanifest']);
+  } finally { fs.rmSync(rec, { recursive: true, force: true }); }
+});
+
+/* ---------- météo du carnet (#35) ---------- */
+test('U190 météo reçue : identifiant du jour, chiffres bornés, sinon rien ; les souvenirs l\'ignorent', () => {
+  const bon = { id: 'meteo-dim', day: 'dim', wx: { kn: 12.4, dir: 315, code: 2, t: 28.6 }, spot: 'kioni', auto: true };
+  assert.deepEqual(plain(C.cleanWx([bon])), { dim: { day: 'dim', kn: 12, dir: 315, code: 2, t: 29, spot: 'kioni', auto: true, demo: false } });
+  const faux = [{ ...bon, id: 'x' }, { ...bon, id: 'meteo-lun' }, { ...bon, wx: null }, { ...bon, wx: { ...bon.wx, kn: '12' } }, { ...bon, wx: { ...bon.wx, dir: 999 } }, { ...bon, wx: { ...bon.wx, code: -1 } }, { ...bon, wx: { ...bon.wx, t: NaN } }];
+  for (const d of faux) assert.deepEqual(plain(C.cleanWx([d])), {});
+  assert.equal(C.cleanWx([{ ...bon, spot: '<b>', wx: { ...bon.wx, dir: null } }]).dim.spot, '');
+  assert.equal(C.cleanCarnet([bon]).length, 0);
+});
+test('U191 météo calculée de 9 h à 19 h : moyenne, direction des vecteurs, temps le plus marqué ; une heure vide : rien', () => {
+  const heures = Array.from({ length: 24 }, (_, i) => '2027-08-22T' + String(i).padStart(2, '0') + ':00');
+  const h = { time: heures, wind_speed_10m: heures.map((_, i) => (i < 9 || i > 19 ? 40 : 12)), wind_direction_10m: heures.map((_, i) => (i % 2 ? 350 : 10)), weather_code: heures.map((_, i) => (i === 14 ? 3 : i === 22 ? 95 : 1)), temperature_2m: heures.map((_, i) => 20 + (i === 15 ? 9.4 : 0)) };
+  const s = plain(C.wxSummary(h, '2027-08-22'));
+  assert.equal(s.kn, 12); assert.equal(s.code, 3); assert.equal(s.t, 29); assert.ok(s.dir < 5 || s.dir > 355, 'direction ' + s.dir);
+  for (const champ of ['wind_speed_10m', 'wind_direction_10m', 'weather_code', 'temperature_2m']) {
+    const troue = { ...h, [champ]: h[champ].map((v, i) => (i === 19 ? null : v)) };
+    assert.equal(C.wxSummary(troue, '2027-08-22'), null, champ);
+  }
+  assert.equal(C.wxSummary(h, '2027-08-23'), null); assert.equal(C.wxSummary(null, '2027-08-22'), null);
+  /* vents opposés à parts égales (dix heures de 9 h à 18 h, puis un calme) : aucune direction ne se dégage */
+  const opp = { ...h, wind_speed_10m: heures.map((_, i) => (i === 19 ? 0 : 12)), wind_direction_10m: heures.map((_, i) => (i % 2 ? 180 : 0)) };
+  assert.equal(C.wxSummary(opp, '2027-08-22').dir, null);
+});
+test('U192 météo : archive au-delà de 90 jours seulement ; le ciel en un mot', () => {
+  const t = Date.parse('2027-08-22T12:00:00Z');
+  assert.equal(C.wxArchive('2027-08-22', t + 89 * 864e5), false);
+  assert.equal(C.wxArchive('2027-08-22', t + 91 * 864e5), true);
+  assert.deepEqual([0, 2, 3, 45, 61, 80, 95].map(c => C.wxCiel(c)), ['soleil', 'éclaircies', 'nuageux', 'brume', 'pluie', 'averses', 'orage']);
+});
+test('U193 météo : date du jour, mouillage de la nuit (samedi du retour : celui du vendredi), finie à 20 h', () => {
+  const v = { annee: 2027, mois: 7, jours: { 22: 'dim', 28: 's28' } };
+  assert.equal(C.wxDate('dim', v), '2027-08-22'); assert.equal(C.wxDate('s28', v), '2027-08-28');
+  const days = { dim: { night: 'kioni' }, ven: { night: 'sivota' }, s28: { night: null } };
+  assert.equal(C.wxNuit(days, 'dim'), 'kioni'); assert.equal(C.wxNuit(days, 's28'), 'sivota'); assert.equal(C.wxNuit(days, 'lun'), '');
+  assert.equal(C.wxFinie('2027-08-22', '2027-08-22T19'), false); assert.equal(C.wxFinie('2027-08-22', '2027-08-22T20'), true); assert.equal(C.wxFinie('2027-08-22', '2027-08-23T00'), true);
 });

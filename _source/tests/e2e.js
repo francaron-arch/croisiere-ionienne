@@ -25,7 +25,11 @@ const DESK = { width: 1280, height: 800 };
 
 /* ---------- réponses simulées des services externes ---------- */
 const H = []; { const t0 = new Date(); t0.setMinutes(0, 0, 0); for (let i = 0; i < 168; i++) { const d = new Date(t0.getTime() + i * 36e5); H.push(d.toISOString().slice(0, 13) + ':00'); } }
+/* météo d'une journée demandée par ses dates (carnet, #35) ; test:wx la troue ou la coupe par le contenu */
+const WXJ = { kn: 14, troue: false, vu: [] };
 const MOCK = [
+  [/open-meteo\.com\/v1\/(forecast|archive)\?.*start_date=/, u => { const d = /start_date=([0-9-]+)/.exec(u)[1], h = Array.from({ length: 24 }, (_, i) => d + 'T' + String(i).padStart(2, '0') + ':00'); WXJ.vu.push(u);
+    return { hourly: { time: h, temperature_2m: h.map(() => 28), weather_code: h.map(() => 1), wind_speed_10m: h.map((_, i) => (WXJ.troue && i === 12 ? null : WXJ.kn)), wind_direction_10m: h.map(() => 315) } }; }],
   [/marine-api\.open-meteo\.com/, () => ({ hourly: { time: H, wave_height: H.map((_, i) => (i % 15) / 10), wave_direction: H.map(() => 300), wave_period: H.map(() => 4), sea_surface_temperature: H.map(() => 25.4) } })],
   [/api\.open-meteo\.com/, () => ({ hourly: { time: H, temperature_2m: H.map((_, i) => 24 + i % 6), weather_code: H.map((_, i) => i % 5), precipitation_probability: H.map((_, i) => i % 50), wind_speed_10m: H.map((_, i) => 4 + (i * 7) % 28), wind_direction_10m: H.map((_, i) => (i * 30) % 360), wind_gusts_10m: H.map((_, i) => 8 + (i * 7) % 34) } })],
   [/photon\.komoot\.io/, () => ({ features: [{ geometry: { coordinates: [20.695, 38.448] }, properties: { name: 'Ταβέρνα Καλλιόπη', osm_key: 'amenity', osm_value: 'restaurant', city: 'Kioni' } }, { geometry: { coordinates: [20.79, 38.67] }, properties: { name: 'Abelike beach', osm_key: 'natural', osm_value: 'beach', city: 'Meganisi' } }] })],
@@ -581,8 +585,14 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     await p.$eval('#itabs [data-t="carnet"]', e => e.click()); await sleep(400);
     ok(!/planté/.test(await txt(p, '#cnB')) && /Essai :/.test(await txt(p, '#cnB')), 'carnet avec les données d\'essai');
     await p.screenshot({ path: SHOTS + '/R1-essai.png' });
+    /* météo d'essai (#35) : celle corrigée à la main n'est plus d'essai, « Retirer » la garde */
+    ok(d.carnet['meteo-sam'] && d.carnet['meteo-dim'] && d.carnet['meteo-dim'].demo, 'météo d\'essai absente');
+    await p.evaluate(() => { const k = 'ion27db:essai2', x = JSON.parse(localStorage.getItem(k)); x.carnet['meteo-dim'] = { day: 'dim', wx: { kn: 3, dir: null, code: 0, t: 26 }, spot: '', auto: false }; localStorage.setItem(k, JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: 'rec:' + k })); });
+    await p.reload({ waitUntil: 'load' }); await sleep(2500); await closeWho(); await crew(p, 'crew'); await closeWho(); await ctab(p, 'crew');
     await p.$eval('#demoB [data-demo="clear"]', e => e.click()); await sleep(1200);
     d = await db();
+    ok(!d.carnet['meteo-sam'] && d.carnet['meteo-dim'] && d.carnet['meteo-dim'].wx.kn === 3, 'retrait de la météo d\'essai : ' + Object.keys(d.carnet).join());
+    delete d.carnet['meteo-dim']; if (!Object.keys(d.carnet).length) delete d.carnet;
     ok(!(d.boat || {}).fiche, 'la fiche du bateau fictive est restée');
     ok(!demoIds(d).length, 'restes : ' + demoIds(d).join(', '));
     ok(mine(d) === before, 'une saisie à la main a disparu : ' + mine(d) + ' au lieu de ' + before);
@@ -669,6 +679,124 @@ T('X8', '« Forcer la mise à jour » avec l\'appli ouverte deux fois : la copie
   return p;
 });
 
+/* Mise à jour légère (#161) : un site d'essai dont on change les fichiers, qui note chaque demande reçue.
+   `panne(f, url)` rend un contenu à servir à la place, ou "coupe" pour fermer la connexion sans répondre, ou 404. */
+async function siteMaj() {
+  const http = require('http'), path = require('path'), os = require('os'), { createHash } = require('crypto');
+  const root = path.join(__dirname, '..', '..'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ion27maj-'));
+  for (const f of ['index.html', 'sw.js', 'fb.js', 'config.js', 'manifest.webmanifest', 'icons', 'photos', 'vendor']) fs.cpSync(path.join(root, f), path.join(dir, f), { recursive: true });
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg' };
+  const s = { dir, recu: [], panne: null, coupe: false };
+  const srv = http.createServer((q, r) => { const f = decodeURIComponent(q.url.split('?')[0]).slice(1) || 'index.html';
+    /* l'installation contourne le cache du navigateur (cache:"reload"), l'ouverture de la page seulement le revalide */
+    s.recu.push({ f, url: q.url, install: q.headers.pragma === 'no-cache' });
+    const mal = s.coupe ? 'coupe' : s.panne && s.panne(f, q.url); if (mal === 'coupe') return q.socket.destroy(); if (mal === 404) { r.statusCode = 404; return r.end(); }
+    const abs = path.resolve(dir, f); if (!abs.startsWith(dir + path.sep) || !fs.existsSync(abs)) { r.statusCode = 404; return r.end(); }
+    r.setHeader('Content-Type', types[path.extname(f)] || 'application/octet-stream'); r.end(mal || fs.readFileSync(abs)); });
+  await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
+  s.base = 'http://localhost:' + srv.address().port;
+  const sw = () => fs.readFileSync(path.join(dir, 'sw.js'), 'utf8'), LISTE = /FILES=(\{[^}]*\})/;
+  s.liste = () => JSON.parse(sw().match(LISTE)[1]);
+  /* publie une version : fichiers changés ou retirés (null), empreintes et nom du cache refaits comme par build_repo.py */
+  s.publie = (changes, v) => { const l = s.liste();
+    for (const f in changes) { if (changes[f] === null) { delete l[f]; fs.rmSync(path.join(dir, f)); continue; }
+      fs.writeFileSync(path.join(dir, f), changes[f]); l[f] = createHash('sha256').update(changes[f]).digest('hex').slice(0, 16); }
+    fs.writeFileSync(path.join(dir, 'sw.js'), sw().replace(LISTE, () => 'FILES=' + JSON.stringify(l)).replace(/V=P\+"[^"]*"/, 'V=P+"' + v + '"')); s.recu = []; };
+  s.lit = f => fs.readFileSync(path.join(dir, f));
+  s.fin = () => { srv.closeAllConnections(); srv.close(); fs.rmSync(dir, { recursive: true, force: true }); };
+  /* page ouverte, première copie complète */
+  s.ouvre = async () => { const p = await page(); p.removeAllListeners('request'); p.on('request', r => r.url().startsWith(s.base) ? r.continue() : r.abort());
+    await p.goto(s.base + '/index.html?local#k=demo', { waitUntil: 'load' }); await p.evaluate(() => navigator.serviceWorker.ready); await sleep(1500);
+    await p.reload({ waitUntil: 'load' }); await sleep(1500); return p; };
+  /* la page se recharge seule quand la nouvelle version prend la main : une lecture coupée se rejoue */
+  s.dans = async (p, f, ...a) => { for (let i = 0; ; i++) try { return await p.evaluate(f, ...a); } catch (e) { if (i > 9 || !/context|navigat|detached/i.test(e.message)) throw e; await sleep(400); } };
+  s.caches = p => s.dans(p, () => caches.keys());
+  s.maj = p => s.dans(p, () => navigator.serviceWorker.getRegistration().then(r => r.update()).then(() => 1, () => 0));
+  s.attend = async (p, v) => { for (let i = 0; i < 60; i++) { const k = await s.caches(p); if (k.includes('ion27-' + v) && !k.some(x => x.startsWith('ion27-') && x !== 'ion27-' + v && x !== 'ion27-fonts')) { await sleep(1500); return; } await sleep(250); }
+    throw new Error('version ' + v + ' pas installée : ' + (await s.caches(p)).join(', ')); };
+  /* ce qui cloche dans la copie gardée : fichier absent, mauvais contenu, ou type perdu (un script serait refusé hors ligne) */
+  s.defauts = (p, v) => s.dans(p, async (v, l) => { const c = await caches.open('ion27-' + v), o = [];
+    for (const f in l) { const r = await c.match(f); if (!r) { o.push(f + ' absent'); continue; }
+      const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await r.clone().arrayBuffer()))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 16);
+      if (h !== l[f]) o.push(f + ' mauvais contenu'); const t = r.headers.get('content-type') || ''; if (/\.js$/.test(f) && !/javascript/.test(t) || /\.jpg$/.test(f) && !/image/.test(t)) o.push(f + ' type ' + t); }
+    return o; }, v, s.liste());
+  s.demandes = () => s.recu.filter(x => x.install && x.f !== 'sw.js').map(x => x.f).sort();
+  return s;
+}
+const PH1 = 'photos/abelike.jpg', PH2 = 'photos/kioni.jpg', PH3 = 'photos/afales.jpg', PH4 = 'photos/atokos.jpg';
+
+T('X10', 'Mise à jour : seuls les fichiers changés, retirés ou abîmés bougent ; tout marche ensuite sans réseau (#161)', async () => {
+  const s = await siteMaj();
+  try {
+    const p = await s.ouvre(), page1 = s.lit('index.html').toString();
+    await p.evaluate(async () => { for (const k of ['ion27rec-autre', 'ion27-fonts']) await (await caches.open(k)).put('x', new Response('x')); });
+    /* la recette a la même photo : elle ne doit pas servir à la vraie appli */
+    await p.evaluate(async f => { const r = await caches.match(f); await (await caches.open('ion27rec-autre')).put(f, r); }, PH4);
+    /* 1. la page seule change */
+    s.publie({ 'index.html': page1 + '<!-- v2 -->' }, 'v2'); await s.maj(p); await s.attend(p, 'v2');
+    let d = s.demandes(); ok(d.every(f => f === 'index.html') && d.length <= 1, 'page seule changée, l\'installation a demandé : ' + d.join(', '));
+    ok(!s.recu.some(x => /photos|vendor|fb\.js/.test(x.f)), 'fichiers inchangés redemandés');
+    let m = await s.defauts(p, 'v2'); ok(!m.length, 'copie v2 : ' + m.join(', '));
+    /* 2. une photo change, une est retirée, une copie est abîmée, une manque */
+    await p.evaluate(async (a, b) => { const c = await caches.open('ion27-v2'); await c.put(a, new Response('abîmée', { headers: { 'content-type': 'image/jpeg' } })); await c.delete(b); }, PH3, PH4);
+    s.publie({ 'index.html': page1 + '<!-- v3 -->', [PH1]: s.lit('photos/dimosari.jpg'), [PH2]: null }, 'v3'); await s.maj(p); await s.attend(p, 'v3');
+    d = s.demandes().filter(f => f !== 'index.html'); ok(d.join() === [PH1, PH3, PH4].sort().join(), 'demandés : ' + d.join(', '));
+    m = await s.defauts(p, 'v3'); ok(!m.length, 'copie v3 : ' + m.join(', '));
+    ok(!(await s.dans(p, f => caches.open('ion27-v3').then(c => c.match(f)).then(Boolean), PH2)), 'photo retirée recopiée');
+    const k = await s.caches(p); ok(k.includes('ion27rec-autre') && k.includes('ion27-fonts'), 'cache de la recette ou des polices effacé : ' + k.join(', '));
+    /* 3. sans réseau */
+    s.coupe = true; await p.reload({ waitUntil: 'load' }); await sleep(1500);
+    ok(await has(p, '#goB'), 'accueil absent sans réseau');
+    const ko = await p.evaluate(async l => { const o = []; for (const f of l) { const i = new Image(); i.src = f; await i.decode().catch(() => o.push(f)); } return o; }, Object.keys(s.liste()).filter(f => /^photos/.test(f)));
+    ok(!ko.length, 'photos absentes sans réseau : ' + ko.join(', '));
+    await enter(p); ok(await has(p, '#cards .card'), 'programme absent sans réseau'); return p;
+  } finally { s.fin(); }
+});
+
+T('X11', 'Mise à jour coupée, ou fichier inattendu : l\'ancienne copie reste, puis ça reprend sans tout refaire (#161)', async () => {
+  const s = await siteMaj();
+  try {
+    const p = await s.ouvre(), page1 = s.lit('index.html').toString(), n1 = s.lit('photos/dimosari.jpg'), n2 = s.lit('photos/foki.jpg');
+    const avant = (await s.caches(p)).find(k => k.startsWith('ion27-'));
+    /* 1. une photo arrive, l'autre est coupée */
+    s.publie({ 'index.html': page1 + '<!-- v2 -->', [PH1]: n1, [PH2]: n2 }, 'v2'); s.panne = f => f === PH2 && 'coupe';
+    await s.maj(p); await sleep(2500);
+    ok((await s.caches(p)).includes(avant), 'ancienne copie effacée après une coupure');
+    s.coupe = true; await p.reload({ waitUntil: 'load' }); await sleep(1500); ok(await has(p, '#goB'), 'l\'appli ne s\'ouvre plus après une mise à jour coupée');
+    const ph = await p.evaluate(async l => { const o = []; for (const f of l) { const i = new Image(); i.src = f; await i.decode().catch(() => o.push(f)); } return o; }, Object.keys(s.liste()).filter(f => /^photos/.test(f)));
+    ok(!ph.length, 'photos perdues après une mise à jour coupée : ' + ph.join(', '));
+    /* 2. le réseau revient, mais le serveur rend l'ancienne photo, deux fois */
+    s.coupe = false; s.panne = f => f === PH2 && n1; s.recu = []; await s.maj(p); await sleep(2500);
+    ok(s.demandes().join() === [PH2, PH2].join(), 'reprise : demandés ' + s.demandes().join(', '));
+    ok((await s.caches(p)).includes(avant), 'fichier inattendu accepté');
+    /* 3. bon au second essai : rangé sous son nom normal */
+    s.panne = (f, u) => f === PH2 && !/\?h=/.test(u) && n1; s.recu = []; await s.maj(p); await s.attend(p, 'v2');
+    ok(s.demandes().every(f => f === PH2), 'déjà reçus et redemandés : ' + s.demandes().join(', '));
+    let m = await s.defauts(p, 'v2'); ok(!m.length, 'copie v2 : ' + m.join(', '));
+    /* 4. une photo « introuvable » au premier essai (réponse encore en mémoire chez l'hébergeur) */
+    s.publie({ [PH3]: n2 }, 'v3'); s.panne = (f, u) => f === PH3 && !/\?h=/.test(u) && 404; await s.maj(p); await s.attend(p, 'v3');
+    m = await s.defauts(p, 'v3'); ok(!m.length, 'copie v3 : ' + m.join(', ')); return p;
+  } finally { s.fin(); }
+});
+
+T('X12', '« Forcer la mise à jour » redemande tout, même pendant une installation, sans jamais remplacer une bonne copie par une mauvaise (#161)', async () => {
+  const s = await siteMaj();
+  try {
+    const p = await s.ouvre(), tous = Object.keys(s.liste()).sort(), page1 = s.lit('index.html').toString();
+    const forcer = () => s.dans(p, async () => { const r = await navigator.serviceWorker.getRegistration(), w = r.installing || r.waiting || r.active;
+      return new Promise(fin => { const c = new MessageChannel(); c.port1.onmessage = m => fin(m.data); setTimeout(() => fin('muet'), 15000); w.postMessage({ remplir: true }, [c.port2]); }); });
+    s.publie({}, 'v1'); await s.maj(p); await s.attend(p, 'v1'); ok(!s.demandes().length, 'rien n\'a changé, demandés : ' + s.demandes().join(', '));
+    s.recu = []; ok(await forcer() === true, '« Forcer » a échoué'); ok(s.demandes().join() === tous.join(), '« Forcer » n\'a pas tout redemandé : ' + s.demandes().length + ' sur ' + tous.length);
+    s.panne = f => f === PH1 && Buffer.from('<html>portail wifi</html>'); ok(await forcer() === false, '« Forcer » dit oui avec un mauvais fichier');
+    let m = await s.defauts(p, 'v1'); ok(!m.length, 'bonne copie écrasée : ' + m.join(', ')); s.panne = null;
+    /* pendant l'installation : le ménage de « Forcer » efface les anciens caches qu'elle est en train de lire */
+    s.publie({ 'index.html': page1 + '<!-- v2 -->' }, 'v2');
+    await s.dans(p, async () => { const r = await navigator.serviceWorker.getRegistration(); await new Promise(ok => { r.addEventListener('updatefound', () => { r.installing.postMessage({ remplir: true }); ok(); }); r.update(); }); });
+    await s.attend(p, 'v2'); m = await s.defauts(p, 'v2'); ok(!m.length, 'copie incomplète : ' + m.join(', '));
+    s.coupe = true; await p.reload({ waitUntil: 'load' }); await sleep(1200); ok(await has(p, '#goB'), 'appli absente sans réseau'); return p;
+  } finally { s.fin(); }
+});
+
 /* le GPS est simulé : aucune vraie position n'est lue */
 T('P6', 'Ma position : point et distance à la demande, coupé au second toucher', async () => {
   const p = await page(); await p.ctx.overridePermissions(BASE, ['geolocation']);
@@ -726,13 +854,13 @@ T('F1', 'Abri de la nuit : rappel loin du départ, alerte quand la prévision vi
   ok(/Exposé au vent de sud/.test(await txt(p, '#shelB')) && /une semaine avant/.test(await txt(p, '#shelB')), await txt(p, '#shelB'));
   /* on avance l'horloge au 24/08/2027 et on simule un vent de sud cette nuit-là */
   const saved = H.slice(); H.splice(0, H.length, ...Array.from({ length: 168 }, (_, i) => new Date(Date.UTC(2027, 7, 24) + i * 36e5).toISOString().slice(0, 13) + ':00'));
-  const w = MOCK[1][1]; MOCK[1][1] = () => ({ hourly: { time: H, temperature_2m: H.map(() => 27), weather_code: H.map(() => 1), precipitation_probability: H.map(() => 0), wind_speed_10m: H.map(() => 16), wind_direction_10m: H.map(() => 180), wind_gusts_10m: H.map(() => 24) } });
+  const w = MOCK[2][1]; MOCK[2][1] = () => ({ hourly: { time: H, temperature_2m: H.map(() => 27), weather_code: H.map(() => 1), precipitation_probability: H.map(() => 0), wind_speed_10m: H.map(() => 16), wind_direction_10m: H.map(() => 180), wind_gusts_10m: H.map(() => 24) } });
   try {
     await p.evaluate(() => { localStorage.removeItem('ion27:met:sarakiniko'); Date.now = () => new Date('2027-08-24T10:00:00').getTime(); });
     await p.click('#shX'); await sleep(400); await sheet(); await sleep(700);
     ok(/Vent exposé prévu cette nuit : 16 nœuds, rafales 24/.test(await txt(p, '#shelB')), await txt(p, '#shelB'));
     await p.$eval('#shelB', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'F1-abri');
-  } finally { H.splice(0, H.length, ...saved); MOCK[1][1] = w; }
+  } finally { H.splice(0, H.length, ...saved); MOCK[2][1] = w; }
   return p;
 });
 T('E15', 'Carnet : un équipier propose, le skipper publie, seul le skipper publie', async () => {
@@ -1797,6 +1925,34 @@ T('E94', '« Retour » depuis la carte ramène à l\'accueil avant et après la 
   await enter(p); ok(await ion() === 0, 'à bord, la carte ne doit pas retenir « retour »');
   return p;
 });
+T('E231', '« Voir comme mes proches » : skipper seul, grisé sans réseau, aperçu sans rien garder, lien transmis ordinaire (#31)', async () => {
+  const p = await page();
+  const bouton = () => p.$eval('#crB [data-a2="ap"]', b => ({ t: b.textContent, off: b.disabled })).catch(() => null);
+  await open(p, { me: 'paul', db: { crew: CREW } });
+  await crew(p, 'crew'); ok(!(await bouton()), 'bouton montré à un équipier');
+  await open(p, { sk: true, me: 'fran', db: { crew: CREW } });
+  await crew(p, 'crew'); let b = await bouton(); ok(b && !b.off && /Voir comme mes proches/.test(b.t), 'bouton absent pour le skipper');
+  await p.setOfflineMode(true); await sleep(400); b = await bouton(); ok(b.off && /Réseau nécessaire/.test(b.t), 'pas grisé sans réseau : ' + b.t);
+  await p.setOfflineMode(false); await sleep(400); ok(!(await bouton()).off, 'pas réactivé au retour du réseau');
+  /* l'aperçu : la vue visiteur, sur le téléphone du skipper */
+  const aller = async hash => { await p.goto('about:blank'); await p.goto(BASE + '/index.html?local#' + hash, { waitUntil: 'load' }); await sleep(2200); };
+  await aller('v=vitrine-essai&ap=1');
+  ok(await vis(p, '#apB') && /Revenir/.test(await txt(p, '#apB')), 'bandeau « Aperçu · Revenir » absent');
+  ok(await cls(p, 'html', 'isVis') && !(await cls(p, '#whoM', 'on')), 'pas la vue visiteur, ou prénom demandé');
+  ok(await p.evaluate(() => localStorage.getItem('ion27:v') === null && !Object.keys(localStorage).some(k => k.startsWith('ion27:pub:'))), 'quelque chose gardé par l\'aperçu');
+  await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true }); await sleep(400);
+  const gene = await p.evaluate(() => { const a = document.getElementById('apB').getBoundingClientRect(); return ['goB', 'goInfo'].filter(id => { const e = document.getElementById(id); if (!e) return false; const r = e.getBoundingClientRect(); return r.height && r.bottom > a.top && r.top < a.bottom && r.right > a.left && r.left < a.right; }); });
+  ok(!gene.length, 'le bandeau couvre : ' + gene.join(', ')); await shot(p, 'E231-apercu');
+  await p.setViewport(MOB);
+  await p.click('#apB'); await sleep(2500);
+  ok(!(await cls(p, 'html', 'isVis')) && await cls(p, 'html', 'isSk') && !(await has(p, '#apB')), '« Revenir » ne ramène pas en skipper');
+  ok(await p.evaluate(() => !location.hash.includes('ap=1')), 'adresse d\'aperçu restée');
+  /* le même lien chez un proche, sans invitation : la vue visiteur ordinaire */
+  const q = await page(); await q.goto(BASE + '/index.html?local#v=vitrine-essai&ap=1', { waitUntil: 'load' }); await sleep(2200);
+  ok(await cls(q, 'html', 'isVis') && !(await has(q, '#apB')) && await q.evaluate(() => localStorage.getItem('ion27:v') === 'vitrine-essai'), 'lien d\'aperçu transmis mal traité');
+  p.errs.push(...q.errs); await q.ctx.close();
+  return p;
+});
 T('E62', 'Fermer un formulaire rempli demande confirmation ; vide, non (#158)', async () => {
   const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW } });
   let reponse = false, demandes = 0; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes++; reponse ? d.accept() : d.dismiss(); });
@@ -2776,6 +2932,86 @@ T('E181', 'Badges : gagné en grand avec son nom, « déjà gagné » au rejeu, 
   const ligne = await p.$eval('#crB .sgame[data-rub="chaine"]', b => { const [m, n, i] = ['.med', 'b', 'i'].map(q => b.querySelector(q).getBoundingClientRect()); return m.right <= n.left && n.right <= i.left; });
   ok(ligne, 'rond, nom et état ne sont pas sur une ligne');
   await p.$eval('#crB .sgame[data-rub="chaine"]', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'E181-liste-apres'); await noOverflow(p, 'Liste des badges');
+  return p;
+});
+
+
+/* ---------- météo du carnet (#35) ---------- */
+const WXDB = () => ({ crew: CREW, carnet: { c1: { day: 'dim', text: 'Premier bain', by: 'fran', at: 1 }, c2: { day: 'jeu', text: 'Bientôt', by: 'fran', at: 2 } } });
+const base = p => p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+const wxBtn = async (p, a, id) => { await p.$eval('#cnB [data-cn="' + a + '"]' + (id ? '[data-id="' + id + '"]' : ''), e => e.click()); await sleep(600); };
+T('E190', 'Météo du carnet : calculée pour les journées finies qui ont un souvenir, lue par l\'équipage, hors ligne aussi', async () => {
+  WXJ.vu.length = 0;
+  const p = await page(); await faireDate(p, '2027-08-26T10:00:00+03:00'); await open(p, { sk: true, me: 'fran', db: WXDB() }); await carnet(p); await sleep(900);
+  let d = await base(p);
+  ok(d.carnet['meteo-dim'] && d.carnet['meteo-dim'].auto === true && d.carnet['meteo-dim'].wx.kn === 14, 'météo du dimanche : ' + JSON.stringify(d.carnet['meteo-dim']));
+  ok(!d.carnet['meteo-jeu'] && !d.carnet['meteo-lun'], 'journée non finie ou sans souvenir : ' + Object.keys(d.carnet).join());
+  ok(WXJ.vu.length === 1 && /\/\/api\.open-meteo\.com/.test(WXJ.vu[0]) && /start_date=2027-08-22/.test(WXJ.vu[0]), WXJ.vu.join(' '));
+  ok(/à .+ · NO 14 nds · .*soleil · 28° calculée/.test(await txt(p, '#cnB .cnwx')), await txt(p, '#cnB .cnwx'));
+  await noOverflow(p, 'Carnet avec météo'); await shot(p, 'E190-meteo');
+  await carnet(p); await sleep(600); ok(WXJ.vu.length === 1, 'recalculée : ' + WXJ.vu.length);
+  /* équipier : il la lit, sans bouton, et rien ne se calcule chez lui */
+  delete d.carnet['meteo-dim'];
+  await open(p, { me: 'paul', db: d }); await carnet(p); await sleep(900);
+  ok(!(await has(p, '#cnB .cnwx')) && !(await base(p)).carnet['meteo-dim'] && WXJ.vu.length === 1, 'calculée chez un équipier');
+  d.carnet['meteo-dim'] = { day: 'dim', wx: { kn: 9, dir: 0, code: 3, t: 27 }, spot: 'kioni', auto: true };
+  await open(p, { me: 'paul', db: d }); await carnet(p);
+  ok(/N 9 nds · .*nuageux · 27°/.test(await txt(p, '#cnB .cnwx')), 'équipier : ' + await txt(p, '#cnB'));
+  ok(!(await has(p, '#cnB [data-cn="wxedit"]')), 'un équipier peut corriger');
+  await p.setOfflineMode(true); await carnet(p); ok(/9 nds/.test(await txt(p, '#cnB .cnwx')), 'absente hors ligne'); await p.setOfflineMode(false);
+  await open(p, { db: d, hash: 'v=demo' }); ok(!/nds/.test(await txt(p, '#cnB') || ''), 'le visiteur voit la météo');
+  return p;
+});
+T('E191', 'Météo du carnet : corriger, saisir, revenir au calcul ; relevé troué ou tardif ; proposition à l\'identifiant d\'une météo refusée', async () => {
+  WXJ.vu.length = 0; WXJ.troue = true;
+  const p = await page(); await faireDate(p, '2027-08-29T10:00:00+03:00');
+  const db = { crew: CREW, carnet: { c1: { day: 's28', text: 'Dernier matin', by: 'fran', at: 1 } } };
+  await open(p, { sk: true, me: 'fran', db }); await carnet(p); await sleep(900);
+  ok(!(await has(p, '#cnB .cnwx')) && !(await base(p)).carnet['meteo-s28'], 'relevé troué enregistré');
+  ok(await has(p, '#cnB .cne'), 'souvenir absent');
+  /* panneau refermé puis rouvert sur le carnet, sans retoucher l'onglet : le calcul est réessayé */
+  WXJ.vu.length = 0; await p.click('#inX'); await sleep(400); await p.$eval('#infoB', e => e.click()); await sleep(900);
+  ok(WXJ.vu.length === 1, 'pas de nouvel essai à la réouverture : ' + WXJ.vu.length);
+  /* saisie à la main, gardée même si une autre donnée arrive pendant la frappe */
+  await wxBtn(p, 'wxedit');
+  await p.type('#cnB input[name="wxkn"]', '18'); await p.select('#cnB select[name="wxdir"]', '270'); await p.select('#cnB select[name="wxcode"]', '61');
+  await p.evaluate(() => dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' }))); await sleep(500);
+  ok((await p.$eval('#cnB input[name="wxkn"]', e => e.value)) === '18', 'saisie effacée par un redessin');
+  await p.type('#cnB input[name="wxt"]', '24'); await noOverflow(p, 'Saisie de la météo'); await shot(p, 'E191-saisie');
+  await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
+  let w = (await base(p)).carnet['meteo-s28'];
+  ok(w && w.auto === false && w.wx.kn === 18 && w.wx.dir === 270 && w.wx.code === 61 && w.wx.t === 24 && w.spot, JSON.stringify(w));
+  ok(/notée par le skipper/.test(await txt(p, '#cnB .cnwx')), await txt(p, '#cnB .cnwx'));
+  WXJ.troue = false; WXJ.vu.length = 0; await carnet(p); await sleep(600); ok(WXJ.vu.length === 0 && (await base(p)).carnet['meteo-s28'].wx.kn === 18, 'correction recalculée');
+  await p.setOfflineMode(true); await wxBtn(p, 'wxauto');
+  ok(/ta version reste/.test(await txt(p, '#toast')) && (await base(p)).carnet['meteo-s28'].wx.kn === 18, 'hors ligne : ' + await txt(p, '#toast'));
+  await p.setOfflineMode(false); await wxBtn(p, 'wxauto');
+  w = (await base(p)).carnet['meteo-s28'];
+  ok(w.auto === true && w.wx.kn === 14 && /start_date=2027-08-28/.test(WXJ.vu[0]), 'retour au calcul : ' + JSON.stringify(w));
+  /* proposition forgée à l'identifiant d'une météo : jamais publiée */
+  const d = await base(p); d.carnetp = { 'meteo-s28': { day: 's28', text: 'Piège', by: 'lea', at: 3 } };
+  await open(p, { sk: true, me: 'fran', db: d }); await carnet(p); await wxBtn(p, 'pub', 'meteo-s28');
+  const e = await base(p);
+  ok(/ne peut pas être publiée/.test(await txt(p, '#toast')) && e.carnet['meteo-s28'].wx.kn === 14 && e.carnetp['meteo-s28'], await txt(p, '#toast'));
+  return p;
+});
+T('E193', 'Météo du carnet : rôle illisible au démarrage, redemandé à la réouverture', async () => {
+  WXJ.vu.length = 0;
+  const p = await page(); await faireDate(p, '2027-08-26T10:00:00+03:00');
+  /* téléphone déjà skipper (carnet encore vide), puis relancé avec un rôle illisible */
+  await open(p, { sk: true, me: 'fran', db: { crew: CREW } });
+  await p.evaluate(db => { localStorage.setItem('ion27db:demo', JSON.stringify(db)); localStorage.setItem('ion27:noowner', '1'); }, WXDB());
+  await p.reload({ waitUntil: 'load' }); await sleep(1500); await carnet(p); await sleep(700);
+  ok(WXJ.vu.length === 0, 'calculée sans rôle confirmé : ' + WXJ.vu.length);
+  await p.evaluate(() => localStorage.removeItem('ion27:noowner'));
+  await p.click('#inX'); await sleep(400); await p.$eval('#infoB', e => e.click()); await sleep(1200);
+  ok((await base(p)).carnet['meteo-dim'], 'pas de météo après la réouverture');
+  return p;
+});
+T('E192', 'Météo du carnet : ouverte bien plus tard, elle vient de l\'archive', async () => {
+  WXJ.vu.length = 0;
+  const p = await page(); await faireDate(p, '2027-12-01T10:00:00+02:00'); await open(p, { sk: true, me: 'fran', db: { crew: CREW, carnet: { c1: { day: 'ven', text: 'Fin', by: 'fran', at: 1 } } } }); await carnet(p); await sleep(900);
+  ok(WXJ.vu.length === 1 && /archive-api\.open-meteo\.com/.test(WXJ.vu[0]), 'adresse : ' + WXJ.vu.join(' '));
   return p;
 });
 

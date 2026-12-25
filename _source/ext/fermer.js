@@ -77,6 +77,8 @@ function syncHist(){if(HWAIT)return;const n=openCount();
   if(n>HN){while(HN<n)history.pushState({ion:++HN},"")}
   else if(n<HN){const d=HN-n;HN=n;HWAIT=setTimeout(()=>{HWAIT=0;syncHist()},1000);history.go(-d)}}
 addEventListener("popstate",()=>{
+  /* en aperçu (#31), reculer jusqu'à une adresse sans « ap=1 », c'est revenir en skipper */
+  if(APERCU&&!/[#&]ap=1(&|$)/.test(location.hash)){location.reload();return}
   /* Adresse d'un autre voyage. Entrée neuve (sans état) : un lien touché, voir hashchange (socle.js).
      Entrée déjà vue : « retour » après un lien accepté ; on ne rouvre pas l'ancien voyage, on recule encore. */
   if(linkElsewhere()){if(history.state){history.replaceState(history.state,"",HASH0||"#k="+TK);history.back()}return}

@@ -46,6 +46,9 @@ export async function makeFire(cfg,K,emu,name){
       await withTimeout(waitForPendingWrites(db),15000);
       return withTimeout(runTransaction(db,async t=>{const s=await t.get(dref(from,id));if(!s.exists())return false;
       t.set(dref(to,id),make(s.data()));t.delete(dref(from,id));return true}),15000)},
+    /* crée le document seulement s'il n'existe pas : un second téléphone n'écrase pas une correction (#35) */
+    async create(c,id,v){await withTimeout(waitForPendingWrites(db),15000);
+      return withTimeout(runTransaction(db,async t=>{const s=await t.get(dref(c,id));if(s.exists())return false;t.set(dref(c,id),v);return true}),15000)},
     async createKey(code){try{await withTimeout(setDoc(dref("meta","skkey"),{code}),10000);return true}catch(e){return false}},
     async addDevice(code){await withTimeout(setDoc(dref("skdev",uid),{code}),10000);return true},
     async isDevice(){try{const s=await getDoc(dref("skdev",uid));return s.exists()}catch(_){return false}},
