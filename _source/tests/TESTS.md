@@ -231,15 +231,15 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E70 | Atokos : avertissement sur la carte de l'escale et du jour (#160) | auto |
 | E71 | Visiteur : aucun montant ; l'équipage les voit (#64) | auto |
 | E72 | Résa, vote, annonce : tous les champs restent quand un autre écrit (#139) | auto |
-| E73 | Nouveau spot depuis une journée modifiée : la journée garde ses changements (#139) | auto |
+| E73 | Nouveau spot depuis une journée modifiée : la journée garde ses changements, « Annuler » sans saisie ne demande rien (#139) | auto |
 | E74 | Changer de rubrique avec un formulaire rempli demande confirmation (#165) | auto |
 | E75 | Données abîmées : chaque onglet s'ouvre (#145) | auto |
 | E76 | Deux touchers sur « Proposer » : une seule idée (#140) | auto |
-| E77 | Lien touché appli ouverte ; saisie en cours, on demande (#149) | auto |
+| E77 | Lien touché appli ouverte ; saisie en cours, on demande ; même lien : rien ne se ferme ; « retour » ne rouvre pas l'ancien voyage (#149) | auto |
 | E78 | Visiteur par l'icône : toujours visiteur ; un équipier, non (#149) | auto |
 | E79 | Prénom déjà pris : « C'est toi ? » (#149) | auto |
-| E80 | Mer absente dite, redemandée au retour du réseau (#170) | auto |
-| E81 | Abri : la nuit jugée est celle du programme (#175) | auto |
+| E80 | Mer absente dite, redemandée au retour du réseau et quand on rouvre Infos (#170) | auto |
+| E81 | Abri : la nuit jugée est celle du programme, nommée même sans exposition connue (#175) | auto |
 | E68 | Réseau qui ne répond plus : l'appli gardée s'ouvre en quelques secondes (#137) | auto |
 
 ## Mode skipper

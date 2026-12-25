@@ -1845,8 +1845,9 @@ T('E68', 'Réseau qui ne répond plus : l\'appli déjà gardée s\'ouvre quand m
   let muet = false;
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg' };
   const srv = http.createServer((q, r) => { if (muet) return; let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/') f = '/index.html';
-    fs.readFile(path.join(root, f), (e, d) => { if (e) { r.statusCode = 404; return r.end(); } r.setHeader('Content-Type', types[path.extname(f)] || 'application/octet-stream'); r.end(d); }); });
-  await new Promise(ok => srv.listen(8767, ok));
+    const abs = path.resolve(root, '.' + f); if (!abs.startsWith(root + path.sep)) { r.statusCode = 403; return r.end(); } /* jamais un fichier hors du dépôt */
+    fs.readFile(abs, (e, d) => { if (e) { r.statusCode = 404; return r.end(); } r.setHeader('Content-Type', types[path.extname(f)] || 'application/octet-stream'); r.end(d); }); });
+  await new Promise(ok => srv.listen(8767, '127.0.0.1', ok));
   const B = 'http://localhost:8767', p = await page();
   p.removeAllListeners('request'); p.on('request', r => r.url().startsWith(B) ? r.continue() : r.abort());
   try {
