@@ -20,4 +20,4 @@ Pouvoir donner sa position à la radio, savoir de quand date la météo, et lire
 - À la main : position radio en plein air, mode avion après une ouverture, réseau faible au port.
 
 ## Bilan (après le push)
-À compléter.
+En production le 25/12/2026 (2.2.0, avec la 2.1.1), site vérifié conforme au commit essayé en recette. À la mise en ligne, aucun bug connu ne nous a échappé. Reste non essayé : un vrai téléphone et la vraie synchro.

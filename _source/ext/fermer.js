@@ -20,7 +20,10 @@ function mayClose(t){
   if(t.closest("#shX"))return quitSheet();
   if(t.closest("#crX"))return quitPanel($("crewP"));
   if(t.closest("#inX"))return quitPanel($("infoP"));
-  if(t.closest('[data-a2="docX"]'))return quitPanel($("crewP"));
+  if(t.closest('[data-a2="docX"],[data-a2="docE"]'))return quitPanel($("crewP"));
+  /* changer de rubrique efface le formulaire affiché (#165) ; retoucher la même, non */
+  const ct=t.closest("#crT [data-ct]"),cg=t.closest("#crT [data-cg]");
+  if((ct&&ct.dataset.ct!==CT)||(cg&&cg.dataset.cg!==groupOf(CT)))return quitPanel($("crewP"));
   if(t.closest("#retX"))return quitPanel($("retM"));
   if(t.closest("[data-home]"))return quitPanel($("crewP"))&&quitPanel($("infoP"));
   if(t.id==="scrim"&&!S.editing)return quitPanel($("crewP"))&&quitPanel($("infoP"));
@@ -55,10 +58,16 @@ const LAYERS=[
 const openCount=()=>LAYERS.filter(l=>l[0]()).length;
 /* après un rechargement, les entrées d'avant sont encore là : syncHist les retire */
 let HN=history.state&&history.state.ion||0,HWAIT=0;
+if(!history.state)history.replaceState({ion:0},""); /* reconnaît une page déjà ouverte par l'appli */
 function syncHist(){if(HWAIT)return;const n=openCount();
   if(n>HN){while(HN<n)history.pushState({ion:++HN},"")}
   else if(n<HN){const d=HN-n;HN=n;HWAIT=setTimeout(()=>{HWAIT=0;syncHist()},1000);history.go(-d)}}
 addEventListener("popstate",()=>{
+  /* Adresse d'un autre voyage. Entrée neuve (sans état) : un lien touché, voir hashchange (socle.js).
+     Entrée déjà vue : « retour » après un lien accepté ; on ne rouvre pas l'ancien voyage, on recule encore. */
+  if(linkElsewhere()){if(history.state){history.replaceState(history.state,"",HASH0||"#k="+TK);history.back()}return}
+  /* le lien de son propre voyage, retouché : une page de plus, rien à fermer ni à recharger */
+  if(!history.state){history.replaceState({ion:HN},"");return}
   if(HWAIT){clearTimeout(HWAIT);HWAIT=0;syncHist();return}
   const k=history.state&&history.state.ion||0;
   if(k<HN){HN=k;if(openCount()>k){const top=LAYERS.find(l=>l[0]());if(top)top[1]()}}

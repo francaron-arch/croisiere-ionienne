@@ -60,7 +60,8 @@ function ideaForm(d){quitNew();S.editing=true;IDR=d;const nearSel=STOPS.slice().
   if(!d.id)$("ideaF").insertAdjacentHTML("afterbegin",'<button type="button" class="btn s" data-a3="explore">🔎 Chercher un lieu (OpenStreetMap, Wikipédia)</button>')}
 function readIdea(){const f=$("ideaF"),fd=new FormData(f);return{...IDR,t:String(fd.get("t")||"").trim(),cat:fd.get("cat")||"autre",note:String(fd.get("note")||"").trim(),url:String(fd.get("url")||"").trim(),img:String(fd.get("img")||"").trim(),imgc:String(fd.get("imgc")||"").trim(),near:fd.get("near")||"",stop:fd.get("stop")||"",day:fd.get("day")||""}}
 
-function saveIdea(){const d=readIdea();if(!d.t){toast("Donne un nom à ton idée");return}
+/* IDR est vidé dès l'envoi : un second toucher sur « Proposer » ne crée pas une seconde idée (#140) */
+function saveIdea(){if(!IDR)return;const d=readIdea();if(!d.t){toast("Donne un nom à ton idée");return}
   if(d.url&&!/^https:\/\//.test(d.url))d.url="https://"+d.url.replace(/^https?:\/\//,"");if(d.img&&!okImg(d.img)){d.img="";d.imgc=""}
   if(d.stop&&d.la==null){toast("Pour une escale, place-la précisément sur la carte");return}
   if(d.la==null){const s=BY[d.near];if(!s){toast("Choisis une escale ou place l'idée sur la carte");return}d.la=+(s.la+0.003).toFixed(5);d.lo=+(s.lo+0.004).toFixed(5)}

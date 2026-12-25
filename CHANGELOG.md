@@ -2,12 +2,18 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.1.0
+Dans la vraie appli : 2.2.0
 
 ## 2.2.2 · 25/12
 - Accueil : compte à rebours juste le jour du départ, nuits et milles qui suivent le programme, « Urgences » visible même sur un petit téléphone.
 - Hors ligne : une journée remise à l'origine le reste après relance, l'état de la synchro ne promet plus trop, et l'appli s'ouvre sans attendre les polices.
 - Affichage : étiquettes et couleurs réparées, champ de recherche dégagé quand on fait défiler.
+
+## 2.2.1 · 25/12
+- Ce que tu écris (résa, vote, annonce, journée) reste en place quand quelqu'un d'autre ajoute quelque chose ; changer de rubrique demande confirmation. Deux touchers sur « Proposer » ne créent plus deux idées.
+- Un lien d'invitation marche même si l'appli est déjà ouverte, un visiteur reste visiteur, et un prénom déjà pris demande « C'est toi ? ».
+- Atokos : l'avertissement d'approche est sur la carte. L'abri de la nuit suit le programme, et la météo dit quand la mer manque.
+- Lien visiteur : plus de prix ni de prénom sous les photos, et « coupé » ne s'affiche que si c'est vrai.
 
 ## 2.2.0 · 25/12
 - « Ma position pour la radio » (Urgences) : latitude et longitude à dicter, lues à la demande, jamais enregistrées ni envoyées.

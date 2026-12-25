@@ -15,11 +15,11 @@ const vm = require('vm');
 const box = {
   NAV_T: ['nuit', 'bain', 'port', 'base'], ACT_T: ['rando', 'visite', 'resto'],
   PHOTOS: { ligia: 'photos/ligia.jpg' }, PH: { kioni: {} },
-  rid: n => 'x'.repeat(n),
+  rid: n => 'x'.repeat(n), URLSearchParams,
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm})', box);
+  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -576,7 +576,46 @@ test('U94 fichier Firebase périmé : remplacé et vérifié, gardé sans résea
   t = base();
   assert.equal(await C.dropStale(t.store, 'ion27-', 'fb.js', 'vieux', sha, ko), false);
 });
-test('U100 compte à rebours : en jours calendaires, juste le matin du départ (#124)', () => {
+test('U100 données abîmées : un champ du mauvais type est vidé, une ligne sans texte ignorée, le reste gardé (#145)', () => {
+  assert.deepEqual(plain(C.cleanDocs([{ id: 'a', t: 'Taxi', tel: 306912, note: { x: 1 }, when: ['z'], by: 'paul', at: 5 }, { id: 'b', t: null }, { id: 'c d', t: 'x' }])),
+    [{ id: 'a', t: 'Taxi', tel: '306912', note: '', when: '', by: 'paul', at: 5, cat: '', who: '', ref: '', url: '' }]);
+  assert.deepEqual(plain(C.cleanBring([{ id: 'a', t: 12, who: { x: 1 }, at: 'hier' }, { id: 'b', t: {} }])), [{ id: 'a', t: '12', who: null, by: null, at: 0 }]);
+  /* un choix abîmé garde sa place : les votes désignent les choix par leur rang */
+  assert.deepEqual(plain(C.cleanPolls([{ id: 'a', q: 'Dîner ?', opts: ['Port', { x: 1 }, 'Bord'], votes: ['z'], closed: 'non' }, { id: 'b', q: 'Vide', opts: 'abc' }])),
+    [{ id: 'a', q: 'Dîner ?', opts: ['Port', '', 'Bord'], votes: {}, by: null, at: 0, closed: false }, { id: 'b', q: 'Vide', opts: [], votes: {}, by: null, at: 0, closed: false }]);
+  assert.deepEqual(plain(C.cleanNews([{ id: 'a', t: 'Bonjour', at: '3' }, { id: 'b', at: 3 }])), [{ id: 'a', t: 'Bonjour', at: 0 }]);
+  assert.deepEqual(plain(C.cleanConf([{ id: 'pub', vk: 'a/b', off: 0 }])), [{ id: 'pub', vk: null, off: false }]);
+  assert.deepEqual(plain(C.cleanCrew([{ id: 'a', name: 12, uids: 'x' }, { id: 'b', name: {}, uids: ['u', 3] }])), [{ id: 'a', name: '12', uids: [] }, { id: 'b', name: '', uids: ['u'] }]);
+  assert.equal(C.cleanIdeas([{ id: 'a', t: 'x', note: { y: 1 }, la: 1, lo: 1 }])[0].note, '');
+  assert.equal(C.cleanIdeas([{ id: 'a', t: { x: 1 }, la: 1, lo: 1 }])[0].t, '');
+  assert.equal(C.cleanNews([{ id: 'a', t: 'x', at: 1e300 }])[0].at, 0);
+});
+test('U101 vitrine : le crédit d\'une photo de l\'équipage (un prénom) n\'est jamais publié (#157)', () => {
+  assert.equal(C.visCredit('data:image/jpeg;base64,AAA', 'Zoé'), '');
+  assert.equal(C.visCredit('https://upload.wikimedia.org/x.jpg', 'Auteur · Wikimedia Commons'), 'Auteur · Wikimedia Commons');
+  assert.equal(C.visCredit('', undefined), '');
+});
+test('U102 mer absente : reconnue, et redemandée après 2 minutes au lieu de 30 (#170)', () => {
+  const m = { hourly: { time: ['t'], wave_height: [0.4], sea_surface_temperature: [25] } }, vide = { hourly: { time: ['t'], wave_height: [null], sea_surface_temperature: [null] } }, min = 60e3;
+  assert.ok(C.seaOk(m)); for (const x of [null, {}, { hourly: {} }, vide]) assert.ok(!C.seaOk(x));
+  assert.ok(C.metFresh({ t: 0, m }, 29 * min, 30 * min)); assert.ok(!C.metFresh({ t: 0, m }, 31 * min, 30 * min));
+  assert.ok(C.metFresh({ t: 0, m: null }, min, 30 * min)); assert.ok(!C.metFresh({ t: 0, m: vide }, 3 * min, 30 * min)); assert.ok(!C.metFresh(null, 0, 1));
+});
+test('U103 abri : la nuit dormie vient du programme, pas du jour de la fiche (#175)', () => {
+  const days = [{ id: 'dim', night: 'abelike' }, { id: 'lun', night: 'kioni' }, { id: 'mar', night: 'kioni' }, { id: 's28', night: 'ligia' }], non = () => false;
+  assert.equal(C.sleepDay(days, 'kioni', non), 'lun');
+  assert.equal(C.sleepDay(days, 'kioni', d => d === 'lun'), 'mar');
+  assert.equal(C.sleepDay(days, 'kioni', () => true), 'mar');
+  assert.equal(C.sleepDay(days, 'foki', non), null); assert.equal(C.sleepDay(days, 'ligia', non), null);
+});
+test('U104 lien touché appli ouverte, et visiteur qui revient par l\'icône (#149)', () => {
+  const moi = { k: 'abc', s: null, v: null };
+  assert.ok(C.otherLink('#k=xyz', moi)); assert.ok(!C.otherLink('#k=abc', moi)); assert.ok(C.otherLink('#k=abc&s=code', moi)); assert.ok(C.otherLink('#v=vit', moi));
+  assert.ok(!C.otherLink('', moi)); assert.ok(!C.otherLink('#debug', moi)); assert.ok(!C.otherLink('#v=vit', { k: null, s: null, v: 'vit' })); assert.ok(C.otherLink('#k=abc', { k: null, s: null, v: 'vit' }));
+  assert.equal(C.visKey(null, null, null, 'vit'), 'vit'); assert.equal(C.visKey(null, null, 'abc', 'vit'), null);
+  assert.equal(C.visKey(null, 'neuf', 'abc', 'vit'), 'neuf'); assert.equal(C.visKey('abc', 'neuf', null, 'vit'), null);
+});
+test('U105 compte à rebours : en jours calendaires, juste le matin du départ (#124)', () => {
   const dep = new Date(2027, 7, 21, 14, 15).getTime(), a = (j, h) => C.compteARebours(dep, new Date(2027, 7, j, h).getTime());
   assert.equal(a(20, 10), 'J − 1');
   assert.equal(a(20, 23), 'J − 1');
@@ -584,12 +623,12 @@ test('U100 compte à rebours : en jours calendaires, juste le matin du départ (
   assert.equal(a(21, 23), "C'est le jour J !");
   assert.equal(a(22, 1), 'Bon vent !');
 });
-test('U101 chiffres de la semaine : nuits au mouillage, milles total, min et max (#105)', () => {
+test('U106 chiffres de la semaine : nuits au mouillage, milles total, min et max (#105)', () => {
   const j = [{ nuit: 'nuit', mn: 13.4 }, { nuit: 'port', mn: 25 }, { nuit: 'nuit', mn: 0 }, { nuit: 'base', mn: 18 }];
   assert.deepEqual(plain(C.chiffresSemaine(j)), { nuits: 2, total: 56, min: 13, max: 25 });
   assert.deepEqual(plain(C.chiffresSemaine([])), { nuits: 0, total: 0, min: 0, max: 0 });
 });
-test('U102 synchro : « partiront » seulement avec des ajouts en file, jamais avant la connexion (#172)', () => {
+test('U107 synchro : « partiront » seulement avec des ajouts en file, jamais avant la connexion (#172)', () => {
   const t = e => C.etatSync(e)[1];
   assert.doesNotMatch(t({ erreur: true, connecte: false, enAttente: false }), /gardé|partiront/);
   assert.doesNotMatch(t({ erreur: true, connecte: true, enAttente: false }), /gardé|partiront/);

@@ -60,9 +60,9 @@ Tu es le fil qui mène le ticket et le code (sauf si tu es le chat du projet, ou
 
 Lance suivi après chaque mise en recette ou en production, avant de proposer le ticket suivant, et quand François dit que le suivi cloche (demandé le 24/12). Il lance `controle.py` (dossier partagé, `kanban/`), vérifie puis corrige les tickets.
 
-Lance product à la demande et à chaque idée ; il tient aussi priorités, sprints et dépendances, que François valide (`tickets.md`). Trois chantiers au plus en même temps. Maximum 15 tickets en recette : au-delà, aide à valider avant de coder autre chose.
+Lance product à la demande et dans l'atelier de chaque idée ; il tient aussi priorités, sprints et dépendances, que François valide (`tickets.md`). Trois chantiers au plus en même temps. Maximum 15 tickets en recette : au-delà, aide à valider avant de coder autre chose.
 
-**Chaque idée** de François donne un ticket (colonne Idées) et une synthèse courte, une demi-page maximum : garder, simplifier, fusionner avec l'existant ou abandonner, et pourquoi. Une idée qui ajoute une fonction ou change nettement un écran passe par l'échange d'idéation : decouverte, puis personas, designer et product, qui se répondent (compétence `chantier`, demandé le 24/12). Rien n'est codé sans son accord.
+**Chaque idée**, petite ou grande, donne un ticket (colonne Idées) et passe par l'atelier du besoin (compétence `chantier`, demandé le 25/12) : pas d'avis court, les agents travaillent le problème, pour qui, quand, les options, les critères et les questions à François, en quatre tours où ils se répondent (decouverte et personas, puis designer et product, puis contradiction, puis fiche de besoin). Rien n'est codé sans son accord.
 
 Pour les agents : chaque ticket porte des « Critères » vérifiables (remis à testeur), écrits avant de coder sous la forme « quand je fais X, je vois Y » ; securite reçoit le diff (sécurité et bugs) et product l'export des tickets, dans un fichier hors du dépôt. « OK prod » ne vaut que pour la version dont on parle.
 

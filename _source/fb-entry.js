@@ -1,5 +1,5 @@
 import {initializeApp} from "firebase/app";
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc,writeBatch,runTransaction,waitForPendingWrites} from "firebase/firestore";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc,getDocFromServer,writeBatch,runTransaction,waitForPendingWrites} from "firebase/firestore";
 import {getAuth,signInAnonymously,connectAuthEmulator,GoogleAuthProvider,linkWithPopup,signInWithCredential,unlink} from "firebase/auth";
 
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
@@ -47,8 +47,21 @@ export async function makeFire(cfg,K,emu,name){
     async addDevice(code){await withTimeout(setDoc(dref("skdev",uid),{code}),10000);return true},
     async isDevice(){try{const s=await getDoc(dref("skdev",uid));return s.exists()}catch(_){return false}},
     async regSkipper(){await withTimeout(setDoc(doc(db,"skippers",uid),{k:K}),10000);return true},
-    async pubSet(v,data){await withTimeout(setDoc(doc(db,"pub",v),data),15000);return true},
-    async pubDel(v){await withTimeout(deleteDoc(doc(db,"pub",v)),10000);return true},
+    /* Vitrine visiteur. conf/pub (la clé en cours) fait foi, relue sur le serveur dans la même
+       transaction : le téléphone d'un autre skipper, revenu en ligne avec une vieille copie, ne peut pas
+       rouvrir un lien que l'on vient de couper (#136). Les écritures en attente partent d'abord. */
+    async pubSet(v,data){await withTimeout(waitForPendingWrites(db),15000);
+      return withTimeout(runTransaction(db,async t=>{const c=await t.get(dref("conf","pub")),d=c.exists()?c.data():{};
+        if(d.off||d.vk!==v)throw new Error("lien coupé ou remplacé");
+        t.set(doc(db,"pub",v),data);return true}),15000)},
+    /* Couper : vitrine supprimée et coupure notée ensemble, ou rien du tout ; jamais mis en file, donc
+       un échec est un vrai échec. Vitrine déjà absente (réponse perdue) : lue à part, car les règles
+       refusent de supprimer un document absent ; il reste à noter la coupure. */
+    async pubDel(v,conf){await withTimeout(waitForPendingWrites(db),15000);
+      const la=(await withTimeout(getDocFromServer(doc(db,"pub",v)),10000)).exists();
+      return withTimeout(runTransaction(db,async t=>{const c=await t.get(dref("conf","pub"));
+        if(la)t.delete(doc(db,"pub",v));
+        if(!c.exists()||c.data().vk===v)t.set(dref("conf","pub"),conf);return true}),15000)},
     /* Connexion Google du skipper (v1.15). On RELIE le compte Google au compte anonyme de
        l'appareil (linkWithPopup) : l'uid ne change pas, donc l'appareil garde ses droits
        actuels et peut enregistrer le propriétaire. Si ce compte Google est déjà relié à un

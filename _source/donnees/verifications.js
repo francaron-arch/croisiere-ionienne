@@ -1,4 +1,5 @@
 //~ Liste « Spots vérifiés » (onglet Infos). Données du voyage.
+// [état, titre, texte, source, prix] : le prix, facultatif, n'est jamais montré aux visiteurs.
 const CHECKS=[
  ["ok","Samedi : nuit à Ligia","Coucher du soleil vers 20 h 25 : avec un départ vers 20 h, on dort au ponton et on part dimanche à 8 h 30.","Horaires solaires Lefkada"],
  ["ok","Des étapes courtes","≈ {total} MN sur la semaine, {min} à {max} MN par jour : on navigue le matin, avant le Maistro.","Calcul sur la carte"],
@@ -9,5 +10,5 @@ const CHECKS=[
  ["warn","Skorpios","Île privée : baignade au mouillage, aucun débarquement, rester au large si on nous le demande.","Guides de charter"],
  ["warn","Août = monde","Abelike, Kioni et Foki se remplissent l'après-midi : le programme prévoit d'arriver vers 15 h au plus tard.","Récits de plaisanciers"],
  ["no","Egremni par la terre : fermé","Escalier fermé (éboulements 2025–2026) : seulement par la mer, avec l'option longue.","vasiliki.eu"],
- ["warn","Vols, à confirmer","Jour, horaires et prix pas encore confirmés pour août 2027. Horaires utilisés ici : 14:15 → 18:05, retour 18:50 → 20:55. Budget visé : 234 € l'aller-retour.","Transavia, Kayak"]
+ ["warn","Vols, à confirmer","Jour, horaires et prix pas encore confirmés pour août 2027. Horaires utilisés ici : 14:15 → 18:05, retour 18:50 → 20:55.","Transavia, Kayak","Budget visé : 234 € l'aller-retour."]
 ];

@@ -17,6 +17,9 @@ const okUrl=x=>typeof x==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(x);
 const okImg=x=>okUrl(x)||(typeof x==="string"&&x.length<350000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x));
 const okDocs=l=>(Array.isArray(l)?l:[]).filter(d=>d&&okId(d.id));
 const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"],PDAYS=["dim","lun","mar","mer","jeu","ven"];
+/* un texte reste un texte, un nombre le devient ; tout le reste (objet, liste, vrai/faux) est vidé */
+const txtOf=v=>typeof v==="string"?v:typeof v==="number"&&isFinite(v)?String(v):"";
+const numOf=v=>typeof v==="number"&&Math.abs(v)<=864e13?v:0; /* au-delà, ce n'est plus une date */
 const okVotes=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
 const P_STR=["name","short","when","pitch","desc","moor","serv","tip","warn","navily","dur","dist","dplus","from","need","day","near","lvl","ph"];
 function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
@@ -59,10 +62,22 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     if(Array.isArray(d.seq))q.seq=d.seq.filter(okId);
     out[id]=q}
   return out}
-function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(i=>({...i,t:String(i.t==null?"":i.t),cat:typeof i.cat==="string"?i.cat:"autre",
+function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(i=>({...i,t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
   near:okId(i.near)?i.near:"",url:okUrl(i.url)?i.url:"",img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
   likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:PDAYS.includes(i.day)?i.day:"",by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}
+/* Listes, votes, résas, annonces et réglages (#145) : une ligne sans texte est ignorée, un champ du
+   mauvais type est vidé, le reste de l'onglet s'affiche. */
+function cleanBring(l){return okDocs(l).map(b=>({...b,t:txtOf(b.t),who:okId(b.who)?b.who:null,by:okId(b.by)?b.by:null,at:numOf(b.at)})).filter(b=>b.t)}
+/* les choix ne sont jamais retirés : un vote désigne son choix par sa place dans la liste */
+function cleanPolls(l){return okDocs(l).map(p=>({...p,q:txtOf(p.q),opts:(Array.isArray(p.opts)?p.opts:[]).map(txtOf),votes:okVotes(p.votes),by:okId(p.by)?p.by:null,at:numOf(p.at),closed:p.closed===true})).filter(p=>p.q)}
+const DOC_STR=["cat","who","t","when","ref","tel","url","note"];
+function cleanDocs(l){return okDocs(l).map(d=>{const o={...d,by:okId(d.by)?d.by:null,at:numOf(d.at)};DOC_STR.forEach(k=>o[k]=txtOf(d[k]));return o}).filter(d=>d.t)}
+function cleanNews(l){return okDocs(l).map(n=>({...n,t:txtOf(n.t),at:numOf(n.at)})).filter(n=>n.t)}
+function cleanConf(l){return okDocs(l).map(c=>({...c,vk:okId(c.vk)?c.vk:null,off:!!c.off}))}
+/* Ce qu'un visiteur reçoit d'une idée : jamais le crédit d'une photo prise par l'équipage, car
+   c'est le prénom de son auteur (#157). Les crédits des photos publiées ailleurs restent. */
+const visCredit=(img,c)=>String(img||"").startsWith("data:")?"":c||"";
 /* Une idée supprimée n'est pas effacée : elle porte « del » (date) et se range dans « Écartés ». */
 function splitIdeas(l){return{on:l.filter(i=>!i.del),out:l.filter(i=>i.del).sort((a,b)=>b.del-a.del)}}
 
@@ -151,6 +166,13 @@ function nightRisk(h,date,sect,from){const next=new Date(Date.parse(date+"T12:00
   return{covered,worst,complete:reste>0&&heures>=reste,...(reste?{}:{passed:true})}}
 /* Une réponse météo sans aucune valeur de vent ne remplace pas la prévision gardée. */
 const metOk=a=>!!(a&&a.hourly&&Array.isArray(a.hourly.time)&&a.hourly.time.length&&['wind_speed_10m','wind_gusts_10m','wind_direction_10m'].every(k=>Array.isArray(a.hourly[k]))&&a.hourly.wind_speed_10m.some(x=>typeof x==="number"));
+/* La mer a-t-elle répondu ? Sans une seule hauteur de vagues, c'est « absente », pas « calme » (#170). */
+const seaOk=m=>!!(m&&m.hourly&&Array.isArray(m.hourly.time)&&Array.isArray(m.hourly.wave_height)&&Array.isArray(m.hourly.sea_surface_temperature)&&m.hourly.wave_height.some(x=>typeof x==="number"));
+/* Prévision gardée assez fraîche pour ne pas redemander ? Sans la mer, 2 minutes seulement. */
+const metFresh=(c,now,maxAge)=>!!c&&now-c.t<(seaOk(c.m)?maxAge:Math.min(maxAge,2*60e3));
+/* Journée dont on dort la nuit ici (#175) : c'est le programme qui le dit, pas le jour écrit sur la
+   fiche. Deux nuits au même endroit : la première qui n'est pas finie. past(id) : nuit déjà passée. */
+function sleepDay(days,id,past){const L=days.filter(d=>d.id!=="s28"&&d.night===id).map(d=>d.id);return L.find(d=>!past(d))||L[L.length-1]||null}
 /* ---------- que faire d'une liste reçue (#137) ----------
    sure : le serveur a confirmé (seul cas qui autorise à modifier). take : on l'affiche. Une liste
    vide venue de la seule copie de la base n'efface pas le programme gardé. */
@@ -161,6 +183,13 @@ function progDecide(n,cache,sure,kept){const s=!!(sure||!cache);return{sure:s,ta
    voyages d'essai de la recette ont un tiret dans leur clé (« essai-… »). */
 function parseInvite(v){const get=n=>{const m=String(v||"").match(new RegExp("[#&]"+n+"=([a-z0-9_-]+)","i"));return m?m[1].replace(/[-_]+$/,""):""};
   const k=get("k");return k?{k,s:get("s")}:null}
+
+/* Lien touché alors que l'appli est déjà ouverte (#149) : mène-t-il ailleurs que là où l'on est ?
+   ici = {k,s,v} : voyage, code skipper et vitrine ouverts en ce moment. */
+function otherLink(hash,ici){const q=new URLSearchParams(String(hash||"").replace(/^#/,"")),k=q.get("k"),s=q.get("s"),v=q.get("v");
+  return k?k!==ici.k||!!(s&&s!==ici.s):!!v&&v!==ici.v}
+/* Vitrine à ouvrir : celle du lien, sinon la dernière gardée si ce téléphone n'est d'aucun équipage. */
+const visKey=(k,v,myK,myV)=>k?null:v||(myK?null:myV||null);
 
 /* ---------- grand quiz de l'équipage (v1.28) ----------
    Un document par équipier : a = { <série>_<question> : nombre }, premier essai seulement.
@@ -362,7 +391,7 @@ function shuffled(a,rnd){const r=a.slice();for(let i=r.length-1;i>0;i--){const j
 /* ---------- badges du Brevet du mousse ----------
    Ils sont écrits sur la fiche d'équipage (dossier ouvert à l'équipage) : on filtre ce qui en
    revient. cleanCrew ne garde que des identifiants simples, sans doublon. */
-function cleanCrew(l){return okDocs(l).map(d=>d.badges===undefined?d:{...d,badges:Array.from(new Set((Array.isArray(d.badges)?d.badges:[]).filter(okId))).slice(0,30)})}
+function cleanCrew(l){return okDocs(l).map(d=>({...d,name:txtOf(d.name).trim(),...(d.uids===undefined?{}:{uids:(Array.isArray(d.uids)?d.uids:[]).filter(x=>typeof x==="string")})})).map(d=>d.badges===undefined?d:{...d,badges:Array.from(new Set((Array.isArray(d.badges)?d.badges:[]).filter(okId))).slice(0,30)})}
 /* local : badges gardés sur le téléphone ; owner : à qui ils sont ; me : le membre choisi sur ce
    téléphone (null s'il n'est pas dans l'équipage) ; doc : badges de sa fiche.
    Rend ses badges (mine), s'il faut les écrire sur sa fiche (push) et le propriétaire à noter. */

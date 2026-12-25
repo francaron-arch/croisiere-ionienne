@@ -85,9 +85,14 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U97 | Abri de la nuit : prévision complète seulement avec toutes les heures de 18 h à 8 h (#138) | unit |
 | U98 | Liste reçue : modification permise après le serveur seulement, réponse vide de la copie ignorée (#137) | unit |
 | U99 | Météo sans valeur de vent refusée ; nuit commencée jugée sur les heures restantes (#138) | unit |
-| U100 | Compte à rebours en jours calendaires, juste le matin du départ (#124) | unit |
-| U101 | Chiffres de la semaine : nuits au mouillage, milles total, plus petite et plus grande journée (#105) | unit |
-| U102 | Synchro : « partiront » seulement avec des ajouts en file, jamais avant la connexion (#172) | unit |
+| U100 | Données abîmées : champ du mauvais type vidé, ligne sans texte ignorée, choix d'un vote gardés à leur place (#145) | unit |
+| U101 | Vitrine : jamais le crédit d'une photo de l'équipage (#157) | unit |
+| U102 | Mer absente reconnue, redemandée après 2 minutes (#170) | unit |
+| U103 | Abri : la nuit dormie vient du programme (#175) | unit |
+| U104 | Lien touché appli ouverte ; visiteur qui revient par l'icône (#149) | unit |
+| U105 | Compte à rebours en jours calendaires, juste le matin du départ (#124) | unit |
+| U106 | Chiffres de la semaine : nuits au mouillage, milles total, plus petite et plus grande journée (#105) | unit |
+| U107 | Synchro : « partiront » seulement avec des ajouts en file, jamais avant la connexion (#172) | unit |
 | U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
 | U54 | Lien collé : clé avec tiret gardée entière, code skipper à part | unit |
 | U55 | Classement du quiz : points additionnés, égalités, hors équipage ignorés (remplace le compteur de badges) | unit |
@@ -106,6 +111,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F2 | Escale retenue : programme écrit, visible ailleurs | auto (émulateur) |
 | F3 | Vote d'un équipier : compté dans la base et chez les autres | auto (émulateur) |
 | F4 | Carnet : proposition publiée par transaction, lue par l'équipage | auto (émulateur) |
+| F6 | Lien visiteur : sans prénom, coupé pour de bon même avec une publication en route, échec dit sans réseau, vitrine déjà absente acceptée, pas recréée à la réouverture (#136, #157) | auto (émulateur) |
+| F7 | Lien coupé : le téléphone d'un autre skipper, revenu en ligne, ne le rouvre pas (#136) | auto (émulateur) |
 | F5 | Aucune différence de texte ni d'image entre deux copies de l'appli | à la demande |
 
 ## Contrôles bloquants
@@ -224,6 +231,18 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E66 | Ma position pour la radio : degrés et minutes à la demande, rien d'enregistré (#146) | auto |
 | E67 | Météo sans réseau : prévision gardée affichée avec sa date, périmée après 24 h (#138) | auto |
 | E69 | Météo : sans réponse sur la mer, aucune hauteur de vagues (#138) | auto |
+| E70 | Atokos : avertissement sur la carte de l'escale et du jour (#160) | auto |
+| E71 | Visiteur : aucun montant ; l'équipage les voit (#64) | auto |
+| E72 | Résa, vote, annonce : tous les champs restent quand un autre écrit (#139) | auto |
+| E73 | Nouveau spot depuis une journée modifiée : la journée garde ses changements, « Annuler » sans saisie ne demande rien (#139) | auto |
+| E74 | Changer de rubrique avec un formulaire rempli demande confirmation (#165) | auto |
+| E75 | Données abîmées : chaque onglet s'ouvre (#145) | auto |
+| E76 | Deux touchers sur « Proposer » : une seule idée (#140) | auto |
+| E77 | Lien touché appli ouverte ; saisie en cours, on demande ; même lien : rien ne se ferme ; « retour » ne rouvre pas l'ancien voyage (#149) | auto |
+| E78 | Visiteur par l'icône : toujours visiteur ; un équipier, non (#149) | auto |
+| E79 | Prénom déjà pris : « C'est toi ? » (#149) | auto |
+| E80 | Mer absente dite, redemandée au retour du réseau et quand on rouvre Infos (#170) | auto |
+| E81 | Abri : la nuit jugée est celle du programme, nommée même sans exposition connue (#175) | auto |
 | E85 | Démo visiteur : aucun appel à la vraie base (#130) | auto |
 | E86 | Compte à rebours : en jours, juste le matin du départ, et à jour quand l'appli reste ouverte (#124) | auto |
 | E87 | Petit écran : « Urgences » visible sans défiler, même avec une annonce et la demande de prénom (#101) | auto |
@@ -354,4 +373,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | outillage (v2.1.0) | Suites de l'audit de la chaîne : F3 et F4 échouaient par moments parce que le test touchait un bouton déjà remplacé (5 échecs sur 9 en local, puis 0 sur 46 une fois corrigé) ; accord exigé pour publier, bugs trouvés, attente de la recette (`agentique-test.py`, 3 cas ajoutés). |
 | 25/12/2026 | v2.1.1 | Sprint 1, lot A : U93, U94, E61 à E64 (E63 échoue sans la correction) ; passage de la 2.1.0 installée à un fb.js neuf, essayé à la main dans un navigateur ; toute la suite. |
 | 25/12/2026 | v2.2.0 | Sprint 1, lot B : U95 à U99, E65 à E69 (E68 : 8 s avant, 1 s après) ; toute la suite. |
-| 25/12/2026 | v2.2.2 | Sprint 3, petits défauts : U100 à U102, E85 à E93 (E92 échoue sans la correction) ; toute la suite. |
+| 25/12/2026 | v2.2.1 | Sprint 2 : U100 à U104, E70 à E81, F6, F7 ; toute la suite. |
+| 25/12/2026 | v2.2.2 | Sprint 3, petits défauts : U105 à U107, E85 à E93 (E92 échoue sans la correction) ; toute la suite. |
