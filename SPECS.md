@@ -311,7 +311,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Ni équipage, ni votes, ni résas, ni prix, ni 👍. 🧪 v2.2.1 : la photo prise par un équipier est montrée sans son prénom.
 - Le visiteur donne son prénom (facultatif), gardé sur son téléphone seulement. Il n'est pas inscrit dans l'équipage.
 - La vitrine se met à jour quand le skipper modifie le programme.
-- 🧪 #157 : seul le skipper peut créer, changer ou couper le lien visiteur, dans l'appli et dans la base (règle à publier par François).
+- ✅ #157 : seul le skipper peut créer, changer ou couper le lien visiteur, dans l'appli et dans la base (règle publiée le 25/12/2026).
 - Le skipper peut couper le lien quand il a du réseau. 🧪 v2.2.1 : « coupé » ne s'affiche que si la base l'a confirmé ; sans réseau, l'appli dit que le lien n'est pas coupé ; sans confirmation, qu'il marche peut-être encore ; et on peut réessayer. Le téléphone d'un autre skipper, resté hors ligne, ne peut pas le rouvrir s'il a lui aussi la 2.2.1. À sa prochaine ouverture avec du réseau, un téléphone qui avait déjà ouvert le lien ne voit plus les modifications du skipper, seulement le programme d'origine.
 - 🧪 v2.2.1 : un visiteur qui rouvre l'appli par l'icône reste visiteur. Un téléphone de l'équipage qui a ouvert un lien visiteur revient à son équipage. Sur iPhone, l'appli installée ne connaît pas le lien ouvert dans Safari.
 
