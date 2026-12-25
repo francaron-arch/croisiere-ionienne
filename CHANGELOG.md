@@ -4,6 +4,42 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.2.0
 
+## 2.6.0 · 25/12
+- Équipage › Groupe › Équipage : choisir l'affichage Auto, Clair ou Sombre. Le choix reste sur ton téléphone ; pratique la nuit au mouillage.
+
+## 2.5.0 · 25/12
+- Rien ne change à l'écran : un travail interne pour mieux choisir les prochaines améliorations.
+
+## 2.4.1 · 25/12
+- Quiz « Arriver au port » : trois questions corrigées par le skipper.
+
+## 2.4.0 · 25/12
+- Toucher une photo du bateau, le plan ou la grande photo d'une fiche l'affiche en grand ; on pince pour zoomer.
+- Proposer une idée : un seul choix de type (idée, nuit au mouillage, escale au port, bain et pause), et le dessin de la carte le suit.
+- Infos › Départ : une feuille de route à imprimer ou à garder en PDF, avec la semaine, la VHF et les numéros d'urgence.
+
+## 2.3.0 · 25/12
+- Le programme se lit en liste de photos ou sur la carte : bouton « Liste » en haut, ton choix est gardé.
+- L'accueil dit ce qu'il te reste à faire avant le départ (vol, votes, sac) et ce que les autres ont ajouté depuis ta dernière visite.
+- Notes d'équipage sur chaque fiche : un conseil, une bonne table, signés de ton prénom.
+- Un seul bouton « Proposer » dans Idées, un lien Google Maps sur les fiches, les résas avant le formulaire, le tableau météo avant les liens.
+- Quiz : réponses relues par le skipper (deux questions sur la chaîne changent et se rejouent), 30 secondes par question, et deux séries neuves : « Arriver au port » et « Virer et empanner ».
+- Textes plus lisibles au soleil et boutons plus grands. Le skipper repère ⚓ ce que lui seul peut faire.
+
+## 2.2.3 · 25/12
+- Sur Android, avant et après la croisière : après « Découvrir le programme » ou « Revivre la croisière », « retour » ramène à l'accueil au lieu de quitter l'appli.
+
+## 2.2.2 · 25/12
+- Accueil : compte à rebours juste le jour du départ, nuits et milles qui suivent le programme, « Urgences » visible même sur un petit téléphone.
+- Hors ligne : une journée remise à l'origine le reste après relance, l'état de la synchro ne promet plus trop, et l'appli s'ouvre sans attendre les polices.
+- Affichage : étiquettes et couleurs réparées, champ de recherche dégagé quand on fait défiler.
+
+## 2.2.1 · 25/12
+- Ce que tu écris (résa, vote, annonce, journée) reste en place quand quelqu'un d'autre ajoute quelque chose ; changer de rubrique demande confirmation. Deux touchers sur « Proposer » ne créent plus deux idées.
+- Un lien d'invitation marche même si l'appli est déjà ouverte, un visiteur reste visiteur, et un prénom déjà pris demande « C'est toi ? ».
+- L'abri de la nuit suit le programme, et la météo dit quand la mer manque.
+- Lien visiteur : plus de prix ni de prénom sous les photos, et « coupé » ne s'affiche que si c'est vrai.
+
 ## 2.2.0 · 25/12
 - « Ma position pour la radio » (Urgences) : latitude et longitude à dicter, lues à la demande, jamais enregistrées ni envoyées.
 - Météo : la date de réception est affichée ; après 24 h, la prévision est signalée comme périmée et la fiche n'annonce plus « pas de vent ».

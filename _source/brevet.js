@@ -6,7 +6,7 @@
      vocab (mots du bord), manoeuvres, noeuds, roles (à la manœuvre), vent (vent et allures),
      bord (eau, toilettes, électricité, gaz, pompes, moteurs)
    - QUIZ_MOUILLAGE ... quatre séries du grand quiz : chaine, poser, relever, orin
-   - QUIZ_GESTES ...... six séries du grand quiz : quai, annexe, baignade, winch, voiles, souffle
+   - QUIZ_GESTES ...... huit séries du grand quiz : quai, port, annexe, baignade, winch, voiles, virer, souffle
    - QUIZ_FAMILLES .... rangement des séries à l'écran, et ordre de « Série suivante »
 
    Les trois premières épreuves (quiz de sécurité, ordre, alphabet radio) restent dans securite.js.
@@ -102,8 +102,9 @@ const BREV_RUBRIQUES=[
    {id:"b-gaz",q:"Après avoir cuisiné :",bon:"Je ferme le robinet de gaz",faux1:"Je laisse ouvert pour le suivant",faux2:"Je coupe l'eau seulement",pourquoi:"Une fuite de gaz s'accumule dans les fonds."}]}];
 
 /* ---------- séries « mouillage » du grand quiz (v1.28) ----------
-   PAS ENCORE RELUES par le skipper (24/12/2026) : à corriger librement ici.
-   Une fois relues : retirer « relu:false » (et « sur:false » de la fiche), qui l'annoncent à l'écran.
+   Relues par le skipper le 25/12/2026 (longueurs de chaîne : les siennes, plus courtes que les sources).
+   Série neuve : « relu:false » l'annonce à l'écran, à retirer une fois relue (la fiche garde « sur:false »
+   tant qu'il ne l'a pas vue).
    Corriger une question :
    - un mot, une tournure, l'explication : changer le texte, garder « id » ;
    - la bonne réponse change, ou un leurre prend un autre sens : changer aussi « id », sinon les
@@ -114,23 +115,23 @@ const BREV_RUBRIQUES=[
    catamaranguru.com (mouillage en catamaran), yacht.de (chaînes croisées en Grèce).
    À vérifier avec le loueur : longueur de chaîne à bord, patte d'oie et orin fournis ou non. */
 const QUIZ_MOUILLAGE=[
- {id:"chaine",nom:"La chaîne",icone:"⛓️",intro:"Combien en mettre, et pourquoi ce n'est jamais au hasard.",relu:false,
+ {id:"chaine",nom:"La chaîne",icone:"⛓️",intro:"Combien en mettre, et pourquoi ce n'est jamais au hasard.",
   fiches:[],
   quiz:[
-   {id:"nuit",q:"On passe la nuit au mouillage, par temps calme. Combien de chaîne ?",bon:"6 à 7 fois la hauteur",faux1:"2 fois la hauteur",faux2:"De quoi toucher le fond",pourquoi:"Pour une courte pause, 4 à 5 fois. Si le vent monte, davantage. Le skipper tranche."},
+   {id:"nuitcalme",q:"On passe la nuit au mouillage, par temps calme, avec des voisins. Combien de chaîne ?",bon:"3 à 4 fois la hauteur",faux1:"De quoi toucher le fond",faux2:"Toute la chaîne, par principe",pourquoi:"Plus long, on tournerait trop large. Pour une courte pause, 2 à 3 fois. Si du vent est prévu, ou s'il n'y a personne et que c'est grand : 6 fois. Le skipper tranche."},
    {id:"davier",q:"Cette hauteur se mesure du fond jusqu'où ?",bon:"Au davier, là où la chaîne quitte le bateau",faux1:"À la surface de l'eau",faux2:"En haut du mât",pourquoi:"On ajoute donc la hauteur du davier à la profondeur, 1 m par exemple."},
-   {id:"calcul",q:"4 m d'eau, davier 1 m au-dessus. On met 6 fois la hauteur. Combien de mètres ?",bon:"30 m",faux1:"24 m",faux2:"10 m",pourquoi:"(4 + 1) × 6 = 30. Avec 24 m, tu as oublié le davier."},
+   {id:"calcul",q:"4 m d'eau, davier 1 m au-dessus. Du vent est prévu : on met 6 fois la hauteur. Combien de mètres ?",bon:"30 m",faux1:"24 m",faux2:"10 m",pourquoi:"(4 + 1) × 6 = 30. Avec 24 m, tu as oublié le davier."},
    {id:"plat",q:"Pourquoi plus de chaîne tient-il mieux ?",bon:"Elle tire plus à plat sur l'ancre",faux1:"Elle freine le vent",faux2:"Elle fait peur aux voisins",pourquoi:"Si la chaîne tire vers le haut, elle finit par arracher l'ancre."},
    {id:"evitage",q:"Alors pourquoi ne pas mettre toute la chaîne partout ?",bon:"Le bateau tourne plus large et peut toucher les voisins",faux1:"La chaîne s'use au soleil",faux2:"Le bateau coulerait de l'avant",pourquoi:"Ce cercle s'appelle l'évitage. Dans une baie pleine, il décide de tout."}]},
- {id:"poser",nom:"Poser l'ancre",icone:"⚓",intro:"Du bon endroit jusqu'au feu qu'on allume pour la nuit.",relu:false,
+ {id:"poser",nom:"Poser l'ancre",icone:"⚓",intro:"Du bon endroit jusqu'au feu qu'on allume pour la nuit.",
   fiches:[],
   quiz:[
    {id:"sable",q:"Où pose-t-on l'ancre ?",bon:"Dans une tache de sable",faux1:"Dans l'herbier, c'est plus mou",faux2:"Sur la roche, c'est plus solide",pourquoi:"L'herbier est fragile et tient mal. Sur la roche, l'ancre se coince ou lâche."},
    {id:"reculer",q:"La chaîne est sortie. Et maintenant ?",bon:"On recule au moteur, doucement puis plus fort",faux1:"On coupe tout, apéro",faux2:"On avance pour tendre la chaîne",pourquoi:"C'est le vrai test : si l'ancre lâche maintenant, elle aurait lâché cette nuit."},
-   {id:"reperes",q:"Comment savoir que le bateau ne bouge pas ?",bon:"Repères à terre et alarme de mouillage",faux1:"Le skipper a l'air détendu",faux2:"La chaîne ne fait pas de bruit",pourquoi:"On aligne deux choses à terre, un arbre et une maison par exemple. Si l'alignement s'ouvre peu à peu, on prévient le skipper."},
+   {id:"reperes",q:"Comment savoir que le bateau ne bouge pas ?",bon:"On aligne deux repères à terre",faux1:"Le skipper a l'air détendu",faux2:"La chaîne ne fait pas de bruit",pourquoi:"Un arbre et une maison, par exemple. Si l'alignement s'ouvre peu à peu, on prévient le skipper."},
    {id:"patte",q:"Sur un catamaran au mouillage, la patte d'oie sert à :",bon:"Limiter les embardées et soulager le guindeau",faux1:"Hisser l'annexe",faux2:"Éloigner les canards",pourquoi:"C'est un cordage en V entre les deux coques et la chaîne."},
    {id:"feu",q:"Il fait nuit, on dort à l'ancre. Quel feu allumer ?",bon:"Un feu blanc visible de partout",faux1:"Les feux rouge et vert",faux2:"Aucun, ça attire les moustiques",pourquoi:"Rouge et vert disent « j'avance ». Le feu blanc dit « je suis là, je ne bouge pas »."}]},
- {id:"relever",nom:"Relever l'ancre",icone:"🏗️",intro:"Quand remonter la chaîne, et comment le faire sans casse.",relu:false,
+ {id:"relever",nom:"Relever l'ancre",icone:"🏗️",intro:"Quand remonter la chaîne, et comment le faire sans casse.",
   fiches:[
    {id:"relever-etapes",t:"Relever l'ancre en six étapes",x:"Le guindeau est réservé au skipper ou à la personne qu'il a formée.",sur:false,etapes:[
     "Moteurs en marche, chacun à son poste, signes convenus avec le skipper.",
@@ -145,7 +146,7 @@ const QUIZ_MOUILLAGE=[
    {id:"pic",q:"« L'ancre est à pic ! » Ça veut dire :",bon:"La chaîne est verticale, l'ancre va décrocher",faux1:"L'ancre est rangée",faux2:"L'ancre pique, attention aux doigts",pourquoi:"À partir de là, le bateau n'est presque plus tenu : le skipper doit le savoir tout de suite."},
    {id:"coincee",q:"L'ancre refuse de remonter. Premier réflexe ?",bon:"On arrête le guindeau et on prévient le skipper",faux1:"On insiste, elle finira par céder",faux2:"On coupe la chaîne",pourquoi:"Forcer peut casser le guindeau. Le skipper se place au-dessus de l'ancre, puis essaie sous un autre angle."},
    {id:"doigts",q:"La chaîne coince dans le guindeau. Tu :",bon:"Fais tout arrêter, sans y mettre les doigts",faux1:"La débloques vite à la main",faux2:"Donnes un coup de pied dedans",pourquoi:"Une chaîne en tension ne prévient pas. Mains et pieds restent loin."}]},
- {id:"orin",nom:"L'orin et les pièges",icone:"🎣",intro:"Le petit cordage qui évite de perdre une ancre, et le grand classique des ports grecs.",relu:false,
+ {id:"orin",nom:"L'orin et les pièges",icone:"🎣",intro:"Le petit cordage qui évite de perdre une ancre, et le grand classique des ports grecs.",
   fiches:[],
   quiz:[
    {id:"def",q:"C'est quoi, un orin ?",bon:"Un cordage entre l'ancre et une bouée",faux1:"Un poisson de la mer Ionienne",faux2:"Le trou où passe la chaîne",pourquoi:"La bouée flotte à la verticale de l'ancre."},
@@ -155,7 +156,8 @@ const QUIZ_MOUILLAGE=[
    {id:"croisee",q:"Au port, ton ancre remonte avec la chaîne du voisin. On fait quoi ?",bon:"On reste calme et on dégage sa chaîne avec un bout",faux1:"On tire plus fort que lui",faux2:"On part avec, il suivra",pourquoi:"Cela arrive souvent en Grèce, où chacun pose son ancre devant le quai. On soutient sa chaîne avec un bout, on libère la nôtre, puis on relâche la sienne."}]}];
 
 /* ---------- séries « gestes du bord » du grand quiz (v1.29) ----------
-   Thèmes choisis par François le 24/12/2026. PAS ENCORE RELUES par le skipper : se corrigent comme
+   Thèmes choisis par François le 24/12/2026, relus le 25/12, avec « port » et « virer »
+   demandées ce jour-là. Se corrigent comme
    les séries du mouillage (mode d'emploi en tête de QUIZ_MOUILLAGE).
    Sources lues le 24/12/2026 : bateaux.com (cul à quai, winch, orages), yacht.de (particularités de la
    Grèce, manœuvres de port, catamaran de location, enrouleur, croisière au départ de Lefkada),
@@ -164,23 +166,31 @@ const QUIZ_MOUILLAGE=[
    manuel MSD (oursins).
    À vérifier avec le skipper ou le loueur : qui conduit l'annexe, winchs électriques ou non. */
 const QUIZ_GESTES=[
- {id:"quai",nom:"Quai à la grecque",icone:"🏘️",intro:"L'arrière au quai, l'ancre devant, et la taverne à trois pas.",relu:false,
+ {id:"quai",nom:"Quai à la grecque",icone:"🏘️",intro:"L'arrière au quai, l'ancre devant, et la taverne à trois pas.",
   fiches:[],
   quiz:[
-   {id:"avant",q:"Au quai du village, ni bouée ni amarre fixe devant. Qu'est-ce qui retient l'avant du bateau ?",bon:"Notre ancre, posée avant de reculer",faux1:"Les pare-battages",faux2:"Une amarre tenue par le serveur de la taverne",pourquoi:"On pose l'ancre au large du quai, puis on recule en laissant filer la chaîne."},
-   {id:"distance",q:"À quelle distance du quai pose-t-on l'ancre ?",bon:"Environ 4 longueurs de bateau",faux1:"Une longueur de bateau",faux2:"Au pied du quai, pour la surveiller",pourquoi:"Pour un bateau de 12 m, un peu moins de 50 m. Trop près, elle tient mal. Le skipper ajuste selon la place et le vent."},
+   {id:"avant",q:"Au quai du village, ni bouée ni amarre fixe devant. Qu'est-ce qui retient l'avant du bateau ?",bon:"Notre ancre, posée avant de reculer",faux1:"Les pare-battages",faux2:"Une amarre tenue par le serveur de la taverne",pourquoi:"On pose l'ancre au large du quai, puis on recule en laissant filer la chaîne. Si le vent vient de travers, on la pose légèrement au vent."},
+   {id:"hauteurs",q:"À quelle distance du quai pose-t-on l'ancre ?",bon:"Environ 6 fois la hauteur d'eau",faux1:"Une fois la hauteur d'eau",faux2:"Au pied du quai, pour la surveiller",pourquoi:"Dans 5 m d'eau, environ 30 m. Trop près, elle tient mal. Le skipper ajuste selon la place et le vent."},
    {id:"preparer",q:"Quand prépare-t-on les amarres et les pare-battages ?",bon:"Avant d'entrer dans le port",faux1:"Une fois l'arrière contre le quai",faux2:"Après l'apéro",pourquoi:"Dans le port, tout va vite et la place manque. Mieux vaut avoir les mains libres."},
    {id:"auvent",q:"Le vent pousse le bateau de côté. Quelle amarre passe-t-on en premier ?",bon:"Celle du côté d'où vient le vent",faux1:"Celle du côté opposé au vent",faux2:"La plus neuve, pour la photo",pourquoi:"Elle empêche le vent de nous pousser sur le voisin. En partant, c'est l'inverse : on la largue en dernier."},
    {id:"croiser",q:"Amarré, l'arrière se balance de gauche à droite. L'astuce ?",bon:"Croiser les deux amarres arrière",faux1:"N'en garder qu'une",faux2:"Demander à tout le monde de ne plus bouger",pourquoi:"Chaque amarre va du bateau vers l'autre côté sur le quai : elles forment un X et freinent le balancement. Le skipper regarde d'abord si rien ne gêne à l'arrière."}]},
- {id:"annexe",nom:"L'annexe",icone:"🚤",intro:"Notre taxi entre le bateau et la plage. Petit bateau, vrais risques.",relu:false,
+ {id:"port",nom:"Arriver au port",icone:"🛟",intro:"La manœuvre la plus stressante de la semaine. Préparée, elle devient presque ennuyeuse.",
+  fiches:[],
+  quiz:[
+   {id:"briefing",q:"Juste avant d'entrer dans le port, on fait un briefing tous ensemble. À quoi sert-il ?",bon:"À se détendre et à prévoir ce qui peut arriver",faux1:"À choisir la taverne",faux2:"À désigner un coupable à l'avance",pourquoi:"Qui fait quoi, de quel côté, et quoi faire si ça ne se passe pas comme prévu : quand tout est dit avant, tout le monde est plus calme. C'est le moment de poser ses questions."},
+   {id:"allure",q:"À quelle vitesse approche-t-on du quai ?",bon:"Doucement, mais en gardant de quoi manœuvrer",faux1:"Vite, pour être débarrassé",faux2:"Presque à l'arrêt, pour ne prendre aucun risque",pourquoi:"Trop vite, le moindre choc casse. Trop lent, le bateau ne répond plus et le vent le pousse où il veut. Le skipper garde juste assez de vitesse."},
+   {id:"rater",q:"Devant notre place au port, une rafale nous met de travers. Le bon réflexe ?",bon:"Ressortir et recommencer",faux1:"Accélérer pour finir quand même",faux2:"Repousser le voisin avec les pieds",pourquoi:"Recommencer n'est pas un échec : tous les bons skippers le font."},
+   {id:"anneau",q:"Quelqu'un prend notre amarre sur le quai. Que lui demande-t-on ?",bon:"De la passer dans l'anneau et de nous la rendre",faux1:"De tirer de toutes ses forces",faux2:"De la garder à la main jusqu'à demain",pourquoi:"Le bout revient à bord : on le règle, puis on le largue au départ, sans descendre à terre."},
+   {id:"aleau",q:"En pleine marche arrière, une amarre tombe à l'eau. Tu :",bon:"Préviens le skipper tout de suite, très fort",faux1:"La ramasses discrètement plus tard",faux2:"Sautes à l'eau la chercher",pourquoi:"Une amarre prise dans l'hélice bloque le moteur au pire moment. Le skipper met au point mort, puis on la remonte."}]},
+ {id:"annexe",nom:"L'annexe",icone:"🚤",intro:"Notre taxi entre le bateau et la plage. Petit bateau, vrais risques.",
   fiches:[],
   quiz:[
    {id:"monter",q:"Comment monte-t-on dans l'annexe ?",bon:"Un par un, les sacs passés à part",faux1:"Tous ensemble, pour l'équilibre",faux2:"En sautant, c'est plus élégant",pourquoi:"Une première personne monte et stabilise. On démarre une fois tout le monde assis, gilet déjà mis."},
-   {id:"lanceur",q:"Avant de tirer sur le lanceur du moteur, on vérifie :",bon:"Point mort et coupe-circuit en place",faux1:"Marche avant, pour partir plus vite",faux2:"Que tout le monde regarde",pourquoi:"Si une vitesse est enclenchée, l'annexe part d'un coup et quelqu'un peut tomber."},
+   {id:"lanceur",q:"Avant de tirer sur le lanceur du moteur, on vérifie :",bon:"Point mort, coupe-circuit, hélice dans l'eau",faux1:"Marche avant, pour partir plus vite",faux2:"Que tout le monde regarde",pourquoi:"Si une vitesse est enclenchée, l'annexe part d'un coup et quelqu'un peut tomber. Le moteur est bien descendu : il ne tourne jamais l'hélice hors de l'eau."},
    {id:"cordon",q:"Le cordon du coupe-circuit, tu l'attaches où ?",bon:"À toi, si c'est toi qui pilotes",faux1:"À la poignée du moteur",faux2:"Au sac des courses",pourquoi:"Si le pilote tombe à l'eau, le cordon s'arrache et le moteur s'arrête. L'annexe ne lui revient pas dessus."},
    {id:"neuf",q:"On est 9 à terre après le dîner. On rentre comment ?",bon:"En plusieurs voyages, gilets mis",faux1:"Tous d'un coup, en se serrant",faux2:"À la nage, ça réveille",pourquoi:"La charge maximale est écrite sur la plaque de l'annexe. Et celui qui pilote n'a pas bu."},
    {id:"nuit",q:"On part dîner à terre, retour de nuit. Que vérifie-t-on en quittant le bateau ?",bon:"Que le feu blanc de mouillage est allumé",faux1:"Que les feux rouge et vert sont allumés",faux2:"Que la musique tourne encore",pourquoi:"Les autres nous voient, et nous retrouvons notre bateau dans le noir. On emporte aussi une lampe."}]},
- {id:"baignade",nom:"Baignade et petites bêtes",icone:"🏊",intro:"Pour que le seul souvenir soit la couleur de l'eau. Ces conseils ne remplacent pas un avis médical.",relu:false,
+ {id:"baignade",nom:"Baignade et petites bêtes",icone:"🏊",intro:"Pour que le seul souvenir soit la couleur de l'eau. Ces conseils ne remplacent pas un avis médical.",
   fiches:[],
   quiz:[
    {id:"echelle",q:"Avant le premier plongeon, que met-on à l'eau ?",bon:"L'échelle",faux1:"L'annexe, moteur en marche",faux2:"Les glaçons",pourquoi:"Sans elle, remonter à bord est bien plus dur, surtout fatigué. On vérifie aussi la profondeur avant de plonger."},
@@ -188,7 +198,7 @@ const QUIZ_GESTES=[
    {id:"meduse",q:"Une méduse t'a piqué. On rince avec :",bon:"De l'eau de mer",faux1:"De l'eau douce",faux2:"Un fond d'ouzo",pourquoi:"L'eau douce est déconseillée, et on ne frotte pas. Malaise ou difficulté à respirer : appeler le 112."},
    {id:"vive",q:"Tu marches dans le sable et ça pique très fort : sans doute une vive. On soulage avec :",bon:"De l'eau chaude, 42 °C au plus",faux1:"Des glaçons",faux2:"Du citron et de l'huile d'olive",pourquoi:"On teste avec la main : bien chaude, jamais brûlante. Malaise : appeler le 112. Avec des chaussures d'eau, on évite le problème."},
    {id:"oursin",q:"Tu as posé le pied sur un oursin. Et maintenant ?",bon:"On retire les épines sans attendre",faux1:"On attend qu'elles sortent toutes seules",faux2:"On retrouve l'oursin pour s'excuser",pourquoi:"Sans creuser, puis on désinfecte. Si une épine est enfoncée profondément, on va voir un médecin."}]},
- {id:"winch",nom:"Les winchs",icone:"🌀",intro:"Ces gros tambours en métal tirent bien plus fort que toi. À manier sur consigne du skipper.",relu:false,
+ {id:"winch",nom:"Les winchs",icone:"🌀",intro:"Ces gros tambours en métal tirent bien plus fort que toi. À manier sur consigne du skipper.",
   fiches:[],
   quiz:[
    {id:"sens",q:"Vu de dessus, dans quel sens enroule-t-on le bout sur un winch ?",bon:"Celui des aiguilles d'une montre",faux1:"L'inverse des aiguilles d'une montre",faux2:"En huit, comme sur un taquet",pourquoi:"Dans l'autre sens, le tambour tourne tout seul et ne retient rien. Dans le doute, on le fait tourner à la main."},
@@ -196,7 +206,7 @@ const QUIZ_GESTES=[
    {id:"main",q:"Pour donner du mou sans à-coup, ta main sur le winch est :",bon:"La paume à plat contre les tours",faux1:"Les doigts glissés entre les tours",faux2:"Dans ta poche",pourquoi:"La paume retient les tours, l'autre main relâche peu à peu. Des doigts entre les tours se font coincer."},
    {id:"coince",q:"La manivelle devient très dure d'un coup. Tu :",bon:"Arrêtes et cherches ce qui coince",faux1:"Appelles quelqu'un pour forcer à deux",faux2:"Lui parles gentiment",pourquoi:"Un winch est assez puissant pour déchirer une voile. On regarde en l'air, puis on prévient le skipper."},
    {id:"manivelle",q:"Tu as fini de tourner. La manivelle, tu en fais quoi ?",bon:"Tu la ranges à sa place",faux1:"Tu la laisses sur le winch",faux2:"Tu la poses sur le pont",pourquoi:"Oubliée, elle tombe à l'eau ou blesse quelqu'un si le winch se met à tourner."}]},
- {id:"voiles",nom:"Les voiles",icone:"🪁",intro:"Hisser, rouler, comprendre ce qu'elles racontent.",relu:false,
+ {id:"voiles",nom:"Les voiles",icone:"🪁",intro:"Hisser, rouler, comprendre ce qu'elles racontent.",
   fiches:[],
   quiz:[
    {id:"face",q:"Pour hisser la grand-voile, le bateau est :",bon:"Face au vent, ou presque",faux1:"Le vent dans le dos",faux2:"Amarré à la taverne",pourquoi:"Face au vent, la voile ne se gonfle pas : elle monte sans se coincer."},
@@ -204,7 +214,15 @@ const QUIZ_GESTES=[
    {id:"lattes",q:"La grand-voile monte. Que surveille-t-on en l'air ?",bon:"Que les lattes ne se prennent pas dans les lazy-jacks",faux1:"Que l'ancre monte en même temps",faux2:"Que la voile soit bien repassée",pourquoi:"Les lattes raidissent la voile, les lazy-jacks sont les cordages qui la guident. Si ça accroche, on crie stop."},
    {id:"rouler",q:"On roule le génois. Son écoute, on la :",bon:"Relâche, en gardant une légère tension",faux1:"Tend à fond au winch",faux2:"Détache de la voile",pourquoi:"Trop tendue, la voile ne se roule pas. Sans aucune tension, elle se roule en faisant des plis."},
    {id:"faseye",q:"« Le génois faseye. » Ça veut dire :",bon:"Il bat au vent comme un drapeau",faux1:"Il est gonflé au maximum",faux2:"Il est déchiré",pourquoi:"Il ne tire plus. On tend un peu l'écoute, ou le barreur s'écarte du vent."}]},
- {id:"souffle",nom:"D'où ça souffle ?",icone:"🍃",intro:"Lire le vent sur l'eau et dans le ciel, sans aucun écran.",relu:false,
+ {id:"virer",nom:"Virer et empanner",icone:"🔄",intro:"Changer de côté sans perdre ni sa vitesse, ni son chapeau.",
+  fiches:[],
+  quiz:[
+   {id:"face",q:"Dans un virement de bord, qu'est-ce qui passe face au vent ?",bon:"L'avant du bateau",faux1:"L'arrière du bateau",faux2:"Le skipper, pour réfléchir",pourquoi:"Virer : l'avant passe face au vent. Empanner : c'est l'arrière, avec le vent dans le dos."},
+   {id:"pare",q:"« Paré à virer ? » Quand réponds-tu « Paré ! » ?",bon:"Quand ton écoute est prête et ton poste dégagé",faux1:"Tout de suite, pour faire plaisir",faux2:"Une fois le virement terminé",pourquoi:"Le skipper ne tourne qu'après la réponse de chacun. Pas prêt ? On le dit aussi."},
+   {id:"genois",q:"On vire. Quand relâche-t-on l'écoute de génois ?",bon:"Au signal, quand l'avant passe face au vent",faux1:"Bien avant de commencer à tourner",faux2:"Une fois arrivés au port",pourquoi:"Trop tôt, le bateau perd son élan. Sur un catamaran, on attend parfois que le vent pousse le génois à l'envers : il aide à finir de tourner."},
+   {id:"elan",q:"En plein virement, le catamaran s'arrête face au vent. Comment l'éviter ?",bon:"Prendre de la vitesse avant de tourner",faux1:"Tourner la barre d'un coup sec",faux2:"Mettre tout le monde à l'avant",pourquoi:"Un catamaran perd vite son élan, et une barre trop braquée le freine. Au besoin, le skipper aide avec un moteur."},
+   {id:"centrer",q:"Avant d'empanner, que fait-on de la grand-voile ?",bon:"On la ramène vers le milieu avec l'écoute",faux1:"On la relâche en grand",faux2:"On la laisse, elle sait ce qu'elle fait",pourquoi:"La bôme traverse alors sur un petit trajet, sans claquer. On relâche ensuite l'écoute en douceur, tête baissée tout du long."}]},
+ {id:"souffle",nom:"D'où ça souffle ?",icone:"🍃",intro:"Lire le vent sur l'eau et dans le ciel, sans aucun écran.",
   fiches:[],
   quiz:[
    {id:"heure",q:"L'été autour de Lefkada, le vent se lève le plus souvent :",bon:"En fin de matinée",faux1:"Au lever du soleil",faux2:"À l'heure du digestif",pourquoi:"Il vient souvent du nord-ouest, force 3 à 4, et tombe vers 18 h. C'est une habitude, pas une promesse : on lit la météo chaque jour."},
@@ -216,7 +234,7 @@ const QUIZ_GESTES=[
 /* Rangement des séries à l'écran. L'ordre est aussi celui de « Série suivante ».
    Toute nouvelle série doit figurer ici, une seule fois (vérifié par les tests). */
 const QUIZ_FAMILLES=[
- {id:"f-mouillage",nom:"Mouillage et quai",icone:"⚓",series:["chaine","poser","relever","orin","quai"]},
- {id:"f-voile",nom:"Voiles et vent",icone:"⛵",series:["voiles","winch","souffle","vent"]},
+ {id:"f-mouillage",nom:"Mouillage et quai",icone:"⚓",series:["chaine","poser","relever","orin","quai","port"]},
+ {id:"f-voile",nom:"Voiles et vent",icone:"⛵",series:["voiles","virer","winch","souffle","vent"]},
  {id:"f-eau",nom:"À l'eau",icone:"🏖️",series:["annexe","baignade"]},
  {id:"f-bord",nom:"La vie à bord",icone:"🧭",series:["vocab","manoeuvres","noeuds","roles","bord","quiz"]}];
