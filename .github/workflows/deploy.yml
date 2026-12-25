@@ -126,6 +126,7 @@ jobs:
   verification:
     needs: publication
     runs-on: ubuntu-latest
+    timeout-minutes: 20  # un hébergeur muet ne doit pas bloquer la file des mises en production
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4

@@ -532,6 +532,12 @@ class SiteEnLigne(unittest.TestCase):
         os.remove(os.path.join(self.commit, 'config.js'))
         self.assertRaises(SystemExit, publication.fichiers, self.commit)
 
+    def test_tout_ce_que_le_telephone_garde_est_publie(self):
+        """La liste de la copie hors ligne (sw.js construit) est comprise dans la liste publiée."""
+        with open(os.path.join(R, 'sw.js'), encoding='utf-8') as h: gardes = set(re.findall(r'"([^"]+)": ?"[0-9a-f]{16}"', h.read()))
+        self.assertGreater(len(gardes), 20)
+        self.assertEqual(gardes - set(publication.fichiers(R)), set())
+
     def test_deploy_publie_et_verifie_avec_la_meme_liste(self):
         with open(os.path.join(R, '.github/workflows/deploy.yml'), encoding='utf-8') as h: y = h.read()
         self.assertIn('publication.py copier _site', y)

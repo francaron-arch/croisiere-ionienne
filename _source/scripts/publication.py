@@ -8,6 +8,7 @@ Appelé par deploy.yml, qui prend ce script sur main : un retour arrière vers u
 import argparse, os, shutil, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
+# un dossier nouveau va dans FACULTATIFS : un retour arrière vise des commits qui ne l'ont pas
 OBLIGATOIRES = ('index.html', 'fb.js', 'sw.js', 'config.js', 'manifest.webmanifest', 'icons', 'photos')
 FACULTATIFS = ('vendor',)  # un retour arrière peut viser un commit d'avant le décodeur de photos
 
@@ -20,7 +21,7 @@ def fichiers(depot):
         if os.path.isfile(chemin):
             liste.append(nom)
         elif os.path.isdir(chemin):
-            for ici, _, noms in os.walk(chemin):
+            for ici, _, noms in os.walk(chemin, followlinks=True):  # comme « cp -r » : un dossier lié est publié
                 liste += [os.path.relpath(os.path.join(ici, n), depot).replace(os.sep, '/') for n in noms]
         elif nom in OBLIGATOIRES:
             raise SystemExit(f'::error::{nom} manque dans ce commit : rien à publier.')
