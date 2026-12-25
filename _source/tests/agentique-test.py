@@ -503,7 +503,7 @@ class Retours(unittest.TestCase):
             with open(os.path.join(d, 'r.json'), 'w', encoding='utf-8') as h: json.dump([{'id': 'a', 'kind': 'idee', 't': 'secret du bord'}], h)
             sys.argv = ['retours.py', '--fichier', h.name]
             with contextlib.redirect_stdout(sortie): retours.main()
-            self.assertEqual(faits[0]['labels'], ['1 · Idée']); self.assertIn('#7', sortie.getvalue()); self.assertNotIn('secret', sortie.getvalue())
+            self.assertEqual(faits[0]['labels'], ['1 · Idée', 'Origine · appli']); self.assertIn('#7', sortie.getvalue()); self.assertNotIn('secret', sortie.getvalue())
             prive = False
             with self.assertRaises(SystemExit): retours.main()
         self.assertEqual(len(faits), 1)
