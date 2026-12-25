@@ -5,7 +5,7 @@
    (trips/<voyage>/usage/<lundi>). On n'écrit ni qui, ni quel téléphone, ni l'heure. Le repère « déjà compté »
    reste sur ce téléphone et ne vaut que pour la semaine. L'appli ne relit jamais ces totaux.
    Pas comptés : le skipper connecté, le visiteur, et tout téléphone dont on ne sait pas s'il est au skipper.
-   Rien de ceci ne doit gêner : ni message, ni erreur, ni échec affiché. Liste des gestes : firestore.rules. Trois sont déduits du repère (USAGE_DEDUITS, core.js). */
+   Rien de ceci ne doit gêner : ni message, ni erreur, ni échec affiché. Liste des gestes : firestore.rules. Trois sont déduits du repère (v2, revenu, jours3 : usageDu, core.js). */
 const USQ=new Map();let USOK=false;
 /* la recette et la démo ont leurs repères : un essai n'empêche pas de compter dans la vraie appli */
 const usKey=n=>"ion27:"+n+":"+(ST.mode==="local"?"demo:":"")+tripPath(TK,!!window.RECETTE);

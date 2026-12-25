@@ -551,8 +551,6 @@ function etatSync(e){
 /* ---------- mesure d'usage (#179) ---------- */
 /* Date du lundi (UTC) de la semaine d'un instant : « 2026-12-21 ». C'est le nom de la fiche des totaux. */
 function lundiDe(t){const d=new Date(t);return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-(d.getUTCDay()+6)%7)).toISOString().slice(0,10)}
-/* Gestes que personne ne touche : déduits du repère par usageDu (#276). */
-const USAGE_DEDUITS=["v2","revenu","jours3"];
 /* Que faut-il ajouter aux totaux ? m = repère gardé sur le téléphone {s: semaine, g: gestes déjà comptés,
    j: jours de la semaine où l'appli a été ouverte, 3 au plus} ; jour = 0 (lundi) à 6, pour « ouverte » seulement.
    Rend {m: nouveau repère, plus: [gestes]}, ou null si rien ne change. Une nouvelle semaine efface l'ancienne :

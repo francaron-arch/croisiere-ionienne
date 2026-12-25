@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,USAGE_DEDUITS,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lignesFeuille,pasRelie})', box);
+  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lignesFeuille,pasRelie})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -782,7 +782,9 @@ test('U133 gestes comptés : la même liste dans les règles, le robot et l’ap
   const code = ['app', 'ext'].flatMap(d => fs.readdirSync(path.join(__dirname, '..', d)).map(f => lire(d + '/' + f))).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
   const dits = new Set([...code.matchAll(/\busage\("([a-z0-9_]+)"\)/g)].map(m => m[1]));
   /* les gestes déduits (core.js) ne s'appellent pas : U131, U177 et U178 vérifient qu'ils sortent bien */
-  assert.deepEqual([...dits, ...C.USAGE_DEDUITS].sort(), regles.slice().sort());
+  const deduits = [...lire('core.js').matchAll(/\bajoute\("([a-z0-9_]+)"\)/g)].map(m => m[1]);
+  assert.deepEqual(deduits.sort(), ['jours3', 'revenu', 'v2']);
+  assert.deepEqual([...dits, ...deduits].sort(), regles.slice().sort());
   /* chaque geste est expliqué à l'agent, et la semaine se ferme au même jour des deux côtés */
   const fiche = lire('../.claude/agents/analytics.md'); regles.forEach(g => assert.ok(fiche.includes('`' + g + '`'), g + ' absent de la fiche analytics'));
   const jours = +lire('../firestore.rules').match(/debut\(\) \+ duration\.value\((\d+), 'd'\)/)[1], lundi = Date.UTC(2027, 0, 4);
