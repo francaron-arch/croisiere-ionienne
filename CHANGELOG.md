@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.6.2
 
+## 2.7.0 · 25/12
+- Carnet de bord : chaque journée qui a un souvenir garde sa météo (vent, temps, température). Le skipper peut la corriger ou la noter lui-même.
+
 ## 2.6.4 · 25/12
 - Jeu : un badge gagné s'affiche en grand avec son nom. Dans la liste, un rond plein montre ceux que tu as, un rond vide ceux qui restent.
 

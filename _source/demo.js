@@ -20,6 +20,8 @@ function demoData(now,photos,keys){
   const ph=i=>photos.length?photos[i%photos.length]:"",H=36e5,id=(c,i)=>DEMO+c+i;
   const names=["Alice","Bastien","Chloé","Diego","Elsa","Farid","Gaëlle","Hugo"],m=i=>id("m",i%names.length);
   const out={crew:{},ideas:{},envies:{},polls:{},bring:{},docs:{},news:{},carnet:{},carnetp:{},quiz:{},notes:{}};
+  /* météo fictive des jours d'essai (#35) : les dates du voyage n'ont pas encore de relevé */
+  const wx=(day,kn,dir,code,t)=>{out.carnet["meteo-"+day]={day,at:now,wx:{kn,dir,code,t},spot:"",auto:true,demo:true}};
   names.forEach((n,i)=>out.crew[m(i)]={name:n+" (essai)",uids:[],at:now-(20-i)*H,...(i<3?{badges:["quiz","ordre","epeler","vocab","noeuds"].slice(0,5-2*i)}:{})});
   const votes=l=>Object.fromEntries(l.map(i=>[m(i),true]));
   /* 3 escales proposées (nuit, port, bain) et 3 simples idées */
@@ -42,6 +44,7 @@ function demoData(now,photos,keys){
   ["Essai : pensez à vos maillots de rechange.","Essai : rendez-vous à la marina à 16 h."].forEach((t,i)=>out.news[id("n",i)]={t,by:"skipper",at:now-(2-i)*H});
   [["sam","Arrivée à bord, on prend nos cabines."],["dim","Premier plongeon !"],["lun","Courses à Kalamos puis sieste."],["mar","Coucher de soleil sur les moulins."],["mer","Rando avant la chaleur."]]
     .forEach(([day,text],i)=>out.carnet[id("c",i)]={day,text:"Essai : "+text,img:ph(i+1),by:m(i),at:now-(5-i)*H});
+  wx("sam",8,315,0,30);wx("dim",12,315,2,29);wx("lun",15,292,0,31);
   [["jeu","Des dauphins devant l'étrave ?"],["ven","Dernière baignade."]]
     .forEach(([day,text],i)=>out.carnetp[id("q",i)]={day,text:"Essai : "+text,img:ph(i+6),by:m(i+5),at:now-(3-i)*H});
   /* notes d'escale : l'identifiant doit être <équipier>_<escale> (cleanNotes) */
@@ -70,7 +73,9 @@ if(typeof document!=="undefined"&&window.RECETTE===true){
     return out};
   const demoFill=async()=>{if(!ready()||busy)return;busy=true;renderCrew();
     try{const d=demoData(Date.now(),await demoPhotos(),QKEYS),n=WFAILS;
-      for(const c in d)if(ISSK||!SKONLY.includes(c))for(const id in d[c])ST.set(c,id,d[c][id]);
+      for(const c in d)if(ISSK||!SKONLY.includes(c))for(const id in d[c]){
+        if(d[c][id].wx&&DATA.wx[d[c][id].day])continue; /* une météo déjà là n'est pas écrasée */
+        ST.set(c,id,d[c][id])}
       if(ISSK&&noBoat())ST.set("boat","fiche",DEMOBOAT);
       if(WFAILS===n)toast(ISSK?"Données d'essai ajoutées":"Ajoutées, sans annonces, carnet publié ni fiche du bateau (réservés au skipper)",5000)}
     finally{busy=false;renderCrew()}};
@@ -78,6 +83,7 @@ if(typeof document!=="undefined"&&window.RECETTE===true){
     /* une escale fictive retenue au programme en sort aussi (jamais une escale d'origine) */
     if(ISSK)allIdeas().filter(i=>i.id.startsWith(DEMO)&&i.prog&&![...STOPS0,...POIS0].some(o=>o.id===i.prog)).forEach(i=>ST.del("prog",i.prog));
     for(const c in demoData(0,[]))if(ISSK||!SKONLY.includes(c))(c==="ideas"?allIdeas():DATA[c]).filter(x=>x.id.startsWith(DEMO)).forEach(x=>ST.del(c,x.id));
+    if(ISSK)Object.values(DATA.wx).filter(w=>w.demo).forEach(w=>ST.del("carnet",wxId(w.day))); /* corrigée à la main, elle n'est plus d'essai */
     if(ISSK&&isDemoBoat(DATA.boat))ST.del("boat","fiche");
     toast("Données d'essai retirées")};
   const demoBlock=()=>{const has=DATA.crew.some(x=>x.id.startsWith(DEMO));

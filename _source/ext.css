@@ -282,6 +282,7 @@
 #cnB form[data-f="carnet"]{margin-bottom:18px}
 .pherr{color:#b8323d;color:light-dark(#b8323d,#ff8a8f);font-weight:800;margin:8px 0}
 .cne{cursor:pointer}
+.cnwx{margin:-4px 0 8px;font-size:.93em}.cnwx em{color:var(--muted);white-space:nowrap}.cnwxa{margin:0 0 10px}
 /* souvenir en grand : au-dessus de tout, comme une page de carnet */
 /* plein écran : page du carnet (#cnV) et photo en grand (#vzV, #110) */
 #cnV,#vzV{position:fixed;inset:0;z-index:200;background:#061a26;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
