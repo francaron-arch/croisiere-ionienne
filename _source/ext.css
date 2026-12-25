@@ -275,14 +275,39 @@
 .pherr{color:light-dark(#b8323d,#ff8a8f);font-weight:800;margin:8px 0}
 .cne{cursor:pointer}
 /* souvenir en grand : au-dessus de tout, comme une page de carnet */
-#cnV{position:fixed;inset:0;z-index:200;background:#061a26;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-#cnV .cnpg{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;padding:64px 16px 12px;text-align:center}
+/* plein écran : page du carnet (#cnV) et photo en grand (#vzV, #110) */
+#cnV,#vzV{position:fixed;inset:0;z-index:200;background:#061a26;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#cnV .cnpg,#vzV .cnpg{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;padding:64px 16px 12px;text-align:center}
 #cnV img{flex:0 1 auto;width:100%;min-height:45vh;max-height:100%;object-fit:contain;margin-bottom:14px}
-#cnV h3{margin:0 0 6px}#cnV p{margin:0 0 8px;white-space:pre-wrap;font-size:17px}#cnV small{opacity:.7}
-#cnV button{border:0;border-radius:22px;width:44px;height:44px;background:rgba(255,255,255,.14);color:#fff;font-size:22px;cursor:pointer}
-#cnV button:disabled{opacity:.25}
-#cnV .cnx{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 28px)}
-#cnV .cnnav{display:flex;align-items:center;justify-content:center;gap:24px;padding:8px 0 16px}
+#cnV h3{margin:0 0 6px}#cnV p,#vzV p{margin:0 0 8px;white-space:pre-wrap;font-size:17px}#cnV small,#vzV small{opacity:.7}
+#cnV button,#vzV button{border:0;border-radius:22px;width:44px;height:44px;background:rgba(255,255,255,.14);color:#fff;font-size:22px;cursor:pointer}
+#cnV button:disabled,#vzV button:disabled{opacity:.25}
+#cnV .cnx,#vzV .cnx{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 28px)}
+#cnV .cnnav,#vzV .cnnav{display:flex;align-items:center;justify-content:center;gap:24px;padding:8px 0 16px}
+/* la photo entière, même sur un petit écran ; le pincement du navigateur l'agrandit */
+#vzV{touch-action:pan-x pan-y pinch-zoom}
+#vzV img{flex:0 1 auto;width:100%;min-height:0;max-height:100%;object-fit:contain;margin-bottom:12px}
+[data-zoom]{cursor:zoom-in}
+.frm [hidden],#feuilleB[hidden]{display:none}
+/* feuille de route (#90) : à l'écran une page blanche, à l'impression elle seule */
+#feuille{position:fixed;inset:0;z-index:200;overflow:auto;background:#fff;color:#111;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font-size:14px}
+#feuille .frp{max-width:760px;margin:0 auto;padding:12px 16px 32px}
+#feuille .fra{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+#feuille .fra button{font:inherit;font-weight:800;min-height:44px;padding:8px 16px;border-radius:12px;border:1.5px solid #0a3b58;background:#0a3b58;color:#fff;cursor:pointer}
+#feuille .fra button+button{background:#fff;color:#0a3b58}
+#feuille h1{font-size:20px;margin:0 0 2px}#feuille h2{font-size:15px;margin:16px 0 6px}
+#feuille table{width:100%;border-collapse:collapse}
+#feuille th,#feuille td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}
+#feuille tr{break-inside:avoid}
+#feuille ul{margin:0;padding-left:18px}
+@media print{
+  body.impfeuille>:not(#feuille){display:none!important}
+  body.impfeuille{height:auto;overflow:visible;background:#fff}
+  html:has(body.impfeuille){height:auto;overflow:visible;background:#fff}
+  #feuille{position:static;overflow:visible;font-size:11pt}
+  #feuille .fra,#feuille .frh{display:none}
+}
+@page{margin:12mm}
 /* ---------- sécurité et VHF ---------- */
 .stabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .stabs button{min-height:38px;padding:0 13px;border-radius:19px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:800;cursor:pointer}

@@ -1,4 +1,4 @@
-# Savoir ce qui sert, en totaux (v2.4.0)
+# Savoir ce qui sert, en totaux (v2.5.0)
 
 Demandé par François le 25/12/2026 : « un équivalent de Google Analytics qui permettrait à un agent spécialiste des analytics de faire des recommandations au produit en fonction des usages réels de l'application par persona ». Ticket #179.
 
@@ -38,4 +38,9 @@ Choisir les évolutions d'après ce qui sert vraiment. L'appli compte vingt gest
 - `emu-e2e.js` : l'appli réelle, règles posées, ajoute 1. `e2e.js` : chaque geste compté une fois, skipper et visiteur jamais, rien à l'écran ni dans les retours en cas de refus, météo d'office non comptée, rôle non vérifié non compté, stockage bloqué. Agent `analytics` essayé sur des totaux vides : « rien de solide ». Avant la recette : vérifier que la vraie base refuse la lecture du dossier, sur un voyage inventé. Non testable ici : iPhone installé, réseau qui revient après plusieurs jours, deux vrais téléphones.
 
 ## Bilan (après le push)
-À compléter.
+Codé le 25/12 en 2.5.0, étape 1 en service depuis le même jour. Écarts au plan :
+- vingt gestes au lieu de dix, avec `idee_ok` et `quiz_ok` comptés par l'appli comme les commencés ;
+- étape 1 : si aucune fiche n'est reliée au propriétaire Google, le robot se rabat sur la fiche marquée skipper ;
+- après relecture : ce qui s'affiche d'office (météo, résas) ne compte que si on le choisit ou si l'on y touche ; Mon sac ouvert depuis l'accueil compte ; ni position refusée, ni service en panne.
+
+Reste : les semaines à zéro que le robot ajoute après le voyage, avec l'effacement (#163).

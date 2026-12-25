@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,volNote,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey})', box);
+  ';Object.assign(globalThis,{cleanNotes,volNote,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,genresIdee,genreEnregistre,genreCoche,lignesFeuille})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -732,4 +732,29 @@ test('U134 semaines closes : après dix jours, sans trou, rattrapées, jamais re
   assert.deepEqual(Object.keys(r['2027-01-04']), BK.GESTES);
   const s = f(docs, r, T(1, 1)); assert.deepEqual(Object.keys(s), ['2027-01-11', '2027-01-18']); assert.equal(s['2027-01-11'].sac, 0); assert.equal(s['2027-01-18'].sac, 1);
   assert.deepEqual(f({}, {}, T(1, 1)), {}); assert.deepEqual(f(null, undefined, T(1, 1)), {});
+});
+
+test('U140 genre d’une idée : « mouillage » seulement pour qui l’a déjà ; une escale le déduit de son type (#119)', () => {
+  const K = ['mouillage', 'plage', 'resto'];
+  assert.deepEqual(plain(C.genresIdee(K, 'resto')), ['plage', 'resto']);
+  assert.deepEqual(plain(C.genresIdee(K, undefined)), ['plage', 'resto']);
+  assert.deepEqual(plain(C.genresIdee(K, 'mouillage')), K);
+  assert.equal(C.genreCoche(['plage', 'resto'], 'mouillage'), 'plage');
+  assert.equal(C.genreCoche(K, 'mouillage'), 'mouillage');
+  assert.equal(C.genreCoche(['plage', 'resto'], undefined), 'resto');
+  assert.equal(C.genreEnregistre('', 'mouillage'), 'mouillage');
+  assert.equal(C.genreEnregistre('', undefined), 'autre');
+  assert.equal(C.genreEnregistre('nuit', 'resto'), 'mouillage');
+  assert.equal(C.genreEnregistre('port', 'resto'), 'autre');
+  assert.equal(C.genreEnregistre('bain', 'resto'), 'plage');
+});
+
+test('U141 feuille de route : une ligne par jour, aucune nuit inventée (#90)', () => {
+  const l = plain(C.lignesFeuille([
+    { jour: 'J1', escales: [{ nom: 'A', type: 'port' }, { nom: 'B', type: 'bain' }, { nom: 'C', type: 'nuit' }], nuit: { nom: 'C', type: 'nuit' }, mn: 12, longue: 1 },
+    { jour: 'J2', escales: [{ nom: 'D', type: 'port' }], nuit: { nom: 'D', type: 'port' }, mn: 3 },
+    { jour: 'J3', escales: [{ nom: 'E', type: 'base' }], nuit: { nom: 'E', type: 'base' }, mn: 0 },
+    { jour: 'J4', escales: [], nuit: null, mn: 0 },
+  ]));
+  assert.deepEqual(l.map(x => [x.escales, x.nuit, x.longue]), [['A (port) → B (bain) → C', 'C', true], ['D (port)', '—', false], ['E', 'E', false], ['—', '—', false]]);
 });

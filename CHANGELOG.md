@@ -4,8 +4,13 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.2.0
 
-## 2.4.0 · 25/12
+## 2.5.0 · 25/12
 - Rien ne change à l'écran : un travail interne pour mieux choisir les prochaines améliorations.
+
+## 2.4.0 · 25/12
+- Toucher une photo du bateau, le plan ou la grande photo d'une fiche l'affiche en grand ; on pince pour zoomer.
+- Proposer une idée : un seul choix de type (idée, nuit au mouillage, escale au port, bain et pause), et le dessin de la carte le suit.
+- Infos › Départ : une feuille de route à imprimer ou à garder en PDF, avec la semaine, la VHF et les numéros d'urgence.
 
 ## 2.3.0 · 25/12
 - Le programme se lit en liste de photos ou sur la carte : bouton « Liste » en haut, ton choix est gardé.

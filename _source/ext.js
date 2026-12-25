@@ -18,6 +18,7 @@
    - accueil, installation ......... goHome, aide à l'installation
    - Navily, météo, visiteur, annonces, résas, recherche d'idées, photos d'idées
    - notes ........................ notes d'équipage sur une escale ; « à faire » de l'accueil
+   - visionneuse, feuille ........... photo en grand (#110), feuille de route à imprimer (#90)
    - mesure d'usage .............. usage("escale") : totaux par semaine, sans nom
    - filtres de la légende, barre des jours, prénom à la première ouverture
 
@@ -36,5 +37,7 @@
 /*@inclure ext/jeu.js*/
 /*@inclure ext/carnet.js*/
 /*@inclure ext/notes.js*/
+/*@inclure ext/visionneuse.js*/
+/*@inclure ext/feuille.js*/
 /*@inclure ext/usage.js*/
 /*@inclure ext/fermer.js*/

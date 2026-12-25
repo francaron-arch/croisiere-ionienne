@@ -29,7 +29,10 @@ function mayClose(t){
   if(t.id==="scrim"&&!S.editing)return quitPanel($("crewP"))&&quitPanel($("infoP"));
   return true}
 addEventListener("click",e=>{if(e.target.closest&&!mayClose(e.target)){e.preventDefault();e.stopImmediatePropagation()}},true);
-addEventListener("keydown",e=>{if(e.key!=="Escape")return;/* petite fenêtre ou placement au-dessus : Échap ne concerne pas le panneau */
+addEventListener("keydown",e=>{if(e.key!=="Escape")return;
+  /* plein écran : Échap la ferme, et elle seule */
+  if(VZ||$("feuille")){e.preventDefault();e.stopImmediatePropagation();if(VZ)vzClose();else frClose();return}
+    /* petite fenêtre ou placement au-dessus : Échap ne concerne pas le panneau */
     if(on("whoM")||on("instM")||S.placing)return;
     const r=$("retM")&&$("retM").classList.contains("on")?$("retM"):
     !$("sheet").classList.contains("on")?$("crewP").classList.contains("on")?$("crewP"):$("infoP").classList.contains("on")?$("infoP"):null:null;
@@ -47,6 +50,9 @@ const LAYERS=[
   [()=>shown("dbgBox"),()=>$("dbgBox").querySelector('[data-d="x"]').click()],
   [()=>shown("chgBox"),()=>{$("chgBox").style.display="none"}],
   [()=>!!CNV,()=>{CNV=null;cnView()}],
+  /* photo en grand et feuille de route : plein écran, par-dessus la fiche ou le panneau */
+  [()=>!!VZ,()=>vzClose()],
+  [()=>!!$("feuille"),()=>frClose()],
   [()=>on("retM"),()=>{if(quitPanel($("retM")))$("retM").classList.remove("on")}],
   [()=>on("instM"),()=>$("instM").classList.remove("on")],
   [()=>on("whoM"),()=>{$("whoM").classList.remove("on");afterWho=null}],

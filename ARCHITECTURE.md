@@ -1,6 +1,6 @@
 # Architecture de l'appli
 
-État au **25/12/2026**. Version de l'équipage : **v2.2.0** ✅ ; en recette : **v2.4.0** 🧪 (vingt totaux d'usage par semaine, sans nom, lus par un robot du dépôt privé) après la v2.3.0 (programme en liste ou sur la carte, à faire et nouveautés sur l'accueil, notes d'équipage, contrastes) après la v2.2.2 (petits défauts d'affichage et de réseau faible) et la v2.2.1 (saisies gardées quand un autre écrit, données abîmées filtrées, lien visiteur coupé pour de bon, liens d'invitation, mer absente dite). La 2.2.0 apporte (avec la 2.1.1) : position pour la radio, météo datée, dernier programme affiché sur réseau faible, retour d'Android, confirmation avant de perdre une saisie, fichier de connexion remplacé après une mise à jour. La 2.1.0 apporte : bouton « Un souci ? » et envoi des erreurs vers les tickets ; rangement intérieur sans changement d'usage ; grand quiz de l'équipage avec podium et chrono, 17 séries ; publication du carnet fiable et correction hors ligne gardée ; contrôles renforcés ; caisse de bord et liste de courses retirées ; Brevet du mousse enrichi ; liste « Écartés » ; recherche autour d'un point de la carte.
+État au **25/12/2026**. Version de l'équipage : **v2.2.0** ✅ ; en recette : **v2.5.0** 🧪 (vingt totaux d'usage par semaine, sans nom, lus par un robot du dépôt privé) après la v2.4.0 (photos en grand, type d'une idée, feuille de route à imprimer) après la v2.3.0 (programme en liste ou sur la carte, à faire et nouveautés sur l'accueil, notes d'équipage, contrastes) après la v2.2.2 (petits défauts d'affichage et de réseau faible) et la v2.2.1 (saisies gardées quand un autre écrit, données abîmées filtrées, lien visiteur coupé pour de bon, liens d'invitation, mer absente dite). La 2.2.0 apporte (avec la 2.1.1) : position pour la radio, météo datée, dernier programme affiché sur réseau faible, retour d'Android, confirmation avant de perdre une saisie, fichier de connexion remplacé après une mise à jour. La 2.1.0 apporte : bouton « Un souci ? » et envoi des erreurs vers les tickets ; rangement intérieur sans changement d'usage ; grand quiz de l'équipage avec podium et chrono, 17 séries ; publication du carnet fiable et correction hors ligne gardée ; contrôles renforcés ; caisse de bord et liste de courses retirées ; Brevet du mousse enrichi ; liste « Écartés » ; recherche autour d'un point de la carte.
 
 Le détail de chaque fonction est dans [SPECS.md](SPECS.md).
 
@@ -77,7 +77,7 @@ Les règles Firebase ont leurs propres tests, sur un faux Firebase : ce qui doit
 | Fichier | Rôle |
 |---|---|
 | `_source/app.html`, `app.css`, `app/` | écrans, styles, carte, programme, fiches, infos |
-| `_source/ext.js`, `ext/`, `ext.css` | équipage et mode skipper, un fichier par sujet |
+| `_source/ext.js`, `ext/`, `ext.css` | équipage et mode skipper, un fichier par sujet (dont photos en grand et feuille de route à imprimer) |
 | `_source/donnees/` | contenu du voyage : dates, escales, textes, budget, urgences (✅) |
 | `_source/securite.js`, `brevet.js` | contenu des fiches de sécurité et du quiz |
 | `_source/core.js` | calculs et nettoyage des données reçues |
