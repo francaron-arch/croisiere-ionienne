@@ -1925,6 +1925,34 @@ T('E94', '« Retour » depuis la carte ramène à l\'accueil avant et après la 
   await enter(p); ok(await ion() === 0, 'à bord, la carte ne doit pas retenir « retour »');
   return p;
 });
+T('E231', '« Voir comme mes proches » : skipper seul, grisé sans réseau, aperçu sans rien garder, lien transmis ordinaire (#31)', async () => {
+  const p = await page();
+  const bouton = () => p.$eval('#crB [data-a2="ap"]', b => ({ t: b.textContent, off: b.disabled })).catch(() => null);
+  await open(p, { me: 'paul', db: { crew: CREW } });
+  await crew(p, 'crew'); ok(!(await bouton()), 'bouton montré à un équipier');
+  await open(p, { sk: true, me: 'fran', db: { crew: CREW } });
+  await crew(p, 'crew'); let b = await bouton(); ok(b && !b.off && /Voir comme mes proches/.test(b.t), 'bouton absent pour le skipper');
+  await p.setOfflineMode(true); await sleep(400); b = await bouton(); ok(b.off && /Réseau nécessaire/.test(b.t), 'pas grisé sans réseau : ' + b.t);
+  await p.setOfflineMode(false); await sleep(400); ok(!(await bouton()).off, 'pas réactivé au retour du réseau');
+  /* l'aperçu : la vue visiteur, sur le téléphone du skipper */
+  const aller = async hash => { await p.goto('about:blank'); await p.goto(BASE + '/index.html?local#' + hash, { waitUntil: 'load' }); await sleep(2200); };
+  await aller('v=vitrine-essai&ap=1');
+  ok(await vis(p, '#apB') && /Revenir/.test(await txt(p, '#apB')), 'bandeau « Aperçu · Revenir » absent');
+  ok(await cls(p, 'html', 'isVis') && !(await cls(p, '#whoM', 'on')), 'pas la vue visiteur, ou prénom demandé');
+  ok(await p.evaluate(() => localStorage.getItem('ion27:v') === null && !Object.keys(localStorage).some(k => k.startsWith('ion27:pub:'))), 'quelque chose gardé par l\'aperçu');
+  await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true }); await sleep(400);
+  const gene = await p.evaluate(() => { const a = document.getElementById('apB').getBoundingClientRect(); return ['goB', 'goInfo'].filter(id => { const e = document.getElementById(id); if (!e) return false; const r = e.getBoundingClientRect(); return r.height && r.bottom > a.top && r.top < a.bottom && r.right > a.left && r.left < a.right; }); });
+  ok(!gene.length, 'le bandeau couvre : ' + gene.join(', ')); await shot(p, 'E231-apercu');
+  await p.setViewport(MOB);
+  await p.click('#apB'); await sleep(2500);
+  ok(!(await cls(p, 'html', 'isVis')) && await cls(p, 'html', 'isSk') && !(await has(p, '#apB')), '« Revenir » ne ramène pas en skipper');
+  ok(await p.evaluate(() => !location.hash.includes('ap=1')), 'adresse d\'aperçu restée');
+  /* le même lien chez un proche, sans invitation : la vue visiteur ordinaire */
+  const q = await page(); await q.goto(BASE + '/index.html?local#v=vitrine-essai&ap=1', { waitUntil: 'load' }); await sleep(2200);
+  ok(await cls(q, 'html', 'isVis') && !(await has(q, '#apB')) && await q.evaluate(() => localStorage.getItem('ion27:v') === 'vitrine-essai'), 'lien d\'aperçu transmis mal traité');
+  p.errs.push(...q.errs); await q.ctx.close();
+  return p;
+});
 T('E62', 'Fermer un formulaire rempli demande confirmation ; vide, non (#158)', async () => {
   const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW } });
   let reponse = false, demandes = 0; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes++; reponse ? d.accept() : d.dismiss(); });

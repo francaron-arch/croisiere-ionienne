@@ -68,12 +68,16 @@ const now=()=>Date.now();
    web. #s=… ajoute le code skipper, #v=… ouvre la vitrine visiteur. Les clés sont gardées
    dans le localStorage pour que l'appli installée s'en souvienne :
    ion27:k (voyage), ion27:s:<k> (code skipper), ion27:me:<k> (qui je suis),
-   ion27:v (vitrine d'un visiteur), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur),
+   ion27:v (vitrine d'un visiteur ; jamais écrite en aperçu), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur),
    ion27:us:<voyage> (gestes déjà comptés cette semaine), ion27:passk:<voyage> (pas le skipper, vérifié), ion27:theme (affichage clair ou sombre). */
 const QS=new URLSearchParams(location.hash.slice(1));
 const VK=visKey(QS.get("k"),QS.get("v"),LS.get("ion27:k"),LS.get("ion27:v")),VIS=!!VK;
+/* aperçu du skipper (#31) : la vraie vue visiteur, sans rien en garder sur le téléphone */
+const APERCU=VIS&&apercuDe(QS.get("ap"),QS.get("v"),LS.get("ion27:k"));
+/* mémoire de la seule fenêtre ouverte : ce que l'aperçu et le retour se disent ; oubliée à la fermeture */
+const SS={get:k=>{try{return sessionStorage.getItem(k)}catch(_){return null}},set:(k,v)=>{try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(_){}}};
 /* un visiteur qui rouvre l'appli par l'icône, sans la fin du lien, reste visiteur (#149) */
-if(VIS)LS.set("ion27:v",VK);else if(QS.get("k"))LS.set("ion27:v",null);
+if(VIS){if(!APERCU)LS.set("ion27:v",VK)}else if(QS.get("k"))LS.set("ion27:v",null);
 /* global poseAffichage -- défini dans l'en-tête d'app.html, avant les styles */
 if(VIS)poseAffichage(""); /* visiteur : toujours Auto, même sur le téléphone d'un équipier qui avait choisi (#50) */
 /* choix changé dans un autre onglet : celui-ci suit sans recharger */
@@ -157,6 +161,8 @@ async function freshFb(){
    suite au démarrage. La copie ne sert qu'à l'affichage : tant que la synchro n'est pas là
    (progReady), ni modification ni publication, pour ne rien écraser avec une vieille version. */
 const RDY={};let SNAP={};
+/* dossiers confirmés par le serveur au moins une fois depuis l'ouverture (#31) */
+const SRV={};
 const snapKey=()=>"ion27:snap:"+tripPath(TK,!!window.RECETTE);
 const toMap=l=>Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]}));
 function progReady(){return!!(ST&&RDY.prog&&RDY.days)}
@@ -205,7 +211,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   ST.onError=e=>(WFAILS++,setTimeout(()=>{if(!undeclared(e))toast("Échec : ce changement n'a pas été enregistré",6000)},0));
   UID=ST.uid;SYNC.mode=ST.mode;if(window.DBG)DBG.log("connecté",ST.mode,"uid "+String(UID).slice(0,6));
   const ERRS={},RETRY={};
-  const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;FRESH[c]=!meta.cache&&!meta.pending;cb(list,meta);if(c.startsWith("carnet"))cnCheck();updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
+  const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;FRESH[c]=!meta.cache&&!meta.pending;if(!meta.cache)SRV[c]=1;cb(list,meta);if(c.startsWith("carnet"))cnCheck();updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
     const d=Math.min(60000,(delay||2000)*2);clearTimeout(RETRY[c]);RETRY[c]=setTimeout(()=>fix(c,cb,d),d);RETRY[c+"_f"]=()=>fix(c,cb,2000)})}catch(e){console.warn(e)}};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
   fix("prog",(l,meta)=>{if(!progTake("prog",l,meta))return;PROG=cleanProg(toMap(l));schedRefresh();schedCrew();schedPub();metPrefetch();wxAuto()});
@@ -215,7 +221,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
     l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   skInit();
-  renderCrew();updDot()}
+  renderCrew();updDot();apRetour()}
 /* Bloc « skipper » de l'onglet Équipage : propriétaire Google, ancien mode à relier, ou
    simple lien discret pour le skipper qui ouvre l'appli sur un nouvel appareil. */
 function skBlock(){const G=!!(ST&&ST.isGoogle&&ST.isGoogle());

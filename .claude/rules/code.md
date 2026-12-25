@@ -27,8 +27,9 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v2.7)
+## Fonctions (v2.8)
 
+- **Voir comme mes proches** (v2.7, `ext/meteo-visiteur.js`) : le skipper ouvre la vraie vue visiteur avec `#v=…&ap=1` (`apercuDe`, core.js : seulement sur un téléphone qui a son invitation). En aperçu (`APERCU`), rien n'est gardé ni demandé. L'adresse remplace l'entrée en cours de l'historique, puis `reload` : « retour » retrouve le skipper (`fermer.js`). La vitrine ne part que programme, idées et lien confirmés (`pubPret`) ; en recette, au toucher seulement, avec l'empreinte de `rec_<clé>`.
 - **Photo en grand** (v2.4, `ext/visionneuse.js`) : toute image portant `data-zoom` (grande photo de fiche ou d'idée) et les photos de `#boatGal` (crédit dans `data-cred`). Une nouvelle fenêtre plein écran se déclare dans `LAYERS` et dans la touche Échap de `ext/fermer.js`.
 - **Type d'une idée** (v2.4) : un seul choix (simple, nuit, port, bain) ; le genre ne se demande que sans type (`genresIdee`, `genreEnregistre`) ; dessin par `ideaIco` / `ideaGenre`, jamais par `ICAT[i.cat]` seul.
 - **Feuille de route** (v2.4, `ext/feuille.js`) : équipage seulement, rien de privé, l'adresse sans sa fin tant qu'elle est ouverte. Un numéro d'`URG` marqué `feuille:false` n'y figure pas.
@@ -59,7 +60,7 @@ paths:
 - **Sécurité** (Infos) : contenu dans `_source/securite.js` (données pures) : fiches réflexes, règles, VHF et exemples, jeu « Brevet du mousse » (onglet « Jeu » de Espace équipage ; intégré au grand quiz en 1.28 ; badges écrits sur la fiche d'équipage `crew.badges`, copie locale `ion27:brevet` et son propriétaire `ion27:brevetof`). Fiche du bateau `boat/fiche` saisie par le skipper, filtrée par `cleanBoat`, jamais publiée aux visiteurs.
 - **Abri de la nuit** (fiche) : secteur exposé dans `ABRIS` (`donnees/abris.js`), seulement s'il est sourcé ; alerte à moins de 7 jours (`nightRisk`).
 - **Carnet de bord** (Infos › À bord, `renderCarnet`) : `carnetp` = propositions, ouvertes à l'équipage ; `carnet` = publié, écrit par le skipper seul (règles Firestore). Modification (`cnCanEdit`, `ext/carnet.js`) : skipper tout, équipier sa proposition (par l'écran) ; seuls les champs changés sont écrits (`cnPatch`).
-- **Météo du carnet** (v2.7, `ext/carnet.js`, `cleanWx`, `wxSummary` dans core.js) : documents `meteo-<jour>` du dossier `carnet` (sans mot ni photo, donc hors des souvenirs), lus dans `DATA.wx`. Écrits par le skipper au rôle confirmé (`SKSUR`), programme et carnet à jour, par `ST.create` (créer si absent). Une proposition `meteo-*` ne se publie pas. Essais : champ `demo`, jamais de préfixe.
+- **Météo du carnet** (v2.8, `ext/carnet.js`, `cleanWx`, `wxSummary` dans core.js) : documents `meteo-<jour>` du dossier `carnet` (sans mot ni photo, donc hors des souvenirs), lus dans `DATA.wx`. Écrits par le skipper au rôle confirmé (`SKSUR`), programme et carnet à jour, par `ST.create` (créer si absent). Une proposition `meteo-*` ne se publie pas. Essais : champ `demo`, jamais de préfixe.
 - **Mon sac** (Infos) : liste gardée sur le téléphone (`ion27:sac`).
 - **Escales proposées** : une idée avec un champ `stop` ; votes `likes`/`nons`, 👎 des escales et activités dans `envies.r` (un seul bloc de vote : `voteHtml`). Le skipper retient (écrit `prog` et `days`). Trajets calculés par `seaRoute` (core.js), rejoués par `routeDays` (`ext/socle.js`) ; rien de calculé n'est enregistré.
 - **Écartés** (Idées) : une idée supprimée garde un champ `del` et se range à part (`DATA.ideasOut`, `splitIdeas`) ; ce qui compte pour le programme lit `allIdeas()`. Un spot supprimé reste `prog._del`. Liste repliée avec « Remettre ».

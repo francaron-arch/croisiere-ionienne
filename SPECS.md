@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **25/12/2026** · équipage : **v2.6.4** · recette : **v2.7.0**
+État au **25/12/2026** · équipage : **v2.6.4** · recette : **v2.8.0**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -47,7 +47,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 13. [Onglet Équipage](#onglet-équipage)
 14. [Annonces](#annonces)
 15. [Mode skipper](#mode-skipper)
-16. [Mode visiteur](#mode-visiteur)
+16. [Mode visiteur](#mode-visiteur) · [Voir comme mes proches](#voir-comme-mes-proches)
 17. [Hors ligne et mises à jour](#hors-ligne-et-mises-à-jour)
 18. [Sauvegarde](#sauvegarde)
 19. [Recette](#recette)
@@ -68,6 +68,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 | Modifier le programme | non | oui | non |
 | Publier une annonce | non | oui | non |
 | Créer ou couper le lien visiteur | non | oui | non |
+| Voir l'appli comme ses proches (🧪 v2.7.0) | non | oui | non |
 | Retirer quelqu'un de l'équipage | non | oui | non |
 
 - **Équipier** : a reçu le lien d'invitation. Aucun compte à créer.
@@ -324,6 +325,23 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Le skipper peut couper le lien quand il a du réseau. ✅ v2.2.1 : « coupé » ne s'affiche que si la base l'a confirmé ; sans réseau, l'appli dit que le lien n'est pas coupé ; sans confirmation, qu'il marche peut-être encore ; et on peut réessayer. Le téléphone d'un autre skipper, resté hors ligne, ne peut pas le rouvrir s'il a lui aussi la 2.2.1. À sa prochaine ouverture avec du réseau, un téléphone qui avait déjà ouvert le lien ne voit plus les modifications du skipper, seulement le programme d'origine.
 - ✅ v2.2.1 : un visiteur qui rouvre l'appli par l'icône reste visiteur. Un téléphone de l'équipage qui a ouvert un lien visiteur revient à son équipage. Sur iPhone, l'appli installée ne connaît pas le lien ouvert dans Safari.
 
+## Voir comme mes proches
+
+🧪 v2.7.0 (#31)
+
+**À quoi ça sert** : le skipper vérifie ce que ses proches voient, sans chercher le lien.
+
+**Règles**
+- Bouton dans Équipage › Groupe, à côté du lien visiteur, pour le skipper seul. Grisé sans réseau, avec « Réseau nécessaire ».
+- L'appli envoie d'abord la dernière version à la vitrine, puis ouvre la vraie vue visiteur, avec « Aperçu · Revenir ».
+- « Revenir », ou « retour » d'Android depuis l'accueil, ramène en skipper sur Équipage. Appli fermée puis rouverte : skipper.
+- Sans lien visiteur, l'appli demande avant d'en créer un ; il n'est envoyé à personne.
+- L'aperçu n'écrit rien dans la base, ne demande pas de prénom et reste en affichage Auto.
+- Panneau quitté ou texte commencé pendant la préparation : l'aperçu est annulé, rien n'est perdu.
+- Tant que le programme, les idées et le lien ne sont pas reçus de la base, rien n'est publié ni créé. En cas d'échec, on reste en skipper avec la raison.
+- Une adresse d'aperçu transmise à un proche ouvre la vue visiteur ordinaire.
+- En recette, c'est la vue de la recette, jamais celle de la vraie appli.
+
 ## Hors ligne et mises à jour
 
 - ✅ v2.2.2 : les modifications encore en attente d'envoi font partie du programme gardé sur le téléphone (une journée remise à l'origine le reste après relance). « Partiront au retour du réseau » ne s'affiche que s'il y a des ajouts en attente. La police vient après : elle ne retarde jamais l'ouverture. La démo (`?local`) n'appelle jamais la base, visiteur compris.
@@ -409,7 +427,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - ✅ v2.1.1 : la photo qu'on est en train de choisir reste, même si une donnée de l'équipage arrive au même moment.
 
-**Météo de la journée** (🧪 v2.7.0, #35)
+**Météo de la journée** (🧪 v2.8.0, #35)
 - Chaque journée qui a un souvenir publié peut porter une ligne : escale, direction et force du vent, temps, température. L'équipage la lit, hors ligne aussi ; les visiteurs n'ont pas le carnet.
 - **Calculée** par le téléphone du skipper, avec du réseau, quand il ouvre le carnet et que la journée est finie (20 h, heure grecque). C'est une estimation d'Open-Meteo de 9 h à 19 h au mouillage de la nuit prévu au programme (le samedi du retour prend celui du vendredi), pas un relevé à bord : vent moyen, temps le plus marqué, température maximale. L'option longue affichée sur un téléphone ne compte pas.
 - Une heure sans valeur, pas de réseau ou pas de réponse : aucune ligne, et l'appli réessaie à la prochaine ouverture du carnet. Une fois calculée, elle n'est pas refaite.

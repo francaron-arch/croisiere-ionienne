@@ -211,6 +211,9 @@ function otherLink(hash,ici){const q=new URLSearchParams(String(hash||"").replac
   return k?k!==ici.k||!!(s&&s!==ici.s):!!v&&v!==ici.v}
 /* Vitrine à ouvrir : celle du lien, sinon la dernière gardée si ce téléphone n'est d'aucun équipage. */
 const visKey=(k,v,myK,myV)=>k?null:v||(myK?null:myV||null);
+/* Aperçu « comme mes proches » (#31) : un lien visiteur marqué ap=1 n'est un aperçu que sur un
+   téléphone qui a son invitation. Ailleurs (lien transmis à un proche), c'est la vue visiteur ordinaire. */
+const apercuDe=(ap,vk,myK)=>ap==="1"&&!!vk&&!!myK;
 
 /* ---------- grand quiz de l'équipage (v1.28) ----------
    Un document par équipier : a = { <série>_<question> : nombre }, premier essai seulement.
