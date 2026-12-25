@@ -19,3 +19,4 @@ Pouvoir passer l'appli en sombre la nuit au mouillage, ou la garder claire sur u
 - E133. À la main : lisibilité la nuit sur un vrai téléphone.
 
 ## Bilan (après le push)
+Poussé en 2.6.0 : toute la suite au vert. Après les relectures : journal des versions mis aux couleurs de l'appli, autre onglet qui suit, E133 étendu.

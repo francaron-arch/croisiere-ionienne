@@ -75,6 +75,8 @@ const VK=visKey(QS.get("k"),QS.get("v"),LS.get("ion27:k"),LS.get("ion27:v")),VIS
 if(VIS)LS.set("ion27:v",VK);else if(QS.get("k"))LS.set("ion27:v",null);
 /* global poseAffichage -- défini dans l'en-tête d'app.html, avant les styles */
 if(VIS)poseAffichage(""); /* visiteur : toujours Auto, même sur le téléphone d'un équipier qui avait choisi (#50) */
+/* choix changé dans un autre onglet : celui-ci suit sans recharger */
+else addEventListener("storage",()=>{poseAffichage(LS.get("ion27:theme"));document.querySelectorAll("[data-aff]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.aff===(document.documentElement.dataset.theme||"")))});
 let TK=VIS?null:(QS.get("k")||LS.get("ion27:k")),SKC=QS.get("s")||LS.get("ion27:s:"+(QS.get("k")||LS.get("ion27:k")));
 /* Recette sans invitation : un voyage d'essai propre à cet appareil, pour tout essayer (dont
    la connexion Google du skipper) sans avoir de lien à retrouver. */
