@@ -15,6 +15,7 @@ jobs:
   retours:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs: { neuf: "${{ steps.neuf.outputs.neuf }}" }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }   # npm ne doit pas pouvoir lire le jeton qui écrit dans ce dépôt (#148)
@@ -29,16 +30,30 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
         run: mkdir -p retours && node app/_source/backup/retours.mjs retours/retours.json
       - name: Enregistrement s'il y a du nouveau
+        id: neuf
         env:
           GH_TOKEN: ${{ github.token }}   # donné à cette seule étape
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add retours/retours.json
+          # une fois par jour, et à la main, on repasse aussi sans nouveauté : rattrape un ticket manqué
+          if ! git diff --cached --quiet || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [[ "$(date -u +%H)" = 0[45] ]]; then echo neuf=oui >> "$GITHUB_OUTPUT"; fi
           git diff --cached --quiet || { git -c core.hooksPath=/dev/null commit -qm "Retours" && git -c core.hooksPath=/dev/null -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q; }
+  tickets:
+    # à part, sans npm : un paquet piégé ne peut pas lire la clé du suivi. Et seulement au besoin : chaque travail coûte une minute
+    needs: retours
+    if: needs.retours.outputs.neuf == 'oui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, persist-credentials: false }   # la copie que le travail d'avant vient d'enregistrer
+      - uses: actions/checkout@v4
+        with: { repository: francaron-arch/croisiere-ionienne, path: app, persist-credentials: false }
       - name: Un ticket par nouveau retour
         env:
-          GH_TOKEN: ${{ secrets.SUIVI_TOKEN }}   # donné à cette seule étape
+          GH_TOKEN: ${{ secrets.SUIVI_TOKEN }}
         run: |
           if [ -z "$GH_TOKEN" ]; then echo "::warning::Clé SUIVI_TOKEN absente : pas de ticket."; exit 0; fi
           python3 app/_source/scripts/retours.py --fichier retours/retours.json
