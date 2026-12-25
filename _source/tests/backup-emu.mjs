@@ -83,6 +83,18 @@ const lus = JSON.parse(readFileSync(out, 'utf8'));
 assert.deepEqual(lus.map(r => [r.id, r.recette]), [['r1', false], ['r2', true]]);
 assert.ok(!readFileSync(out, 'utf8').includes(KEY) && !readFileSync(out, 'utf8').includes('paul'));
 
+// 5 ter. (B6) mesure d'usage : des nombres, ni clé, ni prénom, ni titre ; un seul relevé par semaine ; deux voyages séparés
+await declarer(KEY, 'autrevoyage456');
+await setDoc(doc(db, 'trips/autrevoyage456/crew/zoe'), { name: 'Zoé' });
+await setDoc(doc(db, base + '/ideas/i1'), { t: 'Taverne secrète', by: 'lea', likes: { lea: true }, at: 5 });
+const uf = join(tmp, 'usage.json'), us = () => execFileSync('node', [join(B, 'usage.mjs'), uf], { env, encoding: 'utf8' });
+assert.equal(us().trim(), 'Relevés ajoutés : 2'); // la recette (rec_) n'y est pas
+const u1 = readFileSync(uf, 'utf8'), V = Object.values(JSON.parse(u1).voyages).map(v => Object.values(v.existant)[0]).sort((a, b) => b.equipiers - a.equipiers);
+assert.deepEqual(V.map(v => [v.equipiers, v.personnes.idee, v.personnes.vote_idee, v.proprietaire]), [[2, 1, 0, false], [1, 0, 0, false]]);
+for (const x of [KEY, 'autrevoyage456', 'Paul', 'lea', 'Léa', 'Zoé', 'Taverne', uid]) assert.ok(!u1.includes(x), 'donnée personnelle ou clé dans les totaux : ' + x);
+await setDoc(doc(db, base + '/ideas/i2'), { t: 'Autre', by: 'paul', at: 6 });
+assert.equal(us().trim(), 'Relevés ajoutés : 0'); assert.equal(readFileSync(uf, 'utf8'), u1, 'un relevé déjà fait a changé');
+
 // 6. base vide : la sauvegarde échoue au lieu de produire une copie vide
 await fetch('http://127.0.0.1:8085/emulator/v1/projects/demo-ion27/databases/(default)/documents', { method: 'DELETE' });
 assert.throws(() => execFileSync('node', [join(B, 'backup.mjs'), join(tmp, 'vide.json.gz')], { env, stdio: 'pipe' }));

@@ -257,6 +257,10 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | Id | Vérifie | Type |
 |---|---|---|
 | B1 | Sauvegarde par compte de service (tous les voyages, recette ignorée), journal sans prénom ni clé ni contenu, restauration de la caisse seule puis des annonces, base vide qui fait échouer au lieu de produire une copie vide | émulateur |
+| U110 | Mesure d'usage : une semaine porte la date de son lundi (UTC), dimanche soir et fin d'année compris | unit |
+| U111 | Mesure d'usage : nombre de personnes par geste, skipper à part, 👍 posé d'office et votes retirés non comptés, aucun nom | unit |
+| U112 | Mesure d'usage : repère de voyage court et stable, sans rapport visible avec la clé | unit |
+| B6 | Totaux d'usage sur émulateur (dans `backup-emu.mjs`) : ni clé, ni prénom, ni titre ; recette ignorée ; deux voyages séparés ; un relevé déjà fait ne change plus | auto (émulateur) |
 | B2 | Premier vrai passage dans le dépôt privé : release créée, journal lisible, purge | main |
 
 ## Recette
@@ -344,3 +348,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | v2.2.0 | Sprint 1, lot B : U95 à U99, E65 à E69 (E68 : 8 s avant, 1 s après) ; toute la suite. |
 | 25/12/2026 | outillage (v2.2.0) | Tickets qui avancent seuls (#180) : tickets cités, étapes après un envoi, une recette, une mise en production ou un retour arrière, recette sans numéro refusée, déclencheur du suivi (`agentique-test.py`, 41 cas au total) ; le choix du ticket suivant est essayé dans le dépôt privé (28 cas). |
 | 25/12/2026 | outillage (v2.2.0) | Retours relevés toutes les deux heures et mis en tickets par GitHub (`agentique-test.py`, 1 cas ajouté). |
+| 25/12/2026 | outillage (v2.2.0) | Mesure d'usage, étape 1 (#179) : totaux de l'existant, U110 à U112 et B6 ; agent `analytics` essayé sur des totaux inventés. |

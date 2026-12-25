@@ -74,4 +74,37 @@ function ecarts(a, b) {
   }
   return out;
 }
-module.exports = { COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir };
+/* ---------- mesure d'usage (#179) ----------
+   Des nombres seulement : combien de personnes ont fait quelque chose, jamais qui. Le skipper est compté à part. */
+/* Lundi (UTC) de la semaine d'un instant, « 2026-12-21 » : le nom d'une semaine, sans piège de fin d'année. */
+function lundi(t) { const d = new Date(t); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - (d.getUTCDay() + 6) % 7)).toISOString().slice(0, 10); }
+/* Repère d'un voyage dans le fichier des totaux : on ne peut en retrouver ni la clé, ni l'empreinte des règles. */
+function repere(k) { return require('node:crypto').createHash('sha256').update('usage:' + k).digest('hex').slice(0, 8); }
+/* Équipiers du skipper : ceux reliés au propriétaire Google. La marque « sk » n'est jamais retirée d'une fiche, elle
+   ne sert donc que sans propriétaire. */
+function skippers(crew, owner) {
+  return Object.keys(crew || {}).filter(id => owner ? (Array.isArray(crew[id].uids) ? crew[id].uids : []).includes(owner) : crew[id].sk === true);
+}
+/* Ce que la base contient déjà, en nombre de personnes. series = { id : nombre de questions }.
+   Le 👍 posé d'office sur sa propre idée et les votes retirés (false, null) ne sont pas des gestes. */
+function usageExistant(data, series, owner) {
+  const D = c => Object.entries((data && data[c]) || {}).filter(([, d]) => d && typeof d === 'object');
+  const crew = Object.fromEntries(D('crew')), sk = skippers(crew, owner), gens = Object.keys(crew).filter(id => String(crew[id].name || '').trim() && !sk.includes(id));
+  const oui = (o, id) => !!o && o[id] != null && o[id] !== false, quiz = Object.fromEntries(D('quiz').map(([id, d]) => [id, (d.a && typeof d.a === 'object') ? d.a : {}]));
+  const rep = (id, s) => Object.keys(quiz[id] || {}).filter(q => q.startsWith(s + '_') && quiz[id][q] != null).length;
+  const noms = Object.keys(series || {}), finie = (id, s) => series[s] > 0 && rep(id, s) >= series[s];
+  const gestes = {
+    idee: id => D('ideas').some(([, i]) => i.by === id),
+    vote_idee: id => D('ideas').some(([, i]) => i.by !== id && (oui(i.likes, id) || oui(i.nons, id))),
+    envie_programme: id => D('envies').some(([e, d]) => e === id && ['s', 'r'].some(c => Array.isArray(d[c]) && d[c].length)),
+    sondage: id => D('polls').some(([, p]) => oui(p.votes, id)),
+    apporte: id => D('bring').some(([, b]) => b.who === id),
+    carnet: id => [...D('carnetp'), ...D('carnet')].some(([, c]) => c.by === id),
+    quiz_joue: id => noms.some(s => rep(id, s) > 0),
+    quiz_serie_finie: id => noms.some(s => finie(id, s)),
+  };
+  const personnes = Object.fromEntries(Object.entries(gestes).map(([g, f]) => [g, gens.filter(f).length]));
+  return { equipiers: gens.length, skipper_reconnu: sk.length > 0, personnes, sans_trace: gens.filter(id => !Object.values(gestes).some(f => f(id))).length,
+    quiz: Object.fromEntries(noms.map(s => [s, { joue: gens.filter(id => rep(id, s) > 0).length, fini: gens.filter(id => finie(id, s)).length }]).filter(([, v]) => v.joue)) };
+}
+module.exports = { COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, lundi, repere, skippers, usageExistant };
