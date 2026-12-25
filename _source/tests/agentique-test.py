@@ -71,7 +71,12 @@ class Recette(unittest.TestCase):
             version('2.2.3')
             self.assertIn('règles Firebase changées', essai())
             # sans numéro de ticket, le kanban ne saurait pas ce que contient la recette (#180)
-            git('push', '-q', 'origin', 'HEAD:recette'); git('commit', '-q', '--allow-empty', '-m', 'sans numéro')
+            git('push', '-q', 'origin', 'HEAD:recette'); publie = git('rev-parse', '--short', 'HEAD')
+            # tests au rouge après l'envoi : la branche a avancé, la recette en ligne non. Relancer retrouve ses tickets
+            git('remote', 'add', 'origin', os.path.join(d, 'loin.git'), cwd=rec); git('init', '-q', '--bare', os.path.join(d, 'loin.git'), cwd=d)
+            def en_ligne(sha): git('commit', '-q', '--allow-empty', '-m', f'Recette 2.2.0 ({sha}) : relectures OK', cwd=rec); git('push', '-q', 'origin', 'HEAD:main', cwd=rec)
+            en_ligne(git('rev-parse', '--short', 'HEAD~1')); self.assertIn('ARRET DU TEST', essai())
+            en_ligne(publie); git('commit', '-q', '--allow-empty', '-m', 'sans numéro')
             self.assertIn('aucun ticket cité', essai())
             self.assertIn('ARRET DU TEST', essai('--hors-ticket'))
 
@@ -117,7 +122,8 @@ class Flux(unittest.TestCase):
 
     def test_tickets_cites(self):
         self.assertEqual(flux.tickets_cites('Lot A : retour (#58), photo (#97 et #104)\n\nmétéo (#146, #138)'), {58, 97, 104, 146, 138})
-        self.assertEqual(flux.tickets_cites('Merge pull request #7 from x\nvoir #58 ; (suite de #12)'), set())
+        self.assertEqual(flux.tickets_cites(['Photo (ticket #58)', 'Suite (#59 : lot 1)', 'Fin (tickets #60, #61)']), {58, 59, 60, 61})
+        self.assertEqual(flux.tickets_cites(['Merge pull request #7 from x\nvoir #58 ; (suite de #12)', 'Revert "Photo (#58)"']), set())
 
     def test_titre_du_passage(self):
         self.assertEqual(flux.lire_titre('Mise en production 2.2.0'), '2.2.0')
@@ -129,8 +135,8 @@ class Flux(unittest.TestCase):
         self.assertEqual(flux.apres_code(t, {1, 2, 3}), [(1, {'etape': '3'})])
 
     def test_recette_pose_la_version(self):
-        t = [ticket(1, self.EN_COURS, 'Photo'), ticket(2, self.RECETTE, '2.1.0 · Mer'), ticket(3, self.EN_COURS), ticket(4, '1 · Idée')]
-        self.assertEqual(flux.apres_recette(t, {1, 2, 4}, '2.2.0'), [(1, {'etape': '4', 'titre': '2.2.0 · Photo'}), (2, {'etape': '4', 'titre': '2.2.0 · Mer'})])
+        t = [ticket(1, self.EN_COURS, 'Photo'), ticket(2, self.RECETTE, '2.1.0 · Mer', '**Correction :** en cours'), ticket(3, self.EN_COURS), ticket(4, '1 · Idée')]
+        self.assertEqual(flux.apres_recette(t, {1, 2, 4}, '2.2.0'), [(1, {'etape': '4', 'titre': '2.2.0 · Photo', 'corrige': False}), (2, {'etape': '4', 'titre': '2.2.0 · Mer', 'corrige': True})])
 
     def test_prod(self):
         t = [ticket(1, self.RECETTE, '2.1.1 · a'), ticket(2, self.RECETTE, '2.2.0 · b'), ticket(3, self.RECETTE, '2.10.0 · c'), ticket(4, self.RECETTE, 'sans version'),
@@ -141,6 +147,36 @@ class Flux(unittest.TestCase):
         for r in ('failure', 'cancelled', 'timed_out'):
             c = flux.apres_prod(t, '2.2.0', 'completed', r)[0][1]
             self.assertNotIn('etape', c); self.assertEqual(c['plus'], [flux.ECHOUEE])
+
+    def test_prod_finie_ne_laisse_pas_en_cours(self):
+        """Renuméroté ou corrigé pendant la mise en production : l'étiquette part quand même."""
+        t = [ticket(1, self.RECETTE, '2.2.1 · a', '', flux.EN_COURS), ticket(2, self.RECETTE, '2.2.0 · b', '**Correction :** en cours', flux.EN_COURS)]
+        for r in ('success', 'failure'):
+            for _, c in flux.apres_prod(t, '2.2.0', 'completed', r):
+                self.assertIn(flux.EN_COURS, c['moins']); self.assertNotIn('etape', c)
+            self.assertEqual(len(flux.apres_prod(t, '2.2.0', 'completed', r)), 2)
+
+    def test_retour_arriere_rouvre(self):
+        def ferme(n, titre, raison='completed'): return {**ticket(n, '5 · En prod', titre), 'state': 'closed', 'state_reason': raison}
+        t = [ferme(1, '2.2.0 · a'), ferme(2, '2.1.0 · b'), ferme(3, 'sans version'), ferme(4, '2.2 · c'), ferme(5, '2.2.0 · d', 'not_planned')]
+        self.assertEqual([(n, c['etape']) for n, c in flux.apres_prod(t, '2.1.0', 'completed', 'success')], [(1, '4'), (4, '4')])
+        self.assertEqual(flux.apres_prod(t, '2.2.0', 'completed', 'success'), [])
+
+    def test_methode_laissee_de_cote(self):
+        t = ticket(1, self.EN_COURS); t['labels'][1]['name'] = 'Épopée · Méthode et suivi'
+        self.assertEqual(flux.apres_recette([t], {1}, '2.2.0'), [])
+
+    def test_un_refus_n_arrete_pas_les_autres(self):
+        import contextlib, io
+        vrai, appels = flux.api, []
+        def api(*a, entree=None):
+            if '/issues/1' in a[2]: raise RuntimeError('HTTP 502')
+            appels.append(a)
+        flux.api = api; self.addCleanup(setattr, flux, 'api', vrai)
+        t = [ticket(1, self.RECETTE, '2.2.0 · a'), ticket(2, self.RECETTE, '2.2.0 · b')]
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(RuntimeError, '#1'):
+            flux.appliquer(t, flux.apres_prod(t, '2.2.0', 'completed', 'success'))
+        self.assertEqual(appels[0][1], 'PATCH')  # fermé avant de changer d'étiquette
 
     def test_ecriture_sans_effacer_ni_bavarder(self):
         """Un faux GitHub : l'épopée reste, rien n'est fermé hors production, le journal public ne dit que des numéros."""
@@ -168,11 +204,20 @@ class Flux(unittest.TestCase):
             git('init', '-q', '-b', 'claude/x'); commit('base'); a = commit('un (#1)')
             git('checkout', '-q', '-b', 'm', 'HEAD~1'); git('update-ref', 'refs/remotes/origin/main', commit('doc (#9)'))
             git('checkout', '-q', 'claude/x'); git('merge', '-q', '--no-edit', 'm'); b = commit('deux (#2)')
-            ici = os.getcwd(); self.addCleanup(os.chdir, ici); os.chdir(d)
-            self.assertEqual(flux.tickets_cites(flux.messages('0' * 40, b)), {1, 2})
-            self.assertEqual(flux.tickets_cites(flux.messages('f' * 40, b)), {1, 2})
-            self.assertEqual(flux.tickets_cites(flux.messages(a, b)), {2})
-            os.chdir(ici)
+            vrai = flux.R; self.addCleanup(setattr, flux, 'R', vrai); flux.R = d
+            cites = lambda *x: flux.tickets_cites(flux.messages(*x))
+            self.assertEqual(cites(b, '0' * 40, 'origin/main'), {1, 2})
+            self.assertEqual(cites(b, 'f' * 40, 'origin/main'), {1, 2})
+            self.assertEqual(cites(b, a, 'origin/main'), {2})
+            self.assertEqual(cites(b, a), {2, 9})  # recette : ce qui est déjà dans main compte aussi
+            for sans in ((), ('f' * 40,)):  # jamais tout l'historique
+                with self.assertRaises(RuntimeError): flux.messages(b, *sans)
+
+    def test_suivi_n_ecoute_que_la_vraie_mise_en_production(self):
+        with open(os.path.join(R, '.github/workflows/suivi.yml'), encoding='utf-8') as h: s = h.read()
+        for x in ("workflow_run.path == '.github/workflows/deploy.yml'", "workflow_run.event == 'workflow_dispatch'", "workflow_run.head_branch == 'main'", 'head_repository.full_name == github.repository'):
+            self.assertIn(x, s)
+        self.assertNotRegex(s, r'(?m)^  (push|pull_request|pull_request_target):')
 
     def test_deploy_donne_le_nom_attendu(self):
         with open(os.path.join(R, '.github/workflows/deploy.yml'), encoding='utf-8') as h: s = h.read()
@@ -213,6 +258,22 @@ class Garde(unittest.TestCase):
             r = self.git('-C', self.app, 'push', 'origin', *cmd)
             self.assertNotEqual(r.returncode, 0, cmd)
             self.assertIn(mot, r.stderr, cmd)
+
+    def test_signale_le_ticket_sans_jamais_bloquer(self):
+        """Le hook n'appelle flux.py que pour une branche claude/ du vrai dépôt, et une panne ne le fait pas échouer."""
+        from importlib.machinery import SourceFileLoader
+        import importlib.util
+        l = SourceFileLoader('hook_push', os.path.join(R, '.githooks/pre-push'))
+        h = importlib.util.module_from_spec(importlib.util.spec_from_loader('hook_push', l)); l.exec_module(h)
+        faits, vrai = [], h.subprocess.run
+        self.addCleanup(setattr, h.subprocess, 'run', vrai)
+        def panne(a, **k): faits.append(a[2:]); raise subprocess.TimeoutExpired(a, 45)
+        h.subprocess.run = panne
+        scripts, url = os.path.join(R, '_source/scripts'), 'https://github.com/francaron-arch/croisiere-ionienne.git'
+        h.signale(url, ['refs/heads/x a1 refs/heads/claude/x b2', 'refs/heads/x a1 refs/heads/autre b2', 'x 000 refs/heads/claude/y b2'], scripts, {})
+        h.signale(self.d, ['refs/heads/x a1 refs/heads/claude/x b2'], scripts, {})
+        h.signale(url.replace('ionienne.git', 'ionienne-suivi'), ['refs/heads/x a1 refs/heads/claude/x b2'], scripts, {})
+        self.assertEqual(faits, [['code', 'b2', 'a1']])
 
     def test_laisse_passer(self):
         for cmd, env in ((['HEAD:claude/x'], {}), ([':claude/x'], {}), ([':livraison'], {}), (['HEAD:recette'], {'RECETTE_PAR_SCRIPT': '1'})):

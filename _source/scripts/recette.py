@@ -54,6 +54,17 @@ def lire(*a, cwd=R):
     return r.stdout.strip()
 
 
+def derniere_publiee(dest):
+    """Commit de l'appli de la dernière recette en ligne, lu dans le journal du dépôt de recette (« Recette 2.2.0 (cb6294e) : … »)."""
+    subprocess.run(['git', 'fetch', '-q', 'origin'], cwd=dest, capture_output=True)
+    r = subprocess.run(['git', 'log', '-50', '--format=%s', 'origin/HEAD'], cwd=dest, capture_output=True, text=True)
+    if r.returncode:
+        r = subprocess.run(['git', 'log', '-50', '--format=%s', 'origin/main'], cwd=dest, capture_output=True, text=True)
+    m = re.search(r'^Recette \S+ \(([0-9a-f]{7,40})\)', r.stdout, re.M)
+    connu = m and subprocess.run(['git', 'rev-parse', '-q', '--verify', m.group(1) + '^{commit}'], cwd=R, capture_output=True, text=True)
+    return connu.stdout.strip() if connu and not connu.returncode else None
+
+
 def propre(dossier, quoi):
     if lire('git', 'status', '--porcelain', cwd=dossier):
         stop(f'{quoi} a des changements non enregistrés.')
@@ -88,9 +99,10 @@ def main():
                            lire('git', 'diff', '--name-only', '--no-renames', 'origin/recette', sha).split('\n'))
     if (pourquoi or a.architecte) and not avis_ok(a.architecte):
         stop(f'avis architecte absent ou non favorable ({pourquoi or "avis donné"}) : voir « Les deux échanges », compétence chantier.')
-    # le kanban avance d'après ces numéros : sans eux, personne ne saurait ce que contient cette recette (#180)
-    avant = lire('git', 'rev-parse', 'origin/recette')
-    if not a.hors_ticket and not flux.tickets_cites(flux.messages(avant, sha)):
+    # le kanban avance d'après ces numéros (#180). Comparé à la dernière recette PUBLIÉE : la branche « recette », elle,
+    # avance avant les tests, et relancer après un échec oublierait les tickets du premier essai
+    avant = derniere_publiee(dest) or lire('git', 'rev-parse', 'origin/recette')
+    if not a.hors_ticket and not flux.tickets_cites(flux.messages(sha, avant)):
         stop('aucun ticket cité depuis la dernière recette : écrire « (#12) » dans un message de commit, ou --hors-ticket.')
     run(sys.executable, '_source/scripts/check_docs.py')
     run(sys.executable, '_source/scripts/controles.py', '--base', base)
@@ -127,7 +139,7 @@ def main():
     run('git', 'push', '-q', 'origin', 'HEAD', cwd=dest)
     print(f'Recette {version} publiée. Commit essayé : {sha}')
     # la recette est déjà en ligne : un ticket qui ne bouge pas se signale, il n'annule rien
-    if subprocess.run([sys.executable, '_source/scripts/flux.py', 'recette', avant, sha, version], cwd=R).returncode:
+    if not a.hors_ticket and subprocess.run([sys.executable, '_source/scripts/flux.py', 'recette', avant, sha, version], cwd=R).returncode:
         print('ATTENTION : les tickets ne sont pas passés « En recette », à relancer : '
               f'python3 _source/scripts/flux.py recette {avant} {sha} {version}')
 
