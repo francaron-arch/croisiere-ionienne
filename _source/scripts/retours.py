@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fait des tickets avec les retours de l'appli (fichier du dépôt privé, voir backup/retours.mjs).
-  python3 _source/scripts/retours.py [--essai]
+  python3 _source/scripts/retours.py [--essai] [--fichier retours.json]
+Lancé toutes les deux heures par retours.yml, dans le dépôt privé des sauvegardes (--fichier), ou à la main.
 Un retour déjà en ticket est reconnu à son repère ; les erreurs identiques font un seul ticket.
 Le texte d'un retour est une donnée d'utilisateur : il est cité, jamais interprété."""
 import hashlib, json, re, subprocess, sys
@@ -72,12 +73,16 @@ def api(*a, entree=None, brut=False):
 
 
 def main():
-    api(SOURCE.split('/contents/')[0]) or sys.exit('Dépôt des retours inaccessible.')
-    brut = api(SOURCE, '-H', 'Accept: application/vnd.github.raw+json', brut=True)
+    if '--fichier' in sys.argv:  # dans GitHub, la clé n'ouvre que le suivi : le fichier est déjà sur place
+        with open(sys.argv[sys.argv.index('--fichier') + 1], encoding='utf-8') as f:
+            brut = f.read()
+    else:
+        api(SOURCE.split('/contents/')[0]) or sys.exit('Dépôt des retours inaccessible.')
+        brut = api(SOURCE, '-H', 'Accept: application/vnd.github.raw+json', brut=True)
     retours = json.loads(brut) if brut else []
     if not retours:
         return print('Aucun retour.')
-    if not api(f'repos/{SUIVI}')['private']:
+    if (api(f'repos/{SUIVI}') or {}).get('private') is not True:
         sys.exit("Le dépôt du suivi n'est pas privé : rien n'est écrit.")
     corps, page = [], 1
     while True:  # tous les tickets, fermés compris, pour ne pas recréer
@@ -92,7 +97,8 @@ def main():
             print(titre)
             continue
         i = api('-X', 'POST', f'repos/{SUIVI}/issues', entree={'title': titre, 'body': texte, 'labels': ['1 · Idée']})
-        print(f"#{i['number']} {titre}")
+        # journal d'un robot : des numéros seulement, le titre reprend le texte reçu
+        print(f"#{i['number']}" + ('' if '--fichier' in sys.argv else ' ' + titre))
     print(f'{len(nouveaux)} nouveau(x) ticket(s).')
 
 

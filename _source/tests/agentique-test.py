@@ -486,6 +486,25 @@ class Retours(unittest.TestCase):
         l = [{'id': str(i), 'kind': 'idee', 't': 'x'} for i in range(30)]
         self.assertEqual(len(retours.tickets(l, [])), retours.MAX)
 
+    def test_depuis_un_fichier(self):
+        """Lancé par GitHub : lit le fichier sur place, crée le ticket en « Idée », n'écrit qu'un numéro au journal."""
+        import contextlib, io
+        vrai, argv, faits, prive = retours.api, sys.argv, [], True
+        self.addCleanup(setattr, retours, 'api', vrai); self.addCleanup(setattr, sys, 'argv', argv)
+        def api(*a, entree=None, brut=False):
+            self.assertNotIn('sauvegardes', ' '.join(a))
+            if entree: faits.append(entree); return {'number': 7}
+            return [] if '/issues?' in a[0] else {'private': prive}
+        retours.api, sortie = api, io.StringIO()
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, 'r.json'), 'w', encoding='utf-8') as h: json.dump([{'id': 'a', 'kind': 'idee', 't': 'secret du bord'}], h)
+            sys.argv = ['retours.py', '--fichier', h.name]
+            with contextlib.redirect_stdout(sortie): retours.main()
+            self.assertEqual(faits[0]['labels'], ['1 · Idée']); self.assertIn('#7', sortie.getvalue()); self.assertNotIn('secret', sortie.getvalue())
+            prive = False
+            with self.assertRaises(SystemExit): retours.main()
+        self.assertEqual(len(faits), 1)
+
 
 if __name__ == '__main__':
     unittest.main()
