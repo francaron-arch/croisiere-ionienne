@@ -160,7 +160,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ## Retour et formulaires (v2.1.1, ✅)
 
 - Sur Android, le geste ou le bouton « retour » ferme la fenêtre du dessus : journal, souvenir en grand, demande de prénom, fiche, espace équipage, infos, journaux. Quand plus rien n'est ouvert, il quitte l'appli, sauf dans le cas ci-dessous.
-- 🧪 v2.2.3 : avant et après la croisière, la carte ouverte par le bouton principal de l'accueil (« Découvrir le programme », « Revivre la croisière ») compte comme une page : « retour » ramène à l'accueil, un second quitte. Pendant la croisière (« Embarquer »), « retour » sur la carte quitte.
+- 🧪 v2.2.3 : avant et après la croisière, la carte ouverte par le bouton principal de l'accueil (« Découvrir le programme », « Revivre la croisière ») compte comme une page : « retour » ramène à l'accueil, un second quitte. Pendant la croisière (« Embarquer »), « retour » sur la carte quitte. Le jour et le filtre choisis restent quand on revient à la carte ; le zoom est recadré.
 - Fermer un formulaire rempli (✕, « Annuler », « retour », touche à côté) demande confirmation. Un formulaire vide se ferme sans question. Le brouillon du carnet reste quand on ferme le panneau.
 - 🧪 v2.2.1 : dans l'espace équipage, tous les champs touchés restent quand un autre écrit. Changer d'onglet ou de rubrique, ou modifier une autre résa, demande confirmation si un formulaire est rempli.
 - 🧪 v2.2.1 : « Nouveau spot » depuis une journée en cours de modification ramène à cette journée, avec ses changements, que le spot soit enregistré ou annulé.
