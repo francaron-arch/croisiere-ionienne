@@ -1729,12 +1729,24 @@ T('E94', '« Retour » depuis la carte ramène à l\'accueil avant et après la 
   const p = await page();
   const ion = () => p.evaluate(() => (history.state || {}).ion);
   const accueil = async () => !(await cls(p, '#splash', 'off'));
-  for (const phase of ['prep', 'after']) {
+  for (const phase of ['prep', 'soon', 'after']) {
     await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=' + phase });
     await enter(p); ok(await ion() === 1, phase + ' : la carte n\'a pas sa page');
     await retour(p); ok(await accueil(), phase + ' : « retour » n\'est pas revenu à l\'accueil');
     ok(await ion() === 0, phase + ' : entrée en trop sur l\'accueil');
   }
+  /* trois allers-retours : un seul « retour » reste à faire sur l'accueil, et le jour choisi est gardé */
+  await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' });
+  await enter(p); await p.$$eval('#dayBar button', l => l[3].click()); await sleep(500);
+  const jour = await p.$$eval('#dayBar button', l => l.findIndex(b => b.classList.contains('on')));
+  await retour(p);
+  for (let i = 0; i < 2; i++) { await enter(p); await retour(p); }
+  ok(await accueil() && await ion() === 0, 'entrées accumulées après trois allers-retours');
+  await enter(p); ok(jour > 0 && await p.$$eval('#dayBar button', l => l.findIndex(b => b.classList.contains('on'))) === jour, 'jour choisi perdu');
+  await retour(p);
+  /* « Préparer ensemble » depuis l'accueil : un seul « retour » */
+  await p.click('#goCrew'); await sleep(700);
+  await retour(p); ok(await accueil() && await ion() === 0, '« Préparer ensemble » demande plus d\'un « retour »');
   /* une fiche : d'abord elle, puis l'accueil */
   await enter(p); await card(p);
   await retour(p); ok(!(await cls(p, '#sheet', 'on')) && !(await accueil()), 'la fiche n\'est pas fermée seule');

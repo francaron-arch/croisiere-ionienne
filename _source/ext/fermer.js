@@ -58,7 +58,8 @@ const LAYERS=[
   [()=>VENU&&$("splash").classList.contains("off"),()=>goHome()],
 ];
 /* Avant et après la croisière, « retour » sur cette carte ramène à l'accueil ; à bord, il quitte (choix de
-   François). Seul le bouton principal compte : les panneaux de l'accueil y reviennent déjà d'eux-mêmes.
+   François). Seul le bouton principal compte : un panneau ouvert depuis l'accueil y revient déjà quand on le
+   ferme ; si l'on en sort vers la carte (une idée, une escale), « retour » quitte.
    syncHist est rappelé ici : l'observateur peut passer avant que VENU soit posé. */
 var VENU=false;
 $("goB").addEventListener("click",()=>{VENU=PHASE()!=="trip";syncHist()});
