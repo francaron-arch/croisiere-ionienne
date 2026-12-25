@@ -4,7 +4,7 @@ const PLANCHES = [];
 
 /* ---------------------------------------------------------------- 1. fonctionnel */
 PLANCHES.push(() => {
-  const s = new Sheet('1-fonctionnel', 1600, '1. Architecture fonctionnelle', 'Acteurs, domaines, fonctions et droits. Version en production : v2.6.0, la même qu\'en recette (25/12/2026).');
+  const s = new Sheet('1-fonctionnel', 1600, '1. Architecture fonctionnelle', 'Acteurs, domaines, fonctions et droits. Version en production : v2.6.2 (25/12/2026).');
   const actors = [['Équipier', 'lien d\'invitation, sans compte', C.navy], ['Skipper', 'équipier avec droits en plus', C.sk], ['Visiteur', 'lien visiteur, lecture seule', C.idea]];
   actors.forEach(([n, d, c], i) => s.box(160 + i * 480, 120, 320, n, [d], { color: c }));
   s.text(40, 256, 'DOMAINES ET FONCTIONS', { size: 15, bold: true, color: C.mut });
@@ -13,11 +13,11 @@ PLANCHES.push(() => {
     ['Préparer', ['• idées de spots, avec lieu et photo', '• escales proposées, votes 👍 👎', '• votes', '• qui apporte quoi', '• grand quiz et badges', '• résas et infos', '• à faire et nouveautés sur l\'accueil', '• notes d\'équipage sur les fiches']],
     ['Vivre à bord', ['• programme et listes hors ligne', '• météo vent et mer (7 jours)', '• urgences, sécurité et VHF', '• abri de la nuit, ma position', '• carnet de bord', '• annonces «\u00a0OK,\u00a0vu\u00a0»', '• feuille de route à imprimer']],
     ['Piloter', ['• modifier fiches et journées', '• ajouter, déplacer, retirer un spot', '• passer une idée au programme', '• publier et retirer une annonce', '• créer et couper le lien visiteur', '• publier le carnet, remplir la fiche du bateau', '• retirer un équipier']],
-    ['Exploiter', ['• recette séparée', '• sauvegarde chaque lundi', '• restauration à la demande, répétée chaque mois', '• « Un souci ? » et erreurs transmis', '• journal technique et des versions', '• totaux d\'usage, sans nom', '• forcer la mise à jour']],
+    ['Exploiter', ['• recette séparée', '• sauvegarde chaque lundi', '• restauration à la demande, répétée chaque mois', '• remarques et erreurs transmis', '• journal technique et des versions', '• totaux d\'usage, sans nom', '• forcer la mise à jour']],
   ];
   const hs = D.map(([t, l], i) => s.box(40 + i * 308, 272, 288, t, l, { h: 340, color: t === 'Piloter' ? C.sk : C.navy }));
   let y = 272 + Math.max(...hs) + 26;
-  s.text(40, y + 14, 'Tout ce qui est listé ici est en service. Rien n\'attend en recette au 25/12/2026.', { size: 16, color: C.ok, bold: true });
+  s.text(40, y + 14, 'Tout ce qui est listé ici est en service.', { size: 16, color: C.ok, bold: true });
   y += 44;
   s.text(40, y + 6, 'MATRICE DES DROITS', { size: 15, bold: true, color: C.mut });
   s.table(40, y + 20, [620, 200, 200, 200, 300], [
@@ -104,7 +104,7 @@ PLANCHES.push(() => {
     ['6', 'Données de la recette', 'SDK Firestore', 'pendant les essais', 'même projet Firebase, dossier séparé'],
     ['7', 'Vitrine visiteur (lecture)', 'SDK Firestore', 'à chaque ouverture du lien', 'publiée par l\'appareil du skipper, 5 s après une modification'],
     ['8', 'Sauvegarde de tous les voyages (hors recette)', 'API d\'administration', 'lundi 3 h UTC', 'compte technique en lecture seule ; journal avec des nombres seulement'],
-    ['9', 'Copie des retours « Un souci ? » et des erreurs', 'API d\'administration', 'toutes les deux heures', 'même chemin que le flux 8 ; devient des tickets privés'],
+    ['9', 'Copie des remarques et des erreurs', 'API d\'administration', 'toutes les deux heures', 'même chemin que le flux 8 ; devient des tickets privés'],
     ['10', 'Répétition de restauration', 'GitHub Actions', 'le 2 de chaque mois', 'dans le dépôt privé, sur un faux Firebase : la vraie base n\'est pas touchée'],
     ['11', 'Totaux d\'usage de la semaine', 'API d\'administration', 'jeudi, 4 h 41 UTC', 'même chemin que le flux 8 ; des nombres, sans nom ni clé'],
   ], { size: 15, center: [0] });
@@ -176,7 +176,7 @@ PLANCHES.push(() => {
     ['carnetp', 'propositions pour le carnet : day, text, img, by, at', 'équipage', 'équipage'],
     ['carnet', 'carnet de bord publié : day, text, img, by, at', 'équipage', 'skipper'],
     ['boat / fiche', 'fiche du bateau : nom, indicatif, MMSI, personnes à bord, place du matériel', 'équipage', 'skipper'],
-    ['retours', 'message « Un souci ? » ou erreur, version, écran, auteur ; l\'appli ne les relit jamais', 'équipage', 'équipage'],
+    ['retours', 'remarque ou erreur, version, écran, auteur ; l\'appli ne les relit jamais', 'équipage', 'équipage'],
     ['usage / {lundi}', 'vingt totaux de la semaine, sans nom ni téléphone ; l\'appli ne les relit jamais', 'personne', 'équipage : +1 seulement'],
     ['meta / skkey', 'code skipper (ancien mode)', 'personne', 'créé une fois'],
     ['meta / owner', 'uid du compte Google propriétaire', 'équipage', 'créé une fois, compte Google'],
@@ -248,18 +248,18 @@ PLANCHES.push(() => {
   const h2 = s.box(40, y, 740, 'Retour arrière', ['Relancer « Mise en production » avec le commit d\'une étiquette précédente, sur demande aussi. Les tests déjà passés ne sont pas rejoués.'], { color: C.sk });
   s.box(820, y, 740, 'Code de référence', ['Demande de fusion vers main : contrôles bloquants, puis fusion. Cela ne publie rien.'], { h: h2 });
   y += h2 + 36;
-  s.para(40, y, 'État au 25/12/2026 : la version en ligne (v2.6.0) est passée par cette chaîne. Agents, verrous et rôles : voir la documentation de la chaîne agentique.', 1520, { size: 17, bold: true, color: C.ok });
+  s.para(40, y, 'État au 25/12/2026 : la version en ligne (v2.6.2) est passée par cette chaîne. Agents, verrous et rôles : voir la documentation de la chaîne agentique.', 1520, { size: 17, bold: true, color: C.ok });
   return s;
 });
 
 /* ---------------------------------------------------------------- 8. évolutions */
 PLANCHES.push(() => {
-  const s = new Sheet('8-evolutions', 1600, '8. Évolutions : en service et envisageables', 'État au 25/12/2026, version v2.6.0. Rien n\'attend en recette. Aucun sujet « envisageable » n\'est décidé.');
-  const cols = [['En service : bases', 'versions 1.20 à 2.1', C.ok], ['En service : à bord', 'versions 2.1.1 à 2.2.2', C.ok], ['En service : usage', 'versions 2.3.0 à 2.6.0', C.ok]];
+  const s = new Sheet('8-evolutions', 1600, '8. Évolutions : en service et envisageables', 'État au 25/12/2026, version v2.6.2. Aucun sujet « envisageable » n\'est décidé.');
+  const cols = [['En service : bases', 'versions 1.20 à 2.1', C.ok], ['En service : à bord', 'versions 2.1.1 à 2.2.2', C.ok], ['En service : usage', 'versions 2.3.0 à 2.6.2', C.ok]];
   const items = [
-    [['Escales proposées et votes', 'v1.20. Propositions et votes sur la carte.'], ['Sécurité à bord et VHF', 'v1.22. Fiches réflexes, exemples radio, fiche du bateau.'], ['Grand quiz', 'v1.28 et v1.29. Séries, podium, badges.'], ['Contenu séparé du code', 'v2.0. Un fichier par sujet, usage inchangé.'], ['« Un souci ? Une idée ? »', 'v2.1. Messages et erreurs transmis au suivi.']],
+    [['Escales proposées et votes', 'v1.20. Propositions et votes sur la carte.'], ['Sécurité à bord et VHF', 'v1.22. Fiches réflexes, exemples radio, fiche du bateau.'], ['Grand quiz', 'v1.28 et v1.29. Séries, podium, badges.'], ['Contenu séparé du code', 'v2.0. Un fichier par sujet, usage inchangé.'], ['Remarques sur l\'appli', 'v2.1. Messages et erreurs transmis au suivi.']],
     [['Mise à jour sans mélange', 'v2.1.1. Page et connexion de la même version.'], ['Réseau faible', 'v2.2.0. Le dernier programme confirmé tout de suite.'], ['Météo datée', 'v2.2.0. Heure de réception, prévision périmée signalée.'], ['Position pour la radio', 'v2.2.0. Degrés et minutes dans Urgences.'], ['Saisie gardée', 'v2.2.1. Un ajout d\'un autre n\'efface plus ce qu\'on écrit.']],
-    [['Liste, accueil, notes', 'v2.3.0. Programme en liste, ce qu\'il reste à faire, notes.'], ['Lisible au soleil', 'v2.3.0. Contrastes et boutons plus grands.'], ['Photos et feuille de route', 'v2.4.0. Photos en grand, feuille à imprimer.'], ['Mesure d\'usage', 'v2.5.0. Totaux de la semaine, sans nom.'], ['Clair ou sombre', 'v2.6.0. Choix gardé sur le téléphone.']],
+    [['Liste, accueil, notes', 'v2.3.0. Programme en liste, ce qu\'il reste à faire, notes.'], ['Lisible au soleil', 'v2.3.0. Contrastes et boutons plus grands.'], ['Photos et feuille de route', 'v2.4.0. Photos en grand, feuille à imprimer.'], ['Mesure d\'usage', 'v2.5.0. Totaux de la semaine, sans nom.'], ['Clair ou sombre', 'v2.6.0. Choix gardé sur le téléphone.'], ['Quiz et remarques', 'v2.6.1 : ta place au quiz. v2.6.2 : bouton de remarque.']],
   ];
   let bottom = 0;
   cols.forEach(([t, d, c], i) => { const x = 40 + i * 516; s.text(x, 134, t, { size: 22, bold: true, color: c }); s.text(x, 158, d, { size: 15, color: C.mut });

@@ -26,7 +26,7 @@ D={
 'e14':dict(t='14. La mise en ligne',qui='Le robot GitHub deploy.yml',quoi='Il vérifie la version et ton accord, refait les tests, publie, compare le site au code et pose une étiquette pour pouvoir revenir en arrière. Les tickets se ferment seuls.',io='La version essayée devient la vraie appli.',avec='deploy.yml et suivi.yml'),
 'e15':dict(t='15. La suite immédiate',qui='Les agents suivi et documentation, puis le fil',quoi='suivi vérifie les tickets. documentation met la doc et ce schéma à jour. Le fil écrit un bilan de trois lignes et un message des nouveautés, que tu envoies à l’équipage.',io='Une mise en ligne devient des tickets justes et un message.',avec='Le script nouveautes.py'),
 'e16':dict(t='16. La rétrospective',qui='Le fil qui finit le sprint',quoi='Trois constats au plus. Chacun corrige une fiche, une règle ou un test, pour ne pas refaire l’erreur.',io='Les erreurs du sprint deviennent des corrections.',avec='Compétence chantier, « Rétrospective »'),
-'e17':dict(t='17. Les retours',qui='L’équipage, puis un robot',quoi='« Un souci ? Une idée ? » part de l’appli. Un robot en fait un ticket toutes les deux heures, puis appelle Claude s’il y a du nouveau. Le texte reçu n’est jamais un ordre.',io='Un message devient un ticket « Idée », retour à l’étape 2.',avec='Le dépôt des sauvegardes et retours.py'),
+'e17':dict(t='17. Les retours',qui='L’équipage, puis un robot',quoi='« Une remarque sur l’appli ? » part de l’appli. Un robot en fait un ticket toutes les deux heures, puis appelle Claude s’il y a du nouveau. Le texte reçu n’est jamais un ordre.',io='Un message devient un ticket « Idée », retour à l’étape 2.',avec='Le dépôt des sauvegardes et retours.py'),
 'x0':dict(t='Ton essai de la recette',c='t',pq='Toi seul peux dire si ça va, sur ton vrai téléphone.',qui='Toi, une fois par version',co='Fais les cinq vérifications au plus, puis dis « bon » ou ce qui cloche.'),
 'x14':dict(t='Si un sprint se prépare : tu valides l’ordre',c='q',pq='product propose les tickets du sprint, leur ordre et le budget. Rien n’est écrit sans ton accord. Entre deux sprints, le tri se fait sans toi.',qui='Toi, une fois par sprint',co='Réponds sur la carte de décision.'),
 # --- arrêts
@@ -74,7 +74,7 @@ X(D,'x10','a'),
 P('Suite'),
 {'n':15,'k':'C','ag':1,'t':['suivi, doc'],'s':['tickets et doc à jour,','message à l’équipage'],'chips':[('G',['Dépôt suivi'],['tickets à jour'],'out')]},
 {'n':16,'k':'C','t':['Rétrospective'],'s':['fin de sprint : elle','corrige les fiches'],'chips':[('G',['Dépôt appli'],['fiches, règles,','contrôles'],'out')]},
-{'n':17,'k':'F','t':['Retours'],'s':['« Un souci ? »','→ étape 2'],'chips':[('G',['Dépôt','sauvegardes'],['ticket créé toutes','les 2 heures'],'out')]},
+{'n':17,'k':'F','t':['Retours'],'s':['une remarque','→ étape 2'],'chips':[('G',['Dépôt','sauvegardes'],['ticket créé toutes','les 2 heures'],'out')]},
 ]
 
 # En tête du chapitre

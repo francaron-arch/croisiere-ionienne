@@ -88,13 +88,21 @@ const quizTop=()=>quizBoard(DATA.quiz,quizIds()).filter(x=>x.rank<=3);
 function quizPodium(){if(VIS||!ST)return'';
   if(UNDECL)return'<p class="note">'+esc(UNDECL_MSG)+'</p>';
   const L=quizBoard(DATA.quiz,quizIds()),top=quizTop(),me=L.find(x=>x.id===ME),on=quizOpen();
+  /* ce qu'il reste à jouer n'est annoncé qu'une fois ses réponses reçues (quizCounts) */
+  const rest=quizCounts()?SERIES.reduce((n,s)=>n+s.quiz.length-quizDone(s),0):null,done=myBadges().mine,
+    lignes=meCrew()?quizPlace(L,ME,rest,BREVETS.filter(b=>!done.includes(b.id)).length,on):[];
+  /* sans point : d'abord comment entrer au classement, puis, s'il a tout raté, ce qu'il lui reste */
+  const entree=!meCrew()?'Choisis ton prénom pour entrer au classement. <button class="btn s sm" data-a="who">Choisir</button>':me?'':!on?'Tu n\'es pas au classement.':rest===0?'':Object.keys(quizMine()).length?'Pas encore de points : une bonne réponse suffit.':'Joue une série pour entrer au classement.';
   return'<p class="hint2" id="qzWhen">'+(on?'Le classement est ouvert jusqu\'au '+quizDay()+'.':'Classement final, arrêté au départ. Tu peux toujours jouer pour t\'entraîner.')+'</p>'+
     (top.length?'<ol class="qpod" id="podium">'+top.map(x=>'<li class="r'+x.rank+'"><i role="img" aria-label="Place '+x.rank+'">'+["🥇","🥈","🥉"][x.rank-1]+'</i><b>'+esc(mName(x.id))+'</b><span>'+fmtPts(x.pts)+'</span></li>').join("")+'</ol>':on?'<p class="note" id="podium">Le podium est vide : la première place est à prendre.</p>':'')+
-    '<p class="qme" id="myRank">'+(!meCrew()?'Choisis ton prénom pour entrer au classement. <button class="btn s sm" data-a="who">Choisir</button>':me?'Ta place : <b>'+me.rank+(me.rank===1?'re':'e')+'</b>, '+fmtPts(me.pts):on?Object.keys(quizMine()).length?'Pas encore de points : une bonne réponse suffit.':'Joue une série pour entrer au classement.':'Tu n\'es pas au classement.')+'</p>'+
+    '<div class="qme" id="myRank">'+(entree?'<p>'+entree+'</p>':'')+lignes.map(t=>'<p>'+esc(t)+'</p>').join("")+
+      (me?'<p class="hint2" id="qzOff"'+(navigator.onLine===false?'':' hidden')+'>Hors ligne : place calculée avec les derniers résultats reçus.</p>':'')+'</div>'+
     (top.length?'<button class="btn s sm" data-qshare>Envoyer le podium au groupe</button>':'')}
 async function quizShare(){const t='🏆 Le grand quiz de l\'équipage\n'+quizTop().map(x=>x.rank+'. '+mName(x.id)+', '+fmtPts(x.pts)).join('\n')+'\n'+(quizOpen()?'À toi de jouer dans l\'appli, onglet Jeu, jusqu\'au '+quizDay()+' !':'Classement final. Bravo !');
   try{if(navigator.share){await navigator.share({text:t});return}}catch(_){return}
   copy(t);toast("Message copié : colle-le dans le groupe")}
+/* La mention « hors ligne » suit le réseau sans redessiner l'écran. */
+["online","offline"].forEach(t=>addEventListener(t,()=>{const e=$("qzOff");if(e)e.hidden=navigator.onLine!==false}));
 /* Accueil du jeu : podium, ma place, séries, épreuves. */
 function tJeu(){if(SEC.game&&!SEC.game.fini||!SEC.game&&rubOf(SEC.rub))return secJeu();
   return'<h2>Le grand quiz</h2>'+(SEC.game?secFin(SEC.game):'')+quizPodium()+secJeu()}

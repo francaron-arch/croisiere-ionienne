@@ -160,8 +160,10 @@ h3.sec{font-size:17px;margin:20px 0 8px}
 #whoM.on~#urgTop{display:block}
 /* petit écran : « Urgences » monte en haut de l'accueil, à la place du nom du bateau (#101) */
 @media(max-height:760px),(max-width:360px){#splash:not(.off)~#urgTop{display:block}#splash #goUrg{display:none}.sptop>span:first-child{display:none}#whoM{padding-top:64px}#whoM>div{max-height:calc(100dvh - 84px);overflow-y:auto}}
-.spcred{position:absolute;right:14px;bottom:max(8px,env(safe-area-inset-bottom));z-index:2;font-size:11px;opacity:.7}
-.dots{display:flex;gap:6px;margin-top:16px}
+/* le crédit est au pied du contenu et défile avec lui : en surimpression, il recouvrait le bas de l'accueil (#177) */
+.spcred{align-self:flex-end;margin:6px -8px 0 0;font-size:11px;opacity:.7;text-align:right}
+.dots{display:flex;gap:6px}
+.spft{display:flex;align-items:center;justify-content:space-between;gap:12px;align-self:stretch;max-width:560px}
 .dots i{width:22px;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}
 .dots i.on{background:#fff}
 @media(max-width:420px){.sfig{grid-template-columns:repeat(2,minmax(0,1fr))}#splash p{font-size:15.5px;margin:10px 0 14px}}

@@ -1522,13 +1522,39 @@ T('E47', 'Quiz : podium des trois premiers, sa place pour soi seul, compteur de 
   const quiz = { ana: { a: { [k1]: 150, [k2]: 150 } }, bob: { a: { [k1]: 140 } }, cleo: { a: { [k1]: 130 } }, dan: { a: { [k1]: 120 } }, eve: { a: { [k1]: 110, pirate: 150, [k2]: '<b>' } }, parti: { a: { [k1]: 150, [k2]: 149 } } };
   const p = await page(); await open(p, { me: 'eve', db: { crew: crewDb, quiz } }); await crew(p); await ctab(p, 'jeu');
   const pod = await p.$$eval('#podium li', l => l.map(e => e.textContent)); ok(pod.length === 3 && /ANA300 points/.test(pod[0]) && /CLEO/.test(pod[2]), 'podium : ' + pod);
-  ok(/Ta place : 5e, 110 points/.test(await txt(p, '#myRank')), 'place : ' + await txt(p, '#myRank'));
+  ok(/Ta place : 5e sur 5 joueurs, 110 points/.test(await txt(p, '#myRank')), 'place : ' + await txt(p, '#myRank'));
   ok(!/DAN/.test(await txt(p, '#crB')) && !(await has(p, '#tally')) && !/badges? sur/.test(await txt(p, '#crB')), 'la 4e place ou le compteur se voit');
   await shot(p, 'E47'); await noOverflow(p, 'Jeu');
   /* le score d'un autre arrive : le podium suit */
   await p.evaluate(k => { const x = JSON.parse(localStorage.getItem('ion27db:demo')); x.quiz.dan.a[k] = 150; localStorage.setItem('ion27db:demo', JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }, k2);
   await sleep(400); ok(/DAN270/.test(await p.$eval('#podium li:nth-child(2)', e => e.textContent)), 'podium figé');
   const q = await page(); await open(q, { hash: 'x=1' }); await crew(q); await ctab(q, 'jeu'); ok(!(await has(q, '#podium')), 'podium sans voyage'); await q.ctx.close();
+  return p;
+});
+T('E134', 'Quiz : ma place, les joueurs, le podium à portée, ce qu\'il reste à gagner, hors ligne et après le départ', async () => {
+  const crewDb = Object.fromEntries(['ana', 'bob', 'cleo', 'dan', 'eve'].map(n => [n, { name: n.toUpperCase() }]));
+  const [k1, k2] = qzOf('chaine').map(q => 'chaine_' + q.id);
+  const quiz = { ana: { a: { [k1]: 150, [k2]: 150 } }, bob: { a: { [k1]: 140 } }, cleo: { a: { [k1]: 130 } }, dan: { a: { [k1]: 120 } }, eve: { a: { [k1]: 110 } } };
+  const p = await page(); await open(p, { me: 'eve', db: { crew: crewDb, quiz } }); await crew(p); await ctab(p, 'jeu');
+  const t = await txt(p, '#myRank');
+  ok(/^Ta place : 5e sur 5 joueurs, 110 points/.test(t) && /Le podium est à 20 points de toi\./.test(t) && /Il te reste \d+ questions, 100 à 150 points/.test(t) && !/DAN|120|dernier/i.test(t.split('Hors ligne')[0]), 'lignes : ' + t);
+  ok(await p.$eval('#qzOff', e => e.hidden), 'mention hors ligne en ligne');
+  await shot(p, 'E134'); await noOverflow(p, 'Jeu');
+  await p.setOfflineMode(true); await sleep(200); ok(!(await p.$eval('#qzOff', e => e.hidden)) && /derniers résultats/.test(await txt(p, '#qzOff')), 'mention hors ligne absente'); await p.setOfflineMode(false);
+  const q = await page(); await open(q, { me: 'eve', db: { crew: crewDb, quiz }, query: '?local&phase=trip' }); await crew(q); await ctab(q, 'jeu');
+  const f = await txt(q, '#myRank p:not(#qzOff)'); ok(f === 'Ta place finale : 5e sur 5 joueurs, 110 points', 'après le départ : ' + f); await q.ctx.close();
+  /* égalité sous le podium, tout joué, et un message au groupe sans la 4e place */
+  const tout = Object.fromEntries(QUIZ.flatMap(s => s.quiz.map(q => [s.id + '_' + q.id, 1]))), tie = { ...quiz, dan: { a: { [k1]: 110 } }, eve: { a: { ...tout, [k1]: 110 } } };
+  const r = await page(); await open(r, { me: 'eve', db: { crew: crewDb, quiz: tie } });
+  await r.evaluate(() => { window.__c = ''; Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__c = t; } }, configurable: true }); });
+  await crew(r); await ctab(r, 'jeu'); const e = await txt(r, '#myRank');
+  ok(/^Ta place : 4e sur 5 joueurs, 110 points/.test(e) && /joué toutes les questions/.test(e) && /badges à gagner/.test(e) && !/podium|100 à 150/.test(e), 'égalité, tout joué : ' + e);
+  await qzClick(r, '#crB [data-qshare]'); const m = await r.evaluate(() => window.__c); ok(/CLEO/.test(m) && !/DAN|EVE/.test(m), 'message : ' + m); await r.ctx.close();
+  /* sans point : comment entrer au classement, avec ou sans réponses déjà données */
+  const s = await page(); await open(s, { me: 'eve', db: { crew: crewDb } }); await crew(s); await ctab(s, 'jeu');
+  ok(/Joue une série pour entrer au classement/.test(await txt(s, '#myRank')), 'entrée : ' + await txt(s, '#myRank')); await s.ctx.close();
+  const u = await page(); await open(u, { me: 'eve', db: { crew: crewDb, quiz: { eve: { a: { [k1]: 1 } } } } }); await crew(u); await ctab(u, 'jeu');
+  ok(/une bonne réponse suffit/.test(await txt(u, '#myRank')), 'sans point : ' + await txt(u, '#myRank')); await u.ctx.close();
   return p;
 });
 T('Q1', 'Quiz : une série de bout en bout, choix de l\'équipage après la réponse, badge à une erreur, rejouer sans points', async () => {
@@ -1554,7 +1580,7 @@ T('Q1', 'Quiz : une série de bout en bout, choix de l\'équipage après la rép
   ok(v.length === 5 && a['chaine_' + q0.id] === 1 && v.filter(n => n >= 140 && n <= 150).length === 4, 'réponses écrites : ' + JSON.stringify(a));
   ok((await DB(p)).crew.lea.badges.join() === 'chaine', 'badge non écrit');
   await qzPlay(p, 'chaine'); ok(JSON.stringify((await DB(p)).quiz.lea.a) === JSON.stringify(a), 'rejouer a changé les points');
-  ok(/^Ta place : 1re, (5\d\d|600) points/.test(await txt(p, '#myRank')), 'place : ' + await txt(p, '#myRank'));
+  ok(/^Premier à jouer : (5\d\d|600) points/.test(await txt(p, '#myRank')), 'place : ' + await txt(p, '#myRank'));
   await shot(p, 'Q1-fin');
   return p;
 });
@@ -1645,7 +1671,7 @@ T('Q8', 'Quiz : séries rangées par familles repliées, nombre à jouer juste, 
   const quiz = { lea: { a: Object.fromEntries(['chaine', 'poser', 'relever', 'orin'].flatMap(s => qzOf(s).map(q => [s + '_' + q.id, 120]))) } };
   const cr = JSON.parse(JSON.stringify(CREW)); cr.lea.badges = ['chaine', 'vocab'];
   const p = await page(); await open(p, { me: 'lea', db: { crew: cr, quiz } }); await crew(p); await ctab(p, 'jeu');
-  ok(/1re, 2.400 points/.test(await txt(p, '#myRank')) && (await p.$$('#crB .sgame.ok')).length === 2, 'points ou badges d\'avant changés : ' + await txt(p, '#myRank'));
+  ok(/Premier à jouer : 2.400 points/.test(await txt(p, '#myRank')) && (await p.$$('#crB .sgame.ok')).length === 2, 'points ou badges d\'avant changés : ' + await txt(p, '#myRank'));
   const fam = () => p.$$eval('#crB .qfam', l => l.map(d => (d.open ? '+' : '-') + d.querySelector('summary i').textContent).join('|'));
   ok(await fam() === '+2 sur 6 à jouer|-5 sur 5 à jouer|-2 sur 2 à jouer|-6 sur 6 à jouer', 'familles : ' + await fam());
   await shot(p, 'Q8'); await noOverflow(p, 'Jeu');
@@ -1690,7 +1716,7 @@ T('R4', 'Recette : un voyage d\'essai non déclaré dit pourquoi rien ne s\'enre
   return p;
 });
 
-T('E60', 'Un souci ? : le message et l\'erreur partent sans clé ; absent pour le visiteur', async () => {
+T('E60', 'Remarque sur l\'appli : le message et l\'erreur partent sans clé ; absent pour le visiteur', async () => {
   const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: { paul: { name: 'Paul' } } } });
   ok(await vis(p, '#spRet'), 'bouton absent de l\'accueil');
   await p.click('#spRet'); await sleep(300);
@@ -2138,12 +2164,12 @@ T('E87', 'Petit écran : « Urgences » visible sans défiler, même avec une an
     const c = await p.$eval('#spCount', e => { const r = e.getBoundingClientRect(), n = document.getElementById('newsS').getBoundingClientRect(); return { haut: r.top, bas: r.bottom, sous: n.top, t: e.textContent }; });
     ok(c.haut >= 0 && c.bas <= c.sous + 1 && c.bas < 70, w + '×' + h + ' : compte à rebours caché ' + JSON.stringify(c));
   }
-  /* « Un souci ? Une idée ? » reste touchable en bas de l'accueil */
+  /* « Une remarque sur l'appli ? » reste touchable au pied de l'accueil */
   for (const [w, h] of [[375, 667], [360, 640], [320, 568]]) {
     await p.ctx.close(); p = await page({ width: w, height: h, isMobile: true, hasTouch: true });
     await open(p, { me: 'paul', db: { crew: CREW, news: { a: { t: 'Annonce', at: Date.now() } } } });
     await p.$eval('.spc', e => { e.scrollTop = 9999; }); await sleep(300);
-    ok(await p.$eval('#spRet', b => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; }), w + '×' + h + ' : « Un souci ? » recouvert');
+    ok(await p.$eval('#spRet', b => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; }), w + '×' + h + ' : « Une remarque » recouvert');
   }
   await shot(p, 'E87');
   await p.click('#urgTop'); await sleep(900);
@@ -2591,6 +2617,58 @@ T('E133', 'Affichage : Sombre et Clair forcés et gardés, Auto suit le téléph
   ok(!await has(p, '#crB [data-aff]'), 'visiteur : choix affiché');
   return p;
 });
+
+T('E150', 'Bouton de remarque visible et fenêtre claire ; « Plutôt dans Idées » garde le texte (#177)', async () => {
+  let p;
+  const dedans = (q) => q.$eval('#spRet', b => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
+  for (const [w, h] of [[375, 667], [390, 844], [412, 915]]) {
+    if (p) await p.ctx.close(); p = await page({ width: w, height: h, isMobile: true, hasTouch: true });
+    await open(p, { me: 'paul', db: { crew: CREW } });
+    ok(await dedans(p), w + '×' + h + ' : bouton pas entier à l\'écran');
+  }
+  /* « à faire » long (skipper, vote ouvert, installation proposée) : le bouton reste au premier écran */
+  for (const [w, h] of [[375, 667], [412, 915]]) {
+    await p.ctx.close(); p = await page({ width: w, height: h, isMobile: true, hasTouch: true });
+    await open(p, { sk: true, me: 'paul', db: { crew: CREW, polls: { p1: { q: 'Dîner ?', opts: ['A', 'B'], votes: {}, by: 'lea', at: Date.now(), closed: false } } }, query: '?local&phase=prep' });
+    await p.$eval('#goInst', b => { b.hidden = false; }); await sleep(200);
+    ok(await p.$$eval('#todoH button', l => l.length) >= 3 && await dedans(p), w + '×' + h + ' : bouton hors écran avec « à faire » long');
+  }
+  await p.ctx.close(); p = await page(); await open(p, { hash: 'sans-voyage' });
+  ok(!(await vis(p, '#spRet')), 'bouton visible sans invitation');
+  /* le crédit ne recouvre ni le bouton ni la version, même en défilant sur un petit écran */
+  await p.ctx.close(); p = await page({ width: 320, height: 568, isMobile: true, hasTouch: true });
+  await open(p, { me: 'paul', db: { crew: CREW } });
+  const chevauche = () => p.evaluate(() => { const c = document.getElementById('spCred').getBoundingClientRect(); return ['spRet', 'spVer', 'goB', 'goInfo'].filter(i => { const r = document.getElementById(i).getBoundingClientRect(); return r.left < c.right && c.left < r.right && r.top < c.bottom && c.top < r.bottom; }); });
+  for (const y of [0, 9999]) { await p.$eval('.spc', (e, y) => { e.scrollTop = y; }, y); await sleep(200); ok(!(await chevauche()).length, 'crédit sur : ' + await chevauche()); }
+  await shot(p, 'E150');
+  for (const phase of ['prep', 'trip']) {
+    await p.ctx.close(); p = await page();
+    await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=' + phase });
+    await p.click('#spRet'); await sleep(300);
+    const d = await p.$eval('#retM', m => ({ t: m.textContent, clavier: document.activeElement.tagName === 'TEXTAREA', dans: m.contains(document.activeElement) }));
+    ok(!d.clavier && d.dans, phase + ' : le clavier s\'ouvre seul ou la fenêtre n\'a pas le focus');
+    ok(/Une plage, un resto/.test(d.t) && /avec ton prénom/.test(d.t) && /L'équipage peut techniquement les lire/.test(d.t), 'annonce incomplète : ' + d.t);
+    await p.type('#retF textarea', 'Une plage à Meganisi'); await p.click('#retI'); await sleep(700);
+    ok(!(await cls(p, '#retM', 'on')) && await cls(p, '#crewP', 'on') && await has(p, '#crT [data-ct="ideas"].on'), phase + ' : pas sur Idées');
+    await retour(p);
+    ok(!(await cls(p, '#splash', 'off')) && !(await cls(p, '#crewP', 'on')), phase + ' : « retour » ne ramène pas à l\'accueil');
+    await p.click('#spRet'); await sleep(300);
+    ok(await p.$eval('#retF textarea', e => e.value) === 'Une plage à Meganisi', phase + ' : texte perdu');
+  }
+  /* depuis Équipage : même nom, même chemin vers Idées */
+  await p.ctx.close(); p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p, 'crew');
+  ok(await p.$eval('#crB [data-ret]', e => e.textContent.trim()) === '💬 Une remarque sur l\'appli ?', 'nom différent dans Équipage');
+  await p.$eval('#crB [data-ret]', e => e.click()); await sleep(300); await p.click('#retI'); await sleep(500);
+  ok(await cls(p, '#crewP', 'on') && await has(p, '#crT [data-ct="ideas"].on'), 'Équipage : pas sur Idées');
+  /* hors ligne : on lit que le message partira avec le réseau */
+  await p.$eval('#crT [data-home]', e => e.click()); await sleep(600);
+  await p.click('#spRet'); await sleep(300); await p.setOfflineMode(true);
+  await p.type('#retF textarea', 'La carte reste vide'); await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(400);
+  ok(/partira avec le réseau/.test(await p.evaluate(() => document.body.innerText)), 'rien ne dit que le message partira plus tard');
+  await p.setOfflineMode(false);
+  return p;
+});
+
 
 /* ---------- exécution ---------- */
 (async () => {

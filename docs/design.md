@@ -1,6 +1,6 @@
 # Design
 
-État au 25/12/2026. Décrit la v2.6.0, en service.
+État au 25/12/2026. Décrit la v2.6.2, en service.
 
 ## Principes
 
@@ -15,13 +15,13 @@
 
 | Écran | Contenu |
 |---|---|
-| Accueil | photos qui défilent, bonjour, annonces, boutons vers le programme, l'espace équipage, Infos et sécurité, Urgences ; avant le départ, ce qu'il te reste à faire et les nouveautés |
+| Accueil | photos qui défilent, bonjour, annonces, boutons vers le programme, l'espace équipage, Infos et sécurité, Urgences ; avant le départ, ce qu'il te reste à faire et les nouveautés ; au pied, le bouton « Une remarque sur l'appli ? » (équipage et skipper) |
 | Programme et carte | carte ou liste de photos, barre des jours (largeur selon les milles), cartes d'escale en bas, légende qui filtre |
 | Fiche | photo, description, mouillage, sur place, à vérifier, petite carte, 👍, lien Google Maps, notes d'équipage |
 | Infos | **Départ** : trajet, le bateau, mon sac, budget, feuille de route à imprimer. **À bord** : météo, mouillages et ports, eau et courses, carnet. **Sécurité** : urgences, que faire et VHF |
-| Espace équipage | **Idées** : idées (un seul bouton « Proposer »), votes. **Listes** : qui apporte quoi. **Groupe** : équipage (dont le choix clair ou sombre), résas et infos. **Jeu** : grand quiz |
+| Espace équipage | **Idées** : idées (un seul bouton « Proposer »), votes. **Listes** : qui apporte quoi. **Groupe** : équipage (dont le choix clair ou sombre), résas et infos. **Jeu** : grand quiz, avec sous le podium ta place et ce qu'il te reste à gagner |
 
-Fenêtres à part : « Qui es-tu ? », installation, journal des versions, journal technique, « Un souci ? Une idée ? ».
+Fenêtres à part : « Qui es-tu ? », installation, journal des versions, journal technique, « Une remarque sur l'appli » (aussi ouverte depuis Équipage ; elle renvoie vers Idées pour une plage ou un resto).
 
 ## La navigation
 

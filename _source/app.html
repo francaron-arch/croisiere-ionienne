@@ -69,9 +69,10 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
     <div class="sfig" id="sfig"></div>
     <div id="todoH"></div>
     <div class="sbt"><button class="cta" id="goB">Embarquer <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="ghost" id="goInfo">Infos et sécurité</button><button class="ghost urgb" id="goUrg">🆘 Urgences</button><button class="ghost" id="goCrew">Espace équipage</button><button class="ghost inst" id="goInst" hidden>📲 Installer l'appli</button></div>
-    <div class="dots" id="dots"></div><button class="spver" id="spVer" data-chg aria-label="Version de l'appli, ouvrir le journal des versions"></button><button class="spver" id="spRet" data-ret hidden>Un souci ? Une idée ?</button>
+    <button class="ghost" id="spRet" data-ret hidden>💬 Une remarque sur l'appli ?</button>
+    <div class="spft"><div class="dots" id="dots"></div><button class="spver" id="spVer" data-chg aria-label="Version de l'appli, ouvrir le journal des versions"></button></div>
+    <div class="spcred" id="spCred"></div>
   </div>
-  <div class="spcred" id="spCred"></div>
 </div>
 
 <!-- présent dès le départ : un lecteur d'écran n'annonce que ce qui change dans une zone déjà là (#150) -->

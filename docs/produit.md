@@ -1,6 +1,6 @@
 # Produit
 
-État au 25/12/2026. En service chez l'équipage : v2.6.0. Rien de nouveau n'attend en recette (site d'essai).
+État au 25/12/2026. En service chez l'équipage : v2.6.2.
 
 ## En une phrase
 
@@ -29,7 +29,7 @@ Les cinq profils ci-dessous sont des portraits types, pas des personnes réelles
 | À bord | programme hors ligne, météo, urgences, sécurité et radio VHF, abri de la nuit, position |
 | Se souvenir | carnet de bord avec photos |
 
-Depuis les versions 2.3.0 à 2.6.0 : le programme en liste de photos, « ce qu'il te reste à faire » sur l'accueil, des notes d'équipage sur les fiches, les photos en grand, une feuille de route à imprimer et le choix clair ou sombre.
+Depuis les versions 2.3.0 à 2.6.2 : le programme en liste de photos, « ce qu'il te reste à faire » sur l'accueil, des notes d'équipage sur les fiches, les photos en grand, une feuille de route à imprimer, le choix clair ou sombre, ta place au quiz sous le podium et un bouton bien visible pour faire une remarque sur l'appli.
 
 ## Ce qui est dehors
 
