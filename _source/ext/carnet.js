@@ -91,9 +91,10 @@ async function wxFetch(day){return wxPassee(day)?wxDemande(day):null}
    elle-même (prévision gardée sur le téléphone, puis Open-Meteo s'il répond), sinon le jour noté le
    plus proche. Rien n'est enregistré sans « Enregistrer », et ce qui est déjà tapé n'est pas remplacé. */
 function wxPropose(day){const o=BY[wxSpot(day)],c=o&&metStored(o),s=c&&wxSummary(c.a.hourly,wxDate(day,VOYAGE)),p=wxProche(DATA.wx,day);
-  const e=WXE={day,v:{},base:s||(p?DATA.wx[p]:null),src:s?"D'après la prévision gardée sur ton téléphone pour ce jour : à ajuster.":p?"Repris du "+dayName(p).toLowerCase()+" : à ajuster.":""};
+  const e=WXE={day,v:{},base:s||(p?DATA.wx[p]:null),src:s?"D'après la prévision pour ce jour gardée sur ton téléphone, "+metAge(c.t,Date.now()).text+" : à ajuster.":p?"Repris du "+dayName(p).toLowerCase()+" : à ajuster.":""};
   if(!o||!navigator.onLine)return;
-  wxDemande(day).then(v=>{if(!v||WXE!==e||DATA.wx[day]||Object.keys(e.v).length)return;
+  wxDemande(day).then(v=>{const a=document.activeElement; /* un champ en main ne change pas sous le doigt */
+    if(!v||WXE!==e||DATA.wx[day]||Object.keys(e.v).length||a&&a.form&&a.form.dataset.f==="wx")return;
     e.base=v.wx;e.src="D'après Open-Meteo pour ce jour : à ajuster.";renderCrew()}).catch(err=>console.warn("météo du carnet",err))}
 /* Écriture seule des journées qui ont un souvenir publié. Il faut le rôle confirmé, le programme et le
    carnet à jour : une valeur calculée sur une vieille copie resterait fausse. */
@@ -119,9 +120,10 @@ function wxLine(day){const w=DATA.wx[day],o=w&&BY[w.spot];
   return h}
 /* le ciel et la direction proposés à la saisie : des codes Open-Meteo et huit directions */
 const WXCIELS=[0,2,3,45,61,71,80,95];
-function wxForm(day){const old=DATA.wx[day],w=old||WXE.base,dir=w&&w.dir!==null?Math.round(w.dir/45)%8*45:"",code=w?WXCIELS.find(c=>wxCiel(c)===wxCiel(w.code)):0;
+/* les valeurs proposées sont figées à l'ouverture : « Enregistrer » écrit ce qu'on a sous les yeux */
+function wxForm(day){const w=WXE.base,dir=w&&w.dir!==null?Math.round(w.dir/45)%8*45:"",code=w?WXCIELS.find(c=>wxCiel(c)===wxCiel(w.code)):0;
   const opt=(v,l,sel)=>'<option value="'+v+'"'+(v===sel?" selected":"")+'>'+l+'</option>';
-  return'<form class="frm" data-f="wx"><h3>Météo du '+esc(dayName(day).toLowerCase())+'</h3>'+(!old&&WXE.src?'<p class="hint2 wxsrc">'+esc(WXE.src)+'</p>':'')+'<label>Vent (nœuds)<input name="wxkn" type="number" inputmode="numeric" min="0" max="150" required value="'+(w?w.kn:"")+'"></label>'+
+  return'<form class="frm" data-f="wx"><h3>Météo du '+esc(dayName(day).toLowerCase())+'</h3>'+(WXE.src?'<p class="hint2 wxsrc">'+esc(WXE.src)+'</p>':'')+'<label>Vent (nœuds)<input name="wxkn" type="number" inputmode="numeric" min="0" max="150" required value="'+(w?w.kn:"")+'"></label>'+
     '<label>Direction<select name="wxdir">'+opt("","Variable",dir)+[0,45,90,135,180,225,270,315].map(d=>opt(d,dirTxt(d),dir)).join("")+'</select></label>'+
     '<label>Temps<select name="wxcode">'+WXCIELS.map(c=>opt(c,WMO(c)+" "+wxCiel(c),code)).join("")+'</select></label>'+
     '<label>Température (°C)<input name="wxt" type="number" inputmode="numeric" min="-30" max="60" required value="'+(w?w.t:"")+'"></label>'+
@@ -244,7 +246,7 @@ $("cnB").addEventListener("click",e=>{const t=e.target.closest("[data-cn]");if(!
   if(a==="nophoto"){CNP="";renderCrew()}
   else if(a==="rmphoto"){CNE.img="";CNS++;renderCrew()}
   else if(a==="edit")cnEdit(id);
-  else if(a==="wxedit"&&ISSK){if(DATA.wx[id])WXE={day:id,v:{}};else wxPropose(id);renderCrew()}
+  else if(a==="wxedit"&&ISSK){if(DATA.wx[id])WXE={day:id,v:{},base:DATA.wx[id],src:""};else wxPropose(id);renderCrew()}
   else if(a==="wxno"){WXE=null;renderCrew()}
   else if(a==="wxauto"&&ISSK)wxRevenir(id);
   else if(a==="pub"&&ISSK)cnPublish(id);
