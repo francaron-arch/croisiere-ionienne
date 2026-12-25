@@ -471,7 +471,7 @@ test('U135 ma place : joueurs, écart au podium à portée seulement, tout joué
   /* pas classé : seulement ce qu'il reste */
   assert.deepEqual(t('z', 62, 6), ['Il te reste 62 questions, 100 à 150 points par bonne réponse.']);
   const loin = plain(C.quizBoard([{ id: 'a', a: { x: 150, y: 150, z: 150 } }, { id: 'b', a: { x: 150, y: 150 } }, { id: 'c', a: { x: 150, y: 140 } }, { id: 'd', a: { x: 100 } }], ['a', 'b', 'c', 'd']));
-  assert.deepEqual(plain(C.quizPlace(loin, 'd', 1, 1, true)), ['Ta place : 4e sur 4 joueurs, 100 points', 'Il te reste 1 question et 1 badge à gagner.']);
+  assert.deepEqual(plain(C.quizPlace(loin, 'd', 1, 1, true)), ['Ta place : 4e sur 4 joueurs, 100 points', 'Il te reste 1 question à jouer et 1 badge à gagner.']);
   /* à 150 points par question, l'écart de 190 tient dans deux questions */
   assert.equal(plain(C.quizPlace(loin, 'd', 2, 1, true))[1], 'Le podium est à 190 points de toi.');
   assert.deepEqual(plain(C.quizPlace(plain(C.quizBoard([{ id: 'a', a: { x: 130 } }], ['a'])), 'a', 0, 0, true)), ['Premier à jouer : 130 points']);

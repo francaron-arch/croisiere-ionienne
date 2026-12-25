@@ -238,7 +238,7 @@ function quizPlace(L,me,rest,badges,ouvert){const x=L.find(e=>e.id===me),s=n=>n>
     ecart=seuil?seuil-x.pts:0,portee=ecart>0&&ecart<=rest*QZ_MAX,b=badges+" badge"+s(badges);
   if(portee)out.push("Le podium est à "+n(ecart)+" point"+s(ecart)+" de toi.");
   if(rest&&(!ecart||portee))out.push("Il te reste "+rest+" question"+s(rest)+", 100 à "+QZ_MAX+" points par bonne réponse.");
-  else if(rest)out.push("Il te reste "+rest+" question"+s(rest)+(badges?" et "+b:"")+" à gagner.");
+  else if(rest)out.push("Il te reste "+rest+" question"+s(rest)+" à jouer"+(badges?" et "+b+" à gagner":"")+".");
   else if(badges)out.push("Tu as joué toutes les questions.","Il te reste "+b+" à gagner.");
   return out}
 /* Combien d'équipiers ont choisi chaque réponse : [bonne, faux1, faux2]. */

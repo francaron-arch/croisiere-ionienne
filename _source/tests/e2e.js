@@ -1543,6 +1543,18 @@ T('E134', 'Quiz : ma place, les joueurs, le podium à portée, ce qu\'il reste �
   await p.setOfflineMode(true); await sleep(200); ok(!(await p.$eval('#qzOff', e => e.hidden)) && /derniers résultats/.test(await txt(p, '#qzOff')), 'mention hors ligne absente'); await p.setOfflineMode(false);
   const q = await page(); await open(q, { me: 'eve', db: { crew: crewDb, quiz }, query: '?local&phase=trip' }); await crew(q); await ctab(q, 'jeu');
   const f = await txt(q, '#myRank p:not(#qzOff)'); ok(f === 'Ta place finale : 5e sur 5 joueurs, 110 points', 'après le départ : ' + f); await q.ctx.close();
+  /* égalité sous le podium, tout joué, et un message au groupe sans la 4e place */
+  const tout = Object.fromEntries(QUIZ.flatMap(s => s.quiz.map(q => [s.id + '_' + q.id, 1]))), tie = { ...quiz, dan: { a: { [k1]: 110 } }, eve: { a: { ...tout, [k1]: 110 } } };
+  const r = await page(); await open(r, { me: 'eve', db: { crew: crewDb, quiz: tie } });
+  await r.evaluate(() => { window.__c = ''; Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__c = t; } }, configurable: true }); });
+  await crew(r); await ctab(r, 'jeu'); const e = await txt(r, '#myRank');
+  ok(/^Ta place : 4e sur 5 joueurs, 110 points/.test(e) && /joué toutes les questions/.test(e) && /badges à gagner/.test(e) && !/podium|100 à 150/.test(e), 'égalité, tout joué : ' + e);
+  await qzClick(r, '#crB [data-qshare]'); const m = await r.evaluate(() => window.__c); ok(/CLEO/.test(m) && !/DAN|EVE/.test(m), 'message : ' + m); await r.ctx.close();
+  /* sans point : comment entrer au classement, avec ou sans réponses déjà données */
+  const s = await page(); await open(s, { me: 'eve', db: { crew: crewDb } }); await crew(s); await ctab(s, 'jeu');
+  ok(/Joue une série pour entrer au classement/.test(await txt(s, '#myRank')), 'entrée : ' + await txt(s, '#myRank')); await s.ctx.close();
+  const u = await page(); await open(u, { me: 'eve', db: { crew: crewDb, quiz: { eve: { a: { [k1]: 1 } } } } }); await crew(u); await ctab(u, 'jeu');
+  ok(/une bonne réponse suffit/.test(await txt(u, '#myRank')), 'sans point : ' + await txt(u, '#myRank')); await u.ctx.close();
   return p;
 });
 T('Q1', 'Quiz : une série de bout en bout, choix de l\'équipage après la réponse, badge à une erreur, rejouer sans points', async () => {
