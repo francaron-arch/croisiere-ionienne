@@ -157,6 +157,30 @@ const TESTS = [
     await until(async () => /Lien visiteur coupé/.test(await txt(p, '#toast')), 'vitrine déjà absente : coupure refusée');
     return [p, q];
   }],
+  ['F8', '« Voir comme mes proches » : lien créé sans envoi, vue à jour, « Revenir » et « retour » ramènent en skipper (#31)', async k => {
+    const p = await phone(k, { sk: true, me: 'fran' });
+    await db.doc('trips/' + k + '/prog/kioni').set({ name: 'Kioni modifié' });
+    const onglet = async () => { await click(p, '#crewB'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); };
+    const apercu = async () => { await click(p, '#crB [data-a2="ap"]'); await until(() => p.$('#apB'), 'aperçu ouvert', 40000); };
+    const skipper = () => until(() => p.evaluate(() => !document.getElementById('apB') && document.documentElement.classList.contains('isSk') && !!document.querySelector('#crewP.on [data-a2="ap"]')), 'retour en skipper, sur Équipage', 30000);
+    const vue = t => until(async () => new RegExp(t).test(await txt(p, '#cards')), t + ' dans l’aperçu', 30000);
+    await enter(p); await onglet();
+    await apercu(); await vue('Kioni modifié');
+    const conf = await read(k, 'conf/pub'); ok(conf && conf.vk && !conf.off, 'lien pas créé');
+    ok(await p.evaluate(() => !localStorage.getItem('ion27:v') && !Object.keys(localStorage).some(x => x.startsWith('ion27:pub:')) && !document.querySelector('#whoM.on')), 'l’aperçu a gardé ou demandé quelque chose');
+    await click(p, '#apB'); await skipper();
+    /* une modification, puis « Voir » aussitôt : elle y est, avec le même lien */
+    await db.doc('trips/' + k + '/prog/kioni').set({ name: 'Kioni encore changé' });
+    await until(async () => /Kioni encore changé/.test(await txt(p, '#cards')), 'modification reçue');
+    await apercu(); await vue('Kioni encore changé'); ok((await read(k, 'conf/pub')).vk === conf.vk, 'lien remplacé');
+    /* « retour » d'Android : la fiche se ferme d'abord, puis on revient en skipper, sans quitter l'appli */
+    await enter(p); await until(() => p.$('#cards .card'), 'cartes'); if (!(await p.$('#cards .card:not(.ovc)'))) await click(p, '#dayBar .dseg'); await sleep(600); await p.click('#cards .card:not(.ovc)'); await until(() => p.$('#sheet.on'), 'fiche'); await sleep(600);
+    await p.evaluate(() => history.back()); await until(() => p.evaluate(() => !document.querySelector('#sheet.on') && !!document.getElementById('apB')), 'fiche fermée, encore en aperçu');
+    await p.reload({ waitUntil: 'load' }); await until(() => p.$('#apB'), 'aperçu après rechargement');
+    await p.evaluate(() => history.back()); await skipper();
+    await p.evaluate(() => history.back()); await sleep(1500); ok(!(await p.$('#apB')), '« retour » ramène dans l’aperçu');
+    return [p];
+  }],
   ['F7', 'Lien visiteur coupé : le téléphone d’un autre skipper, revenu en ligne, ne le rouvre pas (#136)', async k => {
     const p = await phone(k, { sk: true, me: 'fran' }), b = await phone(k, { sk: true, me: 'fran' });
     for (const x of [p, b]) { await enter(x); await click(x, '#crewB'); await click(x, '#crT [data-cg="groupe"]'); await click(x, '#crT [data-ct="crew"]'); }

@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.6.2
 
+## 2.7.0 · 25/12
+- Skipper : Équipage › Groupe › « Voir comme mes proches » montre l'appli telle que tes proches la voient, avec « Revenir ».
+
 ## 2.6.4 · 25/12
 - Jeu : un badge gagné s'affiche en grand avec son nom. Dans la liste, un rond plein montre ceux que tu as, un rond vide ceux qui restent.
 
