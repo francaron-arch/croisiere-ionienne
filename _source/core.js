@@ -425,6 +425,10 @@ function shuffled(a,rnd){const r=a.slice();for(let i=r.length-1;i>0;i--){const j
    Ils sont écrits sur la fiche d'équipage (dossier ouvert à l'équipage) : on filtre ce qui en
    revient. cleanCrew ne garde que des identifiants simples, sans doublon. */
 function cleanCrew(l){return okDocs(l).map(d=>({...d,name:txtOf(d.name).trim(),...(d.uids===undefined?{}:{uids:(Array.isArray(d.uids)?d.uids:[]).filter(x=>typeof x==="string")})})).map(d=>d.badges===undefined?d:{...d,badges:Array.from(new Set((Array.isArray(d.badges)?d.badges:[]).filter(okId))).slice(0,30)})}
+/* L'état écrit d'un badge dans la liste (#181). aJouer : il reste à y gagner ; n : questions déjà
+   répondues sur total (0 pour les épreuves sans questions). */
+function badgeEtat(gagne,aJouer,n,total){if(gagne)return aJouer?"gagné, à jouer":"gagné";
+  return n&&n<total?"à gagner, "+n+" sur "+total:n?"à gagner, à rejouer":"à gagner"}
 /* local : badges gardés sur le téléphone ; owner : à qui ils sont ; me : le membre choisi sur ce
    téléphone (null s'il n'est pas dans l'équipage) ; doc : badges de sa fiche.
    Rend ses badges (mine), s'il faut les écrire sur sa fiche (push) et le propriétaire à noter. */

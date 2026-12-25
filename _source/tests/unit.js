@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,volNote,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,genresIdee,genreEnregistre,genreCoche,lignesFeuille})', box);
+  ';Object.assign(globalThis,{cleanNotes,volNote,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,genresIdee,genreEnregistre,genreCoche,lignesFeuille})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -456,6 +456,15 @@ test('U55 classement du quiz : points additionnés, égalités à la même place
   const L = plain(C.quizBoard(D, ['a', 'b', 'c', 'd', 'e']));
   assert.deepEqual(L.map(x => [x.id, x.pts, x.rank]), [['b', 250, 1], ['a', 120, 2], ['c', 120, 2], ['d', 110, 4]]);
   assert.deepEqual(plain(C.quizBoard([], ['a'])), []);
+});
+/* #181 : l'état écrit d'un badge dans la liste */
+test('U181 badge : gagné ou à gagner, avec ce qu\'il reste à jouer', () => {
+  assert.equal(C.badgeEtat(true, false, 5, 5), 'gagné');
+  assert.equal(C.badgeEtat(true, true, 2, 5), 'gagné, à jouer');
+  assert.equal(C.badgeEtat(false, true, 0, 5), 'à gagner');
+  assert.equal(C.badgeEtat(false, true, 2, 5), 'à gagner, 2 sur 5');
+  assert.equal(C.badgeEtat(false, false, 5, 5), 'à gagner, à rejouer');
+  assert.equal(C.badgeEtat(false, false, 0, 0), 'à gagner');
 });
 /* #178 : ce qu'on lit sous le podium */
 test('U135 ma place : joueurs, écart au podium à portée seulement, tout joué, seul, après le départ', () => {

@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.2.0
 
+## 2.6.4 · 25/12
+- Jeu : un badge gagné s'affiche en grand avec son nom. Dans la liste, un rond plein montre ceux que tu as, un rond vide ceux qui restent.
+
 ## 2.6.2 · 25/12
 - « Une remarque sur l'appli ? » : un vrai bouton au pied de l'accueil. La fenêtre envoie vers Idées pour une plage ou un resto, et dit qui peut lire ton message.
 

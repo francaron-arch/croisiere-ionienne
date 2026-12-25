@@ -330,6 +330,12 @@
 .salpha{display:flex;flex-wrap:wrap;gap:6px}.salpha span{background:var(--panel);border-radius:9px;padding:5px 9px}
 .sgame,.schoix{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:0 0 8px;padding:8px 13px;border:1.5px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
 .sgame i{margin-left:auto;font-style:normal;color:var(--muted)}.sgame.ok{border-color:var(--turq)}
+/* Badges : la forme dit l'état, même en noir et blanc. Vide et pointillé : à gagner ; plein avec une coche : gagné (#181). */
+.med{flex:none;position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:2px dashed var(--muted);font-size:21px;line-height:1}
+.ok>.med,.bwin .med{border:2px solid var(--turq);background:color-mix(in srgb,var(--turq) 38%,var(--bg))}
+.sgame.ok>.med::after{content:"✓";position:absolute;right:-5px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--bg);font:900 12px/18px system-ui,sans-serif;text-align:center}
+.sgame.sbdg i{flex:none;font-size:13.5px;text-align:right;max-width:40%}
+.bwin{display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px 0 8px;text-align:center}.bwin .med{width:104px;height:104px;border-width:4px;font-size:54px}.bwin b{font:900 20px var(--fh)}
 .qfam{margin:0 0 10px;border-radius:14px;background:var(--panel);padding:0 10px}.qfam[open]{padding-bottom:3px}.qfam .sgame{background:var(--bg)}
 .qfam summary{cursor:pointer;min-height:52px;display:flex;align-items:center;gap:8px;font:900 17px var(--fh);list-style:none}.qfam summary::-webkit-details-marker{display:none}
 .qfam summary i{margin-left:auto;font:700 14px system-ui,sans-serif;color:var(--muted)}.qfam summary::after{content:"▾";color:var(--muted)}.qfam[open] summary::after{content:"▴"}
