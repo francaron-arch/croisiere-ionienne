@@ -264,7 +264,7 @@ def main():
     avant = derniere_publiee(dest) or lire('git', 'rev-parse', 'origin/recette')
     cites = flux.tickets_cites(flux.messages(sha, avant))
     # ceux que CE fil apporte ; tous, quand il ne fait que relancer un commit déjà envoyé
-    miens = flux.tickets_cites(flux.messages(sha, avant, deja, 'origin/recette')) or cites
+    miens = flux.tickets_cites(flux.messages(sha, avant, deja, 'origin/recette')) or (set() if a.hors_ticket else cites)
     if not a.hors_ticket and not cites:
         stop('aucun ticket cité depuis la dernière recette : écrire « (#12) » dans un message de commit, ou --hors-ticket.')
     run(sys.executable, '_source/scripts/check_docs.py')

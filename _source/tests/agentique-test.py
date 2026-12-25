@@ -580,9 +580,10 @@ class Accord(unittest.TestCase):
                 self.assertEqual(r.returncode == 0, passe, (version, accord, r.stdout))
         self.assertLess(y.index('Accord de François pour cette version'), y.index('  publication:'))
         self.assertIn('needs: [controle, ecrans]', y)
+        self.assertLess(y.index('name: Accord pas encore utilisé'), y.index('uses: actions/deploy-pages'))  # « relancer ce qui a échoué »
         # au retour arrière « ecrans » est sauté : sans ces deux conditions, la publication partirait sans tests, ou plus du tout
         self.assertIn("needs.ecrans.result == 'skipped' && needs.controle.outputs.retour == '1'", y)
-        self.assertIn("if: ${{ always() && needs.publication.result == 'success' }}", y)
+        self.assertIn("if: ${{ !cancelled() && needs.publication.result == 'success' }}", y)
 
 
 class Fiches(unittest.TestCase):

@@ -130,20 +130,29 @@ jobs:
     uses: ./.github/workflows/ecrans.yml
     with: { sha: "${{ inputs.sha }}" }
 
-  # « always » : au retour arrière, « ecrans » est sauté et GitHub sauterait aussi la suite. Chaque résultat est donc exigé en clair
+  # « !cancelled » plutôt que rien : au retour arrière, « ecrans » est sauté et GitHub sauterait aussi la suite. Chaque résultat est donc exigé en clair
   publication:
     needs: [controle, ecrans]
-    if: ${{ always() && !inputs.essai && needs.controle.result == 'success' && (needs.ecrans.result == 'success' && needs.ecrans.outputs.verts == '1111' || needs.ecrans.result == 'skipped' && needs.controle.outputs.retour == '1') }}
+    if: ${{ !cancelled() && !inputs.essai && needs.controle.result == 'success' && (needs.ecrans.result == 'success' && needs.ecrans.outputs.verts == '1111' || needs.ecrans.result == 'skipped' && needs.controle.outputs.retour == '1') }}
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
+      # relu ici : « relancer ce qui a échoué » ne rejoue pas « controle », et l'accord a pu servir entre-temps à une version plus récente
+      - name: Accord pas encore utilisé
+        env:
+          ACCORD: ${{ inputs.accord }}
+          DEPOT: https://github.com/francaron-arch/croisiere-ionienne
+        run: |
+          git clone -q --bare --filter=blob:none "$DEPOT" /tmp/appli.git
+          git -C /tmp/appli.git for-each-ref --format='%(contents)' 'refs/tags/prod/*' > /tmp/accords.txt
+          if grep -qF "$ACCORD" /tmp/accords.txt; then echo "::error::Cet accord a déjà servi : il en faut un nouveau."; exit 1; fi
       - id: d
         uses: actions/deploy-pages@v4
 
   verification:
     needs: publication
-    if: ${{ always() && needs.publication.result == 'success' }}
+    if: ${{ !cancelled() && needs.publication.result == 'success' }}
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
