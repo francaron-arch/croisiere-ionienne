@@ -151,6 +151,8 @@ async function voirCommeProches(){if(APBUSY||navigator.onLine===false)return;
     if(!pubPret()){toast(PUB_ATTENTE,5000);return}
     const c=pubConf();let vk=c&&!c.off&&c.vk,err;
     /* les deux questions avant de rien faire : un refus ne crée rien et ne perd rien */
+    if(!on("crewP"))return;
+    if(cnDirty()){toast("Un texte du carnet n'est pas envoyé : termine-le avant l'aperçu",5000);return}
     if(!vk&&!confirm("Créer le lien visiteur ? Il n'est envoyé à personne."))return;
     if(!on("crewP")||!quitPanel($("crewP")))return;
     if(!vk)({vk,err}=await creeVis());

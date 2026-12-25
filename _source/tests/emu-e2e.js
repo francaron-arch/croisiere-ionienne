@@ -165,7 +165,7 @@ const TESTS = [
     const skipper = () => until(() => p.evaluate(() => !document.getElementById('apB') && document.documentElement.classList.contains('isSk') && !!document.querySelector('#crewP.on [data-a2="ap"]')), 'retour en skipper, sur Équipage', 30000);
     const vue = t => until(async () => new RegExp(t).test(await txt(p, '#cards')), t + ' dans l’aperçu', 30000);
     await enter(p); await onglet();
-    /* un texte commencé, ou le panneau fermé, pendant la préparation : pas de rechargement, rien de perdu */
+    /* un texte commencé pendant la préparation : pas de rechargement, rien de perdu */
     await until(() => p.$('#crB form[data-f="news"] textarea'), 'annonce');
     await until(() => p.evaluate(() => { const b = document.querySelector('#crB [data-a2="ap"]'); if (!b) return false; b.click(); document.querySelector('#crB form[data-f="news"] textarea').value = 'en cours'; return true; }), 'bouton');
     await until(async () => /Aperçu annulé/.test(await txt(p, '#toast')), 'annulation dite', 40000);
@@ -192,6 +192,7 @@ const TESTS = [
     await db.doc('trips/' + base + '/prog/kioni').set({ name: 'Kioni recette' });
     await click(p, '#goCrew'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]');
     await until(() => p.evaluate(() => { const x = document.querySelector('#whoM.on'); if (x) x.classList.remove('on'); return true; }), 'prénom');
+    ok(!(await db.doc('trips/' + base + '/conf/pub').get()).exists, 'publié sans toucher');
     await click(p, '#crB [data-a2="ap"]'); await until(() => p.$('#apB'), 'aperçu ouvert', 40000);
     const vk = (await db.doc('trips/' + base + '/conf/pub').get()).data().vk, v = (await db.doc('pub/' + vk).get()).data();
     ok(v.kh === require('crypto').createHash('sha256').update(base).digest('hex') && v.prog.kioni, 'vitrine de recette mal publiée');
