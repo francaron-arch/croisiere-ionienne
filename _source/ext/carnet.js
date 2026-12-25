@@ -13,18 +13,23 @@ applyBoatName();
    Sur les mouillages dont une source donne le secteur exposé. La prévision n'arrive qu'à une
    semaine : avant, on rappelle seulement d'où vient le danger. Ne remplace pas le skipper. */
 /*@inclure donnees/abris.js*/
-function shelterBlock(o){const x=ABRIS[o.id];if(!DAYNUM[o.day])return"";
-  if(!x)return o.type==="nuit"?'<div class="note" id="shelB"><b>Abri de la nuit</b><br>Exposition au vent non renseignée pour ce mouillage : à voir avec le skipper.</div>':"";
-  setTimeout(()=>shelterCheck(o),0);
-  return'<div class="note" id="shelB"><b>Abri de la nuit</b><br>Exposé au vent '+esc(x.vent)+' (source : '+esc(x.source)+').<div id="shelR"></div></div>'}
+const nightDate=d=>VOYAGE.annee+"-"+String(VOYAGE.mois+1).padStart(2,"0")+"-"+DAYNUM[d];
+/* la nuit où l'on dort ici d'après le programme (option longue comprise), finie à 8 h le lendemain, heure grecque */
+const sleepHere=o=>sleepDay(DAYS.map(eff),o.id,d=>Date.parse(nightDate(d)+"T08:00:00+03:00")+864e5<Date.now());
+/* La nuit est nommée partout où l'on dort au mouillage, même sans source sur l'exposition (#175). */
+function shelterBlock(o){const x=ABRIS[o.id],nuit=o.type==="nuit"||x?sleepHere(o):null;if(!nuit&&!DAYNUM[o.day]||!x&&o.type!=="nuit")return"";
+  if(x&&nuit)setTimeout(()=>shelterCheck(o,nuit),0);
+  return'<div class="note" id="shelB"><b>Abri de la nuit</b><br>'+(x?'Exposé au vent '+esc(x.vent)+' (source : '+esc(x.source)+').':'Exposition au vent non renseignée pour ce mouillage : à voir avec le skipper.')+
+    '<div id="shelR"><span class="hint2">'+(nuit?'Nuit du '+esc(DAY[nuit].D.toLowerCase())+'.':'Aucune nuit prévue ici dans le programme.')+'</span></div></div>'}
 /* Une alerte de vent reste affichée même ancienne, avec son âge ; le « tout va bien » demande une
    prévision de moins de 24 h couvrant toute la nuit (choix de François, #138). */
-function shelterCheck(o){const date=VOYAGE.annee+"-"+String(VOYAGE.mois+1).padStart(2,"0")+"-"+DAYNUM[o.day],away=(Date.parse(date+"T18:00:00")-Date.now())/864e5;
+function shelterCheck(o,nuit){const date=nightDate(nuit),D=DAY[nuit].D.toLowerCase(),away=(Date.parse(date+"T18:00:00")-Date.now())/864e5;
   const out=t=>{const r=$("shelR");if(r&&S.sheetId===o.id)r.innerHTML=t};
-  if(away>7||away< -1){out('<span class="hint2">La prévision pour cette nuit arrive une semaine avant.</span>');return}
+  if(away< -1){out('<span class="hint2">La nuit du '+esc(D)+' est passée.</span>');return}
+  if(away>7){out('<span class="hint2">La prévision pour la nuit du '+esc(D)+' arrive une semaine avant.</span>');return}
   const ici=new Date().toLocaleString("sv-SE",{timeZone:"Europe/Athens"}).slice(0,13).replace(" ","T");
-  const show=res=>{const n=nightRisk(res.a.hourly,date,[ABRIS[o.id].de,ABRIS[o.id].a],ici),age=metAge(res.t,Date.now()),quand='<span class="hint2">Prévision '+esc(age.text)+'.</span>';
-    if(n.passed){out('<span class="hint2">Cette nuit est passée.</span>');return}
+  const show=res=>{const n=nightRisk(res.a.hourly,date,[ABRIS[o.id].de,ABRIS[o.id].a],ici),age=metAge(res.t,Date.now()),quand='<span class="hint2">Nuit du '+esc(D)+'. Prévision '+esc(age.text)+'.</span>';
+    if(n.passed){out('<span class="hint2">La nuit du '+esc(D)+' est passée.</span>');return}
     out((n.worst?'<p class="shw">⚠️ Vent exposé prévu cette nuit : '+n.worst.kn+' nœuds, rafales '+n.worst.gust+' vers '+n.worst.hour+' h. Voir un repli avec le skipper.</p>':
       !n.covered?'<span class="hint2">Pas encore de prévision pour cette nuit.</span><br>':
       age.old||!n.complete?'<p class="shw">Prévision '+(age.old?"trop ancienne":"incomplète")+' pour juger cette nuit. À revérifier avec du réseau.</p>':
@@ -135,9 +140,9 @@ function tCarnet(){const day=CNE.day||todayDay()||"sam",pub=DATA.carnet,prop=DAT
   const ed=CNE.edit;
   h+='<button class="btn'+(open?" s":"")+'" data-cn="write" aria-expanded="'+open+'">'+(ed?"Annuler la modification":open?"Fermer":ISSK?"✍️ Écrire":"✍️ Proposer")+'</button>';
   if(open)h+='<form class="frm" data-f="carnet">'+(ed?'<h3>Modifier le souvenir</h3>':'')+'<label>Jour<select name="day">'+CDAYS.map(d=>'<option value="'+d+'"'+(d===day?" selected":"")+'>'+esc(dayName(d))+'</option>').join("")+'</select></label><label>Un mot<textarea name="text" rows="3" maxlength="400" placeholder="Le moment du jour…">'+esc(CNE.text)+'</textarea></label><label>Photo (facultatif)<input type="file" name="file" accept="image/*"></label>'+(CNP==="wait"?'<p class="hint2 phwait">⏳ Préparation de la photo…</p>':CNP==="err"?'<p class="pherr" role="alert">'+PHERR+'</p><button type="button" class="btn s sm" data-cn="nophoto">Continuer sans photo</button>':CNE.img?'<img class="cnprev" src="'+esc(CNE.img)+'" alt="Photo choisie"><button type="button" class="btn s sm" data-cn="rmphoto">Retirer la photo</button>':'')+'<div class="acts"><button class="btn"'+(CNP?" disabled":"")+'>'+(ed?"Enregistrer":ISSK?"Publier":"Proposer")+'</button></div></form>';
-  CDAYS.forEach(d=>{const L=pub.filter(x=>x.day===d);if(L.length)h+='<h3>'+esc(dayName(d))+'</h3>'+L.map(x=>cnEntry(x,ISSK?cnBtn("edit",x.id,"Modifier"," s")+cnBtn("del",x.id,"Retirer"," d"):"")).join("")});
+  CDAYS.forEach(d=>{const L=pub.filter(x=>x.day===d);if(L.length)h+='<h3>'+esc(dayName(d))+'</h3>'+L.map(x=>cnEntry(x,ISSK?cnBtn("edit",x.id,"Modifier"," s skm")+cnBtn("del",x.id,"Retirer"," d skm"):"")).join("")});
   if(!pub.length)h+='<div class="empty">Le carnet se remplira pendant la croisière.</div>';
-  if(prop.length)h+='<h3>Propositions</h3>'+prop.map(x=>'<div class="cnp"><b>'+esc(dayName(x.day))+'</b>'+cnEntry(x,(ISSK?cnBtn("pub",x.id,"Publier")+cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Écarter"," s"):cnCanEdit("carnetp",x)?cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Retirer"," s"):""))+'</div>').join("");
+  if(prop.length)h+='<h3>Propositions</h3>'+prop.map(x=>'<div class="cnp"><b>'+esc(dayName(x.day))+'</b>'+cnEntry(x,(ISSK?cnBtn("pub",x.id,"Publier"," s skm")+cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Écarter"," s"):cnCanEdit("carnetp",x)?cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Retirer"," s"):""))+'</div>').join("");
   return h}
 $("cnB").addEventListener("input",e=>{const f=e.target.form;if(!f||f.dataset.f!=="carnet")return;if(e.target.name==="day")CNE.day=e.target.value;if(e.target.name==="text")CNE.text=e.target.value});
 $("cnB").addEventListener("change",e=>{if(e.target.name!=="file"||!e.target.form||e.target.form.dataset.f!=="carnet"||!e.target.files[0])return;

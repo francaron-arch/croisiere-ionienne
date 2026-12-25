@@ -6,7 +6,7 @@ let FROMHOME=null;
 function userClose(which){if(FROMHOME===which)goHome();else if(which==="crew")closeCrew();else closeInfo()}
 /* Première ouverture : le trajet avant le départ, la météo pendant la croisière ; ensuite on retrouve sa rubrique. */
 let INFOVU=false;
-function openInfo(tab){FROMHOME=null;if(tab||!INFOVU)setTab(tab||infoHome());INFOVU=true;$("infoP").classList.add("on");$("scrim").classList.add("on");setTimeout(()=>$("inX").focus({preventScroll:true}),60)}
+function openInfo(tab){FROMHOME=null;if(tab||!INFOVU)setTab(tab||infoHome());INFOVU=true;$("infoP").classList.add("on");$("scrim").classList.add("on");metAgain();setTimeout(()=>$("inX").focus({preventScroll:true}),60)} /* metAgain : panneau rouvert sur la Météo, la mer a pu manquer entre-temps (#170) */
 function infoHome(){return PHASE()==="trip"?"meteo":"voyage"}
 function closeInfo(){if(FROMHOME==="info")FROMHOME=null;$("infoP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
 /* Onglets du panneau Infos. Ne touche qu'aux panneaux de #infoP : viser toutes les .ipane vidait aussi le panneau Équipage (bug corrigé). */
@@ -41,21 +41,33 @@ $("water").innerHTML=EAU.map(w=>'<i class="'+w[1]+'" title="'+esc(w[2]||"")+'"><
  $("bars").innerHTML=[["Bateau (part de "+BUDGET.parts+")",boat,"#14a8bd"],["Avion aller-retour",fl,"#ff6a3d"]].map(b=>'<div class="bar"><span>'+esc(b[0])+'</span><b>'+Math.round(b[1])+' €</b><div><span style="width:'+(b[1]/tot*100).toFixed(1)+'%;background:'+b[2]+'"></span></div></div>').join("");
  $("btab").innerHTML=[...BUDGET.lignes,["Soit par personne (÷ "+BUDGET.parts+")",Math.round(boat)+" €"]].map((r,i,a)=>'<tr'+(i===a.length-1?' class="t"':'')+'><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join("")}
 /*@inclure donnees/verifications.js*/
-$("checks").innerHTML=CHECKS.map(c=>'<div class="chk" style="--k:'+({ok:"#2fa86e",warn:"#f2a03d",no:"#d64550"})[c[0]]+'"><b>'+({ok:"✓ ",warn:"! ",no:"✕ "})[c[0]]+esc(c[1])+'</b><p>'+esc(c[2])+'</p><small>Source : '+esc(c[3])+'</small></div>').join("");
+/* Chiffres de l'accueil et des « Spots vérifiés » : recalculés depuis le programme affiché, donc
+   à jour quand le skipper le change (#105). Appelée au démarrage et par refreshProg. */
+function renderFigures(){
+  const c=chiffresSemaine(DAYS.filter(d=>d.id!=="s28").map(d=>({nuit:d.night&&BY[d.night]?BY[d.night].type:"",mn:dayLen(d)})));
+  const mets=t=>t.replace(/\{(total|min|max)\}/g,(_,k)=>c[k]);
+  $("checks").innerHTML=CHECKS.map(x=>'<div class="chk" style="--k:'+({ok:"#2fa86e",warn:"#f2a03d",no:"#d64550"})[x[0]]+'"><b>'+({ok:"✓ ",warn:"! ",no:"✕ "})[x[0]]+esc(x[1])+'</b><p>'+esc(mets(x[2]))+(x[4]?'<span class="nvis"> '+esc(x[4])+'</span>':'')+'</p><small>Source : '+esc(x[3])+'</small></div>').join("");
+  $("sfig").innerHTML=[["7","jours en mer"],["≈ "+Math.round(TOT),"milles nautiques"],[String(c.nuits),"nuits au mouillage"],["9","îles à explorer"]].map(f=>"<div><b>"+esc(f[0])+"</b><span>"+esc(f[1])+"</span></div>").join("")}
+renderFigures();
 $("creds").innerHTML=Object.keys(PH).map(k=>'<li>'+esc(PH[k].c)+' — <a href="'+PH[k].u+'" target="_blank" rel="noopener">'+esc(PH[k].a)+'</a></li>').join("")+'<li>Photos trouvées sur Flickr et Wikimedia Commons, pour un usage privé entre nous.</li>';
 
 /* ---------- accueil ---------- */
 /*@inclure donnees/accueil.js*/
 $("slides").innerHTML=SLIDES.map((k,i)=>'<div class="sl'+(i?"":" on")+'"><img src="'+img(k)+'" alt="'+esc(PH[k].c)+'"'+(i?' loading="lazy"':'')+'></div>').join("");
 $("dots").innerHTML=SLIDES.map((_,i)=>'<i'+(i?"":' class="on"')+'></i>').join("");
-$("sfig").innerHTML=[["7","jours en mer"],["≈ "+Math.round(TOT),"milles nautiques"],["5","nuits au mouillage"],["9","îles à explorer"]].map(f=>"<div><b>"+esc(f[0])+"</b><span>"+esc(f[1])+"</span></div>").join("");
-{const t=voyageLe(VOYAGE.depart)-Date.now(),d=Math.ceil(t/864e5);$("spCount").textContent=d>0?"J − "+d:"Bon vent !"}
+/* compte à rebours : refait chaque minute et au retour sur l'appli, qui peut rester ouverte des jours */
+function renderCount(){$("spCount").textContent=compteARebours(voyageLe(VOYAGE.depart),Date.now())}
+renderCount();setInterval(renderCount,60e3);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")renderCount()});
 let si=0,sT=0;const setCred=()=>{const k=SLIDES[si];$("spCred").textContent=PH[k].c+" · © "+PH[k].a};setCred();
 function slide(){const sl=document.querySelectorAll(".sl"),dt=document.querySelectorAll("#dots i");sl[si].classList.remove("on");dt[si].classList.remove("on");si=(si+1)%SLIDES.length;sl[si].classList.add("on");dt[si].classList.add("on");setCred()}
 function startSlides(){clearInterval(sT);sT=setInterval(slide,reduced()?8000:5200)}
 let entered=false;
 function enter(){$("splash").classList.add("off");clearInterval(sT);try{localStorage.setItem("ionien27","1")}catch(_){}
-  if(!entered){entered=true;requestAnimationFrame(()=>{setV(home());goV(curView());if(!desk()&&!reduced()&&S.act===0)setTimeout(()=>{cardsEl.scrollTo({left:cardsEl.scrollLeft+90,behavior:"smooth"});setTimeout(()=>cardsEl.scrollTo({left:cardOffset(0),behavior:"smooth"}),550)},900)})}else requestAnimationFrame(()=>goV(curView()));snap()}
+  if(!entered){entered=true;requestAnimationFrame(()=>{setV(home());goV(curView());if(!vertical()&&!reduced()&&S.act===0)setTimeout(()=>{cardsEl.scrollTo({left:cardsEl.scrollLeft+90,behavior:"smooth"});setTimeout(()=>cardsEl.scrollTo({left:cardOffset(0),behavior:"smooth"}),550)},900)})}else requestAnimationFrame(()=>goV(curView()));snap()}
 $("goB").onclick=enter;$("goCrew").onclick=()=>{enter();openCrew();FROMHOME="crew"};$("goInfo").onclick=()=>{enter();openInfo(infoHome());FROMHOME="info"};$("goUrg").onclick=()=>{enter();openInfo("urg");FROMHOME="info"};
+/* petit écran ou demande de prénom ouverte : le même bouton, en haut et au-dessus de tout (#101) */
+$("urgTop").onclick=()=>{const h=!$("splash").classList.contains("off");["whoM","instM","retM"].forEach(i=>{const e=$(i);if(e)e.classList.remove("on")});
+  afterWho=null; /* comme « Plus tard » : l'action qui attendait le prénom est abandonnée */
+  if(h)enter();openInfo("urg");if(h)FROMHOME="info"};
 $("homeB").onclick=()=>goHome();
 

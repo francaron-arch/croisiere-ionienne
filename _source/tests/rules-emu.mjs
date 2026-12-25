@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { initializeApp } from 'firebase/app';
-import { getFirestore, connectFirestoreEmulator, collection, doc, setDoc, getDoc, getDocs, deleteDoc } from 'firebase/firestore';
+import { getFirestore, connectFirestoreEmulator, collection, doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, increment, deleteField } from 'firebase/firestore';
 import { getAuth, signInAnonymously, connectAuthEmulator, GoogleAuthProvider, linkWithCredential } from 'firebase/auth';
 import { modele, poser, declarer, toutOuvrir } from './regles-emu.mjs';
 
@@ -45,6 +45,19 @@ await denied(getDocs(collection(eq.db, 'skippers')), 'liste des skippers');
 await setDoc(at(eq, base + '/bring/b1'), { t: 'Masque', at: 1 });
 await getDocs(collection(eq.db, base + '/bring'));
 for (const c of ['prog', 'days', 'news']) await denied(setDoc(at(eq, base + '/' + c + '/x'), { t: 'x' }), 'écriture de ' + c + ' par un équipier');
+// lien visiteur (#157) : ni créé, ni changé, ni supprimé par un équipier, en vrai comme en recette ; lisible par lui
+for (const b of [base, 'trips/rec_' + K]) {
+  const c = b + '/conf/pub';
+  await denied(setDoc(at(eq, c), { vk: 'pirate' }), 'lien visiteur créé par un équipier dans ' + b);
+  if (b !== base) { await setDoc(at(sk, b + '/meta/skkey'), { code: CODE }); await setDoc(at(sk, b + '/skdev/' + sk.uid), { code: CODE }); }
+  await setDoc(at(sk, c), { vk: 'vitrine' }); await setDoc(at(sk, c), { off: true }, { merge: true });
+  await denied(setDoc(at(eq, c), { vk: 'pirate' }), 'lien visiteur remplacé par un équipier dans ' + b);
+  await denied(setDoc(at(eq, c), { off: false }, { merge: true }), 'lien visiteur rouvert par un équipier dans ' + b);
+  await denied(deleteDoc(at(eq, c)), 'lien visiteur supprimé par un équipier dans ' + b);
+  assert.deepEqual((await getDoc(at(eq, c))).data(), { vk: 'vitrine', off: true });
+  await getDocs(collection(eq.db, b + '/conf'));
+  await denied(getDoc(at(out, c)), 'lien visiteur lu sans connexion'); await denied(setDoc(at(out, c), { vk: 'x' }), 'lien visiteur écrit sans connexion');
+}
 await denied(getDoc(at(eq, base + '/meta/skkey')), 'lecture du code skipper');
 await denied(setDoc(at(eq, base + '/meta/skkey'), { code: 'un-autre-code-123' }), 'remplacement du code skipper');
 await denied(setDoc(at(eq, base + '/skdev/' + eq.uid), { code: 'mauvais-code-123' }), 'mauvais code');
@@ -56,6 +69,32 @@ await denied(setDoc(at(out, base + '/bring/b2'), { t: 'x' }), 'écriture sans co
 await deleteDoc(at(sk, pub));
 console.log('B4 règles de base et vitrines : OK');
 
+/* B7 : mesure d'usage. On ajoute 1, on ne lit pas, on ne baisse pas, dans une vraie semaine encore ouverte. */
+{
+  const jour = n => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7 + n); return d.toISOString().slice(0, 10); };
+  const GESTES = 'ouverte icone journee escale meteo sac idee idee_ok explorer recherche vote apporte resas carnet equipage quiz quiz_ok annonce position lien'.split(' ');
+  const u = (x, sem, k = K) => at(x, 'trips/' + k + '/usage/' + sem), L = jour(0), eq2 = await device();
+  const plus = (x, sem, g, n = 1, k = K) => setDoc(u(x, sem, k), { [g]: increment(n) }, { merge: true });
+  await Promise.all([plus(eq, L, 'ouverte'), plus(eq2, L, 'ouverte')]); // deux téléphones créent la fiche en même temps
+  for (const g of GESTES) await plus(eq, L, g);
+  await plus(eq2, L, 'sac'); await plus(eq, L, 'sac', 1, 'rec_' + K);
+  await plus(eq, L, 'sac', 0);
+  for (const [g, n] of [['sac', 2], ['sac', -1], ['sac', 0.5], ['autre', 1]]) await denied(plus(eq, L, g, n), 'ajout de ' + n + ' à ' + g);
+  await denied(updateDoc(u(eq, L), { sac: deleteField() }), 'nombre retiré');
+  await denied(updateDoc(u(eq, L), { sac: 'x' }), 'texte à la place d’un nombre');
+  await denied(setDoc(u(eq, L), { sac: 3 }), 'fiche remplacée');
+  for (const x of [eq, sk]) { await denied(getDoc(u(x, L)), 'lecture des totaux'); await denied(getDocs(collection(x.db, base + '/usage')), 'liste des totaux'); await denied(deleteDoc(u(x, L)), 'totaux effacés'); }
+  await denied(plus(out, L, 'sac'), 'ajout sans connexion');
+  // semaine d'avant : acceptée jusqu'au mercredi soir compris, close dès le jeudi 0 h UTC
+  const ouverte = (new Date().getUTCDay() + 6) % 7 < 3;
+  await (ouverte ? plus(eq, jour(-7), 'sac') : denied(plus(eq, jour(-7), 'sac'), 'semaine close'));
+  for (const [sem, q] of [[jour(-14), 'semaine close'], [jour(7), 'semaine future'], [jour(1), 'mardi'], ['2026-02-30', 'date impossible'], ['2026-13-01', 'mois impossible'], [L + 'x', 'nom inconnu'], ['total', 'nom libre']])
+    await denied(plus(eq, sem, 'sac'), q);
+  await denied(setDoc(u(eq, jour(-7)), { sac: 2 }), 'création à 2');
+  await denied(plus(eq, L, 'sac', 1, 'invente-usage'), 'voyage non déclaré');
+  console.log('B7 totaux d’usage : OK');
+}
+
 /* B5 : on n'écrit que dans les voyages déclarés (empreinte de la clé). */
 await assert.rejects(poser(modele), /refusées/, 'le modèle non rempli doit être refusé : collé par erreur, il ne change rien');
 // un inconnu invente un voyage : aucune des portes d'entrée ne s'ouvre, même avec un compte Google
@@ -65,6 +104,7 @@ await inc.auth.currentUser.getIdToken(true);
 for (const k of [X, 'rec_' + X, 'rec_essai-' + X, K + 'x', K.toUpperCase(), 'rec_rec_' + K]) {
   const t = 'trips/' + k;
   await denied(setDoc(at(inc, t + '/bring/b1'), { t: 'x' }), 'liste dans ' + k);
+  await denied(setDoc(at(inc, t + '/notes/x_kioni'), { s: 'kioni', by: 'x', t: 'x' }), 'note dans ' + k);
   await denied(setDoc(at(inc, t + '/nimporte/quoi'), { t: 'x' }), 'dossier inventé dans ' + k);
   await denied(setDoc(at(inc, t + '/meta/skkey'), { code: CODE }), 'code skipper dans ' + k);
   await denied(setDoc(at(inc, t + '/meta/owner'), { uid: inc.uid }), 'propriétaire de ' + k);
@@ -75,6 +115,8 @@ await denied(setDoc(at(inc, 'pub/x'), { kh: createHash('sha256').update(X).diges
 // le voyage déclaré et sa recette acceptent l'équipage : ajouter, modifier, supprimer, remettre
 for (const b of [base, 'trips/rec_' + K]) {
   const d = at(eq, b + '/shop/s1');
+  // notes d'équipage (#144) : dossier ouvert à l'équipage connecté, sans règle à part
+  const n = at(eq, b + '/notes/paul_kioni'); await setDoc(n, { s: 'kioni', by: 'paul', t: 'Tôt', at: 1 }); await getDoc(n); await deleteDoc(n);
   await setDoc(d, { t: 'Eau', at: 1 }); await setDoc(d, { t: 'Eau x2' }, { merge: true }); await deleteDoc(d); await setDoc(d, { t: 'Eau', at: 2 });
 }
 // voyage retiré de la liste : il reste lisible, personne n'y écrit plus, pas même son skipper
