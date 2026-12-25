@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.6.2
+Dans la vraie appli : 2.6.4
 
 ## 2.7.0 · 25/12
 - Carnet de bord : chaque journée qui a un souvenir garde sa météo (vent, temps, température). Le skipper peut la corriger ou la noter lui-même.
