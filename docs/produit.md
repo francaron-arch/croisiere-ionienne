@@ -29,7 +29,7 @@ Les cinq profils ci-dessous sont des portraits types, pas des personnes réelles
 | À bord | programme hors ligne, météo, urgences, sécurité et radio VHF, abri de la nuit, position |
 | Se souvenir | carnet de bord avec photos |
 
-Depuis les versions 2.3.0 à 2.7.0 : le programme en liste de photos, « ce qu'il te reste à faire » sur l'accueil, des notes d'équipage sur les fiches, les photos en grand, une feuille de route à imprimer, le choix clair ou sombre, ta place au quiz sous le podium, un bouton bien visible pour faire une remarque sur l'appli des badges du jeu qu'on voit gagner et, pour le skipper, « Voir comme mes proches » : l'appli telle que ses proches la voient. L'appli ouverte sans invitation le dit dès l'accueil, reste lisible sur un téléphone ancien, et la copie du téléphone s'ouvre même si le site est en panne. Une mise à jour ne retélécharge plus que ce qui a changé : elle pèse moins sur un réseau faible.
+Depuis les versions 2.3.0 à 2.7.0 : le programme en liste de photos, « ce qu'il te reste à faire » sur l'accueil, des notes d'équipage sur les fiches, les photos en grand, une feuille de route à imprimer, le choix clair ou sombre, ta place au quiz sous le podium, un bouton bien visible pour faire une remarque sur l'appli, des badges du jeu qu'on voit gagner et, pour le skipper, « Voir comme mes proches » : l'appli telle que ses proches la voient. L'appli ouverte sans invitation le dit dès l'accueil, reste lisible sur un téléphone ancien, et la copie du téléphone s'ouvre même si le site est en panne. Une mise à jour ne retélécharge plus que ce qui a changé : elle pèse moins sur un réseau faible.
 
 ## Ce qui est dehors
 

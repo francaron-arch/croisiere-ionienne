@@ -23,5 +23,5 @@ Remettre la version précédente : rien n'est enregistré de nouveau.
 ## Bilan
 Mise en production le 25/12/2026, avec la 2.6.5.
 - Ce qui nous a échappé : rien de signalé en recette. La relecture a trouvé, avant la recette, une saisie perdue si l'on écrivait pendant la préparation et un bandeau qui couvrait l'écran.
-- Pourquoi : le premier plan ne prévoyait pas qu'on écrive pendant l'attente.
+- Pourquoi : ces deux cas ne figuraient pas dans « Ce qui pourrait casser ».
 - Reste à voir : « retour » essayé sur ordinateur seulement, pas sur un vrai téléphone.
