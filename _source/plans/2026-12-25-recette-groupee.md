@@ -25,4 +25,8 @@ Moins d'attente entre « codé » et « en recette » : une recette dure une dem
 - `essais.py` du dépôt privé : 2 cas ajoutés.
 
 ## Bilan (après le push)
-À compléter.
+En service le 26/12 à 0 h 37. Mesuré en vrai : demande de fusion 4 min (28 avant), mise en production à blanc 6 min 30 (30 avant) ; quatre passages sans échec.
+- Ce qui nous a échappé : la chaîne rejouait 28 min de tests trois fois par ticket, l'un après l'autre, sans que personne ne mesure le temps entre « codé » et « en recette » ; François l'a vu.
+- Pourquoi : on regardait le nombre de tickets, jamais les minutes d'attente.
+- La règle à ajouter : à chaque rétrospective, relever la durée d'une recette ; au-delà de 10 minutes, la traiter.
+- Reste à voir en vrai : la première recette partie avec le nouveau script (essayé seulement en simulation).
