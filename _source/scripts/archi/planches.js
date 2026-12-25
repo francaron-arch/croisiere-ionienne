@@ -4,7 +4,7 @@ const PLANCHES = [];
 
 /* ---------------------------------------------------------------- 1. fonctionnel */
 PLANCHES.push(() => {
-  const s = new Sheet('1-fonctionnel', 1600, '1. Architecture fonctionnelle', 'Acteurs, domaines, fonctions et droits. Version en production : v2.6.4 (25/12/2026).');
+  const s = new Sheet('1-fonctionnel', 1600, '1. Architecture fonctionnelle', 'Acteurs, domaines, fonctions et droits. Version en production : v2.6.5 (25/12/2026).');
   const actors = [['Équipier', 'lien d\'invitation, sans compte', C.navy], ['Skipper', 'équipier avec droits en plus', C.sk], ['Visiteur', 'lien visiteur, lecture seule', C.idea]];
   actors.forEach(([n, d, c], i) => s.box(160 + i * 480, 120, 320, n, [d], { color: c }));
   s.text(40, 256, 'DOMAINES ET FONCTIONS', { size: 15, bold: true, color: C.mut });
@@ -126,11 +126,11 @@ PLANCHES.push(() => {
   ];
   let y = 144; const ys = [];
   for (const [t, d] of src) { const h = s.box(40, y, 500, t, [d]); ys.push([y, h]); y += h + 16; }
-  s.box(640, 260, 300, 'build_repo.py', ['Recolle les fichiers, puis injecte géographie, contenu, code et version.', 'Calcule l\'empreinte du cache hors ligne.', 'Option recette : bandeau, stockage et icône à part.'], { h: 250, color: C.sk });
+  s.box(640, 260, 300, 'build_repo.py', ['Recolle les fichiers, puis injecte géographie, contenu, code et version.', 'Calcule l\'empreinte de chaque fichier gardé hors ligne.', 'Option recette : bandeau, stockage et icône à part.'], { h: 250, color: C.sk });
   s.box(640, 620, 300, 'esbuild', ['Regroupe le SDK Firebase 11.10 et fb-entry.js (seulement sur demande).'], { color: C.sk, h: 130 });
   s.text(1040, 130, 'FICHIERS PUBLIÉS', { size: 15, bold: true, color: C.mut });
   s.box(1040, 144, 520, 'index.html (environ 700 Ko)', ['Toute l\'appli et son contenu, en une page.']);
-  s.box(1040, 240, 520, 'sw.js', ['Liste des fichiers gardés hors ligne et numéro de cache.']);
+  s.box(1040, 240, 520, 'sw.js', ['Fichiers gardés hors ligne et leurs empreintes.']);
   s.box(1040, 336, 520, 'photos/ et icons/ (34 photos, 2,7 Mo)', ['Photos réelles créditées.']);
   s.box(1040, 432, 520, 'config.js, manifest.webmanifest', ['Identifiants publics du projet Firebase ; installation sur le téléphone.']);
   s.box(1040, 620, 520, 'fb.js (environ 500 Ko) et vendor/ (1,5 Mo)', ['SDK Firebase, chargé quand on rejoint un voyage ; décodeur de photos HEIF (libheif), chargé seulement au besoin.']);
@@ -143,8 +143,8 @@ PLANCHES.push(() => {
   s.text(40, y, 'CONTRÔLES DU CODE', { size: 15, bold: true, color: C.mut });
   s.table(40, y + 14, [300, 800, 420], [
     ['Contrôle', 'Ce qu\'il vérifie', 'Effet d\'un échec'],
-    ['Tests unitaires (95)', 'filtres des données reçues, textes, règles de sauvegarde', 'bloque'],
-    ['Tests dans un navigateur (156)', 'parcours complets en mode démo, hors ligne, mise en page ; aucune vraie donnée', 'bloque'],
+    ['Tests unitaires (96)', 'filtres des données reçues, textes, règles de sauvegarde', 'bloque'],
+    ['Tests dans un navigateur (159)', 'parcours complets en mode démo, hors ligne, mise en page ; aucune vraie donnée', 'bloque'],
     ['Faux Firebase', 'droits de chacun, sauvegarde puis restauration, 7 parcours d\'écran avec les vraies règles', 'bloque'],
     ['ESLint', 'erreurs de code (pas le style) ; seules les nouvelles alertes comptent', 'bloque'],
     ['controles.py', 'secrets, dépendances non autorisées, tests retirés, correctif sans test, contenu écrit dans le code', 'bloque'],
@@ -193,7 +193,7 @@ PLANCHES.push(() => {
 
 /* ---------------------------------------------------------------- 6. connexion, synchro */
 PLANCHES.push(() => {
-  const s = new Sheet('6-connexion-synchro', 1600, '6. Connexion, droits, hors ligne et synchronisation', 'Séquence d\'une ouverture de l\'appli, puis d\'une écriture faite sans réseau.');
+  const s = new Sheet('6-connexion-synchro', 1600, '6. Connexion, droits, hors ligne et synchronisation', 'Séquence d\'une ouverture de l\'appli, puis d\'une écriture faite sans réseau. Nouvelle version : seuls les fichiers changés sont retéléchargés (v2.6.5).');
   const lanes = [['Utilisateur', 150], ['Appli (page)', 470], ['Stockage du téléphone', 800], ['Firebase Auth', 1130], ['Firestore + règles', 1440]];
   lanes.forEach(([n, x]) => { s.box(x - 130, 116, 260, n, []); s.back.push(`<line x1="${x}" y1="155" x2="${x}" y2="1010" stroke="${C.line}" stroke-width="2" stroke-dasharray="5 6"/>`); });
   const X = i => lanes[i][1];
@@ -248,18 +248,18 @@ PLANCHES.push(() => {
   const h2 = s.box(40, y, 740, 'Retour arrière', ['Relancer « Mise en production » avec le commit d\'une étiquette précédente, sur demande aussi. Les tests déjà passés ne sont pas rejoués.'], { color: C.sk });
   s.box(820, y, 740, 'Code de référence', ['Demande de fusion vers main : contrôles bloquants, puis fusion. Cela ne publie rien.'], { h: h2 });
   y += h2 + 36;
-  s.para(40, y, 'État au 25/12/2026 : la version en ligne (v2.6.4) est passée par cette chaîne. Agents, verrous et rôles : voir la documentation de la chaîne agentique.', 1520, { size: 17, bold: true, color: C.ok });
+  s.para(40, y, 'État au 25/12/2026 : la version en ligne (v2.6.5) est passée par cette chaîne. Agents, verrous et rôles : voir la documentation de la chaîne agentique.', 1520, { size: 17, bold: true, color: C.ok });
   return s;
 });
 
 /* ---------------------------------------------------------------- 8. évolutions */
 PLANCHES.push(() => {
-  const s = new Sheet('8-evolutions', 1600, '8. Évolutions : en service et envisageables', 'État au 25/12/2026, version v2.6.4. Aucun sujet « envisageable » n\'est décidé.');
-  const cols = [['En service : bases', 'versions 1.20 à 2.1', C.ok], ['En service : à bord', 'versions 2.1.1 à 2.2.2', C.ok], ['En service : usage', 'versions 2.3.0 à 2.6.4', C.ok]];
+  const s = new Sheet('8-evolutions', 1600, '8. Évolutions : en service et envisageables', 'État au 25/12/2026, version v2.6.5. Aucun sujet « envisageable » n\'est décidé.');
+  const cols = [['En service : bases', 'versions 1.20 à 2.1', C.ok], ['En service : à bord', 'versions 2.1.1 à 2.2.2', C.ok], ['En service : usage', 'versions 2.3.0 à 2.6.5', C.ok]];
   const items = [
     [['Escales proposées et votes', 'v1.20. Propositions et votes sur la carte.'], ['Sécurité à bord et VHF', 'v1.22. Fiches réflexes, exemples radio, fiche du bateau.'], ['Grand quiz', 'v1.28 et v1.29. Séries, podium, badges.'], ['Contenu séparé du code', 'v2.0. Un fichier par sujet, usage inchangé.'], ['Remarques sur l\'appli', 'v2.1. Messages et erreurs transmis au suivi.']],
     [['Mise à jour sans mélange', 'v2.1.1. Page et connexion de la même version.'], ['Réseau faible', 'v2.2.0. Le dernier programme confirmé tout de suite.'], ['Météo datée', 'v2.2.0. Heure de réception, prévision périmée signalée.'], ['Position pour la radio', 'v2.2.0. Degrés et minutes dans Urgences.'], ['Saisie gardée', 'v2.2.1. Un ajout d\'un autre n\'efface plus ce qu\'on écrit.'], ['Accueil et vieux téléphones', 'v2.6.3. Lien à coller, lisible en clair, copie si panne.']],
-    [['Liste, accueil, notes', 'v2.3.0. Programme en liste, ce qu\'il reste à faire, notes.'], ['Lisible au soleil', 'v2.3.0. Contrastes et boutons plus grands.'], ['Photos et feuille de route', 'v2.4.0. Photos en grand, feuille à imprimer.'], ['Mesure d\'usage', 'v2.5.0. Totaux de la semaine, sans nom.'], ['Clair ou sombre', 'v2.6.0. Choix gardé sur le téléphone.'], ['Quiz et remarques', 'v2.6.1 : ta place. v2.6.2 : bouton de remarque. v2.6.4 : badges.']],
+    [['Liste, accueil, notes', 'v2.3.0. Programme en liste, ce qu\'il reste à faire, notes.'], ['Lisible au soleil', 'v2.3.0. Contrastes et boutons plus grands.'], ['Photos et feuille de route', 'v2.4.0. Photos en grand, feuille à imprimer.'], ['Mesure d\'usage', 'v2.5.0. Totaux de la semaine, sans nom.'], ['Clair ou sombre', 'v2.6.0. Choix gardé sur le téléphone.'], ['Quiz et remarques', 'v2.6.1 : ta place. v2.6.2 : bouton de remarque. v2.6.4 : badges.'], ['Mise à jour plus légère', 'v2.6.5. Seuls les fichiers changés sont retéléchargés.']],
   ];
   let bottom = 0;
   cols.forEach(([t, d, c], i) => { const x = 40 + i * 516; s.text(x, 134, t, { size: 22, bold: true, color: c }); s.text(x, 158, d, { size: 15, color: C.mut });

@@ -1,6 +1,6 @@
 # Architecture solution
 
-État au 25/12/2026. En service chez l'équipage : v2.6.4.
+État au 25/12/2026. En service chez l'équipage : v2.6.5.
 
 Ce document dit quelles **briques** composent le tout et **qui parle à qui**. Il n'y a pas de serveur à nous : des services gratuits de GitHub et de Google, et l'appli sur chaque téléphone.
 
@@ -11,7 +11,7 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Brique | Rôle |
 |---|---|
 | Appli (équipage et skipper) | écrans, carte, calculs ; tourne sur le téléphone |
-| Gardien hors ligne (*service worker*) | garde une copie de l'appli et des photos sur le téléphone |
+| Gardien hors ligne (*service worker*) | garde une copie de l'appli et des photos sur le téléphone ; à une nouvelle version, ne retélécharge que les fichiers changés |
 | Copie locale de la base | garde les données et les écritures en attente |
 | Hébergement de l'appli (GitHub Pages) | distribue les fichiers |
 | Recette | même appli à une autre adresse, données d'essai |
@@ -26,7 +26,7 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 
 | Qui appelle | Quoi | Quand | Sans réseau |
 |---|---|---|---|
-| Téléphone → hébergement | l'appli et ses mises à jour | à chaque ouverture | la copie locale sert : au bout d'une seconde si le réseau répond mal, ou si l'hébergeur répond par une erreur |
+| Téléphone → hébergement | l'appli et ses mises à jour (seulement les fichiers changés) | à chaque ouverture | la copie locale sert : au bout d'une seconde si le réseau répond mal, ou si l'hébergeur répond par une erreur |
 | Appli → Connexion | connexion anonyme ; Google pour le skipper | à la première ouverture | les données déjà reçues restent lisibles |
 | Appli ↔ Base | lire et écrire les données | en direct tant que l'appli est ouverte | les ajouts attendent et partent au retour |
 | Appli du skipper → Vitrine | publie programme et idées sans prénoms | après une modification | au retour du réseau |
@@ -65,5 +65,6 @@ L'appli n'envoie à ces services que la recherche ou la position d'un lieu, pas 
 ## Ce qui peut casser
 
 - **GitHub ou Google indisponible** : les téléphones déjà ouverts une fois gardent l'essentiel ; la copie s'ouvre aussi quand l'hébergeur répond par une erreur.
+- **Mise à jour coupée en route** : l'ancienne copie reste, ce qui manque est repris plus tard.
 - **Un service public** (météo, lieux) : seule la fonction concernée manque.
 - **Quotas gratuits dépassés** : les écritures ne sont acceptées que dans les voyages déclarés, pour l'éviter.

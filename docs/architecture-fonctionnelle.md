@@ -1,6 +1,6 @@
 # Architecture fonctionnelle
 
-État au 25/12/2026. En service chez l'équipage : v2.6.4.
+État au 25/12/2026. En service chez l'équipage : v2.6.5.
 
 Ce document dit **qui** fait **quoi**. Les règles détaillées de chaque fonction sont dans [SPECS.md](../SPECS.md).
 

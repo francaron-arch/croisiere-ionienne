@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **25/12/2026** · équipage : **v2.6.4** · recette : **v2.6.4**
+État au **25/12/2026** · équipage : **v2.6.5** · recette : **v2.6.5**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -338,6 +338,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Une nouvelle version arrive à la réouverture. « Forcer la mise à jour » est dans le journal technique : elle retélécharge la copie hors ligne sans la vider d'abord. À chaque ouverture, les fichiers manquants de cette copie sont repris.
 - ✅ v2.6.3 (#271) : si l'hébergeur répond par une erreur (404, 503), c'est la copie gardée qui s'ouvre. Sans copie, on voit la réponse du serveur.
 - ✅ v2.6.3 (#270) : sur un navigateur ancien, qui ne sait pas mélanger clair et sombre, l'appli s'affiche en clair, fonds opaques (sans le choix Sombre).
+- ✅ v2.6.5 (#161) : une nouvelle version ne retélécharge que les fichiers qui ont changé (environ 0,25 Mo quand seule la page change, au lieu de 3,8 Mo ; mesuré sur ordinateur le 25/12). Chaque version donne l'empreinte de ses fichiers ; le téléphone garde ses copies identiques et reprend les autres, y compris une copie abîmée ou manquante (un fichier manquant est aussi repris à chaque ouverture, un fichier abîmé seulement à la mise à jour ou avec « Forcer »). La recette, la vraie appli et les polices gardent leurs copies à part. Coupée en route, la mise à jour laisse l'ancienne copie et reprend plus tard ce qui manque. Un fichier au contenu inattendu est redemandé une fois, puis refusé : l'ancienne copie reste, nouvel essai au retour sur l'appli ou dans les 30 minutes.
+- ✅ v2.6.5 (#161) : « Forcer la mise à jour » redemande toujours tout, mais ne remplace pas une bonne copie par un fichier au contenu inattendu. Exception, comme avant : la page elle-même, que chaque ouverture avec du réseau reprend du serveur sans la comparer (elle peut être plus récente que la liste).
 - ✅ v2.1.1 : juste après une mise à jour, le fichier de connexion de l'ancienne version est remplacé avant d'être utilisé ; sans réseau, l'ancien est gardé.
 
 ## Sauvegarde

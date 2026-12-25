@@ -167,7 +167,7 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
     try{const rg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
       if(rg){await rg.update().catch(()=>{});const w=rg.installing||rg.waiting||rg.active;
         const ok=w&&await new Promise(fin=>{const c=new MessageChannel();c.port1.onmessage=m=>fin(m.data);setTimeout(()=>fin(false),30000);w.postMessage({remplir:true},[c.port2])});
-        add(ok?"i":"w",[ok?"copie hors ligne refaite":"copie hors ligne non refaite (réseau ?), l'ancienne est gardée"]);}}catch(err){add("e",[err])}location.reload()}
+        add(ok?"i":"w",[ok?"copie hors ligne refaite":"copie hors ligne non refaite (réseau ou fichier inattendu), l'ancienne est gardée"]);}}catch(err){add("e",[err])}location.reload()}
   function close(){D.on=false;if(box)box.style.display="none"}
   /* Journal des versions : le texte de CHANGELOG.md, affiché ligne par ligne (textContent, jamais
      de HTML). En recette, les versions absentes de la vraie appli sont signalées. */
