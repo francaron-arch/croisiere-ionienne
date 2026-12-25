@@ -69,6 +69,10 @@ function dessinCrew(){
   if(nx&&$("qzN"))$("qzN").focus({preventScroll:true});
   keep.forEach(crbBack);
   updDot()}
+/* Lien d'invitation collé (onglet Équipage et accueil, #272) : on le garde et on recharge avec lui.
+   Autre chose qu'un lien : on le dit, et rien ne change. */
+function rejoindre(v){const i=parseInvite(v);if(!i){toast("Ce n'est pas un lien d'invitation : rien n'est changé",4000);return}
+  LS.set("ion27:k",i.k);if(i.s)LS.set("ion27:s:"+i.k,i.s);location.hash="k="+i.k+(i.s?"&s="+i.s:"");location.reload()}
 function noTrip(){return'<h2>Rejoindre l\'équipage</h2><p>Pour partager les listes et les votes, ouvre le lien d\'invitation envoyé par le skipper. Tu peux aussi le coller ici :</p><form class="addf" id="joinF"><input name="l" placeholder="https://…#k=…" autocomplete="off"><button class="btn">Rejoindre</button></form><p class="hint2">Le programme, la carte et les fiches marchent sans invitation.</p>'+affBlock()+installHelp()}
 function tBring(){const L=DATA.bring.slice().sort((a,b)=>(a.at||0)-(b.at||0));
   return'<h2>Qui apporte quoi</h2><p class="hint2">Ajoute ce qui serait utile à bord, et prends ce que tu peux apporter.</p><form class="addf" data-f="bring"><input name="t" placeholder="Ex. enceinte étanche" maxlength="80" required><button class="btn">Ajouter</button></form>'+
@@ -81,7 +85,8 @@ function tPolls(){const L=DATA.polls.slice().sort((a,b)=>(a.closed-b.closed)||(b
     (can?'<div class="pa"><button class="btn s sm" data-a="close" data-id="'+p.id+'">'+(p.closed?"Rouvrir":"Clore le vote")+'</button><button class="btn d sm" data-a="delP" data-id="'+p.id+'">Supprimer</button></div>':'')+'</div>'}).join("")||'<div class="empty">Aucun vote en cours.</div>';
   h+='<h3>Proposer un vote</h3><form class="frm" data-f="poll"><label>Question<input name="q" maxlength="120" required placeholder="Ex. Dîner de vendredi"></label><label>Choix, un par ligne<textarea name="o" rows="3" required placeholder="Poisson grillé au port&#10;Barbecue à bord"></textarea></label><button class="btn">Lancer le vote</button></form>';return h}
 /* Affichage (#50) : Auto, Clair ou Sombre, gardé sur ce téléphone seulement ; un visiteur reste en Auto. */
-function affBlock(){if(VIS)return"";const c=document.documentElement.dataset.theme||"";
+/* navigateur ancien (#270) : sans light-dark() l'appli reste en clair, le choix ne ferait rien : on ne le montre pas */
+function affBlock(){if(VIS||!(window.CSS&&CSS.supports("color","light-dark(#000,#fff)")))return"";const c=document.documentElement.dataset.theme||"";
   return'<h3>Affichage</h3><div class="aff" role="group" aria-label="Affichage">'+[["","Auto"],["light","Clair"],["dark","Sombre"]].map(([v,l])=>'<button type="button" class="btn s" data-aff="'+v+'" aria-pressed="'+(c===v)+'">'+l+'</button>').join("")+'</div><p class="hint2">Auto suit le réglage du téléphone. Ton choix reste sur ce téléphone.</p>'}
 /* sans redessiner l'onglet : le doigt et la saisie en cours restent en place */
 function choisirAffichage(v){LS.set("ion27:theme",v||null);poseAffichage(v);
@@ -123,7 +128,7 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
     install:()=>doInstall()}[a];
   if(act)act()}
 function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormData(f);
-  if(f.id==="joinF"){const i=parseInvite(fd.get("l"));if(!i){toast("Ce lien ne contient pas d'invitation");return}LS.set("ion27:k",i.k);if(i.s)LS.set("ion27:s:"+i.k,i.s);location.hash="k="+i.k+(i.s?"&s="+i.s:"");location.reload();return}
+  if(f.id==="joinF"){rejoindre(fd.get("l"));return}
   if(f.id==="whoF"){const n=String(fd.get("n")||"").trim();if(!n)return;const id=slug(n),ex=DATA.crew.find(m=>m.id===id&&m.name);
     /* sans la liste de l'équipage, impossible de savoir si le prénom est pris */
     if(!GOT.crew){toast("L'équipage n'est pas encore arrivé : réessaie dans un instant, avec du réseau",4000);return}

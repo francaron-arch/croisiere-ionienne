@@ -55,7 +55,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | 8 | Code | fil | plan → code, tests, doc, version, sur une branche | `.claude/rules/code.md`, `.claude/rules/firebase.md`, `.claude/rules/tests.md` | garde-fou avant l'envoi |
 | 9 | Relecture | testeur, securite ; architecte sur un gros ticket | commit → OK ou KO, 2 tours de correction au plus | `chantier` | avis exigés par `recette.py` |
 | 10 | Recette | fil | commit → site d'essai, tickets cités « En recette » | `.claude/rules/publier.md` | `recette.py` et tests GitHub |
-| 11 | Essai | **François** | 5 vérifications au plus → bon, ou retour à l'étape 8 | `CLAUDE.md` | 15 tickets en recette au plus |
+| 11 | Essai | **François** | 5 vérifications au plus → bon, ou retour à l'étape 8 | `CLAUDE.md` | 15 tickets en recette au plus, hors versions entièrement validées |
 | 12 | « OK prod » | **François** | message pour une version précise | `CLAUDE.md` | sans lui, rien |
 | 13 | Entrée dans `main` | fil neuf | demande de fusion → `main` ; pour l'appli, avant ou après l'étape 14 : la production part de la branche `recette`, `main` suit | `.claude/rules/publier.md` | tests obligatoires, imposés par GitHub |
 | 14 | Mise en ligne | robot `deploy.yml` | commit essayé, pris dans la branche `recette` → vraie appli, étiquette `prod/…` ; `suivi.yml` montre le départ, la réussite ou l'échec sur les tickets et les ferme | `.claude/rules/publier.md` | tests refaits, site comparé au code ; un retour arrière, déjà testé, ne les refait pas |

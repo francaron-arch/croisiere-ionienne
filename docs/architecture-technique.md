@@ -1,6 +1,6 @@
 # Architecture technique
 
-État au 25/12/2026. En service chez l'équipage : v2.6.2.
+État au 25/12/2026. En service chez l'équipage : v2.6.4.
 
 ![Le code et sa fabrication](archi/4-code.png)
 
@@ -21,7 +21,7 @@ Aucune nouvelle dépendance n'entre sans être justifiée : un contrôle la refu
 
 Les sources sont dans `_source/` : `app/` (carte, programme, fiches, infos), `ext/` (équipage et skipper), `donnees/` (le contenu du voyage, séparé du code), `core.js` (les calculs et le nettoyage des données reçues).
 
-`build_repo.py` recolle le tout en **une seule page**, `index.html` (environ 690 Ko), prépare la copie hors ligne (`sw.js`) et, à la demande, `fb.js` (environ 500 Ko). Ces trois fichiers sont **fabriqués** : on ne les modifie pas à la main.
+`build_repo.py` recolle le tout en **une seule page**, `index.html` (environ 700 Ko), prépare la copie hors ligne (`sw.js`) et, à la demande, `fb.js` (environ 500 Ko). Ces trois fichiers sont **fabriqués** : on ne les modifie pas à la main.
 
 La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fonction (milieu), refonte (premier).
 
@@ -50,8 +50,8 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 
 | Contrôle | Vérifie |
 |---|---|
-| Tests unitaires (`unit.js`) | les calculs et les filtres : 93 en 2.6.2 |
-| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 152 en 2.6.2 |
+| Tests unitaires (`unit.js`) | les calculs et les filtres : 95 en 2.6.4 |
+| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 156 en 2.6.4 |
 | Faux Firebase (émulateur) | les droits, la sauvegarde et la restauration |
 | ESLint | les erreurs de code |
 | `controles.py` | secrets, dépendances, tests retirés, correctif sans test, contenu écrit dans le code |

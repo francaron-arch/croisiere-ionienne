@@ -1,12 +1,18 @@
 /*~ Styles de base de l’appli. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1822);--ink:light-dark(#0c2333,#e7eff5);--muted:light-dark(#4f6778,#9db2c1);--panel:light-dark(#eef5f8,#102230);--line:light-dark(#d6e4eb,#20394a);--navy:#0a3b58;--turq:#14a8bd;--accent:#ff6a3d;--sea:light-dark(#bfe3f1,#0b2b3e);--land:light-dark(#f2e9d0,#25352e);--coast:light-dark(#b8a77a,#56695c);--landtxt:light-dark(#8a7a50,#9fae9f);--seatxt:light-dark(#4b84a5,#6aa2c2);--halo:light-dark(#ffffff,#0b2b3e);--sh:0 10px 30px rgba(4,28,42,.25),0 2px 6px rgba(4,28,42,.12);--fh:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif}
+/* Couleurs (#270) : d'abord la version claire, en dur. Un navigateur ancien ne connaît pas light-dark() :
+   sans ce secours, toutes les variables étaient vides et les panneaux transparents, Urgences comprises.
+   Le bloc @supports remet les deux couleurs là où la fonction est connue. Toute nouvelle couleur : même couple. */
+:root{color-scheme:light;--bg:#ffffff;--ink:#0c2333;--muted:#4f6778;--panel:#eef5f8;--line:#d6e4eb;--navy:#0a3b58;--turq:#14a8bd;--accent:#ff6a3d;--sea:#bfe3f1;--land:#f2e9d0;--coast:#b8a77a;--landtxt:#8a7a50;--seatxt:#4b84a5;--halo:#ffffff;--sh:0 10px 30px rgba(4,28,42,.25),0 2px 6px rgba(4,28,42,.12);--fh:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif}
+@supports (color:light-dark(#000,#fff)){
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1822);--ink:light-dark(#0c2333,#e7eff5);--muted:light-dark(#4f6778,#9db2c1);--panel:light-dark(#eef5f8,#102230);--line:light-dark(#d6e4eb,#20394a);--sea:light-dark(#bfe3f1,#0b2b3e);--land:light-dark(#f2e9d0,#25352e);--coast:light-dark(#b8a77a,#56695c);--landtxt:light-dark(#8a7a50,#9fae9f);--seatxt:light-dark(#4b84a5,#6aa2c2);--halo:light-dark(#ffffff,#0b2b3e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{background:var(--sea);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 h1,h2,h3,h4{font-family:var(--fh);margin:0;line-height:1.08}
 button{font:inherit;color:inherit}
-a{color:light-dark(#0a6f96,#62cdea)}
+a{color:#0a6f96;color:light-dark(#0a6f96,#62cdea)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .ic{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.14em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -110,11 +116,11 @@ a{color:light-dark(#0a6f96,#62cdea)}
 .star{position:absolute;left:10px;bottom:10px;z-index:1;background:#ffd23f;color:#3b2a00;font-weight:900;font-size:12px;padding:4px 9px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin:3px 0 2px}
 .chips span{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:800;background:var(--panel);border-radius:8px;padding:3px 7px;white-space:nowrap}
-.lv-Facile{color:light-dark(#1c6b45,#7ed6a8)}.lv-Moyen{color:light-dark(#8a4b00,#f2b35a)}.lv-Sportif{color:light-dark(#b8323d,#ff8a8f)}
+.lv-Facile{color:#1c6b45;color:light-dark(#1c6b45,#7ed6a8)}.lv-Moyen{color:#8a4b00;color:light-dark(#8a4b00,#f2b35a)}.lv-Sportif{color:#b8323d;color:light-dark(#b8323d,#ff8a8f)}
 .ac .bd p{-webkit-line-clamp:1}
 .land{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .land b{width:100%;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
-.land button{border:1.5px solid color-mix(in srgb,var(--och) 55%,transparent);background:light-dark(#fff6ea,#2a1d0e);border-radius:10px;padding:5px 9px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;gap:5px;align-items:center}
+.land button{border:1.5px solid color-mix(in srgb,var(--och) 55%,transparent);background:#fff6ea;background:light-dark(#fff6ea,#2a1d0e);border-radius:10px;padding:5px 9px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;gap:5px;align-items:center}
 .land button .ic{color:var(--och)}
 .land button.st .ic{color:#e0a800}
 .todo{display:grid;gap:8px;margin:6px 0 14px}
@@ -191,7 +197,7 @@ h3.sec{font-size:17px;margin:20px 0 8px}
 .kv>div{display:flex;gap:12px;background:var(--panel);border-radius:14px;padding:11px 13px}
 .kv .k{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--bg);color:var(--c);font-size:17px;font-weight:900}
 .kv b{display:block;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:1px}
-.kv .w{background:light-dark(#fff3e0,#3a2a12)}.kv .w .k{color:#e08a12}
+.kv .w{background:#fff3e0;background:light-dark(#fff3e0,#3a2a12)}.kv .w .k{color:#e08a12}
 .mmap{border-radius:16px;overflow:hidden;border:1px solid var(--line);margin-top:6px}
 .mmap svg{display:block;width:100%;height:auto}
 .mmap div{display:flex;justify-content:space-between;gap:8px;padding:9px 12px;font-size:13px;background:var(--panel);flex-wrap:wrap}
@@ -227,7 +233,7 @@ h3.sec{font-size:17px;margin:20px 0 8px}
 .specs b{display:block;font:900 20px var(--fh)}
 .specs span{font-size:12.5px;color:var(--muted)}
 .bl{padding-left:20px;margin:12px 0}.bl li{margin-bottom:7px}
-.big{font:900 clamp(52px,14vw,80px)/1 var(--fh);color:light-dark(#c23e12,#ff9a7a)}
+.big{font:900 clamp(52px,14vw,80px)/1 var(--fh);color:#c23e12;color:light-dark(#c23e12,#ff9a7a)}
 .bars{display:grid;gap:10px;margin:14px 0}
 .bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px}
 .bar>div{grid-column:1/-1;height:12px;border-radius:6px;background:var(--panel);overflow:hidden}

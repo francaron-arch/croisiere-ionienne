@@ -15,7 +15,7 @@
 .addf input:focus,.frm input:focus,.frm select:focus,.frm textarea:focus{outline:none;border-color:var(--turq)}
 .btn{font-weight:800;border:0;border-radius:12px;padding:0 16px;min-height:46px;cursor:pointer;background:var(--navy);color:#fff;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.s{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
-.btn.d{background:transparent;color:light-dark(#b8323d,#ff8a8f);border:1.5px solid color-mix(in srgb,#d64550 50%,transparent)}
+.btn.d{background:transparent;color:#b8323d;color:light-dark(#b8323d,#ff8a8f);border:1.5px solid color-mix(in srgb,#d64550 50%,transparent)}
 .btn.sm{min-height:36px;padding:0 12px;font-size:13.5px;border-radius:10px}
 .aff{display:flex;gap:6px}.aff .btn{flex:1;min-height:44px}.aff .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .lst{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -193,7 +193,7 @@
 /* accueil : jamais caché sous la barre d'adresse du navigateur, défilable si l'écran est court */
 .spc{top:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:flex-start;padding-top:max(64px,calc(env(safe-area-inset-top) + 56px))!important;scrollbar-width:none}
 .spc::-webkit-scrollbar{display:none}
-.spc>:first-child{margin-top:auto}
+.spc>:first-child,.spc>#lienH:empty+*{margin-top:auto}
 .spc>*{flex:none}
 #newsS:empty{display:none}
 @media(max-height:760px){#splash h1{font-size:clamp(28px,8vw,48px)}.sfig{margin-bottom:12px}.newsb{padding:8px 10px}.newsb p{font-size:14px!important}}
@@ -232,14 +232,14 @@
 .isVis .votes{display:none}
 .urg,.sac{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 .urg li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);border-radius:14px;padding:6px 8px 6px 13px;font-size:14.5px}
-.urg em{font-style:normal;font-size:12px;font-weight:800;color:light-dark(#8a4b00,#f2b35a)}
+.urg em{font-style:normal;font-size:12px;font-weight:800;color:#8a4b00;color:light-dark(#8a4b00,#f2b35a)}
 .urg a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 10px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-weight:900;text-decoration:none;color:var(--ink);white-space:nowrap}
 .sac label{display:flex;align-items:center;gap:12px;min-height:46px;background:var(--panel);border-radius:14px;padding:6px 13px}
 .sac input{width:22px;height:22px;flex:none}.sac input:checked+span{text-decoration:line-through;opacity:.6}
 .isVis #gpsB{display:flex}
 
 /* abri de la nuit et carnet de bord */
-.shw{margin:6px 0 0;font-weight:800;color:light-dark(#a3310f,#ff9a7a)}.shok{margin:6px 0 0;font-weight:700;color:light-dark(#1c6b45,#7ed6a8)}
+.shw{margin:6px 0 0;font-weight:800;color:#a3310f;color:light-dark(#a3310f,#ff9a7a)}.shok{margin:6px 0 0;font-weight:700;color:#1c6b45;color:light-dark(#1c6b45,#7ed6a8)}
 .cne{background:var(--panel);border-radius:14px;padding:10px 12px;margin:0 0 10px}
 .cne img,.cnprev{display:block;width:100%;border-radius:10px;margin-bottom:8px}
 .cne p{margin:0 0 6px;white-space:pre-wrap}.cne small{color:var(--muted)}.cne .pa{margin-top:8px}
@@ -252,7 +252,7 @@
 #map{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}#propB[aria-pressed=true]{background:#c5316a;border-color:#c5316a;color:#fff}
 .outr{display:flex;flex-wrap:wrap;align-items:center;gap:10px;flex-basis:100%}
 .tagout{font-weight:800;color:#c62f3b}
-.alr{flex:none;margin:4px 0;font-weight:800;font-size:13.5px;color:light-dark(#a3430b,#ffb37a)}.alr.s{color:var(--muted)}
+.alr{flex:none;margin:4px 0;font-weight:800;font-size:13.5px;color:#a3430b;color:light-dark(#a3430b,#ffb37a)}.alr.s{color:var(--muted)}
 .cok{display:grid;gap:4px;margin:0 0 14px;padding:10px 12px;border-radius:12px;border:2px dashed #c2410c}
 .cok button{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:8px 0;cursor:pointer}
 .ret{display:grid;gap:8px;margin:0 0 16px;padding:12px;border-radius:14px;border:2px solid #d99a00}
@@ -280,7 +280,7 @@
 /* carnet : bouton d'écriture détaché des souvenirs, photo en préparation ou illisible */
 #cnB>[data-cn="write"]{margin-bottom:14px}
 #cnB form[data-f="carnet"]{margin-bottom:18px}
-.pherr{color:light-dark(#b8323d,#ff8a8f);font-weight:800;margin:8px 0}
+.pherr{color:#b8323d;color:light-dark(#b8323d,#ff8a8f);font-weight:800;margin:8px 0}
 .cne{cursor:pointer}
 /* souvenir en grand : au-dessus de tout, comme une page de carnet */
 /* plein écran : page du carnet (#cnV) et photo en grand (#vzV, #110) */
@@ -330,6 +330,12 @@
 .salpha{display:flex;flex-wrap:wrap;gap:6px}.salpha span{background:var(--panel);border-radius:9px;padding:5px 9px}
 .sgame,.schoix{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:0 0 8px;padding:8px 13px;border:1.5px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
 .sgame i{margin-left:auto;font-style:normal;color:var(--muted)}.sgame.ok{border-color:var(--turq)}
+/* Badges : la forme dit l'état, même en noir et blanc. Vide et pointillé : à gagner ; plein avec une coche : gagné (#181). */
+.med{flex:none;position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:2px dashed var(--muted);font-size:21px;line-height:1}
+.ok>.med,.bwin .med{border:2px solid var(--turq);background:color-mix(in srgb,var(--turq) 38%,var(--bg))}
+.sgame.ok>.med::after{content:"✓";position:absolute;right:-5px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--bg);font:900 12px/18px system-ui,sans-serif;text-align:center}
+.sgame.sbdg i{flex:none;font-size:13.5px;text-align:right;max-width:40%}
+.bwin{display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px 0 8px;text-align:center}.bwin .med{width:104px;height:104px;border-width:4px;font-size:54px}.bwin b{font:900 20px var(--fh)}
 .qfam{margin:0 0 10px;border-radius:14px;background:var(--panel);padding:0 10px}.qfam[open]{padding-bottom:3px}.qfam .sgame{background:var(--bg)}
 .qfam summary{cursor:pointer;min-height:52px;display:flex;align-items:center;gap:8px;font:900 17px var(--fh);list-style:none}.qfam summary::-webkit-details-marker{display:none}
 .qfam summary i{margin-left:auto;font:700 14px system-ui,sans-serif;color:var(--muted)}.qfam summary::after{content:"▾";color:var(--muted)}.qfam[open] summary::after{content:"▴"}
@@ -373,3 +379,13 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .spcred{pointer-events:none}
 #todoH .vul{display:grid;gap:4px;max-height:38svh;overflow-y:auto;overscroll-behavior:contain}
 #todoH .vul button{display:block;font-weight:500}#todoH .vul button b{overflow-wrap:anywhere}
+
+/* accueil sans invitation (#272) : en tête, lisible sur la photo ; « Urgences » reste en haut sur petit écran */
+#lienH:empty{display:none}
+#lienH{display:grid;gap:6px;width:100%;max-width:520px;margin-bottom:12px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--accent);background:rgba(3,20,31,.82)}
+#splash #lienH p{display:block;margin:0;font-size:14.5px;color:#fff}
+#lienH button{min-height:44px;border:0;border-radius:12px;background:var(--accent);color:var(--fonce);font:900 15px var(--fh);padding:8px 14px;cursor:pointer}
+#lienH form{display:flex;gap:6px}#lienH form[hidden],#lienH button[hidden],#lienH p[hidden]{display:none}
+#splash #lienH p[hidden]{display:none}
+#lienH input{flex:1;width:0;min-height:44px;border-radius:12px;border:1px solid #fff;background:#fff;color:#0c2333;font-size:16px;padding:0 10px}
+@media(max-height:900px){#splash:not(.off):has(#lienH p)~#urgTop{display:block}#splash:has(#lienH p) #goUrg,#splash:has(#lienH p) .sptop>span:first-child{display:none}.spc:has(#lienH p) .sfig{display:none}}
