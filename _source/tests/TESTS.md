@@ -362,3 +362,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | v2.1.1 | Sprint 1, lot A : U93, U94, E61 à E64 (E63 échoue sans la correction) ; passage de la 2.1.0 installée à un fb.js neuf, essayé à la main dans un navigateur ; toute la suite. |
 | 25/12/2026 | v2.2.0 | Sprint 1, lot B : U95 à U99, E65 à E69 (E68 : 8 s avant, 1 s après) ; toute la suite. |
 | 25/12/2026 | v2.2.1 | Sprint 2 : U100 à U104, E70 à E81, F6, F7 ; toute la suite. |
+| 25/12/2026 | outillage (v2.2.0) | Tickets qui avancent seuls (#180) : tickets cités, étapes après un envoi, une recette, une mise en production ou un retour arrière, recette sans numéro refusée, déclencheur du suivi (`agentique-test.py`, 41 cas au total) ; le choix du ticket suivant est essayé dans le dépôt privé (28 cas). |

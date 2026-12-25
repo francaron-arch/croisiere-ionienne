@@ -8,6 +8,8 @@
 # - Retour arrière : relancer avec le commit d'une étiquette prod/… précédente (tests déjà passés).
 # - essai = vrai : tout sauf la publication.
 name: Mise en production
+# nom du passage lu par suivi.yml (flux.py, lire_titre) : la version, ou « Essai à blanc »
+run-name: ${{ inputs.essai && 'Essai à blanc' || format('Mise en production {0}', inputs.version) }}
 on:
   workflow_dispatch:
     inputs:

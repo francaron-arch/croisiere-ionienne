@@ -39,6 +39,20 @@ def juge(url, lignes, env):
     return None
 
 
+def signale(url, lignes, scripts, env):
+    """Le ticket cité dans un commit passe « En cours » (#180). Un confort : ni une panne ni une lenteur n'arrête l'envoi."""
+    if not re.search(r'github\.com[/:]francaron-arch/croisiere-ionienne(\.git)?/*$', url) or not os.path.exists(os.path.join(scripts, 'flux.py')):
+        return
+    for l in lignes:
+        _, sha, vers, avant = l.split()
+        if vers.startswith('refs/heads/claude/') and not RIEN.match(sha):
+            try:
+                r = subprocess.run([sys.executable, os.path.join(scripts, 'flux.py'), 'code', avant, sha], cwd=R, env=env, capture_output=True, text=True, timeout=45)
+                print((r.stdout + r.stderr).strip()[-300:], file=sys.stderr)
+            except (OSError, subprocess.TimeoutExpired):
+                print('Tickets non déplacés : pas de réponse.', file=sys.stderr)
+
+
 def main():
     # dans un hook, git impose son dossier aux commandes suivantes : on l'oublie pour contrôler ce dépôt-ci
     env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
@@ -56,6 +70,7 @@ def main():
     r = subprocess.run([sys.executable, os.path.join(s, 'controles.py'), '--secrets', '--base', 'HEAD'], cwd=R, env=env, capture_output=True, text=True)
     if r.returncode:
         sys.exit((r.stdout + r.stderr).strip() + "\nEnvoi refusé. Corriger, relancer les tests, puis renvoyer.")
+    signale(sys.argv[2], lignes, s, env)
 
 
 if __name__ == '__main__':
