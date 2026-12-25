@@ -406,4 +406,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | v2.2.3 | « Retour » depuis la carte vers l'accueil (#198) : E94 (échoue sans la correction), E61 joué à bord ; toute la suite. |
 | 25/12/2026 | v2.3.0 | Sprint écrans, quiz relu (30 s, séries port et virer), E70 retiré avec le #160 : U120 à U123, E100 à E109, B5 étendu aux notes ; toute la suite. |
 | 25/12/2026 | v2.4.0 | Sprint 5 : photos en grand, type d'une idée, feuille de route (hors ligne comprise) : U140, U141, E130 à E132 ; toute la suite. I14 (impression et pincement sur téléphone) reste à faire à la main. |
+| 25/12/2026 | v2.4.1 | Quiz « Arriver au port » : trois textes corrigés par le skipper ; U64, séries Q ; toute la suite sur GitHub. |
 | 25/12/2026 | v2.6.0 | Affichage Auto, Clair ou Sombre (#50) : E133 ; toute la suite. |
