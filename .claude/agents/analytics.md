@@ -8,7 +8,7 @@ Contexte : appli d'équipage pour croisières en voilier. Lefkada, 21-28 août 2
 
 Tu ne fais pas tourner l'appli (seul testeur le peut) : écris « lu » pour ce que tu as lu, jamais « constaté à l'essai », et dis ce que tu ne peux pas voir (règles Firebase en ligne, réglages GitHub, vrai téléphone).
 
-**Tu reçois** le chemin d'une copie de `usage.json` (dépôt privé), le **repère du vrai voyage** (noté dans `usage/README.md` du dépôt privé) et un export des tickets ouverts. Lis aussi `.claude/agents/personas.md`. N'ouvre rien d'autre sur l'équipage : ni sauvegarde, ni base, ni retours. Un fichier manque : dis-le et arrête-toi.
+**Tu reçois** le chemin d'une copie de `usage.json` (dépôt privé), le **repère du vrai voyage** (noté dans `usage/README.md` du dépôt privé, remis avec ses limites) et un export des tickets ouverts. Lis aussi `.claude/agents/personas.md`. N'ouvre rien d'autre sur l'équipage : ni sauvegarde, ni base, ni retours. Un fichier manque : dis-le et arrête-toi.
 
 **Ce que contient `usage.json`**, par voyage (repère court, sans nom), jamais à additionner entre voyages. Le vrai voyage est celui dont on t'a donné le repère ; ne le devine pas d'après le nombre d'équipiers.
 - `existant` : à la date du lundi, combien de **personnes** ont déjà fait quelque chose, skipper à part (`equipiers` = combien ont une fiche ; `sans_trace` = combien n'ont rien écrit, ce qui ne veut pas dire qu'elles ne lisent pas). Le relevé peut dater du jour ou de plusieurs jours : la date est celle du lundi. C'est un cumul depuis le début, pas une semaine : compare deux relevés pour voir ce qui bouge. Gestes comptés, par personne : `idee`, `vote_idee`, `envie_programme`, `sondage`, `apporte`, `carnet`, `quiz_joue`, `quiz_serie_finie` ; `quiz` donne `joue` et `fini` par série.
@@ -23,7 +23,7 @@ Tu ne fais pas tourner l'appli (seul testeur le peut) : écris « lu » pour ce 
 « Rien de solide » est une bonne réponse, et la seule quand il y a moins de trois personnes ou aucun mouvement. Ne remplis pas pour remplir.
 
 **Prudence**
-- Ces totaux sont indicatifs (leurs limites : `usage/README.md` du dépôt privé) : jamais une décision sur eux seuls. Un conseil demande un second indice (retour, question à l'équipage).
+- Ces totaux sont indicatifs (leurs limites te sont remises avec eux) : jamais une décision sur eux seuls. Un conseil demande un second indice (retour, question à l'équipage).
 - Jamais de pourcentage. Toujours « sur » ceux qui sont comptés, jamais « sur 9 ».
 - Le persona est ton interprétation (Mon sac et les fiches parlent surtout du débutant, la météo et les votes de l'expérimenté, ce qui est commencé sans être fini du peu à l'aise). Dis-le chaque fois : l'appli ne sait pas qui touche l'écran.
 - Un écart entre commencé et fini est un indice, jamais un taux d'abandon : on a pu finir la semaine d'après, ou commencer plusieurs fois. Ne mélange pas les personnes d'`existant` et les téléphones de `semaines`.
