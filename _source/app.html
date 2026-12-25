@@ -27,14 +27,15 @@
     <button class="ib txt" id="homeB" aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg><span>Accueil</span></button>
     <span class="sp"></span>
     <nav id="pills" role="tablist" aria-label="Choisir un jour"></nav>
-    <button class="ib txt" id="crewB" aria-label="Espace équipage : listes et votes"><svg class="ic" viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M20 20v-1.4a3.3 3.3 0 0 0-2.5-3.2M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/></svg><span>Équipage</span><i class="dot" id="crewDot"></i></button>
-    <button class="ib txt" id="infoB" aria-label="Infos pratiques"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><span>Infos</span></button>
+    <button class="ib txt" id="vueB"></button>
+    <button class="ib txt" id="crewB" aria-label="Espace équipage"><svg class="ic" viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M20 20v-1.4a3.3 3.3 0 0 0-2.5-3.2M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/></svg><span>Équipage</span><i class="dot" id="crewDot"></i></button>
+    <button class="ib txt" id="infoB" aria-label="Infos et sécurité"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><span>Infos</span></button>
   </header>
   <div id="mapbox">
     <svg id="map" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="Carte de l'itinéraire : glisser pour déplacer, pincer pour zoomer">
       <rect id="seaR" style="fill:var(--sea)"></rect><g id="landG"></g><g id="rtG"></g><g id="ov" class="ov"></g>
     </svg>
-    <div class="mtl"><div class="scale"><span id="scaleT"></span><div id="scaleB"></div></div><div class="mtr"><button id="legB" aria-expanded="false">Légende</button><button id="pinB" aria-label="Chercher autour d’un point de la carte" title="Chercher autour d’un point" hidden>🔎</button></div><button id="propB" aria-pressed="false" hidden>🗳 Propositions</button><div id="legend"></div></div>
+    <div class="mtl"><div class="scale"><span id="scaleT"></span><div id="scaleB"></div></div><div class="mtr"><button id="legB" aria-expanded="false">Légende</button><button id="pinB" aria-label="Chercher autour d’un point de la carte" title="Chercher autour d’un point" hidden>🔎</button><button id="propB" aria-label="Propositions" aria-pressed="false" hidden></button></div><div id="legend"></div></div>
     <div id="gpsBox" role="status" hidden></div>
     <div id="xpB" role="status"><span id="xpBT"></span><button id="xpBL">Liste</button><button id="xpBX" aria-label="Terminer la recherche autour du point">✕</button></div>
     <div id="placeB" role="status"><span id="placeT"></span><button id="placeX">Annuler</button></div>
@@ -58,12 +59,15 @@
   <div class="spc">
 <!--@inclure donnees/accueil-texte.html-->
     <div class="sfig" id="sfig"></div>
+    <div id="todoH"></div>
     <div class="sbt"><button class="cta" id="goB">Embarquer <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="ghost" id="goInfo">Infos et sécurité</button><button class="ghost urgb" id="goUrg">🆘 Urgences</button><button class="ghost" id="goCrew">Espace équipage</button><button class="ghost inst" id="goInst" hidden>📲 Installer l'appli</button></div>
     <div class="dots" id="dots"></div><button class="spver" id="spVer" data-chg aria-label="Version de l'appli, ouvrir le journal des versions"></button><button class="spver" id="spRet" data-ret hidden>Un souci ? Une idée ?</button>
   </div>
   <div class="spcred" id="spCred"></div>
 </div>
 
+<!-- présent dès le départ : un lecteur d'écran n'annonce que ce qui change dans une zone déjà là (#150) -->
+<div class="toast" id="toast" role="status"></div>
 <div class="scrim" id="scrim"></div>
 <aside class="panel" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
   <div class="px"><button class="hm" data-home aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg> Accueil</button><button id="shX" aria-label="Fermer la fiche">✕</button></div>
@@ -78,7 +82,7 @@
 <div class="dlg" id="instM" role="dialog" aria-modal="true" aria-label="Installer l'appli"><div id="instD"></div></div>
 <div class="dlg" id="whoM" role="dialog" aria-modal="true" aria-label="Qui es-tu ?"><div id="whoD"></div></div>
 
-<aside class="panel" id="infoP" role="dialog" aria-modal="true" aria-label="Infos pratiques">
+<aside class="panel" id="infoP" role="dialog" aria-modal="true" aria-label="Infos et sécurité">
   <div class="px"><button class="hm" data-home aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg> Accueil</button><button id="inX" aria-label="Fermer les infos">✕</button></div>
   <nav class="itabs" id="itabs">
     <div class="crg"><button class="hmt" data-home aria-label="Revenir à l'accueil">⌂</button><button data-ig="depart" class="on">Départ</button><button data-ig="abord">À bord</button><button data-ig="secu">Sécurité</button></div>
@@ -214,7 +218,9 @@ function start(d){d=d||{};S.long=!!d.long;S.day=d.day||(PHASE()==="trip"?todayDa
   const showSplash=d.splash!=null?d.splash:(PHASE()!=="trip"||!seen);
   S.list=cardsList();cardsEl.innerHTML=S.list.map((it,i)=>it.k==="ov"?ovCard(it,i):stopCard(BY[it.id],i)).join("");
   const i=Math.min(d.act||0,S.list.length-1);
-  requestAnimationFrame(()=>{jumpTo(i);S.act=i;[...cardsEl.children].forEach((el,j)=>el.classList.toggle("act",j===i));const it=S.list[i];S.sel=it&&it.k==="st"?it.id:null;setV(curView())});
+  requestAnimationFrame(()=>{jumpTo(i);S.act=i;cartes().forEach((el,j)=>el.classList.toggle("act",j===i));const it=S.list[i];S.sel=it&&it.k==="st"?it.id:null;setV(curView())});
+  /* dernier choix liste ou carte (#109) ; la carte à la première ouverture */
+  S.vue=LS.get("ion27:vue")==="liste"?"liste":"carte";syncVue();
   if(showSplash)startSlides();else{$("splash").classList.add("off");entered=true}}
 const ro=new ResizeObserver(()=>{if(!S.vb)return;if(S.touched)setV(S.vb);else{anim++;setV(curView())}});ro.observe(svg);
 if(hot&&hot.ready)hot.ready(start);else start({});

@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey})', box);
+  ';Object.assign(globalThis,{cleanNotes,volNote,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -614,4 +614,26 @@ test('U104 lien touché appli ouverte, et visiteur qui revient par l\'icône (#1
   assert.ok(!C.otherLink('', moi)); assert.ok(!C.otherLink('#debug', moi)); assert.ok(!C.otherLink('#v=vit', { k: null, s: null, v: 'vit' })); assert.ok(C.otherLink('#k=abc', { k: null, s: null, v: 'vit' }));
   assert.equal(C.visKey(null, null, null, 'vit'), 'vit'); assert.equal(C.visKey(null, null, 'abc', 'vit'), null);
   assert.equal(C.visKey(null, 'neuf', 'abc', 'vit'), 'neuf'); assert.equal(C.visKey('abc', 'neuf', null, 'vit'), null);
+});
+test('U120 cleanNotes : une note par personne et par escale, texte borné (#144)', () => {
+  const l = [{ id: 'paul_kioni', s: 'kioni', by: 'paul', t: ' Arriver tôt ', at: 5, x: 1 }, { id: 'paul_atokos', s: 'kioni', by: 'paul', t: 'mauvais id', at: 5 }, { id: 'lea_kioni', s: 'kioni', by: 'paul', t: 'autre auteur' },
+    { id: 'a_b_c', s: 'b_c', by: 'a', t: 'tiret bas', at: 'z' }, { id: 'lea_foki', s: 'foki', by: 'lea', t: '  ' }, { id: 'lea_grotte', s: 'grotte', by: 'lea', t: { x: 1 } }, null];
+  assert.deepEqual(plain(C.cleanNotes(l)), [{ id: 'paul_kioni', s: 'kioni', by: 'paul', t: 'Arriver tôt', at: 5 }, { id: 'a_b_c', s: 'b_c', by: 'a', t: 'tiret bas', at: 0 }]);
+  assert.equal(C.cleanNotes([{ id: 'a_b', s: 'b', by: 'a', t: 'x'.repeat(900) }])[0].t.length, 400);
+});
+test('U121 à faire : vol noté pour moi ou pour tous, votes ouverts, sac (#143)', () => {
+  const polls = [{ votes: {}, closed: false }, { votes: { paul: 0 }, closed: false }, { votes: {}, closed: true }], f = (docs, sac) => C.aFaire({ me: 'paul', docs, polls, sac }).map(x => x.k).join();
+  assert.equal(f([], [0, 15]), 'vol,votes,sac'); assert.equal(f([{ cat: 'vol', who: 'lea' }, { cat: 'taxi', who: '' }], [15, 15]), 'vol,votes');
+  assert.equal(f([{ cat: 'vol', who: 'paul' }], [15, 15]), 'votes'); assert.equal(f([{ cat: 'vol', who: '' }], [3, 15]), 'votes,sac');
+  assert.match(C.aFaire({ me: 'lea', docs: [], polls, sac: [1, 1] })[1].t, /2 votes t'attendent/);
+});
+test('U122 nouveautés : ajouts des autres jamais vus, même avec une vieille date (#143)', () => {
+  const tout = { ideas: [{ id: 'a', by: 'lea', t: 'A', at: 1 }, { id: 'b', by: 'paul', t: 'B', at: 9 }], polls: [{ id: 'a', by: 'lea', q: 'Q ?', at: 5 }] };
+  assert.deepEqual(plain(C.vuIds(tout)), ['ideas:a', 'ideas:b', 'polls:a']);
+  assert.deepEqual(plain(C.nouveautes(tout, [], 'paul')).map(x => x.c + x.id + x.t), ['pollsaQ ?', 'ideasaA']);
+  assert.deepEqual(plain(C.nouveautes(tout, ['polls:a'], 'paul')).map(x => x.t), ['A']); assert.equal(C.nouveautes(tout, C.vuIds(tout), 'paul').length, 0);
+});
+test('U123 texte sur une couleur : au moins 4,5 de contraste sur chaque jour et type (#142)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'donnees', 'itineraire.js'), 'utf8'), L = [...src.matchAll(/c:"(#[0-9a-f]{6})"/g)].map(m => m[1]).concat('#c27a1e', '#7a1faf', '#0a3b58', '#14a8bd', '#d99a00', '#ff6a3d');
+  assert.ok(L.length >= 14); L.forEach(c => assert.ok(C.contraste(C.texteSur(c), c) >= 4.5, c)); assert.equal(C.texteSur('var(--x)'), '#ffffff');
 });

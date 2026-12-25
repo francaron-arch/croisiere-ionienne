@@ -14,6 +14,8 @@ const plen=p=>{let s=0;for(let i=1;i<p.length;i++)s+=hav(p[i-1],p[i]);return s};
 const mid=p=>{const t=plen(p)/2;let a=0;for(let i=1;i<p.length;i++){const d=hav(p[i-1],p[i]);if(a+d>=t){const f=(t-a)/d;return[p[i-1][0]+f*(p[i][0]-p[i-1][0]),p[i-1][1]+f*(p[i][1]-p[i-1][1])]}a+=d}return p[p.length-1]};
 const LEN={};for(const k in ROUTES)LEN[k]=plen(ROUTES[k]);
 const osm=(la,lo)=>"https://map.openseamap.org/?zoom=15&lat="+la+"&lon="+lo;
+/* couleur d'un jour ou d'un type, et celle du texte posé dessus (#142) : à mettre dans un style="…" */
+const cvar=c=>"--c:"+c+";--t:"+texteSur(c);
 const okU=k=>typeof k==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(k);const img=k=>!k?"":PHOTOS[k]||(okU(k)?k:"");const phm=k=>PH[k]||{c:"",a:"",u:okU(k)?k:""};
 const desk=()=>matchMedia("(min-width:900px)").matches;
 const reduced=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;

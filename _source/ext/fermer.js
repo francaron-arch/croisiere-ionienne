@@ -8,8 +8,8 @@ const QUIT_MSG="Fermer sans enregistrer ? Ta saisie sera perdue.";
 /* à appeler avant d'ouvrir un éditeur : un redessin du même (S.editing) garde la marque */
 function quitNew(){if(!S.editing)SALE=false}
 function quitSheet(){if(!(S.editing&&SALE))return true;if(!confirm(QUIT_MSG))return false;SALE=false;return true}
-$("shB").addEventListener("input",e=>{if(e.target.closest("#ideaF,#edF,#dayF"))SALE=true});
-$("shB").addEventListener("change",e=>{if(e.target.closest("#ideaF,#edF,#dayF"))SALE=true});
+$("shB").addEventListener("input",e=>{if(e.target.closest("#ideaF,#edF,#dayF,#noteF"))SALE=true});
+$("shB").addEventListener("change",e=>{if(e.target.closest("#ideaF,#edF,#dayF,#noteF"))SALE=true});
 const fieldDirty=el=>el.type==="checkbox"||el.type==="radio"?el.checked!==el.defaultChecked:
   el.tagName==="SELECT"?[...el.options].some((o,i)=>o.selected!==(o.defaultSelected||(i===0&&![...el.options].some(x=>x.defaultSelected)))):
   el.type==="file"||el.type==="hidden"||el.tagName==="BUTTON"?false:el.value!==el.defaultValue;

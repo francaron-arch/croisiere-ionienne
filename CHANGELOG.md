@@ -4,6 +4,13 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.2.0
 
+## 2.3.0 · 25/12
+- Le programme se lit en liste de photos ou sur la carte : bouton « Liste » en haut, ton choix est gardé.
+- L'accueil dit ce qu'il te reste à faire avant le départ (vol, votes, sac) et ce que les autres ont ajouté depuis ta dernière visite.
+- Notes d'équipage sur chaque fiche : un conseil, une bonne table, signés de ton prénom.
+- Un seul bouton « Proposer » dans Idées, un lien Google Maps sur les fiches, les résas avant le formulaire, le tableau météo avant les liens.
+- Textes plus lisibles au soleil et boutons plus grands. Le skipper repère ⚓ ce que lui seul peut faire.
+
 ## 2.2.1 · 25/12
 - Ce que tu écris (résa, vote, annonce, journée) reste en place quand quelqu'un d'autre ajoute quelque chose ; changer de rubrique demande confirmation. Deux touchers sur « Proposer » ne créent plus deux idées.
 - Un lien d'invitation marche même si l'appli est déjà ouverte, un visiteur reste visiteur, et un prénom déjà pris demande « C'est toi ? ».

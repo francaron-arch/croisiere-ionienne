@@ -45,6 +45,19 @@ await denied(getDocs(collection(eq.db, 'skippers')), 'liste des skippers');
 await setDoc(at(eq, base + '/bring/b1'), { t: 'Masque', at: 1 });
 await getDocs(collection(eq.db, base + '/bring'));
 for (const c of ['prog', 'days', 'news']) await denied(setDoc(at(eq, base + '/' + c + '/x'), { t: 'x' }), 'écriture de ' + c + ' par un équipier');
+// lien visiteur (#157) : ni créé, ni changé, ni supprimé par un équipier, en vrai comme en recette ; lisible par lui
+for (const b of [base, 'trips/rec_' + K]) {
+  const c = b + '/conf/pub';
+  await denied(setDoc(at(eq, c), { vk: 'pirate' }), 'lien visiteur créé par un équipier dans ' + b);
+  if (b !== base) { await setDoc(at(sk, b + '/meta/skkey'), { code: CODE }); await setDoc(at(sk, b + '/skdev/' + sk.uid), { code: CODE }); }
+  await setDoc(at(sk, c), { vk: 'vitrine' }); await setDoc(at(sk, c), { off: true }, { merge: true });
+  await denied(setDoc(at(eq, c), { vk: 'pirate' }), 'lien visiteur remplacé par un équipier dans ' + b);
+  await denied(setDoc(at(eq, c), { off: false }, { merge: true }), 'lien visiteur rouvert par un équipier dans ' + b);
+  await denied(deleteDoc(at(eq, c)), 'lien visiteur supprimé par un équipier dans ' + b);
+  assert.deepEqual((await getDoc(at(eq, c))).data(), { vk: 'vitrine', off: true });
+  await getDocs(collection(eq.db, b + '/conf'));
+  await denied(getDoc(at(out, c)), 'lien visiteur lu sans connexion'); await denied(setDoc(at(out, c), { vk: 'x' }), 'lien visiteur écrit sans connexion');
+}
 await denied(getDoc(at(eq, base + '/meta/skkey')), 'lecture du code skipper');
 await denied(setDoc(at(eq, base + '/meta/skkey'), { code: 'un-autre-code-123' }), 'remplacement du code skipper');
 await denied(setDoc(at(eq, base + '/skdev/' + eq.uid), { code: 'mauvais-code-123' }), 'mauvais code');
@@ -65,6 +78,7 @@ await inc.auth.currentUser.getIdToken(true);
 for (const k of [X, 'rec_' + X, 'rec_essai-' + X, K + 'x', K.toUpperCase(), 'rec_rec_' + K]) {
   const t = 'trips/' + k;
   await denied(setDoc(at(inc, t + '/bring/b1'), { t: 'x' }), 'liste dans ' + k);
+  await denied(setDoc(at(inc, t + '/notes/x_kioni'), { s: 'kioni', by: 'x', t: 'x' }), 'note dans ' + k);
   await denied(setDoc(at(inc, t + '/nimporte/quoi'), { t: 'x' }), 'dossier inventé dans ' + k);
   await denied(setDoc(at(inc, t + '/meta/skkey'), { code: CODE }), 'code skipper dans ' + k);
   await denied(setDoc(at(inc, t + '/meta/owner'), { uid: inc.uid }), 'propriétaire de ' + k);
@@ -75,6 +89,8 @@ await denied(setDoc(at(inc, 'pub/x'), { kh: createHash('sha256').update(X).diges
 // le voyage déclaré et sa recette acceptent l'équipage : ajouter, modifier, supprimer, remettre
 for (const b of [base, 'trips/rec_' + K]) {
   const d = at(eq, b + '/shop/s1');
+  // notes d'équipage (#144) : dossier ouvert à l'équipage connecté, sans règle à part
+  const n = at(eq, b + '/notes/paul_kioni'); await setDoc(n, { s: 'kioni', by: 'paul', t: 'Tôt', at: 1 }); await getDoc(n); await deleteDoc(n);
   await setDoc(d, { t: 'Eau', at: 1 }); await setDoc(d, { t: 'Eau x2' }, { merge: true }); await deleteDoc(d); await setDoc(d, { t: 'Eau', at: 2 });
 }
 // voyage retiré de la liste : il reste lisible, personne n'y écrit plus, pas même son skipper

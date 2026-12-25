@@ -72,6 +72,23 @@ function cleanBring(l){return okDocs(l).map(b=>({...b,t:txtOf(b.t),who:okId(b.wh
 /* les choix ne sont jamais retirés : un vote désigne son choix par sa place dans la liste */
 function cleanPolls(l){return okDocs(l).map(p=>({...p,q:txtOf(p.q),opts:(Array.isArray(p.opts)?p.opts:[]).map(txtOf),votes:okVotes(p.votes),by:okId(p.by)?p.by:null,at:numOf(p.at),closed:p.closed===true})).filter(p=>p.q)}
 const DOC_STR=["cat","who","t","when","ref","tel","url","note"];
+/* notes d'une escale (#144) : un document par personne et par escale. L'identifiant doit être exactement
+   <équipier>_<escale>, sinon quelqu'un pourrait avoir deux notes, ou signer pour un autre par erreur. */
+function cleanNotes(l){return okDocs(l).filter(n=>okId(n.by)&&okId(n.s)&&n.id===n.by+"_"+n.s).map(n=>({id:n.id,s:n.s,by:n.by,t:txtOf(n.t).trim().slice(0,400),at:numOf(n.at)})).filter(n=>n.t)}
+/* ---------- accueil : ce qu'il reste à faire, ce qui est nouveau (#143) ----------
+   Un vol est noté s'il est pour moi ou pour tout le monde. sac : [cochés, total]. */
+const volNote=(docs,id)=>docs.some(d=>d.cat==="vol"&&(!d.who||d.who===id));
+function aFaire({me,docs,polls,sac}){const n=polls.filter(p=>!p.closed&&p.votes[me]==null).length;
+  return[!volNote(docs,me)&&{k:"vol",t:"✈️ Noter ton vol"},n&&{k:"votes",t:"🗳 "+n+(n>1?" votes t'attendent":" vote t'attend")},sac[0]<sac[1]&&{k:"sac",t:"🎒 Mon sac : "+sac[0]+" sur "+sac[1]}].filter(Boolean)}
+const vuIds=tout=>Object.keys(tout).flatMap(c=>tout[c].map(x=>c+":"+x.id));
+/* ajouts des autres jamais vus sur ce téléphone, les plus récents d'abord */
+function nouveautes(tout,vus,me){const V=new Set(vus);
+  return Object.keys(tout).flatMap(c=>tout[c].filter(x=>x.by!==me&&!V.has(c+":"+x.id)).map(x=>({c,id:x.id,by:x.by,t:c==="polls"?x.q:x.t,at:x.at}))).sort((a,b)=>b.at-a.at)}
+/* texte posé sur une couleur (#142) : blanc si le contraste atteint 4,5, sinon foncé */
+function lum(h){const v=[1,3,5].map(i=>{const x=parseInt(h.slice(i,i+2),16)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]}
+function contraste(a,b){const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+/* fonctions, pas constantes : l'écran s'en sert avant que ce fichier soit lu */
+function texteSur(c){return/^#[0-9a-f]{6}$/i.test(c)&&contraste("#ffffff",c)<4.5?"#06202f":"#ffffff"}
 function cleanDocs(l){return okDocs(l).map(d=>{const o={...d,by:okId(d.by)?d.by:null,at:numOf(d.at)};DOC_STR.forEach(k=>o[k]=txtOf(d[k]));return o}).filter(d=>d.t)}
 function cleanNews(l){return okDocs(l).map(n=>({...n,t:txtOf(n.t),at:numOf(n.at)})).filter(n=>n.t)}
 function cleanConf(l){return okDocs(l).map(c=>({...c,vk:okId(c.vk)?c.vk:null,off:!!c.off}))}

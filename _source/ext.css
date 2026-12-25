@@ -7,7 +7,7 @@
 #crewP .px{position:fixed;right:0;top:0;height:auto;z-index:6}
 #crewP .px button{background:var(--panel);color:var(--ink);border:1px solid var(--line);margin-top:max(9px,env(safe-area-inset-top))}
 @media(min-width:900px){#crewP{left:50%;top:4vh;bottom:4vh;width:min(860px,94vw);border-radius:22px;transform:translate(-50%,104vh)}#crewP.on{transform:translate(-50%,0)}#crewP .px{position:sticky;right:auto}}
-.cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:var(--accent);color:#fff;font-size:11.5px;font-weight:900;padding:0 5px;margin-left:5px;vertical-align:1px}
+.cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:var(--accent);color:var(--fonce);font-size:11.5px;font-weight:900;padding:0 5px;margin-left:5px;vertical-align:1px}
 .itabs button.on .cnt{background:#fff;color:var(--navy)}
 .addf{display:flex;gap:8px;margin:10px 0 14px;flex-wrap:wrap}
 .addf input,.addf select,.frm input,.frm select,.frm textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px}
@@ -15,12 +15,12 @@
 .addf input:focus,.frm input:focus,.frm select:focus,.frm textarea:focus{outline:none;border-color:var(--turq)}
 .btn{font-weight:800;border:0;border-radius:12px;padding:0 16px;min-height:46px;cursor:pointer;background:var(--navy);color:#fff;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.s{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
-.btn.d{background:transparent;color:#d64550;border:1.5px solid color-mix(in srgb,#d64550 50%,transparent)}
+.btn.d{background:transparent;color:light-dark(#b8323d,#ff8a8f);border:1.5px solid color-mix(in srgb,#d64550 50%,transparent)}
 .btn.sm{min-height:36px;padding:0 12px;font-size:13.5px;border-radius:10px}
 .lst{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .lst li{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:14px;padding:9px 10px 9px 13px;min-height:56px}
-.lst .tx{flex:1}.lst .tx b{display:block;font-weight:700}.lst .tx span{font-size:13px;color:var(--muted)}
-.lst .x{flex:none;width:34px;height:34px;border-radius:17px;border:0;background:transparent;color:var(--muted);font-size:16px;cursor:pointer}
+.lst .tx{flex:1;overflow-wrap:anywhere}.lst .tx b{display:block;font-weight:700}.lst .tx span{font-size:13px;color:var(--muted)}
+.lst .x{flex:none;min-width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:var(--muted);font-size:16px;cursor:pointer}
 .who{display:inline-flex;align-items:center;gap:5px;font-weight:800;color:var(--ink)!important}
 .av{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:11px;color:#fff;font-size:11px;font-weight:900;flex:none}
 .poll{background:var(--panel);border-radius:16px;padding:13px;margin-bottom:12px}
@@ -54,13 +54,16 @@
 .seqL div b{flex:1;font-weight:700;font-size:14.5px}
 .seqL div i{width:10px;height:10px;border-radius:3px;background:var(--c);flex:none}
 .seqL div i.a{transform:rotate(45deg);background:var(--och)}
-.seqL button,.tlE button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--bg);cursor:pointer;flex:none;padding:0}
+.seqL button,.tlE button{width:44px;height:44px;border-radius:9px;border:1px solid var(--line);background:var(--bg);cursor:pointer;flex:none;padding:0}
 .tlE{display:grid;gap:6px}
 .tlE div{display:flex;gap:6px}
 .tlE input:first-child{width:84px;flex:none}.tlE input:nth-child(2){flex:1}
 .skbar{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
-.skbar .btn{background:#d99a00;color:#2c2000}
-.skd{background:#d99a00!important;color:#2c2000!important;border:0!important;font-weight:900!important}
+/* repère « skipper » (#80), le même partout : liseré doré et ancre, sur ce que lui seul peut faire */
+.skm{border:2px solid #d99a00!important}.skm::before{content:"⚓";margin-right:4px}
+.skbar .btn,.skd{background:var(--bg);color:var(--ink)}
+.edh.sk h2::before{content:"⚓ "}
+.skleg span{display:inline-block;border-radius:8px;padding:1px 7px;font-weight:800;color:var(--ink)}
 #placeB{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:10px;background:#d99a00;color:#2c2000;font-weight:800;border-radius:14px;padding:8px 8px 8px 14px;box-shadow:var(--sh);max-width:calc(100% - 120px)}
 #placeB.on{display:flex}
 /* bandeau « autour de ton point » (ticket #34) et liste « Écartés » (ticket #37) */
@@ -86,11 +89,11 @@
 .tg2 label{text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);font-weight:700;display:inline-flex}
 .tg2 label:has(input:checked){color:#fff}
 #placeB{font-size:14px;line-height:1.25}#placeB button{flex:none}
-.ib2{flex:none;width:40px;height:40px;border-radius:12px;border:0;background:#e0457b;font-size:20px;cursor:pointer;display:grid;place-items:center;padding:0}
+.ib2{flex:none;width:40px;height:40px;border-radius:12px;border:0;background:#c5316a;font-size:20px;cursor:pointer;display:grid;place-items:center;padding:0}
 .lst .tx[data-a]{cursor:pointer}
 .like{flex:none;border:1.5px solid var(--line);background:var(--bg);border-radius:18px;padding:6px 11px;font-weight:800;cursor:pointer;min-width:52px}
-.like.on{background:#e0457b;border-color:#e0457b;color:#fff}
-.tagok{display:inline-block;font-size:11.5px;font-weight:800;background:#2fa86e;color:#fff;border-radius:7px;padding:1px 6px;margin-left:4px;vertical-align:1px}
+.like.on{background:#c5316a;border-color:#c5316a;color:#fff}
+.tagok{display:inline-block;font-size:11.5px;font-weight:800;background:#1f7a50;color:#fff;border-radius:7px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .ghost.hl{background:#fff;color:#0a3b58;border-color:#fff}
 #ideaB{font-size:20px}
 .gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -4px 0;padding:0 4px 6px;scrollbar-width:thin}
@@ -127,7 +130,7 @@
 .newsb{background:rgba(255,210,63,.95);color:#3b2a00;border-radius:16px;padding:10px 12px;margin:0 0 12px;max-width:520px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .newsb b{font-family:var(--fh)}.newsb p{margin:4px 0 8px!important;color:#3b2a00!important;font-size:15px!important;display:block!important}
 .newsb button{border:0;background:#3b2a00;color:#fff;font-weight:800;border-radius:10px;padding:6px 12px;cursor:pointer}
-.visb{background:#e0457b!important;margin-right:6px}
+.visb{background:#c5316a!important;color:#fff!important;margin-right:6px}
 .isVis #crewB,.isVis #ideaB,.isVis #goCrew,.isVis #goInst,.isVis .nvis,.isVis .skbar,.isVis [data-a=like],.isVis [data-a=editIdea],.isVis [data-a=delIdea],.isVis [data-a=ideaProg],.isVis [data-a=newIdea]{display:none!important}
 .lst.docs li{align-items:flex-start}.lst.docs .ib2{background:var(--panel);border:1px solid var(--line);cursor:default}
 .lst.docs .tx span{display:block}.lst.docs .dl{display:flex!important;flex-wrap:wrap;gap:10px;margin-top:3px}.lst.docs .dl em{font-style:normal}
@@ -149,7 +152,7 @@
 .xps button:hover,.xps button:focus{background:var(--panel)}
 .xps span{grid-row:span 2;font-size:20px;align-self:center}.xps small{color:var(--muted);font-size:12.5px}
 #spRet[hidden]{display:none}
-.spver{display:block;margin-top:8px;border:0;background:none;color:#fff;opacity:.55;font-size:10.5px;padding:0;cursor:pointer}
+.spver{display:block;margin-top:4px;border:0;background:none;color:#fff;font-size:13px;min-height:44px;padding:0 6px 0 0;cursor:pointer}
 .php{position:relative;border-radius:14px;overflow:hidden;max-width:360px}.php img{display:block;width:100%;max-height:220px;object-fit:cover}
 .php span{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 5px;font-size:11px;color:#fff;background:linear-gradient(180deg,transparent,rgba(0,0,0,.65))}
 .phg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.phg button{border:0;padding:0;border-radius:10px;overflow:hidden;aspect-ratio:1;cursor:pointer;background:var(--panel)}.phg img{width:100%;height:100%;object-fit:cover;display:block}
@@ -160,16 +163,18 @@
 .fltb{border:0;background:var(--navy);color:#fff;border-radius:12px;padding:7px 11px;font-weight:800;font-size:13px;box-shadow:var(--sh);cursor:pointer}
 .mtl:has(#legend.on){z-index:7}#legend.on{max-height:58svh;overflow-y:auto;overscroll-behavior:contain}
 #top{flex-wrap:wrap;row-gap:8px}
-#dayBar{flex:1 0 100%;order:9;display:flex;gap:3px;height:44px}
-.dseg{flex:0 1 30px;min-width:0;border:0;border-radius:10px;background:color-mix(in srgb,var(--c) 16%,var(--bg));color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer;padding:0 2px;box-shadow:inset 0 -4px 0 var(--c);font-family:var(--fh)}
+/* chaque jour fait au moins 44 points de large ; sur un téléphone étroit, la barre défile (#142) */
+#dayBar{flex:1 0 100%;order:9;display:flex;gap:3px;height:44px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+#dayBar::-webkit-scrollbar{display:none}
+.dseg{flex:0 0 44px;border:0;border-radius:10px;background:color-mix(in srgb,var(--c) 16%,var(--bg));color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer;padding:0 2px;box-shadow:inset 0 -4px 0 var(--c);font-family:var(--fh)}
 .dseg b{font-size:13.5px;font-weight:900;line-height:1.1}.dseg small{font-size:11px;font-weight:800;opacity:.8;white-space:nowrap;line-height:1.1}
-.dseg.on{background:var(--c);color:#fff;box-shadow:none}.dseg.on small{opacity:1}
+.dseg.on{background:var(--c);color:var(--t,#fff);box-shadow:none}.dseg.on small{opacity:1}
 @media(max-width:899px){.plt{display:none}}
-.pill.tpill{background:#ffd23f;border-color:#ffd23f;color:#3b2a00}.pill.tpill i{display:none}.pill.tpill.on{background:#d99a00;border-color:#d99a00;color:#fff}
+.pill.tpill{background:#ffd23f;border-color:#ffd23f;color:#3b2a00}.pill.tpill i{display:none}.pill.tpill.on{background:#d99a00;border-color:#d99a00;color:var(--fonce)}
 @media(min-width:900px){.pm{display:none}}
 @media(max-width:899px){#pills .pill{padding:0 10px}}
-.dseg.dall,.dseg.dtop{flex:0 0 40px!important}
-.dseg.dtop{background:#ffd23f;color:#3b2a00;box-shadow:inset 0 -4px 0 #d99a00}.dseg.dtop.on{background:#d99a00;color:#fff}
+.dseg.dall,.dseg.dtop{flex:0 0 44px!important}
+.dseg.dtop{background:#ffd23f;color:#3b2a00;box-shadow:inset 0 -4px 0 #d99a00}.dseg.dtop.on{background:#d99a00;color:var(--fonce)}
 @media(max-width:899px){#pills{display:none}#top .sp{flex:1}}
 @media(min-width:900px){.dseg.dall,.dseg.dtop{display:none}}
 .newsb.in{max-width:none;box-shadow:none;margin:0 0 14px}
@@ -196,7 +201,7 @@
 .spc{padding-bottom:max(36px,calc(env(safe-area-inset-bottom) + 28px))!important}
 
 /* recette : bandeau orange permanent, pour ne jamais la confondre avec l'appli de l'équipage */
-.isRec body::before{content:"RECETTE · données d'essai";position:fixed;z-index:9999;top:0;left:50%;transform:translateX(-50%);background:#ff7a00;color:#fff;font:800 11px/1 system-ui,sans-serif;letter-spacing:.06em;padding:4px 12px 5px;border-radius:0 0 10px 10px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.isRec body::before{content:"RECETTE · données d'essai";position:fixed;z-index:9999;top:0;left:50%;transform:translateX(-50%);background:#ff7a00;color:#06202f;font:800 11px/1 system-ui,sans-serif;letter-spacing:.06em;padding:4px 12px 5px;border-radius:0 0 10px 10px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 /* lien discret « Tu es le skipper ? Se connecter avec Google » (v1.15) */
 .skg{margin-top:18px;opacity:.85}.lnk{background:none;border:0;padding:0;color:#127a8a;text-decoration:underline;font:inherit;cursor:pointer}
 
@@ -232,7 +237,7 @@
 #propB[hidden]{display:none}#pinB{min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;box-shadow:var(--sh);width:44px;padding:0;font-size:18px;cursor:pointer}#pinB[hidden]{display:none}
 .mtr{display:flex;gap:8px}
 .xppb{width:100%;margin:4px 0 6px}.xpg{display:flex;gap:8px;margin:10px 0}.xpg input{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:0 12px;font:inherit}.xpg input.on{border-color:var(--ink);border-width:2px}
-#map{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}#propB[aria-pressed=true]{background:#e0457b;border-color:#e0457b;color:#fff}
+#map{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}#propB[aria-pressed=true]{background:#c5316a;border-color:#c5316a;color:#fff}
 .outr{display:flex;flex-wrap:wrap;align-items:center;gap:10px;flex-basis:100%}
 .tagout{font-weight:800;color:#c62f3b}
 .alr{flex:none;margin:4px 0;font-weight:800;font-size:13.5px;color:light-dark(#a3430b,#ffb37a)}.alr.s{color:var(--muted)}
@@ -241,19 +246,19 @@
 .ret{display:grid;gap:8px;margin:0 0 16px;padding:12px;border-radius:14px;border:2px solid #d99a00}
 .ret h3{margin:0}.ret label{display:grid;gap:4px;font-weight:700;font-size:13px}.ret select{min-height:44px;font:inherit;border-radius:10px;padding:0 8px}.retm{margin:0}
 /* la colonne de boutons ne doit pas avaler les touchers sur la carte à côté d'eux */
-.mtl{pointer-events:none}.mtl>*{pointer-events:auto}
+.mtl,.mtr,.mctl{pointer-events:none}.mtl>:not(.mtr),.mtr>*,.mctl>*{pointer-events:auto}
 
 /* équipage et infos : ⌂ et les 4 onglets sur la rangée de la croix (tiennent à 360 px), puis les rubriques */
 #crT,#itabs{flex-direction:column;gap:6px;overflow:visible;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
 #crT>div,#itabs>div{display:flex;gap:4px}
 #crT .crg,#itabs .crg{padding-right:50px}
 #crT .crg button,#itabs .crg button{flex:1 1 0;min-width:0;height:44px;padding:0;font-size:13.5px;position:relative;border-radius:22px}
-#crT .crg .hmt,#itabs .crg .hmt{flex:0 0 34px;font-size:18px}
+#crT .crg .hmt,#itabs .crg .hmt{flex:0 0 44px;font-size:18px}
 #crT .crg .cnt,#itabs .crg .cnt{position:absolute;top:-6px;right:-2px;margin:0;min-width:18px;height:18px;font-size:11px}
-#crT .crs button,#itabs .crs button{flex:1 1 auto;min-width:0;height:34px;padding:0 6px;font-size:13px;border-width:0 0 3px;border-radius:0;color:var(--muted)}
+#crT .crs button,#itabs .crs button{flex:1 1 auto;min-width:0;height:44px;padding:0 6px;font-size:13px;border-width:0 0 3px;border-radius:0;color:var(--muted)}
 #crT .crs button.on,#itabs .crs button.on{background:none;border-color:var(--accent);color:var(--ink)}
-#crT .crs button.on .cnt,#itabs .crs button.on .cnt{background:var(--accent);color:#fff}
-@media(max-width:340px){#crT .crg button,#itabs .crg button{font-size:12px}#crT .crg .hmt,#itabs .crg .hmt{flex-basis:28px}}
+#crT .crs button.on .cnt,#itabs .crs button.on .cnt{background:var(--accent);color:var(--fonce)}
+@media(max-width:340px){#crT .crg button,#itabs .crg button{font-size:12px}}
 /* carnet : ajout qu'on vient de faire */
 .cne.cnew{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
 /* recette : le bandeau orange ne doit pas recouvrir les onglets ni la croix */
@@ -263,7 +268,7 @@
 /* carnet : bouton d'écriture détaché des souvenirs, photo en préparation ou illisible */
 #cnB>[data-cn="write"]{margin-bottom:14px}
 #cnB form[data-f="carnet"]{margin-bottom:18px}
-.pherr{color:#d64550;font-weight:800;margin:8px 0}
+.pherr{color:light-dark(#b8323d,#ff8a8f);font-weight:800;margin:8px 0}
 .cne{cursor:pointer}
 /* souvenir en grand : au-dessus de tout, comme une page de carnet */
 #cnV{position:fixed;inset:0;z-index:200;background:#061a26;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -303,3 +308,23 @@
 #urgP [data-open-sec]{margin:0 0 6px}
 /* Badges du Brevet à côté du prénom dans l'équipage. */
 .bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none;padding:4px 0;font:inherit;color:var(--muted);text-align:left;cursor:pointer}.bdg i{font-style:normal;margin-right:2px}
+
+/* une adresse longue collée se coupe, au lieu de faire défiler le panneau de côté (#150) */
+.panel{overflow-x:hidden;overflow-wrap:break-word}.poll,.sb,.cne,.toast,.newsb{overflow-wrap:anywhere}
+.gml:not(a){font-size:13px;color:var(--muted);align-self:center}
+.lst .ntx{white-space:pre-wrap;font-size:15px;color:var(--ink)}
+/* boutons de gauche en colonne : côte à côte, ils couvraient les escales du nord (#142) */
+@media(max-width:480px){#propB .pl{display:none}#propB{min-width:44px;padding:0 10px}.mtr{flex-direction:column;align-items:flex-start}#gpsBox{left:78px}}
+.propo{margin:0 0 14px}
+/* petit écran (#142) : les cinq boutons de la carte sur deux colonnes, sinon « Recentrer » passe sous les fiches */
+@media(max-width:899px) and (max-height:760px){.mctl{display:grid;grid-template-rows:repeat(3,44px);grid-auto-flow:column;direction:rtl}}
+/* accueil : à faire et nouveautés (#143) */
+#todoH:empty{display:none}
+#todoH{display:grid;gap:6px;width:100%;max-width:520px;margin-bottom:14px}
+#todoH button{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;border:1px solid rgba(255,255,255,.45);border-radius:14px;background:rgba(3,20,31,.62);color:#fff;font:800 15px var(--fh);padding:6px 13px;text-align:left;cursor:pointer}
+#todoH button i{margin-left:auto;font-style:normal}
+/* écran court, ou nouveautés dépliées : les chiffres laissent la place */
+.spc:has(.vul) .sfig{display:none}@media(max-height:760px){.spc:has(#todoH button) .sfig{display:none}}
+.spcred{pointer-events:none}
+#todoH .vul{display:grid;gap:4px;max-height:38svh;overflow-y:auto;overscroll-behavior:contain}
+#todoH .vul button{display:block;font-weight:500}#todoH .vul button b{overflow-wrap:anywhere}

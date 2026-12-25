@@ -87,7 +87,7 @@ function toggleEnvy(id,field="s"){needMe(()=>{const d=DATA.envies.find(x=>x.id==
   const v={[field]:on?cur.concat(id):cur.filter(x=>x!==id)};if(on)v[field==="s"?"r":"s"]=other.filter(x=>x!==id);ST.set("envies",ME,v,true)})}
 /* on ne redessine que ce qui montre les 👍, pour ne pas faire sauter la fiche ou la liste */
 function envyRefresh(){if(S.vb)draw();const b=$("envyB");if(b&&S.sheetId&&BY[S.sheetId])b.outerHTML=envyBlock(BY[S.sheetId]);
-  [...cardsEl.children].forEach((el,i)=>{const it=S.list[i];if(!it||it.k!=="st")return;const t=el.querySelector(".envyT");if(t)t.remove();const im=el.querySelector(".im");if(im)im.insertAdjacentHTML("beforeend",envyTag(it.id))})}
+  cartes().forEach((el,i)=>{const it=S.list[i];if(!it||it.k!=="st")return;const t=el.querySelector(".envyT");if(t)t.remove();const im=el.querySelector(".im");if(im)im.insertAdjacentHTML("beforeend",envyTag(it.id))})}
 $("shB").addEventListener("click",e=>{const b=e.target.closest("[data-vote],[data-rm],[data-cok]");if(!b)return;
   if(b.dataset.vote)toggleEnvy(b.dataset.id,b.dataset.vote);else if(b.dataset.rm)removeStop(b.dataset.rm);else toggleCheck(b.dataset.cok,b.dataset.k)});
 /* sur une carte, voter ne doit pas ouvrir la fiche : on intercepte avant l'écouteur des cartes */
@@ -127,7 +127,7 @@ function retainBody(i){const d=DAY[RET.day],night=d.night&&BY[d.night],o=newStop
   return'<h3>Retenir cette escale</h3><label>Journée<select id="retDay">'+PDAYS.map(k=>'<option value="'+k+'"'+(k===RET.day?" selected":"")+'>'+esc(DAY[k].D)+'</option>').join("")+'</select></label>'+
     (o.type==="nuit"&&night&&night.type==="nuit"?'<label>La nuit prévue à '+esc(night.short)+'<select id="retOld"><option value="bain"'+(RET.old==="bain"?" selected":"")+'>Devient une pause bain</option><option value="rm"'+(RET.old==="rm"?" selected":"")+'>Sort de la journée</option></select></label>':'')+
     '<p class="retm">'+fmt(before)+' MN → <b>'+fmt(after.miles)+' MN</b> ce jour-là</p>'+after.alerts.map(a=>'<p class="alr">⚠ '+esc(a)+'</p>').join("")+
-    '<button class="btn" data-a="retain" data-id="'+i.id+'">✓ Retenir au programme</button>'}
+    '<button class="btn s skm" data-a="retain" data-id="'+i.id+'">✓ Retenir au programme</button>'}
 $("shB").addEventListener("change",e=>{const t=e.target;if(!RET||(t.id!=="retDay"&&t.id!=="retOld"))return;if(t.id==="retDay")RET.day=t.value;else RET.old=t.value;
   const i=DATA.ideas.find(x=>x.id===RET.idea);if(i)$("retB").innerHTML=retainBody(i)});
 function retainIdea(iid){const i=DATA.ideas.find(x=>x.id===iid);if(!i||!ISSK||!RET||RET.idea!==iid||progLock())return;
@@ -161,12 +161,12 @@ let OUTOPEN=false;
 function deletedSpots(){const linked=new Set(allIdeas().map(i=>i.prog).filter(Boolean));
   return Object.keys(PROG).filter(id=>PROG[id]._del&&!PROG[id].prop&&!linked.has(id)).map(id=>({...[...STOPS0,...POIS0].find(o=>o.id===id),...PROG[id],id})).filter(o=>o.type&&o.name)}
 function outList(){if(VIS)return"";const I=DATA.ideasOut,L=STOPS.filter(o=>o.out),D=deletedSpots(),n=I.length+L.length+D.length;if(!n)return"";
-  const li=(txt,sub,attr,btn)=>'<li><div class="tx"'+attr+'><b>'+esc(txt)+'</b><span>'+esc(sub)+'</span></div>'+btn+'</li>',back=(a,id)=>'<button class="btn s sm" data-a="'+a+'" data-id="'+id+'">Remettre</button>';
+  const li=(txt,sub,attr,btn)=>'<li><div class="tx"'+attr+'><b>'+esc(txt)+'</b><span>'+esc(sub)+'</span></div>'+btn+'</li>',back=(a,id,sk)=>'<button class="btn s sm'+(sk?" skm":"")+'" data-a="'+a+'" data-id="'+id+'">Remettre</button>';
   const bloc=(titre,rows)=>rows.length?'<h4>'+titre+'</h4><ul class="lst">'+rows.join("")+'</ul>':'';
   return'<details class="outd" id="outD"'+(OUTOPEN?" open":"")+'><summary>Écartés ('+n+')</summary>'+
     bloc("Idées",I.map(i=>li((ICAT[i.cat]||ICAT.autre)[0]+" "+i.t,i.by?"proposée par "+mName(i.by):"Idée","",ISSK||(ME&&i.by===ME)?back("restoreIdea",i.id):"")))+
-    bloc("Escales écartées",L.map(o=>li(o.name,TY[o.type].l,' data-a="showStop" data-id="'+o.id+'"',ISSK?back("restore",o.id):"")))+
-    bloc("Spots supprimés",D.map(o=>li(o.name,(TY[o.type]||{}).l||"","",ISSK?back("restoreSpot",o.id):"")))+'</details>'}
+    bloc("Escales écartées",L.map(o=>li(o.name,TY[o.type].l,' data-a="showStop" data-id="'+o.id+'"',ISSK?back("restore",o.id,1):"")))+
+    bloc("Spots supprimés",D.map(o=>li(o.name,(TY[o.type]||{}).l||"","",ISSK?back("restoreSpot",o.id,1):"")))+'</details>'}
 $("crewP").addEventListener("toggle",e=>{if(e.target.id==="outD")OUTOPEN=e.target.open},true);
 /* Remettre un spot supprimé : la fiche revient, puis une escale reprend sa place au programme. */
 function restoreSpot(id){if(!ISSK||!PROG[id]||progLock())return;PROG={...PROG,[id]:{...PROG[id],_del:0}};applyProg();ST.set("prog",id,{_del:false},true);
@@ -174,15 +174,15 @@ function restoreSpot(id){if(!ISSK||!PROG[id]||progLock())return;PROG={...PROG,[i
   if(NAV_T.includes(o.type)&&o.type!=="base"&&o.day!=="long")restoreStop(id);else toast("Spot remis");schedRefresh();schedCrew()}
 /* sur la fiche d'une escale : le skipper peut la retirer (les votes, eux, ne font que conseiller) */
 function outRow(o){if(isAct(o)||o.type==="base")return"";if(o.out)return'<div class="outr"><span class="tagout">Écartée du programme</span></div>';
-  return ISSK&&DAYS.some(d=>seqOf(d).includes(o.id))?'<div class="outr"><button class="btn d sm" data-rm="'+esc(o.id)+'">Retirer du programme</button></div>':''}
+  return ISSK&&DAYS.some(d=>seqOf(d).includes(o.id))?'<div class="outr"><button class="btn d sm skm" data-rm="'+esc(o.id)+'">Retirer du programme</button></div>':''}
 /* escale ajoutée par l'équipage : « à vérifier » tant que le skipper n'a pas coché les quatre points */
 function checkBlock(o){if(!o.prop||VIS)return"";const ok=o.cok||[];if(ok.length>=4)return"";
-  return'<div class="chk"><b>⚠ À vérifier avant d\'y aller</b>'+Object.entries(COKL).map(([k,l])=>ISSK?'<button data-cok="'+esc(o.id)+'" data-k="'+k+'" aria-pressed="'+ok.includes(k)+'">'+(ok.includes(k)?"☑":"☐")+' '+esc(l)+'</button>':'<span>'+(ok.includes(k)?"☑":"☐")+' '+esc(l)+'</span>').join("")+'</div>'}
+  return'<div class="chk"><b>⚠ À vérifier avant d\'y aller</b>'+Object.entries(COKL).map(([k,l])=>ISSK?'<button class="skm" data-cok="'+esc(o.id)+'" data-k="'+k+'" aria-pressed="'+ok.includes(k)+'">'+(ok.includes(k)?"☑":"☐")+' '+esc(l)+'</button>':'<span>'+(ok.includes(k)?"☑":"☐")+' '+esc(l)+'</span>').join("")+'</div>'}
 function toggleCheck(id,k){const o=BY[id];if(!o||!ISSK||progLock())return;const ok=o.cok||[];ST.set("prog",id,{cok:ok.includes(k)?ok.filter(x=>x!==k):ok.concat(k)},true)}
 /* ---------- propositions et votes sur la carte ---------- */
 /* affichés pendant la préparation, masqués pendant la croisière ; le choix du bouton est retenu */
 let PROPS=LS.get("ion27:props")?LS.get("ion27:props")==="1":PHASE()!=="trip";
-function propBtn(){const b=$("propB");b.hidden=!TK||VIS;$("pinB").hidden=b.hidden;b.setAttribute("aria-pressed",PROPS);b.textContent="🗳 Propositions"+(PROPS?" ✓":"")}
+function propBtn(){const b=$("propB");b.hidden=!TK||VIS;$("pinB").hidden=b.hidden;b.setAttribute("aria-pressed",PROPS);b.innerHTML='🗳<span class="pl"> Propositions</span>'+(PROPS?" ✓":"")}
 $("propB").onclick=()=>{PROPS=!PROPS;if(window.DBG)DBG.log("propositions "+(PROPS?"affichées":"cachées"));LS.set("ion27:props",PROPS?"1":"0");propBtn();draw()};
 function pillSvg(x,y,t,bg){const w=tw(t,11.5)+14;return'<g pointer-events="none"><rect x="'+(x-w/2)+'" y="'+(y-10)+'" width="'+w+'" height="20" rx="10" style="fill:'+bg+';stroke:#fff;stroke-width:1.5"/><text x="'+x+'" y="'+(y+.5)+'" font-size="11.5" font-weight="800" text-anchor="middle" dominant-baseline="central" stroke-width="0" style="fill:#fff">'+esc(t)+'</text></g>'}
 const voteTxt=(n,m)=>[n?"👍 "+n:"",m?"👎 "+m:""].filter(Boolean).join("  ");
@@ -198,4 +198,3 @@ function propMk(toS,inV,lab,ppn,shown){const out=[];if(!PROPS||VIS||!TK||S.placi
   const ids=crewIds();shown.forEach(o=>{const t=voteTxt(envyWho(DATA.envies,o.id,ids).length,outWho(DATA.envies,o.id,ids).length),p=toS(o.la,o.lo);if(t&&inV(p))out.push(pillSvg(p[0],p[1]+22,t,"#0a3b58"))});
   return out}
 propBtn();
-

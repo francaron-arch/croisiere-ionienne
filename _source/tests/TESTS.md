@@ -90,6 +90,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U102 | Mer absente reconnue, redemandée après 2 minutes (#170) | unit |
 | U103 | Abri : la nuit dormie vient du programme (#175) | unit |
 | U104 | Lien touché appli ouverte ; visiteur qui revient par l'icône (#149) | unit |
+| U120 | Notes d'équipage : une par personne et par escale, identifiant vérifié, texte borné (#144) | unit |
+| U121 | À faire : vol noté pour moi ou pour tous, votes ouverts, sac (#143) | unit |
+| U122 | Nouveautés : ajouts des autres jamais vus, même avec une vieille date (#143) | unit |
+| U123 | Texte sur une couleur : contraste de 4,5 sur chaque jour et type (#142) | unit |
 | U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
 | U54 | Lien collé : clé avec tiret gardée entière, code skipper à part | unit |
 | U55 | Classement du quiz : points additionnés, égalités, hors équipage ignorés (remplace le compteur de badges) | unit |
@@ -240,6 +244,16 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E79 | Prénom déjà pris : « C'est toi ? » (#149) | auto |
 | E80 | Mer absente dite, redemandée au retour du réseau et quand on rouvre Infos (#170) | auto |
 | E81 | Abri : la nuit jugée est celle du programme, nommée même sans exposition connue (#175) | auto |
+| E100 | Fiche : « Voir dans Google Maps », la position seule ; sans réseau, on le dit (#102) | auto |
+| E101 | Un seul « Proposer » dans Idées ; météo, le tableau avant les liens (#144) | auto |
+| E102 | Notes d'équipage : écrire, corriger, retirer, hors ligne, absentes pour le visiteur (#144) | auto |
+| E103 | Programme en liste : choix gardé, titres de jour, place gardée, carte cadrée, grand écran inchangé (#109) | auto |
+| E104 | Liste : placer une idée passe par la carte puis revient ; en croisière, jour en cours (#109) | auto |
+| E105 | Accueil : à faire, un toucher y mène, vols comptés pour le skipper, « Urgences » visible (#143) | auto |
+| E106 | Accueil : nouveautés gardées jusqu'à « OK, vu » (#143) | auto |
+| E107 | Contrastes, tailles de 44 points, boutons de la carte à 360 × 640, clair et sombre (#142) | auto |
+| E108 | Repère « skipper » sur ce que lui seul peut faire, nulle part ailleurs (#80) | auto |
+| E109 | Un seul nom d'espace, « Nydri », Résas en liste d'abord, adresse longue coupée, message annoncé (#150) | auto |
 | E68 | Réseau qui ne répond plus : l'appli gardée s'ouvre en quelques secondes (#137) | auto |
 
 ## Mode skipper
@@ -361,5 +375,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | outillage (v2.1.0) | Suites de l'audit de la chaîne : F3 et F4 échouaient par moments parce que le test touchait un bouton déjà remplacé (5 échecs sur 9 en local, puis 0 sur 46 une fois corrigé) ; accord exigé pour publier, bugs trouvés, attente de la recette (`agentique-test.py`, 3 cas ajoutés). |
 | 25/12/2026 | v2.1.1 | Sprint 1, lot A : U93, U94, E61 à E64 (E63 échoue sans la correction) ; passage de la 2.1.0 installée à un fb.js neuf, essayé à la main dans un navigateur ; toute la suite. |
 | 25/12/2026 | v2.2.0 | Sprint 1, lot B : U95 à U99, E65 à E69 (E68 : 8 s avant, 1 s après) ; toute la suite. |
+| 25/12/2026 | v2.3.0 | Sprint écrans : U120 à U123, E100 à E109, B5 étendu aux notes ; toute la suite. |
 | 25/12/2026 | v2.2.1 | Sprint 2 : U100 à U104, E70 à E81, F6, F7 ; toute la suite. |
 | 25/12/2026 | outillage (v2.2.0) | Tickets qui avancent seuls (#180) : tickets cités, étapes après un envoi, une recette, une mise en production ou un retour arrière, recette sans numéro refusée, déclencheur du suivi (`agentique-test.py`, 41 cas au total) ; le choix du ticket suivant est essayé dans le dépôt privé (28 cas). |

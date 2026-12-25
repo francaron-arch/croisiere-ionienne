@@ -55,7 +55,7 @@ function slide(){const sl=document.querySelectorAll(".sl"),dt=document.querySele
 function startSlides(){clearInterval(sT);sT=setInterval(slide,reduced()?8000:5200)}
 let entered=false;
 function enter(){$("splash").classList.add("off");clearInterval(sT);try{localStorage.setItem("ionien27","1")}catch(_){}
-  if(!entered){entered=true;requestAnimationFrame(()=>{setV(home());goV(curView());if(!desk()&&!reduced()&&S.act===0)setTimeout(()=>{cardsEl.scrollTo({left:cardsEl.scrollLeft+90,behavior:"smooth"});setTimeout(()=>cardsEl.scrollTo({left:cardOffset(0),behavior:"smooth"}),550)},900)})}else requestAnimationFrame(()=>goV(curView()));snap()}
+  if(!entered){entered=true;requestAnimationFrame(()=>{setV(home());goV(curView());if(!vertical()&&!reduced()&&S.act===0)setTimeout(()=>{cardsEl.scrollTo({left:cardsEl.scrollLeft+90,behavior:"smooth"});setTimeout(()=>cardsEl.scrollTo({left:cardOffset(0),behavior:"smooth"}),550)},900)})}else requestAnimationFrame(()=>goV(curView()));snap()}
 $("goB").onclick=enter;$("goCrew").onclick=()=>{enter();openCrew();FROMHOME="crew"};$("goInfo").onclick=()=>{enter();openInfo(infoHome());FROMHOME="info"};$("goUrg").onclick=()=>{enter();openInfo("urg");FROMHOME="info"};
 $("homeB").onclick=()=>goHome();
 

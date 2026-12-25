@@ -8,9 +8,14 @@ const windy=(la,lo)=>"https://www.windy.com/"+la.toFixed(3)+"/"+lo.toFixed(3)+"?
 /*@inclure donnees/meteoconsult.js*/
 function mcons(la,lo){const m=MCONS.slice().sort((a,b)=>hav([la,lo],[a[1],a[2]])-hav([la,lo],[b[1],b[2]]))[0];return hav([la,lo],[m[1],m[2]])<=5.5?m:null}
 function navilyUrl(o){if(o.navily&&/^https:\/\//.test(o.navily))return o.navily;const p=NAVILY[o.id];return p?"https://www.navily.com/fr/"+p:null}
-function navBtns(o){if(isAct(o))return"";const u=navilyUrl(o);
+/* Voir le lieu dans Google Maps : la position seule part dans le lien, jamais le nom ni celle du téléphone.
+   Hors ligne, le lien ne mènerait nulle part : on le dit à la place (#102). */
+function mapsBtn(o){return navigator.onLine===false?'<span class="gml" data-gm="'+o.la+','+o.lo+'">Google Maps : il faut du réseau</span>':
+  '<a class="btn s sm gml" data-gm="'+o.la+','+o.lo+'" href="https://www.google.com/maps/search/?api=1&query='+o.la+','+o.lo+'" target="_blank" rel="noopener">📍 Voir dans Google Maps ↗</a>'}
+["online","offline"].forEach(t=>addEventListener(t,()=>document.querySelectorAll(".gml").forEach(e=>{const[la,lo]=e.dataset.gm.split(",");e.outerHTML=mapsBtn({la,lo})})));
+function navBtns(o){if(isAct(o))return'<div class="extl">'+mapsBtn(o)+'</div>';const u=navilyUrl(o);
   return'<div class="extl">'+(u?'<a class="btn s sm" href="'+esc(u)+'" target="_blank" rel="noopener">⚓ Fiche Navily ↗</a>':'<a class="btn s sm" href="'+NAVILY_REG+'" target="_blank" rel="noopener">⚓ Chercher dans Navily ↗</a>')+
-  (mcons(o.la,o.lo)?'<a class="btn s sm" href="'+mcons(o.la,o.lo)[3]+'" target="_blank" rel="noopener">🌊 Météo Consult · '+esc(mcons(o.la,o.lo)[0])+' ↗</a>':'')+'<a class="btn s sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">🌬️ Windy ↗</a><button class="btn s sm" data-meteo="'+esc(o.id)+'">⛅ Météo</button></div>'}
+  (mcons(o.la,o.lo)?'<a class="btn s sm" href="'+mcons(o.la,o.lo)[3]+'" target="_blank" rel="noopener">🌊 Météo Consult · '+esc(mcons(o.la,o.lo)[0])+' ↗</a>':'')+'<a class="btn s sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">🌬️ Windy ↗</a><button class="btn s sm" data-meteo="'+esc(o.id)+'">⛅ Météo</button>'+mapsBtn(o)+'</div>'}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-meteo]");if(!b)return;e.preventDefault();MET.at=b.dataset.meteo;closeSheet();openInfo("meteo")});
 
 /* ---------- météo skipper (Open-Meteo) ---------- */
@@ -55,8 +60,8 @@ function renderMeteo(){const P=$("meteoP");if(!P)return;
   if(phase==="prep"||phase==="soon")h+='<div class="note">On est loin du départ : ce sont les prévisions <b>d\'aujourd\'hui</b>, pour prendre la main. Le vrai suivi commence une semaine avant. En août, comptez sur le Maistro : nord-ouest 10 à 20 nœuds l\'après-midi, calme le matin, mer à 25–26 °C. On navigue le matin, on se baigne à midi, on mouille avant 15 h.</div>';
   else h+='<p class="hint2">Le Maistro (nord-ouest, 10 à 20 nœuds) se lève vers 12–14 h et tombe au coucher du soleil. On navigue le matin, on se baigne à midi, on mouille avant 15 h.</p>';
   h+='<label class="metsel">Où<select id="metSel">'+spots.map(s=>'<option value="'+s[0]+'"'+(s[0]===MET.at?" selected":"")+'>'+esc(s[1])+'</option>').join("")+'</select></label>';
-  const mc=mcons(o.la,o.lo);h+='<div class="extl">'+(mc?'<a class="btn sm" href="'+mc[3]+'" target="_blank" rel="noopener">🌊 Météo Consult · '+esc(mc[0])+' ↗</a>':'<a class="btn sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">🌬️ Windy ici ↗</a>')+'<a class="btn s sm" href="'+MC_LARGE+'" target="_blank" rel="noopener">Météo Consult large ↗</a><a class="btn s sm" href="'+MC_MAP+'" target="_blank" rel="noopener">Carte Météo Consult ↗</a><a class="btn s sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">Windy ↗</a><a class="btn s sm" href="https://poseidon.hcmr.gr/" target="_blank" rel="noopener">Poseidon (HCMR) ↗</a><a class="btn s sm" href="https://www.meteo.gr/" target="_blank" rel="noopener">meteo.gr ↗</a></div>';
   h+='<div id="metB"><p class="hint2">Chargement…</p></div>';
+  const mc=mcons(o.la,o.lo);h+='<h3>Pour recouper</h3><div class="extl">'+(mc?'<a class="btn sm" href="'+mc[3]+'" target="_blank" rel="noopener">🌊 Météo Consult · '+esc(mc[0])+' ↗</a>':'<a class="btn sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">🌬️ Windy ici ↗</a>')+'<a class="btn s sm" href="'+MC_LARGE+'" target="_blank" rel="noopener">Météo Consult large ↗</a><a class="btn s sm" href="'+MC_MAP+'" target="_blank" rel="noopener">Carte Météo Consult ↗</a><a class="btn s sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">Windy ↗</a><a class="btn s sm" href="https://poseidon.hcmr.gr/" target="_blank" rel="noopener">Poseidon (HCMR) ↗</a><a class="btn s sm" href="https://www.meteo.gr/" target="_blank" rel="noopener">meteo.gr ↗</a></div>';
   h+='<h3>Lire le tableau</h3><ul class="bl"><li><b>Vent</b> en nœuds, avec la direction d\'où il vient. La couleur suit l\'échelle de Beaufort : vert jusqu\'à force 4, orange à partir de 6.</li><li><b>Rafales</b> : au-delà de 25 nœuds, on prend un ris et on choisit un mouillage abrité.</li><li><b>Mer</b> : hauteur des vagues en mètres. Au-dessus de 1 m, les côtes exposées au nord-ouest (Porto Katsiki, Egremni) sont à éviter l\'après-midi.</li></ul>';
   P.innerHTML=h;
   const c=metStored(o);if(c)drawMet(c,true);
@@ -154,36 +159,38 @@ function showNews(){if(window.DBG)DBG.log("annonces",DATA.news.length,"invitatio
   el.innerHTML=hb+'<div class="newsc">'+U.map((n,i)=>'<div class="newsb"><b>📣 Le skipper'+(U.length>1?'<span class="newsn">'+(i+1)+'/'+U.length+'</span>':'')+'</b><p>'+esc(n.t)+'</p><button data-newsok="'+n.at+'">OK, vu</button>'+(U.length>1&&i<U.length-1?'<span class="newsh">glisse pour la suivante →</span>':'')+'</div>').join("")+'</div>'}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-newsok]");if(!b)return;const S=newsSeen(),keep=new Set(DATA.news.map(n=>n.at));const L=S.L.filter(a=>keep.has(a));L.push(+b.dataset.newsok);LS.set("ion27:news2:"+TK,JSON.stringify(L));showNews()});
 function newsBlock(){const L=newsList().slice(0,5);let h='';
-  if(ISSK)h+='<h3>Annonce à l\'équipage</h3><p class="hint2">Ton message s\'affiche sur l\'accueil de chacun, jusqu\'à ce qu\'il le marque comme vu.</p><form class="frm" data-f="news"><textarea name="t" rows="3" maxlength="400" required placeholder="Ex. Pensez à prendre l\'assurance annulation avant le 15 mars"></textarea><div class="acts"><button class="btn">📣 Publier l\'annonce</button></div></form>';
-  if(L.length)h+=(ISSK?'':'<h3>Annonces du skipper</h3>')+'<ul class="lst">'+L.map(n=>'<li><div class="tx"><b>'+esc(n.t)+'</b><span>'+new Date(n.at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+'</span></div>'+(ISSK?'<button class="btn d sm" data-a2="delN" data-id="'+n.id+'">Retirer</button>':'')+'</li>').join("")+'</ul>';
+  if(ISSK)h+='<h3>Annonce à l\'équipage</h3><p class="hint2">Ton message s\'affiche sur l\'accueil de chacun, jusqu\'à ce qu\'il le marque comme vu.</p><form class="frm" data-f="news"><textarea name="t" rows="3" maxlength="400" required placeholder="Ex. Pensez à prendre l\'assurance annulation avant le 15 mars"></textarea><div class="acts"><button class="btn s skm">📣 Publier l\'annonce</button></div></form>';
+  if(L.length)h+=(ISSK?'':'<h3>Annonces du skipper</h3>')+'<ul class="lst">'+L.map(n=>'<li><div class="tx"><b>'+esc(n.t)+'</b><span>'+new Date(n.at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+'</span></div>'+(ISSK?'<button class="btn d sm skm" data-a2="delN" data-id="'+n.id+'">Retirer</button>':'')+'</li>').join("")+'</ul>';
   return h}
 function visBlock(){if(!ISSK)return"";const c=pubConf(),on=c&&c.vk&&!c.off;
-  return'<h3>Lien visiteur (lecture seule)</h3><p class="hint2">Pour montrer l\'appli à d\'autres : ils voient la carte, le programme, les fiches, la météo et les idées (sans les prénoms), mais ni l\'équipage, ni les votes, ni les résas, et ils ne peuvent rien modifier. La vitrine se met à jour toute seule quand tu modifies le programme.</p><div class="pa"><button class="btn" data-a2="vis">'+(on?"Partager le lien visiteur":"Créer le lien visiteur")+'</button>'+(on?'<button class="btn d sm" data-a2="visOff">Couper le lien</button>':'')+'</div>'}
+  return'<h3>Lien visiteur (lecture seule)</h3><p class="hint2">Pour montrer l\'appli à d\'autres : ils voient la carte, le programme, les fiches, la météo et les idées (sans les prénoms), mais ni l\'équipage, ni les votes, ni les résas, et ils ne peuvent rien modifier. La vitrine se met à jour toute seule quand tu modifies le programme.</p><div class="pa"><button class="btn s skm" data-a2="vis">'+(on?"Partager le lien visiteur":"Créer le lien visiteur")+'</button>'+(on?'<button class="btn d sm skm" data-a2="visOff">Couper le lien</button>':'')+'</div>'}
 
 /* ---------- résas & infos pratiques ---------- */
 const DCAT={vol:["✈️","Vol"],taxi:["🚕","Taxi, transfert"],loc:["🚗","Location"],hotel:["🏨","Hébergement"],bateau:["⛵","Bateau"],autre:["📄","Autre"]};
 let DOCE=null;
 function tDocs(){const ms=members(),L=DATA.docs.slice().sort((a,b)=>String(a.when||"~").localeCompare(String(b.when||"~"))||(a.at||0)-(b.at||0));
   let h='<h2>Résas & infos pratiques</h2><p class="hint2">Vols, taxis, location, hébergement : les infos utiles au même endroit, visibles par tout l\'équipage et gardées hors ligne.</p><div class="note">Pas de numéro de passeport, de carte bancaire ni de mot de passe ici : tout l\'équipage voit cette liste.</div>';
-  const e=DOCE||{};
-  h+='<h3>'+(e.id?"Modifier":"Ajouter une info")+'</h3><form class="frm" data-f="doc"><div class="r2"><label>Type<select name="cat">'+Object.keys(DCAT).map(k=>'<option value="'+k+'"'+((e.cat||"vol")===k?" selected":"")+'>'+DCAT[k][0]+' '+DCAT[k][1]+'</option>').join("")+'</select></label><label>Pour qui<select name="who"><option value="">Tout le monde</option>'+ms.map(m=>'<option value="'+esc(m.id)+'"'+(e.who===m.id?" selected":"")+'>'+esc(m.name)+'</option>').join("")+'</select></label></div>'+
+  /* la liste d'abord (#150) ; le formulaire passe devant quand on modifie une ligne ou qu'on vient noter son vol */
+  const e=DOCE||{};let form='<h3>'+(e.id?"Modifier":"Ajouter une info")+'</h3><form class="frm" data-f="doc"><div class="r2"><label>Type<select name="cat">'+Object.keys(DCAT).map(k=>'<option value="'+k+'"'+((e.cat||"autre")===k?" selected":"")+'>'+DCAT[k][0]+' '+DCAT[k][1]+'</option>').join("")+'</select></label><label>Pour qui<select name="who"><option value="">Tout le monde</option>'+ms.map(m=>'<option value="'+esc(m.id)+'"'+(e.who===m.id?" selected":"")+'>'+esc(m.name)+'</option>').join("")+'</select></label></div>'+
     '<label>Quoi<input name="t" maxlength="80" required value="'+esc(e.t||"")+'" placeholder="Ex. Vol Transavia TO 4220 Orly → Préveza"></label>'+
     '<div class="r2"><label>Quand<input name="when" type="datetime-local" value="'+esc(e.when||"")+'"></label><label>N° de réservation<input name="ref" maxlength="40" value="'+esc(e.ref||"")+'"></label></div>'+
     '<div class="r2"><label>Téléphone<input name="tel" inputmode="tel" maxlength="30" value="'+esc(e.tel||"")+'" placeholder="+30 …"></label><label>Lien<input name="url" inputmode="url" value="'+esc(e.url||"")+'" placeholder="https://…"></label></div>'+
     '<label>Note<textarea name="note" rows="2" maxlength="400" placeholder="Terminal, point de rendez-vous, bagages…">'+esc(e.note||"")+'</textarea></label>'+
-    '<div class="acts">'+(e.id?'<button type="button" class="btn s" data-a2="docX">Annuler</button>':'')+'<button class="btn">'+(e.id?"Enregistrer":"Ajouter")+'</button></div></form>';
-  if(L.length){h+='<h3>Ce qui est noté</h3><ul class="lst docs">'+L.map(d=>{const c=DCAT[d.cat]||DCAT.autre,can=ISSK||d.by===ME,w=d.when?new Date(d.when):null;
+    '<div class="acts">'+(DOCE?'<button type="button" class="btn s" data-a2="docX">Annuler</button>':'')+'<button class="btn">'+(e.id?"Enregistrer":"Ajouter")+'</button></div></form>';
+  let liste="";
+  if(L.length){liste='<h3>Ce qui est noté</h3><ul class="lst docs">'+L.map(d=>{const c=DCAT[d.cat]||DCAT.autre,can=ISSK||d.by===ME,w=d.when?new Date(d.when):null;
     return'<li><span class="ib2">'+c[0]+'</span><div class="tx"><b>'+esc(d.t)+'</b><span>'+esc([w&&!isNaN(w)?w.toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"",d.who?"pour "+mName(d.who):"tout le monde",d.ref?"réf. "+d.ref:""].filter(Boolean).join(" · "))+'</span>'+(d.note?'<span>'+esc(d.note)+'</span>':'')+
     '<span class="dl">'+(d.tel?'<a href="tel:'+esc(d.tel.replace(/[^\d+]/g,""))+'">📞 '+esc(d.tel)+'</a>':'')+(d.url&&/^https:\/\//.test(d.url)?'<a href="'+esc(d.url)+'" target="_blank" rel="noopener">Lien ↗</a>':'')+(d.by?'<em>ajouté par '+esc(mName(d.by))+'</em>':'')+'</span></div>'+
     (can?'<div class="pa"><button class="btn s sm" data-a2="docE" data-id="'+d.id+'">Modifier</button><button class="btn d sm" data-a2="docD" data-id="'+d.id+'">Suppr.</button></div>':'')+'</li>'}).join("")+'</ul>'}
-  else h+='<div class="empty">Rien pour l\'instant. Commence par ton vol !</div>';
-  return h}
+  else liste='<div class="empty">Rien pour l\'instant. Commence par ton vol !</div>';
+  return h+(DOCE?form+liste:'<button class="btn" data-a2="docN">＋ Ajouter une info</button>'+liste+form)}
 
 /* actions supplémentaires de l'espace équipage */
 $("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a2]");if(!t)return;e.stopImmediatePropagation();const a=t.dataset.a2,id=t.dataset.id;
   if(a==="vis")makeVisLink();else if(a==="visOff")stopVisLink();
   else if(a==="delN"){if(confirm("Retirer cette annonce ?"))ST.del("news",id)}
   else if(a==="docE"){DOCE={...DATA.docs.find(d=>d.id===id)};renderCrew();$("crewP").scrollTop=0}
+  else if(a==="docN"){const f=$("crB").querySelector('form[data-f="doc"]');f.previousElementSibling.scrollIntoView({behavior:reduced()?"auto":"smooth"});f.elements.t.focus({preventScroll:true})}
   else if(a==="docX"){DOCE=null;renderCrew()}
   else if(a==="docD"){if(confirm("Supprimer cette info ?"))ST.del("docs",id)}
   else if(a==="explore")openExplore(t.dataset.near||"")},true);

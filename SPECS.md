@@ -84,8 +84,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 | Période | Bouton principal | Bouton équipage |
 |---|---|---|
-| Préparation | Découvrir le programme | Préparer ensemble (mis en avant) |
-| 10 jours avant | Découvrir le programme | Préparer ensemble (mis en avant) |
+| Préparation | Découvrir le programme | Espace équipage (mis en avant) |
+| 10 jours avant | Découvrir le programme | Espace équipage (mis en avant) |
 | Pendant la croisière | Embarquer | Espace équipage |
 | Après | Revivre la croisière | Espace équipage |
 
@@ -95,7 +95,12 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ✅ v1.24 : l'accueil propose aussi « Infos et sécurité » (ex « Vol, bateau, budget ») et « 🆘 Urgences », qui ouvre directement les numéros.
 - ✅ v1.27 : sur un petit téléphone avec une annonce non lue, les chiffres s'effacent et les boutons se tassent : « Urgences » reste visible sans défiler.
 
-✅ v1.23 : « Préparer ensemble » et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Depuis la v2.1.1 (✅), le « retour » du téléphone fait de même.
+🧪 v2.3.0 (#143), avant le départ, pour un équipier qui a choisi son prénom :
+- Trois lignes « à faire » au plus : noter son vol, voter, finir son sac. Un toucher mène au bon endroit. Un vol est noté s'il est pour lui ou pour tout le monde. Le skipper lit aussi combien de vols sont notés, sur le nombre d'équipiers inscrits.
+- « Depuis ta dernière visite » : idées, résas, votes et notes ajoutés par les autres, pas encore vus sur ce téléphone. La liste reste jusqu'à « OK, vu ». La première fois, tout est considéré comme vu. Pendant et après la croisière, seule cette ligne reste possible.
+- Rien ne s'affiche avant que les données soient arrivées, ni pour un visiteur.
+
+✅ v1.23 : « Espace équipage » (nom unique depuis la 🧪 v2.3.0, #150 ; avant « Préparer ensemble ») et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Depuis la v2.1.1 (✅), le « retour » du téléphone fait de même.
 
 ## Programme et carte
 
@@ -112,6 +117,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - La légende filtre la carte par type (mouillages de nuit, ports, bains, base, randos et visites, restos, idées). « Filtre : … ✕ » le retire.
 - Mouillages et ports sont toujours distingués.
 - Pendant la croisière, l'appli s'ouvre sur le jour en cours.
+- 🧪 v2.3.0 (#109) : sur un téléphone, le bouton « Liste » en haut montre les mêmes cartes de haut en bas, avec un titre par jour en vue semaine ; « Carte » revient à la carte, cadrée sur la fiche lue. La première ouverture se fait sur la carte, puis le dernier choix est gardé sur le téléphone. La place est gardée quand on ferme une fiche, revient de l'accueil, ou qu'un autre modifie le programme. Placer un point ou chercher autour d'un point montre la carte, puis la liste revient. Grand écran inchangé.
+- 🧪 v2.3.0 (#142) : texte foncé sur les fonds clairs (contraste 4,5 au moins) ; jours, rubriques et ✕ à 44 points ; sur un téléphone étroit, la barre des jours défile et les boutons de la carte ne couvrent plus les escales.
 - 🧪 v2.2.1 : un avertissement court (Atokos, approche à moins de 300 m) s'affiche sur la carte de l'escale et sur celle du jour. Il part quand le skipper vide « À vérifier » dans la fiche.
 
 ## Fiches
@@ -130,6 +137,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Règles**
 - Liens Navily et météo sur chaque fiche d'escale (pas sur les activités).
+- 🧪 v2.3.0 (#102) : « Voir dans Google Maps » sur chaque fiche, activités comprises. Seule la position du lieu part dans le lien. Sans réseau : « Google Maps : il faut du réseau ».
+- 🧪 v2.3.0 (#144) : notes d'équipage. Chacun a une note par escale ou activité (400 signes), lue par tout l'équipage avec son prénom. Corriger ou retirer la sienne ; l'enregistrer vide la retire. Seul l'écran réserve la sienne à chacun : dans la base, l'équipage peut écrire toutes les notes, comme pour les idées. Sans réseau, elle est gardée et part au retour. Le visiteur ne les voit pas.
 - Windy est toujours proposé ; Météo Consult en plus si un de ses points est à moins de 5,5 milles.
 - Uniquement des photos réelles, jamais fabriquées par IA.
 
@@ -149,6 +158,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.2.0 : la prévision affiche le jour et l'heure de sa réception ; après 24 h, elle est signalée périmée (avec sa date). Sans réseau, la copie gardée reste affichée. Pendant la croisière, avec du réseau, la météo des nuits à venir est gardée d'avance.
 - ✅ v2.2.0 : sur une fiche de nuit, une alerte de vent reste affichée même ancienne, avec son âge ; « pas de vent prévu du côté exposé » demande une prévision de moins de 24 h couvrant toute la nuit, de 18 h à 8 h, ou ce qu'il en reste.
 - 🧪 v2.2.1 : quand les données de mer manquent, l'écran le dit. Elles sont redemandées au retour du réseau, ou 2 minutes plus tard, au lieu de 30.
+- 🧪 v2.3.0 : le tableau passe avant les liens vers les autres sites (#144).
 - ✅ v1.27 : sans réseau et sans prévisions gardées, le message est en français, sans détail technique.
 
 ## Retour et formulaires (v2.1.1, ✅)
@@ -182,6 +192,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **Qui** : toute l'équipe.
 
 **Règles**
+- 🧪 v2.3.0 (#144) : un seul bouton « Proposer », qui déplie le choix : chercher un lieu, écrire une idée, placer sur la carte, une escale. Les boutons des fiches et de la carte restent.
 - Une idée a un nom, un genre, et un lieu (une escale ou un point sur la carte). Note, lien et photo sont facultatifs.
 - La recherche trouve un lieu dans toute la zone de la croisière (OpenStreetMap, Wikipédia).
 - La photo vient de Wikimedia Commons autour du lieu, ou de la galerie du téléphone (elle est réduite).
@@ -219,6 +230,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ✅
 
 - Vols, taxi, location, hébergement, bateau, autre.
+- 🧪 v2.3.0 (#150) : la liste d'abord, le formulaire ensuite (« Ajouter une info » y mène ; il passe devant quand on modifie une ligne). Une adresse longue se coupe.
 - Par ligne : quoi, quand, pour qui, n° de réservation, téléphone, lien, note.
 - Modifier ou supprimer : l'auteur ou le skipper.
 - Jamais de passeport, de carte bancaire ni de mot de passe : tout l'équipage voit la liste.
@@ -258,6 +270,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Modifier une journée : titre, horaires, ordre des étapes. Un trajet nouveau est calculé en contournant les terres, à titre indicatif.
 - Revenir au programme d'origine pour une journée.
 - Publier les annonces, gérer le lien visiteur, retirer quelqu'un de l'équipage.
+- 🧪 v2.3.0 (#80) : tout ce que lui seul peut faire porte un liseré doré et ⚓, expliqué une fois dans Équipage. Ce que l'auteur d'une idée ou d'une résa peut faire aussi ne le porte pas.
 
 **Comment on le devient**
 - ✅ Par un lien skipper, à garder pour soi.
@@ -274,6 +287,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Ni équipage, ni votes, ni résas, ni prix, ni 👍. 🧪 v2.2.1 : la photo prise par un équipier est montrée sans son prénom.
 - Le visiteur donne son prénom (facultatif), gardé sur son téléphone seulement. Il n'est pas inscrit dans l'équipage.
 - La vitrine se met à jour quand le skipper modifie le programme.
+- 🧪 #157 : seul le skipper peut créer, changer ou couper le lien visiteur, dans l'appli et dans la base (règle à publier par François).
 - Le skipper peut couper le lien quand il a du réseau. 🧪 v2.2.1 : « coupé » ne s'affiche que si la base l'a confirmé ; sans réseau, l'appli dit que le lien n'est pas coupé ; sans confirmation, qu'il marche peut-être encore ; et on peut réessayer. Le téléphone d'un autre skipper, resté hors ligne, ne peut pas le rouvrir s'il a lui aussi la 2.2.1. À sa prochaine ouverture avec du réseau, un téléphone qui avait déjà ouvert le lien ne voit plus les modifications du skipper, seulement le programme d'origine.
 - 🧪 v2.2.1 : un visiteur qui rouvre l'appli par l'icône reste visiteur. Un téléphone de l'équipage qui a ouvert un lien visiteur revient à son équipage. Sur iPhone, l'appli installée ne connaît pas le lien ouvert dans Safari.
 
@@ -341,7 +355,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 🧪 v2.2.1 : la nuit jugée est celle que le programme prévoit à cet endroit, modifications du skipper comprises, et elle est écrite (« Nuit du mercredi 25 août »), même quand l'exposition au vent du mouillage n'est pas connue. Un spot où l'on ne dort pas le dit, sans prévision.
 
 ### Carnet de bord (ticket #24)
-- ✅ v1.24 : le carnet est dans Infos, sous « À bord » (rubrique « Carnet »), et non plus dans « Préparer ensemble ». Mêmes droits. Le skipper y voit le nombre de propositions à relire. Il demande l'invitation ; les visiteurs n'ont pas la rubrique.
+- ✅ v1.24 : le carnet est dans Infos, sous « À bord » (rubrique « Carnet »), et non plus dans « Espace équipage ». Mêmes droits. Le skipper y voit le nombre de propositions à relire. Il demande l'invitation ; les visiteurs n'ont pas la rubrique.
 - Chaque équipier propose une photo ou un mot pour un jour. Seul le skipper publie (les règles Firebase le font respecter).
 - ✅ v1.21 : le carnet publié est le même pour l'équipage et le skipper, jour après jour ; seuls les boutons de gestion sont réservés au skipper. Les visiteurs n'y ont pas accès.
 - ✅ Le formulaire se déplie avec « Écrire » (skipper) ou « Proposer » (équipier). Après l'envoi, l'écran va sur l'ajout.
@@ -375,7 +389,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Exemples à lire : appel au port, MAYDAY, PAN PAN, SÉCURITÉ, en anglais avec la traduction. Les situations sont inventées.
 - La fiche du bateau (nom, indicatif, MMSI, personnes à bord, place du matériel) remplit les exemples. Ce qui manque s'affiche « à relever ».
 - Les visiteurs ne voient pas la fiche du bateau.
-- « Brevet du mousse » : trois épreuves, badges d'abord gardés sur le seul téléphone. ✅ v1.23 : il est dans « Préparer ensemble », Groupe, Équipage. ✅ v1.24 : il a son propre onglet « Jeu » dans « Préparer ensemble ». Les visiteurs n'y ont donc plus accès.
+- « Brevet du mousse » : trois épreuves, badges d'abord gardés sur le seul téléphone. ✅ v1.23 : il est dans « Espace équipage », Groupe, Équipage. ✅ v1.24 : il a son propre onglet « Jeu » dans « Espace équipage ». Les visiteurs n'y ont donc plus accès.
 - ✅ v1.25 : six rubriques en plus des trois épreuves (mots du bord, manœuvres, nœuds, rôles à la manœuvre, vent et allures, systèmes du bord). Chacune se lit, puis ses questions donnent un badge : neuf badges en tout.
 - ✅ v1.25 : les badges sont vus par tout l'équipage, à côté du prénom (Groupe, Équipage), dans l'ordre alphabétique. Les visiteurs ne les voient pas. Ils suivent la personne : un téléphone prêté ne donne pas ses badges à un autre prénom. Comme pour les votes, rien n'empêche un équipier de modifier la fiche d'un autre.
 - ✅ v1.28 : le compteur « L'équipage a X badges sur Y » (v1.27) est remplacé par le grand quiz, ci-dessous. Treize badges en tout, dix-neuf depuis la v1.29.

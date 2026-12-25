@@ -27,8 +27,11 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v2.2)
+## Fonctions (v2.3)
 
+- **Liste ou carte** (v2.3, `app/programme.js`) : `syncVue()` montre ou cache la liste selon `S.vue` (`ion27:vue`), `S.placing` et `XP.pin` ; l'appeler dès que l'un d'eux change. Les cartes s'obtiennent par `cartes()`, jamais par `cardsEl.children` (des titres de jour s'intercalent). `vueAncre` / `vueRemet` gardent la place de lecture.
+- **Notes d'équipage, à faire, nouveautés** (v2.3, `ext/notes.js`) : dossier `notes`, identifiant `<équipier>_<escale>` vérifié par `cleanNotes` ; seul le bloc est redessiné (`notesRefresh`). Accueil : `aFaire`, `nouveautes` (core.js), vus gardés dans `ion27:vu:<clé>`.
+- **Couleurs** (v2.3) : texte posé sur une couleur de jour par `var(--t)` (`cvar`, `texteSur`), sur corail, turquoise, doré ou ocre par `var(--fonce)`, jamais du blanc. Commande réservée au skipper : classe `skm`.
 - **Réseau faible** (v2.2, `ext/socle.js`) : dernier programme confirmé gardé (`ion27:snap:<voyage>`) et affiché au démarrage ; `progReady()` / `progLock()` interdisent modifier et publier avant la synchro. Toute nouvelle action qui écrit le programme passe par `progLock()`.
 - **Météo datée** (`ext/meteo-visiteur.js`, `ext/carnet.js`) : prévision gardée par escale (`ion27:met:<id>`), 24 h au plus pour rassurer (`metAge`, `nightRisk.complete`).
 - **Position radio** (`ext/securite.js`) : en mémoire seulement, jamais enregistrée ni envoyée.
@@ -46,7 +49,7 @@ paths:
 - **Ma position** (📍 sur la carte) : GPS lu à la demande seulement, jamais enregistré ni envoyé ; distance à vol d'oiseau (`gpsInfo`).
 - **👍 sur le programme** : sur chaque fiche ; un document `envies/<équipier>` par personne ; absent pour les visiteurs.
 - **Urgences** (Infos) : numéros publics dans `URG` (`donnees/urgences.js` ; contenus nouveaux en données pures : une constante par sujet, identifiants stables, sans HTML ni tableaux imbriqués), « à vérifier » si une seule source non officielle ; les contacts privés viennent des résas. Jamais de numéro personnel dans le code.
-- **Sécurité** (Infos) : contenu dans `_source/securite.js` (données pures) : fiches réflexes, règles, VHF et exemples, jeu « Brevet du mousse » (onglet « Jeu » de Préparer ensemble ; intégré au grand quiz en 1.28 ; badges écrits sur la fiche d'équipage `crew.badges`, copie locale `ion27:brevet` et son propriétaire `ion27:brevetof`). Fiche du bateau `boat/fiche` saisie par le skipper, filtrée par `cleanBoat`, jamais publiée aux visiteurs.
+- **Sécurité** (Infos) : contenu dans `_source/securite.js` (données pures) : fiches réflexes, règles, VHF et exemples, jeu « Brevet du mousse » (onglet « Jeu » de Espace équipage ; intégré au grand quiz en 1.28 ; badges écrits sur la fiche d'équipage `crew.badges`, copie locale `ion27:brevet` et son propriétaire `ion27:brevetof`). Fiche du bateau `boat/fiche` saisie par le skipper, filtrée par `cleanBoat`, jamais publiée aux visiteurs.
 - **Abri de la nuit** (fiche) : secteur exposé dans `ABRIS` (`donnees/abris.js`), seulement s'il est sourcé ; alerte à moins de 7 jours (`nightRisk`).
 - **Carnet de bord** (Infos › À bord, `renderCarnet`) : `carnetp` = propositions, ouvertes à l'équipage ; `carnet` = publié, écrit par le skipper seul (règles Firestore). Modification (`cnCanEdit`, `ext/carnet.js`) : skipper tout, équipier sa proposition (par l'écran) ; seuls les champs changés sont écrits (`cnPatch`).
 - **Mon sac** (Infos) : liste gardée sur le téléphone (`ion27:sac`).

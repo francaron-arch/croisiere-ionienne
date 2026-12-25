@@ -2,8 +2,8 @@
    Sauvegarde : fonctions pures (testées par _source/tests/unit.js).
    Aucune donnée personnelle ne doit sortir de summary() : seulement des nombres.
    ===================================================================== */
-const COLLECTIONS = ['crew', 'bring', 'shop', 'polls', 'exp', 'ideas', 'docs', 'news', 'conf', 'prog', 'days', 'envies', 'carnet', 'carnetp', 'boat', 'quiz'];
-const SKIPPER_ONLY = ['prog', 'days', 'news', 'carnet', 'boat']; // écriture réservée au skipper (règles Firestore)
+const COLLECTIONS = ['crew', 'bring', 'shop', 'polls', 'exp', 'ideas', 'docs', 'news', 'conf', 'prog', 'days', 'envies', 'carnet', 'carnetp', 'boat', 'quiz', 'notes'];
+const SKIPPER_ONLY = ['prog', 'days', 'news', 'carnet', 'boat', 'conf']; // écriture réservée au skipper (règles Firestore)
 const DAY = 864e5, AVANT = /avant-restauration/;
 
 /* Nom d'une copie, d'après sa date UTC : sauvegarde-2027-01-04 (suffixe -2, -3… si plusieurs le même jour). */
