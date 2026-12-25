@@ -104,7 +104,9 @@ class Recette(unittest.TestCase):
         self.assertEqual(pas('a', None, True, True, False, 0), 'publiee')
         self.assertEqual(pas('a', 'b', False, False, False, 0), 'retire')
         self.assertEqual(pas('a', 'a', True, False, False, 50, rouge=True), 'attendre')  # pas deux fois le même défaut
-        self.assertEqual(pas('a', 'b', True, False, False, 60, rouge=True), 'bloque')    # le réparateur a disparu
+        self.assertEqual(pas('a', 'b', True, False, False, 60, rouge=True), 'attendre')
+        self.assertEqual(pas('a', 'a', True, False, False, 60, rouge=True), 'bloque')    # le réparateur a disparu : la tête d'abord
+        self.assertEqual(pas('a', 'b', True, False, False, 120, rouge=True), 'bloque')
         self.assertEqual(pas('a', 'a', True, False, False, 0, rouge=True, repare=True), 'partir')
 
     def test_place_de_recette(self):
@@ -135,6 +137,7 @@ class Recette(unittest.TestCase):
         sans = ['Version sans lui\n\nRetrait #2', 'travail (#3)', 'travail (#2)']
         self.assertEqual(flux.tri(sans), ({3}, {2})); self.assertEqual(flux.tri(['refait (#2)'] + sans), ({2, 3}, set()))
         self.assertEqual(flux.tri(['Revert "x (#2)"\n\nRetrait #2, #4']), (set(), {2, 4}))
+        self.assertEqual(flux.tickets_cites(['Revert "Revert "travail (#2)""', 'Retrait #2']), {2})
 
     def test_groupe_dans_un_vrai_depot(self):
         """Branche absente, groupe en attente, puis groupe parti : lus dans un dépôt jetable."""
@@ -424,6 +427,37 @@ class Chaine(unittest.TestCase):
             self.assertNotIn(interdit, y + re.sub('(?m)^#.*', '', porte))
 
 
+class Parallele(unittest.TestCase):
+    """Tests d'écran répartis (#306) : aucun test perdu, aucun vert sans les quatre machines."""
+    def lit(self, nom):
+        with open(os.path.join(R, nom), encoding='utf-8') as f: return f.read()
+
+    def test_tous_les_lots(self):
+        y = self.lit('.github/workflows/ecrans.yml')
+        code = textwrap.dedent(y[y.index('        run: |\n') + 15:y.index('      - id: v')]).replace('$(which google-chrome)', 'x')
+        code = code[code.index('lots='):]
+        machines = json.loads(re.search(r'machine: (\[.*?\])', y).group(1))
+        for source, attendu in (("process.env.LOT", sorted(f'{i}/12' for i in range(12))), ('ancien', ['0/12'])):
+            with tempfile.TemporaryDirectory() as d:  # le vrai script de l'étape, avec un faux « node » qui note son lot
+                os.makedirs(d + '/_source/tests'); os.makedirs(d + '/bin')
+                with open(d + '/_source/tests/e2e.js', 'w') as h: h.write(source)
+                with open(d + '/bin/node', 'w') as h: h.write('#!/bin/sh\necho $LOT >> notes\n[ "$LOT" != "$RATE" ]\n')
+                os.chmod(d + '/bin/node', 0o755)
+                def jouer(m, rate=''): return subprocess.run(['bash', '-e', '-c', code.replace('/tmp/', d + '/')], cwd=d, env={**os.environ, 'PATH': d + '/bin:' + os.environ['PATH'], 'MACHINE': str(m), 'RATE': rate}, capture_output=True, text=True).returncode
+                self.assertEqual([jouer(m) for m in machines], [0] * 4)
+                with open(d + '/notes') as h: self.assertEqual(sorted(h.read().split()), attendu)
+                self.assertNotEqual(jouer(0, '0/12'), 0)  # une seule suite au rouge suffit
+        self.assertIn("process.env.LOT || '0/1'", self.lit('_source/tests/e2e.js'))
+
+    def test_vert_seulement_si_tout_l_est(self):
+        y = self.lit('.github/workflows/checks.yml')
+        bout = y[y.index('  doc-et-tests:'):y.index('  controles:\n')]
+        self.assertIn('if: always()', bout); self.assertIn('needs: [controles, ecrans]', bout)
+        code = textwrap.dedent(bout[bout.index('run: |\n') + 7:])
+        for c, e, passe in (('1', '1111', True), ('', '1111', False), ('1', '111', False), ('1', '', False)):
+            self.assertEqual(subprocess.run(['bash', '-e', '-c', code], env={**os.environ, 'CONTROLES': c, 'ECRANS': e}, capture_output=True).returncode == 0, passe)
+
+
 class Robots(unittest.TestCase):
     """Les robots qui ont la clé de la base prennent le code de la dernière mise en production, jamais « main » (#269)."""
     DOSSIER = os.path.join(R, '_source/backup/workflows')
@@ -545,7 +579,10 @@ class Accord(unittest.TestCase):
                 r = subprocess.run(['bash', '-e', '-c', script], cwd=d, env={**os.environ, 'VERSION': version, 'ACCORD': accord}, capture_output=True, text=True)
                 self.assertEqual(r.returncode == 0, passe, (version, accord, r.stdout))
         self.assertLess(y.index('Accord de François pour cette version'), y.index('  publication:'))
-        self.assertIn('needs: controle', y)
+        self.assertIn('needs: [controle, ecrans]', y)
+        # au retour arrière « ecrans » est sauté : sans ces deux conditions, la publication partirait sans tests, ou plus du tout
+        self.assertIn("needs.ecrans.result == 'skipped' && needs.controle.outputs.retour == '1'", y)
+        self.assertIn("if: ${{ always() && needs.publication.result == 'success' }}", y)
 
 
 class Fiches(unittest.TestCase):

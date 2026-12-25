@@ -34,7 +34,7 @@ def tri(messages):
     out, partis = set(), set()
     for m in ([messages] if isinstance(messages, str) else messages):
         partis |= {int(n) for l in re.findall(r'(?m)^Retrait (#\d+(?:(?:, ?| et )#\d+)*)', m) for n in re.findall(r'\d+', l)} - out
-        if m.startswith('Revert '):
+        if m.startswith('Revert ') and not m.startswith('Revert "Revert '):  # annuler une annulation remet le ticket
             continue
         cites = set()
         for groupe in re.findall(r'(?i)\((?:(?:tickets?|closes|fixes|ferme) )?(#\d+(?:(?:\s*[,&/+]\s*|\s+(?:et|à)\s+)#\d+)*)(?=[\s):,;])', m):

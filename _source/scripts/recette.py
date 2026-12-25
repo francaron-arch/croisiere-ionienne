@@ -16,7 +16,7 @@ R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 APPLI = 'francaron-arch/croisiere-ionienne'
 os.environ['RECETTE_PAR_SCRIPT'] = '1'  # laisse passer nos envois au garde-fou (.githooks/pre-push)
 JOB = 'doc-et-tests'
-ATTENTE = 45  # minutes. Les tests en prennent 24 à 28 (25/12) et s'allongent : abandonner avant oblige à tout relancer (#134, #231)
+ATTENTE = 45  # minutes. Les tests en prennent 5 depuis qu'ils sont en parallèle (#306), 28 avant : abandonner avant oblige à tout relancer (#134, #231)
 
 
 def avis_ok(texte):
@@ -63,7 +63,7 @@ def prochain_pas(moi, tete, contient_moi, publie, prise, libre_depuis, rouge=Fal
     if publie: return 'publiee'
     if not contient_moi: return 'retire'
     if prise: return 'attendre'
-    if rouge and not repare: return 'bloque' if libre_depuis >= PATIENCE else 'attendre'  # le réparateur a disparu : le dire, ne pas attendre sans fin
+    if rouge and not repare: return 'bloque' if libre_depuis >= PATIENCE * (1 if tete == moi else 2) else 'attendre'  # réparateur disparu : la tête du groupe d'abord, pas tous ensemble
     return 'partir' if tete == moi or libre_depuis >= RELAIS else 'attendre'
 
 
@@ -83,7 +83,7 @@ def attente_courte(minutes):
 RELAIS = 10  # minutes avant de reprendre la place d'un fil disparu
 PATIENCE = 60  # minutes laissées au fil qui répare des tests au rouge
 # ce que reçoit le téléphone (build_repo.py) : le changer change de version
-PUBLIES = ('index.html', 'sw.js', 'fb.js', 'config.js', 'icons', 'photos', 'vendor', 'firestore.rules')
+PUBLIES = ('index.html', 'sw.js', 'fb.js', 'config.js', 'manifest.webmanifest', 'icons', 'photos', 'vendor', 'firestore.rules')
 GROUPE = 'attente'  # branche : le prochain groupe, jamais publié directement
 
 
@@ -127,6 +127,20 @@ def groupe(cwd=R):
     return tete if tete and not contient('origin/recette', tete, cwd) else None
 
 
+def genere_a_jour(sha):
+    """index.html et sw.js correspondent-ils aux sources de ce commit ? Après « git merge origin/attente », oublier de reconstruire
+    passerait la recette (elle reconstruit) et ferait refuser la mise en production, donc après l'« OK prod »."""
+    with tempfile.TemporaryDirectory() as tmp:
+        copie = os.path.join(tmp, 'appli')
+        run('git', 'worktree', 'add', '-q', '--detach', copie, sha)
+        try:
+            with open(os.path.join(copie, 'index.html'), encoding='utf-8') as h: m = re.search(r'window\.APPV="v[^"]*· ([^"]*)"', h.read())
+            run(sys.executable, '_source/scripts/build_repo.py', m.group(1) if m else 'sans date', cwd=copie)
+            return not subprocess.run(['git', 'diff', '--quiet', '--', 'index.html', 'sw.js'], cwd=copie).returncode
+        finally:
+            run('git', 'worktree', 'remove', '--force', copie)
+
+
 def controles_ci(sha):
     """Passages de tests d'un commit ; None si GitHub ne répond pas."""
     r = subprocess.run(['gh', 'api', f'repos/{APPLI}/commits/{sha}/check-runs?per_page=100'], capture_output=True, text=True)
@@ -160,7 +174,7 @@ def attendre_son_tour(sha, dest, repare=False):
         en_test = lire('git', 'rev-parse', 'origin/recette')
         publiee = derniere_publiee(dest)
         runs = controles_ci(en_test)
-        muets = 0 if runs != [] or en_test == publiee else muets + 1
+        muets = 0 if runs is None or en_test == publiee or any(x.get('name', '').startswith((JOB, 'controles', 'ecrans')) for x in runs) else muets + 1
         # vingt minutes sans que GitHub crée les tests : ils ne viendront pas
         prise = runs is None or muets < 40 and occupee(en_test, publiee, runs, datetime.datetime.now(datetime.timezone.utc))
         libre = None if prise else libre or time.time()
@@ -239,23 +253,30 @@ def main():
     # gros ticket, et ce qui serait entré dans main sans recette est vu quand même
     relu = deja or 'origin/recette'
     pourquoi = gros_ticket(version_de(relu), version_de(sha), lire('git', 'diff', '--name-only', '--no-renames', relu, sha).split('\n'))
-    # le groupe porte déjà la nouvelle version : le numéro ne dit plus si CE ticket est gros, le fil doit le dire
+    # le groupe, ou la recette en test, porte déjà la nouvelle version : le numéro ne dit plus si CE ticket est gros, le fil doit le dire
     publiee = derniere_publiee(dest)
-    if not pourquoi and deja and deja != sha and not a.petit and gros_ticket(version_de(publiee or 'origin/recette'), version_de(sha), []):
-        pourquoi = 'groupe avec une nouvelle version ; un simple correctif se déclare avec --petit'
+    if not pourquoi and not a.petit and sha not in (deja, lire('git', 'rev-parse', 'origin/recette')) and gros_ticket(version_de(publiee or 'origin/recette'), version_de(sha), []):
+        pourquoi = 'la prochaine recette porte déjà une nouvelle version ; un simple correctif se déclare avec --petit'
     if (pourquoi or a.architecte) and not avis_ok(a.architecte):
         stop(f'avis architecte absent ou non favorable ({pourquoi or "avis donné"}) : voir « Les deux échanges », compétence chantier.')
     # le kanban avance d'après ces numéros (#180). Comparé à la dernière recette PUBLIÉE : la branche « recette », elle,
     # avance avant les tests, et relancer après un échec oublierait les tickets du premier essai
     avant = derniere_publiee(dest) or lire('git', 'rev-parse', 'origin/recette')
-    miens = flux.tickets_cites(flux.messages(sha, avant))
-    if not a.hors_ticket and not miens:
+    cites = flux.tickets_cites(flux.messages(sha, avant))
+    # ceux que CE fil apporte ; tous, quand il ne fait que relancer un commit déjà envoyé
+    miens = flux.tickets_cites(flux.messages(sha, avant, deja, 'origin/recette')) or cites
+    if not a.hors_ticket and not cites:
         stop('aucun ticket cité depuis la dernière recette : écrire « (#12) » dans un message de commit, ou --hors-ticket.')
     run(sys.executable, '_source/scripts/check_docs.py')
     run(sys.executable, '_source/scripts/controles.py', '--base', base)
     run('node', '--test', '_source/tests/unit.js')
+    if not genere_a_jour(sha):
+        stop('index.html ou sw.js ne correspond pas aux sources (fusion sans reconstruction ?) : lancer build_repo.py, enregistrer, relancer.')
     controle_version(sha, dest, controles_ci(lire('git', 'rev-parse', 'origin/recette')))
     if not envoyer(sha, GROUPE):
+        entre = groupe()  # relit la branche : quelqu'un est entré, ou l'envoi lui-même a échoué
+        if not entre or contient(sha, entre):
+            stop("envoi refusé par GitHub (message ci-dessus) : relancer.")
         stop("un autre ticket vient d'entrer dans le groupe : « git merge origin/attente », reconstruire, puis relancer.")
     # codé et relu : sa place de chantier est rendue, le robot peut lancer le ticket suivant
     subprocess.run([sys.executable, '_source/scripts/flux.py', 'fini', avant, sha], cwd=R)
@@ -276,7 +297,7 @@ def main():
     else:
         stop('envoi refusé cinq fois sur la branche « recette » : regarder pourquoi sur GitHub, puis relancer.')
     avant = derniere_publiee(dest) or lire('git', 'rev-parse', 'origin/recette')
-    print(f'Attente des tests GitHub (24 à 28 min en général, {ATTENTE} au plus)…', flush=True)
+    print(f'Attente des tests GitHub (5 min environ, 30 sur un code plus ancien que les tests en parallèle ; {ATTENTE} au plus)…', flush=True)
     debut = time.time()
     for _ in range(ATTENTE * 4):
         time.sleep(15)
@@ -289,7 +310,7 @@ def main():
             stop('tests GitHub au rouge sur ce commit. Ce fil corrige pour tout le groupe, ou en retire le ticket fautif '
                  '(« git revert », ligne « Retrait #N »), puis relance avec --repare.')
     else:
-        stop(f'tests GitHub sans résultat après {ATTENTE} minutes : regarder ce qui bloque sur GitHub, puis relancer.')
+        stop(f'tests GitHub sans résultat après {ATTENTE} minutes : regarder ce qui bloque sur GitHub. Aucun test créé : faire un nouveau commit, puis relancer.')
     if depassee(sha):
         stop('une recette plus récente, qui contient celle-ci, est partie pendant les tests : c\'est elle qui sera publiée, avec tes tickets. '
              'Si elle échoue, son fil corrige pour les deux ; si elle est abandonnée : « git merge origin/recette », puis relancer.')

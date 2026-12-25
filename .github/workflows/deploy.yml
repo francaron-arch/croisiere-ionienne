@@ -35,6 +35,7 @@ env:
 jobs:
   controle:
     runs-on: ubuntu-latest
+    outputs: { retour: "${{ steps.c.outputs.retour }}" }
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ inputs.sha }}", fetch-depth: 0 }
@@ -105,7 +106,7 @@ jobs:
           npm install --no-save --prefix /tmp/pp puppeteer-core@24
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1
-          NODE_PATH=/tmp/pp/node_modules CHROME=$(which google-chrome) SHOTS=/tmp/shots node _source/tests/e2e.js
+          # les autres tests d'écran : travail « ecrans », en parallèle
           if [ -f _source/tests/emu-e2e.js ]; then
             NODE_PATH=/tmp/pp/node_modules:$PWD/node_modules CHROME=$(which google-chrome) npx firebase emulators:exec --project demo-ion27 "node _source/tests/emu-e2e.js"
           fi
@@ -123,9 +124,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with: { path: _site }
 
-  publication:
+  ecrans:
     needs: controle
-    if: ${{ !inputs.essai }}
+    if: needs.controle.outputs.retour != '1'
+    uses: ./.github/workflows/ecrans.yml
+    with: { sha: "${{ inputs.sha }}" }
+
+  # « always » : au retour arrière, « ecrans » est sauté et GitHub sauterait aussi la suite. Chaque résultat est donc exigé en clair
+  publication:
+    needs: [controle, ecrans]
+    if: ${{ always() && !inputs.essai && needs.controle.result == 'success' && (needs.ecrans.result == 'success' && needs.ecrans.outputs.verts == '1111' || needs.ecrans.result == 'skipped' && needs.controle.outputs.retour == '1') }}
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
@@ -135,6 +143,7 @@ jobs:
 
   verification:
     needs: publication
+    if: ${{ always() && needs.publication.result == 'success' }}
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:

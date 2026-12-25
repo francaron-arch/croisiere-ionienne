@@ -120,7 +120,7 @@ Les autres tâches à heure fixe (sauvegarde, retours, usage) ne codent rien (§
 | Verrou | Où | Refuse |
 |---|---|---|
 | Règle GitHub de `main` | réglage GitHub, posé par François | tout envoi direct, toute fusion sans tests verts |
-| `fusion.yml`, qui lance `checks.yml` | GitHub, à chaque demande de fusion | doc en retard, contrôle ou test au rouge |
+| `fusion.yml`, qui lance `checks.yml` et `ecrans.yml` (tests d'écran répartis sur 4 machines) | GitHub, à chaque demande de fusion | doc en retard, contrôle ou test au rouge |
 | `deploy.yml` | GitHub, à la main | un commit qui n'est pas passé en recette, un test au rouge, une version différente de celle acceptée, un accord sans identifiant de message ou déjà utilisé |
 | `recette.py` | poste du fil | recette sans avis favorables, sans tests verts, ou sans numéro de ticket dans les commits |
 | `.githooks/pre-push`, posé par `garde.py` | poste du fil | envoi direct vers `main` ou la recette |

@@ -2930,7 +2930,9 @@ T('E181', 'Badges : gagné en grand avec son nom, « déjà gagné » au rejeu, 
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });
   let fail = 0;
-  for (const t of TESTS) {
+  // LOT=3/12 : la quatrième part sur douze, jouée en parallèle des autres sur GitHub (ecrans.yml). Sans LOT, tous les tests
+  const [lot, lots] = (process.env.LOT || '0/1').split('/').map(Number);
+  for (const t of TESTS.filter((_, i) => i % lots === lot)) {
     if (ONLY && !t.id.startsWith(ONLY)) continue;
     const t0 = Date.now(); let err = null, note = '';
     try { const p = await t.fn(); if (p) { if (p.errs.length) err = new Error('erreurs JS : ' + p.errs.join(' | ')); note = p.note || ''; await p.ctx.close(); } }
