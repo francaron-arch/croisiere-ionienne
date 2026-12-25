@@ -33,6 +33,7 @@ Trois décisions restent à François, toujours : **l'idée, la recette, l'« OK
 | **testeur** | essaie, critère par critère, cherche à casser | corriger | `.claude/agents/testeur.md` |
 | **securite** | relit le changement : droits, secrets, bugs | corriger | `.claude/agents/securite.md` |
 | **suivi** | remet les tickets et le kanban d'accord avec les faits | changer une priorité | `.claude/agents/suivi.md` |
+| **analytics** | « point usage » : lit les totaux d'usage, donne trois conseils au plus | deviner une personne, créer un ticket | `.claude/agents/analytics.md` |
 
 Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière, rend son travail, disparaît. Il ne voit ni le chat, ni les autres agents. Quand ils « discutent », c'est le fil qui porte leur travail de l'un à l'autre, mot pour mot.
 
@@ -67,7 +68,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 |---|---|---|---|
 | `CLAUDE.md` | le règlement lu par chaque fil : court, il renvoie aux règles | fil, par demande de fusion | une règle générale change |
 | `.claude/rules/` | six règles par sujet : `code.md`, `firebase.md`, `publier.md`, `sauvegarde.md`, `tests.md`, `tickets.md` | fil | le sujet change |
-| `.claude/agents/` | les huit fiches | fil ; essai noté pour architecte, testeur, securite | rétrospective, défaut raté |
+| `.claude/agents/` | les neuf fiches | fil ; essai noté pour architecte, testeur, securite | rétrospective, défaut raté |
 | `.claude/skills/` | les marches à suivre | fil | la façon de faire change |
 | `CHAINE-AGENTIQUE.md` | cette carte | fil qui change la chaîne | dans la même demande de fusion |
 | `_source/plans/` | un plan par évolution, avec son bilan (public : jamais de faiblesse) | fil | avant de coder, puis après |
@@ -77,7 +78,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | Mémoire du projet | les règles du coordinateur, les préférences de François | coordinateur, fils | on apprend quelque chose de durable |
 | Dépôt `croisiere-ionienne-suivi` (privé) | les tickets, les échanges entre agents, les rétrospectives | fils, suivi | à chaque palier |
 | Dépôt `croisiere-ionienne-recette` (public) | le site d'essai, généré | `recette.py` seulement | chaque recette |
-| Dépôt `croisiere-ionienne-sauvegardes` (privé) | les copies de la base, les retours | robots | chaque semaine, toutes les deux heures |
+| Dépôt `croisiere-ionienne-sauvegardes` (privé) | les copies de la base, les retours, les totaux d'usage | robots | chaque semaine, toutes les deux heures, le jeudi |
 | Firebase | le voyage, les essais (`rec_…`), les règles d'accès | l'appli ; les règles, par François à la main | |
 
 ## 5. Ce qui bloque vraiment, et ce qui n'est qu'une consigne
@@ -104,10 +105,11 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | Quand | Quoi | Par |
 |---|---|---|
 | Chaque ticket | paliers 25, 50, 75, 100 % sur le kanban | fil |
-| Chaque étape d'un ticket qui change | la page du kanban est refaite, puis le ticket suivant choisi, une fois le flux allumé | GitHub (dépôt du suivi), qui appelle Claude |
+| Chaque étape d'un ticket qui change | la page du kanban est refaite, puis le ticket suivant choisi | GitHub (dépôt du suivi) : un commentaire réveille le fil du kanban, une tâche appelée par clé ouvre le fil du ticket |
 | Chaque fusion dans `main` | attendre les tests de `main` avant de clore | fil |
 | Chaque mise en ligne | suivi, bilan, `nouveautes.py` | fil |
 | Fin de sprint, ou incident | rétrospective | fil |
+| « point usage » de François, ou rétrospective | totaux à jour (`usage.yml`), puis trois conseils au plus | fil, analytics |
 | 10 idées non triées, ou plus aucun ticket en cours (tous en recette) | revue du backlog, avec le sprint suivant | product, lancé par le fil du kanban |
 | À la demande, et avant le gel de juin 2027 | audit complet de l'appli (`.claude/skills/audit/SKILL.md`) | fil |
 | Chaque matin, à 8 h 23 | la page du kanban est refaite si un ticket a changé (rattrapage : les paliers la refont déjà) | tâche planifiée, fil du kanban |
@@ -130,7 +132,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 4. Préférer un verrou à une consigne, et retirer ce qui ne sert plus.
 5. Un script, un robot, une règle ou un agent ajouté sans être cité ici : `check_docs.py` refuse la demande de fusion.
 
-Outils du dépôt, par ordre d'usage : `garde.py` (pose le garde-fou), `build_repo.py` (construit l'appli), `lint.mjs`, `controles.py`, `check_docs.py`, `recette.py`, `preuve.py` (prouve qu'un rangement du code ne change pas la page fabriquée), `nouveautes.py`, `retours.py`, `mesures.py`, `flux.py` (déplace les tickets ; lancé par le garde-fou à l'envoi, par `recette.py` et par `suivi.yml`, jamais à la main sauf rattrapage). Dossiers : `archi` (planches), `regles` (page des règles Firebase). Compétences : `chantier` et `.claude/skills/audit/SKILL.md` (audit complet : lance product, designer, testeur, architecte et securite, puis remet la doc à jour). Robots des sauvegardes, copiés dans le dépôt privé : `sauvegarde.yml`, `restaurer.yml`, `repetition.yml`, `retours.yml`.
+Outils du dépôt, par ordre d'usage : `garde.py` (pose le garde-fou), `build_repo.py` (construit l'appli), `lint.mjs`, `controles.py`, `check_docs.py`, `recette.py`, `preuve.py` (prouve qu'un rangement du code ne change pas la page fabriquée), `nouveautes.py`, `retours.py`, `mesures.py`, `flux.py` (déplace les tickets ; lancé par le garde-fou à l'envoi, par `recette.py` et par `suivi.yml`, jamais à la main sauf rattrapage). Dossiers : `archi` (planches), `regles` (page des règles Firebase). Compétences : `chantier` et `.claude/skills/audit/SKILL.md` (audit complet : lance product, designer, testeur, architecte et securite, puis remet la doc à jour). Robots des sauvegardes, copiés dans le dépôt privé : `sauvegarde.yml`, `restaurer.yml`, `repetition.yml`, `retours.yml`, `usage.yml`.
 
 ## 9. Choix faits, à ne pas rouvrir sans raison nouvelle
 

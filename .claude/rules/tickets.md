@@ -21,13 +21,19 @@ Demandé par François : « que la colonne À faire se remplisse et se trie tout
 
 - **Citer le ticket** entre parenthèses dans chaque message de commit : « Retour Android (#58) », « (#58, #97) ». C'est ce qui le fait avancer. Un lot cité emmène tout le ticket : ne citer ainsi que le dernier.
 - **Ce qui bouge seul** (`flux.py`) : premier envoi d'une branche `claude/…`, « À faire » devient « En cours » ; recette publiée, « En recette » avec la version ; mise en production, « en cours », puis fermé ou « échouée » ; retour arrière, les tickets qui ne sont plus en ligne rouvrent. Un ticket de méthode ne bouge pas. Le fil vérifie, il ne refait pas.
-- **Ticket suivant** (`flux/flux.py` du dépôt privé) : dans l'ordre des sprints (flèches de François), puis de la valeur, un bloquant avant ce qu'il bloque. Il part seul s'il est « Prêt », de 60 minutes au plus, qu'il n'attend rien ni personne et qu'il ne touche à rien de sensible ; s'il vient d'un retour de l'appli, il lui faut l'accord de François. Un seul à la fois, trois par jour, jamais au-delà de 15 en recette. Les autres se lancent à la main.
+- **Ticket suivant** (`flux/flux.py` du dépôt privé) : dans l'ordre des sprints (flèches de François), puis de la valeur, un bloquant avant ce qu'il bloque. Il part seul s'il est « Prêt », de 60 minutes au plus, qu'il n'attend rien ni personne et qu'il ne touche à rien de sensible ; s'il vient d'un retour de l'appli, il lui faut l'accord de François. Un seul à la fois, trois toutes les deux heures (réglable : `par_lot`, `heures_par_lot`), jamais au-delà de 15 en recette. Les autres se lancent à la main.
 - **Lignes lues par le script**, une fois chacune, en début de ligne, avec ces mots exacts ; au moindre doute, le ticket attend :
   - `**Touche :** rien`, ou données, droits, navigation (obligatoire) ; `**Conseil :**` et `**Questions ouvertes :**` viennent de la fiche de besoin (compétence `chantier`) ;
   - `**Temps de Claude :** estimé 20 min (détail)` ; `**Dépend de :** #n, #m` ; `**Attendu de toi :** rien` ou la ligne absente quand François n'a rien à faire : tout autre texte fait attendre ;
   - `**Accord :** oui, le 25/12` : François l'a dit dans le chat pour ce ticket. Jamais écrite sans son message ;
   - `**Lancé :**`, écrite par le script seul ; `**Échec :** 2026-12-25 raison`, écrite par le fil lancé qui n'aboutit pas, en remettant le ticket « 1 bis · En affinage ». Deux échecs récents arrêtent le flux.
 - **« Pause »** : dès que François l'écrit, le fil ou le coordinateur met `marche` à `false` dans `flux/reglages.json` (branche `main` du dépôt privé) et le lui confirme. Plus rien ne démarre ; la page reste à jour.
+
+## Origine et mise de côté
+
+Demandé par François le 25/12. Tout ticket porte son **origine**, une étiquette posée à la création (`ticket.py N origine toi|agents|appli` du dossier partagé) : `Origine · toi` 🙋 François l'a demandé ; `Origine · agents` 🤖 un agent, un audit, une relecture ou un fil l'a proposé ou constaté ; `Origine · appli` 📱 retour envoyé depuis l'appli (posée par `retours.py`). Sans preuve, pas d'étiquette.
+
+Retirer un ticket : **Annulé** = fermé « not_planned » ; **Supprimé en attente** = étiquette du même nom, sans étiquette d'étape (`ticket.py N etape annule|attente`). Le robot ne trie ni ne lance ces tickets. Un ticket en attente se reprend en « Idée ». Rien n'est effacé de GitHub.
 
 ## Prêt, création, valeur
 
