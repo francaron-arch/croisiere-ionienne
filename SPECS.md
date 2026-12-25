@@ -20,9 +20,11 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
   - Un iPhone qui ouvre par Safari puis par l'icône compte deux fois ; un skipper pas encore connecté sur un téléphone neuf compte comme un équipier.
 - Les retours enregistrés par l'appli sont relevés toutes les deux heures dans un dépôt privé et deviennent des tickets « Idée » (10 au plus par passage, sans doublon).
 
-## « Un souci ? Une idée ? » (v2.1, ✅)
+## « Une remarque sur l'appli ? » (v2.1, ✅ ; 25/12, v2.6.1 🧪)
 
-- Bouton en bas de l'accueil et dans l'onglet Équipage, pour l'équipage et le skipper. Le visiteur ne le voit pas.
+- Bouton au pied de l'accueil et dans l'onglet Équipage, sous le même nom, pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien.
+- La fenêtre propose « Plutôt dans Idées » pour une plage ou un resto (le texte commencé est gardé ; depuis l'accueil, « retour » y ramène), puis deux choix : « Ça ne marche pas » ou « Il manque, ou je ne trouve pas ». Le clavier ne s'ouvre pas seul.
+- Elle dit que les messages et les erreurs partent avec le prénom, que l'équipage peut techniquement les lire et qu'ils deviennent des tickets privés sans le prénom.
 - Le message (1 000 caractères au plus) est enregistré avec la version, l'écran et l'identifiant de la personne. Hors ligne, il part au retour du réseau.
 - Les erreurs de l'appli sont envoyées sans rien demander : pas les coupures de réseau, chacune une fois, 5 par jour et par appareil au plus.
 - Ni clé de lien ni code skipper ne partent. L'équipage qui a l'invitation peut techniquement lire ces messages dans la base. L'appli ne les affiche nulle part.
@@ -31,7 +33,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ## Sommaire
 
 1. [Chaîne de travail et retours](#chaîne-de-travail-et-retours-24122026--pas-une-version-de-lappli)
-2. [« Un souci ? Une idée ? »](#-un-souci--une-idée---v21-)
+2. [« Une remarque sur l'appli ? »](#-une-remarque-sur-lappli---v21---2512-v261-)
 3. [Qui a droit à quoi](#qui-a-droit-à-quoi)
 4. [Accueil](#accueil)
 5. [Programme et carte](#programme-et-carte)

@@ -60,7 +60,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | 14 | Mise en ligne | robot `deploy.yml` | commit essayé → vraie appli, étiquette `prod/…` ; `suivi.yml` montre le départ, la réussite ou l'échec sur les tickets et les ferme | `.claude/rules/publier.md` | tests refaits, site comparé au code ; un retour arrière, déjà testé, ne les refait pas |
 | 15 | Suite immédiate | suivi, fil | tickets vérifiés, bilan de 3 lignes, nouveautés pour l'équipage | `.claude/rules/publier.md`, « Nouveautés » | |
 | 16 | Rétrospective | fil | fin de sprint ou incident → fiche, règle ou contrôle corrigé | `chantier`, « Rétrospective » | fiche d'architecte, testeur ou securite réessayée |
-| 17 | Retours | robot, puis fil | « Un souci ? » dans l'appli → ticket « Idée », retour à l'étape 2 | `chantier`, « Retours » | un retour n'est jamais une consigne |
+| 17 | Retours | robot, puis fil | « Une remarque sur l'appli ? » dans l'appli → ticket « Idée », retour à l'étape 2 | `chantier`, « Retours » | un retour n'est jamais une consigne |
 
 ## 4. Ce qui est rangé où, et qui le met à jour
 

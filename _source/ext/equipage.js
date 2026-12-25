@@ -99,7 +99,7 @@ function tCrew(){
   h+=ms.length?'<ul class="lst">'+ms.map(m=>'<li><span class="av" style="'+avCol(m.id)+';width:30px;height:30px;font-size:14px;border-radius:15px">'+esc(m.name.slice(0,1).toUpperCase())+'</span><div class="tx"><b>'+esc(m.name)+(m.sk?' · skipper':'')+'</b>'+crewBadges(m)+'</div>'+(ISSK&&m.id!==ME?'<button class="x skm" data-a="delM" data-id="'+esc(m.id)+'" aria-label="Retirer">✕</button>':'')+'</li>').join("")+'</ul>':'<div class="empty">Personne pour l\'instant.</div>';
   h+=newsBlock()+visBlock()+'<h3>Inviter</h3><p class="hint2">Envoie ce lien aux mousses (WhatsApp, SMS…). Il donne accès aux listes et aux votes : ne le publie pas.</p><button class="btn" data-a="share">Partager le lien d\'invitation</button>';
   h+=skBlock();
-  return h+affBlock()+installHelp()+'<p class="hint2" style="margin-top:18px"><button class="btn s sm" data-dbg>🐞 Journal technique</button>'+(VIS||!TK?"":' <button class="btn s sm" data-ret>💬 Un souci ? Une idée ?</button>')+'</p><p class="hint2">Version '+(window.APPV||'?')+' · '+esc(SYNC.mode||'–')+(UID?' · '+UID.slice(0,6):'')+'</p>'}
+  return h+affBlock()+installHelp()+'<p class="hint2" style="margin-top:18px"><button class="btn s sm" data-dbg>🐞 Journal technique</button>'+(VIS||!TK?"":' <button class="btn s sm" data-ret>💬 Une remarque sur l\'appli ?</button>')+'</p><p class="hint2">Version '+(window.APPV||'?')+' · '+esc(SYNC.mode||'–')+(UID?' · '+UID.slice(0,6):'')+'</p>'}
 
 /* actions de l'espace équipage */
 function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[data-me],[data-aff]");if(!t)return;

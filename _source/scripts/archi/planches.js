@@ -13,7 +13,7 @@ PLANCHES.push(() => {
     ['Préparer', ['• idées de spots, avec lieu et photo', '• escales proposées, votes 👍 👎', '• votes', '• qui apporte quoi', '• grand quiz et badges', '• résas et infos']],
     ['Vivre à bord', ['• programme et listes hors ligne', '• météo vent et mer (7 jours)', '• urgences, sécurité et VHF', '• abri de la nuit, ma position', '• carnet de bord', '• annonces «\u00a0OK,\u00a0vu\u00a0»']],
     ['Piloter', ['• modifier fiches et journées', '• ajouter, déplacer, retirer un spot', '• passer une idée au programme', '• publier et retirer une annonce', '• créer et couper le lien visiteur', '• publier le carnet, remplir la fiche du bateau', '• retirer un équipier']],
-    ['Exploiter', ['• recette séparée', '• sauvegarde chaque lundi', '• restauration à la demande, répétée chaque mois', '• « Un souci ? » et erreurs transmis', '• journal technique et des versions', '• forcer la mise à jour']],
+    ['Exploiter', ['• recette séparée', '• sauvegarde chaque lundi', '• restauration à la demande, répétée chaque mois', '• remarques et erreurs transmis', '• journal technique et des versions', '• forcer la mise à jour']],
   ];
   const hs = D.map(([t, l], i) => s.box(40 + i * 308, 272, 288, t, l, { h: 290, color: t === 'Piloter' ? C.sk : C.navy }));
   let y = 272 + Math.max(...hs) + 26;
@@ -104,7 +104,7 @@ PLANCHES.push(() => {
     ['6', 'Données de la recette', 'SDK Firestore', 'pendant les essais', 'même projet Firebase, dossier séparé'],
     ['7', 'Vitrine visiteur (lecture)', 'SDK Firestore', 'à chaque ouverture du lien', 'publiée par l\'appareil du skipper, 5 s après une modification'],
     ['8', 'Sauvegarde de tous les voyages (hors recette)', 'API d\'administration', 'lundi 3 h UTC', 'compte technique en lecture seule ; journal avec des nombres seulement'],
-    ['9', 'Copie des retours « Un souci ? » et des erreurs', 'API d\'administration', 'toutes les deux heures', 'même chemin que le flux 8 ; devient des tickets privés'],
+    ['9', 'Copie des remarques et des erreurs', 'API d\'administration', 'toutes les deux heures', 'même chemin que le flux 8 ; devient des tickets privés'],
     ['10', 'Répétition de restauration', 'GitHub Actions', 'le 2 de chaque mois', 'dans le dépôt privé, sur un faux Firebase : la vraie base n\'est pas touchée'],
     ['11', 'Totaux d\'usage de la semaine', 'API d\'administration', 'jeudi, 4 h 41 UTC', 'même chemin que le flux 8 ; des nombres, sans nom ni clé'],
   ], { size: 15, center: [0] });
@@ -176,7 +176,7 @@ PLANCHES.push(() => {
     ['carnetp', 'propositions pour le carnet : day, text, img, by, at', 'équipage', 'équipage'],
     ['carnet', 'carnet de bord publié : day, text, img, by, at', 'équipage', 'skipper'],
     ['boat / fiche', 'fiche du bateau : nom, indicatif, MMSI, personnes à bord, place du matériel', 'équipage', 'skipper'],
-    ['retours', 'message « Un souci ? » ou erreur, version, écran, auteur ; l\'appli ne les relit jamais', 'équipage', 'équipage'],
+    ['retours', 'remarque ou erreur, version, écran, auteur ; l\'appli ne les relit jamais', 'équipage', 'équipage'],
     ['usage / {lundi}', 'vingt totaux de la semaine, sans nom ni téléphone ; l\'appli ne les relit jamais', 'personne', 'équipage : +1 seulement'],
     ['meta / skkey', 'code skipper (ancien mode)', 'personne', 'créé une fois'],
     ['meta / owner', 'uid du compte Google propriétaire', 'équipage', 'créé une fois, compte Google'],

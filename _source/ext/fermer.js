@@ -88,7 +88,7 @@ addEventListener("popstate",()=>{
   syncHist()});
 {const mo=new MutationObserver(syncHist),watch=el=>mo.observe(el,{attributes:true,attributeFilter:["class"]});
   ["sheet","infoP","crewP","whoM","instM","placeB","splash"].forEach(id=>watch($(id)));
-  /* le souvenir en grand et « Un souci ? » sont créés à la demande, au bout de la page */
+  /* le souvenir en grand et la fenêtre de remarque sont créés à la demande, au bout de la page */
   const creee=n=>{if(n.id==="retM")watch(n);else if(n.id==="dbgBox"||n.id==="chgBox")mo.observe(n,{attributes:true,attributeFilter:["style"]})};
   ["dbgBox","chgBox"].forEach(id=>{if($(id))creee($(id))});
   new MutationObserver(l=>{l.forEach(m=>m.addedNodes.forEach(creee));syncHist()}).observe(document.body,{childList:true})}

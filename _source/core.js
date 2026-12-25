@@ -439,7 +439,7 @@ async function dropStale(store,prefix,file,hash,sha,get){
   for(const[c,r]of old){await c.delete(file,{ignoreSearch:true});await c.put(file,(neuf||r).clone());await c.delete(side)}
   return!!neuf}
 
-/* ---------- retours (« Un souci ? » et erreurs) ----------
+/* ---------- retours (remarques sur l'appli et erreurs) ----------
    Ce qui part de l'appli finit dans un ticket : ni clé de lien ni chemin de base (il contient
    la clé du voyage), longueurs bornées. */
 const masqueCles=s=>String(s==null?"":s).replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]+/gi,"$1•••").replace(/(trips|pub)(\/|%2F)[\w-]+/gi,"$1$2•••");

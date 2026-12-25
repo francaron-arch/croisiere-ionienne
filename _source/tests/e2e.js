@@ -1690,7 +1690,7 @@ T('R4', 'Recette : un voyage d\'essai non déclaré dit pourquoi rien ne s\'enre
   return p;
 });
 
-T('E60', 'Un souci ? : le message et l\'erreur partent sans clé ; absent pour le visiteur', async () => {
+T('E60', 'Remarque sur l\'appli : le message et l\'erreur partent sans clé ; absent pour le visiteur', async () => {
   const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: { paul: { name: 'Paul' } } } });
   ok(await vis(p, '#spRet'), 'bouton absent de l\'accueil');
   await p.click('#spRet'); await sleep(300);
@@ -2138,12 +2138,12 @@ T('E87', 'Petit écran : « Urgences » visible sans défiler, même avec une an
     const c = await p.$eval('#spCount', e => { const r = e.getBoundingClientRect(), n = document.getElementById('newsS').getBoundingClientRect(); return { haut: r.top, bas: r.bottom, sous: n.top, t: e.textContent }; });
     ok(c.haut >= 0 && c.bas <= c.sous + 1 && c.bas < 70, w + '×' + h + ' : compte à rebours caché ' + JSON.stringify(c));
   }
-  /* « Un souci ? Une idée ? » reste touchable en bas de l'accueil */
+  /* « Une remarque sur l'appli ? » reste touchable au pied de l'accueil */
   for (const [w, h] of [[375, 667], [360, 640], [320, 568]]) {
     await p.ctx.close(); p = await page({ width: w, height: h, isMobile: true, hasTouch: true });
     await open(p, { me: 'paul', db: { crew: CREW, news: { a: { t: 'Annonce', at: Date.now() } } } });
     await p.$eval('.spc', e => { e.scrollTop = 9999; }); await sleep(300);
-    ok(await p.$eval('#spRet', b => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; }), w + '×' + h + ' : « Un souci ? » recouvert');
+    ok(await p.$eval('#spRet', b => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; }), w + '×' + h + ' : « Une remarque » recouvert');
   }
   await shot(p, 'E87');
   await p.click('#urgTop'); await sleep(900);
@@ -2591,6 +2591,49 @@ T('E133', 'Affichage : Sombre et Clair forcés et gardés, Auto suit le téléph
   ok(!await has(p, '#crB [data-aff]'), 'visiteur : choix affiché');
   return p;
 });
+
+T('E150', 'Bouton de remarque visible et fenêtre claire ; « Plutôt dans Idées » garde le texte (#177)', async () => {
+  let p;
+  const dedans = (q) => q.$eval('#spRet', b => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
+  for (const [w, h] of [[375, 667], [390, 844], [412, 915]]) {
+    if (p) await p.ctx.close(); p = await page({ width: w, height: h, isMobile: true, hasTouch: true });
+    await open(p, { me: 'paul', db: { crew: CREW } });
+    ok(await dedans(p), w + '×' + h + ' : bouton pas entier à l\'écran');
+  }
+  /* le crédit ne recouvre ni le bouton ni la version, même en défilant sur un petit écran */
+  await p.ctx.close(); p = await page({ width: 320, height: 568, isMobile: true, hasTouch: true });
+  await open(p, { me: 'paul', db: { crew: CREW } });
+  const chevauche = () => p.evaluate(() => { const c = document.getElementById('spCred').getBoundingClientRect(); return ['spRet', 'spVer', 'goB', 'goInfo'].filter(i => { const r = document.getElementById(i).getBoundingClientRect(); return r.left < c.right && c.left < r.right && r.top < c.bottom && c.top < r.bottom; }); });
+  for (const y of [0, 9999]) { await p.$eval('.spc', (e, y) => { e.scrollTop = y; }, y); await sleep(200); ok(!(await chevauche()).length, 'crédit sur : ' + await chevauche()); }
+  await shot(p, 'E150');
+  for (const phase of ['prep', 'trip']) {
+    await p.ctx.close(); p = await page();
+    await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=' + phase });
+    await p.click('#spRet'); await sleep(300);
+    const d = await p.$eval('#retM', m => ({ t: m.textContent, clavier: document.activeElement.tagName === 'TEXTAREA', dans: m.contains(document.activeElement) }));
+    ok(!d.clavier && d.dans, phase + ' : le clavier s\'ouvre seul ou la fenêtre n\'a pas le focus');
+    ok(/Une plage, un resto/.test(d.t) && /avec ton prénom/.test(d.t) && /L'équipage peut techniquement les lire/.test(d.t), 'annonce incomplète : ' + d.t);
+    await p.type('#retF textarea', 'Une plage à Meganisi'); await p.click('#retI'); await sleep(700);
+    ok(!(await cls(p, '#retM', 'on')) && await cls(p, '#crewP', 'on') && await has(p, '#crT [data-ct="ideas"].on'), phase + ' : pas sur Idées');
+    await retour(p);
+    ok(!(await cls(p, '#splash', 'off')) && !(await cls(p, '#crewP', 'on')), phase + ' : « retour » ne ramène pas à l\'accueil');
+    await p.click('#spRet'); await sleep(300);
+    ok(await p.$eval('#retF textarea', e => e.value) === 'Une plage à Meganisi', phase + ' : texte perdu');
+  }
+  /* depuis Équipage : même nom, même chemin vers Idées */
+  await p.ctx.close(); p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p, 'crew');
+  ok(await p.$eval('#crB [data-ret]', e => e.textContent.trim()) === '💬 Une remarque sur l\'appli ?', 'nom différent dans Équipage');
+  await p.$eval('#crB [data-ret]', e => e.click()); await sleep(300); await p.click('#retI'); await sleep(500);
+  ok(await cls(p, '#crewP', 'on') && await has(p, '#crT [data-ct="ideas"].on'), 'Équipage : pas sur Idées');
+  /* hors ligne : on lit que le message partira avec le réseau */
+  await p.$eval('#crT [data-home]', e => e.click()); await sleep(600);
+  await p.click('#spRet'); await sleep(300); await p.setOfflineMode(true);
+  await p.type('#retF textarea', 'La carte reste vide'); await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(400);
+  ok(/partira avec le réseau/.test(await p.evaluate(() => document.body.innerText)), 'rien ne dit que le message partira plus tard');
+  await p.setOfflineMode(false);
+  return p;
+});
+
 
 /* ---------- exécution ---------- */
 (async () => {
