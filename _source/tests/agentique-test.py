@@ -81,6 +81,19 @@ class Recette(unittest.TestCase):
             self.assertIn('aucun ticket cité', essai())
             self.assertIn('ARRET DU TEST', essai('--hors-ticket'))
 
+    def test_recette_depassee(self):
+        """Deux recettes qui finissent dans le désordre : l'ancienne ne remplace pas la plus récente (#287)."""
+        with tempfile.TemporaryDirectory() as d:
+            app, src = os.path.join(d, 'appli'), os.path.join(d, 'origine.git')
+            env = {**{k: v for k, v in os.environ.items() if not k.startswith('GIT_')}, 'GIT_CONFIG_GLOBAL': os.devnull,
+                   'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
+            def git(*a, cwd=app): return subprocess.run(['git', *a], cwd=cwd, env=env, capture_output=True, text=True, check=True).stdout.strip()
+            os.makedirs(app); git('init', '-q', '--bare', src, cwd=d); git('init', '-q'); git('remote', 'add', 'origin', src)
+            def envoi():
+                git('commit', '-q', '--allow-empty', '-m', 'x'); git('push', '-q', 'origin', 'HEAD:recette'); return git('rev-parse', 'HEAD')
+            un = envoi(); self.assertFalse(recette.depassee(un, app))
+            deux = envoi(); self.assertTrue(recette.depassee(un, app)); self.assertFalse(recette.depassee(deux, app))
+
     def test_gros_ticket(self):
         self.assertIsNone(recette.gros_ticket('2.1.0', '2.1.1\n', ['_source/ext/socle.js', 'index.html']))
         self.assertIn('2.2.0', recette.gros_ticket('2.1.3', '2.2.0', []))

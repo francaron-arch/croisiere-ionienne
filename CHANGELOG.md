@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.6.4
+Dans la vraie appli : 2.7.0
 
 ## 2.8.1 · 25/12
 - Accueil plus léger : une seule rangée de petites pastilles (quiz d'abord, votes, sac, nouveautés), et les messages du skipper en haut. Les vols n'y sont plus : ils se notent toujours dans Espace équipage, Résas & infos.
