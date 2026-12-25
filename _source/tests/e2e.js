@@ -2422,7 +2422,7 @@ T('E110', 'Mesure d\'usage : chaque geste compte une fois par semaine, sans nom 
 T('E111', 'Mesure d\'usage : idée et quiz commencés puis finis, recherche vide ; modifier ou rejouer ne compte pas (#179)', async () => {
   const p = await page();
   await p.evaluateOnNewDocument(() => { const f = window.fetch, r = o => Promise.resolve(new Response(JSON.stringify(o), { status: 200 }));
-    window.fetch = (u, o) => /photon|nominatim/.test(String(u)) ? (window.__panne ? Promise.reject(new Error('coupé')) : r(/photon/.test(String(u)) ? { features: [] } : [])) : f(u, o); });
+    window.fetch = (u, o) => /photon|nominatim/.test(String(u)) ? ((window.__panne === 'photon' ? /photon/.test(String(u)) : window.__panne) ? Promise.reject(new Error('coupé')) : r(/photon/.test(String(u)) ? { features: [] } : [])) : f(u, o); });
   await open(p, { me: 'paul', db: DBU({ ideas: { i1: { t: 'Crique', cat: 'plage', la: 38.6, lo: 20.8, by: 'paul', at: J } } }), query: '?local&phase=prep' }); await enter(p);
   await crew(p, 'ideas'); await p.click('#crB [data-a="showIdea"]'); await sleep(500); await p.$eval('#shB [data-a="editIdea"]', e => e.click()); await sleep(300); ok(await has(p, '#ideaF') && !(await usages(p)).idee, 'modifier une idée compte');
   await p.$eval('#shB [data-a="ideaCancel"]', e => e.click()); await sleep(400);
@@ -2430,7 +2430,7 @@ T('E111', 'Mesure d\'usage : idée et quiz commencés puis finis, recherche vide
   await p.type('#ideaF [name="t"]', 'Essai'); await p.$eval('#ideaF [name="near"]', e => { e.value = e.options[1].value; }); await p.$eval('#ideaF', f => f.requestSubmit()); await sleep(600); ok((await usages(p)).idee_ok === 1, 'envoyée');
   const cherche = async panne => { await p.evaluate(x => { window.__panne = x; }, panne); await p.$eval('#xpF input', e => { e.value = 'zzz'; }); await p.$eval('#xpF', f => f.requestSubmit()); await sleep(1700); };
   await crew(p, 'ideas'); await propo(p, '[data-a2="explore"]'); await sleep(500); ok((await usages(p)).explorer === 1, 'recherche ouverte');
-  await cherche(1); ok(!(await usages(p)).recherche, 'panne comptée comme sans résultat'); await cherche(0); ok((await usages(p)).recherche === 1, 'recherche vide : ' + await txt(p, '#xpR')); await p.click('#shX'); await sleep(400);
+  await cherche(1); ok(!(await usages(p)).recherche, 'panne comptée comme sans résultat'); await cherche('photon'); ok(!(await usages(p)).recherche, 'un service sur deux en panne compté'); await cherche(0); ok((await usages(p)).recherche === 1, 'recherche vide : ' + await txt(p, '#xpR')); await p.click('#shX'); await sleep(400);
   const id = QUIZ[0].id; await crew(p, 'jeu'); await qzStart(p, id); u = await usages(p); ok(u.quiz === 1 && !u.quiz_ok, 'quiz commencé : ' + JSON.stringify(u));
   await qzPlayFin(p, id); ok((await usages(p)).quiz_ok === 1, 'quiz fini');
   /* série déjà faite en entier : la rejouer ne compte pas */
@@ -2465,6 +2465,7 @@ T('E114', 'Mesure d\'usage : Mon sac depuis l\'accueil compte ; météo, résas 
   await open(p, { me: 'paul', db: DBU(), query: '?local&phase=prep' });
   await p.$eval('[data-todo="sac"]', e => e.click()); await sleep(300); let u = await usages(p); ok(u.sac === 1 && !u.meteo && !u.carnet, 'Mon sac depuis l\'accueil : ' + JSON.stringify(u));
   await p.$eval('#itabs [data-ig="abord"]', e => e.click()); await sleep(200); u = await usages(p); ok(!u.meteo && await p.$eval('#itabs [data-t="meteo"]', e => e.classList.contains('on')), 'groupe À bord : ' + JSON.stringify(u));
+  await p.$eval('#metSel', e => { e.value = e.options[1].value; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(200); ok((await usages(p)).meteo === 1, 'escale choisie dans la météo');
   /* pendant la croisière, l'espace s'ouvre sur les résas */
   await open(p, { me: 'paul', db: DBU(), query: '?local&phase=trip' }); await enter(p); await p.$eval('#crewB', e => e.click()); await sleep(400);
   u = await usages(p); ok(u.equipage === 1 && !u.resas && await p.$eval('#crT [data-ct="docs"]', e => e.classList.contains('on')), 'résas d\'office : ' + JSON.stringify(u));

@@ -24,7 +24,7 @@ function usageEnvoi(){if(!USOK||ISSK||UNDECL||!ST||!ST.plus)return; /* ST.plus a
 usage("ouverte");if(isStandalone())usage("icone");
 /* appli jamais fermée : revenir dessus la semaine suivante compte aussi */
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){usage("ouverte");if(isStandalone())usage("icone")}});
-/* Écrans ouverts en touchant : on regarde ce qui est affiché juste après le toucher. Ainsi une synchro qui redessine,
+/* Écrans ouverts en touchant : on regarde ce qui est affiché juste après le toucher. Ainsi une synchro qui redessine
    ne compte pas. Météo et Résas s'affichent aussi sans qu'on les demande (première rubrique de leur groupe,
    ou de la période) : il faut les avoir choisies, ou avoir touché quelque chose dans les résas. */
 addEventListener("click",e=>{const t=e.target&&e.target.closest?e.target:null;if(!t)return;
