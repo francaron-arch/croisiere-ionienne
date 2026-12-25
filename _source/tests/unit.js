@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,volNote,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,genresIdee,genreEnregistre,genreCoche,lignesFeuille})', box);
+  ';Object.assign(globalThis,{cleanNotes,volNote,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,genresIdee,genreEnregistre,genreCoche,lignesFeuille})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -456,6 +456,25 @@ test('U55 classement du quiz : points additionnés, égalités à la même place
   const L = plain(C.quizBoard(D, ['a', 'b', 'c', 'd', 'e']));
   assert.deepEqual(L.map(x => [x.id, x.pts, x.rank]), [['b', 250, 1], ['a', 120, 2], ['c', 120, 2], ['d', 110, 4]]);
   assert.deepEqual(plain(C.quizBoard([], ['a'])), []);
+});
+/* #178 : ce qu'on lit sous le podium */
+test('U135 ma place : joueurs, écart au podium à portée seulement, tout joué, seul, après le départ', () => {
+  const L = plain(C.quizBoard([['a', 300], ['b', 150], ['c', 130], ['d', 110], ['e', 110]].map(([id, n]) => ({ id, a: n > 150 ? { x: 150, y: n - 150 } : { x: n } })), ['a', 'b', 'c', 'd', 'e']));
+  const t = (me, rest, b, on = true) => plain(C.quizPlace(L, me, rest, b, on));
+  assert.deepEqual(t('d', 62, 6), ['Ta place : 4e sur 5 joueurs, 110 points', 'Le podium est à 20 points de toi.', 'Il te reste 62 questions, 100 à 150 points par bonne réponse.']);
+  assert.equal(t('e', 62, 6)[0], 'Ta place : 4e sur 5 joueurs, 110 points');
+  assert.deepEqual(t('c', 1, 6), ['Ta place : 3e sur 5 joueurs, 130 points', 'Il te reste 1 question, 100 à 150 points par bonne réponse.']);
+  assert.deepEqual(t('d', 0, 6), ['Ta place : 4e sur 5 joueurs, 110 points', 'Tu as joué toutes les questions.', 'Il te reste 6 badges à gagner.']);
+  assert.deepEqual(t('d', 0, 0), ['Ta place : 4e sur 5 joueurs, 110 points']);
+  assert.deepEqual(t('d', 62, 6, false), ['Ta place finale : 4e sur 5 joueurs, 110 points']);
+  assert.deepEqual(t('d', null, 6), ['Ta place : 4e sur 5 joueurs, 110 points']);
+  /* pas classé : seulement ce qu'il reste */
+  assert.deepEqual(t('z', 62, 6), ['Il te reste 62 questions, 100 à 150 points par bonne réponse.']);
+  const loin = plain(C.quizBoard([{ id: 'a', a: { x: 150, y: 150, z: 150 } }, { id: 'b', a: { x: 150, y: 150 } }, { id: 'c', a: { x: 150, y: 140 } }, { id: 'd', a: { x: 100 } }], ['a', 'b', 'c', 'd']));
+  assert.deepEqual(plain(C.quizPlace(loin, 'd', 1, 1, true)), ['Ta place : 4e sur 4 joueurs, 100 points', 'Il te reste 1 question et 1 badge à gagner.']);
+  /* à 150 points par question, l'écart de 190 tient dans deux questions */
+  assert.equal(plain(C.quizPlace(loin, 'd', 2, 1, true))[1], 'Le podium est à 190 points de toi.');
+  assert.deepEqual(plain(C.quizPlace(plain(C.quizBoard([{ id: 'a', a: { x: 130 } }], ['a'])), 'a', 0, 0, true)), ['Premier à jouer : 130 points']);
 });
 test('U56 correction en attente : terminée, ou perdue si publiée sans elle', () => {
   const j = { a: { text: 'n', k: ['text'] }, b: { text: 'n', k: ['text'] }, c: { text: 'n', k: ['text'] }, d: { text: 'n', k: ['text'] } };

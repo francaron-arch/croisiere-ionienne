@@ -1522,13 +1522,27 @@ T('E47', 'Quiz : podium des trois premiers, sa place pour soi seul, compteur de 
   const quiz = { ana: { a: { [k1]: 150, [k2]: 150 } }, bob: { a: { [k1]: 140 } }, cleo: { a: { [k1]: 130 } }, dan: { a: { [k1]: 120 } }, eve: { a: { [k1]: 110, pirate: 150, [k2]: '<b>' } }, parti: { a: { [k1]: 150, [k2]: 149 } } };
   const p = await page(); await open(p, { me: 'eve', db: { crew: crewDb, quiz } }); await crew(p); await ctab(p, 'jeu');
   const pod = await p.$$eval('#podium li', l => l.map(e => e.textContent)); ok(pod.length === 3 && /ANA300 points/.test(pod[0]) && /CLEO/.test(pod[2]), 'podium : ' + pod);
-  ok(/Ta place : 5e, 110 points/.test(await txt(p, '#myRank')), 'place : ' + await txt(p, '#myRank'));
+  ok(/Ta place : 5e sur 5 joueurs, 110 points/.test(await txt(p, '#myRank')), 'place : ' + await txt(p, '#myRank'));
   ok(!/DAN/.test(await txt(p, '#crB')) && !(await has(p, '#tally')) && !/badges? sur/.test(await txt(p, '#crB')), 'la 4e place ou le compteur se voit');
   await shot(p, 'E47'); await noOverflow(p, 'Jeu');
   /* le score d'un autre arrive : le podium suit */
   await p.evaluate(k => { const x = JSON.parse(localStorage.getItem('ion27db:demo')); x.quiz.dan.a[k] = 150; localStorage.setItem('ion27db:demo', JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }, k2);
   await sleep(400); ok(/DAN270/.test(await p.$eval('#podium li:nth-child(2)', e => e.textContent)), 'podium figé');
   const q = await page(); await open(q, { hash: 'x=1' }); await crew(q); await ctab(q, 'jeu'); ok(!(await has(q, '#podium')), 'podium sans voyage'); await q.ctx.close();
+  return p;
+});
+T('E134', 'Quiz : ma place, les joueurs, le podium à portée, ce qu\'il reste à gagner, hors ligne et après le départ', async () => {
+  const crewDb = Object.fromEntries(['ana', 'bob', 'cleo', 'dan', 'eve'].map(n => [n, { name: n.toUpperCase() }]));
+  const [k1, k2] = qzOf('chaine').map(q => 'chaine_' + q.id);
+  const quiz = { ana: { a: { [k1]: 150, [k2]: 150 } }, bob: { a: { [k1]: 140 } }, cleo: { a: { [k1]: 130 } }, dan: { a: { [k1]: 120 } }, eve: { a: { [k1]: 110 } } };
+  const p = await page(); await open(p, { me: 'eve', db: { crew: crewDb, quiz } }); await crew(p); await ctab(p, 'jeu');
+  const t = await txt(p, '#myRank');
+  ok(/^Ta place : 5e sur 5 joueurs, 110 points/.test(t) && /Le podium est à 20 points de toi\./.test(t) && /Il te reste \d+ questions, 100 à 150 points/.test(t) && !/DAN|120|dernier/i.test(t.split('Hors ligne')[0]), 'lignes : ' + t);
+  ok(await p.$eval('#qzOff', e => e.hidden), 'mention hors ligne en ligne');
+  await shot(p, 'E134'); await noOverflow(p, 'Jeu');
+  await p.setOfflineMode(true); await sleep(200); ok(!(await p.$eval('#qzOff', e => e.hidden)) && /derniers résultats/.test(await txt(p, '#qzOff')), 'mention hors ligne absente'); await p.setOfflineMode(false);
+  const q = await page(); await open(q, { me: 'eve', db: { crew: crewDb, quiz }, query: '?local&phase=trip' }); await crew(q); await ctab(q, 'jeu');
+  const f = await txt(q, '#myRank p:not(#qzOff)'); ok(f === 'Ta place finale : 5e sur 5 joueurs, 110 points', 'après le départ : ' + f); await q.ctx.close();
   return p;
 });
 T('Q1', 'Quiz : une série de bout en bout, choix de l\'équipage après la réponse, badge à une erreur, rejouer sans points', async () => {
@@ -1554,7 +1568,7 @@ T('Q1', 'Quiz : une série de bout en bout, choix de l\'équipage après la rép
   ok(v.length === 5 && a['chaine_' + q0.id] === 1 && v.filter(n => n >= 140 && n <= 150).length === 4, 'réponses écrites : ' + JSON.stringify(a));
   ok((await DB(p)).crew.lea.badges.join() === 'chaine', 'badge non écrit');
   await qzPlay(p, 'chaine'); ok(JSON.stringify((await DB(p)).quiz.lea.a) === JSON.stringify(a), 'rejouer a changé les points');
-  ok(/^Ta place : 1re, (5\d\d|600) points/.test(await txt(p, '#myRank')), 'place : ' + await txt(p, '#myRank'));
+  ok(/^Premier à jouer : (5\d\d|600) points/.test(await txt(p, '#myRank')), 'place : ' + await txt(p, '#myRank'));
   await shot(p, 'Q1-fin');
   return p;
 });
@@ -1645,7 +1659,7 @@ T('Q8', 'Quiz : séries rangées par familles repliées, nombre à jouer juste, 
   const quiz = { lea: { a: Object.fromEntries(['chaine', 'poser', 'relever', 'orin'].flatMap(s => qzOf(s).map(q => [s + '_' + q.id, 120]))) } };
   const cr = JSON.parse(JSON.stringify(CREW)); cr.lea.badges = ['chaine', 'vocab'];
   const p = await page(); await open(p, { me: 'lea', db: { crew: cr, quiz } }); await crew(p); await ctab(p, 'jeu');
-  ok(/1re, 2.400 points/.test(await txt(p, '#myRank')) && (await p.$$('#crB .sgame.ok')).length === 2, 'points ou badges d\'avant changés : ' + await txt(p, '#myRank'));
+  ok(/Premier à jouer : 2.400 points/.test(await txt(p, '#myRank')) && (await p.$$('#crB .sgame.ok')).length === 2, 'points ou badges d\'avant changés : ' + await txt(p, '#myRank'));
   const fam = () => p.$$eval('#crB .qfam', l => l.map(d => (d.open ? '+' : '-') + d.querySelector('summary i').textContent).join('|'));
   ok(await fam() === '+2 sur 6 à jouer|-5 sur 5 à jouer|-2 sur 2 à jouer|-6 sur 6 à jouer', 'familles : ' + await fam());
   await shot(p, 'Q8'); await noOverflow(p, 'Jeu');

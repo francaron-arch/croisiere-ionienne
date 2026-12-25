@@ -212,7 +212,7 @@ const visKey=(k,v,myK,myV)=>k?null:v||(myK?null:myV||null);
    Un document par équipier : a = { <série>_<question> : nombre }, premier essai seulement.
    100 à 150 : bonne réponse et ses points ; 1 ou 2 : le leurre choisi (faux1, faux2). Score, place
    et choix de l'équipage se déduisent toujours de ces nombres : rien d'autre n'est enregistré. */
-const QZ_MS=30000,qzPt=n=>n>=100?n:0;
+const QZ_MS=30000,QZ_MAX=150,qzPt=n=>n>=100?n:0;
 /* keys : questions connues de cette version ; toute autre clé est ignorée. */
 function cleanQuiz(l,keys){const K=new Set(keys);
   return okDocs(l).map(d=>{const a={},s=okVotes(d.a);
@@ -225,6 +225,22 @@ function quizPts(ms){return 100+Math.round(50*(1-Math.min(QZ_MS,Math.max(0,+ms||
 function quizBoard(docs,ids){const L=docs.filter(d=>ids.includes(d.id)).map(d=>({id:d.id,pts:Object.values(d.a).reduce((s,n)=>s+qzPt(n),0)})).filter(x=>x.pts>0)
     .sort((x,y)=>y.pts-x.pts||(x.id<y.id?-1:1));
   L.forEach((x,i)=>x.rank=i&&L[i-1].pts===x.pts?L[i-1].rank:i+1);return L}
+/* Ce que « me » lit sous le podium (#178) : sa place, le nombre de joueurs classés, puis ce qu'il
+   peut encore gagner. L = quizBoard. Les points des autres ne sortent jamais : l'écart n'est donné
+   qu'avec la 3e place (publique), et seulement s'il reste assez de questions pour le combler.
+   rest : questions jamais jouées, null si on l'ignore encore ; badges : badges à gagner ;
+   ouvert : le classement n'est pas arrêté. Rend des lignes de texte, la place en premier. */
+function quizPlace(L,me,rest,badges,ouvert){const x=L.find(e=>e.id===me),s=n=>n>1?"s":"",n=v=>v.toLocaleString("fr-FR"),out=[];
+  if(x)out.push(L.length<2?(ouvert?"Premier à jouer : ":"Seul au classement : ")+n(x.pts)+" point"+s(x.pts):
+    (ouvert?"Ta place : ":"Ta place finale : ")+x.rank+(x.rank===1?"re":"e")+" sur "+L.length+" joueurs, "+n(x.pts)+" point"+s(x.pts));
+  if(!ouvert||rest==null)return out;
+  const seuil=x&&x.rank>3?Math.min(...L.filter(e=>e.rank<=3).map(e=>e.pts)):0,
+    ecart=seuil?seuil-x.pts:0,portee=ecart>0&&ecart<=rest*QZ_MAX,b=badges+" badge"+s(badges);
+  if(portee)out.push("Le podium est à "+n(ecart)+" point"+s(ecart)+" de toi.");
+  if(rest&&(!ecart||portee))out.push("Il te reste "+rest+" question"+s(rest)+", 100 à "+QZ_MAX+" points par bonne réponse.");
+  else if(rest)out.push("Il te reste "+rest+" question"+s(rest)+(badges?" et "+b:"")+" à gagner.");
+  else if(badges)out.push("Tu as joué toutes les questions.","Il te reste "+b+" à gagner.");
+  return out}
 /* Combien d'équipiers ont choisi chaque réponse : [bonne, faux1, faux2]. */
 function quizVotes(docs,ids,key){const v=[0,0,0];docs.forEach(d=>{const n=d.a[key];if(n&&ids.includes(d.id))v[n>=100?0:n]++});return v}
 /* « Questions maudites » : les plus ratées, dès que trois personnes ont joué. Seulement celles que

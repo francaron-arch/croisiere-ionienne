@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.2.0
 
+## 2.6.1 · 25/12
+- Jeu : sous le podium, tu vois ta place, le nombre de joueurs classés et ce qu'il te reste à gagner (et à combien de points est le podium, s'il est encore à ta portée).
+
 ## 2.6.0 · 25/12
 - Équipage › Groupe › Équipage : choisir l'affichage Auto, Clair ou Sombre. Le choix reste sur ton téléphone ; pratique la nuit au mouillage.
 
