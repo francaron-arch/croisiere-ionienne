@@ -1,0 +1,72 @@
+//~ Fermer : confirmer avant de perdre une saisie (#158), « retour » d'Android (#58).
+/* ---------- saisie non enregistrée ----------
+   Dans la fiche (idée, spot, journée), les formulaires sont redessinés en cours de route : on note
+   qu'ils ont été touchés (SALE). Dans les panneaux, on compare chaque champ à sa valeur de départ.
+   Le carnet a son brouillon à part (cnDirty) : fermer le panneau ne le perd pas. */
+var SALE=false; /* var : lu par des fonctions branchées avant ce fichier */
+const QUIT_MSG="Fermer sans enregistrer ? Ta saisie sera perdue.";
+/* à appeler avant d'ouvrir un éditeur : un redessin du même (S.editing) garde la marque */
+function quitNew(){if(!S.editing)SALE=false}
+function quitSheet(){if(!(S.editing&&SALE))return true;if(!confirm(QUIT_MSG))return false;SALE=false;return true}
+$("shB").addEventListener("input",e=>{if(e.target.closest("#ideaF,#edF,#dayF"))SALE=true});
+$("shB").addEventListener("change",e=>{if(e.target.closest("#ideaF,#edF,#dayF"))SALE=true});
+const fieldDirty=el=>el.type==="checkbox"||el.type==="radio"?el.checked!==el.defaultChecked:
+  el.tagName==="SELECT"?[...el.options].some((o,i)=>o.selected!==(o.defaultSelected||(i===0&&![...el.options].some(x=>x.defaultSelected)))):
+  el.type==="file"||el.type==="hidden"||el.tagName==="BUTTON"?false:el.value!==el.defaultValue;
+const dirtyForms=root=>[...root.querySelectorAll('form:not(#joinF):not(#whoF):not([data-f="carnet"])')].filter(f=>[...f.elements].some(fieldDirty));
+function quitPanel(root){const l=dirtyForms(root);if(!l.length)return true;if(!confirm(QUIT_MSG))return false;l.forEach(f=>f.reset());return true}
+/* les fermetures demandées à la main ; celles que fait l'appli (vers une fiche, la carte) ne passent pas ici */
+function mayClose(t){
+  if(t.closest("#shX"))return quitSheet();
+  if(t.closest("#crX"))return quitPanel($("crewP"));
+  if(t.closest("#inX"))return quitPanel($("infoP"));
+  if(t.closest('[data-a2="docX"]'))return quitPanel($("crewP"));
+  if(t.closest("#retX"))return quitPanel($("retM"));
+  if(t.closest("[data-home]"))return quitPanel($("crewP"))&&quitPanel($("infoP"));
+  if(t.id==="scrim"&&!S.editing)return quitPanel($("crewP"))&&quitPanel($("infoP"));
+  return true}
+addEventListener("click",e=>{if(e.target.closest&&!mayClose(e.target)){e.preventDefault();e.stopImmediatePropagation()}},true);
+addEventListener("keydown",e=>{if(e.key!=="Escape")return;/* petite fenêtre ou placement au-dessus : Échap ne concerne pas le panneau */
+    if(on("whoM")||on("instM")||S.placing)return;
+    const r=$("retM")&&$("retM").classList.contains("on")?$("retM"):
+    !$("sheet").classList.contains("on")?$("crewP").classList.contains("on")?$("crewP"):$("infoP").classList.contains("on")?$("infoP"):null:null;
+  if(r&&!quitPanel(r)){e.preventDefault();e.stopImmediatePropagation()}},true);
+
+/* ---------- « retour » d'Android ----------
+   Chaque fenêtre ouverte ajoute une entrée à l'historique du navigateur : « retour » l'enlève, et on
+   ferme la fenêtre du dessus. Quand plus rien n'est ouvert, « retour » quitte l'appli comme avant.
+   Les entrées sont ajoutées à l'ouverture (donc après un toucher) : Chrome ignore celles ajoutées sans. */
+const on=id=>!!$(id)&&$(id).classList.contains("on");
+/* de la plus haute à la plus basse : ouverte ?, comment la fermer (false : la personne a refusé) */
+const shown=id=>!!$(id)&&$(id).style.display!=="none";
+const LAYERS=[
+  /* les journaux (technique, versions) couvrent tout */
+  [()=>shown("dbgBox"),()=>$("dbgBox").querySelector('[data-d="x"]').click()],
+  [()=>shown("chgBox"),()=>{$("chgBox").style.display="none"}],
+  [()=>!!CNV,()=>{CNV=null;cnView()}],
+  [()=>on("retM"),()=>{if(quitPanel($("retM")))$("retM").classList.remove("on")}],
+  [()=>on("instM"),()=>$("instM").classList.remove("on")],
+  [()=>on("whoM"),()=>{$("whoM").classList.remove("on");afterWho=null}],
+  [()=>!!S.placing,()=>$("placeX").click()],
+  [()=>on("sheet"),()=>{if(quitSheet())closeSheet()}],
+  [()=>on("infoP"),()=>{if(quitPanel($("infoP")))userClose("info")}],
+  [()=>on("crewP"),()=>{if(quitPanel($("crewP")))userClose("crew")}],
+];
+const openCount=()=>LAYERS.filter(l=>l[0]()).length;
+/* après un rechargement, les entrées d'avant sont encore là : syncHist les retire */
+let HN=history.state&&history.state.ion||0,HWAIT=0;
+function syncHist(){if(HWAIT)return;const n=openCount();
+  if(n>HN){while(HN<n)history.pushState({ion:++HN},"")}
+  else if(n<HN){const d=HN-n;HN=n;HWAIT=setTimeout(()=>{HWAIT=0;syncHist()},1000);history.go(-d)}}
+addEventListener("popstate",()=>{
+  if(HWAIT){clearTimeout(HWAIT);HWAIT=0;syncHist();return}
+  const k=history.state&&history.state.ion||0;
+  if(k<HN){HN=k;if(openCount()>k){const top=LAYERS.find(l=>l[0]());if(top)top[1]()}}
+  syncHist()});
+{const mo=new MutationObserver(syncHist),watch=el=>mo.observe(el,{attributes:true,attributeFilter:["class"]});
+  ["sheet","infoP","crewP","whoM","instM","placeB"].forEach(id=>watch($(id)));
+  /* le souvenir en grand et « Un souci ? » sont créés à la demande, au bout de la page */
+  const creee=n=>{if(n.id==="retM")watch(n);else if(n.id==="dbgBox"||n.id==="chgBox")mo.observe(n,{attributes:true,attributeFilter:["style"]})};
+  ["dbgBox","chgBox"].forEach(id=>{if($(id))creee($(id))});
+  new MutationObserver(l=>{l.forEach(m=>m.addedNodes.forEach(creee));syncHist()}).observe(document.body,{childList:true})}
+syncHist();

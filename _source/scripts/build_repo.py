@@ -34,13 +34,15 @@ if REC:
     # avant tout autre script : localStorage préfixé, pour ne jamais lire la clé ni les données de la production
     T=T.replace('<head>','<head>\n<script>window.RECETTE=true;document.documentElement.classList.add("isRec");(()=>{const P="rec:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script>',1)
     T=T.replace('<title>','<title>Recette · ',1).replace('<meta name="theme-color" content="#0a3b58">','<meta name="theme-color" content="#ff7a00">',1)
-chg='window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';'+('window.PRODV='+json.dumps(prodv)+';' if REC else '')
-out=T.replace('/*DATA*/','window.APPV="'+appv+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')).replace('/*EXTJS*/',lire(S+'/core.js')+'\n'+lire(S+'/securite.js')+'\n'+lire(S+'/brevet.js')+'\n'+lire(S+'/ext.js')
-  +('\n'+lire(S+'/demo.js') if REC else ''))  # données d'essai : jamais dans la vraie appli
-open(D+'/index.html','w',encoding='utf-8').write(out)
 if '--fb' in sys.argv:
     import shutil;shutil.copy(S+'/fb-entry.js',BUILD+'/fb-entry.js')
     subprocess.run([BUILD+'/node_modules/.bin/esbuild',BUILD+'/fb-entry.js','--bundle','--format=esm','--minify','--target=es2020','--outfile='+D+'/fb.js','--log-level=warning'],check=True,cwd=BUILD)
+# empreinte de fb.js : la page s'en sert pour écarter une copie hors ligne d'une version précédente (#104)
+fbh=hashlib.sha256(open(R+'/fb.js','rb').read()).hexdigest()[:16]
+chg='window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';'+('window.PRODV='+json.dumps(prodv)+';' if REC else '')
+out=T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')).replace('/*EXTJS*/',lire(S+'/core.js')+'\n'+lire(S+'/securite.js')+'\n'+lire(S+'/brevet.js')+'\n'+lire(S+'/ext.js')
+  +('\n'+lire(S+'/demo.js') if REC else ''))  # données d'essai : jamais dans la vraie appli
+open(D+'/index.html','w',encoding='utf-8').write(out)
 files=['./','index.html','fb.js','config.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','vendor/libheif-bundle.js']+[ph[k] for k in ph]
 h=hashlib.sha1()
 for f in ['index.html','fb.js','vendor/libheif-bundle.js']+[ph[k] for k in ph]:h.update(open((D if f=='index.html' else R)+'/'+f,'rb').read())

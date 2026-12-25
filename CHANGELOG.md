@@ -4,6 +4,16 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.1.0
 
+## 2.2.0 · 25/12
+- « Ma position pour la radio » (Urgences) : latitude et longitude à dicter, lues à la demande, jamais enregistrées ni envoyées.
+- Météo : la date de réception est affichée ; après 24 h, la prévision est signalée comme périmée et la fiche n'annonce plus « pas de vent ».
+- Avec un réseau faible, le dernier programme reçu s'affiche tout de suite. Le skipper ne peut le modifier qu'une fois la synchro faite depuis l'ouverture.
+
+## 2.1.1 · 25/12
+- Sur Android, « retour » ferme la fiche ou la fenêtre ouverte au lieu de quitter l'appli.
+- Fermer un formulaire rempli demande confirmation.
+- Carnet : la photo que tu viens de choisir ne disparaît plus, et publier marche juste après une mise à jour.
+
 ## 2.1.0 · 24/12
 - « Un souci ? Une idée ? » : un bouton sur l'accueil et dans Équipage pour écrire ce qui ne va pas ou ce qui manque. Les erreurs de l'appli sont aussi envoyées automatiquement.
 

@@ -27,8 +27,11 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v2.1)
+## Fonctions (v2.2)
 
+- **Réseau faible** (v2.2, `ext/socle.js`) : dernier programme confirmé gardé (`ion27:snap:<voyage>`) et affiché au démarrage ; `progReady()` / `progLock()` interdisent modifier et publier avant la synchro. Toute nouvelle action qui écrit le programme passe par `progLock()`.
+- **Météo datée** (`ext/meteo-visiteur.js`, `ext/carnet.js`) : prévision gardée par escale (`ion27:met:<id>`), 24 h au plus pour rassurer (`metAge`, `nightRisk.complete`).
+- **Position radio** (`ext/securite.js`) : en mémoire seulement, jamais enregistrée ni envoyée.
 - **Retours** (v2.1, `ext/retours.js`) : bouton « Un souci ? Une idée ? » (accueil, Équipage ; absent pour le visiteur) et envoi des erreurs de l'appli (`errUtile`, 5 par jour et par appareil). Dossier `retours`, ni clé ni chemin (`retourDoc`). Hors sauvegarde et données d'essai : l'appli ne les relit jamais, la collecte quotidienne les copie.
 
 - **Accueil** : photos qui défilent (aussi avec « réduire les animations »), badge « 👋 Bonjour <prénom> » fixe (« Bonjour capitaine » pour le skipper sans prénom), annonces non lues en carrousel avec « OK, vu » par annonce (vues gardées dans `ion27:news2:<clé>`), version en bas. Défile sur écran court.

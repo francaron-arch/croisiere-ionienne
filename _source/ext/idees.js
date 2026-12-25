@@ -160,13 +160,13 @@ $("shB").addEventListener("submit",e=>{if(e.target.id!=="xpG")return;e.preventDe
 $("shB").addEventListener("submit",e=>{if(e.target.id!=="xpF")return;e.preventDefault();e.stopImmediatePropagation();XP.q=String(new FormData(e.target).get("q")||"").trim();runExplore()},true);
 $("shB").addEventListener("change",e=>{if(e.target.id==="xpNear"){const v=e.target.value;if(v==="__pin"){startPin();return}if(v==="__ici")return;XP.near=v;XP.q="";XP.browse=true;runExplore()}});
 $("shB").addEventListener("input",e=>{if(e.target.id==="xpQ")onXpInput(e.target.value)});
-$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3]");if(!t)return;e.stopImmediatePropagation();openExplore("")},true);
+$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3]");if(!t)return;e.stopImmediatePropagation();if(quitSheet())openExplore("")},true);
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3n]");if(!t)return;e.stopImmediatePropagation();needMe(()=>openExplore(t.dataset.a3n))},true);
 if(TK&&!VIS)setTimeout(showNews,0);
 
 /* ---------- photo d'une idée : Wikimedia Commons autour du lieu, ou la sienne ---------- */
 function phPrev(img,c){return img&&okImg(img)?'<div class="php"><img src="'+esc(img)+'" alt=""><span>'+esc(c||"")+'</span></div>':'<p class="hint2" style="margin:0">Pas encore de photo.</p>'}
-function setPh(img,c){const f=$("ideaF");if(!f)return;f.elements.img.value=img||"";f.elements.imgc.value=c||"";$("phPrev").innerHTML=phPrev(img,c);$("phPick").innerHTML=""}
+function setPh(img,c){const f=$("ideaF");if(!f)return;SALE=true;f.elements.img.value=img||"";f.elements.imgc.value=c||"";$("phPrev").innerHTML=phPrev(img,c);$("phPick").innerHTML=""}
 const strip=h=>String(h||"").replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim();
 let PHL=[];
 /* Wikimedia signale ses erreurs dans une réponse 200 : on réessaie deux fois, puis on le dit.
