@@ -7,7 +7,7 @@ Comment une idée de François devient une fonction de l'appli, avec des agents 
 ## 1. En une minute
 
 1. François écrit son idée dans le chat. Le **coordinateur** la confie à un **fil**.
-2. Le fil crée un ticket. **decouverte** cherche le vrai besoin ; **personas**, **designer** et **product** discutent l'idée ; François reçoit une demi-page.
+2. Le fil crée un ticket. **decouverte**, **personas**, **designer** et **product** travaillent le besoin en quatre tours et se contredisent ; François reçoit le problème, l'option conseillée et les questions à trancher.
 3. François dit « lance ». Le fil planifie, code, teste. Sur un gros ticket, **architecte**, **testeur** et **securite** discutent le plan puis le code.
 4. La version part en **recette**. François l'essaie sur son téléphone.
 5. François écrit « OK prod » pour cette version. Un robot refait les tests et la met en ligne.
@@ -23,16 +23,16 @@ Trois décisions restent à François, toujours : **l'idée, la recette, l'« OK
 | **Coordinateur** (le chat du projet) | choisit le fil et le modèle, trois chantiers au plus en même temps | coder, lancer un agent : c'est le travail du fil | mémoire du projet, `orchestration.md` |
 | **Fil** (un par ticket ou lot) | mène le ticket jusqu'à la recette, lance les agents, tranche sur la preuve | écrire « OK » à la place d'un agent, mettre en ligne sans « OK prod » | `.claude/skills/chantier/SKILL.md` |
 | **Fil du kanban** | seul à publier la page ; fait valider les sprints | coder l'appli | dossier partagé, `kanban/README.md` |
-| **decouverte** | les faits avant l'avis : besoin, ce qui existe, comparables | dire s'il faut le faire | `.claude/agents/decouverte.md` |
-| **personas** | fait réagir les cinq personas, chacun avec sa voix | passer pour un vrai retour d'équipage | `.claude/agents/personas.md` |
-| **product** | avis sur l'idée ; tient priorités, sprints et dépendances ; revue complète du backlog | écrire l'ordre sans l'accord de François | `.claude/agents/product.md` |
-| **designer** | avis sur l'écran et l'usage | modifier | `.claude/agents/designer.md` |
+| **decouverte** | le vrai problème, ce que l'appli fait aujourd'hui, comparables, inconnues | dire s'il faut le faire | `.claude/agents/decouverte.md` |
+| **personas** | fait vivre le problème, puis les options, aux cinq personas | passer pour un vrai retour d'équipage | `.claude/agents/personas.md` |
+| **product** | besoin, critères et fiche de chaque idée ; tient priorités, sprints et dépendances ; revue complète du backlog | écrire l'ordre sans l'accord de François | `.claude/agents/product.md` |
+| **designer** | conçoit les options d'une idée ; relit un écran | modifier | `.claude/agents/designer.md` |
 | **architecte** | gros ticket : le plan, puis le respect du plan | relire un petit correctif | `.claude/agents/architecte.md` |
 | **testeur** | essaie, critère par critère, cherche à casser | corriger | `.claude/agents/testeur.md` |
 | **securite** | relit le changement : droits, secrets, bugs | corriger | `.claude/agents/securite.md` |
 | **suivi** | remet les tickets et le kanban d'accord avec les faits | changer une priorité | `.claude/agents/suivi.md` |
 
-Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière, rend un avis, disparaît. Il ne voit ni le chat, ni les autres agents. Quand ils « discutent », c'est le fil qui porte leurs avis de l'un à l'autre, mot pour mot.
+Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière, rend son travail, disparaît. Il ne voit ni le chat, ni les autres agents. Quand ils « discutent », c'est le fil qui porte leur travail de l'un à l'autre, mot pour mot.
 
 **Gros ticket** : données, droits, structure ou nouvelle version X.Y (définition : `CLAUDE.md`, « Équipe »).
 
@@ -41,7 +41,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | N° | Étape | Qui | Entrée → sortie | Règle | Verrou |
 |---|---|---|---|---|---|
 | 1 | Idée | François, coordinateur | message → fil et ticket « Idée » | `.claude/rules/tickets.md` | |
-| 2 | Échange d'idéation | decouverte, puis personas, designer, product (défaut, texte ou réglage : product seul, avis court) | idée → avis, réponses, une demi-page et une question | `chantier`, « L'échange d'idéation » | rien n'est codé sans « lance » |
+| 2 | Atelier du besoin, pour toute idée | decouverte et personas, puis designer et product, puis contradiction (securite en plus si données ou droits), puis product | idée → fiche de besoin : problème, pour qui, quand, options, critères, questions | `chantier`, « L'atelier du besoin » | rien n'est codé sans « lance » |
 | 3 | Affinage | fil du kanban, François | questions → en clair et exemple, critères, points, valeur, temps, tokens, dépendances | `.claude/rules/tickets.md` | consigne ; le kanban signale un temps, des points ou une valeur manquants |
 | 3 bis | Revue du backlog : 10 idées non triées, tous les tickets en cours passés en recette, ou demande | product, puis **François valide** | tous les tickets ouverts → ménage, affinage, chiffrage, classement, sprints | `.claude/agents/product.md`, « Revue du backlog » | rien n'est écrit sans son accord |
 | 4 | Sprint | product propose, **François valide** | tickets prêts → ordre et budget | `.claude/rules/tickets.md` | |
@@ -135,6 +135,7 @@ Outils du dépôt, par ordre d'usage : `garde.py` (pose le garde-fou), `build_re
 |---|---|---|
 | Pas d'agent chef de plus | le coordinateur fait déjà ce travail ; un étage de plus coûte cher | 24/12/2026 |
 | Échanges entre agents sur les gros tickets seulement | une erreur y coûte cher ; ailleurs, ils ralentissent | 24/12/2026 |
+| Pas d'avis court sur une idée : les agents travaillent le besoin, même pour une petite | décision de François ; un avis sans travail ne l'aide pas à décider | 25/12/2026 |
 | Pas de clé payante, pas de carte bancaire | décision de François | 24/12/2026 |
 | Relecture lancée par GitHub : reportée (#126) | décision de François | 24/12/2026 |
 | Pas de bouton d'approbation dans GitHub | François pilote depuis le chat | 23/12/2026 |
