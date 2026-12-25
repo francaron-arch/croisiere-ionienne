@@ -1,6 +1,6 @@
 # Architecture solution
 
-État au 25/12/2026. En service chez l'équipage : v2.6.0. Rien de nouveau n'attend en recette (site d'essai).
+État au 25/12/2026. En service chez l'équipage : v2.6.2.
 
 Ce document dit quelles **briques** composent le tout et **qui parle à qui**. Il n'y a pas de serveur à nous : des services gratuits de GitHub et de Google, et l'appli sur chaque téléphone.
 
@@ -45,7 +45,7 @@ L'appli n'envoie à ces services que la recherche ou la position d'un lieu, pas 
 | Mise en production | lancé à la main, après l'accord du skipper | refait les tests, publie, vérifie le site |
 | Suivi des tickets | à chaque mise en production | avance les tickets |
 | Sauvegarde | lundi 3 h UTC | copie la base dans le dépôt privé |
-| Retours | toutes les 2 heures | transforme « Un souci ? » et les erreurs en tickets |
+| Retours | toutes les 2 heures | transforme les remarques sur l'appli et les erreurs en tickets |
 | Usage | jeudi | relève des totaux sans nom |
 | Répétition | le 2 du mois | restaure la copie sur une fausse base et compare |
 | Restauration | à la demande | remet les données d'une copie |

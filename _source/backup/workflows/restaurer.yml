@@ -20,8 +20,21 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}   # les commandes gh visent ce dépôt privé (le dossier courant n'est pas un dépôt git)
     steps:
+      - name: Code de la dernière version acceptée
+        id: prod
+        run: |
+          # jamais « main » : un fil y fusionne sans l'accord de François. Les noms prod/AAAAMMJJ-HHMMSS-vX.Y.Z se trient par date ;
+          # la ligne « ^{} » d'une étiquette, la dernière au tri, donne son commit. Même étape dans les cinq robots (agentique-test.py)
+          for i in 1 2 3; do
+            ligne=$(git ls-remote --tags https://github.com/francaron-arch/croisiere-ionienne 'prod/*' | grep -E '^[0-9a-f]{40}[[:space:]]refs/tags/prod/[0-9]{8}-[0-9]{6}-v[0-9.]+(\^\{\})?$' | LC_ALL=C sort -k2 | tail -1)
+            [ -n "$ligne" ] && break; sleep 5
+          done
+          sha=${ligne%%[[:space:]]*}
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Aucune étiquette de production lisible : rien n'est lancé."; exit 1; }
+          echo "Code utilisé : $sha (${ligne##*refs/tags/})"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
-        with: { repository: francaron-arch/croisiere-ionienne, path: app, persist-credentials: false }   # npm ne doit pas pouvoir lire le jeton
+        with: { repository: francaron-arch/croisiere-ionienne, ref: "${{ steps.prod.outputs.sha }}", path: app, persist-credentials: false }   # npm ne doit pas pouvoir lire le jeton
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: cd app && npm install --no-save --no-audit --no-fund firebase-admin@13 >/dev/null

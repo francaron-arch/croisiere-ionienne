@@ -7,7 +7,7 @@ Appli web installable (PWA) de la croisière en catamaran Lagoon 39, Lefkada, 21
 - **Rien ne part en production sans l'« OK prod » de François dans le chat**, écrit pour cette version précise, petites corrections comprises. Dans le doute, c'est non.
 - Dépôt **public** : ni clé, ni code d'accès, ni prénom d'équipier, ni e-mail, ni texte de ticket (son numéro seulement). Vérifier qu'un dépôt est privé avant d'y écrire un ticket ou une donnée.
 - Au début d'un fil qui touche au dépôt : `python3 _source/scripts/garde.py`. Jamais de `--no-verify`.
-- `main` ne se change que par une demande de fusion, avec « porte-main / doc-et-tests » au vert (environ 16 min). La recette ne se publie que par `recette.py`.
+- `main` ne se change que par une demande de fusion, avec « porte-main / doc-et-tests » au vert (17 à 28 min). La recette ne se publie que par `recette.py`.
 - `index.html`, `fb.js` et `sw.js` sont **générés** : ne pas les modifier à la main.
 - François lit sur son téléphone et ne surveille pas GitHub : tout passe par le fil. Seul un réglage que Claude ne peut pas poser lui est demandé, avec le lien et les gestes.
 

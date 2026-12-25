@@ -1,6 +1,6 @@
 # Produit
 
-État au 25/12/2026. En service chez l'équipage : v2.6.0. Rien de nouveau n'attend en recette (site d'essai).
+État au 25/12/2026. En service chez l'équipage : v2.6.2.
 
 ## En une phrase
 
@@ -10,7 +10,7 @@ Une appli de poche pour un équipage d'amis : avoir envie avant le départ, pré
 
 La première cible est la croisière d'août 2027. Plus tard, peut-être, d'autres croisières et d'autres skippers.
 
-Les cinq profils ci-dessous sont des **hypothèses** (des portraits types, pas des personnes réelles). La liste de référence est dans [personas.md](../.claude/agents/personas.md).
+Les cinq profils ci-dessous sont des portraits types, pas des personnes réelles, validés par le skipper le 25/12/2026. La liste de référence est dans [personas.md](../.claude/agents/personas.md).
 
 | Profil | Ce qu'il attend |
 |---|---|
@@ -18,7 +18,7 @@ Les cinq profils ci-dessous sont des **hypothèses** (des portraits types, pas d
 | Mousse débutant | avoir envie, comprendre les mots, savoir quoi apporter |
 | Mousse expérimenté | l'essentiel vite (étapes, météo, abris), participer aux choix |
 | Mousse peu à l'aise avec le téléphone | peu de gestes, gros boutons, mots simples |
-| Visiteur invité | suivre le voyage d'un proche, en lecture seule |
+| Visiteur invité | découvrir l'appli qu'on lui montre, en lecture seule, sans rien voir de privé |
 
 ## Ce que fait l'appli
 
@@ -29,7 +29,7 @@ Les cinq profils ci-dessous sont des **hypothèses** (des portraits types, pas d
 | À bord | programme hors ligne, météo, urgences, sécurité et radio VHF, abri de la nuit, position |
 | Se souvenir | carnet de bord avec photos |
 
-Depuis les versions 2.3.0 à 2.6.0 : le programme en liste de photos, « ce qu'il te reste à faire » sur l'accueil, des notes d'équipage sur les fiches, les photos en grand, une feuille de route à imprimer et le choix clair ou sombre.
+Depuis les versions 2.3.0 à 2.6.2 : le programme en liste de photos, « ce qu'il te reste à faire » sur l'accueil, des notes d'équipage sur les fiches, les photos en grand, une feuille de route à imprimer, le choix clair ou sombre, ta place au quiz sous le podium et un bouton bien visible pour faire une remarque sur l'appli.
 
 ## Ce qui est dehors
 

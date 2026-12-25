@@ -1,6 +1,6 @@
 # Design
 
-État au 25/12/2026. Décrit la v2.6.0, en service.
+État au 25/12/2026. Décrit la v2.6.2, en service.
 
 ## Principes
 
@@ -15,13 +15,13 @@
 
 | Écran | Contenu |
 |---|---|
-| Accueil | photos qui défilent, bonjour, annonces, boutons vers le programme, l'espace équipage, Infos et sécurité, Urgences ; avant le départ, ce qu'il te reste à faire et les nouveautés |
+| Accueil | photos qui défilent, bonjour, annonces, boutons vers le programme, l'espace équipage, Infos et sécurité, Urgences ; avant le départ, ce qu'il te reste à faire et les nouveautés ; au pied, le bouton « Une remarque sur l'appli ? » (équipage et skipper) |
 | Programme et carte | carte ou liste de photos, barre des jours (largeur selon les milles), cartes d'escale en bas, légende qui filtre |
 | Fiche | photo, description, mouillage, sur place, à vérifier, petite carte, 👍, lien Google Maps, notes d'équipage |
 | Infos | **Départ** : trajet, le bateau, mon sac, budget, feuille de route à imprimer. **À bord** : météo, mouillages et ports, eau et courses, carnet. **Sécurité** : urgences, que faire et VHF |
-| Espace équipage | **Idées** : idées (un seul bouton « Proposer »), votes. **Listes** : qui apporte quoi. **Groupe** : équipage (dont le choix clair ou sombre), résas et infos. **Jeu** : grand quiz |
+| Espace équipage | **Idées** : idées (un seul bouton « Proposer »), votes. **Listes** : qui apporte quoi. **Groupe** : équipage (dont le choix clair ou sombre), résas et infos. **Jeu** : grand quiz, avec sous le podium ta place et ce qu'il te reste à gagner |
 
-Fenêtres à part : « Qui es-tu ? », installation, journal des versions, journal technique, « Un souci ? Une idée ? ».
+Fenêtres à part : « Qui es-tu ? », installation, journal des versions, journal technique, « Une remarque sur l'appli » (aussi ouverte depuis Équipage ; elle renvoie vers Idées pour une plage ou un resto).
 
 ## La navigation
 
@@ -68,6 +68,23 @@ L'appli suit le mode **clair ou sombre** du téléphone : texte `#0c2333` sur bl
 - Français, tutoiement, ton pratique de skipper : « Embarquer », « Je prends », « Je lâche », « OK, vu ».
 - Les messages d'erreur disent ce qui se passe et quoi faire, sans détail technique.
 - Ce qui n'est pas confirmé est écrit « à vérifier ».
+
+### Lexique
+
+| Mot | Sens dans l'appli |
+|---|---|
+| Équipier, mousse | personne qui a reçu le lien d'invitation ; « mousse » pour qui découvre |
+| Skipper | équipier avec des droits en plus : lui seul change le programme |
+| Visiteur | un curieux à qui l'on montre l'appli, sans rapport avec le voyage : lien à part, lecture seule |
+| Escale | tout arrêt du programme : nuit au mouillage, port, bain et pause, base |
+| Mouillage | on jette l'ancre : pas de quai, on va à terre en annexe |
+| Port | on s'amarre, 2 à 3 heures, pour l'eau et les courses |
+| Balade, visite | activité à terre, rattachée à une escale |
+| Fiche | l'écran d'une escale ou d'une balade |
+| Idée | lieu proposé par l'équipage ; le skipper la « retient » (elle entre au programme) ou l'« écarte » |
+| Vote | question posée à l'équipage, à ne pas confondre avec le 👍 d'une idée |
+| Carnet | récit et photos du voyage : l'équipier propose, le skipper publie |
+| Annonce | message du skipper, montré sur l'accueil |
 
 ## Accessibilité
 
