@@ -35,6 +35,7 @@ env:
 jobs:
   controle:
     runs-on: ubuntu-latest
+    outputs: { retour: "${{ steps.c.outputs.retour }}" }
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ inputs.sha }}", fetch-depth: 0 }
@@ -59,6 +60,16 @@ jobs:
           [[ "$ACCORD" =~ ^cmsg_[A-Za-z0-9]{20,80}$ ]] || { echo "::error::Donner l'identifiant du message où François accepte cette version."; exit 1; }
           # un accord sert une fois : relancer un ancien passage ne republie pas une ancienne version
           if git for-each-ref --format='%(contents)' 'refs/tags/prod/*' | grep -qF "$ACCORD"; then echo "::error::Cet accord a déjà servi : il en faut un nouveau."; exit 1; fi
+      # une version désigne le commit publié en recette, celui que François a essayé, pas un autre commit de son groupe (#306)
+      - name: Le commit publié en recette sous cette version
+        if: ${{ !inputs.essai && steps.c.outputs.retour != '1' }}
+        env:
+          VERSION: ${{ inputs.version }}
+          JOURNAL: https://github.com/francaron-arch/croisiere-ionienne-recette
+        run: |
+          git clone -q --bare --filter=blob:none "$JOURNAL" /tmp/recette.git
+          git -C /tmp/recette.git log --format=%s > /tmp/recettes.txt
+          grep -qF "Recette $VERSION (${SHA:0:7})" /tmp/recettes.txt || { echo "::error::Ce commit n'est pas celui qui a été publié en recette sous cette version."; exit 1; }
       # le script et sa liste viennent de la version de main qui lance la mise en production, pas du
       # commit publié : un commit ancien ne peut pas s'en passer. Comparaison : la dernière mise en production.
       - name: Contrôles bloquants (sauf retour arrière)
@@ -95,7 +106,7 @@ jobs:
           npm install --no-save --prefix /tmp/pp puppeteer-core@24
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1
-          NODE_PATH=/tmp/pp/node_modules CHROME=$(which google-chrome) SHOTS=/tmp/shots node _source/tests/e2e.js
+          # les autres tests d'écran : travail « ecrans », en parallèle
           if [ -f _source/tests/emu-e2e.js ]; then
             NODE_PATH=/tmp/pp/node_modules:$PWD/node_modules CHROME=$(which google-chrome) npx firebase emulators:exec --project demo-ion27 "node _source/tests/emu-e2e.js"
           fi
@@ -113,18 +124,35 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with: { path: _site }
 
-  publication:
+  ecrans:
     needs: controle
-    if: ${{ !inputs.essai }}
+    if: needs.controle.outputs.retour != '1'
+    uses: ./.github/workflows/ecrans.yml
+    with: { sha: "${{ inputs.sha }}" }
+
+  # « !cancelled » plutôt que rien : au retour arrière, « ecrans » est sauté et GitHub sauterait aussi la suite. Chaque résultat est donc exigé en clair
+  publication:
+    needs: [controle, ecrans]
+    if: ${{ !cancelled() && !inputs.essai && needs.controle.result == 'success' && (needs.ecrans.result == 'success' && needs.ecrans.outputs.verts == '1111' || needs.ecrans.result == 'skipped' && needs.controle.outputs.retour == '1') }}
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
+      # relu ici : « relancer ce qui a échoué » ne rejoue pas « controle », et l'accord a pu servir entre-temps à une version plus récente
+      - name: Accord pas encore utilisé
+        env:
+          ACCORD: ${{ inputs.accord }}
+          DEPOT: https://github.com/francaron-arch/croisiere-ionienne
+        run: |
+          git clone -q --bare --filter=blob:none "$DEPOT" /tmp/appli.git
+          git -C /tmp/appli.git for-each-ref --format='%(contents)' 'refs/tags/prod/*' > /tmp/accords.txt
+          if grep -qF "$ACCORD" /tmp/accords.txt; then echo "::error::Cet accord a déjà servi : il en faut un nouveau."; exit 1; fi
       - id: d
         uses: actions/deploy-pages@v4
 
   verification:
     needs: publication
+    if: ${{ !cancelled() && needs.publication.result == 'success' }}
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
