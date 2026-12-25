@@ -94,6 +94,51 @@ class Recette(unittest.TestCase):
             un = envoi(); self.assertFalse(recette.depassee(un, app))
             deux = envoi(); self.assertTrue(recette.depassee(un, app)); self.assertFalse(recette.depassee(deux, app))
 
+    def test_groupe_qui_part(self):
+        """Regroupement (#297) : le dernier arrivé lance pour tous, une seule fois."""
+        pas = recette.prochain_pas
+        self.assertEqual(pas('a', 'a', True, False, False, 0), 'partir')
+        self.assertEqual(pas('a', 'a', True, False, True, 0), 'attendre')      # une recette est en test
+        self.assertEqual(pas('a', 'b', True, False, False, 0), 'attendre')     # b me contient : c'est lui qui lance
+        self.assertEqual(pas('a', 'b', True, False, False, 11), 'partir')      # b a disparu
+        self.assertEqual(pas('a', None, True, True, False, 0), 'publiee')
+        self.assertEqual(pas('a', 'b', False, False, False, 0), 'retire')
+        self.assertEqual(pas('a', 'a', True, False, False, 60, rouge=True), 'attendre')  # pas deux fois le même défaut
+        self.assertEqual(pas('a', 'a', True, False, False, 0, rouge=True, repare=True), 'partir')
+
+    def test_place_de_recette(self):
+        d = recette.datetime.datetime(2026, 12, 25, 23, 0, tzinfo=recette.datetime.timezone.utc)
+        r = lambda etat, fin=None, debut='2026-12-25T22:45:00Z', fini='2026-12-25T22:55:00Z': [{'name': recette.JOB, 'status': etat, 'conclusion': fin, 'started_at': debut, 'completed_at': fini}]
+        occ = lambda runs, tete='b': recette.occupee(tete, 'a', runs, d)
+        self.assertFalse(occ([], 'a')); self.assertTrue(occ([])); self.assertTrue(occ(r('in_progress')))
+        self.assertFalse(occ(r('in_progress', debut='2026-12-25T21:00:00Z')))  # bloquée depuis deux heures
+        self.assertTrue(occ(r('completed', 'success'))); self.assertFalse(occ(r('completed', 'success', fini='2026-12-25T22:40:00Z')))
+        self.assertFalse(occ(r('completed', 'failure')))
+
+    def test_une_version_un_contenu(self):
+        self.assertTrue(recette.version_prise('2.8.0', '2.8.0', '2.9.0', 'attente'))
+        self.assertTrue(recette.version_prise('2.9.0', '2.8.0', '2.9.0', 'attente'))  # partie pendant que je finissais
+        self.assertFalse(recette.version_prise('2.9.0', '2.8.0', '2.9.0', 'rouge')); self.assertFalse(recette.version_prise('2.9.1', '2.8.0', '2.9.0', 'vert'))
+
+    def test_groupe_dans_un_vrai_depot(self):
+        """Branche absente, groupe en attente, puis groupe parti : lus dans un dépôt jetable."""
+        with tempfile.TemporaryDirectory() as d:
+            app, src = os.path.join(d, 'appli'), os.path.join(d, 'origine.git')
+            env = {**{k: v for k, v in os.environ.items() if not k.startswith('GIT_')}, 'GIT_CONFIG_GLOBAL': os.devnull,
+                   'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
+            def git(*a, cwd=app): return subprocess.run(['git', *a], cwd=cwd, env=env, capture_output=True, text=True, check=True).stdout.strip()
+            os.makedirs(app); git('init', '-q', '--bare', src, cwd=d); git('init', '-q'); git('remote', 'add', 'origin', src)
+            def envoi(b): git('commit', '-q', '--allow-empty', '-m', 'x'); git('push', '-q', 'origin', 'HEAD:refs/heads/' + b); return git('rev-parse', 'HEAD')
+            un = envoi('recette'); self.assertIsNone(recette.groupe(app))
+            deux = envoi('attente'); self.assertEqual(recette.groupe(app), deux)
+            self.assertTrue(recette.contient(deux, un, app)); self.assertFalse(recette.contient(un, deux, app))
+            git('push', '-q', 'origin', 'HEAD:refs/heads/recette'); self.assertIsNone(recette.groupe(app))
+
+    def test_fini_rend_la_place(self):
+        t = lambda n, e, *l: {'number': n, 'state': 'open', 'title': 'x', 'body': '', 'labels': [{'name': x} for x in (flux.ETAPE[e], *l)]}
+        self.assertEqual(flux.apres_fini([t(1, '3'), t(2, '4'), t(3, '3', flux.FINI), t(4, '3', 'Épopée · Méthode et suivi')], {1, 2, 3, 4}), [(1, {'plus': [flux.FINI]})])
+        self.assertEqual(flux.apres_recette([t(3, '3', flux.FINI)], {3}, '2.9.0')[0][1]['moins'], [flux.FINI])
+
     def test_gros_ticket(self):
         self.assertIsNone(recette.gros_ticket('2.1.0', '2.1.1\n', ['_source/ext/socle.js', 'index.html']))
         self.assertIn('2.2.0', recette.gros_ticket('2.1.3', '2.2.0', []))

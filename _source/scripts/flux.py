@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Déplace les tickets du suivi d'après ce qui se passe vraiment sur GitHub, sans qu'un fil ait à y penser (#180).
   flux.py code <avant> <après>              lancé par le garde-fou à chaque envoi : un ticket « À faire » passe « En cours »
+  flux.py fini <avant> <après>              lancé par recette.py : codé et relu, le ticket attend la prochaine recette groupée
   flux.py recette <avant> <après> <X.Y.Z>   lancé par recette.py après la publication : « En recette », avec la version
   flux.py prod <titre du passage> <état> <résultat>   lancé par suivi.yml à chaque mise en production
 Un ticket est cité entre parenthèses dans le message d'un commit : « Retour Android (#58, #97) ».
@@ -15,6 +16,7 @@ SUIVI = 'francaron-arch/croisiere-ionienne-suivi'
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ETAPE = {'2': '2 · À faire', '3': '3 · En cours', '4': '4 · En recette à valider', '5': '5 · En prod'}
 EN_COURS, ECHOUEE = 'Mise en prod · en cours', 'Mise en prod · échouée'  # lues par la page du kanban
+FINI = 'Codé · attend la recette'  # lue par le robot du suivi : le ticket ne prend plus de place de chantier
 VERSION = r'\d+\.\d+\.\d+'
 
 
@@ -84,6 +86,10 @@ def apres_code(tickets, cites):
     return [(t['number'], {'etape': '3'}) for t in tickets if t['number'] in cites and t['state'] == 'open' and etape(t) == '2']
 
 
+def apres_fini(tickets, cites):
+    return [(t['number'], {'plus': [FINI]}) for t in tickets if t['number'] in cites and t['state'] == 'open' and etape(t) == '3' and de_l_appli(t) and FINI not in noms(t)]
+
+
 def apres_recette(tickets, cites, v):
     """« En cours » devient « En recette » ; un ticket déjà en recette prend la nouvelle version, et sa correction est finie.
     Un ticket déjà en production qu'on corrige rouvre : François essaie la correction comme le reste."""
@@ -91,7 +97,7 @@ def apres_recette(tickets, cites, v):
     for t in tickets:
         suivi = etape(t) in ('2', '3', '4') if t['state'] == 'open' else t.get('state_reason') != 'not_planned' and en_correction(t)
         if t['number'] in cites and suivi and de_l_appli(t):
-            out.append((t['number'], {'etape': '4', 'titre': v + ' · ' + re.sub(r'^\d+\.\d+(?:\.\d+)? · ', '', t['title']), 'corrige': en_correction(t)}))
+            out.append((t['number'], {'etape': '4', 'titre': v + ' · ' + re.sub(r'^\d+\.\d+(?:\.\d+)? · ', '', t['title']), 'corrige': en_correction(t), **({'moins': [FINI]} if FINI in noms(t) else {})}))
     return out
 
 
@@ -205,6 +211,9 @@ def main(a):
         decide = lambda t: apres_code(t, cites)
         if not cites:
             return print('Aucun ticket cité.')
+    elif a[:1] == ['fini'] and len(a) == 3:
+        cites = tickets_cites(messages(a[2], a[1]))
+        decide = lambda t: apres_fini(t, cites)
     elif a[:1] == ['recette'] and len(a) == 4:
         cites = tickets_cites(messages(a[2], a[1]))
         decide = lambda t: apres_recette(t, cites, a[3])
