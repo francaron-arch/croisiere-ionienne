@@ -125,6 +125,22 @@ class Flux(unittest.TestCase):
         self.assertEqual(flux.tickets_cites(['Photo (ticket #58)', 'Suite (#59 : lot 1)', 'Fin (tickets #60, #61)']), {58, 59, 60, 61})
         self.assertEqual(flux.tickets_cites(['Merge pull request #7 from x\nvoir #58 ; (suite de #12)', 'Revert "Photo (#58)"']), set())
 
+    def test_tickets_cites_autrement(self):
+        for m, attendu in (('x (closes #58)', {58}), ('x (Ticket #58)', {58}), ('x (#58/#59)', {58, 59}), ('x (#58 & #59)', {58, 59}), ('x (tickets #60 à #63)', {60, 61, 62, 63})):
+            self.assertEqual(flux.tickets_cites(m), attendu, m)
+
+    def test_correction_sur_un_ticket_en_prod(self):
+        """Il rouvre en recette : sinon sa ligne « Correction » resterait et le flux n'avancerait plus."""
+        t = {**ticket(1, '5 · En prod', '2.1.0 · Photo', '**Correction :** en cours\n**PT :** 1'), 'state': 'closed', 'state_reason': 'completed'}
+        self.assertEqual(flux.apres_recette([t], {1}, '2.2.0'), [(1, {'etape': '4', 'titre': '2.2.0 · Photo', 'corrige': True})])
+        self.assertEqual(flux.sans_correction(t['body']), '**PT :** 1')
+        self.assertEqual(flux.apres_recette([{**t, 'body': ''}], {1}, '2.2.0'), [])
+
+    def test_correction_citee_dans_un_retour(self):
+        for cite in ('```\n**Correction :** x\n```', '<details>\n**Correction :** x\n</details>'):
+            self.assertFalse(flux.en_correction({'body': cite}))
+            self.assertEqual(flux.sans_correction(cite + '\n**Correction :** en cours'), cite)
+
     def test_titre_du_passage(self):
         self.assertEqual(flux.lire_titre('Mise en production 2.2.0'), '2.2.0')
         for t in ('Essai à blanc', 'Mise en production', 'Mise en production ', '', None, 'Mise en production 2.2.0; rm'):
@@ -210,6 +226,11 @@ class Flux(unittest.TestCase):
             self.assertEqual(cites(b, 'f' * 40, 'origin/main'), {1, 2})
             self.assertEqual(cites(b, a, 'origin/main'), {2})
             self.assertEqual(cites(b, a), {2, 9})  # recette : ce qui est déjà dans main compte aussi
+            git('commit', '-q', '--allow-empty', '-m', 'Mer (#4)'); mer = git('rev-parse', 'HEAD')
+            git('commit', '-q', '--allow-empty', '-m', f'Revert "Mer (#4)"\n\nThis reverts commit {mer}.'); annule = git('rev-parse', 'HEAD')
+            self.assertEqual(cites('HEAD', b), set())  # le code n'y est plus
+            git('commit', '-q', '--allow-empty', '-m', f'Reapply "Mer (#4)"\n\nThis reverts commit {annule}.')
+            self.assertEqual(cites('HEAD', b), {4})
             for sans in ((), ('f' * 40,)):  # jamais tout l'historique
                 with self.assertRaises(RuntimeError): flux.messages(b, *sans)
 

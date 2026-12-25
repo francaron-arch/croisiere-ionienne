@@ -20,14 +20,17 @@ VERSION = r'\d+\.\d+\.\d+'
 
 # --- Lecture ---
 def tickets_cites(messages):
-    """Numéros en tête d'une parenthèse : « (#58, #97) », « (ticket #58) », « (#58 : lot 1) ».
+    """Numéros en tête d'une parenthèse : « (#58, #97) », « (ticket #58) », « (#58 : lot 1) »,
+    « (closes #58) », « (tickets #60 à #63) ». Un lot cité emmène tout le ticket : ne citer que le dernier.
     « pull request #7 » ou « (suite de #58) » ne comptent pas, ni un commit qui en annule un autre."""
     out = set()
     for m in ([messages] if isinstance(messages, str) else messages):
         if m.startswith('Revert '):
             continue
-        for groupe in re.findall(r'\((?:tickets? )?(#\d+(?:(?:\s*,\s*|\s+et\s+)#\d+)*)(?=[\s):,;])', m):
+        for groupe in re.findall(r'(?i)\((?:(?:tickets?|closes|fixes|ferme) )?(#\d+(?:(?:\s*[,&/+]\s*|\s+(?:et|à)\s+)#\d+)*)(?=[\s):,;])', m):
             out |= {int(n) for n in re.findall(r'#(\d+)', groupe)}
+            for a, b in re.findall(r'#(\d+)\s+à\s+#(\d+)', groupe):
+                out |= set(range(int(a), min(int(b), int(a) + 30)))
     return out
 
 
@@ -55,11 +58,20 @@ def version(t):
     return m.group(1) if m else None
 
 
-CORRECTION = re.compile(r'^\*\*Correction :\*\*[ \t]*\S.*\n?', re.M)
+def sans_correction(corps):
+    """Le texte sans sa ligne « **Correction :** … ». Un retour cité (bloc de code, détail replié) n'est pas une ligne du ticket."""
+    out, repli, code = [], 0, False
+    for l in (corps or '').replace('\r', '').split('\n'):
+        if l.startswith('```'):
+            code = not code
+        repli += l.count('<details') - l.count('</details>')
+        if code or repli > 0 or not re.match(r'\*\*Correction ?:\*\*\s*\S', l):
+            out.append(l)
+    return '\n'.join(out)
 
 
 def en_correction(t):
-    return bool(CORRECTION.search(t.get('body') or ''))
+    return sans_correction(t.get('body')) != (t.get('body') or '').replace('\r', '')
 
 
 def de_l_appli(t):
@@ -73,10 +85,12 @@ def apres_code(tickets, cites):
 
 
 def apres_recette(tickets, cites, v):
-    """« En cours » devient « En recette » ; un ticket déjà en recette prend la nouvelle version, et sa correction est finie."""
+    """« En cours » devient « En recette » ; un ticket déjà en recette prend la nouvelle version, et sa correction est finie.
+    Un ticket déjà en production qu'on corrige rouvre : François essaie la correction comme le reste."""
     out = []
     for t in tickets:
-        if t['number'] in cites and t['state'] == 'open' and etape(t) in ('2', '3', '4') and de_l_appli(t):
+        suivi = etape(t) in ('2', '3', '4') if t['state'] == 'open' else t.get('state_reason') != 'not_planned' and en_correction(t)
+        if t['number'] in cites and suivi and de_l_appli(t):
             out.append((t['number'], {'etape': '4', 'titre': v + ' · ' + re.sub(r'^\d+\.\d+(?:\.\d+)? · ', '', t['title']), 'corrige': en_correction(t)}))
     return out
 
@@ -142,7 +156,7 @@ def deplacer(t, c):
     if c.get('titre') and c['titre'] != t['title']:
         change['title'] = c['titre']
     if c.get('corrige'):  # relu juste avant : un fil a pu écrire dans le ticket entre-temps
-        change['body'] = CORRECTION.sub('', (api(base)['body'] or '').replace('\r', ''), count=1)
+        change['body'] = sans_correction(api(base)['body'])
     if c.get('etape') == '5':
         change.update(state='closed', state_reason='completed')
     elif 'etape' in c and t['state'] != 'open':
@@ -172,12 +186,16 @@ def appliquer(tickets, decisions):
 
 
 def messages(apres, *sans):
-    """Messages des commits de « apres », un par commit, sans ceux que contiennent les points de départ connus."""
+    """Messages des commits de « apres », un par commit, sans ceux que contiennent les points de départ connus, ni ceux annulés depuis par « git revert »."""
     connus = [x for x in sans if x and not re.fullmatch('0*', x) and not subprocess.run(['git', 'cat-file', '-e', x + '^{commit}'], cwd=R, capture_output=True).returncode]
-    r = subprocess.run(['git', 'log', '--no-merges', '--format=%B%x00', apres, *('^' + x for x in connus)], cwd=R, capture_output=True, text=True)
+    r = subprocess.run(['git', 'log', '--no-merges', '--format=%H%n%B%x00', apres, *('^' + x for x in connus)], cwd=R, capture_output=True, text=True)
     if r.returncode or not connus:  # sans point de départ, tout l'historique serait relu et de vieux tickets bougeraient
         raise RuntimeError('point de départ des commits introuvable')
-    return [m.strip() for m in r.stdout.split('\0') if m.strip()]
+    lot, annules = [m.strip().split('\n', 1) for m in r.stdout.split('\0') if m.strip()], set()
+    for sha, *texte in lot:  # du plus récent au plus ancien : l'annulation d'une annulation remet le commit
+        if sha not in annules:
+            annules |= set(re.findall(r'This reverts commit ([0-9a-f]{40})', ''.join(texte)))
+    return [''.join(texte) for sha, *texte in lot if sha not in annules]
 
 
 def main(a):
