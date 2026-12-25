@@ -98,7 +98,7 @@ function makeLocal(K){
   const bad=v=>{const e=fsProblem(v);if(e)fail(new Error(e));return!!e||denied()};
   /* essai d'un voyage non déclaré (tests) : la base refuse, comme les règles Firebase */
   const denied=()=>{if(LS.get("ion27:deny")!=="1")return false;fail({code:"permission-denied"});return true};
-  const emit=c=>(L[c]||[]).forEach(cb=>cb(Object.entries(db[c]||{}).map(([id,v])=>({id,...v})),{pending:!navigator.onLine /* comme Firebase : hors ligne, rien n'est confirmé */,cache:LS.get("ion27:cache")==="1" /* tests : rien reçu du serveur */}));
+  const emit=(c,supp)=>(L[c]||[]).forEach(cb=>cb(Object.entries(db[c]||{}).map(([id,v])=>({id,...v})),{pending:!supp&&!navigator.onLine /* comme Firebase : hors ligne, rien n'est confirmé, et une suppression n'est pas comptée */,cache:LS.get("ion27:cache")==="1"/* tests : rien reçu du serveur */||!!supp&&!navigator.onLine}));
   addEventListener("storage",e=>{if(e.key===key){load();Object.keys(L).forEach(emit)}});
   let uid=LS.get("ion27:uid");if(!uid){uid="l"+rid(10);LS.set("ion27:uid",uid)}
   const setP=(o,path,v)=>{const ks=path.split(".");let t=o;for(let i=0;i<ks.length-1;i++){if(!t[ks[i]]||typeof t[ks[i]]!=="object")t[ks[i]]={};t=t[ks[i]]}t[ks[ks.length-1]]=v};
@@ -107,7 +107,7 @@ function makeLocal(K){
     set(c,id,v,merge){if(bad(v))return;db[c]=db[c]||{};db[c][id]=merge?mergeDeep(db[c][id],v):v;save();emit(c)},
     add(c,v){const id=rid(12);S.set(c,id,v);return id},
     upd(c,id,p){if(bad(p))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();emit(c)},
-    del(c,id){if(db[c])delete db[c][id];save();emit(c)},
+    del(c,id){if(db[c])delete db[c][id];save();emit(c,true)},
     move(from,to,id,v){if(bad(v))return;S.set(to,id,v);S.del(from,id)},
     async publish(from,to,id,make){load();const d=db[from]&&db[from][id];if(!d)return false;const v=make(d);if(bad(v))return false;S.move(from,to,id,v);return true},
     async createKey(code){if(db.meta&&db.meta.skkey)return false;db.meta=db.meta||{};db.meta.skkey={code};save();return true},
@@ -157,10 +157,11 @@ function progTake(c,l,meta){
   const d=progDecide(l.length,meta.cache,RDY[c],Array.isArray(SNAP[c])&&SNAP[c].length);
   if(!d.take)return false;
   if(d.sure)RDY[c]=1;
-  /* Les modifications encore en file (hors ligne) entrent aussi dans la copie, sinon à la relance on
+  /* Une fois le serveur entendu, tout ce qui suit entre dans la copie, modifications faites hors ligne
+     comprises (une suppression en file n'est même pas marquée « en attente » par la base). Sinon à la relance on
      revoyait l'ancienne journée et son bouton « Revenir… » (#171). La date reste celle du serveur. */
   const sure=!meta.cache&&!meta.pending;
-  if(sure||RDY[c]&&meta.pending){SNAP[c]=l;if(sure)SNAP.at=now();const s=JSON.stringify(SNAP);LS.set(snapKey(),s);if(LS.get(snapKey())!==s)LS.set(snapKey(),null)}
+  if(sure||RDY[c]){SNAP[c]=l;if(sure)SNAP.at=now();const s=JSON.stringify(SNAP);LS.set(snapKey(),s);if(LS.get(snapKey())!==s)LS.set(snapKey(),null)}
   return true}
 /* attend le délai, ou moins si le réseau revient ou si l'on revient sur l'appli */
 const retryWait=ms=>new Promise(ok=>{const fin=()=>{clearTimeout(t);removeEventListener("online",fin);document.removeEventListener("visibilitychange",vu);ok()},vu=()=>{if(document.visibilityState==="visible")fin()},t=setTimeout(fin,ms);

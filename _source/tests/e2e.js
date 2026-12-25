@@ -1905,6 +1905,15 @@ T('E87', 'Petit écran : « Urgences » visible sans défiler, même avec une an
     await open(p, { me, db: { crew: CREW, news: { a: { t: 'Pensez à l\'assurance annulation', at: Date.now() } } } });
     const r = await p.evaluate(() => { const b = document.getElementById('urgTop'), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { dessus: e === b, bas: r.bottom, h: innerHeight }; });
     ok(r.dessus && r.bas <= r.h, w + '×' + h + ' : Urgences cachée ' + JSON.stringify(r));
+    const c = await p.$eval('#spCount', e => { const r = e.getBoundingClientRect(), n = document.getElementById('newsS').getBoundingClientRect(); return { haut: r.top, bas: r.bottom, sous: n.top, t: e.textContent }; });
+    ok(c.haut >= 0 && c.bas <= c.sous + 1 && c.bas < 70, w + '×' + h + ' : compte à rebours caché ' + JSON.stringify(c));
+  }
+  /* « Un souci ? Une idée ? » reste touchable en bas de l'accueil */
+  for (const [w, h] of [[375, 667], [360, 640], [320, 568]]) {
+    await p.ctx.close(); p = await page({ width: w, height: h, isMobile: true, hasTouch: true });
+    await open(p, { me: 'paul', db: { crew: CREW, news: { a: { t: 'Annonce', at: Date.now() } } } });
+    await p.$eval('.spc', e => { e.scrollTop = 9999; }); await sleep(300);
+    ok(await p.$eval('#spRet', b => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; }), w + '×' + h + ' : « Un souci ? » recouvert');
   }
   await shot(p, 'E87');
   await p.click('#urgTop'); await sleep(900);
@@ -1916,10 +1925,12 @@ T('E88', 'Accueil et « Spots vérifiés » : nuits et milles suivent le program
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
   const nuits = () => p.$$eval('#sfig div', a => a.find(e => /nuits au mouillage/.test(e.textContent)).querySelector('b').textContent);
   const milles = () => p.$eval('#checks', e => e.textContent.match(/≈ (\d+) MN sur la semaine/)[1]);
+  const carte = () => p.$eval('#cards .ovc .stats', e => e.textContent);
   ok(await nuits() === '5', 'nuits au départ : ' + await nuits());
   const avant = await milles();
   await open(p, { me: 'paul', db: { crew: CREW, prog: { portLeone: { type: 'port' } }, days: { lun: { seq: ['kalamos'] } } } });
   ok(await nuits() === '4', 'nuit passée au port non comptée : ' + await nuits());
+  ok(/4 nuits au mouillage/.test(await carte()), 'carte de la semaine : ' + await carte());
   ok(await milles() !== avant, 'milles inchangés : ' + avant);
   ok(!/\{(total|min|max)\}/.test(await txt(p, '#checks')), 'repère non remplacé');
   return p;

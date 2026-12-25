@@ -66,6 +66,8 @@ function enter(){$("splash").classList.add("off");clearInterval(sT);try{localSto
   if(!entered){entered=true;requestAnimationFrame(()=>{setV(home());goV(curView());if(!desk()&&!reduced()&&S.act===0)setTimeout(()=>{cardsEl.scrollTo({left:cardsEl.scrollLeft+90,behavior:"smooth"});setTimeout(()=>cardsEl.scrollTo({left:cardOffset(0),behavior:"smooth"}),550)},900)})}else requestAnimationFrame(()=>goV(curView()));snap()}
 $("goB").onclick=enter;$("goCrew").onclick=()=>{enter();openCrew();FROMHOME="crew"};$("goInfo").onclick=()=>{enter();openInfo(infoHome());FROMHOME="info"};$("goUrg").onclick=()=>{enter();openInfo("urg");FROMHOME="info"};
 /* petit écran ou demande de prénom ouverte : le même bouton, en haut et au-dessus de tout (#101) */
-$("urgTop").onclick=()=>{$("whoM").classList.remove("on");$("goUrg").onclick()};
+$("urgTop").onclick=()=>{const h=!$("splash").classList.contains("off");["whoM","instM","retM"].forEach(i=>{const e=$(i);if(e)e.classList.remove("on")});
+  afterWho=null; /* comme « Plus tard » : l'action qui attendait le prénom est abandonnée */
+  if(h)enter();openInfo("urg");if(h)FROMHOME="info"};
 $("homeB").onclick=()=>goHome();
 

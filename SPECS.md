@@ -70,7 +70,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Accueil
 
-- 🧪 v2.2.2 : le compte à rebours compte en jours (« C'est le jour J ! » dès le matin du départ) et se met à jour si l'appli reste ouverte. Les nuits au mouillage et les milles (accueil, « Spots vérifiés ») sont calculés depuis le programme affiché. Sur un petit écran, et pendant la demande du prénom, « Urgences » est en haut.
+- 🧪 v2.2.2 : le compte à rebours compte en jours (« C'est le jour J ! » dès le matin du départ) et se met à jour si l'appli reste ouverte. Les nuits au mouillage et les milles (accueil, « Spots vérifiés ») sont calculés depuis le programme affiché. Sur un petit écran, et pendant la demande du prénom, « Urgences » est en haut. La carte « La semaine en un coup d'œil » compte aussi les nuits et les escales au port depuis le programme.
 
 ✅
 
@@ -118,6 +118,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Pendant la croisière, l'appli s'ouvre sur le jour en cours.
 
 ## Fiches
+
+- 🧪 v2.2.2 : les étiquettes des fiches et les couleurs de « Spots vérifiés » ne sont plus écrasées par les styles du quiz.
 
 ✅
 
@@ -245,6 +247,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Pas de notification sur le téléphone : il faut ouvrir l'appli.
 
 ## Mode skipper
+
+- 🧪 v2.2.2 : l'éditeur de journée dit qu'un trajet nouveau contourne la terre.
 
 ✅ · connexion Google ✅ (ticket #8)
 
