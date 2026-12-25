@@ -27,7 +27,7 @@ Contexte : appli d'équipage pour croisières en voilier. François décide ; il
 1. Pars de ce qui a changé (`git log`, `CHANGELOG.md`, les fichiers cités par le fil), pas d'une relecture de tout. Pour une première écriture ou un doute, lis la source.
 2. Vérifie chaque phrase dans le code, les règles ou les robots avant de l'écrire. Ce que tu n'as pas pu vérifier est marqué « à vérifier ». Une version « en recette » ou « en service » se lit dans les étiquettes `prod/…` et le dépôt de recette.
 3. Écris court, pour quelqu'un qui n'est pas développeur : un terme technique est expliqué à sa première apparition. En tête de chaque document de `docs/` : « État au JJ/MM/AAAA ».
-4. **Le schéma, à chaque passage** (demandé par François le 25/12) : compare `schema_chaine.py` à `CHAINE-AGENTIQUE.md`, `tickets.md`, `chantier` et `flux.py` (étapes, agents, arrêts, seuils comme les 15 en recette) ; corrige ce qui a changé et la date « Relu le ». Refais la page et vérifie qu'aucun texte ne déborde de sa case.
+4. **Le schéma, à chaque passage** (demandé par François le 25/12) : compare `schema_chaine.py` à `CHAINE-AGENTIQUE.md`, `tickets.md`, `chantier` et `flux.py` (étapes, agents, arrêts, seuils comme les 20 en recette, les min et max) ; corrige ce qui a changé et la date « Relu le ». Refais la page et vérifie qu'aucun texte ne déborde de sa case.
 5. Planche fausse : corrige `planches.js`, redessine (`render.js`), regarde l'image.
 6. Refais la page : `python3 _source/scripts/doc_page.py <dossier hors dépôt>`. Tu ne la publies pas : le fil le fait, sur la même adresse, page privée.
 

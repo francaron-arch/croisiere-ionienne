@@ -55,7 +55,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | 8 | Code | fil | plan → code, tests, doc, version, sur une branche | `.claude/rules/code.md`, `.claude/rules/firebase.md`, `.claude/rules/tests.md` | garde-fou avant l'envoi |
 | 9 | Relecture | testeur, securite ; architecte sur un gros ticket | commit → OK ou KO, 2 tours de correction au plus | `chantier` | avis exigés par `recette.py` |
 | 10 | Recette | fil | commit → site d'essai, tickets cités « En recette » | `.claude/rules/publier.md` | `recette.py` et tests GitHub |
-| 11 | Essai | **François** | 5 vérifications au plus → bon, ou retour à l'étape 8 | `CLAUDE.md` | 15 tickets en recette au plus, hors versions entièrement validées |
+| 11 | Essai | **François** | 5 vérifications au plus → bon, ou retour à l'étape 8 | `CLAUDE.md` | 20 tickets en recette au plus, hors versions entièrement validées |
 | 12 | « OK prod » | **François** | message pour une version précise | `CLAUDE.md` | sans lui, rien |
 | 13 | Entrée dans `main` | fil neuf | demande de fusion → `main` ; pour l'appli, avant ou après l'étape 14 : la production part de la branche `recette`, `main` suit | `.claude/rules/publier.md` | tests obligatoires, imposés par GitHub |
 | 14 | Mise en ligne | robot `deploy.yml` | commit essayé, pris dans la branche `recette` → vraie appli, étiquette `prod/…` ; `suivi.yml` montre le départ, la réussite ou l'échec sur les tickets et les ferme | `.claude/rules/publier.md` | tests refaits, site comparé au code ; un retour arrière, déjà testé, ne les refait pas |
@@ -67,12 +67,26 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 
 Il y a deux façons de lancer un ticket, et une seule n'a besoin de personne.
 
-**Le robot de GitHub** (le script `flux.py` et son déclencheur, dans le dépôt privé du suivi ; réglages dans `reglages.json`). Il n'est pas un Claude : un script qui décide, puis appelle Claude pour un seul ticket.
+**Le robot de GitHub** (le script `flux.py` et son déclencheur, dans le dépôt privé du suivi ; réglages dans `reglages.json`). Il n'est pas un Claude : un script qui décide, puis appelle Claude.
 
-- **Quand il passe** : quand un ticket change (étape, fermeture, version, accord, correction), et à cinq heures fixes en rattrapage (6 h 17, 10 h 17, 14 h 17, 18 h 17 et 22 h 17, heure de Paris en hiver). Les heures fixes de GitHub arrivent en retard ou sautent (constaté le 25/12) : ne pas compter dessus. Si rien ne bouge, rien ne démarre.
-- **Ce qu'il prend** : le premier ticket de « À faire » (sprint, puis valeur) qui est complet (temps, valeur, points, tokens), de 60 minutes au plus, avec « Touche : rien », sans rien attendre de François, sans ticket bloquant, et hors méthode. Un retour de l'appli demande en plus l'accord de François.
-- **Ce qui l'arrête** : « Pause » ; 15 tickets en recette (hors versions entièrement validées) ; **un seul ticket de l'appli déjà « En cours » ou en correction** ; 3 départs en 2 heures (un plafond, pas un rythme) ; 2 échecs récents. Un ticket resté « En cours » par oubli bloque donc tout.
-- **Aussi** : il fait travailler les nouveaux retours de l'appli par les agents, sans rien coder.
+**Flux tiré** (validé par François le 25/12) : chaque étape va chercher ses tickets à l'étape d'avant.
+
+| Étape | Min | Max | Ce qu'on compte | Sous le min |
+|---|---|---|---|---|
+| Idée | aucun | aucun | tout | rien : une idée peut attendre, product les classe par valeur |
+| En affinage | 3 | 15 | min : les fiches à travailler ; max : aussi celles qui attendent François. Grosses idées à part | le robot prend les premières idées par valeur |
+| À faire | 3 | 10 | les tickets prêts à partir seuls, pas les autres | les agents finissent des fiches d'affinage, 3 par passage, jusqu'à 6 prêtes ou en préparation |
+| En cours | 1 | 2 (puis 3) | les vrais chantiers de l'appli : ni méthode, ni ticket qui attend François, ni ticket muet depuis 3 h | le robot n'attend pas le min : il tire dès qu'une place est libre |
+| En recette | aucun | 20 | ce que François doit essayer, hors versions entièrement validées | rien |
+
+Entre le min et le max, rien ne se déclenche : il y a de l'avance. Au max, plus rien n'entre tant que rien ne sort. Le 1 d'« En cours » est une alarme : zéro chantier alors qu'un ticket est prêt.
+
+- **Quand il passe** : quand un ticket change (étape, fermeture, version, accord, correction, réponse de François), et à cinq heures fixes en rattrapage (6 h 17, 10 h 17, 14 h 17, 18 h 17 et 22 h 17, heure de Paris en hiver). Les heures fixes de GitHub arrivent en retard ou sautent (constaté le 25/12) : ne pas compter dessus.
+- **Ce qu'il lance** : les premiers tickets de « À faire » (sprint, puis valeur), jusqu'à remplir les places libres : complets (temps, valeur, points, tokens), de 60 minutes au plus, avec « Touche : rien », sans rien attendre de François, sans ticket bloquant, et hors méthode. Un retour de l'appli demande en plus l'accord de François.
+- **Ce qu'il fait préparer, sans rien coder** : les retours de l'appli d'abord, puis les petits défauts et petites idées. Jamais une grosse idée ni la méthode.
+- **Ce qui l'arrête** : « Pause » ; les max du tableau ; 3 départs et 3 fiches en 2 heures ; 2 échecs récents.
+- **L'ordre** : product donne la valeur et les dépendances ; le robot trie avec. Les flèches de François gagnent toujours, product n'y touche pas.
+- **Une réponse de François** : « Attendu de toi » revient à « rien » et la ligne « Affinage lancé » est retirée ; le robot repasse et reprend la fiche.
 
 **Le coordinateur** (le chat du projet) n'a aucune horloge : il n'agit que sur un message de François ou d'un fil (le bouton ▶ du kanban en est un). Lui seul lance ce que le robot ne prend pas : tickets longs, données, droits, navigation, méthode, ou qui attendaient un geste. Trois chantiers au plus.
 
