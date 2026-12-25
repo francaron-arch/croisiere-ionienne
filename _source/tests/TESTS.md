@@ -284,7 +284,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E102 | Notes d'équipage : écrire, corriger, retirer, hors ligne, absentes pour le visiteur (#144) | auto |
 | E103 | Programme en liste : choix gardé, titres de jour, place gardée, carte cadrée, grand écran inchangé (#109) | auto |
 | E104 | Liste : placer une idée passe par la carte puis revient ; en croisière, jour en cours (#109) | auto |
-| E105 | Accueil : une rangée de pastilles (quiz ou idée d'abord, votes, sac), bonjour et annonces en haut, rien sur les vols, « Urgences » visible (#143, #280) | auto |
+| E105 | Accueil : une rangée de pastilles (quiz ou idée d'abord, votes, sac), bonjour et annonces en haut, rien sur les vols, « Urgences » visible, boutons bas deux par deux, pastilles et version sur une ligne (#143, #280) | auto |
 | E106 | Accueil : nouveautés gardées jusqu'à « OK, vu » (#143) | auto |
 | E107 | Contrastes, tailles de 44 points, boutons de la carte à 360 × 640, clair et sombre (#142) | auto |
 | E108 | Repère « skipper » sur ce que lui seul peut faire, nulle part ailleurs (#80) | auto |
@@ -461,3 +461,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | v2.8.0 | Météo du jour dans le carnet (#35) : U190 à U193, E190 à E193, F11 ; U39 et R1 suivent la météo d'essai ; toute la suite. |
 | 25/12/2026 | v2.8.1 | Accueil plus léger (#280) : U280 nouveau, U121 et E105 suivent (plus de vols) ; toute la suite. |
 | 25/12/2026 | v2.8.2 | Météo ajoutée à la main préremplie (#35) : U194, E194 ; toute la suite. |
+| 26/12/2026 | v2.8.3 | Accueil : boutons resserrés (#280) : E105 complété ; toute la suite. |

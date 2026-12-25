@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.7.0
 
+## 2.8.3 · 26/12
+- Accueil : des boutons plus petits, rangés deux par deux, et la ligne de version sur une seule ligne. « Une remarque sur l'appli ? » devient « Une remarque ? » sur l'accueil.
+
 ## 2.8.2 · 25/12
 - Carnet de bord : « Ajouter la météo » propose déjà des valeurs (celles du jour, sinon d'un jour proche), il n'y a plus qu'à ajuster.
 
