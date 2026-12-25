@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **25/12/2026** · équipage : **v2.6.2** · recette : **v2.7.0**
+État au **25/12/2026** · équipage : **v2.6.4** · recette : **v2.7.0**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -210,7 +210,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.2.1 : un lien d'invitation touché alors que l'appli est déjà ouverte est pris en compte (avec confirmation si une saisie est en cours).
 - ✅ v2.2.1 : un prénom déjà pris demande « C'est toi ? ». Non : l'appli propose d'ajouter une initiale. Pas de question sur un téléphone déjà lié à cette fiche.
 - Sans invitation : le programme, la carte et les fiches marchent quand même.
-- 🧪 v2.6.3 (#272) : sans invitation connue (cas d'une appli installée sur iPhone, qui ne reçoit pas le lien ouvert dans Safari), la première ligne de l'accueil dit « Tu n'es pas relié à l'équipage » et propose « Coller mon lien ». Un autre texte qu'un lien d'invitation : un message le dit et rien ne change. Hors ligne, la ligne ajoute qu'il faudra du réseau pour rejoindre. Ni l'équipier ni le visiteur ne la voient. En recette, le voyage d'essai créé tout seul compte comme non relié (sauf pour son skipper).
+- ✅ v2.6.3 (#272) : sans invitation connue (cas d'une appli installée sur iPhone, qui ne reçoit pas le lien ouvert dans Safari), la première ligne de l'accueil dit « Tu n'es pas relié à l'équipage » et propose « Coller mon lien ». Un autre texte qu'un lien d'invitation : un message le dit et rien ne change. Hors ligne, la ligne ajoute qu'il faudra du réseau pour rejoindre. Ni l'équipier ni le visiteur ne la voient. En recette, le voyage d'essai créé tout seul compte comme non relié (sauf pour son skipper).
 - Le lien d'invitation donne accès aux listes : il ne se publie pas.
 
 ## Idées
@@ -356,8 +356,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Une nouvelle version arrive à la réouverture. « Forcer la mise à jour » est dans le journal technique : elle retélécharge la copie hors ligne sans la vider d'abord. À chaque ouverture, les fichiers manquants de cette copie sont repris.
 - 🧪 v2.6.5 (#161) : une nouvelle version ne retélécharge que les fichiers qui ont changé (environ 0,25 Mo quand seule la page change, au lieu de 3,8 Mo ; mesuré sur ordinateur le 25/12). Chaque version donne l'empreinte de ses fichiers ; le téléphone garde ses copies identiques et reprend les autres, y compris une copie abîmée ou manquante (un fichier manquant est aussi repris à chaque ouverture, un fichier abîmé seulement à la mise à jour ou avec « Forcer »). La recette, la vraie appli et les polices gardent leurs copies à part. Coupée en route, la mise à jour laisse l'ancienne copie et reprend plus tard ce qui manque. Un fichier au contenu inattendu est redemandé une fois, puis refusé : l'ancienne copie reste, nouvel essai au retour sur l'appli ou dans les 30 minutes.
 - 🧪 v2.6.5 (#161) : « Forcer la mise à jour » redemande toujours tout, mais ne remplace pas une bonne copie par un fichier au contenu inattendu. Exception, comme avant : la page elle-même, que chaque ouverture avec du réseau reprend du serveur sans la comparer (elle peut être plus récente que la liste).
-- 🧪 v2.6.3 (#271) : si l'hébergeur répond par une erreur (404, 503), c'est la copie gardée qui s'ouvre. Sans copie, on voit la réponse du serveur.
-- 🧪 v2.6.3 (#270) : sur un navigateur ancien, qui ne sait pas mélanger clair et sombre, l'appli s'affiche en clair, fonds opaques (sans le choix Sombre).
+- ✅ v2.6.3 (#271) : si l'hébergeur répond par une erreur (404, 503), c'est la copie gardée qui s'ouvre. Sans copie, on voit la réponse du serveur.
+- ✅ v2.6.3 (#270) : sur un navigateur ancien, qui ne sait pas mélanger clair et sombre, l'appli s'affiche en clair, fonds opaques (sans le choix Sombre).
 - ✅ v2.1.1 : juste après une mise à jour, le fichier de connexion de l'ancienne version est remplacé avant d'être utilisé ; sans réseau, l'ancien est gardé.
 
 ## Sauvegarde
@@ -461,7 +461,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Trois réponses par question, mélangées. Après avoir répondu : la bonne réponse, pourquoi, et combien d'équipiers ont choisi chacune, jamais qui. Rien n'est montré avant.
 - **Points** : premier essai seulement. 100 par bonne réponse, plus 50 au maximum selon la rapidité, sur 30 secondes (20 avant la ✅ v2.3.0). Le temps écoulé, on peut encore répondre pour 100 points. Quitter la question ne relance pas le chrono (sauf sur un autre téléphone).
 - **Badge** : une erreur au plus dans la série, sans limite de temps ni d'essais. Les badges déjà gagnés restent.
-- 🧪 v2.6.4 (#181, 25/12/2026), le badge se voit : à la fin d'une série ou d'une épreuve réussie, son dessin en grand avec « Badge gagné : <nom> », ou « Badge déjà gagné » au rejeu, hors ligne aussi. Série ratée : le nombre de bonnes réponses qu'il faut, sans badge (« Ton badge reste gagné » si on l'avait déjà). Dans la liste : rond plein avec une coche et « gagné » (plus « à jouer » s'il reste des points), rond vide en pointillé et « à gagner » (avec « 2 sur 5 » ou « à rejouer » s'il a commencé). L'état est écrit en toutes lettres, lisible sans les couleurs et par un lecteur d'écran. Dessins et règles inchangés.
+- ✅ v2.6.4 (#181, 25/12/2026), le badge se voit : à la fin d'une série ou d'une épreuve réussie, son dessin en grand avec « Badge gagné : <nom> », ou « Badge déjà gagné » au rejeu, hors ligne aussi. Série ratée : le nombre de bonnes réponses qu'il faut, sans badge (« Ton badge reste gagné » si on l'avait déjà). Dans la liste : rond plein avec une coche et « gagné » (plus « à jouer » s'il reste des points), rond vide en pointillé et « à gagner » (avec « 2 sur 5 » ou « à rejouer » s'il a commencé). L'état est écrit en toutes lettres, lisible sans les couleurs et par un lecteur d'écran. Dessins et règles inchangés.
 - **Podium** : les trois premières places, visibles de tout l'équipage, ex æquo compris. Chacun voit sa propre place et son score, pas ceux des autres. C'est l'écran qui les cache : les réponses sont dans la base, comme les votes.
 - ✅ v2.6.1 (#178), sous le podium, pour soi seul : « Ta place : 5e sur 7 joueurs, 910 points » (seuls ceux qui ont marqué sont comptés ; seul classé : « Premier à jouer ») ; « Le podium est à N points de toi », seulement sous la 3e place et si les questions jamais jouées, à 150 points chacune, suffisent à y monter ; à égalité, même place ; sans point, comment entrer au classement, et sans prénom, le bouton « Choisir » ; puis ce qu'il reste : questions à points, sinon questions et badges, sinon badges, sinon rien. Aucun point des places suivantes n'est montré. Ces restes n'apparaissent qu'une fois ses réponses reçues. Hors ligne : « place calculée avec les derniers résultats reçus ». Après le départ : la place finale seule (« Seul au classement » s'il n'y a qu'un classé).
 - Un bouton prépare le podium à coller dans le groupe (les trois premières places seulement). Pas de notification.
