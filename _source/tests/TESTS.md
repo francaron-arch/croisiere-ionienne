@@ -82,7 +82,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U94 | Fichier Firebase périmé : remplacé et vérifié, gardé sans réseau ou si le fichier reçu est faux, repris après une coupure (#104) | unit |
 | U95 | Position radio : degrés et minutes, hémisphères, arrondi au degré suivant (#146) | unit |
 | U96 | Âge d'une prévision : ancienne à partir de 24 h, jour et heure affichés (#138) | unit |
-| U97 | Abri de la nuit : prévision complète seulement avec presque toutes les heures de 18 h à 8 h (#138) | unit |
+| U97 | Abri de la nuit : prévision complète seulement avec toutes les heures de 18 h à 8 h (#138) | unit |
+| U98 | Liste reçue : modification permise après le serveur seulement, réponse vide de la copie ignorée (#137) | unit |
+| U99 | Météo sans valeur de vent refusée ; nuit commencée jugée sur les heures restantes (#138) | unit |
 | U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
 | U54 | Lien collé : clé avec tiret gardée entière, code skipper à part | unit |
 | U55 | Classement du quiz : points additionnés, égalités, hors équipage ignorés (remplace le compteur de badges) | unit |
@@ -338,4 +340,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | outillage (v2.1.0) | Chaîne agentique documentée : carte contrôlée par `check_docs.py`, nouveautés pour l'équipage (`agentique-test.py`, 1 cas ajouté, 1 complété). |
 | 24/12/2026 | outillage (v2.1.0) | Suites de l'audit de la chaîne : F3 et F4 échouaient par moments parce que le test touchait un bouton déjà remplacé (5 échecs sur 9 en local, puis 0 sur 46 une fois corrigé) ; accord exigé pour publier, bugs trouvés, attente de la recette (`agentique-test.py`, 3 cas ajoutés). |
 | 25/12/2026 | v2.1.1 | Sprint 1, lot A : U93, U94, E61 à E64 (E63 échoue sans la correction) ; passage de la 2.1.0 installée à un fb.js neuf, essayé à la main dans un navigateur ; toute la suite. |
-| 25/12/2026 | v2.2.0 | Sprint 1, lot B : U95 à U97, E65 à E68 (E68 : 8 s avant, 1 s après) ; toute la suite. |
+| 25/12/2026 | v2.2.0 | Sprint 1, lot B : U95 à U99, E65 à E68 (E68 : 8 s avant, 1 s après) ; toute la suite. |

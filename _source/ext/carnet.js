@@ -22,7 +22,8 @@ function shelterBlock(o){const x=ABRIS[o.id];if(!DAYNUM[o.day])return"";
 function shelterCheck(o){const date=VOYAGE.annee+"-"+String(VOYAGE.mois+1).padStart(2,"0")+"-"+DAYNUM[o.day],away=(Date.parse(date+"T18:00:00")-Date.now())/864e5;
   const out=t=>{const r=$("shelR");if(r&&S.sheetId===o.id)r.innerHTML=t};
   if(away>7||away< -1){out('<span class="hint2">La prévision pour cette nuit arrive une semaine avant.</span>');return}
-  const show=res=>{const n=nightRisk(res.a.hourly,date,[ABRIS[o.id].de,ABRIS[o.id].a]),age=metAge(res.t,Date.now()),quand='<span class="hint2">Prévision '+esc(age.text)+'.</span>';
+  const ici=new Date().toLocaleString("sv-SE",{timeZone:"Europe/Athens"}).slice(0,13).replace(" ","T");
+  const show=res=>{const n=nightRisk(res.a.hourly,date,[ABRIS[o.id].de,ABRIS[o.id].a],ici),age=metAge(res.t,Date.now()),quand='<span class="hint2">Prévision '+esc(age.text)+'.</span>';
     out((n.worst?'<p class="shw">⚠️ Vent exposé prévu cette nuit : '+n.worst.kn+' nœuds, rafales '+n.worst.gust+' vers '+n.worst.hour+' h. Voir un repli avec le skipper.</p>':
       !n.covered?'<span class="hint2">Pas encore de prévision pour cette nuit.</span><br>':
       age.old||!n.complete?'<p class="shw">Prévision '+(age.old?"trop ancienne":"incomplète")+' pour juger cette nuit. À revérifier avec du réseau.</p>':

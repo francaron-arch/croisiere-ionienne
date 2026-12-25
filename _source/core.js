@@ -122,8 +122,8 @@ function radioPos(la,lo){
 
 /* ---------- âge d'une prévision météo (#138) ----------
    t et now en millisecondes. « old » après 24 h : on ne rassure plus avec elle. */
-function metAge(t,now){const d=new Date(t);
-  return{old:!(now-t<864e5),text:"reçue "+d.toLocaleDateString("fr-FR",{weekday:"long"})+" à "+d.getHours()+" h "+String(d.getMinutes()).padStart(2,"0")}}
+function metAge(t,now){const d=new Date(t),old=!(now-t<864e5); /* passé un jour, « mardi » seul tromperait */
+  return{old,text:"reçue "+d.toLocaleDateString("fr-FR",old?{weekday:"long",day:"numeric",month:"long"}:{weekday:"long"})+" à "+d.getHours()+" h "+String(d.getMinutes()).padStart(2,"0")}}
 
 /* ---------- 👍 sur le programme ----------
    Un document par équipier (envies/<son identifiant>) : {s:[identifiants d'escales]}. Chacun
@@ -140,13 +140,21 @@ function outWho(envies,id,crewIds){return envies.filter(d=>crewIds.includes(d.id
    Seuil : 12 nœuds établis ou 20 en rafales depuis ce secteur. covered = la prévision touche
    cette nuit ; complete = elle donne le vent à chacune de ses heures (sinon pas de « tout va bien »). */
 const inSector=(d,s)=>s[0]<=s[1]?d>=s[0]&&d<=s[1]:d>=s[0]||d<=s[1];
-function nightRisk(h,date,sect){const next=new Date(Date.parse(date+"T12:00:00Z")+864e5).toISOString().slice(0,10);
+function nightRisk(h,date,sect,from){const next=new Date(Date.parse(date+"T12:00:00Z")+864e5).toISOString().slice(0,10);
   let covered=false,worst=null,heures=0;
   ((h&&h.time)||[]).forEach((t,i)=>{const d=t.slice(0,10),hr=+t.slice(11,13);if(!((d===date&&hr>=18)||(d===next&&hr<=8)))return;covered=true;
-    if([h.wind_speed_10m,h.wind_gusts_10m,h.wind_direction_10m].every(x=>typeof(x&&x[i])==="number"))heures++;
+    if(!(from&&t.slice(0,13)<from)&&[h.wind_speed_10m,h.wind_gusts_10m,h.wind_direction_10m].every(x=>typeof(x&&x[i])==="number"))heures++;
     const kn=h.wind_speed_10m[i]||0,g=h.wind_gusts_10m[i]||0;
     if(inSector(h.wind_direction_10m[i],sect)&&(kn>=12||g>=20)&&(!worst||g>worst.gust))worst={kn:Math.round(kn),gust:Math.round(g),hour:hr}});
-  return{covered,worst,complete:heures>=15}}
+  /* toute la nuit, ou ce qu'il en reste quand elle est commencée (from, « AAAA-MM-JJTHH » heure grecque) */
+  let reste=0;for(let k=18;k<=32;k++)if(!from||(k<24?date+"T"+k:next+"T"+String(k-24).padStart(2,"0"))>=from)reste++;
+  return{covered,worst,complete:reste>0&&heures>=reste}}
+/* Une réponse météo sans aucune valeur de vent ne remplace pas la prévision gardée. */
+const metOk=a=>!!(a&&a.hourly&&Array.isArray(a.hourly.time)&&a.hourly.time.length&&Array.isArray(a.hourly.wind_speed_10m)&&a.hourly.wind_speed_10m.some(x=>typeof x==="number"));
+/* ---------- que faire d'une liste reçue (#137) ----------
+   sure : le serveur a confirmé (seul cas qui autorise à modifier). take : on l'affiche. Une liste
+   vide venue de la seule copie de la base n'efface pas le programme gardé. */
+function progDecide(n,cache,sure,kept){const s=!!(sure||!cache);return{sure:s,take:!!(n||s||!kept)}}
 
 /* ---------- lien d'invitation collé ----------
    Rend la clé du voyage (et le code skipper) d'un lien ou d'un message qui le contient. Les

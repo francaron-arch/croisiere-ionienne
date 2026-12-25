@@ -7,7 +7,7 @@ Dans la vraie appli : 2.1.0
 ## 2.2.0 · 25/12
 - « Ma position pour la radio » (Urgences) : latitude et longitude à dicter, lues à la demande, jamais enregistrées ni envoyées.
 - Météo : la date de réception est affichée ; après 24 h, la prévision est signalée comme périmée et la fiche n'annonce plus « pas de vent ».
-- Avec un réseau faible, le dernier programme reçu s'affiche tout de suite. Le skipper ne peut le modifier qu'une fois la synchro revenue.
+- Avec un réseau faible, le dernier programme reçu s'affiche tout de suite. Le skipper ne peut le modifier qu'une fois la synchro faite depuis l'ouverture.
 
 ## 2.1.1 · 25/12
 - Sur Android, « retour » ferme la fiche ou la fenêtre ouverte au lieu de quitter l'appli.

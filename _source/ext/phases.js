@@ -87,7 +87,7 @@ function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
   if(a==="restoreSpot"){restoreSpot(id);return true}
   if(a==="ideaPlace"){const d=readIdea();startIdeaPlacing(d);return true}
   if(a==="ideaCancel"){if(!quitSheet())return true;IDR=null;S.editing=false;closeSheet();return true}
-  if(a==="ideaProg"){const i=DATA.ideas.find(x=>x.id===id),c=ICAT[i.cat]||ICAT.autre;const day=i.near?dayOf(i.near):"dim";
+  if(a==="ideaProg"){if(progLock())return true;const i=DATA.ideas.find(x=>x.id===id),c=ICAT[i.cat]||ICAT.autre;const day=i.near?dayOf(i.near):"dim";
     openEditor(null,{type:c[2],name:i.t,short:i.t.length>22?i.t.slice(0,21)+"…":i.t,pitch:i.note?i.note.split(/[.!?]/)[0]:"",desc:i.note||"",la:i.la,lo:i.lo,day,near:i.near||"",when:"",tip:i.url?"Lien : "+i.url:""});EDR.isNew=true;EDR.fromIdea=id;return true}
   return false}
 /* branchements idées */

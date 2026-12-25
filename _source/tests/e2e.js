@@ -1801,6 +1801,11 @@ T('E65', 'Dernier programme reçu affiché quand la base ne répond pas, sans mo
   await p.$eval('#shB [data-edit]', e => e.click()); await sleep(500);
   ok(!(await has(p, '#edF')), 'modification ouverte avant la synchro');
   ok(/pas encore synchronisé/.test(await txt(p, 'body')), 'refus sans explication');
+  /* une copie non vide de la base ne suffit pas non plus : seul le serveur ouvre la modification */
+  await p.evaluate(() => { const k = 'ion27db:demo', db = JSON.parse(localStorage.getItem(k)); db.prog = { abelike: { name: 'Vieille crique' } }; db.days = { dim: { t: 'Vieux titre' } }; localStorage.setItem(k, JSON.stringify(db)); localStorage.removeItem('ion27:snap:demo'); });
+  await p.reload(); await sleep(1500); await enter(p); await card(p);
+  await p.$eval('#shB [data-edit]', e => e.click()); await sleep(500);
+  ok(!(await has(p, '#edF')), 'modification ouverte sur la seule copie de la base');
   return p;
 });
 
@@ -1827,7 +1832,7 @@ T('E67', 'Météo sans réseau : la prévision gardée s\'affiche avec sa date, 
     localStorage.setItem('test:sansmeteo', '1'); });
   await p.$eval('#goInfo', e => e.click()); await sleep(600); await p.$eval('#itabs [data-t="meteo"]', e => e.click()); await sleep(1200);
   const t = await txt(p, '#metB');
-  ok(/Prévision reçue \S+ à \d+ h \d\d · hors ligne/.test(t), 'date de la prévision absente : ' + t.slice(0, 160));
+  ok(/Prévision reçue [^·]+ à \d+ h \d\d · (hors ligne|pas pu la rafraîchir)/.test(t), 'date de la prévision absente : ' + t.slice(0, 160));
   ok(/plus de 24 h/.test(t), 'vieille prévision non signalée');
   await shot(p, 'E67-meteo');
   return p;

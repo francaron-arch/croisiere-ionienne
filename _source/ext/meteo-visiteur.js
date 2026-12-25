@@ -26,7 +26,7 @@ function defMetSpot(){const t=PHASE()==="trip"&&todayDay();const d=t&&DAY[t];if(
 /* Prévision gardée sur le téléphone : {t:reçue le,p:position,a,m}. Une escale déplacée ne
    reprend pas la prévision de son ancien endroit. */
 const metPos=o=>o.la.toFixed(3)+","+o.lo.toFixed(3);
-function metStored(o){try{const c=JSON.parse(LS.get("ion27:met:"+o.id));return c&&c.p===metPos(o)&&c.t>0&&c.a&&c.a.hourly&&Array.isArray(c.a.hourly.time)?c:null}catch(_){return null}}
+function metStored(o){try{const c=JSON.parse(LS.get("ion27:met:"+o.id));return c&&c.p===metPos(o)&&c.t>0&&metOk(c.a)?c:null}catch(_){return null}}
 /* Fraîche de moins de 30 min : telle quelle. Sinon on redemande (8 s au plus) ; sans réponse,
    la copie gardée, avec sa vraie date. maxAge sert au préchargement. */
 async function getMet(o,maxAge){const c=metStored(o);if(c&&Date.now()-c.t<(maxAge||30*60e3))return c;
@@ -35,7 +35,8 @@ async function getMet(o,maxAge){const c=metStored(o);if(c&&Date.now()-c.t<(maxAg
   try{const [a,m]=await Promise.all([
       ask("https://api.open-meteo.com/v1/forecast?"+q+"&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kn"),
       ask("https://marine-api.open-meteo.com/v1/marine?"+q+"&hourly=wave_height,wave_direction,wave_period,sea_surface_temperature&cell_selection=sea").catch(()=>null)]);
-    const res={t:Date.now(),p:metPos(o),a,m};LS.set("ion27:met:"+o.id,JSON.stringify(res));return res}
+    if(!metOk(a))throw new Error("météo vide");
+    const res={t:Date.now(),p:metPos(o),a,m:m||(c&&c.m)||null};LS.set("ion27:met:"+o.id,JSON.stringify(res));return res}
   catch(e){if(c)return{...c,offline:1};throw e}}
 /* Pendant la croisière, avec du réseau : garder la météo des nuits à venir, une escale après l'autre. */
 let metPT=0;
@@ -63,14 +64,15 @@ function drawMet(r,stale){const b=$("metB");if(!b||!r||!r.a||!r.a.hourly)return;
   const days={};H.time.forEach((t,i)=>{const d=t.slice(0,10),hr=+t.slice(11,13);(days[d]=days[d]||[]).push(i)});
   const fmtD=d=>new Date(d+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   const age=metAge(r.t,Date.now());
-  let h='<p class="hint2 metage">Prévision '+esc(age.text)+(r.offline?" · hors ligne":stale&&Date.now()-r.t>30*60e3?" · mise à jour en cours…":"")+'</p>'+
+  let h='<p class="hint2 metage">Prévision '+esc(age.text)+(r.offline?(navigator.onLine===false?" · hors ligne":" · pas pu la rafraîchir"):stale&&Date.now()-r.t>30*60e3?" · mise à jour en cours…":"")+'</p>'+
     (age.old?'<p class="shw">⚠️ Cette prévision a plus de 24 h : à ne pas suivre sans la rafraîchir.</p>':'');
   Object.keys(days).forEach(d=>{const ix=days[d];
-    const mx=Math.max(...ix.map(i=>H.wind_speed_10m[i]||0)),gx=Math.max(...ix.map(i=>H.wind_gusts_10m[i]||0));
+    const vus=ix.filter(i=>typeof H.wind_speed_10m[i]==="number"); /* sans valeur : rien, jamais « 0 nœud » */
+    const mx=Math.max(...vus.map(i=>H.wind_speed_10m[i])),gx=Math.max(...vus.map(i=>H.wind_gusts_10m[i]||0));
     const wv=M?Math.max(...ix.map(i=>{const j=mi[H.time[i]];return j!=null&&M.wave_height[j]!=null?M.wave_height[j]:0})):null;
     const sst=M?ix.map(i=>{const j=mi[H.time[i]];return j!=null?M.sea_surface_temperature[j]:null}).filter(x=>x!=null):[];
-    h+='<div class="metd"><div class="metdh"><b>'+esc(fmtD(d))+'</b><span>Vent max '+Math.round(mx)+' nds · rafales '+Math.round(gx)+(wv!=null?' · mer '+wv.toFixed(1)+' m':'')+(sst.length?' · eau '+Math.round(sst[0])+' °C':'')+'</span></div><div class="metr">';
-    ix.filter(i=>{const hr=+H.time[i].slice(11,13);return hr>=6&&hr<=21&&hr%3===0}).forEach(i=>{const kn=H.wind_speed_10m[i],g=H.wind_gusts_10m[i],dir=H.wind_direction_10m[i],bf=bft(kn||0),j=mi[H.time[i]],w=M&&j!=null?M.wave_height[j]:null;
+    h+='<div class="metd"><div class="metdh"><b>'+esc(fmtD(d))+'</b><span>'+(vus.length?'Vent max '+Math.round(mx)+' nds · rafales '+Math.round(gx):'Vent non prévu')+(wv!=null?' · mer '+wv.toFixed(1)+' m':'')+(sst.length?' · eau '+Math.round(sst[0])+' °C':'')+'</span></div><div class="metr">';
+    vus.filter(i=>{const hr=+H.time[i].slice(11,13);return hr>=6&&hr<=21&&hr%3===0}).forEach(i=>{const kn=H.wind_speed_10m[i],g=H.wind_gusts_10m[i],dir=H.wind_direction_10m[i],bf=bft(kn||0),j=mi[H.time[i]],w=M&&j!=null?M.wave_height[j]:null;
       h+='<div class="meth"><time>'+H.time[i].slice(11,13)+' h</time><span class="wx">'+WMO(H.weather_code[i])+'</span><span class="wd" style="background:'+bftCol(bf)+'"><i style="transform:rotate('+((dir||0)+180)+'deg)">↑</i>'+Math.round(kn||0)+'</span><small>'+dirTxt(dir)+' · '+Math.round(g||0)+'</small>'+(w!=null?'<small>🌊 '+w.toFixed(1)+' m</small>':'')+'<small>'+Math.round(H.temperature_2m[i])+'°'+(H.precipitation_probability[i]>30?' · 💧'+H.precipitation_probability[i]+'%':'')+'</small></div>'});
     h+='</div></div>'});
   b.innerHTML=h}
@@ -89,6 +91,7 @@ async function tripHash(){const b=await crypto.subtle.digest("SHA-256",new TextE
 async function publishPub(force){const c=pubConf();if(!progReady()||!c||!c.vk||c.off||!ST||!ST.pubSet)return false;
   try{await ST.regSkipper();await ST.pubSet(c.vk,{...pubData(),kh:await tripHash()});return true}catch(e){console.warn("pub",e);if(force)toast("Échec : mets d'abord à jour les règles Firebase");return false}}
 async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté à Firebase");return}
+  if(progLock())return;
   let c=pubConf();const vk=c&&c.vk&&!c.off?c.vk:rid(16);if(!c||c.vk!==vk||c.off)ST.set("conf","pub",{vk,off:false,at:now()});
   DATA.conf=DATA.conf.filter(x=>x.id!=="pub").concat([{id:"pub",vk,off:false}]);
   toast("Publication de la vitrine…");const ok=await publishPub(true);if(!ok)return;

@@ -143,7 +143,7 @@ const RDY={};let SNAP={};
 const snapKey=()=>"ion27:snap:"+tripPath(TK,!!window.RECETTE);
 const toMap=l=>Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]}));
 function progReady(){return!!(ST&&RDY.prog&&RDY.days)}
-function progLock(){if(progReady())return false;toast("Le programme n'est pas encore synchronisé : réessaie dans un instant",4000);return true}
+function progLock(){if(progReady())return false;toast("Le programme n'est pas encore synchronisé : réessaie avec du réseau",4000);return true}
 function snapApply(){
   try{const s=JSON.parse(LS.get(snapKey()));if(s&&s.at>0)SNAP=s}catch(_){}
   if(!SNAP.at)return;
@@ -154,8 +154,9 @@ function snapApply(){
 /* Faut-il prendre ce qui arrive ? Une liste vide venue de la seule copie de la base ne prouve rien
    (elle effacerait le dernier programme) ; une liste vide confirmée par le serveur, si. */
 function progTake(c,l,meta){
-  if(!l.length&&meta.cache&&Array.isArray(SNAP[c])&&SNAP[c].length)return false;
-  RDY[c]=1;
+  const d=progDecide(l.length,meta.cache,RDY[c],Array.isArray(SNAP[c])&&SNAP[c].length);
+  if(!d.take)return false;
+  if(d.sure)RDY[c]=1;
   if(!meta.cache&&!meta.pending){SNAP[c]=l;SNAP.at=now();const s=JSON.stringify(SNAP);LS.set(snapKey(),s);if(LS.get(snapKey())!==s)LS.set(snapKey(),null)}
   return true}
 /* attend le délai, ou moins si le réseau revient ou si l'on revient sur l'appli */
