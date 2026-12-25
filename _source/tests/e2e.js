@@ -2525,7 +2525,7 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
   for (const f of ['trip', 'after']) { await open(p, { me: 'paul', db: DBE(), query: '?local&phase=' + f }); ok(!(await L()), f + ' : ' + await L()); }
   await open(p, { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }); ok(!(await txt(p, '#todoH')), 'visiteur');
   /* le bonjour et l'annonce en haut, les pastilles en bas près des boutons (#280) */
-  const hn = DBE(); hn.news = { a: { t: 'Rendez-vous à la marina.', by: 'skipper', at: J } }; await open(p, { me: 'paul', db: hn, query: '?local&phase=prep' });
+  await p.setViewport(MOB); const hn = DBE(); hn.news = { a: { t: 'Rendez-vous à la marina.', by: 'skipper', at: J } }; await open(p, { me: 'paul', db: hn, query: '?local&phase=prep' });
   ok(await p.evaluate(() => { const t = s => document.querySelector(s).getBoundingClientRect(); return t('#newsS').bottom < innerHeight / 2 && t('#todoH').top > innerHeight / 2; }), 'annonce pas en haut, ou pastilles pas en bas');
   /* avec une annonce, sur un téléphone courant et un grand écran : « Urgences » et « Découvrir » entiers à l'écran */
   for (const vp of [MOB, DESK]) { await p.setViewport(vp); const n = DBE(); n.news = { a: { t: 'Assurance voyage à prendre avant le 15 mars, pensez à vérifier que votre carte bancaire ne la donne pas déjà.', by: 'skipper', at: J } }; await open(p, { me: 'paul', db: n, query: '?local&phase=prep' }); await shot(p, 'E105-' + vp.width);
