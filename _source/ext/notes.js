@@ -5,15 +5,16 @@
    pour les idées, les règles Firebase laissent l'équipage écrire dans ce dossier. */
 const noteId=s=>ME+"_"+s;
 /* texte envoyé, par personne et par escale : si la base refuse, on le retrouve dans le formulaire ;
-   oublié dès que la base (ou sa copie en attente) porte ce texte et que rien n'est en route */
+   oublié dès que la base l'a accepté, sinon il écraserait une correction faite sur un autre téléphone */
 const NOTEP={};
-function noteTexte(m){const k=noteId(NOTED),p=NOTEP[k];if(p!=null&&m&&m.t===p&&!SYNC.pending.notes)delete NOTEP[k];return p!=null?p:m?m.t:""}
+const noteRecu=()=>{if(!SYNC.pending.notes)DATA.notes.forEach(n=>{if(NOTEP[n.id]===n.t)delete NOTEP[n.id]})};
+const noteTexte=m=>{const p=NOTEP[noteId(NOTED)];return p!=null?p:m?m.t:""};
 function notesBlock(o){if(!TK||VIS)return"";const L=DATA.notes.filter(n=>n.s===o.id).sort((a,b)=>a.at-b.at),mine=L.find(n=>n.by===ME);
   return'<div id="notesB"><h3 class="sec">Notes de l\'équipage</h3>'+(L.length?'<ul class="lst">'+L.map(n=>'<li><div class="tx"><b>'+esc(mName(n.by))+'</b><span class="ntx">'+esc(n.t)+'</span></div></li>').join("")+'</ul>':'')+
     (mine&&SYNC.pending.notes?'<p class="hint2">Ta note partira au retour du réseau.</p>':'')+
     '<div class="pa" style="margin:8px 0 14px"><button class="btn s sm" data-note="'+esc(o.id)+'">'+(mine?"✎ Corriger ma note":"＋ Écrire une note")+'</button></div></div>'}
 /* une note arrive : seul ce bloc est redessiné, la fiche ne saute pas */
-function notesRefresh(){const b=$("notesB");if(b&&S.sheetId&&!S.editing&&BY[S.sheetId])b.outerHTML=notesBlock(BY[S.sheetId])}
+function notesRefresh(){noteRecu();const b=$("notesB");if(b&&S.sheetId&&!S.editing&&BY[S.sheetId])b.outerHTML=notesBlock(BY[S.sheetId])}
 let NOTED=null;
 function noteForm(s){const o=BY[s];if(!o)return;quitNew();S.editing=true;NOTED=s;const m=DATA.notes.find(n=>n.id===noteId(s));
   $("shB").innerHTML='<div class="edh"><h2>Ma note sur '+esc(o.short)+'</h2><p>Tout l\'équipage la lira, avec ton prénom.</p></div><div class="edb"><form class="frm" id="noteF"><label>Note<textarea name="t" rows="5" maxlength="400" placeholder="Où s\'amarrer, la table à demander, ce qu\'on a adoré…">'+esc(noteTexte(m))+'</textarea></label><div class="acts"><button type="button" class="btn s" data-note-x>Annuler</button><button class="btn">Enregistrer</button></div>'+

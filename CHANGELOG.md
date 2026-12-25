@@ -9,7 +9,7 @@ Dans la vraie appli : 2.2.0
 - L'accueil dit ce qu'il te reste à faire avant le départ (vol, votes, sac) et ce que les autres ont ajouté depuis ta dernière visite.
 - Notes d'équipage sur chaque fiche : un conseil, une bonne table, signés de ton prénom.
 - Un seul bouton « Proposer » dans Idées, un lien Google Maps sur les fiches, les résas avant le formulaire, le tableau météo avant les liens.
-- Quiz : réponses relues par le skipper, 30 secondes par question, et deux séries neuves : « Arriver au port » et « Virer et empanner ».
+- Quiz : réponses relues par le skipper (deux questions sur la chaîne changent et se rejouent), 30 secondes par question, et deux séries neuves : « Arriver au port » et « Virer et empanner ».
 - Textes plus lisibles au soleil et boutons plus grands. Le skipper repère ⚓ ce que lui seul peut faire.
 
 ## 2.2.2 · 25/12

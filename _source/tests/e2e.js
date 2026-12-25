@@ -1070,7 +1070,7 @@ T('I9', 'Brevet : rubrique à lire puis badge, visible par tous à côté du pr�
   const p = await page(); await open(p, { me: 'lea', db: { crew } }); await enter(p);
   await p.$eval('#goCrew', e => e.click()); await sleep(600);
   await ctab(p, 'crew');
-  ok(/1 sur 19/.test(await txt(p, '#crB .bdg')), 'badge d\'un autre équipier invisible');
+  ok(/1 sur 21/.test(await txt(p, '#crB .bdg')), 'badge d\'un autre équipier invisible');
   await ctab(p, 'jeu');
   await p.$eval('#crB [data-rub="vocab"]', e => e.click()); await sleep(200);
   ok((await p.$$('#crB details.sfic')).length >= 4, 'fiches absentes');
@@ -1645,17 +1645,17 @@ T('Q8', 'Quiz : séries rangées par familles repliées, nombre à jouer juste, 
   const p = await page(); await open(p, { me: 'lea', db: { crew: cr, quiz } }); await crew(p); await ctab(p, 'jeu');
   ok(/1re, 2.400 points/.test(await txt(p, '#myRank')) && (await p.$$('#crB .sgame.ok')).length === 2, 'points ou badges d\'avant changés : ' + await txt(p, '#myRank'));
   const fam = () => p.$$eval('#crB .qfam', l => l.map(d => (d.open ? '+' : '-') + d.querySelector('summary i').textContent).join('|'));
-  ok(await fam() === '+1 sur 5 à jouer|-4 sur 4 à jouer|-2 sur 2 à jouer|-6 sur 6 à jouer', 'familles : ' + await fam());
+  ok(await fam() === '+2 sur 6 à jouer|-5 sur 5 à jouer|-2 sur 2 à jouer|-6 sur 6 à jouer', 'familles : ' + await fam());
   await shot(p, 'Q8'); await noOverflow(p, 'Jeu');
   await p.click('#crB [data-fam="f-mouillage"] summary'); await p.click('#crB [data-fam="f-eau"] summary');
   await p.evaluate(() => { const x = JSON.parse(localStorage.getItem('ion27db:demo')); x.crew.zoe = { name: 'Zoé' }; localStorage.setItem('ion27db:demo', JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); });
-  await sleep(400); ok(/^-1 .*\|-4 .*\|\+2 .*\|-6 /.test(await fam()), 'familles rouvertes ou refermées toutes seules : ' + await fam());
+  await sleep(400); ok(/^-2 .*\|-5 .*\|\+2 .*\|-6 /.test(await fam()), 'familles rouvertes ou refermées toutes seules : ' + await fam());
   await p.click('#crB [data-rub="annexe"]'); await sleep(200); ok(/annexe/i.test(await txt(p, '#crB h3')), 'série non ouverte');
   await qzClick(p, '#crB [data-rub=""]'); ok(/\|\+2 /.test(await fam()), 'famille refermée au retour');
   /* un autre prénom, qui n'a rien joué : la liste s'ouvre pour lui */
   await ctab(p, 'crew'); await p.$eval('#crB [data-a="who"]', e => e.click()); await sleep(200);
   await p.$eval('#whoD [data-me="paul"]', e => e.click()); await sleep(400); await ctab(p, 'jeu');
-  ok(/^\+5 sur 5/.test(await fam()), 'familles de la personne précédente : ' + await fam());
+  ok(/^\+6 sur 6/.test(await fam()), 'familles de la personne précédente : ' + await fam());
   return p;
 });
 T('Q9', 'Quiz : « Série suivante » mène à la prochaine série à jouer, et disparaît quand tout est joué', async () => {
@@ -2222,9 +2222,16 @@ T('E102', 'Notes d\'équipage : écrire, lire avec le prénom, corriger, retirer
   await ecrit('Arriver avant midi'); await p.click('#noteF .acts .btn:not(.s)'); await sleep(400);
   ok(/avant midi/.test(await txt(p, '#notesB')) && !/tôt/.test(await txt(p, '#notesB')), 'correction');
   await p.setOfflineMode(true); await ecrit('Écrit au large'); await p.click('#noteF .acts .btn:not(.s)'); await sleep(400); ok(/partira au retour du réseau/.test(await txt(p, '#notesB')), 'attente non dite'); await p.setOfflineMode(false);
-  /* une autre personne prend le téléphone : elle ne trouve pas mon texte dans son formulaire */
+  /* corrigée sur un autre téléphone : le formulaire part de la dernière version ; retirée ailleurs : il est vide */
+  const champ = async () => { await p.$eval('#notesB [data-note]', e => e.click()); await sleep(300); const v = await p.$eval('#noteF textarea', e => e.value); await p.click('#noteF [data-note-x]'); await sleep(300); return v; };
+  await arrive(p, db => { db.notes.paul_kioni.t = 'Corrigé ailleurs'; }); ok((await champ()) === 'Corrigé ailleurs', 'ancien texte proposé : ' + await champ());
+  await arrive(p, db => { delete db.notes.paul_kioni; }); ok((await champ()) === '', 'note retirée ailleurs, texte proposé');
+  /* refusée par la base : première note ou correction, mon texte est proposé à nouveau, à moi seul */
+  const refuse = async t => { await p.evaluate(() => localStorage.setItem('ion27:deny', '1')); await ecrit(t); await p.click('#noteF .acts .btn:not(.s)'); await sleep(500); await p.evaluate(() => localStorage.removeItem('ion27:deny')); };
+  await refuse('Premier essai'); ok((await champ()) === 'Premier essai', 'note refusée perdue');
   const ouvre = async qui => { await crew(p, 'crew'); await p.$eval('#crB [data-a="who"]', e => e.click()); await sleep(300); await p.$eval('#whoM [data-me="' + qui + '"]', e => e.click()); await sleep(500); await p.click('#crX'); await sleep(400); await fiche(p, 'kioni'); };
-  await p.click('#shX'); await sleep(400); await ouvre('lea'); await p.$eval('#notesB [data-note]', e => e.click()); await sleep(300); ok(/Deux tavernes/.test(await p.$eval('#noteF textarea', e => e.value)), 'texte d\'un autre proposé'); await p.click('#noteF [data-note-x]'); await sleep(300); await p.click('#shX'); await sleep(400); await ouvre('paul');
+  await p.click('#shX'); await sleep(400); await arrive(p, db => { delete db.notes.lea_kioni; }); await ouvre('lea'); ok((await champ()) === '', 'texte d\'un autre proposé'); await p.click('#shX'); await sleep(400); await ouvre('paul');
+  await ecrit('Version 1'); await p.click('#noteF .acts .btn:not(.s)'); await sleep(400); await refuse('Version 2'); ok(/Version 1/.test(await txt(p, '#notesB')) && (await champ()) === 'Version 2', 'correction refusée perdue');
   await ecrit(''); await p.click('#noteF .acts .btn:not(.s)'); await sleep(400);
   ok(!/Paul/.test(await txt(p, '#notesB')) && /Écrire une note/.test(await txt(p, '#notesB')), 'note vide : pas retirée');
   await open(p, { hash: 'v=vitrine', db: null }); await enter(p); await p.click('#dayBar [data-d="mar"]'); await sleep(700); await fiche(p, 'kioni'); ok(!(await has(p, '#notesB')), 'notes chez le visiteur');
@@ -2245,6 +2252,9 @@ T('E103', 'Programme en liste : choix gardé, titres de jour, place gardée, car
     ok(await p.evaluate(() => { const r = document.querySelector('#cards .card.act').getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - innerWidth / 2) < 6; }), 'fiche pas centrée');
     await p.click('#vueB'); await sleep(500); ok(a.join() === (await topOf(p)).join(), 'retour en liste ailleurs : ' + a + ' / ' + await topOf(p));
     await p.$eval('#cards', e => { e.scrollTop = 1e6; }); await sleep(200); ok(await p.evaluate(() => { const l = document.querySelectorAll('#cards .more'), r = l[l.length - 1].getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === l[l.length - 1]; }), 'dernier « Fiche » couvert');
+    /* l'escale lue est retirée par un autre : la suivante prend sa place, la liste ne remonte pas */
+    await p.$eval('#cards', e => { e.scrollTop = 1500; }); await sleep(200); const lue = await topOf(p); await arrive(p, (db, n) => { db.prog = { skorpios: { pitch: 'x' }, grotte: { pitch: 'x' } }; const id = [...document.querySelectorAll('#cards .card')].find(e => e.getAttribute('aria-label') === n).querySelector('[data-open]').dataset.open; db.prog[id] = { _del: true }; }, lue[0]); await sleep(300);
+    ok((await topOf(p))[0] !== lue[0] && (await p.$eval('#cards', e => e.scrollTop)) > 600, 'liste remontée en haut');
     await p.click('#dayBar [data-d="lun"]'); await sleep(500); ok(!(await has(p, '#cards .dh')) && (await p.$eval('#cards', e => e.scrollTop)) < 5, 'vue du jour');
     await p.$eval('#dayBar [data-d="top"]', e => e.click()); await sleep(500); ok(/incontournables/i.test(await txt(p, '#cards .ovc')), 'top en liste');
     await p.reload({ waitUntil: 'load' }); await sleep(1500); await enter(p); ok(await cls(p, '#app', 'liste'), 'choix oublié');
@@ -2279,10 +2289,13 @@ T('E105', 'Accueil : trois choses à faire au plus, un toucher y mène, le skipp
   await p.click('#todoH [data-todo="sac"]'); await sleep(500); ok(await cls(p, '#sacP', 'on'), 'sac'); await p.click('#inX'); await sleep(500);
   const db = DBE(); db.docs.x = { cat: 'vol', who: 'lea', t: 'Vol', by: 'lea', at: J };
   await open(p, { sk: true, me: 'fran', db, query: '?local&phase=prep' }); ok(/1 vol noté sur 3 inscrits/.test(await txt(p, '#todoH')), 'skipper : ' + await txt(p, '#todoH'));
+  /* « Proposer » se replie quand on ferme le panneau ; téléphone couché : « Recentrer » reste touchable */
+  await enter(p); await crew(p, 'ideas'); await p.click('#crB [data-propo]'); await sleep(200); await p.click('#crX'); await sleep(300); await crew(p, 'ideas'); ok(!(await has(p, '#propoL')), 'Proposer resté déplié'); await p.click('#crX'); await sleep(300);
+  await p.setViewport({ width: 740, height: 360, isMobile: true, hasTouch: true }); await sleep(400); ok(await p.evaluate(() => { const b = document.getElementById('zFit'), r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + 22, r.top + 22)); }), 'couché : Recentrer caché'); await p.setViewport(NARROW);
   for (const f of ['trip', 'after']) { await open(p, { me: 'paul', db: DBE(), query: '?local&phase=' + f }); ok(!(await L()), f + ' : ' + await L()); }
   await open(p, { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }); ok(!(await txt(p, '#todoH')), 'visiteur');
   /* avec une annonce, sur un téléphone courant et un grand écran : « Urgences » et « Découvrir » entiers à l'écran */
-  for (const vp of [MOB, DESK]) { await p.setViewport(vp); const n = DBE(); n.news = { a: { t: 'Assurance avant le 15 mars.', by: 'skipper', at: J } }; await open(p, { me: 'paul', db: n, query: '?local&phase=prep' }); await shot(p, 'E105-' + vp.width);
+  for (const vp of [MOB, DESK]) { await p.setViewport(vp); const n = DBE(); n.news = { a: { t: 'Assurance voyage à prendre avant le 15 mars, pensez à vérifier que votre carte bancaire ne la donne pas déjà.', by: 'skipper', at: J } }; await open(p, { me: 'paul', db: n, query: '?local&phase=prep' }); await shot(p, 'E105-' + vp.width);
     const bas = await p.evaluate(() => ['#urgTop', '#splash .cta'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.height > 20 && r.top >= 0 && r.bottom <= innerHeight; })); ok(bas.every(Boolean), vp.width + ' : hors de l\'écran ' + bas); }
   return p;
 });

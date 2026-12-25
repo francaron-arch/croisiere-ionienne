@@ -330,7 +330,7 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 #todoH button i{margin-left:auto;font-style:normal}
 /* écran court, ou nouveautés dépliées : les chiffres laissent la place */
 .spc:has(.vul) .sfig{display:none}@media(max-height:900px){.spc:has(#todoH button) .sfig{display:none}}
-.spc:has(#todoH button):has(.newsb) .sfig{display:none}
+.spc:has(#todoH button):has(.newsb) :is(.sfig,h1+p){display:none}
 /* des lignes « à faire » : l'accueil dépasse de l'écran, « Urgences » monte en haut quelle que soit la taille */
 #splash:not(.off):has(#todoH button)~#urgTop{display:block}#splash:has(#todoH button) #goUrg,#splash:has(#todoH button) .sptop>span:first-child{display:none}
 .spcred{pointer-events:none}
