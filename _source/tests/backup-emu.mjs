@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, connectFirestoreEmulator, doc, setDoc, deleteDoc, getDocs, collection } from 'firebase/firestore';
 import { getAuth, signInAnonymously, connectAuthEmulator } from 'firebase/auth';
-import { declarer } from './regles-emu.mjs';
+import { declarer, toutOuvrir } from './regles-emu.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), B = join(here, '..', 'backup');
 const KEY = 'testvoyage123', CODE = 'codeskipper-test';
@@ -82,6 +82,27 @@ assert.equal(qlog.trim(), 'Retours lus : 2');
 const lus = JSON.parse(readFileSync(out, 'utf8'));
 assert.deepEqual(lus.map(r => [r.id, r.recette]), [['r1', false], ['r2', true]]);
 assert.ok(!readFileSync(out, 'utf8').includes(KEY) && !readFileSync(out, 'utf8').includes('paul'));
+
+// 5 ter. (B6) mesure d'usage : des nombres, ni clé, ni prénom, ni titre ; un seul relevé par semaine ; deux voyages séparés
+await declarer(KEY, 'autrevoyage456');
+await setDoc(doc(db, 'trips/autrevoyage456/crew/zoe'), { name: 'Zoé' });
+await setDoc(doc(db, base + '/ideas/i1'), { t: 'Taverne secrète', by: 'lea', likes: { lea: true }, at: 5 });
+const uf = join(tmp, 'usage.json'), us = () => execFileSync('node', [join(B, 'usage.mjs'), uf], { env, encoding: 'utf8' });
+assert.equal(us().trim(), 'Relevés ajoutés : 2'); // la recette (rec_) n'y est pas
+const u1 = readFileSync(uf, 'utf8'), V = Object.values(JSON.parse(u1).voyages).map(v => Object.values(v.existant)[0]).sort((a, b) => b.equipiers - a.equipiers);
+assert.deepEqual(V.map(v => [v.equipiers, v.personnes.idee, v.personnes.vote_idee, v.proprietaire]), [[2, 1, 0, false], [1, 0, 0, false]]);
+for (const x of [KEY, 'autrevoyage456', 'Paul', 'lea', 'Léa', 'Zoé', 'Taverne', uid]) assert.ok(!u1.includes(x), 'donnée personnelle ou clé dans les totaux : ' + x);
+await setDoc(doc(db, base + '/ideas/i2'), { t: 'Autre', by: 'paul', at: 6 });
+assert.equal(us().trim(), 'Relevés ajoutés : 0'); assert.equal(readFileSync(uf, 'utf8'), u1, 'un relevé déjà fait a changé');
+// semaine suivante, avec un propriétaire Google : un relevé de plus, l'ancien intact, le skipper à part
+writeFileSync(uf, u1.replaceAll(/"20\d\d-\d\d-\d\d"/g, '"2026-01-05"'));
+await toutOuvrir(); await fetch('http://127.0.0.1:8085/v1/projects/demo-ion27/databases/(default)/documents/' + base + '/meta/owner', { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { uid: { stringValue: 'g-lea' } } }) });
+await setDoc(doc(db, base + '/crew/lea'), { name: 'Léa', uids: ['g-lea'] });
+assert.equal(us().trim(), 'Relevés ajoutés : 2');
+const L2 = Object.values(JSON.parse(readFileSync(uf, 'utf8')).voyages).map(v => Object.values(v.existant)).find(v => v[1].proprietaire);
+assert.deepEqual(L2.map(r => [r.equipiers, r.fiches_skipper, r.personnes.idee]), [[2, 0, 1], [1, 1, 1]]); assert.ok(!readFileSync(uf, 'utf8').includes('g-lea'));
+writeFileSync(join(tmp, 'casse.json'), '{"voy'); assert.throws(() => execFileSync('node', [join(B, 'usage.mjs'), join(tmp, 'casse.json')], { env, stdio: 'pipe' }));
+assert.equal(readFileSync(join(tmp, 'casse.json'), 'utf8'), '{"voy');
 
 // 6. base vide : la sauvegarde échoue au lieu de produire une copie vide
 await fetch('http://127.0.0.1:8085/emulator/v1/projects/demo-ion27/databases/(default)/documents', { method: 'DELETE' });

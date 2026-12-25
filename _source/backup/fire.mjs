@@ -18,6 +18,8 @@ export function connect() {
        sauf pour les retours (avecRecette) : c'est là que François essaie le bouton */
     async trips(avecRecette) { return (await db.collection('trips').listDocuments()).map(d => d.id).filter(id => avecRecette || !id.startsWith('rec_')); },
     async read(k, c) { const s = await db.collection('trips/' + k + '/' + c).get(); const o = {}; s.forEach(d => { o[d.id] = d.data(); }); return o; },
+    /* propriétaire Google du voyage (identifiant technique) ; lu seul, sans ouvrir le reste de « meta » */
+    async owner(k) { const s = await db.doc('trips/' + k + '/meta/owner').get(); return s.exists ? String(s.data().uid || '') : ''; },
     async apply(k, c, saved, plan) {
       // écritures par lots de 400 (limite Firestore : 500 opérations par lot)
       const ops = [...plan.del.map(id => ['del', id]), ...plan.write.map(id => ['set', id])];

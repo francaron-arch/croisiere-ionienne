@@ -576,3 +576,34 @@ test('U94 fichier Firebase périmé : remplacé et vérifié, gardé sans résea
   t = base();
   assert.equal(await C.dropStale(t.store, 'ion27-', 'fb.js', 'vieux', sha, ko), false);
 });
+
+/* ---------- mesure d'usage (#179) ---------- */
+test('U110 semaine : date du lundi en UTC, dimanche soir et fin d’année compris', () => {
+  const l = (...a) => BK.lundi(Date.UTC(...a));
+  assert.equal(l(2026, 11, 21), '2026-12-21'); assert.equal(l(2026, 11, 27, 23, 59, 59), '2026-12-21'); assert.equal(l(2026, 11, 28), '2026-12-28');
+  assert.equal(l(2026, 11, 31), '2026-12-28'); assert.equal(l(2027, 0, 1), '2026-12-28'); assert.equal(l(2027, 7, 22), '2027-08-16');
+});
+test('U111 totaux de l’existant : des personnes, skipper à part, sans nom ni titre', () => {
+  const data = {
+    crew: { sam: { name: 'Sam', sk: true, uids: ['u-sam'] }, ada: { name: 'Ada', sk: true, uids: ['u-ada'] }, bob: { name: 'Bob' }, cleo: { name: 'Cléo' }, vide: { name: ' ' }, casse: null },
+    ideas: { i1: { t: 'Secret', by: 'ada', likes: { ada: true, bob: false } }, i2: { t: 'x', by: 'ada', nons: { bob: true }, del: 1 }, i3: { by: 'sam', likes: { cleo: null } }, i4: { by: 'parti' } },
+    envies: { bob: { s: [], r: ['kioni'] }, cleo: { s: [], r: [] } }, polls: { p: { votes: { bob: 0, cleo: null } } },
+    quiz: { ada: { a: { n_1: 120, n_2: 1 } }, bob: { a: { n_1: 2, n_retiree: 100 } }, sam: { a: { n_1: 150, n_2: 150 } } },
+  };
+  const r = plain(BK.usageExistant(data, { n: ['n_1', 'n_2'], autre: ['autre_1'] }, 'u-sam'));
+  assert.equal(r.equipiers, 3); assert.equal(r.fiches_skipper, 1); // Ada, ancien appareil skipper, reste comptée
+  assert.deepEqual(r.personnes, { idee: 1, vote_idee: 1, envie_programme: 1, sondage: 1, apporte: 0, carnet: 0, quiz_joue: 2, quiz_serie_finie: 1 });
+  assert.equal(r.sans_trace, 1); assert.deepEqual(r.quiz, { n: { joue: 2, fini: 1 } });
+  assert.ok(!/Sam|Ada|Bob|Cl|Secret|ada|bob|u-/.test(JSON.stringify(r)));
+  /* trace laissée sans geste compté : sondage créé, objet proposé, info ajoutée */
+  const t = BK.usageExistant({ crew: { a: { name: 'A' }, b: { name: 'B' }, c: { name: 'C' }, d: { name: 'D' } }, polls: { p: { by: 'a' } }, bring: { o: { by: 'b' } }, docs: { i: { by: 'c' } } }, {}, '');
+  assert.equal(t.sans_trace, 1);
+  /* prénom d'un équipier choisi un jour sur le téléphone du skipper : sa fiche est écartée, et le nombre le montre */
+  assert.equal(BK.usageExistant({ crew: { s: { name: 'S', uids: ['o'] }, e: { name: 'E', uids: ['o', 'x'] } } }, {}, 'o').fiches_skipper, 2);
+  assert.equal(BK.usageExistant(data, {}, '').equipiers, 2); // sans propriétaire, la marque « skipper » sert
+  assert.equal(BK.usageExistant({}, {}, '').equipiers, 0); assert.equal(BK.usageExistant(null, null, '').equipiers, 0);
+});
+test('U112 repère de voyage : stable, court, ni la clé ni l’empreinte des règles', () => {
+  const h = require('node:crypto').createHash('sha256').update('cle-du-voyage').digest('hex'), r = BK.repere('cle-du-voyage');
+  assert.match(r, /^[0-9a-f]{8}$/); assert.equal(r, BK.repere('cle-du-voyage')); assert.notEqual(r, BK.repere('autre')); assert.ok(!h.includes(r));
+});
