@@ -717,8 +717,12 @@ test('U133 gestes comptés : la même liste dans les règles, le robot et l’ap
   assert.equal(regles.length, 20); assert.deepEqual(BK.GESTES, regles);
   for (const f of ['un', 'plus']) assert.deepEqual([...lire('../firestore.rules').matchAll(new RegExp('\\b' + f + "\\('([a-z_]+)'\\)", 'g'))].map(m => m[1]), regles, 'geste oublié dans « ' + f + ' »');
   const code = ['app', 'ext'].flatMap(d => fs.readdirSync(path.join(__dirname, '..', d)).map(f => lire(d + '/' + f))).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
-  const dits = new Set([...code.matchAll(/\busage\("([a-z_]+)"\)/g)].map(m => m[1]).concat('meteo', 'sac', 'carnet')); // ces trois-là par l'onglet touché
+  const dits = new Set([...code.matchAll(/\busage\("([a-z_]+)"\)/g)].map(m => m[1]));
   assert.deepEqual([...dits].sort(), regles.slice().sort());
+  /* chaque geste est expliqué à l'agent, et la semaine se ferme au même jour des deux côtés */
+  const fiche = lire('../.claude/agents/analytics.md'); regles.forEach(g => assert.ok(fiche.includes('`' + g + '`'), g + ' absent de la fiche analytics'));
+  const jours = +lire('../firestore.rules').match(/debut\(\) \+ duration\.value\((\d+), 'd'\)/)[1], lundi = Date.UTC(2027, 0, 4);
+  const closes = t => Object.keys(BK.semainesCloses({ '2027-01-04': { sac: 1 } }, {}, t)).length; assert.deepEqual([closes(lundi + jours * 864e5 - 1), closes(lundi + jours * 864e5)], [0, 1]);
 });
 test('U134 semaines closes : après dix jours, sans trou, rattrapées, jamais refaites, gestes connus seulement', () => {
   const T = (m, j, h = 0) => Date.UTC(2027, m, j, h), f = (d, e, t) => plain(BK.semainesCloses(d, e, t));

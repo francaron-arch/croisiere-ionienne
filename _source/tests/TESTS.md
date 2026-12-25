@@ -276,6 +276,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E111 | Mesure d'usage : idée et quiz commencés puis finis, recherche vide ; modifier, rejouer ou une panne ne comptent pas (#179) | auto |
 | E112 | Mesure d'usage : skipper, propriétaire inconnu, visiteur, stockage bloqué, météo d'office et synchro ne comptent pas ; retour la semaine suivante, Ma position (#179) | auto |
 | E113 | Mesure d'usage : ouverte par l'icône ; un envoi refusé ne se voit pas et ne crée aucun retour (#179) | auto |
+| E114 | Mesure d'usage : Mon sac ouvert depuis l'accueil compte ; météo et résas affichées d'office, position refusée, panne partielle et skipper connecté dans un autre onglet ne comptent pas (#179) | auto |
 | E68 | Réseau qui ne répond plus : l'appli gardée s'ouvre en quelques secondes (#137) | auto |
 
 ## Mode skipper
@@ -409,4 +410,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | outillage (v2.2.0) | Mesure d'usage, étape 1 (#179) : totaux de l'existant, U110 à U112 et B6 ; agent `analytics` essayé sur des totaux inventés. |
 | 25/12/2026 | v2.2.3 | « Retour » depuis la carte vers l'accueil (#198) : E94 (échoue sans la correction), E61 joué à bord ; toute la suite. |
 | 25/12/2026 | v2.3.0 | Sprint écrans, quiz relu (30 s, séries port et virer), E70 retiré avec le #160 : U120 à U123, E100 à E109, B5 étendu aux notes ; toute la suite. |
-| 25/12/2026 | v2.4.0 | Mesure d'usage (#179) : U130 à U134, E110 à E113, F9, B7, B6 étendu ; toute la suite. |
+| 25/12/2026 | v2.4.0 | Mesure d'usage (#179) : U130 à U134, E110 à E114, F9, B7, B6 étendu ; toute la suite. |

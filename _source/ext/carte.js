@@ -52,7 +52,7 @@ function gpsStart(){
   GPS.first=true;GPS.watch=navigator.geolocation.watchPosition(r=>{
     GPS.pos={la:r.coords.latitude,lo:r.coords.longitude,acc:r.coords.accuracy};gpsShow();
     /* au premier point, on cadre la carte sur soi et l'escale visée ; ensuite on laisse la main */
-    if(GPS.first){GPS.first=false;const i=gpsInfo(GPS.pos,activeStops(),S.sel);if(!i.far){S.touched=true;goV(fitPts([[GPS.pos.la,GPS.pos.lo],[BY[i.id].la,BY[i.id].lo]],2));return}}
+    if(GPS.first){GPS.first=false;usage("position");const i=gpsInfo(GPS.pos,activeStops(),S.sel);if(!i.far){S.touched=true;goV(fitPts([[GPS.pos.la,GPS.pos.lo],[BY[i.id].la,BY[i.id].lo]],2));return}}
     draw()},
     err=>{gpsStop();toast(err.code===1?"Position refusée : autorise-la dans les réglages du téléphone":"Position introuvable pour l'instant")},
     {enableHighAccuracy:true,maximumAge:5000,timeout:30000});

@@ -2448,7 +2448,7 @@ T('E112', 'Mesure d\'usage : skipper, propriétaire inconnu et stockage bloqué 
   /* pendant la croisière, Infos s'ouvre sur la météo : pas un choix */
   await open(p, { me: 'paul', db: DBU(), query: '?local&phase=trip' }); await enter(p); await p.$eval('#infoB', e => e.click()); await sleep(400); ok(!(await usages(p)).meteo, 'météo d\'office comptée');
   await p.$eval('#itabs [data-t="meteo"]', e => e.click()); await sleep(200); ok((await usages(p)).meteo === 1, 'météo touchée'); await p.click('#inX'); await sleep(300);
-  await p.ctx.overridePermissions(BASE, ['geolocation']); await p.setGeolocation({ latitude: 38.6, longitude: 20.8 }); await p.$eval('#gpsB', e => e.click()); await sleep(200); await p.$eval('#gpsB', e => e.click()); await sleep(200); ok((await usages(p)).position === 1, 'ma position');
+  await p.ctx.overridePermissions(BASE, ['geolocation']); await p.setGeolocation({ latitude: 38.6, longitude: 20.8 }); await p.$eval('#gpsB', e => e.click()); await sleep(900); await p.$eval('#gpsB', e => e.click()); await sleep(200); ok((await usages(p)).position === 1, 'ma position');
   /* synchro qui redessine la fiche ouverte, puis appli jamais fermée jusqu'à la semaine suivante (repère vieilli) */
   await card(p); const vieux = () => p.evaluate(() => localStorage.setItem('ion27:us:demo:demo', JSON.stringify({ s: '2026-01-05', g: ['ouverte', 'escale'] })));
   await vieux(); await p.evaluate(() => { const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); x.envies = { lea: { s: ['kioni'], r: [] } }; x.prog = { ...(x.prog || {}), kioni: { tip: 'Neuf' } }; localStorage.setItem(k, JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: k })); }); await sleep(600);
@@ -2456,6 +2456,28 @@ T('E112', 'Mesure d\'usage : skipper, propriétaire inconnu et stockage bloqué 
   await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); u = await usages(p); ok(u.ouverte === 2 && u.escale === 1, 'retour la semaine suivante : ' + JSON.stringify(u));
   /* visiteur */
   await open(p, { hash: 'v=vitrine', db: DBU() }); ok(!noms(await usages(p)), 'visiteur compté');
+  return p;
+});
+T('E114', 'Mesure d\'usage : Mon sac depuis l\'accueil compte ; météo, résas affichées d\'office, position refusée et panne partielle non (#179)', async () => {
+  const p = await page();
+  await p.evaluateOnNewDocument(() => { const f = window.fetch; window.fetch = (u, o) => /wikipedia/.test(String(u)) ? Promise.reject(new Error('coupé')) : /photon|nominatim/.test(String(u)) ? Promise.resolve(new Response(/photon/.test(String(u)) ? '{"features":[]}' : '[]', { status: 200 })) : f(u, o);
+    navigator.geolocation.watchPosition = (_, ko) => { setTimeout(() => ko({ code: 1 }), 50); return 7; }; });
+  await open(p, { me: 'paul', db: DBU(), query: '?local&phase=prep' });
+  await p.$eval('[data-todo="sac"]', e => e.click()); await sleep(300); let u = await usages(p); ok(u.sac === 1 && !u.meteo && !u.carnet, 'Mon sac depuis l\'accueil : ' + JSON.stringify(u));
+  await p.$eval('#itabs [data-ig="abord"]', e => e.click()); await sleep(200); u = await usages(p); ok(!u.meteo && await p.$eval('#itabs [data-t="meteo"]', e => e.classList.contains('on')), 'groupe À bord : ' + JSON.stringify(u));
+  /* pendant la croisière, l'espace s'ouvre sur les résas */
+  await open(p, { me: 'paul', db: DBU(), query: '?local&phase=trip' }); await enter(p); await p.$eval('#crewB', e => e.click()); await sleep(400);
+  u = await usages(p); ok(u.equipage === 1 && !u.resas && await p.$eval('#crT [data-ct="docs"]', e => e.classList.contains('on')), 'résas d\'office : ' + JSON.stringify(u));
+  await p.$eval('#crB [data-a2="docN"]', e => e.click()); await sleep(300); ok((await usages(p)).resas === 1, 'résas touchées'); await p.click('#crX'); await sleep(300);
+  await p.$eval('#gpsB', e => e.click()); await sleep(400); ok(!(await usages(p)).position, 'position refusée comptée');
+  /* une source sur deux en panne autour d'un point : « rien trouvé » n'est pas sûr */
+  await crew(p, 'ideas'); await propo(p, '[data-a2="explore"]'); await sleep(500); await p.$eval('#xpNear', e => { e.value = '__pin'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(700);
+  const r = await p.$eval('#ov .mk[data-id="kioni"]', e => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }); await p.mouse.click(r.x + 2, r.y + 2); await sleep(6000);
+  ok(await has(p, '#ov .xppin') && !/cherche/i.test(await txt(p, '#xpBL')), 'recherche autour du point pas finie : ' + await txt(p, '#xpBL'));
+  ok(!(await usages(p)).recherche, 'panne partielle comptée');
+  /* devenu skipper dans un autre onglet : celui-ci s'arrête */
+  await p.evaluate(() => localStorage.removeItem('ion27:passk:demo:demo')); await p.evaluate(() => { const x = JSON.parse(localStorage.getItem('ion27:us:demo:demo')); x.s = '2026-01-05'; localStorage.setItem('ion27:us:demo:demo', JSON.stringify(x)); document.dispatchEvent(new Event('visibilitychange')); });
+  ok((await usages(p)).ouverte === 1, 'compté après connexion du skipper ailleurs');
   return p;
 });
 T('E113', 'Mesure d\'usage : un envoi refusé ne se voit pas et ne crée aucun retour (#179)', async () => {

@@ -86,15 +86,15 @@ let pinN=0;
 const xpOpen=()=>!!$("xpF")&&$("sheet").classList.contains("on");
 async function runPin(){const here=XP.pin,n=++pinN,fin=()=>n===pinN&&XP.pin===here;if(!here)return;
   XP.busy=true;XP.err="";if(xpOpen())renderExplore();pinBar();draw();
-  let R=[],ok=0,gko=false;
-  const take=async f=>{try{R=R.concat(await f());ok++}catch(e){console.warn("autour",e)}};
+  let R=[],ok=0,gko=false,rate=false; /* rate : une source en panne, « aucun lieu » n'est pas sûr */
+  const take=async f=>{try{R=R.concat(await f());ok++}catch(e){rate=true;console.warn("autour",e)}};
   if(navigator.onLine!==false){const[la,lo]=here,box=(lo-0.065)+","+(la+0.05)+","+(lo+0.065)+","+(la-0.05);
     await take(()=>wikiNear(la,lo,"fr"));
     const g=XP.f&&!PIN_G[XP.f]?XP.f:"";
     for(const q of["restaurant","beach","bar"].concat(g?[genreQ(g)]:[])){const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));if(!fin())return;xpLast=Date.now();
       if(g&&q===genreQ(g))try{R=(await nomi(q,box)).map(x=>({...x,g})).concat(R);ok++}catch(e){gko=true;console.warn("autour",e)}else await take(()=>nomi(q,box))}}
   if(!fin())return;
-  if(ok)XP.all=sortByDist(R,here,PIN_MAX);pinFilter();XP.busy=false;if(!ok)XP.err=PIN_ERR;else if(gko)XP.err="Ce genre n’a pas pu être cherché (réseau faible ou service occupé). Réessaie.";else if(!XP.res.length)usage("recherche");
+  if(ok)XP.all=sortByDist(R,here,PIN_MAX);pinFilter();XP.busy=false;if(!ok)XP.err=PIN_ERR;else if(gko)XP.err="Ce genre n’a pas pu être cherché (réseau faible ou service occupé). Réessaie.";else if(!XP.res.length&&!rate)usage("recherche");
   if(xpOpen())renderExplore();pinBar();
   /* premier résultat : on cadre le point et les lieux, sauf si la carte a été bougée entre-temps */
   if(XP.fit){XP.fit=false;if(!xpOpen()){if(!S.touched&&XP.res.length)goV(pinFit([here,...XP.res.map(r=>[r.la,r.lo])]));toast(XP.err||"Fais glisser l'épingle pour la déplacer",5000)}}

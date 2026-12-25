@@ -35,6 +35,8 @@ Demandé par François le 25/12. Tout ticket porte son **origine**, une étiquet
 
 Retirer un ticket : **Annulé** = fermé « not_planned » ; **Supprimé en attente** = étiquette du même nom, sans étiquette d'étape (`ticket.py N etape annule|attente`). Le robot ne trie ni ne lance ces tickets. Un ticket en attente se reprend en « Idée ». Rien n'est effacé de GitHub.
 
+**Ticket viré alors que son code est écrit** (règle de François, 25/12, à chaque fois) : son code sort de la version et de la recette, donnée et test compris, et un message de commit de la branche publiée porte la ligne « Retrait #N ». Sans elle, « Livrer » reste bloqué sur le kanban.
+
 ## Prêt, création, valeur
 
 **Prêt (24/12, demandé par François) :** un ticket ne sort pas de l'affinage (ni « Idée affinée », ni « À faire ») sans ses points (COSMIC et PT), sa valeur, son temps (`**Temps de Claude :** estimé N min (détail)`) et ses tokens (`**Tokens :** estimé N M`). Ses dépendances sont écrites (`**Dépend de :** #n, #m`, ou pas de ligne s'il n'y en a pas, jamais inventées) : le kanban met un drapeau rouge quand un bloquant vient après. Sans estimation possible : écrire la question qui manque et le laisser « En affinage ».
