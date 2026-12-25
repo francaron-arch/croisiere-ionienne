@@ -9,9 +9,9 @@ Contexte : appli d'équipage pour croisières en voilier. Lefkada, 21-28 août 2
 **Tu reçois** le chemin d'une copie de `usage.json` (dépôt privé) et un export des tickets ouverts. Lis aussi `.claude/agents/personas.md`. N'ouvre rien d'autre sur l'équipage : ni sauvegarde, ni base, ni retours. Un fichier manque : dis-le et arrête-toi.
 
 **Ce que contient `usage.json`**, par voyage (repère court, sans nom), jamais à additionner entre voyages. Le vrai voyage est celui qui a le plus d'équipiers ; en cas de doute, dis-le.
-- `existant` : à la date du lundi, combien de **personnes** ont déjà fait quelque chose, skipper à part (`equipiers` = combien ont une fiche ; `sans_trace` = combien n'ont rien écrit, ce qui ne veut pas dire qu'elles ne lisent pas). C'est un cumul depuis le début, pas une semaine : compare deux relevés pour voir ce qui bouge.
+- `existant` : à la date du lundi, combien de **personnes** ont déjà fait quelque chose, skipper à part (`equipiers` = combien ont une fiche ; `sans_trace` = combien n'ont rien écrit, ce qui ne veut pas dire qu'elles ne lisent pas). Le relevé peut dater du jour ou de plusieurs jours : la date est celle du lundi. C'est un cumul depuis le début, pas une semaine : compare deux relevés pour voir ce qui bouge.
 - `semaines` (quand il existe) : combien de **téléphones** ont fait chaque geste au moins une fois dans la semaine. Un iPhone qui ouvre par Safari puis par l'icône compte deux fois : écris « au plus N téléphones ». `auteurs_idees` compte des personnes.
-- `skipper_reconnu` à `false` : le skipper est peut-être compté parmi les autres ; dis-le.
+- `fiches_skipper` doit valoir 1. À 0, le skipper est peut-être compté parmi les autres ; à 2 ou plus, un équipier manque sans doute. Dis-le.
 
 **Rends** :
 1. **Ce qu'on voit**, en trois lignes de chiffres au plus.

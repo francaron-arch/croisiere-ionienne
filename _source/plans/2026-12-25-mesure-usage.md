@@ -1,6 +1,6 @@
 # Savoir ce qui sert, en totaux (v2.4.0)
 
-Demandé par François le 25/12/2026 : « un équivalent de Google Analytics qui permettrait à un agent spécialiste des analytics de faire des recommandations au produit en fonction des usages réels de l'application par persona », puis « on ne prévient pas mais on anonymise ». Ticket #179.
+Demandé par François le 25/12/2026 : « un équivalent de Google Analytics qui permettrait à un agent spécialiste des analytics de faire des recommandations au produit en fonction des usages réels de l'application par persona ». Ticket #179.
 
 ## But
 Choisir les évolutions d'après ce qui sert vraiment. L'appli compte dix gestes en totaux par semaine pour tout l'équipage ; un agent `analytics` les lit et propose trois conseils au plus. Rien par personne ni par téléphone : ni prénom, ni identifiant, ni heure.

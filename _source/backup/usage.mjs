@@ -9,21 +9,24 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { connect, fail } from './fire.mjs';
-const { COLLECTIONS, lundi, repere, usageExistant } = createRequire(import.meta.url)('./lib.js');
+const { lundi, repere, usageExistant } = createRequire(import.meta.url)('./lib.js');
 
 const out = process.argv[2]; if (!out) { console.error('usage : node usage.mjs <usage.json>'); process.exit(2); }
-/* nombre de questions de chaque série, lu dans les données de l'appli (mêmes séries que SERIES, ext/securite.js) */
+/* clés des questions de chaque série, lues dans les données de l'appli (mêmes séries que SERIES, ext/securite.js) */
 const src = f => readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', f), 'utf8');
 const series = JSON.parse(vm.runInNewContext(src('securite.js') + '\n' + src('brevet.js') +
-  '\n;JSON.stringify(Object.fromEntries([...QUIZ_MOUILLAGE,...QUIZ_GESTES,...BREV_RUBRIQUES,{id:"quiz",quiz:SEC_QUIZ}].map(s=>[s.id,s.quiz.length])))'));
-const total = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : { voyages: {} }, sem = lundi(Date.now());
+  '\n;JSON.stringify(Object.fromEntries([...QUIZ_MOUILLAGE,...QUIZ_GESTES,...BREV_RUBRIQUES,{id:"quiz",quiz:SEC_QUIZ}].map(s=>[s.id,s.quiz.map(q=>s.id+"_"+q.id)])))'));
+const DOSSIERS = ['crew', 'ideas', 'envies', 'polls', 'bring', 'docs', 'carnet', 'carnetp', 'quiz']; // rien d'autre n'est lu
+let total = { voyages: {} }; const sem = lundi(Date.now());
+/* fichier abîmé : on s'arrête sans l'écraser ni en citer un extrait */
+if (existsSync(out)) try { total = JSON.parse(readFileSync(out, 'utf8')); } catch (_) { console.error('Totaux illisibles (fichier abîmé).'); process.exit(1); }
 let neufs = 0;
 try {
   const f = connect();
   for (const k of await f.trips()) {
-    const data = {}; for (const c of COLLECTIONS) data[c] = await f.read(k, c);
     const v = total.voyages[repere(k)] || { existant: {} };
     if (v.existant[sem]) continue;
+    const data = {}; for (const c of DOSSIERS) data[c] = await f.read(k, c);
     const owner = await f.owner(k), u = usageExistant(data, series, owner);
     if (!u.equipiers) continue; // voyage d'essai vide
     v.existant[sem] = { ...u, proprietaire: !!owner }; total.voyages[repere(k)] = v; neufs++;
