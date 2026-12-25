@@ -78,7 +78,7 @@ PLANCHES.push(() => {
   s.zone(1100, 532, 460, 220, 'SERVICES WEB PUBLICS', C.idea);
   s.box(70, 160, 320, 'Dépôt de l\'appli (public)', ['Code source, tests, documentation.', 'GitHub Actions : contrôles, puis mise en production à la demande.'], { h: 140 });
   s.box(70, 372, 320, 'GitHub Pages', ['Production : fichiers statiques.', 'Recette : second dépôt public, adresse à part.'], { h: 130 });
-  s.box(70, 560, 320, 'Dépôt privé de sauvegarde', ['Sauvegarde du lundi, retours copiés chaque jour, restauration répétée le 2 du mois.', 'Copies en « releases » privées, purge après un mois (4 gardées au moins).'], { h: 180 });
+  s.box(70, 560, 320, 'Dépôt privé de sauvegarde', ['Sauvegarde du lundi, retours copiés toutes les deux heures, totaux d\'usage le jeudi, restauration répétée le 2 du mois.', 'Copies en « releases » privées, purge après un mois (4 gardées au moins).'], { h: 180 });
   s.box(540, 160, 440, 'Appli de l\'équipage et du skipper (PWA)', ['• écrans, carte, calculs (JavaScript)', '• service worker : appli et photos hors ligne', '• cache local Firestore : données hors ligne', '• mémoire locale : clé du voyage, prénom, vus'], { h: 200 });
   s.box(540, 420, 440, 'Appli de recette', ['Même code, autre adresse, bandeau orange, données d\'essai séparées.'], { color: C.rec, h: 100 });
   s.box(540, 600, 440, 'Navigateur d\'un visiteur', ['Lecture de la vitrine seulement. Ne rejoint pas l\'équipage.'], { color: C.idea, h: 100 });
@@ -104,8 +104,9 @@ PLANCHES.push(() => {
     ['6', 'Données de la recette', 'SDK Firestore', 'pendant les essais', 'même projet Firebase, dossier séparé'],
     ['7', 'Vitrine visiteur (lecture)', 'SDK Firestore', 'à chaque ouverture du lien', 'publiée par l\'appareil du skipper, 5 s après une modification'],
     ['8', 'Sauvegarde de tous les voyages (hors recette)', 'API d\'administration', 'lundi 3 h UTC', 'compte technique en lecture seule ; journal avec des nombres seulement'],
-    ['9', 'Copie des retours « Un souci ? » et des erreurs', 'API d\'administration', 'chaque jour, 4 h 30 UTC', 'même chemin que le flux 8 ; devient des tickets privés'],
+    ['9', 'Copie des retours « Un souci ? » et des erreurs', 'API d\'administration', 'toutes les deux heures', 'même chemin que le flux 8 ; devient des tickets privés'],
     ['10', 'Répétition de restauration', 'GitHub Actions', 'le 2 de chaque mois', 'dans le dépôt privé, sur un faux Firebase : la vraie base n\'est pas touchée'],
+    ['11', 'Totaux d\'usage de la semaine', 'API d\'administration', 'jeudi, 4 h 41 UTC', 'même chemin que le flux 8 ; des nombres, sans nom ni clé'],
   ], { size: 15, center: [0] });
   return s;
 });
@@ -176,6 +177,7 @@ PLANCHES.push(() => {
     ['carnet', 'carnet de bord publié : day, text, img, by, at', 'équipage', 'skipper'],
     ['boat / fiche', 'fiche du bateau : nom, indicatif, MMSI, personnes à bord, place du matériel', 'équipage', 'skipper'],
     ['retours', 'message « Un souci ? » ou erreur, version, écran, auteur ; l\'appli ne les relit jamais', 'équipage', 'équipage'],
+    ['usage / {lundi}', 'vingt totaux de la semaine, sans nom ni téléphone ; l\'appli ne les relit jamais', 'personne', 'équipage : +1 seulement'],
     ['meta / skkey', 'code skipper (ancien mode)', 'personne', 'créé une fois'],
     ['meta / owner', 'uid du compte Google propriétaire', 'équipage', 'créé une fois, compte Google'],
     ['skdev / {appareil}', 'preuve que l\'appareil a donné le code', 'l\'appareil lui-même', 'l\'appareil, avec le bon code'],

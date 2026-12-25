@@ -50,7 +50,7 @@ function openIdea(id){const i=DATA.ideas.find(x=>x.id===id);if(!i)return;S.sheet
   if(i.la!=null)h+=miniMap({id:"_idea",la:i.la,lo:i.lo,span:3,type:"bain",day:"dim"}).replace("</svg>",'<circle cx="200" cy="115" r="11" style="fill:'+PINK+';stroke:#fff;stroke-width:2.5"/></svg>');
   $("shB").innerHTML=h+'</div></div>';closeCrew();$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0;
   if(i.la!=null){S.sel="idea:"+i.id;S.touched=false;goV(centerOn(i.la,i.lo,Math.max(5,Math.min(9,S.vb?S.vb.w:9))))}}
-function ideaForm(d){quitNew();S.editing=true;IDR=d;const nearSel=STOPS.slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
+function ideaForm(d){if(!d.id)usage("idee");quitNew();S.editing=true;IDR=d;const nearSel=STOPS.slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
   let h='<div class="edh"><h2>'+(d.id?"Modifier":"Proposer")+(d.stop?" une escale":" une idée")+'</h2><p>'+(d.stop?"Tout l\'équipage la verra sur la carte et votera. Le skipper décide.":"Tout l\'équipage la verra sur la carte et pourra la soutenir.")+'</p></div><div class="edb"><form class="frm" id="ideaF">';
   h+='<label>Quoi<input name="t" maxlength="70" required value="'+esc(d.t||"")+'" placeholder="Ex. Taverne Spavento, à Kioni"></label>';
   h+='<label>Type d\'escale</label><div class="tg2">'+[["","Juste une idée"]].concat(Object.entries(STOPL)).map(([k,l])=>'<label><input type="radio" name="stop" value="'+k+'"'+((d.stop||"")===k?" checked":"")+'>'+esc(l)+'</label>').join("")+'</div>';
@@ -75,7 +75,7 @@ function saveIdea(){if(!IDR)return;const d=readIdea();if(!d.t){toast("Donne un n
   needMe(()=>{const data={t:d.t,cat:d.cat,note:d.note,url:d.url,img:d.img,imgc:d.img?d.imgc||"":"",near:d.near,la:d.la,lo:d.lo,stop:d.stop,day:d.stop?d.day:""};
     /* journal : le type et le jour seulement, jamais le texte ni le prénom */
     if(window.DBG)DBG.log(d.id?"idée modifiée":"idée ajoutée","type:"+(d.stop||"simple idée"),"jour:"+(data.day||"-"));
-    if(d.id)ST.set("ideas",d.id,data,true);else{data.by=ME;data.at=now();data.likes={[ME]:true};d.id=ST.add("ideas",data)}
+    if(d.id)ST.set("ideas",d.id,data,true);else{data.by=ME;data.at=now();data.likes={[ME]:true};d.id=ST.add("ideas",data);usage("idee_ok")}
     IDR=null;S.editing=false;toast(d.stop?"Merci ! À l'équipage de voter":"Merci ! L'idée est partagée");const id=d.id;setTimeout(()=>openIdea(id),150)})}
 function startIdeaPlacing(d){startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;if(S.editing)SALE=true;ideaForm(d)},S.editing?()=>ideaForm(d):null)}
 function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
@@ -87,7 +87,7 @@ function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
   if(a==="retain"){retainIdea(id);return true}
   if(a==="newStop"){needMe(()=>ideaForm({stop:"nuit",cat:"mouillage"}));return true}
   if((a==="like"||a==="nope"||a==="editIdea"||a==="ideaProg")&&!DATA.ideas.some(x=>x.id===id)){toast("Cette idée vient d'être écartée");return true}
-  if(a==="like"||a==="nope"){needMe(()=>{const i=DATA.ideas.find(x=>x.id===id),m=a==="like"?"likes":"nons",on=!(i[m]&&i[m][ME]),p={[m+"."+ME]:on};if(on)p[(a==="like"?"nons":"likes")+"."+ME]=false;ST.upd("ideas",id,p);if($("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))setTimeout(()=>openIdea(id),60)});return true}
+  if(a==="like"||a==="nope"){needMe(()=>{const i=DATA.ideas.find(x=>x.id===id),m=a==="like"?"likes":"nons",on=!(i[m]&&i[m][ME]),p={[m+"."+ME]:on};if(on){p[(a==="like"?"nons":"likes")+"."+ME]=false;usage("vote")}ST.upd("ideas",id,p);if($("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))setTimeout(()=>openIdea(id),60)});return true}
   if(a==="editIdea"){const i=DATA.ideas.find(x=>x.id===id);ideaForm({...i});return true}
   if(a==="delIdea"){if(confirm("Supprimer cette idée ? Elle ira dans « Écartés », d'où tu pourras la remettre.")){ST.upd("ideas",id,{del:now()});closeSheet();S.sel=null;draw();toast("Idée écartée")}return true}
   if(a==="restoreIdea"){const i=DATA.ideasOut.find(x=>x.id===id);if(i&&(ISSK||(ME&&i.by===ME))){ST.upd("ideas",id,{del:null});toast("Idée remise")}return true}

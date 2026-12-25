@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.2.0
 
+## 2.4.0 · 25/12
+- Rien ne change à l'écran : un travail interne pour mieux choisir les prochaines améliorations.
+
 ## 2.3.0 · 25/12
 - Le programme se lit en liste de photos ou sur la carte : bouton « Liste » en haut, ton choix est gardé.
 - L'accueil dit ce qu'il te reste à faire avant le départ (vol, votes, sac) et ce que les autres ont ajouté depuis ta dernière visite.

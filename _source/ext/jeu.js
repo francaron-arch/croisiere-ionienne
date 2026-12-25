@@ -55,12 +55,14 @@ function gameStart(id){if(rubOf(id)&&!quizGate(id))return;const g={id,i:0,msg:""
     let nom=boatValues(DATA.boat,BOAT_CHAMPS).nom;if(!lettres(nom).length)nom=boatValues({},BOAT_CHAMPS).nom;
     g.items=lettres(nom).map(w=>({l:w[0],bon:w,c:shuffled([w,...shuffled(SEC_LEURRES[w[0]]).slice(0,2)])}));g.nom=nom}
   if(!g.items||!g.items.length)return;
+  /* une série qui peut encore rapporter des points : rejouer ne compte ni comme commencée ni comme finie */
+  if(rubOf(id)&&quizCounts()&&quizDone(rubOf(id))<rubOf(id).quiz.length){g.compte=true;usage("quiz")}
   SEC.game=g;if(g.items[0].key)quizHold();quizShow();renderCrew();$("crewP").scrollTop=0}
 /* Fin d'une série de questions : badge à une erreur au plus. Les deux autres épreuves laissent
    réessayer chaque étape : les finir suffit. */
 function gameNext(){const g=SEC.game;g.i++;g.msg="";
   if(rubOf(g.id)||g.libre)quizHold();
-  if(g.i>=g.items.length){g.fini=true;g.badge=!g.libre&&(!rubOf(g.id)||g.ok>=g.items.length-1);if(g.badge)winBadge(g.id)}
+  if(g.i>=g.items.length){g.fini=true;if(g.compte)usage("quiz_ok");g.badge=!g.libre&&(!rubOf(g.id)||g.ok>=g.items.length-1);if(g.badge)winBadge(g.id)}
   quizShow()}
 function gamePick(k){const g=SEC.game;if(!g||g.fini)return;const it=g.items[g.i];
   if(it.key){quizPick(g,it,k);renderCrew();const n=$("qzN");if(n)n.focus({preventScroll:true});return}

@@ -474,3 +474,14 @@ function etatSync(e){
   if(e.enAttente)return["#f2a03d","Hors ligne : tes modifications partiront au retour du réseau"];
   if(e.copie||e.horsLigne)return["#9aa9b3","Hors ligne : affichage des dernières données reçues"];
   return["#2fa86e","À jour, synchronisé avec l'équipage"]}
+
+/* ---------- mesure d'usage (#179) ---------- */
+/* Date du lundi (UTC) de la semaine d'un instant : « 2026-12-21 ». C'est le nom de la fiche des totaux. */
+function lundiDe(t){const d=new Date(t);return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-(d.getUTCDay()+6)%7)).toISOString().slice(0,10)}
+/* Faut-il compter ce geste ? m = repère gardé sur le téléphone {s: semaine, g: gestes déjà comptés}. Rend le nouveau
+   repère, ou null si c'est déjà fait. Une nouvelle semaine efface l'ancienne : pas d'historique sur le téléphone. */
+function usageDu(m,s,g){const l=m&&m.s===s&&Array.isArray(m.g)?m.g:[];return l.includes(g)?null:{s,g:l.concat(g)}}
+/* Ce téléphone est-il sûrement celui d'un équipier ? Oui seulement si la base donne un propriétaire et que ce n'est pas
+   lui. Sans réponse (undefined, hors ligne) : ce qu'on savait déjà. Sans propriétaire (null) : non, car une lecture
+   ratée du rattachement par code ressemblerait à « pas skipper ». */
+function usageSur(owner,uid,sk,avant){return sk||owner===null||owner===uid?false:owner?true:avant}

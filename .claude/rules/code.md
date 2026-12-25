@@ -27,8 +27,9 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v2.3)
+## Fonctions (v2.4)
 
+- **Mesure d'usage** (v2.4, `ext/usage.js`, `usageDu` et `usageSur` dans `core.js`) : `usage("escale")` ajoute 1 à un total de la semaine, une fois par téléphone (`ST.plus`, muet). Skipper, visiteur et rôle pas sûr : rien. **Un nouveau geste** se met à quatre endroits (l'appel, `firestore.rules`, `GESTES` dans `lib.js`, la fiche `analytics.md`) et François republie les règles ; U133 vérifie que les listes sont d'accord. Jamais Urgences ni Sécurité, jamais d'identifiant ni d'heure.
 - **Liste ou carte** (v2.3, `app/programme.js`) : `syncVue()` montre ou cache la liste selon `S.vue` (`ion27:vue`), `S.placing` et `XP.pin` ; l'appeler dès que l'un d'eux change. Les cartes s'obtiennent par `cartes()`, jamais par `cardsEl.children` (des titres de jour s'intercalent). `vueAncre` / `vueRemet` gardent la place de lecture.
 - **Notes d'équipage, à faire, nouveautés** (v2.3, `ext/notes.js`) : dossier `notes`, identifiant `<équipier>_<escale>` vérifié par `cleanNotes` ; seul le bloc est redessiné (`notesRefresh`). Accueil : `aFaire`, `nouveautes` (core.js), vus gardés dans `ion27:vu:<clé>`.
 - **Couleurs** (v2.3) : texte posé sur une couleur de jour par `var(--t)` (`cvar`, `texteSur`), sur corail, turquoise, doré ou ocre par `var(--fonce)`, jamais du blanc. Commande réservée au skipper : classe `skm`.

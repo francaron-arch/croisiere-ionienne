@@ -12,7 +12,12 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - Un ticket lancé par le skipper avance seul jusqu'à la recette ; l'idée, la recette et la mise en production restent ses décisions.
 - La recette refuse une version sans relecture de test et de sécurité, avec une doc en retard ou un test au rouge.
-- **Totaux d'usage** (#179, 25/12) : chaque semaine, un robot compte dans la base combien de personnes ont proposé, voté ou joué, sans nom ni clé, dans un dépôt privé. Quand François écrit « point usage », l'agent `analytics` les lit et donne trois conseils au plus. L'appli n'a pas changé.
+- **Totaux d'usage** (#179, 25/12) : chaque semaine, un robot compte dans la base combien de personnes ont proposé, voté ou joué, sans nom ni clé, dans un dépôt privé. Quand François écrit « point usage », l'agent `analytics` les lit et donne trois conseils au plus.
+- 🧪 v2.4.0 : l'appli ajoute vingt gestes, en totaux par semaine pour tout l'équipage : appli ouverte, ouverte par l'icône, journée, fiche, météo, Mon sac, carnet, Équipage, Qui apporte, Résas, recherche d'idées et recherche sans résultat, idée commencée et envoyée, vote, série de quiz commencée et finie, « OK, vu », Ma position, lien Navily ou météo.
+  - Un téléphone compte une fois par geste et par semaine. Rien ne dit lequel, ni qui, ni quand. L'appli n'affiche pas ces totaux et ne les lit pas.
+  - Pas comptés : le skipper connecté, le visiteur, un téléphone dont on ne sait pas encore s'il est au skipper, les pages Urgences et Sécurité, la météo affichée d'office pendant la croisière, une série déjà finie que l'on rejoue.
+  - Hors ligne, le geste compte dans sa semaine s'il arrive avant le jeudi suivant. Le robot relève la semaine ce jour-là, une seule fois. La recette et la démo restent à part.
+  - Un iPhone qui ouvre par Safari puis par l'icône compte deux fois ; un skipper pas encore connecté sur un téléphone neuf compte comme un équipier.
 - Les retours enregistrés par l'appli sont relevés toutes les deux heures dans un dépôt privé et deviennent des tickets « Idée » (10 au plus par passage, sans doublon).
 
 ## « Un souci ? Une idée ? » (v2.1, ✅)

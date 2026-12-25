@@ -18,6 +18,7 @@
    - accueil, installation ......... goHome, aide à l'installation
    - Navily, météo, visiteur, annonces, résas, recherche d'idées, photos d'idées
    - notes ........................ notes d'équipage sur une escale ; « à faire » de l'accueil
+   - mesure d'usage .............. usage("escale") : totaux par semaine, sans nom
    - filtres de la légende, barre des jours, prénom à la première ouverture
 
    Données : DATA.<collection> (listes déjà filtrées par core.js), PROG/DAYO (modifs du
@@ -35,4 +36,5 @@
 /*@inclure ext/jeu.js*/
 /*@inclure ext/carnet.js*/
 /*@inclure ext/notes.js*/
+/*@inclure ext/usage.js*/
 /*@inclure ext/fermer.js*/

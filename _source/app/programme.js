@@ -89,7 +89,7 @@ cardsEl.addEventListener("click",e=>{
   if(it.k==="st")openSheet(it.id)});
 cardsEl.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowDown"){e.preventDefault();go(1)}else if(e.key==="ArrowLeft"||e.key==="ArrowUp"){e.preventDefault();go(-1)}});
 function go(n){const i=Math.max(0,Math.min(S.list.length-1,S.act+n));if(vertical())activate(i);scrollToCard(i)}
-function setDay(id,focusId){S.top=id==="top";S.day=S.top?null:(id||null);pills();renderCards(focusId)}
+function setDay(id,focusId){if(id&&id!=="top"&&!focusId)usage("journee");S.top=id==="top";S.day=S.top?null:(id||null);pills();renderCards(focusId)}
 function tapId(id){if(id.indexOf("xp:")===0){renderExplore();const el=$("xpi"+id.slice(3));if(el)el.scrollIntoView({block:"center"});return}if(id.indexOf("idea:")===0){openIdea(id.slice(5));return}const o=BY[id];if(!o)return;
   let i=S.list.findIndex(x=>x.id===id);
   if(i<0){let d=isAct(o)?dayOfAct(o):o.day;if(o.day==="long"){S.long=true;if(!isAct(o))d=["agiaEfi","vassiliki"].includes(id)?"jeu":"ven"}setDay(d,id);setTimeout(()=>openSheet(id),300);return}
