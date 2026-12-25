@@ -849,10 +849,10 @@ test('U163 sauvegarde : tout dossier que l’appli lit ou écrit est copié ou e
   };
   for (const f of fichiers) {
     const s = lis(f);
-    for (const m of s.matchAll(/\bST\.(add|set|upd|del|plus|sub|publish|move)\(([^,()]*)(?:,([^,()]*))?/g)) { note(f, m[2]); if (m[1] === 'publish' || m[1] === 'move') note(f, m[3] || ''); }
-    for (const m of s.matchAll(/\b(?:dref|col)\("(\w+)"/g)) vus.add(m[1]);
+    for (const m of s.matchAll(/\bST\??\.(add|set|upd|del|plus|sub|publish|move)\(([^,()]*)(?:,([^,()]*))?/g)) { note(f, m[2]); if (m[1] === 'publish' || m[1] === 'move') note(f, m[3] || ''); }
+    for (const m of s.matchAll(/\b(?:dref|col)\(["'](\w+)["']/g)) vus.add(m[1]);
     for (const m of s.matchAll(/\bdoc\(db,"(\w+)"/g)) vus.add(m[1]);
-    for (const m of s.matchAll(/\bfix\("(\w+)"/g)) vus.add(m[1]);
+    for (const m of s.matchAll(/\bfix\(["'](\w+)["']/g)) vus.add(m[1]);
     for (const m of s.matchAll(/\[((?:"\w+",?)+)\]\.forEach\(c=>fix\(c/g)) for (const x of m[1].match(/\w+/g)) vus.add(x);
   }
   assert.deepEqual(inconnus, [], 'nom de dossier illisible : l’ajouter à VARIABLES après vérification');
