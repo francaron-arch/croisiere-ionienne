@@ -27,8 +27,9 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v2.6)
+## Fonctions (v2.7)
 
+- **Voir comme mes proches** (v2.7, `ext/meteo-visiteur.js`) : le skipper ouvre la vraie vue visiteur avec `#v=…&ap=1` (`apercuDe`, core.js : seulement sur un téléphone qui a son invitation). En aperçu (`APERCU`), rien n'est gardé ni demandé. L'adresse remplace l'entrée en cours de l'historique, puis `reload` : « retour » retrouve le skipper (`fermer.js`). La vitrine ne part que programme, idées et lien confirmés (`pubPret`) ; en recette, au toucher seulement, avec l'empreinte de `rec_<clé>`.
 - **Photo en grand** (v2.4, `ext/visionneuse.js`) : toute image portant `data-zoom` (grande photo de fiche ou d'idée) et les photos de `#boatGal` (crédit dans `data-cred`). Une nouvelle fenêtre plein écran se déclare dans `LAYERS` et dans la touche Échap de `ext/fermer.js`.
 - **Type d'une idée** (v2.4) : un seul choix (simple, nuit, port, bain) ; le genre ne se demande que sans type (`genresIdee`, `genreEnregistre`) ; dessin par `ideaIco` / `ideaGenre`, jamais par `ICAT[i.cat]` seul.
 - **Feuille de route** (v2.4, `ext/feuille.js`) : équipage seulement, rien de privé, l'adresse sans sa fin tant qu'elle est ouverte. Un numéro d'`URG` marqué `feuille:false` n'y figure pas.
@@ -38,6 +39,7 @@ paths:
 - **Notes d'équipage, à faire, nouveautés** (v2.3, `ext/notes.js`) : dossier `notes`, identifiant `<équipier>_<escale>` vérifié par `cleanNotes` ; seul le bloc est redessiné (`notesRefresh`). Accueil : `aFaire`, `nouveautes` (core.js), vus gardés dans `ion27:vu:<clé>`.
 - **Couleurs** (v2.3) : texte posé sur une couleur de jour par `var(--t)` (`cvar`, `texteSur`), sur corail, turquoise, doré ou ocre par `var(--fonce)`, jamais du blanc. Commande réservée au skipper : classe `skm`.
 - **Affichage** (v2.6, #50) : Auto, Clair ou Sombre, gardé sur le téléphone (`ion27:theme`), posé avant les styles par `poseAffichage` (app.html) ; les couleurs viennent de `light-dark()` (app.css), donc toute nouvelle couleur passe par là, avec sa version claire juste avant pour les navigateurs anciens (#270). Visiteur : toujours Auto.
+- **Copie hors ligne** (v2.6.5, `_source/sw.js`) : `build_repo.py` y met l'empreinte de chaque fichier publié ; un fichier changé sans reconstruire serait refusé par tous les téléphones (U161 et le contrôle GitHub le voient). Un nouveau fichier à garder hors ligne s'ajoute à `files` dans `build_repo.py`.
 - **Réseau faible** (v2.2, `ext/socle.js`) : dernier programme confirmé gardé (`ion27:snap:<voyage>`) et affiché au démarrage ; `progReady()` / `progLock()` interdisent modifier et publier avant la synchro. Toute nouvelle action qui écrit le programme passe par `progLock()`.
 - **Météo datée** (`ext/meteo-visiteur.js`, `ext/carnet.js`) : prévision gardée par escale (`ion27:met:<id>`), 24 h au plus pour rassurer (`metAge`, `nightRisk.complete`).
 - **Position radio** (`ext/securite.js`) : en mémoire seulement, jamais enregistrée ni envoyée.

@@ -43,10 +43,6 @@ chg='window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/'
 out=T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')).replace('/*EXTJS*/',lire(S+'/core.js')+'\n'+lire(S+'/securite.js')+'\n'+lire(S+'/brevet.js')+'\n'+lire(S+'/ext.js')
   +('\n'+lire(S+'/demo.js') if REC else ''))  # données d'essai : jamais dans la vraie appli
 open(D+'/index.html','w',encoding='utf-8').write(out)
-files=['./','index.html','fb.js','config.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','vendor/libheif-bundle.js']+[ph[k] for k in ph]
-h=hashlib.sha1()
-for f in ['index.html','fb.js','vendor/libheif-bundle.js']+[ph[k] for k in ph]:h.update(open((D if f=='index.html' else R)+'/'+f,'rb').read())
-ver=h.hexdigest()[:10]
 if REC:
     import shutil
     for f in ['fb.js','config.js']:shutil.copy(R+'/'+f,D+'/'+f)
@@ -55,6 +51,11 @@ if REC:
     m=json.load(open(R+'/manifest.webmanifest',encoding='utf-8'))
     m.update(name='Recette · Croisière Ionienne',short_name='Recette 27',theme_color='#ff7a00',background_color='#ff7a00',id='recette')
     json.dump(m,open(D+'/manifest.webmanifest','w',encoding='utf-8'),ensure_ascii=False,indent=1)
+# Copie hors ligne : l'empreinte de chaque fichier publié, calculée en dernier (la recette vient de poser ses icônes et
+# son manifeste). Le téléphone ne retélécharge que ce qui a changé (#161). « ./ » n'y est pas : c'est index.html.
+empreinte=lambda f:hashlib.sha256(open(D+'/'+f,'rb').read()).hexdigest()[:16]
+files={f:empreinte(f) for f in ['index.html','fb.js','config.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','vendor/libheif-bundle.js']+[ph[k] for k in ph]}
+ver=hashlib.sha1(json.dumps(files).encode()).hexdigest()[:10]
 open(D+'/sw.js','w').write(open(S+'/sw.js').read().replace('__PFX__','ion27rec-' if REC else 'ion27-').replace('__VER__',ver).replace('__FILES__',json.dumps(files)))
 print('built',ver,len(out))
 r=subprocess.run([sys.executable,S+'/scripts/check_docs.py']) if not REC else None
