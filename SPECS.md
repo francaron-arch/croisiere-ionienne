@@ -168,6 +168,19 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 🧪 v2.3.0 : le tableau passe avant les liens vers les autres sites (#144).
 - ✅ v1.27 : sans réseau et sans prévisions gardées, le message est en français, sans détail technique.
 
+### Photos en grand (🧪 v2.4.0, #110)
+
+- Toucher une photo du bateau, le plan, ou la grande photo d'une fiche ou d'une idée l'ouvre en plein écran, entière, avec son crédit ; les photos du bateau se feuillettent (‹ ›). On pince pour zoomer.
+- ✕, Échap ou « retour » la ferment, et elle seule. Les vignettes du programme, de l'accueil et des listes gardent leur geste ; le lien d'un crédit reste un lien.
+- Sans réseau, une photo jamais chargée le dit.
+
+### Feuille de route à imprimer (🧪 v2.4.0, #90)
+
+- Bouton dans Infos › Trajet, avec une invitation d'équipage seulement (pas pour le visiteur).
+- Une page à part : date du programme affiché, une ligne par jour (escales, nuit quand elle est prévue, milles, option longue si elle est affichée), VHF et numéros publics d'urgence, « à vérifier » compris. Deux pages A4 au plus.
+- Ni photo, ni note, ni horaire, ni prénom, ni contact privé, ni position, ni indicatif du bateau, ni prix, ni taxi.
+- Tant qu'elle est ouverte, l'adresse ne porte plus la clé ; rien d'autre ne s'imprime.
+
 ## Retour et formulaires (v2.1.1, ✅)
 
 - Sur Android, le geste ou le bouton « retour » ferme la fenêtre du dessus : journal, souvenir en grand, demande de prénom, fiche, espace équipage, infos, journaux. Quand plus rien n'est ouvert, il quitte l'appli, sauf dans le cas ci-dessous.
@@ -201,7 +214,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Règles**
 - 🧪 v2.3.0 (#144) : un seul bouton « Proposer », qui déplie le choix : chercher un lieu, écrire une idée, placer sur la carte, une escale. Les boutons des fiches et de la carte restent.
-- Une idée a un nom, un genre, et un lieu (une escale ou un point sur la carte). Note, lien et photo sont facultatifs.
+- Une idée a un nom, un type, et un lieu (une escale ou un point sur la carte). Note, lien et photo sont facultatifs.
+- 🧪 v2.4.0 (#119) : un seul choix de type (simple idée, nuit au mouillage, escale au port, bain et pause ; « port de base » reste au programme du skipper). Le genre ne se demande que pour une simple idée, sans « Mouillage » sauf à une ancienne idée qui le porte. Le dessin (liste, fiche, carte) suit le type. Modifier une idée déjà retenue ne change pas le programme, et l'écran le dit.
 - La recherche trouve un lieu dans toute la zone de la croisière (OpenStreetMap, Wikipédia).
 - La photo vient de Wikimedia Commons autour du lieu, ou de la galerie du téléphone (elle est réduite).
 - Chacun soutient avec 👍. L'auteur a le sien d'office. Les idées les plus soutenues sont en tête.
@@ -410,7 +424,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ✅ v1.28 et v1.29. Podium et chrono décidés le 24/12/2026 (avant : ni rang, ni chrono).
 
-- Dix-neuf séries, 94 questions, toutes ouvertes jusqu'au jour du départ : quatre sur le mouillage (la chaîne, poser l'ancre, relever l'ancre, l'orin et les pièges), six sur les gestes du bord (v1.29 : quai à la grecque, annexe, baignade et petites bêtes, winchs, voiles, lire le vent), les six rubriques et le quiz du bord. 🧪 v2.3.0 : les cinquante questions des dix premières sont relues par le skipper (#151) ; à sa demande, « Arriver au port » et « Virer et empanner » s'ajoutent, dix questions relues aussi (v2.3.1).
+- Dix-neuf séries, 94 questions, toutes ouvertes jusqu'au jour du départ : quatre sur le mouillage (la chaîne, poser l'ancre, relever l'ancre, l'orin et les pièges), six sur les gestes du bord (v1.29 : quai à la grecque, annexe, baignade et petites bêtes, winchs, voiles, lire le vent), les six rubriques et le quiz du bord. 🧪 v2.3.0 : les cinquante questions des dix premières sont relues par le skipper (#151) ; à sa demande, « Arriver au port » et « Virer et empanner » s'ajoutent, dix questions relues aussi (v2.4.1).
 - ✅ v1.29 : les séries sont rangées en quatre familles repliées (mouillage et quai, voiles et vent, à l'eau, la vie à bord). Chacune dit combien de séries il reste à jouer : celles où il reste des points à gagner, ou un badge si les points ne comptent pas. La première où il reste à jouer est ouverte. À la fin d'une série, « Série suivante » mène à la prochaine.
 - « Dans le bon ordre » et « Alphabet radio » restent à part, sans points.
 - Trois réponses par question, mélangées. Après avoir répondu : la bonne réponse, pourquoi, et combien d'équipiers ont choisi chacune, jamais qui. Rien n'est montré avant.

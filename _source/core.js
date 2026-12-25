@@ -459,6 +459,24 @@ function errGate(etat,m,jour){
    sinon le matin du départ, avant l'heure prévue, on lisait encore « J − 1 ». */
 function joursAvant(depart,maintenant){const j=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};return Math.round((j(depart)-j(maintenant))/864e5)}
 function compteARebours(depart,maintenant){const n=joursAvant(depart,maintenant);return n>0?"J − "+n:n===0?"C'est le jour J !":"Bon vent !"}
+
+/* ---------- type et genre d'une idée (#119) ---------- */
+/* « Mouillage » n'est plus proposé comme genre (le type « Nuit au mouillage » le dit mieux), sauf à
+   une idée qui le porte déjà : elle le garde tant qu'on n'en choisit pas un autre. */
+function genresIdee(cles,actuel){return cles.filter(k=>k!=="mouillage"||actuel==="mouillage")}
+/* Le genre coché : celui de l'idée s'il est proposé ; une baie trouvée par la recherche, ou une nuit
+   repassée en simple idée, arrive en « mouillage » : on coche alors la plage. */
+function genreCoche(proposes,cat){return proposes.includes(cat)?cat:cat==="mouillage"?"plage":"resto"}
+/* Une escale n'a pas de genre à choisir : il découle de son type. */
+function genreEnregistre(stop,choisi){return stop?({nuit:"mouillage",bain:"plage"})[stop]||"autre":choisi||"autre"}
+
+/* ---------- feuille de route à imprimer (#90) ---------- */
+/* Une ligne par journée. La nuit n'est écrite que si elle est prévue (mouillage ou port de base) :
+   à défaut, le programme désigne la dernière escale, ce qui inventerait une nuit.
+   jours : [{jour,escales:[{nom,type}],nuit:{nom,type}|null,mn,longue}] */
+function lignesFeuille(jours){const m={port:" (port)",bain:" (bain)"};
+  return jours.map(j=>({jour:j.jour,escales:j.escales.map(e=>e.nom+(m[e.type]||"")).join(" → ")||"—",
+    nuit:j.nuit&&(j.nuit.type==="nuit"||j.nuit.type==="base")?j.nuit.nom:"—",mn:j.mn,longue:!!j.longue}))}
 /* Chiffres de la semaine à partir des journées affichées : nuits au mouillage (le type de la
    dernière nuit de chaque jour), et milles : total, plus petite et plus grande journée.
    jours : [{nuit:"nuit"|"port"|"base"|…, mn}] ; les journées sans navigation ne comptent pas dans min. */
