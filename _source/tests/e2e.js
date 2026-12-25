@@ -1715,12 +1715,13 @@ T('E61', '« Retour » d\'Android ferme la fenêtre du dessus, pas l\'appli (#58
   await enter(p); await card(p);
   ok(await cls(p, '#sheet', 'on'), 'fiche pas ouverte');
   await retour(p); ok(!(await cls(p, '#sheet', 'on')), 'la fiche reste ouverte');
-  ok((await p.evaluate(() => history.state)) === null && /index\.html/.test(p.url()), 'appli quittée');
+  /* la première page de l'appli porte { ion: 0 } depuis la 2.2.1 (elle n'avait pas d'état avant) */
+  ok((await p.evaluate(() => (history.state || {}).ion)) === 0 && /index\.html/.test(p.url()), 'appli quittée');
   await p.$eval('#crewB', e => e.click()); await sleep(600);
   await retour(p); ok(!(await cls(p, '#crewP', 'on')), 'l\'espace équipage reste ouvert');
   /* fermée au ✕ : plus d'entrée en trop, le « retour » suivant quittera */
   await p.$eval('#infoB', e => e.click()); await sleep(600); await p.click('#inX'); await sleep(700);
-  ok((await p.evaluate(() => history.state)) === null, 'entrée restée après ✕');
+  ok((await p.evaluate(() => (history.state || {}).ion)) === 0, 'entrée restée après ✕');
   return p;
 });
 T('E62', 'Fermer un formulaire rempli demande confirmation ; vide, non (#158)', async () => {
