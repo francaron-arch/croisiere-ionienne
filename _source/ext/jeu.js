@@ -114,7 +114,7 @@ function badgeGagne(g){const b=BREVETS.find(x=>x.id===g.id);
 /* Résultat d'une partie, en tête de l'accueil du jeu. */
 function secFin(g){const n=g.items.length,nx=rubOf(g.id)&&quizNext(g.id);
   return'<div class="note" id="qzEnd" role="status">'+(g.badge?badgeGagne(g):'')+(!rubOf(g.id)&&!g.libre?'':g.ok+' bonne'+(g.ok>1?'s':'')+' réponse'+(g.ok>1?'s':'')+' sur '+n+'.'+(WFAILS>g.wf?' Des réponses n\'ont pas été enregistrées : elles ne comptent pas.':g.pts?' +'+fmtPts(g.pts)+'.':'')+
-    (g.libre||g.badge?'':' Il en faut '+(n-1)+' pour le badge : tu peux rejouer tout de suite.')+'<div class="pa"><button class="btn s sm" data-play="'+g.id+'">Rejouer</button>'+(nx?'<button class="btn sm" data-rub="'+nx.id+'">Série suivante : '+esc(nx.nom)+'</button>':'')+'</div>')+'</div>'}
+    (g.libre||g.badge?'':myBadges().mine.includes(g.id)?' Ton badge reste gagné.':' Il en faut '+(n-1)+' pour le badge : tu peux rejouer tout de suite.')+'<div class="pa"><button class="btn s sm" data-play="'+g.id+'">Rejouer</button>'+(nx?'<button class="btn sm" data-rub="'+nx.id+'">Série suivante : '+esc(nx.nom)+'</button>':'')+'</div>')+'</div>'}
 function secJeu(){const g=SEC.game,done=myBadges().mine;
   if(!g&&rubOf(SEC.rub))return secRub(rubOf(SEC.rub),done.includes(SEC.rub));
   /* une fois qu'on sait qui joue et ce qu'il a répondu, la famille ouverte d'office ne change plus toute seule */

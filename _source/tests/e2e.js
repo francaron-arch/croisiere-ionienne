@@ -1055,6 +1055,7 @@ T('I8', 'Brevet du mousse : trois épreuves, erreur sans blocage, badges gardés
       for (const k of ks) { await p.$eval('#crB .schoix[data-k="' + k + '"]', e => e.click()); await sleep(40); if (/Pas tout à fait|Essaie encore|Pas encore/.test(await txt(p, '#crB'))) fautes++; else if ((await txt(p, '#crB')) !== avant) break; }
     }
     ok(/Badge (déjà )?gagné/.test(await txt(p, '#crB')), id + ' non terminée');
+    ok(await p.$eval('#qzEnd .bwin .med', m => m.getBoundingClientRect().width >= 100 && !!m.textContent), id + ' : badge pas en grand');
     p.note = (p.note || '') + id + ' : ' + fautes + ' erreur(s) essayée(s). ';
   }
   ok(!/Mousse paré/.test(await txt(p, '#crB')), 'trois badges sur dix-neuf ne suffisent pas');
@@ -2689,6 +2690,10 @@ T('E181', 'Badges : gagné en grand avec son nom, « déjà gagné » au rejeu, 
   await p.$eval('#qzEnd [data-play]', e => e.click()); await sleep(300);
   await qzPlayFin(p, 'chaine'); await sleep(620);
   ok(/Badge déjà gagné : /.test(await txt(p, '#qzEnd')), 'rejeu : ' + await txt(p, '#qzEnd'));
+  /* rater une série déjà gagnée ne fait pas croire qu'on a perdu le badge */
+  await p.$eval('#qzEnd [data-play]', e => e.click()); await sleep(300);
+  for (let n = 0; n < qzOf('chaine').length; n++) { await qzAnswer(p, 'chaine', n >= 2); await qzClick(p, '#qzN'); } await sleep(620);
+  t = await txt(p, '#qzEnd'); ok(/Ton badge reste gagné/.test(t) && !/Il en faut/.test(t) && !(await has(p, '#qzEnd .bwin')), 'raté après gagné : ' + t);
   await p.setOfflineMode(false);
   /* une ligne par badge : rond, nom, état côte à côte */
   const ligne = await p.$eval('#crB .sgame[data-rub="chaine"]', b => { const [m, n, i] = ['.med', 'b', 'i'].map(q => b.querySelector(q).getBoundingClientRect()); return m.right <= n.left && n.right <= i.left; });
