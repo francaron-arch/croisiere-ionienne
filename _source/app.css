@@ -145,7 +145,7 @@ h3.sec{font-size:17px;margin:20px 0 8px}
 #splash::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(3,20,31,.45) 0%,rgba(3,20,31,0) 26%,rgba(3,20,31,.15) 48%,rgba(3,20,31,.9) 100%)}
 .spc{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:20px max(22px,env(safe-area-inset-left)) max(26px,env(safe-area-inset-bottom));max-width:760px}
 .sptop{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:max(14px,env(safe-area-inset-top)) 18px 0;font-weight:800;font-size:14px;font-family:var(--fh)}
-.sptop span{background:rgba(255,255,255,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:6px 12px;border-radius:16px}
+.sptop>span{background:rgba(255,255,255,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:6px 12px;border-radius:16px}
 .kick{display:inline-block;background:var(--accent);color:var(--fonce);font-weight:800;font-size:13.5px;padding:5px 12px;border-radius:16px;margin-bottom:12px;font-family:var(--fh)}
 #splash h1{font-size:clamp(34px,9.5vw,64px);font-weight:900;letter-spacing:-.02em;max-width:13ch}
 #splash p{font-size:16.5px;margin:12px 0 16px;max-width:46ch;color:#e2f1f7}
@@ -156,6 +156,10 @@ h3.sec{font-size:17px;margin:20px 0 8px}
 .sbt{display:flex;gap:10px;flex-wrap:wrap}
 .cta{border:0;background:var(--accent);color:var(--fonce);font:900 17px var(--fh);padding:15px 26px;border-radius:16px;cursor:pointer;box-shadow:0 8px 24px rgba(255,106,61,.45);display:flex;align-items:center;gap:10px}
 .ghost{border:1.5px solid rgba(255,255,255,.6);background:rgba(255,255,255,.08);color:#fff;font:800 15px var(--fh);padding:13px 18px;border-radius:16px;cursor:pointer}
+#urgTop{display:none;position:fixed;top:max(10px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));z-index:70;border:1.5px solid rgba(255,255,255,.7);background:#a8262f;color:#fff;font:800 14px var(--fh);padding:9px 14px;border-radius:16px;cursor:pointer}
+#whoM.on~#urgTop{display:block}
+/* petit écran : « Urgences » monte en haut de l'accueil, à la place du nom du bateau (#101) */
+@media(max-height:760px),(max-width:360px){#splash:not(.off)~#urgTop{display:block}#splash #goUrg{display:none}.sptop>span:first-child{display:none}#whoM{padding-top:64px}#whoM>div{max-height:calc(100dvh - 84px);overflow-y:auto}}
 .spcred{position:absolute;right:14px;bottom:max(8px,env(safe-area-inset-bottom));z-index:2;font-size:11px;opacity:.7}
 .dots{display:flex;gap:6px;margin-top:16px}
 .dots i{width:22px;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}

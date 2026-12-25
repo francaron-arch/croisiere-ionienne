@@ -615,6 +615,28 @@ test('U104 lien touché appli ouverte, et visiteur qui revient par l\'icône (#1
   assert.equal(C.visKey(null, null, null, 'vit'), 'vit'); assert.equal(C.visKey(null, null, 'abc', 'vit'), null);
   assert.equal(C.visKey(null, 'neuf', 'abc', 'vit'), 'neuf'); assert.equal(C.visKey('abc', 'neuf', null, 'vit'), null);
 });
+test('U105 compte à rebours : en jours calendaires, juste le matin du départ (#124)', () => {
+  const dep = new Date(2027, 7, 21, 14, 15).getTime(), a = (j, h) => C.compteARebours(dep, new Date(2027, 7, j, h).getTime());
+  assert.equal(a(20, 10), 'J − 1');
+  assert.equal(a(20, 23), 'J − 1');
+  assert.equal(a(21, 7), "C'est le jour J !");
+  assert.equal(a(21, 23), "C'est le jour J !");
+  assert.equal(a(22, 1), 'Bon vent !');
+});
+test('U106 chiffres de la semaine : nuits au mouillage, milles total, min et max (#105)', () => {
+  const j = [{ nuit: 'nuit', mn: 13.4 }, { nuit: 'port', mn: 25 }, { nuit: 'nuit', mn: 0 }, { nuit: 'base', mn: 18 }];
+  assert.deepEqual(plain(C.chiffresSemaine(j)), { nuits: 2, total: 56, min: 13, max: 25 });
+  assert.deepEqual(plain(C.chiffresSemaine([])), { nuits: 0, total: 0, min: 0, max: 0 });
+});
+test('U107 synchro : « partiront » seulement avec des ajouts en file, jamais avant la connexion (#172)', () => {
+  const t = e => C.etatSync(e)[1];
+  assert.doesNotMatch(t({ erreur: true, connecte: false, enAttente: false }), /gardé|partiront/);
+  assert.doesNotMatch(t({ erreur: true, connecte: true, enAttente: false }), /gardé|partiront/);
+  assert.match(t({ erreur: true, connecte: true, enAttente: true }), /en attente partiront/);
+  assert.match(t({ enAttente: true }), /partiront/);
+  assert.match(t({ copie: true }), /dernières données reçues/);
+  assert.match(t({}), /À jour/);
+});
 test('U120 cleanNotes : une note par personne et par escale, texte borné (#144)', () => {
   const l = [{ id: 'paul_kioni', s: 'kioni', by: 'paul', t: ' Arriver tôt ', at: 5, x: 1 }, { id: 'paul_atokos', s: 'kioni', by: 'paul', t: 'mauvais id', at: 5 }, { id: 'lea_kioni', s: 'kioni', by: 'paul', t: 'autre auteur' },
     { id: 'a_b_c', s: 'b_c', by: 'a', t: 'tiret bas', at: 'z' }, { id: 'lea_foki', s: 'foki', by: 'lea', t: '  ' }, { id: 'lea_grotte', s: 'grotte', by: 'lea', t: { x: 1 } }, null];

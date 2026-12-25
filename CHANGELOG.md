@@ -11,6 +11,11 @@ Dans la vraie appli : 2.2.0
 - Un seul bouton « Proposer » dans Idées, un lien Google Maps sur les fiches, les résas avant le formulaire, le tableau météo avant les liens.
 - Textes plus lisibles au soleil et boutons plus grands. Le skipper repère ⚓ ce que lui seul peut faire.
 
+## 2.2.2 · 25/12
+- Accueil : compte à rebours juste le jour du départ, nuits et milles qui suivent le programme, « Urgences » visible même sur un petit téléphone.
+- Hors ligne : une journée remise à l'origine le reste après relance, l'état de la synchro ne promet plus trop, et l'appli s'ouvre sans attendre les polices.
+- Affichage : étiquettes et couleurs réparées, champ de recherche dégagé quand on fait défiler.
+
 ## 2.2.1 · 25/12
 - Ce que tu écris (résa, vote, annonce, journée) reste en place quand quelqu'un d'autre ajoute quelque chose ; changer de rubrique demande confirmation. Deux touchers sur « Proposer » ne créent plus deux idées.
 - Un lien d'invitation marche même si l'appli est déjà ouverte, un visiteur reste visiteur, et un prénom déjà pris demande « C'est toi ? ».

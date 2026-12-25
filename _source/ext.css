@@ -146,6 +146,10 @@
 .xpi .pa{margin-top:6px}.xpi a.btn{text-decoration:none}
 #ideaF>[data-a3]{width:100%;margin-bottom:4px}
 .xpf{position:relative;margin:4px 0 12px}
+/* recherche d'idées : « Accueil » et ✕ ont leur propre bandeau, et le champ reste dessous quand la
+   liste défile, au lieu de passer sous les boutons (#112) */
+#sheet:has(#xpF) .px{height:auto;padding-bottom:8px;background:var(--bg)}
+#sheet .xpf{position:sticky;top:calc(max(12px,env(safe-area-inset-top)) + 52px);z-index:4;background:var(--bg)}
 .xpf input{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:2px solid var(--turq);border-radius:14px;padding:12px 14px;min-height:50px}
 .xps{list-style:none;margin:6px 0 0;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--bg);box-shadow:var(--sh)}
 .xps button{display:grid;grid-template-columns:28px 1fr;gap:0 8px;width:100%;text-align:left;border:0;background:transparent;padding:9px 8px;border-radius:10px;cursor:pointer;font:inherit;color:var(--ink)}
@@ -241,8 +245,8 @@
 .outr{display:flex;flex-wrap:wrap;align-items:center;gap:10px;flex-basis:100%}
 .tagout{font-weight:800;color:#c62f3b}
 .alr{flex:none;margin:4px 0;font-weight:800;font-size:13.5px;color:light-dark(#a3430b,#ffb37a)}.alr.s{color:var(--muted)}
-.chk{display:grid;gap:4px;margin:0 0 14px;padding:10px 12px;border-radius:12px;border:2px dashed #d99a00}
-.chk button{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:8px 0;cursor:pointer}
+.cok{display:grid;gap:4px;margin:0 0 14px;padding:10px 12px;border-radius:12px;border:2px dashed #c2410c}
+.cok button{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:8px 0;cursor:pointer}
 .ret{display:grid;gap:8px;margin:0 0 16px;padding:12px;border-radius:14px;border:2px solid #d99a00}
 .ret h3{margin:0}.ret label{display:grid;gap:4px;font-weight:700;font-size:13px}.ret select{min-height:44px;font:inherit;border-radius:10px;padding:0 8px}.retm{margin:0}
 /* la colonne de boutons ne doit pas avaler les touchers sur la carte à côté d'eux */
@@ -307,7 +311,7 @@
 .sbrevet{font:900 22px var(--fh);text-align:center}.slettre{font-size:30px}
 #urgP [data-open-sec]{margin:0 0 6px}
 /* Badges du Brevet à côté du prénom dans l'équipage. */
-.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none;padding:4px 0;font:inherit;color:var(--muted);text-align:left;cursor:pointer}.bdg i{font-style:normal;margin-right:2px}
+button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none;padding:4px 0;font:inherit;color:var(--muted);text-align:left;cursor:pointer}button.bdg i{font-style:normal;margin-right:2px}
 
 /* une adresse longue collée se coupe, au lieu de faire défiler le panneau de côté (#150) */
 .panel{overflow-x:hidden;overflow-wrap:break-word}.poll,.sb,.cne,.toast,.newsb{overflow-wrap:anywhere}

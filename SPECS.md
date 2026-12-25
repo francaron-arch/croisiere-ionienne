@@ -70,6 +70,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Accueil
 
+- 🧪 v2.2.2 : le compte à rebours compte en jours (« C'est le jour J ! » dès le matin du départ) et se met à jour si l'appli reste ouverte. Les nuits au mouillage et les milles (accueil, « Spots vérifiés ») sont calculés depuis le programme affiché. Sur un petit écran, et pendant la demande du prénom, « Urgences » est en haut. La carte « La semaine en un coup d'œil » compte aussi les nuits et les escales au port depuis le programme.
+
 ✅
 
 **À quoi ça sert** : donner envie, dire bonjour, faire passer les annonces.
@@ -104,6 +106,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Programme et carte
 
+- 🧪 v2.2.2 : dans la recherche d'idées, le champ reste visible sous « Accueil » et ✕ quand la liste défile.
+
 ✅
 
 **À quoi ça sert** : voir la semaine, jour par jour.
@@ -122,6 +126,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 🧪 v2.2.1 : un avertissement court (Atokos, approche à moins de 300 m) s'affiche sur la carte de l'escale et sur celle du jour. Il part quand le skipper vide « À vérifier » dans la fiche.
 
 ## Fiches
+
+- 🧪 v2.2.2 : les étiquettes des fiches et les couleurs de « Spots vérifiés » ne sont plus écrasées par les styles du quiz.
 
 ✅
 
@@ -261,6 +267,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Mode skipper
 
+- 🧪 v2.2.2 : l'éditeur de journée dit qu'un trajet nouveau contourne la terre.
+
 ✅ · connexion Google ✅ (ticket #8)
 
 **À quoi ça sert** : tenir le programme à jour pour tout le monde.
@@ -292,6 +300,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 🧪 v2.2.1 : un visiteur qui rouvre l'appli par l'icône reste visiteur. Un téléphone de l'équipage qui a ouvert un lien visiteur revient à son équipage. Sur iPhone, l'appli installée ne connaît pas le lien ouvert dans Safari.
 
 ## Hors ligne et mises à jour
+
+- 🧪 v2.2.2 : les modifications encore en attente d'envoi font partie du programme gardé sur le téléphone (une journée remise à l'origine le reste après relance). « Partiront au retour du réseau » ne s'affiche que s'il y a des ajouts en attente. La police vient après : elle ne retarde jamais l'ouverture. La démo (`?local`) n'appelle jamais la base, visiteur compris.
 
 ✅
 

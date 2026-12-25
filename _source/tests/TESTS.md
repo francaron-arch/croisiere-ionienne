@@ -90,6 +90,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U102 | Mer absente reconnue, redemandée après 2 minutes (#170) | unit |
 | U103 | Abri : la nuit dormie vient du programme (#175) | unit |
 | U104 | Lien touché appli ouverte ; visiteur qui revient par l'icône (#149) | unit |
+| U105 | Compte à rebours en jours calendaires, juste le matin du départ (#124) | unit |
+| U106 | Chiffres de la semaine : nuits au mouillage, milles total, plus petite et plus grande journée (#105) | unit |
+| U107 | Synchro : « partiront » seulement avec des ajouts en file, jamais avant la connexion (#172) | unit |
 | U120 | Notes d'équipage : une par personne et par escale, identifiant vérifié, texte borné (#144) | unit |
 | U121 | À faire : vol noté pour moi ou pour tous, votes ouverts, sac (#143) | unit |
 | U122 | Nouveautés : ajouts des autres jamais vus, même avec une vieille date (#143) | unit |
@@ -244,6 +247,15 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E79 | Prénom déjà pris : « C'est toi ? » (#149) | auto |
 | E80 | Mer absente dite, redemandée au retour du réseau et quand on rouvre Infos (#170) | auto |
 | E81 | Abri : la nuit jugée est celle du programme, nommée même sans exposition connue (#175) | auto |
+| E85 | Démo visiteur : aucun appel à la vraie base (#130) | auto |
+| E86 | Compte à rebours : en jours, juste le matin du départ, et à jour quand l'appli reste ouverte (#124) | auto |
+| E87 | Petit écran : « Urgences » visible sans défiler, même avec une annonce et la demande de prénom (#101) | auto |
+| E88 | Accueil et « Spots vérifiés » : nuits et milles suivent le programme (#105) | auto |
+| E89 | Éditeur de journée : le texte dit que le trajet contourne la terre (#106) | auto |
+| E90 | Recherche d'idées : le champ reste visible et libre quand la liste défile (#112) | auto |
+| E91 | Étiquettes des fiches et couleurs des « Spots vérifiés » intactes malgré le quiz (#141) | auto |
+| E92 | Hors ligne : revenir au programme d'origine, puis relancer, ne fait pas réapparaître l'ancienne journée (#171) | auto |
+| E93 | Police : un service qui ne répond pas ne retarde pas l'ouverture (#173) | auto |
 | E100 | Fiche : « Voir dans Google Maps », la position seule ; sans réseau, on le dit (#102) | auto |
 | E101 | Un seul « Proposer » dans Idées ; météo, le tableau avant les liens (#144) | auto |
 | E102 | Notes d'équipage : écrire, corriger, retirer, hors ligne, absentes pour le visiteur (#144) | auto |
@@ -375,6 +387,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 24/12/2026 | outillage (v2.1.0) | Suites de l'audit de la chaîne : F3 et F4 échouaient par moments parce que le test touchait un bouton déjà remplacé (5 échecs sur 9 en local, puis 0 sur 46 une fois corrigé) ; accord exigé pour publier, bugs trouvés, attente de la recette (`agentique-test.py`, 3 cas ajoutés). |
 | 25/12/2026 | v2.1.1 | Sprint 1, lot A : U93, U94, E61 à E64 (E63 échoue sans la correction) ; passage de la 2.1.0 installée à un fb.js neuf, essayé à la main dans un navigateur ; toute la suite. |
 | 25/12/2026 | v2.2.0 | Sprint 1, lot B : U95 à U99, E65 à E69 (E68 : 8 s avant, 1 s après) ; toute la suite. |
-| 25/12/2026 | v2.3.0 | Sprint écrans : U120 à U123, E100 à E109, B5 étendu aux notes ; toute la suite. |
 | 25/12/2026 | v2.2.1 | Sprint 2 : U100 à U104, E70 à E81, F6, F7 ; toute la suite. |
 | 25/12/2026 | outillage (v2.2.0) | Tickets qui avancent seuls (#180) : tickets cités, étapes après un envoi, une recette, une mise en production ou un retour arrière, recette sans numéro refusée, déclencheur du suivi (`agentique-test.py`, 41 cas au total) ; le choix du ticket suivant est essayé dans le dépôt privé (28 cas). |
+| 25/12/2026 | v2.2.2 | Sprint 3, petits défauts : U105 à U107, E85 à E93 (E92 échoue sans la correction) ; toute la suite. |
+| 25/12/2026 | v2.3.0 | Sprint écrans : U120 à U123, E100 à E109, B5 étendu aux notes ; toute la suite. |
