@@ -68,7 +68,8 @@ const now=()=>Date.now();
    web. #s=… ajoute le code skipper, #v=… ouvre la vitrine visiteur. Les clés sont gardées
    dans le localStorage pour que l'appli installée s'en souvienne :
    ion27:k (voyage), ion27:s:<k> (code skipper), ion27:me:<k> (qui je suis),
-   ion27:v (vitrine d'un visiteur), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur), ion27:theme (affichage clair ou sombre). */
+   ion27:v (vitrine d'un visiteur), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur),
+   ion27:us:<voyage> (gestes déjà comptés cette semaine), ion27:passk:<voyage> (pas le skipper, vérifié), ion27:theme (affichage clair ou sombre). */
 const QS=new URLSearchParams(location.hash.slice(1));
 const VK=visKey(QS.get("k"),QS.get("v"),LS.get("ion27:k"),LS.get("ion27:v")),VIS=!!VK;
 /* un visiteur qui rouvre l'appli par l'icône, sans la fin du lien, reste visiteur (#149) */
@@ -122,6 +123,7 @@ function makeLocal(K){
     add(c,v){const id=rid(12);S.set(c,id,v);return id},
     upd(c,id,p){if(bad(p))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();emit(c)},
     del(c,id){if(db[c])delete db[c][id];save();emit(c,true)},
+    plus(c,id,f){if(LS.get("ion27:deny")==="1")return;const o=(db[c]=db[c]||{})[id]=db[c][id]||{};o[f]=(o[f]||0)+1;try{localStorage.setItem(key,JSON.stringify(db))}catch(_){}},
     move(from,to,id,v){if(bad(v))return;S.set(to,id,v);S.del(from,id)},
     async publish(from,to,id,make){load();const d=db[from]&&db[from][id];if(!d)return false;const v=make(d);if(bad(v))return false;S.move(from,to,id,v);return true},
     async createKey(code){if(db.meta&&db.meta.skkey)return false;db.meta=db.meta||{};db.meta.skkey={code};save();return true},
@@ -233,7 +235,7 @@ async function skInit(){if(!ST||!ST.getOwner)return;
   const r=skRole({owner,uid:UID,device:ISSK,wasSk:ISSK});if(window.DBG)DBG.log("rôle skipper",r,"google:"+ST.isGoogle());
   if(r==="owner"){if(!ISSK)setSk(true)}else if(r==="no"&&ISSK)setSk(false);
   if(owner===null&&ISSK&&ST.isGoogle())await claimOwner();
-  renderCrew()}
+  usageRole(owner);renderCrew()}
 /* Un téléphone skipper par code doit rester rattaché sous son compte du moment. Ce compte change
    quand le compte Google était déjà connu (essai en recette, autre téléphone) : sans ce
    rattachement, l'appli se dirait skipper mais toutes ses écritures seraient refusées. Refait à
@@ -261,7 +263,7 @@ async function googleSk(){if(!ST||!ST.google){toast("Il faut être connecté à 
   // les règles refusent sinon
   if(OWNER===null&&!ISSK){await claimOwner();renderCrew()}
   if(!ISSK)toast(UNDECL?UNDECL_MSG:"Connecté avec Google, mais ce compte n'est pas le skipper de ce voyage",UNDECL?9000:undefined)}
-function setSk(v){ISSK=v;LS.set("ion27:sk:"+TK,v?"1":null);document.documentElement.classList.toggle("isSk",v);if(ME&&v)ST.set("crew",ME,{sk:true},true);renderCrew();refreshProg();showNews()}
+function setSk(v){ISSK=v;LS.set("ion27:sk:"+TK,v?"1":null);document.documentElement.classList.toggle("isSk",v);if(ME&&v)ST.set("crew",ME,{sk:true},true);renderCrew();refreshProg();showNews();if(v)usageRole(UID)}
 /* Mode skipper : le premier appareil qui ouvre le lien skipper crée la clé skipper du voyage
    (et remplit les listes d'exemple), les suivants s'y rattachent avec le même code. Les
    règles Firestore n'autorisent l'écriture de prog, days et news qu'aux appareils rattachés. */

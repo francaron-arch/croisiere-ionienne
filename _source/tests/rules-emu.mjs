@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { initializeApp } from 'firebase/app';
-import { getFirestore, connectFirestoreEmulator, collection, doc, setDoc, getDoc, getDocs, deleteDoc } from 'firebase/firestore';
+import { getFirestore, connectFirestoreEmulator, collection, doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, increment, deleteField } from 'firebase/firestore';
 import { getAuth, signInAnonymously, connectAuthEmulator, GoogleAuthProvider, linkWithCredential } from 'firebase/auth';
 import { modele, poser, declarer, toutOuvrir } from './regles-emu.mjs';
 
@@ -68,6 +68,32 @@ await denied(setDoc(at(out, base + '/bring/b2'), { t: 'x' }), 'écriture sans co
 // Le skipper coupe son lien visiteur.
 await deleteDoc(at(sk, pub));
 console.log('B4 règles de base et vitrines : OK');
+
+/* B7 : mesure d'usage. On ajoute 1, on ne lit pas, on ne baisse pas, dans une vraie semaine encore ouverte. */
+{
+  const jour = n => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7 + n); return d.toISOString().slice(0, 10); };
+  const GESTES = 'ouverte icone journee escale meteo sac idee idee_ok explorer recherche vote apporte resas carnet equipage quiz quiz_ok annonce position lien'.split(' ');
+  const u = (x, sem, k = K) => at(x, 'trips/' + k + '/usage/' + sem), L = jour(0), eq2 = await device();
+  const plus = (x, sem, g, n = 1, k = K) => setDoc(u(x, sem, k), { [g]: increment(n) }, { merge: true });
+  await Promise.all([plus(eq, L, 'ouverte'), plus(eq2, L, 'ouverte')]); // deux téléphones créent la fiche en même temps
+  for (const g of GESTES) await plus(eq, L, g);
+  await plus(eq2, L, 'sac'); await plus(eq, L, 'sac', 1, 'rec_' + K);
+  await plus(eq, L, 'sac', 0);
+  for (const [g, n] of [['sac', 2], ['sac', -1], ['sac', 0.5], ['autre', 1]]) await denied(plus(eq, L, g, n), 'ajout de ' + n + ' à ' + g);
+  await denied(updateDoc(u(eq, L), { sac: deleteField() }), 'nombre retiré');
+  await denied(updateDoc(u(eq, L), { sac: 'x' }), 'texte à la place d’un nombre');
+  await denied(setDoc(u(eq, L), { sac: 3 }), 'fiche remplacée');
+  for (const x of [eq, sk]) { await denied(getDoc(u(x, L)), 'lecture des totaux'); await denied(getDocs(collection(x.db, base + '/usage')), 'liste des totaux'); await denied(deleteDoc(u(x, L)), 'totaux effacés'); }
+  await denied(plus(out, L, 'sac'), 'ajout sans connexion');
+  // semaine d'avant : acceptée jusqu'au mercredi soir compris, close dès le jeudi 0 h UTC
+  const ouverte = (new Date().getUTCDay() + 6) % 7 < 3;
+  await (ouverte ? plus(eq, jour(-7), 'sac') : denied(plus(eq, jour(-7), 'sac'), 'semaine close'));
+  for (const [sem, q] of [[jour(-14), 'semaine close'], [jour(7), 'semaine future'], [jour(1), 'mardi'], ['2026-02-30', 'date impossible'], ['2026-13-01', 'mois impossible'], [L + 'x', 'nom inconnu'], ['total', 'nom libre']])
+    await denied(plus(eq, sem, 'sac'), q);
+  await denied(setDoc(u(eq, jour(-7)), { sac: 2 }), 'création à 2');
+  await denied(plus(eq, L, 'sac', 1, 'invente-usage'), 'voyage non déclaré');
+  console.log('B7 totaux d’usage : OK');
+}
 
 /* B5 : on n'écrit que dans les voyages déclarés (empreinte de la clé). */
 await assert.rejects(poser(modele), /refusées/, 'le modèle non rempli doit être refusé : collé par erreur, il ne change rien');

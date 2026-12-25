@@ -99,6 +99,11 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U140 | Genre d'une idée : « mouillage » seulement pour qui l'a déjà ; une escale le déduit de son type (#119) | unit |
 | U141 | Feuille de route : une ligne par jour, aucune nuit inventée (#90) | unit |
 | U123 | Texte sur une couleur : contraste de 4,5 sur chaque jour et type (#142) | unit |
+| U130 | Mesure d'usage : l'appli et le robot donnent la même date de lundi | unit |
+| U131 | Mesure d'usage : un geste une fois par semaine, repère abîmé repris à zéro, ancienne semaine effacée | unit |
+| U132 | Mesure d'usage : compté seulement si l'on est sûr de ne pas être le skipper ; hors ligne, ce qu'on savait | unit |
+| U133 | Mesure d'usage : les vingt gestes sont les mêmes dans les règles, le robot et l'appli | unit |
+| U134 | Mesure d'usage : semaines closes après dix jours, sans trou, rattrapées, jamais refaites | unit |
 | U53 | Lieux autour d'un point : triés par distance, sans doublon ni lieu lointain | unit |
 | U54 | Lien collé : clé avec tiret gardée entière, code skipper à part | unit |
 | U55 | Classement du quiz : points additionnés, égalités, hors équipage ignorés (remplace le compteur de badges) | unit |
@@ -119,6 +124,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F4 | Carnet : proposition publiée par transaction, lue par l'équipage | auto (émulateur) |
 | F6 | Lien visiteur : sans prénom, coupé pour de bon même avec une publication en route, échec dit sans réseau, vitrine déjà absente acceptée, pas recréée à la réouverture (#136, #157) | auto (émulateur) |
 | F7 | Lien coupé : le téléphone d'un autre skipper, revenu en ligne, ne le rouvre pas (#136) | auto (émulateur) |
+| F9 | Mesure d'usage : deux téléphones s'additionnent, hors ligne compris ; avec un ancien `fb.js`, rien ne bloque et rien n'est compté (#179) | auto (émulateur) |
 | F5 | Aucune différence de texte ni d'image entre deux copies de l'appli | à la demande |
 
 ## Contrôles bloquants
@@ -268,6 +274,11 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E107 | Contrastes, tailles de 44 points, boutons de la carte à 360 × 640, clair et sombre (#142) | auto |
 | E108 | Repère « skipper » sur ce que lui seul peut faire, nulle part ailleurs (#80) | auto |
 | E109 | Un seul nom d'espace, « Nydri », Résas en liste d'abord, adresse longue coupée, message annoncé (#150) | auto |
+| E110 | Mesure d'usage : une visite complète compte chaque geste une fois, refaire ne change rien, aucun nom (#179) | auto |
+| E111 | Mesure d'usage : idée et quiz commencés puis finis, recherche vide ; modifier, rejouer ou une panne ne comptent pas (#179) | auto |
+| E112 | Mesure d'usage : skipper, propriétaire inconnu, visiteur, stockage bloqué, météo d'office et synchro ne comptent pas ; retour la semaine suivante, Ma position (#179) | auto |
+| E113 | Mesure d'usage : ouverte par l'icône ; un envoi refusé ne se voit pas et ne crée aucun retour (#179) | auto |
+| E114 | Mesure d'usage : Mon sac ouvert depuis l'accueil compte ; météo et résas affichées d'office, position refusée, panne partielle et skipper connecté dans un autre onglet ne comptent pas (#179) | auto |
 | E130 | Photos en grand : bateau, plan entier à 360×640, fiche ; Échap, « retour » et le lien du crédit (#110) | auto |
 | E131 | Idée : un seul type, genre pour une simple idée, dessin selon le type, idée retenue signalée (#119) | auto |
 | E132 | Feuille de route : équipage seulement, sans privé, deux pages au plus, clé hors de l'adresse (#90) | auto |
@@ -293,6 +304,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | B3 | Règles sur émulateur (`owner-emu.mjs`) : ancien code avant et après la bascule, mousse Google, mauvais code, propriétaire ni remplacé ni supprimé, second appareil, vitrine, déconnecté | auto CI |
 | B4 | Règles sur émulateur (`rules-emu.mjs`, lancé avec B3) : une vitrine se lit avec son lien mais ne se liste jamais, pas de liste des voyages, programme et annonces fermés à l'équipage, code et appareils skipper illisibles, rien sans connexion | auto CI |
 | B5 | Règles sur émulateur (dans `rules-emu.mjs`) : voyage non déclaré = aucune écriture (liste, code, propriétaire, appareil, vitrine) ; voyage déclaré et sa recette = équipage normal ; lecture inchangée ; modèle non rempli refusé ; retour arrière | auto CI |
+| B7 | Règles sur émulateur (dans `rules-emu.mjs`) : totaux d'usage, +0 ou +1 seulement, geste connu, vrai lundi, semaine ouverte ; ni lecture ni suppression, skipper compris ; voyage non déclaré refusé | auto (émulateur) |
 | S6 | Recette, sur le téléphone de François : connexion Google dans l'appli installée, puis mode avion | main |
 
 ## Lien visiteur
@@ -312,7 +324,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | U110 | Mesure d'usage : une semaine porte la date de son lundi (UTC), dimanche soir et fin d'année compris | unit |
 | U111 | Mesure d'usage : nombre de personnes par geste, skipper à part, 👍 posé d'office et votes retirés non comptés, aucun nom | unit |
 | U112 | Mesure d'usage : repère de voyage court et stable, sans rapport visible avec la clé | unit |
-| B6 | Totaux d'usage sur émulateur (dans `backup-emu.mjs`) : ni clé, ni prénom, ni titre ; recette ignorée ; deux voyages séparés ; un relevé déjà fait ne change plus | auto (émulateur) |
+| B6 | Totaux d'usage sur émulateur (dans `backup-emu.mjs`) : ni clé, ni prénom, ni titre ; recette ignorée ; deux voyages séparés ; un relevé déjà fait ne change plus ; semaines closes seulement ; fichier abîmé laissé tel quel | auto (émulateur) |
 | B2 | Premier vrai passage dans le dépôt privé : release créée, journal lisible, purge | main |
 
 ## Recette
@@ -407,4 +419,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | v2.3.0 | Sprint écrans, quiz relu (30 s, séries port et virer), E70 retiré avec le #160 : U120 à U123, E100 à E109, B5 étendu aux notes ; toute la suite. |
 | 25/12/2026 | v2.4.0 | Sprint 5 : photos en grand, type d'une idée, feuille de route (hors ligne comprise) : U140, U141, E130 à E132 ; toute la suite. I14 (impression et pincement sur téléphone) reste à faire à la main. |
 | 25/12/2026 | v2.4.1 | Quiz « Arriver au port » : trois textes corrigés par le skipper ; U64, séries Q ; toute la suite sur GitHub. |
+| 25/12/2026 | v2.5.0 | Mesure d'usage (#179) : U130 à U134, E110 à E114, F9, B7, B6 étendu ; toute la suite. |
 | 25/12/2026 | v2.6.0 | Affichage Auto, Clair ou Sombre (#50) : E133 ; toute la suite. |

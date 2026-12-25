@@ -37,7 +37,7 @@ const txt = (p, s) => p.$eval(s, e => e.textContent).catch(() => '');
    à l'arrivée des données, remplaçait parfois le bouton entre les deux. Le toucher partait alors dans le vide (#154). */
 const click = (p, s) => until(() => p.evaluate(s => { const e = document.querySelector(s); if (!e) return false; e.click(); return true; }, s), s);
 /* un « téléphone » : contexte neuf, donc sa propre session anonyme et aucun cache */
-async function phone(k, { sk = false, me = null } = {}) {
+async function phone(k, { sk = false, me = null, vieuxFb = false } = {}) {
   const ctx = await browser.createBrowserContext();
   const p = await ctx.newPage(); p.errs = []; p.ctx = ctx; p.logs = []; ouverts.push(p);
   p.on('console', m => p.logs.push(m.text().slice(0, 160)));
@@ -48,6 +48,8 @@ async function phone(k, { sk = false, me = null } = {}) {
   await p.setRequestInterception(true);
   p.on('request', r => {
     const u = r.url();
+    /* fb.js resté de la version d'avant : il ne connaît pas « plus » */
+    if (vieuxFb && u.startsWith(BASE + '/fb.js')) return r.respond({ status: 200, contentType: 'text/javascript', body: fs.readFileSync('fb.js', 'utf8').replace(/\bplus\(/, 'plusAbsent(') });
     if (u.startsWith(BASE + '/config.js')) return r.respond({ status: 200, contentType: 'text/javascript', body: CONFIG });
     if (u.startsWith(BASE) || u.startsWith('data:') || u.startsWith('http://127.0.0.1:' + EMU.fs) || u.startsWith('http://127.0.0.1:' + EMU.auth)) return r.continue();
     r.abort();
@@ -168,6 +170,20 @@ const TESTS = [
     await b.setOfflineMode(false); await sleep(14000);
     ok(!(await pub()), 'lien rouvert par le second téléphone'); ok((await read(k, 'conf/pub')).off === true, 'coupure oubliée');
     return [p, b];
+  }],
+  ['F9', 'Mesure d’usage : deux téléphones s’additionnent, hors ligne compris, sans lecture possible (#179)', async k => {
+    await db.doc('trips/' + k + '/meta/owner').set({ uid: 'proprietaire' });
+    const tot = async () => { const s = await db.collection('trips/' + k + '/usage').get(); ok(s.size < 2, 'deux semaines'); return s.empty ? {} : s.docs[0].data(); };
+    const p = await phone(k, { me: 'paul' }), q = await phone(k, { me: 'lea' });
+    await until(async () => (await tot()).ouverte === 2, 'deux ouvertures');
+    await enter(p); await click(p, '#dayBar [data-d="lun"]'); await click(p, '#cards .card:not(.ovc) .more'); await until(async () => { const t = await tot(); return t.journee === 1 && t.escale === 1; }, 'journée et fiche');
+    await q.setOfflineMode(true); await click(q, '#goB'); await click(q, '#dayBar [data-d="lun"]'); await sleep(500); ok((await tot()).journee === 1, 'parti sans réseau ?');
+    await q.setOfflineMode(false); await until(async () => (await tot()).journee === 2, 'geste fait hors ligne arrivé', 40000);
+    const t = await tot(); ok(Object.keys(t).every(g => Number.isInteger(t[g])), 'autre chose que des totaux : ' + JSON.stringify(t));
+    const v = await phone(k, { me: 'lea', vieuxFb: true }); await enter(v); await click(v, '#dayBar [data-d="lun"]'); await click(v, '#cards .card:not(.ovc) .more'); await until(() => v.$eval('#sheet', e => e.classList.contains('on')), 'fiche ouverte avec l’ancien fb.js');
+    await sleep(500); ok((await tot()).ouverte === 2 && !(await v.evaluate(() => Object.keys(localStorage).some(x => x.startsWith('ion27:us:')))), 'compté avec l’ancien fb.js');
+    ok(!(await db.collection('trips/' + k + '/retours').get()).size && !/Échec/.test(await txt(p, '#toast') + await txt(q, '#toast')), 'échec ou retour créé');
+    return [p, q, v];
   }],
 ];
 

@@ -26,7 +26,7 @@ function openSheet(id,quiet){const o=BY[id];if(!o)return;S.sheetId=id;S.editing=
   const L=S.list.filter(x=>x.k==="st").map(x=>x.id),i=L.indexOf(id);
   if(i>=0&&L.length>1){const pv=L[i-1],nx=L[i+1];h+='<div class="nav2">'+(pv?'<button data-open="'+pv+'">‹ '+esc(BY[pv].short)+'</button>':'')+(nx?'<button data-open="'+nx+'">'+esc(BY[nx].short)+' ›</button>':'')+'</div>'}
   $("shB").innerHTML=h+'</div></div>';$("sheet").classList.add("on");$("scrim").classList.add("on");
-  if(quiet)return; /* fiche redessinée parce qu'une donnée arrive : la lecture ne bouge pas */
+  if(quiet)return;usage("escale"); /* fiche redessinée parce qu'une donnée arrive : la lecture ne bouge pas */
   $("sheet").scrollTop=0;
   const j=S.list.findIndex(x=>x.id===id);if(j>=0&&j!==S.act){if(!VUEON)jumpTo(j);activate(j)}else if(j<0){S.sel=id;goV(stopView(id))}else if(desk())goV(curView())
   setTimeout(()=>$("shX").focus({preventScroll:true}),60)}

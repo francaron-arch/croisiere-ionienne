@@ -63,10 +63,42 @@ service cloud.firestore {
       match /boat/{id} { allow read: if signed(); allow write: if skipper(); }
       // Lien visiteur (conf/pub) : tout l'équipage lit, seul le skipper le crée, le change ou le coupe.
       match /conf/{id} { allow read: if signed(); allow write: if skipper(); }
+      // Mesure d'usage : des totaux par semaine, sans nom ni téléphone. {lundi} est la date du lundi, « 2026-12-21 ».
+      // L'appli ajoute 1 à un nombre ; elle ne lit pas ces totaux et ne peut ni les baisser ni les effacer.
+      match /usage/{lundi} {
+        function gestes() { return ['ouverte', 'icone', 'journee', 'escale', 'meteo', 'sac', 'idee', 'idee_ok', 'explorer', 'recherche',
+          'vote', 'apporte', 'resas', 'carnet', 'equipage', 'quiz', 'quiz_ok', 'annonce', 'position', 'lien']; }
+        function debut() { return timestamp.date(int(lundi[0:4]), int(lundi[5:7]), int(lundi[8:10])); }
+        // Un vrai lundi (« 2026-02-30 » n'existe pas), déjà commencé. Les gestes faits hors ligne arrivent jusqu'à
+        // lundi + 10 jours, 0 h UTC : c'est après cette limite que le robot relève la semaine.
+        function semaine() {
+          return lundi.matches('^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
+            && debut().day() == int(lundi[8:10]) && debut().dayOfWeek() == 1
+            && request.time >= debut() && request.time < debut() + duration.value(10, 'd');
+        }
+        function permis() { return signed() && declare(k) && semaine() && request.resource.data.keys().hasOnly(gestes()); }
+        // Un nombre absent vaut 0 : le retirer revient à le baisser, donc refusé. 0 ou 1 de plus, rien d'autre.
+        function un(c) { return request.resource.data.get(c, 0) in [0, 1] && request.resource.data.get(c, 0) is int; }
+        function plus(c) {
+          return request.resource.data.get(c, 0) is int
+            && request.resource.data.get(c, 0) - resource.data.get(c, 0) in [0, 1];
+        }
+        allow read, delete: if false;
+        allow create: if permis()
+            && un('ouverte') && un('icone') && un('journee') && un('escale') && un('meteo')
+            && un('sac') && un('idee') && un('idee_ok') && un('explorer') && un('recherche')
+            && un('vote') && un('apporte') && un('resas') && un('carnet') && un('equipage')
+            && un('quiz') && un('quiz_ok') && un('annonce') && un('position') && un('lien');
+        allow update: if permis()
+            && plus('ouverte') && plus('icone') && plus('journee') && plus('escale') && plus('meteo')
+            && plus('sac') && plus('idee') && plus('idee_ok') && plus('explorer') && plus('recherche')
+            && plus('vote') && plus('apporte') && plus('resas') && plus('carnet') && plus('equipage')
+            && plus('quiz') && plus('quiz_ok') && plus('annonce') && plus('position') && plus('lien');
+      }
       // Tout le reste (équipage, idées, votes, caisse, courses, résas, notes) : ouvert à l'équipage,
       // sauf les dossiers protégés listés ci-dessus.
       match /{col}/{id} {
-        function ouvert() { return signed() && !(col in ['meta', 'skdev', 'prog', 'days', 'news', 'carnet', 'boat', 'conf']); }
+        function ouvert() { return signed() && !(col in ['meta', 'skdev', 'prog', 'days', 'news', 'carnet', 'boat', 'conf', 'usage']); }
         allow read: if ouvert();
         allow write: if ouvert() && declare(k);
       }

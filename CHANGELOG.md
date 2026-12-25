@@ -7,6 +7,9 @@ Dans la vraie appli : 2.2.0
 ## 2.6.0 · 25/12
 - Équipage › Groupe › Équipage : choisir l'affichage Auto, Clair ou Sombre. Le choix reste sur ton téléphone ; pratique la nuit au mouillage.
 
+## 2.5.0 · 25/12
+- Rien ne change à l'écran : un travail interne pour mieux choisir les prochaines améliorations.
+
 ## 2.4.1 · 25/12
 - Quiz « Arriver au port » : trois questions corrigées par le skipper.
 

@@ -54,7 +54,7 @@ function openIdea(id){const i=DATA.ideas.find(x=>x.id===id);if(!i)return;S.sheet
 const ideaHead=(d,stop)=>'<h2>'+(d.id?"Modifier":"Proposer")+(stop?" une escale":" une idée")+'</h2><p>'+(stop?"Tout l\'équipage la verra sur la carte et votera. Le skipper décide.":"Tout l\'équipage la verra sur la carte et pourra la soutenir.")+'</p>';
 $("shB").addEventListener("change",e=>{const t=e.target;if(t.name!=="stop"||!t.closest("#ideaF"))return;
   $("ideaF").querySelectorAll("[data-genre]").forEach(x=>x.hidden=!!t.value);$("shB").querySelector(".edh").innerHTML=ideaHead(IDR||{},t.value)});
-function ideaForm(d){quitNew();S.editing=true;IDR=d;const nearSel=STOPS.slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
+function ideaForm(d){if(!d.id)usage("idee");quitNew();S.editing=true;IDR=d;const nearSel=STOPS.slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
   let h='<div class="edh">'+ideaHead(d,d.stop)+'</div><div class="edb"><form class="frm" id="ideaF">';
   if(d.id&&ideaInProg(d,PROG))h+='<div class="note" style="margin:0">Cette idée est déjà au programme : la modifier ici ne change pas le programme. Le skipper le fait depuis la fiche de l\'escale.</div>';
   h+='<label>Quoi<input name="t" maxlength="70" required value="'+esc(d.t||"")+'" placeholder="Ex. Taverne Spavento, à Kioni"></label>';
@@ -82,7 +82,7 @@ function saveIdea(){if(!IDR)return;const d=readIdea();if(!d.t){toast("Donne un n
   needMe(()=>{const data={t:d.t,cat:genreEnregistre(d.stop,d.cat),note:d.note,url:d.url,img:d.img,imgc:d.img?d.imgc||"":"",near:d.near,la:d.la,lo:d.lo,stop:d.stop,day:d.stop?d.day:""};
     /* journal : le type et le jour seulement, jamais le texte ni le prénom */
     if(window.DBG)DBG.log(d.id?"idée modifiée":"idée ajoutée","type:"+(d.stop||"simple idée"),"jour:"+(data.day||"-"));
-    if(d.id)ST.set("ideas",d.id,data,true);else{data.by=ME;data.at=now();data.likes={[ME]:true};d.id=ST.add("ideas",data)}
+    if(d.id)ST.set("ideas",d.id,data,true);else{data.by=ME;data.at=now();data.likes={[ME]:true};d.id=ST.add("ideas",data);usage("idee_ok")}
     IDR=null;S.editing=false;toast(d.stop?"Merci ! À l'équipage de voter":"Merci ! L'idée est partagée");const id=d.id;setTimeout(()=>openIdea(id),150)})}
 function startIdeaPlacing(d){startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;if(S.editing)SALE=true;ideaForm(d)},S.editing?()=>ideaForm(d):null)}
 function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
@@ -94,7 +94,7 @@ function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
   if(a==="retain"){retainIdea(id);return true}
   if(a==="newStop"){needMe(()=>ideaForm({stop:"nuit"}));return true}
   if((a==="like"||a==="nope"||a==="editIdea"||a==="ideaProg")&&!DATA.ideas.some(x=>x.id===id)){toast("Cette idée vient d'être écartée");return true}
-  if(a==="like"||a==="nope"){needMe(()=>{const i=DATA.ideas.find(x=>x.id===id),m=a==="like"?"likes":"nons",on=!(i[m]&&i[m][ME]),p={[m+"."+ME]:on};if(on)p[(a==="like"?"nons":"likes")+"."+ME]=false;ST.upd("ideas",id,p);if($("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))setTimeout(()=>openIdea(id),60)});return true}
+  if(a==="like"||a==="nope"){needMe(()=>{const i=DATA.ideas.find(x=>x.id===id),m=a==="like"?"likes":"nons",on=!(i[m]&&i[m][ME]),p={[m+"."+ME]:on};if(on){p[(a==="like"?"nons":"likes")+"."+ME]=false;usage("vote")}ST.upd("ideas",id,p);if($("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))setTimeout(()=>openIdea(id),60)});return true}
   if(a==="editIdea"){const i=DATA.ideas.find(x=>x.id===id);ideaForm({...i});return true}
   if(a==="delIdea"){if(confirm("Supprimer cette idée ? Elle ira dans « Écartés », d'où tu pourras la remettre.")){ST.upd("ideas",id,{del:now()});closeSheet();S.sel=null;draw();toast("Idée écartée")}return true}
   if(a==="restoreIdea"){const i=DATA.ideasOut.find(x=>x.id===id);if(i&&(ISSK||(ME&&i.by===ME))){ST.upd("ideas",id,{del:null});toast("Idée remise")}return true}

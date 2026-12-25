@@ -80,10 +80,12 @@ function ecarts(a, b) {
 function lundi(t) { const d = new Date(t); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - (d.getUTCDay() + 6) % 7)).toISOString().slice(0, 10); }
 /* Repère d'un voyage dans le fichier des totaux : on ne peut en retrouver ni la clé, ni l'empreinte des règles. */
 function repere(k) { return require('node:crypto').createHash('sha256').update('usage:' + k).digest('hex').slice(0, 8); }
-/* Équipiers du skipper : ceux reliés au propriétaire Google. La marque « sk » n'est jamais retirée d'une fiche, elle
-   ne sert donc que sans propriétaire. */
+/* Équipiers du skipper : ceux reliés au propriétaire Google. La marque « sk » n'est jamais retirée d'une fiche : elle
+   ne sert que si aucune n'est reliée (prénom choisi avant la connexion Google, constaté le 25/12). */
 function skippers(crew, owner) {
-  return Object.keys(crew || {}).filter(id => owner ? (Array.isArray(crew[id].uids) ? crew[id].uids : []).includes(owner) : crew[id].sk === true);
+  const ids = Object.keys(crew || {}).filter(id => String(crew[id].name || '').trim());
+  const lies = owner ? ids.filter(id => Array.isArray(crew[id].uids) && crew[id].uids.includes(owner)) : [];
+  return lies.length ? lies : ids.filter(id => crew[id].sk === true);
 }
 /* Ce que la base contient déjà, en nombre de personnes. series = { id : [clés des questions actuelles] }.
    Le 👍 posé d'office sur sa propre idée et les votes retirés (false, null) ne sont pas des gestes. */
@@ -104,9 +106,23 @@ function usageExistant(data, series, owner) {
     quiz_serie_finie: id => noms.some(s => finie(id, s)),
   };
   /* autres écrits signés : pas de chiffre à part, mais la personne a bien laissé une trace */
-  const signe = id => ['polls', 'bring', 'docs'].some(c => D(c).some(([, d]) => d.by === id));
+  const signe = id => ['polls', 'bring', 'docs'].some(c => D(c).some(([, d]) => d.by === id)) || Object.keys(quiz[id] || {}).length > 0;
   const personnes = Object.fromEntries(Object.entries(gestes).map(([g, f]) => [g, gens.filter(f).length]));
   return { equipiers: gens.length, fiches_skipper: sk.length, personnes, sans_trace: gens.filter(id => !signe(id) && !Object.values(gestes).some(f => f(id))).length,
     quiz: Object.fromEntries(noms.map(s => [s, { joue: gens.filter(id => rep(id, s) > 0).length, fini: gens.filter(id => finie(id, s)).length }]).filter(([, v]) => v.joue)) };
 }
-module.exports = { COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, lundi, repere, skippers, usageExistant };
+/* Les vingt gestes comptés par l'appli : même liste que firestore.rules (vérifié par U133). */
+const GESTES = ['ouverte', 'icone', 'journee', 'escale', 'meteo', 'sac', 'idee', 'idee_ok', 'explorer', 'recherche', 'vote', 'apporte', 'resas', 'carnet', 'equipage', 'quiz', 'quiz_ok', 'annonce', 'position', 'lien'];
+/* Semaines à relever : docs = fiches de la base { lundi : totaux }, deja = semaines déjà relevées. Une semaine n'est
+   relevée qu'après lundi + 10 jours, quand la base n'accepte plus rien pour elle. De la première semaine mesurée à la
+   dernière close, sans trou : une semaine sans fiche vaut des zéros. On ne garde que des gestes connus et des entiers. */
+function semainesCloses(docs, deja, now) {
+  const vrai = s => /^20\d\d-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s)) && lundi(Date.parse(s)) === s, out = {};
+  const debut = [...Object.keys(docs || {}), ...Object.keys(deja || {})].filter(vrai).sort()[0]; if (!debut) return out;
+  for (let t = Date.parse(debut); t + 10 * DAY <= now; t += 7 * DAY) {
+    const s = lundi(t), d = (docs || {})[s] || {}; if ((deja || {})[s]) continue;
+    out[s] = Object.fromEntries(GESTES.map(g => [g, Number.isInteger(d[g]) && d[g] > 0 ? d[g] : 0]));
+  }
+  return out;
+}
+module.exports = { COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, lundi, repere, skippers, usageExistant, GESTES, semainesCloses };

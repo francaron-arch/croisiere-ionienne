@@ -92,7 +92,7 @@ function metAgain(){const o=BY[MET.at];if(o&&metShown()&&navigator.onLine!==fals
 /* réseau revenu : le message change tout de suite, même si la demande attend les 2 minutes */
 addEventListener("online",()=>{const c=metShown()&&BY[MET.at]&&metStored(BY[MET.at]);if(c&&!seaOk(c.m))drawMet(c);metAgain()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")metAgain()});
-document.addEventListener("change",e=>{if(e.target.id==="metSel"){MET.at=e.target.value;renderMeteo()}});
+document.addEventListener("change",e=>{if(e.target.id==="metSel"){usage("meteo");MET.at=e.target.value;renderMeteo()}});
 APRES_ONGLET.push(t=>{if(t==="meteo")renderMeteo()});
 
 /* ---------- mode visiteur ---------- */

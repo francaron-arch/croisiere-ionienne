@@ -1,5 +1,5 @@
 import {initializeApp} from "firebase/app";
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc,getDocFromServer,writeBatch,runTransaction,waitForPendingWrites} from "firebase/firestore";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc,getDocFromServer,writeBatch,runTransaction,waitForPendingWrites,increment} from "firebase/firestore";
 import {getAuth,signInAnonymously,connectAuthEmulator,GoogleAuthProvider,linkWithPopup,signInWithCredential,unlink} from "firebase/auth";
 
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
@@ -34,6 +34,9 @@ export async function makeFire(cfg,K,emu,name){
     add(c,v){const r=doc(col(c));bg(()=>setDoc(r,v));return r.id},
     upd(c,id,p){bg(()=>updateDoc(dref(c,id),p))},
     del(c,id){bg(()=>deleteDoc(dref(c,id)))},
+    /* mesure d'usage (#179) : ajoute 1 à un total, hors ligne aussi. Un échec reste muet : ni message, ni compteur
+       d'échecs, ni retour d'erreur (c'est pourquoi « bg » ne sert pas ici) */
+    plus(c,id,f){try{setDoc(dref(c,id),{[f]:increment(1)},{merge:true}).catch(()=>{})}catch(_){}},
     /* déplace un document : écriture et suppression ensemble, ou rien du tout */
     move(from,to,id,v){bg(()=>{const b=writeBatch(db);b.set(dref(to,id),v);b.delete(dref(from,id));return b.commit()})},
     /* publie une proposition : relue sur le serveur dans la même transaction, pour ne jamais
