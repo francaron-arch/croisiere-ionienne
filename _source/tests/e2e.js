@@ -2813,6 +2813,7 @@ T('E190', 'Météo du carnet : calculée pour les journées finies qui ont un so
   ok(/N 9 nds · .*nuageux · 27°/.test(await txt(p, '#cnB .cnwx')), 'équipier : ' + await txt(p, '#cnB'));
   ok(!(await has(p, '#cnB [data-cn="wxedit"]')), 'un équipier peut corriger');
   await p.setOfflineMode(true); await carnet(p); ok(/9 nds/.test(await txt(p, '#cnB .cnwx')), 'absente hors ligne'); await p.setOfflineMode(false);
+  await open(p, { db: d, hash: 'v=demo' }); ok(!/nds/.test(await txt(p, '#cnB') || ''), 'le visiteur voit la météo');
   return p;
 });
 T('E191', 'Météo du carnet : corriger, saisir, revenir au calcul ; relevé troué ou tardif ; proposition à l\'identifiant d\'une météo refusée', async () => {
@@ -2822,6 +2823,9 @@ T('E191', 'Météo du carnet : corriger, saisir, revenir au calcul ; relevé tro
   await open(p, { sk: true, me: 'fran', db }); await carnet(p); await sleep(900);
   ok(!(await has(p, '#cnB .cnwx')) && !(await base(p)).carnet['meteo-s28'], 'relevé troué enregistré');
   ok(await has(p, '#cnB .cne'), 'souvenir absent');
+  /* panneau refermé puis rouvert sur le carnet, sans retoucher l'onglet : le calcul est réessayé */
+  WXJ.vu.length = 0; await p.click('#inX'); await sleep(400); await p.$eval('#infoB', e => e.click()); await sleep(900);
+  ok(WXJ.vu.length === 1, 'pas de nouvel essai à la réouverture : ' + WXJ.vu.length);
   /* saisie à la main, gardée même si une autre donnée arrive pendant la frappe */
   await wxBtn(p, 'wxedit');
   await p.type('#cnB input[name="wxkn"]', '18'); await p.select('#cnB select[name="wxdir"]', '270'); await p.select('#cnB select[name="wxcode"]', '61');

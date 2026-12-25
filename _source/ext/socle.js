@@ -237,7 +237,7 @@ async function skInit(){if(!ST||!ST.getOwner)return;
   const r=skRole({owner,uid:UID,device:ISSK,wasSk:ISSK});if(window.DBG)DBG.log("rôle skipper",r,"google:"+ST.isGoogle());
   if(r==="owner"){if(!ISSK)setSk(true)}else if(r==="no"&&ISSK)setSk(false);
   if(owner===null&&ISSK&&ST.isGoogle())await claimOwner();
-  SKSUR=true;usageRole(owner);renderCrew()}
+  SKSUR=owner!==undefined;usageRole(owner);renderCrew()}
 /* Un téléphone skipper par code doit rester rattaché sous son compte du moment. Ce compte change
    quand le compte Google était déjà connu (essai en recette, autre téléphone) : sans ce
    rattachement, l'appli se dirait skipper mais toutes ses écritures seraient refusées. Refait à

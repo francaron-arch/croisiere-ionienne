@@ -73,11 +73,12 @@ const dayName=id=>DAY[id]?DAY[id].D:id;
    du vendredi. Jamais recalculée ensuite, sauf à la demande. */
 let WXE=null,WXB=false; /* WXE : saisie en cours ; WXB : un calcul à la fois */
 const WXVU=new Set(); /* jours déjà essayés depuis l'ouverture du carnet : pas de boucle sur un échec */
-const wxDate=day=>{const n=Object.keys(VOYAGE.jours).find(k=>VOYAGE.jours[k]===day);return VOYAGE.annee+"-"+String(VOYAGE.mois+1).padStart(2,"0")+"-"+String(n).padStart(2,"0")};
-const wxSpot=day=>{const d=DAY[day==="s28"?"ven":day],id=d&&d.night;return BY[id]?id:""};
-const wxFinie=day=>new Date().toLocaleString("sv-SE",{timeZone:"Europe/Athens"}).slice(0,13).replace(" ","T")>=wxDate(day)+"T20";
-async function wxFetch(day){const o=BY[wxSpot(day)];if(!o||!wxFinie(day))return null;
-  const date=wxDate(day),a=new AbortController();setTimeout(()=>a.abort(),8000);
+const wxSpot=day=>{const id=wxNuit(DAY,day);return BY[id]?id:""};
+const wxPassee=day=>wxFinie(wxDate(day,VOYAGE),new Date().toLocaleString("sv-SE",{timeZone:"Europe/Athens"}).slice(0,13).replace(" ","T"));
+/* programme à jour : reçu du serveur, sans écriture en attente. Sinon le mouillage serait peut-être l'ancien. */
+const wxProg=()=>progReady()&&!!FRESH.prog&&!!FRESH.days;
+async function wxFetch(day){const o=BY[wxSpot(day)];if(!o||!wxPassee(day))return null;
+  const date=wxDate(day,VOYAGE),a=new AbortController();setTimeout(()=>a.abort(),8000);
   const base=wxArchive(date,Date.now())?"https://archive-api.open-meteo.com/v1/archive":"https://api.open-meteo.com/v1/forecast";
   const r=await fetch(base+"?latitude="+o.la.toFixed(3)+"&longitude="+o.lo.toFixed(3)+"&timezone=Europe%2FAthens&start_date="+date+"&end_date="+date+
     "&hourly=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&wind_speed_unit=kn",{signal:a.signal});
@@ -86,20 +87,25 @@ async function wxFetch(day){const o=BY[wxSpot(day)];if(!o||!wxFinie(day))return 
   return s&&{day,at:now(),wx:s,spot:o.id,auto:true}}
 /* Écriture seule des journées qui ont un souvenir publié. Il faut le rôle confirmé, le programme et le
    carnet à jour : une valeur calculée sur une vieille copie resterait fausse. */
-const wxPeut=()=>!!(ISSK&&SKSUR&&!VIS&&ST&&ST.create&&navigator.onLine&&progReady()&&FRESH.carnet&&$("carnetP").classList.contains("on")&&$("infoP").classList.contains("on"));
+const wxPeut=()=>!!(ISSK&&SKSUR&&!VIS&&ST&&ST.create&&navigator.onLine&&wxProg()&&FRESH.carnet&&$("carnetP").classList.contains("on")&&$("infoP").classList.contains("on"));
 async function wxAuto(){if(WXB||!wxPeut())return;
-  const day=CDAYS.find(d=>!WXVU.has(d)&&!DATA.wx[d]&&DATA.carnet.some(x=>x.day===d)&&wxFinie(d)&&wxSpot(d));if(!day)return;
+  const day=CDAYS.find(d=>!WXVU.has(d)&&!DATA.wx[d]&&DATA.carnet.some(x=>x.day===d)&&wxPassee(d)&&wxSpot(d));if(!day)return;
   WXB=true;WXVU.add(day);
-  try{const v=await wxFetch(day);if(v&&wxPeut()&&!DATA.wx[day])await ST.create("carnet",wxId(day),v)}
-  catch(e){console.warn("météo du carnet",e)}
+  let v=null;
+  try{v=await wxFetch(day)}catch(e){console.warn("météo du carnet",e)} /* pas de relevé : aucune ligne, sans message */
+  /* une écriture refusée, elle, se signale comme les autres */
+  if(v&&wxPeut()&&!DATA.wx[day]&&v.spot===wxSpot(day))try{await ST.create("carnet",wxId(day),v)}catch(e){console.warn("météo du carnet",e);if(ST.onError)ST.onError(e)}
   WXB=false;wxAuto()}
+/* panneau rouvert ou réseau revenu : les journées restées sans météo sont réessayées */
+function wxReprise(){WXVU.clear();wxAuto()}
+APRES_INFOS.push(wxReprise);addEventListener("online",wxReprise);
 function wxLine(day){const w=DATA.wx[day],o=w&&BY[w.spot];
   if(WXE&&WXE.day===day)return wxForm(day);
   let h=w?'<p class="cnwx">'+(o?'à '+esc(o.short)+' · ':'')+(w.dir===null?'vent ':dirTxt(w.dir)+' ')+w.kn+' nds · '+WMO(w.code)+' '+wxCiel(w.code)+' · '+w.t+'° <em>'+(w.auto?"calculée":"notée par le skipper")+'</em></p>':'';
-  if(ISSK)h+='<div class="pa cnwxa">'+cnBtn("wxedit",day,w?"Corriger la météo":"Ajouter la météo"," s skm")+(w&&!w.auto&&wxFinie(day)?cnBtn("wxauto",day,"Revenir au calcul"," s skm"):"")+'</div>';
+  if(ISSK)h+='<div class="pa cnwxa">'+cnBtn("wxedit",day,w?"Corriger la météo":"Ajouter la météo"," s skm")+(w&&!w.auto&&wxPassee(day)?cnBtn("wxauto",day,"Revenir au calcul"," s skm"):"")+'</div>';
   return h}
 /* le ciel et la direction proposés à la saisie : des codes Open-Meteo et huit directions */
-const WXCIELS=[0,2,3,45,61,80,95];
+const WXCIELS=[0,2,3,45,61,71,80,95];
 function wxForm(day){const w=DATA.wx[day],dir=w&&w.dir!==null?Math.round(w.dir/45)%8*45:"",code=w?WXCIELS.find(c=>wxCiel(c)===wxCiel(w.code)):0;
   const opt=(v,l,sel)=>'<option value="'+v+'"'+(v===sel?" selected":"")+'>'+l+'</option>';
   return'<form class="frm" data-f="wx"><h3>Météo du '+esc(dayName(day).toLowerCase())+'</h3><label>Vent (nœuds)<input name="wxkn" type="number" inputmode="numeric" min="0" max="150" required value="'+(w?w.kn:"")+'"></label>'+
@@ -115,8 +121,11 @@ function wxSave(f){const day=WXE.day,w=DATA.wx[day],kn=Number(f.elements.wxkn.va
 /* le relevé d'abord, le remplacement ensuite : sans réponse, la saisie du skipper reste */
 async function wxRevenir(day){const net="Il faut du réseau pour refaire le calcul : ta version reste.";
   if(!navigator.onLine){toast(net,5000);return}
+  if(!wxProg()){toast("Le programme n'est pas encore synchronisé : ta version reste. Réessaie dans un instant.",5000);return}
+  const avant=JSON.stringify(DATA.wx[day]);
   try{const v=await wxFetch(day);if(!v){toast("Pas de météo disponible pour cette journée : ta version reste.",5000);return}
-    ST.set("carnet",wxId(day),v)}
+    /* corrigée ailleurs pendant l'attente : la correction l'emporte */
+    if(JSON.stringify(DATA.wx[day])===avant&&!(WXE&&WXE.day===day))ST.set("carnet",wxId(day),v)}
   catch(e){console.warn("météo du carnet",e);toast(net,5000)}}
 /* Page du carnet en grand : la photo plein écran, le mot dessous, et les flèches pour
    feuilleter les souvenirs publiés (ou les propositions) dans l'ordre. */

@@ -819,12 +819,20 @@ test('U191 météo calculée de 9 h à 19 h : moyenne, direction des vecteurs, t
     assert.equal(C.wxSummary(troue, '2027-08-22'), null, champ);
   }
   assert.equal(C.wxSummary(h, '2027-08-23'), null); assert.equal(C.wxSummary(null, '2027-08-22'), null);
-  /* vents opposés à parts égales (dix heures) : aucune direction ne se dégage */
-  assert.equal(C.wxSummary({ ...h, wind_direction_10m: heures.map((_, i) => (i === 19 ? null : i % 2 ? 180 : 0)) }, '2027-08-22'), null);
+  /* vents opposés à parts égales (dix heures de 9 h à 18 h, puis un calme) : aucune direction ne se dégage */
+  const opp = { ...h, wind_speed_10m: heures.map((_, i) => (i === 19 ? 0 : 12)), wind_direction_10m: heures.map((_, i) => (i % 2 ? 180 : 0)) };
+  assert.equal(C.wxSummary(opp, '2027-08-22').dir, null);
 });
 test('U192 météo : archive au-delà de 90 jours seulement ; le ciel en un mot', () => {
   const t = Date.parse('2027-08-22T12:00:00Z');
   assert.equal(C.wxArchive('2027-08-22', t + 89 * 864e5), false);
   assert.equal(C.wxArchive('2027-08-22', t + 91 * 864e5), true);
   assert.deepEqual([0, 2, 3, 45, 61, 80, 95].map(c => C.wxCiel(c)), ['soleil', 'éclaircies', 'nuageux', 'brume', 'pluie', 'averses', 'orage']);
+});
+test('U193 météo : date du jour, mouillage de la nuit (samedi du retour : celui du vendredi), finie à 20 h', () => {
+  const v = { annee: 2027, mois: 7, jours: { 22: 'dim', 28: 's28' } };
+  assert.equal(C.wxDate('dim', v), '2027-08-22'); assert.equal(C.wxDate('s28', v), '2027-08-28');
+  const days = { dim: { night: 'kioni' }, ven: { night: 'sivota' }, s28: { night: null } };
+  assert.equal(C.wxNuit(days, 'dim'), 'kioni'); assert.equal(C.wxNuit(days, 's28'), 'sivota'); assert.equal(C.wxNuit(days, 'lun'), '');
+  assert.equal(C.wxFinie('2027-08-22', '2027-08-22T19'), false); assert.equal(C.wxFinie('2027-08-22', '2027-08-22T20'), true); assert.equal(C.wxFinie('2027-08-22', '2027-08-23T00'), true);
 });
