@@ -109,7 +109,7 @@ console.log('B4 règles de base et vitrines : OK');
   await denied(updateDoc(u(eq, L, P), { v2: 1.5 }), 'nombre à virgule');
   await denied(updateDoc(u(eq, L, P), { photo: 9 }), 'saut d’un nombre');
   /* le même nombre écrit avec une virgule (5 → 5.0) ne doit pas bloquer les ajouts suivants */
-  await updateDoc(u(eq, L, P), { eau: increment(0.0) }).catch(() => {});
+  await updateDoc(u(eq, L, P), { eau: increment(-0) }).catch(() => {}); // -0 : envoyé comme nombre à virgule
   await plus(eq, L, 'eau', 1, P); await plus(eq, L, 'sac', 1, P);
   /* un téléphone pas à jour envoie un ancien nom sur une fiche qui porte les nouveaux */
   await plus(eq2, L, 'lien', 1, P);

@@ -39,7 +39,7 @@ const USRUB={voyage:()=>usage("voyage"),bateau:()=>usage("bateau"),budget:()=>us
 addEventListener("click",e=>{const t=e.target&&e.target.closest?e.target:null;if(!t)return;
   const lien=t.closest("a[href]"),resas=t.closest('[data-ct="docs"],[data-vu="docs"]')||(CT==="docs"&&t.closest("#crB"));
   if(t.closest('[data-meteo],#itabs [data-t="meteo"]'))usage("meteo");
-  const rub=t.closest("#itabs [data-t]");if(rub&&Object.hasOwn(USRUB,rub.dataset.t))USRUB[rub.dataset.t]();
+  const rub=t.closest("#itabs [data-t]");if(rub&&USRUB.hasOwnProperty(rub.dataset.t)) /* pas Object.hasOwn : absent avant iOS 15.4 */USRUB[rub.dataset.t]();
   if(t.closest("[data-newsok]"))usage("annonce");
   if(lien&&/(^|\.)google\.com$/.test(lien.hostname)&&lien.pathname.startsWith("/maps"))usage("gmaps");
   if(lien&&/(^|\.)(navily|windy|meteoconsult)\.(com|fr)$/.test(lien.hostname))usage("lien");

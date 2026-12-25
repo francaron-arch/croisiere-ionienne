@@ -114,8 +114,8 @@ function usageExistant(data, series, owner) {
 /* Les gestes que les règles acceptent : même liste que firestore.rules (vérifié par U133). On n'en retire jamais :
    un téléphone pas à jour serait refusé sans message. */
 const GESTES = ['ouverte', 'icone', 'journee', 'escale', 'meteo', 'sac', 'idee', 'idee_ok', 'explorer', 'recherche', 'vote', 'apporte', 'resas', 'carnet', 'equipage', 'quiz', 'quiz_ok', 'annonce', 'position', 'lien', 'revenu', 'jours3', 'hors_reseau', 'v2', 'voyage', 'bateau', 'budget', 'rythme', 'eau', 'feuille', 'liste', 'gmaps', 'photo'];
-/* Ceux de #276 (2.9) : absents d'une semaine où aucun téléphone n'a envoyé « v2 », pour ne pas lire « 0 » là où
-   rien n'était mesuré. */
+/* Ceux de #276 (2.9) : absents d'une semaine où aucun d'eux n'est arrivé (« v2 » en tête), pour ne pas lire « 0 »
+   là où rien n'était mesuré. */
 const GESTES_V2 = GESTES.slice(GESTES.indexOf('revenu'));
 /* Encore acceptés, plus relevés : ils n'aidaient à aucune décision. */
 const NON_RELEVES = ['equipage', 'annonce', 'lien'];

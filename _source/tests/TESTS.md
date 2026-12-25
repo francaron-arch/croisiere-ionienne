@@ -464,5 +464,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | outillage (v2.6.4) | Flux tiré (#294, #287) : recette dépassée par une plus récente (`agentique-test.py`, 1 cas ajouté) ; min et max du robot essayés dans le dépôt privé. |
 | 25/12/2026 | v2.8.0 | Météo du jour dans le carnet (#35) : U190 à U193, E190 à E193, F11 ; U39 et R1 suivent la météo d'essai ; toute la suite. |
 | 25/12/2026 | v2.8.1 | Accueil plus léger (#280) : U280 nouveau, U121 et E105 suivent (plus de vols) ; toute la suite. |
+| 26/12/2026 | v2.9.0 | Mesure d'usage (#276) : U177 à U179, E240, B7 étendu (33 noms, fiche pleine, nombre à virgule), U131, U133, U134, E110 à E113 et F9 suivent ; unitaires, règles, E11x, E240 et F9 en local, le reste par GitHub. |
 | 25/12/2026 | outillage (v2.7.0) | Recette groupée (#306) : `agentique-test.py`, 7 cas ajoutés ; tests d'écran répartis sur 4 machines (`ecrans.yml`) ; deux chantiers jamais sur le même module, essayé dans le dépôt privé. |
 | 25/12/2026 | v2.8.2 | Météo ajoutée à la main préremplie (#35) : U194, E194 ; toute la suite. |

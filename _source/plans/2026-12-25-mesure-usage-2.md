@@ -7,7 +7,7 @@ Ajouter les compteurs manquants avant avril, pour que les chiffres d'avril et d'
 
 ## Ce qui change
 - Treize gestes (33 en tout), aucun retiré des règles. Repère du téléphone `{s,g,j}` : `j` = jours de la semaine où l'appli a été ouverte, trois au plus. « revenu » et « jours3 » déduits dans `usageDu` (core.js).
-- Règles : à la modification, seuls les nombres touchés sont vérifiés (limite de calculs d'une règle).
+- Règles : à la modification, seuls les nombres touchés sont vérifiés (limite de 1 000 calculs d'une règle, atteinte à l'essai : les noms sont rangés par paquets de sept).
 - Relevé : `v2` dit si les nouveaux gestes étaient mesurés ; sinon ils sont absents. `equipage`, `annonce`, `lien` ne sont plus relevés.
 - Le skipper reste non compté.
 

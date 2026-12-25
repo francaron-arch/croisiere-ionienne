@@ -84,9 +84,12 @@ service cloud.firestore {
         // sont donc rangés par sept : un paquet n'est vérifié que si l'un de ses nombres arrive (création) ou change
         // (modification, retrait compris). Ceux qui ne bougent pas ont été vérifiés en arrivant.
         function un(c) { return request.resource.data.get(c, 0) in [0, 1] && request.resource.data.get(c, 0) is int; }
+        // « number » et non « int » ici : un nombre réécrit à virgule (5 → 5.0) n'est pas vu comme un changement ; exiger
+        // un entier ensuite bloquerait ce compteur pour la semaine. L'écart de 0 ou 1 garde une valeur entière.
         function plus(c, d) {
-          return !(c in d) || (request.resource.data.get(c, 0) is int
-            && request.resource.data.get(c, 0) - resource.data.get(c, 0) in [0, 1]);
+          return !(c in d) || (request.resource.data.get(c, 0) is number
+            && (request.resource.data.get(c, 0) - resource.data.get(c, 0) == 0
+              || request.resource.data.get(c, 0) - resource.data.get(c, 0) == 1));
         }
         function neuf1(d) {
           return !d.hasAny(['ouverte', 'icone', 'journee', 'escale', 'meteo', 'sac', 'idee']) || (un('ouverte') && un('icone') && un('journee') && un('escale')

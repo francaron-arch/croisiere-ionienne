@@ -2651,6 +2651,7 @@ T('E112', 'Mesure d\'usage : skipper, propriétaire inconnu et stockage bloqué 
 T('E240', 'Mesure d\'usage : rubriques d\'Infos choisies, feuille de route, liste, Google Maps, photo en grand ; revenir et sans réseau (#276)', async () => {
   const p = await page();
   await open(p, { me: 'paul', db: DBU(), query: '?local&phase=prep' });
+  await p.evaluateOnNewDocument(() => { delete Object.hasOwn; }); /* vieux téléphone (iOS 15.3) */
   const n = async () => await usages(p), touche = s => p.$eval(s, e => e.click()).then(() => sleep(250));
   /* vue liste déjà choisie : rien tant qu'elle reste derrière l'accueil */
   await p.evaluate(() => localStorage.setItem('ion27:vue', 'liste')); await p.reload({ waitUntil: 'load' }); await sleep(1200);
