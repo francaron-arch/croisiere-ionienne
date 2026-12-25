@@ -1,22 +1,44 @@
 /* Service worker : l'appli marche sans réseau, et prend toujours la dernière version quand il y a du réseau.
-   __VER__ (empreinte des fichiers) et __FILES__ sont remplis par build_repo.py : une nouvelle
-   empreinte = un nouveau cache, l'ancien est supprimé à l'activation. __PFX__ vaut ion27- en
-   production et ion27rec- en recette : chacun ne supprime que ses propres caches.
+   build_repo.py remplit trois repères : la liste des fichiers avec l'empreinte de chacun, l'empreinte de
+   cette liste (une nouvelle = un nouveau cache, l'ancien est supprimé à l'activation) et le préfixe, ion27-
+   en production, ion27rec- en recette : chacun ne lit et ne supprime que ses propres caches.
+   Mise à jour (#161) : ce qui n'a pas changé est recopié de l'ancien cache, le reste seul est téléchargé.
    Stratégie : index.html et sw.js en réseau d'abord (1 s max, sinon la copie en cache) ;
    config.js en cache d'abord, rafraîchi en arrière-plan ; le reste (photos, fb.js, icônes) en cache d'abord ; polices Google en cache à part. */
 const P="__PFX__",V=P+"__VER__",FILES=__FILES__,FRESH=["index.html","config.js","./","sw.js"];
-/* (Re)télécharge la copie hors ligne : tout (installation, « Forcer la mise à jour ») ou seulement ce qui
-   manque (à chaque ouverture). On écrit par-dessus sans rien vider d'abord : sans réseau, l'ancienne copie
-   reste. cache:"reload" contourne le cache HTTP du navigateur (GitHub Pages garde les fichiers 10 min). */
-const remplir=tout=>caches.open(V).then(c=>Promise.all(FILES.map(f=>{const k=f==="./"?"index.html":f;
-  return(tout?Promise.resolve():c.match(k)).then(m=>m||fetch(new Request(f,{cache:"reload"})).then(res=>{if(!res.ok)throw new Error(f+" "+res.status);return c.put(k,res)}))})));
-/* seulement les anciens caches de cette appli : ni ceux de la recette (ou de la vraie), ni les polices */
-const menage=()=>caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith(P)&&k!==V&&k!=="ion27-fonts").map(k=>caches.delete(k))));
-self.addEventListener("install",e=>{e.waitUntil(remplir(true).then(()=>self.skipWaiting()))});
+/* les anciens caches de cette appli : ni ceux de la recette (ou de la vraie), ni les polices */
+const anciens=()=>caches.keys().then(ks=>ks.filter(k=>k.startsWith(P)&&k!==V&&k!=="ion27-fonts"));
+const menage=()=>anciens().then(ks=>Promise.all(ks.map(k=>caches.delete(k))));
+/* La réponse a-t-elle le contenu attendu ? Recalculé sur les octets, jamais noté à côté : ça marche dès la
+   première mise à jour, et une copie abîmée se voit. On lit un clone : l'original reste à ranger. */
+const conforme=async(f,res)=>{const h=await crypto.subtle.digest("SHA-256",await res.clone().arrayBuffer());
+  return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("").startsWith(FILES[f])};
+/* Copie déjà gardée et conforme, ou rien. V d'abord (une installation coupée reprend où elle en était).
+   Un cache effacé pendant la lecture n'est pas une erreur : le fichier sera téléchargé. */
+const gardee=async f=>{for(const n of[V,...await anciens()])try{
+    for(const m of await(await caches.open(n)).matchAll(f,{ignoreSearch:true}))if(await conforme(f,m))return m}catch(_){}
+  return null};
+/* Télécharge un fichier et refuse un contenu inattendu (ancien fichier encore servi, page d'un portail wifi) :
+   second essai à une autre adresse, puis erreur. cache:"reload" contourne le cache HTTP du navigateur
+   (GitHub Pages garde les fichiers 10 min). */
+const telecharge=async f=>{for(const u of[f,f+"?h="+FILES[f]]){const res=await fetch(new Request(u,{cache:"reload"}));
+    if(!res.ok)throw new Error(f+" "+res.status);if(await conforme(f,res))return res}
+  throw new Error(f+" : contenu inattendu")};
+/* Remplit la copie hors ligne. "neuf" (installation) : garde ce qui est conforme, télécharge le reste.
+   "manque" (à chaque ouverture) : seulement les fichiers absents ; index.html et config.js y sont souvent plus
+   récents que la liste, ne pas les vérifier. "tout" (« Forcer la mise à jour ») : retélécharge tout.
+   On écrit par-dessus sans rien vider : un échec laisse l'ancienne copie, et garde ce qui est déjà arrivé.
+   Les copies sont vérifiées une par une, pour ne pas charger tous les fichiers en mémoire à la fois. */
+const remplir=async mode=>{const c=await caches.open(V),reste=[];
+  for(const f in FILES){const la=mode!=="tout"&&await c.match(f);if(la&&(mode==="manque"||await conforme(f,la)))continue;
+    const m=mode==="tout"?null:await gardee(f);if(m)await c.put(f,m);else reste.push(f)}
+  const rates=(await Promise.allSettled(reste.map(f=>telecharge(f).then(res=>c.put(f,res))))).filter(r=>r.status==="rejected");
+  if(rates.length)throw rates[0].reason};
+self.addEventListener("install",e=>{e.waitUntil(remplir("neuf").then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(menage().then(()=>self.clients.claim()))});
 self.addEventListener("message",e=>{if(e.data==="skip")self.skipWaiting();
   if(e.data&&typeof e.data.remplir==="boolean"){const dire=ok=>{if(e.ports[0])e.ports[0].postMessage(ok)};
-    e.waitUntil(remplir(e.data.remplir).then(()=>e.data.remplir?menage():0).then(()=>dire(true),()=>dire(false)))}});
+    e.waitUntil(remplir(e.data.remplir?"tout":"manque").then(()=>e.data.remplir?menage():0).then(()=>dire(true),()=>dire(false)))}});
 self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;const u=new URL(r.url);
   if(u.hostname==="fonts.googleapis.com"||u.hostname==="fonts.gstatic.com"){e.respondWith(caches.open("ion27-fonts").then(c=>c.match(r).then(m=>m||fetch(r).then(res=>{c.put(r,res.clone());return res}))));return}
   if(u.origin!==location.origin)return;

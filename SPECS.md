@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **25/12/2026** · équipage : **v2.6.2** · recette : **v2.6.4**
+État au **25/12/2026** · équipage : **v2.6.2** · recette : **v2.6.5**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -336,6 +336,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.2.0 : avec un réseau qui répond mal, l'appli s'ouvre depuis sa copie (environ une seconde) et affiche le dernier programme confirmé par le serveur. Le skipper ne peut ni modifier ni publier tant que le serveur n'a pas confirmé le programme depuis l'ouverture (donc pas non plus après une ouverture sans réseau). La connexion est réessayée toute seule, sans recharger la page.
 - ✅ v2.2.0 : « Ma position pour la radio » (Urgences) donne degrés, minutes décimales et précision ; la position n'est ni enregistrée ni envoyée.
 - Une nouvelle version arrive à la réouverture. « Forcer la mise à jour » est dans le journal technique : elle retélécharge la copie hors ligne sans la vider d'abord. À chaque ouverture, les fichiers manquants de cette copie sont repris.
+- 🧪 v2.6.5 (#161) : une nouvelle version ne retélécharge que les fichiers qui ont changé (environ 0,25 Mo quand seule la page change, au lieu de 3,8 Mo ; mesuré sur ordinateur le 25/12). Chaque version donne l'empreinte de ses fichiers ; le téléphone garde ses copies identiques et reprend les autres, y compris une copie abîmée ou manquante. Coupée en route, la mise à jour laisse l'ancienne copie et reprend plus tard ce qui manque. Un fichier au contenu inattendu est redemandé une fois, puis refusé : l'ancienne copie reste, nouvel essai au retour sur l'appli ou dans les 30 minutes.
+- 🧪 v2.6.5 (#161) : « Forcer la mise à jour » redemande toujours tout, mais ne remplace jamais une bonne copie par un fichier au contenu inattendu.
 - 🧪 v2.6.3 (#271) : si l'hébergeur répond par une erreur (404, 503), c'est la copie gardée qui s'ouvre. Sans copie, on voit la réponse du serveur.
 - 🧪 v2.6.3 (#270) : sur un navigateur ancien, qui ne sait pas mélanger clair et sombre, l'appli s'affiche en clair, fonds opaques (sans le choix Sombre).
 - ✅ v2.1.1 : juste après une mise à jour, le fichier de connexion de l'ancienne version est remplacé avant d'être utilisé ; sans réseau, l'ancien est gardé.

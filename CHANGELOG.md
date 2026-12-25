@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.6.2
 
+## 2.6.5 · 25/12
+- Mise à jour plus légère : seuls les fichiers qui ont changé sont retéléchargés, plus les photos à chaque fois. Coupée en route, elle reprend où elle s'était arrêtée.
+
 ## 2.6.4 · 25/12
 - Jeu : un badge gagné s'affiche en grand avec son nom. Dans la liste, un rond plein montre ceux que tu as, un rond vide ceux qui restent.
 
