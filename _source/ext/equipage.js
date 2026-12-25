@@ -11,8 +11,8 @@ function openWho(){const ms=members();
   '<form class="addf" id="whoF" style="margin-bottom:6px"><input name="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form><button class="btn s sm" id="whoX" style="margin-top:6px">Plus tard</button>';
   $("whoM").classList.add("on")}
 function setMe(id,name){SEC.game=null;SEC.fam=null; /* une partie appartient à une seule personne */ ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
-  const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex?ex.name:name,uids,at:ex&&ex.at||now(),...(ISSK?{sk:true}:{})},true);
-  $("whoM").classList.remove("on");toast(hello(ex?ex.name:name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
+  const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex&&ex.name||name,uids,at:ex&&ex.at||now(),...(ISSK?{sk:true}:{})},true);
+  $("whoM").classList.remove("on");toast(hello(ex&&ex.name||name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
 
 /* ---------- espace équipage ----------
    Quatre onglets (v1.22), chacun avec ses rubriques sur une seconde ligne : les huit onglets
@@ -29,6 +29,20 @@ function groupOrder(){const p=PHASE();return p==="prep"?["idees","listes","group
 function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));CT=t||CT||tabOrder()[0];FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60);if(TK&&SYNC.ready&&ST&&!ME&&!$("whoM").classList.contains("on"))setTimeout(()=>needMe(()=>{}),350)}
 function closeCrew(){if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
 function renderCrew(){dessinCrew();APRES_CREW.forEach(f=>f())}
+/* Ce que je suis en train d'écrire survit au redessin (#139) : chaque donnée reçue refait l'onglet, on
+   relève donc tous les champs touchés, pas seulement celui sous le doigt. CTD : rubrique dessinée. */
+let CTD=null;
+function crbKeep(){const ae=document.activeElement;
+  return[...$("crB").querySelectorAll("[name]")].filter(el=>el.type!=="file"&&(el===ae||(el.form&&fieldDirty(el)))).map(el=>{let sel=null;try{sel=[el.selectionStart,el.selectionEnd]}catch(_){}
+    return{f:el.form&&(el.form.dataset.f||el.form.id),n:el.name,v:el.value,c:el.checked,foc:el===ae,sel,d:!el.form||fieldDirty(el)}})}
+function crbBack(k){const el=[...$("crB").querySelectorAll('[name="'+k.n+'"]')].find(e=>(e.form&&(e.form.dataset.f||e.form.id))===k.f&&(e.type!=="radio"||e.value===k.v));if(!el)return;
+  /* champ actif mais pas touché : on rend le doigt, pas la valeur (sinon l'ancien texte d'une résa modifiée revient) */
+  if(!k.d);
+  else if(el.type==="checkbox"||el.type==="radio")el.checked=k.c;
+  else if(el.tagName!=="SELECT"||[...el.options].some(o=>o.value===k.v))el.value=k.v; /* un choix disparu entre-temps ne vide pas la liste */
+  if(k.foc){el.focus({preventScroll:true});if(k.sel&&k.sel[0]!=null)try{el.setSelectionRange(k.sel[0],k.sel[1])}catch(_){}}}
+/* après un envoi : vide le formulaire affiché (il a pu être redessiné depuis l'appui sur le bouton) */
+function crbReset(k){const f=$("crB").querySelector('form[data-f="'+k+'"]');if(f)f.reset();return f}
 function dessinCrew(){
   const P=$("crewP");if(!P)return;
   const free=DATA.bring.filter(b=>!b.who).length,toVote=ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length:DATA.polls.filter(p=>!p.closed).length;
@@ -40,7 +54,7 @@ function dessinCrew(){
   $("crT").innerHTML='<div class="crg"><button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂</button>'+
     groupOrder().map(g=>'<button data-cg="'+g+'"'+on(g===cg)+'>'+GROUPS[g][0]+cnt(GROUPS[g][1].reduce((n,k)=>n+TB[k][1],0))+'</button>').join("")+'</div>'+
     (GROUPS[cg][1].length>1?'<div class="crs">'+subsOf(cg).map(k=>'<button data-ct="'+k+'"'+on(k===CT)+'>'+TB[k][0]+cnt(TB[k][1])+'</button>').join("")+'</div>':'');
-  const ae=document.activeElement,keep=ae&&ae.closest&&ae.closest("#crB")&&ae.name?{n:ae.name,f:ae.form&&ae.form.dataset.f,v:ae.value}:null;
+  const ae=document.activeElement,keep=CTD===CT?crbKeep():[];CTD=CT;
   let h="";
   if(CT==="jeu")h=tJeu(); /* le jeu marche sans invitation ni connexion */
   else if(!TK)h=noTrip();
@@ -52,7 +66,7 @@ function dessinCrew(){
   $("crB").innerHTML=h;
   open.forEach(id=>{const d=$("crB").querySelector('details[data-f="'+id+'"]');if(d)d.open=true});
   if(nx&&$("qzN"))$("qzN").focus({preventScroll:true});
-  if(keep){const el=$("crB").querySelector((keep.f?'form[data-f="'+keep.f+'"] ':'')+'[name="'+keep.n+'"]');if(el){el.value=keep.v;el.focus({preventScroll:true})}}
+  keep.forEach(crbBack);
   updDot()}
 function noTrip(){return'<h2>Rejoindre l\'équipage</h2><p>Pour partager les listes et les votes, ouvre le lien d\'invitation envoyé par le skipper. Tu peux aussi le coller ici :</p><form class="addf" id="joinF"><input name="l" placeholder="https://…#k=…" autocomplete="off"><button class="btn">Rejoindre</button></form><p class="hint2">Le programme, la carte et les fiches marchent sans invitation.</p>'+installHelp()}
 function tBring(){const L=DATA.bring.slice().sort((a,b)=>(a.at||0)-(b.at||0));
@@ -102,12 +116,17 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
   if(act)act()}
 function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormData(f);
   if(f.id==="joinF"){const i=parseInvite(fd.get("l"));if(!i){toast("Ce lien ne contient pas d'invitation");return}LS.set("ion27:k",i.k);if(i.s)LS.set("ion27:s:"+i.k,i.s);location.hash="k="+i.k+(i.s?"&s="+i.s:"");location.reload();return}
-  if(f.id==="whoF"){const n=String(fd.get("n")||"").trim();if(!n)return;const id=slug(n);setMe(id,n);return}
+  if(f.id==="whoF"){const n=String(fd.get("n")||"").trim();if(!n)return;const id=slug(n),ex=DATA.crew.find(m=>m.id===id&&m.name);
+    /* sans la liste de l'équipage, impossible de savoir si le prénom est pris */
+    if(!GOT.crew){toast("L'équipage n'est pas encore arrivé : réessaie dans un instant, avec du réseau",4000);return}
+    /* prénom déjà pris : deux personnes ne doivent pas partager une fiche (#149) */
+    if(ex&&!(ex.uids||[]).includes(UID)&&!confirm("« "+ex.name+" » est déjà dans l'équipage. C'est toi ?")){toast("Ajoute une initiale pour vous distinguer, par exemple « "+n+" B. »",5000);return}
+    setMe(id,n);return}
   const k=f.dataset.f;
   needMe(()=>{
     if(k==="bring"){const t=String(fd.get("t")||"").trim();if(t)ST.add("bring",{t,who:null,by:ME,at:now()})}
     else if(k==="poll"){const q=String(fd.get("q")||"").trim(),o=String(fd.get("o")||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,8);if(!q||o.length<2){toast("Il faut au moins deux choix");return}ST.add("polls",{q,opts:o,votes:{},by:ME,at:now(),closed:false})}
-    f.reset();const i=f.querySelector("input");if(i&&k!=="poll")i.focus({preventScroll:true})})}
+    const g=crbReset(k),i=g&&g.querySelector("input");if(i&&k!=="poll")i.focus({preventScroll:true})})}
 async function shareLink(url,title){try{if(navigator.share){await navigator.share({title,text:title,url});return}}catch(_){return}copy(url);toast("Lien copié")}
 function copy(t){try{navigator.clipboard.writeText(t)}catch(_){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}}
 let DEFERRED=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();DEFERRED=e;renderCrew()});

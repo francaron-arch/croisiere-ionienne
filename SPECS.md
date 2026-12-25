@@ -70,6 +70,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Accueil
 
+- 🧪 v2.2.2 : le compte à rebours compte en jours (« C'est le jour J ! » dès le matin du départ) et se met à jour si l'appli reste ouverte. Les nuits au mouillage et les milles (accueil, « Spots vérifiés ») sont calculés depuis le programme affiché. Sur un petit écran, et pendant la demande du prénom, « Urgences » est en haut. La carte « La semaine en un coup d'œil » compte aussi les nuits et les escales au port depuis le programme.
+
 ✅
 
 **À quoi ça sert** : donner envie, dire bonjour, faire passer les annonces.
@@ -99,6 +101,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Programme et carte
 
+- 🧪 v2.2.2 : dans la recherche d'idées, le champ reste visible sous « Accueil » et ✕ quand la liste défile.
+
 ✅
 
 **À quoi ça sert** : voir la semaine, jour par jour.
@@ -112,8 +116,11 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - La légende filtre la carte par type (mouillages de nuit, ports, bains, base, randos et visites, restos, idées). « Filtre : … ✕ » le retire.
 - Mouillages et ports sont toujours distingués.
 - Pendant la croisière, l'appli s'ouvre sur le jour en cours.
+- 🧪 v2.2.1 : un avertissement court (Atokos, approche à moins de 300 m) s'affiche sur la carte de l'escale et sur celle du jour. Il part quand le skipper vide « À vérifier » dans la fiche.
 
 ## Fiches
+
+- 🧪 v2.2.2 : les étiquettes des fiches et les couleurs de « Spots vérifiés » ne sont plus écrasées par les styles du quiz.
 
 ✅
 
@@ -138,7 +145,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **À quoi ça sert** : les réponses pratiques sur le voyage.
 
-**Qui** : tout le monde (la rubrique Budget est cachée aux visiteurs ; quelques prix restent dans « Trajet », « Le bateau » et « Spots vérifiés », ticket #64).
+**Qui** : tout le monde (🧪 v2.2.1 : le visiteur ne voit ni la rubrique Budget, ni les montants de « Trajet », « Le bateau » et « Spots vérifiés » ; cachés à l'écran, pas secrets : le code est public. Le tarif d'entrée d'un site reste sur sa fiche).
 
 **Onglets** : trois onglets avec rubriques (v1.23.2), détaillés dans « Sécurité à bord et VHF ».
 
@@ -147,12 +154,17 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Loin du départ, ce sont les prévisions du jour, pour prendre la main.
 - ✅ v2.2.0 : la prévision affiche le jour et l'heure de sa réception ; après 24 h, elle est signalée périmée (avec sa date). Sans réseau, la copie gardée reste affichée. Pendant la croisière, avec du réseau, la météo des nuits à venir est gardée d'avance.
 - ✅ v2.2.0 : sur une fiche de nuit, une alerte de vent reste affichée même ancienne, avec son âge ; « pas de vent prévu du côté exposé » demande une prévision de moins de 24 h couvrant toute la nuit, de 18 h à 8 h, ou ce qu'il en reste.
+- 🧪 v2.2.1 : quand les données de mer manquent, l'écran le dit. Elles sont redemandées au retour du réseau, ou 2 minutes plus tard, au lieu de 30.
 - ✅ v1.27 : sans réseau et sans prévisions gardées, le message est en français, sans détail technique.
 
 ## Retour et formulaires (v2.1.1, ✅)
 
-- Sur Android, le geste ou le bouton « retour » ferme la fenêtre du dessus : journal, souvenir en grand, demande de prénom, fiche, espace équipage, infos, journaux. Quand plus rien n'est ouvert, il quitte l'appli comme avant.
+- Sur Android, le geste ou le bouton « retour » ferme la fenêtre du dessus : journal, souvenir en grand, demande de prénom, fiche, espace équipage, infos, journaux. Quand plus rien n'est ouvert, il quitte l'appli, sauf dans le cas ci-dessous.
+- 🧪 v2.2.3 : avant et après la croisière, la carte ouverte par le bouton principal de l'accueil (« Découvrir le programme », « Revivre la croisière ») compte comme une page : « retour » ramène à l'accueil, un second quitte. Pendant la croisière (« Embarquer »), « retour » sur la carte quitte.
 - Fermer un formulaire rempli (✕, « Annuler », « retour », touche à côté) demande confirmation. Un formulaire vide se ferme sans question. Le brouillon du carnet reste quand on ferme le panneau.
+- 🧪 v2.2.1 : dans l'espace équipage, tous les champs touchés restent quand un autre écrit. Changer d'onglet ou de rubrique, ou modifier une autre résa, demande confirmation si un formulaire est rempli.
+- 🧪 v2.2.1 : « Nouveau spot » depuis une journée en cours de modification ramène à cette journée, avec ses changements, que le spot soit enregistré ou annulé.
+- 🧪 v2.2.1 : une donnée abîmée ne bloque plus un onglet : le champ illisible est vidé, une ligne sans texte est ignorée.
 
 ## Rejoindre l'équipage
 
@@ -163,6 +175,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - « Plus tard » est possible, mais le prénom est demandé avant de participer.
 - ✅ v1.27 : la demande de prénom attend que les infos (urgences comprises) ou la fiche soient fermées.
 - ✅ v1.27 : un lien collé dans « Rejoindre » garde sa clé entière, tiret compris (voyages d'essai).
+- 🧪 v2.2.1 : un lien d'invitation touché alors que l'appli est déjà ouverte est pris en compte (avec confirmation si une saisie est en cours).
+- 🧪 v2.2.1 : un prénom déjà pris demande « C'est toi ? ». Non : l'appli propose d'ajouter une initiale. Pas de question sur un téléphone déjà lié à cette fiche.
 - Sans invitation : le programme, la carte et les fiches marchent quand même.
 - Le lien d'invitation donne accès aux listes : il ne se publie pas.
 
@@ -242,6 +256,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Mode skipper
 
+- 🧪 v2.2.2 : l'éditeur de journée dit qu'un trajet nouveau contourne la terre.
+
 ✅ · connexion Google ✅ (ticket #8)
 
 **À quoi ça sert** : tenir le programme à jour pour tout le monde.
@@ -264,12 +280,15 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Règles**
 - Lecture seule : programme, carte, fiches, météo, idées sans les prénoms.
-- Ni équipage, ni votes, ni résas, ni rubrique Budget, ni 👍. Écarts connus : tickets #64 et #136.
+- Ni équipage, ni votes, ni résas, ni prix, ni 👍. 🧪 v2.2.1 : la photo prise par un équipier est montrée sans son prénom.
 - Le visiteur donne son prénom (facultatif), gardé sur son téléphone seulement. Il n'est pas inscrit dans l'équipage.
 - La vitrine se met à jour quand le skipper modifie le programme.
-- Le skipper peut couper le lien quand il a du réseau. Un téléphone qui l'avait déjà ouvert garde sa dernière copie (ticket #136).
+- Le skipper peut couper le lien quand il a du réseau. 🧪 v2.2.1 : « coupé » ne s'affiche que si la base l'a confirmé ; sans réseau, l'appli dit que le lien n'est pas coupé ; sans confirmation, qu'il marche peut-être encore ; et on peut réessayer. Le téléphone d'un autre skipper, resté hors ligne, ne peut pas le rouvrir s'il a lui aussi la 2.2.1. À sa prochaine ouverture avec du réseau, un téléphone qui avait déjà ouvert le lien ne voit plus les modifications du skipper, seulement le programme d'origine.
+- 🧪 v2.2.1 : un visiteur qui rouvre l'appli par l'icône reste visiteur. Un téléphone de l'équipage qui a ouvert un lien visiteur revient à son équipage. Sur iPhone, l'appli installée ne connaît pas le lien ouvert dans Safari.
 
 ## Hors ligne et mises à jour
+
+- 🧪 v2.2.2 : les modifications encore en attente d'envoi font partie du programme gardé sur le téléphone (une journée remise à l'origine le reste après relance). « Partiront au retour du réseau » ne s'affiche que s'il y a des ajouts en attente. La police vient après : elle ne retarde jamais l'ouverture. La démo (`?local`) n'appelle jamais la base, visiteur compris.
 
 ✅
 
@@ -330,6 +349,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ### Abri de la nuit (ticket #23)
 - La fiche indique le côté exposé quand une source le dit, et alerte à moins de 7 jours si le vent prévu la nuit en vient.
+- 🧪 v2.2.1 : la nuit jugée est celle que le programme prévoit à cet endroit, modifications du skipper comprises, et elle est écrite (« Nuit du mercredi 25 août »), même quand l'exposition au vent du mouillage n'est pas connue. Un spot où l'on ne dort pas le dit, sans prévision.
 
 ### Carnet de bord (ticket #24)
 - ✅ v1.24 : le carnet est dans Infos, sous « À bord » (rubrique « Carnet »), et non plus dans « Préparer ensemble ». Mêmes droits. Le skipper y voit le nombre de propositions à relire. Il demande l'invitation ; les visiteurs n'ont pas la rubrique.

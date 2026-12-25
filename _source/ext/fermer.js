@@ -20,7 +20,10 @@ function mayClose(t){
   if(t.closest("#shX"))return quitSheet();
   if(t.closest("#crX"))return quitPanel($("crewP"));
   if(t.closest("#inX"))return quitPanel($("infoP"));
-  if(t.closest('[data-a2="docX"]'))return quitPanel($("crewP"));
+  if(t.closest('[data-a2="docX"],[data-a2="docE"]'))return quitPanel($("crewP"));
+  /* changer de rubrique efface le formulaire affiché (#165) ; retoucher la même, non */
+  const ct=t.closest("#crT [data-ct]"),cg=t.closest("#crT [data-cg]");
+  if((ct&&ct.dataset.ct!==CT)||(cg&&cg.dataset.cg!==groupOf(CT)))return quitPanel($("crewP"));
   if(t.closest("#retX"))return quitPanel($("retM"));
   if(t.closest("[data-home]"))return quitPanel($("crewP"))&&quitPanel($("infoP"));
   if(t.id==="scrim"&&!S.editing)return quitPanel($("crewP"))&&quitPanel($("infoP"));
@@ -51,20 +54,33 @@ const LAYERS=[
   [()=>on("sheet"),()=>{if(quitSheet())closeSheet()}],
   [()=>on("infoP"),()=>{if(quitPanel($("infoP")))userClose("info")}],
   [()=>on("crewP"),()=>{if(quitPanel($("crewP")))userClose("crew")}],
+  /* tout en bas : la carte ouverte par le bouton principal de l'accueil (#198) */
+  [()=>VENU&&$("splash").classList.contains("off"),()=>goHome()],
 ];
+/* Avant et après la croisière, « retour » sur cette carte ramène à l'accueil ; à bord, il quitte (choix de
+   François). Seul le bouton principal compte : les panneaux de l'accueil y reviennent déjà d'eux-mêmes.
+   syncHist est rappelé ici : l'observateur peut passer avant que VENU soit posé. */
+var VENU=false;
+$("goB").addEventListener("click",()=>{VENU=PHASE()!=="trip";syncHist()});
 const openCount=()=>LAYERS.filter(l=>l[0]()).length;
 /* après un rechargement, les entrées d'avant sont encore là : syncHist les retire */
 let HN=history.state&&history.state.ion||0,HWAIT=0;
+if(!history.state)history.replaceState({ion:0},""); /* reconnaît une page déjà ouverte par l'appli */
 function syncHist(){if(HWAIT)return;const n=openCount();
   if(n>HN){while(HN<n)history.pushState({ion:++HN},"")}
   else if(n<HN){const d=HN-n;HN=n;HWAIT=setTimeout(()=>{HWAIT=0;syncHist()},1000);history.go(-d)}}
 addEventListener("popstate",()=>{
+  /* Adresse d'un autre voyage. Entrée neuve (sans état) : un lien touché, voir hashchange (socle.js).
+     Entrée déjà vue : « retour » après un lien accepté ; on ne rouvre pas l'ancien voyage, on recule encore. */
+  if(linkElsewhere()){if(history.state){history.replaceState(history.state,"",HASH0||"#k="+TK);history.back()}return}
+  /* le lien de son propre voyage, retouché : une page de plus, rien à fermer ni à recharger */
+  if(!history.state){history.replaceState({ion:HN},"");return}
   if(HWAIT){clearTimeout(HWAIT);HWAIT=0;syncHist();return}
   const k=history.state&&history.state.ion||0;
   if(k<HN){HN=k;if(openCount()>k){const top=LAYERS.find(l=>l[0]());if(top)top[1]()}}
   syncHist()});
 {const mo=new MutationObserver(syncHist),watch=el=>mo.observe(el,{attributes:true,attributeFilter:["class"]});
-  ["sheet","infoP","crewP","whoM","instM","placeB"].forEach(id=>watch($(id)));
+  ["sheet","infoP","crewP","whoM","instM","placeB","splash"].forEach(id=>watch($(id)));
   /* le souvenir en grand et « Un souci ? » sont créés à la demande, au bout de la page */
   const creee=n=>{if(n.id==="retM")watch(n);else if(n.id==="dbgBox"||n.id==="chgBox")mo.observe(n,{attributes:true,attributeFilter:["style"]})};
   ["dbgBox","chgBox"].forEach(id=>{if($(id))creee($(id))});
