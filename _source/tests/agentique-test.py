@@ -29,7 +29,8 @@ class Recette(unittest.TestCase):
             self.assertFalse(recette.avis_ok(mauvais), mauvais)
 
     def test_attente_plus_longue_que_les_tests(self):
-        self.assertGreaterEqual(recette.ATTENTE, 20)  # les tests GitHub prennent 16 minutes (#134)
+        self.assertGreaterEqual(recette.ATTENTE, 40)  # 28 minutes relevées le 25/12, avec de la marge (#134, #231)
+        self.assertIsNone(recette.attente_courte(28)); self.assertIn('augmenter ATTENTE', recette.attente_courte(recette.ATTENTE - 5))
 
     def test_etat_ci(self):
         def r(c, h, s='completed'): return {'name': 'doc-et-tests', 'status': s, 'conclusion': c, 'started_at': h}
@@ -346,6 +347,59 @@ class Chaine(unittest.TestCase):
         self.assertIn("github.event_name == 'pull_request' && '--push'", y)
         for interdit in ('git push', 'contents: write', 'pull_request_target'):
             self.assertNotIn(interdit, y + re.sub('(?m)^#.*', '', porte))
+
+
+class Robots(unittest.TestCase):
+    """Les robots qui ont la clé de la base prennent le code de la dernière mise en production, jamais « main » (#269)."""
+    DOSSIER = os.path.join(R, '_source/backup/workflows')
+
+    def travaux(self):
+        """[(fichier, travail, texte)] : un travail commence par une ligne « nom: » décalée de deux espaces."""
+        out = []
+        for f in sorted(os.listdir(self.DOSSIER)):
+            with open(os.path.join(self.DOSSIER, f), encoding='utf-8') as h: jobs = h.read().split('\njobs:\n')[1]
+            m = re.split(r'(?m)^  (\w+):\n', jobs)
+            out += [(f, nom, texte) for nom, texte in zip(m[1::2], m[2::2])]
+        return out
+
+    def etape_prod(self, texte):
+        m = re.search(r'        id: prod\n        run: \|\n((?:          .*\n)+)', texte)
+        return m and re.sub(r'(?m)^          ', '', m.group(1))
+
+    def test_code_accepte_seulement(self):
+        vus, scripts = 0, set()
+        for f, nom, texte in self.travaux():
+            appli = re.findall(r'with: \{ repository: francaron-arch/croisiere-ionienne, (.*) \}', texte)
+            self.assertEqual(len(appli), 1, (f, nom))
+            if (f, nom) == ('retours.yml', 'tickets'):  # méthode : suit main, donc jamais la clé de la base
+                self.assertIn('ref: main,', appli[0]); self.assertNotIn('FIREBASE_SA', texte); continue
+            self.assertIn('ref: "${{ steps.prod.outputs.sha }}"', appli[0], (f, nom))
+            self.assertLess(texte.index('id: prod'), texte.index('steps.prod.outputs.sha'))
+            scripts.add(self.etape_prod(texte)); vus += 1
+        self.assertEqual((vus, len(scripts)), (5, 1))  # cinq robots, la même étape partout
+
+    def test_choix_du_commit(self):
+        """L'étape jouée pour de vrai sur un dépôt jetable : étiquette la plus récente, annotée ou non, et refus s'il n'y en a pas."""
+        script = self.etape_prod(next(t for f, _, t in self.travaux() if f == 'sauvegarde.yml')).replace('sleep 5', 'true')
+        with tempfile.TemporaryDirectory() as d:
+            env = {**{k: v for k, v in os.environ.items() if not k.startswith('GIT_')}, 'GIT_CONFIG_GLOBAL': os.devnull, 'GITHUB_OUTPUT': os.path.join(d, 'sortie'),
+                   'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
+            depot = os.path.join(d, 'depot'); os.makedirs(depot)
+            def git(*a): return subprocess.run(['git', *a], cwd=depot, env=env, capture_output=True, text=True, check=True).stdout.strip()
+            def commit(): git('commit', '-q', '--allow-empty', '-m', 'x'); return git('rev-parse', 'HEAD')
+            def jouer():
+                open(env['GITHUB_OUTPUT'], 'w').close()
+                r = subprocess.run(['bash', '-e', '-c', script.replace('https://github.com/francaron-arch/croisiere-ionienne', depot)], cwd=d, env=env, capture_output=True, text=True)
+                with open(env['GITHUB_OUTPUT']) as h: return r.returncode, h.read().strip(), r.stdout
+            git('init', '-q'); commit()
+            code, sortie, dit = jouer(); self.assertEqual((code, sortie), (1, '')); self.assertIn('Aucune étiquette', dit)
+            ancien = commit(); git('tag', 'prod/20261224-155120-v2.1.0')
+            self.assertEqual(jouer()[:2], (0, 'sha=' + ancien))
+            neuf = commit(); git('tag', '-a', 'prod/20261225-152057-v2.10.0', '-m', 'Accord'); commit()  # main avance après
+            for faux in ('prod/zz-essai', 'z/refs/tags/prod/20991225-000000-v9'): git('tag', faux)  # une autre forme, ou le bon nom au milieu d'un autre, ne compte pas
+            code, sortie, dit = jouer(); self.assertEqual((code, sortie), (0, 'sha=' + neuf)); self.assertIn(neuf, dit)
+            git('tag', '-a', 'prod/20261226-080000-v2.1.0', '-m', 'Retour arrière', ancien)
+            self.assertEqual(jouer()[1], 'sha=' + ancien)
 
 
 class Mesures(unittest.TestCase):

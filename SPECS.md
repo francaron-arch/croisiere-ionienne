@@ -312,7 +312,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ✅
 
-**À quoi ça sert** : montrer le voyage à des proches.
+**À quoi ça sert** : montrer l'appli à un curieux, sans rapport avec le voyage.
 
 **Règles**
 - Lecture seule : programme, carte, fiches, météo, idées sans les prénoms.

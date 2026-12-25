@@ -10,7 +10,7 @@ Une appli de poche pour un équipage d'amis : avoir envie avant le départ, pré
 
 La première cible est la croisière d'août 2027. Plus tard, peut-être, d'autres croisières et d'autres skippers.
 
-Les cinq profils ci-dessous sont des **hypothèses** (des portraits types, pas des personnes réelles). La liste de référence est dans [personas.md](../.claude/agents/personas.md).
+Les cinq profils ci-dessous sont des portraits types, pas des personnes réelles, validés par le skipper le 25/12/2026. La liste de référence est dans [personas.md](../.claude/agents/personas.md).
 
 | Profil | Ce qu'il attend |
 |---|---|
@@ -18,7 +18,7 @@ Les cinq profils ci-dessous sont des **hypothèses** (des portraits types, pas d
 | Mousse débutant | avoir envie, comprendre les mots, savoir quoi apporter |
 | Mousse expérimenté | l'essentiel vite (étapes, météo, abris), participer aux choix |
 | Mousse peu à l'aise avec le téléphone | peu de gestes, gros boutons, mots simples |
-| Visiteur invité | suivre le voyage d'un proche, en lecture seule |
+| Visiteur invité | découvrir l'appli qu'on lui montre, en lecture seule, sans rien voir de privé |
 
 ## Ce que fait l'appli
 

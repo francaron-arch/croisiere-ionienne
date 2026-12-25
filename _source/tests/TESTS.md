@@ -12,7 +12,7 @@ NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js      # tout
 NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js E    # seulement les tests E…
 ```
 
-Il faut `puppeteer-core` (npm) et Chrome ou Chromium (variable `CHROME` si le chemin est différent). Les captures vont dans `/tmp/ion27-shots` (variable `SHOTS`). Sur GitHub, la suite complète prend environ 13 minutes.
+Il faut `puppeteer-core` (npm) et Chrome ou Chromium (variable `CHROME` si le chemin est différent). Les captures vont dans `/tmp/ion27-shots` (variable `SHOTS`). Sur GitHub, les contrôles complets prennent 17 à 28 minutes.
 
 **Les vraies données ne sont jamais touchées.** Les tests tournent en mode démo (`?local`, base dans le `localStorage` d'un profil de navigateur jetable). Toute requête qui ne vise pas le serveur local est soit simulée (Open-Meteo, Photon, Nominatim, Wikipédia, Commons), soit bloquée, y compris Firebase.
 
@@ -426,3 +426,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | v2.6.0 | Affichage Auto, Clair ou Sombre (#50) : E133 ; toute la suite. |
 | 25/12/2026 | v2.6.1 | Ma place au quiz (#178) : U135, E134 ; E47, Q1 et Q8 suivent le nouveau texte ; toute la suite. |
 | 25/12/2026 | v2.6.2 | Bouton de remarque et fenêtre (#177) : E150 ; E60, E61, E87, E107 ; toute la suite. |
+| 25/12/2026 | outillage (v2.6.0) | Suites du grand audit (#269) : robots de la base sur la dernière étiquette de production, étape jouée sur un dépôt jetable (`agentique-test.py`, 2 cas ajoutés, 1 durci) ; fiches d’agents réessayées. |

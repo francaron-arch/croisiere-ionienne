@@ -12,7 +12,7 @@ Ce document dit **qui** fait **quoi**. Les règles détaillées de chaque foncti
 |---|---|---|
 | Équipier | lien d'invitation, sans compte | un membre de l'équipage |
 | Skipper | équipier qui se connecte avec son compte Google (ou, avant cet enregistrement, un lien skipper) | décide du programme |
-| Visiteur | lien visiteur | un proche, lecture seule |
+| Visiteur | lien visiteur | un curieux à qui l'on montre l'appli, lecture seule |
 | Robots | sans écran | sauvegardent, relèvent les retours, comptent l'usage |
 
 Sans aucune invitation, le programme, la carte et les fiches restent visibles.
