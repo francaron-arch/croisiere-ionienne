@@ -576,3 +576,25 @@ test('U94 fichier Firebase périmé : remplacé et vérifié, gardé sans résea
   t = base();
   assert.equal(await C.dropStale(t.store, 'ion27-', 'fb.js', 'vieux', sha, ko), false);
 });
+test('U100 compte à rebours : en jours calendaires, juste le matin du départ (#124)', () => {
+  const dep = new Date(2027, 7, 21, 14, 15).getTime(), a = (j, h) => C.compteARebours(dep, new Date(2027, 7, j, h).getTime());
+  assert.equal(a(20, 10), 'J − 1');
+  assert.equal(a(20, 23), 'J − 1');
+  assert.equal(a(21, 7), "C'est le jour J !");
+  assert.equal(a(21, 23), "C'est le jour J !");
+  assert.equal(a(22, 1), 'Bon vent !');
+});
+test('U101 chiffres de la semaine : nuits au mouillage, milles total, min et max (#105)', () => {
+  const j = [{ nuit: 'nuit', mn: 13.4 }, { nuit: 'port', mn: 25 }, { nuit: 'nuit', mn: 0 }, { nuit: 'base', mn: 18 }];
+  assert.deepEqual(plain(C.chiffresSemaine(j)), { nuits: 2, total: 56, min: 13, max: 25 });
+  assert.deepEqual(plain(C.chiffresSemaine([])), { nuits: 0, total: 0, min: 0, max: 0 });
+});
+test('U102 synchro : « partiront » seulement avec des ajouts en file, jamais avant la connexion (#172)', () => {
+  const t = e => C.etatSync(e)[1];
+  assert.doesNotMatch(t({ erreur: true, connecte: false, enAttente: false }), /gardé|partiront/);
+  assert.doesNotMatch(t({ erreur: true, connecte: true, enAttente: false }), /gardé|partiront/);
+  assert.match(t({ erreur: true, connecte: true, enAttente: true }), /en attente partiront/);
+  assert.match(t({ enAttente: true }), /partiront/);
+  assert.match(t({ copie: true }), /dernières données reçues/);
+  assert.match(t({}), /À jour/);
+});

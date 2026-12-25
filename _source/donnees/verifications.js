@@ -1,7 +1,7 @@
 //~ Liste « Spots vérifiés » (onglet Infos). Données du voyage.
 const CHECKS=[
  ["ok","Samedi : nuit à Ligia","Coucher du soleil vers 20 h 25 : avec un départ vers 20 h, on dort au ponton et on part dimanche à 8 h 30.","Horaires solaires Lefkada"],
- ["ok","Des étapes courtes","≈ "+Math.round(TOT)+" MN sur la semaine, 13 à 25 MN par jour : on navigue le matin, avant le Maistro.","Calcul sur la carte"],
+ ["ok","Des étapes courtes","≈ {total} MN sur la semaine, {min} à {max} MN par jour : on navigue le matin, avant le Maistro.","Calcul sur la carte"],
  ["ok","Les mouillages vont au cata","1,2 m de tirant d'eau : aucun fond trop court. Abelike, Kioni et Foki se font ancre + amarres à terre.","Fiche Lagoon 39, CruisersWiki"],
  ["ok","Port Leone & Sarakiniko","Deux baies abritées sur fond de sable ou d'herbes. Sarakiniko est ouverte au sud : repli sur Vathy si vent de sud.","CruisersWiki, Navily"],
  ["ok","Eau et courses","Ports courts à Kalamos (lundi) et Vathy (mercredi) : eau au quai, épiceries ou supermarchés.","CruisersWiki"],

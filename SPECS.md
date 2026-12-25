@@ -70,6 +70,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Accueil
 
+- 🧪 v2.2.2 : le compte à rebours compte en jours (« C'est le jour J ! » dès le matin du départ) et se met à jour si l'appli reste ouverte. Les nuits au mouillage et les milles (accueil, « Spots vérifiés ») sont calculés depuis le programme affiché. Sur un petit écran, et pendant la demande du prénom, « Urgences » est en haut.
+
 ✅
 
 **À quoi ça sert** : donner envie, dire bonjour, faire passer les annonces.
@@ -98,6 +100,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ✅ v1.23 : « Préparer ensemble » et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Depuis la v2.1.1 (🧪), le « retour » du téléphone fait de même.
 
 ## Programme et carte
+
+- 🧪 v2.2.2 : dans la recherche d'idées, le champ reste visible sous « Accueil » et ✕ quand la liste défile.
 
 ✅
 
@@ -270,6 +274,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Le skipper peut couper le lien quand il a du réseau. Un téléphone qui l'avait déjà ouvert garde sa dernière copie (ticket #136).
 
 ## Hors ligne et mises à jour
+
+- 🧪 v2.2.2 : les modifications encore en attente d'envoi font partie du programme gardé sur le téléphone (une journée remise à l'origine le reste après relance). « Partiront au retour du réseau » ne s'affiche que s'il y a des ajouts en attente. La police vient après : elle ne retarde jamais l'ouverture. La démo (`?local`) n'appelle jamais la base, visiteur compris.
 
 ✅
 

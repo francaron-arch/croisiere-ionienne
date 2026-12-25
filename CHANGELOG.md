@@ -4,6 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.1.0
 
+## 2.2.2 · 25/12
+- Accueil : compte à rebours juste le jour du départ, nuits et milles qui suivent le programme, « Urgences » visible même sur un petit téléphone.
+- Hors ligne : une journée remise à l'origine le reste après relance, l'état de la synchro ne promet plus trop, et l'appli s'ouvre sans attendre les polices.
+- Affichage : étiquettes et couleurs réparées, champ de recherche dégagé quand on fait défiler.
+
 ## 2.2.0 · 25/12
 - « Ma position pour la radio » (Urgences) : latitude et longitude à dicter, lues à la demande, jamais enregistrées ni envoyées.
 - Météo : la date de réception est affichée ; après 24 h, la prévision est signalée comme périmée et la fiche n'annonce plus « pas de vent ».

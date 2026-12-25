@@ -157,7 +157,10 @@ function progTake(c,l,meta){
   const d=progDecide(l.length,meta.cache,RDY[c],Array.isArray(SNAP[c])&&SNAP[c].length);
   if(!d.take)return false;
   if(d.sure)RDY[c]=1;
-  if(!meta.cache&&!meta.pending){SNAP[c]=l;SNAP.at=now();const s=JSON.stringify(SNAP);LS.set(snapKey(),s);if(LS.get(snapKey())!==s)LS.set(snapKey(),null)}
+  /* Les modifications encore en file (hors ligne) entrent aussi dans la copie, sinon à la relance on
+     revoyait l'ancienne journée et son bouton « Revenir… » (#171). La date reste celle du serveur. */
+  const sure=!meta.cache&&!meta.pending;
+  if(sure||RDY[c]&&meta.pending){SNAP[c]=l;if(sure)SNAP.at=now();const s=JSON.stringify(SNAP);LS.set(snapKey(),s);if(LS.get(snapKey())!==s)LS.set(snapKey(),null)}
   return true}
 /* attend le délai, ou moins si le réseau revient ou si l'on revient sur l'appli */
 const retryWait=ms=>new Promise(ok=>{const fin=()=>{clearTimeout(t);removeEventListener("online",fin);document.removeEventListener("visibilitychange",vu);ok()},vu=()=>{if(document.visibilityState==="visible")fin()},t=setTimeout(fin,ms);
@@ -258,7 +261,7 @@ let rT=0,cT=0;
 function schedRefresh(){cancelAnimationFrame(rT);rT=requestAnimationFrame(refreshProg)}
 function schedCrew(){cancelAnimationFrame(cT);cT=requestAnimationFrame(renderCrew)}
 function refreshProg(){
-  applyProg();drawRoutes();pills();renderNights();
+  applyProg();drawRoutes();pills();renderNights();renderFigures();
   const cur=S.list[S.act];const fid=cur&&cur.k==="st"?cur.id:null;
   if(S.day&&!DAY[S.day])S.day=null;
   renderCards(fid&&BY[fid]?fid:null,true);
@@ -267,12 +270,7 @@ function refreshProg(){
 function updDot(){const d=$("crewDot");if(!d)return;const pend=Object.values(SYNC.pending).some(Boolean);
   d.className="dot "+(!TK?"off":SYNC.err?"wait":pend?"wait":(SYNC.mode==="local"||!SYNC.cache)?"ok":"off");
   const s=$("syncL");if(s)s.outerHTML=syncLine()}
-function syncLine(){const pend=Object.values(SYNC.pending).some(Boolean);
-  let c="#2fa86e",t="À jour, synchronisé avec l'équipage";
-  if(SYNC.mode==="local"){c="#3b8bd4";t="Mode démo : données gardées sur cet appareil seulement"}
-  else if(SYNC.err){c="#d64550";t="Pas de connexion au serveur pour l'instant. Tes ajouts sont gardés et partiront au retour du réseau."}
-  else if(pend){c="#f2a03d";t="Hors ligne : tes modifications partiront au retour du réseau"}
-  else if(SYNC.cache||!navigator.onLine){c="#9aa9b3";t="Hors ligne : affichage des dernières données reçues"}
+function syncLine(){const[c,t]=etatSync({demo:SYNC.mode==="local",erreur:!!SYNC.err,connecte:!!ST,enAttente:Object.values(SYNC.pending).some(Boolean),copie:SYNC.cache,horsLigne:!navigator.onLine});
   return'<div class="syncL" id="syncL"><i style="background:'+c+'"></i><span>'+esc(t)+'</span></div>'}
 addEventListener("online",()=>{SYNC.online=true;updDot()});addEventListener("offline",()=>{SYNC.online=false;updDot()});
 

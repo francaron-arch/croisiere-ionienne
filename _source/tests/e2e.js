@@ -1872,6 +1872,116 @@ T('E69', 'Météo : sans réponse sur la mer, aucune hauteur de vagues (jamais l
   return p;
 });
 
+/* date simulée : l'horloge de la page démarre à l'instant donné ; window.__avance(ms) la fait avancer */
+const faireDate = (p, iso) => p.evaluateOnNewDocument(iso => { const R = Date; let d = new R(iso).getTime() - R.now();
+  window.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + d); } static now() { return R.now() + d; } };
+  window.__avance = ms => { d += ms; }; }, iso);
+const revenir = p => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+T('E85', 'Démo visiteur : aucun appel à la vraie base (#130)', async () => {
+  const p = await page(); const vus = [];
+  p.on('request', r => vus.push(r.url()));
+  await open(p, { hash: 'v=vitrine-essai' });
+  const faux = vus.filter(u => /fb\.js|firestore|identitytoolkit|securetoken/.test(u));
+  ok(!faux.length, 'appel à la base en démo : ' + faux.join(' '));
+  ok(await has(p, '#goB'), 'démo visiteur absente');
+  return p;
+});
+
+T('E86', 'Compte à rebours : en jours, juste le matin du départ, et à jour quand l\'appli reste ouverte (#124)', async () => {
+  const p = await page(); await faireDate(p, '2027-08-20T10:00:00');
+  await open(p, { me: 'paul', db: { crew: CREW } });
+  ok(await txt(p, '#spCount') === 'J − 1', 'la veille : ' + await txt(p, '#spCount'));
+  await p.evaluate(() => window.__avance(21 * 36e5)); await revenir(p);
+  ok(/jour J/.test(await txt(p, '#spCount')), 'le matin du départ : ' + await txt(p, '#spCount'));
+  return p;
+});
+
+T('E87', 'Petit écran : « Urgences » visible sans défiler, même avec une annonce et la demande de prénom (#101)', async () => {
+  let p;
+  for (const [w, h, me] of [[320, 568, null], [640, 360, 'paul'], [320, 568, 'paul']]) {
+    if (p) await p.ctx.close();
+    p = await page({ width: w, height: h, isMobile: true, hasTouch: true });
+    await open(p, { me, db: { crew: CREW, news: { a: { t: 'Pensez à l\'assurance annulation', at: Date.now() } } } });
+    const r = await p.evaluate(() => { const b = document.getElementById('urgTop'), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { dessus: e === b, bas: r.bottom, h: innerHeight }; });
+    ok(r.dessus && r.bas <= r.h, w + '×' + h + ' : Urgences cachée ' + JSON.stringify(r));
+  }
+  await shot(p, 'E87');
+  await p.click('#urgTop'); await sleep(900);
+  ok(await cls(p, '#infoP', 'on') && await p.$eval('#itabs [data-t="urg"]', e => e.classList.contains('on')), 'les urgences ne s\'ouvrent pas');
+  return p;
+});
+
+T('E88', 'Accueil et « Spots vérifiés » : nuits et milles suivent le programme (#105)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
+  const nuits = () => p.$$eval('#sfig div', a => a.find(e => /nuits au mouillage/.test(e.textContent)).querySelector('b').textContent);
+  const milles = () => p.$eval('#checks', e => e.textContent.match(/≈ (\d+) MN sur la semaine/)[1]);
+  ok(await nuits() === '5', 'nuits au départ : ' + await nuits());
+  const avant = await milles();
+  await open(p, { me: 'paul', db: { crew: CREW, prog: { portLeone: { type: 'port' } }, days: { lun: { seq: ['kalamos'] } } } });
+  ok(await nuits() === '4', 'nuit passée au port non comptée : ' + await nuits());
+  ok(await milles() !== avant, 'milles inchangés : ' + avant);
+  ok(!/\{(total|min|max)\}/.test(await txt(p, '#checks')), 'repère non remplacé');
+  return p;
+});
+
+T('E89', 'Éditeur de journée : le texte dit que le trajet contourne la terre (#106)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await enter(p);
+  await p.click('#dayBar .dseg:nth-child(3)'); await sleep(900);
+  await p.$eval('#cards [data-eday="dim"]', e => e.click()); await sleep(700);
+  const t = await txt(p, '#shB .edh'); ok(/contourne la terre/.test(t) && !/ligne droite/.test(t), t);
+  return p;
+});
+
+T('E90', 'Recherche d\'idées : le champ reste visible et libre quand la liste défile (#112)', async () => {
+  const p = await page({ width: 390, height: 430, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } });
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a2="explore"]', e => e.click()); await sleep(900);
+  await p.$eval('#sheet', e => { e.scrollTop = 500; }); await sleep(500);
+  const r = await p.evaluate(() => { const i = document.getElementById('xpQ'), a = i.getBoundingClientRect(), libre = [.1, .5, .9].every(f => document.elementFromPoint(a.x + a.width * f, a.y + a.height / 2) === i);
+    const boutons = [...document.querySelectorAll('#sheet .px button')].map(b => b.getBoundingClientRect()); return { libre, haut: a.top, chevauche: boutons.some(b => b.bottom > a.top && b.top < a.bottom), defile: document.getElementById('sheet').scrollTop }; });
+  ok(r.defile > 100, 'la fiche ne défile pas : ' + r.defile);
+  ok(r.libre && r.haut >= 0 && !r.chevauche, 'champ recouvert : ' + JSON.stringify(r));
+  await shot(p, 'E90');
+  return p;
+});
+
+T('E91', 'Étiquettes des fiches et couleurs des « Spots vérifiés » intactes malgré le quiz (#141)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await enter(p);
+  await p.$eval('#cards .more[data-open], #cards .more', e => e.click()); await sleep(800);
+  await p.evaluate(() => { const d = document.querySelector('#cards .card.st .more'); if (d) d.click(); }); await sleep(800);
+  const marge = await p.$eval('#shB .badges .bdg', e => parseFloat(getComputedStyle(e).paddingLeft));
+  ok(marge >= 8, 'texte de l\'étiquette collé au bord : ' + marge);
+  const couleurs = await p.$$eval('#checks .chk', a => a.map(e => getComputedStyle(e).borderLeftColor));
+  ok(couleurs.includes('rgb(47, 168, 110)') && couleurs.includes('rgb(242, 160, 61)'), 'couleurs : ' + [...new Set(couleurs)]);
+  return p;
+});
+
+T('E92', 'Hors ligne : revenir au programme d\'origine, puis relancer, ne fait pas réapparaître l\'ancienne journée (#171)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, days: { dim: { t: 'Journée changée' } } } }); await enter(p);
+  const editeur = async () => { await p.click('#dayBar .dseg:nth-child(3)'); await sleep(900); await p.$eval('#cards [data-eday="dim"]', e => e.click()); await sleep(700); };
+  await editeur(); await p.setOfflineMode(true);
+  await p.$eval('#dayF [data-a="dreset"]', e => e.click()); await sleep(900);
+  await p.setOfflineMode(false);
+  await p.evaluate(() => localStorage.setItem('ion27:cache', '1')); /* à la relance, rien n'est reçu du serveur */
+  await p.reload({ waitUntil: 'load' }); await sleep(1800); await enter(p);
+  await p.click('#dayBar .dseg:nth-child(3)'); await sleep(900);
+  const carte = await p.$eval('#cards [data-eday="dim"]', e => e.closest('.card').textContent);
+  ok(!/Journée changée/.test(carte), 'ancienne journée réaffichée à la relance');
+  return p;
+});
+
+T('E93', 'Police : un service qui ne répond pas ne retarde pas l\'ouverture (#173)', async () => {
+  const p = await page(); const suspendues = [];
+  p.removeAllListeners('request');
+  p.on('request', r => { const u = r.url(); if (u.startsWith(BASE)) return r.continue(); if (/fonts\.googleapis/.test(u)) return suspendues.push(r); r.abort(); });
+  const t0 = Date.now(); await p.goto(BASE + '/index.html?local#k=demo', { waitUntil: 'domcontentloaded', timeout: 8000 });
+  await p.waitForSelector('#sfig div', { timeout: 5000 });
+  ok(suspendues.length > 0, 'la police n\'est pas demandée');
+  ok(Date.now() - t0 < 5000, 'ouverture en ' + (Date.now() - t0) + ' ms');
+  for (const r of suspendues) r.abort().catch(() => {});
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });

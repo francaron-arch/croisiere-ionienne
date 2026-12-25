@@ -14,7 +14,8 @@
 <script src="config.js"></script>
 <title>Croisière Ionienne en catamaran — août 2027</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800;900&display=swap" rel="stylesheet">
+<!-- media=print puis all : la police ne bloque jamais l'ouverture, même sur un réseau muet (#173) -->
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /*@inclure app.css*/
 /*EXTCSS*/
@@ -77,6 +78,7 @@
 </aside>
 <div class="dlg" id="instM" role="dialog" aria-modal="true" aria-label="Installer l'appli"><div id="instD"></div></div>
 <div class="dlg" id="whoM" role="dialog" aria-modal="true" aria-label="Qui es-tu ?"><div id="whoD"></div></div>
+<button id="urgTop">🆘 Urgences</button>
 
 <aside class="panel" id="infoP" role="dialog" aria-modal="true" aria-label="Infos pratiques">
   <div class="px"><button class="hm" data-home aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg> Accueil</button><button id="inX" aria-label="Fermer les infos">✕</button></div>

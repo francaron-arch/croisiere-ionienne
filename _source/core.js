@@ -407,3 +407,24 @@ function errUtile(m){return!!m&&!/failed to fetch|load failed|networkerror|netwo
 function errGate(etat,m,jour){
   const sig=masqueCles(m).split("\n")[0].replace(/\d+/g,"N").slice(0,120),s=etat&&etat.j===jour&&Array.isArray(etat.s)?etat.s:[];
   return s.includes(sig)||s.length>=5?null:{j:jour,s:[...s,sig]}}
+
+/* ---------- accueil (#124, #105) ---------- */
+/* Jours calendaires avant le départ (dates locales du téléphone), pas des tranches de 24 h :
+   sinon le matin du départ, avant l'heure prévue, on lisait encore « J − 1 ». */
+function joursAvant(depart,maintenant){const j=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};return Math.round((j(depart)-j(maintenant))/864e5)}
+function compteARebours(depart,maintenant){const n=joursAvant(depart,maintenant);return n>0?"J − "+n:n===0?"C'est le jour J !":"Bon vent !"}
+/* Chiffres de la semaine à partir des journées affichées : nuits au mouillage (le type de la
+   dernière nuit de chaque jour), et milles : total, plus petite et plus grande journée.
+   jours : [{nuit:"nuit"|"port"|"base"|…, mn}] ; les journées sans navigation ne comptent pas dans min. */
+function chiffresSemaine(jours){const mn=jours.map(j=>j.mn).filter(x=>x>=1);
+  return{nuits:jours.filter(j=>j.nuit==="nuit").length,total:Math.round(jours.reduce((s,j)=>s+j.mn,0)),min:mn.length?Math.round(Math.min(...mn)):0,max:mn.length?Math.round(Math.max(...mn)):0}}
+
+/* ---------- état de la synchro, en clair (#172) ----------
+   On ne promet « partiront » que si la base tient vraiment des ajouts en file (enAttente) ;
+   avant la première connexion, rien ne peut être gardé. Rend [couleur, texte]. */
+function etatSync(e){
+  if(e.demo)return["#3b8bd4","Mode démo : données gardées sur cet appareil seulement"];
+  if(e.erreur)return["#d64550",!e.connecte?"Pas encore connecté au serveur : nouvel essai en cours.":e.enAttente?"Pas de connexion au serveur pour l'instant. Tes ajouts en attente partiront au retour du réseau.":"Pas de connexion au serveur pour l'instant."];
+  if(e.enAttente)return["#f2a03d","Hors ligne : tes modifications partiront au retour du réseau"];
+  if(e.copie||e.horsLigne)return["#9aa9b3","Hors ligne : affichage des dernières données reçues"];
+  return["#2fa86e","À jour, synchronisé avec l'équipage"]}
