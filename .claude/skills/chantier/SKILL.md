@@ -14,7 +14,7 @@ Avant l'étape 1 : lire dans `CLAUDE.md` le tableau « Avant de toucher à un su
 3. **Code** sur une branche, chaque commit citant son ticket, « (#12) », avec tests, `SPECS.md`, `TESTS.md`, `CHANGELOG.md`, version.
 4. **Relectures** : lancer `testeur` (critères + commit) et `securite` (diff dans un fichier hors dépôt), séparément. Corriger, 2 allers-retours au plus, puis demander à François. Défaut non corrigé : un ticket. **Gros ticket** : échange 2 (plus bas) à la place.
 5. **Recette** : `python3 _source/scripts/recette.py --testeur "OK : …" --securite "OK : …"` ; gros ticket : ajouter `--architecte "OK : …"` (seul chemin ; ne jamais écrire « OK » à la place d'un agent).
-6. **Suivi** : vérifier que `recette.py` a passé le ticket en « 4 · En recette » ; compléter `**Commit :**` et `**Version :**`, « Attendu de toi » (5 vérifications au plus), kanban republié, message court à François avec le lien.
+6. **Suivi** : vérifier que `recette.py` a passé le ticket en « 4 · En recette » ; compléter `**Version :**`, « Attendu de toi » (5 vérifications au plus), kanban republié, message court à François avec le lien.
 7. **Arrêt.** La production n'est jamais dans la chaîne : « OK prod » de François, puis « Mise en production ».
 
 À chaque étape : ligne `**Avancement :**` et kanban republié.

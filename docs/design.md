@@ -69,6 +69,23 @@ L'appli suit le mode **clair ou sombre** du téléphone : texte `#0c2333` sur bl
 - Les messages d'erreur disent ce qui se passe et quoi faire, sans détail technique.
 - Ce qui n'est pas confirmé est écrit « à vérifier ».
 
+### Lexique
+
+| Mot | Sens dans l'appli |
+|---|---|
+| Équipier, mousse | personne qui a reçu le lien d'invitation ; « mousse » pour qui découvre |
+| Skipper | équipier avec des droits en plus : lui seul change le programme |
+| Visiteur | proche resté à terre : lien à part, lecture seule |
+| Escale | tout arrêt du programme : nuit au mouillage, port, bain et pause, base |
+| Mouillage | on jette l'ancre : pas de quai, on va à terre en annexe |
+| Port | on s'amarre, 2 à 3 heures, pour l'eau et les courses |
+| Balade, visite | activité à terre, rattachée à une escale |
+| Fiche | l'écran d'une escale ou d'une balade |
+| Idée | lieu proposé par l'équipage ; le skipper la « retient » (elle entre au programme) ou l'« écarte » |
+| Vote | question posée à l'équipage, à ne pas confondre avec le 👍 d'une idée |
+| Carnet | récit et photos du voyage : l'équipier propose, le skipper publie |
+| Annonce | message du skipper, montré sur l'accueil |
+
 ## Accessibilité
 
 Constaté dans le code : contour visible à la navigation au clavier, libellés pour les lecteurs d'écran sur les boutons à icône, animations coupées si le téléphone demande de les réduire (les photos de l'accueil font alors un simple fondu), mises en page adaptées aux petits écrans.

@@ -4,7 +4,7 @@
 Gros ticket (nouvelle version X.Y ou règles Firebase changées) : l'avis d'architecte est exigé aussi.
 Ordre : avis des relectures, doc, contrôles bloquants, tests unitaires, envoi sur la
 branche « recette » et attente des tests GitHub (bout en bout, lint), puis publication.
-À lancer en arrière-plan : elle attend les tests, jusqu'à 25 minutes.
+À lancer en arrière-plan : elle attend les tests, jusqu'à 45 minutes.
 La production n'est pas concernée : elle reste sur « OK prod » de François."""
 import argparse, json, os, re, subprocess, sys, tempfile, time
 sys.dont_write_bytecode = True  # un __pycache__ rendrait le dépôt « non enregistré »
@@ -14,7 +14,7 @@ R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 APPLI = 'francaron-arch/croisiere-ionienne'
 os.environ['RECETTE_PAR_SCRIPT'] = '1'  # laisse passer nos envois au garde-fou (.githooks/pre-push)
 JOB = 'doc-et-tests'
-ATTENTE = 25  # minutes. Les tests en prennent 16 : à 9, il fallait relancer à chaque recette
+ATTENTE = 45  # minutes. Les tests en prennent 24 à 28 (25/12) et s'allongent : abandonner avant oblige à tout relancer (#134, #231)
 
 
 def avis_ok(texte):
@@ -108,7 +108,7 @@ def main():
     run(sys.executable, '_source/scripts/controles.py', '--base', base)
     run('node', '--test', '_source/tests/unit.js')
     run('git', 'push', 'origin', sha + ':recette')
-    print(f'Attente des tests GitHub (environ 16 min, {ATTENTE} au plus)…', flush=True)
+    print(f'Attente des tests GitHub (24 à 28 min en général, {ATTENTE} au plus)…', flush=True)
     for _ in range(ATTENTE * 4):
         time.sleep(15)
         r = subprocess.run(['gh', 'api', f'repos/{APPLI}/commits/{sha}/check-runs?per_page=100'], capture_output=True, text=True)
