@@ -5,7 +5,7 @@ import json, os, re, subprocess, sys, unittest, tempfile
 
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(R, '_source/scripts'))
-import flux, recette, retours  # noqa: E402
+import flux, publication, recette, retours  # noqa: E402
 sys.path.insert(0, os.path.join(R, '.claude/hooks'))
 from push_cible import cible  # noqa: E402
 
@@ -484,6 +484,61 @@ class Accord(unittest.TestCase):
                 self.assertEqual(r.returncode == 0, passe, (version, accord, r.stdout))
         self.assertLess(y.index('Accord de François pour cette version'), y.index('  publication:'))
         self.assertIn('needs: controle', y)
+
+
+class SiteEnLigne(unittest.TestCase):
+    """Vérification après mise en production (#286) : un site local, dont on change un fichier."""
+    def setUp(self):
+        import functools, http.server, shutil, tempfile, threading
+        self.d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.d)
+        self.commit, self.site = os.path.join(self.d, 'commit'), os.path.join(self.d, 'site')
+        for f in ('index.html', 'fb.js', 'sw.js', 'config.js', 'manifest.webmanifest', 'icons/i.png', 'photos/une escale.jpg', 'vendor/decodeur.js'):
+            os.makedirs(os.path.dirname(os.path.join(self.commit, f)), exist_ok=True)
+            with open(os.path.join(self.commit, f), 'w') as h: h.write('contenu de ' + f)
+        publication.copier(self.commit, self.site)
+
+        class Muet(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *a): pass
+        serveur = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Muet, directory=self.site))
+        threading.Thread(target=serveur.serve_forever, daemon=True).start()
+        self.addCleanup(serveur.server_close); self.addCleanup(serveur.shutdown)
+        self.url = f'http://127.0.0.1:{serveur.server_address[1]}'
+
+    def joue(self):
+        """La vraie commande de deploy.yml, essais en moins."""
+        env = {k: v for k, v in os.environ.items() if not k.lower().endswith('_proxy')}
+        r = subprocess.run([sys.executable, os.path.join(R, '_source/scripts/publication.py'), 'comparer', self.url, '--depot', self.commit,
+                            '--essais', '2'], env=env, capture_output=True, text=True)
+        return r.returncode, r.stdout
+
+    def test_site_conforme(self):
+        self.assertEqual(self.joue(), (0, '8 fichiers sur 8 identiques au site\n'))
+
+    def test_chaque_fichier_en_retard_est_nomme(self):
+        for f in ('photos/une escale.jpg', 'icons/i.png', 'vendor/decodeur.js', 'manifest.webmanifest', 'config.js'):
+            with open(os.path.join(self.site, f)) as h: avant = h.read()
+            with open(os.path.join(self.site, f), 'w') as h: h.write('ancienne version')
+            code, sortie = self.joue()
+            self.assertEqual(code, 1, f); self.assertIn('différent du site : ' + f, sortie)
+            os.remove(os.path.join(self.site, f))  # absent du site : nommé aussi
+            self.assertEqual(self.joue()[0], 1, f)
+            with open(os.path.join(self.site, f), 'w') as h: h.write(avant)
+
+    def test_commit_sans_decodeur(self):
+        import shutil
+        shutil.rmtree(os.path.join(self.commit, 'vendor'))
+        self.assertEqual(self.joue(), (0, '7 fichiers sur 7 identiques au site\n'))
+        os.remove(os.path.join(self.commit, 'config.js'))
+        self.assertRaises(SystemExit, publication.fichiers, self.commit)
+
+    def test_deploy_publie_et_verifie_avec_la_meme_liste(self):
+        with open(os.path.join(R, '.github/workflows/deploy.yml'), encoding='utf-8') as h: y = h.read()
+        self.assertIn('publication.py copier _site', y)
+        verif = y.split('\n  verification:\n')[1]
+        self.assertIn('publication.py comparer "$SITE" --essais 30', verif)
+        self.assertLess(verif.index('publication.py comparer'), verif.index('git push -q origin "$tag"'))
+        self.assertNotIn('cp -r ', y)
 
 
 class Fiches(unittest.TestCase):
