@@ -1,10 +1,12 @@
-# Retours de l'appli (« Un souci ? » et erreurs) : copie quotidienne dans retours/retours.json.
+# Retours de l'appli (« Un souci ? » et erreurs) : relevés toutes les deux heures (François, 25/12), sans Claude.
+# Copie dans retours/retours.json, puis un ticket par nouveau retour : c'est lui qui réveille Claude, s'il y en a un.
 # À installer dans le dépôt PRIVÉ croisiere-ionienne-sauvegardes (.github/workflows/).
-# Secret : FIREBASE_SA (lecture seule suffit). Journal : un nombre seulement.
+# Secrets : FIREBASE_SA (lecture seule suffit) ; SUIVI_TOKEN, qui n'ouvre que les tickets du suivi. Journal : des nombres seulement.
+# Tenir sous une minute : chaque minute entamée compte dans les 2 000 offertes par mois (360 passages).
 name: Retours
 on:
   schedule:
-    - cron: '30 4 * * *'
+    - cron: '23 */2 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,6 +14,8 @@ concurrency: retours
 jobs:
   retours:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { neuf: "${{ steps.neuf.outputs.neuf }}" }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }   # npm ne doit pas pouvoir lire le jeton qui écrit dans ce dépôt (#148)
@@ -19,16 +23,37 @@ jobs:
         with: { repository: francaron-arch/croisiere-ionienne, path: app, persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: cd app && npm install --no-save --no-audit --no-fund firebase-admin@13 >/dev/null
+      # à côté du script, pas à la racine : là, npm installerait aussi tous les outils de l'appli (40 s de plus)
+      - run: npm install --prefix app/_source/backup --no-save --no-audit --no-fund firebase-admin@13 >/dev/null
       - name: Copie des retours
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
         run: mkdir -p retours && node app/_source/backup/retours.mjs retours/retours.json
       - name: Enregistrement s'il y a du nouveau
+        id: neuf
         env:
           GH_TOKEN: ${{ github.token }}   # donné à cette seule étape
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add retours/retours.json
+          # une fois par jour, et à la main, on repasse aussi sans nouveauté : rattrape un ticket manqué
+          if ! git diff --cached --quiet || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [[ "$(date -u +%H)" = 0[45] ]]; then echo neuf=oui >> "$GITHUB_OUTPUT"; fi
           git diff --cached --quiet || { git -c core.hooksPath=/dev/null commit -qm "Retours" && git -c core.hooksPath=/dev/null -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q; }
+  tickets:
+    # à part, sans npm : un paquet piégé ne peut pas lire la clé du suivi. Et seulement au besoin : chaque travail coûte une minute
+    needs: retours
+    if: needs.retours.outputs.neuf == 'oui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, persist-credentials: false }   # la copie que le travail d'avant vient d'enregistrer
+      - uses: actions/checkout@v4
+        with: { repository: francaron-arch/croisiere-ionienne, path: app, persist-credentials: false }
+      - name: Un ticket par nouveau retour
+        env:
+          GH_TOKEN: ${{ secrets.SUIVI_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::warning::Clé SUIVI_TOKEN absente : pas de ticket."; exit 0; fi
+          python3 app/_source/scripts/retours.py --fichier retours/retours.json
