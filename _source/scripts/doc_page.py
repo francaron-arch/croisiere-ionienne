@@ -28,6 +28,15 @@ CHAPITRES = [
 ]
 # Les fiches des agents font un chapitre de plus, construit à partir du dossier.
 AGENTS = '.claude/agents'
+# Une ligne par chapitre, affichée sur sa carte du sommaire.
+RESUMES = {
+    'accueil': 'quoi lire, et qui tient quoi', 'produit': 'pour qui, pourquoi, dedans ou dehors',
+    'design': 'écrans, couleurs, mots', 'fonctions': 'la règle exacte de chaque fonction',
+    'fonctionnelle': 'qui fait quoi, avec quels droits', 'solution': 'les briques et leurs échanges',
+    'technique': 'langages, hébergement, tests', 'planches': 'les huit schémas',
+    'kanban': 'colonnes, boutons, qui fait quoi', 'chaine': 'agents, étapes, verrous',
+    'agents': 'la consigne de chaque agent',
+}
 PAR_FICHIER = {f: i for _, i, _, f in CHAPITRES}
 
 
@@ -138,53 +147,95 @@ def markdown(source, base=''):
 
 
 # ---------- Assemblage ----------
+# Allure : reprend les couleurs et la police de l'appli (marine, turquoise, Figtree).
 STYLE = """
-:root{--fond:#f6f3ec;--carte:#fff;--texte:#1d2a33;--doux:#5b6b76;--trait:#ddd5c6;--accent:#0f6e86}
-@media (prefers-color-scheme:dark){:root{--fond:#10181e;--carte:#18232b;--texte:#e6edf1;--doux:#9db0bc;--trait:#2c3b45;--accent:#6cc4da}}
+:root{--fond:#f4f7f9;--carte:#fff;--texte:#0c2333;--doux:#5d7486;--trait:#e3eaef;--accent:#0b7d91;--ombre:0 1px 2px #0c23330f,0 6px 20px #0c233312}
+@media (prefers-color-scheme:dark){:root{--fond:#08131b;--carte:#10212d;--texte:#e7eff5;--doux:#93aabb;--trait:#1e3443;--accent:#4fd0e3;--ombre:none}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.55 system-ui,sans-serif}
-a{color:var(--accent)}
-header{position:sticky;top:0;z-index:2;background:var(--carte);border-bottom:1px solid var(--trait);padding:10px 14px}
-header b{display:block}
-header small{color:var(--doux)}
-select{width:100%;margin-top:8px;padding:10px;font:inherit;border-radius:8px;border:1px solid var(--trait);background:var(--fond);color:var(--texte)}
+body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.65 Figtree,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none;font-weight:500}
+header{background:linear-gradient(135deg,#0a3b58,#0f7f95 70%,#14a8bd);color:#fff;padding:30px 20px 34px;border-radius:0 0 26px 26px}
+header b{display:block;font-size:1.75rem;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+header small{display:block;opacity:.75;margin-top:6px;font-size:.85rem}
+/* En lecture, le bandeau se réduit à une barre qui reste en haut, avec le retour au sommaire. */
+body:not(.sommaire) header{position:sticky;top:0;z-index:2;padding:10px 14px;border-radius:0;display:flex;align-items:center;justify-content:space-between;gap:10px}
+body:not(.sommaire) header b{font-size:1rem}
+body:not(.sommaire) header small{display:none}
+.retour{flex:none;padding:7px 14px;border-radius:99px;background:#ffffff26;color:#fff;font-size:.9rem;font-weight:600}
+body.sommaire .retour{display:none}
 nav{display:none}
-main{padding:14px;max-width:860px;margin:0 auto}
+main{padding:8px 18px 30px;max-width:780px;margin:0 auto}
 article{display:none;overflow-wrap:break-word}
-article.vu{display:block}
-h1{font-size:1.45rem;line-height:1.25}
-h2{font-size:1.2rem;margin-top:1.8em;border-bottom:1px solid var(--trait);padding-bottom:4px}
-h3{font-size:1.05rem}
-code{font-size:.86em;background:var(--carte);border:1px solid var(--trait);border-radius:4px;padding:0 4px}
-pre{overflow-x:auto;background:var(--carte);border:1px solid var(--trait);border-radius:8px;padding:10px;font-size:.85rem}
-.large{overflow-x:auto}
-table{border-collapse:collapse;font-size:.9rem;background:var(--carte);min-width:100%}
-th,td{border:1px solid var(--trait);padding:6px 8px;text-align:left;vertical-align:top;min-width:6.5em}
-figure{margin:12px 0;overflow:auto;background:#fff;border:1px solid var(--trait);border-radius:8px}
+article.vu{display:block;animation:entre .22s ease-out}
+@keyframes entre{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){article.vu{animation:none}}
+.cartes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cartes a{display:flex;flex-direction:column;padding:14px;min-height:126px;background:var(--carte);border-radius:18px;box-shadow:var(--ombre);color:var(--texte);transition:transform .12s}
+.cartes a:active{transform:scale(.97)}
+.cartes i{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;margin-bottom:auto;color:var(--teinte);background:color-mix(in srgb,var(--teinte) 14%,transparent)}
+.cartes svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cartes b{display:block;margin-top:12px;font-size:1rem;line-height:1.25}
+.cartes span{display:block;font-size:.8rem;font-weight:400;line-height:1.35;color:var(--doux);margin-top:3px}
+.cartes a.seule{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:14px}
+.cartes a.seule i{margin:0;flex:none}
+.cartes a.seule b{margin:0}
+#c-sommaire h2{font-size:.95rem;font-weight:700;color:var(--texte);margin:24px 2px 10px;letter-spacing:0}
+h1{font-size:1.75rem;font-weight:800;line-height:1.2;letter-spacing:-.02em;margin:.9em 0 .6em}
+h2{font-size:1.22rem;font-weight:700;letter-spacing:-.01em;margin:2em 0 .6em;line-height:1.3}
+h3{font-size:1.04rem;margin:1.6em 0 .4em}
+li{margin:.3em 0}
+li::marker{color:var(--accent)}
+code{font-size:.84em;background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:5px;padding:1px 5px}
+pre{overflow-x:auto;background:var(--carte);box-shadow:var(--ombre);border-radius:14px;padding:14px;font-size:.84rem}
+.large{overflow-x:auto;background:var(--carte);border-radius:16px;box-shadow:var(--ombre);margin:14px 0}
+table{border-collapse:collapse;font-size:.88rem;line-height:1.45;width:100%}
+th,td{padding:10px 12px;text-align:left;vertical-align:top;min-width:6.5em;border-top:1px solid var(--trait)}
+th{border-top:0;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--doux)}
+figure{margin:16px 0;overflow:auto;background:#fff;border-radius:16px;box-shadow:var(--ombre)}
 figure img{display:block;width:100%;cursor:zoom-in}
 figure.grand img{width:1700px;max-width:none;cursor:zoom-out}
-figcaption{color:#5b6b76;font-size:.8rem;padding:4px 8px}
+figcaption{color:#5d7486;font-size:.78rem;padding:6px 12px}
+.suite{display:flex;justify-content:space-between;gap:12px;margin:2.6em 0 0}
+.suite a{flex:0 1 48%;padding:12px 16px;background:var(--carte);border-radius:14px;box-shadow:var(--ombre);font-size:.9rem;line-height:1.3}
+.suite a:last-child{margin-left:auto;text-align:right}
 @media (min-width:860px){
-  .page{display:grid;grid-template-columns:230px 1fr;align-items:start}
-  select{display:none}
-  nav{display:block;position:sticky;top:60px;padding:14px;max-height:calc(100vh - 60px);overflow:auto}
-  nav h2{font-size:.75rem;text-transform:uppercase;color:var(--doux);border:0;margin:14px 0 4px}
-  nav a{display:block;padding:5px 8px;border-radius:6px;text-decoration:none;color:var(--texte)}
-  nav a.vu{background:var(--carte);color:var(--accent);font-weight:600}
+  header,body:not(.sommaire) header{position:static;display:block;border-radius:0;padding:26px 32px}
+  .retour{display:none}
+  .page{display:grid;grid-template-columns:240px 1fr;align-items:start}
+  nav{display:block;position:sticky;top:0;padding:20px 14px;max-height:100vh;overflow:auto}
+  nav h2{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--doux);margin:18px 0 4px 10px}
+  nav a{display:block;padding:6px 10px;border-radius:10px;color:var(--texte)}
+  nav a.vu{background:var(--carte);color:var(--accent);font-weight:700;box-shadow:var(--ombre)}
+  .cartes{grid-template-columns:1fr 1fr 1fr}
 }
 """
 
+# Dessins des cartes du sommaire (traits simples, sans image extérieure).
+ICONES = {
+    'accueil': '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.500-2 5-5 2 2-5z"/>',
+    'produit': '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.500 4-6 8-6s7 1.500 8 6"/>',
+    'design': '<path d="M4 20l4-1L20 7l-3-3L5 16z"/><path d="m14 7 3 3"/>',
+    'fonctions': '<path d="M9 6h11M9 12h11M9 18h11M4 6h.010M4 12h.010M4 18h.010"/>',
+    'fonctionnelle': '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c.500-4 3-5.500 6-5.500s5.500 1.500 6 5.500M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .800 3 2.500 3.300 5.500"/>',
+    'solution': '<rect x="3" y="3" width="7" height="7" rx="1.500"/><rect x="14" y="14" width="7" height="7" rx="1.500"/><path d="M10 6.500h7.500V14M14 17.500H6.500V10"/>',
+    'technique': '<path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14"/>',
+    'planches': '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>',
+    'kanban': '<rect x="3" y="4" width="5" height="16" rx="1.500"/><rect x="9.500" y="4" width="5" height="10" rx="1.500"/><rect x="16" y="4" width="5" height="13" rx="1.500"/>',
+    'chaine': '<path d="M10 14a4 4 0 0 0 6 .500l3-3a4 4 0 0 0-5.700-5.700l-1.500 1.500M14 10a4 4 0 0 0-6-.500l-3 3a4 4 0 0 0 5.700 5.700l1.500-1.500"/>',
+    'agents': '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M9 13h.010M15 13h.010M9.500 16h5"/>',
+}
+TEINTES = {'Le projet': '#0b8fa6', 'Architecture': '#5b5bd6', 'Méthode': '#e0662f'}
+
 # Un seul chapitre affiché ; l'adresse (#design…) le choisit, pour pouvoir le retrouver ou le partager.
 SCRIPT = """
-const sel=document.querySelector('select');
 function montre(){
   let id=location.hash.slice(1);
-  if(!document.getElementById('c-'+id)) id='accueil';
+  if(!document.getElementById('c-'+id)) id='sommaire';
+  document.body.classList.toggle('sommaire',id==='sommaire');
   document.querySelectorAll('article').forEach(a=>a.classList.toggle('vu',a.id==='c-'+id));
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('vu',a.hash==='#'+id));
-  sel.value=id; scrollTo(0,0);
+  scrollTo(0,0);
 }
-sel.addEventListener('change',()=>{location.hash=sel.value;});
 addEventListener('hashchange',montre);
 document.addEventListener('click',e=>{const f=e.target.closest('figure');if(f)f.classList.toggle('grand');});
 montre();
@@ -199,14 +250,29 @@ def fabrique(dossier):
         for f in sorted(os.listdir(os.path.join(R, AGENTS))) if f.endswith('.md'))
     chapitres.append(('Méthode', 'agents', 'Les fiches des agents', '<h1>Les fiches des agents</h1>' + fiches))
 
-    nav, options, groupe = [], [], None
+    # Le sommaire (tout visible, en cartes) sur téléphone ; la même liste en colonne sur grand écran.
+    nav, cartes, groupe = ['<a href="#sommaire">Sommaire</a>'], [], None
+    seuls = lambda g: sum(c[0] == g for c in chapitres)
+    dernier = lambda g: [c[1] for c in chapitres if c[0] == g][-1]
     for g, i, t, _ in chapitres:
         if g != groupe:
             if groupe:
-                options.append('</optgroup>')
-            nav.append(f'<h2>{g}</h2>'); options.append(f'<optgroup label="{g}">'); groupe = g
-        nav.append(f'<a href="#{i}">{t}</a>'); options.append(f'<option value="{i}">{t}</option>')
-    options.append('</optgroup>')
+                cartes.append('</div>')
+            nav.append(f'<h2>{g}</h2>'); cartes.append(f'<h2>{g}</h2><div class="cartes" style="--teinte:{TEINTES[g]}">'); groupe = g
+        nav.append(f'<a href="#{i}">{t}</a>')
+        seule = ' class="seule"' if seuls(g) % 2 and i == dernier(g) else ''  # pas de trou dans la grille
+        cartes.append(f'<a href="#{i}"{seule}><i><svg viewBox="0 0 24 24" aria-hidden="true">{ICONES[i]}</svg></i>'
+                      f'<div><b>{t}</b><span>{RESUMES[i]}</span></div></a>')
+    cartes.append('</div>')
+
+    def suite(n):
+        """Chapitre d'avant et d'après, au pied de chaque page."""
+        avant = f'<a href="#{chapitres[n - 1][1]}">← {chapitres[n - 1][2]}</a>' if n else ''
+        apres = f'<a href="#{chapitres[n + 1][1]}">{chapitres[n + 1][2]} →</a>' if n + 1 < len(chapitres) else ''
+        return f'<div class="suite">{avant}{apres}</div>'
+
+    articles = f'<article id="c-sommaire">{"".join(cartes)}</article>' + ''.join(
+        f'<article id="c-{i}">{corps}{suite(n)}</article>' for n, (_, i, _, corps) in enumerate(chapitres))
 
     jour = datetime.datetime.now(ZoneInfo('Europe/Paris')).strftime('%d/%m/%Y')
     version = lire('_source/VERSION').strip()
@@ -214,12 +280,13 @@ def fabrique(dossier):
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Documentation croisière</title>
-<meta name="claude:search" content="Toute la documentation du projet d'appli de croisière, rangée par chapitres : produit, design, architectures, kanban et chaîne d'agents. On choisit un chapitre dans le menu ; les schémas s'agrandissent au toucher.">
+<meta name="claude:search" content="Toute la documentation du projet d'appli de croisière, rangée par chapitres : produit, design, architectures, kanban et chaîne d'agents. Un sommaire montre tous les chapitres d'un coup ; les schémas s'agrandissent au toucher.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
 <style>{STYLE}</style></head><body>
 <header><b>Documentation croisière</b><small>Faite le {jour} à partir du dépôt (version {version})</small>
-<select aria-label="Chapitre">{''.join(options)}</select></header>
+<br><a class="retour" href="#sommaire">← Sommaire</a></header>
 <div class="page"><nav>{''.join(nav)}</nav><main>
-{''.join(f'<article id="c-{i}">{corps}</article>' for _, i, _, corps in chapitres)}
+{articles}
 </main></div>
 <script>{SCRIPT}</script></body></html>
 """
