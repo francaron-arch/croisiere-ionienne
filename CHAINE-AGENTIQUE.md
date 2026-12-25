@@ -104,7 +104,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | Quand | Quoi | Par |
 |---|---|---|
 | Chaque ticket | paliers 25, 50, 75, 100 % sur le kanban | fil |
-| Chaque étape d'un ticket qui change | la page du kanban est refaite, puis le ticket suivant choisi, une fois le flux allumé | GitHub (dépôt du suivi), qui appelle Claude |
+| Chaque étape d'un ticket qui change | la page du kanban est refaite, puis le ticket suivant choisi | GitHub (dépôt du suivi) : un commentaire réveille le fil du kanban, une tâche appelée par clé ouvre le fil du ticket |
 | Chaque fusion dans `main` | attendre les tests de `main` avant de clore | fil |
 | Chaque mise en ligne | suivi, bilan, `nouveautes.py` | fil |
 | Fin de sprint, ou incident | rétrospective | fil |
