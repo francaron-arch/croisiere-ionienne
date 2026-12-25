@@ -71,14 +71,14 @@ PLANCHES.push(() => {
 
 /* ---------------------------------------------------------------- 3. solution */
 PLANCHES.push(() => {
-  const s = new Sheet('3-solution', 1600, '3. Architecture solution', 'Composants, dix flux numérotés (détail dans le tableau) et limites de confiance. Pas de serveur d\'application à nous.');
+  const s = new Sheet('3-solution', 1600, '3. Architecture solution', 'Composants, onze flux numérotés (détail dans le tableau) et limites de confiance. Pas de serveur d\'application à nous.');
   s.zone(40, 112, 380, 640, 'GITHUB', C.navy);
   s.zone(500, 112, 520, 640, 'TÉLÉPHONES ET ORDINATEURS', C.ok);
   s.zone(1100, 112, 460, 400, 'GOOGLE FIREBASE (accès filtré par règles)', C.rec);
   s.zone(1100, 532, 460, 220, 'SERVICES WEB PUBLICS', C.idea);
   s.box(70, 160, 320, 'Dépôt de l\'appli (public)', ['Code source, tests, documentation.', 'GitHub Actions : contrôles, puis mise en production à la demande.'], { h: 140 });
   s.box(70, 372, 320, 'GitHub Pages', ['Production : fichiers statiques.', 'Recette : second dépôt public, adresse à part.'], { h: 130 });
-  s.box(70, 560, 320, 'Dépôt privé de sauvegarde', ['Sauvegarde du lundi, retours copiés toutes les deux heures, totaux d\'usage le jeudi, restauration répétée le 2 du mois.', 'Copies en « releases » privées, purge après un mois (4 gardées au moins).'], { h: 180 });
+  s.box(70, 560, 320, 'Dépôt privé de sauvegarde', ['Sauvegarde le lundi, retours toutes les 2 h, usage le jeudi, restauration répétée le 2.', 'Copies privées, purgées après un mois (4 gardées au moins).'], { h: 180 });
   s.box(540, 160, 440, 'Appli de l\'équipage et du skipper (PWA)', ['• écrans, carte, calculs (JavaScript)', '• service worker : appli et photos hors ligne', '• cache local Firestore : données hors ligne', '• mémoire locale : clé du voyage, prénom, vus'], { h: 200 });
   s.box(540, 420, 440, 'Appli de recette', ['Même code, autre adresse, bandeau orange, données d\'essai séparées.'], { color: C.rec, h: 100 });
   s.box(540, 600, 440, 'Navigateur d\'un visiteur', ['Lecture de la vitrine seulement. Ne rejoint pas l\'équipage.'], { color: C.idea, h: 100 });

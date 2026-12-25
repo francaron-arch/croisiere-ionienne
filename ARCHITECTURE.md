@@ -22,7 +22,7 @@ Arrivée d'un équipier, idée qui devient une étape du programme, annonce du s
 
 ## 3. Architecture solution
 
-Les composants et dix flux numérotés, avec leur sens, leur protocole et leur fréquence.
+Les composants et onze flux numérotés, avec leur sens, leur protocole et leur fréquence.
 
 [![3. Architecture solution](docs/archi/3-solution.png)](docs/archi/3-solution.png)
 
