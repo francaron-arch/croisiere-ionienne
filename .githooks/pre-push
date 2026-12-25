@@ -32,7 +32,7 @@ def juge(url, lignes, env):
             return MAIN
         if cible.startswith('refs/tags/prod/'):
             return PROD
-        if cible == 'refs/heads/recette' and not permis:
+        if cible in ('refs/heads/recette', 'refs/heads/attente') and not permis:
             return RECETTE
         if cible == 'refs/heads/livraison' and not RIEN.match(local):  # l'effacer reste possible
             return LIVRAISON
