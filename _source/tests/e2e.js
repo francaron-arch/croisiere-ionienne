@@ -2687,6 +2687,8 @@ T('E151', 'Navigateur ancien sans light-dark() : panneaux opaques en clair, Urge
   await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   const d = await fond(p, '#infoP'); ok(opaque(d.bg) && clarte(d.bg) > 200, 'Sombre choisi : fond ' + d.bg);
   ok((await p.evaluate(() => getComputedStyle(document.documentElement).colorScheme)) === 'light', 'champs sombres sur fond clair');
+  const q = await page(); await q.evaluateOnNewDocument(() => { const f = CSS.supports.bind(CSS); CSS.supports = (...a) => /light-dark/.test(a.join()) ? false : f(...a); });
+  await open(q, { me: 'paul', db: { crew: CREW } }); await crew(q, 'crew'); ok(!(await has(q, '#crB [data-aff]')), 'choix Sombre proposé alors qu\'il ne ferait rien'); await q.ctx.close();
   return p;
 });
 
@@ -2733,7 +2735,10 @@ T('E153', 'Sans invitation : l\'accueil le dit et propose de coller le lien ; ni
   await p.$eval('#lienF input', e => { e.value = 'Viens ! https://exemple/#k=demo'; }); await p.$eval('#lienF button', e => e.click()); await sleep(1800);
   ok((await p.evaluate(() => localStorage.getItem('ion27:k'))) === 'demo' && !(await vis(p, '#lienH')), 'pas rejoint, ou ligne toujours là');
   await p.ctx.close();
-  const r = await page(); await open(r, { me: 'paul', db: { crew: CREW } }); ok(!(await vis(r, '#lienH')), 'ligne visible pour un équipier'); await r.ctx.close();
+  /* relié, avec le bonjour : titre et boutons restent calés en bas, sur la photo dégagée */
+  const r = await page(); await open(r, { me: 'paul', db: { crew: CREW } }); ok(!(await vis(r, '#lienH')), 'ligne visible pour un équipier');
+  const vide = await r.evaluate(() => innerHeight - document.querySelector('.spft').getBoundingClientRect().bottom); await shot(r, 'E153_relie');
+  ok(vide < 140, 'accueil remonté : ' + Math.round(vide) + ' px vides en bas'); await r.ctx.close();
   const v = await page(); await open(v, { hash: 'v=vistest', query: '', k: 'none' }); ok(!(await vis(v, '#lienH')), 'ligne visible pour un visiteur'); await v.ctx.close();
   const s = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(s, { hash: 'x' }); await shot(s, 'E153_petit');
   ok(await vis(s, '#urgTop'), 'Urgences pas en haut sur petit écran'); await noOverflow(s, 'petit écran');

@@ -85,7 +85,8 @@ function tPolls(){const L=DATA.polls.slice().sort((a,b)=>(a.closed-b.closed)||(b
     (can?'<div class="pa"><button class="btn s sm" data-a="close" data-id="'+p.id+'">'+(p.closed?"Rouvrir":"Clore le vote")+'</button><button class="btn d sm" data-a="delP" data-id="'+p.id+'">Supprimer</button></div>':'')+'</div>'}).join("")||'<div class="empty">Aucun vote en cours.</div>';
   h+='<h3>Proposer un vote</h3><form class="frm" data-f="poll"><label>Question<input name="q" maxlength="120" required placeholder="Ex. Dîner de vendredi"></label><label>Choix, un par ligne<textarea name="o" rows="3" required placeholder="Poisson grillé au port&#10;Barbecue à bord"></textarea></label><button class="btn">Lancer le vote</button></form>';return h}
 /* Affichage (#50) : Auto, Clair ou Sombre, gardé sur ce téléphone seulement ; un visiteur reste en Auto. */
-function affBlock(){if(VIS)return"";const c=document.documentElement.dataset.theme||"";
+/* navigateur ancien (#270) : sans light-dark() l'appli reste en clair, le choix ne ferait rien : on ne le montre pas */
+function affBlock(){if(VIS||!(window.CSS&&CSS.supports("color","light-dark(#000,#fff)")))return"";const c=document.documentElement.dataset.theme||"";
   return'<h3>Affichage</h3><div class="aff" role="group" aria-label="Affichage">'+[["","Auto"],["light","Clair"],["dark","Sombre"]].map(([v,l])=>'<button type="button" class="btn s" data-aff="'+v+'" aria-pressed="'+(c===v)+'">'+l+'</button>').join("")+'</div><p class="hint2">Auto suit le réglage du téléphone. Ton choix reste sur ce téléphone.</p>'}
 /* sans redessiner l'onglet : le doigt et la saisie en cours restent en place */
 function choisirAffichage(v){LS.set("ion27:theme",v||null);poseAffichage(v);
