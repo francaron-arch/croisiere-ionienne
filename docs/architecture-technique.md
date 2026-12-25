@@ -1,10 +1,8 @@
 # Architecture technique
 
-État au 25/12/2026. En service : v2.2.0. En recette : v2.6.0 (🧪), mise en service en cours.
+État au 25/12/2026. En service chez l'équipage : v2.6.0. Rien de nouveau n'attend en recette (site d'essai).
 
 ![Le code et sa fabrication](archi/4-code.png)
-
-Les chiffres de la planche (taille, nombre de tests) datent d'une version précédente.
 
 ## Langages et bibliothèques
 
@@ -23,7 +21,7 @@ Aucune nouvelle dépendance n'entre sans être justifiée : un contrôle la refu
 
 Les sources sont dans `_source/` : `app/` (carte, programme, fiches, infos), `ext/` (équipage et skipper), `donnees/` (le contenu du voyage, séparé du code), `core.js` (les calculs et le nettoyage des données reçues).
 
-`build_repo.py` recolle le tout en **une seule page**, `index.html` (environ 620 Ko, 690 en 2.6.0), prépare la copie hors ligne (`sw.js`) et, à la demande, `fb.js` (environ 500 Ko). Ces trois fichiers sont **fabriqués** : on ne les modifie pas à la main.
+`build_repo.py` recolle le tout en **une seule page**, `index.html` (environ 690 Ko), prépare la copie hors ligne (`sw.js`) et, à la demande, `fb.js` (environ 500 Ko). Ces trois fichiers sont **fabriqués** : on ne les modifie pas à la main.
 
 La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fonction (milieu), refonte (premier).
 
@@ -44,7 +42,7 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 ![Modèle de données](archi/5-donnees.png)
 
 - **Base** : un dossier par voyage, avec une rubrique par sujet (équipage, idées, votes, listes, résas, annonces, programme, journées, carnet, bateau, quiz…). La recette a ses dossiers à part. Détail des champs et droits : planche 5 et [firestore.rules](../firestore.rules).
-- 🧪 Deux rubriques de plus : les notes d'équipage et les totaux d'usage de la semaine.
+- Deux autres rubriques : les notes d'équipage et les totaux d'usage de la semaine.
 - **Téléphone** : la copie hors ligne de l'appli, la copie locale de la base, et de petits réglages (clé du voyage, prénom, sac, annonces vues).
 - **Restent sur le téléphone** : la position GPS (jamais enregistrée ni envoyée) et la liste « Mon sac ».
 
@@ -52,8 +50,8 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 
 | Contrôle | Vérifie |
 |---|---|
-| Tests unitaires (`unit.js`) | les calculs et les filtres : 73 en 2.2.0, 92 en 2.6.0 |
-| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 110 en 2.2.0, 150 en 2.6.0 |
+| Tests unitaires (`unit.js`) | les calculs et les filtres : 92 en 2.6.0 |
+| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 150 en 2.6.0 |
 | Faux Firebase (émulateur) | les droits, la sauvegarde et la restauration |
 | ESLint | les erreurs de code |
 | `controles.py` | secrets, dépendances, tests retirés, correctif sans test, contenu écrit dans le code |

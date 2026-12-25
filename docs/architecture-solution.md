@@ -1,12 +1,10 @@
 # Architecture solution
 
-État au 25/12/2026. En service : v2.2.0. En recette : v2.6.0 (🧪), mise en service en cours.
+État au 25/12/2026. En service chez l'équipage : v2.6.0. Rien de nouveau n'attend en recette (site d'essai).
 
 Ce document dit quelles **briques** composent le tout et **qui parle à qui**. Il n'y a pas de serveur à nous : des services gratuits de GitHub et de Google, et l'appli sur chaque téléphone.
 
 ![Composants et échanges](archi/3-solution.png)
-
-La planche peut retarder sur le texte.
 
 ## Les briques
 

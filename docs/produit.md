@@ -1,6 +1,6 @@
 # Produit
 
-État au 25/12/2026. En service : v2.2.0. En recette : v2.6.0 (🧪), mise en service en cours.
+État au 25/12/2026. En service chez l'équipage : v2.6.0. Rien de nouveau n'attend en recette (site d'essai).
 
 ## En une phrase
 
@@ -29,7 +29,7 @@ Les cinq profils ci-dessous sont des **hypothèses** (des portraits types, pas d
 | À bord | programme hors ligne, météo, urgences, sécurité et radio VHF, abri de la nuit, position |
 | Se souvenir | carnet de bord avec photos |
 
-🧪 Avec la 2.6.0 arrivent aussi : le programme en liste de photos, « ce qu'il te reste à faire » sur l'accueil, des notes d'équipage sur les fiches, les photos en grand, une feuille de route à imprimer et le choix clair ou sombre.
+Depuis les versions 2.3.0 à 2.6.0 : le programme en liste de photos, « ce qu'il te reste à faire » sur l'accueil, des notes d'équipage sur les fiches, les photos en grand, une feuille de route à imprimer et le choix clair ou sombre.
 
 ## Ce qui est dehors
 
@@ -57,4 +57,4 @@ Les cinq profils ci-dessous sont des **hypothèses** (des portraits types, pas d
 
 Chaque idée devient un ticket (une fiche de suivi). Les agents travaillent d'abord le besoin : quel problème, pour qui, quelles options. Le skipper tranche trois choses : l'idée, l'essai en recette et la mise en service. Voir [Kanban](kanban.md) et [Chaîne agentique](../CHAINE-AGENTIQUE.md).
 
-L'usage est mesuré par de simples totaux, sans nom (🧪 vingt gestes de plus en 2.5.0). Il sert à choisir les améliorations, jamais à suivre une personne.
+L'usage est mesuré par de simples totaux, sans nom (vingt gestes comptés depuis la 2.5.0). Il sert à choisir les améliorations, jamais à suivre une personne.

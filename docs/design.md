@@ -1,6 +1,6 @@
 # Design
 
-État au 25/12/2026. Décrit la v2.2.0 en service ; ce qui est marqué 🧪 vient de la v2.6.0 (mise en service en cours).
+État au 25/12/2026. Décrit la v2.6.0, en service.
 
 ## Principes
 
@@ -15,17 +15,18 @@
 
 | Écran | Contenu |
 |---|---|
-| Accueil | photos qui défilent, bonjour, annonces, boutons vers le programme, l'espace équipage (« Préparer ensemble » en 2.2.0), Infos et sécurité, Urgences |
-| Programme et carte | carte, barre des jours (largeur selon les milles), cartes d'escale en bas, légende qui filtre |
-| Fiche | photo, description, mouillage, sur place, à vérifier, petite carte, 👍 |
-| Infos | **Départ** : trajet, le bateau, mon sac, budget. **À bord** : météo, mouillages et ports, eau et courses, carnet. **Sécurité** : urgences, que faire et VHF |
-| Espace équipage | **Idées** : idées, votes. **Listes** : qui apporte quoi. **Groupe** : équipage, résas et infos. **Jeu** : grand quiz |
+| Accueil | photos qui défilent, bonjour, annonces, boutons vers le programme, l'espace équipage, Infos et sécurité, Urgences ; avant le départ, ce qu'il te reste à faire et les nouveautés |
+| Programme et carte | carte ou liste de photos, barre des jours (largeur selon les milles), cartes d'escale en bas, légende qui filtre |
+| Fiche | photo, description, mouillage, sur place, à vérifier, petite carte, 👍, lien Google Maps, notes d'équipage |
+| Infos | **Départ** : trajet, le bateau, mon sac, budget, feuille de route à imprimer. **À bord** : météo, mouillages et ports, eau et courses, carnet. **Sécurité** : urgences, que faire et VHF |
+| Espace équipage | **Idées** : idées (un seul bouton « Proposer »), votes. **Listes** : qui apporte quoi. **Groupe** : équipage (dont le choix clair ou sombre), résas et infos. **Jeu** : grand quiz |
 
 Fenêtres à part : « Qui es-tu ? », installation, journal des versions, journal technique, « Un souci ? Une idée ? ».
 
 ## La navigation
 
-- En haut de la carte : **Accueil**, **Équipage**, **Infos**. 🧪 Un bouton **Liste** / **Carte** montre le programme en liste de photos.
+- En haut de la carte : **Accueil**, **Équipage**, **Infos**. Sur téléphone, un bouton **Liste** / **Carte** montre le programme en liste de photos.
+- Toucher une photo du bateau, le plan ou la grande photo d'une fiche l'affiche en grand.
 - Toucher une carte ou un repère ouvre la fiche. ✕, toucher à côté ou le « retour » d'Android la ferment.
 - Ce qui a été ouvert depuis l'accueil y ramène.
 - L'ordre des onglets de l'équipage suit la période : les idées d'abord en préparation, les résas quand le départ approche.
@@ -44,7 +45,7 @@ Fenêtres à part : « Qui es-tu ? », installation, journal des versions, journ
 
 Chaque jour a en plus sa couleur, reprise sur la carte et les cartes d'escale. La recette se reconnaît à son bandeau et son icône **orange**.
 
-L'appli suit le mode **clair ou sombre** du téléphone : texte `#0c2333` sur blanc, ou `#e7eff5` sur bleu nuit `#0a1822`. 🧪 On peut forcer Auto, Clair ou Sombre dans Équipage › Groupe.
+L'appli suit le mode **clair ou sombre** du téléphone : texte `#0c2333` sur blanc, ou `#e7eff5` sur bleu nuit `#0a1822`. On peut forcer Auto, Clair ou Sombre dans Équipage › Groupe.
 
 ## Typographie
 
@@ -60,7 +61,7 @@ L'appli suit le mode **clair ou sombre** du téléphone : texte `#0c2333` sur bl
 - **Listes** en blocs arrondis, avec une pastille à l'initiale de la personne.
 - **Bloc de vote** 👍 👎, le même partout.
 - **Messages brefs** en bas de l'écran, **pastille** de synchronisation sur le bouton Équipage.
-- 🧪 Liseré doré et ⚓ sur ce que seul le skipper peut faire.
+- Liseré doré et ⚓ sur ce que seul le skipper peut faire.
 
 ## Les mots
 
@@ -72,6 +73,6 @@ L'appli suit le mode **clair ou sombre** du téléphone : texte `#0c2333` sur bl
 
 Constaté dans le code : contour visible à la navigation au clavier, libellés pour les lecteurs d'écran sur les boutons à icône, animations coupées si le téléphone demande de les réduire (les photos de l'accueil font alors un simple fondu), mises en page adaptées aux petits écrans.
 
-🧪 Contrastes renforcés (4,5 au moins) et boutons de 44 points.
+Texte contrasté sur les fonds clairs (4,5 au moins) ; jours, rubriques et ✕ à 44 points.
 
 **À vérifier** : aucun essai avec un lecteur d'écran réel n'a été constaté.

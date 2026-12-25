@@ -1,10 +1,10 @@
 # La documentation : quoi lire, où
 
-État au 25/12/2026. En service chez l'équipage : **v2.2.0**. En recette (site d'essai) : **v2.6.0**, dont la mise en service est en cours.
+État au 25/12/2026. En service chez l'équipage : **v2.6.0**. Rien de nouveau n'attend en recette (site d'essai).
 
 L'appli prépare et accompagne une croisière en catamaran à Lefkada, du 21 au 28 août 2027, à 9 adultes. Elle s'ouvre avec un lien, s'installe sur le téléphone et marche en mer sans réseau.
 
-Dans tous les documents, **🧪** veut dire « dans la recette, pas encore constaté chez l'équipage ».
+Dans tous les documents, **🧪** veut dire « dans la recette, pas encore chez l'équipage ».
 
 ## Comprendre l'appli
 

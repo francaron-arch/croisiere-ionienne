@@ -42,7 +42,7 @@ Chaque rubrique de la base, ses champs, qui lit et qui écrit. Les règles exact
 
 La séquence d'une ouverture, puis d'une écriture faite sans réseau.
 
-Depuis la v2.2.0 (la planche ne le montre pas encore) : le service worker sert la copie après 1 seconde sans réponse ; le dernier programme confirmé par le serveur est affiché avant la connexion, sans modification possible tant que la synchro n'est pas là ; la connexion est réessayée dans la page.
+Depuis la v2.2.0 : le service worker (la copie hors ligne) sert la copie après 1 seconde sans réponse ; le dernier programme confirmé par le serveur est affiché avant la connexion, sans modification possible tant que la synchro n'est pas là ; la connexion est réessayée dans la page.
 
 [![6. Connexion, hors ligne et synchronisation](docs/archi/6-connexion-synchro.png)](docs/archi/6-connexion-synchro.png)
 
@@ -54,7 +54,7 @@ De la demande à la production. La doc, les tests et la sauvegarde ne demandent 
 
 ## 8. Évolutions
 
-Ce qui est arrivé en service, ce que propose l'audit du 24/12/2026, puis ce qui est envisageable. Rien de proposé ni d'envisageable n'est décidé.
+Ce qui est arrivé en service, puis ce qui est envisageable. Rien d'envisageable n'est décidé ; les demandes en cours sont sur le kanban.
 
 [![8. Évolutions](docs/archi/8-evolutions.png)](docs/archi/8-evolutions.png)
 

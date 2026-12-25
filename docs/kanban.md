@@ -73,5 +73,7 @@ Les filtres permettent de trier et de ne garder qu'une version, une épopée, un
 
 - L'envoi du code fait passer « À faire » en « En cours » ; la recette publiée, en « En recette » ; la mise en service ferme le ticket.
 - Un petit ticket prêt (une heure au plus, rien à attendre de toi, rien sur les données, les droits ou la navigation) peut partir seul ; venu de l'appli, il lui faut ton accord.
-- Jamais plus de 15 tickets en recette ni plus de trois chantiers à la fois.
+- Une petite idée jugée bonne, sans question pour toi, et un petit défaut entrent seuls dans « À faire », aux mêmes conditions.
+- Un retour envoyé depuis l'appli est travaillé par les agents sans que tu le demandes ; le coder attend ton accord.
+- Jamais plus de 15 tickets en recette (une version que tu as entièrement validée ne compte pas) ni plus de trois chantiers à la fois.
 - Écris **« Pause »** : plus rien ne démarre.

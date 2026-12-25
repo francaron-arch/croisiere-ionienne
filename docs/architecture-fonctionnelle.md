@@ -1,12 +1,10 @@
 # Architecture fonctionnelle
 
-État au 25/12/2026. En service : v2.2.0. En recette : v2.6.0 (🧪), mise en service en cours.
+État au 25/12/2026. En service chez l'équipage : v2.6.0. Rien de nouveau n'attend en recette (site d'essai).
 
 Ce document dit **qui** fait **quoi**. Les règles détaillées de chaque fonction sont dans [SPECS.md](../SPECS.md).
 
 ![Acteurs, domaines et droits](archi/1-fonctionnel.png)
-
-La planche date d'une version précédente : pour la version et les nouveautés, ce texte et SPECS.md font foi.
 
 ## Les acteurs
 
@@ -23,9 +21,9 @@ Sans aucune invitation, le programme, la carte et les fiches restent visibles.
 
 | Domaine | Fonctions | Rangées dans |
 |---|---|---|
-| Découvrir | accueil, carte, programme, fiches | accueil, carte |
-| Préparer | idées, escales proposées, votes, qui apporte quoi, résas, sac, budget, quiz | espace équipage, Infos |
-| Vivre à bord | météo, urgences, sécurité et VHF, abri, position, carnet, annonces | Infos, carte, accueil |
+| Découvrir | accueil, carte, programme (carte ou liste), fiches, photos en grand | accueil, carte |
+| Préparer | idées, escales proposées, votes, qui apporte quoi, résas, sac, budget, quiz, notes d'équipage, « ce qu'il te reste à faire » | espace équipage, Infos |
+| Vivre à bord | météo, urgences, sécurité et VHF, abri, position, carnet, annonces, feuille de route | Infos, carte, accueil |
 | Piloter | modifier fiches et journées, retenir une escale, publier une annonce ou le carnet, lien visiteur, fiche du bateau | réservé au skipper |
 | Entretenir | recette, sauvegarde, retours « Un souci ? », journal des versions | hors de l'écran de l'équipage, sauf les deux derniers |
 
@@ -35,8 +33,8 @@ Sans aucune invitation, le programme, la carte et les fiches restent visibles.
 |---|:-:|:-:|:-:|
 | Voir programme, carte, fiches, météo | oui | oui | oui |
 | Voir les idées | oui | oui | oui, sans les prénoms |
-| Voir le budget et les prix | oui | oui | 🧪 non affiché |
-| Listes, votes, résas, quiz, carnet | oui | oui | non |
+| Voir le budget et les prix | oui | oui | non affiché |
+| Listes, votes, résas, quiz, carnet, notes d'équipage | oui | oui | non |
 | Proposer une idée, une escale, une photo du carnet | oui | oui | non |
 | Modifier le programme, publier annonce ou carnet | non | oui | non |
 | Créer ou couper le lien visiteur, retirer un équipier | non | oui | non |
