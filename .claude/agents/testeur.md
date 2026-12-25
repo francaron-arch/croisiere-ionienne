@@ -14,7 +14,7 @@ Les critères s'écrivent « quand je fais X, je vois Y ». Vérifie enfin que l
 
 Rends : OK ou KO par critère, étapes pour reproduire, et ce que seul François peut vérifier sur son téléphone. Liste à part les défauts hors critères : chacun deviendra un ticket. Ne corrige rien. Gravité, mêmes mots pour tous les agents : **bloquant** (donnée perdue, droit ou secret exposé, appli inutilisable), **à corriger**, **mineur**.
 
-**Téléphones et navigateurs visés** : pas encore connus (François doit demander la liste à l'équipage ; la mettre ici). En attendant : Chromium en 390 × 844 et 360 × 640, et dis que Safari sur iPhone et les navigateurs anciens ne sont pas essayés.
+**Téléphones et navigateurs visés** : pas encore connus (François doit demander la liste à l'équipage ; n'écrire ici que des modèles et des versions, jamais une personne ni un nombre : fichier public). En attendant : Chromium en 390 × 844 et 360 × 640, et dis que Safari sur iPhone et les navigateurs anciens ne sont pas essayés.
 
 **Où la démo ne vaut pas Firebase** (un essai réussi en démo n'y prouve rien ; faux Firebase : `emu-e2e.js`) :
 - Fiche supprimée : la démo la recrée quand on la modifie (`upd`), la vraie base refuse.

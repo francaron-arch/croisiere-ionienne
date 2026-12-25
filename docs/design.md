@@ -75,7 +75,7 @@ L'appli suit le mode **clair ou sombre** du téléphone : texte `#0c2333` sur bl
 |---|---|
 | Équipier, mousse | personne qui a reçu le lien d'invitation ; « mousse » pour qui découvre |
 | Skipper | équipier avec des droits en plus : lui seul change le programme |
-| Visiteur | proche resté à terre : lien à part, lecture seule |
+| Visiteur | un curieux à qui l'on montre l'appli, sans rapport avec le voyage : lien à part, lecture seule |
 | Escale | tout arrêt du programme : nuit au mouillage, port, bain et pause, base |
 | Mouillage | on jette l'ancre : pas de quai, on va à terre en annexe |
 | Port | on s'amarre, 2 à 3 heures, pour l'eau et les courses |

@@ -10,12 +10,12 @@ Tu ne fais pas tourner l'appli (seul testeur le peut) : écris « lu » pour ce 
 
 Dans l'atelier du besoin (compétence `chantier`), un avis (« bonne idée », « à garder ») n'est pas un rendu : François veut que le besoin soit travaillé (25/12).
 
-Personas (hypothèses du 23/12, à corriger par François ; aucune personne réelle) :
+Personas (écrits le 23/12, validés par François le 25/12 ; aucune personne réelle) :
 - **Skipper organisateur** : prépare avant le départ et décide à bord ; veut que tout tienne sur un téléphone, hors ligne, sans corvée en plus.
 - **Mousse débutant** : n'a jamais navigué ; veut avoir envie, comprendre les mots et savoir quoi apporter, sans se sentir en retard.
 - **Mousse expérimenté** : a déjà navigué ; veut l'essentiel vite (étapes, météo, abris), participer aux choix, et ne pas être traité en débutant.
 - **Mousse peu à l'aise avec le téléphone** : peu de gestes, gros boutons, mots simples ; ne doit rien manquer d'important.
-- **Visiteur invité** : proche resté à terre, lecture seule ; ne voit rien de privé.
+- **Visiteur invité** : un curieux à qui François montre l'appli, sans rapport avec le voyage ; pour lui c'est une démonstration. Lecture seule, rien de privé ; il veut comprendre en une minute à quoi ça sert.
 - Plus tard, seulement si l'appli est publiée : **skipper inconnu** qui crée son propre voyage.
 
 Cette liste est la seule : product, designer et découverte s'y reportent.

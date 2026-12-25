@@ -395,7 +395,7 @@ class Robots(unittest.TestCase):
             ancien = commit(); git('tag', 'prod/20261224-155120-v2.1.0')
             self.assertEqual(jouer()[:2], (0, 'sha=' + ancien))
             neuf = commit(); git('tag', '-a', 'prod/20261225-152057-v2.10.0', '-m', 'Accord'); commit()  # main avance après
-            git('tag', 'prod/zz-essai')  # un nom d'une autre forme ne compte pas
+            for faux in ('prod/zz-essai', 'z/refs/tags/prod/20991225-000000-v9'): git('tag', faux)  # une autre forme, ou le bon nom au milieu d'un autre, ne compte pas
             code, sortie, dit = jouer(); self.assertEqual((code, sortie), (0, 'sha=' + neuf)); self.assertIn(neuf, dit)
             git('tag', '-a', 'prod/20261226-080000-v2.1.0', '-m', 'Retour arrière', ancien)
             self.assertEqual(jouer()[1], 'sha=' + ancien)
