@@ -2600,6 +2600,15 @@ T('E150', 'Bouton de remarque visible et fenêtre claire ; « Plutôt dans Idée
     await open(p, { me: 'paul', db: { crew: CREW } });
     ok(await dedans(p), w + '×' + h + ' : bouton pas entier à l\'écran');
   }
+  /* « à faire » long (skipper, vote ouvert, installation proposée) : le bouton reste au premier écran */
+  for (const [w, h] of [[375, 667], [412, 915]]) {
+    await p.ctx.close(); p = await page({ width: w, height: h, isMobile: true, hasTouch: true });
+    await open(p, { sk: true, me: 'paul', db: { crew: CREW, polls: { p1: { q: 'Dîner ?', opts: ['A', 'B'], votes: {}, by: 'lea', at: Date.now(), closed: false } } }, query: '?local&phase=prep' });
+    await p.$eval('#goInst', b => { b.hidden = false; }); await sleep(200);
+    ok(await p.$$eval('#todoH button', l => l.length) >= 3 && await dedans(p), w + '×' + h + ' : bouton hors écran avec « à faire » long');
+  }
+  await p.ctx.close(); p = await page(); await open(p, { hash: 'sans-voyage' });
+  ok(!(await vis(p, '#spRet')), 'bouton visible sans invitation');
   /* le crédit ne recouvre ni le bouton ni la version, même en défilant sur un petit écran */
   await p.ctx.close(); p = await page({ width: 320, height: 568, isMobile: true, hasTouch: true });
   await open(p, { me: 'paul', db: { crew: CREW } });

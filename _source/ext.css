@@ -364,6 +364,10 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 /* écran court, ou nouveautés dépliées : les chiffres laissent la place */
 .spc:has(.vul) .sfig{display:none}@media(max-height:900px){.spc:has(#todoH button) .sfig{display:none}}
 .spc:has(#todoH button):has(.newsb) :is(.sfig,h1+p){display:none}
+/* « à faire » long (3 lignes et plus) : le texte d'accueil cède la place, pour que le bouton de remarque
+   reste au premier écran (#177) */
+@media(max-height:960px){.spc:has(#todoH button:nth-child(3)) h1+p{display:none}}
+@media(max-height:760px){.spc:has(#todoH button:nth-child(3)) :is(h1,.sfig){display:none}.spc:has(#todoH button:nth-child(3)) #spRet{margin-top:6px;padding-top:11px;padding-bottom:11px}}
 /* des lignes « à faire » : l'accueil dépasse de l'écran, « Urgences » monte en haut quelle que soit la taille */
 #splash:not(.off):has(#todoH button)~#urgTop{display:block}#splash:has(#todoH button) #goUrg,#splash:has(#todoH button) .sptop>span:first-child{display:none}
 .spcred{pointer-events:none}
