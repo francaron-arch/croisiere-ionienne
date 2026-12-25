@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,volNote,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,genresIdee,genreEnregistre,genreCoche,lignesFeuille,pasRelie})', box);
+  ';Object.assign(globalThis,{cleanNotes,volNote,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lignesFeuille,pasRelie})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -642,6 +642,11 @@ test('U104 lien touché appli ouverte, et visiteur qui revient par l\'icône (#1
   assert.ok(!C.otherLink('', moi)); assert.ok(!C.otherLink('#debug', moi)); assert.ok(!C.otherLink('#v=vit', { k: null, s: null, v: 'vit' })); assert.ok(C.otherLink('#k=abc', { k: null, s: null, v: 'vit' }));
   assert.equal(C.visKey(null, null, null, 'vit'), 'vit'); assert.equal(C.visKey(null, null, 'abc', 'vit'), null);
   assert.equal(C.visKey(null, 'neuf', 'abc', 'vit'), 'neuf'); assert.equal(C.visKey('abc', 'neuf', null, 'vit'), null);
+});
+test('U231 aperçu « comme mes proches » : seulement sur un téléphone qui a son invitation (#31)', () => {
+  assert.equal(C.apercuDe('1', 'vit', 'abc'), true);
+  assert.equal(C.apercuDe('1', 'vit', null), false); /* lien transmis à un proche : vue visiteur ordinaire */
+  assert.equal(C.apercuDe(null, 'vit', 'abc'), false); assert.equal(C.apercuDe('1', null, 'abc'), false); assert.equal(C.apercuDe('0', 'vit', 'abc'), false);
 });
 test('U105 compte à rebours : en jours calendaires, juste le matin du départ (#124)', () => {
   const dep = new Date(2027, 7, 21, 14, 15).getTime(), a = (j, h) => C.compteARebours(dep, new Date(2027, 7, j, h).getTime());

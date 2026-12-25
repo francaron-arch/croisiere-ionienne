@@ -1,4 +1,4 @@
-//~ Liens Navily et météo, météo, mode visiteur, annonces, résas.
+//~ Liens Navily et météo, météo, mode visiteur, aperçu du skipper, annonces, résas.
 /* =====================================================================
    Navily, météo, mode visiteur, annonces, résas, recherche d'idées
    ===================================================================== */
@@ -100,25 +100,79 @@ let PUBV=null,pT=0;
 const visLink=v=>location.origin+location.pathname+"#v="+v;
 function pubConf(){return DATA.conf.find(c=>c.id==="pub")||null}
 /* Vitrine visiteur : l'appareil du skipper republie pub/<clé visiteur> quelques secondes après chaque modif du programme ou des idées (sans prénoms, images limitées en taille). */
-function schedPub(){if(window.RECETTE||!ISSK||!progReady()||!ST.pubSet)return;clearTimeout(pT);pT=setTimeout(publishPub,5000)}
+/* La vue des proches ne part que programme, idées et lien confirmés par la base : sinon elle pouvait
+   partir sans idées, ou un nouveau lien remplacer celui déjà envoyé. */
+const pubPret=()=>progReady()&&!!SRV.ideas&&!!SRV.conf;
+/* en recette, pas de publication automatique : sa vue part au toucher seulement (aperçu, partage) */
+function schedPub(){if(window.RECETTE||!ISSK||!pubPret()||!ST.pubSet)return;clearTimeout(pT);pT=setTimeout(publishPub,5000)}
 function pubData(){let room=600000;const pimg=i=>{const x=i.img||"";if(!x.startsWith("data:"))return x;if(x.length>room)return"";room-=x.length;return x};return{prog:PROG,days:Object.fromEntries(Object.entries(DAYO).map(([k,d])=>[k,packDay(d)])),ideas:DATA.ideas.filter(i=>i.la!=null&&!isProp(i)).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",img:pimg(i),imgc:visCredit(i.img,i.imgc),near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})).concat(DATA.ideasOut.filter(i=>i.prog).map(i=>({id:i.id,t:"",prog:i.prog,del:i.del}))),at:Date.now()}}
 /* empreinte de la clé du voyage : prouve aux règles Firebase que la vitrine appartient à ce voyage, sans révéler la clé */
-async function tripHash(){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(TK));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function tripHash(){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(tripPath(TK,!!window.RECETTE)));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 /* Publier et couper passent l'un après l'autre (#136) : une publication en route recréait la vitrine
    juste après sa suppression. PUBCUT : vitrine à ne plus publier, même si la coupure a échoué ; gardée sur le téléphone, sinon la
    prochaine ouverture la recréerait. */
 let PUBQ=Promise.resolve(),PUBCUT=LS.get("ion27:pubcut:"+TK);
 function pubCut(vk){PUBCUT=vk;LS.set("ion27:pubcut:"+TK,vk)}
 const pubSerie=f=>(PUBQ=PUBQ.then(f,f));
-const publishPub=force=>pubSerie(()=>pubNow(force));
-async function pubNow(force){const c=pubConf();if(!progReady()||!c||!c.vk||c.off||c.vk===PUBCUT||!ST||!ST.pubSet)return false;
-  try{await ST.regSkipper();await ST.pubSet(c.vk,{...pubData(),kh:await tripHash()});return true}catch(e){console.warn("pub",e);if(force)toast("Échec : mets d'abord à jour les règles Firebase");return false}}
-async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté à Firebase");return}
-  if(progLock())return;pubCut(null);
+const publishPub=()=>pubSerie(pubNow);
+/* rend "" quand la vue est publiée, sinon la raison à dire ; PUBAT : date de la dernière vue publiée */
+let PUBAT=0;
+const PUB_ATTENTE="Pas encore synchronisé : réessaie avec du réseau";
+async function pubNow(){const c=pubConf();
+  if(!ST||!ST.pubSet)return"Il faut être connecté à Firebase";
+  if(!pubPret())return PUB_ATTENTE;
+  if(!c||!c.vk||c.off)return"Le lien visiteur n'existe pas ou a été coupé";
+  if(c.vk===PUBCUT)return"La coupure de ce lien n'est pas confirmée : coupe-le, ou touche « Partager le lien visiteur » pour le garder";
+  try{await ST.regSkipper();const d={...pubData(),kh:await tripHash()};await ST.pubSet(c.vk,d);PUBAT=d.at;return""}
+  catch(e){console.warn("pub",e);
+    if(undeclared(e)||UNDECL)return UNDECL_MSG;
+    if(e&&e.code==="permission-denied")return"La base refuse la publication : vérifie les règles Firebase";
+    return/coupé ou remplacé/.test(e&&e.message)?"Le lien visiteur vient d'être coupé ou remplacé":"La vue visiteur n'est pas partie : réseau absent ou trop lent"}}
+/* garde le lien en cours ou en crée un, puis publie ; rend {vk, err} */
+async function creeVis(){pubCut(null);
   let c=pubConf();const vk=c&&c.vk&&!c.off?c.vk:rid(16);if(!c||c.vk!==vk||c.off)ST.set("conf","pub",{vk,off:false,at:now()});
   DATA.conf=DATA.conf.filter(x=>x.id!=="pub").concat([{id:"pub",vk,off:false}]);
-  toast("Publication de la vitrine…");const ok=await publishPub(true);if(!ok)return;
+  toast("Publication de la vitrine…",40000);return{vk,err:await publishPub()}}
+async function makeVisLink(){if(!ST||!ST.pubSet){toast("Il faut être connecté à Firebase");return}
+  if(progLock())return;
+  if(!pubPret()){toast(PUB_ATTENTE,4000);return}
+  const{vk,err}=await creeVis();if(err){toast(err,8000);return}
   shareLink(visLink(vk),VOYAGE.nom+" (lecture seule)")}
+
+/* ---------- voir comme mes proches (#31) ----------
+   L'aperçu est la vraie vue visiteur, ouverte dans la même appli avec « ap=1 ». L'adresse remplace
+   l'entrée en cours de l'historique : « retour » retrouve donc l'entrée du skipper (voir fermer.js). */
+let APBUSY=false;
+async function voirCommeProches(){if(APBUSY||navigator.onLine===false)return;
+  if(!ST||!ST.pubSet){toast("Il faut être connecté à Firebase");return}
+  APBUSY=true;apBouton();
+  try{
+    for(let t=0;t<8000&&!pubPret();t+=200)await new Promise(ok=>setTimeout(ok,200));
+    if(!pubPret()){toast(PUB_ATTENTE,5000);return}
+    const c=pubConf();let vk=c&&!c.off&&c.vk,err;
+    /* les deux questions avant de rien faire : un refus ne crée rien et ne perd rien */
+    if(!on("crewP"))return;
+    if(cnDirty()){toast("Un texte du carnet n'est pas envoyé : termine-le avant l'aperçu",5000);return}
+    if(!vk&&!confirm("Créer le lien visiteur ? Il n'est envoyé à personne."))return;
+    if(!on("crewP")||!quitPanel($("crewP")))return;
+    if(!vk)({vk,err}=await creeVis());
+    else{toast("Préparation de l'aperçu…",40000);err=await publishPub()}
+    if(err){toast(err,8000);return}
+    /* la préparation peut durer : panneau quitté ou saisie commencée entre-temps, on ne recharge pas */
+    if(!on("crewP")||on("sheet")||typing()){toast("Aperçu annulé : touche à nouveau quand tu as fini",5000);return}
+    SS.set("ion27:apat",String(PUBAT));SS.set("ion27:apret","1");
+    history.replaceState({ion:0,ap:1},"",location.pathname+location.search+"#v="+vk+"&ap=1");location.reload()}
+  finally{APBUSY=false;apBouton()}}
+function apTexte(){return navigator.onLine===false?"👀 Voir comme mes proches · Réseau nécessaire":APBUSY?"Préparation…":"👀 Voir comme mes proches"}
+/* seul le bouton est retouché : redessiner l'onglet effacerait une annonce en cours de saisie */
+function apBouton(){const b=document.querySelector('#crB [data-a2="ap"]');if(!b)return;b.textContent=apTexte();b.disabled=APBUSY||navigator.onLine===false}
+addEventListener("online",apBouton);addEventListener("offline",apBouton);
+/* quitter l'aperçu : on recule vers l'entrée du skipper ; ouvert autrement, on enlève la fin du lien */
+function apRevenir(){if(history.state&&history.state.ap&&history.length>1){history.back();setTimeout(apSortir,700)}else apSortir()}
+function apSortir(){if(!/[#&]ap=1(&|$)/.test(location.hash)){location.reload();return}history.replaceState({ion:0},"",location.pathname+location.search);location.reload()}
+/* de retour en skipper : on rouvre l'onglet d'où l'on est parti */
+function apRetour(){if(SS.get("ion27:apret")!=="1"||!ISSK)return;SS.set("ion27:apret",null);goCrewTab("crew")}
+
 /* « Coupé » ne s'affiche que si la base a confirmé la suppression ; sinon le lien reste noté, pour
    pouvoir réessayer. */
 async function stopVisLink(){const c=pubConf();if(!c||!c.vk)return;
@@ -131,21 +185,27 @@ async function stopVisLink(){const c=pubConf();if(!c||!c.vk)return;
   toast("Lien visiteur coupé");renderCrew()}
 async function initVisitor(){document.documentElement.classList.add("isVis");SYNC.mode="visiteur";SYNC.ready=true;
   const apply=d=>{if(!d||typeof d!=="object")return;PROG=cleanProg(d.prog);DAYO=cleanDays(d.days);setIdeas(cleanIdeas(d.ideas).map(i=>({...i,likes:{},by:null,imgc:visCredit(i.img,i.imgc)})));PUBV=d;schedRefresh();if(S.vb)draw()};
-  try{const c=LS.get("ion27:pub:"+VK);if(c)apply(JSON.parse(c))}catch(_){}
+  if(!APERCU)try{const c=LS.get("ion27:pub:"+VK);if(c)apply(JSON.parse(c))}catch(_){}
   const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey||new URLSearchParams(location.search).has("local"))return; /* démo : aucun appel à la base (#130) */
   for(let n=0,w=2000,m=null;;n++,w=Math.min(60000,w*2)){
   try{await freshFb();m=m||await import("./fb.js"+(n?"?r="+n:""));const d=await m.readPub(cfg,VK,window.FIREBASE_EMU||null);
     /* lien coupé : la copie gardée part aussi, on revient au programme d'origine (#136) */
-    if(!d){LS.set("ion27:pub:"+VK,null);apply({});PUBV=null;toast("Ce lien visiteur n'est plus actif : programme d'origine affiché",6000);return}LS.set("ion27:pub:"+VK,JSON.stringify(d));apply(d);return}
-  catch(e){console.warn("visiteur",e);if(!PUBV&&!n)toast("Pas de réseau : programme d'origine affiché");await retryWait(w)}}}
-function visBadge(){const k=$("newsS");if(!k)return;const n=LS.get("ion27:visname")||"";k.innerHTML=(n?'<span class="kick visb">👋 '+esc(hello(n).replace(/ !$/,""))+'</span> ':'')+'<span class="kick visb">👀 Aperçu en lecture seule</span> '}
+    if(!d){if(!APERCU)LS.set("ion27:pub:"+VK,null);apply({});PUBV=null;if(APERCU)apEtat("Aperçu pas à jour");toast("Ce lien visiteur n'est plus actif : programme d'origine affiché",6000);return}
+    if(!APERCU)LS.set("ion27:pub:"+VK,JSON.stringify(d));apply(d);
+    /* plus ancien que ce qu'on vient de publier : la copie de la base, pas la vue des proches */
+    if(APERCU)apEtat(d.at>=+SS.get("ion27:apat")?"Aperçu":"Aperçu pas à jour");return}
+  catch(e){console.warn("visiteur",e);if(APERCU)apEtat("Aperçu pas à jour");if(!PUBV&&!n)toast("Pas de réseau : programme d'origine affiché");await retryWait(w)}}}
+function apEtat(t){const b=$("apB");if(b)b.firstElementChild.textContent=t}
+function visBadge(){const k=$("newsS");if(!k)return;const n=APERCU?"":LS.get("ion27:visname")||"";k.innerHTML=(n?'<span class="kick visb">👋 '+esc(hello(n).replace(/ !$/,""))+'</span> ':'')+'<span class="kick visb">👀 Aperçu en lecture seule</span> '}
 function openVisWho(){$("whoD").innerHTML='<h2>Bienvenue !</h2><p>Tu regardes l\'appli de notre croisière en lecture seule. Comment tu t\'appelles ?</p><form class="addf" id="visF" style="margin-bottom:6px"><input name="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form><button class="btn s sm" id="visX" style="margin-top:6px">Passer</button>';
   $("whoM").classList.add("on");setTimeout(()=>{const i=$("whoD").querySelector("input");if(i)i.focus()},100)}
 if(VIS){document.documentElement.classList.add("isVis");visBadge();
   document.addEventListener("submit",e=>{if(e.target.id!=="visF")return;e.preventDefault();e.stopImmediatePropagation();const n=String(new FormData(e.target).get("n")||"").trim().slice(0,24);if(!n)return;LS.set("ion27:visname",n);$("whoM").classList.remove("on");toast(hello(n));visBadge()},true);
   document.addEventListener("click",e=>{if(e.target.id==="visX"){LS.set("ion27:visname","");LS.set("ion27:visskip","1");$("whoM").classList.remove("on")}});
   const ask=()=>reading()?setTimeout(ask,1500):openVisWho();
-  if(!LS.get("ion27:visname")&&!LS.get("ion27:visskip"))setTimeout(ask,1500)}
+  if(APERCU){document.documentElement.classList.add("isAp");
+    const b=document.createElement("button");b.id="apB";b.type="button";b.innerHTML="<span>Aperçu</span> · <b>Revenir</b>";b.onclick=apRevenir;document.body.appendChild(b)}
+  else if(!LS.get("ion27:visname")&&!LS.get("ion27:visskip"))setTimeout(ask,1500)}
 
 /* ---------- annonces du skipper ---------- */
 function newsList(){return DATA.news.slice().sort((a,b)=>(b.at||0)-(a.at||0))}
@@ -163,7 +223,7 @@ function newsBlock(){const L=newsList().slice(0,5);let h='';
   if(L.length)h+=(ISSK?'':'<h3>Annonces du skipper</h3>')+'<ul class="lst">'+L.map(n=>'<li><div class="tx"><b>'+esc(n.t)+'</b><span>'+new Date(n.at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+'</span></div>'+(ISSK?'<button class="btn d sm skm" data-a2="delN" data-id="'+n.id+'">Retirer</button>':'')+'</li>').join("")+'</ul>';
   return h}
 function visBlock(){if(!ISSK)return"";const c=pubConf(),on=c&&c.vk&&!c.off;
-  return'<h3>Lien visiteur (lecture seule)</h3><p class="hint2">Pour montrer l\'appli à d\'autres : ils voient la carte, le programme, les fiches, la météo et les idées (sans les prénoms), mais ni l\'équipage, ni les votes, ni les résas, et ils ne peuvent rien modifier. La vitrine se met à jour toute seule quand tu modifies le programme.</p><div class="pa"><button class="btn s skm" data-a2="vis">'+(on?"Partager le lien visiteur":"Créer le lien visiteur")+'</button>'+(on?'<button class="btn d sm skm" data-a2="visOff">Couper le lien</button>':'')+'</div>'}
+  return'<h3>Lien visiteur (lecture seule)</h3><p class="hint2">Pour montrer l\'appli à d\'autres : ils voient la carte, le programme, les fiches, la météo et les idées (sans les prénoms), mais ni l\'équipage, ni les votes, ni les résas, et ils ne peuvent rien modifier. La vitrine se met à jour toute seule quand tu modifies le programme.</p><div class="pa"><button class="btn s skm" data-a2="vis">'+(on?"Partager le lien visiteur":"Créer le lien visiteur")+'</button><button class="btn s skm" data-a2="ap"'+(APBUSY||navigator.onLine===false?" disabled":"")+'>'+apTexte()+'</button>'+(on?'<button class="btn d sm skm" data-a2="visOff">Couper le lien</button>':'')+'</div>'}
 
 /* ---------- résas & infos pratiques ---------- */
 const DCAT={vol:["✈️","Vol"],taxi:["🚕","Taxi, transfert"],loc:["🚗","Location"],hotel:["🏨","Hébergement"],bateau:["⛵","Bateau"],autre:["📄","Autre"]};
@@ -187,7 +247,7 @@ function tDocs(){const ms=members(),L=DATA.docs.slice().sort((a,b)=>String(a.whe
 
 /* actions supplémentaires de l'espace équipage */
 $("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a2]");if(!t)return;e.stopImmediatePropagation();const a=t.dataset.a2,id=t.dataset.id;
-  if(a==="vis")makeVisLink();else if(a==="visOff")stopVisLink();
+  if(a==="vis")makeVisLink();else if(a==="ap")voirCommeProches();else if(a==="visOff")stopVisLink();
   else if(a==="delN"){if(confirm("Retirer cette annonce ?"))ST.del("news",id)}
   else if(a==="docE"){DOCE={...DATA.docs.find(d=>d.id===id)};renderCrew();$("crewP").scrollTop=0}
   else if(a==="docN"){const f=$("crB").querySelector('form[data-f="doc"]');f.previousElementSibling.scrollIntoView({behavior:reduced()?"auto":"smooth"});f.elements.t.focus({preventScroll:true})}

@@ -1,6 +1,6 @@
 # Architecture solution
 
-État au 25/12/2026. En service chez l'équipage : v2.6.5.
+État au 25/12/2026. En service chez l'équipage : v2.7.0.
 
 Ce document dit quelles **briques** composent le tout et **qui parle à qui**. Il n'y a pas de serveur à nous : des services gratuits de GitHub et de Google, et l'appli sur chaque téléphone.
 
@@ -29,7 +29,7 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Téléphone → hébergement | l'appli et ses mises à jour (seulement les fichiers changés) | à chaque ouverture | la copie locale sert : au bout d'une seconde si le réseau répond mal, ou si l'hébergeur répond par une erreur |
 | Appli → Connexion | connexion anonyme ; Google pour le skipper | à la première ouverture | les données déjà reçues restent lisibles |
 | Appli ↔ Base | lire et écrire les données | en direct tant que l'appli est ouverte | les ajouts attendent et partent au retour |
-| Appli du skipper → Vitrine | publie programme et idées sans prénoms | après une modification | au retour du réseau |
+| Appli du skipper → Vitrine | publie programme et idées sans prénoms, une fois ceux-ci et le lien reçus de la base | après une modification, et avant « Voir comme mes proches » ; en recette, au toucher seulement | au retour du réseau (l'aperçu demande du réseau) |
 | Visiteur → Vitrine | lit | à chaque ouverture du lien | dernière copie reçue |
 | Appli → météo (Open-Meteo) | vent, mer, température | quand on l'affiche ; les nuits à venir d'avance pendant la croisière | dernière prévision, datée, périmée après 24 h |
 | Appli → OpenStreetMap, Wikipédia, Wikimedia Commons | chercher un lieu, une photo | à la demande | message clair, rien d'autre ne casse |

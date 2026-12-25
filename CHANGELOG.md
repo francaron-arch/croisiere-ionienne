@@ -2,7 +2,10 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.6.5
+Dans la vraie appli : 2.7.0
+
+## 2.7.0 · 25/12
+- Skipper : Équipage › Groupe › « Voir comme mes proches » montre l'appli telle que tes proches la voient, avec « Revenir ».
 
 ## 2.6.5 · 25/12
 - Mise à jour plus légère : seuls les fichiers qui ont changé sont retéléchargés, et non plus toutes les photos à chaque fois. Coupée en route, elle reprend où elle s'était arrêtée.

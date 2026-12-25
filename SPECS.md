@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **25/12/2026** · équipage : **v2.6.5** · recette : **v2.6.5**
+État au **25/12/2026** · équipage : **v2.7.0** · recette : **v2.7.0**
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -47,7 +47,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 13. [Onglet Équipage](#onglet-équipage)
 14. [Annonces](#annonces)
 15. [Mode skipper](#mode-skipper)
-16. [Mode visiteur](#mode-visiteur)
+16. [Mode visiteur](#mode-visiteur) · [Voir comme mes proches](#voir-comme-mes-proches)
 17. [Hors ligne et mises à jour](#hors-ligne-et-mises-à-jour)
 18. [Sauvegarde](#sauvegarde)
 19. [Recette](#recette)
@@ -68,6 +68,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 | Modifier le programme | non | oui | non |
 | Publier une annonce | non | oui | non |
 | Créer ou couper le lien visiteur | non | oui | non |
+| Voir l'appli comme ses proches (✅ v2.7.0) | non | oui | non |
 | Retirer quelqu'un de l'équipage | non | oui | non |
 
 - **Équipier** : a reçu le lien d'invitation. Aucun compte à créer.
@@ -323,6 +324,23 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ #157 : seul le skipper peut créer, changer ou couper le lien visiteur, dans l'appli et dans la base (règle publiée le 25/12/2026).
 - Le skipper peut couper le lien quand il a du réseau. ✅ v2.2.1 : « coupé » ne s'affiche que si la base l'a confirmé ; sans réseau, l'appli dit que le lien n'est pas coupé ; sans confirmation, qu'il marche peut-être encore ; et on peut réessayer. Le téléphone d'un autre skipper, resté hors ligne, ne peut pas le rouvrir s'il a lui aussi la 2.2.1. À sa prochaine ouverture avec du réseau, un téléphone qui avait déjà ouvert le lien ne voit plus les modifications du skipper, seulement le programme d'origine.
 - ✅ v2.2.1 : un visiteur qui rouvre l'appli par l'icône reste visiteur. Un téléphone de l'équipage qui a ouvert un lien visiteur revient à son équipage. Sur iPhone, l'appli installée ne connaît pas le lien ouvert dans Safari.
+
+## Voir comme mes proches
+
+✅ v2.7.0 (#31)
+
+**À quoi ça sert** : le skipper vérifie ce que ses proches voient, sans chercher le lien.
+
+**Règles**
+- Bouton dans Équipage › Groupe, à côté du lien visiteur, pour le skipper seul. Grisé sans réseau, avec « Réseau nécessaire ».
+- L'appli envoie d'abord la dernière version à la vitrine, puis ouvre la vraie vue visiteur, avec « Aperçu · Revenir ».
+- « Revenir », ou « retour » d'Android depuis l'accueil, ramène en skipper sur Équipage. Appli fermée puis rouverte : skipper.
+- Sans lien visiteur, l'appli demande avant d'en créer un ; il n'est envoyé à personne.
+- L'aperçu n'écrit rien dans la base, ne demande pas de prénom et reste en affichage Auto.
+- Panneau quitté ou texte commencé pendant la préparation : l'aperçu est annulé, rien n'est perdu.
+- Tant que le programme, les idées et le lien ne sont pas reçus de la base, rien n'est publié ni créé. En cas d'échec, on reste en skipper avec la raison.
+- Une adresse d'aperçu transmise à un proche ouvre la vue visiteur ordinaire.
+- En recette, c'est la vue de la recette, jamais celle de la vraie appli.
 
 ## Hors ligne et mises à jour
 

@@ -1,6 +1,6 @@
 # Architecture technique
 
-État au 25/12/2026. En service chez l'équipage : v2.6.5.
+État au 25/12/2026. En service chez l'équipage : v2.7.0.
 
 ![Le code et sa fabrication](archi/4-code.png)
 
@@ -50,8 +50,8 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 
 | Contrôle | Vérifie |
 |---|---|
-| Tests unitaires (`unit.js`) | les calculs et les filtres : 96 en 2.6.5 |
-| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 159 en 2.6.5 |
+| Tests unitaires (`unit.js`) | les calculs et les filtres : 97 en 2.7.0 |
+| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 160 en 2.7.0 |
 | Faux Firebase (émulateur) | les droits, la sauvegarde et la restauration |
 | ESLint | les erreurs de code |
 | `controles.py` | secrets, dépendances, tests retirés, correctif sans test, contenu écrit dans le code |

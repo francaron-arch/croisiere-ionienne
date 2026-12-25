@@ -58,6 +58,15 @@ for (const b of [base, 'trips/rec_' + K]) {
   await getDocs(collection(eq.db, b + '/conf'));
   await denied(getDoc(at(out, c)), 'lien visiteur lu sans connexion'); await denied(setDoc(at(out, c), { vk: 'x' }), 'lien visiteur écrit sans connexion');
 }
+// Recette (#31) : son skipper publie sa propre vitrine, avec l'empreinte de rec_<clé>, et ne peut pas écraser la vraie.
+{
+  const r = 'rec_' + K, rkh = createHash('sha256').update(r).digest('hex');
+  await setDoc(at(sk, 'skippers/' + sk.uid), { k: r });
+  await setDoc(at(sk, 'pub/recette-' + K), { kh: rkh, at: 1 });
+  await denied(setDoc(at(sk, pub), { kh: rkh, at: 2 }), 'vraie vitrine écrasée par la recette');
+  await denied(setDoc(at(sk, 'pub/recette2-' + K), { kh, at: 1 }), 'vitrine de recette avec l’empreinte sans rec_');
+  await setDoc(at(sk, 'skippers/' + sk.uid), { k: K });
+}
 await denied(getDoc(at(eq, base + '/meta/skkey')), 'lecture du code skipper');
 await denied(setDoc(at(eq, base + '/meta/skkey'), { code: 'un-autre-code-123' }), 'remplacement du code skipper');
 await denied(setDoc(at(eq, base + '/skdev/' + eq.uid), { code: 'mauvais-code-123' }), 'mauvais code');

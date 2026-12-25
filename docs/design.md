@@ -1,6 +1,6 @@
 # Design
 
-État au 25/12/2026. Décrit la v2.6.5, en service.
+État au 25/12/2026. Décrit la v2.7.0, en service.
 
 ## Principes
 
@@ -19,7 +19,7 @@
 | Programme et carte | carte ou liste de photos, barre des jours (largeur selon les milles), cartes d'escale en bas, légende qui filtre |
 | Fiche | photo, description, mouillage, sur place, à vérifier, petite carte, 👍, lien Google Maps, notes d'équipage |
 | Infos | **Départ** : trajet, le bateau, mon sac, budget, feuille de route à imprimer. **À bord** : météo, mouillages et ports, eau et courses, carnet. **Sécurité** : urgences, que faire et VHF |
-| Espace équipage | **Idées** : idées (un seul bouton « Proposer »), votes. **Listes** : qui apporte quoi. **Groupe** : équipage (dont le choix clair ou sombre), résas et infos. **Jeu** : grand quiz, avec sous le podium ta place et ce qu'il te reste à gagner ; dans la liste, rond plein coché pour un badge gagné, rond vide en pointillés pour un badge à gagner (l'état est aussi écrit) ; à la victoire, le badge en grand avec son nom |
+| Espace équipage | **Idées** : idées (un seul bouton « Proposer »), votes. **Listes** : qui apporte quoi. **Groupe** : équipage (dont le choix clair ou sombre ; pour le skipper, le lien visiteur et « Voir comme mes proches », grisé sans réseau), résas et infos. **Jeu** : grand quiz, avec sous le podium ta place et ce qu'il te reste à gagner ; dans la liste, rond plein coché pour un badge gagné, rond vide en pointillés pour un badge à gagner (l'état est aussi écrit) ; à la victoire, le badge en grand avec son nom |
 
 Fenêtres à part : « Qui es-tu ? », installation, journal des versions, journal technique, « Une remarque sur l'appli » (aussi ouverte depuis Équipage ; elle renvoie vers Idées pour une plage ou un resto).
 
@@ -31,6 +31,7 @@ Fenêtres à part : « Qui es-tu ? », installation, journal des versions, journ
 - Ce qui a été ouvert depuis l'accueil y ramène.
 - L'ordre des onglets de l'équipage suit la période : les idées d'abord en préparation, les résas quand le départ approche.
 - Visiteur : ni espace équipage, ni carnet, ni budget.
+- « Voir comme mes proches » ouvre cette vue visiteur au skipper, avec un bouton **Aperçu · Revenir** toujours en bas de l'écran. « Revenir », ou le « retour » d'Android depuis l'accueil, le ramène sur Équipage › Groupe.
 
 ## Couleurs
 
