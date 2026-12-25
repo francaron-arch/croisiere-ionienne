@@ -398,3 +398,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | outillage (v2.2.0) | Mesure d'usage, étape 1 (#179) : totaux de l'existant, U110 à U112 et B6 ; agent `analytics` essayé sur des totaux inventés. |
 | 25/12/2026 | v2.2.3 | « Retour » depuis la carte vers l'accueil (#198) : E94 (échoue sans la correction), E61 joué à bord ; toute la suite. |
 | 25/12/2026 | v2.3.0 | Sprint écrans, quiz relu (30 s, séries port et virer), E70 retiré avec le #160 : U120 à U123, E100 à E109, B5 étendu aux notes ; toute la suite. |
+| 25/12/2026 | v2.3.1 | Quiz « Arriver au port » : trois textes corrigés par le skipper ; U64, séries Q ; toute la suite sur GitHub. |

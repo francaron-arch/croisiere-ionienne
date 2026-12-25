@@ -156,8 +156,8 @@ const QUIZ_MOUILLAGE=[
    {id:"croisee",q:"Au port, ton ancre remonte avec la chaîne du voisin. On fait quoi ?",bon:"On reste calme et on dégage sa chaîne avec un bout",faux1:"On tire plus fort que lui",faux2:"On part avec, il suivra",pourquoi:"Cela arrive souvent en Grèce, où chacun pose son ancre devant le quai. On soutient sa chaîne avec un bout, on libère la nôtre, puis on relâche la sienne."}]}];
 
 /* ---------- séries « gestes du bord » du grand quiz (v1.29) ----------
-   Thèmes choisis par François le 24/12/2026, relus le 25/12 ; « port » et « virer », demandées ce
-   jour-là, sont encore à relire. Se corrigent comme
+   Thèmes choisis par François le 24/12/2026, relus le 25/12, avec « port » et « virer »
+   demandées ce jour-là. Se corrigent comme
    les séries du mouillage (mode d'emploi en tête de QUIZ_MOUILLAGE).
    Sources lues le 24/12/2026 : bateaux.com (cul à quai, winch, orages), yacht.de (particularités de la
    Grèce, manœuvres de port, catamaran de location, enrouleur, croisière au départ de Lefkada),
@@ -174,12 +174,12 @@ const QUIZ_GESTES=[
    {id:"preparer",q:"Quand prépare-t-on les amarres et les pare-battages ?",bon:"Avant d'entrer dans le port",faux1:"Une fois l'arrière contre le quai",faux2:"Après l'apéro",pourquoi:"Dans le port, tout va vite et la place manque. Mieux vaut avoir les mains libres."},
    {id:"auvent",q:"Le vent pousse le bateau de côté. Quelle amarre passe-t-on en premier ?",bon:"Celle du côté d'où vient le vent",faux1:"Celle du côté opposé au vent",faux2:"La plus neuve, pour la photo",pourquoi:"Elle empêche le vent de nous pousser sur le voisin. En partant, c'est l'inverse : on la largue en dernier."},
    {id:"croiser",q:"Amarré, l'arrière se balance de gauche à droite. L'astuce ?",bon:"Croiser les deux amarres arrière",faux1:"N'en garder qu'une",faux2:"Demander à tout le monde de ne plus bouger",pourquoi:"Chaque amarre va du bateau vers l'autre côté sur le quai : elles forment un X et freinent le balancement. Le skipper regarde d'abord si rien ne gêne à l'arrière."}]},
- {id:"port",nom:"Arriver au port",icone:"🛟",intro:"La manœuvre la plus stressante de la semaine. Préparée, elle devient presque ennuyeuse.",relu:false,
+ {id:"port",nom:"Arriver au port",icone:"🛟",intro:"La manœuvre la plus stressante de la semaine. Préparée, elle devient presque ennuyeuse.",
   fiches:[],
   quiz:[
-   {id:"point",q:"Juste avant d'entrer dans le port, le skipper réunit tout le monde. Pourquoi ?",bon:"Dire qui fait quoi, et de quel côté",faux1:"Choisir la taverne",faux2:"Laisser chacun prendre le poste qu'il veut",pourquoi:"Un poste par personne, annoncé avant. Une fois dans le port, il n'y a plus le temps d'expliquer."},
-   {id:"lent",q:"À quelle vitesse approche-t-on du quai ?",bon:"Au ralenti, prêt à s'arrêter",faux1:"Vite, pour être débarrassé",faux2:"À la voile, c'est plus beau",pourquoi:"Un choc au ralenti s'arrête avec un pare-battage. Le même choc lancé casse le bateau."},
-   {id:"rater",q:"Une rafale nous met de travers devant la place. Le bon réflexe ?",bon:"Ressortir et recommencer",faux1:"Accélérer pour finir quand même",faux2:"Repousser le voisin avec les pieds",pourquoi:"Recommencer n'est pas un échec : tous les bons skippers le font."},
+   {id:"point",q:"Juste avant d'entrer dans le port, on fait un briefing tous ensemble. À quoi sert-il ?",bon:"À se détendre et à prévoir ce qui peut arriver",faux1:"À choisir la taverne",faux2:"À désigner un coupable à l'avance",pourquoi:"Qui fait quoi, de quel côté, et quoi faire si ça ne se passe pas comme prévu : quand tout est dit avant, tout le monde est plus calme. C'est le moment de poser ses questions."},
+   {id:"lent",q:"À quelle vitesse approche-t-on du quai ?",bon:"Doucement, mais en gardant de quoi manœuvrer",faux1:"Vite, pour être débarrassé",faux2:"Presque à l'arrêt, pour ne prendre aucun risque",pourquoi:"Trop vite, le moindre choc casse. Trop lent, le bateau ne répond plus et le vent le pousse où il veut. Le skipper garde juste assez de vitesse."},
+   {id:"rater",q:"Devant notre place au port, une rafale nous met de travers. Le bon réflexe ?",bon:"Ressortir et recommencer",faux1:"Accélérer pour finir quand même",faux2:"Repousser le voisin avec les pieds",pourquoi:"Recommencer n'est pas un échec : tous les bons skippers le font."},
    {id:"anneau",q:"Quelqu'un prend notre amarre sur le quai. Que lui demande-t-on ?",bon:"De la passer dans l'anneau et de nous la rendre",faux1:"De tirer de toutes ses forces",faux2:"De la garder à la main jusqu'à demain",pourquoi:"Le bout revient à bord : on le règle, puis on le largue au départ, sans descendre à terre."},
    {id:"aleau",q:"En pleine marche arrière, une amarre tombe à l'eau. Tu :",bon:"Préviens le skipper tout de suite, très fort",faux1:"La ramasses discrètement plus tard",faux2:"Sautes à l'eau la chercher",pourquoi:"Une amarre prise dans l'hélice bloque le moteur au pire moment. Le skipper met au point mort, puis on la remonte."}]},
  {id:"annexe",nom:"L'annexe",icone:"🚤",intro:"Notre taxi entre le bateau et la plage. Petit bateau, vrais risques.",
@@ -214,7 +214,7 @@ const QUIZ_GESTES=[
    {id:"lattes",q:"La grand-voile monte. Que surveille-t-on en l'air ?",bon:"Que les lattes ne se prennent pas dans les lazy-jacks",faux1:"Que l'ancre monte en même temps",faux2:"Que la voile soit bien repassée",pourquoi:"Les lattes raidissent la voile, les lazy-jacks sont les cordages qui la guident. Si ça accroche, on crie stop."},
    {id:"rouler",q:"On roule le génois. Son écoute, on la :",bon:"Relâche, en gardant une légère tension",faux1:"Tend à fond au winch",faux2:"Détache de la voile",pourquoi:"Trop tendue, la voile ne se roule pas. Sans aucune tension, elle se roule en faisant des plis."},
    {id:"faseye",q:"« Le génois faseye. » Ça veut dire :",bon:"Il bat au vent comme un drapeau",faux1:"Il est gonflé au maximum",faux2:"Il est déchiré",pourquoi:"Il ne tire plus. On tend un peu l'écoute, ou le barreur s'écarte du vent."}]},
- {id:"virer",nom:"Virer et empanner",icone:"🔄",intro:"Changer de côté sans perdre ni sa vitesse, ni son chapeau.",relu:false,
+ {id:"virer",nom:"Virer et empanner",icone:"🔄",intro:"Changer de côté sans perdre ni sa vitesse, ni son chapeau.",
   fiches:[],
   quiz:[
    {id:"face",q:"Dans un virement de bord, qu'est-ce qui passe face au vent ?",bon:"L'avant du bateau",faux1:"L'arrière du bateau",faux2:"Le skipper, pour réfléchir",pourquoi:"Virer : l'avant passe face au vent. Empanner : c'est l'arrière, avec le vent dans le dos."},
