@@ -4,6 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.6.0
 
+## 2.6.3 · 25/12
+- Sur un téléphone ancien, l'appli ne s'affiche plus en transparence : elle reste lisible, en clair.
+- Si le site de l'appli est en panne, la copie gardée sur le téléphone s'ouvre quand même.
+- Appli ouverte sans ton lien d'invitation : l'accueil le dit et propose de coller le lien.
+
 ## 2.6.2 · 25/12
 - « Une remarque sur l'appli ? » : un vrai bouton au pied de l'accueil. La fenêtre envoie vers Idées pour une plage ou un resto, et dit qui peut lire ton message.
 

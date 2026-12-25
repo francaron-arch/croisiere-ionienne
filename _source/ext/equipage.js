@@ -69,6 +69,10 @@ function dessinCrew(){
   if(nx&&$("qzN"))$("qzN").focus({preventScroll:true});
   keep.forEach(crbBack);
   updDot()}
+/* Lien d'invitation collé (onglet Équipage et accueil, #272) : on le garde et on recharge avec lui.
+   Autre chose qu'un lien : on le dit, et rien ne change. */
+function rejoindre(v){const i=parseInvite(v);if(!i){toast("Ce n'est pas un lien d'invitation : rien n'est changé",4000);return}
+  LS.set("ion27:k",i.k);if(i.s)LS.set("ion27:s:"+i.k,i.s);location.hash="k="+i.k+(i.s?"&s="+i.s:"");location.reload()}
 function noTrip(){return'<h2>Rejoindre l\'équipage</h2><p>Pour partager les listes et les votes, ouvre le lien d\'invitation envoyé par le skipper. Tu peux aussi le coller ici :</p><form class="addf" id="joinF"><input name="l" placeholder="https://…#k=…" autocomplete="off"><button class="btn">Rejoindre</button></form><p class="hint2">Le programme, la carte et les fiches marchent sans invitation.</p>'+affBlock()+installHelp()}
 function tBring(){const L=DATA.bring.slice().sort((a,b)=>(a.at||0)-(b.at||0));
   return'<h2>Qui apporte quoi</h2><p class="hint2">Ajoute ce qui serait utile à bord, et prends ce que tu peux apporter.</p><form class="addf" data-f="bring"><input name="t" placeholder="Ex. enceinte étanche" maxlength="80" required><button class="btn">Ajouter</button></form>'+
@@ -123,7 +127,7 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
     install:()=>doInstall()}[a];
   if(act)act()}
 function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormData(f);
-  if(f.id==="joinF"){const i=parseInvite(fd.get("l"));if(!i){toast("Ce lien ne contient pas d'invitation");return}LS.set("ion27:k",i.k);if(i.s)LS.set("ion27:s:"+i.k,i.s);location.hash="k="+i.k+(i.s?"&s="+i.s:"");location.reload();return}
+  if(f.id==="joinF"){rejoindre(fd.get("l"));return}
   if(f.id==="whoF"){const n=String(fd.get("n")||"").trim();if(!n)return;const id=slug(n),ex=DATA.crew.find(m=>m.id===id&&m.name);
     /* sans la liste de l'équipage, impossible de savoir si le prénom est pris */
     if(!GOT.crew){toast("L'équipage n'est pas encore arrivé : réessaie dans un instant, avec du réseau",4000);return}

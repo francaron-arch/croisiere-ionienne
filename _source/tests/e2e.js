@@ -2669,6 +2669,78 @@ T('E150', 'Bouton de remarque visible et fenêtre claire ; « Plutôt dans Idée
   return p;
 });
 
+/* #270 : un navigateur qui ne connaît pas light-dark() lit la feuille de styles comme si la fonction
+   n'existait pas. On la renomme dans les styles de la page : mêmes effets (déclarations ignorées,
+   @supports faux). Le fond de chaque panneau doit rester opaque et le texte lisible. */
+const ancien = p => p.evaluate(() => { document.querySelectorAll('style').forEach(s => { s.textContent = s.textContent.replace(/light-dark\(/g, 'inconnue('); }); });
+const fond = (p, s) => p.$eval(s, e => ({ bg: getComputedStyle(e).backgroundColor, ink: getComputedStyle(e).color }));
+const opaque = c => /^rgb\(/.test(c);
+const clarte = c => { const [r, g, b] = c.match(/\d+/g).map(Number); return (r * 299 + g * 587 + b * 114) / 1000; };
+T('E151', 'Navigateur ancien sans light-dark() : panneaux opaques en clair, Urgences lisible, même avec Sombre choisi (#270)', async () => {
+  const p = await page(); await p.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
+  await open(p, { me: 'paul', db: { crew: CREW } });
+  const avant = await fond(p, '#infoP'); ok(opaque(avant.bg) && clarte(avant.bg) < 90, 'navigateur récent : le sombre automatique a disparu (' + avant.bg + ')');
+  await ancien(p);
+  await p.$eval('#goUrg', e => e.click()); await sleep(700); await shot(p, 'E151_urg');
+  for (const s of ['#infoP', '#top', '#sheet', '#crewP']) {
+    const f = await fond(p, s); ok(opaque(f.bg) && clarte(f.bg) > 200, s + ' : fond ' + f.bg); ok(clarte(f.ink) < 100, s + ' : texte ' + f.ink); }
+  await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  const d = await fond(p, '#infoP'); ok(opaque(d.bg) && clarte(d.bg) > 200, 'Sombre choisi : fond ' + d.bg);
+  ok((await p.evaluate(() => getComputedStyle(document.documentElement).colorScheme)) === 'light', 'champs sombres sur fond clair');
+  return p;
+});
+
+T('E152', 'Hébergeur en erreur (503, 404) : la copie gardée passe devant ; sans copie, la réponse du serveur (#271)', async () => {
+  const http = require('http'), path = require('path'), root = path.join(__dirname, '..', '..');
+  let code = 0, marque = '';
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg' };
+  const srv = http.createServer((q, r) => { let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/') f = '/index.html';
+    if (code && f === '/index.html') { r.statusCode = code; r.setHeader('Content-Type', 'text/html'); return r.end('<p id="panne">erreur ' + code + '</p>'); }
+    const abs = path.resolve(root, '.' + f); if (!abs.startsWith(root + path.sep)) { r.statusCode = 403; return r.end(); }
+    fs.readFile(abs, (e, d) => { if (e) { r.statusCode = 404; return r.end(); } r.setHeader('Content-Type', types[path.extname(f)] || 'application/octet-stream');
+      r.end(f === '/index.html' && marque ? String(d).replace('<body>', '<body><i id="' + marque + '"></i>') : d); }); });
+  await new Promise(ok => srv.listen(8768, '127.0.0.1', ok));
+  const B = 'http://localhost:8768', brancher = p => { p.removeAllListeners('request'); p.on('request', r => r.url().startsWith(B) ? r.continue() : r.abort()); };
+  const p = await page(); brancher(p);
+  try {
+    await p.goto(B + '/index.html?local#k=demo', { waitUntil: 'load' }); await p.evaluate(() => navigator.serviceWorker.ready); await sleep(2500);
+    await p.reload({ waitUntil: 'load' }); await sleep(2000);
+    for (const c of [503, 404]) { code = c; await p.reload({ waitUntil: 'load' }); await sleep(800);
+      ok(await has(p, '#goB') && !(await has(p, '#panne')), 'erreur ' + c + ' affichée à la place de la copie'); }
+    code = 0; marque = 'neuf'; await p.reload({ waitUntil: 'load' }); await sleep(1500);
+    ok(await has(p, '#neuf'), 'le serveur répond bien : la nouvelle version n\'arrive plus');
+    /* sans copie gardée : nouveau profil, le serveur est en panne pendant que le service worker prend la main */
+    await p.evaluate(async () => { for (const k of await caches.keys()) await (await caches.open(k)).delete('index.html', { ignoreSearch: true }); });
+    code = 503; await p.reload({ waitUntil: 'load' }); await sleep(800);
+    ok(await has(p, '#panne'), 'sans copie, la réponse du serveur doit s\'afficher');
+  } finally { srv.closeAllConnections(); srv.close(); }
+  p.errs = p.errs.filter(e => !/Failed to load|status of (404|503)/i.test(e));
+  return p;
+});
+
+T('E153', 'Sans invitation : l\'accueil le dit et propose de coller le lien ; ni relié ni visiteur ne voient la ligne (#272)', async () => {
+  const p = await page(); await open(p, { hash: 'x', me: null });
+  ok(await vis(p, '#lienH') && /pas relié à l'équipage/.test(await txt(p, '#lienH')), 'ligne absente sans invitation');
+  ok(!(await vis(p, '#lienOff')), 'annonce hors ligne affichée avec du réseau');
+  const haut = await p.evaluate(() => { const l = document.getElementById('lienH').getBoundingClientRect(), t = document.querySelector('#splash h1').getBoundingClientRect(); return l.bottom <= t.top + 1 && l.top >= 0; });
+  ok(haut, 'la ligne n\'est pas en tête de l\'accueil'); await shot(p, 'E153_accueil');
+  await p.setOfflineMode(true); await p.evaluate(() => window.dispatchEvent(new Event('offline'))); await sleep(200);
+  ok(await vis(p, '#lienOff') && /réseau pour rejoindre/.test(await txt(p, '#lienOff')), 'hors ligne non signalé');
+  await p.setOfflineMode(false); await p.evaluate(() => window.dispatchEvent(new Event('online')));
+  await p.click('#lienB'); await p.type('#lienF input', 'https://exemple/#v=abc'); await p.$eval('#lienF button', e => e.click()); await sleep(400);
+  ok(/pas un lien d'invitation/.test(await txt(p, '#toast')), 'aucun message : ' + await txt(p, '#toast'));
+  ok(await vis(p, '#lienF') && !(await p.evaluate(() => localStorage.getItem('ion27:k'))), 'quelque chose a changé');
+  await p.$eval('#lienF input', e => { e.value = 'Viens ! https://exemple/#k=demo'; }); await p.$eval('#lienF button', e => e.click()); await sleep(1800);
+  ok((await p.evaluate(() => localStorage.getItem('ion27:k'))) === 'demo' && !(await vis(p, '#lienH')), 'pas rejoint, ou ligne toujours là');
+  await p.ctx.close();
+  const r = await page(); await open(r, { me: 'paul', db: { crew: CREW } }); ok(!(await vis(r, '#lienH')), 'ligne visible pour un équipier'); await r.ctx.close();
+  const v = await page(); await open(v, { hash: 'v=vistest', query: '', k: 'none' }); ok(!(await vis(v, '#lienH')), 'ligne visible pour un visiteur'); await v.ctx.close();
+  const s = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(s, { hash: 'x' }); await shot(s, 'E153_petit');
+  ok(await vis(s, '#urgTop'), 'Urgences pas en haut sur petit écran'); await noOverflow(s, 'petit écran');
+  await s.$eval('#lienB', e => e.scrollIntoView()); await s.click('#lienB'); ok(await vis(s, '#lienF input'), 'bouton recouvert sur petit écran');
+  return s;
+});
+
 
 /* ---------- exécution ---------- */
 (async () => {
