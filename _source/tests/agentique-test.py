@@ -1,7 +1,7 @@
 """Garde-fou des envois (.githooks/pre-push), barrière de recette (recette.py et hook) et fabrication des tickets de retour (retours.py).
   python3 _source/tests/agentique-test.py
 """
-import json, os, re, subprocess, sys, unittest, tempfile
+import json, os, re, subprocess, sys, unittest, tempfile, textwrap
 
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(R, '_source/scripts'))
@@ -93,6 +93,71 @@ class Recette(unittest.TestCase):
                 git('commit', '-q', '--allow-empty', '-m', 'x'); git('push', '-q', 'origin', 'HEAD:recette'); return git('rev-parse', 'HEAD')
             un = envoi(); self.assertFalse(recette.depassee(un, app))
             deux = envoi(); self.assertTrue(recette.depassee(un, app)); self.assertFalse(recette.depassee(deux, app))
+
+    def test_groupe_qui_part(self):
+        """Regroupement (#306) : le dernier arrivé lance pour tous, une seule fois."""
+        pas = recette.prochain_pas
+        self.assertEqual(pas('a', 'a', True, False, False, 0), 'partir')
+        self.assertEqual(pas('a', 'a', True, False, True, 0), 'attendre')      # une recette est en test
+        self.assertEqual(pas('a', 'b', True, False, False, 0), 'attendre')     # b me contient : c'est lui qui lance
+        self.assertEqual(pas('a', 'b', True, False, False, 11), 'partir')      # b a disparu
+        self.assertEqual(pas('a', None, True, True, False, 0), 'publiee')
+        self.assertEqual(pas('a', 'b', False, False, False, 0), 'retire')
+        self.assertEqual(pas('a', 'a', True, False, False, 50, rouge=True), 'attendre')  # pas deux fois le même défaut
+        self.assertEqual(pas('a', 'b', True, False, False, 60, rouge=True), 'attendre')
+        self.assertEqual(pas('a', 'a', True, False, False, 60, rouge=True), 'bloque')    # le réparateur a disparu : la tête d'abord
+        self.assertEqual(pas('a', 'b', True, False, False, 120, rouge=True), 'bloque')
+        self.assertEqual(pas('a', 'a', True, False, False, 0, rouge=True, repare=True), 'partir')
+
+    def test_place_de_recette(self):
+        d = recette.datetime.datetime(2026, 12, 25, 23, 0, tzinfo=recette.datetime.timezone.utc)
+        r = lambda etat, fin=None, debut='2026-12-25T22:45:00Z', fini='2026-12-25T22:55:00Z': [{'name': recette.JOB, 'status': etat, 'conclusion': fin, 'started_at': debut, 'completed_at': fini}]
+        occ = lambda runs, tete='b': recette.occupee(tete, 'a', runs, d)
+        self.assertFalse(occ([], 'a')); self.assertTrue(occ([])); self.assertTrue(occ(r('in_progress')))
+        self.assertFalse(occ(r('in_progress', debut='2026-12-25T21:00:00Z')))  # bloquée depuis deux heures
+        self.assertTrue(occ(r('completed', 'success'))); self.assertFalse(occ(r('completed', 'success', fini='2026-12-25T22:40:00Z')))
+        self.assertFalse(occ(r('completed', 'failure')))
+
+    def test_une_version_un_contenu(self):
+        self.assertTrue(recette.version_prise('2.8.0', '2.8.0', '2.9.0', 'attente'))
+        self.assertTrue(recette.version_prise('2.9.0', '2.8.0', '2.9.0', 'attente'))  # partie pendant que je finissais
+        self.assertFalse(recette.version_prise('2.9.0', '2.8.0', '2.9.0', 'rouge')); self.assertFalse(recette.version_prise('2.9.1', '2.8.0', '2.9.0', 'vert'))
+        self.assertTrue(recette.version_prise('2.7.9', '2.8.0', '2.9.0', 'rouge')); self.assertFalse(recette.version_prise('2.10.0', '2.9.0', '2.9.0', 'vert'))
+        with open(os.path.join(R, '.github/workflows/deploy.yml'), encoding='utf-8') as h: s = h.read()
+        bout = s[s.index('- name: Le commit publié en recette'):]; code = textwrap.dedent(bout[bout.index('run: |\n') + 7:bout.index('      # le script et sa liste')])
+        with tempfile.TemporaryDirectory() as d:  # la vraie étape, sur un faux journal de recette
+            j = os.path.join(d, 'journal'); subprocess.run(['git', 'init', '-q', j], check=True)
+            subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'Recette 2.9.0 (aaaaaaa) : relectures OK'], cwd=j, check=True)
+            for v, sha, passe in (('2.9.0', 'a' * 40, True), ('2.9.0', 'b' * 40, False), ('2.9.1', 'a' * 40, False)):
+                r = subprocess.run(['bash', '-e', '-c', code.replace('/tmp/', d + f'/{v}{sha[0]}')], env={**os.environ, 'VERSION': v, 'SHA': sha, 'JOURNAL': j}, capture_output=True, text=True)
+                self.assertEqual(r.returncode == 0, passe, r.stdout + r.stderr)
+
+    def test_retrait_du_groupe(self):
+        """Un ticket retiré reste « En cours » ; remis plus tard, il revient (messages du plus récent au plus ancien)."""
+        sans = ['Version sans lui\n\nRetrait #2', 'travail (#3)', 'travail (#2)']
+        self.assertEqual(flux.tri(sans), ({3}, {2})); self.assertEqual(flux.tri(['refait (#2)'] + sans), ({2, 3}, set()))
+        self.assertEqual(flux.tri(['Revert "x (#2)"\n\nRetrait #2, #4']), (set(), {2, 4}))
+        self.assertEqual(flux.tickets_cites(['Revert "Revert "travail (#2)""', 'Retrait #2']), {2})
+
+    def test_groupe_dans_un_vrai_depot(self):
+        """Branche absente, groupe en attente, puis groupe parti : lus dans un dépôt jetable."""
+        with tempfile.TemporaryDirectory() as d:
+            app, src = os.path.join(d, 'appli'), os.path.join(d, 'origine.git')
+            env = {**{k: v for k, v in os.environ.items() if not k.startswith('GIT_')}, 'GIT_CONFIG_GLOBAL': os.devnull,
+                   'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
+            def git(*a, cwd=app): return subprocess.run(['git', *a], cwd=cwd, env=env, capture_output=True, text=True, check=True).stdout.strip()
+            os.makedirs(app); git('init', '-q', '--bare', src, cwd=d); git('init', '-q'); git('remote', 'add', 'origin', src)
+            def envoi(b): git('commit', '-q', '--allow-empty', '-m', 'x'); git('push', '-q', 'origin', 'HEAD:refs/heads/' + b); return git('rev-parse', 'HEAD')
+            un = envoi('recette'); self.assertIsNone(recette.groupe(app))
+            deux = envoi('attente'); self.assertEqual(recette.groupe(app), deux)
+            self.assertTrue(recette.contient(deux, un, app)); self.assertFalse(recette.contient(un, deux, app))
+            git('push', '-q', 'origin', 'HEAD:refs/heads/recette'); self.assertIsNone(recette.groupe(app))
+
+    def test_fini_rend_la_place(self):
+        t = lambda n, e, *l: {'number': n, 'state': 'open', 'title': 'x', 'body': '', 'labels': [{'name': x} for x in (flux.ETAPE[e], *l)]}
+        self.assertEqual(flux.apres_fini([t(1, '3'), t(2, '4'), t(3, '3', flux.FINI), t(4, '3', 'Épopée · Méthode et suivi')], {1, 2, 3, 4}), [(1, {'plus': [flux.FINI]})])
+        corrige = {**t(5, '4'), 'body': '**Correction :** bouton'}; self.assertEqual([n for n, _ in flux.apres_fini([corrige], {5})], [5])
+        self.assertEqual(flux.apres_recette([t(3, '3', flux.FINI)], {3}, '2.9.0')[0][1]['moins'], [flux.FINI])
 
     def test_gros_ticket(self):
         self.assertIsNone(recette.gros_ticket('2.1.0', '2.1.1\n', ['_source/ext/socle.js', 'index.html']))
@@ -362,6 +427,37 @@ class Chaine(unittest.TestCase):
             self.assertNotIn(interdit, y + re.sub('(?m)^#.*', '', porte))
 
 
+class Parallele(unittest.TestCase):
+    """Tests d'écran répartis (#306) : aucun test perdu, aucun vert sans les quatre machines."""
+    def lit(self, nom):
+        with open(os.path.join(R, nom), encoding='utf-8') as f: return f.read()
+
+    def test_tous_les_lots(self):
+        y = self.lit('.github/workflows/ecrans.yml')
+        code = textwrap.dedent(y[y.index('        run: |\n') + 15:y.index('      - id: v')]).replace('$(which google-chrome)', 'x')
+        code = code[code.index('lots='):]
+        machines = json.loads(re.search(r'machine: (\[.*?\])', y).group(1))
+        for source, attendu in (("process.env.LOT", sorted(f'{i}/12' for i in range(12))), ('ancien', ['0/12'])):
+            with tempfile.TemporaryDirectory() as d:  # le vrai script de l'étape, avec un faux « node » qui note son lot
+                os.makedirs(d + '/_source/tests'); os.makedirs(d + '/bin')
+                with open(d + '/_source/tests/e2e.js', 'w') as h: h.write(source)
+                with open(d + '/bin/node', 'w') as h: h.write('#!/bin/sh\necho $LOT >> notes\n[ "$LOT" != "$RATE" ]\n')
+                os.chmod(d + '/bin/node', 0o755)
+                def jouer(m, rate=''): return subprocess.run(['bash', '-e', '-c', code.replace('/tmp/', d + '/')], cwd=d, env={**os.environ, 'PATH': d + '/bin:' + os.environ['PATH'], 'MACHINE': str(m), 'RATE': rate}, capture_output=True, text=True).returncode
+                self.assertEqual([jouer(m) for m in machines], [0] * 4)
+                with open(d + '/notes') as h: self.assertEqual(sorted(h.read().split()), attendu)
+                self.assertNotEqual(jouer(0, '0/12'), 0)  # une seule suite au rouge suffit
+        self.assertIn("process.env.LOT || '0/1'", self.lit('_source/tests/e2e.js'))
+
+    def test_vert_seulement_si_tout_l_est(self):
+        y = self.lit('.github/workflows/checks.yml')
+        bout = y[y.index('  doc-et-tests:'):y.index('  controles:\n')]
+        self.assertIn('if: always()', bout); self.assertIn('needs: [controles, ecrans]', bout)
+        code = textwrap.dedent(bout[bout.index('run: |\n') + 7:])
+        for c, e, passe in (('1', '1111', True), ('', '1111', False), ('1', '111', False), ('1', '', False)):
+            self.assertEqual(subprocess.run(['bash', '-e', '-c', code], env={**os.environ, 'CONTROLES': c, 'ECRANS': e}, capture_output=True).returncode == 0, passe)
+
+
 class Robots(unittest.TestCase):
     """Les robots qui ont la clé de la base prennent le code de la dernière mise en production, jamais « main » (#269)."""
     DOSSIER = os.path.join(R, '_source/backup/workflows')
@@ -483,7 +579,11 @@ class Accord(unittest.TestCase):
                 r = subprocess.run(['bash', '-e', '-c', script], cwd=d, env={**os.environ, 'VERSION': version, 'ACCORD': accord}, capture_output=True, text=True)
                 self.assertEqual(r.returncode == 0, passe, (version, accord, r.stdout))
         self.assertLess(y.index('Accord de François pour cette version'), y.index('  publication:'))
-        self.assertIn('needs: controle', y)
+        self.assertIn('needs: [controle, ecrans]', y)
+        self.assertLess(y.index('name: Accord pas encore utilisé'), y.index('uses: actions/deploy-pages'))  # « relancer ce qui a échoué »
+        # au retour arrière « ecrans » est sauté : sans ces deux conditions, la publication partirait sans tests, ou plus du tout
+        self.assertIn("needs.ecrans.result == 'skipped' && needs.controle.outputs.retour == '1'", y)
+        self.assertIn("if: ${{ !cancelled() && needs.publication.result == 'success' }}", y)
 
 
 class SiteEnLigne(unittest.TestCase):

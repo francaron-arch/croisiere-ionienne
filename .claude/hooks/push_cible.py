@@ -7,7 +7,7 @@ qui cite la recette ne compte pas."""
 import json, os, re, shlex, subprocess, sys
 
 DEPOT = 'croisiere-ionienne-recette'
-REF = re.compile(r'^\+?([^:]*:)?(refs/heads/)?recette$')
+REF = re.compile(r'^\+?([^:]*:)?(refs/heads/)?(recette|attente)$')  # attente : le prochain groupe, qui part seul en recette
 
 
 def segments(cmd):
@@ -47,7 +47,7 @@ def cible(cmd, cwd='', branche=''):
             continue
         args = [a for a in s[i + 1:] if not a.startswith('-')]
         refs = args[1:]
-        vers = DEPOT in ici or any(REF.match(r) for r in refs) or (not refs and branche == 'recette')
+        vers = DEPOT in ici or any(REF.match(r) for r in refs) or (not refs and branche in ('recette', 'attente'))
         envois.append((vers, 'RECETTE_HORS_APPLI=1' in env))
     if any(v and not permis for v, permis in envois):
         return 'refus'

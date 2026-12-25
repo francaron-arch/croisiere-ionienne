@@ -22,7 +22,7 @@ Trois décisions restent à François, toujours : **l'idée, la recette, l'« OK
 | Rôle | Ce qu'il fait | Ce qu'il ne fait jamais | Défini dans |
 |---|---|---|---|
 | **François** | décide : l'idée, les sprints, l'essai, la mise en ligne | surveiller GitHub | `CLAUDE.md` |
-| **Coordinateur** (le chat du projet) | choisit le fil et le modèle, trois chantiers au plus en même temps | coder, lancer un agent : c'est le travail du fil | mémoire du projet, `orchestration.md` |
+| **Coordinateur** (le chat du projet) | choisit le fil et le modèle, cinq chantiers au plus en même temps | coder, lancer un agent : c'est le travail du fil | mémoire du projet, `orchestration.md` |
 | **Fil** (un par ticket ou lot) | mène le ticket jusqu'à la recette, lance les agents, tranche sur la preuve | écrire « OK » à la place d'un agent, mettre en ligne sans « OK prod » | `.claude/skills/chantier/SKILL.md` |
 | **Fil du kanban** | seul à publier la page ; fait valider les sprints | coder l'appli | dossier partagé, `kanban/README.md` |
 | **decouverte** | le vrai problème, ce que l'appli fait aujourd'hui, comparables, inconnues | dire s'il faut le faire | `.claude/agents/decouverte.md` |
@@ -49,12 +49,12 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | 3 | Affinage | fil du kanban, François | questions → en clair et exemple, critères, points, valeur, temps, tokens, dépendances | `.claude/rules/tickets.md` | consigne ; le kanban signale un temps, des points ou une valeur manquants |
 | 3 bis | Revue du backlog : 10 idées non triées, tous les tickets en cours passés en recette, ou demande | product, puis **François valide** | tous les tickets ouverts → ménage, affinage, chiffrage, classement, sprints | `.claude/agents/product.md`, « Revue du backlog » | rien n'est écrit sans son accord |
 | 4 | Sprint | product propose, **François valide** | tickets prêts → ordre et budget | `.claude/rules/tickets.md` | |
-| 5 | Lancement | **François**, coordinateur ; ou GitHub, pour un petit ticket permis de « À faire » | « lance », ou une place libre → un fil | `orchestration.md` ; `.claude/rules/tickets.md`, « Le flux automatique » | trois chantiers au plus ; GitHub, lui, s'arrête à deux |
+| 5 | Lancement | **François**, coordinateur ; ou GitHub, pour un petit ticket permis de « À faire » | « lance », ou une place libre → un fil | `orchestration.md` ; `.claude/rules/tickets.md`, « Le flux automatique » | cinq chantiers au plus, jamais deux sur le même module |
 | 6 | Plan | fil | ticket → 5 lignes, ou un fichier dans `_source/plans/` | `chantier` | plan exigé pour une version X.Y |
 | 7 | Échange sur le plan | architecte, testeur, securite | plan → avis, réponses, décision | `chantier` | gros ticket ; accord de François avant de coder |
 | 8 | Code | fil | plan → code, tests, doc, version, sur une branche | `.claude/rules/code.md`, `.claude/rules/firebase.md`, `.claude/rules/tests.md` | garde-fou avant l'envoi |
 | 9 | Relecture | testeur, securite ; architecte sur un gros ticket | commit → OK ou KO, 2 tours de correction au plus | `chantier` | avis exigés par `recette.py` |
-| 10 | Recette | fil | commit → site d'essai, tickets cités « En recette » | `.claude/rules/publier.md` | `recette.py` et tests GitHub |
+| 10 | Recette groupée | fil ; le dernier arrivé lance pour tous | tickets finis pendant qu'une recette est en test → une seule version, un site d'essai, tickets « En recette » | `.claude/rules/publier.md` | `recette.py` et tests GitHub |
 | 11 | Essai | **François** | 5 vérifications au plus → bon, ou retour à l'étape 8 | `CLAUDE.md` | 20 tickets en recette au plus, hors versions entièrement validées |
 | 12 | « OK prod » | **François** | message pour une version précise | `CLAUDE.md` | sans lui, rien |
 | 13 | Entrée dans `main` | fil neuf | demande de fusion → `main` ; pour l'appli, avant ou après l'étape 14 : la production part de la branche `recette`, `main` suit | `.claude/rules/publier.md` | tests obligatoires, imposés par GitHub |
@@ -76,10 +76,10 @@ Il y a deux façons de lancer un ticket, et une seule n'a besoin de personne.
 | Idée | aucun | aucun | tout | rien : une idée peut attendre, product les classe par valeur |
 | En affinage | 3 | 15 | min : les fiches à travailler ; max : aussi celles qui attendent François. Grosses idées à part | le robot fait entrer les premières idées par valeur, sans appeler Claude |
 | À faire | 3 | 10 | les tickets prêts à partir seuls, pas les autres | les agents finissent des fiches d'affinage, 3 par passage, jusqu'à 6 prêtes ou en préparation |
-| En cours | 1 | 2 (puis 3) | les vrais chantiers de l'appli : ni méthode, ni ticket qui attend François, ni ticket muet depuis 3 h | le robot n'attend pas le min : il tire dès qu'une place est libre |
+| En cours | 2 | 5 | les vrais chantiers de l'appli : ni méthode, ni ticket qui attend François, ni ticket muet depuis 3 h, ni ticket codé qui attend la recette | le robot n'attend pas le min : il tire dès qu'une place est libre |
 | En recette | aucun | 20 | ce que François doit essayer, hors versions entièrement validées | rien |
 
-Entre le min et le max, rien ne se déclenche : il y a de l'avance. Au max, plus rien n'entre tant que rien ne sort, sauf les retours de l'appli, toujours préparés. Le 1 d'« En cours » est un repère à montrer sur le kanban : zéro chantier alors qu'un ticket est prêt n'est pas normal.
+Entre le min et le max, rien ne se déclenche : il y a de l'avance. Au max, plus rien n'entre tant que rien ne sort, sauf les retours de l'appli, toujours préparés. Le 2 d'« En cours » est un repère à montrer sur le kanban : moins de deux chantiers alors que des tickets sont prêts n'est pas normal. Deux tickets qui changent le même module ne partent pas ensemble (ligne `**Fichiers :**`, à défaut l'épopée).
 
 - **Quand il passe** : quand un ticket change (étape, fermeture, version, accord, correction, réponse de François), et à cinq heures fixes en rattrapage (6 h 17, 10 h 17, 14 h 17, 18 h 17 et 22 h 17, heure de Paris en hiver). Les heures fixes de GitHub arrivent en retard ou sautent (constaté le 25/12) : ne pas compter dessus.
 - **Ce qu'il lance** : les premiers tickets de « À faire » (sprint, puis valeur), jusqu'à remplir les places libres : complets (temps, valeur, points, tokens), de 60 minutes au plus, avec « Touche : rien », sans rien attendre de François, sans ticket bloquant, et hors méthode. Un retour de l'appli demande en plus l'accord de François.
@@ -88,7 +88,7 @@ Entre le min et le max, rien ne se déclenche : il y a de l'avance. Au max, plus
 - **L'ordre** : product donne la valeur et les dépendances ; le robot trie avec. Les flèches de François gagnent toujours, product n'y touche pas.
 - **Une réponse de François** : la ligne « Affinage lancé » est retirée, puis « Attendu de toi » revient à « rien » ; le robot repasse et reprend la fiche.
 
-**Le coordinateur** (le chat du projet) n'a aucune horloge : il n'agit que sur un message de François ou d'un fil (le bouton ▶ du kanban en est un). Lui seul lance ce que le robot ne prend pas : tickets longs, données, droits, navigation, méthode, ou qui attendaient un geste. Trois chantiers au plus.
+**Le coordinateur** (le chat du projet) n'a aucune horloge : il n'agit que sur un message de François ou d'un fil (le bouton ▶ du kanban en est un). Lui seul lance ce que le robot ne prend pas : tickets longs, données, droits, navigation, méthode, ou qui attendaient un geste. Cinq chantiers au plus, les siens compris.
 
 Les autres tâches à heure fixe (sauvegarde, retours, usage) ne codent rien (§ 6). Le détail des règles : `.claude/rules/tickets.md`, « Le flux automatique ».
 
@@ -120,7 +120,7 @@ Les autres tâches à heure fixe (sauvegarde, retours, usage) ne codent rien (§
 | Verrou | Où | Refuse |
 |---|---|---|
 | Règle GitHub de `main` | réglage GitHub, posé par François | tout envoi direct, toute fusion sans tests verts |
-| `fusion.yml`, qui lance `checks.yml` | GitHub, à chaque demande de fusion | doc en retard, contrôle ou test au rouge |
+| `fusion.yml`, qui lance `checks.yml` et `ecrans.yml` (tests d'écran répartis sur 4 machines) | GitHub, à chaque demande de fusion | doc en retard, contrôle ou test au rouge |
 | `deploy.yml` | GitHub, à la main | un commit qui n'est pas passé en recette, un test au rouge, une version différente de celle acceptée, un accord sans identifiant de message ou déjà utilisé |
 | `recette.py` | poste du fil | recette sans avis favorables, sans tests verts, ou sans numéro de ticket dans les commits |
 | `.githooks/pre-push`, posé par `garde.py` | poste du fil | envoi direct vers `main` ou la recette |
@@ -130,7 +130,7 @@ Les autres tâches à heure fixe (sauvegarde, retours, usage) ne codent rien (§
 
 **Prévient sans bloquer** : `codeql.yml` (failles connues du code), les alertes du kanban, `kanban/controle.py` (agent suivi), qui signale aussi des tests de `main` au rouge, le nombre de tickets que GitHub peut lancer seul et le seuil des 10 idées non triées.
 
-**N'est qu'une consigne** (rien ne l'empêche, on s'y tient) : **l'« OK prod »** lui-même, car Claude recopie l'identifiant du message et le robot ne peut pas le lire ; le texte des avis est recopié par le fil ; trois chantiers au plus ; le budget de tokens ; la rétrospective ; l'ordre des sprints ; dire qu'un ticket est « gros » quand ni la version X.Y ni les règles Firebase ne changent.
+**N'est qu'une consigne** (rien ne l'empêche, on s'y tient) : **l'« OK prod »** lui-même, car Claude recopie l'identifiant du message et le robot ne peut pas le lire ; le texte des avis est recopié par le fil ; cinq chantiers au plus, hors robot ; le budget de tokens ; la rétrospective ; l'ordre des sprints ; dire qu'un ticket est « gros » quand ni la version X.Y ni les règles Firebase ne changent.
 
 ## 6. Le rythme
 

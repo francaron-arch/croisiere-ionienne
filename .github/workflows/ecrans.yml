@@ -1,0 +1,48 @@
+# Tests d'écran (e2e.js) répartis sur 4 machines, 3 suites par machine : 3 à 4 minutes au lieu de 27, mêmes tests
+# (accord de François le 26/12, #306). Appelé par checks.yml (demande de fusion, main, recette) et par deploy.yml.
+# Chaque test tombe dans un lot et un seul : son rang dans la liste, modulo 12 (LOT dans e2e.js).
+name: Tests d'écran
+on:
+  workflow_call:
+    inputs:
+      sha: { type: string, required: true }
+      # sur « recette », un échec est toléré par GitHub (pas de mail) ; il est lu par « doc-et-tests », grâce à « verts »
+      tolere: { type: boolean, default: false }
+    outputs:
+      verts:
+        description: "« 1111 » si les quatre machines ont tout réussi"
+        value: "${{ jobs.lot.outputs.v0 }}${{ jobs.lot.outputs.v1 }}${{ jobs.lot.outputs.v2 }}${{ jobs.lot.outputs.v3 }}"
+permissions:
+  contents: read
+jobs:
+  lot:
+    strategy: { fail-fast: false, matrix: { machine: [0, 1, 2, 3] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: ${{ inputs.tolere }}
+    outputs: { v0: "${{ steps.v.outputs.v0 }}", v1: "${{ steps.v.outputs.v1 }}", v2: "${{ steps.v.outputs.v2 }}", v3: "${{ steps.v.outputs.v3 }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.sha }}" }
+      - name: Tests de bout en bout (mode démo, sans Firebase)
+        env:
+          MACHINE: ${{ matrix.machine }}
+        run: |
+          npm install --no-save --prefix /tmp/pp puppeteer-core@24
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 1
+          export NODE_PATH=/tmp/pp/node_modules CHROME=$(which google-chrome)
+          lots="$MACHINE $((MACHINE + 4)) $((MACHINE + 8))"
+          # un commit d'avant ne sait pas se découper : il joue toute la suite, une seule fois
+          if ! grep -q 'process.env.LOT' _source/tests/e2e.js; then lots=$([ "$MACHINE" = 0 ] && echo 0 || true); fi
+          rate=0; suites=""
+          for l in $lots; do LOT=$l/12 SHOTS=/tmp/shots/$l node _source/tests/e2e.js > /tmp/lot$l.txt 2>&1 & suites="$suites $!"; done
+          for p in $suites; do wait $p || rate=1; done
+          cat /tmp/lot*.txt 2>/dev/null || true
+          exit $rate
+      - id: v
+        run: echo "v${{ matrix.machine }}=1" >> "$GITHUB_OUTPUT"
+      - name: Captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "captures-${{ matrix.machine }}", path: /tmp/shots, if-no-files-found: ignore }
