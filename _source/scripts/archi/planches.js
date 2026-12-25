@@ -130,7 +130,7 @@ PLANCHES.push(() => {
   s.box(640, 620, 300, 'esbuild', ['Regroupe le SDK Firebase 11.10 et fb-entry.js (seulement sur demande).'], { color: C.sk, h: 130 });
   s.text(1040, 130, 'FICHIERS PUBLIÉS', { size: 15, bold: true, color: C.mut });
   s.box(1040, 144, 520, 'index.html (environ 690 Ko)', ['Toute l\'appli et son contenu, en une page.']);
-  s.box(1040, 240, 520, 'sw.js', ['Fichiers gardés hors ligne, leurs empreintes, numéro de cache.']);
+  s.box(1040, 240, 520, 'sw.js', ['Fichiers gardés hors ligne et leurs empreintes.']);
   s.box(1040, 336, 520, 'photos/ et icons/ (34 photos, 2,7 Mo)', ['Photos réelles créditées.']);
   s.box(1040, 432, 520, 'config.js, manifest.webmanifest', ['Identifiants publics du projet Firebase ; installation sur le téléphone.']);
   s.box(1040, 620, 520, 'fb.js (environ 500 Ko) et vendor/ (1,5 Mo)', ['SDK Firebase, chargé quand on rejoint un voyage ; décodeur de photos HEIF (libheif), chargé seulement au besoin.']);

@@ -19,11 +19,11 @@ const gardee=async f=>{for(const n of[V,...await anciens()])try{
     for(const m of await(await caches.open(n)).matchAll(f,{ignoreSearch:true}))if(await conforme(f,m))return m}catch(_){}
   return null};
 /* Télécharge un fichier et refuse un contenu inattendu (ancien fichier encore servi, page d'un portail wifi) :
-   second essai à une autre adresse, puis erreur. cache:"reload" contourne le cache HTTP du navigateur
+   second essai à une autre adresse, puis erreur. Pareil pour une réponse en erreur, elle aussi gardée en mémoire. cache:"reload" contourne le cache HTTP du navigateur
    (GitHub Pages garde les fichiers 10 min). */
-const telecharge=async f=>{for(const u of[f,f+"?h="+FILES[f]]){const res=await fetch(new Request(u,{cache:"reload"}));
-    if(!res.ok)throw new Error(f+" "+res.status);if(await conforme(f,res))return res}
-  throw new Error(f+" : contenu inattendu")};
+const telecharge=async f=>{let etat;for(const u of[f,f+"?h="+FILES[f]]){const res=await fetch(new Request(u,{cache:"reload"}));
+    etat=res.status;if(res.ok&&await conforme(f,res))return res}
+  throw new Error(f+" : contenu inattendu ("+etat+")")};
 /* Remplit la copie hors ligne. "neuf" (installation) : garde ce qui est conforme, télécharge le reste.
    "manque" (à chaque ouverture) : seulement les fichiers absents ; index.html et config.js y sont souvent plus
    récents que la liste, ne pas les vérifier. "tout" (« Forcer la mise à jour ») : retélécharge tout.

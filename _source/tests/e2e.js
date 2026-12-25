@@ -670,7 +670,7 @@ T('X8', '« Forcer la mise à jour » avec l\'appli ouverte deux fois : la copie
 });
 
 /* Mise à jour légère (#161) : un site d'essai dont on change les fichiers, qui note chaque demande reçue.
-   `panne(f, url)` rend un contenu à servir à la place, ou "coupe" pour fermer la connexion sans répondre. */
+   `panne(f, url)` rend un contenu à servir à la place, ou "coupe" pour fermer la connexion sans répondre, ou 404. */
 async function siteMaj() {
   const http = require('http'), path = require('path'), os = require('os'), { createHash } = require('crypto');
   const root = path.join(__dirname, '..', '..'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ion27maj-'));
@@ -680,7 +680,7 @@ async function siteMaj() {
   const srv = http.createServer((q, r) => { const f = decodeURIComponent(q.url.split('?')[0]).slice(1) || 'index.html';
     /* l'installation contourne le cache du navigateur (cache:"reload"), l'ouverture de la page seulement le revalide */
     s.recu.push({ f, url: q.url, install: q.headers.pragma === 'no-cache' });
-    const mal = s.coupe ? 'coupe' : s.panne && s.panne(f, q.url); if (mal === 'coupe') return q.socket.destroy();
+    const mal = s.coupe ? 'coupe' : s.panne && s.panne(f, q.url); if (mal === 'coupe') return q.socket.destroy(); if (mal === 404) { r.statusCode = 404; return r.end(); }
     const abs = path.resolve(dir, f); if (!abs.startsWith(dir + path.sep) || !fs.existsSync(abs)) { r.statusCode = 404; return r.end(); }
     r.setHeader('Content-Type', types[path.extname(f)] || 'application/octet-stream'); r.end(mal || fs.readFileSync(abs)); });
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
@@ -762,7 +762,10 @@ T('X11', 'Mise à jour coupée, ou fichier inattendu : l\'ancienne copie reste, 
     /* 3. bon au second essai : rangé sous son nom normal */
     s.panne = (f, u) => f === PH2 && !/\?h=/.test(u) && n1; s.recu = []; await s.maj(p); await s.attend(p, 'v2');
     ok(s.demandes().every(f => f === PH2), 'déjà reçus et redemandés : ' + s.demandes().join(', '));
-    const m = await s.defauts(p, 'v2'); ok(!m.length, 'copie v2 : ' + m.join(', ')); return p;
+    let m = await s.defauts(p, 'v2'); ok(!m.length, 'copie v2 : ' + m.join(', '));
+    /* 4. une photo « introuvable » au premier essai (réponse encore en mémoire chez l'hébergeur) */
+    s.publie({ [PH3]: n2 }, 'v3'); s.panne = (f, u) => f === PH3 && !/\?h=/.test(u) && 404; await s.maj(p); await s.attend(p, 'v3');
+    m = await s.defauts(p, 'v3'); ok(!m.length, 'copie v3 : ' + m.join(', ')); return p;
   } finally { s.fin(); }
 });
 
