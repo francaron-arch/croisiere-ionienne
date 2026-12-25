@@ -1,0 +1,35 @@
+# Tient les tickets à jour d'après les événements (#180) : du code envoyé, une mise en production qui démarre, réussit ou échoue.
+# La recette, elle, est signalée par recette.py, seul chemin pour la publier.
+# Clé SUIVI_TOKEN : ne donne que l'écriture des tickets du dépôt privé du suivi. Journaux publics : des numéros seulement.
+name: Suivi des tickets
+on:
+  push:
+    branches: ["claude/**"]
+  workflow_run:
+    workflows: ["Mise en production"]
+    types: [in_progress, completed]
+permissions:
+  contents: read
+concurrency: { group: "suivi-${{ github.event_name }}-${{ github.ref }}", cancel-in-progress: false }
+jobs:
+  tickets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # toujours la version de main : une branche ne peut pas changer ce qui reçoit la clé
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+      - name: Code envoyé
+        if: github.event_name == 'push' && !github.event.deleted
+        env:
+          GH_TOKEN: ${{ secrets.SUIVI_TOKEN }}
+          AVANT: ${{ github.event.before }}
+        run: git fetch -q origin "$GITHUB_SHA" && python3 _source/scripts/flux.py code "$AVANT" "$GITHUB_SHA"
+      - name: Mise en production
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ secrets.SUIVI_TOKEN }}
+          TITRE: ${{ github.event.workflow_run.display_title }}
+          ETAT: ${{ github.event.workflow_run.status }}
+          RESULTAT: ${{ github.event.workflow_run.conclusion }}
+        run: python3 _source/scripts/flux.py prod "$TITRE" "$ETAT" "$RESULTAT"

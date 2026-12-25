@@ -5,7 +5,7 @@ import json, os, re, subprocess, sys, unittest, tempfile
 
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(R, '_source/scripts'))
-import recette, retours  # noqa: E402
+import flux, recette, retours  # noqa: E402
 sys.path.insert(0, os.path.join(R, '.claude/hooks'))
 from push_cible import cible  # noqa: E402
 
@@ -46,13 +46,13 @@ class Recette(unittest.TestCase):
                    'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
             def git(*a, cwd=app): return subprocess.run(['git', *a], cwd=cwd, env=env, capture_output=True, text=True, check=True).stdout.strip()
             os.makedirs(os.path.join(app, '_source/scripts')); os.makedirs(rec)
-            subprocess.run(['cp', recette.__file__, os.path.join(app, '_source/scripts/recette.py')], check=True)
+            subprocess.run(['cp', recette.__file__, flux.__file__, os.path.join(app, '_source/scripts/')], check=True)
             with open(os.path.join(app, '_source/scripts/check_docs.py'), 'w') as h:
                 h.write('raise SystemExit("ARRET DU TEST")\n')  # la suite n'est pas l'objet de ce cas
             git('init', '-q', '--bare', src, cwd=d); git('init', '-q', cwd=rec); git('init', '-q'); git('remote', 'add', 'origin', src)
             def version(v):
                 with open(os.path.join(app, '_source/VERSION'), 'w') as h: h.write(v + '\n')
-                git('add', '-A'); git('commit', '-qm', v)
+                git('add', '-A'); git('commit', '-qm', v + ' (#1)')
             def essai(*a):
                 r = subprocess.run([sys.executable, '_source/scripts/recette.py', '--testeur', 'OK : tout vérifié', '--securite', 'OK : tout vérifié',
                                     '--recette', rec, *a], cwd=app, env=env, capture_output=True, text=True)
@@ -70,6 +70,10 @@ class Recette(unittest.TestCase):
             version('2.2.2'); git('push', '-q', 'origin', 'HEAD:main')  # entré dans main sans recette
             version('2.2.3')
             self.assertIn('règles Firebase changées', essai())
+            # sans numéro de ticket, le kanban ne saurait pas ce que contient la recette (#180)
+            git('push', '-q', 'origin', 'HEAD:recette'); git('commit', '-q', '--allow-empty', '-m', 'sans numéro')
+            self.assertIn('aucun ticket cité', essai())
+            self.assertIn('ARRET DU TEST', essai('--hors-ticket'))
 
     def test_gros_ticket(self):
         self.assertIsNone(recette.gros_ticket('2.1.0', '2.1.1\n', ['_source/ext/socle.js', 'index.html']))
@@ -101,6 +105,79 @@ class Recette(unittest.TestCase):
         for cmd in ('git status', 'python3 _source/scripts/recette.py --testeur "OK : x" --securite "OK : y"',
                     'RECETTE_HORS_APPLI=1 git push origin HEAD:recette'):
             self.assertNotIn('Envoi manuel', hook(cmd).stderr, cmd)
+
+
+def ticket(n, etape, titre='x', corps='', *autres):
+    return {'number': n, 'state': 'open', 'title': titre, 'body': corps, 'labels': [{'name': e} for e in (etape, 'Épopée · Jeu', *autres)]}
+
+
+class Flux(unittest.TestCase):
+    """Les tickets suivent les événements GitHub (#180)."""
+    A_FAIRE, EN_COURS, RECETTE = '2 · À faire', '3 · En cours', '4 · En recette à valider'
+
+    def test_tickets_cites(self):
+        self.assertEqual(flux.tickets_cites('Lot A : retour (#58), photo (#97 et #104)\n\nmétéo (#146, #138)'), {58, 97, 104, 146, 138})
+        self.assertEqual(flux.tickets_cites('Merge pull request #7 from x\nvoir #58 ; (suite de #12)'), set())
+
+    def test_titre_du_passage(self):
+        self.assertEqual(flux.lire_titre('Mise en production 2.2.0'), '2.2.0')
+        for t in ('Essai à blanc', 'Mise en production', 'Mise en production ', '', None, 'Mise en production 2.2.0; rm'):
+            self.assertIsNone(flux.lire_titre(t), t)
+
+    def test_code_ne_demarre_que_ce_qui_est_decide(self):
+        t = [ticket(1, self.A_FAIRE), ticket(2, '1 ter · Idée affinée'), ticket(3, self.RECETTE), ticket(4, self.A_FAIRE)]
+        self.assertEqual(flux.apres_code(t, {1, 2, 3}), [(1, {'etape': '3'})])
+
+    def test_recette_pose_la_version(self):
+        t = [ticket(1, self.EN_COURS, 'Photo'), ticket(2, self.RECETTE, '2.1.0 · Mer'), ticket(3, self.EN_COURS), ticket(4, '1 · Idée')]
+        self.assertEqual(flux.apres_recette(t, {1, 2, 4}, '2.2.0'), [(1, {'etape': '4', 'titre': '2.2.0 · Photo'}), (2, {'etape': '4', 'titre': '2.2.0 · Mer'})])
+
+    def test_prod(self):
+        t = [ticket(1, self.RECETTE, '2.1.1 · a'), ticket(2, self.RECETTE, '2.2.0 · b'), ticket(3, self.RECETTE, '2.10.0 · c'), ticket(4, self.RECETTE, 'sans version'),
+             ticket(5, self.RECETTE, '2.2 · d'), ticket(6, self.RECETTE, '2.2.0 · e', '**Correction :** en cours'), ticket(7, self.EN_COURS, '2.2.0 · f')]
+        self.assertEqual([n for n, _ in flux.apres_prod(t, '2.2.0', 'in_progress', '')], [1, 2, 5])
+        self.assertEqual(flux.apres_prod(t, '2.2.0', 'in_progress', '')[0][1]['plus'], [flux.EN_COURS])
+        self.assertEqual(flux.apres_prod(t, '2.2.0', 'completed', 'success')[0][1]['etape'], '5')
+        for r in ('failure', 'cancelled', 'timed_out'):
+            c = flux.apres_prod(t, '2.2.0', 'completed', r)[0][1]
+            self.assertNotIn('etape', c); self.assertEqual(c['plus'], [flux.ECHOUEE])
+
+    def test_ecriture_sans_effacer_ni_bavarder(self):
+        """Un faux GitHub : l'épopée reste, rien n'est fermé hors production, le journal public ne dit que des numéros."""
+        import contextlib, io
+        appels, sortie, vrai = [], io.StringIO(), flux.api
+        flux.api = lambda *a, entree=None: appels.append((a, entree))
+        self.addCleanup(setattr, flux, 'api', vrai)
+        t = [ticket(1, self.RECETTE, '2.2.0 · Secret', '', flux.EN_COURS)]
+        with contextlib.redirect_stdout(sortie):
+            flux.appliquer(t, flux.apres_prod(t, '2.2.0', 'completed', 'success'))
+        self.assertIn({'state': 'closed', 'state_reason': 'completed'}, [e for _, e in appels])
+        self.assertFalse([a for a, _ in appels if 'pop' in a[-1]])  # Épopée, encodée ou non
+        self.assertNotIn('Secret', sortie.getvalue())
+        appels.clear()
+        with contextlib.redirect_stdout(sortie):
+            flux.appliquer(t, flux.apres_prod(t, '2.2.0', 'completed', 'failure'))
+        self.assertFalse([e for _, e in appels if e and 'state' in e])
+
+    def test_commits_lus(self):
+        """Vrai dépôt jetable : ni les commits de main, ni ceux déjà envoyés."""
+        with tempfile.TemporaryDirectory() as d:
+            env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+            def git(*a): return subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', *a], cwd=d, env=env, capture_output=True, text=True, check=True).stdout.strip()
+            def commit(m): git('commit', '-q', '--allow-empty', '-m', m); return git('rev-parse', 'HEAD')
+            git('init', '-q', '-b', 'claude/x'); commit('base'); a = commit('un (#1)')
+            git('checkout', '-q', '-b', 'm', 'HEAD~1'); git('update-ref', 'refs/remotes/origin/main', commit('doc (#9)'))
+            git('checkout', '-q', 'claude/x'); git('merge', '-q', '--no-edit', 'm'); b = commit('deux (#2)')
+            ici = os.getcwd(); self.addCleanup(os.chdir, ici); os.chdir(d)
+            self.assertEqual(flux.tickets_cites(flux.messages('0' * 40, b)), {1, 2})
+            self.assertEqual(flux.tickets_cites(flux.messages('f' * 40, b)), {1, 2})
+            self.assertEqual(flux.tickets_cites(flux.messages(a, b)), {2})
+            os.chdir(ici)
+
+    def test_deploy_donne_le_nom_attendu(self):
+        with open(os.path.join(R, '.github/workflows/deploy.yml'), encoding='utf-8') as h: s = h.read()
+        self.assertIn("run-name: ${{ inputs.essai && 'Essai à blanc' || format('Mise en production {0}', inputs.version) }}", s)
+        self.assertIn('\nname: Mise en production\n', s)  # nom attendu par suivi.yml
 
 
 class Garde(unittest.TestCase):
