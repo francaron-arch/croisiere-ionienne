@@ -1,6 +1,6 @@
 # Produit
 
-État au 26/12/2026. En service chez l'équipage : v2.17.0.
+État au 26/12/2026. En service chez l'équipage : v2.17.1.
 
 ## En une phrase
 
