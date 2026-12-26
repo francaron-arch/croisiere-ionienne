@@ -710,4 +710,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.27.3 | Retrait de « Tout est gardé » (#394, demande de François) : E394 et E3941 partent avec lui, A4 vérifie son absence ; #408 et #410 gardés ; toute la suite par GitHub. |
 | 26/12/2026 | v2.27.4 | Carnet, correction gardée au rechargement (#368) : U3680, E3680 ; E24, E27, E315x et toute la suite carnet. |
 | 26/12/2026 | v2.27.5 | Suppression en attente annoncée (#186) : U186, E186, F14 ; toute la suite. |
-| 26/12/2026 | v2.27.6 | Correction du skipper refusée après coup (#367) : U3670, E3670 ; E46, E3680 et la suite carnet. |
+| 26/12/2026 | v2.27.7 | Correction du skipper refusée après coup (#367) : U3670, E3670 ; E46, E3680 et la suite carnet. |
