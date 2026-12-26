@@ -17,7 +17,8 @@ function cnGeo(age=60000){return new Promise(fin=>{if(!navigator.geolocation)ret
 const cnGpsFrais=()=>CNGPS&&now()-CNGPS.t<120000;
 function cnChercher(){if(CNGPSW||cnGpsFrais())return;CNGPSW=true;cnGeo().then(p=>{CNGPSW=false;CNGPS={...p,t:now(),jour:cnAujourdhui()};renderCrew()})}
 /* la ligne de la feuille d'ajout */
-function cnLieuFeuille(day){if(!cnDuMomentJ(day))return"";cnChercher();
+function cnLieuFeuille(day){if(!cnDuMomentJ(day))return"";if(CNGPS&&now()-CNGPS.t>600000)CNGPS=null; /* revenu bien plus tard : l'ancien lieu ne sert plus */
+  cnChercher();
   if(!CNGPS)return'<p class="hint2 cnpos">📍 Recherche de ta position…</p>';
   if(CNGPS.non)return'<p class="hint2 cnpos">📍 Position non disponible : aucun lieu ne sera noté.</p>';
   if(CNGPS.loin)return'<p class="hint2 cnpos">📍 Hors de la zone de la croisière : aucun lieu ne sera noté.</p>';
@@ -43,7 +44,7 @@ function cnNotes(d){const L=DATA.ici.filter(x=>x.day===d);if(!ISSK||!L.length)re
 /* ---------- livre de bord ----------
    Tout est facultatif, une case vide ne s'affiche pas. Le skipper seul le remplit ; seuls les champs
    changés partent, et chaque événement a son identifiant : deux téléphones ne s'écrasent pas. */
-let CNBE=null,CNBOPEN="",CNBENVOI=null; /* CNBE : saisie en cours {day,base,v} ; CNBENVOI : la dernière envoyée */
+let CNBE=null,CNBOPEN=""; /* CNBE : saisie en cours {day,base,v} */
 const BORDCH=["dep","arr","moteur","voiles","baro","eau","gasoil","quart"];
 function cnBord(d){const b=DATA.bord[d]||{},has=Object.keys(b).length;if(!has&&!ISSK)return"";
   const w=DATA.wx[d],mn=cnMilles([d]),route=cnDuree(b.dep,b.arr),h=n=>String(n).replace(".",",")+" h";
@@ -73,14 +74,8 @@ function cnBordSauve(){const{day,v,base}=CNBE,o={},nb=k=>Number(v[k].replace(","
   for(const [k,min,max] of [["moteur",0,24],["baro",870,1085]])if(v[k]!==base[k]){if(v[k]&&!(nb(k)>=min&&nb(k)<=max)){toast(k==="moteur"?"Heures moteur : entre 0 et 24":"Baromètre : entre 870 et 1085 hPa",5000);return}o[k]=v[k]?nb(k):null}
   ["dep","arr","voiles","eau","gasoil","quart"].forEach(k=>{if(v[k]!==base[k])o[k]=v[k].trim()||null});
   if(v.evx.trim())o.ev={[rid(12)]:{h:v.evh,x:v.evx.trim()}};
-  if(Object.keys(o).length){const n=WFAILS;ST.set("carnet","bord-"+day,{day,at:now(),...o},true);if(WFAILS!==n)return;CNBENVOI={s:CNBE,o};toast("Livre de bord noté")}
+  if(Object.keys(o).length){const n=WFAILS;ST.set("carnet","bord-"+day,{day,at:now(),...o},true);if(WFAILS!==n)return;toast("Livre de bord noté")}
   CNBE=null;CNBOPEN=day;renderCrew()}
-/* l'envoi est-il dans le livre ? Sinon la base l'a refusé, et c'est lui que le refus vise */
-const cnBordPris=(day,o)=>{const b=DATA.bord[day]||{};return Object.keys(o).every(k=>k==="ev"?Object.keys(o.ev).every(id=>(b.ev||[]).some(x=>x.id===id)):b[k]===(o[k]===null?undefined:o[k]))};
-/* refus arrivé après coup (la base remet l'ancienne valeur) : la saisie revient à l'écran, sauf si une
-   autre est en cours. Un refus qui visait une autre écriture ne rouvre rien. */
-function cnBordRefus(e){const E=CNBENVOI;if(!e||e.code!=="permission-denied"||!E)return;
-  setTimeout(()=>{if(cnBordPris(E.s.day,E.o))return;CNBENVOI=null;if(!CNBE){CNBE=E.s;renderCrew()}},500)}
 function cnBordRetirer(id){if(!ISSK||!CNBE||!confirm("Retirer cet événement ?"))return;ST.set("carnet","bord-"+CNBE.day,{day:CNBE.day,at:now(),ev:{[id]:null}},true);renderCrew()}
 $("cnB").addEventListener("input",e=>{if(CNBE&&e.target.form&&e.target.form.dataset.f==="bord")CNBE.v[e.target.name]=e.target.value});
 $("cnB").addEventListener("change",e=>{if(e.target.name==="pos")cnSansLieu(!e.target.checked);else if(CNBE&&e.target.form&&e.target.form.dataset.f==="bord")CNBE.v[e.target.name]=e.target.value});
