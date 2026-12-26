@@ -4179,7 +4179,7 @@ T('E2753', 'Visiteur : mêmes repères, signalement à la visite suivante, rien 
 
 /* « Ce qui sert » (#238) : des semaines closes, comptées depuis aujourd'hui, et un skipper relié par Google. */
 const USR = require('../usage-regles.js');
-const usSemaines = () => Object.fromEntries(USR.aLire(Date.now()).slice(-4).map((s, i) => [s, { ouverte: 4 + i, v2: 4, journee: 3, escale: 2, sac: 1 }]));
+const usSemaines = () => Object.fromEntries(USR.aLire(Date.now()).slice(-4).map((s, i) => [s, { ouverte: 9 + i, v2: 4, journee: 3, escale: 2, sac: 1 }]));
 async function ceQuiSert(p, db) {
   await open(p, { sk: true, me: 'fran', db }); await crew(p, 'crew');
   if (await has(p, '#crB [data-a="skGoogle"]')) { await p.$eval('#crB [data-a="skGoogle"]', e => e.click()); await sleep(900); }
@@ -4191,6 +4191,7 @@ T('E238', 'Skipper : « Ce qui sert », quatre chapitres, détail, retour, sans 
   ok(await cls(p, '#usP', 'on'), 'écran non ouvert'); ok(/téléphones ont ouvert l’appli/.test(await txt(p, '#usB')), 'résumé : ' + await txt(p, '#usB'));
   for (const v of ['resume', 'fonctions', 'equipage', 'jeu']) { await usTap(p, '.usn a[href="#' + v + '"]'); const t = await txt(p, '#usB');
     ok(!/\d\s?%|Paul|Fran/.test(t), v + ' : prénom ou pourcentage : ' + t); await noOverflow(p, v); await shot(p, 'us-' + v); }
+  await usTap(p, '.usn a[href="#resume"]'); ok(await p.$eval('#usB .chiffre b', e => e.offsetHeight < 80 && e.scrollWidth <= e.clientWidth + 1), 'nombre à deux chiffres coupé en deux lignes');
   await usTap(p, '.usn a[href="#fonctions"]'); await usTap(p, 'a[href="#f-escale"]'); ok(/Ce qui est compté/.test(await txt(p, '#usB')), 'détail absent'); await shot(p, 'us-detail');
   await p.goBack(); await sleep(600); ok(await cls(p, '#usP', 'on') && /Urgences et Sécurité ne sont pas comptées/.test(await txt(p, '#usB')), '« retour » ne revient pas à la liste');
   await p.goBack(); await sleep(600); ok(!(await cls(p, '#usP', 'on')) && await cls(p, '#crewP', 'on'), '« retour » ne ferme pas l’écran');
@@ -4206,7 +4207,7 @@ T('E2381', '« Ce qui sert » : rien pour un équipier ; sans réseau, les même
   await p.$eval('#crB [data-a="usEcran"]', e => e.click()); await sleep(600); ok((await txt(p, '#usB')) === avant, 'hors ligne : chiffres différents');
   await p.evaluate(() => { delete navigator.onLine; localStorage.setItem('ion27:deny', '1'); Object.keys(localStorage).filter(k => k.includes('usclos')).forEach(k => localStorage.removeItem(k)); });
   await p.$eval('#usX', e => e.click()); await sleep(400); await p.$eval('#crB [data-a="usEcran"]', e => e.click()); await sleep(900);
-  const t = await txt(p, '#usB'); ok(/La base refuse/.test(t) && !/ont ouvert l’appli/.test(t) && !(await has(p, '#usB [data-usx]')), 'refus : ' + t);
+  const t = await txt(p, '#usB'); ok(/La base refuse/.test(t) && !/ont ouvert l’appli|Aucune semaine/.test(t) && !(await has(p, '#usB [data-usx]')), 'refus : ' + t);
   return p;
 });
 T('E2382', '« Ce qui sert » sans aucune semaine : dit, puis exemple marqué comme inventé, jamais gardé (#238)', async () => {

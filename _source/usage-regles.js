@@ -229,13 +229,13 @@ function aLire(now) {
   for (let t = Date.parse(lundi(now)); out.length < 26; t -= 7 * DAY) if (t + 10 * DAY <= now) out.unshift(lundi(t));
   return out;
 }
-/* lus = { lundi : fiche | null (la base confirme : aucune) | absent de l'objet (pas reçue) }. Rien n'existe avant la
-   première fiche trouvée ; ensuite une semaine sans fiche vaut des zéros, et une semaine pas reçue manque. */
+/* lus = { lundi : fiche | null (la base confirme : aucune) | absent de l'objet (pas reçue) }. Rien n'est compté avant la
+   première fiche trouvée, mais toute semaine sans réponse est signalée ; ensuite une semaine sans fiche vaut des zéros, et une semaine pas reçue manque. */
 function semainesRecues(lus, now) {
   const dates = aLire(now), debut = dates.findIndex(s => lus && lus[s]);
   if (debut < 0) return { semaines: {}, manquent: dates.filter(s => !lus || lus[s] === undefined) };
   const depuis = dates.slice(debut), docs = {}; for (const s of depuis) if (lus[s]) docs[s] = lus[s];
-  const manquent = depuis.filter(s => lus[s] === undefined), tout = semainesCloses(docs, {}, now);
+  const manquent = dates.filter(s => lus[s] === undefined), tout = semainesCloses(docs, {}, now);
   return { semaines: Object.fromEntries(depuis.filter(s => tout[s] && !manquent.includes(s)).map(s => [s, tout[s]])), manquent };
 }
 /* Ce qui sort de la mémoire du téléphone : des entiers et des noms connus, rien d'autre. Les réponses ratées

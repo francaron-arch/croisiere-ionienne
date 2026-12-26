@@ -177,7 +177,7 @@ PLANCHES.push(() => {
     ['carnet', 'carnet de bord publié : day, text, img, by, at ; météo du jour (document « meteo-jour »)', 'équipage', 'skipper'],
     ['boat / fiche', 'fiche du bateau : nom, indicatif, MMSI, personnes à bord, place du matériel', 'équipage', 'skipper'],
     ['retours', 'remarque ou erreur, version, écran, auteur ; l\'appli ne les relit jamais', 'équipage', 'équipage'],
-    ['usage / {lundi}', 'trente-trois totaux de la semaine, sans nom ni téléphone ; l\'appli ne les relit jamais', 'personne', 'équipage : +1 seulement'],
+    ['usage / {lundi}', 'trente-trois totaux de la semaine, sans nom ni téléphone', 'skipper, semaine close', 'équipage : +1 seulement'],
     ['meta / skkey', 'code skipper (ancien mode)', 'personne', 'créé une fois'],
     ['meta / owner', 'uid du compte Google propriétaire', 'équipage', 'créé une fois, compte Google'],
     ['skdev / {appareil}', 'preuve que l\'appareil a donné le code', 'l\'appareil lui-même', 'l\'appareil, avec le bon code'],

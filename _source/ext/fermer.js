@@ -63,8 +63,8 @@ const LAYERS=[
   [()=>on("whoM"),()=>{$("whoM").classList.remove("on");afterWho=null}],
   [()=>!!S.placing,()=>$("placeX").click()],
   [()=>on("sheet"),()=>{if(!xpRetour()&&quitSheet())closeSheet()}],
-  /* « Ce qui sert » : le détail d'une fonction revient à la liste, puis l'écran se ferme */
-  [()=>on("usP")&&USVUE.startsWith("f-"),()=>usVa("fonctions")],
+  /* « Ce qui sert » : le détail d'une fonction revient d'où l'on vient, puis l'écran se ferme */
+  [()=>on("usP")&&USVUE.startsWith("f-"),()=>usVa(USRET)],
   [()=>on("usP"),()=>usFerme()],
   /* carnet : la page d'un jour revient à la semaine (#315) */
   [()=>on("infoP")&&cnFeuilleVue(),()=>cnRanger()],

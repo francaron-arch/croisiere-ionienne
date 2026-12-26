@@ -1272,10 +1272,13 @@ test('U2380 semaines à lire : closes seulement, 26 au plus (#238)', () => {
   assert.equal(l.length, 26); assert.equal(l[25], '2027-03-08'); assert.ok(l.every(s => Date.parse(s) + 10 * 864e5 <= UJ));
 });
 test('U2381 semaine pas reçue : jamais un zéro ; rien avant la première fiche (#238)', () => {
-  const r = plain(USR.semainesRecues({ '2027-02-15': null, '2027-02-22': { ouverte: 3 }, '2027-03-08': null }, UJ));
+  const lus = Object.fromEntries(USR.aLire(UJ).map(s => [s, null])); Object.assign(lus, { '2027-02-22': { ouverte: 3 } }); delete lus['2027-03-01'];
+  const r = plain(USR.semainesRecues(lus, UJ));
   assert.deepEqual(Object.keys(r.semaines), ['2027-02-22', '2027-03-08']); // le 1er mars n'a pas répondu
   assert.equal(r.semaines['2027-03-08'].ouverte, 0); assert.deepEqual(r.manquent, ['2027-03-01']);
-  assert.deepEqual(plain(USR.semainesRecues({}, UJ)).semaines, {});
+  delete lus['2027-02-22']; delete lus[USR.aLire(UJ)[0]]; // la plus ancienne et la première mesurée échouent : signalées aussi
+  assert.equal(USR.semainesRecues(lus, UJ).manquent.length, 3);
+  const rien = plain(USR.semainesRecues({}, UJ)); assert.deepEqual(rien.semaines, {}); assert.equal(rien.manquent.length, 26);
 });
 test('U2382 totaux de l’équipe : le téléphone trouve les mêmes chiffres que le robot (#238)', () => {
   const data = { crew: { s: { name: 'S', uids: ['o'] }, a: { name: 'A', badges: ['vocab'] }, b: { name: 'B' } }, ideas: { i: { t: 'x', by: 'a', likes: { a: true, b: true } } },
