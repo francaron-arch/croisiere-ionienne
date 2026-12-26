@@ -485,14 +485,15 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .cncarte{display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:16px;margin:0 0 12px}
 .cnroute{fill:none;stroke-width:3;stroke-dasharray:6 5;stroke-linecap:round}
 .cncarte .landp{stroke-width:1}
-.cnjour{position:relative;display:block;width:100%;height:150px;margin:0 0 8px;padding:0;border:0;border-radius:16px;overflow:hidden;background:var(--panel);text-align:left;cursor:pointer;font:inherit;color:#fff}
+.cnjour{position:relative;display:flex;flex-direction:column;width:100%;min-height:150px;margin:0 0 8px;padding:8px 14px 10px;border:0;border-radius:16px;overflow:hidden;background:var(--panel);text-align:left;cursor:pointer;font:inherit;color:#fff}
 .cnjour img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cnjour::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,20,31,.05) 30%,rgba(3,20,31,.88))}
-.cnjour b,.cnjour span,.cnjour i,.cnjour em{position:absolute;z-index:1;left:14px;right:14px}
-.cnjour b{bottom:30px;font:900 21px var(--fh)}.cnjour span{bottom:10px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cnjour i,.cnjour em{top:8px;right:auto;padding:2px 8px;border-radius:8px;background:rgba(3,20,31,.7);font-style:normal;font-size:11px}
-.cnjour em{left:auto;right:10px;font-size:13px;font-weight:800}
-.cnfrise{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:0 0 8px}
+.cnjour b,.cnjour span,.cnjour i,.cnjour em{position:relative;z-index:1;overflow-wrap:anywhere}
+.cnjour b{margin-top:auto;padding-top:8px;font:900 21px var(--fh)}.cnjour span{font-size:13px}
+.cnjour i,.cnjour em{max-width:100%;margin-bottom:2px;padding:2px 8px;border-radius:8px;background:rgba(3,20,31,.7);font-style:normal;font-size:11px}
+.cnjour i{align-self:flex-start}
+.cnjour em{align-self:flex-end;font-size:13px;font-weight:800}
+.cnfrise{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 8px}
 .cnfrise button{min-height:52px;padding:4px 0;border:0;border-radius:12px;background:var(--panel);color:var(--ink);font:800 16px var(--fh);cursor:pointer;display:flex;flex-direction:column;align-items:center}
 .cnfrise small{font-size:11px;font-weight:700}
 .cnfrise button.on{background:var(--ink);color:var(--bg)}

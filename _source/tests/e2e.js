@@ -928,7 +928,7 @@ T('E15', 'Carnet : un équipier propose, le skipper publie, seul le skipper publ
   ok(/Dimanche 22/.test(await txt(p, '#cnB')) && /Premier bain/.test(await txt(p, '#cnB')), 'publication invisible pour un équipier');
   await p.$eval('#cnB .cne', e => e.click()); await sleep(300);
   ok(!(await has(p, '#cnB [data-cn="del"]')) && !(await has(p, '#cnV [data-act]')), 'un équipier peut retirer du carnet');
-  ok(/Demande à François de la retirer : elle disparaîtra pour tout le monde/.test(await txt(p, '#cnV')), 'à qui demander le retrait : ' + await txt(p, '#cnV'));
+  ok(/Demande à François de le retirer : il disparaîtra du carnet pour tout le monde/.test(await txt(p, '#cnV')), 'à qui demander le retrait : ' + await txt(p, '#cnV'));
   return p;
 });
 T('E24', 'Carnet : ce qu\'on ajoute est amené à l\'écran ; un refus garde le brouillon', async () => {
@@ -3153,7 +3153,11 @@ T('E3153', 'Carnet raconté : « Notre semaine », la page du jour, « retour »
   ok(!(await cls(p, '#infoP', 'on')), 'retour de la semaine : carnet resté ouvert');
   /* petit téléphone, texte grossi : rien de coupé */
   await p.setViewport({ width: 320, height: 568 }); await carnet(p); await p.evaluate(() => { document.documentElement.style.fontSize = '22px'; });
-  await noOverflow(p, 'Notre semaine, grand texte'); await jourC(p, 'mar'); await noOverflow(p, 'Page du jour, grand texte');
+  await noOverflow(p, 'Notre semaine, grand texte');
+  /* les polices sont en pixels : grossir celles des tuiles, rien ne doit être coupé ni se chevaucher */
+  await p.addStyleTag({ content: '.cnjour b{font-size:30px!important}.cnjour span{font-size:20px!important}.cnjour i,.cnjour em{font-size:15px!important}' });
+  ok(await p.$$eval('#cnB .cnjour', l => l.every(t => t.scrollHeight <= t.clientHeight + 1 && t.scrollWidth <= t.clientWidth + 1 && [...t.querySelectorAll('i,em')].every(c => c.getBoundingClientRect().bottom <= t.querySelector('b').getBoundingClientRect().top + 1))), 'tuile coupée en grand texte');
+  await jourC(p, 'mar'); await noOverflow(p, 'Page du jour, grand texte');
   return p;
 });
 T('E3154', 'Carnet : le skipper publie en série et voit ce qui reste, hors ligne aussi ; il retire depuis la photo en grand (#315)', async () => {
@@ -3185,6 +3189,28 @@ T('E3155', 'Carnet à 100 photos : rien n\'est dessiné tant qu\'il est fermé, 
   const a = Date.now(); await jourC(p, 'mar');
   ok(await p.$$eval('#cnB .cngrille img', l => l.length) === 14 && Date.now() - a < 3000, 'page du jour lente ou incomplète');
   p.errs = p.errs.filter(e => !/image|ERR_/.test(e));
+  return p;
+});
+T('E3156', 'Carnet : la feuille d\'ajout se range sans perdre la saisie, « retour » suit ce qui est à l\'écran, la météo saisie ne se cache pas (#315)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await carnet(p);
+  const retour = async () => { await p.evaluate(() => history.back()); await sleep(700); };
+  const h2 = () => txt(p, '#cnB h2');
+  await jourC(p, 'mar'); await wxBtn(p, 'write');
+  ok((await p.$eval('#cnB select[name="day"]', e => e.value)) === 'mar', 'jour non proposé');
+  await retour(); ok(/Mardi/.test(await h2()) && !(await has(p, '#cnB form[data-f="carnet"]')), 'retour sur la feuille vide : ' + await h2());
+  await wxBtn(p, 'write'); await p.type('#cnB textarea[name="text"]', 'Gardé'); await retour();
+  ok(/Mardi/.test(await h2()) && /Reprendre mon ajout/.test(await txt(p, '#cnB .cnplus')), 'saisie mise de côté introuvable');
+  await retour(); ok(/Notre semaine/.test(await h2()), 'retour du jour : ' + await h2());
+  await wxBtn(p, 'write'); ok((await p.$eval('#cnB textarea[name="text"]', e => e.value)) === 'Gardé', 'saisie perdue');
+  await wxBtn(p, 'ranger'); ok(/Notre semaine/.test(await h2()), 'carnet illisible avec un brouillon');
+  await wxBtn(p, 'write'); await p.$eval('#cnB form[data-f="carnet"] .acts .btn', e => e.click()); await sleep(600);
+  ok(/Mardi/.test(await h2()), 'après l\'envoi : ' + await h2());
+  await retour(); ok(await cls(p, '#infoP', 'on') && /Notre semaine/.test(await h2()), 'retour après un ajout : ' + await h2());
+  await wxBtn(p, 'wxedit', 'mar'); await p.$eval('#cnB input[name="wxkn"]', e => { e.value = ''; }); await p.type('#cnB input[name="wxkn"]', '17'); await jourC(p, 'lun');
+  ok((await p.$eval('#cnB input[name="wxkn"]', e => e.value)) === '17', 'météo saisie cachée en changeant de jour');
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.carnetp = {}; for (let i = 0; i < 25; i++) d.carnetp['q' + i] = { day: 'lun', text: 'Q' + i, img: '', by: 'paul', at: i + 1 }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }); await sleep(600);
+  ok(await p.$$eval('#cnB .cnp', l => l.length) === 20 && /Publier les 25/.test(await txt(p, '#cnB')) && !/La première photo fera/.test(await txt(p, '#cnB')), 'liste des propositions non bornée');
+  p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
   return p;
 });
 T('E190', 'Météo du carnet : calculée pour les journées finies qui ont un souvenir, lue par l\'équipage, hors ligne aussi', async () => {
