@@ -34,6 +34,7 @@ function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
       else if(k==="rep"){if(okId(v))q[k]=v} /* nuit que cette escale a remplacée */
       else if(k==="span"){if(typeof v==="number"&&v>0&&v<50)q[k]=v}
       else if(k==="path"){if(Array.isArray(v)&&v.every(a=>Array.isArray(a)&&a.length===2&&a.every(n=>typeof n==="number"&&isFinite(n))))q[k]=v}
+      else if(k==="maj"){if(numOf(v)>0)q[k]=v} /* date du dernier changement du skipper (#275) */
       else if(P_STR.includes(k)&&typeof v==="string")q[k]=v}
     if(q.ph&&!PHOTOS[q.ph]&&!PH[q.ph]&&!okUrl(q.ph))q.ph="";
     if(q.navily&&!okUrl(q.navily))q.navily="";
@@ -62,6 +63,7 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     const s=v=>String(v==null?"":v),h=Array.isArray(d.horaires)?d.horaires:d.tl; /* tl : ancienne forme du mode démo */
     if(Array.isArray(h))q.tl=h.filter(r=>r&&typeof r==="object").map(r=>Array.isArray(r)?[s(r[0]),s(r[1])]:[s(r.h),s(r.x)]);
     if(Array.isArray(d.seq))q.seq=d.seq.filter(okId);
+    if(numOf(d.maj)>0)q.maj=d.maj;
     out[id]=q}
   return out}
 function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(({from,...i})=>({...i,t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
@@ -108,6 +110,25 @@ function photoVisiteur(i,exemples){const perso=String(i.img||"").startsWith("dat
   return k||perso?{img:"",ex:k,imgc:""}:{img:i.img||"",ex:"",imgc:visCredit(i.img,i.imgc)}}
 /* Une idée supprimée n'est pas effacée : elle porte « del » (date) et se range dans « Écartés ». */
 function splitIdeas(l){return{on:l.filter(i=>!i.del),out:l.filter(i=>i.del).sort((a,b)=>b.del-a.del)}}
+
+/* ---------- programme modifié (#275) ----------
+   Chaque changement du skipper porte sa date (maj). Ce qu'on a vu se retient par changement
+   (« dossier:id:maj »), pas par date : un changement fait hors ligne arrive avec une vieille heure. */
+const MAJ_TUS=["cok","prop","rep","maj"]; /* coches et champs internes : pas un changement du programme */
+const vide=v=>v==null||v===""||v===0||v===false;
+const memeValeur=(a,b)=>vide(a)&&vide(b)||(typeof a==="boolean"||typeof b==="boolean"?!!a===!!b:JSON.stringify(a)===JSON.stringify(b));
+/* ce qu'on enregistre change-t-il quelque chose à ce qui était affiché ? */
+function majUtile(avant,patch){return Object.keys(patch).some(k=>!MAJ_TUS.includes(k)&&!memeValeur(avant&&avant[k],patch[k]))}
+function majCles(prog,days){const de=(c,src)=>Object.keys(src).filter(id=>src[id].maj).map(id=>({k:c+":"+id+":"+src[id].maj,c,id,at:src[id].maj}));
+  return de("prog",prog).concat(de("days",days))}
+/* changements jamais vus sur ce téléphone, de moins de 30 jours, le plus récent d'abord */
+function majNonVues(cles,vus,now){const V=new Set(vus);return cles.filter(x=>!V.has(x.k)&&now-x.at<=30*864e5).sort((a,b)=>b.at-a.at)}
+/* journée d'un spot, même supprimé : listes = {jour:[ids]} du plus sûr au moins sûr, sinon le jour noté sur sa fiche */
+function jourSpot(id,listes,noms){for(const L of listes)for(const d in L)if((L[d]||[]).includes(id))return d;return noms.find(n=>CDAYS.includes(n))||""}
+/* « mardi 8 h », « mardi 8 h 05 » ; au-delà de six jours, la date */
+function quandMaj(at,now){const d=new Date(at),h=d.getHours()+" h"+(d.getMinutes()?" "+String(d.getMinutes()).padStart(2,"0"):"");
+  return now-at<6*864e5?["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][d.getDay()]+" "+h:
+    "le "+d.getDate()+" "+["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"][d.getMonth()]+" à "+h}
 
 /* ---------- annonces du skipper ----------
    list : annonces triées de la plus récente à la plus ancienne. seen = {old, L} :
@@ -211,6 +232,11 @@ function progDecide(n,cache,sure,kept){const s=!!(sure||!cache);return{sure:s,ta
    voyages d'essai de la recette ont un tiret dans leur clé (« essai-… »). */
 function parseInvite(v){const get=n=>{const m=String(v||"").match(new RegExp("[#&]"+n+"=([a-z0-9_-]+)","i"));return m?m[1].replace(/[-_]+$/,""):""};
   const k=get("k");return k?{k,s:get("s")}:null}
+
+/* Mode équipier (#297) : le skipper a-t-il mis ses droits de côté dans cette fenêtre ? Le repère nomme le
+   voyage : un autre lien ouvert dans la même fenêtre ne l'hérite pas. Jamais pour un visiteur, ni sur un
+   téléphone qui n'a pas le rôle skipper enregistré. */
+const eqActif=o=>!o.vis&&!!o.voyage&&o.repere===o.voyage&&o.sk==="1";
 
 /* Ce téléphone est-il hors de l'équipage (#272) ? Ni voyage connu, ni visiteur. En recette, le voyage
    d'essai que l'appli se crée toute seule compte aussi, sauf pour qui en est le skipper. */
@@ -599,6 +625,11 @@ function errGate(etat,m,jour){
 function joursAvant(depart,maintenant){const j=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};return Math.round((j(depart)-j(maintenant))/864e5)}
 function compteARebours(depart,maintenant){const n=joursAvant(depart,maintenant);return n>0?"J − "+n:n===0?"C'est le jour J !":"Bon vent !"}
 
+/* La ligne de chiffres sous la date (#320) : milles et nuits au mouillage du programme affiché. Un nombre nul
+   est tu : « 0 nuit au mouillage » ne donne envie à personne. Sans rien à dire, la ligne disparaît. */
+function ligneChiffres(milles,nuits){const n=Math.round(milles);
+  return[n>0?"≈ "+n+(n>1?" milles":" mille"):"",nuits>0?nuits+(nuits>1?" nuits":" nuit")+" au mouillage":""].filter(Boolean).join(" · ")}
+
 /* ---------- type et genre d'une idée (#119) ---------- */
 /* « Mouillage » n'est plus proposé comme genre (le type « Nuit au mouillage » le dit mieux), sauf à
    une idée qui le porte déjà : elle le garde tant qu'on n'en choisit pas un autre. */
@@ -641,6 +672,14 @@ function etatSync(e){
   if(e.enAttente)return["#f2a03d","Hors ligne : tes modifications partiront au retour du réseau"];
   if(e.copie||e.horsLigne)return["#9aa9b3","Hors ligne : affichage des dernières données reçues"];
   return["#2fa86e","À jour, synchronisé avec l'équipage"]}
+
+/* ---------- double toucher (#245) ----------
+   Le second toucher d’un bouton à bascule, moins d’une demi-seconde après le premier, défaisait le choix. La liste
+   peut avoir bougé entre les deux (vote raccourci, idées retriées) : le même endroit de l'écran (24 px)
+   compte aussi, pas seulement le même bouton. vus : mémoire ; x, y à 0 : clavier. true = à ignorer. */
+function doubleToucher(vus,cle,t,x=0,y=0){const d=vus.ici,pres=v=>t-v<450;
+  if(cle in vus&&pres(vus[cle])||d&&(x||y)&&pres(d.t)&&Math.hypot(x-d.x,y-d.y)<24)return true;
+  vus[cle]=t;vus.ici={t,x,y};return false}
 
 /* ---------- mesure d'usage (#179) ---------- */
 /* Date du lundi (UTC) de la semaine d'un instant : « 2026-12-21 ». C'est le nom de la fiche des totaux. */

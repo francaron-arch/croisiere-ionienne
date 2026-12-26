@@ -36,7 +36,7 @@ $("shB").addEventListener("submit",e=>{if(e.target.id!=="noteF")return;e.prevent
    recette, le voyage d'essai créé tout seul (« essai-… ») compte comme non relié, sauf pour qui s'en
    est fait le skipper : c'est le seul moyen d'essayer la ligne. */
 function renderLien(){const B=$("lienH");if(!B)return;
-  if(!pasRelie({vis:VIS,tk:TK,recette:!!window.RECETTE,sk:ISSK})){B.innerHTML="";return}
+  if(!pasRelie({vis:VIS,tk:TK,recette:!!window.RECETTE,sk:skReel()})){B.innerHTML="";return}
   if(!B.firstChild)B.innerHTML='<p><b>Tu n\'es pas relié à l\'équipage.</b> Tu vois le programme d\'origine, sans les changements du skipper, les résas ni les annonces.</p><p id="lienOff">Il faudra du réseau pour rejoindre.</p><button id="lienB">Coller mon lien</button><form id="lienF" hidden><input name="l" placeholder="https://…#k=…" autocomplete="off" aria-label="Mon lien d\'invitation"><button>Rejoindre</button></form>';
   $("lienOff").hidden=navigator.onLine!==false}
 $("lienH").addEventListener("click",e=>{if(e.target.id!=="lienB")return;const f=$("lienF");f.hidden=false;e.target.hidden=true;f.elements.l.focus()});
