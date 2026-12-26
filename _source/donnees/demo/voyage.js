@@ -16,6 +16,7 @@ if(window.DEMO_VOYAGE!=="nap"){
 }else{
   Object.assign(VOYAGE,{nom:"Escapade à Naples",annee:2025,mois:7,depart:{j:2,h:14,min:0},retour:{j:3,h:21,min:0},jours:{2:"sam",3:"dim"}});
   roles.base="procida";
+  PHOTOS.kastosSunrise="photos/np3.jpg"; /* la photo de la carte « La semaine » */
   for(const[k,c]of[["np1","Procida"],["np2","Ischia Ponte"],["np3","Au mouillage au couchant"],["np4","La mer formée devant Ischia"]]){PHOTOS[k]="photos/"+k+".jpg";PH[k]={c,a:"photo du bord",u:"#"}}
   const e=(id,type,day,la,lo,short,name,when,pitch,ph,star)=>({id,type,day,la,lo,short,name,when,pitch,desc:pitch,ph,star});
   STOPS0.splice(0,STOPS0.length,

@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.17.1
 
+## 2.24.6 · 26/12
+- Démo : les photos de Naples sont nettes, et la vraie carte détaillée s'affiche pour les Ioniennes et pour Naples, sans rien à télécharger.
+
 ## 2.24.5 · 26/12
 - Le bouton « ⬇ Carte » se voit maintenant sur les téléphones, à côté de « Réduire ».
 

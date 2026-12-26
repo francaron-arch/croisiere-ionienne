@@ -58,7 +58,7 @@ out=composer(T,data,chg,appv,essai='\n'+lire(S+'/demo.js') if REC else '')  # do
 open(D+'/index.html','w',encoding='utf-8').write(out)
 # La démo à partager (#345), dans demo/ : la même page sans la variante recette, les photos un cran plus haut.
 suite=demo_page.apres(S);autres=demo_page.autres(S)
-demo_page.fabriquer(S,D,composer(lire(S+'/app.html',suite,autres),data.replace('"photos/','"../photos/').replace('window.CARTES='+json.dumps(cartes,separators=(',',':')),'window.CARTES={}'),
+demo_page.fabriquer(S,D,composer(lire(S+'/app.html',suite,autres),data.replace('"photos/','"../photos/'),
   'window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';','v'+open(S+'/VERSION').read().strip()+' · '+stamp,suite,autres=autres),eu)
 if REC:
     import shutil

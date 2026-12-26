@@ -430,6 +430,7 @@ Mise à jour le 26/12, v2.24.3 🧪.
 - Bateau, vol, budget et eau sont inventés (fiches de `donnees/demo/` à la place des vraies) : ni nom du bateau loué, ni annonce, ni prix. Escales, lieux et numéros d'urgence publics restent réels.
 - N'y sont pas : l'installation, les liens à partager (invitation, visiteur, skipper), « Voir comme mes proches », « Passer en équipier », « Une remarque », la feuille de route à imprimer, et les numéros d'urgence sur Naples.
 - Revenir à l'adresse de la démo ramène à « Mes voyages » ; recharger garde le rôle et le voyage.
+- 🧪 v2.24.6 (26/12) : photos de Naples en copies réduites (1 200 px au plus), sans données cachées. Vraie carte détaillée (#242) affichée d'elle-même, sans bouton ni téléchargement à gérer : le téléphone ne lit que les morceaux affichés et ne garde rien ; aucun appel à la carte du monde. Naples a sa zone à elle (`donnees/demo/zones.js`), que l'appli ne connaît pas. Sans affichage 3D ou sans réseau, la carte dessinée reste.
 
 ## Passer en équipier
 

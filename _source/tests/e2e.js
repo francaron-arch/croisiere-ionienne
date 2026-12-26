@@ -5103,6 +5103,13 @@ async function demoInventee(p) {
     const m = /Deep Blue|samboat|Lagoon 39|Transavia|5 800|4 960|3 500|14:15|18:05|pour neuf|Ve 27|15 mars/i.exec(h); return m && h.slice(Math.max(0, m.index - 60), m.index + 40); });
   ok(!vrai, 'vraie information dans la démo : ' + vrai);
 }
+/* la vraie carte s'affiche seule, sans bouton (sur un navigateur sans affichage 3D, la carte dessinée reste) */
+async function demoCarte(p, fichier) {
+  if (!await p.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))) return;
+  await p.waitForFunction(() => document.getElementById('mapbox').classList.contains('vrai'), { timeout: 30000 });
+  ok(await p.evaluate(() => document.getElementById('fondB').hidden), 'bouton de téléchargement visible dans la démo');
+  ok(await p.evaluate(f => performance.getEntriesByType('resource').some(e => e.name.includes(f)), fichier), 'carte non lue : ' + fichier);
+}
 async function demoSuite(p) { await p.click('#demoG .o'); await sleep(1200); }
 T('E345', 'Démo : entrée « Mes voyages », visite en équipier sans rechargement, rien gardé sur le téléphone (#345)', async () => {
   const p = await demo();
@@ -5130,6 +5137,7 @@ T('E3450', 'Démo : en skipper, puis Naples avec sa carte et son carnet (#345)',
   const p = await demo();
   await p.click('#demoC [data-r="skipper"]'); await p.click('#demoC .dc[data-t="ion"]'); await sleep(1800);
   ok(/skipper · 1\/5/.test(await txt(p, '#demoG small')) && /Capitaine/.test(await p.evaluate(() => document.body.innerText)), 'pas en skipper');
+  await demoCarte(p, 'cartes/ionienne-');
   await p.click('#demoG [data-a="ok"]'); await p.$eval('[data-skmenu]', b => b.click()); await sleep(700);
   ok(/Ce qui sert/.test(await txt(p, '#crB')) && !await has(p, '#crB [data-a="eqOn"], #crB [data-a2="vis"], #crB [data-a2="ap"], #crB [data-a="skGoogle"]') && !/lien d.invitation|Lien visiteur/.test(await txt(p, '#crB')), 'menu skipper de la démo : un lien à partager ou un compte');
   await demoInventee(p);
@@ -5137,6 +5145,7 @@ T('E3450', 'Démo : en skipper, puis Naples avec sa carte et son carnet (#345)',
   await p.click('#demoC .dm[data-t="nap"]'); await sleep(1800);
   ok(/Deux jours dans la baie de Naples/.test(await txt(p, '#splash')) && /2 → 3 août 2025/.test(await txt(p, '#splash')), 'accueil de Naples');
   await demoSuite(p); ok(/Procida/.test(await p.evaluate(() => document.body.innerText)) && /^2 j/.test(await txt(p, '#dayBar .dall')), 'carte de Naples');
+  await demoCarte(p, 'cartes/demo-naples-');
   await demoSuite(p); ok(await p.evaluate(() => document.querySelectorAll('img[src^="data:image/jpeg"]').length >= 2), 'photos du carnet');
   await demoInventee(p);
   await shot(p, 'E345-demo-naples');
