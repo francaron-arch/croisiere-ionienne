@@ -90,6 +90,7 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 </aside>
 <div class="dlg" id="instM" role="dialog" aria-modal="true" aria-label="Installer l'appli"><div id="instD"></div></div>
 <div class="dlg" id="fondM" role="dialog" aria-modal="true" aria-label="Carte détaillée"><div id="fondD"></div></div>
+<div class="dlg" id="nvM" role="dialog" aria-modal="true" aria-label="Nouveau dans l'appli"><div id="nvD"></div></div>
 <div class="dlg" id="whoM" role="dialog" aria-modal="true" aria-label="Qui es-tu ?"><div id="whoD"></div></div>
 <button id="urgTop">🆘 Urgences</button>
 
@@ -107,6 +108,11 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 
   <section class="ipane on" data-p="voyage">
 <!--@inclure donnees/infos-trajet.html-->
+    <div class="nvis" id="gardeI" hidden>
+      <h3>Tout est gardé après la croisière</h3>
+      <p>Vos photos, notes et votes restent dans l'appli après le retour : rien ne s'efface tout seul. L'équipage peut les relire, sauf si le skipper en décide autrement.</p>
+      <p>Une note se retire dans la fiche de son escale, par la personne qui l'a écrite. Pour une photo, demande au skipper. Une copie de sécurité, privée, peut les garder encore un mois environ.</p>
+    </div>
   </section>
 
   <section class="ipane nvis" data-p="carnet" id="carnetP"><div id="cnB"></div></section>
@@ -178,6 +184,28 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
      de HTML). En recette, les versions absentes de la vraie appli sont signalées. */
   let cbox=null;
   const newer=(a,b)=>{const x=a.split("."),y=b.split(".");for(let i=0;i<3;i++){const d=(+x[i]||0)-(+y[i]||0);if(d)return d>0}return false};
+  /* La liste (#393) : un bloc par groupe, à dérouler pour retrouver les versions une par une. Sans les groupes
+     (script principal en panne), les versions se lisent à la suite, comme avant. */
+  function liste(z){z.textContent="";
+    const el=(p,t,x,c)=>{const n=document.createElement(t);n.textContent=x;if(c)n.style.cssText=c;p.appendChild(n);return n};
+    const puces=(p,l,c)=>{if(!l.length)return;const u=el(p,"ul","","padding-left:20px;margin:4px 0"+(c||""));l.forEach(x=>el(u,"li",x))};
+    const avance=v=>window.PRODV&&newer(v,window.PRODV)?" · pas encore dans la vraie appli":"";
+    const G=window.grouperJournal&&window.grouperJournal(window.CHANGES,window.GROUPES,window.PRODV);
+    if(!G){let ul=null;(window.CHANGES||"").split("\n").forEach(l=>{
+        if(l.startsWith("## ")){el(z,"h3",l.slice(3)+avance(l.slice(3).split(" ")[0]),"margin:18px 0 4px");ul=null}
+        else if(l.startsWith("- ")){if(!ul)ul=el(z,"ul","","padding-left:20px;margin:4px 0");el(ul,"li",l.slice(2))}});return}
+    G.forEach(g=>{const s=el(z,"section","","border:1px solid var(--line);border-radius:16px;padding:13px;margin:0 0 12px");s.className="jg";
+      el(s,"h3",g.titre,"margin:0;font-size:17px");
+      el(s,"div",g.versions+(g.avance?" · "+g.avance:""),"font-size:13px;color:var(--muted);margin:2px 0 6px");
+      puces(s,g.lignes);
+      const b=el(s,"button","","border:0;background:none;padding:10px 0;min-height:44px;width:100%;text-align:left;color:var(--ink);font:700 15px system-ui;text-decoration:underline");
+      const d=el(s,"div","");
+      g.entrees.forEach(e=>{el(d,"h4",e.titre+avance(e.v),"margin:14px 0 4px");puces(d,e.puces,";font-size:14px")});
+      const plie=oui=>{d.style.display=oui?"none":"";b.textContent=oui?"Voir les versions ⌄":"Refermer ⌃";b.setAttribute("aria-expanded",String(!oui))};
+      b.addEventListener("click",()=>{const oui=d.style.display!=="none";plie(oui);
+        /* refermé après avoir défilé : le titre du groupe revient sous la barre du haut */
+        if(oui){const y=s.getBoundingClientRect().top;if(y<70)cbox.scrollTop+=y-70}});
+      plie(true)})}
   function changes(){if(!cbox){cbox=document.createElement("div");cbox.id="chgBox";
       cbox.style.cssText="position:fixed;inset:0;z-index:9990;background:var(--bg);color:var(--ink);overflow:auto;padding:0 18px 40px";
       const w=document.createElement("div");w.style.cssText="max-width:560px;margin:0 auto";cbox.appendChild(w);
@@ -189,14 +217,12 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
       top("✕ Fermer","x",()=>cbox.style.display="none");
       top("🐞 Journal technique","dbg",()=>{cbox.style.display="none";open()});
       top("↻ Recharger","upd",forceUpd);
-      el("h2","Journal des versions");let ul=null;
-      (window.CHANGES||"").split("\n").forEach(l=>{
-        if(l.startsWith("## ")){const v=l.slice(3).split(" ")[0];el("h3",l.slice(3)+(window.PRODV&&newer(v,window.PRODV)?" · pas encore dans la vraie appli":""),"margin:18px 0 4px");ul=null}
-        else if(l.startsWith("- ")){if(!ul)ul=el("ul","","padding-left:20px;margin:4px 0");const li=document.createElement("li");li.textContent=l.slice(2);ul.appendChild(li)}});
+      el("h2","Journal des versions");el("div","").id="chgL";
       const btn=(x,f,c)=>{const b=el("button",x,"width:100%;border:0;border-radius:12px;padding:12px;margin-top:10px;font:700 15px system-ui;"+c);b.addEventListener("click",f);return b};
       btn("Fermer",()=>cbox.style.display="none","background:#0a3b58;color:#fff;margin-top:22px");
       btn("🐞 Journal technique",()=>{cbox.style.display="none";open()},"background:var(--panel);color:var(--ink)");
       document.body.appendChild(cbox)}
+    liste(cbox.querySelector("#chgL")); /* redessinée à chaque ouverture : tous les groupes repliés */
     const adm=document.documentElement.classList.contains("isSk");
     cbox.querySelectorAll('[data-top]:not([data-top="x"])').forEach(b=>b.style.display=adm?"":"none");
     cbox.style.display="block";cbox.scrollTop=0}

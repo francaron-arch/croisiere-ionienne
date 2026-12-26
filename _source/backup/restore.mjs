@@ -4,18 +4,24 @@
    Le workflow fait une copie de l'état actuel juste avant. Journal : nombres seulement. */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { connect, fail } from './fire.mjs';
-const { COLLECTIONS, restorePlan, planConf, connus, ouvrir, planRole, journalRole } = createRequire(import.meta.url)('./lib.js');
+import { connect, fail, revivre } from './fire.mjs';
+const { COLLECTIONS, RACINE, restorePlan, planConf, connus, ouvrir, planRole, journalRole } = createRequire(import.meta.url)('./lib.js');
 
 const [file, which = 'tout'] = process.argv.slice(2);
 if (!file) { console.error('usage : node restore.mjs <copie.json.gz> [collections|tout]'); process.exit(2); }
 const cols = which === 'tout' ? COLLECTIONS : which.split(',').map(s => s.trim()).filter(Boolean);
 const bad = cols.filter(c => !COLLECTIONS.includes(c)); if (bad.length) { console.error('Collections inconnues : ' + bad.join(', ')); process.exit(2); }
-let trips, venue; try { ({ trips, projet: venue } = ouvrir(readFileSync(file))); } catch (e) { console.error(e.message); process.exit(1); }
+let trips, venue, racine; try { ({ trips, projet: venue, racine = {} } = ouvrir(readFileSync(file), revivre)); } catch (e) { console.error(e.message); process.exit(1); }
 const total = Object.fromEntries(cols.map(c => [c, { write: 0, del: 0 }]));
-const laisses = new Set(cols), lien = { gardes: 0, fermes: 0, vues: 0 }, role = {}, complet = which === 'tout';
+const laisses = new Set(cols), lien = { gardes: 0, fermes: 0, vues: 0 }, role = {}, complet = which === 'tout'; const rendus = {}, absents = {};
 try {
   const f = connect();
+  /* d'abord (#408) : la marque « passé en historique », sinon le lien d'équipage rouvrirait le voyage pendant la restauration ;
+     une marque de trop s'annule dans l'appli. Une déclaration de voyage est un droit : remise sur une base perdue seulement
+     (BASE_VIDE), sinon celle que le skipper a retirée reviendrait. Jamais retirées ni remplacées. */
+  const perdue = process.env.BASE_VIDE === 'true';
+  for (const c of RACINE) { const ici = await f.racine(c); for (const [id, d] of Object.entries(racine[c] || {})) if (!(id in ici)) {
+    if (perdue || (complet && c === 'histoire')) { if (await f.setRacine(c, id, d)) rendus[c] = (rendus[c] || 0) + 1; } else absents[c] = (absents[c] || 0) + 1; } }
   /* le faux Firebase de la répétition porte un autre nom de projet que la vraie base : il compte comme le même,
      sauf si un test demande le contrôle réel (PROJET_STRICT) */
   const memeProjet = venue === f.projet || (f.emulateur && !process.env.PROJET_STRICT);
@@ -43,6 +49,10 @@ try {
 for (const c of cols) console.log('  ' + c.padEnd(6) + ' ' + total[c].write + ' remis, ' + total[c].del + ' retirés');
 if (cols.includes('conf')) console.log('Lien visiteur : laissé comme aujourd\'hui (' + lien.gardes + ' voyage(s)), remis coupé (' + lien.fermes + '), vues en ligne supprimées (' + lien.vues + ').');
 if (laisses.size) console.log('Absents de la copie, laissés tels quels : ' + [...laisses].join(', '));
+if (rendus.histoire) console.log('Passage en historique : marque remise (' + rendus.histoire + ' voyage(s)).');
+if (absents.histoire) console.log('ATTENTION : ' + absents.histoire + ' voyage(s) en historique dans la copie, pas aujourd\'hui : marque non remise (restauration par parties).');
+if (absents.declares) console.log('Voyages déclarés dans la copie, absents aujourd\'hui, non remis : ' + absents.declares + '.');
+if (rendus.declares) console.log('Voyages déclarés : ' + rendus.declares + ' remis.');
 console.log('Restauration terminée.');
 for (const l of journalRole(role, complet)) console.log(l);
 process.exit(0);

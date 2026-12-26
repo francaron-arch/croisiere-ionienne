@@ -5,9 +5,9 @@
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { initializeApp, cert } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 
-const { lots } = createRequire(import.meta.url)('./lib.js');
+const { lots, VOY_FICHE } = createRequire(import.meta.url)('./lib.js');
 
 export function connect() {
   let app, projet = process.env.GCLOUD_PROJECT || 'demo-ion27';
@@ -19,6 +19,16 @@ export function connect() {
     app = initializeApp({ credential: cert(sa), projectId: projet });
   }
   const db = getFirestore(app);
+  /* écrit un plan { write, del } par lots ; chemin(id) donne le document */
+  const ecrire = async (plan, saved, chemin) => {
+    const ops = [...plan.del.map(id => ['del', id]), ...plan.write.map(id => ['set', id])];
+    // un effacement ne pèse que son chemin ; une fiche, sa taille (les photos sont dedans)
+    for (const lot of lots(ops, ([op, id]) => 200 + (op === 'set' ? Buffer.byteLength(JSON.stringify(saved[id]) || '') : 0))) {
+      const b = db.batch();
+      for (const [op, id] of lot) { const r = db.doc(chemin(id)); op === 'del' ? b.delete(r) : b.set(r, saved[id]); }
+      await b.commit();
+    }
+  };
   return {
     projet, emulateur,
     /* les voyages (clés des liens), y compris ceux sans document propre ; la recette est ignorée,
@@ -31,6 +41,9 @@ export function connect() {
     async setOwner(k, uid) {
       try { await db.doc('trips/' + k + '/meta/owner').create({ uid }); return true; } catch (e) { if (e && e.code === 6) return false; throw e; }
     },
+    /* petits dossiers rangés à la racine (RACINE, lib.js) ; remis un par un par « create » : jamais d'écrasement */
+    async racine(c) { const o = {}; (await db.collection(c).get()).forEach(d => { o[d.id] = d.data(); }); return o; },
+    async setRacine(c, id, d) { try { await db.doc(c + '/' + id).create(d); return true; } catch (e) { if (e && e.code === 6) return false; throw e; } },
     /* supprime les vues visiteur (pub/<clé>) d'un voyage, reconnues à l'empreinte que les règles exigent ;
        « ancien » : clé connue de la copie, pour une vue publiée sans empreinte. Rend le nombre supprimé. */
     async purgeVitrines(k, ancien) {
@@ -40,19 +53,23 @@ export function connect() {
       for (const r of refs.values()) await r.delete();
       return refs.size;
     },
-    async apply(k, c, saved, plan) {
-      const ops = [...plan.del.map(id => ['del', id]), ...plan.write.map(id => ['set', id])];
-      // un effacement ne pèse que son chemin ; une fiche, sa taille (les photos sont dedans)
-      for (const lot of lots(ops, ([op, id]) => 200 + (op === 'set' ? Buffer.byteLength(JSON.stringify(saved[id]) || '') : 0))) {
-        const b = db.batch();
-        for (const [op, id] of lot) { const r = db.doc('trips/' + k + '/' + c + '/' + id); op === 'del' ? b.delete(r) : b.set(r, saved[id]); }
-        await b.commit();
-      }
+    /* les voyages passés (#408), recette ignorée comme pour trips */
+    async voyages() { return (await db.collection('voyages').listDocuments()).map(d => d.id).filter(id => !/^rec[-_]/.test(id)); },
+    /* un voyage passé : sa fiche et tous ses dossiers, même ceux que cet outil ne connaît pas encore */
+    async voyage(id) {
+      const r = db.doc('voyages/' + id), f = await r.get(), o = { [VOY_FICHE]: f.exists ? { [id]: f.data() } : {} };
+      for (const c of await r.listCollections()) { o[c.id] = {}; (await c.get()).forEach(d => { o[c.id][d.id] = d.data(); }); }
+      return o;
     },
+    async applyVoyage(id, c, saved, plan) { await ecrire(plan, saved, x => c === VOY_FICHE ? 'voyages/' + id : 'voyages/' + id + '/' + c + '/' + x); },
+    async apply(k, c, saved, plan) { await ecrire(plan, saved, id => 'trips/' + k + '/' + c + '/' + id); },
   };
 }
+/* date Firestore passée par le JSON d'une copie ({_seconds, _nanoseconds}) : rendue telle qu'elle était. Hors des bornes
+   permises, ce n'en est pas une (n'importe qui peut écrire ces deux champs) : laissée telle quelle, sinon elle bloquerait toute la copie */
+export const revivre = (_, v) => v && typeof v === 'object' && Object.keys(v).length === 2 && Number.isInteger(v._seconds) && Number.isInteger(v._nanoseconds) && v._seconds >= -62135596800 && v._seconds <= 253402300799 && v._nanoseconds >= 0 && v._nanoseconds < 1e9 ? new Timestamp(v._seconds, v._nanoseconds) : v;
 /* message d'erreur sans chemin de document : un chemin contient la clé du voyage */
 export function fail(e) {
-  console.error(e && e.code === 7 ? 'Accès refusé : pour restaurer, ajouter le rôle « Utilisateur Cloud Datastore » au compte de service.' : 'Erreur Firebase' + (e && e.code !== undefined ? ' (code ' + e.code + ')' : ' : ' + String(e && e.message).replace(/(trips|pub)\/\S+/g, '$1/…')));
+  console.error(e && e.code === 7 ? 'Accès refusé : pour restaurer, ajouter le rôle « Utilisateur Cloud Datastore » au compte de service.' : 'Erreur Firebase' + (e && e.code !== undefined ? ' (code ' + e.code + ')' : ' : ' + String(e && e.message).replace(/(trips|pub|voyages|acces|histoire|declares)\/\S+/g, '$1/…').replace(/\S+@\S+/g, '…')));
   process.exit(1);
 }

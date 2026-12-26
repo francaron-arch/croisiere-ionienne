@@ -27,13 +27,15 @@ python3 _source/scripts/build_repo.py --fb     # refait aussi fb.js
 
 `CHANGELOG.md` : une entrée `## X.Y.Z · jj/mm` pour chaque nouvelle version (le contrôle l'exige), une ou deux lignes en langage simple, seulement ce qui change pour l'utilisateur ; ni prénom ni détail de sécurité exploitable. La ligne « Dans la vraie appli : X.Y.Z » est à mettre à jour après chaque mise en production (la recette signale les versions plus récentes) ; elle ne change pas l'appli en ligne.
 
+**Groupes du journal** (#393) : `_source/journal.json`. Une nouvelle entrée rejoint d'elle-même le groupe le plus récent. Le fil qui lance la recette, et lui seul, le met à jour : si ce groupe est déjà dans la vraie appli et que la livraison apporte du neuf, ajouter un groupe (`de` = sa première version, titre, une à trois lignes en mots de tous les jours, ni prénom ni lieu) ; sinon revoir ses trois lignes. Une livraison de simples corrections n'ouvre pas de groupe. Ces lignes sont celles de la fenêtre « Nouveau dans l'appli » (#392) et du message à l'équipage : l'« OK prod » les couvre.
+
 ## Documentation
 
 Après chaque mise en production, lancer l'agent `documentation` avec la liste de ce qui change (journal depuis l'étiquette précédente), vérifier son diff (dépôt public : ni ticket ni faiblesse), l'envoyer par demande de fusion, puis refaire la page (`doc_page.py <dossier hors dépôt>`) et la republier à la même adresse, planches comprises.
 
 ## Nouveautés pour l'équipage
 
-À chaque mise en production (demandé par François le 24/12), une fois l'étiquette `prod/…` posée (avant, il ressortirait la livraison précédente), le fil qui la fait lance `python3 _source/scripts/nouveautes.py` : il sort tout ce que le journal ajoute depuis la mise en production précédente. Il en tire un message **prêt à copier** pour l'équipage, donné à François avec la confirmation de mise en ligne : cinq lignes au plus, ce qu'on peut faire de nouveau et où toucher, mots de tous les jours, ni numéro de version ni détail technique. Rien de visible pour l'équipage : le dire, et ne pas inventer de message. François l'envoie lui-même.
+À chaque mise en production (demandé par François le 24/12), une fois l'étiquette `prod/…` posée (avant, il ressortirait la livraison précédente), le fil qui la fait lance `python3 _source/scripts/nouveautes.py` : il sort tout ce que le journal ajoute depuis la mise en production précédente. Il en tire, à partir des lignes du groupe du journal s'il est nouveau, un message **prêt à copier** pour l'équipage, donné à François avec la confirmation de mise en ligne : cinq lignes au plus, ce qu'on peut faire de nouveau et où toucher, mots de tous les jours, ni numéro de version ni détail technique. Rien de visible pour l'équipage : le dire, et ne pas inventer de message. François l'envoie lui-même.
 
 ## Déploiement : recette et production
 

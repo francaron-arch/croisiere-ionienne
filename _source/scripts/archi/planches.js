@@ -176,7 +176,7 @@ PLANCHES.push(() => {
     ['prog / {spot}', 'seulement les champs modifiés d\'une fiche : nom, textes, position, type, supprimé, date du changement (maj)', 'équipage', 'skipper'],
     ['days / {journée}', 't (titre), horaires (heure, texte), seq (ordre des étapes), maj', 'équipage', 'skipper'],
     ['envies / {équipier}', 's : ce qui tente ; r : ce qui ne tente pas', 'équipage', 'équipage'],
-    ['quiz / {équipier}', 'a : une réponse par question, points compris, premier essai', 'équipage', 'équipage'],
+    ['quiz / {équipier}', 'c : premier choix par question ; m : passages finis (erreurs, secondes) ; a : réponses d\'avant la 2.27', 'équipage', 'équipage'],
     ['carnetp', 'propositions pour le carnet : day, text, img, pos (lieu, facultatif), by, at', 'équipage', 'équipage'],
     ['carnet', 'carnet de bord publié : day, text, img, by, at ; pos (lieu) ; météo (« meteo-jour »), lieux « pos-… », livre de bord « bord-jour »', 'équipage', 'skipper'],
     ['boat', 'fiche : nom, indicatif, MMSI, personnes à bord, matériel ; photo-… : photos du bateau remplacées', 'équipage', 'skipper'],

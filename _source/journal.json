@@ -1,0 +1,10 @@
+[
+ {"de": "2.25.0", "titre": "Un quiz à rejouer", "lignes": ["Quiz : réessaie, et le sans-faute donne une étoile", "À ton retour, l'appli montre ce qui est nouveau", "Le journal des versions, rangé par grandes étapes"]},
+ {"de": "2.18.0", "titre": "Carte et livre de bord", "lignes": ["La carte se télécharge : côtes précises, même sans réseau", "Carnet : un livre de bord, et le lieu sur les photos", "Photos du bateau en grand, qu'on feuillette du doigt"]},
+ {"de": "2.10.0", "titre": "Le carnet raconte la semaine", "lignes": ["« Notre semaine » : carte, photos et météo", "Le programme dit quand le skipper l'a changé", "Jeu : tes badges par catégorie, et les super badges"]},
+ {"de": "2.3.0", "titre": "Liste, notes et thème sombre", "lignes": ["Le programme en liste de photos ou sur la carte", "Des notes d'équipage sur chaque fiche", "Affichage clair ou sombre, photos en grand"]},
+ {"de": "2.0.0", "titre": "Prêt pour la mer", "lignes": ["Ta position à dicter à la radio, dans Urgences", "Meilleure tenue avec peu ou pas de réseau", "Un bouton pour signaler un souci ou une idée"]},
+ {"de": "1.24.0", "titre": "Le jeu de l'équipage", "lignes": ["Le grand quiz et le Brevet du mousse", "Chercher des lieux autour d'un point", "Ce qu'on supprime se retrouve dans « Écartés »"]},
+ {"de": "1.16.0", "titre": "Sécurité et carnet de bord", "lignes": ["Urgences, VHF et fiches réflexes, sans réseau", "Les souvenirs en photos dans le carnet", "Proposer une escale et voter 👍 👎"]},
+ {"de": "1.0", "titre": "Les débuts", "lignes": ["La carte, le programme et les escales", "Idées, réservations et annonces à plusieurs", "La météo, et un lien pour les visiteurs"]}
+]
