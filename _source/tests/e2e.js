@@ -4565,7 +4565,7 @@ T('E348', 'Remarques : deux messages refusés reviennent tous les deux, l\'un ap
   const restent = () => p.evaluate(() => JSON.parse(localStorage.getItem('ion27:retl:demo') || '[]').map(e => e.t).join());
   /* vider puis écrire autre chose puis « Annuler » : le message gardé reste */
   await p.mouse.click(5, 5); await sleep(300); await garder([{ id: 'u', k: 'souci', t: 'U', a: 1 }, { id: 'v', k: 'idee', t: 'V', a: 1 }]);
-  await ouvrir(); await vider(); await ecrire('Brouillon neuf'); p.once('dialog', d => d.accept());
+  await ouvrir(); await vider(); await ecrire('Brouillon neuf');
   await p.$eval('#retX', e => e.click()); await sleep(400); ok(await restent() === 'U,V', '« Annuler » a retiré un message non affiché : ' + await restent());
   /* la fenêtre ouverte, le message part depuis un autre onglet : « Envoyer » ne le double pas */
   const avant = Object.keys((await DB(p)).retours || {}).length;
