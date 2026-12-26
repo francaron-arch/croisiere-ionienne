@@ -631,6 +631,12 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 #fondM>div{max-height:92svh;overflow:auto}
 /* petit écran : les boutons de la carte n'ont plus de place (#253, #314), l'entrée reste en tête de la légende */
 @media(max-width:899px) and (max-height:760px){.mtr #fondB{display:none}}
+/* Menu du skipper (#363) : le bouton tient sur la ligne du bonjour, sans hauteur en plus ; un long prénom est coupé. */
+#crT[hidden]{display:none}
+.skh{display:flex;align-items:center;gap:8px;max-width:100%}
+.skh .hello{min-width:0;margin-right:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skhome.visb{background:#0a1f2e!important;flex:none;min-height:40px;margin-right:0;cursor:pointer;touch-action:manipulation}
+.skhome{position:relative}.skhome::after{content:"";position:absolute;inset:-4px}
 
 /* ---------- « Ce qui sert » (#238) : même dessin que la page privée, aux couleurs de l'appli ---------- */
 #usP{--fort:#0a3b58;--sur:#fff;--clair:#9bdbe5;--pale:#8fb4c6}
