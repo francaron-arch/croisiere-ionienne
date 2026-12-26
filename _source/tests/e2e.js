@@ -2909,13 +2909,19 @@ T('E107', 'Lisible et touchable : contrastes 4,5, jours, rubriques et ✕ à 44 
 });
 T('E2423', 'carte détaillée : le bouton « Carte » se voit sur tout écran, sans cacher d\'escale ni de bouton (#242)', async () => {
   const p = await page();
-  for (const [w, h] of [[320, 568], [360, 640], [375, 548], [412, 760], [360, 500], [481, 451], [667, 375], [844, 390], [899, 700], [1280, 800]]) {
+  for (const [w, h] of [[320, 568], [360, 640], [375, 548], [412, 760], [360, 500], [481, 451], [568, 320], [640, 360], [667, 375], [740, 360], [844, 390], [896, 414], [800, 540], [899, 700], [1280, 800]]) {
     await p.setViewport({ width: w, height: h, isMobile: w < 900, hasTouch: w < 900 }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
     const m = await p.evaluate(() => { const R = e => e.getBoundingClientRect(), f = document.getElementById('fondB'), c = R(f),
       sur = e => { const a = R(e); return Math.min(a.right, c.right) - Math.max(a.left, c.left) > 2 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 2; };
       return { vu: !!f.offsetWidth && f.contains(document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)),
         sous: [...document.querySelectorAll('#ov g.mk .ico,#ov text.lbl,.mctl button,.mtl button,.mtl .scale,#grip')].filter(e => e !== f && e.getBoundingClientRect().width && sur(e)).map(e => e.id || e.textContent).join() }; });
     ok(m.vu && !m.sous, w + '×' + h + ' : ' + JSON.stringify(m));
+    /* écran court, fiches dépliées : les boutons de gauche restent touchables */
+    if (w < 900 && h <= 540) {
+      await p.click('#grip'); await sleep(900);
+      const pris = await p.evaluate(() => [...document.querySelectorAll('.mtl button,.mctl button,#grip')].filter(b => { const r = b.getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return b.id !== 'fondB' && r.width && x && x.closest('#fondB'); }).map(b => b.id).join());
+      ok(!pris, w + '×' + h + ' dépliées : « Carte » couvre ' + pris);
+    }
   }
   await p.setViewport(MOB); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900); await p.click('#fondB'); await sleep(400); ok(await vis(p, '#fondD [data-fond="dl"]'), 'la fenêtre ne s\'ouvre pas');
   await p.click('#fondD [data-fond="x"]'); await p.$eval('#legB', e => e.click()); await sleep(200); await p.$eval('#legend [data-flt="nuit"]', e => e.click()); await sleep(1200);

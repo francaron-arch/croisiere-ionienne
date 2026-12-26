@@ -601,5 +601,7 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
    la puce d'un filtre prend sa place le temps qu'elle est là (la légende garde l'entrée) */
 #dock>#gripRow{position:relative}#gripRow>#fondB{position:absolute;left:calc(50% + 50px);bottom:0;white-space:nowrap}
 @media(max-width:359px){#gripRow>#fondB{left:calc(50% + 46px);font-size:12px;padding:0 4px}}
-@media(max-width:899px) and (max-height:540px){#gripRow>#fondB{left:70px}} /* « Réduire » est alors à droite */
+/* écran court ou couché : « Réduire » est à droite, le bouton se range juste à sa gauche (ailleurs sur la ligne, il couvrait « Légende » et 🔎) */
+@media(max-width:899px) and (max-height:540px){#gripRow>#fondB{position:static;flex:none}#dock>#gripRow>#fondB:not([hidden])~#grip{margin-left:0}
+  #dock:not(.mini)>#gripRow>#fondB{display:none}} /* grandes fiches sur écran court : plus de place, la légende garde l'entrée */
 #gripRow:has(#fltB:not([hidden]))>#fondB{display:none}
