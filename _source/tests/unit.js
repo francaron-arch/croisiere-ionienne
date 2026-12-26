@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,superBadges,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve})', box);
+  ';Object.assign(globalThis,{gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,superBadges})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -978,6 +978,27 @@ test('U3150 carnet : jour proposé (avant 4 h la veille, rien hors croisière)',
   assert.equal(jour(t(22, 4)), 'dim');
   assert.equal(jour(t(21, 1)), '');
   assert.equal(jour(new Date(2026, 7, 22, 15).getTime()), '');
+});
+test('U3153 météo du carnet : vent le plus fort, rafales, mer, matin midi soir ; champs abîmés écartés', () => {
+  const heures = Array.from({ length: 24 }, (_, i) => '2027-08-22T' + String(i).padStart(2, '0') + ':00');
+  const h = { time: heures, wind_speed_10m: heures.map((_, i) => (i === 14 ? 19 : 8)), wind_direction_10m: heures.map(() => 315), weather_code: heures.map(() => 1), temperature_2m: heures.map(() => 27), wind_gusts_10m: heures.map((_, i) => (i === 14 ? 25 : 11)) };
+  const s = plain(C.wxSummary(h, '2027-08-22'));
+  assert.equal(s.kmax, 19); assert.equal(s.gust, 25); assert.deepEqual(Object.keys(s.parts), ['m', 'd', 's']); assert.deepEqual(s.parts.m, { kn: 8, dir: 315, code: 1, t: 27, gust: 11 });
+  const sans = { ...h }; delete sans.wind_gusts_10m; assert.ok(!('gust' in plain(C.wxSummary(sans, '2027-08-22'))), 'sans rafales : la journée reste');
+  assert.deepEqual(plain(C.wxMer({ time: heures, wave_height: heures.map((_, i) => (i === 14 ? 0.94 : 0.2)), sea_surface_temperature: heures.map(() => 25.4) }, '2027-08-22')), { wave: 0.9, sea: 25 });
+  assert.deepEqual(plain(C.wxMer({ time: heures, wave_height: heures.map(() => null) }, '2027-08-22')), {});
+  const d = { id: 'meteo-dim', day: 'dim', wx: { kn: 8, dir: 315, code: 1, t: 27, kmax: 19, gust: 'x', wave: 99, sea: 25, parts: { m: { kn: '8' }, d: { kn: 12, dir: null, code: 0, t: 30 } } }, auto: true };
+  const w = plain(C.cleanWx([d])).dim;
+  assert.equal(w.kmax, 19); assert.equal(w.sea, 25); assert.ok(!('gust' in w) && !('wave' in w)); assert.deepEqual(w.parts, { d: { kn: 12, dir: null, code: 0, t: 30 } });
+  assert.deepEqual([9, 10, 16, 22].map(C.wxNiveau), [0, 1, 2, 3]); assert.equal(C.wxVent({ kn: 12 }), 12); assert.equal(C.wxVent({ kn: 12, kmax: 17 }), 17);
+});
+test('U3154 météo : une houle ou un vent maximum corrigé ailleurs fait demander avant de remplacer', () => {
+  const avant = { kn: 9, dir: 270, code: 3, t: 27, kmax: 12, wave: 0.4 };
+  const saisie = { kn: 18, dir: 270, code: 3, t: 27, kmax: 18 };
+  assert.equal(C.wxConflit(avant, avant, saisie), false);
+  assert.equal(C.wxConflit(avant, { ...avant, wave: 2.5 }, saisie), true);
+  assert.equal(C.wxConflit(avant, { ...avant, kmax: 35 }, saisie), true);
+  assert.equal(C.wxConflit(avant, { ...saisie, wave: 2.5 }, saisie), false);
 });
 test('U3152 carnet : la période de la semaine, sur un ou deux mois', () => {
   assert.equal(C.cnPeriode('Samedi 21 août', 'Samedi 28 août', 2027), '21 – 28 août 2027');

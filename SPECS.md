@@ -167,7 +167,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **Règles**
 - Liens Navily et météo sur chaque fiche d'escale (pas sur les activités).
 - ✅ v2.3.0 (#102) : « Voir dans Google Maps » sur chaque fiche, activités comprises. Sans réseau : « Google Maps : il faut du réseau ».
-- 🧪 v2.13.2 (#234, 26/12) : dix lieux ont un bouton « Fiche Google Maps » qui cherche leur nom (ports, quelques mouillages et visites). Renommé, ou déplacé de plus de 300 m environ, le lieu revient au point. Tous les autres lieux, et ceux ajoutés par le skipper : la position seule part dans le lien.
+- 🧪 v2.14.0 (#234, 26/12) : dix lieux ont un bouton « Fiche Google Maps » qui cherche leur nom (ports, quelques mouillages et visites). Renommé, ou déplacé de plus de 300 m environ, le lieu revient au point. Tous les autres lieux, et ceux ajoutés par le skipper : la position seule part dans le lien.
 - ✅ v2.3.0 (#144) : notes d'équipage. Chacun a une note par escale ou activité (400 signes), lue par tout l'équipage avec son prénom. Corriger ou retirer la sienne ; l'enregistrer vide la retire. Seul l'écran réserve la sienne à chacun : dans la base, l'équipage peut écrire toutes les notes, comme pour les idées. Sans réseau, elle est gardée et part au retour. Le visiteur ne les voit pas.
 - Windy est toujours proposé ; Météo Consult en plus si un de ses points est à moins de 5,5 milles.
 - Uniquement des photos réelles, jamais fabriquées par IA.
@@ -476,6 +476,15 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Au-delà de 90 jours, l'appli interroge les archives d'Open-Meteo.
 - Sauvegardée avec le carnet. Restaurer une copie plus ancienne efface les météos plus récentes : les calculées reviennent, les corrections non.
 - En recette, les données d'essai ajoutent une météo fictive (les dates du voyage n'ont pas encore de relevé).
+
+**Météo complète** (🧪 v2.14.0, #315, livraison 3 sur 4)
+- Toutes les journées finies sont calculées, qu'elles aient un souvenir ou non. Une journée passée sans relevé dit « pas de relevé ».
+- En plus du vent moyen : le vent le plus fort, les rafales, la houle, la température de l'eau, et matin (9 h), midi (13 h), soir (18 h). Sans réponse du relevé marin, la journée est notée sans la mer.
+- « Notre semaine » montre les huit jours en barres (vent le plus fort ; calme sous 10 nœuds, tranquille sous 16, agité sous 22, musclé au-delà), avec ciel, houle, direction et rafales. Toucher un jour l'ouvre.
+- La page d'un jour résume la météo en une phrase, puis matin, midi et soir.
+- Saisie à la main : vent moyen, vent le plus fort et houle (facultatifs). Elle complète la fiche sans rien effacer ; une journée corrigée ne montre plus rafales ni matin, midi, soir, qui la contrediraient. « Revenir au calcul » remet tout le relevé. Une houle vidée est retirée. Une fiche calculée sans la mer (ou par une ancienne version) n'est jamais réécrite toute seule : « Refaire le calcul » la remplace par le relevé.
+- Sous les jours de « Notre semaine », seul le skipper garde la ligne météo et ses boutons.
+- Un téléphone resté sur une ancienne version écrit la météo sans les nouveaux champs : ils peuvent manquer après sa correction.
 
 ### Photos (carnet et idées)
 ✅ v1.21
