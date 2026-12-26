@@ -20,7 +20,7 @@ function photonCat(p){return osmCat({category:p.osm_key,type:p.osm_value})}
 async function photon(q){const b=BOX.split(","),u="https://photon.komoot.io/api/?limit=10&lang=fr&bbox="+b[0]+","+b[3]+","+b[2]+","+b[1]+"&lat=38.6&lon=20.75&q="+encodeURIComponent(q);
   const r=await fetch(u);if(!r.ok)throw new Error("recherche "+r.status);const j=await r.json();
   return(j.features||[]).filter(f=>{const p=f.properties||{};return p.osm_key!=="boundary"&&!(p.osm_key==="place"&&/^(state|region|county|municipality)$/.test(p.osm_value))}).map(f=>{const p=f.properties||{},c=f.geometry&&f.geometry.coordinates||[];return{src:"osm",t:latin(p.name||""),sub:latin([p.street,p.city||p.locality||p.district].filter(Boolean).join(", ")),la:+c[1],lo:+c[0],cat:photonCat(p),web:p.extent?"":"",wp:""}}).filter(x=>x.t&&isFinite(x.la))}
-function openExplore(near){usage("explorer");if(XP.pin)pinEnd();
+function openExplore(near){usage("explorer");if(XP.pin)pinEnd();pickN++; /* un lieu encore en chargement ne s'applique plus à la recherche neuve */
   /* une saisie encore en attente (point gardé, puis autre recherche) suit la nouvelle recherche (#327) */
   const attente=XP.from&&XP.brouillon&&XP.sale?{from:XP.from,brouillon:XP.brouillon,sale:true}:{};
   XP={...attente,pin:null,near:near||"",cat:XP.cat&&XP.cat!=="libre"?XP.cat:"resto",q:"",res:[],sug:[],busy:false,err:"",browse:!!near};S.editing=false;closeCrew();renderExplore();if(near)runExplore();setTimeout(()=>{const i=$("xpQ");if(i&&!near)i.focus()},120)}
@@ -186,7 +186,7 @@ $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3]");if(!
   /* depuis une journée (#316) : la saisie est mise de côté, avec son jour. Sans réseau, on reste dans le formulaire */
   if(!navigator.onLine){toast("Sans réseau, pas de recherche : écris ton idée ici",4000);return}
   /* une autre saisie attend déjà dans la recherche : on ne la remplace pas sans le dire (#327) */
-  if(XP.brouillon&&XP.sale&&!confirm("Une autre idée commencée attend. La remplacer par celle-ci ?"))return;
+  if(XP.from&&XP.brouillon&&XP.sale&&!confirm("Une autre idée commencée attend. La remplacer par celle-ci ?"))return;
   const d=readIdea(),sale=SALE;SALE=false;openExplore(d.near);XP.from=d.from;XP.brouillon=d;XP.sale=sale;renderExplore()},true);
 $("shB").addEventListener("click",e=>{if(!e.target.closest("[data-xb]"))return;e.stopImmediatePropagation();xpReprend()},true);
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3n]");if(!t)return;e.stopImmediatePropagation();needMe(()=>openExplore(t.dataset.a3n))},true);
