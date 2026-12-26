@@ -404,6 +404,12 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | U111 | Mesure d'usage : nombre de personnes par geste, skipper à part, 👍 posé d'office et votes retirés non comptés, aucun nom | unit |
 | U112 | Mesure d'usage : repère de voyage court et stable, sans rapport visible avec la clé | unit |
 | B6 | Totaux d'usage sur émulateur (dans `backup-emu.mjs`) : ni clé, ni prénom, ni titre ; recette ignorée ; deux voyages séparés ; un relevé déjà fait ne change plus ; semaines closes seulement ; fichier abîmé laissé tel quel | auto (émulateur) |
+| U328 | Tableau d'usage (#238) : sert, peu, jamais, plus tard ; en hausse ou en baisse seulement pour 2 de plus | unit |
+| U329 | Tableau : sans recul ni compte skipper aucun verdict, « pas mesuré » jamais 0, gestes récents comparés à `v2` | unit |
+| U330 | Tableau, jeu : séries et questions des listes du code seulement, ratées dès 3 réponses ; anciens relevés « pas mesuré » | unit |
+| U331 | Page du tableau : rien d'extérieur, textes échappés, aucun pourcentage, repère inconnu refusé, jamais écrite dans le dépôt | unit |
+| U332 | Relevé : badges des listes du code, réponses ratées à partir de 3 seulement | unit |
+| U333 | Page : revenus non mesurés en gris, semaines vides hors du recul, fonction de saison utilisée jugée, mêmes épreuves que l'appli, tout geste rangé | unit |
 | B2 | Premier vrai passage dans le dépôt privé : release créée, journal lisible, purge | main |
 
 ## Recette
@@ -541,3 +547,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.14.0 | Lien visiteur sans photos de l'équipage (#256) : U256, E256 ; toute la suite. |
 | 26/12/2026 | v2.15.0 | Épingle au placement (#333) : E333 ajouté ; E104, E3163, E325 et les essais de placement touchent « Placer ici ». |
 | 26/12/2026 | v2.15.1 | Deux skippers (#159) : E159 ; « Un souci ? » (#129) : E129, U129 ; toute la suite. |
+| 26/12/2026 | sans version | Page privée « Ce qui sert » (#238) : U328 à U333, B6 complété ; toute la suite unitaire. |
