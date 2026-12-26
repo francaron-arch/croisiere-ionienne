@@ -288,13 +288,15 @@ service cloud.firestore {
           && id[request.auth.uid.size():id.size()].matches('_[0-9]{2}');
       }
       // Cacher : un oui, signé et daté par le serveur, sans rien changer d'autre. Annuler : par la même
-      // personne, dans les 10 minutes.
+      // personne, dans les 10 minutes, en ôtant son nom et l'heure : la photo redevenue visible ne dit à personne
+      // qui a voulu la retirer.
       function touche() { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cachee', 'cacheePar', 'cacheeAt']); }
       function signe() { return request.resource.data.cacheePar == request.auth.uid && request.resource.data.cacheeAt == request.time; }
       function cacheOuRemet() {
-        return connu() && touche() && signe() && (
-          (resource.data.cachee == false && request.resource.data.cachee == true)
+        return connu() && touche() && (
+          (resource.data.cachee == false && request.resource.data.cachee == true && signe())
           || (resource.data.cachee == true && resource.data.cacheePar == request.auth.uid && request.resource.data.cachee == false
+              && !('cacheePar' in request.resource.data) && !('cacheeAt' in request.resource.data)
               && request.time < resource.data.cacheeAt + duration.value(10, 'm')));
       }
       allow get: if signed() && (resource.data.proprio == request.auth.uid
