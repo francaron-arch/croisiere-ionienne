@@ -1,11 +1,13 @@
 /* Le Firebase de la recette, avec la 3.0 en préparation (#32, #395).
-   Sommaire : 1. tout ce que fait fb-entry.js, inchangé  2. ce que la 3.0 y ajoute.
+   Sommaire : 1. tout ce que fait fb-entry.js, inchangé  2. ce que la 3.0 y ajoute : vérifier mon compte,
+   puis les voyages passés (connexion à part, accès dans voyages.js).
    La vraie appli charge fb.js, construit depuis fb-entry.js seul : ce fichier-ci n'y entre pas, et fb.js reste
    le même à l'octet près. La recette charge la sortie de ce fichier (_source/v3/fb/fb.js, fabriquée par
    build_repo.py --fb). Les ajouts retrouvent la connexion déjà ouverte par fb-entry.js, par le nom de l'appli. */
-import {getApp} from "firebase/app";
-import {getFirestore,doc,getDocFromServer} from "firebase/firestore";
-import {getAuth} from "firebase/auth";
+import {getApp,getApps,initializeApp} from "firebase/app";
+import {getFirestore,initializeFirestore,connectFirestoreEmulator,doc,getDocFromServer} from "firebase/firestore";
+import {getAuth,connectAuthEmulator,GoogleAuthProvider,signInWithPopup,signInWithCredential} from "firebase/auth";
+import {accesVoyages} from "./voyages.js";
 import {makeFire as makeFire2} from "../../fb-entry.js";
 export * from "../../fb-entry.js";
 
@@ -24,5 +26,28 @@ export async function makeFire(cfg,K,emu,name){
     try{const s=await withTimeout(getDocFromServer(doc(db,b+"meta/owner")),8000);proprio=s.exists()&&s.data().uid===uid?1:0}catch(e){if(e&&e.code==="permission-denied")proprio=0}
     try{rattache=(await withTimeout(getDocFromServer(doc(db,b+"skdev/"+uid)),8000)).exists()?1:0}catch(e){if(e&&e.code==="permission-denied")rattache=0}
     return{proprio,rattache}};
+  /* Les voyages passés (#395) : une connexion Firebase À PART, sous un autre nom.
+     - Elle ne garde rien sur le téléphone de ce qu'elle lit (base en mémoire seulement) : ni photo ni texte
+       d'un voyage réservé ne reste après la fermeture.
+     - Elle ne touche pas à l'identité de l'appareil dans la croisière : se connecter avec Google ici ne relie
+       rien au compte anonyme de l'équipier, qui garde son prénom, ses votes et ses droits.
+     - Le skipper s'y connecte avec le même compte Google que dans « Mode skipper » : Firebase lui rend alors
+       le même identifiant, donc ses droits de propriétaire.
+     Ouverte seulement à la demande (3.0 allumée sur cet appareil) : éteinte, rien de plus ne démarre. */
+  let ouvert=null;
+  S.ouvrirVoyages=()=>ouvert||(ouvert=(async()=>{
+    const nom=(name||"appli")+"-voyages",app2=getApps().find(a=>a.name===nom)||initializeApp(cfg,nom);
+    let db2;try{db2=initializeFirestore(app2,{})}catch(_){db2=getFirestore(app2)} /* {} : copie en mémoire, jamais sur le téléphone */
+    const auth2=getAuth(app2);
+    if(emu){try{connectFirestoreEmulator(db2,emu.host,emu.fs);connectAuthEmulator(auth2,"http://"+emu.host+":"+emu.auth,{disableWarnings:true})}catch(_){/* déjà branché */}}
+    try{await withTimeout(auth2.authStateReady(),8000)}catch(_){/* session pas encore relue : on démarre déconnecté */}
+    const google=async()=>{
+      /* essais sur le faux Firebase seulement : pas de fenêtre Google, le compte inventé est donné par l'essai */
+      if(emu&&globalThis.V3_GOOGLE_ESSAI){await signInWithCredential(auth2,GoogleAuthProvider.credential(globalThis.V3_GOOGLE_ESSAI));return}
+      const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});await signInWithPopup(auth2,p)};
+    S.voyages=accesVoyages({db:db2,auth:auth2,rec:name==="recette",google});
+    return S.voyages})().catch(e=>{ouvert=null;throw{code:e&&e.code||"erreur"}}));
+  let v3=false;try{v3=localStorage.getItem("ion27:v3")==="1"}catch(_){/* stockage refusé : la 3.0 reste éteinte */}
+  if(v3){try{await S.ouvrirVoyages()}catch(_){/* les voyages passés seront indisponibles ; la croisière marche */}}
   return S;
 }

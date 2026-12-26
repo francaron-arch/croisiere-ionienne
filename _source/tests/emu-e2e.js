@@ -263,6 +263,55 @@ const TESTS = [
     await until(() => p.evaluate(() => /propriétaire du voyage : oui/.test((document.querySelectorAll('.v3l li')[2] || {}).textContent || '')), 'propriétaire de la recette reconnu');
     return [p];
   }],
+  ['F14', 'Recette, 3.0 à l’essai : le skipper se connecte à part, crée un voyage inventé, désigne une adresse ; elle le voit, puis plus (#395)', async k => {
+    const p = await phone(k, { sk: true, rec: true, site: siteRecette() }), base = 'rec_' + k, T = Date.now(), mel = n => n + '-' + T + '@example.com';
+    const cred = n => JSON.stringify({ sub: 'g-' + n + '-' + T, email: mel(n), email_verified: true });
+    const menu = async () => { await click(p, '#goCrew'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]');
+      await until(() => p.evaluate(() => { const x = document.querySelector('#whoM.on'); if (x) x.classList.remove('on'); return true; }), 'prénom'); };
+    const bloc = () => p.evaluate(() => document.getElementById('crewP').textContent), vu = (re, quoi) => until(async () => re.test(await bloc()), quoi);
+    await menu(); await until(() => p.$('[data-v3t]'), 'bloc de la 3.0'); ok(!(await p.$('[data-va]')), '« qui peut lire » montré 3.0 éteinte');
+    await Promise.all([p.waitForNavigation(), click(p, '[data-v3t]')]);
+    await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper après rechargement');
+    const appareil = (await db.collection('trips/' + base + '/skdev').get()).docs.map(d => d.id);
+    /* fenêtre Google fermée : un message, rien de changé */
+    await menu(); await until(() => p.$('[data-va="co"]'), 'bouton de connexion aux voyages passés');
+    await p.evaluate(() => { window.V3_GOOGLE_ESSAI = 'pas un compte'; }); await click(p, '[data-va="co"]'); await vu(/Ça n'a pas marché, rien n'a changé/, 'message après une connexion ratée');
+    /* connexion : l'adresse n'est montrée qu'à son compte, l'identité de l'appareil dans la croisière ne bouge pas */
+    await p.evaluate(c => { window.V3_GOOGLE_ESSAI = c; }, cred('sk')); await click(p, '[data-va="co"]');
+    await vu(new RegExp('Connecté pour les voyages passés avec ' + mel('sk').replace(/\./g, '\\.')), 'compte connecté'); await vu(/Aucun voyage passé à toi ici/, 'liste vide');
+    ok(JSON.stringify((await db.collection('trips/' + base + '/skdev').get()).docs.map(d => d.id)) === JSON.stringify(appareil), 'la connexion aux voyages a changé l’identité de l’appareil');
+    ok(await p.evaluate(() => document.documentElement.classList.contains('isSk')), 'plus skipper après la connexion');
+    /* pas encore propriétaire Google : la base refuse le voyage inventé, et l'écran le dit */
+    await click(p, '[data-va="inv"]'); await vu(/La base a refusé/, 'refus dit à l’écran');
+    const uid = (await admin.auth().getUserByEmail(mel('sk'))).uid;
+    for (const t of [base, k]) { await db.doc('trips/' + t + '/meta/owner').set({ uid }); await db.doc('trips/' + t + '/skdev/' + uid).set({ code: 'codeskipper123' }); }
+    await db.doc('skippers/' + uid).set({ k: base });
+    await click(p, '[data-va="inv"]'); await until(() => p.$('[data-va="v"]'), 'voyage inventé dans la liste');
+    const fiches = (await db.collection('voyages').where('proprio', '==', uid).get()).docs; ok(fiches.length === 1 && /^rec-essai-/.test(fiches[0].id) && fiches[0].data().etat === 'complet', 'voyage inventé mal créé');
+    const v = fiches[0].id; await click(p, '[data-va="inv"]').catch(() => {}); /* plus proposé : rien */
+    /* désigner : adresse refusée, puis adresse en majuscules rangée en minuscules */
+    await click(p, '[data-va="v"]'); await vu(/toi seul le vois/, 'personne désignée au départ');
+    await p.type('#vaMel', 'pas une adresse'); await click(p, '[data-va="add"]'); await vu(/Ce n'est pas une adresse e-mail/, 'adresse refusée');
+    await p.type('#vaMel', ' ' + mel('ami').toUpperCase()); await click(p, '[data-va="add"]'); await until(() => p.$('[data-va="ret"]'), 'personne désignée affichée');
+    const acces = async () => (await db.collection('acces').where('v', '==', v).get()).docs.map(d => d.data().a);
+    ok(JSON.stringify(await acces()) === JSON.stringify([mel('ami')]), 'accès mal enregistré : ' + JSON.stringify(await acces()));
+    /* retirer puis remettre d'un geste */
+    await click(p, '[data-va="ret"]'); await until(() => p.$('[data-va="rem"]'), '« Remettre » proposé'); ok(!(await acces()).length, 'accès pas retiré');
+    await click(p, '[data-va="rem"]'); await until(async () => (await acces()).length === 1 && p.$('[data-va="ret"]'), 'accès remis');
+    /* la personne désignée, sur ce même téléphone : elle voit le voyage, aucune adresse d'un autre, aucun geste dessus */
+    await p.evaluate(c => { window.V3_GOOGLE_ESSAI = c; }, cred('ami')); await click(p, '[data-va="ch"]');
+    await vu(/On t'a ouvert\s*Voyage inventé \(essai\)/, 'voyage ouvert à la personne désignée'); let t = await bloc();
+    ok(!t.includes(mel('sk')) && /Aucun voyage passé à toi ici/.test(t) && !(await p.$('[data-va="v"]')), 'la personne désignée voit trop : ' + t.slice(-300));
+    /* accès retiré par le skipper : à l'actualisation suivante, plus rien */
+    for (const d of (await db.collection('acces').where('v', '==', v).get()).docs) await d.ref.delete();
+    await click(p, '[data-va="li"]'); await until(async () => !/On t'a ouvert/.test(await bloc()) && /Aucun voyage passé/.test(await bloc()), 'voyage retiré de la liste');
+    /* un compte jamais désigné : même écran */
+    await p.evaluate(c => { window.V3_GOOGLE_ESSAI = c; }, cred('autre')); await click(p, '[data-va="ch"]'); await vu(new RegExp(mel('autre').replace(/\./g, '\\.')), 'autre compte'); ok(!/On t'a ouvert/.test(await bloc()), 'un compte non désigné voit un voyage');
+    /* se déconnecter : plus rien d'un voyage passé à l'écran, rien de gardé dans le téléphone */
+    await click(p, '[data-va="de"]'); await until(() => p.$('[data-va="co"]'), 'déconnecté'); t = await bloc(); ok(!/Voyage inventé/.test(t) && !t.includes('@example.com'), 'reste d’un voyage après déconnexion');
+    ok(!(await p.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).includes('@example.com'), 'adresse gardée dans le téléphone');
+    return [p];
+  }],
   ['F7', 'Lien visiteur coupé : le téléphone d’un autre skipper, revenu en ligne, ne le rouvre pas (#136)', async k => {
     const p = await phone(k, { sk: true, me: 'fran' }), b = await phone(k, { sk: true, me: 'fran' });
     for (const x of [p, b]) { await enter(x); await click(x, '#crewB'); await click(x, '#crT [data-cg="groupe"]'); await click(x, '#crT [data-ct="crew"]'); await click(x, '#crB [data-a="skMenu"]'); }

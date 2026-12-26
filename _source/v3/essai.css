@@ -1,3 +1,6 @@
 /* écran d'essai de la 3.0 (recette seulement) */
 html.v3on::after{content:"3.0 à l'essai";position:fixed;left:4px;bottom:4px;z-index:9999;font:600 10px/1.6 system-ui,sans-serif;padding:0 6px;border-radius:8px;background:#ff7a00;color:#fff;pointer-events:none;opacity:.9}
 .v3l{list-style:none;padding:0;margin:.6em 0}.v3l li{padding:.35em 0;border-bottom:1px solid rgba(0,0,0,.08)}.v3l .ko b{color:#b3261e}
+/* qui peut lire un voyage passé (#395) */
+.val{list-style:none;padding:0;margin:.5em 0}.val li{display:flex;align-items:center;justify-content:space-between;gap:.6em;padding:.35em 0;border-bottom:1px solid rgba(0,0,0,.08)}.val li span{overflow-wrap:anywhere}
+.vaErr{color:#b3261e}.vav .btn[aria-pressed="true"]{outline:2px solid currentColor}#vaMel{width:100%;max-width:22em;min-height:44px;font-size:16px;margin:.3em 0}

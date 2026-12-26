@@ -1558,6 +1558,38 @@ test('U3202 écran d’essai de la 3.0 : oui, non ou illisible pour chaque point
   assert.ok(L.every(l => l.length === 3 && l[2].length > 10 && !l.join(' ').includes('@')));
 });
 
+test('U3951 qui peut lire un voyage passé : le bloc selon la connexion, les adresses protégées, un message par erreur (#395)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'voyages-acces.js'), 'utf8');
+  const { vaHtml, vaMessage, vaInvente } = new Function(/function vaMessage[\s\S]*?\n(?=\/\* le menu du skipper)/.exec(src)[0] + /function vaInvente[^\n]*/.exec(src)[0] + ';return{vaHtml,vaMessage,vaInvente}')();
+  const e = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), E = o => Object.assign({ etat: null, liste: null, v: null, acces: null, remis: null }, o);
+  const boutons = h => [...h.matchAll(/data-va="([a-z]+)"/g)].map(m => m[1]);
+  assert.deepEqual(boutons(vaHtml(E(), null, '', true, e)), [], 'sans base : rien à toucher');
+  assert.deepEqual(boutons(vaHtml(E(), { google: false, adresse: false }, '', true, e)), ['co']);
+  assert.match(vaHtml(E({ etat: 'popup-closed-by-user' }), { google: false, adresse: false }, '', true, e), /Fenêtre Google fermée : rien n&#39;a changé/);
+  const moi = { google: true, adresse: true };
+  assert.deepEqual(boutons(vaHtml(E(), moi, 'moi@example.com', true, e)), ['ch', 'de', 'li']);
+  assert.deepEqual(boutons(vaHtml(E({ etat: '…', liste: [] }), moi, 'moi@example.com', true, e)), ['ch', 'de'], 'pendant un geste : pas de liste');
+  assert.match(vaHtml(E(), { google: true, adresse: false }, '', true, e), /ne pourra rien lire/);
+  /* aucun voyage : le voyage inventé n'est proposé qu'en recette */
+  assert.deepEqual(boutons(vaHtml(E({ liste: [] }), moi, 'm@example.com', true, e)), ['ch', 'de', 'li', 'inv']);
+  assert.deepEqual(boutons(vaHtml(E({ liste: [] }), moi, 'm@example.com', false, e)), ['ch', 'de', 'li']);
+  /* voyages à moi et voyages ouverts : séparés ; un voyage ouvert n'offre aucun geste */
+  const liste = [{ id: 'rec-a', titre: 'Naples <b>', mien: true }, { id: 'rec-b', titre: 'Ouvert', mien: false }];
+  let h = vaHtml(E({ liste }), moi, 'm@example.com', true, e);
+  assert.deepEqual(boutons(h), ['ch', 'de', 'li', 'v']); assert.ok(h.includes('Naples &#60;b&#62;') && !h.includes('Naples <b>'), 'titre protégé');
+  assert.ok(h.indexOf('On t\'a ouvert') < h.indexOf('Ouvert') && h.indexOf('Ouvert') < h.indexOf('Tes voyages'));
+  /* voyage choisi : les personnes, retirer, remettre, désigner */
+  h = vaHtml(E({ liste, v: 'rec-a', acces: [{ id: 'rec-a_1', a: 'ami"><i>@example.com' }], remis: 'x@example.com' }), moi, 'm@example.com', true, e);
+  assert.deepEqual(boutons(h), ['ch', 'de', 'li', 'v', 'ret', 'rem', 'add']); assert.ok(!h.includes('"><i>'), 'adresse protégée');
+  assert.ok(!h.includes('x@example.com'), 'l\'adresse retirée n\'est pas réaffichée');
+  assert.match(vaHtml(E({ liste, v: 'rec-a', acces: [] }), moi, 'm@example.com', true, e), /toi seul le vois/);
+  assert.deepEqual(boutons(vaHtml(E({ liste, v: 'rec-b', acces: [] }), moi, 'm@example.com', true, e)), ['ch', 'de', 'li', 'v'], 'voyage ouvert par un autre : pas de liste d\'accès');
+  /* messages : toujours quoi faire, jamais vide, jamais le code brut */
+  for (const c of ['unavailable', 'permission-denied', 'adresse', 'popup-closed-by-user', 'popup-blocked', 'erreur', 'inconnu', undefined]) { const m = vaMessage(c); assert.ok(m.length > 20 && !(String(c).includes('-') && m.includes(String(c))), 'message pour ' + c); }
+  assert.match(vaMessage('unavailable'), /réseau/); assert.match(vaMessage('adresse'), /adresse/);
+  assert.equal(vaInvente('AbC-12_xyZ' + 'q'.repeat(40)), 'rec-essai-abc12xyz' + 'q'.repeat(12)); assert.match(vaInvente('Uid'), /^rec-[a-z0-9-]{1,36}$/);
+});
+
 /* ---------- voyage lu par rôles (#73) ---------- */
 /* Les données de l'équipage désignent les jours, escales et trajets par leur identifiant : on peut
    en ajouter, jamais en renommer ni en retirer (voyage-fige.json, figé sur la 2.17). */

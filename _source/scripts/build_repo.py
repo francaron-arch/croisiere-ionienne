@@ -51,7 +51,7 @@ if '--fb' in sys.argv:
     subprocess.run([BUILD+'/node_modules/.bin/esbuild',BUILD+'/fb-entry.js','--bundle','--format=esm','--minify','--target=es2020','--outfile='+R+'/fb.js','--log-level=warning'],check=True,cwd=BUILD)
     # La recette a son propre fichier, avec la 3.0 en préparation (#32) : _source/v3/fb/entree.js enveloppe fb-entry.js,
     # qui n'est pas touché. Le fb.js de la vraie appli reste donc le même à l'octet près.
-    os.makedirs(BUILD+'/v3/fb',exist_ok=True);shutil.copy(S+'/v3/fb/entree.js',BUILD+'/v3/fb/entree.js')
+    os.makedirs(BUILD+'/v3/fb',exist_ok=True);[shutil.copy(S+'/v3/fb/'+f,BUILD+'/v3/fb/'+f) for f in ('entree.js','voyages.js')]
     subprocess.run([BUILD+'/node_modules/.bin/esbuild',BUILD+'/v3/fb/entree.js','--bundle','--format=esm','--minify','--target=es2020','--outfile='+S+'/v3/fb/fb.js','--log-level=warning'],check=True,cwd=BUILD)
 FBJS=S+'/v3/fb/fb.js' if REC else R+'/fb.js'  # la recette charge sa propre copie, avec la 3.0
 # empreinte de fb.js : la page s'en sert pour écarter une copie hors ligne d'une version précédente (#104)
