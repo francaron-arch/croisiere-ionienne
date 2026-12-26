@@ -153,7 +153,8 @@ function makeLocal(K){
       const id=rid(12);db[c]=db[c]||{};db[c][id]=v;emit(c,false,true);
       if(LS.get("ion27:deny")==="apres")return new Promise((_,non)=>setTimeout(()=>{delete db[c][id];emit(c);non({code:"permission-denied"})},300));
       save();emit(c);return Promise.resolve()},
-    upd(c,id,p){if(bad(p)||!cleSure(c)||!cleSure(id))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();noter(c,id);emit(c)},
+    /* comme updateDoc : une fiche absente n'est pas créée, l'échec est annoncé (#324) */
+    upd(c,id,p){if(bad(p)||!cleSure(c)||!cleSure(id))return;const o=db[c]&&db[c][id];if(!o)return fail({code:"not-found"});for(const k in p)setP(o,k,p[k]);save();noter(c,id);emit(c)},
     del(c,id){if(!cleSure(c)||!cleSure(id))return;if(db[c])delete db[c][id];save();emit(c,true)},
     /* comme la base : le skipper seul, et une semaine close (#238) ; hors ligne, pas de réponse */
     async usageSemaine(s){if(!navigator.onLine)throw new Error("hors ligne");if(!ISSK||LS.get("ion27:deny")==="1"||Date.parse(s)+10*864e5>now())throw{code:"permission-denied"};load();return(db.usage||{})[s]||null},
