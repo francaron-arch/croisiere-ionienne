@@ -210,11 +210,13 @@
 /* le bonjour et les annonces se lisent en haut, sous « Urgences » ; le reste reste sous le pouce, la photo au milieu (#280) */
 .spc>#lienH:empty+#newsS{margin-top:0}.spc>#lienH:empty+#newsS+*{margin-top:auto}
 #newsS:empty{display:none}
-@media(max-height:760px){#splash h1{font-size:clamp(28px,8vw,48px)}.sfig{margin-bottom:12px}.newsb{padding:8px 10px}.newsb p{font-size:14px!important}}
+@media(max-height:760px){#splash h1{font-size:clamp(28px,8vw,48px)}.newsb{padding:8px 10px}.newsb p{font-size:14px!important}}
 /* Petit écran avec une annonce non lue : « Urgences » doit rester à l'écran sans défiler. Les
    chiffres s'effacent, les boutons se tassent et une longue annonce défile dans son cadre ; une ombre au bas
    du texte dit qu'il y a une suite, la bande jaune la cache une fois arrivé en bas (#322). */
-@media(max-height:760px){.spc:has(.newsb) .sfig{display:none}.spc:has(.newsb) :is(.cta,.ghost){padding-top:11px;padding-bottom:11px}.spc:has(.newsb) .sbt{gap:8px}.newsb{background:#ffd23f}.newsb p{max-height:4.4em;overflow-y:auto;background:linear-gradient(#ffd23f,#ffd23f) bottom/100% 12px no-repeat local,linear-gradient(transparent,rgba(59,42,0,.35)) bottom/100% 10px no-repeat scroll}}
+/* une annonce passe avant les chiffres, à toutes les tailles (#320) */
+.spc:has(.newsb) .sfig{display:none}
+@media(max-height:760px){.spc:has(.newsb) :is(.cta,.ghost){padding-top:11px;padding-bottom:11px}.spc:has(.newsb) .sbt{gap:8px}.newsb{background:#ffd23f}.newsb p{max-height:4.4em;overflow-y:auto;background:linear-gradient(#ffd23f,#ffd23f) bottom/100% 12px no-repeat local,linear-gradient(transparent,rgba(59,42,0,.35)) bottom/100% 10px no-repeat scroll}}
 
 /* annonces : carrousel quand plusieurs non lues */
 .newsc{max-width:520px;margin-bottom:12px;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;max-width:100%}
@@ -408,14 +410,14 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 #todoH .pas{display:flex;flex-wrap:wrap;gap:4px}
 #todoH .pas button{width:auto;justify-content:center;gap:4px;border-radius:999px;font-size:13px;padding:4px 7px;white-space:nowrap}
 #todoH .pas button.inv{background:var(--turq);border-color:transparent;color:var(--fonce)}
-/* écran court, ou nouveautés dépliées : les chiffres laissent la place */
-.spc:has(.vul) .sfig{display:none}@media(max-height:900px){.spc:has(#todoH button:not([data-todo="carnet"])) .sfig{display:none}}
-.spc:has(#todoH button:not([data-todo="carnet"])):has(.newsb) :is(.sfig,h1,h1+p){display:none}
+/* nouveautés dépliées : la ligne de chiffres laisse la place */
+.spc:has(.vul) .sfig{display:none}
+.spc:has(#todoH button:not([data-todo="carnet"])):has(.newsb) :is(h1,h1+p){display:none}
 /* écran court : le texte d'accueil (puis le titre) cède la place, pour que le bouton de remarque reste au
    premier écran (#177) */
 .spc:has(.vul) h1+p{display:none}
 @media(max-height:760px){.spc:has(#todoH button:not([data-todo="carnet"])) h1+p{display:none}}
-@media(max-height:640px){.spc:has(#todoH button:not([data-todo="carnet"])) :is(h1,.sfig){display:none}}
+@media(max-height:640px){.spc:has(#todoH button:not([data-todo="carnet"])) h1{display:none}}
 /* des lignes « à faire » ou une annonce non lue : l'accueil peut dépasser de l'écran, « Urgences » monte en
    haut quelle que soit la taille (#305 : la hauteur d'une annonce dépend de son texte) */
 #splash:not(.off):has(#todoH button:not([data-todo="carnet"]),#newsS .newsb)~#urgTop{display:block}#splash:has(#todoH button:not([data-todo="carnet"]),#newsS .newsb) #goUrg,#splash:has(#todoH button:not([data-todo="carnet"]),#newsS .newsb) .sptop>span:first-child{display:none}
@@ -438,8 +440,8 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 @media(max-width:600px) and (orientation:portrait){
   .spc>#lienH:empty+#newsS+*{margin-top:0}
   #splash h1+p{display:none}
-  /* sans le paragraphe, les chiffres gardent leur écart sous le titre ; « non relié » reste en haut */
-  #splash .sfig{margin-top:4px}.spc>#lienH:not(:empty){margin-top:0}
+  /* « non relié » reste en haut */
+  .spc>#lienH:not(:empty){margin-top:0}
   #splash .sbt>button{min-height:38px}#splash .sbt>.cta{min-height:40px}
   .spc>#todoH{margin-top:auto;padding-top:14px;margin-bottom:12px}
   .spc>#todoH:empty+.sbt{margin-top:auto;padding-top:14px}

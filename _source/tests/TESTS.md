@@ -128,6 +128,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3230 | Restauration : cent photos partent en lots que la base accepte (#323) | unit |
 | U161 | Copie hors ligne : la liste de `sw.js` donne l'empreinte exacte de chaque fichier publié, appli et recette (#161) | unit |
 | U190 | Météo du carnet reçue : identifiant du jour, chiffres bornés, sinon rien ; les souvenirs ne la prennent pas pour un des leurs | unit |
+| U320 | Ligne de chiffres de l'accueil : milles arrondis, singuliers, un nombre nul tu | unit |
 | U191 | Météo calculée de 9 h à 19 h : vent moyen, direction, temps le plus marqué, température maximale ; une heure vide : rien | unit |
 | U192 | Météo d'une journée passée : archive au-delà de 90 jours seulement ; le ciel en un mot | unit |
 | U194 | Météo ajoutée à la main : jour noté le plus proche, le précédent à égalité | unit |
@@ -175,7 +176,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | A3 | Bonjour fixe : « Bonjour Léa », « Bonjour capitaine » pour le skipper sans prénom | auto |
 | A4 | Annonces non lues en carrousel (1/2), « OK, vu » une par une, retenu après rechargement, annonce de plus de 30 jours ignorée | auto |
 | A5 | Écran court de navigateur : l'annonce n'est pas sous la barre d'adresse, l'accueil défile jusqu'aux boutons | auto |
-| A6 | Pas de prix sur l'accueil, tuile « îles à explorer » | auto |
+| A6 | Pas de prix sur l'accueil, la ligne des milles et des nuits | auto |
 | A7 | Sur Android dans Chrome, avec la barre d'adresse : rien de caché en haut | main |
 
 ## Programme et carte
@@ -336,6 +337,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E153 | Sans invitation : l'accueil le dit, coller le lien fait rejoindre ; autre texte refusé ; ni équipier ni visiteur ne voient la ligne (#272) | auto |
 | E150 | Bouton de remarque entier en 375×667, 390×844 et 412×915, crédit qui ne recouvre rien ; fenêtre sans clavier d'office, « Plutôt dans Idées » (texte gardé, « retour »), même nom dans Équipage, hors ligne (#177) | auto |
 | E284 | Accueil couché (667×375, 844×390) et petit écran (320×568, 360×640), relié, pas relié, visiteur ou avec message : bouton principal et « Urgences » sans défiler, « Coller mon lien » visible, un espace sous le titre (#284) | auto |
+| E320 | Accueil : la ligne « milles · nuits au mouillage » sous la date, à côté des pastilles, suit le programme, cède à une annonce et au téléphone couché (#320) | auto |
 | E305 | Accueil sur 375×812, 390×844 et 412×915, avant, à bord et après, avec une ou deux annonces dont une de 400 caractères : « Urgences » entier sans défiler, une seule fois, non recouvert ; l'annonce se ferme par « OK, vu » et « Urgences » reste (#305) | auto |
 | E314 | Carte à 481×451, 360×500, 667×375, 844×390, 932×430 : chaque bouton se touche, aucune escale sous la puce du filtre ; fiches réduites sur écran très bas, choix « Photos » gardé en tournant (#314) | auto |
 | E236 | Badges par catégorie : total, super badge à la dernière série et pas au rejeu, équipage, petit écran (#236) | auto |
@@ -532,3 +534,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.13.1 | Annonce coupée (#322) : E322, qui échoue sans la correction ; mode démo (#131) : U1310, U1311 ; toute la suite. |
 | 26/12/2026 | v2.14.0 | Carnet, météo complète, livraison 3 (#315) : E3157, U3153, U3154 ; E190 à E192 et E293 suivent (toutes les journées finies) ; toute la suite. |
 | 26/12/2026 | v2.14.0 | Fiche Google Maps des lieux vérifiés (#234) : U3170, E100 complété ; tests unitaires et E100. |
+| 26/12/2026 | v2.14.1 | Accueil : ligne des milles et des nuits (#320) : E320, U320 ; A6, E88, E93 et E284 suivent la ligne ; toute la suite. |

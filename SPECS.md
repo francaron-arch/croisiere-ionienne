@@ -95,6 +95,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Les photos défilent en continu, même avec l'option « réduire les animations » du téléphone (fondu sans zoom).
 - Badge « 👋 Bonjour » suivi du prénom, le même pour tous. Un skipper sans prénom lit « Bonjour capitaine ».
 - Les annonces non lues s'affichent ici (voir [Annonces](#annonces)).
+- 🧪 v2.14.1 (#320) : sous la date, une seule ligne « ≈ 104 milles · 5 nuits au mouillage », calculée depuis le programme affiché ; elle remplace les quatre cases (jours, milles, nuits, îles). Elle reste à côté des pastilles, et s'efface avec une annonce non lue, des nouveautés dépliées, un téléphone couché, ou la ligne « pas relié » sur un écran court. Le titre et la date changent à la demande du skipper.
 - ✅ v2.9.3 : téléphone couché, les chiffres et le texte de présentation s'effacent, le titre tient sur une ligne et le bouton principal est à l'écran sans défiler, comme « Coller mon lien » ; avec un message du skipper, la date et le titre cèdent la place, l'annonce prend la largeur et, si elle est très longue, défile avec une ombre au bas du cadre. Sur petit écran, le titre garde un espace avec ce qui suit.
 - Les boutons changent selon la période :
 

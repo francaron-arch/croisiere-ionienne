@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.12.0
 
+## 2.14.1 · 26/12
+- Accueil : sous la date, une ligne donne les milles de la semaine et les nuits au mouillage, même quand des pastilles sont affichées. Elle remplace les quatre cases.
+
 ## 2.14.0 · 26/12
 - Sur dix lieux, le bouton « Fiche Google Maps » ouvre le lieu par son nom, avec ses photos quand Google en a.
 - Carnet : la météo de toute la semaine en un coup d'œil, puis chaque journée en matin, midi et soir, avec la houle et la température de l'eau.

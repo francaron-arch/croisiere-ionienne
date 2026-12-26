@@ -667,6 +667,13 @@ test('U106 chiffres de la semaine : nuits au mouillage, milles total, min et max
   assert.deepEqual(plain(C.chiffresSemaine(j)), { nuits: 2, total: 56, min: 13, max: 25 });
   assert.deepEqual(plain(C.chiffresSemaine([])), { nuits: 0, total: 0, min: 0, max: 0 });
 });
+test('U320 accueil : la ligne des milles et des nuits, un nombre nul tu (#320)', () => {
+  assert.equal(C.ligneChiffres(103.6, 5), '≈ 104 milles · 5 nuits au mouillage');
+  assert.equal(C.ligneChiffres(1, 1), '≈ 1 mille · 1 nuit au mouillage');
+  assert.equal(C.ligneChiffres(104, 0), '≈ 104 milles');
+  assert.equal(C.ligneChiffres(0, 2), '2 nuits au mouillage');
+  assert.equal(C.ligneChiffres(0, 0), '');
+});
 test('U107 synchro : « partiront » seulement avec des ajouts en file, jamais avant la connexion (#172)', () => {
   const t = e => C.etatSync(e)[1];
   assert.doesNotMatch(t({ erreur: true, connecte: false, enAttente: false }), /gardé|partiront/);

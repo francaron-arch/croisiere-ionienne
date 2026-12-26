@@ -184,9 +184,9 @@ T('A5', "Accueil : l'annonce n'est jamais cachée en haut (écran court de navig
   ok(await vis(p, '#goCrew'), 'bouton « Espace équipage » inatteignable');
   await shot(p, 'A5'); return p;
 });
-T('A6', 'Accueil : pas de prix, tuile « îles à explorer »', async () => {
+T('A6', 'Accueil : pas de prix, la ligne des milles et des nuits', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
-  const t = await txt(p, '#sfig'); ok(/îles à explorer/.test(t), 'tuile îles absente'); ok(!/€/.test(t), 'un prix est affiché sur l\'accueil');
+  const t = await txt(p, '#sfig'); ok(/^≈ \d+ milles · \d+ nuits au mouillage$/.test(t), 'ligne de chiffres : ' + t); ok(!/€/.test(t), 'un prix est affiché sur l\'accueil');
   return p;
 });
 
@@ -2442,7 +2442,7 @@ T('E87', 'Petit écran : « Urgences » visible sans défiler, même avec une an
 
 T('E88', 'Accueil et « Spots vérifiés » : nuits et milles suivent le programme (#105)', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
-  const nuits = () => p.$$eval('#sfig div', a => a.find(e => /nuits au mouillage/.test(e.textContent)).querySelector('b').textContent);
+  const nuits = () => p.$eval('#sfig', e => e.textContent.match(/(\d+) nuits? au mouillage/)[1]);
   const milles = () => p.$eval('#checks', e => e.textContent.match(/≈ (\d+) MN sur la semaine/)[1]);
   const carte = () => p.$eval('#cards .ovc .stats', e => e.textContent);
   ok(await nuits() === '5', 'nuits au départ : ' + await nuits());
@@ -2505,7 +2505,7 @@ T('E93', 'Police : un service qui ne répond pas ne retarde pas l\'ouverture (#1
   p.removeAllListeners('request');
   p.on('request', r => { const u = r.url(); if (u.startsWith(BASE)) return r.continue(); if (/fonts\.googleapis/.test(u)) return suspendues.push(r); r.abort(); });
   const t0 = Date.now(); await p.goto(BASE + '/index.html?local#k=demo', { waitUntil: 'domcontentloaded', timeout: 8000 });
-  await p.waitForSelector('#sfig div', { timeout: 5000 });
+  await p.waitForSelector('#sfig:not(:empty)', { timeout: 5000 });
   ok(suspendues.length > 0, 'la police n\'est pas demandée');
   ok(Date.now() - t0 < 5000, 'ouverture en ' + (Date.now() - t0) + ' ms');
   for (const r of suspendues) r.abort().catch(() => {});
@@ -2655,14 +2655,34 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
   await p.setViewport({ width: 360, height: 765, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
   const z = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { sous: getComputedStyle(document.querySelector('#splash h1+p')).display, titre: r('#splash h1').bottom, pas: r('#todoH').top, vide: innerHeight - r('#spCred').bottom }; });
   ok(z.sous === 'none' && z.titre < 765 / 2 && z.pas > 765 / 2 && z.vide <= 20, 'zones : ' + JSON.stringify(z));
-  /* sans pastilles ni paragraphe : les chiffres ne collent pas au titre ; « non relié » reste en haut */
+  /* sans pastilles ni paragraphe : la ligne de chiffres, sous la date, ne colle pas au titre ; « non relié » reste en haut */
   await p.setViewport(MOB); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=trip' });
-  const ec = await p.evaluate(() => { const f = document.getElementById('sfig'); if (!f.offsetParent) return 99; return f.getBoundingClientRect().top - document.querySelector('#splash h1').getBoundingClientRect().bottom; });
-  ok(ec >= 12, 'chiffres collés au titre : ' + ec);
+  const ec = await p.evaluate(() => { const f = document.getElementById('sfig'); if (!f.offsetParent) return 99; return document.querySelector('#splash h1').getBoundingClientRect().top - f.getBoundingClientRect().bottom; });
+  ok(ec >= 6, 'chiffres collés au titre : ' + ec);
   const lh = await p.evaluate(() => { const l = document.getElementById('lienH'); l.innerHTML = '<p>Tu n\'es pas relié à l\'équipage.</p>'; return l.getBoundingClientRect().top; }); ok(lh < 140, '« non relié » pas en haut : ' + lh);
   /* avec une annonce, sur un téléphone courant et un grand écran : « Urgences » et « Découvrir » entiers à l'écran */
   for (const vp of [MOB, DESK]) { await p.setViewport(vp); const n = DBE(); n.news = { a: { t: 'Assurance voyage à prendre avant le 15 mars, pensez à vérifier que votre carte bancaire ne la donne pas déjà.', by: 'skipper', at: J } }; await open(p, { me: 'paul', db: n, query: '?local&phase=prep' }); await shot(p, 'E105-' + vp.width);
     const bas = await p.evaluate(() => ['#urgTop', '#splash .cta'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.height > 20 && r.top >= 0 && r.bottom <= innerHeight; })); ok(bas.every(Boolean), vp.width + ' : hors de l\'écran ' + bas); }
+  return p;
+});
+T('E320', 'Accueil : une ligne « milles · nuits au mouillage » sous la date, qui cède à une annonce (#320)', async () => {
+  const p = await page();
+  const ligne = () => p.evaluate(() => { const s = document.getElementById('sfig'), r = s.getBoundingClientRect(), d = document.querySelector('#newsS~.kick').getBoundingClientRect(), b = document.querySelector('#goB').getBoundingClientRect();
+    return { vue: !!s.offsetParent && r.height > 0, texte: s.textContent, sousDate: r.top >= d.bottom, uneLigne: r.height < 30, bouton: b.bottom <= innerHeight, touchable: !!s.querySelector('a,button') || getComputedStyle(s).cursor === 'pointer' }; });
+  /* équipier avec des pastilles, sur petit et grand écran : avant, les blocs disparaissaient */
+  for (const vp of [{ width: 360, height: 640, isMobile: true, hasTouch: true }, MOB, DESK]) {
+    await p.setViewport(vp); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
+    ok(await has(p, '#todoH button'), 'pastilles absentes');
+    const m = await ligne(); ok(m.vue && /^≈ \d+ milles · \d+ nuits au mouillage$/.test(m.texte) && m.sousDate && m.uneLigne && m.bouton && !m.touchable, vp.width + ' : ' + JSON.stringify(m));
+  }
+  /* elle suit le programme : une journée raccourcie change les milles */
+  const avant = (await ligne()).texte; await open(p, { me: 'paul', db: { ...DBE(), days: { lun: { seq: ['kalamos'] } } }, query: '?local&phase=prep' });
+  ok((await ligne()).texte !== avant, 'ligne inchangée : ' + avant);
+  /* annonce non lue, ou téléphone couché : la ligne s'efface */
+  const n = DBE(); n.news = { a: { t: 'Rendez-vous à la marina.', by: 'skipper', at: J } };
+  for (const vp of [MOB, DESK]) { await p.setViewport(vp); await open(p, { me: 'paul', db: n, query: '?local&phase=prep' }); ok(!(await ligne()).vue, 'ligne avec une annonce, ' + vp.width); }
+  await p.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
+  ok(!(await ligne()).vue, 'ligne sur un téléphone couché');
   return p;
 });
 T('E106', 'Accueil : ce qui est nouveau depuis la dernière visite, gardé jusqu\'à « OK, vu » (#143)', async () => {
@@ -3547,7 +3567,7 @@ T('E284', 'Accueil : téléphone couché, le bouton principal et « Coller mon l
   const cas = { relie: { me: 'paul', db: DBE(), query: '?local&phase=prep' }, 'pas-relie': { hash: 'x' }, visiteur: { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }, message: { me: 'paul', db: n, query: '?local&phase=prep' }, 'message-long': { me: 'paul', db: long, query: '?local&phase=prep' } };
   const p = await page();
   const mesure = () => p.evaluate(() => { const R = s => { const e = document.querySelector(s), r = e && e.getBoundingClientRect(); return r && r.height ? r : null; };
-    const entier = s => { const r = R(s); return !!r && r.top >= 0 && r.bottom <= innerHeight; }, t = R('#splash h1'), sous = R('#todoH:not(:empty)') || R('#splash .sfig:not(:empty)') || R('#goB');
+    const entier = s => { const r = R(s); return !!r && r.top >= 0 && r.bottom <= innerHeight; }, t = R('#splash h1'), sous = R('#todoH:not(:empty)') || R('#goB');
     return { lu: [...document.querySelectorAll('.newsb p')].slice(0, 1).every(e => e.scrollHeight <= e.clientHeight + 1), cta: entier('#goB'), lien: entier('#lienB'), urg: entier('#urgTop') || entier('#goUrg'), rem: entier('#spRet'), espace: t ? Math.round(sous.top - t.bottom) : null }; });
   for (const [w, h] of [[667, 375], [844, 390], [320, 568], [360, 640]]) {
     await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true });
