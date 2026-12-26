@@ -3306,6 +3306,7 @@ T('E316', 'Liste : « Ajouter à … » au bas de chaque journée, l\'idée rest
   await ajoute(p, 'mar');
   ok((await p.$eval('#ideaF [name="day"]', e => e.value)) === 'mar' && (await p.$eval('#ideaF [name="near"]', e => e.value)) === 'kioni', 'jour ou escale pas préremplis');
   ok(/proches qui ont le lien pourront la voir/.test(await txt(p, '#shB')), 'phrase'); await shot(p, 'E316-court'); ok(await p.$eval('#ideaF [name="url"]', e => !e.checkVisibility()), 'formulaire pas court');
+  await p.$eval('#ideaF [name="day"]', e => { e.value = 'jeu'; e.dispatchEvent(new Event('change', { bubbles: true })); }); ok(/Pour jeudi 26/.test(await txt(p, '#shB')), 'le titre ne suit pas le jour');
   await p.click('#ideaF [data-a="ideaCancel"]'); await sleep(500); ok(!(await idees(p)).length, 'annuler a créé une idée');
   await ajoute(p, 'mar'); await p.type('#ideaF [name="t"]', 'Taverne <img src=x onerror=alert(1)>'); await shot(p, 'E316-formulaire'); await envoie(p);
   const i = (await idees(p))[0]; ok(i && i.day === 'mar' && i.near === 'kioni', 'jour non enregistré');

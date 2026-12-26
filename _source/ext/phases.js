@@ -52,8 +52,9 @@ function openIdea(id){const i=DATA.ideas.find(x=>x.id===id);if(!i)return;S.sheet
   if(i.la!=null){S.sel="idea:"+i.id;S.touched=false;goV(centerOn(i.la,i.lo,Math.max(5,Math.min(9,S.vb?S.vb.w:9))))}}
 /* un seul choix de type (#119) ; le genre ne se demande que pour une simple idée */
 const ideaHead=(d,stop)=>'<h2>'+(d.id?"Modifier":"Proposer")+(stop?" une escale":" une idée")+'</h2><p>'+(stop?"Tout l\'équipage la verra sur la carte et votera. Le skipper décide.":"L\'équipage et les proches qui ont le lien pourront la voir.")+'</p>'+(d.from&&d.day?'<p><b>Pour '+esc(jourCourt(d.day))+'</b></p>':'');
-$("shB").addEventListener("change",e=>{const t=e.target;if(t.name!=="stop"||!t.closest("#ideaF"))return;
-  $("ideaF").querySelectorAll("[data-genre]").forEach(x=>x.hidden=!!t.value);$("shB").querySelector(".edh").innerHTML=ideaHead(IDR||{},t.value)});
+$("shB").addEventListener("change",e=>{const t=e.target;if((t.name!=="stop"&&t.name!=="day")||!t.closest("#ideaF"))return;
+  const f=new FormData($("ideaF")),stop=f.get("stop")||"";
+  $("ideaF").querySelectorAll("[data-genre]").forEach(x=>x.hidden=!!stop);$("shB").querySelector(".edh").innerHTML=ideaHead({...(IDR||{}),day:f.get("day")},stop)});
 /* d.from : ouvert depuis le bas d'une journée (#316). Formulaire court : « Quoi », « Près de » (les escales du jour
    en tête), « Pourquoi » ; le reste se déplie. Jamais enregistré dans la base. */
 function ideaForm(d){if(!d.id)usage("idee");quitNew();S.editing=true;IDR=d;const nearSel=STOPS.slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
