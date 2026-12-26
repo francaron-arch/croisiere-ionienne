@@ -758,7 +758,7 @@ test('U320 accueil : la ligne des milles et des nuits, un nombre nul tu (#320)',
   assert.equal(C.ligneChiffres(0, 2), '2 nuits au mouillage');
   assert.equal(C.ligneChiffres(0, 0), '');
 });
-test('U107 synchro : « partiront » seulement avec des ajouts en file, jamais avant la connexion (#172)', () => {
+test('U107 synchro : « partiront » seulement avec des modifications en file, jamais avant la connexion (#172)', () => {
   const t = e => C.etatSync(e)[1];
   assert.doesNotMatch(t({ erreur: true, connecte: false, enAttente: false }), /gardé|partiront/);
   assert.doesNotMatch(t({ erreur: true, connecte: true, enAttente: false }), /gardé|partiront/);
@@ -776,6 +776,8 @@ test('U186 suppression en attente : gardée jusqu\'à la réponse de la base, à
   reponses[1].ok(); await tic(); assert.equal(s.attente(), false); assert.equal(vus, 3);
   s.noter(); s = neuf(); assert.equal(s.attente(), true); s.reprendre(); reponses.at(-1).non(new Error('autre compte')); await tic(); assert.equal(s.attente(), true);
   s.reprendre(); reponses.at(-1).ok(); await tic(); assert.equal(s.attente(), false);
+  /* une autre fenêtre supprime après moi : sa marque me fait attendre de nouveau, ma première réponse ne l'efface plus */
+  s.noter(); const mienne = reponses.at(-1); s.reprendre(); mienne.ok(); await tic(); assert.equal(s.attente(), true); reponses.at(-1).ok(); await tic(); assert.equal(s.attente(), false);
 });
 test('U120 cleanNotes : une note par personne et par escale, texte borné (#144)', () => {
   const l = [{ id: 'paul_kioni', s: 'kioni', by: 'paul', t: ' Arriver tôt ', at: 5, x: 1 }, { id: 'paul_atokos', s: 'kioni', by: 'paul', t: 'mauvais id', at: 5 }, { id: 'lea_kioni', s: 'kioni', by: 'paul', t: 'autre auteur' },

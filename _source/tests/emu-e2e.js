@@ -283,10 +283,12 @@ const TESTS = [
     await sac(); await until(() => p.$('#crB [data-a="delB"]'), 'ligne du sac'); await until(async () => !(await attend()), 'rien en attente');
     await p.setOfflineMode(true); await click(p, '#crB [data-a="delB"]');
     await until(attend, 'suppression annoncée'); ok(await read(k, 'bring/b1'), 'partie sans réseau');
+    /* la base du téléphone range la suppression quelques dizaines de ms après le toucher : recharger avant la perdrait */
+    await until(() => p.evaluate(() => new Promise(ok => { const o = indexedDB.open('firestore/[DEFAULT]/demo-ion27/main'); o.onsuccess = () => { const r = o.result.transaction('mutations').objectStore('mutations').count(); r.onsuccess = () => { o.result.close(); ok(r.result > 0); }; }; })), 'suppression rangée sur le téléphone');
     /* fermée puis rouverte : la page vient du serveur d'essai, la base reste muette */
     p.coupe = true; await p.setOfflineMode(false);
     const hl = await p.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }));
-    await p.reload({ waitUntil: 'load' }); await sleep(4000); ok(await attend(), 'attente oubliée à la réouverture'); ok(await read(k, 'bring/b1'), 'partie alors que la base est muette');
+    await p.reload({ waitUntil: 'load' }); await until(attend, 'attente dite à la réouverture', 30000); await sleep(3000); ok(await attend(), 'attente oubliée à la réouverture'); ok(await read(k, 'bring/b1'), 'partie alors que la base est muette');
     await p.removeScriptToEvaluateOnNewDocument(hl.identifier); p.coupe = false;
     await p.reload({ waitUntil: 'load' });
     await until(async () => !(await read(k, 'bring/b1')), 'suppression reçue par la base', 45000);

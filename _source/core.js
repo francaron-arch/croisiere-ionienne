@@ -775,10 +775,11 @@ function etatSync(e){
    La base ne montre pas qu'une suppression attend : la fiche n'est plus dans la liste. On le note donc sur le
    téléphone (lire, ecrire), jusqu'à ce que la base ait répondu à tout ce qui était en file (confirmer : une
    promesse) ; une réponse de refus compte aussi. Seule une suppression pose la marque, jamais un compteur d'usage.
-   Une suppression plus récente annule les réponses attendues avant elle. reprendre() : à la réouverture. */
+   Une suppression plus récente annule les réponses attendues avant elle. reprendre() : à la réouverture, et quand une
+   autre fenêtre pose la marque (cette fenêtre attend alors à son tour, même si la première se ferme). */
 function suppSuivi(lire,ecrire,confirmer,change){let n=0;
   const attendre=()=>{const g=n;confirmer().then(()=>{if(g!==n)return;ecrire(false);change()},()=>{})};
-  return{attente:()=>!!lire(),noter(){n++;ecrire(true);change();attendre()},reprendre(){if(lire())attendre()}}}
+  return{attente:()=>!!lire(),noter(){n++;ecrire(true);change();attendre()},reprendre(){if(lire()){n++;attendre()}}}}
 
 /* ---------- double toucher (#245) ----------
    Le second toucher d’un bouton à bascule, moins d’une demi-seconde après le premier, défaisait le choix. La liste

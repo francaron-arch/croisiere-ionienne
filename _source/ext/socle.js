@@ -233,9 +233,10 @@ const retryWait=ms=>new Promise(ok=>{const fin=()=>{clearTimeout(t);removeEventL
 let SUPP=null;
 const suppKey=()=>"ion27:supp:"+tripPath(TK,!!window.RECETTE);
 function suppBrancher(){if(!ST.confirmed)return;
-  SUPP=suppSuivi(()=>LS.get(suppKey()),v=>LS.set(suppKey(),v?"1":null),()=>ST.confirmed(),()=>updDot());
+  SUPP=suppSuivi(()=>LS.get(suppKey()),v=>LS.set(suppKey(),v?now()+"-"+rid(4):null) /* valeur neuve à chaque fois : les autres fenêtres sont prévenues */,()=>ST.confirmed(),()=>updDot());
   const del=ST.del;ST.del=(c,id)=>{del(c,id);SUPP.noter()};
-  addEventListener("storage",e=>{if(e.key===suppKey())updDot()}); /* une autre fenêtre de l'appli */
+  /* une autre fenêtre de l'appli ; en recette, la clé écrite est préfixée « rec: » */
+  addEventListener("storage",e=>{if(!e.key||!e.key.endsWith(suppKey()))return;if(e.newValue)SUPP.reprendre();updDot()});
   SUPP.reprendre()}
 /* quelque chose écrit sur ce téléphone n'est pas encore confirmé par la base */
 const enAttente=()=>Object.values(SYNC.pending).some(Boolean)||!!(SUPP&&SUPP.attente());

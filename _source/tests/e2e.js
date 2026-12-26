@@ -2939,9 +2939,12 @@ T('E186', 'Hors ligne : une suppression seule est en attente, après réouvertur
   await oter('b1'); ok(/wait/.test(await point()), 'suppression non annoncée : ' + await point()); await shot(p, 'E186');
   /* fermée puis rouverte sans réseau (la page se charge du serveur d'essai, l'appli se croit hors ligne) */
   await p.setOfflineMode(false); await sleep(500); ok(!/wait/.test(await point()), 'encore en attente au retour du réseau : ' + await point());
-  await p.setOfflineMode(true); await oter('b2'); await p.setOfflineMode(false);
+  await p.setOfflineMode(true); await oter('b2');
+  /* la démo ne garde pas la suppression « en file » : on remet la marque après le retour du réseau (la vraie base : F13) */
+  const marque = await p.evaluate(() => localStorage.getItem('ion27:supp:demo')); ok(marque, 'suppression non notée sur le téléphone');
+  await p.setOfflineMode(false); await sleep(500);
   const hl = await p.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }));
-  await p.evaluate(() => { Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }); localStorage.setItem('ion27:supp:demo', '1'); });
+  await p.evaluate(m => { Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }); localStorage.setItem('ion27:supp:demo', m); }, marque);
   await p.reload({ waitUntil: 'load' }); await sleep(2000); ok(/wait/.test(await point()), 'attente oubliée à la réouverture : ' + await point());
   await p.removeScriptToEvaluateOnNewDocument(hl.identifier);
   await p.reload({ waitUntil: 'load' }); await sleep(2000); ok(!/wait/.test(await point()), 'attente restée avec du réseau : ' + await point());
@@ -2949,6 +2952,11 @@ T('E186', 'Hors ligne : une suppression seule est en attente, après réouvertur
   await enter(p); await crew(p, 'bring'); await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres')); await oter('b3'); await sleep(400);
   ok(/pas été enregistré/.test(await txt(p, '#toast')), 'échec non dit : ' + await txt(p, '#toast')); ok(!/wait/.test(await point()), 'attente restée après le refus : ' + await point());
   ok(await has(p, '[data-a="delB"][data-id="b3"]'), 'ligne non revenue');
+  /* une seconde fenêtre suit la marque, et reste juste si la première se ferme avant l'envoi */
+  await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+  const q = await p.browserContext().newPage(); await q.setViewport(p.viewport()); await q.goto(p.url(), { waitUntil: 'load' }); await sleep(1500);
+  await q.setOfflineMode(true); await p.setOfflineMode(true); await oter('b3'); ok(/wait/.test(await q.$eval('#crewDot', d => d.className)), 'seconde fenêtre non prévenue');
+  await p.setOfflineMode(false); await q.setOfflineMode(false); await sleep(300); await arrive(q, () => {}); await sleep(300); /* la démo ne redit pas seule à l'autre fenêtre que la base a confirmé */ ok(!/wait/.test(await q.$eval('#crewDot', d => d.className)), 'seconde fenêtre restée en attente'); await q.close();
   return p;
 });
 
