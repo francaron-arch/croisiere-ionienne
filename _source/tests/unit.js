@@ -345,12 +345,13 @@ test('U39 données d\'essai : identifiants « demo- », acceptées par les filtr
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'demo.js'), 'utf8') + ';globalThis.demoData=demoData', box);
   const img = 'data:image/jpeg;base64,AAAA', d = plain(C.demoData(1e12, [img], ['q1', 'q2']));
   /* la météo d'essai (#35) a un identifiant imposé par son jour : elle est marquée « demo » à la place */
-  for (const c in d) for (const [id, v] of Object.entries(d[c])) assert.ok((id.startsWith('demo-') || (c === 'carnet' && id.startsWith('meteo-') && v.demo === true)) && C.okId(id), c + '/' + id);
+  for (const c in d) for (const [id, v] of Object.entries(d[c])) assert.ok((id.startsWith('demo-') || (c === 'carnet' && id.startsWith('meteo-') && v.demo === true) || (c === 'carnet' && (id.startsWith('pos-demo-') || (id.startsWith('bord-') && v.demo === true)))) && C.okId(id), c + '/' + id);
   const list = c => Object.entries(d[c]).map(([id, v]) => ({ id, ...v }));
   const ideas = C.cleanIdeas(list('ideas'));
   assert.equal(ideas.filter(i => i.stop && i.day && i.img === img).length, 3);
   const meteo = list('carnet').filter(x => x.wx);
-  assert.equal(C.cleanCarnet(list('carnet')).length, list('carnet').length - meteo.length);
+  assert.equal(C.cleanCarnet(list('carnet')).length, list('carnet').length - meteo.length - 2);
+  assert.equal(C.cleanIci(list('carnet')).length, 1); assert.equal(C.cleanBord(list('carnet')).lun.demo, true); assert.equal(C.cleanBord(list('carnet')).lun.ev.length, 2);
   assert.equal(Object.keys(C.cleanWx(meteo)).length, meteo.length); assert.ok(meteo.length >= 3);
   assert.equal(C.cleanCarnet(list('carnetp')).length, list('carnetp').length);
   assert.equal(C.cleanEnvies(list('envies')).length, 8);
