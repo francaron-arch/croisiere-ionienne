@@ -2525,6 +2525,16 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
   /* « Proposer » se replie quand on ferme le panneau ; téléphone couché : « Recentrer » reste touchable */
   await enter(p); await crew(p, 'ideas'); await p.click('#crB [data-propo]'); await sleep(200); await p.click('#crX'); await sleep(300); await crew(p, 'ideas'); ok(!(await has(p, '#propoL')), 'Proposer resté déplié'); await p.click('#crX'); await sleep(300);
   await p.setViewport({ width: 740, height: 360, isMobile: true, hasTouch: true }); await sleep(400); ok(await p.evaluate(() => { const b = document.getElementById('zFit'), r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + 22, r.top + 22)); }), 'couché : Recentrer caché'); await p.setViewport(NARROW);
+  /* boutons bas deux par deux, pastilles et version sur une ligne (360 et 320 points de large, #280) */
+  for (const [w, h] of [[360, 756], [341, 700], [320, 568]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
+    await p.$eval('#spVer', e => { e.textContent = 'v10.10.10 recette · 26/12 00:25'; });
+    /* avec deux chiffres sur « Espace équipage », la pastille reste dans le bouton */
+    await p.$eval('#goCrew', e => { let n = e.querySelector('.cnt'); if (!n) { n = document.createElement('span'); n.className = 'cnt'; e.append(' ', n); } n.textContent = '12'; });
+    const m = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), v = document.getElementById('spVer'), l = [...document.querySelectorAll('#splash .sbt > button')].filter(e => e.offsetParent);
+      return { h: l.map(e => r(e).height), deux: Math.abs(r(document.getElementById('goCrew')).top - r(document.getElementById('goInfo')).top), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id), ver: r(v).right <= innerWidth && r(v).height <= 46, pas: document.querySelector('#todoH .pas').offsetHeight }; });
+    ok(m.h.every(x => x >= 44 && x <= 48) && m.deux < 2 && !m.coupe.length && m.ver && (w < 360 || m.pas <= 48), w + ' : accueil pas resserré ' + JSON.stringify(m));
+  }
   for (const f of ['trip', 'after']) { await open(p, { me: 'paul', db: DBE(), query: '?local&phase=' + f }); ok(!(await L()), f + ' : ' + await L()); }
   await open(p, { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }); ok(!(await txt(p, '#todoH')), 'visiteur');
   /* le bonjour et l'annonce en haut, les pastilles en bas près des boutons (#280) */
@@ -2563,6 +2573,24 @@ T('E107', 'Lisible et touchable : contrastes 4,5, jours, rubriques et ✕ à 44 
     await p.click('#infoB'); await sleep(400); ok(!(await petits(p, '#itabs button, #inX')), 'infos : ' + await petits(p, '#itabs button, #inX')); ok(!(await p.$$eval('#itabs button', l => l.filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent).join())), 'rubrique coupée'); await noOverflow(p, 'infos');
     ok(!bas.length, theme + ', contraste trop faible : ' + bas.slice(0, 8).map(x => x.join(' ')).join(' ; ')); ok(!p.errs.length, p.errs.join(' | ')); await p.ctx.close();
   }
+});
+T('E232', 'Petit téléphone : aucune escale sous un bouton, aucun nom sur un autre, une colonne de chaque côté (#253)', async () => {
+  const mesure = p => p.evaluate(() => { const R = e => e.getBoundingClientRect(), sur = (a, b, t) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > t && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > t;
+    const bts = [...document.querySelectorAll('.mctl button,.mtl button,.mtl .scale,#grip')].filter(e => e.offsetWidth), noms = [...document.querySelectorAll('#ov text.lbl')], mks = [...document.querySelectorAll('#ov g.mk .ico')];
+    const sous = [...mks, ...noms].filter(m => bts.some(b => sur(R(m), R(b), 2))).length, doubles = noms.filter((a, i) => noms.slice(i + 1).some(b => sur(R(a), R(b), 3))).length;
+    const caches = bts.filter(b => b.tagName === 'BUTTON' && !b.contains(document.elementFromPoint(R(b).left + R(b).width / 2, R(b).bottom - 4))).map(b => b.id).join();
+    return { lesquels: [...mks, ...noms].filter(m => bts.some(b => sur(R(m), R(b), 2))).map(m => (m.textContent || m.closest("[data-id]").dataset.id) + " sous " + bts.filter(b => sur(R(m), R(b), 2)).map(b => b.id || b.className)), sous, doubles, caches, noms: noms.length, gauche: [...document.querySelectorAll('.mtl button')].filter(e => e.offsetWidth).map(e => e.id).join() }; });
+  const p = await page(NARROW); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(800); await shot(p, 'E232');
+  let m = await mesure(p); ok(!m.sous && !m.doubles && !m.caches && m.noms >= 8 && /ideaB/.test(m.gauche), '360×640 : ' + JSON.stringify(m));
+  await p.click('#legB'); await sleep(300); ok(await p.$eval('#legend', e => e.getBoundingClientRect().bottom <= innerHeight), 'légende hors de l\'écran'); await p.click('#legB'); await sleep(200);
+  /* filtre posé : 💡 ne passe pas sous les fiches ; une escale proposée n'écrit pas son nom sur un autre */
+  await p.click('#legB'); await sleep(300); await p.click('#legend [data-flt="nuit"]'); await sleep(900); if (await cls(p, '#legend', 'on')) await p.click('#legB'); await sleep(500); m = await mesure(p); ok(!m.caches && !/ideaB/.test(m.gauche), 'filtre : ' + JSON.stringify(m)); await p.click('#fltB'); await sleep(900);
+  await arrive(p, db => { db.ideas = { s1: { t: 'Sivota', cat: 'mouillage', stop: 'nuit', day: 'dim', la: 38.6228, lo: 20.6845, likes: {}, nons: {}, by: 'lea', at: 1 } }; }); await sleep(900); m = await mesure(p); ok(!m.doubles && !m.sous, 'proposition : ' + JSON.stringify(m));
+  await p.setViewport({ width: 375, height: 548, isMobile: true, hasTouch: true }); await sleep(900); await shot(p, 'E232_bas');
+  m = await mesure(p); ok(!m.sous && !m.doubles && !m.caches && !/ideaB/.test(m.gauche), '375×548 : ' + JSON.stringify(m));
+  await p.setViewport({ width: 600, height: 700, isMobile: true, hasTouch: true }); await sleep(900); ok(await p.$eval('#propB', e => e.getBoundingClientRect().right <= 78), '600×700 : « Propositions » sous l\'encadré « Ma position »');
+  await p.setViewport(MOB); await sleep(900); ok(await p.evaluate(() => document.getElementById('ideaB').parentElement.className === 'mctl'), 'grand téléphone : 💡 pas à droite');
+  return p;
 });
 T('E108', 'Repère « skipper » : liseré doré et ⚓ sur ce que lui seul peut faire, nulle part ailleurs (#80)', async () => {
   const p = await page(); const db = DBE(); db.ideas = { i1: { t: 'Crique', cat: 'plage', la: 38.6, lo: 20.8, by: 'lea', at: J } }; db.news = { n: { t: 'Annonce', at: J, by: 'skipper' } };
@@ -2712,9 +2740,12 @@ T('E113', 'Mesure d\'usage : un envoi refusé ne se voit pas et ne crée aucun r
 T('E130', 'Photos en grand : bateau, plan et fiche ; Échap, « retour » et le crédit gardent leur geste (#110)', async () => {
   const p = await page(NARROW); await open(p, { me: 'lea', db: DBE(), query: '?local&phase=prep' }); await enter(p);
   await p.click('#infoB'); await sleep(700); await p.$eval('#itabs [data-t="bateau"]', e => e.click()); await sleep(400);
+  // #300 : toutes les photos de l'annonce, chacune lisible, puis le plan en dernier
+  const gal = await p.$$eval('#boatGal img', l => Promise.all(l.map(i => new Promise(r => { const n = new Image(); n.onload = () => r(i.getAttribute('src')); n.onerror = () => r('KO ' + i.getAttribute('src')); n.src = i.src; }))));
+  ok(gal.length === 19 && new Set(gal).size === 19 && !gal.some(x => /^KO/.test(x)) && gal[18] === 'photos/boatPlan.jpg', 'galerie : ' + gal);
   await p.$eval('#boatGal img', e => e.click()); await sleep(500);
-  ok((await txt(p, '#vzV .cnnav span')) === '1 / 8' && /SamBoat/.test(await txt(p, '#vzV small')), 'bateau : ' + await txt(p, '#vzV'));
-  await p.click('#vzV [data-v="1"]'); ok((await txt(p, '#vzV .cnnav span')) === '2 / 8', 'photo suivante');
+  ok((await txt(p, '#vzV .cnnav span')) === '1 / 19' && /SamBoat/.test(await txt(p, '#vzV small')), 'bateau : ' + await txt(p, '#vzV'));
+  await p.click('#vzV [data-v="1"]'); ok((await txt(p, '#vzV .cnnav span')) === '2 / 19', 'photo suivante');
   await p.keyboard.press('Escape'); await sleep(500); ok(!await has(p, '#vzV') && await cls(p, '#infoP', 'on'), 'Échap ferme la photo et elle seule');
   await p.$eval('#boatGal .plan img', e => e.click()); await sleep(700);
   const r = await p.$eval('#vzV img', e => { const b = e.getBoundingClientRect(); return [e.naturalWidth, b.left, b.top, b.right, b.bottom]; });
