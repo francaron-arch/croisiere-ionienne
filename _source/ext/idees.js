@@ -44,7 +44,7 @@ function xpResults(){if(XP.busy)return'<p class="hint2">Recherche…</p>';if(XP.
   if(!XP.res.length)return XP.browse?'<div class="empty">Rien trouvé ici. Essaie un autre endroit.</div>':'';
   return'<div class="xpl">'+XP.res.map(xpItem).join("")+'</div>'}
 function renderExplore(){const stops=STOPS.filter(s=>s.day!=="long").slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
-  let h='<div class="edh"><h2>Chercher des idées</h2><p>Tape un nom de resto, de plage ou de village : les suggestions arrivent en tapant, sur toute la zone de la croisière. Ou parcours par genre. « Proposer » l\'ajoute aux idées, et l\'équipage vote.</p></div><div class="edb">';
+  let h=(XP.from&&XP.brouillon?'<button type="button" class="btn s" data-xb>✍️ Revenir à mon idée</button>':'')+'<div class="edh"><h2>Chercher des idées</h2><p>Tape un nom de resto, de plage ou de village : les suggestions arrivent en tapant, sur toute la zone de la croisière. Ou parcours par genre. « Proposer » l\'ajoute aux idées, et l\'équipage vote.</p></div><div class="edb">';
   h+='<form class="xpf" id="xpF" autocomplete="off"><input id="xpQ" name="q" value="'+esc(XP.q)+'" placeholder="Ex. taverne Kioni, plage Meganisi…" autocomplete="off" enterkeyhint="search"><div id="xpS"></div></form>';
   h+='<div id="xpR">'+(XP.q?xpResults():'')+'</div>';
   if(!XP.pin)h+='<button type="button" class="btn xppb" data-xp>📍 Chercher autour d’un point de la carte</button>';
@@ -79,6 +79,7 @@ function holdStart(e){holdEnd();if(!pinOk()||S.placing||S.editing||ptrs.size!==1
   const x=e.clientX,y=e.clientY;
   holdT=setTimeout(()=>{if(ptrs.size!==1||moved>=7||!drag||S.placing)return;const r=svg.getBoundingClientRect(),k=S.vb.w/size()[0];
     drag=null;moved=99;if(navigator.vibrate)try{navigator.vibrate(30)}catch(_){}
+    XP.from=""; /* une recherche lancée de la carte ne garde pas le jour d'une précédente (#316) */
     pinAt(+(LAT0-(S.vb.y+(y-r.top)*k)/60).toFixed(5),+((S.vb.x+(x-r.left)*k)/(60*COS)+LON0).toFixed(5))},600)}
 svg.addEventListener("contextmenu",e=>e.preventDefault());
 let pinN=0;
@@ -149,8 +150,8 @@ async function runExplore(){const o=BY[XP.near];if(XP.pin)pinEnd();const n=++pin
 async function pickExplore(r){let x={...r};if(r.wp&&(!r.img||!r.note)){const w=await wikiSum(r.wp);if(w)x={...x,note:x.note||w.note,img:x.img||w.img,url:x.url||w.url}}
   const ns=nearStop(x.la,x.lo),near=ns?ns.id:"";
   /* cherché depuis une journée : le jour et le retour à la liste suivent le lieu choisi (#316) */
-  const jour=XP.from?{from:XP.from,day:XP.from}:{};
-  needMe(()=>ideaForm({...jour,t:x.t.slice(0,70),cat:x.cat,note:(x.note||"").slice(0,400),url:x.url||x.web||gmaps(x.t,x.la,x.lo),img:/^https:\/\//.test(x.img||"")?x.img:"",imgc:x.img?((x.imgc||"Wikipédia / Wikimedia Commons")+(x.loin?" (vue du coin)":x.autour?" (prise à proximité)":"")).slice(0,160):"",near,la:+x.la.toFixed(5),lo:+x.lo.toFixed(5)}))}
+  const b=XP.from&&XP.brouillon||{},jour=XP.from?{from:XP.from,day:b.day===undefined?XP.from:b.day}:{};
+  needMe(()=>ideaForm({...jour,t:x.t.slice(0,70),cat:x.cat,note:(b.note||x.note||"").slice(0,400),url:x.url||x.web||gmaps(x.t,x.la,x.lo),img:/^https:\/\//.test(x.img||"")?x.img:"",imgc:x.img?((x.imgc||"Wikipédia / Wikimedia Commons")+(x.loin?" (vue du coin)":x.autour?" (prise à proximité)":"")).slice(0,160):"",near,la:+x.la.toFixed(5),lo:+x.lo.toFixed(5)}))}
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-xc],[data-xi],[data-xx],[data-xs],[data-xm],[data-xp]");if(!t||!$("xpF"))return;e.stopImmediatePropagation();
   if(t.dataset.xm!=null){pinMap();return}
   if(t.dataset.xs!=null){const r=XP.sug[+t.dataset.xs];XP.sug=[];if(r)pickExplore(r)}
@@ -164,7 +165,12 @@ $("shB").addEventListener("submit",e=>{if(e.target.id!=="xpG")return;e.preventDe
 $("shB").addEventListener("submit",e=>{if(e.target.id!=="xpF")return;e.preventDefault();e.stopImmediatePropagation();XP.q=String(new FormData(e.target).get("q")||"").trim();runExplore()},true);
 $("shB").addEventListener("change",e=>{if(e.target.id==="xpNear"){const v=e.target.value;if(v==="__pin"){startPin();return}if(v==="__ici")return;XP.near=v;XP.q="";XP.browse=true;runExplore()}});
 $("shB").addEventListener("input",e=>{if(e.target.id==="xpQ")onXpInput(e.target.value)});
-$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3]");if(!t)return;e.stopImmediatePropagation();const from=IDR&&IDR.from,near=from?IDR.near:"";if(quitSheet()){openExplore(near);if(from)XP.from=from}},true);
+$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3]");if(!t)return;e.stopImmediatePropagation();
+  if(!(IDR&&IDR.from)){if(quitSheet())openExplore("");return}
+  /* depuis une journée (#316) : la saisie est mise de côté, avec son jour. Sans réseau, on reste dans le formulaire */
+  if(!navigator.onLine){toast("Sans réseau, pas de recherche : écris ton idée ici",4000);return}
+  const d=readIdea();SALE=false;openExplore(d.near);XP.from=d.from;XP.brouillon=d;renderExplore()},true);
+$("shB").addEventListener("click",e=>{if(!e.target.closest("[data-xb]"))return;e.stopImmediatePropagation();const d=XP.brouillon;XP.brouillon=null;if(d){ideaForm(d);SALE=true}},true);
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3n]");if(!t)return;e.stopImmediatePropagation();needMe(()=>openExplore(t.dataset.a3n))},true);
 if(TK&&!VIS)setTimeout(showNews,0);
 

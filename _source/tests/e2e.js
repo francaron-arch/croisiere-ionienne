@@ -3347,6 +3347,31 @@ T('E3163', 'Bas de journée : placer sur la carte et chercher un lieu gardent le
   return p;
 });
 
+T('E3164', 'Bas de journée : idée neuve visible après 3, hors ligne, recherche autour d\'un point, supprimer puis remettre, journée vidée et option longue (#316)', async () => {
+  const trois = {}; for (let n = 1; n <= 3; n++) trois['m' + n] = { t: 'Déjà ' + n, cat: 'resto', day: 'mar', la: 38.45, lo: 20.69, by: 'paul', at: n, likes: { paul: true } };
+  const p = await page(); await open(p, { me: 'paul', db: { ...DBE(), ideas: trois } }); await enter(p); await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="mar"]'); await sleep(600);
+  await ajoute(p, 'mar'); await p.type('#ideaF [name="t"]', 'La quatrième'); await envoie(p);
+  ok(/La quatrième/.test(await bloc(p, 'mar')), 'idée neuve cachée : ' + await bloc(p, 'mar'));
+  /* chercher un lieu puis revenir : la saisie reste ; autour d'un point : la liste revient */
+  await ajoute(p, 'mar'); await p.type('#ideaF [name="t"]', 'Ma glace'); await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(600);
+  await p.$eval('#shB [data-xb]', e => e.click()); await sleep(500); ok((await p.$eval('#ideaF [name="t"]', e => e.value)) === 'Ma glace', 'saisie perdue'); 
+  await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(600); await p.$eval('#shB [data-xp]', e => e.click()); await sleep(600); await p.mouse.click(150, 300); await sleep(900);
+  await p.$eval('#shB [data-xb]', e => e.click());
+  await sleep(600); ok((await p.$eval('#ideaF [name="day"]', e => e.value)) === 'mar', 'jour perdu autour d\'un point'); await envoie(p);
+  ok(await cls(p, '#app', 'liste') && /Ma glace/.test(await bloc(p, 'mar')), 'la liste n\'est pas revenue : ' + await bloc(p, 'mar'));
+  /* sans réseau : la recherche ne part pas, l'idée se garde et le dit */
+  await p.setOfflineMode(true); await sleep(300); await ajoute(p, 'mar'); await p.type('#ideaF [name="t"]', 'Sans réseau'); await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(500);
+  ok(await has(p, '#ideaF') && /Sans réseau, pas de recherche/.test(await txt(p, '#toast')), 'recherche hors ligne'); await envoie(p);
+  ok(/au retour du réseau/.test(await txt(p, '#toast')) && /Sans réseau/.test(await bloc(p, 'mar')), 'hors ligne : ' + await txt(p, '#toast')); await p.setOfflineMode(false);
+  await p.$eval('#cards [data-ji="m1"]', e => e.click()); await sleep(600); await p.$eval('#shB [data-a="delIdea"]', e => e.click()); await sleep(600); ok(!/Déjà 1/.test(await bloc(p, 'mar')), 'supprimée encore là');
+  await arrive(p, db => { db.ideas.m1.del = null; }); ok(/Déjà 1/.test(await bloc(p, 'mar')), 'remise absente');
+  /* journée vidée puis option longue : chaque jour une fois, dans l'ordre */
+  await p.click('#dayBar [data-d=""]'); await sleep(600); await arrive(p, db => { db.days = { lun: { seq: [] } }; });
+  ok((await jours(p)) === 'sam,dim,lun,mar,mer,jeu,ven,s28', 'journée vidée : ' + await jours(p));
+  await p.$eval('#cards [data-long]', e => e.click()); await sleep(700); ok((await jours(p)) === 'sam,dim,lun,mar,mer,jeu,ven,s28', 'option longue : ' + await jours(p));
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });

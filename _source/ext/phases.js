@@ -51,7 +51,7 @@ function openIdea(id){const i=DATA.ideas.find(x=>x.id===id);if(!i)return;S.sheet
   $("shB").innerHTML=h+'</div></div>';closeCrew();$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0;
   if(i.la!=null){S.sel="idea:"+i.id;S.touched=false;goV(centerOn(i.la,i.lo,Math.max(5,Math.min(9,S.vb?S.vb.w:9))))}}
 /* un seul choix de type (#119) ; le genre ne se demande que pour une simple idée */
-const ideaHead=(d,stop)=>'<h2>'+(d.id?"Modifier":"Proposer")+(stop?" une escale":" une idée")+'</h2><p>'+(stop?"Tout l\'équipage la verra sur la carte et votera. Le skipper décide.":"L\'équipage et les proches qui ont le lien pourront la voir.")+'</p>';
+const ideaHead=(d,stop)=>'<h2>'+(d.id?"Modifier":"Proposer")+(stop?" une escale":" une idée")+'</h2><p>'+(stop?"Tout l\'équipage la verra sur la carte et votera. Le skipper décide.":"L\'équipage et les proches qui ont le lien pourront la voir.")+'</p>'+(d.from&&d.day?'<p><b>Pour '+esc(jourCourt(d.day))+'</b></p>':'');
 $("shB").addEventListener("change",e=>{const t=e.target;if(t.name!=="stop"||!t.closest("#ideaF"))return;
   $("ideaF").querySelectorAll("[data-genre]").forEach(x=>x.hidden=!!t.value);$("shB").querySelector(".edh").innerHTML=ideaHead(IDR||{},t.value)});
 /* d.from : ouvert depuis le bas d'une journée (#316). Formulaire court : « Quoi », « Près de » (les escales du jour
@@ -59,7 +59,7 @@ $("shB").addEventListener("change",e=>{const t=e.target;if(t.name!=="stop"||!t.c
 function ideaForm(d){if(!d.id)usage("idee");quitNew();S.editing=true;IDR=d;const nearSel=STOPS.slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
   const duJour=d.from?escalesDuJour(d.from).liste:[],court=!!d.from;
   if(court)nearSel.sort((a,b)=>duJour.includes(b.id)-duJour.includes(a.id));
-  let h='<div class="edh">'+ideaHead(d,d.stop)+(court?'<p><b>Pour '+esc(jourCourt(d.from))+'</b></p>':'')+'</div><div class="edb"><form class="frm" id="ideaF">';
+  let h='<div class="edh">'+ideaHead(d,d.stop)+'</div><div class="edb"><form class="frm" id="ideaF">';
   if(d.id&&ideaInProg(d,PROG))h+='<div class="note" style="margin:0">Cette idée est déjà au programme : la modifier ici ne change pas le programme. Le skipper le fait depuis la fiche de l\'escale.</div>';
   h+='<label>Quoi<input name="t" maxlength="70" required value="'+esc(d.t||"")+'" placeholder="Ex. Taverne Spavento, à Kioni"></label>';
   const quoi=h;h="";
@@ -96,7 +96,8 @@ function saveIdea(){if(!IDR)return;const d=readIdea();if(!d.t){toast("Donne un n
     if(d.id)ST.set("ideas",d.id,data,true);else{data.by=ME;data.at=now();data.likes={[ME]:true};d.id=ST.add("ideas",data);usage("idee_ok")}
     IDR=null;S.editing=false;toast(!navigator.onLine?"Gardée : elle sera partagée au retour du réseau":d.stop?"Merci ! À l'équipage de voter":"Merci ! L'idée est partagée");
     /* depuis une journée : on reste dans la liste, à la même place (#316) */
-    if(d.from){closeSheet();S.sel=null;blocsRefresh();draw();return}
+    /* l'idée neuve doit se voir : le jour s'ouvre en entier. Venu d'une recherche autour d'un point : on quitte le point, la liste revient */
+    if(d.from){JOUR_OUVERT.add(data.day);closeSheet();if(XP.pin)pinEnd();XP.from="";S.sel=null;blocsRefresh();draw();return}
     const id=d.id;setTimeout(()=>openIdea(id),150)})}
 function startIdeaPlacing(d){startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;if(S.editing)SALE=true;ideaForm(d)},S.editing?()=>ideaForm(d):null)}
 function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;

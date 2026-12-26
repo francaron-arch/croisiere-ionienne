@@ -278,7 +278,7 @@ test('U33 propositions d\'escale : type, jour, votes, « à vérifier » nettoy�
   assert.equal(j.stop, ''); assert.equal(j.day, 's28'); assert.deepEqual(j.nons, {}); /* simple idée : le samedi compte (#316) */
   const d = x => plain(C.cleanIdeas([{ id: 'c', t: 'x', ...x }]))[0].day;
   assert.equal(d({ stop: 'nuit', day: 's28' }), ''); assert.equal(d({ stop: 'port', day: 'sam' }), ''); assert.equal(d({ day: 'sam' }), 'sam');
-  assert.equal(d({ day: '<b>' }), ''); assert.equal(d({ day: 'lundi' }), ''); assert.equal(d({}), '');
+  assert.equal(d({ day: '<b>' }), ''); assert.equal(plain(C.cleanIdeas([{ id: 'c', t: 'x', from: 'zz' }]))[0].from, undefined); assert.equal(d({ day: 'lundi' }), ''); assert.equal(d({}), '');
   const P = plain(C.cleanProg({ u1: { type: 'nuit', prop: true, cok: ['prof', '<i>', 'fond'] } }));
   assert.equal(P.u1.prop, 1); assert.deepEqual(P.u1.cok, ['fond', 'prof']);
 });

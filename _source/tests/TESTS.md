@@ -326,6 +326,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E321 | Météo du carnet, cas rares : dernier souvenir retiré pendant la saisie ; « - » gardé quand une donnée arrive ; double toucher sur « Revenir au calcul » ; correction d'un autre téléphone, demande avant de remplacer ; deux refus, les deux saisies reviennent (#321) | auto |
 | E316 | Liste : « Ajouter à … » sous chaque jour (les 8), formulaire court prérempli, annuler, texte piégé, retour à la liste, jour sur la fiche (#316) | auto |
 | E3162 | Bas de journée : idées reçues sans saut, 3 puis « N autres », « Propositions » coupé, samedi, escale un samedi refusée, visiteur et après la croisière sans rien (#316) | auto |
+| E3164 | Bas de journée : idée neuve visible après 3 autres, saisie gardée en cherchant un lieu, autour d'un point, hors ligne, supprimer puis remettre, journée vidée et option longue (#316) | auto |
 | E3163 | Bas de journée : placer sur la carte et chercher un lieu gardent le jour ; « Ajouter au programme » le reprend (#316) | auto |
 | E192 | Météo du carnet ouverte bien plus tard : demandée à l'archive (#35) ; la recette est dans R1 | auto |
 | I14 | Impression réelle ou PDF depuis un téléphone (adresse comprise), pincement puis fermeture, « retour » Android | main |
@@ -495,4 +496,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.9.3 | Accueil sur téléphone couché et petit écran (#284) : E284, qui échoue sans la correction ; toute la suite. |
 | 26/12/2026 | v2.9.4 | Météo du carnet, petits restes (#293) : E293 ; toute la suite. |
 | 26/12/2026 | v2.9.5 | Météo du carnet, cas rares (#321) : E321, U321. |
-| 26/12/2026 | v2.10.0 | Bas de journée en liste (#316) : E316, E3162, E3163, U3160, U3161 ; U33 suit (un samedi est gardé pour une simple idée, effacé pour une escale) ; toute la suite. |
+| 26/12/2026 | v2.10.0 | Bas de journée en liste (#316) : E316, E3162, E3163, E3164, U3160, U3161 ; U33 suit (un samedi est gardé pour une simple idée, effacé pour une escale) ; toute la suite. |
