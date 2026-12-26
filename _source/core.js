@@ -433,7 +433,7 @@ const cnReserve=(id,pub)=>/^(meteo|bord|pos)-/.test(id)||(pub||[]).some(x=>x.id=
    téléphone (aussi hors ligne), sur une grille d'environ 160 m qui contourne les terres
    (A*, avec une préférence pour rester au large). Indicatif : ce n'est pas une route de
    navigation (ni profondeurs, ni hauts-fonds, ni trafic). */
-var SEA={la0:38.2,lo0:20.35,dla:0.0015,dlo:0.0019,h:534,w:422};
+var SEA=globalThis.CADRE_MER||{la0:38.2,lo0:20.35,dla:0.0015,dlo:0.0019,h:534,w:422};
 function seaGrid(land){const{la0,lo0,dla,dlo,h,w}=SEA,g=new Uint8Array(w*h);
   /* remplissage des polygones de terre ligne par ligne */
   for(const poly of land)for(let y=0;y<h;y++){const la=la0+y*dla,xs=[];
