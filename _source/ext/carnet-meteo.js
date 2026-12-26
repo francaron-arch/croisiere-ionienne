@@ -10,14 +10,14 @@ let WXS={},WXK=[];
 const WXR=new Set(); /* « Revenir au calcul » : un à la fois par jour */
 const WXVU=new Set(); /* jours déjà essayés depuis l'ouverture du carnet : pas de boucle sur un échec */
 const wxSpot=day=>{const id=wxNuit(DAY,day);return BY[id]?id:""};
-const wxPassee=day=>wxFinie(wxDate(day,VOYAGE),new Date().toLocaleString("sv-SE",{timeZone:"Europe/Athens"}).slice(0,13).replace(" ","T"));
+const wxPassee=day=>wxFinie(wxDate(day,VOYAGE),new Date().toLocaleString("sv-SE",{timeZone:VOYAGE.fuseau}).slice(0,13).replace(" ","T"));
 /* programme à jour : reçu du serveur, sans écriture en attente. Sinon le mouillage serait peut-être l'ancien. */
 const wxProg=()=>progReady()&&!!FRESH.prog&&!!FRESH.days;
 /* la journée chez Open-Meteo, au mouillage prévu : relevé si elle est passée, prévision sinon */
 async function wxDemande(day){const o=BY[wxSpot(day)];if(!o)return null;
   const date=wxDate(day,VOYAGE),a=new AbortController();setTimeout(()=>a.abort(),8000);
   const base=wxArchive(date,Date.now())?"https://archive-api.open-meteo.com/v1/archive":"https://api.open-meteo.com/v1/forecast";
-  const q="?latitude="+o.la.toFixed(3)+"&longitude="+o.lo.toFixed(3)+"&timezone=Europe%2FAthens&start_date="+date+"&end_date="+date+"&hourly=";
+  const q="?latitude="+o.la.toFixed(3)+"&longitude="+o.lo.toFixed(3)+"&timezone="+encodeURIComponent(VOYAGE.fuseau)+"&start_date="+date+"&end_date="+date+"&hourly=";
   /* la mer est un plus, avec sa propre limite de temps : muette, elle ne fait pas perdre le vent */
   const am=new AbortController();setTimeout(()=>am.abort(),6000);
   const mer=fetch("https://marine-api.open-meteo.com/v1/marine"+q+"wave_height,sea_surface_temperature&cell_selection=sea",{signal:am.signal}).then(m=>m.ok?m.json():null).catch(()=>null);

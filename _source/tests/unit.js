@@ -18,7 +18,7 @@ const box = {
   rid: n => 'x'.repeat(n), URLSearchParams,
 };
 vm.createContext(box);
-vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
   ';Object.assign(globalThis,{doubleToucher,gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,superBadges,jourLocal})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
@@ -1159,7 +1159,7 @@ test('U1311 démo : ni dossier, ni fiche, ni compteur nommé « __proto__ » ne 
   const b = { localStorage: { getItem: () => null, setItem: () => {} }, LS: { get: () => null, set: () => {} }, navigator: { onLine: true },
     addEventListener: () => {}, setTimeout: () => {}, console, rid: () => 'x', ISSK: false };
   vm.createContext(b);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') + ';' + code, b);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') + ';' + code, b);
   vm.runInContext('const S=makeLocal("u");S.upd("notes","__proto__",{pz1:1});S.upd("constructor","prototype",{pz2:1});S.set("__proto__","pz3",1);' +
     'S.set("notes","constructor",{pz4:1},true);S.upd("notes","toString",{pz7:1});S.plus("toString","call","pz8");S.plus("__proto__","x","pz5");S.upd("notes","a",{"__proto__.pz6":1});S.upd("notes","a",{"b.c":2});' +
     'globalThis.sale=["pz1","pz2","pz3","pz4","pz5","pz6","x"].filter(k=>k in {});globalThis.obj="pz4" in Object||"pz7" in Object.prototype.toString||"pz8" in Function.prototype.call', b);
@@ -1175,4 +1175,19 @@ test('U297 mode équipier : repère du même voyage, téléphone skipper, jamais
   const o = { repere: 'cle', voyage: 'cle', sk: '1', vis: false };
   assert.equal(C.eqActif(o), true);
   for (const x of [{ repere: null }, { repere: 'autre' }, { repere: '', voyage: '' }, { sk: null }, { vis: true }]) assert.equal(C.eqActif({ ...o, ...x }), false, JSON.stringify(x));
+});
+
+/* ---------- voyage lu par rôles (#73) ---------- */
+/* Les données de l'équipage désignent les jours, escales et trajets par leur identifiant : on peut
+   en ajouter, jamais en renommer ni en retirer (voyage-fige.json, figé sur la 2.17). */
+test('U170 identifiants du voyage : aucun de ceux de la 2.17 ne disparaît', () => {
+  const b = vm.createContext({});
+  vm.runInContext(['voyage', 'photos', 'itineraire', 'escales'].map(f => fs.readFileSync(path.join(__dirname, '..', 'donnees', f + '.js'), 'utf8')).join('\n') +
+    ';globalThis.ids={jours:Object.values(VOYAGE.jours),escales:STOPS0.map(o=>o.id),sorties:POIS0.map(o=>o.id),longs:Object.keys(LONGD),trajets:Object.keys(SEGS),photos:Object.keys(PH),roles:VOYAGE.roles}', b);
+  const ids = plain(b.ids), fige = require('./voyage-fige.json');
+  for (const k in fige) assert.deepEqual(fige[k].filter(x => !ids[k].includes(x)), [], k);
+  const r = ids.roles, jours = ids.jours;
+  [r.premier, r.dernier, r.finNav, r.parDefaut, r.avantLongues, ...r.longues].forEach(j => assert.ok(jours.includes(j), j));
+  [...r.debutLongue.escales, ...r.debutLongue.sorties].forEach(x => assert.ok(ids.escales.includes(x), x));
+  assert.ok(ids.escales.includes(r.base)); assert.deepEqual(r.longues.filter(j => !ids.longs.includes(j)), []);
 });

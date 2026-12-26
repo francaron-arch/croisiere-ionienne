@@ -56,7 +56,9 @@ const dayLen=d=>d.segs.reduce((s,k)=>s+LEN[k],0);
 const segDay=k=>k[0]==="L"?"long":k.slice(0,3);
 const segCol=k=>{const d=segDay(k);return d==="long"?LONGC:DAY[d].c};
 const stopCol=o=>isAct(o)?OCH:o.type==="base"?NAVY:o.day==="long"?LONGC:DAY[o.day].c;
-const dayOfAct=o=>o.day==="long"?(o.near==="agiaEfi"?"jeu":"ven"):o.day;
+/* jour d'une escale ou d'une sortie réservée à l'option longue */
+const jourLong=(id,genre)=>VOYAGE.roles.longues[VOYAGE.roles.debutLongue[genre].includes(id)?0:1];
+const dayOfAct=o=>o.day==="long"?jourLong(o.near,"sorties"):o.day;
 const dayCol=d=>d.lg?LONGC:d.c;
 const navH=mn=>{const h=mn/5.5;return h<1?"< 1 h":"≈ "+String(Math.round(h*2)/2).replace(".",",")+" h"};
 const cardCol=it=>it.k==="ov"?(it.d==="week"?"#14a8bd":it.d==="top"?"#d99a00":dayCol(eff(DAY[it.d]))):stopCol(BY[it.id]);
