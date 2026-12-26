@@ -37,6 +37,9 @@ export async function makeFire(cfg,K,emu,name){
     confirme(c,v){try{return setDoc(doc(col(c)),v)}catch(e){return Promise.reject(e)}},
     upd(c,id,p){bg(()=>updateDoc(dref(c,id),p))},
     del(c,id){bg(()=>deleteDoc(dref(c,id)))},
+    /* répond quand la base a traité (acceptée ou refusée) toute écriture en file, y compris celles d'avant la dernière
+       fermeture : sert à savoir si une suppression attend encore (#186) */
+    confirmed(){return waitForPendingWrites(db)},
     /* mesure d'usage (#179) : ajoute 1 à un total, hors ligne aussi. Un échec reste muet : ni message, ni compteur
        d'échecs, ni retour d'erreur (c'est pourquoi « bg » ne sert pas ici) */
     plus(c,id,f){try{setDoc(dref(c,id),{[f]:increment(1)},{merge:true}).catch(()=>{})}catch(_){}},

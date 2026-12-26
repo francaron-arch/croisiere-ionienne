@@ -453,7 +453,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 
 ## Hors ligne et mises à jour
 
-- ✅ v2.2.2 : les modifications encore en attente d'envoi font partie du programme gardé sur le téléphone (une journée remise à l'origine le reste après relance). « Partiront au retour du réseau » ne s'affiche que s'il y a des ajouts en attente. La police vient après : elle ne retarde jamais l'ouverture. La démo (`?local`) n'appelle jamais la base, visiteur compris. ✅ 26/12, v2.21.0 : comme la vraie base, elle refuse de modifier une fiche absente (message d'échec, rien de créé).
+- ✅ v2.2.2 : les modifications encore en attente d'envoi font partie du programme gardé sur le téléphone (une journée remise à l'origine le reste après relance). « Partiront au retour du réseau » ne s'affiche que s'il y a des modifications en attente. 🧪 v2.27.1 (#186) : une suppression seule en fait partie (le téléphone la note jusqu'à la réponse de la base, même après fermeture de l'appli) ; la consultation hors ligne n'affiche rien, et une suppression refusée donne le message d'échec. La police vient après : elle ne retarde jamais l'ouverture. La démo (`?local`) n'appelle jamais la base, visiteur compris. ✅ 26/12, v2.21.0 : comme la vraie base, elle refuse de modifier une fiche absente (message d'échec, rien de créé).
 
 ✅
 

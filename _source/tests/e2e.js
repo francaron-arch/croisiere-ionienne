@@ -2931,6 +2931,27 @@ T('E92', 'Hors ligne : revenir au programme d\'origine, puis relancer, ne fait p
   return p;
 });
 
+T('E186', 'Hors ligne : une suppression seule est en attente, après réouverture aussi ; rien à la consultation ; refus sans attente qui reste (#186)', async () => {
+  const p = await page(); const bring = { b1: { t: 'Enceinte', who: null, at: 1 }, b2: { t: 'Cartes', who: null, at: 2 }, b3: { t: 'Gourde', who: null, at: 3 } };
+  await open(p, { me: 'paul', db: { crew: CREW, bring } }); await crew(p, 'bring');
+  const point = () => p.$eval('#crewDot', d => d.className), oter = id => p.$eval('[data-a="delB"][data-id="' + id + '"]', e => e.click()).then(() => sleep(500));
+  await p.setOfflineMode(true); await sleep(400); ok(!/wait/.test(await point()), 'consultation : ' + await point());
+  await oter('b1'); ok(/wait/.test(await point()), 'suppression non annoncée : ' + await point()); await shot(p, 'E186');
+  /* fermée puis rouverte sans réseau (la page se charge du serveur d'essai, l'appli se croit hors ligne) */
+  await p.setOfflineMode(false); await sleep(500); ok(!/wait/.test(await point()), 'encore en attente au retour du réseau : ' + await point());
+  await p.setOfflineMode(true); await oter('b2'); await p.setOfflineMode(false);
+  const hl = await p.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }));
+  await p.evaluate(() => { Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }); localStorage.setItem('ion27:supp:demo', '1'); });
+  await p.reload({ waitUntil: 'load' }); await sleep(2000); ok(/wait/.test(await point()), 'attente oubliée à la réouverture : ' + await point());
+  await p.removeScriptToEvaluateOnNewDocument(hl.identifier);
+  await p.reload({ waitUntil: 'load' }); await sleep(2000); ok(!/wait/.test(await point()), 'attente restée avec du réseau : ' + await point());
+  /* refusée par la base : message d'échec, la ligne revient, aucune attente */
+  await enter(p); await crew(p, 'bring'); await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres')); await oter('b3'); await sleep(400);
+  ok(/pas été enregistré/.test(await txt(p, '#toast')), 'échec non dit : ' + await txt(p, '#toast')); ok(!/wait/.test(await point()), 'attente restée après le refus : ' + await point());
+  ok(await has(p, '[data-a="delB"][data-id="b3"]'), 'ligne non revenue');
+  return p;
+});
+
 T('E93', 'Police : un service qui ne répond pas ne retarde pas l\'ouverture (#173)', async () => {
   const p = await page(); const suspendues = [];
   p.removeAllListeners('request');

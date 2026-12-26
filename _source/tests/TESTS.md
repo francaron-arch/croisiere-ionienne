@@ -97,6 +97,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U104 | Lien touché appli ouverte ; visiteur qui revient par l'icône (#149) | unit |
 | U105 | Compte à rebours en jours calendaires, juste le matin du départ (#124) | unit |
 | U106 | Chiffres de la semaine : nuits au mouillage, milles total, plus petite et plus grande journée (#105) | unit |
+| U186 | Suppression en attente : gardée jusqu'à la réponse de la base, à la réouverture aussi ; rien sans suppression (#186) | unit |
 | U107 | Synchro : « partiront » seulement avec des ajouts en file, jamais avant la connexion (#172) | unit |
 | U120 | Notes d'équipage : une par personne et par escale, identifiant vérifié, texte borné (#144) | unit |
 | U121 | À faire : votes ouverts et sac, plus aucune ligne sur les vols (#143, #280) | unit |
@@ -351,6 +352,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E89 | Éditeur de journée : le texte dit que le trajet contourne la terre (#106) | auto |
 | E90 | Recherche d'idées : le champ reste visible et libre quand la liste défile (#112) | auto |
 | E91 | Étiquettes des fiches et couleurs des « Spots vérifiés » intactes malgré le quiz (#141) | auto |
+| E186 | Hors ligne : une suppression seule est annoncée, après réouverture aussi ; rien à la consultation ; refus sans attente qui reste (#186) | auto |
 | E92 | Hors ligne : revenir au programme d'origine, puis relancer, ne fait pas réapparaître l'ancienne journée (#171) | auto |
 | E93 | Police : un service qui ne répond pas ne retarde pas l'ouverture (#173) | auto |
 | E231 | « Voir comme mes proches » : skipper seul, grisé sans réseau, aperçu sans rien garder, bandeau sans rien couvrir, lien transmis ordinaire (#31) | auto |
@@ -685,3 +687,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.25.2 | Accueil, pastilles sur une ligne (#412) : E412 nouveau ; le cas « deux rangées » sort d'E105. |
 | 26/12/2026 | v2.26.0 | « Tout est gardé » (#394) : E394, E3941 ; A3, A4, A5, E305, E322 et E346 en local. Sauvegarde des futurs voyages (#408) : U408, U4081, U4082, B10 (`npm run test:backup`) ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.27.0 | Barème du quiz (#410) : U410 ; U55, U60 à U62, U135, U181, U285, E47, E134, E181, E285, Q1 à Q9 suivent le nouveau barème ; toute la suite. |
+| 26/12/2026 | v2.27.1 | Suppression en attente annoncée (#186) : U186, E186 ; toute la suite. |

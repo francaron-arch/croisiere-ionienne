@@ -762,14 +762,23 @@ function chiffresSemaine(jours){const mn=jours.map(j=>j.mn).filter(x=>x>=1);
   return{nuits:jours.filter(j=>j.nuit==="nuit").length,total:Math.round(jours.reduce((s,j)=>s+j.mn,0)),min:mn.length?Math.round(Math.min(...mn)):0,max:mn.length?Math.round(Math.max(...mn)):0}}
 
 /* ---------- état de la synchro, en clair (#172) ----------
-   On ne promet « partiront » que si la base tient vraiment des ajouts en file (enAttente) ;
+   On ne promet « partiront » que si la base tient vraiment des modifications en file (enAttente) ;
    avant la première connexion, rien ne peut être gardé. Rend [couleur, texte]. */
 function etatSync(e){
   if(e.demo)return["#3b8bd4",globalThis.DEMO?"Démo : rien n'est gardé":"Mode démo : données gardées sur cet appareil seulement"];
-  if(e.erreur)return["#d64550",!e.connecte?"Pas encore connecté au serveur : nouvel essai en cours.":e.enAttente?"Pas de connexion au serveur pour l'instant. Tes ajouts en attente partiront au retour du réseau.":"Pas de connexion au serveur pour l'instant."];
+  if(e.erreur)return["#d64550",!e.connecte?"Pas encore connecté au serveur : nouvel essai en cours.":e.enAttente?"Pas de connexion au serveur pour l'instant. Tes modifications en attente partiront au retour du réseau.":"Pas de connexion au serveur pour l'instant."];
   if(e.enAttente)return["#f2a03d","Hors ligne : tes modifications partiront au retour du réseau"];
   if(e.copie||e.horsLigne)return["#9aa9b3","Hors ligne : affichage des dernières données reçues"];
   return["#2fa86e","À jour, synchronisé avec l'équipage"]}
+
+/* ---------- suppression en attente (#186) ----------
+   La base ne montre pas qu'une suppression attend : la fiche n'est plus dans la liste. On le note donc sur le
+   téléphone (lire, ecrire), jusqu'à ce que la base ait répondu à tout ce qui était en file (confirmer : une
+   promesse) ; une réponse de refus compte aussi. Seule une suppression pose la marque, jamais un compteur d'usage.
+   Une suppression plus récente annule les réponses attendues avant elle. reprendre() : à la réouverture. */
+function suppSuivi(lire,ecrire,confirmer,change){let n=0;
+  const attendre=()=>{const g=n;confirmer().then(()=>{if(g!==n)return;ecrire(false);change()},()=>{})};
+  return{attente:()=>!!lire(),noter(){n++;ecrire(true);change();attendre()},reprendre(){if(lire())attendre()}}}
 
 /* ---------- double toucher (#245) ----------
    Le second toucher d’un bouton à bascule, moins d’une demi-seconde après le premier, défaisait le choix. La liste
