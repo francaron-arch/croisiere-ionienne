@@ -1271,6 +1271,23 @@ T('E3361', 'Lien d\'une idée sur la fiche de l\'escale : touchable, avant comme
   await s.ctx.close(); p.errs.push(...s.errs);
   return p;
 });
+T('E380', 'Idée : un lien avec une apostrophe reste, à la saisie comme sur une idée déjà enregistrée (#380)', async () => {
+  const brut = "https://exemple.org/baie_d'Afales", bon = 'https://exemple.org/baie_d%27Afales';
+  const voir = q => q.$$eval('#shB a', l => l.filter(a => a.textContent.startsWith('Voir le lien')).map(a => a.getAttribute('href')));
+  /* idée enregistrée avant la correction */
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, ideas: { v1: { t: 'Vieille idée', cat: 'visite', la: 38.45, lo: 20.57, by: 'lea', at: 1, url: brut } } } }); await enter(p);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  ok(String(await voir(p)) === bon, 'ancienne idée : ' + await voir(p));
+  /* le formulaire la reprend et la garde à l'enregistrement, puis avec un nouveau lien */
+  await p.$eval('#shB [data-a="editIdea"]', e => e.click()); await sleep(500);
+  ok(await p.$eval('#ideaF [name="url"]', e => e.value) === bon, 'formulaire : lien perdu');
+  await p.$eval('#ideaF [name="url"]', e => { e.value = "https://exemple.org/l'anse"; });
+  await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(1200);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  ok(String(await voir(p)) === 'https://exemple.org/l%27anse', 'nouveau lien : ' + await voir(p));
+  await p.$eval('#shB a[target="_blank"]', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'E380-lien');
+  return p;
+});
 T('E17', 'Escale retenue par le skipper : programme, trajets, milles, « à vérifier »', async () => {
   const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, ideas: { s1: PROP } } }); await enter(p);
   await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
@@ -2689,6 +2706,10 @@ T('E79', 'Prénom déjà pris : « C\'est toi ? » avant de reprendre la fiche (
   /* fiche au prénom abîmé : retaper son prénom la répare */
   const r = await page(); await open(r, { db: { crew: { paul: { name: { x: 1 } } } }, wait: 3000 });
   await r.type('#whoF input', 'Paul'); await r.click('#whoF .btn'); await sleep(400); ok(await r.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).crew.paul.name) === 'Paul', 'fiche pas réparée'); await r.ctx.close();
+  /* deux « OK » coup sur coup, sans attendre : les deux demandent, aucun n'est avalé (#357) */
+  const t = await page(); await open(t, { db: { crew: { lea: { name: 'Léa', uids: ['autre'] } } }, wait: 3000 });
+  let n = 0; t.removeAllListeners('dialog'); t.on('dialog', d => { n++; d.dismiss(); });
+  await t.type('#whoF input', 'Léa'); await t.click('#whoF .btn'); await t.click('#whoF .btn'); await sleep(400); ok(n === 2, 'second « OK » ignoré : ' + n); await t.ctx.close();
   await q.ctx.close(); return p;
 });
 T('E80', 'Météo : la mer absente est dite, et redemandée au retour du réseau (#170)', async () => {
@@ -4531,6 +4552,25 @@ T('E325', 'Skipper : la fiche d\'un resto, d\'une activité ou d\'une escale n\'
     const ids = await p.$$eval('#cards ' + sel, l => l.length); ok(ids, 'aucune fiche : ' + nom);
     await p.$eval('#cards ' + sel, e => e.click()); await sleep(800); await p.$eval('#shB [data-edit]', e => e.click()); await sleep(600);
     ok((await champs()) === attendu, nom + ' : ' + await champs());
+  }
+  return p;
+});
+T('E331', 'Skipper : sur la fiche d\'un resto, la liste « Type » prend toute la largeur ; rando et escale gardent deux colonnes (#331)', async () => {
+  const resto = { t: 'Taverne du port', cat: 'resto', day: 'lun', la: 38.45, lo: 20.69, by: 'paul', at: 1, likes: {} };
+  const p = await page(); await open(p, { me: 'fran', sk: true, db: { ...DBE(), crew: CREW, ideas: { m1: resto } } }); await enter(p); await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="lun"]'); await sleep(600);
+  await p.$eval('#cards [data-ji="m1"]', e => e.click()); await sleep(600); await p.$eval('#shB [data-a="ideaProg"]', e => e.click()); await sleep(700);
+  /* part de la largeur intérieure du formulaire prise par la liste « Type » */
+  const part = () => p.$eval('#edF [name="type"]', e => e.getBoundingClientRect().width / document.getElementById('edF').getBoundingClientRect().width);
+  ok((await part()) > .98, 'resto neuf : ' + await part()); await shot(p, 'E331-resto');
+  await p.$eval('#edF .acts button.btn:not(.s)', e => e.click()); await sleep(900);
+  await p.$eval('#shB [data-edit]', e => e.click()); await sleep(600);
+  ok((await part()) > .98, 'resto existant : ' + await part()); await p.$eval('#edF [data-a="cancel"]', e => e.click()); await sleep(600);
+  for (const [sel, voisin, nom] of [['.card[aria-label^="Anogi"]', 'lvl', 'rando'], ['.card:not(.ac):not(.ovc)', 'day', 'escale']]) {
+    await p.click('#shX'); await sleep(500); await p.click('#dayBar [data-d="mer"]'); await sleep(600);
+    await p.$eval('#cards ' + sel, e => e.click()); await sleep(800); await p.$eval('#shB [data-edit]', e => e.click()); await sleep(600);
+    const cote = await p.$eval('#edF', (f, v) => { const R = n => f.elements[n].getBoundingClientRect(), a = R('type'), b = R(v); return Math.abs(a.top - b.top) < 2 && b.left > a.right; }, voisin);
+    ok(cote, nom + ' : « Type » et « ' + voisin + ' » pas côte à côte');
+    await p.$eval('#edF [data-a="cancel"]', e => e.click()); await sleep(600);
   }
   return p;
 });

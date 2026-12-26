@@ -5,6 +5,8 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 Dans la vraie appli : 2.17.1
 
 ## 2.24.1 · 26/12
+- Idées : un lien qui contient une apostrophe n'est plus perdu, y compris sur les idées déjà enregistrées.
+- Skipper : sur la fiche d'un resto, la liste « Type » prend toute la largeur.
 - Skipper, photos du bateau : pendant l'aperçu d'une photo, « retour » ou la croix demandent avant de fermer. Au clavier, une photo qui arrive ne fait plus perdre sa place.
 - Skipper en mode équipier sur un petit écran : « Redevenir skipper » ne passe plus sur les boutons de l'accueil ni sur les fenêtres.
 

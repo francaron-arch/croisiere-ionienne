@@ -274,6 +274,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **Règles**
 - ✅ v2.3.0 (#144) : un seul bouton « Proposer », qui déplie le choix : chercher un lieu, écrire une idée, placer sur la carte, une escale. Les boutons des fiches et de la carte restent.
 - Une idée a un nom, un type, et un lieu (une escale ou un point sur la carte). Note, lien et photo sont facultatifs.
+- 🧪 v2.24.1 (26/12, #380) : un lien qui contient une apostrophe est gardé (affiché avec `%27`, même page), y compris sur les idées déjà enregistrées. À la saisie, `http://` devient `https://` ; un lien avec un espace, des guillemets ou des chevrons reste écarté.
 - ✅ v2.10.0 (#316) : une simple idée peut avoir un jour, l'un des 8 ; une escale proposée, du dimanche au vendredi (l'envoi est refusé un samedi, sans effacer le choix). Le jour se lit dans la liste et sur la fiche, et « Ajouter au programme » le reprend. Pour une simple idée, le formulaire dit « L'équipage et les proches qui ont le lien pourront la voir » ; les proches ne reçoivent pas le jour.
 - ✅ v2.4.0 (#119) : un seul choix de type (simple idée, nuit au mouillage, escale au port, bain et pause ; « port de base » reste au programme du skipper). Le genre ne se demande que pour une simple idée, sans « Mouillage » sauf à une ancienne idée qui le porte. Le dessin (liste, fiche, carte) suit le type. Modifier une idée déjà retenue ne change pas le programme, et l'écran le dit.
 - La recherche trouve un lieu dans toute la zone de la croisière (OpenStreetMap, Wikipédia).
@@ -292,6 +293,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v1.27.2 : sans photo à moins de 150 m, une photo prise jusqu'à 4 km est montrée, signalée « vue du coin, pas ce lieu » ; certains coins n'en ont aucune. Les restos n'ont presque jamais leur propre photo libre. Le site du lieu est proposé quand OpenStreetMap le connaît.
 - Le skipper peut ajouter une idée au programme. Elle reste dans la liste, marquée « au programme ✓ ».
 - ✅ v2.11.3 (#325) : la fiche « Nouveau spot » d'un resto ou d'un bar n'a qu'une liste « Jour », et le jour choisi est gardé, sur toute fiche, même après « Déplacer sur la carte ».
+- 🧪 v2.24.1 (#331) : sur la fiche d'un resto, la liste « Type » prend toute la largeur ; rando et escale gardent leurs deux colonnes.
 
 ## Votes
 
