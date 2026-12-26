@@ -155,7 +155,9 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
   if(act)act()}
 function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormData(f);
   if(f.id==="joinF"){rejoindre(fd.get("l"));return}
-  if(f.id==="whoF"){const n=String(fd.get("n")||"").trim();if(!n)return;const id=slug(n),ex=DATA.crew.find(m=>m.id===id&&m.name);
+  if(f.id==="whoF"){const n=String(fd.get("n")||"").trim();if(!n)return;/* sans liste à toucher (#346), le même prénom doit retrouver sa fiche : par l'identifiant, sinon par le
+       prénom lui-même (un prénom sans lettre latine n'a pas d'identifiant stable) */
+    const s=slug(n),ex=DATA.crew.find(m=>m.id===s&&m.name)||DATA.crew.find(m=>m.name&&m.name.trim().toLowerCase()===n.toLowerCase()),id=ex?ex.id:s;
     /* sans la liste de l'équipage, impossible de savoir si le prénom est pris */
     if(!GOT.crew){toast("L'équipage n'est pas encore arrivé : réessaie dans un instant, avec du réseau",4000);return}
     /* prénom déjà pris : deux personnes ne doivent pas partager une fiche (#149) */

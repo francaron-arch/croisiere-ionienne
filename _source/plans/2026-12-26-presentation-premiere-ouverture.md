@@ -20,3 +20,4 @@ Un équipier comprend à quoi sert l'appli avant qu'on lui demande son prénom, 
 - Bout en bout : première ouverture, une seule fois, pastille, premier geste, Espace équipage sans fenêtre, relecture, visiteur et sans lien inchangés, 320 × 568.
 
 ## Bilan (après le push)
+Ajouté en relecture : fonctions pures `doitPresenter` et `sansPrenom` (core.js) ; une fenêtre à trois modes ; elle attend aussi l'Espace équipage, l'aide d'installation, « Une remarque ? » et le placement ; rechargement de mise à jour retardé tant qu'elle est ouverte ; même prénom retrouvé même sans lettre latine.

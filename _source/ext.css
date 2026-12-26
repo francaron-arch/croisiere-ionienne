@@ -95,7 +95,7 @@
 #todoH .pas button[data-todo="qui"]{background:var(--accent);border-color:transparent;color:var(--fonce)}
 .apropos{display:block;width:100%;min-height:46px;margin:0 0 12px}
 /* petit écran : tout doit tenir sans faire défiler */
-@media(max-height:700px){#whoM{padding:10px}#whoM>div{padding:14px}#whoM h2{font-size:20px}.dlg .pres{gap:1px;margin:4px 0 6px}.pres li{font-size:13.5px;gap:6px}.pres i{flex-basis:auto;height:auto;background:none;font-size:13px}.dlg .presn{font-size:12px;margin:0 0 6px}#whoF{margin:2px 0 5px}#whoF input{min-height:42px}.dlg .skip{min-height:42px}}
+@media(max-height:700px){#whoM{padding-inline:10px;padding-bottom:10px}#whoM>div{padding:14px}#whoM h2{font-size:20px}.dlg .pres{gap:1px;margin:4px 0 6px}.pres li{font-size:13.5px;gap:6px}.pres i{flex-basis:auto;height:auto;background:none;font-size:13px}.dlg .presn{font-size:12px;margin:0 0 6px}#whoF{margin:2px 0 5px}#whoF input{min-height:42px}.dlg .skip{min-height:42px}}
 .syncL{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:12px;padding:9px 12px;font-size:14px;margin:6px 0 14px}
 .syncL i{width:10px;height:10px;border-radius:5px;flex:none}
 .empty{color:var(--muted);text-align:center;padding:18px 10px;background:var(--panel);border-radius:14px}

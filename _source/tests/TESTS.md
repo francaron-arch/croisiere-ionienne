@@ -226,6 +226,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E3462 | Présentation relue dans Groupe ; rien pour le visiteur, sans lien ni avec un prénom | auto |
 | E3463 | Sans prénom, un geste le demande et repart ; prénom retiré : « Qui es-tu ? » | auto |
 | E3464 | Présentation entière sur 320 × 568, « Urgences » touchable | auto |
+| E3465 | Présentation après l'espace équipage ; fermée à côté, elle ne revient pas ; prénom non latin retrouvé | auto |
 | E13 | Texte piégé dans une annonce, un apport ou une idée : affiché tel quel, jamais exécuté | auto |
 | E2 | Tous les onglets s'affichent sans planter, sans annonce en tête, sans débordement | auto |
 | E3 | Qui apporte quoi : ajouter, « je prends » | auto |
@@ -557,4 +558,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.15.0 | Épingle au placement (#333) : E333 ajouté ; E104, E3163, E325 et les essais de placement touchent « Placer ici ». |
 | 26/12/2026 | v2.16.0 | Repères à bord (#275) : U2750 à U2755, E2750 à E2753 ; E23 vérifie la place fixe des onglets et boutons ; U163 connaît `ext/modifs.js` ; toute la suite. |
 | 26/12/2026 | v2.15.1 | Deux skippers (#159) : E159 ; « Un souci ? » (#129) : E129, U129 ; toute la suite. |
-| 26/12/2026 | v2.17.0 | Première ouverture (#346) : U346, E3461 à E3464 ; E1872, notes et quiz écrivent le prénom au lieu de le toucher ; toute la suite. |
+| 26/12/2026 | v2.17.0 | Première ouverture (#346) : U346, E3461 à E3465 ; E1872, notes et quiz écrivent le prénom au lieu de le toucher ; toute la suite. |

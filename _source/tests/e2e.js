@@ -295,6 +295,16 @@ T('E3463', 'Sans prénom : un geste le demande et repart une fois ; prénom reti
   ok(await has(p, '#todoH [data-todo="qui"]') && await fen(p) === false, 'prénom retiré : bouton absent ou présentation');
   return p;
 });
+T('E3465', 'Présentation : attend la fin de l\'espace équipage, fermée à côté elle ne revient pas ; prénom non latin retrouvé', async () => {
+  const p = await page(); await open(p, { db: { crew: { ...CREW, mz9q: { name: 'Νίκος' } } }, wait: 200 });
+  await p.$eval('#goCrew', e => e.click()); await sleep(3000); ok(await cls(p, '#crewP', 'on') && !(await fen(p)), 'la fenêtre recouvre l\'espace équipage');
+  await p.$eval('#crX', e => e.click()); await sleep(2800); ok(await fen(p), 'présentation perdue');
+  await p.$eval('#whoM', e => e.click()); await sleep(300); ok(!(await fen(p)), 'toucher à côté ne ferme pas');
+  await p.reload({ waitUntil: 'load' }); await sleep(3500); ok(!(await fen(p)), 'revient');
+  await p.$eval('#todoH [data-todo="qui"]', e => e.click()); await sleep(300); await quiEs(p, 'Νίκος');
+  ok(await p.evaluate(() => localStorage.getItem('ion27:me:demo')) === 'mz9q' && Object.keys((await DB(p)).crew).length === 4, 'seconde fiche créée');
+  return p;
+});
 T('E3464', 'Présentation sur 320 × 568 : tout tient sans faire défiler, « Urgences » reste touchable', async () => {
   const p = await page({ width: 320, height: 568, isMobile: true, hasTouch: true }); await open(p, { db: { crew: CREW }, wait: 3500 });
   const r = await p.evaluate(() => { const d = document.querySelector('#whoM>div'); return [d.scrollHeight - d.clientHeight, document.getElementById('whoX').getBoundingClientRect().bottom]; });
