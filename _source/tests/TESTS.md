@@ -213,6 +213,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E242 | Carte détaillée : rien demandé avant « Télécharger », fenêtre avec zone et poids, fond affiché, crédit, aucun appel au service en ligne sur la vue d'ensemble, réouverture sans rien redemander, retrait (#242) | auto |
 | E2421 | Carte détaillée : réponse abîmée refusée puis reprise, copie amputée non utilisée (#242) | auto |
 | E2422 | Carte détaillée : après une nouvelle version publiée et sans réseau l’ancienne copie sert, le thème garde le zoom, monde demandé au dézoom seulement, service en panne sans effet (#242) | auto |
+| E2423 | Carte détaillée : le bouton « Carte » se voit sur tout écran sans cacher d’escale ni de bouton ; il s’efface sous un filtre | auto |
 | U2420 | Projection Mercator et son retour, échelle (#242) | unit |
 | U2421 | Sortie de zone : un débord ne compte pas (#242) | unit |
 | U2422 | Marque de la copie, fichiers à prendre, adresses refusées (#242) | unit |
@@ -662,3 +663,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.24.4 | Démo, fiches inventées (#345) : E345, E3450, unitaires en local ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.24.2 | Bouton de retour du mode équipier sur petit écran (#358) : E358 (échouait avant), E297 ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.24.3 | Routes calculées hors de la terre (#374), dont le premier trait d’une escale posée près d’une pointe : U374 et U3741, qui échouent sans la correction ; U30, U349 et tous les unitaires ; toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.24.5 | Bouton « Carte » visible sur tout écran (#242) : E2423 ; E242, E2421, E2422, E232, E314, E333. |
