@@ -26,7 +26,7 @@ function mayClose(t){
   if(t.closest("#inX"))return quitPanel($("infoP"));
   if(t.closest('[data-a2="docX"],[data-a2="docE"]'))return quitPanel($("crewP"));
   /* changer de rubrique efface le formulaire affiché (#165) ; retoucher la même, non */
-  const ct=t.closest("#crT [data-ct]"),cg=t.closest("#crT [data-cg]");
+  const ct=t.closest('#crT [data-ct],#crB [data-ct="crew"]'),cg=t.closest("#crT [data-cg]");
   if((ct&&ct.dataset.ct!==CT)||(cg&&cg.dataset.cg!==groupOf(CT)))return quitPanel($("crewP"));
   if(t.closest("#retX"))return quitPanel($("retM"));
   if(t.closest("[data-home]"))return quitPanel($("crewP"))&&quitPanel($("infoP"));
