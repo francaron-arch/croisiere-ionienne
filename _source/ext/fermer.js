@@ -64,6 +64,7 @@ const LAYERS=[
   [()=>!!S.placing,()=>$("placeX").click()],
   [()=>on("sheet"),()=>{if(!xpRetour()&&quitSheet())closeSheet()}],
   /* carnet : la page d'un jour revient à la semaine (#315) */
+  [()=>on("infoP")&&cnBordVu(),()=>cnBordFermer()],
   [()=>on("infoP")&&cnFeuilleVue(),()=>cnRanger()],
   [()=>on("infoP")&&cnDansUneVue(),()=>cnAller("")],
   [()=>on("infoP"),()=>{if(quitPanel($("infoP")))userClose("info")}],

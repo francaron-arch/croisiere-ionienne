@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,superBadges})', box);
+  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,wxNiveau,wxVent,setP,superBadges})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -999,6 +999,26 @@ test('U3154 météo : une houle ou un vent maximum corrigé ailleurs fait demand
   assert.equal(C.wxConflit(avant, { ...avant, wave: 2.5 }, saisie), true);
   assert.equal(C.wxConflit(avant, { ...avant, kmax: 35 }, saisie), true);
   assert.equal(C.wxConflit(avant, { ...saisie, wave: 2.5 }, saisie), false);
+});
+test('U3155 position notée : arrondie, dans la zone seulement, près d\'une escale ou en mer', () => {
+  assert.deepEqual(plain(C.cnPos({ la: 38.44871, lo: 20.69512 })), { la: 38.449, lo: 20.695 });
+  for (const p of [null, { la: '38', lo: 20 }, { la: 99, lo: 20 }, { la: NaN, lo: 20 }]) assert.equal(C.cnPos(p), null);
+  const pts = [[38.3, 20.6], [38.8, 20.8]];
+  assert.ok(C.cnDansZone({ la: 38.5, lo: 20.7 }, pts)); assert.ok(!C.cnDansZone({ la: 48.85, lo: 2.35 }, pts)); assert.ok(!C.cnDansZone({ la: 38.5, lo: 20.7 }, []));
+  const spots = [{ id: 'kioni', la: 38.448, lo: 20.695 }, { id: 'kastos', la: 38.57, lo: 20.91 }];
+  assert.equal(C.cnPres({ la: 38.45, lo: 20.697 }, spots).id, 'kioni'); assert.equal(C.cnPres({ la: 38.6, lo: 20.6 }, spots), null);
+  const ici = plain(C.cleanIci([{ id: 'pos-b', day: 'mar', at: 2, pos: { la: 38.45, lo: 20.7 } }, { id: 'pos-a', day: 'mar', at: 1, pos: { la: 38.4, lo: 20.7 } }, { id: 'x', day: 'mar', at: 1, pos: { la: 38, lo: 20 } }, { id: 'pos-c', day: 'zz', pos: { la: 38, lo: 20 } }, { id: 'pos-d', day: 'mar' }]));
+  assert.deepEqual(ici.map(x => x.id), ['pos-a', 'pos-b']);
+  assert.equal(C.cleanCarnet([{ id: 'pos-a', day: 'mar', at: 1, pos: { la: 38.4, lo: 20.7 } }]).length, 0);
+  assert.deepEqual(plain(C.cleanCarnet([{ id: 'a', day: 'mar', text: 'x', pos: { la: 38.44871, lo: 20.7 } }])[0].pos), { la: 38.449, lo: 20.7 });
+});
+test('U3156 livre de bord reçu : champs connus et bornés, événements triés, fiche vide écartée ; durée', () => {
+  const d = { id: 'bord-mar', day: 'mar', dep: '09:00', arr: '15:40', moteur: 2.14, baro: 1014.4, eau: '½', gasoil: 'beaucoup', voiles: 'x'.repeat(200), pirate: 1, ev: { b: { h: '12:10', x: 'Dauphins' }, a: { h: '09:00', x: 'Mouillage' }, c: null, 'd d': { x: 'non' }, e: { h: '99:00', x: '' } } };
+  const o = plain(C.cleanBord([d])).mar;
+  assert.deepEqual(Object.keys(o).sort(), ['arr', 'baro', 'dep', 'eau', 'ev', 'moteur', 'voiles']);
+  assert.equal(o.moteur, 2.1); assert.equal(o.voiles.length, 80); assert.deepEqual(o.ev.map(e => e.x), ['Mouillage', 'Dauphins']);
+  assert.deepEqual(plain(C.cleanBord([{ id: 'bord-mar', day: 'mar', moteur: null, ev: { a: null } }, { id: 'bord-x', day: 'mar', moteur: 1 }])), {});
+  assert.equal(C.cnDuree('09:00', '15:40'), '6 h 40'); assert.equal(C.cnDuree('15:00', '09:00'), ''); assert.equal(C.cnDuree('', '09:00'), ''); assert.equal(C.cnDuree('09:00', '11:00'), '2 h');
 });
 test('U3152 carnet : la période de la semaine, sur un ou deux mois', () => {
   assert.equal(C.cnPeriode('Samedi 21 août', 'Samedi 28 août', 2027), '21 – 28 août 2027');

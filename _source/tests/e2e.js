@@ -3321,6 +3321,77 @@ T('E3157', 'Carnet : graphe de la semaine, journée en matin, midi et soir, « p
   await p.setViewport({ width: 320, height: 568 }); await noOverflow(p, 'Jour sans relevé, petit écran');
   return p;
 });
+T('E3158', 'Carnet : lieu noté avec une photo pendant la croisière, annoncé, décochable et retirable ; « On est là » au skipper (#315)', async () => {
+  const p = await page(); await faireDate(p, '2027-08-24T15:00:00+03:00'); await p.ctx.overridePermissions(new URL(p.url() === 'about:blank' ? 'http://localhost:8765' : p.url()).origin, ['geolocation']);
+  await p.setGeolocation({ latitude: 38.44812, longitude: 20.69531 });
+  await open(p, { me: 'lea', db: { crew: CREW } }); await carnet(p);
+  ok(!(await has(p, '#cnB [data-cn="ici"]')), '« On est là » chez un équipier');
+  await wxBtn(p, 'write'); await sleep(600);
+  ok(/Noter le lieu : près de Kioni/.test(await txt(p, '#cnB .cnpos')) && await p.$eval('#cnB input[name="pos"]', e => e.checked), 'lieu non annoncé : ' + await txt(p, '#cnB'));
+  await p.type('#cnB textarea[name="text"]', 'Arrivés'); await p.$eval('#cnB form[data-f="carnet"] .acts .btn', e => e.click()); await sleep(600);
+  let v = Object.values((await base(p)).carnetp)[0];
+  ok(v.pos && v.pos.la === 38.448 && v.pos.lo === 20.695, 'lieu : ' + JSON.stringify(v.pos));
+  /* décoché : rien n'est noté ; un autre jour : la ligne disparaît */
+  await wxBtn(p, 'write'); await sleep(300); await p.$eval('#cnB input[name="pos"]', e => e.click()); await p.type('#cnB textarea[name="text"]', 'Sans lieu');
+  await p.select('#cnB form[data-f="carnet"] select', 'dim'); await sleep(300); ok(!(await has(p, '#cnB .cnpos')), 'lieu proposé pour un autre jour');
+  await p.select('#cnB form[data-f="carnet"] select', 'mar'); await sleep(300); ok(!(await p.$eval('#cnB input[name="pos"]', e => e.checked)), 'case recochée toute seule');
+  await p.$eval('#cnB form[data-f="carnet"] .acts .btn', e => e.click()); await sleep(600);
+  ok(Object.values((await base(p)).carnetp).find(x => x.text === 'Sans lieu').pos === undefined, 'noté malgré la case');
+  /* le skipper publie : le lieu suit ; il le retire depuis la photo */
+  await open(p, { sk: true, me: 'fran', db: await base(p) }); await carnet(p); await jourC(p, 'mar');
+  await p.$eval('#cnB [data-cn="pubtout"]', e => e.click()); await sleep(1200);
+  const c = Object.entries((await base(p)).carnet).find(([, x]) => x.text === 'Arrivés');
+  ok(c && c[1].pos && c[1].pos.la === 38.448, 'lieu perdu à la publication');
+  await p.$eval('#cnB .cnq[data-cnid="' + c[0] + '"]', e => e.click()); await sleep(300);
+  ok(/ajouté près de Kioni/.test(await txt(p, '#cnV')), await txt(p, '#cnV'));
+  await p.$eval('#cnV [data-act="nopos"]', e => e.click()); await sleep(400);
+  ok(!(await base(p)).carnet[c[0]].pos && !/ajouté près/.test(await txt(p, '#cnV')), 'lieu non retiré');
+  await p.$eval('#cnV .cnx', e => e.click()); await sleep(200);
+  /* « On est là » : une escale hors programme s'ajoute, puis se retire */
+  await p.setGeolocation({ latitude: 38.7000, longitude: 20.7100 });
+  await p.$eval('#cnB [data-cn="ici"]', e => e.click()); await sleep(1000);
+  const pts = Object.keys((await base(p)).carnet).filter(k => k.startsWith('pos-'));
+  ok(pts.length === 1 && await has(p, '#cnB .cnnotes li'), 'point non noté : ' + await txt(p, '#toast'));
+  await noOverflow(p, 'Page du jour avec lieux notés'); await shot(p, 'E3158-jour');
+  await p.$eval('#cnB [data-cn="icino"]', e => e.click()); await sleep(600);
+  ok(!Object.keys((await base(p)).carnet).some(k => k.startsWith('pos-')), 'point non retiré');
+  /* loin de la zone : rien */
+  await p.setGeolocation({ latitude: 48.8566, longitude: 2.3522 });
+  await p.$eval('#cnB [data-cn="ici"]', e => e.click()); await sleep(1000);
+  ok(/hors de la zone/.test(await txt(p, '#toast')) && !Object.keys((await base(p)).carnet).some(k => k.startsWith('pos-')), 'noté hors zone : ' + await txt(p, '#toast'));
+  return p;
+});
+T('E3159', 'Carnet : livre de bord du skipper, facultatif, lu par l\'équipage, deux téléphones ne s\'écrasent pas (#315)', async () => {
+  const p = await page(); await faireDate(p, '2027-08-24T15:00:00+03:00');
+  await open(p, { me: 'lea', db: { crew: CREW } }); await carnet(p); await jourC(p, 'mar');
+  ok(!(await has(p, '#cnB .cnbord')), 'livre vide montré à un équipier');
+  await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await carnet(p); await jourC(p, 'mar');
+  await p.$eval('#cnB .cnbord summary', e => e.click()); await sleep(200); await wxBtn(p, 'bord', 'mar');
+  await p.type('#cnB input[name="evx"]', 'Mouillage à Kastos'); await p.type('#cnB input[name="moteur"]', '2,1'); await p.type('#cnB input[name="voiles"]', 'Génois');
+  /* un autre téléphone note pendant la saisie : rien n'est perdu, des deux côtés */
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')) || {}; d.carnet = d.carnet || {}; d.carnet['bord-mar'] = { day: 'mar', baro: 1014, ev: { autre: { h: '12:10', x: 'Dauphins' } } }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }); await sleep(600);
+  ok((await p.$eval('#cnB input[name="evx"]', e => e.value)) === 'Mouillage à Kastos' && (await p.$eval('#cnB input[name="moteur"]', e => e.value)) === '2,1', 'saisie effacée par un redessin');
+  await noOverflow(p, 'Livre de bord, saisie'); await shot(p, 'E3159-saisie');
+  await p.$eval('#cnB form[data-f="bord"] .acts .btn', e => e.click()); await sleep(600);
+  let b = (await base(p)).carnet['bord-mar'];
+  ok(b.baro === 1014 && b.moteur === 2.1 && b.voiles === 'Génois' && b.ev.autre && Object.keys(b.ev).length === 2, 'fusion : ' + JSON.stringify(b));
+  const t = await txt(p, '#cnB .cnbord');
+  ok(/Dauphins/.test(t) && /Mouillage à Kastos/.test(t) && /2,1 h/.test(t) && /1014 hPa/.test(t) && !/Gasoil/.test(t), t);
+  await p.$eval('#cnB .cnbord', e => e.scrollIntoView()); await shot(p, 'E3159-livre');
+  /* valeur hors bornes refusée, saisie gardée ; « retour » demande avant de perdre */
+  await wxBtn(p, 'bord', 'mar'); await p.$eval('#cnB input[name="baro"]', e => { e.value = ''; }); await p.type('#cnB input[name="baro"]', '5'); await p.$eval('#cnB form[data-f="bord"] .acts .btn', e => e.click()); await sleep(400);
+  ok(/entre 870 et 1085/.test(await txt(p, '#toast')) && await has(p, '#cnB form[data-f="bord"]') && (await base(p)).carnet['bord-mar'].baro === 1014, 'valeur fausse acceptée');
+  p.removeAllListeners('dialog'); p.on('dialog', d => d.dismiss()); await p.evaluate(() => history.back()); await sleep(700);
+  ok(await has(p, '#cnB form[data-f="bord"]'), 'saisie perdue sans confirmation');
+  p.removeAllListeners('dialog'); p.on('dialog', d => d.accept()); await p.evaluate(() => history.back()); await sleep(700);
+  ok(!(await has(p, '#cnB form[data-f="bord"]')) && /Mardi/.test(await txt(p, '#cnB h2')), 'retour : pas la page du jour');
+  /* un équipier lit, sans bouton ; un visiteur ne voit rien */
+  const d = await base(p);
+  await open(p, { me: 'lea', db: d }); await carnet(p); await jourC(p, 'mar');
+  ok(/Mouillage à Kastos/.test(await txt(p, '#cnB .cnbord')) && !(await has(p, '#cnB [data-cn="bord"]')), 'équipier');
+  await open(p, { db: d, hash: 'v=demo' }); ok(!/Kastos à|Mouillage à Kastos/.test(await txt(p, '#cnB') || ''), 'le visiteur lit le livre de bord');
+  return p;
+});
 T('E190', 'Météo du carnet : calculée pour les journées finies, lue par l\'équipage, hors ligne aussi', async () => {
   WXJ.vu.length = 0;
   const p = await page(); await faireDate(p, '2027-08-26T10:00:00+03:00'); await open(p, { sk: true, me: 'fran', db: WXDB() }); await carnet(p); await sleep(900);

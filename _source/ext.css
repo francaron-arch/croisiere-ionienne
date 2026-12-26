@@ -533,3 +533,14 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 .cnparts{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin:0 0 8px}
 .cnparts div{display:flex;flex-direction:column;padding:8px;border:1px solid var(--line);border-radius:12px;font-size:12px}
 .cnparts small{color:var(--muted)}
+/* lieu noté et livre de bord (#315) */
+.cnpos{display:flex;gap:10px;align-items:center;min-height:44px;margin:0 0 8px}.cnpos input{width:22px;height:22px;flex:none}
+.cnnotes{list-style:none;margin:0 0 8px;padding:0}.cnnotes li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0}
+.cnbord{margin:8px 0;border:1px solid var(--line);border-radius:14px;padding:0 12px}
+.cnbord summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:800;cursor:pointer}
+.cnbord summary span{font-weight:400;font-size:13px;color:var(--muted)}
+.cnbord .btn{margin:0 0 12px}
+.cnbtuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin:0 0 8px}
+.cnbtuiles div{display:flex;flex-direction:column;padding:8px 10px;border-radius:12px;background:var(--panel)}.cnbtuiles b{font:900 19px var(--fh)}
+.cnbpuces{display:flex;flex-wrap:wrap;gap:6px}.cnbpuces span{padding:4px 10px;border:1px solid var(--line);border-radius:99px;font-size:13px}
+.cnbev{list-style:none;margin:0 0 10px;padding:0 0 0 10px;border-left:3px solid var(--line)}.cnbev li{padding:4px 0}
