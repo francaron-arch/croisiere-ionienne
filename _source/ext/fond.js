@@ -50,7 +50,7 @@ async function fondTelecharger(){if(FOND.encours||!fondPossible())return;
     if(FOND.map)toast("Carte détaillée prête, même sans réseau");else{FOND.erreur="La carte est reçue, mais ce téléphone n'arrive pas à l'afficher : la carte habituelle reste.";toast(FOND.erreur,6000);fondDessine()}}
   catch(e){FOND.encours=false;FOND.erreur=e&&e.name==="QuotaExceededError"?"Pas assez de place sur ce téléphone.":!navigator.onLine?"Pas de réseau : réessaie quand il revient, ce qui est reçu est gardé.":"Le téléchargement n'est pas arrivé au bout. Réessaie avec un meilleur réseau : ce qui est reçu est gardé.";
     if(window.DBG)DBG.log("carte détaillée : échec",String(e&&e.message||e));if(!$("fondM").classList.contains("on"))toast(FOND.erreur,6000);fondDessine()}}
-async function fondRetirer(){if(FOND.encours)return;fondEteindre();FOND.marque=null;FOND.libs=null;
+async function fondRetirer(){if(FOND.encours)return;fondEteindre();FOND.marque=null;FOND.libs=null;FOND.erreur="";
   try{await caches.delete(FOND_CACHE)}catch(_){}fondDessine();toast("Carte détaillée retirée")}
 
 /* ---------- affichage ---------- */

@@ -30,6 +30,7 @@ data='const LAND='+json.dumps(land,separators=(',',':'))+';const ROUTES='+json.d
 # seul qui touche « Télécharger » le reçoit.
 def fiche(f):
     o=open(R+'/'+f,'rb').read();return [f,len(o),hashlib.sha256(o).hexdigest()[:16]]
+# la zone vient en tête de la liste : fond.js la lit à cette place dans la copie gardée
 communs=sorted(glob.glob(R+'/cartes/lib/*.js')+glob.glob(R+'/cartes/polices/*/*.pbf'))
 cartes={i:[fiche(f)]+[fiche(os.path.relpath(c,R).replace(os.sep,'/')) for c in communs]
   for i,f in re.findall(r'id:"(\w+)".*?fichier:"([^"]+)"',open(S+'/donnees/zones.js',encoding='utf-8').read())}
