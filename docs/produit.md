@@ -1,6 +1,6 @@
 # Produit
 
-État au 26/12/2026. En service chez l'équipage : v2.15.1.
+État au 26/12/2026. En service chez l'équipage : v2.17.1.
 
 ## En une phrase
 
@@ -37,6 +37,8 @@ Depuis les versions 2.9.5 à 2.12.0 : en liste, on propose un lieu ou une activi
 
 Depuis les versions 2.13.0 à 2.15.1 : des badges rangés par catégorie, avec un super badge pour une catégorie entière ; la météo de la semaine et de chaque journée dans le carnet (matin, midi, soir, houle, eau) ; dix lieux qui ouvrent leur fiche Google Maps ; une épingle pour placer un lieu sur la carte ; pour les visiteurs, des photos d'exemple à la place de celles de l'équipage ; un avertissement quand deux skippers modifient la même journée ; un message sur l'appli gardé s'il n'a pas pu partir.
 
+Depuis les versions 2.16.0 à 2.17.0 : à bord, le jour réel marqué « Aujourd'hui » et les changements de programme du skipper signalés ; des boutons et des onglets qui ne changent plus de place ; sur l'accueil, les milles et les nuits au mouillage en une ligne ; une recherche de lieux qui ne reste plus en attente sans fin ; un double toucher qui ne défait plus un choix ; pour le skipper, « Passer en équipier » : l'appli sans ses boutons de skipper.
+
 ## Ce qui est dehors
 
 - **La navigation** : la carte, les trajets et les distances sont indicatifs. Ils ne remplacent ni la carte marine ni le skipper.
@@ -63,4 +65,4 @@ Depuis les versions 2.13.0 à 2.15.1 : des badges rangés par catégorie, avec u
 
 Chaque idée devient un ticket (une fiche de suivi). Les agents travaillent d'abord le besoin : quel problème, pour qui, quelles options. Le skipper tranche trois choses : l'idée, l'essai en recette et la mise en service. Voir [Kanban](kanban.md) et [Chaîne agentique](../CHAINE-AGENTIQUE.md).
 
-L'usage est mesuré par de simples totaux, sans nom (vingt gestes comptés depuis la 2.5.0, trente-trois depuis la 2.9.0). Il sert à choisir les améliorations, jamais à suivre une personne.
+L'usage est mesuré par de simples totaux, sans nom (vingt gestes comptés depuis la 2.5.0, trente-trois depuis la 2.9.0). Il sert à choisir les améliorations, jamais à suivre une personne. Une page privée pour le skipper, « Ce qui sert », présente ces totaux hors de l'appli (sa mise en route est à vérifier).
