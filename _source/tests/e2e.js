@@ -2692,9 +2692,12 @@ T('E113', 'Mesure d\'usage : un envoi refusé ne se voit pas et ne crée aucun r
 T('E130', 'Photos en grand : bateau, plan et fiche ; Échap, « retour » et le crédit gardent leur geste (#110)', async () => {
   const p = await page(NARROW); await open(p, { me: 'lea', db: DBE(), query: '?local&phase=prep' }); await enter(p);
   await p.click('#infoB'); await sleep(700); await p.$eval('#itabs [data-t="bateau"]', e => e.click()); await sleep(400);
+  // #300 : toutes les photos de l'annonce, chacune lisible, puis le plan en dernier
+  const gal = await p.$$eval('#boatGal img', l => Promise.all(l.map(i => new Promise(r => { const n = new Image(); n.onload = () => r(i.getAttribute('src')); n.onerror = () => r('KO ' + i.getAttribute('src')); n.src = i.src; }))));
+  ok(gal.length === 19 && new Set(gal).size === 19 && !gal.some(x => /^KO/.test(x)) && gal[18] === 'photos/boatPlan.jpg', 'galerie : ' + gal);
   await p.$eval('#boatGal img', e => e.click()); await sleep(500);
-  ok((await txt(p, '#vzV .cnnav span')) === '1 / 8' && /SamBoat/.test(await txt(p, '#vzV small')), 'bateau : ' + await txt(p, '#vzV'));
-  await p.click('#vzV [data-v="1"]'); ok((await txt(p, '#vzV .cnnav span')) === '2 / 8', 'photo suivante');
+  ok((await txt(p, '#vzV .cnnav span')) === '1 / 19' && /SamBoat/.test(await txt(p, '#vzV small')), 'bateau : ' + await txt(p, '#vzV'));
+  await p.click('#vzV [data-v="1"]'); ok((await txt(p, '#vzV .cnnav span')) === '2 / 19', 'photo suivante');
   await p.keyboard.press('Escape'); await sleep(500); ok(!await has(p, '#vzV') && await cls(p, '#infoP', 'on'), 'Échap ferme la photo et elle seule');
   await p.$eval('#boatGal .plan img', e => e.click()); await sleep(700);
   const r = await p.$eval('#vzV img', e => { const b = e.getBoundingClientRect(); return [e.naturalWidth, b.left, b.top, b.right, b.bottom]; });

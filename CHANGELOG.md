@@ -6,6 +6,9 @@ Dans la vraie appli : 2.7.0
 
 ## 2.8.4 · 26/12
 - Accueil : des boutons plus petits, rangés deux par deux, et la ligne de version sur une seule ligne. « Une remarque sur l'appli ? » devient « Une remarque ? » sur l'accueil.
+- Infos › Le bateau : le plan montre le catamaran en entier, des deux pointes à l'arrière.
+- Toutes les photos de l'annonce du bateau y sont : 18, puis le plan.
+
 
 ## 2.8.2 · 25/12
 - Carnet de bord : « Ajouter la météo » propose déjà des valeurs (celles du jour, sinon d'un jour proche), il n'y a plus qu'à ajuster.
