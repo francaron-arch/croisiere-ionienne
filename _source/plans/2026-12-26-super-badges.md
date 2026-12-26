@@ -22,3 +22,5 @@ Voir d'un coup d'œil combien de badges on a, par catégorie, et décrocher un s
 - Écran : liste par catégorie, super badge à la dernière série, pas au rejeu, équipage, petit écran.
 
 ## Bilan (après le push)
+
+En service le 26/12 avec la 2.15.1. Rien remonté par François ni en production à la mise en ligne.
