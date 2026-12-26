@@ -582,8 +582,13 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     ok(Object.values(d.carnet).some(x => /^data:image\/jpeg/.test(x.img)), 'carnet sans photo');
     for (const t of ['ideas', 'polls', 'bring', 'docs', 'crew']) { await ctab(p, t); ok(!/cet onglet a planté/.test(await txt(p, '#crB') || ''), 'onglet planté : ' + t); }
     ok(/Alice \(essai\)/.test(await txt(p, '#crB')), 'faux équipiers absents');
+    /* le carnet n'est dessiné qu'à l'écran (#315) : l'ouvrir pour de bon */
+    await p.$eval('#infoB', e => e.click()); await sleep(500);
     await p.$eval('#itabs [data-t="carnet"]', e => e.click()); await sleep(400);
-    ok(!/planté/.test(await txt(p, '#cnB')) && /Essai :/.test(await txt(p, '#cnB')), 'carnet avec les données d\'essai');
+    ok(!/planté/.test(await txt(p, '#cnB')) && /Notre semaine/.test(await txt(p, '#cnB')), 'carnet avec les données d\'essai');
+    const jt = Object.values(d.carnet).find(x => x.text && x.day && !x.wx).day; await jourC(p, jt);
+    ok(!/planté/.test(await txt(p, '#cnB')) && /Essai :/.test(await txt(p, '#cnB')), 'jour du carnet avec les données d\'essai');
+    await p.$eval('#inX', e => e.click()); await sleep(500);
     await p.screenshot({ path: SHOTS + '/R1-essai.png' });
     /* météo d'essai (#35) : celle corrigée à la main n'est plus d'essai, « Retirer » la garde */
     ok(d.carnet['meteo-sam'] && d.carnet['meteo-dim'] && d.carnet['meteo-dim'].demo, 'météo d\'essai absente');
@@ -914,12 +919,16 @@ T('E15', 'Carnet : un équipier propose, le skipper publie, seul le skipper publ
   await carnet(p); await p.$eval('#cnB [data-cn="pub"]', e => e.click()); await sleep(600);
   const d2 = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
   ok(Object.keys(d2.carnet || {}).length === 1 && !Object.keys(d2.carnetp).length, 'non publié');
+  await jourC(p, 'dim');
   ok(/Dimanche 22/.test(await txt(p, '#cnB')) && /Premier bain/.test(await txt(p, '#cnB')), 'carnet vide');
   await shot(p, 'E15-carnet');
   /* le carnet publié est le même pour un équipier, sans les boutons de gestion */
   await open(p, { me: 'paul', db: d2 }); await carnet(p);
+  await jourC(p, 'dim');
   ok(/Dimanche 22/.test(await txt(p, '#cnB')) && /Premier bain/.test(await txt(p, '#cnB')), 'publication invisible pour un équipier');
-  ok(!(await has(p, '#cnB [data-cn="del"]')), 'un équipier peut retirer du carnet');
+  await p.$eval('#cnB .cne', e => e.click()); await sleep(300);
+  ok(!(await has(p, '#cnB [data-cn="del"]')) && !(await has(p, '#cnV [data-act]')), 'un équipier peut retirer du carnet');
+  ok(/Demande à François de la retirer : elle disparaîtra pour tout le monde/.test(await txt(p, '#cnV')), 'à qui demander le retrait : ' + await txt(p, '#cnV'));
   return p;
 });
 T('E24', 'Carnet : ce qu\'on ajoute est amené à l\'écran ; un refus garde le brouillon', async () => {
@@ -954,9 +963,9 @@ T('E25', 'Carnet : photo HEIF lue, jamais publiée sans elle en silence, ouverte
   await p.$eval('#cnB form[data-f="carnet"] .acts .btn', e => e.click()); await sleep(600);
   const db = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
   ok(Object.values(db.carnet)[0].img.startsWith('data:image/jpeg'), 'photo non enregistrée');
-  await open(p, { me: 'paul', db }); await carnet(p);
-  ok(await p.$eval('#cnB .cne img', e => e.naturalWidth > 0), 'photo invisible pour un équipier');
-  await p.click('#cnB .cne'); await sleep(300);
+  await open(p, { me: 'paul', db }); await carnet(p); await jourC(p, 'dim');
+  ok(await p.$eval('#cnB .cngrille img', e => e.naturalWidth > 0), 'photo invisible pour un équipier');
+  await p.click('#cnB .cngrille .cne'); await sleep(300);
   ok(await vis(p, '#cnV img') && /Kioni/.test(await txt(p, '#cnV')), 'souvenir non ouvert');
   await shot(p, 'E25-souvenir');
   await p.click('#cnV .cnx'); await sleep(200);
@@ -988,7 +997,9 @@ T('E27', 'Carnet : modifier un souvenir (skipper tout, équipier sa proposition)
   ok((await p.$eval('#cnB textarea[name="text"]', e => e.value)) === 'Trop tard', 'saisie perdue');
   /* skipper : photo retirée ; sans texte ni photo, refus */
   await open(p, { sk: true, me: 'fran', db: d }); await carnet(p);
-  await press('#cnB [data-cn="edit"][data-id="c1"]'); await press('#cnB [data-cn="rmphoto"]'); await type(' '); await save();
+  /* le brouillon de la correction refusée est resté sur ce téléphone : le refermer d'abord */
+  if (await has(p, '#cnB form[data-f="carnet"]')) await press('#cnB [data-cn="write"]');
+  await jourC(p, 'dim'); await press('#cnB .cngrille .cne'); await press('#cnV [data-act="edit"]'); await press('#cnB [data-cn="rmphoto"]'); await type(' '); await save();
   ok(/un mot ou une photo/.test(await txt(p, '#toast')), 'souvenir vide accepté');
   await type('Sans photo'); await save(); d = await read();
   ok(d.carnet.c1.img === '' && d.carnet.c1.text === 'Sans photo', 'photo non retirée');
@@ -1599,7 +1610,7 @@ T('E34', 'Accueil « Infos et sécurité » et bouton « Urgences » ; carnet da
   await p.$eval('#goUrg', e => e.click()); await sleep(600);
   ok(await cls(p, '#itabs [data-t="urg"]', 'on') && /Ambulance/.test(await txt(p, '#urgP')), 'les urgences ne s\'ouvrent pas');
   await p.$eval('#inX', e => e.click()); await sleep(600); ok(!(await cls(p, '#splash', 'off')), 'pas revenu à l\'accueil');
-  await carnet(p); ok(/Carnet de bord/.test(await txt(p, '#cnB')), 'carnet absent de À bord');
+  await carnet(p); ok(/Notre semaine/.test(await txt(p, '#cnB')), 'carnet absent de À bord');
   await noOverflow(p, 'Infos, carnet');
   await p.$eval('#inX', e => e.click()); await sleep(500);
   await crew(p); ok(!(await has(p, '#crT [data-cg="carnet"]')) && await has(p, '#crT [data-cg="jeu"]'), 'onglets');
@@ -1608,7 +1619,7 @@ T('E34', 'Accueil « Infos et sécurité » et bouton « Urgences » ; carnet da
   const q = await page(); await open(q, { hash: 'x=1' }); await crew(q); await ctab(q, 'jeu');
   ok(await has(q, '#crB [data-rub="quiz"]'), 'jeu fermé sans invitation'); await q.$eval('#crX', e => e.click()); await sleep(500);
   await carnet(q); ok(/invitation/.test(await txt(q, '#cnB')), 'carnet sans invitation');
-  ok(await q.$eval('#cnB', e => !e.querySelector('form, .cne')), 'contenu du carnet sans invitation');
+  ok(await q.$eval('#cnB', e => !e.querySelector('form, .cne, .cnjour, .cncarte')), 'contenu du carnet sans invitation');
   await q.ctx.close();
   return p;
 });
@@ -1674,7 +1685,7 @@ T('E3150', 'Carnet : bouton sur l\'accueil en toute saison, plusieurs photos, br
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' });
   const DBL = () => p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
   await p.click('#todoH [data-todo="carnet"]'); await sleep(700);
-  ok(await cls(p, '#infoP', 'on') && /Carnet de bord/.test(await txt(p, '#cnB h2')), 'le bouton n\'ouvre pas le carnet');
+  ok(await cls(p, '#infoP', 'on') && /Notre semaine/.test(await txt(p, '#cnB h2')), 'le bouton n\'ouvre pas le carnet');
   await p.$eval('#cnB [data-cn="write"]', e => e.click()); await sleep(300);
   /* hors croisière, le jour est à choisir */
   ok((await p.$eval('#cnB select[name="day"]', e => e.value)) === '', 'un jour choisi d\'office hors croisière');
@@ -3113,7 +3124,69 @@ T('E181', 'Badges : gagné en grand avec son nom, « déjà gagné » au rejeu, 
 /* ---------- météo du carnet (#35) ---------- */
 const WXDB = () => ({ crew: CREW, carnet: { c1: { day: 'dim', text: 'Premier bain', by: 'fran', at: 1 }, c2: { day: 'jeu', text: 'Bientôt', by: 'fran', at: 2 } } });
 const base = p => p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+/* la page d'un jour, depuis « Notre semaine » ou la frise (#315) */
+const jourC = async (p, d) => { await p.$eval('#cnB [data-cn="jour"][data-id="' + d + '"]', e => e.click()); await sleep(400); };
 const wxBtn = async (p, a, id) => { await p.$eval('#cnB [data-cn="' + a + '"]' + (id ? '[data-id="' + id + '"]' : ''), e => e.click()); await sleep(600); };
+T('E3153', 'Carnet raconté : « Notre semaine », la page du jour, « retour », photo du lieu nommée comme telle, grand texte (#315)', async () => {
+  const jpg = 'data:image/jpeg;base64,' + fs.readFileSync('photos/' + fs.readdirSync('photos').filter(f => /\.jpe?g$/.test(f))[0]).toString('base64');
+  const db = { crew: CREW, carnet: { c1: { day: 'mar', text: 'Des dauphins', img: jpg, by: 'paul', at: 1 } } };
+  const p = await page(); await open(p, { me: 'lea', db }); await carnet(p);
+  const t = await txt(p, '#cnB');
+  ok(/Notre semaine/.test(t) && /milles au programme/.test(t) && !/navigu/i.test(t), 'semaine : ' + t.slice(0, 200));
+  ok(await p.$$eval('#cnB .cnjour', l => l.length) === 8 && await has(p, '#cnB svg.cncarte .cnroute'), 'les huit jours et la carte');
+  ok(await p.$eval('#cnB .cnjour[data-id="mar"]', e => !e.querySelector('i') && /1 souvenir/.test(e.textContent)), 'notre photo prise pour celle du lieu');
+  ok(/Photo du lieu/.test(await txt(p, '#cnB .cnjour[data-id="lun"]')), 'photo du lieu présentée comme la nôtre');
+  await noOverflow(p, 'Notre semaine'); await shot(p, 'E3153-semaine');
+  await jourC(p, 'lun');
+  ok(/Au programme/.test(await txt(p, '#cnB')) && /La première photo fera la couverture/.test(await txt(p, '#cnB')), 'jour vide');
+  ok(/Photo du lieu/.test(await txt(p, '#cnB figure.cnhero')), 'couverture d\'un jour vide non signalée');
+  await jourC(p, 'mar');
+  ok(/« Des dauphins »/.test(await txt(p, '#cnB .cnq')) && await has(p, '#cnB .cngrille img'), 'page du mardi');
+  await shot(p, 'E3153-jour');
+  /* « retour » : la photo, puis la semaine, puis on quitte le carnet */
+  await p.click('#cnB .cngrille .cne'); await sleep(300); ok(await vis(p, '#cnV img'), 'photo non ouverte');
+  await p.evaluate(() => history.back()); await sleep(700);
+  ok(!(await has(p, '#cnV')) && /Mardi/.test(await txt(p, '#cnB h2')), 'retour de la photo : pas la même page');
+  await p.evaluate(() => history.back()); await sleep(700);
+  ok(await cls(p, '#infoP', 'on') && /Notre semaine/.test(await txt(p, '#cnB h2')), 'retour du jour : pas la semaine');
+  await p.evaluate(() => history.back()); await sleep(700);
+  ok(!(await cls(p, '#infoP', 'on')), 'retour de la semaine : carnet resté ouvert');
+  /* petit téléphone, texte grossi : rien de coupé */
+  await p.setViewport({ width: 320, height: 568 }); await carnet(p); await p.evaluate(() => { document.documentElement.style.fontSize = '22px'; });
+  await noOverflow(p, 'Notre semaine, grand texte'); await jourC(p, 'mar'); await noOverflow(p, 'Page du jour, grand texte');
+  return p;
+});
+T('E3154', 'Carnet : le skipper publie en série et voit ce qui reste, hors ligne aussi ; il retire depuis la photo en grand (#315)', async () => {
+  const q = i => ({ day: 'dim', text: 'Mot ' + i, img: '', by: 'paul', at: i });
+  const db = { crew: CREW, carnetp: { p1: q(1), 'meteo-dim': q(2), p3: q(3) } };
+  const p = await page(); await open(p, { sk: true, me: 'fran', db }); await carnet(p);
+  const tout = async () => { await p.$eval('#cnB [data-cn="pubtout"]', e => e.click()); await sleep(900); };
+  await p.setOfflineMode(true); await tout();
+  ok(/Il faut du réseau/.test(await txt(p, '#toast')) && Object.keys((await base(p)).carnetp).length === 3, 'hors ligne : ' + await txt(p, '#toast'));
+  await p.setOfflineMode(false); await tout();
+  const d = await base(p);
+  ok(Object.keys(d.carnet).sort().join() === 'p1,p3' && Object.keys(d.carnetp).join() === 'meteo-dim', 'série : ' + Object.keys(d.carnet) + ' / ' + Object.keys(d.carnetp));
+  ok(/2 sur 3 publiées : les autres restent en attente/.test(await txt(p, '#toast')), await txt(p, '#toast'));
+  ok(/Mot 2/.test(await txt(p, '#cnB .cnp')), 'on ne voit pas ce qui reste');
+  await jourC(p, 'dim'); await p.$eval('#cnB .cnq[data-cnid="p1"]', e => e.click()); await sleep(300);
+  await p.$eval('#cnV [data-act="del"]', e => e.click()); await sleep(600);
+  ok(!(await base(p)).carnet.p1 && !(await has(p, '#cnV')) && !/Mot 1/.test(await txt(p, '#cnB')), 'souvenir non retiré');
+  p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
+  return p;
+});
+T('E3155', 'Carnet à 100 photos : rien n\'est dessiné tant qu\'il est fermé, la semaine ne montre qu\'une photo par jour (#315)', async () => {
+  const jpg = 'data:image/jpeg;base64,' + fs.readFileSync('photos/' + fs.readdirSync('photos').filter(f => /\.jpe?g$/.test(f))[0]).toString('base64').slice(0, 20000);
+  const carnetDB = {}; for (let i = 0; i < 100; i++) carnetDB['x' + i] = { day: ['sam', 'dim', 'lun', 'mar', 'mer', 'jeu', 'ven'][i % 7], text: '', img: jpg, by: 'paul', at: i + 1 };
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, carnet: carnetDB } });
+  ok(await p.$$eval('#cnB img', l => l.length) === 0, 'photos dessinées carnet fermé');
+  await carnet(p);
+  const n = await p.$$eval('#cnB img', l => l.length);
+  ok(n <= 10, 'vue semaine : ' + n + ' images');
+  const a = Date.now(); await jourC(p, 'mar');
+  ok(await p.$$eval('#cnB .cngrille img', l => l.length) === 14 && Date.now() - a < 3000, 'page du jour lente ou incomplète');
+  p.errs = p.errs.filter(e => !/image|ERR_/.test(e));
+  return p;
+});
 T('E190', 'Météo du carnet : calculée pour les journées finies qui ont un souvenir, lue par l\'équipage, hors ligne aussi', async () => {
   WXJ.vu.length = 0;
   const p = await page(); await faireDate(p, '2027-08-26T10:00:00+03:00'); await open(p, { sk: true, me: 'fran', db: WXDB() }); await carnet(p); await sleep(900);
@@ -3142,7 +3215,7 @@ T('E191', 'Météo du carnet : corriger, saisir, revenir au calcul ; relevé tro
   const db = { crew: CREW, carnet: { c1: { day: 's28', text: 'Dernier matin', by: 'fran', at: 1 } } };
   await open(p, { sk: true, me: 'fran', db }); await carnet(p); await sleep(900);
   ok(!(await has(p, '#cnB .cnwx')) && !(await base(p)).carnet['meteo-s28'], 'relevé troué enregistré');
-  ok(await has(p, '#cnB .cne'), 'souvenir absent');
+  ok(/1 souvenir/.test(await txt(p, '#cnB .cnjour[data-id="s28"]')), 'souvenir absent');
   /* panneau refermé puis rouvert sur le carnet, sans retoucher l'onglet : le calcul est réessayé */
   WXJ.vu.length = 0; await p.click('#inX'); await sleep(400); await p.$eval('#infoB', e => e.click()); await sleep(900);
   ok(WXJ.vu.length === 1, 'pas de nouvel essai à la réouverture : ' + WXJ.vu.length);
@@ -3251,6 +3324,8 @@ T('E293', 'Météo du carnet : saisie abandonnée avec le panneau, enregistremen
   await wxBtn(p, 'write'); await p.type('#cnB textarea[name="text"]', 'Refusé'); await p.evaluate(() => localStorage.setItem('ion27:deny', '1'));
   await p.$eval('#cnB form[data-f="carnet"] .acts .btn:not(.s)', e => e.click()); await sleep(1500);
   await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+  ok(!(await forme()), 'refus d\'un souvenir : la météo déjà prise revient en saisie');
+  await wxBtn(p, 'write');
   ok(!(await forme()) && /12 nds/.test(await txt(p, '#cnB .cnwx')), 'refus d\'un souvenir : la météo déjà prise revient en saisie');
   /* « Revenir au calcul » : le relevé tarde, un autre téléphone corrige entre-temps */
   await p.evaluate(() => { const f = window.fetch; window.fetch = (u, o) => /start_date=/.test(String(u)) ? new Promise(r => setTimeout(r, 1500)).then(() => f(u)) : f(u, o); });

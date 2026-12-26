@@ -475,3 +475,36 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .cnimgs button{position:absolute;top:0;right:0;width:44px;height:44px;border:0;border-radius:0 10px 0 14px;background:rgba(3,20,31,.66);color:#fff;font-size:16px;cursor:pointer}
 .cnatt{display:block;font-weight:800}
 #cnB [data-cn="carte"]{display:block;margin-bottom:10px}
+/* carnet raconté : la semaine et la page d'un jour (#315) */
+.cnhero{position:relative;margin:0 0 10px;border-radius:16px;overflow:hidden;background:var(--panel)}
+.cnhero img{display:block;width:100%;height:230px;object-fit:cover}
+#cnB .cnhero.cne{padding:0}#cnB .cnhero.cne img{margin:0;border-radius:0}
+.cnhero>div{position:absolute;left:0;right:0;bottom:0;padding:30px 14px 12px;background:linear-gradient(180deg,rgba(3,20,31,0),rgba(3,20,31,.88));color:#fff}
+.cnhero h2{margin:0;color:#fff}.cnhero span{font-size:14px}
+.cnhero figcaption{position:absolute;top:8px;right:8px;max-width:90%;padding:2px 8px;border-radius:8px;background:rgba(3,20,31,.7);color:#fff;font-size:11px}
+.cncarte{display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:16px;margin:0 0 12px}
+.cnroute{fill:none;stroke-width:3;stroke-dasharray:6 5;stroke-linecap:round}
+.cncarte .landp{stroke-width:1}
+.cnjour{position:relative;display:block;width:100%;height:150px;margin:0 0 8px;padding:0;border:0;border-radius:16px;overflow:hidden;background:var(--panel);text-align:left;cursor:pointer;font:inherit;color:#fff}
+.cnjour img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cnjour::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,20,31,.05) 30%,rgba(3,20,31,.88))}
+.cnjour b,.cnjour span,.cnjour i,.cnjour em{position:absolute;z-index:1;left:14px;right:14px}
+.cnjour b{bottom:30px;font:900 21px var(--fh)}.cnjour span{bottom:10px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cnjour i,.cnjour em{top:8px;right:auto;padding:2px 8px;border-radius:8px;background:rgba(3,20,31,.7);font-style:normal;font-size:11px}
+.cnjour em{left:auto;right:10px;font-size:13px;font-weight:800}
+.cnfrise{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:0 0 8px}
+.cnfrise button{min-height:52px;padding:4px 0;border:0;border-radius:12px;background:var(--panel);color:var(--ink);font:800 16px var(--fh);cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.cnfrise small{font-size:11px;font-weight:700}
+.cnfrise button.on{background:var(--ink);color:var(--bg)}
+.cnfrise i{width:5px;height:5px;border-radius:50%;background:var(--accent);margin-top:2px}
+.cnprogj{color:var(--muted);font-size:14px}
+#cnB .cnq{background:none;padding:4px 0}.cnq p{font-size:19px;font-weight:700}
+.cngrille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 0 12px}
+#cnB .cngrille .cne{position:relative;aspect-ratio:1;margin:0;padding:0;border:0}
+#cnB .cngrille img{width:100%;height:100%;object-fit:cover;margin:0;border-radius:10px}
+.cngrille small{position:absolute;right:4px;bottom:4px}
+.cnlieu{margin:0 0 14px}.cnlieu .cnhero{margin-bottom:6px}.cnlieu b{display:block}.cnlieu span{display:block;font-size:13px;color:var(--muted)}
+.btn.cnplus{position:sticky;bottom:8px;width:100%;min-height:52px;margin-top:8px;z-index:3;background:var(--accent);color:var(--fonce);border-color:transparent}
+.cngest{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+#cnV .cnact{width:auto;min-height:44px;padding:0 16px;font-size:15px;font-weight:800}
+.cnretrait{opacity:.75;font-size:14px!important;margin-top:10px}

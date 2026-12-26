@@ -248,6 +248,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E45 | Carnet : publier garde la correction pas encore reçue ; hors ligne, message et rien de publié | auto |
 | E3150 | Carnet : bouton sur l'accueil, plusieurs photos, brouillon gardé après rechargement, double toucher, « à envoyer » hors ligne (#315) | auto |
 | E3151 | Carnet : proposition à l'identifiant réservé ou déjà au carnet, rien n'est écrasé (#315) | auto |
+| E3153 | Carnet raconté : « Notre semaine », page du jour, « retour » par étapes, photo du lieu signalée, grand texte (#315) | auto |
+| E3154 | Carnet : publication en série, hors ligne et un refus ; retrait depuis la photo en grand (#315) | auto |
+| E3155 | Carnet à 100 photos : rien de dessiné fermé, une photo par jour en semaine (#315) | auto |
 | E3152 | Carnet : après la croisière, la carte reste à un toucher, « retour » ramène à l'accueil ; photos non préparées signalées à la réouverture (#315) | auto |
 | E46 | Carnet : correction hors ligne rendue si la proposition a été publiée entre-temps | auto |
 | E47 | Quiz : podium des trois premiers, sa place pour soi seul, compteur de badges retiré | auto |

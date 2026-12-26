@@ -58,6 +58,8 @@ const LAYERS=[
   [()=>on("whoM"),()=>{$("whoM").classList.remove("on");afterWho=null}],
   [()=>!!S.placing,()=>$("placeX").click()],
   [()=>on("sheet"),()=>{if(quitSheet())closeSheet()}],
+  /* carnet : la page d'un jour revient à la semaine (#315) */
+  [()=>on("infoP")&&cnDansUneVue(),()=>cnAller("")],
   [()=>on("infoP"),()=>{if(quitPanel($("infoP")))userClose("info")}],
   [()=>on("crewP"),()=>{if(quitPanel($("crewP")))userClose("crew")}],
   /* tout en bas : la carte ouverte par le bouton principal de l'accueil (#198) */

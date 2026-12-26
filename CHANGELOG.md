@@ -4,6 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.9.4
 
+## 2.12.0 · 26/12
+- Le carnet raconte la semaine : « Notre semaine » avec la carte et une photo par jour, puis une page par jour avec les mots, les photos, la route prévue et les lieux.
+- Le skipper publie plusieurs propositions d'un toucher. Une photo publiée se modifie ou se retire depuis son affichage en grand.
+
 ## 2.11.1 · 26/12
 - Accueil : sous un long message du skipper, « Urgences » reste entier à l'écran. Tant qu'un message n'est pas marqué « vu », le bouton se tient en haut.
 

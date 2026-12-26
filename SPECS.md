@@ -444,6 +444,14 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - ✅ v2.1.1 : la photo qu'on est en train de choisir reste, même si une donnée de l'équipage arrive au même moment.
 
+**Raconter la semaine** (🧪 v2.12.0, #315, livraison 2 sur 4)
+- Le carnet s'ouvre sur « Notre semaine » : la couverture (notre première photo, sinon la photo du premier lieu), les dates, les milles « au programme », la carte de la route prévue avec la nuit de chaque jour, puis les huit jours, une photo chacun. Une photo qui n'est pas à nous porte « Photo du lieu ». Rien n'est présenté comme navigué.
+- Toucher un jour ouvre sa page : la frise des jours, la couverture, « Au programme », la météo, les mots, nos photos, la carte du jour, puis chaque lieu avec sa photo et son crédit. Un jour sans souvenir le dit et reste affiché. « Retour » ramène à la semaine.
+- « ＋ Ajouter » reste en bas de l'écran ; depuis une journée il dit « Ajouter à mardi » et propose ce jour. La feuille d'ajout occupe seule l'écran.
+- Un souvenir publié se gère dans la photo en grand : le skipper le modifie ou le retire ; un équipier y lit à qui demander son retrait, qui le fait disparaître pour tout le monde.
+- Le skipper publie plusieurs propositions d'un toucher (« Publier les N ») : une par une, avec « 2 sur 3 publiées ». Ce qui ne part pas reste en attente et visible. Au-delà de six, les propositions se relisent sur leur page.
+- Le carnet n'est dessiné que lorsqu'il est à l'écran.
+
 **Trouver et remplir** (🧪 v2.11.0, #315, livraison 1 sur 4)
 - L'accueil porte toujours « 📖 Carnet », avec ou sans prénom, avant, pendant et après la croisière ; ni les visiteurs ni « Voir comme mes proches » ne l'ont. Après la croisière, « Revivre la croisière » ouvre le carnet, et « retour » ramène à l'accueil. Depuis le carnet, « Revoir la carte et le programme » y mène toujours.
 - « ＋ Ajouter » (à la place de « Écrire » et « Proposer ») prend jusqu'à 10 photos : une proposition par photo, le mot avec la première. Chaque photo se retire avant l'envoi.

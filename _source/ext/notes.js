@@ -88,4 +88,4 @@ function goCrewTab(t){$("goCrew").click();CT=t;renderCrew()}
 APRES_CREW.push(renderTodo);
 /* l'accueil n'attend pas la première donnée pour montrer le carnet (#315) */
 setTimeout(renderTodo);
-function goCarnet(){$("goInfo").click();setTab("carnet")}
+function goCarnet(){CNVUE="";$("goInfo").click();setTab("carnet")}
