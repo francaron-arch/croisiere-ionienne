@@ -164,6 +164,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.8.5 (#253) : sur un petit téléphone, les boutons de la carte tiennent en une colonne de chaque côté (💡 passe à gauche ; sous 630 points de haut, ou sous 700 avec un filtre, il quitte la carte et reste dans Équipage › Idées). Légende ouverte, les autres boutons de gauche s'effacent. Sur tous les écrans, un nom qui n'a pas de place libre n'est pas écrit (sauf le repère choisi) : il revient en zoomant.
 - ✅ v2.10.0 (#316) : en liste (téléphone), chaque journée se termine par les idées de ce jour « pas encore au programme » (3 lignes puis « N autres ») et par « ＋ Ajouter à … », pour les 8 jours, en vue d'un jour comme en vue semaine. Le formulaire s'ouvre avec le jour et une escale du jour ; « Quoi », « Près de » et « Pourquoi », le reste sous « Plus de détails ». Après l'envoi, on reste dans la liste. Ce bloc ne dépend pas de « Propositions ». Rien pour le visiteur, un téléphone non relié, ni après la croisière.
 - ✅ v2.11.2 (#327) : depuis ce formulaire, « Chercher un lieu » met la saisie de côté. Fermer la recherche (✕, « Fermer », Échap, toucher à côté, glisser vers le bas, « retour », croix du bandeau d'un point) y revient ; « Accueil » demande avant de la perdre (avec un point posé sur la carte, elle attend dans la recherche, même relancée) ; rien de saisi, la recherche se ferme. Choisir un lieu remplace « Quoi », le genre et la position, mais garde le type, le lien, la photo et le « Pourquoi » saisis à la main.
+- 🧪 v2.18.0 (#242) : **carte détaillée par zone**. Un bouton « ⬇ Carte » (sur un petit écran, seulement la ligne en tête de la légende) ouvre une fenêtre qui encadre la zone et dit son poids (environ 10 Mo) avant tout téléchargement. Une fois reçue : côtes précises, villages et rues sous l'itinéraire, même sans réseau, et zoom bien plus près. Repères, routes et noms ne changent pas. La carte dessinée reste partout ailleurs : avant le téléchargement, si le fichier est abîmé ou effacé par le téléphone, ou sur un téléphone trop ancien. « Retirer de ce téléphone » libère la place. Une mise à jour de l'appli ne l'efface pas. En ligne, dézoomer franchement hors de la zone affiche le reste du monde, demandé à OpenFreeMap sans rien garder ; ce service voit alors l'adresse internet du téléphone et la région regardée. Rien ne lui est demandé sur la vue d'ensemble, ni sur une vue cadrée sur « Ma position » tant qu'on n'a pas retouché la carte. Données © OpenStreetMap ; ni profondeurs ni balisage : ce n'est pas une carte marine.
 - L'avertissement d'approche d'Atokos se lit dans sa fiche (« À vérifier »). L'essai de l'afficher aussi sur les cartes (v2.2.1, #160) est retiré en ✅ v2.3.0, à la demande de François.
 
 ## Fiches
@@ -216,6 +217,14 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✕, Échap ou « retour » la ferment, et elle seule. Les vignettes du programme, de l'accueil et des listes gardent leur geste ; le lien d'un crédit reste un lien.
 - Sans réseau, une photo jamais chargée le dit.
 
+### Changer une photo du bateau (🧪 v2.19.0, #299)
+
+- Le skipper seul : photo du bateau en grand, « Changer cette photo » (puis légende, « Utiliser cette photo » ou « Annuler ») et « Remettre la photo d'origine ». Le plan ne se change pas. Une photo en hauteur est signalée : la bande la coupe, en grand elle reste entière.
+- La photo est réduite sur le téléphone (1600 points au plus, sans la position GPS) et rangée avec la fiche du bateau ; aucune règle nouvelle. Crédit « Photo : équipage ».
+- L'équipage la voit, hors ligne aussi une fois reçue. Le visiteur garde les photos d'origine.
+- Hors ligne : « pas encore envoyée » sous la photo, envoi au retour du réseau. Refus : la photo d'avant revient avec un message, si l'appli est restée ouverte.
+- Limites : la dernière photo envoyée gagne, même envoyée tard ; restaurer une sauvegarde de la fiche du bateau remet les photos de cette copie et retire les plus récentes.
+
 ### Feuille de route à imprimer (✅ v2.4.0, #90)
 
 - Bouton dans Infos › Trajet, avec une invitation d'équipage seulement (pas pour le visiteur).
@@ -237,9 +246,11 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ✅
 
 - Ouvrir le lien d'invitation une fois : le téléphone s'en souvient.
-- À la première ouverture, l'appli demande le prénom. S'il est déjà dans la liste, on le touche.
-- « Plus tard » est possible, mais le prénom est demandé avant de participer.
-- ✅ v1.27 : la demande de prénom attend que les infos (urgences comprises) ou la fiche soient fermées.
+- 🧪 v2.21.0 (#346) : à la première ouverture, une seule fenêtre dit à quoi sert l'appli (la semaine jour par jour, idées et avis, sac et qui apporte quoi, lecture hors réseau après une première ouverture), puis demande le prénom. Il s'écrit : aucune liste de prénoms. « Je regarde d'abord » la ferme.
+- Elle ne s'affiche qu'une fois par téléphone et par voyage, quelle que soit la façon de la fermer. Elle attend que les infos (urgences comprises), la fiche, l'espace équipage, l'aide d'installation ou le placement sur la carte soient fermés. Un téléphone qui a déjà un prénom ne la voit pas.
+- Ensuite, « 👋 Qui es-tu ? » reste sur l'accueil tant qu'on n'a pas de prénom (ou que le skipper l'a retiré), et un geste qui en a besoin (vote, idée, quiz, carnet…) le demande puis reprend. Ouvrir l'espace équipage ne demande plus rien.
+- On la relit dans Espace équipage › Groupe, « À quoi sert l'appli ? ».
+- Ni le visiteur ni la personne sans invitation ne la voient.
 - ✅ v1.27 : un lien collé dans « Rejoindre » garde sa clé entière, tiret compris (voyages d'essai).
 - ✅ v2.2.1 : un lien d'invitation touché alors que l'appli est déjà ouverte est pris en compte (avec confirmation si une saisie est en cours).
 - ✅ v2.2.1 : un prénom déjà pris demande « C'est toi ? ». Non : l'appli propose d'ajouter une initiale. Pas de question sur un téléphone déjà lié à cette fiche.
@@ -345,6 +356,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.15.1 (#159) : si un autre skipper a changé la journée pendant que tu la modifiais, l'enregistrement montre sa version et demande : garder la sienne, ou écraser avec la tienne. Une résa supprimée ailleurs pendant sa modification ne revient pas toute seule : la saisie reste, avec « Ajouter ». Limite : deux téléphones hors ligne ne peuvent pas le voir, la dernière écriture arrivée gagne.
 - Publier les annonces, gérer le lien visiteur, retirer quelqu'un de l'équipage.
 - ✅ v2.3.0 (#80) : tout ce que lui seul peut faire porte un liseré doré et ⚓, expliqué une fois dans Équipage. Ce que l'auteur d'une idée ou d'une résa peut faire aussi ne le porte pas.
+- 🧪 v2.20.2 (#340, 26/12/2026) : au carnet aussi. Portent le repère « Publier », « Publier les N », « Écarter », pour un souvenir publié « Modifier », « Enregistrer », « Retirer le lieu » et « Retirer du carnet », le « Publier » de sa feuille d'ajout, l'« Enregistrer » de la météo, et au livre de bord « On est là », « ＋ Noter », « Retirer » et « Enregistrer ». Modifier ou retirer une proposition ne le porte pas : son auteur le peut.
 
 **Comment on le devient**
 - ✅ Par un lien skipper, à garder pour soi.
@@ -410,6 +422,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Une nouvelle version arrive à la réouverture. « Forcer la mise à jour » est dans le journal technique : elle retélécharge la copie hors ligne sans la vider d'abord. À chaque ouverture, les fichiers manquants de cette copie sont repris.
 - ✅ v2.6.3 (#271) : si l'hébergeur répond par une erreur (404, 503), c'est la copie gardée qui s'ouvre. Sans copie, on voit la réponse du serveur.
 - ✅ v2.6.3 (#270) : sur un navigateur ancien, qui ne sait pas mélanger clair et sombre, l'appli s'affiche en clair, fonds opaques (sans le choix Sombre).
+- 🧪 v2.20.1 (#290, 26/12/2026) : une mise à jour automatique ratée sur le téléphone laisse une ligne au journal technique, avec la version à l'écran et la raison (dont le fichier en cause). La page peut déjà être la nouvelle : c'est la copie hors ligne qui n'a pas été refaite. À la première visite, la ligne dit que la copie hors ligne n'est pas installée. Une recherche de nouvelle version impossible alors que le téléphone se dit en ligne est écrite une fois par ouverture ; hors ligne, rien. Une mise à jour réussie n'écrit aucune ligne d'échec. Le numéro de la version refusée n'est pas connu du téléphone.
 - ✅ v2.9.1 (#288, 26/12/2026) : la copie hors ligne n'accepte plus n'importe quelle réponse « OK ». La page n'est gardée que si c'est celle de l'appli, entière ; sinon la copie s'affiche. Les photos et autres fichiers doivent avoir l'empreinte attendue, et le fichier de réglages doit en être un. Ouvrir un autre fichier du site ne remplace plus la page. Une version plus récente est acceptée ; si le réseau met plus d'une seconde à livrer la page entière, la copie s'affiche et la nouvelle page sert à l'ouverture suivante.
 - ✅ v2.6.5 (#161) : une nouvelle version ne retélécharge que les fichiers qui ont changé (environ 0,25 Mo quand seule la page change, au lieu de 3,8 Mo ; mesuré sur ordinateur le 25/12). Chaque version donne l'empreinte de ses fichiers ; le téléphone garde ses copies identiques et reprend les autres, y compris une copie abîmée ou manquante (un fichier manquant est aussi repris à chaque ouverture, un fichier abîmé seulement à la mise à jour ou avec « Forcer »). La recette, la vraie appli et les polices gardent leurs copies à part. Coupée en route, la mise à jour laisse l'ancienne copie et reprend plus tard ce qui manque. Un fichier au contenu inattendu est redemandé une fois, puis refusé : l'ancienne copie reste, nouvel essai au retour sur l'appli ou dans les 30 minutes.
 - ✅ v2.6.5 (#161) : « Forcer la mise à jour » redemande toujours tout, mais ne remplace pas une bonne copie par un fichier au contenu inattendu. Exception, comme avant : la page elle-même, que chaque ouverture avec du réseau reprend du serveur sans la comparer (elle peut être plus récente que la liste).
@@ -424,6 +437,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - La restauration se fait à la demande du skipper. Un dossier que la copie ne connaît pas (créé après elle) est laissé tel quel.
 - ✅ v2.9.2 (#274) : une restauration ne rouvre pas un lien visiteur coupé et ne change pas celui d'aujourd'hui. Après une perte complète, le lien revient coupé et ce qu'il montrait est retiré : le skipper en crée un nouveau.
 - ✅ v2.9.2 (#274) : après une perte complète, le skipper reprend son rôle avant de restaurer.
+- 🧪 #308 : la copie garde aussi qui est le skipper (un identifiant, sans nom ni adresse). Une restauration complète lui rend son rôle s'il a disparu, sans jamais remplacer un autre compte. Ne vaut que pour les copies faites après la mise en production de ce changement.
 - La restauration a été essayée le 24/12/2026 sur une base jetable, avec une vraie copie : contenu identique. Elle est rejouée le 2 de chaque mois.
 - À vérifier : le premier passage automatique du lundi (ticket #59).
 
@@ -521,6 +535,17 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Saisie à la main : vent moyen, vent le plus fort et houle (facultatifs). Elle complète la fiche sans rien effacer ; une journée corrigée ne montre plus rafales ni matin, midi, soir, qui la contrediraient. « Revenir au calcul » remet tout le relevé. Une houle vidée est retirée. Une fiche calculée sans la mer (ou par une ancienne version) n'est jamais réécrite toute seule : « Refaire le calcul » la remplace par le relevé.
 - Sous les jours de « Notre semaine », seul le skipper garde la ligne météo et ses boutons.
 - Un téléphone resté sur une ancienne version écrit la météo sans les nouveaux champs : ils peuvent manquer après sa correction.
+
+**Position et livre de bord** (🧪 v2.20.0, #315, livraison 4 sur 4)
+- **Lieu noté** : quand on ajoute un souvenir ou des photos pour le jour même, pendant la croisière, l'appli lit la position et l'annonce (« Noter le lieu : près de Kioni », ou « en mer »). La case se décoche. Elle n'est lue pour aucun autre jour.
+- Gardée seulement dans la zone des escales (à un quart de degré près), arrondie à environ 100 m, lue par l'équipage, jamais par les visiteurs. « Retirer le lieu » depuis la photo en grand. Refusée, introuvable ou hors zone : c'est dit, rien n'est noté.
+- **« On est là »** (skipper, pendant la croisière) : un point avec l'heure, retirable sous « Lieux notés » de la page du jour.
+- **Page du jour** : une escale à moins de 2 milles d'un point noté et absente du programme du jour s'ajoute (« + » sur la carte). Rien n'est jamais retiré, rien n'est écrit dans le programme.
+- **Livre de bord** : replié sur la page du jour, rempli par le skipper seul, lu par l'équipage. Tout est facultatif : départ, arrivée, heures moteur (0 à 24), voiles, baromètre (870 à 1085 hPa), eau, gasoil, quart, événements avec leur heure. Seuls les champs changés sont envoyés, et chaque événement à part : deux téléphones ne s'écrasent pas.
+- La carte (« Ma position ») et la fiche VHF ne changent pas : leur position n'est ni enregistrée ni envoyée.
+- Déplacer un souvenir à un autre jour lui retire son lieu. La case décochée le reste jusqu'à l'envoi.
+- Un lieu retiré reste dans les copies de sauvegarde déjà faites ; restaurer le carnet peut le ramener.
+- Un téléphone resté sur une ancienne version ne montre ni lieux ni livre de bord, et une proposition publiée par lui perd son lieu.
 
 ### Photos (carnet et idées)
 ✅ v1.21

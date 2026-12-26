@@ -77,7 +77,7 @@ function placeView(w){const[W,H]=size(),q=P(S.placing.pt[0],S.placing.pt[1]),k=w
 function placeXY(){const p=S.placing;if(!p||!p.pt||!S.vb)return null;const q=P(p.pt[0],p.pt[1]),k=S.vb.w/size()[0];return[(q[0]-S.vb.x)/k,(q[1]-S.vb.y)/k]}
 /* cx, cy : position à l'écran */
 function placeMove(cx,cy){if(!S.placing)return; /* Échap en plein glissement */const r=svg.getBoundingClientRect(),k=S.vb.w/size()[0],x=S.vb.x+(cx-r.left)*k,y=S.vb.y+(cy-r.top)*k;
-  S.placing.pt=[+(LAT0-y/60).toFixed(5),+(x/(60*COS)+LON0).toFixed(5)];S.placing.pret=true;placeBar();draw()}
+  S.placing.pt=carteLL(x,y).map(n=>+n.toFixed(5));S.placing.pret=true;placeBar();draw()}
 function placeDone(){const p=S.placing;if(!p||!p.pret||!p.pt)return;endPlacing();p.cb(p.pt[0],p.pt[1])}
 /* un toucher sur la carte. On garde ce qu'il y avait avant : un double toucher zoome et ne doit rien déplacer */
 let placeT0=0,placeAvant=null;
@@ -149,7 +149,7 @@ function onSheetSubmit(e){if(e.target.id==="edF"){e.preventDefault();saveEditor(
 /* ---------- branchements ---------- */
 $("crewB").onclick=()=>openCrew();$("crX").onclick=()=>userClose("crew");
 $("crewP").addEventListener("click",onCrewClick);$("crewP").addEventListener("submit",onCrewSubmit);
-$("whoM").addEventListener("click",e=>{if(e.target.id==="whoX"||e.target===$("whoM")){$("whoM").classList.remove("on");afterWho=null;return}const b=e.target.closest("[data-me]");if(b)setMe(b.dataset.me)});
+$("whoM").addEventListener("click",e=>{if(e.target.id==="whoX"||e.target===$("whoM")){$("whoM").classList.remove("on");afterWho=null}});
 $("whoM").addEventListener("submit",onCrewSubmit);
 $("shB").addEventListener("submit",onSheetSubmit);
 $("placeOk").onclick=placeDone;
@@ -163,11 +163,27 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
   const hadCtrl=!!navigator.serviceWorker.controller;let reloading=false;
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!hadCtrl||reloading)return;
     if(window.DBG)DBG.log("nouvelle version installée");
-    const busy=S.editing||CNP==="wait"||document.querySelector(".panel.on")||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+    const busy=S.editing||CNP==="wait"||document.querySelector(".panel.on,#whoM.on")||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
     if(!busy){reloading=true;location.reload()}else toast("Nouvelle version prête : elle s'affichera à la prochaine ouverture")});
   /* à chaque ouverture : répare une copie hors ligne incomplète (fichiers manquants seulement) */
   navigator.serviceWorker.ready.then(reg=>{if(navigator.onLine&&reg.active)reg.active.postMessage({remplir:false})});
+  /* Une mise à jour automatique ratée laisse une ligne au journal technique (#290). La raison vient du service
+     worker, juste avant qu'il abandonne : la ligne s'écrit à son arrivée, même si l'échec a précédé « load ».
+     S'il est coupé sans rien dire, son abandon l'écrit quand même. La page peut déjà être la nouvelle (réseau
+     d'abord) : on dit ce qui n'a pas été refait, la copie, et la version à l'écran. */
+  let dit=0,muet=false;const vus=new WeakSet();
+  const gardee=()=>" · version à l'écran : "+(window.APPV||"?");
+  const ratee=raison=>{dit=Date.now();console.warn((navigator.serviceWorker.controller?"mise à jour ratée : copie hors ligne non refaite, l'ancienne est gardée":"copie hors ligne non installée")+gardee()+" · raison : "+raison)};
+  navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&typeof e.data.majRatee==="string")ratee(e.data.majRatee)});
+  /* le même service worker arrive par register() et par « updatefound » : suivi une seule fois */
+  const suivre=w=>{if(!w||vus.has(w))return;vus.add(w);const debut=Date.now();let prete=w.state!=="installing";
+    w.addEventListener("statechange",()=>{if(w.state!=="redundant"){prete=true;return}if(prete)return;
+      /* le message et l'abandon arrivent par deux chemins : on laisse au premier le temps d'arriver */
+      setTimeout(()=>{if(dit<debut-2000)ratee("inconnue")},500)})};
   addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>{
-    const up=()=>reg.update().catch(()=>{});setInterval(up,30*60e3);
+    suivre(reg.installing);reg.addEventListener("updatefound",()=>suivre(reg.installing));
+    /* recherche ratée alors que le téléphone se dit en ligne (réseau faible) : écrite une fois par ouverture */
+    const up=()=>reg.update().catch(err=>{if(muet||!navigator.onLine||!reg.active)return;muet=true; /* sans copie installée, rien à mettre à jour */
+      console.warn("recherche de mise à jour impossible"+gardee()+" · raison : "+(err&&err.message||err))});setInterval(up,30*60e3);
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")up()})}).catch(e=>console.warn("service worker",e)))}
 
