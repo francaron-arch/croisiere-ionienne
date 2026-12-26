@@ -1,6 +1,6 @@
 # Architecture technique
 
-État au 26/12/2026. En service chez l'équipage : v2.17.1.
+État au 26/12/2026. En service chez l'équipage : v2.24.5.
 
 ![Le code et sa fabrication](archi/4-code.png)
 
@@ -9,6 +9,7 @@
 | Quoi | Avec | Version |
 |---|---|---|
 | Appli | HTML, CSS, JavaScript sans *framework* (pas de grosse boîte à outils), carte dessinée en SVG | |
+| Vraie carte à télécharger | MapLibre (affichage), PMTiles (format du fichier), police Noto Sans ; données OpenStreetMap | 5.24.2 ; 4.5.0 |
 | Base et connexion | SDK Firebase (la bibliothèque de Google) | 11.10.0 |
 | Assemblage de cette bibliothèque | esbuild | 0.28.2 |
 | Photos d'iPhone (format HEIF) | libheif (décodeur libre, licence LGPL) | 1.19.8 |
@@ -19,9 +20,9 @@ Aucune nouvelle dépendance n'entre sans être justifiée : un contrôle la refu
 
 ## Fabrication
 
-Les sources sont dans `_source/` : `app/` (carte, programme, fiches, infos), `ext/` (équipage et skipper), `donnees/` (le contenu du voyage, séparé du code), `core.js` (les calculs et le nettoyage des données reçues).
+Les sources sont dans `_source/` : `app/` (carte, programme, fiches, infos), `ext/` (équipage et skipper), `donnees/` (le contenu du voyage, séparé du code ; `donnees/demo/` pour la démo), `demo-page/` (l'entrée de la démo), `usage-regles.js` (les calculs de « Ce qui sert »), `core.js` (les calculs et le nettoyage des données reçues).
 
-`build_repo.py` recolle le tout en **une seule page**, `index.html` (environ 800 Ko), prépare la copie hors ligne (`sw.js`) et, à la demande, `fb.js` (environ 500 Ko). Ces trois fichiers sont **fabriqués** : on ne les modifie pas à la main.
+`build_repo.py` recolle le tout en **une seule page**, `index.html` (environ 950 Ko), prépare la copie hors ligne (`sw.js`) et, à la demande, `fb.js` (environ 500 Ko). Il fabrique aussi la démo (`demo/`, par `demo_page.py`). Ces fichiers sont **fabriqués** : on ne les modifie pas à la main. Le dossier `cartes/` (environ 10 Mo) est préparé à part par `carte_zone.py`, et n'entre pas dans la copie hors ligne ordinaire.
 
 La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fonction (milieu), refonte (premier).
 
@@ -29,7 +30,7 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 
 | Lieu | Contenu |
 |---|---|
-| GitHub Pages, dépôt `croisiere-ionienne` (public) | code et appli en service |
+| GitHub Pages, dépôt `croisiere-ionienne` (public) | code, appli en service, démo et fichiers de la vraie carte |
 | GitHub Pages, dépôt `croisiere-ionienne-recette` (public) | appli d'essai |
 | Dépôt privé des sauvegardes | copies de la base, retours, totaux d'usage |
 | Dépôt privé du suivi | tickets et flux automatique |
@@ -43,15 +44,17 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 
 - **Base** : un dossier par voyage, avec une rubrique par sujet (équipage, idées, votes, listes, résas, annonces, programme, journées, carnet, bateau, quiz…). La recette a ses dossiers à part. Détail des champs et droits : planche 5 et [firestore.rules](../firestore.rules).
 - Deux autres rubriques : les notes d'équipage et les totaux d'usage de la semaine.
-- **Téléphone** : la copie hors ligne de l'appli (une nouvelle version ne reprend que les fichiers changés), la copie locale de la base, et de petits réglages (clé du voyage, prénom, sac, annonces vues, changements de programme déjà vus, gestes déjà comptés dans la semaine, ajout au carnet pas encore envoyé, photos comprises).
-- **Restent sur le téléphone** : la position GPS (jamais enregistrée ni envoyée) et la liste « Mon sac ».
+- **Téléphone** : la copie hors ligne de l'appli (une nouvelle version ne reprend que les fichiers changés), la copie locale de la base, la vraie carte si on l'a téléchargée, et de petits réglages (clé du voyage, prénom, sac, annonces vues, changements de programme déjà vus, gestes déjà comptés dans la semaine, ajout au carnet pas encore envoyé, photos comprises).
+- **La position GPS** : « Ma position » (carte et fiche radio) ne l'enregistre ni ne l'envoie. Seules exceptions, au carnet et pendant la croisière : le lieu noté avec une photo du jour (décochable) et « On est là » ; arrondie à environ 100 m, gardée seulement dans la zone des escales, lue par l'équipage, jamais par les visiteurs.
+- **Photos du bateau** remplacées et **livre de bord** : dans les rubriques du bateau et du carnet.
+- **Reste sur le téléphone** : la liste « Mon sac ».
 
 ## Tests
 
 | Contrôle | Vérifie |
 |---|---|
-| Tests unitaires (`unit.js`) | les calculs et les filtres : 142 en 2.17.1 |
-| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 201 en 2.17.1, répartis sur 4 machines de GitHub |
+| Tests unitaires (`unit.js`) | les calculs et les filtres : 165 en 2.24.5 |
+| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 235 en 2.24.5, répartis sur 4 machines de GitHub |
 | Faux Firebase (émulateur) | les droits, la sauvegarde et la restauration |
 | ESLint | les erreurs de code |
 | `controles.py` | secrets, dépendances, tests retirés, correctif sans test, contenu écrit dans le code |

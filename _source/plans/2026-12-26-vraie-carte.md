@@ -51,3 +51,6 @@ Côtes précises, villages et rues sous l'itinéraire, gratuitement, sans compte
 ## Tests
 Constaté au codage : 9,8 Mo à télécharger (7,8 Mo de zone, le reste pour l’affichage et les polices).
 Unitaires : projection et son inverse, choix du fond, zone. Bout en bout : bouton et fenêtre, avec et sans carte, hors ligne, reprise après échec.
+
+## Bilan
+En service le 26/12 avec la 2.24.5. Rien remonté par François ni en production à la mise en ligne.

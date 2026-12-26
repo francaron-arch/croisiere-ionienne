@@ -40,5 +40,8 @@ async function v3Verifier(){if(V3CPT==="…")return; /* déjà en cours */
   catch(e){console.warn("v3",e&&e.code||"erreur");V3CPT=navigator.onLine?"ko":"hs"}
   if(CT==="skipper")renderCrew()}
 $("crewP").addEventListener("click",e=>{
-  if(e.target.closest("[data-v3t]")){try{if(V3)localStorage.removeItem("ion27:v3");else localStorage.setItem("ion27:v3","1")}catch(_){toast("Impossible de retenir ce choix sur cet appareil");return}location.reload();return}
+  if(e.target.closest("[data-v3t]")){try{if(V3)localStorage.removeItem("ion27:v3");else localStorage.setItem("ion27:v3","1")}catch(_){toast("Impossible de retenir ce choix sur cet appareil");return}
+    /* éteindre la 3.0 ferme aussi la connexion des voyages passés (#395) : sinon elle resterait ouverte sur le
+       téléphone, sans plus aucun bouton pour en sortir */
+    const B=V3&&ST&&ST.voyages;(B?B.deconnecter().catch(()=>{}):Promise.resolve()).then(()=>location.reload());return}
   if(e.target.closest("[data-v3c]"))v3Verifier()});

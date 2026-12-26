@@ -21,3 +21,4 @@ Paquet unique vérifié, textes d'accueil, zones de carte, voyage à cheval sur 
 - U170 (identifiants figés et rôles), toute la suite, `ecrans.js` avant et après à trois dates.
 
 ## Bilan (après le push)
+En service le 26/12 avec la 2.24.5. Rien remonté par François ni en production à la mise en ligne.

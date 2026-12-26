@@ -4,16 +4,17 @@
    Sommaire : outils (comptes, accès à la base) · L1 import complet et parité avec la base en mémoire
               L2 qui lit quoi · L3 import coupé à chaque écriture puis repris · L4 relance · L5 effacement.
    Lancer : npx firebase emulators:exec --project demo-ion27 "node _source/tests/lire-emu.mjs"
-   L'accès « VY » ci-dessous est celui que les écrans attendent (voyage-memoire.js en est le double en mémoire). */
+   L'accès à la base est le vrai (_source/v3/fb/voyages.js, fil des bases) ; voyage-memoire.js en est le double en mémoire. */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { initializeApp } from 'firebase/app';
-import { getFirestore, connectFirestoreEmulator, collection, doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, query, where, writeBatch, deleteField } from 'firebase/firestore';
+import { getFirestore, connectFirestoreEmulator, collection, doc, setDoc, getDoc, getDocs, updateDoc, query, where } from 'firebase/firestore';
 import { getAuth, signInAnonymously, connectAuthEmulator, GoogleAuthProvider, linkWithCredential, signInWithCredential } from 'firebase/auth';
 import { declarer } from './regles-emu.mjs';
+import { accesVoyages } from '../v3/fb/voyages.js';
 
 const INV = createRequire(import.meta.url)('./voyage-invente.js');
 const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout }; vm.createContext(b);
@@ -40,39 +41,15 @@ async function proprietaire(k, sub) {
   return x;
 }
 
-/* ---------- l'accès à la base, comme les écrans l'attendent ----------
-   Les objets du moteur viennent d'un bac à sable : recopiés avant l'envoi (la base refuse un objet d'un autre monde).
-   panne : {apres: n, code} coupe après n écritures réussies (réseau perdu en cours d'import). */
+/* ---------- l'accès à la base : le vrai, celui de la page (_source/v3/fb/voyages.js) ----------
+   Enveloppé pour les essais seulement : panne {apres: n, code} coupe après n écritures réussies (réseau perdu en
+   cours d'import) ; lecturePanne fait échouer la création avant toute lecture. Les objets du moteur viennent d'un
+   bac à sable : recopiés avant l'envoi (la base refuse un objet d'un autre monde). */
 function acces(x, o = {}) {
-  let ecrits = 0;
-  const base = v => 'voyages/' + v, at = p => doc(x.db, p), tout = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
-  const coupe = () => { if (o.panne && ecrits >= o.panne.apres) throw { code: o.panne.code }; }, fait = () => { ecrits++; };
-  const dit = (quoi, e) => { if (process.env.LIRE_DIT) console.log('  [' + quoi + '] ' + (e && (e.code || e.message))); return e; };
-  /* dans une fusion ou une mise à jour de fiche, « null » efface le champ (une légende ôtée du fichier ne reste pas en base) */
-  const nuls = d => { const r = plain(d); for (const k of Object.keys(r)) if (r[k] === null) r[k] = deleteField(); return r; };
-  return {
-    moi: () => ({ uid: x.uid, google: !!x.mel, adresse: !!x.mel }),
-    async liste() { const L = tout(await getDocs(query(collection(x.db, 'voyages'), where('proprio', '==', x.uid)))).map(f => ({ ...f, mien: true }));
-      if (x.mel) for (const a of tout(await getDocs(query(collection(x.db, 'acces'), where('a', '==', x.mel))))) { try { const s = await getDoc(at(base(a.v))); if (s.exists() && !L.some(f => f.id === a.v)) L.push({ id: a.v, ...s.data(), mien: false }); } catch (e) { /* inachevé, retiré : invisible */ } }
-      return L; },
-    async fiche(v) { try { const s = await getDoc(at(base(v))); return s.exists() ? s.data() : null; } catch (e) { if (/permission/i.test(e.code + e.message)) return null; throw e; } },
-    async dossier(v, c) { try { return tout(await getDocs(collection(x.db, base(v) + '/' + c))); } catch (e) { throw dit('dossier ' + c, e); } },
-    async photos(v, mien) { const c = collection(x.db, base(v) + '/photos'); return tout(await getDocs(mien ? c : query(c, where('ouverte', '==', true), where('cachee', '==', false)))); },
-    async photo(v, id) { const s = await getDoc(at(base(v) + '/photos/' + id)); return s.exists() ? s.data() : null; },
-    async grande(v, id) { try { const s = await getDoc(at(base(v) + '/grandes/' + id)); return s.exists() ? s.data() : null; } catch (e) { if (/permission/i.test(e.code + e.message)) return null; throw e; } },
-    /* Créer sans jamais écraser : la base ne sait pas refuser un « set » sur sa propre fiche, alors on regarde d'abord.
-       Fiche lisible : elle existe, à moi. Lecture refusée : elle n'existe pas (ou n'est pas à moi, et l'écriture sera refusée). */
-    async creer(v, fiche) { coupe(); if (o.lecturePanne) throw { code: 'unavailable' }; let s = null;
-      /* seul un refus vaut « absente » : une lecture en panne ne doit jamais mener à écrire par-dessus un voyage complet */
-      try { s = await getDoc(at(base(v))); } catch (e) { if (!/permission/i.test(e.code + e.message)) throw e; s = null; }
-      if (s && s.exists()) throw { code: 'existe' };
-      try { await setDoc(at(base(v)), plain(fiche)); } catch (e) { throw dit('creer', e); } fait(); },
-    async majFiche(v, m) { coupe(); try { await updateDoc(at(base(v)), nuls(m)); } catch (e) { throw dit('majFiche', e); } fait(); },
-    async lot(v, L) { coupe(); const b = writeBatch(x.db); for (const [c, id, d, mode] of L) { const r = at(base(v) + '/' + c + '/' + id); if (d === null) b.delete(r); else if (mode === 'fusion') b.set(r, nuls(d), { merge: true }); else b.set(r, plain(d)); } try { await b.commit(); } catch (e) { throw dit('lot ' + L.map(l => l[0] + '/' + l[1]).join(' '), e); } fait(); },
-    async acces(v) { return tout(await getDocs(query(collection(x.db, 'acces'), where('p', '==', x.uid)))).filter(a => a.v === v); },
-    async retirerAcces(id) { coupe(); try { await deleteDoc(at('acces/' + id)); } catch (e) { throw dit('retirerAcces', e); } fait(); },
-    _panne(p) { o.panne = p; ecrits = 0; },
-  };
+  let ecrits = 0; const Y = accesVoyages({ db: x.db, auth: x.auth, rec: false, delai: 8000, delaiLot: 20000 });
+  const ecrire = f => async (...a) => { if (o.lecturePanne) throw { code: 'unavailable' }; if (o.panne && ecrits >= o.panne.apres) throw { code: o.panne.code };
+    try { const r = await f(...a.map(v => v && typeof v === 'object' ? plain(v) : v)); ecrits++; return r; } catch (e) { if (process.env.LIRE_DIT) console.log('  [écriture] ' + (e && e.code)); throw e; } };
+  return { ...Y, moi: () => Y.moi(), creer: ecrire(Y.creer), majFiche: ecrire(Y.majFiche), lot: ecrire(Y.lot), retirerAcces: ecrire(Y.retirerAcces), _panne(p) { o.panne = p; ecrits = 0; } };
 }
 /* tout ce que la base tient d'un voyage, lu par son propriétaire */
 async function etat(x, id) { const cols = {}; let s;

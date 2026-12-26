@@ -93,6 +93,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U231 | Aperçu « comme mes proches » : seulement sur un téléphone qui a son invitation (#31) | unit |
 | U285 | Sous le podium : écart hors de portée, égalité avec le 3e, « Seul au classement » (#285, #410) | unit |
 | U410 | Quiz : meilleur passage, étoile gardée, anciens résultats, rien d'écrit pour moins bien (#410) | unit |
+| U370 | Équipier retiré : votes, pouces et objet non comptés, liste pas sûre on compte tout, rien d'effacé (#370) | unit |
 | U297 | Mode équipier : repère du même voyage, téléphone skipper, jamais un visiteur (#297) | unit |
 | U104 | Lien touché appli ouverte ; visiteur qui revient par l'icône (#149) | unit |
 | U105 | Compte à rebours en jours calendaires, juste le matin du départ (#124) | unit |
@@ -178,6 +179,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3980 | Voyages passés, 3.0 (#398) : carte : voile en trait plein, autres moyens à part, tracé absent « estimé », jour inconnu = trait interrompu | unit |
 | U3981 | Voyages passés, 3.0 (#398) : milles : la voile seulement ; « au moins » quand un jour en voilier n'a pas de nombre | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
+| U3951 | « Qui peut lire » un voyage passé (#395) : boutons selon la connexion (mode démo, connexion pas ouverte, pas de compte Google dans « Mode skipper », déconnecté, connecté, voyage choisi), saisie gardée au redessin, titres et adresses protégés, adresse retirée jamais réaffichée, voyage inventé proposé en recette seulement, un message qui dit quoi faire pour chaque erreur | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
 | U162 | Restauration : le lien visiteur du jour n'est ni écrit ni supprimé ; base perdue il est remis coupé ; clé mal formée ignorée (#274) | unit |
 | U163 | Sauvegarde : tout dossier que l'appli lit ou écrit est copié ou exclu exprès, et « Restaurer » les propose tous (#274) | unit |
@@ -206,6 +208,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F7 | Lien coupé : le téléphone d'un autre skipper, revenu en ligne, ne le rouvre pas (#136) | auto (émulateur) |
 | F11 | Météo du carnet : créée par le skipper sous les vraies règles, lue par l'équipage, correction jamais recouverte (#35) | auto (émulateur) |
 | F13 | Recette, 3.0 à l'essai (#32) : la page de recette construite pour de bon ; « Essayer la 3.0 » puis « Vérifier mon compte » donne six réponses par oui ou non, sans adresse ni identifiant, sans rien écrire dans le vrai voyage | auto (émulateur) |
+| F14 | Recette, 3.0 à l'essai (#395) : pas de connexion proposée sans compte Google relié dans « Mode skipper » ; le skipper se connecte aux voyages passés avec le même identifiant, sans changer l'identité de l'appareil ; connexion ratée et refus de la base dits à l'écran ; double toucher : un seul voyage inventé, un seul accès ; saisie gardée après un refus ; changement de compte raté : on reste connecté ; « Ne plus essayer la 3.0 » ferme la session des voyages ; adresse refusée, adresse en majuscules rangée en minuscules ; retirer puis remettre ; la personne désignée voit le voyage et aucune adresse d'un autre ; accès retiré puis compte jamais désigné : rien ; déconnexion : rien à l'écran ni dans le téléphone | auto CI |
 | F9 | Mesure d'usage : deux téléphones s'additionnent, hors ligne compris ; avec un ancien `fb.js`, rien ne bloque et rien n'est compté (#179) | auto (émulateur) |
 | F5 | Aucune différence de texte ni d'image entre deux copies de l'appli | à la demande |
 
@@ -303,6 +306,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E30 | La nuit remplacée redevient la nuit ; escales retirées puis remises à leur place | auto |
 | E32 | Infos : première ouverture sur le trajet avant le départ, sur la météo pendant la croisière | auto |
 | E33 | Caisse et courses retirées : plus de rubrique à aucune période ; anciennes données laissées en base, y compris en retirant quelqu'un | auto |
+| E370 | Équipier retiré : totaux et noms sans lui (sondages ouverts et clos, idées, « qui apporte »), rien d'effacé, retour avec le même prénom, liste pas sûre inchangée (#370) | auto |
 | E34 | Accueil « Infos et sécurité » et « Urgences » ; carnet dans Infos › À bord ; jeu dans son onglet | auto |
 | E35 | Journée vidée : la nuit remise en premier reste une nuit | auto |
 | E36 | Retirer la nuit retenue : l'ancienne redevient la nuit | auto |
@@ -483,6 +487,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | B36 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : ajouts des désignés : identifiant à soi (100 au plus), champs fermés, sans adresse ; cachés par toute personne désignée, remis par le propriétaire ; marque de retrait ; qui a écrit, lu par le propriétaire seul | auto (émulateur) |
 | B37 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : historique : marqueur posé par le chef, vitrine coupée d'abord ; le lien d'équipage ne lit ni n'écrit plus, la vitrine est fermée, la recette a le sien ; annuler rouvre, sans la vitrine ; propriétaire sans code sans aucun droit | auto (émulateur) |
 | B38 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : voyage déclaré en base par le chef d'un voyage de la liste : marche comme un autre, compteurs d'usage pleins compris ; ni chaîne, ni depuis la recette | auto (émulateur) |
+| B39 | Accès aux voyages passés sur émulateur (`acces-emu.mjs`, lancé avec B3) : le fichier que charge la recette (`_source/v3/fb/voyages.js`) avec les règles de la 3.0. A1 créer sans écraser, remplir, relire ; A2 désigner par adresse et lire ce qui est ouvert, rien écrire, voyage inachevé invisible ; A3 non désigné et anonyme ; A4 retirer puis redonner ; A5 recette et vraie appli séparées (`rec-`) ; A6 hors réseau « unavailable », erreurs réduites à un code ; A7 se connecter, fenêtre fermée, se déconnecter ; A8 réseau coupé puis rétabli (relais) : un accès donné ou retiré, une fiche ou un lot annoncés ratés ne partent pas après coup ; A9 données mal formées : un code, jamais le chemin | auto CI |
 | S6 | Recette, sur le téléphone de François : connexion Google dans l'appli installée, puis mode avion | main |
 
 ## Voyages passés (3.0, en recette seulement)
@@ -712,6 +717,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.16.1 | Recherche d'idées et double toucher (#247, #245) : E247 (liste gardée, réseau lent et muet), E245, U245 |
 | 26/12/2026 | v2.17.0 | « Passer en équipier » (#297) : U297, E297, F12 ; U (122), E231 et les parcours sur émulateur au vert. |
 | 26/12/2026 | v2.17.1 | La sauvegarde garde le rôle skipper (#308) : U308, B9 (`npm run test:backup`, faux Firebase) ; tests unitaires et de sauvegarde. |
+| 26/12/2026 | outillage (v2.17.1) | « Retour ouvert » : une publication sans la correction ne remet plus un ticket « En recette » (`agentique-test.py`, 1 cas). |
 | 26/12/2026 | v2.18.0 | Carte détaillée par zone (#242) : E242, E2421, U2420 à U2422 ; toute la suite (188 sur 190 au premier passage), puis E232 et E314 corrigés et rejoués. |
 | 26/12/2026 | v2.19.0 | Photos du bateau (#299) : U330, E2990 ; unitaires, E2990 et E130 en local, le reste par GitHub. |
 | 26/12/2026 | v2.20.1 | Mise à jour ratée écrite au journal technique (#290) : X290 (échoue avec l'ancien code) ; toute la suite par GitHub à la recette. |
@@ -744,7 +750,11 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.25.1 | Démo, photos nettes et vraie carte (#345) : U3450 change (copies réduites de 1 200 px au plus, au lieu de vignettes de 240 px, à la demande de François), E3450 vérifie la carte des Ioniennes et de Naples. |
 | 26/12/2026 | v2.25.2 | Accueil, pastilles sur une ligne (#412) : E412 nouveau ; le cas « deux rangées » sort d'E105. |
 | 26/12/2026 | v2.26.0 | « Tout est gardé » (#394) : E394, E3941 ; A3, A4, A5, E305, E322 et E346 en local. Sauvegarde des futurs voyages (#408) : U408, U4081, U4082, B10 (`npm run test:backup`) ; toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.27.0 | Barème du quiz (#410) : U410 ; U55, U60 à U62, U135, U181, U285, E47, E105, E134, E181, E285, Q1 à Q9 suivent le nouveau barème ; toute la suite. |
 | 26/12/2026 | v2.27.0 | Barème du quiz (#410) : U410 ; U55, U60 à U62, U135, U181, U285, E47, E134, E181, E285, Q1 à Q9 suivent le nouveau barème ; toute la suite. |
 | 26/12/2026 | v2.27.1 | Règles de la 3.0 et écran d'essai en recette (#32) : B31 à B38 (nouveaux, avec B3, B4, B5, B7 inchangés), U3201, U3202, F13 ; toute la suite émulateur (12 parcours) et les unitaires en local ; trois tours de relecture (testeur : 47 puis 140 attaques). Rien dans la vraie appli : page et `fb.js` identiques à la 2.27.0. |
 | 26/12/2026 | v2.27.1 (3.0 en préparation) | Voyages passés, lot « lire » (#396, #397, #398, #400) : U3960 à U3973, U3980, U3981, U4000 (nouveaux) ; E3961 à E3966, E3971 à E3976, E3981, E3982, E4001 à E4003 (`voyages-e2e.js`, nouveaux) ; L1 à L5 (`lire-emu.mjs`, nouveaux) ; unitaires, lint et contrôles en local. Le fond de carte détaillé et l'import sur un vrai téléphone restent à la main (S12). |
 | 26/12/2026 | v2.27.1 (3.0 en préparation) | Lot « lire », après relecture par architecte, securite et testeur : U3974, U3975, E3967 (nouveaux), L4 complété (lecture en panne, relance coupée, champ ôté, vols réservés) ; 194 unitaires, 18 essais d'écran et L1 à L5 au vert en local. |
+| 26/12/2026 | v2.27.1 | Équipier retiré plus compté (#370) : U370, E370 ; unitaires et E370 en local, toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.27.2 | Règles de la 3.0 et écran d'essai en recette (#32) : B31 à B38 (nouveaux, avec B3, B4, B5, B7 inchangés), U3201, U3202, F13 ; toute la suite émulateur (12 parcours) et les unitaires en local ; trois tours de relecture (testeur : 47 puis 140 attaques). Rien dans la vraie appli : page et `fb.js` identiques à la 2.27.0. |
+| 26/12/2026 | v2.27.3 | Accès par personne aux voyages passés, en recette (#395) : U3951, F14, B39 (A1 à A9) nouveaux ; unitaires, B39 et F14 en local, toute la suite par GitHub à la recette. Rien dans la vraie appli : `fb.js` identique. |

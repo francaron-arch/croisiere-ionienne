@@ -102,7 +102,7 @@ jobs:
           ln -s /tmp/eslint/node_modules node_modules && node _source/scripts/lint.mjs && rm node_modules
           node --test _source/tests/unit.js
           npm install --no-save --no-audit --no-fund firebase@11.10.0 firebase-admin@13 firebase-tools@13 >/dev/null
-          npx firebase emulators:exec --project demo-ion27 "node _source/tests/backup-emu.mjs$([ -f _source/tests/owner-emu.mjs ] && echo ' && node _source/tests/owner-emu.mjs')"
+          npx firebase emulators:exec --project demo-ion27 "node _source/tests/backup-emu.mjs$([ -f _source/tests/owner-emu.mjs ] && echo ' && node _source/tests/owner-emu.mjs')$([ -f _source/tests/acces-emu.mjs ] && echo ' && node _source/tests/acces-emu.mjs')"
           npm install --no-save --prefix /tmp/pp puppeteer-core@24
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1

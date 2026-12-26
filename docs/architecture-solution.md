@@ -1,6 +1,6 @@
 # Architecture solution
 
-État au 26/12/2026. En service chez l'équipage : v2.17.1.
+État au 26/12/2026. En service chez l'équipage : v2.24.5.
 
 Ce document dit quelles **briques** composent le tout et **qui parle à qui**. Il n'y a pas de serveur à nous : des services gratuits de GitHub et de Google, et l'appli sur chaque téléphone.
 
@@ -15,6 +15,8 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Copie locale de la base | garde les données et les écritures en attente |
 | Hébergement de l'appli (GitHub Pages) | distribue les fichiers |
 | Recette | même appli à une autre adresse, données d'essai |
+| Démo (`demo/`) | la même appli avec des voyages inventés ; aucune base, rien n'est gardé |
+| Vraie carte (`cartes/`) | fichier de la zone, bibliothèques et polices, téléchargés à la demande et gardés à part sur le téléphone |
 | Connexion (Firebase Authentication) | identifie chaque appareil, et le compte Google du skipper |
 | Base de données (Firestore) | données de l'équipage et vitrine visiteur, filtrées par des règles |
 | Vitrine visiteur | copie en lecture seule, sans les noms d'auteurs ni les photos de l'équipage |
@@ -33,9 +35,11 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Visiteur → Vitrine | lit | à chaque ouverture du lien | dernière copie reçue |
 | Appli → météo (Open-Meteo) | vent, ciel, mer (houle, eau), température | quand on l'affiche ; les nuits à venir d'avance pendant la croisière ; la météo d'une journée du carnet (skipper) | dernière prévision, datée, périmée après 24 h |
 | Appli → OpenStreetMap, Wikipédia, Wikimedia Commons | chercher un lieu, une photo | à la demande | message clair, rien d'autre ne casse ; une recherche de lieux sans réponse s'arrête au bout de 10 secondes environ, avec « Réessayer » |
+| Appli → hébergement, vraie carte | le fichier de la zone (environ 10 Mo en tout) | quand on touche « ⬇ Carte » puis télécharger | une fois reçue, la carte marche sans réseau ; sinon la carte dessinée |
+| Appli → OpenFreeMap | la carte du reste du monde | en ligne, carte téléchargée, en dézoomant hors de la zone | rien au-delà de la zone |
 | Appli → Google Fonts | la police des titres | à la première ouverture | police du téléphone |
 
-L'appli n'envoie à ces services que la recherche ou la position d'un lieu, pas les données de l'équipage. Le bouton Google Maps d'une fiche envoie la position du lieu ou, pour dix lieux choisis, son nom ; jamais la position du téléphone. Les liens vers Navily, Windy, les sites météo et les cartes marines s'ouvrent à part.
+L'appli n'envoie pas à ces services les données de l'équipage. OpenFreeMap voit toutefois l'adresse internet du téléphone et la région regardée ; rien ne lui est demandé sur la vue d'ensemble. Le bouton Google Maps d'une fiche envoie la position du lieu ou, pour dix lieux choisis, son nom ; jamais la position du téléphone. Les liens vers Navily, Windy, les sites météo et les cartes marines s'ouvrent à part.
 
 ## Les robots et leurs rendez-vous
 

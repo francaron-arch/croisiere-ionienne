@@ -1,6 +1,11 @@
 //~ Membres et espace équipage : onglets, listes, votes.
 /* ---------- membres ---------- */
 const members=()=>DATA.crew.filter(m=>m.name) /* une fiche sans prénom ferait planter la liste */.sort((a,b)=>(a.name||"").localeCompare(b.name||"","fr"));
+/* Les personnes de la liste (#370). null tant qu'elle n'est pas sûre : le serveur doit avoir répondu au moins
+   une fois ici, sinon une copie partielle du téléphone cacherait les votes des autres. */
+function crewSur(){if(!(SRV.crew||LS.get("ion27:got:crew:"+TK)))return null;const L=DATA.crew.filter(m=>m.name).map(m=>m.id);return L.length?L:null}
+/* moi, retiré de la liste : le geste qui me fait revenir ne doit pas annuler mon ancien vote */
+const retire=()=>{const L=crewSur();return!!(ME&&L&&!L.includes(ME))};
 const mName=id=>{const m=DATA.crew.find(x=>x.id===id);return m?m.name:(id==="skipper"?"Skipper":"?")};
 const mCol=id=>{const i=members().findIndex(x=>x.id===id);return AVC[(i<0?0:i)%AVC.length]};
 const avCol=id=>"background:"+mCol(id)+";color:"+texteSur(mCol(id));
@@ -71,7 +76,7 @@ function crbBack(k){const el=[...$("crB").querySelectorAll('[name="'+k.n+'"]')].
 function crbReset(k){const f=$("crB").querySelector('form[data-f="'+k+'"]');if(f)f.reset();return f}
 function dessinCrew(){
   const P=$("crewP");if(!P)return;
-  const free=DATA.bring.filter(b=>!b.who).length,toVote=ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length:DATA.polls.filter(p=>!p.closed).length;
+  const ids=crewSur(),free=DATA.bring.filter(b=>!porteurPresent(b.who,ids)).length,toVote=ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length:DATA.polls.filter(p=>!p.closed).length;
   const nIdea=DATA.ideas.filter(i=>!ideaInProg(i,PROG)&&ME&&!(i.likes&&i.likes[ME])&&i.by!==ME).length;
   const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],polls:["Votes",toVote],docs:["Résas & infos",0],crew:["Équipage",0],jeu:["Jeu",0]};
   /* « skipper » : le menu du skipper (#363), une rubrique sans onglets ; rôle perdu, on revient à l'équipage */
@@ -104,12 +109,13 @@ function dessinCrew(){
 function rejoindre(v){const i=parseInvite(v);if(!i){toast("Ce n'est pas un lien d'invitation : rien n'est changé",4000);return}
   LS.set("ion27:k",i.k);if(i.s)LS.set("ion27:s:"+i.k,i.s);location.hash="k="+i.k+(i.s?"&s="+i.s:"");location.reload()}
 function noTrip(){return'<h2>Rejoindre l\'équipage</h2><p>Pour partager les listes et les votes, ouvre le lien d\'invitation envoyé par le skipper. Tu peux aussi le coller ici :</p><form class="addf" id="joinF"><input name="l" placeholder="https://…#k=…" autocomplete="off"><button class="btn">Rejoindre</button></form><p class="hint2">Le programme, la carte et les fiches marchent sans invitation.</p>'+affBlock()+installHelp()}
-function tBring(){const L=DATA.bring.slice().sort((a,b)=>(a.at||0)-(b.at||0));
+function tBring(){const ids=crewSur(),L=DATA.bring.map(b=>({...b,who:porteurPresent(b.who,ids)})).sort((a,b)=>(a.at||0)-(b.at||0));
   return'<h2>Qui apporte quoi</h2><p class="hint2">Ajoute ce qui serait utile à bord, et prends ce que tu peux apporter.</p><form class="addf" data-f="bring"><input name="t" placeholder="Ex. enceinte étanche" maxlength="80" required><button class="btn">Ajouter</button></form>'+
   (L.length?'<ul class="lst">'+L.map(b=>'<li><div class="tx"><b>'+esc(b.t)+'</b>'+(b.who?'<span class="who">'+av(b.who)+esc(mName(b.who))+' s\'en occupe</span>':'<span>Personne pour l\'instant</span>')+'</div>'+(!b.who?'<button class="btn sm" data-a="take" data-id="'+b.id+'">Je prends</button>':b.who===ME?'<button class="btn s sm" data-a="drop" data-id="'+b.id+'">Je lâche</button>':'')+'<button class="x" data-a="delB" data-id="'+b.id+'" aria-label="Supprimer">✕</button></li>').join("")+'</ul>':'<div class="empty">Rien pour l\'instant.</div>')}
 function tPolls(){const L=DATA.polls.slice().sort((a,b)=>(a.closed-b.closed)||(b.at||0)-(a.at||0));
   let h='<h2>Les votes</h2><p class="hint2">Touche ton choix ; touche-le encore pour l\'annuler.</p>';
-  h+=L.map(p=>{const v=p.votes||{},n=(p.opts||[]).map((_,i)=>Object.keys(v).filter(k=>v[k]===i)),tot=n.reduce((s,a)=>s+a.length,0),mine=ME!=null?v[ME]:null,can=p.by===ME||ISSK;
+  const ids=crewSur();
+  h+=L.map(p=>{const v=voixPresentes(p.votes,ids),n=(p.opts||[]).map((_,i)=>Object.keys(v).filter(k=>v[k]===i)),tot=n.reduce((s,a)=>s+a.length,0),mine=ME!=null?v[ME]:null,can=p.by===ME||ISSK;
     return'<div class="poll'+(p.closed?" closed":"")+'"><h3>'+esc(p.q)+'</h3><div class="meta">'+tot+' vote'+(tot>1?"s":"")+(p.closed?' · clos':'')+(p.by&&p.by!=="skipper"?' · proposé par '+esc(mName(p.by)):'')+'</div>'+
     (p.opts||[]).map((o,i)=>'<button class="opt'+(mine===i?" me":"")+'" data-a="vote" data-id="'+p.id+'" data-i="'+i+'"'+(p.closed?' disabled':'')+'><i style="width:'+(tot?n[i].length/tot*100:0).toFixed(0)+'%"></i><b>'+esc(o)+'</b><span>'+(n[i].length?esc(n[i].map(mName).join(", ")):"—")+'</span><em>'+n[i].length+'</em></button>').join("")+
     (can?'<div class="pa"><button class="btn s sm" data-a="close" data-id="'+p.id+'">'+(p.closed?"Rouvrir":"Clore le vote")+'</button><button class="btn d sm" data-a="delP" data-id="'+p.id+'">Supprimer</button></div>':'')+'</div>'}).join("")||'<div class="empty">Aucun vote en cours.</div>';
@@ -158,7 +164,7 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
       toast(t,Math.min(12000,Math.max(5000,t.length*60)))},
     take:()=>needMe(()=>ST.upd("bring",id,{who:ME})),drop:()=>ST.upd("bring",id,{who:null}),
     delB:()=>{if(confirm("Supprimer cet élément ?"))ST.del("bring",id)},
-    vote:()=>needMe(()=>{const p=DATA.polls.find(x=>x.id===id),i=+t.dataset.i,cur=p.votes?p.votes[ME]:null;if(cur!==i)usage("vote");ST.upd("polls",id,{["votes."+ME]:cur===i?null:i})}),
+    vote:()=>{const revient=retire();needMe(()=>{const p=DATA.polls.find(x=>x.id===id),i=+t.dataset.i,cur=!revient&&p.votes?p.votes[ME]:null;if(cur!==i)usage("vote");ST.upd("polls",id,{["votes."+ME]:cur===i?null:i})})},
     close:()=>{const p=DATA.polls.find(x=>x.id===id);ST.upd("polls",id,{closed:!p.closed})},
     delP:()=>{if(confirm("Supprimer ce vote ?"))ST.del("polls",id)},
     delM:()=>{if(confirm("Retirer "+mName(id)+" de l'équipage ?"))ST.del("crew",id)},

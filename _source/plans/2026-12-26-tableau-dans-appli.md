@@ -53,3 +53,4 @@ détail, Équipage, Jeu) et même dessin que la page privée, sans Claude ni rob
   liste ; équipier et visiteur refusés) ; essai à l'écran en démo (critères 1, 2, 3, 6, 7, 8).
 
 ## Bilan (après le push)
+En service le 26/12 avec la 2.24.5. Rien remonté par François ni en production à la mise en ligne. Restent : la règle de lecture à publier par François, puis le retrait de la page privée et de son signal.

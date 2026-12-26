@@ -13,6 +13,11 @@ function vyBase(){if(VYB)return VYB;
   if(typeof ST==="object"&&ST&&ST.voyages)VYB=ST.voyages;
   else if(typeof ST==="object"&&ST&&ST.mode==="local")VYB=vyMemoire({graine:window.VY_GRAINE,moi:window.VY_MOI||{uid:ST.uid,google:ST.isGoogle(),mel:ST.isGoogle()?"moi@example.com":"",chef:ISSK},enLigne:()=>navigator.onLine,rec:vyRec(),panne:window.VY_PANNE,muet:window.VY_MUET});
   return VYB}
+/* La vraie base s'ouvre à part et prend un instant (connexion des voyages, ticket 395) : on l'attend avant de
+   demander « qui suis-je ». Faux : elle ne s'ouvre pas (pas de réseau), l'écran propose de réessayer. */
+async function vyPrete(){
+  if(!VYB&&typeof ST==="object"&&ST&&ST.mode!=="local"&&!ST.voyages&&ST.ouvrirVoyages){try{await ST.ouvrirVoyages()}catch(_){return false}}
+  return!!vyBase()}
 const vyHaut=()=>VYE.pile[VYE.pile.length-1]||null;
 const vyProf=()=>VYE.pile.length+(VYE.photo?1:0);
 const vyMo=n=>(n/1e6).toFixed(1).replace(".",",")+" Mo";
@@ -73,8 +78,10 @@ async function vyGoogle(){const B=vyBase();if(!B||VYE.gg)return;VYE.gg=true; /* 
 /* ---------- la liste ---------- */
 /* Lit mes voyages. Un équipier sans compte Google n'interroge rien : il n'a aucun voyage passé à voir, et la
    base n'a pas à lui répondre « refusé ». */
-async function vyCharge(){const B=vyBase(),tour=++VYE.tour;VYE.liste=null;VYE.couv={};
-  if(!B){VYE.etat="rien";vyDessine();return}
+async function vyCharge(){const tour=++VYE.tour;VYE.liste=null;VYE.couv={};
+  if(!vyBase()){VYE.etat="charge";vyDessine();const pret=await vyPrete();if(tour!==VYE.tour)return;
+    if(!pret){VYE.etat=typeof ST==="object"&&ST&&ST.ouvrirVoyages?"reseau":"rien";vyDessine();return}}
+  const B=vyBase();
   if(!B.moi().google){VYE.etat="anonyme";vyDessine();return}
   VYE.etat="charge";vyDessine();
   try{const L=await voyListe(B,vyRec());if(tour!==VYE.tour)return;VYE.liste=L;VYE.etat="ok"}
@@ -104,7 +111,12 @@ function vyListeHtml(vue){const L=VYE.liste||[],B=vyBase(),moi=B?B.moi():{},bt=(
   /* sans réseau : la même phrase pour toute personne connectée avec Google, qu'elle ait des voyages ou non */
   else if(VYE.etat==="reseau")h+='<div class="empty">Les voyages passés demandent du réseau.<br><button class="btn s sm" data-vy="relire">Réessayer</button></div>';
   else if(VYE.etat==="quota")h+='<div class="empty">La base a atteint sa limite pour aujourd\'hui. Réessaie demain.<br><button class="btn s sm" data-vy="relire">Réessayer</button></div>';
-  else if(VYE.etat==="anonyme"){if(ISSK)h+='<p class="hint2">Pour importer ou relire un voyage passé, connecte-toi avec ton compte Google.</p>';if(B&&B.connecter)h+='<p class="hint2 vyinv">Invité à relire un ancien voyage ? <button class="btn s sm" data-vy="google">Se connecter avec Google</button></p>'}
+  else if(VYE.etat==="anonyme"){
+    /* le skipper se connecte ici avec le compte Google déjà relié à son appareil dans « Mode skipper » ; sans ce
+       compte, on l'y envoie d'abord (le relier après changerait l'identité de l'appareil) */
+    const lie=typeof ST==="object"&&ST&&ST.isGoogle&&ST.isGoogle();
+    if(ISSK)h+='<p class="hint2">'+(lie||!B||B.memoire?"Pour importer ou relire un voyage passé, connecte-toi avec ton compte Google.":"Pour importer ou relire un voyage passé, connecte-toi d'abord avec Google dans « Mode skipper ».")+'</p>';
+    if(B&&B.connecter&&(!ISSK||lie||B.memoire))h+='<p class="hint2 vyinv">Invité à relire un ancien voyage ? <button class="btn s sm" data-vy="google">Se connecter avec Google</button></p>'}
   else if(VYE.etat==="ok"||VYE.etat==="vide"){
     if(!L.length)h+='<p class="hint2">Aucun voyage passé pour ce compte.</p>';
     else if(vue==="cartes")h+=vyToutesHtml(L);
