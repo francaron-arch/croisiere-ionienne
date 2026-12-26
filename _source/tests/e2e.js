@@ -2196,6 +2196,7 @@ T('E363', 'Menu du skipper : bouton à côté du bonjour (petit et couché, anno
   await ctab(p, 'crew'); await p.setOfflineMode(true); await p.click('#crB [data-a="skMenu"]'); await sleep(500); ok(await txt(p, '#crB h2') === 'Skipper', 'hors ligne : menu pas ouvert');
   await p.evaluate(() => history.back()); await sleep(700); ok(await cls(p, '#crewP', 'on') && await txt(p, '#crB h2') === 'L\'équipage', '« retour » ne revient pas à l\'équipage');
   await p.click('#crB [data-a="skMenu"]'); await sleep(400); await p.click('#crX'); await sleep(600); ok(await cls(p, '#crewP', 'on') && await txt(p, '#crB h2') === 'L\'équipage', '✕ ne revient pas à l\'équipage');
+  await p.click('#crB [data-a="skMenu"]'); await sleep(400); await p.keyboard.press('Escape'); await sleep(600); ok(await cls(p, '#crewP', 'on') && await txt(p, '#crB h2') === 'L\'équipage', 'Échap ne revient pas à l\'équipage');
   await p.setOfflineMode(false); await p.click('#crB [data-a="skMenu"]'); await sleep(400); await p.type('#crB form[data-f="news"] textarea', 'à midi');
   p.removeAllListeners('dialog'); let demande = 0; p.on('dialog', d => { demande++; d.dismiss(); });
   await p.click('#crB [data-ct="crew"]'); await sleep(500); ok(demande === 1 && await p.$eval('#crB form[data-f="news"] textarea', e => e.value) === 'à midi', 'annonce perdue sans question');
