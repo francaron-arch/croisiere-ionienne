@@ -144,7 +144,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ## Programme et carte
 
 - ✅ v2.21.0 (#73) : les jours d'arrivée, de départ et de l'option longue, et le fuseau sur place, sont désormais décrits avec le voyage et non plus supposés par le programme. Rien ne change à l'écran ; les identifiants déjà utilisés ne sont ni renommés ni retirés.
-- 🧪 v2.27.10 (#435) : les dates du voyage (départ, retour, jours, zone de carte) sont relues à chaque usage au lieu d'être gardées à l'ouverture. Rien ne change à l'écran, sauf un cas rare : si le téléphone change de fuseau pendant que l'appli est ouverte, la phase et la fin du quiz suivent la nouvelle heure sans rouvrir l'appli ; c'est la première petite préparation de la 3.0.0, qui lira le voyage dans la base.
+- 🧪 v2.27.11 (#435) : les dates du voyage (départ, retour, jours, zone de carte) sont relues à chaque usage au lieu d'être gardées à l'ouverture. Rien ne change à l'écran, sauf un cas rare : si le téléphone change de fuseau pendant que l'appli est ouverte, la phase et la fin du quiz suivent la nouvelle heure sans rouvrir l'appli ; c'est la première petite préparation de la 3.0.0, qui lira le voyage dans la base.
 - ✅ v2.16.0 (#275), repères à bord :
   - **Aujourd'hui** : pendant la croisière seulement (du départ au retour), un point marque le jour réel dans la barre des jours, sa carte et son titre dans la liste disent « Aujourd'hui », et la carte d'une autre journée propose « ↩ Aujourd'hui ».
   - Les milles de la barre des jours portent « MN ». « Nuit : … » sur la carte d'une journée ouvre la fiche du mouillage.
@@ -700,9 +700,9 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - « Horaires à revoir » : les escales d'une journée ont changé, pas ses horaires. Le skipper les corrige avec « Modifier la journée ».
 - « Supprimer ce spot » sur une escale retenue (1.20.5) : la proposition redevient à retenir, et la nuit qu'elle avait changée en pause bain redevient la nuit, même si l'escale avait d'abord été retirée. ✅ v1.23.1 : l'escale retenue note la nuit qu'elle remplace, qui redevient la nuit même si le skipper l'avait créée ou si la journée a changé. Elle revient aussi si elle était « sortie de la journée ». Pour une escale retenue avant, seule une nuit d'origine est rétablie. Une journée ne garde qu'une nuit.
 
-## Version 3.0 en préparation (tickets #32, #395, #401, #406, #407)
+## Version 3.0 en préparation (tickets #32, #395, #401, #402, #403, #406, #407)
 
-🧪 v2.27.2 et v2.27.9, **dans la recette seulement**. Rien de la 3.0 n'est dans la vraie appli ni dans la démo : ses fichiers sont dans `_source/v3/`, ajoutés par la seule construction de recette, et la recette charge son propre `fb.js` (`_source/v3/fb/`). Le test U3201 le vérifie.
+🧪 v2.27.2 v2.27.9 et v2.27.10, **dans la recette seulement**. Rien de la 3.0 n'est dans la vraie appli ni dans la démo : ses fichiers sont dans `_source/v3/`, ajoutés par la seule construction de recette, et la recette charge son propre `fb.js` (`_source/v3/fb/`). Le test U3201 le vérifie.
 
 ### Essayer la 3.0 (recette, skipper)
 - Quand j'ouvre le menu « Skipper » de la recette, je vois en bas « Version 3.0 (à l'essai) » et le bouton « Essayer la 3.0 ». Tant que je ne l'ai pas touché, aucun écran de la 3.0 n'apparaît.
@@ -733,22 +733,22 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Un second voyage se déclare en base, sans republier les règles.
 
 ### Voyages passés : importer, lire, carte, « Mes voyages » (#396, #397, #398, #400)
-🧪 26/12/2026, **dans la recette seulement**, après « Essayer la 3.0 ». Écrans dans `_source/v3/voyage*.js` et `voyages.css` ; plan : `_source/plans/2026-12-26-lire-voyages-passes.md`. Tant que la connexion à part (#395) n'est pas branchée, les écrans tournent sur une base en mémoire en mode démo ; le moteur, lui, est essayé avec les vraies règles (L1 à L5).
+🧪 26/12/2026, **dans la recette seulement**, après « Essayer la 3.0 ». Écrans dans `_source/v3/voyage*.js` et `voyages.css` ; plan : `_source/plans/2026-12-26-lire-voyages-passes.md`. Les écrans lisent la base par la connexion à part (#395) ; en mode démo, une base en mémoire la remplace. Le moteur est essayé avec les vraies règles (L1 à L5).
 
 **« Mes voyages » (#400)**
-- Quand j'ai touché « Essayer la 3.0 », je vois « Mes voyages » sur l'accueil, sous « Espace équipage ». Un visiteur, l'aperçu « comme mes proches » et la vraie appli ne l'ont pas.
+- Quand j'ai touché « Essayer la 3.0 », je vois « Mes voyages » sur l'accueil, sous « Espace équipage ». L'aperçu « comme mes proches » et la vraie appli ne l'ont pas ; un visiteur ne l'a que si un voyage passé s'est déjà ouvert sur son téléphone par un lien (#402).
 - Quand je l'ouvre, je vois la croisière en cours en tête (elle s'ouvre sans réseau), puis mes voyages passés, du plus récent au plus ancien, avec dates et milles à la voile (« au moins » quand un jour n'a pas de nombre).
 - Quand je touche « Carte », je vois un point par endroit ; deux voyages au même endroit se choisissent sous la carte. « Années » les range par année avec la météo de la semaine.
 - Sans compte Google, je vois seulement l'invitation à me connecter ; avec un compte qui n'a aucun voyage, « Aucun voyage passé pour ce compte ». Rien ne dit qu'il en existe pour d'autres.
-- Sans réseau : « Les voyages passés demandent du réseau » et « Réessayer ».
-- « Retour » d'Android recule d'un écran à la fois, jusqu'à l'accueil. À la fermeture, rien du voyage ne reste dans le téléphone.
+- Sans réseau : les voyages gardés sur ce téléphone (#403), sinon « Les voyages passés demandent du réseau » et « Réessayer ».
+- « Retour » d'Android recule d'un écran à la fois, jusqu'à l'accueil. À la fermeture, rien du voyage ne reste dans le téléphone, sauf si j'ai choisi de le garder (#403).
 - Rien n'est demandé à la base ni à Google tant que je n'ai pas touché « Mes voyages ».
 
 **Importer (#396), skipper seul**
 - Quand je choisis le fichier d'un voyage (un seul fichier, préparé à part), je vois d'abord ce qui va entrer : jours, étapes, lieux, photos, poids, et ce qui est refusé avec la raison. Rien n'est écrit avant « Importer ».
 - Un fichier qui n'est pas un voyage, coupé, ou d'un format plus récent est refusé avec sa phrase.
 - Chaque image est refaite par le téléphone : ni position, ni date, ni tampon caché, ni octet après la fin. Une image illisible est refusée seule, le reste entre.
-- **Toutes les photos entrent fermées (vues du skipper seul)** ; ce que le fichier propose (`vis`) est gardé dans le dossier réservé au skipper. Choix de Claude, à changer en ouvrant les photos depuis l'écran de partage (#401).
+- **Toutes les photos entrent fermées (vues du skipper seul)** ; ce que le fichier propose (`vis`) est gardé dans le dossier réservé au skipper. Choix de Claude, à changer en ouvrant les photos (#404).
 - Si l'envoi s'arrête (réseau, écran quitté), je vois « Import en pause » et où il en est ; « Reprendre » continue sans doublon. Tant qu'il n'est pas complet, je suis seul à voir le voyage, marqué « Import inachevé » dans ma liste.
 - Un voyage déjà entré : je suis prévenu avant tout remplacement. « Remplacer » garde ce que j'ai réglé dans l'appli (photos ouvertes, cachées, retirées) et retire ce qui n'est plus dans le fichier, champ par champ (une légende ôtée disparaît). Une photo dont l'image a changé se referme. Pendant le remplacement, je suis seul à voir le voyage. Si je quitte l'écran sur l'avertissement, rien ne change.
 - Le bilan donne les jours, les étapes, les photos et la place utilisée. Si des photos n'ont pas pu entrer, il dit « Entré, sauf N photos » et pourquoi ; si le téléphone ne lit plus le fichier, l'import se met en pause et me demande de le rechoisir.
@@ -766,3 +766,43 @@ Mise à jour le 26/12, v2.24.3 ✅.
 **Carte (#398)**
 - Quand j'ouvre « Carte du voyage », je vois les étapes numérotées et le trajet : trait plein à la voile, tirets pour les autres moyens (avec ou sans tracé), pointillés pour un trajet à la voile sans tracé enregistré, dessiné en ligne droite (il peut couper une terre) ; le trait s'interrompt quand un jour est inconnu. Les milles ne comptent que la voile.
 - La carte simple (côtes simplifiées) marche sans réseau une fois le voyage ouvert. Avec du réseau, un fond détaillé est demandé à OpenFreeMap : il reçoit la région regardée, jamais le voyage, ses étapes ni son identifiant. S'il ne vient pas, la carte simple reste.
+
+### Voyages passés : retirer une photo, partager, garder pour la mer (#401, #402, #403)
+🧪 26/12/2026, **dans la recette seulement**, après « Essayer la 3.0 ». Plan : `_source/plans/2026-12-26-partager-garder-voyages.md`. Code : `voyage-retrait.js`, `voyage-partage.js`, `voyage-garder.js`, et les règles pures dans `voyage-regles.js`.
+
+**Retirer une photo (#401), toute personne du voyage**
+- Quand j'ouvre une photo en grand et que je touche « Retirer cette photo », une confirmation dit qu'elle disparaît pour tous, que le skipper verra que la demande vient de moi, et que les copies de sécurité la gardent encore au moins 31 jours.
+- Quand je confirme, la photo quitte l'écran, la couverture, la mémoire et la copie du téléphone. Sur les autres téléphones où le voyage est ouvert, elle disparaît sans recharger, même affichée en grand ; sur un téléphone resté sur « Mes voyages », la couverture part au retour sur l'appli (une relecture par minute au plus ; la liste reste à l'écran pendant ce temps, et si le réseau rate). Si le retrait échoue alors que j'ai déjà refermé la photo, un message le dit.
+- « Photo retirée · Annuler » reste neuf minutes et demie en bas de « Mes voyages » (le serveur accepte dix minutes), tant que l'appli n'est pas fermée. Annuler ôte aussi mon nom et l'heure. Trop tard, ou décidé par le skipper : « demande au skipper de la remettre ».
+- Sans réseau : « Il faut du réseau : rien n'est parti », et rien ne part plus tard. Réponse perdue : la photo est relue ; l'écran dit qu'elle est toujours visible, qu'elle est retirée (avec « Annuler »), ou « On ne sait pas encore si c'est passé » avec « Vérifier ».
+- Déjà retirée par quelqu'un d'autre : elle disparaît, sans « Annuler ».
+- Skipper : la carte du voyage et sa page portent « 1 demande de retrait ». « Photos retirées » montre chaque photo, qui l'a demandé (« une personne du voyage » si on ne sait plus) et quand. « Effacer » demande confirmation et est définitif : ni un import, ni une restauration ne la ramène. « Remettre » efface le nom et la date. Si la demande a changé entre-temps, rien n'est fait et l'écran montre où elle en est.
+- Une photo retirée n'est plus dans le voyage du skipper non plus, seulement dans « Photos retirées ».
+
+**Partager (#402), skipper**
+- « Partager ce voyage » dit que seules les personnes désignées peuvent ouvrir, combien de photos sont visibles, fermées et retirées, et qui peut ouvrir. J'écris une adresse Google, puis « Donner l'accès ».
+- Avant le premier accès d'un voyage, l'écran demande si j'ai prévenu les personnes que l'on voit, enfants compris.
+- Une adresse mal écrite est refusée, une faute courante (« gmial.com ») est signalée dans « Partager », avant tout envoi ; un voyage effacé ne reçoit plus d'accès ; une adresse déjà désignée ne compte qu'une fois. « Retirer » agit tout de suite, « Remettre » le rend.
+- « Partager, par personne », dans « Mes voyages » : une adresse, ses voyages à cocher ; chaque case part seule. La même chose se lit depuis chaque voyage.
+- Sans réseau : « rien n'est partagé ni retiré », et rien ne part plus tard. Un geste raté : la liste est relue et dit ce qui est vrai.
+- « Envoyer le lien » ouvre le partage du téléphone (sinon copie, sinon texte à copier). Le message n'a ni titre, ni date, ni lieu. L'appli n'écrit à personne.
+
+**Ouvrir par un lien (#402)**
+- Quand je touche le lien et que je suis connecté avec la bonne adresse, j'arrive sur le voyage ; « retour » mène à « Mes voyages ». Sinon l'écran demande la connexion Google d'abord. Il marche sans invitation 2027 et chez un visiteur, n'inscrit personne à la croisière et ne montre rien d'elle à un visiteur.
+- Sans droit, le même écran que le voyage existe ou non : « Ce voyage ne peut pas s'ouvrir avec ce compte », le compte utilisé et « Changer de compte ». Le titre de l'onglet ne change jamais.
+- Pas de réseau, limite de la base, panne, voyage en cours de remplacement : une phrase à part et « Réessayer », jamais l'écran de refus.
+- Le lien est `…#voy?v=<voyage>` : cette partie n'est pas envoyée au serveur du site. Elle quitte l'adresse à l'ouverture et n'est rangée nulle part. En recette, 3.0 éteinte : « Essayer la 3.0 et ouvrir ».
+- En bas de « Mes voyages », toute personne connectée voit son compte, « Changer de compte » et « Se déconnecter » ; en recette, « Ne plus essayer la 3.0 » pour qui n'a pas le menu du skipper (sans la connexion, rien n'est effacé et la 3.0 reste).
+- Le rappel « Avant de partager » vaut pour la personne et le voyage affichés : changer d'écran l'abandonne.
+- Un voyage gardé s'ouvre par son lien même quand le réseau est muet. Le lien n'efface jamais la copie du skipper.
+
+**Garder pour la mer (#403), toute personne du voyage**
+- « Garder sur ce téléphone », en bas de la page d'un voyage complet, dit le poids et la place libre avant de confirmer, puis « 7 photos sur 13 ». Ensuite : « Complet », ou « 12 photos manquent » et « Reprendre », qui ne relit que le reste. La copie avance tant que je reste sur ce voyage.
+- Sans réseau, la liste, le voyage, ses jours, sa carte simple et ses photos s'ouvrent depuis la copie, y compris après un rechargement de l'appli. Avec un réseau muet, la copie s'affiche au bout de quatre secondes et la vérification continue : un refus tardif ferme tout.
+- Quand mon accès est retiré, la copie s'efface dès que « Mes voyages » s'ouvre avec du réseau, même si l'appli est restée ouverte. Le contenu des copies est relu une fois par heure au plus. Une panne, un réseau muet, la limite de la base ou un voyage en cours de remplacement ne l'effacent pas. La copie du skipper ne s'efface que s'il a effacé le voyage. Une photo retirée quitte la copie.
+- « Ne plus garder » rend la place. « Se déconnecter » et « Ne plus essayer la 3.0 » effacent les copies après accord ; « Changer de compte » demande s'il faut les effacer. Les voyages gardés par un autre compte ne se voient pas, même hors ligne après un lien refusé.
+- Téléphone plein : dit avant si la place manque (30 Mo de marge) ; en route, ce que l'essai a pris est rendu et la croisière 2027 n'est pas touchée.
+- L'écran dit : « Un téléphone jamais reconnecté garde sa copie. » Dans un navigateur, il dit aussi que la copie ne se lira pas depuis l'icône.
+- La copie est rangée à part (`voyages-gardes`), hors de ce que les mises à jour vident. Elle ne contient ni adresse, ni note du skipper, ni photo retirée. Garder un voyage n'ajoute aucune carte détaillée.
+
+**Limites connues** : une photo déjà vue ou une capture d'écran ne se reprennent pas. « Annuler » ne survit pas à la fermeture de l'appli. Les photos s'ouvrent aux autres avec le ticket #404. Non vérifié : vrai téléphone, Safari, vraie fenêtre Google, lien ouvert depuis une messagerie.
