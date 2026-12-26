@@ -3462,6 +3462,22 @@ T('E327', 'Bas de journée : fermer la recherche rend la saisie ; choisir un lie
   /* rien de saisi : la recherche se ferme comme avant */
   oui = true; await p.click('#shX'); await sleep(500); await ajoute(p, 'lun'); await cherche(); questions.length = 0; await p.click('#shX'); await sleep(500);
   ok(!(await cls(p, '#sheet', 'on')) && !questions.length, 'recherche vide non fermée');
+  /* rien de saisi : le jour abandonné ne colle pas à la recherche lancée de la carte */
+  const autour = async () => { await p.mouse.click(150, 300); await sleep(1200); await p.$eval('#xpBL', e => e.click()); await sleep(500); };
+  await p.$eval('#pinB', e => e.click()); await sleep(400); await autour(); ok(await has(p, '#xpQ') && !(await has(p, '#shB [data-xb]')), 'jour abandonné gardé'); await p.$eval('#xpBX', e => e.click()); await p.$eval('#shB [data-xx]', e => e.click()).catch(() => {}); await sleep(400);
+  /* lieu long à charger : fermer pendant l'attente, ou toucher deux fois, ne touche pas à la saisie */
+  await p.evaluate(() => { const f = window.fetch, r = (j, ms = 0) => new Promise(ok => setTimeout(() => ok(new Response(JSON.stringify(j))), ms)); window.fetch = (u, o) => /photon/.test(String(u)) ? r({ features: [] }) : /nominatim/.test(String(u)) ? r([{ lat: '38.4480', lon: '20.6950', name: 'Lent', display_name: 'Lent, Kioni', category: 'amenity', type: 'restaurant', extratags: { wikipedia: 'fr:X' } }]) : /api\/rest_v1/.test(String(u)) ? r({ extract: 'Du lieu' }, 1500) : f(u, o); });
+  const saisit = async () => { await ajoute(p, 'lun'); await p.type('#ideaF [name="note"]', 'Ma note'); await cherche(); };
+  const trouve = async () => { await p.type('#xpQ', 'lent'); await p.keyboard.press('Enter'); await p.waitForSelector('#shB [data-xi="0"]'); };
+  const touche = () => p.$eval('#shB [data-xi="0"]', e => e.click());
+  await saisit(); await trouve(); await touche(); await p.click('#shX'); await sleep(2500); ok((await val('note')) === 'Ma note' && (await val('t')) === '', 'fermé pendant le chargement : saisie écrasée');
+  await cherche(); await trouve(); await touche(); await touche(); await sleep(2500); ok((await val('note')) === 'Ma note' && (await val('t')) === 'Lent', 'double toucher : saisie écrasée');
+  await p.click('#shX'); await sleep(500);
+  /* point posé puis autre recherche : la saisie attend toujours */
+  await saisit(); await p.$eval('#shB [data-xp]', e => e.click()); await sleep(600); await autour();
+  await p.$eval('#sheet [data-home]', e => e.click()); await sleep(600); await enter(p);
+  await p.click('#dayBar [data-d="lun"]'); await sleep(700); await p.$$eval('#cards [data-open]', l => l[0].click()); await sleep(700); await p.$eval('#shB [data-a3n]', e => e.click()); await sleep(900);
+  await p.$eval('#shB [data-xb]', e => e.click()); await sleep(500); ok((await val('note')) === 'Ma note', 'autre recherche : saisie perdue');
   return p;
 });
 T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchent, aucune escale sous la puce du filtre (#314)', async () => {

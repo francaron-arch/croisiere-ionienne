@@ -20,7 +20,10 @@ function photonCat(p){return osmCat({category:p.osm_key,type:p.osm_value})}
 async function photon(q){const b=BOX.split(","),u="https://photon.komoot.io/api/?limit=10&lang=fr&bbox="+b[0]+","+b[3]+","+b[2]+","+b[1]+"&lat=38.6&lon=20.75&q="+encodeURIComponent(q);
   const r=await fetch(u);if(!r.ok)throw new Error("recherche "+r.status);const j=await r.json();
   return(j.features||[]).filter(f=>{const p=f.properties||{};return p.osm_key!=="boundary"&&!(p.osm_key==="place"&&/^(state|region|county|municipality)$/.test(p.osm_value))}).map(f=>{const p=f.properties||{},c=f.geometry&&f.geometry.coordinates||[];return{src:"osm",t:latin(p.name||""),sub:latin([p.street,p.city||p.locality||p.district].filter(Boolean).join(", ")),la:+c[1],lo:+c[0],cat:photonCat(p),web:p.extent?"":"",wp:""}}).filter(x=>x.t&&isFinite(x.la))}
-function openExplore(near){usage("explorer");if(XP.pin)pinEnd();XP={pin:null,near:near||"",cat:XP.cat&&XP.cat!=="libre"?XP.cat:"resto",q:"",res:[],sug:[],busy:false,err:"",browse:!!near};S.editing=false;closeCrew();renderExplore();if(near)runExplore();setTimeout(()=>{const i=$("xpQ");if(i&&!near)i.focus()},120)}
+function openExplore(near){usage("explorer");if(XP.pin)pinEnd();
+  /* une saisie encore en attente (point gardé, puis autre recherche) suit la nouvelle recherche (#327) */
+  const attente=XP.from&&XP.brouillon&&XP.sale?{from:XP.from,brouillon:XP.brouillon,sale:true}:{};
+  XP={...attente,pin:null,near:near||"",cat:XP.cat&&XP.cat!=="libre"?XP.cat:"resto",q:"",res:[],sug:[],busy:false,err:"",browse:!!near};S.editing=false;closeCrew();renderExplore();if(near)runExplore();setTimeout(()=>{const i=$("xpQ");if(i&&!near)i.focus()},120)}
 /* Complète les résultats après leur affichage : page Wikipédia du lieu s'il en a une, sinon une
    photo libre de Wikimedia Commons prise à moins de 150 m, signalée comme telle. Quatre requêtes à
    la fois ; chaque fiche est redessinée seule, pour ne pas faire sauter la liste. */
@@ -72,14 +75,14 @@ function startPin(){startPlacing("Touche la carte à l'endroit à explorer",pinA
 /* depuis la carte : le bouton, ou un doigt tenu 0,6 s sans bouger (comme dans les applis de cartes).
    Jamais pour un visiteur. */
 const pinOk=()=>!!TK&&!VIS;
-$("pinB").onclick=()=>{if(S.placing)return;if(XP.pin)pinEnd();XP.err="";if(!XP.brouillon)XP.from="";startPin()};
+$("pinB").onclick=()=>{if(S.placing)return;if(XP.pin)pinEnd();XP.err="";if(!(XP.brouillon&&XP.sale))XP.from="";startPin()};
 let holdT=0;
 function holdEnd(){clearTimeout(holdT);holdT=0}
 function holdStart(e){holdEnd();if(!pinOk()||S.placing||S.editing||ptrs.size!==1||e.pointerType==="mouse"||e.target.closest("[data-id],.xppin"))return;
   const x=e.clientX,y=e.clientY;
   holdT=setTimeout(()=>{if(ptrs.size!==1||moved>=7||!drag||S.placing)return;const r=svg.getBoundingClientRect(),k=S.vb.w/size()[0];
     drag=null;moved=99;if(navigator.vibrate)try{navigator.vibrate(30)}catch(_){}
-    if(!XP.brouillon)XP.from=""; /* une recherche lancée de la carte ne garde pas le jour d'une précédente (#316), sauf saisie en attente (#327) */
+    if(!(XP.brouillon&&XP.sale))XP.from=""; /* une recherche lancée de la carte ne garde pas le jour d'une précédente (#316), sauf saisie en attente (#327) */
     pinAt(+(LAT0-(S.vb.y+(y-r.top)*k)/60).toFixed(5),+((S.vb.x+(x-r.left)*k)/(60*COS)+LON0).toFixed(5))},600)}
 svg.addEventListener("contextmenu",e=>e.preventDefault());
 let pinN=0;
@@ -148,7 +151,10 @@ async function runExplore(){const o=BY[XP.near];if(XP.pin)pinEnd();const n=++pin
     if(n!==pinN)return;XP.res=R.slice(0,30)}catch(e){if(n!==pinN)return;console.warn("recherche",e);XP.err="Recherche impossible pour l'instant. Il faut du réseau."}
   if(!XP.err&&!XP.res.length&&!rate)usage("recherche"); /* une panne n'est pas « rien trouvé » */
   XP.busy=false;if(xpOpen())renderExplore()}
-async function pickExplore(r){let x={...r};if(r.wp&&(!r.img||!r.note)){const w=await wikiSum(r.wp);if(w)x={...x,note:x.note||w.note,img:x.img||w.img,url:x.url||w.url}}
+/* seul le dernier lieu touché compte, et plus aucun si la recherche a été fermée pendant le chargement (#327) */
+let pickN=0;
+async function pickExplore(r){const n=++pickN,ouvert=xpOpen();let x={...r};if(r.wp&&(!r.img||!r.note)){const w=await wikiSum(r.wp);if(w)x={...x,note:x.note||w.note,img:x.img||w.img,url:x.url||w.url}}
+  if(n!==pickN||ouvert&&!xpOpen())return;
   const ns=nearStop(x.la,x.lo),near=ns?ns.id:"";
   /* cherché depuis une journée : le jour et le retour à la liste suivent le lieu choisi (#316) */
   const saisie=XP.from&&XP.brouillon,b=saisie||{},jour=XP.from?{from:XP.from,day:b.day===undefined?XP.from:b.day}:{};
@@ -179,6 +185,8 @@ $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3]");if(!
   if(!(IDR&&IDR.from)){if(quitSheet())openExplore("");return}
   /* depuis une journée (#316) : la saisie est mise de côté, avec son jour. Sans réseau, on reste dans le formulaire */
   if(!navigator.onLine){toast("Sans réseau, pas de recherche : écris ton idée ici",4000);return}
+  /* une autre saisie attend déjà dans la recherche : on ne la remplace pas sans le dire (#327) */
+  if(XP.brouillon&&XP.sale&&!confirm("Une autre idée commencée attend. La remplacer par celle-ci ?"))return;
   const d=readIdea(),sale=SALE;SALE=false;openExplore(d.near);XP.from=d.from;XP.brouillon=d;XP.sale=sale;renderExplore()},true);
 $("shB").addEventListener("click",e=>{if(!e.target.closest("[data-xb]"))return;e.stopImmediatePropagation();xpReprend()},true);
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3n]");if(!t)return;e.stopImmediatePropagation();needMe(()=>openExplore(t.dataset.a3n))},true);

@@ -5,7 +5,7 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 Dans la vraie appli : 2.9.4
 
 ## 2.11.1 · 26/12
-- Depuis une journée, fermer « Chercher un lieu » rend l'idée commencée. Choisir un lieu trouvé garde le type, le lien et la photo déjà saisis.
+- Depuis une journée, fermer « Chercher un lieu » rend l'idée commencée. Choisir un lieu trouvé garde le type, le lien, la photo et le « Pourquoi » déjà saisis.
 
 ## 2.11.0 · 26/12
 - Carnet de bord : un bouton « Carnet » sur l'accueil, en toute saison ; après la croisière, « Revivre la croisière » l'ouvre.
