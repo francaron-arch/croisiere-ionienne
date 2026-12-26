@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,superBadges,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve})', box);
+  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,superBadges,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -1033,4 +1033,18 @@ test('U236 super badge : catégorie entière seulement ; vide, inconnu ou en dou
   assert.deepEqual(s(['un', 'un', 'faux']), [[1, 2, false], [0, 0, false]]);
   assert.deepEqual(s(['deux', 'un']), [[2, 2, true], [0, 0, false]]);
   assert.deepEqual(s(undefined), [[0, 2, false], [0, 0, false]]);
+});
+test('U256 vitrine : une photo de l\'équipage ne sort jamais, une photo d\'exemple libre de droits la remplace (#256)', () => {
+  const ex = ['a', 'b', 'c'], perso = { id: 'i1', img: 'data:image/jpeg;base64,AAA', imgc: 'Zoé' };
+  const v = plain(C.photoVisiteur(perso, ex));
+  assert.ok(ex.includes(v.ex), 'aucune photo d\'exemple'); assert.equal(v.img, ''); assert.equal(v.imgc, '');
+  assert.equal(C.photoVisiteur(perso, ex).ex, v.ex, 'la photo d\'exemple change d\'une fois à l\'autre');
+  /* lue par le visiteur : la clé reçue est gardée, une clé inconnue est ignorée */
+  assert.equal(C.photoVisiteur({ id: 'i1', img: '', ex: 'c' }, ex).ex, 'c');
+  assert.equal(C.photoVisiteur({ id: 'i1', img: '', ex: '../x' }, ex).ex, '');
+  /* sans liste d'exemples : la photo disparaît quand même */
+  assert.deepEqual(plain(C.photoVisiteur(perso, [])), { img: '', ex: '', imgc: '' });
+  /* une photo publiée ailleurs et son crédit restent ; une idée sans photo reste sans photo */
+  assert.deepEqual(plain(C.photoVisiteur({ id: 'i2', img: 'https://upload.wikimedia.org/x.jpg', imgc: 'Auteur' }, ex)), { img: 'https://upload.wikimedia.org/x.jpg', ex: '', imgc: 'Auteur' });
+  assert.deepEqual(plain(C.photoVisiteur({ id: 'i3' }, ex)), { img: '', ex: '', imgc: '' });
 });

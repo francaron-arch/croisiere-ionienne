@@ -1,5 +1,7 @@
 //~ Photos des escales : auteur, lien, légende (crédits). Données du voyage.
 const FL="https://www.flickr.com/photos/";
+/* lien visiteur (#256) : photos d'exemple à la place de celles de l'équipage, de Wikimedia Commons seulement (libres de droits) */
+const EXEMPLES=["arkoudi","kioniMills","vassiliki"];
 const PH={
  ligia:{a:"Alexis Bazeos",u:FL+"alexring/37045771316/",c:"Lever du jour sur la lagune, à 1 km de Ligia"},
  skorpios:{a:"ForceMajeureMontenegro",u:FL+"montenegrina/53659097281/",c:"Un catamaran au mouillage devant Skorpios"},

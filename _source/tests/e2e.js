@@ -2058,6 +2058,26 @@ T('E231', '« Voir comme mes proches » : skipper seul, grisé sans réseau, ape
   p.errs.push(...q.errs); await q.ctx.close();
   return p;
 });
+T('E256', 'Lien visiteur : jamais une photo de l\'équipage (photo d\'exemple créditée), aucun prénom sur la page du bateau (#256)', async () => {
+  const p = await page(); const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+  await open(p, { hash: 'v=vistest', query: '?local', k: 'none' });
+  /* vitrine gardée : une ancienne (photo encore dedans) et une neuve (clé d'exemple) */
+  await p.evaluate(photo => localStorage.setItem('ion27:pub:vistest', JSON.stringify({ prog: {}, days: {}, at: 1, ideas: [{ id: 'vieille', t: 'Ancienne', cat: 'autre', la: 38.7, lo: 20.7, img: photo }, { id: 'neuve', t: 'Neuve', cat: 'autre', la: 38.6, lo: 20.7, img: '', ex: 'kioniMills' }] })), photo);
+  await p.reload({ waitUntil: 'load' }); await sleep(2000);
+  await p.$eval('#visX', e => e.click()).catch(() => {}); await enter(p);
+  ok(await p.evaluate(photo => ![...document.querySelectorAll('img')].some(i => i.src === photo), photo), 'photo de l\'équipage affichée');
+  /* les simples idées se voient sur la carte avec le filtre « Idées » */
+  await p.click('#legB'); await sleep(300); await p.click('#legend [data-flt="idea"]'); await sleep(1200);
+  const h = await p.$('g.mk[data-id="idea:neuve"] circle:not(.hc)'); ok(h, 'idée introuvable sur la carte'); const b = await h.boundingBox();
+  await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(900);
+  ok(/kioniMills\.jpg$/.test(await p.$eval('#sheet .hero2 img', i => i.src)), 'pas la photo d\'exemple');
+  ok(/Ilkka Simomaa \/ Wikimedia Commons · photo d'exemple, pas ce lieu/.test(await txt(p, '#sheet figcaption')), 'crédit absent : ' + await txt(p, '#sheet figcaption'));
+  ok(await p.$eval('#sheet .hero2 img', i => i.complete && i.naturalWidth > 0), 'photo d\'exemple pas chargée');
+  await shot(p, 'E256-exemple'); await p.click('#shX'); await sleep(500);
+  const bateau = await p.evaluate(() => document.getElementById('boatGal').parentElement.textContent);
+  ok(!/Fran[çc]ois/.test(bateau) && /chef de bord/.test(bateau), 'prénom sur la page du bateau');
+  return p;
+});
 T('E62', 'Fermer un formulaire rempli demande confirmation ; vide, non (#158)', async () => {
   const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW } });
   let reponse = false, demandes = 0; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes++; reponse ? d.accept() : d.dismiss(); });

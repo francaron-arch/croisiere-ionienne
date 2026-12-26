@@ -134,7 +134,7 @@ const TESTS = [
     const vk = await until(async () => { const c = await read(k, 'conf/pub'); return c && c.vk; }, 'clé de la vitrine');
     const pub = async () => (await db.doc('pub/' + vk).get()).data();
     const v = await until(async () => { const d = await pub(); return d && d.ideas.some(i => i.id === 'ph') && d.prog.kioni && d; }, 'vitrine publiée', 25000);
-    ok(v.ideas.find(i => i.id === 'ph').img && !/Paul/.test(JSON.stringify(v)), 'prénom dans la vitrine');
+    const ph = v.ideas.find(i => i.id === 'ph'); ok(ph.img === '' && ph.ex && !/data:image|Paul/.test(JSON.stringify(v)), 'photo de l\'équipage ou prénom dans la vitrine');
     /* un proche ouvre le lien */
     const ctx = await browser.createBrowserContext(), q = await ctx.newPage(); q.errs = []; q.logs = []; q.ctx = ctx; ouverts.push(q); await q.setBypassServiceWorker(true); await q.setRequestInterception(true);
     q.on('request', r => { const u = r.url(); if (u.startsWith(BASE + '/config.js')) return r.respond({ status: 200, contentType: 'text/javascript', body: CONFIG });

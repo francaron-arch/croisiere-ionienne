@@ -99,6 +99,13 @@ function cleanConf(l){return okDocs(l).map(c=>({...c,vk:okId(c.vk)?c.vk:null,off
 /* Ce qu'un visiteur reçoit d'une idée : jamais le crédit d'une photo prise par l'équipage, car
    c'est le prénom de son auteur (#157). Les crédits des photos publiées ailleurs restent. */
 const visCredit=(img,c)=>String(img||"").startsWith("data:")?"":c||"";
+/* Lien visiteur (#256) : une photo prise par l'équipage (data:) ne sort pas, on peut y reconnaître des
+   gens. À sa place, une photo d'exemple libre de droits, désignée par sa clé « ex » (liste « exemples »,
+   donnees/photos.js), toujours la même pour une idée. Sert à la publication et à la lecture : une
+   ancienne vitrine qui contient encore des photos ne les montre plus. */
+function photoVisiteur(i,exemples){const perso=String(i.img||"").startsWith("data:");
+  const k=exemples.includes(i.ex)?i.ex:perso&&exemples.length?exemples[[...String(i.id)].reduce((a,c)=>a+c.charCodeAt(0),0)%exemples.length]:"";
+  return k||perso?{img:"",ex:k,imgc:""}:{img:i.img||"",ex:"",imgc:visCredit(i.img,i.imgc)}}
 /* Une idée supprimée n'est pas effacée : elle porte « del » (date) et se range dans « Écartés ». */
 function splitIdeas(l){return{on:l.filter(i=>!i.del),out:l.filter(i=>i.del).sort((a,b)=>b.del-a.del)}}
 
