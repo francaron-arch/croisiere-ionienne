@@ -520,7 +520,7 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
   const os = require('os'), path = require('path'), cp = require('child_process');
   const root = path.join(__dirname, '..', '..'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ion27rec-'));
   for (const f of ['index.html', 'sw.js', 'fb.js', 'config.js', 'manifest.webmanifest']) fs.copyFileSync(path.join(root, f), path.join(dir, f));
-  for (const d of ['icons', 'photos', 'vendor']) fs.cpSync(path.join(root, d), path.join(dir, d), { recursive: true });
+  for (const d of ['icons', 'photos', 'vendor', 'cartes']) fs.cpSync(path.join(root, d), path.join(dir, d), { recursive: true });
   cp.execFileSync('python3', [path.join(root, '_source/scripts/build_repo.py'), '--recette=' + path.join(dir, 'recette')], { stdio: 'ignore' });
   const port = 8766, srv = cp.spawn('python3', ['-m', 'http.server', String(port), '-d', dir], { stdio: 'ignore' });
   await sleep(800);
@@ -690,7 +690,7 @@ T('X8', '« Forcer la mise à jour » avec l\'appli ouverte deux fois : la copie
 async function siteMaj() {
   const http = require('http'), path = require('path'), os = require('os'), { createHash } = require('crypto');
   const root = path.join(__dirname, '..', '..'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ion27maj-'));
-  for (const f of ['index.html', 'sw.js', 'fb.js', 'config.js', 'manifest.webmanifest', 'icons', 'photos', 'vendor']) fs.cpSync(path.join(root, f), path.join(dir, f), { recursive: true });
+  for (const f of ['index.html', 'sw.js', 'fb.js', 'config.js', 'manifest.webmanifest', 'icons', 'photos', 'vendor', 'cartes']) fs.cpSync(path.join(root, f), path.join(dir, f), { recursive: true });
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg' };
   const s = { dir, recu: [], panne: null, coupe: false };
   const srv = http.createServer((q, r) => { const f = decodeURIComponent(q.url.split('?')[0]).slice(1) || 'index.html';
@@ -4054,6 +4054,73 @@ T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchen
   return p;
 });
 
+/* ---------- vraie carte par zone (#242) ---------- */
+const carteEtat = p => p.evaluate(async () => ({ vrai: document.getElementById('mapbox').classList.contains('vrai'), bouton: !document.getElementById('fondB').hidden,
+  texte: document.getElementById('fondB').textContent, fichiers: await caches.has('cartes-ion27') ? (await (await caches.open('cartes-ion27')).keys()).length : 0, canvas: !!document.querySelector('#fond canvas') }));
+T('E242', 'carte détaillée : fenêtre avec la zone et le poids, téléchargement, réouverture sans rien redemander, retrait (#242)', async () => {
+  const p = await page(MOB); const demandes = []; p.on('request', r => demandes.push(r.url()));
+  await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' }); await p.evaluate(() => caches.delete('cartes-ion27'));
+  await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' }); await enter(p); await sleep(600);
+  let e = await carteEtat(p); ok(e.bouton && !e.vrai && /Carte/.test(e.texte), 'bouton absent ou carte déjà là : ' + JSON.stringify(e));
+  ok(!demandes.some(u => /\/cartes\//.test(u)), 'fichier de carte demandé sans toucher « Télécharger »');
+  await p.click('#fondB'); await sleep(500);
+  ok(/Lefkada/.test(await txt(p, '#fondD')) && /Mo/.test(await txt(p, '#fondD [data-fond="dl"]')), 'zone ou poids absent de la fenêtre');
+  ok(await has(p, '#fondD svg.fzone rect'), 'zone non dessinée');
+  await p.click('#fondD [data-fond="dl"]'); await p.waitForFunction(() => document.getElementById('mapbox').classList.contains('vrai'), { timeout: 30000 });
+  await p.click('#fondD [data-fond="x"]'); await sleep(1500);
+  e = await carteEtat(p); ok(e.canvas && !e.bouton && e.fichiers > 10, 'carte non affichée après téléchargement : ' + JSON.stringify(e));
+  ok(/OpenStreetMap/.test(await txt(p, '#osmC')), 'crédit absent');
+  ok(!demandes.some(u => /openfreemap/.test(u)), 'service en ligne appelé sur la vue d’ensemble');
+  demandes.length = 0; await p.reload({ waitUntil: 'load' }); await sleep(1500); if (await cls(p, '#splash', 'off') === false) await enter(p); await sleep(1500);
+  e = await carteEtat(p); ok(e.vrai && !demandes.some(u => /\/cartes\//.test(u)), 'réouverture : ' + JSON.stringify(e));
+  await p.$eval('#legB', b => b.click()); await sleep(200); await p.$eval('#fondL', b => b.click()); await sleep(300);
+  await p.$eval('#fondD [data-fond="rm"]', b => b.click()); await sleep(800);
+  e = await carteEtat(p); ok(!e.vrai && !e.fichiers && e.bouton && !e.canvas, 'retrait incomplet : ' + JSON.stringify(e));
+  return p;
+});
+T('E2421', 'carte détaillée : fichier abîmé ou copie amputée, la carte dessinée reste et on peut recommencer (#242)', async () => {
+  const p = await page(MOB); let casse = true;
+  p.removeAllListeners('request');
+  p.on('request', r => { const u = r.url(); if (casse && /\.pmtiles/.test(u)) return r.respond({ status: 200, contentType: 'text/html', body: '<h1>portail wifi</h1>' });
+    if (u.startsWith(BASE)) return r.continue(); r.abort(); });
+  await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' }); await p.evaluate(() => caches.delete('cartes-ion27'));
+  await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' }); await enter(p); await sleep(600);
+  await p.click('#fondB'); await sleep(400); await p.click('#fondD [data-fond="dl"]'); await sleep(2500);
+  let e = await carteEtat(p); ok(!e.vrai && /Réessaie/.test(await txt(p, '#fondD')), 'fichier abîmé accepté : ' + JSON.stringify(e));
+  casse = false; await p.click('#fondD [data-fond="dl"]'); await p.waitForFunction(() => document.getElementById('mapbox').classList.contains('vrai'), { timeout: 30000 });
+  /* le téléphone efface un fichier : la marque n'est plus crue */
+  await p.evaluate(async () => { const c = await caches.open('cartes-ion27'); for (const k of await c.keys()) if (/pmtiles/.test(k.url)) await c.delete(k); });
+  await p.reload({ waitUntil: 'load' }); await sleep(2000); if (!(await cls(p, '#splash', 'off'))) await enter(p); await sleep(500);
+  e = await carteEtat(p); ok(!e.vrai && e.bouton, 'copie amputée utilisée : ' + JSON.stringify(e));
+  await p.evaluate(() => caches.delete('cartes-ion27'));
+  return p;
+});
+
+T('E2422', 'carte détaillée : sans réseau et après une nouvelle version publiée, l\'ancienne copie sert ; le thème garde le zoom ; monde demandé au dézoom seulement, sa panne sans effet (#242)', async () => {
+  const p = await page(MOB); let neuve = false, coupe = false; const demandes = [];
+  await p.setBypassServiceWorker(true); /* sinon la page modifiée ci-dessous ne passerait pas par le filtre */
+  p.removeAllListeners('request');
+  p.on('request', r => { const u = r.url(); demandes.push(u);
+    if (coupe && /\/cartes\//.test(u)) return r.abort();
+    if (neuve && /index\.html/.test(u)) return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync('index.html', 'utf8').replace(/ionienne-20261225/g, 'ionienne-20990101') });
+    if (u.startsWith(BASE) || /^(blob|data):/.test(u)) return r.continue(); r.abort(); });
+  const ouvrir = async () => { await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' }); await enter(p); await sleep(900); };
+  await ouvrir(); await p.evaluate(() => caches.delete('cartes-ion27')); await ouvrir();
+  await p.click('#fondB'); await sleep(400); await p.click('#fondD [data-fond="dl"]'); await p.waitForFunction(() => document.getElementById('mapbox').classList.contains('vrai'), { timeout: 30000 });
+  coupe = true; neuve = true; await p.reload({ waitUntil: 'load' }); await sleep(2000); if (!(await cls(p, '#splash', 'off'))) await enter(p); await sleep(800);
+  let e = await carteEtat(p); ok(e.vrai && e.canvas && /Mettre à jour/.test(e.texte), 'ancienne copie abandonnée : ' + JSON.stringify(e));
+  const echelle = () => txt(p, '#scaleT');
+  for (let i = 0; i < 4; i++) { await p.click('#zIn'); await sleep(150); }
+  const avant = await echelle(); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await sleep(1200);
+  ok(await echelle() === avant && (await carteEtat(p)).vrai, 'thème : zoom perdu, ' + avant + ' puis ' + await echelle());
+  ok(!demandes.some(u => /openfreemap/.test(u)), 'service en ligne appelé trop tôt');
+  await p.click('#zFit'); await sleep(900); for (let i = 0; i < 7; i++) { await p.click('#zOut'); await sleep(150); } await sleep(1500);
+  ok(demandes.some(u => /openfreemap/.test(u)), 'reste du monde non demandé au dézoom');
+  e = await carteEtat(p); ok(e.vrai && !(await cls(p, '#mapbox', 'monde')), 'service en panne : la carte dessinée devait rester autour');
+  await p.evaluate(() => caches.delete('cartes-ion27'));
+  return p;
+});
+
 T('E247', 'Recherche d\'idées : le programme reçu garde la liste ; réseau muet : message en 10 s et « Réessayer », au mot, au genre et autour d\'un point (#247)', async () => {
   const p = await page();
   /* réseau « muet » : la demande ne répond jamais, seul l'abandon la termine */
@@ -4109,6 +4176,7 @@ T('E245', 'Deux touchers rapprochés : « Je prends », un vote et un 👍 reste
   await vote('s'); await vote('s'); await vote('r'); const d = (await base()).envies.paul; ok(d.r.length === 1 && !d.s.length, '👎 juste après le 👍 ignoré : ' + JSON.stringify(d));
   return p;
 });
+
 
 /* ---------- repères à bord (#275) ---------- */
 const marques = p => p.$$eval('#dayBar .dseg.auj', a => a.map(e => e.dataset.d));
@@ -4201,7 +4269,7 @@ T('E2753', 'Visiteur : mêmes repères, signalement à la visite suivante, rien 
 
 /* ---------- exécution ---------- */
 (async () => {
-  browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });
+  browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox', '--enable-unsafe-swiftshader'] }) /* affichage 3D simulé : la carte détaillée (#242) */;
   let fail = 0;
   // LOT=3/12 : la quatrième part sur douze, jouée en parallèle des autres sur GitHub (ecrans.yml). Sans LOT, tous les tests
   const [lot, lots] = (process.env.LOT || '0/1').split('/').map(Number);
