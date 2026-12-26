@@ -268,7 +268,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ## Qui apporte quoi
 
 ✅
-- 🧪 v2.12.1 (#245) : sur « Je prends » / « Je lâche », un choix de vote, 👍 et 👎, un second toucher du même bouton dans les 800 ms est ignoré : toucher deux fois vite ne défait plus le choix.
+- 🧪 v2.12.1 (#245) : sur « Je prends » / « Je lâche », un choix de vote, 👍 et 👎, un second toucher dans la demi-seconde, sur le même bouton ou au même endroit de l’écran (la liste a pu bouger), est ignoré : toucher deux fois vite ne défait plus le choix.
 
 - Tout le monde ajoute un objet utile à bord.
 - « Je prends » : l'objet est à ton nom. Toi seul as le bouton « Je lâche ».

@@ -101,7 +101,7 @@ function saveIdea(){if(!IDR)return;const d=readIdea();if(!d.t){toast("Donne un n
     if(d.from){JOUR_OUVERT.add(data.day);closeSheet();if(XP.pin)pinEnd();XP.from="";S.sel=null;blocsRefresh();draw();return}
     const id=d.id;setTimeout(()=>openIdea(id),150)})}
 function startIdeaPlacing(d){startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;if(S.editing)SALE=true;ideaForm(d)},S.editing?()=>ideaForm(d):null)}
-function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
+function onIdeaAction(t,e){const a=t.dataset.a,id=t.dataset.id;
   if(a==="newIdea"){needMe(()=>ideaForm({near:t.dataset.near||""}));return true}
   if(a==="ideaMap"){needMe(()=>{closeCrew();startIdeaPlacing({})});return true}
   if(a==="showIdea"){openIdea(id);return true}
@@ -110,7 +110,7 @@ function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
   if(a==="retain"){retainIdea(id);return true}
   if(a==="newStop"){needMe(()=>ideaForm({stop:"nuit"}));return true}
   if((a==="like"||a==="nope"||a==="editIdea"||a==="ideaProg")&&!DATA.ideas.some(x=>x.id===id)){toast("Cette idée vient d'être écartée");return true}
-  if(a==="like"||a==="nope"){if(!rebond(a+":"+id))needMe(()=>{const i=DATA.ideas.find(x=>x.id===id),m=a==="like"?"likes":"nons",on=!(i[m]&&i[m][ME]),p={[m+"."+ME]:on};if(on){p[(a==="like"?"nons":"likes")+"."+ME]=false;usage("vote")}ST.upd("ideas",id,p);if($("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))setTimeout(()=>openIdea(id),60)});return true}
+  if(a==="like"||a==="nope"){if(!rebond(a+":"+id,e))needMe(()=>{const i=DATA.ideas.find(x=>x.id===id),m=a==="like"?"likes":"nons",on=!(i[m]&&i[m][ME]),p={[m+"."+ME]:on};if(on){p[(a==="like"?"nons":"likes")+"."+ME]=false;usage("vote")}ST.upd("ideas",id,p);if($("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))setTimeout(()=>openIdea(id),60)});return true}
   if(a==="editIdea"){const i=DATA.ideas.find(x=>x.id===id);ideaForm({...i});return true}
   if(a==="delIdea"){if(confirm("Supprimer cette idée ? Elle ira dans « Écartés », d'où tu pourras la remettre.")){ST.upd("ideas",id,{del:now()});closeSheet();S.sel=null;draw();toast("Idée écartée")}return true}
   if(a==="restoreIdea"){const i=DATA.ideasOut.find(x=>x.id===id);if(i&&(ISSK||(ME&&i.by===ME))){ST.upd("ideas",id,{del:null});toast("Idée remise")}return true}
@@ -121,8 +121,8 @@ function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
     openEditor(null,{type:c[2],name:i.t,short:i.t.length>22?i.t.slice(0,21)+"…":i.t,pitch:i.note?i.note.split(/[.!?]/)[0]:"",desc:i.note||"",la:i.la,lo:i.lo,day,near:i.near||"",when:"",tip:i.url?"Lien : "+i.url:""});EDR.isNew=true;EDR.fromIdea=id;return true}
   return false}
 /* branchements idées */
-$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&["newIdea","ideaMap","showIdea","like","nope","newStop","restore","showStop","restoreIdea","restoreSpot"].includes(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t)}},true);
-$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&/^(newIdea|showIdea|like|nope|retain|editIdea|delIdea|ideaPlace|ideaCancel|ideaProg)$/.test(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t)}},true);
+$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&["newIdea","ideaMap","showIdea","like","nope","newStop","restore","showStop","restoreIdea","restoreSpot"].includes(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t,e)}},true);
+$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&/^(newIdea|showIdea|like|nope|retain|editIdea|delIdea|ideaPlace|ideaCancel|ideaProg)$/.test(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t,e)}},true);
 $("shB").addEventListener("submit",e=>{if(e.target.id==="ideaF"){e.preventDefault();e.stopImmediatePropagation();saveIdea()}},true);
 $("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlacing({}))};
 /* accueil selon la phase */

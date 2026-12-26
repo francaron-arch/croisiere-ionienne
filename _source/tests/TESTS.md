@@ -390,8 +390,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | U110 | Mesure d'usage : une semaine porte la date de son lundi (UTC), dimanche soir et fin d'année compris | unit |
 | U111 | Mesure d'usage : nombre de personnes par geste, skipper à part, 👍 posé d'office et votes retirés non comptés, aucun nom | unit |
 | U112 | Mesure d'usage : repère de voyage court et stable, sans rapport visible avec la clé | unit |
-| U245 | Double toucher : même geste ignoré 800 ms, pas un autre (#245) | unit |
-| U247 | Recherche en ligne : 10 s en tout sans réponse, puis 10 s par demande (#247) | unit |
+| U245 | Double toucher : même bouton ou même endroit ignoré une demi-seconde, pas un autre (#245) | unit |
 | B6 | Totaux d'usage sur émulateur (dans `backup-emu.mjs`) : ni clé, ni prénom, ni titre ; recette ignorée ; deux voyages séparés ; un relevé déjà fait ne change plus ; semaines closes seulement ; fichier abîmé laissé tel quel | auto (émulateur) |
 | B2 | Premier vrai passage dans le dépôt privé : release créée, journal lisible, purge | main |
 
@@ -523,3 +522,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.11.2 | Recherche d'un lieu depuis une journée (#327) : E327, U327 ; toute la suite. |
 | 26/12/2026 | v2.11.3 | Une seule liste « Jour » sur la fiche d'un resto (#325) : E325, qui échoue sans la correction ; toute la suite. |
 | 26/12/2026 | v2.12.0 | Carnet raconté, livraison 2 (#315) : E3153 à E3156, U3152 ; E15, E25, E27, E34, E191, E293, E3150 et R1 suivent les nouveaux écrans ; toute la suite. |
+| 26/12/2026 | v2.12.1 | Recherche d'idées et double toucher (#247, #245) : E247 (liste gardée, réseau lent et muet), E245, U245 |

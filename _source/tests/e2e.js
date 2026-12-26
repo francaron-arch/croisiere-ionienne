@@ -3705,6 +3705,11 @@ T('E247', 'Recherche d\'idées : le programme reçu garde la liste ; réseau mue
     ok(await has(p, '#shB [data-xr]') && /réseau/i.test(await txt(p, '#shB .edb')), quoi + ' : pas de message ni de bouton : ' + await txt(p, '#shB .edb'));
     await p.evaluate(() => { window.__muet = false; }); await p.$eval('#shB [data-xr]', e => e.click()); await sleep(5000);
     ok(attendu.test(await txt(p, '#shB .edb')) && !(await has(p, '#shB [data-xr]')), quoi + ' : « Réessayer » sans résultat : ' + await txt(p, '#shB .edb')); };
+  /* lent mais qui répond : le résultat arrive, sans message d'abandon */
+  await p.evaluate(() => { const f = window.fetch; window.__lent = true; window.fetch = (u, o) => window.__lent && /photon|nominatim/.test(String(u)) ? new Promise(r => setTimeout(r, 7000)).then(() => f(u, o)) : f(u, o); });
+  await p.$eval('#xpF input', e => { e.value = 'taverne'; }); await p.$eval('#xpF', f => f.requestSubmit()); await sleep(16000);
+  ok(/Taverne Essai/.test(await txt(p, '#shB .edb')) && !(await has(p, '#shB [data-xr]')), 'réseau lent : ' + await txt(p, '#shB .edb'));
+  await p.evaluate(() => { window.__lent = false; }); await p.$eval('#xpF input', e => { e.value = ''; });
   await muet('genre', () => p.$eval('#shB [data-xc="bar"]', e => e.click()));
   await muet('mot', async () => { await p.$eval('#xpF input', e => { e.value = 'taverne'; }); await p.$eval('#xpF', f => f.requestSubmit()); });
   await muet('autour d\'un point', async () => { await p.$eval('#xpNear', e => { e.value = '__pin'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(700); await p.mouse.click(195, 300); await sleep(300); await p.$eval('#xpBL', e => e.click()); }, /lieux sur la carte|Rien trouvé ici/);
@@ -3720,10 +3725,21 @@ T('E245', 'Deux touchers rapprochés : « Je prends », un vote et un 👍 reste
   await sleep(600); await p.$eval('#crB [data-a="drop"]', e => e.click()); await sleep(300); ok(!(await base()).bring.b1.who, '« Je lâche » sans effet ensuite');
   await ctab(p, 'polls'); await deux('#crB [data-a="vote"][data-i="0"]'); ok((await base()).polls.v1.votes.paul === 0, 'vote annulé');
   await sleep(600); await p.$eval('#crB [data-a="vote"][data-i="0"]', e => e.click()); await sleep(300); ok((await base()).polls.v1.votes.paul == null, 'vote impossible à retirer');
-  await ctab(p, 'ideas'); await deux('#crB [data-a="like"][data-id="i1"]'); ok((await base()).ideas.i1.likes.paul === true, '👍 d\'idée annulé');
+  /* la liste bouge entre les deux touchers : mon nom quitte « Port », « Plage » remonte sous le doigt */
+  const long = 'Jean-Baptiste-Alexandre-Maximilien';
+  await open(p, { me: 'jb', db: { crew: { ...CREW, jb: { name: long } }, polls: { v2: { q: 'Où ?', opts: ['Port', 'Bord', 'Plage'], votes: { jb: 0, fran: 0, paul: 0, lea: 0 }, by: 'skipper', at: 1, closed: false } } }, query: '?local' }); await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true });
+  await crew(p, 'polls'); const bas = await p.$eval('#crB [data-a="vote"][data-i="1"]', e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.bottom - 4 }; });
+  await p.mouse.click(bas.x, bas.y); await sleep(200); await p.mouse.click(bas.x, bas.y); await sleep(400); ok((await base()).polls.v2.votes.jb === 1, 'vote parti sur un autre choix : ' + JSON.stringify((await base()).polls.v2.votes));
+  /* idées retriées après le premier 👍 : le second toucher ne doit pas aimer la voisine */
+  const idee = t => ({ t, cat: 'plage', la: 38.6, lo: 20.8, by: 'lea', at: 1 });
+  await open(p, { me: 'paul', db: { crew: CREW, ideas: { i1: idee('Une'), i2: idee('Deux'), i3: idee('Trois') } }, query: '?local' });
+  await crew(p, 'ideas'); await deux('#crB [data-a="like"][data-id="i2"]'); const aimees = Object.entries((await base()).ideas).filter(([, x]) => x.likes && x.likes.paul).map(([k]) => k); ok(aimees.join() === 'i2', '👍 reçus : ' + aimees);
+  await sleep(900); await deux('#crB [data-a="like"][data-id="i1"]'); ok((await base()).ideas.i1.likes.paul === true, '👍 d\'idée annulé');
   await p.click('#crX'); await sleep(400); if (!(await cls(p, '#splash', 'off'))) await enter(p);
   await card(p); await deux('#envyB [data-vote="s"]'); ok((await base()).envies.paul.s.length === 1, '👍 d\'escale annulé');
-  await p.$eval('#envyB [data-vote="r"]', e => e.click()); await sleep(300); ok((await base()).envies.paul.r.length === 1, '👎 juste après le 👍 ignoré');
+  /* changer d'avis tout de suite : 👍 puis le bouton voisin, au doigt */
+  await sleep(600); const vote = async v => { const b = await p.$eval('#envyB [data-vote="' + v + '"]', e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }); await p.mouse.click(b.x, b.y); await sleep(150); };
+  await vote('s'); await vote('s'); await vote('r'); const d = (await base()).envies.paul; ok(d.r.length === 1 && !d.s.length, '👎 juste après le 👍 ignoré : ' + JSON.stringify(d));
   return p;
 });
 

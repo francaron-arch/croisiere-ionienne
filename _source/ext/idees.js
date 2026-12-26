@@ -7,22 +7,23 @@ const genreQ=k=>k==="libre"?genreTerm(XP.lib):XCAT[k][1];
 var XP={near:"",cat:"resto",q:"",res:[],sug:[],busy:false,err:"",browse:false};
 function osmCat(r){const c=r.category||r.class,t=r.type;if(c==="amenity"&&/restaurant|fast_food|taverna/.test(t))return"resto";if(c==="amenity"&&/bar|pub|cafe|ice_cream/.test(t))return"bar";if(t==="beach"||c==="natural"&&/beach|bay/.test(t))return t==="bay"?"mouillage":"plage";if(c==="historic"||t==="museum"||t==="attraction"||t==="viewpoint"||c==="tourism")return"visite";if(t==="peak"||c==="leisure")return"rando";return"autre"}
 /* une demande en ligne abandonnée après ms (10 s par défaut), lecture de la réponse comprise : sur un réseau
-   qui ne répond pas, fetch peut attendre sans fin (#247). ms à 0 : le temps de la recherche est épuisé. */
-async function lire(u,ms=10000){if(ms<=0)throw new Error("délai dépassé");const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+   qui ne répond pas, fetch peut attendre sans fin (#247). Chaque demande a ses dix secondes : un réseau lent qui répond aboutit toujours. */
+const abandon=e=>!!e&&e.name==="AbortError"; /* pas de réponse à temps : inutile de demander la suite */
+async function lire(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);
   try{const r=await fetch(u,{signal:c.signal});return{ok:r.ok,status:r.status,j:r.ok?await r.json():null}}finally{clearTimeout(t)}}
-async function nomi(q,box,ms){const u="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&extratags=1&accept-language=fr&bounded=1&viewbox="+box+"&q="+encodeURIComponent(q);
-  const r=await lire(u,ms);if(!r.ok)throw new Error("OpenStreetMap "+r.status);const L=r.j;
+async function nomi(q,box){const u="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&extratags=1&accept-language=fr&bounded=1&viewbox="+box+"&q="+encodeURIComponent(q);
+  const r=await lire(u);if(!r.ok)throw new Error("OpenStreetMap "+r.status);const L=r.j;
   return L.map(x=>({src:"osm",t:latin((x.namedetails&&x.namedetails.name)||x.name||String(x.display_name||"").split(",")[0]),sub:latin(String(x.display_name||"").split(",").slice(1,3).join(",").trim()),la:+x.lat,lo:+x.lon,cat:osmCat(x),note:osmNote(x.extratags),web:x.extratags&&(x.extratags.website||x.extratags["contact:website"])||"",wp:x.extratags&&x.extratags.wikipedia||"",img:x.extratags&&/^https:\/\/upload\.wikimedia\.org\//.test(x.extratags.image||"")?x.extratags.image:""})).filter(x=>x.t)}
-async function wikiNear(la,lo,lang,ms){const u="https://"+lang+".wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord="+la+"%7C"+lo+"&ggsradius=10000&ggslimit=20&prop=pageimages%7Cextracts%7Ccoordinates%7Cinfo&inprop=url&piprop=thumbnail&pithumbsize=640&exintro=1&explaintext=1&exsentences=2&exlimit=20";
-  const r=await lire(u,ms);if(!r.ok)throw new Error("Wikipédia "+r.status);const j=r.j;if(j.error)throw new Error("Wikipédia "+j.error.code);const P=j.query&&j.query.pages?Object.values(j.query.pages):[];
+async function wikiNear(la,lo,lang){const u="https://"+lang+".wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord="+la+"%7C"+lo+"&ggsradius=10000&ggslimit=20&prop=pageimages%7Cextracts%7Ccoordinates%7Cinfo&inprop=url&piprop=thumbnail&pithumbsize=640&exintro=1&explaintext=1&exsentences=2&exlimit=20";
+  const r=await lire(u);if(!r.ok)throw new Error("Wikipédia "+r.status);const j=r.j;if(j.error)throw new Error("Wikipédia "+j.error.code);const P=j.query&&j.query.pages?Object.values(j.query.pages):[];
   return P.filter(p=>p.coordinates).map(p=>({src:"wiki",t:p.title,sub:"Wikipédia",note:p.extract||"",la:p.coordinates[0].lat,lo:p.coordinates[0].lon,cat:"visite",url:p.fullurl,img:p.thumbnail&&p.thumbnail.source||""}))}
 async function wikiSum(tag){const m=/^([a-z-]+):(.+)$/.exec(tag||"");if(!m)return null;try{const r=await lire("https://"+m[1]+".wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(m[2].replace(/ /g,"_")));if(!r.ok)return null;const j=r.j;return{note:j.extract||"",img:j.thumbnail&&j.thumbnail.source||"",url:j.content_urls&&j.content_urls.desktop&&j.content_urls.desktop.page||""}}catch(_){return null}}
 
 const stopLbl=s=>String(s.name||s.short).split(",")[0].replace(/ \(option longue\)/,"");
 function nearStop(la,lo){let best=null,bd=1e9;STOPS.forEach(s=>{if(s.day==="long")return;const d=hav([s.la,s.lo],[la,lo]);if(d<bd){bd=d;best=s}});return best&&bd<8?best:null}
 function photonCat(p){return osmCat({category:p.osm_key,type:p.osm_value})}
-async function photon(q,ms){const b=BOX.split(","),u="https://photon.komoot.io/api/?limit=10&lang=fr&bbox="+b[0]+","+b[3]+","+b[2]+","+b[1]+"&lat=38.6&lon=20.75&q="+encodeURIComponent(q);
-  const r=await lire(u,ms);if(!r.ok)throw new Error("recherche "+r.status);const j=r.j;
+async function photon(q){const b=BOX.split(","),u="https://photon.komoot.io/api/?limit=10&lang=fr&bbox="+b[0]+","+b[3]+","+b[2]+","+b[1]+"&lat=38.6&lon=20.75&q="+encodeURIComponent(q);
+  const r=await lire(u);if(!r.ok)throw new Error("recherche "+r.status);const j=r.j;
   return(j.features||[]).filter(f=>{const p=f.properties||{};return p.osm_key!=="boundary"&&!(p.osm_key==="place"&&/^(state|region|county|municipality)$/.test(p.osm_value))}).map(f=>{const p=f.properties||{},c=f.geometry&&f.geometry.coordinates||[];return{src:"osm",t:latin(p.name||""),sub:latin([p.street,p.city||p.locality||p.district].filter(Boolean).join(", ")),la:+c[1],lo:+c[0],cat:photonCat(p),web:p.extent?"":"",wp:""}}).filter(x=>x.t&&isFinite(x.la))}
 function openExplore(near){usage("explorer");if(XP.pin)pinEnd();pickN++; /* un lieu encore en chargement ne s'applique plus à la recherche neuve */
   /* une saisie encore en attente (point gardé, puis autre recherche) suit la nouvelle recherche (#327) */
@@ -96,14 +97,14 @@ let pinN=0;
 const xpOpen=()=>!!$("xpF")&&$("sheet").classList.contains("on");
 async function runPin(){const here=XP.pin,n=++pinN,fin=()=>n===pinN&&XP.pin===here;if(!here)return;
   XP.busy=true;XP.err="";if(xpOpen())renderExplore();pinBar();draw();
-  const debut=Date.now(),delai=max=>delaiRecherche(debut,Date.now(),ok>0,max);
-  let R=[],ok=0,gko=false,rate=false; /* rate : une source en panne, « aucun lieu » n'est pas sûr */
-  const take=async f=>{try{R=R.concat(await f());ok++}catch(e){rate=true;console.warn("autour",e)}};
+  let R=[],ok=0,gko=false,muet=false,rate=false; /* rate : une source en panne, « aucun lieu » n'est pas sûr */
+  const take=async f=>{try{R=R.concat(await f());ok++}catch(e){rate=true;muet=!ok&&abandon(e);console.warn("autour",e)}};
   if(navigator.onLine!==false){const[la,lo]=here,box=(lo-0.065)+","+(la+0.05)+","+(lo+0.065)+","+(la-0.05);
-    await take(()=>wikiNear(la,lo,"fr",delai(5000)));
+    await take(()=>wikiNear(la,lo,"fr"));
     const g=XP.f&&!PIN_G[XP.f]?XP.f:"";
-    for(const q of["restaurant","beach","bar"].concat(g?[genreQ(g)]:[])){const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));if(!fin())return;xpLast=Date.now();
-      if(g&&q===genreQ(g))try{R=(await nomi(q,box,delai())).map(x=>({...x,g})).concat(R);ok++}catch(e){gko=true;console.warn("autour",e)}else await take(()=>nomi(q,box,delai()))}}
+    for(const q of["restaurant","beach","bar"].concat(g?[genreQ(g)]:[])){if(muet)break; /* réseau muet : on le dit tout de suite */
+      const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));if(!fin())return;xpLast=Date.now();
+      if(g&&q===genreQ(g))try{R=(await nomi(q,box)).map(x=>({...x,g})).concat(R);ok++}catch(e){gko=true;console.warn("autour",e)}else await take(()=>nomi(q,box))}}
   if(!fin())return;
   if(ok)XP.all=sortByDist(R,here,PIN_MAX);pinFilter();XP.busy=false;if(!ok)XP.err=PIN_ERR;else if(gko)XP.err="Ce genre n’a pas pu être cherché (réseau faible ou service occupé). Réessaie.";else if(!XP.res.length&&!rate)usage("recherche");
   if(xpOpen())renderExplore();pinBar();
@@ -147,14 +148,12 @@ function xpMk(toS){if(!XP||!XP.pin||S.placing)return"";const p=toS(XP.pin[0],XP.
 async function runExplore(){const o=BY[XP.near];if(XP.pin)pinEnd();const n=++pinN;XP.busy=true;XP.err="";XP.sug=[];renderExplore();
   const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));xpLast=Date.now();
   let rate=false; /* un des deux services en panne : « rien trouvé » n'est pas sûr */
-  const debut=Date.now();let recu=false; /* dix secondes en tout tant que rien n'a répondu (#247) */
-  const vu=p=>p.then(x=>(recu=true,x)),delai=max=>delaiRecherche(debut,Date.now(),recu,max);
   try{let R;const d=0.05,box=o?(o.lo-d)+","+(o.la+d)+","+(o.lo+d)+","+(o.la-d):BOX;
-    if(XP.q){try{R=await vu(photon(XP.q,delai(5000)))}catch(_){R=[];rate=true}if(!R.length)R=await vu(nomi(XP.q,BOX,delai()))}
+    if(XP.q){try{R=await photon(XP.q)}catch(e){if(abandon(e))throw e;R=[];rate=true}if(!R.length)R=await nomi(XP.q,BOX)}
     else if(XP.cat==="voir"){const pts=o?[o]:STOPS.filter(s=>s.day!=="long"&&["nuit","port","base"].includes(s.type));R=[];
-      for(const s of pts.slice(0,o?1:8)){let add;try{add=await vu(wikiNear(s.la,s.lo,"fr",delai()))}catch(e){if(!R.length)throw e;rate=true;break}add.forEach(x=>{if(!R.some(y=>y.t===x.t))R.push(x)})}
-      if(o&&R.length<4)R=R.concat((await vu(wikiNear(o.la,o.lo,"en",delai()))).filter(x=>!R.some(y=>Math.abs(y.la-x.la)<1e-3&&Math.abs(y.lo-x.lo)<1e-3)))}
-    else{R=await vu(nomi(genreQ(XP.cat),box,delai()));if(XP.cat==="bar"){await new Promise(r=>setTimeout(r,1100));R=R.concat(await vu(nomi("cafe",box,delai())))}
+      for(const s of pts.slice(0,o?1:8)){const add=await wikiNear(s.la,s.lo,"fr");add.forEach(x=>{if(!R.some(y=>y.t===x.t))R.push(x)})}
+      if(o&&R.length<4)R=R.concat((await wikiNear(o.la,o.lo,"en")).filter(x=>!R.some(y=>Math.abs(y.la-x.la)<1e-3&&Math.abs(y.lo-x.lo)<1e-3)))}
+    else{R=await nomi(genreQ(XP.cat),box);if(XP.cat==="bar"){await new Promise(r=>setTimeout(r,1100));R=R.concat(await nomi("cafe",box))}
       if(!o)R=R.filter(x=>nearStop(x.la,x.lo))}
     if(o)R.sort((a,b)=>hav([o.la,o.lo],[a.la,a.lo])-hav([o.la,o.lo],[b.la,b.lo]));
     if(n!==pinN)return;XP.res=R.slice(0,30)}catch(e){if(n!==pinN)return;console.warn("recherche",e);XP.err="Recherche impossible pour l'instant. Il faut du réseau."}
