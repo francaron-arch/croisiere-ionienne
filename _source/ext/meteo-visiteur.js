@@ -228,7 +228,8 @@ function newsBlock(sk){const L=newsList().slice(0,5);let h='';
   if(sk)h+='<h3>Annonce à l\'équipage</h3><p class="hint2">Ton message s\'affiche sur l\'accueil de chacun, jusqu\'à ce qu\'il le marque comme vu.</p><form class="frm" data-f="news"><textarea name="t" rows="3" maxlength="400" required placeholder="Ex. Pensez à prendre l\'assurance annulation avant le 15 mars"></textarea><div class="acts"><button class="btn s skm">📣 Publier l\'annonce</button></div></form>';
   if(L.length)h+=(sk?'':'<h3>Annonces du skipper</h3>')+'<ul class="lst">'+L.map(n=>'<li><div class="tx"><b>'+esc(n.t)+'</b><span>'+new Date(n.at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+'</span></div>'+(sk?'<button class="btn d sm skm" data-a2="delN" data-id="'+n.id+'">Retirer</button>':'')+'</li>').join("")+'</ul>';
   return h}
-function visBlock(){if(!ISSK)return"";const c=pubConf(),on=c&&c.vk&&!c.off;
+function visBlock(){if(!ISSK||window.DEMO)return""; /* la démo (#345) n'a pas de lien à partager */
+  const c=pubConf(),on=c&&c.vk&&!c.off;
   return'<h3>Lien visiteur (lecture seule)</h3><p class="hint2">Pour montrer l\'appli à d\'autres : ils voient la carte, le programme, les fiches, la météo et les idées (sans les prénoms ; vos photos y sont remplacées par des photos d\'exemple, les titres et les notes partent tels quels), mais ni l\'équipage, ni les votes, ni les résas, et ils ne peuvent rien modifier. La vitrine se met à jour toute seule quand tu modifies le programme.</p><div class="pa"><button class="btn s skm" data-a2="vis">'+(on?"Partager le lien visiteur":"Créer le lien visiteur")+'</button><button class="btn s skm" data-a2="ap"'+(APBUSY||navigator.onLine===false?" disabled":"")+'>'+apTexte()+'</button>'+(on?'<button class="btn d sm skm" data-a2="visOff">Couper le lien</button>':'')+'</div>'}
 
 /* ---------- résas & infos pratiques ---------- */

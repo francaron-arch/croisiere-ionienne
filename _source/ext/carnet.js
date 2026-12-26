@@ -118,7 +118,8 @@ function cnReset(){CNRANGE=false;CNGPS=null;CNMANQUE=0;if(CNE.lost)cnForget(CNE.
    photos) est gardée dans IndexedDB, le stockage simple étant trop petit pour dix photos. Sans
    IndexedDB, elle ne tient qu'en mémoire, comme avant. La recette a sa base à part. */
 const CNDB="ion27-brouillon"+(window.RECETTE?"-rec":"");
-function cnIdb(mode,f){return new Promise((ok,ko)=>{const o=indexedDB.open(CNDB,1);
+function cnIdb(mode,f){if(!window.indexedDB)return Promise.resolve(); /* démo (#345) : la saisie ne tient qu'en mémoire */
+  return new Promise((ok,ko)=>{const o=indexedDB.open(CNDB,1);
   o.onupgradeneeded=()=>o.result.createObjectStore("b");o.onerror=()=>ko(o.error);
   o.onsuccess=()=>{const db=o.result;try{const t=db.transaction("b",mode),r=f(t.objectStore("b"));
     t.oncomplete=()=>{db.close();ok(r.result)};t.onabort=()=>{db.close();ko(t.error)}}catch(e){db.close();ko(e)}}})}
