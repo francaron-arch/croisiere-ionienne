@@ -32,7 +32,7 @@ async function cnOnEstLa(){const day=cnAujourdhui();if(!ISSK||!day||CNICIW)retur
   if(p.non){toast("Position non disponible : rien n'est noté",5000);return}
   if(p.loin){toast("Tu es hors de la zone de la croisière : rien n'est noté",5000);return}
   const n=WFAILS;ST.set("carnet","pos-"+rid(12),{day,at:now(),pos:p});if(WFAILS===n)toast("Noté : "+cnOu(p),5000);renderCrew()}
-const cnBtnIci=()=>ISSK&&cnAujourdhui()?'<button class="btn s" data-cn="ici">📍 On est là</button>':'';
+const cnBtnIci=()=>ISSK&&cnAujourdhui()?'<button class="btn s skm" data-cn="ici">📍 On est là</button>':'';
 /* ---------- les points d'une journée ---------- */
 const cnPoints=d=>DATA.ici.filter(x=>x.day===d).concat(DATA.carnet.filter(x=>x.day===d&&x.pos).map(x=>x.pos));
 /* les escales où l'on est passé sans qu'elles soient au programme du jour : elles s'ajoutent, rien n'est retiré */
@@ -40,7 +40,7 @@ function cnAjoutes(d,prevus){const vus=new Set(prevus.map(o=>o.id));
   return cnPoints(d).map(p=>cnPres(p,cnEscales())).filter(o=>o&&!vus.has(o.id)&&vus.add(o.id))}
 const cnHeureDe=t=>new Date(t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
 function cnNotes(d){const L=DATA.ici.filter(x=>x.day===d);if(!ISSK||!L.length)return"";
-  return'<h3>Lieux notés</h3><ul class="cnnotes">'+L.map(x=>'<li><span>'+esc(cnHeureDe(x.at)+" · "+cnOu(x))+'</span><button class="btn s sm" data-cn="icino" data-id="'+esc(x.id)+'">Retirer</button></li>').join("")+'</ul>'}
+  return'<h3>Lieux notés</h3><ul class="cnnotes">'+L.map(x=>'<li><span>'+esc(cnHeureDe(x.at)+" · "+cnOu(x))+'</span><button class="btn s sm skm" data-cn="icino" data-id="'+esc(x.id)+'">Retirer</button></li>').join("")+'</ul>'}
 /* ---------- livre de bord ----------
    Tout est facultatif, une case vide ne s'affiche pas. Le skipper seul le remplit ; seuls les champs
    changés partent, et chaque événement a son identifiant : deux téléphones ne s'écrasent pas. */
@@ -55,7 +55,7 @@ function cnBord(d){const b=DATA.bord[d]||{},has=Object.keys(b).length;if(!has&&!
     (b.dep||b.arr?'<p class="hint2">'+esc([b.dep?"Départ "+b.dep:"",b.arr?"Arrivée "+b.arr:""].filter(Boolean).join(" · "))+'</p>':'')+
     (puces.length?'<p class="cnbpuces">'+puces.map(x=>'<span>'+esc(x)+'</span>').join("")+'</p>':'')+
     (b.ev?'<ul class="cnbev">'+b.ev.map(e=>'<li><small>'+esc(e.h)+'</small> '+esc(e.x)+'</li>').join("")+'</ul>':'')+
-    (ISSK?'<button class="btn s" data-cn="bord" data-id="'+d+'">＋ Noter</button>':'')+'</details>'}
+    (ISSK?'<button class="btn s skm" data-cn="bord" data-id="'+d+'">＋ Noter</button>':'')+'</details>'}
 function cnBordOuvre(day){if(!ISSK)return;const b=DATA.bord[day]||{},v={};BORDCH.forEach(k=>{v[k]=b[k]===undefined?"":String(b[k])});
   const t=cnDuMomentJ(day)?new Date(now()).toTimeString().slice(0,5):"";
   CNBE={day,base:{...v},v:{...v,evh:t,evx:""},h0:t};renderCrew();$("infoP").scrollTop=$("carnetP").scrollTop=0}
@@ -67,9 +67,9 @@ function cnBordForm(){const v=CNBE.v,b=DATA.bord[CNBE.day]||{};
   const niv=(k,l)=>'<label>'+l+'<select name="'+k+'"><option value="">–</option>'+BORDNIV.map(n=>'<option'+(v[k]===n?" selected":"")+'>'+n+'</option>').join("")+'</select></label>';
   return'<h2>Livre de bord</h2><p class="hint2">'+esc(dayName(CNBE.day))+' · tout est facultatif, l\'équipage le lit.</p><button class="btn s" data-cn="bordno">Fermer</button><form class="frm" data-f="bord">'+
     ch("evh","Heure","type=\"time\"")+ch("evx","Événement","maxlength=\"200\" placeholder=\"Mouillage, dauphins à tribord…\"")+
-    (b.ev?'<ul class="cnbev">'+b.ev.map(e=>'<li><small>'+esc(e.h)+'</small> '+esc(e.x)+' <button type="button" class="btn s sm" data-cn="evno" data-id="'+esc(e.id)+'" aria-label="Retirer : '+esc(e.x)+'">Retirer</button></li>').join("")+'</ul>':'')+
+    (b.ev?'<ul class="cnbev">'+b.ev.map(e=>'<li><small>'+esc(e.h)+'</small> '+esc(e.x)+' <button type="button" class="btn s sm skm" data-cn="evno" data-id="'+esc(e.id)+'" aria-label="Retirer : '+esc(e.x)+'">Retirer</button></li>').join("")+'</ul>':'')+
     ch("dep","Départ","type=\"time\"")+ch("arr","Arrivée","type=\"time\"")+ch("moteur","Heures moteur","inputmode=\"decimal\"")+ch("voiles","Voiles","maxlength=\"80\"")+ch("baro","Baromètre (hPa)","inputmode=\"numeric\"")+niv("eau","Eau")+niv("gasoil","Gasoil")+ch("quart","Quart","maxlength=\"80\"")+
-    '<div class="acts"><button class="btn">Enregistrer</button></div></form>'}
+    '<div class="acts"><button class="btn skm">Enregistrer</button></div></form>'}
 function cnBordSauve(){const{day,v,base}=CNBE,o={},nb=k=>Number(v[k].replace(",","."));
   for(const [k,min,max] of [["moteur",0,24],["baro",870,1085]])if(v[k]!==base[k]){if(v[k]&&!(nb(k)>=min&&nb(k)<=max)){toast(k==="moteur"?"Heures moteur : entre 0 et 24":"Baromètre : entre 870 et 1085 hPa",5000);return}o[k]=v[k]?nb(k):null}
   ["dep","arr","voiles","eau","gasoil","quart"].forEach(k=>{if(v[k]!==base[k])o[k]=v[k].trim()||null});

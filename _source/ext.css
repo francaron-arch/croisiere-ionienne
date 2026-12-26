@@ -84,8 +84,18 @@
 .dlg.on{display:grid}
 .dlg>div{background:var(--bg);border-radius:22px;padding:22px 20px;width:min(420px,100%);box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .dlg h2{font-size:24px;margin-bottom:4px}.dlg p{color:var(--muted);margin:0 0 12px}
-.namechips{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 10px}
-.namechips button{border:1.5px solid var(--line);background:var(--panel);border-radius:18px;padding:7px 13px;font-weight:800;cursor:pointer}
+/* présentation de la première ouverture et demande du prénom (#346) */
+.dlg .pres{list-style:none;margin:10px 0 12px;padding:0;display:grid;gap:7px}
+.pres li{display:flex;gap:10px;align-items:center;font-size:15px;line-height:1.3}
+.pres i{font-style:normal;flex:0 0 34px;height:34px;border-radius:11px;background:var(--panel);display:grid;place-items:center;font-size:17px}
+.dlg .presn{font-size:13px;margin:0 0 12px}
+.dlg .qui{font-weight:800;color:var(--ink);margin:0 0 2px;font-size:16px}
+#whoF{flex-wrap:nowrap;margin:6px 0 8px}#whoF input{flex:1 1 0;min-width:0}
+.dlg .skip{width:100%;min-height:46px}
+#todoH .pas button[data-todo="qui"]{background:var(--accent);border-color:transparent;color:var(--fonce)}
+.apropos{display:block;width:100%;min-height:46px;margin:0 0 12px}
+/* petit écran : tout doit tenir sans faire défiler */
+@media(max-height:700px){#whoM{padding-inline:10px;padding-bottom:10px}#whoM>div{padding:14px}#whoM h2{font-size:20px}.dlg .pres{gap:1px;margin:4px 0 6px}.pres li{font-size:13.5px;gap:6px}.pres i{flex-basis:auto;height:auto;background:none;font-size:13px}.dlg .presn{font-size:12px;margin:0 0 6px}#whoF{margin:2px 0 5px}#whoF input{min-height:42px}.dlg .skip{min-height:42px}}
 .syncL{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:12px;padding:9px 12px;font-size:14px;margin:6px 0 14px}
 .syncL i{width:10px;height:10px;border-radius:5px;flex:none}
 .empty{color:var(--muted);text-align:center;padding:18px 10px;background:var(--panel);border-radius:14px}
@@ -104,12 +114,15 @@
 .tagok{display:inline-block;font-size:11.5px;font-weight:800;background:#1f7a50;color:#fff;border-radius:7px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .ghost.hl{background:#fff;color:#0a3b58;border-color:#fff}
 #ideaB{font-size:20px}
-.gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -4px 0;padding:0 4px 6px;scrollbar-width:thin}
+.gal{display:flex;align-items:center;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -4px 0;padding:0 4px 6px;scrollbar-width:thin}
 .gal figure{flex:none;width:min(78vw,380px);margin:0;scroll-snap-align:start;border-radius:16px;overflow:hidden;background:var(--panel);position:relative}
 .gal img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
 .gal .plan img{object-fit:contain;background:#fff}
 .gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:18px 12px 8px;color:#fff;font-weight:800;font-size:13.5px;background:linear-gradient(transparent,rgba(0,0,0,.6))}
 .gal .plan figcaption{color:var(--ink);background:none;position:static;padding:6px 12px 10px}
+/* photo en hauteur et plan (#302) : entiers, plus hauts que les autres plutôt que recadrés */
+.gal figure.haut{width:min(52vw,250px,40vh)} /* 40vh : téléphone couché, elle tient sous les onglets */
+.gal figure.haut img{aspect-ratio:2/3;object-fit:contain}
 .specs{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))!important}
 .eq{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .eq span{background:var(--panel);border-radius:10px;padding:6px 10px;font-size:13.5px;font-weight:700}
@@ -346,8 +359,21 @@
 #vzV .vzsk button{width:auto;height:auto;min-height:44px;font-size:15px;padding:8px 16px}
 #vzV .vzmot{display:block;margin:4px auto 0;width:100%;max-width:420px;text-align:left;font-size:14px}
 #vzV .vzmot input{display:block;width:100%;margin-top:4px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;font-size:16px}
-#vzV .vzhaut{font-size:14px}
 #vzV img{flex:0 1 auto;width:100%;min-height:0;max-height:100%;object-fit:contain;margin-bottom:12px}
+#vzV .cnpg{overscroll-behavior:contain}
+/* téléphone couché (#302) : la photo prend la hauteur, la légende se lit en faisant défiler,
+   la croix et les flèches passent sur les côtés */
+@media (orientation:landscape) and (max-height:500px){
+  #vzV .cnpg{justify-content:flex-start;padding:6px calc(max(10px,env(safe-area-inset-right)) + 52px) 6px calc(max(10px,env(safe-area-inset-left)) + 52px)}
+  #vzV img.vzim{flex:none;height:calc(100% - 24px);margin-bottom:6px}
+  #vzV .cnx{right:max(10px,env(safe-area-inset-right))}
+  #vzV .cnnav{display:contents}
+  #vzV .cnnav button,#vzV .cnnav span{position:absolute}
+  #vzV .cnnav button{top:50%;margin-top:-22px}
+  #vzV .cnnav [data-v="-1"]{left:max(10px,env(safe-area-inset-left))}
+  #vzV .cnnav [data-v="1"]{right:max(10px,env(safe-area-inset-right))}
+  #vzV .cnnav span{right:max(10px,env(safe-area-inset-right));bottom:10px;font-size:13px}
+}
 [data-zoom]{cursor:zoom-in}
 .frm [hidden],#feuilleB[hidden]{display:none}
 /* feuille de route (#90) : à l'écran une page blanche, à l'impression elle seule */
@@ -446,15 +472,15 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 #todoH .pas button.inv{background:var(--turq);border-color:transparent;color:var(--fonce)}
 /* nouveautés dépliées : la ligne de chiffres laisse la place */
 .spc:has(.vul) .sfig{display:none}
-.spc:has(#todoH button:not([data-todo="carnet"])):has(.newsb) :is(h1,h1+p){display:none}
+.spc:has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"])):has(.newsb) :is(h1,h1+p){display:none}
 /* écran court : le texte d'accueil (puis le titre) cède la place, pour que le bouton de remarque reste au
    premier écran (#177) */
 .spc:has(.vul) h1+p{display:none}
-@media(max-height:760px){.spc:has(#todoH button:not([data-todo="carnet"])) h1+p{display:none}}
-@media(max-height:640px){.spc:has(#todoH button:not([data-todo="carnet"])) h1{display:none}}
+@media(max-height:760px){.spc:has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"])) h1+p{display:none}}
+@media(max-height:640px){.spc:has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"])) h1{display:none}}
 /* des lignes « à faire » ou une annonce non lue : l'accueil peut dépasser de l'écran, « Urgences » monte en
    haut quelle que soit la taille (#305 : la hauteur d'une annonce dépend de son texte) */
-#splash:not(.off):has(#todoH button:not([data-todo="carnet"]),#newsS .newsb)~#urgTop{display:block}#splash:has(#todoH button:not([data-todo="carnet"]),#newsS .newsb) #goUrg,#splash:has(#todoH button:not([data-todo="carnet"]),#newsS .newsb) .sptop>span:first-child{display:none}
+#splash:not(.off):has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"]),#newsS .newsb)~#urgTop{display:block}#splash:has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"]),#newsS .newsb) #goUrg,#splash:has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"]),#newsS .newsb) .sptop>span:first-child{display:none}
 .spcred{pointer-events:none}
 #todoH .vul{display:grid;gap:4px;max-height:38svh;overflow-y:auto;overscroll-behavior:contain}
 #todoH .vul button{display:block;font-weight:500}#todoH .vul button b{overflow-wrap:anywhere}
