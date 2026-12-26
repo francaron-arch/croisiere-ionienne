@@ -91,7 +91,7 @@ async function vaCharge(B){const moi=B.moi().uid,L=await B.liste();if(B.moi().ui
    (demande partie juste avant la coupure, personne déjà retirée depuis un autre appareil). L'erreur du geste reste dite. */
 async function vaAcces(B,f){try{await f()}catch(x){try{VA.acces=await B.acces(VA.v)}catch(_){/* pas de réseau : l'écran garde ce qu'il avait */}throw x}VA.acces=await B.acces(VA.v)}
 /* la fenêtre Google : un délai dépassé n'a pas de bouton « Actualiser » à proposer */
-async function vaGoogle(B){try{await B.connecter()}catch(x){throw x&&x.code==="timeout"?{code:"autre"}:x}vaOublie();await vaCharge(B)}
+async function vaGoogle(B){try{await vyChange(B)}catch(x){throw x&&x.code==="timeout"?{code:"autre"}:x}vaOublie();await vaCharge(B)}
 /* l'identifiant du voyage inventé de ce compte, en recette : « rec- » en tête, lettres et chiffres seulement */
 function vaInvente(uid){return"rec-essai-"+String(uid).toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,20)}
 $("crewP").addEventListener("input",ev=>{if(ev.target&&ev.target.id==="vaMel")VA.saisie=ev.target.value});
@@ -101,7 +101,7 @@ $("crewP").addEventListener("click",ev=>{const b=ev.target.closest("[data-va]");
   else if(g==="co")vaFais(vaGoogle);
   /* changer de compte : la fenêtre d'abord ; fermée, on reste connecté avec le compte d'avant et rien ne bouge */
   else if(g==="ch")vaFais(vaGoogle);
-  else if(g==="de")vaFais(async B=>{vaOublie();await B.deconnecter()}); /* plus rien d'un voyage passé ne reste à l'écran */
+  else if(g==="de")vaFais(async B=>{if(await vyQuitte(B))vaOublie()}); /* plus rien d'un voyage passé ne reste à l'écran */
   else if(g==="li")vaFais(vaCharge);
   else if(g==="v")vaFais(async B=>{VA.remis=null;VA.acces=null;VA.saisie="";VA.v=id;VA.acces=await B.acces(id)});
   /* demande partie mais réponse perdue : si la relecture montre l'adresse, la saisie est vidée (elle est passée) */

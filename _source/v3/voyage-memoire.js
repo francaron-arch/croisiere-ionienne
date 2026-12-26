@@ -13,6 +13,7 @@ function vyMemoire(o){
   if(o.graine){const g=copie(o.graine);Object.assign(db.voyages,g.voyages||{});Object.assign(db.acces,g.acces||{})}
   let ecrits=0;const suivis=[];
   /* une écriture qui touche photos ou accès : les suivis en direct sont prévenus, un peu après, comme la base */
+  const comptes=[],compteBouge=()=>{for(const f of comptes)setTimeout(f,0);change()};
   const change=()=>{for(const s of suivis.slice())setTimeout(()=>s(),0)};
   /* dans une fusion, null efface le champ */
   const sansNuls=x=>{for(const k of Object.keys(x))if(x[k]===null)delete x[k];return x};
@@ -39,9 +40,9 @@ function vyMemoire(o){
     moi(){return{uid:moi.uid,google:!!moi.google,adresse:adresse()}},
     prete(){return true},
     compte(){return adresse()?moi.mel:""},
-    surChangement(){return()=>{}},
-    async connecter(){if(!moi.mel)moi.mel="invite@example.com";moi.google=true;return{ok:true}},
-    async deconnecter(){moi.google=false},
+    surChangement(f){comptes.push(f);return()=>{const i=comptes.indexOf(f);if(i>=0)comptes.splice(i,1)}},
+    async connecter(){if(!moi.mel)moi.mel="invite@example.com";moi.google=true;compteBouge();return{ok:true}},
+    async deconnecter(){moi.google=false;compteBouge()},
     /* mes voyages : ceux dont je suis propriétaire, puis ceux où l'on m'a désigné (jamais demandé pour un anonyme) */
     async liste(){const r=reseau();if(r)return r;const L=[];
       for(const v of Object.keys(db.voyages)){if(!ici(v))continue;
@@ -117,7 +118,7 @@ function vyMemoire(o){
     async retirerAcces(id){const r=reseau()||panne();if(r)return r;const a=db.acces[id];
       if(!a||a.p!==moi.uid)return refus();ecrits++;delete db.acces[id];return fait()},
     /* essais seulement : ce que la base contient, et changer d'identité ou de panne sans recharger */
-    _etat(){return copie(db)},_moi(m){Object.assign(moi,m);change()},_panne(p){o.panne=p;ecrits=0},
+    _etat(){return copie(db)},_moi(m){Object.assign(moi,m);compteBouge()},_panne(p){o.panne=p;ecrits=0},
     /* essais : une personne désignée cache une photo, le propriétaire désigne quelqu'un sans passer par l'écran */
     _designer(v,mel){db.acces[v+"_"+mel]={v,a:mel,p:V(v).fiche.proprio};change()},
     _retirer(v,mel){delete db.acces[v+"_"+mel];change()},

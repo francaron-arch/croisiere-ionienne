@@ -1765,8 +1765,8 @@ test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis
 /* ---------- 3.0 : voyages passés (fonctions pures de _source/v3/voyage-format.js) ----------
    Voyage inventé (voyage-invente.js) : aucun lieu, titre ni personne réels. */
 const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout }; vm.createContext(b);
-  vm.runInContext(['voyage-format.js', 'voyage-memoire.js', 'voyage-moteur.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
-    ';Object.assign(globalThis,{voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer})', b);
+  vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-memoire.js', 'voyage-moteur.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
+    ';Object.assign(globalThis,{voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer})', b);
   return b; })();
 const INV = require('./voyage-invente.js');
 const filtre = o => plain(VF.voyFiltrer(o));
@@ -1900,7 +1900,7 @@ test('U3971 lecture : tri des photos, seules les ouvertes et non cachées pour u
     { id: 'd', jour: '2031-05-10', ouverte: true, cachee: false }, { id: 'e', jour: '2031-05-10', ordre: 2, ouverte: 'oui', cachee: false }, { id: 'f', jour: '2031-05-10', ordre: 3, ouverte: true }];
   assert.deepEqual(VF.voyTri(L).map(p => p.id), ['e', 'f', 'c', 'd', 'a', 'b'], 'par jour, par ordre, puis par identifiant ; sans ordre : à la fin');
   assert.deepEqual(VF.voyVisibles(VF.voyTri(L), false).map(p => p.id), ['d', 'b'], 'un oui douteux ou un champ absent ne montre rien');
-  assert.equal(VF.voyVisibles(L, true).length, 6);
+  assert.deepEqual(plain(VF.voyVisibles(L, true).map(p => p.id)), ['b', 'a', 'd', 'e'], 'le skipper non plus ne voit plus une photo retirée dans le voyage');
 });
 test('U3972 relecture de la base : fiche, jours, lieux et photos abîmés écartés ou réduits, jamais affichés tels quels', () => {
   const D = VF.voyDocs(filtre(INV.voyage()).v, 'u1', 5), F = plain(VF.cleanVFiche({ ...D.fiche, etat: 'complet', pirate: '<b>', resume: 42 }));
@@ -2125,16 +2125,48 @@ test('U3969 effacer : accès, photos et dossiers vidés, fiche « retire » ; co
   assert.equal((await VF.voyEffacer(mixte, vrai.id, true).then(() => null, x => x)).code, 'refus'); assert.equal((await VF.voyLire(mixte, vrai.id, true).then(() => null, x => x)).code, 'refus');
   assert.equal(mixte._etat().voyages[vrai.id].fiche.etat, 'complet', 'le vrai voyage n\'a pas bougé');
 });
+test('U4010 retirer (#401) : délai d\'annulation un peu plus court que celui du serveur, demandes d\'abord, sens de chaque échec', () => {
+  assert.ok(VF.voyAnnulable(1000, 1000)); assert.ok(VF.voyAnnulable(0, 569999)); assert.ok(!VF.voyAnnulable(0, 570000)); assert.ok(!VF.voyAnnulable(5000, 0), 'horloge reculée : on ne propose rien');
+  assert.equal(VF.voyHeure({ toMillis: () => 42 }), 42); assert.equal(VF.voyHeure(7), 7); for (const x of [null, undefined, 'x', -1, NaN, Infinity, {}]) assert.equal(VF.voyHeure(x), 0);
+  const L = [{ id: 'a', cachee: true }, { id: 'b', cachee: true, par: 'u', le: 9 }, { id: 'c', cachee: false }, { id: 'd', cachee: true, par: 'v', le: 3 }];
+  assert.deepEqual(plain(VF.voyRetirees(L)).map(p => p.id), ['d', 'b', 'a']);
+  for (const [c, r] of [['timeout', 'inconnu'], ['unavailable', 'inconnu'], ['deadline-exceeded', 'inconnu'], ['aborted', 'inconnu'], ['permission-denied', 'refus'], ['not-found', 'refus'], ['unauthenticated', 'refus'], ['change', 'change'], ['adresse', 'adresse'], ['resource-exhausted', 'quota'], ['erreur', 'panne']]) assert.equal(VF.voyIssue({ code: c }), r, c);
+  assert.equal(VF.voyIssue(null), 'panne');
+});
+test('U4020 partager (#402) : adresse mise en forme, fautes de frappe signalées, une ligne par personne, lien sans titre et masquable', () => {
+  assert.deepEqual(plain(VF.voyAdresse('  Ami@Example.COM ')), { a: 'ami@example.com', doute: '' }); assert.equal(VF.voyAdresse('ami@gmial.com').doute, 'ami@gmail.com'); assert.equal(VF.voyAdresse('ami@constructor.com').doute, '');
+  for (const x of ['', 'ami', 'a@b', 'a b@example.com', 'é@example.com', 'a@@example.com', 'a..b@example.com', 'a@example.com\u200b', 'a'.repeat(250) + '@example.com', null, 5]) assert.equal(VF.voyAdresse(x).a, '', String(x).slice(0, 20));
+  assert.deepEqual(plain(VF.voyParPersonne([{ id: '1', v: 'x', a: 'b@e.fr' }, { id: '2', v: 'y', a: 'b@e.fr' }, { id: '3', v: 'x', a: 'a@e.fr' }, null, { a: 5 }, { id: '4', v: 'x', a: '__proto__' }])), [{ a: '__proto__', voyages: { x: '4' } }, { a: 'a@e.fr', voyages: { x: '3' } }, { a: 'b@e.fr', voyages: { x: '1', y: '2' } }]);
+  const masque = new Function('return ' + /const mask=(s=>.*);\n/.exec(fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8'))[1])();
+  for (const id of ['rec-0123456789abcdef0123', 'rec-essai-abc', 'a', 'x'.repeat(40)]) { const l = VF.voyLien('https://exemple.test/', id); assert.equal(VF.voyLienId(l.slice(l.indexOf('#'))), id);
+    /* le masque du journal (app.html) couvre l'identifiant entier */
+assert.equal(masque(l), 'https://exemple.test/#voy?v=•••'); }
+  for (const h of ['', '#', '#v=abc', '#k=abc', '#voy?v=', '#voy?v=A', '#voy?v=../x', '#voy?v=a&k=b', '#voy?v=' + 'a'.repeat(41), null]) assert.equal(VF.voyLienId(h), '', String(h));
+  assert.ok(VF.voyMessage('LIEN').includes('LIEN') && VF.voyMessage('LIEN').length < 160);
+});
+test('U4030 garder (#403) : complet se compte sur les images présentes ; une copie ne s\'efface que sur une réponse sûre du serveur', () => {
+  const P = [{ id: 'p1', src: 'aa' }, { id: 'p2', src: 'bb', po: 1000 }, { id: 'p3' }];
+  assert.deepEqual(plain(VF.voyCopieEtat('u', 'v', P, ['u/v/p1/aa', 'u/v/p2/vieux', 'u/v/p9/zz'])), { total: 3, la: 1, manque: 2, enTrop: ['u/v/p2/vieux', 'u/v/p9/zz'] });
+  assert.equal(VF.voyCopieEtat('u', 'v', P, P.map(p => VF.voyCleImage('u', 'v', p))).manque, 0); assert.deepEqual(plain(VF.voyCopieEtat('u', 'v', [], [])), { total: 0, la: 0, manque: 0, enTrop: [] });
+  assert.equal(VF.voyPoidsPhotos(P), 461000);
+  const S = o => VF.voyCopieSort(Object.assign({ meme: true }, o));
+  /* personne désignée */
+  assert.equal(S({ etat: 'refusee', acces: false }), 'effacer'); assert.equal(S({ etat: 'refusee', acces: true }), 'ferme', 'voyage en cours de remplacement'); assert.equal(S({ etat: 'refusee', acces: null }), 'garder', 'accès pas répondu');
+  assert.equal(S({ etat: '', acces: null }), 'garder', 'panne, réseau muet'); assert.equal(S({ etat: 'lue', fiche: 'complet', acces: null }), 'garder'); assert.equal(S({ etat: 'refusee', acces: false, meme: false }), 'garder', 'compte changé en route');
+  /* propriétaire : sa copie peut être la dernière */
+  for (const [o, r] of [[{ etat: 'refusee' }, 'garder'], [{ etat: 'lue', fiche: 'retire' }, 'effacer'], [{ etat: 'lue', fiche: 'retrait' }, 'garder'], [{ etat: 'lue', fiche: 'import' }, 'garder'], [{ etat: '' }, 'garder']]) assert.equal(S(Object.assign({ mien: true }, o)), r, JSON.stringify(o));
+  /* une copie relue par les filtres est la même : elle se range telle qu'elle est lue */
+});
 test('U3973 lecture par rôle : propriétaire tout, désigné les seules photos ouvertes et non cachées, les autres le même refus', async () => {
   const { VY, src, o, id } = essaiImport(); await VF.voyImporter(VY, src, o);
   await VY.lot(id, [['photos', 'p001', { ouverte: true }, 'fusion'], ['photos', 'p002', { ouverte: true }, 'fusion'], ['photos', 'p004', { ouverte: true }, 'fusion']]);
   VY._designer(id, 'ami@example.com'); VY._cacher(id, 'p004', true);
   const G = VY._etat(), comme = moi => VF.vyMemoire({ moi, graine: G, enLigne: () => true });
   const sk = await VF.voyLire(VY, id, false);
-  assert.ok(sk.mien); assert.equal(sk.photos.length, 5); assert.equal(sk.suppose.length, 2); assert.equal(sk.entree.nbPhotos, 5); assert.ok(!('proprio' in sk.fiche)); assert.equal(Object.keys(sk.jours).length, 5);
+  assert.ok(sk.mien); assert.equal(sk.photos.length, 4, 'la photo retirée n\'est plus dans le voyage du skipper'); eqv(sk.retirees.map(p => [p.id, p.par]), [['p004', 'autre']]); assert.ok(sk.retirees[0].le > 0); assert.equal(sk.suppose.length, 2); assert.equal(sk.entree.nbPhotos, 5); assert.ok(!('proprio' in sk.fiche)); assert.equal(Object.keys(sk.jours).length, 5);
   assert.ok((await VF.voyGrande(VY, id, 'p003')).startsWith(IMG));
   const ami = comme({ uid: 'a1', google: true, mel: 'ami@example.com' }), lu = await VF.voyLire(ami, id, false);
-  assert.ok(!lu.mien); eqv(lu.photos.map(p => p.id), ['p001', 'p002']); assert.ok(!('suppose' in lu) && !('entree' in lu));
+  assert.ok(!lu.mien); eqv(lu.photos.map(p => p.id), ['p001', 'p002']); assert.ok(!('suppose' in lu) && !('entree' in lu) && !('retirees' in lu));
   eqv(Object.keys(lu.jours), Object.keys(sk.jours), 'mêmes jours, étapes et météo'); eqv(plain(lu.lieux), plain(sk.lieux));
   assert.ok(await VF.voyGrande(ami, id, 'p001')); assert.equal(await VF.voyGrande(ami, id, 'p003'), null, 'fermée'); assert.equal(await VF.voyGrande(ami, id, 'p004'), null, 'cachée'); assert.equal(await VF.voyGrande(ami, id, 'absente'), null);
   await assert.rejects(ami.photos(id, true), { code: 'permission-denied' }, 'lister sans les deux filtres : refusé en bloc'); await assert.rejects(ami.dossier(id, 'prive'), { code: 'permission-denied' });
