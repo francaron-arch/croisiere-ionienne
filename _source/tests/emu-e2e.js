@@ -134,7 +134,7 @@ const TESTS = [
     const vk = await until(async () => { const c = await read(k, 'conf/pub'); return c && c.vk; }, 'clé de la vitrine');
     const pub = async () => (await db.doc('pub/' + vk).get()).data();
     const v = await until(async () => { const d = await pub(); return d && d.ideas.some(i => i.id === 'ph') && d.prog.kioni && d; }, 'vitrine publiée', 25000);
-    ok(v.ideas.find(i => i.id === 'ph').img && !/Paul/.test(JSON.stringify(v)), 'prénom dans la vitrine');
+    const ph = v.ideas.find(i => i.id === 'ph'); ok(ph.img === '' && ph.ex && !/data:image|Paul/.test(JSON.stringify(v)), 'photo de l\'équipage ou prénom dans la vitrine');
     /* un proche ouvre le lien */
     const ctx = await browser.createBrowserContext(), q = await ctx.newPage(); q.errs = []; q.logs = []; q.ctx = ctx; ouverts.push(q); await q.setBypassServiceWorker(true); await q.setRequestInterception(true);
     q.on('request', r => { const u = r.url(); if (u.startsWith(BASE + '/config.js')) return r.respond({ status: 200, contentType: 'text/javascript', body: CONFIG });
@@ -228,7 +228,11 @@ const TESTS = [
     const x = await until(() => read(k, 'carnet/meteo-dim'), 'météo écrite dans la base', 45000);
     ok(x.auto === true && x.wx.kn === 14 && x.spot, 'météo : ' + JSON.stringify(x));
     const q = await phone(k, { me: 'paul' }); await carnet(q);
-    await until(async () => /14 nds/.test(await txt(q, '#cnB')), 'météo sur le second téléphone');
+    /* l'équipage lit la phrase sur la page du jour (#315) */
+    await until(async () => {
+      await q.evaluate(() => { const t = document.querySelector('#cnB .cnjour[data-id="dim"]'); if (t) t.click(); });
+      return /14 nds/.test(await txt(q, '#cnB'));
+    }, 'météo sur le second téléphone');
     await db.doc('trips/' + k + '/carnet/meteo-dim').set({ ...x, wx: { ...x.wx, kn: 22 }, auto: false });
     const r = await phone(k, { sk: true, me: 'fran', meteo: 14 }); await carnet(r);
     await until(async () => /22 nds/.test(await txt(r, '#cnB')), 'correction relue');

@@ -73,6 +73,13 @@
 .xpmap{width:100%;margin-bottom:10px}.xpi .xpcr{display:block;font-size:11.5px;color:var(--muted);margin-top:4px}.xpi .xpno{color:var(--muted)}.xpi .xpd{display:block;font-weight:800;color:var(--ink)}
 .outd{margin-top:14px}.outd summary{cursor:pointer;font-weight:900;font-size:18px;padding:10px 0;min-height:44px}.outd h4{margin:10px 0 6px;font-size:14px;color:var(--muted)}#placeB button{border:0;border-radius:10px;background:#2c2000;color:#fff;font-weight:800;padding:7px 10px;cursor:pointer}
 #map.placing{cursor:crosshair}
+/* placement avec épingle (#333) : consigne et deux gros boutons en bas, cartes et boutons d'ajout masqués */
+#placeB.pose{top:auto;bottom:calc(10px + env(safe-area-inset-bottom));width:calc(100% - 20px);max-width:420px;flex-wrap:wrap;justify-content:center;padding:10px;text-align:center}
+#placeB.pose span{flex:1 0 100%;font-size:16px}
+#placeB.pose button{height:48px;font-size:16px;flex:1}
+#placeB.pose #placeOk{flex:2;background:#0a3b58}#placeB button:disabled{opacity:.45;cursor:default}
+#app.pose #ideaB,#app.pose #pinB,#app.pose #propB,#app.pose #legB,#app.pose #legend{display:none}
+@media(max-width:899px){#app.pose #dock{visibility:hidden}}
 .dlg{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:18px;background:rgba(3,20,31,.55)}
 .dlg.on{display:grid}
 .dlg>div{background:var(--bg);border-radius:22px;padding:22px 20px;width:min(420px,100%);box-shadow:0 20px 50px rgba(0,0,0,.35)}
@@ -83,7 +90,7 @@
 .syncL i{width:10px;height:10px;border-radius:5px;flex:none}
 .empty{color:var(--muted);text-align:center;padding:18px 10px;background:var(--panel);border-radius:14px}
 .hint2{font-size:13px;color:var(--muted);margin:-4px 0 12px}
-.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;z-index:70;background:#0c2333;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;transition:all .3s;pointer-events:none;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;z-index:70;background:#0c2333;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;transition:all .3s;pointer-events:none;width:max-content;max-width:90vw;box-sizing:border-box}
 .toast.on{transform:translate(-50%,0);opacity:1}
 @media(max-width:899px){#crewB span{display:none}#crewB{width:42px;padding:0;justify-content:center}}
 .frm input,.frm select,.frm textarea{font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink)}
@@ -166,8 +173,8 @@
 #spRet[hidden]{display:none}
 /* fenêtre de la remarque (#177) : les deux choix en liste, la fenêtre défile sur petit écran sous « Urgences » */
 #retM>div{max-height:calc(100dvh - 36px);overflow-y:auto}
-#retM .retk label{display:flex;align-items:center;gap:10px;min-height:44px;text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)}
-#retM .retk input{width:22px;height:22px;min-height:0;margin:0;flex:none}
+#retM .retk{display:flex;gap:8px}#retM .retk label{flex:1;display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:4px 10px;border:1px solid var(--line);border-radius:12px;text-transform:none;letter-spacing:0;font-size:13.5px;line-height:1.2;color:var(--ink)}
+#retM .retk input{width:18px;height:18px;min-height:0;margin:0;flex:none}
 #retM .reti{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 @media(max-height:760px){#retM{padding-top:64px}#retM>div{max-height:calc(100dvh - 84px)}}
 .spver{display:block;border:0;background:none;color:#fff;font-size:12px;min-height:44px;padding:0 6px 0 0;cursor:pointer;white-space:nowrap}
@@ -193,6 +200,21 @@
 .dseg{flex:0 0 44px;border:0;border-radius:10px;background:color-mix(in srgb,var(--c) 16%,var(--bg));color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer;padding:0 2px;box-shadow:inset 0 -4px 0 var(--c);font-family:var(--fh)}
 .dseg b{font-size:13.5px;font-weight:900;line-height:1.1}.dseg small{font-size:11px;font-weight:800;opacity:.8;white-space:nowrap;line-height:1.1}
 .dseg.on{background:var(--c);color:var(--t,#fff);box-shadow:none}.dseg.on small{opacity:1}
+.dseg small i{font-style:normal;font-size:8px;margin-left:1px}
+/* aujourd'hui (#275) : un point, quel que soit le jour choisi */
+.dseg{position:relative}.dseg.auj::after{content:"";position:absolute;top:3px;right:4px;width:8px;height:8px;border-radius:4px;background:currentColor}
+.aujb{position:absolute;left:12px;top:10px;z-index:2;padding:4px 10px;border-radius:11px;background:var(--accent);color:var(--fonce);font-weight:900;font-size:13px}
+.btn.sm.aujr{align-self:flex-start;margin:2px 0 4px;min-height:44px}
+.nuitb{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px;position:relative;min-height:28px}
+.nuitb::after{content:"";position:absolute;left:-6px;right:-6px;top:-9px;bottom:-9px}
+/* programme modifié (#275) */
+.majl{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0;font-weight:800;font-size:13.5px}
+.majl button{flex:none;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:800;cursor:pointer}
+#majH:empty{display:none}
+/* très petit écran : le titre cède la place à la pastille, aucun bouton ne sort de l'écran */
+@media(max-height:600px){.spc:has(#majH button) h1{display:none}}
+.majb{display:block;width:100%;margin:0 0 8px;padding:7px 12px;border:0;border-radius:12px;background:#ffd23f;color:#3b2a00;font-weight:800;font-size:13px;text-align:left;cursor:pointer;position:relative}
+.majb::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
 @media(max-width:899px){.plt{display:none}}
 .pill.tpill{background:#ffd23f;border-color:#ffd23f;color:#3b2a00}.pill.tpill i{display:none}.pill.tpill.on{background:#d99a00;border-color:#d99a00;color:var(--fonce)}
 @media(min-width:900px){.pm{display:none}}
@@ -212,8 +234,9 @@
 #newsS:empty{display:none}
 @media(max-height:760px){#splash h1{font-size:clamp(28px,8vw,48px)}.sfig{margin-bottom:12px}.newsb{padding:8px 10px}.newsb p{font-size:14px!important}}
 /* Petit écran avec une annonce non lue : « Urgences » doit rester à l'écran sans défiler. Les
-   chiffres s'effacent, les boutons se tassent et une longue annonce défile dans son cadre. */
-@media(max-height:760px){.spc:has(.newsb) .sfig{display:none}.spc:has(.newsb) :is(.cta,.ghost){padding-top:11px;padding-bottom:11px}.spc:has(.newsb) .sbt{gap:8px}.newsb p{max-height:4.4em;overflow-y:auto}}
+   chiffres s'effacent, les boutons se tassent et une longue annonce défile dans son cadre ; une ombre au bas
+   du texte dit qu'il y a une suite, la bande jaune la cache une fois arrivé en bas (#322). */
+@media(max-height:760px){.spc:has(.newsb) .sfig{display:none}.spc:has(.newsb) :is(.cta,.ghost){padding-top:11px;padding-bottom:11px}.spc:has(.newsb) .sbt{gap:8px}.newsb{background:#ffd23f}.newsb p{max-height:4.4em;overflow-y:auto;background:linear-gradient(#ffd23f,#ffd23f) bottom/100% 12px no-repeat local,linear-gradient(transparent,rgba(59,42,0,.35)) bottom/100% 10px no-repeat scroll}}
 
 /* annonces : carrousel quand plusieurs non lues */
 .newsc{max-width:520px;margin-bottom:12px;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;max-width:100%}
@@ -354,7 +377,13 @@
 .bwin{display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px 0 8px;text-align:center}.bwin .med{width:104px;height:104px;border-width:4px;font-size:54px}.bwin b{font:900 20px var(--fh)}
 .qfam{margin:0 0 10px;border-radius:14px;background:var(--panel);padding:0 10px}.qfam[open]{padding-bottom:3px}.qfam .sgame{background:var(--bg)}
 .qfam summary{cursor:pointer;min-height:52px;display:flex;align-items:center;gap:8px;font:900 17px var(--fh);list-style:none}.qfam summary::-webkit-details-marker{display:none}
-.qfam summary i{margin-left:auto;font:700 14px system-ui,sans-serif;color:var(--muted)}.qfam summary::after{content:"▾";color:var(--muted)}.qfam[open] summary::after{content:"▴"}
+/* une catégorie : son super badge, puis nom, badges gagnés et séries à jouer les uns sous les autres (#236) */
+.qfam summary{padding:7px 0;gap:11px}.qfam .cat{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.qfam .cat>span,.qfam summary i{font:600 13.5px system-ui,sans-serif;color:var(--muted)}.qfam summary em{font-style:normal;font-weight:800;color:var(--ink)}
+/* super badge : rond doré à double bord, pour ne pas le confondre avec un badge ; en gris tant qu'il manque */
+.med.sup{width:46px;height:46px;font-size:23px;filter:grayscale(1);opacity:.5}
+.med.sup.on{filter:none;opacity:1;border:4px double #b98500;background:#ffd23f}
+.bwin .med.sup{width:62px;height:62px;font-size:31px;border:4px double #b98500;background:#ffd23f}.bsup{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 0}
+button.bdg i.med.sup.mini{display:inline-grid;width:28px;height:28px;font-size:14px;vertical-align:middle;margin-right:4px}.qfam summary::after{content:"▾";color:var(--muted)}.qfam[open] summary::after{content:"▴"}
 .schoix:disabled{opacity:.55;border-color:var(--turq)}
 /* Grand quiz : une forme et une couleur par réponse (la forme suffit sans la couleur). */
 .schoix.qz{min-height:60px}.schoix.qz i{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-size:15px;color:#fff;background:#c23b22}
@@ -387,7 +416,7 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 /* écran très peu haut (#314) : les fiches s'ouvrent réduites (programme.js) et « Réduire » se range à droite et la puce du filtre à gauche, hors du milieu de la carte */
 @media(max-width:899px) and (max-height:540px){#dock>#gripRow{justify-content:flex-end}#gripRow>#fltB{margin-right:auto}}
 @media(min-width:900px) and (max-height:540px){.mtr{flex-direction:column;align-items:flex-start}#propB .pl{display:none}#propB{min-width:44px;padding:0 10px}#gpsBox{left:100px}}
-@media(min-width:900px){#mapbox>#fltB{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap}#mapbox:has(#xpB.on,#placeB.on)>#fltB{top:72px}} /* les bandeaux du haut passent d'abord */
+@media(min-width:900px){#mapbox>#fltB{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap}#mapbox:has(#xpB.on,#placeB.on:not(.pose))>#fltB{top:72px}} /* les bandeaux du haut passent d'abord */
 #gripRow>#fltB{white-space:nowrap}
 /* téléphone étroit, filtre posé : « Réduire » ne garde que sa flèche, la rangée ne mord plus sur « Recentrer » */
 @media(max-width:420px){#gripRow>#fltB{font-size:12px;padding:7px 9px}#gripRow:has(#fltB:not([hidden])) #gripT{font-size:0}#gripRow:has(#fltB:not([hidden])) #grip{gap:0}}
@@ -509,3 +538,20 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .cngest{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
 #cnV .cnact{width:auto;min-height:44px;padding:0 16px;font-size:15px;font-weight:800}
 .cnretrait{opacity:.75;font-size:14px!important;margin-top:10px}
+/* météo du carnet : graphe de la semaine, journée, matin midi soir (#315). Calme, tranquille, agité, musclé. */
+.cngraf{overflow-x:auto;margin:0 0 8px;padding:8px 4px;border:1px solid var(--line);border-radius:16px}
+.cnbars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
+.cnbars button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:11px;cursor:pointer}
+.cnbars u{display:flex;align-items:flex-end;width:100%;height:56px;text-decoration:none}.cnbars i{display:block;width:100%;border-radius:4px 4px 0 0}
+.cnbars b{min-height:2.6em;line-height:1.3;text-align:center}
+.cnbars em{display:inline-block;font-style:normal;font-weight:800}
+.cnbars strong{font-size:15px}.cnbars small{color:var(--muted)}.cnbars .cnsans{text-align:center;line-height:1.2}
+.cnleg{display:flex;flex-wrap:wrap;gap:2px 10px;margin:6px 4px 0;font-size:11px;color:var(--muted)}
+.cnleg i{display:inline-block;width:8px;height:8px;margin-right:3px;border-radius:2px}
+i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.cnv3{background:#c0392b}
+.cnmet{margin:0 0 8px;padding:8px 12px;border-left:4px solid;border-radius:0 12px 12px 0;background:var(--panel)}
+.cnmet.cnv0{border-color:#4f8a9c}.cnmet.cnv1{border-color:#2f7d4f}.cnmet.cnv2{border-color:#b56d00}.cnmet.cnv3{border-color:#c0392b}
+.cnmet .cnwx{margin:2px 0}.cnmet small{color:var(--muted)}
+.cnparts{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin:0 0 8px}
+.cnparts div{display:flex;flex-direction:column;padding:8px;border:1px solid var(--line);border-radius:12px;font-size:12px}
+.cnparts small{color:var(--muted)}

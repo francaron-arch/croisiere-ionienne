@@ -3,9 +3,10 @@
    Phases du voyage et idées de l'équipage
    ===================================================================== */
 const DEP=voyageLe(VOYAGE.depart).getTime(),END=voyageLe(VOYAGE.retour).getTime();
-/* Phase du voyage selon la date (ou ?phase=prep|soon|trip|after pour tester) : change l'ordre des onglets et les boutons de l'accueil. */
+/* Phase du voyage selon la date (ou ?phase=prep|soon|trip|after pour tester) : change la rubrique d'ouverture de l'espace équipage et les boutons de l'accueil. */
 function PHASE(){const t=Date.now(),q=new URLSearchParams(location.search).get("phase");if(q)return q;return t<DEP-10*864e5?"prep":t<DEP?"soon":t<END?"trip":"after"}
-function tabOrder(){const p=PHASE();return p==="prep"?["ideas","polls","docs","bring","crew","jeu"]:p==="soon"?["docs","bring","polls","ideas","crew","jeu"]:p==="trip"?["docs","polls","ideas","bring","crew","jeu"]:["docs","ideas","polls","bring","crew","jeu"]}
+/* les idées pendant la préparation ; les résas et infos à l'approche, à bord et après */
+const rubriqueUtile=()=>PHASE()==="prep"?"ideas":"docs";
 IC.fork="M7 3v7M4.5 3v4a2.5 2.5 0 0 0 5 0V3M7 10v11M17 3c-2.2 0-3.5 2.3-3.5 5.5V13H17v8M17 3v18";
 TY.resto={l:"Resto & bar",i:"fork"};
 const ICAT={mouillage:["⚓","Mouillage","nuit"],plage:["🏖️","Plage, bain","bain"],resto:["🍽️","Resto","resto"],bar:["🍹","Bar, apéro","resto"],rando:["🥾","Balade, rando","rando"],visite:["🏛️","À visiter","visite"],autre:["✨","Autre","visite"]};
@@ -39,7 +40,7 @@ function ideasHere(o){if(!TK||isAct(o))return"";const L=DATA.ideas.filter(i=>!id
 let IDR=null;
 function openIdea(id){const i=DATA.ideas.find(x=>x.id===id);if(!i)return;S.sheetId=null;S.editing=false;EDR=null;DED=null;IDR=null;
   const n=likeN(i),mine=ME&&i.likes&&i.likes[ME],can=ISSK||i.by===ME,near=ideaNear(i);
-  let h='<div style="--c:'+PINK+'"><figure class="hero2">'+(i.img&&okImg(i.img)?'<img src="'+esc(i.img)+'" alt="'+esc(i.t)+'" data-zoom tabindex="0" role="button">'+(i.imgc?'<figcaption>Photo : '+esc(i.imgc)+'</figcaption>':''):'<div class="im" style="position:absolute;inset:0;background:linear-gradient(140deg,#f07aa3,#8c1f4b)"><div class="noph" style="font-size:64px">'+ideaIco(i)+'</div></div>')+'</figure><div class="sb">';
+  let h='<div style="--c:'+PINK+'"><figure class="hero2">'+(i.img&&(i.ex||okImg(i.img))?'<img src="'+esc(i.img)+'" alt="'+esc(i.ex&&PH[i.ex]?PH[i.ex].c:i.t)+'" data-zoom tabindex="0" role="button">'+(i.imgc?'<figcaption>Photo : '+esc(i.imgc)+'</figcaption>':''):'<div class="im" style="position:absolute;inset:0;background:linear-gradient(140deg,#f07aa3,#8c1f4b)"><div class="noph" style="font-size:64px">'+ideaIco(i)+'</div></div>')+'</figure><div class="sb">';
   h+='<div class="badges"><span class="bdg c" style="background:'+PINK+';color:#fff">'+(isProp(i)?"🗳 Escale proposée · "+esc(STOPL[i.stop]):"💡 Idée · "+esc(ideaGenre(i)))+'</span>'+(i.day?'<span class="bdg">'+esc(DAY[i.day].D)+'</span>':'')+(ideaInProg(i,PROG)?'<span class="bdg">Au programme ✓</span>':'')+'</div><h2 id="shT">'+esc(i.t)+'</h2><p class="lead">'+esc([near?"Près de "+near:"",i.by?"proposé par "+mName(i.by):""].filter(Boolean).join(", "))+'</p>'+(i.note?'<p>'+esc(i.note)+'</p>':'');
   if(i.url&&/^https:\/\//.test(i.url))h+='<p><a href="'+esc(i.url)+'" target="_blank" rel="noopener">Voir le lien ↗</a></p>';
   h+='<div class="envy">'+voteHtml(n,nopeN(i),mine,!!ME&&!!i.nons[ME],'data-a="like" data-id="'+i.id+'"','data-a="nope" data-id="'+i.id+'"')+'</div>'+(n?'<p class="hint2">👍 '+esc(likeWho(i))+'</p>':'')+(nopeN(i)?'<p class="hint2">👎 '+esc(Object.keys(i.nons).filter(k=>i.nons[k]).map(mName).join(", "))+'</p>':'');
@@ -76,7 +77,7 @@ function ideaForm(d){if(!d.id)usage("idee");quitNew();S.editing=true;IDR=d;const
   h+='<label>Photo (facultatif)</label><div class="phb"><input type="hidden" name="img" value="'+esc(d.img||"")+'"><input type="hidden" name="imgc" value="'+esc(d.imgc||"")+'"><div id="phPrev">'+phPrev(d.img,d.imgc)+'</div><div class="pa" style="margin-top:6px"><button type="button" class="btn s sm" data-ph="near">🖼️ Photos du coin</button><label class="btn s sm phup">📷 Ma photo<input type="file" accept="image/*" id="phFile" hidden></label>'+(d.img?'<button type="button" class="btn d sm" data-ph="none">Retirer</button>':'')+'</div><div id="phPick"></div></div>';
   const plus=h;h="";
   h+='<label>Près de quelle escale<select name="near"><option value="">—</option>'+nearSel.map(s=>'<option value="'+s.id+'"'+(d.near===s.id?" selected":"")+'>'+esc(s.short)+'</option>').join("")+'</select></label>';
-  h+='<div class="note" style="margin:0">'+(d.la!=null?'Position choisie sur la carte ✓':'Sans position précise, l\'idée sera placée à côté de l\'escale choisie.')+' <button type="button" class="btn s sm" data-a="ideaPlace" style="margin-left:6px">'+(d.la!=null?"Déplacer":"Placer sur la carte")+'</button></div>';
+  h+='<div class="note" style="margin:0">'+(d.la!=null?(o&&o.la===d.la&&o.lo===d.lo?'Position enregistrée ✓':'Position choisie sur la carte ✓'):'Sans position précise, l\'idée sera placée à côté de l\'escale choisie.')+' <button type="button" class="btn s sm" data-a="ideaPlace" style="margin-left:6px">'+(d.la!=null?"Déplacer":"Placer sur la carte")+'</button></div>';
   const lieu=h;
   h=quoi+(court?lieu+pourquoi+'<details class="plus"><summary>Plus de détails</summary>'+reglages+plus+'</details>':reglages+pourquoi+plus+lieu);
   h+='<div class="acts"><button type="button" class="btn s" data-a="ideaCancel">Annuler</button><button class="btn">'+(d.id?"Enregistrer":"Proposer")+'</button></div></form></div>';
@@ -100,7 +101,8 @@ function saveIdea(){if(!IDR)return;const d=readIdea();if(!d.t){toast("Donne un n
     /* l'idée neuve doit se voir : le jour s'ouvre en entier. Venu d'une recherche autour d'un point : on quitte le point, la liste revient */
     if(d.from){JOUR_OUVERT.add(data.day);closeSheet();if(XP.pin)pinEnd();XP.from="";S.sel=null;blocsRefresh();draw();return}
     const id=d.id;setTimeout(()=>openIdea(id),150)})}
-function startIdeaPlacing(d){startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;if(S.editing)SALE=true;ideaForm(d)},S.editing?()=>ideaForm(d):null)}
+function startIdeaPlacing(d){const s=BY[d.near],o=d.la!=null?{at:[d.la,d.lo]}:s?{seed:[+(s.la+0.003).toFixed(5),+(s.lo+0.004).toFixed(5)]}:{};
+  startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;if(S.editing)SALE=true;ideaForm(d);voirPosition('[data-a="ideaPlace"]')},S.editing?()=>ideaForm(d):null,o)}
 function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
   if(a==="newIdea"){needMe(()=>ideaForm({near:t.dataset.near||""}));return true}
   if(a==="ideaMap"){needMe(()=>{closeCrew();startIdeaPlacing({})});return true}
@@ -130,7 +132,7 @@ $("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlac
   const lbl={prep:"Découvrir le programme",soon:"Découvrir le programme",trip:"Embarquer",after:"Revivre la croisière"}[p];
   go.textContent=lbl+" ";if(arrow)go.appendChild(arrow);
   cr.textContent="Espace équipage";
-  if(p==="prep"||p==="soon"){cr.classList.add("hl");go.after(cr)}
+  if(p==="prep"||p==="soon")cr.classList.add("hl"); /* mis en avant, mais toujours à la même place (#275) */
   /* après la croisière, « Revivre la croisière » ouvre le carnet (#315) */
   if(p==="after"&&TK&&!VIS)go.onclick=()=>goCarnet()})();
 
