@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.27.3
 
+## 2.27.6 · 26/12
+- Sans prénom choisi, un double toucher n'ouvre plus le clavier tout seul dans la fenêtre du prénom.
+
 ## 2.27.5 · 26/12
 - Hors ligne, une suppression (ligne du sac, vote, souvenir…) est annoncée elle aussi : elle partira au retour du réseau, même après avoir fermé l'appli.
 
