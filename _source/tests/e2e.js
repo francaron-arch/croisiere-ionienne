@@ -2082,7 +2082,7 @@ T('E297', 'Passer en équipier : plus de bouton skipper, vote sous son nom, rien
   ok(x.sk === avant.sk && x.sk === '1', 'rôle enregistré modifié');
   ok(!Object.keys(x.d.usage || {}).length && !Object.keys(x.d.news || {}).length, 'geste compté');
   await p.reload({ waitUntil: 'load' }); await sleep(2200); ok(await vis(p, '#eqB') && !(await cls(p, 'html', 'isSk')), 'rechargement : droits revenus');
-  /* hors ligne : on revient sans réseau (la page est déjà là, la démo n'a pas de service worker) */
+  /* retour en skipper (le hors ligne est essayé plus bas) */
   await p.click('#eqB'); await sleep(2500);
   ok(await cls(p, 'html', 'isSk') && !(await btn('#eqB')), '« Redevenir skipper » ne rend pas les droits');
   await crew(p, 'polls'); ok(await btn('#crB [data-a="close"][data-id="v1"]') && (await lu()).d.polls.v1.votes.fran === 0, 'bouton ou vote perdu au retour');
@@ -2110,7 +2110,7 @@ T('E297', 'Passer en équipier : plus de bouton skipper, vote sous son nom, rien
   await crew(p, 'crew'); await p.setOfflineMode(true);
   await p.click('#crB [data-a="eqOn"]'); await sleep(3000); ok(await vis(p, '#eqB') && !(await cls(p, 'html', 'isSk')), 'hors ligne : pas passé en équipier');
   await p.click('#eqB'); await sleep(3000); ok(await cls(p, 'html', 'isSk') && !(await btn('#eqB')), 'hors ligne : pas redevenu skipper');
-  await p.setOfflineMode(false); p.errs = [];
+  await p.setOfflineMode(false); p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
   return p;
 });
 T('E256', 'Lien visiteur : jamais une photo de l\'équipage (photo d\'exemple créditée), aucun prénom sur la page du bateau (#256)', async () => {
