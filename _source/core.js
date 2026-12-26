@@ -252,6 +252,11 @@ function quizPlace(L,me,rest,badges,ouvert){const x=L.find(e=>e.id===me),s=n=>n>
   else if(rest)out.push("Il te reste "+rest+" question"+s(rest)+" à jouer"+(badges?" et "+b+" à gagner":"")+".");
   else if(badges)out.push("Tu as joué toutes les questions.","Il te reste "+b+" à gagner.");
   return out}
+/* ---------- lien Google Maps d'un lieu (#234) ----------
+   La fiche du lieu seulement pour un lieu de la liste (donnees/gmaps.js) resté à son nom et à sa place (à 300 m près) :
+   une recherche par nom peut tomber ailleurs. Sinon la position seule : aucun texte saisi par l'équipage ne part. */
+function gmapsLien(o,fiches){const base="https://www.google.com/maps/search/?api=1&query=",f=Object.prototype.hasOwnProperty.call(fiches,o.id)&&fiches[o.id];
+  return f&&o.name===f.n&&Math.abs(o.la-f.la)<.003&&Math.abs(o.lo-f.lo)<.003?{fiche:true,url:base+encodeURIComponent(f.q)}:{fiche:false,url:base+o.la+","+o.lo}}
 /* Combien d'équipiers ont choisi chaque réponse : [bonne, faux1, faux2]. */
 function quizVotes(docs,ids,key){const v=[0,0,0];docs.forEach(d=>{const n=d.a[key];if(n&&ids.includes(d.id))v[n>=100?0:n]++});return v}
 /* « Questions maudites » : les plus ratées, dès que trois personnes ont joué. Seulement celles que

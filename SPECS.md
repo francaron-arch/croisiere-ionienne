@@ -166,7 +166,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Règles**
 - Liens Navily et météo sur chaque fiche d'escale (pas sur les activités).
-- ✅ v2.3.0 (#102) : « Voir dans Google Maps » sur chaque fiche, activités comprises. Seule la position du lieu part dans le lien. Sans réseau : « Google Maps : il faut du réseau ».
+- ✅ v2.3.0 (#102) : « Voir dans Google Maps » sur chaque fiche, activités comprises. Sans réseau : « Google Maps : il faut du réseau ».
+- 🧪 v2.13.1 (#234, 26/12) : dix lieux ont un bouton « Fiche Google Maps » qui cherche leur nom (ports, quelques mouillages et visites). Déplacé ou renommé, le lieu revient au point. Tous les autres lieux, et ceux ajoutés par le skipper : la position seule part dans le lien.
 - ✅ v2.3.0 (#144) : notes d'équipage. Chacun a une note par escale ou activité (400 signes), lue par tout l'équipage avec son prénom. Corriger ou retirer la sienne ; l'enregistrer vide la retire. Seul l'écran réserve la sienne à chacun : dans la base, l'équipage peut écrire toutes les notes, comme pour les idées. Sans réseau, elle est gardée et part au retour. Le visiteur ne les voit pas.
 - Windy est toujours proposé ; Météo Consult en plus si un de ses points est à moins de 5,5 milles.
 - Uniquement des photos réelles, jamais fabriquées par IA.

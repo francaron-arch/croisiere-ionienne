@@ -2517,13 +2517,15 @@ const J = Date.now();
 const DBE = () => ({ crew: CREW, days: {}, prog: {}, docs: { v: { cat: 'taxi', who: '', t: 'Taxi', by: 'lea', at: J - 9e6 } }, polls: { p1: { q: 'Dîner ?', opts: ['A', 'B'], votes: {}, by: 'lea', at: J - 9e6, closed: false } }, ideas: {}, notes: {} });
 const fiche = async (p, id) => { await p.evaluate(id => [...document.querySelectorAll('#cards [data-open]')].find(e => e.dataset.open === id).click(), id); await sleep(700); };
 const topOf = p => p.evaluate(() => { const t = document.querySelector('#cards').getBoundingClientRect().top, c = [...document.querySelectorAll('#cards .card')].find(e => e.getBoundingClientRect().bottom > t + 60); return [c.getAttribute('aria-label'), Math.round(c.getBoundingClientRect().top - t)]; });
-T('E100', 'Fiche : « Voir dans Google Maps », la position seule ; sans réseau, on le dit (#102)', async () => {
+T('E100', 'Fiche : Google Maps ouvre la fiche d\'un lieu vérifié, sinon le point ; sans réseau, on le dit (#102, #234)', async () => {
   const p = await page(); await open(p, { me: 'paul', db: DBE() }); await enter(p); await p.click('#dayBar [data-d="mar"]'); await sleep(700);
   for (const id of ['kioni', 'kioniMills']) {
     await fiche(p, id); const h = await p.$eval('#shB a.gml', e => e.href);
-    ok(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=38\.\d+,20\.\d+$/.test(h), id + ' : ' + h);
+    /* kioni est dans la liste vérifiée ; les moulins n'y sont pas : la position seule */
+    ok((id === 'kioni' ? /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Kioni%2C%20Ithaque$/ : /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=38\.\d+,20\.\d+$/).test(h), id + ' : ' + h);
+    ok((await txt(p, '#shB a.gml')).includes(id === 'kioni' ? 'Fiche Google Maps' : 'Voir dans Google Maps'), id + ' : libellé');
     await p.setOfflineMode(true); await sleep(300); ok(!(await has(p, '#shB a.gml')) && /il faut du réseau/.test(await txt(p, '#shB .gml')), id + ' : lien resté hors ligne');
-    await p.setOfflineMode(false); await sleep(300); ok(await has(p, '#shB a.gml'), id + ' : lien pas revenu'); await p.click('#shX'); await sleep(500);
+    await p.setOfflineMode(false); await sleep(300); ok(await has(p, '#shB a.gml') && await p.$eval('#shB a.gml', e => e.href) === h, id + ' : pas le même lien au retour du réseau'); await p.click('#shX'); await sleep(500);
   }
   return p;
 });

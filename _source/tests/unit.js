@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,superBadges,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve})', box);
+  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,superBadges,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,gmapsLien,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -1033,4 +1033,12 @@ test('U236 super badge : catégorie entière seulement ; vide, inconnu ou en dou
   assert.deepEqual(s(['un', 'un', 'faux']), [[1, 2, false], [0, 0, false]]);
   assert.deepEqual(s(['deux', 'un']), [[2, 2, true], [0, 0, false]]);
   assert.deepEqual(s(undefined), [[0, 2, false], [0, 0, false]]);
+});
+test('U3170 Google Maps : la fiche d\'un lieu vérifié, sinon le point ; déplacé, renommé ou inconnu, jamais un nom (#234)', () => {
+  const F = { k: { n: 'Kioni, Ithaque', la: 38.4474, lo: 20.6945, q: 'Kioni, Ithaque' } }, o = { id: 'k', name: 'Kioni, Ithaque', la: 38.4474, lo: 20.6945 };
+  const B = 'https://www.google.com/maps/search/?api=1&query=';
+  assert.deepEqual(plain(C.gmapsLien(o, F)), { fiche: true, url: B + 'Kioni%2C%20Ithaque' });
+  for (const x of [{ name: 'Chez nous' }, { la: 38.46 }, { lo: 20.70 }, { id: 'u1' }, { id: 'constructor' }]) {
+    const p = { ...o, ...x }; assert.deepEqual(plain(C.gmapsLien(p, F)), { fiche: false, url: B + p.la + ',' + p.lo }, JSON.stringify(x));
+  }
 });

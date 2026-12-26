@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.9.4
 
+## 2.13.1 · 26/12
+- Sur dix lieux, le bouton « Fiche Google Maps » ouvre le lieu par son nom, avec ses photos quand Google en a.
+
 ## 2.13.0 · 26/12
 - Jeu : « Mes badges » compte les tiens, rangés par catégorie. Une catégorie entière donne un super badge, visible aussi à côté de ton prénom dans l'équipage.
 
