@@ -112,6 +112,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U179 | Mesure d'usage : le relevé ne montre un nouveau geste que s'il était mesuré, et plus les trois abandonnés (#276) | unit |
 | U135 | Ma place : joueurs, écart au podium à portée seulement, tout joué, seul, après le départ | unit |
 | U236 | Super badge : catégorie entière seulement ; vide, inconnu ou en double ne comptent pas (#236) | unit |
+| U256 | Vitrine : photo de l'équipage jamais publiée, photo d'exemple à la place (#256) | unit |
 | U181 | Badge : « gagné » ou « à gagner » dans la liste, avec ce qu'il reste à jouer | unit |
 | U2880 | La page construite porte la marque de fin exigée par `sw.js` pour la garder hors ligne (#288) | unit |
 | U327 | Lieu trouvé : ce qui est déjà saisi passe devant, ce que la recherche avait rempli est remplacé (#327) | unit |
@@ -315,6 +316,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E102 | Notes d'équipage : écrire, corriger, retirer, hors ligne, absentes pour le visiteur (#144) | auto |
 | E103 | Programme en liste : choix gardé, titres de jour, place gardée, carte cadrée, grand écran inchangé (#109) | auto |
 | E104 | Liste : placer une idée passe par la carte puis revient ; en croisière, jour en cours (#109) | auto |
+| E333 | Placer un point : épingle visible et glissable, « Placer ici » ; annuler, double toucher et zoom ne la déplacent pas (#333) | auto |
 | E105 | Accueil : une rangée de pastilles (quiz ou idée d'abord, votes, sac), bonjour et annonces en haut, rien sur les vols, « Urgences » visible, boutons bas deux par deux, pastilles et version sur une ligne (#143, #280) | auto |
 | E106 | Accueil : nouveautés gardées jusqu'à « OK, vu » (#143) | auto |
 | E107 | Contrastes, tailles de 44 points, boutons de la carte à 360 × 640, clair et sombre (#142) | auto |
@@ -340,6 +342,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E305 | Accueil sur 375×812, 390×844 et 412×915, avant, à bord et après, avec une ou deux annonces dont une de 400 caractères : « Urgences » entier sans défiler, une seule fois, non recouvert ; l'annonce se ferme par « OK, vu » et « Urgences » reste (#305) | auto |
 | E314 | Carte à 481×451, 360×500, 667×375, 844×390, 932×430 : chaque bouton se touche, aucune escale sous la puce du filtre ; fiches réduites sur écran très bas, choix « Photos » gardé en tournant (#314) | auto |
 | E236 | Badges par catégorie : total, super badge à la dernière série et pas au rejeu, équipage, petit écran (#236) | auto |
+| E256 | Lien visiteur : photo d'exemple créditée au lieu de celle de l'équipage, aucun prénom sur la page du bateau (#256) | auto |
 | E181 | Badge gagné en grand avec son nom, hors ligne aussi, « déjà gagné » au rejeu ; dans la liste, rond vide en pointillé ou plein avec coche (#181) | auto |
 | E190 | Météo du carnet calculée pour les journées finies qui ont un souvenir, lue par l'équipage sans bouton, hors ligne aussi (#35) | auto |
 | E191 | Météo du carnet : corriger, saisir, revenir au calcul ; relevé troué ; samedi du retour ; proposition à l'identifiant d'une météo refusée (#35) | auto |
@@ -535,4 +538,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.13.1 | Annonce coupée (#322) : E322, qui échoue sans la correction ; mode démo (#131) : U1310, U1311 ; toute la suite. |
 | 26/12/2026 | v2.14.0 | Carnet, météo complète, livraison 3 (#315) : E3157, U3153, U3154 ; E190 à E192 et E293 suivent (toutes les journées finies) ; toute la suite. |
 | 26/12/2026 | v2.14.0 | Fiche Google Maps des lieux vérifiés (#234) : U3170, E100 complété ; tests unitaires et E100. |
-| 26/12/2026 | v2.14.1 | Deux skippers (#159) : E159 ; « Un souci ? » (#129) : E129, U129 ; toute la suite. |
+| 26/12/2026 | v2.14.0 | Lien visiteur sans photos de l'équipage (#256) : U256, E256 ; toute la suite. |
+| 26/12/2026 | v2.15.0 | Épingle au placement (#333) : E333 ajouté ; E104, E3163, E325 et les essais de placement touchent « Placer ici ». |
+| 26/12/2026 | v2.15.1 | Deux skippers (#159) : E159 ; « Un souci ? » (#129) : E129, U129 ; toute la suite. |
