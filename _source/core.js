@@ -24,7 +24,7 @@ function morceauxLiens(s){const t=String(s==null?"":s),out=[],re=/https:\/\/[^\s
   const nb=(u,c)=>u.split(c).length-1;
   while((m=re.exec(t))){let u=m[0];
     for(;;){const c=u.slice(-1);if(/[.,;:!?…]/.test(c)||(c===")"&&nb(u,")")>nb(u,"("))||(c==="]"&&nb(u,"]")>nb(u,"[")))u=u.slice(0,-1);else break}
-    if(!/^https:\/\/\w/i.test(u)&&!/^https:\/\/[^\x00-\x7F]/.test(u))continue;
+    if(!/^https:\/\/\w/i.test(u)&&!/^https:\/\/[\u0080-\uffff]/.test(u))continue;
     if(m.index>fin)out.push([t.slice(fin,m.index),false]);
     out.push([u,true]);fin=m.index+u.length}
   if(fin<t.length)out.push([t.slice(fin),false]);
