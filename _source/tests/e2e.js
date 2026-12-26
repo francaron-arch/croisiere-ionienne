@@ -3988,6 +3988,31 @@ T('E2421', 'carte détaillée : fichier abîmé ou copie amputée, la carte dess
   return p;
 });
 
+T('E2422', 'carte détaillée : sans réseau et après une nouvelle version publiée, l\'ancienne copie sert ; le thème garde le zoom ; monde demandé au dézoom seulement, sa panne sans effet (#242)', async () => {
+  const p = await page(MOB); let neuve = false, coupe = false; const demandes = [];
+  await p.setBypassServiceWorker(true); /* sinon la page modifiée ci-dessous ne passerait pas par le filtre */
+  p.removeAllListeners('request');
+  p.on('request', r => { const u = r.url(); demandes.push(u);
+    if (coupe && /\/cartes\//.test(u)) return r.abort();
+    if (neuve && /index\.html/.test(u)) return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync('index.html', 'utf8').replace(/ionienne-20261225/g, 'ionienne-20990101') });
+    if (u.startsWith(BASE) || /^(blob|data):/.test(u)) return r.continue(); r.abort(); });
+  const ouvrir = async () => { await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' }); await enter(p); await sleep(900); };
+  await ouvrir(); await p.evaluate(() => caches.delete('cartes-ion27')); await ouvrir();
+  await p.click('#fondB'); await sleep(400); await p.click('#fondD [data-fond="dl"]'); await p.waitForFunction(() => document.getElementById('mapbox').classList.contains('vrai'), { timeout: 30000 });
+  coupe = true; neuve = true; await p.reload({ waitUntil: 'load' }); await sleep(2000); if (!(await cls(p, '#splash', 'off'))) await enter(p); await sleep(800);
+  let e = await carteEtat(p); ok(e.vrai && e.canvas && /Mettre à jour/.test(e.texte), 'ancienne copie abandonnée : ' + JSON.stringify(e));
+  const echelle = () => txt(p, '#scaleT');
+  for (let i = 0; i < 4; i++) { await p.click('#zIn'); await sleep(150); }
+  const avant = await echelle(); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await sleep(1200);
+  ok(await echelle() === avant && (await carteEtat(p)).vrai, 'thème : zoom perdu, ' + avant + ' puis ' + await echelle());
+  ok(!demandes.some(u => /openfreemap/.test(u)), 'service en ligne appelé trop tôt');
+  await p.click('#zFit'); await sleep(900); for (let i = 0; i < 7; i++) { await p.click('#zOut'); await sleep(150); } await sleep(1500);
+  ok(demandes.some(u => /openfreemap/.test(u)), 'reste du monde non demandé au dézoom');
+  e = await carteEtat(p); ok(e.vrai && !(await cls(p, '#mapbox', 'monde')), 'service en panne : la carte dessinée devait rester autour');
+  await p.evaluate(() => caches.delete('cartes-ion27'));
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox', '--enable-unsafe-swiftshader'] }) /* affichage 3D simulé : la carte détaillée (#242) */;

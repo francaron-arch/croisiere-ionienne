@@ -193,6 +193,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | P7 | Sur un petit écran (375×553, 390×660), tout le parcours de la semaine est visible au-dessus des cartes | auto |
 | E242 | Carte détaillée : rien demandé avant « Télécharger », fenêtre avec zone et poids, fond affiché, crédit, aucun appel au service en ligne sur la vue d'ensemble, réouverture sans rien redemander, retrait (#242) | auto |
 | E2421 | Carte détaillée : réponse abîmée refusée puis reprise, copie amputée non utilisée (#242) | auto |
+| E2422 | Carte détaillée : après une nouvelle version publiée et sans réseau l’ancienne copie sert, le thème garde le zoom, monde demandé au dézoom seulement, service en panne sans effet (#242) | auto |
 | U2420 | Projection Mercator et son retour, échelle (#242) | unit |
 | U2421 | Sortie de zone : un débord ne compte pas (#242) | unit |
 | U2422 | Marque de la copie, fichiers à prendre, adresses refusées (#242) | unit |

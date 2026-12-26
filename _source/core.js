@@ -689,7 +689,7 @@ function carteZoom(w,W){return Math.log2(360*carteK()*W/(512*w))}
 function zoneRect(b){const a=carteXY(b[3],b[0]),c=carteXY(b[1],b[2]);return{x:a[0],y:a[1],w:c[0]-a[0],h:c[1]-a[1]}}
 /* La personne est-elle sortie de la zone (dézoom franc ou centre ailleurs) ? Un simple débord sur les bords,
    qu'a toute vue d'ensemble sur un téléphone, ne compte pas : rien ne doit alors partir vers l'extérieur. */
-function horsZone(v,h,b){const z=zoneRect(b),cx=v.x+v.w/2,cy=v.y+h/2;return v.w>z.w*1.25||cx<z.x||cx>z.x+z.w||cy<z.y||cy>z.y+z.h}
+function horsZone(v,h,b){const z=zoneRect(b),cx=v.x+v.w/2,cy=v.y+h/2;return v.w>z.w*1.25&&h>z.h*1.25||cx<z.x||cx>z.x+z.w||cy<z.y||cy>z.y+z.h}
 /* Fichiers de carte : la marque dit quelle copie complète est gardée. aPrendre = ceux de la version publiée
    qui manquent ; aJeter = ceux qu'aucune version utile ne réclame plus. Une entrée : [adresse, taille, empreinte]. */
 function carteCle(f){return f[0]+"?h="+f[2]}

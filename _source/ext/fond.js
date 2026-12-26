@@ -9,8 +9,10 @@
 const FOND_CACHE=window.RECETTE?"cartes-ion27rec":"cartes-ion27",FOND_MONDE="https://tiles.openfreemap.org/planet";
 const ZONE=ZONES.find(z=>z.annee===VOYAGE.annee&&(window.CARTES||{})[z.id]);
 /* marque : la copie prête ; map : le fond affiché ; gps : la vue a été cadrée sur la position */
-const FOND={marque:null,map:null,taille:"",encours:false,fait:0,total:0,erreur:"",gps:false,monde:0,libs:null};
-const fondPossible=()=>!!ZONE&&!!window.caches&&!!(window.crypto&&crypto.subtle)&&!!window.WebGL2RenderingContext;
+const FOND={marque:null,map:null,taille:"",encours:false,fait:0,total:0,erreur:"",gps:false,monde:0,pause:0,libs:null};
+/* l'affichage 3D essayé pour de vrai : certains téléphones le connaissent et le refusent */
+const FOND_3D=(()=>{try{const g=document.createElement("canvas").getContext("webgl2");if(!g)return false;const l=g.getExtension("WEBGL_lose_context");if(l)l.loseContext();return true}catch(_){return false}})();
+const fondPossible=()=>!!ZONE&&!!window.caches&&!!(window.crypto&&crypto.subtle)&&FOND_3D;
 const fondVoulu=()=>window.CARTES[ZONE.id];
 const fondMarqueCle=()=>"cartes/marque-"+ZONE.id;
 const fondAJour=()=>carteAJour(FOND.marque,fondVoulu());
@@ -28,8 +30,10 @@ async function fondLire(){try{const c=await caches.open(FOND_CACHE),r=await c.ma
 const fondEmpreinte=async b=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",b))].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,16);
 /* Lit la réponse par morceaux pour montrer l'avancement, puis vérifie taille et empreinte : une page de
    portail wifi répond « OK » elle aussi. */
-async function fondRecevoir(f){const r=await fetch(f[0]+"?h="+f[2],{cache:"no-store"});if(!r.ok)throw new Error("réponse "+r.status);
-  const lu=r.body.getReader(),bouts=[];for(;;){const{done,value}=await lu.read();if(done)break;bouts.push(value);FOND.fait+=value.length;fondAvance()}
+async function fondRecevoir(f){const stop=new AbortController();let t;const veille=()=>{clearTimeout(t);t=setTimeout(()=>stop.abort(),30000)},bouts=[];
+  try{veille();const r=await fetch(f[0]+"?h="+f[2],{cache:"no-store",signal:stop.signal});if(!r.ok)throw new Error("réponse "+r.status);
+    const lu=r.body.getReader();for(;;){const{done,value}=await lu.read();if(done)break;veille();bouts.push(value);FOND.fait+=value.length;fondAvance()}}
+  finally{clearTimeout(t)}
   const b=new Blob(bouts);if(b.size!==f[1]||await fondEmpreinte(await b.arrayBuffer())!==f[2])throw new Error("fichier abîmé");return b}
 async function fondTelecharger(){if(FOND.encours||!fondPossible())return;
   FOND.encours=true;FOND.erreur="";const voulu=fondVoulu();FOND.total=voulu.reduce((s,f)=>s+f[1],0);FOND.fait=0;fondDessine();
@@ -42,9 +46,10 @@ async function fondTelecharger(){if(FOND.encours||!fondPossible())return;
     /* la nouvelle copie est complète : l'ancienne peut partir */
     const utiles=voulu.map(f=>new URL(carteCle(f),location.href).href).concat(new URL(fondMarqueCle(),location.href).href);
     for(const k of await c.keys())if(!utiles.includes(k.url))await c.delete(k);
-    fondEteindre();FOND.libs=null;FOND.marque=voulu;FOND.encours=false;fondDessine();await fondAllumer();toast("Carte détaillée prête, même sans réseau")}
-  catch(e){FOND.encours=false;FOND.erreur=e&&e.name==="QuotaExceededError"?"Pas assez de place sur ce téléphone.":"Le téléchargement n'est pas arrivé au bout. Réessaie avec un meilleur réseau : ce qui est reçu est gardé.";
-    if(window.DBG)DBG.log("carte détaillée : échec",String(e&&e.message||e));fondDessine()}}
+    fondEteindre();FOND.libs=null;FOND.marque=voulu;FOND.encours=false;fondDessine();await fondAllumer();
+    if(FOND.map)toast("Carte détaillée prête, même sans réseau");else{FOND.erreur="La carte est reçue, mais ce téléphone n'arrive pas à l'afficher : la carte habituelle reste.";toast(FOND.erreur,6000);fondDessine()}}
+  catch(e){FOND.encours=false;FOND.erreur=e&&e.name==="QuotaExceededError"?"Pas assez de place sur ce téléphone.":!navigator.onLine?"Pas de réseau : réessaie quand il revient, ce qui est reçu est gardé.":"Le téléchargement n'est pas arrivé au bout. Réessaie avec un meilleur réseau : ce qui est reçu est gardé.";
+    if(window.DBG)DBG.log("carte détaillée : échec",String(e&&e.message||e));if(!$("fondM").classList.contains("on"))toast(FOND.erreur,6000);fondDessine()}}
 async function fondRetirer(){if(FOND.encours)return;fondEteindre();FOND.marque=null;FOND.libs=null;
   try{await caches.delete(FOND_CACHE)}catch(_){}fondDessine();toast("Carte détaillée retirée")}
 
@@ -54,7 +59,7 @@ const fondScript=blob=>new Promise((ok,ko)=>{const s=document.createElement("scr
    demande) et les polices des noms (une plage absente est rendue vide, sans demander au réseau) */
 async function fondLibs(){if(FOND.libs)return FOND.libs;
   for(const d of["cartes/lib/maplibre-gl","cartes/lib/pmtiles"])await fondScript((await fondBlob(fondFichier(d))).slice(0,undefined,"text/javascript"));
-  const zone=await fondBlob(fondFichier(ZONE.fichier.replace(/\.pmtiles$/,""))),proto=new pmtiles.Protocol();
+  const zone=await fondBlob(FOND.marque[0]),proto=new pmtiles.Protocol();
   proto.add(new pmtiles.PMTiles({getKey:()=>"zone",getBytes:async(o,l)=>({data:await zone.slice(o,o+l).arrayBuffer()})}));
   maplibregl.addProtocol("pmtiles",proto.tile);
   maplibregl.addProtocol("police",async q=>{const[p,plage]=q.url.slice(9).split("/"),f=fondFichier("cartes/polices/"+decodeURIComponent(p).split(",")[0].replace(/ /g,"-")+"/"+plage+".");
@@ -89,7 +94,7 @@ async function fondAllumer(){if(!FOND.marque||FOND.map)return;
     FOND.map.on("load",()=>{FOND.style=true;fondSuit()});
     /* affichage 3D perdu (mémoire, retour d'arrière-plan) : la carte dessinée reprend */
     FOND.map.on("webglcontextlost",()=>{fondEteindre();fondDessine()});
-    FOND.map.on("error",e=>{const s=e&&e.sourceId;if(s==="m")fondMonde(false);if(window.DBG)DBG.log("carte détaillée",String(e&&e.error&&e.error.message))});
+    FOND.map.on("error",e=>{if(e&&e.sourceId==="m"&&FOND.monde===1){FOND.pause=Date.now()+60000;fondMonde(false)}if(window.DBG)DBG.log("carte détaillée",String(e&&e.error&&e.error.message))});
     FOND.map.on("sourcedata",e=>{if(e.sourceId==="m"&&FOND.monde===1&&FOND.map.isSourceLoaded("m"))fondMondeArrive()});
     $("mapbox").classList.add("vrai");fondBornes();setV(S.vb);fondDessine()}
   catch(e){if(window.DBG)DBG.log("carte détaillée : affichage impossible",String(e&&e.message||e));fondEteindre();fondDessine()}}
@@ -124,7 +129,7 @@ function fondDecoupe(){const d=$("fond");if(!d||!FOND.map||!S.vb)return;
 function fondSuit(){const m=FOND.map;if(!m||!S.vb)return;
   const t=size().join();if(t!==FOND.taille){FOND.taille=t;m.resize()}
   m.jumpTo(fondVue());
-  const[W,H]=size();fondMonde(navigator.onLine&&!FOND.gps&&GPS.watch==null&&horsZone(S.vb,S.vb.w*H/W,ZONE.bbox));fondDecoupe()}
+  const[W,H]=size();fondMonde(navigator.onLine&&!FOND.gps&&!(Date.now()<FOND.pause)&&horsZone(S.vb,S.vb.w*H/W,ZONE.bbox));fondDecoupe()}
 
 /* ---------- bouton, fenêtre et crédit ---------- */
 function fondCredit(){const c=$("osmC");c.hidden=!FOND.map;
@@ -134,7 +139,7 @@ function fondApercu(){const z=zoneRect(ZONE.bbox),m=z.w*.25,v=[z.x-m,z.y-m,z.w+2
   return'<svg class="fzone" viewBox="'+v.join(" ")+'" role="img" aria-label="'+esc("Zone téléchargée : "+ZONE.nom)+'">'+$("landG").innerHTML+'<rect x="'+z.x+'" y="'+z.y+'" width="'+z.w+'" height="'+z.h+'"/></svg>'}
 function fondDessine(){const b=$("fondB"),l=$("fondL");if(!b)return;const ok=fondPossible(),pret=!!FOND.marque,maj=pret&&!fondAJour();
   b.hidden=!ok||pret&&!maj&&!FOND.encours;b.textContent=FOND.encours?"⬇ "+Math.floor(100*FOND.fait/FOND.total)+" %":maj?"⬇ Mettre à jour":"⬇ Carte";
-  if(l){l.hidden=!ok;l.textContent=pret?"Carte détaillée ✓ : gérer":"Carte détaillée : télécharger"}
+  if(l){l.hidden=!ok;l.textContent=maj?"Carte détaillée : à mettre à jour":pret?"Carte détaillée ✓ : gérer":FOND.encours?"Carte détaillée : en cours…":"Carte détaillée : télécharger"}
   fondCredit();if($("fondM").classList.contains("on"))fondFenetre()}
 function fondFenetre(){const pret=!!FOND.marque,maj=pret&&!fondAJour(),total=fondVoulu().reduce((s,f)=>s+f[1],0);
   $("fondD").innerHTML='<h2>Carte détaillée</h2><p><b>'+esc(ZONE.nom)+'</b> : la zone encadrée. Côtes, villages et rues, même sans réseau. '+(pret&&!maj?"Elle est sur ce téléphone.":poids(total)+" à télécharger.")+'</p>'+fondApercu()+
@@ -142,7 +147,7 @@ function fondFenetre(){const pret=!!FOND.marque,maj=pret&&!fondAJour(),total=fon
     (FOND.erreur?'<p class="alr" role="alert">'+esc(FOND.erreur)+'</p>':'')+
     '<p class="fpet">Carte de tous les jours, sans profondeurs ni balisage : elle ne sert pas à naviguer. En ligne, dézoomer hors de la zone demande le reste de la carte à OpenFreeMap, sans rien garder.</p>'+
     (!FOND.encours&&(!pret||maj)?'<button class="btn" data-fond="dl">⬇ '+(maj?"Mettre à jour":"Télécharger")+' ('+poids(total)+')</button>':'')+
-    (!FOND.encours&&pret?'<button class="btn d" data-fond="rm">Retirer de ce téléphone</button>':'')+
+    (!FOND.encours&&(pret||FOND.erreur)?'<button class="btn d" data-fond="rm">Retirer de ce téléphone</button>':'')+
     '<button class="btn s" data-fond="x">'+(FOND.encours?"Fermer (le téléchargement continue)":"Fermer")+'</button>'}
 function fondAvance(){const p=$("fondP");if(p){p.value=FOND.fait;$("fondT").textContent=poids(FOND.fait)+" sur "+poids(FOND.total)}$("fondB").textContent="⬇ "+Math.floor(100*FOND.fait/FOND.total)+" %"}
 function fondOuvrir(){$("legend").classList.remove("on");$("legB").setAttribute("aria-expanded",false);FOND.erreur=FOND.encours?"":FOND.erreur;$("fondM").classList.add("on");fondFenetre()}
@@ -155,9 +160,11 @@ if(fondPossible()){
   /* un geste sur la carte rend la vue à la personne : le reste du monde peut de nouveau être demandé */
   const geste=()=>{FOND.gps=false};["pointerdown","wheel","dblclick"].forEach(t=>svg.addEventListener(t,geste,{capture:true,passive:true}));
   ["zIn","zOut","zFit"].forEach(id=>$(id).addEventListener("click",geste,true));
-  ["online","offline"].forEach(t=>addEventListener(t,()=>{fondBornes();if(S.vb)setV(S.vb)}));
+  ["online","offline"].forEach(t=>addEventListener(t,()=>{fondBornes();if(!S.vb)return;const[W,H]=size();
+    if(t==="offline"&&FOND.map&&horsZone(S.vb,S.vb.w*H/W,ZONE.bbox))goV(curView());else setV(S.vb)}));
   /* thème changé : le fond reprend les nouvelles couleurs */
-  const teinte=()=>{if(FOND.map){fondEteindre();fondAllumer()}};
+  const teinte=()=>{const m=FOND.map;if(!m)return;fondMonde(false);FOND.style=false;
+    m.once("style.load",()=>{FOND.style=true;fondSuit()});m.setStyle(fondStyle(),{diff:false})};
   new MutationObserver(teinte).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change",teinte);
   fondLire().then(m=>{FOND.marque=m;fondDessine();if(m)requestAnimationFrame(fondAllumer)})}

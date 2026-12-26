@@ -5,7 +5,7 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 Dans la vraie appli : 2.9.4
 
 ## 2.16.0 · 26/12
-- Vraie carte : un bouton « Carte » montre la zone et son poids, puis la télécharge (environ 9 Mo). Côtes précises, villages et rues, même sans réseau. En ligne, on peut dézoomer au-delà de la zone.
+- Vraie carte : un bouton « Carte » montre la zone et son poids, puis la télécharge (environ 10 Mo). Côtes précises, villages et rues, même sans réseau. En ligne, on peut dézoomer au-delà de la zone.
 
 ## 2.15.1 · 26/12
 - Skippers : si un autre vient de changer la journée que tu modifies, l'appli le dit avant d'écraser. Une résa supprimée ailleurs ne revient plus toute seule.

@@ -1124,6 +1124,7 @@ test('U2421 carte : un débord de la zone ne compte pas, un dézoom franc ou un 
   assert.equal(vue(z.w * 1.2), false, 'vue d’ensemble sur téléphone, plus haute que la zone');
   assert.equal(vue(z.w * 1.3), true);
   assert.equal(vue(5, z.x - 3), true);
+  assert.equal(vue(z.w * 3, cx, cy, z.h * 0.8), false, 'écran couché : la vue d’ensemble est large sans être un dézoom');
 });
 test('U2422 carte : marque de la copie gardée, ce qu’il reste à prendre, adresses refusées (#242)', () => {
   const v1 = [['cartes/z-1.pmtiles', 10, 'a'.repeat(16)], ['cartes/lib/m.js', 5, 'b'.repeat(16)]];
