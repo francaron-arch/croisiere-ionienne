@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.9.4
 
+## 2.14.0 · 26/12
+- Vraie carte : un bouton « Carte » montre la zone et son poids, puis la télécharge (environ 9 Mo). Côtes précises, villages et rues, même sans réseau. En ligne, on peut dézoomer au-delà de la zone.
+
 ## 2.13.1 · 26/12
 - Accueil, petit téléphone : quand un message du skipper ne tient pas en entier, une ombre au bas du cadre dit qu'il y a une suite à faire défiler.
 

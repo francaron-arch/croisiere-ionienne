@@ -516,3 +516,19 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .cngest{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
 #cnV .cnact{width:auto;min-height:44px;padding:0 16px;font-size:15px;font-weight:800}
 .cnretrait{opacity:.75;font-size:14px!important;margin-top:10px}
+
+/* carte détaillée (#242) : le fond sous le dessin, son bouton, sa fenêtre et le crédit obligatoire */
+#fond{position:absolute;inset:0;pointer-events:none}
+#fond .maplibregl-canvas{position:absolute;left:0;top:0}
+#map{z-index:1}
+#mapbox.vrai #seaR{display:none}
+#mapbox.monde #landG{display:none}
+#fondB{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:0 10px;font-weight:800;font-size:13px;box-shadow:var(--sh);cursor:pointer}
+#osmC{font-size:11px;background:var(--bg);border-radius:8px;padding:2px 6px;opacity:.9}
+#osmC a{color:inherit}
+.fzone{width:100%;max-height:36svh;background:var(--sea);border-radius:12px;margin-bottom:10px}
+.fzone rect{fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+#fondD progress{width:100%;height:12px}
+#fondD .btn{width:100%;margin-top:8px}
+#fondD .fpet{font-size:12.5px}
+#fondM>div{max-height:92svh;overflow:auto}

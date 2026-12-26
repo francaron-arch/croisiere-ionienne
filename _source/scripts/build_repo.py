@@ -26,6 +26,14 @@ log=open(R+'/CHANGELOG.md',encoding='utf-8').read()
 prodv=next((l.split(':',1)[1].strip() for l in log.split('\n') if l.startswith('Dans la vraie appli')),'')
 changes=log[log.index('\n## ')+1:]
 data='const LAND='+json.dumps(land,separators=(',',':'))+';const ROUTES='+json.dumps(routes,separators=(',',':'))+';const EUROPE='+json.dumps(eu,separators=(',',':'))+';const PHOTOS='+json.dumps(ph,separators=(',',':'))+';'
+# Carte détaillée (#242) : pour chaque zone, ce qu'il faut télécharger (adresse, taille, empreinte). Hors de FILES :
+# seul qui touche « Télécharger » le reçoit.
+def fiche(f):
+    o=open(R+'/'+f,'rb').read();return [f,len(o),hashlib.sha256(o).hexdigest()[:16]]
+communs=sorted(glob.glob(R+'/cartes/lib/*.js')+glob.glob(R+'/cartes/polices/*/*.pbf'))
+cartes={i:[fiche(f)]+[fiche(os.path.relpath(c,R).replace(os.sep,'/')) for c in communs]
+  for i,f in re.findall(r'id:"(\w+)".*?fichier:"([^"]+)"',open(S+'/donnees/zones.js',encoding='utf-8').read())}
+data+='window.CARTES='+json.dumps(cartes,separators=(',',':'))+';'
 A=[x for x in sys.argv[1:] if not x.startswith('--')];stamp=A[0] if A else (datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=1)).strftime('%d/%m %H:%M')
 REC=next((x.split('=',1)[1] for x in sys.argv if x.startswith('--recette=')),None)
 appv='v'+open(S+'/VERSION').read().strip()+(' recette' if REC else '')+' · '+stamp
@@ -46,7 +54,7 @@ open(D+'/index.html','w',encoding='utf-8').write(out)
 if REC:
     import shutil
     for f in ['fb.js','config.js']:shutil.copy(R+'/'+f,D+'/'+f)
-    for d in ['icons','photos','vendor']:shutil.copytree(R+'/'+d,D+'/'+d,dirs_exist_ok=True)
+    for d in ['icons','photos','vendor','cartes']:shutil.copytree(R+'/'+d,D+'/'+d,dirs_exist_ok=True)
     shutil.copytree(S+'/icons-recette',D+'/icons',dirs_exist_ok=True)  # icône orange « RECETTE » : on la distingue de l'appli de l'équipage sur l'écran d'accueil
     m=json.load(open(R+'/manifest.webmanifest',encoding='utf-8'))
     m.update(name='Recette · Croisière Ionienne',short_name='Recette 27',theme_color='#ff7a00',background_color='#ff7a00',id='recette')

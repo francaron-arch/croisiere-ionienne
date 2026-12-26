@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,superBadges,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve})', box);
+  ';Object.assign(globalThis,{setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,superBadges,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -1056,4 +1056,33 @@ test('U1311 démo : ni dossier, ni fiche, ni compteur nommé « __proto__ » ne 
     'S.set("notes","constructor",{pz4:1},true);S.upd("notes","toString",{pz7:1});S.plus("toString","call","pz8");S.plus("__proto__","x","pz5");S.upd("notes","a",{"__proto__.pz6":1});S.upd("notes","a",{"b.c":2});' +
     'globalThis.sale=["pz1","pz2","pz3","pz4","pz5","pz6","x"].filter(k=>k in {});globalThis.obj="pz4" in Object||"pz7" in Object.prototype.toString||"pz8" in Function.prototype.call', b);
   assert.equal(b.sale.join(), ''); assert.equal(b.obj, false);
+});
+
+/* ---------- vraie carte par zone (#242) ---------- */
+test('U2420 carte : la projection et son retour tombent au même point, une unité vaut un mille (#242)', () => {
+  for (const [la, lo] of [[38.98, 20.40], [38.62, 20.79], [38.25, 21.08], [45, 5]]) {
+    const q = C.carteXY(la, lo), r = C.carteLL(q[0], q[1]);
+    assert.ok(Math.abs(r[0] - la) < 1e-9 && Math.abs(r[1] - lo) < 1e-9);
+  }
+  const a = C.carteXY(38.60, 20.7), b = C.carteXY(38.60 + 1 / 60, 20.7);
+  assert.ok(Math.abs((a[1] - b[1]) - C.carteMille(38.6)) < 0.01);
+  assert.ok(C.carteMille(55) > 1.3, 'échelle corrigée loin au nord');
+});
+test('U2421 carte : un débord de la zone ne compte pas, un dézoom franc ou un départ ailleurs oui (#242)', () => {
+  const bbox = [20.30, 38.20, 21.20, 39.00], z = C.zoneRect(bbox), cx = z.x + z.w / 2, cy = z.y + z.h / 2;
+  const vue = (w, x = cx, y = cy, h = w * 2) => C.horsZone({ x: x - w / 2, y: y - h / 2, w }, h, bbox);
+  assert.equal(vue(z.w * 0.8), false);
+  assert.equal(vue(z.w * 1.2), false, 'vue d’ensemble sur téléphone, plus haute que la zone');
+  assert.equal(vue(z.w * 1.3), true);
+  assert.equal(vue(5, z.x - 3), true);
+});
+test('U2422 carte : marque de la copie gardée, ce qu’il reste à prendre, adresses refusées (#242)', () => {
+  const v1 = [['cartes/z-1.pmtiles', 10, 'a'.repeat(16)], ['cartes/lib/m.js', 5, 'b'.repeat(16)]];
+  const v2 = [['cartes/z-2.pmtiles', 12, 'c'.repeat(16)], v1[1]];
+  assert.ok(C.carteAJour(v1, v1)); assert.ok(!C.carteAJour(v1, v2)); assert.ok(!C.carteAJour(null, v1));
+  assert.deepEqual(plain(C.carteAPrendre(v2, v1.map(C.carteCle))), [v2[0]]);
+  assert.ok(C.carteMarqueOk(v1));
+  for (const f of [['https://ailleurs.example/x.js', 1, 'a'.repeat(16)], ['cartes/../index.html', 1, 'a'.repeat(16)], ['cartes/x.js', 0, 'a'.repeat(16)], ['cartes/x.js', 1, 'zz']]) assert.ok(!C.carteMarqueOk([f]));
+  assert.ok(!C.carteMarqueOk({})); assert.ok(!C.carteMarqueOk([]));
+  assert.equal(C.poids(7786350), '7,8 Mo'); assert.equal(C.poids(120000), '120 Ko');
 });

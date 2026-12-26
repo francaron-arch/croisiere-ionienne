@@ -59,7 +59,7 @@ function delEditor(){if(!confirm("Supprimer « "+EDR.o.name+" » du programme ? 
 function startPlacing(msg,cb,back){S.placing={cb,back:back||(S.placing&&S.placing.back)};$("placeT").textContent=msg;$("placeB").classList.add("on");svg.classList.add("placing");closeSheetRaw();syncVue()}
 function endPlacing(){S.placing=null;$("placeB").classList.remove("on");svg.classList.remove("placing");syncVue()}
 function closeSheetRaw(){$("sheet").classList.remove("on");if(!$("infoP").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
-function placeAt(e){const r=svg.getBoundingClientRect(),[W]=size(),k=S.vb.w/W,x=S.vb.x+(e.clientX-r.left)*k,y=S.vb.y+(e.clientY-r.top)*k;const lo=x/(60*COS)+LON0,la=LAT0-y/60;const cb=S.placing.cb;endPlacing();cb(+la.toFixed(5),+lo.toFixed(5))}
+function placeAt(e){const r=svg.getBoundingClientRect(),[W]=size(),k=S.vb.w/W,x=S.vb.x+(e.clientX-r.left)*k,y=S.vb.y+(e.clientY-r.top)*k;const[la,lo]=carteLL(x,y);const cb=S.placing.cb;endPlacing();cb(+la.toFixed(5),+lo.toFixed(5))}
 
 /* éditeur de journée */
 let DED=null;

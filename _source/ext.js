@@ -34,6 +34,7 @@
 /*@inclure ext/meteo-visiteur.js*/
 /*@inclure ext/idees.js*/
 /*@inclure ext/carte.js*/
+/*@inclure ext/fond.js*/
 /*@inclure ext/securite.js*/
 /*@inclure ext/jeu.js*/
 /*@inclure ext/carnet.js*/
