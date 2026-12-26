@@ -147,6 +147,10 @@ await denied(getDocs(collection(tel2.db, 'trips/' + K + '/usage')), 'liste des t
 await denied(deleteDoc(tel2.d(close)), 'totaux effacés par le skipper');
 await denied(getDoc(pirate.d(close)), 'appareil à l’ancien code, une fois le propriétaire enregistré');
 await denied(getDoc((await device()).d(close)), 'équipier');
+const anonyme = getFirestore(initializeApp({ apiKey: 'fake-api-key', projectId: 'demo-ion27' }, 'sans-connexion'));
+connectFirestoreEmulator(anonyme, '127.0.0.1', 8085);
+await denied(getDoc(doc(anonyme, 'trips/' + K + '/' + close)), 'visiteur sans connexion');
 await denied(getDoc(doc(tel2.db, 'trips/rec_' + K + '/' + close)), 'recette d’un autre propriétaire');
+await denied(getDoc(tel.d(close)), 'skipper d’un autre voyage');
 console.log('B3 règles du skipper Google : OK');
 process.exit(0);
