@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.9.4
 
+## 2.12.1 · 26/12
+- Accueil, petit téléphone : quand un message du skipper ne tient pas en entier, une ombre au bas du cadre dit qu'il y a une suite à faire défiler.
+
 ## 2.12.0 · 26/12
 - Le carnet raconte la semaine : « Notre semaine » avec la carte et une photo par jour, puis une page par jour avec les mots, les photos, la route prévue et les lieux.
 - Le skipper publie plusieurs propositions d'un toucher. Une photo publiée se modifie ou se retire depuis son affichage en grand.

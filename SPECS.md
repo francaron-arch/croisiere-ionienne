@@ -303,6 +303,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 400 caractères au plus.
 - Sur l'accueil, les non lues défilent une à une, chacune avec « OK, vu ». C'est retenu sur le téléphone.
 - Après 30 jours, une annonce quitte l'accueil.
+- 🧪 v2.12.1 (#322) : sur un petit téléphone, une annonce qui ne tient pas en entier défile dans son cadre, avec une ombre au bas qui dit qu'il y a une suite ; courte, rien ne change.
 - Les 5 dernières restent listées dans l'onglet Équipage, et nulle part en tête des autres onglets.
 - Le skipper peut en retirer une.
 - Pas de notification sur le téléphone : il faut ouvrir l'appli.

@@ -212,8 +212,9 @@
 #newsS:empty{display:none}
 @media(max-height:760px){#splash h1{font-size:clamp(28px,8vw,48px)}.sfig{margin-bottom:12px}.newsb{padding:8px 10px}.newsb p{font-size:14px!important}}
 /* Petit écran avec une annonce non lue : « Urgences » doit rester à l'écran sans défiler. Les
-   chiffres s'effacent, les boutons se tassent et une longue annonce défile dans son cadre. */
-@media(max-height:760px){.spc:has(.newsb) .sfig{display:none}.spc:has(.newsb) :is(.cta,.ghost){padding-top:11px;padding-bottom:11px}.spc:has(.newsb) .sbt{gap:8px}.newsb p{max-height:4.4em;overflow-y:auto}}
+   chiffres s'effacent, les boutons se tassent et une longue annonce défile dans son cadre ; une ombre au bas
+   du texte dit qu'il y a une suite, la bande jaune la cache une fois arrivé en bas (#322). */
+@media(max-height:760px){.spc:has(.newsb) .sfig{display:none}.spc:has(.newsb) :is(.cta,.ghost){padding-top:11px;padding-bottom:11px}.spc:has(.newsb) .sbt{gap:8px}.newsb{background:#ffd23f}.newsb p{max-height:4.4em;overflow-y:auto;background:linear-gradient(#ffd23f,#ffd23f) bottom/100% 12px no-repeat local,linear-gradient(transparent,rgba(59,42,0,.35)) bottom/100% 10px no-repeat scroll}}
 
 /* annonces : carrousel quand plusieurs non lues */
 .newsc{max-width:520px;margin-bottom:12px;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;max-width:100%}

@@ -3462,6 +3462,19 @@ T('E284', 'Accueil : téléphone couché, le bouton principal et « Coller mon l
   return p;
 });
 
+/* ---------- accueil : une annonce coupée le dit (#322) ---------- */
+T('E322', 'Accueil, petit téléphone debout : sous une annonce trop longue, une ombre dit qu\'il y a une suite ; courte, rien de plus (#322)', async () => {
+  const db = t => { const n = DBE(); n.news = { a: { t, by: 'skipper', at: J } }; return n; };
+  const p = await page();
+  await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true });
+  const lu = () => p.$eval('#newsS .newsb p', e => ({ suite: e.scrollHeight > e.clientHeight + 1, ombre: getComputedStyle(e).backgroundImage.includes('rgba(59, 42, 0') }));
+  await open(p, { me: 'paul', db: db('Assurance voyage à prendre avant le 15 mars, pensez à vérifier que votre carte bancaire ne la donne pas déjà. '.repeat(2).slice(0, 200)), query: '?local&phase=prep' });
+  let m = await lu(); ok(m.suite && m.ombre, 'annonce coupée sans le dire : ' + JSON.stringify(m)); await shot(p, 'E322-longue');
+  await open(p, { me: 'paul', db: db('Rendez-vous à 18 h.'), query: '?local&phase=prep' });
+  m = await lu(); ok(!m.suite, 'annonce courte coupée'); await shot(p, 'E322-courte');
+  return p;
+});
+
 /* ---------- accueil : longue annonce sur téléphone debout (#305) ---------- */
 T('E305', 'Accueil : sous une longue annonce non lue, « Urgences » entier sans défiler, une seule fois, avant, à bord et après (#305)', async () => {
   const long = ('Assurance voyage à prendre avant le 15 mars, pensez à vérifier que votre carte bancaire ne la donne pas déjà. ').repeat(4).slice(0, 400);
