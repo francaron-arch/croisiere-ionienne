@@ -79,8 +79,8 @@ def decodes(texte):
 for f in F:
     if f.startswith('vendor/') or re.search(r'\.(jpg|jpeg|png|webp|heif|ico|woff2?)$', f): continue
     texte = lire('HEAD', f)
-    motifs = SURS + ([] if f in ('index.html', 'fb.js') else LARGES)
-    caches = [] if f in ('index.html', 'fb.js') else list(decodes(texte))
+    motifs = SURS + ([] if f in ('index.html', 'demo/index.html', 'fb.js') else LARGES)
+    caches = [] if f in ('index.html', 'demo/index.html', 'fb.js') else list(decodes(texte))
     for base, bloc, encode in [(0, texte, False)] + [(d, t, True) for d, t in caches]:
         for motif in motifs:
             for m in re.finditer(motif, bloc):
@@ -142,7 +142,7 @@ def dependances():
         if f == '_source/fb-entry.js':
             for n in re.findall(r'(?:from|import)\s*\(?\s*["\']([^"\'./][^"\']*)["\']', lire('HEAD', f)):
                 D['npm:' + '/'.join(n.split('/')[:2 if n[0] == '@' else 1])] = f
-        if f in ('_source/ext.js', '_source/core.js', '_source/securite.js', '_source/brevet.js', '_source/sw.js', '_source/fb-entry.js', 'config.js') or f.startswith(('_source/ext/', '_source/donnees/')):
+        if f in ('_source/ext.js', '_source/core.js', '_source/securite.js', '_source/brevet.js', '_source/sw.js', '_source/fb-entry.js', '_source/usage-regles.js', '_source/usage-vues.js', 'config.js') or f.startswith(('_source/ext/', '_source/donnees/', '_source/demo-page/')):
             # seule exception : l'adresse de l'émulateur Firebase des tests, jamais jointe en vrai
             t = colle(lire('HEAD', f)).replace('"http://"+emu.host', '')
             # ajouter « https:// » devant un lien saisi par l'utilisateur n'appelle aucun service
@@ -192,7 +192,7 @@ for f in sorted(suivis('HEAD')):
 # ---------- 4. correctif sans test ----------
 ver = lambda ref: tuple(int(x) for x in lire(ref, '_source/VERSION').strip().split('.'))
 avant, apres = ver(A.base), ver('HEAD')
-APPLI = re.compile(r'_source/(?:app\.html|sw\.js|securite\.js|brevet\.js|(?:core|ext|fb-entry|app)\.(?:js|css)|(?:data|donnees|ext|app)/.*)$')
+APPLI = re.compile(r'_source/(?:app\.html|sw\.js|securite\.js|brevet\.js|(?:core|ext|fb-entry|app)\.(?:js|css)|(?:data|donnees|ext|app|demo-page)/.*)$')
 change = any(APPLI.match(f) for f in git('diff', '--name-only', A.base, 'HEAD').split())
 # correctif = le dernier chiffre monte, ou le code de l'appli change sans que la version monte (oubli)
 if apres[:2] == avant[:2] and (apres[2] > avant[2] or (apres == avant and change)):
@@ -205,7 +205,7 @@ if apres[:2] == avant[:2] and (apres[2] > avant[2] or (apres == avant and change
 # ---------- 5. contenu du voyage écrit dans le code (#27) ----------
 # Une date ou un nom d'escale de plus dans le code est refusé : sa place est dans _source/donnees/.
 # On compte sur tout le code à la fois : déplacer une ligne d'un fichier à l'autre ne change rien.
-CODE = re.compile(r'_source/(?:app\.html|core\.js|ext\.js|(?:app|ext)/.*)$')
+CODE = re.compile(r'_source/(?:app\.html|core\.js|ext\.js|(?:app|ext|demo-page)/.*)$')
 def code(ref):   # sans les commentaires : ils peuvent citer une escale
     T = '\n'.join(lire(ref, f) for f in fichiers(ref) if CODE.match(f))
     return re.sub(r'(?<![\w"\'=])/\*(?s:.*?)\*/|<!--(?s:.*?)-->|(?m:^[ \t]*//[^\n]*)', '', T)
