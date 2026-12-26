@@ -91,6 +91,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U103 | Abri : la nuit dormie vient du programme (#175) | unit |
 | U280 | Invitation de l'accueil : quiz tant qu'il compte, sinon idée ; rien après le départ ni avant réception (#280) | unit |
 | U231 | Aperçu « comme mes proches » : seulement sur un téléphone qui a son invitation (#31) | unit |
+| U297 | Mode équipier : repère du même voyage, téléphone skipper, jamais un visiteur (#297) | unit |
 | U104 | Lien touché appli ouverte ; visiteur qui revient par l'icône (#149) | unit |
 | U105 | Compte à rebours en jours calendaires, juste le matin du départ (#124) | unit |
 | U106 | Chiffres de la semaine : nuits au mouillage, milles total, plus petite et plus grande journée (#105) | unit |
@@ -136,6 +137,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3230 | Restauration : cent photos partent en lots que la base accepte (#323) | unit |
 | U161 | Copie hors ligne : la liste de `sw.js` donne l'empreinte exacte de chaque fichier publié, appli et recette (#161) | unit |
 | U190 | Météo du carnet reçue : identifiant du jour, chiffres bornés, sinon rien ; les souvenirs ne la prennent pas pour un des leurs | unit |
+| U308 | Rôle skipper à la restauration : remis seulement là où il manque, même projet, jamais d'écrasement ; journal sans identifiant (#308) | unit |
 | U320 | Ligne de chiffres de l'accueil : milles arrondis, singuliers, un nombre nul tu | unit |
 | U191 | Météo calculée de 9 h à 19 h : vent moyen, direction, temps le plus marqué, température maximale ; une heure vide : rien | unit |
 | U192 | Météo d'une journée passée : archive au-delà de 90 jours seulement ; le ciel en un mot | unit |
@@ -166,6 +168,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F4 | Carnet : proposition publiée par transaction, lue par l'équipage | auto (émulateur) |
 | F6 | Lien visiteur : sans prénom, coupé pour de bon même avec une publication en route, échec dit sans réseau, vitrine déjà absente acceptée, pas recréée à la réouverture (#136, #157) | auto (émulateur) |
 | F8 | « Voir comme mes proches » : lien créé sans envoi, vue à jour, rien gardé, « Revenir » et « retour » ramènent en skipper, saisie commencée pendant la préparation gardée (#31) | auto (émulateur) |
+| F12 | Mode équipier avec la vraie base : droits non rendus, vote à son nom, rien compté, retour (#297) | auto (émulateur) |
 | F10 | Recette : sa vue des proches part au toucher seulement, avec sa propre empreinte (#31) | auto (émulateur) |
 | F7 | Lien coupé : le téléphone d'un autre skipper, revenu en ligne, ne le rouvre pas (#136) | auto (émulateur) |
 | F11 | Météo du carnet : créée par le skipper sous les vraies règles, lue par l'équipage, correction jamais recouverte (#35) | auto (émulateur) |
@@ -346,6 +349,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E232 | Carte à 360×640 et 375×548 : aucune escale sous un bouton, aucun nom sur un autre, 💡 à gauche (absent si très bas) (#253) | auto |
 | E153 | Sans invitation : l'accueil le dit, coller le lien fait rejoindre ; autre texte refusé ; ni équipier ni visiteur ne voient la ligne (#272) | auto |
 | E150 | Bouton de remarque entier en 375×667, 390×844 et 412×915, crédit qui ne recouvre rien ; fenêtre sans clavier d'office, « Plutôt dans Idées » (texte gardé, « retour »), même nom dans Équipage, hors ligne (#177) | auto |
+| E297 | Passer en équipier : plus de bouton skipper, vote sous son nom, rien compté, hors ligne et rechargement, retour, autre voyage, équipier sans le bouton, bouton de retour sans couvrir l'accueil ni les boutons du carnet (#297) | auto |
 | E284 | Accueil couché (667×375, 844×390) et petit écran (320×568, 360×640), relié, pas relié, visiteur ou avec message : bouton principal et « Urgences » sans défiler, « Coller mon lien » visible, un espace sous le titre (#284) | auto |
 | E320 | Accueil : la ligne « milles · nuits au mouillage » sous la date, à côté des pastilles, suit le programme, cède à une annonce et au téléphone couché (#320) | auto |
 | E305 | Accueil sur 375×812, 390×844 et 412×915, avant, à bord et après, avec une ou deux annonces dont une de 400 caractères : « Urgences » entier sans défiler, une seule fois, non recouvert ; l'annonce se ferme par « OK, vu » et « Urgences » reste (#305) | auto |
@@ -421,6 +425,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | U112 | Mesure d'usage : repère de voyage court et stable, sans rapport visible avec la clé | unit |
 | U245 | Double toucher : même bouton ou même endroit ignoré une demi-seconde, pas un autre (#245) | unit |
 | B6 | Totaux d'usage sur émulateur (dans `backup-emu.mjs`) : ni clé, ni prénom, ni titre ; recette ignorée ; deux voyages séparés ; un relevé déjà fait ne change plus ; semaines closes seulement ; fichier abîmé laissé tel quel | auto (émulateur) |
+| B9 | Rôle skipper sur émulateur (dans `backup-emu.mjs`) : gardé par la copie sans identifiant au journal, remis par la restauration complète, jamais écrasé ; par parties, autre projet, copie ancienne et fiche illisible dits au journal ; répétition qui compare (#308) | auto (émulateur) |
 | B2 | Premier vrai passage dans le dépôt privé : release créée, journal lisible, purge | main |
 
 ## Recette
@@ -561,4 +566,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.15.1 | Deux skippers (#159) : E159 ; « Un souci ? » (#129) : E129, U129 ; toute la suite. |
 | 26/12/2026 | v2.16.1 | Accueil : ligne des milles et des nuits (#320) : E320, U320 ; A6, E88, E93 et E284 suivent la ligne ; toute la suite. |
 | 26/12/2026 | v2.16.1 | Recherche d'idées et double toucher (#247, #245) : E247 (liste gardée, réseau lent et muet), E245, U245 |
-| 26/12/2026 | v2.17.0 | Photos du bateau (#299) : U330, E2990 ; unitaires, E2990 et E130 en local, le reste par GitHub. |
+| 26/12/2026 | v2.17.0 | « Passer en équipier » (#297) : U297, E297, F12 ; U (122), E231 et les parcours sur émulateur au vert. |
+| 26/12/2026 | v2.17.1 | La sauvegarde garde le rôle skipper (#308) : U308, B9 (`npm run test:backup`, faux Firebase) ; tests unitaires et de sauvegarde. |
+| 26/12/2026 | v2.18.0 | Photos du bateau (#299) : U330, E2990 ; unitaires, E2990 et E130 en local, le reste par GitHub. |

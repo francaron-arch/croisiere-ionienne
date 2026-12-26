@@ -1,4 +1,4 @@
-# Changer une photo du bateau depuis l'appli (v2.17.0, #299)
+# Changer une photo du bateau depuis l'appli (v2.18.0, #299)
 
 Demandé par François le 25/12/2026 ; plan accepté le 26/12.
 

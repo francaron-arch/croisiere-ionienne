@@ -4,7 +4,7 @@
    Journal : nombres seulement, jamais une clé, un identifiant ni un contenu. */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-const { ecarts, attendu, liensActifs, summaryAll, ouvrir, gapDays } = createRequire(import.meta.url)('./lib.js');
+const { ecarts, attendu, liensActifs, summaryAll, ouvrir, gapDays, rolesRendus } = createRequire(import.meta.url)('./lib.js');
 
 let copie, relue;
 try { [copie, relue] = process.argv.slice(2).map(f => ouvrir(readFileSync(f))); } catch (_) { console.error('Répétition ratée : copie absente ou illisible.'); process.exit(1); }
@@ -18,4 +18,7 @@ for (const [c, k] of Object.entries(e)) console.log('  ' + c.padEnd(6) + ' ' + k
 if (!n) { console.error('Répétition ratée : la copie est vide.'); process.exit(1); }
 if (liensActifs(b)) { console.error('Répétition ratée : la restauration rouvre un lien visiteur.'); process.exit(1); }
 if (Object.keys(e).length) { console.error('Répétition ratée : la restauration ne redonne pas la copie.'); process.exit(1); }
+const r = rolesRendus(a, b);
+if (r.rendus < r.attendus) { console.error('Répétition ratée : le rôle skipper revient sur ' + r.rendus + ' voyage(s) sur ' + r.attendus + '.'); process.exit(1); }
 console.log('Répétition réussie : ' + n + ' éléments restaurés comme attendu (dossiers copiés seulement, liens visiteur coupés).');
+console.log('Rôle skipper : ' + (r.connu ? r.rendus + ' rendu(s) sur ' + r.attendus + '.' : 'non vérifié (copie trop ancienne).'));
