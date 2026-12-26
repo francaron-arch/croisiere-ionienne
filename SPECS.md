@@ -223,7 +223,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ### Changer une photo du bateau (🧪 v2.19.0, #299)
 
 - Le skipper seul : photo du bateau en grand, « Changer cette photo » (puis légende, « Utiliser cette photo » ou « Annuler ») et « Remettre la photo d'origine ». Le plan ne se change pas. 🧪 v2.21.0 (#302) : une photo en hauteur reste entière dans la bande aussi.
-- 🧪 v2.22.2 (#361) : pendant l'aperçu, « retour », Échap et la croix demandent « Fermer sans enregistrer ? » ; « Annuler » reste direct. Une photo reçue pendant la vue en grand garde la place du clavier.
+- 🧪 v2.22.2 (#361) : pendant l'aperçu, « retour », Échap et la croix demandent « Fermer sans enregistrer ? » ; « Annuler » et la croix sans aperçu ne demandent rien ; hors ligne, pareil. Une photo reçue pendant la vue en grand garde la place du clavier.
 - La photo est réduite sur le téléphone (1600 points au plus, sans la position GPS) et rangée avec la fiche du bateau ; aucune règle nouvelle. Crédit « Photo : équipage ».
 - L'équipage la voit, hors ligne aussi une fois reçue. Le visiteur garde les photos d'origine.
 - Hors ligne : « pas encore envoyée » sous la photo, envoi au retour du réseau. Refus : la photo d'avant revient avec un message, si l'appli est restée ouverte.

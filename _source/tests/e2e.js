@@ -4693,6 +4693,9 @@ T('E3610', 'Photos du bateau : « retour », Échap et la croix demandent avant 
   for (const [nom, geste] of [['la croix', () => p.click('#vzV [data-v="x"]')], ['Échap', () => p.keyboard.press('Escape')], ['« retour »', () => retour(p)], ['un second « retour »', () => retour(p)]]) {
     const n = vu.length; await geste(); await sleep(500);
     ok(vu.length === n + 1 && /Fermer sans enregistrer/.test(vu[n]) && await apercu() === 'Ma légende' && await cls(p, '#infoP', 'on'), nom + ' : ' + vu.length + ' ' + await apercu()); }
+  /* hors ligne, la même question */
+  await p.setOfflineMode(true); const hl = vu.length; await p.click('#vzV [data-v="x"]'); await sleep(400); ok(vu.length === hl + 1 && await apercu() === 'Ma légende', 'hors ligne : ' + (vu.length - hl)); await p.setOfflineMode(false); await sleep(400);
+  p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
   /* « Annuler » est un choix : aucune question */
   const n = vu.length; await p.click('#vzV [data-v="non"]'); await sleep(300); ok(vu.length === n && await has(p, '#vzV [data-v="ch"]'), '« Annuler » demande');
   /* oui : tout se ferme, rien n'est écrit */
