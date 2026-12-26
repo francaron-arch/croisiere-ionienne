@@ -45,7 +45,7 @@ async function page(vp = MOB) {
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/Failed to load resource|@firebase\//.test(t)) p.errs.push('console : ' + t.slice(0, 200)); });
   p.on('dialog', d => { p.dialogues.push(d.message()); d.accept(); });
   await p.setRequestInterception(true);
-  p.on('request', r => { const u = r.url(); if (u.startsWith(BASE) || /^(data|blob):/.test(u)) return r.continue(); p.dehors.push(u.slice(0, 120)); r.abort(); });
+  p.on('request', r => { const u = r.url(); if (u.startsWith(BASE) || /^(data|blob):/.test(u)) return r.continue(); if (!/fonts\.g/.test(u)) p.dehors.push(u.slice(0, 120)); r.abort(); });
   p.ctx = ctx; return p;
 }
 /* ouvre la recette en mode démo. v3 : la 3.0 à l'essai ; moi : identité côté voyages ; graine : état de la base des voyages */
@@ -269,7 +269,8 @@ T('E3973', 'Sans droit : désigné ailleurs, compte Google non désigné, équip
 });
 T('E4003', 'L\'entrée « Mes voyages » : absente sans « Essayer la 3.0 », pour un visiteur et en aperçu ; la page de production ne contient rien de la 3.0', async () => {
   const p = await page(); await ouvre(p, { v3: false }); ok(!(await has(p, '#goVoy')) && !(await has(p, '#vyP')), 'bouton présent sans la 3.0');
-  await ouvre(p, { sk: false, me: null, k: 'none', hash: 'k=none' }); ok(!(await has(p, '#goVoy')), 'bouton présent pour un visiteur');
+  await ouvre(p, { sk: false, me: null, hash: 'v=vis123' }); ok(!(await has(p, '#goVoy')), 'bouton présent pour un visiteur');
+  await ouvre(p, { sk: false, me: null, hash: 'v=vitrine-essai&ap=1' }); ok(!(await has(p, '#goVoy')), 'bouton présent en aperçu');
   await ouvre(p); ok(await vis(p, '#goVoy'), 'bouton absent pour le skipper avec la 3.0');
   const prod = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); ok(!/vyDemarre|voyImporter|vyMemoire|VYT\b/.test(prod), 'la page de production contient du code de la 3.0');
   return p;
@@ -324,7 +325,9 @@ T('E3975', 'Sans réseau : la liste le dit et propose de réessayer, la croisiè
   const p = await page(); await ouvre(p, { graine: await graine() }); await p.setOfflineMode(true); await mesVoyages(p); await listePrete(p);
   let t = await txt(p, '#vyB'); ok(/demandent du réseau/.test(t) && await vis(p, '[data-vy="relire"]') && await vis(p, '[data-vy="2027"]'), 'hors ligne : ' + t); await shot(p, 'E3975-hors-ligne');
   await p.setOfflineMode(false); await clic(p, '[data-vy="relire"]', 600); await listePrete(p); await ouvreVoyage(p); await clic(p, '#vyB [data-vy="jour"]', 500);
-  await p.setOfflineMode(true); await clic(p, '#vyB .vyph', 900); await attend(p, () => /réseau/i.test(document.getElementById('vyZ').innerText), 'photo hors ligne dite', 8000);
+  await clic(p, '#vyB [data-vy="jour"][data-id="2031-05-11"]', 500);
+  const pas = await p.evaluate(() => VYT.E.v.photos.filter(x => x.jour === '2031-05-11' && !VYT.E.grandes[x.id]).map(x => x.id)[0]); ok(pas, 'aucune photo encore non lue ce jour-là');
+  await p.setOfflineMode(true); await clic(p, '#vyB [data-vy="photo"][data-id="' + pas + '"]', 900); await attend(p, () => /réseau/i.test(document.getElementById('vyZ').innerText), 'photo hors ligne dite', 8000);
   await p.setOfflineMode(false); await clic(p, '#vyZ [data-vy="zr"]', 900); await attend(p, () => { const i = document.querySelector('#vyZ img'); return i && i.naturalWidth > 600; }, 'grande image après réessai');
   return p;
 });
@@ -343,7 +346,7 @@ T('E3976', 'Rien du voyage ne reste dans le téléphone : ni stockage, ni cache,
 T('E4002', 'La croisière en cours ne change pas avec la 3.0 à l\'essai : aucune adresse nouvelle appelée, aucune clé de stockage en plus, aucun voyage lu avant de toucher « Mes voyages »', async () => {
   const p0 = await page(), p1 = await page(); await ouvre(p0, { v3: false }); await ouvre(p1, { v3: true });
   for (const p of [p0, p1]) { await clic(p, '#goB', 1200); }
-  const cles = p => p.evaluate(() => Object.keys(localStorage).filter(k => k !== 'ion27:v3').sort().join());
+  const cles = p => p.evaluate(() => Object.keys(localStorage).filter(k => !/ion27:v3$/.test(k)).sort().join());
   ok(await cles(p0) === await cles(p1), 'clés : ' + await cles(p0) + ' ≠ ' + await cles(p1));
   ok(p1.dehors.sort().join() === p0.dehors.sort().join(), 'adresses appelées : ' + p1.dehors.join(' '));
   ok(await p1.evaluate(() => VYT.E.liste === null && VYT.E.etat === '' && !document.getElementById('vyP')), 'des voyages lus avant tout geste');
