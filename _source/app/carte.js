@@ -28,7 +28,7 @@ const dayView=id=>{const d=eff(DAY[id]),pts=d.segs.flatMap(k=>ROUTES[k]).concat(
 const stopView=id=>{const o=BY[id];if(isAct(o)&&o.path)return fitPts(o.path,1.2+(o.span||3)/4);if(isAct(o))return centerOn(o.la,o.lo,Math.max(4,(o.span||3)*1.6));return centerOn(o.la,o.lo,Math.max(5,Math.min(9,S.vb?S.vb.w:9)))};
 function zoomAt(f,cx,cy){const v=S.vb,[W]=size(),px=v.x+cx/W*v.w,py=v.y+cy/W*v.w;setV({x:px-(px-v.x)*f,y:py-(py-v.y)*f,w:v.w*f})}
 /* pendant un placement, on zoome autour de l'épingle (#333) */
-const zoomC=()=>{const[W,H]=size();return placeXY()||[W/2,(H-ob())/2]};
+const zoomC=()=>{const[W,H]=size(),q=placeXY();return q&&q[0]>0&&q[0]<W&&q[1]>0&&q[1]<H?q:[W/2,(H-ob())/2]};
 $("zIn").onclick=()=>{anim++;S.touched=true;zoomAt(.6,...zoomC())};
 $("zOut").onclick=()=>{anim++;S.touched=true;zoomAt(1/.6,...zoomC())};
 $("zFit").onclick=()=>{if(placeXY()){goV(placeView(Math.min(S.vb.w,5)));return}S.touched=false;goV(curView())};
@@ -45,7 +45,7 @@ svg.addEventListener("pointerdown",e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY
   /* épingle « autour d'un point » saisie (ext.js) : on garde l'écart entre le doigt et sa pointe */
   if(ptrs.size===1&&!S.placing&&e.target.closest&&e.target.closest(".xppin")){const q=pinScreen();drag.pin=[q[0]-e.clientX,q[1]-e.clientY]}
   /* épingle du placement saisie (#333) : même principe */
-  if(ptrs.size===1&&e.target.closest&&e.target.closest(".plpin")){const q=placeXY(),r=svg.getBoundingClientRect();drag.place=[q[0]+r.left-e.clientX,q[1]+r.top-e.clientY]}holdStart(e);try{svg.setPointerCapture(e.pointerId)}catch(_){}});
+  if(ptrs.size===1&&e.target.closest&&e.target.closest(".plpin")){const q=placeXY(),r=svg.getBoundingClientRect();drag.place=[q[0]+r.left-e.clientX,q[1]+r.top-e.clientY];placeSaisie()}holdStart(e);try{svg.setPointerCapture(e.pointerId)}catch(_){}});
 svg.addEventListener("pointermove",e=>{if(!ptrs.has(e.pointerId)||!drag)return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);const[W]=size(),s=drag.vb.w/W,r=svg.getBoundingClientRect(),a=[...drag.pts.values()],b=[...ptrs.values()];
   if(a.length>=2&&b.length>=2){S.touched=true;const d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),d1=Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]),f=d0/Math.max(d1,1),m0=[(a[0][0]+a[1][0])/2-r.left,(a[0][1]+a[1][1])/2-r.top],m1=[(b[0][0]+b[1][0])/2-r.left,(b[0][1]+b[1][1])/2-r.top],px=drag.vb.x+m0[0]*s,py=drag.vb.y+m0[1]*s,nw=drag.vb.w*f;moved=99;setV({x:px-m1[0]*nw/W,y:py-m1[1]*nw/W,w:nw})}
   else{const p0=a[0],dx=e.clientX-p0[0],dy=e.clientY-p0[1];moved=Math.max(moved,Math.hypot(dx,dy));if(moved>=7)holdEnd();if(drag.place){if(moved>5)placeMove(e.clientX+drag.place[0],e.clientY+drag.place[1])}else if(drag.pin){if(moved>5)pinDrag(e.clientX+drag.pin[0],e.clientY+drag.pin[1])}else if(moved>5){S.touched=true;svg.classList.add("drag");setV({x:drag.vb.x-dx*s,y:drag.vb.y-dy*s,w:drag.vb.w})}}});

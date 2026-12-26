@@ -62,6 +62,7 @@ function delEditor(){if(!confirm("Supprimer « "+EDR.o.name+" » du programme ? 
    son épingle se déplace après coup).
    back : rouvre le formulaire d'où l'on vient si on renonce à placer (#158). */
 function startPlacing(msg,cb,back,o={}){const pt=o.at||o.seed||null;
+  placeT0=0;placeAvant=null; /* rien ne se garde d'un placement à l'autre */
   S.placing={cb,back:back||(S.placing&&S.placing.back),msg,direct:!!o.direct,pt,pret:!!o.at};
   $("placeB").classList.add("on");$("placeB").classList.toggle("pose",!o.direct);$("app").classList.toggle("pose",!o.direct);$("placeOk").hidden=!!o.direct;
   placeBar();svg.classList.add("placing");closeSheetRaw();syncVue();
@@ -79,7 +80,9 @@ function placeMove(cx,cy){const r=svg.getBoundingClientRect(),k=S.vb.w/size()[0]
 function placeDone(){const p=S.placing;if(!p||!p.pret||!p.pt)return;endPlacing();p.cb(p.pt[0],p.pt[1])}
 /* un toucher sur la carte. On garde ce qu'il y avait avant : un double toucher zoome et ne doit rien déplacer */
 let placeT0=0,placeAvant=null;
-function placeAt(e){const p=S.placing;if(Date.now()-placeT0>450)placeAvant={pt:p.pt,pret:p.pret};placeT0=Date.now();placeMove(e.clientX,e.clientY);if(p.direct)placeDone()}
+function placeAt(e){const p=S.placing;if(Date.now()-placeT0>500)placeAvant={pt:p.pt,pret:p.pret};placeT0=Date.now();placeMove(e.clientX,e.clientY);if(p.direct)placeDone()}
+/* l'épingle saisie : ce qu'on avait avant un toucher ancien ne doit plus revenir par un double toucher */
+function placeSaisie(){if(Date.now()-placeT0>500)placeAvant=null}
 function placeUndo(){if(!S.placing||S.placing.direct||!placeAvant)return;Object.assign(S.placing,placeAvant);placeBar()}
 function placeMk(toS){const p=S.placing;if(!p||!p.pt||p.direct)return"";const q=toS(p.pt[0],p.pt[1]);
   return'<g class="plpin" style="cursor:grab;pointer-events:all" aria-label="Épingle, à faire glisser"><circle cx="'+q[0]+'" cy="'+(q[1]-28)+'" r="24" style="fill:transparent"/>'+pinSvg(q)+'</g>'}

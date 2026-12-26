@@ -2610,6 +2610,16 @@ T('E333', 'Placer un point : épingle visible, déplaçable, puis « Placer ici 
   /* toucher ailleurs déplace l'épingle sans rouvrir le formulaire ; « Annuler » garde l'ancienne position */
   await p.mouse.click(a.x + 60, a.y - 80); await sleep(600);
   const b = await pointe(); ok(Math.abs(b.x - a.x - 60) < 3 && Math.abs(b.y - a.y + 80) < 3 && !(await cls(p, '#sheet', 'on')), 'toucher : l’épingle n’a pas suivi');
+  /* double toucher sur l'épingle : elle ne reprend pas le point d'un toucher ancien */
+  await p.mouse.click(b.x, b.y - 28, { count: 2 }); await sleep(900);
+  await p.click('#zFit'); await sleep(900);
+  const b2 = await pointe();
+  await p.mouse.click(b2.x, b2.y - 28, { count: 2 }); await sleep(900);
+  await p.click('#placeOk'); await sleep(700);
+  ok(/Position choisie/.test(await txt(p, '#ideaF')), 'double toucher sur l’épingle : elle est revenue en arrière');
+  await p.click('#shX'); await sleep(500);
+  await placer();
+  await p.mouse.click(180, 200); await sleep(600);
   await p.click('#placeX'); await sleep(600);
   ok(await cls(p, '#sheet', 'on') && (await lire()).join() === '38.63,20.69', 'annuler a changé la position');
   await p.click('#shX'); await sleep(500);
