@@ -4539,6 +4539,7 @@ T('E345', 'Démo : entrée « Mes voyages », visite en équipier sans rechargem
   await p.click('#demoC [data-t="x"]'); ok(/inventé/.test(await txt(p, '#demoC .dx')), 'voyage inventé : aucun message');
   await p.click('#demoC [data-vue]'); ok(await has(p, '#demoC .dmap svg'), 'pas de carte'); await p.click('#demoC [data-vue]');
   await p.click('#demoC .dc[data-t="ion"]'); await sleep(1800);
+  ok(!await vis(p, '#goInst') && /21 → 23 août 2027/.test(await txt(p, '#splash')), 'installation proposée ou dates fausses');
   ok(await demoTitre(p) === 'L\'accueil' && /équipier · 1\/5/.test(await txt(p, '#demoG small')), 'étape 1 : ' + await demoTitre(p));
   ok(!await p.evaluate(() => 'serviceWorker' in navigator || window.indexedDB || window.caches), 'le téléphone reste accessible');
   await p.evaluate(() => { window.__meme = 1; });
@@ -4548,6 +4549,8 @@ T('E345', 'Démo : entrée « Mes voyages », visite en équipier sans rechargem
   await demoSuite(p); ok(/Notre semaine/.test(await p.evaluate(() => document.body.innerText)), 'carnet absent');
   ok(await p.evaluate(() => window.__meme === 1), 'la page a été rechargée entre deux étapes');
   await shot(p, 'E345-demo-equipier');
+  await p.goto(BASE + '/demo/', { waitUntil: 'load' }); await sleep(900);
+  ok(await has(p, '#demoC'), 'revenir à l\'adresse saute « Mes voyages »');
   await demoIntacte(p);
   return p;
 });

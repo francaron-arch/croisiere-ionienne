@@ -398,7 +398,9 @@ Mise à jour le 26/12, v2.22.0 🧪.
 - La vraie appli, avec ses écrans, et deux voyages inventés : les Ioniennes réduites à 3 jours, et 2 jours à Naples (photos sans personne).
 - Entrée « Mes voyages » en liste, ou en carte par le petit bouton ; choix « En équipier » ou « En skipper ». Les autres voyages affichés sont inventés et ne s'ouvrent pas.
 - Visite guidée en quelques étapes, sans rechargement ; « Essayer » la range, l'onglet « DÉMO · visite » la rouvre.
-- Rien n'est gardé ni envoyé : mémoire de la seule page, aucune base, pas de copie hors ligne, ni carte à télécharger. « Voir comme mes proches » et « Une remarque » n'y sont pas. Il faut du réseau pour l'ouvrir.
+- Rien n'est gardé sur le téléphone ni envoyé à notre base : mémoire de la seule page, pas de copie hors ligne, ni carte à télécharger. La météo et les polices viennent de leurs services, comme dans l'appli. Il faut du réseau pour l'ouvrir.
+- N'y sont pas : l'installation, les liens à partager (invitation, visiteur, skipper), « Voir comme mes proches », « Passer en équipier », « Une remarque », et les numéros d'urgence sur Naples.
+- Revenir à l'adresse de la démo ramène à « Mes voyages » ; recharger garde le rôle et le voyage.
 
 ## Passer en équipier
 

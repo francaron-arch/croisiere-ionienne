@@ -9,9 +9,11 @@ window.DEMO_COTE=__COTE__;
    croit que des valeurs connues. Les données du faux voyage, elles, sont refaites à chaque ouverture. */
 let w={};try{const x=JSON.parse(window.name);if(x&&x.demo===1)w=x}catch(_){}
 const connu=(x,l)=>l.includes(x)?x:null;
-const role=connu(w.role,["equipier","skipper"]),voyage=connu(w.v,["ion","nap"])||"ion",nap=voyage==="nap";
+/* le choix ne vaut que pour un rechargement : revenir à l'adresse de la démo ramène à « Mes voyages » */
+const recharge=(performance.getEntriesByType("navigation")[0]||{}).type==="reload";
+const role=recharge?connu(w.role,["equipier","skipper"]):null,voyage=recharge&&connu(w.v,["ion","nap"])||"ion",nap=voyage==="nap";
 const pref=connu(w.pref,["equipier","skipper"]);let carteVue=w.carte===true,etape=0;
-window.DEMO_VOYAGE=voyage;window.DEMO_QUIZ=3;window.DEMO_RACINE="../";
+window.DEMO=true;window.DEMO_VOYAGE=voyage;window.DEMO_QUIZ=3;window.DEMO_RACINE="../";
 
 /* ---------- mémoire isolée ----------
    La démo a la même origine que la vraie appli : sans ce qui suit, elle lirait la clé du voyage et écrirait dans la
@@ -49,11 +51,12 @@ addEventListener("DOMContentLoaded",()=>{
   const V=C.voyages[voyage],ETAPES=V.etapes;
   const st=document.createElement("style");
   /* « Voir comme mes proches » et « Une remarque » ne mènent nulle part ici : retirés */
-  st.textContent=CSS_VISITE+CSS_ENTREE+'[data-ret],[data-a2="ap"]{display:none!important}details.qfam~details.qfam~details.qfam{display:none}.tg{display:none!important}.ipane [hidden]{display:none!important}'
-    +(nap?'#itabs [data-t]:not([data-t="carnet"]),#itabs [data-ig]:not([data-ig="abord"]){display:none!important}':"");
+  st.textContent=CSS_VISITE+CSS_ENTREE+'[data-ret],[data-a2="ap"],[data-a="skshare"],[data-a="eqOn"],#goInst,#water{display:none!important}details.qfam~details.qfam~details.qfam{display:none}.tg{display:none!important}.ipane [hidden]{display:none!important}'
+    +(nap?'.urgb,#urgTop{display:none!important}' /* les numéros sont ceux de la Grèce */
+      +'#itabs [data-t]:not([data-t="carnet"]),#itabs [data-ig]:not([data-ig="abord"]){display:none!important}':"");
   document.head.append(st);
   /* textes fixes de l'accueil et onglets qui ne concernent pas ce voyage */
-  const w2=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),semaine=/\d+ → \d+ \S+ \d{4}.*/;
+  const semaine=/\d+ → \d+ \S+ \d{4}.*/;
   const acc=document.getElementById("splash");
   if(acc){const t2=document.createTreeWalker(acc,NodeFilter.SHOW_TEXT);for(let t;t=t2.nextNode();)if(semaine.test(t.nodeValue))t.nodeValue=V.dates;
     const h=acc.querySelector("h1");if(h&&V.titre)h.textContent=V.titre}

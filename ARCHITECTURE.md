@@ -84,6 +84,7 @@ Les règles Firebase ont leurs propres tests, sur un faux Firebase : ce qui doit
 | `_source/securite.js`, `brevet.js` | contenu des fiches de sécurité et du quiz |
 | `_source/core.js` | calculs et nettoyage des données reçues |
 | `_source/demo.js` | données d'essai, en recette seulement |
+| `_source/demo-page/`, `_source/donnees/demo/` | démo à partager, page `demo/` : la même appli avec des voyages inventés, mémoire de la seule page, aucune base |
 | `cartes/` | carte détaillée par zone, bibliothèques et polices, à télécharger |
 | `_source/geo/` | côtes et routes de la carte |
 | `_source/fb-entry.js` | branchement à Firebase |

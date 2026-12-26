@@ -41,7 +41,8 @@ def fabriquer(S, D, page, europe):
     page = remplacer(page, '<script src="config.js"></script>', '')
     page = remplacer(page, '<link rel="manifest" href="manifest.webmanifest">', '')
     # la page est un cran plus bas que l'appli, dont elle partage les images
-    page = page.replace('src="photos/', 'src="../photos/').replace('href="icons/', 'href="../icons/')
+    for avant in ('src="photos/', 'href="icons/'):
+        page = remplacer(page, avant, avant.replace('="', '="../'))
     shutil.rmtree(D + '/demo', ignore_errors=True)
     os.makedirs(D + '/demo/photos')
     for n in range(1, 5):
