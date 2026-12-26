@@ -54,9 +54,10 @@ const SEALBL=[["MER INTÉRIEURE",38.715,20.85,0],["MER IONIENNE",38.66,20.505,-7
 const S={placing:null,editing:false,sheetId:null,day:null,top:false,long:false,sel:null,vb:null,touched:false,act:0,list:[],mini:false};
 const eff=d=>S.long&&LONGD[d.id]?{...d,...LONGD[d.id],lg:1}:d;
 const dayLen=d=>d.segs.reduce((s,k)=>s+LEN[k],0);
-/* le trajet du premier soir : toujours pâle et en pointillé, jamais dans le cadre de la carte */
-/* la base du voyage, par son nom (#113) */
+/* la base du voyage, par son nom, et si on y dort la première et la dernière nuit (#450) */
 const nomBase=()=>{const o=BY[VOYAGE.roles.base];return o?o.short:""};
+const nuitsBase=()=>{const n=DAYS.map(d=>d.night).filter(Boolean);return n.length>1&&[n[0],n[n.length-1]].every(x=>x===VOYAGE.roles.base)};
+/* le trajet du premier soir : toujours pâle et en pointillé, jamais dans le cadre de la carte */
 const horsProg=k=>k===VOYAGE.roles.premierSoir;
 const segDay=k=>k[0]==="L"?"long":k.slice(0,3);
 const segCol=k=>{const d=segDay(k);return d==="long"?LONGC:DAY[d].c};

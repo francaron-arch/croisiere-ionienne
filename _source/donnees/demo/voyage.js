@@ -16,7 +16,7 @@ if(window.DEMO_VOYAGE!=="nap"){
 }else{
   Object.assign(VOYAGE,{nom:"Escapade à Naples",zone:"naples",depart:"2025-08-02T14:00",retour:"2025-08-03T21:00",jours:[{id:"sam",le:"2025-08-02"},{id:"dim",le:"2025-08-03"}]});
   roles.base="procida";
-  VOYAGE.photos={semaine:"np3",incontournables:"np1"};
+  VOYAGE.photos={semaine:"np3",incontournables:"np1"};delete VOYAGE.vent; /* le vent de Grèce n'est pas celui de Naples */
   for(const[k,c]of[["np1","Procida"],["np2","Ischia Ponte"],["np3","Au mouillage au couchant"],["np4","La mer formée devant Ischia"]]){PHOTOS[k]="photos/"+k+".jpg";PH[k]={c,a:"photo du bord",u:"#"}}
   const e=(id,type,day,la,lo,short,name,when,pitch,ph,star)=>({id,type,day,la,lo,short,name,when,pitch,desc:pitch,ph,star});
   STOPS0.splice(0,STOPS0.length,

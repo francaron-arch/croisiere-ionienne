@@ -23,9 +23,9 @@ const VOYAGE={nom:"La croisière Ionienne 2027",zone:"ionienne",
  /* ce que montre la carte un jour sans trajet (facultatif : sinon, ses escales) */
  cadres:{premier:[{la:38.7884,lo:20.7209},{la:38.9255,lo:20.7653}],
   dernier:[{la:38.6005,lo:20.546},{la:38.6990,lo:20.68},{la:38.8440,lo:20.7215},{la:38.9255,lo:20.7653}]},
- /* vitesse du bateau, pour les durées */
+ /* vitesse du bateau, pour les durées (obligatoire) */
  noeuds:5.5,
- /* alertes d'une journée modifiée ; une règle absente ne dit rien (#113).
+ /* alertes d'une journée modifiée ; une règle absente ne dit rien ; `dit` est obligatoire (#450).
     milles : le plus long trajet d'une journée ; nuit : dormir au mouillage ou à la base ;
     premier : départ tard, au-delà de ces milles ; retour : le jour finNav finit à la base, et tôt
     (heures = navigation + escaleH par escale, depuis le départ du matin) */
@@ -35,5 +35,5 @@ const VOYAGE={nom:"La croisière Ionienne 2027",zone:"ionienne",
  vent:{avant:"En août, comptez sur le Maistro : nord-ouest 10 à 20 nœuds l'après-midi, calme le matin, mer à 25–26 °C. On navigue le matin, on se baigne à midi, on mouille avant 15 h.",
   pendant:"Le Maistro (nord-ouest, 10 à 20 nœuds) se lève vers 12–14 h et tombe au coucher du soleil. On navigue le matin, on se baigne à midi, on mouille avant 15 h.",
   mer:"Au-dessus de 1 m, les côtes exposées au nord-ouest (Porto Katsiki, Egremni) sont à éviter l'après-midi."},
- /* photos des cartes « La semaine » et « Les incontournables » */
+ /* photos des cartes « La semaine » et « Les incontournables » (obligatoires) */
  photos:{semaine:"kastosSunrise",incontournables:"anogi"}};

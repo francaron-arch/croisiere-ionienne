@@ -3068,8 +3068,13 @@ T('E450', 'Phrases de la semaine : les mêmes pour l\'Ionienne ; un autre voyage
   ok(/Ligia, la base \(1re et dernière nuit\)/.test(r.leg) && r.q === 'Ex. Dîner de vendredi', 'Ionienne : ' + r.leg + ' / ' + r.q);
   ok(r.met.includes("commence une semaine avant. En août, comptez sur le Maistro : nord-ouest 10 à 20 nœuds l'après-midi, calme") && r.met.includes("des vagues en mètres. Au-dessus de 1 m, les côtes exposées au nord-ouest (Porto Katsiki, Egremni) sont à éviter l'après-midi."), 'Ionienne, vent : ' + r.met);
   await p.ctx.close();
+  /* pendant la croisière : l'autre phrase de vent */
+  p = await page(); await faireDate(p, '2027-08-24T10:00:00'); await open(p, { me: 'paul', db: { crew: CREW } }); r = await lire(p);
+  ok(r.met.includes('Le Maistro (nord-ouest, 10 à 20 nœuds) se lève vers 12–14 h et tombe au coucher du soleil. On navigue'), 'Ionienne à bord, vent : ' + r.met);
+  await p.ctx.close();
   p = await page(); await autreVoyage(p, DECALE('2027-08-22') + 'delete VOYAGE.vent;VOYAGE.roles.base="kioni";'); await open(p, { me: 'paul', db: { crew: CREW } }); r = await lire(p);
   ok(/Kioni, la base/.test(r.leg) && !/Ligia/.test(r.leg) && r.q === 'Ex. Dîner de samedi', 'autre voyage : ' + r.leg + ' / ' + r.q);
+  ok(!/dernière nuit/.test(r.leg), 'on ne dort pas à Kioni la première nuit : ' + r.leg);
   ok(!/Maistro|Egremni/.test(r.met) && /commence une semaine avant\./.test(r.met), 'autre voyage, vent : ' + r.met);
   if (p.errs.length) throw new Error(p.errs.join(' | ')); return p;
 });
@@ -5557,6 +5562,7 @@ T('E3450', 'Démo : en skipper, puis Naples avec sa carte et son carnet (#345)',
   await p.click('#demoC .dm[data-t="nap"]'); await sleep(1800);
   ok(/Deux jours dans la baie de Naples/.test(await txt(p, '#splash')) && /2 → 3 août 2025/.test(await txt(p, '#splash')), 'accueil de Naples');
   await demoSuite(p); ok(/Procida/.test(await p.evaluate(() => document.body.innerText)) && /^2 j/.test(await txt(p, '#dayBar .dall')), 'carte de Naples');
+  ok(/Procida, la base/.test(await txt(p, '#legend')) && !/Ligia|dernière nuit/.test(await txt(p, '#legend')), 'légende de Naples : ' + await txt(p, '#legend')); /* (#450) */
   await demoCarte(p, 'cartes/demo-naples-');
   await p.$eval('#dayBar [data-d="sam"]', b => b.click()); await sleep(1200);
   ok(await p.evaluate(() => { const r = document.getElementById('map').getBoundingClientRect(); return [...document.querySelectorAll('.mk[data-id="procida"]')].some(m => { const q = m.getBoundingClientRect(); return q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom; }); }), 'Naples, samedi : Procida hors de la carte');
