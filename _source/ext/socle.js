@@ -19,10 +19,10 @@ function applyProg(){
   STOPS.forEach(o=>o.out=o.type!=="base"&&!inSeq.has(o.id));
   USED=new Set(["sam1"]);DAYS.forEach(d=>d.segs.forEach(k=>USED.add(k)));Object.values(LONGD).forEach(d=>d.segs.forEach(k=>USED.add(k)));
   const uniq=a=>a.filter((x,i)=>a.indexOf(x)===i);
-  W_MAIN=uniq(DAYS.filter(d=>d.id!=="s28").flatMap(d=>d.stops));
-  W_LONG=uniq(DAYS.filter(d=>d.id!=="s28").flatMap(d=>LONGD[d.id]?LONGD[d.id].stops:d.stops));
+  W_MAIN=uniq(DAYS.filter(d=>d.id!==VOYAGE.roles.dernier).flatMap(d=>d.stops));
+  W_LONG=uniq(DAYS.filter(d=>d.id!==VOYAGE.roles.dernier).flatMap(d=>LONGD[d.id]?LONGD[d.id].stops:d.stops));
   TOT=DAYS.reduce((s,d)=>s+dayLen(d),0);
-  TOTL=TOT-dayLen(DAY.jeu)-dayLen(DAY.ven)+dayLen(LONGD.jeu)+dayLen(LONGD.ven);
+  TOTL=VOYAGE.roles.longues.reduce((s,j)=>s-dayLen(DAY[j])+dayLen(LONGD[j]),TOT);
 }
 /* Refait les trajets de toute la semaine : chaque journée part de l'endroit où l'on a dormi la
    veille, même quand c'est la veille qui a changé. Les trajets dessinés à la main sont gardés tant
@@ -30,12 +30,12 @@ function applyProg(){
    Appelée dès le premier affichage : n'utiliser ici ni DATA ni les constantes de ce fichier. */
 function routeDays(clone){
   Object.keys(ROUTES).forEach(k=>{if(k.includes("~")){delete ROUTES[k];delete LEN[k];SYN.delete(k)}});
-  DAYS.forEach((d,i)=>{if(d.id==="sam"||d.id==="s28"){d.segs=[];return}const p=DAYS[i-1];resegment(d,p.night||p.stops[p.stops.length-1],d.id)});
+  DAYS.forEach((d,i)=>{if(d.id===VOYAGE.roles.premier||d.id===VOYAGE.roles.dernier){d.segs=[];return}const p=DAYS[i-1];resegment(d,p.night||p.stops[p.stops.length-1],d.id)});
   /* options longues : on repart toujours de l'original, puis on enchaîne depuis la veille */
-  const L0=applyProg.long0||(applyProg.long0=clone(LONGD));let prev=DAY.mer.night;
-  ["jeu","ven"].forEach(id=>{const d=clone(L0[id]);d.seq=d.seq.filter(x=>BY[x]);d.stops=d.seq.filter(x=>NAV_T.includes(BY[x].type));resegment(d,prev,"L");prev=d.night;LONGD[id]=d});
+  const L0=applyProg.long0||(applyProg.long0=clone(LONGD));let prev=DAY[VOYAGE.roles.avantLongues].night;
+  VOYAGE.roles.longues.forEach(id=>{const d=clone(L0[id]);d.seq=d.seq.filter(x=>BY[x]);d.stops=d.seq.filter(x=>NAV_T.includes(BY[x].type));resegment(d,prev,"L");prev=d.night;LONGD[id]=d});
   DAYS.forEach((d,i)=>{const b=DAYS0[i];
-    d.stale=!(DAYO[d.id]&&DAYO[d.id].tl)&&(d.stops.join()!==b.stops.join()||(i>0&&d.id!=="s28"&&DAYS[i-1].night!==DAYS0[i-1].night));
+    d.stale=!(DAYO[d.id]&&DAYO[d.id].tl)&&(d.stops.join()!==b.stops.join()||(i>0&&d.id!==VOYAGE.roles.dernier&&DAYS[i-1].night!==DAYS0[i-1].night));
     d.alerts=dayAlerts({id:d.id,miles:dayLen(d),types:d.stops.map(x=>BY[x].type),night:d.night&&BY[d.night]?BY[d.night].type:""})})}
 function stopMoved(id){const o=STOPS0.find(x=>x.id===id);return!!o&&(o.la!==BY[id].la||o.lo!==BY[id].lo)}
 function resegment(d,start,tag){
@@ -52,7 +52,7 @@ function resegment(d,start,tag){
   const nights=d.stops.filter(x=>["nuit","base"].includes(BY[x].type));d.night=nights.length?nights[nights.length-1]:(d.stops[d.stops.length-1]||start);
 }
 function drawRoutes(){$("rtG").innerHTML=RK().map(k=>{const d=pathD(ROUTES[k]),dash=k[0]==="L"||k==="sam1"||SYN.has(k);return'<g class="seg" data-s="'+k+'"><path class="rt case" d="'+d+'"/><path class="rt ln'+(dash?" dash":"")+'" style="stroke:'+segCol(k)+'" d="'+d+'"/></g>'}).join("")}
-function renderNights(){const rows=[];DAYS.forEach(d=>{d.stops.forEach(id=>{const o=BY[id];if(o.type==="port")rows.push([d,o,"port"])});if(d.night&&BY[d.night]&&d.id!=="s28")rows.push([d,BY[d.night],BY[d.night].type==="base"?"base":"nuit"])});
+function renderNights(){const rows=[];DAYS.forEach(d=>{d.stops.forEach(id=>{const o=BY[id];if(o.type==="port")rows.push([d,o,"port"])});if(d.night&&BY[d.night]&&d.id!==VOYAGE.roles.dernier)rows.push([d,BY[d.night],BY[d.night].type==="base"?"base":"nuit"])});
   $("nights").innerHTML=rows.map(([d,o,t])=>'<div style="'+cvar(d.c)+'"><span class="k'+(t==="base"?" h":"")+'" style="'+(t==="port"?"border-radius:9px":"")+'">'+ico(TY[t].i)+'</span><div><b>'+esc(d.d)+' · '+esc(o.name)+'</b><span>'+esc(TY[t].l)+(o.pitch?' — '+esc(o.pitch):'')+'</span></div></div>').join("")}
 
 /* ---------- utilitaires ---------- */
@@ -68,7 +68,7 @@ const now=()=>Date.now();
    web. #s=… ajoute le code skipper, #v=… ouvre la vitrine visiteur. Les clés sont gardées
    dans le localStorage pour que l'appli installée s'en souvienne :
    ion27:k (voyage), ion27:s:<k> (code skipper), ion27:me:<k> (qui je suis),
-   ion27:v (vitrine d'un visiteur ; jamais écrite en aperçu), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur),
+   ion27:pres:<voyage> (présentation déjà montrée), ion27:v (vitrine d'un visiteur ; jamais écrite en aperçu), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur),
    ion27:us:<voyage> (gestes déjà comptés cette semaine), ion27:passk:<voyage> (pas le skipper, vérifié), ion27:theme (affichage clair ou sombre). */
 const QS=new URLSearchParams(location.hash.slice(1));
 const VK=visKey(QS.get("k"),QS.get("v"),LS.get("ion27:k"),LS.get("ion27:v")),VIS=!!VK;
@@ -90,7 +90,7 @@ if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get(
 /* Lien touché alors que l'appli est ouverte : le navigateur ne change que la fin de l'adresse, sans
    recharger. On recharge nous-mêmes, après accord si une saisie est en cours (refus : on revient). */
 const linkElsewhere=()=>otherLink(location.hash,{k:TK,s:SKC,v:VK});
-const typing=()=>(S.editing&&SALE)||!!(XP&&XP.from&&XP.brouillon&&XP.sale)||!!S.placing||cnDirty()||["crewP","infoP","retM"].some(id=>$(id)&&dirtyForms($(id)).length);
+const typing=()=>(S.editing&&SALE)||!!(XP&&XP.from&&XP.brouillon&&XP.sale)||!!S.placing||cnDirty()||cnBordChange()||["crewP","infoP","retM"].some(id=>$(id)&&dirtyForms($(id)).length);
 const HASH0=location.hash;
 addEventListener("hashchange",()=>{if(!linkElsewhere()||history.state)return; /* avec un état : « retour », voir fermer.js */
   if(typing()&&!confirm("Ouvrir ce lien ? Ta saisie en cours sera perdue.")){history.back();return}
@@ -117,9 +117,10 @@ if(EQ){document.documentElement.classList.add("isEq");
 const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,mode:""};
 /* shop et exp (courses et caisse, retirées en 1.24) restent dans la base et la sauvegarde,
    mais l'appli ne les lit plus. */
-const DATA={crew:[],bring:[],polls:[],ideas:[],ideasOut:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[],wx:{},notes:[],boat:{},quiz:[]};
+const DATA={boatPh:{},crew:[],bring:[],polls:[],ideas:[],ideasOut:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[],wx:{},bord:{},ici:[],notes:[],boat:{},quiz:[]};
 /* dossiers reçus au moins une fois depuis l'ouverture (copie du téléphone comprise) */
 const GOT={};
+let BOATVU=0; /* la fiche du bateau a été reçue : ensuite, Sécurité ne se redessine que si elle change (#299) */
 /* Une liste vide venue de la seule copie du téléphone ne prouve rien (hors ligne, dossier jamais
    reçu) : elle ne vaut que si le serveur a déjà répondu une fois ici. */
 function gotIt(c,l){const k="ion27:got:"+c+":"+TK;if(!SYNC.cache&&!GOT[c])LS.set(k,"1");if(l.length||!SYNC.cache||LS.get(k)==="1")GOT[c]=1}
@@ -246,8 +247,8 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   fix("prog",(l,meta)=>{if(!progTake("prog",l,meta))return;PROG=cleanProg(toMap(l));if(progReady()&&FRESH.prog&&FRESH.days)majRecu();schedRefresh();schedCrew();schedPub();metPrefetch();wxAuto()});
   fix("days",(l,meta)=>{if(!progTake("days",l,meta))return;DAYO=cleanDays(toMap(l));if(progReady()&&FRESH.prog&&FRESH.days)majRecu();schedRefresh();schedPub();metPrefetch();wxAuto()});
   const CLEAN={crew:cleanCrew,bring:cleanBring,polls:cleanPolls,docs:cleanDocs,news:cleanNews,conf:cleanConf,notes:cleanNotes};
-  ["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat","quiz","notes"].forEach(c=>fix(c,l=>{gotIt(c,l);if(c==="carnet")DATA.wx=cleanWx(l); /* la météo voyage avec le carnet (#35) */
-    l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;if(c==="ideas"||c==="crew")blocsRefresh();schedCrew();if(c==="envies")envyRefresh();if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
+  ["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat","quiz","notes"].forEach(c=>fix(c,l=>{gotIt(c,l);if(c==="carnet"){DATA.wx=cleanWx(l);DATA.bord=cleanBord(l);DATA.ici=cleanIci(l)} /* météo, livre de bord et lieux notés voyagent avec le carnet (#35, #315) */
+    if(c==="boat")boatPhotos(l);const ficheAvant=c==="boat"&&BOATVU&&JSON.stringify(DATA.boat);if(c==="boat")BOATVU=1;l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;if(c==="ideas"||c==="crew")blocsRefresh();schedCrew();if(c==="envies")envyRefresh();if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);if(ficheAvant!==JSON.stringify(DATA.boat))renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   skInit();
   renderCrew();updDot();apRetour()}

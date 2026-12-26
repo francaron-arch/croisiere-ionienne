@@ -16,7 +16,9 @@ const okId=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(x);
 const okUrl=x=>typeof x==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(x);
 const okImg=x=>okUrl(x)||(typeof x==="string"&&x.length<350000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x));
 const okDocs=l=>(Array.isArray(l)?l:[]).filter(d=>d&&okId(d.id));
-const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"],PDAYS=["dim","lun","mar","mer","jeu","ven"];
+const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"];
+/* tous les jours du voyage, dans l'ordre, et ceux ouverts aux escales (ni l'arrivée ni le départ) */
+const CDAYS=Object.values(VOYAGE.jours),PDAYS=CDAYS.filter(d=>d!==VOYAGE.roles.premier&&d!==VOYAGE.roles.dernier);
 /* le jour d'une idée (#316) : une escale se propose du dimanche au vendredi, une simple idée n'importe quel jour du voyage */
 const jourIdee=(stop,day)=>(stop?PDAYS:CDAYS).includes(day)?day:"";
 /* un texte reste un texte, un nombre le devient ; tout le reste (objet, liste, vrai/faux) est vidé */
@@ -148,6 +150,14 @@ function tripPath(k,rec){return rec?"rec_"+k:k}
    (hors ligne sans copie) : on garde alors l'état connu de l'appareil (wasSk). */
 function skRole(o){if(o.owner===undefined)return o.wasSk?"keep":"no";if(o.owner)return o.owner===o.uid?"owner":"no";return o.device?"code":"no"}
 
+/* ---------- prénom (#346) ---------- */
+/* Faut-il demander qui on est ? Pas de prénom sur ce téléphone, ou l'équipage est arrivé sans ma fiche (retirée par
+   le skipper). Tant qu'il n'est pas arrivé, un prénom gardé sur le téléphone suffit : sinon un réseau lent le redemanderait. */
+function sansPrenom(me,recu,crew){return!me||(!!recu&&!crew.some(m=>m.id===me&&m.name))}
+/* La présentation de la première ouverture : une fois par téléphone et par voyage, pour qui est relié et n'a jamais
+   donné de prénom. Ni visiteur, ni personne sans lien. */
+function doitPresenter({vis,tk,me,vu}){return!vis&&!!tk&&!me&&!vu}
+
 /* ---------- textes ---------- */
 /* Le même bonjour pour tout le monde : « Bonjour » suivi du prénom. */
 function hello(n){return"Bonjour "+String(n||"").trim()+" !"}
@@ -221,7 +231,7 @@ const seaOk=m=>!!(m&&m.hourly&&Array.isArray(m.hourly.time)&&Array.isArray(m.hou
 const metFresh=(c,now,maxAge)=>!!c&&now-c.t<(seaOk(c.m)?maxAge:Math.min(maxAge,2*60e3));
 /* Journée dont on dort la nuit ici (#175) : c'est le programme qui le dit, pas le jour écrit sur la
    fiche. Deux nuits au même endroit : la première qui n'est pas finie. past(id) : nuit déjà passée. */
-function sleepDay(days,id,past){const L=days.filter(d=>d.id!=="s28"&&d.night===id).map(d=>d.id);return L.find(d=>!past(d))||L[L.length-1]||null}
+function sleepDay(days,id,past){const L=days.filter(d=>d.id!==VOYAGE.roles.dernier&&d.night===id).map(d=>d.id);return L.find(d=>!past(d))||L[L.length-1]||null}
 /* ---------- que faire d'une liste reçue (#137) ----------
    sure : le serveur a confirmé (seul cas qui autorise à modifier). take : on l'affiche. Une liste
    vide venue de la seule copie de la base n'efface pas le programme gardé. */
@@ -303,9 +313,29 @@ function quizHard(docs,ids,me,max){const D=docs.filter(d=>ids.includes(d.id)&&Ob
 
 /* ---------- carnet de bord ----------
    carnet : ce qui est publié (skipper seul). carnetp : les propositions de l'équipage. */
-const CDAYS=["sam","dim","lun","mar","mer","jeu","ven","s28"];
-function cleanCarnet(l){return okDocs(l).filter(d=>CDAYS.includes(d.day)).map(d=>({id:d.id,day:d.day,text:String(d.text==null?"":d.text).slice(0,400),img:okImg(d.img)?d.img:"",by:okId(d.by)?d.by:"",at:typeof d.at==="number"&&isFinite(d.at)?d.at:0}))
+function cleanCarnet(l){return okDocs(l).filter(d=>CDAYS.includes(d.day)).map(d=>({id:d.id,day:d.day,text:String(d.text==null?"":d.text).slice(0,400),img:okImg(d.img)?d.img:"",by:okId(d.by)?d.by:"",...(cnPos(d.pos)?{pos:cnPos(d.pos)}:{}),at:typeof d.at==="number"&&isFinite(d.at)?d.at:0}))
   .filter(d=>d.text||d.img).sort((a,b)=>CDAYS.indexOf(a.day)-CDAYS.indexOf(b.day)||a.at-b.at)}
+/* ---------- position notée et livre de bord (#315) ----------
+   La position est arrondie au millième de degré (environ 100 m) ; hors de la zone des escales, elle
+   n'est pas gardée. « pos-<hasard> » : un « On est là » du skipper. « bord-<jour> » : le livre de bord. */
+function cnPos(p){const n=(v,m)=>typeof v==="number"&&isFinite(v)&&Math.abs(v)<=m;return p&&n(p.la,90)&&n(p.lo,180)?{la:Math.round(p.la*1000)/1000,lo:Math.round(p.lo*1000)/1000}:null}
+function cnDansZone(p,pts){if(!p||!pts.length)return false;const la=pts.map(x=>x[0]),lo=pts.map(x=>x[1]),m=.25;
+  return p.la>=Math.min(...la)-m&&p.la<=Math.max(...la)+m&&p.lo>=Math.min(...lo)-m&&p.lo<=Math.max(...lo)+m}
+/* l'escale à moins de 2 milles, la plus proche ; sinon rien (« en mer ») */
+function cnPres(p,spots){let best=null,d=2;spots.forEach(o=>{const x=distNm([p.la,p.lo],[o.la,o.lo]);if(x<d){d=x;best=o}});return best}
+function cleanIci(l){return okDocs(l).filter(d=>d.id.startsWith("pos-")&&CDAYS.includes(d.day)&&cnPos(d.pos)).map(d=>({id:d.id,day:d.day,at:wxNum(d.at,0,1e14)?d.at:0,...cnPos(d.pos)})).sort((a,b)=>a.at-b.at)}
+const BORDNIV=["plein","¾","½","¼","vide"],cnHeure=h=>typeof h==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(h)?h:"";
+function cleanBord(l){const out={};okDocs(l).forEach(d=>{if(!CDAYS.includes(d.day)||d.id!=="bord-"+d.day)return;const o={},txt=(v,n)=>typeof v==="string"?v.slice(0,n):"";
+  ["dep","arr"].forEach(k=>{if(cnHeure(d[k]))o[k]=d[k]});
+  if(wxNum(d.moteur,0,24))o.moteur=Math.round(d.moteur*10)/10;
+  if(wxNum(d.baro,870,1085))o.baro=Math.round(d.baro);
+  ["eau","gasoil"].forEach(k=>{if(BORDNIV.includes(d[k]))o[k]=d[k]});
+  if(txt(d.voiles,80))o.voiles=txt(d.voiles,80);if(txt(d.quart,80))o.quart=txt(d.quart,80);
+  const ev=Object.entries(d.ev&&typeof d.ev==="object"?d.ev:{}).filter(([id,e])=>okId(id)&&e&&txt(e.x,200)).map(([id,e])=>({id,h:cnHeure(e.h),x:txt(e.x,200)})).sort((a,b)=>a.h<b.h?-1:a.h>b.h?1:0);
+  if(ev.length)o.ev=ev;
+  if(Object.keys(o).length)out[d.day]=o});return out}
+/* « 6 h 40 » entre le départ et l'arrivée ; rien si l'un manque ou si l'arrivée précède */
+function cnDuree(a,b){if(!cnHeure(a)||!cnHeure(b))return"";const m=h=>+h.slice(0,2)*60+ +h.slice(3),n=m(b)-m(a);return n>0?Math.floor(n/60)+" h"+(n%60?" "+String(n%60).padStart(2,"0"):""):""}
 /* ---------- météo du carnet (#35) ----------
    Un document « meteo-<jour> » du carnet publié : skipper seul l'écrit (règles de « carnet »). Sans mot
    ni photo, cleanCarnet l'écarte : les versions d'avant l'ignorent. auto : calculée par l'appli, sinon
@@ -352,7 +382,7 @@ const wxNiveau=kn=>kn<10?0:kn<16?1:kn<22?2:3;
 /* Date d'un jour du voyage, mouillage de sa nuit (le samedi du retour prend celle du vendredi) et
    journée finie : après 20 h, ici = « AAAA-MM-JJTHH » à l'heure grecque. */
 function wxDate(day,v){const n=Object.keys(v.jours).find(k=>v.jours[k]===day);return v.annee+"-"+String(v.mois+1).padStart(2,"0")+"-"+String(n).padStart(2,"0")}
-function wxNuit(days,day){const d=days[day==="s28"?"ven":day];return d&&d.night||""}
+function wxNuit(days,day){const d=days[day===VOYAGE.roles.dernier?VOYAGE.roles.finNav:day];return d&&d.night||""}
 function wxFinie(date,ici){return ici>=date+"T20"}
 /* Le jour noté le plus proche d'un jour sans météo (à égalité, le précédent) : sa météo est proposée à la saisie. */
 function wxProche(wx,day){const i=CDAYS.indexOf(day);return CDAYS.filter(d=>d!==day&&wx[d]).sort((a,b)=>Math.abs(CDAYS.indexOf(a)-i)-Math.abs(CDAYS.indexOf(b)-i)||CDAYS.indexOf(a)-CDAYS.indexOf(b))[0]||""}
@@ -374,6 +404,8 @@ function cnPending(j,prop,pub){const done=[],lost=[];
     if(p||(q&&same(q)))done.push(id);else lost.push(id)}
   return{done,lost}}
 function cnPatch(base,next){const p={};for(const k of["day","text","img"])if(next[k]!==base[k])p[k]=next[k];return p}
+/* le lieu noté vaut pour le jour où il a été lu : déplacer un souvenir l'en détache (#315) */
+function cnSansAncienLieu(x,p){return p.day&&x.pos?{...p,pos:null}:p}
 /* ---------- ajouter au carnet (#315) ----------
    Une feuille d'ajout prend jusqu'à CN_MAX photos, une proposition par photo. */
 const CN_MAX=10;
@@ -457,12 +489,12 @@ function seaRoute(G,a,b){const{la0,lo0,dla,dlo,h,w}=SEA,{g,comp,sea}=G,N=w*h;
    d = {id, miles, types:[types des escales dans l'ordre], night: type de l'endroit où l'on dort}.
    Règles du voyage : 25 MN au plus, départ tard le premier samedi, retour à la base à temps le
    vendredi (départ 8 h, 5,5 nœuds, 1 h par escale), une nuit au mouillage (ou à la base). */
-function dayAlerts(d){const a=[];if(d.id==="s28")return a;
+function dayAlerts(d){const a=[],r=VOYAGE.roles;if(d.id===r.dernier)return a;
   if(d.miles>25)a.push("Plus de 25 MN dans la journée");
-  if(d.id==="sam"&&d.miles>6)a.push("Départ vers 20 h : garder une étape très courte");
-  if(d.id==="ven"){if(d.types[d.types.length-1]!=="base")a.push("Le vendredi doit finir à la base");
+  if(d.id===r.premier&&d.miles>6)a.push("Départ vers 20 h : garder une étape très courte");
+  if(d.id===r.finNav){if(d.types[d.types.length-1]!=="base")a.push("Le vendredi doit finir à la base");
     else if(d.miles/5.5+d.types.length-1>7.5)a.push("Retour à la base tard (après 15 h 30 en partant à 8 h)")}
-  if(d.id!=="sam"&&d.night!=="nuit"&&d.night!=="base")a.push("Pas de nuit au mouillage");
+  if(d.id!==r.premier&&d.night!=="nuit"&&d.night!=="base")a.push("Pas de nuit au mouillage");
   return a}
 /* ---------- suppression d'une escale retenue (v1.20.5) ---------- */
 /* Une idée n'est « au programme » que si sa fiche existe encore : supprimée, elle redevient à retenir. */
@@ -544,6 +576,13 @@ function cleanBoat(l,champs){const d=(Array.isArray(l)?l:[]).find(x=>x&&x.id==="
     if(c.id==="mmsi"){v=v.replace(/[\s.]/g,"");if(!/^\d{9}$/.test(v))v=""}
     if(c.id==="indicatif")v=v.toUpperCase();
     if(v)o[c.id]=v});
+  return o}
+/* Photos du bateau remplacées par le skipper (#299) : un document « photo-<emplacement> » par image,
+   dans le même dossier que la fiche. Seuls les emplacements présents sur la page sont gardés, et une
+   image intégrée JPEG (jamais une adresse). Image vide : photo d'origine remise. */
+function boatPhId(slot){return"photo-"+slot}
+function cleanBoatPh(l,slots){const o={};okDocs(l).forEach(d=>{const s=(slots||[]).find(x=>boatPhId(x)===d.id);
+  if(s&&typeof d.img==="string"&&d.img.startsWith("data:")&&okImg(d.img))o[s]={img:d.img,mot:txtOf(d.mot).trim().slice(0,120)}});
   return o}
 /* Fiche complétée par les valeurs connues d'avance (nom du bateau, personnes à bord). */
 function boatValues(boat,champs){const o={};champs.forEach(c=>o[c.id]=(boat&&boat[c.id])||c.defaut||"");return o}
@@ -712,3 +751,27 @@ function setP(o,path,v){const ks=String(path).split(".");let t=o;
   for(let i=0;i<ks.length;i++){const k=ks[i];if(!cleSure(k))return;
     if(i===ks.length-1){t[k]=v;return}
     if(!t[k]||typeof t[k]!=="object")t[k]={};t=t[k]}}
+
+/* ---------- carte : projection (#242) ----------
+   Mercator, comme le fond de carte : sinon l'itinéraire ne tombe pas sur les côtes. Une unité vaut un mille à
+   38,6° de latitude. Des fonctions (et non des const) : la carte s'en sert avant que ce fichier soit lu. */
+function carteK(){return 60*Math.cos(38.6*Math.PI/180)}
+function carteMy(la){return Math.asinh(Math.tan(la*Math.PI/180))*180/Math.PI}
+function carteXY(la,lo){return[(lo-20.40)*carteK(),(carteMy(38.98)-carteMy(la))*carteK()]}
+function carteLL(x,y){const my=carteMy(38.98)-y/carteK();return[Math.atan(Math.sinh(my*Math.PI/180))*180/Math.PI,x/carteK()+20.40]}
+/* unités de carte pour un mille à la latitude la (barre d'échelle) */
+function carteMille(la){return Math.cos(38.6*Math.PI/180)/Math.cos(la*Math.PI/180)}
+/* zoom du fond de carte qui correspond à une vue de largeur w (unités) sur un écran de W pixels */
+function carteZoom(w,W){return Math.log2(360*carteK()*W/(512*w))}
+/* rectangle d'une zone [ouest,sud,est,nord] dans les unités de la carte */
+function zoneRect(b){const a=carteXY(b[3],b[0]),c=carteXY(b[1],b[2]);return{x:a[0],y:a[1],w:c[0]-a[0],h:c[1]-a[1]}}
+/* La personne est-elle sortie de la zone (dézoom franc ou centre ailleurs) ? Un simple débord sur les bords,
+   qu'a toute vue d'ensemble sur un téléphone, ne compte pas : rien ne doit alors partir vers l'extérieur. */
+function horsZone(v,h,b){const z=zoneRect(b),cx=v.x+v.w/2,cy=v.y+h/2;return v.w>z.w*1.25&&h>z.h*1.25||cx<z.x||cx>z.x+z.w||cy<z.y||cy>z.y+z.h}
+/* Fichiers de carte : la marque dit quelle copie complète est gardée. aPrendre = ceux de la version publiée
+   qui manquent ; aJeter = ceux qu'aucune version utile ne réclame plus. Une entrée : [adresse, taille, empreinte]. */
+function carteCle(f){return f[0]+"?h="+f[2]}
+function carteAPrendre(voulu,gardees){return voulu.filter(f=>!gardees.includes(carteCle(f)))}
+function carteAJour(marque,voulu){return!!marque&&marque.length===voulu.length&&voulu.every(f=>marque.some(g=>carteCle(g)===carteCle(f)))}
+function carteMarqueOk(m){return Array.isArray(m)&&m.length>0&&m.every(f=>Array.isArray(f)&&/^cartes\/[\w./-]+$/.test(f[0])&&!f[0].includes("..")&&f[1]>0&&/^[0-9a-f]{16}$/.test(f[2]))}
+function poids(o){return o<1e6?Math.max(1,Math.round(o/1e3))+" Ko":(o/1e6).toFixed(o<1e7?1:0).replace(".",",")+" Mo"}

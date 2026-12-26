@@ -4,6 +4,30 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.17.0
 
+## 2.21.0 · 26/12
+- À la première ouverture, l'appli dit à quoi elle sert avant de demander ton prénom, et une seule fois. Ensuite « Qui es-tu ? » reste sur l'accueil.
+- Pour la relire : Espace équipage, onglet Groupe, « À quoi sert l'appli ? ».
+- Préparation des prochains voyages : rien ne change à l'écran.
+
+## 2.20.2 · 26/12
+- Skipper : dans le carnet, les boutons que toi seul as portent le liseré doré et ⚓.
+
+## 2.20.1 · 26/12
+- Journal technique : une mise à jour de l'appli ratée sur le téléphone (réseau faible, portail wifi) y est maintenant écrite, avec la raison.
+
+## 2.20.0 · 26/12
+- Carnet : pendant la croisière, une photo peut noter le lieu (annoncé, décochable), et le skipper peut toucher « On est là ». Les escales où l'on est passé s'ajoutent à la journée.
+- Carnet : un livre de bord facultatif, tenu par le skipper, sur la page de chaque journée.
+
+## 2.19.0 · 26/12
+- Skipper : ouvre une photo du bateau en grand pour la remplacer par une de ton téléphone, ou remettre celle d'origine. L'équipage la voit ; les visiteurs gardent les photos d'origine.
+
+## 2.18.0 · 26/12
+- Vraie carte : un bouton « Carte » montre la zone et son poids, puis la télécharge (environ 10 Mo). Côtes précises, villages et rues, même sans réseau. En ligne, on peut dézoomer au-delà de la zone.
+
+## 2.17.1 · 26/12
+- La sauvegarde garde aussi qui est le skipper : après une restauration complète, il retrouve son rôle. Rien ne change à l'écran.
+
 ## 2.17.0 · 26/12
 - Skipper : « Passer en équipier », dans Équipage, montre ton appli sans tes boutons de skipper, avec ton prénom et tes votes. Un bouton te rend tout.
 

@@ -90,7 +90,7 @@ function holdStart(e){holdEnd();if(!pinOk()||S.placing||S.editing||ptrs.size!==1
   holdT=setTimeout(()=>{if(ptrs.size!==1||moved>=7||!drag||S.placing)return;const r=svg.getBoundingClientRect(),k=S.vb.w/size()[0];
     drag=null;moved=99;if(navigator.vibrate)try{navigator.vibrate(30)}catch(_){}
     if(!(XP.brouillon&&XP.sale))XP.from=""; /* une recherche lancée de la carte ne garde pas le jour d'une précédente (#316), sauf saisie en attente (#327) */
-    pinAt(+(LAT0-(S.vb.y+(y-r.top)*k)/60).toFixed(5),+((S.vb.x+(x-r.left)*k)/(60*COS)+LON0).toFixed(5))},600)}
+    const[la,lo]=carteLL(S.vb.x+(x-r.left)*k,S.vb.y+(y-r.top)*k);pinAt(+la.toFixed(5),+lo.toFixed(5))},600)}
 svg.addEventListener("contextmenu",e=>e.preventDefault());
 let pinN=0;
 /* la liste n'est redessinée que si elle est encore à l'écran : sinon la fenêtre se rouvrirait seule */
@@ -114,7 +114,7 @@ async function runPin(){const here=XP.pin,n=++pinN,fin=()=>n===pinN&&XP.pin===he
 /* glisser l'épingle : les distances suivent le doigt, la recherche repart quand on la lâche */
 function pinScreen(){const q=P(XP.pin[0],XP.pin[1]),r=svg.getBoundingClientRect(),k=S.vb.w/size()[0];return[r.left+(q[0]-S.vb.x)/k,r.top+(q[1]-S.vb.y)/k]}
 function pinDrag(cx,cy){const r=svg.getBoundingClientRect(),k=S.vb.w/size()[0],x=S.vb.x+(cx-r.left)*k,y=S.vb.y+(cy-r.top)*k;
-  XP.pin=[+(LAT0-y/60).toFixed(5),+(x/(60*COS)+LON0).toFixed(5)];XP.dragged=true;XP.fit=false;(XP.all||[]).forEach(o=>o.nm=distNm(XP.pin,[o.la,o.lo]));draw()}
+  XP.pin=carteLL(x,y).map(n=>+n.toFixed(5));XP.dragged=true;XP.fit=false;(XP.all||[]).forEach(o=>o.nm=distNm(XP.pin,[o.la,o.lo]));draw()}
 function pinDrop(){if(!XP.dragged)return;XP.dragged=false;if(XP.pin){pinShow();runPin()}}
 /* lâchée sous les cartes, sous les boutons ou hors champ : la carte glisse pour la remontrer */
 function pinShow(){const[x,y]=pinScreen(),r=svg.getBoundingClientRect(),[W]=size(),[top,Ha]=freeH(),m=mapBtns(),lo=r.top+top+Ha;
@@ -236,11 +236,13 @@ async function heifCanvas(buf){const lib=await heifLib(),img=new lib.HeifDecoder
   const c=document.createElement("canvas");c.width=img.get_width();c.height=img.get_height();const x=c.getContext("2d"),d=x.createImageData(c.width,c.height);
   await new Promise((ok,ko)=>img.display(d,r=>r?ok():ko(new Error("HEIF illisible"))));x.putImageData(d,0,0);return c}
 const loadImg=file=>new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error("image"))};im.src=u});
-function toJpeg(src){let w=src.naturalWidth||src.width,h=src.naturalHeight||src.height;const k=Math.min(1,900/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
-  const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(src,0,0,w,h);let q=.72,out=c.toDataURL("image/jpeg",q);while(out.length>240000&&q>.35){q-=.1;out=c.toDataURL("image/jpeg",q)}return out}
-async function shrink(file){let src;
+/* cote et max : réglage des idées et du carnet par défaut ; les photos du bateau, vues en grand, en demandent plus (#299).
+   Au-delà de 900 points, une image encore trop lourde est aussi rétrécie, sinon le filtre la refuserait à la lecture. */
+function toJpeg(src,cote=900,max=240000){let w=src.naturalWidth||src.width,h=src.naturalHeight||src.height;const k=Math.min(1,cote/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+  const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(src,0,0,w,h);let q=.72,out=c.toDataURL("image/jpeg",q);while(out.length>max&&q>.35){q-=.1;out=c.toDataURL("image/jpeg",q)}return cote>900&&out.length>max?toJpeg(src,Math.round(cote*.8),max):out}
+async function shrink(file,cote,max){let src;
   try{src=await loadImg(file)}catch(err){const buf=await file.arrayBuffer();if(!isHeif(buf))throw err;src=await heifCanvas(buf)}
-  return toJpeg(src)}
+  return toJpeg(src,cote,max)}
 const PHERR="Impossible de lire cette photo. Essaie-en une autre, ou une capture d'écran de la photo.";
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-ph],[data-phi]");if(!t||!$("ideaF"))return;e.preventDefault();e.stopImmediatePropagation();
   if(t.dataset.phi!=null){const x=PHL[+t.dataset.phi];if(x)setPh(x.img,x.c)}else if(t.dataset.ph==="near")pickNear();else if(t.dataset.ph==="none")setPh("","")},true);
