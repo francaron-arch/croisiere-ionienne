@@ -4,9 +4,13 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.12.0
 
-## 2.18.0 · 26/12
+## 2.19.0 · 26/12
 - Carnet : pendant la croisière, une photo peut noter le lieu (annoncé, décochable), et le skipper peut toucher « On est là ». Les escales où l'on est passé s'ajoutent à la journée.
 - Carnet : un livre de bord facultatif, tenu par le skipper, sur la page de chaque journée.
+
+## 2.18.0 · 26/12
+- Vraie carte : un bouton « Carte » montre la zone et son poids, puis la télécharge (environ 10 Mo). Côtes précises, villages et rues, même sans réseau. En ligne, on peut dézoomer au-delà de la zone.
+- La sauvegarde garde aussi qui est le skipper : après une restauration complète, il retrouve son rôle. Rien ne change à l'écran.
 
 ## 2.17.0 · 26/12
 - Skipper : « Passer en équipier », dans Équipage, montre ton appli sans tes boutons de skipper, avec ton prénom et tes votes. Un bouton te rend tout.

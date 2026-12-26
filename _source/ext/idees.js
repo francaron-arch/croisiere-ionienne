@@ -90,7 +90,7 @@ function holdStart(e){holdEnd();if(!pinOk()||S.placing||S.editing||ptrs.size!==1
   holdT=setTimeout(()=>{if(ptrs.size!==1||moved>=7||!drag||S.placing)return;const r=svg.getBoundingClientRect(),k=S.vb.w/size()[0];
     drag=null;moved=99;if(navigator.vibrate)try{navigator.vibrate(30)}catch(_){}
     if(!(XP.brouillon&&XP.sale))XP.from=""; /* une recherche lancée de la carte ne garde pas le jour d'une précédente (#316), sauf saisie en attente (#327) */
-    pinAt(+(LAT0-(S.vb.y+(y-r.top)*k)/60).toFixed(5),+((S.vb.x+(x-r.left)*k)/(60*COS)+LON0).toFixed(5))},600)}
+    const[la,lo]=carteLL(S.vb.x+(x-r.left)*k,S.vb.y+(y-r.top)*k);pinAt(+la.toFixed(5),+lo.toFixed(5))},600)}
 svg.addEventListener("contextmenu",e=>e.preventDefault());
 let pinN=0;
 /* la liste n'est redessinée que si elle est encore à l'écran : sinon la fenêtre se rouvrirait seule */
@@ -114,7 +114,7 @@ async function runPin(){const here=XP.pin,n=++pinN,fin=()=>n===pinN&&XP.pin===he
 /* glisser l'épingle : les distances suivent le doigt, la recherche repart quand on la lâche */
 function pinScreen(){const q=P(XP.pin[0],XP.pin[1]),r=svg.getBoundingClientRect(),k=S.vb.w/size()[0];return[r.left+(q[0]-S.vb.x)/k,r.top+(q[1]-S.vb.y)/k]}
 function pinDrag(cx,cy){const r=svg.getBoundingClientRect(),k=S.vb.w/size()[0],x=S.vb.x+(cx-r.left)*k,y=S.vb.y+(cy-r.top)*k;
-  XP.pin=[+(LAT0-y/60).toFixed(5),+(x/(60*COS)+LON0).toFixed(5)];XP.dragged=true;XP.fit=false;(XP.all||[]).forEach(o=>o.nm=distNm(XP.pin,[o.la,o.lo]));draw()}
+  XP.pin=carteLL(x,y).map(n=>+n.toFixed(5));XP.dragged=true;XP.fit=false;(XP.all||[]).forEach(o=>o.nm=distNm(XP.pin,[o.la,o.lo]));draw()}
 function pinDrop(){if(!XP.dragged)return;XP.dragged=false;if(XP.pin){pinShow();runPin()}}
 /* lâchée sous les cartes, sous les boutons ou hors champ : la carte glisse pour la remontrer */
 function pinShow(){const[x,y]=pinScreen(),r=svg.getBoundingClientRect(),[W]=size(),[top,Ha]=freeH(),m=mapBtns(),lo=r.top+top+Ha;

@@ -574,3 +574,21 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 .cnbtuiles div{display:flex;flex-direction:column;padding:8px 10px;border-radius:12px;background:var(--panel)}.cnbtuiles b{font:900 19px var(--fh)}
 .cnbpuces{display:flex;flex-wrap:wrap;gap:6px}.cnbpuces span{padding:4px 10px;border:1px solid var(--line);border-radius:99px;font-size:13px}
 .cnbev{list-style:none;margin:0 0 10px;padding:0 0 0 10px;border-left:3px solid var(--line)}.cnbev li{padding:4px 0}
+
+/* carte détaillée (#242) : le fond sous le dessin, son bouton, sa fenêtre et le crédit obligatoire */
+#fond{position:absolute;inset:0;pointer-events:none}
+#fond .maplibregl-canvas{position:absolute;left:0;top:0}
+#map{z-index:1}
+#mapbox.vrai #seaR{display:none}
+#mapbox.monde #landG{display:none}
+#fondB{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:0 10px;font-weight:800;font-size:13px;box-shadow:var(--sh);cursor:pointer}
+#osmC{font-size:11px;background:var(--bg);border-radius:8px;padding:2px 6px;opacity:.9}
+#osmC a{color:inherit}
+.fzone{width:100%;max-height:36svh;background:var(--sea);border-radius:12px;margin-bottom:10px}
+.fzone rect{fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+#fondD progress{width:100%;height:12px}
+#fondD .btn{width:100%;margin-top:8px}
+#fondD .fpet{font-size:12.5px}
+#fondM>div{max-height:92svh;overflow:auto}
+/* petit écran : les boutons de la carte n'ont plus de place (#253, #314), l'entrée reste en tête de la légende */
+@media(max-width:899px) and (max-height:760px){.mtr #fondB{display:none}}
