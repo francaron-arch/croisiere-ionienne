@@ -500,6 +500,13 @@ function cleanCrew(l){return okDocs(l).map(d=>({...d,name:txtOf(d.name).trim(),.
    répondues sur total (0 pour les épreuves sans questions). */
 function badgeEtat(gagne,aJouer,n,total){if(gagne)return aJouer?"gagné, à jouer":"gagné";
   return n&&n<total?"à gagner, "+n+" sur "+total:n?"à gagner, à rejouer":"à gagner"}
+/* Super badges (#236) : une catégorie dont tous les badges sont gagnés. Calculé à partir des
+   badges, rien n'est enregistré : un badge ajouté plus tard à une catégorie retire son super badge
+   jusqu'à ce qu'il soit gagné. Un identifiant inconnu ou en double ne compte pas ; une catégorie
+   vide n'est jamais validée. familles : [{id, nom, icone, badges:[identifiants]}]. */
+function superBadges(familles,gagnes){const g=new Set(Array.isArray(gagnes)?gagnes:[]);
+  return familles.map(f=>{const n=f.badges.filter(b=>g.has(b)).length;
+    return{id:f.id,nom:f.nom,icone:f.icone,badges:f.badges,n,total:f.badges.length,fini:f.badges.length>0&&n===f.badges.length}})}
 /* local : badges gardés sur le téléphone ; owner : à qui ils sont ; me : le membre choisi sur ce
    téléphone (null s'il n'est pas dans l'équipage) ; doc : badges de sa fiche.
    Rend ses badges (mine), s'il faut les écrire sur sa fiche (push) et le propriétaire à noter. */

@@ -354,7 +354,13 @@
 .bwin{display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px 0 8px;text-align:center}.bwin .med{width:104px;height:104px;border-width:4px;font-size:54px}.bwin b{font:900 20px var(--fh)}
 .qfam{margin:0 0 10px;border-radius:14px;background:var(--panel);padding:0 10px}.qfam[open]{padding-bottom:3px}.qfam .sgame{background:var(--bg)}
 .qfam summary{cursor:pointer;min-height:52px;display:flex;align-items:center;gap:8px;font:900 17px var(--fh);list-style:none}.qfam summary::-webkit-details-marker{display:none}
-.qfam summary i{margin-left:auto;font:700 14px system-ui,sans-serif;color:var(--muted)}.qfam summary::after{content:"▾";color:var(--muted)}.qfam[open] summary::after{content:"▴"}
+/* une catégorie : son super badge, puis nom, badges gagnés et séries à jouer les uns sous les autres (#236) */
+.qfam summary{padding:7px 0;gap:11px}.qfam .cat{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.qfam .cat>span,.qfam summary i{font:600 13.5px system-ui,sans-serif;color:var(--muted)}.qfam summary em{font-style:normal;font-weight:800;color:var(--ink)}
+/* super badge : rond doré à double bord, pour ne pas le confondre avec un badge ; en gris tant qu'il manque */
+.med.sup{width:46px;height:46px;font-size:23px;filter:grayscale(1);opacity:.5}
+.med.sup.on{filter:none;opacity:1;border:4px double #b98500;background:#ffd23f}
+.bwin .med.sup{width:62px;height:62px;font-size:31px;border:4px double #b98500;background:#ffd23f}.bsup{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 0}
+button.bdg i.med.sup.mini{display:inline-grid;width:28px;height:28px;font-size:14px;vertical-align:middle;margin-right:4px}.qfam summary::after{content:"▾";color:var(--muted)}.qfam[open] summary::after{content:"▴"}
 .schoix:disabled{opacity:.55;border-color:var(--turq)}
 /* Grand quiz : une forme et une couleur par réponse (la forme suffit sans la couleur). */
 .schoix.qz{min-height:60px}.schoix.qz i{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-size:15px;color:#fff;background:#c23b22}

@@ -95,8 +95,11 @@ function installHelp(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),s
   if(standalone)return'<h3>Appli installée ✓</h3><p class="hint2">Elle s\'ouvre depuis ton écran d\'accueil et marche sans réseau.</p>';
   return'<h3>Installer l\'appli</h3><button class="btn" data-a="install">📲 Installer sur ce téléphone</button>'+'<p class="hint2">Ouvre-la une fois avec du réseau avant de partir : ensuite tout marche hors ligne.</p>'}
 /* Badges d'un membre, à côté de son prénom. La liste reste alphabétique : seul le podium du quiz classe. */
-function crewBadges(m){const l=earned(m.badges);if(!l.length)return'';
-  return'<button class="bdg" data-a="bdg" data-id="'+esc(m.id)+'">'+l.map(b=>'<i role="img" aria-label="'+esc(b.nom)+'" title="'+esc(b.nom)+'">'+b.icone+'</i>').join("")+' '+(l.length===BREVETS.length?'Mousse paré':l.length+' sur '+BREVETS.length)+'</button>'}
+/* Ses propres badges comptent comme dans l'onglet Jeu (copie du téléphone comprise), pour un même total. */
+const badgesDe=m=>earned(m.id===ME?myBadges().mine:m.badges);
+const supersDe=l=>superBadges(CATEGORIES,l.map(b=>b.id)).filter(c=>c.fini);
+function crewBadges(m){const l=badgesDe(m);if(!l.length)return'';
+  return'<button class="bdg" data-a="bdg" data-id="'+esc(m.id)+'">'+supersDe(l).map(c=>'<i class="med sup on mini" role="img" aria-label="Super badge '+esc(c.nom)+'" title="Super badge '+esc(c.nom)+'">'+c.icone+'</i>').join("")+l.map(b=>'<i role="img" aria-label="'+esc(b.nom)+'" title="'+esc(b.nom)+'">'+b.icone+'</i>').join("")+' '+(l.length===BREVETS.length?'Mousse paré':l.length+' sur '+BREVETS.length)+'</button>'}
 function tCrew(){
   const ms=members();
   let h='<h2>L\'équipage</h2>'+TETE_CREW.map(f=>f()).join("")+syncLine()+(ISSK?'<p class="hint2 skleg"><span class="skm">Liseré doré</span> = réservé au skipper, les autres ne le voient pas.</p>':'');
@@ -114,7 +117,9 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
   if(t.dataset.me){setMe(t.dataset.me);return}
   const a=t.dataset.a,id=t.dataset.id;
   const act={
-    bdg:()=>{const m=DATA.crew.find(x=>x.id===id);if(m)toast(m.name+" : "+earned(m.badges).map(b=>b.nom).join(", "),5000)},
+    bdg:()=>{const m=DATA.crew.find(x=>x.id===id);if(!m)return;const l=badgesDe(m),s=supersDe(l),
+      t=m.name+" : "+(s.length?"super badges "+s.map(c=>c.nom).join(", ")+" · ":"")+l.map(b=>b.nom).join(", ");
+      toast(t,Math.max(5000,t.length*60))},
     take:()=>needMe(()=>ST.upd("bring",id,{who:ME})),drop:()=>ST.upd("bring",id,{who:null}),
     delB:()=>{if(confirm("Supprimer cet élément ?"))ST.del("bring",id)},
     vote:()=>needMe(()=>{const p=DATA.polls.find(x=>x.id===id),i=+t.dataset.i,cur=p.votes?p.votes[ME]:null;if(cur!==i)usage("vote");ST.upd("polls",id,{["votes."+ME]:cur===i?null:i})}),
