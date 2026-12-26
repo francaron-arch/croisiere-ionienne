@@ -8,7 +8,7 @@ function userClose(which){if(FROMHOME===which)goHome();else if(which==="crew")cl
 let INFOVU=false;
 function openInfo(tab){FROMHOME=null;if(tab||!INFOVU)setTab(tab||infoHome());INFOVU=true;$("infoP").classList.add("on");$("scrim").classList.add("on");metAgain();APRES_INFOS.forEach(f=>f());setTimeout(()=>$("inX").focus({preventScroll:true}),60)} /* metAgain : panneau rouvert sur la Météo, la mer a pu manquer entre-temps (#170) */
 function infoHome(){return PHASE()==="trip"?"meteo":"voyage"}
-function closeInfo(){if(FROMHOME==="info")FROMHOME=null;$("infoP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
+function closeInfo(){if(FROMHOME==="info")FROMHOME=null;$("infoP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on");APRES_FERME_INFOS.forEach(f=>f())}
 /* Onglets du panneau Infos. Ne touche qu'aux panneaux de #infoP : viser toutes les .ipane vidait aussi le panneau Équipage (bug corrigé). */
 /* Deux lignes : trois groupes, puis les rubriques du groupe affiché. */
 function setTab(t){const cur=document.querySelector('#itabs [data-t="'+t+'"]'),g=cur&&cur.dataset.g;

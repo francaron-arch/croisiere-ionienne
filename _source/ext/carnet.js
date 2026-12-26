@@ -59,6 +59,7 @@ function renderCarnet(){const P=$("cnB");if(!P)return;
   /* le sélecteur de photos ouvert est rattaché à ce champ : redessiné, son choix serait perdu (#97) */
   const file=P.querySelector('form[data-f="carnet"] input[type=file]');
   P.innerHTML=h;
+  if(WXS&&FRESH.carnet&&wxPrise(WXS))WXS=null; /* la base l'a prise */
   wxRestore(P);wxAuto();
   const neuf=file&&P.querySelector('form[data-f="carnet"] input[type=file]');if(neuf)neuf.replaceWith(file);
   if(keep){const el=P.querySelector('form [name="'+keep+'"]');if(el){el.focus({preventScroll:true});if(at!=null)try{el.setSelectionRange(at,at)}catch(_){}}}
@@ -72,6 +73,7 @@ const dayName=id=>DAY[id]?DAY[id].D:id;
    programme (l'option longue, affichage de chacun, ne compte pas). Le samedi du retour prend la nuit
    du vendredi. Jamais recalculée ensuite, sauf à la demande. */
 let WXE=null,WXB=false; /* WXE : saisie en cours ; WXB : un calcul à la fois */
+let WXS=null; /* saisie envoyée, pas encore confirmée par la base */
 const WXVU=new Set(); /* jours déjà essayés depuis l'ouverture du carnet : pas de boucle sur un échec */
 const wxSpot=day=>{const id=wxNuit(DAY,day);return BY[id]?id:""};
 const wxPassee=day=>wxFinie(wxDate(day,VOYAGE),new Date().toLocaleString("sv-SE",{timeZone:"Europe/Athens"}).slice(0,13).replace(" ","T"));
@@ -131,8 +133,19 @@ function wxForm(day){const w=WXE.base,dir=w&&w.dir!==null?Math.round(w.dir/45)%8
 /* un redessin (donnée reçue) ne doit pas effacer ce qui est en train d'être saisi */
 function wxRestore(P){const f=P.querySelector('form[data-f="wx"]');if(f&&WXE)for(const k in WXE.v)f.elements[k].value=WXE.v[k]}
 function wxSave(f){const day=WXE.day,w=DATA.wx[day],kn=Number(f.elements.wxkn.value),t=Number(f.elements.wxt.value),dir=f.elements.wxdir.value;
-  const n=WFAILS;ST.set("carnet",wxId(day),{day,at:now(),wx:{kn:Math.round(kn),dir:dir===""?null:Number(dir),code:Number(f.elements.wxcode.value),t:Math.round(t)},spot:w?w.spot:wxSpot(day),auto:false});
-  if(WFAILS!==n)return;WXE=null;toast("Météo enregistrée");renderCrew()}
+  const v={};for(const k of ["wxkn","wxdir","wxcode","wxt"])v[k]=f.elements[k].value;
+  const wx={kn:Math.round(kn),dir:dir===""?null:Number(dir),code:Number(f.elements.wxcode.value),t:Math.round(t)};
+  const n=WFAILS;WXS={day,v,wx};ST.set("carnet",wxId(day),{day,at:now(),wx,spot:w?w.spot:wxSpot(day),auto:false});
+  if(WFAILS!==n){WXS=null;return}WXE=null;toast("Météo enregistrée");renderCrew()}
+/* la météo envoyée est-elle celle du carnet ? Par les valeurs : le filtre ne garde pas l'heure d'envoi */
+const wxPrise=s=>{const w=DATA.wx[s.day];return!!w&&!w.auto&&["kn","dir","code","t"].every(k=>w[k]===s.wx[k])};
+/* Refus arrivé après coup (Firebase répond plus tard, et remet l'ancienne valeur) : le formulaire revient
+   avec la saisie, si le carnet est encore ouvert et qu'aucune autre saisie n'a commencé. */
+function wxRefus(e){const s=WXS;if(!s||!e||e.code!=="permission-denied")return;
+  setTimeout(()=>{if(WXS!==s||wxPrise(s))return; /* la météo est bien là : le refus visait autre chose */
+    WXS=null;if(WXE||!$("infoP").classList.contains("on"))return;WXE={day:s.day,v:s.v,base:DATA.wx[s.day]||null,src:""};renderCrew()},500)}
+/* panneau refermé pendant la saisie : elle est abandonnée, on retrouvera la ligne météo (#293) */
+APRES_FERME_INFOS.push(()=>{if(WXE){WXE=null;renderCarnet()}});
 /* le relevé d'abord, le remplacement ensuite : sans réponse, la saisie du skipper reste */
 async function wxRevenir(day){const net="Il faut du réseau pour refaire le calcul : ta version reste.";
   if(!navigator.onLine){toast(net,5000);return}
