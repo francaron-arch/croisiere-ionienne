@@ -8,6 +8,12 @@ Dans la vraie appli : 2.9.4
 - Le carnet raconte la semaine : « Notre semaine » avec la carte et une photo par jour, puis une page par jour avec les mots, les photos, la route prévue et les lieux.
 - Le skipper publie plusieurs propositions d'un toucher. Une photo publiée se modifie ou se retire depuis son affichage en grand.
 
+## 2.11.3 · 26/12
+- Skipper : en ajoutant un resto ou un bar au programme, la fiche n'a plus qu'une liste « Jour » ; le jour choisi est bien gardé, même après « Déplacer sur la carte ».
+
+## 2.11.2 · 26/12
+- Depuis une journée, fermer « Chercher un lieu » rend l'idée commencée. Choisir un lieu trouvé garde le type, le lien, la photo et le « Pourquoi » déjà saisis.
+
 ## 2.11.1 · 26/12
 - Accueil : sous un long message du skipper, « Urgences » reste entier à l'écran. Tant qu'un message n'est pas marqué « vu », le bouton se tient en haut.
 

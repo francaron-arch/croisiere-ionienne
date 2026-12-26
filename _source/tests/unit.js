@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lignesFeuille,pasRelie,cnJour,cnBrouillon,cnReserve})', box);
+  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnJour,cnBrouillon,cnReserve})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -1010,4 +1010,15 @@ test('U3161 bas de journée : les 8 jours ont leur place dans la semaine, même 
   assert.deepEqual(P.map(p => p.day), ['sam', 'dim', 'lun', 'ven', 's28']);
   assert.deepEqual(P.map(p => p.apres), [1, 3, 3, 4, 4]);
   assert.deepEqual(P.map(p => p.vide), [false, false, true, false, true]);
+});
+
+test('U327 lieu trouvé : ce qui est déjà saisi passe devant, ce que la recherche avait rempli est remplacé (#327)', () => {
+  const A = { note: 'Glaces', url: 'https://a.example', img: 'https://a.example/a.jpg', imgc: 'A' };
+  const B = { note: 'Crêpes', url: 'https://b.example', img: '', imgc: '' };
+  const vide = C.lieuDansSaisie({}, A);
+  assert.deepEqual([vide.stop, vide.note, vide.url, vide.img, vide.imgc], ['', 'Glaces', 'https://a.example', A.img, 'A']);
+  const saisi = C.lieuDansSaisie({ stop: 'port', note: 'Ma note', url: 'https://moi.example', img: 'data:image/jpeg;base64,x', imgc: 'moi' }, A);
+  assert.deepEqual([saisi.stop, saisi.note, saisi.url, saisi.img, saisi.imgc], ['port', 'Ma note', 'https://moi.example', 'data:image/jpeg;base64,x', 'moi']);
+  const second = C.lieuDansSaisie(vide, B);
+  assert.deepEqual([second.note, second.url, second.img, second.imgc], ['Crêpes', 'https://b.example', '', '']);
 });

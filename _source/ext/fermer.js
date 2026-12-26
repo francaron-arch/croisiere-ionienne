@@ -7,7 +7,10 @@ var SALE=false; /* var : lu par des fonctions branchées avant ce fichier */
 const QUIT_MSG="Fermer sans enregistrer ? Ta saisie sera perdue.";
 /* à appeler avant d'ouvrir un éditeur : un redessin du même (S.editing) garde la marque */
 function quitNew(){if(!S.editing)SALE=false}
-function quitSheet(){if(!(S.editing&&SALE))return true;if(!confirm(QUIT_MSG))return false;SALE=false;return true}
+function quitSheet(){
+  /* recherche ouverte sur une saisie en attente, sans point à retrouver : partir la perdrait (#327) */
+  if(xpOpen()&&!XP.pin&&XP.from&&XP.brouillon&&XP.sale){if(!confirm(QUIT_MSG))return false;XP.brouillon=null;return true}
+  if(!(S.editing&&SALE))return true;if(!confirm(QUIT_MSG))return false;SALE=false;return true}
 $("shB").addEventListener("input",e=>{if(e.target.closest("#ideaF,#edF,#dayF,#noteF"))SALE=true});
 $("shB").addEventListener("change",e=>{if(e.target.closest("#ideaF,#edF,#dayF,#noteF"))SALE=true});
 const fieldDirty=el=>el.type==="checkbox"||el.type==="radio"?el.checked!==el.defaultChecked:
@@ -17,6 +20,7 @@ const dirtyForms=root=>[...root.querySelectorAll('form:not(#joinF):not(#whoF):no
 function quitPanel(root){const l=dirtyForms(root);if(!l.length)return true;if(!confirm(QUIT_MSG))return false;l.forEach(f=>f.reset());return true}
 /* les fermetures demandées à la main ; celles que fait l'appli (vers une fiche, la carte) ne passent pas ici */
 function mayClose(t){
+  if((t.closest("#shX,#shB [data-xx]")||t.id==="scrim")&&xpRetour())return false;
   if(t.closest("#shX"))return quitSheet();
   if(t.closest("#crX"))return quitPanel($("crewP"));
   if(t.closest("#inX"))return quitPanel($("infoP"));
@@ -34,6 +38,7 @@ addEventListener("keydown",e=>{if(e.key!=="Escape")return;
   if(VZ||$("feuille")){e.preventDefault();e.stopImmediatePropagation();if(VZ)vzClose();else frClose();return}
     /* petite fenêtre ou placement au-dessus : Échap ne concerne pas le panneau */
     if(on("whoM")||on("instM")||S.placing)return;
+    if(xpRetour()){e.preventDefault();e.stopImmediatePropagation();return}
     const r=$("retM")&&$("retM").classList.contains("on")?$("retM"):
     !$("sheet").classList.contains("on")?$("crewP").classList.contains("on")?$("crewP"):$("infoP").classList.contains("on")?$("infoP"):null:null;
   if(r&&!quitPanel(r)){e.preventDefault();e.stopImmediatePropagation()}},true);
@@ -57,7 +62,7 @@ const LAYERS=[
   [()=>on("instM"),()=>$("instM").classList.remove("on")],
   [()=>on("whoM"),()=>{$("whoM").classList.remove("on");afterWho=null}],
   [()=>!!S.placing,()=>$("placeX").click()],
-  [()=>on("sheet"),()=>{if(quitSheet())closeSheet()}],
+  [()=>on("sheet"),()=>{if(!xpRetour()&&quitSheet())closeSheet()}],
   /* carnet : la page d'un jour revient à la semaine (#315) */
   [()=>on("infoP")&&cnDansUneVue(),()=>cnAller("")],
   [()=>on("infoP"),()=>{if(quitPanel($("infoP")))userClose("info")}],
