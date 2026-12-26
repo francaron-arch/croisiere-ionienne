@@ -91,6 +91,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U103 | Abri : la nuit dormie vient du programme (#175) | unit |
 | U280 | Invitation de l'accueil : quiz tant qu'il compte, sinon idée ; rien après le départ ni avant réception (#280) | unit |
 | U231 | Aperçu « comme mes proches » : seulement sur un téléphone qui a son invitation (#31) | unit |
+| U285 | Sous le podium : question entamée à 100 points, « Seul au classement » si d'autres ont joué sans marquer (#285) | unit |
 | U297 | Mode équipier : repère du même voyage, téléphone skipper, jamais un visiteur (#297) | unit |
 | U104 | Lien touché appli ouverte ; visiteur qui revient par l'icône (#149) | unit |
 | U105 | Compte à rebours en jours calendaires, juste le matin du départ (#124) | unit |
@@ -278,6 +279,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E3151 | Carnet : proposition à l'identifiant réservé ou déjà au carnet, rien n'est écrasé (#315) | auto |
 | E3153 | Carnet raconté : « Notre semaine », page du jour, « retour » par étapes, photo du lieu signalée, grand texte (#315) | auto |
 | E3154 | Carnet : publication en série, hors ligne et un refus ; retrait depuis la photo en grand (#315) | auto |
+| E340 | Carnet : liseré doré et ⚓ sur les boutons que seul le skipper a, aucun chez l'équipier (#340) | auto |
 | E3155 | Carnet à 100 photos : rien de dessiné fermé, une photo par jour en semaine (#315) | auto |
 | E3156 | Carnet : feuille d'ajout rangée sans rien perdre, « retour » après un ajout, météo saisie qui suit, propositions bornées (#315) | auto |
 | E3157 | Carnet : graphe de la semaine, matin midi soir, « pas de relevé », correction par fusion (#315) | auto |
@@ -359,6 +361,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E232 | Carte à 360×640 et 375×548 : aucune escale sous un bouton, aucun nom sur un autre, 💡 à gauche (absent si très bas) (#253) | auto |
 | E153 | Sans invitation : l'accueil le dit, coller le lien fait rejoindre ; autre texte refusé ; ni équipier ni visiteur ne voient la ligne (#272) | auto |
 | E150 | Bouton de remarque entier en 375×667, 390×844 et 412×915, crédit qui ne recouvre rien ; fenêtre sans clavier d'office, « Plutôt dans Idées » (texte gardé, « retour »), même nom dans Équipage, hors ligne (#177) | auto |
+| E285 | Fin d'épreuve : « Rejouer » (double appui sans effet), « Épreuve réussie » avant l'équipage, sous le podium après le départ, sans point et seul classé (#285) ; Q1 et I8 suivent | auto |
 | E297 | Passer en équipier : plus de bouton skipper, vote sous son nom, rien compté, hors ligne et rechargement, retour, autre voyage, équipier sans le bouton, bouton de retour sans couvrir l'accueil ni les boutons du carnet (#297) | auto |
 | E284 | Accueil couché (667×375, 844×390) et petit écran (320×568, 360×640), relié, pas relié, visiteur ou avec message : bouton principal et « Urgences » sans défiler, « Coller mon lien » visible, un espace sous le titre (#284) | auto |
 | E320 | Accueil : la ligne « milles · nuits au mouillage » sous la date, à côté des pastilles, suit le programme, cède à une annonce et au téléphone couché (#320) | auto |
@@ -590,3 +593,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.19.0 | Photos du bateau (#299) : U330, E2990 ; unitaires, E2990 et E130 en local, le reste par GitHub. |
 | 26/12/2026 | v2.20.1 | Mise à jour ratée écrite au journal technique (#290) : X290 (échoue avec l'ancien code) ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | sans version | Page privée « Ce qui sert » (#238) : U328 à U333, B6 complété ; toute la suite unitaire. |
+| 26/12/2026 | v2.20.2 | Carnet, repère du skipper (#340) : E340, qui échoue sans la correction ; toute la suite. |
+| 26/12/2026 | v2.20.2 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
