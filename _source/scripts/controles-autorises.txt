@@ -58,5 +58,5 @@ dependance service:www.flickr.com : Liens de crédit des photos (auteur), dépla
 dependance service:www.samboat.fr : lien de l'annonce du bateau, déplacé dans _source/donnees/ sans changement
 dependance service:tiles.openfreemap.org : reste du monde, en ligne seulement, quand on dézoome hors de la zone ; demandé par François le 26/12 (#242)
 dependance service:www.openstreetmap.org : lien de crédit obligatoire sur la carte détaillée (licence ODbL, #242)
-test-retire E394 : Fonction retirée à la demande de François (« Tout est gardé », 2.27.2)
-test-retire E3941 : Fonction retirée à la demande de François (« Tout est gardé », 2.27.2)
+test-retire E394 : Fonction retirée à la demande de François (« Tout est gardé », 2.27.3)
+test-retire E3941 : Fonction retirée à la demande de François (« Tout est gardé », 2.27.3)

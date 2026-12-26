@@ -4,8 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.25.2
 
-## 2.27.2 · 26/12
+## 2.27.3 · 26/12
 - Rangement d'une version d'essai ; rien de nouveau à l'écran.
+
+## 2.27.2 · 26/12
+- Rien ne change dans l'appli : préparation technique, dans la recette seulement.
 
 ## 2.27.1 · 26/12
 - Une personne retirée de l'équipage ne compte plus dans les votes et les 👍, et ce qu'elle apportait redevient libre.

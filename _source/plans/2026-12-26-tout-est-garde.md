@@ -20,4 +20,4 @@ Chacun apprend, avant de remplir l'appli, que ses photos, notes et votes restent
 ## Bilan (après le push)
 En recette le 26/12, réunie avec le barème du quiz dans la 2.27.0. Écart avec le plan : emplacements de la base changés en cours de route par le fil des règles 3.0. À compléter après la mise en production.
 
-26/12, 17 h 39 : François retire « Tout est gardé » (#394), sorti en 2.27.2 (écran, textes et tests). La sauvegarde (#408) reste.
+26/12, 17 h 39 : François retire « Tout est gardé » (#394), sorti en 2.27.3 (écran, textes et tests). La sauvegarde (#408) reste.

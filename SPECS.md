@@ -694,3 +694,21 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Alertes sur la journée : plus de 25 MN, départ tard le premier samedi, retour à la base tardif le vendredi, pas de nuit au mouillage.
 - « Horaires à revoir » : les escales d'une journée ont changé, pas ses horaires. Le skipper les corrige avec « Modifier la journée ».
 - « Supprimer ce spot » sur une escale retenue (1.20.5) : la proposition redevient à retenir, et la nuit qu'elle avait changée en pause bain redevient la nuit, même si l'escale avait d'abord été retirée. ✅ v1.23.1 : l'escale retenue note la nuit qu'elle remplace, qui redevient la nuit même si le skipper l'avait créée ou si la journée a changé. Elle revient aussi si elle était « sortie de la journée ». Pour une escale retenue avant, seule une nuit d'origine est rétablie. Une journée ne garde qu'une nuit.
+
+## Version 3.0 en préparation (tickets #32, #395, #401, #406, #407)
+
+🧪 v2.27.2, **dans la recette seulement**. Rien de la 3.0 n'est dans la vraie appli ni dans la démo : ses fichiers sont dans `_source/v3/`, ajoutés par la seule construction de recette, et la recette charge son propre `fb.js` (`_source/v3/fb/`). Le test U3201 le vérifie.
+
+### Essayer la 3.0 (recette, skipper)
+- Quand j'ouvre le menu « Skipper » de la recette, je vois en bas « Version 3.0 (à l'essai) » et le bouton « Essayer la 3.0 ». Tant que je ne l'ai pas touché, aucun écran de la 3.0 n'apparaît.
+- Quand je touche « Essayer la 3.0 », la page se recharge ; le bouton devient « Ne plus essayer la 3.0 » et « Vérifier mon compte » apparaît. Ce choix reste sur cet appareil, pour la recette seulement.
+- Quand je touche « Vérifier mon compte », je vois six lignes en oui ou non : compte Google attaché, adresse donnée et vérifiée par Google, propriétaire et appareil rattaché dans la recette, puis dans le vrai voyage. Une ligne à « non » dit quoi faire. Ni adresse ni identifiant ne sont affichés ou enregistrés ; rien n'est écrit en base.
+- Sans réseau : « Vérification impossible sans réseau ». Autre échec, ou mode démo : « Vérification impossible pour l'instant ».
+- Un équipier de la recette ne voit pas ce bloc. Le choix « Essayer la 3.0 » est rangé avec les autres réglages de la recette (préfixe `rec:`) : la vraie appli ne le lit pas.
+
+### Droits de la 3.0 (règles écrites et essayées, **pas encore publiées**)
+- Contenu d'un voyage à venir en base (`trips/<clé>/voyage`) : l'équipage lit, le skipper seul écrit.
+- Voyage passé (`voyages/<v>`) : son propriétaire fait tout ; les personnes qu'il désigne par leur adresse Google lisent, et personne ne voit l'adresse d'un autre. La fiche ne se supprime pas (état « retiré »).
+- Photos : une personne désignée ne voit que les photos ouvertes et non cachées ; elle peut en cacher une, et revenir sur son geste pendant 10 minutes. Ajouts : 100 au plus par personne, sans adresse ; tout le monde peut en cacher un, le propriétaire seul le remet.
+- Historique : quand le skipper propriétaire le demande, le lien d'équipage ne lit ni n'écrit plus rien et la vitrine des proches est fermée ; le voyage se relit avec Google. Annuler rouvre le lien d'équipage, pas la vitrine.
+- Un second voyage se déclare en base, sans republier les règles.

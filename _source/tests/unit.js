@@ -1527,6 +1527,37 @@ test('U3741 escale posée librement près des 4 endroits : la route ne mord aucu
   assert.deepEqual([...new Set(fautes)], []);
 });
 
+/* ---------- la 3.0 en préparation (#32) ---------- */
+test('U3201 rien de la 3.0 en production : ses fichiers ne sont ni dans la page, ni dans la démo, ni dans fb.js', () => {
+  const R = path.join(__dirname, '..', '..'), v3 = path.join(__dirname, '..', 'v3'), lire = f => fs.readFileSync(f, 'utf8');
+  /* 1. aucune ligne de code des fichiers de _source/v3/ dans les deux pages publiées */
+  const sources = fs.readdirSync(v3).filter(f => /\.(js|css)$/.test(f));
+  const lignes = sources.flatMap(f => lire(path.join(v3, f)).split(/\r?\n/)).map(l => l.trim())
+    .filter(l => l.length > 25 && /v3/i.test(l) && !/^(\/\/|\/\*)/.test(l) && !/\*\/$/.test(l)); // les lignes qui nomment la 3.0 : les autres peuvent ressembler à du code 2.x
+  assert.ok(sources.length >= 2 && lignes.length > 10, 'rien à chercher : le test ne prouverait rien');
+  for (const f of ['index.html', 'demo/index.html']) {
+    const page = lire(path.join(R, f));
+    assert.deepEqual(lignes.filter(l => page.includes(l)), [], f);
+    for (const mot of ['data-v3', 'ion27:v3', 'ion27-v3', 'v3Bloc']) assert.ok(!page.includes(mot), f + ' contient « ' + mot + ' »');
+  }
+  /* 2. le Firebase de la vraie appli vient de fb-entry.js seul, qui ne sait rien de la 3.0 ; celui de la recette porte le repère */
+  assert.ok(!lire(path.join(R, 'fb.js')).includes('ion27-v3'), 'fb.js porte le repère de la 3.0');
+  assert.ok(lire(path.join(v3, 'fb', 'fb.js')).includes('ion27-v3'), 'le fb.js de la recette n’a pas été reconstruit (build_repo.py --fb)');
+  assert.ok(!/v3/i.test(lire(path.join(R, '_source', 'fb-entry.js'))), 'fb-entry.js parle de la 3.0 : la mettre dans _source/v3/fb/entree.js');
+  /* 3. la construction ne les ajoute que pour la recette, et la page de recette les porte bien (sinon le point 1 passerait à vide) */
+  const build = lire(path.join(R, '_source', 'scripts', 'build_repo.py'));
+  assert.equal((build.match(/ if v3 else ''/g) || []).length, 2, 'build_repo.py : les fichiers v3 doivent dépendre de « v3 »');
+  assert.ok(/v3=bool\(REC\)/.test(build) && (build.match(/v3=/g) || []).length === 2, 'build_repo.py : seule la page de recette reçoit v3');
+});
+/* la fonction pure de l'écran d'essai : six lignes, « non » accompagné de quoi faire */
+test('U3202 écran d’essai de la 3.0 : oui, non ou illisible pour chaque point, jamais autre chose', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'essai.js'), 'utf8'), f = /function v3Lignes\(r\)\{[\s\S]*?\]\]\}/.exec(src)[0];
+  const v3Lignes = new Function(f + ';return v3Lignes')();
+  const L = v3Lignes({ jeton: { google: true, adresse: false }, rec: { proprio: 1, rattache: 0 }, vrai: { proprio: -1, rattache: 1 } });
+  assert.deepEqual(L.map(l => l[1]), ['oui', 'non', 'oui', 'non', '?', 'oui']);
+  assert.ok(L.every(l => l.length === 3 && l[2].length > 10 && !l.join(' ').includes('@')));
+});
+
 /* ---------- voyage lu par rôles (#73) ---------- */
 /* Les données de l'équipage désignent les jours, escales et trajets par leur identifiant : on peut
    en ajouter, jamais en renommer ni en retirer (voyage-fige.json, figé sur la 2.17). */
