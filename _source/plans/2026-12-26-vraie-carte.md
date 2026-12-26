@@ -25,6 +25,17 @@ Côtes précises, villages et rues sous l'itinéraire, gratuitement, sans compte
 - Placement d'épingle et recherche autour d'un point ; sombre et clair ; noms du fond ni sous ceux de l'appli ni en grec seul.
 - Retour arrière : la version d'avant ignore le fond ; aucune donnée partagée n'est touchée.
 
+## Précisions après relecture du plan
+- Zoom : jusqu'à 0,4 MN quand la carte est là (au lieu de 2). Dézoom au-delà de la zone : en ligne seulement.
+- Cache `cartes-ion27` (recette : `cartes-ion27rec`), ouvert par son nom ; `cartes/` et bibliothèques hors de la voie commune du service worker.
+- Taille et empreinte de chaque fichier publiées avec l'appli, vérifiées avant d'écrire, marque « complet » en dernier ; présence vérifiée à l'ouverture.
+- Nouvelle version d'un fichier : l'ancienne copie complète sert jusqu'à ce que la nouvelle le soit, puis elle est effacée. Bouton « Retirer » : place libérée.
+- Projection et son inverse dans `core.js` ; barre d'échelle calculée à la latitude du centre.
+- En ligne hors zone : aucune requête tant que la vue tient dans la zone, ni après un cadrage sur « Ma position » jusqu'au prochain geste. Service lent ou en panne : sans effet sur la zone.
+- Affichage 3D perdu : retour à la carte actuelle.
+- Tracés du bateau qui passent sur la terre avec la côte précise : à corriger.
+- L'outillage de publication (`cartes/`) entre dans `main` avant toute mise en production.
+
 ## Critères
 1. Quand je touche le bouton de carte, je vois la zone dessinée, son nom et son poids avant tout téléchargement.
 2. Quand le téléchargement finit, je vois côtes précises, rues et villages en zoomant.
@@ -32,7 +43,10 @@ Côtes précises, villages et rues sous l'itinéraire, gratuitement, sans compte
 4. Quand je n'ai pas téléchargé, je vois la carte actuelle et l'appli ne pèse pas plus.
 5. Quand je regarde la semaine, repères, routes et noms sont aux mêmes endroits, mouillages et ports distingués.
 6. Quand je dézoome au-delà de la zone avec du réseau, je vois le reste de la carte ; sans réseau, rien ne casse.
-7. Quand l'appli est mise à jour, je n'ai pas à retélécharger.
+7. Quand l'appli ou la carte est mise à jour et que je coupe le réseau, je vois toujours la carte.
+8. Quand je retire la carte, je vois la carte actuelle et la place est libérée.
+9. Quand le téléchargement est coupé, touché deux fois ou abîmé, je vois la carte actuelle et je peux recommencer.
+10. Quand je dézoome sans avoir téléchargé, je vois la carte actuelle comme aujourd'hui.
 
 ## Tests
 Unitaires : projection et son inverse, choix du fond, zone. Bout en bout : bouton et fenêtre, avec et sans carte, hors ligne, reprise après échec.
