@@ -300,7 +300,7 @@ T('E3463', 'Sans prénom : un geste le demande et repart une fois ; prénom reti
   ok(await has(p, '#todoH [data-todo="qui"]') && await fen(p) === false, 'prénom retiré : bouton absent ou présentation');
   return p;
 });
-T('E3466', 'Sans prénom : un double toucher sur « Je prends » laisse la fenêtre ouverte, sans prénom choisi ; ensuite le prénom écrit prend l\'objet (#357)', async () => {
+T('E3466', 'Sans prénom : un double toucher sur « Je prends » laisse la fenêtre ouverte, sans prénom choisi ; ensuite le prénom écrit prend l\'objet ; le champ du prénom ne prend pas la main (#357, #381)', async () => {
   let p;
   for (const [width, height] of [[360, 640], [390, 844], [430, 932]]) {
     if (p) await p.ctx.close();
@@ -315,6 +315,24 @@ T('E3466', 'Sans prénom : un double toucher sur « Je prends » laisse la fenê
       await p.touchscreen.tap(x, y); await sleep(120); await p.touchscreen.tap(x, y); await sleep(600);
       ok(await fen(p), width + ' : la fenêtre s\'est refermée (' + id + ')');
       ok(!(await p.evaluate(() => localStorage.getItem('ion27:me:demo'))), width + ' : un prénom a été choisi (' + id + ')');
+      await p.click('#whoX'); await sleep(500);
+    }
+    /* le champ du prénom ne prend pas la main au second toucher, même quand il tombe dessus : sinon le clavier monte (#381) */
+    const champ = () => p.evaluate(() => document.activeElement === document.querySelector('#whoF input'));
+    let dessus = 0;
+    for (const [x, y, id] of points) {
+      await p.touchscreen.tap(x, y); await sleep(120);
+      if (await p.evaluate(([x, y]) => document.elementFromPoint(x, y) === document.querySelector('#whoF input'), [x, y])) dessus++;
+      await p.touchscreen.tap(x, y); await sleep(600);
+      ok(!(await champ()), width + ' : le champ a pris la main (' + id + ')');
+      await p.click('#whoX'); await sleep(500);
+    }
+    if (width === 430) {
+      ok(dessus > 0, 'aucun bouton sous le champ : le cas n\'est plus essayé');
+      await p.touchscreen.tap(points[0][0], points[0][1]); await sleep(700);
+      const r = await p.$eval('#whoF input', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      await p.touchscreen.tap(...r); await sleep(300);
+      ok(await champ(), 'touché exprès, le champ ne prend pas la main');
       await p.click('#whoX'); await sleep(500);
     }
     const [x, y, id] = points[0];
