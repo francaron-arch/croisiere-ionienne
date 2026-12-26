@@ -10,7 +10,7 @@ function skRetour(){if(CT!=="skipper"||!SKRET)return false;CT="crew";renderCrew(
 /* bouton de l'accueil, à côté du bonjour (dessiné par showNews) ; l'ancre vient de .skm */
 function skBouton(){const n=skARelire();return'<button type="button" class="kick visb skm skhome" data-skmenu aria-label="Menu du skipper'+(n?", "+n+" à relire au carnet":"")+'">Skipper'+(n?' · '+n:'')+' ›</button>'}
 function openSkipper(depuisEquipage){if(!ISSK)return;SKRET=!!depuisEquipage;
-  if(depuisEquipage){CT="skipper";renderCrew()}else{enter();openCrew("skipper");FROMHOME="crew"}
+  if(depuisEquipage){CTAV=CT;CT="skipper";renderCrew()}else{enter();openCrew("skipper");FROMHOME="crew"}
   $("crewP").scrollTop=0}
 document.addEventListener("click",e=>{if(e.target.closest("[data-skmenu]"))openSkipper(false)});
 

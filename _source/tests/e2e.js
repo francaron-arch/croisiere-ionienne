@@ -2200,7 +2200,16 @@ T('E363', 'Menu du skipper : bouton à côté du bonjour (petit et couché, anno
   p.removeAllListeners('dialog'); let demande = 0; p.on('dialog', d => { demande++; d.dismiss(); });
   await p.click('#crB [data-ct="crew"]'); await sleep(500); ok(demande === 1 && await p.$eval('#crB form[data-f="news"] textarea', e => e.value) === 'à midi', 'annonce perdue sans question');
   p.removeAllListeners('dialog'); p.on('dialog', d => d.accept());
-  /* rôle retiré, menu ouvert : retour à l'équipage, plus de bouton */
+  /* menu ouvert depuis Équipage et quitté par le carnet : « Espace équipage » rouvre L'équipage, pas une rubrique ancienne */
+  await open(p, { sk: true, me: 'fran', db }); await crew(p, 'bring'); await p.click('#crX'); await sleep(600);
+  await p.click('.skhome'); await sleep(700); await p.click('#crX'); await sleep(600); await p.click('#goCrew'); await sleep(600); await ctab(p, 'crew'); await sleep(300);
+  await p.click('#crB [data-a="skMenu"]'); await sleep(400); await p.click('#crB [data-skc]'); await sleep(800); await p.click('#inX'); await sleep(700);
+  await p.click('#goCrew'); await sleep(600); ok(await txt(p, '#crB h2') === 'L\'équipage', 'ancienne rubrique rouverte');
+  /* écran large : toucher le fond ramène à l'accueil, pas à la carte */
+  await p.setViewport({ width: 1100, height: 800 }); await open(p, { sk: true, me: 'fran', db }); await crew(p, 'crew'); await p.click('#crB [data-a="skMenu"]'); await sleep(400);
+  await p.mouse.click(8, 400); await sleep(800); ok(!(await cls(p, '#crewP', 'on')) && !(await cls(p, '#splash', 'off')), 'fond gris : pas de retour à l\'accueil');
+  await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true });
+  /* rôle retiré : après rechargement, plus de bouton */
   await p.evaluate(() => { const db = JSON.parse(localStorage.getItem('ion27db:demo')); db.meta = { owner: { uid: 'autre' } }; localStorage.setItem('ion27db:demo', JSON.stringify(db)); });
   await p.reload({ waitUntil: 'load' }); await sleep(1800); ok(!(await has(p, '.skhome')), 'rôle perdu : bouton resté');
   await open(p, { me: 'paul', db }); ok(!(await has(p, '.skhome')), 'bouton montré à un équipier');
