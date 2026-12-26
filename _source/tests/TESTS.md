@@ -347,6 +347,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E293 | Météo du carnet : saisie abandonnée en fermant le panneau (✕, « retour ») ; enregistrement refusé, tout de suite ou après coup, saisie gardée ; correction reçue pendant « Revenir au calcul » (#293) | auto |
 | E321 | Météo du carnet, cas rares : dernier souvenir retiré pendant la saisie ; « - » gardé quand une donnée arrive ; double toucher sur « Revenir au calcul » ; correction d'un autre téléphone, demande avant de remplacer ; deux refus, les deux saisies reviennent (#321) | auto |
 | E325 | Skipper : une seule liste « Jour » sur la fiche d'un resto, d'une activité ou d'une escale ; le jour choisi est gardé à l'enregistrement et à la réouverture (#325) | auto |
+| E159 | Deux skippers : journée changée ailleurs non écrasée sans avertir (garder ou écraser) ; résa supprimée ailleurs qui ne revient pas seule (#159) | auto |
 | E322 | Accueil, petit téléphone debout : annonce trop longue, une ombre dit la suite ; courte, rien de plus (#322) | auto |
 | E327 | Depuis une journée, recherche d'un lieu fermée (croix, « Fermer », Échap, à côté, retour, bandeau, placement annulé) : la saisie revient ; accueil : on demande ; un lieu choisi garde type, lien et « Pourquoi » ; chargement lent, double toucher, jour abandonné, recherche relancée après un point (#327) | auto |
 | E316 | Liste : « Ajouter à … » sous chaque jour (les 8), formulaire court prérempli, annuler, texte piégé, retour à la liste, jour sur la fiche (#316) | auto |
@@ -532,3 +533,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.13.1 | Annonce coupée (#322) : E322, qui échoue sans la correction ; mode démo (#131) : U1310, U1311 ; toute la suite. |
 | 26/12/2026 | v2.14.0 | Carnet, météo complète, livraison 3 (#315) : E3157, U3153, U3154 ; E190 à E192 et E293 suivent (toutes les journées finies) ; toute la suite. |
 | 26/12/2026 | v2.14.0 | Fiche Google Maps des lieux vérifiés (#234) : U3170, E100 complété ; tests unitaires et E100. |
+| 26/12/2026 | v2.14.1 | Deux skippers (#159) : E159, qui échoue sans la correction ; toute la suite. |

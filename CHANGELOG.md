@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.9.4
 
+## 2.14.1 · 26/12
+- Skippers : si un autre vient de changer la journée que tu modifies, l'appli le dit avant d'écraser. Une résa supprimée ailleurs ne revient plus toute seule.
+
 ## 2.14.0 · 26/12
 - Sur dix lieux, le bouton « Fiche Google Maps » ouvre le lieu par son nom, avec ses photos quand Google en a.
 - Carnet : la météo de toute la semaine en un coup d'œil, puis chaque journée en matin, midi et soir, avec la houle et la température de l'eau.

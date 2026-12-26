@@ -30,13 +30,14 @@ function saveEditor(){if(!EDR)return;const jour=EDR.afterDay,o=readEditor(),id=E
   const A=ACT_T.includes(o.type),keys=["type","name","short","when","pitch","desc","star","ph","la","lo",...(A?["dur","dist","dplus","lvl","from","need","near"]:["moor","serv","navily"]),"tip","warn"];
   const patch={};keys.forEach(k=>{if(o[k]!==undefined)patch[k]=o[k]});patch.day=A&&o.day==="long"?"long":day;
   if(!A&&patch.type!==(EDR.o.type))patch.type=o.type;
+  const intacte=jour&&jour.base===dayKey(jour.id); /* avant mes écritures : personne d'autre n'a touché à la journée ouverte (#159) */
   ST.set("prog",id,patch,true);
   const cur=dayOf(id);if(EDR.isNew||cur!==day){const nd=DAY[day];const seqN=seqOf(nd).filter(x=>x!==id).concat([id]);const upd={[day]:seqN};
     if(!EDR.isNew&&DAY[cur]&&cur!==day)upd[cur]=seqOf(DAY[cur]).filter(x=>x!==id);
     for(const d in upd)ST.set("days",d,{seq:upd[d]},true)}
   if(EDR.fromIdea){keepLinked(EDR.fromIdea);ST.upd("ideas",EDR.fromIdea,{prog:id});if(window.DBG)DBG.log("idée ajoutée au programme","type:"+patch.type,"jour:"+patch.day)}
   S.editing=false;EDR=null;toast("Enregistré");
-  setTimeout(()=>{applyProg();if(jour){if(jour.id===day&&!jour.seq.includes(id))jour.seq.push(id);backToDay(jour)}else if(BY[id])openSheet(id)},80)}
+  setTimeout(()=>{applyProg();if(jour){if(intacte)jour.base=dayKey(jour.id);if(jour.id===day&&!jour.seq.includes(id))jour.seq.push(id);backToDay(jour)}else if(BY[id])openSheet(id)},80)}
 /* Nouveau spot créé depuis une journée en cours de modification : on revient à cette journée, avec
    ce qui y était déjà changé (#139). Fermer redemandera, tant qu'elle n'est pas enregistrée. */
 function backToDay(dd,sale=true){EDR=null;DED=dd;S.editing=true;S.sheetId=null;SALE=sale;renderDayEditor()}
@@ -63,8 +64,15 @@ function placeAt(e){const r=svg.getBoundingClientRect(),[W]=size(),k=S.vb.w/W,x=
 
 /* éditeur de journée */
 let DED=null;
+/* Ce que la journée contient en ce moment. Comparé à son contenu à l'ouverture de l'éditeur, pour ne
+   pas écraser sans le dire ce qu'un autre skipper vient d'enregistrer (#159). Hors ligne des deux côtés,
+   rien ne peut le voir : la dernière écriture arrivée gagne. */
+function dayKey(id){const d=DAY[id];return JSON.stringify([d.t,d.tl,seqOf(d)])}
+/* L'avertissement : la version de l'autre en quelques lignes, et les deux choix. */
+function conflitJour(){const d=DAY[DED.id];
+  return'<div class="note" id="dayC" role="alert"><b>Un autre skipper vient de modifier cette journée.</b><br>Sa version : '+esc(d.t)+d.tl.map(r=>'<br>'+esc(r[0])+" "+esc(r[1])).join("")+'<br>'+esc(seqOf(d).map(x=>BY[x]&&BY[x].name).filter(Boolean).join(" → "))+'</div><div class="acts"><button type="button" class="btn s" data-a="dtheirs">Garder la sienne</button><button type="button" class="btn" data-a="dmine">Écraser avec la mienne</button></div>'}
 function openDayEditor(id){const d=DAY[id];if(!d||progLock())return;if(S.long&&LONGD[id]){toast("Désactive l'option longue pour modifier cette journée");return}
-  DED=DED&&DED.id===id?DED:{id,t:d.t,tl:d.tl.map(x=>x.slice()),seq:seqOf(d).slice()};quitNew();S.editing=true;S.sheetId=null;renderDayEditor()}
+  DED=DED&&DED.id===id?DED:{id,t:d.t,tl:d.tl.map(x=>x.slice()),seq:seqOf(d).slice(),base:dayKey(id)};quitNew();S.editing=true;S.sheetId=null;renderDayEditor()}
 function renderDayEditor(){const d=DAY[DED.id];
   let h='<div class="edh sk"><h2>'+esc(d.D)+'</h2><p>Titre, horaires et ordre des étapes. Les distances sont recalculées ; un trajet nouveau contourne la terre, à titre indicatif.</p></div><div class="edb"><form class="frm" id="dayF">';
   h+='<label>Titre de la journée<input name="t" value="'+esc(DED.t)+'"></label>';
@@ -72,10 +80,11 @@ function renderDayEditor(){const d=DAY[DED.id];
   h+='<label style="margin-top:8px">Escales et activités, dans l\'ordre</label><div class="seqL">'+DED.seq.map((x,i)=>{const o=BY[x];if(!o)return"";const A=isAct(o);return'<div style="--c:'+stopCol(o)+'"><i class="'+(A?"a":"")+'"></i><b>'+esc(o.name)+'</b><button type="button" data-a="up" data-i="'+i+'" aria-label="Monter"'+(i?"":" disabled")+'>↑</button><button type="button" data-a="dn" data-i="'+i+'" aria-label="Descendre"'+(i<DED.seq.length-1?"":" disabled")+'>↓</button><button type="button" data-a="rm" data-i="'+i+'" aria-label="Retirer de la journée">✕</button></div>'}).join("")+'</div>';
   const others=ALL.filter(o=>!DED.seq.includes(o.id)&&o.day!=="long").sort((a,b)=>a.name.localeCompare(b.name,"fr"));
   h+='<div class="addf" style="margin:4px 0 0"><select id="addSel" aria-label="Ajouter un spot existant"><option value="">Ajouter un spot existant…</option>'+others.map(o=>'<option value="'+o.id+'">'+esc(o.name)+' ('+esc(TY[o.type].l)+')</option>').join("")+'</select><button type="button" class="btn s" data-a="seqAdd">Ajouter</button></div><button type="button" class="btn s sm" data-a="newSpot">＋ Nouveau spot sur la carte</button>';
-  h+='<div class="acts"><button type="button" class="btn s" data-a="dcancel">Annuler</button><button class="btn">Enregistrer</button></div>'+(DAYO[DED.id]?'<button type="button" class="btn d" data-a="dreset">Revenir au programme d\'origine</button>':'')+'</form></div>';
+  h+=(DED.vu?conflitJour():'<div class="acts"><button type="button" class="btn s" data-a="dcancel">Annuler</button><button class="btn">Enregistrer</button></div>')+(DAYO[DED.id]?'<button type="button" class="btn d" data-a="dreset">Revenir au programme d\'origine</button>':'')+'</form></div>';
   $("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on")}
 function syncDayInputs(){document.querySelectorAll("#dayF [data-tl]").forEach(inp=>{DED.tl[+inp.dataset.tl][+inp.dataset.c]=inp.value});const t=document.querySelector('#dayF [name="t"]');if(t)DED.t=t.value}
 function saveDay(){if(!DED)return;syncDayInputs();const id=DED.id,seq=DED.seq.filter(x=>BY[x]);
+  if(dayKey(id)!==DED.base){DED.vu=dayKey(id);SALE=true;renderDayEditor();$("dayC").scrollIntoView({block:"center"});return}
   ST.set("days",id,packDay({t:DED.t.trim()||DAY[id].t,tl:DED.tl.filter(r=>r[0].trim()||r[1].trim()).map(r=>[r[0].trim(),r[1].trim()]),seq}),true);
   seq.forEach(x=>{const o=BY[x];if(o.day!==id&&o.day!=="long"){DAYS.forEach(d=>{if(d.id!==id&&seqOf(d).includes(x))ST.set("days",d.id,{seq:seqOf(d).filter(y=>y!==x)},true)});ST.set("prog",x,{day:id},true)}});
   DED=null;S.editing=false;closeSheet();toast("Journée enregistrée");setTimeout(()=>setDay(id),120)}
@@ -97,6 +106,8 @@ function onSheetEdit(e){const t=e.target.closest("[data-edit],[data-a],[data-eda
     else if(a==="rm")DED.seq.splice(i,1);
     else if(a==="seqAdd"){const v=$("addSel").value;if(v)DED.seq.push(v)}
     else if(a==="newSpot"){const dd=DED;dd.touchee=!!SALE;startPlacing("Touche la carte à l'endroit du nouveau spot",(la,lo)=>{const o={type:"nuit",name:"",short:"",la,lo,day:dd.id,when:""};EDR=null;openEditor(null,o);EDR.isNew=true;EDR.afterDay=dd;SALE=dd.touchee&&"jour"}); /* « jour » : seule la journée a changé, Annuler y ramène sans question */return true}
+    else if(a==="dmine"){DED.base=DED.vu;DED.vu=null;saveDay();return true} /* changée encore entre-temps : l'avertissement revient */
+    else if(a==="dtheirs"){const j=DED.id;DED=null;SALE=false;S.editing=false;closeSheet();toast("Sa version est gardée");setDay(j);return true}
     else if(a==="dcancel"){if(!quitSheet())return true;DED=null;S.editing=false;closeSheet();return true}
     else if(a==="dreset"){if(confirm("Effacer tes modifications de cette journée ? Les escales retenues ce jour-là redeviennent des propositions.")){resetDay(DED.id);DED=null;S.editing=false;closeSheet()}return true}
     else return false;
