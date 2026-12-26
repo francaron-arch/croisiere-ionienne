@@ -4,10 +4,12 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.15.1
 
+## 2.20.1 · 26/12
+- Journal technique : une mise à jour de l'appli ratée sur le téléphone (réseau faible, portail wifi) y est maintenant écrite, avec la raison.
+
 ## 2.20.0 · 26/12
 - Carnet : pendant la croisière, une photo peut noter le lieu (annoncé, décochable), et le skipper peut toucher « On est là ». Les escales où l'on est passé s'ajoutent à la journée.
 - Carnet : un livre de bord facultatif, tenu par le skipper, sur la page de chaque journée.
-- Journal technique : une mise à jour de l'appli ratée sur le téléphone (réseau faible, portail wifi) y est maintenant écrite, avec la raison.
 
 ## 2.19.0 · 26/12
 - Skipper : ouvre une photo du bateau en grand pour la remplacer par une de ton téléphone, ou remettre celle d'origine. L'équipage la voit ; les visiteurs gardent les photos d'origine.
