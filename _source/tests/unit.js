@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
+  ';Object.assign(globalThis,{suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -1715,4 +1715,21 @@ test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis
   assert.equal(C.nouveauteAMontrer('2.18.0', '2.18.0'), 'rien'); assert.equal(C.nouveauteAMontrer('2.18.0', '2.30.0'), 'rien');
   assert.equal(C.nouveauteAMontrer('2.18.0', '2.9.0'), 'montrer'); assert.equal(C.nouveauteAMontrer('2.18.0', '0'), 'montrer');
   assert.equal(C.nouveauteAMontrer(undefined, '0'), 'rien');
+});
+
+test('U348 · Remarques en attente : toutes gardées, reprise du message seul, envois en vol écartés (#348)', () => {
+  const plat = x => JSON.parse(JSON.stringify(x));
+  let f = C.retFile(null, null);
+  assert.deepEqual(plat(f), []);
+  f = C.retAvec(C.retAvec(f, { id: 'x', k: 'souci', t: 'un', a: 1 }), { id: 'y', k: 'idee', t: 'deux', a: 0 });
+  assert.deepEqual(plat(f.map(e => e.t)), ['un', 'deux']);
+  assert.deepEqual(plat(C.retAvec(f, { id: 'x', k: 'souci', t: 'un bis', a: 0 }).map(e => e.t)), ['un bis', 'deux']);
+  assert.deepEqual(plat(C.retSans(f, 'x').map(e => e.id)), ['y']);
+  assert.equal(C.retSans(f, undefined).length, 2);
+  assert.deepEqual(plat(C.retAProposer(f, new Set(['x', 'y'])).map(e => e.id)), ['x']);
+  /* le message unique d'une version d'avant rejoint la liste, sans écraser un identifiant pris */
+  const r = C.retFile(JSON.stringify([{ id: 'a0', t: 'déjà', a: 1 }]), JSON.stringify({ k: 'idee', t: 'ancien', a: 0 }));
+  assert.deepEqual(plat(r.map(e => [e.id, e.t, e.a])), [['a0', 'déjà', 1], ['a1', 'ancien', 0]]);
+  for (const x of ['{', '"texte"', '[null,1,{"id":"z"},{"t":"sans id"}]', '{"t":"pas une liste","id":"q"}'])
+    assert.deepEqual(plat(C.retFile(x, x === '{' ? '{' : null)), [], x);
 });

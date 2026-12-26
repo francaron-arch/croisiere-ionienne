@@ -726,6 +726,19 @@ const masqueCles=s=>String(s==null?"":s).replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]
 function retourDoc(kind,t,page,v,by,at){
   const txt=masqueCles(t).trim().slice(0,1000);if(!txt)return null;
   return{kind:["souci","idee","erreur"].includes(kind)?kind:"souci",t:txt,page:String(page||"").slice(0,60),v:String(v||"").slice(0,60),by:String(by||"").slice(0,40),at}}
+/* Les remarques que la base n'a pas encore acceptées (#348) : une liste, la plus ancienne d'abord,
+   car plusieurs peuvent être refusées avant qu'on rouvre la fenêtre. Une entrée = {id,k,t,a},
+   a = 1 : à renvoyer. brut = la liste rangée sur le téléphone ; ancien = le message seul des
+   versions d'avant, repris à la suite. Ce qui est illisible est écarté. */
+function retFile(brut,ancien){
+  const lire=s=>{try{return JSON.parse(s)}catch(_){return null}},ok=e=>!!e&&typeof e.t==="string"&&!!e.t;
+  const l=lire(brut),f=(Array.isArray(l)?l:[]).filter(e=>ok(e)&&typeof e.id==="string"),o=lire(ancien);
+  if(ok(o)){let n=0;while(f.some(e=>e.id==="a"+n))n++;f.push({id:"a"+n,k:o.k,t:o.t,a:o.a?1:0})}
+  return f}
+const retAvec=(f,e)=>f.some(x=>x.id===e.id)?f.map(x=>x.id===e.id?e:x):[...f,e];
+const retSans=(f,id)=>f.filter(x=>x.id!==id);
+/* À reproposer : tout sauf ce qui est parti depuis cette ouverture et attend sa réponse. */
+const retAProposer=(f,enVol)=>f.filter(e=>e.a||!enVol.has(e.id));
 /* Le jour du téléphone (« 2027-08-21 »), pas celui de Londres : à bord, le plafond repart à minuit (#129). */
 const jourLocal=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 /* Une erreur à signaler est un défaut de l'appli, pas une coupure de réseau ni un refus de la base. */

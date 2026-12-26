@@ -132,6 +132,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U1310 | Démo : une mise à jour par chemin n’écrit jamais sur les objets de base (#131) | unit |
 | U1311 | Démo : ni dossier, ni fiche, ni compteur nommé « __proto__ » ne touche les objets de base (#131) | unit |
 | U129 | Le plafond des erreurs automatiques suit le jour du téléphone (#129) | unit |
+| U348 | Remarques en attente : liste, reprise du message unique, envois en vol écartés (#348) | unit |
 | U346 | Quand demander qui on est, et quand présenter l’appli (#346) | unit |
 | U3361 | « Le bon plan » : seules les adresses https sont des liens, ponctuation exclue, texte recollé inchangé (#336) | unit |
 | U380 | Lien d'idée avec une apostrophe gardé en %27 ; http, guillemets, chevrons et espaces refusés (#380) | unit |
@@ -422,6 +423,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E325 | Skipper : une seule liste « Jour » sur la fiche d'un resto, d'une activité ou d'une escale ; le jour choisi est gardé à l'enregistrement et à la réouverture (#325) | auto |
 | E331 | Skipper : sur la fiche d'un resto, neuve ou existante, la liste « Type » prend toute la largeur ; rando et escale gardent deux colonnes (#331) | auto |
 | E129 | Remarque : refus tardif, texte gardé ; erreur automatique refusée muette ; clé visiteur masquée ; toucher à côté ferme sans perdre (#129) | auto |
+| E348 | Remarques : deux messages refusés reviennent tous les deux ; « Annuler » n'abandonne que celui affiché (#348) | auto |
 | E159 | Deux skippers : journée changée ailleurs non écrasée sans avertir (garder ou écraser) ; résa supprimée ailleurs qui ne revient pas seule (#159) | auto |
 | E324 | Mode d'essai : une fiche absente modifiée n'est pas créée et l'échec est annoncé ; une fiche existante change (#324) | auto |
 | E322 | Accueil, petit téléphone debout : annonce trop longue, une ombre dit la suite ; courte, rien de plus (#322) | auto |
@@ -707,3 +709,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.27.3 | Retrait de « Tout est gardé » (#394, demande de François) : E394 et E3941 partent avec lui, A4 vérifie son absence ; #408 et #410 gardés ; toute la suite par GitHub. |
 | 26/12/2026 | v2.27.4 | Carnet, correction gardée au rechargement (#368) : U3680, E3680 ; E24, E27, E315x et toute la suite carnet. |
 | 26/12/2026 | v2.27.5 | Suppression en attente annoncée (#186) : U186, E186, F14 ; toute la suite. |
+| 26/12/2026 | v2.27.6 | « Une remarque » garde tous les messages non acceptés (#348) : U348, E348, E129, E60 ; unitaires et remarques en local, toute la suite par GitHub à la recette. |

@@ -4530,6 +4530,32 @@ T('E129', 'Remarque : refusée tard, le texte est gardé ; erreur auto refusée 
   return p;
 });
 
+T('E348', 'Remarques : deux messages refusés reviennent tous les deux, l\'un après l\'autre ; « Annuler » n\'abandonne que celui affiché (#348)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
+  const ouvrir = async () => { await p.$eval('#spRet', e => e.click()); await sleep(400); };
+  const texte = () => p.$eval('#retF textarea', e => e.value);
+  const ecrire = t => p.$eval('#retF textarea', (e, t) => { e.value = t; }, t);
+  const envoyer = async () => { await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(900); };
+  const attente = () => p.$eval('#retN', e => e.getBoundingClientRect().height ? e.textContent : '');
+  /* deux envois refusés, sans rouvrir la fenêtre entre les réponses */
+  await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres'));
+  await ouvrir(); ok(await attente() === '', 'annonce à tort : ' + await attente()); await ecrire('Premier'); await envoyer();
+  await ouvrir(); await p.$eval('#retF', f => { f.reset(); f.dataset.rid = ''; }); await ecrire('Second'); await envoyer();
+  await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  await ouvrir(); ok(await texte() === 'Premier', 'premier perdu : ' + await texte());
+  ok(/1 autre message/.test(await attente()), 'second non annoncé : ' + await attente()); await shot(p, 'E348-deux');
+  await p.evaluate(() => localStorage.removeItem('ion27:deny')); await envoyer();
+  await ouvrir(); ok(await texte() === 'Second', 'second perdu : ' + await texte()); ok(await attente() === '', 'annonce restée');
+  await envoyer(); await ouvrir(); ok(await texte() === '', 'un message accepté revient : ' + await texte());
+  const r = Object.values((await DB(p)).retours || {}).map(x => x.t).sort();
+  ok(r.join() === 'Premier,Second', 'partis : ' + r.join());
+  /* « Annuler » abandonne le message affiché, pas les suivants */
+  await p.evaluate(() => localStorage.setItem('ion27:retl:demo', JSON.stringify([{ id: 'u', k: 'souci', t: 'À jeter', a: 1 }, { id: 'v', k: 'idee', t: 'À garder', a: 1 }])));
+  await p.$eval('#retX', e => e.click()); await ouvrir(); ok(await texte() === 'À jeter', 'ordre : ' + await texte());
+  await p.$eval('#retX', e => e.click()); await ouvrir(); ok(await texte() === 'À garder', '« Annuler » : ' + await texte());
+  return p;
+});
+
 /* ---------- deux skippers (#159) ---------- */
 T('E159', 'Deux skippers : la journée changée ailleurs n\'est pas écrasée sans le dire ; une résa supprimée ailleurs ne revient pas (#159)', async () => {
   const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, docs: { d1: { cat: 'taxi', t: 'Taxi', by: 'paul', at: 1 } } } }); await enter(p);
