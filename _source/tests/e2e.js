@@ -1679,8 +1679,12 @@ T('E3150', 'Carnet : bouton sur l\'accueil en toute saison, plusieurs photos, br
   /* hors croisière, le jour est à choisir */
   ok((await p.$eval('#cnB select[name="day"]', e => e.value)) === '', 'un jour choisi d\'office hors croisière');
   const jpg = fs.readdirSync('photos').filter(f => /\.jpe?g$/.test(f)).slice(0, 3).map(f => 'photos/' + f);
-  await (await p.$('#cnB input[name="file"]')).uploadFile(...jpg); await p.waitForFunction(() => document.querySelectorAll('#cnB .cnimgs img').length === 3, { timeout: 20000 });
-  /* pendant la préparation, pas de second choix qui ferait perdre le premier */
+  /* pendant la préparation, le champ disparaît : un second choix ferait perdre le premier. La préparation
+     est trop brève pour la surprendre : on note chaque dessin du carnet. */
+  await p.evaluate(() => { window.vus = []; new MutationObserver(() => { if (document.querySelector('#cnB .phwait')) window.vus.push(!!document.querySelector('#cnB input[name="file"]')); }).observe(document.querySelector('#cnB'), { childList: true, subtree: true }); });
+  await (await p.$('#cnB input[name="file"]')).uploadFile(...jpg);
+await p.waitForFunction(() => document.querySelectorAll('#cnB .cnimgs img').length === 3, { timeout: 20000 });
+  ok(await p.evaluate(() => window.vus.length && !window.vus.includes(true)), 'second choix possible pendant la préparation');
   await p.type('#cnB textarea[name="text"]', 'Trois photos'); await p.select('#cnB form[data-f="carnet"] select', 'dim'); await sleep(900);
   /* Android ferme l'appli : tout revient */
   await p.reload({ waitUntil: 'load' }); await sleep(3500); await carnet(p);
