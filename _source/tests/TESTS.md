@@ -505,4 +505,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.9.4 | Météo du carnet, petits restes (#293) : E293 ; toute la suite. |
 | 26/12/2026 | v2.9.5 | Météo du carnet, cas rares (#321) : E321, U321. |
 | 26/12/2026 | v2.10.0 | Bas de journée en liste (#316) : E316, E3162, E3163, E3164, U3160, U3161 ; U33 suit (un samedi est gardé pour une simple idée, effacé pour une escale) ; toute la suite. |
-| 26/12/2026 | v2.10.0 | Carnet, trouver et remplir (#315, #323) : U3150, U3151, U3230, E3150, E3151, E3152 ; E25, E63, E94 et E105 suivent le nouvel écran. |
+| 26/12/2026 | v2.11.0 | Carnet, trouver et remplir (#315, #323) : U3150, U3151, U3230, E3150, E3151, E3152 ; E25, E63, E94 et E105 suivent le nouvel écran. |

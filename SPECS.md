@@ -431,7 +431,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v1.24 : le carnet est dans Infos, sous « À bord » (rubrique « Carnet »), et non plus dans « Espace équipage ». Mêmes droits. Le skipper y voit le nombre de propositions à relire. Il demande l'invitation ; les visiteurs n'ont pas la rubrique.
 - Chaque équipier propose une photo ou un mot pour un jour. Seul le skipper publie (les règles Firebase le font respecter).
 - ✅ v1.21 : le carnet publié est le même pour l'équipage et le skipper, jour après jour ; seuls les boutons de gestion sont réservés au skipper. Les visiteurs n'y ont pas accès.
-- ✅ Le formulaire se déplie avec « Écrire » (skipper) ou « Proposer » (équipier), « ＋ Ajouter » depuis la v2.10. Après l'envoi, l'écran va sur l'ajout.
+- ✅ Le formulaire se déplie avec « Écrire » (skipper) ou « Proposer » (équipier), « ＋ Ajouter » depuis la v2.11. Après l'envoi, l'écran va sur l'ajout.
 - ✅ Toucher un souvenir l'ouvre en grand, avec des flèches pour feuilleter.
 - ✅ Publier une proposition se fait en une seule écriture : si le serveur refuse, la proposition reste.
 - ✅ v1.23, « Modifier » : jour, mot et photo (ou « Retirer la photo »). Le skipper modifie tout ; un équipier seulement sa proposition tant qu'elle n'est pas publiée (limite posée par l'écran, comme pour les idées ; le carnet publié, lui, est verrouillé par les règles Firebase).
@@ -443,7 +443,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - ✅ v2.1.1 : la photo qu'on est en train de choisir reste, même si une donnée de l'équipage arrive au même moment.
 
-**Trouver et remplir** (🧪 v2.10.0, #315, livraison 1 sur 4)
+**Trouver et remplir** (🧪 v2.11.0, #315, livraison 1 sur 4)
 - L'accueil porte toujours « 📖 Carnet », avec ou sans prénom, avant, pendant et après la croisière ; ni les visiteurs ni « Voir comme mes proches » ne l'ont. Après la croisière, « Revivre la croisière » ouvre le carnet, et « retour » ramène à l'accueil. Depuis le carnet, « Revoir la carte et le programme » y mène toujours.
 - « ＋ Ajouter » (à la place de « Écrire » et « Proposer ») prend jusqu'à 10 photos : une proposition par photo, le mot avec la première. Chaque photo se retire avant l'envoi.
 - Le jour proposé est celui d'aujourd'hui, celui de la veille avant 4 h. Hors croisière, il est à choisir.

@@ -1,4 +1,4 @@
-# Carnet : trouver et remplir (v2.10.0)
+# Carnet : trouver et remplir (v2.11.0)
 
 Demandé par François le 26/12 (#315, livraison 1 sur 4).
 
