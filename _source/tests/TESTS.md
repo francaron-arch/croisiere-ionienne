@@ -153,6 +153,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U330 | Photos du bateau reçues : emplacement connu, JPEG intégré seulement, image vide ignorée (#299) | unit |
 | U193 | Météo : date du jour, mouillage de la nuit (samedi du retour : celui du vendredi), journée finie à 20 h | unit |
 | U170 | Voyage : aucun identifiant de la 2.17 (jours, escales, sorties, trajets, photos) ne disparaît, et chaque rôle désigne un jour ou une escale qui existe | unit |
+| U3201 | Rien de la 3.0 en production (#32) : aucune ligne des fichiers `_source/v3/` dans `index.html` ni `demo/index.html`, `fb.js` sans le repère de la 3.0 (et celui de la recette avec), `fb-entry.js` n'en parle pas, la construction ne les ajoute que pour la recette | unit |
+| U3202 | Écran d'essai de la 3.0 : oui, non ou illisible pour chacun des six points, avec quoi faire | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
 | U162 | Restauration : le lien visiteur du jour n'est ni écrit ni supprimé ; base perdue il est remis coupé ; clé mal formée ignorée (#274) | unit |
 | U163 | Sauvegarde : tout dossier que l'appli lit ou écrit est copié ou exclu exprès, et « Restaurer » les propose tous (#274) | unit |
@@ -180,6 +182,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F10 | Recette : sa vue des proches part au toucher seulement, avec sa propre empreinte (#31) | auto (émulateur) |
 | F7 | Lien coupé : le téléphone d'un autre skipper, revenu en ligne, ne le rouvre pas (#136) | auto (émulateur) |
 | F11 | Météo du carnet : créée par le skipper sous les vraies règles, lue par l'équipage, correction jamais recouverte (#35) | auto (émulateur) |
+| F13 | Recette, 3.0 à l'essai (#32) : la page de recette construite pour de bon ; « Essayer la 3.0 » puis « Vérifier mon compte » donne six réponses par oui ou non, sans adresse ni identifiant, sans rien écrire dans le vrai voyage | auto (émulateur) |
 | F9 | Mesure d'usage : deux téléphones s'additionnent, hors ligne compris ; avec un ancien `fb.js`, rien ne bloque et rien n'est compté (#179) | auto (émulateur) |
 | F5 | Aucune différence de texte ni d'image entre deux copies de l'appli | à la demande |
 
@@ -447,6 +450,14 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | B4 | Règles sur émulateur (`rules-emu.mjs`, lancé avec B3) : une vitrine se lit avec son lien mais ne se liste jamais, pas de liste des voyages, programme et annonces fermés à l'équipage, code et appareils skipper illisibles, rien sans connexion | auto CI |
 | B5 | Règles sur émulateur (dans `rules-emu.mjs`) : voyage non déclaré = aucune écriture (liste, code, propriétaire, appareil, vitrine) ; voyage déclaré et sa recette = équipage normal ; lecture inchangée ; modèle non rempli refusé ; retour arrière | auto CI |
 | B7 | Règles sur émulateur (dans `rules-emu.mjs`) : totaux d'usage, +0 ou +1 seulement, geste connu, vrai lundi, semaine ouverte ; ni lecture d'une semaine ouverte ni suppression, skipper compris ; voyage non déclaré refusé ; fiche pleine des 33 noms : ajouts, retrait, virgule, ancien téléphone (#276) | auto (émulateur) |
+| B31 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : contenu du voyage en base (`trips/<clé>/voyage`) : l'équipage lit, le skipper seul écrit | auto (émulateur) |
+| B32 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : fiche d'un voyage passé : créée par le chef d'un voyage déclaré, jamais donnée ni supprimée, listée par son propriétaire seul, même refus qu'elle existe ou non | auto (émulateur) |
+| B33 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : accès par personne : posé et retiré par le propriétaire, jamais modifié ; adresse en minuscules, sans espace ; lu par le propriétaire et par la personne (Google, adresse vérifiée) ; compte par mot de passe et adresse non vérifiée refusés | auto (émulateur) |
+| B34 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : contenu d'un voyage passé (jours, lieux, traces, équipage, textes) lu par les désignés, écrit par le propriétaire ; dossier privé ; dossier inventé refusé | auto (émulateur) |
+| B35 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : photos : un désigné ne lit que les ouvertes non cachées (listes filtrées), en cache une et annule dans les 10 minutes, ne remet pas ce que le propriétaire a caché ; image entière lue une par une | auto (émulateur) |
+| B36 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : ajouts des désignés : identifiant à soi (100 au plus), champs fermés, sans adresse ; cachés par toute personne désignée, remis par le propriétaire ; marque de retrait ; qui a écrit, lu par le propriétaire seul | auto (émulateur) |
+| B37 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : historique : marqueur posé par le chef, vitrine coupée d'abord ; le lien d'équipage ne lit ni n'écrit plus, la vitrine est fermée, la recette a le sien ; annuler rouvre, sans la vitrine ; propriétaire sans code sans aucun droit | auto (émulateur) |
+| B38 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : voyage déclaré en base par le chef d'un voyage de la liste : marche comme un autre, compteurs d'usage pleins compris ; ni chaîne, ni depuis la recette | auto (émulateur) |
 | S6 | Recette, sur le téléphone de François : connexion Google dans l'appli installée, puis mode avion | main |
 
 ## Démo à partager
@@ -675,3 +686,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.25.0 | Journal regroupé (#393) et « Nouveau dans l'appli » (#392) : U392, U393, U3931, U3932, E392, E3920, E393 ; X1, X5, R1 et unitaires en local ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.25.1 | Démo, photos nettes et vraie carte (#345) : U3450 change (copies réduites de 1 200 px au plus, au lieu de vignettes de 240 px, à la demande de François), E3450 vérifie la carte des Ioniennes et de Naples. |
 | 26/12/2026 | v2.25.2 | Accueil, pastilles sur une ligne (#412) : E412 nouveau ; le cas « deux rangées » sort d'E105. |
+| 26/12/2026 | v2.25.3 | Règles de la 3.0 et écran d'essai en recette (#32) : B31 à B38 (nouveaux, avec B3, B4, B5, B7 inchangés), U3201, U3202, F13 ; toute la suite émulateur (12 parcours) et les unitaires en local ; trois tours de relecture (testeur : 47 puis 140 attaques). Rien dans la vraie appli : page et `fb.js` identiques à la 2.25.2. |

@@ -25,6 +25,9 @@ function v3Bloc(){if(!ISSK)return"";
   return h}
 /* le menu du skipper, avec le bloc de la 3.0 à la fin */
 const v3TSkipper=tSkipper;
+/* tSkipper est une fonction de la page (menu-skipper.js) : on la remplace ici plutôt que d'y écrire une ligne
+   pour la 3.0, qui partirait dans la vraie appli. */
+// eslint-disable-next-line no-func-assign
 tSkipper=function(){return v3TSkipper()+v3Bloc()};
 async function v3Verifier(){if(!ST||!ST.jeton||!navigator.onLine){V3CPT="hs";renderCrew();return}
   V3CPT="…";renderCrew();

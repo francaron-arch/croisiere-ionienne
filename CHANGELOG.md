@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.17.1
 
+## 2.25.3 · 26/12
+- Rien ne change dans l'appli. Dans la recette seulement, le skipper peut préparer la future version 3.0.
+
 ## 2.25.2 · 26/12
 - Accueil : les petits boutons (Quiz, Carnet, votes, Sac) restent sur une seule ligne, sur tous les téléphones.
 
