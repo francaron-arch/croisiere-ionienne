@@ -1,6 +1,6 @@
 # Architecture fonctionnelle
 
-État au 26/12/2026. En service chez l'équipage : v2.24.5.
+État au 26/12/2026. En service chez l'équipage : v2.25.2.
 
 Ce document dit **qui** fait **quoi**. Les règles détaillées de chaque fonction sont dans [SPECS.md](../SPECS.md).
 
@@ -22,7 +22,7 @@ Sans aucune invitation, le programme, la carte et les fiches restent visibles ; 
 
 | Domaine | Fonctions | Rangées dans |
 |---|---|---|
-| Découvrir | première ouverture, accueil, carte (dont la vraie carte à télécharger), programme (carte ou liste), fiches, photos en grand, démo | accueil, carte |
+| Découvrir | première ouverture, accueil, carte (dont la vraie carte à télécharger), programme (carte ou liste), fiches, photos en grand, « Nouveau dans l'appli », démo | accueil, carte |
 | Préparer | idées, escales proposées, votes, qui apporte quoi, résas, sac, budget, quiz et badges, notes d'équipage, « ce qu'il te reste à faire » | espace équipage, Infos |
 | Vivre à bord | météo, urgences, sécurité et VHF, abri, position, carnet, météo de la journée, lieux notés et livre de bord, annonces, feuille de route | Infos, carte, accueil |
 | Piloter | menu du skipper, « Ce qui sert », modifier fiches et journées, retenir une escale, publier une annonce ou le carnet, lien visiteur, voir comme mes proches, passer en équipier, fiche et photos du bateau, livre de bord | réservé au skipper |

@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{suppSuivi,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
+  ';Object.assign(globalThis,{suppSuivi,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -1164,6 +1164,21 @@ test('U3160 bas de journée : propositions du jour, sans le programme, les plus 
   assert.deepEqual(plain(C.ideesDuJour(L, 'mar', {}).map(i => i.id)), ['c', 'b', 'a']);
   assert.deepEqual(plain(C.ideesDuJour(L, 'mar', { u1: { _del: true } }).map(i => i.id)), ['c', 'e', 'b', 'a']);
 });
+test('U370 équipier retiré : ni ses votes ni ses pouces ne comptent, son objet se libère ; liste pas sûre, on compte tout (#370)', () => {
+  const v = { a: 0, parti: 1, b: false };
+  assert.deepEqual(plain(C.voixPresentes(v, ['a', 'b'])), { a: 0, b: false });
+  assert.deepEqual(plain(C.voixPresentes(v, null)), v);
+  assert.deepEqual(plain(C.voixPresentes(undefined, ['a'])), {});
+  assert.deepEqual(v, { a: 0, parti: 1, b: false }, 'rien n\'est effacé');
+  assert.equal(C.porteurPresent('parti', ['a']), null);
+  assert.equal(C.porteurPresent('a', ['a']), 'a');
+  assert.equal(C.porteurPresent('parti', null), 'parti');
+  assert.equal(C.porteurPresent(null, ['a']), null);
+  assert.deepEqual(plain(C.envyWho([{ id: 'p', s: ['k'], r: [] }], 'k', null)), ['p']);
+  const L = [{ id: 'x', day: 'mar', at: 1, likes: { a: true } }, { id: 'y', day: 'mar', at: 2, likes: { p: true, q: true } }];
+  assert.deepEqual(plain(C.ideesDuJour(L, 'mar', {}).map(i => i.id)), ['y', 'x']);
+  assert.deepEqual(plain(C.ideesDuJour(L, 'mar', {}, ['a']).map(i => i.id)), ['x', 'y']);
+});
 test('U3161 bas de journée : les 8 jours ont leur place dans la semaine, même sans fiche (#316)', () => {
   const P = plain(C.planJours(['', 'sam', 'dim', 'dim', 'ven'], ['sam', 'dim', 'lun', 'ven', 's28']));
   assert.deepEqual(P.map(p => p.day), ['sam', 'dim', 'lun', 'ven', 's28']);
@@ -1522,6 +1537,37 @@ test('U3741 escale posée librement près des 4 endroits : la route ne mord aucu
         for (const x of M.aTerre(f, r, 150)) if (x.m > 15 && M.metres(x.ou, s) < 700) fautes.push(`(${nom}) ${Math.round(x.m)} m vers ${x.ou.map(v => v.toFixed(3))}`); }
   }
   assert.deepEqual([...new Set(fautes)], []);
+});
+
+/* ---------- la 3.0 en préparation (#32) ---------- */
+test('U3201 rien de la 3.0 en production : ses fichiers ne sont ni dans la page, ni dans la démo, ni dans fb.js', () => {
+  const R = path.join(__dirname, '..', '..'), v3 = path.join(__dirname, '..', 'v3'), lire = f => fs.readFileSync(f, 'utf8');
+  /* 1. aucune ligne de code des fichiers de _source/v3/ dans les deux pages publiées */
+  const sources = fs.readdirSync(v3).filter(f => /\.(js|css)$/.test(f));
+  const lignes = sources.flatMap(f => lire(path.join(v3, f)).split(/\r?\n/)).map(l => l.trim())
+    .filter(l => l.length > 25 && /v3/i.test(l) && !/^(\/\/|\/\*)/.test(l) && !/\*\/$/.test(l)); // les lignes qui nomment la 3.0 : les autres peuvent ressembler à du code 2.x
+  assert.ok(sources.length >= 2 && lignes.length > 10, 'rien à chercher : le test ne prouverait rien');
+  for (const f of ['index.html', 'demo/index.html']) {
+    const page = lire(path.join(R, f));
+    assert.deepEqual(lignes.filter(l => page.includes(l)), [], f);
+    for (const mot of ['data-v3', 'ion27:v3', 'ion27-v3', 'v3Bloc']) assert.ok(!page.includes(mot), f + ' contient « ' + mot + ' »');
+  }
+  /* 2. le Firebase de la vraie appli vient de fb-entry.js seul, qui ne sait rien de la 3.0 ; celui de la recette porte le repère */
+  assert.ok(!lire(path.join(R, 'fb.js')).includes('ion27-v3'), 'fb.js porte le repère de la 3.0');
+  assert.ok(lire(path.join(v3, 'fb', 'fb.js')).includes('ion27-v3'), 'le fb.js de la recette n’a pas été reconstruit (build_repo.py --fb)');
+  assert.ok(!/v3/i.test(lire(path.join(R, '_source', 'fb-entry.js'))), 'fb-entry.js parle de la 3.0 : la mettre dans _source/v3/fb/entree.js');
+  /* 3. la construction ne les ajoute que pour la recette, et la page de recette les porte bien (sinon le point 1 passerait à vide) */
+  const build = lire(path.join(R, '_source', 'scripts', 'build_repo.py'));
+  assert.equal((build.match(/ if v3 else ''/g) || []).length, 2, 'build_repo.py : les fichiers v3 doivent dépendre de « v3 »');
+  assert.ok(/v3=bool\(REC\)/.test(build) && (build.match(/v3=/g) || []).length === 2, 'build_repo.py : seule la page de recette reçoit v3');
+});
+/* la fonction pure de l'écran d'essai : six lignes, « non » accompagné de quoi faire */
+test('U3202 écran d’essai de la 3.0 : oui, non ou illisible pour chaque point, jamais autre chose', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'essai.js'), 'utf8'), f = /function v3Lignes\(r\)\{[\s\S]*?\]\]\}/.exec(src)[0];
+  const v3Lignes = new Function(f + ';return v3Lignes')();
+  const L = v3Lignes({ jeton: { google: true, adresse: false }, rec: { proprio: 1, rattache: 0 }, vrai: { proprio: -1, rattache: 1 } });
+  assert.deepEqual(L.map(l => l[1]), ['oui', 'non', 'oui', 'non', '?', 'oui']);
+  assert.ok(L.every(l => l.length === 3 && l[2].length > 10 && !l.join(' ').includes('@')));
 });
 
 /* ---------- voyage lu par rôles (#73) ---------- */

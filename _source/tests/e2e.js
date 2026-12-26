@@ -62,14 +62,13 @@ async function page(vp = MOB, opts = {}) {
   p.ctx = ctx;
   return p;
 }
-/* ouvre l'appli avec une base locale préremplie. db = {collection:{id:{...}}}
-   « Tout est gardé » (#394) est déjà vu, sauf avec garde:true : un accueil sans annonce reste sans carte. */
-async function open(p, { k = 'demo', sk = false, me = null, db = null, hash = null, query = '?local', wait = 1500, garde = false } = {}) {
+/* ouvre l'appli avec une base locale préremplie. db = {collection:{id:{...}}} */
+async function open(p, { k = 'demo', sk = false, me = null, db = null, hash = null, query = '?local', wait = 1500 } = {}) {
   const url = BASE + '/index.html' + query + '#' + (hash || ('k=' + k + (sk ? '&s=codeskipper123' : '')));
   /* page vide avant chaque adresse : seul le # change sinon, et l'appli recharge alors d'elle-même (lien touché appli ouverte, 2.2.1) */
   await p.goto('about:blank');
   await p.goto(BASE + '/index.html?local#k=none', { waitUntil: 'load' });
-  await p.evaluate((k, db, me, gk) => { localStorage.clear(); if (gk) localStorage.setItem('ion27:garde:' + gk, '1'); if (db) localStorage.setItem('ion27db:' + k, JSON.stringify(db)); if (me) localStorage.setItem('ion27:me:' + k, me); }, k, db, me, garde ? '' : (/(?:^|&)k=([^&]+)/.exec(hash || '') || [0, k])[1]);
+  await p.evaluate((k, db, me) => { localStorage.clear(); if (db) localStorage.setItem('ion27db:' + k, JSON.stringify(db)); if (me) localStorage.setItem('ion27:me:' + k, me); }, k, db, me);
   await p.goto('about:blank');
   await p.goto(url, { waitUntil: 'load' });
   await sleep(wait);
@@ -182,6 +181,7 @@ T('A4', 'Accueil : annonces non lues en carrousel, « OK, vu » une par une, > 3
   L = await p.$$eval('#newsS .newsb p', a => a.map(e => e.textContent)); ok(L.join() === 'Première', 'après rechargement : ' + L.join());
   await p.click('#newsS [data-newsok]'); await sleep(300);
   ok(!(await has(p, '#newsS .newsb')), 'annonce encore là après le dernier OK');
+  ok(!/Tout est gardé/.test(await p.content()), 'carte retirée à la demande de François (#394) revenue');
   return p;
 });
 T('A5', "Accueil : l'annonce n'est jamais cachée en haut (écran court de navigateur)", async () => {
@@ -1847,6 +1847,51 @@ T('E33', 'Caisse et courses retirées : plus de rubrique, anciennes données lai
   }
 });
 
+T('E370', 'Équipier retiré : ses votes, pouces et objets ne comptent plus, reviennent avec le même prénom ; liste pas sûre, totaux inchangés (#370)', async () => {
+  const at = Date.now() - 9e6;
+  const db = {
+    crew: CREW,
+    polls: { pa: { q: 'Dîner ?', opts: ['Port', 'Bord'], votes: { paul: 0, lea: 0, fran: 1 }, by: 'lea', at, closed: false },
+      pb: { q: 'Hier ?', opts: ['Oui', 'Non'], votes: { paul: 0, lea: 1 }, by: 'lea', at: at - 1, closed: true } },
+    ideas: { i1: { t: 'Baignade', cat: 'autre', likes: { paul: true, lea: true }, nons: {}, by: 'lea', at },
+      i2: { t: 'Taverne', cat: 'autre', likes: { lea: true }, nons: { paul: true }, by: 'lea', at: at - 1 } },
+    envies: { paul: { s: ['ligia'], r: [] }, lea: { s: ['ligia'], r: [] } },
+    bring: { ba: { t: 'Enceinte', who: 'paul', by: 'lea', at } } };
+  const lit = async p => { await crew(p, 'polls'); const v = await txt(p, '#crB');
+    await ctab(p, 'ideas'); const i = await p.$$eval('#crB .lst li', l => l.map(x => x.textContent + '|' + [...x.querySelectorAll('.vt')].map(b => b.getAttribute('aria-label')).join(',')));
+    await ctab(p, 'bring'); return { v, i: i.join(' / '), b: (await p.$$eval('#crB .lst li', l => l.map(x => x.textContent))).find(x => /Enceinte/.test(x)) }; };
+  const p = await page(); await open(p, { sk: true, me: 'fran', db });
+  let r = await lit(p);
+  ok(/3 votes/.test(r.v) && /Paul/.test(r.v) && /Paul s'en occupe/.test(r.b), 'avant le retrait : ' + r.v);
+  await ctab(p, 'crew'); await p.$eval('#crB [data-a="delM"][data-id="paul"]', e => e.click()); await sleep(500);
+  await p.$eval('#crX', e => e.click()); await sleep(500);
+  r = await lit(p);
+  ok(/2 votes/.test(r.v) && /1 vote · clos/.test(r.v) && !/Paul|\?Léa|\?,/.test(r.v), 'sondages : ' + r.v);
+  ok(/Ça me tente : 1/.test(r.i) && !/Ça me tente : 2|Pas pour moi : 1/.test(r.i), 'idées : ' + r.i);
+  ok(/Personne pour l'instant/.test(r.b) && /Je prends/.test(r.b) && !/s'en occupe/.test(r.b), 'objet : ' + r.b);
+  /* les cartes du programme, restées derrière le panneau, suivent aussi */
+  const cartesVotes = await p.$$eval('#cards .envyT', l => l.map(x => x.textContent).join(' '));
+  ok(/1/.test(cartesVotes) && !/2/.test(cartesVotes), 'pouces des cartes périmés : ' + cartesVotes);
+  let d = await DB(p);
+  ok(d.polls.pa.votes.paul === 0 && d.ideas.i1.likes.paul === true && d.bring.ba.who === 'paul', 'rien ne doit être effacé');
+  await shot(p, 'E370');
+  /* son téléphone : il touche son ancien vote, donne le même prénom, et le garde */
+  const sans = { ...db, crew: { fran: CREW.fran, lea: CREW.lea } };
+  const q = await page(); await open(q, { me: 'paul', db: sans });
+  await crew(q, 'polls'); ok(!(await has(q, '#crB .opt.me')) && /2 votes/.test(await txt(q, '#crB')), 'retiré : son vote ne doit plus compter');
+  await q.$eval('#crB [data-a="vote"][data-id="pa"][data-i="0"]', e => e.click()); await sleep(500);
+  await quiEs(q, 'Paul'); await sleep(600);
+  d = await DB(q); ok(d.crew.paul && d.polls.pa.votes.paul === 0, 'son vote a été annulé en revenant : ' + JSON.stringify(d.polls.pa.votes));
+  ok(/3 votes/.test(await txt(q, '#crB')), 'son vote n\'est pas revenu');
+  await ctab(q, 'bring'); ok(/Paul s'en occupe/.test(await txt(q, '#crB')), 'son objet n\'est pas revenu');
+  /* liste pas sûre (rien reçu du serveur) : on compte comme avant */
+  const h = await page(); await open(h, { me: 'fran', db: sans });
+  await h.evaluate(() => { localStorage.removeItem('ion27:got:crew:demo'); localStorage.setItem('ion27:cache', '1'); });
+  await h.reload({ waitUntil: 'load' }); await sleep(1500);
+  await crew(h, 'polls'); ok(/3 votes/.test(await txt(h, '#crB')), 'liste pas sûre : totaux changés');
+  return p;
+});
+
 T('E34', 'Accueil « Infos et sécurité » et bouton « Urgences » ; carnet dans À bord, jeu dans son onglet', async () => {
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } });
   ok((await txt(p, '#goInfo')) === 'Infos et sécurité', 'libellé : ' + await txt(p, '#goInfo'));
@@ -2940,7 +2985,7 @@ T('E186', 'Hors ligne : une suppression seule est en attente, après réouvertur
   /* fermée puis rouverte sans réseau (la page se charge du serveur d'essai, l'appli se croit hors ligne) */
   await p.setOfflineMode(false); await sleep(500); ok(!/wait/.test(await point()), 'encore en attente au retour du réseau : ' + await point());
   await p.setOfflineMode(true); await oter('b2');
-  /* la démo ne garde pas la suppression « en file » : on remet la marque après le retour du réseau (la vraie base : F13) */
+  /* la démo ne garde pas la suppression « en file » : on remet la marque après le retour du réseau (la vraie base : F14) */
   const marque = await p.evaluate(() => localStorage.getItem('ion27:supp:demo')); ok(marque, 'suppression non notée sur le téléphone');
   await p.setOfflineMode(false); await sleep(500);
   const hl = await p.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }));
@@ -3166,8 +3211,12 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
   await crew(p, 'docs'); await p.select('#crB form[data-f="doc"] [name="cat"]', 'vol'); await p.type('#crB form[data-f="doc"] [name="t"]', 'Vol aller'); await p.click('#crB form[data-f="doc"] .acts .btn:not(.s)'); await sleep(500); ok(/Vol aller/.test(await txt(p, '#crB .docs')), 'vol pas noté'); await p.click('#crX'); await sleep(500);
   await p.click('#todoH [data-todo="votes"]'); await sleep(500); ok(/Les votes/.test(await txt(p, '#crB h2')), 'votes'); await p.click('#crX'); await sleep(500);
   await p.click('#todoH [data-todo="sac"]'); await sleep(500); ok(await cls(p, '#sacP', 'on'), 'sac'); await p.click('#inX'); await sleep(500);
-  /* tout le quiz joué : l'invitation devient « Propose une idée », même sans aucune idée ; elle ouvre Idées */
-  const fini = DBE(); fini.quiz = { paul: { a: Object.fromEntries(QUIZ.flatMap(x => x.quiz.map(q => [x.id + '_' + q.id, 1]))) } };
+  /* depuis le barème de #410, tout raté laisse des points à prendre : le quiz reste proposé */
+  const toutes = v => Object.fromEntries(QUIZ.flatMap(x => x.quiz.map(q => [x.id + '_' + q.id, v])));
+  const rate = DBE(); rate.quiz = { paul: { a: toutes(1) } };
+  await open(p, { me: 'paul', db: rate, query: '?local&phase=prep' }); ok((await L()) === 'quiz,carnet,votes,sac', 'quiz tout raté : ' + await L());
+  /* tous les points pris : l'invitation devient « Propose une idée », même sans aucune idée ; elle ouvre Idées */
+  const fini = DBE(); fini.quiz = { paul: { a: toutes(150) } };
   await open(p, { me: 'paul', db: fini, query: '?local&phase=prep' }); ok((await L()) === 'idee,carnet,votes,sac', 'quiz fini : ' + await L());
   await p.click('#todoH [data-todo="idee"]'); await sleep(600); ok(await cls(p, '#crewP', 'on') && (await has(p, '#crB [data-propo]')), 'onglet Idées pas ouvert'); await p.click('#crX'); await sleep(400);
   const db = DBE(); db.docs.x = { cat: 'vol', who: 'lea', t: 'Vol', by: 'lea', at: J };
@@ -5323,48 +5372,6 @@ T('E372', 'Rubriques « À bord » et Équipage sur petit écran : noms entiers,
     const bad = await p.$$eval('#crT .crs button', l => l.filter(x => x.offsetWidth && (x.scrollWidth > x.clientWidth + 1 || x.getBoundingClientRect().right > innerWidth + .5)).map(x => x.textContent));
     ok(!bad.length, 'Équipage, rubriques rognées : ' + bad);
   }
-  return p;
-});
-
-/* ---------- « Tout est gardé » (#394) ---------- */
-const gardeVue = p => p.$$eval('#newsS .newsb', l => l.filter(e => /Tout est gardé/.test(e.textContent)).length);
-T('E394', 'Tout est gardé : dit une fois sur l\'accueil (équipier, skipper, appli déjà utilisée), derrière les annonces, puis retrouvé dans Infos hors ligne (#394)', async () => {
-  const p = await page(), n = Date.now();
-  await open(p, { me: 'paul', garde: true, db: { crew: CREW, news: { a: { t: 'Première', at: n - 5000 }, b: { t: 'Seconde', at: n - 1000 } } } });
-  const lu = () => p.$$eval('#newsS .newsb', l => l.map(e => e.querySelector('b').textContent));
-  ok((await lu()).join('|') === '📣 Le skipper1/3|📣 Le skipper2/3|📌 Tout est gardé3/3', 'ordre ou compteur : ' + (await lu()).join('|'));
-  await p.$eval('#newsS [data-gardeok]', e => e.click()); await sleep(200);
-  ok((await lu()).join('|') === '📣 Le skipper1/2|📣 Le skipper2/2', '« OK, vu » : ' + (await lu()).join('|'));
-  await p.reload({ waitUntil: 'load' }); await sleep(1200); ok(!(await gardeVue(p)), 'revenue après « OK, vu »');
-  await p.setOfflineMode(true); await enter(p); await p.$eval('#infoB', e => e.click()); await sleep(500);
-  ok(await vis(p, '#gardeI') && /reste/.test(await txt(p, '#gardeI')) && /demande au skipper/.test(await txt(p, '#gardeI')), 'introuvable dans Infos hors ligne');
-  await p.$eval('#gardeI', e => e.scrollIntoView()); await shot(p, 'E394-infos'); await p.setOfflineMode(false);
-  /* seule, sur les trois tailles d'écran : lue en entier, « OK, vu » touchable, rien ne déborde */
-  for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
-    await p.setViewport({ width, height, isMobile: true, hasTouch: true });
-    await open(p, { me: 'paul', garde: true, db: { crew: CREW } }); ok(await gardeVue(p) === 1, 'absente ' + width);
-    await noOverflow(p, 'accueil ' + width); await shot(p, 'E394-' + width);
-    await p.$eval('#newsS [data-gardeok]', e => e.scrollIntoView({ block: 'nearest' })); await p.click('#newsS [data-gardeok]'); await sleep(200);
-    ok(!(await has(p, '#newsS .newsb')), 'toujours là ' + width);
-  }
-  /* deux touchers rapides sur le « OK, vu » d'une annonce ne valident pas la carte venue dessous */
-  await open(p, { me: 'paul', garde: true, db: { crew: CREW, news: { a: { t: 'Rendez-vous à la marina à 18 h, pensez à prendre de quoi payer le taxi et à garder vos sacs souples avec vous.', at: Date.now() } } } });
-  await p.evaluate(() => { document.querySelector('#newsS [data-newsok]').click(); const b = document.querySelector('#newsS [data-gardeok]'); b.click(); }); await sleep(200);
-  ok(await gardeVue(p) === 1, 'validée par un double toucher'); await sleep(700); await p.click('#newsS [data-gardeok]'); await sleep(200); ok(!(await gardeVue(p)), '« OK, vu » sans effet ensuite');
-  await open(p, { sk: true, garde: true }); ok(await gardeVue(p) === 1 && await has(p, '#newsS .skhome'), 'skipper : carte ou menu absent');
-  return p;
-});
-T('E3941', 'Tout est gardé : ni pour le visiteur, ni sans invitation, ni dans la démo ; un autre voyage la montre à son tour (#394)', async () => {
-  let p = await page();
-  for (const o of [{ hash: 'v=vis394' }, { hash: 'rien', k: 'none' }]) {
-    await open(p, { ...o, garde: true }); ok(!(await gardeVue(p)), 'montrée : ' + o.hash);
-    ok(await p.$eval('#gardeI', e => e.hidden), 'dans Infos : ' + o.hash);
-  }
-  await open(p, { k: 'deux', me: 'paul', garde: true, db: { crew: CREW } });
-  await p.evaluate(() => { localStorage.setItem('ion27:garde:autre', '1'); }); await p.reload({ waitUntil: 'load' }); await sleep(1200);
-  ok(await gardeVue(p) === 1, 'le repère d\'un autre voyage compte');
-  await p.ctx.close(); p = await demo(); await p.click('#demoC .dc[data-t="ion"]'); await sleep(1800);
-  ok(!(await gardeVue(p)) && await p.$eval('#gardeI', e => e.hidden), 'montrée dans la démo');
   return p;
 });
 

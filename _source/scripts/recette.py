@@ -83,7 +83,8 @@ def attente_courte(minutes):
 RELAIS = 10  # minutes avant de reprendre la place d'un fil disparu
 PATIENCE = 60  # minutes laissées au fil qui répare des tests au rouge
 # ce que reçoit le téléphone (build_repo.py) : le changer change de version
-PUBLIES = ('index.html', 'sw.js', 'fb.js', 'config.js', 'manifest.webmanifest', 'icons', 'photos', 'vendor', 'cartes', 'demo', 'firestore.rules')
+PUBLIES = ('index.html', 'sw.js', 'fb.js', 'config.js', 'manifest.webmanifest', 'icons', 'photos', 'vendor', 'cartes', 'demo', 'firestore.rules',
+           '_source/v3')  # la 3.0 en préparation : dans la page et le fb.js de la recette seulement (#32)
 GROUPE = 'attente'  # branche : le prochain groupe, jamais publié directement
 
 
