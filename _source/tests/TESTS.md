@@ -91,6 +91,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U103 | Abri : la nuit dormie vient du programme (#175) | unit |
 | U280 | Invitation de l'accueil : quiz tant qu'il compte, sinon idée ; rien après le départ ni avant réception (#280) | unit |
 | U231 | Aperçu « comme mes proches » : seulement sur un téléphone qui a son invitation (#31) | unit |
+| U297 | Mode équipier : repère du même voyage, téléphone skipper, jamais un visiteur (#297) | unit |
 | U104 | Lien touché appli ouverte ; visiteur qui revient par l'icône (#149) | unit |
 | U105 | Compte à rebours en jours calendaires, juste le matin du départ (#124) | unit |
 | U106 | Chiffres de la semaine : nuits au mouillage, milles total, plus petite et plus grande journée (#105) | unit |
@@ -112,6 +113,12 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U179 | Mesure d'usage : le relevé ne montre un nouveau geste que s'il était mesuré, et plus les trois abandonnés (#276) | unit |
 | U135 | Ma place : joueurs, écart au podium à portée seulement, tout joué, seul, après le départ | unit |
 | U236 | Super badge : catégorie entière seulement ; vide, inconnu ou en double ne comptent pas (#236) | unit |
+| U2750 | Toute écriture de prog ou days passe par `progSet` (#275) | unit |
+| U2751 | Reçu : la date de modification n'est gardée que si c'est un nombre (#275) | unit |
+| U2752 | Changé ou non : champs vides, coches et champs internes ne comptent pas (#275) | unit |
+| U2753 | Changements non vus : par changement, 30 jours au plus, le plus récent d'abord (#275) | unit |
+| U2754 | Journée d'un spot, même supprimé (#275) | unit |
+| U2755 | « mardi 8 h », puis la date (#275) | unit |
 | U256 | Vitrine : photo de l'équipage jamais publiée, photo d'exemple à la place (#256) | unit |
 | U181 | Badge : « gagné » ou « à gagner » dans la liste, avec ce qu'il reste à jouer | unit |
 | U2880 | La page construite porte la marque de fin exigée par `sw.js` pour la garder hors ligne (#288) | unit |
@@ -130,6 +137,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3230 | Restauration : cent photos partent en lots que la base accepte (#323) | unit |
 | U161 | Copie hors ligne : la liste de `sw.js` donne l'empreinte exacte de chaque fichier publié, appli et recette (#161) | unit |
 | U190 | Météo du carnet reçue : identifiant du jour, chiffres bornés, sinon rien ; les souvenirs ne la prennent pas pour un des leurs | unit |
+| U320 | Ligne de chiffres de l'accueil : milles arrondis, singuliers, un nombre nul tu | unit |
 | U191 | Météo calculée de 9 h à 19 h : vent moyen, direction, temps le plus marqué, température maximale ; une heure vide : rien | unit |
 | U192 | Météo d'une journée passée : archive au-delà de 90 jours seulement ; le ciel en un mot | unit |
 | U194 | Météo ajoutée à la main : jour noté le plus proche, le précédent à égalité | unit |
@@ -158,6 +166,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F4 | Carnet : proposition publiée par transaction, lue par l'équipage | auto (émulateur) |
 | F6 | Lien visiteur : sans prénom, coupé pour de bon même avec une publication en route, échec dit sans réseau, vitrine déjà absente acceptée, pas recréée à la réouverture (#136, #157) | auto (émulateur) |
 | F8 | « Voir comme mes proches » : lien créé sans envoi, vue à jour, rien gardé, « Revenir » et « retour » ramènent en skipper, saisie commencée pendant la préparation gardée (#31) | auto (émulateur) |
+| F12 | Mode équipier avec la vraie base : droits non rendus, vote à son nom, rien compté, retour (#297) | auto (émulateur) |
 | F10 | Recette : sa vue des proches part au toucher seulement, avec sa propre empreinte (#31) | auto (émulateur) |
 | F7 | Lien coupé : le téléphone d'un autre skipper, revenu en ligne, ne le rouvre pas (#136) | auto (émulateur) |
 | F11 | Météo du carnet : créée par le skipper sous les vraies règles, lue par l'équipage, correction jamais recouverte (#35) | auto (émulateur) |
@@ -177,7 +186,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | A3 | Bonjour fixe : « Bonjour Léa », « Bonjour capitaine » pour le skipper sans prénom | auto |
 | A4 | Annonces non lues en carrousel (1/2), « OK, vu » une par une, retenu après rechargement, annonce de plus de 30 jours ignorée | auto |
 | A5 | Écran court de navigateur : l'annonce n'est pas sous la barre d'adresse, l'accueil défile jusqu'aux boutons | auto |
-| A6 | Pas de prix sur l'accueil, tuile « îles à explorer » | auto |
+| A6 | Pas de prix sur l'accueil, la ligne des milles et des nuits | auto |
 | A7 | Sur Android dans Chrome, avec la barre d'adresse : rien de caché en haut | main |
 
 ## Programme et carte
@@ -338,10 +347,16 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E232 | Carte à 360×640 et 375×548 : aucune escale sous un bouton, aucun nom sur un autre, 💡 à gauche (absent si très bas) (#253) | auto |
 | E153 | Sans invitation : l'accueil le dit, coller le lien fait rejoindre ; autre texte refusé ; ni équipier ni visiteur ne voient la ligne (#272) | auto |
 | E150 | Bouton de remarque entier en 375×667, 390×844 et 412×915, crédit qui ne recouvre rien ; fenêtre sans clavier d'office, « Plutôt dans Idées » (texte gardé, « retour »), même nom dans Équipage, hors ligne (#177) | auto |
+| E297 | Passer en équipier : plus de bouton skipper, vote sous son nom, rien compté, hors ligne et rechargement, retour, autre voyage, équipier sans le bouton, bouton de retour sans couvrir l'accueil ni les boutons du carnet (#297) | auto |
 | E284 | Accueil couché (667×375, 844×390) et petit écran (320×568, 360×640), relié, pas relié, visiteur ou avec message : bouton principal et « Urgences » sans défiler, « Coller mon lien » visible, un espace sous le titre (#284) | auto |
+| E320 | Accueil : la ligne « milles · nuits au mouillage » sous la date, à côté des pastilles, suit le programme, cède à une annonce et au téléphone couché (#320) | auto |
 | E305 | Accueil sur 375×812, 390×844 et 412×915, avant, à bord et après, avec une ou deux annonces dont une de 400 caractères : « Urgences » entier sans défiler, une seule fois, non recouvert ; l'annonce se ferme par « OK, vu » et « Urgences » reste (#305) | auto |
 | E314 | Carte à 481×451, 360×500, 667×375, 844×390, 932×430 : chaque bouton se touche, aucune escale sous la puce du filtre ; fiches réduites sur écran très bas, choix « Photos » gardé en tournant (#314) | auto |
 | E236 | Badges par catégorie : total, super badge à la dernière série et pas au rejeu, équipage, petit écran (#236) | auto |
+| E2750 | À bord : jour réel marqué et retrouvé, milles avec leur unité, « Nuit » ouvre la fiche ; rien hors croisière (#275) | auto |
+| E2751 | Programme modifié : accueil et jour concerné, « OK, vu », rien à la première visite, spot supprimé (#275) | auto |
+| E2752 | Skipper : date posée seulement sur un vrai changement, rien sur son téléphone, retour à l'origine (#275) | auto |
+| E2753 | Visiteur : mêmes repères (#275) | auto |
 | E256 | Lien visiteur : photo d'exemple créditée au lieu de celle de l'équipage, aucun prénom sur la page du bateau (#256) | auto |
 | E181 | Badge gagné en grand avec son nom, hors ligne aussi, « déjà gagné » au rejeu ; dans la liste, rond vide en pointillé ou plein avec coche (#181) | auto |
 | E190 | Météo du carnet calculée pour les journées finies qui ont un souvenir, lue par l'équipage sans bouton, hors ligne aussi (#35) | auto |
@@ -359,6 +374,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E3162 | Bas de journée : idées reçues sans saut, 3 puis « N autres », « Propositions » coupé, samedi, escale un samedi refusée, visiteur et après la croisière sans rien (#316) | auto |
 | E3164 | Bas de journée : idée neuve visible après 3 autres, saisie gardée en cherchant un lieu, autour d'un point, hors ligne, supprimer puis remettre, journée vidée et option longue (#316) | auto |
 | E3163 | Bas de journée : placer sur la carte et chercher un lieu gardent le jour ; « Ajouter au programme » le reprend (#316) | auto |
+| E247 | Recherche d'idées : un programme reçu garde la liste ; réseau muet : message en 10 s et « Réessayer », au mot, au genre, autour d'un point (#247) | auto |
+| E245 | Deux touchers rapprochés : « Je prends », un vote, un 👍 restent ; plus tard on peut annuler ; 👎 juste après un 👍 pris en compte (#245) | auto |
 | E192 | Météo du carnet ouverte bien plus tard : demandée à l'archive (#35) ; la recette est dans R1 | auto |
 | I14 | Impression réelle ou PDF depuis un téléphone (adresse comprise), pincement puis fermeture, « retour » Android | main |
 | E68 | Réseau qui ne répond plus : l'appli gardée s'ouvre en quelques secondes (#137) | auto |
@@ -403,6 +420,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | U110 | Mesure d'usage : une semaine porte la date de son lundi (UTC), dimanche soir et fin d'année compris | unit |
 | U111 | Mesure d'usage : nombre de personnes par geste, skipper à part, 👍 posé d'office et votes retirés non comptés, aucun nom | unit |
 | U112 | Mesure d'usage : repère de voyage court et stable, sans rapport visible avec la clé | unit |
+| U245 | Double toucher : même bouton ou même endroit ignoré une demi-seconde, pas un autre (#245) | unit |
 | B6 | Totaux d'usage sur émulateur (dans `backup-emu.mjs`) : ni clé, ni prénom, ni titre ; recette ignorée ; deux voyages séparés ; un relevé déjà fait ne change plus ; semaines closes seulement ; fichier abîmé laissé tel quel | auto (émulateur) |
 | U328 | Tableau d'usage (#238) : sert, peu, jamais, plus tard ; en hausse ou en baisse seulement pour 2 de plus | unit |
 | U329 | Tableau : sans recul ni compte skipper aucun verdict, « pas mesuré » jamais 0, gestes récents comparés à `v2` | unit |
@@ -546,5 +564,9 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.14.0 | Fiche Google Maps des lieux vérifiés (#234) : U3170, E100 complété ; tests unitaires et E100. |
 | 26/12/2026 | v2.14.0 | Lien visiteur sans photos de l'équipage (#256) : U256, E256 ; toute la suite. |
 | 26/12/2026 | v2.15.0 | Épingle au placement (#333) : E333 ajouté ; E104, E3163, E325 et les essais de placement touchent « Placer ici ». |
+| 26/12/2026 | v2.16.0 | Repères à bord (#275) : U2750 à U2755, E2750 à E2753 ; E23 vérifie la place fixe des onglets et boutons ; U163 connaît `ext/modifs.js` ; toute la suite. |
 | 26/12/2026 | v2.15.1 | Deux skippers (#159) : E159 ; « Un souci ? » (#129) : E129, U129 ; toute la suite. |
 | 26/12/2026 | sans version | Page privée « Ce qui sert » (#238) : U328 à U333, B6 complété ; toute la suite unitaire. |
+| 26/12/2026 | v2.16.1 | Accueil : ligne des milles et des nuits (#320) : E320, U320 ; A6, E88, E93 et E284 suivent la ligne ; toute la suite. |
+| 26/12/2026 | v2.16.1 | Recherche d'idées et double toucher (#247, #245) : E247 (liste gardée, réseau lent et muet), E245, U245 |
+| 26/12/2026 | v2.17.0 | « Passer en équipier » (#297) : U297, E297, F12 ; U (122), E231 et les parcours sur émulateur au vert. |
