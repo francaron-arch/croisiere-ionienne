@@ -622,5 +622,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.22.0 | « Ce qui sert » dans l'appli (#238) : U2380 à U2384, E238, E2381, E2382, règles (lecture d'une semaine close) ; toute la suite unitaire. |
 | 26/12/2026 | v2.21.0 | Mode d'essai : modifier une fiche absente échoue (#324) : E324, qui échoue sans la correction ; toute la suite. |
 | 26/12/2026 | v2.21.0 | Finitions des photos du bateau (#302) : U302, E302 ; E2990 suit (plus d'avertissement « en hauteur ») ; toute la suite par GitHub à la recette. |
-| 26/12/2026 | v2.21.0 | Lien touchable dans « Le bon plan » (#336) : U3361, E3361 (échoue sans la correction) ; toute la suite par GitHub à la recette. |
-| 26/12/2026 | v2.22.0 | Rubriques lisibles sur petit écran (#372) : E372, qui échoue sans la correction ; unitaires et E372 en local, toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.22.1 | Lien touchable dans « Le bon plan » (#336) : U3361, E3361 (échoue sans la correction) ; toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.22.1 | Rubriques lisibles sur petit écran (#372) : E372, qui échoue sans la correction ; unitaires et E372 en local, toute la suite par GitHub à la recette. |
