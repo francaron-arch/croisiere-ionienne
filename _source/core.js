@@ -277,42 +277,74 @@ const visKey=(k,v,myK,myV)=>k?null:v||(myK?null:myV||null);
    téléphone qui a son invitation. Ailleurs (lien transmis à un proche), c'est la vue visiteur ordinaire. */
 const apercuDe=(ap,vk,myK)=>ap==="1"&&!!vk&&!!myK;
 
-/* ---------- grand quiz de l'équipage (v1.28) ----------
-   Un document par équipier : a = { <série>_<question> : nombre }, premier essai seulement.
-   100 à 150 : bonne réponse et ses points ; 1 ou 2 : le leurre choisi (faux1, faux2). Score, place
-   et choix de l'équipage se déduisent toujours de ces nombres : rien d'autre n'est enregistré. */
-const QZ_MS=30000,QZ_MAX=150,qzPt=n=>n>=100?n:0;
-/* keys : questions connues de cette version ; toute autre clé est ignorée. */
-function cleanQuiz(l,keys){const K=new Set(keys);
-  return okDocs(l).map(d=>{const a={},s=okVotes(d.a);
-    for(const k in s)if(K.has(k)&&Number.isInteger(s[k])&&(s[k]===1||s[k]===2||(s[k]>=100&&s[k]<=150)))a[k]=s[k];
-    return{id:d.id,a}})}
-/* Points d'une bonne réponse selon le temps mis : 150 tout de suite, 100 au bout de 30 s ou plus (20 s avant la 2.3.0).
-   Une horloge remise en arrière ne donne pas plus que le maximum. */
-function quizPts(ms){return 100+Math.round(50*(1-Math.min(QZ_MS,Math.max(0,+ms||0))/QZ_MS))}
-/* Classement des équipiers qui ont marqué. À égalité, même place (1, 2, 2, 4). */
-function quizBoard(docs,ids){const L=docs.filter(d=>ids.includes(d.id)).map(d=>({id:d.id,pts:Object.values(d.a).reduce((s,n)=>s+qzPt(n),0)})).filter(x=>x.pts>0)
-    .sort((x,y)=>y.pts-x.pts||(x.id<y.id?-1:1));
-  L.forEach((x,i)=>x.rank=i&&L[i-1].pts===x.pts?L[i-1].rank:i+1);return L}
-/* Points qu'on peut encore prendre (#285). Une question jamais ouverte vaut le maximum ; ouverte puis quittée,
-   son chrono court toujours : elle tombe à 100 au bout de 30 s. debuts : { question : heure d'affichage }. */
-function quizMaxi(keys,a,debuts,t){return keys.reduce((s,k)=>s+(k in a?0:typeof debuts[k]==="number"?quizPts(t-debuts[k]):QZ_MAX),0)}
-/* Ce que « me » lit sous le podium (#178) : sa place, le nombre de joueurs classés, puis ce qu'il
-   peut encore gagner. L = quizBoard. Les points des autres ne sortent jamais : l'écart n'est donné
-   qu'avec la 3e place (publique), et seulement s'il reste assez de questions pour le combler.
-   rest : questions jamais jouées, null si on l'ignore encore ; badges : badges à gagner ;
-   ouvert : le classement n'est pas arrêté ; max : points encore à prendre (quizMaxi) ; joues : équipiers
-   qui ont répondu, même sans marquer. Rend des lignes de texte, la place en premier. */
-function quizPlace(L,me,rest,badges,ouvert,max=rest*QZ_MAX,joues=L.length){const x=L.find(e=>e.id===me),s=n=>n>1?"s":"",n=v=>v.toLocaleString("fr-FR"),out=[];
-  if(x)out.push(L.length<2?(ouvert&&joues<2?"Premier à jouer : ":"Seul au classement : ")+n(x.pts)+" point"+s(x.pts):
-    (ouvert?"Ta place : ":"Ta place finale : ")+x.rank+(x.rank===1?"re":"e")+" sur "+L.length+" joueurs, "+n(x.pts)+" point"+s(x.pts));
+/* ---------- grand quiz de l'équipage (v1.28, barème de la 2.27, #410) ----------
+   Un document par équipier. Trois cartes, jamais effacées, seulement complétées :
+   a : réponses d'avant la 2.27 { <série>_<question> : 100 à 150 (bonne) | 1 | 2 (leurre) }, lue seulement ;
+   c : premier choix de chaque question depuis la 2.27, même format (100 | 1 | 2) ;
+   m : passages finis { "<série>:<questions>:<erreurs>:<secondes>[:h]" : 1 }, « h » = après le départ.
+   Une clé par résultat : deux téléphones s'additionnent sans s'écraser, le meilleur se calcule à la lecture.
+   10 points par question trouvée, moins 2 par mauvaise réponse ; à points égaux, le plus court devant. */
+const QZ_OK=10,QZ_KO=2,QZ_TMAX=36000;
+const quizPtsPassage=(n,e)=>QZ_OK*n-QZ_KO*e;
+/* Secondes d'un passage : au moins 1, au plus 10 h (le temps court aussi appli en arrière-plan). */
+const quizSec=ms=>Math.min(QZ_TMAX,Math.max(1,Math.round((+ms||0)/1000)))||1;
+const quizTemps=t=>t<60?t+" s":Math.floor(t/60)+" min "+String(t%60).padStart(2,"0");
+/* { série : [clés de ses questions] } à partir des clés connues « série_question ». */
+function quizSeries(keys){const S={};keys.forEach(k=>{const s=k.split("_")[0];(S[s]=S[s]||[]).push(k)});return S}
+/* keys : questions connues de cette version ; toute autre clé ou série est ignorée. Une série qui a
+   changé de taille garde ses passages. */
+function cleanQuiz(l,keys){const K=new Set(keys),S=quizSeries(keys);
+  const choix=o=>{const a={},s=okVotes(o);for(const k in s)if(K.has(k)&&Number.isInteger(s[k])&&(s[k]===1||s[k]===2||(s[k]>=100&&s[k]<=150)))a[k]=s[k];return a};
+  return okDocs(l).map(d=>{const m={},s=okVotes(d.m);
+    for(const k in s){const x=/^([a-z0-9-]+):(\d{1,2}):(\d{1,2}):(\d{1,5})(:h)?$/.exec(k);
+      if(x&&Object.prototype.hasOwnProperty.call(S,x[1])&&+x[2]>0&&+x[2]<=20&&+x[3]<=2*x[2]&&+x[4]>0&&+x[4]<=QZ_TMAX)m[k]=1}
+    return{id:d.id,a:choix(d.a),c:choix(d.c),m}})}
+/* Toutes les questions déjà vues, et le premier choix fait sur chacune. */
+const quizVus=d=>d?{...d.a,...d.c}:{};
+/* Ce qu'on sait d'une série : le meilleur passage (points, puis temps, puis erreurs), les erreurs
+   de ce meilleur, l'étoile (un passage sans faute, gardée). tous : avec les passages d'après le départ.
+   Les réponses d'avant la 2.27 comptent 10 par bonne, sans malus (la règle n'existait pas) ; leur temps
+   se déduit du bonus de rapidité (30 s pour une mauvaise). Une ancienne série complète vaut un passage.
+   Une réponse vue d'abord depuis la 2.27 (c) ne compte pas, même si une appli pas à jour la récrit dans a. */
+function quizBest(d,serie,qk,tous){const L=[],a=(d&&d.a)||{},c=(d&&d.c)||{};
+  for(const k in (d&&d.m)||{}){const p=k.split(":");if(p[0]!==serie||(p[4]&&!tous))continue;L.push({pts:quizPtsPassage(+p[1],+p[2]),e:+p[2],t:+p[3]})}
+  const vus=qk.filter(k=>k in a&&!(k in c));
+  if(vus.length){const bons=vus.filter(k=>a[k]>=100);
+    L.push({pts:QZ_OK*bons.length,e:vus.length===qk.length?vus.length-bons.length:null,
+      t:quizSec(vus.reduce((s,k)=>s+(a[k]>=100?(150-a[k])*600:30000),0))})}
+  L.sort((x,y)=>y.pts-x.pts||x.t-y.t||(x.e==null?99:x.e)-(y.e==null?99:y.e));
+  /* les erreurs montrées sont celles du meilleur passage, jamais d'un autre ; fini : un passage complet */
+  return{joue:L.length>0,fini:L.some(x=>x.e!=null),pts:L.length?L[0].pts:0,t:L.length?L[0].t:0,e:L.length?L[0].e:null,etoile:L.some(x=>x.e===0)}}
+/* Clé à écrire à la fin d'un passage, ou null s'il n'apporte rien : on n'écrit que le premier passage
+   d'une série et ceux qui font mieux (points, temps à points égaux, première étoile). horsClassement :
+   après le départ, comparé à tout, sinon aux seuls passages classés. */
+function quizNouveau(d,serie,qk,e,t,horsClassement){const n=qk.length,pts=quizPtsPassage(n,e),b=quizBest(d,serie,qk,horsClassement),
+    premier=!Object.keys((d&&d.m)||{}).some(k=>k.startsWith(serie+":")&&(horsClassement||!k.endsWith(":h")));
+  return premier||pts>b.pts||(pts===b.pts&&t<b.t)||(e===0&&!b.etoile)?serie+":"+n+":"+e+":"+t+(horsClassement?":h":""):null}
+/* Total d'un équipier au classement : somme des meilleurs passages de chaque série. */
+function quizTotal(d,series){let pts=0,t=0;for(const s in series){const b=quizBest(d,s,series[s]);if(b.pts>0){pts+=b.pts;t+=b.t}}return{pts,t}}
+/* Points encore à prendre : ce qui manque au meilleur de chaque série pour le maximum. */
+function quizAPrendre(d,series){let n=0;for(const s in series)n+=Math.max(0,QZ_OK*series[s].length-quizBest(d,s,series[s]).pts);return n}
+/* Classement des équipiers qui ont marqué : points, puis temps total le plus court. Les deux égaux :
+   même place (1, 2, 2, 4). series : quizSeries(questions connues). */
+function quizBoard(docs,ids,series){const L=docs.filter(d=>ids.includes(d.id)).map(d=>({id:d.id,...quizTotal(d,series)})).filter(x=>x.pts>0)
+    .sort((x,y)=>y.pts-x.pts||x.t-y.t||(x.id<y.id?-1:1));
+  L.forEach((x,i)=>x.rank=i&&L[i-1].pts===x.pts&&L[i-1].t===x.t?L[i-1].rank:i+1);return L}
+/* Ce que « me » lit sous le podium (#178) : sa place, puis ce qu'il peut encore gagner. L = quizBoard.
+   Les points des autres ne sortent jamais : l'écart n'est donné qu'avec la 3e place (publique), et
+   seulement s'il reste assez à prendre. rest : points à prendre, null si on l'ignore encore ;
+   badges : badges à gagner ; ouvert : le classement n'est pas arrêté ; joues : équipiers qui ont
+   joué, même sans marquer. Rend des lignes de texte, la place en premier. */
+function quizPlace(L,me,rest,badges,ouvert,joues=L.length){const x=L.find(e=>e.id===me),s=n=>n>1?"s":"",n=v=>v.toLocaleString("fr-FR"),out=[];
+  const total=x&&n(x.pts)+" point"+s(x.pts)+" en "+quizTemps(x.t);
+  if(x)out.push(L.length<2?(ouvert&&joues<2?"Premier à jouer : ":"Seul au classement : ")+total:
+    (ouvert?"Ta place : ":"Ta place finale : ")+x.rank+(x.rank===1?"re":"e")+" sur "+L.length+" joueurs, "+total);
   if(!ouvert||rest==null)return out;
-  const seuil=x&&x.rank>3?Math.min(...L.filter(e=>e.rank<=3).map(e=>e.pts)):0,
-    ecart=seuil?seuil-x.pts:0,portee=ecart>0&&ecart<=max,b=badges+" badge"+s(badges);
-  if(portee)out.push("Le podium est à "+n(ecart)+" point"+s(ecart)+" de toi.");
-  if(rest&&(!ecart||portee))out.push("Il te reste "+rest+" question"+s(rest)+", "+(max>rest*100?"100 à "+QZ_MAX:"100")+" points par bonne réponse.");
-  else if(rest)out.push("Il te reste "+rest+" question"+s(rest)+" à jouer"+(badges?" et "+b+" à gagner":"")+".");
-  else if(badges)out.push("Tu as joué toutes les questions.","Il te reste "+b+" à gagner.");
+  const trois=x&&x.rank>3?L.filter(e=>e.rank<=3):[],seuil=trois.length?Math.min(...trois.map(e=>e.pts)):0,ecart=seuil?seuil-x.pts:0,b=badges+" badge"+s(badges);
+  if(seuil&&!ecart)out.push("À égalité avec le podium : il faut aller plus vite.");
+  else if(ecart>0&&ecart<=rest)out.push("Le podium est à "+n(ecart)+" point"+s(ecart)+" de toi.");
+  if(rest)out.push("Il te reste "+n(rest)+" point"+s(rest)+" à prendre.");
+  else if(badges)out.push("Tu as tous les points.","Il te reste "+b+" à gagner.");
   return out}
 /* ---------- lien Google Maps d'un lieu (#234) ----------
    La fiche du lieu seulement pour un lieu de la liste (donnees/gmaps.js) resté à son nom et à sa place (à 300 m près) :
@@ -320,14 +352,14 @@ function quizPlace(L,me,rest,badges,ouvert,max=rest*QZ_MAX,joues=L.length){const
 function gmapsLien(o,fiches){const base="https://www.google.com/maps/search/?api=1&query=",f=Object.prototype.hasOwnProperty.call(fiches,o.id)&&fiches[o.id];
   return f&&o.name===f.n&&Math.abs(o.la-f.la)<.003&&Math.abs(o.lo-f.lo)<.003?{fiche:true,url:base+encodeURIComponent(f.q)}:{fiche:false,url:base+o.la+","+o.lo}}
 /* Combien d'équipiers ont choisi chaque réponse : [bonne, faux1, faux2]. */
-function quizVotes(docs,ids,key){const v=[0,0,0];docs.forEach(d=>{const n=d.a[key];if(n&&ids.includes(d.id))v[n>=100?0:n]++});return v}
+function quizVotes(docs,ids,key){const v=[0,0,0];docs.forEach(d=>{const n=quizVus(d)[key];if(n&&ids.includes(d.id))v[n>=100?0:n]++});return v}
 /* « Questions maudites » : les plus ratées, dès que trois personnes ont joué. Seulement celles que
    « me » a déjà passées, pour ne pas lui donner la réponse avant son essai qui compte. */
 /* L'élément suivant de la liste L après « id » qui convient à ok, en repartant du début ; ni « id »
    lui-même, ni rien si aucun ne convient. Sert à « Série suivante ». */
 function nextOf(L,id,ok){const i=L.indexOf(id);return[...L.slice(i+1),...L.slice(0,Math.max(0,i))].find(ok)}
-function quizHard(docs,ids,me,max){const D=docs.filter(d=>ids.includes(d.id)&&Object.keys(d.a).length),m=D.find(d=>d.id===me);if(D.length<3||!m)return[];
-  return Object.keys(m.a).map(k=>{const v=quizVotes(D,ids,k),bad=v[1]+v[2];return{k,bad,part:bad/(bad+v[0])}}).filter(x=>x.bad)
+function quizHard(docs,ids,me,max){const D=docs.filter(d=>ids.includes(d.id)&&Object.keys(quizVus(d)).length),m=D.find(d=>d.id===me);if(D.length<3||!m)return[];
+  return Object.keys(quizVus(m)).map(k=>{const v=quizVotes(D,ids,k),bad=v[1]+v[2];return{k,bad,part:bad/(bad+v[0])}}).filter(x=>x.bad)
     .sort((x,y)=>y.part-x.part||y.bad-x.bad||(x.k<y.k?-1:1)).slice(0,max).map(x=>x.k)}
 
 /* ---------- carnet de bord ----------
@@ -624,10 +656,13 @@ function shuffled(a,rnd){const r=a.slice();for(let i=r.length-1;i>0;i--){const j
    Ils sont écrits sur la fiche d'équipage (dossier ouvert à l'équipage) : on filtre ce qui en
    revient. cleanCrew ne garde que des identifiants simples, sans doublon. */
 function cleanCrew(l){return okDocs(l).map(d=>({...d,name:txtOf(d.name).trim(),...(d.uids===undefined?{}:{uids:(Array.isArray(d.uids)?d.uids:[]).filter(x=>typeof x==="string")})})).map(d=>d.badges===undefined?d:{...d,badges:Array.from(new Set((Array.isArray(d.badges)?d.badges:[]).filter(okId))).slice(0,30)})}
-/* L'état écrit d'un badge dans la liste (#181). aJouer : il reste à y gagner ; n : questions déjà
-   répondues sur total (0 pour les épreuves sans questions). */
-function badgeEtat(gagne,aJouer,n,total){if(gagne)return aJouer?"gagné, à jouer":"gagné";
-  return n&&n<total?"à gagner, "+n+" sur "+total:n?"à gagner, à rejouer":"à gagner"}
+/* L'état écrit d'un badge dans la liste (#181, #410) : « gagné » ou « à gagner », puis ce qu'on sait
+   du meilleur passage. e : erreurs, null si inconnu ; aJouer : il reste des points à y prendre. */
+function badgeEtat(gagne,etoile,e,aJouer,vus,total){const l1=gagne?"gagné":"à gagner";
+  if(etoile)return[l1,"sans faute"];
+  if(e)return[l1,e+" erreur"+(e>1?"s":"")];
+  if(gagne)return aJouer?[l1,"à jouer"]:[l1];
+  return vus?[l1,vus<total?vus+" sur "+total:"à rejouer"]:[l1]}
 /* Super badges (#236) : une catégorie dont tous les badges sont gagnés. Calculé à partir des
    badges, rien n'est enregistré : un badge ajouté plus tard à une catégorie retire son super badge
    jusqu'à ce qu'il soit gagné. Un identifiant inconnu ou en double ne compte pas ; une catégorie
@@ -802,3 +837,29 @@ function poids(o){return o<1e6?Math.max(1,Math.round(o/1e3))+" Ko":(o/1e6).toFix
 /* Photo en grand (#302) : où mène un doigt qui a glissé de dx, dy ? 1 la suivante (vers la gauche), -1 la
    précédente, 0 rien : geste court ou plutôt vertical, ou page agrandie (on se promène dans la photo). */
 function glisse(dx,dy,zoom){return zoom>1.01||Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5?0:dx<0?1:-1}
+
+/* ---------- journal des versions regroupé (#393) et « Nouveau dans l'appli » (#392) ----------
+   journal.json donne les groupes, chacun avec sa version de départ « de » : une nouvelle entrée de CHANGELOG.md
+   rejoint d'elle-même le groupe le plus récent. La fenêtre reprend les lignes de ce groupe. */
+function verNum(v){const p=String(v).split(".");return(+p[0]||0)*1e6+(+p[1]||0)*1e3+(+p[2]||0)}
+/* null si les groupes manquent : le journal s'affiche alors à plat, aucune version n'est perdue */
+function grouperJournal(changes,groupes,prodv){
+  const G=(Array.isArray(groupes)?groupes:[]).filter(g=>g&&g.de&&g.titre&&Array.isArray(g.lignes))
+    .map(g=>({de:g.de,titre:g.titre,lignes:g.lignes.slice(0,3),entrees:[]})).sort((a,b)=>verNum(b.de)-verNum(a.de));
+  if(!G.length)return null;
+  let e=null;
+  String(changes||"").split("\n").forEach(l=>{
+    if(l.startsWith("## ")){e={titre:l.slice(3),v:l.slice(3).split(" ")[0],puces:[]};(G.find(g=>verNum(e.v)>=verNum(g.de))||G[G.length-1]).entrees.push(e)}
+    else if(l.startsWith("- ")&&e)e.puces.push(l.slice(2))});
+  const court=v=>v.split(".").slice(0,2).join(".");
+  return G.filter(g=>g.entrees.length).map(g=>{const n=g.entrees.length,a=court(g.entrees[n-1].v),b=court(g.entrees[0].v),
+      devant=prodv?g.entrees.filter(x=>verNum(x.v)>verNum(prodv)).length:0;
+    return{...g,versions:n===1?"Version "+g.entrees[0].v:a===b?"Versions "+a:"Versions "+a+" à "+b,
+      avance:!devant?"":devant===n?"pas encore dans la vraie appli":"en partie pas encore dans la vraie appli"}})}
+/* de : départ du groupe le plus récent ; vu : celui que ce téléphone a noté. « noter » : on retient sans rien montrer
+   (première fois, ou valeur illisible). */
+function nouveauteAMontrer(de,vu){if(!de)return"rien";
+  if(!/^\d+(\.\d+)*$/.test(String(vu)))return"noter";
+  return verNum(de)>verNum(vu)?"montrer":"rien"}
+/* le journal des versions est dessiné par un script à part (app.html), qui doit les trouver */
+globalThis.grouperJournal=grouperJournal;

@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,quizMaxi,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
+  ';Object.assign(globalThis,{glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -153,6 +153,44 @@ test('U90 répétition de restauration : écarts comptés par collection', () =>
   assert.deepEqual(plain(BK.ecarts(v, { k1: { crew: { p: { b: { y: [2], x: 1 }, name: 'A' } }, exp: { e2: { amt: 2 }, e1: { amt: 1 } } } })), {}); // ordre des champs indifférent
   assert.deepEqual(plain(BK.ecarts(v, { k1: { crew: { p: { name: 'B', b: { x: 1, y: [2] } } }, exp: { e1: { amt: 1 }, e3: {} } } })), { crew: 1, exp: 2 }); // changé ; absent et en trop
   assert.deepEqual(plain(BK.ecarts(v, {})), { crew: 1, exp: 2 }); // voyage entier absent
+});
+test('U408 voyages passés : plan de restauration sans accès ni photo retirée, journal en nombres (#408)', () => {
+  const copie = { _fiche: { v: { t: 'A', uid: 'u1' } }, jours: { j1: {}, j2: {} }, photos: { p1: { x: 1 }, p2: {} }, ajouts: { a1: {} }, retraits: { p2: {} }, grandes: { p1: {}, p2: {} }, auteurs: { 'x@y': {} }, inconnu: { z: {} } };
+  const p = plain(BK.planVoyage({}, copie)); // base perdue
+  assert.deepEqual(Object.keys(p.dossiers), ['jours', 'photos', 'grandes', 'ajouts', 'retraits', '_fiche']); // ni accès, ni dossier inconnu ; la fiche en dernier
+  assert.deepEqual([p.connu, p.fermes, p.dossiers.photos.write, p.retenus, p.dossiers.grandes.write], [false, 2, ['p1'], 2, ['p1']]); // p2, retirée dans la copie, ne revient pas
+  const q = plain(BK.planVoyage({ _fiche: { v: { t: 'B', uid: 'u2' } }, jours: { j9: {} }, photos: { p8: {}, p9: {} }, ajouts: { a1: {}, a2: {} }, retraits: { p1: {}, p8: {} } }, copie));
+  assert.deepEqual([q.dossiers.jours.del, q.dossiers.photos.write, q.dossiers.photos.del, q.retenus], [['j9'], [], ['p9'], 4]);
+  assert.deepEqual([q.dossiers.ajouts.write, q.dossiers.ajouts.del, q.dossiers.retraits.write], [[], [], []]);
+  assert.deepEqual(q.dossiers._fiche.docs.v, { t: 'A', uid: 'u2' }); // le propriétaire du jour reste
+  assert.deepEqual(plain(BK.planVoyage({ photos: { p: {} } }, { _fiche: { v: {} } }).dossiers.photos ?? null), null); // dossier absent de la copie : pas touché
+  // une photo cachée ou refermée depuis la copie le reste ; la base du jour l'emporte
+  const ph = plain(BK.planVoyage({ _fiche: { v: { proprio: 'moi' } }, photos: { a: { ouverte: true, cachee: true, cacheePar: 'z' }, b: { ouverte: false, cachee: false } } },
+    { _fiche: { v: { proprio: 'x' } }, photos: { a: { ouverte: true, cachee: false, t: 1 }, b: { ouverte: true, cachee: false, t: 2 } } }).dossiers);
+  assert.deepEqual([ph.photos.docs, ph._fiche.docs.v.proprio], [{ a: { ouverte: true, cachee: true, cacheePar: 'z', t: 1 }, b: { ouverte: false, cachee: false, t: 2 } }, 'moi']);
+  // un voyage retiré par le skipper le reste ; un voyage abîmé reprend l'état de la copie
+  const etat = e => BK.planVoyage({ _fiche: { v: { etat: e, p: 'moi' } } }, { _fiche: { v: { etat: 'complet', p: 'x' } } }).dossiers._fiche.docs.v; assert.deepEqual([plain(etat('retiré')), plain(etat('import'))], [{ etat: 'retiré', p: 'moi' }, { etat: 'complet', p: 'moi' }]);
+  const l = BK.ligneVoyage('id-secret', copie); assert.match(l, /^ {2}voyage passé [0-9a-f]{8} : 2 jours, 0 lieux, 2 photos, 1 ajouts$/); assert.ok(!l.includes('secret'));
+});
+test('U4081 rotation : le fichier des voyages part avec la copie, et une panne se voit sans perdre la copie (#408)', () => {
+  const fs = require('node:fs'), path = require('node:path'), { spawnSync } = require('node:child_process');
+  const d = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'ion27rv-')), c = path.join(d, 'copie.json.gz');
+  fs.writeFileSync(path.join(d, 'gh'), '#!/bin/sh\nif [ "$2" = list ]; then echo "[]"; else echo "$@" >> "' + d + '/fait"; fi\n', { mode: 0o755 });
+  const lance = (...s) => { fs.writeFileSync(path.join(d, 'fait'), ''); const r = spawnSync('node', [path.join(__dirname, '../backup/rotate.mjs'), c, 'r', ...s], { env: { ...process.env, PATH: d + ':' + process.env.PATH }, encoding: 'utf8' }); return [r.status, fs.readFileSync(path.join(d, 'fait'), 'utf8')]; };
+  let [st, f] = lance(); assert.equal(st, 0); assert.ok(f.includes('copie.json.gz') && !f.includes('voyages'));
+  fs.writeFileSync(path.join(d, 'copie.voyages.json.gz'), ''); [st, f] = lance(); assert.equal(st, 0); assert.match(f, /release create.*\n.*release upload sauvegarde-\S+ \S+\/copie\.voyages\.json\.gz#/s);
+  fs.writeFileSync(path.join(d, 'gh'), fs.readFileSync(path.join(d, 'gh'), 'utf8') + '[ "$2" != upload ]\n'); [st, f] = lance(); assert.equal(st, 1, 'envoi raté non signalé'); assert.match(f, /release create/);
+  fs.rmSync(path.join(d, 'copie.voyages.json.gz')); fs.writeFileSync(path.join(d, 'copie.voyages.json.gz.alerte'), '1');
+  for (const s of [[], ['avant-restauration']]) { [st, f] = lance(...s); assert.equal(st, 1); assert.match(f, /release create/); }
+  fs.rmSync(d, { recursive: true });
+});
+test('U4082 restaurer.yml : un ancien voyage ne ramène jamais la croisière en arrière par oubli (#408)', () => {
+  const { spawnSync } = require('node:child_process'), y = require('node:fs').readFileSync(require('node:path').join(__dirname, '../backup/workflows/restaurer.yml'), 'utf8');
+  const bloc = y.match(/name: Demande cohérente[\s\S]*?run: \|\n([\s\S]*?)\n {6}- /)[1];
+  const lance = (PARTIES, VOYAGES, BASE_VIDE = 'false') => spawnSync('bash', ['-e', '-c', bloc], { env: { ...process.env, PARTIES, VOYAGES, BASE_VIDE } }).status;
+  assert.deepEqual([lance('tout', 'aucun'), lance('ideas', 'aucun'), lance('aucune', '0a1b2c3d'), lance('aucune', 'tous'), lance('tout', 'tous', 'true')], [0, 0, 0, 0, 0]);
+  assert.deepEqual([lance('tout', '0a1b2c3d'), lance('tout', 'tous'), lance('aucune', 'aucun'), lance('aucune', 'x; ls')], [1, 1, 1, 1]);
+  assert.ok(y.indexOf('restore-voyages.mjs') < y.indexOf('/restore.mjs'), 'la croisière serait remise avant de vérifier le repère');
 });
 test('U21 rôle skipper : propriétaire Google, ancien code, hors ligne', () => {
   assert.equal(C.skRole({ owner: 'u1', uid: 'u1' }), 'owner');
@@ -458,52 +496,50 @@ test('U54 lien collé : clé avec tiret gardée entière, code skipper à part',
   assert.deepEqual(plain(C.parseInvite('https://x/#k=abc.')), { k: 'abc', s: '' });
   assert.equal(C.parseInvite('rien'), null);
 });
+/* séries et passages d'essai du classement : « x » a 40 questions, pour des totaux quelconques */
+const QS = { x: Array.from({ length: 40 }, (_, i) => 'x_' + i), y: ['y_1', 'y_2', 'y_3', 'y_4', 'y_5'] };
+const passe = (id, ...m) => ({ id, a: {}, c: {}, m: Object.fromEntries(m.map(k => [k, 1])) });
 /* remplace le compteur de badges (retiré en 1.28) : même identifiant, même place dans l'appli */
-test('U55 classement du quiz : points additionnés, égalités à la même place, zéro point et hors équipage ignorés', () => {
-  const D = [{ id: 'a', a: { x: 120, y: 1 } }, { id: 'b', a: { x: 150, y: 100 } }, { id: 'c', a: { x: 120 } }, { id: 'd', a: { x: 110 } }, { id: 'e', a: { x: 2 } }, { id: 'parti', a: { x: 150 } }];
-  const L = plain(C.quizBoard(D, ['a', 'b', 'c', 'd', 'e']));
-  assert.deepEqual(L.map(x => [x.id, x.pts, x.rank]), [['b', 250, 1], ['a', 120, 2], ['c', 120, 2], ['d', 110, 4]]);
-  assert.deepEqual(plain(C.quizBoard([], ['a'])), []);
+test('U55 classement du quiz : meilleurs passages additionnés, à points égaux le plus court devant, zéro point et hors équipage ignorés', () => {
+  const D = [passe('a', 'x:12:0:50', 'y:5:1:40'), passe('b', 'x:12:0:50', 'x:12:2:10', 'y:5:1:30'), passe('c', 'x:12:0:40', 'y:5:1:50'), passe('d', 'y:5:0:9', 'x:12:0:1:h'), passe('e', 'y:2:4:5'), passe('parti', 'x:40:0:1')];
+  const L = plain(C.quizBoard(D, ['a', 'b', 'c', 'd', 'e'], QS));
+  assert.deepEqual(L.map(x => [x.id, x.pts, x.t, x.rank]), [['b', 168, 80, 1], ['a', 168, 90, 2], ['c', 168, 90, 2], ['d', 50, 9, 4], ['e', 12, 5, 5]]);
+  assert.deepEqual(plain(C.quizBoard([], ['a'], QS)), []);
 });
-/* #181 : l'état écrit d'un badge dans la liste */
-test('U181 badge : gagné ou à gagner, avec ce qu\'il reste à jouer', () => {
-  assert.equal(C.badgeEtat(true, false, 5, 5), 'gagné');
-  assert.equal(C.badgeEtat(true, true, 2, 5), 'gagné, à jouer');
-  assert.equal(C.badgeEtat(false, true, 0, 5), 'à gagner');
-  assert.equal(C.badgeEtat(false, true, 2, 5), 'à gagner, 2 sur 5');
-  assert.equal(C.badgeEtat(false, false, 5, 5), 'à gagner, à rejouer');
-  assert.equal(C.badgeEtat(false, false, 0, 0), 'à gagner');
+/* #181, #410 : l'état écrit d'un badge dans la liste */
+test('U181 badge : gagné ou à gagner, avec ce qu\'on sait du meilleur passage', () => {
+  const e = (...a) => plain(C.badgeEtat(...a));
+  assert.deepEqual(e(true, true, 0, false, 5, 5), ['gagné', 'sans faute']);
+  assert.deepEqual(e(true, false, 1, true, 5, 5), ['gagné', '1 erreur']);
+  assert.deepEqual(e(false, false, 3, true, 5, 5), ['à gagner', '3 erreurs']);
+  assert.deepEqual(e(true, false, null, false, 5, 5), ['gagné']);
+  assert.deepEqual(e(true, false, null, true, 2, 5), ['gagné', 'à jouer']);
+  assert.deepEqual(e(false, false, null, true, 2, 5), ['à gagner', '2 sur 5']);
+  assert.deepEqual(e(false, false, 0, false, 5, 5), ['à gagner', 'à rejouer']);
+  assert.deepEqual(e(false, false, null, false, 0, 0), ['à gagner']);
 });
 /* #178 : ce qu'on lit sous le podium */
-test('U135 ma place : joueurs, écart au podium à portée seulement, tout joué, seul, après le départ', () => {
-  const L = plain(C.quizBoard([['a', 300], ['b', 150], ['c', 130], ['d', 110], ['e', 110]].map(([id, n]) => ({ id, a: n > 150 ? { x: 150, y: n - 150 } : { x: n } })), ['a', 'b', 'c', 'd', 'e']));
+test('U135 ma place : joueurs, écart au podium à portée seulement, tout pris, seul, après le départ', () => {
+  const L = plain(C.quizBoard([['a', 'x:30:0:60'], ['b', 'x:15:0:60'], ['c', 'x:13:0:60'], ['d', 'x:11:0:60'], ['e', 'x:11:0:60']].map(([id, k]) => passe(id, k)), ['a', 'b', 'c', 'd', 'e'], QS));
   const t = (me, rest, b, on = true) => plain(C.quizPlace(L, me, rest, b, on));
-  assert.deepEqual(t('d', 62, 6), ['Ta place : 4e sur 5 joueurs, 110 points', 'Le podium est à 20 points de toi.', 'Il te reste 62 questions, 100 à 150 points par bonne réponse.']);
-  assert.equal(t('e', 62, 6)[0], 'Ta place : 4e sur 5 joueurs, 110 points');
-  assert.deepEqual(t('c', 1, 6), ['Ta place : 3e sur 5 joueurs, 130 points', 'Il te reste 1 question, 100 à 150 points par bonne réponse.']);
-  assert.deepEqual(t('d', 0, 6), ['Ta place : 4e sur 5 joueurs, 110 points', 'Tu as joué toutes les questions.', 'Il te reste 6 badges à gagner.']);
-  assert.deepEqual(t('d', 0, 0), ['Ta place : 4e sur 5 joueurs, 110 points']);
-  assert.deepEqual(t('d', 62, 6, false), ['Ta place finale : 4e sur 5 joueurs, 110 points']);
-  assert.deepEqual(t('d', null, 6), ['Ta place : 4e sur 5 joueurs, 110 points']);
+  assert.deepEqual(t('d', 620, 6), ['Ta place : 4e sur 5 joueurs, 110 points en 1 min 00', 'Le podium est à 20 points de toi.', 'Il te reste 620 points à prendre.']);
+  assert.equal(t('e', 620, 6)[0], 'Ta place : 4e sur 5 joueurs, 110 points en 1 min 00');
+  assert.deepEqual(t('c', 8, 6), ['Ta place : 3e sur 5 joueurs, 130 points en 1 min 00', 'Il te reste 8 points à prendre.']);
+  assert.deepEqual(t('d', 0, 6), ['Ta place : 4e sur 5 joueurs, 110 points en 1 min 00', 'Tu as tous les points.', 'Il te reste 6 badges à gagner.']);
+  assert.deepEqual(t('d', 0, 0), ['Ta place : 4e sur 5 joueurs, 110 points en 1 min 00']);
+  assert.deepEqual(t('d', 620, 6, false), ['Ta place finale : 4e sur 5 joueurs, 110 points en 1 min 00']);
+  assert.deepEqual(t('d', null, 6), ['Ta place : 4e sur 5 joueurs, 110 points en 1 min 00']);
   /* pas classé : seulement ce qu'il reste */
-  assert.deepEqual(t('z', 62, 6), ['Il te reste 62 questions, 100 à 150 points par bonne réponse.']);
-  const loin = plain(C.quizBoard([{ id: 'a', a: { x: 150, y: 150, z: 150 } }, { id: 'b', a: { x: 150, y: 150 } }, { id: 'c', a: { x: 150, y: 140 } }, { id: 'd', a: { x: 100 } }], ['a', 'b', 'c', 'd']));
-  assert.deepEqual(plain(C.quizPlace(loin, 'd', 1, 1, true)), ['Ta place : 4e sur 4 joueurs, 100 points', 'Il te reste 1 question à jouer et 1 badge à gagner.']);
-  /* à 150 points par question, l'écart de 190 tient dans deux questions */
-  assert.equal(plain(C.quizPlace(loin, 'd', 2, 1, true))[1], 'Le podium est à 190 points de toi.');
-  assert.deepEqual(plain(C.quizPlace(plain(C.quizBoard([{ id: 'a', a: { x: 130 } }], ['a'])), 'a', 0, 0, true)), ['Premier à jouer : 130 points']);
+  assert.deepEqual(t('z', 620, 6), ['Il te reste 620 points à prendre.']);
 });
-test('U285 sous le podium : question entamée à 100 points, « Seul au classement » si d’autres ont joué sans marquer (#285)', () => {
-  assert.equal(C.quizMaxi(['a', 'b', 'c'], { a: 130 }, { b: 1000 }, 41000), 250);
-  assert.equal(C.quizMaxi(['b'], {}, {}, 0), 150);
-  const L = plain(C.quizBoard([['a', 450], ['b', 440], ['c', 430], ['d', 250]].map(([id, n]) => ({ id, a: { x: 150, y: 150, z: n - 300 } })), ['a', 'b', 'c', 'd']));
-  L[3].pts = 250; /* 180 points sous le podium */
-  assert.equal(plain(C.quizPlace(L, 'd', 2, 0, true, 300))[1], 'Le podium est à 180 points de toi.');
-  assert.deepEqual(plain(C.quizPlace(L, 'd', 2, 0, true, 150)).slice(1), ['Il te reste 2 questions à jouer.']);
-  assert.deepEqual(plain(C.quizPlace(L, 'z', 2, 0, true, 200)), ['Il te reste 2 questions, 100 points par bonne réponse.']);
-  const seul = plain(C.quizBoard([{ id: 'a', a: { x: 130 } }], ['a']));
-  assert.equal(plain(C.quizPlace(seul, 'a', 0, 0, true, 0, 3))[0], 'Seul au classement : 130 points');
-  assert.equal(plain(C.quizPlace(seul, 'a', 0, 0, true, 0, 1))[0], 'Premier à jouer : 130 points');
+test('U285 sous le podium : écart hors de portée tu, égalité de points avec le 3e dite, « Seul au classement » si d’autres ont joué sans marquer (#285, #410)', () => {
+  const L = plain(C.quizBoard([['a', 'x:13:0:10'], ['b', 'x:12:0:10'], ['c', 'x:11:0:10'], ['d', 'x:11:0:20']].map(([id, k]) => passe(id, k)), ['a', 'b', 'c', 'd'], QS));
+  assert.equal(plain(C.quizPlace(L, 'd', 40, 0, true))[1], 'À égalité avec le podium : il faut aller plus vite.');
+  L[3].pts = 40;
+  assert.deepEqual(plain(C.quizPlace(L, 'd', 30, 0, true)).slice(1), ['Il te reste 30 points à prendre.'], '70 points d\'écart, 30 à prendre');
+  const seul = plain(C.quizBoard([passe('a', 'x:13:0:5')], ['a'], QS));
+  assert.equal(plain(C.quizPlace(seul, 'a', 0, 0, true, 3))[0], 'Seul au classement : 130 points en 5 s');
+  assert.equal(plain(C.quizPlace(seul, 'a', 0, 0, true, 1))[0], 'Premier à jouer : 130 points en 5 s');
 });
 test('U56 correction en attente : terminée, ou perdue si publiée sans elle', () => {
   const j = { a: { text: 'n', k: ['text'] }, b: { text: 'n', k: ['text'] }, c: { text: 'n', k: ['text'] }, d: { text: 'n', k: ['text'] } };
@@ -532,21 +568,55 @@ test('U59 genre tapé à la main : mot français connu traduit, sinon gardé tel
 });
 
 /* ---------- grand quiz (v1.28) ---------- */
-test('U60 quiz : 150 points tout de suite, 100 à 30 s et après, horloge déréglée sans effet', () => {
-  assert.deepEqual([0, 15000, 30000, 9e9, -5000, NaN].map(C.quizPts), [150, 125, 100, 100, 150, 150]);
+test('U60 quiz : 10 par question, −2 par mauvaise réponse, temps borné et écrit en clair', () => {
+  assert.deepEqual([C.quizPtsPassage(5, 0), C.quizPtsPassage(5, 1), C.quizPtsPassage(5, 10)], [50, 48, 30]);
+  assert.deepEqual([0, 400, 41400, -5000, NaN, 9e9].map(C.quizSec), [1, 1, 41, 1, 1, 36000]);
+  assert.deepEqual([41, 60, 245].map(C.quizTemps), ['41 s', '1 min 00', '4 min 05']);
 });
-test('U61 quiz reçu : questions connues et nombres permis seulement', () => {
-  const l = plain(C.cleanQuiz([{ id: 'lea', a: { x: 150, y: 1, z: 2, w: 100, inconnue: 120 }, pirate: 1 }, { id: 'paul', a: { x: 151, y: 0, z: 99.5, w: '<b>' } }, { id: 'c', a: [120] }, { id: 'd' }, { id: '<x>', a: { x: 120 } }], ['x', 'y', 'z', 'w']));
-  assert.deepEqual(l, [{ id: 'lea', a: { x: 150, y: 1, z: 2, w: 100 } }, { id: 'paul', a: {} }, { id: 'c', a: {} }, { id: 'd', a: {} }]);
-  assert.equal(C.cleanQuiz([{ id: 'a', a: JSON.parse('{"__proto__":150,"x":120}') }], ['x'])[0].a.x, 120);
+test('U61 quiz reçu : questions, séries et nombres permis seulement', () => {
+  const l = plain(C.cleanQuiz([{ id: 'lea', a: { x_1: 150, y_1: 1, z_1: 2, w_1: 100, inconnue: 120 }, c: { x_1: 100, y_1: 3 }, m: { 'x:5:1:41': 1, 'x:6:12:36000:h': 7, 'x:5:11:41': 1, 'x:0:0:1': 1, 'x:21:0:1': 1, 'x:5:0:0': 1, 'x:5:0:36001': 1, 'inconnue:5:0:1': 1, 'constructor:5:0:1': 1, 'x:5:0:1:z': 1 }, pirate: 1 },
+    { id: 'paul', a: { x_1: 151, y_1: 0, z_1: 99.5, w_1: '<b>' }, m: 'x' }, { id: 'c', a: [120] }, { id: 'd' }, { id: '<x>', a: { x_1: 120 } }], ['x_1', 'y_1', 'z_1', 'w_1']));
+  const vide = id => ({ id, a: {}, c: {}, m: {} });
+  assert.deepEqual(l, [{ id: 'lea', a: { x_1: 150, y_1: 1, z_1: 2, w_1: 100 }, c: { x_1: 100 }, m: { 'x:5:1:41': 1, 'x:6:12:36000:h': 1 } }, vide('paul'), vide('c'), vide('d')]);
+  assert.equal(C.cleanQuiz([{ id: 'a', a: JSON.parse('{"__proto__":150,"x_1":120}') }], ['x_1'])[0].a.x_1, 120);
 });
-test('U62 quiz : votes par réponse, questions maudites dès trois joueurs et seulement celles déjà jouées', () => {
-  const D = [{ id: 'a', a: { x: 120, y: 1, z: 1 } }, { id: 'b', a: { x: 2, y: 2 } }, { id: 'c', a: { x: 100, z: 130 } }, { id: 'parti', a: { x: 1 } }], ids = ['a', 'b', 'c'];
+test('U62 quiz : votes par premier choix, questions maudites dès trois joueurs et seulement celles déjà jouées', () => {
+  const D = [{ id: 'a', a: { x: 120, y: 1, z: 1 } }, { id: 'b', a: {}, c: { x: 2, y: 2 } }, { id: 'c', a: { z: 130 }, c: { x: 100 } }, { id: 'parti', a: { x: 1 } }], ids = ['a', 'b', 'c'];
   assert.deepEqual(plain(C.quizVotes(D, ids, 'x')), [2, 0, 1]);
   assert.deepEqual(plain(C.quizHard(D, ids, 'a', 5)), ['y', 'z', 'x']);
   assert.deepEqual(plain(C.quizHard(D, ids, 'c', 5)), ['z', 'x'], 'y pas encore jouée par c');
   assert.deepEqual(plain(C.quizHard(D, ids, 'a', 1)), ['y']);
   assert.deepEqual(plain(C.quizHard(D, ['a', 'b'], 'a', 5)), []); assert.deepEqual(plain(C.quizHard(D, ids, 'zoe', 5)), []);
+  /* le premier choix depuis la 2.27 prime sur ce qu'une appli pas à jour récrit ensuite */
+  assert.deepEqual(plain(C.quizVotes([{ id: 'a', a: { x: 150 }, c: { x: 2 } }], ['a'], 'x')), [0, 0, 1]);
+});
+test('U410 meilleur passage : points puis temps, étoile gardée, anciens résultats, rien d\'écrit pour moins bien (#410)', () => {
+  const qk = QS.y, best = (d, tous) => { const b = plain(C.quizBest(d, 'y', qk, tous)); return [b.pts, b.t, b.e, b.etoile]; };
+  assert.deepEqual(best(passe('a', 'y:5:0:60', 'y:5:3:5')), [50, 60, 0, true]);
+  assert.deepEqual(best(passe('a', 'y:5:1:60', 'y:5:1:40')), [48, 40, 1, false], 'à points égaux, le plus rapide');
+  assert.deepEqual(best(passe('a', 'y:5:1:60', 'y:5:0:40:h')), [48, 60, 1, false], 'après le départ : hors classement');
+  assert.deepEqual(best(passe('a', 'y:5:1:60', 'y:5:0:40:h'), true), [50, 40, 0, true]);
+  /* avant la 2.27 : 10 par bonne réponse sans malus ; 30 s pour une mauvaise, le bonus donne le temps des bonnes */
+  const vieux = { id: 'a', a: { y_1: 150, y_2: 125, y_3: 100, y_4: 1, y_5: 2 } };
+  assert.deepEqual(best(vieux), [30, 105, 2, false]);
+  assert.deepEqual(best({ a: { y_1: 150, y_2: 150 } }), [20, 1, null, false], 'série à moitié faite : ni erreurs ni étoile');
+  assert.deepEqual(best({ a: { y_1: 150, y_2: 150, y_3: 150, y_4: 150, y_5: 150 } }), [50, 1, 0, true], 'ancienne série parfaite : étoile');
+  assert.deepEqual(best({ a: { y_1: 150 }, c: { y_1: 2 } }), [0, 0, null, false], 'vue d\'abord depuis la 2.27 : ne compte pas');
+  /* les erreurs sont celles du meilleur passage seulement ; fini = un passage complet */
+  const mele = { a: { y_1: 150, y_2: 150, y_3: 150, y_4: 150 }, m: { 'y:5:6:20': 1 } };
+  assert.deepEqual(best(mele), [40, 1, null, false]); assert.equal(C.quizBest(mele, 'y', qk).fini, true);
+  assert.equal(C.quizBest({ a: { y_1: 150 } }, 'y', qk).fini, false);
+  /* série agrandie : l'étoile reste, il y a de nouveau des points à prendre */
+  const plus = { y: [...qk, 'y_6'] };
+  assert.equal(C.quizAPrendre(passe('a', 'y:5:0:10'), plus), 10); assert.equal(C.quizAPrendre(passe('a', 'y:5:0:10'), { y: qk.slice(0, 4) }), 0);
+  const n = (d, e, t, h) => C.quizNouveau(d, 'y', qk, e, t, h);
+  assert.equal(n(passe('a'), 2, 30), 'y:5:2:30', 'premier passage');
+  assert.equal(n(passe('a', 'y:5:1:30'), 2, 5), null, 'moins de points');
+  assert.equal(n(passe('a', 'y:5:1:30'), 1, 30), null, 'même résultat');
+  assert.equal(n(passe('a', 'y:5:1:30'), 1, 29), 'y:5:1:29'); assert.equal(n(passe('a', 'y:5:1:30'), 0, 99), 'y:5:0:99');
+  assert.equal(n(passe('a', 'y:5:0:5:h'), 2, 30), 'y:5:2:30', 'un essai hors classement n\'empêche rien');
+  assert.equal(n(passe('a', 'y:5:1:30'), 0, 9, true), 'y:5:0:9:h');
+  assert.equal(n({ a: { y_1: 150, y_2: 150, y_3: 150, y_4: 150, y_5: 1 } }, 4, 99), 'y:5:4:99', 'premier passage d\'une ancienne série, gardé pour ses erreurs');
 });
 test('U63 mode démo : fusion comme Firestore, les objets se complètent, le reste est remplacé', () => {
   assert.deepEqual(plain(C.mergeDeep({ a: { x: 1 }, l: [1, 2], n: 1 }, { a: { y: 2 }, l: [3], n: null })), { a: { x: 1, y: 2 }, l: [3], n: null });
@@ -1070,7 +1140,7 @@ test('U3151 carnet : brouillon relu filtré, identifiants refusés à la publica
 });
 test('U3230 restauration : cent photos partent en lots que la base accepte', () => {
   const ops = Array.from({ length: 100 }, (_, i) => i), l = BK.lots(ops, () => 240000);
-  assert.ok(l.length > 1 && l.every(x => x.length * 240000 <= 8e6), l.map(x => x.length).join());
+  assert.ok(l.length > 1 && l.every(x => x.length * 240000 <= 3e6), l.map(x => x.length).join());
   assert.deepEqual(l.flat(), ops);
   assert.deepEqual(BK.lots(Array.from({ length: 900 }, (_, i) => i), () => 200).map(x => x.length), [400, 400, 100]);
   assert.deepEqual(BK.lots([1], () => 9e6), [[1]]);
@@ -1443,16 +1513,34 @@ test('U3741 escale posée librement près des 4 endroits : la route ne mord aucu
 });
 
 /* ---------- la 3.0 en préparation (#32) ---------- */
-test('U3201 rien de la 3.0 en production : ni ses fichiers ni ses lignes « //@v3 » dans la page ou la démo', () => {
-  const R = path.join(__dirname, '..', '..'), v3 = path.join(__dirname, '..', 'v3');
-  const lignes = fs.readdirSync(v3).flatMap(f => fs.readFileSync(path.join(v3, f), 'utf8').split('\n')).map(l => l.trim())
-    .filter(l => l.length > 25 && !/^(\/\/|\/\*)/.test(l) && !/\*\/$/.test(l));
-  assert.ok(lignes.length, 'aucune ligne à chercher');
+test('U3201 rien de la 3.0 en production : ses fichiers ne sont ni dans la page, ni dans la démo, ni dans fb.js', () => {
+  const R = path.join(__dirname, '..', '..'), v3 = path.join(__dirname, '..', 'v3'), lire = f => fs.readFileSync(f, 'utf8');
+  /* 1. aucune ligne de code des fichiers de _source/v3/ dans les deux pages publiées */
+  const sources = fs.readdirSync(v3).filter(f => /\.(js|css)$/.test(f));
+  const lignes = sources.flatMap(f => lire(path.join(v3, f)).split(/\r?\n/)).map(l => l.trim())
+    .filter(l => l.length > 25 && /v3/i.test(l) && !/^(\/\/|\/\*)/.test(l) && !/\*\/$/.test(l)); // les lignes qui nomment la 3.0 : les autres peuvent ressembler à du code 2.x
+  assert.ok(sources.length >= 2 && lignes.length > 10, 'rien à chercher : le test ne prouverait rien');
   for (const f of ['index.html', 'demo/index.html']) {
-    const page = fs.readFileSync(path.join(R, f), 'utf8');
-    assert.ok(!page.includes('//@v3'), f);
+    const page = lire(path.join(R, f));
     assert.deepEqual(lignes.filter(l => page.includes(l)), [], f);
+    for (const mot of ['data-v3', 'ion27:v3', 'ion27-v3', 'v3Bloc']) assert.ok(!page.includes(mot), f + ' contient « ' + mot + ' »');
   }
+  /* 2. le Firebase de la vraie appli vient de fb-entry.js seul, qui ne sait rien de la 3.0 ; celui de la recette porte le repère */
+  assert.ok(!lire(path.join(R, 'fb.js')).includes('ion27-v3'), 'fb.js porte le repère de la 3.0');
+  assert.ok(lire(path.join(v3, 'fb', 'fb.js')).includes('ion27-v3'), 'le fb.js de la recette n’a pas été reconstruit (build_repo.py --fb)');
+  assert.ok(!/v3/i.test(lire(path.join(R, '_source', 'fb-entry.js'))), 'fb-entry.js parle de la 3.0 : la mettre dans _source/v3/fb/entree.js');
+  /* 3. la construction ne les ajoute que pour la recette, et la page de recette les porte bien (sinon le point 1 passerait à vide) */
+  const build = lire(path.join(R, '_source', 'scripts', 'build_repo.py'));
+  assert.equal((build.match(/ if v3 else ''/g) || []).length, 2, 'build_repo.py : les fichiers v3 doivent dépendre de « v3 »');
+  assert.ok(/v3=bool\(REC\)/.test(build) && (build.match(/v3=/g) || []).length === 2, 'build_repo.py : seule la page de recette reçoit v3');
+});
+/* la fonction pure de l'écran d'essai : six lignes, « non » accompagné de quoi faire */
+test('U3202 écran d’essai de la 3.0 : oui, non ou illisible pour chaque point, jamais autre chose', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'essai.js'), 'utf8'), f = /function v3Lignes\(r\)\{[\s\S]*?\]\]\}/.exec(src)[0];
+  const v3Lignes = new Function(f + ';return v3Lignes')();
+  const L = v3Lignes({ jeton: { google: true, adresse: false }, rec: { proprio: 1, rattache: 0 }, vrai: { proprio: -1, rattache: 1 } });
+  assert.deepEqual(L.map(l => l[1]), ['oui', 'non', 'oui', 'non', '?', 'oui']);
+  assert.ok(L.every(l => l.length === 3 && l[2].length > 10 && !l.join(' ').includes('@')));
 });
 
 /* ---------- voyage lu par rôles (#73) ---------- */
@@ -1480,9 +1568,12 @@ test('U345 page de démo : sans base ni manifeste, cachée des moteurs, la cale 
   assert.ok(!h.includes('src="photos/') && h.includes('href="../icons/'), 'les images de l’appli sont lues un cran plus haut');
   assert.ok(!lireR('index.html').includes('DEMO_CONTENU'), 'rien de la démo dans la vraie appli');
 });
-test('U3450 photos de la démo : petites, sans données cachées (lieu, appareil)', () => {
+test('U3450 photos de la démo : des copies réduites (jamais les originaux), nettes, sans données cachées (lieu, appareil)', () => {
+  // largeur et hauteur lues dans l'en-tête JPEG (marqueurs SOF0 à SOF2), sans dépendance
+  const taille = o => { for (let i = 2; i < o.length;) { const m = o[i + 1]; if (m >= 0xc0 && m <= 0xc2) return [o.readUInt16BE(i + 7), o.readUInt16BE(i + 5)]; i += 2 + o.readUInt16BE(i + 2); } return [0, 0]; };
   for (const n of [1, 2, 3, 4]) { const o = fs.readFileSync(path.join(RACINE, 'demo', 'photos', 'np' + n + '.jpg'));
-    assert.ok(o.length < 40000, n + ' : ' + o.length + ' octets'); assert.equal(o.indexOf('Exif'), -1); assert.equal(o.indexOf('http://ns.adobe.com'), -1); }
+    const cote = Math.max(...taille(o)); assert.ok(cote >= 1000 && cote <= 1200, n + ' : ' + cote + ' px'); assert.ok(o.length < 300000, n + ' : ' + o.length + ' octets');
+    assert.equal(o.indexOf('Exif'), -1); assert.equal(o.indexOf('http://ns.adobe.com'), -1); }
 });
 test('U3451 copie hors ligne : la démo n’y entre jamais', () => {
   const ecoutes = {}, base = 'https://x.test/appli/';
@@ -1550,4 +1641,39 @@ test('U380 lien d\'idée avec une apostrophe : gardé en %27 ; le reste toujours
   for (const u of ["http://x.fr/l'eau", "javascript:alert('x')", "https://x.fr/l'eau\"onerror=\"x", "https://x.fr/l'<b>", "https://x.fr/l'eau et", "https://x.fr/`'", 12, null]) assert.equal(url(u), '', String(u));
   /* le lien recopié dans « Le bon plan » reste entier (#336) */
   assert.equal(C.morceauxLiens('Lien : ' + url("https://x.fr/l'eau")).filter(m => m[1])[0][0], 'https://x.fr/l%27eau');
+});
+
+/* ---------- journal regroupé (#393) et « Nouveau dans l'appli » (#392) ---------- */
+const JG = [{ de: '2.10.0', titre: 'B', lignes: ['b1', 'b2', 'b3', 'b4'] }, { de: '2.3.0', titre: 'A', lignes: ['a'] }, { de: '1.0', titre: 'Z', lignes: ['z'] }];
+const JC = '## 2.10.1 · x\n- neuf\n## 2.10.0 · x\n## 2.9.5 · x\n- vieux\n## 2.3.0 · x\n## 1.15 · x\n## 1.0 · x\n- début';
+test('U393 journal regroupé : chaque version dans un groupe et un seul, comparée en nombres', () => {
+  const G = C.grouperJournal(JC, JG);
+  assert.deepEqual(plain(G.map(g => [g.titre, g.entrees.map(e => e.v), g.versions])),
+    [['B', ['2.10.1', '2.10.0'], 'Versions 2.10'], ['A', ['2.9.5', '2.3.0'], 'Versions 2.3 à 2.9'], ['Z', ['1.15', '1.0'], 'Versions 1.0 à 1.15']]);
+  assert.equal(G[0].lignes.length, 3); assert.deepEqual(plain(G[0].entrees[0].puces), ['neuf']);
+  assert.equal(C.grouperJournal('## 1.1 · x', JG)[0].versions, 'Version 1.1'); // groupes sans version : absents
+  assert.equal(C.grouperJournal(JC, undefined), null); assert.equal(C.grouperJournal(JC, []), null);
+});
+test('U3931 journal regroupé : en recette, « en partie » ou « pas encore » dans la vraie appli', () => {
+  const avance = v => plain(C.grouperJournal(JC, JG, v).map(g => g.avance));
+  assert.deepEqual(avance('2.10.1'), ['', '', '']);
+  assert.deepEqual(avance('2.10.0'), ['en partie pas encore dans la vraie appli', '', '']);
+  assert.deepEqual(avance('2.9.5'), ['pas encore dans la vraie appli', '', '']);
+});
+test('U3932 groupes du journal : de décroissants jusqu\'à 1.0, titre, une à trois lignes, aucun vide', () => {
+  const G = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'journal.json'), 'utf8'));
+  const log = fs.readFileSync(path.join(__dirname, '..', '..', 'CHANGELOG.md'), 'utf8');
+  assert.equal(G[G.length - 1].de, '1.0');
+  const n = v => v.split('.').reduce((a, x, i) => a + x * 1000 ** (2 - i), 0);
+  G.forEach((g, i) => { assert.ok(/^\d+\.\d+(\.\d+)?$/.test(g.de) && g.titre && g.lignes.length >= 1 && g.lignes.length <= 3, g.de);
+    if (i) assert.ok(n(g.de) < n(G[i - 1].de), 'ordre : ' + g.de); });
+  const R = C.grouperJournal(log.slice(log.indexOf('\n## ') + 1), G);
+  assert.equal(R.length, G.length, 'un groupe sans aucune version');
+  assert.equal(R.reduce((a, g) => a + g.entrees.length, 0), (log.match(/^## /gm) || []).length);
+});
+test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis une fois par groupe plus récent', () => {
+  assert.equal(C.nouveauteAMontrer('2.18.0', null), 'noter'); assert.equal(C.nouveauteAMontrer('2.18.0', '<x>'), 'noter');
+  assert.equal(C.nouveauteAMontrer('2.18.0', '2.18.0'), 'rien'); assert.equal(C.nouveauteAMontrer('2.18.0', '2.30.0'), 'rien');
+  assert.equal(C.nouveauteAMontrer('2.18.0', '2.9.0'), 'montrer'); assert.equal(C.nouveauteAMontrer('2.18.0', '0'), 'montrer');
+  assert.equal(C.nouveauteAMontrer(undefined, '0'), 'rien');
 });

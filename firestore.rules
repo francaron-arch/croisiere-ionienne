@@ -266,7 +266,7 @@ service cloud.firestore {
     }
     // UN VOYAGE PASSÉ (ou un voyage passé en historique, recopié ici par l'appli du propriétaire).
     // {v} : lettres minuscules, chiffres et tirets (« rec- » en tête pour les essais de la recette). La fiche
-    // porte « proprio », jamais changé ; ni clé de lien ni adresse. Créée par le chef d'un voyage déclaré
+    // porte « proprio », jamais changé, et « etat » (import, complet, retrait, retire) ; ni clé de lien ni adresse. Créée par le chef d'un voyage déclaré
     // (quota). Elle ne se supprime jamais (un état « retiré » dans la fiche) : ainsi personne ne reprend son
     // nom ni ce qu'elle contenait. Le propriétaire fait tout ; une personne désignée (accès à son adresse,
     // posé par CE propriétaire) lit.
@@ -275,7 +275,9 @@ service cloud.firestore {
       function accesP() { return /databases/$(database)/documents/acces/$(v + '_' + sha(mel())); }
       function proprio() { return signed() && exists(ficheP()) && get(ficheP()).data.proprio == request.auth.uid; }
       function designePar(p) { return g() && exists(accesP()) && get(accesP()).data.v == v && get(accesP()).data.p == p; }
-      function designe() { return g() && exists(ficheP()) && designePar(get(ficheP()).data.proprio); }
+      // Une personne désignée ne lit qu'un voyage dont la fiche dit « complet » : rien pendant un import, une
+      // reprise ou un effacement en cours, ni après le retrait.
+      function designe() { return g() && exists(ficheP()) && get(ficheP()).data.get('etat', '') == 'complet' && designePar(get(ficheP()).data.proprio); }
       // Pour écrire ou cacher, une personne désignée a d'abord laissé son adresse au propriétaire (auteurs/).
       function connu() { return designe() && exists(/databases/$(database)/documents/voyages/$(v)/auteurs/$(request.auth.uid)); }
       function monK() { return get(/databases/$(database)/documents/skippers/$(request.auth.uid)).data.k; }
@@ -295,7 +297,8 @@ service cloud.firestore {
           || (resource.data.cachee == true && resource.data.cacheePar == request.auth.uid && request.resource.data.cachee == false
               && request.time < resource.data.cacheeAt + duration.value(10, 'm')));
       }
-      allow get: if signed() && (resource.data.proprio == request.auth.uid || designePar(resource.data.proprio));
+      allow get: if signed() && (resource.data.proprio == request.auth.uid
+        || (resource.data.get('etat', '') == 'complet' && designePar(resource.data.proprio)));
       allow list: if signed() && resource.data.proprio == request.auth.uid;
       allow create: if signed() && v.matches('[a-z0-9][a-z0-9-]{0,39}') && request.resource.data.proprio == request.auth.uid
         && exists(/databases/$(database)/documents/skippers/$(request.auth.uid)) && peutCreer(monK());
@@ -335,9 +338,9 @@ service cloud.firestore {
       match /ajouts/{id} {
         function court(d, c, n) { return !(c in d) || (d[c] is string && d[c].size() <= n); }
         function bon(d) {
-          return d.keys().hasOnly(['par', 'nom', 'texte', 'img', 'jour', 'lieu', 'photo', 'at', 'cachee', 'cacheePar', 'cacheeAt'])
+          return d.keys().hasOnly(['par', 'nom', 'texte', 'img', 'jour', 'etape', 'lieu', 'photo', 'at', 'cachee', 'cacheePar', 'cacheeAt'])
             && d.par == request.auth.uid && d.at == request.time && d.cachee is bool
-            && d.texte is string && d.texte.size() <= 2000 && court(d, 'nom', 40) && court(d, 'jour', 40) && court(d, 'lieu', 40) && court(d, 'photo', 40)
+            && d.texte is string && d.texte.size() <= 2000 && court(d, 'nom', 40) && court(d, 'jour', 40) && court(d, 'etape', 40) && court(d, 'lieu', 40) && court(d, 'photo', 40)
             && (!('img' in d) || (d.img is string && d.img.size() <= 300000 && d.img[0:23] == 'data:image/jpeg;base64,'));
         }
         allow read: if proprio() || (designe() && resource.data.cachee == false);

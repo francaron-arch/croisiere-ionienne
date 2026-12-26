@@ -12,7 +12,7 @@ const puppeteer = require('puppeteer-core');
 const fs = require('fs');
 process.env.FIRESTORE_EMULATOR_HOST = process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8085';
 const admin = require('firebase-admin');
-const BASE = process.env.BASE || 'http://localhost:8765';
+const BASE0 = process.env.BASE || 'http://localhost:8765', BASE = BASE0;
 const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/opt/pw-browsers/chromium', '/usr/bin/chromium'].find(f => fs.existsSync(f));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const EMU = { host: '127.0.0.1', fs: 8085, auth: 9099 };
@@ -37,7 +37,22 @@ const txt = (p, s) => p.$eval(s, e => e.textContent).catch(() => '');
    à l'arrivée des données, remplaçait parfois le bouton entre les deux. Le toucher partait alors dans le vide (#154). */
 const click = (p, s) => until(() => p.evaluate(s => { const e = document.querySelector(s); if (!e) return false; e.click(); return true; }, s), s);
 /* un « téléphone » : contexte neuf, donc sa propre session anonyme et aucun cache */
-async function phone(k, { sk = false, me = null, vieuxFb = false, meteo = null, rec = false } = {}) {
+/* La recette telle qu'elle est publiée (avec la 3.0 en préparation, #32) : construite dans un dossier provisoire et
+   servie sur un second port, comme le fait R1 dans e2e.js. Lancée une fois, au premier parcours qui la demande. */
+let RECSITE = null;
+function siteRecette() {
+  if (RECSITE) return RECSITE;
+  const path = require('path'), http = require('http'), root = path.join(__dirname, '..', '..'), dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'rec3-'));
+  require('child_process').execFileSync('python3', [path.join(root, '_source/scripts/build_repo.py'), '--recette=' + dir], { stdio: 'ignore' });
+  const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+  const srv = http.createServer((q, r) => { const f = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
+    if (!f.startsWith(dir) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+    r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); }).listen(8766, '127.0.0.1');
+  srv.unref();
+  return RECSITE = 'http://localhost:8766';
+}
+async function phone(k, { sk = false, me = null, vieuxFb = false, meteo = null, rec = false, site = null } = {}) {
+  const BASE = site || BASE0;
   const ctx = await browser.createBrowserContext();
   const p = await ctx.newPage(); p.errs = []; p.ctx = ctx; p.logs = []; ouverts.push(p);
   p.on('console', m => p.logs.push(m.text().slice(0, 160)));
@@ -225,6 +240,27 @@ const TESTS = [
     const vk = (await db.doc('trips/' + base + '/conf/pub').get()).data().vk, v = (await db.doc('pub/' + vk).get()).data();
     ok(v.kh === require('crypto').createHash('sha256').update(base).digest('hex') && v.prog.kioni, 'vitrine de recette mal publiée');
     ok(!(await read(k, 'conf/pub')), 'la recette a touché au voyage de la vraie appli');
+    return [p];
+  }],
+  ['F13', 'Recette, 3.0 à l’essai : « Essayer la 3.0 » puis « Vérifier mon compte » répond par oui ou non, sans adresse (#32)', async k => {
+    const p = await phone(k, { sk: true, rec: true, site: siteRecette() }), base = 'rec_' + k;
+    const menu = async () => { await click(p, '#goCrew'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]');
+      await until(() => p.evaluate(() => { const x = document.querySelector('#whoM.on'); if (x) x.classList.remove('on'); return true; }), 'prénom'); };
+    await menu(); await until(() => p.$('[data-v3t]'), 'bloc de la 3.0 dans le menu du skipper');
+    ok(!(await p.$('[data-v3c]')), '« Vérifier mon compte » proposé avant d’avoir choisi d’essayer la 3.0');
+    await Promise.all([p.waitForNavigation(), click(p, '[data-v3t]')]); // « Essayer la 3.0 » : la page se recharge
+    await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper après rechargement');
+    await menu(); await click(p, '[data-v3c]');
+    const lignes = await until(() => p.evaluate(() => { const l = [...document.querySelectorAll('.v3l li')].map(e => e.textContent); return l.length === 6 && l; }), 'six réponses');
+    /* skipper par code, sans compte Google : rattaché à la recette, rien d'autre */
+    ok(/attaché à cet appareil : non/.test(lignes[0]) && /vérifiée : non/.test(lignes[1]) && /propriétaire du voyage : non/.test(lignes[2]), 'compte sans Google mal lu : ' + lignes.join(' | '));
+    ok(/Recette : cet appareil est rattaché par le code skipper : oui/.test(lignes[3]) && /Vrai voyage.*propriétaire : non/.test(lignes[4]) && /Vrai voyage.*code skipper : non/.test(lignes[5]), 'rattachement mal lu : ' + lignes.join(' | '));
+    const ecran = await p.evaluate(() => document.getElementById('crewP').textContent), uid = (await db.collection('trips/' + base + '/skdev').get()).docs[0].id;
+    ok(!ecran.includes('@') && !ecran.includes(uid), 'adresse ou identifiant de compte affiché');
+    ok(!(await read(k, 'meta/owner')) && (await db.collection('trips/' + k + '/skdev').get()).size === 0, 'la vérification a écrit dans le vrai voyage');
+    /* le propriétaire Google de la recette, posé dans la base pour l'essai : la ligne passe à oui */
+    await db.doc('trips/' + base + '/meta/owner').set({ uid }); await click(p, '[data-v3c]');
+    await until(() => p.evaluate(() => /propriétaire du voyage : oui/.test((document.querySelectorAll('.v3l li')[2] || {}).textContent || '')), 'propriétaire de la recette reconnu');
     return [p];
   }],
   ['F7', 'Lien visiteur coupé : le téléphone d’un autre skipper, revenu en ligne, ne le rouvre pas (#136)', async k => {

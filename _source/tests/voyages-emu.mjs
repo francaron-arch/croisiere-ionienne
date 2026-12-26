@@ -1,7 +1,7 @@
 /* Les droits de la 3.0 (#32, #395, #401, #406, #407) sur un faux Firebase (émulateur), avec les règles
    firestore.rules telles qu'elles seront collées. Aucune donnée réelle, adresses inventées (example.com).
-   Sommaire : V1 contenu du voyage en base · V2 fiche d'un voyage passé · V3 accès par personne
-              V4 contenu · V5 photos cachées · V6 ajouts · V7 historique et vitrine · V8 voyage déclaré en base.
+   Sommaire : B31 contenu du voyage en base · B32 fiche d'un voyage passé · B33 accès par personne
+              B34 contenu · B35 photos cachées · B36 ajouts · B37 historique et vitrine · B38 voyage déclaré en base.
    Importé par owner-emu.mjs et importe rules-emu.mjs : les trois se suivent (npm run test:rules).
 
    Documents lus par une règle (Firestore en permet 10 par écriture ou lecture simple) ; les cas les plus lourds :
@@ -11,7 +11,7 @@
      ajout écrit, photo ou ajout caché : fiche, accès, auteurs = 3 ; marque de retrait par l'auteur : 1
      écriture d'équipage dans un voyage déclaré en base : declares, histoire = 2 ; par le skipper : 3 ou 4
      vitrine écrite : skippers, owner, skdev, histoire, declares = 5 au plus
-   Essayé ci-dessous : V7 (historique de la recette), V8 (voyage déclaré en base, usage plein). */
+   Essayé ci-dessous : B37 (historique de la recette), B38 (voyage déclaré en base, usage plein). */
 import './rules-emu.mjs'; // attendu en entier avant de commencer : chaque fichier pose ses propres voyages déclarés, jamais deux à la fois
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -58,16 +58,16 @@ const mdp = appli(); await createUserWithEmailAndPassword(mdp.auth, MDP, 'motdep
 await linkWithCredential(mdp.auth.currentUser, gcred('g-mdp-' + T, 'ailleurs-' + T + '@example.com')); await mdp.auth.currentUser.getIdToken(true);
 const tous = { 'sans connexion': out, 'équipier anonyme': eq, 'Google non désigné': inconnu, 'adresse non vérifiée': nonv, 'compte mot de passe': mdp, 'autre propriétaire': pr2 };
 
-/* V1 : contenu du voyage en base, trips/<clé>/voyage : l'équipage lit, le skipper seul écrit. */
+/* B31 : contenu du voyage en base, trips/<clé>/voyage : l'équipage lit, le skipper seul écrit. */
 await setDoc(at(pr, base + '/voyage/fiche'), { nom: 'Essai', debut: '2030-01-01' });
 assert.ok(await lire(eq, base + '/voyage/fiche')); await getDocs(collection(eq.db, base + '/voyage'));
 await denied(setDoc(at(eq, base + '/voyage/fiche'), { nom: 'pirate' }), 'contenu du voyage écrit par un équipier');
 await denied(deleteDoc(at(eq, base + '/voyage/fiche')), 'contenu du voyage supprimé par un équipier');
 await denied(getDoc(at(out, base + '/voyage/fiche')), 'contenu du voyage lu sans connexion');
 await denied(setDoc(at(pr2, base + '/voyage/x'), { nom: 'x' }), 'contenu du voyage écrit par le skipper d’un autre voyage');
-console.log('V1 contenu du voyage en base : OK');
+console.log('B31 contenu du voyage en base : OK');
 
-/* V2 : fiche d'un voyage passé. */
+/* B32 : fiche d'un voyage passé. */
 const V = 'essai-' + T, vp = 'voyages/' + V, V2 = 'essai2-' + T;
 for (const [q, x] of Object.entries(tous).filter(([q]) => q !== 'autre propriétaire')) {
   if (x !== out) await denied(setDoc(at(x, vp), { proprio: x.uid, nom: 'x' }), 'voyage passé créé par ' + q);
@@ -94,9 +94,9 @@ for (const [q, x] of Object.entries(tous)) {
   await denied(getDoc(at(x, 'voyages/nexiste-pas-' + T)), 'voyage inexistant lu par : ' + q); // même refus : on ne devine pas ce qui existe
   await denied(getDocs(collection(x.db, 'voyages')), 'liste des voyages par : ' + q);
 }
-console.log('V2 fiche d’un voyage passé : OK');
+console.log('B32 fiche d’un voyage passé : OK');
 
-/* V3 : accès par personne. */
+/* B33 : accès par personne. */
 const acc = (v, a) => 'acces/' + v + '_' + sha(a), fiche = (v, a, p) => ({ v, a, p });
 await denied(setDoc(at(pr, acc('pasla-' + T, AMI)), fiche('pasla-' + T, AMI, pr.uid)), 'accès posé avant la fiche du voyage');
 await denied(setDoc(at(pr2, acc(V, AMI)), fiche(V, AMI, pr2.uid)), 'accès posé sur le voyage d’un autre');
@@ -130,6 +130,15 @@ await denied(deleteDoc(at(ami, acc(V, AMI2))), 'accès retiré par une personne 
 // la fiche du voyage : lue par la désignée, pas par les autres ; l'adresse du jeton peut porter des majuscules
 assert.ok(await lire(ami, vp)); assert.ok(await lire(pr, vp));
 await denied(getDoc(at(ami, 'voyages/' + V2)), 'voyage où l’on n’est pas désigné');
+// la fiche doit dire « complet » : rien pour un désigné pendant un import, un effacement en cours, ni après le retrait
+await setDoc(at(pr, vp + '/jours/etat'), { t: 'x' });
+for (const etat of ['import', 'retrait', 'retire', 'Complet', null]) {
+  await updateDoc(at(pr, vp), { etat: etat === null ? deleteField() : etat });
+  await denied(getDoc(at(ami, vp)), 'fiche lue par une désignée, état ' + etat); await denied(getDoc(at(ami, vp + '/jours/etat')), 'jour lu par une désignée, état ' + etat);
+  await denied(getDocs(collection(ami.db, vp + '/jours')), 'jours listés par une désignée, état ' + etat);
+  assert.ok(await lire(pr, vp + '/jours/etat'), 'le propriétaire lit toujours');
+}
+await updateDoc(at(pr, vp), { etat: 'complet' }); assert.ok(await lire(ami, vp + '/jours/etat')); await deleteDoc(at(pr, vp + '/jours/etat'));
 await denied(getDoc(at(nonv, vp)), 'voyage lu avec une adresse non vérifiée');
 await denied(getDoc(at(mdp, vp)), 'voyage lu avec un compte par mot de passe à l’adresse désignée');
 {
@@ -148,9 +157,9 @@ await denied(getDoc(at(mdp, vp)), 'voyage lu avec un compte par mot de passe à 
   else await denied(getDoc(at(pr2, vp)), 'compte relié à Google dont le jeton ne porte pas l’adresse vérifiée');
   console.log('   (jeton d’un compte anonyme relié à Google, sur l’émulateur : fournisseur ' + j.firebase.sign_in_provider + ', adresse ' + (j.email ? 'présente' : 'absente') + ', vérifiée ' + j.email_verified + ')');
   await deleteDoc(at(pr, acc(V, a))); }
-console.log('V3 accès par personne : OK');
+console.log('B33 accès par personne : OK');
 
-/* V4 : jours, lieux, traces. */
+/* B34 : jours, lieux, traces. */
 for (const c of ['jours', 'lieux', 'traces', 'equipage', 'textes']) {
   const d = vp + '/' + c + '/a1';
   await setDoc(at(pr, d), { t: 'Texte inventé' });
@@ -170,9 +179,9 @@ await denied(setDoc(at(pr, vp + '/inventes/a1'), { t: 'x' }), 'dossier inventé 
 await setDoc(at(pr, vp + '/prive/notes'), { t: 'Brouillon' }); assert.ok(await lire(pr, vp + '/prive/notes'));
 for (const [q, x] of Object.entries({ ...tous, 'personne désignée': ami })) { await denied(getDoc(at(x, vp + '/prive/notes')), 'dossier privé lu par : ' + q); await denied(setDoc(at(x, vp + '/prive/x'), { t: 'x' }), 'dossier privé écrit par : ' + q); }
 await denied(getDoc(at(pr, 'voyages/nexiste-pas-' + T + '/jours/a1')), 'jour d’un voyage inexistant, même pour un propriétaire');
-console.log('V4 contenu d’un voyage passé : OK');
+console.log('B34 contenu d’un voyage passé : OK');
 
-/* V5 : photos (#401). */
+/* B35 : photos (#401). */
 const ph = vp + '/photos/', IMG = 'data:image/jpeg;base64,AAAA', photo = (ouverte, cachee = false) => ({ img: IMG, legende: 'Inventée', jour: 'j1', ouverte, cachee });
 await denied(setDoc(at(pr, ph + 'x'), { img: IMG, ouverte: true }), 'photo sans « cachee »');
 await denied(setDoc(at(pr, ph + 'x'), { img: IMG, ouverte: 'oui', cachee: false }), 'photo avec « ouverte » qui n’est pas oui ou non');
@@ -225,12 +234,12 @@ await denied(getDoc(at(ami, gr + 'nexiste-pas')), 'grande image sans photo');
 for (const [q, x] of Object.entries(tous)) await denied(getDoc(at(x, gr + 'o1')), 'grande image lue par : ' + q);
 await updateDoc(at(ami, ph + 'o1'), cacher(ami)); await denied(getDoc(at(ami2, gr + 'o1')), 'grande image d’une photo qu’on vient de cacher');
 await updateDoc(at(ami, ph + 'o1'), remettre(ami));
-console.log('V5 photos cachées : OK');
+console.log('B35 photos cachées : OK');
 
-/* V6 : ajouts des personnes désignées (#406). */
+/* B36 : ajouts des personnes désignées (#406). */
 const re = vp + '/retraits/';
 const aj = vp + '/ajouts/', ajout = (x, plus = {}) => ({ par: x.uid, nom: 'Prénom inventé', texte: 'Souvenir inventé', jour: 'j1', at: serverTimestamp(), cachee: false, ...plus });
-await setDoc(at(ami, aj + ami.uid + '_00'), ajout(ami)); await setDoc(at(ami, aj + ami.uid + '_99'), ajout(ami, { img: IMG, lieu: 'l1', photo: 'o1' }));
+await setDoc(at(ami, aj + ami.uid + '_00'), ajout(ami)); await setDoc(at(ami, aj + ami.uid + '_99'), ajout(ami, { img: IMG, lieu: 'l1', etape: 'e2', photo: 'o1' }));
 await setDoc(at(ami2, aj + ami2.uid + '_00'), ajout(ami2));
 for (const [id, d, q] of [
   [ami.uid + '_100', ajout(ami), 'un 101e ajout'], [ami.uid + '_1', ajout(ami), 'identifiant court'], [ami.uid + 'x_01', ajout(ami), 'identifiant allongé'],
@@ -239,7 +248,7 @@ for (const [id, d, q] of [
   [ami.uid + '_01', ajout(ami, { texte: 12 }), 'texte qui n’en est pas un'], [ami.uid + '_01', ajout(ami, { img: 'data:image/svg+xml;base64,AAAA' }), 'image qui n’est pas un JPEG'],
   [ami.uid + '_01', ajout(ami, { img: IMG + 'A'.repeat(300000) }), 'image trop lourde'], [ami.uid + '_01', ajout(ami, { jour: 'j'.repeat(41) }), 'jour trop long'],
   [ami.uid + '_01', ajout(ami, { at: Timestamp.fromMillis(1) }), 'heure inventée'], [ami.uid + '_01', { par: ami.uid, at: serverTimestamp(), cachee: false }, 'ajout sans texte'],
-  [ami.uid + '_01', ajout(ami, { nom: 'n'.repeat(41) }), 'nom trop long'], [ami.uid + '_01', ajout(ami, { photo: 'p'.repeat(41) }), 'photo citée trop longue'],
+  [ami.uid + '_01', ajout(ami, { nom: 'n'.repeat(41) }), 'nom trop long'], [ami.uid + '_01', ajout(ami, { etape: 'e'.repeat(41) }), 'étape trop longue'], [ami.uid + '_01', ajout(ami, { photo: 'p'.repeat(41) }), 'photo citée trop longue'],
   [ami.uid + '_01', ajout(ami, { proprio: ami.uid }), 'champ « proprio » dans un ajout'], [ami.uid + '_01', ajout(ami, { cachee: true }), 'ajout créé déjà caché'],
   [ami.uid + '_01', ajout(ami, { cacheePar: ami2.uid }), 'ajout créé avec un « caché par »'], [ami.uid + '_01', (({ cachee, ...r }) => r)(ajout(ami)), 'ajout sans « cachee »'],
 ]) await denied(setDoc(at(ami, aj + id), d), q);
@@ -302,9 +311,9 @@ await denied(setDoc(at(ami, aj + ami.uid + '_02'), ajout(ami)), 'ajout créé ap
 await denied(updateDoc(at(ami, ph + 'o1'), cacher(ami)), 'photo cachée après le retrait de l’accès');
 { const lot = writeBatch(ami.db); lot.set(at(ami, re + ami.uid + '_99'), { at: serverTimestamp() }); lot.delete(at(ami, aj + ami.uid + '_99')); await lot.commit(); } // accès retiré : on retire encore le sien, avec sa marque, dans le même envoi
 await deleteDoc(at(pr, aj + ami.uid + '_00'));
-console.log('V6 ajouts des personnes désignées : OK');
+console.log('B36 ajouts des personnes désignées : OK');
 
-/* V7 : historique (#407). Avant, pendant, après avoir annulé. */
+/* B37 : historique (#407). Avant, pendant, après avoir annulé. */
 const H = 'histoire/' + sha(K), marque = x => ({ p: x.uid, at: serverTimestamp() });
 const pubV = 'pub/vitrine-v3-' + T, khK = sha(K);
 const fermes = ['prog', 'days', 'news', 'carnet', 'boat', 'voyage'], ouverts = ['bring', 'notes', 'crew', 'shop', 'carnetp'];
@@ -406,9 +415,9 @@ assert.equal(await lire(out, pubV), false, 'annuler ne rouvre pas la vitrine');
   await denied(setDoc(at(x, 'histoire/' + sha(K4)), marque(x)), 'voyage d’essai mis en historique par un propriétaire sans code');
   await denied(setDoc(at(x, 'declares/' + sha('invente-' + T)), marque(x)), 'voyage déclaré en base par un propriétaire sans code');
   await declarer(K, K2); }
-console.log('V7 historique et vitrine : OK');
+console.log('B37 historique et vitrine : OK');
 
-/* V8 : un voyage de plus, déclaré en base par le chef d'un voyage écrit dans les règles (sans les recoller). */
+/* B38 : un voyage de plus, déclaré en base par le chef d'un voyage écrit dans les règles (sans les recoller). */
 {
   const K5 = 'voyage-v3e-' + T, D = 'declares/' + sha(K5), GESTES = modele.match(/function gestes\(\) \{ return \[([^\]]*)\]/)[1].match(/[a-z0-9_]+/g); // tous les compteurs, lus dans les règles
   assert.ok(GESTES.length >= 33);
@@ -432,5 +441,5 @@ console.log('V7 historique et vitrine : OK');
   await updateDoc(at(eq, u), { [GESTES[GESTES.length - 1]]: increment(1) }); await denied(updateDoc(at(eq, u), { [GESTES[0]]: increment(2) }), 'ajout de 2 sur une fiche pleine d’un voyage déclaré en base');
   // déclaration retirée : plus d'écriture, la lecture reste
   await deleteDoc(at(pr, D)); await denied(setDoc(at(eq, 'trips/' + K5 + '/bring/b2'), { t: 'x' }), 'écriture après le retrait de la déclaration'); assert.ok(await lire(eq, 'trips/' + K5 + '/bring/b1'));
-  console.log('V8 voyage déclaré en base : OK');
+  console.log('B38 voyage déclaré en base : OK');
 }

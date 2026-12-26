@@ -48,25 +48,30 @@ if REC:
     T=T.replace('<title>','<title>Recette · ',1).replace('<meta name="theme-color" content="#0a3b58">','<meta name="theme-color" content="#ff7a00">',1)
 if '--fb' in sys.argv:
     import shutil;shutil.copy(S+'/fb-entry.js',BUILD+'/fb-entry.js')
-    subprocess.run([BUILD+'/node_modules/.bin/esbuild',BUILD+'/fb-entry.js','--bundle','--format=esm','--minify','--target=es2020','--outfile='+D+'/fb.js','--log-level=warning'],check=True,cwd=BUILD)
+    subprocess.run([BUILD+'/node_modules/.bin/esbuild',BUILD+'/fb-entry.js','--bundle','--format=esm','--minify','--target=es2020','--outfile='+R+'/fb.js','--log-level=warning'],check=True,cwd=BUILD)
+    # La recette a son propre fichier, avec la 3.0 en préparation (#32) : _source/v3/fb/entree.js enveloppe fb-entry.js,
+    # qui n'est pas touché. Le fb.js de la vraie appli reste donc le même à l'octet près.
+    os.makedirs(BUILD+'/v3/fb',exist_ok=True);shutil.copy(S+'/v3/fb/entree.js',BUILD+'/v3/fb/entree.js')
+    subprocess.run([BUILD+'/node_modules/.bin/esbuild',BUILD+'/v3/fb/entree.js','--bundle','--format=esm','--minify','--target=es2020','--outfile='+S+'/v3/fb/fb.js','--log-level=warning'],check=True,cwd=BUILD)
+FBJS=S+'/v3/fb/fb.js' if REC else R+'/fb.js'  # la recette charge sa propre copie, avec la 3.0
 # empreinte de fb.js : la page s'en sert pour écarter une copie hors ligne d'une version précédente (#104)
-fbh=hashlib.sha256(open(R+'/fb.js','rb').read()).hexdigest()[:16]
-chg='window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';'+('window.PRODV='+json.dumps(prodv)+';' if REC else '')
-# La 3.0 en préparation (#32) : _source/v3/ n'entre que dans la construction de recette.
+fbh=hashlib.sha256(open(FBJS,'rb').read()).hexdigest()[:16]
+# Groupes du journal (#393) : titres et trois lignes par groupe, repris par la fenêtre des nouveautés (#392)
+groupes='window.GROUPES='+json.dumps(json.load(open(S+'/journal.json',encoding='utf-8')),ensure_ascii=False).replace('</','<\\/')+';'
+chg=groupes+'window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';'+('window.PRODV='+json.dumps(prodv)+';' if REC else '')
+# La 3.0 en préparation (#32) : _source/v3/ n'entre que dans la construction de recette, jamais dans la vraie appli ni la démo.
 V3JS=sorted(glob.glob(S+'/v3/*.js'));V3CSS=sorted(glob.glob(S+'/v3/*.css'))
 def composer(T,data,chg,appv,suite={},essai='',autres={},v3=False):
-    page=T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')+(''.join(lire(f) for f in V3CSS) if v3 else '')).replace('/*EXTJS*/','\n'.join(lire(S+'/'+f,suite,autres) for f in ('core.js','securite.js','brevet.js','ext.js'))+essai+(''.join('\n'+lire(f) for f in V3JS) if v3 else ''))
-    # la 3.0 en préparation : hors de la recette, ses fichiers ne sont pas ajoutés et ses lignes « //@v3 » sont retirées
-    return page if v3 else re.sub(r'(?m)^.*//@v3[ \t]*\n','',page)
-out=composer(T,data,chg,appv,essai='\n'+lire(S+'/demo.js') if REC else '',v3=bool(REC))  # données d'essai : jamais dans la vraie appli
+    return T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')+(''.join(lire(f) for f in V3CSS) if v3 else '')).replace('/*EXTJS*/','\n'.join(lire(S+'/'+f,suite,autres) for f in ('core.js','securite.js','brevet.js','ext.js'))+essai+(''.join('\n'+lire(f) for f in V3JS) if v3 else ''))
+out=composer(T,data,chg,appv,essai='\n'+lire(S+'/demo.js') if REC else '',v3=bool(REC))  # données d'essai et 3.0 : jamais dans la vraie appli
 open(D+'/index.html','w',encoding='utf-8').write(out)
 # La démo à partager (#345), dans demo/ : la même page sans la variante recette, les photos un cran plus haut.
 suite=demo_page.apres(S);autres=demo_page.autres(S)
-demo_page.fabriquer(S,D,composer(lire(S+'/app.html',suite,autres),data.replace('"photos/','"../photos/').replace('window.CARTES='+json.dumps(cartes,separators=(',',':')),'window.CARTES={}'),
-  'window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';','v'+open(S+'/VERSION').read().strip()+' · '+stamp,suite,autres=autres),eu)
+demo_page.fabriquer(S,D,composer(lire(S+'/app.html',suite,autres),data.replace('"photos/','"../photos/'),
+  groupes+'window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';','v'+open(S+'/VERSION').read().strip()+' · '+stamp,suite,autres=autres),eu)
 if REC:
     import shutil
-    for f in ['fb.js','config.js']:shutil.copy(R+'/'+f,D+'/'+f)
+    shutil.copy(FBJS,D+'/fb.js');shutil.copy(R+'/config.js',D+'/config.js')
     for d in ['icons','photos','vendor','cartes']:shutil.copytree(R+'/'+d,D+'/'+d,dirs_exist_ok=True)
     shutil.copytree(S+'/icons-recette',D+'/icons',dirs_exist_ok=True)  # icône orange « RECETTE » : on la distingue de l'appli de l'équipage sur l'écran d'accueil
     m=json.load(open(R+'/manifest.webmanifest',encoding='utf-8'))
