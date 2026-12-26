@@ -10,20 +10,27 @@ import { getFirestore } from 'firebase-admin/firestore';
 const { lots } = createRequire(import.meta.url)('./lib.js');
 
 export function connect() {
-  let app;
-  if (process.env.FIRESTORE_EMULATOR_HOST) app = initializeApp({ projectId: process.env.GCLOUD_PROJECT || 'demo-ion27' });
+  let app, projet = process.env.GCLOUD_PROJECT || 'demo-ion27';
+  const emulateur = !!process.env.FIRESTORE_EMULATOR_HOST;
+  if (emulateur) app = initializeApp({ projectId: projet });
   else {
     let sa; try { sa = JSON.parse(process.env.FIREBASE_SA); } catch (_) { throw new Error('FIREBASE_SA absent ou illisible (coller tout le fichier JSON de la clé)'); }
-    app = initializeApp({ credential: cert(sa), projectId: sa.project_id });
+    projet = sa.project_id;
+    app = initializeApp({ credential: cert(sa), projectId: projet });
   }
   const db = getFirestore(app);
   return {
+    projet, emulateur,
     /* les voyages (clés des liens), y compris ceux sans document propre ; la recette est ignorée,
        sauf pour les retours (avecRecette) : c'est là que François essaie le bouton */
     async trips(avecRecette) { return (await db.collection('trips').listDocuments()).map(d => d.id).filter(id => avecRecette || !id.startsWith('rec_')); },
     async read(k, c) { const s = await db.collection('trips/' + k + '/' + c).get(); const o = {}; s.forEach(d => { o[d.id] = d.data(); }); return o; },
     /* propriétaire Google du voyage (identifiant technique) ; lu seul, sans ouvrir le reste de « meta » */
     async owner(k) { const s = await db.doc('trips/' + k + '/meta/owner').get(); return s.exists ? String(s.data().uid || '') : ''; },
+    /* remet le propriétaire (#308) par « create », qui refuse d'écraser ; rend faux si la fiche existe déjà */
+    async setOwner(k, uid) {
+      try { await db.doc('trips/' + k + '/meta/owner').create({ uid }); return true; } catch (e) { if (e && e.code === 6) return false; throw e; }
+    },
     /* supprime les vues visiteur (pub/<clé>) d'un voyage, reconnues à l'empreinte que les règles exigent ;
        « ancien » : clé connue de la copie, pour une vue publiée sans empreinte. Rend le nombre supprimé. */
     async purgeVitrines(k, ancien) {

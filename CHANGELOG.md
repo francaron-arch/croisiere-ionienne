@@ -2,7 +2,10 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.17.0
+Dans la vraie appli : 2.17.1
+
+## 2.17.1 · 26/12
+- La sauvegarde garde aussi qui est le skipper : après une restauration complète, il retrouve son rôle. Rien ne change à l'écran.
 
 ## 2.17.0 · 26/12
 - Skipper : « Passer en équipier », dans Équipage, montre ton appli sans tes boutons de skipper, avec ton prénom et tes votes. Un bouton te rend tout.
