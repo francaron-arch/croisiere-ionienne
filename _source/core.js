@@ -233,6 +233,11 @@ function progDecide(n,cache,sure,kept){const s=!!(sure||!cache);return{sure:s,ta
 function parseInvite(v){const get=n=>{const m=String(v||"").match(new RegExp("[#&]"+n+"=([a-z0-9_-]+)","i"));return m?m[1].replace(/[-_]+$/,""):""};
   const k=get("k");return k?{k,s:get("s")}:null}
 
+/* Mode équipier (#297) : le skipper a-t-il mis ses droits de côté dans cette fenêtre ? Le repère nomme le
+   voyage : un autre lien ouvert dans la même fenêtre ne l'hérite pas. Jamais pour un visiteur, ni sur un
+   téléphone qui n'a pas le rôle skipper enregistré. */
+const eqActif=o=>!o.vis&&!!o.voyage&&o.repere===o.voyage&&o.sk==="1";
+
 /* Ce téléphone est-il hors de l'équipage (#272) ? Ni voyage connu, ni visiteur. En recette, le voyage
    d'essai que l'appli se crée toute seule compte aussi, sauf pour qui en est le skipper. */
 const pasRelie=o=>!o.vis&&(!o.tk||!!o.recette&&String(o.tk).startsWith("essai-")&&!o.sk);
@@ -667,6 +672,14 @@ function etatSync(e){
   if(e.enAttente)return["#f2a03d","Hors ligne : tes modifications partiront au retour du réseau"];
   if(e.copie||e.horsLigne)return["#9aa9b3","Hors ligne : affichage des dernières données reçues"];
   return["#2fa86e","À jour, synchronisé avec l'équipage"]}
+
+/* ---------- double toucher (#245) ----------
+   Le second toucher d’un bouton à bascule, moins d’une demi-seconde après le premier, défaisait le choix. La liste
+   peut avoir bougé entre les deux (vote raccourci, idées retriées) : le même endroit de l'écran (24 px)
+   compte aussi, pas seulement le même bouton. vus : mémoire ; x, y à 0 : clavier. true = à ignorer. */
+function doubleToucher(vus,cle,t,x=0,y=0){const d=vus.ici,pres=v=>t-v<450;
+  if(cle in vus&&pres(vus[cle])||d&&(x||y)&&pres(d.t)&&Math.hypot(x-d.x,y-d.y)<24)return true;
+  vus[cle]=t;vus.ici={t,x,y};return false}
 
 /* ---------- mesure d'usage (#179) ---------- */
 /* Date du lundi (UTC) de la semaine d'un instant : « 2026-12-21 ». C'est le nom de la fiche des totaux. */
