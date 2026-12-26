@@ -13,9 +13,30 @@ on:
 permissions:
   contents: read
 jobs:
+  ecrans:
+    uses: ./.github/workflows/ecrans.yml
+    with: { sha: "${{ github.sha }}", tolere: "${{ github.ref_name == 'recette' }}" }
+
+  # le résultat attendu par la règle de main et par recette.py : vert si TOUT a réussi. « always » : un travail sauté passerait pour un vert
   doc-et-tests:
+    needs: [controles, ecrans]
+    if: always()
     runs-on: ubuntu-latest
     continue-on-error: ${{ github.ref_name == 'recette' }}
+    steps:
+      - name: Contrôles et tests d'écran au vert
+        env:
+          CONTROLES: ${{ needs.controles.outputs.vert }}
+          ECRANS: ${{ needs.ecrans.outputs.verts }}
+        run: |
+          echo "contrôles : ${CONTROLES:-0} · écrans, une machine par chiffre : ${ECRANS:-aucun}"
+          [ "$CONTROLES" = 1 ] && [ "$ECRANS" = 1111 ]
+
+  controles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: ${{ github.ref_name == 'recette' }}
+    outputs: { vert: "${{ steps.fin.outputs.vert }}" }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -66,15 +87,12 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund firebase@11.10.0 firebase-admin@13 firebase-tools@13 >/dev/null
           npx firebase emulators:exec --project demo-ion27 "node _source/tests/backup-emu.mjs && node _source/tests/owner-emu.mjs"
-      - name: Tests de bout en bout (mode démo, sans Firebase)
+      # les autres tests d'écran sont dans « ecrans », en parallèle. Ici, les écrans branchés au faux Firebase, avec les vraies règles
+      - name: Écrans avec le faux Firebase
         run: |
           npm install --no-save --prefix /tmp/pp puppeteer-core@24
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1
-          NODE_PATH=/tmp/pp/node_modules CHROME=$(which google-chrome) SHOTS=/tmp/shots node _source/tests/e2e.js
-          # les mêmes écrans branchés au faux Firebase, avec les vraies règles (firebase installé plus haut)
           NODE_PATH=/tmp/pp/node_modules:$PWD/node_modules CHROME=$(which google-chrome) npx firebase emulators:exec --project demo-ion27 "node _source/tests/emu-e2e.js"
-      - name: Captures
-        if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: captures, path: /tmp/shots, if-no-files-found: ignore }
+      - id: fin
+        run: echo "vert=1" >> "$GITHUB_OUTPUT"

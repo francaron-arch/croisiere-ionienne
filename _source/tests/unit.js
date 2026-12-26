@@ -876,3 +876,46 @@ test('U194 météo ajoutée à la main : le jour noté le plus proche est propos
   assert.equal(C.wxProche(wx, 'lun'), 'dim'); assert.equal(C.wxProche(wx, 'mer'), 'mar'); assert.equal(C.wxProche(wx, 'ven'), 's28'); assert.equal(C.wxProche(wx, 'sam'), 'dim');
   assert.equal(C.wxProche(wx, 'dim'), 'mar'); assert.equal(C.wxProche({}, 'lun'), '');
 });
+
+test('U162 restauration : le lien visiteur du jour reste, base perdue il revient coupé (#274)', () => {
+  const actif = { vk: 'aaa', off: false, at: 1 }, coupe = { vk: null, off: true, at: 2 };
+  for (const [auj, copie] of [[coupe, actif], [actif, coupe], [actif, undefined]]) {
+    const p = BK.planConf({ pub: auj }, copie ? { pub: copie } : {});
+    assert.ok(!p.perdu && !p.write.includes('pub') && !p.del.includes('pub'));
+  }
+  const p = BK.planConf({}, { pub: actif });
+  assert.deepEqual(plain([p.perdu, p.write, p.docs.pub, p.ancien]), [true, ['pub'], { vk: null, off: true, at: 1 }, 'aaa']);
+  assert.deepEqual(plain(BK.planConf(null, { pub: { vk: '../x' } }).docs.pub), { vk: null, off: true });
+  assert.equal(BK.planConf({}, { pub: { vk: '../x' } }).ancien, null);
+  assert.deepEqual(plain(BK.planConf({}, {}).write), []);
+  const t = { k: { conf: { pub: actif }, crew: {} }, l: { crew: {} } };
+  assert.equal(BK.liensActifs(t), 1); assert.equal(BK.liensActifs(BK.attendu(t)), 0); assert.equal(t.k.conf.pub.vk, 'aaa');
+});
+
+/* Un dossier ajouté à l'appli sans être ajouté à la sauvegarde doit faire échouer ce test, y compris quand son nom
+   n'est pas écrit en toutes lettres : toute forme inconnue échoue aussi. */
+test('U163 sauvegarde : tout dossier que l’appli lit ou écrit est copié ou exclu exprès (#274)', () => {
+  const src = path.join(__dirname, '..'), lis = f => fs.readFileSync(path.join(src, f), 'utf8');
+  const fichiers = ['core.js', 'demo.js', 'brevet.js', 'securite.js', 'fb-entry.js', ...['ext', 'app'].flatMap(d => fs.readdirSync(path.join(src, d)).filter(f => f.endsWith('.js')).map(f => d + '/' + f))];
+  // noms passés par variable, vérifiés à la main : leurs valeurs sont relevées ailleurs dans ce même test
+  const VARIABLES = { 'ext/carnet.js': ['c'], 'ext/socle.js': ['c'], 'demo.js': ['c'] };
+  const vus = new Set(), inconnus = [], note = (f, a) => {
+    a = a.trim(); let m;
+    if ((m = a.match(/^"(\w+)"$/))) vus.add(m[1]);
+    else if ((m = a.match(/^[\w.]+\?"(\w+)":"(\w+)"$/))) { vus.add(m[1]); vus.add(m[2]); }
+    else if (!(VARIABLES[f] || []).includes(a)) inconnus.push(f + ' : ' + a);
+  };
+  for (const f of fichiers) {
+    const s = lis(f);
+    for (const m of s.matchAll(/\bST\??\.(add|set|upd|del|plus|sub|publish|move)\(([^,()]*)(?:,([^,()]*))?/g)) { note(f, m[2]); if (m[1] === 'publish' || m[1] === 'move') note(f, m[3] || ''); }
+    for (const m of s.matchAll(/\b(?:dref|col)\(["'](\w+)["']/g)) vus.add(m[1]);
+    for (const m of s.matchAll(/\bdoc\(db,"(\w+)"/g)) vus.add(m[1]);
+    for (const m of s.matchAll(/\bfix\(["'](\w+)["']/g)) vus.add(m[1]);
+    for (const m of s.matchAll(/\[((?:"\w+",?)+)\]\.forEach\(c=>fix\(c/g)) for (const x of m[1].match(/\w+/g)) vus.add(x);
+  }
+  assert.deepEqual(inconnus, [], 'nom de dossier illisible : l’ajouter à VARIABLES après vérification');
+  assert.ok(vus.size >= 20, 'relevé incomplet : ' + [...vus]);
+  assert.deepEqual([...vus].filter(c => !BK.COLLECTIONS.includes(c) && !BK.EXCLUS.includes(c)), [], 'dossier à ajouter à COLLECTIONS ou à EXCLUS (backup/lib.js)');
+  const parties = lis('backup/workflows/restaurer.yml').match(/tout, ou une liste : ([\w,]+)/)[1].split(',');
+  assert.deepEqual(parties.slice().sort(), plain(BK.COLLECTIONS).sort(), 'restaurer.yml ne propose pas tous les dossiers');
+});
