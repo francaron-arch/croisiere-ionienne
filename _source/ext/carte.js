@@ -128,11 +128,11 @@ function planStop(id,o,day,old){const d=DAY[day],prog={},i=DAYS.indexOf(d);let s
   return{prog,days:{[day]:{seq}}}}
 let RET=null;
 function newStopOf(i){return{type:i.stop,name:i.t,short:i.t.length>22?i.t.slice(0,21)+"…":i.t,pitch:i.note?i.note.split(/[.!?]/)[0]:"",desc:i.note||"",la:i.la,lo:i.lo,when:"",tip:i.url?"Lien : "+i.url:"",prop:1,cok:[]}}
-function retainPanel(i){if(!RET||RET.idea!==i.id||RET.jour!==i.day)RET={jour:i.day,idea:i.id,id:"u"+rid(8),day:i.day||(i.near&&PDAYS.includes(dayOf(i.near))?dayOf(i.near):VOYAGE.roles.parDefaut),old:"bain"};
+function retainPanel(i){if(!RET||RET.idea!==i.id||RET.jour!==i.day)RET={jour:i.day,idea:i.id,id:"u"+rid(8),day:i.day||(i.near&&joursEscale().includes(dayOf(i.near))?dayOf(i.near):VOYAGE.roles.parDefaut),old:"bain"};
   return'<div class="ret" id="retB">'+retainBody(i)+'</div>'}
 function retainBody(i){const d=DAY[RET.day],night=d.night&&BY[d.night],o=newStopOf(i);
   const before=dayLen(d),stops=planStop(RET.id,o,RET.day,RET.old),after=tryProg({...stops.prog,[RET.id]:o},stops.days)[RET.day];
-  return'<h3>Retenir cette escale</h3><label>Journée<select id="retDay">'+PDAYS.map(k=>'<option value="'+k+'"'+(k===RET.day?" selected":"")+'>'+esc(DAY[k].D)+'</option>').join("")+'</select></label>'+
+  return'<h3>Retenir cette escale</h3><label>Journée<select id="retDay">'+joursEscale().map(k=>'<option value="'+k+'"'+(k===RET.day?" selected":"")+'>'+esc(DAY[k].D)+'</option>').join("")+'</select></label>'+
     (o.type==="nuit"&&night&&night.type==="nuit"?'<label>La nuit prévue à '+esc(night.short)+'<select id="retOld"><option value="bain"'+(RET.old==="bain"?" selected":"")+'>Devient une pause bain</option><option value="rm"'+(RET.old==="rm"?" selected":"")+'>Sort de la journée</option></select></label>':'')+
     '<p class="retm">'+fmt(before)+' MN → <b>'+fmt(after.miles)+' MN</b> ce jour-là</p>'+after.alerts.map(a=>'<p class="alr">⚠ '+esc(a)+'</p>').join("")+
     '<button class="btn s skm" data-a="retain" data-id="'+i.id+'">✓ Retenir au programme</button>'}
@@ -153,7 +153,7 @@ function removeStop(id){const o=BY[id],ds=DAYS.filter(d=>seqOf(d).includes(id));
   closeSheet();toast("Escale écartée : elle est dans « Écartés » (onglet Idées)")}
 function restoreStop(id){const o=BY[id];if(!o||!ISSK||progLock())return;
   /* escale d'origine : sa journée et sa place d'origine ; sinon au plus court */
-  const home=DAYS0.find(x=>PDAYS.includes(x.id)&&(x.seq||x.stops).includes(id)),day=PDAYS.includes(o.day)?o.day:home?home.id:VOYAGE.roles.parDefaut,d=DAY[day];let seq=seqOf(d).slice();
+  const home=DAYS0.find(x=>joursEscale().includes(x.id)&&(x.seq||x.stops).includes(id)),day=joursEscale().includes(o.day)?o.day:home?home.id:VOYAGE.roles.parDefaut,d=DAY[day];let seq=seqOf(d).slice();
   /* la nuit de CETTE journée : d.night peut être celle de la veille (journée vidée) ou l'escale elle-même */
   let night=seq.slice().reverse().find(x=>x!==id&&BY[x]&&BY[x].type==="nuit")||null;
   if(o.type==="nuit"&&night&&o.rep===night){progSet("prog",night,{type:"bain"});night=null}

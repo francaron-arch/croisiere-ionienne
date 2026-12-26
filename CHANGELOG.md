@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.27.3
 
+## 2.27.10 · 26/12
+- Rien ne change dans l'appli : préparation technique pour accueillir plus tard d'autres voyages.
+
 ## 2.27.9 · 26/12
 - Rien ne change dans l'appli : préparation technique, dans la recette seulement.
 

@@ -2,9 +2,8 @@
 /* =====================================================================
    Phases du voyage et idées de l'équipage
    ===================================================================== */
-const DEP=voyageLe(VOYAGE.depart).getTime(),END=voyageLe(VOYAGE.retour).getTime();
 /* Phase du voyage selon la date (ou ?phase=prep|soon|trip|after pour tester) : change la rubrique d'ouverture de l'espace équipage et les boutons de l'accueil. */
-function PHASE(){const t=Date.now(),q=new URLSearchParams(location.search).get("phase");if(q)return q;return t<DEP-10*864e5?"prep":t<DEP?"soon":t<END?"trip":"after"}
+function PHASE(){const t=Date.now(),q=new URLSearchParams(location.search).get("phase");if(q)return q;const dep=departVoyage();return t<dep-10*864e5?"prep":t<dep?"soon":t<finVoyage()?"trip":"after"}
 /* les idées pendant la préparation ; les résas et infos à l'approche, à bord et après */
 const rubriqueUtile=()=>PHASE()==="prep"?"ideas":"docs";
 IC.fork="M7 3v7M4.5 3v4a2.5 2.5 0 0 0 5 0V3M7 10v11M17 3c-2.2 0-3.5 2.3-3.5 5.5V13H17v8M17 3v18";
@@ -68,7 +67,7 @@ function ideaForm(d){if(!d.id)usage("idee");quitNew();S.editing=true;IDR=d;const
   h+='<label>Quoi<input name="t" maxlength="70" required value="'+esc(d.t||"")+'" placeholder="Ex. Taverne Spavento, à Kioni"></label>';
   const quoi=h;h="";
   h+='<label>Type</label><div class="tg2">'+[["","Juste une idée"]].concat(Object.entries(STOPL)).map(([k,l])=>'<label><input type="radio" name="stop" value="'+k+'"'+((d.stop||"")===k?" checked":"")+'>'+esc(l)+'</label>').join("")+'</div>';
-  h+='<label>Quel jour<select name="day"><option value="">Peu importe</option>'+CDAYS.map(k=>'<option value="'+k+'"'+(d.day===k?" selected":"")+'>'+esc(DAY[k].D)+'</option>').join("")+'</select></label>';
+  h+='<label>Quel jour<select name="day"><option value="">Peu importe</option>'+joursVoyage().map(k=>'<option value="'+k+'"'+(d.day===k?" selected":"")+'>'+esc(DAY[k].D)+'</option>').join("")+'</select></label>';
   /* « ancienne » = déjà enregistrée sans type : ce que dit la base, pas le formulaire en cours */
   const hid=d.stop?" hidden":"",o=d.id&&DATA.ideas.find(x=>x.id===d.id),genres=genresIdee(Object.keys(ICAT),o&&!o.stop?o.cat:""),coche=genreCoche(genres,d.cat);
   h+='<label data-genre'+hid+'>Genre</label><div class="tg2" data-genre'+hid+'>'+genres.map(k=>'<label><input type="radio" name="cat" value="'+k+'"'+(coche===k?" checked":"")+'>'+ICAT[k][0]+' '+ICAT[k][1]+'</label>').join("")+'</div>';
@@ -90,7 +89,7 @@ function readIdea(){const f=$("ideaF"),fd=new FormData(f);return{...IDR,t:String
 /* IDR est vidé dès l'envoi : un second toucher sur « Proposer » ne crée pas une seconde idée (#140) */
 function saveIdea(){if(!IDR)return;const d=readIdea();if(!d.t){toast("Donne un nom à ton idée");return}
   if(d.url&&!/^https:\/\//.test(d.url))d.url="https://"+d.url.replace(/^https?:\/\//,"");if(d.img&&!okImg(d.img)){d.img="";d.imgc=""}
-  if(d.stop&&d.day&&!PDAYS.includes(d.day)){toast("Une escale se propose du dimanche au vendredi : choisis un autre jour");return}
+  if(d.stop&&d.day&&!joursEscale().includes(d.day)){toast("Une escale se propose du dimanche au vendredi : choisis un autre jour");return}
   if(d.stop&&d.la==null){toast("Pour une escale, place-la précisément sur la carte");return}
   if(d.la==null){const s=BY[d.near];if(!s){toast("Choisis une escale ou place l'idée sur la carte");return}d.la=+(s.la+0.003).toFixed(5);d.lo=+(s.lo+0.004).toFixed(5)}
   if(d.id&&!DATA.ideas.some(x=>x.id===d.id)){toast("Cette idée vient d'être écartée");return}

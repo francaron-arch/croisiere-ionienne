@@ -109,7 +109,7 @@ function vyListeHtml(vue){const L=VYE.liste||[],B=vyBase(),moi=B?B.moi():{},bt=(
   if(L.length)h+='<div class="vyseg" role="group" aria-label="Façon de voir">'+bt("liste","Liste","☰")+bt("cartes","Carte","🗺️")+bt("annees","Années","📅")+'</div>';
   if(VYE.msg)h+='<p class="alr" role="status">'+esc(VYE.msg)+'</p>';
   /* la croisière en cours, toujours en tête ; elle s'ouvre sans réseau */
-  if(TK&&vue!=="cartes")h+='<h3>À venir</h3><button class="vyc vyav" data-vy="avenir"><span class="vyci">'+(img(eff(DAY[CDAYS[0]]).ph)?'<img src="'+esc(img(eff(DAY[CDAYS[0]]).ph))+'" alt="">':"")+'</span><span class="vyct"><b>'+esc(VOYAGE.nom)+'</b><span>'+esc(cnDates())+'</span><span>S\'ouvre aussi sans réseau</span></span></button>';
+  if(TK&&vue!=="cartes")h+='<h3>À venir</h3><button class="vyc vyav" data-vy="avenir"><span class="vyci">'+(img(eff(DAY[joursVoyage()[0]]).ph)?'<img src="'+esc(img(eff(DAY[joursVoyage()[0]]).ph))+'" alt="">':"")+'</span><span class="vyct"><b>'+esc(VOYAGE.nom)+'</b><span>'+esc(cnDates())+'</span><span>S\'ouvre aussi sans réseau</span></span></button>';
   if(VYE.etat==="charge")h+='<p class="hint2" role="status">Je cherche tes voyages passés…</p>';
   /* sans réseau : la même phrase pour toute personne connectée avec Google, qu'elle ait des voyages ou non */
   else if(VYE.etat==="reseau")h+='<div class="empty">Les voyages passés demandent du réseau.<br><button class="btn s sm" data-vy="relire">Réessayer</button></div>';

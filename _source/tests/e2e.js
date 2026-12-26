@@ -2991,6 +2991,22 @@ T('E86', 'Compte à rebours : en jours, juste le matin du départ, et à jour qu
   return p;
 });
 
+/* Prépare la 3.0.0 (#435) : le voyage changé juste après le chargement, comme s'il venait de la base. */
+T('E435', 'Voyage changé après le chargement : phase, date du quiz et jours proposés suivent, sans rien garder de l\'ancien (#435)', async () => {
+  const p = await page(); await faireDate(p, '2027-08-30T10:00:00');
+  const html = fs.readFileSync('index.html', 'utf8'), i = html.lastIndexOf('syncHist();'); ok(i > 0, 'fin de l\'appli introuvable');
+  const autre = html.slice(0, i) + 'Object.assign(VOYAGE,{mois:8,depart:{j:4,h:9,min:0},retour:{j:6,h:12,min:0},jours:{4:"sam",5:"dim",6:"lun"}});' + html.slice(i);
+  p.removeAllListeners('request');
+  p.on('request', r => { const u = r.url(); if (/\/index\.html/.test(u)) return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: autre }); if (u.startsWith(BASE)) return r.continue(); r.abort(); });
+  await open(p, { me: 'paul', db: { crew: CREW } }); await revenir(p);
+  ok(await txt(p, '#spCount') === 'J − 5', 'compte à rebours : ' + await txt(p, '#spCount'));
+  await crew(p, 'jeu'); ok(/4 septembre 2027/.test(await txt(p, '#qzWhen') || ''), 'le 30 août, le quiz est ouvert jusqu\'au 4 septembre : ' + await txt(p, '#qzWhen'));
+  await ctab(p, 'ideas'); await propo(p, '[data-a="newIdea"]'); await sleep(600);
+  const jours = await p.$$eval('#ideaF select[name="day"] option', l => l.map(o => o.value));
+  ok(jours.join() === ',sam,dim,lun', 'jours proposés pour une idée : ' + jours);
+  return p;
+});
+
 T('E87', 'Petit écran : « Urgences » visible sans défiler, même avec une annonce et la demande de prénom (#101)', async () => {
   let p;
   for (const [w, h, me] of [[320, 568, null], [640, 360, 'paul'], [320, 568, 'paul']]) {

@@ -162,6 +162,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U330 | Photos du bateau reçues : emplacement connu, JPEG intégré seulement, image vide ignorée (#299) | unit |
 | U193 | Météo : date du jour, mouillage de la nuit (samedi du retour : celui du vendredi), journée finie à 20 h | unit |
 | U170 | Voyage : aucun identifiant de la 2.17 (jours, escales, sorties, trajets, photos) ne disparaît, et chaque rôle désigne un jour ou une escale qui existe | unit |
+| U435 | Dates du voyage relues à chaque appel : les valeurs d'avant pour l'Ionienne, tout suit si le voyage change après le chargement, aucune constante de tête de fichier ne garde une date (#435) | unit |
 | U3201 | Rien de la 3.0 en production (#32) : aucune ligne des fichiers `_source/v3/` dans `index.html` ni `demo/index.html`, `fb.js` sans le repère de la 3.0 (et celui de la recette avec), `fb-entry.js` n'en parle pas, la construction ne les ajoute que pour la recette | unit |
 | U3202 | Écran d'essai de la 3.0 : oui, non ou illisible pour chacun des six points, avec quoi faire | unit |
 | U3951 | « Qui peut lire » un voyage passé (#395) : boutons selon la connexion (mode démo, connexion pas ouverte, pas de compte Google dans « Mode skipper », déconnecté, connecté, voyage choisi), saisie gardée au redessin, titres et adresses protégés, adresse retirée jamais réaffichée, voyage inventé proposé en recette seulement, un message qui dit quoi faire pour chaque erreur (sans promettre « rien n'a changé » hors réseau), compte différent de celui du mode skipper signalé ; les messages de la base sur un voyage passé sont masqués avant le journal de l'appli ; réponse perdue : geste reconnu passé si la liste relue montre l'adresse | unit |
@@ -379,6 +380,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E81 | Abri : la nuit jugée est celle du programme, nommée même sans exposition connue (#175) | auto |
 | E85 | Démo visiteur : aucun appel à la vraie base (#130) | auto |
 | E86 | Compte à rebours : en jours, juste le matin du départ, et à jour quand l'appli reste ouverte (#124) | auto |
+| E435 | Voyage changé après le chargement (comme le fera la 3.0.0) : phase, compte à rebours, date de fin du quiz et jours proposés pour une idée suivent (#435) | auto |
 | E87 | Petit écran : « Urgences » visible sans défiler, même avec une annonce et la demande de prénom (#101) | auto |
 | E88 | Accueil et « Spots vérifiés » : nuits et milles suivent le programme (#105) | auto |
 | E89 | Éditeur de journée : le texte dit que le trajet contourne la terre (#106) | auto |
@@ -776,3 +778,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.27.9 | Accès par personne aux voyages passés, en recette (#395) : U3951, F16, B39 (A1 à A9) nouveaux ; unitaires, B39 et F16 en local, toute la suite par GitHub à la recette. Rien dans la vraie appli : `fb.js` identique. |
 | 26/12/2026 | v2.27.9 (3.0 en préparation) | Lot « lire » branché au vrai accès à la base (#395) : F15 (nouveau), L1 à L5 joués avec `fb/voyages.js` ; échelle de météo 1 à 4 (U3975) ; import à blanc des 12 voyages préparés, hors dépôt : 97 jours, 190 étapes, 110 lieux, 162 photos, 1 833 milles, aucun refus (#399). |
 | 26/12/2026 | v2.27.9 (3.0 en préparation) | Lot « lire », seconde relecture de securite : U3976, E3968 (nouveaux) ; fichier rechoisi après une pause repris sans aperçu seulement si c'est le même voyage ; 197 unitaires, 19 essais d'écran |
+| 26/12/2026 | v2.27.10 | Dates du voyage relues à chaque appel (#435) : U435, E435 (nouveaux, E435 échoue sur la 2.27.9) ; toute la suite ; écrans comparés à la 2.27.9 en équipier et en skipper, avant, à bord et après (96 vues) : seul l'ordre de dessin des noms de la carte varie, comme de la 2.27.9 à elle-même. |

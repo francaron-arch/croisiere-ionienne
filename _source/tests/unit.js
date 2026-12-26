@@ -1651,6 +1651,32 @@ test('U170 identifiants du voyage : aucun de ceux de la 2.17 ne disparaît', () 
   assert.ok(ids.escales.includes(r.base)); assert.deepEqual(r.longues.filter(j => !ids.longs.includes(j)), []);
 });
 
+/* Dates du voyage calculées à l'appel (#435) : un bac à sable neuf, dont on change le voyage après le chargement. */
+test('U435 dates du voyage : relues à chaque appel, les mêmes qu’avant pour l’Ionienne, et rien de figé au chargement', () => {
+  const src = path.join(__dirname, '..'), b = vm.createContext({ NAV_T: [], ACT_T: [], PHOTOS: {}, PH: {}, URLSearchParams });
+  vm.runInContext(['donnees/voyage.js', 'core.js'].map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n') +
+    ';Object.assign(globalThis,{changer:v=>Object.assign(VOYAGE,v),departVoyage,finVoyage,joursVoyage,joursEscale,numeroNuit,jourIdee,cleanCarnet,wxProche})', b);
+  /* l'Ionienne : les valeurs d'avant, écrites en clair */
+  assert.equal(b.departVoyage(), new Date(2027, 7, 21, 14, 15).getTime()); assert.equal(b.finVoyage(), new Date(2027, 7, 28, 21, 0).getTime());
+  assert.deepEqual(plain(b.joursVoyage()), ['sam', 'dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 's28']);
+  assert.deepEqual(plain(b.joursEscale()), ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven']);
+  assert.deepEqual(['sam', 'dim', 'ven', 's28', 'nimporte', undefined].map(d => b.numeroNuit(d)), [21, 22, 27, undefined, undefined, undefined]);
+  assert.equal(b.jourIdee(true, 's28'), ''); assert.equal(b.jourIdee(false, 's28'), 's28');
+  assert.equal(b.wxProche({ sam: 1, mar: 1 }, 'dim'), 'sam');
+  /* le voyage change après le chargement : tout suit */
+  b.changer({ mois: 8, depart: { j: 4, h: 9, min: 0 }, retour: { j: 6, h: 12, min: 0 }, jours: { 4: 'sam', 5: 'dim', 6: 's28' } });
+  assert.equal(b.departVoyage(), new Date(2027, 8, 4, 9, 0).getTime()); assert.equal(b.finVoyage(), new Date(2027, 8, 6, 12, 0).getTime());
+  assert.deepEqual(plain(b.joursVoyage()), ['sam', 'dim', 's28']); assert.deepEqual(plain(b.joursEscale()), ['dim']); assert.equal(b.numeroNuit('dim'), 5);
+  assert.equal(b.jourIdee(true, 'lun'), ''); assert.deepEqual(plain(b.cleanCarnet([{ id: 'a', day: 'lun', text: 'x' }, { id: 'b', day: 'dim', text: 'y' }]).map(d => d.id)), ['b']);
+  /* garde-fou : aucune constante de tête de fichier ne garde une valeur tirée du voyage (une fonction, oui).
+     Limite : ne voit que les déclarations en début de ligne. */
+  const fige = t => t.split('\n').filter(l => /^(const|let|var) /.test(l)).flatMap(l => l.split(/,(?=[A-Za-z_$][\w$]*=)/)).filter(l => {
+    const i = l.search(/\b(VOYAGE\b(?!=)|(departVoyage|finVoyage|joursVoyage|joursEscale|zoneVoyage)\()/); return i >= 0 && !l.slice(0, i).includes('=>'); });
+  assert.equal(fige('const DEP=voyageLe(VOYAGE.depart),X=1;').length, 1); assert.equal(fige('const A=()=>VOYAGE.annee,B=joursVoyage();').length, 1); assert.equal(fige('const A=d=>VOYAGE.annee;').length, 0);
+  const lus = ['core.js', 'ext.js', ...['app', 'ext', 'donnees'].flatMap(d => fs.readdirSync(path.join(src, d)).filter(f => f.endsWith('.js')).map(f => d + '/' + f))];
+  assert.ok(lus.length > 35); assert.deepEqual(lus.flatMap(f => fige(fs.readFileSync(path.join(src, f), 'utf8')).map(l => f + ' : ' + l.slice(0, 90))), []);
+});
+
 /* ---------- la démo à partager (#345) ---------- */
 const RACINE = path.join(__dirname, '..', '..'), lireR = f => fs.readFileSync(path.join(RACINE, f), 'utf8');
 test('U345 page de démo : sans base ni manifeste, cachée des moteurs, la cale avant tout script, aucune donnée d’essai de la recette', () => {
