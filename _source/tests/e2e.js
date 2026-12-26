@@ -2601,6 +2601,10 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
   /* la zone qui répond au doigt fait 44 points, même quand le dessin du bouton est plus bas (#280) */
   const petites = sel => p.$$eval(sel, l => l.filter(e => e.offsetParent).filter(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return ![-21.5, 21.5].every(d => e.contains(document.elementFromPoint(x, y + d))); }).map(e => e.id || e.textContent.trim()).join());
   ok(!(await petites('#todoH button, #splash .sbt > button')), 'cible de moins de 44 points : ' + await petites('#todoH button, #splash .sbt > button'));
+  /* pastilles sur deux rangées (police plus large d'un téléphone) : les zones ne se recouvrent pas (#315) */
+  const large = await p.addStyleTag({ content: '#todoH .pas button{letter-spacing:2px!important}' }); await sleep(200);
+  ok(!(await petites('#todoH button')), 'pastilles sur deux rangées : ' + await petites('#todoH button'));
+  await large.evaluate(e => e.remove());
   ok(await p.$eval('#todoH', e => e.getBoundingClientRect().height <= 100) && await p.$eval('#todoH .pas button:first-child', e => e.classList.contains('inv')), 'bloc trop haut, ou quiz pas en premier');
   await p.click('#todoH [data-todo="quiz"]'); await sleep(600); ok(/Le grand quiz/.test(await txt(p, '#crB h2')), 'quiz');
   /* « retour » du téléphone : depuis le cadre, on revient à l'accueil */
@@ -3346,6 +3350,37 @@ T('E284', 'Accueil : téléphone couché, le bouton principal et « Coller mon l
       if (m.espace !== null) ok(m.espace >= 6, 'titre collé à ce qui suit, ' + ou);
       if (w === 320 && nom === 'message') ok(m.rem, 'remarque hors de l\'écran, ' + ou);
       await noOverflow(p, ou); if (w !== 844) await shot(p, 'E284-' + w + '-' + nom);
+    }
+  }
+  return p;
+});
+
+/* ---------- accueil : longue annonce sur téléphone debout (#305) ---------- */
+T('E305', 'Accueil : sous une longue annonce non lue, « Urgences » entier sans défiler, une seule fois, avant, à bord et après (#305)', async () => {
+  const long = ('Assurance voyage à prendre avant le 15 mars, pensez à vérifier que votre carte bancaire ne la donne pas déjà. ').repeat(4).slice(0, 400);
+  const une = DBE(); une.news = { a: { t: long, by: 'skipper', at: J } };
+  const deux = DBE(); deux.news = { a: { t: 'Court.', by: 'skipper', at: J }, b: { t: long, by: 'skipper', at: J - 1000 } };
+  const p = await page();
+  /* « Urgences » : un seul bouton affiché, entier à l'écran et non recouvert */
+  const urg = () => p.evaluate(() => { const vus = [...document.querySelectorAll('#goUrg,#urgTop')].filter(b => b.getClientRects().length);
+    return vus.length === 1 && (() => { const b = vus[0], r = b.getBoundingClientRect(); return r.height > 20 && r.top >= 0 && r.bottom <= innerHeight && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; })(); });
+  for (const [w, h] of [[375, 812], [390, 844], [412, 915]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true });
+    for (const phase of ['prep', 'trip', 'after']) for (const db of [une, deux]) {
+      const ou = w + '×' + h + ' ' + phase + ' ' + Object.keys(db.news).length + ' annonce(s)';
+      await open(p, { me: 'paul', db, query: '?local&phase=' + phase });
+      ok(await p.$('#newsS .newsb'), 'annonce absente, ' + ou);
+      ok(await urg(), '« Urgences » hors de l\'écran, en double ou recouvert, ' + ou);
+      await noOverflow(p, ou);
+      if (db === une) {
+        await shot(p, 'E305-' + w + '-' + phase);
+        /* la longue annonce se lit jusqu'au bout et « OK, vu » reste touchable ; « Urgences » revient à sa place */
+        await p.$eval('#newsS [data-newsok]', b => b.scrollIntoView({ block: 'center' }));
+        await p.click('#newsS [data-newsok]'); await sleep(400);
+        ok(!await p.$('#newsS .newsb'), 'annonce toujours là, ' + ou);
+        await p.$eval('#splash .spc', e => { e.scrollTop = 0; });
+        ok(await urg(), '« Urgences » après « OK, vu », ' + ou);
+      }
     }
   }
   return p;
