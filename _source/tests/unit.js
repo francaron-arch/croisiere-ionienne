@@ -155,15 +155,17 @@ test('U90 répétition de restauration : écarts comptés par collection', () =>
   assert.deepEqual(plain(BK.ecarts(v, {})), { crew: 1, exp: 2 }); // voyage entier absent
 });
 test('U408 voyages passés : plan de restauration sans accès ni photo retirée, journal en nombres (#408)', () => {
-  const copie = { _fiche: { v: { t: 'A', uid: 'u1' } }, jours: { j1: {}, j2: {} }, photos: { p1: { x: 1 }, p2: {} }, ajouts: { a1: {} }, retraits: { p2: {} }, acces: { 'x@y': {} }, inconnu: { z: {} } };
+  const copie = { _fiche: { v: { t: 'A', uid: 'u1' } }, jours: { j1: {}, j2: {} }, photos: { p1: { x: 1 }, p2: {} }, ajouts: { a1: {} }, retraits: { p2: {} }, grandes: { p1: {}, p2: {} }, auteurs: { 'x@y': {} }, inconnu: { z: {} } };
   const p = plain(BK.planVoyage({}, copie)); // base perdue
-  assert.deepEqual(Object.keys(p.dossiers), ['jours', 'photos', 'ajouts', 'retraits', '_fiche']); // ni accès, ni dossier inconnu ; la fiche en dernier
-  assert.deepEqual([p.connu, p.fermes, p.dossiers.photos.write, p.retenus], [false, 2, ['p1'], 1]); // p2, retirée dans la copie, ne revient pas
+  assert.deepEqual(Object.keys(p.dossiers), ['jours', 'photos', 'grandes', 'ajouts', 'retraits', '_fiche']); // ni accès, ni dossier inconnu ; la fiche en dernier
+  assert.deepEqual([p.connu, p.fermes, p.dossiers.photos.write, p.retenus, p.dossiers.grandes.write], [false, 2, ['p1'], 2, ['p1']]); // p2, retirée dans la copie, ne revient pas
   const q = plain(BK.planVoyage({ _fiche: { v: { t: 'B', uid: 'u2' } }, jours: { j9: {} }, photos: { p8: {}, p9: {} }, ajouts: { a1: {}, a2: {} }, retraits: { p1: {}, p8: {} } }, copie));
-  assert.deepEqual([q.dossiers.jours.del, q.dossiers.photos.write, q.dossiers.photos.del, q.retenus], [['j9'], [], ['p9'], 2]);
+  assert.deepEqual([q.dossiers.jours.del, q.dossiers.photos.write, q.dossiers.photos.del, q.retenus], [['j9'], [], ['p9'], 4]);
   assert.deepEqual([q.dossiers.ajouts.write, q.dossiers.ajouts.del, q.dossiers.retraits.write], [[], [], []]);
   assert.deepEqual(q.dossiers._fiche.docs.v, { t: 'A', uid: 'u2' }); // le propriétaire du jour reste
   assert.deepEqual(plain(BK.planVoyage({ photos: { p: {} } }, { _fiche: { v: {} } }).dossiers.photos ?? null), null); // dossier absent de la copie : pas touché
+  // un voyage retiré par le skipper le reste ; un voyage abîmé reprend l'état de la copie
+  const etat = e => BK.planVoyage({ _fiche: { v: { etat: e, p: 'moi' } } }, { _fiche: { v: { etat: 'complet', p: 'x' } } }).dossiers._fiche.docs.v; assert.deepEqual([plain(etat('retiré')), plain(etat('import'))], [{ etat: 'retiré', p: 'moi' }, { etat: 'complet', p: 'moi' }]);
   const l = BK.ligneVoyage('id-secret', copie); assert.match(l, /^ {2}voyage passé [0-9a-f]{8} : 2 jours, 0 lieux, 2 photos, 1 ajouts$/); assert.ok(!l.includes('secret'));
 });
 test('U4081 rotation : le fichier des voyages part avec la copie, et une panne se voit sans perdre la copie (#408)', () => {

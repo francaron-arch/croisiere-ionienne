@@ -7,7 +7,7 @@ Chacun apprend, avant de remplir l'appli, que ses photos, notes et votes restent
 
 ## Ce qui change
 - Accueil : une carte « Tout est gardé », vue une fois, après les annonces (`ext/garde.js`, `showNews`) ; rappel dans Infos › Trajet. Aucune donnée, aucun droit.
-- Sauvegarde : dossier `voyage` et marque `meta/histoire` de la croisière ; second fichier pour `voyages/` ; restauration voyage par voyage ; robots `restaurer.yml` et `repetition.yml` (à recopier dans le dépôt privé à la mise en production).
+- Sauvegarde : dossier `voyage` et petits dossiers de la racine `histoire` et `declares` ; second fichier pour `voyages/` ; restauration voyage par voyage ; robots `restaurer.yml` et `repetition.yml` (à recopier dans le dépôt privé à la mise en production).
 
 ## Ce qui pourrait casser
 - L'accueil sur petit écran, déjà serré avec une annonce ; les tests d'accueil sans annonce (`open()` marque la carte vue).

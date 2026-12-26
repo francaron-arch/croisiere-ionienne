@@ -41,9 +41,9 @@ export function connect() {
     async setOwner(k, uid) {
       try { await db.doc('trips/' + k + '/meta/owner').create({ uid }); return true; } catch (e) { if (e && e.code === 6) return false; throw e; }
     },
-    /* marque « passé en historique » (meta/histoire, #408) : elle ferme un voyage à son lien. Remise par « create » : jamais d'écrasement */
-    async histoire(k) { const s = await db.doc('trips/' + k + '/meta/histoire').get(); return s.exists ? s.data() : null; },
-    async setHistoire(k, d) { await db.doc('trips/' + k + '/meta/histoire').create(d); },
+    /* petits dossiers rangés à la racine (RACINE, lib.js) ; remis un par un par « create » : jamais d'écrasement */
+    async racine(c) { const o = {}; (await db.collection(c).get()).forEach(d => { o[d.id] = d.data(); }); return o; },
+    async setRacine(c, id, d) { try { await db.doc(c + '/' + id).create(d); return true; } catch (e) { if (e && e.code === 6) return false; throw e; } },
     /* supprime les vues visiteur (pub/<clé>) d'un voyage, reconnues à l'empreinte que les règles exigent ;
        « ancien » : clé connue de la copie, pour une vue publiée sans empreinte. Rend le nombre supprimé. */
     async purgeVitrines(k, ancien) {
@@ -69,6 +69,6 @@ export function connect() {
 export const revivre = (_, v) => v && typeof v === 'object' && Object.keys(v).length === 2 && Number.isInteger(v._seconds) && Number.isInteger(v._nanoseconds) ? new Timestamp(v._seconds, v._nanoseconds) : v;
 /* message d'erreur sans chemin de document : un chemin contient la clé du voyage */
 export function fail(e) {
-  console.error(e && e.code === 7 ? 'Accès refusé : pour restaurer, ajouter le rôle « Utilisateur Cloud Datastore » au compte de service.' : 'Erreur Firebase' + (e && e.code !== undefined ? ' (code ' + e.code + ')' : ' : ' + String(e && e.message).replace(/(trips|pub|voyages|acces|invites)\/\S+/g, '$1/…').replace(/\S+@\S+/g, '…')));
+  console.error(e && e.code === 7 ? 'Accès refusé : pour restaurer, ajouter le rôle « Utilisateur Cloud Datastore » au compte de service.' : 'Erreur Firebase' + (e && e.code !== undefined ? ' (code ' + e.code + ')' : ' : ' + String(e && e.message).replace(/(trips|pub|voyages|acces|histoire|declares)\/\S+/g, '$1/…').replace(/\S+@\S+/g, '…')));
   process.exit(1);
 }

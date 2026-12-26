@@ -5,17 +5,20 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { connect, fail, revivre } from './fire.mjs';
-const { COLLECTIONS, restorePlan, planConf, connus, ouvrir, planRole, journalRole } = createRequire(import.meta.url)('./lib.js');
+const { COLLECTIONS, RACINE, restorePlan, planConf, connus, ouvrir, planRole, journalRole } = createRequire(import.meta.url)('./lib.js');
 
 const [file, which = 'tout'] = process.argv.slice(2);
 if (!file) { console.error('usage : node restore.mjs <copie.json.gz> [collections|tout]'); process.exit(2); }
 const cols = which === 'tout' ? COLLECTIONS : which.split(',').map(s => s.trim()).filter(Boolean);
 const bad = cols.filter(c => !COLLECTIONS.includes(c)); if (bad.length) { console.error('Collections inconnues : ' + bad.join(', ')); process.exit(2); }
-let trips, venue; try { ({ trips, projet: venue } = ouvrir(readFileSync(file), revivre)); } catch (e) { console.error(e.message); process.exit(1); }
+let trips, venue, racine; try { ({ trips, projet: venue, racine = {} } = ouvrir(readFileSync(file), revivre)); } catch (e) { console.error(e.message); process.exit(1); }
 const total = Object.fromEntries(cols.map(c => [c, { write: 0, del: 0 }]));
-const laisses = new Set(cols), lien = { gardes: 0, fermes: 0, vues: 0 }, role = {}, complet = which === 'tout'; let histo = 0;
+const laisses = new Set(cols), lien = { gardes: 0, fermes: 0, vues: 0 }, role = {}, complet = which === 'tout'; const rendus = {};
 try {
   const f = connect();
+  /* d'abord (#408) : la marque « passé en historique » d'une base perdue, sinon le lien d'équipage rouvrirait le voyage pendant
+     la restauration, et les voyages déclarés. Jamais retirés ni remplacés ; une marque de trop s'annule dans l'appli. */
+  if (complet) for (const c of RACINE) for (const [id, d] of Object.entries(racine[c] || {})) if (await f.setRacine(c, id, d)) rendus[c] = (rendus[c] || 0) + 1;
   /* le faux Firebase de la répétition porte un autre nom de projet que la vraie base : il compte comme le même,
      sauf si un test demande le contrôle réel (PROJET_STRICT) */
   const memeProjet = venue === f.projet || (f.emulateur && !process.env.PROJET_STRICT);
@@ -28,9 +31,6 @@ try {
     }
     if (complet || ['ecrire0', 'ancienne', 'projet', 'autre'].includes(cas)) role[cas] = (role[cas] || 0) + 1;
   }
-  /* voyage passé en historique (#408) : une base perdue ne doit pas le rouvrir à son lien. Jamais retiré ni remplacé ;
-     remis à tort (annulé depuis la copie), il s'annule d'un geste dans l'appli. */
-  if (complet) for (const [k, saved] of Object.entries(trips)) if (saved.histoire && !(await f.histoire(k))) { await f.setHistoire(k, saved.histoire); histo++; }
   for (const [k, saved] of Object.entries(trips)) for (const c of connus(saved, cols)) {
     laisses.delete(c);
     const actuel = await f.read(k, c), plan = c === 'conf' ? planConf(actuel, saved[c]) : restorePlan(actuel, saved[c]);
@@ -46,7 +46,8 @@ try {
 for (const c of cols) console.log('  ' + c.padEnd(6) + ' ' + total[c].write + ' remis, ' + total[c].del + ' retirés');
 if (cols.includes('conf')) console.log('Lien visiteur : laissé comme aujourd\'hui (' + lien.gardes + ' voyage(s)), remis coupé (' + lien.fermes + '), vues en ligne supprimées (' + lien.vues + ').');
 if (laisses.size) console.log('Absents de la copie, laissés tels quels : ' + [...laisses].join(', '));
-if (histo) console.log('Passage en historique : remis (' + histo + ' voyage(s)), fermés à leur lien.');
+if (rendus.histoire) console.log('Passage en historique : marque remise (' + rendus.histoire + ' voyage(s)).');
+if (rendus.declares) console.log('Voyages déclarés : ' + rendus.declares + ' remis.');
 console.log('Restauration terminée.');
 for (const l of journalRole(role, complet)) console.log(l);
 process.exit(0);
