@@ -360,6 +360,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E104 | Liste : placer une idée passe par la carte puis revient ; en croisière, jour en cours (#109) | auto |
 | E333 | Placer un point : épingle visible et glissable, « Placer ici » ; annuler, double toucher et zoom ne la déplacent pas (#333) | auto |
 | E105 | Accueil : une rangée de pastilles (quiz ou idée d'abord, votes, sac), bonjour et annonces en haut, rien sur les vols, « Urgences » visible, boutons bas deux par deux, pastilles et version sur une ligne (#143, #280) | auto |
+| E412 | Accueil : pastilles sur une seule rangée, entières et touchables, de 320 à 430 de large, avec « 12 votes » et une police plus large ; forme d'origine quand la place suffit (#412) | auto |
 | E106 | Accueil : nouveautés gardées jusqu'à « OK, vu » (#143) | auto |
 | E107 | Contrastes, tailles de 44 points, boutons de la carte à 360 × 640, clair et sombre (#142) | auto |
 | E108 | Repère « skipper » sur ce que lui seul peut faire, nulle part ailleurs (#80) | auto |
@@ -664,3 +665,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.24.2 | Bouton de retour du mode équipier sur petit écran (#358) : E358 (échouait avant), E297 ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.24.3 | Routes calculées hors de la terre (#374), dont le premier trait d’une escale posée près d’une pointe : U374 et U3741, qui échouent sans la correction ; U30, U349 et tous les unitaires ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.24.5 | Bouton « Carte » visible sur tout écran (#242) : E2423 ; E242, E2421, E2422, E232, E314, E333. |
+| 26/12/2026 | v2.24.6 | Accueil, pastilles sur une ligne (#412) : E412 nouveau ; le cas « deux rangées » sort d'E105. |

@@ -3022,6 +3022,26 @@ T('E104', 'Liste : placer une idée passe par la carte puis revient ; en croisi�
   await open(q, { me: 'paul', db: DBE() }); await enter(q); ok(/Mardi 24 août/i.test(await txt(q, '#cards .ovc')), 'pas ouvert sur le jour en cours'); await q.ctx.close();
   return p;
 });
+T('E412', 'Accueil : les pastilles tiennent sur une seule rangée, des petits aux grands téléphones (#412)', async () => {
+  const db = DBE(); db.polls = Object.fromEntries(Array.from({ length: 12 }, (_, i) => ['v' + i, { q: 'Vote ' + i, opts: ['A', 'B'], votes: {}, by: 'lea', at: Date.now(), closed: false }]));
+  const p = await page({ width: 430, height: 915, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db, query: '?local&phase=prep' });
+  /* une rangée : mêmes hauts ; entières : ni hors de la rangée ni texte coupé ; touchables sur 44 points */
+  const etat = () => p.evaluate(() => { const B = document.getElementById('todoH'), P = B.querySelector('.pas'), R = P.getBoundingClientRect(), l = [...P.children];
+    return { serre: B.dataset.serre, n: l.length, rangees: new Set(l.map(e => Math.round(e.getBoundingClientRect().top))).size,
+      dehors: l.filter(e => { const r = e.getBoundingClientRect(); return r.left < R.left - 1 || r.right > R.right + 1 || r.right > innerWidth || e.scrollWidth > e.clientWidth + 1; }).map(e => e.textContent).join(),
+      petites: l.filter(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return ![-21.5, 21.5].every(d => e.contains(document.elementFromPoint(x, y + d))); }).map(e => e.textContent).join() }; });
+  const verifier = async quoi => { for (const w of [320, 360, 375, 384, 412, 430]) { await p.setViewport({ width: w, height: 800, isMobile: true, hasTouch: true }); await sleep(250); const e = await etat();
+    ok(e.rangees === 1 && !e.dehors && !e.petites, quoi + ' à ' + w + ' : ' + JSON.stringify(e)); } };
+  ok(/12 votes/.test(await txt(p, '#todoH')), 'douze votes attendus : ' + await txt(p, '#todoH'));
+  await verifier('textes longs');
+  await p.setViewport({ width: 320, height: 800, isMobile: true, hasTouch: true }); await sleep(250); await shot(p, 'E412-320');
+  /* police plus large d'un téléphone : toujours une rangée */
+  await p.addStyleTag({ content: '#todoH .pas button{letter-spacing:1.5px!important}' }); await verifier('police large');
+  /* peu de pastilles et de la place : forme d'origine, picto à côté du texte */
+  await open(p, { me: 'paul', db: { crew: CREW } }); await p.setViewport({ width: 430, height: 915, isMobile: true, hasTouch: true }); await sleep(250);
+  ok((await etat()).serre === '', 'forme changée alors que la place suffit : ' + JSON.stringify(await etat()));
+  return p;
+});
 T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, rien sur les vols (#143, #280)', async () => {
   const p = await page(NARROW); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
   const L = () => p.$$eval('#todoH [data-todo]', l => l.map(e => e.dataset.todo).join());
@@ -3030,10 +3050,6 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
   /* la zone qui répond au doigt fait 44 points, même quand le dessin du bouton est plus bas (#280) */
   const petites = sel => p.$$eval(sel, l => l.filter(e => e.offsetParent).filter(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return ![-21.5, 21.5].every(d => e.contains(document.elementFromPoint(x, y + d))); }).map(e => e.id || e.textContent.trim()).join());
   ok(!(await petites('#todoH button, #splash .sbt > button')), 'cible de moins de 44 points : ' + await petites('#todoH button, #splash .sbt > button'));
-  /* pastilles sur deux rangées (police plus large d'un téléphone) : les zones ne se recouvrent pas (#315) */
-  const large = await p.addStyleTag({ content: '#todoH .pas button{letter-spacing:2px!important}' }); await sleep(200);
-  ok(!(await petites('#todoH button')), 'pastilles sur deux rangées : ' + await petites('#todoH button'));
-  await large.evaluate(e => e.remove());
   ok(await p.$eval('#todoH', e => e.getBoundingClientRect().height <= 100) && await p.$eval('#todoH .pas button:first-child', e => e.classList.contains('inv')), 'bloc trop haut, ou quiz pas en premier');
   await p.click('#todoH [data-todo="quiz"]'); await sleep(600); ok(/Le grand quiz/.test(await txt(p, '#crB h2')), 'quiz');
   /* « retour » du téléphone : depuis le cadre, on revient à l'accueil */
