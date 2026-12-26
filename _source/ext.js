@@ -19,13 +19,18 @@
    - Navily, météo, visiteur, annonces, résas, recherche d'idées, photos d'idées
    - notes ........................ notes d'équipage sur une escale ; « à faire » de l'accueil
    - journee ...................... bas de chaque journée en liste : propositions et « Ajouter à … »
+   - bateau ........................ photos du bateau remplacées par le skipper (#299)
    - visionneuse, feuille ........... photo en grand (#110), feuille de route à imprimer (#90)
+   - menu du skipper ............ bouton de l'accueil et écran « Skipper » (#363)
    - mesure d'usage .............. usage("escale") : totaux par semaine, sans nom
+   - « Ce qui sert » .............. l'écran du skipper (calculs : usage-regles.js, écrans : usage-vues.js)
    - filtres de la légende, barre des jours, prénom à la première ouverture
 
    Données : DATA.<collection> (listes déjà filtrées par core.js), PROG/DAYO (modifs du
    skipper). Écriture toujours via ST.set/add/upd/del, qui vise Firestore ou le mode démo.
    ===================================================================== */
+/*@inclure usage-regles.js*/
+/*@inclure usage-vues.js*/
 /*@inclure ext/socle.js*/
 /*@inclure ext/retours.js*/
 /*@inclure ext/equipage.js*/
@@ -34,15 +39,20 @@
 /*@inclure ext/meteo-visiteur.js*/
 /*@inclure ext/idees.js*/
 /*@inclure ext/carte.js*/
+/*@inclure ext/fond.js*/
 /*@inclure ext/securite.js*/
 /*@inclure ext/jeu.js*/
 /*@inclure ext/carnet.js*/
 /*@inclure ext/carnet-meteo.js*/
 /*@inclure ext/carnet-recit.js*/
+/*@inclure ext/carnet-bord.js*/
 /*@inclure ext/notes.js*/
 /*@inclure ext/journee.js*/
 /*@inclure ext/modifs.js*/
+/*@inclure ext/bateau.js*/
 /*@inclure ext/visionneuse.js*/
 /*@inclure ext/feuille.js*/
 /*@inclure ext/usage.js*/
+/*@inclure ext/menu-skipper.js*/
+/*@inclure ext/usage-ecran.js*/
 /*@inclure ext/fermer.js*/

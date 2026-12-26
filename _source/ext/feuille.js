@@ -8,7 +8,7 @@ const frProg=()=>progReady()&&!SYNC.cache&&navigator.onLine?"Programme à jour a
 const frVerif=x=>x.sur?"":" <b>(à vérifier)</b>";
 function frHtml(){
   const L=lignesFeuille(DAYS.map(eff).map(d=>({jour:d.D,escales:d.stops.filter(x=>BY[x]).map(x=>({nom:BY[x].short,type:BY[x].type})),
-    nuit:d.id!=="s28"&&d.night&&BY[d.night]?{nom:BY[d.night].short,type:BY[d.night].type}:null,mn:dayLen(d),longue:d.lg})));
+    nuit:d.id!==VOYAGE.roles.dernier&&d.night&&BY[d.night]?{nom:BY[d.night].short,type:BY[d.night].type}:null,mn:dayLen(d),longue:d.lg})));
   return'<div class="frp"><div class="fra"><button type="button" data-fr="p">🖨️ Imprimer ou PDF</button><button type="button" data-fr="x">Fermer</button></div>'+
     '<p class="frh">Si rien ne se passe, ouvre l\'appli dans le navigateur du téléphone, avec ton lien d\'invitation.</p>'+
     '<h1>'+esc(VOYAGE.nom)+' · feuille de route</h1><p>'+esc(frProg())+'</p>'+

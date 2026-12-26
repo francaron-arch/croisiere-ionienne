@@ -18,8 +18,8 @@ const box = {
   rid: n => 'x'.repeat(n), URLSearchParams,
 };
 vm.createContext(box);
-vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{doubleToucher,gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,superBadges,jourLocal})', box);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
+  ';Object.assign(globalThis,{glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,quizMaxi,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -92,7 +92,8 @@ test('U16 recette : données sous trips/rec_<clé>, jamais celles de l\'équipag
 });
 
 /* ---------- sauvegarde (_source/backup/lib.js) ---------- */
-const BK = require('../backup/lib.js');
+/* les règles d'usage sont passées dans usage-regles.js (#238) : les essais les lisent sous le même nom */
+const BK = { ...require('../backup/lib.js'), ...require('../usage-regles.js') };
 const D = 864e5, NOW = Date.UTC(2027, 0, 31);
 const weeks = n => Array.from({ length: n }, (_, i) => ({ name: 'b' + i, at: NOW - i * 7 * D }));
 test('U17 purge : plus de 31 jours supprimés, toujours les 4 plus récentes gardées', () => {
@@ -344,12 +345,13 @@ test('U39 données d\'essai : identifiants « demo- », acceptées par les filtr
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'demo.js'), 'utf8') + ';globalThis.demoData=demoData', box);
   const img = 'data:image/jpeg;base64,AAAA', d = plain(C.demoData(1e12, [img], ['q1', 'q2']));
   /* la météo d'essai (#35) a un identifiant imposé par son jour : elle est marquée « demo » à la place */
-  for (const c in d) for (const [id, v] of Object.entries(d[c])) assert.ok((id.startsWith('demo-') || (c === 'carnet' && id.startsWith('meteo-') && v.demo === true)) && C.okId(id), c + '/' + id);
+  for (const c in d) for (const [id, v] of Object.entries(d[c])) assert.ok((id.startsWith('demo-') || (c === 'carnet' && id.startsWith('meteo-') && v.demo === true) || (c === 'carnet' && (id.startsWith('pos-demo-') || (id.startsWith('bord-') && v.demo === true)))) && C.okId(id), c + '/' + id);
   const list = c => Object.entries(d[c]).map(([id, v]) => ({ id, ...v }));
   const ideas = C.cleanIdeas(list('ideas'));
   assert.equal(ideas.filter(i => i.stop && i.day && i.img === img).length, 3);
   const meteo = list('carnet').filter(x => x.wx);
-  assert.equal(C.cleanCarnet(list('carnet')).length, list('carnet').length - meteo.length);
+  assert.equal(C.cleanCarnet(list('carnet')).length, list('carnet').length - meteo.length - 2);
+  assert.equal(C.cleanIci(list('carnet')).length, 1); assert.equal(C.cleanBord(list('carnet')).lun.demo, true); assert.equal(C.cleanBord(list('carnet')).lun.ev.length, 2);
   assert.equal(Object.keys(C.cleanWx(meteo)).length, meteo.length); assert.ok(meteo.length >= 3);
   assert.equal(C.cleanCarnet(list('carnetp')).length, list('carnetp').length);
   assert.equal(C.cleanEnvies(list('envies')).length, 8);
@@ -490,6 +492,18 @@ test('U135 ma place : joueurs, écart au podium à portée seulement, tout joué
   /* à 150 points par question, l'écart de 190 tient dans deux questions */
   assert.equal(plain(C.quizPlace(loin, 'd', 2, 1, true))[1], 'Le podium est à 190 points de toi.');
   assert.deepEqual(plain(C.quizPlace(plain(C.quizBoard([{ id: 'a', a: { x: 130 } }], ['a'])), 'a', 0, 0, true)), ['Premier à jouer : 130 points']);
+});
+test('U285 sous le podium : question entamée à 100 points, « Seul au classement » si d’autres ont joué sans marquer (#285)', () => {
+  assert.equal(C.quizMaxi(['a', 'b', 'c'], { a: 130 }, { b: 1000 }, 41000), 250);
+  assert.equal(C.quizMaxi(['b'], {}, {}, 0), 150);
+  const L = plain(C.quizBoard([['a', 450], ['b', 440], ['c', 430], ['d', 250]].map(([id, n]) => ({ id, a: { x: 150, y: 150, z: n - 300 } })), ['a', 'b', 'c', 'd']));
+  L[3].pts = 250; /* 180 points sous le podium */
+  assert.equal(plain(C.quizPlace(L, 'd', 2, 0, true, 300))[1], 'Le podium est à 180 points de toi.');
+  assert.deepEqual(plain(C.quizPlace(L, 'd', 2, 0, true, 150)).slice(1), ['Il te reste 2 questions à jouer.']);
+  assert.deepEqual(plain(C.quizPlace(L, 'z', 2, 0, true, 200)), ['Il te reste 2 questions, 100 points par bonne réponse.']);
+  const seul = plain(C.quizBoard([{ id: 'a', a: { x: 130 } }], ['a']));
+  assert.equal(plain(C.quizPlace(seul, 'a', 0, 0, true, 0, 3))[0], 'Seul au classement : 130 points');
+  assert.equal(plain(C.quizPlace(seul, 'a', 0, 0, true, 0, 1))[0], 'Premier à jouer : 130 points');
 });
 test('U56 correction en attente : terminée, ou perdue si publiée sans elle', () => {
   const j = { a: { text: 'n', k: ['text'] }, b: { text: 'n', k: ['text'] }, c: { text: 'n', k: ['text'] }, d: { text: 'n', k: ['text'] } };
@@ -1018,6 +1032,26 @@ test('U3154 météo : une houle ou un vent maximum corrigé ailleurs fait demand
   assert.equal(C.wxConflit(avant, { ...avant, kmax: 35 }, saisie), true);
   assert.equal(C.wxConflit(avant, { ...saisie, wave: 2.5 }, saisie), false);
 });
+test('U3155 position notée : arrondie, dans la zone seulement, près d\'une escale ou en mer', () => {
+  assert.deepEqual(plain(C.cnPos({ la: 38.44871, lo: 20.69512 })), { la: 38.449, lo: 20.695 });
+  for (const p of [null, { la: '38', lo: 20 }, { la: 99, lo: 20 }, { la: NaN, lo: 20 }]) assert.equal(C.cnPos(p), null);
+  const pts = [[38.3, 20.6], [38.8, 20.8]];
+  assert.ok(C.cnDansZone({ la: 38.5, lo: 20.7 }, pts)); assert.ok(!C.cnDansZone({ la: 48.85, lo: 2.35 }, pts)); assert.ok(!C.cnDansZone({ la: 38.5, lo: 20.7 }, []));
+  const spots = [{ id: 'kioni', la: 38.448, lo: 20.695 }, { id: 'kastos', la: 38.57, lo: 20.91 }];
+  assert.equal(C.cnPres({ la: 38.45, lo: 20.697 }, spots).id, 'kioni'); assert.equal(C.cnPres({ la: 38.6, lo: 20.6 }, spots), null);
+  const ici = plain(C.cleanIci([{ id: 'pos-b', day: 'mar', at: 2, pos: { la: 38.45, lo: 20.7 } }, { id: 'pos-a', day: 'mar', at: 1, pos: { la: 38.4, lo: 20.7 } }, { id: 'x', day: 'mar', at: 1, pos: { la: 38, lo: 20 } }, { id: 'pos-c', day: 'zz', pos: { la: 38, lo: 20 } }, { id: 'pos-d', day: 'mar' }]));
+  assert.deepEqual(ici.map(x => x.id), ['pos-a', 'pos-b']);
+  assert.equal(C.cleanCarnet([{ id: 'pos-a', day: 'mar', at: 1, pos: { la: 38.4, lo: 20.7 } }]).length, 0);
+  assert.deepEqual(plain(C.cleanCarnet([{ id: 'a', day: 'mar', text: 'x', pos: { la: 38.44871, lo: 20.7 } }])[0].pos), { la: 38.449, lo: 20.7 });
+});
+test('U3156 livre de bord reçu : champs connus et bornés, événements triés, fiche vide écartée ; durée', () => {
+  const d = { id: 'bord-mar', day: 'mar', dep: '09:00', arr: '15:40', moteur: 2.14, baro: 1014.4, eau: '½', gasoil: 'beaucoup', voiles: 'x'.repeat(200), pirate: 1, ev: { b: { h: '12:10', x: 'Dauphins' }, a: { h: '09:00', x: 'Mouillage' }, c: null, 'd d': { x: 'non' }, e: { h: '99:00', x: '' } } };
+  const o = plain(C.cleanBord([d])).mar;
+  assert.deepEqual(Object.keys(o).sort(), ['arr', 'baro', 'dep', 'eau', 'ev', 'moteur', 'voiles']);
+  assert.equal(o.moteur, 2.1); assert.equal(o.voiles.length, 80); assert.deepEqual(o.ev.map(e => e.x), ['Mouillage', 'Dauphins']);
+  assert.deepEqual(plain(C.cleanBord([{ id: 'bord-mar', day: 'mar', moteur: null, ev: { a: null } }, { id: 'bord-x', day: 'mar', moteur: 1 }])), {});
+  assert.equal(C.cnDuree('09:00', '15:40'), '6 h 40'); assert.equal(C.cnDuree('15:00', '09:00'), ''); assert.equal(C.cnDuree('', '09:00'), ''); assert.equal(C.cnDuree('09:00', '11:00'), '2 h');
+});
 test('U3152 carnet : la période de la semaine, sur un ou deux mois', () => {
   assert.equal(C.cnPeriode('Samedi 21 août', 'Samedi 28 août', 2027), '21 – 28 août 2027');
   assert.equal(C.cnPeriode('Samedi 28 août', 'Samedi 4 septembre', 2027), '28 août – 4 septembre 2027');
@@ -1066,8 +1100,18 @@ test('U327 lieu trouvé : ce qui est déjà saisi passe devant, ce que la recher
   assert.deepEqual([second.note, second.url, second.img, second.imgc], ['Crêpes', 'https://b.example', '', '']);
 });
 
-/* ---------- tableau de bord d'usage (_source/backup/tableau.js et page.js, #238) ---------- */
-const TB = require('../backup/tableau.js'), PG = require('../backup/page.js');
+test('U245 double toucher : le même geste dans la demi-seconde est ignoré, pas un autre ni un geste plus tardif', () => {
+  const v = {};
+  assert.equal(C.doubleToucher(v, 'a', 0), false); assert.equal(C.doubleToucher(v, 'a', 200), true);
+  assert.equal(C.doubleToucher(v, 'b', 200), false); assert.equal(C.doubleToucher(v, 'a', 800), false);
+  const w = {};
+  assert.equal(C.doubleToucher(w, 'port', 0, 100, 200), false);
+  assert.equal(C.doubleToucher(w, 'plage', 200, 102, 205), true, 'autre bouton arrivé sous le doigt');
+  assert.equal(C.doubleToucher(w, 'non', 200, 160, 200), false, 'bouton voisin touché exprès');
+  assert.equal(C.doubleToucher(w, 'bord', 1100, 160, 200), false, 'plus tard');
+});
+/* ---------- tableau de bord d'usage (_source/usage-regles.js et usage-vues.js, #238) ---------- */
+const TB = require('../usage-regles.js'), PG = require('../backup/page.js');
 const lun = i => new Date(Date.UTC(2027, 3, 5) + i * 7 * D).toISOString().slice(0, 10);
 const releveDe = (extra = {}) => ({ equipiers: 8, fiches_skipper: 1, proprietaire: true, sans_trace: 2, personnes: { quiz_joue: 4 }, quiz: {}, ...extra });
 /* n semaines ; chaque semaine reçoit les gestes donnés (un tableau = une valeur par semaine) */
@@ -1152,16 +1196,6 @@ test('U333 page : revenus pas mesurés en gris, semaines vides hors du recul, sa
   assert.deepEqual(BK.GESTES.filter(g => !hors.includes(g) && !TB.FONCTIONS.some(f => f.g === g)), []);
 });
 
-test('U245 double toucher : le même geste dans la demi-seconde est ignoré, pas un autre ni un geste plus tardif', () => {
-  const v = {};
-  assert.equal(C.doubleToucher(v, 'a', 0), false); assert.equal(C.doubleToucher(v, 'a', 200), true);
-  assert.equal(C.doubleToucher(v, 'b', 200), false); assert.equal(C.doubleToucher(v, 'a', 800), false);
-  const w = {};
-  assert.equal(C.doubleToucher(w, 'port', 0, 100, 200), false);
-  assert.equal(C.doubleToucher(w, 'plage', 200, 102, 205), true, 'autre bouton arrivé sous le doigt');
-  assert.equal(C.doubleToucher(w, 'non', 200, 160, 200), false, 'bouton voisin touché exprès');
-  assert.equal(C.doubleToucher(w, 'bord', 1100, 160, 200), false, 'plus tard');
-});
 test('U236 super badge : catégorie entière seulement ; vide, inconnu ou en double ne comptent pas (#236)', () => {
   const F = [{ id: 'a', nom: 'A', icone: 'x', badges: ['un', 'deux'] }, { id: 'v', nom: 'V', icone: 'y', badges: [] }];
   const s = l => plain(C.superBadges(F, l)).map(c => [c.n, c.total, c.fini]);
@@ -1256,9 +1290,9 @@ test('U1311 démo : ni dossier, ni fiche, ni compteur nommé « __proto__ » ne 
   const b = { localStorage: { getItem: () => null, setItem: () => {} }, LS: { get: () => null, set: () => {} }, navigator: { onLine: true },
     addEventListener: () => {}, setTimeout: () => {}, console, rid: () => 'x', ISSK: false };
   vm.createContext(b);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') + ';' + code, b);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') + ';' + code, b);
   vm.runInContext('const S=makeLocal("u");S.upd("notes","__proto__",{pz1:1});S.upd("constructor","prototype",{pz2:1});S.set("__proto__","pz3",1);' +
-    'S.set("notes","constructor",{pz4:1},true);S.upd("notes","toString",{pz7:1});S.plus("toString","call","pz8");S.plus("__proto__","x","pz5");S.upd("notes","a",{"__proto__.pz6":1});S.upd("notes","a",{"b.c":2});' +
+    'S.set("notes","constructor",{pz4:1},true);S.upd("notes","toString",{pz7:1});S.plus("toString","call","pz8");S.plus("__proto__","x","pz5");S.set("notes","a",{v:1}); /* la fiche existe : upd ne crée plus (#324) */S.upd("notes","a",{"__proto__.pz6":1});S.upd("notes","a",{"b.c":2});' +
     'globalThis.sale=["pz1","pz2","pz3","pz4","pz5","pz6","x"].filter(k=>k in {});globalThis.obj="pz4" in Object||"pz7" in Object.prototype.toString||"pz8" in Function.prototype.call', b);
   assert.equal(b.sale.join(), ''); assert.equal(b.obj, false);
 });
@@ -1268,8 +1302,239 @@ test('U129 le plafond des erreurs suit le jour du téléphone, pas celui de Lond
   assert.equal(C.jourLocal(new Date(2027, 7, 21, 23, 59)), '2027-08-21');
 });
 
+test('U346 prénom et présentation : quand demander qui on est (#346)', () => {
+  const crew = [{ id: 'lea', name: 'Léa' }, { id: 'vide' }];
+  assert.equal(C.sansPrenom(null, false, []), true);
+  assert.equal(C.sansPrenom('lea', false, []), false); // équipage pas encore reçu : on ne redemande pas
+  assert.equal(C.sansPrenom('lea', true, crew), false);
+  assert.equal(C.sansPrenom('parti', true, crew), true);
+  assert.equal(C.sansPrenom('vide', true, crew), true);
+  const base = { vis: false, tk: 'k', me: null, vu: null };
+  assert.equal(C.doitPresenter(base), true);
+  for (const autre of [{ vis: true }, { tk: null }, { me: 'lea' }, { vu: '1' }]) assert.equal(C.doitPresenter({ ...base, ...autre }), false);
+});
+
+test('U330 photos du bateau reçues : emplacement connu, JPEG intégré seulement, image vide ignorée (#299)', () => {
+  const img = 'data:image/jpeg;base64,abcd', slots = ['boatExt', 'boatSalon', 'boatBarre', 'boatMat'];
+  assert.equal(C.boatPhId('boatExt'), 'photo-boatExt');
+  const o = C.cleanBoatPh([{ id: 'fiche', nom: 'X' }, { id: 'photo-boatExt', img, mot: '  Au port  ' },
+    { id: 'photo-boatSalon', img: 'https://a.example/x.jpg' }, { id: 'photo-boatBarre', img: '', mot: 'x' },
+    { id: 'photo-boatMat', img, mot: { a: 1 } }, { id: 'photo-inconnu', img }], slots);
+  assert.deepEqual(JSON.parse(JSON.stringify(o)), { boatExt: { img, mot: 'Au port' }, boatMat: { img, mot: '' } });
+  assert.equal(Object.keys(C.cleanBoatPh([{ id: 'photo-boatExt', img: 'data:image/jpeg;base64,' + 'a'.repeat(350000) }], slots)).length, 0);
+  assert.equal(C.cleanBoatPh([{ id: 'photo-boatExt', img, mot: 'm'.repeat(300) }], slots).boatExt.mot.length, 120);
+  assert.equal(Object.keys(C.cleanBoatPh(null, slots)).length, 0);
+});
+
+/* ---------- vraie carte par zone (#242) ---------- */
+test('U2420 carte : la projection et son retour tombent au même point, une unité vaut un mille (#242)', () => {
+  for (const [la, lo] of [[38.98, 20.40], [38.62, 20.79], [38.25, 21.08], [45, 5]]) {
+    const q = C.carteXY(la, lo), r = C.carteLL(q[0], q[1]);
+    assert.ok(Math.abs(r[0] - la) < 1e-9 && Math.abs(r[1] - lo) < 1e-9);
+  }
+  const a = C.carteXY(38.60, 20.7), b = C.carteXY(38.60 + 1 / 60, 20.7);
+  assert.ok(Math.abs((a[1] - b[1]) - C.carteMille(38.6)) < 0.01);
+  assert.ok(C.carteMille(55) > 1.3, 'échelle corrigée loin au nord');
+});
+test('U2421 carte : un débord de la zone ne compte pas, un dézoom franc ou un départ ailleurs oui (#242)', () => {
+  const bbox = [20.30, 38.20, 21.20, 39.00], z = C.zoneRect(bbox), cx = z.x + z.w / 2, cy = z.y + z.h / 2;
+  const vue = (w, x = cx, y = cy, h = w * 2) => C.horsZone({ x: x - w / 2, y: y - h / 2, w }, h, bbox);
+  assert.equal(vue(z.w * 0.8), false);
+  assert.equal(vue(z.w * 1.2), false, 'vue d’ensemble sur téléphone, plus haute que la zone');
+  assert.equal(vue(z.w * 1.3), true);
+  assert.equal(vue(5, z.x - 3), true);
+  assert.equal(vue(z.w * 3, cx, cy, z.h * 0.8), false, 'écran couché : la vue d’ensemble est large sans être un dézoom');
+});
+test('U2422 carte : marque de la copie gardée, ce qu’il reste à prendre, adresses refusées (#242)', () => {
+  const v1 = [['cartes/z-1.pmtiles', 10, 'a'.repeat(16)], ['cartes/lib/m.js', 5, 'b'.repeat(16)]];
+  const v2 = [['cartes/z-2.pmtiles', 12, 'c'.repeat(16)], v1[1]];
+  assert.ok(C.carteAJour(v1, v1)); assert.ok(!C.carteAJour(v1, v2)); assert.ok(!C.carteAJour(null, v1));
+  assert.deepEqual(plain(C.carteAPrendre(v2, v1.map(C.carteCle))), [v2[0]]);
+  assert.ok(C.carteMarqueOk(v1));
+  for (const f of [['https://ailleurs.example/x.js', 1, 'a'.repeat(16)], ['cartes/../index.html', 1, 'a'.repeat(16)], ['cartes/x.js', 0, 'a'.repeat(16)], ['cartes/x.js', 1, 'zz']]) assert.ok(!C.carteMarqueOk([f]));
+  assert.ok(!C.carteMarqueOk({})); assert.ok(!C.carteMarqueOk([]));
+  assert.equal(C.poids(7786350), '7,8 Mo'); assert.equal(C.poids(120000), '120 Ko');
+});
+
 test('U297 mode équipier : repère du même voyage, téléphone skipper, jamais un visiteur (#297)', () => {
   const o = { repere: 'cle', voyage: 'cle', sk: '1', vis: false };
   assert.equal(C.eqActif(o), true);
   for (const x of [{ repere: null }, { repere: 'autre' }, { repere: '', voyage: '' }, { sk: null }, { vis: true }]) assert.equal(C.eqActif({ ...o, ...x }), false, JSON.stringify(x));
+});
+
+/* ---------- traits du parcours et carte détaillée (#349) ---------- */
+/* la carte dessinée, lue comme la carte détaillée : à terre = dans un des contours */
+function carteDessinee(land) {
+  return { terre: (la, lo) => land.some(P => { let dans = false;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j];
+      if ((a[0] > la) !== (b[0] > la) && lo < a[1] + (la - a[0]) / (b[0] - a[0]) * (b[1] - a[1])) dans = !dans; }
+    return dans; }) };
+}
+/* certaines escales sont posées à terre (le repère, pas le mouillage) : le bout toléré va jusqu'à l'eau la plus proche,
+   150 m au moins et 420 m au plus, pour qu'un repère mal placé se voie */
+function versEau(fond, dessin) {
+  return p => { for (let r = 0; r <= 390; r += 10) for (let a = 0; a < 360; a += 3) {
+      const la = p[0] + r * Math.cos(a * Math.PI / 180) / 111195, lo = p[1] + r * Math.sin(a * Math.PI / 180) / 111195 / Math.cos(p[0] * Math.PI / 180);
+      if (!fond.terre(la, lo) && !dessin.terre(la, lo)) return r; }
+    return 0; }; /* aucune eau à 390 m : pas de tolérance en plus, le trait sera signalé */
+}
+test('U349 parcours : aucun trait à terre, sur la carte détaillée comme sur la carte dessinée, hors sortie et entrée de port (#349)', () => {
+  const R = path.join(__dirname, '..'), M = require('./fond-mer.js');
+  const zone = /fichier:"([^"]+\.pmtiles)"/.exec(fs.readFileSync(path.join(R, 'donnees', 'zones.js'), 'utf8'))[1];
+  const fond = M.ouvrir(path.join(R, '..', zone));
+  const land = JSON.parse(fs.readFileSync(path.join(R, 'geo', 'landS.json'))).map(p => p.pts);
+  const routes = JSON.parse(fs.readFileSync(path.join(R, 'geo', 'routes3.json')));
+  const dessin = carteDessinee(land);
+  /* témoins : sans eux, un lecteur qui répondrait toujours « mer » (couche renommée dans un prochain fichier) passerait */
+  for (const [nom, f] of [['détaillée', fond], ['dessinée', dessin]])
+    assert.deepEqual([f.terre(38.70, 20.70), f.terre(38.55, 20.45)], [true, false], 'carte ' + nom + ' mal lue');
+  const eau = versEau(fond, dessin);
+  const fautes = [];
+  for (const k in routes) { const pts = routes[k].pts, bouts = [pts[0], pts[pts.length - 1]].map(p => Math.max(150, eau(p) + 30));
+    for (const [nom, f] of [['détaillée', fond], ['dessinée', dessin]])
+      for (const s of M.aTerre(f, pts, bouts)) if (s.m > 15) fautes.push(`${k} (${nom}) : ${Math.round(s.m)} m vers ${s.ou.map(v => v.toFixed(4))}`); }
+  assert.deepEqual(fautes, []);
+});
+
+test('U374 escale ajoutée : la route calculée ne passe à terre sur aucune des deux cartes, hors départ et arrivée (#374)', () => {
+  const R = path.join(__dirname, '..'), M = require('./fond-mer.js'), lire = f => fs.readFileSync(path.join(R, 'donnees', f + '.js'), 'utf8');
+  const zone = /fichier:"([^"]+\.pmtiles)"/.exec(lire('zones'))[1];
+  const fond = M.ouvrir(path.join(R, '..', zone));
+  const land = JSON.parse(fs.readFileSync(path.join(R, 'geo', 'landS.json'))).map(p => p.pts);
+  const b = vm.createContext({});
+  vm.runInContext(['voyage', 'photos', 'itineraire', 'escales'].map(lire).join('\n') + ';globalThis.ids={escales:STOPS0,trajets:SEGS}', b);
+  const { escales, trajets } = plain(b.ids), dessin = carteDessinee(land), eau = versEau(fond, dessin), G = C.seaGrid(land);
+  const bout = new Map(escales.map(s => [s.id, Math.max(150, eau([s.la, s.lo]) + 30)]));
+  const prevus = new Set(Object.values(trajets).map(t => [t[0], t[1]].sort().join()));
+  const fautes = []; let n = 0;
+  /* toutes les liaisons qu'une escale ajoutée peut créer : à 15 MN au plus, hors trajets dessinés du programme */
+  escales.forEach((A, i) => escales.slice(i + 1).forEach(B => {
+    if (C.distNm([A.la, A.lo], [B.la, B.lo]) > 15 || prevus.has([A.id, B.id].sort().join())) return;
+    n++;
+    const r = plain(C.seaRoute(G, [A.la, A.lo], [B.la, B.lo]));
+    for (const [nom, f] of [['détaillée', fond], ['dessinée', dessin]])
+      for (const s of M.aTerre(f, r, [bout.get(A.id), bout.get(B.id)])) if (s.m > 15) fautes.push(`${A.id}-${B.id} (${nom}) : ${Math.round(s.m)} m vers ${s.ou.map(v => v.toFixed(4))}`);
+  }));
+  assert.ok(n > 50, 'trop peu de liaisons essayées : ' + n);
+  assert.deepEqual(fautes, []);
+});
+
+test('U3741 escale posée librement près des 4 endroits : la route ne mord aucune côte à cet endroit (#374)', () => {
+  const R = path.join(__dirname, '..'), M = require('./fond-mer.js');
+  const zone = /fichier:"([^"]+\.pmtiles)"/.exec(fs.readFileSync(path.join(R, 'donnees', 'zones.js'), 'utf8'))[1];
+  const fond = M.ouvrir(path.join(R, '..', zone));
+  const land = JSON.parse(fs.readFileSync(path.join(R, 'geo', 'landS.json'))).map(p => p.pts);
+  const dessin = carteDessinee(land), G = C.seaGrid(land), fautes = [];
+  /* des points en mer tout autour de chaque endroit, reliés deux à deux dans les deux sens */
+  for (const s of [[38.657, 20.734], [38.610, 20.940], [38.6735, 20.805], [38.373, 20.710]]) {
+    const pts = [];
+    for (const d of [500, 900, 1500]) for (let a = 0; a < 360; a += 30) {
+      const p = [s[0] + d * Math.cos(a * Math.PI / 180) / 111195, s[1] + d * Math.sin(a * Math.PI / 180) / 111195 / Math.cos(s[0] * Math.PI / 180)];
+      if (!fond.terre(p[0], p[1])) pts.push(p); }
+    /* tout contre la pointe à l'est de Skorpios : la route partait de l'autre côté et la traversait */
+    if (s[0] === 38.6735) pts.push([38.67614, 20.8028], [38.67284, 20.80503], [38.67590, 20.8018], [38.67313, 20.79753]);
+    assert.ok(pts.length > 8, 'trop peu de points en mer vers ' + s);
+    for (const a of pts) for (const b of pts) { if (a === b) continue;
+      const r = plain(C.seaRoute(G, a, b));
+      for (const [nom, f] of [['détaillée', fond], ['dessinée', dessin]])
+        for (const x of M.aTerre(f, r, 150)) if (x.m > 15 && M.metres(x.ou, s) < 700) fautes.push(`(${nom}) ${Math.round(x.m)} m vers ${x.ou.map(v => v.toFixed(3))}`); }
+  }
+  assert.deepEqual([...new Set(fautes)], []);
+});
+
+/* ---------- voyage lu par rôles (#73) ---------- */
+/* Les données de l'équipage désignent les jours, escales et trajets par leur identifiant : on peut
+   en ajouter, jamais en renommer ni en retirer (voyage-fige.json, figé sur la 2.17). */
+test('U170 identifiants du voyage : aucun de ceux de la 2.17 ne disparaît', () => {
+  const b = vm.createContext({});
+  vm.runInContext(['voyage', 'photos', 'itineraire', 'escales'].map(f => fs.readFileSync(path.join(__dirname, '..', 'donnees', f + '.js'), 'utf8')).join('\n') +
+    ';globalThis.ids={jours:Object.values(VOYAGE.jours),escales:STOPS0.map(o=>o.id),sorties:POIS0.map(o=>o.id),longs:Object.keys(LONGD),trajets:Object.keys(SEGS),photos:Object.keys(PH),roles:VOYAGE.roles}', b);
+  const ids = plain(b.ids), fige = require('./voyage-fige.json');
+  for (const k in fige) assert.deepEqual(fige[k].filter(x => !ids[k].includes(x)), [], k);
+  const r = ids.roles, jours = ids.jours;
+  [r.premier, r.dernier, r.finNav, r.parDefaut, r.avantLongues, ...r.longues].forEach(j => assert.ok(jours.includes(j), j));
+  [...r.debutLongue.escales, ...r.debutLongue.sorties].forEach(x => assert.ok(ids.escales.includes(x), x));
+  assert.ok(ids.escales.includes(r.base)); assert.deepEqual(r.longues.filter(j => !ids.longs.includes(j)), []);
+});
+
+/* ---------- la démo à partager (#345) ---------- */
+const RACINE = path.join(__dirname, '..', '..'), lireR = f => fs.readFileSync(path.join(RACINE, f), 'utf8');
+test('U345 page de démo : sans base ni manifeste, cachée des moteurs, la cale avant tout script, aucune donnée d’essai de la recette', () => {
+  const h = lireR('demo/index.html');
+  assert.ok(!h.includes('src="config.js"') && !h.includes('rel="manifest"') && !h.includes('window.PRODV=') && !h.includes('function demoData'));
+  assert.ok(h.includes('<meta name="robots" content="noindex">'));
+  assert.ok(h.indexOf('mémoire non isolée') > 0 && h.indexOf('mémoire non isolée') < h.indexOf('</script>'), 'la cale est le premier script');
+  assert.ok(!h.includes('src="photos/') && h.includes('href="../icons/'), 'les images de l’appli sont lues un cran plus haut');
+  assert.ok(!lireR('index.html').includes('DEMO_CONTENU'), 'rien de la démo dans la vraie appli');
+});
+test('U3450 photos de la démo : petites, sans données cachées (lieu, appareil)', () => {
+  for (const n of [1, 2, 3, 4]) { const o = fs.readFileSync(path.join(RACINE, 'demo', 'photos', 'np' + n + '.jpg'));
+    assert.ok(o.length < 40000, n + ' : ' + o.length + ' octets'); assert.equal(o.indexOf('Exif'), -1); assert.equal(o.indexOf('http://ns.adobe.com'), -1); }
+});
+test('U3451 copie hors ligne : la démo n’y entre jamais', () => {
+  const ecoutes = {}, base = 'https://x.test/appli/';
+  const s = vm.createContext({ URL, Request: class {}, location: new URL(base + 'sw.js'), caches: { match: () => Promise.resolve(), open: () => Promise.resolve() }, fetch: () => Promise.resolve(),
+    self: { registration: { scope: base }, addEventListener: (t, f) => { ecoutes[t] = f; } } });
+  vm.runInContext(lireR('sw.js'), s);
+  for (const rel of ['demo', 'demo/', 'demo/index.html', 'demo/photos/np1.jpg']) { let pris = false;
+    ecoutes.fetch({ request: { method: 'GET', url: base + rel, mode: 'navigate' }, respondWith: () => { pris = true; }, waitUntil: () => {} }); assert.equal(pris, false, rel); }
+});
+
+/* ---------- « Ce qui sert » dans l'appli (#238) : ce que le téléphone lit et garde ---------- */
+const USR = require('../usage-regles.js');
+const UJ = Date.parse('2027-03-18T12:00:00Z'); // un jeudi
+test('U2380 semaines à lire : closes seulement, 26 au plus (#238)', () => {
+  const l = USR.aLire(UJ);
+  assert.equal(l.length, 26); assert.equal(l[25], '2027-03-08'); assert.ok(l.every(s => Date.parse(s) + 10 * 864e5 <= UJ));
+});
+test('U2381 semaine pas reçue : jamais un zéro ; rien avant la première fiche (#238)', () => {
+  const lus = Object.fromEntries(USR.aLire(UJ).map(s => [s, null])); Object.assign(lus, { '2027-02-22': { ouverte: 3 } }); delete lus['2027-03-01'];
+  const r = plain(USR.semainesRecues(lus, UJ));
+  assert.deepEqual(Object.keys(r.semaines), ['2027-02-22', '2027-03-08']); // le 1er mars n'a pas répondu
+  assert.equal(r.semaines['2027-03-08'].ouverte, 0); assert.deepEqual(r.manquent, ['2027-03-01']);
+  delete lus['2027-02-22']; delete lus[USR.aLire(UJ)[0]]; // la plus ancienne et la première mesurée échouent : signalées aussi
+  assert.equal(USR.semainesRecues(lus, UJ).manquent.length, 3);
+  const rien = plain(USR.semainesRecues({}, UJ)); assert.deepEqual(rien.semaines, {}); assert.equal(rien.manquent.length, 26);
+});
+test('U2382 totaux de l’équipe : le téléphone trouve les mêmes chiffres que le robot (#238)', () => {
+  const data = { crew: { s: { name: 'S', uids: ['o'] }, a: { name: 'A', badges: ['vocab'] }, b: { name: 'B' } }, ideas: { i: { t: 'x', by: 'a', likes: { a: true, b: true } } },
+    polls: { p: { q: 'q', opts: ['1', '2'], votes: { b: 0 }, by: 'a' } }, bring: { o: { t: 'sel', who: 'b', by: 'b' } }, quiz: { a: { a: { n_1: 100, n_2: 2 } }, b: { a: { n_1: 1 } } } };
+  const listes = Object.fromEntries(Object.entries(data).map(([c, o]) => [c, Object.entries(o).map(([id, d]) => ({ id, ...d }))]));
+  const series = { n: ['n_1', 'n_2'] };
+  assert.deepEqual(plain(USR.usageExistant(USR.enFiches(listes), series, 'o')), plain(USR.usageExistant(data, series, 'o')));
+});
+test('U2383 instantané gardé : des entiers seulement, ni réponses ratées ni texte, 26 semaines au plus (#238)', () => {
+  const e = plain(USR.instantane({ equipiers: 8, sans_trace: '<b>', fiches_skipper: 1, rate: { n_1: [1, 3] }, personnes: { sondage: 2, faux: 3 }, quiz: { n: { joue: 2, fini: 'x' }, '<i>': { joue: 1 } }, badges: { vocab: 1 }, proprietaire: true }));
+  assert.equal(e.rate, undefined); assert.equal(e.sans_trace, undefined); assert.deepEqual(e.personnes, { sondage: 2 }); assert.deepEqual(e.quiz, { n: { joue: 2 } });
+  const garde = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [USR.lundi(Date.UTC(2027, 0, 4) + i * 7 * 864e5), { equipiers: 1 }]));
+  assert.equal(Object.keys(USR.instantanes({ ...garde, x: { equipiers: 1 } })).length, 26); assert.equal(USR.instantane('x'), null);
+});
+test('U2384 exemple de recette : cinq semaines closes, gestes connus seulement (#238)', () => {
+  const x = USR.exemple(UJ), t = USR.tableau({ semaines: x, existant: {} }, { depart: Date.UTC(2027, 7, 21), series: [], epreuves: [] }, UJ);
+  assert.equal(Object.keys(x).length, 5); assert.ok(t.recul); assert.deepEqual(Object.keys(Object.values(x)[0]), USR.GESTES);
+});
+
+test('U302 glisser en plein écran : gauche suivante, droite précédente ; court, vertical ou agrandi : rien (#302)', () => {
+  assert.equal(C.glisse(-120, 10, 1), 1); assert.equal(C.glisse(120, -30, 1), -1);
+  assert.equal(C.glisse(-49, 0, 1), 0, 'trop court'); assert.equal(C.glisse(-100, 80, 1), 0, 'plutôt vertical');
+  assert.equal(C.glisse(-200, 0, 2.4), 0, 'photo agrandie par pincement'); assert.equal(C.glisse(-200, 0, 1.005), 1, 'agrandissement nul');
+});
+
+test('U3361 « Le bon plan » : seules les adresses https sont des liens, le texte recollé est inchangé (#336)', () => {
+  const urls = s => plain(C.morceauxLiens(s)).filter(x => x[1]).map(x => x[0]);
+  const t = 'Bonne taverne. Lien : https://ex.org/a?b=1&c=2. Voir (https://fr.wikipedia.org/wiki/Kioni_(Grèce)), « https://ex.org/x ».';
+  assert.deepEqual(urls(t), ['https://ex.org/a?b=1&c=2', 'https://fr.wikipedia.org/wiki/Kioni_(Grèce)', 'https://ex.org/x']);
+  assert.equal(plain(C.morceauxLiens(t)).map(x => x[0]).join(''), t);
+  assert.deepEqual(urls('http://x.fr javascript:alert(1) data:text/html,x www.x.fr https:// https://. ftp://x'), []);
+  assert.deepEqual(urls('<a href="https://ex.org">x</a>'), ['https://ex.org']);
+  assert.deepEqual(plain(C.morceauxLiens('')), []); assert.deepEqual(plain(C.morceauxLiens(undefined)), []);
+});
+
+test('U380 lien d\'idée avec une apostrophe : gardé en %27 ; le reste toujours refusé (#380)', () => {
+  const url = u => C.cleanIdeas([{ id: 'a', t: 'x', url: u }])[0].url;
+  assert.equal(url("https://x.fr/baie_d'Afales?q=l'eau#l'anse"), 'https://x.fr/baie_d%27Afales?q=l%27eau#l%27anse');
+  assert.equal(url('https://x.fr/a_%27b'), 'https://x.fr/a_%27b');
+  for (const u of ["http://x.fr/l'eau", "javascript:alert('x')", "https://x.fr/l'eau\"onerror=\"x", "https://x.fr/l'<b>", "https://x.fr/l'eau et", "https://x.fr/`'", 12, null]) assert.equal(url(u), '', String(u));
+  /* le lien recopié dans « Le bon plan » reste entier (#336) */
+  assert.equal(C.morceauxLiens('Lien : ' + url("https://x.fr/l'eau")).filter(m => m[1])[0][0], 'https://x.fr/l%27eau');
 });

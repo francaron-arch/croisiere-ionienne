@@ -26,7 +26,7 @@ function mayClose(t){
   if(t.closest("#inX"))return quitPanel($("infoP"));
   if(t.closest('[data-a2="docX"],[data-a2="docE"]'))return quitPanel($("crewP"));
   /* changer de rubrique efface le formulaire affiché (#165) ; retoucher la même, non */
-  const ct=t.closest("#crT [data-ct]"),cg=t.closest("#crT [data-cg]");
+  const ct=t.closest('#crT [data-ct],#crB [data-ct="crew"]'),cg=t.closest("#crT [data-cg]");
   if((ct&&ct.dataset.ct!==CT)||(cg&&cg.dataset.cg!==groupOf(CT)))return quitPanel($("crewP"));
   if(t.closest("#retX"))return quitPanel($("retM"));
   if(t.closest("[data-home]"))return quitPanel($("crewP"))&&quitPanel($("infoP"));
@@ -37,6 +37,7 @@ addEventListener("keydown",e=>{if(e.key!=="Escape")return;
   /* plein écran : Échap la ferme, et elle seule */
   if(VZ||$("feuille")){e.preventDefault();e.stopImmediatePropagation();if(VZ)vzClose();else frClose();return}
     /* petite fenêtre ou placement au-dessus : Échap ne concerne pas le panneau */
+    if(on("fondM")){e.preventDefault();e.stopImmediatePropagation();$("fondM").classList.remove("on");return}
     if(on("whoM")||on("instM")||S.placing)return;
     if(xpRetour()){e.preventDefault();e.stopImmediatePropagation();return}
     const r=$("retM")&&$("retM").classList.contains("on")?$("retM"):
@@ -60,10 +61,15 @@ const LAYERS=[
   [()=>!!$("feuille"),()=>frClose()],
   [()=>on("retM"),()=>{if(quitPanel($("retM")))$("retM").classList.remove("on")}],
   [()=>on("instM"),()=>$("instM").classList.remove("on")],
+  [()=>on("fondM"),()=>$("fondM").classList.remove("on")],
   [()=>on("whoM"),()=>{$("whoM").classList.remove("on");afterWho=null}],
   [()=>!!S.placing,()=>$("placeX").click()],
   [()=>on("sheet"),()=>{if(!xpRetour()&&quitSheet())closeSheet()}],
+  /* « Ce qui sert » : le détail d'une fonction revient d'où l'on vient, puis l'écran se ferme */
+  [()=>on("usP")&&USVUE.startsWith("f-"),()=>usVa(USRET)],
+  [()=>on("usP"),()=>usFerme()],
   /* carnet : la page d'un jour revient à la semaine (#315) */
+  [()=>on("infoP")&&cnBordVu(),()=>cnBordFermer()],
   [()=>on("infoP")&&cnFeuilleVue(),()=>cnRanger()],
   [()=>on("infoP")&&cnDansUneVue(),()=>cnAller("")],
   [()=>on("infoP"),()=>{if(quitPanel($("infoP")))userClose("info")}],
@@ -98,7 +104,7 @@ addEventListener("popstate",()=>{
   if(k<HN){HN=k;if(openCount()>k){const top=LAYERS.find(l=>l[0]());if(top)top[1]()}}
   syncHist()});
 {const mo=new MutationObserver(syncHist),watch=el=>mo.observe(el,{attributes:true,attributeFilter:["class"]});
-  ["sheet","infoP","crewP","whoM","instM","placeB","splash"].forEach(id=>watch($(id)));
+  ["sheet","infoP","crewP","usP","whoM","instM","fondM","placeB","splash"].forEach(id=>watch($(id)));
   /* le souvenir en grand et la fenêtre de remarque sont créés à la demande, au bout de la page */
   const creee=n=>{if(n.id==="retM")watch(n);else if(n.id==="dbgBox"||n.id==="chgBox")mo.observe(n,{attributes:true,attributeFilter:["style"]})};
   ["dbgBox","chgBox"].forEach(id=>{if($(id))creee($(id))});

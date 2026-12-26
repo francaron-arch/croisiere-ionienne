@@ -87,6 +87,8 @@ export async function makeFire(cfg,K,emu,name){
       catch(e){if(e&&e.code==="auth/credential-already-in-use"){const c=GoogleAuthProvider.credentialFromError(e);if(c){await signInWithCredential(auth,c);return{ok:true,switched:true}}}
         if(e&&e.code==="auth/provider-already-linked")return{ok:true};return{ok:false,code:e&&e.code||String(e)}}},
     /* propriétaire du voyage : uid, null s'il n'y en a pas, undefined si illisible (hors ligne sans copie) */
+    /* totaux d'une semaine close (#238), du serveur seulement : la fiche, null si elle n'existe pas ; sinon l'erreur remonte */
+    async usageSemaine(lundi){const s=await withTimeout(getDocFromServer(dref("usage",lundi)),8000);return s.exists()?s.data():null},
     async getOwner(){try{const s=await withTimeout(getDoc(dref("meta","owner")),8000);return s.exists()?String(s.data().uid||""):null}
       // refusé = anciennes règles, qui ne connaissent pas ce document : il n'y a donc pas de propriétaire
       catch(e){return e&&e.code==="permission-denied"?null:undefined}},

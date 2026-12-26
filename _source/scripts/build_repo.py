@@ -7,12 +7,15 @@ import re,json,glob,os,hashlib,sys,datetime,subprocess
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));S=R+'/_source';D=R
 BUILD=os.environ.get('BUILD','/home/user/build')
 import garde;garde.pose() # le garde-fou des envois se pose tout seul
+import demo_page
 # Une ligne « /*@inclure chemin*/ » (ou <!--@inclure chemin-->) est remplacée par le fichier, tel quel :
 # les sources sont rangées en fichiers, la page fabriquée reste la même.
 INCLURE=re.compile(r'^(?:/\*|<!--)@inclure (\S+?)(?:\*/|-->)\n',re.M)
 # Les lignes « //~ » en tête d'un fichier inclus en donnent le sommaire : elles restent dans la source.
 ENTETE=re.compile(r'\A(?://~.*\n|/\*~.*\*/\n)+')
-def lire(chemin):return INCLURE.sub(lambda m:lire(S+'/'+m[1]),ENTETE.sub('',open(chemin,encoding='utf-8').read()))
+# suite : ce qui se colle après une fiche incluse (la page demo/ seulement, #345)
+# autres : fiche -> celle qui prend sa place (la démo aussi)
+def lire(chemin,suite={},autres={}):return INCLURE.sub(lambda m:lire(S+'/'+autres.get(m[1],m[1]),suite,autres),ENTETE.sub('',open(chemin,encoding='utf-8').read()))+suite.get(os.path.relpath(chemin,S).replace(os.sep,'/'),'')
 T=lire(S+'/app.html')
 land=json.load(open(S+'/geo/landS.json'));routes=json.load(open(S+'/geo/routes3.json'));eu=json.load(open(S+'/geo/europe.json'))
 r4=lambda x:round(x,4)
@@ -26,6 +29,15 @@ log=open(R+'/CHANGELOG.md',encoding='utf-8').read()
 prodv=next((l.split(':',1)[1].strip() for l in log.split('\n') if l.startswith('Dans la vraie appli')),'')
 changes=log[log.index('\n## ')+1:]
 data='const LAND='+json.dumps(land,separators=(',',':'))+';const ROUTES='+json.dumps(routes,separators=(',',':'))+';const EUROPE='+json.dumps(eu,separators=(',',':'))+';const PHOTOS='+json.dumps(ph,separators=(',',':'))+';'
+# Carte détaillée (#242) : pour chaque zone, ce qu'il faut télécharger (adresse, taille, empreinte). Hors de FILES :
+# seul qui touche « Télécharger » le reçoit.
+def fiche(f):
+    o=open(R+'/'+f,'rb').read();return [f,len(o),hashlib.sha256(o).hexdigest()[:16]]
+# la zone vient en tête de la liste : fond.js la lit à cette place dans la copie gardée
+communs=sorted(glob.glob(R+'/cartes/lib/*.js')+glob.glob(R+'/cartes/polices/*/*.pbf'))
+cartes={i:[fiche(f)]+[fiche(os.path.relpath(c,R).replace(os.sep,'/')) for c in communs]
+  for i,f in re.findall(r'id:"(\w+)".*?fichier:"([^"]+)"',open(S+'/donnees/zones.js',encoding='utf-8').read())}
+data+='window.CARTES='+json.dumps(cartes,separators=(',',':'))+';'
 A=[x for x in sys.argv[1:] if not x.startswith('--')];stamp=A[0] if A else (datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=1)).strftime('%d/%m %H:%M')
 REC=next((x.split('=',1)[1] for x in sys.argv if x.startswith('--recette=')),None)
 appv='v'+open(S+'/VERSION').read().strip()+(' recette' if REC else '')+' · '+stamp
@@ -40,13 +52,18 @@ if '--fb' in sys.argv:
 # empreinte de fb.js : la page s'en sert pour écarter une copie hors ligne d'une version précédente (#104)
 fbh=hashlib.sha256(open(R+'/fb.js','rb').read()).hexdigest()[:16]
 chg='window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';'+('window.PRODV='+json.dumps(prodv)+';' if REC else '')
-out=T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')).replace('/*EXTJS*/',lire(S+'/core.js')+'\n'+lire(S+'/securite.js')+'\n'+lire(S+'/brevet.js')+'\n'+lire(S+'/ext.js')
-  +('\n'+lire(S+'/demo.js') if REC else ''))  # données d'essai : jamais dans la vraie appli
+def composer(T,data,chg,appv,suite={},essai='',autres={}):
+    return T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')).replace('/*EXTJS*/','\n'.join(lire(S+'/'+f,suite,autres) for f in ('core.js','securite.js','brevet.js','ext.js'))+essai)
+out=composer(T,data,chg,appv,essai='\n'+lire(S+'/demo.js') if REC else '')  # données d'essai : jamais dans la vraie appli
 open(D+'/index.html','w',encoding='utf-8').write(out)
+# La démo à partager (#345), dans demo/ : la même page sans la variante recette, les photos un cran plus haut.
+suite=demo_page.apres(S);autres=demo_page.autres(S)
+demo_page.fabriquer(S,D,composer(lire(S+'/app.html',suite,autres),data.replace('"photos/','"../photos/').replace('window.CARTES='+json.dumps(cartes,separators=(',',':')),'window.CARTES={}'),
+  'window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';','v'+open(S+'/VERSION').read().strip()+' · '+stamp,suite,autres=autres),eu)
 if REC:
     import shutil
     for f in ['fb.js','config.js']:shutil.copy(R+'/'+f,D+'/'+f)
-    for d in ['icons','photos','vendor']:shutil.copytree(R+'/'+d,D+'/'+d,dirs_exist_ok=True)
+    for d in ['icons','photos','vendor','cartes']:shutil.copytree(R+'/'+d,D+'/'+d,dirs_exist_ok=True)
     shutil.copytree(S+'/icons-recette',D+'/icons',dirs_exist_ok=True)  # icône orange « RECETTE » : on la distingue de l'appli de l'équipage sur l'écran d'accueil
     m=json.load(open(R+'/manifest.webmanifest',encoding='utf-8'))
     m.update(name='Recette · Croisière Ionienne',short_name='Recette 27',theme_color='#ff7a00',background_color='#ff7a00',id='recette')

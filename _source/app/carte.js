@@ -1,7 +1,8 @@
 //~ Carte : base, gestes, dessin, légende.
 /* ---------- carte : base ---------- */
 const svg=$("map"),dock=$("dock"),cardsEl=$("cards");
-const EXT=(()=>{const a=P(38.98,20.42),b=P(38.25,21.08);return{x:a[0],y:a[1],w:b[0]-a[0],h:b[1]-a[1]}})();
+/* cadre de la carte : [nord, ouest, sud, est] ; la démo cadre un autre lieu (#345) */
+const EXT=(()=>{const[n,o,s,e]=window.CADRE_CARTE||[38.98,20.42,38.25,21.08],a=P(n,o),b=P(s,e);return{x:a[0],y:a[1],w:b[0]-a[0],h:b[1]-a[1]}})();
 const sr=$("seaR");sr.setAttribute("x",EXT.x-80);sr.setAttribute("y",EXT.y-80);sr.setAttribute("width",EXT.w+160);sr.setAttribute("height",EXT.h+160);
 const pathD=pts=>pts.map((p,i)=>{const q=P(p[0],p[1]);return(i?"L":"M")+q[0].toFixed(3)+" "+q[1].toFixed(3)}).join("");
 $("landG").innerHTML=LAND.map(r=>'<path class="landp" d="'+pathD(r)+'Z"/>').join("");
@@ -17,14 +18,15 @@ function fitPts(pts,pad){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(p=>{const
 function centerOn(la,lo,w){const[W,H]=size(),q=P(la,lo),k=w/W,Ha=H-ob(),sh=desk()&&$("sheet").classList.contains("on")?Math.min(520,innerWidth)/2:0;return{x:q[0]-(W/2-sh)*k,y:q[1]-(Ha/2+20)*k,w}}
 /* Le dézoom maximal tient compte de la hauteur réellement visible (le dock des cartes en cache une partie) :
    sinon, sur un petit écran, la largeur demandée par fitPts était rabotée et la semaine sortait du champ. */
-function clampV(v){const[W,H]=size(),Ha=freeH()[1];v.w=Math.min(Math.max(EXT.w,EXT.h*W/Ha)*1.15,Math.max(2,v.w));const h=v.w*H/W;v.x=Math.min(EXT.x+EXT.w-v.w*.3,Math.max(EXT.x-v.w*.7,v.x));v.y=Math.min(EXT.y+EXT.h-h*.2,Math.max(EXT.y-h*.8,v.y));return v}
-function setV(v){S.vb=clampV(v);const[W,H]=size();svg.setAttribute("viewBox",S.vb.x+" "+S.vb.y+" "+S.vb.w+" "+(S.vb.w*H/W));draw()}
+/* en ligne avec la carte détaillée, on peut dézoomer et s'éloigner au-delà de la croisière (BORNES.large) */
+function clampV(v){const[W,H]=size(),Ha=freeH()[1],m=(BORNES.large-1.15)*EXT.w;v.w=Math.min(Math.max(EXT.w,EXT.h*W/Ha)*BORNES.large,Math.max(BORNES.min,v.w));const h=v.w*H/W;v.x=Math.min(EXT.x+EXT.w+m-v.w*.3,Math.max(EXT.x-m-v.w*.7,v.x));v.y=Math.min(EXT.y+EXT.h+m-h*.2,Math.max(EXT.y-m-h*.8,v.y));return v}
+function setV(v){S.vb=clampV(v);const[W,H]=size();svg.setAttribute("viewBox",S.vb.x+" "+S.vb.y+" "+S.vb.w+" "+(S.vb.w*H/W));APRES_VUE.forEach(f=>f());draw()}
 let anim=0;
 function goV(t){if(!S.vb){setV(t);return}const a={...S.vb},st=performance.now(),dur=reduced()?0:650,id=++anim;const f=now=>{if(id!==anim)return;const k=dur?Math.min(1,(now-st)/dur):1,e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;setV({x:a.x+(t.x-a.x)*e,y:a.y+(t.y-a.y)*e,w:a.w+(t.w-a.w)*e});if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 const visKeys=()=>RK().filter(k=>k!=="sam1"&&(k[0]!=="L"||S.long));
 const home=()=>fitPts(visKeys().flatMap(k=>ROUTES[k]),.8);
 const actPts=d=>seqOf(d).map(i=>BY[i]).filter(o=>isAct(o)&&(o.day!=="long"||S.long)).map(o=>[o.la,o.lo]);
-const dayView=id=>{const d=eff(DAY[id]),pts=d.segs.flatMap(k=>ROUTES[k]).concat(d.segs.length?actPts(d):[]);if(!pts.length){const s=id==="s28"?[[38.6005,20.546],[38.6990,20.68],[38.8440,20.7215],[38.9255,20.7653]]:[[38.7884,20.7209],[38.9255,20.7653]];return fitPts(s,1.5)}return fitPts(pts,1)};
+const dayView=id=>{const d=eff(DAY[id]),pts=d.segs.flatMap(k=>ROUTES[k]).concat(d.segs.length?actPts(d):[]);if(!pts.length){const s=id===VOYAGE.roles.dernier?[[38.6005,20.546],[38.6990,20.68],[38.8440,20.7215],[38.9255,20.7653]]:[[38.7884,20.7209],[38.9255,20.7653]];return fitPts(s,1.5)}return fitPts(pts,1)};
 const stopView=id=>{const o=BY[id];if(isAct(o)&&o.path)return fitPts(o.path,1.2+(o.span||3)/4);if(isAct(o))return centerOn(o.la,o.lo,Math.max(4,(o.span||3)*1.6));return centerOn(o.la,o.lo,Math.max(5,Math.min(9,S.vb?S.vb.w:9)))};
 function zoomAt(f,cx,cy){const v=S.vb,[W]=size(),px=v.x+cx/W*v.w,py=v.y+cy/W*v.w;setV({x:px-(px-v.x)*f,y:py-(py-v.y)*f,w:v.w*f})}
 /* pendant un placement, on zoome autour de l'épingle (#333) */
@@ -63,8 +65,8 @@ const cv=document.createElement("canvas").getContext("2d");
 const tw=(t,fs,w)=>{cv.font=(w||800)+" "+fs+"px Figtree,system-ui,sans-serif";return cv.measureText(t).width};
 const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
 const activeStops=()=>STOPS.filter(s=>!s.out&&(s.day!=="long"||S.long));
-function inDay(id){if(!S.day)return S.top?!!(BY[id]&&BY[id].star):true;const d=eff(DAY[S.day]);if(seqOf(d).includes(id))return true;return d.segs.some(k=>(SEGS[k]||k.split("~").slice(1)).includes(id))||(S.day==="s28"&&id==="ligia")}
-function segDim(k){if(k==="sam1")return true;if(S.day){return!eff(DAY[S.day]).segs.includes(k)}return S.long&&(k.startsWith("jeu")||k.startsWith("ven"))}
+function inDay(id){if(!S.day)return S.top?!!(BY[id]&&BY[id].star):true;const d=eff(DAY[S.day]);if(seqOf(d).includes(id))return true;return d.segs.some(k=>(SEGS[k]||k.split("~").slice(1)).includes(id))||(S.day===VOYAGE.roles.dernier&&id===VOYAGE.roles.base)}
+function segDim(k){if(k==="sam1")return true;if(S.day){return!eff(DAY[S.day]).segs.includes(k)}return S.long&&(VOYAGE.roles.longues.some(j=>k.startsWith(j)))}
 const RR={nuit:13,base:13,port:12,bain:10.5};
 function marker(o,p,sel,dim,big){const c=stopCol(o),r=RR[o.type]*(big?1.12:1),t=o.type;let g='<g class="mk" data-id="'+o.id+'" tabindex="0" role="button" aria-label="'+esc(TY[t].l+" : "+o.name)+'"'+(dim?' opacity=".35"':'')+'><circle class="hc" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+11)+'"/>';
   if(sel)g+='<circle class="pulse" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+8)+'" style="stroke:'+c+'"/><circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+6)+'" style="fill:'+c+';opacity:.22"/>';
@@ -79,7 +81,7 @@ function actMk(o,p,sel,dim){const r=sel?12.5:10,c=OCH,s=r*1.3/24;let g='<g class
   return g+'</g>'}
 function draw(){
   if(!S.vb)return;const v=S.vb,[W,H]=size(),k=v.w/W,toS=(la,lo)=>{const q=P(la,lo);return[(q[0]-v.x)/k,(q[1]-v.y)/k]},inV=p=>p[0]>-40&&p[0]<W+40&&p[1]>-40&&p[1]<H+40,ppn=1/k,out=[],boxes=[],lab=[];
-  const nice=[.5,1,2,5,10,20],sn=nice.find(n=>n*ppn>=56)||20;$("scaleT").textContent=String(sn).replace(".",",")+" MN";$("scaleB").style.width=(sn*ppn)+"px";
+  const nice=[.1,.2,.5,1,2,5,10,20,50,100,200],pm=ppn*carteMille(carteLL(v.x+v.w/2,v.y+H*k/2)[0]),sn=nice.find(n=>n*pm>=56)||200;$("scaleT").textContent=String(sn).replace(".",",")+" MN";$("scaleB").style.width=(sn*pm)+"px";
   const couvert=sousBoutons();
   document.querySelectorAll("#rtG .seg").forEach(g=>{const s=g.dataset.s;g.style.display=(s[0]==="L"&&!S.long)?"none":"";g.classList.toggle("dim",segDim(s))});
   const big=ppn>34,fsL=big?13.5:12.5;
@@ -111,7 +113,7 @@ function draw(){
   $("ov").innerHTML=out.join("")+lab.join("")+IM.join("")+mk.join("")+propMk(toS,inV,lab,ppn,st.map(o=>o.s).concat(pois.map(o=>o.o)),b=>{if(boxes.concat(couvert).some(q=>hit(q,b)))return false;boxes.push(b);return true}).join("")+gpsMk(toS,ppn)+xpMk(toS)+placeMk(toS);
 }
 /* légende */
-const legIc=(t,c)=>{const o={type:t,day:"dim",id:"x",name:""},r=10,f=t==="bain"?"var(--bg)":(t==="base"?NAVY:c),s=t==="bain"?c:"#fff";return'<svg viewBox="0 0 26 26">'+((t==="port"||t==="base")?'<rect x="3" y="3" width="20" height="20" rx="5" style="fill:'+f+';stroke:'+s+';stroke-width:2"/>':'<circle cx="13" cy="13" r="10" style="fill:'+f+';stroke:'+s+';stroke-width:2.4"/>')+'<path class="ico" d="'+IC[TY[t].i]+'" transform="translate(5.5 5.5) scale(.625)" style="fill:none;stroke:'+(t==="bain"?c:"#fff")+';stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"/></svg>'};
+const legIc=(t,c)=>{const o={type:t,day:VOYAGE.roles.parDefaut,id:"x",name:""},r=10,f=t==="bain"?"var(--bg)":(t==="base"?NAVY:c),s=t==="bain"?c:"#fff";return'<svg viewBox="0 0 26 26">'+((t==="port"||t==="base")?'<rect x="3" y="3" width="20" height="20" rx="5" style="fill:'+f+';stroke:'+s+';stroke-width:2"/>':'<circle cx="13" cy="13" r="10" style="fill:'+f+';stroke:'+s+';stroke-width:2.4"/>')+'<path class="ico" d="'+IC[TY[t].i]+'" transform="translate(5.5 5.5) scale(.625)" style="fill:none;stroke:'+(t==="bain"?c:"#fff")+';stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"/></svg>'};
 $("legend").innerHTML=[["nuit","Nuit au mouillage (on dort à l'ancre)"],["port","Escale au port : eau, courses, 1 à 3 h"],["bain","Bain ou pause dans la journée"],["base","Ligia, la base (1re et dernière nuit)"]].map(x=>'<div>'+legIc(x[0],"#3b8bd4")+'<span>'+esc(x[1])+'</span></div>').join("")+'<div><svg viewBox="0 0 26 26"><rect x="6" y="6" width="14" height="14" rx="3" transform="rotate(45 13 13)" style="fill:'+OCH+';stroke:#fff;stroke-width:2"/><circle cx="20.5" cy="5.5" r="4" style="fill:#ffd23f;stroke:#fff;stroke-width:1.4"/></svg><span>Rando, visite ou point de vue (★ incontournable)</span></div><div><svg viewBox="0 0 26 26"><path d="M2 13h22" style="stroke:'+OCH+';stroke-width:3.4;stroke-dasharray:.1 6;stroke-linecap:round"/></svg><span>Tracé de rando, indicatif</span></div><div><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" style="fill:var(--bg);stroke:#c5316a;stroke-width:2.4;stroke-dasharray:4 3"/></svg><span>Escale proposée, à voter</span></div><div><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" style="fill:#c5316a;stroke:#fff;stroke-width:2"/><text x="13" y="14" font-size="11" text-anchor="middle" dominant-baseline="central">💡</text></svg><span>Idée de l’équipage (à proposer avec 💡 ou dans Équipage)</span></div><div><svg viewBox="0 0 26 26"><path d="M2 13h22" style="stroke:'+LONGC+';stroke-width:3.4;stroke-dasharray:5 4"/></svg><span>Option longue côte ouest</span></div>';
 $("legB").onclick=()=>{const on=$("legend").classList.toggle("on");$("legB").setAttribute("aria-expanded",on);draw()};
 
