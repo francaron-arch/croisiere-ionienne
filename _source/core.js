@@ -559,6 +559,16 @@ function genreCoche(proposes,cat){return proposes.includes(cat)?cat:cat==="mouil
 /* Une escale n'a pas de genre à choisir : il découle de son type. */
 function genreEnregistre(stop,choisi){return stop?({nuit:"mouillage",bain:"plage"})[stop]||"autre":choisi||"autre"}
 
+/* ---------- lieu trouvé, saisie déjà commencée (#327) ---------- */
+/* b : l'idée mise de côté pendant la recherche ; lieu : ce que le résultat propose (note, lien, photo).
+   Ce qui a été tapé ou choisi à la main passe devant. « auto » retient ce que la recherche avait rempli :
+   choisir un autre lieu le remplace, pour ne pas garder le lien ou la photo du lieu précédent.
+   La photo et son crédit vont toujours ensemble. */
+function lieuDansSaisie(b,lieu){const a=b.auto||{},tape=k=>!!b[k]&&b[k]!==a[k],
+    auto={note:String(lieu.note||"").slice(0,400).trim(),url:String(lieu.url||"").trim(),img:lieu.img||""},photo=tape("img");
+  return{stop:b.stop||"",note:tape("note")?b.note:auto.note,url:tape("url")?b.url:auto.url,
+    img:photo?b.img:auto.img,imgc:photo?b.imgc||"":lieu.imgc||"",auto}}
+
 /* ---------- feuille de route à imprimer (#90) ---------- */
 /* Une ligne par journée. La nuit n'est écrite que si elle est prévue (mouillage ou port de base) :
    à défaut, le programme désigne la dernière escale, ce qui inventerait une nuit.

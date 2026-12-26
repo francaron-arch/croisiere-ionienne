@@ -409,8 +409,9 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .spc:has(.vul) h1+p{display:none}
 @media(max-height:760px){.spc:has(#todoH button:not([data-todo="carnet"])) h1+p{display:none}}
 @media(max-height:640px){.spc:has(#todoH button:not([data-todo="carnet"])) :is(h1,.sfig){display:none}}
-/* des lignes « à faire » : l'accueil dépasse de l'écran, « Urgences » monte en haut quelle que soit la taille */
-#splash:not(.off):has(#todoH button:not([data-todo="carnet"]))~#urgTop{display:block}#splash:has(#todoH button:not([data-todo="carnet"])) #goUrg,#splash:has(#todoH button:not([data-todo="carnet"])) .sptop>span:first-child{display:none}
+/* des lignes « à faire » ou une annonce non lue : l'accueil peut dépasser de l'écran, « Urgences » monte en
+   haut quelle que soit la taille (#305 : la hauteur d'une annonce dépend de son texte) */
+#splash:not(.off):has(#todoH button:not([data-todo="carnet"]),#newsS .newsb)~#urgTop{display:block}#splash:has(#todoH button:not([data-todo="carnet"]),#newsS .newsb) #goUrg,#splash:has(#todoH button:not([data-todo="carnet"]),#newsS .newsb) .sptop>span:first-child{display:none}
 .spcred{pointer-events:none}
 #todoH .vul{display:grid;gap:4px;max-height:38svh;overflow-y:auto;overscroll-behavior:contain}
 #todoH .vul button{display:block;font-weight:500}#todoH .vul button b{overflow-wrap:anywhere}

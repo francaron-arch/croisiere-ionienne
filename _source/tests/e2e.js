@@ -3355,6 +3355,37 @@ T('E284', 'Accueil : téléphone couché, le bouton principal et « Coller mon l
   return p;
 });
 
+/* ---------- accueil : longue annonce sur téléphone debout (#305) ---------- */
+T('E305', 'Accueil : sous une longue annonce non lue, « Urgences » entier sans défiler, une seule fois, avant, à bord et après (#305)', async () => {
+  const long = ('Assurance voyage à prendre avant le 15 mars, pensez à vérifier que votre carte bancaire ne la donne pas déjà. ').repeat(4).slice(0, 400);
+  const une = DBE(); une.news = { a: { t: long, by: 'skipper', at: J } };
+  const deux = DBE(); deux.news = { a: { t: 'Court.', by: 'skipper', at: J }, b: { t: long, by: 'skipper', at: J - 1000 } };
+  const p = await page();
+  /* « Urgences » : un seul bouton affiché, entier à l'écran et non recouvert */
+  const urg = () => p.evaluate(() => { const vus = [...document.querySelectorAll('#goUrg,#urgTop')].filter(b => b.getClientRects().length);
+    return vus.length === 1 && (() => { const b = vus[0], r = b.getBoundingClientRect(); return r.height > 20 && r.top >= 0 && r.bottom <= innerHeight && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; })(); });
+  for (const [w, h] of [[375, 812], [390, 844], [412, 915]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true });
+    for (const phase of ['prep', 'trip', 'after']) for (const db of [une, deux]) {
+      const ou = w + '×' + h + ' ' + phase + ' ' + Object.keys(db.news).length + ' annonce(s)';
+      await open(p, { me: 'paul', db, query: '?local&phase=' + phase });
+      ok(await p.$('#newsS .newsb'), 'annonce absente, ' + ou);
+      ok(await urg(), '« Urgences » hors de l\'écran, en double ou recouvert, ' + ou);
+      await noOverflow(p, ou);
+      if (db === une) {
+        await shot(p, 'E305-' + w + '-' + phase);
+        /* la longue annonce se lit jusqu'au bout et « OK, vu » reste touchable ; « Urgences » revient à sa place */
+        await p.$eval('#newsS [data-newsok]', b => b.scrollIntoView({ block: 'center' }));
+        await p.click('#newsS [data-newsok]'); await sleep(400);
+        ok(!await p.$('#newsS .newsb'), 'annonce toujours là, ' + ou);
+        await p.$eval('#splash .spc', e => { e.scrollTop = 0; });
+        ok(await urg(), '« Urgences » après « OK, vu », ' + ou);
+      }
+    }
+  }
+  return p;
+});
+
 /* #316 : bas de chaque journée en liste */
 const jours = p => p.$$eval('#cards .jour', l => l.map(e => e.dataset.j).join());
 const bloc = (p, j) => txt(p, '#cards .jour[data-j="' + j + '"]');
@@ -3435,6 +3466,53 @@ T('E3164', 'Bas de journée : idée neuve visible après 3, hors ligne, recherch
   await p.click('#dayBar [data-d=""]'); await sleep(600); await arrive(p, db => { db.days = { lun: { seq: [] } }; });
   ok((await jours(p)) === 'sam,dim,lun,mar,mer,jeu,ven,s28', 'journée vidée : ' + await jours(p));
   await p.$eval('#cards [data-long]', e => e.click()); await sleep(700); ok((await jours(p)) === 'sam,dim,lun,mar,mer,jeu,ven,s28', 'option longue : ' + await jours(p));
+  return p;
+});
+T('E327', 'Bas de journée : fermer la recherche rend la saisie ; choisir un lieu garde type, lien et photo (#327)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: DBE() }); await enter(p); await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="lun"]'); await sleep(600);
+  const questions = []; let oui = false; p.removeAllListeners('dialog'); p.on('dialog', d => { questions.push(d.message()); oui ? d.accept() : d.dismiss(); });
+  const cherche = async () => { await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(600); };
+  const val = n => p.$eval('#ideaF [name="' + n + '"]', e => e.value);
+  await ajoute(p, 'lun'); await p.type('#ideaF [name="t"]', 'Glace sur le quai'); await p.$eval('#ideaF details', e => { e.open = true; });
+  await p.$eval('#ideaF [name="stop"][value="port"]', e => e.click()); await p.type('#ideaF [name="url"]', 'https://moi.example');
+  /* chaque façon de fermer ramène à l'idée, sans rien demander */
+  for (const [nom, ferme] of [['croix', () => p.click('#shX')], ['Fermer', () => p.$eval('#shB [data-xx]', e => e.click())], ['Échap', () => p.keyboard.press('Escape')],
+    ['à côté', () => p.$eval('#scrim', e => e.click())], ['retour', () => p.evaluate(() => history.back())]]) {
+    await cherche(); ok(await has(p, '#xpQ'), nom + ' : recherche'); await ferme(); await sleep(600);
+    ok(await has(p, '#ideaF') && await cls(p, '#sheet', 'on') && (await val('t')) === 'Glace sur le quai', nom + ' : saisie perdue');
+  }
+  ok(!questions.length, 'question posée : ' + questions.join(' | '));
+  /* de retour sur l'idée, la fermer redemande comme avant */
+  await p.click('#shX'); await sleep(500); ok(questions.length === 1 && await has(p, '#ideaF'), 'fermeture sans question');
+  /* accueil depuis la recherche : on demande, et « non » garde tout */
+  await cherche(); await p.$eval('#sheet [data-home]', e => e.click()); await sleep(500); ok(questions.length === 2 && await has(p, '#xpQ'), 'accueil sans question');
+  /* annuler le placement d'un point rend la recherche */
+  await p.$eval('#shB [data-xp]', e => e.click()); await sleep(600); await p.click('#placeX'); await sleep(600); ok(await cls(p, '#sheet', 'on') && await has(p, '#shB [data-xb]'), 'recherche perdue après annulation');
+  /* croix du bandeau « autour d'un point » : l'idée revient */
+  await p.$eval('#shB [data-xp]', e => e.click()); await sleep(600); await p.mouse.click(150, 300); await sleep(1200); await p.$eval('#xpBX', e => e.click()); await sleep(600);
+  ok(await cls(p, '#sheet', 'on') && (await val('t')) === 'Glace sur le quai', 'bandeau : saisie perdue');
+  /* choisir un lieu : le type et le lien saisis restent */
+  await cherche(); await p.type('#xpQ', 'taverne'); await sleep(1200); await p.$eval('#xpS [data-xs="0"]', e => e.click()); await sleep(900);
+  ok((await p.$eval('#ideaF [name="stop"]:checked', e => e.value)) === 'port' && (await val('url')) === 'https://moi.example' && (await val('day')) === 'lun', 'type, lien ou jour perdu');
+  /* rien de saisi : la recherche se ferme comme avant */
+  oui = true; await p.click('#shX'); await sleep(500); await ajoute(p, 'lun'); await cherche(); questions.length = 0; await p.click('#shX'); await sleep(500);
+  ok(!(await cls(p, '#sheet', 'on')) && !questions.length, 'recherche vide non fermée');
+  /* rien de saisi : le jour abandonné ne colle pas à la recherche lancée de la carte */
+  const autour = async () => { await p.mouse.click(150, 300); await sleep(1200); await p.$eval('#xpBL', e => e.click()); await sleep(500); };
+  await p.$eval('#pinB', e => e.click()); await sleep(400); await autour(); ok(await has(p, '#xpQ') && !(await has(p, '#shB [data-xb]')), 'jour abandonné gardé'); await p.$eval('#xpBX', e => e.click()); await p.$eval('#shB [data-xx]', e => e.click()).catch(() => {}); await sleep(400);
+  /* lieu long à charger : fermer pendant l'attente, ou toucher deux fois, ne touche pas à la saisie */
+  await p.evaluate(() => { const f = window.fetch, r = (j, ms = 0) => new Promise(ok => setTimeout(() => ok(new Response(JSON.stringify(j))), ms)); window.fetch = (u, o) => /photon/.test(String(u)) ? r({ features: [] }) : /nominatim/.test(String(u)) ? r([{ lat: '38.4480', lon: '20.6950', name: 'Lent', display_name: 'Lent, Kioni', category: 'amenity', type: 'restaurant', extratags: { wikipedia: 'fr:X' } }]) : /api\/rest_v1/.test(String(u)) ? r({ extract: 'Du lieu' }, 1500) : f(u, o); });
+  const saisit = async () => { await ajoute(p, 'lun'); await p.type('#ideaF [name="note"]', 'Ma note'); await cherche(); };
+  const trouve = async () => { await p.type('#xpQ', 'lent'); await p.keyboard.press('Enter'); await p.waitForSelector('#shB [data-xi="0"]'); };
+  const touche = () => p.$eval('#shB [data-xi="0"]', e => e.click());
+  await saisit(); await trouve(); await touche(); await p.click('#shX'); await sleep(2500); ok((await val('note')) === 'Ma note' && (await val('t')) === '', 'fermé pendant le chargement : saisie écrasée');
+  await cherche(); await trouve(); await touche(); await touche(); await sleep(2500); ok((await val('note')) === 'Ma note' && (await val('t')) === 'Lent', 'double toucher : saisie écrasée');
+  await p.click('#shX'); await sleep(500);
+  /* point posé puis autre recherche : la saisie attend toujours */
+  await saisit(); await p.$eval('#shB [data-xp]', e => e.click()); await sleep(600); await autour();
+  await p.$eval('#sheet [data-home]', e => e.click()); await sleep(600); await enter(p);
+  await p.click('#dayBar [data-d="lun"]'); await sleep(700); await p.$$eval('#cards [data-open]', l => l[0].click()); await sleep(700); await p.$eval('#shB [data-a3n]', e => e.click()); await sleep(900);
+  await p.$eval('#shB [data-xb]', e => e.click()); await sleep(500); ok((await val('note')) === 'Ma note', 'autre recherche : saisie perdue');
   return p;
 });
 T('E325', 'Skipper : la fiche d\'un resto, d\'une activité ou d\'une escale n\'a qu\'une liste « Jour », et le jour choisi est gardé (#325)', async () => {
