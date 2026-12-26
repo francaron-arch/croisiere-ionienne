@@ -454,8 +454,11 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | Id | Vérifie | Type |
 |---|---|---|
 | U345 | La page de démo n'a ni base ni manifeste, est cachée des moteurs, isole la mémoire avant tout script ; rien d'elle dans la vraie appli (#345) | unit |
-| U3450 | Photos de la démo : petites, sans lieu ni appareil cachés (#345) | unit |
+| U3450 | Photos de la démo : copies réduites et nettes (1 200 px au plus), sans lieu ni appareil cachés (#345) | unit |
 | U3451 | La copie hors ligne ne prend jamais la démo (#345) | unit |
+| E392 | Nouveau dans l'appli : rien la première fois, trois lignes une seule fois, OK, croix, retour, Échap et « Voir le détail » (#392) | auto |
+| E3920 | Nouveau dans l'appli : rien par-dessus une autre fenêtre ou après un toucher, rien pour le visiteur (#392) | auto |
+| E393 | Journal regroupé : replié, déroulé, refermé, liste à plat sans groupes, 320×568 (#393) | auto |
 | E345 | Démo : entrée « Mes voyages », visite en équipier sans rechargement, mémoire du téléphone intacte, aucune base jointe, ni bateau loué ni prix réel (#345) | auto |
 | E3450 | Démo : en skipper, puis Naples avec sa carte et son carnet (#345) | auto |
 
@@ -491,6 +494,10 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | U2381 | Semaine pas reçue jamais comptée zéro ; rien avant la première fiche (#238) | unit |
 | U2382 | Totaux de l'équipe : le téléphone trouve les mêmes chiffres que le robot (#238) | unit |
 | U2383 | Instantané gardé : entiers seulement, ni réponses ratées ni texte, 26 semaines au plus (#238) | unit |
+| U392 | Nouveautés : rien la première fois ni sur une valeur abîmée, puis une fois par groupe plus récent (#392) | unit |
+| U393 | Journal regroupé : chaque version dans un groupe et un seul (#393) | unit |
+| U3931 | Journal regroupé : mention de recette par groupe (#393) | unit |
+| U3932 | Fichier des groupes : ordre, titre, une à trois lignes, aucun groupe vide (#393) | unit |
 | U2384 | Exemple de recette : cinq semaines closes, gestes connus (#238) | unit |
 | B2 | Premier vrai passage dans le dépôt privé : release créée, journal lisible, purge | main |
 
@@ -665,4 +672,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.24.2 | Bouton de retour du mode équipier sur petit écran (#358) : E358 (échouait avant), E297 ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.24.3 | Routes calculées hors de la terre (#374), dont le premier trait d’une escale posée près d’une pointe : U374 et U3741, qui échouent sans la correction ; U30, U349 et tous les unitaires ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.24.5 | Bouton « Carte » visible sur tout écran (#242) : E2423 ; E242, E2421, E2422, E232, E314, E333. |
-| 26/12/2026 | v2.24.7 | Accueil, pastilles sur une ligne (#412) : E412 nouveau ; le cas « deux rangées » sort d'E105. |
+| 26/12/2026 | v2.25.0 | Journal regroupé (#393) et « Nouveau dans l'appli » (#392) : U392, U393, U3931, U3932, E392, E3920, E393 ; X1, X5, R1 et unitaires en local ; toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.25.1 | Démo, photos nettes et vraie carte (#345) : U3450 change (copies réduites de 1 200 px au plus, au lieu de vignettes de 240 px, à la demande de François), E3450 vérifie la carte des Ioniennes et de Naples. |
+| 26/12/2026 | v2.25.2 | Accueil, pastilles sur une ligne (#412) : E412 nouveau ; le cas « deux rangées » sort d'E105. |

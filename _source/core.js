@@ -802,3 +802,29 @@ function poids(o){return o<1e6?Math.max(1,Math.round(o/1e3))+" Ko":(o/1e6).toFix
 /* Photo en grand (#302) : où mène un doigt qui a glissé de dx, dy ? 1 la suivante (vers la gauche), -1 la
    précédente, 0 rien : geste court ou plutôt vertical, ou page agrandie (on se promène dans la photo). */
 function glisse(dx,dy,zoom){return zoom>1.01||Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5?0:dx<0?1:-1}
+
+/* ---------- journal des versions regroupé (#393) et « Nouveau dans l'appli » (#392) ----------
+   journal.json donne les groupes, chacun avec sa version de départ « de » : une nouvelle entrée de CHANGELOG.md
+   rejoint d'elle-même le groupe le plus récent. La fenêtre reprend les lignes de ce groupe. */
+function verNum(v){const p=String(v).split(".");return(+p[0]||0)*1e6+(+p[1]||0)*1e3+(+p[2]||0)}
+/* null si les groupes manquent : le journal s'affiche alors à plat, aucune version n'est perdue */
+function grouperJournal(changes,groupes,prodv){
+  const G=(Array.isArray(groupes)?groupes:[]).filter(g=>g&&g.de&&g.titre&&Array.isArray(g.lignes))
+    .map(g=>({de:g.de,titre:g.titre,lignes:g.lignes.slice(0,3),entrees:[]})).sort((a,b)=>verNum(b.de)-verNum(a.de));
+  if(!G.length)return null;
+  let e=null;
+  String(changes||"").split("\n").forEach(l=>{
+    if(l.startsWith("## ")){e={titre:l.slice(3),v:l.slice(3).split(" ")[0],puces:[]};(G.find(g=>verNum(e.v)>=verNum(g.de))||G[G.length-1]).entrees.push(e)}
+    else if(l.startsWith("- ")&&e)e.puces.push(l.slice(2))});
+  const court=v=>v.split(".").slice(0,2).join(".");
+  return G.filter(g=>g.entrees.length).map(g=>{const n=g.entrees.length,a=court(g.entrees[n-1].v),b=court(g.entrees[0].v),
+      devant=prodv?g.entrees.filter(x=>verNum(x.v)>verNum(prodv)).length:0;
+    return{...g,versions:n===1?"Version "+g.entrees[0].v:a===b?"Versions "+a:"Versions "+a+" à "+b,
+      avance:!devant?"":devant===n?"pas encore dans la vraie appli":"en partie pas encore dans la vraie appli"}})}
+/* de : départ du groupe le plus récent ; vu : celui que ce téléphone a noté. « noter » : on retient sans rien montrer
+   (première fois, ou valeur illisible). */
+function nouveauteAMontrer(de,vu){if(!de)return"rien";
+  if(!/^\d+(\.\d+)*$/.test(String(vu)))return"noter";
+  return verNum(de)>verNum(vu)?"montrer":"rien"}
+/* le journal des versions est dessiné par un script à part (app.html), qui doit les trouver */
+globalThis.grouperJournal=grouperJournal;

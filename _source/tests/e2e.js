@@ -597,6 +597,67 @@ T('X4', 'Sécurité des tests : aucune requête vers Firebase ou Google', async 
   p.note = p.blocked.length ? 'requêtes bloquées : ' + [...new Set(p.blocked.map(u => u.split('/')[2]))].join(', ') : 'aucune requête externe'; return p;
 });
 
+/* =================== JOURNAL REGROUPÉ ET NOUVEAUTÉS (#393, #392) =================== */
+const nvVu = (p, v) => p.evaluate(v => v == null ? localStorage.removeItem('ion27:nouv:demo') : localStorage.setItem('ion27:nouv:demo', v), v);
+const nvLu = p => p.evaluate(() => localStorage.getItem('ion27:nouv:demo'));
+const relance = async p => { await p.reload({ waitUntil: 'load' }); await sleep(2500); };
+
+T('E393', 'Journal regroupé : groupes repliés, un groupe se déroule et se referme, tout replié à la réouverture, liste à plat sans groupes (#393)', async () => {
+  const p = await page({ width: 320, height: 568, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.$eval('#spVer', e => e.click()); await sleep(400);
+  const etat = () => p.$$eval('#chgBox section.jg', l => l.map(s => ({ t: s.querySelector('h3').textContent, n: s.querySelectorAll('ul li').length, ouvert: !!s.querySelector('h4').offsetParent, aria: s.querySelector('button').getAttribute('aria-expanded') })));
+  let G = await etat(); ok(G.length >= 7 && G.every(g => !g.ouvert && g.aria === 'false'), 'groupes : ' + JSON.stringify(G));
+  ok(await vis(p, '#chgBox [data-top="x"]'), '« Fermer » absent');
+  const nb = await p.$$eval('#chgBox h4', l => l.length), tout = (await p.evaluate(() => window.CHANGES.split('\n').filter(l => l.startsWith('## ')).length));
+  ok(nb === tout, 'versions rangées : ' + nb + ' sur ' + tout);
+  const b = () => p.$$eval('#chgBox section.jg button', l => l[1].click());
+  await b(); await sleep(200); G = await etat(); ok(G[1].ouvert && G[1].aria === 'true' && !G[0].ouvert, 'déroulé : ' + JSON.stringify(G.slice(0, 2)));
+  await shot(p, 'E393');
+  await p.$eval('#chgBox', e => { e.scrollTop += 1500; }); await b(); await sleep(200);
+  const y = await p.$$eval('#chgBox section.jg', l => l[1].getBoundingClientRect().top); ok(y > 40 && y < 120, 'titre du groupe refermé hors de vue : ' + y);
+  await b(); await p.click('#chgBox [data-top="x"]'); await p.$eval('#spVer', e => e.click()); await sleep(400);
+  ok((await etat()).every(g => !g.ouvert), 'pas replié à la réouverture');
+  await p.click('#chgBox [data-top="x"]'); await p.evaluate(() => { window.GROUPES = null; }); await p.$eval('#spVer', e => e.click()); await sleep(400);
+  ok(!(await has(p, '#chgBox section.jg')) && (await p.$$eval('#chgBox h3', l => l.length)) === tout, 'liste à plat incomplète');
+  return p;
+});
+
+T('E392', 'Nouveau dans l\'appli : rien la première fois, trois lignes une seule fois, OK, croix, retour, Échap et « Voir le détail » (#392)', async () => {
+  const p = await page({ width: 320, height: 568, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW }, wait: 2500 });
+  ok(!(await cls(p, '#nvM', 'on')), 'fenêtre dès la première ouverture');
+  const de = await nvLu(p); ok(/^\d+\./.test(de || ''), 'rien de noté : ' + de);
+  await relance(p); ok(!(await cls(p, '#nvM', 'on')), 'fenêtre sans nouveauté');
+  await nvVu(p, '1.0'); await relance(p);
+  ok(await cls(p, '#nvM', 'on'), 'pas de fenêtre pour un nouveau groupe'); ok(await nvLu(p) === de, 'pas noté à l\'affichage');
+  ok((await p.$$eval('#nvD li', l => l.length)) === 3, 'trois lignes attendues');
+  ok(await p.$eval('#nvM [data-nv="ok"]', e => { const r = e.getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight; }), '« OK » hors de l\'écran');
+  await shot(p, 'E392');
+  await p.click('#nvM [data-nv="ok"]'); ok(!(await cls(p, '#nvM', 'on')), 'OK ne ferme pas'); await relance(p); ok(!(await cls(p, '#nvM', 'on')), 'revenue après OK');
+  for (const [geste, faire] of [['croix', () => p.click('#nvM [data-nv="x"]')], ['Échap', () => p.keyboard.press('Escape')]]) {
+    await nvVu(p, '1.0'); await relance(p); await faire(); await sleep(300); ok(!(await cls(p, '#nvM', 'on')), geste + ' ne ferme pas'); }
+  await nvVu(p, '1.0'); await relance(p); await p.click('#nvM h2'); await p.goBack(); await sleep(600); ok(!(await cls(p, '#nvM', 'on')), '« retour » ne ferme pas');
+  await nvVu(p, '1.0'); await relance(p); await p.click('#nvM [data-nv="detail"]'); await sleep(400);
+  ok(await vis(p, '#chgBox') && !(await cls(p, '#nvM', 'on')), '« Voir le détail » n\'ouvre pas le journal');
+  return p;
+});
+
+T('E3920', 'Nouveau dans l\'appli : rien par-dessus une autre fenêtre ou après un toucher, rien pour le visiteur (#392)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW }, wait: 2500 });
+  await nvVu(p, '1.0'); await p.reload({ waitUntil: 'load' }); await p.mouse.click(5, 400); await sleep(2500);
+  ok(!(await cls(p, '#nvM', 'on')) && await nvLu(p) === '1.0', 'fenêtre après un toucher, ou notée sans avoir été vue');
+  await p.reload({ waitUntil: 'load' }); await p.evaluate(() => document.getElementById('infoB').click()); await sleep(2500);
+  ok(!(await cls(p, '#nvM', 'on')) && await nvLu(p) === '1.0', 'fenêtre par-dessus les infos');
+  await relance(p); ok(await cls(p, '#nvM', 'on'), 'la fois suivante, elle doit venir');
+  /* « Urgences » reste au-dessus de la fenêtre : la toucher la ferme, les numéros ne s'ouvrent pas derrière */
+  await nvVu(p, '1.0'); await relance(p); ok(await cls(p, '#nvM', 'on'), 'fenêtre attendue');
+  const urg = await p.$$eval('#urgTop, #goUrg', l => l.find(b => b.offsetParent || getComputedStyle(b).position === 'fixed' && getComputedStyle(b).display !== 'none').id);
+  await p.click('#' + urg); await sleep(600);
+  ok(!(await cls(p, '#nvM', 'on')) && await cls(p, '#infoP', 'on'), 'urgences cachées derrière la fenêtre');
+  const q = await page(); await open(q, { hash: 'v=demo', wait: 2500 });
+  await nvVu(q, '1.0'); await relance(q); ok(!(await cls(q, '#nvM', 'on')), 'fenêtre pour un visiteur');
+  return p;
+});
+
 /* =================== RECETTE =================== */
 T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', async () => {
   // site de test complet (production + recette/) servi sur un second port
@@ -5121,6 +5182,18 @@ async function demoInventee(p) {
     const m = /Deep Blue|samboat|Lagoon 39|Transavia|5 800|4 960|3 500|14:15|18:05|pour neuf|Ve 27|15 mars/i.exec(h); return m && h.slice(Math.max(0, m.index - 60), m.index + 40); });
   ok(!vrai, 'vraie information dans la démo : ' + vrai);
 }
+/* la vraie carte s'affiche seule, sans bouton (sur un navigateur sans affichage 3D, la carte dessinée reste) */
+async function demoCarte(p, fichier) {
+  if (!await p.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))) return;
+  await p.waitForFunction(() => document.getElementById('mapbox').classList.contains('vrai'), { timeout: 30000 });
+  ok(await p.evaluate(() => document.getElementById('fondB').hidden), 'bouton de téléchargement visible dans la démo');
+  ok(await p.evaluate(f => performance.getEntriesByType('resource').some(e => e.name.includes(f)), fichier), 'carte non lue : ' + fichier);
+  /* dézoom à fond : la terre reste ; réseau coupé : la carte dessinée revient entière */
+  for (let i = 0; i < 8; i++) await p.$eval('#zOut', b => b.click());
+  await p.setOfflineMode(true); await sleep(600);
+  ok(await p.evaluate(() => !document.getElementById('mapbox').classList.contains('vrai') && !document.getElementById('landG').hasAttribute('clip-path')), 'sans réseau, la carte dessinée ne revient pas entière');
+  await p.setOfflineMode(false); await sleep(600);
+}
 async function demoSuite(p) { await p.click('#demoG .o'); await sleep(1200); }
 T('E345', 'Démo : entrée « Mes voyages », visite en équipier sans rechargement, rien gardé sur le téléphone (#345)', async () => {
   const p = await demo();
@@ -5148,6 +5221,7 @@ T('E3450', 'Démo : en skipper, puis Naples avec sa carte et son carnet (#345)',
   const p = await demo();
   await p.click('#demoC [data-r="skipper"]'); await p.click('#demoC .dc[data-t="ion"]'); await sleep(1800);
   ok(/skipper · 1\/5/.test(await txt(p, '#demoG small')) && /Capitaine/.test(await p.evaluate(() => document.body.innerText)), 'pas en skipper');
+  await demoCarte(p, 'cartes/ionienne-');
   await p.click('#demoG [data-a="ok"]'); await p.$eval('[data-skmenu]', b => b.click()); await sleep(700);
   ok(/Ce qui sert/.test(await txt(p, '#crB')) && !await has(p, '#crB [data-a="eqOn"], #crB [data-a2="vis"], #crB [data-a2="ap"], #crB [data-a="skGoogle"]') && !/lien d.invitation|Lien visiteur/.test(await txt(p, '#crB')), 'menu skipper de la démo : un lien à partager ou un compte');
   await demoInventee(p);
@@ -5155,6 +5229,9 @@ T('E3450', 'Démo : en skipper, puis Naples avec sa carte et son carnet (#345)',
   await p.click('#demoC .dm[data-t="nap"]'); await sleep(1800);
   ok(/Deux jours dans la baie de Naples/.test(await txt(p, '#splash')) && /2 → 3 août 2025/.test(await txt(p, '#splash')), 'accueil de Naples');
   await demoSuite(p); ok(/Procida/.test(await p.evaluate(() => document.body.innerText)) && /^2 j/.test(await txt(p, '#dayBar .dall')), 'carte de Naples');
+  await demoCarte(p, 'cartes/demo-naples-');
+  await p.$eval('#dayBar [data-d="sam"]', b => b.click()); await sleep(1200);
+  ok(await p.evaluate(() => { const r = document.getElementById('map').getBoundingClientRect(); return [...document.querySelectorAll('.mk[data-id="procida"]')].some(m => { const q = m.getBoundingClientRect(); return q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom; }); }), 'Naples, samedi : Procida hors de la carte');
   await demoSuite(p); ok(await p.evaluate(() => document.querySelectorAll('img[src^="data:image/jpeg"]').length >= 2), 'photos du carnet');
   await demoInventee(p);
   await shot(p, 'E345-demo-naples');
