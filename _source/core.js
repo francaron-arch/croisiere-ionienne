@@ -21,7 +21,7 @@ function morceauxLiens(s){const t=String(s==null?"":s),out=[],re=/https:\/\/[^\s
   const nb=(u,c)=>u.split(c).length-1;
   while((m=re.exec(t))){let u=m[0];
     for(;;){const c=u.slice(-1);if(/[.,;:!?…]/.test(c)||(c===")"&&nb(u,")")>nb(u,"("))||(c==="]"&&nb(u,"]")>nb(u,"[")))u=u.slice(0,-1);else break}
-    if(!/^https:\/\/\w/i.test(u)&&!/^https:\/\/[^\x00-\x7F]/.test(u))continue;
+    if(!/^https:\/\/\w/i.test(u)&&!/^https:\/\/[\u0080-\uffff]/.test(u))continue;
     if(m.index>fin)out.push([t.slice(fin,m.index),false]);
     out.push([u,true]);fin=m.index+u.length}
   if(fin<t.length)out.push([t.slice(fin),false]);
@@ -449,7 +449,7 @@ const cnReserve=(id,pub)=>/^(meteo|bord|pos)-/.test(id)||(pub||[]).some(x=>x.id=
    téléphone (aussi hors ligne), sur une grille d'environ 160 m qui contourne les terres
    (A*, avec une préférence pour rester au large). Indicatif : ce n'est pas une route de
    navigation (ni profondeurs, ni hauts-fonds, ni trafic). */
-var SEA={la0:38.2,lo0:20.35,dla:0.0015,dlo:0.0019,h:534,w:422};
+var SEA=globalThis.CADRE_MER||{la0:38.2,lo0:20.35,dla:0.0015,dlo:0.0019,h:534,w:422};
 function seaGrid(land){const{la0,lo0,dla,dlo,h,w}=SEA,g=new Uint8Array(w*h);
   /* remplissage des polygones de terre ligne par ligne */
   for(const poly of land)for(let y=0;y<h;y++){const la=la0+y*dla,xs=[];
@@ -722,7 +722,7 @@ function chiffresSemaine(jours){const mn=jours.map(j=>j.mn).filter(x=>x>=1);
    On ne promet « partiront » que si la base tient vraiment des ajouts en file (enAttente) ;
    avant la première connexion, rien ne peut être gardé. Rend [couleur, texte]. */
 function etatSync(e){
-  if(e.demo)return["#3b8bd4","Mode démo : données gardées sur cet appareil seulement"];
+  if(e.demo)return["#3b8bd4",globalThis.DEMO?"Démo : rien n'est gardé":"Mode démo : données gardées sur cet appareil seulement"];
   if(e.erreur)return["#d64550",!e.connecte?"Pas encore connecté au serveur : nouvel essai en cours.":e.enAttente?"Pas de connexion au serveur pour l'instant. Tes ajouts en attente partiront au retour du réseau.":"Pas de connexion au serveur pour l'instant."];
   if(e.enAttente)return["#f2a03d","Hors ligne : tes modifications partiront au retour du réseau"];
   if(e.copie||e.horsLigne)return["#9aa9b3","Hors ligne : affichage des dernières données reçues"];

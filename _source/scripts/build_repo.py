@@ -7,12 +7,14 @@ import re,json,glob,os,hashlib,sys,datetime,subprocess
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));S=R+'/_source';D=R
 BUILD=os.environ.get('BUILD','/home/user/build')
 import garde;garde.pose() # le garde-fou des envois se pose tout seul
+import demo_page
 # Une ligne « /*@inclure chemin*/ » (ou <!--@inclure chemin-->) est remplacée par le fichier, tel quel :
 # les sources sont rangées en fichiers, la page fabriquée reste la même.
 INCLURE=re.compile(r'^(?:/\*|<!--)@inclure (\S+?)(?:\*/|-->)\n',re.M)
 # Les lignes « //~ » en tête d'un fichier inclus en donnent le sommaire : elles restent dans la source.
 ENTETE=re.compile(r'\A(?://~.*\n|/\*~.*\*/\n)+')
-def lire(chemin):return INCLURE.sub(lambda m:lire(S+'/'+m[1]),ENTETE.sub('',open(chemin,encoding='utf-8').read()))
+# suite : ce qui se colle après une fiche incluse (la page demo/ seulement, #345)
+def lire(chemin,suite={}):return INCLURE.sub(lambda m:lire(S+'/'+m[1],suite),ENTETE.sub('',open(chemin,encoding='utf-8').read()))+suite.get(os.path.relpath(chemin,S).replace(os.sep,'/'),'')
 T=lire(S+'/app.html')
 land=json.load(open(S+'/geo/landS.json'));routes=json.load(open(S+'/geo/routes3.json'));eu=json.load(open(S+'/geo/europe.json'))
 r4=lambda x:round(x,4)
@@ -49,9 +51,14 @@ if '--fb' in sys.argv:
 # empreinte de fb.js : la page s'en sert pour écarter une copie hors ligne d'une version précédente (#104)
 fbh=hashlib.sha256(open(R+'/fb.js','rb').read()).hexdigest()[:16]
 chg='window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';'+('window.PRODV='+json.dumps(prodv)+';' if REC else '')
-out=T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')).replace('/*EXTJS*/',lire(S+'/core.js')+'\n'+lire(S+'/securite.js')+'\n'+lire(S+'/brevet.js')+'\n'+lire(S+'/ext.js')
-  +('\n'+lire(S+'/demo.js') if REC else ''))  # données d'essai : jamais dans la vraie appli
+def composer(T,data,chg,appv,suite={},essai=''):
+    return T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')).replace('/*EXTJS*/','\n'.join(lire(S+'/'+f,suite) for f in ('core.js','securite.js','brevet.js','ext.js'))+essai)
+out=composer(T,data,chg,appv,essai='\n'+lire(S+'/demo.js') if REC else '')  # données d'essai : jamais dans la vraie appli
 open(D+'/index.html','w',encoding='utf-8').write(out)
+# La démo à partager (#345), dans demo/ : la même page sans la variante recette, les photos un cran plus haut.
+suite=demo_page.apres(S)
+demo_page.fabriquer(S,D,composer(lire(S+'/app.html',suite),data.replace('"photos/','"../photos/').replace('window.CARTES='+json.dumps(cartes,separators=(',',':')),'window.CARTES={}'),
+  'window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';','v'+open(S+'/VERSION').read().strip()+' · '+stamp,suite),eu)
 if REC:
     import shutil
     for f in ['fb.js','config.js']:shutil.copy(R+'/'+f,D+'/'+f)

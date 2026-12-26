@@ -93,7 +93,7 @@ jobs:
             FB=--fb
           fi
           BUILD=/tmp/fb python3 _source/scripts/build_repo.py "$stamp" $FB
-          git diff --exit-code --stat index.html sw.js fb.js
+          git diff --exit-code --stat -- index.html sw.js fb.js demo
       - name: Tests (sauf retour arrière)
         if: steps.c.outputs.retour != '1'
         run: |
@@ -119,6 +119,8 @@ jobs:
           git checkout -q -- .
           git show "$OUTILS:_source/scripts/publication.py" > /tmp/publication.py
           python3 /tmp/publication.py copier _site
+          # un dossier nouveau n'est publié que si la liste de main le connaît : sinon la démo manquerait sans bruit
+          test ! -f demo/index.html || test -f _site/demo/index.html
       - name: Différence avec le site en ligne (information)
         run: python3 /tmp/publication.py comparer "$SITE" || true
       - uses: actions/upload-pages-artifact@v3
