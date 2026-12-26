@@ -280,6 +280,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Modifier ou supprimer : l'auteur ou le skipper.
 - ✅ v1.26 : supprimer n'efface plus. L'idée va dans « Écartés (N) », une liste repliée en bas des Idées, sans votes. Elle quitte la carte, les listes et les compteurs. « Remettre » (auteur ou skipper) la rend avec sa photo, sa note et ses votes. Si elle était au programme, l'escale y reste. Les visiteurs ne voient pas cette liste.
 - ✅ v1.26 : « Chercher des idées », « Où : un point sur la carte » : toucher la carte montre les lieux à moins de 5 MN (restos, bars, plages, lieux de Wikipédia), du plus près au plus loin, avec leur distance, en liste et en repères numérotés. « Proposer » prépare l'idée. Sources libres : ni notes ni avis du public. Il faut du réseau ; sans réseau, un message le dit et le point reste et les lieux déjà trouvés aussi. Rien n'est enregistré.
+- 🧪 v2.22.1 (26/12) : la recherche interroge deux services (lieux d'OpenStreetMap, Wikipédia). Quand l'un ne répond pas, ou échoue, les résultats de l'autre s'affichent avec « Liste incomplète » et « Réessayer », après une seule attente de 10 s au plus par service muet. « À voir » sur tout le parcours garde les escales qui ont répondu. Aucun service : « Il faut du réseau ». Hors ligne : dit tout de suite.
 - ✅ v2.16.1 (#247) : la liste des lieux reste à l'écran quand le programme ou une journée change ailleurs. Sans réponse du réseau, la recherche (mot, genre ou point) s'arrête au bout de 10 secondes environ avec un message et « Réessayer ».
 - ✅ v1.27.1 : la distance est écrite aussi sous les repères de la carte (quand ils sont trop serrés, seule la plus proche s'affiche : zoomer). Les genres (restos, plages…) trient les lieux autour du point sans le perdre.
 - ✅ v1.27.1 : après avoir posé le point, on reste sur la carte ; l'épingle rouge se déplace en la faisant glisser, les distances suivent et la recherche repart. La liste s'ouvre par le bandeau « Liste ».
@@ -564,7 +565,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - Infos, onglet « Sécurité », rubrique « Que faire & VHF », utilisable sans réseau. Quatre parties : réflexes, règles, VHF, notre bateau.
 - ✅ v1.23.2 : Infos a trois onglets : Départ (trajet, le bateau, mon sac, budget), À bord (météo, mouillages et ports avec les spots vérifiés, eau et courses, et le carnet depuis la v1.24), Sécurité (urgences, ouvertes en premier, puis que faire et VHF). La première ouverture montre le trajet avant le départ et la météo pendant la croisière.
-- 🧪 v2.22.1 (#372) : sur petit téléphone, les noms des rubriques d’Infos et de l’espace équipage restent entiers ; le nombre à relire se pose en coin, sans rien recouvrir. Un nom de plusieurs mots trop long pour la place passe à la ligne au lieu d’être rogné.
+- 🧪 v2.22.0 (#372) : sur petit téléphone, les noms des rubriques d’Infos et de l’espace équipage restent entiers ; le nombre à relire se pose en coin, sans rien recouvrir. Un nom de plusieurs mots trop long pour la place passe à la ligne au lieu d’être rogné.
 - ✅ v1.23 : le nom du bateau saisi dans la fiche remplace le nom d'origine sur l'accueil et la page Le bateau, et reste après réouverture. Les visiteurs voient le nom d'origine.
 - Les fiches d'urgence sont la première rubrique, sans passer par le jeu. Le briefing du skipper et la documentation du bateau passent avant.
 - Exemples à lire : appel au port, MAYDAY, PAN PAN, SÉCURITÉ, en anglais avec la traduction. Les situations sont inventées.
@@ -620,7 +621,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Une nouvelle nuit remplace celle du jour : l'ancienne devient une pause bain ou sort de la journée, au choix.
 - Une escale de port ou de bain se glisse là où le détour est le plus court, avant la nuit.
 - L'escale porte « À vérifier » tant que le skipper n'a pas coché : fond et tenue, abri du vent, profondeur (1,21 m de tirant d'eau), place pour 6,79 m de large.
-- 🧪 v2.22.1 (26/12, #336) : le lien de l'idée, recopié dans « Le bon plan » de l'escale, se touche et s'ouvre dans un nouvel onglet, y compris pour les escales déjà ajoutées. Seules les adresses en https deviennent touchables ; le reste du texte ne change pas. Visiteurs : même fiche, sans rien pouvoir modifier.
+- 🧪 v2.22.2 (26/12, #336) : le lien de l'idée, recopié dans « Le bon plan » de l'escale, se touche et s'ouvre dans un nouvel onglet, y compris pour les escales déjà ajoutées. Seules les adresses en https deviennent touchables ; le reste du texte ne change pas. Visiteurs : même fiche, sans rien pouvoir modifier.
 
 ### 👍 et 👎 (1.20.2)
 - Le même bloc partout : cartes du programme, fiches d'escale et d'activité, idées et propositions.
