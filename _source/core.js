@@ -540,6 +540,13 @@ function cleanBoat(l,champs){const d=(Array.isArray(l)?l:[]).find(x=>x&&x.id==="
     if(c.id==="indicatif")v=v.toUpperCase();
     if(v)o[c.id]=v});
   return o}
+/* Photos du bateau remplacées par le skipper (#299) : un document « photo-<emplacement> » par image,
+   dans le même dossier que la fiche. Seuls les emplacements présents sur la page sont gardés, et une
+   image intégrée JPEG (jamais une adresse). Image vide : photo d'origine remise. */
+function boatPhId(slot){return"photo-"+slot}
+function cleanBoatPh(l,slots){const o={};okDocs(l).forEach(d=>{const s=(slots||[]).find(x=>boatPhId(x)===d.id);
+  if(s&&typeof d.img==="string"&&d.img.startsWith("data:")&&okImg(d.img))o[s]={img:d.img,mot:txtOf(d.mot).trim().slice(0,120)}});
+  return o}
 /* Fiche complétée par les valeurs connues d'avance (nom du bateau, personnes à bord). */
 function boatValues(boat,champs){const o={};champs.forEach(c=>o[c.id]=(boat&&boat[c.id])||c.defaut||"");return o}
 /* Applique, lit, puis remet en état même si la lecture échoue : un aperçu ne laisse jamais de traces. */

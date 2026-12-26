@@ -141,6 +141,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U192 | Météo d'une journée passée : archive au-delà de 90 jours seulement ; le ciel en un mot | unit |
 | U194 | Météo ajoutée à la main : jour noté le plus proche, le précédent à égalité | unit |
 | U321 | Météo du carnet : quand « Enregistrer » demande avant de remplacer (#321) | unit |
+| U330 | Photos du bateau reçues : emplacement connu, JPEG intégré seulement, image vide ignorée (#299) | unit |
 | U193 | Météo : date du jour, mouillage de la nuit (samedi du retour : celui du vendredi), journée finie à 20 h | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
 | U162 | Restauration : le lien visiteur du jour n'est ni écrit ni supprimé ; base perdue il est remis coupé ; clé mal formée ignorée (#274) | unit |
@@ -376,6 +377,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E192 | Météo du carnet ouverte bien plus tard : demandée à l'archive (#35) ; la recette est dans R1 | auto |
 | I14 | Impression réelle ou PDF depuis un téléphone (adresse comprise), pincement puis fermeture, « retour » Android | main |
 | E68 | Réseau qui ne répond plus : l'appli gardée s'ouvre en quelques secondes (#137) | auto |
+| E2990 | Photos du bateau : le skipper change et remet, légende et crédit suivent, hors ligne « pas encore envoyée », refus dit ; l'équipage voit sans bouton (#299) | auto |
 
 ## Mode skipper
 
@@ -559,3 +561,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.15.1 | Deux skippers (#159) : E159 ; « Un souci ? » (#129) : E129, U129 ; toute la suite. |
 | 26/12/2026 | v2.16.1 | Accueil : ligne des milles et des nuits (#320) : E320, U320 ; A6, E88, E93 et E284 suivent la ligne ; toute la suite. |
 | 26/12/2026 | v2.16.1 | Recherche d'idées et double toucher (#247, #245) : E247 (liste gardée, réseau lent et muet), E245, U245 |
+| 26/12/2026 | v2.17.0 | Photos du bateau (#299) : U330, E2990 ; unitaires, E2990 et E130 en local, le reste par GitHub. |

@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.12.0
 
+## 2.17.0 · 26/12
+- Skipper : ouvre une photo du bateau en grand pour la remplacer par une de ton téléphone, ou remettre celle d'origine. L'équipage la voit ; les visiteurs gardent les photos d'origine.
+
 ## 2.16.1 · 26/12
 - Accueil : sous la date, une ligne donne les milles de la semaine et les nuits au mouillage, même quand des pastilles sont affichées. Elle remplace les quatre cases.
 - Chercher des idées : la liste reste quand le programme se met à jour ; sans réponse du réseau, un message arrive au bout de 10 secondes avec « Réessayer ».
