@@ -39,6 +39,8 @@ jobs:
           COPIE=$(gh release list --limit 200 --json tagName,publishedAt --jq '[.[]|select(.tagName|startswith("sauvegarde-"))|select(.tagName|contains("avant-restauration")|not)]|sort_by(.publishedAt)|last|.tagName')
           echo "Copie essayée : $COPIE"
           gh release download "$COPIE" -p copie.json.gz -O /tmp/copie.json.gz
+          # voyages passés (#408) : un second fichier, seulement s'il y en a
+          if gh release view "$COPIE" --json assets --jq '.assets[].name' | grep -qx copie.voyages.json.gz; then gh release download "$COPIE" -p copie.voyages.json.gz -O /tmp/copie.voyages.json.gz; fi
       - name: Restauration sur un faux Firebase, puis comparaison
         working-directory: app
         env:
@@ -46,5 +48,6 @@ jobs:
         run: >-
           npx firebase emulators:exec --only firestore --project demo-ion27
           "node _source/backup/restore.mjs /tmp/copie.json.gz tout
+          && if [ -f /tmp/copie.voyages.json.gz ]; then node _source/backup/restore-voyages.mjs /tmp/copie.voyages.json.gz tous; fi
           && node _source/backup/backup.mjs /tmp/relue.json.gz
           && node _source/backup/repetition.mjs /tmp/copie.json.gz /tmp/relue.json.gz"

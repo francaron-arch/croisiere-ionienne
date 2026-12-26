@@ -2,13 +2,13 @@
    Sauvegarde : fonctions pures (testées par _source/tests/unit.js).
    Aucune donnée personnelle ne doit sortir de summary() : seulement des nombres.
    ===================================================================== */
-const COLLECTIONS = ['crew', 'bring', 'shop', 'polls', 'exp', 'ideas', 'docs', 'news', 'conf', 'prog', 'days', 'envies', 'carnet', 'carnetp', 'boat', 'quiz', 'notes'];
+const COLLECTIONS = ['crew', 'bring', 'shop', 'polls', 'exp', 'ideas', 'docs', 'news', 'conf', 'prog', 'days', 'envies', 'carnet', 'carnetp', 'boat', 'quiz', 'notes', 'voyage'];
 /* Dossiers que l'appli écrit et que la sauvegarde laisse exprès (#274, un test vérifie que rien d'autre ne manque) :
    retours et usage sont relevés par leurs robots ; meta et skdev sont des droits (de « meta »,
-   seul le propriétaire est gardé, à part, #308) ;
+   seuls le propriétaire et la marque d'historique sont gardés, à part, #308 et #408) ;
    pub et skippers sont hors du voyage, le téléphone du skipper les refait. */
 const EXCLUS = ['retours', 'usage', 'meta', 'skdev', 'pub', 'skippers'];
-const SKIPPER_ONLY = ['prog', 'days', 'news', 'carnet', 'boat', 'conf']; // écriture réservée au skipper (règles Firestore)
+const SKIPPER_ONLY = ['prog', 'days', 'news', 'carnet', 'boat', 'conf', 'voyage']; // écriture réservée au skipper (règles Firestore)
 const DAY = 864e5, AVANT = /avant-restauration/;
 
 /* Nom d'une copie, d'après sa date UTC : sauvegarde-2027-01-04 (suffixe -2, -3… si plusieurs le même jour). */
@@ -119,8 +119,8 @@ const liensActifs = trips => Object.values(trips || {}).filter(t => { const p = 
 const connus = (saved, cols) => cols.filter(c => saved && Object.prototype.hasOwnProperty.call(saved, c));
 /* Différences entre deux copies, par collection : nombre d'éléments absents, en trop ou changés. Jamais de clé ni de
    contenu, le résultat va dans un journal. L'ordre des champs ne compte pas : Firestore ne le garde pas. */
+const range = v => Array.isArray(v) ? v.map(range) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, range(v[k])])) : v;
 function ecarts(a, b) {
-  const range = v => Array.isArray(v) ? v.map(range) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, range(v[k])])) : v;
   const out = {};
   for (const k of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) for (const c of COLLECTIONS) {
     const x = ((a || {})[k] || {})[c] || {}, y = ((b || {})[k] || {})[c] || {};
@@ -143,4 +143,34 @@ function lots(ops, poids) {
   if (lot.length) out.push(lot);
   return out;
 }
-module.exports = { planRole, rolesRendus, journalRole, lots, EXCLUS, planConf, attendu, liensActifs, COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, repere };
+/* ---------- voyages passés (voyages/<id>, #408) ----------
+   Rangés hors de trips/, dans un fichier à part de la copie (voyages.json.gz), une ligne par document : les photos
+   de tous les voyages ne tiendraient pas dans un seul texte. Une restauration ne redonne jamais un accès : seuls les
+   dossiers de VOY_CONTENU sont remis. Tout autre dossier est copié, compté, mais jamais remis (un nom nouveau ou
+   changé reste donc fermé tant qu'on ne l'a pas ajouté ici). */
+const VOY_CONTENU = ['jours', 'lieux', 'photos', 'ajouts', 'retraits'];
+const VOY_FICHE = '_fiche'; // la fiche du voyage lui-même, rangée comme un dossier d'un seul document
+/* Repère d'un voyage dans les journaux : ni son titre, ni son identifiant, qu'on ne peut pas retrouver. */
+const repereVoyage = id => require('node:crypto').createHash('sha256').update('voyage:' + id).digest('hex').slice(0, 8);
+/* Plan pour un voyage. actuel, copie : { dossier: { id: document } }. L'état d'aujourd'hui l'emporte sur la copie :
+   - une photo ou un ajout retiré (marque du même identifiant dans « retraits ») reste comme aujourd'hui : ni remis, ni réaffiché ;
+   - les ajouts de l'équipage ne sont ni effacés ni remplacés, les marques de retrait non plus ;
+   - le propriétaire en place (uid) ne change pas. Base sans ce voyage : tout est remis, sauf les accès. */
+function planVoyage(actuel, copie) {
+  const act = actuel || {}, connu = !!Object.keys(act[VOY_FICHE] || {}).length, ici = act.retraits || {}, out = {};
+  let retenus = 0, fermes = 0;
+  for (const c of Object.keys(copie || {})) if (c !== VOY_FICHE && !VOY_CONTENU.includes(c)) fermes += Object.keys(copie[c]).length;
+  for (const c of [...VOY_CONTENU, VOY_FICHE]) { // la fiche en dernier : tant qu'elle manque, le voyage n'existe pas pour l'appli
+    if (!copie || !copie[c]) continue; // dossier inconnu de la copie : on n'y touche pas
+    const cur = act[c] || {}, docs = { ...copie[c] }, plan = restorePlan(cur, docs);
+    if (c === 'photos' || c === 'ajouts') { const n = plan.write.length; plan.write = plan.write.filter(id => !(id in ici)); plan.del = plan.del.filter(id => !(id in ici)); retenus += n - plan.write.length; }
+    if (c === 'ajouts' || c === 'retraits') { plan.del = []; plan.write = connu && c === 'retraits' ? [] : plan.write.filter(id => !(id in cur)); }
+    if (c === VOY_FICHE) { plan.del = []; for (const id of plan.write) if (cur[id] && uidOk(cur[id].uid)) docs[id] = { ...docs[id], uid: cur[id].uid }; }
+    out[c] = { docs, write: plan.write, del: plan.del };
+  }
+  return { dossiers: out, connu, retenus, fermes };
+}
+/* Lignes du journal : repère et nombres seulement. */
+const ligneVoyage = (id, v) => { const n = c => Object.keys((v || {})[c] || {}).length;
+  return '  voyage passé ' + repereVoyage(id) + ' : ' + n('jours') + ' jours, ' + n('lieux') + ' lieux, ' + n('photos') + ' photos, ' + n('ajouts') + ' ajouts'; };
+module.exports = { range, VOY_CONTENU, VOY_FICHE, repereVoyage, planVoyage, ligneVoyage, planRole, rolesRendus, journalRole, lots, EXCLUS, planConf, attendu, liensActifs, COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, repere };

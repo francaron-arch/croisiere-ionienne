@@ -257,6 +257,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 🧪 v2.23.1 (#357) : un double toucher sur le bouton qui demande le prénom ne referme pas la fenêtre et n'actionne aucun de ses boutons (un second toucher au même endroit, aussitôt après, est ignoré).
 - On la relit dans Espace équipage › Groupe, « À quoi sert l'appli ? ».
 - Ni le visiteur ni la personne sans invitation ne la voient.
+- 🧪 v2.25.0 (#394) : « Tout est gardé », une carte de l'accueil, dit une fois à chacun que ses photos, notes et votes restent dans l'appli après la croisière, qui peut les lire et à qui demander un retrait. « OK, vu » la retire de ce téléphone pour ce voyage ; elle se range après les annonces du skipper. Un téléphone qui avait déjà l'appli la voit aussi. À relire, hors ligne aussi, dans Infos › Départ › Trajet. Ni le visiteur, ni la démo, ni la personne sans invitation ne la voient.
 - ✅ v1.27 : un lien collé dans « Rejoindre » garde sa clé entière, tiret compris (voyages d'essai).
 - ✅ v2.2.1 : un lien d'invitation touché alors que l'appli est déjà ouverte est pris en compte (avec confirmation si une saisie est en cours).
 - ✅ v2.2.1 : un prénom déjà pris demande « C'est toi ? ». Non : l'appli propose d'ajouter une initiale. Pas de question sur un téléphone déjà lié à cette fiche.
@@ -476,6 +477,8 @@ Mise à jour le 26/12, v2.24.3 🧪.
 - ✅ v2.9.2 (#274) : une restauration ne rouvre pas un lien visiteur coupé et ne change pas celui d'aujourd'hui. Après une perte complète, le lien revient coupé et ce qu'il montrait est retiré : le skipper en crée un nouveau.
 - ✅ v2.9.2 (#274) : après une perte complète, le skipper reprend son rôle avant de restaurer.
 - ✅ v2.17.1 (#308) : la copie garde aussi qui est le skipper (un identifiant, sans nom ni adresse). Une restauration complète lui rend son rôle s'il a disparu, sans jamais remplacer un autre compte. Ne vaut que pour les copies faites après la mise en production de ce changement.
+- 🧪 (#408) : la copie sait aussi garder les futurs voyages en base : un voyage par voyage, dans un second fichier privé. Aujourd'hui il n'y en a aucun, rien ne change. Une panne de ce second fichier n'empêche pas la copie de la croisière, et le skipper est prévenu.
+- 🧪 (#408) : on peut remettre un seul voyage sans toucher aux autres ni à la croisière. Une photo retirée ne revient pas, un ajout de l'équipage n'est ni effacé ni remplacé, et aucun accès n'est jamais redonné : après une perte complète, le skipper redésigne les personnes.
 - La restauration a été essayée le 24/12/2026 sur une base jetable, avec une vraie copie : contenu identique. Elle est rejouée le 2 de chaque mois.
 - À vérifier : le premier passage automatique du lundi (ticket #59).
 

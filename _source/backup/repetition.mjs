@@ -2,9 +2,11 @@
    d'être restaurée. Lancé par workflows/repetition.yml, sur un faux Firebase seulement.
      node repetition.mjs <copie.json.gz> <relue.json.gz>
    Journal : nombres seulement, jamais une clé, un identifiant ni un contenu. */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
-const { ecarts, attendu, liensActifs, summaryAll, ouvrir, gapDays, rolesRendus } = createRequire(import.meta.url)('./lib.js');
+const { ecarts, attendu, liensActifs, summaryAll, ouvrir, gapDays, rolesRendus, range, VOY_FICHE, VOY_CONTENU } = createRequire(import.meta.url)('./lib.js');
+const { lireVoyages, voisin } = await import('./voyages.mjs');
 
 let copie, relue;
 try { [copie, relue] = process.argv.slice(2).map(f => ouvrir(readFileSync(f))); } catch (_) { console.error('Répétition ratée : copie absente ou illisible.'); process.exit(1); }
@@ -20,5 +22,14 @@ if (liensActifs(b)) { console.error('Répétition ratée : la restauration rouvr
 if (Object.keys(e).length) { console.error('Répétition ratée : la restauration ne redonne pas la copie.'); process.exit(1); }
 const r = rolesRendus(a, b);
 if (r.rendus < r.attendus) { console.error('Répétition ratée : le rôle skipper revient sur ' + r.rendus + ' voyage(s) sur ' + r.attendus + '.'); process.exit(1); }
+/* voyages passés (#408) : même contenu, et aucun accès rendu. Empreintes seulement : les photos ne tiennent pas toutes en mémoire. */
+const empreintes = async f => { const o = {}, acces = []; if (existsSync(f)) for await (const [id, v] of lireVoyages(f)) for (const [c, docs] of Object.entries(v)) for (const [i, d] of Object.entries(docs)) {
+  if (c !== VOY_FICHE && !VOY_CONTENU.includes(c)) acces.push(1); else o[id + '/' + c + '/' + i] = createHash('sha256').update(JSON.stringify(range(d))).digest('hex'); } return { o, acces: acces.length }; };
+const [cf, rf] = process.argv.slice(2).map(voisin);
+let va, vb; try { va = await empreintes(cf); vb = await empreintes(rf); } catch (_) { console.error('Répétition ratée : voyages passés illisibles.'); process.exit(1); }
+if (vb.acces) { console.error('Répétition ratée : la restauration redonne un accès à un voyage passé.'); process.exit(1); }
+const nv = Object.keys(va.o).length, dv = [...new Set([...Object.keys(va.o), ...Object.keys(vb.o)])].filter(k => va.o[k] !== vb.o[k]).length;
+if (dv) { console.error('Répétition ratée : ' + dv + ' écart(s) dans les voyages passés.'); process.exit(1); }
 console.log('Répétition réussie : ' + n + ' éléments restaurés comme attendu (dossiers copiés seulement, liens visiteur coupés).');
 console.log('Rôle skipper : ' + (r.connu ? r.rendus + ' rendu(s) sur ' + r.attendus + '.' : 'non vérifié (copie trop ancienne).'));
+if (nv) console.log('Voyages passés : ' + nv + ' éléments restaurés comme attendu, aucun accès rendu.');

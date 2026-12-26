@@ -9,8 +9,11 @@ on:
         description: "Copie à restaurer (ex. sauvegarde-2027-01-04), ou « derniere »"
         default: derniere
       parties:
-        description: "tout, ou une liste : crew,bring,shop,polls,exp,ideas,docs,news,conf,prog,days,envies,carnet,carnetp,boat,quiz,notes (un dossier absent de la copie est laissé tel quel)"
+        description: "tout, ou une liste : crew,bring,shop,polls,exp,ideas,docs,news,conf,prog,days,envies,carnet,carnetp,boat,quiz,notes,voyage (un dossier absent de la copie est laissé tel quel) ; aucune : voyages passés seulement"
         default: tout
+      voyages:
+        description: "Voyages passés : aucun, tous, ou le repère d'un seul (8 caractères, dans le résumé de la copie)"
+        default: aucun
       base_vide:
         description: "Base perdue : accepter que la copie de l'état actuel soit vide"
         type: boolean
@@ -49,20 +52,30 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ACCEPTE_VIDE: ${{ inputs.base_vide }}
         run: |
-          node app/_source/backup/backup.mjs /tmp/avant.json.gz
-          node app/_source/backup/rotate.mjs /tmp/avant.json.gz /tmp/resume.txt avant-restauration   # un échec arrête tout : sans cette copie, on ne pourrait pas annuler
+          mkdir -p /tmp/avant   # le nom du fichier est celui qu'on redemandera pour annuler
+          node app/_source/backup/backup.mjs /tmp/avant/copie.json.gz
+          node app/_source/backup/rotate.mjs /tmp/avant/copie.json.gz /tmp/resume.txt avant-restauration   # un échec arrête tout : sans cette copie, on ne pourrait pas annuler
       - name: Récupération de la copie choisie
         env:
           GH_TOKEN: ${{ github.token }}
           COPIE: ${{ inputs.copie }}
+          VOYAGES: ${{ inputs.voyages }}
         run: |
           if [ "$COPIE" = "derniere" ]; then
             COPIE=$(gh release list --limit 200 --json tagName,publishedAt --jq '[.[]|select(.tagName|startswith("sauvegarde-"))|select(.tagName|contains("avant-restauration")|not)]|sort_by(.publishedAt)|last|.tagName')
           fi
           echo "Copie restaurée : $COPIE"
           gh release download "$COPIE" -p copie.json.gz -O /tmp/copie.json.gz
-      - name: Restauration
+          if [ "$VOYAGES" != "aucun" ]; then gh release download "$COPIE" -p copie.voyages.json.gz -O /tmp/copie.voyages.json.gz; fi
+      - name: Restauration de la croisière
+        if: inputs.parties != 'aucune'
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           PARTIES: ${{ inputs.parties }}
         run: node app/_source/backup/restore.mjs /tmp/copie.json.gz "$PARTIES"
+      - name: Restauration des voyages passés
+        if: inputs.voyages != 'aucun'
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          VOYAGES: ${{ inputs.voyages }}
+        run: node app/_source/backup/restore-voyages.mjs /tmp/copie.voyages.json.gz "$VOYAGES"

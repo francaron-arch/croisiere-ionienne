@@ -1,0 +1,21 @@
+# Tout est gardé, et sauvegarde des futurs voyages (v2.25.0)
+
+Demandé par François le 26/12/2026 : « Après la croisière on garde tout », puis « On est prêts à coder » (#394, #408).
+
+## But
+Chacun apprend, avant de remplir l'appli, que ses photos, notes et votes restent après le retour. Et la sauvegarde sait garder les futurs voyages en base avant qu'il y en ait un seul : les robots prennent le code de la dernière mise en production.
+
+## Ce qui change
+- Accueil : une carte « Tout est gardé », vue une fois, après les annonces (`ext/garde.js`, `showNews`) ; rappel dans Infos › Trajet. Aucune donnée, aucun droit.
+- Sauvegarde : dossier `voyage` et marque `meta/histoire` de la croisière ; second fichier pour `voyages/` ; restauration voyage par voyage ; robots `restaurer.yml` et `repetition.yml` (à recopier dans le dépôt privé à la mise en production).
+
+## Ce qui pourrait casser
+- L'accueil sur petit écran, déjà serré avec une annonce ; les tests d'accueil sans annonce (`open()` marque la carte vue).
+- La copie du lundi : sans voyage passé, elle doit rester comme avant ; une panne du second fichier ne doit pas en priver.
+- Cas tordus : visiteur, sans invitation, démo, hors ligne ; photo retirée ou accès retiré après la copie, base perdue, fichier coupé, copie d'avant ce changement.
+
+## Tests
+- E394, E3941, U408, U4081, B10.
+
+## Bilan (après le push)
+À compléter à la recette.

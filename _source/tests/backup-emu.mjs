@@ -3,7 +3,7 @@
      npx firebase emulators:exec --project demo-ion27 "node _source/tests/backup-emu.mjs"
    (firebase et firebase-tools installés par npm, NODE_PATH si besoin.) */
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -173,6 +173,55 @@ await vider(); assert.match(restaurer(tresVieille, 'ideas'), /trop ancienne \(2/
 // autre projet : rien d'écrit
 const ailleurs = join(tmp, 'ailleurs.json.gz'); writeFileSync(ailleurs, gzipSync(JSON.stringify({ ...JSON.parse(gunzipSync(readFileSync(roles))), projet: 'autre-projet' })));
 await vider(); assert.match(execFileSync('node', [join(B, 'restore.mjs'), ailleurs, 'tout'], { env: { ...env, PROJET_STRICT: '1' }, encoding: 'utf8' }), /autre projet \(2/); assert.equal(await owner(KEY), '');
+
+// 5 septies. (B10) voyages passés (#408) : copiés à part, remis un par un, jamais un accès ni une photo retirée
+await vider(); restaurer(file, 'tout');
+const V1 = 'voyageinvente1', V2 = 'voyageinvente2', MAIL = 'lea@exemple.test', repV = id => createHash('sha256').update('voyage:' + id).digest('hex').slice(0, 8);
+const date = '2027-01-02T03:04:05Z', brut = (p, fields) => fetch('http://127.0.0.1:8085/v1/projects/demo-ion27/databases/(default)/documents/' + p, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) }).then(r => assert.ok(r.ok));
+const seme = async (v, titre) => {
+  await admin('voyages/' + v, { titre, uid: 'g-fran' }); await admin('voyages/' + v + '/jours/j1', { t: 'Jour un' }); await admin('voyages/' + v + '/lieux/l1', { nom: 'Crique secrète' });
+  for (const p of ['p1', 'p2', 'p3']) await admin('voyages/' + v + '/photos/' + p, { img: 'data:' + p, vis: true });
+  await brut('voyages/' + v + '/ajouts/a1', { t: { stringValue: 'Note' }, at: { timestampValue: date } }); await admin('voyages/' + v + '/acces/' + MAIL, { a: MAIL }); await admin('voyages/' + v + '/dossierneuf/x', { t: 'inconnu' });
+};
+const sansV = execFileSync('node', [join(B, 'backup.mjs'), join(tmp, 'sans.json.gz')], { env, encoding: 'utf8' });
+assert.ok(!existsSync(join(tmp, 'sans.voyages.json.gz')) && !/voyage passé/.test(sansV), 'aucun voyage passé : la copie doit rester comme avant');
+await seme(V1, 'Titre secret'); await seme(V2, 'Autre titre'); await admin('voyages/rec_essai', { titre: 'Recette' }); await admin(base + '/meta/histoire', { etat: 'ferme' }); await admin(base + '/voyage/ion27', { nom: 'Ionienne' });
+const vf = join(tmp, 'v.json.gz'), vv = join(tmp, 'v.voyages.json.gz'), vlog = execFileSync('node', [join(B, 'backup.mjs'), vf], { env, encoding: 'utf8' });
+assert.equal((vlog.match(/voyage passé [0-9a-f]{8} : 1 jours, 1 lieux, 3 photos, 1 ajouts/g) || []).length, 2, vlog);
+const muet = l => { for (const x of [V1, V2, MAIL, 'secret', 'Crique', 'g-fran', KEY]) assert.ok(!l.includes(x), 'donnée ou identifiant au journal : ' + x + '\n' + l); }; muet(vlog);
+const restV = (q, plus = {}, f = vv) => execFileSync('node', [join(B, 'restore-voyages.mjs'), f, q], { env: { ...env, ...plus }, encoding: 'utf8', stdio: 'pipe' });
+// après la copie : un accès retiré, un autre donné, une photo retirée (marque), une effacée par erreur, une ajoutée, une note de l'équipage, un nouveau propriétaire
+await admin('voyages/' + V1 + '/acces/' + MAIL); await admin('voyages/' + V1 + '/acces/neuf@exemple.test', { a: 'n' });
+await admin('voyages/' + V1 + '/photos/p1'); await admin('voyages/' + V1 + '/retraits/p1', { par: 'x' });
+await admin('voyages/' + V1 + '/photos/p2', { img: 'data:p2', vis: false }); await admin('voyages/' + V1 + '/retraits/p2', { par: 'x' });
+await admin('voyages/' + V1 + '/photos/p3'); await admin('voyages/' + V1 + '/photos/p9', { img: 'erreur' }); await admin('voyages/' + V1 + '/ajouts/a2', { t: 'Plus récent' });
+await admin('voyages/' + V1, { titre: 'Abîmé', uid: 'g-autre' }); await admin('voyages/' + V2, { titre: 'Changé depuis', uid: 'g-fran' }); await admin(base + '/crew/lea', { name: 'Léa 2' });
+const v1log = restV(repV(V1)); muet(v1log); assert.match(v1log, /2 photo\(s\) ou ajout\(s\) déjà retirés/); assert.match(v1log, /2 accès non remis \(ceux/);
+const D1 = p => lire('voyages/' + V1 + '/' + p);
+assert.equal(await D1('photos/p1'), null, 'une photo retirée est revenue'); assert.equal((await D1('photos/p2')).vis.booleanValue, false, 'une photo masquée est réaffichée');
+assert.ok(await D1('photos/p3')); assert.equal(await D1('photos/p9'), null); assert.ok(await D1('ajouts/a2'), 'un ajout de l\'équipage a disparu'); assert.ok(await D1('retraits/p1'));
+assert.equal(await D1('acces/' + MAIL), null, 'un accès retiré est revenu'); assert.ok(await D1('acces/neuf@exemple.test'));
+assert.deepEqual([(await lire('voyages/' + V1)).titre.stringValue, (await lire('voyages/' + V1)).uid.stringValue], ['Titre secret', 'g-autre']);
+assert.equal((await lire('voyages/' + V2)).titre.stringValue, 'Changé depuis', 'un autre voyage a bougé'); assert.equal((await lire(base + '/crew/lea')).name.stringValue, 'Léa 2', 'la croisière a bougé');
+// remettre la croisière ne touche pas aux voyages passés, et n'annule ni ne remplace le passage en historique
+await admin(base + '/meta/histoire', { etat: 'du jour' }); restaurer(vf, 'tout');
+assert.equal((await lire('voyages/' + V2)).titre.stringValue, 'Changé depuis'); assert.equal((await lire(base + '/meta/histoire')).etat.stringValue, 'du jour');
+await admin(base + '/voyage/plus', { nom: 'x' }); restaurer(file, 'tout'); assert.ok(await lire(base + '/voyage/plus'), 'une copie d\'avant #408 efface le contenu du voyage');
+// refus sans rien écrire : repère inconnu, fichier coupé, autre projet, fichier absent
+const coupé = join(tmp, 'coupe.voyages.json.gz'), lignesV = gunzipSync(readFileSync(vv)).toString().trim().split('\n'); writeFileSync(coupé, gzipSync(lignesV.slice(0, -3).join('\n')));
+const abîmé = join(tmp, 'abime.voyages.json.gz'); writeFileSync(abîmé, readFileSync(vv).subarray(0, 200));
+for (const [q, plus, f] of [['00000000', {}, vv], ['tous', {}, coupé], ['tous', {}, abîmé], ['tous', {}, join(tmp, 'rien.gz')], ['tous', { PROJET_STRICT: '1', GCLOUD_PROJECT: 'autre-projet' }, vv]])
+  assert.throws(() => restV(q, plus, f), e => { muet(e.stdout + e.stderr); return e.status === 1 && !/remis/.test(e.stdout); });
+assert.equal((await lire('voyages/' + V2)).titre.stringValue, 'Changé depuis');
+// base perdue : contenu et dates reviennent, le voyage reste fermé au lien, personne n'a d'accès ; la répétition le vérifie
+await vider(); restaurer(vf, 'tout'); assert.match(restV('tous'), /personne ne le voit/);
+assert.equal((await lire(base + '/meta/histoire')).etat.stringValue, 'ferme', 'l\'historique est rouvert au lien'); assert.ok(await lire(base + '/voyage/ion27'));
+assert.equal((await lire('voyages/' + V1 + '/ajouts/a1')).at.timestampValue, date); assert.equal(await D1('acces/' + MAIL), null); assert.equal(await D1('dossierneuf/x'), null);
+execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' });
+const repV2 = () => execFileSync('node', [join(B, 'repetition.mjs'), vf, relue], { encoding: 'utf8', stdio: 'pipe' });
+assert.match(repV2(), /Voyages passés : 14 éléments/);
+await admin('voyages/' + V1 + '/photos/p1'); execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' }); assert.throws(repV2, e => /1 écart/.test(e.stderr));
+await admin('voyages/' + V1 + '/photos/p1', { img: 'data:p1', vis: true }); await admin('voyages/' + V1 + '/acces/x', { a: 'x' }); execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' }); assert.throws(repV2, e => /redonne un accès/.test(e.stderr));
 
 // 6. base vide : la sauvegarde échoue au lieu de produire une copie vide
 await fetch('http://127.0.0.1:8085/emulator/v1/projects/demo-ion27/databases/(default)/documents', { method: 'DELETE' });

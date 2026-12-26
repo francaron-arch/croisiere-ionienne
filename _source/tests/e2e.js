@@ -62,13 +62,14 @@ async function page(vp = MOB, opts = {}) {
   p.ctx = ctx;
   return p;
 }
-/* ouvre l'appli avec une base locale préremplie. db = {collection:{id:{...}}} */
-async function open(p, { k = 'demo', sk = false, me = null, db = null, hash = null, query = '?local', wait = 1500 } = {}) {
+/* ouvre l'appli avec une base locale préremplie. db = {collection:{id:{...}}}
+   « Tout est gardé » (#394) est déjà vu, sauf avec garde:true : un accueil sans annonce reste sans carte. */
+async function open(p, { k = 'demo', sk = false, me = null, db = null, hash = null, query = '?local', wait = 1500, garde = false } = {}) {
   const url = BASE + '/index.html' + query + '#' + (hash || ('k=' + k + (sk ? '&s=codeskipper123' : '')));
   /* page vide avant chaque adresse : seul le # change sinon, et l'appli recharge alors d'elle-même (lien touché appli ouverte, 2.2.1) */
   await p.goto('about:blank');
   await p.goto(BASE + '/index.html?local#k=none', { waitUntil: 'load' });
-  await p.evaluate((k, db, me) => { localStorage.clear(); if (db) localStorage.setItem('ion27db:' + k, JSON.stringify(db)); if (me) localStorage.setItem('ion27:me:' + k, me); }, k, db, me);
+  await p.evaluate((k, db, me, gk) => { localStorage.clear(); if (gk) localStorage.setItem('ion27:garde:' + gk, '1'); if (db) localStorage.setItem('ion27db:' + k, JSON.stringify(db)); if (me) localStorage.setItem('ion27:me:' + k, me); }, k, db, me, garde ? '' : (/(?:^|&)k=([^&]+)/.exec(hash || '') || [0, k])[1]);
   await p.goto('about:blank');
   await p.goto(url, { waitUntil: 'load' });
   await sleep(wait);
@@ -5180,6 +5181,44 @@ T('E372', 'Rubriques « À bord » et Équipage sur petit écran : noms entiers,
     const bad = await p.$$eval('#crT .crs button', l => l.filter(x => x.offsetWidth && (x.scrollWidth > x.clientWidth + 1 || x.getBoundingClientRect().right > innerWidth + .5)).map(x => x.textContent));
     ok(!bad.length, 'Équipage, rubriques rognées : ' + bad);
   }
+  return p;
+});
+
+/* ---------- « Tout est gardé » (#394) ---------- */
+const gardeVue = p => p.$$eval('#newsS .newsb', l => l.filter(e => /Tout est gardé/.test(e.textContent)).length);
+T('E394', 'Tout est gardé : dit une fois sur l\'accueil (équipier, skipper, appli déjà utilisée), derrière les annonces, puis retrouvé dans Infos hors ligne (#394)', async () => {
+  const p = await page(), n = Date.now();
+  await open(p, { me: 'paul', garde: true, db: { crew: CREW, news: { a: { t: 'Première', at: n - 5000 }, b: { t: 'Seconde', at: n - 1000 } } } });
+  const lu = () => p.$$eval('#newsS .newsb', l => l.map(e => e.querySelector('b').textContent));
+  ok((await lu()).join('|') === '📣 Le skipper1/3|📣 Le skipper2/3|📌 Tout est gardé3/3', 'ordre ou compteur : ' + (await lu()).join('|'));
+  await p.$eval('#newsS [data-gardeok]', e => e.click()); await sleep(200);
+  ok((await lu()).join('|') === '📣 Le skipper1/2|📣 Le skipper2/2', '« OK, vu » : ' + (await lu()).join('|'));
+  await p.reload({ waitUntil: 'load' }); await sleep(1200); ok(!(await gardeVue(p)), 'revenue après « OK, vu »');
+  await p.setOfflineMode(true); await enter(p); await p.$eval('#infoB', e => e.click()); await sleep(500);
+  ok(await vis(p, '#gardeI') && /reste/.test(await txt(p, '#gardeI')) && /Demande au skipper/.test(await txt(p, '#gardeI')), 'introuvable dans Infos hors ligne');
+  await p.$eval('#gardeI', e => e.scrollIntoView()); await shot(p, 'E394-infos'); await p.setOfflineMode(false);
+  /* seule, sur les trois tailles d'écran : lue en entier, « OK, vu » touchable, rien ne déborde */
+  for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
+    await p.setViewport({ width, height, isMobile: true, hasTouch: true });
+    await open(p, { me: 'paul', garde: true, db: { crew: CREW } }); ok(await gardeVue(p) === 1, 'absente ' + width);
+    await noOverflow(p, 'accueil ' + width); await shot(p, 'E394-' + width);
+    await p.$eval('#newsS [data-gardeok]', e => e.scrollIntoView({ block: 'nearest' })); await p.click('#newsS [data-gardeok]'); await sleep(200);
+    ok(!(await has(p, '#newsS .newsb')), 'toujours là ' + width);
+  }
+  await open(p, { sk: true, garde: true }); ok(await gardeVue(p) === 1 && await has(p, '#newsS .skhome'), 'skipper : carte ou menu absent');
+  return p;
+});
+T('E3941', 'Tout est gardé : ni pour le visiteur, ni sans invitation, ni dans la démo ; un autre voyage la montre à son tour (#394)', async () => {
+  let p = await page();
+  for (const o of [{ hash: 'v=vis394' }, { hash: 'rien', k: 'none' }]) {
+    await open(p, { ...o, garde: true }); ok(!(await gardeVue(p)), 'montrée : ' + o.hash);
+    ok(await p.$eval('#gardeI', e => e.hidden), 'dans Infos : ' + o.hash);
+  }
+  await open(p, { k: 'deux', me: 'paul', garde: true, db: { crew: CREW } });
+  await p.evaluate(() => { localStorage.setItem('ion27:garde:autre', '1'); }); await p.reload({ waitUntil: 'load' }); await sleep(1200);
+  ok(await gardeVue(p) === 1, 'le repère d\'un autre voyage compte');
+  await p.ctx.close(); p = await demo(); await p.click('#demoC .dc[data-t="ion"]'); await sleep(1800);
+  ok(!(await gardeVue(p)) && await p.$eval('#gardeI', e => e.hidden), 'montrée dans la démo');
   return p;
 });
 

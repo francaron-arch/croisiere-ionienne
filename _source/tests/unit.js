@@ -154,6 +154,29 @@ test('U90 répétition de restauration : écarts comptés par collection', () =>
   assert.deepEqual(plain(BK.ecarts(v, { k1: { crew: { p: { name: 'B', b: { x: 1, y: [2] } } }, exp: { e1: { amt: 1 }, e3: {} } } })), { crew: 1, exp: 2 }); // changé ; absent et en trop
   assert.deepEqual(plain(BK.ecarts(v, {})), { crew: 1, exp: 2 }); // voyage entier absent
 });
+test('U408 voyages passés : plan de restauration sans accès ni photo retirée, journal en nombres (#408)', () => {
+  const copie = { _fiche: { v: { t: 'A', uid: 'u1' } }, jours: { j1: {}, j2: {} }, photos: { p1: { x: 1 }, p2: {} }, ajouts: { a1: {} }, retraits: { p2: {} }, acces: { 'x@y': {} }, inconnu: { z: {} } };
+  const p = plain(BK.planVoyage({}, copie)); // base perdue
+  assert.deepEqual(Object.keys(p.dossiers), ['jours', 'photos', 'ajouts', 'retraits', '_fiche']); // ni accès, ni dossier inconnu ; la fiche en dernier
+  assert.deepEqual([p.connu, p.fermes, p.dossiers.photos.write], [false, 2, ['p1', 'p2']]);
+  const q = plain(BK.planVoyage({ _fiche: { v: { t: 'B', uid: 'u2' } }, jours: { j9: {} }, photos: { p8: {}, p9: {} }, ajouts: { a1: {}, a2: {} }, retraits: { p1: {}, p8: {} } }, copie));
+  assert.deepEqual([q.dossiers.jours.del, q.dossiers.photos.write, q.dossiers.photos.del, q.retenus], [['j9'], ['p2'], ['p9'], 1]);
+  assert.deepEqual([q.dossiers.ajouts.write, q.dossiers.ajouts.del, q.dossiers.retraits.write], [[], [], []]);
+  assert.deepEqual(q.dossiers._fiche.docs.v, { t: 'A', uid: 'u2' }); // le propriétaire du jour reste
+  assert.deepEqual(plain(BK.planVoyage({ photos: { p: {} } }, { _fiche: { v: {} } }).dossiers.photos ?? null), null); // dossier absent de la copie : pas touché
+  const l = BK.ligneVoyage('id-secret', copie); assert.match(l, /^ {2}voyage passé [0-9a-f]{8} : 2 jours, 0 lieux, 2 photos, 1 ajouts$/); assert.ok(!l.includes('secret'));
+});
+test('U4081 rotation : le fichier des voyages part avec la copie, et une panne se voit sans perdre la copie (#408)', () => {
+  const fs = require('node:fs'), path = require('node:path'), { spawnSync } = require('node:child_process');
+  const d = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'ion27rv-')), c = path.join(d, 'copie.json.gz');
+  fs.writeFileSync(path.join(d, 'gh'), '#!/bin/sh\nif [ "$2" = list ]; then echo "[]"; else echo "$@" >> "' + d + '/fait"; fi\n', { mode: 0o755 });
+  const lance = (...s) => { fs.writeFileSync(path.join(d, 'fait'), ''); const r = spawnSync('node', [path.join(__dirname, '../backup/rotate.mjs'), c, 'r', ...s], { env: { ...process.env, PATH: d + ':' + process.env.PATH }, encoding: 'utf8' }); return [r.status, fs.readFileSync(path.join(d, 'fait'), 'utf8')]; };
+  let [st, f] = lance(); assert.equal(st, 0); assert.ok(f.includes('copie.json.gz') && !f.includes('voyages'));
+  fs.writeFileSync(path.join(d, 'copie.voyages.json.gz'), ''); [st, f] = lance(); assert.equal(st, 0); assert.ok(f.includes(d + '/copie.voyages.json.gz#'));
+  fs.rmSync(path.join(d, 'copie.voyages.json.gz')); fs.writeFileSync(path.join(d, 'copie.voyages.json.gz.alerte'), '1');
+  for (const s of [[], ['avant-restauration']]) { [st, f] = lance(...s); assert.equal(st, 1); assert.match(f, /release create/); }
+  fs.rmSync(d, { recursive: true });
+});
 test('U21 rôle skipper : propriétaire Google, ancien code, hors ligne', () => {
   assert.equal(C.skRole({ owner: 'u1', uid: 'u1' }), 'owner');
   assert.equal(C.skRole({ owner: 'u1', uid: 'u2', device: true }), 'no'); // le code ne vaut plus rien
