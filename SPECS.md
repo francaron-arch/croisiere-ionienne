@@ -714,11 +714,11 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Quand je suis une personne désignée, je vois sous « On t'a ouvert » les voyages qu'on m'a ouverts, et jamais l'adresse d'une autre personne. Quand mon accès est retiré, le voyage disparaît à l'actualisation suivante ; un compte jamais désigné ne voit rien, que le voyage existe ou non.
 - Quand je ferme la fenêtre Google ou que la base refuse, un message dit quoi faire et rien n'a changé ; « Changer de compte » raté me laisse connecté ; la croisière marche toujours.
 - Quand je n'ai pas de réseau, le geste échoue et l'écran le dit ; il ne part pas plus tard, au retour du réseau. Si le réseau tombe juste après l'envoi ou si la réponse tarde, on ne sait pas si c'est passé : l'écran dit de toucher « Actualiser », qui relit les voyages et les personnes désignées (aussi ce qu'un autre appareil a changé).
-- L'adresse en cours de frappe n'est pas effacée quand l'écran se redessine, et le champ garde la main.
+- L'adresse en cours de frappe n'est pas effacée quand l'écran se redessine ; le champ garde la main et le curseur reste à sa place. Si la réponse se perd en route mais que l'adresse est bien enregistrée, l'écran la montre dans la liste, vide le champ et n'affiche pas d'erreur.
 - Rien d'un voyage passé (adresse désignée, nom de voyage) n'est rangé dans le journal de débogage du téléphone, même après un geste raté.
 - Si je me connecte ici avec un autre compte Google que celui de « Mode skipper », l'écran le dit.
 - Quand je me déconnecte, plus rien d'un voyage passé ne reste à l'écran.
-- En recette seulement : « Créer un voyage inventé (essai) », pour essayer sans vrai voyage ; il porte un identifiant « rec- », que la vraie appli ne lit jamais.
+- En recette seulement : « Créer un voyage inventé (essai) », pour essayer sans vrai voyage (un seul jour, daté du jour même, lisible dans « Mes voyages ») ; il porte un identifiant « rec- », que la vraie appli ne lit jamais.
 - Tant que les règles de la 3.0 ne sont pas publiées, la base refuse et l'écran le dit (« La base a refusé »), dès « Voir mes voyages passés ».
 
 ### Droits de la 3.0 (règles écrites et essayées, **pas encore publiées**)

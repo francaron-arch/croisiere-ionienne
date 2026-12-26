@@ -295,6 +295,8 @@ const TESTS = [
     /* deux touchers coup sur coup : un seul voyage */
     await p.evaluate(() => { const b = document.querySelector('[data-va="inv"]'); b.click(); b.click(); }); await until(() => p.$('[data-va="v"]'), 'voyage inventé dans la liste');
     const fiches = (await db.collection('voyages').where('proprio', '==', uid).get()).docs; ok(fiches.length === 1 && /^rec-essai-/.test(fiches[0].id) && fiches[0].data().etat === 'complet', 'voyage inventé mal créé');
+    /* une fiche que « Mes voyages » sait lire : titre, dates, et un jour rangé sous sa date */
+    { const f = fiches[0].data(), j = (await fiches[0].ref.collection('jours').get()).docs.map(d => d.id); ok(/^\d{4}-\d\d-\d\d$/.test(f.debut) && f.fin === f.debut && j.length === 1 && j[0] === f.debut, 'voyage inventé sans dates : ' + JSON.stringify([f.debut, f.fin, j])); }
     const v = fiches[0].id, acces = async () => (await db.collection('acces').where('v', '==', v).get()).docs.map(d => d.data().a);
     /* désigner : adresse refusée (la saisie reste), puis adresse en majuscules rangée en minuscules */
     await click(p, '[data-va="v"]'); await vu(/toi seul le vois/, 'personne désignée au départ');

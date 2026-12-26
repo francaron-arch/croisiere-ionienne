@@ -1562,10 +1562,12 @@ test('U3201 rien de la 3.0 en production : ses fichiers ne sont ni dans la page,
   for (const f of ['index.html', 'demo/index.html']) {
     const page = lire(path.join(R, f));
     assert.deepEqual(lignes.filter(l => page.includes(l)), [], f);
-    for (const mot of ['data-v3', 'ion27:v3', 'ion27-v3', 'v3Bloc', 'data-va', 'vaHtml']) assert.ok(!page.includes(mot), f + ' contient « ' + mot + ' »');
+    for (const mot of ['data-v3', 'ion27:v3', 'ion27-v3', 'v3Bloc', 'data-va', 'vaHtml', 'data-vy', 'VY_GRAINE', 'ouvrirVoyages', 'V3_GOOGLE']) assert.ok(!page.includes(mot), f + ' contient « ' + mot + ' »');
+    /* aucune fonction déclarée dans _source/v3/ (tous ses fichiers, qu'ils nomment la 3.0 ou non) n'est dans la page */
+    for (const s of sources) for (const m of lire(path.join(v3, s)).matchAll(/(?:^|[;}\s])function\s+([A-Za-z_$][\w$]*)\s*\(/g)) assert.ok(!page.includes('function ' + m[1] + '('), f + ' contient la fonction « ' + m[1] + ' » de _source/v3/' + s);
   }
   /* 2. le Firebase de la vraie appli vient de fb-entry.js seul, qui ne sait rien de la 3.0 ; celui de la recette porte le repère */
-  assert.ok(!lire(path.join(R, 'fb.js')).includes('ion27-v3'), 'fb.js porte le repère de la 3.0');
+  for (const mot of ['ion27-v3', 'ouvrirVoyages', 'V3_GOOGLE', '-voyages']) assert.ok(!lire(path.join(R, 'fb.js')).includes(mot), 'fb.js porte un morceau de la 3.0 : ' + mot);
   assert.ok(lire(path.join(v3, 'fb', 'fb.js')).includes('ion27-v3'), 'le fb.js de la recette n’a pas été reconstruit (build_repo.py --fb)');
   assert.ok(!/v3/i.test(lire(path.join(R, '_source', 'fb-entry.js'))), 'fb-entry.js parle de la 3.0 : la mettre dans _source/v3/fb/entree.js');
   /* 3. la construction ne les ajoute que pour la recette, et la page de recette les porte bien (sinon le point 1 passerait à vide) */
@@ -1584,7 +1586,7 @@ test('U3202 écran d’essai de la 3.0 : oui, non ou illisible pour chaque point
 
 test('U3951 qui peut lire un voyage passé : le bloc selon la connexion, les adresses protégées, un message par erreur (#395)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'voyages-acces.js'), 'utf8');
-  const { vaHtml, vaMessage, vaInvente } = new Function(/function vaMessage[\s\S]*?\n(?=\/\* le menu du skipper)/.exec(src)[0] + /function vaInvente[^\n]*/.exec(src)[0] + ';return{vaHtml,vaMessage,vaInvente}')();
+  const { vaHtml, vaMessage, vaInvente, vaPassee } = new Function(/function vaMessage[\s\S]*?\n(?=\/\* le menu du skipper)/.exec(src)[0] + /function vaInvente[^\n]*/.exec(src)[0] + /function vaPassee[^\n]*/.exec(src)[0] + ';return{vaHtml,vaMessage,vaInvente,vaPassee}')();
   /* le journal de l'appli ne doit jamais recevoir un message de la base sur un voyage passé (chemin, adresse désignée) */
   { const recu = [], faux = { warn: (...x) => recu.push(x.join(' ')), error: (...x) => recu.push(x.join(' ')) };
     new Function('console', 'localStorage', 'document', fs.readFileSync(path.join(__dirname, '..', 'v3', 'entree.js'), 'utf8'))(faux, { getItem: () => null }, { documentElement: { classList: { add() {} } } });
@@ -1624,6 +1626,9 @@ test('U3951 qui peut lire un voyage passé : le bloc selon la connexion, les adr
   assert.doesNotMatch(vaMessage('unavailable'), /rien n'a changé/, 'sans réseau, on ne promet pas que rien n\'a changé'); assert.equal(vaMessage('network-request-failed'), vaMessage('unavailable')); assert.doesNotMatch(vaMessage('autre'), /Actualiser/);
   for (const c of ['unavailable', 'timeout', 'autre', 'network-request-failed', 'permission-denied', 'adresse', 'popup-closed-by-user', 'popup-blocked', 'erreur', 'inconnu', undefined]) { const m = vaMessage(c); assert.ok(m.length > 20 && !(String(c).includes('-') && m.includes(String(c))), 'message pour ' + c); }
   assert.match(vaMessage('unavailable'), /réseau/); assert.match(vaMessage('adresse'), /adresse/);
+  /* réponse perdue : le geste est passé si la liste relue montre l'adresse (saisie avec majuscules et espaces comprise) */
+  assert.equal(vaPassee([{ id: 'x', a: 'ami@example.com' }], '  Ami@Example.COM '), true); assert.equal(vaPassee([{ id: 'x', a: 'ami@example.com' }], 'autre@example.com'), false);
+  for (const [L, a] of [[null, 'a@example.com'], [[], 'a@example.com'], [[{ a: '' }], ''], [[{ a: 'a@example.com' }], null], [[null], 'a@example.com']]) assert.equal(vaPassee(L, a), false);
   assert.equal(vaInvente('AbC-12_xyZ' + 'q'.repeat(40)), 'rec-essai-abc12xyz' + 'q'.repeat(12)); assert.match(vaInvente('Uid'), /^rec-[a-z0-9-]{1,36}$/);
 });
 
