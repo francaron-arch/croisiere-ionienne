@@ -3,6 +3,10 @@
    Aucune donnée personnelle ne doit sortir de summary() : seulement des nombres.
    ===================================================================== */
 const COLLECTIONS = ['crew', 'bring', 'shop', 'polls', 'exp', 'ideas', 'docs', 'news', 'conf', 'prog', 'days', 'envies', 'carnet', 'carnetp', 'boat', 'quiz', 'notes'];
+/* Dossiers que l'appli écrit et que la sauvegarde laisse exprès (#274, un test vérifie que rien d'autre ne manque) :
+   retours et usage sont relevés par leurs robots et jamais relus par l'appli ; meta et skdev sont des droits ;
+   pub et skippers sont hors du voyage, le téléphone du skipper les refait. */
+const EXCLUS = ['retours', 'usage', 'meta', 'skdev', 'pub', 'skippers'];
 const SKIPPER_ONLY = ['prog', 'days', 'news', 'carnet', 'boat', 'conf']; // écriture réservée au skipper (règles Firestore)
 const DAY = 864e5, AVANT = /avant-restauration/;
 
@@ -60,6 +64,24 @@ function restorePlan(current, saved) {
   const cur = current || {}, sav = saved || {};
   return { write: Object.keys(sav).sort(), del: Object.keys(cur).filter(id => !(id in sav)).sort() };
 }
+/* ---------- lien visiteur (conf/pub, #274) ----------
+   Une restauration ne rouvre ni ne ferme un lien : ce que la base dit aujourd'hui reste. Si elle n'a plus
+   la fiche (base perdue), on ne sait pas si le lien a été coupé depuis la copie : il revient coupé. */
+const coupe = d => ({ vk: null, off: true, ...(typeof d.at === 'number' ? { at: d.at } : {}) });
+/* Plan pour le dossier « conf ». docs : ce qui s'écrit ; perdu : la base n'a plus la fiche du lien, les vues
+   en ligne du voyage sont alors à supprimer (ancien : la clé connue de la copie, sinon null). */
+function planConf(current, saved) {
+  const cur = current || {}, sav = saved || {}, plan = restorePlan(cur, sav), perdu = !cur.pub;
+  const docs = perdu && sav.pub ? { ...sav, pub: coupe(sav.pub) } : sav;
+  if (!perdu) { plan.write = plan.write.filter(id => id !== 'pub'); plan.del = plan.del.filter(id => id !== 'pub'); }
+  const vk = sav.pub && sav.pub.vk;
+  return { ...plan, docs, perdu, ancien: typeof vk === 'string' && /^[\w-]{1,128}$/.test(vk) ? vk : null };
+}
+/* Ce qu'une restauration sur une base vide doit redonner : la copie, liens visiteur coupés (répétition). */
+const attendu = trips => Object.fromEntries(Object.entries(trips || {}).map(([k, t]) =>
+  [k, t && t.conf && t.conf.pub ? { ...t, conf: { ...t.conf, pub: coupe(t.conf.pub) } } : t]));
+/* Nombre de voyages avec un lien visiteur actif : contrôle de la répétition, qui ne dépend pas de « attendu ». */
+const liensActifs = trips => Object.values(trips || {}).filter(t => { const p = t && t.conf && t.conf.pub; return !!(p && p.vk && !p.off); }).length;
 /* Dossiers à restaurer (#114) : une copie faite avant la création d'un dossier (le quiz par exemple) ne le connaît pas.
    Elle ne dit rien de son contenu : on n'y touche pas. Un dossier présent mais vide, lui, est bien vidé. */
 const connus = (saved, cols) => cols.filter(c => saved && Object.prototype.hasOwnProperty.call(saved, c));
@@ -133,4 +155,4 @@ function semainesCloses(docs, deja, now) {
   }
   return out;
 }
-module.exports = { COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, lundi, repere, skippers, usageExistant, GESTES, GESTES_V2, NON_RELEVES, semainesCloses };
+module.exports = { EXCLUS, planConf, attendu, liensActifs, COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, lundi, repere, skippers, usageExistant, GESTES, GESTES_V2, NON_RELEVES, semainesCloses };

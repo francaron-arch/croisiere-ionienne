@@ -706,7 +706,10 @@ async function siteMaj() {
   s.fin = () => { srv.closeAllConnections(); srv.close(); fs.rmSync(dir, { recursive: true, force: true }); };
   /* page ouverte, première copie complète */
   s.ouvre = async () => { const p = await page(); p.removeAllListeners('request'); p.on('request', r => r.url().startsWith(s.base) ? r.continue() : r.abort());
-    await p.goto(s.base + '/index.html?local#k=demo', { waitUntil: 'load' }); await p.evaluate(() => navigator.serviceWorker.ready); await sleep(1500);
+    await p.goto(s.base + '/index.html?local#k=demo', { waitUntil: 'load' }); await p.evaluate(() => navigator.serviceWorker.ready);
+    /* un panneau s'ouvre seul après deux secondes et ajoute une page à l'historique. Rechargé à l'instant même, Chrome se trompe de place :
+       le « retour » de l'appli sort alors vers about:blank, où « caches » n'existe pas (#312, 6 fois sur 100). On attend donc ce panneau. */
+    await p.waitForFunction(() => history.state && history.state.ion > 0, { timeout: 15000 }); await sleep(500);
     await p.reload({ waitUntil: 'load' }); await sleep(1500); return p; };
   /* la page se recharge seule quand la nouvelle version prend la main : une lecture coupée se rejoue */
   s.dans = async (p, f, ...a) => { for (let i = 0; ; i++) try { return await p.evaluate(f, ...a); } catch (e) { if (i > 9 || !/context|navigat|detached/i.test(e.message)) throw e; await sleep(400); } };

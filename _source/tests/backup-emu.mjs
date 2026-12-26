@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, connectFirestoreEmulator, doc, setDoc, deleteDoc, getDocs, collection } from 'firebase/firestore';
@@ -111,9 +112,40 @@ await poserU(KEY, ilya(28), { sac: 4 }); us(); assert.equal(readFileSync(uf, 'ut
 writeFileSync(join(tmp, 'casse.json'), '{"voy'); assert.throws(() => execFileSync('node', [join(B, 'usage.mjs'), join(tmp, 'casse.json')], { env, stdio: 'pipe' }));
 assert.equal(readFileSync(join(tmp, 'casse.json'), 'utf8'), '{"voy');
 
+// 5 quater. (B7) lien visiteur (#274) : la restauration ne le rouvre ni ne le ferme ; base perdue, il revient coupé
+const admin = (p, o) => fetch('http://127.0.0.1:8085/v1/projects/demo-ion27/databases/(default)/documents/' + p, { method: o ? 'PATCH' : 'DELETE', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: o && JSON.stringify({ fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === null ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: v } : { stringValue: v }])) }) }).then(r => assert.ok(r.ok));
+const lire = async p => { const r = await fetch('http://127.0.0.1:8085/v1/projects/demo-ion27/databases/(default)/documents/' + p, { headers: { Authorization: 'Bearer owner' } }); return r.status === 404 ? null : (await r.json()).fields; };
+const restaurer = (f, quoi) => execFileSync('node', [join(B, 'restore.mjs'), f, quoi], { env, encoding: 'utf8', stdio: 'pipe' });
+const avecLien = join(tmp, 'lien.json.gz'), coupee = join(tmp, 'coupee.json.gz'), kh = createHash('sha256').update(KEY).digest('hex');
+await admin(base + '/conf/pub', { vk: 'visiteurA', off: false, at: 7 }); execFileSync('node', [join(B, 'backup.mjs'), avecLien], { env, stdio: 'pipe' });
+await admin(base + '/conf/pub', { vk: null, off: true, at: 8 }); execFileSync('node', [join(B, 'backup.mjs'), coupee], { env, stdio: 'pipe' });
+assert.match(restaurer(avecLien, 'tout'), /laissé comme aujourd'hui \(\d+/);
+assert.equal((await lire(base + '/conf/pub')).off.booleanValue, true, 'un lien coupé a été rouvert');
+await admin(base + '/conf/pub', { vk: 'visiteurB', off: false, at: 9 }); await admin('pub/visiteurB', { kh });
+restaurer(coupee, 'tout'); restaurer(avecLien, 'conf');
+assert.equal((await lire(base + '/conf/pub')).vk.stringValue, 'visiteurB', 'le lien du jour a changé'); assert.ok(await lire('pub/visiteurB'));
+// base perdue : la fiche du lien manque, des vues sont restées en ligne (la plus récente n'est pas dans la copie)
+await admin(base + '/conf/pub'); await admin('pub/visiteurA', { x: 'sans empreinte' }); await admin('pub/ailleurs', { kh: 'autre' });
+restaurer(avecLien, 'ideas'); assert.ok(await lire('pub/visiteurB'), 'vue supprimée sans restaurer le lien');
+const l7 = restaurer(avecLien, 'conf');
+assert.match(l7, /remis coupé \(1\), vues en ligne supprimées \(2\)/); assert.ok(!l7.includes(KEY) && !l7.includes('visiteur' + 'A') && !l7.includes('visiteur' + 'B'));
+assert.equal((await lire(base + '/conf/pub')).off.booleanValue, true);
+assert.equal(await lire('pub/visiteurA'), null); assert.equal(await lire('pub/visiteurB'), null); assert.ok(await lire('pub/ailleurs'), 'la vue d\'un autre voyage a disparu');
+
+// 5 quinquies. (B8) la répétition réelle (base vide) passe avec un lien actif dans la copie
+await fetch('http://127.0.0.1:8085/emulator/v1/projects/demo-ion27/databases/(default)/documents', { method: 'DELETE' });
+restaurer(avecLien, 'tout'); execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' });
+const rep2 = () => execFileSync('node', [join(B, 'repetition.mjs'), avecLien, relue], { encoding: 'utf8', stdio: 'pipe' });
+assert.match(rep2(), /^Répétition réussie/);
+await admin(base + '/conf/pub', { vk: 'visiteurA', off: false, at: 7 }); execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' });
+assert.throws(rep2, e => /rouvre un lien/.test(e.stderr));
+
 // 6. base vide : la sauvegarde échoue au lieu de produire une copie vide
 await fetch('http://127.0.0.1:8085/emulator/v1/projects/demo-ion27/databases/(default)/documents', { method: 'DELETE' });
 assert.throws(() => execFileSync('node', [join(B, 'backup.mjs'), join(tmp, 'vide.json.gz')], { env, stdio: 'pipe' }));
+// « base perdue » : la copie d'avant passe à vide, et la restauration remet les données
+execFileSync('node', [join(B, 'backup.mjs'), join(tmp, 'vide.json.gz')], { env: { ...env, ACCEPTE_VIDE: 'true' }, stdio: 'pipe' });
+restaurer(file, 'tout'); assert.equal((await getDocs(collection(db, base + '/crew'))).size === 0, false);
 
 console.log('✓ B1 sauvegarde de tous les voyages sans clé de lien, journal sans données personnelles, restauration, base vide');
 process.exit(0);
