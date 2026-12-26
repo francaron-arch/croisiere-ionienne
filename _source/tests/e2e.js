@@ -2543,6 +2543,11 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
   await p.setViewport({ width: 360, height: 765, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
   const z = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { sous: getComputedStyle(document.querySelector('#splash h1+p')).display, titre: r('#splash h1').bottom, pas: r('#todoH').top, vide: innerHeight - r('#spCred').bottom }; });
   ok(z.sous === 'none' && z.titre < 765 / 2 && z.pas > 765 / 2 && z.vide <= 20, 'zones : ' + JSON.stringify(z));
+  /* sans pastilles ni paragraphe : les chiffres ne collent pas au titre ; « non relié » reste en haut */
+  await p.setViewport(MOB); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=trip' });
+  const ec = await p.evaluate(() => { const f = document.getElementById('sfig'); if (!f.offsetParent) return 99; return f.getBoundingClientRect().top - document.querySelector('#splash h1').getBoundingClientRect().bottom; });
+  ok(ec >= 12, 'chiffres collés au titre : ' + ec);
+  const lh = await p.evaluate(() => { const l = document.getElementById('lienH'); l.innerHTML = '<p>Tu n\'es pas relié à l\'équipage.</p>'; return l.getBoundingClientRect().top; }); ok(lh < 140, '« non relié » pas en haut : ' + lh);
   /* avec une annonce, sur un téléphone courant et un grand écran : « Urgences » et « Découvrir » entiers à l'écran */
   for (const vp of [MOB, DESK]) { await p.setViewport(vp); const n = DBE(); n.news = { a: { t: 'Assurance voyage à prendre avant le 15 mars, pensez à vérifier que votre carte bancaire ne la donne pas déjà.', by: 'skipper', at: J } }; await open(p, { me: 'paul', db: n, query: '?local&phase=prep' }); await shot(p, 'E105-' + vp.width);
     const bas = await p.evaluate(() => ['#urgTop', '#splash .cta'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.height > 20 && r.top >= 0 && r.bottom <= innerHeight; })); ok(bas.every(Boolean), vp.width + ' : hors de l\'écran ' + bas); }

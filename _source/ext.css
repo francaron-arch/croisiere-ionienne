@@ -172,11 +172,11 @@
 @media(max-height:760px){#retM{padding-top:64px}#retM>div{max-height:calc(100dvh - 84px)}}
 .spver{display:block;border:0;background:none;color:#fff;font-size:12px;min-height:44px;padding:0 6px 0 0;cursor:pointer;white-space:nowrap}
 /* téléphone : des boutons bas, sur deux colonnes, pour tenir en peu de lignes (#280) ; 44 points au moins pour le doigt */
-@media(max-width:600px){#splash .sbt{gap:8px;align-self:stretch}#splash .sbt>button{flex:1 1 40%;position:relative;min-height:38px;justify-content:center;text-align:center;white-space:nowrap;font-size:14px;gap:6px;padding:5px 6px;border-radius:12px}
+@media(max-width:600px){#splash .sbt{gap:8px;align-self:stretch}#splash .sbt>button{flex:1 1 40%;position:relative;min-height:44px;justify-content:center;text-align:center;white-space:nowrap;font-size:14px;gap:6px;padding:5px 6px;border-radius:12px}
   #splash .dots{gap:4px}#splash .dots i{width:14px}
   @media(max-width:374px){#splash .sbt>button{font-size:12.5px;gap:4px;padding:5px 3px}#goCrew .cnt{min-width:18px;height:18px;line-height:18px;font-size:11px;padding:0 3px;margin-left:0}}
   @media(max-width:340px){#splash .sbt>button{font-size:12px;padding:5px 1px}}
-  #splash .sbt>.cta{flex-basis:100%;font-size:16px;min-height:40px}#splash .sbt>[hidden]{display:none}}
+  #splash .sbt>.cta{flex-basis:100%;font-size:16px}#splash .sbt>[hidden]{display:none}}
 .php{position:relative;border-radius:14px;overflow:hidden;max-width:360px}.php img{display:block;width:100%;max-height:220px;object-fit:cover}
 .php span{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 5px;font-size:11px;color:#fff;background:linear-gradient(180deg,transparent,rgba(0,0,0,.65))}
 .phg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.phg button{border:0;padding:0;border-radius:10px;overflow:hidden;aspect-ratio:1;cursor:pointer;background:var(--panel)}.phg img{width:100%;height:100%;object-fit:cover;display:block}
@@ -414,6 +414,9 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 @media(max-width:600px) and (orientation:portrait){
   .spc>#lienH:empty+#newsS+*{margin-top:0}
   #splash h1+p{display:none}
+  /* sans le paragraphe, les chiffres gardent leur écart sous le titre ; « non relié » reste en haut */
+  #splash .sfig{margin-top:16px}.spc>#lienH:not(:empty){margin-top:0}
+  #splash .sbt>button{min-height:38px}#splash .sbt>.cta{min-height:40px}
   .spc>#todoH{margin-top:auto;padding-top:14px;margin-bottom:12px}
   .spc>#todoH:empty+.sbt{margin-top:auto;padding-top:14px}
   .spc{padding-bottom:max(12px,calc(env(safe-area-inset-bottom) + 6px))!important}
