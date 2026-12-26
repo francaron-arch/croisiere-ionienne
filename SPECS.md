@@ -280,6 +280,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Modifier ou supprimer : l'auteur ou le skipper.
 - ✅ v1.26 : supprimer n'efface plus. L'idée va dans « Écartés (N) », une liste repliée en bas des Idées, sans votes. Elle quitte la carte, les listes et les compteurs. « Remettre » (auteur ou skipper) la rend avec sa photo, sa note et ses votes. Si elle était au programme, l'escale y reste. Les visiteurs ne voient pas cette liste.
 - ✅ v1.26 : « Chercher des idées », « Où : un point sur la carte » : toucher la carte montre les lieux à moins de 5 MN (restos, bars, plages, lieux de Wikipédia), du plus près au plus loin, avec leur distance, en liste et en repères numérotés. « Proposer » prépare l'idée. Sources libres : ni notes ni avis du public. Il faut du réseau ; sans réseau, un message le dit et le point reste et les lieux déjà trouvés aussi. Rien n'est enregistré.
+- 🧪 v2.22.1 (26/12) : la recherche interroge deux services (lieux d'OpenStreetMap, Wikipédia). Quand l'un ne répond pas, ou échoue, les résultats de l'autre s'affichent avec « Liste incomplète » et « Réessayer », après une seule attente de 10 s au plus par service muet. « À voir » sur tout le parcours garde les escales qui ont répondu. Aucun service : « Il faut du réseau ». Hors ligne : dit tout de suite.
 - ✅ v2.16.1 (#247) : la liste des lieux reste à l'écran quand le programme ou une journée change ailleurs. Sans réponse du réseau, la recherche (mot, genre ou point) s'arrête au bout de 10 secondes environ avec un message et « Réessayer ».
 - ✅ v1.27.1 : la distance est écrite aussi sous les repères de la carte (quand ils sont trop serrés, seule la plus proche s'affiche : zoomer). Les genres (restos, plages…) trient les lieux autour du point sans le perdre.
 - ✅ v1.27.1 : après avoir posé le point, on reste sur la carte ; l'épingle rouge se déplace en la faisant glisser, les distances suivent et la recherche repart. La liste s'ouvre par le bandeau « Liste ».
@@ -550,6 +551,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Un lieu retiré reste dans les copies de sauvegarde déjà faites ; restaurer le carnet peut le ramener.
 - Un téléphone resté sur une ancienne version ne montre ni lieux ni livre de bord, et une proposition publiée par lui perd son lieu.
 
+**Restes des relectures** (🧪 v2.22.0, #328)
+- Une publication depuis « Notre semaine » ouvre la journée du souvenir. Les photos pas prêtes à la réouverture restent dites dans la feuille d'ajout. Lieux notés et livre de bord pas encore reçus par la base : « à envoyer ». « Refaire » ou « Revenir au calcul » sans réponse sur la mer garde la houle et l'eau déjà notées.
+- Recette : les données d'essai ajoutent un lieu noté et un livre de bord sur lundi ; « Retirer » les enlève (un livre modifié par le skipper reste).
+
 ### Photos (carnet et idées)
 ✅ v1.21
 - La photo est réduite à 900 px sur le téléphone avant l'envoi.
@@ -620,6 +625,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Une nouvelle nuit remplace celle du jour : l'ancienne devient une pause bain ou sort de la journée, au choix.
 - Une escale de port ou de bain se glisse là où le détour est le plus court, avant la nuit.
 - L'escale porte « À vérifier » tant que le skipper n'a pas coché : fond et tenue, abri du vent, profondeur (1,21 m de tirant d'eau), place pour 6,79 m de large.
+- 🧪 v2.22.2 (26/12, #336) : le lien de l'idée, recopié dans « Le bon plan » de l'escale, se touche et s'ouvre dans un nouvel onglet, y compris pour les escales déjà ajoutées. Seules les adresses en https deviennent touchables ; le reste du texte ne change pas. Visiteurs : même fiche, sans rien pouvoir modifier.
 
 ### 👍 et 👎 (1.20.2)
 - Le même bloc partout : cartes du programme, fiches d'escale et d'activité, idées et propositions.
