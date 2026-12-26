@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{glisse,doubleToucher,gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
+  ';Object.assign(globalThis,{glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,quizMaxi,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -92,7 +92,8 @@ test('U16 recette : données sous trips/rec_<clé>, jamais celles de l\'équipag
 });
 
 /* ---------- sauvegarde (_source/backup/lib.js) ---------- */
-const BK = require('../backup/lib.js');
+/* les règles d'usage sont passées dans usage-regles.js (#238) : les essais les lisent sous le même nom */
+const BK = { ...require('../backup/lib.js'), ...require('../usage-regles.js') };
 const D = 864e5, NOW = Date.UTC(2027, 0, 31);
 const weeks = n => Array.from({ length: n }, (_, i) => ({ name: 'b' + i, at: NOW - i * 7 * D }));
 test('U17 purge : plus de 31 jours supprimés, toujours les 4 plus récentes gardées', () => {
@@ -344,12 +345,13 @@ test('U39 données d\'essai : identifiants « demo- », acceptées par les filtr
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'demo.js'), 'utf8') + ';globalThis.demoData=demoData', box);
   const img = 'data:image/jpeg;base64,AAAA', d = plain(C.demoData(1e12, [img], ['q1', 'q2']));
   /* la météo d'essai (#35) a un identifiant imposé par son jour : elle est marquée « demo » à la place */
-  for (const c in d) for (const [id, v] of Object.entries(d[c])) assert.ok((id.startsWith('demo-') || (c === 'carnet' && id.startsWith('meteo-') && v.demo === true)) && C.okId(id), c + '/' + id);
+  for (const c in d) for (const [id, v] of Object.entries(d[c])) assert.ok((id.startsWith('demo-') || (c === 'carnet' && id.startsWith('meteo-') && v.demo === true) || (c === 'carnet' && (id.startsWith('pos-demo-') || (id.startsWith('bord-') && v.demo === true)))) && C.okId(id), c + '/' + id);
   const list = c => Object.entries(d[c]).map(([id, v]) => ({ id, ...v }));
   const ideas = C.cleanIdeas(list('ideas'));
   assert.equal(ideas.filter(i => i.stop && i.day && i.img === img).length, 3);
   const meteo = list('carnet').filter(x => x.wx);
-  assert.equal(C.cleanCarnet(list('carnet')).length, list('carnet').length - meteo.length);
+  assert.equal(C.cleanCarnet(list('carnet')).length, list('carnet').length - meteo.length - 2);
+  assert.equal(C.cleanIci(list('carnet')).length, 1); assert.equal(C.cleanBord(list('carnet')).lun.demo, true); assert.equal(C.cleanBord(list('carnet')).lun.ev.length, 2);
   assert.equal(Object.keys(C.cleanWx(meteo)).length, meteo.length); assert.ok(meteo.length >= 3);
   assert.equal(C.cleanCarnet(list('carnetp')).length, list('carnetp').length);
   assert.equal(C.cleanEnvies(list('envies')).length, 8);
@@ -490,6 +492,18 @@ test('U135 ma place : joueurs, écart au podium à portée seulement, tout joué
   /* à 150 points par question, l'écart de 190 tient dans deux questions */
   assert.equal(plain(C.quizPlace(loin, 'd', 2, 1, true))[1], 'Le podium est à 190 points de toi.');
   assert.deepEqual(plain(C.quizPlace(plain(C.quizBoard([{ id: 'a', a: { x: 130 } }], ['a'])), 'a', 0, 0, true)), ['Premier à jouer : 130 points']);
+});
+test('U285 sous le podium : question entamée à 100 points, « Seul au classement » si d’autres ont joué sans marquer (#285)', () => {
+  assert.equal(C.quizMaxi(['a', 'b', 'c'], { a: 130 }, { b: 1000 }, 41000), 250);
+  assert.equal(C.quizMaxi(['b'], {}, {}, 0), 150);
+  const L = plain(C.quizBoard([['a', 450], ['b', 440], ['c', 430], ['d', 250]].map(([id, n]) => ({ id, a: { x: 150, y: 150, z: n - 300 } })), ['a', 'b', 'c', 'd']));
+  L[3].pts = 250; /* 180 points sous le podium */
+  assert.equal(plain(C.quizPlace(L, 'd', 2, 0, true, 300))[1], 'Le podium est à 180 points de toi.');
+  assert.deepEqual(plain(C.quizPlace(L, 'd', 2, 0, true, 150)).slice(1), ['Il te reste 2 questions à jouer.']);
+  assert.deepEqual(plain(C.quizPlace(L, 'z', 2, 0, true, 200)), ['Il te reste 2 questions, 100 points par bonne réponse.']);
+  const seul = plain(C.quizBoard([{ id: 'a', a: { x: 130 } }], ['a']));
+  assert.equal(plain(C.quizPlace(seul, 'a', 0, 0, true, 0, 3))[0], 'Seul au classement : 130 points');
+  assert.equal(plain(C.quizPlace(seul, 'a', 0, 0, true, 0, 1))[0], 'Premier à jouer : 130 points');
 });
 test('U56 correction en attente : terminée, ou perdue si publiée sans elle', () => {
   const j = { a: { text: 'n', k: ['text'] }, b: { text: 'n', k: ['text'] }, c: { text: 'n', k: ['text'] }, d: { text: 'n', k: ['text'] } };
@@ -1096,8 +1110,8 @@ test('U245 double toucher : le même geste dans la demi-seconde est ignoré, pas
   assert.equal(C.doubleToucher(w, 'non', 200, 160, 200), false, 'bouton voisin touché exprès');
   assert.equal(C.doubleToucher(w, 'bord', 1100, 160, 200), false, 'plus tard');
 });
-/* ---------- tableau de bord d'usage (_source/backup/tableau.js et page.js, #238) ---------- */
-const TB = require('../backup/tableau.js'), PG = require('../backup/page.js');
+/* ---------- tableau de bord d'usage (_source/usage-regles.js et usage-vues.js, #238) ---------- */
+const TB = require('../usage-regles.js'), PG = require('../backup/page.js');
 const lun = i => new Date(Date.UTC(2027, 3, 5) + i * 7 * D).toISOString().slice(0, 10);
 const releveDe = (extra = {}) => ({ equipiers: 8, fiches_skipper: 1, proprietaire: true, sans_trace: 2, personnes: { quiz_joue: 4 }, quiz: {}, ...extra });
 /* n semaines ; chaque semaine reçoit les gestes donnés (un tableau = une valeur par semaine) */
@@ -1390,8 +1404,52 @@ test('U170 identifiants du voyage : aucun de ceux de la 2.17 ne disparaît', () 
   assert.ok(ids.escales.includes(r.base)); assert.deepEqual(r.longues.filter(j => !ids.longs.includes(j)), []);
 });
 
+/* ---------- « Ce qui sert » dans l'appli (#238) : ce que le téléphone lit et garde ---------- */
+const USR = require('../usage-regles.js');
+const UJ = Date.parse('2027-03-18T12:00:00Z'); // un jeudi
+test('U2380 semaines à lire : closes seulement, 26 au plus (#238)', () => {
+  const l = USR.aLire(UJ);
+  assert.equal(l.length, 26); assert.equal(l[25], '2027-03-08'); assert.ok(l.every(s => Date.parse(s) + 10 * 864e5 <= UJ));
+});
+test('U2381 semaine pas reçue : jamais un zéro ; rien avant la première fiche (#238)', () => {
+  const lus = Object.fromEntries(USR.aLire(UJ).map(s => [s, null])); Object.assign(lus, { '2027-02-22': { ouverte: 3 } }); delete lus['2027-03-01'];
+  const r = plain(USR.semainesRecues(lus, UJ));
+  assert.deepEqual(Object.keys(r.semaines), ['2027-02-22', '2027-03-08']); // le 1er mars n'a pas répondu
+  assert.equal(r.semaines['2027-03-08'].ouverte, 0); assert.deepEqual(r.manquent, ['2027-03-01']);
+  delete lus['2027-02-22']; delete lus[USR.aLire(UJ)[0]]; // la plus ancienne et la première mesurée échouent : signalées aussi
+  assert.equal(USR.semainesRecues(lus, UJ).manquent.length, 3);
+  const rien = plain(USR.semainesRecues({}, UJ)); assert.deepEqual(rien.semaines, {}); assert.equal(rien.manquent.length, 26);
+});
+test('U2382 totaux de l’équipe : le téléphone trouve les mêmes chiffres que le robot (#238)', () => {
+  const data = { crew: { s: { name: 'S', uids: ['o'] }, a: { name: 'A', badges: ['vocab'] }, b: { name: 'B' } }, ideas: { i: { t: 'x', by: 'a', likes: { a: true, b: true } } },
+    polls: { p: { q: 'q', opts: ['1', '2'], votes: { b: 0 }, by: 'a' } }, bring: { o: { t: 'sel', who: 'b', by: 'b' } }, quiz: { a: { a: { n_1: 100, n_2: 2 } }, b: { a: { n_1: 1 } } } };
+  const listes = Object.fromEntries(Object.entries(data).map(([c, o]) => [c, Object.entries(o).map(([id, d]) => ({ id, ...d }))]));
+  const series = { n: ['n_1', 'n_2'] };
+  assert.deepEqual(plain(USR.usageExistant(USR.enFiches(listes), series, 'o')), plain(USR.usageExistant(data, series, 'o')));
+});
+test('U2383 instantané gardé : des entiers seulement, ni réponses ratées ni texte, 26 semaines au plus (#238)', () => {
+  const e = plain(USR.instantane({ equipiers: 8, sans_trace: '<b>', fiches_skipper: 1, rate: { n_1: [1, 3] }, personnes: { sondage: 2, faux: 3 }, quiz: { n: { joue: 2, fini: 'x' }, '<i>': { joue: 1 } }, badges: { vocab: 1 }, proprietaire: true }));
+  assert.equal(e.rate, undefined); assert.equal(e.sans_trace, undefined); assert.deepEqual(e.personnes, { sondage: 2 }); assert.deepEqual(e.quiz, { n: { joue: 2 } });
+  const garde = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [USR.lundi(Date.UTC(2027, 0, 4) + i * 7 * 864e5), { equipiers: 1 }]));
+  assert.equal(Object.keys(USR.instantanes({ ...garde, x: { equipiers: 1 } })).length, 26); assert.equal(USR.instantane('x'), null);
+});
+test('U2384 exemple de recette : cinq semaines closes, gestes connus seulement (#238)', () => {
+  const x = USR.exemple(UJ), t = USR.tableau({ semaines: x, existant: {} }, { depart: Date.UTC(2027, 7, 21), series: [], epreuves: [] }, UJ);
+  assert.equal(Object.keys(x).length, 5); assert.ok(t.recul); assert.deepEqual(Object.keys(Object.values(x)[0]), USR.GESTES);
+});
+
 test('U302 glisser en plein écran : gauche suivante, droite précédente ; court, vertical ou agrandi : rien (#302)', () => {
   assert.equal(C.glisse(-120, 10, 1), 1); assert.equal(C.glisse(120, -30, 1), -1);
   assert.equal(C.glisse(-49, 0, 1), 0, 'trop court'); assert.equal(C.glisse(-100, 80, 1), 0, 'plutôt vertical');
   assert.equal(C.glisse(-200, 0, 2.4), 0, 'photo agrandie par pincement'); assert.equal(C.glisse(-200, 0, 1.005), 1, 'agrandissement nul');
+});
+
+test('U3361 « Le bon plan » : seules les adresses https sont des liens, le texte recollé est inchangé (#336)', () => {
+  const urls = s => plain(C.morceauxLiens(s)).filter(x => x[1]).map(x => x[0]);
+  const t = 'Bonne taverne. Lien : https://ex.org/a?b=1&c=2. Voir (https://fr.wikipedia.org/wiki/Kioni_(Grèce)), « https://ex.org/x ».';
+  assert.deepEqual(urls(t), ['https://ex.org/a?b=1&c=2', 'https://fr.wikipedia.org/wiki/Kioni_(Grèce)', 'https://ex.org/x']);
+  assert.equal(plain(C.morceauxLiens(t)).map(x => x[0]).join(''), t);
+  assert.deepEqual(urls('http://x.fr javascript:alert(1) data:text/html,x www.x.fr https:// https://. ftp://x'), []);
+  assert.deepEqual(urls('<a href="https://ex.org">x</a>'), ['https://ex.org']);
+  assert.deepEqual(plain(C.morceauxLiens('')), []); assert.deepEqual(plain(C.morceauxLiens(undefined)), []);
 });

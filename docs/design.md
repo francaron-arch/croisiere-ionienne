@@ -1,6 +1,6 @@
 # Design
 
-État au 26/12/2026. Décrit la v2.17.0, en service.
+État au 26/12/2026. Décrit la v2.17.1, en service (mêmes écrans que la v2.17.0).
 
 ## Principes
 
