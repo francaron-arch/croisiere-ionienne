@@ -1905,7 +1905,7 @@ T('Q8', 'Quiz : séries rangées par familles repliées, nombre à jouer juste, 
   const p = await page(); await open(p, { me: 'lea', db: { crew: cr, quiz } }); await crew(p); await ctab(p, 'jeu');
   ok(/Premier à jouer : 2.400 points/.test(await txt(p, '#myRank')) && (await p.$$('#crB .sgame.ok')).length === 2, 'points ou badges d\'avant changés : ' + await txt(p, '#myRank'));
   const fam = () => p.$$eval('#crB .qfam', l => l.map(d => (d.open ? '+' : '-') + d.querySelector('summary i').textContent).join('|'));
-  ok(await fam() === '+2 sur 6 à jouer|-5 sur 5 à jouer|-2 sur 2 à jouer|-6 sur 6 à jouer', 'familles : ' + await fam());
+  ok(await fam() === '+2 sur 6 à jouer|-5 sur 5 à jouer|-2 sur 2 à jouer|-6 sur 6 à jouer|-2 sur 2 à jouer', 'familles : ' + await fam());
   await shot(p, 'Q8'); await noOverflow(p, 'Jeu');
   await p.click('#crB [data-fam="f-mouillage"] summary'); await p.click('#crB [data-fam="f-eau"] summary');
   await p.evaluate(() => { const x = JSON.parse(localStorage.getItem('ion27db:demo')); x.crew.zoe = { name: 'Zoé' }; localStorage.setItem('ion27db:demo', JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); });
@@ -3117,6 +3117,44 @@ T('E181', 'Badges : gagné en grand avec son nom, « déjà gagné » au rejeu, 
   const ligne = await p.$eval('#crB .sgame[data-rub="chaine"]', b => { const [m, n, i] = ['.med', 'b', 'i'].map(q => b.querySelector(q).getBoundingClientRect()); return m.right <= n.left && n.right <= i.left; });
   ok(ligne, 'rond, nom et état ne sont pas sur une ligne');
   await p.$eval('#crB .sgame[data-rub="chaine"]', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'E181-liste-apres'); await noOverflow(p, 'Liste des badges');
+  return p;
+});
+
+T('E236', 'Badges par catégorie : total, super badge à la dernière série seulement, visible dans l\'équipage (#236)', async () => {
+  const cr = JSON.parse(JSON.stringify(CREW)); cr.lea.badges = ['annexe', 'faux']; cr.paul.badges = ['chaine', 'poser', 'relever', 'orin', 'quai', 'port'];
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: cr } });
+  await p.$eval('#goCrew', e => e.click()); await sleep(600); await ctab(p, 'jeu');
+  const eau = () => p.$eval('#crB [data-fam="f-eau"] summary', s => ({ t: s.querySelector('.cat > span').textContent, or: s.querySelector('.med.sup').classList.contains('on') }));
+  ok(/Mes badges : 1 sur 21/.test(await txt(p, '#mesBadges')), 'total : ' + await txt(p, '#mesBadges'));
+  let c = await eau(); ok(c.t === '1 sur 2 badges' && !c.or, 'avant : ' + JSON.stringify(c));
+  ok((await p.$$('#crB .qfam')).length === 5, 'cinq catégories attendues');
+  await noOverflow(p, 'Mes badges'); await shot(p, 'E236-liste');
+  /* la série qui termine la catégorie, hors ligne aussi */
+  await p.setOfflineMode(true);
+  await p.$eval('#crB [data-fam="f-eau"]', d => { d.open = true; });
+  await qzPlay(p, 'baignade');
+  ok(/Super badge gagné : À l'eau/.test(await txt(p, '#qzEnd')), 'annonce : ' + await txt(p, '#qzEnd'));
+  await noOverflow(p, 'Super badge'); await shot(p, 'E236-gagne');
+  c = await eau(); ok(/Super badge gagné · 2 sur 2 badges/.test(c.t) && c.or, 'après : ' + JSON.stringify(c));
+  await p.$eval('#qzEnd [data-play]', e => e.click()); await sleep(300); await qzPlayFin(p, 'baignade'); await sleep(620);
+  ok(!/Super badge/.test(await txt(p, '#qzEnd')), 'super badge refêté au rejeu');
+  await p.setOfflineMode(false);
+  /* équipage : le même total, et un super badge acquis avant la mise à jour se voit sans rejouer */
+  await ctab(p, 'crew');
+  ok(/ 2 sur 21/.test(await txt(p, '#crB [data-id="lea"].bdg')) && (await p.$$('#crB [data-id="lea"] .med.sup')).length === 1, 'Léa : ' + await txt(p, '#crB [data-id="lea"].bdg'));
+  ok((await p.$eval('#crB [data-id="paul"] .med.sup', e => e.getAttribute('aria-label'))) === 'Super badge Mouillage et quai', 'super badge de Paul');
+  await p.$eval('#crB [data-id="paul"].bdg', e => e.click()); await sleep(200);
+  ok(/Paul : super badge Mouillage et quai · /.test(await txt(p, '#toast')), 'message : ' + await txt(p, '#toast'));
+  await noOverflow(p, 'Équipage'); await shot(p, 'E236-equipage');
+  /* tout gagné, très petit écran : le message au toucher reste entier à l'écran ; aucun badge : « premier badge » */
+  const tout = JSON.parse(JSON.stringify(CREW)); tout.paul.badges = [...QUIZ.map(s => s.id), 'ordre', 'epeler'];
+  const q = await page({ width: 320, height: 568, isMobile: true, hasTouch: true }); await open(q, { me: 'lea', db: { crew: tout } });
+  await q.$eval('#goCrew', e => e.click()); await sleep(600); await ctab(q, 'jeu');
+  ok(/Gagne ton premier badge/.test(await txt(q, '#mesBadges')), 'sans badge : ' + await txt(q, '#mesBadges'));
+  await ctab(q, 'crew'); await q.$eval('#crB [data-id="paul"].bdg', e => e.click()); await sleep(500);
+  const bulle = await q.$eval('#toast', e => { const r = e.getBoundingClientRect(); return { haut: r.top, bas: r.bottom, l: r.width, t: e.textContent }; });
+  ok(bulle.haut >= 0 && bulle.bas <= 568 && bulle.l > 200 && /super badges .*Les épreuves du bord · 21 badges sur 21/.test(bulle.t), 'message : ' + JSON.stringify(bulle));
+  ok(!q.errs.length, q.errs.join(' | ')); await q.ctx.close();
   return p;
 });
 
