@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.15.1
 
+## 2.20.2 · 26/12
+- Chercher des idées : quand un des services de recherche ne répond pas, tu vois les résultats des autres, avec « Liste incomplète » et « Réessayer ».
+
 ## 2.20.1 · 26/12
 - Journal technique : une mise à jour de l'appli ratée sur le téléphone (réseau faible, portail wifi) y est maintenant écrite, avec la raison.
 

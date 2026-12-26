@@ -387,6 +387,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E3164 | Bas de journée : idée neuve visible après 3 autres, saisie gardée en cherchant un lieu, autour d'un point, hors ligne, supprimer puis remettre, journée vidée et option longue (#316) | auto |
 | E3163 | Bas de journée : placer sur la carte et chercher un lieu gardent le jour ; « Ajouter au programme » le reprend (#316) | auto |
 | E247 | Recherche d'idées : un programme reçu garde la liste ; réseau muet : message en 10 s et « Réessayer », au mot, au genre, autour d'un point (#247) | auto |
+| E356 | Recherche d'idées : une source muette ou en panne n'arrête pas l'autre ; « Liste incomplète » après un seul délai ; « À voir » garde les autres escales ; hors ligne dit tout de suite (#356) | auto |
 | E245 | Deux touchers rapprochés : « Je prends », un vote, un 👍 restent ; plus tard on peut annuler ; 👎 juste après un 👍 pris en compte (#245) | auto |
 | E192 | Météo du carnet ouverte bien plus tard : demandée à l'archive (#35) ; la recette est dans R1 | auto |
 | I14 | Impression réelle ou PDF depuis un téléphone (adresse comprise), pincement puis fermeture, « retour » Android | main |
@@ -590,3 +591,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.19.0 | Photos du bateau (#299) : U330, E2990 ; unitaires, E2990 et E130 en local, le reste par GitHub. |
 | 26/12/2026 | v2.20.1 | Mise à jour ratée écrite au journal technique (#290) : X290 (échoue avec l'ancien code) ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | sans version | Page privée « Ce qui sert » (#238) : U328 à U333, B6 complété ; toute la suite unitaire. |
+| 26/12/2026 | v2.20.2 | Recherche d'idées, service muet ou en panne (#356) : E356 (échoue avec l'ancien code) ; E247, E3164, E327. |
