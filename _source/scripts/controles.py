@@ -139,7 +139,7 @@ def dependances():
                     D['npm:' + re.sub(r'(?<=.)@[^@/]*$', '', m)] = f
         if f.startswith('vendor/'): D['fichier:' + f] = f
         # le code de l'appli : bibliothèques importées, puis adresses appelées ou chargées
-        if f in ('_source/fb-entry.js', '_source/v3/fb/entree.js', '_source/v3/fb/voyages.js'):
+        if f == '_source/fb-entry.js' or (f.startswith('_source/v3/fb/') and f != '_source/v3/fb/fb.js'):  # tout le dossier, sauf la sortie
             for n in re.findall(r'(?:from|import)\s*\(?\s*["\']([^"\'./][^"\']*)["\']', lire('HEAD', f)):
                 D['npm:' + '/'.join(n.split('/')[:2 if n[0] == '@' else 1])] = f
         if f in ('_source/ext.js', '_source/core.js', '_source/securite.js', '_source/brevet.js', '_source/sw.js', '_source/fb-entry.js', '_source/usage-regles.js', '_source/usage-vues.js', 'config.js') or f.startswith(('_source/ext/', '_source/donnees/', '_source/demo-page/')) \

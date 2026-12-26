@@ -2,11 +2,13 @@
    firestore.rules : c'est le fichier _source/v3/fb/voyages.js lui-même qui lit et écrit, celui que la recette charge.
    Comptes et adresses inventés (example.com).
    Sommaire : outils · A1 le propriétaire crée, sans écraser · A2 désigner et lire · A3 les autres ne voient rien
-              A4 retirer un accès · A5 recette et vraie appli séparées · A6 hors réseau, erreurs sans détail · A7 se déconnecter.
+              A4 retirer un accès · A5 recette et vraie appli séparées · A6 hors réseau, erreurs sans détail · A7 se déconnecter
+              A8 un geste raté sans réseau ne part pas plus tard · A9 données mal formées : un code, rien d'autre.
    Lancer : npx firebase emulators:exec --project demo-ion27 "node _source/tests/acces-emu.mjs" */
 import assert from 'node:assert/strict';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc } from 'firebase/firestore';
+import net from 'node:net';
 import { getAuth, signInAnonymously, connectAuthEmulator, GoogleAuthProvider, linkWithCredential, signInWithCredential } from 'firebase/auth';
 import { declarer } from './regles-emu.mjs';
 import { accesVoyages, empreinte, adressePropre } from '../v3/fb/voyages.js';
@@ -50,8 +52,11 @@ const uid = sk.auth.currentUser.uid, ID = 'v' + T, IMG = 'data:image/jpeg;base64
     ['grandes', 'p001', { img: IMG }], ['grandes', 'p002', { img: IMG }]]);
   await VY.lot(ID, [['jours', 'j1', { texte: 'ajouté' }, 'fusion'], ['grandes', 'p003', null]]);
   assert.deepEqual((await VY.dossier(ID, 'jours')), [{ id: 'j1', titre: 'Jour 1', texte: 'ajouté' }], 'fusion garde le reste');
-  await VY.majFiche(ID, { etat: 'complet' });
-  await VY.majFiche(ID, { titre: 'Îles Inventées' });
+  await VY.majFiche(ID, { etat: 'complet', note: 'à ôter' });
+  await VY.majFiche(ID, { titre: 'Îles Inventées', note: null }); assert.ok(!('note' in await VY.fiche(ID)), 'null efface le champ de la fiche');
+  await VY.lot(ID, [['jours', 'j1', { texte: null }, 'fusion']]); assert.deepEqual(await VY.dossier(ID, 'jours'), [{ id: 'j1', titre: 'Jour 1' }], 'null efface le champ dans une fusion');
+  await VY.lot(ID, [['jours', 'j1', { texte: 'ajouté' }, 'fusion']]);
+  await code(VY.majFiche('v-absent-' + T, { titre: 'x' }), 'permission-denied', 'mettre à jour une fiche absente');
   await code(VY.majFiche(ID, { proprio: 'un-autre' }), 'permission-denied', 'changer de propriétaire');
   const L = await VY.liste(); assert.equal(L.length, 1); assert.ok(L[0].mien && L[0].id === ID && L[0].etat === 'complet');
   assert.equal((await VY.photos(ID, true)).length, 3); assert.equal((await VY.photos(ID, true, 'j1')).length, 2);
@@ -59,7 +64,7 @@ const uid = sk.auth.currentUser.uid, ID = 'v' + T, IMG = 'data:image/jpeg;base64
   console.log('A1 le propriétaire crée sans écraser, remplit, relit : OK'); }
 
 /* A2 : désigner une personne par son adresse ; elle lit le voyage, et seulement ce qui lui est ouvert */
-{ assert.equal(adressePropre('  Ami@Example.COM '), 'ami@example.com'); for (const m of ['', 'ami', 'a b@example.com', 'a@b', null, 'a@' + 'x'.repeat(260) + '.fr']) assert.equal(adressePropre(m), '', 'adresse refusée : ' + m);
+{ assert.equal(adressePropre('  Ami@Example.COM '), 'ami@example.com'); for (const m of ['', 'ami', 'a b@example.com', 'a@b', null, 'a@' + 'x'.repeat(260) + '.fr', 'a\u200bz@example.com', 'é@example.com', 'a@b..fr', 'a@b.fr.', 'a@@b.fr', '"><img>@x.fr']) assert.equal(adressePropre(m), '', 'adresse refusée : ' + m);
   await code(VY.designer(ID, 'pas une adresse'), 'adresse', 'désigner sans adresse');
   assert.deepEqual(await A.liste(), [], 'pas encore désignée : rien');
   const id = await VY.designer(ID, '  ' + MEL.toUpperCase() + ' ');
@@ -79,6 +84,8 @@ const uid = sk.auth.currentUser.uid, ID = 'v' + T, IMG = 'data:image/jpeg;base64
   await code(A.majFiche(ID, { titre: 'Pirate' }), 'permission-denied', 'désignée : changer la fiche');
   await code(A.lot(ID, [['jours', 'j1', { titre: 'Pirate' }]]), 'permission-denied', 'désignée : écrire un jour');
   await code(A.designer(ID, 'copain-' + T + '@example.com'), 'permission-denied', 'désignée : désigner à son tour');
+  await code(A.designer(ID, MEL), 'permission-denied', 'désignée : se désigner elle-même (pas de faux succès)');
+  await code(A.retirerAcces(id), 'permission-denied', 'désignée : retirer son propre accès');
   /* voyage repassé « import » (relance) : il disparaît pour la personne désignée, pas pour le propriétaire */
   await VY.majFiche(ID, { etat: 'import' });
   assert.deepEqual(await A.liste(), [], 'voyage inachevé : invisible'); assert.equal(await A.fiche(ID), null);
@@ -108,6 +115,7 @@ const uid = sk.auth.currentUser.uid, ID = 'v' + T, IMG = 'data:image/jpeg;base64
   assert.deepEqual(await R.liste(), [], 'recette : le vrai voyage n\'est pas listé'); assert.equal(await R.fiche(ID), null);
   await code(R.dossier(ID, 'jours'), 'permission-denied', 'recette : lire un vrai voyage'); await code(R.lot(ID, [['jours', 'j1', {}]]), 'permission-denied', 'recette : écrire un vrai voyage');
   await code(R.designer(ID, MEL), 'permission-denied', 'recette : désigner sur un vrai voyage');
+  await code(R.retirerAcces(ID + '_' + await empreinte(MEL)), 'permission-denied', 'recette : retirer un accès d\'un vrai voyage'); assert.equal((await VY.acces(ID)).length, 1, 'l\'accès du vrai voyage a été retiré depuis la recette');
   await code(VY.creer('rec-' + ID, { proprio: uid, titre: 'x', etat: 'import' }), 'permission-denied', 'vraie appli : créer un voyage de recette');
   await R.creer('rec-' + ID, { proprio: uid, titre: 'Essai', etat: 'import' });
   assert.deepEqual((await R.liste()).map(f => f.id), ['rec-' + ID]); assert.deepEqual((await VY.liste()).map(f => f.id), [ID]);
@@ -117,7 +125,8 @@ const uid = sk.auth.currentUser.uid, ID = 'v' + T, IMG = 'data:image/jpeg;base64
 /* A6 : sans réseau, une erreur « unavailable » (jamais une liste vide), et rien d'autre qu'un code */
 { const x = await parGoogle('g-ahs-' + T, 'hs-' + T + '@example.com', 9), H = accesVoyages({ ...x, rec: false, delai: 400 });
   await code(H.liste(), 'unavailable', 'hors réseau : liste'); await code(H.fiche(ID), 'unavailable', 'hors réseau : fiche');
-  await code(H.dossier(ID, 'jours'), 'unavailable', 'hors réseau : jours'); await code(H.majFiche(ID, { titre: 'x' }), 'unavailable', 'hors réseau : écrire');
+  await code(H.dossier(ID, 'jours'), 'unavailable', 'hors réseau : jours');
+  { let e; try { await H.majFiche(ID, { titre: 'x' }); } catch (x) { e = x; } assert.ok(e && Object.keys(e).length === 1 && ['unavailable', 'timeout'].includes(e.code), 'hors réseau : écrire'); }
   await code(accesVoyages({ ...sk }).connecter(), 'erreur', 'pas de fenêtre Google fournie');
   console.log('A6 hors réseau : « unavailable », erreurs sans détail : OK'); }
 
@@ -131,4 +140,31 @@ const uid = sk.auth.currentUser.uid, ID = 'v' + T, IMG = 'data:image/jpeg;base64
   const D = accesVoyages({ ...appli(), google: async () => { throw Object.assign(new Error('fermée par ' + MEL), { code: 'auth/popup-closed-by-user' }); } });
   await code(D.connecter(), 'popup-closed-by-user', 'fenêtre fermée');
   console.log('A7 se connecter, se déconnecter : OK'); }
+/* A8 : réseau coupé, le geste échoue ; réseau revenu, rien n'est parti (ni accès donné, ni retiré, ni fiche changée) */
+{ /* un relais entre l'essai et la fausse base, qu'on coupe et qu'on rétablit comme un réseau (disableNetwork ne
+     suffit pas : une transaction passe outre) ; le skipper s'y reconnecte avec le même compte Google, donc le même identifiant */
+  let prises = [], relais = null;
+  const ouvre = () => new Promise(r => { relais = net.createServer(c => { const d = net.connect(8085, '127.0.0.1'); prises.push(c, d); c.pipe(d); d.pipe(c); c.on('error', () => {}); d.on('error', () => {}); }).listen(8086, '127.0.0.1', r); });
+  const coupe = () => new Promise(r => { for (const x of prises) x.destroy(); prises = []; relais.close(r); });
+  await ouvre(); const y = await parGoogle('g-acc-' + T, 'g-acc-' + T + '@example.com', 8086); assert.equal(y.auth.currentUser.uid, uid, 'même compte Google, même identifiant');
+  const C = accesVoyages({ ...y, rec: false, delai: 1500, delaiLot: 1500 }), avant = JSON.stringify(await C.acces(ID)), idAmi = ID + '_' + await empreinte(MEL);
+  assert.equal(JSON.parse(avant).length, 1); await coupe();
+  const rate = async (p, quoi) => { let e; try { await p; } catch (y) { e = y; } assert.ok(e && Object.keys(e).length === 1 && ['unavailable', 'timeout'].includes(e.code), quoi + ' : ' + JSON.stringify(e)); };
+  await rate(C.designer(ID, 'horsligne-' + T + '@example.com'), 'désigner sans réseau'); await rate(C.retirerAcces(idAmi), 'retirer sans réseau');
+  await rate(C.majFiche(ID, { titre: 'Changé sans réseau' }), 'changer la fiche sans réseau'); await rate(C.lot(ID, [['jours', 'j9', { titre: 'fantôme' }]]), 'lot sans réseau');
+  await ouvre(); await new Promise(r => setTimeout(r, 5000));
+  assert.equal((await C.fiche(ID)).titre, 'Îles Inventées', 'le réseau est bien revenu pour cet appareil');
+  assert.equal(JSON.stringify(await VY.acces(ID)), avant, 'un accès donné ou retiré sans réseau est parti au retour du réseau');
+  assert.equal((await VY.fiche(ID)).titre, 'Îles Inventées', 'la fiche changée sans réseau est partie au retour du réseau'); assert.equal((await VY.dossier(ID, 'jours')).length, 1, 'le lot est parti au retour du réseau');
+  await coupe();
+  console.log('A8 un geste raté sans réseau ne part pas plus tard : OK'); }
+
+/* A9 : données mal formées : un code, jamais une erreur de la bibliothèque (elle cite le chemin du voyage) */
+{ for (const [q, p] of [['fiche avec undefined', () => VY.creer('w9' + T, { proprio: uid, titre: undefined, etat: 'import' })], ['maj avec undefined', () => VY.majFiche(ID, { titre: undefined })],
+    ['lot : nom avec /', () => VY.lot(ID, [['jours', 'a/b', {}]])], ['lot : nom vide', () => VY.lot(ID, [['jours', '', {}]])], ['lot : ligne nulle', () => VY.lot(ID, [null])], ['lot : undefined', () => VY.lot(ID, [['jours', 'j1', { t: undefined }]])],
+    ['dossier avec /', () => VY.dossier(ID, 'a/b')], ['dossier vide', () => VY.dossier(ID, '')], ['retirer vide', () => VY.retirerAcces('')], ['retirer avec /', () => VY.retirerAcces('a/b')], ['fiche nulle', () => VY.creer('w9' + T, null)]]) {
+    let e = null; try { await p(); } catch (x) { e = x; }
+    assert.ok(e && !(e instanceof Error) && Object.keys(e).length === 1 && typeof e.code === 'string' && !/voyages|\//.test(e.code), q + ' : ' + (e && (e.message || JSON.stringify(e)))); }
+  assert.equal(await VY.photo(ID, 'a/b'), null); assert.equal(await VY.grande(ID, ''), null); assert.equal(await VY.fiche('Pas/Un/Voyage'), null);
+  console.log('A9 données mal formées : un code, rien d\'autre : OK'); }
 process.exit(0);

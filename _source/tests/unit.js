@@ -1538,7 +1538,7 @@ test('U3201 rien de la 3.0 en production : ses fichiers ne sont ni dans la page,
   for (const f of ['index.html', 'demo/index.html']) {
     const page = lire(path.join(R, f));
     assert.deepEqual(lignes.filter(l => page.includes(l)), [], f);
-    for (const mot of ['data-v3', 'ion27:v3', 'ion27-v3', 'v3Bloc']) assert.ok(!page.includes(mot), f + ' contient « ' + mot + ' »');
+    for (const mot of ['data-v3', 'ion27:v3', 'ion27-v3', 'v3Bloc', 'data-va', 'vaHtml']) assert.ok(!page.includes(mot), f + ' contient « ' + mot + ' »');
   }
   /* 2. le Firebase de la vraie appli vient de fb-entry.js seul, qui ne sait rien de la 3.0 ; celui de la recette porte le repère */
   assert.ok(!lire(path.join(R, 'fb.js')).includes('ion27-v3'), 'fb.js porte le repère de la 3.0');
@@ -1562,30 +1562,34 @@ test('U3951 qui peut lire un voyage passé : le bloc selon la connexion, les adr
   const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'voyages-acces.js'), 'utf8');
   const { vaHtml, vaMessage, vaInvente } = new Function(/function vaMessage[\s\S]*?\n(?=\/\* le menu du skipper)/.exec(src)[0] + /function vaInvente[^\n]*/.exec(src)[0] + ';return{vaHtml,vaMessage,vaInvente}')();
   const e = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), E = o => Object.assign({ etat: null, liste: null, v: null, acces: null, remis: null }, o);
-  const boutons = h => [...h.matchAll(/data-va="([a-z]+)"/g)].map(m => m[1]);
-  assert.deepEqual(boutons(vaHtml(E(), null, '', true, e)), [], 'sans base : rien à toucher');
-  assert.deepEqual(boutons(vaHtml(E(), { google: false, adresse: false }, '', true, e)), ['co']);
-  assert.match(vaHtml(E({ etat: 'popup-closed-by-user' }), { google: false, adresse: false }, '', true, e), /Fenêtre Google fermée : rien n&#39;a changé/);
-  const moi = { google: true, adresse: true };
-  assert.deepEqual(boutons(vaHtml(E(), moi, 'moi@example.com', true, e)), ['ch', 'de', 'li']);
-  assert.deepEqual(boutons(vaHtml(E({ etat: '…', liste: [] }), moi, 'moi@example.com', true, e)), ['ch', 'de'], 'pendant un geste : pas de liste');
-  assert.match(vaHtml(E(), { google: true, adresse: false }, '', true, e), /ne pourra rien lire/);
+  const boutons = h => [...h.matchAll(/data-va="([a-z]+)"/g)].map(m => m[1]), moi = { google: true, adresse: true };
+  const H = (E0, o) => vaHtml(E(E0), Object.assign({ ouvrable: true, base: true, lie: true, moi, compte: 'm@example.com', rec: true }, o), e);
+  assert.deepEqual(boutons(H({}, { ouvrable: false, base: false })), [], 'mode démo : rien à toucher');
+  assert.deepEqual(boutons(H({}, { base: false })), ['ou'], 'connexion pas encore ouverte : « Ouvrir »');
+  assert.match(H({ etat: 'unavailable' }, { base: false }), /Pas de réseau/);
+  /* pas encore de compte Google dans « Mode skipper » : pas de connexion ici (elle changerait l'identité de l'appareil plus tard) */
+  assert.deepEqual(boutons(H({}, { moi: { google: false, adresse: false }, lie: false })), []); assert.match(H({}, { moi: { google: false, adresse: false }, lie: false }), /d&#39;abord avec Google dans « Mode skipper »|d'abord avec Google dans « Mode skipper »/);
+  assert.deepEqual(boutons(H({}, { moi: { google: false, adresse: false } })), ['co']);
+  assert.match(H({ etat: 'popup-closed-by-user' }, { moi: { google: false, adresse: false } }), /Fenêtre Google fermée : rien n&#39;a changé/);
+  assert.deepEqual(boutons(H({})), ['ch', 'de', 'li']);
+  assert.deepEqual(boutons(H({ etat: '…', liste: [] })), [], 'pendant un geste : rien à toucher');
+  assert.match(H({}, { moi: { google: true, adresse: false }, compte: '' }), /ne pourra rien lire/);
   /* aucun voyage : le voyage inventé n'est proposé qu'en recette */
-  assert.deepEqual(boutons(vaHtml(E({ liste: [] }), moi, 'm@example.com', true, e)), ['ch', 'de', 'li', 'inv']);
-  assert.deepEqual(boutons(vaHtml(E({ liste: [] }), moi, 'm@example.com', false, e)), ['ch', 'de', 'li']);
+  assert.deepEqual(boutons(H({ liste: [] })), ['ch', 'de', 'li', 'inv']); assert.deepEqual(boutons(H({ liste: [] }, { rec: false })), ['ch', 'de', 'li']);
   /* voyages à moi et voyages ouverts : séparés ; un voyage ouvert n'offre aucun geste */
   const liste = [{ id: 'rec-a', titre: 'Naples <b>', mien: true }, { id: 'rec-b', titre: 'Ouvert', mien: false }];
-  let h = vaHtml(E({ liste }), moi, 'm@example.com', true, e);
+  let h = H({ liste });
   assert.deepEqual(boutons(h), ['ch', 'de', 'li', 'v']); assert.ok(h.includes('Naples &#60;b&#62;') && !h.includes('Naples <b>'), 'titre protégé');
   assert.ok(h.indexOf('On t\'a ouvert') < h.indexOf('Ouvert') && h.indexOf('Ouvert') < h.indexOf('Tes voyages'));
-  /* voyage choisi : les personnes, retirer, remettre, désigner */
-  h = vaHtml(E({ liste, v: 'rec-a', acces: [{ id: 'rec-a_1', a: 'ami"><i>@example.com' }], remis: 'x@example.com' }), moi, 'm@example.com', true, e);
+  /* voyage choisi : les personnes, retirer, remettre, désigner ; la saisie en cours survit au redessin */
+  h = H({ liste, v: 'rec-a', acces: [{ id: 'rec-a_1', a: 'ami"><i>@example.com' }], remis: 'x@example.com', saisie: 'moitie@exa"' });
   assert.deepEqual(boutons(h), ['ch', 'de', 'li', 'v', 'ret', 'rem', 'add']); assert.ok(!h.includes('"><i>'), 'adresse protégée');
-  assert.ok(!h.includes('x@example.com'), 'l\'adresse retirée n\'est pas réaffichée');
-  assert.match(vaHtml(E({ liste, v: 'rec-a', acces: [] }), moi, 'm@example.com', true, e), /toi seul le vois/);
-  assert.deepEqual(boutons(vaHtml(E({ liste, v: 'rec-b', acces: [] }), moi, 'm@example.com', true, e)), ['ch', 'de', 'li', 'v'], 'voyage ouvert par un autre : pas de liste d\'accès');
+  assert.ok(!h.includes('x@example.com'), 'l\'adresse retirée n\'est pas réaffichée'); assert.ok(h.includes('value="moitie@exa&#34;"'), 'saisie gardée et protégée');
+  assert.match(H({ liste, v: 'rec-a', acces: [] }), /toi seul le vois/);
+  assert.match(H({ liste, v: 'rec-a', acces: [], etat: 'timeout' }), /Actualiser » pour voir si c&#39;est passé/);
+  assert.deepEqual(boutons(H({ liste, v: 'rec-b', acces: [] })), ['ch', 'de', 'li', 'v'], 'voyage ouvert par un autre : pas de liste d\'accès');
   /* messages : toujours quoi faire, jamais vide, jamais le code brut */
-  for (const c of ['unavailable', 'permission-denied', 'adresse', 'popup-closed-by-user', 'popup-blocked', 'erreur', 'inconnu', undefined]) { const m = vaMessage(c); assert.ok(m.length > 20 && !(String(c).includes('-') && m.includes(String(c))), 'message pour ' + c); }
+  for (const c of ['unavailable', 'timeout', 'permission-denied', 'adresse', 'popup-closed-by-user', 'popup-blocked', 'erreur', 'inconnu', undefined]) { const m = vaMessage(c); assert.ok(m.length > 20 && !(String(c).includes('-') && m.includes(String(c))), 'message pour ' + c); }
   assert.match(vaMessage('unavailable'), /réseau/); assert.match(vaMessage('adresse'), /adresse/);
   assert.equal(vaInvente('AbC-12_xyZ' + 'q'.repeat(40)), 'rec-essai-abc12xyz' + 'q'.repeat(12)); assert.match(vaInvente('Uid'), /^rec-[a-z0-9-]{1,36}$/);
 });

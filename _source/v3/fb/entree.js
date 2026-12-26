@@ -6,7 +6,7 @@
    build_repo.py --fb). Les ajouts retrouvent la connexion déjà ouverte par fb-entry.js, par le nom de l'appli. */
 import {getApp,getApps,initializeApp} from "firebase/app";
 import {getFirestore,initializeFirestore,connectFirestoreEmulator,doc,getDocFromServer} from "firebase/firestore";
-import {getAuth,connectAuthEmulator,GoogleAuthProvider,signInWithPopup,signInWithCredential} from "firebase/auth";
+import {getAuth,connectAuthEmulator,GoogleAuthProvider,signInWithPopup,signInWithCredential,linkWithCredential} from "firebase/auth";
 import {accesVoyages} from "./voyages.js";
 import {makeFire as makeFire2} from "../../fb-entry.js";
 export * from "../../fb-entry.js";
@@ -28,12 +28,15 @@ export async function makeFire(cfg,K,emu,name){
     return{proprio,rattache}};
   /* Les voyages passés (#395) : une connexion Firebase À PART, sous un autre nom.
      - Elle ne garde rien sur le téléphone de ce qu'elle lit (base en mémoire seulement) : ni photo ni texte
-       d'un voyage réservé ne reste après la fermeture.
+       d'un voyage réservé ne reste après la fermeture. Seule la session Google reste (comme toute connexion),
+       jusqu'à « Se déconnecter ».
      - Elle ne touche pas à l'identité de l'appareil dans la croisière : se connecter avec Google ici ne relie
        rien au compte anonyme de l'équipier, qui garde son prénom, ses votes et ses droits.
      - Le skipper s'y connecte avec le même compte Google que dans « Mode skipper » : Firebase lui rend alors
        le même identifiant, donc ses droits de propriétaire.
-     Ouverte seulement à la demande (3.0 allumée sur cet appareil) : éteinte, rien de plus ne démarre. */
+     Ouverte seulement à la demande (3.0 allumée sur cet appareil) : éteinte, rien de plus ne démarre.
+     S.ouvrirVoyages() rend toujours la même promesse de l'objet S.voyages ; un échec se réessaie. Le démarrage
+     de la croisière ne l'attend pas. */
   let ouvert=null;
   S.ouvrirVoyages=()=>ouvert||(ouvert=(async()=>{
     const nom=(name||"appli")+"-voyages",app2=getApps().find(a=>a.name===nom)||initializeApp(cfg,nom);
@@ -48,6 +51,9 @@ export async function makeFire(cfg,K,emu,name){
     S.voyages=accesVoyages({db:db2,auth:auth2,rec:name==="recette",google});
     return S.voyages})().catch(e=>{ouvert=null;throw{code:e&&e.code||"erreur"}}));
   let v3=false;try{v3=localStorage.getItem("ion27:v3")==="1"}catch(_){/* stockage refusé : la 3.0 reste éteinte */}
-  if(v3){try{await S.ouvrirVoyages()}catch(_){/* les voyages passés seront indisponibles ; la croisière marche */}}
+  if(v3)S.ouvrirVoyages().catch(()=>{/* les voyages passés seront indisponibles, l'écran propose de réessayer ; la croisière marche */});
+  /* essais sur le faux Firebase seulement : relier un compte Google inventé à l'appareil, comme le fait
+     « Se connecter avec Google » du mode skipper (pas de fenêtre Google dans un essai) */
+  if(emu&&globalThis.V3_GOOGLE_LIE&&!S.isGoogle()){try{await linkWithCredential(auth.currentUser,GoogleAuthProvider.credential(globalThis.V3_GOOGLE_LIE));await auth.currentUser.getIdToken(true)}catch(_){/* l'essai le verra */}}
   return S;
 }

@@ -708,14 +708,14 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Un équipier de la recette ne voit pas ce bloc. Le choix « Essayer la 3.0 » est rangé avec les autres réglages de la recette (préfixe `rec:`) : la vraie appli ne le lit pas.
 
 ### Qui peut lire un voyage passé (recette, skipper, 3.0 à l'essai) · 🧪 v2.27.3 (#395)
-- Les voyages passés ont leur propre connexion Google, à part de la croisière : quand je m'y connecte, je garde mon prénom, mes votes et mes droits de la croisière, et rien de ce qui est lu d'un voyage passé n'est gardé sur le téléphone.
-- Quand j'ouvre le menu « Skipper » avec la 3.0 à l'essai, je vois « Voyages passés : qui peut lire » et « Se connecter avec Google ». Connecté, je vois avec quelle adresse (montrée à moi seul), « Changer de compte » et « Se déconnecter ».
+- Les voyages passés ont leur propre connexion Google, à part de la croisière : quand je m'y connecte, je garde mon prénom, mes votes et mes droits de la croisière, et rien de ce qui est lu d'un voyage passé n'est gardé sur le téléphone. Seule la session Google y reste, jusqu'à « Se déconnecter » ou « Ne plus essayer la 3.0 ».
+- Quand j'ouvre le menu « Skipper » avec la 3.0 à l'essai, je vois « Voyages passés : qui peut lire » et « Se connecter avec Google » ; si l'appareil n'a pas encore de compte Google dans « Mode skipper », l'écran demande de commencer par là. Connecté, je vois avec quelle adresse (montrée à moi seul), « Changer de compte » et « Se déconnecter ».
 - Quand je touche un de mes voyages, je vois les adresses que j'ai désignées. J'en ajoute une (« Désigner ») : écrite avec des majuscules ou des espaces autour, elle est rangée en minuscules ; ce qui n'est pas une adresse est refusé avec un message. « Retirer » enlève l'accès, « Remettre » le rend d'un geste.
 - Quand je suis une personne désignée, je vois sous « On t'a ouvert » les voyages qu'on m'a ouverts, et jamais l'adresse d'une autre personne. Quand mon accès est retiré, le voyage disparaît à l'actualisation suivante ; un compte jamais désigné ne voit rien, que le voyage existe ou non.
-- Quand je ferme la fenêtre Google, que je n'ai pas de réseau ou que la base refuse, un message dit quoi faire et rien n'a changé ; la croisière marche toujours.
+- Quand je ferme la fenêtre Google, que je n'ai pas de réseau ou que la base refuse, un message dit quoi faire et rien n'a changé, même au retour du réseau ; « Changer de compte » raté me laisse connecté ; la croisière marche toujours. Si la réponse tarde trop, l'écran dit de toucher « Actualiser » pour voir si c'est passé. L'adresse en cours de frappe n'est pas effacée.
 - Quand je me déconnecte, plus rien d'un voyage passé ne reste à l'écran.
 - En recette seulement : « Créer un voyage inventé (essai) », pour essayer sans vrai voyage ; il porte un identifiant « rec- », que la vraie appli ne lit jamais.
-- Tant que les règles de la 3.0 ne sont pas publiées, la base refuse et l'écran le dit.
+- Tant que les règles de la 3.0 ne sont pas publiées, la base refuse et l'écran le dit (« La base a refusé »), dès « Voir mes voyages passés ».
 
 ### Droits de la 3.0 (règles écrites et essayées, **pas encore publiées**)
 - Contenu d'un voyage à venir en base (`trips/<clé>/voyage`) : l'équipage lit, le skipper seul écrit.
