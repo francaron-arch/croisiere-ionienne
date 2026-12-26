@@ -28,9 +28,9 @@ function demoData(now,photos,keys){
   [["Mouillage d'essai à Vliho","mouillage","nuit","dim",38.672,20.706,[0,1,2,3,4],[5]],
    ["Port d'essai à Spartochori","autre","port","lun",38.6555,20.7665,[1,3],[0,2]],
    ["Baignade d'essai à Dessimi","plage","bain","dim",38.6665,20.7125,[2,4,6],[]],
-   ["Taverne d'essai à Kioni","resto","","",38.4480,20.6955,[0,1,5,6,7],[]],
+   ["Taverne d'essai à Kioni","resto","","mar",38.4480,20.6955,[0,1,5,6,7],[]],
    ["Balade d'essai à Kalamos","rando","","",38.6215,20.9295,[3],[4]],
-   ["Bar d'essai à Fiskardo","bar","","",38.4597,20.5772,[],[]]
+   ["Bar d'essai à Fiskardo","bar","","s28",38.4597,20.5772,[],[]]
   ].forEach(([t,cat,stop,day,la,lo,yes,no],i)=>out.ideas[id("i",i)]={t,cat,note:"Idée fictive, pour essayer l'appli.",url:"",img:ph(i),imgc:ph(i)?"photo de l'appli":"",near:"",la,lo,stop,day,likes:votes(yes),nons:votes(no),by:m(i),at:now-(12-i)*H});
   const wish=[["skorpios","kioni"],["grotte","atokos"],["atokos","foki"],["kioni"],["gidaki","sarakiniko"],["abelike","atokos"],["foki"],["grotte","kioni"]];
   const nope=[[],["kalamos"],[],["vathyIth"],[],["kalamos"],["kastos"],[]];
