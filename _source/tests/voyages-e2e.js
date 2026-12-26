@@ -686,6 +686,83 @@ T('E4038', 'Petit écran, paysage et mode sombre : rien ne déborde sur retirer,
   await p.setViewport({ width: 640, height: 320, isMobile: true, hasTouch: true }); await sleep(300); ok(await p.evaluate(() => { const b = document.querySelector('[data-vy="ret-oui"]'); b.scrollIntoView(); return b.getBoundingClientRect().bottom <= innerHeight + 1; }), 'confirmation hors de portée, téléphone couché'); await shot(p, 'E4038-retirer-couche');
   await p.setViewport(PETIT); await clic(p, '[data-vy="ret-oui"]', 600); await vu('annuler'); await retour(p); await listePrete(p); await clic(p, '[data-vy="personnes"]', 500); await vu('par personne'); await clic(p, '[data-vy="pa-qui"]', 400); await vu('personne'); await shot(p, 'E4038-personne-sombre'); return p;
 });
+/* =================== CHOISIR, CORRIGER, AJOUTER (tickets 404 à 406) =================== */
+const photo = (p, id, x) => etat(p).then(E => E.voyages[id].cols.photos[x]);
+const sel = async (p, s, v) => { await p.$eval(s, (e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, v); await sleep(400); };
+T('E4049', 'Choisir : montrer une par une (photo proposée « toi seul » : raison et accord), trois couvertures au plus, ranger ailleurs, annuler ; hors ligne rien n\'est écrit', async () => {
+  const g = await graine(), id = Object.keys(g.voyages)[0], p = await page(); await dansVoyage(p, SK, g);
+  await clic(p, '#vyB [data-vy="choix"]', 900); ok(await vue(p) === 'choix', 'écran : ' + await vue(p));
+  ok(/0 montrées sur 5/.test(await txt(p, '#vyB')), 'compte : ' + (await txt(p, '#vyB')).slice(0, 200));
+  await clic(p, '[data-vy="ch-sel"][data-id="p003"]', 600); await clic(p, '[data-vy="ch-montre"]');
+  ok(/Proposée pour toi seul|Montrer cette photo/.test(await txt(p, '#vyB')) && !(await photo(p, id, 'p003')).ouverte, 'montrée sans accord');
+  await clic(p, '[data-vy="ch-oui"]', 1200); ok((await photo(p, id, 'p003')).ouverte === true, 'pas montrée');
+  for (const x of ['p001', 'p002', 'p004']) { await p.evaluate(x => { VYT.E.ch.sel = x; }, x); await clic(p, '[data-vy="ch-sel"][data-id="' + x + '"]', 200); if (!(await has(p, '[data-vy="ch-montre"]'))) await clic(p, '[data-vy="ch-sel"][data-id="' + x + '"]', 300); await clic(p, '[data-vy="ch-montre"]', 1200); }
+  const couv = async x => { if (!(await has(p, '[data-vy="ch-couv"][data-id="' + x + '"]'))) await clic(p, '[data-vy="ch-sel"][data-id="' + x + '"]', 300); await clic(p, '[data-vy="ch-couv"]', 1200); };
+  let F = async () => (await etat(p)).voyages[id].fiche;
+  for (const x of ['p001', 'p004']) await couv(x);
+  ok((await F()).vedettes.length === 3, 'couvertures : ' + (await F()).vedettes);
+  await couv('p003'); ok((await F()).vedettes.length === 3 && /Trois couvertures au plus/.test(await txt(p, '#vyB')), 'quatrième acceptée');
+  await clic(p, '[data-vy="ch-defaire"]', 1200); ok((await F()).vedettes.length === 2, 'annuler la couverture : ' + (await F()).vedettes);
+  await clic(p, '[data-vy="ch-sel"][data-id="p001"]', 300); if (!(await has(p, '[data-ch="range"]'))) await clic(p, '[data-vy="ch-sel"][data-id="p001"]', 300);
+  await sel(p, '[data-ch="range"]', 'e02'); await sleep(900); const q = await photo(p, id, 'p001'); ok(q.etape === 'e02' && q.place === true, 'rangée : ' + q.etape);
+  await sansDebord(p, 'choisir'); await shot(p, 'E4041-choisir');
+  await p.setOfflineMode(true); const avant = JSON.stringify(await etat(p)); await clic(p, '[data-vy="ch-montre"]', 900);
+  ok(/rien n'est enregistré/.test(await txt(p, '#vyB')) && JSON.stringify(await etat(p)) === avant, 'hors ligne'); await p.setOfflineMode(false); await retour(p); ok(await vue(p) === 'voyage', 'retour : ' + await vue(p)); return p;
+});
+T('E4051', 'Corriger : titre, nom, ordre, retirer puis annuler, ajouter un point ; enregistrer, puis annuler l\'enregistrement ; journée changée ailleurs : on choisit ; la personne désignée n\'a aucun bouton', async () => {
+  const g = await graine(), id = Object.keys(g.voyages)[0], p = await page(); await dansVoyage(p, SK, g);
+  await clic(p, '#vyB [data-vy="jour"][data-id="2031-05-10"]', 700); await clic(p, '[data-vy="corriger"]', 900); ok(await vue(p) === 'corriger', 'écran : ' + await vue(p));
+  const J = async () => (await etat(p)).voyages[id].cols.jours['2031-05-10'];
+  const noms = () => p.$$eval('#vyCoL .vyco h4', L => L.map(e => e.innerText));
+  await sel(p, '[data-co="titre"]', 'Jour corrigé'); await clic(p, '[data-vy="co-ote"][data-id="e02"]'); ok((await noms()).length === 1, 'pas retirée'); await clic(p, '[data-vy="co-undo"]'); ok((await noms()).length === 2, 'pas revenue');
+  await p.$eval('#vyCoSvg svg', s => { const r = s.getBoundingClientRect(), o = { clientX: r.left + 30, clientY: r.top + 30, bubbles: true, pointerId: 1 }; s.dispatchEvent(new PointerEvent('pointerdown', o)); s.dispatchEvent(new PointerEvent('pointerup', o)); }); await sleep(400);
+  ok((await noms()).length === 3, 'point non ajouté'); ok((await J()).titre === 'Départ', 'écrit avant « Enregistrer »');
+  await sansDebord(p, 'corriger'); await shot(p, 'E4051-corriger'); await clic(p, '[data-vy="co-ok"]', 1500);
+  let j = await J(); ok(j.titre === 'Jour corrigé' && j.etapes.length === 3 && j.rev, 'pas enregistré : ' + JSON.stringify(j).slice(0, 200));
+  ok((await etat(p)).voyages[id].fiche.nbEtapes === 10, 'résumé non recalculé : ' + (await etat(p)).voyages[id].fiche.nbEtapes);
+  await clic(p, '[data-vy="co-defaire"]', 1500); j = await J(); ok(j.titre === 'Départ' && j.etapes.length === 2, 'enregistrement non annulé : ' + j.titre);
+  /* au doigt : passer d'un champ à l'autre puis « Enregistrer » ne perd rien ; des milles tapés sur un point neuf restent */
+  await p.$eval('#vyCoSvg svg', s => { const r = s.getBoundingClientRect(), o = { clientX: r.left + 60, clientY: r.top + 60, bubbles: true, pointerId: 1 }; s.dispatchEvent(new PointerEvent('pointerdown', o)); s.dispatchEvent(new PointerEvent('pointerup', o)); }); await sleep(400);
+  const neuf = await p.$$eval('#vyCoL .vyco', L => L[L.length - 1].dataset.etape), taper = async (s, t) => { const h = await p.$(s); await h.evaluate(e => e.scrollIntoView({ block: 'center' })); await h.click({ clickCount: 3 }); await p.keyboard.type(t); };
+  await taper('[data-co="titre"]', 'Au doigt'); await taper('[data-co="note"]', 'Une note'); await taper('[data-co="nom"][data-e="' + neuf + '"]', 'Crique neuve'); await taper('[data-co="tmn"][data-e="' + neuf + '"]', '7');
+  await clic(p, '#vyCoL [data-vy="co-ok"]', 1500); j = await J(); ok(j.titre === 'Au doigt' && j.note === 'Une note' && j.etapes.length === 3 && j.etapes[2].nom === 'Crique neuve' && j.etapes[2].trajet && j.etapes[2].trajet.mn === 7, 'saisie au doigt : ' + JSON.stringify(j).slice(0, 400));
+  await clic(p, '[data-vy="co-defaire"]', 1500); j = await J(); ok(j.titre === 'Départ', 'remis');
+  /* un autre appareil change la même journée pendant la saisie */
+  await sel(p, '[data-co="titre"]', 'Le mien'); await p.evaluate(id => VYT.base().corriger(id, [['jours', '2031-05-10', { titre: 'Le leur', rev: 'ailleurs01' }, 'maj']], []), id); await clic(p, '[data-vy="co-ok"]', 1500);
+  ok((await J()).titre === 'Le leur' && /autre appareil/.test(await txt(p, '#vyB')), 'écrasé : ' + (await J()).titre); await shot(p, 'E4051-conflit');
+  await clic(p, '[data-vy="co-force"]', 1500); ok((await J()).titre === 'Le mien', 'choix non appliqué : ' + (await J()).titre);
+  const g2 = await etat(p); await p.ctx.close(); const q = await page(); g2.acces[id + '_' + DESIGNE.mel] = { v: id, a: DESIGNE.mel, p: SK.uid };
+  await dansVoyage(q, DESIGNE, g2); ok(!(await has(q, '[data-vy="choix"]')), 'choisir visible'); await clic(q, '#vyB [data-vy="jour"][data-id="2031-05-10"]', 700);
+  ok(!(await has(q, '[data-vy="corriger"]')) && !(await has(q, '[data-vy="choix"]')) && /Le mien/.test(await txt(q, '#vyB')), 'désigné'); return q;
+});
+T('E4061', 'Ajouter : photo et note avec son nom, sans position ; hors ligne « pas encore envoyé » puis un seul envoi ; retirer et annuler ; une autre personne ne peut que cacher ; le skipper nomme et retire', async () => {
+  const { g, id } = await ouvert(), p = await page(); await dansVoyage(p, DESIGNE, g);
+  const A = async () => Object.values((await etat(p)).voyages[id].cols.ajouts || {});
+  await clic(p, '#vyB [data-vy="ajout"]', 700); ok(await vue(p) === 'ajout', 'écran : ' + await vue(p));
+  await clic(p, '[data-vy="fo-ok"]'); ok(/Écris ton nom/.test(await txt(p, '#vyB')), 'sans nom');
+  await sel(p, '[data-fo="nom"]', 'Sam'); await sel(p, '[data-fo="texte"]', 'Dîner inventé');
+  const f = path.join(DIR, '..', path.basename(DIR) + '-ajout.jpg'); fs.writeFileSync(f, (await images()).p001); await (await p.$('[data-fo="fichiers"]')).uploadFile(f); await sleep(1200);
+  await sansDebord(p, 'ajouter'); await shot(p, 'E4061-formulaire');
+  await p.setOfflineMode(true); await clic(p, '[data-vy="fo-ok"]', 1200);
+  ok(!(await A()).length, 'parti hors ligne'); ok(/Pas encore envoyé/i.test(await txt(p, '#vyB')), 'brouillon non montré');
+  await p.setOfflineMode(false); await sleep(2500);
+  let L = await A(); ok(L.length === 1 && L[0].nom === 'Sam' && L[0].texte === 'Dîner inventé' && /^data:image\/jpeg/.test(L[0].img), 'ajout : ' + L.length);
+  const o = Buffer.from(L[0].img.split(',')[1], 'base64').toString('latin1'); for (const s of SECRETS) ok(o.indexOf(s) < 0, 'reste : ' + s);
+  await clic(p, '#vyB [data-vy="jour"][data-id="2031-05-10"]', 1200); ok(/Ajouté par Sam \(nom donné par la personne\)/.test(await txt(p, '#vyB')), 'nom : ' + (await txt(p, '#vyB')).slice(-300)); await shot(p, 'E4061-ajout');
+  /* la même note, dite d'une autre étape, est un second ajout */
+  await clic(p, '#vyB [data-vy="ajout"]', 700); await sel(p, '[data-fo="etape"]', 'e02'); await sel(p, '[data-fo="texte"]', 'Dîner inventé'); await clic(p, '[data-vy="fo-ok"]', 1500);
+  ok((await A()).length === 2, 'second ajout jeté : ' + (await A()).length);
+  await clic(p, '#vyB [data-vy="jour"][data-id="2031-05-10"]', 1200).catch(() => {}); await clic(p, '[data-vy="aj-ret"]:last-of-type', 300); await clic(p, '[data-vy="aj-non"]', 300);
+  for (let i = 0; i < 2; i++) { await clic(p, '[data-vy="aj-ret"]', 300); await clic(p, '[data-vy="aj-oui"]', 900); } ok(!(await A()).length, 'pas retiré');
+  await clic(p, '[data-vy="aj-annul"]', 1500); L = await A(); ok(L.length === 1, 'annuler : ' + L.length);
+  const g2 = await etat(p); await p.ctx.close();
+  const q = await page(); await dansVoyage(q, SK, g2); await clic(q, '#vyB [data-vy="jour"][data-id="2031-05-10"]', 1200);
+  await sel(q, '[data-aj]', 'Samuel'); await sleep(500); ok(/Ajouté par Samuel/.test(await txt(q, '#vyB')), 'nom du skipper');
+  await clic(q, '[data-vy="aj-ret"]'); await clic(q, '[data-vy="aj-oui"]', 900);
+  const M = async () => Object.values((await etat(q)).voyages[id].cols.ajouts); ok((await M())[0].cachee === true, 'le skipper cache');
+  await clic(q, '[data-vy="aj-annul"]', 1200); ok((await M())[0].cachee === false, 'remis'); return q;
+});
+
 (async () => {
   construit(); const srv = await sert();
   browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--disable-gpu'] });

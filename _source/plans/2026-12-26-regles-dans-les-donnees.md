@@ -1,4 +1,4 @@
-# Règles et phrases de la semaine dans les données (v2.27.13)
+# Règles et phrases de la semaine dans les données (v2.27.14)
 
 Ticket #450, tiré de #113. Troisième prise de la préparation à la 3.0.0. Rien de visible pour la croisière d'août 2027.
 

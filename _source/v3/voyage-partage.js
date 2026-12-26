@@ -132,7 +132,8 @@ function vyCompteHtml(){const B=vyBase();if(!B||!B.moi().google)return"";const c
    n'est effacé). tout : aussi celles des autres comptes (« Ne plus essayer la 3.0 »). Rend faux si la personne renonce. */
 async function vyQuitte(B,tout){const uid=B.moi().uid||vyCompteCle(),n=tout||uid?await vyCopiesCombien(tout?"":uid):0;
   if(n&&!confirm((n>1?"Les "+n+" voyages gardés sur ce téléphone seront effacés":"Le voyage gardé sur ce téléphone sera effacé")+(navigator.onLine?"":", et sans réseau tu ne pourras pas les reprendre")+". Continuer ?"))return false;
-  vyGStop();await B.deconnecter();VYE.qui="";if(tout)await vyCopiesFin();else await vyCopiesOte(uid);VYE.annuls=[];return true}
+  if(await vyBrouillonsCombien(tout?"":uid)&&!confirm("Des ajouts ne sont pas encore envoyés : ils seront perdus. Continuer ?"))return false;
+  vyGStop();await B.deconnecter();VYE.qui="";if(tout)await vyCopiesFin();else await vyCopiesOte(uid);await vyBrouillonsOte(tout?"":uid);VYE.annuls=[];return true}
 /* Changer : la fenêtre Google d'abord (fermée, on garde le compte d'avant). Un autre compte : ses voyages, pas ceux de l'ancien. */
 /* Le compte a changé d'ici : tout ce qui montrait l'ancien (liste, voyage, adresses désignées) quitte l'écran et la
    mémoire. L'écran d'un lien reste : il se relit avec le nouveau compte. */
@@ -152,7 +153,7 @@ async function vyCompteFais(f){if(VYE.gg)return;VYE.gg=true;const B=vyBase();
   if(vyHaut()&&["liste","cartes","annees"].indexOf(vyHaut().vue)>=0)vyCharge()}
 /* prévenu par Firebase, y compris d'un autre onglet : le voyage d'un autre compte quitte l'écran et la mémoire */
 function vyCompteChange(B){const u=B.moi().google?B.moi().uid:"";if(VYE.qui===u)return;VYE.qui=u;
-  if(VYG.run&&VYG.run.uid!==u)VYG.run.stop=true;VYE.annuls=[];VYE.auteurs=null;VYE.pa=null;vyAnnulDessine();
+  if(VYG.run&&VYG.run.uid!==u)VYG.run.stop=true;VYE.annuls=[];VYE.br=[];VYE.monNom="";VYE.auteurs=null;VYE.pa=null;vyAnnulDessine();
   const h=vyHaut();if(h&&h.vue==="lien"){vyCompteVu(u).then(()=>{if(!VYE.gg)vyLien()});return}
   vyCompteVu(u).then(()=>{if(VYE.gg)return; /* geste d'ici : il redessine lui-même */ if(vyHaut())vySortListe("")})}
 

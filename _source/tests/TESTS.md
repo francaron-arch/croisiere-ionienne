@@ -188,6 +188,14 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4010 | Voyages passés, 3.0 : retirer (#401) : délai d'annulation un peu plus court que celui du serveur, demandes d'abord, sens de chaque échec | unit |
 | U4020 | Voyages passés, 3.0 : partager (#402) : adresse mise en forme, fautes de frappe signalées, une ligne par personne, lien sans titre et masquable | unit |
 | U4030 | Voyages passés, 3.0 : garder (#403) : complet se compte sur les images présentes ; une copie ne s'efface que sur une réponse sûre du serveur | unit |
+| U4040 | Voyages passés, 3.0 (#404) : trois couvertures montrées au plus, une retirée ne compte plus, rangements d'un jour | unit |
+| U4050 | Voyages passés, 3.0 (#405) : un trajet dont le départ change perd milles et tracé ; milles tapés gardés ; vol d'oiseau | unit |
+| U4051 | Voyages passés, 3.0 (#405) : relance d'import après des corrections : journées et lieux corrigés, couvertures et photos ajoutées restent | unit |
+| U4052 | Voyages passés, 3.0 (#405) : écriture refusée si le document a changé, rien n'est écrit à moitié | unit |
+| U4053 | Voyages passés, 3.0 (#405) : « appliquer quand même » ne pose que ce qui a été changé ; un total de milles tapé reste | unit |
+| U4054 | Voyages passés, 3.0 (#404) : relance d'import coupée deux fois : les couvertures choisies restent | unit |
+| U4055 | Voyages passés, 3.0 (#405) : fusion étape par étape de deux corrections | unit |
+| U4060 | Voyages passés, 3.0 (#406) : filtre de relecture des ajouts, nom affiché, numéros, envoi déjà passé | unit |
 | U3980 | Voyages passés, 3.0 (#398) : carte : voile en trait plein, autres moyens à part, tracé absent « estimé », jour inconnu = trait interrompu | unit |
 | U3981 | Voyages passés, 3.0 (#398) : milles : la voile seulement ; « au moins » quand un jour en voilier n'a pas de nombre | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
@@ -569,6 +577,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E4046 | Effacer un voyage puis en ouvrir un autre avant la fin : l'autre reste à l'écran, même en chargement ; la liste ne propose plus l'effacé et reste utilisable (#400) | auto (voyages-e2e.js) |
 | E4047 | « Ne plus essayer la 3.0 » quand le téléphone refuse d'effacer les copies : une fenêtre le dit avant de recharger, et la marque reste (#403) | auto (voyages-e2e.js) |
 | E4048 | Changer de compte avec « Par personne » ouvert : les adresses de l'ancien compte quittent l'écran ; pendant qu'un voyage s'efface, la page d'un autre le dit ; un voyage effacé n'est plus à cocher et ne reçoit plus d'accès (#402) | auto (voyages-e2e.js) |
+| E4049 | Choisir : montrer une par une (photo proposée « toi seul » : raison et accord), trois couvertures au plus, ranger ailleurs, annuler ; hors ligne rien n'est écrit (#404) | auto (voyages-e2e.js) |
+| E4051 | Corriger : titre, nom, ordre, retirer puis annuler, ajouter un point ; saisie au doigt ; enregistrer puis annuler ; journée changée ailleurs : on choisit ; aucun bouton chez la personne désignée (#405) | auto (voyages-e2e.js) |
+| E4061 | Ajouter : photo et note avec son nom, sans position ; hors ligne « pas encore envoyé » puis un seul envoi ; la même note sur une autre étape est un second ajout ; retirer et annuler ; le skipper nomme et retire (#406) | auto (voyages-e2e.js) |
 | L1 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import complet du voyage inventé, mêmes documents que la base en mémoire des essais d'écran | auto (émulateur) |
 | L2 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : qui lit quoi : non désigné, anonyme, désigné (photos ouvertes et non cachées seulement, aucune écriture), rien pendant un import inachevé | auto (émulateur) |
 | L3 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import coupé après chaque écriture puis repris : jamais « complet » avant la fin, même résultat qu'un import d'une traite | auto (émulateur) |
@@ -581,6 +592,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | G4 | Lot « partager et garder » (`partager-emu.mjs`), chaque scénario sur la vraie base d'essai avec les vraies règles et sur la base en mémoire : silence et session absente : jamais une liste vide à la place d'une panne (#401, #402, #403) | auto (émulateur) |
 | G5 | Lot « partager et garder » (`partager-emu.mjs`), chaque scénario sur la vraie base d'essai avec les vraies règles et sur la base en mémoire : restauration après un retrait : la photo effacée ne revient pas (#401, #402, #403) | auto (émulateur) |
 | G6 | Lot « partager et garder » (`partager-emu.mjs`), chaque scénario sur la vraie base d'essai avec les vraies règles et sur la base en mémoire : sans invitation : la connexion des voyages s'ouvre seule (#401, #402, #403) | auto (émulateur) |
+| C1 | Lot « corriger et ajouter » (`corriger-emu.mjs`), vraies règles et base en mémoire : refus : photo fermée, écriture d'un jour, ajout d'une autre personne, identifiant usurpé, personne non désignée (#404, #405, #406) | auto (émulateur) |
+| C2 | Lot « corriger et ajouter » (`corriger-emu.mjs`), vraies règles et base en mémoire : ajouter, cacher, annuler, retirer ; un numéro retiré ne se reprend pas (#406) | auto (émulateur) |
+| C3 | Lot « corriger et ajouter » (`corriger-emu.mjs`), vraies règles et base en mémoire : version changée entre-temps : rien n'est écrit (#405) | auto (émulateur) |
+| C4 | Lot « corriger et ajouter » (`corriger-emu.mjs`), vraies règles et base en mémoire : une restauration ne ramène pas un ajout retiré et ne rouvre pas un ajout caché (#406) | auto (émulateur) |
 
 ## Démo à partager
 
@@ -830,5 +845,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.27.10 (3.0 en préparation) | Lot « partager et garder » (#401, #402, #403) : U4010, U4020, U4030, E4011 à E4019, E4021 à E4028, E4031 à E4044, G1 à G6, F17 (nouveaux) ; B31 à B38 rejoués après la précision de la règle d'annulation. Rien dans la vraie appli : `index.html`, `fb.js` et `sw.js` identiques. |
 | 26/12/2026 | v2.27.10 (3.0 en préparation) | Relectures du lot réuni : E4045 à E4048 (nouveaux), E4028, F16, U3951 et B33, B35, B36 complétés ; 204 unitaires, 53 essais d'écran 3.0 et suites de l'émulateur en local, toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.27.11 | Dates du voyage relues à chaque appel (#435) : U435, E435 (nouveaux, E435 échoue sur la 2.27.9) ; toute la suite ; écrans comparés à la 2.27.9 en équipier et en skipper, avant, à bord et après (96 vues) : seul l'ordre de dessin des noms de la carte varie, comme de la 2.27.9 à elle-même. |
+| 26/12/2026 | v2.27.10 (3.0 en préparation) | Lot « corriger et ajouter » (#404, #405, #406) : U4040, U4050 à U4055, U4060, E4049, E4051, E4061, C1 à C4 (nouveaux) ; deux tours de relecture (testeur, sécurité). Pas en recette, rien dans la vraie appli. |
 | 26/12/2026 | v2.27.12 | Voyage sur deux mois, avec ou sans option longue (#448) : U448, E448, E4481 (nouveaux) ; U193, U3150, U3152, U170, U435, E435 lisent la nouvelle forme, mêmes valeurs attendues ; toute la suite ; écrans comparés à la 2.27.11, cinq écrans de plus (premier et dernier jour, option longue, légende), trois fuseaux. |
-| 26/12/2026 | v2.27.13 | Règles et phrases de la semaine dans les données du voyage (#450) : U450, E450 (nouveaux) ; U31 inchangé et vert ; écrans comparés à la 2.27.12. |
+| 26/12/2026 | v2.27.13 (3.0 en préparation) | « Corriger et ajouter » (#404, #405, #406) réuni aux 2.27.11 et 2.27.12 : unitaires, essais d'écran 3.0 et émulateur en local, toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.27.14 | Règles et phrases de la semaine dans les données du voyage (#450) : U450, E450 (nouveaux) ; U31 inchangé et vert ; écrans comparés à la 2.27.12, puis 2.27.13 reprise. |

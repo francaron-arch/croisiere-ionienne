@@ -36,7 +36,7 @@ function vyPose(n){const a=VYE.v,z=VYE.photo;VYE.v=n;VYE.vEtat="ok";
   else if(z&&n.photos.some(p=>p.id===z.id)){if(z.etat==="ok"&&!VYE.grandes[z.id])vyPhotoCharge();else if(z.etat!=="charge")vyPhotoDessine()}
   vyVoyDessine()}
 /* redessiner sans déranger : seulement un écran qui montre des photos, jamais une saisie en cours */
-function vyVoyDessine(){if(["voyage","jour","retraits"].indexOf((vyHaut()||{}).vue)<0)return;
+function vyVoyDessine(){if(["voyage","jour","retraits","choix"].indexOf((vyHaut()||{}).vue)<0)return;
   const o=!!document.querySelector("#vyB .vysup[open]");vyDessine();const d=document.querySelector("#vyB .vysup");if(o&&d)d.open=true}
 /* la couverture d'une carte de la liste ne montre pas une photo retirée */
 function vyCouvSans(v,id){if(VYE.couvDe[v]!==id)return;VYE.couvManque=true;delete VYE.couv[v];delete VYE.couvDe[v];document.querySelectorAll('#vyB [data-couv="'+v+'"]').forEach(el=>{el.innerHTML=""})}
@@ -116,16 +116,17 @@ async function vyAnnule(x){const B=vyBase();if(!x||!B||x.etat==="envoi"||x.fini)
     dit(i==="quota"?"Limite de la base atteinte pour aujourd'hui : demande au skipper.":"Ça n'a pas marché. Réessaie.")}}
 
 /* ---------- chez le skipper : photos retirées ---------- */
-const vyDemandes=v=>(v.retirees||[]).filter(p=>p.par).length;
+const vyDemandes=v=>(v.retirees||[]).filter(p=>p.par).length+(v.ajCaches||[]).filter(a=>a.cachePar).length;
 const vyDemTxt=n=>n+(n>1?" demandes de retrait":" demande de retrait");
 /* le bouton dans la page du voyage */
-function vyRetraitsBouton(v){const R=v.retirees||[],n=vyDemandes(v);return R.length?'<button class="btn '+(n?"skm":"s")+' vybc" data-vy="retraits">'+(n?"🙈 "+vyDemTxt(n):"🙈 Photos retirées ("+R.length+")")+'</button>':""}
+function vyRetraitsBouton(v){const R=(v.retirees||[]).concat(v.ajCaches||[]),n=vyDemandes(v);return R.length?'<button class="btn '+(n?"skm":"s")+' vybc" data-vy="retraits">'+(n?"🙈 "+vyDemTxt(n):"🙈 Photos retirées ("+R.length+")")+'</button>':""}
 function vyQuand(t){return t?new Date(t).toLocaleString("fr-FR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):""}
 function vyRetraitsHtml(){const v=VYE.v;if(!v||!v.mien)return"";const R=v.retirees||[],D=VYE.dec||{},b=(a,t,c,id)=>'<button class="btn '+c+' sm" data-vy="'+a+'" data-id="'+esc(id)+'"'+(D.envoi?" disabled":"")+'>'+t+'</button>';
   let h='<h1>Photos retirées</h1><p class="hint2">Plus personne ne les voit, sauf toi ici. « Effacer » est définitif : ni un import, ni une sauvegarde ne la ramène dans l\'appli. « Remettre » efface aussi le nom et la date de la demande.</p>';
   if(D.msg)h+='<p class="alr" role="status">'+esc(D.msg)+'</p>';
-  if(!R.length)return h+'<div class="empty">Aucune photo retirée.</div>';
-  return h+R.map(p=>{const qui=p.par?"Demandé par "+(VYE.auteurs&&VYE.auteurs[p.par]||"une personne du voyage"):"Retirée par toi";
+  const AJ=v.ajCaches||[];
+  if(!R.length&&!AJ.length)return h+'<div class="empty">Aucune photo retirée.</div>';
+  return h+AJ.map(a=>'<div class="vyrr">'+(a.img?'<img src="'+esc(a.img)+'" alt="Ajout retiré">':"")+'<div><b>'+(a.cachePar?"Demandé par "+esc(VYE.auteurs&&VYE.auteurs[a.cachePar]||"une personne du voyage"):"Retiré par toi")+'</b><small>'+esc([vyQuand(a.cacheLe),voyJourNom(a.jour)+" du voyage","ajout de "+(a.nom||"quelqu'un")].filter(Boolean).join(" · "))+'</small>'+(a.texte?'<p>'+esc(a.texte)+'</p>':"")+b("dec-aj-eff","Effacer","s",a.id)+b("dec-aj-rem","Remettre","s",a.id)+'</div></div>').join("")+R.map(p=>{const qui=p.par?"Demandé par "+(VYE.auteurs&&VYE.auteurs[p.par]||"une personne du voyage"):"Retirée par toi";
     return'<div class="vyrr"><img src="'+esc(p.img)+'" alt="'+esc(p.legende||"Photo retirée")+'"><div><b>'+esc(qui)+'</b><small>'+esc([vyQuand(p.le),voyJourNom(p.jour)+" du voyage"].filter(Boolean).join(" · "))+'</small>'+
       (D.id===p.id&&D.envoi?'<p role="status">⏳ Un instant…</p>':D.id===p.id&&D.conf?'<p>Effacer pour de bon ? Les copies de sécurité la gardent encore au moins 31 jours.</p>'+b("dec-oui","Oui, effacer","d",p.id)+b("dec-non","Non","s",p.id):b("dec-eff","Effacer","s",p.id)+b("dec-rem","Remettre","s",p.id))+'</div></div>'}).join("")}
 async function vyRetraits(){const v=VYE.v;if(!v||!v.mien)return;VYE.dec=null;VYE.auteurs=null;vyVa({vue:"retraits"});
@@ -144,6 +145,15 @@ async function vyDecide(id,geste){const v=VYE.v,B=vyBase(),p=v&&(v.retirees||[])
     VYE.annuls=VYE.annuls.filter(x=>!(x.v===v.id&&x.id===id));VYE.relire=true}
   catch(e){const i=voyIssue(e);D.msg=i==="change"?"La demande a changé entre-temps : rien n'est fait, voici où elle en est.":i==="inconnu"?"On ne sait pas encore si c'est passé : la liste vient d'être relue.":i==="quota"?"La base a atteint sa limite pour aujourd'hui. Réessaie demain.":"Ça n'a pas marché : la liste vient d'être relue.";if(!await vyRelit()&&i!=="quota")D.msg="On ne sait pas encore si c'est passé : la liste ne se relit pas, il faut du réseau."}
   D.envoi=false;D.id="";dessine();vyAnnulDessine()}
+
+/* un ajout retiré : « Effacer » est définitif, « Remettre » le montre de nouveau */
+async function vyDecideAjout(id,geste){const v=VYE.v,B=vyBase(),a=v&&(v.ajCaches||[]).find(x=>x.id===id);if(!a||!B||(VYE.dec&&VYE.dec.envoi))return;
+  if(geste==="effacer"&&!confirm("Effacer cet ajout pour de bon ?"))return;
+  if(!navigator.onLine){VYE.dec={msg:"Il faut du réseau : rien n'est fait."};vyDessine();return}
+  const D=VYE.dec={envoi:true};
+  try{await B.decider(v.id,id,{par:a.cachePar||"",le:a.cacheLe||0},geste,"ajouts");D.msg=geste==="effacer"?"Ajout effacé.":"Ajout remis."}
+  catch(e){D.msg=voyIssue(e)==="change"?"La demande a changé entre-temps : voici où elle en est.":"Ça n'a pas marché : la liste vient d'être relue."}
+  D.envoi=false;await vyRelit();if((vyHaut()||{}).vue==="retraits")vyDessine()}
 
 /* ---------- relire, revenir sur l'appli ---------- */
 /* le voyage ouvert, relu sur le serveur sans quitter l'écran (suivi en direct relancé) */
@@ -170,6 +180,8 @@ function vyClicRetrait(a,t){const id=t.dataset.id,z=VYE.photo;
   else if(a==="annuler")vyAnnule(VYE.annuls[+id]);
   else if(a==="annul-ok"){VYE.annuls.splice(+id,1);vyAnnulDessine()}
   else if(a==="retraits")vyRetraits();
+  else if(a==="dec-aj-eff")vyDecideAjout(id,"effacer");
+  else if(a==="dec-aj-rem")vyDecideAjout(id,"remettre");
   else if(a==="dec-eff"){VYE.dec={id,conf:true};vyDessine()}
   else if(a==="dec-non"){VYE.dec=null;vyDessine()}
   else if(a==="dec-oui")vyDecide(id,"effacer");

@@ -207,6 +207,7 @@ function voyDocs(v,uid,quand){const R=voyResume(v),V=v.voyage,fiche={proprio:uid
   /* les vols restent au skipper (dossier réservé) : aucun écran ne les montre aux personnes désignées */
   for(const k of["zone","bateau","resume","eau","vedettes"])if(V[k]!==undefined)fiche[k]=V[k];
   Object.assign(fiche,R);
+  if(V.mnSource==="saisi"&&voyNombre(V.mn,0,9999))fiche.mnSource="saisi";
   const jours={};for(const d of voyCles(v.jours)){jours[d]=Object.assign({},v.jours[d]);const ve=voyVedetteJour(v.photos,d);if(ve)jours[d].vedette=ve}
   /* un jour qui n'a que des photos existe aussi : la lecture le montre « sans étape connue » */
   for(const id of voyCles(v.photos)){const d=v.photos[id].jour;if(!jours[d]){jours[d]={};const ve=voyVedetteJour(v.photos,d);if(ve)jours[d].vedette=ve}}
@@ -233,6 +234,9 @@ function voyLots(E,liees){const M=voyMax(),k=liees||1,L=[];let lot=[],poids=0;
     lot=lot.concat(g);poids+=p}
   if(lot.length)L.push(lot);return{lots:L}}
 
+/* marque d'un document corrigé dans l'appli (jamais acceptée d'un fichier) */
+function voyRevOk(v){return typeof v==="string"&&/^[a-z0-9]{4,20}$/.test(v)?v:undefined}
+
 /* ---------- relecture de la base ----------
    Ce qui revient de la base repasse par les mêmes modèles : une donnée abîmée est omise, jamais affichée telle quelle. */
 function voyImgOk(s,max){return typeof s==="string"&&s.length<=max&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(s)}
@@ -240,7 +244,7 @@ function voyEtats(){return["import","complet","retrait","retire"]}
 function cleanVFiche(d){if(!d||typeof d!=="object")return null;const ctx={ignores:[],nIgnores:0,notes:{liens:0,coupes:0}},Mo=voyModeles(ctx);
   const f=voyChamps(d,Object.assign({},Mo.voyage,{etat:v=>voyEtats().indexOf(v)>=0?v:undefined,reprise:v=>v===true?true:undefined,format:v=>voyEntier(v,1,999)?v:undefined,
     proprio:v=>typeof v==="string"&&v.length<=128?v:undefined,mnSur:v=>v===true||v===false?v:undefined,nbJours:v=>voyEntier(v,0,99)?v:undefined,nbEtapes:v=>voyEntier(v,0,9999)?v:undefined,
-    maj:v=>voyNombre(v,0,1e14)?v:undefined,
+    maj:v=>voyNombre(v,0,1e14)?v:undefined,rev:voyRevOk,choisi:v=>v===true?true:undefined,
     centre:v=>v&&voyNombre(v.a,-90,90)&&voyNombre(v.o,-180,180)?{a:v.a,o:v.o}:undefined,
     meteo:v=>{if(!v||typeof v!=="object")return undefined;const m={};for(const k of["vent","rafales","houle","tmin","tmax"])if(voyNombre(v[k],-30,200))m[k]=v[k];if(voyEntier(v.niveau,1,4))m.niveau=v.niveau;return m.niveau===undefined?undefined:m}}),ctx,"fiche");
   /* mnSur est un oui ou non : « faux » ne doit pas être pris pour « absent » */
@@ -249,18 +253,18 @@ function cleanVFiche(d){if(!d||typeof d!=="object")return null;const ctx={ignore
   return f}
 function cleanVJours(L,fiche){const ctx={ignores:[],nIgnores:0,notes:{liens:0,coupes:0}},Mo=voyModeles(ctx),dates=voyDates(fiche.debut,fiche.fin),out={},vus={};
   for(const d of Array.isArray(L)?L:[]){if(!d||dates.indexOf(d.id)<0)continue;
-    const j=voyChamps(d,Object.assign({},Mo.jour,{id:()=>undefined,vedette:v=>voyIdOk(v)?v:undefined}),ctx,"jour"),E=[];
+    const j=voyChamps(d,Object.assign({},Mo.jour,{id:()=>undefined,vedette:v=>voyIdOk(v)?v:undefined,rev:voyRevOk,vch:v=>v===true?true:undefined}),ctx,"jour"),E=[];
     for(const x of Array.isArray(j.etapes)?j.etapes.slice(0,voyMax().etapes):[]){const e=voyChamps(x,Mo.etape,ctx,"etape");if(e.id&&!vus[e.id]){vus[e.id]=1;E.push(e)}}
     if(E.length)j.etapes=E;else delete j.etapes;out[d.id]=j}
   return out}
 function cleanVLieux(L){const ctx={ignores:[],nIgnores:0,notes:{liens:0,coupes:0}},Mo=voyModeles(ctx),out={};
-  for(const d of Array.isArray(L)?L:[]){if(!d||!voyIdOk(d.id))continue;const l=voyChamps(d,Object.assign({},Mo.lieu,{id:()=>undefined}),ctx,"lieu");if(l.a!==undefined&&l.o!==undefined)out[d.id]=l}
+  for(const d of Array.isArray(L)?L:[]){if(!d||!voyIdOk(d.id))continue;const l=voyChamps(d,Object.assign({},Mo.lieu,{id:()=>undefined,rev:voyRevOk}),ctx,"lieu");if(l.a!==undefined&&l.o!==undefined)out[d.id]=l}
   return out}
 /* une photo relue : sa vignette doit être un vrai JPEG intégré, sinon la photo est écartée */
 function cleanVPhotos(L,fiche){const ctx={ignores:[],nIgnores:0,notes:{liens:0,coupes:0}},Mo=voyModeles(ctx),dates=voyDates(fiche.debut,fiche.fin),out=[];
   for(const d of Array.isArray(L)?L:[]){if(!d||!voyIdOk(d.id)||dates.indexOf(d.jour)<0)continue;
     const p=voyChamps(d,{jour:Mo.photo.jour,etape:Mo.photo.etape,lieu:Mo.photo.lieu,ordre:Mo.photo.ordre,legende:Mo.photo.legende,genre:Mo.photo.genre,l:Mo.photo.l,h:Mo.photo.h,
-      img:v=>voyImgOk(v,voyMax().vignette*2)?v:undefined,src:v=>typeof v==="string"&&/^[0-9a-f]{8,64}$/.test(v)?v:undefined,id:()=>undefined,po:v=>voyNombre(v,1,1e7)?v:undefined,ouverte:()=>undefined,cachee:()=>undefined,cacheePar:()=>undefined,cacheeAt:()=>undefined},ctx,"photo");
+      img:v=>voyImgOk(v,voyMax().vignette*2)?v:undefined,src:v=>typeof v==="string"&&/^[0-9a-f]{8,64}$/.test(v)?v:undefined,id:()=>undefined,po:v=>voyNombre(v,1,1e7)?v:undefined,ouverte:()=>undefined,cachee:()=>undefined,cacheePar:()=>undefined,cacheeAt:()=>undefined,place:v=>v===true?true:undefined,ajoutee:v=>v===true?true:undefined},ctx,"photo");
     if(!p.img)continue;p.id=d.id;p.ouverte=d.ouverte===true;p.cachee=d.cachee!==false;
     /* qui a caché, et quand : pour décider (seul le propriétaire reçoit une photo cachée) */
     if(p.cachee){if(typeof d.cacheePar==="string"&&d.cacheePar.length<=128)p.par=d.cacheePar;const t=voyHeure(d.cacheeAt);if(t)p.le=t}

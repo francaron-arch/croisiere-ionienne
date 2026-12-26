@@ -146,7 +146,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.21.0 (#73) : les jours d'arrivée, de départ et de l'option longue, et le fuseau sur place, sont désormais décrits avec le voyage et non plus supposés par le programme. Rien ne change à l'écran ; les identifiants déjà utilisés ne sont ni renommés ni retirés.
 - 🧪 v2.27.11 (#435) : les dates du voyage (départ, retour, jours, zone de carte) sont relues à chaque usage au lieu d'être gardées à l'ouverture. Rien ne change à l'écran, sauf un cas rare : si le téléphone change de fuseau pendant que l'appli est ouverte, la phase et la fin du quiz suivent la nouvelle heure sans rouvrir l'appli ; c'est la première petite préparation de la 3.0.0, qui lira le voyage dans la base.
 - 🧪 v2.27.12 (#448) : un voyage peut durer sur deux mois ou deux années, et ne pas avoir d'option longue (ni interrupteur, ni total, ni ligne dans la légende). Ses dates sont écrites en entier dans sa fiche, ses jours dans l'ordre. « Aujourd'hui » change à minuit ; le carnet propose la veille jusqu'à 4 h. Rien ne change pour la croisière d'août ; dans la démo, qui n'a pas d'option longue, la légende de la carte n'en parle plus.
-- 🧪 v2.27.13 (#450, tiré de #113) : les règles d'une journée (25 MN, départ tard, retour à la base, nuit au mouillage), la vitesse du bateau, les phrases sur le vent et les photos des cartes « La semaine » et « Les incontournables » sont écrites dans la fiche du voyage. Une règle absente ne dit rien ; les jours et la base sont nommés d'après le voyage. Rien ne change pour la croisière d'août ; dans la démo, la légende, l'exemple de vote et le refus d'une escale suivent son voyage ; Naples montre ses photos et ne parle plus du vent de Grèce.
+- 🧪 v2.27.14 (#450, tiré de #113) : les règles d'une journée (25 MN, départ tard, retour à la base, nuit au mouillage), la vitesse du bateau, les phrases sur le vent et les photos des cartes « La semaine » et « Les incontournables » sont écrites dans la fiche du voyage. Une règle absente ne dit rien ; les jours et la base sont nommés d'après le voyage. Rien ne change pour la croisière d'août ; dans la démo, la légende, l'exemple de vote et le refus d'une escale suivent son voyage ; Naples montre ses photos et ne parle plus du vent de Grèce.
 - ✅ v2.16.0 (#275), repères à bord :
   - **Aujourd'hui** : pendant la croisière seulement (du départ au retour), un point marque le jour réel dans la barre des jours, sa carte et son titre dans la liste disent « Aujourd'hui », et la carte d'une autre journée propose « ↩ Aujourd'hui ».
   - Les milles de la barre des jours portent « MN ». « Nuit : … » sur la carte d'une journée ouvre la fiche du mouillage.
@@ -808,3 +808,24 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - La copie est rangée à part (`voyages-gardes`), hors de ce que les mises à jour vident. Elle ne contient ni adresse, ni note du skipper, ni photo retirée. Garder un voyage n'ajoute aucune carte détaillée.
 
 **Limites connues** : une photo déjà vue ou une capture d'écran ne se reprennent pas. « Annuler » ne survit pas à la fermeture de l'appli. Les photos s'ouvrent aux autres avec le ticket #404. Non vérifié : vrai téléphone, Safari, vraie fenêtre Google, lien ouvert depuis une messagerie.
+
+### Voyages passés : choisir les photos, corriger une journée, ajouter (#404, #405, #406)
+🧪 v2.27.13, **dans la recette seulement**, après « Essayer la 3.0 ». Plan : `_source/plans/2026-12-26-corriger-completer-voyages.md`. Code : `voyage-choix.js`, `voyage-corriger.js`, `voyage-ajouts.js`, `voyage-ecrire.js`, `voyage-corrige-regles.js`.
+
+**Choisir les photos (#404), skipper**
+- Quand je touche « Choisir les photos », je les vois jour par jour et lieu par lieu, « Montrée » ou « Toi seul ». Chaque photo s'ouvre une par une, il n'y a pas de « tout montrer ». Une photo proposée « pour toi seul » demande un accord, avec la raison.
+- Je mets jusqu'à trois couvertures parmi les photos montrées, je choisis la photo du jour, je range une photo dans une autre étape, j'en retire ou j'en ajoute depuis le téléphone (« Ajouter et montrer » ou « pour moi seul », 400 photos au plus par voyage).
+- « Annuler » défait la dernière action, puis la précédente, tant que l'appli n'est pas fermée.
+
+**Corriger une journée (#405), skipper**
+- Titre, transport, note, vent, houle, milles du jour ; étapes : nom, type, heure, note, moyen et milles du trajet, ordre, retrait, ajout et déplacement d'un point sur la carte.
+- Rien ne part avant « Enregistrer ». Un trajet dont le départ ou la position change perd ses milles. Aucun chemin en mer n'est calculé : les milles se tapent, la distance à vol d'oiseau est proposée.
+- Journée changée sur un autre appareil : je choisis d'appliquer mes changements par-dessus, ou de garder les leurs.
+- Une relance d'import ne remplace pas ce que j'ai corrigé, mes couvertures ni mes photos ajoutées.
+
+**Ajouter (#406), personne désignée**
+- « ＋ Ajouter ma photo ou ma note » : un jour, une étape si je veux, des photos (20 au plus, réduites, sans position ni date), une note, mon nom. Les personnes du voyage le voient tout de suite, sans relecture.
+- Sans réseau, l'ajout reste « Pas encore envoyé » sur le téléphone et part au retour du réseau, une seule fois.
+- Je retire le mien (avec « Annuler ») ; toute personne du voyage peut cacher un ajout, le skipper décide dans « Photos retirées » et peut nommer les personnes.
+- Les ajouts ne sont pas dans la copie gardée pour la mer. Le skipper n'ajoute pas de note : ses textes vont dans la journée.
+

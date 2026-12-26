@@ -17,7 +17,7 @@ import { ouvreVoyages } from '../v3/fb/entree.js';
 
 const { planVoyage } = createRequire(import.meta.url)('../backup/lib.js');
 const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout, Date }; vm.createContext(b);
-  vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-memoire.js', 'voyage-moteur.js'].map(f => readFileSync(new URL('../v3/' + f, import.meta.url), 'utf8')).join('\n') +
+  vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'voyage-memoire.js', 'voyage-moteur.js'].map(f => readFileSync(new URL('../v3/' + f, import.meta.url), 'utf8')).join('\n') +
     ';Object.assign(globalThis,{vyMemoire,voyAdresse,voyHeure,voyLire});', b); return b; })();
 const T = Date.now(), K = 'voyage-part-' + T, CODE = 'codeskipper-test', IMG = 'data:image/jpeg;base64,AAAA';
 await declarer(K);

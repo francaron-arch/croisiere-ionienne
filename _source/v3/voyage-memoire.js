@@ -12,6 +12,9 @@ function vyMemoire(o){
     PROPRIO=["prive","retraits","photos","grandes","ajouts","auteurs"],copie=x=>x===undefined?x:JSON.parse(JSON.stringify(x));
   if(o.graine){const g=copie(o.graine);Object.assign(db.voyages,g.voyages||{});Object.assign(db.acces,g.acces||{})}
   let ecrits=0;const suivis=[];
+  /* un compte a des majuscules, un ajout s'appelle <compte>_NN : ces deux dossiers acceptent plus */
+  const idOk=(c,id)=>c==="ajouts"||c==="equipage"||c==="auteurs"||c==="retraits"?typeof id==="string"&&/^[A-Za-z0-9_-]{1,140}$/.test(id):voyIdOk(id),
+    aMoi=id=>id.indexOf(moi.uid+"_")===0&&/^_[0-9]{2}$/.test(id.slice(moi.uid.length)),dans=col=>col==="ajouts"?"ajouts":"photos";
   /* une écriture qui touche photos ou accès : les suivis en direct sont prévenus, un peu après, comme la base */
   const comptes=[],compteBouge=()=>{for(const f of comptes)setTimeout(f,0);change()};
   const change=()=>{for(const s of suivis.slice())setTimeout(()=>s(),0)};
@@ -79,7 +82,7 @@ function vyMemoire(o){
       if(!ici(v)||!proprio(v)||!Array.isArray(L)||L.length>500)return refus();
       const apres=[];
       for(const[c,id,d,mode]of L){
-        if(CONTENU.concat(PROPRIO).indexOf(c)<0||!voyIdOk(id)||mauvais(d))return refus();
+        if(CONTENU.concat(PROPRIO).indexOf(c)<0||!idOk(c,id)||mauvais(d))return refus();
         const avant=lu(v,c)[id],neuf=d===null?null:mode==="fusion"?sansNuls(Object.assign({},copie(avant)||{},copie(d))):copie(d);
         /* photos : « ouverte » et « cachee » toujours présents, en oui ou non ; le propriétaire ne signe pas ce qu'il cache, et rien de visible ne garde de trace */
         if(c==="photos"&&neuf&&(typeof neuf.ouverte!=="boolean"||typeof neuf.cachee!=="boolean"||(neuf.cachee?neuf.cacheePar&&!(avant&&avant.cachee):"cacheePar" in neuf||"cacheeAt" in neuf)))return refus();
@@ -89,19 +92,19 @@ function vyMemoire(o){
     async mesAcces(){const r=reseau();if(r)return r;if(o.panne&&o.panne.lecture)return refus(o.panne.code);if(!adresse())return refus("unauthenticated");
       return Object.values(db.acces).filter(a=>a.a===moi.mel&&ici(a.v)).map(a=>a.v)},
     async etatFiche(v){const f=await Y.fiche(v);return f?{etat:"lue",fiche:f}:{etat:"refusee"}},
-    async cacher(v,id,mien){const r=reseau()||panne();if(r)return r;const p=ici(v)&&V(v)&&lu(v,"photos")[id];
+    async cacher(v,id,mien,c){const r=reseau()||panne();if(r)return r;const p=ici(v)&&V(v)&&lu(v,dans(c))[id];
       if(!p)return refus();
       if(mien){if(!proprio(v))return refus();p.cachee=true;propre(p);ecrits++;return fait()}
       if(!designe(v))return refus();col(v,"auteurs")[moi.uid]={a:moi.mel};
-      if(!visible(p))return refus();
+      if(!(c==="ajouts"?p.cachee===false:visible(p)))return refus();
       p.cachee=true;p.cacheePar=moi.uid;p.cacheeAt=Date.now();ecrits++;return fait()},
-    async annulerCacher(v,id){const r=reseau()||panne();if(r)return r;const p=ici(v)&&V(v)&&lu(v,"photos")[id];
-      if(!p||!(proprio(v)||(connu(v)&&p.ouverte&&p.cachee&&p.cacheePar===moi.uid&&Date.now()<p.cacheeAt+600000)))return refus();
+    async annulerCacher(v,id,c){const r=reseau()||panne();if(r)return r;const p=ici(v)&&V(v)&&lu(v,dans(c))[id];
+      if(!p||!(proprio(v)||(connu(v)&&(c==="ajouts"||p.ouverte)&&p.cachee&&p.cacheePar===moi.uid&&Date.now()<p.cacheeAt+600000)))return refus();
       p.cachee=false;propre(p);ecrits++;return fait()},
-    async cachees(v){const r=reseau();if(r)return r;if(!ici(v)||!proprio(v))return refus();return liste(v,"photos").filter(p=>p.cachee===true)},
-    async decider(v,id,vu,geste){const r=reseau()||panne();if(r)return r;if(!ici(v)||!proprio(v)||!vu||(geste!=="effacer"&&geste!=="remettre"))return refus();
-      const p=lu(v,"photos")[id];if(!p||p.cachee!==true||(p.cacheePar||"")!==(vu.par||"")||(p.cacheeAt||0)!==(vu.le||0))return refus("change");
-      if(geste==="remettre"){p.cachee=false;propre(p)}else{col(v,"retraits")[id]={at:Date.now()};delete col(v,"photos")[id];delete col(v,"grandes")[id]}
+    async cachees(v,c){const r=reseau();if(r)return r;if(!ici(v)||!proprio(v))return refus();return liste(v,dans(c)).filter(p=>p.cachee===true)},
+    async decider(v,id,vu,geste,c){const r=reseau()||panne();if(r)return r;if(!ici(v)||!proprio(v)||!vu||(geste!=="effacer"&&geste!=="remettre"))return refus();
+      const p=lu(v,dans(c))[id];if(!p||p.cachee!==true||(p.cacheePar||"")!==(vu.par||"")||(p.cacheeAt||0)!==(vu.le||0))return refus("change");
+      if(geste==="remettre"){p.cachee=false;propre(p)}else{col(v,"retraits")[id]={at:Date.now()};delete col(v,dans(c))[id];if(c!=="ajouts")delete col(v,"grandes")[id]}
       ecrits++;return fait()},
     suivre(v,mien,f){let mort=false,avant="",acces=null;const stop=()=>{mort=true;const i=suivis.indexOf(tour);if(i>=0)suivis.splice(i,1)},
         tour=()=>{if(mort||(o.enLigne&&!o.enLigne()))return; /* hors ligne : silence, pas une liste vide */
@@ -117,6 +120,23 @@ function vyMemoire(o){
       return Object.keys(db.acces).filter(id=>db.acces[id].v===v&&db.acces[id].p===moi.uid).map(id=>({id,a:db.acces[id].a}))},
     async retirerAcces(id){const r=reseau()||panne();if(r)return r;const a=db.acces[id];
       if(!a||a.p!==moi.uid)return refus();ecrits++;delete db.acces[id];return fait()},
+    /* corrections : mêmes contrats que fb/voyages.js */
+    async corriger(v,E,attendus){const r=reseau()||panne();if(r)return r;if(!ici(v)||!proprio(v))return refus();
+      const doc=(c,id)=>c==="fiche"?V(v).fiche:lu(v,c)[id];
+      for(const[c,id,vu]of attendus||[]){const d=doc(c,id);if(vu===null?d!==undefined:!d||!voyMemeChamps(d,vu))return refus("change")}
+      for(const[c,id,d,mode]of E)if(c!=="fiche"&&(CONTENU.concat(PROPRIO).indexOf(c)<0||!idOk(c,id))||mauvais(d)||(mode==="maj"&&!doc(c,id)))return refus();
+      ecrits++;for(const[c,id,d,mode]of E){if(c==="fiche"){Object.assign(V(v).fiche,copie(d));sansNuls(V(v).fiche)}else if(d===null)delete col(v,c)[id];
+        else col(v,c)[id]=mode==="maj"?sansNuls(Object.assign({},col(v,c)[id],copie(d))):copie(d)}return fait()},
+    async ajouts(v,mien,f){const r=reseau();if(r)return r;if(!ici(v)||!V(v)||!(mien?proprio(v):designe(v)))return refus();
+      return liste(v,"ajouts").filter(a=>(mien||a.cachee===false)&&(!f||!f.jour||a.jour===f.jour)&&(!f||!f.moi||a.par===moi.uid))},
+    async numeroAjout(v,id){const r=reseau();if(r)return r;if(!ici(v)||!V(v)||!aMoi(id))return"pris";if(lu(v,"retraits")[id])return"pris";
+      const a=lu(v,"ajouts")[id];return!a?"libre":a.cachee===false&&designe(v)?Object.assign({id},copie(a)):"pris"},
+    async ajouter(v,id,d){const r=reseau()||panne();if(r)return r;if(!ici(v)||!designe(v)||!aMoi(id))return refus();col(v,"auteurs")[moi.uid]={a:moi.mel};
+      const avant=lu(v,"ajouts")[id];if(lu(v,"retraits")[id]&&!avant)return refus();if(avant&&(avant.par!==moi.uid||avant.cachee))return refus();
+      const n=Object.assign({},copie(d),{par:moi.uid,at:Date.now(),cachee:false});if(mauvais(n)||typeof n.texte!=="string"||(n.img&&n.img.length>300000))return refus();
+      col(v,"ajouts")[id]=n;ecrits++;return fait()},
+    async oterAjout(v,id){const r=reseau()||panne();if(r)return r;const a=ici(v)&&V(v)&&lu(v,"ajouts")[id];
+      if(!a||!(proprio(v)||(a.par===moi.uid&&!a.cachee)))return refus();col(v,"retraits")[id]={at:Date.now()};delete col(v,"ajouts")[id];ecrits++;return fait()},
     /* essais seulement : ce que la base contient, et changer d'identité ou de panne sans recharger */
     _etat(){return copie(db)},_moi(m){Object.assign(moi,m);compteBouge()},_panne(p){o.panne=p;ecrits=0},
     /* essais : une personne désignée cache une photo, le propriétaire désigne quelqu'un sans passer par l'écran */
