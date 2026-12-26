@@ -257,12 +257,13 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   renderCrew();updDot();apRetour()}
 /* Dans le menu du skipper : son compte et le mode équipier (#363). */
 function skCompte(){
+  if(window.DEMO)return''; /* la démo (#345) n'a ni compte ni lien d'invitation */
   if(ISSK&&OWNER===UID)return'<h3>Mode skipper ✓</h3><p class="hint2">Connecté avec ton compte Google : toi seul peux modifier le programme (bouton « Modifier » sur chaque fiche et chaque journée). Sur un autre appareil, ouvre le lien d\'invitation puis connecte-toi avec le même compte.</p>'+eqBouton();
   return'<h3>Mode skipper ✓</h3><p class="hint2">Tu peux modifier le programme : bouton « Modifier » sur chaque fiche et chaque journée. Connecte ton compte Google : il remplacera le code skipper, et plus personne d\'autre ne pourra devenir skipper.</p><button class="btn" data-a="skGoogle">Se connecter avec Google</button>'+eqBouton();
 }
 /* Bloc « skipper » de l'onglet Équipage : propriétaire Google, ancien mode à relier, ou
    simple lien discret pour le skipper qui ouvre l'appli sur un nouvel appareil. */
-function skBlock(){if(EQ||ISSK)return'';const G=!!(ST&&ST.isGoogle&&ST.isGoogle());
+function skBlock(){if(EQ||ISSK||window.DEMO)return'';const G=!!(ST&&ST.isGoogle&&ST.isGoogle());
   if(!ST||!ST.google)return'';
   if(UNDECL)return'<p class="note">'+esc(UNDECL_MSG)+'</p><button class="btn s sm" data-a="skGoogle">Se connecter avec Google</button>';
   // en recette, la connexion est ce qu'on vient essayer : bouton bien visible

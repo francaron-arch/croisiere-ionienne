@@ -722,7 +722,7 @@ function chiffresSemaine(jours){const mn=jours.map(j=>j.mn).filter(x=>x>=1);
    On ne promet « partiront » que si la base tient vraiment des ajouts en file (enAttente) ;
    avant la première connexion, rien ne peut être gardé. Rend [couleur, texte]. */
 function etatSync(e){
-  if(e.demo)return["#3b8bd4","Mode démo : données gardées sur cet appareil seulement"];
+  if(e.demo)return["#3b8bd4",globalThis.DEMO?"Démo : rien n'est gardé":"Mode démo : données gardées sur cet appareil seulement"];
   if(e.erreur)return["#d64550",!e.connecte?"Pas encore connecté au serveur : nouvel essai en cours.":e.enAttente?"Pas de connexion au serveur pour l'instant. Tes ajouts en attente partiront au retour du réseau.":"Pas de connexion au serveur pour l'instant."];
   if(e.enAttente)return["#f2a03d","Hors ligne : tes modifications partiront au retour du réseau"];
   if(e.copie||e.horsLigne)return["#9aa9b3","Hors ligne : affichage des dernières données reçues"];

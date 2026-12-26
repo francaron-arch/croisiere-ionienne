@@ -4938,7 +4938,9 @@ T('E3450', 'Démo : en skipper, puis Naples avec sa carte et son carnet (#345)',
   const p = await demo();
   await p.click('#demoC [data-r="skipper"]'); await p.click('#demoC .dc[data-t="ion"]'); await sleep(1800);
   ok(/skipper · 1\/5/.test(await txt(p, '#demoG small')) && /Capitaine/.test(await p.evaluate(() => document.body.innerText)), 'pas en skipper');
-  await p.click('#demoG [data-a="role"]'); await sleep(1500);
+  await p.click('#demoG [data-a="ok"]'); await p.$eval('[data-skmenu]', b => b.click()); await sleep(700);
+  ok(/Ce qui sert/.test(await txt(p, '#crB')) && !await has(p, '#crB [data-a="eqOn"], #crB [data-a2="vis"], #crB [data-a2="ap"], #crB [data-a="skGoogle"]') && !/lien d.invitation|Lien visiteur/.test(await txt(p, '#crB')), 'menu skipper de la démo : un lien à partager ou un compte');
+  await p.goto(BASE + '/demo/', { waitUntil: 'load' }); await sleep(900);
   await p.click('#demoC .dm[data-t="nap"]'); await sleep(1800);
   ok(/Deux jours dans la baie de Naples/.test(await txt(p, '#splash')) && /2 → 3 août 2025/.test(await txt(p, '#splash')), 'accueil de Naples');
   await demoSuite(p); ok(/Procida/.test(await p.evaluate(() => document.body.innerText)) && /^2 j/.test(await txt(p, '#dayBar .dall')), 'carte de Naples');
