@@ -66,7 +66,6 @@ const PIN_MAX=5,PIN_ERR="Il faut du réseau pour chercher autour de ton point. L
 /* sur téléphone les cartes du bas prennent la moitié de l'écran : on les replie pendant la recherche
    autour d'un point, et on les rouvre à la fin si c'est nous qui les avons repliées */
 let pinMini=false;
-function dockMini(on){S.mini=on;dock.classList.toggle("mini",on);$("gripT").textContent=on?"Photos":"Réduire";$("grip").setAttribute("aria-expanded",!on)}
 function pinAt(la,lo){usage("explorer");if(!desk()&&!S.mini){dockMini(true);pinMini=true}XP={...XP,pin:[la,lo],near:"",q:"",res:[],all:[],f:"",sug:[],browse:true,fit:true};syncVue();S.touched=false;goV(centerOn(la,lo,5));runPin()}
 function startPin(){startPlacing("Touche la carte à l'endroit à explorer",pinAt)}
 /* depuis la carte : le bouton, ou un doigt tenu 0,6 s sans bouger (comme dans les applis de cartes).

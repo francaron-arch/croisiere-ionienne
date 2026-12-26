@@ -59,7 +59,10 @@ a{color:#0a6f96;color:light-dark(#0a6f96,#62cdea)}
 /* ---------- cartes d'escale ---------- */
 #dock{grid-area:main;align-self:end;position:relative;z-index:4;padding:0 0 max(10px,env(safe-area-inset-bottom));pointer-events:none}
 #dock>*{pointer-events:auto}
-#grip{display:flex;align-items:center;gap:6px;margin:0 auto 8px;height:30px;padding:0 14px;border:0;border-radius:15px;background:color-mix(in srgb,var(--bg) 90%,transparent);box-shadow:var(--sh);cursor:pointer;font-size:12.5px;font-weight:800;color:var(--ink)}
+/* rangée au-dessus des fiches : « Réduire » et, filtre posé, sa puce (#314). Seuls ses boutons prennent le doigt, la carte reste libre autour */
+#dock>#gripRow{display:flex;justify-content:center;align-items:flex-end;gap:8px;margin-bottom:8px;padding:0 12px;pointer-events:none}
+#gripRow>*{pointer-events:auto}
+#grip{display:flex;align-items:center;gap:6px;flex:none;height:30px;padding:0 14px;border:0;border-radius:15px;background:color-mix(in srgb,var(--bg) 90%,transparent);box-shadow:var(--sh);cursor:pointer;font-size:12.5px;font-weight:800;color:var(--ink)}
 #grip svg{transition:transform .25s}
 #dock.mini #grip svg{transform:rotate(180deg)}
 #cards{--cw:min(86vw,390px);display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px max(12px,calc((100vw - var(--cw))/2)) 8px;overscroll-behavior-x:contain}
@@ -271,7 +274,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
  #pills{flex-basis:100%;order:3;flex-wrap:wrap;overflow:visible}
  #top .sp{flex:1}
  #dock{grid-area:dock;align-self:stretch;background:var(--panel);padding:0;display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
- #grip{display:none}
+ #gripRow{display:none!important}
  #cards{flex-direction:column;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;padding:14px;gap:14px;height:100%;min-height:0}
  .card{flex:none;width:100%;height:auto}
  .im{flex:none;height:200px}
@@ -291,7 +294,7 @@ table.bt tr.t td{font-size:16px;border-bottom:0;padding-top:12px}
 .dh{font-size:18px;font-weight:900;margin:8px 2px -4px}
 @media(max-width:899px){
  #app.liste #dock{align-self:stretch;z-index:5;background:var(--panel);padding:0;display:flex;flex-direction:column;min-height:0}
- #app.liste #grip{display:none}
+ #app.liste #gripRow{display:none}
  #app.liste #cards{flex-direction:column;align-items:center;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:none;height:100%;min-height:0;padding:12px max(12px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));gap:14px}
  #app.liste #cards>*{width:min(100%,640px)}
  #app.liste .card{flex:none;height:auto}

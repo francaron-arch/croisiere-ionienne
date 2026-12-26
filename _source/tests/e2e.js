@@ -3196,6 +3196,30 @@ T('E284', 'Accueil : téléphone couché, le bouton principal et « Coller mon l
   return p;
 });
 
+T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchent, aucune escale sous la puce du filtre (#314)', async () => {
+  const p = await page();
+  const mesure = () => p.evaluate(() => { const R = e => e.getBoundingClientRect();
+    const bts = [...document.querySelectorAll('.mctl button,.mtl button,#gripRow button,#mapbox>#fltB')].filter(e => e.offsetParent && R(e).width);
+    const caches = bts.filter(b => [[.5, .5], [.5, .15], [.5, .85]].some(([x, y]) => !b.contains(document.elementFromPoint(R(b).left + R(b).width * x, R(b).top + R(b).height * y)))).map(b => b.id);
+    const f = document.getElementById('fltB'), c = R(f), sous = f.hidden ? [] : [...document.querySelectorAll('#ov g.mk')].filter(g => { const r = R(g.querySelector('.ico')), x = r.left + r.width / 2, y = r.top + r.height / 2; return x > c.left && x < c.right && y > c.top && y < c.bottom; }).map(g => g.dataset.id);
+    return { caches: caches.join(), sous: sous.join(), boutons: bts.length, reduit: document.getElementById('dock').classList.contains('mini'), puce: !f.hidden && !!f.offsetWidth }; });
+  for (const [w, h] of [[481, 451], [360, 500], [667, 375], [844, 390], [932, 430]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+    let m = await mesure(), ou = w + '×' + h + ' : ';
+    ok(!m.caches && m.boutons >= 7 && m.reduit === (w < 900), ou + JSON.stringify(m));
+    await p.$eval('#legB', e => e.click()); await sleep(200); await p.$eval('#legend [data-flt="nuit"]', e => e.click()); await sleep(1200); m = await mesure(); await shot(p, 'E314-' + w);
+    ok(m.puce && !m.caches && !m.sous, ou + 'filtre ' + JSON.stringify(m));
+    await p.click('#fltB'); await sleep(600); ok(!(await vis(p, '#fltB')), ou + 'le filtre ne se retire pas');
+  }
+  /* « Photos » rouvre les fiches et ce choix tient quand le téléphone tourne ; sans choix, le téléphone debout retrouve les grandes fiches */
+  await p.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+  await p.setViewport(MOB); await sleep(900); ok(!(await cls(p, '#dock', 'mini')), 'debout : fiches restées réduites');
+  await p.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true }); await sleep(900); ok(await cls(p, '#dock', 'mini'), 'recouché : fiches pas réduites');
+  await p.click('#grip'); await sleep(600); ok(!(await cls(p, '#dock', 'mini')), '« Photos » sans effet');
+  await p.setViewport(MOB); await sleep(600); await p.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true }); await sleep(900); ok(!(await cls(p, '#dock', 'mini')), 'choix « Photos » perdu en tournant');
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });

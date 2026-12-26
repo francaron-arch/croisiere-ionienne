@@ -238,6 +238,7 @@
 .envy{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 12px}
 .envy .btn{min-height:44px}.envy>span{font-size:13px;color:var(--muted)}
 .envyT{position:absolute;left:10px;top:44px;z-index:1}
+#dock.mini .envyT{display:none} /* fiche réduite : plus de photo, les pouces couvriraient le nom (#314) ; ils restent dans la fiche */
 /* bloc de vote 👍 👎, le même partout */
 .votes{display:flex;gap:8px;flex:none}
 .vt{min-height:44px;min-width:52px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:22px;padding:0 14px;font-weight:800;cursor:pointer;white-space:nowrap}
@@ -380,9 +381,15 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .mtr #ideaB{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg);box-shadow:var(--sh);display:grid;place-items:center;padding:0;cursor:pointer}
 @media(max-width:899px) and (max-height:760px) and (min-height:451px){.mtr{flex-direction:column;align-items:flex-start}#propB .pl{display:none}#propB{min-width:44px;padding:0 10px}.mtl:has(#legend.on) .mtr>:not(#legB){display:none}#mapbox:has(#xpB.on) .mtr #ideaB{display:none}#gpsBox{left:78px}}
 /* un filtre ajoute sa puce à la colonne : sous 700 de haut, 💡 passerait sous les fiches (#253) */
-@media(max-width:899px) and (max-height:699px) and (min-height:451px){.mtr:has(#fltB:not([hidden])) #ideaB{display:none}}
+@media(max-width:899px) and (max-height:699px) and (min-height:451px){#app:has(#fltB:not([hidden])) .mtr #ideaB{display:none}}
 @media(max-width:899px) and (max-height:629px) and (min-height:451px){.mtr #ideaB{display:none}.mctl{top:2px;gap:2px}}
 @media(max-width:899px) and (max-height:450px){.mctl{display:grid;grid-template-rows:44px;grid-auto-flow:column;direction:rtl}} /* téléphone couché : une seule ligne */
+/* écran très peu haut (#314) : les fiches s'ouvrent réduites (programme.js) et « Réduire » se range à droite et la puce du filtre à gauche, hors du milieu de la carte */
+@media(max-width:899px) and (max-height:540px){#dock>#gripRow{justify-content:flex-end}#gripRow>#fltB{margin-right:auto}}
+@media(min-width:900px) and (max-height:540px){.mtr{flex-direction:column;align-items:flex-start}}
+@media(min-width:900px){#mapbox>#fltB{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap}}
+@media(max-width:899px) and (max-height:340px){.mtl .scale{display:none}} /* la place manque : l'échelle cède la sienne aux boutons */
+@media(max-width:899px) and (max-height:450px){#propB .pl{display:none}#propB{min-width:44px;padding:0 10px}}
 /* accueil : invitation, à faire et nouveautés (#143, #280) */
 #todoH:empty{display:none}
 #todoH{display:grid;gap:6px;width:100%;max-width:520px;margin:10px 0 14px}
