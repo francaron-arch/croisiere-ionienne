@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.12.0
 
+## 2.17.1 · 26/12
+- Skipper : dans le carnet, les boutons que toi seul as portent le liseré doré et ⚓.
+
 ## 2.17.0 · 26/12
 - Skipper : « Passer en équipier », dans Équipage, montre ton appli sans tes boutons de skipper, avec ton prénom et tes votes. Un bouton te rend tout.
 

@@ -268,6 +268,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E3151 | Carnet : proposition à l'identifiant réservé ou déjà au carnet, rien n'est écrasé (#315) | auto |
 | E3153 | Carnet raconté : « Notre semaine », page du jour, « retour » par étapes, photo du lieu signalée, grand texte (#315) | auto |
 | E3154 | Carnet : publication en série, hors ligne et un refus ; retrait depuis la photo en grand (#315) | auto |
+| E340 | Carnet : liseré doré et ⚓ sur les boutons que seul le skipper a, aucun chez l'équipier (#340) | auto |
 | E3155 | Carnet à 100 photos : rien de dessiné fermé, une photo par jour en semaine (#315) | auto |
 | E3156 | Carnet : feuille d'ajout rangée sans rien perdre, « retour » après un ajout, météo saisie qui suit, propositions bornées (#315) | auto |
 | E3157 | Carnet : graphe de la semaine, matin midi soir, « pas de relevé », correction par fusion (#315) | auto |
@@ -563,3 +564,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.16.1 | Accueil : ligne des milles et des nuits (#320) : E320, U320 ; A6, E88, E93 et E284 suivent la ligne ; toute la suite. |
 | 26/12/2026 | v2.16.1 | Recherche d'idées et double toucher (#247, #245) : E247 (liste gardée, réseau lent et muet), E245, U245 |
 | 26/12/2026 | v2.17.0 | « Passer en équipier » (#297) : U297, E297, F12 ; U (122), E231 et les parcours sur émulateur au vert. |
+| 26/12/2026 | v2.17.1 | Carnet, repère du skipper (#340) : E340, qui échoue sans la correction ; toute la suite. |

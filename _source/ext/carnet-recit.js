@@ -40,13 +40,13 @@ function cnCarte(jours,reperes,label){
       q[0]+=reperes.slice(0,i).filter(y=>y.o===x.o).length*r*1.9;return'<circle cx="'+q[0]+'" cy="'+q[1]+'" r="'+r+'" style="fill:'+x.c+';stroke:#fff;stroke-width:2" vector-effect="non-scaling-stroke"/><text x="'+q[0]+'" y="'+(q[1]+r*.36)+'" text-anchor="middle" font-size="'+r+'" font-weight="800" style="fill:'+texteSur(x.c)+'">'+esc(x.n)+'</text>'}).join("")+'</svg>'}
 /* ---------- propositions ---------- */
 const cnProps=d=>DATA.carnetp.filter(x=>!d||x.day===d);
-function cnActions(x){return ISSK?cnBtn("pub",x.id,"Publier"," s skm")+cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Écarter"," s"):cnCanEdit("carnetp",x)?cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Retirer"," s"):""}
+function cnActions(x){return ISSK?cnBtn("pub",x.id,"Publier"," s skm")+cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Écarter"," s skm"):cnCanEdit("carnetp",x)?cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Retirer"," s"):""}
 /* au-delà, les photos en attente alourdiraient l'écran : les suivantes viennent quand on en a traité */
 const CNMONTRE=20;
 /* les siennes d'abord : au-delà de la limite, un équipier ne verrait pas celle qu'il vient d'envoyer */
 const cnVisibles=d=>{const L=cnProps(d),moi=x=>!ISSK&&x.by===ME;return L.filter(moi).concat(L.filter(x=>!moi(x))).slice(0,CNMONTRE)};
 function cnListeProps(d){const L=cnProps(d);if(!L.length)return"";
-  return'<h3>Propositions</h3>'+(L.length>CNMONTRE?'<p class="hint2">Les '+CNMONTRE+' premières sur '+L.length+'.</p>':'')+(ISSK&&(L.length>1||CNSERIE)?'<button class="btn" data-cn="pubtout" data-id="'+esc(d||"")+'"'+(CNSERIE?" disabled":"")+'>'+(CNSERIE?"⏳ "+esc(CNSERIE):"Publier les "+Math.min(L.length,CNMONTRE))+'</button>':'')+
+  return'<h3>Propositions</h3>'+(L.length>CNMONTRE?'<p class="hint2">Les '+CNMONTRE+' premières sur '+L.length+'.</p>':'')+(ISSK&&(L.length>1||CNSERIE)?'<button class="btn skm" data-cn="pubtout" data-id="'+esc(d||"")+'"'+(CNSERIE?" disabled":"")+'>'+(CNSERIE?"⏳ "+esc(CNSERIE):"Publier les "+Math.min(L.length,CNMONTRE))+'</button>':'')+
     cnVisibles(d).map(x=>'<div class="cnp"><b>'+esc(dayName(x.day))+'</b>'+cnEntry(x,cnActions(x))+'</div>').join("")}
 /* Une à une, pour voir où l'on en est : ce qui ne part pas reste en attente. */
 async function cnPublierTout(d){if(CNPUB||CNSERIE)return;

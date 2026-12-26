@@ -3396,6 +3396,23 @@ T('E3154', 'Carnet : le skipper publie en série et voit ce qui reste, hors lign
   p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
   return p;
 });
+T('E340', 'Carnet : les boutons que seul le skipper a portent le liseré doré et ⚓, ceux de l\'auteur d\'une proposition non (#340)', async () => {
+  const q = (by, i) => ({ day: 'dim', text: 'Mot ' + i, img: '', by, at: i });
+  const db = { crew: CREW, carnet: { c1: q('lea', 1) }, carnetp: { p1: q('lea', 2), p2: q('paul', 3) } };
+  /* les boutons d'une zone : « action+ » avec le repère, « action » sans ; l'ancre est celle de .skm::before */
+  const zone = (p, sel) => p.$$eval(sel, l => [...new Set(l.map(e => (e.dataset.cn || e.dataset.act || 'envoi') + (e.classList.contains('skm') && getComputedStyle(e, '::before').content.includes('⚓') ? '+' : '')))].sort().join());
+  const grand = async (p, id) => { await p.$eval('#cnB [data-cnid="' + id + '"]', e => e.click()); await sleep(300); const r = await zone(p, '#cnV [data-act]'); await shot(p, 'E340-' + id); await p.click('#cnV .cnx'); await sleep(200); return r; };
+  const tour = async (me, sk) => {
+    const p = await page(); await open(p, { sk, me, db }); await carnet(p); await jourC(p, 'dim');
+    const r = { liste: await zone(p, '#cnB [data-cn="pubtout"],#cnB .cnp [data-cn]'), prop: await grand(p, 'p1'), publie: await grand(p, 'c1') };
+    await p.$eval('#cnB [data-cn="write"]', e => e.click()); await sleep(400); r.envoi = await zone(p, '#cnB form[data-f="carnet"] .acts button'); r.p = p; return r;
+  };
+  const s = await tour('fran', true);
+  ok(s.liste === 'edit,no+,pub+,pubtout+' && s.prop === 'edit,no+,pub+' && s.publie === 'del+,edit+' && s.envoi === 'envoi+', 'skipper : ' + [s.liste, s.prop, s.publie, s.envoi].join(' | '));
+  const e = await tour('lea', false);
+  ok(e.liste === 'edit,no' && e.prop === 'edit,no' && e.publie === '' && e.envoi === 'envoi' && !(await e.p.$('#cnB .skm')), 'équipier : ' + [e.liste, e.prop, e.publie, e.envoi].join(' | '));
+  return e.p;
+});
 T('E3155', 'Carnet à 100 photos : rien n\'est dessiné tant qu\'il est fermé, la semaine ne montre qu\'une photo par jour (#315)', async () => {
   const jpg = 'data:image/jpeg;base64,' + fs.readFileSync('photos/' + fs.readdirSync('photos').filter(f => /\.jpe?g$/.test(f))[0]).toString('base64').slice(0, 20000);
   const carnetDB = {}; for (let i = 0; i < 100; i++) carnetDB['x' + i] = { day: ['sam', 'dim', 'lun', 'mar', 'mer', 'jeu', 'ven'][i % 7], text: '', img: jpg, by: 'paul', at: i + 1 };
