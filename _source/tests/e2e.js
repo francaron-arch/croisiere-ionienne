@@ -297,6 +297,30 @@ T('E3463', 'Sans prénom : un geste le demande et repart une fois ; prénom reti
   ok(await has(p, '#todoH [data-todo="qui"]') && await fen(p) === false, 'prénom retiré : bouton absent ou présentation');
   return p;
 });
+T('E3466', 'Sans prénom : un double toucher sur « Je prends » laisse la fenêtre ouverte, sans prénom choisi ; ensuite le prénom écrit prend l\'objet (#357)', async () => {
+  let p;
+  for (const [width, height] of [[360, 640], [390, 844], [430, 932]]) {
+    if (p) await p.ctx.close();
+    p = await page({ ...MOB, width, height });
+    const bring = {}; for (let i = 1; i <= 12; i++) bring['b' + i] = { t: 'Objet ' + i, who: null, at: i };
+    await open(p, { db: { crew: CREW, bring }, wait: 3500 });
+    await p.click('#whoX'); await sleep(400); await crew(p, 'bring');
+    /* chaque ligne visible : la fenêtre ne met pas le même bouton sous le doigt selon la hauteur */
+    const points = await p.$$eval('#crB [data-a="take"]', (l, h) => l.map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, e.dataset.id]; }).filter(q => q[1] < h - 10), height);
+    ok(points.length > 2, 'liste vide');
+    for (const [x, y, id] of [points[0], points[points.length >> 1], points[points.length - 1]]) {
+      await p.touchscreen.tap(x, y); await sleep(120); await p.touchscreen.tap(x, y); await sleep(600);
+      ok(await fen(p), width + ' : la fenêtre s\'est refermée (' + id + ')');
+      ok(!(await p.evaluate(() => localStorage.getItem('ion27:me:demo'))), width + ' : un prénom a été choisi (' + id + ')');
+      await p.click('#whoX'); await sleep(500);
+    }
+    const [x, y, id] = points[0];
+    await p.touchscreen.tap(x, y); await sleep(700); await quiEs(p, 'Léa');
+    ok((await DB(p)).bring[id].who === 'lea', width + ' : l\'objet n\'est pas à son nom');
+    ok(!p.errs.length, p.errs.join(' | '));
+  }
+  return p;
+});
 T('E3465', 'Présentation : attend la fin de l\'espace équipage, fermée à côté elle ne revient pas ; prénom non latin retrouvé', async () => {
   const p = await page(); await open(p, { db: { crew: { ...CREW, mz9q: { name: 'Νίκος' } } }, wait: 200 });
   await p.$eval('#goCrew', e => e.click()); await sleep(3000); ok(await cls(p, '#crewP', 'on') && !(await fen(p)), 'la fenêtre recouvre l\'espace équipage');
@@ -4890,6 +4914,63 @@ T('E324', 'Mode d\'essai : modifier une fiche absente ne la crée pas et annonce
   ok(/pas été enregistré/.test(await txt(p, '#toast') || ''), 'échec non annoncé : ' + await txt(p, '#toast'));
   await shot(p, 'E324-echec');
 
+  return p;
+});
+
+/* ---------- la démo à partager (#345) ---------- */
+/* ouvre demo/ après avoir rempli la vraie mémoire du navigateur, pour vérifier qu'elle n'y touche pas */
+async function demo() {
+  const p = await page();
+  await p.goto(BASE + '/photos/gidaki.jpg'); /* même site, sans script : rien d'autre n'écrit dans la mémoire */
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('ion27:k', 'vrai-voyage'); localStorage.setItem('ion27:me:vrai-voyage', 'moi'); sessionStorage.setItem('temoin', '1'); });
+  p.avant = await p.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
+  await p.goto(BASE + '/demo/', { waitUntil: 'load' }); await sleep(900);
+  return p;
+}
+async function demoIntacte(p) {
+  await p.goto(BASE + '/photos/gidaki.jpg'); /* une adresse du site sans script : la mémoire telle qu'elle est */
+  const apres = await p.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
+  ok(apres === p.avant, 'la vraie mémoire a changé : ' + p.avant.slice(0, 300) + ' → ' + apres.slice(0, 300));
+  ok(await p.evaluate(() => sessionStorage.getItem('temoin') === '1' && sessionStorage.length === 1), 'la mémoire de la fenêtre a changé');
+  const hors = p.blocked.filter(u => !u.startsWith('data:'));
+  ok(!hors.length, 'appel inattendu : ' + hors.join(' | '));
+}
+const demoTitre = p => txt(p, '#demoG b');
+async function demoSuite(p) { await p.click('#demoG .o'); await sleep(1200); }
+T('E345', 'Démo : entrée « Mes voyages », visite en équipier sans rechargement, rien gardé sur le téléphone (#345)', async () => {
+  const p = await demo();
+  ok(await has(p, '#demoC') && /Mes voyages/.test(await txt(p, '#demoC')), 'pas d’écran d’entrée');
+  await p.click('#demoC [data-t="x"]'); ok(/inventé/.test(await txt(p, '#demoC .dx')), 'voyage inventé : aucun message');
+  await p.click('#demoC [data-vue]'); ok(await has(p, '#demoC .dmap svg'), 'pas de carte'); await p.click('#demoC [data-vue]');
+  await p.click('#demoC .dc[data-t="ion"]'); await sleep(1800);
+  ok(!await vis(p, '#goInst') && /21 → 23 août 2027/.test(await txt(p, '#splash')), 'installation proposée ou dates fausses');
+  ok(await demoTitre(p) === 'L\'accueil' && /équipier · 1\/5/.test(await txt(p, '#demoG small')), 'étape 1 : ' + await demoTitre(p));
+  ok(!await p.evaluate(() => 'serviceWorker' in navigator || window.indexedDB || window.caches), 'le téléphone reste accessible');
+  await p.evaluate(() => { window.__meme = 1; });
+  await demoSuite(p); ok(await has(p, '#dayBar') && /^3 j/.test(await txt(p, '#dayBar .dall')), 'programme en 3 jours');
+  await demoSuite(p); ok(/Dessimi/.test(await txt(p, '#crB')), 'idées absentes');
+  await demoSuite(p); ok(/Alice[\s\S]*points/.test(await txt(p, '#crB')), 'classement vide');
+  await demoSuite(p); ok(/Notre semaine/.test(await p.evaluate(() => document.body.innerText)), 'carnet absent');
+  ok(await p.evaluate(() => window.__meme === 1), 'la page a été rechargée entre deux étapes');
+  await shot(p, 'E345-demo-equipier');
+  await p.goto(BASE + '/demo/', { waitUntil: 'load' }); await sleep(900);
+  ok(await has(p, '#demoC'), 'revenir à l\'adresse saute « Mes voyages »');
+  await demoIntacte(p);
+  return p;
+});
+T('E3450', 'Démo : en skipper, puis Naples avec sa carte et son carnet (#345)', async () => {
+  const p = await demo();
+  await p.click('#demoC [data-r="skipper"]'); await p.click('#demoC .dc[data-t="ion"]'); await sleep(1800);
+  ok(/skipper · 1\/5/.test(await txt(p, '#demoG small')) && /Capitaine/.test(await p.evaluate(() => document.body.innerText)), 'pas en skipper');
+  await p.click('#demoG [data-a="ok"]'); await p.$eval('[data-skmenu]', b => b.click()); await sleep(700);
+  ok(/Ce qui sert/.test(await txt(p, '#crB')) && !await has(p, '#crB [data-a="eqOn"], #crB [data-a2="vis"], #crB [data-a2="ap"], #crB [data-a="skGoogle"]') && !/lien d.invitation|Lien visiteur/.test(await txt(p, '#crB')), 'menu skipper de la démo : un lien à partager ou un compte');
+  await p.goto(BASE + '/demo/', { waitUntil: 'load' }); await sleep(900);
+  await p.click('#demoC .dm[data-t="nap"]'); await sleep(1800);
+  ok(/Deux jours dans la baie de Naples/.test(await txt(p, '#splash')) && /2 → 3 août 2025/.test(await txt(p, '#splash')), 'accueil de Naples');
+  await demoSuite(p); ok(/Procida/.test(await p.evaluate(() => document.body.innerText)) && /^2 j/.test(await txt(p, '#dayBar .dall')), 'carte de Naples');
+  await demoSuite(p); ok(await p.evaluate(() => document.querySelectorAll('img[src^="data:image/jpeg"]').length >= 2), 'photos du carnet');
+  await shot(p, 'E345-demo-naples');
+  await demoIntacte(p);
   return p;
 });
 

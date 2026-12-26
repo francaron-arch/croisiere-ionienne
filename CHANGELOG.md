@@ -4,6 +4,12 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.17.1
 
+## 2.24.0 · 26/12
+- Une démo de l'appli à montrer à des curieux, avec son propre lien : deux voyages inventés, en équipier ou en skipper, rien n'est gardé. Le lien visiteur actuel ne change pas.
+
+## 2.23.1 · 26/12
+- Sans prénom choisi : toucher deux fois un bouton (« Je prends », un vote…) ne referme plus la fenêtre « Toi, c'est qui ? », et le geste n'est pas perdu.
+
 ## 2.23.0 · 26/12
 - Jeu : un bouton « Rejouer » après « Dans le bon ordre » et « Alphabet radio ». Sur un téléphone neuf, la fin n'annonce plus « Badge gagné » tant que l'équipage n'est pas arrivé. Quelques phrases sous le podium sont plus justes.
 - Skippers : un bouton « Skipper » sur l'accueil réunit les annonces, le lien visiteur, le mode équipier, le carnet à relire et « Ce qui sert ». Ces commandes quittent l'onglet Équipage.

@@ -252,6 +252,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 🧪 v2.21.0 (#346) : à la première ouverture, une seule fenêtre dit à quoi sert l'appli (la semaine jour par jour, idées et avis, sac et qui apporte quoi, lecture hors réseau après une première ouverture), puis demande le prénom. Il s'écrit : aucune liste de prénoms. « Je regarde d'abord » la ferme.
 - Elle ne s'affiche qu'une fois par téléphone et par voyage, quelle que soit la façon de la fermer. Elle attend que les infos (urgences comprises), la fiche, l'espace équipage, l'aide d'installation ou le placement sur la carte soient fermés. Un téléphone qui a déjà un prénom ne la voit pas.
 - Ensuite, « 👋 Qui es-tu ? » reste sur l'accueil tant qu'on n'a pas de prénom (ou que le skipper l'a retiré), et un geste qui en a besoin (vote, idée, quiz, carnet…) le demande puis reprend. Ouvrir l'espace équipage ne demande plus rien.
+- 🧪 v2.23.1 (#357) : un double toucher sur le bouton qui demande le prénom ne referme pas la fenêtre et n'actionne aucun de ses boutons (un second toucher au même endroit, aussitôt après, est ignoré).
 - On la relit dans Espace équipage › Groupe, « À quoi sert l'appli ? ».
 - Ni le visiteur ni la personne sans invitation ne la voient.
 - ✅ v1.27 : un lien collé dans « Rejoindre » garde sa clé entière, tiret compris (voyages d'essai).
@@ -412,6 +413,18 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Tant que le programme, les idées et le lien ne sont pas reçus de la base, rien n'est publié ni créé. En cas d'échec, on reste en skipper avec la raison.
 - Une adresse d'aperçu transmise à un proche ouvre la vue visiteur ordinaire.
 - En recette, c'est la vue de la recette, jamais celle de la vraie appli.
+
+## Démo à partager (#345)
+
+Mise à jour le 26/12, v2.24.0 🧪.
+
+- Adresse à part : celle de l'appli suivie de `demo/`. Le lien visiteur actuel n'est pas touché ; son remplacement viendra dans une seconde version.
+- La vraie appli, avec ses écrans, et deux voyages inventés : les Ioniennes réduites à 3 jours, et 2 jours à Naples (photos sans personne).
+- Entrée « Mes voyages » en liste, ou en carte par le petit bouton ; choix « En équipier » ou « En skipper ». Les autres voyages affichés sont inventés et ne s'ouvrent pas.
+- Visite guidée en quelques étapes, sans rechargement ; « Essayer » la range, l'onglet « DÉMO · visite » la rouvre.
+- Rien n'est gardé sur le téléphone ni envoyé à notre base : mémoire de la seule page, pas de copie hors ligne, ni carte à télécharger. La météo et les polices viennent de leurs services, comme dans l'appli. Il faut du réseau pour l'ouvrir.
+- N'y sont pas : l'installation, les liens à partager (invitation, visiteur, skipper), « Voir comme mes proches », « Passer en équipier », « Une remarque », et les numéros d'urgence sur Naples.
+- Revenir à l'adresse de la démo ramène à « Mes voyages » ; recharger garde le rôle et le voyage.
 
 ## Passer en équipier
 
