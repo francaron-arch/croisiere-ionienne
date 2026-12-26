@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,superBadges})', box);
+  ';Object.assign(globalThis,{gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,superBadges,jourLocal})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -1146,4 +1146,9 @@ test('U1311 démo : ni dossier, ni fiche, ni compteur nommé « __proto__ » ne 
     'S.set("notes","constructor",{pz4:1},true);S.upd("notes","toString",{pz7:1});S.plus("toString","call","pz8");S.plus("__proto__","x","pz5");S.upd("notes","a",{"__proto__.pz6":1});S.upd("notes","a",{"b.c":2});' +
     'globalThis.sale=["pz1","pz2","pz3","pz4","pz5","pz6","x"].filter(k=>k in {});globalThis.obj="pz4" in Object||"pz7" in Object.prototype.toString||"pz8" in Function.prototype.call', b);
   assert.equal(b.sale.join(), ''); assert.equal(b.obj, false);
+});
+
+test('U129 le plafond des erreurs suit le jour du téléphone, pas celui de Londres (#129)', () => {
+  assert.equal(C.jourLocal(new Date(2027, 7, 21, 0, 30)), '2027-08-21');
+  assert.equal(C.jourLocal(new Date(2027, 7, 21, 23, 59)), '2027-08-21');
 });

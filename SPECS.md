@@ -26,6 +26,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## « Une remarque sur l'appli ? » (v2.1, ✅ ; 25/12, v2.6.2 ✅)
 
+- 🧪 v2.15.1 (#129) : le message reste sur le téléphone tant que la base ne l'a pas accepté (refus tardif, pas encore connecté) ; toucher à côté ferme sans le perdre, « Annuler » l'abandonne ; un envoi resté sans réponse est reproposé à l'ouverture suivante ; les deux choix sont côte à côte ; la clé du lien visiteur recopiée est masquée ; une erreur envoyée toute seule échoue en silence ; son plafond (5 par jour et par téléphone) repart à minuit.
 - Bouton au pied de l'accueil (« Une remarque ? ») et dans l'onglet Équipage (« Une remarque sur l'appli ? »), pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien ; quand il y a des pastilles, le texte d'accueil (et le titre sur petit écran) s'efface sur un écran court pour remonter le bouton. Avec une annonce, le titre s'efface aussi (toutes tailles) ; sur un petit téléphone avec des nouveautés ou une annonce, le bouton peut rester à atteindre en défilant.
 - La fenêtre propose « Plutôt dans Idées » pour une plage ou un resto (le texte commencé est gardé ; depuis l'accueil, « retour » y ramène), puis deux choix : « Ça ne marche pas » ou « Il manque, ou je ne trouve pas ». Le clavier ne s'ouvre pas seul.
 - Elle dit que les messages et les erreurs partent avec le prénom, que l'équipage peut techniquement les lire et qu'ils deviennent des tickets privés sans le prénom.
@@ -96,7 +97,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Badge « 👋 Bonjour » suivi du prénom, le même pour tous. Un skipper sans prénom lit « Bonjour capitaine ».
 - Les annonces non lues s'affichent ici (voir [Annonces](#annonces)).
 - ✅ v2.9.3 : téléphone couché, les chiffres et le texte de présentation s'effacent, le titre tient sur une ligne et le bouton principal est à l'écran sans défiler, comme « Coller mon lien » ; avec un message du skipper, la date et le titre cèdent la place, l'annonce prend la largeur et, si elle est très longue, défile avec une ombre au bas du cadre. Sur petit écran, le titre garde un espace avec ce qui suit.
-- 🧪 v2.15.0 (#275) : les boutons gardent la même place à toute période (principal, Espace équipage, Infos et sécurité, Urgences) ; seuls leur texte et la mise en avant changent :
+- 🧪 v2.16.0 (#275) : les boutons gardent la même place à toute période (principal, Espace équipage, Infos et sécurité, Urgences) ; seuls leur texte et la mise en avant changent :
 
 | Période | Bouton principal | Bouton équipage |
 |---|---|---|
@@ -125,7 +126,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Programme et carte
 
-- 🧪 v2.15.0 (#275), repères à bord :
+- 🧪 v2.16.0 (#275), repères à bord :
   - **Aujourd'hui** : pendant la croisière seulement (du départ au retour), un point marque le jour réel dans la barre des jours, sa carte et son titre dans la liste disent « Aujourd'hui », et la carte d'une autre journée propose « ↩ Aujourd'hui ».
   - Les milles de la barre des jours portent « MN ». « Nuit : … » sur la carte d'une journée ouvre la fiche du mouillage.
   - **Programme modifié** : un changement du skipper (journée, escale, retrait, remise, retour au programme d'origine) est daté. L'accueil affiche « Programme modifié mardi 8 h », qui ouvre le jour ; la carte de ce jour le dit aussi, avec « OK, vu ». Visiteur compris, sans aucun nom. Rien à la première visite, ni pour un enregistrement sans changement ni pour une coche « à vérifier », ni sur le téléphone qui a fait le changement, ni après la croisière ou au-delà de 30 jours. Un changement fait depuis un téléphone resté en version antérieure n'est pas signalé.
@@ -296,7 +297,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - La liste de l'équipage, le prénom de ce téléphone (modifiable), le partage du lien d'invitation, l'installation de l'appli, le journal technique.
 - Une pastille indique si les données sont synchronisées.
 - ✅ v1.21 : l'espace a 4 onglets qui tiennent sur un petit téléphone : Idées (idées, votes), Listes (qui apporte quoi), Groupe (équipage, résas et infos) et Jeu (Brevet du mousse, v1.24). Les rubriques sont sur une seconde ligne ; les compteurs d'un onglet additionnent les leurs.
-- 🧪 v2.15.0 (#275) : les onglets (Idées, Listes, Groupe, Jeu) et leurs rubriques gardent la même place avant, à bord et après. Seule l'ouverture suit la période : les idées en préparation, les résas et infos à l'approche, à bord et après ; ensuite, la dernière rubrique quittée tant que l'appli reste ouverte.
+- 🧪 v2.16.0 (#275) : les onglets (Idées, Listes, Groupe, Jeu) et leurs rubriques gardent la même place avant, à bord et après. Seule l'ouverture suit la période : les idées en préparation, les résas et infos à l'approche, à bord et après ; ensuite, la dernière rubrique quittée tant que l'appli reste ouverte.
 - ✅ v2.6.0 (#50) : « Affichage » : Auto (comme le téléphone), Clair ou Sombre, gardé sur ce téléphone, carte et journal des versions compris, sans éclair de l'autre couleur à la réouverture, hors ligne aussi. Le choix est là même sans invitation. Les visiteurs restent en Auto et n'ont pas ce choix. La barre système du téléphone garde sa couleur ; la feuille de route reste une page blanche.
 - ✅ v1.24 (24/12) : la caisse de bord et la liste de courses sont retirées (Tricount et Listonic le font mieux). Ce qui avait été saisi reste dans la base et dans les sauvegardes, mais ne s'affiche plus. L'appli retient la rubrique quittée.
 
@@ -327,6 +328,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Modifier une fiche, ajouter ou retirer un spot, le déplacer sur la carte.
 - Modifier une journée : titre, horaires, ordre des étapes. Un trajet nouveau est calculé en contournant les terres, à titre indicatif.
 - Revenir au programme d'origine pour une journée.
+- 🧪 v2.15.1 (#159) : si un autre skipper a changé la journée pendant que tu la modifiais, l'enregistrement montre sa version et demande : garder la sienne, ou écraser avec la tienne. Une résa supprimée ailleurs pendant sa modification ne revient pas toute seule : la saisie reste, avec « Ajouter ». Limite : deux téléphones hors ligne ne peuvent pas le voir, la dernière écriture arrivée gagne.
 - Publier les annonces, gérer le lien visiteur, retirer quelqu'un de l'équipage.
 - ✅ v2.3.0 (#80) : tout ce que lui seul peut faire porte un liseré doré et ⚓, expliqué une fois dans Équipage. Ce que l'auteur d'une idée ou d'une résa peut faire aussi ne le porte pas.
 

@@ -131,6 +131,10 @@ function makeLocal(K){
     sub(c,cb){(L[c]=L[c]||[]).push(cb);setTimeout(()=>emit(c))},
     set(c,id,v,merge){if(!cleSure(c)||!cleSure(id))return;if(LS.get("ion27:deny")==="apres")return tard(c,id,v);if(bad(v))return;db[c]=db[c]||{};db[c][id]=merge?mergeDeep(db[c][id],v):v;save();noter(c,id);emit(c)},
     add(c,v){const id=rid(12);S.set(c,id,v);return id},
+    confirme(c,v){if(!cleSure(c)||fsProblem(v)||LS.get("ion27:deny")==="1")return Promise.reject({code:"permission-denied"});
+      const id=rid(12);db[c]=db[c]||{};db[c][id]=v;emit(c,false,true);
+      if(LS.get("ion27:deny")==="apres")return new Promise((_,non)=>setTimeout(()=>{delete db[c][id];emit(c);non({code:"permission-denied"})},300));
+      save();emit(c);return Promise.resolve()},
     upd(c,id,p){if(bad(p)||!cleSure(c)||!cleSure(id))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();noter(c,id);emit(c)},
     del(c,id){if(!cleSure(c)||!cleSure(id))return;if(db[c])delete db[c][id];save();emit(c,true)},
     plus(c,id,f){if(LS.get("ion27:deny")==="1"||![c,id,f].every(cleSure))return;const o=(db[c]=db[c]||{})[id]=db[c][id]||{};o[f]=(o[f]||0)+1;try{localStorage.setItem(key,JSON.stringify(db))}catch(_){}},

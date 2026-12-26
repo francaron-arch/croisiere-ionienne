@@ -3665,6 +3665,61 @@ T('E284', 'Accueil : téléphone couché, le bouton principal et « Coller mon l
   return p;
 });
 
+/* ---------- « Un souci ? » : finitions (#129) ---------- */
+T('E129', 'Remarque : refusée tard, le texte est gardé ; erreur auto refusée muette ; clé visiteur masquée ; toucher à côté ferme sans perdre (#129)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, conf: { pub: { vk: 'cleVisiteur123456', off: false, at: 1 } } } });
+  const ouvrir = async () => { await p.$eval('#spRet', e => e.click()); await sleep(400); };
+  const texte = () => p.$eval('#retF textarea', e => e.value);
+  const envoyer = async () => { await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(800); };
+  await ouvrir(); await p.type('#retF textarea', 'Abandonné en route'); await p.mouse.click(5, 5); await sleep(400);
+  ok(!(await cls(p, '#retM', 'on')), 'toucher à côté ne ferme pas');
+  await ouvrir(); ok(await texte() === 'Abandonné en route', 'texte perdu en fermant à côté'); await shot(p, 'E129-fenetre');
+  await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres')); await envoyer();
+  await ouvrir(); ok(await texte() === 'Abandonné en route', 'refus tardif : texte perdu');
+  await p.evaluate(() => localStorage.removeItem('ion27:deny')); await envoyer();
+  await ouvrir(); ok(await texte() === '', 'message accepté mais encore là');
+  await p.type('#retF textarea', 'Ma clé : cleVisiteur123456'); await envoyer();
+  const r = Object.values((await DB(p)).retours || {}).map(x => x.t);
+  ok(r.length === 2 && !/cleVisiteur/.test(r.join()), 'clé visiteur partie en clair : ' + r.join(' | '));
+  /* appli fermée avant la réponse de la base : le texte revient ; « Annuler » l'abandonne */
+  await p.evaluate(() => localStorage.setItem('ion27:retb:demo', JSON.stringify({ k: 'idee', t: 'Parti sans réponse', a: 0 })));
+  await p.reload({ waitUntil: 'load' }); await sleep(1500); await ouvrir(); ok(await texte() === 'Parti sans réponse', 'envoi sans réponse : texte perdu');
+  await p.$eval('#retX', e => e.click()); await ouvrir(); ok(await texte() === '', '« Annuler » ne l\'abandonne pas');
+  await p.$eval('#retX', e => e.click());
+  await sleep(6500); await p.evaluate(() => { localStorage.setItem('ion27:deny', '1'); dispatchEvent(new ErrorEvent('error', { error: new Error('boum essai'), message: 'boum essai' })); }); await sleep(900);
+  ok(!(await p.$$eval('.toast.on', l => l.map(e => e.textContent).join())).match(/Échec|refusé/), 'message d\'échec sans rien avoir demandé');
+  return p;
+});
+
+/* ---------- deux skippers (#159) ---------- */
+T('E159', 'Deux skippers : la journée changée ailleurs n\'est pas écrasée sans le dire ; une résa supprimée ailleurs ne revient pas (#159)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, docs: { d1: { cat: 'taxi', t: 'Taxi', by: 'paul', at: 1 } } } }); await enter(p);
+  p.on('dialog', d => d.accept());
+  const jour = async () => { if (!(await p.$('#cards [data-eday="lun"]'))) { await p.click('#dayBar [data-d="lun"]'); await sleep(900); } await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500); };
+  const ecrire = async t => { await p.$eval('#dayF [name="t"]', (e, t) => { e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); }, t); await p.$eval('#dayF', f => f.requestSubmit()); await sleep(700); };
+  const titre = async () => ((await DB(p)).days.lun || {}).t;
+  await jour(); await arrive(p, db => { db.days = { lun: { t: 'La sienne' } }; });
+  await ecrire('La mienne');
+  ok(await titre() === 'La sienne' && /La sienne/.test(await txt(p, '#dayC')), 'écrasée sans avertir : ' + await titre());
+  ok(await p.$eval('#dayF [name="t"]', e => e.value) === 'La mienne', 'ma saisie a disparu');
+  await shot(p, 'E159-conflit');
+  await p.$eval('#dayF [data-a="dtheirs"]', e => e.click()); await sleep(500);
+  ok(await titre() === 'La sienne' && !(await cls(p, '#sheet', 'on')), '« Garder la sienne » : ' + await titre());
+  await jour(); await arrive(p, db => { db.days = { lun: { t: 'Encore la sienne' } }; });
+  await ecrire('La mienne'); await p.$eval('#dayF [data-a="dmine"]', e => e.click()); await sleep(700);
+  ok(await titre() === 'La mienne', '« Écraser » : ' + await titre());
+  await jour(); await ecrire('Sans personne'); ok(await titre() === 'Sans personne' && !(await cls(p, '#sheet', 'on')), 'avertissement à tort');
+  /* la résa : supprimée pendant que je l'écris */
+  await crew(p, 'docs'); await p.$eval('#crB [data-a2="docE"][data-id="d1"]', e => e.click()); await sleep(400);
+  await arrive(p, db => { delete db.docs.d1; });
+  await p.$eval('#crB form[data-f="doc"]', f => f.requestSubmit()); await sleep(700);
+  ok(!Object.keys((await DB(p)).docs || {}).length, 'résa revenue : ' + JSON.stringify((await DB(p)).docs));
+  ok(await p.$eval('#crB form[data-f="doc"] [name="t"]', e => e.value) === 'Taxi', 'saisie perdue');
+  await p.$eval('#crB form[data-f="doc"]', f => f.requestSubmit()); await sleep(700);
+  const d = Object.values((await DB(p)).docs); ok(d.length === 1 && d[0].by === 'fran', 'recréation voulue ratée : ' + JSON.stringify(d));
+  return p;
+});
+
 /* ---------- accueil : une annonce coupée le dit (#322) ---------- */
 T('E322', 'Accueil, petit téléphone debout : sous une annonce trop longue, une ombre dit qu\'il y a une suite ; courte, rien de plus (#322)', async () => {
   const db = t => { const n = DBE(); n.news = { a: { t, by: 'skipper', at: J } }; return n; };
