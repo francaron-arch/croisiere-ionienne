@@ -41,6 +41,7 @@
 /*@inclure ext/carnet.js*/
 /*@inclure ext/carnet-meteo.js*/
 /*@inclure ext/carnet-recit.js*/
+/*@inclure ext/carnet-bord.js*/
 /*@inclure ext/notes.js*/
 /*@inclure ext/journee.js*/
 /*@inclure ext/modifs.js*/

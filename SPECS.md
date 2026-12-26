@@ -344,7 +344,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 🧪 v2.15.1 (#159) : si un autre skipper a changé la journée pendant que tu la modifiais, l'enregistrement montre sa version et demande : garder la sienne, ou écraser avec la tienne. Une résa supprimée ailleurs pendant sa modification ne revient pas toute seule : la saisie reste, avec « Ajouter ». Limite : deux téléphones hors ligne ne peuvent pas le voir, la dernière écriture arrivée gagne.
 - Publier les annonces, gérer le lien visiteur, retirer quelqu'un de l'équipage.
 - ✅ v2.3.0 (#80) : tout ce que lui seul peut faire porte un liseré doré et ⚓, expliqué une fois dans Équipage. Ce que l'auteur d'une idée ou d'une résa peut faire aussi ne le porte pas.
-- 🧪 v2.19.0 (#340, 26/12/2026) : au carnet aussi. Portent le repère « Publier », « Publier les N », « Écarter », pour un souvenir publié « Modifier », « Enregistrer » et « Retirer du carnet », le « Publier » de sa feuille d'ajout et l'« Enregistrer » de la météo. Modifier ou retirer une proposition ne le porte pas : son auteur le peut.
+- 🧪 v2.20.0 (#340, 26/12/2026) : au carnet aussi. Portent le repère « Publier », « Publier les N », « Écarter », pour un souvenir publié « Modifier », « Enregistrer » et « Retirer du carnet », le « Publier » de sa feuille d'ajout, l'« Enregistrer » de la météo, et au livre de bord « On est là », « ＋ Noter », « Retirer » et « Enregistrer ». Modifier ou retirer une proposition ne le porte pas : son auteur le peut.
 
 **Comment on le devient**
 - ✅ Par un lien skipper, à garder pour soi.
@@ -522,6 +522,17 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Saisie à la main : vent moyen, vent le plus fort et houle (facultatifs). Elle complète la fiche sans rien effacer ; une journée corrigée ne montre plus rafales ni matin, midi, soir, qui la contrediraient. « Revenir au calcul » remet tout le relevé. Une houle vidée est retirée. Une fiche calculée sans la mer (ou par une ancienne version) n'est jamais réécrite toute seule : « Refaire le calcul » la remplace par le relevé.
 - Sous les jours de « Notre semaine », seul le skipper garde la ligne météo et ses boutons.
 - Un téléphone resté sur une ancienne version écrit la météo sans les nouveaux champs : ils peuvent manquer après sa correction.
+
+**Position et livre de bord** (🧪 v2.20.0, #315, livraison 4 sur 4)
+- **Lieu noté** : quand on ajoute un souvenir ou des photos pour le jour même, pendant la croisière, l'appli lit la position et l'annonce (« Noter le lieu : près de Kioni », ou « en mer »). La case se décoche. Elle n'est lue pour aucun autre jour.
+- Gardée seulement dans la zone des escales (à un quart de degré près), arrondie à environ 100 m, lue par l'équipage, jamais par les visiteurs. « Retirer le lieu » depuis la photo en grand. Refusée, introuvable ou hors zone : c'est dit, rien n'est noté.
+- **« On est là »** (skipper, pendant la croisière) : un point avec l'heure, retirable sous « Lieux notés » de la page du jour.
+- **Page du jour** : une escale à moins de 2 milles d'un point noté et absente du programme du jour s'ajoute (« + » sur la carte). Rien n'est jamais retiré, rien n'est écrit dans le programme.
+- **Livre de bord** : replié sur la page du jour, rempli par le skipper seul, lu par l'équipage. Tout est facultatif : départ, arrivée, heures moteur (0 à 24), voiles, baromètre (870 à 1085 hPa), eau, gasoil, quart, événements avec leur heure. Seuls les champs changés sont envoyés, et chaque événement à part : deux téléphones ne s'écrasent pas.
+- La carte (« Ma position ») et la fiche VHF ne changent pas : leur position n'est ni enregistrée ni envoyée.
+- Déplacer un souvenir à un autre jour lui retire son lieu. La case décochée le reste jusqu'à l'envoi.
+- Un lieu retiré reste dans les copies de sauvegarde déjà faites ; restaurer le carnet peut le ramener.
+- Un téléphone resté sur une ancienne version ne montre ni lieux ni livre de bord, et une proposition publiée par lui perd son lieu.
 
 ### Photos (carnet et idées)
 ✅ v1.21

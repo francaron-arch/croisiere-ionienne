@@ -4,8 +4,12 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.12.0
 
-## 2.19.0 · 26/12
+## 2.20.0 · 26/12
 - Skipper : dans le carnet, les boutons que toi seul as portent le liseré doré et ⚓.
+- Carnet : pendant la croisière, une photo peut noter le lieu (annoncé, décochable), et le skipper peut toucher « On est là ». Les escales où l'on est passé s'ajoutent à la journée.
+- Carnet : un livre de bord facultatif, tenu par le skipper, sur la page de chaque journée.
+
+## 2.19.0 · 26/12
 - Skipper : ouvre une photo du bateau en grand pour la remplacer par une de ton téléphone, ou remettre celle d'origine. L'équipage la voit ; les visiteurs gardent les photos d'origine.
 
 ## 2.18.0 · 26/12
