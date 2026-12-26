@@ -4,8 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.7.0
 
-## 2.9.3 · 26/12
+## 2.9.4 · 26/12
 - Carnet, skipper : une correction de la météo abandonnée en fermant le panneau ne reste plus ouverte ; une correction refusée revient à l'écran.
+
+## 2.9.3 · 26/12
+- Accueil : sur un téléphone couché, « Découvrir le programme » est à l'écran sans faire défiler. Sur petit écran, le titre ne touche plus les boutons.
 
 ## 2.9.2 · 26/12
 - Accueil sur téléphone : la date et le titre en haut, les pastilles et les boutons en bas, des boutons moins hauts et moins de vide tout en bas. Le paragraphe sous le titre ne s'affiche plus sur téléphone.
