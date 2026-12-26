@@ -33,16 +33,17 @@ function setFlt(f){S.flt=S.flt===f?null:f;S.sel=null;
 /* ---------- barre des jours : toute la semaine d'un coup d'œil, largeur selon les milles ---------- */
 $("top").insertAdjacentHTML("beforeend",'<nav id="dayBar" aria-label="Jours, largeur selon les milles à faire"></nav>');
 $("dayBar").addEventListener("click",e=>{const b=e.target.closest(".dseg");if(!b)return;const d=b.dataset.d,cur=S.top?"top":S.day;setDay(!d||cur===d?null:d)});
-/* ---------- première ouverture : on demande à chacun de s'ajouter à l'équipage ---------- */
+/* ---------- première ouverture : à quoi sert l'appli, puis le prénom (#346) ---------- */
 /* Une fiche ou les infos (urgences comprises) sont à l'écran : la fenêtre ne doit pas les
    recouvrir, on repassera quand la personne aura fini. */
 const reading=()=>["sheet","infoP"].some(i=>$(i).classList.contains("on"));
+/* la présentation attend aussi la fin de ce qu'on fait dans l'espace équipage, sur la carte, l'aide d'installation ou « Une remarque ? » */
+const occupe=()=>reading()||!!document.querySelector("#crewP.on,#instM.on,#retM.on")||!!S.placing;
 let askedMe=false,amT=0;
-/* Première ouverture : si l'appareil n'est pas encore dans l'équipage, on propose de s'y ajouter une fois la liste reçue (1,8 s), une seule fois par ouverture. */
-function schedAskMe(){if(askedMe||VIS||!TK)return;clearTimeout(amT);amT=setTimeout(()=>{if(askedMe)return;
-  if(reading()){schedAskMe();return}
-  if(ME&&DATA.crew.some(m=>m.id===ME))return;
-  if($("whoM").classList.contains("on")||S.editing)return;askedMe=true;if(window.DBG)DBG.log("demande du prénom");openWho()},1800)}
+/* Appelée à chaque réception de l'équipage : la fenêtre vient 1,8 s après, une seule fois par téléphone. */
+function schedAskMe(){if(askedMe||!doitPresenter({vis:VIS,tk:TK,me:ME,vu:LS.get(presKey())}))return;clearTimeout(amT);amT=setTimeout(()=>{if(askedMe||ME)return;
+  if(occupe()){schedAskMe();return}
+  if($("whoM").classList.contains("on")||S.editing)return;if(window.DBG)DBG.log("présentation");openWho("pres")},1800)}
 {const v=$("spVer");if(v)v.textContent=window.APPV||"?"}
 initStore();
 
@@ -128,7 +129,7 @@ function planStop(id,o,day,old){const d=DAY[day],prog={},i=DAYS.indexOf(d);let s
   return{prog,days:{[day]:{seq}}}}
 let RET=null;
 function newStopOf(i){return{type:i.stop,name:i.t,short:i.t.length>22?i.t.slice(0,21)+"…":i.t,pitch:i.note?i.note.split(/[.!?]/)[0]:"",desc:i.note||"",la:i.la,lo:i.lo,when:"",tip:i.url?"Lien : "+i.url:"",prop:1,cok:[]}}
-function retainPanel(i){if(!RET||RET.idea!==i.id||RET.jour!==i.day)RET={jour:i.day,idea:i.id,id:"u"+rid(8),day:i.day||(i.near&&PDAYS.includes(dayOf(i.near))?dayOf(i.near):"dim"),old:"bain"};
+function retainPanel(i){if(!RET||RET.idea!==i.id||RET.jour!==i.day)RET={jour:i.day,idea:i.id,id:"u"+rid(8),day:i.day||(i.near&&PDAYS.includes(dayOf(i.near))?dayOf(i.near):VOYAGE.roles.parDefaut),old:"bain"};
   return'<div class="ret" id="retB">'+retainBody(i)+'</div>'}
 function retainBody(i){const d=DAY[RET.day],night=d.night&&BY[d.night],o=newStopOf(i);
   const before=dayLen(d),stops=planStop(RET.id,o,RET.day,RET.old),after=tryProg({...stops.prog,[RET.id]:o},stops.days)[RET.day];
@@ -153,7 +154,7 @@ function removeStop(id){const o=BY[id],ds=DAYS.filter(d=>seqOf(d).includes(id));
   closeSheet();toast("Escale écartée : elle est dans « Écartés » (onglet Idées)")}
 function restoreStop(id){const o=BY[id];if(!o||!ISSK||progLock())return;
   /* escale d'origine : sa journée et sa place d'origine ; sinon au plus court */
-  const home=DAYS0.find(x=>PDAYS.includes(x.id)&&(x.seq||x.stops).includes(id)),day=PDAYS.includes(o.day)?o.day:home?home.id:"dim",d=DAY[day];let seq=seqOf(d).slice();
+  const home=DAYS0.find(x=>PDAYS.includes(x.id)&&(x.seq||x.stops).includes(id)),day=PDAYS.includes(o.day)?o.day:home?home.id:VOYAGE.roles.parDefaut,d=DAY[day];let seq=seqOf(d).slice();
   /* la nuit de CETTE journée : d.night peut être celle de la veille (journée vidée) ou l'escale elle-même */
   let night=seq.slice().reverse().find(x=>x!==id&&BY[x]&&BY[x].type==="nuit")||null;
   if(o.type==="nuit"&&night&&o.rep===night){progSet("prog",night,{type:"bain"});night=null}
