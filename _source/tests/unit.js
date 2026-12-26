@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,volNote,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lignesFeuille,pasRelie})', box);
+  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lignesFeuille,pasRelie})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -340,11 +340,14 @@ test('U37 contenu sécurité : identifiants uniques, ni HTML ni tableaux imbriqu
 test('U39 données d\'essai : identifiants « demo- », acceptées par les filtres, aucune escale perdue', () => {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'demo.js'), 'utf8') + ';globalThis.demoData=demoData', box);
   const img = 'data:image/jpeg;base64,AAAA', d = plain(C.demoData(1e12, [img], ['q1', 'q2']));
-  for (const c in d) for (const id in d[c]) assert.ok(id.startsWith('demo-') && C.okId(id), c + '/' + id);
+  /* la météo d'essai (#35) a un identifiant imposé par son jour : elle est marquée « demo » à la place */
+  for (const c in d) for (const [id, v] of Object.entries(d[c])) assert.ok((id.startsWith('demo-') || (c === 'carnet' && id.startsWith('meteo-') && v.demo === true)) && C.okId(id), c + '/' + id);
   const list = c => Object.entries(d[c]).map(([id, v]) => ({ id, ...v }));
   const ideas = C.cleanIdeas(list('ideas'));
   assert.equal(ideas.filter(i => i.stop && i.day && i.img === img).length, 3);
-  assert.equal(C.cleanCarnet(list('carnet')).length, list('carnet').length);
+  const meteo = list('carnet').filter(x => x.wx);
+  assert.equal(C.cleanCarnet(list('carnet')).length, list('carnet').length - meteo.length);
+  assert.equal(Object.keys(C.cleanWx(meteo)).length, meteo.length); assert.ok(meteo.length >= 3);
   assert.equal(C.cleanCarnet(list('carnetp')).length, list('carnetp').length);
   assert.equal(C.cleanEnvies(list('envies')).length, 8);
   assert.deepEqual(plain(C.cleanQuiz(list('quiz'), ['q1', 'q2'])), list('quiz')); assert.equal(list('quiz').length, 6);
@@ -676,11 +679,16 @@ test('U120 cleanNotes : une note par personne et par escale, texte borné (#144)
   assert.deepEqual(plain(C.cleanNotes(l)), [{ id: 'paul_kioni', s: 'kioni', by: 'paul', t: 'Arriver tôt', at: 5 }, { id: 'a_b_c', s: 'b_c', by: 'a', t: 'tiret bas', at: 0 }]);
   assert.equal(C.cleanNotes([{ id: 'a_b', s: 'b', by: 'a', t: 'x'.repeat(900) }])[0].t.length, 400);
 });
-test('U121 à faire : vol noté pour moi ou pour tous, votes ouverts, sac (#143)', () => {
-  const polls = [{ votes: {}, closed: false }, { votes: { paul: 0 }, closed: false }, { votes: {}, closed: true }], f = (docs, sac) => C.aFaire({ me: 'paul', docs, polls, sac }).map(x => x.k).join();
-  assert.equal(f([], [0, 15]), 'vol,votes,sac'); assert.equal(f([{ cat: 'vol', who: 'lea' }, { cat: 'taxi', who: '' }], [15, 15]), 'vol,votes');
-  assert.equal(f([{ cat: 'vol', who: 'paul' }], [15, 15]), 'votes'); assert.equal(f([{ cat: 'vol', who: '' }], [3, 15]), 'votes,sac');
-  assert.match(C.aFaire({ me: 'lea', docs: [], polls, sac: [1, 1] })[1].t, /2 votes t'attendent/);
+test('U121 à faire : votes ouverts et sac, plus aucune ligne sur les vols (#143, #280)', () => {
+  const polls = [{ votes: {}, closed: false }, { votes: { paul: 0 }, closed: false }, { votes: {}, closed: true }], f = (sac, docs) => C.aFaire({ me: 'paul', docs, polls, sac }).map(x => x.k).join();
+  assert.equal(f([0, 15], []), 'votes,sac'); assert.equal(f([15, 15], [{ cat: 'vol', who: 'lea' }]), 'votes');
+  assert.equal(C.aFaire({ me: 'paul', polls: [], sac: [15, 15] }).length, 0);
+  assert.equal(C.aFaire({ me: 'lea', polls, sac: [1, 1] })[0].t, '🗳 2 votes'); assert.equal(C.aFaire({ me: 'paul', polls, sac: [3, 15] })[1].t, '🎒 Sac 3/15');
+});
+test('U280 invitation de l\'accueil : quiz tant qu\'il compte, sinon idée ; rien après le départ ou avant réception (#280)', () => {
+  const f = o => C.accInvite({ ouvert: true, recu: true, compte: true, reste: 12, ...o });
+  assert.equal(f({}), 'quiz'); assert.equal(f({ reste: 0 }), 'idee'); assert.equal(f({ compte: false }), 'idee');
+  assert.equal(f({ recu: false }), null); assert.equal(f({ ouvert: false }), null);
 });
 test('U122 nouveautés : ajouts des autres jamais vus, même avec une vieille date (#143)', () => {
   const tout = { ideas: [{ id: 'a', by: 'lea', t: 'A', at: 1 }, { id: 'b', by: 'paul', t: 'B', at: 9 }], polls: [{ id: 'a', by: 'lea', q: 'Q ?', at: 5 }] };
@@ -731,11 +739,27 @@ test('U130 semaine de l’appli et semaine du robot : la même date de lundi', (
   assert.equal(C.lundiDe(Date.UTC(2027, 0, 1)), '2026-12-28');
 });
 test('U131 usageDu : une fois par semaine, repère abîmé repris à zéro, ancienne semaine effacée', () => {
-  const un = plain(C.usageDu(null, '2026-12-21', 'sac')); assert.deepEqual(un, { s: '2026-12-21', g: ['sac'] });
-  assert.equal(C.usageDu(un, '2026-12-21', 'sac'), null);
-  assert.deepEqual(plain(C.usageDu(un, '2026-12-21', 'meteo')), { s: '2026-12-21', g: ['sac', 'meteo'] });
-  assert.deepEqual(plain(C.usageDu(un, '2026-12-28', 'sac')), { s: '2026-12-28', g: ['sac'] });
-  assert.deepEqual(plain(C.usageDu({ s: '2026-12-21', g: 'x' }, '2026-12-21', 'sac')), { s: '2026-12-21', g: ['sac'] });
+  const d = (...a) => plain(C.usageDu(...a));
+  const un = d(null, '2026-12-21', 'sac'); assert.deepEqual(un, { m: { s: '2026-12-21', g: ['v2', 'sac'], j: [] }, plus: ['v2', 'sac'] });
+  assert.equal(C.usageDu(un.m, '2026-12-21', 'sac'), null);
+  assert.deepEqual(d(un.m, '2026-12-21', 'meteo').plus, ['meteo']);
+  assert.deepEqual(d(un.m, '2027-01-04', 'sac').plus, ['v2', 'sac']); // une semaine sautée : pas « revenu »
+  assert.deepEqual(d({ s: '2026-12-21', g: 'x' }, '2026-12-21', 'sac').plus, ['v2', 'sac']);
+  /* repère d'une appli d'avant, la même semaine : on ajoute seulement ce qu'elle ne savait pas compter */
+  assert.deepEqual(d({ s: '2026-12-21', g: ['ouverte'] }, '2026-12-21', 'ouverte', 4), { m: { s: '2026-12-21', g: ['ouverte', 'v2'], j: [4] }, plus: ['v2'] });
+});
+test('U177 revenu : une fois, au premier geste de la semaine qui suit, quel qu’il soit (#276)', () => {
+  const avant = { s: '2026-12-21', g: ['ouverte'] }, r = plain(C.usageDu(avant, '2026-12-28', 'escale'));
+  assert.deepEqual(r.plus, ['v2', 'revenu', 'escale']);
+  assert.deepEqual(plain(C.usageDu(r.m, '2026-12-28', 'ouverte', 0)).plus, ['ouverte']);
+  assert.ok(!C.usageDu({ s: '2026-12-28', g: ['ouverte'] }, '2026-12-21', 'sac').plus.includes('revenu')); // horloge reculée
+});
+test('U178 jours3 : au troisième jour différent, une seule fois, les autres gestes ne l’effacent pas (#276)', () => {
+  let m = null; const plus = [], geste = (g, j, s = '2026-12-21') => { const r = C.usageDu(m, s, g, j); if (r) { m = plain(r.m); plus.push(...r.plus); } return r; };
+  geste('ouverte', 0); assert.equal(geste('ouverte', 0), null); geste('sac'); geste('ouverte', 1); geste('escale');
+  assert.ok(!plus.includes('jours3')); geste('ouverte', 3); assert.equal(plus.filter(x => x === 'jours3').length, 1);
+  assert.equal(geste('ouverte', 4), null); assert.deepEqual(m.j, [0, 1, 3]); assert.equal(plus.filter(x => x === 'ouverte').length, 1);
+  geste('ouverte', 0, '2026-12-28'); assert.deepEqual(m.j, [0]); // nouvelle semaine : on repart
 });
 test('U132 usageSur : compté seulement si l’on est sûr de ne pas être le skipper', () => {
   assert.equal(C.usageSur('g', 'moi', false, false), true); assert.equal(C.usageSur('moi', 'moi', false, true), false);
@@ -746,12 +770,21 @@ test('U132 usageSur : compté seulement si l’on est sûr de ne pas être le sk
 });
 test('U133 gestes comptés : la même liste dans les règles, le robot et l’appli', () => {
   const lire = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-  const bloc = lire('../firestore.rules').match(/function gestes\(\) \{ return \[([^\]]+)\]/)[1], regles = [...bloc.matchAll(/'([a-z_]+)'/g)].map(m => m[1]);
-  assert.equal(regles.length, 20); assert.deepEqual(BK.GESTES, regles);
-  for (const f of ['un', 'plus']) assert.deepEqual([...lire('../firestore.rules').matchAll(new RegExp('\\b' + f + "\\('([a-z_]+)'\\)", 'g'))].map(m => m[1]), regles, 'geste oublié dans « ' + f + ' »');
+  const bloc = lire('../firestore.rules').match(/function gestes\(\) \{ return \[([^\]]+)\]/)[1], regles = [...bloc.matchAll(/'([a-z0-9_]+)'/g)].map(m => m[1]);
+  assert.equal(regles.length, 33); assert.deepEqual(BK.GESTES, regles);
+  assert.equal(BK.GESTES_V2.length, 13); assert.ok(BK.GESTES_V2.includes('v2')); assert.deepEqual(BK.NON_RELEVES, ['equipage', 'annonce', 'lien']);
+  for (const [f, fin] of [['un', '\\)'], ['plus', ', d\\)']]) assert.deepEqual([...lire('../firestore.rules').matchAll(new RegExp('\\b' + f + "\\('([a-z0-9_]+)'" + fin, 'g'))].map(m => m[1]), regles, 'geste oublié dans « ' + f + ' »');
+  /* chaque paquet de sept vérifie exactement les noms qu'il guette : un nom guetté mais pas vérifié passerait sans contrôle */
+  const paquets = [...lire('../firestore.rules').matchAll(/function (neuf|ajout)\d+\(d\) \{\s+return !d\.hasAny\(\[([^\]]+)\]\) \|\| \(([\s\S]*?)\);\s+\}/g)];
+  assert.equal(paquets.length, 10);
+  for (const [, , guettes, verifies] of paquets) assert.deepEqual([...verifies.matchAll(/\((?:')([a-z0-9_]+)'/g)].map(m => m[1]), [...guettes.matchAll(/'([a-z0-9_]+)'/g)].map(m => m[1]));
+  for (const f of ['neufs', 'ajouts']) assert.equal([...lire('../firestore.rules').match(new RegExp('function ' + f + '\\(d\\) \\{ return ([^;]+);'))[1].matchAll(/\d+\(d\)/g)].length, 5, f);
   const code = ['app', 'ext'].flatMap(d => fs.readdirSync(path.join(__dirname, '..', d)).map(f => lire(d + '/' + f))).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
-  const dits = new Set([...code.matchAll(/\busage\("([a-z_]+)"\)/g)].map(m => m[1]));
-  assert.deepEqual([...dits].sort(), regles.slice().sort());
+  const dits = new Set([...code.matchAll(/\busage\("([a-z0-9_]+)"\)/g)].map(m => m[1]));
+  /* les gestes déduits (core.js) ne s'appellent pas : U131, U177 et U178 vérifient qu'ils sortent bien */
+  const deduits = [...lire('core.js').matchAll(/\bajoute\("([a-z0-9_]+)"\)/g)].map(m => m[1]);
+  assert.deepEqual(deduits.sort(), ['jours3', 'revenu', 'v2']);
+  assert.deepEqual([...dits, ...deduits].sort(), regles.slice().sort());
   /* chaque geste est expliqué à l'agent, et la semaine se ferme au même jour des deux côtés */
   const fiche = lire('../.claude/agents/analytics.md'); regles.forEach(g => assert.ok(fiche.includes('`' + g + '`'), g + ' absent de la fiche analytics'));
   const jours = +lire('../firestore.rules').match(/debut\(\) \+ duration\.value\((\d+), 'd'\)/)[1], lundi = Date.UTC(2027, 0, 4);
@@ -762,11 +795,18 @@ test('U134 semaines closes : après dix jours, sans trou, rattrapées, jamais re
   const docs = { '2027-01-04': { sac: 2, escale: 1.5, prenom: 'x', meteo: -1 }, '2027-01-18': { sac: 1 }, '2027-01-05': { sac: 7 }, piege: { sac: 7 } };
   assert.deepEqual(f(docs, {}, T(0, 13, 23)), {}); // mercredi soir : des gestes hors ligne peuvent encore arriver
   const r = f(docs, {}, T(0, 14)); assert.deepEqual(Object.keys(r), ['2027-01-04']); assert.equal(r['2027-01-04'].sac, 2); assert.equal(r['2027-01-04'].escale + r['2027-01-04'].meteo, 0);
-  assert.deepEqual(Object.keys(r['2027-01-04']), BK.GESTES);
+  assert.deepEqual(Object.keys(r['2027-01-04']), BK.GESTES.filter(g => !BK.NON_RELEVES.includes(g) && !BK.GESTES_V2.includes(g)));
   const s = f(docs, r, T(1, 1)); assert.deepEqual(Object.keys(s), ['2027-01-11', '2027-01-18']); assert.equal(s['2027-01-11'].sac, 0); assert.equal(s['2027-01-18'].sac, 1);
   assert.deepEqual(f({}, {}, T(1, 1)), {}); assert.deepEqual(f(null, undefined, T(1, 1)), {});
 });
 
+test('U179 relevé : les noms présents disent ce qui était mesuré ; « v2 » ouvre les nouveaux, à 0 compris (#276)', () => {
+  const r = plain(BK.semainesCloses({ '2027-01-04': { ouverte: 3, lien: 2, annonce: 1 }, '2027-01-11': { ouverte: 3, v2: 2, revenu: 1 } }, {}, Date.UTC(2027, 0, 25)));
+  const [a, b] = [r['2027-01-04'], r['2027-01-11']];
+  assert.ok(!('v2' in a) && !('revenu' in a) && !('voyage' in a)); assert.equal(a.ouverte, 3);
+  assert.deepEqual([b.v2, b.revenu, b.voyage, b.photo], [2, 1, 0, 0]);
+  for (const x of [a, b]) for (const g of BK.NON_RELEVES) assert.ok(!(g in x), g);
+});
 test('U140 genre d’une idée : « mouillage » seulement pour qui l’a déjà ; une escale le déduit de son type (#119)', () => {
   const K = ['mouillage', 'plage', 'resto'];
   assert.deepEqual(plain(C.genresIdee(K, 'resto')), ['plage', 'resto']);
@@ -819,6 +859,56 @@ test('U161 copie hors ligne : la liste de sw.js donne l’empreinte exacte de ch
   } finally { fs.rmSync(rec, { recursive: true, force: true }); }
 });
 
+/* ---------- météo du carnet (#35) ---------- */
+test('U190 météo reçue : identifiant du jour, chiffres bornés, sinon rien ; les souvenirs l\'ignorent', () => {
+  const bon = { id: 'meteo-dim', day: 'dim', wx: { kn: 12.4, dir: 315, code: 2, t: 28.6 }, spot: 'kioni', auto: true };
+  assert.deepEqual(plain(C.cleanWx([bon])), { dim: { day: 'dim', kn: 12, dir: 315, code: 2, t: 29, spot: 'kioni', auto: true, demo: false } });
+  const faux = [{ ...bon, id: 'x' }, { ...bon, id: 'meteo-lun' }, { ...bon, wx: null }, { ...bon, wx: { ...bon.wx, kn: '12' } }, { ...bon, wx: { ...bon.wx, dir: 999 } }, { ...bon, wx: { ...bon.wx, code: -1 } }, { ...bon, wx: { ...bon.wx, t: NaN } }];
+  for (const d of faux) assert.deepEqual(plain(C.cleanWx([d])), {});
+  assert.equal(C.cleanWx([{ ...bon, spot: '<b>', wx: { ...bon.wx, dir: null } }]).dim.spot, '');
+  assert.equal(C.cleanCarnet([bon]).length, 0);
+});
+test('U191 météo calculée de 9 h à 19 h : moyenne, direction des vecteurs, temps le plus marqué ; une heure vide : rien', () => {
+  const heures = Array.from({ length: 24 }, (_, i) => '2027-08-22T' + String(i).padStart(2, '0') + ':00');
+  const h = { time: heures, wind_speed_10m: heures.map((_, i) => (i < 9 || i > 19 ? 40 : 12)), wind_direction_10m: heures.map((_, i) => (i % 2 ? 350 : 10)), weather_code: heures.map((_, i) => (i === 14 ? 3 : i === 22 ? 95 : 1)), temperature_2m: heures.map((_, i) => 20 + (i === 15 ? 9.4 : 0)) };
+  const s = plain(C.wxSummary(h, '2027-08-22'));
+  assert.equal(s.kn, 12); assert.equal(s.code, 3); assert.equal(s.t, 29); assert.ok(s.dir < 5 || s.dir > 355, 'direction ' + s.dir);
+  for (const champ of ['wind_speed_10m', 'wind_direction_10m', 'weather_code', 'temperature_2m']) {
+    const troue = { ...h, [champ]: h[champ].map((v, i) => (i === 19 ? null : v)) };
+    assert.equal(C.wxSummary(troue, '2027-08-22'), null, champ);
+  }
+  assert.equal(C.wxSummary(h, '2027-08-23'), null); assert.equal(C.wxSummary(null, '2027-08-22'), null);
+  /* vents opposés à parts égales (dix heures de 9 h à 18 h, puis un calme) : aucune direction ne se dégage */
+  const opp = { ...h, wind_speed_10m: heures.map((_, i) => (i === 19 ? 0 : 12)), wind_direction_10m: heures.map((_, i) => (i % 2 ? 180 : 0)) };
+  assert.equal(C.wxSummary(opp, '2027-08-22').dir, null);
+});
+test('U192 météo : archive au-delà de 90 jours seulement ; le ciel en un mot', () => {
+  const t = Date.parse('2027-08-22T12:00:00Z');
+  assert.equal(C.wxArchive('2027-08-22', t + 89 * 864e5), false);
+  assert.equal(C.wxArchive('2027-08-22', t + 91 * 864e5), true);
+  assert.deepEqual([0, 2, 3, 45, 61, 80, 95].map(c => C.wxCiel(c)), ['soleil', 'éclaircies', 'nuageux', 'brume', 'pluie', 'averses', 'orage']);
+});
+test('U193 météo : date du jour, mouillage de la nuit (samedi du retour : celui du vendredi), finie à 20 h', () => {
+  const v = { annee: 2027, mois: 7, jours: { 22: 'dim', 28: 's28' } };
+  assert.equal(C.wxDate('dim', v), '2027-08-22'); assert.equal(C.wxDate('s28', v), '2027-08-28');
+  const days = { dim: { night: 'kioni' }, ven: { night: 'sivota' }, s28: { night: null } };
+  assert.equal(C.wxNuit(days, 'dim'), 'kioni'); assert.equal(C.wxNuit(days, 's28'), 'sivota'); assert.equal(C.wxNuit(days, 'lun'), '');
+  assert.equal(C.wxFinie('2027-08-22', '2027-08-22T19'), false); assert.equal(C.wxFinie('2027-08-22', '2027-08-22T20'), true); assert.equal(C.wxFinie('2027-08-22', '2027-08-23T00'), true);
+});
+
+test('U1110 plan du bateau : l’image garde la coque entière, plus haute que large (#111)', () => {
+  // La version coupée aux deux bouts était couchée (365 × 273) : un catamaran entier est bien plus long que large.
+  const b = fs.readFileSync(path.join(__dirname, '..', '..', 'photos', 'boatPlan.jpg'));
+  let i = 2; while (b[i + 1] < 0xC0 || b[i + 1] > 0xC2) i += 2 + b.readUInt16BE(i + 2); // jusqu'à l'en-tête des dimensions
+  const h = b.readUInt16BE(i + 5), l = b.readUInt16BE(i + 7);
+  assert.ok(h > 1.4 * l, l + ' × ' + h);
+});
+test('U194 météo ajoutée à la main : le jour noté le plus proche est proposé, le précédent à égalité', () => {
+  const wx = { dim: {}, mar: {}, s28: {} };
+  assert.equal(C.wxProche(wx, 'lun'), 'dim'); assert.equal(C.wxProche(wx, 'mer'), 'mar'); assert.equal(C.wxProche(wx, 'ven'), 's28'); assert.equal(C.wxProche(wx, 'sam'), 'dim');
+  assert.equal(C.wxProche(wx, 'dim'), 'mar'); assert.equal(C.wxProche({}, 'lun'), '');
+});
+
 test('U162 restauration : le lien visiteur du jour reste, base perdue il revient coupé (#274)', () => {
   const actif = { vk: 'aaa', off: false, at: 1 }, coupe = { vk: null, off: true, at: 2 };
   for (const [auj, copie] of [[coupe, actif], [actif, coupe], [actif, undefined]]) {
@@ -860,4 +950,12 @@ test('U163 sauvegarde : tout dossier que l’appli lit ou écrit est copié ou e
   assert.deepEqual([...vus].filter(c => !BK.COLLECTIONS.includes(c) && !BK.EXCLUS.includes(c)), [], 'dossier à ajouter à COLLECTIONS ou à EXCLUS (backup/lib.js)');
   const parties = lis('backup/workflows/restaurer.yml').match(/tout, ou une liste : ([\w,]+)/)[1].split(',');
   assert.deepEqual(parties.slice().sort(), plain(BK.COLLECTIONS).sort(), 'restaurer.yml ne propose pas tous les dossiers');
+});
+
+test('U2880 la page construite porte la marque que sw.js exige avant de la garder hors ligne (#288)', () => {
+  const racine = path.join(__dirname, '..', '..'), lit = f => fs.readFileSync(path.join(racine, f), 'utf8');
+  const marque = lit('sw.js').match(/const MARQUE="([^"]+)"/)[1];
+  assert.equal(lit('index.html').split(marque).length, 2, 'marque absente ou en double dans index.html');
+  assert.ok(lit('index.html').indexOf(marque) > lit('index.html').lastIndexOf('</script>'), 'la marque doit suivre tout le code');
+  assert.ok(lit('config.js').includes('window.FIREBASE_CONFIG'));
 });

@@ -1,6 +1,6 @@
 # Architecture technique
 
-État au 25/12/2026. En service chez l'équipage : v2.7.0.
+État au 26/12/2026. En service chez l'équipage : v2.9.2.
 
 ![Le code et sa fabrication](archi/4-code.png)
 
@@ -43,15 +43,15 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 
 - **Base** : un dossier par voyage, avec une rubrique par sujet (équipage, idées, votes, listes, résas, annonces, programme, journées, carnet, bateau, quiz…). La recette a ses dossiers à part. Détail des champs et droits : planche 5 et [firestore.rules](../firestore.rules).
 - Deux autres rubriques : les notes d'équipage et les totaux d'usage de la semaine.
-- **Téléphone** : la copie hors ligne de l'appli (une nouvelle version ne reprend que les fichiers changés), la copie locale de la base, et de petits réglages (clé du voyage, prénom, sac, annonces vues).
+- **Téléphone** : la copie hors ligne de l'appli (une nouvelle version ne reprend que les fichiers changés), la copie locale de la base, et de petits réglages (clé du voyage, prénom, sac, annonces vues, gestes déjà comptés dans la semaine).
 - **Restent sur le téléphone** : la position GPS (jamais enregistrée ni envoyée) et la liste « Mon sac ».
 
 ## Tests
 
 | Contrôle | Vérifie |
 |---|---|
-| Tests unitaires (`unit.js`) | les calculs et les filtres : 97 en 2.7.0 |
-| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 160 en 2.7.0 |
+| Tests unitaires (`unit.js`) | les calculs et les filtres : 110 en 2.9.2 |
+| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 168 en 2.9.2, répartis sur 4 machines de GitHub |
 | Faux Firebase (émulateur) | les droits, la sauvegarde et la restauration |
 | ESLint | les erreurs de code |
 | `controles.py` | secrets, dépendances, tests retirés, correctif sans test, contenu écrit dans le code |
@@ -65,12 +65,12 @@ Le [catalogue](../_source/tests/TESTS.md) dit ce qui se teste aussi à la main s
 ![Chaîne de mise en ligne](archi/7-mise-en-ligne.png)
 
 1. Une branche (une copie de travail) par ticket.
-2. `recette.py` exige les avis de relecture, la doc et les tests, puis publie la recette.
+2. `recette.py` exige les avis de relecture, la doc et les tests, puis publie la recette. Les tickets finis pendant qu'une recette est en test partent ensemble dans la suivante.
 3. Le skipper essaie, puis donne son accord pour une version précise.
 4. La référence (`main`) ne change que par une demande de fusion aux tests verts.
-5. Le robot de mise en production refait les tests, publie, compare le site au code et pose une étiquette `prod/…`, le journal des mises en service.
+5. Le robot de mise en production refait les tests, publie, compare chaque fichier publié au code et pose une étiquette `prod/…`, le journal des mises en service.
 6. Retour arrière : la même chose avec une version précédente.
 
 ## Sauvegarde
 
-Chaque lundi ; copies gardées environ un mois et toujours les 4 dernières. La restauration est répétée chaque mois sur une fausse base. Règle : [sauvegarde.md](../.claude/rules/sauvegarde.md).
+Chaque lundi ; copies gardées environ un mois et toujours les 4 dernières. Une restauration laisse le lien visiteur du jour tel qu'il est. La restauration est répétée chaque mois sur une fausse base. Règle : [sauvegarde.md](../.claude/rules/sauvegarde.md).

@@ -191,13 +191,15 @@ $("propB").onclick=()=>{PROPS=!PROPS;if(window.DBG)DBG.log("propositions "+(PROP
 function pillSvg(x,y,t,bg){const w=tw(t,11.5)+14;return'<g pointer-events="none"><rect x="'+(x-w/2)+'" y="'+(y-10)+'" width="'+w+'" height="20" rx="10" style="fill:'+bg+';stroke:#fff;stroke-width:1.5"/><text x="'+x+'" y="'+(y+.5)+'" font-size="11.5" font-weight="800" text-anchor="middle" dominant-baseline="central" stroke-width="0" style="fill:#fff">'+esc(t)+'</text></g>'}
 const voteTxt=(n,m)=>[n?"👍 "+n:"",m?"👎 "+m:""].filter(Boolean).join("  ");
 /* shown : escales et activités réellement dessinées, pour ne pas poser de votes dans le vide */
-function propMk(toS,inV,lab,ppn,shown){const out=[];if(!PROPS||VIS||!TK||S.placing)return out;const navF=["nuit","port","bain","base"].includes(S.flt);
+function propMk(toS,inV,lab,ppn,shown,libre){const out=[];if(!PROPS||VIS||!TK||S.placing)return out;const navF=["nuit","port","bain","base"].includes(S.flt);
   DATA.ideas.forEach(i=>{if(i.la==null||ideaInProg(i,PROG))return;const p=toS(i.la,i.lo);if(!inV(p))return;const t=voteTxt(likeN(i),nopeN(i));
     /* idée simple : son repère est dessiné par ideaMk, on n'ajoute que les votes */
     if(!i.stop){if(t&&ppn>=7&&(!S.flt||S.flt==="idea"))out.push(pillSvg(p[0],p[1]+21,t,PINK));return}
     if(S.flt&&S.flt!=="idea"&&!(navF&&i.stop===S.flt))return;const sel=S.sel==="idea:"+i.id,r=sel?14:12;
     out.push('<g class="mk prop" data-id="idea:'+i.id+'" tabindex="0" role="button" aria-label="'+esc("Escale proposée : "+i.t)+'"><circle class="hc" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+9)+'"/><circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" style="fill:var(--bg);stroke:'+PINK+';stroke-width:2.6;stroke-dasharray:4 3"/><path d="'+IC[TY[i.stop].i]+'" transform="translate('+(p[0]-r*.65)+' '+(p[1]-r*.65)+') scale('+(r*1.3/24)+')" style="fill:none;stroke:'+PINK+';stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke"/></g>');
-    if(ppn>9||sel)out.push('<text class="lbl" x="'+(p[0]-r-4)+'" y="'+p[1]+'" text-anchor="end" dominant-baseline="central" font-size="12" stroke-width="3.4" style="fill:'+PINK+'">'+esc(i.t.length>18?i.t.slice(0,17)+"…":i.t)+'</text>');
+    /* son nom suit la règle des autres noms (#253) : à gauche du repère, sinon à droite, sinon rien */
+    const n=i.t.length>18?i.t.slice(0,17)+"…":i.t,w=tw(n,12),g=(ppn>9||sel)&&[p[0]-r-4-w,p[0]+r+4].find(x=>libre({x,y:p[1]-8,w,h:16}));
+    if(g!==undefined&&g!==false||sel)out.push('<text class="lbl" x="'+(typeof g==="number"?g:p[0]-r-4-w)+'" y="'+p[1]+'" dominant-baseline="central" font-size="12" stroke-width="3.4" style="fill:'+PINK+'">'+esc(n)+'</text>');
     if(t)out.push(pillSvg(p[0],p[1]+r+11,t,PINK))});
   const ids=crewIds();shown.forEach(o=>{const t=voteTxt(envyWho(DATA.envies,o.id,ids).length,outWho(DATA.envies,o.id,ids).length),p=toS(o.la,o.lo);if(t&&inV(p))out.push(pillSvg(p[0],p[1]+22,t,"#0a3b58"))});
   return out}

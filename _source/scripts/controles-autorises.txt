@@ -23,6 +23,7 @@ dependance fichier:vendor/libheif-LICENSE.txt : Lecture des photos HEIF, gardée
 
 dependance service:api.open-meteo.com : Météo vent et mer (Open-Meteo)
 dependance service:marine-api.open-meteo.com : Météo vent et mer (Open-Meteo)
+dependance service:archive-api.open-meteo.com : Météo d'une journée passée, pour le carnet de bord (#35)
 
 dependance service:photon.komoot.io : Recherche de lieux et photos des idées
 dependance service:nominatim.openstreetmap.org : Recherche de lieux et photos des idées

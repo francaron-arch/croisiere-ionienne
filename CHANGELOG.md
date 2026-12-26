@@ -2,7 +2,34 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.7.0
+Dans la vraie appli : 2.9.2
+
+## 2.9.2 · 26/12
+- Accueil sur téléphone : la date et le titre en haut, les pastilles et les boutons en bas, des boutons moins hauts et moins de vide tout en bas. Le paragraphe sous le titre ne s'affiche plus sur téléphone.
+
+## 2.9.1 · 26/12
+- Hors ligne : une réponse abîmée du site ne remplace plus la copie gardée sur le téléphone.
+
+## 2.9.0 · 26/12
+- Mesure d'usage, toujours en totaux sans nom : on saura aussi combien de téléphones reviennent d'une semaine à l'autre, l'ouvrent trois jours différents ou sans réseau, et quelles pages servent. Rien ne change à l'écran.
+
+## 2.8.5 · 26/12
+- Petit téléphone : les boutons de la carte ne cachent plus d’escales (une colonne de chaque côté).
+- Carte : les noms ne s’écrivent plus les uns sur les autres ; certains n’apparaissent qu’en zoomant.
+
+## 2.8.4 · 26/12
+- Accueil : des boutons plus petits, rangés deux par deux, et la ligne de version sur une seule ligne. « Une remarque sur l'appli ? » devient « Une remarque ? » sur l'accueil.
+- Infos › Le bateau : le plan montre le catamaran en entier, des deux pointes à l'arrière.
+- Toutes les photos de l'annonce du bateau y sont : 18, puis le plan.
+
+## 2.8.2 · 25/12
+- Carnet de bord : « Ajouter la météo » propose déjà des valeurs (celles du jour, sinon d'un jour proche), il n'y a plus qu'à ajuster.
+
+## 2.8.1 · 25/12
+- Accueil plus léger : une seule rangée de petites pastilles (quiz d'abord, votes, sac, nouveautés), et les messages du skipper en haut. Les vols n'y sont plus : ils se notent toujours dans Espace équipage, Résas & infos.
+
+## 2.8.0 · 25/12
+- Carnet de bord : chaque journée qui a un souvenir garde sa météo (vent, temps, température). Le skipper peut la corriger ou la noter lui-même.
 
 ## 2.7.0 · 25/12
 - Skipper : Équipage › Groupe › « Voir comme mes proches » montre l'appli telle que tes proches la voient, avec « Revenir ».

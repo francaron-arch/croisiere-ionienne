@@ -133,18 +133,26 @@ function usageExistant(data, series, owner) {
   return { equipiers: gens.length, fiches_skipper: sk.length, personnes, sans_trace: gens.filter(id => !signe(id) && !Object.values(gestes).some(f => f(id))).length,
     quiz: Object.fromEntries(noms.map(s => [s, { joue: gens.filter(id => rep(id, s) > 0).length, fini: gens.filter(id => finie(id, s)).length }]).filter(([, v]) => v.joue)) };
 }
-/* Les vingt gestes comptés par l'appli : même liste que firestore.rules (vérifié par U133). */
-const GESTES = ['ouverte', 'icone', 'journee', 'escale', 'meteo', 'sac', 'idee', 'idee_ok', 'explorer', 'recherche', 'vote', 'apporte', 'resas', 'carnet', 'equipage', 'quiz', 'quiz_ok', 'annonce', 'position', 'lien'];
+/* Les gestes que les règles acceptent : même liste que firestore.rules (vérifié par U133). On n'en retire jamais :
+   un téléphone pas à jour serait refusé sans message. */
+const GESTES = ['ouverte', 'icone', 'journee', 'escale', 'meteo', 'sac', 'idee', 'idee_ok', 'explorer', 'recherche', 'vote', 'apporte', 'resas', 'carnet', 'equipage', 'quiz', 'quiz_ok', 'annonce', 'position', 'lien', 'revenu', 'jours3', 'hors_reseau', 'v2', 'voyage', 'bateau', 'budget', 'rythme', 'eau', 'feuille', 'liste', 'gmaps', 'photo'];
+/* Ceux de #276 (2.9) : absents d'une semaine où aucun d'eux n'est arrivé (« v2 » en tête), pour ne pas lire « 0 »
+   là où rien n'était mesuré. */
+const GESTES_V2 = GESTES.slice(GESTES.indexOf('revenu'));
+/* Encore acceptés, plus relevés : ils n'aidaient à aucune décision. */
+const NON_RELEVES = ['equipage', 'annonce', 'lien'];
 /* Semaines à relever : docs = fiches de la base { lundi : totaux }, deja = semaines déjà relevées. Une semaine n'est
    relevée qu'après lundi + 10 jours, quand la base n'accepte plus rien pour elle. De la première semaine mesurée à la
-   dernière close, sans trou : une semaine sans fiche vaut des zéros. On ne garde que des gestes connus et des entiers. */
+   dernière close, sans trou : une semaine sans fiche vaut des zéros. On ne garde que des gestes connus et des entiers ; les noms présents dans une
+   semaine sont ceux qui y étaient mesurés. */
 function semainesCloses(docs, deja, now) {
   const vrai = s => /^20\d\d-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s)) && lundi(Date.parse(s)) === s, out = {};
   const debut = [...Object.keys(docs || {}), ...Object.keys(deja || {})].filter(vrai).sort()[0]; if (!debut) return out;
   for (let t = Date.parse(debut); t + 10 * DAY <= now; t += 7 * DAY) {
     const s = lundi(t), d = (docs || {})[s] || {}; if ((deja || {})[s]) continue;
-    out[s] = Object.fromEntries(GESTES.map(g => [g, Number.isInteger(d[g]) && d[g] > 0 ? d[g] : 0]));
+    const n = g => Number.isInteger(d[g]) && d[g] > 0 ? d[g] : 0, v2 = GESTES_V2.some(n);
+    out[s] = Object.fromEntries(GESTES.filter(g => !NON_RELEVES.includes(g) && (v2 || !GESTES_V2.includes(g))).map(g => [g, n(g)]));
   }
   return out;
 }
-module.exports = { EXCLUS, planConf, attendu, liensActifs, COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, lundi, repere, skippers, usageExistant, GESTES, semainesCloses };
+module.exports = { EXCLUS, planConf, attendu, liensActifs, COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, lundi, repere, skippers, usageExistant, GESTES, GESTES_V2, NON_RELEVES, semainesCloses };

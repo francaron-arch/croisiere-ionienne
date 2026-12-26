@@ -1,6 +1,6 @@
 # Design
 
-État au 25/12/2026. Décrit la v2.7.0, en service.
+État au 26/12/2026. Décrit la v2.9.2, en service.
 
 ## Principes
 
@@ -15,10 +15,10 @@
 
 | Écran | Contenu |
 |---|---|
-| Accueil | photos qui défilent, bonjour, annonces, boutons vers le programme, l'espace équipage, Infos et sécurité, Urgences ; avant le départ, ce qu'il te reste à faire et les nouveautés ; au pied, le bouton « Une remarque sur l'appli ? » (équipage et skipper). Sans invitation (et hors visiteur) : en tête, « Tu n'es pas relié à l'équipage » et « Coller mon lien » |
+| Accueil | photos qui défilent ; en haut, bonjour, annonces, date et titre ; en bas, des pastilles (quiz ou idée, votes, sac, nouveautés, avant le départ) et les boutons vers le programme, l'espace équipage, Infos et sécurité, Urgences ; au pied, « Une remarque ? » (équipage et skipper). Sur téléphone debout, pas de paragraphe sous le titre. Sans invitation (et hors visiteur) : en tête, « Tu n'es pas relié à l'équipage » et « Coller mon lien » |
 | Programme et carte | carte ou liste de photos, barre des jours (largeur selon les milles), cartes d'escale en bas, légende qui filtre |
 | Fiche | photo, description, mouillage, sur place, à vérifier, petite carte, 👍, lien Google Maps, notes d'équipage |
-| Infos | **Départ** : trajet, le bateau, mon sac, budget, feuille de route à imprimer. **À bord** : météo, mouillages et ports, eau et courses, carnet. **Sécurité** : urgences, que faire et VHF |
+| Infos | **Départ** : trajet, le bateau, mon sac, budget, feuille de route à imprimer. **À bord** : météo, mouillages et ports, eau et courses, carnet (avec la météo de la journée). **Sécurité** : urgences, que faire et VHF |
 | Espace équipage | **Idées** : idées (un seul bouton « Proposer »), votes. **Listes** : qui apporte quoi. **Groupe** : équipage (dont le choix clair ou sombre ; pour le skipper, le lien visiteur et « Voir comme mes proches », grisé sans réseau), résas et infos. **Jeu** : grand quiz, avec sous le podium ta place et ce qu'il te reste à gagner ; dans la liste, rond plein coché pour un badge gagné, rond vide en pointillés pour un badge à gagner (l'état est aussi écrit) ; à la victoire, le badge en grand avec son nom |
 
 Fenêtres à part : « Qui es-tu ? », installation, journal des versions, journal technique, « Une remarque sur l'appli » (aussi ouverte depuis Équipage ; elle renvoie vers Idées pour une plage ou un resto).
@@ -26,6 +26,7 @@ Fenêtres à part : « Qui es-tu ? », installation, journal des versions, journ
 ## La navigation
 
 - En haut de la carte : **Accueil**, **Équipage**, **Infos**. Sur téléphone, un bouton **Liste** / **Carte** montre le programme en liste de photos.
+- Petit téléphone : les boutons de la carte tiennent en une colonne de chaque côté. Un nom sans place libre n'est pas écrit ; il revient en zoomant.
 - Toucher une photo du bateau, le plan ou la grande photo d'une fiche l'affiche en grand.
 - Toucher une carte ou un repère ouvre la fiche. ✕, toucher à côté ou le « retour » d'Android la ferment.
 - Ce qui a été ouvert depuis l'accueil y ramène.
@@ -56,7 +57,7 @@ L'appli suit le mode **clair ou sombre** du téléphone : texte `#0c2333` sur bl
 
 ## Composants réutilisés
 
-- **Boutons** : principal (marine plein), secondaire (gris clair), danger (contour rouge). Coins arrondis, 46 points de haut.
+- **Boutons** : principal (marine plein), secondaire (gris clair), danger (contour rouge). Coins arrondis, 46 points de haut. Exception, l'accueil sur téléphone debout : dessinés à 38 points, la zone qui répond au doigt restant de 44.
 - **Cartes d'escale** : grande photo, type, jour, crédit, bouton « Fiche ».
 - **Panneaux** qui couvrent l'écran (fiche, Infos, Équipage), avec onglets sur deux lignes.
 - **Listes** en blocs arrondis, avec une pastille à l'initiale de la personne.

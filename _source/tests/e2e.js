@@ -25,7 +25,11 @@ const DESK = { width: 1280, height: 800 };
 
 /* ---------- réponses simulées des services externes ---------- */
 const H = []; { const t0 = new Date(); t0.setMinutes(0, 0, 0); for (let i = 0; i < 168; i++) { const d = new Date(t0.getTime() + i * 36e5); H.push(d.toISOString().slice(0, 13) + ':00'); } }
+/* météo d'une journée demandée par ses dates (carnet, #35) ; test:wx la troue ou la coupe par le contenu */
+const WXJ = { kn: 14, troue: false, vu: [] };
 const MOCK = [
+  [/open-meteo\.com\/v1\/(forecast|archive)\?.*start_date=/, u => { const d = /start_date=([0-9-]+)/.exec(u)[1], h = Array.from({ length: 24 }, (_, i) => d + 'T' + String(i).padStart(2, '0') + ':00'); WXJ.vu.push(u);
+    return { hourly: { time: h, temperature_2m: h.map(() => 28), weather_code: h.map(() => 1), wind_speed_10m: h.map((_, i) => (WXJ.troue && i === 12 ? null : WXJ.kn)), wind_direction_10m: h.map(() => 315) } }; }],
   [/marine-api\.open-meteo\.com/, () => ({ hourly: { time: H, wave_height: H.map((_, i) => (i % 15) / 10), wave_direction: H.map(() => 300), wave_period: H.map(() => 4), sea_surface_temperature: H.map(() => 25.4) } })],
   [/api\.open-meteo\.com/, () => ({ hourly: { time: H, temperature_2m: H.map((_, i) => 24 + i % 6), weather_code: H.map((_, i) => i % 5), precipitation_probability: H.map((_, i) => i % 50), wind_speed_10m: H.map((_, i) => 4 + (i * 7) % 28), wind_direction_10m: H.map((_, i) => (i * 30) % 360), wind_gusts_10m: H.map((_, i) => 8 + (i * 7) % 34) } })],
   [/photon\.komoot\.io/, () => ({ features: [{ geometry: { coordinates: [20.695, 38.448] }, properties: { name: 'Ταβέρνα Καλλιόπη', osm_key: 'amenity', osm_value: 'restaurant', city: 'Kioni' } }, { geometry: { coordinates: [20.79, 38.67] }, properties: { name: 'Abelike beach', osm_key: 'natural', osm_value: 'beach', city: 'Meganisi' } }] })],
@@ -581,8 +585,14 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     await p.$eval('#itabs [data-t="carnet"]', e => e.click()); await sleep(400);
     ok(!/planté/.test(await txt(p, '#cnB')) && /Essai :/.test(await txt(p, '#cnB')), 'carnet avec les données d\'essai');
     await p.screenshot({ path: SHOTS + '/R1-essai.png' });
+    /* météo d'essai (#35) : celle corrigée à la main n'est plus d'essai, « Retirer » la garde */
+    ok(d.carnet['meteo-sam'] && d.carnet['meteo-dim'] && d.carnet['meteo-dim'].demo, 'météo d\'essai absente');
+    await p.evaluate(() => { const k = 'ion27db:essai2', x = JSON.parse(localStorage.getItem(k)); x.carnet['meteo-dim'] = { day: 'dim', wx: { kn: 3, dir: null, code: 0, t: 26 }, spot: '', auto: false }; localStorage.setItem(k, JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: 'rec:' + k })); });
+    await p.reload({ waitUntil: 'load' }); await sleep(2500); await closeWho(); await crew(p, 'crew'); await closeWho(); await ctab(p, 'crew');
     await p.$eval('#demoB [data-demo="clear"]', e => e.click()); await sleep(1200);
     d = await db();
+    ok(!d.carnet['meteo-sam'] && d.carnet['meteo-dim'] && d.carnet['meteo-dim'].wx.kn === 3, 'retrait de la météo d\'essai : ' + Object.keys(d.carnet).join());
+    delete d.carnet['meteo-dim']; if (!Object.keys(d.carnet).length) delete d.carnet;
     ok(!(d.boat || {}).fiche, 'la fiche du bateau fictive est restée');
     ok(!demoIds(d).length, 'restes : ' + demoIds(d).join(', '));
     ok(mine(d) === before, 'une saisie à la main a disparu : ' + mine(d) + ' au lieu de ' + before);
@@ -790,6 +800,39 @@ T('X12', '« Forcer la mise à jour » redemande tout, même pendant une install
   } finally { s.fin(); }
 });
 
+T('X288', 'Hors ligne : une fausse réponse « OK » ne remplace jamais la bonne copie (#288)', async () => {
+  const s = await siteMaj();
+  try {
+    const p = await s.ouvre(), page1 = s.lit('index.html').toString(), app = s.base + '/index.html?local#k=demo';
+    const faux = Buffer.from('<html><body>portail wifi</body></html>');
+    const horsLigne = async quand => { s.coupe = true; await p.goto('about:blank'); await p.goto(app, { waitUntil: 'load' }); await sleep(1500);
+      ok(await has(p, '#goB'), 'appli absente sans réseau ' + quand); s.coupe = false; };
+    /* 1. une page « OK » qui n'est pas l'appli : ni affichée, ni gardée */
+    s.panne = f => f === 'index.html' && faux; await p.reload({ waitUntil: 'load' }); await sleep(1500);
+    ok(await has(p, '#goB'), 'fausse page affichée à la place de la copie'); s.panne = null; await horsLigne('après une fausse page');
+    /* 2. un autre fichier du site ouvert comme une page */
+    await p.goto(s.base + '/' + PH1, { waitUntil: 'load' }); await sleep(800); await horsLigne('après une photo ouverte en page');
+    ok(await p.evaluate(async () => (await (await caches.match('index.html')).text()).includes('id="goB"')), 'la photo a remplacé la page gardée');
+    /* 3. photo absente de la copie, fausse réponse, puis site sain */
+    const photo = () => p.evaluate(async f => { const r = await fetch(f); return (await r.arrayBuffer()).byteLength; }, PH1);
+    await p.evaluate(async f => { for (const k of await caches.keys()) await (await caches.open(k)).delete(f); }, PH1);
+    s.panne = f => f === PH1 && faux; ok(await photo() === faux.length, 'fausse réponse non reçue'); await sleep(800); s.panne = null;
+    ok(await photo() === s.lit(PH1).length, 'fausse photo gardée'); await sleep(800);
+    s.coupe = true; ok(await photo() === s.lit(PH1).length, 'vraie photo pas gardée'); s.coupe = false;
+    /* 4. fichier de réglages : la copie reste bonne */
+    s.panne = f => f === 'config.js' && faux; await p.reload({ waitUntil: 'load' }); await sleep(1500); s.panne = null; await horsLigne('après de faux réglages');
+    ok(await p.evaluate(() => !!window.FIREBASE_CONFIG), 'réglages perdus');
+    const reglages = () => p.evaluate(async () => (await (await caches.match('config.js')).text()));
+    const bons = await reglages();
+    s.panne = f => f === 'config.js' && Buffer.from(bons.slice(0, bons.indexOf('projectId') + 20)); await p.reload({ waitUntil: 'load' }); await sleep(1500); s.panne = null;
+    ok(await reglages() === bons, 'réglages coupés en route gardés');
+    /* 5. une page plus récente que la liste reste acceptée et gardée */
+    s.panne = f => f === 'index.html' && Buffer.from(page1 + '<!-- plus récente -->'); await p.reload({ waitUntil: 'load' }); await sleep(1500); s.panne = null;
+    ok(await p.evaluate(async () => (await (await caches.match('index.html')).text()).includes('plus récente')), 'nouvelle page pas gardée');
+    return p;
+  } finally { s.fin(); }
+});
+
 /* le GPS est simulé : aucune vraie position n'est lue */
 T('P6', 'Ma position : point et distance à la demande, coupé au second toucher', async () => {
   const p = await page(); await p.ctx.overridePermissions(BASE, ['geolocation']);
@@ -847,13 +890,13 @@ T('F1', 'Abri de la nuit : rappel loin du départ, alerte quand la prévision vi
   ok(/Exposé au vent de sud/.test(await txt(p, '#shelB')) && /une semaine avant/.test(await txt(p, '#shelB')), await txt(p, '#shelB'));
   /* on avance l'horloge au 24/08/2027 et on simule un vent de sud cette nuit-là */
   const saved = H.slice(); H.splice(0, H.length, ...Array.from({ length: 168 }, (_, i) => new Date(Date.UTC(2027, 7, 24) + i * 36e5).toISOString().slice(0, 13) + ':00'));
-  const w = MOCK[1][1]; MOCK[1][1] = () => ({ hourly: { time: H, temperature_2m: H.map(() => 27), weather_code: H.map(() => 1), precipitation_probability: H.map(() => 0), wind_speed_10m: H.map(() => 16), wind_direction_10m: H.map(() => 180), wind_gusts_10m: H.map(() => 24) } });
+  const w = MOCK[2][1]; MOCK[2][1] = () => ({ hourly: { time: H, temperature_2m: H.map(() => 27), weather_code: H.map(() => 1), precipitation_probability: H.map(() => 0), wind_speed_10m: H.map(() => 16), wind_direction_10m: H.map(() => 180), wind_gusts_10m: H.map(() => 24) } });
   try {
     await p.evaluate(() => { localStorage.removeItem('ion27:met:sarakiniko'); Date.now = () => new Date('2027-08-24T10:00:00').getTime(); });
     await p.click('#shX'); await sleep(400); await sheet(); await sleep(700);
     ok(/Vent exposé prévu cette nuit : 16 nœuds, rafales 24/.test(await txt(p, '#shelB')), await txt(p, '#shelB'));
     await p.$eval('#shelB', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'F1-abri');
-  } finally { H.splice(0, H.length, ...saved); MOCK[1][1] = w; }
+  } finally { H.splice(0, H.length, ...saved); MOCK[2][1] = w; }
   return p;
 });
 T('E15', 'Carnet : un équipier propose, le skipper publie, seul le skipper publie', async () => {
@@ -2492,27 +2535,55 @@ T('E104', 'Liste : placer une idée passe par la carte puis revient ; en croisi�
   await open(q, { me: 'paul', db: DBE() }); await enter(q); ok(/Mardi 24 août/i.test(await txt(q, '#cards .ovc')), 'pas ouvert sur le jour en cours'); await q.ctx.close();
   return p;
 });
-T('E105', 'Accueil : trois choses à faire au plus, un toucher y mène, le skipper compte les vols (#143)', async () => {
+T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, rien sur les vols (#143, #280)', async () => {
   const p = await page(NARROW); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
   const L = () => p.$$eval('#todoH [data-todo]', l => l.map(e => e.dataset.todo).join());
-  ok((await L()) === 'vol,votes,sac', 'lignes : ' + await L()); await shot(p, 'E105');
+  ok((await L()) === 'quiz,votes,sac', 'lignes : ' + await L()); await shot(p, 'E105');
   ok(await p.evaluate(() => { const b = [...document.querySelectorAll('#goUrg,#urgTop')].find(e => e.offsetParent || getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none'), r = b && b.getBoundingClientRect(); return !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; }), '« Urgences » hors de l\'écran');
-  await p.click('#todoH [data-todo="vol"]'); await sleep(600); ok((await p.$eval('#crB form[data-f="doc"] [name="cat"]', e => e.value)) === 'vol' && (await p.$eval('#crB form[data-f="doc"] [name="who"]', e => e.value)) === 'paul', 'formulaire de vol');
-  await p.type('#crB form[data-f="doc"] [name="t"]', 'Vol aller'); await p.click('#crB form[data-f="doc"] .acts .btn:not(.s)'); await sleep(500); await p.click('#crX'); await sleep(500);
-  ok((await L()) === 'votes,sac', 'vol noté, ligne restée : ' + await L());
-  await arrive(p, db => { db.docs = {}; }); ok((await L()) === 'vol,votes,sac', 'vol supprimé, ligne absente');
-  /* « Noter ton vol » fermé sans rien saisir : un taxi ajouté ensuite n'est pas compté comme un vol */
-  await p.click('#todoH [data-todo="vol"]'); await sleep(500); await p.click('#crX'); await sleep(500); await crew(p, 'docs'); ok((await p.$eval('#crB form[data-f="doc"] [name="cat"]', e => e.value)) === 'autre', 'formulaire resté sur « vol »');
-  await p.click('#crX'); await sleep(400); await p.click('#homeB'); await sleep(400);
+  /* la zone qui répond au doigt fait 44 points, même quand le dessin du bouton est plus bas (#280) */
+  const petites = sel => p.$$eval(sel, l => l.filter(e => e.offsetParent).filter(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return ![-21.5, 21.5].every(d => e.contains(document.elementFromPoint(x, y + d))); }).map(e => e.id || e.textContent.trim()).join());
+  ok(!(await petites('#todoH button, #splash .sbt > button')), 'cible de moins de 44 points : ' + await petites('#todoH button, #splash .sbt > button'));
+  ok(await p.$eval('#todoH', e => e.getBoundingClientRect().height <= 100) && await p.$eval('#todoH .pas button:first-child', e => e.classList.contains('inv')), 'bloc trop haut, ou quiz pas en premier');
+  await p.click('#todoH [data-todo="quiz"]'); await sleep(600); ok(/Le grand quiz/.test(await txt(p, '#crB h2')), 'quiz');
+  /* « retour » du téléphone : depuis le cadre, on revient à l'accueil */
+  await p.goBack(); await sleep(700); ok(!(await cls(p, '#crewP', 'on')) && !(await cls(p, '#splash', 'off')), 'retour : pas revenu à l\'accueil');
+  /* les vols se notent toujours dans Résas & infos (#280) */
+  await crew(p, 'docs'); await p.select('#crB form[data-f="doc"] [name="cat"]', 'vol'); await p.type('#crB form[data-f="doc"] [name="t"]', 'Vol aller'); await p.click('#crB form[data-f="doc"] .acts .btn:not(.s)'); await sleep(500); ok(/Vol aller/.test(await txt(p, '#crB .docs')), 'vol pas noté'); await p.click('#crX'); await sleep(500);
   await p.click('#todoH [data-todo="votes"]'); await sleep(500); ok(/Les votes/.test(await txt(p, '#crB h2')), 'votes'); await p.click('#crX'); await sleep(500);
   await p.click('#todoH [data-todo="sac"]'); await sleep(500); ok(await cls(p, '#sacP', 'on'), 'sac'); await p.click('#inX'); await sleep(500);
+  /* tout le quiz joué : l'invitation devient « Propose une idée », même sans aucune idée ; elle ouvre Idées */
+  const fini = DBE(); fini.quiz = { paul: { a: Object.fromEntries(QUIZ.flatMap(x => x.quiz.map(q => [x.id + '_' + q.id, 1]))) } };
+  await open(p, { me: 'paul', db: fini, query: '?local&phase=prep' }); ok((await L()) === 'idee,votes,sac', 'quiz fini : ' + await L());
+  await p.click('#todoH [data-todo="idee"]'); await sleep(600); ok(await cls(p, '#crewP', 'on') && (await has(p, '#crB [data-propo]')), 'onglet Idées pas ouvert'); await p.click('#crX'); await sleep(400);
   const db = DBE(); db.docs.x = { cat: 'vol', who: 'lea', t: 'Vol', by: 'lea', at: J };
-  await open(p, { sk: true, me: 'fran', db, query: '?local&phase=prep' }); ok(/1 vol noté sur 3 inscrits/.test(await txt(p, '#todoH')), 'skipper : ' + await txt(p, '#todoH'));
+  await open(p, { sk: true, me: 'fran', db, query: '?local&phase=prep' }); ok(!/vols?\b|✈/i.test(await txt(p, '#todoH')), 'skipper : ' + await txt(p, '#todoH'));
   /* « Proposer » se replie quand on ferme le panneau ; téléphone couché : « Recentrer » reste touchable */
   await enter(p); await crew(p, 'ideas'); await p.click('#crB [data-propo]'); await sleep(200); await p.click('#crX'); await sleep(300); await crew(p, 'ideas'); ok(!(await has(p, '#propoL')), 'Proposer resté déplié'); await p.click('#crX'); await sleep(300);
   await p.setViewport({ width: 740, height: 360, isMobile: true, hasTouch: true }); await sleep(400); ok(await p.evaluate(() => { const b = document.getElementById('zFit'), r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + 22, r.top + 22)); }), 'couché : Recentrer caché'); await p.setViewport(NARROW);
+  /* boutons bas deux par deux, pastilles et version sur une ligne (360 et 320 points de large, #280) */
+  for (const [w, h] of [[360, 756], [341, 700], [320, 568]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
+    await p.$eval('#spVer', e => { e.textContent = 'v10.10.10 recette · 26/12 00:25'; });
+    /* avec deux chiffres sur « Espace équipage », la pastille reste dans le bouton */
+    await p.$eval('#goCrew', e => { let n = e.querySelector('.cnt'); if (!n) { n = document.createElement('span'); n.className = 'cnt'; e.append(' ', n); } n.textContent = '12'; });
+    const m = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), v = document.getElementById('spVer'), l = [...document.querySelectorAll('#splash .sbt > button')].filter(e => e.offsetParent);
+      return { h: l.map(e => r(e).height), deux: Math.abs(r(document.getElementById('goCrew')).top - r(document.getElementById('goInfo')).top), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id), ver: r(v).right <= innerWidth && r(v).height <= 46, pas: document.querySelector('#todoH .pas').offsetHeight }; });
+    ok(m.h.every(x => x >= 37 && x <= 42) && m.deux < 2 && !m.coupe.length && m.ver && (w < 360 || m.pas <= 48), w + ' : accueil pas resserré ' + JSON.stringify(m));
+  }
   for (const f of ['trip', 'after']) { await open(p, { me: 'paul', db: DBE(), query: '?local&phase=' + f }); ok(!(await L()), f + ' : ' + await L()); }
   await open(p, { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }); ok(!(await txt(p, '#todoH')), 'visiteur');
+  /* le bonjour et l'annonce en haut, les pastilles en bas près des boutons (#280) */
+  await p.setViewport(MOB); const hn = DBE(); hn.news = { a: { t: 'Rendez-vous à la marina.', by: 'skipper', at: J } }; await open(p, { me: 'paul', db: hn, query: '?local&phase=prep' });
+  ok(await p.evaluate(() => { const t = s => document.querySelector(s).getBoundingClientRect(); return t('#newsS').bottom < innerHeight / 2 && t('#todoH').top > innerHeight / 2; }), 'annonce pas en haut, ou pastilles pas en bas');
+  /* deux zones : date et titre en haut, pastilles et boutons en bas, sans grand vide sous le crédit (#280) */
+  await p.setViewport({ width: 360, height: 765, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
+  const z = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { sous: getComputedStyle(document.querySelector('#splash h1+p')).display, titre: r('#splash h1').bottom, pas: r('#todoH').top, vide: innerHeight - r('#spCred').bottom }; });
+  ok(z.sous === 'none' && z.titre < 765 / 2 && z.pas > 765 / 2 && z.vide <= 20, 'zones : ' + JSON.stringify(z));
+  /* sans pastilles ni paragraphe : les chiffres ne collent pas au titre ; « non relié » reste en haut */
+  await p.setViewport(MOB); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=trip' });
+  const ec = await p.evaluate(() => { const f = document.getElementById('sfig'); if (!f.offsetParent) return 99; return f.getBoundingClientRect().top - document.querySelector('#splash h1').getBoundingClientRect().bottom; });
+  ok(ec >= 12, 'chiffres collés au titre : ' + ec);
+  const lh = await p.evaluate(() => { const l = document.getElementById('lienH'); l.innerHTML = '<p>Tu n\'es pas relié à l\'équipage.</p>'; return l.getBoundingClientRect().top; }); ok(lh < 140, '« non relié » pas en haut : ' + lh);
   /* avec une annonce, sur un téléphone courant et un grand écran : « Urgences » et « Découvrir » entiers à l'écran */
   for (const vp of [MOB, DESK]) { await p.setViewport(vp); const n = DBE(); n.news = { a: { t: 'Assurance voyage à prendre avant le 15 mars, pensez à vérifier que votre carte bancaire ne la donne pas déjà.', by: 'skipper', at: J } }; await open(p, { me: 'paul', db: n, query: '?local&phase=prep' }); await shot(p, 'E105-' + vp.width);
     const bas = await p.evaluate(() => ['#urgTop', '#splash .cta'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.height > 20 && r.top >= 0 && r.bottom <= innerHeight; })); ok(bas.every(Boolean), vp.width + ' : hors de l\'écran ' + bas); }
@@ -2520,7 +2591,7 @@ T('E105', 'Accueil : trois choses à faire au plus, un toucher y mène, le skipp
 });
 T('E106', 'Accueil : ce qui est nouveau depuis la dernière visite, gardé jusqu\'à « OK, vu » (#143)', async () => {
   const p = await page(); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
-  const N = () => txt(p, '#todoH [data-todo="vu"]'); ok((await N()) === null, 'première ouverture : ' + await N());
+  const N = () => p.$eval('#todoH [data-todo="vu"]', e => e.getAttribute('aria-label')).catch(() => null); ok((await N()) === null, 'première ouverture : ' + await N());
   await arrive(p, db => { db.ideas = { i1: { t: 'Crique bleue', cat: 'plage', la: 38.6, lo: 20.8, by: 'lea', at: 5 }, i2: { t: 'La mienne', cat: 'plage', la: 38.6, lo: 20.8, by: 'paul', at: 6 } }; db.notes = { lea_kioni: { s: 'kioni', by: 'lea', t: 'Venir tôt', at: 6 } }; });
   ok(/1 idée, 1 note/.test(await N()), 'nouveautés : ' + await N());
   await p.reload({ waitUntil: 'load' }); await sleep(1500); ok(/1 idée, 1 note/.test(await N()), 'effacées par un rechargement');
@@ -2546,6 +2617,24 @@ T('E107', 'Lisible et touchable : contrastes 4,5, jours, rubriques et ✕ à 44 
     await p.click('#infoB'); await sleep(400); ok(!(await petits(p, '#itabs button, #inX')), 'infos : ' + await petits(p, '#itabs button, #inX')); ok(!(await p.$$eval('#itabs button', l => l.filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent).join())), 'rubrique coupée'); await noOverflow(p, 'infos');
     ok(!bas.length, theme + ', contraste trop faible : ' + bas.slice(0, 8).map(x => x.join(' ')).join(' ; ')); ok(!p.errs.length, p.errs.join(' | ')); await p.ctx.close();
   }
+});
+T('E232', 'Petit téléphone : aucune escale sous un bouton, aucun nom sur un autre, une colonne de chaque côté (#253)', async () => {
+  const mesure = p => p.evaluate(() => { const R = e => e.getBoundingClientRect(), sur = (a, b, t) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > t && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > t;
+    const bts = [...document.querySelectorAll('.mctl button,.mtl button,.mtl .scale,#grip')].filter(e => e.offsetWidth), noms = [...document.querySelectorAll('#ov text.lbl')], mks = [...document.querySelectorAll('#ov g.mk .ico')];
+    const sous = [...mks, ...noms].filter(m => bts.some(b => sur(R(m), R(b), 2))).length, doubles = noms.filter((a, i) => noms.slice(i + 1).some(b => sur(R(a), R(b), 3))).length;
+    const caches = bts.filter(b => b.tagName === 'BUTTON' && !b.contains(document.elementFromPoint(R(b).left + R(b).width / 2, R(b).bottom - 4))).map(b => b.id).join();
+    return { lesquels: [...mks, ...noms].filter(m => bts.some(b => sur(R(m), R(b), 2))).map(m => (m.textContent || m.closest("[data-id]").dataset.id) + " sous " + bts.filter(b => sur(R(m), R(b), 2)).map(b => b.id || b.className)), sous, doubles, caches, noms: noms.length, gauche: [...document.querySelectorAll('.mtl button')].filter(e => e.offsetWidth).map(e => e.id).join() }; });
+  const p = await page(NARROW); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(800); await shot(p, 'E232');
+  let m = await mesure(p); ok(!m.sous && !m.doubles && !m.caches && m.noms >= 8 && /ideaB/.test(m.gauche), '360×640 : ' + JSON.stringify(m));
+  await p.click('#legB'); await sleep(300); ok(await p.$eval('#legend', e => e.getBoundingClientRect().bottom <= innerHeight), 'légende hors de l\'écran'); await p.click('#legB'); await sleep(200);
+  /* filtre posé : 💡 ne passe pas sous les fiches ; une escale proposée n'écrit pas son nom sur un autre */
+  await p.click('#legB'); await sleep(300); await p.click('#legend [data-flt="nuit"]'); await sleep(900); if (await cls(p, '#legend', 'on')) await p.click('#legB'); await sleep(500); m = await mesure(p); ok(!m.caches && !/ideaB/.test(m.gauche), 'filtre : ' + JSON.stringify(m)); await p.click('#fltB'); await sleep(900);
+  await arrive(p, db => { db.ideas = { s1: { t: 'Sivota', cat: 'mouillage', stop: 'nuit', day: 'dim', la: 38.6228, lo: 20.6845, likes: {}, nons: {}, by: 'lea', at: 1 } }; }); await sleep(900); m = await mesure(p); ok(!m.doubles && !m.sous, 'proposition : ' + JSON.stringify(m));
+  await p.setViewport({ width: 375, height: 548, isMobile: true, hasTouch: true }); await sleep(900); await shot(p, 'E232_bas');
+  m = await mesure(p); ok(!m.sous && !m.doubles && !m.caches && !/ideaB/.test(m.gauche), '375×548 : ' + JSON.stringify(m));
+  await p.setViewport({ width: 600, height: 700, isMobile: true, hasTouch: true }); await sleep(900); ok(await p.$eval('#propB', e => e.getBoundingClientRect().right <= 78), '600×700 : « Propositions » sous l\'encadré « Ma position »');
+  await p.setViewport(MOB); await sleep(900); ok(await p.evaluate(() => document.getElementById('ideaB').parentElement.className === 'mctl'), 'grand téléphone : 💡 pas à droite');
+  return p;
 });
 T('E108', 'Repère « skipper » : liseré doré et ⚓ sur ce que lui seul peut faire, nulle part ailleurs (#80)', async () => {
   const p = await page(); const db = DBE(); db.ideas = { i1: { t: 'Crique', cat: 'plage', la: 38.6, lo: 20.8, by: 'lea', at: J } }; db.news = { n: { t: 'Annonce', at: J, by: 'skipper' } };
@@ -2577,17 +2666,17 @@ const noms = o => Object.keys(o).sort().join(' ');
 T('E110', 'Mesure d\'usage : chaque geste compte une fois par semaine, sans nom ni téléphone (#179)', async () => {
   const p = await page(); const db = DBU({ polls: { v1: { q: 'Dîner ?', opts: ['Oui', 'Non'], votes: {}, by: 'lea', at: J } }, news: { n: { t: 'Annonce', at: J, by: 'skipper' } } });
   await open(p, { me: 'paul', db, query: '?local&phase=prep' });
-  ok(noms(await usages(p)) === 'ouverte', 'à l\'ouverture : ' + noms(await usages(p)));
+  ok(noms(await usages(p)) === 'ouverte v2', 'à l\'ouverture : ' + noms(await usages(p)));
   await p.$eval('[data-newsok]', e => e.click()); await enter(p);
   await p.click('#dayBar [data-d="lun"]'); await sleep(500); await p.click('#dayBar [data-d="lun"]'); await sleep(400);
-  ok(noms(await usages(p)) === 'annonce journee ouverte', 'journée : ' + noms(await usages(p)));
+  ok(noms(await usages(p)) === 'annonce journee ouverte v2', 'journée : ' + noms(await usages(p)));
   await card(p); await p.$eval('#shB .extl a[href*="windy"]', e => { e.addEventListener('click', x => x.preventDefault()); e.click(); });
   await p.$eval('#shB [data-vote="s"]', e => e.click()); await sleep(200); await p.click('#shX'); await sleep(400);
   let u = await usages(p); ok(u.escale === 1 && u.lien === 1 && u.vote === 1 && !u.meteo, 'fiche : ' + JSON.stringify(u));
   await p.$eval('#infoB', e => e.click()); await sleep(400); for (const t of ['sac', 'carnet', 'meteo']) { await p.$eval('#itabs [data-t="' + t + '"]', e => e.click()); await sleep(150); }
   await p.click('#inX'); await sleep(400);
   await crew(p, 'bring'); await ctab(p, 'docs'); await ctab(p, 'polls'); await p.$eval('#crB [data-a="vote"]', e => e.click()); await sleep(200);
-  u = await usages(p); ok(noms(u) === 'annonce apporte carnet equipage escale journee lien meteo ouverte resas sac vote', 'après la visite : ' + noms(u));
+  u = await usages(p); ok(noms(u) === 'annonce apporte carnet equipage escale journee lien meteo ouverte resas sac v2 vote', 'après la visite : ' + noms(u));
   /* tout refaire ne change rien */
   await ctab(p, 'docs'); await p.click('#crX'); await sleep(300); await card(p); await p.click('#shX'); await sleep(300);
   await p.goto(BASE + '/index.html?local&phase=prep#k=demo', { waitUntil: 'load' }); await p.reload({ waitUntil: 'load' }); await sleep(1200);
@@ -2620,7 +2709,7 @@ T('E112', 'Mesure d\'usage : skipper, propriétaire inconnu et stockage bloqué 
   await open(p, { me: 'paul', db: DBE() }); await visite(); ok(!noms(await usages(p)), 'compté sans propriétaire connu');
   /* téléphone qui ne garde rien : zéro, pas dix */
   await open(p, { me: 'paul', db: DBU() }); await p.evaluate(() => { const f = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (/^ion27:us:/.test(k)) throw new Error('plein'); return f.call(this, k, v); }; });
-  await visite(); ok(noms(await usages(p)) === 'ouverte', 'stockage bloqué : ' + noms(await usages(p)));
+  await visite(); ok(noms(await usages(p)) === 'ouverte v2', 'stockage bloqué : ' + noms(await usages(p)));
   /* pendant la croisière, Infos s'ouvre sur la météo : pas un choix */
   await open(p, { me: 'paul', db: DBU(), query: '?local&phase=trip' }); await enter(p); await p.$eval('#infoB', e => e.click()); await sleep(400); ok(!(await usages(p)).meteo, 'météo d\'office comptée');
   await p.$eval('#itabs [data-t="meteo"]', e => e.click()); await sleep(200); ok((await usages(p)).meteo === 1, 'météo touchée'); await p.click('#inX'); await sleep(300);
@@ -2632,6 +2721,33 @@ T('E112', 'Mesure d\'usage : skipper, propriétaire inconnu et stockage bloqué 
   await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); u = await usages(p); ok(u.ouverte === 2 && u.escale === 1, 'retour la semaine suivante : ' + JSON.stringify(u));
   /* visiteur */
   await open(p, { hash: 'v=vitrine', db: DBU() }); ok(!noms(await usages(p)), 'visiteur compté');
+  return p;
+});
+T('E240', 'Mesure d\'usage : rubriques d\'Infos choisies, feuille de route, liste, Google Maps, photo en grand ; revenir et sans réseau (#276)', async () => {
+  const p = await page();
+  await open(p, { me: 'paul', db: DBU(), query: '?local&phase=prep' });
+  await p.evaluateOnNewDocument(() => { delete Object.hasOwn; }); /* vieux téléphone (iOS 15.3) */
+  const n = async () => await usages(p), touche = s => p.$eval(s, e => e.click()).then(() => sleep(250));
+  /* vue liste déjà choisie : rien tant qu'elle reste derrière l'accueil */
+  await p.evaluate(() => localStorage.setItem('ion27:vue', 'liste')); await p.reload({ waitUntil: 'load' }); await sleep(1200);
+  await touche('#splash'); ok(!(await n()).liste, 'liste comptée derrière l\'accueil'); await enter(p); ok((await n()).liste === 1, 'liste : ' + JSON.stringify(await n()));
+  await touche('#cards .card:not(.ovc) .more'); await sleep(400);
+  await p.$eval('#shB a[data-gm]', e => { e.addEventListener('click', x => x.preventDefault()); e.click(); }); ok((await n()).gmaps === 1, 'Google Maps');
+  await touche('#shB img[data-zoom]'); ok((await n()).photo === 1, 'photo en grand'); await touche('#vzV [data-v="x"]'); await touche('#shX');
+  /* Infos : « Trajet » affiché d'office ne compte pas, les rubriques choisies oui ; Urgences et Sécurité jamais */
+  await touche('#infoB'); await touche('#itabs [data-ig="depart"]'); let u = await n(); ok(!u.voyage && !u.bateau, 'rubrique d\'office : ' + JSON.stringify(u));
+  for (const t of ['voyage', 'bateau', 'budget']) await touche('#itabs [data-t="' + t + '"]');
+  await touche('#itabs [data-ig="abord"]'); for (const t of ['rythme', 'eau']) await touche('#itabs [data-t="' + t + '"]');
+  const avant = noms(await n()); await touche('#itabs [data-ig="secu"]'); for (const t of ['urg', 'sec']) await touche('#itabs [data-t="' + t + '"]');
+  u = await n(); ok(['voyage', 'bateau', 'budget', 'rythme', 'eau'].every(g => u[g] === 1) && noms(u) === avant, 'Infos : ' + JSON.stringify(u)); await touche('#inX');
+  await p.$eval('#feuilleB', e => e.click()); await sleep(400); ok((await n()).feuille === 1, 'feuille de route'); await p.keyboard.press('Escape'); await sleep(300);
+  /* la semaine d'avant, et deux autres jours cette semaine : revenu et trois jours, une fois chacun */
+  await p.evaluate(() => { const t = Date.now(), l = new Date(t); l.setUTCDate(l.getUTCDate() - (l.getUTCDay() + 6) % 7 - 7); localStorage.setItem('ion27:us:demo:demo', JSON.stringify({ s: l.toISOString().slice(0, 10), g: ['ouverte'] })); });
+  const revient = () => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await revient(); ok((await n()).revenu === 1 && !(await n()).jours3, 'revenu : ' + JSON.stringify(await n()));
+  await p.evaluate(() => { const k = 'ion27:us:demo:demo', m = JSON.parse(localStorage.getItem(k)), j = (new Date().getUTCDay() + 6) % 7; m.j = [(j + 1) % 7, (j + 2) % 7]; localStorage.setItem(k, JSON.stringify(m)); });
+  await revient(); await revient(); u = await n(); ok(u.jours3 === 1 && u.revenu === 1, 'trois jours : ' + JSON.stringify(u));
+  ok(!u.hors_reseau, 'hors réseau trop tôt'); await p.setOfflineMode(true); await sleep(300); await p.setOfflineMode(false); await p.setOfflineMode(true); await sleep(300); ok((await n()).hors_reseau === 1, 'sans réseau : ' + JSON.stringify(await n())); await p.setOfflineMode(false);
   return p;
 });
 T('E114', 'Mesure d\'usage : Mon sac depuis l\'accueil compte ; météo, résas affichées d\'office, position refusée et panne partielle non (#179)', async () => {
@@ -2659,7 +2775,7 @@ T('E114', 'Mesure d\'usage : Mon sac depuis l\'accueil compte ; météo, résas 
 });
 T('E113', 'Mesure d\'usage : un envoi refusé ne se voit pas et ne crée aucun retour (#179)', async () => {
   const p = await page(); await p.evaluateOnNewDocument(() => { const f = window.matchMedia; window.matchMedia = q => /standalone/.test(q) ? { matches: true, addEventListener() {}, addListener() {} } : f.call(window, q); });
-  await open(p, { me: 'paul', db: DBU() }); ok(noms(await usages(p)) === 'icone ouverte', 'ouverte par l\'icône : ' + noms(await usages(p))); await p.evaluate(() => localStorage.setItem('ion27:deny', '1')); await enter(p); await card(p);
+  await open(p, { me: 'paul', db: DBU() }); ok(noms(await usages(p)) === 'icone ouverte v2', 'ouverte par l\'icône : ' + noms(await usages(p))); await p.evaluate(() => localStorage.setItem('ion27:deny', '1')); await enter(p); await card(p);
   const r = await p.evaluate(() => [(document.getElementById('toast') || {}).textContent || '', Object.keys((JSON.parse(localStorage.getItem('ion27db:demo')) || {}).retours || {}).length]);
   ok(!/Échec/.test(r[0]) && r[1] === 0 && await cls(p, '#sheet', 'on') && !(await usages(p)).escale, 'refus visible : ' + r);
   return p;
@@ -2668,9 +2784,12 @@ T('E113', 'Mesure d\'usage : un envoi refusé ne se voit pas et ne crée aucun r
 T('E130', 'Photos en grand : bateau, plan et fiche ; Échap, « retour » et le crédit gardent leur geste (#110)', async () => {
   const p = await page(NARROW); await open(p, { me: 'lea', db: DBE(), query: '?local&phase=prep' }); await enter(p);
   await p.click('#infoB'); await sleep(700); await p.$eval('#itabs [data-t="bateau"]', e => e.click()); await sleep(400);
+  // #300 : toutes les photos de l'annonce, chacune lisible, puis le plan en dernier
+  const gal = await p.$$eval('#boatGal img', l => Promise.all(l.map(i => new Promise(r => { const n = new Image(); n.onload = () => r(i.getAttribute('src')); n.onerror = () => r('KO ' + i.getAttribute('src')); n.src = i.src; }))));
+  ok(gal.length === 19 && new Set(gal).size === 19 && !gal.some(x => /^KO/.test(x)) && gal[18] === 'photos/boatPlan.jpg', 'galerie : ' + gal);
   await p.$eval('#boatGal img', e => e.click()); await sleep(500);
-  ok((await txt(p, '#vzV .cnnav span')) === '1 / 8' && /SamBoat/.test(await txt(p, '#vzV small')), 'bateau : ' + await txt(p, '#vzV'));
-  await p.click('#vzV [data-v="1"]'); ok((await txt(p, '#vzV .cnnav span')) === '2 / 8', 'photo suivante');
+  ok((await txt(p, '#vzV .cnnav span')) === '1 / 19' && /SamBoat/.test(await txt(p, '#vzV small')), 'bateau : ' + await txt(p, '#vzV'));
+  await p.click('#vzV [data-v="1"]'); ok((await txt(p, '#vzV .cnnav span')) === '2 / 19', 'photo suivante');
   await p.keyboard.press('Escape'); await sleep(500); ok(!await has(p, '#vzV') && await cls(p, '#infoP', 'on'), 'Échap ferme la photo et elle seule');
   await p.$eval('#boatGal .plan img', e => e.click()); await sleep(700);
   const r = await p.$eval('#vzV img', e => { const b = e.getBoundingClientRect(); return [e.naturalWidth, b.left, b.top, b.right, b.bottom]; });
@@ -2925,6 +3044,126 @@ T('E181', 'Badges : gagné en grand avec son nom, « déjà gagné » au rejeu, 
   const ligne = await p.$eval('#crB .sgame[data-rub="chaine"]', b => { const [m, n, i] = ['.med', 'b', 'i'].map(q => b.querySelector(q).getBoundingClientRect()); return m.right <= n.left && n.right <= i.left; });
   ok(ligne, 'rond, nom et état ne sont pas sur une ligne');
   await p.$eval('#crB .sgame[data-rub="chaine"]', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'E181-liste-apres'); await noOverflow(p, 'Liste des badges');
+  return p;
+});
+
+
+/* ---------- météo du carnet (#35) ---------- */
+const WXDB = () => ({ crew: CREW, carnet: { c1: { day: 'dim', text: 'Premier bain', by: 'fran', at: 1 }, c2: { day: 'jeu', text: 'Bientôt', by: 'fran', at: 2 } } });
+const base = p => p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+const wxBtn = async (p, a, id) => { await p.$eval('#cnB [data-cn="' + a + '"]' + (id ? '[data-id="' + id + '"]' : ''), e => e.click()); await sleep(600); };
+T('E190', 'Météo du carnet : calculée pour les journées finies qui ont un souvenir, lue par l\'équipage, hors ligne aussi', async () => {
+  WXJ.vu.length = 0;
+  const p = await page(); await faireDate(p, '2027-08-26T10:00:00+03:00'); await open(p, { sk: true, me: 'fran', db: WXDB() }); await carnet(p); await sleep(900);
+  let d = await base(p);
+  ok(d.carnet['meteo-dim'] && d.carnet['meteo-dim'].auto === true && d.carnet['meteo-dim'].wx.kn === 14, 'météo du dimanche : ' + JSON.stringify(d.carnet['meteo-dim']));
+  ok(!d.carnet['meteo-jeu'] && !d.carnet['meteo-lun'], 'journée non finie ou sans souvenir : ' + Object.keys(d.carnet).join());
+  ok(WXJ.vu.length === 1 && /\/\/api\.open-meteo\.com/.test(WXJ.vu[0]) && /start_date=2027-08-22/.test(WXJ.vu[0]), WXJ.vu.join(' '));
+  ok(/à .+ · NO 14 nds · .*soleil · 28° calculée/.test(await txt(p, '#cnB .cnwx')), await txt(p, '#cnB .cnwx'));
+  await noOverflow(p, 'Carnet avec météo'); await shot(p, 'E190-meteo');
+  await carnet(p); await sleep(600); ok(WXJ.vu.length === 1, 'recalculée : ' + WXJ.vu.length);
+  /* équipier : il la lit, sans bouton, et rien ne se calcule chez lui */
+  delete d.carnet['meteo-dim'];
+  await open(p, { me: 'paul', db: d }); await carnet(p); await sleep(900);
+  ok(!(await has(p, '#cnB .cnwx')) && !(await base(p)).carnet['meteo-dim'] && WXJ.vu.length === 1, 'calculée chez un équipier');
+  d.carnet['meteo-dim'] = { day: 'dim', wx: { kn: 9, dir: 0, code: 3, t: 27 }, spot: 'kioni', auto: true };
+  await open(p, { me: 'paul', db: d }); await carnet(p);
+  ok(/N 9 nds · .*nuageux · 27°/.test(await txt(p, '#cnB .cnwx')), 'équipier : ' + await txt(p, '#cnB'));
+  ok(!(await has(p, '#cnB [data-cn="wxedit"]')), 'un équipier peut corriger');
+  await p.setOfflineMode(true); await carnet(p); ok(/9 nds/.test(await txt(p, '#cnB .cnwx')), 'absente hors ligne'); await p.setOfflineMode(false);
+  await open(p, { db: d, hash: 'v=demo' }); ok(!/nds/.test(await txt(p, '#cnB') || ''), 'le visiteur voit la météo');
+  return p;
+});
+T('E191', 'Météo du carnet : corriger, saisir, revenir au calcul ; relevé troué ou tardif ; proposition à l\'identifiant d\'une météo refusée', async () => {
+  WXJ.vu.length = 0; WXJ.troue = true;
+  const p = await page(); await faireDate(p, '2027-08-29T10:00:00+03:00');
+  const db = { crew: CREW, carnet: { c1: { day: 's28', text: 'Dernier matin', by: 'fran', at: 1 } } };
+  await open(p, { sk: true, me: 'fran', db }); await carnet(p); await sleep(900);
+  ok(!(await has(p, '#cnB .cnwx')) && !(await base(p)).carnet['meteo-s28'], 'relevé troué enregistré');
+  ok(await has(p, '#cnB .cne'), 'souvenir absent');
+  /* panneau refermé puis rouvert sur le carnet, sans retoucher l'onglet : le calcul est réessayé */
+  WXJ.vu.length = 0; await p.click('#inX'); await sleep(400); await p.$eval('#infoB', e => e.click()); await sleep(900);
+  ok(WXJ.vu.length === 1, 'pas de nouvel essai à la réouverture : ' + WXJ.vu.length);
+  /* saisie à la main, gardée même si une autre donnée arrive pendant la frappe */
+  await wxBtn(p, 'wxedit');
+  await p.type('#cnB input[name="wxkn"]', '18'); await p.select('#cnB select[name="wxdir"]', '270'); await p.select('#cnB select[name="wxcode"]', '61');
+  await p.evaluate(() => dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' }))); await sleep(500);
+  ok((await p.$eval('#cnB input[name="wxkn"]', e => e.value)) === '18', 'saisie effacée par un redessin');
+  await p.type('#cnB input[name="wxt"]', '24'); await noOverflow(p, 'Saisie de la météo'); await shot(p, 'E191-saisie');
+  await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
+  let w = (await base(p)).carnet['meteo-s28'];
+  ok(w && w.auto === false && w.wx.kn === 18 && w.wx.dir === 270 && w.wx.code === 61 && w.wx.t === 24 && w.spot, JSON.stringify(w));
+  ok(/notée par le skipper/.test(await txt(p, '#cnB .cnwx')), await txt(p, '#cnB .cnwx'));
+  WXJ.troue = false; WXJ.vu.length = 0; await carnet(p); await sleep(600); ok(WXJ.vu.length === 0 && (await base(p)).carnet['meteo-s28'].wx.kn === 18, 'correction recalculée');
+  await p.setOfflineMode(true); await wxBtn(p, 'wxauto');
+  ok(/ta version reste/.test(await txt(p, '#toast')) && (await base(p)).carnet['meteo-s28'].wx.kn === 18, 'hors ligne : ' + await txt(p, '#toast'));
+  await p.setOfflineMode(false); await wxBtn(p, 'wxauto');
+  w = (await base(p)).carnet['meteo-s28'];
+  ok(w.auto === true && w.wx.kn === 14 && /start_date=2027-08-28/.test(WXJ.vu[0]), 'retour au calcul : ' + JSON.stringify(w));
+  /* proposition forgée à l'identifiant d'une météo : jamais publiée */
+  const d = await base(p); d.carnetp = { 'meteo-s28': { day: 's28', text: 'Piège', by: 'lea', at: 3 } };
+  await open(p, { sk: true, me: 'fran', db: d }); await carnet(p); await wxBtn(p, 'pub', 'meteo-s28');
+  const e = await base(p);
+  ok(/ne peut pas être publiée/.test(await txt(p, '#toast')) && e.carnet['meteo-s28'].wx.kn === 14 && e.carnetp['meteo-s28'], await txt(p, '#toast'));
+  return p;
+});
+T('E193', 'Météo du carnet : rôle illisible au démarrage, redemandé à la réouverture', async () => {
+  WXJ.vu.length = 0;
+  const p = await page(); await faireDate(p, '2027-08-26T10:00:00+03:00');
+  /* téléphone déjà skipper (carnet encore vide), puis relancé avec un rôle illisible */
+  await open(p, { sk: true, me: 'fran', db: { crew: CREW } });
+  await p.evaluate(db => { localStorage.setItem('ion27db:demo', JSON.stringify(db)); localStorage.setItem('ion27:noowner', '1'); }, WXDB());
+  await p.reload({ waitUntil: 'load' }); await sleep(1500); await carnet(p); await sleep(700);
+  ok(WXJ.vu.length === 0, 'calculée sans rôle confirmé : ' + WXJ.vu.length);
+  await p.evaluate(() => localStorage.removeItem('ion27:noowner'));
+  await p.click('#inX'); await sleep(400); await p.$eval('#infoB', e => e.click()); await sleep(1200);
+  ok((await base(p)).carnet['meteo-dim'], 'pas de météo après la réouverture');
+  return p;
+});
+T('E194', 'Météo du carnet : « Ajouter » prérempli avec la journée, sinon le jour noté le plus proche, hors ligne aussi', async () => {
+  const p = await page(); await faireDate(p, '2027-08-23T10:00:00+03:00');
+  const db = { crew: CREW, carnet: { c1: { day: 'lun', text: 'En cours', by: 'fran', at: 1 }, 'meteo-dim': { day: 'dim', wx: { kn: 9, dir: 270, code: 3, t: 27 }, spot: '', auto: false } } };
+  await open(p, { sk: true, me: 'fran', db }); await carnet(p);
+  const champs = () => p.$eval('#cnB form[data-f="wx"]', f => [f.elements.wxkn.value, f.elements.wxdir.value, f.elements.wxcode.value, f.elements.wxt.value].join());
+  const src = () => txt(p, '#cnB .wxsrc');
+  /* journée pas finie, avec réseau : Open-Meteo de ce jour */
+  await wxBtn(p, 'wxedit', 'lun');
+  ok((await champs()) === '14,315,0,28' && /Open-Meteo pour ce jour/.test(await src()), await champs() + ' ' + await src());
+  await shot(p, 'E194-prerempli');
+  ok(!(await base(p)).carnet['meteo-lun'], 'enregistrée sans le demander');
+  /* hors ligne, sans prévision gardée : le jour noté le plus proche */
+  await wxBtn(p, 'wxno'); await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ion27:met:')).forEach(k => localStorage.removeItem(k)));
+  await p.setOfflineMode(true); await wxBtn(p, 'wxedit', 'lun');
+  ok((await champs()) === '9,270,3,27' && /Repris du dimanche 22/.test(await src()), await champs() + ' ' + await src());
+  await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
+  const w = (await base(p)).carnet['meteo-lun'];
+  ok(w && w.auto === false && w.wx.kn === 9 && w.spot, JSON.stringify(w));
+  await p.setOfflineMode(false);
+  /* aucune valeur connue : formulaire vide ; réponse arrivée alors qu'on a commencé à taper : rien ne change */
+  const q = await page(); await faireDate(q, '2027-08-23T10:00:00+03:00');
+  await q.evaluateOnNewDocument(() => { const f = window.fetch; window.fetch = (u, o) => /start_date=/.test(String(u)) ? new Promise(r => setTimeout(r, 1500)).then(() => f(u)) : f(u, o); });
+  await open(q, { sk: true, me: 'fran', db: { crew: CREW, carnet: { c1: db.carnet.c1 } } }); await carnet(q);
+  await wxBtn(q, 'wxedit', 'lun');
+  const lire = () => q.$eval('#cnB form[data-f="wx"]', f => f.elements.wxkn.value + '|' + f.elements.wxt.value);
+  ok((await lire()) === '|' && !(await has(q, '#cnB .wxsrc')), 'formulaire pas vide : ' + await lire());
+  await q.type('#cnB input[name="wxkn"]', '7'); await sleep(1800);
+  ok((await lire()) === '7|', 'saisie remplacée : ' + await lire());
+  await q.ctx.close();
+  /* hors ligne avec la prévision gardée sur le téléphone : elle est proposée, avec son âge */
+  const saved = H.slice(); H.splice(0, H.length, ...Array.from({ length: 168 }, (_, i) => new Date(Date.UTC(2027, 7, 23) + i * 36e5).toISOString().slice(0, 13) + ':00'));
+  try {
+    const r = await page(); await faireDate(r, '2027-08-23T10:00:00+03:00');
+    await open(r, { sk: true, me: 'fran', db: { crew: CREW, carnet: { c1: db.carnet.c1 } } }); await carnet(r); await sleep(4000);
+    await r.setOfflineMode(true); await wxBtn(r, 'wxedit', 'lun');
+    ok(/gardée sur ton téléphone, reçue/.test(await txt(r, '#cnB .wxsrc') || ''), 'prévision gardée non proposée : ' + await txt(r, '#cnB form[data-f="wx"]'));
+    await r.setOfflineMode(false); await r.ctx.close();
+  } finally { H.splice(0, H.length, ...saved); }
+  return p;
+});
+T('E192', 'Météo du carnet : ouverte bien plus tard, elle vient de l\'archive', async () => {
+  WXJ.vu.length = 0;
+  const p = await page(); await faireDate(p, '2027-12-01T10:00:00+02:00'); await open(p, { sk: true, me: 'fran', db: { crew: CREW, carnet: { c1: { day: 'ven', text: 'Fin', by: 'fran', at: 1 } } } }); await carnet(p); await sleep(900);
+  ok(WXJ.vu.length === 1 && /archive-api\.open-meteo\.com/.test(WXJ.vu[0]), 'adresse : ' + WXJ.vu.join(' '));
   return p;
 });
 

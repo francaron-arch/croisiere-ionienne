@@ -3,6 +3,7 @@
    cette liste (une nouvelle = un nouveau cache, l'ancien est supprimé à l'activation) et le préfixe, ion27-
    en production, ion27rec- en recette : chacun ne lit et ne supprime que ses propres caches.
    Mise à jour (#161) : ce qui n'a pas changé est recopié de l'ancien cache, le reste seul est téléchargé.
+   Rien n'entre dans la copie sans ressembler au fichier attendu (#288, voir « bonne »).
    Stratégie : index.html et sw.js en réseau d'abord (1 s max, sinon la copie en cache) ;
    config.js en cache d'abord, rafraîchi en arrière-plan ; le reste (photos, fb.js, icônes) en cache d'abord ; polices Google en cache à part. */
 const P="__PFX__",V=P+"__VER__",FILES=__FILES__,FRESH=["index.html","config.js","./","sw.js"];
@@ -13,6 +14,16 @@ const menage=()=>anciens().then(ks=>Promise.all(ks.map(k=>caches.delete(k))));
    première mise à jour, et une copie abîmée se voit. On lit un clone : l'original reste à ranger. */
 const conforme=async(f,res)=>{const h=await crypto.subtle.digest("SHA-256",await res.clone().arrayBuffer());
   return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("").startsWith(FILES[f])};
+/* À l'usage (hors installation) : une réponse « OK » mérite-t-elle d'être gardée sous ce nom ? (#288)
+   La page et config.js sont souvent plus récents que la liste : on les reconnaît à leur contenu (la marque de fin
+   de app.html dit que la page est celle de l'appli, et entière). Les autres fichiers de la liste : leur empreinte. */
+const MARQUE="<!-- appli complète -->";
+const bonne=async(f,res)=>{if(!res.ok)return false;
+  if(f==="index.html")return(await res.clone().text()).includes(MARQUE);
+  if(f==="config.js"){const t=await res.clone().text();return!t.trimStart().startsWith("<")&&t.includes("window.FIREBASE_CONFIG")&&/\}\s*;\s*$/.test(t)} /* un fichier coupé en route ne finit pas par « }; » */
+  return!FILES[f]||conforme(f,res)};
+/* range la réponse dans la copie si elle est bonne ; lit un clone, la page reçoit l'original sans attendre */
+const ranger=(e,f,cle,res)=>{const c=res.clone();e.waitUntil(bonne(f,c).then(async ok=>{if(ok)await(await caches.open(V)).put(cle,c)}).catch(()=>{}))};
 /* Copie déjà gardée et conforme, ou rien. V d'abord (une installation coupée reprend où elle en était).
    Un cache effacé pendant la lecture n'est pas une erreur : le fichier sera téléchargé. */
 const gardee=async f=>{for(const n of[V,...await anciens()])try{
@@ -45,14 +56,19 @@ self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;c
   const rel=u.pathname.slice(self.registration.scope.replace(location.origin,"").length)||"./";
   if(rel.startsWith("recette/"))return; /* la recette a son propre service worker (dossier recette/) */
   /* config.js bloque l'affichage de la page : la copie tout de suite, la nouvelle pour la fois suivante */
-  if(rel==="config.js"){const net=fetch(new Request(r,{cache:"no-cache"})).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res});
+  if(rel==="config.js"){const net=fetch(new Request(r,{cache:"no-cache"})).then(res=>{ranger(e,rel,r,res);return res});
     e.waitUntil(net.catch(()=>{}));e.respondWith(caches.match(r,{ignoreSearch:true}).then(m=>m||net));return}
-  if(r.mode==="navigate"||FRESH.includes(rel)){const key=r.mode==="navigate"?"index.html":r;
+  /* seule l'adresse de l'appli est l'appli : un autre fichier ouvert comme une page suit la voie commune (#288) */
+  const appli=r.mode==="navigate"&&(rel==="./"||rel==="index.html");
+  if(appli||r.mode!=="navigate"&&FRESH.includes(rel)){const key=appli?"index.html":r,nom=appli||rel==="./"?"index.html":rel;
     /* réseau d'abord, en revalidant auprès du serveur (pas de copie périmée du cache HTTP) ; au bout
-       d'une seconde, la copie gardée : en mer le réseau répond souvent à peine (#137) */
-    const net=fetch(r.mode==="navigate"?new Request(u.pathname,{cache:"no-cache",credentials:"same-origin"}):new Request(r,{cache:"no-cache"})).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(key,c))}return res});
-    e.waitUntil(net.catch(()=>{}));
-    /* une réponse en erreur (404, 503 : hébergeur en panne ou publication ratée) ne vaut pas mieux que pas de réseau :
-       la copie gardée passe devant (#271). Sans copie, on montre ce que le serveur répond. */
-    e.respondWith(caches.match(key,{ignoreSearch:true}).then(m=>m?Promise.race([net,new Promise(ok=>setTimeout(ok,1000))]).then(res=>res&&res.ok?res:m).catch(()=>m):net));return}
-  e.respondWith(caches.match(r,{ignoreSearch:true}).then(m=>m||fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res})))});
+       d'une seconde, la copie gardée : en mer le réseau répond souvent à peine (#137). La page doit être
+       arrivée entière pour être reconnue. */
+    const net=fetch(appli?new Request(u.pathname,{cache:"no-cache",credentials:"same-origin"}):new Request(r,{cache:"no-cache"})).then(async res=>{
+      const bon=await bonne(nom,res),c=bon&&res.clone();
+      return{res,bon,range:bon?caches.open(V).then(x=>x.put(key,c)).catch(()=>{}):0}});
+    e.waitUntil(net.then(n=>n.range).catch(()=>{}));
+    /* une réponse en erreur (404, 503 : hébergeur en panne ou publication ratée) ou qui n'est pas l'appli ne vaut pas
+       mieux que pas de réseau : la copie gardée passe devant (#271, #288). Sans copie, on montre ce que le serveur répond. */
+    e.respondWith(caches.match(key,{ignoreSearch:true}).then(m=>m?Promise.race([net,new Promise(ok=>setTimeout(ok,1000))]).then(n=>n&&n.bon?n.res:m).catch(()=>m):net.then(n=>n.res)));return}
+  e.respondWith(caches.match(r,{ignoreSearch:true}).then(m=>m||fetch(r).then(res=>{ranger(e,rel,r,res);return res})))});

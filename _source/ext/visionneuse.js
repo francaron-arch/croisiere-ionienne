@@ -7,7 +7,7 @@ const vzLegende=f=>{const c=f&&f.querySelector("figcaption");return c?c.textCont
 /* au bateau, la légende décrit la photo et le crédit est commun ; dans une fiche, la légende est le crédit */
 function vzItem(im){const f=im.closest("figure"),g=im.closest("#boatGal");
   return g?{src:im.src,alt:im.alt,mot:vzLegende(f),cred:g.dataset.cred||""}:{src:im.src,alt:im.alt,mot:"",cred:vzLegende(f)}}
-function vzOpen(im){const g=im.closest("#boatGal"),l=g?[...g.querySelectorAll("img")]:[im];
+function vzOpen(im){usage("photo");const g=im.closest("#boatGal"),l=g?[...g.querySelectorAll("img")]:[im];
   VZ={l:l.map(vzItem),i:l.indexOf(im),de:im};vzView();$("vzV").querySelector('[data-v="x"]').focus({preventScroll:true})}
 function vzView(){let v=$("vzV");if(!VZ){if(v)v.remove();return}
   if(!v){v=document.createElement("div");v.id="vzV";v.setAttribute("role","dialog");v.setAttribute("aria-modal","true");v.setAttribute("aria-label","Photo en grand");document.body.appendChild(v);v.onclick=vzClick}
