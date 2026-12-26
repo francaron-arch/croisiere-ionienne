@@ -732,7 +732,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Un second voyage se déclare en base, sans republier les règles.
 
 ### Voyages passés : importer, lire, carte, « Mes voyages » (#396, #397, #398, #400)
-🧪 26/12/2026, **dans la recette seulement**, après « Essayer la 3.0 ». Écrans dans `_source/v3/voyage*.js` et `voyages.css` ; plan : `_source/plans/2026-12-26-lire-voyages-passes.md`. Tant que la connexion à part (#395) n'est pas branchée, les écrans tournent sur une base en mémoire en mode démo ; le moteur, lui, est essayé avec les vraies règles (L1 à L5).
+🧪 26/12/2026, **dans la recette seulement**, après « Essayer la 3.0 ». Écrans dans `_source/v3/voyage*.js` et `voyages.css` ; plan : `_source/plans/2026-12-26-lire-voyages-passes.md`. Les écrans lisent la base par la connexion à part (#395) ; en mode démo, une base en mémoire la remplace. Le moteur est essayé avec les vraies règles (L1 à L5).
 
 **« Mes voyages » (#400)**
 - Quand j'ai touché « Essayer la 3.0 », je vois « Mes voyages » sur l'accueil, sous « Espace équipage ». L'aperçu « comme mes proches » et la vraie appli ne l'ont pas ; un visiteur ne l'a que si un voyage passé s'est déjà ouvert sur son téléphone par un lien (#402).
