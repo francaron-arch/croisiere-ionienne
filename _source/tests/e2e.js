@@ -4032,6 +4032,8 @@ T('E305', 'Accueil : sous une longue annonce non lue, « Urgences » entier sans
       ok(await p.$('#newsS .newsb'), 'annonce absente, ' + ou);
       ok(await urg(), '« Urgences » hors de l\'écran, en double ou recouvert, ' + ou);
       await noOverflow(p, ou);
+      /* « Embarquer » entier sans défiler sur 375 × 812, même avec la longue annonce (critère de #329) */
+      if (w === 375) ok(await p.$eval('#goB', e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), '« Embarquer » coupé, ' + ou);
       if (db === une) {
         await shot(p, 'E305-' + w + '-' + phase);
         /* la longue annonce se lit jusqu'au bout et « OK, vu » reste touchable ; « Urgences » revient à sa place */
