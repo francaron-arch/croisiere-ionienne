@@ -65,7 +65,7 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     out[id]=q}
   return out}
 function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(({from,...i})=>({...i,t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
-  near:okId(i.near)?i.near:"",url:okUrl(i.url)?i.url:"",img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
+  ...(i.ex===undefined?{}:{ex:okId(i.ex)?i.ex:""}),near:okId(i.near)?i.near:"",url:okUrl(i.url)?i.url:"",img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
   likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:jourIdee(STOP_T.includes(i.stop)?i.stop:"",i.day),by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}
 /* Listes, votes, résas, annonces et réglages (#145) : une ligne sans texte est ignorée, un champ du
@@ -99,6 +99,13 @@ function cleanConf(l){return okDocs(l).map(c=>({...c,vk:okId(c.vk)?c.vk:null,off
 /* Ce qu'un visiteur reçoit d'une idée : jamais le crédit d'une photo prise par l'équipage, car
    c'est le prénom de son auteur (#157). Les crédits des photos publiées ailleurs restent. */
 const visCredit=(img,c)=>String(img||"").startsWith("data:")?"":c||"";
+/* Lien visiteur (#256) : une photo prise par l'équipage (data:) ne sort pas, on peut y reconnaître des
+   gens. À sa place, une photo d'exemple libre de droits, désignée par sa clé « ex » (liste « exemples »,
+   donnees/photos.js), toujours la même pour une idée. Sert à la publication et à la lecture : une
+   ancienne vitrine qui contient encore des photos ne les montre plus. */
+function photoVisiteur(i,exemples){const perso=String(i.img||"").startsWith("data:");
+  const k=exemples.includes(i.ex)?i.ex:perso&&exemples.length?exemples[[...String(i.id)].reduce((a,c)=>a+c.charCodeAt(0),0)%exemples.length]:"";
+  return k||perso?{img:"",ex:k,imgc:""}:{img:i.img||"",ex:"",imgc:visCredit(i.img,i.imgc)}}
 /* Une idée supprimée n'est pas effacée : elle porte « del » (date) et se range dans « Écartés ». */
 function splitIdeas(l){return{on:l.filter(i=>!i.del),out:l.filter(i=>i.del).sort((a,b)=>b.del-a.del)}}
 
@@ -252,6 +259,11 @@ function quizPlace(L,me,rest,badges,ouvert){const x=L.find(e=>e.id===me),s=n=>n>
   else if(rest)out.push("Il te reste "+rest+" question"+s(rest)+" à jouer"+(badges?" et "+b+" à gagner":"")+".");
   else if(badges)out.push("Tu as joué toutes les questions.","Il te reste "+b+" à gagner.");
   return out}
+/* ---------- lien Google Maps d'un lieu (#234) ----------
+   La fiche du lieu seulement pour un lieu de la liste (donnees/gmaps.js) resté à son nom et à sa place (à 300 m près) :
+   une recherche par nom peut tomber ailleurs. Sinon la position seule : aucun texte saisi par l'équipage ne part. */
+function gmapsLien(o,fiches){const base="https://www.google.com/maps/search/?api=1&query=",f=Object.prototype.hasOwnProperty.call(fiches,o.id)&&fiches[o.id];
+  return f&&o.name===f.n&&Math.abs(o.la-f.la)<.003&&Math.abs(o.lo-f.lo)<.003?{fiche:true,url:base+encodeURIComponent(f.q)}:{fiche:false,url:base+o.la+","+o.lo}}
 /* Combien d'équipiers ont choisi chaque réponse : [bonne, faux1, faux2]. */
 function quizVotes(docs,ids,key){const v=[0,0,0];docs.forEach(d=>{const n=d.a[key];if(n&&ids.includes(d.id))v[n>=100?0:n]++});return v}
 /* « Questions maudites » : les plus ratées, dès que trois personnes ont joué. Seulement celles que
@@ -274,18 +286,43 @@ function cleanCarnet(l){return okDocs(l).filter(d=>CDAYS.includes(d.day)).map(d=
    saisie par le skipper. demo : données d'essai de la recette. */
 const wxId=day=>"meteo-"+day;
 const wxNum=(v,min,max)=>typeof v==="number"&&v>=min&&v<=max;
+/* les champs ajoutés en 2.13 (#315) sont tous facultatifs : une fiche d'avant reste lue telle quelle,
+   et une valeur abîmée est écartée sans écarter la journée */
+function cleanWxPart(p){if(!p||!wxNum(p.kn,0,150)||!wxNum(p.code,0,99)||!wxNum(p.t,-30,60)||!(p.dir===null||wxNum(p.dir,0,360)))return null;
+  const o={kn:Math.round(p.kn),dir:p.dir,code:Math.round(p.code),t:Math.round(p.t)};if(wxNum(p.gust,0,200))o.gust=Math.round(p.gust);return o}
 function cleanWx(l){const out={};okDocs(l).forEach(d=>{const w=d.wx;
   if(!CDAYS.includes(d.day)||d.id!==wxId(d.day)||!w||!wxNum(w.kn,0,150)||!wxNum(w.code,0,99)||!wxNum(w.t,-30,60)||!(w.dir===null||wxNum(w.dir,0,360)))return;
-  out[d.day]={day:d.day,kn:Math.round(w.kn),dir:w.dir,code:Math.round(w.code),t:Math.round(w.t),spot:okId(d.spot)?d.spot:"",auto:d.auto===true,demo:d.demo===true}});return out}
-/* La journée d'un relevé horaire Open-Meteo, de 9 h à 19 h : vent moyen, direction moyenne (des
-   vecteurs, pas des degrés), temps le plus marqué, température maximale. Une seule heure sans
-   valeur : rien, pour ne jamais figer un chiffre faux. */
-function wxSummary(h,date){const t=(h&&h.time)||[];let x=0,y=0,v=0,code=0,max=-99,n=0;
+  const o=out[d.day]={day:d.day,kn:Math.round(w.kn),dir:w.dir,code:Math.round(w.code),t:Math.round(w.t),spot:okId(d.spot)?d.spot:"",auto:d.auto===true,demo:d.demo===true};
+  if(wxNum(w.kmax,0,150))o.kmax=Math.round(w.kmax);
+  if(wxNum(w.gust,0,200))o.gust=Math.round(w.gust);
+  if(wxNum(w.wave,0,30))o.wave=Math.round(w.wave*10)/10;
+  if(wxNum(w.sea,0,45))o.sea=Math.round(w.sea);
+  const parts={};["m","d","s"].forEach(k=>{const x=w.parts&&cleanWxPart(w.parts[k]);if(x)parts[k]=x});
+  if(Object.keys(parts).length)o.parts=parts});return out}
+/* La journée d'un relevé horaire Open-Meteo, de 9 h à 19 h : vent moyen et maximal, direction moyenne
+   (des vecteurs, pas des degrés), rafales, temps le plus marqué, température maximale, et l'état à
+   9 h, 13 h et 18 h. Une seule heure sans valeur : rien, pour ne jamais figer un chiffre faux (les
+   rafales, elles, sont facultatives). */
+function wxSummary(h,date){const t=(h&&h.time)||[],num=a=>typeof a==="number"&&isFinite(a);let x=0,y=0,v=0,code=0,max=-99,n=0,kmax=0,gust=null;const parts={};
   for(let k=9;k<=19;k++){const i=t.indexOf(date+"T"+String(k).padStart(2,"0")+":00");if(i<0)return null;
-    const [s,d,c,tp]=["wind_speed_10m","wind_direction_10m","weather_code","temperature_2m"].map(f=>h[f]&&h[f][i]);
-    if([s,d,c,tp].some(a=>typeof a!=="number"||!isFinite(a)))return null;
-    v+=s;x+=s*Math.sin(d*Math.PI/180);y+=s*Math.cos(d*Math.PI/180);code=Math.max(code,c);max=Math.max(max,tp);n++}
-  return{kn:Math.round(v/n),dir:Math.hypot(x,y)<.5?null:Math.round(Math.atan2(x,y)*180/Math.PI+360)%360,code,t:Math.round(max)}}
+    const [s,d,c,tp]=["wind_speed_10m","wind_direction_10m","weather_code","temperature_2m"].map(f=>h[f]&&h[f][i]),g=h.wind_gusts_10m&&h.wind_gusts_10m[i];
+    if([s,d,c,tp].some(a=>!num(a)))return null;
+    v+=s;x+=s*Math.sin(d*Math.PI/180);y+=s*Math.cos(d*Math.PI/180);code=Math.max(code,c);max=Math.max(max,tp);kmax=Math.max(kmax,s);if(num(g))gust=Math.max(gust||0,g);n++;
+    const part={9:"m",13:"d",18:"s"}[k];
+    if(part){parts[part]={kn:Math.round(s),dir:Math.round(d)%360,code:c,t:Math.round(tp)};if(num(g))parts[part].gust=Math.round(g)}}
+  const o={kn:Math.round(v/n),dir:Math.hypot(x,y)<.5?null:Math.round(Math.atan2(x,y)*180/Math.PI+360)%360,code,t:Math.round(max),kmax:Math.round(kmax),parts};
+  if(gust!==null)o.gust=Math.round(gust);return o}
+/* La mer de la journée (relevé marin) : plus grande houle et température moyenne de l'eau, 9 h à 19 h.
+   Ce qui manque n'est pas rendu. */
+function wxMer(h,date){const t=(h&&h.time)||[],L=[];for(let k=9;k<=19;k++){const i=t.indexOf(date+"T"+String(k).padStart(2,"0")+":00");if(i>=0)L.push(i)}
+  const val=f=>L.map(i=>h[f]&&h[f][i]).filter(a=>typeof a==="number"&&isFinite(a)),vg=val("wave_height"),eau=val("sea_surface_temperature"),o={};
+  if(vg.length)o.wave=Math.round(Math.max(...vg)*10)/10;
+  if(eau.length)o.sea=Math.round(eau.reduce((a,b)=>a+b,0)/eau.length);
+  return o}
+/* La journée en un mot, d'après le vent le plus fort : 0 calme, 1 tranquille, 2 agité, 3 musclé. */
+const WXNIV=["calme","tranquille","agité","musclé"];
+const wxVent=w=>w.kmax===undefined?w.kn:Math.max(w.kmax,w.kn);
+const wxNiveau=kn=>kn<10?0:kn<16?1:kn<22?2:3;
 /* Date d'un jour du voyage, mouillage de sa nuit (le samedi du retour prend celle du vendredi) et
    journée finie : après 20 h, ici = « AAAA-MM-JJTHH » à l'heure grecque. */
 function wxDate(day,v){const n=Object.keys(v.jours).find(k=>v.jours[k]===day);return v.annee+"-"+String(v.mois+1).padStart(2,"0")+"-"+String(n).padStart(2,"0")}
@@ -295,7 +332,9 @@ function wxFinie(date,ici){return ici>=date+"T20"}
 function wxProche(wx,day){const i=CDAYS.indexOf(day);return CDAYS.filter(d=>d!==day&&wx[d]).sort((a,b)=>Math.abs(CDAYS.indexOf(a)-i)-Math.abs(CDAYS.indexOf(b)-i)||CDAYS.indexOf(a)-CDAYS.indexOf(b))[0]||""}
 /* « Enregistrer » remplacerait-il la correction d'un autre ? Oui si la météo notée à la main a changé depuis
    l'ouverture du formulaire et diffère de la saisie. Une météo calculée se remplace sans demander. */
-function wxConflit(avant,ici,saisie){const sig=w=>w?[w.kn,w.dir,w.code,w.t].join():"";return!!ici&&!ici.auto&&sig(ici)!==sig(avant)&&sig(ici)!==sig(saisie)}
+function wxConflit(avant,ici,saisie){const sig=w=>w?[w.kn,w.dir,w.code,w.t,w.kmax,w.wave].join():"";
+  /* une houle non saisie n'est pas envoyée : elle ne compte pas comme un écart */
+  return!!ici&&!ici.auto&&sig(ici)!==sig(avant)&&sig(ici)!==sig(saisie&&saisie.wave===undefined?{...saisie,wave:ici.wave}:saisie)}
 /* La prévision garde environ 92 jours de passé ; au-delà, seule l'archive répond. */
 function wxArchive(date,now){return now-Date.parse(date+"T12:00:00Z")>90*864e5}
 function wxCiel(c){return c<=1?"soleil":c<=2?"éclaircies":c===3?"nuageux":c<=48?"brume":c<=67?"pluie":c<=77?"neige":c<=82?"averses":"orage"}
@@ -544,6 +583,8 @@ const masqueCles=s=>String(s==null?"":s).replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]
 function retourDoc(kind,t,page,v,by,at){
   const txt=masqueCles(t).trim().slice(0,1000);if(!txt)return null;
   return{kind:["souci","idee","erreur"].includes(kind)?kind:"souci",t:txt,page:String(page||"").slice(0,60),v:String(v||"").slice(0,60),by:String(by||"").slice(0,40),at}}
+/* Le jour du téléphone (« 2027-08-21 »), pas celui de Londres : à bord, le plafond repart à minuit (#129). */
+const jourLocal=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 /* Une erreur à signaler est un défaut de l'appli, pas une coupure de réseau ni un refus de la base. */
 function errUtile(m){return!!m&&!/failed to fetch|load failed|networkerror|network request failed|importing a module|dynamically imported module|network connection was lost|could not connect|network-request-failed|abort|share canceled|permission[- ]denied|insufficient permissions|unavailable|offline|timeout|quota|script error|resizeobserver|notallowederror/i.test(m)}
 /* Au plus 5 erreurs par jour et par appareil, chacune une fois (les chiffres ne distinguent pas).

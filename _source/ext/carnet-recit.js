@@ -63,13 +63,15 @@ const cnDuJour=d=>DATA.carnet.filter(x=>x.day===d);
 const cnDates=()=>cnPeriode(DAY[CDAYS[0]].D,DAY[CDAYS[CDAYS.length-1]].D,VOYAGE.annee);
 function cnTuile(d){const L=cnDuJour(d),x=L.find(y=>y.img),w=DATA.wx[d],j=DAY[d];
   return'<button class="cnjour'+(x?"":" lieu")+'" data-cn="jour" data-id="'+d+'">'+(x?'<img src="'+esc(x.img)+'" alt="" loading="lazy">':img(eff(j).ph)?'<img src="'+esc(img(eff(j).ph))+'" alt="" loading="lazy"><i>Photo du lieu'+(phm(eff(j).ph).a?' · '+esc(phm(eff(j).ph).a):'')+'</i>':'')+
-    (w?'<em>'+WMO(w.code)+' '+w.t+'° · '+w.kn+' nd</em>':'')+'<b>'+esc(j.D.replace(/ [^ ]+$/,""))+'</b><span>'+esc(cnNoms(d))+(L.length?' · '+L.length+(L.length>1?' souvenirs':' souvenir'):'')+'</span></button>'}
+    (w?'<em>'+WMO(w.code)+' '+w.t+'° · '+wxVent(w)+' nd max</em>':'')+'<b>'+esc(j.D.replace(/ [^ ]+$/,""))+'</b><span>'+esc(cnNoms(d))+(L.length?' · '+L.length+(L.length>1?' souvenirs':' souvenir'):'')+'</span></button>'}
 function cnSemaine(){const x=DATA.carnet.find(y=>y.img),mn=cnMilles(CDAYS);
   const reperes=CDAYS.map(d=>{const n=eff(DAY[d]).night;return n&&BY[n]?{o:BY[n],c:DAY[d].c,n:cnNum(d)}:null}).filter(Boolean);
   let h=(x?'<figure class="cnhero"><img src="'+esc(x.img)+'" alt="">':cnPhotoLieu(eff(DAY[CDAYS[0]]).ph,"cnhero").replace("</figure>",""))+'<div><h2>Notre semaine</h2><span>'+esc(cnDates())+(mn?' · ≈ '+mn+' milles au programme':'')+'</span></div></figure>';
   if(!DATA.carnet.length&&!WXE)h+='<div class="empty">Le carnet se remplira pendant la croisière.</div>';
+  h+=cnGraphe();
   h+=cnCarte(CDAYS,reperes,"La route prévue pour la semaine");
-  CDAYS.forEach(d=>{h+=cnTuile(d);if(cnDuJour(d).length||WXE&&WXE.day===d)h+=wxLine(d)});
+  /* sous les jours, seul le skipper garde la ligne météo et ses boutons : l'équipage a le graphe */
+  CDAYS.forEach(d=>{h+=cnTuile(d);if(WXE&&WXE.day===d||ISSK&&(cnDuJour(d).length||DATA.wx[d]))h+=wxLine(d)});
   const n=DATA.carnetp.length;
   h+=n>6?'<button class="btn s" data-cn="relire">Propositions en attente ('+n+')</button>':cnListeProps("");
   return h}
@@ -78,7 +80,7 @@ function cnPage(d){const j=DAY[d],L=cnDuJour(d),x=L.find(y=>y.img),stops=cnStops
   let h='<nav class="cnfrise" aria-label="Les jours">'+CDAYS.map(k=>'<button data-cn="jour" data-id="'+k+'"'+(k===d?' class="on" aria-current="true"':'')+' aria-label="'+esc(DAY[k].D)+'"><small>'+esc(DAY[k].D.slice(0,2))+'</small>'+cnNum(k)+(cnDuJour(k).length?'<i></i>':'')+'</button>').join("")+'</nav>'+
     '<button class="btn s sm" data-cn="semaine">‹ La semaine</button>'+
     (x?'<figure class="cnhero cne" data-cnid="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Ouvrir la photo du jour"><img src="'+esc(x.img)+'" alt="Photo du '+esc(dayName(d))+'">':cnPhotoLieu(eff(j).ph,"cnhero").replace("</figure>",""))+'<div><h2>'+esc(j.D)+'</h2><span>'+esc(cnNoms(d))+'</span></div></figure>'+
-    '<p class="cnprogj">Au programme'+(mn?' · ≈ '+mn+' milles':'')+' : '+esc(cnNoms(d)||"rien de noté")+'</p>'+wxLine(d);
+    '<p class="cnprogj">Au programme'+(mn?' · ≈ '+mn+' milles':'')+' : '+esc(cnNoms(d)||"rien de noté")+'</p>'+cnMeteoJour(d);
   h+=L.filter(y=>y.text).map(y=>'<article class="cne cnq" data-cnid="'+esc(y.id)+'" tabindex="0" role="button" aria-label="Ouvrir ce souvenir"><p>« '+esc(y.text)+' »</p><small>'+esc(y.by?mName(y.by):"")+'</small>'+(cnAttend(y.id)?'<small class="cnatt">⏳ à envoyer</small>':'')+'</article>').join("");
   const ph=L.filter(y=>y.img);
   if(ph.length)h+='<div class="cngrille">'+ph.map(y=>'<button class="cne" data-cnid="'+esc(y.id)+'" aria-label="Ouvrir la photo'+(y.by?' de '+esc(mName(y.by)):'')+'"><img src="'+esc(y.img)+'" alt="Photo du '+esc(dayName(d))+'" loading="lazy">'+(cnAttend(y.id)?'<small class="cnatt">⏳</small>':'')+'</button>').join("")+'</div>';

@@ -28,9 +28,11 @@ const actPts=d=>seqOf(d).map(i=>BY[i]).filter(o=>isAct(o)&&(o.day!=="long"||S.lo
 const dayView=id=>{const d=eff(DAY[id]),pts=d.segs.flatMap(k=>ROUTES[k]).concat(d.segs.length?actPts(d):[]);if(!pts.length){const s=id==="s28"?[[38.6005,20.546],[38.6990,20.68],[38.8440,20.7215],[38.9255,20.7653]]:[[38.7884,20.7209],[38.9255,20.7653]];return fitPts(s,1.5)}return fitPts(pts,1)};
 const stopView=id=>{const o=BY[id];if(isAct(o)&&o.path)return fitPts(o.path,1.2+(o.span||3)/4);if(isAct(o))return centerOn(o.la,o.lo,Math.max(4,(o.span||3)*1.6));return centerOn(o.la,o.lo,Math.max(5,Math.min(9,S.vb?S.vb.w:9)))};
 function zoomAt(f,cx,cy){const v=S.vb,[W]=size(),px=v.x+cx/W*v.w,py=v.y+cy/W*v.w;setV({x:px-(px-v.x)*f,y:py-(py-v.y)*f,w:v.w*f})}
-$("zIn").onclick=()=>{anim++;S.touched=true;const[W,H]=size();zoomAt(.6,W/2,(H-ob())/2)};
-$("zOut").onclick=()=>{anim++;S.touched=true;const[W,H]=size();zoomAt(1/.6,W/2,(H-ob())/2)};
-$("zFit").onclick=()=>{S.touched=false;goV(curView())};
+/* pendant un placement, on zoome autour de l'épingle (#333) */
+const zoomC=()=>{const[W,H]=size(),q=placeXY();return q&&q[0]>0&&q[0]<W&&q[1]>0&&q[1]<H?q:[W/2,(H-ob())/2]};
+$("zIn").onclick=()=>{anim++;S.touched=true;zoomAt(.6,...zoomC())};
+$("zOut").onclick=()=>{anim++;S.touched=true;zoomAt(1/.6,...zoomC())};
+$("zFit").onclick=()=>{if(placeXY()){goV(placeView(Math.min(S.vb.w,5)));return}S.touched=false;goV(curView())};
 /* sur un petit téléphone, 💡 rejoint la colonne de gauche (#253) */
 const petit=matchMedia("(max-width:899px) and (max-height:760px) and (min-height:451px)");
 function rangeIdee(){const b=$("ideaB");if(petit.matches)document.querySelector(".mtr").appendChild(b);else document.querySelector(".mctl").insertBefore(b,$("zFit"))}
@@ -42,15 +44,19 @@ const ptrs=new Map();let drag=null,moved=0;
 /* Gestes sur la carte : glisser, pincer, toucher. La cible du toucher est notée au pointerdown (drag.t) : après setPointerCapture, e.target devient le SVG et le repère touché serait perdu. Un toucher = moins de 7 px de déplacement. */
 svg.addEventListener("pointerdown",e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);anim++;moved=0;drag={vb:{...S.vb},pts:new Map(ptrs),t:e.target.closest&&e.target.closest("[data-id]")};
   /* épingle « autour d'un point » saisie (ext.js) : on garde l'écart entre le doigt et sa pointe */
-  if(ptrs.size===1&&!S.placing&&e.target.closest&&e.target.closest(".xppin")){const q=pinScreen();drag.pin=[q[0]-e.clientX,q[1]-e.clientY]}holdStart(e);try{svg.setPointerCapture(e.pointerId)}catch(_){}});
+  if(ptrs.size===1&&!S.placing&&e.target.closest&&e.target.closest(".xppin")){const q=pinScreen();drag.pin=[q[0]-e.clientX,q[1]-e.clientY]}
+  /* épingle du placement saisie (#333) : même principe */
+  if(ptrs.size===1&&e.target.closest&&e.target.closest(".plpin")){const q=placeXY(),r=svg.getBoundingClientRect();drag.place=[q[0]+r.left-e.clientX,q[1]+r.top-e.clientY];placeSaisie()}holdStart(e);try{svg.setPointerCapture(e.pointerId)}catch(_){}});
 svg.addEventListener("pointermove",e=>{if(!ptrs.has(e.pointerId)||!drag)return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);const[W]=size(),s=drag.vb.w/W,r=svg.getBoundingClientRect(),a=[...drag.pts.values()],b=[...ptrs.values()];
   if(a.length>=2&&b.length>=2){S.touched=true;const d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),d1=Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]),f=d0/Math.max(d1,1),m0=[(a[0][0]+a[1][0])/2-r.left,(a[0][1]+a[1][1])/2-r.top],m1=[(b[0][0]+b[1][0])/2-r.left,(b[0][1]+b[1][1])/2-r.top],px=drag.vb.x+m0[0]*s,py=drag.vb.y+m0[1]*s,nw=drag.vb.w*f;moved=99;setV({x:px-m1[0]*nw/W,y:py-m1[1]*nw/W,w:nw})}
-  else{const p0=a[0],dx=e.clientX-p0[0],dy=e.clientY-p0[1];moved=Math.max(moved,Math.hypot(dx,dy));if(moved>=7)holdEnd();if(drag.pin){if(moved>5)pinDrag(e.clientX+drag.pin[0],e.clientY+drag.pin[1])}else if(moved>5){S.touched=true;svg.classList.add("drag");setV({x:drag.vb.x-dx*s,y:drag.vb.y-dy*s,w:drag.vb.w})}}});
+  else{const p0=a[0],dx=e.clientX-p0[0],dy=e.clientY-p0[1];moved=Math.max(moved,Math.hypot(dx,dy));if(moved>=7)holdEnd();if(drag.place){if(moved>5)placeMove(e.clientX+drag.place[0],e.clientY+drag.place[1])}else if(drag.pin){if(moved>5)pinDrag(e.clientX+drag.pin[0],e.clientY+drag.pin[1])}else if(moved>5){S.touched=true;svg.classList.add("drag");setV({x:drag.vb.x-dx*s,y:drag.vb.y-dy*s,w:drag.vb.w})}}});
 const endP=e=>{if(!ptrs.has(e.pointerId))return;holdEnd();ptrs.delete(e.pointerId);svg.classList.remove("drag");if(!ptrs.size)pinDrop();if(ptrs.size){drag={vb:{...S.vb},pts:new Map(ptrs)};moved=99;return}
+  /* toucher l'épingle sans la glisser ne la déplace pas */
+  if(drag&&drag.place){drag=null;return}
   if(drag&&moved<7&&S.placing){placeAt(e);drag=null;return}
   if(drag&&moved<7){const t=drag.t||(e.target.closest&&e.target.closest("[data-id]"));if(t)tapId(t.dataset.id)}drag=null};
 svg.addEventListener("pointerup",endP);svg.addEventListener("pointercancel",e=>{holdEnd();ptrs.delete(e.pointerId);drag=null;pinDrop()});
-svg.addEventListener("dblclick",e=>{const r=svg.getBoundingClientRect();anim++;S.touched=true;zoomAt(.5,e.clientX-r.left,e.clientY-r.top)});
+svg.addEventListener("dblclick",e=>{placeUndo();const r=svg.getBoundingClientRect();anim++;S.touched=true;zoomAt(.5,e.clientX-r.left,e.clientY-r.top)});
 svg.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const t=e.target.closest("[data-id]");if(t){e.preventDefault();tapId(t.dataset.id)}}});
 
 /* ---------- carte : dessin ---------- */
@@ -103,7 +109,7 @@ function draw(){
   const mk=st.sort((a,b)=>a.sel-b.sel).map(o=>({sel:o.sel,h:marker(o.s,o.p,o.sel,o.dim,big)})).concat(amk).sort((a,b)=>a.sel-b.sel).map(x=>x.h);
   $("ov").setAttribute("transform","translate("+v.x+" "+v.y+") scale("+k+")");
   const IM=S.flt&&S.flt!=="idea"?[]:ideaMk(toS,inV,boxes,place,lab,ppn);
-  $("ov").innerHTML=out.join("")+lab.join("")+IM.join("")+mk.join("")+propMk(toS,inV,lab,ppn,st.map(o=>o.s).concat(pois.map(o=>o.o)),b=>{if(boxes.concat(couvert).some(q=>hit(q,b)))return false;boxes.push(b);return true}).join("")+gpsMk(toS,ppn)+xpMk(toS);
+  $("ov").innerHTML=out.join("")+lab.join("")+IM.join("")+mk.join("")+propMk(toS,inV,lab,ppn,st.map(o=>o.s).concat(pois.map(o=>o.o)),b=>{if(boxes.concat(couvert).some(q=>hit(q,b)))return false;boxes.push(b);return true}).join("")+gpsMk(toS,ppn)+xpMk(toS)+placeMk(toS);
 }
 /* légende */
 const legIc=(t,c)=>{const o={type:t,day:"dim",id:"x",name:""},r=10,f=t==="bain"?"var(--bg)":(t==="base"?NAVY:c),s=t==="bain"?c:"#fff";return'<svg viewBox="0 0 26 26">'+((t==="port"||t==="base")?'<rect x="3" y="3" width="20" height="20" rx="5" style="fill:'+f+';stroke:'+s+';stroke-width:2"/>':'<circle cx="13" cy="13" r="10" style="fill:'+f+';stroke:'+s+';stroke-width:2.4"/>')+'<path class="ico" d="'+IC[TY[t].i]+'" transform="translate(5.5 5.5) scale(.625)" style="fill:none;stroke:'+(t==="bain"?c:"#fff")+';stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"/></svg>'};
