@@ -17,6 +17,7 @@ function frHtml(){
     '</tbody></table><h2>VHF</h2><ul>'+SEC_CANAUX.map(c=>'<li><b>Canal '+esc(c.canal)+'</b> : '+esc(c.usage)+frVerif(c)+'</li>').join("")+'</ul>'+
     URG_GROUPES.map(g=>{const l=URG.filter(u=>u.groupe===g.id&&u.feuille!==false);return l.length?'<h2>Urgences · '+esc(g.titre)+'</h2><ul>'+l.map(u=>'<li>'+esc(u.nom)+' : <b>'+esc(u.tel)+'</b>'+frVerif(u)+'</li>').join("")+'</ul>':''}).join("")+'</div>'}
 function frOpen(){if($("feuille")||!TK||VIS)return;
+  usage("feuille");
   const v=document.createElement("div");v.id="feuille";v.setAttribute("role","dialog");v.setAttribute("aria-modal","true");v.setAttribute("aria-label","Feuille de route");
   v.innerHTML=frHtml();v.onclick=e=>{const b=e.target.closest("[data-fr]");if(!b)return;if(b.dataset.fr==="x")frClose();else window.print()};
   document.body.appendChild(v);document.body.classList.add("impfeuille");

@@ -374,9 +374,15 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 /* boutons de gauche en colonne : côte à côte, ils couvraient les escales du nord (#142) */
 @media(max-width:480px){#propB .pl{display:none}#propB{min-width:44px;padding:0 10px}.mtr{flex-direction:column;align-items:flex-start}#gpsBox{left:78px}}
 .propo{margin:0 0 14px}
-/* petit écran (#142) : les cinq boutons de la carte sur deux colonnes, sinon « Recentrer » passe sous les fiches */
-@media(max-width:899px) and (max-height:760px){.mctl{display:grid;grid-template-rows:repeat(3,44px);grid-auto-flow:column;direction:rtl}}
-@media(max-width:899px) and (max-height:450px){.mctl{grid-template-rows:44px}} /* téléphone couché : une seule ligne */
+/* petit écran (#253) : une colonne de chaque côté (deux colonnes à droite cachaient des escales) ; 💡 passe à gauche
+   (rangeIdee, carte.js). Légende ouverte : les autres boutons de gauche s'effacent, sinon elle sort de l'écran.
+   Écran très bas : 💡 quitte la carte (il reste dans Équipage › Idées) et la colonne de droite se resserre. */
+.mtr #ideaB{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg);box-shadow:var(--sh);display:grid;place-items:center;padding:0;cursor:pointer}
+@media(max-width:899px) and (max-height:760px) and (min-height:451px){.mtr{flex-direction:column;align-items:flex-start}#propB .pl{display:none}#propB{min-width:44px;padding:0 10px}.mtl:has(#legend.on) .mtr>:not(#legB){display:none}#mapbox:has(#xpB.on) .mtr #ideaB{display:none}#gpsBox{left:78px}}
+/* un filtre ajoute sa puce à la colonne : sous 700 de haut, 💡 passerait sous les fiches (#253) */
+@media(max-width:899px) and (max-height:699px) and (min-height:451px){.mtr:has(#fltB:not([hidden])) #ideaB{display:none}}
+@media(max-width:899px) and (max-height:629px) and (min-height:451px){.mtr #ideaB{display:none}.mctl{top:2px;gap:2px}}
+@media(max-width:899px) and (max-height:450px){.mctl{display:grid;grid-template-rows:44px;grid-auto-flow:column;direction:rtl}} /* téléphone couché : une seule ligne */
 /* accueil : invitation, à faire et nouveautés (#143, #280) */
 #todoH:empty{display:none}
 #todoH{display:grid;gap:6px;width:100%;max-width:520px;margin:10px 0 14px}

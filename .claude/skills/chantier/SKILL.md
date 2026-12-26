@@ -16,6 +16,7 @@ Avant l'étape 1 : lire dans `CLAUDE.md` le tableau « Avant de toucher à un su
 5. **Recette** : `python3 _source/scripts/recette.py --testeur "OK : …" --securite "OK : …"` ; gros ticket : ajouter `--architecte "OK : …"` (seul chemin ; ne jamais écrire « OK » à la place d'un agent).
    **Recette groupée** (François, 25/12) : le script fait entrer le ticket dans le prochain groupe (branche `attente`), attend que la recette en test soit publiée, puis tout le groupe part sous une seule version. S'il dit que d'autres tickets attendent : `git merge origin/attente`, garder la version la plus haute et une seule entrée au journal, reconstruire, rejouer les tests touchés par le mélange, relancer. Détail : `publier.md`.
 6. **Suivi** : vérifier que `recette.py` a passé le ticket en « 4 · En recette » ; compléter `**Version :**`, « Attendu de toi » (5 vérifications au plus), kanban republié, message court à François avec le lien.
+   **Retour de François sur un ticket en recette** (demandé le 26/12) : avant de corriger, le fil le repasse « 3 · En cours » (`tickets.md`, « Retour sur un ticket en recette »), sinon le kanban le montre à essayer alors qu'il est en train d'être recodé.
 7. **Arrêt.** La production n'est jamais dans la chaîne : « OK prod » de François, puis « Mise en production ».
 
 À chaque étape : ligne `**Avancement :**` et kanban republié.
