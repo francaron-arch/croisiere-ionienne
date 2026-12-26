@@ -4934,7 +4934,8 @@ T('E372', 'Rubriques « À bord » et Équipage sur petit écran : noms entiers,
           const o = x.getBoundingClientRect(), R = txt(x), nom = x.firstChild.textContent;
           if (R.length > 1) bad.push(nom + ' : deux lignes');
           if (R.some(t => t.left < o.left - .5 || t.right > o.right + .5) || o.right > innerWidth + .5) bad.push(nom + ' : rogné');
-          if (i && R[0].left < txt(b[i - 1])[0].right + 2) bad.push(nom + ' : touche sa voisine');
+          const P = i && txt(b[i - 1])[0]; /* voisine de la même rangée seulement (police large : deux rangées) */
+          if (P && Math.abs(P.top - R[0].top) < 8 && R[0].left < P.right + 2) bad.push(nom + ' : touche sa voisine');
           if (k && R.some(t => k.left < t.right && k.right > t.left && k.top < t.bottom - 3 && k.bottom > t.top + 3)) bad.push(nom + ' : sous la pastille');
         });
         if (k && k.right > innerWidth) bad.push('pastille hors écran');
