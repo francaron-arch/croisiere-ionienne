@@ -129,6 +129,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U1311 | Démo : ni dossier, ni fiche, ni compteur nommé « __proto__ » ne touche les objets de base (#131) | unit |
 | U129 | Le plafond des erreurs automatiques suit le jour du téléphone (#129) | unit |
 | U346 | Quand demander qui on est, et quand présenter l’appli (#346) | unit |
+| U302 | Glisser en plein écran : gauche suivante, droite précédente ; rien si le geste est court, vertical ou la photo agrandie (#302) | unit |
 | X288 | Hors ligne : fausse page « OK », autre fichier ouvert en page, fausse photo, faux réglages : la bonne copie reste ; une page plus récente est gardée (#288) | auto |
 | U3150 | Carnet : jour proposé, avant 4 h la veille, aucun hors croisière (#315) | unit |
 | U3151 | Carnet : brouillon relu filtré, identifiants refusés à la publication (#315) | unit |
@@ -400,6 +401,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | I14 | Impression réelle ou PDF depuis un téléphone (adresse comprise), pincement puis fermeture, « retour » Android | main |
 | E68 | Réseau qui ne répond plus : l'appli gardée s'ouvre en quelques secondes (#137) | auto |
 | E2990 | Photos du bateau : le skipper change et remet, légende et crédit suivent, hors ligne « pas encore envoyée », refus dit ; l'équipage voit sans bouton (#299) | auto |
+| E302 | Photos du bateau : photos en hauteur et plan entiers dans la bande ; glisser en plein écran (rien aux deux bouts, ni court, ni vertical, ni photo agrandie ; hors ligne pareil) ; téléphone couché, photo à la hauteur, croix et flèches sur les côtés (#302) | auto |
 
 ## Mode skipper
 
@@ -601,3 +603,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.20.2 | Carnet, repère du skipper (#340) : E340, qui échoue sans la correction ; toute la suite. |
 | 26/12/2026 | v2.21.0 | Première ouverture (#346) : U346, E3461 à E3465 ; E1872, notes et quiz écrivent le prénom au lieu de le toucher ; toute la suite. |
 | 26/12/2026 | v2.21.0 | Jours et fuseau du voyage lus par leur rôle (#73) : U170 ; toute la suite et comparaison des écrans avant et après. |
+| 26/12/2026 | v2.21.0 | Finitions des photos du bateau (#302) : U302, E302 ; E2990 suit (plus d'avertissement « en hauteur ») ; toute la suite par GitHub à la recette. |

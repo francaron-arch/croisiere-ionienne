@@ -114,12 +114,15 @@
 .tagok{display:inline-block;font-size:11.5px;font-weight:800;background:#1f7a50;color:#fff;border-radius:7px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .ghost.hl{background:#fff;color:#0a3b58;border-color:#fff}
 #ideaB{font-size:20px}
-.gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -4px 0;padding:0 4px 6px;scrollbar-width:thin}
+.gal{display:flex;align-items:center;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -4px 0;padding:0 4px 6px;scrollbar-width:thin}
 .gal figure{flex:none;width:min(78vw,380px);margin:0;scroll-snap-align:start;border-radius:16px;overflow:hidden;background:var(--panel);position:relative}
 .gal img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
 .gal .plan img{object-fit:contain;background:#fff}
 .gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:18px 12px 8px;color:#fff;font-weight:800;font-size:13.5px;background:linear-gradient(transparent,rgba(0,0,0,.6))}
 .gal .plan figcaption{color:var(--ink);background:none;position:static;padding:6px 12px 10px}
+/* photo en hauteur et plan (#302) : entiers, plus hauts que les autres plutôt que recadrés */
+.gal figure.haut{width:min(52vw,250px)}
+.gal figure.haut img{aspect-ratio:2/3;object-fit:contain}
 .specs{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))!important}
 .eq{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .eq span{background:var(--panel);border-radius:10px;padding:6px 10px;font-size:13.5px;font-weight:700}
@@ -356,8 +359,21 @@
 #vzV .vzsk button{width:auto;height:auto;min-height:44px;font-size:15px;padding:8px 16px}
 #vzV .vzmot{display:block;margin:4px auto 0;width:100%;max-width:420px;text-align:left;font-size:14px}
 #vzV .vzmot input{display:block;width:100%;margin-top:4px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;font-size:16px}
-#vzV .vzhaut{font-size:14px}
 #vzV img{flex:0 1 auto;width:100%;min-height:0;max-height:100%;object-fit:contain;margin-bottom:12px}
+#vzV .cnpg{overscroll-behavior:contain}
+/* téléphone couché (#302) : la photo prend la hauteur, la légende se lit en faisant défiler,
+   la croix et les flèches passent sur les côtés */
+@media (orientation:landscape) and (max-height:500px){
+  #vzV .cnpg{justify-content:flex-start;padding:6px max(62px,env(safe-area-inset-right)) 6px max(62px,env(safe-area-inset-left))}
+  #vzV img.vzim{flex:none;height:calc(100% - 24px);margin-bottom:6px}
+  #vzV .cnx{right:max(10px,env(safe-area-inset-right))}
+  #vzV .cnnav{display:contents}
+  #vzV .cnnav button,#vzV .cnnav span{position:absolute}
+  #vzV .cnnav button{top:50%;margin-top:-22px}
+  #vzV .cnnav [data-v="-1"]{left:max(10px,env(safe-area-inset-left))}
+  #vzV .cnnav [data-v="1"]{right:max(10px,env(safe-area-inset-right))}
+  #vzV .cnnav span{right:max(10px,env(safe-area-inset-right));bottom:10px;font-size:13px}
+}
 [data-zoom]{cursor:zoom-in}
 .frm [hidden],#feuilleB[hidden]{display:none}
 /* feuille de route (#90) : à l'écran une page blanche, à l'impression elle seule */
