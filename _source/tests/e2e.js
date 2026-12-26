@@ -3240,7 +3240,7 @@ T('E3157', 'Carnet : graphe de la semaine, journée en matin, midi et soir, « p
   ok(w.auto === false && w.wx.kn === 23 && w.wx.kmax === 23 && w.wx.wave === null && w.wx.sea === 25 && w.wx.parts, 'fusion : ' + JSON.stringify(w.wx));
   ok(/Musclé/.test(await txt(p, '#cnB .cnmet')) && !/rafales/.test(await txt(p, '#cnB .cnmet')) && !(await has(p, '#cnB .cnparts')), 'détail contredit : ' + await txt(p, '#cnB .cnmet'));
   /* seule la houle corrigée ailleurs : on demande ; refus arrivé après coup : la saisie revient */
-  await wxBtn(p, 'wxedit', 'mar'); await p.$eval('#cnB input[name="wxkn"]', e => { e.value = '18'; });
+  await wxBtn(p, 'wxedit', 'mar'); await p.$eval('#cnB input[name="wxkn"]', e => { e.value = ''; }); await p.type('#cnB input[name="wxkn"]', '18');
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.carnet['meteo-mar'].wx.wave = 2.5; localStorage.setItem('ion27db:demo', JSON.stringify(d)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }); await sleep(500);
   const demandes = []; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes.push(d.message()); d.dismiss(); });
   await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
@@ -3255,7 +3255,7 @@ T('E3157', 'Carnet : graphe de la semaine, journée en matin, midi et soir, « p
   /* vent « Variable » enregistré : un refus sur un autre jour ne le fait pas revenir en saisie */
   await wxBtn(p, 'wxedit', 'mar'); await p.select('#cnB select[name="wxdir"]', ''); await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
   ok((await base(p)).carnet['meteo-mar'].wx.dir === null, 'direction variable non enregistrée');
-  await jourC(p, 'lun'); await wxBtn(p, 'wxedit', 'lun'); await p.$eval('#cnB input[name="wxkn"]', e => { e.value = '21'; });
+  await jourC(p, 'lun'); await wxBtn(p, 'wxedit', 'lun'); await p.$eval('#cnB input[name="wxkn"]', e => { e.value = ''; }); await p.type('#cnB input[name="wxkn"]', '21');
   await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres')); await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(1500);
   await p.evaluate(() => localStorage.removeItem('ion27:deny'));
   ok(/lundi/i.test(await txt(p, '#cnB form[data-f="wx"] h3')), 'un autre jour revient en saisie : ' + await txt(p, '#cnB form[data-f="wx"] h3'));
