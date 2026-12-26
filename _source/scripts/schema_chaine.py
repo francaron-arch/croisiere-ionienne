@@ -4,7 +4,7 @@ Tenu par l'agent « documentation » d'après CHAINE-AGENTIQUE.md (qui fait foi)
 chantier et flux.py. Le dessin est dans schema_dessin.py ; doc_page.py en fait un chapitre de la page.
 Sommaire : détails des cartes (D) · arrêts de chaque étape (ETP) · ordre du dessin (RANGS).
 """
-# Relu le 25/12/2026.
+# Relu le 26/12/2026.
 
 X=lambda D,i,c:{'k':'X','id':i,'c':c,'t':D[i]['t']}  # une ligne d'arrêt dans le dessin
 P=lambda s:{'phase':s}                               # un titre de phase
@@ -20,7 +20,7 @@ D={
 'e8':dict(t='8. Le code',qui='Le fil du ticket',quoi='Il écrit le code, les tests et la doc sur une branche à part. Chaque envoi cite son ticket : GitHub le passe alors « En cours » sans aide.',io='Le plan devient du code sur une branche.',avec='Règles code.md, firebase.md et tests.md'),
 'e9':dict(t='9. La relecture',qui='testeur et securite, plus architecte sur un gros ticket',quoi='testeur essaie de casser, critère par critère. securite relit les droits, les secrets et les bugs. Un défaut renvoie à l’étape 8.',io='Le code reçoit un OK ou un KO de chacun.',avec='Les fiches des agents, dans .claude/agents'),
 'e10':dict(t='10. La recette',qui='Le script recette.py et GitHub',quoi='Le script exige les avis, la doc et les tests, puis publie le site d’essai orange. Les tickets finis pendant qu’une recette est en test partent ensemble dans la suivante, sous une seule version. Les tickets passent « En recette ».',io='Du code relu devient un site d’essai.',avec='recette.py. Les essais sont rangés à part dans Firebase.'),
-'e11':dict(t='11. Ton essai',qui='Toi',quoi='Tu ouvres la recette sur ton téléphone avec cinq vérifications au plus. Ça ne va pas : retour à l’étape 8.',io='Une version d’essai devient une version acceptée, ou à corriger.',avec='Le lien de la recette, donné dans le fil'),
+'e11':dict(t='11. Ton essai',qui='Toi',quoi='Tu ouvres la recette sur ton téléphone avec cinq vérifications au plus. Ça ne va pas : retour à l’étape 8, et le ticket repasse « En cours ».',io='Une version d’essai devient une version acceptée, ou à corriger.',avec='Le lien de la recette, donné dans le fil'),
 'e12':dict(t='12. Ton « OK prod »',qui='Toi',quoi='Tu l’écris dans le chat pour une version précise. Il ne sert qu’une fois et ne vaut pas pour la suivante.',io='Une version acceptée devient une version autorisée.',avec='Le chat, ou une carte qui nomme la version'),
 'e13':dict(t='13. L’entrée dans main',qui='Un fil neuf et GitHub',quoi='main est la version officielle du code. On n’y entre que par une demande de fusion, après 5 minutes environ (28 avant le 26/12) de tests. Pour l’appli, cela peut se faire avant ou après la mise en ligne, qui part de la recette.',io='La branche rejoint main.',avec='La règle GitHub que tu as posée le 24/12'),
 'e14':dict(t='14. La mise en ligne',qui='Le robot GitHub deploy.yml',quoi='Il vérifie la version et ton accord, refait les tests, publie, compare le site au code et pose une étiquette pour pouvoir revenir en arrière. Les tickets se ferment seuls.',io='La version essayée devient la vraie appli.',avec='deploy.yml et suivi.yml'),

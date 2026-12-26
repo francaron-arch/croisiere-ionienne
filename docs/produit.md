@@ -1,6 +1,6 @@
 # Produit
 
-État au 25/12/2026. En service chez l'équipage : v2.7.0.
+État au 26/12/2026. En service chez l'équipage : v2.9.2.
 
 ## En une phrase
 
@@ -31,6 +31,8 @@ Les cinq profils ci-dessous sont des portraits types, pas des personnes réelles
 
 Depuis les versions 2.3.0 à 2.7.0 : le programme en liste de photos, « ce qu'il te reste à faire » sur l'accueil, des notes d'équipage sur les fiches, les photos en grand, une feuille de route à imprimer, le choix clair ou sombre, ta place au quiz sous le podium, un bouton bien visible pour faire une remarque sur l'appli, des badges du jeu qu'on voit gagner et, pour le skipper, « Voir comme mes proches » : l'appli telle que ses proches la voient. L'appli ouverte sans invitation le dit dès l'accueil, reste lisible sur un téléphone ancien, et la copie du téléphone s'ouvre même si le site est en panne. Une mise à jour ne retélécharge plus que ce qui a changé : elle pèse moins sur un réseau faible.
 
+Depuis les versions 2.8.0 à 2.9.2 : la météo de chaque journée dans le carnet de bord, un accueil réorganisé (titre en haut, boutons en bas) avec le quiz en avant, le plan du bateau entier et toutes les photos de l'annonce, une carte plus lisible sur petit téléphone et une copie hors ligne mieux protégée.
+
 ## Ce qui est dehors
 
 - **La navigation** : la carte, les trajets et les distances sont indicatifs. Ils ne remplacent ni la carte marine ni le skipper.
@@ -57,4 +59,4 @@ Depuis les versions 2.3.0 à 2.7.0 : le programme en liste de photos, « ce qu'i
 
 Chaque idée devient un ticket (une fiche de suivi). Les agents travaillent d'abord le besoin : quel problème, pour qui, quelles options. Le skipper tranche trois choses : l'idée, l'essai en recette et la mise en service. Voir [Kanban](kanban.md) et [Chaîne agentique](../CHAINE-AGENTIQUE.md).
 
-L'usage est mesuré par de simples totaux, sans nom (vingt gestes comptés depuis la 2.5.0). Il sert à choisir les améliorations, jamais à suivre une personne.
+L'usage est mesuré par de simples totaux, sans nom (vingt gestes comptés depuis la 2.5.0, trente-trois depuis la 2.9.0). Il sert à choisir les améliorations, jamais à suivre une personne.

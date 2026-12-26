@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.7.0
+Dans la vraie appli : 2.9.2
 
 ## 2.9.4 · 26/12
 - Carnet, skipper : une correction de la météo abandonnée en fermant le panneau ne reste plus ouverte ; une correction refusée revient à l'écran.

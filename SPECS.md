@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **25/12/2026** · équipage : **v2.7.0** · recette : **v2.9.3**
+État au **26/12/2026** · équipage : **v2.9.2** · recette : voir le journal des versions (elle peut être en avance)
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -18,7 +18,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
   - Pas comptés : le skipper connecté, le visiteur, un téléphone dont on ne sait pas encore s'il est au skipper, les pages Urgences et Sécurité, la météo et les résas affichées d'office (il faut les choisir, changer d'escale dans la météo ou toucher quelque chose dans les résas), une position refusée par le téléphone, un voyage sans propriétaire Google, une série déjà finie que l'on rejoue.
   - Hors ligne, le geste compte dans sa semaine s'il arrive avant le jeudi suivant. Le robot relève la semaine ce jour-là, une seule fois. La recette et la démo restent à part.
   - Un iPhone qui ouvre par Safari puis par l'icône compte deux fois ; un skipper pas encore connecté sur un téléphone neuf compte comme un équipier.
-- 🧪 v2.9.0 (la règle de la base est à republier) : treize gestes de plus, soit trente-trois. Appli ouverte aussi la semaine d'avant (« revenu ») ; ouverte trois jours différents dans la semaine ; ouverte sans aucune connexion ; rubriques d'Infos Le voyage, Le bateau, Budget, Rythme et Eau quand on les choisit ; feuille de route ; vue liste à l'écran (dès l'entrée, si elle était déjà choisie) ; lien Google Maps ; photo en grand ; et « ce téléphone sait compter ces nouveaux gestes ».
+- ✅ v2.9.0 (règle de la base republiée le 26/12/2026) : treize gestes de plus, soit trente-trois. Appli ouverte aussi la semaine d'avant (« revenu ») ; ouverte trois jours différents dans la semaine ; ouverte sans aucune connexion ; rubriques d'Infos Le voyage, Le bateau, Budget, Rythme et Eau quand on les choisit ; feuille de route ; vue liste à l'écran (dès l'entrée, si elle était déjà choisie) ; lien Google Maps ; photo en grand ; et « ce téléphone sait compter ces nouveaux gestes ».
   - Le téléphone garde en plus, chez lui, les jours de la semaine où l'appli a été ouverte (trois au plus) ; la base ne reçoit toujours que des +1.
   - Les jours et les semaines sont comptés en temps universel. La première semaine d'une mise à jour est partielle. Un réseau présent mais muet ne compte pas comme « sans réseau ». Les photos du carnet ne sont pas comptées. « Le voyage », affiché d'office, est sous-compté.
   - Le relevé ne montre un nouveau geste que les semaines où il était mesuré, et ne montre plus Équipage, « OK, vu » ni le lien Navily ou météo (toujours acceptés).
@@ -112,15 +112,15 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v1.27 : sur un petit téléphone avec une annonce non lue, les chiffres s'effacent et les boutons se tassent : « Urgences » reste visible sans défiler.
 
 ✅ v2.3.0 (#143), avant le départ, pour un équipier qui a choisi son prénom :
-- 🧪 v2.8.1 (25/12, #280) : au-dessus des boutons, une seule rangée de petites pastilles (deux sur un très petit écran). D'abord l'invitation, mise en couleur : « Quiz » tant que des questions peuvent encore rapporter des points, puis « Une idée ? », même si personne n'a encore rien proposé ; elle n'apparaît qu'une fois le quiz reçu, et plus après le départ. Puis les votes à donner, le sac à finir et le nombre de nouveautés.
+- ✅ v2.8.1 (25/12, #280) : au-dessus des boutons, une seule rangée de petites pastilles (deux sur un très petit écran). D'abord l'invitation, mise en couleur : « Quiz » tant que des questions peuvent encore rapporter des points, puis « Une idée ? », même si personne n'a encore rien proposé ; elle n'apparaît qu'une fois le quiz reçu, et plus après le départ. Puis les votes à donner, le sac à finir et le nombre de nouveautés.
 - Le bonjour et les annonces sont en haut de l'écran ; les pastilles et les boutons restent en bas, sous le pouce.
 - L'accueil ne parle plus des vols (ni « Noter ton vol », ni le compte du skipper) : un vol se note dans Espace équipage, Résas & infos.
 - « Depuis ta dernière visite » : idées, résas, votes et notes ajoutés par les autres, pas encore vus sur ce téléphone. La pastille « 🆕 » déplie la liste, qui reste jusqu'à « OK, vu ». La première fois, tout est considéré comme vu. Pendant la croisière, seule cette ligne reste ; après, plus rien. Avec ces lignes, « 🆘 Urgences » passe en haut de l'écran, à toutes les tailles, et les chiffres laissent la place.
 - Rien ne s'affiche avant que les données soient arrivées, ni pour un visiteur.
 
 ✅ v1.23 : « Espace équipage » (nom unique depuis la ✅ v2.3.0, #150 ; avant « Préparer ensemble ») et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Depuis la v2.1.1 (✅), le « retour » du téléphone fait de même.
-- 🧪 v2.8.4 (#280) : sur téléphone tenu debout (600 points de large au plus), des boutons bas (44 points au moins) : « Découvrir le programme » sur toute la largeur, les autres deux par deux ; pastilles sur une ligne à partir de 360 points de large ; la ligne de version tient sur une ligne.
-- 🧪 v2.9.2 (#280) : sur téléphone debout, deux zones : le bonjour, les messages, la date et le titre en haut, sans le paragraphe sous le titre ; les pastilles et les boutons en bas, avec peu de vide dessous. Les boutons sont dessinés plus bas (38 points) ; la zone qui répond au doigt reste de 44 points.
+- ✅ v2.8.4 (#280) : sur téléphone tenu debout (600 points de large au plus), des boutons bas (44 points au moins) : « Découvrir le programme » sur toute la largeur, les autres deux par deux ; pastilles sur une ligne à partir de 360 points de large ; la ligne de version tient sur une ligne.
+- ✅ v2.9.2 (#280) : sur téléphone debout, deux zones : le bonjour, les messages, la date et le titre en haut, sans le paragraphe sous le titre ; les pastilles et les boutons en bas, avec peu de vide dessous. Les boutons sont dessinés plus bas (38 points) ; la zone qui répond au doigt reste de 44 points.
 
 ## Programme et carte
 
@@ -141,7 +141,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Pendant la croisière, l'appli s'ouvre sur le jour en cours.
 - ✅ v2.3.0 (#109) : sur un téléphone, le bouton « Liste » en haut montre les mêmes cartes de haut en bas, avec un titre par jour en vue semaine ; « Carte » revient à la carte, cadrée sur la fiche lue. La première ouverture se fait sur la carte, puis le dernier choix est gardé sur le téléphone. La place est gardée quand on ferme une fiche, revient de l'accueil, ou qu'un autre modifie le programme. Placer un point ou chercher autour d'un point montre la carte, puis la liste revient. Grand écran inchangé.
 - ✅ v2.3.0 (#142) : texte foncé sur les fonds clairs (contraste 4,5 au moins) ; jours, rubriques et ✕ à 44 points ; sur un téléphone étroit, la barre des jours défile et les boutons de la carte ne couvrent plus les escales.
-- 🧪 v2.8.5 (#253) : sur un petit téléphone, les boutons de la carte tiennent en une colonne de chaque côté (💡 passe à gauche ; sous 630 points de haut, ou sous 700 avec un filtre, il quitte la carte et reste dans Équipage › Idées). Légende ouverte, les autres boutons de gauche s'effacent. Sur tous les écrans, un nom qui n'a pas de place libre n'est pas écrit (sauf le repère choisi) : il revient en zoomant.
+- ✅ v2.8.5 (#253) : sur un petit téléphone, les boutons de la carte tiennent en une colonne de chaque côté (💡 passe à gauche ; sous 630 points de haut, ou sous 700 avec un filtre, il quitte la carte et reste dans Équipage › Idées). Légende ouverte, les autres boutons de gauche s'effacent. Sur tous les écrans, un nom qui n'a pas de place libre n'est pas écrit (sauf le repère choisi) : il revient en zoomant.
 - L'avertissement d'approche d'Atokos se lit dans sa fiche (« À vérifier »). L'essai de l'afficher aussi sur les cartes (v2.2.1, #160) est retiré en ✅ v2.3.0, à la demande de François.
 
 ## Fiches
@@ -188,7 +188,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ### Photos en grand (✅ v2.4.0, #110)
 
-- Toucher une photo du bateau, le plan, ou la grande photo d'une fiche ou d'une idée l'ouvre en plein écran, entière, avec son crédit ; les photos du bateau se feuillettent (‹ ›). On pince pour zoomer. ✅ v2.8.3 (#111) : le plan montre le bateau entier, de la pointe avant à l'arrière. ✅ v2.8.3 (#300) : les 18 photos de l'annonce, puis le plan.
+- Toucher une photo du bateau, le plan, ou la grande photo d'une fiche ou d'une idée l'ouvre en plein écran, entière, avec son crédit ; les photos du bateau se feuillettent (‹ ›). On pince pour zoomer. ✅ v2.8.4 (#111) : le plan montre le bateau entier, de la pointe avant à l'arrière. ✅ v2.8.4 (#300) : les 18 photos de l'annonce, puis le plan.
 - ✕, Échap ou « retour » la ferment, et elle seule. Les vignettes du programme, de l'accueil et des listes gardent leur geste ; le lien d'un crédit reste un lien.
 - Sans réseau, une photo jamais chargée le dit.
 
@@ -366,7 +366,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Une nouvelle version arrive à la réouverture. « Forcer la mise à jour » est dans le journal technique : elle retélécharge la copie hors ligne sans la vider d'abord. À chaque ouverture, les fichiers manquants de cette copie sont repris.
 - ✅ v2.6.3 (#271) : si l'hébergeur répond par une erreur (404, 503), c'est la copie gardée qui s'ouvre. Sans copie, on voit la réponse du serveur.
 - ✅ v2.6.3 (#270) : sur un navigateur ancien, qui ne sait pas mélanger clair et sombre, l'appli s'affiche en clair, fonds opaques (sans le choix Sombre).
-- 🧪 v2.9.1 (#288, 26/12/2026) : la copie hors ligne n'accepte plus n'importe quelle réponse « OK ». La page n'est gardée que si c'est celle de l'appli, entière ; sinon la copie s'affiche. Les photos et autres fichiers doivent avoir l'empreinte attendue, et le fichier de réglages doit en être un. Ouvrir un autre fichier du site ne remplace plus la page. Une version plus récente est acceptée ; si le réseau met plus d'une seconde à livrer la page entière, la copie s'affiche et la nouvelle page sert à l'ouverture suivante.
+- ✅ v2.9.1 (#288, 26/12/2026) : la copie hors ligne n'accepte plus n'importe quelle réponse « OK ». La page n'est gardée que si c'est celle de l'appli, entière ; sinon la copie s'affiche. Les photos et autres fichiers doivent avoir l'empreinte attendue, et le fichier de réglages doit en être un. Ouvrir un autre fichier du site ne remplace plus la page. Une version plus récente est acceptée ; si le réseau met plus d'une seconde à livrer la page entière, la copie s'affiche et la nouvelle page sert à l'ouverture suivante.
 - ✅ v2.6.5 (#161) : une nouvelle version ne retélécharge que les fichiers qui ont changé (environ 0,25 Mo quand seule la page change, au lieu de 3,8 Mo ; mesuré sur ordinateur le 25/12). Chaque version donne l'empreinte de ses fichiers ; le téléphone garde ses copies identiques et reprend les autres, y compris une copie abîmée ou manquante (un fichier manquant est aussi repris à chaque ouverture, un fichier abîmé seulement à la mise à jour ou avec « Forcer »). La recette, la vraie appli et les polices gardent leurs copies à part. Coupée en route, la mise à jour laisse l'ancienne copie et reprend plus tard ce qui manque. Un fichier au contenu inattendu est redemandé une fois, puis refusé : l'ancienne copie reste, nouvel essai au retour sur l'appli ou dans les 30 minutes.
 - ✅ v2.6.5 (#161) : « Forcer la mise à jour » redemande toujours tout, mais ne remplace pas une bonne copie par un fichier au contenu inattendu. Exception, comme avant : la page elle-même, que chaque ouverture avec du réseau reprend du serveur sans la comparer (elle peut être plus récente que la liste).
 - ✅ v2.1.1 : juste après une mise à jour, le fichier de connexion de l'ancienne version est remplacé avant d'être utilisé ; sans réseau, l'ancien est gardé.
@@ -378,8 +378,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Chaque lundi, une copie des données de l'équipage est gardée à part, dans un espace privé.
 - Les copies sont gardées environ un mois, et toujours les 4 dernières.
 - La restauration se fait à la demande du skipper. Un dossier que la copie ne connaît pas (créé après elle) est laissé tel quel.
-- 🧪 Une restauration ne rouvre pas un lien visiteur coupé et ne change pas celui d'aujourd'hui. Après une perte complète, le lien revient coupé et ce qu'il montrait est retiré : le skipper en crée un nouveau.
-- 🧪 Après une perte complète, le skipper reprend son rôle avant de restaurer.
+- ✅ v2.9.2 (#274) : une restauration ne rouvre pas un lien visiteur coupé et ne change pas celui d'aujourd'hui. Après une perte complète, le lien revient coupé et ce qu'il montrait est retiré : le skipper en crée un nouveau.
+- ✅ v2.9.2 (#274) : après une perte complète, le skipper reprend son rôle avant de restaurer.
 - La restauration a été essayée le 24/12/2026 sur une base jetable, avec une vraie copie : contenu identique. Elle est rejouée le 2 de chaque mois.
 - À vérifier : le premier passage automatique du lundi (ticket #59).
 
@@ -440,12 +440,12 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - ✅ v2.1.1 : la photo qu'on est en train de choisir reste, même si une donnée de l'équipage arrive au même moment.
 
-**Météo de la journée** (🧪 v2.8.0, #35)
+**Météo de la journée** (✅ v2.8.0, #35)
 - Chaque journée qui a un souvenir publié peut porter une ligne : escale, direction et force du vent, temps, température. L'équipage la lit, hors ligne aussi ; les visiteurs n'ont pas le carnet.
 - **Calculée** par le téléphone du skipper, avec du réseau, quand il ouvre le carnet et que la journée est finie (20 h, heure grecque). C'est une estimation d'Open-Meteo de 9 h à 19 h au mouillage de la nuit prévu au programme (le samedi du retour prend celui du vendredi), pas un relevé à bord : vent moyen, temps le plus marqué, température maximale. L'option longue affichée sur un téléphone ne compte pas.
 - Une heure sans valeur, pas de réseau ou pas de réponse : aucune ligne, et l'appli réessaie à la prochaine ouverture du carnet. Une fois calculée, elle n'est pas refaite.
 - Le skipper peut la **corriger** ou la **noter lui-même** : « notée par le skipper », jamais recalculée. « Revenir au calcul » demande du réseau ; sans réponse, sa version reste.
-- 🧪 v2.8.2 : « Ajouter la météo » s'ouvre prérempli : la journée elle-même (la prévision gardée sur le téléphone, avec son âge, puis Open-Meteo s'il répond), sinon le jour noté le plus proche, avec sa provenance. Rien n'est enregistré sans « Enregistrer ».
+- ✅ v2.8.2 : « Ajouter la météo » s'ouvre prérempli : la journée elle-même (la prévision gardée sur le téléphone, avec son âge, puis Open-Meteo s'il répond), sinon le jour noté le plus proche, avec sa provenance. Rien n'est enregistré sans « Enregistrer ».
 - 🧪 v2.9.4 : fermer le panneau pendant une correction abandonne la saisie ; un enregistrement refusé la remet à l'écran, si le carnet est encore ouvert. Une correction reçue d'un autre téléphone pendant « Revenir au calcul » est gardée.
 - Au-delà de 90 jours, l'appli interroge les archives d'Open-Meteo.
 - Sauvegardée avec le carnet. Restaurer une copie plus ancienne efface les météos plus récentes : les calculées reviennent, les corrections non.
