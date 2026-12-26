@@ -471,3 +471,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | v2.8.2 | Météo ajoutée à la main préremplie (#35) : U194, E194 ; toute la suite. |
 | 25/12/2026 | v2.8.3 | Plan du bateau entier (#111) : U1110 (échoue avec l'ancienne image) ; les 18 photos de l'annonce (#300) : E130. |
 | 26/12/2026 | v2.8.4 | Accueil : boutons resserrés (#280) : E105 complété ; toute la suite. |
+| 26/12/2026 | v2.8.5 | Accueil en deux zones, boutons moins hauts (#280) : E105 mesure la zone touchable (44 points) et la place des deux zones ; toute la suite. |

@@ -172,11 +172,11 @@
 @media(max-height:760px){#retM{padding-top:64px}#retM>div{max-height:calc(100dvh - 84px)}}
 .spver{display:block;border:0;background:none;color:#fff;font-size:12px;min-height:44px;padding:0 6px 0 0;cursor:pointer;white-space:nowrap}
 /* téléphone : des boutons bas, sur deux colonnes, pour tenir en peu de lignes (#280) ; 44 points au moins pour le doigt */
-@media(max-width:600px){#splash .sbt{gap:8px;align-self:stretch}#splash .sbt>button{flex:1 1 40%;min-height:44px;justify-content:center;text-align:center;white-space:nowrap;font-size:14px;gap:6px;padding:8px 6px;border-radius:14px}
+@media(max-width:600px){#splash .sbt{gap:8px;align-self:stretch}#splash .sbt>button{flex:1 1 40%;position:relative;min-height:38px;justify-content:center;text-align:center;white-space:nowrap;font-size:14px;gap:6px;padding:5px 6px;border-radius:12px}
   #splash .dots{gap:4px}#splash .dots i{width:14px}
-  @media(max-width:374px){#splash .sbt>button{font-size:12.5px;gap:4px;padding:8px 3px}#goCrew .cnt{min-width:18px;height:18px;line-height:18px;font-size:11px;padding:0 3px;margin-left:0}}
-  @media(max-width:340px){#splash .sbt>button{font-size:12px;padding:8px 1px}}
-  #splash .sbt>.cta{flex-basis:100%;font-size:16px}#splash .sbt>[hidden]{display:none}}
+  @media(max-width:374px){#splash .sbt>button{font-size:12.5px;gap:4px;padding:5px 3px}#goCrew .cnt{min-width:18px;height:18px;line-height:18px;font-size:11px;padding:0 3px;margin-left:0}}
+  @media(max-width:340px){#splash .sbt>button{font-size:12px;padding:5px 1px}}
+  #splash .sbt>.cta{flex-basis:100%;font-size:16px;min-height:40px}#splash .sbt>[hidden]{display:none}}
 .php{position:relative;border-radius:14px;overflow:hidden;max-width:360px}.php img{display:block;width:100%;max-height:220px;object-fit:cover}
 .php span{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 5px;font-size:11px;color:#fff;background:linear-gradient(180deg,transparent,rgba(0,0,0,.65))}
 .phg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.phg button{border:0;padding:0;border-radius:10px;overflow:hidden;aspect-ratio:1;cursor:pointer;background:var(--panel)}.phg img{width:100%;height:100%;object-fit:cover;display:block}
@@ -408,3 +408,16 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 #splash #lienH p[hidden]{display:none}
 #lienH input{flex:1;width:0;min-height:44px;border-radius:12px;border:1px solid #fff;background:#fff;color:#0c2333;font-size:16px;padding:0 10px}
 @media(max-height:900px){#splash:not(.off):has(#lienH p)~#urgTop{display:block}#splash:has(#lienH p) #goUrg,#splash:has(#lienH p) .sptop>span:first-child{display:none}.spc:has(#lienH p) .sfig{display:none}}
+
+/* accueil sur téléphone debout : deux zones (#280). En haut le bonjour, les messages, la date et le titre ; en bas les pastilles et les boutons.
+   Le dessin des boutons est bas, la zone qui répond au doigt garde 44 points (::after). */
+@media(max-width:600px) and (orientation:portrait){
+  .spc>#lienH:empty+#newsS+*{margin-top:0}
+  .spc>#todoH{margin-top:auto;padding-top:14px;margin-bottom:12px}
+  .spc>#todoH:empty+.sbt{margin-top:auto;padding-top:14px}
+  .spc{padding-bottom:max(12px,calc(env(safe-area-inset-bottom) + 6px))!important}
+  .spc>.spft{margin-top:4px}.spc>.spcred{margin-top:0}
+  #splash #todoH .pas{row-gap:8px}
+  #splash #todoH .pas button{position:relative;min-height:36px;padding-top:2px;padding-bottom:2px}
+  #splash #todoH .pas button::after,#splash .sbt>button::after{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}
+}
