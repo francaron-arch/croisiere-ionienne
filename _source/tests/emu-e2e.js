@@ -69,6 +69,7 @@ async function phone(k, { sk = false, me = null, vieuxFb = false, meteo = null, 
     if (meteo && /open-meteo\.com\/v1\/(forecast|archive)\?.*start_date=/.test(u)) { const d = /start_date=([0-9-]+)/.exec(u)[1], h = Array.from({ length: 24 }, (_, i) => d + 'T' + String(i).padStart(2, '0') + ':00');
       return r.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ hourly: { time: h, temperature_2m: h.map(() => 28), weather_code: h.map(() => 1), wind_speed_10m: h.map(() => meteo), wind_direction_10m: h.map(() => 315) } }) }); }
     if (u.startsWith(BASE + '/config.js')) return r.respond({ status: 200, contentType: 'text/javascript', body: CONFIG });
+    if (p.coupe && u.startsWith('http://127.0.0.1:' + EMU.fs)) return r.abort(); /* la base ne répond plus (F13) */
     if (u.startsWith(BASE) || u.startsWith('data:') || u.startsWith('http://127.0.0.1:' + EMU.fs) || u.startsWith('http://127.0.0.1:' + EMU.auth)) return r.continue();
     r.abort();
   });
@@ -263,7 +264,7 @@ const TESTS = [
     await until(() => p.evaluate(() => /propriétaire du voyage : oui/.test((document.querySelectorAll('.v3l li')[2] || {}).textContent || '')), 'propriétaire de la recette reconnu');
     return [p];
   }],
-  ['F14', 'Recette, 3.0 à l’essai : le skipper se connecte à part, crée un voyage inventé, désigne une adresse ; elle le voit, puis plus (#395)', async k => {
+  ['F16', 'Recette, 3.0 à l’essai : le skipper se connecte à part, crée un voyage inventé, désigne une adresse ; elle le voit, puis plus (#395)', async k => {
     const p = await phone(k, { sk: true, rec: true, site: siteRecette() }), base = 'rec_' + k, T = Date.now(), mel = n => n + '-' + T + '@example.com';
     const cred = n => JSON.stringify({ sub: 'g-' + n + '-' + T, email: mel(n), email_verified: true }), compte = c => p.evaluate(x => { window.V3_GOOGLE_ESSAI = x; }, c);
     const menu = async () => { await click(p, '#goCrew'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]');
@@ -443,6 +444,26 @@ const TESTS = [
     await sleep(500); ok((await tot()).ouverte === 2 && !(await v.evaluate(() => Object.keys(localStorage).some(x => x.startsWith('ion27:us:')))), 'compté avec l’ancien fb.js');
     ok(!(await db.collection('trips/' + k + '/retours').get()).size && !/Échec/.test(await txt(p, '#toast') + await txt(q, '#toast')), 'échec ou retour créé');
     return [p, q, v];
+  }],
+  ['F14', 'Suppression seule sans réseau : annoncée, encore après réouverture, puis envoyée et plus d’attente (#186)', async k => {
+    await db.doc('trips/' + k + '/bring/b1').set({ t: 'Enceinte', who: null, at: 1 });
+    const p = await phone(k, { me: 'paul' });
+    const sac = async () => { await enter(p); await click(p, '#crewB'); await click(p, '#crT [data-cg="listes"]'); };
+    const attend = () => p.$eval('#crewDot', d => d.classList.contains('wait'));
+    await sac(); await until(() => p.$('#crB [data-a="delB"]'), 'ligne du sac'); await until(async () => !(await attend()), 'rien en attente');
+    await p.setOfflineMode(true); await click(p, '#crB [data-a="delB"]');
+    await until(attend, 'suppression annoncée'); ok(await read(k, 'bring/b1'), 'partie sans réseau');
+    /* la base du téléphone range la suppression quelques dizaines de ms après le toucher : recharger avant la perdrait */
+    await until(() => p.evaluate(() => new Promise(ok => { const o = indexedDB.open('firestore/[DEFAULT]/demo-ion27/main'); o.onsuccess = () => { const r = o.result.transaction('mutations').objectStore('mutations').count(); r.onsuccess = () => { o.result.close(); ok(r.result > 0); }; }; })), 'suppression rangée sur le téléphone');
+    /* fermée puis rouverte : la page vient du serveur d'essai, la base reste muette */
+    p.coupe = true; await p.setOfflineMode(false);
+    const hl = await p.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }));
+    await p.reload({ waitUntil: 'load' }); await until(attend, 'attente dite à la réouverture', 30000); await sleep(3000); ok(await attend(), 'attente oubliée à la réouverture'); ok(await read(k, 'bring/b1'), 'partie alors que la base est muette');
+    await p.removeScriptToEvaluateOnNewDocument(hl.identifier); p.coupe = false;
+    await p.reload({ waitUntil: 'load' });
+    await until(async () => !(await read(k, 'bring/b1')), 'suppression reçue par la base', 45000);
+    await until(async () => !(await attend()), 'plus d’attente');
+    return [p];
   }],
 ];
 

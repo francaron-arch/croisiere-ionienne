@@ -62,14 +62,13 @@ async function page(vp = MOB, opts = {}) {
   p.ctx = ctx;
   return p;
 }
-/* ouvre l'appli avec une base locale préremplie. db = {collection:{id:{...}}}
-   « Tout est gardé » (#394) est déjà vu, sauf avec garde:true : un accueil sans annonce reste sans carte. */
-async function open(p, { k = 'demo', sk = false, me = null, db = null, hash = null, query = '?local', wait = 1500, garde = false } = {}) {
+/* ouvre l'appli avec une base locale préremplie. db = {collection:{id:{...}}} */
+async function open(p, { k = 'demo', sk = false, me = null, db = null, hash = null, query = '?local', wait = 1500 } = {}) {
   const url = BASE + '/index.html' + query + '#' + (hash || ('k=' + k + (sk ? '&s=codeskipper123' : '')));
   /* page vide avant chaque adresse : seul le # change sinon, et l'appli recharge alors d'elle-même (lien touché appli ouverte, 2.2.1) */
   await p.goto('about:blank');
   await p.goto(BASE + '/index.html?local#k=none', { waitUntil: 'load' });
-  await p.evaluate((k, db, me, gk) => { localStorage.clear(); if (gk) localStorage.setItem('ion27:garde:' + gk, '1'); if (db) localStorage.setItem('ion27db:' + k, JSON.stringify(db)); if (me) localStorage.setItem('ion27:me:' + k, me); }, k, db, me, garde ? '' : (/(?:^|&)k=([^&]+)/.exec(hash || '') || [0, k])[1]);
+  await p.evaluate((k, db, me) => { localStorage.clear(); if (db) localStorage.setItem('ion27db:' + k, JSON.stringify(db)); if (me) localStorage.setItem('ion27:me:' + k, me); }, k, db, me);
   await p.goto('about:blank');
   await p.goto(url, { waitUntil: 'load' });
   await sleep(wait);
@@ -182,6 +181,7 @@ T('A4', 'Accueil : annonces non lues en carrousel, « OK, vu » une par une, > 3
   L = await p.$$eval('#newsS .newsb p', a => a.map(e => e.textContent)); ok(L.join() === 'Première', 'après rechargement : ' + L.join());
   await p.click('#newsS [data-newsok]'); await sleep(300);
   ok(!(await has(p, '#newsS .newsb')), 'annonce encore là après le dernier OK');
+  ok(!/Tout est gardé/.test(await p.content()), 'carte retirée à la demande de François (#394) revenue');
   return p;
 });
 T('A5', "Accueil : l'annonce n'est jamais cachée en haut (écran court de navigateur)", async () => {
@@ -1198,6 +1198,50 @@ T('E27', 'Carnet : modifier un souvenir (skipper tout, équipier sa proposition)
   await type('Sans photo'); await save(); d = await read();
   ok(d.carnet.c1.img === '' && d.carnet.c1.text === 'Sans photo', 'photo non retirée');
   await shot(p, 'E27-carnet-modifie');
+  return p;
+});
+T('E3680', 'Carnet : la correction d\'un souvenir survit au rechargement, sans doublon (#368)', async () => {
+  const db = { crew: CREW, carnetp: { p1: { day: 'lun', text: 'La mienne', img: '', by: 'paul', at: 2 } } };
+  const p = await page(); await open(p, { me: 'paul', db }); await carnet(p);
+  const press = async s => { await p.$eval(s, e => e.click()); await sleep(400); };
+  const type = async t => { await p.$eval('#cnB textarea[name="text"]', e => { e.value = ''; }); await p.type('#cnB textarea[name="text"]', t); await sleep(900); };
+  const save = () => press('#cnB form[data-f="carnet"] .acts .btn');
+  const read = () => p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+  const reload = async () => { await p.reload({ waitUntil: 'load' }); await sleep(3500); await carnet(p); };
+  const val = () => p.$eval('#cnB textarea[name="text"]', e => e.value).catch(() => null);
+  const jour = () => p.$eval('#cnB select[name="day"]', e => e.value).catch(() => null);
+  await press('#cnB [data-cn="edit"]'); await type('Corrigée'); await p.select('#cnB form[data-f="carnet"] select', 'mar'); await sleep(900);
+  await reload();
+  ok(/Modifier le souvenir/.test(await txt(p, '#cnB')) && await val() === 'Corrigée' && await jour() === 'mar', 'correction perdue : ' + await val());
+  /* souvenirs pas encore arrivés : ni doublon ni saisie perdue */
+  await p.evaluate(() => { localStorage.setItem('ion27:cache', '1'); const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); window.name = JSON.stringify(x.carnetp); delete x.carnetp; localStorage.setItem(k, JSON.stringify(x)); });
+  await reload(); await save();
+  let d = await read();
+  ok(!d.carnetp && await val() === 'Corrigée' && /pas encore arrivés/.test(await txt(p, '#toast')), 'avant les souvenirs : ' + JSON.stringify(d.carnetp) + ' ' + await txt(p, '#toast'));
+  await p.evaluate(() => { localStorage.removeItem('ion27:cache'); const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); x.carnetp = JSON.parse(window.name); localStorage.setItem(k, JSON.stringify(x)); });
+  await reload(); await save(); d = await read();
+  ok(Object.keys(d.carnetp).join() === 'p1' && d.carnetp.p1.text === 'Corrigée' && d.carnetp.p1.day === 'mar' && d.carnetp.p1.at === 2 && !d.carnet, 'mal enregistrée : ' + JSON.stringify(d.carnetp));
+  await reload(); ok(await val() === null, 'correction enregistrée qui revient');
+  /* abandonnée : ne revient pas */
+  await press('#cnB [data-cn="edit"]'); await type('Jetée');
+  p.once('dialog', () => {}); await p.evaluate(() => { window.confirm = () => true; }); await press('#cnB [data-cn="write"]'); await reload();
+  ok(await val() === null, 'correction abandonnée qui revient');
+  /* autre photo choisie, retrouvée ; publiée entre-temps : le texte reste */
+  await press('#cnB [data-cn="edit"]');
+  await (await p.$('#cnB input[name="file"]')).uploadFile('photos/' + fs.readdirSync('photos').find(f => /\.jpe?g$/.test(f)));
+  await p.waitForFunction(() => document.querySelector('#cnB .cnprev'), { timeout: 20000 }); await type('Avec photo'); await reload();
+  ok(await has(p, '#cnB .cnprev') && await val() === 'Avec photo', 'photo choisie perdue');
+  await p.evaluate(() => { const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); x.carnet = { p1: x.carnetp.p1 }; delete x.carnetp.p1; localStorage.setItem(k, JSON.stringify(x)); });
+  await reload(); await save(); d = await read();
+  ok(!d.carnetp.p1 && d.carnet.p1.text === 'Corrigée' && /publié ou retiré/.test(await txt(p, '#toast')) && await val() === 'Avec photo', 'publié entre-temps : ' + await txt(p, '#toast'));
+  /* photo pas prête à la fermeture */
+  await press('#cnB [data-cn="write"]'); await p.evaluate(() => new Promise(fin => { const o = indexedDB.open('ion27-brouillon', 1); o.onsuccess = () => { const t = o.result.transaction('b', 'readwrite'); t.objectStore('b').put({ c: 'carnet', id: 'p1', base: { day: 'mar', text: 'Corrigée', img: '' }, p: {}, reste: 1 }, 'demo:corr'); t.oncomplete = () => fin(); }; }));
+  await reload(); ok(await val() === null, 'correction d\'un souvenir publié rendue à un équipier');
+  /* redit à chaque réouverture tant que la photo n'est pas rechoisie, même après avoir retapé */
+  await p.evaluate(() => new Promise(fin => { const o = indexedDB.open('ion27-brouillon', 1); o.onsuccess = () => { const t = o.result.transaction('b', 'readwrite'); t.objectStore('b').put({ c: 'carnetp', id: 'p9', base: { day: 'mar', text: 'Corrigée', img: '' }, p: {}, reste: 1 }, 'demo:corr'); t.oncomplete = () => fin(); }; }));
+  await reload(); ok(/pas prête/.test(await txt(p, '#cnB .pherr') || ''), 'photo pas prête non dite : ' + await txt(p, '#cnB'));
+  await type('Retapé'); await reload(); ok(await val() === 'Retapé' && /pas prête/.test(await txt(p, '#cnB .pherr') || ''), 'message perdu au second rechargement');
+  p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
   return p;
 });
 T('E28', 'Fermer « Espace équipage » ou les infos ramène à l\'écran d\'où l\'on vient', async () => {
@@ -2973,6 +3017,35 @@ T('E92', 'Hors ligne : revenir au programme d\'origine, puis relancer, ne fait p
   await p.click('#dayBar .dseg:nth-child(3)'); await sleep(900);
   const carte = await p.$eval('#cards [data-eday="dim"]', e => e.closest('.card').textContent);
   ok(!/Journée changée/.test(carte), 'ancienne journée réaffichée à la relance');
+  return p;
+});
+
+T('E186', 'Hors ligne : une suppression seule est en attente, après réouverture aussi ; rien à la consultation ; refus sans attente qui reste (#186)', async () => {
+  const p = await page(); const bring = { b1: { t: 'Enceinte', who: null, at: 1 }, b2: { t: 'Cartes', who: null, at: 2 }, b3: { t: 'Gourde', who: null, at: 3 } };
+  await open(p, { me: 'paul', db: { crew: CREW, bring } }); await crew(p, 'bring');
+  const point = () => p.$eval('#crewDot', d => d.className), oter = id => p.$eval('[data-a="delB"][data-id="' + id + '"]', e => e.click()).then(() => sleep(500));
+  await p.setOfflineMode(true); await sleep(400); ok(!/wait/.test(await point()), 'consultation : ' + await point());
+  await oter('b1'); ok(/wait/.test(await point()), 'suppression non annoncée : ' + await point()); await shot(p, 'E186');
+  /* fermée puis rouverte sans réseau (la page se charge du serveur d'essai, l'appli se croit hors ligne) */
+  await p.setOfflineMode(false); await sleep(500); ok(!/wait/.test(await point()), 'encore en attente au retour du réseau : ' + await point());
+  await p.setOfflineMode(true); await oter('b2');
+  /* la démo ne garde pas la suppression « en file » : on remet la marque après le retour du réseau (la vraie base : F14) */
+  const marque = await p.evaluate(() => localStorage.getItem('ion27:supp:demo')); ok(marque, 'suppression non notée sur le téléphone');
+  await p.setOfflineMode(false); await sleep(500);
+  const hl = await p.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }));
+  await p.evaluate(m => { Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }); localStorage.setItem('ion27:supp:demo', m); }, marque);
+  await p.reload({ waitUntil: 'load' }); await sleep(2000); ok(/wait/.test(await point()), 'attente oubliée à la réouverture : ' + await point());
+  await p.removeScriptToEvaluateOnNewDocument(hl.identifier);
+  await p.reload({ waitUntil: 'load' }); await sleep(2000); ok(!/wait/.test(await point()), 'attente restée avec du réseau : ' + await point());
+  /* refusée par la base : message d'échec, la ligne revient, aucune attente */
+  await enter(p); await crew(p, 'bring'); await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres')); await oter('b3'); await sleep(400);
+  ok(/pas été enregistré/.test(await txt(p, '#toast')), 'échec non dit : ' + await txt(p, '#toast')); ok(!/wait/.test(await point()), 'attente restée après le refus : ' + await point());
+  ok(await has(p, '[data-a="delB"][data-id="b3"]'), 'ligne non revenue');
+  /* une seconde fenêtre suit la marque, et reste juste si la première se ferme avant l'envoi */
+  await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+  const q = await p.browserContext().newPage(); await q.setViewport(p.viewport()); await q.goto(p.url(), { waitUntil: 'load' }); await sleep(1500);
+  await q.setOfflineMode(true); await p.setOfflineMode(true); await oter('b3'); ok(/wait/.test(await q.$eval('#crewDot', d => d.className)), 'seconde fenêtre non prévenue');
+  await p.setOfflineMode(false); await q.setOfflineMode(false); await sleep(300); await arrive(q, () => {}); await sleep(300); /* la démo ne redit pas seule à l'autre fenêtre que la base a confirmé */ ok(!/wait/.test(await q.$eval('#crewDot', d => d.className)), 'seconde fenêtre restée en attente'); await q.close();
   return p;
 });
 
@@ -5343,48 +5416,6 @@ T('E372', 'Rubriques « À bord » et Équipage sur petit écran : noms entiers,
     const bad = await p.$$eval('#crT .crs button', l => l.filter(x => x.offsetWidth && (x.scrollWidth > x.clientWidth + 1 || x.getBoundingClientRect().right > innerWidth + .5)).map(x => x.textContent));
     ok(!bad.length, 'Équipage, rubriques rognées : ' + bad);
   }
-  return p;
-});
-
-/* ---------- « Tout est gardé » (#394) ---------- */
-const gardeVue = p => p.$$eval('#newsS .newsb', l => l.filter(e => /Tout est gardé/.test(e.textContent)).length);
-T('E394', 'Tout est gardé : dit une fois sur l\'accueil (équipier, skipper, appli déjà utilisée), derrière les annonces, puis retrouvé dans Infos hors ligne (#394)', async () => {
-  const p = await page(), n = Date.now();
-  await open(p, { me: 'paul', garde: true, db: { crew: CREW, news: { a: { t: 'Première', at: n - 5000 }, b: { t: 'Seconde', at: n - 1000 } } } });
-  const lu = () => p.$$eval('#newsS .newsb', l => l.map(e => e.querySelector('b').textContent));
-  ok((await lu()).join('|') === '📣 Le skipper1/3|📣 Le skipper2/3|📌 Tout est gardé3/3', 'ordre ou compteur : ' + (await lu()).join('|'));
-  await p.$eval('#newsS [data-gardeok]', e => e.click()); await sleep(200);
-  ok((await lu()).join('|') === '📣 Le skipper1/2|📣 Le skipper2/2', '« OK, vu » : ' + (await lu()).join('|'));
-  await p.reload({ waitUntil: 'load' }); await sleep(1200); ok(!(await gardeVue(p)), 'revenue après « OK, vu »');
-  await p.setOfflineMode(true); await enter(p); await p.$eval('#infoB', e => e.click()); await sleep(500);
-  ok(await vis(p, '#gardeI') && /reste/.test(await txt(p, '#gardeI')) && /demande au skipper/.test(await txt(p, '#gardeI')), 'introuvable dans Infos hors ligne');
-  await p.$eval('#gardeI', e => e.scrollIntoView()); await shot(p, 'E394-infos'); await p.setOfflineMode(false);
-  /* seule, sur les trois tailles d'écran : lue en entier, « OK, vu » touchable, rien ne déborde */
-  for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
-    await p.setViewport({ width, height, isMobile: true, hasTouch: true });
-    await open(p, { me: 'paul', garde: true, db: { crew: CREW } }); ok(await gardeVue(p) === 1, 'absente ' + width);
-    await noOverflow(p, 'accueil ' + width); await shot(p, 'E394-' + width);
-    await p.$eval('#newsS [data-gardeok]', e => e.scrollIntoView({ block: 'nearest' })); await p.click('#newsS [data-gardeok]'); await sleep(200);
-    ok(!(await has(p, '#newsS .newsb')), 'toujours là ' + width);
-  }
-  /* deux touchers rapides sur le « OK, vu » d'une annonce ne valident pas la carte venue dessous */
-  await open(p, { me: 'paul', garde: true, db: { crew: CREW, news: { a: { t: 'Rendez-vous à la marina à 18 h, pensez à prendre de quoi payer le taxi et à garder vos sacs souples avec vous.', at: Date.now() } } } });
-  await p.evaluate(() => { document.querySelector('#newsS [data-newsok]').click(); const b = document.querySelector('#newsS [data-gardeok]'); b.click(); }); await sleep(200);
-  ok(await gardeVue(p) === 1, 'validée par un double toucher'); await sleep(700); await p.click('#newsS [data-gardeok]'); await sleep(200); ok(!(await gardeVue(p)), '« OK, vu » sans effet ensuite');
-  await open(p, { sk: true, garde: true }); ok(await gardeVue(p) === 1 && await has(p, '#newsS .skhome'), 'skipper : carte ou menu absent');
-  return p;
-});
-T('E3941', 'Tout est gardé : ni pour le visiteur, ni sans invitation, ni dans la démo ; un autre voyage la montre à son tour (#394)', async () => {
-  let p = await page();
-  for (const o of [{ hash: 'v=vis394' }, { hash: 'rien', k: 'none' }]) {
-    await open(p, { ...o, garde: true }); ok(!(await gardeVue(p)), 'montrée : ' + o.hash);
-    ok(await p.$eval('#gardeI', e => e.hidden), 'dans Infos : ' + o.hash);
-  }
-  await open(p, { k: 'deux', me: 'paul', garde: true, db: { crew: CREW } });
-  await p.evaluate(() => { localStorage.setItem('ion27:garde:autre', '1'); }); await p.reload({ waitUntil: 'load' }); await sleep(1200);
-  ok(await gardeVue(p) === 1, 'le repère d\'un autre voyage compte');
-  await p.ctx.close(); p = await demo(); await p.click('#demoC .dc[data-t="ion"]'); await sleep(1800);
-  ok(!(await gardeVue(p)) && await p.$eval('#gardeI', e => e.hidden), 'montrée dans la démo');
   return p;
 });
 

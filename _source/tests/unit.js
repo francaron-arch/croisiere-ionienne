@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
+  ';Object.assign(globalThis,{suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -758,7 +758,7 @@ test('U320 accueil : la ligne des milles et des nuits, un nombre nul tu (#320)',
   assert.equal(C.ligneChiffres(0, 2), '2 nuits au mouillage');
   assert.equal(C.ligneChiffres(0, 0), '');
 });
-test('U107 synchro : « partiront » seulement avec des ajouts en file, jamais avant la connexion (#172)', () => {
+test('U107 synchro : « partiront » seulement avec des modifications en file, jamais avant la connexion (#172)', () => {
   const t = e => C.etatSync(e)[1];
   assert.doesNotMatch(t({ erreur: true, connecte: false, enAttente: false }), /gardé|partiront/);
   assert.doesNotMatch(t({ erreur: true, connecte: true, enAttente: false }), /gardé|partiront/);
@@ -766,6 +766,18 @@ test('U107 synchro : « partiront » seulement avec des ajouts en file, jamais a
   assert.match(t({ enAttente: true }), /partiront/);
   assert.match(t({ copie: true }), /dernières données reçues/);
   assert.match(t({}), /À jour/);
+});
+test('U186 suppression en attente : gardée jusqu\'à la réponse de la base, à la réouverture aussi (#186)', async () => {
+  let marque = false, vus = 0; const reponses = [];
+  const neuf = () => C.suppSuivi(() => marque, v => { marque = v; }, () => new Promise((ok, non) => reponses.push({ ok, non })), () => vus++);
+  const tic = () => new Promise(r => setImmediate(r));
+  let s = neuf(); s.reprendre(); assert.equal(reponses.length, 0); assert.equal(s.attente(), false); /* consulter ne pose rien */
+  s.noter(); assert.equal(s.attente(), true); s.noter(); reponses[0].ok(); await tic(); assert.equal(s.attente(), true); /* la seconde attend encore */
+  reponses[1].ok(); await tic(); assert.equal(s.attente(), false); assert.equal(vus, 3);
+  s.noter(); s = neuf(); assert.equal(s.attente(), true); s.reprendre(); reponses.at(-1).non(new Error('autre compte')); await tic(); assert.equal(s.attente(), true);
+  s.reprendre(); reponses.at(-1).ok(); await tic(); assert.equal(s.attente(), false);
+  /* une autre fenêtre supprime après moi : sa marque me fait attendre de nouveau, ma première réponse ne l'efface plus */
+  s.noter(); const mienne = reponses.at(-1); s.reprendre(); mienne.ok(); await tic(); assert.equal(s.attente(), true); reponses.at(-1).ok(); await tic(); assert.equal(s.attente(), false);
 });
 test('U120 cleanNotes : une note par personne et par escale, texte borné (#144)', () => {
   const l = [{ id: 'paul_kioni', s: 'kioni', by: 'paul', t: ' Arriver tôt ', at: 5, x: 1 }, { id: 'paul_atokos', s: 'kioni', by: 'paul', t: 'mauvais id', at: 5 }, { id: 'lea_kioni', s: 'kioni', by: 'paul', t: 'autre auteur' },
@@ -1125,6 +1137,18 @@ test('U3156 livre de bord reçu : champs connus et bornés, événements triés,
 test('U3152 carnet : la période de la semaine, sur un ou deux mois', () => {
   assert.equal(C.cnPeriode('Samedi 21 août', 'Samedi 28 août', 2027), '21 – 28 août 2027');
   assert.equal(C.cnPeriode('Samedi 28 août', 'Samedi 4 septembre', 2027), '28 août – 4 septembre 2027');
+});
+test('U3680 carnet : correction en cours gardée, seuls les champs changés, relue filtrée (#368)', () => {
+  const img = 'data:image/jpeg;base64,AAAA', base = { day: 'dim', text: 'a', img };
+  const edit = { c: 'carnet', id: 'c1', base };
+  assert.equal(C.cnAGarder(edit, { ...base }, false), null);
+  assert.deepEqual(plain(C.cnAGarder(edit, { ...base, text: 'b' }, false).p), { text: 'b' });
+  /* photo en préparation : le champ vide n'est pas un retrait */
+  const g = C.cnAGarder(edit, { ...base, img: '' }, true);
+  assert.deepEqual(plain([g.p, g.reste]), [{}, 1]);
+  assert.deepEqual(plain(C.cnAGarder(edit, { ...base, img: '' }, false).p), { img: '' });
+  assert.deepEqual(plain(C.cnRelu(C.cnAGarder(edit, { ...base, day: 'lun' }, false))), { c: 'carnet', id: 'c1', base, p: { day: 'lun' } });
+  for (const d of [null, {}, { ...g, c: 'crew' }, { ...g, id: 'a/b' }, { ...g, base: { day: 'dim' } }, { c: 'carnet', id: 'c1', base, p: { img: 'javascript:1' } }]) assert.equal(C.cnRelu(d), null);
 });
 test('U3151 carnet : brouillon relu filtré, identifiants refusés à la publication', () => {
   const img = 'data:image/jpeg;base64,AAAA';
