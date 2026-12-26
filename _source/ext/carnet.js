@@ -223,7 +223,8 @@ $("cnB").addEventListener("change",e=>{if(e.target.name!=="file"||!e.target.form
   shrink(file).then(d=>{if(n!==CNS)return;CNE.img=d;CNP="";renderCrew()}).catch(err=>{console.warn(err);if(n!==CNS)return;CNP="err";renderCrew()})});
 /* Les photos choisies sont préparées une à une (mémoire du téléphone) et gardées au fur et à mesure.
    Leur identifiant est fixé ici : renvoyer le même brouillon ne crée pas de doublon. */
-async function cnPrendre(files){const libre=CN_MAX-CNE.imgs.length,n=++CNS;let rate=0;
+async function cnPrendre(files){CNMANQUE=0; /* rechoisies : le rappel a servi */
+  const libre=CN_MAX-CNE.imgs.length,n=++CNS;let rate=0;
   if(files.length>libre)toast(CN_MAX+" photos au plus à la fois : les suivantes au prochain envoi",5000);
   if(!CNE.day)CNE.day=cnAujourdhui();
   const L=files.slice(0,libre);
@@ -239,7 +240,7 @@ function cnEnvoyer(day,text){const c=ISSK?"carnet":"carnetp",L=CNE.imgs.length?C
   const pos=cnLieuAEnvoyer(day);
   for(const x of L){const n=WFAILS;ST.set(c,x.id,{day,text:k?"":text,img:x.img,by:ME,at:t+k,...(pos?{pos}:{})});if(WFAILS!==n)break;id=id||x.id;k++}
   if(k<L.length){if(k){CNE.imgs=CNE.imgs.slice(k);CNE.text="";cnSauve();renderCrew()}return}
-  CNF=id;CNVUE=day;if(CNE.lost)cnForget(CNE.lost);CNE=cnBlank();CNW=false;cnSauve();CNGPS=null;cnSansLieu(false); /* le prochain ajout relit la position, case cochée */
+  CNF=id;CNVUE=day;if(CNE.lost)cnForget(CNE.lost);CNE=cnBlank();CNW=false;CNMANQUE=0;cnSauve();CNGPS=null;cnSansLieu(false); /* le prochain ajout relit la position, case cochée */
   toast(ISSK?"Publié dans le carnet":k>1?k+" photos proposées au skipper":"Proposé au skipper");renderCrew()}
 /* fermeture confirmée (quitPanel) : le formulaire est remis à zéro, la saisie aussi */
 $("cnB").addEventListener("reset",e=>{if(e.target.dataset.f==="wx"){WXE=null;WXK=[];renderCrew()}});

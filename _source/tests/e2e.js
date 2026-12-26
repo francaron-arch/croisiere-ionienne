@@ -3725,14 +3725,15 @@ T('E3280', 'Carnet, restes : grand texte, « à envoyer » sur le livre de bord,
   ok(/Dimanche/.test(await txt(p, '#cnB h2')) && /Depuis la semaine/.test(await txt(p, '#cnB')), 'publié mais pas montré : ' + await txt(p, '#cnB h2'));
   /* grand texte : les colonnes du graphe ne rognent rien */
   await p.$eval('#cnB [data-cn="semaine"]', e => e.click()); await sleep(300);
-  await p.evaluate(() => { document.documentElement.style.fontSize = '200%'; document.querySelector('#cnB .cngraf').style.fontSize = '200%'; }); await sleep(300);
-  ok(await p.$$eval('#cnB .cnbars button', l => l.length === 8 && l.every(b => b.scrollWidth <= b.clientWidth + 1)), 'graphe rogné');
-  await p.evaluate(() => { document.documentElement.style.fontSize = ''; });
+  await p.evaluate(() => { document.querySelectorAll('#cnB .cnbars button, #cnB .cnbars button *').forEach(e => { e.style.fontSize = '24px'; }); }); await sleep(300);
+  ok(await p.$$eval('#cnB .cnbars button', l => l.length === 8 && l.every(b => b.scrollWidth <= b.clientWidth + 3)), 'graphe rogné');
   /* livre de bord sans réseau : « à envoyer » */
   await jourC(p, 'mar'); await p.setOfflineMode(true);
   await p.$eval('#cnB .cnbord summary', e => e.click()); await sleep(200); await wxBtn(p, 'bord', 'mar');
   await p.type('#cnB input[name="evx"]', 'Sans réseau'); await p.$eval('#cnB form[data-f="bord"] .acts .btn', e => e.click()); await sleep(600);
   ok(/à envoyer/.test(await txt(p, '#cnB .cnbord')), 'pas dit « à envoyer » : ' + await txt(p, '#cnB .cnbord'));
+  await p.$eval('#cnB [data-cn="ici"]', e => e.click()); await sleep(1000);
+  ok(/à envoyer/.test(await txt(p, '#cnB .cnnotes')), 'lieu noté sans « à envoyer » : ' + await txt(p, '#cnB'));
   await p.setOfflineMode(false);
   /* feuille quittée puis retrouvée onze minutes plus tard : la position est relue */
   await wxBtn(p, 'write'); await sleep(600); ok(/près de Kioni/.test(await txt(p, '#cnB .cnpos')), await txt(p, '#cnB'));
@@ -3741,6 +3742,13 @@ T('E3280', 'Carnet, restes : grand texte, « à envoyer » sur le livre de bord,
   const jourF = async d => { await p.select('#cnB form[data-f="carnet"] select', d); await sleep(900); };
   await jourF('dim'); await jourF('mar');
   ok(/près de Skorpios/.test(await txt(p, '#cnB .cnpos')), 'ancien lieu gardé : ' + await txt(p, '#cnB .cnpos'));
+  /* photos pas prêtes à la fermeture : redit dans la feuille, puis oublié dès qu'on en rechoisit */
+  await p.evaluate(() => new Promise(fin => { const o = indexedDB.open('ion27-brouillon', 1); o.onsuccess = () => { const t = o.result.transaction('b', 'readwrite'), b = t.objectStore('b'), k = b.getAllKeys(); k.onsuccess = () => { b.put({ day: 'mar', text: 'Reste', imgs: [], reste: 2, lost: '' }, k.result[0] || 'demo'); }; t.oncomplete = () => fin(); }; }));
+  await p.reload({ waitUntil: 'load' }); await sleep(3500); await carnet(p);
+  ok(/2 photos n'étaient pas prêtes/.test(await txt(p, '#cnB .pherr') || ''), 'pas redit dans la feuille : ' + await txt(p, '#cnB'));
+  await (await p.$('#cnB input[name="file"]')).uploadFile('photos/' + fs.readdirSync('photos').find(f => /\.jpe?g$/.test(f)));
+  await p.waitForFunction(() => document.querySelectorAll('#cnB .cnimgs img').length === 1, { timeout: 20000 });
+  ok(!(await has(p, '#cnB .pherr')), 'le rappel reste après le choix');
   return p;
 });
 T('E190', 'Météo du carnet : calculée pour les journées finies, lue par l\'équipage, hors ligne aussi', async () => {

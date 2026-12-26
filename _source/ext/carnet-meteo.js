@@ -140,7 +140,10 @@ async function wxRevenir(day){const net="Il faut du réseau pour refaire le calc
   const avant=JSON.stringify(DATA.wx[day]);
   try{const v=await wxFetch(day);if(!v){toast("Pas de météo disponible pour cette journée : ta version reste.",5000);return}
     /* la mer muette ne fait pas perdre la houle et l'eau déjà notées */
-    const garde=DATA.wx[day]||{};["wave","sea"].forEach(k=>{if(v.wx[k]===undefined&&garde[k]!==undefined)v.wx[k]=garde[k]});
+    const garde=DATA.wx[day]||{};
+    /* une houle saisie à la main ne devient pas une houle « calculée » : la version du skipper reste */
+    if(garde.auto===false&&garde.wave!==undefined&&v.wx.wave===undefined){toast("La mer n'a pas répondu : ta version reste.",5000);return}
+    ["wave","sea"].forEach(k=>{if(v.wx[k]===undefined&&garde[k]!==undefined)v.wx[k]=garde[k]});
     /* corrigée ailleurs pendant l'attente : la correction l'emporte */
     if(JSON.stringify(DATA.wx[day])===avant&&!(WXE&&WXE.day===day)&&v.spot===wxSpot(day))ST.set("carnet",wxId(day),v);
     else toast("La météo ou le programme vient de changer : rien n'a été remplacé.",5000)}

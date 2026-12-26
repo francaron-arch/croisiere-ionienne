@@ -77,7 +77,7 @@ function cnBordSauve(){const{day,v,base}=CNBE,o={},nb=k=>Number(v[k].replace(","
   if(v.evx.trim())o.ev={[rid(12)]:{h:v.evh,x:v.evx.trim()}};
   if(Object.keys(o).length){const n=WFAILS;ST.set("carnet","bord-"+day,{day,at:now(),demo:false,...o},true);if(WFAILS!==n)return;toast("Livre de bord noté")}
   CNBE=null;CNBOPEN=day;renderCrew()}
-function cnBordRetirer(id){if(!ISSK||!CNBE||!confirm("Retirer cet événement ?"))return;ST.set("carnet","bord-"+CNBE.day,{day:CNBE.day,at:now(),ev:{[id]:null}},true);renderCrew()}
+function cnBordRetirer(id){if(!ISSK||!CNBE||!confirm("Retirer cet événement ?"))return;ST.set("carnet","bord-"+CNBE.day,{day:CNBE.day,at:now(),demo:false,ev:{[id]:null}},true);renderCrew()}
 $("cnB").addEventListener("input",e=>{if(CNBE&&e.target.form&&e.target.form.dataset.f==="bord")CNBE.v[e.target.name]=e.target.value});
 $("cnB").addEventListener("change",e=>{if(e.target.name==="pos")cnSansLieu(!e.target.checked);else if(CNBE&&e.target.form&&e.target.form.dataset.f==="bord")CNBE.v[e.target.name]=e.target.value});
 $("cnB").addEventListener("submit",e=>{if(e.target.dataset.f!=="bord")return;e.preventDefault();e.stopImmediatePropagation();if(ISSK&&CNBE)cnBordSauve()});
