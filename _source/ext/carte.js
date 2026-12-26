@@ -57,7 +57,7 @@ function gpsStart(){
   GPS.first=true;GPS.watch=navigator.geolocation.watchPosition(r=>{
     GPS.pos={la:r.coords.latitude,lo:r.coords.longitude,acc:r.coords.accuracy};gpsShow();
     /* au premier point, on cadre la carte sur soi et l'escale visée ; ensuite on laisse la main */
-    if(GPS.first){GPS.first=false;usage("position");const i=gpsInfo(GPS.pos,activeStops(),S.sel);if(!i.far){S.touched=true;goV(fitPts([[GPS.pos.la,GPS.pos.lo],[BY[i.id].la,BY[i.id].lo]],2));return}}
+    if(GPS.first){GPS.first=false;FOND.gps=true;usage("position");const i=gpsInfo(GPS.pos,activeStops(),S.sel);if(!i.far){S.touched=true;goV(fitPts([[GPS.pos.la,GPS.pos.lo],[BY[i.id].la,BY[i.id].lo]],2));return}}
     draw()},
     err=>{gpsStop();toast(err.code===1?"Position refusée : autorise-la dans les réglages du téléphone":"Position introuvable pour l'instant")},
     {enableHighAccuracy:true,maximumAge:5000,timeout:30000});
@@ -88,15 +88,15 @@ function envyBlock(o){if(!TK||VIS)return"";const ids=crewIds(),who=envyWho(DATA.
 /* les mêmes boutons sur les cartes du programme */
 function envyTag(id){if(!TK||VIS)return"";return'<div class="envyT">'+stopVotes(id,true)+'</div>'}
 /* 👍 (champ s) et 👎 (champ r) s'excluent : cocher l'un décoche l'autre */
-function toggleEnvy(id,field="s"){needMe(()=>{const d=DATA.envies.find(x=>x.id===ME)||{},s=d.s||[],r=d.r||[],cur=field==="s"?s:r,on=!cur.includes(id),other=field==="s"?r:s;
+function toggleEnvy(id,field="s",e){if(rebond("envie:"+field+":"+id,e))return;needMe(()=>{const d=DATA.envies.find(x=>x.id===ME)||{},s=d.s||[],r=d.r||[],cur=field==="s"?s:r,on=!cur.includes(id),other=field==="s"?r:s;
   const v={[field]:on?cur.concat(id):cur.filter(x=>x!==id)};if(on){v[field==="s"?"r":"s"]=other.filter(x=>x!==id);usage("vote")}ST.set("envies",ME,v,true)})}
 /* on ne redessine que ce qui montre les 👍, pour ne pas faire sauter la fiche ou la liste */
 function envyRefresh(){if(S.vb)draw();const b=$("envyB");if(b&&S.sheetId&&BY[S.sheetId])b.outerHTML=envyBlock(BY[S.sheetId]);
   cartes().forEach((el,i)=>{const it=S.list[i];if(!it||it.k!=="st")return;const t=el.querySelector(".envyT");if(t)t.remove();const im=el.querySelector(".im");if(im)im.insertAdjacentHTML("beforeend",envyTag(it.id))})}
 $("shB").addEventListener("click",e=>{const b=e.target.closest("[data-vote],[data-rm],[data-cok]");if(!b)return;
-  if(b.dataset.vote)toggleEnvy(b.dataset.id,b.dataset.vote);else if(b.dataset.rm)removeStop(b.dataset.rm);else toggleCheck(b.dataset.cok,b.dataset.k)});
+  if(b.dataset.vote)toggleEnvy(b.dataset.id,b.dataset.vote,e);else if(b.dataset.rm)removeStop(b.dataset.rm);else toggleCheck(b.dataset.cok,b.dataset.k)});
 /* sur une carte, voter ne doit pas ouvrir la fiche : on intercepte avant l'écouteur des cartes */
-cardsEl.addEventListener("click",e=>{const b=e.target.closest("[data-vote]");if(!b)return;e.stopImmediatePropagation();toggleEnvy(b.dataset.id,b.dataset.vote)},true);
+cardsEl.addEventListener("click",e=>{const b=e.target.closest("[data-vote]");if(!b)return;e.stopImmediatePropagation();toggleEnvy(b.dataset.id,b.dataset.vote,e)},true);
 
 /* ---------- escales proposées, retenues, écartées (v1.20) ----------
    Une proposition est une idée qui porte un type d'escale (champ stop). L'équipage vote, le skipper

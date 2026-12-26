@@ -83,7 +83,7 @@ def attente_courte(minutes):
 RELAIS = 10  # minutes avant de reprendre la place d'un fil disparu
 PATIENCE = 60  # minutes laissées au fil qui répare des tests au rouge
 # ce que reçoit le téléphone (build_repo.py) : le changer change de version
-PUBLIES = ('index.html', 'sw.js', 'fb.js', 'config.js', 'manifest.webmanifest', 'icons', 'photos', 'vendor', 'firestore.rules')
+PUBLIES = ('index.html', 'sw.js', 'fb.js', 'config.js', 'manifest.webmanifest', 'icons', 'photos', 'vendor', 'cartes', 'firestore.rules')
 GROUPE = 'attente'  # branche : le prochain groupe, jamais publié directement
 
 

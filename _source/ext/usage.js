@@ -4,7 +4,7 @@
    La première fois de la semaine qu'un geste est fait ici, on ajoute 1 à un total commun à tout l'équipage
    (trips/<voyage>/usage/<lundi>). On n'écrit ni qui, ni quel téléphone, ni l'heure. Le repère « déjà compté »
    reste sur ce téléphone et ne vaut que pour la semaine. L'appli ne relit jamais ces totaux.
-   Pas comptés : le skipper connecté, le visiteur, et tout téléphone dont on ne sait pas s'il est au skipper.
+   Pas comptés : le skipper connecté (mode équipier compris, #297), le visiteur, et tout téléphone dont on ne sait pas s'il est au skipper.
    Rien de ceci ne doit gêner : ni message, ni erreur, ni échec affiché. Liste des gestes : firestore.rules. Trois sont déduits du repère (v2, revenu, jours3 : usageDu, core.js). */
 const USQ=new Map();let USOK=false;
 /* la recette et la démo ont leurs repères : un essai n'empêche pas de compter dans la vraie appli */
@@ -13,7 +13,7 @@ const usKey=n=>"ion27:"+n+":"+(ST.mode==="local"?"demo:":"")+tripPath(TK,!!windo
 function usageRole(owner){try{const k=usKey("passk"),s=usageSur(owner,UID,ISSK,LS.get(k)==="1");
   LS.set(k,s?"1":null);USOK=s;if(!s)USQ.clear();else usageEnvoi()}catch(_){}}
 /* Le jour (0 = lundi, en UTC comme la semaine) reste sur le téléphone : il sert à compter trois jours différents. */
-function usage(g){try{if(VIS||!TK||ISSK)return;const t=now(),s=lundiDe(t),j=g==="ouverte"?(new Date(t).getUTCDay()+6)%7:null;USQ.set(s+g+j,[s,g,j]);usageEnvoi()}catch(_){}}
+function usage(g){try{if(VIS||!TK||ISSK||EQ)return;const t=now(),s=lundiDe(t),j=g==="ouverte"?(new Date(t).getUTCDay()+6)%7:null;USQ.set(s+g+j,[s,g,j]);usageEnvoi()}catch(_){}}
 function usageEnvoi(){if(!USOK||ISSK||UNDECL||!ST||!ST.plus)return; /* ST.plus absent : fb.js d'une version d'avant */
   if(LS.get(usKey("passk"))!=="1"){USQ.clear();return} /* devenu skipper dans un autre onglet */
   const k=usKey("us");

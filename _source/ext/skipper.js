@@ -77,7 +77,7 @@ function placeView(w){const[W,H]=size(),q=P(S.placing.pt[0],S.placing.pt[1]),k=w
 function placeXY(){const p=S.placing;if(!p||!p.pt||!S.vb)return null;const q=P(p.pt[0],p.pt[1]),k=S.vb.w/size()[0];return[(q[0]-S.vb.x)/k,(q[1]-S.vb.y)/k]}
 /* cx, cy : position à l'écran */
 function placeMove(cx,cy){if(!S.placing)return; /* Échap en plein glissement */const r=svg.getBoundingClientRect(),k=S.vb.w/size()[0],x=S.vb.x+(cx-r.left)*k,y=S.vb.y+(cy-r.top)*k;
-  S.placing.pt=[+(LAT0-y/60).toFixed(5),+(x/(60*COS)+LON0).toFixed(5)];S.placing.pret=true;placeBar();draw()}
+  S.placing.pt=carteLL(x,y).map(n=>+n.toFixed(5));S.placing.pret=true;placeBar();draw()}
 function placeDone(){const p=S.placing;if(!p||!p.pret||!p.pt)return;endPlacing();p.cb(p.pt[0],p.pt[1])}
 /* un toucher sur la carte. On garde ce qu'il y avait avant : un double toucher zoome et ne doit rien déplacer */
 let placeT0=0,placeAvant=null;

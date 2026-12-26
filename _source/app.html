@@ -43,7 +43,7 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
     <svg id="map" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="Carte de l'itinéraire : glisser pour déplacer, pincer pour zoomer">
       <rect id="seaR" style="fill:var(--sea)"></rect><g id="landG"></g><g id="rtG"></g><g id="ov" class="ov"></g>
     </svg>
-    <div class="mtl"><div class="scale"><span id="scaleT"></span><div id="scaleB"></div></div><div class="mtr"><button id="legB" aria-expanded="false">Légende</button><button id="pinB" aria-label="Chercher autour d’un point de la carte" title="Chercher autour d’un point" hidden>🔎</button><button id="propB" aria-label="Propositions" aria-pressed="false" hidden></button></div><div id="legend"></div></div>
+    <div class="mtl"><div class="scale"><span id="scaleT"></span><div id="scaleB"></div></div><div class="mtr"><button id="legB" aria-expanded="false">Légende</button><button id="pinB" aria-label="Chercher autour d’un point de la carte" title="Chercher autour d’un point" hidden>🔎</button><button id="propB" aria-label="Propositions" aria-pressed="false" hidden></button><button id="fondB" aria-label="Carte détaillée à télécharger" hidden></button></div><div id="legend"></div><div id="osmC" hidden></div></div>
     <div id="gpsBox" role="status" hidden></div>
     <div id="xpB" role="status"><span id="xpBT"></span><button id="xpBL">Liste</button><button id="xpBX" aria-label="Terminer la recherche autour du point">✕</button></div>
     <div id="placeB" role="status"><span id="placeT"></span><button id="placeX">Annuler</button><button id="placeOk" hidden>Placer ici</button></div>
@@ -67,7 +67,6 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
   <div class="spc">
     <div id="lienH"></div>
 <!--@inclure donnees/accueil-texte.html-->
-    <div class="sfig" id="sfig"></div>
     <div id="majH"></div>
     <div id="todoH"></div>
     <div class="sbt"><button class="cta" id="goB">Embarquer <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="ghost" id="goCrew">Espace équipage</button><button class="ghost" id="goInfo">Infos et sécurité</button><button class="ghost urgb" id="goUrg">🆘 Urgences</button><button class="ghost inst" id="goInst" hidden>📲 Installer l'appli</button><button class="ghost" id="spRet" data-ret hidden>💬 Une remarque ?</button></div>
@@ -90,6 +89,7 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
   <section class="ipane on" id="crB"></section>
 </aside>
 <div class="dlg" id="instM" role="dialog" aria-modal="true" aria-label="Installer l'appli"><div id="instD"></div></div>
+<div class="dlg" id="fondM" role="dialog" aria-modal="true" aria-label="Carte détaillée"><div id="fondD"></div></div>
 <div class="dlg" id="whoM" role="dialog" aria-modal="true" aria-label="Qui es-tu ?"><div id="whoD"></div></div>
 <button id="urgTop">🆘 Urgences</button>
 

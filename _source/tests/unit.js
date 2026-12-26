@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,superBadges,jourLocal})', box);
+  ';Object.assign(globalThis,{doubleToucher,gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -667,6 +667,13 @@ test('U106 chiffres de la semaine : nuits au mouillage, milles total, min et max
   assert.deepEqual(plain(C.chiffresSemaine(j)), { nuits: 2, total: 56, min: 13, max: 25 });
   assert.deepEqual(plain(C.chiffresSemaine([])), { nuits: 0, total: 0, min: 0, max: 0 });
 });
+test('U320 accueil : la ligne des milles et des nuits, un nombre nul tu (#320)', () => {
+  assert.equal(C.ligneChiffres(103.6, 5), '≈ 104 milles · 5 nuits au mouillage');
+  assert.equal(C.ligneChiffres(1, 1), '≈ 1 mille · 1 nuit au mouillage');
+  assert.equal(C.ligneChiffres(104, 0), '≈ 104 milles');
+  assert.equal(C.ligneChiffres(0, 2), '2 nuits au mouillage');
+  assert.equal(C.ligneChiffres(0, 0), '');
+});
 test('U107 synchro : « partiront » seulement avec des ajouts en file, jamais avant la connexion (#172)', () => {
   const t = e => C.etatSync(e)[1];
   assert.doesNotMatch(t({ erreur: true, connecte: false, enAttente: false }), /gardé|partiront/);
@@ -934,6 +941,17 @@ test('U162 restauration : le lien visiteur du jour reste, base perdue il revient
   assert.equal(BK.liensActifs(t), 1); assert.equal(BK.liensActifs(BK.attendu(t)), 0); assert.equal(t.k.conf.pub.vk, 'aaa');
 });
 
+test('U308 restauration : le rôle skipper revient seulement là où il manque, dans le même projet (#308)', () => {
+  assert.equal(BK.planRole('', 'g-paul', true), 'ecrire'); assert.equal(BK.planRole('g-paul', 'g-paul', true), 'deja');
+  assert.equal(BK.planRole('g-lea', 'g-paul', true), 'autre'); assert.equal(BK.planRole('', 'g-paul', false), 'projet');
+  assert.equal(BK.planRole('', undefined, true), 'ancienne'); assert.equal(BK.planRole('g-paul', undefined, true), 'garde'); assert.equal(BK.planRole('', '', true), 'sans'); assert.equal(BK.planRole('', '../x', true), 'sans');
+  const a = { k: { proprietaire: 'g-paul' }, l: { proprietaire: '' } };
+  assert.deepEqual(plain(BK.rolesRendus(a, { k: { proprietaire: 'g-paul' } })), { connu: true, attendus: 1, rendus: 1 });
+  assert.equal(BK.rolesRendus(a, { k: { proprietaire: '' } }).rendus, 0); assert.equal(BK.rolesRendus({ k: {} }, {}).connu, false);
+  const j = BK.journalRole({ ecrire: 1, autre: 1 }, true); assert.match(j[j.length - 1], /ATTENTION.*meta\/owner/); assert.ok(!j.join(' ').includes('g-paul'));
+  assert.deepEqual(plain(BK.journalRole({}, true)), []); assert.match(BK.journalRole({ ecrire0: 1 }, false)[0], /parties=tout/);
+});
+
 /* Un dossier ajouté à l'appli sans être ajouté à la sauvegarde doit faire échouer ce test, y compris quand son nom
    n'est pas écrit en toutes lettres : toute forme inconnue échoue aussi. */
 test('U163 sauvegarde : tout dossier que l’appli lit ou écrit est copié ou exclu exprès (#274)', () => {
@@ -1046,6 +1064,17 @@ test('U327 lieu trouvé : ce qui est déjà saisi passe devant, ce que la recher
   assert.deepEqual([saisi.stop, saisi.note, saisi.url, saisi.img, saisi.imgc], ['port', 'Ma note', 'https://moi.example', 'data:image/jpeg;base64,x', 'moi']);
   const second = C.lieuDansSaisie(vide, B);
   assert.deepEqual([second.note, second.url, second.img, second.imgc], ['Crêpes', 'https://b.example', '', '']);
+});
+
+test('U245 double toucher : le même geste dans la demi-seconde est ignoré, pas un autre ni un geste plus tardif', () => {
+  const v = {};
+  assert.equal(C.doubleToucher(v, 'a', 0), false); assert.equal(C.doubleToucher(v, 'a', 200), true);
+  assert.equal(C.doubleToucher(v, 'b', 200), false); assert.equal(C.doubleToucher(v, 'a', 800), false);
+  const w = {};
+  assert.equal(C.doubleToucher(w, 'port', 0, 100, 200), false);
+  assert.equal(C.doubleToucher(w, 'plage', 200, 102, 205), true, 'autre bouton arrivé sous le doigt');
+  assert.equal(C.doubleToucher(w, 'non', 200, 160, 200), false, 'bouton voisin touché exprès');
+  assert.equal(C.doubleToucher(w, 'bord', 1100, 160, 200), false, 'plus tard');
 });
 test('U236 super badge : catégorie entière seulement ; vide, inconnu ou en double ne comptent pas (#236)', () => {
   const F = [{ id: 'a', nom: 'A', icone: 'x', badges: ['un', 'deux'] }, { id: 'v', nom: 'V', icone: 'y', badges: [] }];
@@ -1163,4 +1192,40 @@ test('U346 prénom et présentation : quand demander qui on est (#346)', () => {
   const base = { vis: false, tk: 'k', me: null, vu: null };
   assert.equal(C.doitPresenter(base), true);
   for (const autre of [{ vis: true }, { tk: null }, { me: 'lea' }, { vu: '1' }]) assert.equal(C.doitPresenter({ ...base, ...autre }), false);
+});
+
+/* ---------- vraie carte par zone (#242) ---------- */
+test('U2420 carte : la projection et son retour tombent au même point, une unité vaut un mille (#242)', () => {
+  for (const [la, lo] of [[38.98, 20.40], [38.62, 20.79], [38.25, 21.08], [45, 5]]) {
+    const q = C.carteXY(la, lo), r = C.carteLL(q[0], q[1]);
+    assert.ok(Math.abs(r[0] - la) < 1e-9 && Math.abs(r[1] - lo) < 1e-9);
+  }
+  const a = C.carteXY(38.60, 20.7), b = C.carteXY(38.60 + 1 / 60, 20.7);
+  assert.ok(Math.abs((a[1] - b[1]) - C.carteMille(38.6)) < 0.01);
+  assert.ok(C.carteMille(55) > 1.3, 'échelle corrigée loin au nord');
+});
+test('U2421 carte : un débord de la zone ne compte pas, un dézoom franc ou un départ ailleurs oui (#242)', () => {
+  const bbox = [20.30, 38.20, 21.20, 39.00], z = C.zoneRect(bbox), cx = z.x + z.w / 2, cy = z.y + z.h / 2;
+  const vue = (w, x = cx, y = cy, h = w * 2) => C.horsZone({ x: x - w / 2, y: y - h / 2, w }, h, bbox);
+  assert.equal(vue(z.w * 0.8), false);
+  assert.equal(vue(z.w * 1.2), false, 'vue d’ensemble sur téléphone, plus haute que la zone');
+  assert.equal(vue(z.w * 1.3), true);
+  assert.equal(vue(5, z.x - 3), true);
+  assert.equal(vue(z.w * 3, cx, cy, z.h * 0.8), false, 'écran couché : la vue d’ensemble est large sans être un dézoom');
+});
+test('U2422 carte : marque de la copie gardée, ce qu’il reste à prendre, adresses refusées (#242)', () => {
+  const v1 = [['cartes/z-1.pmtiles', 10, 'a'.repeat(16)], ['cartes/lib/m.js', 5, 'b'.repeat(16)]];
+  const v2 = [['cartes/z-2.pmtiles', 12, 'c'.repeat(16)], v1[1]];
+  assert.ok(C.carteAJour(v1, v1)); assert.ok(!C.carteAJour(v1, v2)); assert.ok(!C.carteAJour(null, v1));
+  assert.deepEqual(plain(C.carteAPrendre(v2, v1.map(C.carteCle))), [v2[0]]);
+  assert.ok(C.carteMarqueOk(v1));
+  for (const f of [['https://ailleurs.example/x.js', 1, 'a'.repeat(16)], ['cartes/../index.html', 1, 'a'.repeat(16)], ['cartes/x.js', 0, 'a'.repeat(16)], ['cartes/x.js', 1, 'zz']]) assert.ok(!C.carteMarqueOk([f]));
+  assert.ok(!C.carteMarqueOk({})); assert.ok(!C.carteMarqueOk([]));
+  assert.equal(C.poids(7786350), '7,8 Mo'); assert.equal(C.poids(120000), '120 Ko');
+});
+
+test('U297 mode équipier : repère du même voyage, téléphone skipper, jamais un visiteur (#297)', () => {
+  const o = { repere: 'cle', voyage: 'cle', sk: '1', vis: false };
+  assert.equal(C.eqActif(o), true);
+  for (const x of [{ repere: null }, { repere: 'autre' }, { repere: '', voyage: '' }, { sk: null }, { vis: true }]) assert.equal(C.eqActif({ ...o, ...x }), false, JSON.stringify(x));
 });

@@ -241,6 +241,11 @@ function progDecide(n,cache,sure,kept){const s=!!(sure||!cache);return{sure:s,ta
 function parseInvite(v){const get=n=>{const m=String(v||"").match(new RegExp("[#&]"+n+"=([a-z0-9_-]+)","i"));return m?m[1].replace(/[-_]+$/,""):""};
   const k=get("k");return k?{k,s:get("s")}:null}
 
+/* Mode équipier (#297) : le skipper a-t-il mis ses droits de côté dans cette fenêtre ? Le repère nomme le
+   voyage : un autre lien ouvert dans la même fenêtre ne l'hérite pas. Jamais pour un visiteur, ni sur un
+   téléphone qui n'a pas le rôle skipper enregistré. */
+const eqActif=o=>!o.vis&&!!o.voyage&&o.repere===o.voyage&&o.sk==="1";
+
 /* Ce téléphone est-il hors de l'équipage (#272) ? Ni voyage connu, ni visiteur. En recette, le voyage
    d'essai que l'appli se crée toute seule compte aussi, sauf pour qui en est le skipper. */
 const pasRelie=o=>!o.vis&&(!o.tk||!!o.recette&&String(o.tk).startsWith("essai-")&&!o.sk);
@@ -628,6 +633,11 @@ function errGate(etat,m,jour){
 function joursAvant(depart,maintenant){const j=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};return Math.round((j(depart)-j(maintenant))/864e5)}
 function compteARebours(depart,maintenant){const n=joursAvant(depart,maintenant);return n>0?"J − "+n:n===0?"C'est le jour J !":"Bon vent !"}
 
+/* La ligne de chiffres sous la date (#320) : milles et nuits au mouillage du programme affiché. Un nombre nul
+   est tu : « 0 nuit au mouillage » ne donne envie à personne. Sans rien à dire, la ligne disparaît. */
+function ligneChiffres(milles,nuits){const n=Math.round(milles);
+  return[n>0?"≈ "+n+(n>1?" milles":" mille"):"",nuits>0?nuits+(nuits>1?" nuits":" nuit")+" au mouillage":""].filter(Boolean).join(" · ")}
+
 /* ---------- type et genre d'une idée (#119) ---------- */
 /* « Mouillage » n'est plus proposé comme genre (le type « Nuit au mouillage » le dit mieux), sauf à
    une idée qui le porte déjà : elle le garde tant qu'on n'en choisit pas un autre. */
@@ -671,6 +681,14 @@ function etatSync(e){
   if(e.copie||e.horsLigne)return["#9aa9b3","Hors ligne : affichage des dernières données reçues"];
   return["#2fa86e","À jour, synchronisé avec l'équipage"]}
 
+/* ---------- double toucher (#245) ----------
+   Le second toucher d’un bouton à bascule, moins d’une demi-seconde après le premier, défaisait le choix. La liste
+   peut avoir bougé entre les deux (vote raccourci, idées retriées) : le même endroit de l'écran (24 px)
+   compte aussi, pas seulement le même bouton. vus : mémoire ; x, y à 0 : clavier. true = à ignorer. */
+function doubleToucher(vus,cle,t,x=0,y=0){const d=vus.ici,pres=v=>t-v<450;
+  if(cle in vus&&pres(vus[cle])||d&&(x||y)&&pres(d.t)&&Math.hypot(x-d.x,y-d.y)<24)return true;
+  vus[cle]=t;vus.ici={t,x,y};return false}
+
 /* ---------- mesure d'usage (#179) ---------- */
 /* Date du lundi (UTC) de la semaine d'un instant : « 2026-12-21 ». C'est le nom de la fiche des totaux. */
 function lundiDe(t){const d=new Date(t);return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-(d.getUTCDay()+6)%7)).toISOString().slice(0,10)}
@@ -702,3 +720,27 @@ function setP(o,path,v){const ks=String(path).split(".");let t=o;
   for(let i=0;i<ks.length;i++){const k=ks[i];if(!cleSure(k))return;
     if(i===ks.length-1){t[k]=v;return}
     if(!t[k]||typeof t[k]!=="object")t[k]={};t=t[k]}}
+
+/* ---------- carte : projection (#242) ----------
+   Mercator, comme le fond de carte : sinon l'itinéraire ne tombe pas sur les côtes. Une unité vaut un mille à
+   38,6° de latitude. Des fonctions (et non des const) : la carte s'en sert avant que ce fichier soit lu. */
+function carteK(){return 60*Math.cos(38.6*Math.PI/180)}
+function carteMy(la){return Math.asinh(Math.tan(la*Math.PI/180))*180/Math.PI}
+function carteXY(la,lo){return[(lo-20.40)*carteK(),(carteMy(38.98)-carteMy(la))*carteK()]}
+function carteLL(x,y){const my=carteMy(38.98)-y/carteK();return[Math.atan(Math.sinh(my*Math.PI/180))*180/Math.PI,x/carteK()+20.40]}
+/* unités de carte pour un mille à la latitude la (barre d'échelle) */
+function carteMille(la){return Math.cos(38.6*Math.PI/180)/Math.cos(la*Math.PI/180)}
+/* zoom du fond de carte qui correspond à une vue de largeur w (unités) sur un écran de W pixels */
+function carteZoom(w,W){return Math.log2(360*carteK()*W/(512*w))}
+/* rectangle d'une zone [ouest,sud,est,nord] dans les unités de la carte */
+function zoneRect(b){const a=carteXY(b[3],b[0]),c=carteXY(b[1],b[2]);return{x:a[0],y:a[1],w:c[0]-a[0],h:c[1]-a[1]}}
+/* La personne est-elle sortie de la zone (dézoom franc ou centre ailleurs) ? Un simple débord sur les bords,
+   qu'a toute vue d'ensemble sur un téléphone, ne compte pas : rien ne doit alors partir vers l'extérieur. */
+function horsZone(v,h,b){const z=zoneRect(b),cx=v.x+v.w/2,cy=v.y+h/2;return v.w>z.w*1.25&&h>z.h*1.25||cx<z.x||cx>z.x+z.w||cy<z.y||cy>z.y+z.h}
+/* Fichiers de carte : la marque dit quelle copie complète est gardée. aPrendre = ceux de la version publiée
+   qui manquent ; aJeter = ceux qu'aucune version utile ne réclame plus. Une entrée : [adresse, taille, empreinte]. */
+function carteCle(f){return f[0]+"?h="+f[2]}
+function carteAPrendre(voulu,gardees){return voulu.filter(f=>!gardees.includes(carteCle(f)))}
+function carteAJour(marque,voulu){return!!marque&&marque.length===voulu.length&&voulu.every(f=>marque.some(g=>carteCle(g)===carteCle(f)))}
+function carteMarqueOk(m){return Array.isArray(m)&&m.length>0&&m.every(f=>Array.isArray(f)&&/^cartes\/[\w./-]+$/.test(f[0])&&!f[0].includes("..")&&f[1]>0&&/^[0-9a-f]{16}$/.test(f[2]))}
+function poids(o){return o<1e6?Math.max(1,Math.round(o/1e3))+" Ko":(o/1e6).toFixed(o<1e7?1:0).replace(".",",")+" Mo"}
