@@ -6,7 +6,7 @@ Demandé par François le 26/12/2026 : « Fais une grosse version 3.0.0, relis b
 Une personne qui figure sur une photo la fait disparaître seule. Le skipper ouvre un voyage à ceux qui y étaient, par un lien qui ne sert à rien aux autres. Chacun peut emporter un voyage en mer, sans réseau. La croisière 2027 ne change pas.
 
 ## Ce qui change
-Code neuf dans `_source/v3/` (recette seulement, éteint sans `V3`). Une seule règle Firestore à préciser, avant leur collage unique : annuler un retrait **ôte** `cacheePar` et `cacheeAt` (au lieu de les signer), pour que rien ne reste sur la photo redevenue visible. Avec elle : la base en mémoire et `voyages-emu.mjs`. Faite par le fil des bases, ou avec son accord.
+Code neuf dans `_source/v3/` (recette seulement, éteint sans `V3`), sauf trois petites lignes communes à la vraie appli, citées au tableau. Une seule règle Firestore à préciser, avant leur collage unique : annuler un retrait **ôte** `cacheePar` et `cacheeAt` (au lieu de les signer), pour que rien ne reste sur la photo redevenue visible. Avec elle : la base en mémoire et `voyages-emu.mjs`. Faite par le fil des bases, ou avec son accord.
 
 | Fichier | Rôle |
 |---|---|
@@ -15,13 +15,15 @@ Code neuf dans `_source/v3/` (recette seulement, éteint sans `V3`). Une seule r
 | `voyage-garder.js` | Copie du téléphone : garder, reprendre, vérifier, effacer. |
 | `voyage-regles.js` | Fonctions pures des trois tickets (adresse, lien, délai d'annulation, état d'une copie, décision après un refus). Testées par `unit.js`. |
 | `voyage-lecture.js`, `voyages-liste.js`, `voyage-moteur.js`, `voyage-memoire.js` | Points d'entrée, boutons, mêmes refus en mémoire. |
+| `app.html` (masque du journal : `voy=`, tirets compris, `voyages/`, `acces/`), `ext/socle.js` et `ext/fermer.js` (`HASH0`), `ext/feuille.js` (adresse remise) | Seul code commun touché : l'identifiant d'un voyage ne reste ni dans le journal ni dans l'adresse. Sans effet quand le lien ne porte pas `voy`. Essai avec la 3.0 éteinte. |
 | `fb/voyages.js`, `fb/entree.js` | Fonctions d'accès à ajouter (ci-dessous), d'accord avec le fil des bases. |
 
 **Fonctions d'accès à ajouter**, mêmes contrats que les autres (serveur seulement, un essai, erreur réduite à un code), et leur double en mémoire (qui gagne aussi `designer`, `compte`, `surChangement`) :
 - `cacher(v, id)` : pose `auteurs/<moi>` = `{a}` s'il manque, puis, dans un second envoi, `cachee`, `cacheePar`, `cacheeAt` (heure du serveur) et rien d'autre. Propriétaire : `cachee`, en ôtant nom et date.
 - `annulerCacher(v, id)` : la même personne, dans les dix minutes ; le serveur juge.
-- `decider(v, id, demande, "effacer" | "remettre")` : relit la photo **dans la transaction**, n'écrit rien (`code: "change"`) si la demande n'est plus celle montrée. Effacer : `retraits`, `photos`, `grandes` ensemble.
+- `decider(v, id, demande, "effacer" | "remettre")` : relit la photo **dans la transaction**, attend la fin de cette relecture, n'écrit rien (`code: "change"`) si la demande n'est plus celle montrée. Effacer : `retraits`, `photos`, `grandes` ensemble.
 - `suivre(v, mien, {photos, acces, erreur})` : en direct, les photos (deux filtres pour un désigné) et, pour un désigné, son propre accès. Sert **à la place** de la lecture des photos, pour ne pas tout lire deux fois. Seules les réponses du serveur comptent. Rend de quoi arrêter.
+- `etatFiche(v)` : `lue`, `refusee` ou une erreur, sans confondre refus et panne (`fiche()` rend `null` dans les deux premiers cas).
 - `cachees(v)` : les photos cachées d'un voyage, pour son propriétaire.
 - `tousAcces()` et `mesAcces()` : sortis de `acces()` et de `liste()`. `mesAcces()` **échoue** sans session ou sans adresse vérifiée ; une liste vide veut toujours dire « demandé, et répondu : aucun ».
 - `ouvreVoyages(cfg, emu, nom)` exportée par `entree.js`, sans clé d'invitation ni compte anonyme ; `S.ouvrirVoyages` l'appelle, avec le même nom de connexion.
@@ -53,17 +55,18 @@ Code neuf dans `_source/v3/` (recette seulement, éteint sans `V3`). Une seule r
 - Rangement : base IndexedDB à part (`voyages-gardes`, `voyages-gardes-rec` en recette), hors des copies `ion27-` que les mises à jour vident. Une clé par compte Google et par voyage. Contenu : ce que la personne a le droit de voir, passé par les mêmes filtres à l'écriture et à la relecture ; jamais les notes réservées au skipper, ni une adresse. Un numéro de format : copie d'une forme inconnue, on propose de la refaire.
 - « Complet » se calcule sur les images vraiment présentes, jamais sur une marque.
 - Reprise : seules les images absentes ou changées sont relues.
-- Le dernier compte connecté est retenu avec les copies : hors ligne ou réseau muet, elles s'affichent sans attendre Firebase, jamais « Se connecter ». Oublié à la déconnexion.
+- Le dernier compte connecté est retenu avec les copies : hors ligne ou réseau muet, elles s'affichent sans attendre Firebase, jamais « Se connecter ». Seul l'identifiant est retenu, jamais l'adresse ; oublié à la déconnexion. Dès que Firebase répond « autre compte » ou « déconnecté », la copie ouverte se ferme sans être effacée ; un délai dépassé n'est pas une réponse. Les quatre secondes partent du toucher.
+- « Mes voyages » reste sur l'accueil, sans invitation 2027 et chez un visiteur, tant qu'un compte ou une copie est retenu : la copie se retrouve par l'icône, hors ligne.
 - Lecture : hors ligne, la copie tout de suite. En ligne, le serveur d'abord ; sans réponse au bout de quatre secondes, la copie, avec la ligne « copie du téléphone », et la vérification continue derrière ; un refus tardif ferme tout, photo en grand comprise.
 - Une fois par ouverture de l'appli, à la première ouverture de « Mes voyages » avec réseau, puis quand on ouvre le voyage, les copies de ce compte sont vérifiées et mises à jour : une photo cachée, fermée ou effacée quitte la copie ; une nouvelle photo compte comme manquante.
-- Effacement de la copie seulement si le serveur répond que l'accès n'existe plus : fiche refusée **et** `mesAcces()` répond sans ce voyage, avec le même compte avant et après ; ou, pour le propriétaire, fiche marquée `retire` (jamais « fiche absente »). La décision lit le code d'origine, pas sa traduction. Panne, réseau muet, délai, quota, session absente, règles absentes : rien ne bouge. Fiche refusée mais accès toujours là (voyage en cours de remplacement) : la copie reste ; avec réseau elle ne s'ouvre pas (« en cours de remplacement »), hors ligne elle s'ouvre.
+- Effacement de la copie seulement si le serveur répond que l'accès n'existe plus : pour la copie d'une personne désignée, `etatFiche` dit « refusée » **et** `mesAcces()` répond sans ce voyage, avec le même compte avant et après ; pour la copie du propriétaire (la copie retient « à moi »), seulement une fiche lue et marquée `retire`, jamais une fiche absente ou refusée : sa copie peut être la dernière. Panne, réseau muet, délai, quota, session absente, règles absentes : rien ne bouge. Fiche refusée mais accès toujours là (voyage en cours de remplacement) : la copie reste ; avec réseau elle ne s'ouvre pas (« en cours de remplacement »), hors ligne elle s'ouvre.
 - Téléphone plein : place vérifiée avant (marge gardée pour les mises à jour de l'appli) ; en cas de refus en route, les images de cet essai sont rendues, message clair, rien d'autre n'est touché.
 - « Ne plus garder » rend la place. « Se déconnecter » efface, après accord, les copies de ce compte ; « Changer de compte » demande « Effacer ou garder les copies de ce compte ? ». Une seule fonction de sortie sert à tous les boutons, « Ne plus essayer la 3.0 » compris.
 - L'écran dit : « Un téléphone jamais reconnecté garde sa copie. » Hors de l'appli installée, il dit aussi : « La copie sera lisible dans ce navigateur, pas depuis l'icône », et que le téléphone peut l'effacer après une longue absence.
-- Lectures : une grande image en compte environ quatre (elle, la photo, la fiche, l'accès). 162 photos gardées par neuf personnes : moins de 6 000, une seule fois, pour 50 000 par jour. Les images sont lues une à une, jamais toutes seules en arrière-plan.
+- Lectures : une grande image en compte environ quatre (elle, la photo, la fiche, l'accès). 162 photos gardées par neuf personnes : environ 7 300 avec les listes, une seule fois, pour 50 000 par jour. Les images sont lues une à une, jamais toutes seules en arrière-plan.
 - Retour arrière : une version sans la 3.0 ignore ces copies ; un nettoyage (`voyages-gardes`) est prévu pour une version de repli.
 - Après une base perdue puis restaurée, les accès ne sont pas remis : les copies des personnes s'effacent, à garder de nouveau.
-- La carte hors ligne est le dessin simple, déjà dans la page.
+- La carte hors ligne est le dessin simple, déjà dans la page. Garder un voyage n'ajoute donc aucune carte détaillée : la carte gardée de la croisière 2027 n'est jamais touchée (essai).
 
 ## Choix pris sans attendre (faciles à changer, notés aux tickets)
 - « Annuler » vit le temps de l'appli ouverte, pas après sa fermeture.
@@ -94,7 +97,7 @@ Code neuf dans `_source/v3/` (recette seulement, éteint sans `V3`). Une seule r
 
 ## Tests
 - Unitaires : adresse, lien, délai d'annulation, état d'une copie, décision après chaque code d'erreur, une vedette retirée.
-- Émulateur, vraies règles (`partager-emu.mjs`) : cacher, annuler, puis le skipper cache ; effacer pendant qu'on annule ; cacher sans `auteurs`, cacher deux fois, remettre la photo d'une autre personne, annuler après dix minutes (refusés) ; accès retiré pendant la lecture ; adresse avec majuscules ; accès retiré puis remis ; restauration après un retrait ; suivi en direct à deux comptes.
+- Émulateur, vraies règles (`partager-emu.mjs`) : cacher, annuler, puis le skipper cache ; annuler en laissant son nom (refusé) ; fiche absente, propriétaire (copie gardée) ; effacer pendant qu'on annule ; cacher sans `auteurs`, cacher deux fois, remettre la photo d'une autre personne, annuler après dix minutes (refusés) ; accès retiré pendant la lecture ; adresse avec majuscules ; accès retiré puis remis ; restauration après un retrait ; suivi en direct à deux comptes.
 - Écran (`voyages-e2e.js`) : parcours des trois tickets, skipper et désigné, sans réseau, réseau muet, téléphone plein, changement de compte, mise à jour de l'appli ; 320 × 568, couché, sombre. Base en mémoire enrichie de « ne répond jamais » et « écrit, puis ne répond pas ».
 - Mise à jour de l'appli : deux constructions servies l'une après l'autre sur `localhost`, puis rechargement hors ligne. Téléphone plein : vrai quota imposé au navigateur, puis un vote et un rechargement de la croisière 2027.
 - Sans invitation : page servie sans la clé d'essai de la recette, et téléphone d'un visiteur.
