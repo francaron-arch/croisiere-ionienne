@@ -798,7 +798,7 @@ T('P7', 'Carte : sur un petit écran, toute la semaine est visible au-dessus des
 T('R3', 'Page des règles : trouve les voyages du téléphone, ne montre aucune clé, n\'appelle rien', async () => {
   const os = require('os'), path = require('path'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ion27rg-'));
   require('child_process').execFileSync('python3', [path.join(__dirname, '../scripts/regles/page.py'), dir], { stdio: 'ignore' });
-  const html = fs.readFileSync(path.join(dir, 'recette/regles.html')), { empreinte } = require('../scripts/regles/regles.js');
+  let html = fs.readFileSync(path.join(dir, 'recette/regles.html')); const { empreinte } = require('../scripts/regles/regles.js');
   const p = await page(), url = BASE + '/recette/regles.html', appels = [];
   p.removeAllListeners('request'); p.on('request', r => { if (r.url() === url) return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: html }); appels.push(r.url()); r.abort(); });
   const ouvrir = async mem => { await p.goto(url); await p.evaluate(m => { localStorage.clear(); for (const k in m) localStorage.setItem(k, m[k]); }, mem); await p.reload(); await sleep(300); };
@@ -826,6 +826,11 @@ T('R3', 'Page des règles : trouve les voyages du téléphone, ne montre aucune 
   // lien collé dans une phrase
   await ouvrir({}); await lien('Voici (https://francaron-arch.github.io/croisiere-ionienne/#k=clevraie12).'); ok((await copie('#copie')).includes(await empreinte('clevraie12')), 'ponctuation prise dans la clé');
   await p.click('#liste label input'); ok(!(await p.$eval('#texte', e => e.value)), 'texte périmé gardé après un changement de liste');
+  // avec les règles d'avant fournies : le retour arrière rend celles-là, limitées aux mêmes voyages
+  const modele = fs.readFileSync(path.join(__dirname, '../../firestore.rules'), 'utf8'), vieux = path.join(dir, 'avant.rules'); fs.writeFileSync(vieux, modele + '\n// texte d\'avant </script>\n');
+  require('child_process').execFileSync('python3', [path.join(__dirname, '../scripts/regles/page.py'), dir, vieux], { stdio: 'ignore' }); html = fs.readFileSync(path.join(dir, 'recette/regles.html'));
+  await ouvrir({ 'ion27:k': 'clevraie12' }); const r = await copie('#retour'); ok(/texte d'avant <\/script>/.test(r) && r.includes(await empreinte('clevraie12')), 'retour arrière : pas les règles d\'avant'); ok(!/texte d'avant/.test(await copie('#copie')), 'nouvelles règles mêlées aux anciennes');
+  await p.click('#liste label input'); ok(await p.$eval('#retour', e => e.disabled), 'retour arrière possible sans voyage coché');
   ok(!appels.filter(u => !u.endsWith('/favicon.ico')).length, 'appels réseau : ' + appels.join());
   return p;
 });
