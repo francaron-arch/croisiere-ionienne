@@ -1,6 +1,6 @@
 # Produit
 
-État au 26/12/2026. En service chez l'équipage : v2.25.2.
+État au 26/12/2026. En service chez l'équipage : v2.27.3.
 
 ## En une phrase
 
@@ -49,6 +49,10 @@ Depuis les versions 2.18.0 à 2.24.5 :
 - une **démo** à montrer à des curieux, à son adresse, avec deux voyages inventés. Le lien visiteur n'a pas changé.
 
 Depuis les versions 2.25.0 à 2.25.2 : le journal des versions **rangé en groupes** à dérouler ; une petite fenêtre **« Nouveau dans l'appli »** quand un nouveau groupe arrive (rien à cette mise à jour-ci : le téléphone commence par noter où il en est) ; les pastilles de l'accueil toujours sur une ligne ; dans la démo, des photos de Naples nettes et la vraie carte.
+
+Depuis les versions 2.26.0 à 2.27.3 : au **quiz**, on réessaie jusqu'à trouver (10 points par question, moins 2 par mauvaise réponse, meilleur passage gardé) ; une personne retirée de l'équipage **ne compte plus** dans les votes et les 👍 ; la sauvegarde est prête pour de futurs voyages (rien à l'écran).
+
+En préparation : une **version 3.0** (🧪, un écran d'essai pour le skipper, dans la recette seulement). Voir [SPECS.md](../SPECS.md), « Version 3.0 en préparation ».
 
 ## Ce qui est dehors
 

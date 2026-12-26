@@ -1,6 +1,6 @@
 # Architecture fonctionnelle
 
-État au 26/12/2026. En service chez l'équipage : v2.25.2.
+État au 26/12/2026. En service chez l'équipage : v2.27.3.
 
 Ce document dit **qui** fait **quoi**. Les règles détaillées de chaque fonction sont dans [SPECS.md](../SPECS.md).
 
@@ -64,6 +64,8 @@ Les règles de la base (le gardien, côté Google, qui accepte ou refuse chaque 
 « **Passer en équipier** » : le skipper utilise son appli comme un équipier. Ce qu'il y fait est réel, à son nom. Les boutons sont retirés à l'écran seulement : ce n'est pas une protection. Règles : [SPECS.md](../SPECS.md), « Passer en équipier ».
 
 « **Programme modifié** » : quand le skipper change le programme, l'accueil et la journée concernée le disent aux autres (visiteur compris), avec le jour et l'heure, sans nom.
+
+**Retirer un équipier** : ses votes, 👍 et 👎 ne sont plus comptés ni nommés, et ce qu'il apportait redevient libre. Rien n'est effacé. Règle : [SPECS.md](../SPECS.md), « Votes ».
 
 ## Les périodes
 
