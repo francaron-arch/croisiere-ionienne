@@ -14,6 +14,18 @@
    donc ni injecter du HTML ni casser l'affichage. Tout nouveau champ doit être ajouté ici. */
 const okId=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(x);
 const okUrl=x=>typeof x==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(x);
+/* Découpe un texte libre en morceaux [texte, est-une-adresse] pour ne rendre touchables que les adresses https
+   (« Le bon plan » d'une escale née d'une idée, #336). La ponctuation qui suit une adresse reste du texte ;
+   une parenthèse reste dans l'adresse si elle s'y ouvre (pages Wikipédia). Les morceaux recollés redonnent le texte. */
+function morceauxLiens(s){const t=String(s==null?"":s),out=[],re=/https:\/\/[^\s"'<>`\\«»]+/g;let fin=0,m;
+  const nb=(u,c)=>u.split(c).length-1;
+  while((m=re.exec(t))){let u=m[0];
+    for(;;){const c=u.slice(-1);if(/[.,;:!?…]/.test(c)||(c===")"&&nb(u,")")>nb(u,"("))||(c==="]"&&nb(u,"]")>nb(u,"[")))u=u.slice(0,-1);else break}
+    if(!/^https:\/\/\w/i.test(u)&&!/^https:\/\/[^\x00-\x7F]/.test(u))continue;
+    if(m.index>fin)out.push([t.slice(fin,m.index),false]);
+    out.push([u,true]);fin=m.index+u.length}
+  if(fin<t.length)out.push([t.slice(fin),false]);
+  return out}
 const okImg=x=>okUrl(x)||(typeof x==="string"&&x.length<350000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x));
 const okDocs=l=>(Array.isArray(l)?l:[]).filter(d=>d&&okId(d.id));
 const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"];
@@ -279,19 +291,23 @@ function quizPts(ms){return 100+Math.round(50*(1-Math.min(QZ_MS,Math.max(0,+ms||
 function quizBoard(docs,ids){const L=docs.filter(d=>ids.includes(d.id)).map(d=>({id:d.id,pts:Object.values(d.a).reduce((s,n)=>s+qzPt(n),0)})).filter(x=>x.pts>0)
     .sort((x,y)=>y.pts-x.pts||(x.id<y.id?-1:1));
   L.forEach((x,i)=>x.rank=i&&L[i-1].pts===x.pts?L[i-1].rank:i+1);return L}
+/* Points qu'on peut encore prendre (#285). Une question jamais ouverte vaut le maximum ; ouverte puis quittée,
+   son chrono court toujours : elle tombe à 100 au bout de 30 s. debuts : { question : heure d'affichage }. */
+function quizMaxi(keys,a,debuts,t){return keys.reduce((s,k)=>s+(k in a?0:typeof debuts[k]==="number"?quizPts(t-debuts[k]):QZ_MAX),0)}
 /* Ce que « me » lit sous le podium (#178) : sa place, le nombre de joueurs classés, puis ce qu'il
    peut encore gagner. L = quizBoard. Les points des autres ne sortent jamais : l'écart n'est donné
    qu'avec la 3e place (publique), et seulement s'il reste assez de questions pour le combler.
    rest : questions jamais jouées, null si on l'ignore encore ; badges : badges à gagner ;
-   ouvert : le classement n'est pas arrêté. Rend des lignes de texte, la place en premier. */
-function quizPlace(L,me,rest,badges,ouvert){const x=L.find(e=>e.id===me),s=n=>n>1?"s":"",n=v=>v.toLocaleString("fr-FR"),out=[];
-  if(x)out.push(L.length<2?(ouvert?"Premier à jouer : ":"Seul au classement : ")+n(x.pts)+" point"+s(x.pts):
+   ouvert : le classement n'est pas arrêté ; max : points encore à prendre (quizMaxi) ; joues : équipiers
+   qui ont répondu, même sans marquer. Rend des lignes de texte, la place en premier. */
+function quizPlace(L,me,rest,badges,ouvert,max=rest*QZ_MAX,joues=L.length){const x=L.find(e=>e.id===me),s=n=>n>1?"s":"",n=v=>v.toLocaleString("fr-FR"),out=[];
+  if(x)out.push(L.length<2?(ouvert&&joues<2?"Premier à jouer : ":"Seul au classement : ")+n(x.pts)+" point"+s(x.pts):
     (ouvert?"Ta place : ":"Ta place finale : ")+x.rank+(x.rank===1?"re":"e")+" sur "+L.length+" joueurs, "+n(x.pts)+" point"+s(x.pts));
   if(!ouvert||rest==null)return out;
   const seuil=x&&x.rank>3?Math.min(...L.filter(e=>e.rank<=3).map(e=>e.pts)):0,
-    ecart=seuil?seuil-x.pts:0,portee=ecart>0&&ecart<=rest*QZ_MAX,b=badges+" badge"+s(badges);
+    ecart=seuil?seuil-x.pts:0,portee=ecart>0&&ecart<=max,b=badges+" badge"+s(badges);
   if(portee)out.push("Le podium est à "+n(ecart)+" point"+s(ecart)+" de toi.");
-  if(rest&&(!ecart||portee))out.push("Il te reste "+rest+" question"+s(rest)+", 100 à "+QZ_MAX+" points par bonne réponse.");
+  if(rest&&(!ecart||portee))out.push("Il te reste "+rest+" question"+s(rest)+", "+(max>rest*100?"100 à "+QZ_MAX:"100")+" points par bonne réponse.");
   else if(rest)out.push("Il te reste "+rest+" question"+s(rest)+" à jouer"+(badges?" et "+b+" à gagner":"")+".");
   else if(badges)out.push("Tu as joué toutes les questions.","Il te reste "+b+" à gagner.");
   return out}
@@ -333,7 +349,7 @@ function cleanBord(l){const out={};okDocs(l).forEach(d=>{if(!CDAYS.includes(d.da
   if(txt(d.voiles,80))o.voiles=txt(d.voiles,80);if(txt(d.quart,80))o.quart=txt(d.quart,80);
   const ev=Object.entries(d.ev&&typeof d.ev==="object"?d.ev:{}).filter(([id,e])=>okId(id)&&e&&txt(e.x,200)).map(([id,e])=>({id,h:cnHeure(e.h),x:txt(e.x,200)})).sort((a,b)=>a.h<b.h?-1:a.h>b.h?1:0);
   if(ev.length)o.ev=ev;
-  if(Object.keys(o).length)out[d.day]=o});return out}
+  if(Object.keys(o).length)out[d.day]=d.demo===true?{...o,demo:true}:o});return out} /* demo : livre des données d'essai, retirable */
 /* « 6 h 40 » entre le départ et l'arrivée ; rien si l'un manque ou si l'arrivée précède */
 function cnDuree(a,b){if(!cnHeure(a)||!cnHeure(b))return"";const m=h=>+h.slice(0,2)*60+ +h.slice(3),n=m(b)-m(a);return n>0?Math.floor(n/60)+" h"+(n%60?" "+String(n%60).padStart(2,"0"):""):""}
 /* ---------- météo du carnet (#35) ----------
@@ -775,3 +791,6 @@ function carteAPrendre(voulu,gardees){return voulu.filter(f=>!gardees.includes(c
 function carteAJour(marque,voulu){return!!marque&&marque.length===voulu.length&&voulu.every(f=>marque.some(g=>carteCle(g)===carteCle(f)))}
 function carteMarqueOk(m){return Array.isArray(m)&&m.length>0&&m.every(f=>Array.isArray(f)&&/^cartes\/[\w./-]+$/.test(f[0])&&!f[0].includes("..")&&f[1]>0&&/^[0-9a-f]{16}$/.test(f[2]))}
 function poids(o){return o<1e6?Math.max(1,Math.round(o/1e3))+" Ko":(o/1e6).toFixed(o<1e7?1:0).replace(".",",")+" Mo"}
+/* Photo en grand (#302) : où mène un doigt qui a glissé de dx, dy ? 1 la suivante (vers la gauche), -1 la
+   précédente, 0 rien : geste court ou plutôt vertical, ou page agrandie (on se promène dans la photo). */
+function glisse(dx,dy,zoom){return zoom>1.01||Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5?0:dx<0?1:-1}

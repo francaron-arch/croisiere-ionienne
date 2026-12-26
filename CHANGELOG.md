@@ -2,16 +2,30 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.15.1
+Dans la vraie appli : 2.17.1
 
-## 2.22.0 · 26/12
+## 2.23.0 · 26/12
 - Une démo de l'appli à montrer à des curieux, avec son propre lien : deux voyages inventés, en équipier ou en skipper, rien n'est gardé. Le lien visiteur actuel ne change pas.
 
+## 2.22.2 · 26/12
+- Fiche d'une escale venue d'une idée : le lien du « bon plan » se touche, et s'ouvre dans un nouvel onglet.
+- Chercher des idées : quand un des services de recherche ne répond pas, tu vois les résultats des autres, avec « Liste incomplète » et « Réessayer ».
+
+## 2.22.1 · 26/12
+- Jeu : un bouton « Rejouer » après « Dans le bon ordre » et « Alphabet radio ». Sur un téléphone neuf, la fin n'annonce plus « Badge gagné » tant que l'équipage n'est pas arrivé. Quelques phrases sous le podium sont plus justes.
+
+## 2.22.0 · 26/12
+- Skipper : « Ce qui sert » s'ouvre dans l'appli. Il montre ce qui est utilisé, semaine par semaine, et la participation de l'équipage, sans aucun prénom. Il reste lisible hors ligne.
+- Petit téléphone : les noms des rubriques (« Mouillages & ports »…) se lisent en entier, même avec le nombre de propositions à relire.
+- Carnet : publier depuis « Notre semaine » montre la journée ; « à envoyer » s'affiche aussi sur le livre de bord ; refaire la météo sans la mer garde la houle ; en grand texte, le graphe défile au lieu d'être coupé ; une photo pas prête est redite dans la feuille d'ajout.
+
 ## 2.21.0 · 26/12
+- Téléphone couché : sur l'accueil, le message du skipper ne passe plus sous « Urgences » quand on fait défiler.
 - À la première ouverture, l'appli dit à quoi elle sert avant de demander ton prénom, et une seule fois. Ensuite « Qui es-tu ? » reste sur l'accueil.
 - Pour la relire : Espace équipage, onglet Groupe, « À quoi sert l'appli ? ».
 - Préparation des prochains voyages : rien ne change à l'écran.
 - Carte : les traits de route contournent les îlots et les bouts de côte qu'ils coupaient.
+- Photos du bateau : les photos en hauteur et le plan ne sont plus coupés dans la bande, on change de photo en grand en glissant le doigt, et elle prend la hauteur sur un téléphone couché.
 
 ## 2.20.2 · 26/12
 - Skipper : dans le carnet, les boutons que toi seul as portent le liseré doré et ⚓.

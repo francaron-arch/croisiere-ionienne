@@ -9,7 +9,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { connect, fail } from './fire.mjs';
-const { lundi, repere, usageExistant, semainesCloses } = createRequire(import.meta.url)('./lib.js');
+const req = createRequire(import.meta.url);
+const { repere } = req('./lib.js'), { lundi, usageExistant, semainesCloses } = req('../usage-regles.js');
 
 const out = process.argv[2]; if (!out) { console.error('usage : node usage.mjs <usage.json>'); process.exit(2); }
 /* clés des questions de chaque série, lues dans les données de l'appli (mêmes séries que SERIES, ext/securite.js) */

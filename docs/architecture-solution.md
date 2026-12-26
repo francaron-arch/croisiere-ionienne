@@ -1,6 +1,6 @@
 # Architecture solution
 
-État au 26/12/2026. En service chez l'équipage : v2.15.1.
+État au 26/12/2026. En service chez l'équipage : v2.17.1.
 
 Ce document dit quelles **briques** composent le tout et **qui parle à qui**. Il n'y a pas de serveur à nous : des services gratuits de GitHub et de Google, et l'appli sur chaque téléphone.
 
@@ -32,7 +32,7 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Appli du skipper → Vitrine | publie programme et idées, sans noms d'auteurs ni photos de l'équipage, une fois ceux-ci et le lien reçus de la base | après une modification, et avant « Voir comme mes proches » ; en recette, au toucher seulement | au retour du réseau (l'aperçu demande du réseau) |
 | Visiteur → Vitrine | lit | à chaque ouverture du lien | dernière copie reçue |
 | Appli → météo (Open-Meteo) | vent, ciel, mer (houle, eau), température | quand on l'affiche ; les nuits à venir d'avance pendant la croisière ; la météo d'une journée du carnet (skipper) | dernière prévision, datée, périmée après 24 h |
-| Appli → OpenStreetMap, Wikipédia, Wikimedia Commons | chercher un lieu, une photo | à la demande | message clair, rien d'autre ne casse |
+| Appli → OpenStreetMap, Wikipédia, Wikimedia Commons | chercher un lieu, une photo | à la demande | message clair, rien d'autre ne casse ; une recherche de lieux sans réponse s'arrête au bout de 10 secondes environ, avec « Réessayer » |
 | Appli → Google Fonts | la police des titres | à la première ouverture | police du téléphone |
 
 L'appli n'envoie à ces services que la recherche ou la position d'un lieu, pas les données de l'équipage. Le bouton Google Maps d'une fiche envoie la position du lieu ou, pour dix lieux choisis, son nom ; jamais la position du téléphone. Les liens vers Navily, Windy, les sites météo et les cartes marines s'ouvrent à part.
@@ -46,7 +46,7 @@ L'appli n'envoie à ces services que la recherche ou la position d'un lieu, pas 
 | Suivi des tickets | à chaque mise en production | avance les tickets |
 | Sauvegarde | lundi 3 h UTC ; programmée aussi chaque nuit du 21 au 29 août à 2 h UTC | copie la base dans le dépôt privé |
 | Retours | toutes les 2 heures | transforme les remarques sur l'appli et les erreurs en tickets |
-| Usage | jeudi | relève des totaux sans nom |
+| Usage | jeudi | relève des totaux sans nom, puis signale que la page privée « Ce qui sert » est à refaire (un fil la republie ; mise en route à vérifier) |
 | Répétition | le 2 du mois | restaure la copie sur une fausse base et compare |
 | Restauration | à la demande | remet les données d'une copie, sans rouvrir ni changer le lien visiteur |
 
