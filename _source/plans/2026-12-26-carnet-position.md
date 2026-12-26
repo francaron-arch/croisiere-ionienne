@@ -11,3 +11,4 @@
 **Tests** : E3158, E3159, U3155, U3156.
 
 ## Bilan
+En service le 26/12 avec la 2.24.5. Rien remonté par François ni en production à la mise en ligne.

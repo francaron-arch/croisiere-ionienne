@@ -9,7 +9,7 @@ const JOUR_OUVERT=new Set();
 const jourCourt=d=>DAY[d].D.split(" ").slice(0,2).join(" ").toLowerCase();
 /* « Près de » : les escales du jour, la nuit choisie d'avance, sinon la première */
 function escalesDuJour(day){const d=eff(DAY[day]),L=seqOf(d).filter(id=>STOPS.some(s=>s.id===id));return{liste:L,choix:L.includes(d.night)?d.night:L[0]||""}}
-function blocHtml(day,titre){const L=ideesDuJour(DATA.ideas,day,PROG),tout=JOUR_OUVERT.has(day),vus=tout?L:L.slice(0,3),j=jourCourt(day);
+function blocHtml(day,titre){const L=ideesDuJour(DATA.ideas,day,PROG,crewSur()),tout=JOUR_OUVERT.has(day),vus=tout?L:L.slice(0,3),j=jourCourt(day);
   let h=titre?'<h2 class="dh">'+esc(DAY[day].D)+'</h2>':"";
   if(L.length)h+='<p class="jt">Proposé pour '+esc(j)+' · pas encore au programme</p>'+vus.map(i=>'<button class="ji" data-ji="'+i.id+'"><span class="k">'+ideaIco(i)+'</span><span><b>'+esc(i.t)+'</b>'+(i.by?'<small>par '+esc(mName(i.by))+'</small>':'')+'</span></button>').join("")
     +(L.length>vus.length?'<button class="jp" data-jplus="'+day+'">'+(L.length-vus.length)+' autre'+(L.length-vus.length>1?'s':'')+'</button>':'')

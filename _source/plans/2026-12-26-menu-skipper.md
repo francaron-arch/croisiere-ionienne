@@ -18,3 +18,4 @@ Que le skipper retrouve ses commandes générales depuis l'accueil.
 E363 ; les tests des commandes déplacées passent par le menu.
 
 ## Bilan (après le push)
+En service le 26/12 avec la 2.24.5. Rien remonté par François ni en production à la mise en ligne.
