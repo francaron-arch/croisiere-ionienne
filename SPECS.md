@@ -132,6 +132,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Programme et carte
 
+- 🧪 v2.21.0 (#73) : les jours d'arrivée, de départ et de l'option longue, et le fuseau sur place, sont désormais décrits avec le voyage et non plus supposés par le programme. Rien ne change à l'écran ; les identifiants déjà utilisés ne sont ni renommés ni retirés.
 - 🧪 v2.16.0 (#275), repères à bord :
   - **Aujourd'hui** : pendant la croisière seulement (du départ au retour), un point marque le jour réel dans la barre des jours, sa carte et son titre dans la liste disent « Aujourd'hui », et la carte d'une autre journée propose « ↩ Aujourd'hui ».
   - Les milles de la barre des jours portent « MN ». « Nuit : … » sur la carte d'une journée ouvre la fiche du mouillage.
@@ -159,6 +160,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.10.0 (#316) : en liste (téléphone), chaque journée se termine par les idées de ce jour « pas encore au programme » (3 lignes puis « N autres ») et par « ＋ Ajouter à … », pour les 8 jours, en vue d'un jour comme en vue semaine. Le formulaire s'ouvre avec le jour et une escale du jour ; « Quoi », « Près de » et « Pourquoi », le reste sous « Plus de détails ». Après l'envoi, on reste dans la liste. Ce bloc ne dépend pas de « Propositions ». Rien pour le visiteur, un téléphone non relié, ni après la croisière.
 - ✅ v2.11.2 (#327) : depuis ce formulaire, « Chercher un lieu » met la saisie de côté. Fermer la recherche (✕, « Fermer », Échap, toucher à côté, glisser vers le bas, « retour », croix du bandeau d'un point) y revient ; « Accueil » demande avant de la perdre (avec un point posé sur la carte, elle attend dans la recherche, même relancée) ; rien de saisi, la recherche se ferme. Choisir un lieu remplace « Quoi », le genre et la position, mais garde le type, le lien, la photo et le « Pourquoi » saisis à la main.
 - 🧪 v2.18.0 (#242) : **carte détaillée par zone**. Un bouton « ⬇ Carte » (sur un petit écran, seulement la ligne en tête de la légende) ouvre une fenêtre qui encadre la zone et dit son poids (environ 10 Mo) avant tout téléchargement. Une fois reçue : côtes précises, villages et rues sous l'itinéraire, même sans réseau, et zoom bien plus près. Repères, routes et noms ne changent pas. La carte dessinée reste partout ailleurs : avant le téléchargement, si le fichier est abîmé ou effacé par le téléphone, ou sur un téléphone trop ancien. « Retirer de ce téléphone » libère la place. Une mise à jour de l'appli ne l'efface pas. En ligne, dézoomer franchement hors de la zone affiche le reste du monde, demandé à OpenFreeMap sans rien garder ; ce service voit alors l'adresse internet du téléphone et la région regardée. Rien ne lui est demandé sur la vue d'ensemble, ni sur une vue cadrée sur « Ma position » tant qu'on n'a pas retouché la carte. Données © OpenStreetMap ; ni profondeurs ni balisage : ce n'est pas une carte marine.
+- 🧪 v2.21.0 (#349) : les traits du programme de départ et des options longues ne passent plus sur la terre, ni sur la carte détaillée ni sur la carte dessinée. Seul le bout entre un repère posé à terre et l'eau la plus proche reste. Les distances changent de 0,1 MN au plus. Les trajets tracés par l'appli pour une escale ajoutée suivent la carte dessinée seulement.
 - L'avertissement d'approche d'Atokos se lit dans sa fiche (« À vérifier »). L'essai de l'afficher aussi sur les cartes (v2.2.1, #160) est retiré en ✅ v2.3.0, à la demande de François.
 
 ## Fiches
@@ -240,9 +242,11 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ✅
 
 - Ouvrir le lien d'invitation une fois : le téléphone s'en souvient.
-- À la première ouverture, l'appli demande le prénom. S'il est déjà dans la liste, on le touche.
-- « Plus tard » est possible, mais le prénom est demandé avant de participer.
-- ✅ v1.27 : la demande de prénom attend que les infos (urgences comprises) ou la fiche soient fermées.
+- 🧪 v2.21.0 (#346) : à la première ouverture, une seule fenêtre dit à quoi sert l'appli (la semaine jour par jour, idées et avis, sac et qui apporte quoi, lecture hors réseau après une première ouverture), puis demande le prénom. Il s'écrit : aucune liste de prénoms. « Je regarde d'abord » la ferme.
+- Elle ne s'affiche qu'une fois par téléphone et par voyage, quelle que soit la façon de la fermer. Elle attend que les infos (urgences comprises), la fiche, l'espace équipage, l'aide d'installation ou le placement sur la carte soient fermés. Un téléphone qui a déjà un prénom ne la voit pas.
+- Ensuite, « 👋 Qui es-tu ? » reste sur l'accueil tant qu'on n'a pas de prénom (ou que le skipper l'a retiré), et un geste qui en a besoin (vote, idée, quiz, carnet…) le demande puis reprend. Ouvrir l'espace équipage ne demande plus rien.
+- On la relit dans Espace équipage › Groupe, « À quoi sert l'appli ? ».
+- Ni le visiteur ni la personne sans invitation ne la voient.
 - ✅ v1.27 : un lien collé dans « Rejoindre » garde sa clé entière, tiret compris (voyages d'essai).
 - ✅ v2.2.1 : un lien d'invitation touché alors que l'appli est déjà ouverte est pris en compte (avec confirmation si une saisie est en cours).
 - ✅ v2.2.1 : un prénom déjà pris demande « C'est toi ? ». Non : l'appli propose d'ajouter une initiale. Pas de question sur un téléphone déjà lié à cette fiche.
@@ -348,6 +352,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.15.1 (#159) : si un autre skipper a changé la journée pendant que tu la modifiais, l'enregistrement montre sa version et demande : garder la sienne, ou écraser avec la tienne. Une résa supprimée ailleurs pendant sa modification ne revient pas toute seule : la saisie reste, avec « Ajouter ». Limite : deux téléphones hors ligne ne peuvent pas le voir, la dernière écriture arrivée gagne.
 - Publier les annonces, gérer le lien visiteur, retirer quelqu'un de l'équipage.
 - ✅ v2.3.0 (#80) : tout ce que lui seul peut faire porte un liseré doré et ⚓, expliqué une fois dans Équipage. Ce que l'auteur d'une idée ou d'une résa peut faire aussi ne le porte pas.
+- 🧪 v2.20.2 (#340, 26/12/2026) : au carnet aussi. Portent le repère « Publier », « Publier les N », « Écarter », pour un souvenir publié « Modifier », « Enregistrer », « Retirer le lieu » et « Retirer du carnet », le « Publier » de sa feuille d'ajout, l'« Enregistrer » de la météo, et au livre de bord « On est là », « ＋ Noter », « Retirer » et « Enregistrer ». Modifier ou retirer une proposition ne le porte pas : son auteur le peut.
 
 **Comment on le devient**
 - ✅ Par un lien skipper, à garder pour soi.
@@ -401,7 +406,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Hors ligne et mises à jour
 
-- ✅ v2.2.2 : les modifications encore en attente d'envoi font partie du programme gardé sur le téléphone (une journée remise à l'origine le reste après relance). « Partiront au retour du réseau » ne s'affiche que s'il y a des ajouts en attente. La police vient après : elle ne retarde jamais l'ouverture. La démo (`?local`) n'appelle jamais la base, visiteur compris.
+- ✅ v2.2.2 : les modifications encore en attente d'envoi font partie du programme gardé sur le téléphone (une journée remise à l'origine le reste après relance). « Partiront au retour du réseau » ne s'affiche que s'il y a des ajouts en attente. La police vient après : elle ne retarde jamais l'ouverture. La démo (`?local`) n'appelle jamais la base, visiteur compris. 🧪 26/12, v2.21.0 : comme la vraie base, elle refuse de modifier une fiche absente (message d'échec, rien de créé).
 
 ✅
 

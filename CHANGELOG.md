@@ -4,6 +4,15 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.15.1
 
+## 2.21.0 · 26/12
+- À la première ouverture, l'appli dit à quoi elle sert avant de demander ton prénom, et une seule fois. Ensuite « Qui es-tu ? » reste sur l'accueil.
+- Pour la relire : Espace équipage, onglet Groupe, « À quoi sert l'appli ? ».
+- Préparation des prochains voyages : rien ne change à l'écran.
+- Carte : les traits de route contournent les îlots et les bouts de côte qu'ils coupaient.
+
+## 2.20.2 · 26/12
+- Skipper : dans le carnet, les boutons que toi seul as portent le liseré doré et ⚓.
+
 ## 2.20.1 · 26/12
 - Journal technique : une mise à jour de l'appli ratée sur le téléphone (réseau faible, portail wifi) y est maintenant écrite, avec la raison.
 

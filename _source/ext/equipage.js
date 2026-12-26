@@ -6,10 +6,28 @@ const mCol=id=>{const i=members().findIndex(x=>x.id===id);return AVC[(i<0?0:i)%A
 const avCol=id=>"background:"+mCol(id)+";color:"+texteSur(mCol(id));
 const av=id=>'<span class="av" style="'+avCol(id)+'">'+esc((mName(id)||"?").slice(0,1).toUpperCase())+'</span>';
 let afterWho=null;
-function needMe(cb){if(VIS){toast("Lecture seule : mode visiteur");return}if(ME&&DATA.crew.some(m=>m.id===ME)){cb();return}afterWho=cb;openWho()}
-function openWho(){const ms=members();
-  $("whoD").innerHTML='<h2>Bienvenue à bord !</h2><p>'+(ms.length?'Ajoute-toi à l\'équipage : touche ton prénom s\'il est déjà là, sinon écris-le.':'Ajoute-toi à l\'équipage : ton prénom, pour que chacun sache qui fait quoi.')+'</p>'+(ms.length?'<div class="namechips">'+ms.map(m=>'<button data-me="'+esc(m.id)+'">'+esc(m.name)+'</button>').join("")+'</div>':'')+
-  '<form class="addf" id="whoF" style="margin-bottom:6px"><input name="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form><button class="btn s sm" id="whoX" style="margin-top:6px">Plus tard</button>';
+/* Un geste qui demande un prénom : on le reprend une fois le prénom donné. Prénom connu mais équipage pas encore
+   arrivé : on ne redemande rien, on dit d'attendre. */
+function needMe(cb){if(VIS){toast("Lecture seule : mode visiteur");return}
+  if(!sansPrenom(ME,GOT.crew,DATA.crew)){if(GOT.crew){cb();return}toast("L'équipage n'est pas encore arrivé : réessaie dans un instant, avec du réseau",4000);return}
+  afterWho=cb;openWho("court")}
+/* ---------- qui es-tu (#346) ----------
+   Une seule fenêtre, trois usages : « pres » (première ouverture, à quoi sert l'appli puis le prénom), « court »
+   (le prénom seul, au premier geste ou depuis « Qui es-tu ? ») et « relire » (depuis l'onglet Groupe).
+   Le prénom s'écrit, sans liste à toucher (choix de François) : un prénom déjà pris demande « C'est toi ? ». */
+const presKey=()=>"ion27:pres:"+tripPath(TK,!!window.RECETTE);
+const PRES='<ul class="pres"><li><i aria-hidden="true">🗺️</i>La semaine, jour par jour</li><li><i aria-hidden="true">👍</i>Proposer une idée, donner ton avis</li><li><i aria-hidden="true">🎒</i>Ton sac, qui apporte quoi</li></ul><p class="presn">Ouvre-la une fois avec du réseau : ensuite le programme se lit même sans.</p>';
+function openWho(mode){
+  const court=mode==="court",relire=mode==="relire",connu=!sansPrenom(ME,GOT.crew,DATA.crew);
+  /* présentation ou relecture : aucun geste n'attend (Urgences ou l'accueil ont pu fermer la fenêtre sans l'abandonner) */
+  if(!court)afterWho=null;
+  askedMe=true; /* une demande courte vaut pour l'ouverture : la présentation ne surgit pas derrière */
+  if(mode==="pres")LS.set(presKey(),"1"); /* posé à l'affichage : quelle que soit la façon de fermer, elle ne revient pas */
+  const form='<form class="addf" id="whoF"><input name="n" placeholder="Ton prénom" aria-label="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form>';
+  $("whoD").innerHTML=(court?'<h2>Toi, c\'est qui ?</h2><p>Ton prénom, pour que chacun sache qui fait quoi. Déjà inscrit ? Écris le même.</p>'+form
+      :'<h2>Bienvenue à bord !</h2>'+PRES+(relire&&connu?'':'<p class="qui">Toi, c\'est qui ?</p><p class="presn">Déjà inscrit ? Écris le même prénom.</p>'+form))+
+    '<button class="btn s skip" id="whoX">'+(court?"Plus tard":relire?"Fermer":"Je regarde d\'abord")+'</button>';
+  $("whoM").setAttribute("aria-label",court?"Qui es-tu ?":"À quoi sert l'appli");
   $("whoM").classList.add("on")}
 function setMe(id,name){SEC.game=null;SEC.fam=null; /* une partie appartient à une seule personne */ ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
   const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex&&ex.name||name,uids,at:ex&&ex.at||now(),...(skReel()?{sk:true}:{})},true);
@@ -26,7 +44,7 @@ const LASTSUB={};
 const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));
 /* Onglets et rubriques gardent la même place avant, à bord et après (#275) ; seule la rubrique
    d'ouverture suit la période (rubriqueUtile, ext/phases.js). */
-function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));CT=t||CT||rubriqueUtile();FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60);if(TK&&SYNC.ready&&ST&&!ME&&!$("whoM").classList.contains("on"))setTimeout(()=>needMe(()=>{}),350)}
+function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));CT=t||CT||rubriqueUtile();FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60)}
 function closeCrew(){PROPO=false;if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
 function renderCrew(){dessinCrew();APRES_CREW.forEach(f=>f())}
 /* Ce que je suis en train d'écrire survit au redessin (#139) : chaque donnée reçue refait l'onglet, on
@@ -60,6 +78,8 @@ function dessinCrew(){
   else if(!TK)h=noTrip();
   else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
   else{try{h=({ideas:tIdeas,bring:tBring,polls:tPolls,docs:tDocs,crew:tCrew})[CT]()}catch(err){console.error("onglet "+CT,err);signaleErreur(err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
+  /* relire la présentation (#346) : dans Groupe, sur les deux rubriques */
+  if(cg==="groupe"&&TK&&ST)h='<button class="btn s apropos" data-a="apropos">❓ À quoi sert l\'appli ?</button>'+h;
   if(!h)console.warn("onglet vide",CT,"TK:"+!!TK,"ST:"+!!ST,"mode:"+SYNC.mode);
   const nx=ae&&ae.id==="qzN";
   const open=[...$("crB").querySelectorAll("details.sfic[open]")].map(d=>d.dataset.f);
@@ -111,11 +131,10 @@ function tCrew(){
 /* vrai pour le second toucher d'un même bouton à bascule : il est ignoré (#245) */
 const VUS={},rebond=(cle,e)=>doubleToucher(VUS,cle,performance.now(),e&&e.clientX,e&&e.clientY);
 /* actions de l'espace équipage */
-function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[data-me],[data-aff]");if(!t)return;
+function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[data-aff]");if(!t)return;
   if("aff" in t.dataset){choisirAffichage(t.dataset.aff);return}
   if(t.dataset.cg){const g=t.dataset.cg;SEC.rub="";SEC.game=null;CT=LASTSUB[g]||GROUPS[g][1][0];renderCrew();$("crewP").scrollTop=0;return}
   if(t.dataset.ct){CT=t.dataset.ct;renderCrew();$("crewP").scrollTop=0;return}
-  if(t.dataset.me){setMe(t.dataset.me);return}
   const a=t.dataset.a,id=t.dataset.id;
   /* « Je lâche » prend la place de « Je prends » : les deux comptent pour le même bouton (#245) */
   if((a==="take"||a==="drop")&&rebond("bring:"+id,e)||a==="vote"&&rebond("poll:"+id+":"+t.dataset.i,e))return;
@@ -131,7 +150,8 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
     close:()=>{const p=DATA.polls.find(x=>x.id===id);ST.upd("polls",id,{closed:!p.closed})},
     delP:()=>{if(confirm("Supprimer ce vote ?"))ST.del("polls",id)},
     delM:()=>{if(confirm("Retirer "+mName(id)+" de l'équipage ?"))ST.del("crew",id)},
-    who:()=>{afterWho=null;openWho()},
+    who:()=>{afterWho=null;openWho("court")},
+    apropos:()=>openWho("relire"),
     share:()=>shareLink(crewLink(),"Rejoins l'équipage de la croisière Ionienne"),
     skshare:()=>{copy(skLink());toast("Lien skipper copié : garde-le pour toi")},
     skGoogle:()=>googleSk(),
@@ -140,7 +160,9 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
   if(act)act()}
 function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormData(f);
   if(f.id==="joinF"){rejoindre(fd.get("l"));return}
-  if(f.id==="whoF"){const n=String(fd.get("n")||"").trim();if(!n)return;const id=slug(n),ex=DATA.crew.find(m=>m.id===id&&m.name);
+  if(f.id==="whoF"){const n=String(fd.get("n")||"").trim();if(!n)return;/* sans liste à toucher (#346), le même prénom doit retrouver sa fiche : par l'identifiant, sinon par le
+       prénom lui-même (un prénom sans lettre latine n'a pas d'identifiant stable) */
+    const s=slug(n),ex=DATA.crew.find(m=>m.id===s&&m.name)||DATA.crew.find(m=>m.name&&m.name.trim().toLowerCase()===n.toLowerCase()),id=ex?ex.id:s;
     /* sans la liste de l'équipage, impossible de savoir si le prénom est pris */
     if(!GOT.crew){toast("L'équipage n'est pas encore arrivé : réessaie dans un instant, avec du réseau",4000);return}
     /* prénom déjà pris : deux personnes ne doivent pas partager une fiche (#149) */
