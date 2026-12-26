@@ -8,11 +8,12 @@ const windy=(la,lo)=>"https://www.windy.com/"+la.toFixed(3)+"/"+lo.toFixed(3)+"?
 /*@inclure donnees/meteoconsult.js*/
 function mcons(la,lo){const m=MCONS.slice().sort((a,b)=>hav([la,lo],[a[1],a[2]])-hav([la,lo],[b[1],b[2]]))[0];return hav([la,lo],[m[1],m[2]])<=5.5?m:null}
 function navilyUrl(o){if(o.navily&&/^https:\/\//.test(o.navily))return o.navily;const p=NAVILY[o.id];return p?"https://www.navily.com/fr/"+p:null}
-/* Voir le lieu dans Google Maps : la position seule part dans le lien, jamais le nom ni celle du téléphone.
+/* Voir le lieu dans Google Maps : sa fiche s'il est dans la liste vérifiée, sinon le point (gmapsLien). Jamais la position du téléphone.
    Hors ligne, le lien ne mènerait nulle part : on le dit à la place (#102). */
-function mapsBtn(o){return navigator.onLine===false?'<span class="gml" data-gm="'+o.la+','+o.lo+'">Google Maps : il faut du réseau</span>':
-  '<a class="btn s sm gml" data-gm="'+o.la+','+o.lo+'" href="https://www.google.com/maps/search/?api=1&query='+o.la+','+o.lo+'" target="_blank" rel="noopener">📍 Voir dans Google Maps ↗</a>'}
-["online","offline"].forEach(t=>addEventListener(t,()=>document.querySelectorAll(".gml").forEach(e=>{const[la,lo]=e.dataset.gm.split(",");e.outerHTML=mapsBtn({la,lo})})));
+/*@inclure donnees/gmaps.js*/
+function mapsBtn(o){const l=gmapsLien(o,GMAPS);return navigator.onLine===false?'<span class="gml" data-gm="'+esc(o.id)+'">Google Maps : il faut du réseau</span>':
+  '<a class="btn s sm gml" data-gm="'+esc(o.id)+'" href="'+esc(l.url)+'" target="_blank" rel="noopener">📍 '+(l.fiche?'Fiche Google Maps':'Voir dans Google Maps')+' ↗</a>'}
+["online","offline"].forEach(t=>addEventListener(t,()=>document.querySelectorAll(".gml").forEach(e=>{const o=BY[e.dataset.gm];if(o)e.outerHTML=mapsBtn(o)})));
 function navBtns(o){if(isAct(o))return'<div class="extl">'+mapsBtn(o)+'</div>';const u=navilyUrl(o);
   return'<div class="extl">'+(u?'<a class="btn s sm" href="'+esc(u)+'" target="_blank" rel="noopener">⚓ Fiche Navily ↗</a>':'<a class="btn s sm" href="'+NAVILY_REG+'" target="_blank" rel="noopener">⚓ Chercher dans Navily ↗</a>')+
   (mcons(o.la,o.lo)?'<a class="btn s sm" href="'+mcons(o.la,o.lo)[3]+'" target="_blank" rel="noopener">🌊 Météo Consult · '+esc(mcons(o.la,o.lo)[0])+' ↗</a>':'')+'<a class="btn s sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">🌬️ Windy ↗</a><button class="btn s sm" data-meteo="'+esc(o.id)+'">⛅ Météo</button>'+mapsBtn(o)+'</div>'}

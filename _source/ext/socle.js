@@ -127,14 +127,13 @@ function makeLocal(K){
     setTimeout(()=>{if(q.o===undefined)delete db[c][id];else db[c][id]=q.o;if(!--q.n)delete vol[k];emit(c,false,--enVol>0);fail({code:"permission-denied"})},300)};
   addEventListener("storage",e=>{if(e.key===key){load();Object.keys(L).forEach(emit)}});
   let uid=LS.get("ion27:uid");if(!uid){uid="l"+rid(10);LS.set("ion27:uid",uid)}
-  const setP=(o,path,v)=>{const ks=path.split(".");let t=o;for(let i=0;i<ks.length-1;i++){if(!t[ks[i]]||typeof t[ks[i]]!=="object")t[ks[i]]={};t=t[ks[i]]}t[ks[ks.length-1]]=v};
   const S={uid,mode:"local",
     sub(c,cb){(L[c]=L[c]||[]).push(cb);setTimeout(()=>emit(c))},
-    set(c,id,v,merge){if(LS.get("ion27:deny")==="apres")return tard(c,id,v);if(bad(v))return;db[c]=db[c]||{};db[c][id]=merge?mergeDeep(db[c][id],v):v;save();noter(c,id);emit(c)},
+    set(c,id,v,merge){if(!cleSure(c)||!cleSure(id))return;if(LS.get("ion27:deny")==="apres")return tard(c,id,v);if(bad(v))return;db[c]=db[c]||{};db[c][id]=merge?mergeDeep(db[c][id],v):v;save();noter(c,id);emit(c)},
     add(c,v){const id=rid(12);S.set(c,id,v);return id},
-    upd(c,id,p){if(bad(p))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();noter(c,id);emit(c)},
-    del(c,id){if(db[c])delete db[c][id];save();emit(c,true)},
-    plus(c,id,f){if(LS.get("ion27:deny")==="1")return;const o=(db[c]=db[c]||{})[id]=db[c][id]||{};o[f]=(o[f]||0)+1;try{localStorage.setItem(key,JSON.stringify(db))}catch(_){}},
+    upd(c,id,p){if(bad(p)||!cleSure(c)||!cleSure(id))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();noter(c,id);emit(c)},
+    del(c,id){if(!cleSure(c)||!cleSure(id))return;if(db[c])delete db[c][id];save();emit(c,true)},
+    plus(c,id,f){if(LS.get("ion27:deny")==="1"||![c,id,f].every(cleSure))return;const o=(db[c]=db[c]||{})[id]=db[c][id]||{};o[f]=(o[f]||0)+1;try{localStorage.setItem(key,JSON.stringify(db))}catch(_){}},
     move(from,to,id,v){if(bad(v))return;S.set(to,id,v);S.del(from,id)},
     async create(c,id,v){load();if(db[c]&&db[c][id])return false;if(bad(v))return false;S.set(c,id,v);return true},
     async publish(from,to,id,make){if(LS.get("ion27:deny")==="1")throw{code:"permission-denied"};load();const d=db[from]&&db[from][id];if(!d)return false;if(db[to]&&db[to][id])return"pris";const v=make(d);if(bad(v))return false;S.move(from,to,id,v);return true},

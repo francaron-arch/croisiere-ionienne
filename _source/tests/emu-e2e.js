@@ -228,7 +228,11 @@ const TESTS = [
     const x = await until(() => read(k, 'carnet/meteo-dim'), 'météo écrite dans la base', 45000);
     ok(x.auto === true && x.wx.kn === 14 && x.spot, 'météo : ' + JSON.stringify(x));
     const q = await phone(k, { me: 'paul' }); await carnet(q);
-    await until(async () => /14 nds/.test(await txt(q, '#cnB')), 'météo sur le second téléphone');
+    /* l'équipage lit la phrase sur la page du jour (#315) */
+    await until(async () => {
+      await q.evaluate(() => { const t = document.querySelector('#cnB .cnjour[data-id="dim"]'); if (t) t.click(); });
+      return /14 nds/.test(await txt(q, '#cnB'));
+    }, 'météo sur le second téléphone');
     await db.doc('trips/' + k + '/carnet/meteo-dim').set({ ...x, wx: { ...x.wx, kn: 22 }, auto: false });
     const r = await phone(k, { sk: true, me: 'fran', meteo: 14 }); await carnet(r);
     await until(async () => /22 nds/.test(await txt(r, '#cnB')), 'correction relue');

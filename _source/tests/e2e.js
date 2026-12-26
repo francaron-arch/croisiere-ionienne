@@ -29,8 +29,9 @@ const H = []; { const t0 = new Date(); t0.setMinutes(0, 0, 0); for (let i = 0; i
 const WXJ = { kn: 14, troue: false, vu: [] };
 const MOCK = [
   [/open-meteo\.com\/v1\/(forecast|archive)\?.*start_date=/, u => { const d = /start_date=([0-9-]+)/.exec(u)[1], h = Array.from({ length: 24 }, (_, i) => d + 'T' + String(i).padStart(2, '0') + ':00'); WXJ.vu.push(u);
-    return { hourly: { time: h, temperature_2m: h.map(() => 28), weather_code: h.map(() => 1), wind_speed_10m: h.map((_, i) => (WXJ.troue && i === 12 ? null : WXJ.kn)), wind_direction_10m: h.map(() => 315) } }; }],
-  [/marine-api\.open-meteo\.com/, () => ({ hourly: { time: H, wave_height: H.map((_, i) => (i % 15) / 10), wave_direction: H.map(() => 300), wave_period: H.map(() => 4), sea_surface_temperature: H.map(() => 25.4) } })],
+    return { hourly: { time: h, temperature_2m: h.map(() => 28), weather_code: h.map(() => 1), wind_speed_10m: h.map((_, i) => (WXJ.troue && i === 12 ? null : WXJ.kn)), wind_direction_10m: h.map(() => 315), wind_gusts_10m: h.map(() => WXJ.kn + 6) } }; }],
+  [/marine-api\.open-meteo\.com/, u => { const j = /start_date=([0-9-]+)/.exec(u || ''); if (j) { const h = Array.from({ length: 24 }, (_, i) => j[1] + 'T' + String(i).padStart(2, '0') + ':00'); return { hourly: { time: h, wave_height: h.map((_, i) => (i === 14 ? .4 : .2)), sea_surface_temperature: h.map(() => 25) } }; }
+    return { hourly: { time: H, wave_height: H.map((_, i) => (i % 15) / 10), wave_direction: H.map(() => 300), wave_period: H.map(() => 4), sea_surface_temperature: H.map(() => 25.4) } }; }],
   [/api\.open-meteo\.com/, () => ({ hourly: { time: H, temperature_2m: H.map((_, i) => 24 + i % 6), weather_code: H.map((_, i) => i % 5), precipitation_probability: H.map((_, i) => i % 50), wind_speed_10m: H.map((_, i) => 4 + (i * 7) % 28), wind_direction_10m: H.map((_, i) => (i * 30) % 360), wind_gusts_10m: H.map((_, i) => 8 + (i * 7) % 34) } })],
   [/photon\.komoot\.io/, () => ({ features: [{ geometry: { coordinates: [20.695, 38.448] }, properties: { name: 'Ταβέρνα Καλλιόπη', osm_key: 'amenity', osm_value: 'restaurant', city: 'Kioni' } }, { geometry: { coordinates: [20.79, 38.67] }, properties: { name: 'Abelike beach', osm_key: 'natural', osm_value: 'beach', city: 'Meganisi' } }] })],
   [/nominatim/, () => [{ lat: '38.4480', lon: '20.6950', name: 'Taverna Kalliopi', display_name: 'Taverna Kalliopi, Kioni, Ithaque', category: 'amenity', type: 'restaurant', extratags: {} }]],
@@ -2543,13 +2544,15 @@ const J = Date.now();
 const DBE = () => ({ crew: CREW, days: {}, prog: {}, docs: { v: { cat: 'taxi', who: '', t: 'Taxi', by: 'lea', at: J - 9e6 } }, polls: { p1: { q: 'Dîner ?', opts: ['A', 'B'], votes: {}, by: 'lea', at: J - 9e6, closed: false } }, ideas: {}, notes: {} });
 const fiche = async (p, id) => { await p.evaluate(id => [...document.querySelectorAll('#cards [data-open]')].find(e => e.dataset.open === id).click(), id); await sleep(700); };
 const topOf = p => p.evaluate(() => { const t = document.querySelector('#cards').getBoundingClientRect().top, c = [...document.querySelectorAll('#cards .card')].find(e => e.getBoundingClientRect().bottom > t + 60); return [c.getAttribute('aria-label'), Math.round(c.getBoundingClientRect().top - t)]; });
-T('E100', 'Fiche : « Voir dans Google Maps », la position seule ; sans réseau, on le dit (#102)', async () => {
+T('E100', 'Fiche : Google Maps ouvre la fiche d\'un lieu vérifié, sinon le point ; sans réseau, on le dit (#102, #234)', async () => {
   const p = await page(); await open(p, { me: 'paul', db: DBE() }); await enter(p); await p.click('#dayBar [data-d="mar"]'); await sleep(700);
   for (const id of ['kioni', 'kioniMills']) {
     await fiche(p, id); const h = await p.$eval('#shB a.gml', e => e.href);
-    ok(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=38\.\d+,20\.\d+$/.test(h), id + ' : ' + h);
+    /* kioni est dans la liste vérifiée ; les moulins n'y sont pas : la position seule */
+    ok((id === 'kioni' ? /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Kioni%2C%20Ithaque$/ : /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=38\.\d+,20\.\d+$/).test(h), id + ' : ' + h);
+    ok((await txt(p, '#shB a.gml')).includes(id === 'kioni' ? 'Fiche Google Maps' : 'Voir dans Google Maps'), id + ' : libellé');
     await p.setOfflineMode(true); await sleep(300); ok(!(await has(p, '#shB a.gml')) && /il faut du réseau/.test(await txt(p, '#shB .gml')), id + ' : lien resté hors ligne');
-    await p.setOfflineMode(false); await sleep(300); ok(await has(p, '#shB a.gml'), id + ' : lien pas revenu'); await p.click('#shX'); await sleep(500);
+    await p.setOfflineMode(false); await sleep(300); ok(await has(p, '#shB a.gml') && await p.$eval('#shB a.gml', e => e.href) === h, id + ' : pas le même lien au retour du réseau'); await p.click('#shX'); await sleep(500);
   }
   return p;
 });
@@ -3283,23 +3286,86 @@ T('E3156', 'Carnet : la feuille d\'ajout se range sans perdre la saisie, « reto
   p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
   return p;
 });
-T('E190', 'Météo du carnet : calculée pour les journées finies qui ont un souvenir, lue par l\'équipage, hors ligne aussi', async () => {
+T('E3157', 'Carnet : graphe de la semaine, journée en matin, midi et soir, « pas de relevé », correction qui n\'efface rien (#315)', async () => {
+  WXJ.vu.length = 0; WXJ.troue = false;
+  const p = await page(); await faireDate(p, '2027-08-26T10:00:00+03:00'); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await carnet(p); await sleep(1500);
+  let w = (await base(p)).carnet['meteo-mar'];
+  ok(w && w.wx.kmax === 14 && w.wx.gust === 20 && w.wx.wave === .4 && w.wx.sea === 25 && w.wx.parts.s.kn === 14, 'relevé complet : ' + JSON.stringify(w));
+  const g = await txt(p, '#cnB .cngraf');
+  ok(await p.$$eval('#cnB .cnbars button', l => l.length) === 8 && /max en nœuds/.test(g) && /à venir/.test(g) && /0,4 m/.test(g), 'graphe : ' + g);
+  await noOverflow(p, 'Graphe météo'); await shot(p, 'E3157-graphe');
+  await jourC(p, 'mar');
+  ok(/Tranquille/.test(await txt(p, '#cnB .cnmet')) && /rafales 20 · 28 °C, eau 25 °C/.test(await txt(p, '#cnB .cnmet')), await txt(p, '#cnB .cnmet'));
+  ok(await p.$$eval('#cnB .cnparts > div', l => l.length) === 3, 'matin, midi, soir');
+  await shot(p, 'E3157-jour');
+  /* correction à la main : la houle relevée reste, le détail calculé n'est plus montré */
+  await wxBtn(p, 'wxedit', 'mar');
+  await p.$eval('#cnB input[name="wxkn"]', e => { e.value = '23'; }); await p.$eval('#cnB input[name="wxkmax"]', e => { e.value = ''; }); await p.$eval('#cnB input[name="wxwave"]', e => { e.value = ''; });
+  await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
+  w = (await base(p)).carnet['meteo-mar'];
+  ok(w.auto === false && w.wx.kn === 23 && w.wx.kmax === 23 && w.wx.wave === null && w.wx.sea === 25 && w.wx.parts, 'fusion : ' + JSON.stringify(w.wx));
+  ok(/Musclé/.test(await txt(p, '#cnB .cnmet')) && !/rafales/.test(await txt(p, '#cnB .cnmet')) && !(await has(p, '#cnB .cnparts')), 'détail contredit : ' + await txt(p, '#cnB .cnmet'));
+  /* seule la houle corrigée ailleurs : on demande ; refus arrivé après coup : la saisie revient */
+  await wxBtn(p, 'wxedit', 'mar'); await p.$eval('#cnB input[name="wxkn"]', e => { e.value = ''; }); await p.type('#cnB input[name="wxkn"]', '18');
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.carnet['meteo-mar'].wx.wave = 2.5; localStorage.setItem('ion27db:demo', JSON.stringify(d)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }); await sleep(500);
+  const demandes = []; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes.push(d.message()); d.dismiss(); });
+  await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
+  ok(demandes.length === 1 && (await base(p)).carnet['meteo-mar'].wx.wave === 2.5, 'houle écrasée sans demander : ' + demandes);
+  p.removeAllListeners('dialog'); p.on('dialog', d => d.accept());
+  await wxBtn(p, 'wxno');
+  await wxBtn(p, 'wxedit', 'mar'); await p.$eval('#cnB input[name="wxwave"]', e => { e.value = '1.1'; });
+  await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres')); await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(1500);
+  await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+  ok((await p.$eval('#cnB input[name="wxwave"]', e => e.value).catch(() => '')) === '1.1', 'saisie de houle refusée et perdue');
+  await wxBtn(p, 'wxno');
+  /* vent « Variable » enregistré : un refus sur un autre jour ne le fait pas revenir en saisie */
+  await wxBtn(p, 'wxedit', 'mar'); await p.select('#cnB select[name="wxdir"]', ''); await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
+  ok((await base(p)).carnet['meteo-mar'].wx.dir === null, 'direction variable non enregistrée');
+  await jourC(p, 'lun'); await wxBtn(p, 'wxedit', 'lun'); await p.$eval('#cnB input[name="wxkn"]', e => { e.value = ''; }); await p.type('#cnB input[name="wxkn"]', '21');
+  await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres')); await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(1500);
+  await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+  ok(/lundi/i.test(await txt(p, '#cnB form[data-f="wx"] h3')), 'un autre jour revient en saisie : ' + await txt(p, '#cnB form[data-f="wx"] h3'));
+  await wxBtn(p, 'wxno'); ok(!(await has(p, '#cnB form[data-f="wx"]')), 'saisie fantôme du mardi');
+  await jourC(p, 'mar');
+  /* une fiche d'avant, sans vent maximum : rien ne l'écrit tout seul, un bouton la refait */
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.carnet['meteo-lun'] = { day: 'lun', wx: { kn: 5, dir: 90, code: 3, t: 22 }, spot: 'kioni', auto: true }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
+  await open(p, { sk: true, me: 'fran', db: await base(p) }); await carnet(p); await sleep(1500);
+  ok((await base(p)).carnet['meteo-lun'].wx.kn === 5, 'fiche réécrite toute seule');
+  await jourC(p, 'lun'); await wxBtn(p, 'wxauto', 'lun');
+  w = (await base(p)).carnet['meteo-lun'];
+  ok(w.wx.kmax === 14 && w.wx.wave === .4 && w.auto === true, 'calcul refait : ' + JSON.stringify(w.wx));
+  /* la mer ne répond jamais : la journée est notée sans elle */
+  const sansMer = await base(p); delete sansMer.carnet['meteo-mer'];
+  await open(p, { sk: true, me: 'fran', db: sansMer });
+  await p.evaluate(() => { const f = window.fetch; window.fetch = (u, o) => /marine-api/.test(String(u)) ? new Promise((_, non) => o.signal.addEventListener('abort', () => non(new Error('muette')))) : f(u, o); });
+  await carnet(p); await sleep(7500);
+  w = (await base(p)).carnet['meteo-mer'];
+  ok(w && w.wx.kn === 14 && !('wave' in w.wx), 'mer muette : ' + JSON.stringify(w));
+  /* équipier, journée passée sans relevé : c'est dit */
+  const d = await base(p); delete d.carnet['meteo-dim'];
+  await open(p, { me: 'paul', db: d }); await carnet(p);
+  ok(/pas de relevé/.test(await txt(p, '#cnB .cngraf')), 'trou non signalé'); await jourC(p, 'dim');
+  ok(/Pas de relevé météo/.test(await txt(p, '#cnB')), 'jour sans relevé');
+  await p.setViewport({ width: 320, height: 568 }); await noOverflow(p, 'Jour sans relevé, petit écran');
+  return p;
+});
+T('E190', 'Météo du carnet : calculée pour les journées finies, lue par l\'équipage, hors ligne aussi', async () => {
   WXJ.vu.length = 0;
   const p = await page(); await faireDate(p, '2027-08-26T10:00:00+03:00'); await open(p, { sk: true, me: 'fran', db: WXDB() }); await carnet(p); await sleep(900);
   let d = await base(p);
   ok(d.carnet['meteo-dim'] && d.carnet['meteo-dim'].auto === true && d.carnet['meteo-dim'].wx.kn === 14, 'météo du dimanche : ' + JSON.stringify(d.carnet['meteo-dim']));
-  ok(!d.carnet['meteo-jeu'] && !d.carnet['meteo-lun'], 'journée non finie ou sans souvenir : ' + Object.keys(d.carnet).join());
-  ok(WXJ.vu.length === 1 && /\/\/api\.open-meteo\.com/.test(WXJ.vu[0]) && /start_date=2027-08-22/.test(WXJ.vu[0]), WXJ.vu.join(' '));
-  ok(/à .+ · NO 14 nds · .*soleil · 28° calculée/.test(await txt(p, '#cnB .cnwx')), await txt(p, '#cnB .cnwx'));
+  ok(!d.carnet['meteo-jeu'] && !d.carnet['meteo-ven'] && d.carnet['meteo-lun'], 'journées finies, avec ou sans souvenir : ' + Object.keys(d.carnet).join());
+  ok(WXJ.vu.length === 5 && WXJ.vu.every(u => /\/\/api\.open-meteo\.com/.test(u)) && WXJ.vu.some(u => /start_date=2027-08-22/.test(u)), WXJ.vu.join(' '));
+  ok(/à .+ · NO 14 nds · .*soleil · 28° calculée/.test(await txt(p, '#cnB .cnwx[data-d="dim"]')), await txt(p, '#cnB .cnwx[data-d="dim"]'));
   await noOverflow(p, 'Carnet avec météo'); await shot(p, 'E190-meteo');
-  await carnet(p); await sleep(600); ok(WXJ.vu.length === 1, 'recalculée : ' + WXJ.vu.length);
+  await carnet(p); await sleep(600); ok(WXJ.vu.length === 5, 'recalculée : ' + WXJ.vu.length);
   /* équipier : il la lit, sans bouton, et rien ne se calcule chez lui */
   delete d.carnet['meteo-dim'];
   await open(p, { me: 'paul', db: d }); await carnet(p); await sleep(900);
-  ok(!(await has(p, '#cnB .cnwx')) && !(await base(p)).carnet['meteo-dim'] && WXJ.vu.length === 1, 'calculée chez un équipier');
+  ok(!(await has(p, '#cnB .cnwx')) && !(await base(p)).carnet['meteo-dim'] && WXJ.vu.length === 5, 'calculée chez un équipier');
   d.carnet['meteo-dim'] = { day: 'dim', wx: { kn: 9, dir: 0, code: 3, t: 27 }, spot: 'kioni', auto: true };
-  await open(p, { me: 'paul', db: d }); await carnet(p);
-  ok(/N 9 nds · .*nuageux · 27°/.test(await txt(p, '#cnB .cnwx')), 'équipier : ' + await txt(p, '#cnB'));
+  await open(p, { me: 'paul', db: d }); await carnet(p); await jourC(p, 'dim');
+  ok(/Nuageux · vent N 9 nds.* · 27 °C/.test(await txt(p, '#cnB .cnwx')), 'équipier : ' + await txt(p, '#cnB'));
   ok(!(await has(p, '#cnB [data-cn="wxedit"]')), 'un équipier peut corriger');
   await p.setOfflineMode(true); await carnet(p); ok(/9 nds/.test(await txt(p, '#cnB .cnwx')), 'absente hors ligne'); await p.setOfflineMode(false);
   await open(p, { db: d, hash: 'v=demo' }); ok(!/nds/.test(await txt(p, '#cnB') || ''), 'le visiteur voit la météo');
@@ -3310,11 +3376,11 @@ T('E191', 'Météo du carnet : corriger, saisir, revenir au calcul ; relevé tro
   const p = await page(); await faireDate(p, '2027-08-29T10:00:00+03:00');
   const db = { crew: CREW, carnet: { c1: { day: 's28', text: 'Dernier matin', by: 'fran', at: 1 } } };
   await open(p, { sk: true, me: 'fran', db }); await carnet(p); await sleep(900);
-  ok(!(await has(p, '#cnB .cnwx')) && !(await base(p)).carnet['meteo-s28'], 'relevé troué enregistré');
+  ok(!(await has(p, '#cnB .cnwx[data-d="s28"]')) && !(await base(p)).carnet['meteo-s28'], 'relevé troué enregistré');
   ok(/1 souvenir/.test(await txt(p, '#cnB .cnjour[data-id="s28"]')), 'souvenir absent');
   /* panneau refermé puis rouvert sur le carnet, sans retoucher l'onglet : le calcul est réessayé */
   WXJ.vu.length = 0; await p.click('#inX'); await sleep(400); await p.$eval('#infoB', e => e.click()); await sleep(900);
-  ok(WXJ.vu.length === 1, 'pas de nouvel essai à la réouverture : ' + WXJ.vu.length);
+  ok(WXJ.vu.some(u => /start_date=2027-08-28/.test(u)), 'pas de nouvel essai à la réouverture : ' + WXJ.vu.length);
   /* saisie à la main, gardée même si une autre donnée arrive pendant la frappe */
   await wxBtn(p, 'wxedit');
   await p.type('#cnB input[name="wxkn"]', '18'); await p.select('#cnB select[name="wxdir"]', '270'); await p.select('#cnB select[name="wxcode"]', '61');
@@ -3324,13 +3390,13 @@ T('E191', 'Météo du carnet : corriger, saisir, revenir au calcul ; relevé tro
   await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
   let w = (await base(p)).carnet['meteo-s28'];
   ok(w && w.auto === false && w.wx.kn === 18 && w.wx.dir === 270 && w.wx.code === 61 && w.wx.t === 24 && w.spot, JSON.stringify(w));
-  ok(/notée par le skipper/.test(await txt(p, '#cnB .cnwx')), await txt(p, '#cnB .cnwx'));
-  WXJ.troue = false; WXJ.vu.length = 0; await carnet(p); await sleep(600); ok(WXJ.vu.length === 0 && (await base(p)).carnet['meteo-s28'].wx.kn === 18, 'correction recalculée');
+  ok(/notée par le skipper/.test(await txt(p, '#cnB .cnwx[data-d="s28"]')), await txt(p, '#cnB .cnwx[data-d="s28"]'));
+  WXJ.troue = false; WXJ.vu.length = 0; await carnet(p); await sleep(600); ok(!WXJ.vu.some(u => /start_date=2027-08-28/.test(u)) && (await base(p)).carnet['meteo-s28'].wx.kn === 18, 'correction recalculée');
   await p.setOfflineMode(true); await wxBtn(p, 'wxauto');
   ok(/ta version reste/.test(await txt(p, '#toast')) && (await base(p)).carnet['meteo-s28'].wx.kn === 18, 'hors ligne : ' + await txt(p, '#toast'));
   await p.setOfflineMode(false); await wxBtn(p, 'wxauto');
   w = (await base(p)).carnet['meteo-s28'];
-  ok(w.auto === true && w.wx.kn === 14 && /start_date=2027-08-28/.test(WXJ.vu[0]), 'retour au calcul : ' + JSON.stringify(w));
+  ok(w.auto === true && w.wx.kn === 14 && WXJ.vu.some(u => /start_date=2027-08-28/.test(u)), 'retour au calcul : ' + JSON.stringify(w));
   /* proposition forgée à l'identifiant d'une météo : jamais publiée */
   const d = await base(p); d.carnetp = { 'meteo-s28': { day: 's28', text: 'Piège', by: 'lea', at: 3 } };
   await open(p, { sk: true, me: 'fran', db: d }); await carnet(p); await wxBtn(p, 'pub', 'meteo-s28');
@@ -3400,13 +3466,13 @@ T('E293', 'Météo du carnet : saisie abandonnée avec le panneau, enregistremen
   const taper = async v => { await p.$eval('#cnB input[name="wxkn"]', e => { e.value = ''; }); await p.type('#cnB input[name="wxkn"]', v); };
   const saisie = () => p.$eval('#cnB input[name="wxkn"]', e => e.value).catch(() => '(fermé)');
   /* refermé sans rien avoir tapé : par ✕ puis par « retour » d'Android */
-  await wxBtn(p, 'wxedit'); await p.click('#inX'); await sleep(500); await rouvrir();
-  ok(!(await forme()) && /9 nds/.test(await txt(p, '#cnB .cnwx') || '') && await has(p, '#cnB [data-cn="wxedit"]'), 'après ✕ : formulaire resté ouvert');
-  await wxBtn(p, 'wxedit'); await p.evaluate(() => history.back()); await sleep(700); await rouvrir();
+  await wxBtn(p, 'wxedit', 'ven'); await p.click('#inX'); await sleep(500); await rouvrir();
+  ok(!(await forme()) && /9 nds/.test(await txt(p, '#cnB .cnwx[data-d="ven"]') || '') && await has(p, '#cnB [data-cn="wxedit"]'), 'après ✕ : formulaire resté ouvert');
+  await wxBtn(p, 'wxedit', 'ven'); await p.evaluate(() => history.back()); await sleep(700); await rouvrir();
   ok(!(await forme()), 'après « retour » : formulaire resté ouvert');
   /* refus immédiat puis refus arrivé après coup : la saisie reste, un message le dit */
   for (const mode of ['1', 'apres']) {
-    await wxBtn(p, 'wxedit'); await taper('31');
+    await wxBtn(p, 'wxedit', 'ven'); await taper('31');
     await p.evaluate(m => localStorage.setItem('ion27:deny', m), mode);
     await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(1500);
     await p.evaluate(() => localStorage.removeItem('ion27:deny'));
@@ -3416,21 +3482,21 @@ T('E293', 'Météo du carnet : saisie abandonnée avec le panneau, enregistremen
     await wxBtn(p, 'wxno');
   }
   /* enregistrement réussi, puis une autre écriture refusée : aucun formulaire ne revient */
-  await wxBtn(p, 'wxedit'); await taper('12'); await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
+  await wxBtn(p, 'wxedit', 'ven'); await taper('12'); await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
   await wxBtn(p, 'write'); await p.type('#cnB textarea[name="text"]', 'Refusé'); await p.evaluate(() => localStorage.setItem('ion27:deny', '1'));
   await p.$eval('#cnB form[data-f="carnet"] .acts .btn:not(.s)', e => e.click()); await sleep(1500);
   await p.evaluate(() => localStorage.removeItem('ion27:deny'));
   ok(!(await forme()), 'refus d\'un souvenir : la météo déjà prise revient en saisie');
   await wxBtn(p, 'write');
-  ok(!(await forme()) && /12 nds/.test(await txt(p, '#cnB .cnwx')), 'refus d\'un souvenir : la météo déjà prise revient en saisie');
+  ok(!(await forme()) && /12 nds/.test(await txt(p, '#cnB .cnwx[data-d="ven"]')), 'refus d\'un souvenir : la météo déjà prise revient en saisie');
   /* « Revenir au calcul » : le relevé tarde, un autre téléphone corrige entre-temps */
   await p.evaluate(() => { const f = window.fetch; window.fetch = (u, o) => /start_date=/.test(String(u)) ? new Promise(r => setTimeout(r, 1500)).then(() => f(u)) : f(u, o); });
-  await p.$eval('#cnB [data-cn="wxauto"]', e => e.click()); await sleep(300);
+  await p.$eval('#cnB [data-cn="wxauto"][data-id="ven"]', e => e.click()); await sleep(300);
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.carnet['meteo-ven'].wx.kn = 22; d.carnet['meteo-ven'].at = 5; localStorage.setItem('ion27db:demo', JSON.stringify(d)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); });
   await sleep(2000);
   ok(/rien n'a été remplacé/.test(await txt(p, '#toast')), 'pas de message : ' + await txt(p, '#toast'));
   const w = (await base(p)).carnet['meteo-ven'];
-  ok(w.wx.kn === 22 && !w.auto && /22 nds/.test(await txt(p, '#cnB .cnwx')), 'correction écrasée : ' + JSON.stringify(w));
+  ok(w.wx.kn === 22 && !w.auto && /22 nds/.test(await txt(p, '#cnB .cnwx[data-d="ven"]')), 'correction écrasée : ' + JSON.stringify(w));
   return p;
 });
 T('E321', 'Météo du carnet : souvenir retiré pendant la saisie, « - » gardé, double toucher, correction d\'un autre, deux refus (#321)', async () => {
@@ -3493,7 +3559,7 @@ T('E321', 'Météo du carnet : souvenir retiré pendant la saisie, « - » gard�
 T('E192', 'Météo du carnet : ouverte bien plus tard, elle vient de l\'archive', async () => {
   WXJ.vu.length = 0;
   const p = await page(); await faireDate(p, '2027-12-01T10:00:00+02:00'); await open(p, { sk: true, me: 'fran', db: { crew: CREW, carnet: { c1: { day: 'ven', text: 'Fin', by: 'fran', at: 1 } } } }); await carnet(p); await sleep(900);
-  ok(WXJ.vu.length === 1 && /archive-api\.open-meteo\.com/.test(WXJ.vu[0]), 'adresse : ' + WXJ.vu.join(' '));
+  ok(WXJ.vu.length === 8 && WXJ.vu.every(u => /archive-api\.open-meteo\.com/.test(u)), 'adresse : ' + WXJ.vu.join(' '));
   return p;
 });
 
@@ -3523,6 +3589,19 @@ T('E284', 'Accueil : téléphone couché, le bouton principal et « Coller mon l
       await noOverflow(p, ou); if (w !== 844) await shot(p, 'E284-' + w + '-' + nom);
     }
   }
+  return p;
+});
+
+/* ---------- accueil : une annonce coupée le dit (#322) ---------- */
+T('E322', 'Accueil, petit téléphone debout : sous une annonce trop longue, une ombre dit qu\'il y a une suite ; courte, rien de plus (#322)', async () => {
+  const db = t => { const n = DBE(); n.news = { a: { t, by: 'skipper', at: J } }; return n; };
+  const p = await page();
+  await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true });
+  const lu = () => p.$eval('#newsS .newsb p', e => ({ suite: e.scrollHeight > e.clientHeight + 1, ombre: getComputedStyle(e).backgroundImage.includes('rgba(59, 42, 0') }));
+  await open(p, { me: 'paul', db: db('Assurance voyage à prendre avant le 15 mars, pensez à vérifier que votre carte bancaire ne la donne pas déjà. '.repeat(2).slice(0, 200)), query: '?local&phase=prep' });
+  let m = await lu(); ok(m.suite && m.ombre, 'annonce coupée sans le dire : ' + JSON.stringify(m)); await shot(p, 'E322-longue');
+  await open(p, { me: 'paul', db: db('Rendez-vous à 18 h.'), query: '?local&phase=prep' });
+  m = await lu(); ok(!m.suite, 'annonce courte coupée'); await shot(p, 'E322-courte');
   return p;
 });
 
