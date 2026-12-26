@@ -3237,6 +3237,24 @@ T('E321', 'Météo du carnet : souvenir retiré pendant la saisie, « - » gard�
   await wxBtn(p, 'wxno'); vus.push(await champ('wxkn'));
   ok(vus.sort().join() === '31,33', 'saisies revenues : ' + vus.join());
   await wxBtn(p, 'wxno'); ok(!(await has(p, '#cnB form[data-f="wx"]')), 'un formulaire reste');
+  /* le même jour, deux fois avant le refus : envoyé deux fois, ou rouvert et entamé. Personne d'autre n'a écrit : rien à demander. */
+  const vite = async (kn, envoyer) => { await p.$eval('#cnB [data-cn="wxedit"][data-id="ven"]', e => e.click()); await sleep(30); await p.$eval('#cnB input[name="wxkn"]', (e, x) => { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); }, kn); if (envoyer) { await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(30); } };
+  for (const second of [true, false]) {
+    await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres'));
+    await vite('41', true); await vite('42', second); await sleep(1500);
+    await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+    ok(await champ('wxkn') === '42', 'saisie 42 perdue : ' + await champ('wxkn'));
+    const n = msg.length; await enregistrer();
+    ok(msg.length === n, 'fausse alerte : ' + msg[msg.length - 1]);
+    ok((await base(p)).carnet['meteo-ven'].wx.kn === 42, 'non écrit');
+    await wxBtn(p, 'wxedit', 'ven'); await taper('wxkn', '9'); await enregistrer();
+  }
+  /* « Revenir au calcul » sur un second jour pendant que le premier attend sa réponse */
+  await wxBtn(p, 'wxedit', 'jeu'); await taper('wxkn', '8'); await enregistrer();
+  await p.evaluate(() => { const f = window.fetch; window.fetch = (u, o) => /start_date=/.test(String(u)) ? new Promise(r => setTimeout(r, 1200)).then(() => f(u)) : f(u, o); });
+  for (const j of ['ven', 'jeu']) await p.$eval('#cnB [data-cn="wxauto"][data-id="' + j + '"]', e => e.click());
+  await sleep(2500);
+  const c = (await base(p)).carnet; ok(c['meteo-ven'].auto && c['meteo-jeu'].auto, 'un des deux jours ignoré');
   return p;
 });
 T('E192', 'Météo du carnet : ouverte bien plus tard, elle vient de l\'archive', async () => {

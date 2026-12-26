@@ -146,7 +146,7 @@ function wxSave(f){const e=WXE,day=e.day,w=DATA.wx[day],kn=Number(f.elements.wxk
   /* corrigée sur un autre téléphone pendant la saisie : on ne l'écrase pas sans le demander (#321) */
   if(wxConflit(e.avant,w,wx)){if(!confirm("La météo de ce jour vient d'être corrigée sur un autre téléphone : "+wxTexte(w)+". La remplacer par la tienne ?"))return;e.avant=w}
   const n=WFAILS;/* envoi précédent pas encore confirmé : l'avant reste celui d'avant mes envois */
-  WXS[day]={day,v,wx,avant:WXS[day]?WXS[day].avant:w};ST.set("carnet",wxId(day),{day,at:now(),wx,spot:w?w.spot:wxSpot(day),auto:false});
+  WXS[day]={day,v,wx,avant:WXS[day]&&wxPrise(WXS[day])?WXS[day].avant:w};ST.set("carnet",wxId(day),{day,at:now(),wx,spot:w?w.spot:wxSpot(day),auto:false});
   if(WFAILS!==n){delete WXS[day];return}WXE=null;toast("Météo enregistrée");wxSuivante();renderCrew()}
 /* la saisie refusée suivante reprend le formulaire libre */
 function wxSuivante(){const s=!WXE&&WXK.shift();if(s)WXE={day:s.day,rendu:s,v:s.v,avant:s.avant,base:DATA.wx[s.day]||null,src:"Pas enregistrée : voici ta saisie."}}
@@ -159,8 +159,10 @@ function wxRefus(e){if(!e||e.code!=="permission-denied"||!Object.keys(WXS).lengt
   setTimeout(()=>{const R=Object.values(WXS).filter(s=>!wxPrise(s)); /* prise : le refus visait autre chose */
     R.forEach(s=>delete WXS[s.day]);if(!R.length||!$("infoP").classList.contains("on"))return;
     /* formulaire du même jour ouvert sans rien de tapé : la saisie refusée le remplace ; entamé, il est plus récent */
-    R.forEach(s=>{if(WXE&&WXE.day===s.day){if(Object.keys(WXE.v).length)return;WXE=null}
-      WXK=WXK.filter(x=>x.day!==s.day).concat(s)});wxSuivante();renderCrew()},500)}
+    R.forEach(s=>{const ouvert=WXE&&WXE.day===s.day;
+      /* entamé : il repart de la valeur d'avant l'envoi refusé, sinon « Enregistrer » croirait à une autre correction */
+      if(ouvert&&Object.keys(WXE.v).length){WXE.avant=s.avant;return}
+      WXK=WXK.filter(x=>x.day!==s.day);if(ouvert){WXE=null;WXK.unshift(s)}else WXK.push(s)});wxSuivante();renderCrew()},500)}
 /* « Corriger » : une saisie rendue et laissée là retourne attendre ; celle qui attend pour ce jour s'ouvre */
 function wxOuvre(day){if(WXE&&WXE.rendu&&WXE.day!==day)WXK.unshift(WXE.rendu);
   const i=WXK.findIndex(x=>x.day===day);

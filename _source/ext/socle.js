@@ -119,8 +119,9 @@ function makeLocal(K){
   const denied=()=>{if(LS.get("ion27:deny")!=="1")return false;fail({code:"permission-denied"});return true};
   const emit=(c,supp,att)=>(L[c]||[]).forEach(cb=>cb(Object.entries(db[c]||{}).map(([id,v])=>({id,...v})),{pending:att===true||!supp&&!navigator.onLine /* comme Firebase : hors ligne, rien n'est confirmé, et une suppression n'est pas comptée */,cache:LS.get("ion27:cache")==="1"/* tests : rien reçu du serveur */||!!supp&&!navigator.onLine}));
   /* tests : refus arrivé après coup, comme Firebase (écriture montrée « en attente », puis défaite) */
-  let enVol=0; /* tant qu'une autre attend, rien n'est confirmé */
-  const tard=(c,id,v)=>{db[c]=db[c]||{};const o=db[c][id];db[c][id]=v;enVol++;emit(c,false,true);setTimeout(()=>{if(o===undefined)delete db[c][id];else db[c][id]=o;emit(c,false,--enVol>0);fail({code:"permission-denied"})},300)};
+  const vol={};let enVol=0; /* tant qu'une autre attend, rien n'est confirmé ; la défaite rend la dernière valeur confirmée */
+  const tard=(c,id,v)=>{db[c]=db[c]||{};const k=c+"/"+id,q=vol[k]=vol[k]||{o:db[c][id],n:0};db[c][id]=v;q.n++;enVol++;emit(c,false,true);
+    setTimeout(()=>{if(q.o===undefined)delete db[c][id];else db[c][id]=q.o;if(!--q.n)delete vol[k];emit(c,false,--enVol>0);fail({code:"permission-denied"})},300)};
   addEventListener("storage",e=>{if(e.key===key){load();Object.keys(L).forEach(emit)}});
   let uid=LS.get("ion27:uid");if(!uid){uid="l"+rid(10);LS.set("ion27:uid",uid)}
   const setP=(o,path,v)=>{const ks=path.split(".");let t=o;for(let i=0;i<ks.length-1;i++){if(!t[ks[i]]||typeof t[ks[i]]!=="object")t[ks[i]]={};t=t[ks[i]]}t[ks[ks.length-1]]=v};
