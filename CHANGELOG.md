@@ -4,6 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.9.2
 
+## 2.10.0 · 26/12
+- Carnet de bord : un bouton « Carnet » sur l'accueil, en toute saison ; après la croisière, « Revivre la croisière » l'ouvre.
+- On ajoute jusqu'à 10 photos d'un coup. La saisie reste sur le téléphone si l'appli se ferme, et « à envoyer » montre ce qui attend le réseau.
+
 ## 2.9.5 · 26/12
 - Carnet, skipper : « Enregistrer » demande avant de remplacer une météo corrigée sur un autre téléphone ; la saisie ne se perd plus quand le carnet bouge ou quand deux envois sont refusés.
 

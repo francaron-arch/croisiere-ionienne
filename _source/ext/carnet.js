@@ -39,8 +39,10 @@ function shelterCheck(o,nuit){const date=nightDate(nuit),D=DAY[nuit].D.toLowerCa
 
 /* ---------- carnet de bord ----------
    L'équipage propose une photo et un mot ; le skipper publie (ou écrit directement). Le
-   brouillon est gardé à part : un rafraîchissement de la page ne doit pas perdre la photo. */
-let CNE={day:"",text:"",img:""},CNW=false,CNP=""; /* CNW : formulaire déplié ; CNP : "wait" ou "err" pour la photo choisie */
+   brouillon est gardé à part : un rafraîchissement de la page ne doit pas perdre les photos. */
+/* imgs : les photos à envoyer ({id,img}) ; img : la seule photo d'un souvenir qu'on modifie.
+   CNW : formulaire déplié ; CNP : "wait" ou "err" pour les photos choisies. */
+let CNE={day:"",text:"",img:"",imgs:[]},CNW=false,CNP="";
 /* Ajout à montrer : l'écran y est amené dès qu'il est dessiné (avec Firebase, il n'arrive pas
    forcément au rafraîchissement qui suit l'envoi). */
 let CNF=null,CNS=0,CNH=null; /* CNH : souvenir encadré quelques secondes, à chaque redessin */
@@ -192,18 +194,39 @@ function cnView(){let v=$("cnV");const L=CNV?DATA[CNV.c]:[],i=CNV?L.findIndex(x=
   const x=L[i];v.innerHTML='<button class="cnx" data-v="x" aria-label="Fermer le souvenir">✕</button><div class="cnpg">'+(x.img?'<img src="'+esc(x.img)+'" alt="Photo du '+esc(dayName(x.day))+'">':'')+'<h3>'+esc(dayName(x.day))+'</h3>'+(x.text?'<p>'+esc(x.text)+'</p>':'')+'<small>'+esc(x.by?mName(x.by):"")+'</small></div><div class="cnnav"><button data-v="-1"'+(i?"":" disabled")+' aria-label="Souvenir précédent">‹</button><span>'+(i+1)+' / '+L.length+'</span><button data-v="1"'+(i<L.length-1?"":" disabled")+' aria-label="Souvenir suivant">›</button></div>'}
 function cnViewClick(e){const b=e.target.closest("[data-v]");if(!b)return;if(b.dataset.v==="x")CNV=null;else{const L=DATA[CNV.c],y=L[L.findIndex(x=>x.id===CNV.id)+ +b.dataset.v];if(y)CNV.id=y.id}cnView()}
 addEventListener("keydown",e=>{if(e.key==="Escape"&&CNV){e.stopImmediatePropagation();CNV=null;cnView()}},true);
-function cnEntry(x,actions){return'<article class="cne" data-cnid="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Ouvrir ce souvenir">'+(x.img?'<img src="'+esc(x.img)+'" alt="Photo du '+esc(dayName(x.day))+'" loading="lazy">':'')+(x.text?'<p>'+esc(x.text)+'</p>':'')+'<small>'+esc(x.by?mName(x.by):"")+'</small>'+(actions?'<div class="pa">'+actions+'</div>':'')+'</article>'}
+/* « à envoyer » : écrit sans réseau par ce téléphone, pas encore reçu par le serveur (#315) */
+const cnAttend=id=>["carnet","carnetp"].some(c=>ATT[c]&&ATT[c].has(id));
+function cnEntry(x,actions){return'<article class="cne" data-cnid="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Ouvrir ce souvenir">'+(x.img?'<img src="'+esc(x.img)+'" alt="Photo du '+esc(dayName(x.day))+'" loading="lazy">':'')+(x.text?'<p>'+esc(x.text)+'</p>':'')+'<small>'+esc(x.by?mName(x.by):"")+'</small>'+(cnAttend(x.id)?'<small class="cnatt">⏳ à envoyer</small>':'')+(actions?'<div class="pa">'+actions+'</div>':'')+'</article>'}
 /* Qui peut modifier : le skipper tout ; un équipier sa propre proposition tant qu'elle n'est pas
    publiée. Le carnet publié est verrouillé par les règles Firebase ; le « sien » d'une
    proposition ne tient qu'à l'écran, comme les idées et les listes. */
 const cnCanEdit=(c,x)=>ISSK||(c==="carnetp"&&!!ME&&x.by===ME);
-const cnBlank=()=>({day:"",text:"",img:""});
+const cnBlank=()=>({day:"",text:"",img:"",imgs:[]});
+const cnAujourdhui=()=>cnJour(now(),VOYAGE.annee,VOYAGE.mois,VOYAGE.jours);
 /* du travail en cours serait perdu : photo en préparation, saisie, ou correction d'un souvenir */
-const cnDirty=()=>!!(CNP||(CNE.edit?Object.keys(cnPatch(CNE.edit.base,CNE)).length:(CNE.text||CNE.img)));
-function cnReset(){if(CNE.lost)cnForget(CNE.lost);CNE=cnBlank();CNW=false;CNP="";CNS++;cnCheck()}
+const cnDirty=()=>!!(CNP||(CNE.edit?Object.keys(cnPatch(CNE.edit.base,CNE)).length:(CNE.text||CNE.img||CNE.imgs.length)));
+function cnReset(){if(CNE.lost)cnForget(CNE.lost);CNE=cnBlank();CNW=false;CNP="";CNS++;cnSauve();cnCheck()}
+/* ---------- brouillon gardé sur le téléphone (#315) ----------
+   Android ferme souvent l'appli pendant qu'on choisit ses photos : la saisie en cours (jour, mot,
+   photos) est gardée dans IndexedDB, le stockage simple étant trop petit pour dix photos. Sans
+   IndexedDB, elle ne tient qu'en mémoire, comme avant. La recette a sa base à part. */
+const CNDB="ion27-brouillon"+(window.RECETTE?"-rec":"");
+function cnIdb(mode,f){return new Promise((ok,ko)=>{const o=indexedDB.open(CNDB,1);
+  o.onupgradeneeded=()=>o.result.createObjectStore("b");o.onerror=()=>ko(o.error);
+  o.onsuccess=()=>{const db=o.result;try{const t=db.transaction("b",mode),r=f(t.objectStore("b"));
+    t.oncomplete=()=>{db.close();ok(r.result)};t.onabort=()=>{db.close();ko(t.error)}}catch(e){db.close();ko(e)}}})}
+let CNT2=0;
+/* une correction en cours n'est pas un brouillon : elle ne touche pas à ce qui est gardé */
+function cnSauve(){clearTimeout(CNT2);CNT2=0;if(!TK||VIS||CNE.edit)return;
+  const d={day:CNE.day,text:CNE.text,imgs:CNE.imgs};
+  cnIdb("readwrite",b=>d.text||d.imgs.length?b.put(d,TK):b.delete(TK)).catch(e=>console.warn("brouillon",e))}
+/* la frappe n'écrit pas les photos à chaque lettre */
+function cnSauveTard(){clearTimeout(CNT2);CNT2=setTimeout(cnSauve,400)}
+document.addEventListener("visibilitychange",()=>{if(CNT2&&document.visibilityState==="hidden")cnSauve()});
+if(TK&&!VIS)cnIdb("readonly",b=>b.get(TK)).then(d=>{const x=cnBrouillon(d);if(x&&!cnDirty()&&!CNE.edit){Object.assign(CNE,x);renderCrew()}}).catch(e=>console.warn("brouillon",e));
 function cnEdit(id){const c=DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",x=DATA[c].find(y=>y.id===id);if(!x||!cnCanEdit(c,x))return;
   if(cnDirty()&&!confirm("Abandonner ce que tu étais en train d'écrire ?"))return;
-  const base={day:x.day,text:x.text,img:x.img};cnReset();CNE={...base,edit:{c,id,base}};CNW=true;renderCrew();
+  const base={day:x.day,text:x.text,img:x.img};cnReset();CNE={...base,imgs:[],edit:{c,id,base}};CNW=true;renderCrew();
   const f=$("cnB").querySelector('form[data-f="carnet"]');if(f)f.scrollIntoView({block:"start"})}
 /* ---------- correction hors ligne ----------
    Une correction écrite sans réseau est refusée au retour si la proposition a été publiée
@@ -225,14 +248,14 @@ function cnCheck(){clearTimeout(cnT);if(!FRESH.carnet||!FRESH.carnetp)return;
   const j=cnJournal();cnPending(j,DATA.carnetp,DATA.carnet).done.forEach(id=>delete j[id]);cnStore(j);
   cnT=setTimeout(()=>{const J=cnJournal(),id=cnPending(J,DATA.carnetp,DATA.carnet).lost[0];
     /* un brouillon en cours n'est pas écrasé : on réessaiera quand il sera parti (cnReset) */
-    if(!id||CNE.text||CNE.img||CNE.edit||CNP)return;
+    if(!id||CNE.text||CNE.img||CNE.imgs.length||CNE.edit||CNP)return;
     /* l'entrée reste au journal : si l'appli est fermée avant l'envoi, le texte reviendra encore */
-    const e=J[id];CNE={day:e.day,text:e.text||"",img:e.img||"",lost:id};CNW=true;
+    const e=J[id];CNE={day:e.day,text:e.text||"",img:"",imgs:e.img?[{id:rid(20),img:e.img}]:[],lost:id};CNW=true;
     toast("Ta correction n'est pas passée : le souvenir a été publié ou retiré entre-temps. Ton texte est dans le carnet, envoie-le à nouveau.",9000);renderCrew()},1500)}
 function cnSave(text){const{c:from,id,base}=CNE.edit,img=CNE.img;
   /* une proposition publiée pendant que le skipper la corrigeait : on corrige la version publiée */
   const c=[from,ISSK?"carnet":from].find(k=>DATA[k].some(x=>x.id===id)),x=c&&DATA[c].find(y=>y.id===id);
-  if(!x||!cnCanEdit(c,x)){delete CNE.edit;CNE.text=text;toast("Ce souvenir vient d'être publié ou retiré. Si tu l\'envoies, ce sera un nouveau souvenir. Ta saisie reste à l'écran",6000);renderCrew();return}
+  if(!x||!cnCanEdit(c,x)){delete CNE.edit;CNE.text=text;if(CNE.img){CNE.imgs=[{id:rid(20),img:CNE.img}];CNE.img=""}cnSauve();toast("Ce souvenir vient d'être publié ou retiré. Si tu l\'envoies, ce sera un nouveau souvenir. Ta saisie reste à l'écran",6000);renderCrew();return}
   const p=cnPatch(base,{day:CNE.day,text,img});
   if(!Object.keys(p).length){cnReset();renderCrew();return}
   const after={...x,...p};if(!after.text&&!after.img){toast("Garde un mot ou une photo");return}
@@ -243,42 +266,69 @@ const cnBtn=(a,id,l,cls)=>'<button class="btn sm'+(cls||"")+'" data-cn="'+a+'" d
    ligne, on le dit au lieu de publier une version peut-être dépassée. */
 let CNPUB=false;
 async function cnPublish(id){
-  /* un identifiant de météo dans les propositions écraserait celle du jour (#35) */
-  if(id.startsWith("meteo-")){toast("Cette proposition ne peut pas être publiée : écarte-la",5000);return}
+  /* un identifiant réservé ou déjà au carnet écraserait la météo du jour (#35) ou un souvenir (#315) */
+  const non="Cette proposition ne peut pas être publiée : écarte-la";
+  if(cnReserve(id,DATA.carnet)){toast(non,5000);return}
   if(CNPUB){toast("Une publication est en cours, réessaie dans un instant");return}if(!DATA.carnetp.some(y=>y.id===id))return;
   const net="Il faut du réseau pour publier : la proposition reste en attente.";
   if(!navigator.onLine){toast(net,5000);return}
   CNPUB=true;CNF=id;
   try{const ok=await ST.publish("carnetp","carnet",id,d=>{const x=cleanCarnet([{id,...d}])[0];return{day:x.day,text:x.text,img:x.img,by:x.by,at:x.at}});
-    if(!ok)toast("Cette proposition a déjà été publiée ou retirée",5000)}
+    if(ok==="pris")toast(non,5000);else if(!ok)toast("Cette proposition a déjà été publiée ou retirée",5000)}
   catch(e){console.warn("publier",e);toast(e&&e.code==="permission-denied"?"Échec : ce changement n'a pas été enregistré":net,6000)}
   CNPUB=false;renderCrew()}
-function tCarnet(){const day=CNE.day||todayDay()||"sam",pub=DATA.carnet,prop=DATA.carnetp;
+/* Photos de la feuille d'ajout, avec de quoi en retirer une. */
+function cnChoix(){const n=CNE.imgs.length;
+  return(n?'<div class="cnimgs">'+CNE.imgs.map((x,i)=>'<span><img src="'+esc(x.img)+'" alt="Photo '+(i+1)+'"><button type="button" data-cn="rmimg" data-id="'+esc(x.id)+'" aria-label="Retirer la photo '+(i+1)+'">✕</button></span>').join("")+'</div>':'')+
+    (n<CN_MAX?'<label>'+(n?"Ajouter d'autres photos":"Photos (facultatif, "+CN_MAX+" au plus)")+'<input type="file" name="file" accept="image/*" multiple></label>':'')+
+    (CNP==="wait"?'<p class="hint2 phwait">⏳ Préparation des photos…</p>':CNP==="err"?'<p class="pherr" role="alert">'+PHERR+'</p><button type="button" class="btn s sm" data-cn="nophoto">Continuer sans elle</button>':'')}
+function cnEnvoi(){const n=CNE.imgs.length;if(ISSK)return n>1?"Publier "+n+" photos":"Publier";return n>1?"Envoyer "+n+" photos au skipper":n?"Envoyer la photo au skipper":"Proposer"}
+function tCarnet(){const day=CNE.day||(CNE.edit?"":cnAujourdhui()),pub=DATA.carnet,prop=DATA.carnetp;
   let h='<h2>Carnet de bord</h2><p class="hint2">'+(ISSK?"Tu publies ce qui entre dans le carnet, et tu peux y écrire toi-même.":"Propose une photo ou un mot : le skipper choisit ce qui entre dans le carnet.")+'</p>';
   /* le carnet s'ouvre sur les souvenirs : le formulaire ne se déplie qu'à la demande (ou s'il reste un brouillon) */
-  const open=CNW||!!(CNE.text||CNE.img||CNP);
+  const open=CNW||!!(CNE.text||CNE.img||CNE.imgs.length||CNP);
   const ed=CNE.edit;
-  h+='<button class="btn'+(open?" s":"")+'" data-cn="write" aria-expanded="'+open+'">'+(ed?"Annuler la modification":open?"Fermer":ISSK?"✍️ Écrire":"✍️ Proposer")+'</button>';
-  if(open)h+='<form class="frm" data-f="carnet">'+(ed?'<h3>Modifier le souvenir</h3>':'')+'<label>Jour<select name="day">'+CDAYS.map(d=>'<option value="'+d+'"'+(d===day?" selected":"")+'>'+esc(dayName(d))+'</option>').join("")+'</select></label><label>Un mot<textarea name="text" rows="3" maxlength="400" placeholder="Le moment du jour…">'+esc(CNE.text)+'</textarea></label><label>Photo (facultatif)<input type="file" name="file" accept="image/*"></label>'+(CNP==="wait"?'<p class="hint2 phwait">⏳ Préparation de la photo…</p>':CNP==="err"?'<p class="pherr" role="alert">'+PHERR+'</p><button type="button" class="btn s sm" data-cn="nophoto">Continuer sans photo</button>':CNE.img?'<img class="cnprev" src="'+esc(CNE.img)+'" alt="Photo choisie"><button type="button" class="btn s sm" data-cn="rmphoto">Retirer la photo</button>':'')+'<div class="acts"><button class="btn"'+(CNP?" disabled":"")+'>'+(ed?"Enregistrer":ISSK?"Publier":"Proposer")+'</button></div></form>';
+  h+='<button class="btn'+(open?" s":"")+'" data-cn="write" aria-expanded="'+open+'">'+(ed?"Annuler la modification":open?"Fermer":"＋ Ajouter")+'</button>';
+  if(open)h+='<form class="frm" data-f="carnet">'+(ed?'<h3>Modifier le souvenir</h3>':'')+'<label>Jour<select name="day">'+(day?'':'<option value="" selected>Choisis le jour</option>')+CDAYS.map(d=>'<option value="'+d+'"'+(d===day?" selected":"")+'>'+esc(dayName(d))+'</option>').join("")+'</select></label><label>Un mot<textarea name="text" rows="3" maxlength="400" placeholder="Le moment du jour…">'+esc(CNE.text)+'</textarea></label>'+(ed?'<label>Photo (facultatif)<input type="file" name="file" accept="image/*"></label>'+(CNP==="wait"?'<p class="hint2 phwait">⏳ Préparation de la photo…</p>':CNP==="err"?'<p class="pherr" role="alert">'+PHERR+'</p><button type="button" class="btn s sm" data-cn="nophoto">Continuer sans photo</button>':CNE.img?'<img class="cnprev" src="'+esc(CNE.img)+'" alt="Photo choisie"><button type="button" class="btn s sm" data-cn="rmphoto">Retirer la photo</button>':''):cnChoix())+'<div class="acts"><button class="btn"'+(CNP?" disabled":"")+'>'+(ed?"Enregistrer":cnEnvoi())+'</button></div></form>';
   CDAYS.forEach(d=>{const L=pub.filter(x=>x.day===d);/* le dernier souvenir retiré ailleurs ne ferme pas la saisie en cours */
     if(L.length||WXE&&WXE.day===d)h+='<h3>'+esc(dayName(d))+'</h3>'+wxLine(d)+L.map(x=>cnEntry(x,ISSK?cnBtn("edit",x.id,"Modifier"," s skm")+cnBtn("del",x.id,"Retirer"," d skm"):"")).join("")});
   if(!pub.length&&!WXE)h+='<div class="empty">Le carnet se remplira pendant la croisière.</div>';
   if(prop.length)h+='<h3>Propositions</h3>'+prop.map(x=>'<div class="cnp"><b>'+esc(dayName(x.day))+'</b>'+cnEntry(x,(ISSK?cnBtn("pub",x.id,"Publier"," s skm")+cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Écarter"," s"):cnCanEdit("carnetp",x)?cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Retirer"," s"):""))+'</div>').join("");
   return h}
-$("cnB").addEventListener("input",e=>{const f=e.target.form;if(f&&f.dataset.f==="wx"&&WXE)WXE.v[e.target.name]=e.target.value;if(!f||f.dataset.f!=="carnet")return;if(e.target.name==="day")CNE.day=e.target.value;if(e.target.name==="text")CNE.text=e.target.value});
+$("cnB").addEventListener("input",e=>{const f=e.target.form;if(f&&f.dataset.f==="wx"&&WXE)WXE.v[e.target.name]=e.target.value;if(!f||f.dataset.f!=="carnet")return;if(e.target.name==="day")CNE.day=e.target.value;if(e.target.name==="text")CNE.text=e.target.value;cnSauveTard()});
 $("cnB").addEventListener("change",e=>{if(e.target.name!=="file"||!e.target.form||e.target.form.dataset.f!=="carnet"||!e.target.files[0])return;
+  if(!CNE.edit){const l=[...e.target.files];e.target.value="";cnPrendre(l);return}
   /* le numéro écarte la réponse d'une photo remplacée ou abandonnée entre-temps */
   const file=e.target.files[0],n=++CNS;e.target.value="";CNE.img="";CNP="wait";renderCrew();
   shrink(file).then(d=>{if(n!==CNS)return;CNE.img=d;CNP="";renderCrew()}).catch(err=>{console.warn(err);if(n!==CNS)return;CNP="err";renderCrew()})});
+/* Les photos choisies sont préparées une à une (mémoire du téléphone) et gardées au fur et à mesure.
+   Leur identifiant est fixé ici : renvoyer le même brouillon ne crée pas de doublon. */
+async function cnPrendre(files){const libre=CN_MAX-CNE.imgs.length,n=++CNS;let rate=0;
+  if(files.length>libre)toast(CN_MAX+" photos au plus à la fois : les suivantes au prochain envoi",5000);
+  if(!CNE.day)CNE.day=cnAujourdhui();
+  CNP="wait";renderCrew();
+  for(const f of files.slice(0,libre)){
+    try{const img=await shrink(f);if(n!==CNS)return;CNE.imgs.push({id:rid(20),img});cnSauve();renderCrew()}
+    catch(err){console.warn(err);if(n!==CNS)return;rate++}}
+  CNP=rate?"err":"";renderCrew()}
+/* Envoi de la feuille : une proposition par photo, le mot avec la première. Ce qui est refusé tout de
+   suite reste dans le brouillon ; ST.onError affiche l'échec. */
+function cnEnvoyer(day,text){const c=ISSK?"carnet":"carnetp",L=CNE.imgs.length?CNE.imgs:[{id:rid(20),img:""}],t=now();let k=0,id="";
+  for(const x of L){const n=WFAILS;ST.set(c,x.id,{day,text:k?"":text,img:x.img,by:ME,at:t+k});if(WFAILS!==n)break;id=id||x.id;k++}
+  if(k<L.length){if(k){CNE.imgs=CNE.imgs.slice(k);CNE.text="";cnSauve();renderCrew()}return}
+  CNF=id;if(CNE.lost)cnForget(CNE.lost);CNE=cnBlank();CNW=false;cnSauve();
+  toast(ISSK?"Publié dans le carnet":k>1?k+" photos proposées au skipper":"Proposé au skipper");renderCrew()}
 /* fermeture confirmée (quitPanel) : le formulaire est remis à zéro, la saisie aussi */
 $("cnB").addEventListener("reset",e=>{if(e.target.dataset.f==="wx"){WXE=null;WXK=[];renderCrew()}});
 $("cnB").addEventListener("submit",e=>{if(e.target.dataset.f==="wx"){e.preventDefault();e.stopImmediatePropagation();if(ISSK&&WXE)wxSave(e.target);return}if(e.target.dataset.f!=="carnet")return;e.preventDefault();e.stopImmediatePropagation();
-  const fd=new FormData(e.target),day=String(fd.get("day")),text=String(fd.get("text")||"").trim(),img=CNE.img;
+  const fd=new FormData(e.target),day=String(fd.get("day")),text=String(fd.get("text")||"").trim();
   if(CNP)return;
   if(CNE.edit){CNE.day=day;cnSave(text);return}
-  if(!text&&!img){toast("Ajoute un mot ou une photo");return}
-  /* un refus immédiat garde le brouillon et n'annonce rien ; ST.onError affiche l'échec */
-  const save=()=>{const n=WFAILS,id=ST.add(ISSK?"carnet":"carnetp",{day,text,img,by:ME,at:now()});if(WFAILS!==n)return;CNF=id;if(CNE.lost)cnForget(CNE.lost);CNE=cnBlank();CNW=false;toast(ISSK?"Publié dans le carnet":"Proposé au skipper");renderCrew()};
+  if(!text&&!CNE.imgs.length){toast("Ajoute un mot ou une photo");return}
+  if(!day){toast("Choisis le jour");return}
+  CNE.day=day;CNE.text=text;
+  /* needMe peut répondre plus tard : on envoie le brouillon tel qu'il sera alors, une seule fois */
+  const save=()=>{if(CNE.edit||!CNE.text&&!CNE.imgs.length)return;cnEnvoyer(CNE.day,CNE.text.trim())};
   if(ISSK)save();else needMe(save)},true);
 const cnOpen=a=>{const id=a.dataset.cnid;CNV={c:DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",id};cnView();$("cnV").querySelector(".cnx").focus()};
 $("cnB").addEventListener("keydown",e=>{const a=e.target.closest(".cne");if(a&&e.target===a&&(e.key==="Enter"||e.key===" ")){e.preventDefault();cnOpen(a)}});
@@ -286,6 +336,7 @@ $("cnB").addEventListener("click",e=>{const t=e.target.closest("[data-cn]");if(!
   if(a==="write"){if(t.getAttribute("aria-expanded")==="true"){if(cnDirty()&&!confirm(QUIT_MSG))return;cnReset()}else CNW=true;renderCrew();return}
   if(a==="nophoto"){CNP="";renderCrew()}
   else if(a==="rmphoto"){CNE.img="";CNS++;renderCrew()}
+  else if(a==="rmimg"){CNE.imgs=CNE.imgs.filter(x=>x.id!==id);cnSauve();renderCrew()}
   else if(a==="edit")cnEdit(id);
   else if(a==="wxedit"&&ISSK){wxOuvre(id);renderCrew()}
   else if(a==="wxno"){WXE=null;wxSuivante();renderCrew()}

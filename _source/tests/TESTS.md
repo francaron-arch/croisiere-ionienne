@@ -114,6 +114,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U181 | Badge : « gagné » ou « à gagner » dans la liste, avec ce qu'il reste à jouer | unit |
 | U2880 | La page construite porte la marque de fin exigée par `sw.js` pour la garder hors ligne (#288) | unit |
 | X288 | Hors ligne : fausse page « OK », autre fichier ouvert en page, fausse photo, faux réglages : la bonne copie reste ; une page plus récente est gardée (#288) | auto |
+| U3150 | Carnet : jour proposé, avant 4 h la veille, aucun hors croisière (#315) | unit |
+| U3151 | Carnet : brouillon relu filtré, identifiants refusés à la publication (#315) | unit |
+| U3230 | Restauration : cent photos partent en lots que la base accepte (#323) | unit |
 | U161 | Copie hors ligne : la liste de `sw.js` donne l'empreinte exacte de chaque fichier publié, appli et recette (#161) | unit |
 | U190 | Météo du carnet reçue : identifiant du jour, chiffres bornés, sinon rien ; les souvenirs ne la prennent pas pour un des leurs | unit |
 | U191 | Météo calculée de 9 h à 19 h : vent moyen, direction, temps le plus marqué, température maximale ; une heure vide : rien | unit |
@@ -241,6 +244,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E43 | La demande de prénom ne recouvre ni les urgences ni une fiche | auto |
 | E44 | Accueil 360 × 640 avec annonce non lue : « Urgences » visible sans défiler | auto |
 | E45 | Carnet : publier garde la correction pas encore reçue ; hors ligne, message et rien de publié | auto |
+| E3150 | Carnet : bouton sur l'accueil, plusieurs photos, brouillon gardé après rechargement, double toucher, « à envoyer » hors ligne (#315) | auto |
+| E3151 | Carnet : proposition à l'identifiant réservé ou déjà au carnet, rien n'est écrasé (#315) | auto |
 | E46 | Carnet : correction hors ligne rendue si la proposition a été publiée entre-temps | auto |
 | E47 | Quiz : podium des trois premiers, sa place pour soi seul, compteur de badges retiré | auto |
 | Q1 | Quiz : série de bout en bout, choix de l'équipage après la réponse, badge à une erreur, rejouer sans points | auto |
@@ -490,3 +495,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.9.3 | Accueil sur téléphone couché et petit écran (#284) : E284, qui échoue sans la correction ; toute la suite. |
 | 26/12/2026 | v2.9.4 | Météo du carnet, petits restes (#293) : E293 ; toute la suite. |
 | 26/12/2026 | v2.9.5 | Météo du carnet, cas rares (#321) : E321, U321. |
+| 26/12/2026 | v2.10.0 | Carnet, trouver et remplir (#315, #323) : U3150, U3151, U3230, E3150, E3151 ; E25, E63, E94 et E105 suivent le nouvel écran. |

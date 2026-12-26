@@ -56,17 +56,20 @@ const vuSet=()=>LS.set(vuKey(),JSON.stringify([...new Set([...(vuGet()||[]),...v
 const VUL={ideas:n=>n+(n>1?" idées":" idée"),docs:n=>n+(n>1?" résas":" résa"),polls:n=>n+(n>1?" votes":" vote"),notes:n=>n+(n>1?" notes":" note")};
 let VUO=false; /* liste des nouveautés dépliée */
 function renderTodo(){const B=$("todoH");if(!B)return;const p=PHASE();
-  if(!TK||VIS||!ME||p==="after"||!["crew","docs","polls","ideas","notes"].every(c=>GOT[c])){B.innerHTML="";return}
+  if(!TK||VIS){B.innerHTML="";return}
+  /* « Carnet » reste là en toute saison, avant même de savoir qui l'on est (#315) */
+  const cn='<button data-todo="carnet">📖 Carnet</button>';
+  if(!ME||p==="after"||!["crew","docs","polls","ideas","notes"].every(c=>GOT[c])){const h='<div class="pas">'+cn+'</div>';if(B.innerHTML!==h)B.innerHTML=h;return}
   const L=p==="trip"?[]:aFaire({me:ME,polls:DATA.polls,sac:[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length]});
   const inv=accInvite({ouvert:quizOpen(),recu:!!GOT.quiz,compte:quizCounts(),reste:quizReste()});
   /* une seule rangée de pastilles, pour laisser l'accueil léger : l'invitation d'abord, puis le reste */
   let pas=inv?'<button class="inv" data-todo="'+inv+'" aria-label="'+(inv==="quiz"?'Quiz : à toi de jouer">🏆 Quiz':'Une idée ? Propose la tienne">💡 Une idée ?')+'</button>':"";
-  pas+=L.map(x=>'<button data-todo="'+x.k+'">'+esc(x.t)+'</button>').join("");
+  pas+=cn+L.map(x=>'<button data-todo="'+x.k+'">'+esc(x.t)+'</button>').join("");
   let vu=vuGet();if(!vu){vuSet();vu=vuGet()||[]}
   const N=nouveautes(vuTout(),vu,ME),par=Object.keys(VUL).map(c=>[c,N.filter(x=>x.c===c).length]).filter(x=>x[1]),
     detail="Depuis ta dernière visite : "+par.map(([c,n])=>VUL[c](n)).join(", ");
   if(N.length)pas+='<button data-todo="vu" aria-expanded="'+VUO+'" aria-label="'+esc(detail)+'">🆕 '+N.length+' '+(VUO?"⌃":"⌄")+'</button>';
-  let h=pas?'<div class="pas">'+pas+'</div>':"";
+  let h='<div class="pas">'+pas+'</div>';
   if(N.length&&VUO)h+='<div class="vul"><span>'+esc(detail)+'</span>'+N.slice(0,12).map(x=>'<button data-vu="'+x.c+'" data-id="'+esc(x.id)+'"><b>'+esc(x.t)+'</b>'+(x.by?' <span>'+esc(mName(x.by))+'</span>':'')+'</button>').join("")+(N.length>12?'<span>et '+(N.length-12)+' de plus</span>':'')+'<button data-todo="ok">OK, vu</button></div>';
   if(B.innerHTML!==h)B.innerHTML=h}
 $("todoH").addEventListener("click",e=>{const v=e.target.closest("[data-vu]"),t=e.target.closest("[data-todo]"),dep=()=>{$("splash").classList.add("off")};
@@ -78,7 +81,11 @@ $("todoH").addEventListener("click",e=>{const v=e.target.closest("[data-vu]"),t=
   else if(k==="quiz"){goCrewTab("jeu");return}
   else if(k==="idee"){goCrewTab("ideas");return}else if(k==="votes"){goCrewTab("polls");return}
   else if(k==="sac"){$("goInfo").click();setTab("sac");return}
+  else if(k==="carnet"){goCarnet();return}
   renderTodo()});
 /* comme le bouton de l'accueil (fermer y ramène), mais à la bonne rubrique */
 function goCrewTab(t){$("goCrew").click();CT=t;renderCrew()}
 APRES_CREW.push(renderTodo);
+/* l'accueil n'attend pas la première donnée pour montrer le carnet (#315) */
+setTimeout(renderTodo);
+function goCarnet(){$("goInfo").click();setTab("carnet")}

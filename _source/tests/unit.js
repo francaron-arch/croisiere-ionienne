@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lignesFeuille,pasRelie})', box);
+  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lignesFeuille,pasRelie,cnJour,cnBrouillon,cnReserve})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -965,4 +965,31 @@ test('U2880 la page construite porte la marque que sw.js exige avant de la garde
   assert.equal(lit('index.html').split(marque).length, 2, 'marque absente ou en double dans index.html');
   assert.ok(lit('index.html').indexOf(marque) > lit('index.html').lastIndexOf('</script>'), 'la marque doit suivre tout le code');
   assert.ok(lit('config.js').includes('window.FIREBASE_CONFIG'));
+});
+
+/* ---------- ajouter au carnet (#315) ---------- */
+test('U3150 carnet : jour proposé (avant 4 h la veille, rien hors croisière)', () => {
+  const j = { 21: 'sam', 22: 'dim', 23: 'lun' }, t = (d, h) => new Date(2027, 7, d, h).getTime(), jour = x => C.cnJour(x, 2027, 7, j);
+  assert.equal(jour(t(22, 15)), 'dim');
+  assert.equal(jour(t(22, 3)), 'sam');
+  assert.equal(jour(t(22, 4)), 'dim');
+  assert.equal(jour(t(21, 1)), '');
+  assert.equal(jour(new Date(2026, 7, 22, 15).getTime()), '');
+});
+test('U3151 carnet : brouillon relu filtré, identifiants refusés à la publication', () => {
+  const img = 'data:image/jpeg;base64,AAAA';
+  assert.equal(C.cnBrouillon(null), null);
+  assert.equal(C.cnBrouillon({ day: 'dim', text: '', imgs: [] }), null);
+  const b = C.cnBrouillon({ day: 'xx', text: 'a'.repeat(500), imgs: [{ id: 'ok1', img }, { id: 'a/b', img }, { id: 'ok2', img: 'javascript:1' }, ...Array(20).fill({ id: 'p', img })] });
+  assert.equal(b.day, ''); assert.equal(b.text.length, 400); assert.equal(b.imgs.length, 10); assert.ok(b.imgs.every(x => x.img === img && x.id !== 'a/b' && x.id !== 'ok2'));
+  for (const id of ['meteo-sam', 'bord-dim', 'pos-1', 'deja']) assert.ok(C.cnReserve(id, [{ id: 'deja' }]), id);
+  assert.ok(!C.cnReserve('neuf', [{ id: 'deja' }]));
+});
+test('U3230 restauration : cent photos partent en lots que la base accepte', () => {
+  const ops = Array.from({ length: 100 }, (_, i) => i), l = BK.lots(ops, () => 240000);
+  assert.ok(l.length > 1 && l.every(x => x.length * 240000 <= 8e6), l.map(x => x.length).join());
+  assert.deepEqual(l.flat(), ops);
+  assert.deepEqual(BK.lots(Array.from({ length: 900 }, (_, i) => i), () => 200).map(x => x.length), [400, 400, 100]);
+  assert.deepEqual(BK.lots([1], () => 9e6), [[1]]);
+  assert.deepEqual(BK.lots([], () => 1), []);
 });

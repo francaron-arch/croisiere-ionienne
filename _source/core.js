@@ -307,6 +307,22 @@ function cnPending(j,prop,pub){const done=[],lost=[];
     if(p||(q&&same(q)))done.push(id);else lost.push(id)}
   return{done,lost}}
 function cnPatch(base,next){const p={};for(const k of["day","text","img"])if(next[k]!==base[k])p[k]=next[k];return p}
+/* ---------- ajouter au carnet (#315) ----------
+   Une feuille d'ajout prend jusqu'à CN_MAX photos, une proposition par photo. */
+const CN_MAX=10;
+/* Jour proposé : celui d'aujourd'hui, et avant 4 h du matin celui de la veille (la soirée). Hors de
+   la croisière : aucun, c'est à la personne de choisir. jours : {numéro du mois: identifiant}. */
+function cnJour(t,annee,mois,jours){const d=new Date(t-4*3600e3);
+  return d.getFullYear()===annee&&d.getMonth()===mois&&jours[d.getDate()]||""}
+/* Brouillon relu du téléphone : mêmes filtres que le reste, ou null s'il n'y a rien à garder. */
+function cnBrouillon(d){if(!d||typeof d!=="object")return null;
+  const imgs=(Array.isArray(d.imgs)?d.imgs:[]).filter(x=>x&&okId(x.id)&&x.img&&okImg(x.img)).slice(0,CN_MAX).map(x=>({id:x.id,img:x.img}));
+  const text=typeof d.text==="string"?d.text.slice(0,400):"";
+  return imgs.length||text?{day:CDAYS.includes(d.day)?d.day:"",text,imgs}:null}
+/* Identifiant qu'une proposition n'a pas le droit de prendre en entrant au carnet : la collection
+   des propositions est ouverte à tous, elle ne doit écraser ni la météo, ni le livre de bord, ni un
+   souvenir déjà publié. */
+const cnReserve=(id,pub)=>/^(meteo|bord|pos)-/.test(id)||(pub||[]).some(x=>x.id===id);
 
 /* ---------- trajets en mer (v1.20) ----------
    Une escale ajoutée ou déplacée n'a pas de trajet dessiné à la main : on le calcule sur le
