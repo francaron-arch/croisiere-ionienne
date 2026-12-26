@@ -19,3 +19,4 @@ Demandé par François le 26/12/2026 : ticket #275 lancé ; onglets à ordre fix
 - U2750 à U2755, E2750 à E2753, E23 complété.
 
 ## Bilan (après le push)
+En service avec la 2.17.0 (26/12). Échappé : le titre « 2.15.1 » a disparu du journal lors d'une fusion de groupe et la vraie appli l'affiche ainsi. À ajouter : un contrôle qui refuse qu'un titre de version déjà publié disparaisse de `CHANGELOG.md`.
