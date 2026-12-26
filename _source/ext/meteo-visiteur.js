@@ -185,7 +185,7 @@ async function stopVisLink(){const c=pubConf();if(!c||!c.vk)return;
   toast("Lien visiteur coupé");renderCrew()}
 /* une idée telle que le visiteur la voit : ni votes ni auteur ; la photo d'exemple est lue dans l'appli (hors ligne compris) */
 function visIdee(i){const p=photoVisiteur(i,EXEMPLES);
-  return{...i,likes:{},by:null,img:p.ex?img(p.ex):p.img,imgc:p.ex?PH[p.ex].a+" / Wikimedia Commons · photo d'exemple, pas ce lieu":p.imgc,ex:p.ex}}
+  return{...i,likes:{},by:null,img:p.ex?img(p.ex):p.img,imgc:p.ex?PH[p.ex].a+" / Wikimedia Commons ("+PH[p.ex].l+") · photo d'exemple : "+PH[p.ex].c:p.imgc,ex:p.ex}}
 async function initVisitor(){document.documentElement.classList.add("isVis");SYNC.mode="visiteur";SYNC.ready=true;
   const apply=d=>{if(!d||typeof d!=="object")return;PROG=cleanProg(d.prog);DAYO=cleanDays(d.days);setIdeas(cleanIdeas(d.ideas).map(visIdee));PUBV=d;schedRefresh();if(S.vb)draw()};
   if(!APERCU)try{const c=LS.get("ion27:pub:"+VK);if(c)apply(JSON.parse(c))}catch(_){}

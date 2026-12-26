@@ -334,7 +334,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Règles**
 - Lecture seule : programme, carte, fiches, météo, idées sans les prénoms.
-- Ni équipage, ni votes, ni résas, ni prix, ni 👍. 🧪 v2.13.1 (#256) : la photo prise par un équipier ne part plus dans la vitrine ; à sa place, une photo d'exemple libre de droits (Wikimedia Commons), avec son auteur et « pas ce lieu », la même à chaque fois pour une idée. Les titres et les notes des idées partent tels qu'écrits. Aucun prénom sur la page du bateau. La vitrine déjà en ligne est remplacée à la prochaine publication par l'appli du skipper ; d'ici là, l'appli à jour n'y montre plus les photos.
+- Ni équipage, ni votes, ni résas, ni prix, ni 👍. 🧪 v2.13.1 (#256) : la photo prise par un équipier ne part plus dans la vitrine ; à sa place, une photo d'exemple libre de droits (Wikimedia Commons), avec son auteur, sa licence et ce qu'elle montre vraiment (« photo d'exemple : … »), la même à chaque fois pour une idée. Les titres et les notes des idées partent tels qu'écrits. Aucun prénom sur la page du bateau. La vitrine déjà en ligne est remplacée à la prochaine publication par l'appli du skipper ; d'ici là, l'appli à jour n'y montre plus les photos.
 - Le visiteur donne son prénom (facultatif), gardé sur son téléphone seulement. Il n'est pas inscrit dans l'équipage.
 - La vitrine se met à jour quand le skipper modifie le programme.
 - ✅ #157 : seul le skipper peut créer, changer ou couper le lien visiteur, dans l'appli et dans la base (règle publiée le 25/12/2026).

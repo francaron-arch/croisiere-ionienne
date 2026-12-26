@@ -1042,6 +1042,7 @@ test('U256 vitrine : une photo de l\'équipage ne sort jamais, une photo d\'exem
   /* lue par le visiteur : la clé reçue est gardée, une clé inconnue est ignorée */
   assert.equal(C.photoVisiteur({ id: 'i1', img: '', ex: 'c' }, ex).ex, 'c');
   assert.equal(C.photoVisiteur({ id: 'i1', img: '', ex: '../x' }, ex).ex, '');
+  assert.equal(C.cleanIdeas([{ id: 'a', t: 'x', ex: { y: 1 } }])[0].ex, '');
   /* sans liste d'exemples : la photo disparaît quand même */
   assert.deepEqual(plain(C.photoVisiteur(perso, [])), { img: '', ex: '', imgc: '' });
   /* une photo publiée ailleurs et son crédit restent ; une idée sans photo reste sans photo */

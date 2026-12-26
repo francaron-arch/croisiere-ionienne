@@ -2071,11 +2071,17 @@ T('E256', 'Lien visiteur : jamais une photo de l\'équipage (photo d\'exemple cr
   const h = await p.$('g.mk[data-id="idea:neuve"] circle:not(.hc)'); ok(h, 'idée introuvable sur la carte'); const b = await h.boundingBox();
   await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(900);
   ok(/kioniMills\.jpg$/.test(await p.$eval('#sheet .hero2 img', i => i.src)), 'pas la photo d\'exemple');
-  ok(/Ilkka Simomaa \/ Wikimedia Commons · photo d'exemple, pas ce lieu/.test(await txt(p, '#sheet figcaption')), 'crédit absent : ' + await txt(p, '#sheet figcaption'));
+  ok(/Ilkka Simomaa \/ Wikimedia Commons \(CC BY 4\.0\) · photo d'exemple : Les moulins/.test(await txt(p, '#sheet figcaption')), 'crédit absent : ' + await txt(p, '#sheet figcaption'));
   ok(await p.$eval('#sheet .hero2 img', i => i.complete && i.naturalWidth > 0), 'photo d\'exemple pas chargée');
   await shot(p, 'E256-exemple'); await p.click('#shX'); await sleep(500);
   const bateau = await p.evaluate(() => document.getElementById('boatGal').parentElement.textContent);
   ok(!/Fran[çc]ois/.test(bateau) && /chef de bord/.test(bateau), 'prénom sur la page du bateau');
+  /* l'équipage, lui, voit toujours sa photo */
+  await open(p, { me: 'paul', db: { crew: CREW, ideas: { vieille: { t: 'Ancienne', cat: 'autre', la: 38.6, lo: 20.7, by: 'paul', img: photo } } } }); await enter(p);
+  await p.click('#legB'); await sleep(300); await p.click('#legend [data-flt="idea"]'); await sleep(1200);
+  const m = await p.$('g.mk[data-id="idea:vieille"] circle:not(.hc)'); ok(m, 'idée de l\'équipage introuvable'); const c = await m.boundingBox();
+  await p.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2); await sleep(900);
+  ok(await p.$eval('#sheet .hero2 img', (i, photo) => i.src === photo, photo), 'l\'équipage ne voit plus sa photo');
   return p;
 });
 T('E62', 'Fermer un formulaire rempli demande confirmation ; vide, non (#158)', async () => {
