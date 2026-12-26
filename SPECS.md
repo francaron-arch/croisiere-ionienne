@@ -13,6 +13,12 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Un ticket lancé par le skipper avance seul jusqu'à la recette ; l'idée, la recette et la mise en production restent ses décisions.
 - La recette refuse une version sans relecture de test et de sécurité, avec une doc en retard ou un test au rouge.
 - **Totaux d'usage** (#179, 25/12) : chaque semaine, un robot compte dans la base combien de personnes ont proposé, voté ou joué, sans nom ni clé, dans un dépôt privé. Quand François écrit « point usage », l'agent `analytics` les lit et donne trois conseils au plus.
+- 🧪 **« Ce qui sert » dans l'appli** (#238, 26/12, v2.22) : bouton du skipper (Équipage, puis le menu Skipper quand il sera là). Résumé, Fonctions et le détail de chacune, Équipage, Jeu. Aucun prénom. Équipier et visiteur : rien, et la base leur refuse les totaux.
+  - **Équipage et Jeu** : comptés à l'ouverture sur les données déjà reçues. Les écarts « depuis 4 semaines » n'existent que si le skipper avait ouvert l'écran à l'époque.
+  - **Fonctions** : seulement les semaines closes (lundi + 10 jours), 26 au plus, gardées sur le téléphone ; lisibles hors ligne. Une semaine pas reçue est dite « pas reçue » et ne vaut jamais zéro. Moins de 3 semaines : « pas assez de recul ».
+  - En recette et en démo, un bouton « Voir un exemple » montre des chiffres inventés, marqués comme tels, jamais gardés.
+  - « Passer en équipier » retire le bouton (même compte : la base, elle, ne le refuse pas).
+  - Les règles Firebase doivent être republiées avant que les semaines s'affichent.
 - 🧪 **Page privée « Ce qui sert »** (#238, 26/12) : pour le skipper seul, hors de l'appli, à partir des totaux ci-dessus. Onglets Résumé (téléphones de la semaine et tendance, trois choses à faire au plus, quatre usages), Fonctions (sert, peu, jamais, plus tard, avec le détail de chacune), Équipage (qui a participé, prêts pour la mer) et Jeu (qui joue, séries, badges, questions les plus ratées).
   - Sert : au moins la moitié des téléphones de la semaine (2 au minimum), 2 semaines sur les 4 dernières. Jamais : aucun. En hausse ou en baisse : au moins 2 téléphones de plus ou de moins que les 4 semaines d'avant. Moins de 3 semaines : « pas assez de recul », aucun verdict. Météo, feuille de route, position, eau et carnet restés à 0 : « plus tard » jusqu'à 30 jours du départ.
   - Un geste pas mesuré n'est jamais un 0. Aucun prénom, aucun pourcentage, le vrai voyage seulement. Alerte si les chiffres ont plus de 10 jours, sans compte skipper relié, ou si les fiches skipper ne sont pas une.
@@ -544,7 +550,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Un lieu retiré reste dans les copies de sauvegarde déjà faites ; restaurer le carnet peut le ramener.
 - Un téléphone resté sur une ancienne version ne montre ni lieux ni livre de bord, et une proposition publiée par lui perd son lieu.
 
-**Restes des relectures** (🧪 v2.21.1, #328)
+**Restes des relectures** (🧪 v2.22.0, #328)
 - Une publication depuis « Notre semaine » ouvre la journée du souvenir. Les photos pas prêtes à la réouverture restent dites dans la feuille d'ajout. Lieux notés et livre de bord pas encore reçus par la base : « à envoyer ». « Refaire » ou « Revenir au calcul » sans réponse sur la mer garde la houle et l'eau déjà notées.
 - Recette : les données d'essai ajoutent un lieu noté et un livre de bord sur lundi ; « Retirer » les enlève (un livre modifié par le skipper reste).
 
@@ -562,6 +568,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - Infos, onglet « Sécurité », rubrique « Que faire & VHF », utilisable sans réseau. Quatre parties : réflexes, règles, VHF, notre bateau.
 - ✅ v1.23.2 : Infos a trois onglets : Départ (trajet, le bateau, mon sac, budget), À bord (météo, mouillages et ports avec les spots vérifiés, eau et courses, et le carnet depuis la v1.24), Sécurité (urgences, ouvertes en premier, puis que faire et VHF). La première ouverture montre le trajet avant le départ et la météo pendant la croisière.
+- 🧪 v2.22.0 (#372) : sur petit téléphone, les noms des rubriques d’Infos et de l’espace équipage restent entiers ; le nombre à relire se pose en coin, sans rien recouvrir. Un nom de plusieurs mots trop long pour la place passe à la ligne au lieu d’être rogné.
 - ✅ v1.23 : le nom du bateau saisi dans la fiche remplace le nom d'origine sur l'accueil et la page Le bateau, et reste après réouverture. Les visiteurs voient le nom d'origine.
 - Les fiches d'urgence sont la première rubrique, sans passer par le jeu. Le briefing du skipper et la documentation du bateau passent avant.
 - Exemples à lire : appel au port, MAYDAY, PAN PAN, SÉCURITÉ, en anglais avec la traduction. Les situations sont inventées.

@@ -4,7 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.17.1
 
-## 2.21.1 · 26/12
+## 2.22.0 · 26/12
+- Skipper : « Ce qui sert » s'ouvre dans l'appli. Il montre ce qui est utilisé, semaine par semaine, et la participation de l'équipage, sans aucun prénom. Il reste lisible hors ligne.
+- Petit téléphone : les noms des rubriques (« Mouillages & ports »…) se lisent en entier, même avec le nombre de propositions à relire.
 - Carnet : publier depuis « Notre semaine » montre la journée ; « à envoyer » s'affiche aussi sur le livre de bord ; refaire la météo sans la mer garde la houle ; en grand texte, le graphe défile au lieu d'être coupé ; une photo pas prête est redite dans la feuille d'ajout.
 
 ## 2.21.0 · 26/12
