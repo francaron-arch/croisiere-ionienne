@@ -44,7 +44,7 @@ $("water").innerHTML=EAU.map(w=>'<i class="'+w[1]+'" title="'+esc(w[2]||"")+'"><
 /* Chiffres de l'accueil et des « Spots vérifiés » : recalculés depuis le programme affiché, donc
    à jour quand le skipper le change (#105). Appelée au démarrage et par refreshProg. */
 function renderFigures(){
-  const c=chiffresSemaine(DAYS.filter(d=>d.id!=="s28").map(d=>({nuit:d.night&&BY[d.night]?BY[d.night].type:"",mn:dayLen(d)})));
+  const c=chiffresSemaine(DAYS.filter(d=>d.id!==VOYAGE.roles.dernier).map(d=>({nuit:d.night&&BY[d.night]?BY[d.night].type:"",mn:dayLen(d)})));
   const mets=t=>t.replace(/\{(total|min|max)\}/g,(_,k)=>c[k]);
   $("checks").innerHTML=CHECKS.map(x=>'<div class="chk" style="--k:'+({ok:"#2fa86e",warn:"#f2a03d",no:"#d64550"})[x[0]]+'"><b>'+({ok:"✓ ",warn:"! ",no:"✕ "})[x[0]]+esc(x[1])+'</b><p>'+esc(mets(x[2]))+(x[4]?'<span class="nvis"> '+esc(x[4])+'</span>':'')+'</p><small>Source : '+esc(x[3])+'</small></div>').join("");
   $("sfig").textContent=ligneChiffres(TOT,c.nuits)}
