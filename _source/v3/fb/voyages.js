@@ -1,5 +1,6 @@
 /* Voyages passés (3.0, #395) : l'accès à la base, pour les écrans de _source/v3/ (objet ST.voyages).
-   Sommaire : 1. outils (qui je suis, erreurs, délai)  2. lire  3. écrire (propriétaire)  4. accès par personne.
+   Sommaire : 1. outils (qui je suis, erreurs, délai)  2. lire  3. écrire (propriétaire)  4. accès par personne
+              5. retirer une photo (#401)  6. suivre un voyage en direct (#401, #403).
    Même interface que la base en mémoire du mode démo (voyage-memoire.js, lot « lire ») ; essayé sur l'émulateur
    avec les règles de firestore.rules (acces-emu.mjs).
    Ce fichier ne crée pas la connexion : il la reçoit (entree.js dans la page, un essai sur l'émulateur), pour
@@ -13,7 +14,7 @@
    - une erreur ne porte qu'un code ({code}), jamais le chemin ni le message de la base (ils nommeraient un
      voyage ou un compte), y compris quand la bibliothèque refuse avant d'envoyer ;
    - l'adresse du compte ne sert qu'à demander « mes accès » et à être montrée à son propriétaire (compte()). */
-import {collection,doc,query,where,getDocFromServer,getDocsFromServer,runTransaction,deleteField} from "firebase/firestore";
+import {collection,doc,query,where,getDocFromServer,getDocsFromServer,runTransaction,deleteField,onSnapshot,serverTimestamp} from "firebase/firestore";
 
 /* empreinte d'un texte, comme hashing.sha256 des règles (hexadécimal, minuscules) */
 export async function empreinte(t){
@@ -26,7 +27,8 @@ export function adressePropre(a){
   const s=typeof a==="string"?a.trim().toLowerCase():"";
   return s.length<=254&&/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(s)&&!s.includes("..")?s:""}
 
-/* o : {db, auth : la connexion des voyages ; rec : recette ou non ; google : fonction qui ouvre la fenêtre Google
+/* o : {prete : fonction, la session du téléphone a-t-elle été relue (sinon « pas connecté » ne prouve rien) ;
+        db, auth : la connexion des voyages ; rec : recette ou non ; google : fonction qui ouvre la fenêtre Google
         et connecte auth ; delai : ms avant « unavailable » (12 s)} */
 export function accesVoyages(o){
   const db=o.db,auth=o.auth,DELAI=o.delai||12000;
@@ -41,7 +43,7 @@ export function accesVoyages(o){
   /* un nom de dossier ou de fiche : jamais vide, jamais de « / » (la bibliothèque lèverait une erreur qui cite le chemin) */
   const nom=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,120}$/.test(x);
   /* liste fermée : un code inconnu, d'où qu'il vienne, devient « erreur » */
-  const CODES=["unavailable","timeout","permission-denied","existe","adresse","not-found","resource-exhausted","deadline-exceeded","aborted","failed-precondition","unauthenticated","invalid-argument",
+  const CODES=["unavailable","timeout","permission-denied","existe","adresse","change","not-found","resource-exhausted","deadline-exceeded","aborted","failed-precondition","unauthenticated","invalid-argument",
     "popup-closed-by-user","cancelled-popup-request","user-cancelled","popup-blocked","network-request-failed","erreur"];
   const net=e=>{const c=e&&typeof e.code==="string"?e.code.replace(/^[a-z]+\//,""):"";return{code:CODES.indexOf(c)>=0?c:"erreur"}};
   const refus=()=>Promise.reject({code:"permission-denied"});
@@ -57,9 +59,19 @@ export function accesVoyages(o){
   /* toute méthode : une erreur, d'où qu'elle vienne (base, bibliothèque, donnée mal formée), sort réduite à son code */
   const sur=f=>async(...a)=>{try{return await f(...a)}catch(e){throw net(e)}};
 
+  /* les voyages où l'adresse du compte est désignée (la requête que les règles permettent : la mienne seulement) */
+  const mienne=()=>query(collection(db,"acces"),where("a","==",mel()));
+  const designe=async()=>tout(await tard(getDocsFromServer(mienne()))).map(a=>a.v).filter(ici);
+  /* les accès que j'ai donnés, tous voyages confondus */
+  const donnes=async()=>tout(await tard(getDocsFromServer(query(collection(db,"acces"),where("p","==",u().uid))))).filter(a=>ici(a.v)).map(a=>({id:a.id,v:a.v,a:a.a}));
+  const heure=x=>x&&typeof x.toMillis==="function"?x.toMillis():0;
+
   const Y={
     /* qui je suis, pour les écrans : jamais l'adresse, seulement si le compte en a une vérifiée */
     moi(){return{uid:u()?u().uid:"",google:google(),adresse:!!mel()}},
+    /* la session est-elle connue ? Faux tant que Firebase n'a pas fini de relire celle du téléphone : une copie
+       gardée pour la mer ne se ferme pas sur un silence. */
+    prete(){return o.prete?!!o.prete():true},
     /* l'adresse du compte connecté, pour la montrer à SON propriétaire (« tu es connecté avec … ») : jamais
        écrite dans un journal ni envoyée ailleurs. Firebase garde la session (donc cette adresse) sur le
        téléphone jusqu'à « Se déconnecter », pour ne pas redemander Google à chaque ouverture. */
@@ -76,11 +88,18 @@ export function accesVoyages(o){
        pas une liste vide. */
     async liste(){const L=[];if(!u())return L;
       for(const f of tout(await tard(getDocsFromServer(query(collection(db,"voyages"),where("proprio","==",u().uid))))))if(ici(f.id))L.push(Object.assign(f,{mien:true}));
-      const m=mel();if(!m)return L;
-      for(const a of tout(await tard(getDocsFromServer(query(collection(db,"acces"),where("a","==",m)))))){if(!ici(a.v)||L.some(f=>f.id===a.v))continue;
-        const f=await un(base(a.v));/* inachevé ou retiré : la base refuse, le voyage reste invisible */
-        if(f)L.push(Object.assign({id:a.v},f,{mien:false}))}
+      if(!mel())return L;
+      for(const v of await designe()){if(L.some(f=>f.id===v))continue;
+        const f=await un(base(v));/* inachevé ou retiré : la base refuse, le voyage reste invisible */
+        if(f)L.push(Object.assign({id:v},f,{mien:false}))}
       return L},
+    /* Les voyages où je suis désigné, même si leur fiche ne se lit pas en ce moment (remplacement en cours).
+       Sert à décider d'effacer une copie du téléphone : sans session ou sans adresse vérifiée elle ÉCHOUE, une
+       liste vide veut donc toujours dire « demandé au serveur, qui a répondu : aucun ». */
+    async mesAcces(){if(!u()||!mel())throw{code:"unauthenticated"};return designe()},
+    /* la fiche, en séparant refus et panne : {etat:"lue", fiche} ou {etat:"refusee"} (absente ou refusée : la base
+       ne les distingue pas) ; une panne remonte */
+    async etatFiche(v){if(!ici(v))return{etat:"refusee"};const f=await un(base(v));return f?{etat:"lue",fiche:f}:{etat:"refusee"}},
     async fiche(v){return ici(v)?un(base(v)):null},
     async dossier(v,c){if(!ici(v)||!nom(c))return refus();return tout(await tard(getDocsFromServer(collection(db,base(v)+"/"+c))))},
     /* une personne désignée ne peut lister qu'avec les deux filtres ; le jour se trie ici (pas d'index à créer) */
@@ -110,7 +129,9 @@ export function accesVoyages(o){
     /* ---------- 4. accès par personne (propriétaire) ---------- */
     /* Les personnes désignées d'un voyage : {id, a} (l'adresse, que seul le propriétaire relit, pour retirer). */
     async acces(v){if(!ici(v)||!u())return refus();
-      return tout(await tard(getDocsFromServer(query(collection(db,"acces"),where("p","==",u().uid))))).filter(a=>a.v===v).map(a=>({id:a.id,a:a.a}))},
+      return(await donnes()).filter(a=>a.v===v).map(a=>({id:a.id,a:a.a}))},
+    /* tous les accès donnés : {id, v, a}, en une demande (écran « Par personne ») */
+    async tousAcces(){if(!u())return refus();return donnes()},
     /* Désigner : une fiche par voyage et par adresse, au nom imposé par les règles (voyage + empreinte de
        l'adresse) ; la refaire ne change rien. {code:"adresse"} si ce n'est pas une adresse. */
     async designer(v,adresse){if(!ici(v)||!u())return refus();const a=adressePropre(adresse);if(!a)throw{code:"adresse"};
@@ -122,7 +143,46 @@ export function accesVoyages(o){
     /* Retirer. Le nom de la fiche commence par le voyage : la recette ne retire que sur un voyage « rec- ».
        Une fiche déjà retirée, ou celle d'un autre : la base refuse pareil, on ne sait pas les distinguer. */
     async retirerAcces(id){if(typeof id!=="string"||!nom(id)||!ici(id.split("_")[0]))return refus();
-      await ecrire(tx=>tx.delete(at("acces/"+id)));return true}
+      await ecrire(tx=>tx.delete(at("acces/"+id)));return true},
+
+    /* ---------- 5. retirer une photo (#401) ---------- */
+    /* Cacher. Une personne désignée laisse d'abord son adresse au propriétaire (auteurs/, dans un envoi à part : la
+       règle regarde l'état d'avant), puis signe et date à l'heure du serveur, sans rien changer d'autre. Le
+       propriétaire ne laisse aucun nom. */
+    async cacher(v,id,mien){if(!ici(v)||!nom(id)||!u())return refus();const p=at(base(v)+"/photos/"+id);
+      if(mien){await ecrire(tx=>tx.update(p,{cachee:true,cacheePar:deleteField(),cacheeAt:deleteField()}));return true}
+      const m=mel(),moi=u().uid;if(!m)return refus();
+      if(!await un(base(v)+"/auteurs/"+moi))await ecrire(tx=>tx.set(at(base(v)+"/auteurs/"+moi),{a:m}));
+      await ecrire(tx=>tx.update(p,{cachee:true,cacheePar:moi,cacheeAt:serverTimestamp()}));return true},
+    /* annuler : la même personne, dans les dix minutes (le serveur juge) ; plus aucun nom ne reste sur la photo */
+    async annulerCacher(v,id){if(!ici(v)||!nom(id))return refus();
+      await ecrire(tx=>tx.update(at(base(v)+"/photos/"+id),{cachee:false,cacheePar:deleteField(),cacheeAt:deleteField()}));return true},
+    /* photos cachées d'un voyage à moi : {id, par, le} et le reste de la photo */
+    async cachees(v){if(!ici(v))return refus();
+      return tout(await tard(getDocsFromServer(query(collection(db,base(v)+"/photos"),where("cachee","==",true)))))},
+    /* Le propriétaire décide : « effacer » ou « remettre ». La photo est relue DANS la transaction : si la demande
+       n'est plus celle qu'il a vue ({par, le}), rien n'est écrit et le code est « change ». Effacer est définitif : la
+       marque retraits/ part avec, elle empêche une relance d'import ou une restauration de ramener la photo. */
+    async decider(v,id,vu,geste){if(!ici(v)||!nom(id)||!vu||(geste!=="effacer"&&geste!=="remettre"))return refus();
+      const p=at(base(v)+"/photos/"+id);
+      await ecrire(async tx=>{const s=await tx.get(p),d=s.exists()?s.data():null;
+        if(!d||d.cachee!==true||(d.cacheePar||"")!==(vu.par||"")||heure(d.cacheeAt)!==(vu.le||0))throw{code:"change"};
+        if(geste==="remettre")tx.update(p,{cachee:false,cacheePar:deleteField(),cacheeAt:deleteField()});
+        else{tx.set(at(base(v)+"/retraits/"+id),{at:serverTimestamp()});tx.delete(p);tx.delete(at(base(v)+"/grandes/"+id))}});return true},
+
+    /* ---------- 6. suivre un voyage en direct ----------
+       f.photos(liste) à chaque changement, f.acces(oui ou non) pour une personne désignée, f.erreur({code}) quand la
+       base refuse (le suivi est alors mort). Rend la fonction qui arrête. Seules les réponses du serveur comptent :
+       hors ligne la mémoire répond vide, ce qui ferait croire que tout a disparu. Suivre son propre accès : la base
+       ne coupe pas forcément tout de suite un suivi de photos quand un accès est retiré. */
+    suivre(v,mien,f){if(!ici(v)||!u()){f.erreur({code:"permission-denied"});return()=>{}}
+      let mort=false;const fins=[],c=collection(db,base(v)+"/photos"),
+        rate=e=>{if(mort)return;stop();f.erreur(net(e))},
+        suivi=(q,g)=>{fins.push(onSnapshot(q,{includeMetadataChanges:true},s=>{if(!mort&&!s.metadata.fromCache)g(tout(s))},rate))},
+        stop=()=>{mort=true;for(const x of fins.splice(0))x()};
+      suivi(mien?c:query(c,where("ouverte","==",true),where("cachee","==",false)),L=>f.photos(L));
+      if(!mien&&!mort)suivi(mienne(),L=>f.acces&&f.acces(L.some(a=>a.v===v)));
+      return stop}
   };
-  for(const k of Object.keys(Y))if(k!=="moi"&&k!=="compte"&&k!=="surChangement")Y[k]=sur(Y[k]);
+  for(const k of Object.keys(Y))if(["moi","prete","compte","surChangement","suivre"].indexOf(k)<0)Y[k]=sur(Y[k]);
   return Y}

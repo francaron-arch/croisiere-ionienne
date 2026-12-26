@@ -260,8 +260,11 @@ function cleanVLieux(L){const ctx={ignores:[],nIgnores:0,notes:{liens:0,coupes:0
 function cleanVPhotos(L,fiche){const ctx={ignores:[],nIgnores:0,notes:{liens:0,coupes:0}},Mo=voyModeles(ctx),dates=voyDates(fiche.debut,fiche.fin),out=[];
   for(const d of Array.isArray(L)?L:[]){if(!d||!voyIdOk(d.id)||dates.indexOf(d.jour)<0)continue;
     const p=voyChamps(d,{jour:Mo.photo.jour,etape:Mo.photo.etape,lieu:Mo.photo.lieu,ordre:Mo.photo.ordre,legende:Mo.photo.legende,genre:Mo.photo.genre,l:Mo.photo.l,h:Mo.photo.h,
-      img:v=>voyImgOk(v,voyMax().vignette*2)?v:undefined,src:v=>typeof v==="string"&&/^[0-9a-f]{8,64}$/.test(v)?v:undefined,id:()=>undefined,ouverte:()=>undefined,cachee:()=>undefined,cacheePar:()=>undefined,cacheeAt:()=>undefined},ctx,"photo");
-    if(!p.img)continue;p.id=d.id;p.ouverte=d.ouverte===true;p.cachee=d.cachee!==false;out.push(p)}
+      img:v=>voyImgOk(v,voyMax().vignette*2)?v:undefined,src:v=>typeof v==="string"&&/^[0-9a-f]{8,64}$/.test(v)?v:undefined,id:()=>undefined,po:v=>voyNombre(v,1,1e7)?v:undefined,ouverte:()=>undefined,cachee:()=>undefined,cacheePar:()=>undefined,cacheeAt:()=>undefined},ctx,"photo");
+    if(!p.img)continue;p.id=d.id;p.ouverte=d.ouverte===true;p.cachee=d.cachee!==false;
+    /* qui a caché, et quand : pour décider (seul le propriétaire reçoit une photo cachée) */
+    if(p.cachee){if(typeof d.cacheePar==="string"&&d.cacheePar.length<=128)p.par=d.cacheePar;const t=voyHeure(d.cacheeAt);if(t)p.le=t}
+    out.push(p)}
   return voyTri(out)}
 function cleanVSuppose(d){const ctx={ignores:[],nIgnores:0,notes:{liens:0,coupes:0}},Mo=voyModeles(ctx),out=[];
   for(const x of d&&Array.isArray(d.liste)?d.liste.slice(0,voyMax().suppose):[]){const s=voyChamps(x,Mo.suppose,ctx,"suppose");if(s.quoi)out.push(s)}
@@ -271,8 +274,8 @@ function cleanVSuppose(d){const ctx={ignores:[],nIgnores:0,notes:{liens:0,coupes
 function voyTri(L){return L.slice().sort((a,b)=>(a.jour<b.jour?-1:a.jour>b.jour?1:0)||(a.ordre===undefined?9999:a.ordre)-(b.ordre===undefined?9999:b.ordre)||(a.id<b.id?-1:a.id>b.id?1:0))}
 /* photos d'un jour, d'après un objet {id: photo} (fichier) ou une liste [{id,…}] (base), dans l'ordre */
 function voyPhotosDuJour(photos,d){const L=Array.isArray(photos)?photos:voyCles(photos).map(id=>Object.assign({id},photos[id]));return voyTri(L.filter(p=>p.jour===d))}
-/* ce qu'une personne voit : le propriétaire tout, une personne désignée les photos ouvertes et non cachées */
-function voyVisibles(L,mien){return mien?L:L.filter(p=>p.ouverte===true&&p.cachee===false)}
+/* ce qu'une personne voit : jamais une photo cachée ; le propriétaire tout le reste, une personne désignée les photos ouvertes */
+function voyVisibles(L,mien){return L.filter(p=>p.cachee===false&&(mien||p.ouverte===true))}
 /* Une étape sans preuve n'est jamais devinée : « Étape inconnue ». */
 function voyEtapeInconnue(e){return!e||!e.preuve||e.preuve==="aucune"||e.type==="inconnu"}
 function voyPreuveTexte(e){return voyEtapeInconnue(e)?"Étape inconnue":e.preuve==="position"?"D'après la position":e.preuve==="photo"?"D'après une photo":"Saisie par le skipper"}

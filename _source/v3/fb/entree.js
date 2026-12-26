@@ -13,6 +13,34 @@ export * from "../../fb-entry.js";
 
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
 
+/* Les voyages passés (#395) : une connexion Firebase À PART, sous un autre nom.
+   - Elle ne garde rien sur le téléphone de ce qu'elle lit (base en mémoire seulement) : ni photo ni texte
+     d'un voyage réservé ne reste après la fermeture. Seule la session Google reste (comme toute connexion),
+     jusqu'à « Se déconnecter ».
+   - Elle ne touche pas à l'identité de l'appareil dans la croisière : se connecter avec Google ici ne relie
+     rien au compte anonyme de l'équipier, qui garde son prénom, ses votes et ses droits.
+   - Le skipper s'y connecte avec le même compte Google que dans « Mode skipper » : Firebase lui rend alors
+     le même identifiant, donc ses droits de propriétaire.
+   Ouverte seulement à la demande (3.0 allumée sur cet appareil) : éteinte, rien de plus ne démarre.
+   Rend toujours la même promesse pour un même nom ; un échec se réessaie. Le démarrage
+   de la croisière ne l'attend pas.
+   - Ouverte aussi sans clé d'invitation (#402) : une personne désignée n'est pas forcément de la croisière 2027.
+     Aucun compte anonyme n'est alors créé. */
+const OUVERTS={};
+export function ouvreVoyages(cfg,emu,name){const nom=(name||"appli")+"-voyages";
+  return OUVERTS[nom]||(OUVERTS[nom]=(async()=>{
+    const app2=getApps().find(a=>a.name===nom)||initializeApp(cfg,nom);
+    let db2;try{db2=initializeFirestore(app2,{})}catch(_){db2=getFirestore(app2)} /* {} : copie en mémoire, jamais sur le téléphone */
+    const auth2=getAuth(app2);let lue=false;
+    if(emu){try{connectFirestoreEmulator(db2,emu.host,emu.fs);connectAuthEmulator(auth2,"http://"+emu.host+":"+emu.auth,{disableWarnings:true})}catch(_){/* déjà branché */}}
+    /* session du téléphone : relue en huit secondes au plus ; au-delà on démarre sans la connaître (prete() le dit) */
+    try{await withTimeout(auth2.authStateReady().then(()=>{lue=true}),8000)}catch(_){/* pas encore relue */}
+    const google=async()=>{
+      /* essais sur le faux Firebase seulement : pas de fenêtre Google, le compte inventé est donné par l'essai */
+      if(emu&&globalThis.V3_GOOGLE_ESSAI){await signInWithCredential(auth2,GoogleAuthProvider.credential(globalThis.V3_GOOGLE_ESSAI));return}
+      const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});await signInWithPopup(auth2,p)};
+    return accesVoyages({db:db2,auth:auth2,rec:name==="recette",google,prete:()=>lue||!!auth2.currentUser})})().catch(()=>{delete OUVERTS[nom];throw{code:"erreur"}}))}
+
 export async function makeFire(cfg,K,emu,name){
   const S=await makeFire2(cfg,K,emu,name),app=name?getApp(name):getApp(),auth=getAuth(app),db=getFirestore(app),uid=auth.currentUser.uid;
   S.v3="ion27-v3"; // repère : cherché par le test U3201, qui le refuse dans le fb.js de la vraie appli
@@ -26,30 +54,9 @@ export async function makeFire(cfg,K,emu,name){
     try{const s=await withTimeout(getDocFromServer(doc(db,b+"meta/owner")),8000);proprio=s.exists()&&s.data().uid===uid?1:0}catch(e){if(e&&e.code==="permission-denied")proprio=0}
     try{rattache=(await withTimeout(getDocFromServer(doc(db,b+"skdev/"+uid)),8000)).exists()?1:0}catch(e){if(e&&e.code==="permission-denied")rattache=0}
     return{proprio,rattache}};
-  /* Les voyages passés (#395) : une connexion Firebase À PART, sous un autre nom.
-     - Elle ne garde rien sur le téléphone de ce qu'elle lit (base en mémoire seulement) : ni photo ni texte
-       d'un voyage réservé ne reste après la fermeture. Seule la session Google reste (comme toute connexion),
-       jusqu'à « Se déconnecter ».
-     - Elle ne touche pas à l'identité de l'appareil dans la croisière : se connecter avec Google ici ne relie
-       rien au compte anonyme de l'équipier, qui garde son prénom, ses votes et ses droits.
-     - Le skipper s'y connecte avec le même compte Google que dans « Mode skipper » : Firebase lui rend alors
-       le même identifiant, donc ses droits de propriétaire.
-     Ouverte seulement à la demande (3.0 allumée sur cet appareil) : éteinte, rien de plus ne démarre.
-     S.ouvrirVoyages() rend toujours la même promesse de l'objet S.voyages ; un échec se réessaie. Le démarrage
-     de la croisière ne l'attend pas. */
-  let ouvert=null;
-  S.ouvrirVoyages=()=>ouvert||(ouvert=(async()=>{
-    const nom=(name||"appli")+"-voyages",app2=getApps().find(a=>a.name===nom)||initializeApp(cfg,nom);
-    let db2;try{db2=initializeFirestore(app2,{})}catch(_){db2=getFirestore(app2)} /* {} : copie en mémoire, jamais sur le téléphone */
-    const auth2=getAuth(app2);
-    if(emu){try{connectFirestoreEmulator(db2,emu.host,emu.fs);connectAuthEmulator(auth2,"http://"+emu.host+":"+emu.auth,{disableWarnings:true})}catch(_){/* déjà branché */}}
-    try{await withTimeout(auth2.authStateReady(),8000)}catch(_){/* session pas encore relue : on démarre déconnecté */}
-    const google=async()=>{
-      /* essais sur le faux Firebase seulement : pas de fenêtre Google, le compte inventé est donné par l'essai */
-      if(emu&&globalThis.V3_GOOGLE_ESSAI){await signInWithCredential(auth2,GoogleAuthProvider.credential(globalThis.V3_GOOGLE_ESSAI));return}
-      const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});await signInWithPopup(auth2,p)};
-    S.voyages=accesVoyages({db:db2,auth:auth2,rec:name==="recette",google});
-    return S.voyages})().catch(()=>{ouvert=null;throw{code:"erreur"}}));
+  /* Les voyages passés : S.ouvrirVoyages() ouvre leur connexion à part et pose S.voyages ; un échec se réessaie.
+     Le démarrage de la croisière ne l'attend pas. */
+  S.ouvrirVoyages=()=>ouvreVoyages(cfg,emu,name).then(v=>S.voyages=v);
   let v3=false;try{v3=localStorage.getItem("ion27:v3")==="1"}catch(_){/* stockage refusé : la 3.0 reste éteinte */}
   if(v3)S.ouvrirVoyages().catch(()=>{/* les voyages passés seront indisponibles, l'écran propose de réessayer ; la croisière marche */});
   /* essais sur le faux Firebase seulement : relier un compte Google inventé à l'appareil, comme le fait
