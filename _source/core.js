@@ -619,7 +619,9 @@ function usageSur(owner,uid,sk,avant){return sk||owner===null||owner===uid?false
 /* ---------- mode démo ---------- */
 /* Écrit une valeur au bout d'un chemin « a.b.c », comme une mise à jour partielle de Firebase. Un chemin qui passe
    par __proto__, constructor ou prototype est abandonné : il écrirait sur les objets de base de la page (#131). */
+/* Un nom (dossier, fiche, champ) qui ne désigne pas les objets de base de la page. */
+const cleSure=k=>k!=="__proto__"&&k!=="constructor"&&k!=="prototype";
 function setP(o,path,v){const ks=String(path).split(".");let t=o;
-  for(let i=0;i<ks.length;i++){const k=ks[i];if(k==="__proto__"||k==="constructor"||k==="prototype")return;
+  for(let i=0;i<ks.length;i++){const k=ks[i];if(!cleSure(k))return;
     if(i===ks.length-1){t[k]=v;return}
     if(!t[k]||typeof t[k]!=="object")t[k]={};t=t[k]}}
