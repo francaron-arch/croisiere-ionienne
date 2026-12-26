@@ -148,7 +148,7 @@ function lots(ops, poids) {
    de tous les voyages ne tiendraient pas dans un seul texte. Une restauration ne redonne jamais un accès : seuls les
    dossiers de VOY_CONTENU sont remis. Tout autre dossier est copié, compté, mais jamais remis (un nom nouveau ou
    changé reste donc fermé tant qu'on ne l'a pas ajouté ici). */
-const VOY_CONTENU = ['jours', 'lieux', 'traces', 'photos', 'grandes', 'ajouts', 'retraits', 'prive'];
+const VOY_CONTENU = ['jours', 'lieux', 'traces', 'equipage', 'textes', 'photos', 'grandes', 'ajouts', 'retraits', 'prive'];
 /* Petits dossiers à la racine : histoire (voyage fermé à son lien) et declares (voyages à venir acceptés par les règles), rangés par empreinte.
    Le dossier « acces » de la racine (qui voit quoi) n'est ni copié ni remis. */
 const RACINE = ['histoire', 'declares'];
@@ -159,6 +159,7 @@ const repereVoyage = id => require('node:crypto').createHash('sha256').update('v
 /* Plan pour un voyage. actuel, copie : { dossier: { id: document } }. L'état d'aujourd'hui l'emporte sur la copie :
    - une photo ou un ajout retiré (marque du même identifiant dans « retraits », aujourd'hui ou dans la copie) reste comme
      aujourd'hui : ni remis, ni réaffiché, même après une base perdue ;
+   - une photo cachée, ou refermée par le skipper, le reste ;
    - les ajouts de l'équipage ne sont ni effacés ni remplacés, les marques de retrait non plus ;
    - le propriétaire en place ne change pas, un voyage retiré par le skipper reste retiré. Base sans ce voyage : tout est remis, sauf les accès. */
 function planVoyage(actuel, copie) {
@@ -169,9 +170,13 @@ function planVoyage(actuel, copie) {
     if (!copie || !copie[c]) continue; // dossier inconnu de la copie : on n'y touche pas
     const cur = act[c] || {}, docs = { ...copie[c] }, plan = restorePlan(cur, docs);
     if (VOY_RETIRABLE.includes(c)) { const n = plan.write.length; plan.write = plan.write.filter(id => !(id in ici)); plan.del = plan.del.filter(id => !(id in ici)); retenus += n - plan.write.length; }
+    // cachée ou refermée depuis la copie : elle le reste, même remise
+    if (VOY_RETIRABLE.includes(c)) for (const id of plan.write) { const x = cur[id]; if (!x) continue;
+      if (x.cachee === true) for (const k of ['cachee', 'cacheePar', 'cacheeAt']) { docs[id] = { ...docs[id], [k]: x[k] }; if (x[k] === undefined) delete docs[id][k]; }
+      if (x.ouverte === false) docs[id] = { ...docs[id], ouverte: false }; }
     if (c === 'ajouts' || c === 'retraits') { plan.del = []; plan.write = connu && c === 'retraits' ? [] : plan.write.filter(id => !(id in cur)); }
     if (c === VOY_FICHE) { plan.del = []; for (const id of plan.write) if (cur[id]) {
-      docs[id] = { ...docs[id] }; for (const x of ['uid', 'p']) if (uidOk(cur[id][x])) docs[id][x] = cur[id][x];
+      docs[id] = { ...docs[id] }; for (const x of ['proprio', 'uid', 'p']) if (uidOk(cur[id][x])) docs[id][x] = cur[id][x];
       if (/^retir/.test(cur[id].etat)) docs[id].etat = cur[id].etat; } }
     out[c] = { docs, write: plan.write, del: plan.del };
   }

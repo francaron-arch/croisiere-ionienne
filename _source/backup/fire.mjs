@@ -54,7 +54,7 @@ export function connect() {
       return refs.size;
     },
     /* les voyages passés (#408), recette ignorée comme pour trips */
-    async voyages() { return (await db.collection('voyages').listDocuments()).map(d => d.id).filter(id => !id.startsWith('rec_')); },
+    async voyages() { return (await db.collection('voyages').listDocuments()).map(d => d.id).filter(id => !/^rec[-_]/.test(id)); },
     /* un voyage passé : sa fiche et tous ses dossiers, même ceux que cet outil ne connaît pas encore */
     async voyage(id) {
       const r = db.doc('voyages/' + id), f = await r.get(), o = { [VOY_FICHE]: f.exists ? { [id]: f.data() } : {} };

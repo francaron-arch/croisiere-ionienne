@@ -186,7 +186,7 @@ const seme = async (v, titre) => {
 };
 const sansV = execFileSync('node', [join(B, 'backup.mjs'), join(tmp, 'sans.json.gz')], { env, encoding: 'utf8' });
 assert.ok(!existsSync(join(tmp, 'sans.voyages.json.gz')) && !/voyage passé/.test(sansV), 'aucun voyage passé : la copie doit rester comme avant');
-await seme(V1, 'Titre secret'); await seme(V2, 'Autre titre'); await admin('voyages/rec_essai', { titre: 'Recette' }); await admin('histoire/' + HK, { etat: 'ferme' }); await admin('declares/e1', { p: 'g-fran' }); await admin(base + '/voyage/ion27', { nom: 'Ionienne' });
+await seme(V1, 'Titre secret'); await seme(V2, 'Autre titre'); await admin('voyages/rec-essai', { titre: 'Recette' }); await admin('histoire/' + HK, { etat: 'ferme' }); await admin('declares/e1', { p: 'g-fran' }); await admin(base + '/voyage/ion27', { nom: 'Ionienne' });
 const vf = join(tmp, 'v.json.gz'), vv = join(tmp, 'v.voyages.json.gz'), vlog = execFileSync('node', [join(B, 'backup.mjs'), vf], { env, encoding: 'utf8' });
 assert.equal((vlog.match(/voyage passé [0-9a-f]{8} : 1 jours, 1 lieux, 3 photos, 1 ajouts/g) || []).length, 2, vlog);
 const muet = l => { for (const x of [V1, V2, MAIL, 'secret', 'Crique', 'g-fran', KEY]) assert.ok(!l.includes(x), 'donnée ou identifiant au journal : ' + x + '\n' + l); }; muet(vlog);
