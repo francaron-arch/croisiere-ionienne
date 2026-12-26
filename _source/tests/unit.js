@@ -1418,6 +1418,27 @@ test('U374 escale ajoutée : la route calculée ne passe à terre sur aucune des
   assert.deepEqual(fautes, []);
 });
 
+test('U3741 escale posée librement près des 4 endroits : la route ne mord aucune côte à cet endroit (#374)', () => {
+  const R = path.join(__dirname, '..'), M = require('./fond-mer.js');
+  const zone = /fichier:"([^"]+\.pmtiles)"/.exec(fs.readFileSync(path.join(R, 'donnees', 'zones.js'), 'utf8'))[1];
+  const fond = M.ouvrir(path.join(R, '..', zone));
+  const land = JSON.parse(fs.readFileSync(path.join(R, 'geo', 'landS.json'))).map(p => p.pts);
+  const dessin = carteDessinee(land), G = C.seaGrid(land), fautes = [];
+  /* des points en mer tout autour de chaque endroit, reliés deux à deux dans les deux sens */
+  for (const s of [[38.657, 20.734], [38.610, 20.940], [38.6735, 20.805], [38.373, 20.710]]) {
+    const pts = [];
+    for (const d of [500, 900, 1500]) for (let a = 0; a < 360; a += 30) {
+      const p = [s[0] + d * Math.cos(a * Math.PI / 180) / 111195, s[1] + d * Math.sin(a * Math.PI / 180) / 111195 / Math.cos(s[0] * Math.PI / 180)];
+      if (!fond.terre(p[0], p[1])) pts.push(p); }
+    assert.ok(pts.length > 8, 'trop peu de points en mer vers ' + s);
+    for (const a of pts) for (const b of pts) { if (a === b) continue;
+      const r = plain(C.seaRoute(G, a, b));
+      for (const [nom, f] of [['détaillée', fond], ['dessinée', dessin]])
+        for (const x of M.aTerre(f, r, 150)) if (x.m > 15 && M.metres(x.ou, s) < 700) fautes.push(`(${nom}) ${Math.round(x.m)} m vers ${x.ou.map(v => v.toFixed(3))}`); }
+  }
+  assert.deepEqual([...new Set(fautes)], []);
+});
+
 /* ---------- voyage lu par rôles (#73) ---------- */
 /* Les données de l'équipage désignent les jours, escales et trajets par leur identifiant : on peut
    en ajouter, jamais en renommer ni en retirer (voyage-fige.json, figé sur la 2.17). */
