@@ -1431,6 +1431,8 @@ test('U3741 escale posée librement près des 4 endroits : la route ne mord aucu
     for (const d of [500, 900, 1500]) for (let a = 0; a < 360; a += 30) {
       const p = [s[0] + d * Math.cos(a * Math.PI / 180) / 111195, s[1] + d * Math.sin(a * Math.PI / 180) / 111195 / Math.cos(s[0] * Math.PI / 180)];
       if (!fond.terre(p[0], p[1])) pts.push(p); }
+    /* tout contre la pointe à l'est de Skorpios : la route partait de l'autre côté et la traversait */
+    if (s[0] === 38.6735) pts.push([38.67614, 20.8028], [38.67284, 20.80503], [38.67590, 20.8018], [38.67313, 20.79753]);
     assert.ok(pts.length > 8, 'trop peu de points en mer vers ' + s);
     for (const a of pts) for (const b of pts) { if (a === b) continue;
       const r = plain(C.seaRoute(G, a, b));

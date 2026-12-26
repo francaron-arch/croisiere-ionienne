@@ -480,10 +480,15 @@ function crossesLand(land,a,b){const x0=Math.min(a[1],b[1]),x1=Math.max(a[1],b[1
 /* a, b : [latitude, longitude]. Rend la liste des points du trajet, extrémités comprises. */
 function seaRoute(G,a,b){const{la0,lo0,dla,dlo,h,w}=SEA,{g,comp,sea}=G,N=w*h;
   const pt=k=>{const x=k%w;return[+(la0+(k-x)/w*dla).toFixed(4),+(lo0+x*dlo).toFixed(4)]};
-  /* case d'eau libre la plus proche (les ports tombent souvent « dans » la terre) */
-  const snap=p=>{const y=Math.round((p[0]-la0)/dla),x=Math.round((p[1]-lo0)/dlo);
-    for(let r=0;r<40;r++){let bk=-1,bd=1e9;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dy),Math.abs(dx))!==r)continue;const Y=y+dy,X=x+dx;if(Y<0||Y>=h||X<0||X>=w)continue;const k=Y*w+X;if(comp[k]!==sea)continue;const d=dy*dy+dx*dx;if(d<bd){bd=d;bk=k}}if(bk>=0)return bk}
-    return-1};
+  /* case d'eau libre la plus proche (les ports tombent souvent « dans » la terre). Une case derrière une
+     pointe ne convient pas : le premier trait la traverserait (#374). On prend donc la plus proche qu'un trait
+     droit atteint. Point dessiné à terre, ou rien d'atteint dans les 4 anneaux suivants : la plus proche. */
+  const aTerre=p=>G.land.some(P=>{let d=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const u=P[i],v=P[j];if((u[0]>p[0])!==(v[0]>p[0])&&p[1]<u[1]+(p[0]-u[0])/(v[0]-u[0])*(v[1]-u[1]))d=!d}return d});
+  const snap=p=>{const terre=aTerre(p),y=Math.round((p[0]-la0)/dla),x=Math.round((p[1]-lo0)/dlo);let secours=-1,fin=40;
+    for(let r=0;r<fin;r++){const L=[];for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dy),Math.abs(dx))!==r)continue;const Y=y+dy,X=x+dx;if(Y<0||Y>=h||X<0||X>=w)continue;const k=Y*w+X;if(comp[k]===sea)L.push([dy*dy+dx*dx,k])}
+      L.sort((u,v)=>u[0]-v[0]);
+      for(const[,k]of L){if(terre||!crossesLand(G.land,p,pt(k)))return k;if(secours<0){secours=k;fin=Math.min(40,r+5)}}}
+    return secours};
   const s=snap(a),t=snap(b);if(s<0||t<0)return[a,b];
   const cost=new Float64Array(N).fill(Infinity),from=new Int32Array(N).fill(-1),done=new Uint8Array(N),heap=[];
   const push=(f,k)=>{let i=heap.push([f,k])-1;while(i>0){const p=(i-1)>>1;if(heap[p][0]<=f)break;heap[i]=heap[p];i=p}heap[i]=[f,k]};
