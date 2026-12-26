@@ -1847,6 +1847,51 @@ T('E33', 'Caisse et courses retirées : plus de rubrique, anciennes données lai
   }
 });
 
+T('E370', 'Équipier retiré : ses votes, pouces et objets ne comptent plus, reviennent avec le même prénom ; liste pas sûre, totaux inchangés (#370)', async () => {
+  const at = Date.now() - 9e6;
+  const db = {
+    crew: CREW,
+    polls: { pa: { q: 'Dîner ?', opts: ['Port', 'Bord'], votes: { paul: 0, lea: 0, fran: 1 }, by: 'lea', at, closed: false },
+      pb: { q: 'Hier ?', opts: ['Oui', 'Non'], votes: { paul: 0, lea: 1 }, by: 'lea', at: at - 1, closed: true } },
+    ideas: { i1: { t: 'Baignade', cat: 'autre', likes: { paul: true, lea: true }, nons: {}, by: 'lea', at },
+      i2: { t: 'Taverne', cat: 'autre', likes: { lea: true }, nons: { paul: true }, by: 'lea', at: at - 1 } },
+    envies: { paul: { s: ['ligia'], r: [] }, lea: { s: ['ligia'], r: [] } },
+    bring: { ba: { t: 'Enceinte', who: 'paul', by: 'lea', at } } };
+  const lit = async p => { await crew(p, 'polls'); const v = await txt(p, '#crB');
+    await ctab(p, 'ideas'); const i = await p.$$eval('#crB .lst li', l => l.map(x => x.textContent + '|' + [...x.querySelectorAll('.vt')].map(b => b.getAttribute('aria-label')).join(',')));
+    await ctab(p, 'bring'); return { v, i: i.join(' / '), b: (await p.$$eval('#crB .lst li', l => l.map(x => x.textContent))).find(x => /Enceinte/.test(x)) }; };
+  const p = await page(); await open(p, { sk: true, me: 'fran', db });
+  let r = await lit(p);
+  ok(/3 votes/.test(r.v) && /Paul/.test(r.v) && /Paul s'en occupe/.test(r.b), 'avant le retrait : ' + r.v);
+  await ctab(p, 'crew'); await p.$eval('#crB [data-a="delM"][data-id="paul"]', e => e.click()); await sleep(500);
+  await p.$eval('#crX', e => e.click()); await sleep(500);
+  r = await lit(p);
+  ok(/2 votes/.test(r.v) && /1 vote · clos/.test(r.v) && !/Paul|\?Léa|\?,/.test(r.v), 'sondages : ' + r.v);
+  ok(/Ça me tente : 1/.test(r.i) && !/Ça me tente : 2|Pas pour moi : 1/.test(r.i), 'idées : ' + r.i);
+  ok(/Personne pour l'instant/.test(r.b) && /Je prends/.test(r.b) && !/s'en occupe/.test(r.b), 'objet : ' + r.b);
+  /* les cartes du programme, restées derrière le panneau, suivent aussi */
+  const cartesVotes = await p.$$eval('#cards .envyT', l => l.map(x => x.textContent).join(' '));
+  ok(/1/.test(cartesVotes) && !/2/.test(cartesVotes), 'pouces des cartes périmés : ' + cartesVotes);
+  let d = await DB(p);
+  ok(d.polls.pa.votes.paul === 0 && d.ideas.i1.likes.paul === true && d.bring.ba.who === 'paul', 'rien ne doit être effacé');
+  await shot(p, 'E370');
+  /* son téléphone : il touche son ancien vote, donne le même prénom, et le garde */
+  const sans = { ...db, crew: { fran: CREW.fran, lea: CREW.lea } };
+  const q = await page(); await open(q, { me: 'paul', db: sans });
+  await crew(q, 'polls'); ok(!(await has(q, '#crB .opt.me')) && /2 votes/.test(await txt(q, '#crB')), 'retiré : son vote ne doit plus compter');
+  await q.$eval('#crB [data-a="vote"][data-id="pa"][data-i="0"]', e => e.click()); await sleep(500);
+  await quiEs(q, 'Paul'); await sleep(600);
+  d = await DB(q); ok(d.crew.paul && d.polls.pa.votes.paul === 0, 'son vote a été annulé en revenant : ' + JSON.stringify(d.polls.pa.votes));
+  ok(/3 votes/.test(await txt(q, '#crB')), 'son vote n\'est pas revenu');
+  await ctab(q, 'bring'); ok(/Paul s'en occupe/.test(await txt(q, '#crB')), 'son objet n\'est pas revenu');
+  /* liste pas sûre (rien reçu du serveur) : on compte comme avant */
+  const h = await page(); await open(h, { me: 'fran', db: sans });
+  await h.evaluate(() => { localStorage.removeItem('ion27:got:crew:demo'); localStorage.setItem('ion27:cache', '1'); });
+  await h.reload({ waitUntil: 'load' }); await sleep(1500);
+  await crew(h, 'polls'); ok(/3 votes/.test(await txt(h, '#crB')), 'liste pas sûre : totaux changés');
+  return p;
+});
+
 T('E34', 'Accueil « Infos et sécurité » et bouton « Urgences » ; carnet dans À bord, jeu dans son onglet', async () => {
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } });
   ok((await txt(p, '#goInfo')) === 'Infos et sécurité', 'libellé : ' + await txt(p, '#goInfo'));

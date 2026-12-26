@@ -2,7 +2,10 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.17.1
+Dans la vraie appli : 2.24.5
+
+## 2.27.1 · 26/12
+- Une personne retirée de l'équipage ne compte plus dans les votes et les 👍, et ce qu'elle apportait redevient libre.
 
 ## 2.27.0 · 26/12
 - Quiz : on réessaie une question jusqu'à la trouver. 10 points par question, moins 2 par mauvaise réponse ; le meilleur passage de chaque série est gardé.
