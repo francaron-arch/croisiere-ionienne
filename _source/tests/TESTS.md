@@ -143,6 +143,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U192 | Météo d'une journée passée : archive au-delà de 90 jours seulement ; le ciel en un mot | unit |
 | U194 | Météo ajoutée à la main : jour noté le plus proche, le précédent à égalité | unit |
 | U321 | Météo du carnet : quand « Enregistrer » demande avant de remplacer (#321) | unit |
+| U330 | Photos du bateau reçues : emplacement connu, JPEG intégré seulement, image vide ignorée (#299) | unit |
 | U193 | Météo : date du jour, mouillage de la nuit (samedi du retour : celui du vendredi), journée finie à 20 h | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
 | U162 | Restauration : le lien visiteur du jour n'est ni écrit ni supprimé ; base perdue il est remis coupé ; clé mal formée ignorée (#274) | unit |
@@ -387,6 +388,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E192 | Météo du carnet ouverte bien plus tard : demandée à l'archive (#35) ; la recette est dans R1 | auto |
 | I14 | Impression réelle ou PDF depuis un téléphone (adresse comprise), pincement puis fermeture, « retour » Android | main |
 | E68 | Réseau qui ne répond plus : l'appli gardée s'ouvre en quelques secondes (#137) | auto |
+| E2990 | Photos du bateau : le skipper change et remet, légende et crédit suivent, hors ligne « pas encore envoyée », refus dit ; l'équipage voit sans bouton (#299) | auto |
 
 ## Mode skipper
 
@@ -574,4 +576,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.17.0 | « Passer en équipier » (#297) : U297, E297, F12 ; U (122), E231 et les parcours sur émulateur au vert. |
 | 26/12/2026 | v2.17.1 | La sauvegarde garde le rôle skipper (#308) : U308, B9 (`npm run test:backup`, faux Firebase) ; tests unitaires et de sauvegarde. |
 | 26/12/2026 | v2.18.0 | Carte détaillée par zone (#242) : E242, E2421, U2420 à U2422 ; toute la suite (188 sur 190 au premier passage), puis E232 et E314 corrigés et rejoués. |
-| 26/12/2026 | v2.18.1 | Carnet, repère du skipper (#340) : E340, qui échoue sans la correction ; toute la suite. |
+| 26/12/2026 | v2.19.0 | Photos du bateau (#299) : U330, E2990 ; unitaires, E2990 et E130 en local, le reste par GitHub. |
+| 26/12/2026 | v2.19.0 | Carnet, repère du skipper (#340) : E340, qui échoue sans la correction ; toute la suite. |

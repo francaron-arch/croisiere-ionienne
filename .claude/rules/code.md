@@ -27,10 +27,11 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v2.18)
+## Fonctions (v2.19)
 
 - **Carte détaillée par zone** (v2.18, #242, `ext/fond.js`, `donnees/zones.js`) : MapLibre sous le SVG, calé sur `S.vb` par `APRES_VUE`. Projection Mercator : `carteXY` / `carteLL` (core.js), jamais de formule recopiée. Fichiers dans `cartes/` (fabriqués par `scripts/carte_zone.py`, rangés tels quels ; nouveau contenu = nouveau nom), hors de `FILES` et de la voie commune de `sw.js` ; la page les garde dans `cartes-ion27` (`cartes-ion27rec` en recette), vérifie taille et empreinte (`window.CARTES`, posé par `build_repo.py`), écrit la marque en dernier. OpenFreeMap : seulement hors de la zone (`horsZone`), jamais après un cadrage « Ma position ».
 
+- **Photos du bateau** (v2.19, #299, `ext/bateau.js`) : le skipper remplace une photo depuis la photo en grand. Document `boat/photo-<nom du fichier>` `{img, mot, at}`, filtré par `cleanBoatPh` (core.js) ; `img` vide = photo d'origine (on n'efface pas, sinon l'attente hors ligne ne se voit pas). Emplacements lus dans la page (`#boatGal`, sans le plan). Réduite à 1600 points (`shrink(f,1600,340000)`). Champ de fichier hors de la visionneuse (#97).
 - **Bas de journée en liste** (v2.10, `ext/journee.js`) : blocs `.jour`, jamais des `.card` ; `poseBlocs()` après chaque dessin des cartes, `blocsRefresh()` quand les idées ou l'équipage changent (garde la place de lecture). Ordre des jours par `planJours`, propositions par `ideesDuJour` (core.js). Pas d'attribut `data-day` sur leurs boutons (il change de jour). Jour d'une idée : `jourIdee` (8 jours, 6 pour une escale).
 
 - **Météo complète** (v2.14, #315, `ext/carnet-meteo.js`, sorti de `carnet.js`) : `wxSummary`, `wxMer`, `wxNiveau`, `wxVent` (core.js). Champs ajoutés à `meteo-<jour>`, tous facultatifs (`kmax`, `gust`, `wave`, `sea`, `parts.m/d/s`). La saisie écrit par fusion ; le calcul n'écrit que les fiches absentes (`ST.create`), une fiche incomplète se refait à la main.

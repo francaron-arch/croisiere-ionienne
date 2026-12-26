@@ -207,6 +207,14 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✕, Échap ou « retour » la ferment, et elle seule. Les vignettes du programme, de l'accueil et des listes gardent leur geste ; le lien d'un crédit reste un lien.
 - Sans réseau, une photo jamais chargée le dit.
 
+### Changer une photo du bateau (🧪 v2.19.0, #299)
+
+- Le skipper seul : photo du bateau en grand, « Changer cette photo » (puis légende, « Utiliser cette photo » ou « Annuler ») et « Remettre la photo d'origine ». Le plan ne se change pas. Une photo en hauteur est signalée : la bande la coupe, en grand elle reste entière.
+- La photo est réduite sur le téléphone (1600 points au plus, sans la position GPS) et rangée avec la fiche du bateau ; aucune règle nouvelle. Crédit « Photo : équipage ».
+- L'équipage la voit, hors ligne aussi une fois reçue. Le visiteur garde les photos d'origine.
+- Hors ligne : « pas encore envoyée » sous la photo, envoi au retour du réseau. Refus : la photo d'avant revient avec un message, si l'appli est restée ouverte.
+- Limites : la dernière photo envoyée gagne, même envoyée tard ; restaurer une sauvegarde de la fiche du bateau remet les photos de cette copie et retire les plus récentes.
+
 ### Feuille de route à imprimer (✅ v2.4.0, #90)
 
 - Bouton dans Infos › Trajet, avec une invitation d'équipage seulement (pas pour le visiteur).
@@ -336,7 +344,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 🧪 v2.15.1 (#159) : si un autre skipper a changé la journée pendant que tu la modifiais, l'enregistrement montre sa version et demande : garder la sienne, ou écraser avec la tienne. Une résa supprimée ailleurs pendant sa modification ne revient pas toute seule : la saisie reste, avec « Ajouter ». Limite : deux téléphones hors ligne ne peuvent pas le voir, la dernière écriture arrivée gagne.
 - Publier les annonces, gérer le lien visiteur, retirer quelqu'un de l'équipage.
 - ✅ v2.3.0 (#80) : tout ce que lui seul peut faire porte un liseré doré et ⚓, expliqué une fois dans Équipage. Ce que l'auteur d'une idée ou d'une résa peut faire aussi ne le porte pas.
-- 🧪 v2.18.1 (#340, 26/12/2026) : au carnet aussi. Portent le repère « Publier », « Publier les N », « Écarter », pour un souvenir publié « Modifier », « Enregistrer » et « Retirer du carnet », le « Publier » de sa feuille d'ajout et l'« Enregistrer » de la météo. Modifier ou retirer une proposition ne le porte pas : son auteur le peut.
+- 🧪 v2.19.0 (#340, 26/12/2026) : au carnet aussi. Portent le repère « Publier », « Publier les N », « Écarter », pour un souvenir publié « Modifier », « Enregistrer » et « Retirer du carnet », le « Publier » de sa feuille d'ajout et l'« Enregistrer » de la météo. Modifier ou retirer une proposition ne le porte pas : son auteur le peut.
 
 **Comment on le devient**
 - ✅ Par un lien skipper, à garder pour soi.

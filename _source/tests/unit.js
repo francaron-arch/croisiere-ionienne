@@ -1182,6 +1182,18 @@ test('U129 le plafond des erreurs suit le jour du téléphone, pas celui de Lond
   assert.equal(C.jourLocal(new Date(2027, 7, 21, 23, 59)), '2027-08-21');
 });
 
+test('U330 photos du bateau reçues : emplacement connu, JPEG intégré seulement, image vide ignorée (#299)', () => {
+  const img = 'data:image/jpeg;base64,abcd', slots = ['boatExt', 'boatSalon', 'boatBarre', 'boatMat'];
+  assert.equal(C.boatPhId('boatExt'), 'photo-boatExt');
+  const o = C.cleanBoatPh([{ id: 'fiche', nom: 'X' }, { id: 'photo-boatExt', img, mot: '  Au port  ' },
+    { id: 'photo-boatSalon', img: 'https://a.example/x.jpg' }, { id: 'photo-boatBarre', img: '', mot: 'x' },
+    { id: 'photo-boatMat', img, mot: { a: 1 } }, { id: 'photo-inconnu', img }], slots);
+  assert.deepEqual(JSON.parse(JSON.stringify(o)), { boatExt: { img, mot: 'Au port' }, boatMat: { img, mot: '' } });
+  assert.equal(Object.keys(C.cleanBoatPh([{ id: 'photo-boatExt', img: 'data:image/jpeg;base64,' + 'a'.repeat(350000) }], slots)).length, 0);
+  assert.equal(C.cleanBoatPh([{ id: 'photo-boatExt', img, mot: 'm'.repeat(300) }], slots).boatExt.mot.length, 120);
+  assert.equal(Object.keys(C.cleanBoatPh(null, slots)).length, 0);
+});
+
 /* ---------- vraie carte par zone (#242) ---------- */
 test('U2420 carte : la projection et son retour tombent au même point, une unité vaut un mille (#242)', () => {
   for (const [la, lo] of [[38.98, 20.40], [38.62, 20.79], [38.25, 21.08], [45, 5]]) {

@@ -4267,6 +4267,52 @@ T('E2753', 'Visiteur : mêmes repères, signalement à la visite suivante, rien 
   return p;
 });
 
+T('E2990', 'Photos du bateau : le skipper change et remet, légende et crédit suivent, hors ligne dit « pas encore envoyée » ; l\'équipage voit sans bouton (#299)', async () => {
+  const p = await page(NARROW); await open(p, { me: 'fran', sk: true, db: { ...DBE(), crew: CREW } }); await enter(p);
+  const bateau = async q => { await q.click('#infoB'); await sleep(700); await q.$eval('#itabs [data-t="bateau"]', e => e.click()); await sleep(500); };
+  const lire = q => q.evaluate(() => { const i = document.querySelector('#boatGal img'), f = i.closest('figure'); return { src: i.getAttribute('src').slice(0, 30), mot: f.querySelector('figcaption').textContent, cred: f.dataset.cred || '', aide: document.getElementById('boatAide').textContent, alt: i.alt }; });
+  const ouvre = async q => { await q.$eval('#boatGal img', e => e.click()); await sleep(500); };
+  const choisir = async (w, h) => { const b64 = await p.evaluate((w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); for (let i = 0; i < 3000; i++) { x.fillStyle = 'hsl(' + (i * 47 % 360) + ',70%,50%)'; x.fillRect((i * 137) % w, (i * 71) % h, 90, 60); } return c.toDataURL('image/jpeg', 0.95).split(',')[1]; }, w, h);
+    fs.mkdirSync(SHOTS, { recursive: true }); const f = SHOTS + '/bateau-' + w + 'x' + h + '.jpg'; fs.writeFileSync(f, Buffer.from(b64, 'base64'));
+    const [fc] = await Promise.all([p.waitForFileChooser(), p.click('#vzV [data-v="ch"]')]); await fc.accept([f]); await sleep(1500); };
+  const base = () => p.evaluate(() => (JSON.parse(localStorage.getItem('ion27db:demo')).boat || {})['photo-boatExt']);
+  await bateau(p); const origine = await lire(p); await ouvre(p);
+  ok(await has(p, '#vzV [data-v="ch"]') && !await has(p, '#vzV [data-v="or"]'), 'skipper : « Changer » seul');
+  /* le plan ne se change pas */
+  await p.click('#vzV [data-v="x"]'); await p.$eval('#boatGal .plan img', e => e.click()); await sleep(600); ok(!await has(p, '#vzV [data-v="ch"]'), 'plan modifiable'); await p.click('#vzV [data-v="x"]'); await sleep(300); await ouvre(p);
+  /* renoncer n'écrit rien */
+  await choisir(2400, 1600); ok(await has(p, '#vzMot') && !await has(p, '#vzV .vzhaut'), 'aperçu absent'); await shot(p, 'E2990-apercu');
+  await p.click('#vzV [data-v="non"]'); await sleep(300); ok(!await base() && await has(p, '#vzV [data-v="ch"]'), 'annuler a écrit');
+  await choisir(2400, 1600); await p.$eval('#vzMot', e => { e.value = 'Vu cet été'; }); await p.click('#vzV [data-v="ok"]'); await sleep(900);
+  const d = await base(); const dim = await p.evaluate(s => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.src = s; }), d.img);
+  ok(d.img.startsWith('data:image/jpeg;base64,') && d.img.length <= 340000 && dim[0] > 900 && dim[0] <= 1600 && d.mot === 'Vu cet été', 'enregistré : ' + d.img.length + ' ' + dim);
+  let v = await lire(p); ok(v.src.startsWith('data:image/jpeg') && v.mot === 'Vu cet été' && v.cred === 'Photo : équipage' && /et de l'équipage/.test(v.aide), 'bande : ' + JSON.stringify(v));
+  ok(/équipage/.test(await txt(p, '#vzV small')) && await has(p, '#vzV [data-v="or"]'), 'en grand : ' + await txt(p, '#vzV')); await noOverflow(p, 'Photo du bateau'); await shot(p, 'E2990-grand');
+  /* une photo en hauteur est signalée */
+  await choisir(1200, 1800); ok(await has(p, '#vzV .vzhaut'), 'hauteur non signalée'); await p.click('#vzV [data-v="non"]'); await sleep(300);
+  /* sans réseau : remettre l'origine ne passe pas pour envoyé */
+  await p.setOfflineMode(true); await p.click('#vzV [data-v="or"]'); await sleep(700);
+  v = await lire(p); ok(v.src === origine.src && v.mot === origine.mot + ' · pas encore envoyée' && v.alt === origine.alt && !v.cred, 'remise hors ligne : ' + JSON.stringify(v));
+  await p.setOfflineMode(false); await sleep(900); v = await lire(p); ok(v.mot === origine.mot && v.aide === origine.aide && (await base()).img === '', 'au retour du réseau : ' + JSON.stringify(v));
+  p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
+  /* refus de la base : l'ancienne reste, avec un message */
+  await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres')); await choisir(1600, 1200); await p.click('#vzV [data-v="ok"]'); await sleep(1200);
+  v = await lire(p); ok(v.src === origine.src && /Échec/.test(await txt(p, '#toast')), 'refus : ' + JSON.stringify(v) + await txt(p, '#toast'));
+  await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+  /* une photo très détaillée descend juste sous 340 000 caractères, pas sous le réglage des idées (240 000) */
+  const bruit = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 1600; c.height = 1067; const x = c.getContext('2d'); x.fillStyle = '#777'; x.fillRect(0, 0, 1600, 1067); /* bande de bruit : environ 320 000 caractères au premier réglage */
+    const d = x.createImageData(1600, 250); let g = 7; for (let i = 0; i < d.data.length; i++) { g = (g * 48271) % 2147483647; d.data[i] = i % 4 === 3 ? 255 : g & 255; } x.putImageData(d, 0, 0); return c.toDataURL('image/png').split(',')[1]; });
+  fs.writeFileSync(SHOTS + '/bruit.png', Buffer.from(bruit, 'base64'));
+  const [fc] = await Promise.all([p.waitForFileChooser(), p.click('#vzV [data-v="ch"]')]); await fc.accept([SHOTS + '/bruit.png']); await sleep(2500);
+  await p.click('#vzV [data-v="ok"]'); await sleep(900); const lourd = (await base()).img.length;
+  ok(lourd > 240000 && lourd <= 340000, 'photo détaillée : ' + lourd);
+  /* l'équipage voit la photo du skipper, sans aucun bouton ; hors ligne aussi */
+  const q = await page(NARROW); await open(q, { me: 'lea', db: { ...DBE(), boat: { 'photo-boatExt': { img: d.img, mot: 'Vu cet été', at: 1 } } } }); await enter(q); await bateau(q);
+  v = await lire(q); ok(v.src.startsWith('data:image/jpeg') && v.mot === 'Vu cet été', 'équipier : ' + JSON.stringify(v));
+  await ouvre(q); ok(!await has(q, '#vzV .vzsk'), 'équipier : bouton visible'); ok(!q.errs.length, q.errs.join()); await q.ctx.close();
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox', '--enable-unsafe-swiftshader'] }) /* affichage 3D simulé : la carte détaillée (#242) */;
