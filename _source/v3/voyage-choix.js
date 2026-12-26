@@ -52,12 +52,13 @@ function vyChCouv(id){return vyChFais(f=>{const r=voyCouvBascule(f.fiche.vedette
     annul:g=>JSON.stringify(g.fiche.vedettes||[])!==JSON.stringify(r.vedettes)?{erreur:"change"}:{E:[["fiche","",{vedettes:av,choisi:true},"maj"]],libelle:"couverture",attendus:[]}}},"")}
 function vyChJour(id){return vyChFais(f=>{const p=f.photos.find(x=>x.id===id);if(!p||!p.ouverte)return{erreur:"La photo du jour doit être montrée."};
   const d=p.jour,j=f.jours[d],av=j&&j.vedette||null,m=j?[["jours",d,{vedette:id,vch:true},"maj"]]:[["jours",d,{vedette:id,vch:true}]];
-  return{E:m,libelle:"photo du jour",attendus:[],annul:g=>({E:[["jours",d,{vedette:av},"maj"]],libelle:"photo du jour",attendus:[["jours",d,{vedette:id}]]})}},id)}
+  return{E:m,libelle:"photo du jour",attendus:[["jours",d,j?{rev:j.rev||null}:null]],annul:g=>({E:[["jours",d,{vedette:av},"maj"]],libelle:"photo du jour",attendus:[["jours",d,{vedette:id}]]})}},id)}
 /* ranger ailleurs : une étape du jour, ou le jour entier */
 function vyChRange(id,etape){return vyChFais(f=>{const p=f.photos.find(x=>x.id===id);if(!p)return{erreur:"Cette photo n'est plus là."};
   const e=etape?(f.jours[p.jour]&&f.jours[p.jour].etapes||[]).find(x=>x.id===etape):null;if(etape&&!e)return{erreur:"change"};
   const av={etape:p.etape||null,lieu:p.lieu||null,place:p.place||null},neuf={etape:e?e.id:null,lieu:e&&e.lieu||null,place:true};
-  return{E:[["photos",id,neuf,"maj"]],libelle:"photo rangée ailleurs",attendus:[["photos",id,{etape:av.etape,lieu:av.lieu}]],
+  const j=f.jours[p.jour];
+  return{E:[["photos",id,neuf,"maj"]],libelle:"photo rangée ailleurs",attendus:[["photos",id,{etape:av.etape,lieu:av.lieu}]].concat(e?[["jours",p.jour,{rev:j.rev||null}]]:[]),
     annul:g=>({E:[["photos",id,av,"maj"]],libelle:"photo rangée ailleurs",attendus:[["photos",id,{etape:neuf.etape,lieu:neuf.lieu}]]})}},id)}
 async function vyChRetire(id){const C=VYE.ch,v=VYE.v;if(!C||!v||!confirm("Retirer cette photo ? Elle disparaît pour tout le monde ; tu pourras la remettre dans « Photos retirées »."))return;
   if(!navigator.onLine){C.msg=vyEcMsg("hs");vyChDessine();return}
@@ -84,7 +85,7 @@ async function vyChAjoute(montre){const C=VYE.ch,v=VYE.v,B=vyBase();if(!C||!C.lo
     const 
       doc={jour:d,ordre:9999,img:img.vignette,l:img.l,h:img.h,po:img.grande.length+img.vignette.length,src:emp,ouverte:montre,cachee:false,ajoutee:true};
     if(e){doc.etape=e.id;if(e.lieu)doc.lieu=e.lieu}
-    try{await B.lot(v.id,[["photos",id,doc],["grandes",id,{img:img.grande}]]);ok++}catch(x){arret=vyEcCode(x);break}}
+    try{await B.lot(v.id,[["retraits",id,null],["photos",id,doc],["grandes",id,{img:img.grande}]]);ok++}catch(x){arret=vyEcCode(x);break}}
   C.envoi="";C.msg=(ok?ok+(ok>1?" photos ajoutées":" photo ajoutée")+(montre?", montrées.":", pour toi seul."):"")+(rate?" "+rate+" illisible"+(rate>1?"s":"")+".":"")+(deja?" "+deja+" déjà dans le voyage.":"")+(arret?" "+vyEcMsg(arret):"");
   /* la fiche change d'heure : les copies gardées des autres se mettent à jour */
   if(ok){try{const f=await B.fiche(v.id);await B.majFiche(v.id,{maj:voyMaj(f&&f.maj,Date.now())})}catch(_){C.msg+=" Les copies gardées se mettront à jour plus tard."}await vyRelit()}

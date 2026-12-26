@@ -95,3 +95,5 @@
 .vyzoom{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:6px;z-index:2}.vyzoom .btn{min-width:44px;min-height:44px;font-size:20px}
 .vycarte.vrai .vyzoom{display:none}#vyCoSvg svg{touch-action:pan-y}.vybar .btn:disabled{opacity:.45}.vymk.on{background:#ff6a3d}
 .vyaj small{color:var(--muted)}.vyaj .btn{min-height:44px;margin:4px 4px 0 0}
+/* « deux doigts pour déplacer » : message anglais de la carte, sans sa feuille de style il déborde */
+#vyCarte .maplibregl-cooperative-gesture-screen{display:none}

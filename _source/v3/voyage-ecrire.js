@@ -22,10 +22,12 @@ async function vyEcrit(fait,sansAnnul,ph){const v=VYE.v,B=vyBase();
   if(!v||!v.mien||v.copie||!B)return"refus";
   if(VYEC.occupe)return"Un instant, j'enregistre déjà."; /* double toucher : un seul envoi */
   if(!navigator.onLine)return"hs";
-  VYEC.occupe=true;let annul=null,libelle="";
+  VYEC.occupe=true;let annul=null,libelle="",perime=ph===undefined;
   try{
     for(let essai=0;essai<2;essai++){
-      const frais=ph===undefined?await voyLire(B,v.id,vyRec()):await vyVuePhoto(B,v,ph);if(frais.fiche.etat!=="complet")return"Ce voyage est en cours de remplacement : rien n'est enregistré.";
+      const frais=ph===undefined?await voyLire(B,v.id,vyRec()):await vyVuePhoto(B,v,ph);
+      /* la fiche a bougé ailleurs : ce que j'ai en mémoire date, tout sera relu */
+      if(ph!==undefined&&frais.fiche.maj!==v.fiche.maj)perime=true;if(frais.fiche.etat!=="complet")return"Ce voyage est en cours de remplacement : rien n'est enregistré.";
       const r=fait(frais);if(r.erreur)return r.erreur;
       const E=r.E.slice(),fiche={},deja=E.find(x=>x[0]==="fiche");if(deja){Object.assign(fiche,deja[2]);E.splice(E.indexOf(deja),1)}
       if(r.resume){const J=Object.assign({},frais.jours),L=Object.assign({},frais.lieux);
@@ -36,7 +38,7 @@ async function vyEcrit(fait,sansAnnul,ph){const v=VYE.v,B=vyBase();
       catch(e){const c=vyEcCode(e);if(c==="change"&&!essai)continue; /* seule la fiche a bougé : on recommence sur le neuf */
         return c}}
     if(annul&&!sansAnnul){VYE.defaire=VYE.defaire.filter(x=>x.v===v.id).concat([{v:v.id,libelle,fait:annul,ph}]).slice(-30)}
-    if(ph===undefined)await vyRelit();return""}
+    if(perime)await vyRelit();return""}
   catch(e){return e&&e.code==="refus"?"refus":e&&e.code==="reseau"?"reseau":e&&e.code==="quota"?"quota":"panne"}
   finally{VYEC.occupe=false}}
 /* défaire la dernière action de ce voyage, puis la précédente */

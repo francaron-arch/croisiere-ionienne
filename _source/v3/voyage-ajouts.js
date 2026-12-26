@@ -11,7 +11,7 @@ function vyBrFais(mode,f){return new Promise((oui,non)=>{const r=indexedDB.open(
 async function vyBrouillons(uid){if(!window.indexedDB)return[];try{return((await vyBrFais("readonly",o=>o.getAll()))||[]).filter(b=>!uid||b.uid===uid)}catch(_){return[]}}
 const vyBrPose=b=>vyBrFais("readwrite",o=>o.put(b)),vyBrOte=k=>vyBrFais("readwrite",o=>o.delete(k));
 /* pendant un envoi : un brouillon jeté entre-temps n'est pas réécrit, et plus rien n'en part */
-const vyBrExiste=async k=>(await vyBrouillons()).some(x=>x.k===k),vyBrMaj=async b=>{if(await vyBrExiste(b.k))await vyBrPose(b)};
+const vyBrExiste=async k=>!!await vyBrFais("readonly",o=>o.get(k)),vyBrMaj=async b=>{if(await vyBrExiste(b.k))await vyBrPose(b)};
 async function vyBrouillonsCombien(uid){return(await vyBrouillons(uid)).length}
 /* à la déconnexion (ce compte) ou en quittant la 3.0 (uid vide : tous) */
 async function vyBrouillonsOte(uid){for(const b of await vyBrouillons(uid))try{await vyBrOte(b.k)}catch(_){/* la base part avec le site */}LS.set("ion27:vybr","");VYE.br=[]}
@@ -26,7 +26,7 @@ function vyBrHtml(v){const L=(VYE.br||[]).filter(b=>!v||b.v===v);if(!L.length)re
 /* ---------- formulaire ---------- */
 const vyPeutAjouter=()=>!!VYE.v&&!VYE.v.mien&&VYE.v.fiche.etat==="complet";
 function vyFoOuvre(d){const v=VYE.v;if(!vyPeutAjouter())return;if(!vyBrMoi())return;
-  VYE.fo={v:v.id,d:d||v.fiche.debut,etape:"",nom:VYE.monNom||"",texte:"",imgs:[],msg:"",occupe:false};vyVa({vue:"ajout"})}
+  VYE.fo={v:v.id,uid:vyBrMoi(),titre:v.fiche.titre,d:d||v.fiche.debut,etape:"",nom:VYE.monNom||"",texte:"",imgs:[],msg:"",occupe:false};vyVa({vue:"ajout"})}
 function vyAjoutHtml(){const F=VYE.fo,v=VYE.v;if(!F||!v)return"";const M=voyAjoutMax(),E=v.jours[F.d]&&v.jours[F.d].etapes||[];
   return'<h1>Ajouter</h1><p class="vytxt">Les personnes du voyage le verront tout de suite, avec ton nom. Le skipper verra aussi ton adresse ; les autres, seulement ton nom.</p>'+(F.msg?'<p class="alr" role="alert">'+esc(F.msg)+'</p>':"")+
     vyCoChoix("jour","Quel jour",F.d,voyDates(v.fiche.debut,v.fiche.fin).map(d=>[d,esc(voyJourNom(d))])).replace("data-co","data-fo")+
@@ -49,10 +49,10 @@ async function vyFoFichiers(input){const F=VYE.fo,f=[...input.files||[]],M=voyAj
     catch(_){rate++}}
   F.occupe=false;if(rate)F.msg=rate+" photo(s) que le téléphone n'a pas pu préparer.";if(VYE.fo===F)vyFoDessine()}
 async function vyFoEnvoie(){const F=VYE.fo,v=VYE.v,B=vyBase();if(!F||!v||F.occupe)return;
-  const nom=voyTexte(F.nom,voyAjoutMax().nom),texte=voyTexte(F.texte,voyAjoutMax().texte),uid=vyBrMoi();
+  const nom=voyTexte(F.nom,voyAjoutMax().nom),texte=voyTexte(F.texte,voyAjoutMax().texte),uid=F.uid;
   if(!nom){F.msg="Écris ton nom : il signe ton ajout.";vyFoDessine();return}
   if(!texte&&!F.imgs.length){F.msg="Ajoute une photo ou une note.";vyFoDessine();return}
-  F.occupe=true;vyFoDessine();VYE.monNom=nom;
+  F.occupe=F.envoi=true;vyFoDessine();VYE.monNom=nom;
   const b={k:uid+"|"+v.id+"|"+voyMarque(),uid,v:v.id,titre:v.fiche.titre,jour:F.d,etape:F.etape,nom,texte,imgs:F.imgs,fait:0,etat:"attente"};
   try{await vyBrPose(b)}catch(_){F.occupe=false;F.msg="Ce téléphone ne permet pas de garder le brouillon.";vyFoDessine();return}
   LS.set("ion27:vybr",uid); /* pour remontrer le brouillon après un redémarrage sans réseau */
@@ -62,17 +62,22 @@ async function vyFoEnvoie(){const F=VYE.fo,v=VYE.v,B=vyBase();if(!F||!v||F.occup
   if((vyHaut()||{}).vue==="ajout")history.back()}
 
 /* le voyage se ferme pendant la saisie (accès retiré) : le texte et les photos restent en brouillon */
-function vyFoSauve(){const F=VYE.fo,uid=vyBrMoi();VYE.fo=null;if(!F||!uid||(!F.texte&&!F.imgs.length)||F.occupe)return;
-  vyBrPose({k:uid+"|"+F.v+"|"+voyMarque(),uid,v:F.v,titre:VYE.v?VYE.v.fiche.titre:"",jour:F.d,etape:F.etape,nom:F.nom,texte:F.texte,imgs:F.imgs,fait:0,etat:"refus",raison:"Le voyage s'est fermé avant l'envoi."}).then(vyBrCharge).then(()=>vyDessine(),()=>{})}
+function vyFoSauve(){const F=VYE.fo,M=voyAjoutMax();VYE.fo=null;if(!F||F.envoi||(!F.texte&&!F.imgs.length))return;
+  vyBrPose({k:F.uid+"|"+F.v+"|"+voyMarque(),uid:F.uid,v:F.v,titre:F.titre,jour:F.d,etape:F.etape,nom:voyTexte(F.nom,M.nom),texte:voyTexte(F.texte,M.texte),imgs:F.imgs,fait:0,etat:"refus",raison:"Le voyage s'est fermé avant l'envoi."}).then(vyBrCharge).then(()=>vyDessine(),()=>{})}
 
 /* ---------- envoi ---------- */
-const VYEN={enCours:{}};
+const VYEN={enCours:{},file:Promise.resolve()};
+/* un seul envoi à la fois, tous brouillons confondus : deux envois prendraient le même numéro */
+function vyBrEnvoie(k){if(VYEN.enCours[k])return Promise.resolve("attente");VYEN.enCours[k]=true;
+  const p=VYEN.file.then(()=>vyBrEnvoi1(k)).finally(()=>{delete VYEN.enCours[k]});VYEN.file=p.catch(()=>{});return p}
 /* "" : tout est parti ; "attente" : à reprendre ; "refus" */
-async function vyBrEnvoie(k){if(VYEN.enCours[k])return"attente";VYEN.enCours[k]=true;
+async function vyBrEnvoi1(k){
   let b=null;try{b=(await vyBrouillons()).find(x=>x.k===k);if(!b)return"";
     if(!navigator.onLine||!vyBase())return"attente";const B=vyBase();
     if(B.moi().uid!==b.uid)return"attente"; /* jamais sous un autre compte */
     const miens=await B.ajouts(b.v,false,{moi:true}),pris={},M=voyAjoutMax(),total=Math.max(1,b.imgs.length);for(const a of miens)pris[a.id]=1;
+    /* les numéros réservés par mes autres brouillons */
+    for(const x of await vyBrouillons(b.uid))if(x.k!==k&&x.v===b.v&&x.num)pris[x.num]=1;
     let photos=miens.filter(a=>a.img).length,n=0;
     while(b.fait<total){if(!await vyBrExiste(k))return"";
       const img=b.imgs[b.fait],d={nom:b.nom,texte:b.fait?"":b.texte,jour:b.jour};if(b.etape)d.etape=b.etape;if(img)d.img=img;
@@ -85,8 +90,7 @@ async function vyBrEnvoie(k){if(VYEN.enCours[k])return"attente";VYEN.enCours[k]=
       b.num=id;await vyBrMaj(b);await B.ajouter(b.v,id,d);pris[id]=1;delete b.num;
       if(img)photos++;b.fait++;await vyBrMaj(b)}
     await vyBrOte(k);return""}
-  catch(e){const i=voyIssue(e);if(b&&i==="refus"){b.etat="refus";b.raison="";try{await vyBrMaj(b)}catch(_){/* gardé tel quel */}return"refus"}return"attente"}
-  finally{delete VYEN.enCours[k]}}
+  catch(e){const i=voyIssue(e);if(b&&i==="refus"){b.etat="refus";b.raison="";try{await vyBrMaj(b)}catch(_){/* gardé tel quel */}return"refus"}return"attente"}}
 /* au retour du réseau, et à l'ouverture de « Mes voyages » : les brouillons en attente partent, une fois */
 async function vyBrVide(){if(!navigator.onLine||!vyBase())return;const uid=vyBase().moi().google?vyBase().moi().uid:"";if(!uid)return;let parti=false;
   for(const b of await vyBrouillons(uid))if(b.etat==="attente"&&await vyBrEnvoie(b.k)==="")parti=true;

@@ -55,6 +55,20 @@ function voyFusion(base,mien,leur){const r=Object.assign({},leur);
   for(const k of voyCles(Object.assign({},base,mien)))if(JSON.stringify(mien[k])!==JSON.stringify(base[k])){if(mien[k]===undefined)delete r[k];else r[k]=mien[k]}
   return r}
 
+/* les étapes, une par une : mes ajouts, retraits et champs changés par-dessus les leurs ; l'ordre est le mien
+   seulement si je l'ai changé */
+function voyFusionEtapes(base,mien,leur){const J=JSON.stringify,de=L=>{const r={};for(const e of L||[])r[e.id]=e;return r},B=de(base),M=de(mien),T=de(leur);
+  if(J(mien||[])===J(base||[]))return leur||[];
+  const ordre=L=>(L||[]).map(e=>e.id).filter(id=>B[id]&&M[id]&&T[id]),bouge=J(ordre(mien))!==J(ordre(base)),
+    garde=id=>!!(M[id]&&T[id]||M[id]&&(!B[id]||J(M[id])!==J(B[id]))||T[id]&&!M[id]&&!B[id]),
+    ids=((bouge?mien:leur)||[]).map(e=>e.id).filter(garde),autre=(bouge?leur:mien)||[];
+  autre.forEach((e,i)=>{if(!garde(e.id)||ids.indexOf(e.id)>=0)return;const av=autre.slice(0,i).reverse().find(x=>ids.indexOf(x.id)>=0);ids.splice(av?ids.indexOf(av.id)+1:0,0,e.id)});
+  const r=ids.map(id=>M[id]&&T[id]?voyFusion(B[id]||{},M[id],T[id]):M[id]||T[id]);
+  /* un trajet dont le départ a changé ne vaut plus, sauf celui que j'ai saisi */
+  return voyTrajetsSurs(leur,r,"","",{}).map(e=>{const m=M[e.id];return m&&m.trajet&&J(m.trajet)!==J((B[e.id]||{}).trajet)?Object.assign({},e,{trajet:m.trajet}):e})}
+function voyFusionJour(base,mien,leur){const r=voyFusion(base,mien,leur),m=voyFusion(base.meteo||{},mien.meteo||{},leur.meteo||{}),e=voyFusionEtapes(base.etapes,mien.etapes,leur.etapes);
+  if(voyCles(m).length)r.meteo=m;else delete r.meteo;if(e.length)r.etapes=e;else delete r.etapes;return r}
+
 /* ---------- relance d'import : ce qui a été fait dans l'appli reste ---------- */
 /* les lieux cités par des journées gardées ne sont jamais supprimés */
 function voyLieuxCites(jours){const r={};for(const d of voyCles(jours))for(const e of jours[d].etapes||[])if(e.lieu)r[e.lieu]=1;return r}

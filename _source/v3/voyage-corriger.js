@@ -41,7 +41,7 @@ function vyCoListe(){const C=VYE.co,j=C.jour,m=j.meteo||{},E=vyCoEtapes(),dis=C.
       (l?"":'<p class="hint2">Pas de position.</p>')+b("co-place",C.sel===e.id&&C.deplace?"Touche la carte…":l?"Déplacer":"Placer sur la carte")+b("co-haut","↑","s",!i)+b("co-bas","↓","s",i===E.length-1)+b("co-ote","Retirer","d")+'</section>';
     avant=e});
   return h+(E.length?"":'<p class="hint2">Aucune étape. Touche la carte pour en ajouter une.</p>')+'<p class="vybar"><button class="btn skm" data-vy="co-ok"'+(vyCoChange()&&!C.envoi?"":" disabled")+dis+'>Enregistrer</button></p>'}
-function vyCoMaj(){if((vyHaut()||{}).vue!=="corriger"||!$("vyCoL"))return;$("vyCoL").innerHTML=vyCoListe();vyCoPoints()}
+function vyCoMaj(){if((vyHaut()||{}).vue!=="corriger"||!$("vyCoL"))return;VYE.co.hors={}; /* redessiné : les champs montrent les valeurs gardées */$("vyCoL").innerHTML=vyCoListe();vyCoPoints()}
 
 /* ---------- carte ---------- */
 function vyCoReperes(){return vyCoEtapes().map((e,i)=>({e,i,l:vyCoLieu(e)})).filter(x=>x.l)}
@@ -169,7 +169,7 @@ function vyClicCorriger(a,t){const id=t.dataset.id,C=VYE.co;
   if(a==="co-ok")vyCoEnregistre();
   else if(a==="co-undo")vyCoRevient();
   else if(a==="co-defaire"){if(!vyCoChange()||confirm("Ce que tu n'as pas enregistré sera perdu. Continuer ?"))vyDefaire().then(c=>{if(VYE.co!==C)return;const d=C.d;VYE.co=vyCoEtat(d);VYE.co.msg=c?vyEcMsg(c):"Enregistrement annulé.";vyCarteOte();vyDessine()})}
-  else if(a==="co-force"){const cur=VYE.v.jours[C.d],N=vyCoEtat(C.d);C.jour=voyFusion(C.base.jour,C.jour,N.jour);C.lieux=voyFusion(C.base.lieux,C.lieux,N.lieux);
+  else if(a==="co-force"){const cur=VYE.v.jours[C.d],N=vyCoEtat(C.d);C.jour=voyFusionJour(C.base.jour,C.jour,N.jour);C.lieux=voyFusion(C.base.lieux,C.lieux,N.lieux);
     C.rev=cur&&cur.rev||"";C.base=N.base;C.histo=[];C.conflit=false;vyCoEnregistre()}
   else if(a==="co-leur"){VYE.co=vyCoEtat(C.d);vyCarteOte();vyDessine()}
   else if(a==="co-zin"||a==="co-zout"){const[s,w,n,e]=C.cadre||vyCoCadre(),k=a==="co-zin"?.25:-.5,sel=vyCoLieu(vyCoEtape(C.sel)),la=sel?sel.a:(s+n)/2,lo=sel?sel.o:(w+e)/2,h=(n-s)*(1-k)/2,l=(e-w)*(1-k)/2;C.cadre=[la-h,lo-l,la+h,lo+l];vyCoSvg()}
