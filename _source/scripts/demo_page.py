@@ -3,7 +3,7 @@
 Appelé par build_repo.py, qui lui donne ses fonctions de composition : la démo suit l'appli sans rien recopier.
 Sources : _source/demo-page/ (cale et écran d'entrée) et _source/donnees/demo/ (tout le contenu inventé).
 """
-import json, os, shutil
+import glob, json, os, shutil
 
 def remplacer(page, avant, apres):
     """Un remplacement qui ne trouve pas sa cible arrête la construction : mieux que de publier une démo ouverte."""
@@ -23,7 +23,12 @@ AUTRES = ('infos-trajet.html', 'infos-bateau.html', 'infos-budget.html', 'infos-
 def apres(S):
     return {f'donnees/{n}.js': lire(f'{S}/donnees/demo/apres-{n}.js') for n in APRES}
 
-def autres():
+def autres(S):
+    # une fiche renommée ou découpée ne serait plus remplacée, sans bruit : la construction s'arrête
+    sources = ''.join(lire(f) for f in glob.glob(S + '/app.html') + glob.glob(S + '/*.js') + glob.glob(S + '/app/*.js') + glob.glob(S + '/ext/*.js'))
+    for n in AUTRES:
+        if f'@inclure donnees/{n}' not in sources:
+            raise SystemExit('demo_page.py : fiche à remplacer jamais incluse : donnees/' + n)
     return {f'donnees/{n}': f'donnees/demo/{n}' for n in AUTRES}
 
 def cale(S, europe):

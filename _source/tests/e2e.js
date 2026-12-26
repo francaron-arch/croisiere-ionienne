@@ -5076,6 +5076,12 @@ async function demoIntacte(p) {
   ok(!hors.length, 'appel inattendu : ' + hors.join(' | '));
 }
 const demoTitre = p => txt(p, '#demoG b');
+/* aucune vraie information dans ce que la démo montre ou peut montrer : bateau loué, annonce, prix, vol, effectif */
+async function demoInventee(p) {
+  const vrai = await p.evaluate(() => { const h = [...document.querySelectorAll('#splash, #infoP, #crewP, #cards, #sheet, #feuille')].map(x => x.innerHTML).join(' ');
+    const m = /Deep Blue|samboat|Lagoon 39|Transavia|5 800|4 960|3 500|14:15|18:05|pour neuf|Ve 27|15 mars/i.exec(h); return m && h.slice(Math.max(0, m.index - 60), m.index + 40); });
+  ok(!vrai, 'vraie information dans la démo : ' + vrai);
+}
 async function demoSuite(p) { await p.click('#demoG .o'); await sleep(1200); }
 T('E345', 'Démo : entrée « Mes voyages », visite en équipier sans rechargement, rien gardé sur le téléphone (#345)', async () => {
   const p = await demo();
@@ -5093,10 +5099,7 @@ T('E345', 'Démo : entrée « Mes voyages », visite en équipier sans rechargem
   await demoSuite(p); ok(/Notre semaine/.test(await p.evaluate(() => document.body.innerText)), 'carnet absent');
   ok(await p.evaluate(() => window.__meme === 1), 'la page a été rechargée entre deux étapes');
   await shot(p, 'E345-demo-equipier');
-  /* aucune vraie info de réservation dans ce que la démo montre : bateau loué, annonce, prix */
-  const tout = await p.evaluate(() => document.body.textContent.replace(/\s+/g, ' ') + [...document.querySelectorAll('a[href], [data-cred]')].map(a => a.href || a.dataset.cred).join(' '));
-  const vrai = /Deep Blue|samboat|Lagoon 39|Transavia|5 800|4 960|3 500|14:15|18:05/i.exec(await p.evaluate(() => [...document.querySelectorAll('#splash, #infoP, #crewP, #cards')].map(x => x.innerHTML.replace(/placeholder="[^"]*"/g, '')).join(' ')));
-  ok(!vrai && tout, 'vraie information dans la démo : ' + (vrai && vrai[0]));
+  await demoInventee(p);
   await p.goto(BASE + '/demo/', { waitUntil: 'load' }); await sleep(900);
   ok(await has(p, '#demoC'), 'revenir à l\'adresse saute « Mes voyages »');
   await demoIntacte(p);
@@ -5108,11 +5111,13 @@ T('E3450', 'Démo : en skipper, puis Naples avec sa carte et son carnet (#345)',
   ok(/skipper · 1\/5/.test(await txt(p, '#demoG small')) && /Capitaine/.test(await p.evaluate(() => document.body.innerText)), 'pas en skipper');
   await p.click('#demoG [data-a="ok"]'); await p.$eval('[data-skmenu]', b => b.click()); await sleep(700);
   ok(/Ce qui sert/.test(await txt(p, '#crB')) && !await has(p, '#crB [data-a="eqOn"], #crB [data-a2="vis"], #crB [data-a2="ap"], #crB [data-a="skGoogle"]') && !/lien d.invitation|Lien visiteur/.test(await txt(p, '#crB')), 'menu skipper de la démo : un lien à partager ou un compte');
+  await demoInventee(p);
   await p.goto(BASE + '/demo/', { waitUntil: 'load' }); await sleep(900);
   await p.click('#demoC .dm[data-t="nap"]'); await sleep(1800);
   ok(/Deux jours dans la baie de Naples/.test(await txt(p, '#splash')) && /2 → 3 août 2025/.test(await txt(p, '#splash')), 'accueil de Naples');
   await demoSuite(p); ok(/Procida/.test(await p.evaluate(() => document.body.innerText)) && /^2 j/.test(await txt(p, '#dayBar .dall')), 'carte de Naples');
   await demoSuite(p); ok(await p.evaluate(() => document.querySelectorAll('img[src^="data:image/jpeg"]').length >= 2), 'photos du carnet');
+  await demoInventee(p);
   await shot(p, 'E345-demo-naples');
   await p.$eval('#itabs [data-ig="abord"]', b => b.click()); await p.$eval('#itabs [data-t="meteo"]', b => b.click()); await sleep(500);
   await demoIntacte(p);
