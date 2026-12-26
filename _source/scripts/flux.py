@@ -101,13 +101,19 @@ def apres_fini(tickets, cites):
             and de_l_appli(t) and FINI not in noms(t)]
 
 
+def plus_tard(t, v):
+    """Ticket d'une version majeure à venir (« 3.0.0 · … » quand on publie une 2.x) : son code n'est pas dans
+    l'appli publiée (_source/v3/, #32). Il garde son étape et son titre, et ne part pas en production avec la 2.x."""
+    return bool(version(t)) and ver(version(t))[0] > ver(v)[0]
+
+
 def apres_recette(tickets, cites, v):
     """« En cours » devient « En recette » ; un ticket déjà en recette prend la nouvelle version, et sa correction est finie.
     Un ticket déjà en production qu'on corrige rouvre : François essaie la correction comme le reste."""
     out = []
     for t in tickets:
         suivi = etape(t) in ('2', '3', '4') if t['state'] == 'open' else t.get('state_reason') != 'not_planned' and en_correction(t)
-        if t['number'] in cites and suivi and de_l_appli(t):
+        if t['number'] in cites and suivi and de_l_appli(t) and not plus_tard(t, v):
             out.append((t['number'], {'etape': '4', 'titre': v + ' · ' + re.sub(r'^\d+\.\d+(?:\.\d+)? · ', '', t['title']), 'corrige': en_correction(t), **({'moins': [FINI]} if FINI in noms(t) else {})}))
     return out
 
@@ -240,7 +246,7 @@ def main(a):
     d = decide(tickets)
     appliquer(tickets, d)
     print(f'{len(d)} ticket(s) déplacé(s).')
-    if a[0] == 'recette' and not d:
+    if a[0] == 'recette' and not d and not any(t['number'] in cites and plus_tard(t, a[3]) for t in tickets):
         raise RuntimeError('aucun des tickets cités ne peut passer en recette')
 
 

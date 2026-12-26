@@ -1442,6 +1442,19 @@ test('U3741 escale posée librement près des 4 endroits : la route ne mord aucu
   assert.deepEqual([...new Set(fautes)], []);
 });
 
+/* ---------- la 3.0 en préparation (#32) ---------- */
+test('U3201 rien de la 3.0 en production : ni ses fichiers ni ses lignes « //@v3 » dans la page ou la démo', () => {
+  const R = path.join(__dirname, '..', '..'), v3 = path.join(__dirname, '..', 'v3');
+  const lignes = fs.readdirSync(v3).flatMap(f => fs.readFileSync(path.join(v3, f), 'utf8').split('\n')).map(l => l.trim())
+    .filter(l => l.length > 25 && !/^(\/\/|\/\*)/.test(l) && !/\*\/$/.test(l));
+  assert.ok(lignes.length, 'aucune ligne à chercher');
+  for (const f of ['index.html', 'demo/index.html']) {
+    const page = fs.readFileSync(path.join(R, f), 'utf8');
+    assert.ok(!page.includes('//@v3'), f);
+    assert.deepEqual(lignes.filter(l => page.includes(l)), [], f);
+  }
+});
+
 /* ---------- voyage lu par rôles (#73) ---------- */
 /* Les données de l'équipage désignent les jours, escales et trajets par leur identifiant : on peut
    en ajouter, jamais en renommer ni en retirer (voyage-fige.json, figé sur la 2.17). */

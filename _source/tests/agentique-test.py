@@ -158,6 +158,10 @@ class Recette(unittest.TestCase):
         self.assertEqual(flux.apres_fini([t(1, '3'), t(2, '4'), t(3, '3', flux.FINI), t(4, '3', 'Épopée · Méthode et suivi')], {1, 2, 3, 4}), [(1, {'plus': [flux.FINI]})])
         corrige = {**t(5, '4'), 'body': '**Correction :** bouton'}; self.assertEqual([n for n, _ in flux.apres_fini([corrige], {5})], [5])
         self.assertEqual(flux.apres_recette([t(3, '3', flux.FINI)], {3}, '2.9.0')[0][1]['moins'], [flux.FINI])
+        # un ticket de la 3.0 cité dans une recette 2.x ne bouge pas (#32) ; en recette 3.0.0, si
+        futur = {**t(6, '3'), 'title': '3.0.0 · Voyages'}
+        self.assertEqual(flux.apres_recette([futur], {6}, '2.9.0'), [])
+        self.assertEqual(flux.apres_recette([futur], {6}, '3.0.0')[0][1]['etape'], '4')
 
     def test_gros_ticket(self):
         self.assertIsNone(recette.gros_ticket('2.1.0', '2.1.1\n', ['_source/ext/socle.js', 'index.html']))

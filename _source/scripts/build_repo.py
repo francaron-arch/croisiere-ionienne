@@ -52,9 +52,13 @@ if '--fb' in sys.argv:
 # empreinte de fb.js : la page s'en sert pour écarter une copie hors ligne d'une version précédente (#104)
 fbh=hashlib.sha256(open(R+'/fb.js','rb').read()).hexdigest()[:16]
 chg='window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';'+('window.PRODV='+json.dumps(prodv)+';' if REC else '')
-def composer(T,data,chg,appv,suite={},essai='',autres={}):
-    return T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')).replace('/*EXTJS*/','\n'.join(lire(S+'/'+f,suite,autres) for f in ('core.js','securite.js','brevet.js','ext.js'))+essai)
-out=composer(T,data,chg,appv,essai='\n'+lire(S+'/demo.js') if REC else '')  # données d'essai : jamais dans la vraie appli
+# La 3.0 en préparation (#32) : _source/v3/ n'entre que dans la construction de recette.
+V3JS=sorted(glob.glob(S+'/v3/*.js'));V3CSS=sorted(glob.glob(S+'/v3/*.css'))
+def composer(T,data,chg,appv,suite={},essai='',autres={},v3=False):
+    page=T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')+(''.join(lire(f) for f in V3CSS) if v3 else '')).replace('/*EXTJS*/','\n'.join(lire(S+'/'+f,suite,autres) for f in ('core.js','securite.js','brevet.js','ext.js'))+essai+(''.join('\n'+lire(f) for f in V3JS) if v3 else ''))
+    # la 3.0 en préparation : hors de la recette, ses fichiers ne sont pas ajoutés et ses lignes « //@v3 » sont retirées
+    return page if v3 else re.sub(r'(?m)^.*//@v3[ \t]*\n','',page)
+out=composer(T,data,chg,appv,essai='\n'+lire(S+'/demo.js') if REC else '',v3=bool(REC))  # données d'essai : jamais dans la vraie appli
 open(D+'/index.html','w',encoding='utf-8').write(out)
 # La démo à partager (#345), dans demo/ : la même page sans la variante recette, les photos un cran plus haut.
 suite=demo_page.apres(S);autres=demo_page.autres(S)
