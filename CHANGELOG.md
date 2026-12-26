@@ -6,6 +6,7 @@ Dans la vraie appli : 2.17.1
 
 ## 2.23.0 · 26/12
 - Une démo de l'appli à montrer à des curieux, avec son propre lien : deux voyages inventés, en équipier ou en skipper, rien n'est gardé. Le lien visiteur actuel ne change pas.
+- Skippers : un bouton « Skipper » sur l'accueil réunit les annonces, le lien visiteur, le mode équipier, le carnet à relire et « Ce qui sert ». Ces commandes quittent l'onglet Équipage.
 
 ## 2.22.2 · 26/12
 - Fiche d'une escale venue d'une idée : le lien du « bon plan » se touche, et s'ouvre dans un nouvel onglet.

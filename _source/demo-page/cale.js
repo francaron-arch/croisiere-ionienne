@@ -52,7 +52,7 @@ addEventListener("DOMContentLoaded",()=>{
   const st=document.createElement("style");
   /* « Voir comme mes proches » et « Une remarque » ne mènent nulle part ici : retirés */
   st.textContent=CSS_VISITE+CSS_ENTREE+'[data-ret],[data-a2="ap"],[data-a="skshare"],[data-a="eqOn"],#goInst,#water{display:none!important}details.qfam~details.qfam~details.qfam{display:none}.tg{display:none!important}.ipane [hidden]{display:none!important}'
-    +(nap?'.urgb,#urgTop{display:none!important}' /* les numéros sont ceux de la Grèce */
+    +(nap?'#demoV{left:112px}.urgb,#urgTop{display:none!important}' /* les numéros sont ceux de la Grèce */
       +'#itabs [data-t]:not([data-t="carnet"]),#itabs [data-ig]:not([data-ig="abord"]){display:none!important}':"");
   document.head.append(st);
   /* textes fixes de l'accueil et onglets qui ne concernent pas ce voyage */
@@ -64,7 +64,7 @@ addEventListener("DOMContentLoaded",()=>{
     if(v){v.querySelectorAll("h3,ol,.note,p:not(:first-of-type)").forEach(x=>x.hidden=true);const p=v.querySelector("p");if(p)p.textContent=p.textContent.replace(...V.finSemaine);const l=v.querySelector(".legs");if(l)l.innerHTML=l.innerHTML.replace(...V.finCourse);v.insertAdjacentHTML("beforeend",V.premierJour)}
     if(e)e.querySelectorAll("ul,.tips").forEach(x=>x.hidden=true);if(r)r.querySelectorAll(".tips,h3,h3+p,#checks").forEach(x=>x.hidden=true)}
   if(!role){document.body.append(entreeDemo(C,pref,carteVue,choisir,(p,c)=>{carteVue=c;garderNom(null,voyage,p,c)}));montrerPage();return}
-  if(acc){const b=document.createElement("button");b.id="demoV";b.type="button";b.textContent="⛵ Mes voyages";b.onclick=e=>{e.stopPropagation();choisir(null)};acc.append(b)}
+  if(acc){const b=document.createElement("button");b.id="demoV";b.type="button";b.textContent="⛵ Voyages";b.onclick=e=>{e.stopPropagation();choisir(null)};acc.append(b)}
   const p=document.createElement("button");p.id="demoP";p.type="button";p.textContent="DÉMO · visite";
   const g=document.createElement("div");g.id="demoG";g.setAttribute("role","dialog");g.setAttribute("aria-label","Visite de la démo");
   const montrer=v=>{g.hidden=!v;p.hidden=v};
