@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **26/12/2026** · équipage : **v2.12.0** · recette : voir le journal des versions (elle peut être en avance)
+État au **26/12/2026** · équipage : **v2.17.0** · recette : voir le journal des versions (elle peut être en avance)
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
