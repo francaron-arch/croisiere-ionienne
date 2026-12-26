@@ -209,13 +209,13 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ### Photos en grand (✅ v2.4.0, #110)
 
-- Toucher une photo du bateau, le plan, ou la grande photo d'une fiche ou d'une idée l'ouvre en plein écran, entière, avec son crédit ; les photos du bateau se feuillettent (‹ ›). On pince pour zoomer. ✅ v2.8.4 (#111) : le plan montre le bateau entier, de la pointe avant à l'arrière. ✅ v2.8.4 (#300) : les 18 photos de l'annonce, puis le plan.
+- Toucher une photo du bateau, le plan, ou la grande photo d'une fiche ou d'une idée l'ouvre en plein écran, entière, avec son crédit ; les photos du bateau se feuillettent (‹ › ou, 🧪 v2.21.0 (#302), en glissant le doigt ; rien au-delà de la première et de la dernière, ni quand la photo est agrandie). On pince pour zoomer. 🧪 v2.21.0 (#302) : dans la bande, les photos en hauteur et le plan sont entiers ; téléphone couché, la photo prend la hauteur, la croix et les flèches passent sur les côtés. ✅ v2.8.4 (#111) : le plan montre le bateau entier, de la pointe avant à l'arrière. ✅ v2.8.4 (#300) : les 18 photos de l'annonce, puis le plan.
 - ✕, Échap ou « retour » la ferment, et elle seule. Les vignettes du programme, de l'accueil et des listes gardent leur geste ; le lien d'un crédit reste un lien.
 - Sans réseau, une photo jamais chargée le dit.
 
 ### Changer une photo du bateau (🧪 v2.19.0, #299)
 
-- Le skipper seul : photo du bateau en grand, « Changer cette photo » (puis légende, « Utiliser cette photo » ou « Annuler ») et « Remettre la photo d'origine ». Le plan ne se change pas. Une photo en hauteur est signalée : la bande la coupe, en grand elle reste entière.
+- Le skipper seul : photo du bateau en grand, « Changer cette photo » (puis légende, « Utiliser cette photo » ou « Annuler ») et « Remettre la photo d'origine ». Le plan ne se change pas. 🧪 v2.21.0 (#302) : une photo en hauteur reste entière dans la bande aussi.
 - La photo est réduite sur le téléphone (1600 points au plus, sans la position GPS) et rangée avec la fiche du bateau ; aucune règle nouvelle. Crédit « Photo : équipage ».
 - L'équipage la voit, hors ligne aussi une fois reçue. Le visiteur garde les photos d'origine.
 - Hors ligne : « pas encore envoyée » sous la photo, envoi au retour du réseau. Refus : la photo d'avant revient avec un message, si l'appli est restée ouverte.

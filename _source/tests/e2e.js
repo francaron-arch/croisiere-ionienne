@@ -3152,6 +3152,41 @@ T('E130', 'Photos en grand : bateau, plan et fiche ; Échap, « retour » et le 
   await p.click('#vzV [data-v="x"]'); await sleep(400); ok(!await has(p, '#vzV') && await cls(p, '#sheet', 'on'), 'la fiche reste ouverte');
   return p;
 });
+T('E302', 'Bateau : photos en hauteur et plan entiers dans la bande, téléphone couché, glisser en plein écran, pas en agrandi (#302)', async () => {
+  const p = await page(NARROW); await open(p, { me: 'lea', db: DBE(), query: '?local&phase=prep' }); await enter(p);
+  await p.click('#infoB'); await sleep(700); await p.$eval('#itabs [data-t="bateau"]', e => e.click()); await sleep(400);
+  const cases = await p.$$eval('#boatGal figure.haut img', l => Promise.all(l.map(async i => { i.loading = 'eager'; if (!i.complete) await new Promise(r => { i.onload = r; }); const b = i.getBoundingClientRect(); return { src: i.getAttribute('src'), w: b.width, h: b.height, fit: getComputedStyle(i).objectFit }; })));
+  ok(cases.map(c => c.src).join() === 'photos/boatPointe.jpg,photos/boatDouche.jpg,photos/boatPlan.jpg' && cases.every(c => c.fit === 'contain' && c.w >= 170 && c.h >= 260 && c.w <= 324), 'bande : ' + JSON.stringify(cases));
+  await p.$eval('#boatGal .plan', f => f.scrollIntoView({ inline: 'start', block: 'center' })); await sleep(400); await shot(p, 'E302-bande');
+  const no = () => txt(p, '#vzV .cnnav span');
+  const glisser = async (dx, dy = 0) => { const v = p.viewport(), x = v.width / 2 - dx / 2, y = v.height / 2 - dy / 2;
+    await p.touchscreen.touchStart(x, y); for (let k = 1; k <= 5; k++) await p.touchscreen.touchMove(x + dx * k / 5, y + dy * k / 5); await p.touchscreen.touchEnd(); await sleep(250); };
+  await p.$eval('#boatGal img', e => e.click()); await sleep(500);
+  await glisser(200); ok(await no() === '1 / 19', 'sur la première, rien ne bouge : ' + await no());
+  await glisser(-200); ok(await no() === '2 / 19', 'vers la gauche : la suivante, ' + await no());
+  await glisser(200); ok(await no() === '1 / 19', 'vers la droite : la précédente, ' + await no());
+  await glisser(-30); await glisser(-80, 200); ok(await no() === '1 / 19', 'geste court ou vertical : ' + await no());
+  const cdp = await p.createCDPSession(); await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 }); await sleep(300);
+  await glisser(-100); ok(await no() === '1 / 19', 'agrandie par pincement : ' + await no());
+  await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 }); await sleep(300);
+  await p.setOfflineMode(true); await glisser(-200); ok(await no() === '2 / 19', 'hors ligne : ' + await no()); await p.setOfflineMode(false);
+  await p.click('#vzV [data-v="x"]'); await sleep(300);
+  await p.$eval('#boatGal .plan img', e => e.click()); await sleep(500); await glisser(-200); ok(await no() === '19 / 19', 'sur la dernière, rien ne bouge : ' + await no());
+  await p.click('#vzV [data-v="x"]'); await sleep(300);
+  /* téléphone couché : la photo en hauteur prend presque toute la hauteur, croix et flèches sur les côtés */
+  await p.setViewport({ width: 640, height: 360, isMobile: true, hasTouch: true }); await sleep(800);
+  const bande = await p.$$eval('#boatGal figure.haut img', l => l.map(i => Math.round(i.getBoundingClientRect().height)));
+  ok(bande.every(h => h >= 180 && h <= 240), 'bande, téléphone couché : une image plus haute que la place libre, ' + bande);
+  await p.$$eval('#boatGal img', l => l[14].click()); await sleep(700);
+  const g = await p.evaluate(() => { const r = s => { const b = document.querySelector('#vzV ' + s).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }; return { img: r('img'), x: r('[data-v="x"]'), av: r('[data-v="-1"]'), ap: r('[data-v="1"]'), nat: document.querySelector('#vzV img').naturalHeight }; });
+  const dedans = b => b[0] >= 0 && b[1] >= 0 && b[2] <= 640 && b[3] <= 360;
+  ok(g.nat === 629 && g.img[3] - g.img[1] >= 300 && g.img[3] <= 360, 'photo couchée : ' + JSON.stringify(g));
+  ok([g.x, g.av, g.ap].every(dedans) && g.av[2] <= g.img[0] && g.ap[0] >= g.img[2] && g.x[0] >= g.img[2], 'croix et flèches sur les côtés : ' + JSON.stringify(g));
+  await shot(p, 'E302-couche');
+  await p.click('#vzV [data-v="1"]'); ok(await no() === '16 / 19', 'flèche, couché : ' + await no()); await glisser(200); ok(await no() === '15 / 19', 'glisser, couché : ' + await no());
+  await p.click('#vzV [data-v="x"]'); await sleep(400); ok(!await has(p, '#vzV'), 'la croix ferme');
+  return p;
+});
 T('E131', 'Idée : un seul choix de type, le genre pour une simple idée, le dessin suit le type (#119)', async () => {
   const p = await page(); const db = DBE(); db.prog = { u1: { type: 'bain', name: 'Retenue', short: 'Retenue', la: 38.6, lo: 20.8, day: 'lun' } };
   db.ideas = { nuit: { t: 'Anse', cat: 'mouillage', stop: 'nuit', la: 38.63, lo: 20.78, by: 'lea', at: J }, port: { t: 'Quai', cat: 'resto', stop: 'port', la: 38.62, lo: 20.79, by: 'lea', at: J }, vieux: { t: 'Vieille crique', cat: 'mouillage', la: 38.61, lo: 20.81, by: 'lea', at: J }, ret: { t: 'Retenue', cat: 'plage', stop: 'bain', la: 38.6, lo: 20.8, by: 'lea', at: J, prog: 'u1' } };
@@ -4531,12 +4566,14 @@ T('E2990', 'Photos du bateau : le skipper change et remet, légende et crédit s
   ok(d.img.startsWith('data:image/jpeg;base64,') && d.img.length <= 340000 && dim[0] > 900 && dim[0] <= 1600 && d.mot === 'Vu cet été', 'enregistré : ' + d.img.length + ' ' + dim);
   let v = await lire(p); ok(v.src.startsWith('data:image/jpeg') && v.mot === 'Vu cet été' && v.cred === 'Photo : équipage' && /et de l'équipage/.test(v.aide), 'bande : ' + JSON.stringify(v));
   ok(/équipage/.test(await txt(p, '#vzV small')) && await has(p, '#vzV [data-v="or"]'), 'en grand : ' + await txt(p, '#vzV')); await noOverflow(p, 'Photo du bateau'); await shot(p, 'E2990-grand');
-  /* une photo en hauteur est signalée */
-  await choisir(1200, 1800); ok(await has(p, '#vzV .vzhaut'), 'hauteur non signalée'); await p.click('#vzV [data-v="non"]'); await sleep(300);
+  /* une photo en hauteur n'est plus coupée dans la bande (#302) : sa case prend sa forme, sans avertissement */
+  await choisir(1200, 1800); ok(!await has(p, '#vzV .vzhaut'), 'avertissement devenu faux'); await p.click('#vzV [data-v="ok"]'); await sleep(900);
+  ok(await p.$eval('#boatGal figure', f => f.classList.contains('haut') && getComputedStyle(f.querySelector('img')).objectFit === 'contain'), 'photo du skipper en hauteur coupée dans la bande');
   /* sans réseau : remettre l'origine ne passe pas pour envoyé */
   await p.setOfflineMode(true); await p.click('#vzV [data-v="or"]'); await sleep(700);
   v = await lire(p); ok(v.src === origine.src && v.mot === origine.mot + ' · pas encore envoyée' && v.alt === origine.alt && !v.cred, 'remise hors ligne : ' + JSON.stringify(v));
   await p.setOfflineMode(false); await sleep(900); v = await lire(p); ok(v.mot === origine.mot && v.aide === origine.aide && (await base()).img === '', 'au retour du réseau : ' + JSON.stringify(v));
+  ok(await p.$eval('#boatGal figure', f => !f.classList.contains('haut')), 'case restée en hauteur après « Remettre »');
   p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
   /* refus de la base : l'ancienne reste, avec un message */
   await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres')); await choisir(1600, 1200); await p.click('#vzV [data-v="ok"]'); await sleep(1200);

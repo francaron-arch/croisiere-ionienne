@@ -32,7 +32,7 @@ function boatChoisie(){const file=BPHF.files[0],slot=BPHS,n=++BPHN;if(!file||!VZ
   toast("Préparation de la photo…",2500);
   shrink(file,1600,340000).then(img=>{const im=new Image();im.onload=()=>{if(n!==BPHN||!VZ||VZ.l[VZ.i].slot!==slot)return;
       const b=BPH.find(x=>x.slot===slot),p=DATA.boatPh[slot];
-      VZ.pre={slot,img,mot:p?p.mot:b.mot,haut:im.naturalHeight>im.naturalWidth};vzView()};im.src=img})
+      VZ.pre={slot,img,mot:p?p.mot:b.mot};vzView()};im.src=img})
     .catch(err=>{console.warn(err);if(n===BPHN)toast(PHERR,6000)})}
 /* img vide : remettre la photo d'origine. Sans réseau, la base garde l'envoi pour plus tard ; un refus
    passe par ST.onError, et la photo d'avant revient d'elle-même. */
