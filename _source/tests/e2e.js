@@ -4471,6 +4471,25 @@ T('E325', 'Skipper : la fiche d\'un resto, d\'une activité ou d\'une escale n\'
   }
   return p;
 });
+T('E331', 'Skipper : sur la fiche d\'un resto, la liste « Type » prend toute la largeur ; rando et escale gardent deux colonnes (#331)', async () => {
+  const resto = { t: 'Taverne du port', cat: 'resto', day: 'lun', la: 38.45, lo: 20.69, by: 'paul', at: 1, likes: {} };
+  const p = await page(); await open(p, { me: 'fran', sk: true, db: { ...DBE(), crew: CREW, ideas: { m1: resto } } }); await enter(p); await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="lun"]'); await sleep(600);
+  await p.$eval('#cards [data-ji="m1"]', e => e.click()); await sleep(600); await p.$eval('#shB [data-a="ideaProg"]', e => e.click()); await sleep(700);
+  /* part de la largeur intérieure du formulaire prise par la liste « Type » */
+  const part = () => p.$eval('#edF [name="type"]', e => e.getBoundingClientRect().width / document.getElementById('edF').getBoundingClientRect().width);
+  ok((await part()) > .98, 'resto neuf : ' + await part()); await shot(p, 'E331-resto');
+  await p.$eval('#edF .acts button.btn:not(.s)', e => e.click()); await sleep(900);
+  await p.$eval('#shB [data-edit]', e => e.click()); await sleep(600);
+  ok((await part()) > .98, 'resto existant : ' + await part()); await p.$eval('#edF [data-a="cancel"]', e => e.click()); await sleep(600);
+  for (const [sel, voisin, nom] of [['.card[aria-label^="Anogi"]', 'lvl', 'rando'], ['.card:not(.ac):not(.ovc)', 'day', 'escale']]) {
+    await p.click('#shX'); await sleep(500); await p.click('#dayBar [data-d="mer"]'); await sleep(600);
+    await p.$eval('#cards ' + sel, e => e.click()); await sleep(800); await p.$eval('#shB [data-edit]', e => e.click()); await sleep(600);
+    const cote = await p.$eval('#edF', (f, v) => { const R = n => f.elements[n].getBoundingClientRect(), a = R('type'), b = R(v); return Math.abs(a.top - b.top) < 2 && b.left > a.right; }, voisin);
+    ok(cote, nom + ' : « Type » et « ' + voisin + ' » pas côte à côte');
+    await p.$eval('#edF [data-a="cancel"]', e => e.click()); await sleep(600);
+  }
+  return p;
+});
 T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchent, aucune escale sous la puce du filtre (#314)', async () => {
   const p = await page();
   const mesure = () => p.evaluate(() => { const R = e => e.getBoundingClientRect();
