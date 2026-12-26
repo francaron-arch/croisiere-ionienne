@@ -119,6 +119,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 | Après | Revivre la croisière | Espace équipage |
 
 - Le numéro de version est en bas. Le toucher ouvre le journal des versions ; le journal technique est derrière.
+- 🧪 v2.25.0 (#393), journal regroupé : les versions sont rangées en groupes (le plus récent en haut), chacun avec un titre, les versions couvertes et trois lignes au plus. « Voir les versions » déroule les entrées comme avant, « Refermer » les replie ; tout est replié à chaque ouverture. En recette, chaque version absente de la vraie appli reste signalée, et le groupe le dit (« pas encore » ou « en partie pas encore »).
+- 🧪 v2.25.0 (#392), « Nouveau dans l'appli » : quand un nouveau groupe du journal arrive, une fenêtre montre ses trois lignes, avec « OK » et « Voir le détail » (le journal). Une seule fois par groupe et par téléphone : la croix, « OK », à côté et Échap la ferment. Rien à la première ouverture (y compris la première après la mise à jour qui apporte la fenêtre), rien pour le visiteur, l'aperçu « mes proches » ni la démo, rien tant qu'une autre fenêtre est ouverte ou après un premier toucher (ce sera la fois suivante). Elle ne dit rien des changements du voyage, signalés comme avant. Rien n'est envoyé. Ouverte sans qu'on ait touché l'écran, le « retour » d'Android peut quitter l'appli au lieu de la fermer : elle ne revient pas pour autant. En recette, « Revoir « Nouveau dans l'appli » » (données d'essai) permet de l'essayer.
 - Un bouton propose d'installer l'appli tant qu'elle ne l'est pas.
 
 ✅ v1.24 : l'accueil propose aussi « Infos et sécurité » (ex « Vol, bateau, budget ») et « 🆘 Urgences », qui ouvre directement les numéros.

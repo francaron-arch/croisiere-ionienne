@@ -92,6 +92,9 @@
 .dlg .qui{font-weight:800;color:var(--ink);margin:0 0 2px;font-size:16px}
 #whoF{flex-wrap:nowrap;margin:6px 0 8px}#whoF input{flex:1 1 0;min-width:0}
 .dlg .skip{width:100%;min-height:46px}
+/* « Nouveau dans l'appli » (#392) */
+#nvM>div{position:relative}#nvM h2{padding-right:40px}.nvx{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;background:none;color:var(--ink);font-size:20px;cursor:pointer}
+.nvl{margin:10px 0 16px;padding-left:20px;line-height:1.4}.nvl li{margin-bottom:6px}.nvok{width:100%;min-height:46px}.nvd{width:100%;min-height:44px;border:0;background:none;color:var(--ink);font:700 15px var(--fh);text-decoration:underline;cursor:pointer}
 #todoH .pas button[data-todo="qui"]{background:var(--accent);border-color:transparent;color:var(--fonce)}
 .apropos{display:block;width:100%;min-height:46px;margin:0 0 12px}
 /* petit écran : tout doit tenir sans faire défiler */

@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as d:
     os.makedirs(avant)
     archive = subprocess.run(['git', '-C', R, 'archive', base], check=True, capture_output=True).stdout
     subprocess.run(['tar', '-x', '-C', avant], input=archive, check=True)
-    for f in ('_source/VERSION', 'CHANGELOG.md'):
+    for f in ('_source/VERSION', 'CHANGELOG.md', '_source/journal.json'):
         shutil.copy(os.path.join(apres, f), os.path.join(avant, f))
     for racine in (avant, apres):
         outil = os.path.join(racine, '_source/scripts/build_repo.py')

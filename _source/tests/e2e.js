@@ -597,6 +597,62 @@ T('X4', 'Sécurité des tests : aucune requête vers Firebase ou Google', async 
   p.note = p.blocked.length ? 'requêtes bloquées : ' + [...new Set(p.blocked.map(u => u.split('/')[2]))].join(', ') : 'aucune requête externe'; return p;
 });
 
+/* =================== JOURNAL REGROUPÉ ET NOUVEAUTÉS (#393, #392) =================== */
+const nvVu = (p, v) => p.evaluate(v => v == null ? localStorage.removeItem('ion27:nouv:demo') : localStorage.setItem('ion27:nouv:demo', v), v);
+const nvLu = p => p.evaluate(() => localStorage.getItem('ion27:nouv:demo'));
+const relance = async p => { await p.reload({ waitUntil: 'load' }); await sleep(2500); };
+
+T('E393', 'Journal regroupé : groupes repliés, un groupe se déroule et se referme, tout replié à la réouverture, liste à plat sans groupes (#393)', async () => {
+  const p = await page({ width: 320, height: 568, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.$eval('#spVer', e => e.click()); await sleep(400);
+  const etat = () => p.$$eval('#chgBox section.jg', l => l.map(s => ({ t: s.querySelector('h3').textContent, n: s.querySelectorAll('ul li').length, ouvert: !!s.querySelector('h4').offsetParent, aria: s.querySelector('button').getAttribute('aria-expanded') })));
+  let G = await etat(); ok(G.length >= 7 && G.every(g => !g.ouvert && g.aria === 'false'), 'groupes : ' + JSON.stringify(G));
+  ok(await vis(p, '#chgBox [data-top="x"]'), '« Fermer » absent');
+  const nb = await p.$$eval('#chgBox h4', l => l.length), tout = (await p.evaluate(() => window.CHANGES.split('\n').filter(l => l.startsWith('## ')).length));
+  ok(nb === tout, 'versions rangées : ' + nb + ' sur ' + tout);
+  const b = () => p.$$eval('#chgBox section.jg button', l => l[1].click());
+  await b(); await sleep(200); G = await etat(); ok(G[1].ouvert && G[1].aria === 'true' && !G[0].ouvert, 'déroulé : ' + JSON.stringify(G.slice(0, 2)));
+  await shot(p, 'E393');
+  await p.$eval('#chgBox', e => { e.scrollTop += 1500; }); await b(); await sleep(200);
+  const y = await p.$$eval('#chgBox section.jg', l => l[1].getBoundingClientRect().top); ok(y > 40 && y < 120, 'titre du groupe refermé hors de vue : ' + y);
+  await b(); await p.click('#chgBox [data-top="x"]'); await p.$eval('#spVer', e => e.click()); await sleep(400);
+  ok((await etat()).every(g => !g.ouvert), 'pas replié à la réouverture');
+  await p.click('#chgBox [data-top="x"]'); await p.evaluate(() => { window.GROUPES = null; }); await p.$eval('#spVer', e => e.click()); await sleep(400);
+  ok(!(await has(p, '#chgBox section.jg')) && (await p.$$eval('#chgBox h3', l => l.length)) === tout, 'liste à plat incomplète');
+  return p;
+});
+
+T('E392', 'Nouveau dans l\'appli : rien la première fois, trois lignes une seule fois, OK, croix, retour, Échap et « Voir le détail » (#392)', async () => {
+  const p = await page({ width: 320, height: 568, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW }, wait: 2500 });
+  ok(!(await cls(p, '#nvM', 'on')), 'fenêtre dès la première ouverture');
+  const de = await nvLu(p); ok(/^\d+\./.test(de || ''), 'rien de noté : ' + de);
+  await relance(p); ok(!(await cls(p, '#nvM', 'on')), 'fenêtre sans nouveauté');
+  await nvVu(p, '1.0'); await relance(p);
+  ok(await cls(p, '#nvM', 'on'), 'pas de fenêtre pour un nouveau groupe'); ok(await nvLu(p) === de, 'pas noté à l\'affichage');
+  ok((await p.$$eval('#nvD li', l => l.length)) === 3, 'trois lignes attendues');
+  ok(await p.$eval('#nvM [data-nv="ok"]', e => { const r = e.getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight; }), '« OK » hors de l\'écran');
+  await shot(p, 'E392');
+  await p.click('#nvM [data-nv="ok"]'); ok(!(await cls(p, '#nvM', 'on')), 'OK ne ferme pas'); await relance(p); ok(!(await cls(p, '#nvM', 'on')), 'revenue après OK');
+  for (const [geste, faire] of [['croix', () => p.click('#nvM [data-nv="x"]')], ['Échap', () => p.keyboard.press('Escape')]]) {
+    await nvVu(p, '1.0'); await relance(p); await faire(); await sleep(300); ok(!(await cls(p, '#nvM', 'on')), geste + ' ne ferme pas'); }
+  await nvVu(p, '1.0'); await relance(p); await p.click('#nvM h2'); await p.goBack(); await sleep(600); ok(!(await cls(p, '#nvM', 'on')), '« retour » ne ferme pas');
+  await nvVu(p, '1.0'); await relance(p); await p.click('#nvM [data-nv="detail"]'); await sleep(400);
+  ok(await vis(p, '#chgBox') && !(await cls(p, '#nvM', 'on')), '« Voir le détail » n\'ouvre pas le journal');
+  return p;
+});
+
+T('E3920', 'Nouveau dans l\'appli : rien par-dessus une autre fenêtre ou après un toucher, rien pour le visiteur (#392)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW }, wait: 2500 });
+  await nvVu(p, '1.0'); await p.reload({ waitUntil: 'load' }); await p.mouse.click(5, 400); await sleep(2500);
+  ok(!(await cls(p, '#nvM', 'on')) && await nvLu(p) === '1.0', 'fenêtre après un toucher, ou notée sans avoir été vue');
+  await p.reload({ waitUntil: 'load' }); await p.evaluate(() => document.getElementById('infoB').click()); await sleep(2500);
+  ok(!(await cls(p, '#nvM', 'on')) && await nvLu(p) === '1.0', 'fenêtre par-dessus les infos');
+  await relance(p); ok(await cls(p, '#nvM', 'on'), 'la fois suivante, elle doit venir');
+  const q = await page(); await open(q, { hash: 'v=demo', wait: 2500 });
+  await nvVu(q, '1.0'); await relance(q); ok(!(await cls(q, '#nvM', 'on')), 'fenêtre pour un visiteur');
+  return p;
+});
+
 /* =================== RECETTE =================== */
 T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', async () => {
   // site de test complet (production + recette/) servi sur un second port
