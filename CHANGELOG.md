@@ -2,14 +2,32 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.9.4
+Dans la vraie appli : 2.12.0
 
-## 2.16.0 · 26/12
+## 2.18.0 · 26/12
 - Carnet : pendant la croisière, une photo peut noter le lieu (annoncé, décochable), et le skipper peut toucher « On est là ». Les escales où l'on est passé s'ajoutent à la journée.
 - Carnet : un livre de bord facultatif, tenu par le skipper, sur la page de chaque journée.
 
-## 2.14.0 · 26/12
+## 2.17.0 · 26/12
+- Skipper : « Passer en équipier », dans Équipage, montre ton appli sans tes boutons de skipper, avec ton prénom et tes votes. Un bouton te rend tout.
+
+## 2.16.1 · 26/12
+- Accueil : sous la date, une ligne donne les milles de la semaine et les nuits au mouillage, même quand des pastilles sont affichées. Elle remplace les quatre cases.
+- Chercher des idées : la liste reste quand le programme se met à jour ; sans réponse du réseau, un message arrive au bout de 10 secondes avec « Réessayer ».
+- « Je prends », un vote, 👍 et 👎 : toucher deux fois vite ne défait plus le choix.
+
+## 2.16.0 · 26/12
+- À bord : le jour réel est marqué dans la barre des jours, « Aujourd'hui » s'y ramène d'un toucher, les milles portent leur unité et « Nuit : … » ouvre la fiche.
+- Quand le skipper change le programme, l'accueil et la journée concernée le disent, avec le jour et l'heure.
+- Les onglets de l'espace équipage et les boutons de l'accueil ne changent plus de place.
+- Skippers : si un autre vient de changer la journée que tu modifies, l'appli le dit avant d'écraser. Une résa supprimée ailleurs ne revient plus toute seule.
+- « Une remarque ? » : ton texte est gardé s'il n'a pas pu partir, toucher à côté ferme la fenêtre sans le perdre, et le choix en haut prend moins de place.
+
+## 2.15.0 · 26/12
+- Carte : pour placer un lieu, une épingle s'affiche. Glisse-la ou touche l'endroit, puis « Placer ici ».
 - Lien visiteur : les photos ajoutées par l'équipage n'y sont plus, des photos d'exemple les remplacent. La page du bateau ne cite plus de prénom.
+
+## 2.14.0 · 26/12
 - Sur dix lieux, le bouton « Fiche Google Maps » ouvre le lieu par son nom, avec ses photos quand Google en a.
 - Carnet : la météo de toute la semaine en un coup d'œil, puis chaque journée en matin, midi et soir, avec la houle et la température de l'eau.
 

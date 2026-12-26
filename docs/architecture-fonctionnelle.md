@@ -1,6 +1,6 @@
 # Architecture fonctionnelle
 
-État au 26/12/2026. En service chez l'équipage : v2.9.4.
+État au 26/12/2026. En service chez l'équipage : v2.12.0.
 
 Ce document dit **qui** fait **quoi**. Les règles détaillées de chaque fonction sont dans [SPECS.md](../SPECS.md).
 
@@ -48,9 +48,9 @@ Les règles de la base (le gardien, côté Google, qui accepte ou refuse chaque 
 ![Parcours clés](archi/2-parcours.png)
 
 1. **Arriver** : le skipper envoie le lien ; l'équipier l'ouvre, choisit son prénom, installe l'appli. Si l'appli installée ne connaît pas l'invitation (cas de l'iPhone), il colle son lien depuis l'accueil.
-2. **D'une idée au programme** : un équipier propose un lieu, les autres votent, le skipper le retient sur une journée ; carte et trajets se recalculent.
+2. **D'une idée au programme** : un équipier propose un lieu (en liste, au bas de la journée voulue), les autres votent, le skipper le retient sur une journée ; carte et trajets se recalculent.
 3. **Annoncer** : le skipper écrit un message court, chacun le lit sur l'accueil et touche « OK, vu ».
-4. **Carnet** : un équipier propose une photo ou un mot, seul le skipper publie. La météo d'une journée finie est calculée par le téléphone du skipper quand il ouvre le carnet ; il peut la corriger. Fermer le panneau abandonne une correction non enregistrée ; une correction refusée revient à l'écran si le carnet est encore ouvert.
+4. **Carnet** : on l'ouvre depuis l'accueil. Un équipier propose des photos (10 au plus d'un coup) ou un mot, seul le skipper publie, au besoin plusieurs propositions d'un toucher. Le carnet publié se lit comme « Notre semaine », puis jour par jour. La météo d'une journée finie est calculée par le téléphone du skipper quand il ouvre le carnet ; il peut la corriger. Fermer le panneau abandonne une correction non enregistrée ; une correction refusée revient à l'écran si le carnet est encore ouvert.
 5. **Signaler** : « Une remarque sur l'appli ? » (équipier et skipper, pas le visiteur) envoie un message qui devient un ticket ; les erreurs de l'appli partent aussi.
 
 « **Voir comme mes proches** » : le skipper ouvre la vraie vue visiteur, puis revient. L'aperçu n'écrit rien dans la base ; juste avant, l'appli envoie la dernière version à la vitrine (et crée le lien, après accord, s'il n'existe pas).
@@ -63,7 +63,7 @@ L'appli change selon la date :
 |---|---|---|
 | Préparation, puis 10 jours avant | « Découvrir le programme » | idées d'abord, puis résas quand le départ approche |
 | Pendant | « Embarquer », ouverture sur le jour en cours | résas, votes, puis idées |
-| Après | « Revivre la croisière » | résas et idées ; le classement du quiz est figé |
+| Après | « Revivre la croisière », qui ouvre le carnet | résas et idées ; le classement du quiz est figé |
 
 ## Ce qu'un skipper doit savoir
 

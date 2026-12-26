@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **26/12/2026** · équipage : **v2.9.4** · recette : voir le journal des versions (elle peut être en avance)
+État au **26/12/2026** · équipage : **v2.12.0** · recette : voir le journal des versions (elle peut être en avance)
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -26,6 +26,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## « Une remarque sur l'appli ? » (v2.1, ✅ ; 25/12, v2.6.2 ✅)
 
+- 🧪 v2.15.1 (#129) : le message reste sur le téléphone tant que la base ne l'a pas accepté (refus tardif, pas encore connecté) ; toucher à côté ferme sans le perdre, « Annuler » l'abandonne ; un envoi resté sans réponse est reproposé à l'ouverture suivante ; les deux choix sont côte à côte ; la clé du lien visiteur recopiée est masquée ; une erreur envoyée toute seule échoue en silence ; son plafond (5 par jour et par téléphone) repart à minuit.
 - Bouton au pied de l'accueil (« Une remarque ? ») et dans l'onglet Équipage (« Une remarque sur l'appli ? »), pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien ; quand il y a des pastilles, le texte d'accueil (et le titre sur petit écran) s'efface sur un écran court pour remonter le bouton. Avec une annonce, le titre s'efface aussi (toutes tailles) ; sur un petit téléphone avec des nouveautés ou une annonce, le bouton peut rester à atteindre en défilant.
 - La fenêtre propose « Plutôt dans Idées » pour une plage ou un resto (le texte commencé est gardé ; depuis l'accueil, « retour » y ramène), puis deux choix : « Ça ne marche pas » ou « Il manque, ou je ne trouve pas ». Le clavier ne s'ouvre pas seul.
 - Elle dit que les messages et les erreurs partent avec le prénom, que l'équipage peut techniquement les lire et qu'ils deviennent des tickets privés sans le prénom.
@@ -51,7 +52,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 13. [Onglet Équipage](#onglet-équipage)
 14. [Annonces](#annonces)
 15. [Mode skipper](#mode-skipper)
-16. [Mode visiteur](#mode-visiteur) · [Voir comme mes proches](#voir-comme-mes-proches)
+16. [Mode visiteur](#mode-visiteur) · [Voir comme mes proches](#voir-comme-mes-proches) · [Passer en équipier](#passer-en-équipier)
 17. [Hors ligne et mises à jour](#hors-ligne-et-mises-à-jour)
 18. [Sauvegarde](#sauvegarde)
 19. [Recette](#recette)
@@ -73,6 +74,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 | Publier une annonce | non | oui | non |
 | Créer ou couper le lien visiteur | non | oui | non |
 | Voir l'appli comme ses proches (✅ v2.7.0) | non | oui | non |
+| Passer en équipier sans ses boutons de skipper (🧪 v2.17.0) | non | oui | non |
 | Retirer quelqu'un de l'équipage | non | oui | non |
 
 - **Équipier** : a reçu le lien d'invitation. Aucun compte à créer.
@@ -95,8 +97,9 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Les photos défilent en continu, même avec l'option « réduire les animations » du téléphone (fondu sans zoom).
 - Badge « 👋 Bonjour » suivi du prénom, le même pour tous. Un skipper sans prénom lit « Bonjour capitaine ».
 - Les annonces non lues s'affichent ici (voir [Annonces](#annonces)).
+- 🧪 v2.16.1 (#320) : sous la date, une seule ligne « ≈ 104 milles · 5 nuits au mouillage », calculée depuis le programme affiché ; elle remplace les quatre cases (jours, milles, nuits, îles). Elle reste à côté des pastilles, et s'efface avec une annonce non lue, des nouveautés dépliées, un téléphone couché, ou la ligne « pas relié » sur un écran court. Les mots du titre et la ligne des dates ne se modifient pas dans l'appli : le skipper demande le changement.
 - ✅ v2.9.3 : téléphone couché, les chiffres et le texte de présentation s'effacent, le titre tient sur une ligne et le bouton principal est à l'écran sans défiler, comme « Coller mon lien » ; avec un message du skipper, la date et le titre cèdent la place, l'annonce prend la largeur et, si elle est très longue, défile avec une ombre au bas du cadre. Sur petit écran, le titre garde un espace avec ce qui suit.
-- Les boutons changent selon la période :
+- 🧪 v2.16.0 (#275) : les boutons gardent la même place à toute période (principal, Espace équipage, Infos et sécurité, Urgences) ; seuls leur texte et la mise en avant changent :
 
 | Période | Bouton principal | Bouton équipage |
 |---|---|---|
@@ -121,9 +124,14 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ✅ v1.23 : « Espace équipage » (nom unique depuis la ✅ v2.3.0, #150 ; avant « Préparer ensemble ») et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Depuis la v2.1.1 (✅), le « retour » du téléphone fait de même.
 - ✅ v2.8.4 (#280) : sur téléphone tenu debout (600 points de large au plus), des boutons bas (44 points au moins) : « Découvrir le programme » sur toute la largeur, les autres deux par deux ; pastilles sur une ligne à partir de 360 points de large ; la ligne de version tient sur une ligne.
 - ✅ v2.9.2 (#280) : sur téléphone debout, deux zones : le bonjour, les messages, la date et le titre en haut, sans le paragraphe sous le titre ; les pastilles et les boutons en bas, avec peu de vide dessous. Les boutons sont dessinés plus bas (38 points) ; la zone qui répond au doigt reste de 44 points.
-- 🧪 v2.11.1 (#305) : tant qu'une annonce n'est pas marquée « OK, vu », « Urgences » se tient en haut de l'accueil, sur tous les écrans, à la place du nom du bateau : une longue annonce ne le pousse plus hors de l'écran.
+- ✅ v2.11.1 (#305) : tant qu'une annonce n'est pas marquée « OK, vu », « Urgences » se tient en haut de l'accueil, sur tous les écrans, à la place du nom du bateau : une longue annonce ne le pousse plus hors de l'écran.
 
 ## Programme et carte
+
+- 🧪 v2.16.0 (#275), repères à bord :
+  - **Aujourd'hui** : pendant la croisière seulement (du départ au retour), un point marque le jour réel dans la barre des jours, sa carte et son titre dans la liste disent « Aujourd'hui », et la carte d'une autre journée propose « ↩ Aujourd'hui ».
+  - Les milles de la barre des jours portent « MN ». « Nuit : … » sur la carte d'une journée ouvre la fiche du mouillage.
+  - **Programme modifié** : un changement du skipper (journée, escale, retrait, remise, retour au programme d'origine) est daté. L'accueil affiche « Programme modifié mardi 8 h », qui ouvre le jour ; la carte de ce jour le dit aussi, avec « OK, vu ». Visiteur compris, sans aucun nom. Rien à la première visite, ni pour un enregistrement sans changement ni pour une coche « à vérifier », ni sur le téléphone qui a fait le changement, ni après la croisière ou au-delà de 30 jours. Un changement fait depuis un téléphone resté en version antérieure n'est pas signalé.
 
 - ✅ v2.2.2 : dans la recherche d'idées, le champ reste visible sous « Accueil » et ✕ quand la liste défile.
 
@@ -142,10 +150,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Pendant la croisière, l'appli s'ouvre sur le jour en cours.
 - ✅ v2.3.0 (#109) : sur un téléphone, le bouton « Liste » en haut montre les mêmes cartes de haut en bas, avec un titre par jour en vue semaine ; « Carte » revient à la carte, cadrée sur la fiche lue. La première ouverture se fait sur la carte, puis le dernier choix est gardé sur le téléphone. La place est gardée quand on ferme une fiche, revient de l'accueil, ou qu'un autre modifie le programme. Placer un point ou chercher autour d'un point montre la carte, puis la liste revient. Grand écran inchangé.
 - ✅ v2.3.0 (#142) : texte foncé sur les fonds clairs (contraste 4,5 au moins) ; jours, rubriques et ✕ à 44 points ; sur un téléphone étroit, la barre des jours défile et les boutons de la carte ne couvrent plus les escales.
-- 🧪 v2.9.6 (#314) : sur un écran très bas (540 points de haut au plus, dont les téléphones couchés), les fiches s'ouvrent réduites ; « Photos » les rouvre et ce choix est gardé tant que l'appli reste ouverte. « Réduire » se range à droite. Sur un téléphone de 420 de large au plus, avec un filtre posé, ce bouton ne montre plus que sa flèche. Sur une fiche réduite, les 👍 👎 ne s'affichent plus (ils sont dans la fiche ouverte). Sur un écran large et bas, les boutons de gauche se mettent en colonne. La puce « Filtre : » se pose au-dessus des fiches (en haut au milieu de la carte sur un écran de 900 de large ou plus) au lieu de la colonne de gauche. Sur le plus petit écran couché (568×320), l'échelle s'efface et une escale peut rester sous « Recentrer » : on la dégage en glissant la carte.
+- ✅ v2.9.6 (#314) : sur un écran très bas (540 points de haut au plus, dont les téléphones couchés), les fiches s'ouvrent réduites ; « Photos » les rouvre et ce choix est gardé tant que l'appli reste ouverte. « Réduire » se range à droite. Sur un téléphone de 420 de large au plus, avec un filtre posé, ce bouton ne montre plus que sa flèche. Sur une fiche réduite, les 👍 👎 ne s'affichent plus (ils sont dans la fiche ouverte). Sur un écran large et bas, les boutons de gauche se mettent en colonne. La puce « Filtre : » se pose au-dessus des fiches (en haut au milieu de la carte sur un écran de 900 de large ou plus) au lieu de la colonne de gauche. Sur le plus petit écran couché (568×320), l'échelle s'efface et une escale peut rester sous « Recentrer » : on la dégage en glissant la carte.
 - ✅ v2.8.5 (#253) : sur un petit téléphone, les boutons de la carte tiennent en une colonne de chaque côté (💡 passe à gauche ; sous 630 points de haut, ou sous 700 avec un filtre, il quitte la carte et reste dans Équipage › Idées). Légende ouverte, les autres boutons de gauche s'effacent. Sur tous les écrans, un nom qui n'a pas de place libre n'est pas écrit (sauf le repère choisi) : il revient en zoomant.
-- 🧪 v2.10.0 (#316) : en liste (téléphone), chaque journée se termine par les idées de ce jour « pas encore au programme » (3 lignes puis « N autres ») et par « ＋ Ajouter à … », pour les 8 jours, en vue d'un jour comme en vue semaine. Le formulaire s'ouvre avec le jour et une escale du jour ; « Quoi », « Près de » et « Pourquoi », le reste sous « Plus de détails ». Après l'envoi, on reste dans la liste. Ce bloc ne dépend pas de « Propositions ». Rien pour le visiteur, un téléphone non relié, ni après la croisière.
-- 🧪 v2.11.2 (#327) : depuis ce formulaire, « Chercher un lieu » met la saisie de côté. Fermer la recherche (✕, « Fermer », Échap, toucher à côté, glisser vers le bas, « retour », croix du bandeau d'un point) y revient ; « Accueil » demande avant de la perdre (avec un point posé sur la carte, elle attend dans la recherche, même relancée) ; rien de saisi, la recherche se ferme. Choisir un lieu remplace « Quoi », le genre et la position, mais garde le type, le lien, la photo et le « Pourquoi » saisis à la main.
+- ✅ v2.10.0 (#316) : en liste (téléphone), chaque journée se termine par les idées de ce jour « pas encore au programme » (3 lignes puis « N autres ») et par « ＋ Ajouter à … », pour les 8 jours, en vue d'un jour comme en vue semaine. Le formulaire s'ouvre avec le jour et une escale du jour ; « Quoi », « Près de » et « Pourquoi », le reste sous « Plus de détails ». Après l'envoi, on reste dans la liste. Ce bloc ne dépend pas de « Propositions ». Rien pour le visiteur, un téléphone non relié, ni après la croisière.
+- ✅ v2.11.2 (#327) : depuis ce formulaire, « Chercher un lieu » met la saisie de côté. Fermer la recherche (✕, « Fermer », Échap, toucher à côté, glisser vers le bas, « retour », croix du bandeau d'un point) y revient ; « Accueil » demande avant de la perdre (avec un point posé sur la carte, elle attend dans la recherche, même relancée) ; rien de saisi, la recherche se ferme. Choisir un lieu remplace « Quoi », le genre et la position, mais garde le type, le lien, la photo et le « Pourquoi » saisis à la main.
 - L'avertissement d'approche d'Atokos se lit dans sa fiche (« À vérifier »). L'essai de l'afficher aussi sur les cartes (v2.2.1, #160) est retiré en ✅ v2.3.0, à la demande de François.
 
 ## Fiches
@@ -169,6 +177,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.3.0 (#102) : « Voir dans Google Maps » sur chaque fiche, activités comprises. Sans réseau : « Google Maps : il faut du réseau ».
 - 🧪 v2.14.0 (#234, 26/12) : dix lieux ont un bouton « Fiche Google Maps » qui cherche leur nom (ports, quelques mouillages et visites). Renommé, ou déplacé de plus de 300 m environ, le lieu revient au point. Tous les autres lieux, et ceux ajoutés par le skipper : la position seule part dans le lien.
 - ✅ v2.3.0 (#144) : notes d'équipage. Chacun a une note par escale ou activité (400 signes), lue par tout l'équipage avec son prénom. Corriger ou retirer la sienne ; l'enregistrer vide la retire. Seul l'écran réserve la sienne à chacun : dans la base, l'équipage peut écrire toutes les notes, comme pour les idées. Sans réseau, elle est gardée et part au retour. Le visiteur ne les voit pas.
+- 🧪 v2.15.0 (#333) : pour placer un lieu sur la carte (idée, déplacement d'une fiche, nouveau lieu), une épingle s'affiche : sur la position actuelle, ou à côté de l'escale choisie (à confirmer en la touchant ailleurs ou en la glissant), sinon au premier toucher. On la glisse ou on touche l'endroit, puis « Placer ici » ; « Annuler » garde l'ancienne position. Les cartes des escales et les boutons d'ajout sont masqués le temps de le faire. Un double toucher ou le zoom ne déplacent pas l'épingle, le bouton de recentrage y ramène ; « retour » et Échap valent « Annuler ». La recherche autour d'un point garde son toucher unique.
 - Windy est toujours proposé ; Météo Consult en plus si un de ses points est à moins de 5,5 milles.
 - Uniquement des photos réelles, jamais fabriquées par IA.
 
@@ -239,7 +248,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **Règles**
 - ✅ v2.3.0 (#144) : un seul bouton « Proposer », qui déplie le choix : chercher un lieu, écrire une idée, placer sur la carte, une escale. Les boutons des fiches et de la carte restent.
 - Une idée a un nom, un type, et un lieu (une escale ou un point sur la carte). Note, lien et photo sont facultatifs.
-- 🧪 v2.10.0 (#316) : une simple idée peut avoir un jour, l'un des 8 ; une escale proposée, du dimanche au vendredi (l'envoi est refusé un samedi, sans effacer le choix). Le jour se lit dans la liste et sur la fiche, et « Ajouter au programme » le reprend. Pour une simple idée, le formulaire dit « L'équipage et les proches qui ont le lien pourront la voir » ; les proches ne reçoivent pas le jour.
+- ✅ v2.10.0 (#316) : une simple idée peut avoir un jour, l'un des 8 ; une escale proposée, du dimanche au vendredi (l'envoi est refusé un samedi, sans effacer le choix). Le jour se lit dans la liste et sur la fiche, et « Ajouter au programme » le reprend. Pour une simple idée, le formulaire dit « L'équipage et les proches qui ont le lien pourront la voir » ; les proches ne reçoivent pas le jour.
 - ✅ v2.4.0 (#119) : un seul choix de type (simple idée, nuit au mouillage, escale au port, bain et pause ; « port de base » reste au programme du skipper). Le genre ne se demande que pour une simple idée, sans « Mouillage » sauf à une ancienne idée qui le porte. Le dessin (liste, fiche, carte) suit le type. Modifier une idée déjà retenue ne change pas le programme, et l'écran le dit.
 - La recherche trouve un lieu dans toute la zone de la croisière (OpenStreetMap, Wikipédia).
 - La photo vient de Wikimedia Commons autour du lieu, ou de la galerie du téléphone (elle est réduite).
@@ -247,6 +256,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Modifier ou supprimer : l'auteur ou le skipper.
 - ✅ v1.26 : supprimer n'efface plus. L'idée va dans « Écartés (N) », une liste repliée en bas des Idées, sans votes. Elle quitte la carte, les listes et les compteurs. « Remettre » (auteur ou skipper) la rend avec sa photo, sa note et ses votes. Si elle était au programme, l'escale y reste. Les visiteurs ne voient pas cette liste.
 - ✅ v1.26 : « Chercher des idées », « Où : un point sur la carte » : toucher la carte montre les lieux à moins de 5 MN (restos, bars, plages, lieux de Wikipédia), du plus près au plus loin, avec leur distance, en liste et en repères numérotés. « Proposer » prépare l'idée. Sources libres : ni notes ni avis du public. Il faut du réseau ; sans réseau, un message le dit et le point reste et les lieux déjà trouvés aussi. Rien n'est enregistré.
+- 🧪 v2.16.1 (#247) : la liste des lieux reste à l'écran quand le programme ou une journée change ailleurs. Sans réponse du réseau, la recherche (mot, genre ou point) s'arrête au bout de 10 secondes environ avec un message et « Réessayer ».
 - ✅ v1.27.1 : la distance est écrite aussi sous les repères de la carte (quand ils sont trop serrés, seule la plus proche s'affiche : zoomer). Les genres (restos, plages…) trient les lieux autour du point sans le perdre.
 - ✅ v1.27.1 : après avoir posé le point, on reste sur la carte ; l'épingle rouge se déplace en la faisant glisser, les distances suivent et la recherche repart. La liste s'ouvre par le bandeau « Liste ».
 - ✅ v1.27.1 : chaque résultat de recherche a une photo libre avec son crédit et un court descriptif (Wikipédia, champs d'OpenStreetMap). Sans photo du lieu, une photo prise à moins de 150 m est montrée et signalée « prise à proximité ». Quand il n'y a rien, c'est écrit. Le nombre d'avis Google n'est pas affiché (clé payante).
@@ -254,7 +264,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v1.27.2 : genres en plus (glaces, courses, boulangerie, pharmacie, distributeur, carburant) et champ « Autre genre » (plongée, crêpes…), sur tout le parcours, autour d'une escale ou de l'épingle. Les mots français courants sont compris ; les autres sont cherchés tels quels.
 - ✅ v1.27.2 : sans photo à moins de 150 m, une photo prise jusqu'à 4 km est montrée, signalée « vue du coin, pas ce lieu » ; certains coins n'en ont aucune. Les restos n'ont presque jamais leur propre photo libre. Le site du lieu est proposé quand OpenStreetMap le connaît.
 - Le skipper peut ajouter une idée au programme. Elle reste dans la liste, marquée « au programme ✓ ».
-- 🧪 v2.11.3 (#325) : la fiche « Nouveau spot » d'un resto ou d'un bar n'a qu'une liste « Jour », et le jour choisi est gardé, sur toute fiche, même après « Déplacer sur la carte ».
+- ✅ v2.11.3 (#325) : la fiche « Nouveau spot » d'un resto ou d'un bar n'a qu'une liste « Jour », et le jour choisi est gardé, sur toute fiche, même après « Déplacer sur la carte ».
 
 ## Votes
 
@@ -268,6 +278,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ## Qui apporte quoi
 
 ✅
+- 🧪 v2.16.1 (#245) : sur « Je prends » / « Je lâche », un choix de vote, 👍 et 👎, un second toucher dans la demi-seconde, sur le même bouton ou au même endroit de l’écran (la liste a pu bouger), est ignoré : toucher deux fois vite ne défait plus le choix.
 
 - Tout le monde ajoute un objet utile à bord.
 - « Je prends » : l'objet est à ton nom. Toi seul as le bouton « Je lâche ».
@@ -290,7 +301,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - La liste de l'équipage, le prénom de ce téléphone (modifiable), le partage du lien d'invitation, l'installation de l'appli, le journal technique.
 - Une pastille indique si les données sont synchronisées.
 - ✅ v1.21 : l'espace a 4 onglets qui tiennent sur un petit téléphone : Idées (idées, votes), Listes (qui apporte quoi), Groupe (équipage, résas et infos) et Jeu (Brevet du mousse, v1.24). Les rubriques sont sur une seconde ligne ; les compteurs d'un onglet additionnent les leurs.
-- L'ordre des onglets et des rubriques change selon la période : les idées d'abord en préparation, les résas juste avant, pendant et après.
+- 🧪 v2.16.0 (#275) : les onglets (Idées, Listes, Groupe, Jeu) et leurs rubriques gardent la même place avant, à bord et après. Seule l'ouverture suit la période : les idées en préparation, les résas et infos à l'approche, à bord et après ; ensuite, la dernière rubrique quittée tant que l'appli reste ouverte.
 - ✅ v2.6.0 (#50) : « Affichage » : Auto (comme le téléphone), Clair ou Sombre, gardé sur ce téléphone, carte et journal des versions compris, sans éclair de l'autre couleur à la réouverture, hors ligne aussi. Le choix est là même sans invitation. Les visiteurs restent en Auto et n'ont pas ce choix. La barre système du téléphone garde sa couleur ; la feuille de route reste une page blanche.
 - ✅ v1.24 (24/12) : la caisse de bord et la liste de courses sont retirées (Tricount et Listonic le font mieux). Ce qui avait été saisi reste dans la base et dans les sauvegardes, mais ne s'affiche plus. L'appli retient la rubrique quittée.
 
@@ -321,6 +332,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Modifier une fiche, ajouter ou retirer un spot, le déplacer sur la carte.
 - Modifier une journée : titre, horaires, ordre des étapes. Un trajet nouveau est calculé en contournant les terres, à titre indicatif.
 - Revenir au programme d'origine pour une journée.
+- 🧪 v2.15.1 (#159) : si un autre skipper a changé la journée pendant que tu la modifiais, l'enregistrement montre sa version et demande : garder la sienne, ou écraser avec la tienne. Une résa supprimée ailleurs pendant sa modification ne revient pas toute seule : la saisie reste, avec « Ajouter ». Limite : deux téléphones hors ligne ne peuvent pas le voir, la dernière écriture arrivée gagne.
 - Publier les annonces, gérer le lien visiteur, retirer quelqu'un de l'équipage.
 - ✅ v2.3.0 (#80) : tout ce que lui seul peut faire porte un liseré doré et ⚓, expliqué une fois dans Équipage. Ce que l'auteur d'une idée ou d'une résa peut faire aussi ne le porte pas.
 
@@ -359,6 +371,20 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Tant que le programme, les idées et le lien ne sont pas reçus de la base, rien n'est publié ni créé. En cas d'échec, on reste en skipper avec la raison.
 - Une adresse d'aperçu transmise à un proche ouvre la vue visiteur ordinaire.
 - En recette, c'est la vue de la recette, jamais celle de la vraie appli.
+
+## Passer en équipier
+
+🧪 v2.17.0 (#297)
+
+**À quoi ça sert** : le skipper utilise son appli comme un équipier, avec son prénom et ses votes, pour voir ce que les autres ont.
+
+**Règles**
+- Bouton « Passer en équipier » dans le bloc « Mode skipper » d'Équipage › Groupe. Il marche hors ligne.
+- L'appli se recharge sans les boutons de skipper. Les votes, listes et propositions faits ainsi sont réels, sous son nom ; sa fiche garde « · skipper ».
+- Un bouton fixe « Mode équipier · Redevenir skipper » rend tout, sans se reconnecter. Appli vraiment fermée puis rouverte : skipper. Une fenêtre que le téléphone restaure peut rester en équipier, bouton visible.
+- Les droits sont retirés à l'écran seulement : ce n'est pas une protection, la base reconnaît toujours le skipper.
+- Pendant ce mode, ses gestes ne sont pas comptés, et la vue des proches comme la météo du carnet attendent son retour.
+- Le mode ne vaut que pour ce voyage. Une saisie en cours est confirmée avant de recharger ; pendant une publication du carnet, le changement est refusé.
 
 ## Hors ligne et mises à jour
 
@@ -448,7 +474,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - ✅ v2.1.1 : la photo qu'on est en train de choisir reste, même si une donnée de l'équipage arrive au même moment.
 
-**Raconter la semaine** (🧪 v2.12.0, #315, livraison 2 sur 4)
+**Raconter la semaine** (✅ v2.12.0, #315, livraison 2 sur 4)
 - Le carnet s'ouvre sur « Notre semaine » : la couverture (notre première photo, sinon la photo du premier lieu), les dates, les milles « au programme », la carte de la route prévue avec la nuit de chaque jour, puis les huit jours, une photo chacun. Une photo qui n'est pas à nous porte « Photo du lieu ». Rien n'est présenté comme navigué.
 - Toucher un jour ouvre sa page : la frise des jours, la couverture, « Au programme », la météo, les mots, nos photos, la carte du jour, puis chaque lieu avec sa photo et son crédit. Un jour sans souvenir le dit et reste affiché. « Retour » ramène à la semaine.
 - « ＋ Ajouter » reste en bas de l'écran ; depuis une journée il dit « Ajouter à mardi » et propose ce jour. La feuille d'ajout occupe l'écran ; « ‹ Voir le carnet » ou « retour » la range sans rien perdre (« Reprendre mon ajout »), « Effacer ma saisie » la vide.
@@ -456,14 +482,14 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Le skipper publie plusieurs propositions d'un toucher (« Publier les N ») : une par une, avec « 2 sur 3 publiées ». Ce qui ne part pas reste en attente et visible. Au-delà de six, les propositions se relisent sur leur page. Vingt sont affichées à la fois et « Publier » ne publie que celles-là.
 - Le carnet n'est dessiné que lorsqu'il est à l'écran.
 
-**Trouver et remplir** (🧪 v2.11.0, #315, livraison 1 sur 4)
+**Trouver et remplir** (✅ v2.11.0, #315, livraison 1 sur 4)
 - L'accueil porte toujours « 📖 Carnet », avec ou sans prénom, avant, pendant et après la croisière ; ni les visiteurs ni « Voir comme mes proches » ne l'ont. Après la croisière, « Revivre la croisière » ouvre le carnet, et « retour » ramène à l'accueil. Depuis le carnet, « Revoir la carte et le programme » y mène toujours.
 - « ＋ Ajouter » (à la place de « Écrire » et « Proposer ») prend jusqu'à 10 photos : une proposition par photo, le mot avec la première. Chaque photo se retire avant l'envoi.
 - Le jour proposé est celui d'aujourd'hui, celui de la veille avant 4 h. Hors croisière, il est à choisir.
 - La saisie en cours (jour, mot, photos) reste sur le téléphone si l'appli se ferme, jusqu'à l'envoi ou à « Fermer ». Une nouvelle version ne recharge pas l'appli pendant la préparation des photos. Si l'appli est fermée avant que toutes soient prêtes, elle dit à la réouverture combien sont à rechoisir.
 - « ⏳ à envoyer » marque chaque souvenir que ce téléphone a écrit et que la base n'a pas encore reçu. Toucher deux fois « Envoyer » n'envoie qu'une fois.
 - Publier refuse une proposition dont l'identifiant est réservé à l'appli ou déjà au carnet : elle n'écrase rien.
-- **Sauvegarde** (#323) : chaque nuit du 21 au 29 août, en plus du lundi ; la restauration envoie par lots d'environ 8 Mo, pour passer même avec beaucoup de photos. Un souvenir retiré reste dans les copies de sauvegarde faites avant (31 jours, les quatre dernières au moins).
+- **Sauvegarde** (#323) : programmée chaque nuit du 21 au 29 août, en plus du lundi ; la restauration envoie par lots d'environ 8 Mo, pour passer même avec beaucoup de photos. Un souvenir retiré reste dans les copies de sauvegarde faites avant (31 jours, les quatre dernières au moins).
 
 **Météo de la journée** (✅ v2.8.0, #35)
 - Chaque journée qui a un souvenir publié peut porter une ligne : escale, direction et force du vent, temps, température. L'équipage la lit, hors ligne aussi ; les visiteurs n'ont pas le carnet.
@@ -472,7 +498,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Le skipper peut la **corriger** ou la **noter lui-même** : « notée par le skipper », jamais recalculée. « Revenir au calcul » demande du réseau ; sans réponse, sa version reste.
 - ✅ v2.8.2 : « Ajouter la météo » s'ouvre prérempli : la journée elle-même (la prévision gardée sur le téléphone, avec son âge, puis Open-Meteo s'il répond), sinon le jour noté le plus proche, avec sa provenance. Rien n'est enregistré sans « Enregistrer ».
 - ✅ v2.9.4 : fermer le panneau pendant une correction abandonne la saisie ; un enregistrement refusé la remet à l'écran, si le carnet est encore ouvert. Une correction reçue d'un autre téléphone pendant « Revenir au calcul » est gardée.
-- 🧪 v2.9.5 : une saisie en cours reste à l'écran quoi qu'il arrive au carnet (donnée reçue, dernier souvenir du jour retiré). Si ton téléphone a reçu entre-temps une correction faite sur un autre, « Enregistrer » montre sa valeur et demande avant de remplacer. Plusieurs enregistrements refusés reviennent l'un après l'autre. Toucher deux fois « Revenir au calcul » ne fait qu'un calcul.
+- ✅ v2.9.5 : une saisie en cours reste à l'écran quoi qu'il arrive au carnet (donnée reçue, dernier souvenir du jour retiré). Si ton téléphone a reçu entre-temps une correction faite sur un autre, « Enregistrer » montre sa valeur et demande avant de remplacer. Plusieurs enregistrements refusés reviennent l'un après l'autre. Toucher deux fois « Revenir au calcul » ne fait qu'un calcul.
 - Au-delà de 90 jours, l'appli interroge les archives d'Open-Meteo.
 - Sauvegardée avec le carnet. Restaurer une copie plus ancienne efface les météos plus récentes : les calculées reviennent, les corrections non.
 - En recette, les données d'essai ajoutent une météo fictive (les dates du voyage n'ont pas encore de relevé).
@@ -486,7 +512,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Sous les jours de « Notre semaine », seul le skipper garde la ligne météo et ses boutons.
 - Un téléphone resté sur une ancienne version écrit la météo sans les nouveaux champs : ils peuvent manquer après sa correction.
 
-**Position et livre de bord** (🧪 v2.16.0, #315, livraison 4 sur 4)
+**Position et livre de bord** (🧪 v2.18.0, #315, livraison 4 sur 4)
 - **Lieu noté** : quand on ajoute un souvenir ou des photos pour le jour même, pendant la croisière, l'appli lit la position et l'annonce (« Noter le lieu : près de Kioni », ou « en mer »). La case se décoche. Elle n'est lue pour aucun autre jour.
 - Gardée seulement dans la zone des escales (à un quart de degré près), arrondie à environ 100 m, lue par l'équipage, jamais par les visiteurs. « Retirer le lieu » depuis la photo en grand. Refusée, introuvable ou hors zone : c'est dit, rien n'est noté.
 - **« On est là »** (skipper, pendant la croisière) : un point avec l'heure, retirable sous « Lieux notés » de la page du jour.

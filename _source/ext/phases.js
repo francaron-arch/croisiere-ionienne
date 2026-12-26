@@ -3,9 +3,10 @@
    Phases du voyage et idées de l'équipage
    ===================================================================== */
 const DEP=voyageLe(VOYAGE.depart).getTime(),END=voyageLe(VOYAGE.retour).getTime();
-/* Phase du voyage selon la date (ou ?phase=prep|soon|trip|after pour tester) : change l'ordre des onglets et les boutons de l'accueil. */
+/* Phase du voyage selon la date (ou ?phase=prep|soon|trip|after pour tester) : change la rubrique d'ouverture de l'espace équipage et les boutons de l'accueil. */
 function PHASE(){const t=Date.now(),q=new URLSearchParams(location.search).get("phase");if(q)return q;return t<DEP-10*864e5?"prep":t<DEP?"soon":t<END?"trip":"after"}
-function tabOrder(){const p=PHASE();return p==="prep"?["ideas","polls","docs","bring","crew","jeu"]:p==="soon"?["docs","bring","polls","ideas","crew","jeu"]:p==="trip"?["docs","polls","ideas","bring","crew","jeu"]:["docs","ideas","polls","bring","crew","jeu"]}
+/* les idées pendant la préparation ; les résas et infos à l'approche, à bord et après */
+const rubriqueUtile=()=>PHASE()==="prep"?"ideas":"docs";
 IC.fork="M7 3v7M4.5 3v4a2.5 2.5 0 0 0 5 0V3M7 10v11M17 3c-2.2 0-3.5 2.3-3.5 5.5V13H17v8M17 3v18";
 TY.resto={l:"Resto & bar",i:"fork"};
 const ICAT={mouillage:["⚓","Mouillage","nuit"],plage:["🏖️","Plage, bain","bain"],resto:["🍽️","Resto","resto"],bar:["🍹","Bar, apéro","resto"],rando:["🥾","Balade, rando","rando"],visite:["🏛️","À visiter","visite"],autre:["✨","Autre","visite"]};
@@ -76,7 +77,7 @@ function ideaForm(d){if(!d.id)usage("idee");quitNew();S.editing=true;IDR=d;const
   h+='<label>Photo (facultatif)</label><div class="phb"><input type="hidden" name="img" value="'+esc(d.img||"")+'"><input type="hidden" name="imgc" value="'+esc(d.imgc||"")+'"><div id="phPrev">'+phPrev(d.img,d.imgc)+'</div><div class="pa" style="margin-top:6px"><button type="button" class="btn s sm" data-ph="near">🖼️ Photos du coin</button><label class="btn s sm phup">📷 Ma photo<input type="file" accept="image/*" id="phFile" hidden></label>'+(d.img?'<button type="button" class="btn d sm" data-ph="none">Retirer</button>':'')+'</div><div id="phPick"></div></div>';
   const plus=h;h="";
   h+='<label>Près de quelle escale<select name="near"><option value="">—</option>'+nearSel.map(s=>'<option value="'+s.id+'"'+(d.near===s.id?" selected":"")+'>'+esc(s.short)+'</option>').join("")+'</select></label>';
-  h+='<div class="note" style="margin:0">'+(d.la!=null?'Position choisie sur la carte ✓':'Sans position précise, l\'idée sera placée à côté de l\'escale choisie.')+' <button type="button" class="btn s sm" data-a="ideaPlace" style="margin-left:6px">'+(d.la!=null?"Déplacer":"Placer sur la carte")+'</button></div>';
+  h+='<div class="note" style="margin:0">'+(d.la!=null?(o&&o.la===d.la&&o.lo===d.lo?'Position enregistrée ✓':'Position choisie sur la carte ✓'):'Sans position précise, l\'idée sera placée à côté de l\'escale choisie.')+' <button type="button" class="btn s sm" data-a="ideaPlace" style="margin-left:6px">'+(d.la!=null?"Déplacer":"Placer sur la carte")+'</button></div>';
   const lieu=h;
   h=quoi+(court?lieu+pourquoi+'<details class="plus"><summary>Plus de détails</summary>'+reglages+plus+'</details>':reglages+pourquoi+plus+lieu);
   h+='<div class="acts"><button type="button" class="btn s" data-a="ideaCancel">Annuler</button><button class="btn">'+(d.id?"Enregistrer":"Proposer")+'</button></div></form></div>';
@@ -100,8 +101,9 @@ function saveIdea(){if(!IDR)return;const d=readIdea();if(!d.t){toast("Donne un n
     /* l'idée neuve doit se voir : le jour s'ouvre en entier. Venu d'une recherche autour d'un point : on quitte le point, la liste revient */
     if(d.from){JOUR_OUVERT.add(data.day);closeSheet();if(XP.pin)pinEnd();XP.from="";S.sel=null;blocsRefresh();draw();return}
     const id=d.id;setTimeout(()=>openIdea(id),150)})}
-function startIdeaPlacing(d){startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;if(S.editing)SALE=true;ideaForm(d)},S.editing?()=>ideaForm(d):null)}
-function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
+function startIdeaPlacing(d){const s=BY[d.near],o=d.la!=null?{at:[d.la,d.lo]}:s?{seed:[+(s.la+0.003).toFixed(5),+(s.lo+0.004).toFixed(5)]}:{};
+  startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;if(S.editing)SALE=true;ideaForm(d);voirPosition('[data-a="ideaPlace"]')},S.editing?()=>ideaForm(d):null,o)}
+function onIdeaAction(t,e){const a=t.dataset.a,id=t.dataset.id;
   if(a==="newIdea"){needMe(()=>ideaForm({near:t.dataset.near||""}));return true}
   if(a==="ideaMap"){needMe(()=>{closeCrew();startIdeaPlacing({})});return true}
   if(a==="showIdea"){openIdea(id);return true}
@@ -110,7 +112,7 @@ function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
   if(a==="retain"){retainIdea(id);return true}
   if(a==="newStop"){needMe(()=>ideaForm({stop:"nuit"}));return true}
   if((a==="like"||a==="nope"||a==="editIdea"||a==="ideaProg")&&!DATA.ideas.some(x=>x.id===id)){toast("Cette idée vient d'être écartée");return true}
-  if(a==="like"||a==="nope"){needMe(()=>{const i=DATA.ideas.find(x=>x.id===id),m=a==="like"?"likes":"nons",on=!(i[m]&&i[m][ME]),p={[m+"."+ME]:on};if(on){p[(a==="like"?"nons":"likes")+"."+ME]=false;usage("vote")}ST.upd("ideas",id,p);if($("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))setTimeout(()=>openIdea(id),60)});return true}
+  if(a==="like"||a==="nope"){if(!rebond(a+":"+id,e))needMe(()=>{const i=DATA.ideas.find(x=>x.id===id),m=a==="like"?"likes":"nons",on=!(i[m]&&i[m][ME]),p={[m+"."+ME]:on};if(on){p[(a==="like"?"nons":"likes")+"."+ME]=false;usage("vote")}ST.upd("ideas",id,p);if($("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))setTimeout(()=>openIdea(id),60)});return true}
   if(a==="editIdea"){const i=DATA.ideas.find(x=>x.id===id);ideaForm({...i});return true}
   if(a==="delIdea"){if(confirm("Supprimer cette idée ? Elle ira dans « Écartés », d'où tu pourras la remettre.")){ST.upd("ideas",id,{del:now()});closeSheet();S.sel=null;draw();toast("Idée écartée")}return true}
   if(a==="restoreIdea"){const i=DATA.ideasOut.find(x=>x.id===id);if(i&&(ISSK||(ME&&i.by===ME))){ST.upd("ideas",id,{del:null});toast("Idée remise")}return true}
@@ -121,8 +123,8 @@ function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
     openEditor(null,{type:c[2],name:i.t,short:i.t.length>22?i.t.slice(0,21)+"…":i.t,pitch:i.note?i.note.split(/[.!?]/)[0]:"",desc:i.note||"",la:i.la,lo:i.lo,day,near:i.near||"",when:"",tip:i.url?"Lien : "+i.url:""});EDR.isNew=true;EDR.fromIdea=id;return true}
   return false}
 /* branchements idées */
-$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&["newIdea","ideaMap","showIdea","like","nope","newStop","restore","showStop","restoreIdea","restoreSpot"].includes(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t)}},true);
-$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&/^(newIdea|showIdea|like|nope|retain|editIdea|delIdea|ideaPlace|ideaCancel|ideaProg)$/.test(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t)}},true);
+$("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&["newIdea","ideaMap","showIdea","like","nope","newStop","restore","showStop","restoreIdea","restoreSpot"].includes(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t,e)}},true);
+$("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&&/^(newIdea|showIdea|like|nope|retain|editIdea|delIdea|ideaPlace|ideaCancel|ideaProg)$/.test(t.dataset.a)){e.stopImmediatePropagation();onIdeaAction(t,e)}},true);
 $("shB").addEventListener("submit",e=>{if(e.target.id==="ideaF"){e.preventDefault();e.stopImmediatePropagation();saveIdea()}},true);
 $("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlacing({}))};
 /* accueil selon la phase */
@@ -130,7 +132,7 @@ $("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlac
   const lbl={prep:"Découvrir le programme",soon:"Découvrir le programme",trip:"Embarquer",after:"Revivre la croisière"}[p];
   go.textContent=lbl+" ";if(arrow)go.appendChild(arrow);
   cr.textContent="Espace équipage";
-  if(p==="prep"||p==="soon"){cr.classList.add("hl");go.after(cr)}
+  if(p==="prep"||p==="soon")cr.classList.add("hl"); /* mis en avant, mais toujours à la même place (#275) */
   /* après la croisière, « Revivre la croisière » ouvre le carnet (#315) */
   if(p==="after"&&TK&&!VIS)go.onclick=()=>goCarnet()})();
 

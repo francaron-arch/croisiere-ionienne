@@ -42,6 +42,7 @@
 /*@inclure ext/carnet-bord.js*/
 /*@inclure ext/notes.js*/
 /*@inclure ext/journee.js*/
+/*@inclure ext/modifs.js*/
 /*@inclure ext/visionneuse.js*/
 /*@inclure ext/feuille.js*/
 /*@inclure ext/usage.js*/

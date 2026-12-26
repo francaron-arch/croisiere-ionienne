@@ -87,15 +87,15 @@ function envyBlock(o){if(!TK||VIS)return"";const ids=crewIds(),who=envyWho(DATA.
 /* les mêmes boutons sur les cartes du programme */
 function envyTag(id){if(!TK||VIS)return"";return'<div class="envyT">'+stopVotes(id,true)+'</div>'}
 /* 👍 (champ s) et 👎 (champ r) s'excluent : cocher l'un décoche l'autre */
-function toggleEnvy(id,field="s"){needMe(()=>{const d=DATA.envies.find(x=>x.id===ME)||{},s=d.s||[],r=d.r||[],cur=field==="s"?s:r,on=!cur.includes(id),other=field==="s"?r:s;
+function toggleEnvy(id,field="s",e){if(rebond("envie:"+field+":"+id,e))return;needMe(()=>{const d=DATA.envies.find(x=>x.id===ME)||{},s=d.s||[],r=d.r||[],cur=field==="s"?s:r,on=!cur.includes(id),other=field==="s"?r:s;
   const v={[field]:on?cur.concat(id):cur.filter(x=>x!==id)};if(on){v[field==="s"?"r":"s"]=other.filter(x=>x!==id);usage("vote")}ST.set("envies",ME,v,true)})}
 /* on ne redessine que ce qui montre les 👍, pour ne pas faire sauter la fiche ou la liste */
 function envyRefresh(){if(S.vb)draw();const b=$("envyB");if(b&&S.sheetId&&BY[S.sheetId])b.outerHTML=envyBlock(BY[S.sheetId]);
   cartes().forEach((el,i)=>{const it=S.list[i];if(!it||it.k!=="st")return;const t=el.querySelector(".envyT");if(t)t.remove();const im=el.querySelector(".im");if(im)im.insertAdjacentHTML("beforeend",envyTag(it.id))})}
 $("shB").addEventListener("click",e=>{const b=e.target.closest("[data-vote],[data-rm],[data-cok]");if(!b)return;
-  if(b.dataset.vote)toggleEnvy(b.dataset.id,b.dataset.vote);else if(b.dataset.rm)removeStop(b.dataset.rm);else toggleCheck(b.dataset.cok,b.dataset.k)});
+  if(b.dataset.vote)toggleEnvy(b.dataset.id,b.dataset.vote,e);else if(b.dataset.rm)removeStop(b.dataset.rm);else toggleCheck(b.dataset.cok,b.dataset.k)});
 /* sur une carte, voter ne doit pas ouvrir la fiche : on intercepte avant l'écouteur des cartes */
-cardsEl.addEventListener("click",e=>{const b=e.target.closest("[data-vote]");if(!b)return;e.stopImmediatePropagation();toggleEnvy(b.dataset.id,b.dataset.vote)},true);
+cardsEl.addEventListener("click",e=>{const b=e.target.closest("[data-vote]");if(!b)return;e.stopImmediatePropagation();toggleEnvy(b.dataset.id,b.dataset.vote,e)},true);
 
 /* ---------- escales proposées, retenues, écartées (v1.20) ----------
    Une proposition est une idée qui porte un type d'escale (champ stop). L'équipage vote, le skipper
@@ -141,28 +141,28 @@ $("shB").addEventListener("change",e=>{const t=e.target;if(!RET||(t.id!=="retDay
 function retainIdea(iid){const i=DATA.ideas.find(x=>x.id===iid);if(!i||!ISSK||!RET||RET.idea!==iid||progLock())return;
   const{id,day,old}=RET,o={...newStopOf(i),day},plan=planStop(id,o,day,old);
   if(window.DBG)DBG.log("escale retenue au programme","type:"+o.type,"jour:"+day);
-  ST.set("prog",id,o,true);for(const k in plan.prog)ST.set("prog",k,plan.prog[k],true);
-  ST.set("days",day,plan.days[day],true);keepLinked(iid);ST.upd("ideas",iid,{prog:id});RET=null;closeSheet();toast("Escale ajoutée au programme");
+  progSet("prog",id,o);for(const k in plan.prog)progSet("prog",k,plan.prog[k]);
+  progSet("days",day,plan.days[day]);keepLinked(iid);ST.upd("ideas",iid,{prog:id});RET=null;closeSheet();toast("Escale ajoutée au programme");
   setTimeout(()=>{if(BY[id])openSheet(id)},150)}
 function removeStop(id){const o=BY[id],ds=DAYS.filter(d=>seqOf(d).includes(id));if(!o||!ISSK||!ds.length||progLock())return;
   if(!confirm("Retirer « "+o.name+" » du programme ? Tu pourras la remettre."))return;
   const{d:jour,lost}=nightFix(id);
-  Object.keys(PROG).filter(x=>x!==id&&PROG[x].rep===id).forEach(x=>ST.set("prog",x,{rep:(PROG[id]&&PROG[id].rep)||""},true));
-  ds.forEach(d=>{const seq=seqOf(d).filter(x=>x!==id);ST.set("days",d.id,{seq:jour&&d.id===jour.id?putBack(d,seq,lost):seq},true)});
-  if(jour&&lost.length&&!ds.includes(jour))ST.set("days",jour.id,{seq:putBack(jour,seqOf(jour),lost)},true);
+  Object.keys(PROG).filter(x=>x!==id&&PROG[x].rep===id).forEach(x=>progSet("prog",x,{rep:(PROG[id]&&PROG[id].rep)||""}));
+  ds.forEach(d=>{const seq=seqOf(d).filter(x=>x!==id);progSet("days",d.id,{seq:jour&&d.id===jour.id?putBack(d,seq,lost):seq})});
+  if(jour&&lost.length&&!ds.includes(jour))progSet("days",jour.id,{seq:putBack(jour,seqOf(jour),lost)});
   closeSheet();toast("Escale écartée : elle est dans « Écartés » (onglet Idées)")}
 function restoreStop(id){const o=BY[id];if(!o||!ISSK||progLock())return;
   /* escale d'origine : sa journée et sa place d'origine ; sinon au plus court */
   const home=DAYS0.find(x=>PDAYS.includes(x.id)&&(x.seq||x.stops).includes(id)),day=PDAYS.includes(o.day)?o.day:home?home.id:"dim",d=DAY[day];let seq=seqOf(d).slice();
   /* la nuit de CETTE journée : d.night peut être celle de la veille (journée vidée) ou l'escale elle-même */
   let night=seq.slice().reverse().find(x=>x!==id&&BY[x]&&BY[x].type==="nuit")||null;
-  if(o.type==="nuit"&&night&&o.rep===night){ST.set("prog",night,{type:"bain"},true);night=null}
+  if(o.type==="nuit"&&night&&o.rep===night){progSet("prog",night,{type:"bain"});night=null}
   const asNight=o.type==="nuit"&&!night;
   const was=home&&home.id===day&&restoreSeq(seq,id,home.seq||home.stops,x=>!!BY[x]&&NAV_T.includes(BY[x].type),night,asNight);
   if(was)seq=was;else if(asNight)seq.push(id);
   else seq=planStop(id,{...o,type:"bain"},day).days[day].seq;
-  if(o.type==="nuit"&&night)ST.set("prog",id,{type:"bain"},true); /* une seule nuit par jour */
-  ST.set("days",day,{seq},true);toast("Escale remise au programme ("+d.d+")")}
+  if(o.type==="nuit"&&night)progSet("prog",id,{type:"bain"}); /* une seule nuit par jour */
+  progSet("days",day,{seq});toast("Escale remise au programme ("+d.d+")")}
 /* Tout ce qui a été écarté, dans une liste repliée, sans votes : idées supprimées, escales retirées
    du programme, spots supprimés. Une fiche née d'une proposition n'y est pas : l'idée la représente. */
 var OUTOPEN=false; /* var : un premier dessin peut arriver avant cette ligne, quand un spot est déjà écarté */
@@ -177,7 +177,8 @@ function outList(){if(VIS)return"";const I=DATA.ideasOut,L=STOPS.filter(o=>o.out
     bloc("Spots supprimés",D.map(o=>li(o.name,(TY[o.type]||{}).l||"","",ISSK?back("restoreSpot",o.id,1):"")))+'</details>'}
 $("crewP").addEventListener("toggle",e=>{if(e.target.id==="outD")OUTOPEN=e.target.open},true);
 /* Remettre un spot supprimé : la fiche revient, puis une escale reprend sa place au programme. */
-function restoreSpot(id){if(!ISSK||!PROG[id]||progLock())return;PROG={...PROG,[id]:{...PROG[id],_del:0}};applyProg();ST.set("prog",id,{_del:false},true);
+function restoreSpot(id){if(!ISSK||!PROG[id]||progLock())return;/* écrit avant d'appliquer : progSet compare à l'affiché */
+  progSet("prog",id,{_del:false});PROG={...PROG,[id]:{...PROG[id],_del:0}};applyProg();
   const o=BY[id];if(!o){schedRefresh();return}
   if(NAV_T.includes(o.type)&&o.type!=="base"&&o.day!=="long")restoreStop(id);else toast("Spot remis");schedRefresh();schedCrew()}
 /* sur la fiche d'une escale : le skipper peut la retirer (les votes, eux, ne font que conseiller) */
@@ -186,7 +187,7 @@ function outRow(o){if(isAct(o)||o.type==="base")return"";if(o.out)return'<div cl
 /* escale ajoutée par l'équipage : « à vérifier » tant que le skipper n'a pas coché les quatre points */
 function checkBlock(o){if(!o.prop||VIS)return"";const ok=o.cok||[];if(ok.length>=4)return"";
   return'<div class="cok"><b>⚠ À vérifier avant d\'y aller</b>'+Object.entries(COKL).map(([k,l])=>ISSK?'<button class="skm" data-cok="'+esc(o.id)+'" data-k="'+k+'" aria-pressed="'+ok.includes(k)+'">'+(ok.includes(k)?"☑":"☐")+' '+esc(l)+'</button>':'<span>'+(ok.includes(k)?"☑":"☐")+' '+esc(l)+'</span>').join("")+'</div>'}
-function toggleCheck(id,k){const o=BY[id];if(!o||!ISSK||progLock())return;const ok=o.cok||[];ST.set("prog",id,{cok:ok.includes(k)?ok.filter(x=>x!==k):ok.concat(k)},true)}
+function toggleCheck(id,k){const o=BY[id];if(!o||!ISSK||progLock())return;const ok=o.cok||[];progSet("prog",id,{cok:ok.includes(k)?ok.filter(x=>x!==k):ok.concat(k)})}
 /* ---------- propositions et votes sur la carte ---------- */
 /* affichés pendant la préparation, masqués pendant la croisière ; le choix du bouton est retenu */
 let PROPS=LS.get("ion27:props")?LS.get("ion27:props")==="1":PHASE()!=="trip";
