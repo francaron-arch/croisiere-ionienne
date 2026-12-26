@@ -103,9 +103,9 @@ function vyGHtml(){const v=VYE.v,R=VYG.run,E=VYG.etat&&VYG.etat.v===v.id?VYG.eta
   if(R&&R.id===v.id)return h+'<p id="vyGa" role="status">'+vyGTxt(R)+'</p><progress id="vyGp" max="'+(R.total||1)+'" value="'+R.fait+'"></progress><p class="hint2">Reste sur ce voyage, l\'écran allumé.</p>'+b("g-stop","Arrêter");
   if(VYG.msg)h+='<p class="alr" role="alert">'+esc(VYG.msg)+'</p>';
   if(A&&A.v===v.id){if(A.etat==="…")return h+'<p role="status">Un instant…</p>';
-    return h+'<p>Environ <b>'+vyMo(A.poids)+'</b> à copier'+(A.libre?", "+vyMo(A.libre)+" libres sur ce téléphone":"")+'.</p>'+(A.plein?'<p class="alr" role="alert">Il n\'y a pas assez de place : libère-en un peu, puis réessaie.</p>'+b("g-non","Fermer"):b("g-oui","Garder","skm")+b("g-non","Pas maintenant"))+
+    return h+'<p>Environ <b>'+vyMo(A.poids)+'</b> à copier'+(A.libre?", "+(A.libre>=1e9?(A.libre/1e9).toFixed(1).replace(".",",")+" Go":vyMo(A.libre))+" libres sur ce téléphone":"")+'.</p>'+(A.plein?'<p class="alr" role="alert">Il n\'y a pas assez de place : libère-en un peu, puis réessaie.</p>'+b("g-non","Fermer"):b("g-oui","Garder"," ")+b("g-non","Pas maintenant"))+
       (vyInstallee()?"":'<p class="hint2">La copie sera lisible dans ce navigateur, pas depuis l\'icône de l\'appli. Le téléphone peut l\'effacer après quelques semaines sans visite.</p>')}
-  if(E)return h+'<p role="status">'+(E.manque?"⚠️ "+E.manque+(E.manque>1?" photos manquent":" photo manque"):"✅ Complet : il s'ouvre sans réseau")+'</p>'+(E.manque?b("g-rep","Reprendre","skm"):"")+b("g-ote","Ne plus garder")+
+  if(E)return h+'<p role="status">'+(E.manque?"⚠️ "+E.manque+(E.manque>1?" photos manquent":" photo manque"):"✅ Complet : il s'ouvre sans réseau")+'</p>'+(E.manque?b("g-rep","Reprendre"," "):"")+b("g-ote","Ne plus garder")+
     '<p class="hint2">'+(v.mien?"":"Si le skipper retire ton accès, la copie s'efface à la prochaine ouverture avec du réseau. ")+'Un téléphone jamais reconnecté garde sa copie.</p>';
   return h+'<p class="hint2">Pour le relire en mer, sans réseau.</p>'+b("garder","Garder sur ce téléphone")}
 /* le poids et la place, avant tout téléchargement */

@@ -105,11 +105,11 @@ function vyLienVa(id){vyLienOte();if((!TK||VIS)&&!LS.get("ion27:vyc")){LS.set("i
   VYE.pile=[{vue:"liste"}];vyOuvreVoyage(id)}
 function vyLienHtml(){const e=VYE.lienE||"charge",B=vyBase(),b=(a,t,c)=>'<button class="btn '+(c||"s")+'" data-vy="'+a+'">'+t+'</button> ',c=B&&B.compte?B.compte():"";
   let h='<h1>Voyage partagé</h1>';
-  if(e==="essai")return h+'<p class="vytxt">Ce lien ouvre un voyage passé, dans la version 3.0 encore à l\'essai.</p>'+b("lien-v3","Essayer la 3.0 et ouvrir","skm");
+  if(e==="essai")return h+'<p class="vytxt">Ce lien ouvre un voyage passé, dans la version 3.0 encore à l\'essai.</p>'+b("lien-v3","Essayer la 3.0 et ouvrir"," ");
   if(e==="charge")return h+'<p class="hint2" role="status">J\'ouvre le voyage…</p>';
-  if(e==="google")return h+'<p class="vytxt">Connecte-toi avec Google, avec l\'adresse que tu as donnée au skipper.</p>'+b("lien-g","Se connecter avec Google","skm")+(VYE.lienM?'<p class="alr" role="alert">'+esc(VYE.lienM)+'</p>':"");
-  if(e==="refus")return h+'<p class="alr" role="alert">Ce voyage ne peut pas s\'ouvrir avec ce compte.</p><p class="vytxt">'+(c?"Compte utilisé : <b>"+esc(c)+"</b>. Donne cette adresse au skipper, ou change de compte.":"Google ne donne pas d'adresse vérifiée pour ce compte : prends-en un autre.")+'</p>'+b("lien-g","Changer de compte","skm")+b("lien-re","Réessayer")+(VYE.lienM?'<p class="alr" role="alert">'+esc(VYE.lienM)+'</p>':"");
-  return h+'<p class="alr" role="alert">'+esc(e==="ferme"?vyMsg("ferme"):e==="reseau"?"Il faut du réseau pour ouvrir ce voyage.":e==="quota"?"La base a atteint sa limite pour aujourd'hui. Réessaie demain.":"Ça n'a pas marché. Réessaie dans un instant.")+'</p>'+b("lien-re","Réessayer","skm")}
+  if(e==="google")return h+'<p class="vytxt">Connecte-toi avec Google, avec l\'adresse que tu as donnée au skipper.</p>'+b("lien-g","Se connecter avec Google"," ")+(VYE.lienM?'<p class="alr" role="alert">'+esc(VYE.lienM)+'</p>':"");
+  if(e==="refus")return h+'<p class="alr" role="alert">Ce voyage ne peut pas s\'ouvrir avec ce compte.</p><p class="vytxt">'+(c?"Compte utilisé : <b>"+esc(c)+"</b>. Donne cette adresse au skipper, ou change de compte.":"Google ne donne pas d'adresse vérifiée pour ce compte : prends-en un autre.")+'</p>'+b("lien-g","Changer de compte"," ")+b("lien-re","Réessayer")+(VYE.lienM?'<p class="alr" role="alert">'+esc(VYE.lienM)+'</p>':"");
+  return h+'<p class="alr" role="alert">'+esc(e==="ferme"?vyMsg("ferme"):e==="reseau"?"Il faut du réseau pour ouvrir ce voyage.":e==="quota"?"La base a atteint sa limite pour aujourd'hui. Réessaie demain.":"Ça n'a pas marché. Réessaie dans un instant.")+'</p>'+b("lien-re","Réessayer"," ")}
 /* un lien touché alors que l'appli est ouverte ne change que la fin de l'adresse (nos propres remplacements ne
    préviennent pas) : on ouvre sans recharger */
 addEventListener("hashchange",()=>{const id=voyLienId(location.hash);if(!id||(typeof APERCU!=="undefined"&&APERCU))return;

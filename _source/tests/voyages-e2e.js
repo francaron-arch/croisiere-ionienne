@@ -551,6 +551,31 @@ T('E4036', 'Téléphone plein : dit avant si la place manque ; en route, ce que 
   const cdp = await p.createCDPSession(); await cdp.send('Storage.overrideQuotaForOrigin', { origin: BASE, quotaSize: usage + 60000 });
   await clic(p, '[data-vy="garder"]', 500); await clic(p, '[data-vy="g-oui"]', 900); const c = await copie(p); ok(/plus de place/.test(await txt(p, '#vyG')) && !c.v.length && !c.i.length, 'plein : ' + await txt(p, '#vyG') + ' ' + c.i.length); return p;
 });
+T('E4037', 'Mise à jour de l\'appli : deux versions servies l\'une après l\'autre, la copie est toujours là ; puis l\'appli rechargée sans aucun réseau ouvre le voyage gardé', async () => {
+  const { g } = await ouvert(), avant = DIR, base0 = BASE; BASE = base0.replace('127.0.0.1', 'localhost'); /* la copie hors ligne ne s'installe que sur « localhost » ou en https */
+  const neuf = fs.mkdtempSync(path.join(os.tmpdir(), 'vy-rec2-'));
+  try {
+    const p = await page(); await dansVoyage(p, DESIGNE, g); await garde(p); const n = (await copie(p)).i.length, cache = () => p.evaluate(async () => (await caches.keys()).filter(k => k.startsWith('ion27rec-')).join());
+    await p.evaluate(() => navigator.serviceWorker.ready); const c1 = await cache(); ok(c1, 'pas de copie hors ligne de l\'appli');
+    cp.execFileSync('python3', [path.join(ROOT, '_source/scripts/build_repo.py'), 'version suivante', '--recette=' + neuf], { stdio: 'ignore', env: { ...process.env, BUILD: ROOT } }); DIR = neuf;
+    await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update()).catch(() => {})); for (let t = 0; t < 60 && ((await cache().catch(() => c1)) === c1 || /,/.test(await cache().catch(() => ','))); t++) await sleep(500);
+    const c2 = await cache(); ok(c2 && c2 !== c1 && !/,/.test(c2), 'pas de mise à jour : ' + c1 + ' → ' + c2); ok((await copie(p)).i.length === n && n === 3, 'copie perdue à la mise à jour');
+    p.removeAllListeners('request'); await p.setRequestInterception(false); await p.setOfflineMode(true); await p.goto('about:blank'); await p.goto(BASE + '/index.html?local#k=demo', { waitUntil: 'load' }); await sleep(1500); ok(!(await p.evaluate(() => navigator.onLine)), 'encore en ligne');
+    await mesVoyages(p); await listePrete(p); await ouvreVoyage(p); await photoEnGrand(p, 'p001'); ok(await p.evaluate(() => VYT.E.v.copie && document.querySelector('#vyZ img').naturalWidth > 600), 'voyage gardé illisible sans réseau'); p.errs = p.errs.filter(e => !/ERR_INTERNET|Failed to fetch|fetch/i.test(e)); return p;
+  } finally { DIR = avant; BASE = base0; fs.rmSync(neuf, { recursive: true, force: true }); }
+});
+T('E4038', 'Petit écran, paysage et mode sombre : rien ne déborde sur retirer, photos retirées, partager, par personne, lien refusé et copie du téléphone ; tout bouton fait 44 points de haut ou plus', async () => {
+  const { g, id } = await ouvert('une.adresse.vraiment.tres.longue.sans.espace@sous-domaine.example.com'), p = await page(PETIT); Object.assign(g.voyages[id].cols.photos.p002, { cachee: true, cacheePar: 'x', cacheeAt: 1900000000000 });
+  const vu = async ou => { for (const [n, vp] of [['320', PETIT], ['couché', { width: 640, height: 320, isMobile: true, hasTouch: true }]]) { await p.setViewport(vp); await sleep(200); await sansDebord(p, ou + ' ' + n);
+      const petits = await p.evaluate(() => [...document.querySelectorAll('.vyrt .btn,.vyrr .btn,.vyacc .btn,.vymel .btn,.vygarde .btn,.vycpt .btn,.vycase label,#vyA .btn')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height < 43.5; }).map(e => e.innerText)); ok(!petits.length, ou + ' : trop petit : ' + petits); }
+    await p.setViewport(PETIT); await sleep(150); };
+  await p.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]); await dansVoyage(p, SK, g); await vu('voyage'); await clic(p, '[data-vy="garder"]', 500); await vu('garder'); await clic(p, '[data-vy="g-oui"]', 900); await vu('gardé');
+  await clic(p, '[data-vy="retraits"]', 500); await vu('photos retirées'); await clic(p, '[data-vy="dec-eff"]'); await vu('effacer'); await shot(p, 'E4038-retraits-sombre'); await retour(p);
+  await clic(p, '[data-vy="partage"]', 500); await saisit(p, 'a@gmial.com'); await clic(p, '[data-vy="pa-add"]'); await vu('partager'); await shot(p, 'E4038-partager-sombre'); await retour(p);
+  await photoEnGrand(p, 'p001'); await clic(p, '[data-vy="ret"]'); const z = await p.evaluate(() => { const b = document.querySelector('[data-vy="ret-oui"]').getBoundingClientRect(), i = document.querySelector('.vyzi').getBoundingClientRect(); return [b.bottom <= innerHeight + 1, i.height]; }); ok(z[0], 'bouton de confirmation hors de l\'écran'); await shot(p, 'E4038-retirer-sombre');
+  await p.setViewport({ width: 640, height: 320, isMobile: true, hasTouch: true }); await sleep(300); ok(await p.evaluate(() => { const b = document.querySelector('[data-vy="ret-oui"]'); b.scrollIntoView(); return b.getBoundingClientRect().bottom <= innerHeight + 1; }), 'confirmation hors de portée, téléphone couché'); await shot(p, 'E4038-retirer-couche');
+  await p.setViewport(PETIT); await clic(p, '[data-vy="ret-oui"]', 600); await vu('annuler'); await retour(p); await listePrete(p); await clic(p, '[data-vy="personnes"]', 500); await vu('par personne'); await clic(p, '[data-vy="pa-qui"]', 400); await vu('personne'); await shot(p, 'E4038-personne-sombre'); return p;
+});
 (async () => {
   construit(); const srv = await sert();
   browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--disable-gpu'] });

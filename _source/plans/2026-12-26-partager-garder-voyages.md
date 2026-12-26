@@ -6,7 +6,7 @@ Demandé par François le 26/12/2026 : « Fais une grosse version 3.0.0, relis b
 Une personne qui figure sur une photo la fait disparaître seule. Le skipper ouvre un voyage à ceux qui y étaient, par un lien qui ne sert à rien aux autres. Chacun peut emporter un voyage en mer, sans réseau. La croisière 2027 ne change pas.
 
 ## Ce qui change
-Code neuf dans `_source/v3/` (recette seulement, éteint sans `V3`), sauf trois petites lignes communes à la vraie appli, citées au tableau. Une seule règle Firestore à préciser, avant leur collage unique : annuler un retrait **ôte** `cacheePar` et `cacheeAt` (au lieu de les signer), pour que rien ne reste sur la photo redevenue visible. Avec elle : la base en mémoire et `voyages-emu.mjs`. Faite par le fil des bases, ou avec son accord.
+Code neuf dans `_source/v3/` (recette seulement, éteint sans `V3`) ; aucun fichier de la vraie appli n'est touché : la forme du lien est couverte par le masque du journal qui existe déjà. Une seule règle Firestore à préciser, avant leur collage unique : annuler un retrait **ôte** `cacheePar` et `cacheeAt` (au lieu de les signer), pour que rien ne reste sur la photo redevenue visible. Avec elle : la base en mémoire et `voyages-emu.mjs`. Faite par le fil des bases, ou avec son accord.
 
 | Fichier | Rôle |
 |---|---|
@@ -15,7 +15,6 @@ Code neuf dans `_source/v3/` (recette seulement, éteint sans `V3`), sauf trois 
 | `voyage-garder.js` | Copie du téléphone : garder, reprendre, vérifier, effacer. |
 | `voyage-regles.js` | Fonctions pures des trois tickets (adresse, lien, délai d'annulation, état d'une copie, décision après un refus). Testées par `unit.js`. |
 | `voyage-lecture.js`, `voyages-liste.js`, `voyage-moteur.js`, `voyage-memoire.js` | Points d'entrée, boutons, mêmes refus en mémoire. |
-| `app.html` (masque du journal : `voy=`, tirets compris, `voyages/`, `acces/`), `ext/socle.js` et `ext/fermer.js` (`HASH0`), `ext/feuille.js` (adresse remise) | Seul code commun touché : l'identifiant d'un voyage ne reste ni dans le journal ni dans l'adresse. Sans effet quand le lien ne porte pas `voy`. Essai avec la 3.0 éteinte. |
 | `fb/voyages.js`, `fb/entree.js` | Fonctions d'accès à ajouter (ci-dessous), d'accord avec le fil des bases. |
 
 **Fonctions d'accès à ajouter**, mêmes contrats que les autres (serveur seulement, un essai, erreur réduite à un code), et leur double en mémoire (qui gagne aussi `designer`, `compte`, `surChangement`) :
@@ -44,8 +43,8 @@ Code neuf dans `_source/v3/` (recette seulement, éteint sans `V3`), sauf trois 
 - Adresse : minuscules, espaces ôtés, forme vérifiée avant l'envoi ; faute de frappe courante du domaine signalée (« gmial.com »). Une adresse déjà désignée n'est comptée qu'une fois.
 - Avant le premier accès d'un voyage : rappel de prévenir les personnes visibles, enfants compris.
 - L'écran dit : « seules les personnes désignées peuvent ouvrir », combien de photos seront vues, combien restent fermées, combien sont retirées (« 0 photo visible » est dit avant d'envoyer le lien) ; et si le voyage est en cours de remplacement, que personne ne le lit pour l'instant.
-- Lien : `…/#voy=<identifiant du voyage>` (une empreinte, jamais envoyée au serveur du site ; sa seule connaissance ne donne aucun droit et rien ne compte sur son secret). Le téléphone propose de l'envoyer (partage du téléphone, sinon copie) avec une phrase sans titre, ni date, ni lieu : le message peut être transféré. L'appli n'envoie rien elle-même.
-- À l'ouverture : la fin de l'adresse est lue, gardée jusqu'à l'ouverture du voyage (elle survit à la connexion Google et à un rechargement), puis ôtée de l'adresse et des endroits qui la remettent (`HASH0`, feuille de route), et masquée dans le journal du téléphone. Appli déjà ouverte : le lien ouvre le voyage sans recharger, après accord si un import tourne. En recette, 3.0 éteinte : le lien propose « Essayer la 3.0 et ouvrir ». Fonctionne sans invitation 2027 et sur le téléphone d'un visiteur ; ne donne aucun droit et n'inscrit personne.
+- Lien : `…/#voy?v=<identifiant du voyage>` (une empreinte, jamais envoyée au serveur du site ; sa seule connaissance ne donne aucun droit et rien ne compte sur son secret). Le téléphone propose de l'envoyer (partage du téléphone, sinon copie) avec une phrase sans titre, ni date, ni lieu : le message peut être transféré. L'appli n'envoie rien elle-même.
+- À l'ouverture : la fin de l'adresse est lue, gardée jusqu'à l'ouverture du voyage (elle survit à la connexion Google et à un rechargement), puis ôtée de l'adresse. Elle n'est posée que sur la page de l'écran du lien, et le journal du téléphone la masque. Appli déjà ouverte : le lien ouvre le voyage sans recharger, après accord si un import tourne. En recette, 3.0 éteinte : le lien propose « Essayer la 3.0 et ouvrir ». Fonctionne sans invitation 2027 et sur le téléphone d'un visiteur ; ne donne aucun droit et n'inscrit personne.
 - Refus : un seul écran, que le voyage existe ou non : « Ce voyage ne peut pas s'ouvrir avec ce compte », le compte utilisé (à donner au skipper), « Changer de compte ». Ni titre, ni nombre ; le titre de l'onglet ne change jamais.
 - Pas de réseau, quota, panne : phrase à part, « Réessayer », jamais l'écran de refus.
 - « Mes voyages » montre le compte connecté, « Changer de compte » et « Se déconnecter » à toute personne connectée.
@@ -71,7 +70,7 @@ Code neuf dans `_source/v3/` (recette seulement, éteint sans `V3`), sauf trois 
 ## Choix pris sans attendre (faciles à changer, notés aux tickets)
 - « Annuler » vit le temps de l'appli ouverte, pas après sa fermeture.
 - Ouvrir ou fermer une photo se fera avec « choisir les photos » (ticket 404) : ici, on montre seulement les nombres.
-- L'écran « qui peut lire » du menu du skipper (ticket 395) ne garde que la connexion et un bouton vers « Partager » : un seul endroit pour les accès.
+- L'écran « qui peut lire » du menu du skipper (ticket 395) reste tel quel dans ce lot : il lit et écrit les mêmes fiches. Le réduire à la connexion est noté en ticket.
 - Google seulement ; garder est permis à toutes les personnes du voyage.
 - « Se déconnecter » efface les copies de ce compte.
 
@@ -109,4 +108,4 @@ Code neuf dans `_source/v3/` (recette seulement, éteint sans `V3`), sauf trois 
 Lien reçu dans une messagerie, connexion Google et copie sur iPhone (navigateur, puis icône), mode avion après une nuit, deux vrais téléphones. Les photos s'ouvrent avec le ticket 404 : pas de validation des tickets 401 à 403 avant lui, sauf sur un voyage inventé aux photos déjà ouvertes.
 
 ## Bilan (après le push)
-À écrire.
+À compléter après les relectures. Écarts avec le plan : aucun fichier commun touché (la forme du lien l'évite) ; la copie s'arrête quand on quitte le voyage ; l'écran « qui peut lire » n'est pas encore réduit.
