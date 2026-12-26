@@ -4,6 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.17.1
 
+## 2.24.1 · 26/12
+- Skipper : sur la fiche d'un resto, la liste « Type » prend toute la largeur.
+- Skipper, photos du bateau : pendant l'aperçu d'une photo, « retour » ou la croix demandent avant de fermer. Au clavier, une photo qui arrive ne fait plus perdre sa place.
+
 ## 2.24.0 · 26/12
 - Jeu : un bouton « Rejouer » après « Dans le bon ordre » et « Alphabet radio ». Sur un téléphone neuf, la fin n'annonce plus « Badge gagné » tant que l'équipage n'est pas arrivé. Quelques phrases sous le podium sont plus justes.
 - Une démo de l'appli à montrer à des curieux, avec son propre lien : deux voyages inventés, en équipier ou en skipper, rien n'est gardé. Le lien visiteur actuel ne change pas.
