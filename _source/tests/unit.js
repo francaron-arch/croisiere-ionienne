@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,quizMaxi,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
+  ';Object.assign(globalThis,{glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,quizMaxi,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -1540,4 +1540,39 @@ test('U380 lien d\'idée avec une apostrophe : gardé en %27 ; le reste toujours
   for (const u of ["http://x.fr/l'eau", "javascript:alert('x')", "https://x.fr/l'eau\"onerror=\"x", "https://x.fr/l'<b>", "https://x.fr/l'eau et", "https://x.fr/`'", 12, null]) assert.equal(url(u), '', String(u));
   /* le lien recopié dans « Le bon plan » reste entier (#336) */
   assert.equal(C.morceauxLiens('Lien : ' + url("https://x.fr/l'eau")).filter(m => m[1])[0][0], 'https://x.fr/l%27eau');
+});
+
+/* ---------- journal regroupé (#393) et « Nouveau dans l'appli » (#392) ---------- */
+const JG = [{ de: '2.10.0', titre: 'B', lignes: ['b1', 'b2', 'b3', 'b4'] }, { de: '2.3.0', titre: 'A', lignes: ['a'] }, { de: '1.0', titre: 'Z', lignes: ['z'] }];
+const JC = '## 2.10.1 · x\n- neuf\n## 2.10.0 · x\n## 2.9.5 · x\n- vieux\n## 2.3.0 · x\n## 1.15 · x\n## 1.0 · x\n- début';
+test('U393 journal regroupé : chaque version dans un groupe et un seul, comparée en nombres', () => {
+  const G = C.grouperJournal(JC, JG);
+  assert.deepEqual(plain(G.map(g => [g.titre, g.entrees.map(e => e.v), g.versions])),
+    [['B', ['2.10.1', '2.10.0'], 'Versions 2.10'], ['A', ['2.9.5', '2.3.0'], 'Versions 2.3 à 2.9'], ['Z', ['1.15', '1.0'], 'Versions 1.0 à 1.15']]);
+  assert.equal(G[0].lignes.length, 3); assert.deepEqual(plain(G[0].entrees[0].puces), ['neuf']);
+  assert.equal(C.grouperJournal('## 1.1 · x', JG)[0].versions, 'Version 1.1'); // groupes sans version : absents
+  assert.equal(C.grouperJournal(JC, undefined), null); assert.equal(C.grouperJournal(JC, []), null);
+});
+test('U3931 journal regroupé : en recette, « en partie » ou « pas encore » dans la vraie appli', () => {
+  const avance = v => plain(C.grouperJournal(JC, JG, v).map(g => g.avance));
+  assert.deepEqual(avance('2.10.1'), ['', '', '']);
+  assert.deepEqual(avance('2.10.0'), ['en partie pas encore dans la vraie appli', '', '']);
+  assert.deepEqual(avance('2.9.5'), ['pas encore dans la vraie appli', '', '']);
+});
+test('U3932 groupes du journal : de décroissants jusqu\'à 1.0, titre, une à trois lignes, aucun vide', () => {
+  const G = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'journal.json'), 'utf8'));
+  const log = fs.readFileSync(path.join(__dirname, '..', '..', 'CHANGELOG.md'), 'utf8');
+  assert.equal(G[G.length - 1].de, '1.0');
+  const n = v => v.split('.').reduce((a, x, i) => a + x * 1000 ** (2 - i), 0);
+  G.forEach((g, i) => { assert.ok(/^\d+\.\d+(\.\d+)?$/.test(g.de) && g.titre && g.lignes.length >= 1 && g.lignes.length <= 3, g.de);
+    if (i) assert.ok(n(g.de) < n(G[i - 1].de), 'ordre : ' + g.de); });
+  const R = C.grouperJournal(log.slice(log.indexOf('\n## ') + 1), G);
+  assert.equal(R.length, G.length, 'un groupe sans aucune version');
+  assert.equal(R.reduce((a, g) => a + g.entrees.length, 0), (log.match(/^## /gm) || []).length);
+});
+test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis une fois par groupe plus récent', () => {
+  assert.equal(C.nouveauteAMontrer('2.18.0', null), 'noter'); assert.equal(C.nouveauteAMontrer('2.18.0', '<x>'), 'noter');
+  assert.equal(C.nouveauteAMontrer('2.18.0', '2.18.0'), 'rien'); assert.equal(C.nouveauteAMontrer('2.18.0', '2.30.0'), 'rien');
+  assert.equal(C.nouveauteAMontrer('2.18.0', '2.9.0'), 'montrer'); assert.equal(C.nouveauteAMontrer('2.18.0', '0'), 'montrer');
+  assert.equal(C.nouveauteAMontrer(undefined, '0'), 'rien');
 });
