@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,superBadges,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,gmapsLien,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve})', box);
+  ';Object.assign(globalThis,{gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,superBadges,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -1041,4 +1041,27 @@ test('U3170 Google Maps : la fiche d\'un lieu vérifié, sinon le point ; dépla
   for (const x of [{ name: 'Chez nous' }, { la: 38.46 }, { lo: 20.70 }, { id: 'u1' }, { id: 'constructor' }]) {
     const p = { ...o, ...x }; assert.deepEqual(plain(C.gmapsLien(p, F)), { fiche: false, url: B + p.la + ',' + p.lo }, JSON.stringify(x));
   }
+});
+
+test('U1310 démo : une mise à jour par chemin n\'écrit jamais sur les objets de base (#131)', () => {
+  const o = { a: { b: 1 } };
+  C.setP(o, 'a.c', 2); C.setP(o, 'd.e.f', 3); C.setP(o, 'g', 4);
+  assert.deepEqual(plain(o), { a: { b: 1, c: 2 }, d: { e: { f: 3 } }, g: 4 });
+  /* dans le bac à sable : « Object » est celui de core.js */
+  vm.runInContext('globalThis.T={};setP(T,"__proto__.pollue",1);setP(T,"a.__proto__.pollue",1);setP(T,"constructor.prototype.pollue",1);setP(T,"x.prototype",1)', box);
+  assert.equal(vm.runInContext('({}).pollue', box), undefined);
+  assert.equal(vm.runInContext('Object.prototype.hasOwnProperty.call(T,"x")&&"prototype" in T.x', box), false);
+});
+
+test('U1311 démo : ni dossier, ni fiche, ni compteur nommé « __proto__ » ne touche les objets de base (#131)', () => {
+  const socle = fs.readFileSync(path.join(__dirname, '..', 'ext', 'socle.js'), 'utf8');
+  const code = socle.slice(socle.indexOf('function makeLocal(K){'), socle.indexOf('return S}', socle.indexOf('function makeLocal(K){')) + 9);
+  const b = { localStorage: { getItem: () => null, setItem: () => {} }, LS: { get: () => null, set: () => {} }, navigator: { onLine: true },
+    addEventListener: () => {}, setTimeout: () => {}, console, rid: () => 'x', ISSK: false };
+  vm.createContext(b);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') + ';' + code, b);
+  vm.runInContext('const S=makeLocal("u");S.upd("notes","__proto__",{pz1:1});S.upd("constructor","prototype",{pz2:1});S.set("__proto__","pz3",1);' +
+    'S.set("notes","constructor",{pz4:1},true);S.upd("notes","toString",{pz7:1});S.plus("toString","call","pz8");S.plus("__proto__","x","pz5");S.upd("notes","a",{"__proto__.pz6":1});S.upd("notes","a",{"b.c":2});' +
+    'globalThis.sale=["pz1","pz2","pz3","pz4","pz5","pz6","x"].filter(k=>k in {});globalThis.obj="pz4" in Object||"pz7" in Object.prototype.toString||"pz8" in Function.prototype.call', b);
+  assert.equal(b.sale.join(), ''); assert.equal(b.obj, false);
 });

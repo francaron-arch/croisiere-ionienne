@@ -167,7 +167,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **Règles**
 - Liens Navily et météo sur chaque fiche d'escale (pas sur les activités).
 - ✅ v2.3.0 (#102) : « Voir dans Google Maps » sur chaque fiche, activités comprises. Sans réseau : « Google Maps : il faut du réseau ».
-- 🧪 v2.13.1 (#234, 26/12) : dix lieux ont un bouton « Fiche Google Maps » qui cherche leur nom (ports, quelques mouillages et visites). Renommé, ou déplacé de plus de 300 m environ, le lieu revient au point. Tous les autres lieux, et ceux ajoutés par le skipper : la position seule part dans le lien.
+- 🧪 v2.13.2 (#234, 26/12) : dix lieux ont un bouton « Fiche Google Maps » qui cherche leur nom (ports, quelques mouillages et visites). Renommé, ou déplacé de plus de 300 m environ, le lieu revient au point. Tous les autres lieux, et ceux ajoutés par le skipper : la position seule part dans le lien.
 - ✅ v2.3.0 (#144) : notes d'équipage. Chacun a une note par escale ou activité (400 signes), lue par tout l'équipage avec son prénom. Corriger ou retirer la sienne ; l'enregistrer vide la retire. Seul l'écran réserve la sienne à chacun : dans la base, l'équipage peut écrire toutes les notes, comme pour les idées. Sans réseau, elle est gardée et part au retour. Le visiteur ne les voit pas.
 - Windy est toujours proposé ; Météo Consult en plus si un de ses points est à moins de 5,5 milles.
 - Uniquement des photos réelles, jamais fabriquées par IA.
@@ -304,6 +304,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 400 caractères au plus.
 - Sur l'accueil, les non lues défilent une à une, chacune avec « OK, vu ». C'est retenu sur le téléphone.
 - Après 30 jours, une annonce quitte l'accueil.
+- 🧪 v2.13.1 (#322) : sur un petit téléphone, une annonce qui ne tient pas en entier défile dans son cadre, avec une ombre au bas qui dit qu'il y a une suite ; courte, rien ne change.
 - Les 5 dernières restent listées dans l'onglet Équipage, et nulle part en tête des autres onglets.
 - Le skipper peut en retirer une.
 - Pas de notification sur le téléphone : il faut ouvrir l'appli.
