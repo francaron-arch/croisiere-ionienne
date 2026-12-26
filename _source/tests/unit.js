@@ -1162,6 +1162,7 @@ test('U370 équipier retiré : ni ses votes ni ses pouces ne comptent, son objet
   assert.equal(C.porteurPresent('a', ['a']), 'a');
   assert.equal(C.porteurPresent('parti', null), 'parti');
   assert.equal(C.porteurPresent(null, ['a']), null);
+  assert.deepEqual(plain(C.envyWho([{ id: 'p', s: ['k'], r: [] }], 'k', null)), ['p']);
   const L = [{ id: 'x', day: 'mar', at: 1, likes: { a: true } }, { id: 'y', day: 'mar', at: 2, likes: { p: true, q: true } }];
   assert.deepEqual(plain(C.ideesDuJour(L, 'mar', {}).map(i => i.id)), ['y', 'x']);
   assert.deepEqual(plain(C.ideesDuJour(L, 'mar', {}, ['a']).map(i => i.id)), ['x', 'y']);

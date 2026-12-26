@@ -1855,6 +1855,7 @@ T('E370', 'Équipier retiré : ses votes, pouces et objets ne comptent plus, rev
       pb: { q: 'Hier ?', opts: ['Oui', 'Non'], votes: { paul: 0, lea: 1 }, by: 'lea', at: at - 1, closed: true } },
     ideas: { i1: { t: 'Baignade', cat: 'autre', likes: { paul: true, lea: true }, nons: {}, by: 'lea', at },
       i2: { t: 'Taverne', cat: 'autre', likes: { lea: true }, nons: { paul: true }, by: 'lea', at: at - 1 } },
+    envies: { paul: { s: ['ligia'], r: [] }, lea: { s: ['ligia'], r: [] } },
     bring: { ba: { t: 'Enceinte', who: 'paul', by: 'lea', at } } };
   const lit = async p => { await crew(p, 'polls'); const v = await txt(p, '#crB');
     await ctab(p, 'ideas'); const i = await p.$$eval('#crB .lst li', l => l.map(x => x.textContent + '|' + [...x.querySelectorAll('.vt')].map(b => b.getAttribute('aria-label')).join(',')));
@@ -1868,6 +1869,9 @@ T('E370', 'Équipier retiré : ses votes, pouces et objets ne comptent plus, rev
   ok(/2 votes/.test(r.v) && /1 vote · clos/.test(r.v) && !/Paul|\?Léa|\?,/.test(r.v), 'sondages : ' + r.v);
   ok(/Ça me tente : 1/.test(r.i) && !/Ça me tente : 2|Pas pour moi : 1/.test(r.i), 'idées : ' + r.i);
   ok(/Personne pour l'instant/.test(r.b) && /Je prends/.test(r.b) && !/s'en occupe/.test(r.b), 'objet : ' + r.b);
+  /* les cartes du programme, restées derrière le panneau, suivent aussi */
+  const cartesVotes = await p.$$eval('#cards .envyT', l => l.map(x => x.textContent).join(' '));
+  ok(/1/.test(cartesVotes) && !/2/.test(cartesVotes), 'pouces des cartes périmés : ' + cartesVotes);
   let d = await DB(p);
   ok(d.polls.pa.votes.paul === 0 && d.ideas.i1.likes.paul === true && d.bring.ba.who === 'paul', 'rien ne doit être effacé');
   await shot(p, 'E370');

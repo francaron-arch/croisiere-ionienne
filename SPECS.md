@@ -308,7 +308,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Une voix par personne. On la change en touchant un autre choix, on l'annule en retouchant le même.
 - On voit qui a voté quoi.
 - Clore, rouvrir ou supprimer : l'auteur du vote ou le skipper.
-- 🧪 v2.27.1 (#370) : quand le skipper retire quelqu'un de l'équipage, ses votes, ses 👍 et ses 👎 ne sont plus comptés ni nommés (sondages ouverts et clos, idées, carte), et un objet qu'elle apportait redevient libre. Rien n'est effacé : en réécrivant le même prénom, elle retrouve tout, sauf un objet que quelqu'un d'autre a pris entre-temps. Le résultat d'un sondage clos peut donc changer. Tant que la liste d'équipage n'est pas arrivée (première ouverture, hors ligne), rien n'est retiré des totaux.
+- 🧪 v2.27.1 (#370) : quand le skipper retire quelqu'un de l'équipage, ses votes, ses 👍 et ses 👎 ne sont plus comptés ni nommés (sondages ouverts et clos, idées, carte), et un objet qu'elle apportait redevient libre. Rien n'est effacé : en réécrivant le même prénom, elle retrouve tout, sauf un objet que quelqu'un d'autre a pris entre-temps (et sauf un prénom écrit sans aucune lettre latine, qui est repris comme une nouvelle personne). Cela vaut aussi pour les 👍 et 👎 des escales. Le résultat d'un sondage clos peut donc changer. Tant que la liste d'équipage n'est pas arrivée (première ouverture, hors ligne), rien n'est retiré des totaux.
 
 ## Qui apporte quoi
 

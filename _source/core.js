@@ -219,9 +219,9 @@ function metAge(t,now){const d=new Date(t),old=!(now-t<864e5); /* passé un jour
    n'écrit que le sien, deux personnes ne s'écrasent donc jamais. */
 function cleanEnvies(l){const ids=a=>Array.from(new Set((Array.isArray(a)?a:[]).filter(okId))).slice(0,100);return okDocs(l).map(d=>({id:d.id,s:ids(d.s),r:ids(d.r)}))}
 /* qui veut cette escale, parmi les équipiers encore inscrits */
-function envyWho(envies,id,crewIds){return envies.filter(d=>crewIds.includes(d.id)&&d.s.includes(id)).map(d=>d.id)}
+function envyWho(envies,id,crewIds){return envies.filter(d=>(!crewIds||crewIds.includes(d.id))&&d.s.includes(id)).map(d=>d.id)}
 /* « à retirer » (champ r du même document) : qui voudrait enlever cette escale */
-function outWho(envies,id,crewIds){return envies.filter(d=>crewIds.includes(d.id)&&(d.r||[]).includes(id)).map(d=>d.id)}
+function outWho(envies,id,crewIds){return envies.filter(d=>(!crewIds||crewIds.includes(d.id))&&(d.r||[]).includes(id)).map(d=>d.id)}
 
 /* ---------- équipier retiré (#370) ----------
    Les votes et les pouces sont gardés par identifiant de personne. On ne compte que ceux des personnes de la
