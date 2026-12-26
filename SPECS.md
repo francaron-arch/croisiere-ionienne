@@ -133,9 +133,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Programme et carte
 
-- ✅ v2.16.0 (#275), repères à bord :
 - 🧪 v2.21.0 (#73) : les jours d'arrivée, de départ et de l'option longue, et le fuseau sur place, sont désormais décrits avec le voyage et non plus supposés par le programme. Rien ne change à l'écran ; les identifiants déjà utilisés ne sont ni renommés ni retirés.
-- 🧪 v2.16.0 (#275), repères à bord :
+- ✅ v2.16.0 (#275), repères à bord :
   - **Aujourd'hui** : pendant la croisière seulement (du départ au retour), un point marque le jour réel dans la barre des jours, sa carte et son titre dans la liste disent « Aujourd'hui », et la carte d'une autre journée propose « ↩ Aujourd'hui ».
   - Les milles de la barre des jours portent « MN ». « Nuit : … » sur la carte d'une journée ouvre la fiche du mouillage.
   - **Programme modifié** : un changement du skipper (journée, escale, retrait, remise, retour au programme d'origine) est daté. L'accueil affiche « Programme modifié mardi 8 h », qui ouvre le jour ; la carte de ce jour le dit aussi, avec « OK, vu ». Visiteur compris, sans aucun nom. Rien à la première visite, ni pour un enregistrement sans changement ni pour une coche « à vérifier », ni sur le téléphone qui a fait le changement, ni après la croisière ou au-delà de 30 jours. Un changement fait depuis un téléphone resté en version antérieure n'est pas signalé.
