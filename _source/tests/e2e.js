@@ -3000,7 +3000,7 @@ T('E86', 'Compte à rebours : en jours, juste le matin du départ, et à jour qu
 T('E435', 'Voyage changé après le chargement : phase, date du quiz et jours proposés suivent, sans rien garder de l\'ancien (#435)', async () => {
   const p = await page(); await faireDate(p, '2027-08-30T10:00:00');
   const html = fs.readFileSync('index.html', 'utf8'), i = html.lastIndexOf('syncHist();'); ok(i > 0, 'fin de l\'appli introuvable');
-  const autre = html.slice(0, i) + 'Object.assign(VOYAGE,{mois:8,depart:{j:4,h:9,min:0},retour:{j:6,h:12,min:0},jours:{4:"sam",5:"dim",6:"lun"}});' + html.slice(i);
+  const autre = html.slice(0, i) + 'Object.assign(VOYAGE,{depart:"2027-09-04T09:00",retour:"2027-09-06T12:00",jours:[{id:"sam",le:"2027-09-04"},{id:"dim",le:"2027-09-05"},{id:"lun",le:"2027-09-06"}]});' + html.slice(i);
   p.removeAllListeners('request');
   p.on('request', r => { const u = r.url(); if (/\/index\.html/.test(u)) return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: autre }); if (u.startsWith(BASE)) return r.continue(); r.abort(); });
   await open(p, { me: 'paul', db: { crew: CREW } }); await revenir(p);
@@ -3010,6 +3010,44 @@ T('E435', 'Voyage changé après le chargement : phase, date du quiz et jours pr
   const jours = await p.$$eval('#ideaF select[name="day"] option', l => l.map(o => o.value));
   ok(jours.join() === ',sam,dim,lun', 'jours proposés pour une idée : ' + jours);
   return p;
+});
+
+/* Un autre voyage posé avant le premier dessin (#448), là où la démo pose les siens. */
+async function autreVoyage(p, js) {
+  const html = fs.readFileSync('index.html', 'utf8'), rep = '/*@demo*/'; ok(html.split(rep).length === 2, 'repère du voyage introuvable');
+  p.removeAllListeners('request');
+  p.on('request', r => { const u = r.url(); if (/\/index\.html/.test(u)) return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: html.replace(rep, () => js) }); if (u.startsWith(BASE)) return r.continue(); r.abort(); });
+}
+/* décale les dates et les intitulés des jours : premier = « AAAA-MM-JJ » */
+const DECALE = premier => `{const S=["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"],M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"],[a,m,j]="${premier}".split("-").map(Number);
+  VOYAGE.jours.forEach((x,i)=>{const d=new Date(a,m-1,j+i),n=v=>String(v).padStart(2,"0"),o=DAYS0[i];x.le=d.getFullYear()+"-"+n(d.getMonth()+1)+"-"+n(d.getDate());o.d=S[d.getDay()].slice(0,2)+" "+d.getDate();o.D=S[d.getDay()]+" "+d.getDate()+" "+M[d.getMonth()]});
+  VOYAGE.depart=VOYAGE.jours[0].le+"T14:15";VOYAGE.retour=VOYAGE.jours[VOYAGE.jours.length-1].le+"T21:00";}`;
+T('E448', 'Voyage du 28 août au 4 septembre, puis au nouvel an : jours dans l\'ordre, « Aujourd\'hui », période, carnet et abri à la bonne date (#448)', async () => {
+  for (const [premier, nuit, jourA, veille, semaine, carnetP, ordre] of [
+    ['2027-08-28', '2027-09-01T02:00:00', 'mer', 'mar', '28 août → 4 septembre 2027', '28 août – 4 septembre 2027', '28,29,30,31,1,2,3,4'],
+    ['2027-12-29', '2028-01-01T02:00:00', 'mar', 'lun', '29 décembre 2027 → 5 janvier 2028', '29 décembre 2027 – 5 janvier 2028', '29,30,31,1,2,3,4,5']]) {
+    const p = await page(); await autreVoyage(p, DECALE(premier)); await faireDate(p, nuit);
+    await open(p, { me: 'paul', db: { crew: CREW } }); if (!(await cls(p, '#splash', 'off'))) await enter(p);
+    ok(await has(p, '.dseg.on[data-d="' + jourA + '"]'), premier + ' : pas ouvert sur ' + jourA);
+    ok(await p.$eval('#cards', e => /Aujourd.hui/.test(e.textContent)), premier + ' : « Aujourd\'hui » absent');
+    const num = await p.$$eval('#dayBar [data-d]:not([data-d=""]):not([data-d="top"])', l => l.map(e => (/^\S+ (\d+)/.exec(e.getAttribute('aria-label')) || ['', ''])[1]).join()); ok(num === ordre, 'barre des jours : ' + num);
+    await p.$eval('#dayBar [data-d=""]', e => e.click()); await sleep(600);
+    ok((await txt(p, '#cards .ovc .ovt small')) === semaine, 'carte semaine : ' + await txt(p, '#cards .ovc .ovt small'));
+    await carnet(p); const c = await txt(p, '#infoP'); ok(c.includes(carnetP), 'période du carnet : ' + c.slice(0, 200));
+    await p.$eval('#infoP [data-cn="write"]', e => e.click()); await sleep(500);
+    ok(await p.$eval('[data-f="carnet"] select[name="day"]', e => e.value) === veille, 'à 2 h, le carnet propose la soirée de la veille');
+    if (p.errs.length) throw new Error(premier + ' : ' + p.errs.join(' | ')); await p.ctx.close();
+  }
+});
+T('E4481', 'Voyage sans option longue : ni interrupteur, ni légende, ni total ; une escale restée « longue » s\'ouvre sans casser (#448)', async () => {
+  for (const vide of ['VOYAGE.roles.longues=[];', 'delete VOYAGE.roles.longues;delete VOYAGE.roles.avantLongues;delete VOYAGE.roles.debutLongue;delete VOYAGE.longue;delete VOYAGE.cadres;delete VOYAGE.roles.premierSoir;']) {
+    const p = await page(); await autreVoyage(p, vide + 'for(const k in LONGD)delete LONGD[k];');
+    await open(p, { sk: true, me: 'fran', db: { crew: CREW, prog: { vassiliki: { day: 'long', star: 1 } } } }); await enter(p);
+    ok(!(await has(p, '[data-long]')), 'interrupteur encore là'); ok(!/longue/i.test(await txt(p, '#legend')), 'légende : ' + await txt(p, '#legend'));
+    for (const d of ['sam', 'jeu', 'ven', 's28']) { await p.$eval('#dayBar [data-d="' + d + '"]', e => e.click()); await sleep(500); ok(!(await has(p, '[data-long]')), d + ' : interrupteur'); }
+    ok((await p.$$('#rtG .seg')).length > 5, 'trajets non dessinés');
+    if (p.errs.length) throw new Error(vide.slice(0, 40) + ' : ' + p.errs.join(' | ')); await p.ctx.close();
+  }
 });
 
 T('E87', 'Petit écran : « Urgences » visible sans défiler, même avec une annonce et la demande de prénom (#101)', async () => {

@@ -8,7 +8,7 @@
 /* global maplibregl, pmtiles -- chargés à la demande depuis la copie gardée (fondLibs) */
 const FOND_CACHE=window.RECETTE?"cartes-ion27rec":"cartes-ion27",FOND_MONDE="https://tiles.openfreemap.org/planet";
 /* la zone de carte du voyage affiché, cherchée à chaque fois (#435) */
-const zoneVoyage=()=>ZONES.find(z=>z.annee===VOYAGE.annee&&(window.DEMO||(window.CARTES||{})[z.id]));
+const zoneVoyage=()=>ZONES.find(z=>z.id===VOYAGE.zone&&(window.DEMO||(window.CARTES||{})[z.id]));
 /* marque : la copie prête ; map : le fond affiché ; gps : la vue a été cadrée sur la position */
 const FOND={marque:null,map:null,taille:"",encours:false,fait:0,total:0,erreur:"",gps:false,monde:0,pause:0,libs:null};
 /* l'affichage 3D essayé pour de vrai : certains téléphones le connaissent et le refusent */

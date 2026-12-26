@@ -10,12 +10,12 @@ let WXS={},WXK=[];
 const WXR=new Set(); /* « Revenir au calcul » : un à la fois par jour */
 const WXVU=new Set(); /* jours déjà essayés depuis l'ouverture du carnet : pas de boucle sur un échec */
 const wxSpot=day=>{const id=wxNuit(DAY,day);return BY[id]?id:""};
-const wxPassee=day=>wxFinie(wxDate(day,VOYAGE),new Date().toLocaleString("sv-SE",{timeZone:VOYAGE.fuseau}).slice(0,13).replace(" ","T"));
+const wxPassee=day=>wxFinie(dateDuJour(day),new Date().toLocaleString("sv-SE",{timeZone:VOYAGE.fuseau}).slice(0,13).replace(" ","T"));
 /* programme à jour : reçu du serveur, sans écriture en attente. Sinon le mouillage serait peut-être l'ancien. */
 const wxProg=()=>progReady()&&!!FRESH.prog&&!!FRESH.days;
 /* la journée chez Open-Meteo, au mouillage prévu : relevé si elle est passée, prévision sinon */
 async function wxDemande(day){const o=BY[wxSpot(day)];if(!o)return null;
-  const date=wxDate(day,VOYAGE),a=new AbortController();setTimeout(()=>a.abort(),8000);
+  const date=dateDuJour(day),a=new AbortController();setTimeout(()=>a.abort(),8000);
   const base=wxArchive(date,Date.now())?"https://archive-api.open-meteo.com/v1/archive":"https://api.open-meteo.com/v1/forecast";
   const q="?latitude="+o.la.toFixed(3)+"&longitude="+o.lo.toFixed(3)+"&timezone="+encodeURIComponent(VOYAGE.fuseau)+"&start_date="+date+"&end_date="+date+"&hourly=";
   /* la mer est un plus, avec sa propre limite de temps : muette, elle ne fait pas perdre le vent */
@@ -29,7 +29,7 @@ async function wxFetch(day){return wxPassee(day)?wxDemande(day):null}
 /* Ajout à la main : le formulaire s'ouvre prérempli, pour n'avoir qu'à ajuster. D'abord la journée
    elle-même (prévision gardée sur le téléphone, puis Open-Meteo s'il répond), sinon le jour noté le
    plus proche. Rien n'est enregistré sans « Enregistrer », et ce qui est déjà tapé n'est pas remplacé. */
-function wxPropose(day){const o=BY[wxSpot(day)],c=o&&metStored(o),s=c&&wxSummary(c.a.hourly,wxDate(day,VOYAGE)),p=wxProche(DATA.wx,day);
+function wxPropose(day){const o=BY[wxSpot(day)],c=o&&metStored(o),s=c&&wxSummary(c.a.hourly,dateDuJour(day)),p=wxProche(DATA.wx,day);
   const e=WXE={day,v:{},avant:DATA.wx[day],base:s||(p?DATA.wx[p]:null),src:s?"D'après la prévision pour ce jour gardée sur ton téléphone, "+metAge(c.t,Date.now()).text+" : à ajuster.":p?"Repris du "+dayName(p).toLowerCase()+" : à ajuster.":""};
   if(!o||!navigator.onLine)return;
   wxDemande(day).then(v=>{const a=document.activeElement; /* un champ en main ne change pas sous le doigt */

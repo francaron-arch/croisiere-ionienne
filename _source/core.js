@@ -38,15 +38,26 @@ const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"];
    (bouton de l'accueil selon la phase, boutons de la carte détaillée) sera à redessiner à ce moment-là. Pas de
    « const X=…VOYAGE… » en tête de fichier (U435 le vérifie). Des « function » et non des constantes :
    app/infos.js s'en sert avant que ce fichier-ci ne soit déroulé. */
-/* date d'un moment du voyage, à l'heure du téléphone : voyageLe(VOYAGE.depart) */
-function voyageLe(m){return new Date(VOYAGE.annee,VOYAGE.mois,m.j,m.h,m.min)}
+/* date d'un moment « AAAA-MM-JJTHH:MM », à l'heure du téléphone. Découpé à la main : « new Date(texte) » a
+   longtemps varié d'un navigateur à l'autre. */
+function voyageLe(t){const[a,m,j,h,n]=t.split(/\D/).map(Number);return new Date(a,m-1,j,h,n)}
 function departVoyage(){return voyageLe(VOYAGE.depart).getTime()}
 function finVoyage(){return voyageLe(VOYAGE.retour).getTime()}
-/* tous les jours du voyage, dans l'ordre, et ceux ouverts aux escales (ni l'arrivée ni le départ) */
-function joursVoyage(){return Object.values(VOYAGE.jours)}
+/* identifiants des jours du voyage, dans l'ordre, et de ceux ouverts aux escales (ni l'arrivée ni le départ) */
+function joursVoyage(){return VOYAGE.jours.map(j=>j.id)}
 function joursEscale(){return joursVoyage().filter(d=>d!==VOYAGE.roles.premier&&d!==VOYAGE.roles.dernier)}
-/* numéro dans le mois d'un jour où l'on dort sur place (le dernier matin n'a pas de nuit), sinon rien */
-function numeroNuit(day){const n=day!==VOYAGE.roles.dernier&&Object.keys(VOYAGE.jours).find(k=>VOYAGE.jours[k]===day);return n?+n:undefined}
+/* jours à option longue ; aucun : ni interrupteur, ni total, ni légende (#448) */
+function joursLongs(){return VOYAGE.roles.longues||[]}
+/* date d'un jour (« 2027-08-22 »), et de sa nuit : le dernier matin n'en a pas ; sinon "" */
+function dateDuJour(day){const j=VOYAGE.jours.find(x=>x.id===day);return j?j.le:""}
+function dateNuit(day){return day===VOYAGE.roles.dernier?"":dateDuJour(day)}
+/* jour du voyage à une date du téléphone, qui change à minuit ; le carnet, lui, attend 4 h (cnJour) */
+function jourLe(d){const n=x=>String(x).padStart(2,"0"),le=d.getFullYear()+"-"+n(d.getMonth()+1)+"-"+n(d.getDate()),j=VOYAGE.jours.find(x=>x.le===le);return j?j.id:""}
+/* « 21 – 28 août 2027 », « 28 août – 4 septembre 2027 », « 30 décembre 2027 – 2 janvier 2028 » (#315, #448) */
+function periode(a,b,sep){const M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+  const[A,B]=[a,b].map(t=>t.split("-").map(Number)),an=A[0]!==B[0];
+  return A[2]+(an||A[1]!==B[1]?" "+M[A[1]-1]:"")+(an?" "+A[0]:"")+" "+sep+" "+B[2]+" "+M[B[1]-1]+" "+B[0]}
+function periodeVoyage(sep){const J=VOYAGE.jours;return periode(J[0].le,J[J.length-1].le,sep)}
 /* le jour d'une idée (#316) : une escale se propose du dimanche au vendredi, une simple idée n'importe quel jour du voyage */
 const jourIdee=(stop,day)=>(stop?joursEscale():joursVoyage()).includes(day)?day:"";
 /* un texte reste un texte, un nombre le devient ; tout le reste (objet, liste, vrai/faux) est vidé */
@@ -451,9 +462,8 @@ function wxMer(h,date){const t=(h&&h.time)||[],L=[];for(let k=9;k<=19;k++){const
 const WXNIV=["calme","tranquille","agité","musclé"];
 const wxVent=w=>w.kmax===undefined?w.kn:Math.max(w.kmax,w.kn);
 const wxNiveau=kn=>kn<10?0:kn<16?1:kn<22?2:3;
-/* Date d'un jour du voyage, mouillage de sa nuit (le samedi du retour prend celle du vendredi) et
+/* Mouillage de la nuit d'un jour (le samedi du retour prend celle du vendredi) et
    journée finie : après 20 h, ici = « AAAA-MM-JJTHH » à l'heure grecque. */
-function wxDate(day,v){const n=Object.keys(v.jours).find(k=>v.jours[k]===day);return v.annee+"-"+String(v.mois+1).padStart(2,"0")+"-"+String(n).padStart(2,"0")}
 function wxNuit(days,day){const d=days[day===VOYAGE.roles.dernier?VOYAGE.roles.finNav:day];return d&&d.night||""}
 function wxFinie(date,ici){return ici>=date+"T20"}
 /* Le jour noté le plus proche d'un jour sans météo (à égalité, le précédent) : sa météo est proposée à la saisie. */
@@ -495,12 +505,9 @@ function cnRelu(d){if(!d||typeof d!=="object"||!["carnet","carnetp"].includes(d.
 /* ---------- ajouter au carnet (#315) ----------
    Une feuille d'ajout prend jusqu'à CN_MAX photos, une proposition par photo. */
 const CN_MAX=10;
-/* « 21 – 28 août 2027 », d'après les intitulés du premier et du dernier jour (#315) */
-function cnPeriode(a,b,annee){const d=a.split(" "),f=b.split(" ");return d[1]+(d[2]===f[2]?"":" "+d[2])+" – "+f[1]+" "+f[2]+" "+annee}
 /* Jour proposé : celui d'aujourd'hui, et avant 4 h du matin celui de la veille (la soirée). Hors de
-   la croisière : aucun, c'est à la personne de choisir. jours : {numéro du mois: identifiant}. */
-function cnJour(t,annee,mois,jours){const d=new Date(t-4*3600e3);
-  return d.getFullYear()===annee&&d.getMonth()===mois&&jours[d.getDate()]||""}
+   la croisière : aucun, c'est à la personne de choisir. */
+function cnJour(t){return jourLe(new Date(t-4*3600e3))}
 /* Brouillon relu du téléphone : mêmes filtres que le reste, ou null s'il n'y a rien à garder. */
 function cnBrouillon(d){if(!d||typeof d!=="object")return null;
   const imgs=(Array.isArray(d.imgs)?d.imgs:[]).filter(x=>x&&okId(x.id)&&x.img&&okImg(x.img)).slice(0,CN_MAX).map(x=>({id:x.id,img:x.img}));

@@ -37,6 +37,12 @@ const ECRANS = [
   ['programme', '#app', entrer],
   ['jour', '#app', async p => { await entrer(p); await clic(p, '#dayBar [data-d="lun"]'); }],
   ['fiche', '#sheet', async p => { await entrer(p); await clic(p, '#dayBar [data-d="lun"]'); await clic(p, '#cards .card:not(.ovc)'); }],
+  /* les jours sans trajet ont leur cadre de carte, et l'option longue ses trajets et ses totaux (#448) */
+  ['premier-jour', '#app', async p => { await entrer(p); await clic(p, '#dayBar [data-d="sam"]'); }],
+  ['dernier-jour', '#app', async p => { await entrer(p); await clic(p, '#dayBar [data-d="s28"]'); }],
+  ['option-longue', '#app', async p => { await entrer(p); await clic(p, '#cards [data-long]'); }],
+  ['jour-long', '#app', async p => { await entrer(p); await clic(p, '#dayBar [data-d="jeu"]'); await clic(p, '#cards [data-long]'); }],
+  ['legende', '#app', async p => { await entrer(p); await clic(p, '#legB'); }],
   ['infos-voyage', '#infoP', p => infos(p, 'voyage')],
   ['infos-carnet', '#infoP', p => infos(p, 'carnet')],
   ['infos-bateau', '#infoP', p => infos(p, 'bateau')],
@@ -58,6 +64,7 @@ async function prendre(browser, racine, dir) {
     const ctx = await browser.createBrowserContext(), p = await ctx.newPage(), errs = [];
     await p.setViewport({ width: LARGE, height: HAUT, isMobile: true, hasTouch: true });
     p.on('pageerror', e => errs.push(e.message));
+    if (process.env.FUSEAU) await p.emulateTimezone(process.env.FUSEAU); // FUSEAU=America/New_York : l'heure du téléphone (#448)
     await p.setBypassServiceWorker(true);
     await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await p.setRequestInterception(true);

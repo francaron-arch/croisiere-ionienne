@@ -17,7 +17,7 @@ function contenu(dossier) {
   const src = f => fs.readFileSync(path.join(dossier, f), 'utf8');
   return JSON.parse(vm.runInNewContext(src('donnees/voyage.js') + '\n' + src('securite.js') + '\n' + src('brevet.js') + `
     ;JSON.stringify({
-      depart: Date.UTC(VOYAGE.annee, VOYAGE.mois, VOYAGE.depart.j),
+      depart: Date.parse(VOYAGE.depart.slice(0, 10)),
       series: [...QUIZ_MOUILLAGE, ...QUIZ_GESTES, ...BREV_RUBRIQUES, {id:"quiz", nom:"Quiz du bord", quiz:SEC_QUIZ}]
         .map(s => ({id:s.id, nom:s.nom, questions:Object.fromEntries(s.quiz.map(q => [s.id + "_" + q.id, q.q]))})),
       epreuves: [{id:"ordre", nom:"Dans le bon ordre"}, {id:"epeler", nom:"Alphabet radio"}]

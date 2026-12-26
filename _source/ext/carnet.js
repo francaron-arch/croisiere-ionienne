@@ -13,17 +13,16 @@ applyBoatName();
    Sur les mouillages dont une source donne le secteur exposé. La prévision n'arrive qu'à une
    semaine : avant, on rappelle seulement d'où vient le danger. Ne remplace pas le skipper. */
 /*@inclure donnees/abris.js*/
-const nightDate=d=>VOYAGE.annee+"-"+String(VOYAGE.mois+1).padStart(2,"0")+"-"+numeroNuit(d);
 /* la nuit où l'on dort ici d'après le programme (option longue comprise), finie à 8 h le lendemain, heure grecque */
-const sleepHere=o=>sleepDay(DAYS.map(eff),o.id,d=>Date.parse(nightDate(d)+"T08:00:00"+VOYAGE.decalage)+864e5<Date.now());
+const sleepHere=o=>sleepDay(DAYS.map(eff),o.id,d=>Date.parse(dateNuit(d)+"T08:00:00"+VOYAGE.decalage)+864e5<Date.now());
 /* La nuit est nommée partout où l'on dort au mouillage, même sans source sur l'exposition (#175). */
-function shelterBlock(o){const x=ABRIS[o.id],nuit=o.type==="nuit"||x?sleepHere(o):null;if(!nuit&&!numeroNuit(o.day)||!x&&o.type!=="nuit")return"";
+function shelterBlock(o){const x=ABRIS[o.id],nuit=o.type==="nuit"||x?sleepHere(o):null;if(!nuit&&!dateNuit(o.day)||!x&&o.type!=="nuit")return"";
   if(x&&nuit)setTimeout(()=>shelterCheck(o,nuit),0);
   return'<div class="note" id="shelB"><b>Abri de la nuit</b><br>'+(x?'Exposé au vent '+esc(x.vent)+' (source : '+esc(x.source)+').':'Exposition au vent non renseignée pour ce mouillage : à voir avec le skipper.')+
     '<div id="shelR"><span class="hint2">'+(nuit?'Nuit du '+esc(DAY[nuit].D.toLowerCase())+'.':'Aucune nuit prévue ici dans le programme.')+'</span></div></div>'}
 /* Une alerte de vent reste affichée même ancienne, avec son âge ; le « tout va bien » demande une
    prévision de moins de 24 h couvrant toute la nuit (choix de François, #138). */
-function shelterCheck(o,nuit){const date=nightDate(nuit),D=DAY[nuit].D.toLowerCase(),away=(Date.parse(date+"T18:00:00")-Date.now())/864e5;
+function shelterCheck(o,nuit){const date=dateNuit(nuit),D=DAY[nuit].D.toLowerCase(),away=(Date.parse(date+"T18:00:00")-Date.now())/864e5;
   const out=t=>{const r=$("shelR");if(r&&S.sheetId===o.id)r.innerHTML=t};
   if(away< -1){out('<span class="hint2">La nuit du '+esc(D)+' est passée.</span>');return}
   if(away>7){out('<span class="hint2">La prévision pour la nuit du '+esc(D)+' arrive une semaine avant.</span>');return}
@@ -109,7 +108,7 @@ function cnEntry(x,actions){return'<article class="cne" data-cnid="'+esc(x.id)+'
    proposition ne tient qu'à l'écran, comme les idées et les listes. */
 const cnCanEdit=(c,x)=>ISSK||(c==="carnetp"&&!!ME&&x.by===ME);
 const cnBlank=()=>({day:"",text:"",img:"",imgs:[]});
-const cnAujourdhui=()=>cnJour(now(),VOYAGE.annee,VOYAGE.mois,VOYAGE.jours);
+const cnAujourdhui=()=>cnJour(now());
 /* du travail en cours serait perdu : photo en préparation, saisie, ou correction d'un souvenir */
 const cnDirty=()=>!!(CNP||(CNE.edit?Object.keys(cnPatch(CNE.edit.base,CNE)).length:(CNE.text||CNE.img||CNE.imgs.length)));
 function cnReset(){CNRANGE=false;CNGPS=null;CNMANQUE=0;if(CNE.lost)cnForget(CNE.lost);CNE=cnBlank();CNW=false;CNP="";CNS++;cnSauve();cnCheck()}
