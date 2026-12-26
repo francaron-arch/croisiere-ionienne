@@ -437,7 +437,7 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
   .spc>#todoH:empty+.sbt{margin-top:auto;padding-top:14px}
   .spc{padding-bottom:max(12px,calc(env(safe-area-inset-bottom) + 6px))!important}
   .spc>.spft{margin-top:4px}.spc>.spcred{margin-top:0}
-  #splash #todoH .pas{row-gap:8px}
+  #splash #todoH .pas{row-gap:10px}
   #splash #todoH .pas button{position:relative;min-height:36px;padding-top:2px;padding-bottom:2px}
   #splash #todoH .pas button::after,#splash .sbt>button::after{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}
 }
