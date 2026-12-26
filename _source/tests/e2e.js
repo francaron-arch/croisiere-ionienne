@@ -648,6 +648,11 @@ T('E3920', 'Nouveau dans l\'appli : rien par-dessus une autre fenêtre ou après
   await p.reload({ waitUntil: 'load' }); await p.evaluate(() => document.getElementById('infoB').click()); await sleep(2500);
   ok(!(await cls(p, '#nvM', 'on')) && await nvLu(p) === '1.0', 'fenêtre par-dessus les infos');
   await relance(p); ok(await cls(p, '#nvM', 'on'), 'la fois suivante, elle doit venir');
+  /* « Urgences » reste au-dessus de la fenêtre : la toucher la ferme, les numéros ne s'ouvrent pas derrière */
+  await nvVu(p, '1.0'); await relance(p); ok(await cls(p, '#nvM', 'on'), 'fenêtre attendue');
+  const urg = await p.$$eval('#urgTop, #goUrg', l => l.find(b => b.offsetParent || getComputedStyle(b).position === 'fixed' && getComputedStyle(b).display !== 'none').id);
+  await p.click('#' + urg); await sleep(600);
+  ok(!(await cls(p, '#nvM', 'on')) && await cls(p, '#infoP', 'on'), 'urgences cachées derrière la fenêtre');
   const q = await page(); await open(q, { hash: 'v=demo', wait: 2500 });
   await nvVu(q, '1.0'); await relance(q); ok(!(await cls(q, '#nvM', 'on')), 'fenêtre pour un visiteur');
   return p;
