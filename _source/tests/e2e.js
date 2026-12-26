@@ -897,7 +897,8 @@ T('X290', 'Journal technique : une mise à jour automatique ratée est écrite a
     s.publie({ 'index.html': page1.replace('</body>', '<img src="lente.png" alt=""></body>'), [PH3]: s.lit('photos/foki.jpg') }, 'v3');
     fs.copyFileSync(require('path').join(s.dir, 'icons', fs.readdirSync(require('path').join(s.dir, 'icons'))[0]), require('path').join(s.dir, 'lente.png'));
     s.lent = 'lente.png'; s.panne = f => f === PH3 && Buffer.from('<html>portail wifi</html>'); await p.reload({ waitUntil: 'load' }); await sleep(1500);
-    ok((await lignes()).length === avant + 1, 'échec avant « load » : ' + (await lignes()).slice(avant).join(' / ')); s.lent = null;
+    /* le navigateur peut tenter deux fois pendant ce rechargement : une ligne par tentative, au moins une */
+    const tard = (await lignes()).slice(avant); ok(tard.length >= 1 && tard.every(t => t.includes(PH3)), 'échec avant « load » : ' + tard.join(' / ')); s.lent = null;
     return p;
   } finally { s.fin(); }
 });
