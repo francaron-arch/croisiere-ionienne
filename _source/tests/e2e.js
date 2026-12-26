@@ -698,7 +698,8 @@ async function siteMaj() {
     s.recu.push({ f, url: q.url, install: q.headers.pragma === 'no-cache' });
     const mal = s.coupe ? 'coupe' : s.panne && s.panne(f, q.url); if (mal === 'coupe') return q.socket.destroy(); if (mal === 404) { r.statusCode = 404; return r.end(); }
     const abs = path.resolve(dir, f); if (!abs.startsWith(dir + path.sep) || !fs.existsSync(abs)) { r.statusCode = 404; return r.end(); }
-    r.setHeader('Content-Type', types[path.extname(f)] || 'application/octet-stream'); r.end(mal || fs.readFileSync(abs)); });
+    r.setHeader('Content-Type', types[path.extname(f)] || 'application/octet-stream'); const rendre = () => r.end(mal || fs.readFileSync(abs));
+    if (f === s.lent) setTimeout(rendre, 6000); else rendre(); });
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   s.base = 'http://localhost:' + srv.address().port;
   const sw = () => fs.readFileSync(path.join(dir, 'sw.js'), 'utf8'), LISTE = /FILES=(\{[^}]*\})/;
@@ -833,6 +834,13 @@ T('X290', 'Journal technique : une mise à jour automatique ratée est écrite a
     await s.dans(q, () => { document.dispatchEvent(new Event('visibilitychange')); }); await sleep(1200);
     const n = await s.dans(q, () => (JSON.parse(localStorage.getItem('ion27:log')) || []).map(r => r[2]).filter(t => /mise à jour ratée|copie hors ligne non installée|recherche de mise à jour/.test(t)));
     ok(n.length === 1 && /copie hors ligne non installée/.test(n[0]), 'première visite : ' + n.join(' / '));
+    /* 6. échec avant la fin du chargement de la page (une image qui traîne) : la ligne est écrite quand même */
+    s.panne = null; await p.reload({ waitUntil: 'load' }); await sleep(1500);
+    const avant = (await lignes()).length;
+    s.publie({ 'index.html': page1.replace('</body>', '<img src="lente.png" alt=""></body>'), [PH3]: s.lit('photos/foki.jpg') }, 'v3');
+    fs.copyFileSync(require('path').join(s.dir, 'icons', fs.readdirSync(require('path').join(s.dir, 'icons'))[0]), require('path').join(s.dir, 'lente.png'));
+    s.lent = 'lente.png'; s.panne = f => f === PH3 && Buffer.from('<html>portail wifi</html>'); await p.reload({ waitUntil: 'load' }); await sleep(1500);
+    ok((await lignes()).length === avant + 1, 'échec avant « load » : ' + (await lignes()).slice(avant).join(' / ')); s.lent = null;
     return p;
   } finally { s.fin(); }
 });
