@@ -20,11 +20,11 @@ try {
   if (!trouves) throw new Error('aucun voyage de la copie ne porte ce repère');
   for await (const [id, copie] of lireVoyages(file)) {
     if (quoi !== 'tous' && repereVoyage(id) !== quoi) continue;
-    const p = planVoyage(await f.voyage(id), copie); let remis = 0, retires = 0;
+    const actuel = await f.voyage(id), p = planVoyage(actuel, copie), ouverts = Object.keys(actuel.acces || {}).length; let remis = 0, retires = 0;
     for (const [c, x] of Object.entries(p.dossiers)) { await f.applyVoyage(id, c, x.docs, x); remis += x.write.length; retires += x.del.length; }
     console.log('Voyage passé ' + repereVoyage(id) + ' : ' + remis + ' remis, ' + retires + ' retirés'
       + (p.retenus ? ', ' + p.retenus + ' photo(s) ou ajout(s) déjà retirés, laissés ainsi' : '')
-      + (p.fermes ? ', ' + p.fermes + ' accès non remis' + (p.connu ? ' (ceux d\'aujourd\'hui restent)' : ' : personne ne le voit tant que le skipper ne désigne pas') : ''));
+      + (p.fermes ? ', ' + p.fermes + ' accès non remis' + (p.connu || ouverts ? ' (ceux d\'aujourd\'hui restent : ' + ouverts + ')' : ' : personne ne le voit tant que le skipper ne désigne pas') : ''));
   }
 } catch (e) { fail(e); }
 console.log('Restauration des voyages passés terminée.');

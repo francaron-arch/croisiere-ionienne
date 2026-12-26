@@ -8,7 +8,7 @@ const COLLECTIONS = ['crew', 'bring', 'shop', 'polls', 'exp', 'ideas', 'docs', '
    seuls le propriétaire et la marque d'historique sont gardés, à part, #308 et #408) ;
    pub et skippers sont hors du voyage, le téléphone du skipper les refait. */
 const EXCLUS = ['retours', 'usage', 'meta', 'skdev', 'pub', 'skippers'];
-const SKIPPER_ONLY = ['prog', 'days', 'news', 'carnet', 'boat', 'conf', 'voyage']; // écriture réservée au skipper (règles Firestore)
+const SKIPPER_ONLY = ['prog', 'days', 'news', 'carnet', 'boat', 'conf', 'voyage']; // écriture réservée au skipper (« voyage » : à fermer dans les règles avant que l'appli l'écrive, #32)
 const DAY = 864e5, AVANT = /avant-restauration/;
 
 /* Nom d'une copie, d'après sa date UTC : sauvegarde-2027-01-04 (suffixe -2, -3… si plusieurs le même jour). */
@@ -24,8 +24,8 @@ function copies(releases) {
     .filter(c => c.at); // un brouillon (envoi interrompu) n'a pas de date : il fausserait le tri et rendrait l'alerte muette
 }
 /* Contenu d'une copie (.json.gz). Le message d'origine de JSON.parse cite un extrait, qui finirait dans le journal. */
-function ouvrir(gz) {
-  try { return JSON.parse(require('node:zlib').gunzipSync(gz)); } catch (_) { throw new Error('Copie illisible (fichier abîmé).'); }
+function ouvrir(gz, revivre) { // revivre : rend les dates Firestore (fire.mjs), pour réécrire
+  try { return JSON.parse(require('node:zlib').gunzipSync(gz), revivre); } catch (_) { throw new Error('Copie illisible (fichier abîmé).'); }
 }
 /* Copies à supprimer : plus de 31 jours, mais on garde toujours les 4 plus récentes
    (jamais zéro copie, même après plusieurs semaines d'échec). list = [{name, at}] */
@@ -132,7 +132,7 @@ function ecarts(a, b) {
 function repere(k) { return require('node:crypto').createHash('sha256').update('usage:' + k).digest('hex').slice(0, 8); }
 /* Écritures d'une restauration, en lots que Firestore accepte : 400 opérations au plus (limite 500) et
    environ 8 Mo (limite 10), sinon une centaine de photos fait refuser tout le lot (#323). */
-const LOT_OPS = 400, LOT_OCTETS = 8e6;
+const LOT_OPS = 400, LOT_OCTETS = 3e6; // le faux Firebase de la répétition se bloque sans un mot au-delà de 4 Mo (#408)
 function lots(ops, poids) {
   const out = []; let lot = [], p = 0;
   for (const op of ops) {
@@ -153,11 +153,12 @@ const VOY_FICHE = '_fiche'; // la fiche du voyage lui-même, rangée comme un do
 /* Repère d'un voyage dans les journaux : ni son titre, ni son identifiant, qu'on ne peut pas retrouver. */
 const repereVoyage = id => require('node:crypto').createHash('sha256').update('voyage:' + id).digest('hex').slice(0, 8);
 /* Plan pour un voyage. actuel, copie : { dossier: { id: document } }. L'état d'aujourd'hui l'emporte sur la copie :
-   - une photo ou un ajout retiré (marque du même identifiant dans « retraits ») reste comme aujourd'hui : ni remis, ni réaffiché ;
+   - une photo ou un ajout retiré (marque du même identifiant dans « retraits », aujourd'hui ou dans la copie) reste comme
+     aujourd'hui : ni remis, ni réaffiché, même après une base perdue ;
    - les ajouts de l'équipage ne sont ni effacés ni remplacés, les marques de retrait non plus ;
    - le propriétaire en place (uid) ne change pas. Base sans ce voyage : tout est remis, sauf les accès. */
 function planVoyage(actuel, copie) {
-  const act = actuel || {}, connu = !!Object.keys(act[VOY_FICHE] || {}).length, ici = act.retraits || {}, out = {};
+  const act = actuel || {}, connu = !!Object.keys(act[VOY_FICHE] || {}).length, ici = { ...(copie || {}).retraits, ...act.retraits }, out = {};
   let retenus = 0, fermes = 0;
   for (const c of Object.keys(copie || {})) if (c !== VOY_FICHE && !VOY_CONTENU.includes(c)) fermes += Object.keys(copie[c]).length;
   for (const c of [...VOY_CONTENU, VOY_FICHE]) { // la fiche en dernier : tant qu'elle manque, le voyage n'existe pas pour l'appli

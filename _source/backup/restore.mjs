@@ -4,14 +4,14 @@
    Le workflow fait une copie de l'état actuel juste avant. Journal : nombres seulement. */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { connect, fail } from './fire.mjs';
+import { connect, fail, revivre } from './fire.mjs';
 const { COLLECTIONS, restorePlan, planConf, connus, ouvrir, planRole, journalRole } = createRequire(import.meta.url)('./lib.js');
 
 const [file, which = 'tout'] = process.argv.slice(2);
 if (!file) { console.error('usage : node restore.mjs <copie.json.gz> [collections|tout]'); process.exit(2); }
 const cols = which === 'tout' ? COLLECTIONS : which.split(',').map(s => s.trim()).filter(Boolean);
 const bad = cols.filter(c => !COLLECTIONS.includes(c)); if (bad.length) { console.error('Collections inconnues : ' + bad.join(', ')); process.exit(2); }
-let trips, venue; try { ({ trips, projet: venue } = ouvrir(readFileSync(file))); } catch (e) { console.error(e.message); process.exit(1); }
+let trips, venue; try { ({ trips, projet: venue } = ouvrir(readFileSync(file), revivre)); } catch (e) { console.error(e.message); process.exit(1); }
 const total = Object.fromEntries(cols.map(c => [c, { write: 0, del: 0 }]));
 const laisses = new Set(cols), lien = { gardes: 0, fermes: 0, vues: 0 }, role = {}, complet = which === 'tout'; let histo = 0;
 try {

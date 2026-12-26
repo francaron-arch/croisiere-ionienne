@@ -11,6 +11,7 @@ permissions:
 jobs:
   repetition:
     runs-on: ubuntu-latest
+    timeout-minutes: 60   # un essai bloqué doit envoyer son mail, pas tourner six heures
     env:
       GH_REPO: ${{ github.repository }}   # les commandes gh visent ce dépôt privé (le dossier courant n'est pas un dépôt git)
     steps:
@@ -40,7 +41,8 @@ jobs:
           echo "Copie essayée : $COPIE"
           gh release download "$COPIE" -p copie.json.gz -O /tmp/copie.json.gz
           # voyages passés (#408) : un second fichier, seulement s'il y en a
-          if gh release view "$COPIE" --json assets --jq '.assets[].name' | grep -qx copie.voyages.json.gz; then gh release download "$COPIE" -p copie.voyages.json.gz -O /tmp/copie.voyages.json.gz; fi
+          FICHIERS=$(gh release view "$COPIE" --json assets --jq '.assets[].name')   # à part : une panne ici doit arrêter
+          if grep -qx copie.voyages.json.gz <<<"$FICHIERS"; then gh release download "$COPIE" -p copie.voyages.json.gz -O /tmp/copie.voyages.json.gz; fi
       - name: Restauration sur un faux Firebase, puis comparaison
         working-directory: app
         env:

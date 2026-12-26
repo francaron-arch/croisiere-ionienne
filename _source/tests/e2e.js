@@ -5195,7 +5195,7 @@ T('E394', 'Tout est gardé : dit une fois sur l\'accueil (équipier, skipper, ap
   ok((await lu()).join('|') === '📣 Le skipper1/2|📣 Le skipper2/2', '« OK, vu » : ' + (await lu()).join('|'));
   await p.reload({ waitUntil: 'load' }); await sleep(1200); ok(!(await gardeVue(p)), 'revenue après « OK, vu »');
   await p.setOfflineMode(true); await enter(p); await p.$eval('#infoB', e => e.click()); await sleep(500);
-  ok(await vis(p, '#gardeI') && /reste/.test(await txt(p, '#gardeI')) && /Demande au skipper/.test(await txt(p, '#gardeI')), 'introuvable dans Infos hors ligne');
+  ok(await vis(p, '#gardeI') && /reste/.test(await txt(p, '#gardeI')) && /demande au skipper/.test(await txt(p, '#gardeI')), 'introuvable dans Infos hors ligne');
   await p.$eval('#gardeI', e => e.scrollIntoView()); await shot(p, 'E394-infos'); await p.setOfflineMode(false);
   /* seule, sur les trois tailles d'écran : lue en entier, « OK, vu » touchable, rien ne déborde */
   for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
@@ -5205,6 +5205,10 @@ T('E394', 'Tout est gardé : dit une fois sur l\'accueil (équipier, skipper, ap
     await p.$eval('#newsS [data-gardeok]', e => e.scrollIntoView({ block: 'nearest' })); await p.click('#newsS [data-gardeok]'); await sleep(200);
     ok(!(await has(p, '#newsS .newsb')), 'toujours là ' + width);
   }
+  /* deux touchers rapides sur le « OK, vu » d'une annonce ne valident pas la carte venue dessous */
+  await open(p, { me: 'paul', garde: true, db: { crew: CREW, news: { a: { t: 'Rendez-vous à la marina à 18 h, pensez à prendre de quoi payer le taxi et à garder vos sacs souples avec vous.', at: Date.now() } } } });
+  await p.evaluate(() => { document.querySelector('#newsS [data-newsok]').click(); const b = document.querySelector('#newsS [data-gardeok]'); b.click(); }); await sleep(200);
+  ok(await gardeVue(p) === 1, 'validée par un double toucher'); await sleep(700); await p.click('#newsS [data-gardeok]'); await sleep(200); ok(!(await gardeVue(p)), '« OK, vu » sans effet ensuite');
   await open(p, { sk: true, garde: true }); ok(await gardeVue(p) === 1 && await has(p, '#newsS .skhome'), 'skipper : carte ou menu absent');
   return p;
 });

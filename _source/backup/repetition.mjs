@@ -24,12 +24,14 @@ const r = rolesRendus(a, b);
 if (r.rendus < r.attendus) { console.error('Répétition ratée : le rôle skipper revient sur ' + r.rendus + ' voyage(s) sur ' + r.attendus + '.'); process.exit(1); }
 /* voyages passés (#408) : même contenu, et aucun accès rendu. Empreintes seulement : les photos ne tiennent pas toutes en mémoire. */
 const empreintes = async f => { const o = {}, acces = []; if (existsSync(f)) for await (const [id, v] of lireVoyages(f)) for (const [c, docs] of Object.entries(v)) for (const [i, d] of Object.entries(docs)) {
+  if ((c === 'photos' || c === 'ajouts') && i in (v.retraits || {})) { retires[f] = (retires[f] || 0) + 1; continue; } // retiré : ne doit pas revenir
   if (c !== VOY_FICHE && !VOY_CONTENU.includes(c)) acces.push(1); else o[id + '/' + c + '/' + i] = createHash('sha256').update(JSON.stringify(range(d))).digest('hex'); } return { o, acces: acces.length }; };
-const [cf, rf] = process.argv.slice(2).map(voisin);
+const retires = {}, [cf, rf] = process.argv.slice(2).map(voisin);
 let va, vb; try { va = await empreintes(cf); vb = await empreintes(rf); } catch (_) { console.error('Répétition ratée : voyages passés illisibles.'); process.exit(1); }
+if (retires[rf]) { console.error('Répétition ratée : une photo ou un ajout retiré est revenu.'); process.exit(1); }
 if (vb.acces) { console.error('Répétition ratée : la restauration redonne un accès à un voyage passé.'); process.exit(1); }
 const nv = Object.keys(va.o).length, dv = [...new Set([...Object.keys(va.o), ...Object.keys(vb.o)])].filter(k => va.o[k] !== vb.o[k]).length;
 if (dv) { console.error('Répétition ratée : ' + dv + ' écart(s) dans les voyages passés.'); process.exit(1); }
 console.log('Répétition réussie : ' + n + ' éléments restaurés comme attendu (dossiers copiés seulement, liens visiteur coupés).');
 console.log('Rôle skipper : ' + (r.connu ? r.rendus + ' rendu(s) sur ' + r.attendus + '.' : 'non vérifié (copie trop ancienne).'));
-if (nv) console.log('Voyages passés : ' + nv + ' éléments restaurés comme attendu, aucun accès rendu.');
+console.log(nv ? 'Voyages passés : ' + nv + ' éléments restaurés comme attendu, aucun accès rendu.' : 'Voyages passés : aucun dans cette copie.');

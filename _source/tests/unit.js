@@ -158,9 +158,9 @@ test('U408 voyages passés : plan de restauration sans accès ni photo retirée,
   const copie = { _fiche: { v: { t: 'A', uid: 'u1' } }, jours: { j1: {}, j2: {} }, photos: { p1: { x: 1 }, p2: {} }, ajouts: { a1: {} }, retraits: { p2: {} }, acces: { 'x@y': {} }, inconnu: { z: {} } };
   const p = plain(BK.planVoyage({}, copie)); // base perdue
   assert.deepEqual(Object.keys(p.dossiers), ['jours', 'photos', 'ajouts', 'retraits', '_fiche']); // ni accès, ni dossier inconnu ; la fiche en dernier
-  assert.deepEqual([p.connu, p.fermes, p.dossiers.photos.write], [false, 2, ['p1', 'p2']]);
+  assert.deepEqual([p.connu, p.fermes, p.dossiers.photos.write, p.retenus], [false, 2, ['p1'], 1]); // p2, retirée dans la copie, ne revient pas
   const q = plain(BK.planVoyage({ _fiche: { v: { t: 'B', uid: 'u2' } }, jours: { j9: {} }, photos: { p8: {}, p9: {} }, ajouts: { a1: {}, a2: {} }, retraits: { p1: {}, p8: {} } }, copie));
-  assert.deepEqual([q.dossiers.jours.del, q.dossiers.photos.write, q.dossiers.photos.del, q.retenus], [['j9'], ['p2'], ['p9'], 1]);
+  assert.deepEqual([q.dossiers.jours.del, q.dossiers.photos.write, q.dossiers.photos.del, q.retenus], [['j9'], [], ['p9'], 2]);
   assert.deepEqual([q.dossiers.ajouts.write, q.dossiers.ajouts.del, q.dossiers.retraits.write], [[], [], []]);
   assert.deepEqual(q.dossiers._fiche.docs.v, { t: 'A', uid: 'u2' }); // le propriétaire du jour reste
   assert.deepEqual(plain(BK.planVoyage({ photos: { p: {} } }, { _fiche: { v: {} } }).dossiers.photos ?? null), null); // dossier absent de la copie : pas touché
@@ -172,10 +172,19 @@ test('U4081 rotation : le fichier des voyages part avec la copie, et une panne s
   fs.writeFileSync(path.join(d, 'gh'), '#!/bin/sh\nif [ "$2" = list ]; then echo "[]"; else echo "$@" >> "' + d + '/fait"; fi\n', { mode: 0o755 });
   const lance = (...s) => { fs.writeFileSync(path.join(d, 'fait'), ''); const r = spawnSync('node', [path.join(__dirname, '../backup/rotate.mjs'), c, 'r', ...s], { env: { ...process.env, PATH: d + ':' + process.env.PATH }, encoding: 'utf8' }); return [r.status, fs.readFileSync(path.join(d, 'fait'), 'utf8')]; };
   let [st, f] = lance(); assert.equal(st, 0); assert.ok(f.includes('copie.json.gz') && !f.includes('voyages'));
-  fs.writeFileSync(path.join(d, 'copie.voyages.json.gz'), ''); [st, f] = lance(); assert.equal(st, 0); assert.ok(f.includes(d + '/copie.voyages.json.gz#'));
+  fs.writeFileSync(path.join(d, 'copie.voyages.json.gz'), ''); [st, f] = lance(); assert.equal(st, 0); assert.match(f, /release create.*\n.*release upload sauvegarde-\S+ \S+\/copie\.voyages\.json\.gz#/s);
+  fs.writeFileSync(path.join(d, 'gh'), fs.readFileSync(path.join(d, 'gh'), 'utf8') + '[ "$2" != upload ]\n'); [st, f] = lance(); assert.equal(st, 1, 'envoi raté non signalé'); assert.match(f, /release create/);
   fs.rmSync(path.join(d, 'copie.voyages.json.gz')); fs.writeFileSync(path.join(d, 'copie.voyages.json.gz.alerte'), '1');
   for (const s of [[], ['avant-restauration']]) { [st, f] = lance(...s); assert.equal(st, 1); assert.match(f, /release create/); }
   fs.rmSync(d, { recursive: true });
+});
+test('U4082 restaurer.yml : un ancien voyage ne ramène jamais la croisière en arrière par oubli (#408)', () => {
+  const { spawnSync } = require('node:child_process'), y = require('node:fs').readFileSync(require('node:path').join(__dirname, '../backup/workflows/restaurer.yml'), 'utf8');
+  const bloc = y.match(/name: Demande cohérente[\s\S]*?run: \|\n([\s\S]*?)\n {6}- /)[1];
+  const lance = (PARTIES, VOYAGES, BASE_VIDE = 'false') => spawnSync('bash', ['-e', '-c', bloc], { env: { ...process.env, PARTIES, VOYAGES, BASE_VIDE } }).status;
+  assert.deepEqual([lance('tout', 'aucun'), lance('ideas', 'aucun'), lance('aucune', '0a1b2c3d'), lance('aucune', 'tous'), lance('tout', 'tous', 'true')], [0, 0, 0, 0, 0]);
+  assert.deepEqual([lance('tout', '0a1b2c3d'), lance('tout', 'tous'), lance('aucune', 'aucun'), lance('aucune', 'x; ls')], [1, 1, 1, 1]);
+  assert.ok(y.indexOf('restore-voyages.mjs') < y.indexOf('/restore.mjs'), 'la croisière serait remise avant de vérifier le repère');
 });
 test('U21 rôle skipper : propriétaire Google, ancien code, hors ligne', () => {
   assert.equal(C.skRole({ owner: 'u1', uid: 'u1' }), 'owner');
@@ -1093,7 +1102,7 @@ test('U3151 carnet : brouillon relu filtré, identifiants refusés à la publica
 });
 test('U3230 restauration : cent photos partent en lots que la base accepte', () => {
   const ops = Array.from({ length: 100 }, (_, i) => i), l = BK.lots(ops, () => 240000);
-  assert.ok(l.length > 1 && l.every(x => x.length * 240000 <= 8e6), l.map(x => x.length).join());
+  assert.ok(l.length > 1 && l.every(x => x.length * 240000 <= 3e6), l.map(x => x.length).join());
   assert.deepEqual(l.flat(), ops);
   assert.deepEqual(BK.lots(Array.from({ length: 900 }, (_, i) => i), () => 200).map(x => x.length), [400, 400, 100]);
   assert.deepEqual(BK.lots([1], () => 9e6), [[1]]);

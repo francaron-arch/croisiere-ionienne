@@ -3,7 +3,7 @@
      npx firebase emulators:exec --project demo-ion27 "node _source/tests/backup-emu.mjs"
    (firebase et firebase-tools installés par npm, NODE_PATH si besoin.) */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -209,8 +209,9 @@ assert.equal((await lire('voyages/' + V2)).titre.stringValue, 'Changé depuis');
 await admin(base + '/voyage/plus', { nom: 'x' }); restaurer(file, 'tout'); assert.ok(await lire(base + '/voyage/plus'), 'une copie d\'avant #408 efface le contenu du voyage');
 // refus sans rien écrire : repère inconnu, fichier coupé, autre projet, fichier absent
 const coupé = join(tmp, 'coupe.voyages.json.gz'), lignesV = gunzipSync(readFileSync(vv)).toString().trim().split('\n'); writeFileSync(coupé, gzipSync(lignesV.slice(0, -3).join('\n')));
+const mêlé = join(tmp, 'mele.voyages.json.gz'); writeFileSync(mêlé, gzipSync([lignesV[0], ...lignesV.filter(l => l.includes(V1)), ...lignesV.filter(l => l.includes(V2)), JSON.stringify({ v: V1, c: 'photos', i: 'pz', d: {} }), JSON.stringify({ fin: lignesV.length - 1 })].join('\n')));
 const abîmé = join(tmp, 'abime.voyages.json.gz'); writeFileSync(abîmé, readFileSync(vv).subarray(0, 200));
-for (const [q, plus, f] of [['00000000', {}, vv], ['tous', {}, coupé], ['tous', {}, abîmé], ['tous', {}, join(tmp, 'rien.gz')], ['tous', { PROJET_STRICT: '1', GCLOUD_PROJECT: 'autre-projet' }, vv]])
+for (const [q, plus, f] of [['00000000', {}, vv], ['tous', {}, coupé], ['tous', {}, mêlé], ['tous', {}, abîmé], ['tous', {}, join(tmp, 'rien.gz')], ['tous', { PROJET_STRICT: '1', GCLOUD_PROJECT: 'autre-projet' }, vv]])
   assert.throws(() => restV(q, plus, f), e => { muet(e.stdout + e.stderr); return e.status === 1 && !/remis/.test(e.stdout); });
 assert.equal((await lire('voyages/' + V2)).titre.stringValue, 'Changé depuis');
 // base perdue : contenu et dates reviennent, le voyage reste fermé au lien, personne n'a d'accès ; la répétition le vérifie
@@ -222,6 +223,19 @@ const repV2 = () => execFileSync('node', [join(B, 'repetition.mjs'), vf, relue],
 assert.match(repV2(), /Voyages passés : 14 éléments/);
 await admin('voyages/' + V1 + '/photos/p1'); execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' }); assert.throws(repV2, e => /1 écart/.test(e.stderr));
 await admin('voyages/' + V1 + '/photos/p1', { img: 'data:p1', vis: true }); await admin('voyages/' + V1 + '/acces/x', { a: 'x' }); execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' }); assert.throws(repV2, e => /redonne un accès/.test(e.stderr));
+
+// une photo retirée au moment de la copie ne revient pas, même base perdue ; 25 grosses photos passent (le faux Firebase bloque au-delà de 4 Mo par lot)
+await vider(); await admin('trips/' + KEY + '/crew/lea', { name: 'L' }); await admin('voyages/' + V1, { titre: 'x' }); await admin('voyages/' + V1 + '/photos/p1', { vis: true }); await admin('voyages/' + V1 + '/retraits/p1', { par: 'x' });
+for (let i = 0; i < 25; i++) await admin('voyages/' + V1 + '/photos/g' + i, { img: 'a'.repeat(7e5) });
+await brut(base + '/meta/histoire', { le: { timestampValue: date } });
+execFileSync('node', [join(B, 'backup.mjs'), vf], { env, stdio: 'pipe' }); await vider(); restaurer(vf, 'tout');
+await admin('voyages/' + V1 + '/acces/' + MAIL, { a: MAIL }); assert.ok(!/personne ne le voit/.test(execFileSync('node', [join(B, 'restore-voyages.mjs'), vv, 'tous'], { env, encoding: 'utf8', timeout: 60000 })) );
+assert.equal(await D1('photos/p1'), null, 'photo retirée revenue après une base perdue'); assert.ok(await D1('photos/g24')); assert.equal((await lire(base + '/meta/histoire')).le.timestampValue, date);
+await admin('voyages/' + V1 + '/acces/' + MAIL); execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' }); assert.match(repV2(), /Voyages passés : 27 éléments/);
+await admin('voyages/' + V1 + '/photos/p1', { vis: true }); execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' }); assert.throws(repV2, e => /retiré est revenu/.test(e.stderr));
+// second fichier impossible à écrire : la copie de la croisière existe, l'alerte est posée
+mkdirSync(join(tmp, 'plein.voyages.json.gz')); writeFileSync(join(tmp, 'plein.voyages.json.gz', 'x'), ''); 
+assert.match(execFileSync('node', [join(B, 'backup.mjs'), join(tmp, 'plein.json.gz')], { env, encoding: 'utf8', stdio: 'pipe' }), /n'ont pas pu être copiés/); assert.ok(existsSync(join(tmp, 'plein.json.gz')) && existsSync(join(tmp, 'plein.voyages.json.gz.alerte')));
 
 // 6. base vide : la sauvegarde échoue au lieu de produire une copie vide
 await fetch('http://127.0.0.1:8085/emulator/v1/projects/demo-ion27/databases/(default)/documents', { method: 'DELETE' });

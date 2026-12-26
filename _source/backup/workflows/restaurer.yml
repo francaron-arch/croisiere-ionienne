@@ -27,6 +27,18 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}   # les commandes gh visent ce dépôt privé (le dossier courant n'est pas un dépôt git)
     steps:
+      - name: Demande cohérente
+        env:
+          PARTIES: ${{ inputs.parties }}
+          VOYAGES: ${{ inputs.voyages }}
+          BASE_VIDE: ${{ inputs.base_vide }}
+        run: |
+          # remettre un ancien voyage ne doit pas ramener la croisière en arrière par oubli : « tout » est la valeur par défaut
+          if [ "$VOYAGES" != "aucun" ] && [ "$PARTIES" = "tout" ] && [ "$BASE_VIDE" != "true" ]; then
+            echo "::error::Voyages passés demandés avec parties=tout : choisir parties=aucune pour ne pas toucher à la croisière (les deux ensemble : base perdue seulement, ou en deux fois)."; exit 1
+          fi
+          if [ "$VOYAGES" = "aucun" ] && [ "$PARTIES" = "aucune" ]; then echo "::error::Rien à restaurer."; exit 1; fi
+          [[ "$VOYAGES" =~ ^(aucun|tous|[0-9a-f]{8})$ ]] || { echo "::error::Voyages : aucun, tous, ou un repère de 8 caractères."; exit 1; }
       - name: Code de la dernière version acceptée
         id: prod
         run: |
@@ -67,15 +79,15 @@ jobs:
           echo "Copie restaurée : $COPIE"
           gh release download "$COPIE" -p copie.json.gz -O /tmp/copie.json.gz
           if [ "$VOYAGES" != "aucun" ]; then gh release download "$COPIE" -p copie.voyages.json.gz -O /tmp/copie.voyages.json.gz; fi
+      - name: Restauration des voyages passés
+        if: inputs.voyages != 'aucun'
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          VOYAGES: ${{ inputs.voyages }}
+        run: node app/_source/backup/restore-voyages.mjs /tmp/copie.voyages.json.gz "$VOYAGES"   # d'abord : un repère inconnu arrête avant de toucher à la croisière
       - name: Restauration de la croisière
         if: inputs.parties != 'aucune'
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           PARTIES: ${{ inputs.parties }}
         run: node app/_source/backup/restore.mjs /tmp/copie.json.gz "$PARTIES"
-      - name: Restauration des voyages passés
-        if: inputs.voyages != 'aucun'
-        env:
-          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
-          VOYAGES: ${{ inputs.voyages }}
-        run: node app/_source/backup/restore-voyages.mjs /tmp/copie.voyages.json.gz "$VOYAGES"

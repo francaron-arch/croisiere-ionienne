@@ -13,10 +13,13 @@ const now = Date.now(), gap = gapDays(list, now);
 const name = backupName(now, list.map(b => b.name)) + (suffix ? '-' + suffix : '');
 /* voyages passés (#408) : un second fichier quand il y en a (nom : voisin(), voyages.mjs) */
 const voyages = file.replace(/\.json\.gz$/, '') + '.voyages.json.gz';
-gh('release', 'create', name, file + '#copie.json.gz', ...(existsSync(voyages) ? [voyages + '#voyages.json.gz'] : []), '--title', name, '--notes-file', summaryFile);
+gh('release', 'create', name, file + '#copie.json.gz', '--title', name, '--notes-file', summaryFile);
 console.log('Copie publiée : ' + name);
+// après, et à part : un envoi raté ici ne doit pas priver de la copie de la croisière
+let rate = existsSync(voyages + '.alerte');
+if (existsSync(voyages)) try { gh('release', 'upload', name, voyages + '#voyages.json.gz'); } catch (_) { rate = true; }
 // la copie de la croisière est publiée ; celle des voyages passés a échoué : le dire, et arrêter une restauration
-const rate = existsSync(voyages + '.alerte'); if (rate) console.error('ALERTE : les voyages passés n\'ont pas pu être copiés.');
+if (rate) console.error('ALERTE : les voyages passés n\'ont pas pu être copiés.');
 if (rate && suffix) process.exit(1);
 // avant une restauration : ni purge (elle pourrait effacer la copie qu'on va remettre) ni alerte, qui l'arrêterait
 if (suffix) process.exit(0);

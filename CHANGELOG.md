@@ -5,7 +5,7 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 Dans la vraie appli : 2.17.1
 
 ## 2.25.0 · 26/12
-- L'accueil dit une fois que tout est gardé après la croisière : photos, notes et votes, et à qui demander un retrait. À relire dans Infos › Départ › Trajet.
+- L'accueil dit une fois que tout est gardé après la croisière : photos, notes et votes, et à qui demander le retrait d'une photo. À relire dans Infos › Départ › Trajet.
 
 ## 2.24.5 · 26/12
 - Le bouton « ⬇ Carte » se voit maintenant sur les téléphones, à côté de « Réduire ».
