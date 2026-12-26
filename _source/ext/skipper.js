@@ -6,11 +6,11 @@ const F_ACT=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand 
 const F_RESTO=[["name","Nom"],["short","Nom court (sur la carte)"],["when","Quand (ex. Ma · 20:30)"],["pitch","En une phrase",2],["desc","Description",4],["from","Accès, réservation",2],["tip","Le bon plan",2],["warn","À vérifier",2]];
 let EDR=null;
 function skTop(id){return ISSK&&!S.editing?'<div class="skbar"><button class="btn sm skm" data-edit="'+id+'">✎ Modifier cette fiche</button></div>':''}
-function dayOf(id){const d=DAYS.find(d=>seqOf(d).includes(id));return d?d.id:(BY[id]&&BY[id].day)||"dim"}
+function dayOf(id){const d=DAYS.find(d=>seqOf(d).includes(id));return d?d.id:(BY[id]&&BY[id].day)||VOYAGE.roles.parDefaut}
 function openEditor(id,draft){
   if(progLock())return;
   const base=draft||(id?{...BY[id]}:null);if(!base)return;quitNew();EDR={id,o:base,isNew:!BY[id]};S.editing=true;S.sheetId=id;
-  const o=base,A=ACT_T.includes(o.type),R=o.type==="resto",F=R?F_RESTO:A?F_ACT:F_NAV,types=A?ACT_T:NAV_T,curD=o._day||(BY[o.id]?dayOf(o.id):(o.day||"dim")); /* _day : jour déjà choisi, à garder au retour de « Déplacer sur la carte » (#325) */
+  const o=base,A=ACT_T.includes(o.type),R=o.type==="resto",F=R?F_RESTO:A?F_ACT:F_NAV,types=A?ACT_T:NAV_T,curD=o._day||(BY[o.id]?dayOf(o.id):(o.day||VOYAGE.roles.parDefaut)); /* _day : jour déjà choisi, à garder au retour de « Déplacer sur la carte » (#325) */
   const ta=(k,l,r)=>'<label>'+esc(l)+(r?'<textarea name="'+k+'" rows="'+r+'">'+esc(o[k]||"")+'</textarea>':'<input name="'+k+'" value="'+esc(o[k]||"")+'">')+'</label>';
   let h='<div class="edh sk"><h2>'+(EDR.isNew?"Nouveau spot":"Modifier la fiche")+'</h2><p>'+(EDR.isNew?"Il apparaîtra sur la carte et dans la journée choisie.":"Les changements sont visibles par tout l'équipage dès l'enregistrement.")+'</p></div><div class="edb"><form class="frm" id="edF">';
   h+='<div class="r2"><label>Type<select name="type">'+types.map(t=>'<option value="'+t+'"'+(o.type===t?" selected":"")+'>'+esc(TY[t].l)+'</option>').join("")+'</select></label>'+(A?(R?"":'<label>Niveau<select name="lvl">'+["","Facile","Moyen","Sportif"].map(l=>'<option'+(o.lvl===l?" selected":"")+'>'+l+'</option>').join("")+'</select></label>'):'<label>Jour<select name="day">'+DAYS.map(d=>'<option value="'+d.id+'"'+(curD===d.id?" selected":"")+'>'+esc(d.d)+'</option>').join("")+'</select></label>')+'</div>';
@@ -149,7 +149,7 @@ function onSheetSubmit(e){if(e.target.id==="edF"){e.preventDefault();saveEditor(
 /* ---------- branchements ---------- */
 $("crewB").onclick=()=>openCrew();$("crX").onclick=()=>userClose("crew");
 $("crewP").addEventListener("click",onCrewClick);$("crewP").addEventListener("submit",onCrewSubmit);
-$("whoM").addEventListener("click",e=>{if(e.target.id==="whoX"||e.target===$("whoM")){$("whoM").classList.remove("on");afterWho=null;return}const b=e.target.closest("[data-me]");if(b)setMe(b.dataset.me)});
+$("whoM").addEventListener("click",e=>{if(e.target.id==="whoX"||e.target===$("whoM")){$("whoM").classList.remove("on");afterWho=null}});
 $("whoM").addEventListener("submit",onCrewSubmit);
 $("shB").addEventListener("submit",onSheetSubmit);
 $("placeOk").onclick=placeDone;
@@ -163,11 +163,27 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
   const hadCtrl=!!navigator.serviceWorker.controller;let reloading=false;
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!hadCtrl||reloading)return;
     if(window.DBG)DBG.log("nouvelle version installée");
-    const busy=S.editing||CNP==="wait"||document.querySelector(".panel.on")||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+    const busy=S.editing||CNP==="wait"||document.querySelector(".panel.on,#whoM.on")||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
     if(!busy){reloading=true;location.reload()}else toast("Nouvelle version prête : elle s'affichera à la prochaine ouverture")});
   /* à chaque ouverture : répare une copie hors ligne incomplète (fichiers manquants seulement) */
   navigator.serviceWorker.ready.then(reg=>{if(navigator.onLine&&reg.active)reg.active.postMessage({remplir:false})});
+  /* Une mise à jour automatique ratée laisse une ligne au journal technique (#290). La raison vient du service
+     worker, juste avant qu'il abandonne : la ligne s'écrit à son arrivée, même si l'échec a précédé « load ».
+     S'il est coupé sans rien dire, son abandon l'écrit quand même. La page peut déjà être la nouvelle (réseau
+     d'abord) : on dit ce qui n'a pas été refait, la copie, et la version à l'écran. */
+  let dit=0,muet=false;const vus=new WeakSet();
+  const gardee=()=>" · version à l'écran : "+(window.APPV||"?");
+  const ratee=raison=>{dit=Date.now();console.warn((navigator.serviceWorker.controller?"mise à jour ratée : copie hors ligne non refaite, l'ancienne est gardée":"copie hors ligne non installée")+gardee()+" · raison : "+raison)};
+  navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&typeof e.data.majRatee==="string")ratee(e.data.majRatee)});
+  /* le même service worker arrive par register() et par « updatefound » : suivi une seule fois */
+  const suivre=w=>{if(!w||vus.has(w))return;vus.add(w);const debut=Date.now();let prete=w.state!=="installing";
+    w.addEventListener("statechange",()=>{if(w.state!=="redundant"){prete=true;return}if(prete)return;
+      /* le message et l'abandon arrivent par deux chemins : on laisse au premier le temps d'arriver */
+      setTimeout(()=>{if(dit<debut-2000)ratee("inconnue")},500)})};
   addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>{
-    const up=()=>reg.update().catch(()=>{});setInterval(up,30*60e3);
+    suivre(reg.installing);reg.addEventListener("updatefound",()=>suivre(reg.installing));
+    /* recherche ratée alors que le téléphone se dit en ligne (réseau faible) : écrite une fois par ouverture */
+    const up=()=>reg.update().catch(err=>{if(muet||!navigator.onLine||!reg.active)return;muet=true; /* sans copie installée, rien à mettre à jour */
+      console.warn("recherche de mise à jour impossible"+gardee()+" · raison : "+(err&&err.message||err))});setInterval(up,30*60e3);
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")up()})}).catch(e=>console.warn("service worker",e)))}
 

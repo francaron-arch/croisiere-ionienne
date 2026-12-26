@@ -48,7 +48,7 @@ function openIdea(id){const i=DATA.ideas.find(x=>x.id===id);if(!i)return;S.sheet
   if(ISSK&&isProp(i))h+=retainPanel(i);
   else if(ISSK&&!ideaInProg(i,PROG))h+='<div class="skbar"><button class="btn sm skm" data-a="ideaProg" data-id="'+i.id+'">＋ Ajouter au programme</button></div>';
   if(can)h+='<div class="pa" style="margin:0 0 14px"><button class="btn s sm" data-a="editIdea" data-id="'+i.id+'">Modifier</button><button class="btn d sm" data-a="delIdea" data-id="'+i.id+'">Supprimer</button></div>';
-  if(i.la!=null)h+=miniMap({id:"_idea",la:i.la,lo:i.lo,span:3,type:"bain",day:"dim"}).replace("</svg>",'<circle cx="200" cy="115" r="11" style="fill:'+PINK+';stroke:#fff;stroke-width:2.5"/></svg>');
+  if(i.la!=null)h+=miniMap({id:"_idea",la:i.la,lo:i.lo,span:3,type:"bain",day:VOYAGE.roles.parDefaut}).replace("</svg>",'<circle cx="200" cy="115" r="11" style="fill:'+PINK+';stroke:#fff;stroke-width:2.5"/></svg>');
   $("shB").innerHTML=h+'</div></div>';closeCrew();$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0;
   if(i.la!=null){S.sel="idea:"+i.id;S.touched=false;goV(centerOn(i.la,i.lo,Math.max(5,Math.min(9,S.vb?S.vb.w:9))))}}
 /* un seul choix de type (#119) ; le genre ne se demande que pour une simple idée */
@@ -119,7 +119,7 @@ function onIdeaAction(t,e){const a=t.dataset.a,id=t.dataset.id;
   if(a==="restoreSpot"){restoreSpot(id);return true}
   if(a==="ideaPlace"){const d=readIdea();startIdeaPlacing(d);return true}
   if(a==="ideaCancel"){if(!quitSheet())return true;IDR=null;S.editing=false;closeSheet();return true}
-  if(a==="ideaProg"){if(progLock())return true;const i=DATA.ideas.find(x=>x.id===id),c=ICAT[i.cat]||ICAT.autre;const day=i.day||(i.near?dayOf(i.near):"dim");
+  if(a==="ideaProg"){if(progLock())return true;const i=DATA.ideas.find(x=>x.id===id),c=ICAT[i.cat]||ICAT.autre;const day=i.day||(i.near?dayOf(i.near):VOYAGE.roles.parDefaut);
     openEditor(null,{type:c[2],name:i.t,short:i.t.length>22?i.t.slice(0,21)+"…":i.t,pitch:i.note?i.note.split(/[.!?]/)[0]:"",desc:i.note||"",la:i.la,lo:i.lo,day,near:i.near||"",when:"",tip:i.url?"Lien : "+i.url:""});EDR.isNew=true;EDR.fromIdea=id;return true}
   return false}
 /* branchements idées */

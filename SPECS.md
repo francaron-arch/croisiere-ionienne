@@ -13,6 +13,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Un ticket lancé par le skipper avance seul jusqu'à la recette ; l'idée, la recette et la mise en production restent ses décisions.
 - La recette refuse une version sans relecture de test et de sécurité, avec une doc en retard ou un test au rouge.
 - **Totaux d'usage** (#179, 25/12) : chaque semaine, un robot compte dans la base combien de personnes ont proposé, voté ou joué, sans nom ni clé, dans un dépôt privé. Quand François écrit « point usage », l'agent `analytics` les lit et donne trois conseils au plus.
+- 🧪 **Page privée « Ce qui sert »** (#238, 26/12) : pour le skipper seul, hors de l'appli, à partir des totaux ci-dessus. Onglets Résumé (téléphones de la semaine et tendance, trois choses à faire au plus, quatre usages), Fonctions (sert, peu, jamais, plus tard, avec le détail de chacune), Équipage (qui a participé, prêts pour la mer) et Jeu (qui joue, séries, badges, questions les plus ratées).
+  - Sert : au moins la moitié des téléphones de la semaine (2 au minimum), 2 semaines sur les 4 dernières. Jamais : aucun. En hausse ou en baisse : au moins 2 téléphones de plus ou de moins que les 4 semaines d'avant. Moins de 3 semaines : « pas assez de recul », aucun verdict. Météo, feuille de route, position, eau et carnet restés à 0 : « plus tard » jusqu'à 30 jours du départ.
+  - Un geste pas mesuré n'est jamais un 0. Aucun prénom, aucun pourcentage, le vrai voyage seulement. Alerte si les chiffres ont plus de 10 jours, sans compte skipper relié, ou si les fiches skipper ne sont pas une.
+  - Badges et questions ratées (à partir de 3 réponses ; le fichier ne garde que le dernier état, l'historique du dépôt privé les précédents) : après la prochaine mise en production.
 - ✅ v2.5.0 (règle de la base publiée le 25/12/2026) : l'appli ajoute vingt gestes, en totaux par semaine pour tout l'équipage : appli ouverte, ouverte par l'icône, journée, fiche, météo, Mon sac, carnet, Équipage, Qui apporte, Résas, recherche d'idées et recherche sans résultat, idée commencée et envoyée, vote, série de quiz commencée et finie, « OK, vu », Ma position, lien Navily ou météo.
   - Un téléphone compte une fois par geste et par semaine. Rien ne dit lequel, ni qui, ni quel jour. L'appli n'affiche pas ces totaux et ne les lit pas.
   - Pas comptés : le skipper connecté, le visiteur, un téléphone dont on ne sait pas encore s'il est au skipper, les pages Urgences et Sécurité, la météo et les résas affichées d'office (il faut les choisir, changer d'escale dans la météo ou toucher quelque chose dans les résas), une position refusée par le téléphone, un voyage sans propriétaire Google, une série déjà finie que l'on rejoue.
@@ -26,7 +30,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## « Une remarque sur l'appli ? » (v2.1, ✅ ; 25/12, v2.6.2 ✅)
 
-- 🧪 v2.15.1 (#129) : le message reste sur le téléphone tant que la base ne l'a pas accepté (refus tardif, pas encore connecté) ; toucher à côté ferme sans le perdre, « Annuler » l'abandonne ; un envoi resté sans réponse est reproposé à l'ouverture suivante ; les deux choix sont côte à côte ; la clé du lien visiteur recopiée est masquée ; une erreur envoyée toute seule échoue en silence ; son plafond (5 par jour et par téléphone) repart à minuit.
+- ✅ v2.15.1 (#129) : le message reste sur le téléphone tant que la base ne l'a pas accepté (refus tardif, pas encore connecté) ; toucher à côté ferme sans le perdre, « Annuler » l'abandonne ; un envoi resté sans réponse est reproposé à l'ouverture suivante ; les deux choix sont côte à côte ; la clé du lien visiteur recopiée est masquée ; une erreur envoyée toute seule échoue en silence ; son plafond (5 par jour et par téléphone) repart à minuit.
 - Bouton au pied de l'accueil (« Une remarque ? ») et dans l'onglet Équipage (« Une remarque sur l'appli ? »), pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien ; quand il y a des pastilles, le texte d'accueil (et le titre sur petit écran) s'efface sur un écran court pour remonter le bouton. Avec une annonce, le titre s'efface aussi (toutes tailles) ; sur un petit téléphone avec des nouveautés ou une annonce, le bouton peut rester à atteindre en défilant.
 - La fenêtre propose « Plutôt dans Idées » pour une plage ou un resto (le texte commencé est gardé ; depuis l'accueil, « retour » y ramène), puis deux choix : « Ça ne marche pas » ou « Il manque, ou je ne trouve pas ». Le clavier ne s'ouvre pas seul.
 - Elle dit que les messages et les erreurs partent avec le prénom, que l'équipage peut techniquement les lire et qu'ils deviennent des tickets privés sans le prénom.
@@ -128,6 +132,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Programme et carte
 
+- 🧪 v2.21.0 (#73) : les jours d'arrivée, de départ et de l'option longue, et le fuseau sur place, sont désormais décrits avec le voyage et non plus supposés par le programme. Rien ne change à l'écran ; les identifiants déjà utilisés ne sont ni renommés ni retirés.
 - 🧪 v2.16.0 (#275), repères à bord :
   - **Aujourd'hui** : pendant la croisière seulement (du départ au retour), un point marque le jour réel dans la barre des jours, sa carte et son titre dans la liste disent « Aujourd'hui », et la carte d'une autre journée propose « ↩ Aujourd'hui ».
   - Les milles de la barre des jours portent « MN ». « Nuit : … » sur la carte d'une journée ouvre la fiche du mouillage.
@@ -176,9 +181,9 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **Règles**
 - Liens Navily et météo sur chaque fiche d'escale (pas sur les activités).
 - ✅ v2.3.0 (#102) : « Voir dans Google Maps » sur chaque fiche, activités comprises. Sans réseau : « Google Maps : il faut du réseau ».
-- 🧪 v2.14.0 (#234, 26/12) : dix lieux ont un bouton « Fiche Google Maps » qui cherche leur nom (ports, quelques mouillages et visites). Renommé, ou déplacé de plus de 300 m environ, le lieu revient au point. Tous les autres lieux, et ceux ajoutés par le skipper : la position seule part dans le lien.
+- ✅ v2.14.0 (#234, 26/12) : dix lieux ont un bouton « Fiche Google Maps » qui cherche leur nom (ports, quelques mouillages et visites). Renommé, ou déplacé de plus de 300 m environ, le lieu revient au point. Tous les autres lieux, et ceux ajoutés par le skipper : la position seule part dans le lien.
 - ✅ v2.3.0 (#144) : notes d'équipage. Chacun a une note par escale ou activité (400 signes), lue par tout l'équipage avec son prénom. Corriger ou retirer la sienne ; l'enregistrer vide la retire. Seul l'écran réserve la sienne à chacun : dans la base, l'équipage peut écrire toutes les notes, comme pour les idées. Sans réseau, elle est gardée et part au retour. Le visiteur ne les voit pas.
-- 🧪 v2.15.0 (#333) : pour placer un lieu sur la carte (idée, déplacement d'une fiche, nouveau lieu), une épingle s'affiche : sur la position actuelle, ou à côté de l'escale choisie (à confirmer en la touchant ailleurs ou en la glissant), sinon au premier toucher. On la glisse ou on touche l'endroit, puis « Placer ici » ; « Annuler » garde l'ancienne position. Les cartes des escales et les boutons d'ajout sont masqués le temps de le faire. Un double toucher ou le zoom ne déplacent pas l'épingle, le bouton de recentrage y ramène ; « retour » et Échap valent « Annuler ». La recherche autour d'un point garde son toucher unique.
+- ✅ v2.15.0 (#333) : pour placer un lieu sur la carte (idée, déplacement d'une fiche, nouveau lieu), une épingle s'affiche : sur la position actuelle, ou à côté de l'escale choisie (à confirmer en la touchant ailleurs ou en la glissant), sinon au premier toucher. On la glisse ou on touche l'endroit, puis « Placer ici » ; « Annuler » garde l'ancienne position. Les cartes des escales et les boutons d'ajout sont masqués le temps de le faire. Un double toucher ou le zoom ne déplacent pas l'épingle, le bouton de recentrage y ramène ; « retour » et Échap valent « Annuler ». La recherche autour d'un point garde son toucher unique.
 - Windy est toujours proposé ; Météo Consult en plus si un de ses points est à moins de 5,5 milles.
 - Uniquement des photos réelles, jamais fabriquées par IA.
 
@@ -236,9 +241,11 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ✅
 
 - Ouvrir le lien d'invitation une fois : le téléphone s'en souvient.
-- À la première ouverture, l'appli demande le prénom. S'il est déjà dans la liste, on le touche.
-- « Plus tard » est possible, mais le prénom est demandé avant de participer.
-- ✅ v1.27 : la demande de prénom attend que les infos (urgences comprises) ou la fiche soient fermées.
+- 🧪 v2.21.0 (#346) : à la première ouverture, une seule fenêtre dit à quoi sert l'appli (la semaine jour par jour, idées et avis, sac et qui apporte quoi, lecture hors réseau après une première ouverture), puis demande le prénom. Il s'écrit : aucune liste de prénoms. « Je regarde d'abord » la ferme.
+- Elle ne s'affiche qu'une fois par téléphone et par voyage, quelle que soit la façon de la fermer. Elle attend que les infos (urgences comprises), la fiche, l'espace équipage, l'aide d'installation ou le placement sur la carte soient fermés. Un téléphone qui a déjà un prénom ne la voit pas.
+- Ensuite, « 👋 Qui es-tu ? » reste sur l'accueil tant qu'on n'a pas de prénom (ou que le skipper l'a retiré), et un geste qui en a besoin (vote, idée, quiz, carnet…) le demande puis reprend. Ouvrir l'espace équipage ne demande plus rien.
+- On la relit dans Espace équipage › Groupe, « À quoi sert l'appli ? ».
+- Ni le visiteur ni la personne sans invitation ne la voient.
 - ✅ v1.27 : un lien collé dans « Rejoindre » garde sa clé entière, tiret compris (voyages d'essai).
 - ✅ v2.2.1 : un lien d'invitation touché alors que l'appli est déjà ouverte est pris en compte (avec confirmation si une saisie est en cours).
 - ✅ v2.2.1 : un prénom déjà pris demande « C'est toi ? ». Non : l'appli propose d'ajouter une initiale. Pas de question sur un téléphone déjà lié à cette fiche.
@@ -339,7 +346,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 400 caractères au plus.
 - Sur l'accueil, les non lues défilent une à une, chacune avec « OK, vu ». C'est retenu sur le téléphone.
 - Après 30 jours, une annonce quitte l'accueil.
-- 🧪 v2.13.1 (#322) : sur un petit téléphone, une annonce qui ne tient pas en entier défile dans son cadre, avec une ombre au bas qui dit qu'il y a une suite ; courte, rien ne change.
+- ✅ v2.13.1 (#322) : sur un petit téléphone, une annonce qui ne tient pas en entier défile dans son cadre, avec une ombre au bas qui dit qu'il y a une suite ; courte, rien ne change.
 - Les 5 dernières restent listées dans l'onglet Équipage, et nulle part en tête des autres onglets.
 - Le skipper publie et retire depuis son menu (🧪 v2.21.0).
 - Pas de notification sur le téléphone : il faut ouvrir l'appli.
@@ -356,9 +363,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Modifier une fiche, ajouter ou retirer un spot, le déplacer sur la carte.
 - Modifier une journée : titre, horaires, ordre des étapes. Un trajet nouveau est calculé en contournant les terres, à titre indicatif.
 - Revenir au programme d'origine pour une journée.
-- 🧪 v2.15.1 (#159) : si un autre skipper a changé la journée pendant que tu la modifiais, l'enregistrement montre sa version et demande : garder la sienne, ou écraser avec la tienne. Une résa supprimée ailleurs pendant sa modification ne revient pas toute seule : la saisie reste, avec « Ajouter ». Limite : deux téléphones hors ligne ne peuvent pas le voir, la dernière écriture arrivée gagne.
+- ✅ v2.15.1 (#159) : si un autre skipper a changé la journée pendant que tu la modifiais, l'enregistrement montre sa version et demande : garder la sienne, ou écraser avec la tienne. Une résa supprimée ailleurs pendant sa modification ne revient pas toute seule : la saisie reste, avec « Ajouter ». Limite : deux téléphones hors ligne ne peuvent pas le voir, la dernière écriture arrivée gagne.
 - Publier les annonces, gérer le lien visiteur, retirer quelqu'un de l'équipage.
 - ✅ v2.3.0 (#80) : tout ce que lui seul peut faire porte un liseré doré et ⚓, expliqué une fois dans Équipage. Ce que l'auteur d'une idée ou d'une résa peut faire aussi ne le porte pas.
+- 🧪 v2.20.2 (#340, 26/12/2026) : au carnet aussi. Portent le repère « Publier », « Publier les N », « Écarter », pour un souvenir publié « Modifier », « Enregistrer », « Retirer le lieu » et « Retirer du carnet », le « Publier » de sa feuille d'ajout, l'« Enregistrer » de la météo, et au livre de bord « On est là », « ＋ Noter », « Retirer » et « Enregistrer ». Modifier ou retirer une proposition ne le porte pas : son auteur le peut.
 
 **Comment on le devient**
 - ✅ Par un lien skipper, à garder pour soi.
@@ -372,7 +380,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Règles**
 - Lecture seule : programme, carte, fiches, météo, idées sans les prénoms.
-- Ni équipage, ni votes, ni résas, ni prix, ni 👍. 🧪 v2.14.0 (#256) : la photo prise par un équipier ne part plus dans la vitrine ; à sa place, une photo d'exemple libre de droits (Wikimedia Commons), avec son auteur, sa licence et ce qu'elle montre vraiment (« photo d'exemple : … »), la même à chaque fois pour une idée. Les titres et les notes des idées partent tels qu'écrits. Aucun prénom sur la page du bateau. La vitrine déjà en ligne est remplacée à la prochaine publication par l'appli du skipper ; d'ici là, l'appli à jour n'y montre plus les photos.
+- Ni équipage, ni votes, ni résas, ni prix, ni 👍. ✅ v2.14.0 (#256) : la photo prise par un équipier ne part plus dans la vitrine ; à sa place, une photo d'exemple libre de droits (Wikimedia Commons), avec son auteur, sa licence et ce qu'elle montre vraiment (« photo d'exemple : … »), la même à chaque fois pour une idée. Les titres et les notes des idées partent tels qu'écrits. Aucun prénom sur la page du bateau. La vitrine déjà en ligne est remplacée à la prochaine publication par l'appli du skipper ; d'ici là, l'appli à jour n'y montre plus les photos.
 - Le visiteur donne son prénom (facultatif), gardé sur son téléphone seulement. Il n'est pas inscrit dans l'équipage.
 - La vitrine se met à jour quand le skipper modifie le programme.
 - ✅ #157 : seul le skipper peut créer, changer ou couper le lien visiteur, dans l'appli et dans la base (règle publiée le 25/12/2026).
@@ -412,7 +420,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Hors ligne et mises à jour
 
-- ✅ v2.2.2 : les modifications encore en attente d'envoi font partie du programme gardé sur le téléphone (une journée remise à l'origine le reste après relance). « Partiront au retour du réseau » ne s'affiche que s'il y a des ajouts en attente. La police vient après : elle ne retarde jamais l'ouverture. La démo (`?local`) n'appelle jamais la base, visiteur compris.
+- ✅ v2.2.2 : les modifications encore en attente d'envoi font partie du programme gardé sur le téléphone (une journée remise à l'origine le reste après relance). « Partiront au retour du réseau » ne s'affiche que s'il y a des ajouts en attente. La police vient après : elle ne retarde jamais l'ouverture. La démo (`?local`) n'appelle jamais la base, visiteur compris. 🧪 26/12, v2.21.0 : comme la vraie base, elle refuse de modifier une fiche absente (message d'échec, rien de créé).
 
 ✅
 
@@ -424,6 +432,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Une nouvelle version arrive à la réouverture. « Forcer la mise à jour » est dans le journal technique : elle retélécharge la copie hors ligne sans la vider d'abord. À chaque ouverture, les fichiers manquants de cette copie sont repris.
 - ✅ v2.6.3 (#271) : si l'hébergeur répond par une erreur (404, 503), c'est la copie gardée qui s'ouvre. Sans copie, on voit la réponse du serveur.
 - ✅ v2.6.3 (#270) : sur un navigateur ancien, qui ne sait pas mélanger clair et sombre, l'appli s'affiche en clair, fonds opaques (sans le choix Sombre).
+- 🧪 v2.20.1 (#290, 26/12/2026) : une mise à jour automatique ratée sur le téléphone laisse une ligne au journal technique, avec la version à l'écran et la raison (dont le fichier en cause). La page peut déjà être la nouvelle : c'est la copie hors ligne qui n'a pas été refaite. À la première visite, la ligne dit que la copie hors ligne n'est pas installée. Une recherche de nouvelle version impossible alors que le téléphone se dit en ligne est écrite une fois par ouverture ; hors ligne, rien. Une mise à jour réussie n'écrit aucune ligne d'échec. Le numéro de la version refusée n'est pas connu du téléphone.
 - ✅ v2.9.1 (#288, 26/12/2026) : la copie hors ligne n'accepte plus n'importe quelle réponse « OK ». La page n'est gardée que si c'est celle de l'appli, entière ; sinon la copie s'affiche. Les photos et autres fichiers doivent avoir l'empreinte attendue, et le fichier de réglages doit en être un. Ouvrir un autre fichier du site ne remplace plus la page. Une version plus récente est acceptée ; si le réseau met plus d'une seconde à livrer la page entière, la copie s'affiche et la nouvelle page sert à l'ouverture suivante.
 - ✅ v2.6.5 (#161) : une nouvelle version ne retélécharge que les fichiers qui ont changé (environ 0,25 Mo quand seule la page change, au lieu de 3,8 Mo ; mesuré sur ordinateur le 25/12). Chaque version donne l'empreinte de ses fichiers ; le téléphone garde ses copies identiques et reprend les autres, y compris une copie abîmée ou manquante (un fichier manquant est aussi repris à chaque ouverture, un fichier abîmé seulement à la mise à jour ou avec « Forcer »). La recette, la vraie appli et les polices gardent leurs copies à part. Coupée en route, la mise à jour laisse l'ancienne copie et reprend plus tard ce qui manque. Un fichier au contenu inattendu est redemandé une fois, puis refusé : l'ancienne copie reste, nouvel essai au retour sur l'appli ou dans les 30 minutes.
 - ✅ v2.6.5 (#161) : « Forcer la mise à jour » redemande toujours tout, mais ne remplace pas une bonne copie par un fichier au contenu inattendu. Exception, comme avant : la page elle-même, que chaque ouverture avec du réseau reprend du serveur sans la comparer (elle peut être plus récente que la liste).
@@ -528,7 +537,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Sauvegardée avec le carnet. Restaurer une copie plus ancienne efface les météos plus récentes : les calculées reviennent, les corrections non.
 - En recette, les données d'essai ajoutent une météo fictive (les dates du voyage n'ont pas encore de relevé).
 
-**Météo complète** (🧪 v2.14.0, #315, livraison 3 sur 4)
+**Météo complète** (✅ v2.14.0, #315, livraison 3 sur 4)
 - Toutes les journées finies sont calculées, qu'elles aient un souvenir ou non. Une journée passée sans relevé dit « pas de relevé ».
 - En plus du vent moyen : le vent le plus fort, les rafales, la houle, la température de l'eau, et matin (9 h), midi (13 h), soir (18 h). Sans réponse du relevé marin, la journée est notée sans la mer.
 - « Notre semaine » montre les huit jours en barres (vent le plus fort ; calme sous 10 nœuds, tranquille sous 16, agité sous 22, musclé au-delà), avec ciel, houle, direction et rafales. Toucher un jour l'ouvre.
@@ -584,7 +593,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - **Badge** : une erreur au plus dans la série, sans limite de temps ni d'essais. Les badges déjà gagnés restent.
 - ✅ v2.6.4 (#181, 25/12/2026), le badge se voit : à la fin d'une série ou d'une épreuve réussie, son dessin en grand avec « Badge gagné : <nom> », ou « Badge déjà gagné » au rejeu, hors ligne aussi. Série ratée : le nombre de bonnes réponses qu'il faut, sans badge (« Ton badge reste gagné » si on l'avait déjà). Dans la liste : rond plein avec une coche et « gagné » (plus « à jouer » s'il reste des points), rond vide en pointillé et « à gagner » (avec « 2 sur 5 » ou « à rejouer » s'il a commencé). L'état est écrit en toutes lettres, lisible sans les couleurs et par un lecteur d'écran. Dessins et règles inchangés.
 - **Podium** : les trois premières places, visibles de tout l'équipage, ex æquo compris. Chacun voit sa propre place et son score, pas ceux des autres. C'est l'écran qui les cache : les réponses sont dans la base, comme les votes.
-- 🧪 v2.13 (#236, 26/12/2026), badges par catégorie et super badges : sous le podium, « Mes badges : N sur 21 » (« Gagne ton premier badge » sans aucun, une fois l'équipage reçu), la règle en une phrase, puis une ligne par catégorie : son super badge, « N sur M badges » et les séries où il reste à jouer (« ✓ tout joué » ne veut pas dire tous les badges). Toute une catégorie gagnée donne un super badge doré, annoncé à la fin de la partie qui la termine (pas au rejeu), et montré dans Équipage à côté du prénom ; le toucher nomme d'abord les super badges, puis les badges (leur nombre seulement au-delà de huit). Rien n'est enregistré : le super badge se calcule à partir des badges, donc une série ajoutée plus tard à une catégorie le retire jusqu'à ce qu'elle soit gagnée. Une épreuve finie avant que la fiche d'équipage soit reçue peut être annoncée comme nouvelle.
+- ✅ v2.13 (#236, 26/12/2026), badges par catégorie et super badges : sous le podium, « Mes badges : N sur 21 » (« Gagne ton premier badge » sans aucun, une fois l'équipage reçu), la règle en une phrase, puis une ligne par catégorie : son super badge, « N sur M badges » et les séries où il reste à jouer (« ✓ tout joué » ne veut pas dire tous les badges). Toute une catégorie gagnée donne un super badge doré, annoncé à la fin de la partie qui la termine (pas au rejeu), et montré dans Équipage à côté du prénom ; le toucher nomme d'abord les super badges, puis les badges (leur nombre seulement au-delà de huit). Rien n'est enregistré : le super badge se calcule à partir des badges, donc une série ajoutée plus tard à une catégorie le retire jusqu'à ce qu'elle soit gagnée. Une épreuve finie avant que la fiche d'équipage soit reçue peut être annoncée comme nouvelle.
 - ✅ v2.6.1 (#178), sous le podium, pour soi seul : « Ta place : 5e sur 7 joueurs, 910 points » (seuls ceux qui ont marqué sont comptés ; seul classé : « Premier à jouer ») ; « Le podium est à N points de toi », seulement sous la 3e place et si les questions jamais jouées, à 150 points chacune, suffisent à y monter ; à égalité, même place ; sans point, comment entrer au classement, et sans prénom, le bouton « Choisir » ; puis ce qu'il reste : questions à points, sinon questions et badges, sinon badges, sinon rien. Aucun point des places suivantes n'est montré. Ces restes n'apparaissent qu'une fois ses réponses reçues. Hors ligne : « place calculée avec les derniers résultats reçus ». Après le départ : la place finale seule (« Seul au classement » s'il n'y a qu'un classé).
 - Un bouton prépare le podium à coller dans le groupe (les trois premières places seulement). Pas de notification.
 - **Questions maudites** : dès trois joueurs, les cinq questions les plus ratées parmi celles que j'ai déjà jouées. Sans points ni badge.
