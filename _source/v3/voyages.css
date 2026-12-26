@@ -1,9 +1,10 @@
 /* Voyages passés (3.0) : « Mes voyages », lecture, carte, import. Dans la seule recette. Couleurs par les variables
    de l'appli (clair et sombre) ; toute couleur neuve passe par light-dark(), sa version claire juste avant. */
 #vyP{z-index:60;color:var(--ink)}
-#vyP .px{position:fixed;left:0;right:0;top:0;height:0;justify-content:space-between;z-index:6}
+/* les deux boutons à gauche : le bouton Urgences de l'accueil garde le coin droit, au-dessus de tout */
+#vyP .px{position:fixed;left:0;right:0;top:0;height:0;justify-content:flex-start;gap:8px;z-index:6}
 #vyP .px button{background:var(--panel);color:var(--ink);border:1px solid var(--line);margin-top:max(9px,env(safe-area-inset-top))}
-#vyP .px button[hidden]{display:grid;visibility:hidden}
+#vyP .px button[hidden]{display:none}
 #vyB{max-width:560px;margin:0 auto;padding:calc(max(9px,env(safe-area-inset-top)) + 52px) max(14px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));overflow-wrap:anywhere}
 #vyB h1{font:900 24px var(--fh);margin:0 0 10px}#vyB h2{font:900 22px var(--fh);margin:0 0 4px}
 #vyB h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 6px}
@@ -27,9 +28,9 @@
 .vyved{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:-6px 0 10px}.vyved img{width:100%;height:110px;object-fit:cover;border-radius:12px;display:block}
 .cnjour.vyjs{min-height:76px;color:var(--ink)}.cnjour.vyjs::after{display:none}
 .vyfr{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
-.vyet{margin:0 0 14px}.vyet h3{font:800 17px var(--fh);text-transform:none;letter-spacing:0;color:var(--ink);margin:0 0 2px;display:flex;align-items:center;gap:8px}
-.vyet h3 i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font:800 13px system-ui;display:grid;place-items:center;font-style:normal}
-.vyet.inc h3{color:var(--muted)}.vyet.inc h3 i{background:var(--muted)}
+#vyB .vyet{margin:0 0 14px}#vyB .vyet h3{font:800 17px var(--fh);text-transform:none;letter-spacing:0;color:var(--ink);margin:0 0 2px;display:flex;align-items:center;gap:8px}
+#vyB .vyet h3 i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font:800 13px system-ui;display:grid;place-items:center;font-style:normal}
+#vyB .vyet.inc h3{color:var(--muted)}#vyB .vyet.inc h3 i{background:var(--muted)}
 .vypr{font-size:13px;color:var(--muted);margin:0 0 6px}
 .vygr3 .vyph{position:relative;aspect-ratio:1}.vygr3 img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
 .vygr3 small{position:absolute;right:4px;bottom:4px;background:rgba(3,20,31,.7);border-radius:8px;padding:1px 5px;font-size:12px}
@@ -62,7 +63,7 @@
 /* photo en grand */
 #vyZ{position:fixed;inset:0;z-index:8;background:#03141f;color:#fff;display:flex;flex-direction:column}#vyZ[hidden]{display:none}
 .vyzi{flex:1;min-height:0;width:100%;object-fit:contain}.vyzi.flou{filter:blur(6px)}
-.vyzx{position:absolute;right:12px;top:max(9px,env(safe-area-inset-top));width:44px;height:44px;border-radius:22px;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px;cursor:pointer;z-index:2}
+.vyzx{position:absolute;left:12px;top:max(9px,env(safe-area-inset-top));width:44px;height:44px;border-radius:22px;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px;cursor:pointer;z-index:2}
 .vyzb{padding:8px 14px calc(10px + env(safe-area-inset-bottom));text-align:center}.vyzb p{margin:0 0 6px}
 .vyzn{display:flex;align-items:center;justify-content:center;gap:14px}.vyzn .btn{min-width:48px;min-height:44px;font-size:20px}
 /* le bouton d'entrée, sur l'accueil */

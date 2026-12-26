@@ -51,7 +51,9 @@ async function vyMapLibre(){if(window.maplibregl)return true;
   const r=await fetch(f[0]+"?h="+f[2]);if(!r.ok)return false;const b=await r.blob();
   if(b.size!==f[1]||await fondEmpreinte(await b.arrayBuffer())!==f[2])return false;
   await fondScript(b.slice(0,undefined,"text/javascript"));return!!window.maplibregl}
-function vyFondStyle(){const C=getComputedStyle($("vyP")),v=n=>C.getPropertyValue(n).trim(),F=["Noto-Sans-Medium"];
+function vyFondStyle(){const F=["Noto-Sans-Medium"],
+    /* la couleur du thème, clair ou sombre, une fois calculée : le fond de carte ne comprend pas light-dark() */
+    v=n=>{const e=$("vyFond");e.style.color="var("+n+")";const c=getComputedStyle(e).color;e.style.color="";return c};
   const nom=["coalesce",["get","name:fr"],["get","name:latin"],["get","name"]];
   return{version:8,glyphs:new URL("cartes/polices/",location.href).href+"{fontstack}/{range}.pbf",sources:{m:{type:"vector",url:FOND_MONDE}},layers:[
     {id:"terre",type:"background",paint:{"background-color":v("--land")}},
