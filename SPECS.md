@@ -480,7 +480,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - En plus du vent moyen : le vent le plus fort, les rafales, la houle, la température de l'eau, et matin (9 h), midi (13 h), soir (18 h). Sans réponse du relevé marin, la journée est notée sans la mer.
 - « Notre semaine » montre les huit jours en barres (vent le plus fort ; calme sous 10 nœuds, tranquille sous 16, agité sous 22, musclé au-delà), avec ciel, houle, direction et rafales. Toucher un jour l'ouvre.
 - La page d'un jour résume la météo en une phrase, puis matin, midi et soir.
-- Saisie à la main : vent moyen, vent le plus fort et houle (facultatifs). Elle complète la fiche sans rien effacer ; une journée corrigée ne montre plus rafales ni matin, midi, soir, qui la contrediraient. « Revenir au calcul » remet tout le relevé.
+- Saisie à la main : vent moyen, vent le plus fort et houle (facultatifs). Elle complète la fiche sans rien effacer ; une journée corrigée ne montre plus rafales ni matin, midi, soir, qui la contrediraient. « Revenir au calcul » remet tout le relevé. Une houle vidée est retirée. Une fiche calculée sans la mer (ou par une ancienne version) n'est jamais réécrite toute seule : « Refaire le calcul » la complète.
 - Sous les jours de « Notre semaine », seul le skipper garde la ligne météo et ses boutons.
 - Un téléphone resté sur une ancienne version écrit la météo sans les nouveaux champs : ils peuvent manquer après sa correction.
 

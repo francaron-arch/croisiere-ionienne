@@ -3237,13 +3237,35 @@ T('E3157', 'Carnet : graphe de la semaine, journée en matin, midi et soir, « p
   await p.$eval('#cnB input[name="wxkn"]', e => { e.value = '23'; }); await p.$eval('#cnB input[name="wxkmax"]', e => { e.value = ''; }); await p.$eval('#cnB input[name="wxwave"]', e => { e.value = ''; });
   await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
   w = (await base(p)).carnet['meteo-mar'];
-  ok(w.auto === false && w.wx.kn === 23 && w.wx.kmax === 23 && w.wx.wave === .4 && w.wx.parts, 'fusion : ' + JSON.stringify(w.wx));
+  ok(w.auto === false && w.wx.kn === 23 && w.wx.kmax === 23 && w.wx.wave === null && w.wx.sea === 25 && w.wx.parts, 'fusion : ' + JSON.stringify(w.wx));
   ok(/Musclé/.test(await txt(p, '#cnB .cnmet')) && !/rafales/.test(await txt(p, '#cnB .cnmet')) && !(await has(p, '#cnB .cnparts')), 'détail contredit : ' + await txt(p, '#cnB .cnmet'));
-  /* une fiche d'avant, sans vent maximum : complétée, sans toucher à ce qui y est */
+  /* seule la houle corrigée ailleurs : on demande ; refus arrivé après coup : la saisie revient */
+  await wxBtn(p, 'wxedit', 'mar'); await p.$eval('#cnB input[name="wxkn"]', e => { e.value = '18'; });
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.carnet['meteo-mar'].wx.wave = 2.5; localStorage.setItem('ion27db:demo', JSON.stringify(d)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }); await sleep(500);
+  const demandes = []; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes.push(d.message()); d.dismiss(); });
+  await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
+  ok(demandes.length === 1 && (await base(p)).carnet['meteo-mar'].wx.wave === 2.5, 'houle écrasée sans demander : ' + demandes);
+  p.removeAllListeners('dialog'); p.on('dialog', d => d.accept());
+  await wxBtn(p, 'wxno');
+  await wxBtn(p, 'wxedit', 'mar'); await p.$eval('#cnB input[name="wxwave"]', e => { e.value = '1.1'; });
+  await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres')); await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(1500);
+  await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+  ok((await p.$eval('#cnB input[name="wxwave"]', e => e.value).catch(() => '')) === '1.1', 'saisie de houle refusée et perdue');
+  await wxBtn(p, 'wxno');
+  /* une fiche d'avant, sans vent maximum : rien ne l'écrit tout seul, un bouton la refait */
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.carnet['meteo-lun'] = { day: 'lun', wx: { kn: 5, dir: 90, code: 3, t: 22 }, spot: 'kioni', auto: true }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
   await open(p, { sk: true, me: 'fran', db: await base(p) }); await carnet(p); await sleep(1500);
+  ok((await base(p)).carnet['meteo-lun'].wx.kn === 5, 'fiche réécrite toute seule');
+  await jourC(p, 'lun'); await wxBtn(p, 'wxauto', 'lun');
   w = (await base(p)).carnet['meteo-lun'];
-  ok(w.wx.kn === 5 && w.wx.t === 22 && w.wx.kmax === 14 && w.auto === true, 'fiche complétée : ' + JSON.stringify(w.wx));
+  ok(w.wx.kmax === 14 && w.wx.wave === .4 && w.auto === true, 'calcul refait : ' + JSON.stringify(w.wx));
+  /* la mer ne répond jamais : la journée est notée sans elle */
+  const sansMer = await base(p); delete sansMer.carnet['meteo-mer'];
+  await open(p, { sk: true, me: 'fran', db: sansMer });
+  await p.evaluate(() => { const f = window.fetch; window.fetch = (u, o) => /marine-api/.test(String(u)) ? new Promise((_, non) => o.signal.addEventListener('abort', () => non(new Error('muette')))) : f(u, o); });
+  await carnet(p); await sleep(7500);
+  w = (await base(p)).carnet['meteo-mer'];
+  ok(w && w.wx.kn === 14 && !('wave' in w.wx), 'mer muette : ' + JSON.stringify(w));
   /* équipier, journée passée sans relevé : c'est dit */
   const d = await base(p); delete d.carnet['meteo-dim'];
   await open(p, { me: 'paul', db: d }); await carnet(p);

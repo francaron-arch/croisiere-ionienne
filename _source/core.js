@@ -320,7 +320,9 @@ function wxFinie(date,ici){return ici>=date+"T20"}
 function wxProche(wx,day){const i=CDAYS.indexOf(day);return CDAYS.filter(d=>d!==day&&wx[d]).sort((a,b)=>Math.abs(CDAYS.indexOf(a)-i)-Math.abs(CDAYS.indexOf(b)-i)||CDAYS.indexOf(a)-CDAYS.indexOf(b))[0]||""}
 /* « Enregistrer » remplacerait-il la correction d'un autre ? Oui si la météo notée à la main a changé depuis
    l'ouverture du formulaire et diffère de la saisie. Une météo calculée se remplace sans demander. */
-function wxConflit(avant,ici,saisie){const sig=w=>w?[w.kn,w.dir,w.code,w.t].join():"";return!!ici&&!ici.auto&&sig(ici)!==sig(avant)&&sig(ici)!==sig(saisie)}
+function wxConflit(avant,ici,saisie){const sig=w=>w?[w.kn,w.dir,w.code,w.t,w.kmax,w.wave].join():"";
+  /* une houle non saisie n'est pas envoyée : elle ne compte pas comme un écart */
+  return!!ici&&!ici.auto&&sig(ici)!==sig(avant)&&sig(ici)!==sig(saisie&&saisie.wave===undefined?{...saisie,wave:ici.wave}:saisie)}
 /* La prévision garde environ 92 jours de passé ; au-delà, seule l'archive répond. */
 function wxArchive(date,now){return now-Date.parse(date+"T12:00:00Z")>90*864e5}
 function wxCiel(c){return c<=1?"soleil":c<=2?"éclaircies":c===3?"nuageux":c<=48?"brume":c<=67?"pluie":c<=77?"neige":c<=82?"averses":"orage"}

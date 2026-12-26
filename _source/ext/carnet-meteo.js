@@ -18,11 +18,12 @@ async function wxDemande(day){const o=BY[wxSpot(day)];if(!o)return null;
   const date=wxDate(day,VOYAGE),a=new AbortController();setTimeout(()=>a.abort(),8000);
   const base=wxArchive(date,Date.now())?"https://archive-api.open-meteo.com/v1/archive":"https://api.open-meteo.com/v1/forecast";
   const q="?latitude="+o.la.toFixed(3)+"&longitude="+o.lo.toFixed(3)+"&timezone=Europe%2FAthens&start_date="+date+"&end_date="+date+"&hourly=";
-  const [r,mer]=await Promise.all([fetch(base+q+"temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kn",{signal:a.signal}),
-    /* la mer est un plus : sans elle, la journée est quand même notée */
-    fetch("https://marine-api.open-meteo.com/v1/marine"+q+"wave_height,sea_surface_temperature&cell_selection=sea",{signal:a.signal}).then(m=>m.ok?m.json():null).catch(()=>null)]);
+  /* la mer est un plus, avec sa propre limite de temps : muette, elle ne fait pas perdre le vent */
+  const am=new AbortController();setTimeout(()=>am.abort(),6000);
+  const mer=fetch("https://marine-api.open-meteo.com/v1/marine"+q+"wave_height,sea_surface_temperature&cell_selection=sea",{signal:am.signal}).then(m=>m.ok?m.json():null).catch(()=>null);
+  const r=await fetch(base+q+"temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kn",{signal:a.signal});
   if(!r.ok)throw new Error("météo "+r.status);
-  let s=wxSummary((await r.json()).hourly,date);if(s&&mer)s={...s,...wxMer(mer.hourly,date)};
+  let s=wxSummary((await r.json()).hourly,date);const m=await mer;if(s&&m)s={...s,...wxMer(m.hourly,date)};
   return s&&{day,at:now(),wx:s,spot:o.id,auto:true}}
 async function wxFetch(day){return wxPassee(day)?wxDemande(day):null}
 /* Ajout à la main : le formulaire s'ouvre prérempli, pour n'avoir qu'à ajuster. D'abord la journée
@@ -37,18 +38,13 @@ function wxPropose(day){const o=BY[wxSpot(day)],c=o&&metStored(o),s=c&&wxSummary
 /* Écriture de toutes les journées finies. Il faut le rôle confirmé, le programme et le carnet à jour :
    une valeur calculée sur une vieille copie resterait fausse. */
 const wxPeut=()=>!!(ISSK&&SKSUR&&!VIS&&ST&&ST.create&&navigator.onLine&&wxProg()&&FRESH.carnet&&$("carnetP").classList.contains("on")&&$("infoP").classList.contains("on"));
-/* sans relevé, ou calculée avant que la journée ne garde le vent le plus fort */
-const wxManque=d=>!DATA.wx[d]||DATA.wx[d].auto&&DATA.wx[d].kmax===undefined;
 async function wxAuto(){if(WXB||!wxPeut())return;
-  const day=CDAYS.find(d=>!WXVU.has(d)&&wxManque(d)&&wxPassee(d)&&wxSpot(d));if(!day)return;
+  const day=CDAYS.find(d=>!WXVU.has(d)&&!DATA.wx[d]&&wxPassee(d)&&wxSpot(d));if(!day)return;
   WXB=true;WXVU.add(day);
   let v=null;
   try{v=await wxFetch(day)}catch(e){console.warn("météo du carnet",e)} /* pas de relevé : aucune ligne, sans message */
   /* une écriture refusée, elle, se signale comme les autres */
-  if(v&&wxPeut()&&wxManque(day)&&v.spot===wxSpot(day))try{
-      if(!DATA.wx[day])await ST.create("carnet",wxId(day),v);
-      else{/* fiche à compléter : seuls les champs nouveaux partent, une correction faite entre-temps reste */
-        const {kmax,gust,wave,sea,parts}=v.wx;ST.set("carnet",wxId(day),{wx:JSON.parse(JSON.stringify({kmax,gust,wave,sea,parts}))},true)}}
+  if(v&&wxPeut()&&!DATA.wx[day]&&v.spot===wxSpot(day))try{await ST.create("carnet",wxId(day),v)}
     catch(e){console.warn("météo du carnet",e);if(e&&e.code==="permission-denied"&&ST.onError)ST.onError(e)} /* réseau trop lent : on réessaiera, sans message */
   WXB=false;wxAuto()}
 /* panneau rouvert ou réseau revenu : les journées restées sans météo sont réessayées */
@@ -83,7 +79,7 @@ function cnMeteoJour(d){if(WXE&&WXE.day===d)return wxForm(d);
       return'<div><b>'+l+'</b><span>'+WMO(p.code)+" "+wxCiel(p.code)+'</span><strong>'+p.t+' °C · '+(p.dir===null?"":dirTxt(p.dir)+" ")+p.kn+' nd</strong>'+(p.gust===undefined?"":'<small>rafales '+p.gust+'</small>')+'</div>'}).join("")+'</div>'}
   else if(wxPassee(d))h='<p class="cnwx hint2">Pas de relevé météo pour cette journée.</p>';
   return h+wxBoutons(d)}
-const wxBoutons=day=>{const w=DATA.wx[day];return ISSK?'<div class="pa cnwxa">'+cnBtn("wxedit",day,w?"Corriger la météo":"Ajouter la météo"," s skm")+(w&&!w.auto&&wxPassee(day)?cnBtn("wxauto",day,"Revenir au calcul"," s skm"):"")+'</div>':''};
+const wxBoutons=day=>{const w=DATA.wx[day];return ISSK?'<div class="pa cnwxa">'+cnBtn("wxedit",day,w?"Corriger la météo":"Ajouter la météo"," s skm")+(w&&wxPassee(day)&&(!w.auto||w.kmax===undefined||w.wave===undefined)?cnBtn("wxauto",day,w.auto?"Refaire le calcul":"Revenir au calcul"," s skm"):"")+'</div>':''};
 const wxTexte=w=>(w.dir===null?'vent ':dirTxt(w.dir)+' ')+w.kn+' nds · '+WMO(w.code)+' '+wxCiel(w.code)+' · '+w.t+'°';
 /* le ciel et la direction proposés à la saisie : des codes Open-Meteo et huit directions */
 const WXCIELS=[0,2,3,45,61,71,80,95];
@@ -107,15 +103,16 @@ function wxSave(f){const e=WXE,day=e.day,w=DATA.wx[day],kn=Number(f.elements.wxk
   /* jamais moins que le vent moyen ; laissé vide, il le vaut */
   wx.kmax=Math.max(wx.kn,Math.round(Number(f.elements.wxkmax.value)||0));
   if(f.elements.wxwave.value!=="")wx.wave=Math.round(Number(f.elements.wxwave.value)*10)/10;
+  else if(w&&w.wave!==undefined)wx.wave=null; /* champ vidé exprès : la houle est retirée */
   /* corrigée sur un autre téléphone pendant la saisie : on ne l'écrase pas sans le demander (#321) */
   if(wxConflit(e.avant,w,wx)){if(!confirm("La météo de ce jour vient d'être corrigée sur un autre téléphone : "+wxTexte(w)+". La remplacer par la tienne ?"))return;e.avant=w}
   const n=WFAILS;/* envoi précédent pas encore confirmé : l'avant reste celui d'avant mes envois */
-  WXS[day]={day,v,wx,avant:WXS[day]&&wxPrise(WXS[day])?WXS[day].avant:w};ST.set("carnet",wxId(day),{day,at:now(),wx,spot:w?w.spot:wxSpot(day),auto:false},true); /* par fusion : rien de ce qui a été noté ne s'efface */
+  WXS[day]={day,v,wx,avant:WXS[day]&&wxPrise(WXS[day])?WXS[day].avant:w};ST.set("carnet",wxId(day),{day,at:now(),wx,spot:w?w.spot:wxSpot(day),auto:false,demo:false},true); /* par fusion : rien de ce qui a été noté ne s'efface */
   if(WFAILS!==n){delete WXS[day];return}WXE=null;toast("Météo enregistrée");wxSuivante();renderCrew()}
 /* la saisie refusée suivante reprend le formulaire libre */
 function wxSuivante(){const s=!WXE&&WXK.shift();if(s)WXE={day:s.day,rendu:s,v:s.v,avant:s.avant,base:DATA.wx[s.day]||null,src:"Pas enregistrée : voici ta saisie."}}
 /* la météo envoyée est-elle celle du carnet ? Par les valeurs : le filtre ne garde pas l'heure d'envoi */
-const wxPrise=s=>{const w=DATA.wx[s.day];return!!w&&!w.auto&&["kn","dir","code","t"].every(k=>w[k]===s.wx[k])};
+const wxPrise=s=>{const w=DATA.wx[s.day];return!!w&&!w.auto&&["kn","dir","code","t","kmax","wave"].every(k=>s.wx[k]===undefined||w[k]===(s.wx[k]===null?undefined:s.wx[k]))};
 /* Refus arrivé après coup (Firebase répond plus tard, et remet l'ancienne valeur) : le formulaire revient
    avec la saisie, si le carnet est encore ouvert. Plusieurs refus, ou une autre saisie en cours : elles
    reviennent l'une après l'autre. */

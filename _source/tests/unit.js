@@ -992,6 +992,14 @@ test('U3153 météo du carnet : vent le plus fort, rafales, mer, matin midi soir
   assert.equal(w.kmax, 19); assert.equal(w.sea, 25); assert.ok(!('gust' in w) && !('wave' in w)); assert.deepEqual(w.parts, { d: { kn: 12, dir: null, code: 0, t: 30 } });
   assert.deepEqual([9, 10, 16, 22].map(C.wxNiveau), [0, 1, 2, 3]); assert.equal(C.wxVent({ kn: 12 }), 12); assert.equal(C.wxVent({ kn: 12, kmax: 17 }), 17);
 });
+test('U3154 météo : une houle ou un vent maximum corrigé ailleurs fait demander avant de remplacer', () => {
+  const avant = { kn: 9, dir: 270, code: 3, t: 27, kmax: 12, wave: 0.4 };
+  const saisie = { kn: 18, dir: 270, code: 3, t: 27, kmax: 18 };
+  assert.equal(C.wxConflit(avant, avant, saisie), false);
+  assert.equal(C.wxConflit(avant, { ...avant, wave: 2.5 }, saisie), true);
+  assert.equal(C.wxConflit(avant, { ...avant, kmax: 35 }, saisie), true);
+  assert.equal(C.wxConflit(avant, { ...saisie, wave: 2.5 }, saisie), false);
+});
 test('U3152 carnet : la période de la semaine, sur un ou deux mois', () => {
   assert.equal(C.cnPeriode('Samedi 21 août', 'Samedi 28 août', 2027), '21 – 28 août 2027');
   assert.equal(C.cnPeriode('Samedi 28 août', 'Samedi 4 septembre', 2027), '28 août – 4 septembre 2027');

@@ -63,7 +63,7 @@ const cnDuJour=d=>DATA.carnet.filter(x=>x.day===d);
 const cnDates=()=>cnPeriode(DAY[CDAYS[0]].D,DAY[CDAYS[CDAYS.length-1]].D,VOYAGE.annee);
 function cnTuile(d){const L=cnDuJour(d),x=L.find(y=>y.img),w=DATA.wx[d],j=DAY[d];
   return'<button class="cnjour'+(x?"":" lieu")+'" data-cn="jour" data-id="'+d+'">'+(x?'<img src="'+esc(x.img)+'" alt="" loading="lazy">':img(eff(j).ph)?'<img src="'+esc(img(eff(j).ph))+'" alt="" loading="lazy"><i>Photo du lieu'+(phm(eff(j).ph).a?' · '+esc(phm(eff(j).ph).a):'')+'</i>':'')+
-    (w?'<em>'+WMO(w.code)+' '+w.t+'° · '+wxVent(w)+' nd</em>':'')+'<b>'+esc(j.D.replace(/ [^ ]+$/,""))+'</b><span>'+esc(cnNoms(d))+(L.length?' · '+L.length+(L.length>1?' souvenirs':' souvenir'):'')+'</span></button>'}
+    (w?'<em>'+WMO(w.code)+' '+w.t+'° · '+wxVent(w)+' nd max</em>':'')+'<b>'+esc(j.D.replace(/ [^ ]+$/,""))+'</b><span>'+esc(cnNoms(d))+(L.length?' · '+L.length+(L.length>1?' souvenirs':' souvenir'):'')+'</span></button>'}
 function cnSemaine(){const x=DATA.carnet.find(y=>y.img),mn=cnMilles(CDAYS);
   const reperes=CDAYS.map(d=>{const n=eff(DAY[d]).night;return n&&BY[n]?{o:BY[n],c:DAY[d].c,n:cnNum(d)}:null}).filter(Boolean);
   let h=(x?'<figure class="cnhero"><img src="'+esc(x.img)+'" alt="">':cnPhotoLieu(eff(DAY[CDAYS[0]]).ph,"cnhero").replace("</figure>",""))+'<div><h2>Notre semaine</h2><span>'+esc(cnDates())+(mn?' · ≈ '+mn+' milles au programme':'')+'</span></div></figure>';
