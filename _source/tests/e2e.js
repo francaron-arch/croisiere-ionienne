@@ -3582,6 +3582,11 @@ T('E129', 'Remarque : refusée tard, le texte est gardé ; erreur auto refusée 
   await p.type('#retF textarea', 'Ma clé : cleVisiteur123456'); await envoyer();
   const r = Object.values((await DB(p)).retours || {}).map(x => x.t);
   ok(r.length === 2 && !/cleVisiteur/.test(r.join()), 'clé visiteur partie en clair : ' + r.join(' | '));
+  /* appli fermée avant la réponse de la base : le texte revient ; « Annuler » l'abandonne */
+  await p.evaluate(() => localStorage.setItem('ion27:retb:demo', JSON.stringify({ k: 'idee', t: 'Parti sans réponse', a: 0 })));
+  await p.reload({ waitUntil: 'load' }); await sleep(1500); await ouvrir(); ok(await texte() === 'Parti sans réponse', 'envoi sans réponse : texte perdu');
+  await p.$eval('#retX', e => e.click()); await ouvrir(); ok(await texte() === '', '« Annuler » ne l\'abandonne pas');
+  await p.$eval('#retX', e => e.click());
   await sleep(6500); await p.evaluate(() => { localStorage.setItem('ion27:deny', '1'); dispatchEvent(new ErrorEvent('error', { error: new Error('boum essai'), message: 'boum essai' })); }); await sleep(900);
   ok(!(await p.$$eval('.toast.on', l => l.map(e => e.textContent).join())).match(/Échec|refusé/), 'message d\'échec sans rien avoir demandé');
   return p;

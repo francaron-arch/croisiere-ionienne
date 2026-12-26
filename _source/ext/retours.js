@@ -6,7 +6,10 @@ const retPage=()=>$("crewP").classList.contains("on")?"équipage "+CT:$("infoP")
 /* La clé du voyage, celle du lien visiteur et le code skipper sont aussi retirés quand ils sont recopiés seuls. */
 const sansCles=t=>[TK,SKC,(pubConf()||{}).vk].reduce((s,k)=>k&&k.length>5?s.split(k).join("•••"):s,String(t));
 /* Rend la réponse de la base, ou null si rien ne peut partir (pas encore connecté, visiteur, texte vide). */
-function retSend(kind,t){const d=retourDoc(kind,sansCles(t),retPage(),window.APPV,ME,now());return!d||!ST||VIS?null:ST.confirme("retours",d)}
+function retSend(kind,t){const d=retourDoc(kind,sansCles(t),retPage(),window.APPV,ME,now());/* « !ST.confirme » : sans réseau après une mise à jour, l'ancien fb.js peut servir encore un temps (dropStale). */
+  return!d||!ST||!ST.confirme||VIS?null:ST.confirme("retours",d)}
+/* Le texte parti et pas encore accepté depuis cette ouverture de l'appli : celui-là n'est pas à reproposer. */
+let retEnVol=null;
 /* Le message reste sur le téléphone tant que la base ne l'a pas accepté (#129). a = 1 : à renvoyer (refusé, ou jamais parti). */
 const retCle=()=>"ion27:retb:"+(TK||"");
 function retBrouillon(){try{return JSON.parse(LS.get(retCle()))}catch(_){return null}}
@@ -16,13 +19,14 @@ function openRetour(){
   if(!m){m=document.createElement("div");m.className="dlg";m.id="retM";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-label","Une remarque sur l'appli");
     m.innerHTML='<div><h2 tabindex="-1">Une remarque sur l\'appli</h2><p class="reti">Une plage, un resto ? <button type="button" class="btn s sm" id="retI">Plutôt dans Idées</button></p><form class="frm" id="retF"><div class="retk"><label><input type="radio" name="k" value="souci" checked> Ça ne marche pas</label><label><input type="radio" name="k" value="idee"> Il manque, ou je ne trouve pas</label></div><textarea name="t" maxlength="1000" rows="4" aria-label="Ton message" placeholder="Ce qui ne va pas, ou ce qui te manque"></textarea><p class="hint2">Tes messages et les erreurs de l\'appli partent avec ton prénom. L\'équipage peut techniquement les lire. Ils deviennent des tickets privés, sans le prénom. Hors ligne : envoi au retour du réseau.</p><div class="addf"><button type="button" class="btn s" id="retX">Annuler</button><button class="btn">Envoyer</button></div></form></div>';
     document.body.appendChild(m);
-    $("retX").onclick=()=>m.classList.remove("on");
+    /* « Annuler » abandonne : ni la fenêtre ni le téléphone ne gardent le texte. Toucher à côté, lui, le garde. */
+    $("retX").onclick=()=>{$("retF").reset();LS.set(retCle(),null);m.classList.remove("on")};
     $("retI").onclick=()=>retIdees(m);
     $("retF").addEventListener("submit",e=>{e.preventDefault();const f=new FormData(e.target);
       if(!String(f.get("t")||"").trim()){toast("Écris d'abord ton message");return}
       const k=f.get("k"),t=String(f.get("t")),envoi=retSend(k,t),fermer=()=>{e.target.reset();m.classList.remove("on")};
       if(!envoi){if(VIS)return;retGarde(k,t,1);fermer();toast("Pas encore connecté : message gardé, rouvre « Une remarque » pour l'envoyer",6000);return}
-      retGarde(k,t,0);
+      retGarde(k,t,0);retEnVol=t;
       envoi.then(()=>{if((retBrouillon()||{}).t===t)LS.set(retCle(),null)},()=>{retGarde(k,t,1);toast("Message refusé : il est gardé, rouvre « Une remarque »",6000)});
       fermer();toast(navigator.onLine?"Merci, message envoyé":"Gardé : il partira avec le réseau",4000)});
     /* toucher à côté ferme ; le texte commencé reste pour la prochaine ouverture */
@@ -30,7 +34,8 @@ function openRetour(){
     addEventListener("keydown",e=>{if(e.key==="Escape"&&m.classList.contains("on")){e.stopImmediatePropagation();m.classList.remove("on")}},true)}
   /* pas de clavier ouvert d'office : on lit d'abord la phrase sur Idées et l'annonce (#177) */
   const b=retBrouillon(),f=$("retF");
-  if(b&&b.a&&!f.elements.t.value){f.elements.t.value=b.t;f.elements.k.value=b.k}
+  /* a = 0 venu d'une ouverture précédente : l'appli a été fermée avant la réponse, on ne sait pas s'il est parti */
+  if(b&&(b.a||b.t!==retEnVol)&&!f.elements.t.value){f.elements.t.value=b.t;f.elements.k.value=b.k;if(!b.a)toast("Envoi non confirmé : renvoie-le s'il n'est pas parti",6000)}
   m.classList.add("on");setTimeout(()=>m.querySelector("h2").focus({preventScroll:true}),60)}
 /* « Plutôt dans Idées » : la fenêtre se cache sans être vidée, le texte commencé reste pour la prochaine
    ouverture. Depuis l'accueil, fermer le panneau y ramène (FROMHOME) ; depuis Équipage, on change de
