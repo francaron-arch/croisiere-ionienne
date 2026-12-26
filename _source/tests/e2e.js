@@ -4536,6 +4536,20 @@ T('E2990', 'Photos du bateau : le skipper change et remet, légende et crédit s
   return p;
 });
 
+T('E324', 'Mode d\'essai : modifier une fiche absente ne la crée pas et annonce l\'échec, comme la vraie base ; une fiche existante change (#324)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, bring: { b1: { t: 'Jumelles', at: 1 }, b2: { t: 'Enceinte', at: 2 } } } }); await enter(p); await crew(p, 'bring');
+  const lu = async () => (await DB(p)).bring;
+  await p.$eval('#crB [data-a="take"][data-id="b1"]', e => e.click()); await sleep(700);
+  ok((await lu()).b1.who === 'paul' && !/pas été enregistré/.test(await txt(p, '#toast') || ''), 'fiche existante : ' + JSON.stringify(await lu()));
+  /* le bouton vise une fiche que la base n'a plus */
+  await p.$eval('#crB [data-a="take"][data-id="b2"]', e => { e.dataset.id = 'absente'; e.click(); }); await sleep(700);
+  ok(Object.keys(await lu()).sort().join() === 'b1,b2', 'fiche créée : ' + Object.keys(await lu()));
+  ok(/pas été enregistré/.test(await txt(p, '#toast') || ''), 'échec non annoncé : ' + await txt(p, '#toast'));
+  await shot(p, 'E324-echec');
+
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox', '--enable-unsafe-swiftshader'] }) /* affichage 3D simulé : la carte détaillée (#242) */;

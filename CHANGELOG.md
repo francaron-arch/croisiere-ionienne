@@ -8,6 +8,7 @@ Dans la vraie appli : 2.17.0
 - À la première ouverture, l'appli dit à quoi elle sert avant de demander ton prénom, et une seule fois. Ensuite « Qui es-tu ? » reste sur l'accueil.
 - Pour la relire : Espace équipage, onglet Groupe, « À quoi sert l'appli ? ».
 - Préparation des prochains voyages : rien ne change à l'écran.
+- Carte : les traits de route contournent les îlots et les bouts de côte qu'ils coupaient.
 - Photos du bateau : les photos en hauteur et le plan ne sont plus coupés dans la bande, on change de photo en grand en glissant le doigt, et elle prend la hauteur sur un téléphone couché.
 
 ## 2.20.2 · 26/12
