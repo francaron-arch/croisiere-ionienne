@@ -4155,6 +4155,13 @@ T('E2990', 'Photos du bateau : le skipper change et remet, légende et crédit s
   await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres')); await choisir(1600, 1200); await p.click('#vzV [data-v="ok"]'); await sleep(1200);
   v = await lire(p); ok(v.src === origine.src && /Échec/.test(await txt(p, '#toast')), 'refus : ' + JSON.stringify(v) + await txt(p, '#toast'));
   await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+  /* une photo très détaillée descend juste sous 340 000 caractères, pas sous le réglage des idées (240 000) */
+  const bruit = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 1600; c.height = 1067; const x = c.getContext('2d'); x.fillStyle = '#777'; x.fillRect(0, 0, 1600, 1067); /* bande de bruit : environ 320 000 caractères au premier réglage */
+    const d = x.createImageData(1600, 250); let g = 7; for (let i = 0; i < d.data.length; i++) { g = (g * 48271) % 2147483647; d.data[i] = i % 4 === 3 ? 255 : g & 255; } x.putImageData(d, 0, 0); return c.toDataURL('image/png').split(',')[1]; });
+  fs.writeFileSync(SHOTS + '/bruit.png', Buffer.from(bruit, 'base64'));
+  const [fc] = await Promise.all([p.waitForFileChooser(), p.click('#vzV [data-v="ch"]')]); await fc.accept([SHOTS + '/bruit.png']); await sleep(2500);
+  await p.click('#vzV [data-v="ok"]'); await sleep(900); const lourd = (await base()).img.length;
+  ok(lourd > 240000 && lourd <= 340000, 'photo détaillée : ' + lourd);
   /* l'équipage voit la photo du skipper, sans aucun bouton ; hors ligne aussi */
   const q = await page(NARROW); await open(q, { me: 'lea', db: { ...DBE(), boat: { 'photo-boatExt': { img: d.img, mot: 'Vu cet été', at: 1 } } } }); await enter(q); await bateau(q);
   v = await lire(q); ok(v.src.startsWith('data:image/jpeg') && v.mot === 'Vu cet été', 'équipier : ' + JSON.stringify(v));

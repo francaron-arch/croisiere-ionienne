@@ -38,5 +38,5 @@ function boatChoisie(){const file=BPHF.files[0],slot=BPHS,n=++BPHN;if(!file||!VZ
    passe par ST.onError, et la photo d'avant revient d'elle-même. */
 function boatEcrire(slot,img,mot){if(!ISSK||!ST){toast("Pas encore connecté : réessaie dans un instant");return false}
   const avant=WFAILS;ST.set("boat",boatPhId(slot),{img,mot:String(mot||"").trim().slice(0,120),at:now()});
-  if(WFAILS===avant)toast(!navigator.onLine?"Pas encore envoyée : elle partira avec le réseau":img?"Photo changée":"Photo d'origine remise",4000);
+  if(WFAILS===avant)toast(!navigator.onLine?"Pas encore envoyée : elle partira avec le réseau":img?"Photo enregistrée, envoi en cours":"Photo d'origine remise, envoi en cours",4000);
   return true}

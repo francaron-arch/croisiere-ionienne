@@ -239,7 +239,7 @@ const loadImg=file=>new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=n
 /* cote et max : réglage des idées et du carnet par défaut ; les photos du bateau, vues en grand, en demandent plus (#299).
    Au-delà de 900 points, une image encore trop lourde est aussi rétrécie, sinon le filtre la refuserait à la lecture. */
 function toJpeg(src,cote=900,max=240000){let w=src.naturalWidth||src.width,h=src.naturalHeight||src.height;const k=Math.min(1,cote/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
-  const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(src,0,0,w,h);let q=.72,out=c.toDataURL("image/jpeg",q);while(out.length>240000&&q>.35){q-=.1;out=c.toDataURL("image/jpeg",q)}return cote>900&&out.length>max?toJpeg(src,Math.round(cote*.8),max):out}
+  const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(src,0,0,w,h);let q=.72,out=c.toDataURL("image/jpeg",q);while(out.length>max&&q>.35){q-=.1;out=c.toDataURL("image/jpeg",q)}return cote>900&&out.length>max?toJpeg(src,Math.round(cote*.8),max):out}
 async function shrink(file,cote,max){let src;
   try{src=await loadImg(file)}catch(err){const buf=await file.arrayBuffer();if(!isHeif(buf))throw err;src=await heifCanvas(buf)}
   return toJpeg(src,cote,max)}
