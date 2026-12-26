@@ -3412,8 +3412,11 @@ T('E285', 'Fin d\'épreuve : « Rejouer », pas de « Badge gagné » avant l\'�
     ok((await txt(p, r)) === 'Rejouer', id + ' : pas de « Rejouer »');
     await p.$eval(r, e => e.click()); await sleep(100); ok(await has(p, '#qzEnd'), id + ' : un double appui relance');
     await noOverflow(p, 'Fin ' + id); await shot(p, 'E285-' + id); await sleep(620);
-    await p.$eval(r, e => e.click()); await sleep(200);
+    await p.$eval(r, e => e.click()); await sleep(50);
     ok(/^1 sur /.test(await txt(p, '#crB .hint2')) && !(await has(p, '#qzEnd')), id + ' : épreuve non relancée');
+    /* le double appui sur « Rejouer » ne touche pas l'épreuve relancée : aucun choix pris tout de suite */
+    await p.$$eval('#crB .schoix', l => l.forEach(b => b.click()));
+    ok(!/Essaie encore|Pas encore/.test(await txt(p, '#crB')) && /^1 sur /.test(await txt(p, '#crB .hint2')) && !/1\. /.test(await txt(p, '#crB .schoix')), id + ' : double appui pris pour un choix');
     await p.$eval('#crB [data-quit]', e => e.click()); await sleep(620);
   }
   await p.ctx.close();
