@@ -4,3 +4,10 @@
 const V3=(()=>{try{return localStorage.getItem("ion27:v3")==="1"}catch(_){return false}})(); /* stockage refusé : la 3.0 reste éteinte */
 /* allumée, cela se voit sur tous les écrans (pastille en bas à gauche) : on ne valide pas une 2.x avec la 3.0 allumée sans le savoir */
 if(V3)document.documentElement.classList.add("v3on");
+/* Le journal de débogage de l'appli (app.html) range dans le téléphone tout avertissement de la console, et ne
+   masque que les chemins de la croisière. Quand une écriture d'un voyage passé échoue, la bibliothèque Firebase
+   écrit dans la console le chemin (voyage, fiche d'accès) et la requête, donc l'adresse de la personne désignée :
+   ces messages sont remplacés ici, avant d'atteindre le journal. Un message illisible est masqué aussi. */
+["log","info","debug","warn","error"].forEach(m=>{const f=console[m];if(typeof f!=="function")return;
+  console[m]=function(...a){let t;try{t=a.map(x=>typeof x==="string"?x:x instanceof Error?x.name+" "+x.message+" "+(x.stack||""):JSON.stringify(x)).join(" ")}catch(_){t="voyages/"}
+    return/(voyages|acces)\//.test(t)?f.call(console,"v3 : message de la base masqué (voyages passés)"):f.apply(console,a)}});

@@ -1561,6 +1561,12 @@ test('U3202 écran d’essai de la 3.0 : oui, non ou illisible pour chaque point
 test('U3951 qui peut lire un voyage passé : le bloc selon la connexion, les adresses protégées, un message par erreur (#395)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'voyages-acces.js'), 'utf8');
   const { vaHtml, vaMessage, vaInvente } = new Function(/function vaMessage[\s\S]*?\n(?=\/\* le menu du skipper)/.exec(src)[0] + /function vaInvente[^\n]*/.exec(src)[0] + ';return{vaHtml,vaMessage,vaInvente}')();
+  /* le journal de l'appli ne doit jamais recevoir un message de la base sur un voyage passé (chemin, adresse désignée) */
+  { const recu = [], faux = { warn: (...x) => recu.push(x.join(' ')), error: (...x) => recu.push(x.join(' ')) };
+    new Function('console', 'localStorage', 'document', fs.readFileSync(path.join(__dirname, '..', 'v3', 'entree.js'), 'utf8'))(faux, { getItem: () => null }, { documentElement: { classList: { add() {} } } });
+    faux.warn('@firebase/firestore:', 'RestConnection RPC \'Commit\' failed', { writes: [{ update: { name: 'projects/p/databases/(default)/documents/acces/rec-essai-x_abc', fields: { a: { stringValue: 'ami@example.com' } } } }] });
+    faux.error(new Error('Missing permissions on voyages/rec-essai-x')); const boucle = {}; boucle.moi = boucle; faux.warn('illisible', boucle); faux.warn('trips/abc : avertissement ordinaire');
+    assert.deepEqual(recu, ['v3 : message de la base masqué (voyages passés)', 'v3 : message de la base masqué (voyages passés)', 'v3 : message de la base masqué (voyages passés)', 'trips/abc : avertissement ordinaire']); }
   const e = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), E = o => Object.assign({ etat: null, liste: null, v: null, acces: null, remis: null }, o);
   const boutons = h => [...h.matchAll(/data-va="([a-z]+)"/g)].map(m => m[1]), moi = { google: true, adresse: true };
   const H = (E0, o) => vaHtml(E(E0), Object.assign({ ouvrable: true, base: true, lie: true, moi, compte: 'm@example.com', rec: true }, o), e);
@@ -1589,7 +1595,9 @@ test('U3951 qui peut lire un voyage passé : le bloc selon la connexion, les adr
   assert.match(H({ liste, v: 'rec-a', acces: [], etat: 'timeout' }), /Actualiser » pour voir si c&#39;est passé/);
   assert.deepEqual(boutons(H({ liste, v: 'rec-b', acces: [] })), ['ch', 'de', 'li', 'v'], 'voyage ouvert par un autre : pas de liste d\'accès');
   /* messages : toujours quoi faire, jamais vide, jamais le code brut */
-  for (const c of ['unavailable', 'timeout', 'permission-denied', 'adresse', 'popup-closed-by-user', 'popup-blocked', 'erreur', 'inconnu', undefined]) { const m = vaMessage(c); assert.ok(m.length > 20 && !(String(c).includes('-') && m.includes(String(c))), 'message pour ' + c); }
+  assert.match(H({}, { autre: true }), /pas le compte Google de « Mode skipper »/); assert.doesNotMatch(H({}), /pas le compte Google de/);
+  assert.doesNotMatch(vaMessage('unavailable'), /rien n'a changé/, 'sans réseau, on ne promet pas que rien n\'a changé'); assert.equal(vaMessage('network-request-failed'), vaMessage('unavailable')); assert.doesNotMatch(vaMessage('autre'), /Actualiser/);
+  for (const c of ['unavailable', 'timeout', 'autre', 'network-request-failed', 'permission-denied', 'adresse', 'popup-closed-by-user', 'popup-blocked', 'erreur', 'inconnu', undefined]) { const m = vaMessage(c); assert.ok(m.length > 20 && !(String(c).includes('-') && m.includes(String(c))), 'message pour ' + c); }
   assert.match(vaMessage('unavailable'), /réseau/); assert.match(vaMessage('adresse'), /adresse/);
   assert.equal(vaInvente('AbC-12_xyZ' + 'q'.repeat(40)), 'rec-essai-abc12xyz' + 'q'.repeat(12)); assert.match(vaInvente('Uid'), /^rec-[a-z0-9-]{1,36}$/);
 });

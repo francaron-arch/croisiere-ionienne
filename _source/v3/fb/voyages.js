@@ -34,14 +34,16 @@ export function accesVoyages(o){
   const base=v=>"voyages/"+v,at=p=>doc(db,p),tout=s=>s.docs.map(d=>Object.assign({id:d.id},d.data()));
   const u=()=>auth.currentUser,
     google=()=>!!u()&&u().providerData.some(p=>p.providerId==="google.com"),
-    /* l'adresse : celle du compte, ou celle que Google lui a donnée (compte anonyme relié ensuite) */
-    brut=()=>u()&&(u().email||(u().providerData.find(p=>p.providerId==="google.com")||{}).email)||"",
-    mel=()=>google()&&u().emailVerified===true&&typeof brut()==="string"?brut().toLowerCase():"";
+    /* l'adresse DU COMPTE, vérifiée : c'est elle que les règles lisent dans le jeton (pas celle du fournisseur) */
+    mel=()=>google()&&u().emailVerified===true&&typeof u().email==="string"&&u().email?u().email.toLowerCase():"";
   /* depuis la recette, seuls les voyages « rec- » ; depuis la vraie appli, jamais eux (même règle que voyIciOk) */
   const ici=v=>typeof v==="string"&&/^[a-z0-9][a-z0-9-]{0,39}$/.test(v)&&(v.slice(0,4)==="rec-")===!!o.rec;
   /* un nom de dossier ou de fiche : jamais vide, jamais de « / » (la bibliothèque lèverait une erreur qui cite le chemin) */
   const nom=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,120}$/.test(x);
-  const net=e=>({code:e&&typeof e.code==="string"&&/^[a-z/-]+$/.test(e.code)?e.code.replace(/^[a-z]+\//,""):"erreur"});
+  /* liste fermée : un code inconnu, d'où qu'il vienne, devient « erreur » */
+  const CODES=["unavailable","timeout","permission-denied","existe","adresse","not-found","resource-exhausted","deadline-exceeded","aborted","failed-precondition","unauthenticated","invalid-argument",
+    "popup-closed-by-user","cancelled-popup-request","user-cancelled","popup-blocked","network-request-failed","erreur"];
+  const net=e=>{const c=e&&typeof e.code==="string"?e.code.replace(/^[a-z]+\//,""):"";return{code:CODES.indexOf(c)>=0?c:"erreur"}};
   const refus=()=>Promise.reject({code:"permission-denied"});
   const tard=(p,ms,code)=>Promise.race([p,new Promise((_,non)=>setTimeout(()=>non({code:code||"unavailable"}),ms||DELAI))]).catch(e=>{throw net(e)});
   const interdit=e=>!!e&&e.code==="permission-denied";
@@ -49,10 +51,11 @@ export function accesVoyages(o){
   const un=async p=>{try{const s=await tard(getDocFromServer(at(p)));return s.exists()?s.data():null}catch(e){if(interdit(e))return null;throw e}};
   /* écrire : une transaction, un seul essai. f reçoit la transaction et y pose ses écritures. */
   const ecrire=(f,ms)=>tard(runTransaction(db,async tx=>{f(tx)},{maxAttempts:1}),ms||DELAI,"timeout");
-  /* dans une mise à jour ou une fusion, « null » efface le champ (une légende ôtée ne doit pas rester lisible) */
+  /* dans une mise à jour ou une fusion, « null » efface le champ (une légende ôtée ne doit pas rester lisible) ;
+     au premier niveau seulement : un « null » plus profond est écrit tel quel */
   const efface=m=>{const r={};for(const k of Object.keys(m))r[k]=m[k]===null?deleteField():m[k];return r};
   /* toute méthode : une erreur, d'où qu'elle vienne (base, bibliothèque, donnée mal formée), sort réduite à son code */
-  const sur=f=>async(...a)=>{try{return await f(...a)}catch(e){throw e&&Object.keys(e).length===1&&typeof e.code==="string"&&!(e instanceof Error)?e:net(e)}};
+  const sur=f=>async(...a)=>{try{return await f(...a)}catch(e){throw net(e)}};
 
   const Y={
     /* qui je suis, pour les écrans : jamais l'adresse, seulement si le compte en a une vérifiée */

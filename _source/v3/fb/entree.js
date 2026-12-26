@@ -49,7 +49,7 @@ export async function makeFire(cfg,K,emu,name){
       if(emu&&globalThis.V3_GOOGLE_ESSAI){await signInWithCredential(auth2,GoogleAuthProvider.credential(globalThis.V3_GOOGLE_ESSAI));return}
       const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});await signInWithPopup(auth2,p)};
     S.voyages=accesVoyages({db:db2,auth:auth2,rec:name==="recette",google});
-    return S.voyages})().catch(e=>{ouvert=null;throw{code:e&&e.code||"erreur"}}));
+    return S.voyages})().catch(()=>{ouvert=null;throw{code:"erreur"}}));
   let v3=false;try{v3=localStorage.getItem("ion27:v3")==="1"}catch(_){/* stockage refusé : la 3.0 reste éteinte */}
   if(v3)S.ouvrirVoyages().catch(()=>{/* les voyages passés seront indisponibles, l'écran propose de réessayer ; la croisière marche */});
   /* essais sur le faux Firebase seulement : relier un compte Google inventé à l'appareil, comme le fait

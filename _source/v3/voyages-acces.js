@@ -10,13 +10,15 @@
    Ce fichier n'existe que dans la recette et ne fait rien tant que la 3.0 n'est pas à l'essai (V3). */
 /* etat : null, "…", ou un code d'erreur ; pour : le compte dont viennent liste et accès ; remis : dernière adresse
    retirée, à remettre d'un geste ; saisie : l'adresse en cours de frappe (le bloc est redessiné souvent) */
-const VA={etat:null,liste:null,v:null,acces:null,remis:null,saisie:"",pour:"",occupe:false,ecoute:false};
+const VA={etat:null,liste:null,v:null,acces:null,remis:null,saisie:"",pour:"",occupe:false,ecoute:false,foyer:false};
 function vaBase(){return typeof ST==="object"&&ST&&ST.voyages||null}
 function vaOublie(){VA.liste=null;VA.v=null;VA.acces=null;VA.remis=null;VA.saisie=""}
 /* ce qu'on dit à la personne pour chaque code d'erreur : toujours quoi faire, jamais le détail de la base */
 function vaMessage(c){
-  return c==="unavailable"?"Pas de réseau : rien n'a changé. Réessaie une fois connecté.":
+  /* sans réseau, on ne promet pas « rien n'a changé » : la demande a pu partir juste avant la coupure */
+  return c==="unavailable"||c==="network-request-failed"?"Pas de réseau. Réessaie une fois connecté, puis touche « Actualiser » pour voir où tu en es.":
     c==="timeout"?"Pas de réponse à temps : touche « Actualiser » pour voir si c'est passé.":
+    c==="autre"?"Ça n'a pas marché : la fenêtre Google n'a pas répondu. Réessaie.":
     c==="permission-denied"?"La base a refusé. Vérifie que tu es connecté avec le bon compte Google.":
     c==="adresse"?"Ce n'est pas une adresse e-mail (lettres sans accent, chiffres, un seul @).":
     c==="popup-closed-by-user"||c==="cancelled-popup-request"||c==="user-cancelled"?"Fenêtre Google fermée : rien n'a changé.":
@@ -39,6 +41,7 @@ function vaHtml(E,I,e){
       '<button class="btn s" data-va="co">Se connecter avec Google</button>'+err}
   h+='<p class="hint2">Connecté pour les voyages passés avec <b>'+e(I.compte||"un compte sans adresse")+'</b>.</p>'+
     '<button class="btn s" data-va="ch">Changer de compte</button> <button class="btn s" data-va="de">Se déconnecter</button>';
+  if(I.autre)h+='<p class="hint2 vaErr">Ce n\'est pas le compte Google de « Mode skipper » sur cet appareil : tes voyages ne sont pas sous ce compte.</p>';
   if(!moi.adresse)h+='<p class="hint2 vaErr">Google ne donne pas d\'adresse vérifiée pour ce compte : il ne pourra rien lire.</p>';
   if(!E.liste)return h+err+'<p><button class="btn s" data-va="li">Voir mes voyages passés</button></p>';
   const miens=E.liste.filter(f=>f.mien),ouverts=E.liste.filter(f=>!f.mien);
@@ -59,13 +62,16 @@ function vaHtml(E,I,e){
 const vaTSkipper=tSkipper;
 // eslint-disable-next-line no-func-assign
 tSkipper=function(){if(!V3||!ISSK)return vaTSkipper();const B=vaBase(),ok=typeof ST==="object"&&!!ST;
+  VA.foyer=!!document.activeElement&&document.activeElement.id==="vaMel"; /* le champ d'adresse était actif : il le restera après le redessin */
   if(B){
     /* compte changé depuis la dernière lecture (autre onglet, session expirée) : ce qui est affiché n'est plus à lui */
-    if(!VA.occupe&&B.moi().uid!==VA.pour){vaOublie();VA.pour=B.moi().uid}
+    if(!VA.occupe&&B.moi().uid!==VA.pour){vaOublie();VA.etat=null;VA.pour=B.moi().uid}
     if(!VA.ecoute){VA.ecoute=true;B.surChangement(()=>{if(!VA.occupe)vaDessine()})}}
   /* la connexion à part s'ouvre toute seule au démarrage : dès qu'elle est prête, le bloc se redessine */
   else if(ok&&ST.ouvrirVoyages&&!VA.occupe&&!VA.etat)ST.ouvrirVoyages().then(vaDessine,()=>{});
-  return vaTSkipper()+vaHtml(VA,{ouvrable:ok&&!!ST.ouvrirVoyages,base:!!B,lie:ok&&!!ST.isGoogle&&ST.isGoogle(),moi:B?B.moi():null,compte:B?B.compte():"",rec:!!window.RECETTE},esc)};
+  return vaTSkipper()+vaHtml(VA,{ouvrable:ok&&!!ST.ouvrirVoyages,base:!!B,lie:ok&&!!ST.isGoogle&&ST.isGoogle(),moi:B?B.moi():null,compte:B?B.compte():"",autre:!!B&&B.moi().google&&ok&&!!ST.uid&&B.moi().uid!==ST.uid,rec:!!window.RECETTE},esc)};
+/* après chaque dessin du menu (liste de la page, prévue pour cela) : rendre la main au champ d'adresse */
+APRES_CREW.push(()=>{if(VA.foyer){const c=$("vaMel");if(c&&document.activeElement!==c)c.focus()}});
 function vaDessine(){if(CT==="skipper")renderCrew()}
 /* Un geste à la fois : pendant qu'il tourne, les autres touchers sont ignorés. Une erreur devient son code
    (jamais son texte, qui pourrait nommer un compte), montré par vaMessage. f reçoit la base (nulle avant « Ouvrir »). */
@@ -74,23 +80,32 @@ async function vaFais(f){if(VA.occupe)return;
   try{await f(vaBase());VA.etat=null}catch(x){VA.etat=x&&x.code||"erreur"}
   const B=vaBase();if(B&&B.moi().uid!==VA.pour){vaOublie();VA.pour=B.moi().uid} /* le geste a raté en route et le compte a changé */
   VA.occupe=false;vaDessine()}
-async function vaCharge(B){const L=await B.liste();VA.pour=B.moi().uid;VA.liste=L;if(!L.some(f=>f.mien&&f.id===VA.v)){VA.v=null;VA.acces=null}}
+/* « Actualiser » : la liste des voyages ET les accès du voyage choisi (un autre appareil a pu en donner ou en retirer).
+   Si le compte change pendant la lecture (autre onglet), rien n'est gardé : ce serait la liste d'un autre. */
+async function vaCharge(B){const moi=B.moi().uid,L=await B.liste();if(B.moi().uid!==moi)return;
+  VA.pour=moi;VA.liste=L;VA.remis=null;
+  if(!L.some(f=>f.mien&&f.id===VA.v)){VA.v=null;VA.acces=null}else{const A=await B.acces(VA.v);if(B.moi().uid===moi)VA.acces=A}}
+/* Après un geste raté sur les accès : relire la liste si c'est possible, pour que l'écran dise ce qui est vrai
+   (demande partie juste avant la coupure, personne déjà retirée depuis un autre appareil). L'erreur du geste reste dite. */
+async function vaAcces(B,f){try{await f()}catch(x){try{VA.acces=await B.acces(VA.v)}catch(_){/* pas de réseau : l'écran garde ce qu'il avait */}throw x}VA.acces=await B.acces(VA.v)}
+/* la fenêtre Google : un délai dépassé n'a pas de bouton « Actualiser » à proposer */
+async function vaGoogle(B){try{await B.connecter()}catch(x){throw x&&x.code==="timeout"?{code:"autre"}:x}vaOublie();await vaCharge(B)}
 /* l'identifiant du voyage inventé de ce compte, en recette : « rec- » en tête, lettres et chiffres seulement */
 function vaInvente(uid){return"rec-essai-"+String(uid).toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,20)}
 $("crewP").addEventListener("input",ev=>{if(ev.target&&ev.target.id==="vaMel")VA.saisie=ev.target.value});
 $("crewP").addEventListener("click",ev=>{const b=ev.target.closest("[data-va]");if(!b||!V3)return;const g=b.dataset.va,id=b.dataset.id;
   if(g==="ou")vaFais(async()=>{await ST.ouvrirVoyages()});
   /* la fenêtre Google s'ouvre dans le toucher lui-même (pas après une attente : l'iPhone la bloquerait) */
-  else if(g==="co")vaFais(async B=>{await B.connecter();vaOublie();await vaCharge(B)});
+  else if(g==="co")vaFais(vaGoogle);
   /* changer de compte : la fenêtre d'abord ; fermée, on reste connecté avec le compte d'avant et rien ne bouge */
-  else if(g==="ch")vaFais(async B=>{await B.connecter();vaOublie();await vaCharge(B)});
+  else if(g==="ch")vaFais(vaGoogle);
   else if(g==="de")vaFais(async B=>{vaOublie();await B.deconnecter()}); /* plus rien d'un voyage passé ne reste à l'écran */
   else if(g==="li")vaFais(vaCharge);
   else if(g==="v")vaFais(async B=>{VA.remis=null;VA.acces=null;VA.saisie="";VA.v=id;VA.acces=await B.acces(id)});
-  else if(g==="add")vaFais(async B=>{await B.designer(VA.v,VA.saisie);VA.saisie="";VA.remis=null;VA.acces=await B.acces(VA.v)});
+  else if(g==="add")vaFais(B=>vaAcces(B,async()=>{await B.designer(VA.v,VA.saisie);VA.saisie="";VA.remis=null}));
   /* retirer : la ligne part de l'écran dès que la base a dit oui, même si la relecture échoue ensuite */
-  else if(g==="ret"){const a=(VA.acces||[]).find(x=>x.id===id);vaFais(async B=>{await B.retirerAcces(id);VA.acces=(VA.acces||[]).filter(x=>x.id!==id);VA.remis=a?a.a:null;VA.acces=await B.acces(VA.v)})}
-  else if(g==="rem")vaFais(async B=>{const a=VA.remis;if(a)await B.designer(VA.v,a);VA.remis=null;VA.acces=await B.acces(VA.v)});
+  else if(g==="ret"){const a=(VA.acces||[]).find(x=>x.id===id);vaFais(B=>vaAcces(B,async()=>{await B.retirerAcces(id);VA.acces=(VA.acces||[]).filter(x=>x.id!==id);VA.remis=a?a.a:null}))}
+  else if(g==="rem")vaFais(B=>vaAcces(B,async()=>{const a=VA.remis;if(a)await B.designer(VA.v,a);VA.remis=null}));
   else if(g==="inv")vaFais(async B=>{const uid=B.moi().uid,v=vaInvente(uid);
     try{await B.creer(v,{proprio:uid,titre:"Voyage inventé (essai)",etat:"import"})}catch(x){if(!x||x.code!=="existe")throw x}
     await B.lot(v,[["jours","j1",{titre:"Jour inventé"}]]);await B.majFiche(v,{etat:"complet"});await vaCharge(B)})});

@@ -3,6 +3,7 @@
    Ce fichier n'existe que dans la recette. Il ajoute un bloc au menu du skipper sans toucher au code des
    versions 2.x : il enveloppe tSkipper(). Rien n'est écrit en base. La vérification répond par oui ou non ;
    elle n'affiche et n'enregistre ni adresse ni identifiant de compte. */
+let V3ETEINT=false; /* « Ne plus essayer la 3.0 » en cours : un seul à la fois */
 let V3CPT=null; /* dernière vérification : null, "…" (en cours), "hs" (pas de réseau), "ko" (autre échec) ou le résultat */
 /* Les lignes du résultat, [texte, oui/non/illisible, que faire si non]. Fonction pure. */
 function v3Lignes(r){const o=v=>v===1||v===true?"oui":v===0||v===false?"non":"?";
@@ -40,8 +41,12 @@ async function v3Verifier(){if(V3CPT==="…")return; /* déjà en cours */
   catch(e){console.warn("v3",e&&e.code||"erreur");V3CPT=navigator.onLine?"ko":"hs"}
   if(CT==="skipper")renderCrew()}
 $("crewP").addEventListener("click",e=>{
-  if(e.target.closest("[data-v3t]")){try{if(V3)localStorage.removeItem("ion27:v3");else localStorage.setItem("ion27:v3","1")}catch(_){toast("Impossible de retenir ce choix sur cet appareil");return}
-    /* éteindre la 3.0 ferme aussi la connexion des voyages passés (#395) : sinon elle resterait ouverte sur le
-       téléphone, sans plus aucun bouton pour en sortir */
-    const B=V3&&ST&&ST.voyages;(B?B.deconnecter().catch(()=>{}):Promise.resolve()).then(()=>location.reload());return}
+  if(e.target.closest("[data-v3t]")){
+    const bascule=()=>{try{if(V3)localStorage.removeItem("ion27:v3");else localStorage.setItem("ion27:v3","1")}catch(_){toast("Impossible de retenir ce choix sur cet appareil");return}location.reload()};
+    /* Éteindre la 3.0 ferme d'abord la connexion des voyages passés (#395) : sinon sa session Google resterait
+       sur le téléphone, sans plus aucun bouton pour en sortir. On attend qu'elle soit ouverte pour la fermer
+       (5 s au plus) ; si ça rate, la 3.0 reste allumée et on le dit. */
+    if(V3&&ST&&ST.ouvrirVoyages){if(V3ETEINT)return;V3ETEINT=true;
+      Promise.race([ST.ouvrirVoyages().then(B=>B.deconnecter()),new Promise((_,non)=>setTimeout(non,5000))]).then(bascule,()=>{V3ETEINT=false;toast("Impossible de fermer la connexion des voyages passés. Réessaie dans un instant.")})}
+    else bascule();return}
   if(e.target.closest("[data-v3c]"))v3Verifier()});

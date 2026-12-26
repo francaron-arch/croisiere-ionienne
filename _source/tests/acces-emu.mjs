@@ -165,6 +165,8 @@ const uid = sk.auth.currentUser.uid, ID = 'v' + T, IMG = 'data:image/jpeg;base64
     ['dossier avec /', () => VY.dossier(ID, 'a/b')], ['dossier vide', () => VY.dossier(ID, '')], ['retirer vide', () => VY.retirerAcces('')], ['retirer avec /', () => VY.retirerAcces('a/b')], ['fiche nulle', () => VY.creer('w9' + T, null)]]) {
     let e = null; try { await p(); } catch (x) { e = x; }
     assert.ok(e && !(e instanceof Error) && Object.keys(e).length === 1 && typeof e.code === 'string' && !/voyages|\//.test(e.code), q + ' : ' + (e && (e.message || JSON.stringify(e)))); }
+  /* un code inconnu ou piégé venu de la fenêtre Google : « erreur » */
+  for (const c of ['auth/voyages/secret', 'x@example.com', 'inconnu']) await code(accesVoyages({ ...appli(), google: async () => { throw { code: c }; } }).connecter(), 'erreur', 'code piégé ' + c);
   assert.equal(await VY.photo(ID, 'a/b'), null); assert.equal(await VY.grande(ID, ''), null); assert.equal(await VY.fiche('Pas/Un/Voyage'), null);
   console.log('A9 données mal formées : un code, rien d\'autre : OK'); }
 process.exit(0);

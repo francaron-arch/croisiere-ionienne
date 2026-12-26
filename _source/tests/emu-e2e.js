@@ -268,7 +268,7 @@ const TESTS = [
     const cred = n => JSON.stringify({ sub: 'g-' + n + '-' + T, email: mel(n), email_verified: true }), compte = c => p.evaluate(x => { window.V3_GOOGLE_ESSAI = x; }, c);
     const menu = async () => { await click(p, '#goCrew'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]');
       await until(() => p.evaluate(() => { const x = document.querySelector('#whoM.on'); if (x) x.classList.remove('on'); return true; }), 'prénom'); };
-    const bloc = () => p.evaluate(() => document.getElementById('crewP').textContent), vu = (re, quoi) => until(async () => re.test(await bloc()), quoi);
+    const bloc = () => p.evaluate(() => document.getElementById('crewP').textContent), vu = async (re, quoi, ms) => { try { return await until(async () => re.test(await bloc()), quoi, ms); } catch (e) { throw new Error(e.message + ' ; bloc : …' + (await bloc()).split('qui peut lire').pop().slice(0, 400)); } };
     const appareil = async () => JSON.stringify((await db.collection('trips/' + base + '/skdev').get()).docs.map(d => d.id));
     await menu(); await until(() => p.$('[data-v3t]'), 'bloc de la 3.0'); ok(!(await p.$('[data-va]')) && !/qui peut lire/.test(await bloc()), '« qui peut lire » montré 3.0 éteinte');
     await Promise.all([p.waitForNavigation(), click(p, '[data-v3t]')]);
@@ -304,6 +304,21 @@ const TESTS = [
     /* retirer puis remettre d'un geste */
     await click(p, '[data-va="ret"]'); await until(() => p.$('[data-va="rem"]'), '« Remettre » proposé'); ok(!(await acces()).length, 'accès pas retiré');
     await click(p, '[data-va="rem"]'); await until(async () => (await acces()).length === 1 && p.$('[data-va="ret"]'), 'accès remis');
+    /* réseau coupé : le geste échoue, l'écran le dit ; ni l'adresse saisie ni le chemin du voyage ne vont dans le
+       journal du téléphone (la bibliothèque les écrit dans la console) ; réseau revenu, rien n'est parti */
+    await p.setOfflineMode(true); await sleep(1500); /* la coupure redessine le menu : on tape après */ await p.type('#vaMel', mel('horsligne')); await click(p, '[data-va="add"]'); await vu(/Pas de réseau/, 'message sans réseau', 30000);
+    ok(await p.$eval('#vaMel', x => x.value) === mel('horsligne'), 'saisie perdue après un échec');
+    /* le champ garde la main quand le menu se redessine pendant la frappe (une donnée de l'équipage arrive) */
+    await p.focus('#vaMel'); await db.doc('trips/' + base + '/crew/redessin' + T).set({ n: 'Redessin', at: T }); await sleep(1500);
+    ok(await p.evaluate(() => document.activeElement && document.activeElement.id) === 'vaMel', 'le champ d’adresse a perdu la main au redessin');
+    await click(p, '[data-va="ret"]'); await vu(/Pas de réseau/, 'message sans réseau (retirer)', 30000);
+    let range = await p.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage));
+    ok(!range.includes('@example.com') && !range.includes(v) && !/acces\/|voyages\//.test(range), 'adresse ou chemin d’un voyage passé rangé dans le téléphone après un geste raté : ' + (range.match(/.{80}(@example\.com|acces\/|voyages\/).{80}/) || [''])[0]);
+    await p.setOfflineMode(false); await sleep(4000); ok(JSON.stringify(await acces()) === JSON.stringify([mel('ami')]), 'un geste raté sans réseau est parti au retour du réseau : ' + JSON.stringify(await acces()));
+    /* « Actualiser » relit aussi les accès : un accès donné depuis un autre appareil apparaît */
+    await db.doc('acces/' + v + '_' + require('crypto').createHash('sha256').update(mel('deux')).digest('hex')).set({ v, a: mel('deux'), p: uid });
+    await click(p, '[data-va="li"]'); await vu(new RegExp(mel('deux').replace(/\./g, '\\.')), 'accès donné ailleurs, vu après « Actualiser »');
+    await p.$eval('#vaMel', x => { x.value = ''; x.dispatchEvent(new Event('input', { bubbles: true })); });
     /* changer de compte, fenêtre fermée : on reste connecté, l'écran ne bouge pas */
     await compte('pas un compte'); await click(p, '[data-va="ch"]'); await vu(/Ça n'a pas marché/, 'changement de compte raté');
     ok(new RegExp(mel('sk').replace(/\./g, '\\.')).test(await bloc()) && await p.$('[data-va="ret"]'), 'déconnecté par un changement de compte raté');
