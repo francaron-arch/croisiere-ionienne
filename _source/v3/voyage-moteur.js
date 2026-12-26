@@ -1,0 +1,155 @@
+//~ Voyages passés (3.0) : lire, importer et effacer un voyage dans la base, sans écran. Tout passe par l'objet VY.
+//~ Sommaire : erreurs en codes neutres · lecture (une seule porte) · import reprenable · effacement reprenable.
+/* Ce fichier ne touche ni à la page ni au téléphone : il reçoit la base (VY), le voyage déjà filtré, et de quoi
+   réencoder une image. Il tourne donc aussi dans les essais, contre la base en mémoire et contre l'émulateur.
+   La reprise se lit toujours dans la base (ce qui y est déjà), jamais dans la mémoire du téléphone. */
+
+/* ---------- erreurs ----------
+   Jamais le message d'origine (il peut citer un chemin, un titre) : seulement « reseau » ou « refus ». */
+/* « quota » : la base gratuite a atteint sa limite du jour ; ce n'est ni le réseau, ni un refus */
+function voyCode(e){const c=e&&e.code;return c==="unavailable"||c==="timeout"||c==="deadline-exceeded"||(e&&e.message==="timeout")?"reseau":c==="resource-exhausted"?"quota":c==="existe"?"existe":"refus"}
+function voyErreur(code){return{voy:true,code}}
+async function voyAppel(p){try{return await p}catch(e){throw e&&e.voy?e:voyErreur(voyCode(e))}}
+
+/* ---------- lecture : la seule porte des écrans ----------
+   Rend {id, mien, fiche, jours, lieux, photos} déjà filtrés, plus pour le propriétaire {suppose, entree}.
+   Refusé, absent, retiré ou pas encore complet pour une personne désignée : la même erreur « refus ». */
+async function voyLire(VY,id,rec){
+  if(!voyIciOk(id,rec))throw voyErreur("refus");
+  const brut=await voyAppel(VY.fiche(id)),fiche=cleanVFiche(brut);
+  if(!fiche)throw voyErreur("refus");
+  const mien=fiche.proprio===VY.moi().uid;
+  if(fiche.etat==="retire"||(!mien&&fiche.etat!=="complet"))throw voyErreur("refus");
+  const[J,L,P]=await voyAppel(Promise.all([VY.dossier(id,"jours"),VY.dossier(id,"lieux"),VY.photos(id,mien)]));
+  const r={id,mien,fiche,jours:cleanVJours(J,fiche),lieux:cleanVLieux(L),photos:voyVisibles(cleanVPhotos(P,fiche),mien)};
+  delete r.fiche.proprio; /* l'identifiant du compte n'a rien à faire dans l'écran */
+  if(mien){const pr=await voyAppel(VY.dossier(id,"prive")),de=n=>(pr.find(d=>d.id===n)||null);
+    r.suppose=cleanVSuppose(de("suppose"));const e=de("import")||{};
+    r.entree={nbPhotos:voyEntier(e.nbPhotos,0,9999)?e.nbPhotos:0,octets:voyNombre(e.octets,0,1e10)?e.octets:0,refus:Array.isArray(e.refus)?e.refus.length:0}}
+  return r}
+/* la grande image d'une photo, lue au toucher : la chaîne « data:image/jpeg… », ou null (refusée, cachée, absente, abîmée) */
+async function voyGrande(VY,id,photo){const g=await voyAppel(VY.grande(id,photo));return g&&voyImgOk(g.img,voyMax().grande)?g.img:null}
+/* mes voyages, filtrés : jamais un voyage retiré, ni un voyage d'un autre qui n'est pas complet */
+async function voyListe(VY,rec){const L=await voyAppel(VY.liste()),out=[];
+  for(const x of Array.isArray(L)?L:[]){if(!x||!voyIciOk(x.id,rec))continue;const f=cleanVFiche(x);if(!f||f.etat==="retire"||(!x.mien&&f.etat!=="complet"))continue;
+    delete f.proprio;out.push(Object.assign({id:x.id,mien:x.mien===true},f))}
+  return out.sort((a,b)=>a.debut<b.debut?1:a.debut>b.debut?-1:0)}
+
+/* ---------- import ----------
+   src : {v: voyage filtré, images: {id: fonction qui lit les octets}, refus: déjà constatés par le filtre}.
+   o : {hex: empreinte de « compte:clé », rec, quand, encoder(octets) → {grande, vignette, l, h},
+        empreinte(octets) → texte, suivi({etape, fait, total}), confirmer(info) → oui ou non, blanc: sans écrire}.
+   Rend un bilan ; lève {voy, code, bilan} si la base ne répond plus (l'import reste reprenable). */
+async function voyImporter(VY,src,o){
+  const v=src.v,id=voyIdDe(o.hex,o.rec),uid=VY.moi().uid,D=voyDocs(v,uid,o.quand),M=voyMax(),suivi=o.suivi||(()=>{}),
+    ids=voyTri(voyCles(v.photos).map(i=>Object.assign({id:i},v.photos[i]))).map(p=>p.id),
+    bilan={id,titre:v.voyage.titre,jours:voyCles(D.jours).length,etapes:D.fiche.nbEtapes,lieux:voyCles(D.lieux).length,photos:0,dejaLa:0,retirees:0,gardees:0,octets:0,refus:(src.refus||[]).slice(),suppose:v.suppose.length,relance:false,refermees:0,blanc:!!o.blanc};
+  if(!id||!voyIciOk(id,o.rec))throw voyErreur("refus");
+  const non=(ou,pourquoi)=>{if(bilan.refus.length<300)bilan.refus.push({ou,pourquoi})};
+  for(const i of voyCles(src.images))if(!v.photos[i])non("image "+i,"en trop dans le fichier, non importée");
+  let dejaPhotos={},retraits={},ficheAvant=null,illisibles=0;
+  /* À la relance, un champ qui n'est plus dans le fichier doit disparaître de la base (une légende ôtée ne reste pas
+     lisible) : dans une fusion, « null » efface le champ. garde : les champs que le fichier ne porte jamais. */
+  const vides=(neuf,avant,garde)=>{const r=Object.assign({},neuf);for(const k of voyCles(avant||{}))if(!(k in r)&&garde.indexOf(k)<0)r[k]=null;return r},
+    /* À TENIR À JOUR : tout champ qu'un écran pose sur une photo sans passer par le fichier doit entrer dans cette liste,
+       sinon une relance l'efface (même règle pour la liste gardée de la fiche, plus bas). */
+    DROITS=["id","img","l","h","po","src","ouverte","cachee","cacheePar","cacheeAt"];
+  const ecrire=async L=>{if(o.blanc)return;const r=voyLots(L,L.length&&L[0][0]==="photos"?2:1);if(r.erreur)throw voyErreur("refus");for(const lot of r.lots)await voyAppel(VY.lot(id,lot))};
+  try{
+    if(!o.blanc){
+      /* avant toute écriture : le contenu tient-il dans les limites de la base ? Sinon rien ne commence (une relance
+         laisserait le voyage fermé aux personnes désignées, sans issue) */
+      {const E0=[];for(const d of voyCles(D.jours))E0.push(["jours",d,D.jours[d]]);for(const l of voyCles(D.lieux))E0.push(["lieux",l,D.lieux[l]]);
+        E0.push(["prive","suppose",D.prive.suppose],["prive","photos",D.prive.photos],["prive","voyage",D.prive.voyage]);if(voyLots(E0,1).erreur)throw voyErreur("refus")}
+      /* 1. la fiche, seule. Elle existe déjà : reprise d'un import coupé, relance sur un voyage complet, ou voyage effacé qu'on fait revenir */
+      suivi({etape:"fiche"});
+      let existe=false;try{await VY.creer(id,D.fiche)}catch(e){if(voyCode(e)!=="existe")throw voyErreur(voyCode(e));existe=true}
+      if(existe){const brut=await voyAppel(VY.fiche(id)),f=brut&&brut.etat==="retire"?{etat:"retire"}:cleanVFiche(brut);
+        /* fiche illisible : on n'écrit rien par-dessus sans savoir ce qu'elle est */
+        if(!f)throw voyErreur("refus");
+        if(f.etat==="retrait")throw voyErreur("retrait");
+        ficheAvant=brut;
+        const[P,J,L,R]=await voyAppel(Promise.all([VY.photos(id,true),VY.dossier(id,"jours"),VY.dossier(id,"lieux"),VY.dossier(id,"retraits")]));
+        for(const p of P)dejaPhotos[p.id]={src:typeof p.src==="string"?p.src:"",po:voyNombre(p.po,0,1e7)?p.po:0,ouverte:p.ouverte===true,doc:p};
+        for(const r of R)retraits[r.id]=1;
+        /* une photo que le filtre a écartée (date mal écrite…) est toujours dans le fichier : elle n'est pas « disparue » */
+        bilan.aRetirer={photos:voyCles(dejaPhotos).filter(i=>!v.photos[i]&&!(src.ids&&src.ids[i])),jours:J.map(d=>d.id).filter(i=>!D.jours[i]),lieux:L.map(d=>d.id).filter(i=>!D.lieux[i])};
+        if(f.etat==="complet"){bilan.relance=true;
+          /* avant tout remplacement : prévenir, avec ce qui partira */
+          if(o.confirmer&&!(await o.confirmer({photosRetirees:bilan.aRetirer.photos.length,joursRetires:bilan.aRetirer.jours.length,retraits:voyCles(retraits).length}))){bilan.annule=true;return bilan}
+          /* pendant le remplacement, le voyage n'est plus lisible que de son propriétaire : personne ne lit un voyage à moitié refait */
+          await voyAppel(VY.majFiche(id,{etat:"import",reprise:true,maj:o.quand}))}
+        else{const neuf=Object.assign({},D.fiche);delete neuf.proprio;await voyAppel(VY.majFiche(id,Object.assign(vides(neuf,ficheAvant,["proprio","etat","reprise","maj"]),{reprise:f.reprise===true})))}}
+      /* 2. le contenu : jours, lieux, et ce qui est réservé au propriétaire */
+      suivi({etape:"contenu"});
+      const E=[];for(const d of voyCles(D.jours))E.push(["jours",d,D.jours[d]]);for(const l of voyCles(D.lieux))E.push(["lieux",l,D.lieux[l]]);
+      E.push(["prive","suppose",D.prive.suppose],["prive","photos",D.prive.photos],["prive","voyage",D.prive.voyage]);
+      await ecrire(E)}
+    /* 3. les photos, une par une : image réencodée, contrôlée, puis photo et grande image dans le même envoi */
+    let fait=0;
+    /* Photo du fichier qu'on ne peut pas faire entrer (image absente, illisible, trop lourde). Si elle était déjà en
+       base, ses textes suivent quand même le fichier et elle se referme : une ancienne légende, ou une image que le
+       fichier a voulu remplacer, ne reste pas montrée aux personnes désignées. */
+    const saute=async(i,pourquoi)=>{non("photo "+i,pourquoi);const d=dejaPhotos[i];if(!d)return;
+      if(d.ouverte)bilan.refermees++;await ecrire([["photos",i,Object.assign(vides(D.photos[i],d.doc,DROITS),{ouverte:false}),"fusion"]])};
+    for(const i of ids){
+      /* écran quitté : on s'arrête entre deux photos, ce qui est entré reste et se reprendra */
+      if(o.arret&&o.arret())throw voyErreur("arret");
+      suivi({etape:"photos",fait:fait++,total:ids.length});
+      if(retraits[i]){bilan.gardees++;continue} /* retirée dans l'appli : elle ne revient pas */
+      if(!src.images[i]){await saute(i,"image absente du fichier");continue}
+      let oct;try{oct=await src.images[i]();illisibles=0}catch(_){
+        /* le téléphone ne lit plus le fichier (mise en veille, fichier déplacé) : on s'arrête, plutôt que de finir « complet » sans photos */
+        if(++illisibles>=3)throw voyErreur("fichier");
+        /* raté de lecture du téléphone, pas un choix du fichier : on ne referme rien (sinon une mise en veille refermerait des photos ouvertes sans le dire) */
+        non("photo "+i,"image illisible dans le fichier");continue}
+      const t=oct&&voyJpegTaille(oct);
+      if(!t){await saute(i,"ce n'est pas une image JPEG lisible");continue}
+      if(t.l*t.h>M.pixels||t.l<16||t.h<16){await saute(i,"image trop grande ou trop petite");continue}
+      const emp=await o.empreinte(oct),meta=Object.assign({},D.photos[i],{src:emp});
+      if(dejaPhotos[i]&&dejaPhotos[i].src===emp){
+        /* déjà en base et inchangée : seuls ses textes sont remis à jour, jamais ses droits */
+        await ecrire([["photos",i,vides(meta,dejaPhotos[i].doc,DROITS),"fusion"]]);bilan.dejaLa++;bilan.octets+=dejaPhotos[i].po;continue}
+      let img;try{img=await o.encoder(oct)}catch(e){await saute(i,e&&e.pourquoi||"le téléphone n'a pas pu la préparer");continue}
+      if(!voyImgOk(img.grande,M.grande)||!voyImgOk(img.vignette,M.vignette)){await saute(i,"encore trop lourde une fois réduite");continue}
+      const po=img.grande.length+img.vignette.length,doc=Object.assign({},meta,{img:img.vignette,l:img.l,h:img.h,po}); /* po : poids des deux images, pour dire la place utilisée */
+      /* photo neuve : fermée (le skipper les ouvre lui-même). Photo déjà là : par fusion, sans toucher à ses droits */
+      /* l'image a changé sous le même identifiant : personne n'a ouvert celle-ci, elle se referme (« cachee » ne bouge jamais) */
+      if(dejaPhotos[i]){if(dejaPhotos[i].ouverte)bilan.refermees++;await ecrire([["photos",i,Object.assign(vides(doc,dejaPhotos[i].doc,DROITS),{ouverte:false}),"fusion"],["grandes",i,{img:img.grande}]])}
+      else await ecrire([["photos",i,Object.assign(doc,{ouverte:false,cachee:false})],["grandes",i,{img:img.grande}]]);
+      bilan.octets+=po;bilan.photos++}
+    suivi({etape:"fin",fait:ids.length,total:ids.length});
+    if(o.blanc)return bilan;
+    /* 4. tout à la fin : ce qui a disparu du fichier (jamais une photo seulement refusée sur ce téléphone) */
+    if(bilan.aRetirer){const S=[];
+      for(const i of bilan.aRetirer.photos)S.push(["photos",i,null],["grandes",i,null]);
+      await ecrire(S);
+      await ecrire(bilan.aRetirer.jours.map(i=>["jours",i,null]).concat(bilan.aRetirer.lieux.map(i=>["lieux",i,null])));
+      bilan.retirees=bilan.aRetirer.photos.length}
+    delete bilan.aRetirer;
+    /* 5. ce que le propriétaire seul sait de l'entrée, puis la fiche « complet », en dernier */
+    await ecrire([["prive","import",{cle:v.voyage.cle,nbPhotos:bilan.photos+bilan.dejaLa,octets:bilan.octets,refus:bilan.refus.slice(0,100),quand:o.quand}]]);
+    const fin=Object.assign({},D.fiche,{etat:"complet",reprise:false,maj:o.quand});delete fin.proprio;
+    await voyAppel(VY.majFiche(id,vides(fin,ficheAvant,["proprio"])));
+    return bilan}
+  catch(e){const x=e&&e.voy?e:voyErreur(voyCode(e));x.bilan=bilan;throw x}}
+
+/* ---------- effacer un voyage ----------
+   Dans l'ordre : marquer « retrait » (plus personne d'autre ne lit), retirer les accès, vider les dossiers par
+   lots, puis vider la fiche et la marquer « retire » (une fiche ne se supprime pas). Rejouable après une coupure.
+   Les marques de retrait restent : une photo retirée ne revient pas si le voyage est réimporté. */
+function voyDossiersAVider(){return["jours","lieux","traces","equipage","textes","prive","ajouts","auteurs"]}
+async function voyEffacer(VY,id,rec,suivi){suivi=suivi||(()=>{});
+  if(!voyIciOk(id,rec))throw voyErreur("refus");
+  const f=await voyAppel(VY.fiche(id));if(!f||f.proprio!==VY.moi().uid)throw voyErreur("refus");
+  if(f.etat==="retire")return true;
+  suivi("retrait");await voyAppel(VY.majFiche(id,{etat:"retrait"}));
+  suivi("acces");for(const a of await voyAppel(VY.acces(id)))await voyAppel(VY.retirerAcces(a.id));
+  /* les grandes images par les identifiants des photos : les lister les ferait toutes télécharger */
+  suivi("photos");const P=await voyAppel(VY.photos(id,true)),S=[];for(const p of P)S.push(["photos",p.id,null],["grandes",p.id,null]);
+  for(const lot of voyLots(S,2).lots)await voyAppel(VY.lot(id,lot));
+  suivi("dossiers");
+  for(const c of voyDossiersAVider()){const L=await voyAppel(VY.dossier(id,c));for(const lot of voyLots(L.map(d=>[c,d.id,null])).lots)await voyAppel(VY.lot(id,lot))}
+  suivi("fiche");
+  await voyAppel(VY.majFiche(id,{etat:"retire",reprise:false,titre:"",debut:"",fin:"",zone:"",bateau:"",resume:"",eau:"",vols:[],vedettes:[],mn:0,mnSur:false,nbJours:0,nbEtapes:0,centre:{},meteo:{},maj:0}));
+  return true}
