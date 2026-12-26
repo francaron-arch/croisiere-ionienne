@@ -92,7 +92,8 @@ test('U16 recette : données sous trips/rec_<clé>, jamais celles de l\'équipag
 });
 
 /* ---------- sauvegarde (_source/backup/lib.js) ---------- */
-const BK = require('../backup/lib.js');
+/* les règles d'usage sont passées dans usage-regles.js (#238) : les essais les lisent sous le même nom */
+const BK = { ...require('../backup/lib.js'), ...require('../usage-regles.js') };
 const D = 864e5, NOW = Date.UTC(2027, 0, 31);
 const weeks = n => Array.from({ length: n }, (_, i) => ({ name: 'b' + i, at: NOW - i * 7 * D }));
 test('U17 purge : plus de 31 jours supprimés, toujours les 4 plus récentes gardées', () => {
@@ -1055,8 +1056,8 @@ test('U327 lieu trouvé : ce qui est déjà saisi passe devant, ce que la recher
   assert.deepEqual([second.note, second.url, second.img, second.imgc], ['Crêpes', 'https://b.example', '', '']);
 });
 
-/* ---------- tableau de bord d'usage (_source/backup/tableau.js et page.js, #238) ---------- */
-const TB = require('../backup/tableau.js'), PG = require('../backup/page.js');
+/* ---------- tableau de bord d'usage (_source/usage-regles.js et usage-vues.js, #238) ---------- */
+const TB = require('../usage-regles.js'), PG = require('../backup/page.js');
 const lun = i => new Date(Date.UTC(2027, 3, 5) + i * 7 * D).toISOString().slice(0, 10);
 const releveDe = (extra = {}) => ({ equipiers: 8, fiches_skipper: 1, proprietaire: true, sans_trace: 2, personnes: { quiz_joue: 4 }, quiz: {}, ...extra });
 /* n semaines ; chaque semaine reçoit les gestes donnés (un tableau = une valeur par semaine) */
@@ -1261,4 +1262,35 @@ test('U297 mode équipier : repère du même voyage, téléphone skipper, jamais
   const o = { repere: 'cle', voyage: 'cle', sk: '1', vis: false };
   assert.equal(C.eqActif(o), true);
   for (const x of [{ repere: null }, { repere: 'autre' }, { repere: '', voyage: '' }, { sk: null }, { vis: true }]) assert.equal(C.eqActif({ ...o, ...x }), false, JSON.stringify(x));
+});
+
+/* ---------- « Ce qui sert » dans l'appli (#238) : ce que le téléphone lit et garde ---------- */
+const USR = require('../usage-regles.js');
+const UJ = Date.parse('2027-03-18T12:00:00Z'); // un jeudi
+test('U2380 semaines à lire : closes seulement, 26 au plus (#238)', () => {
+  const l = USR.aLire(UJ);
+  assert.equal(l.length, 26); assert.equal(l[25], '2027-03-08'); assert.ok(l.every(s => Date.parse(s) + 10 * 864e5 <= UJ));
+});
+test('U2381 semaine pas reçue : jamais un zéro ; rien avant la première fiche (#238)', () => {
+  const r = plain(USR.semainesRecues({ '2027-02-15': null, '2027-02-22': { ouverte: 3 }, '2027-03-08': null }, UJ));
+  assert.deepEqual(Object.keys(r.semaines), ['2027-02-22', '2027-03-08']); // le 1er mars n'a pas répondu
+  assert.equal(r.semaines['2027-03-08'].ouverte, 0); assert.deepEqual(r.manquent, ['2027-03-01']);
+  assert.deepEqual(plain(USR.semainesRecues({}, UJ)).semaines, {});
+});
+test('U2382 totaux de l’équipe : le téléphone trouve les mêmes chiffres que le robot (#238)', () => {
+  const data = { crew: { s: { name: 'S', uids: ['o'] }, a: { name: 'A', badges: ['vocab'] }, b: { name: 'B' } }, ideas: { i: { t: 'x', by: 'a', likes: { a: true, b: true } } },
+    polls: { p: { q: 'q', opts: ['1', '2'], votes: { b: 0 }, by: 'a' } }, bring: { o: { t: 'sel', who: 'b', by: 'b' } }, quiz: { a: { a: { n_1: 100, n_2: 2 } }, b: { a: { n_1: 1 } } } };
+  const listes = Object.fromEntries(Object.entries(data).map(([c, o]) => [c, Object.entries(o).map(([id, d]) => ({ id, ...d }))]));
+  const series = { n: ['n_1', 'n_2'] };
+  assert.deepEqual(plain(USR.usageExistant(USR.enFiches(listes), series, 'o')), plain(USR.usageExistant(data, series, 'o')));
+});
+test('U2383 instantané gardé : des entiers seulement, ni réponses ratées ni texte, 26 semaines au plus (#238)', () => {
+  const e = plain(USR.instantane({ equipiers: 8, sans_trace: '<b>', fiches_skipper: 1, rate: { n_1: [1, 3] }, personnes: { sondage: 2, faux: 3 }, quiz: { n: { joue: 2, fini: 'x' }, '<i>': { joue: 1 } }, badges: { vocab: 1 }, proprietaire: true }));
+  assert.equal(e.rate, undefined); assert.equal(e.sans_trace, undefined); assert.deepEqual(e.personnes, { sondage: 2 }); assert.deepEqual(e.quiz, { n: { joue: 2 } });
+  const garde = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [USR.lundi(Date.UTC(2027, 0, 4) + i * 7 * 864e5), { equipiers: 1 }]));
+  assert.equal(Object.keys(USR.instantanes({ ...garde, x: { equipiers: 1 } })).length, 26); assert.equal(USR.instantane('x'), null);
+});
+test('U2384 exemple de recette : cinq semaines closes, gestes connus seulement (#238)', () => {
+  const x = USR.exemple(UJ), t = USR.tableau({ semaines: x, existant: {} }, { depart: Date.UTC(2027, 7, 21), series: [], epreuves: [] }, UJ);
+  assert.equal(Object.keys(x).length, 5); assert.ok(t.recul); assert.deepEqual(Object.keys(Object.values(x)[0]), USR.GESTES);
 });

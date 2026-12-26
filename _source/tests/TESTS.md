@@ -357,6 +357,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E2751 | Programme modifié : accueil et jour concerné, « OK, vu », rien à la première visite, spot supprimé (#275) | auto |
 | E2752 | Skipper : date posée seulement sur un vrai changement, rien sur son téléphone, retour à l'origine (#275) | auto |
 | E2753 | Visiteur : mêmes repères (#275) | auto |
+| E238 | Skipper : « Ce qui sert », quatre chapitres, détail, retour, sans prénom ni débordement (#238) | auto |
+| E2381 | « Ce qui sert » : rien pour un équipier, mêmes chiffres hors ligne, refus sans faux zéros (#238) | auto |
+| E2382 | « Ce qui sert » sans semaine, puis exemple marqué et jamais gardé (#238) | auto |
 | E256 | Lien visiteur : photo d'exemple créditée au lieu de celle de l'équipage, aucun prénom sur la page du bateau (#256) | auto |
 | E181 | Badge gagné en grand avec son nom, hors ligne aussi, « déjà gagné » au rejeu ; dans la liste, rond vide en pointillé ou plein avec coche (#181) | auto |
 | E190 | Météo du carnet calculée pour les journées finies qui ont un souvenir, lue par l'équipage sans bouton, hors ligne aussi (#35) | auto |
@@ -428,6 +431,11 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | U331 | Page du tableau : rien d'extérieur, textes échappés, aucun pourcentage, repère inconnu refusé, jamais écrite dans le dépôt | unit |
 | U332 | Relevé : badges des listes du code, réponses ratées à partir de 3 seulement | unit |
 | U333 | Page : revenus non mesurés en gris, semaines vides hors du recul, fonction de saison utilisée jugée, mêmes épreuves que l'appli, tout geste rangé | unit |
+| U2380 | Semaines à lire : closes seulement, 26 au plus (#238) | unit |
+| U2381 | Semaine pas reçue jamais comptée zéro ; rien avant la première fiche (#238) | unit |
+| U2382 | Totaux de l'équipe : le téléphone trouve les mêmes chiffres que le robot (#238) | unit |
+| U2383 | Instantané gardé : entiers seulement, ni réponses ratées ni texte, 26 semaines au plus (#238) | unit |
+| U2384 | Exemple de recette : cinq semaines closes, gestes connus (#238) | unit |
 | B2 | Premier vrai passage dans le dépôt privé : release créée, journal lisible, purge | main |
 
 ## Recette
@@ -570,3 +578,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.16.1 | Accueil : ligne des milles et des nuits (#320) : E320, U320 ; A6, E88, E93 et E284 suivent la ligne ; toute la suite. |
 | 26/12/2026 | v2.16.1 | Recherche d'idées et double toucher (#247, #245) : E247 (liste gardée, réseau lent et muet), E245, U245 |
 | 26/12/2026 | v2.17.0 | « Passer en équipier » (#297) : U297, E297, F12 ; U (122), E231 et les parcours sur émulateur au vert. |
+| 26/12/2026 | v2.22.0 | « Ce qui sert » dans l'appli (#238) : U2380 à U2384, E238, E2381, E2382, règles (lecture d'une semaine close) ; toute la suite unitaire. |

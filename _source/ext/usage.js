@@ -3,7 +3,7 @@
 /* ---------- mesure d'usage (#179) ----------
    La première fois de la semaine qu'un geste est fait ici, on ajoute 1 à un total commun à tout l'équipage
    (trips/<voyage>/usage/<lundi>). On n'écrit ni qui, ni quel téléphone, ni l'heure. Le repère « déjà compté »
-   reste sur ce téléphone et ne vaut que pour la semaine. L'appli ne relit jamais ces totaux.
+   reste sur ce téléphone et ne vaut que pour la semaine. Seul l'écran « Ce qui sert » du skipper les relit, semaine close par semaine close (ext/usage-ecran.js).
    Pas comptés : le skipper connecté (mode équipier compris, #297), le visiteur, et tout téléphone dont on ne sait pas s'il est au skipper.
    Rien de ceci ne doit gêner : ni message, ni erreur, ni échec affiché. Liste des gestes : firestore.rules. Trois sont déduits du repère (v2, revenu, jours3 : usageDu, core.js). */
 const USQ=new Map();let USOK=false;

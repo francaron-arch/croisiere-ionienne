@@ -27,7 +27,9 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v2.17)
+## Fonctions (v2.22)
+
+- **« Ce qui sert »** (v2.22, #238, `ext/usage-ecran.js`, panneau `#usP`) : calculs purs dans `usage-regles.js` (un seul nom `USR`, sans `require`, lu aussi par le robot du jeudi et `page.js`), écrans dans `usage-vues.js` (`USV`). Semaines : `ST.usageSemaine(lundi)`, réponses du serveur seulement ; `semainesRecues` ne met jamais 0 pour une semaine pas reçue. Clés du téléphone par `usKey` (`usclos`, `usinst`, `usprop`), effacées quand on perd le rôle. Jamais de réponses ratées dans l'instantané.
 
 - **Bas de journée en liste** (v2.10, `ext/journee.js`) : blocs `.jour`, jamais des `.card` ; `poseBlocs()` après chaque dessin des cartes, `blocsRefresh()` quand les idées ou l'équipage changent (garde la place de lecture). Ordre des jours par `planJours`, propositions par `ideesDuJour` (core.js). Pas d'attribut `data-day` sur leurs boutons (il change de jour). Jour d'une idée : `jourIdee` (8 jours, 6 pour une escale).
 

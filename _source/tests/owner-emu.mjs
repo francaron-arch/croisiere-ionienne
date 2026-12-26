@@ -5,7 +5,7 @@
 import './rules-emu.mjs'; // B4 d'abord : les interdictions de base et les vitrines
 import assert from 'node:assert/strict';
 import { initializeApp } from 'firebase/app';
-import { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, deleteDoc } from 'firebase/firestore';
+import { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, getDocs, collection, deleteDoc } from 'firebase/firestore';
 import { getAuth, signInAnonymously, connectAuthEmulator, GoogleAuthProvider, linkWithCredential, signInWithCredential } from 'firebase/auth';
 import { declarer } from './regles-emu.mjs';
 
@@ -134,5 +134,19 @@ await setDoc(doc(autre.db, p3 + 'news/2'), { t: 'code encore valable', at: 2 });
 await setDoc(doc(tel.db, p3 + 'meta/owner'), { uid: tel.uid });       // confirmation faite
 await setDoc(doc(tel.db, p3 + 'news/3'), { t: 'propriétaire', at: 3 });
 await denied(setDoc(doc(autre.db, p3 + 'news/4'), { t: 'x', at: 4 }), "l'ancien lien est coupé seulement maintenant");
+/* 9. « Ce qui sert » (#238) : le propriétaire seul lit une semaine close, une par une ; jamais une semaine ouverte,
+   ni la liste. L'appli ne peut pas écrire une semaine close : on la sème hors règles. */
+const lundiA = n => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7 + n); return d.toISOString().slice(0, 10); };
+const close = 'usage/' + lundiA(-14), vide = 'usage/' + lundiA(-21);
+assert.ok((await fetch('http://127.0.0.1:8085/v1/projects/demo-ion27/databases/(default)/documents/trips/' + K + '/' + close,
+  { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'content-type': 'application/json' }, body: JSON.stringify({ fields: { ouverte: { integerValue: '3' } } }) })).ok, 'semaine close semée hors règles');
+assert.equal((await getDoc(tel2.d(close))).data().ouverte, 3);
+assert.equal((await getDoc(tel2.d(vide))).exists(), false, 'semaine close sans fiche : réponse « aucune »');
+await denied(getDoc(tel2.d('usage/' + lundiA(0))), 'semaine encore ouverte');
+await denied(getDocs(collection(tel2.db, 'trips/' + K + '/usage')), 'liste des totaux');
+await denied(deleteDoc(tel2.d(close)), 'totaux effacés par le skipper');
+await denied(getDoc(pirate.d(close)), 'appareil à l’ancien code, une fois le propriétaire enregistré');
+await denied(getDoc((await device()).d(close)), 'équipier');
+await denied(getDoc(doc(tel2.db, 'trips/rec_' + K + '/' + close)), 'recette d’un autre propriétaire');
 console.log('B3 règles du skipper Google : OK');
 process.exit(0);

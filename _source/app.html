@@ -92,6 +92,11 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 <div class="dlg" id="whoM" role="dialog" aria-modal="true" aria-label="Qui es-tu ?"><div id="whoD"></div></div>
 <button id="urgTop">🆘 Urgences</button>
 
+<aside class="panel" id="usP" role="dialog" aria-modal="true" aria-label="Ce qui sert">
+  <div class="px"><button class="hm" data-home aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg> Accueil</button><button id="usX" aria-label="Fermer Ce qui sert">✕</button></div>
+  <div id="usB"></div>
+</aside>
+
 <aside class="panel" id="infoP" role="dialog" aria-modal="true" aria-label="Infos et sécurité">
   <div class="px"><button class="hm" data-home aria-label="Revenir à l'accueil"><svg class="ic" viewBox="0 0 24 24"><path d="M3.8 11.8 12 4.8l8.2 7M6.5 10.2v10h11v-10M10 20.2v-5h4v5"/></svg> Accueil</button><button id="inX" aria-label="Fermer les infos">✕</button></div>
   <nav class="itabs" id="itabs">
