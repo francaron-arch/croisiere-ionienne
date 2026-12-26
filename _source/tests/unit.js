@@ -1363,30 +1363,83 @@ test('U297 mode équipier : repère du même voyage, téléphone skipper, jamais
 });
 
 /* ---------- traits du parcours et carte détaillée (#349) ---------- */
+/* la carte dessinée, lue comme la carte détaillée : à terre = dans un des contours */
+function carteDessinee(land) {
+  return { terre: (la, lo) => land.some(P => { let dans = false;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j];
+      if ((a[0] > la) !== (b[0] > la) && lo < a[1] + (la - a[0]) / (b[0] - a[0]) * (b[1] - a[1])) dans = !dans; }
+    return dans; }) };
+}
+/* certaines escales sont posées à terre (le repère, pas le mouillage) : le bout toléré va jusqu'à l'eau la plus proche,
+   150 m au moins et 420 m au plus, pour qu'un repère mal placé se voie */
+function versEau(fond, dessin) {
+  return p => { for (let r = 0; r <= 390; r += 10) for (let a = 0; a < 360; a += 3) {
+      const la = p[0] + r * Math.cos(a * Math.PI / 180) / 111195, lo = p[1] + r * Math.sin(a * Math.PI / 180) / 111195 / Math.cos(p[0] * Math.PI / 180);
+      if (!fond.terre(la, lo) && !dessin.terre(la, lo)) return r; }
+    return 0; }; /* aucune eau à 390 m : pas de tolérance en plus, le trait sera signalé */
+}
 test('U349 parcours : aucun trait à terre, sur la carte détaillée comme sur la carte dessinée, hors sortie et entrée de port (#349)', () => {
   const R = path.join(__dirname, '..'), M = require('./fond-mer.js');
   const zone = /fichier:"([^"]+\.pmtiles)"/.exec(fs.readFileSync(path.join(R, 'donnees', 'zones.js'), 'utf8'))[1];
   const fond = M.ouvrir(path.join(R, '..', zone));
   const land = JSON.parse(fs.readFileSync(path.join(R, 'geo', 'landS.json'))).map(p => p.pts);
   const routes = JSON.parse(fs.readFileSync(path.join(R, 'geo', 'routes3.json')));
-  const dessin = { terre: (la, lo) => land.some(P => { let dans = false;
-    for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j];
-      if ((a[0] > la) !== (b[0] > la) && lo < a[1] + (la - a[0]) / (b[0] - a[0]) * (b[1] - a[1])) dans = !dans; }
-    return dans; }) };
+  const dessin = carteDessinee(land);
   /* témoins : sans eux, un lecteur qui répondrait toujours « mer » (couche renommée dans un prochain fichier) passerait */
   for (const [nom, f] of [['détaillée', fond], ['dessinée', dessin]])
     assert.deepEqual([f.terre(38.70, 20.70), f.terre(38.55, 20.45)], [true, false], 'carte ' + nom + ' mal lue');
-  /* certaines escales sont posées à terre (le repère, pas le mouillage) : le bout toléré va jusqu'à l'eau la plus proche,
-     150 m au moins et 420 m au plus, pour qu'un repère mal placé se voie */
-  const eau = p => { for (let r = 0; r <= 390; r += 10) for (let a = 0; a < 360; a += 3) {
-      const la = p[0] + r * Math.cos(a * Math.PI / 180) / 111195, lo = p[1] + r * Math.sin(a * Math.PI / 180) / 111195 / Math.cos(p[0] * Math.PI / 180);
-      if (!fond.terre(la, lo) && !dessin.terre(la, lo)) return r; }
-    return 0; }; /* aucune eau à 390 m : pas de tolérance en plus, le trait sera signalé */
+  const eau = versEau(fond, dessin);
   const fautes = [];
   for (const k in routes) { const pts = routes[k].pts, bouts = [pts[0], pts[pts.length - 1]].map(p => Math.max(150, eau(p) + 30));
     for (const [nom, f] of [['détaillée', fond], ['dessinée', dessin]])
       for (const s of M.aTerre(f, pts, bouts)) if (s.m > 15) fautes.push(`${k} (${nom}) : ${Math.round(s.m)} m vers ${s.ou.map(v => v.toFixed(4))}`); }
   assert.deepEqual(fautes, []);
+});
+
+test('U374 escale ajoutée : la route calculée ne passe à terre sur aucune des deux cartes, hors départ et arrivée (#374)', () => {
+  const R = path.join(__dirname, '..'), M = require('./fond-mer.js'), lire = f => fs.readFileSync(path.join(R, 'donnees', f + '.js'), 'utf8');
+  const zone = /fichier:"([^"]+\.pmtiles)"/.exec(lire('zones'))[1];
+  const fond = M.ouvrir(path.join(R, '..', zone));
+  const land = JSON.parse(fs.readFileSync(path.join(R, 'geo', 'landS.json'))).map(p => p.pts);
+  const b = vm.createContext({});
+  vm.runInContext(['voyage', 'photos', 'itineraire', 'escales'].map(lire).join('\n') + ';globalThis.ids={escales:STOPS0,trajets:SEGS}', b);
+  const { escales, trajets } = plain(b.ids), dessin = carteDessinee(land), eau = versEau(fond, dessin), G = C.seaGrid(land);
+  const bout = new Map(escales.map(s => [s.id, Math.max(150, eau([s.la, s.lo]) + 30)]));
+  const prevus = new Set(Object.values(trajets).map(t => [t[0], t[1]].sort().join()));
+  const fautes = []; let n = 0;
+  /* toutes les liaisons qu'une escale ajoutée peut créer : à 15 MN au plus, hors trajets dessinés du programme */
+  escales.forEach((A, i) => escales.slice(i + 1).forEach(B => {
+    if (C.distNm([A.la, A.lo], [B.la, B.lo]) > 15 || prevus.has([A.id, B.id].sort().join())) return;
+    n++;
+    const r = plain(C.seaRoute(G, [A.la, A.lo], [B.la, B.lo]));
+    for (const [nom, f] of [['détaillée', fond], ['dessinée', dessin]])
+      for (const s of M.aTerre(f, r, [bout.get(A.id), bout.get(B.id)])) if (s.m > 15) fautes.push(`${A.id}-${B.id} (${nom}) : ${Math.round(s.m)} m vers ${s.ou.map(v => v.toFixed(4))}`);
+  }));
+  assert.ok(n > 50, 'trop peu de liaisons essayées : ' + n);
+  assert.deepEqual(fautes, []);
+});
+
+test('U3741 escale posée librement près des 4 endroits : la route ne mord aucune côte à cet endroit (#374)', () => {
+  const R = path.join(__dirname, '..'), M = require('./fond-mer.js');
+  const zone = /fichier:"([^"]+\.pmtiles)"/.exec(fs.readFileSync(path.join(R, 'donnees', 'zones.js'), 'utf8'))[1];
+  const fond = M.ouvrir(path.join(R, '..', zone));
+  const land = JSON.parse(fs.readFileSync(path.join(R, 'geo', 'landS.json'))).map(p => p.pts);
+  const dessin = carteDessinee(land), G = C.seaGrid(land), fautes = [];
+  /* des points en mer tout autour de chaque endroit, reliés deux à deux dans les deux sens */
+  for (const s of [[38.657, 20.734], [38.610, 20.940], [38.6735, 20.805], [38.373, 20.710]]) {
+    const pts = [];
+    for (const d of [500, 900, 1500]) for (let a = 0; a < 360; a += 30) {
+      const p = [s[0] + d * Math.cos(a * Math.PI / 180) / 111195, s[1] + d * Math.sin(a * Math.PI / 180) / 111195 / Math.cos(s[0] * Math.PI / 180)];
+      if (!fond.terre(p[0], p[1])) pts.push(p); }
+    /* tout contre la pointe à l'est de Skorpios : la route partait de l'autre côté et la traversait */
+    if (s[0] === 38.6735) pts.push([38.67614, 20.8028], [38.67284, 20.80503], [38.67590, 20.8018], [38.67313, 20.79753]);
+    assert.ok(pts.length > 8, 'trop peu de points en mer vers ' + s);
+    for (const a of pts) for (const b of pts) { if (a === b) continue;
+      const r = plain(C.seaRoute(G, a, b));
+      for (const [nom, f] of [['détaillée', fond], ['dessinée', dessin]])
+        for (const x of M.aTerre(f, r, 150)) if (x.m > 15 && M.metres(x.ou, s) < 700) fautes.push(`(${nom}) ${Math.round(x.m)} m vers ${x.ou.map(v => v.toFixed(3))}`); }
+  }
+  assert.deepEqual([...new Set(fautes)], []);
 });
 
 /* ---------- voyage lu par rôles (#73) ---------- */
@@ -1411,7 +1464,7 @@ test('U345 page de démo : sans base ni manifeste, cachée des moteurs, la cale 
   assert.ok(!h.includes('src="config.js"') && !h.includes('rel="manifest"') && !h.includes('window.PRODV=') && !h.includes('function demoData'));
   assert.ok(h.includes('<meta name="robots" content="noindex">'));
   assert.ok(h.indexOf('mémoire non isolée') > 0 && h.indexOf('mémoire non isolée') < h.indexOf('</script>'), 'la cale est le premier script');
-  assert.ok(!h.includes('src="photos/boat') && h.includes('src="../photos/boat'), 'les photos de l’appli sont lues un cran plus haut');
+  assert.ok(!h.includes('src="photos/') && h.includes('href="../icons/'), 'les images de l’appli sont lues un cran plus haut');
   assert.ok(!lireR('index.html').includes('DEMO_CONTENU'), 'rien de la démo dans la vraie appli');
 });
 test('U3450 photos de la démo : petites, sans données cachées (lieu, appareil)', () => {

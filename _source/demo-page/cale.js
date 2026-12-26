@@ -51,7 +51,7 @@ addEventListener("DOMContentLoaded",()=>{
   const V=C.voyages[voyage],ETAPES=V.etapes;
   const st=document.createElement("style");
   /* « Voir comme mes proches » et « Une remarque » ne mènent nulle part ici : retirés */
-  st.textContent=CSS_VISITE+CSS_ENTREE+'[data-ret],[data-a2="ap"],[data-a="skshare"],[data-a="eqOn"],#goInst,#water{display:none!important}details.qfam~details.qfam~details.qfam{display:none}.tg{display:none!important}.ipane [hidden]{display:none!important}'
+  st.textContent=CSS_VISITE+CSS_ENTREE+'[data-ret],[data-a2="ap"],[data-a="skshare"],[data-a="eqOn"],#goInst{display:none!important}details.qfam~details.qfam~details.qfam{display:none}.tg{display:none!important}.ipane [hidden]{display:none!important}'
     +(nap?'#demoV{left:112px}.urgb,#urgTop{display:none!important}' /* les numéros sont ceux de la Grèce */
       +'#itabs [data-t]:not([data-t="carnet"]),#itabs [data-ig]:not([data-ig="abord"]){display:none!important}':"");
   document.head.append(st);
@@ -60,9 +60,8 @@ addEventListener("DOMContentLoaded",()=>{
   const acc=document.getElementById("splash");
   if(acc){const t2=document.createTreeWalker(acc,NodeFilter.SHOW_TEXT);for(let t;t=t2.nextNode();)if(semaine.test(t.nodeValue))t.nodeValue=V.dates;
     const h=acc.querySelector("h1");if(h&&V.titre)h.textContent=V.titre}
-  if(!nap){const sec=n=>document.querySelector('.ipane[data-p="'+n+'"]'),v=sec("voyage"),e=sec("eau"),r=sec("rythme");
-    if(v){v.querySelectorAll("h3,ol,.note,p:not(:first-of-type)").forEach(x=>x.hidden=true);const p=v.querySelector("p");if(p)p.textContent=p.textContent.replace(...V.finSemaine);const l=v.querySelector(".legs");if(l)l.innerHTML=l.innerHTML.replace(...V.finCourse);v.insertAdjacentHTML("beforeend",V.premierJour)}
-    if(e)e.querySelectorAll("ul,.tips").forEach(x=>x.hidden=true);if(r)r.querySelectorAll(".tips,h3,h3+p,#checks").forEach(x=>x.hidden=true)}
+  /* à bord : seuls les repères généraux restent, la démo est courte */
+  if(!nap){const r=document.querySelector('.ipane[data-p="rythme"]');if(r)r.querySelectorAll(".tips,h3,h3+p,#checks").forEach(x=>x.hidden=true)}
   if(!role){document.body.append(entreeDemo(C,pref,carteVue,choisir,(p,c)=>{carteVue=c;garderNom(null,voyage,p,c)}));montrerPage();return}
   if(acc){const b=document.createElement("button");b.id="demoV";b.type="button";b.textContent="⛵ Voyages";b.onclick=e=>{e.stopPropagation();choisir(null)};acc.append(b)}
   const p=document.createElement("button");p.id="demoP";p.type="button";p.textContent="DÉMO · visite";

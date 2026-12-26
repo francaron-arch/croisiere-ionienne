@@ -44,6 +44,8 @@ const secBadges=()=>{try{const v=JSON.parse(LS.get("ion27:brevet"));return Array
 /* Les séries à questions du grand quiz, puis les deux épreuves sans questions : un badge chacune. */
 const SERIES=[...QUIZ_MOUILLAGE,...QUIZ_GESTES,...BREV_RUBRIQUES,{id:"quiz",nom:"Quiz du bord",icone:"❓",intro:"Sécurité et bons réflexes. Les fiches sont dans Infos, Sécurité.",fiches:[],quiz:SEC_QUIZ}];
 /* la démo (#345) raccourcit les séries du quiz */
+/* la démo (#345) : ni le nom du vrai bateau ni l'effectif, même si la fiche du bateau est vidée */
+if(window.DEMO)BOAT_CHAMPS.forEach(c=>{if(c.id==="nom")c.defaut="Alizé";if(c.id==="pers")c.defaut="5"});
 if(window.DEMO_QUIZ)SERIES.forEach(s=>s.quiz.splice(window.DEMO_QUIZ));
 const BREVETS=[...SERIES,{id:"ordre",nom:"Dans le bon ordre",icone:"🔢"},{id:"epeler",nom:"Alphabet radio",icone:"🔤"}];
 const QKEYS=SERIES.flatMap(s=>s.quiz.map(q=>s.id+"_"+q.id));

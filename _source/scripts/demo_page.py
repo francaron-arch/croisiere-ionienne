@@ -3,7 +3,7 @@
 Appelé par build_repo.py, qui lui donne ses fonctions de composition : la démo suit l'appli sans rien recopier.
 Sources : _source/demo-page/ (cale et écran d'entrée) et _source/donnees/demo/ (tout le contenu inventé).
 """
-import json, os, shutil
+import glob, json, os, shutil
 
 def remplacer(page, avant, apres):
     """Un remplacement qui ne trouve pas sa cible arrête la construction : mieux que de publier une démo ouverte."""
@@ -16,10 +16,20 @@ def lire(chemin):
         return f.read()
 
 # fiches de contenu -> ce qui se colle après elles, dans la démo seulement
-APRES = ('accueil', 'verifications', 'sac')
+APRES = ('accueil', 'sac')
+# fiches de contenu remplacées dans la démo : les vraies disent le bateau loué, le vol et les prix
+AUTRES = ('infos-trajet.html', 'infos-bateau.html', 'infos-budget.html', 'infos-eau.html', 'accueil-bateau.html', 'budget.js', 'verifications.js')
 
 def apres(S):
     return {f'donnees/{n}.js': lire(f'{S}/donnees/demo/apres-{n}.js') for n in APRES}
+
+def autres(S):
+    # une fiche renommée ou découpée ne serait plus remplacée, sans bruit : la construction s'arrête
+    sources = ''.join(lire(f) for f in glob.glob(S + '/app.html') + glob.glob(S + '/*.js') + glob.glob(S + '/app/*.js') + glob.glob(S + '/ext/*.js'))
+    for n in AUTRES:
+        if f'@inclure donnees/{n}' not in sources:
+            raise SystemExit('demo_page.py : fiche à remplacer jamais incluse : donnees/' + n)
+    return {f'donnees/{n}': f'donnees/demo/{n}' for n in AUTRES}
 
 def cale(S, europe):
     """La cale, avec ses données dedans. « </ » est échappé : rien ne doit fermer la balise de script."""
@@ -41,8 +51,8 @@ def fabriquer(S, D, page, europe):
     page = remplacer(page, '<script src="config.js"></script>', '')
     page = remplacer(page, '<link rel="manifest" href="manifest.webmanifest">', '')
     # la page est un cran plus bas que l'appli, dont elle partage les images
-    for avant in ('src="photos/', 'href="icons/'):
-        page = remplacer(page, avant, avant.replace('="', '="../'))
+    page = page.replace('src="photos/', 'src="../photos/')
+    page = remplacer(page, 'href="icons/', 'href="../icons/')
     shutil.rmtree(D + '/demo', ignore_errors=True)
     os.makedirs(D + '/demo/photos')
     for n in range(1, 5):
