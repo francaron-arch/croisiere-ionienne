@@ -18,4 +18,4 @@ Chacun apprend, avant de remplir l'appli, que ses photos, notes et votes restent
 - E394, E3941, U408, U4081, B10.
 
 ## Bilan (après le push)
-À compléter à la recette.
+En recette le 26/12, réunie avec le barème du quiz dans la 2.27.0. Écart avec le plan : emplacements de la base changés en cours de route par le fil des règles 3.0. À compléter après la mise en production.
