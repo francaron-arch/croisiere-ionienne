@@ -18,8 +18,9 @@ function voyMax(){return{
   jours:62,lieux:300,photos:400,etapes:30,points:60,suppose:300}}
 
 /* ---------- petits outils ---------- */
-/* identifiant venu du fichier : sert de nom de document. Ni « / », ni « . », ni « __proto__ ». */
-function voyIdOk(s){return typeof s==="string"&&/^[a-z0-9][a-z0-9-]{0,39}$/.test(s)}
+/* identifiant venu du fichier : sert de nom de document. Ni « / », ni « . », ni « __proto__ », ni un nom que tout
+   objet porte déjà (« constructor », « valueof »…) : il passerait pour un lieu ou une photo qui existe. */
+function voyIdOk(s){return typeof s==="string"&&/^[a-z0-9][a-z0-9-]{0,39}$/.test(s)&&!(s in {})}
 /* une vraie date « AAAA-MM-JJ » (le 30 février n'existe pas) */
 function voyDateOk(s){if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+"T12:00:00Z");return!isNaN(d)&&d.toISOString().slice(0,10)===s&&s>="1970-01-01"&&s<="2100-12-31"}
 /* toutes les dates du voyage, du premier au dernier jour */
@@ -32,6 +33,8 @@ function voyNombre(v,min,max){return typeof v==="number"&&isFinite(v)&&v>=min&&v
 function voyEntier(v,min,max){return voyNombre(v,min,max)&&Math.floor(v)===v}
 /* Texte borné, sans lien ni adresse : le fichier ne doit en porter aucun (ni album, ni mail). R compte ce qui a été ôté. */
 function voyTexte(v,max,R){if(typeof v!=="string")return"";
+  /* un texte énorme est coupé avant tout travail (il gèlerait le téléphone) ; la coupe fine vient après */
+  if(v.length>max*4+400){v=v.slice(0,max*4+400);if(R)R.coupes++}
   /* caractères de commande ôtés (sauf saut de ligne), espaces resserrés */
   let s="";for(const c of v){const n=c.codePointAt(0);s+=n===10?"\n":n<32||n===127?" ":c}
   const sans=s.replace(/\b(?:https?:\/\/|www\.)\S+/gi,"").replace(/\S+@\S+\.\S+/g,"");
@@ -80,7 +83,9 @@ function voyEnums(){return{
    Un champ absent, vide ou hors limites est omis (jamais 0 ni une valeur devinée) ; un champ inconnu est compté. */
 function voyChamps(o,modele,ctx,ou){const out={};
   for(const k of voyCles(o)){if(!Object.prototype.hasOwnProperty.call(modele,k)){if(ctx.ignores.indexOf(ou+"."+k)<0&&ctx.ignores.length<40)ctx.ignores.push(ou+"."+k);ctx.nIgnores++;continue}
-    const v=modele[k](o[k]);if(v!==undefined&&v!==""&&v!==null)out[k]=v}
+    const v=modele[k](o[k]);if(v!==undefined&&v!==""&&v!==null)out[k]=v;
+    /* une valeur donnée mais mal écrite (preuve inconnue, heure impossible, nombre hors limites) est écartée, et on le dit */
+    else if(o[k]!==undefined&&o[k]!==null&&o[k]!==""&&ctx.ecarts&&typeof o[k]!=="object"){const n=ou+"."+k;ctx.nEcarts++;if(ctx.ecarts.indexOf(n)<0&&ctx.ecarts.length<40)ctx.ecarts.push(n)}}
   return out}
 function voyModeles(ctx){const E=voyEnums(),R=ctx.notes,
   txt=n=>v=>voyTexte(v,n,R)||undefined,num=(a,b)=>v=>voyNombre(v,a,b)?v:undefined,ent=(a,b)=>v=>voyEntier(v,a,b)?v:undefined,
@@ -100,7 +105,7 @@ function voyModeles(ctx){const E=voyEnums(),R=ctx.notes,
     photo:{jour:v=>voyDateOk(v)?v:undefined,etape:v=>voyIdOk(v)?v:undefined,lieu:v=>voyIdOk(v)?v:undefined,ordre:ent(0,9999),legende:txt(200),genre:parmi(E.genre),
       vis:parmi(E.vis),pourquoiMoi:txt(80),l:ent(1,20000),h:ent(1,20000),octets:ent(1,voyMax().origine),vedette:oui,choisie:oui},
     suppose:{ou:txt(120),quoi:txt(300)}}}
-function voyFiltrer(o){const M=voyMax(),ctx={ignores:[],nIgnores:0,notes:{liens:0,coupes:0}},refus=[],non=(ou,pourquoi)=>{if(refus.length<200)refus.push({ou,pourquoi})};
+function voyFiltrer(o){const M=voyMax(),ctx={ignores:[],nIgnores:0,ecarts:[],nEcarts:0,notes:{liens:0,coupes:0}},refus=[],non=(ou,pourquoi)=>{if(refus.length<200)refus.push({ou,pourquoi})};
   if(!o||typeof o!=="object"||Array.isArray(o))return{ok:false,erreur:"Ce fichier est abîmé (texte du voyage illisible)."};
   if(o.format!==1)return{ok:false,erreur:voyEntier(o.format,2,999)?"Ce fichier est au format "+o.format+", plus récent que l'appli. Mets l'appli à jour, puis recommence.":"Ce fichier n'a pas de numéro de format connu : rien n'est importé."};
   const Mo=voyModeles(ctx);
@@ -147,22 +152,23 @@ function voyFiltrer(o){const M=voyMax(),ctx={ignores:[],nIgnores:0,notes:{liens:
   if(voyage.vedettes){const V=voyage.vedettes.filter(id=>photos[id]&&photos[id].vis==="voyage");if(V.length<voyage.vedettes.length)non("vedettes","photo absente ou gardée pour le skipper");if(V.length)voyage.vedettes=V;else delete voyage.vedettes}
   const suppose=[];
   if(Array.isArray(o.suppose))for(const x of o.suppose.slice(0,M.suppose)){const s=voyChamps(x,Mo.suppose,ctx,"suppose");if(s.quoi)suppose.push(s)}
+  for(const n of ctx.ecarts)non(n,"valeur mal écrite, écartée (le reste est gardé)");
   return{ok:true,v:{voyage,jours,lieux,photos,suppose},refus,ignores:ctx.ignores,nIgnores:ctx.nIgnores,notes:ctx.notes}}
 
 /* ---------- milles, résumé, météo ----------
    Milles : la voile seulement. Un jour en voilier compte ses milles saisis (jours.mn), sinon la somme de ses
    trajets en voilier ; un jour en voilier sans aucun nombre rend le total « au moins ». */
 function voyMillesJour(j){if(!j)return{mn:0,connu:true};
-  const T=(j.etapes||[]).map(e=>e.trajet).filter(t=>t&&t.moyen==="voilier"),somme=T.reduce((s,t)=>s+(voyNombre(t.mn,0,400)?t.mn:voyNombre(t.mnEstime,0,400)?t.mnEstime:0),0),
+  const T=(j.etapes||[]).map(e=>e.trajet).filter(t=>t&&(t.moyen||j.moyen)==="voilier"), /* sans moyen écrit : celui du jour, comme sur la carte */somme=T.reduce((s,t)=>s+(voyNombre(t.mn,0,400)?t.mn:voyNombre(t.mnEstime,0,400)?t.mnEstime:0),0),
     tous=T.every(t=>voyNombre(t.mn,0,400)||voyNombre(t.mnEstime,0,400));
   if(j.moyen==="voilier"){if(voyNombre(j.mn,0,400))return{mn:j.mn,connu:true};return T.length?{mn:somme,connu:tous}:{mn:0,connu:false}}
   /* jour à terre, en avion… : seuls ses trajets en voilier comptent, s'il en a */
   return{mn:somme,connu:tous}}
 function voyMilles(v){let mn=0,connu=true;for(const d of voyCles(v.jours)){const r=voyMillesJour(v.jours[d]);mn+=r.mn;if(!r.connu)connu=false}
   /* total saisi par le skipper : il l'emporte sur le calcul */
-  if(v.voyage&&v.voyage.mnSource==="saisi"&&voyNombre(v.voyage.mn,0,9999))return{mn:v.voyage.mn,connu:true};
+  if(v.voyage&&v.voyage.mnSource==="saisi"&&voyNombre(v.voyage.mn,0,9999))return{mn:Math.round(v.voyage.mn*10)/10,connu:true};
   return{mn:Math.round(mn),connu}}
-function voyMillesTexte(r){return r.mn||r.connu?(r.connu?"":"au moins ")+String(r.mn).replace(".",",")+" milles à la voile":"milles inconnus"}
+function voyMillesTexte(r){return r.mn||r.connu?(r.connu?"":"au moins ")+String(Math.round(r.mn*10)/10).replace(".",",")+" milles à la voile":"milles inconnus"}
 /* la météo de la semaine, d'après les jours qui en ont une ; null : inconnue */
 function voyMeteo(jours){let n=0,vent=-1,raf=-1,houle=-1,niv=-1,tmin=99,tmax=-99;
   for(const d of voyCles(jours)){const m=jours[d]&&jours[d].meteo;if(!m)continue;n++;
@@ -175,7 +181,8 @@ function voyMeteo(jours){let n=0,vent=-1,raf=-1,houle=-1,niv=-1,tmin=99,tmax=-99
   r.niveau=niv>=0?niv:vent<10?0:vent<16?1:vent<22?2:3;if(tmin<=tmax){r.tmin=tmin;r.tmax=tmax}return r}
 function voyMeteoTexte(m){if(!m||!voyEntier(m.niveau,0,3))return"météo inconnue";
   const P=[["Semaine calme","Semaine maniable","Semaine ventée","Semaine de grand vent"][m.niveau]];
-  if(voyNombre(m.vent,0,150))P.push("vent jusqu'à "+Math.round(m.vent)+" nd"+(voyNombre(m.rafales,0,200)&&m.rafales>m.vent?", rafales "+Math.round(m.rafales):""));
+  if(voyNombre(m.vent,0,150)&&m.vent>0)P.push("vent jusqu'à "+Math.round(m.vent)+" nd"+(voyNombre(m.rafales,0,200)&&m.rafales>m.vent?", rafales "+Math.round(m.rafales):""));
+  else if(voyNombre(m.rafales,0,200)&&m.rafales>0)P.push("rafales jusqu'à "+Math.round(m.rafales)+" nd");
   if(voyNombre(m.houle,0,20))P.push("houle jusqu'à "+String(Math.round(m.houle*10)/10).replace(".",",")+" m");
   return P.join(" · ")}
 function voyMeteoJour(m){if(!m)return"";const P=[];
@@ -283,7 +290,8 @@ function voyJourNom(d,court){if(!voyDateOk(d))return"";const n=new Date(d+"T12:0
 
 /* ---------- traits de la carte ----------
    Repères (une étape située) et traits, jour par jour. Sorte d'un trait : « voile » (trait plein), « autre »
-   (tirets : ferry, taxi, marche…), « estime » (pointillé : pas de tracé enregistré, ligne droite). Après un jour
+   (tirets : ferry, taxi, marche…, avec ou sans tracé), « estime » (pointillé : à la voile ou moyen inconnu, sans tracé
+   enregistré, en ligne droite). Après un jour
    sans étape située, pas de trait : la route s'interrompt. */
 function voyCarte(jours,lieux,dates){const reperes=[],traits=[];let avant=null,trou=false,n=0;
   for(const d of dates){const E=jours[d]&&jours[d].etapes||[];let situe=false;
@@ -291,7 +299,7 @@ function voyCarte(jours,lieux,dates){const reperes=[],traits=[];let avant=null,t
       if(!l){trou=true;continue}
       const ici=[l.a,l.o],t=e.trajet,meme=avant&&avant[0]===ici[0]&&avant[1]===ici[1];situe=true;
       if(avant&&!trou&&!meme){const pts=t&&t.points?t.points.map(p=>[p.a,p.o]):null,moyen=t&&t.moyen||jours[d].moyen||"";
-        traits.push({jour:d,moyen,sorte:!pts?"estime":moyen==="voilier"?"voile":"autre",pts:pts?[avant].concat(pts,[ici]):[avant,ici]})}
+        traits.push({jour:d,moyen,sorte:moyen==="voilier"?(pts?"voile":"estime"):moyen||pts?"autre":"estime",pts:pts?[avant].concat(pts,[ici]):[avant,ici]})}
       /* le même lieu revient (nuit puis départ) : un seul repère, qui retient ses jours */
       const deja=reperes.find(r=>r.a===ici[0]&&r.o===ici[1]);
       if(deja){if(deja.jours.indexOf(d)<0)deja.jours.push(d);deja.etapes.push(e.id)}
@@ -326,19 +334,20 @@ function voyJpegSegments(o){const S=[];if(!o||o.length<4||o[0]!==0xFF||o[1]!==0x
         if(x===0xD9)return{segments:S,fin:i+2};
         /* image progressive : d'autres tables et d'autres passes suivent */
         break}}}}
-/* {ok} ou {ok:false, pourquoi} : aucun segment d'application hors JFIF, aucun commentaire, rien après la fin */
+/* Les seuls segments permis : l'en-tête JFIF tout court (16 octets, sans vignette intégrée), les tables, le
+   cadre de l'image, l'image. Liste fermée : tout le reste (application, commentaire, marque réservée) est refusé. */
+function voyJpegPermis(o,s){const m=s.m;
+  if(m===0xE0)return s.fin-s.debut===18&&String.fromCharCode(o[s.debut+4],o[s.debut+5],o[s.debut+6],o[s.debut+7])==="JFIF";
+  return m===0xDB||m===0xC4||m===0xC0||m===0xC1||m===0xC2||m===0xDD||m===0xDA}
+/* {ok} ou {ok:false, pourquoi} : rien d'autre que l'image, rien après la fin */
 function voyJpegPropre(o){const r=voyJpegSegments(o);if(!r)return{ok:false,pourquoi:"image illisible"};
   if(r.fin!==o.length)return{ok:false,pourquoi:"données après la fin de l'image"};
-  for(const s of r.segments){const m=s.m;
-    if(m===0xFE)return{ok:false,pourquoi:"commentaire caché"};
-    if(m>=0xE1&&m<=0xEF)return{ok:false,pourquoi:"données cachées (segment "+(m-0xE0)+")"};
-    if(m===0xE0){const t=String.fromCharCode(o[s.debut+4],o[s.debut+5],o[s.debut+6],o[s.debut+7]);if(t!=="JFIF"&&t!=="JFXX")return{ok:false,pourquoi:"données cachées (segment 0)"}}}
+  for(const s of r.segments)if(!voyJpegPermis(o,s))return{ok:false,pourquoi:s.m===0xFE?"commentaire caché":s.m>=0xE0&&s.m<=0xEF?"données cachées (segment "+(s.m-0xE0)+")":"segment inattendu ("+s.m.toString(16)+")"};
   return{ok:true}}
-/* Retire les segments d'application (hors JFIF), les commentaires et ce qui suit la fin : certains navigateurs
-   ajoutent un profil de couleur en réencodant. Rend les octets nettoyés, ou null si l'image est illisible. */
+/* Retire tout segment non permis et ce qui suit la fin : certains navigateurs ajoutent un profil de couleur en
+   réencodant. Rend les octets nettoyés, ou null si l'image est illisible. */
 function voyJpegNet(o){const r=voyJpegSegments(o);if(!r)return null;const garde=[[0,2]];let i=2;
-  for(const s of r.segments){const m=s.m,jfif=m===0xE0&&String.fromCharCode(o[s.debut+4],o[s.debut+5],o[s.debut+6],o[s.debut+7])==="JFIF";
-    if((m>=0xE0&&m<=0xEF&&!jfif)||m===0xFE){if(s.debut>i)garde.push([i,s.debut]);i=s.fin}}
+  for(const s of r.segments){if(!voyJpegPermis(o,s)){if(s.debut>i)garde.push([i,s.debut]);i=s.fin}}
   garde.push([i,r.fin]);
   const n=garde.reduce((t,g)=>t+g[1]-g[0],0),out=new Uint8Array(n);let p=0;
   for(const g of garde){out.set(o.subarray(g[0],g[1]),p);p+=g[1]-g[0]}return out}

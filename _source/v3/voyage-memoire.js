@@ -11,6 +11,8 @@ function vyMemoire(o){
     PROPRIO=["prive","retraits","photos","grandes","ajouts","auteurs"],copie=x=>x===undefined?x:JSON.parse(JSON.stringify(x));
   if(o.graine){const g=copie(o.graine);Object.assign(db.voyages,g.voyages||{});Object.assign(db.acces,g.acces||{})}
   let ecrits=0;
+  /* dans une fusion, null efface le champ */
+  const sansNuls=x=>{for(const k of Object.keys(x))if(x[k]===null)delete x[k];return x};
   const refus=code=>Promise.reject({code:code||"permission-denied"}),
     /* sans réseau, la vraie base ne répond pas : rejet « unavailable » (après un délai, comme elle) */
     reseau=()=>o.enLigne&&!o.enLigne()?new Promise((_,non)=>setTimeout(()=>non({code:"unavailable"}),o.muet||20)):null,
@@ -59,14 +61,14 @@ function vyMemoire(o){
       ecrits++;db.voyages[v]={fiche:copie(fiche),cols:{}};return true},
     async majFiche(v,m){const r=reseau()||panne();if(r)return r;
       if(!ici(v)||!proprio(v)||mauvais(m)||("proprio" in m&&m.proprio!==moi.uid))return refus();
-      ecrits++;Object.assign(V(v).fiche,copie(m));return true},
+      ecrits++;const f=V(v).fiche;for(const k of Object.keys(m)){if(m[k]===null)delete f[k];else f[k]=copie(m[k])}return true}, /* null efface le champ, comme la vraie base */
     /* un envoi groupé, tout ou rien : [col, id, données | null (supprimer), "fusion" ?] */
     async lot(v,L){const r=reseau()||panne();if(r)return r;
       if(!ici(v)||!proprio(v)||!Array.isArray(L)||L.length>500)return refus();
       const apres=[];
       for(const[c,id,d,mode]of L){
         if(CONTENU.concat(PROPRIO).indexOf(c)<0||!voyIdOk(id)||mauvais(d))return refus();
-        const avant=lu(v,c)[id],neuf=d===null?null:mode==="fusion"?Object.assign({},copie(avant)||{},copie(d)):copie(d);
+        const avant=lu(v,c)[id],neuf=d===null?null:mode==="fusion"?sansNuls(Object.assign({},copie(avant)||{},copie(d))):copie(d);
         /* photos : « ouverte » et « cachee » toujours présents, en oui ou non ; le propriétaire ne signe pas ce qu'il cache */
         if(c==="photos"&&neuf&&(typeof neuf.ouverte!=="boolean"||typeof neuf.cachee!=="boolean"||(neuf.cachee&&neuf.cacheePar&&!(avant&&avant.cachee))))return refus();
         apres.push([c,id,neuf])}
