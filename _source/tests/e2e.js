@@ -106,6 +106,8 @@ async function card(p) {
 }
 async function noOverflow(p, where) { const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(o <= 1, where + ' : la page déborde de ' + o + ' px en largeur'); }
 
+/* le prénom s'écrit, sans liste à toucher (#346) ; déjà pris : « C'est toi ? », accepté par le test */
+async function quiEs(p, nom) { await p.type('#whoF input', nom); await p.click('#whoF .btn'); await sleep(500); }
 const CREW = { fran: { name: 'François', sk: true }, paul: { name: 'Paul' }, lea: { name: 'Léa' } };
 /* Grand quiz : le contenu lu dans les sources, pour savoir quelle réponse est la bonne. */
 const QUIZ = (() => { const b = {}; const vm = require('vm'); vm.createContext(b);
@@ -255,6 +257,61 @@ T('I2', 'Infos puis Équipage : le panneau équipage n\'est pas vide (ancien bug
   return p;
 });
 
+/* =================== PREMIÈRE OUVERTURE (#346) =================== */
+const fen = p => cls(p, '#whoM', 'on');
+T('E3461', 'Première ouverture : à quoi sert l\'appli, puis le prénom sans liste, une seule fois ; ensuite « Qui es-tu ? »', async () => {
+  const p = await page(); await open(p, { db: { crew: CREW }, wait: 3500 });
+  ok(await fen(p), 'pas de présentation');
+  const t = await txt(p, '#whoD'); ok(/La semaine, jour par jour/.test(t) && /Ouvre-la une fois avec du réseau/.test(t) && /Écris le même prénom/.test(t), 'texte : ' + t);
+  ok(!(await has(p, '#whoD [data-me]')) && !/Léa|Paul/.test(t), 'des prénoms sont proposés');
+  await shot(p, 'E3461-presentation');
+  await p.click('#whoX'); await sleep(500); ok(!(await fen(p)), 'non fermée');
+  ok(await has(p, '#todoH [data-todo="qui"]'), 'pas de « Qui es-tu ? » sur l\'accueil'); await shot(p, 'E3461-accueil');
+  await p.reload({ waitUntil: 'load' }); await sleep(3500); ok(!(await fen(p)), 'revient à l\'ouverture suivante');
+  await crew(p, 'ideas'); await sleep(700); ok(!(await fen(p)), 'l\'Espace équipage redemande le prénom');
+  await p.click('#crX'); await sleep(400);
+  await p.$eval('#todoH [data-todo="qui"]', e => e.click()); await sleep(300);
+  ok(await fen(p) && !/La semaine/.test(await txt(p, '#whoD')), 'la demande courte reprend la présentation');
+  await quiEs(p, 'Paul');
+  ok(await p.evaluate(() => localStorage.getItem('ion27:me:demo')) === 'paul' && !(await has(p, '#todoH [data-todo="qui"]')), '« C\'est toi ? » ne rend pas la fiche, ou le bouton reste');
+  return p;
+});
+T('E3462', 'Présentation : relue dans Groupe sans redemander le prénom ; rien pour le visiteur, sans lien ni avec un prénom', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW }, wait: 3500 });
+  ok(!(await fen(p)) && !(await has(p, '#todoH [data-todo="qui"]')), 'quelqu\'un qui a un prénom est interrompu');
+  await crew(p, 'crew'); await p.$eval('#crB [data-a="apropos"]', e => e.click()); await sleep(300);
+  ok(await fen(p) && /La semaine, jour par jour/.test(await txt(p, '#whoD')) && !(await has(p, '#whoF')), 'relecture : ' + await txt(p, '#whoD'));
+  await p.click('#whoX'); await sleep(300); ok(!(await fen(p)), 'non fermée');
+  await open(p, { hash: 'v=vitrine-essai', wait: 3500 }); ok(!/La semaine, jour par jour/.test(await txt(p, '#whoD') || ''), 'présentation montrée au visiteur');
+  await open(p, { hash: 'sans=lien', wait: 3500 }); ok(!(await fen(p)) && !(await has(p, '#todoH [data-todo="qui"]')), 'sans lien : fenêtre ou bouton');
+  return p;
+});
+T('E3463', 'Sans prénom : un geste le demande et repart une fois ; prénom retiré par le skipper : « Qui es-tu ? »', async () => {
+  const p = await page(); await open(p, { db: { crew: CREW, bring: { b1: { t: 'Enceinte', who: null, at: 1 } } }, wait: 3500 });
+  await p.click('#whoX'); await sleep(400); await crew(p, 'bring');
+  await p.$eval('#crB [data-a="take"]', e => e.click()); await sleep(300); ok(await fen(p), 'pas de demande au premier geste');
+  await quiEs(p, 'Léa'); ok((await DB(p)).bring.b1.who === 'lea', 'geste non repris');
+  await open(p, { me: 'parti', db: { crew: CREW }, wait: 3500 });
+  ok(await has(p, '#todoH [data-todo="qui"]') && await fen(p) === false, 'prénom retiré : bouton absent ou présentation');
+  return p;
+});
+T('E3465', 'Présentation : attend la fin de l\'espace équipage, fermée à côté elle ne revient pas ; prénom non latin retrouvé', async () => {
+  const p = await page(); await open(p, { db: { crew: { ...CREW, mz9q: { name: 'Νίκος' } } }, wait: 200 });
+  await p.$eval('#goCrew', e => e.click()); await sleep(3000); ok(await cls(p, '#crewP', 'on') && !(await fen(p)), 'la fenêtre recouvre l\'espace équipage');
+  await p.$eval('#crX', e => e.click()); await sleep(2800); ok(await fen(p), 'présentation perdue');
+  await p.$eval('#whoM', e => e.click()); await sleep(300); ok(!(await fen(p)), 'toucher à côté ne ferme pas');
+  await p.reload({ waitUntil: 'load' }); await sleep(3500); ok(!(await fen(p)), 'revient');
+  await p.$eval('#todoH [data-todo="qui"]', e => e.click()); await sleep(300); await quiEs(p, 'Νίκος');
+  ok(await p.evaluate(() => localStorage.getItem('ion27:me:demo')) === 'mz9q' && Object.keys((await DB(p)).crew).length === 4, 'seconde fiche créée');
+  return p;
+});
+T('E3464', 'Présentation sur 320 × 568 : tout tient sans faire défiler, « Urgences » reste touchable', async () => {
+  const p = await page({ width: 320, height: 568, isMobile: true, hasTouch: true }); await open(p, { db: { crew: CREW }, wait: 3500 });
+  const r = await p.evaluate(() => { const d = document.querySelector('#whoM>div'); return [d.scrollHeight - d.clientHeight, document.getElementById('whoX').getBoundingClientRect().bottom]; });
+  ok(r[0] <= 1 && r[1] <= 568, 'dépasse : ' + r); await shot(p, 'E3464-petit');
+  await p.click('#urgTop'); await sleep(700); ok(await cls(p, '#infoP', 'on') && !(await fen(p)), '« Urgences » recouvert');
+  return p;
+});
 /* =================== ESPACE ÉQUIPAGE =================== */
 T('E1', 'Équipage : première ouverture, on demande le prénom et on l\'ajoute', async () => {
   const p = await page(); await open(p, { db: { crew: CREW }, wait: 3500 });
@@ -1926,7 +1983,7 @@ T('Q6', 'Quiz : prénom et réponses reçues exigés avant de jouer pour les poi
   const p = await page(); await open(p, { db: { crew: CREW } }); if (await has(p, '#whoX')) await p.$eval('#whoX', e => e.click());
   await crew(p); await sleep(500); await p.$eval('#whoX', e => e.click()).catch(() => {}); await ctab(p, 'jeu');
   await qzStart(p, 'chaine'); ok(await cls(p, '#whoM', 'on') && !(await has(p, '#crB .schoix')), 'les réponses se voient sans prénom');
-  await p.$eval('#whoD [data-me="lea"]', e => e.click()); await sleep(500); ok(await has(p, '#qzT'), 'la série ne démarre pas après le prénom');
+  await quiEs(p, 'Léa'); ok(await has(p, '#qzT'), 'la série ne démarre pas après le prénom');
   await p.$eval('#crB .schoix', e => e.click()); await sleep(100); ok(!(await has(p, '#qzN')), 'double appui sur « Jouer » pris pour une réponse');
   for (let n = 0; n < 5; n++) { await qzAnswer(p, 'chaine'); await qzClick(p, '#qzN'); }
   await p.$eval('#crB [data-rub="chaine"]', e => e.click()); await sleep(100); ok(await has(p, '#qzEnd'), 'double appui sur « Voir le résultat » : résultat caché');
@@ -1947,7 +2004,7 @@ T('Q7', 'Quiz : départ pendant une question, écriture refusée, changement de 
   ok(/pas enregistré/.test(await txt(p, '#crB')) && !/\+1\d\d/.test(await txt(p, '#crB')), 'points annoncés malgré le refus'); await p.evaluate(() => localStorage.removeItem('ion27:deny'));
   /* la même partie ne continue pas sous un autre prénom */
   await qzClick(p, '#qzN'); await ctab(p, 'crew'); await p.$eval('#crB [data-a="who"]', e => e.click()); await sleep(200);
-  await p.$eval('#whoD [data-me="paul"]', e => e.click()); await sleep(400); await ctab(p, 'jeu'); ok(!(await has(p, '#crB .schoix')), 'partie poursuivie par un autre');
+  await quiEs(p, 'Paul'); await ctab(p, 'jeu'); ok(!(await has(p, '#crB .schoix')), 'partie poursuivie par un autre');
   /* question ouverte avant le départ, réponse après */
   await qzStart(p, 'poser'); ok(await has(p, '#qzT'), 'chrono absent'); const t0 = JSON.stringify((await DB(p)).quiz);
   await p.evaluate(() => { const n = Date.now; Date.now = () => n() + 400 * 864e5; }); await qzAnswer(p, 'poser');
@@ -1969,7 +2026,7 @@ T('Q8', 'Quiz : séries rangées par familles repliées, nombre à jouer juste, 
   await qzClick(p, '#crB [data-rub=""]'); ok(/\|\+2 /.test(await fam()), 'famille refermée au retour');
   /* un autre prénom, qui n'a rien joué : la liste s'ouvre pour lui */
   await ctab(p, 'crew'); await p.$eval('#crB [data-a="who"]', e => e.click()); await sleep(200);
-  await p.$eval('#whoD [data-me="paul"]', e => e.click()); await sleep(400); await ctab(p, 'jeu');
+  await quiEs(p, 'Paul'); await ctab(p, 'jeu');
   ok(/^\+6 sur 6/.test(await fam()), 'familles de la personne précédente : ' + await fam());
   return p;
 });
@@ -2697,7 +2754,7 @@ T('E102', 'Notes d\'équipage : écrire, lire avec le prénom, corriger, retirer
   /* refusée par la base : première note ou correction, mon texte est proposé à nouveau, à moi seul */
   const refuse = async t => { await p.evaluate(() => localStorage.setItem('ion27:deny', '1')); await ecrit(t); await p.click('#noteF .acts .btn:not(.s)'); await sleep(500); await p.evaluate(() => localStorage.removeItem('ion27:deny')); };
   await refuse('Premier essai'); ok((await champ()) === 'Premier essai', 'note refusée perdue');
-  const ouvre = async qui => { await crew(p, 'crew'); await p.$eval('#crB [data-a="who"]', e => e.click()); await sleep(300); await p.$eval('#whoM [data-me="' + qui + '"]', e => e.click()); await sleep(500); await p.click('#crX'); await sleep(400); await fiche(p, 'kioni'); };
+  const ouvre = async qui => { await crew(p, 'crew'); await p.$eval('#crB [data-a="who"]', e => e.click()); await sleep(300); await quiEs(p, qui); await p.click('#crX'); await sleep(400); await fiche(p, 'kioni'); };
   await p.click('#shX'); await sleep(400); await arrive(p, db => { delete db.notes.lea_kioni; }); await ouvre('lea'); ok((await champ()) === '', 'texte d\'un autre proposé'); await p.click('#shX'); await sleep(400); await ouvre('paul');
   await ecrit('Version 1'); await p.click('#noteF .acts .btn:not(.s)'); await sleep(400); await refuse('Version 2'); ok(/Version 1/.test(await txt(p, '#notesB')) && (await champ()) === 'Version 2', 'correction refusée perdue');
   await ecrit(''); await p.click('#noteF .acts .btn:not(.s)'); await sleep(400);
@@ -4493,6 +4550,20 @@ T('E2990', 'Photos du bateau : le skipper change et remet, légende et crédit s
   const q = await page(NARROW); await open(q, { me: 'lea', db: { ...DBE(), boat: { 'photo-boatExt': { img: d.img, mot: 'Vu cet été', at: 1 } } } }); await enter(q); await bateau(q);
   v = await lire(q); ok(v.src.startsWith('data:image/jpeg') && v.mot === 'Vu cet été', 'équipier : ' + JSON.stringify(v));
   await ouvre(q); ok(!await has(q, '#vzV .vzsk'), 'équipier : bouton visible'); ok(!q.errs.length, q.errs.join()); await q.ctx.close();
+  return p;
+});
+
+T('E324', 'Mode d\'essai : modifier une fiche absente ne la crée pas et annonce l\'échec, comme la vraie base ; une fiche existante change (#324)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, bring: { b1: { t: 'Jumelles', at: 1 }, b2: { t: 'Enceinte', at: 2 } } } }); await enter(p); await crew(p, 'bring');
+  const lu = async () => (await DB(p)).bring;
+  await p.$eval('#crB [data-a="take"][data-id="b1"]', e => e.click()); await sleep(700);
+  ok((await lu()).b1.who === 'paul' && !/pas été enregistré/.test(await txt(p, '#toast') || ''), 'fiche existante : ' + JSON.stringify(await lu()));
+  /* le bouton vise une fiche que la base n'a plus */
+  await p.$eval('#crB [data-a="take"][data-id="b2"]', e => { e.dataset.id = 'absente'; e.click(); }); await sleep(700);
+  ok(Object.keys(await lu()).sort().join() === 'b1,b2', 'fiche créée : ' + Object.keys(await lu()));
+  ok(/pas été enregistré/.test(await txt(p, '#toast') || ''), 'échec non annoncé : ' + await txt(p, '#toast'));
+  await shot(p, 'E324-echec');
+
   return p;
 });
 
