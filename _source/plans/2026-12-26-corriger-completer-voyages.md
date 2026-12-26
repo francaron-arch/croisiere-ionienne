@@ -18,7 +18,7 @@ Code neuf dans `_source/v3/` seulement (recette, éteint sans `V3`).
 | `voyage-moteur.js`, `voyage-format.js` | Une relance d'import garde ce qui a été fait dans l'appli. |
 | `fb/voyages.js`, `voyage-memoire.js` | Fonctions d'accès (ci-dessous) et leur double en mémoire. |
 
-**Règles Firestore** : une seule précision, demandée au lot des bases avant le collage unique : l'auteur d'un ajout peut lire la marque « retiré » de ses propres numéros. Le reste (champs des ajouts, filtre « non caché », écritures du propriétaire) est déjà prévu.
+**Règles Firestore** : trois précisions, demandées au lot des bases avant le collage unique : l'auteur lit la marque « retiré » de ses numéros et un numéro encore libre ; un numéro marqué ne se recrée pas. Le reste (champs des ajouts, filtre « non caché », écritures du propriétaire) est déjà prévu.
 
 **Accès ajoutés** : `corriger(v, ecritures, attendus)` (transaction : chaque document attendu a encore le numéro `rev` vu, sinon `change` et rien n'est écrit) ; `ajouts(v, mien)` (une personne désignée liste avec le filtre « non caché ») ; `ajouter`, `oterAjout` (marque et suppression dans le même envoi), `cacherAjout`, `marqueAjout` ; `decider` accepte aussi un ajout.
 
@@ -38,7 +38,7 @@ Champs facultatifs, aucun numéro de format changé :
 ### 2. Corriger une journée (405)
 - Depuis la journée : « Corriger ». Titre, note, transport, vent, houle, milles. Étapes : nom, lieu, type, heure, note, transport du trajet, monter, descendre, retirer, ajouter.
 - Carte simple avec zoom : toucher ajoute un point, le glisser le déplace. Un lieu partagé par d'autres étapes n'est pas déplacé : un nouveau lieu est créé pour celle-ci.
-- Trajet à la voile : chemin en mer calculé sur la côte de la carte simple (grille autour des deux points, plus court chemin), écrit dans le trajet. Aucun chemin : « à vérifier », et ces milles ne comptent pas dans un total présenté comme sûr. Des milles saisis l'emportent.
+- Trajet à la voile : milles saisis ; sans nombre, « à vérifier ».
 - Une correction porte la preuve « saisi » et retire la supposition correspondante de « À vérifier ».
 - Chaque envoi recalcule le résumé de la fiche (milles, étapes, centre, météo).
 - Changé ailleurs entre-temps : « Cette journée a changé sur un autre appareil », la version du serveur est montrée, puis « Appliquer quand même ma modification » ou « Garder la leur ».
@@ -52,11 +52,22 @@ Champs facultatifs, aucun numéro de format changé :
 - L'auteur ou le skipper retire (marque et suppression ensemble) ; « Annuler » le réécrit sous un numéro neuf. Une autre personne a « Retirer cette photo » (cachée, avec l'écran des demandes du skipper).
 - Les ajouts ne sont pas dans la copie pour la mer : l'écran le dit. Ticket de suite.
 
+## Corrigé après la relecture du plan (remplace ce qui précède en cas d'écart)
+- **Pas de chemin en mer calculé** : la côte de la carte simple n'a pas la plupart des îles, un trait la traverserait en se disant sûr. Repli prévu par la consigne : milles saisis à la main, avec la distance à vol d'oiseau proposée et nommée comme telle. Le chemin en mer part dans un ticket pour après.
+- Réordonner ou retirer une étape ôte le tracé et les milles des trajets qui changent de départ : « à vérifier ». Le total est recalculé depuis les journées.
+- **Conflits** : `rev` est une marque neuve à chaque écriture (pas un compteur). L'envoi relit le voyage, applique la correction sur ce qui est en base, vérifie la marque du document visé et le `maj` de la fiche ; si seule la fiche a bougé, il recommence sans déranger.
+- **Choix du skipper** (couvertures, photo du jour) : marqués `choisi`, séparés de `rev`. Seules les couvertures encore visibles comptent dans les trois.
+- **Relance d'import** : ne supprime ni un document marqué `rev`, ni un lieu cité par une journée gardée, ni une photo `ajoutee` ; relit après la confirmation ; recalcule le résumé sur le contenu réel ; ne remet pas dans « À vérifier » un point déjà corrigé.
+- **Restauration** (`_source/backup/lib.js`, hors `_source/v3/`) : une photo `ajoutee` et sa grande image ne sont jamais supprimées.
+- **Ajouts** : numéro choisi au moment de l'envoi, dans la transaction (libre : écrit ; même contenu : déjà passé ; sinon le suivant). Filtre de relecture propre (`cleanVAjouts`). Lus jour par jour, à l'ouverture de la journée. Image réduite à 150 000 signes. Une écriture par photo, délai long.
+- **Skipper qui retire l'ajout d'un autre** : il est caché (« Annuler » le montre), puis « Effacer » dans les photos retirées. L'auteur qui retire le sien supprime ; « Annuler » le réécrit.
+- **Photos du skipper** : avant l'envoi, « Ajouter et montrer » ou « Ajouter pour moi seul ».
+- **Brouillon** : base du téléphone à part (`-rec` en recette), effacée à la déconnexion (après avertissement) et par « Ne plus essayer la 3.0 » ; envoyé seulement avec le même compte ; un brouillon refusé reste lisible depuis « Mes voyages ».
+- **Annuler** n'écrit que les champs changés, jamais `cachee`, et échoue si le document a disparu.
+
 ## Choix pris sans attendre
-- Le chemin en mer est écrit ici sur la côte de la carte simple, sans reprendre le code de la page privée.
 - Les photos du skipper vont avec celles du voyage (pas dans `ajouts`, réservé aux personnes désignées) : pas de limite à 20 ni à 100 pour lui.
 - Le skipper écrit ses notes dans la journée ou l'étape.
-- Une photo ajoutée est montrée tout de suite (la règle « fermée par défaut » vise les photos reprises à l'import).
 
 ## Ce qui pourrait casser
 - La croisière 2027 : aucun fichier commun touché ; suite entière `V3` éteint puis allumé.
@@ -79,7 +90,7 @@ Champs facultatifs, aucun numéro de format changé :
 | Position impossible, nom trop long, texte avec lien | refusés ou nettoyés par le filtre existant |
 
 ## Tests
-- Unitaires : vedettes et choix, rattachement, milles par moyen de transport, ordre des étapes, chemin en mer autour d'une île inventée, île fermée sans chemin, annulations successives, numéros d'ajout, nom affiché, relance d'import qui garde les corrections.
+- Unitaires : vedettes et choix, rattachement, milles par moyen de transport, ordre des étapes, distance à vol d'oiseau, annulations successives, numéros d'ajout, nom affiché, relance d'import qui garde les corrections.
 - Émulateur, vraies règles (`corriger-emu.mjs`) : désigné lit une photo fermée (refusé), écrit une journée (refusé), modifie l'ajout d'un autre (refusé), usurpe un numéro (refusé) ; ajout, retrait, annulation ; conflit de version ; restauration.
 - Écran (`voyages-e2e.js`) : un parcours par ticket, skipper puis désigné, hors ligne puis retour, deux appareils, 320 × 568, sombre, retour d'Android.
 
