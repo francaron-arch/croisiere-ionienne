@@ -12,12 +12,27 @@ service cloud.firestore {
     function signed() { return request.auth != null; }
     // Connecté avec un compte Google (seul le skipper en a besoin).
     function google() { return signed() && 'google.com' in request.auth.token.firebase.identities; }
+    // Une personne connue par son adresse Google (3.0, voyages passés) : un compte Google est attaché à la
+    // connexion et l'adresse du jeton est vérifiée. On regarde cela AVANT de lire l'adresse : un compte anonyme
+    // n'en a pas. On ne se fie pas à « sign_in_provider » : pour un appareil d'abord anonyme puis rattaché à
+    // Google, sa valeur réelle n'est pas sûre. Dans la console, seules les connexions « Anonyme » et « Google »
+    // doivent être activées.
+    function g() {
+      return google() && request.auth.token.get('email_verified', false) == true && request.auth.token.get('email', null) is string;
+    }
+    function mel() { return request.auth.token.email.lower(); }
+    function sha(t) { return hashing.sha256(t).toHexString().lower(); }
     // On n'écrit que dans les voyages déclarés ici. Sans cela, un inconnu connecté en anonyme
     // pourrait inventer des voyages et épuiser le quota gratuit. On garde l'empreinte de la clé
     // du lien, jamais la clé. Une empreinte vaut pour la vraie appli et pour la recette (rec_).
     // Seule l'écriture est limitée : un voyage non déclaré reste lisible avec son lien.
-    function declare(k) {
+    function ecrit(k) {
       return hashing.sha256(k.replace('^rec_', '')).toHexString().lower() in [@@EMPREINTES@@];
+    }
+    // Un voyage de plus (3.0) : le propriétaire d'un voyage écrit ci-dessus le déclare en base, sans recoller
+    // les règles (dossier declares, plus bas). Un voyage de la liste ne coûte aucune lecture de plus.
+    function declare(k) {
+      return ecrit(k) || exists(/databases/$(database)/documents/declares/$(sha(k.replace('^rec_', ''))));
     }
     // Qui est le skipper du voyage k ?
     // - si un propriétaire Google est enregistré : lui seul ;
@@ -28,9 +43,28 @@ service cloud.firestore {
         ? get(ownerP(k)).data.uid == request.auth.uid
         : exists(/databases/$(database)/documents/trips/$(k)/skdev/$(request.auth.uid)));
     }
+    // HISTORIQUE (3.0, #407). Le skipper propriétaire pose un marqueur histoire/<empreinte de la clé entière,
+    // « rec_ » compris : l'historique de la recette ne ferme pas le vrai voyage>. Tant qu'il existe, le lien
+    // d'équipage ne lit et n'écrit plus rien : seul le propriétaire Google garde la main. Le supprimer rouvre.
+    function histP(k) { return /databases/$(database)/documents/histoire/$(sha(k)); }
+    function vivant(k) {
+      return !exists(histP(k)) || (signed() && exists(ownerP(k)) && get(ownerP(k)).data.uid == request.auth.uid);
+    }
+    // Le chef d'un voyage : son propriétaire Google, qui a aussi donné le code skipper. Un voyage d'essai
+    // sans code peut avoir un propriétaire sans code : il n'est pas chef, et ne peut plus poser de code après
+    // coup (meta/skkey). Pour la recette d'un voyage (rec_), il faut aussi être le chef du vrai voyage :
+    // connaître le lien d'équipage ne suffit pas.
+    function chef1(k) {
+      return google() && exists(ownerP(k)) && get(ownerP(k)).data.uid == request.auth.uid
+        && exists(/databases/$(database)/documents/trips/$(k)/skdev/$(request.auth.uid));
+    }
+    function chef(k) { return chef1(k) && (!k.matches('rec_.*') || chef1(k.replace('^rec_', ''))); }
     // LE VOYAGE. {k} est la clé du lien d'invitation : sans elle, on ne trouve rien.
+    // Chaque « allow » ci-dessous cite vivant(k) (directement, par lit() ou par skipper()), sauf meta/owner
+    // (l'appli lit un refus comme « pas de propriétaire ») et l'ajout aux compteurs d'usage, jamais relus par le lien.
     match /trips/{k} {
-      function skipper() { return skOf(k); }
+      function skipper() { return skOf(k) && vivant(k); }
+      function lit() { return signed() && vivant(k); }
       // Le propriétaire : enregistré une seule fois, jamais remplacé ni supprimé depuis l'appli.
       // Il faut un compte Google et être déjà skipper par code (ou un voyage d'essai sans code).
       match /meta/owner {
@@ -38,31 +72,34 @@ service cloud.firestore {
         allow create: if google() && declare(k) && request.resource.data.keys().hasOnly(['uid'])
           && request.resource.data.uid == request.auth.uid
           && (exists(/databases/$(database)/documents/trips/$(k)/skdev/$(request.auth.uid))
-              || !exists(/databases/$(database)/documents/trips/$(k)/meta/skkey));
+              || (!exists(/databases/$(database)/documents/trips/$(k)/meta/skkey)
+                  && !existsAfter(/databases/$(database)/documents/trips/$(k)/meta/skkey)));
         allow update, delete: if false;
       }
       // L'ancien code skipper : on peut le créer une fois (10 caractères minimum), jamais le relire.
       match /meta/skkey {
-        allow create: if signed() && declare(k) && request.resource.data.code is string && request.resource.data.code.size() >= 10;
+        allow create: if signed() && declare(k) && vivant(k) && !existsAfter(ownerP(k)) && request.resource.data.code is string && request.resource.data.code.size() >= 10;
         allow read, update, delete: if false;
       }
       // Les appareils skipper de l'ancien mode : un appareil s'ajoute seulement avec le bon code.
       match /skdev/{uid} {
-        allow read: if signed() && request.auth.uid == uid;
-        allow create: if signed() && declare(k) && request.auth.uid == uid
+        allow read: if signed() && request.auth.uid == uid && vivant(k);
+        allow create: if signed() && declare(k) && vivant(k) && request.auth.uid == uid
           && request.resource.data.code == get(/databases/$(database)/documents/trips/$(k)/meta/skkey).data.code;
         allow update, delete: if false;
       }
       // Programme, journées et annonces : tout l'équipage lit, seul le skipper écrit.
-      match /prog/{id} { allow read: if signed(); allow write: if skipper(); }
-      match /days/{id} { allow read: if signed(); allow write: if skipper(); }
-      match /news/{id} { allow read: if signed(); allow write: if skipper(); }
+      match /prog/{id} { allow read: if lit(); allow write: if skipper(); }
+      match /days/{id} { allow read: if lit(); allow write: if skipper(); }
+      match /news/{id} { allow read: if lit(); allow write: if skipper(); }
       // Carnet de bord publié : le skipper seul écrit (les propositions, carnetp, restent ouvertes).
-      match /carnet/{id} { allow read: if signed(); allow write: if skipper(); }
+      match /carnet/{id} { allow read: if lit(); allow write: if skipper(); }
       // Fiche du bateau (nom, indicatif, MMSI, matériel) : le skipper seul écrit.
-      match /boat/{id} { allow read: if signed(); allow write: if skipper(); }
+      match /boat/{id} { allow read: if lit(); allow write: if skipper(); }
+      // Contenu du voyage en base (3.0, #32) : fiche, jours, lieux, photos. L'équipage lit, le skipper seul écrit.
+      match /voyage/{id} { allow read: if lit(); allow write: if skipper(); }
       // Lien visiteur (conf/pub) : tout l'équipage lit, seul le skipper le crée, le change ou le coupe.
-      match /conf/{id} { allow read: if signed(); allow write: if skipper(); }
+      match /conf/{id} { allow read: if lit(); allow write: if skipper(); }
       // Mesure d'usage : des totaux par semaine, sans nom ni téléphone. {lundi} est la date du lundi, « 2026-12-21 ».
       // L'appli ajoute 1 à un nombre ; elle ne peut ni les baisser ni les effacer. Le skipper seul lit une semaine,
       // une par une (#238), une fois les ajouts fermés (lundi + 10 jours).
@@ -82,7 +119,7 @@ service cloud.firestore {
           return vraiLundi() && request.time >= debut() && request.time < debut() + duration.value(10, 'd');
         }
         function close() { return vraiLundi() && request.time >= debut() + duration.value(10, 'd'); }
-        function permis() { return signed() && declare(k) && semaine() && request.resource.data.keys().hasOnly(gestes()); }
+        function permis() { return signed() && semaine() && request.resource.data.keys().hasOnly(gestes()) && declare(k); }
         // Un nombre absent vaut 0 : le retirer revient à le baisser, donc refusé. 0 ou 1 de plus, rien d'autre.
         // Une règle Firestore s'arrête, et refuse, au-delà de 1 000 calculs (atteint avec 33 nombres, #276). Les noms
         // sont donc rangés par sept : un paquet n'est vérifié que si l'un de ses nombres arrive (création) ou change
@@ -145,9 +182,9 @@ service cloud.firestore {
       // Tout le reste (équipage, idées, votes, caisse, courses, résas, notes) : ouvert à l'équipage,
       // sauf les dossiers protégés listés ci-dessus.
       match /{col}/{id} {
-        function ouvert() { return signed() && !(col in ['meta', 'skdev', 'prog', 'days', 'news', 'carnet', 'boat', 'conf', 'usage']); }
-        allow read: if ouvert();
-        allow write: if ouvert() && declare(k);
+        function ouvert() { return signed() && !(col in ['meta', 'skdev', 'prog', 'days', 'news', 'carnet', 'boat', 'conf', 'usage', 'voyage']); }
+        allow read: if ouvert() && vivant(k);
+        allow write: if ouvert() && declare(k) && vivant(k);
       }
     }
     // Fiche « je publie la vitrine » : un skipper y note son voyage.
@@ -169,10 +206,169 @@ service cloud.firestore {
       }
       function mine() { return resource.data.get('kh', null) == null || resource.data.kh == mykh(); }
       // « get » (lire une vitrine dont on a le lien) et pas « read », qui permettrait aussi de les lister.
-      allow get: if true;
-      allow create: if isSk() && request.resource.data.kh == mykh();
-      allow update: if isSk() && mine() && request.resource.data.kh == mykh();
+      // Voyage en historique : sa vitrine ne se lit plus, et ne se refait pas. Une vitrine absente ou sans
+      // empreinte (très ancienne) se lit comme avant.
+      function pasEnHistoire() { return !exists(/databases/$(database)/documents/histoire/$(mykh())); }
+      allow get: if resource == null || resource.data.get('kh', null) == null
+        || !(resource.data.kh is string) || !exists(/databases/$(database)/documents/histoire/$(resource.data.kh));
+      allow create: if isSk() && request.resource.data.kh == mykh() && pasEnHistoire();
+      allow update: if isSk() && mine() && request.resource.data.kh == mykh() && pasEnHistoire();
       allow delete: if isSk() && mine();
+    }
+    // ===== 3.0 : HISTORIQUE, VOYAGES PASSÉS, ACCÈS PAR PERSONNE (#32, #395, #401, #406, #407) =====
+    // Voyage à venir déclaré en base : declares/<empreinte de sa clé, sans « rec_ »> = {p, at}. Posé par le
+    // chef d'un voyage écrit dans la liste des règles (ni sa recette, ni un voyage lui-même déclaré en base).
+    match /declares/{h} {
+      function monK() { return get(/databases/$(database)/documents/skippers/$(request.auth.uid)).data.k; }
+      function peut(k) { return !k.matches('rec_.*') && ecrit(k) && chef(k); }
+      allow read: if signed() && resource.data.p == request.auth.uid;
+      allow create: if signed() && h.matches('[0-9a-f]{64}') && exists(/databases/$(database)/documents/skippers/$(request.auth.uid))
+        && peut(monK()) && request.resource.data.keys().hasOnly(['p', 'at'])
+        && request.resource.data.p == request.auth.uid && request.resource.data.at == request.time;
+      allow update: if false;
+      allow delete: if signed() && resource.data.p == request.auth.uid;
+    }
+    // Le marqueur d'historique. Il ne contient ni clé ni adresse : {p: le propriétaire, at: l'heure}.
+    // Posé par le chef du voyage noté sur sa fiche skippers/, vitrine coupée d'abord : le lien visiteur est
+    // noté coupé et la vitrine qu'il nommait est supprimée (ainsi, annuler ne la rouvre pas). Retiré par celui
+    // qui l'a posé. Lisible un par un par qui connaît la clé (l'appli peut dire « connecte-toi avec Google »),
+    // jamais listé, jamais modifié.
+    match /histoire/{h} {
+      function monK() { return get(/databases/$(database)/documents/skippers/$(request.auth.uid)).data.k; }
+      function confP(k) { return /databases/$(database)/documents/trips/$(k)/conf/pub; }
+      function vitrineCoupee(k) {
+        return !exists(confP(k)) || (get(confP(k)).data.get('off', false) == true
+          && (get(confP(k)).data.get('vk', null) == null || !exists(/databases/$(database)/documents/pub/$(get(confP(k)).data.vk))));
+      }
+      function peut(k) { return h == sha(k) && declare(k) && chef(k) && vitrineCoupee(k); }
+      allow get: if signed();
+      allow list, update: if false;
+      allow create: if signed() && exists(/databases/$(database)/documents/skippers/$(request.auth.uid)) && peut(monK())
+        && request.resource.data.keys().hasOnly(['p', 'at']) && request.resource.data.p == request.auth.uid
+        && request.resource.data.at == request.time;
+      allow delete: if signed() && resource.data.p == request.auth.uid;
+    }
+    // Qui a accès à quel voyage passé : une seule source. acces/<voyage>_<empreinte de l'adresse en minuscules>
+    // = {v: le voyage, a: l'adresse en minuscules, p: le propriétaire}. Le propriétaire du voyage crée et
+    // retire ; rien ne se modifie. Lu par le propriétaire (les siens) et par la personne (les siens, avec
+    // Google) : personne ne voit l'adresse d'un autre.
+    match /acces/{id} {
+      allow get, list: if signed() && (resource.data.p == request.auth.uid || (g() && resource.data.a == mel()));
+      allow create: if signed() && request.resource.data.keys().hasOnly(['v', 'a', 'p']) && request.resource.data.keys().hasAll(['v', 'a', 'p'])
+        && request.resource.data.p == request.auth.uid
+        && request.resource.data.v is string && request.resource.data.a is string
+        && request.resource.data.a.size() <= 254 && request.resource.data.a == request.resource.data.a.lower()
+        && request.resource.data.a.matches('[^@\\s]+@[^@\\s]+[.][^@\\s]+')
+        && id == request.resource.data.v + '_' + sha(request.resource.data.a)
+        && get(/databases/$(database)/documents/voyages/$(request.resource.data.v)).data.proprio == request.auth.uid;
+      allow update: if false;
+      allow delete: if signed() && resource.data.p == request.auth.uid;
+    }
+    // UN VOYAGE PASSÉ (ou un voyage passé en historique, recopié ici par l'appli du propriétaire).
+    // {v} : lettres minuscules, chiffres et tirets (« rec- » en tête pour les essais de la recette). La fiche
+    // porte « proprio », jamais changé, et « etat » (import, complet, retrait, retire) ; ni clé de lien ni adresse. Créée par le chef d'un voyage déclaré
+    // (quota). Elle ne se supprime jamais (un état « retiré » dans la fiche) : ainsi personne ne reprend son
+    // nom ni ce qu'elle contenait. Le propriétaire fait tout ; une personne désignée (accès à son adresse,
+    // posé par CE propriétaire) lit.
+    match /voyages/{v} {
+      function ficheP() { return /databases/$(database)/documents/voyages/$(v); }
+      function accesP() { return /databases/$(database)/documents/acces/$(v + '_' + sha(mel())); }
+      function proprio() { return signed() && exists(ficheP()) && get(ficheP()).data.proprio == request.auth.uid; }
+      function designePar(p) { return g() && exists(accesP()) && get(accesP()).data.v == v && get(accesP()).data.p == p; }
+      // Une personne désignée ne lit qu'un voyage dont la fiche dit « complet » : rien pendant un import, une
+      // reprise ou un effacement en cours, ni après le retrait.
+      function designe() { return g() && exists(ficheP()) && get(ficheP()).data.get('etat', '') == 'complet' && designePar(get(ficheP()).data.proprio); }
+      // Pour écrire ou cacher, une personne désignée a d'abord laissé son adresse au propriétaire (auteurs/).
+      function connu() { return designe() && exists(/databases/$(database)/documents/voyages/$(v)/auteurs/$(request.auth.uid)); }
+      function monK() { return get(/databases/$(database)/documents/skippers/$(request.auth.uid)).data.k; }
+      function peutCreer(k) { return declare(k) && chef(k); }
+      // Un identifiant à soi : <son identifiant>_00 à _99 (100 ajouts au plus par personne).
+      function aMoi(id) {
+        return id.size() == request.auth.uid.size() + 3 && id[0:request.auth.uid.size()] == request.auth.uid
+          && id[request.auth.uid.size():id.size()].matches('_[0-9]{2}');
+      }
+      // Cacher : un oui, signé et daté par le serveur, sans rien changer d'autre. Annuler : par la même
+      // personne, dans les 10 minutes.
+      function touche() { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cachee', 'cacheePar', 'cacheeAt']); }
+      function signe() { return request.resource.data.cacheePar == request.auth.uid && request.resource.data.cacheeAt == request.time; }
+      function cacheOuRemet() {
+        return connu() && touche() && signe() && (
+          (resource.data.cachee == false && request.resource.data.cachee == true)
+          || (resource.data.cachee == true && resource.data.cacheePar == request.auth.uid && request.resource.data.cachee == false
+              && request.time < resource.data.cacheeAt + duration.value(10, 'm')));
+      }
+      allow get: if signed() && (resource.data.proprio == request.auth.uid
+        || (resource.data.get('etat', '') == 'complet' && designePar(resource.data.proprio)));
+      allow list: if signed() && resource.data.proprio == request.auth.uid;
+      allow create: if signed() && v.matches('[a-z0-9][a-z0-9-]{0,39}') && request.resource.data.proprio == request.auth.uid
+        && exists(/databases/$(database)/documents/skippers/$(request.auth.uid)) && peutCreer(monK());
+      allow update: if signed() && resource.data.proprio == request.auth.uid && request.resource.data.proprio == request.auth.uid;
+      allow delete: if false;
+      // Contenu : le propriétaire écrit, les désignés lisent. La liste des dossiers est fermée.
+      match /{col}/{id} {
+        function contenu() { return col in ['jours', 'lieux', 'traces', 'equipage', 'textes']; }
+        allow read: if contenu() && (proprio() || designe());
+        allow write: if contenu() && proprio();
+      }
+      // Réservé au propriétaire : brouillons d'import, notes, lien d'album.
+      match /prive/{id} { allow read, write: if proprio(); }
+      // Photos (#401) : la vignette, la légende et les droits. « ouverte » et « cachee » sont toujours là,
+      // en oui ou non. Un désigné ne lit qu'une photo ouverte et non cachée (ses listes portent ces deux
+      // filtres). Il peut en cacher une, c'est tout. Quand le propriétaire cache lui-même, il ne laisse le
+      // nom de personne : un désigné ne peut pas remettre ce qu'il a caché.
+      match /photos/{id} {
+        allow read: if proprio() || (designe() && resource.data.ouverte == true && resource.data.cachee == false);
+        allow create, update: if proprio() && request.resource.data.ouverte is bool && request.resource.data.cachee is bool
+          && (request.resource.data.cachee == false || request.resource.data.get('cacheePar', null) == null
+              || (resource != null && resource.data.cachee == true));
+        allow delete: if proprio();
+        allow update: if resource.data.ouverte == true && cacheOuRemet();
+      }
+      // L'image entière d'une photo, même identifiant : lue une par une, si la photo est ouverte et non cachée.
+      match /grandes/{id} {
+        function ph() { return get(/databases/$(database)/documents/voyages/$(v)/photos/$(id)).data; }
+        allow read, write: if proprio();
+        allow get: if designe() && ph().ouverte == true && ph().cachee == false;
+      }
+      // Ajouts des personnes désignées (#406) : champs fermés, sans adresse ; « nom » est celui que l'auteur
+      // se donne. L'auteur encore désigné modifie son texte ; lui ou le propriétaire supprime. Toute personne
+      // désignée peut cacher un ajout (une image où elle figure), comme une photo : les listes des désignés
+      // portent le filtre « non caché ». Un ajout caché n'est remis ou supprimé que par le propriétaire (son
+      // auteur peut en écrire un autre : le remède est alors de lui retirer l'accès).
+      match /ajouts/{id} {
+        function court(d, c, n) { return !(c in d) || (d[c] is string && d[c].size() <= n); }
+        function bon(d) {
+          return d.keys().hasOnly(['par', 'nom', 'texte', 'img', 'jour', 'etape', 'lieu', 'photo', 'at', 'cachee', 'cacheePar', 'cacheeAt'])
+            && d.par == request.auth.uid && d.at == request.time && d.cachee is bool
+            && d.texte is string && d.texte.size() <= 2000 && court(d, 'nom', 40) && court(d, 'jour', 40) && court(d, 'etape', 40) && court(d, 'lieu', 40) && court(d, 'photo', 40)
+            && (!('img' in d) || (d.img is string && d.img.size() <= 300000 && d.img[0:23] == 'data:image/jpeg;base64,'));
+        }
+        allow read: if proprio() || (designe() && resource.data.cachee == false);
+        allow create: if connu() && aMoi(id) && bon(request.resource.data) && request.resource.data.cachee == false
+          && !('cacheePar' in request.resource.data) && !('cacheeAt' in request.resource.data);
+        allow update: if connu() && aMoi(id) && resource.data.par == request.auth.uid && resource.data.cachee == false && bon(request.resource.data)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cachee', 'cacheePar', 'cacheeAt']);
+        allow update: if cacheOuRemet();
+        allow update: if proprio() && touche() && request.resource.data.cachee is bool
+          && (request.resource.data.cachee == false || request.resource.data.get('cacheePar', null) == null);
+        allow delete: if proprio() || (signed() && resource.data.par == request.auth.uid && resource.data.cachee == false);
+      }
+      // Ce qui a été retiré (photo, ajout) : retraits/<même identifiant>. Sans cette marque, une restauration
+      // le ramènerait. Posée par le propriétaire, ou par l'auteur pour son propre ajout.
+      match /retraits/{id} {
+        allow read, write: if proprio();
+        // l'auteur, même après le retrait de son accès : la marque part avec la suppression, dans le même envoi
+        function ajoutP() { return /databases/$(database)/documents/voyages/$(v)/ajouts/$(id); }
+        allow create, update: if signed() && aMoi(id) && get(ajoutP()).data.par == request.auth.uid && get(ajoutP()).data.cachee == false
+          && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+      }
+      // Qui écrit ou cache : auteurs/<son identifiant> = {a: son adresse}. Lu par lui et par le propriétaire
+      // seulement ; retiré par le propriétaire seulement (pour écarter quelqu'un, c'est son accès qu'on retire).
+      match /auteurs/{uid} {
+        allow read: if proprio() || (signed() && request.auth.uid == uid);
+        allow create, update: if designe() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['a']) && request.resource.data.a == mel();
+        allow delete: if proprio();
+      }
     }
   }
 }

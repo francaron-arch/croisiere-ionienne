@@ -74,22 +74,21 @@ $("gpsB").onclick=()=>GPS.watch!=null?gpsStop():gpsStart();
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&GPS.watch!=null)gpsStop()});
 
 /* ---------- 👍 sur le programme ---------- */
-const crewIds=()=>DATA.crew.map(m=>m.id);
 /* bloc de la fiche : bouton et prénoms. Rien pour un visiteur ni sans voyage. */
 /* Un seul bloc de vote partout : 👍 et 👎 côte à côte, avec leurs compteurs. Toucher l'un remplace
    l'autre, le retoucher annule. short : version sans les mots, pour les cartes et les listes. */
 function voteHtml(n,m,up,down,aUp,aDown,short){const b=(on,cls,ico,word,count,attr)=>'<button type="button" class="vt '+cls+(on?" on":"")+'" '+attr+' aria-pressed="'+!!on+'" aria-label="'+word+(count?" : "+count:"")+'">'+ico+(short?" "+(count||""):" "+word+(count?" · "+count:""))+'</button>';
   return'<div class="votes'+(short?" sm":"")+'">'+b(up,"up","👍","Ça me tente",n,aUp)+b(down,"dn","👎","Pas pour moi",m,aDown)+'</div>'}
 /* escales et activités : les votes sont dans envies (s = pour, r = contre) */
-function stopVotes(id,short){const ids=crewIds(),who=envyWho(DATA.envies,id,ids),no=outWho(DATA.envies,id,ids);
+function stopVotes(id,short){const ids=crewSur(),who=envyWho(DATA.envies,id,ids),no=outWho(DATA.envies,id,ids);
   return voteHtml(who.length,no.length,!!ME&&who.includes(ME),!!ME&&no.includes(ME),'data-vote="s" data-id="'+esc(id)+'"','data-vote="r" data-id="'+esc(id)+'"',short)}
-function envyBlock(o){if(!TK||VIS)return"";const ids=crewIds(),who=envyWho(DATA.envies,o.id,ids),no=outWho(DATA.envies,o.id,ids);
+function envyBlock(o){if(!TK||VIS)return"";const ids=crewSur(),who=envyWho(DATA.envies,o.id,ids),no=outWho(DATA.envies,o.id,ids);
   return'<div class="envy" id="envyB">'+stopVotes(o.id)+(who.length?'<span>👍 '+esc(who.map(mName).join(", "))+'</span>':'')+(no.length?'<span>👎 '+esc(no.map(mName).join(", "))+'</span>':'')+outRow(o)+'</div>'}
 /* les mêmes boutons sur les cartes du programme */
 function envyTag(id){if(!TK||VIS)return"";return'<div class="envyT">'+stopVotes(id,true)+'</div>'}
 /* 👍 (champ s) et 👎 (champ r) s'excluent : cocher l'un décoche l'autre */
-function toggleEnvy(id,field="s",e){if(rebond("envie:"+field+":"+id,e))return;needMe(()=>{const d=DATA.envies.find(x=>x.id===ME)||{},s=d.s||[],r=d.r||[],cur=field==="s"?s:r,on=!cur.includes(id),other=field==="s"?r:s;
-  const v={[field]:on?cur.concat(id):cur.filter(x=>x!==id)};if(on){v[field==="s"?"r":"s"]=other.filter(x=>x!==id);usage("vote")}ST.set("envies",ME,v,true)})}
+function toggleEnvy(id,field="s",e){if(rebond("envie:"+field+":"+id,e))return;const revient=retire();needMe(()=>{const d=DATA.envies.find(x=>x.id===ME)||{},s=d.s||[],r=d.r||[],cur=field==="s"?s:r,on=revient||!cur.includes(id),other=field==="s"?r:s;
+  const v={[field]:on?cur.filter(x=>x!==id).concat(id):cur.filter(x=>x!==id)};if(on){v[field==="s"?"r":"s"]=other.filter(x=>x!==id);usage("vote")}ST.set("envies",ME,v,true)})}
 /* on ne redessine que ce qui montre les 👍, pour ne pas faire sauter la fiche ou la liste */
 function envyRefresh(){if(S.vb)draw();const b=$("envyB");if(b&&S.sheetId&&BY[S.sheetId])b.outerHTML=envyBlock(BY[S.sheetId]);
   cartes().forEach((el,i)=>{const it=S.list[i];if(!it||it.k!=="st")return;const t=el.querySelector(".envyT");if(t)t.remove();const im=el.querySelector(".im");if(im)im.insertAdjacentHTML("beforeend",envyTag(it.id))})}
@@ -109,7 +108,7 @@ const ideaIco=i=>i.stop?STOPE[i.stop]:(ICAT[i.cat]||ICAT.autre)[0];
 const ideaGenre=i=>i.stop?STOPL[i.stop]:(ICAT[i.cat]||ICAT.autre)[1];
 const COKL={fond:"Fond et tenue de l'ancre",vent:"Abri du vent",prof:"Profondeur (1,21 m de tirant d'eau)",large:"Place pour 6,79 m de large"};
 const isProp=i=>!!i.stop&&!ideaInProg(i,PROG)&&i.la!=null;
-const nopeN=i=>Object.keys(i.nons||{}).filter(k=>i.nons[k]).length;
+const nopeN=i=>pouces(i,"nons").length;
 /* Ce que changerait une modif du programme, sans rien enregistrer : on l'applique, on lit, on revient. */
 function tryProg(prog,days){const P0=PROG,D0=DAYO;
   return sansTrace(()=>{PROG={...PROG};DAYO={...DAYO};
@@ -207,6 +206,6 @@ function propMk(toS,inV,lab,ppn,shown,libre){const out=[];if(!PROPS||VIS||!TK||S
     const n=i.t.length>18?i.t.slice(0,17)+"…":i.t,w=tw(n,12),g=(ppn>9||sel)&&[p[0]-r-4-w,p[0]+r+4].find(x=>libre({x,y:p[1]-8,w,h:16}));
     if(g!==undefined&&g!==false||sel)out.push('<text class="lbl" x="'+(typeof g==="number"?g:p[0]-r-4-w)+'" y="'+p[1]+'" dominant-baseline="central" font-size="12" stroke-width="3.4" style="fill:'+PINK+'">'+esc(n)+'</text>');
     if(t)out.push(pillSvg(p[0],p[1]+r+11,t,PINK))});
-  const ids=crewIds();shown.forEach(o=>{const t=voteTxt(envyWho(DATA.envies,o.id,ids).length,outWho(DATA.envies,o.id,ids).length),p=toS(o.la,o.lo);if(t&&inV(p))out.push(pillSvg(p[0],p[1]+22,t,"#0a3b58"))});
+  const ids=crewSur();shown.forEach(o=>{const t=voteTxt(envyWho(DATA.envies,o.id,ids).length,outWho(DATA.envies,o.id,ids).length),p=toS(o.la,o.lo);if(t&&inV(p))out.push(pillSvg(p[0],p[1]+22,t,"#0a3b58"))});
   return out}
 propBtn();

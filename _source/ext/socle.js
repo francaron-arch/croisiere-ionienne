@@ -68,7 +68,7 @@ const now=()=>Date.now();
    web. #s=… ajoute le code skipper, #v=… ouvre la vitrine visiteur. Les clés sont gardées
    dans le localStorage pour que l'appli installée s'en souvienne :
    ion27:k (voyage), ion27:s:<k> (code skipper), ion27:me:<k> (qui je suis),
-   ion27:pres:<voyage> (présentation déjà montrée), ion27:garde:<voyage> (« Tout est gardé » vu), ion27:v (vitrine d'un visiteur ; jamais écrite en aperçu), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur),
+   ion27:pres:<voyage> (présentation déjà montrée), ion27:v (vitrine d'un visiteur ; jamais écrite en aperçu), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur),
    ion27:us:<voyage> (gestes déjà comptés cette semaine), ion27:passk:<voyage> (pas le skipper, vérifié), ion27:theme (affichage clair ou sombre). */
 const QS=new URLSearchParams(location.hash.slice(1));
 const VK=visKey(QS.get("k"),QS.get("v"),LS.get("ion27:k"),LS.get("ion27:v")),VIS=!!VK;
@@ -251,7 +251,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   fix("days",(l,meta)=>{if(!progTake("days",l,meta))return;DAYO=cleanDays(toMap(l));if(progReady()&&FRESH.prog&&FRESH.days)majRecu();schedRefresh();schedPub();metPrefetch();wxAuto()});
   const CLEAN={crew:cleanCrew,bring:cleanBring,polls:cleanPolls,docs:cleanDocs,news:cleanNews,conf:cleanConf,notes:cleanNotes};
   ["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat","quiz","notes"].forEach(c=>fix(c,l=>{gotIt(c,l);if(c==="carnet"){DATA.wx=cleanWx(l);DATA.bord=cleanBord(l);DATA.ici=cleanIci(l)} /* météo, livre de bord et lieux notés voyagent avec le carnet (#35, #315) */
-    if(c==="boat")boatPhotos(l);const ficheAvant=c==="boat"&&BOATVU&&JSON.stringify(DATA.boat);if(c==="boat")BOATVU=1;l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;if(c==="ideas"||c==="crew")blocsRefresh();schedCrew();if(c==="envies")envyRefresh();if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);if(ficheAvant!==JSON.stringify(DATA.boat))renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news"||c==="carnetp")showNews();usRafraichit()}));
+    if(c==="boat")boatPhotos(l);const ficheAvant=c==="boat"&&BOATVU&&JSON.stringify(DATA.boat);if(c==="boat")BOATVU=1;l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;if(c==="ideas"||c==="crew")blocsRefresh();schedCrew();if(c==="envies"||c==="crew")envyRefresh(); /* les pouces (carte, cartes du programme, fiche) suivent la liste (#370) */if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);if(ficheAvant!==JSON.stringify(DATA.boat))renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news"||c==="carnetp")showNews();usRafraichit()}));
   SYNC.ready=true;
   skInit();
   renderCrew();updDot();apRetour()}

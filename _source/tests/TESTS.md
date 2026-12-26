@@ -93,6 +93,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U231 | Aperçu « comme mes proches » : seulement sur un téléphone qui a son invitation (#31) | unit |
 | U285 | Sous le podium : écart hors de portée, égalité avec le 3e, « Seul au classement » (#285, #410) | unit |
 | U410 | Quiz : meilleur passage, étoile gardée, anciens résultats, rien d'écrit pour moins bien (#410) | unit |
+| U370 | Équipier retiré : votes, pouces et objet non comptés, liste pas sûre on compte tout, rien d'effacé (#370) | unit |
 | U297 | Mode équipier : repère du même voyage, téléphone skipper, jamais un visiteur (#297) | unit |
 | U104 | Lien touché appli ouverte ; visiteur qui revient par l'icône (#149) | unit |
 | U105 | Compte à rebours en jours calendaires, juste le matin du départ (#124) | unit |
@@ -158,6 +159,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U330 | Photos du bateau reçues : emplacement connu, JPEG intégré seulement, image vide ignorée (#299) | unit |
 | U193 | Météo : date du jour, mouillage de la nuit (samedi du retour : celui du vendredi), journée finie à 20 h | unit |
 | U170 | Voyage : aucun identifiant de la 2.17 (jours, escales, sorties, trajets, photos) ne disparaît, et chaque rôle désigne un jour ou une escale qui existe | unit |
+| U3201 | Rien de la 3.0 en production (#32) : aucune ligne des fichiers `_source/v3/` dans `index.html` ni `demo/index.html`, `fb.js` sans le repère de la 3.0 (et celui de la recette avec), `fb-entry.js` n'en parle pas, la construction ne les ajoute que pour la recette | unit |
+| U3202 | Écran d'essai de la 3.0 : oui, non ou illisible pour chacun des six points, avec quoi faire | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
 | U162 | Restauration : le lien visiteur du jour n'est ni écrit ni supprimé ; base perdue il est remis coupé ; clé mal formée ignorée (#274) | unit |
 | U163 | Sauvegarde : tout dossier que l'appli lit ou écrit est copié ou exclu exprès, et « Restaurer » les propose tous (#274) | unit |
@@ -185,6 +188,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F10 | Recette : sa vue des proches part au toucher seulement, avec sa propre empreinte (#31) | auto (émulateur) |
 | F7 | Lien coupé : le téléphone d'un autre skipper, revenu en ligne, ne le rouvre pas (#136) | auto (émulateur) |
 | F11 | Météo du carnet : créée par le skipper sous les vraies règles, lue par l'équipage, correction jamais recouverte (#35) | auto (émulateur) |
+| F13 | Recette, 3.0 à l'essai (#32) : la page de recette construite pour de bon ; « Essayer la 3.0 » puis « Vérifier mon compte » donne six réponses par oui ou non, sans adresse ni identifiant, sans rien écrire dans le vrai voyage | auto (émulateur) |
 | F9 | Mesure d'usage : deux téléphones s'additionnent, hors ligne compris ; avec un ancien `fb.js`, rien ne bloque et rien n'est compté (#179) | auto (émulateur) |
 | F5 | Aucune différence de texte ni d'image entre deux copies de l'appli | à la demande |
 
@@ -219,8 +223,6 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E2421 | Carte détaillée : réponse abîmée refusée puis reprise, copie amputée non utilisée (#242) | auto |
 | E2422 | Carte détaillée : après une nouvelle version publiée et sans réseau l’ancienne copie sert, le thème garde le zoom, monde demandé au dézoom seulement, service en panne sans effet (#242) | auto |
 | E2423 | Carte détaillée : le bouton « Carte » se voit sur tout écran sans cacher d’escale ni de bouton ; il s’efface sous un filtre | auto |
-| E394 | Tout est gardé : dit une fois sur l'accueil (équipier, skipper, appli déjà utilisée), derrière les annonces, trois tailles d'écran, double toucher sans effet, puis relu dans Infos hors ligne | auto |
-| E3941 | Tout est gardé : ni visiteur, ni sans invitation, ni démo ; repère propre à chaque voyage | auto |
 | U2420 | Projection Mercator et son retour, échelle (#242) | unit |
 | U2421 | Sortie de zone : un débord ne compte pas (#242) | unit |
 | U2422 | Marque de la copie, fichiers à prendre, adresses refusées (#242) | unit |
@@ -282,6 +284,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E30 | La nuit remplacée redevient la nuit ; escales retirées puis remises à leur place | auto |
 | E32 | Infos : première ouverture sur le trajet avant le départ, sur la météo pendant la croisière | auto |
 | E33 | Caisse et courses retirées : plus de rubrique à aucune période ; anciennes données laissées en base, y compris en retirant quelqu'un | auto |
+| E370 | Équipier retiré : totaux et noms sans lui (sondages ouverts et clos, idées, « qui apporte »), rien d'effacé, retour avec le même prénom, liste pas sûre inchangée (#370) | auto |
 | E34 | Accueil « Infos et sécurité » et « Urgences » ; carnet dans Infos › À bord ; jeu dans son onglet | auto |
 | E35 | Journée vidée : la nuit remise en premier reste une nuit | auto |
 | E36 | Retirer la nuit retenue : l'ancienne redevient la nuit | auto |
@@ -455,6 +458,14 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | B4 | Règles sur émulateur (`rules-emu.mjs`, lancé avec B3) : une vitrine se lit avec son lien mais ne se liste jamais, pas de liste des voyages, programme et annonces fermés à l'équipage, code et appareils skipper illisibles, rien sans connexion | auto CI |
 | B5 | Règles sur émulateur (dans `rules-emu.mjs`) : voyage non déclaré = aucune écriture (liste, code, propriétaire, appareil, vitrine) ; voyage déclaré et sa recette = équipage normal ; lecture inchangée ; modèle non rempli refusé ; retour arrière | auto CI |
 | B7 | Règles sur émulateur (dans `rules-emu.mjs`) : totaux d'usage, +0 ou +1 seulement, geste connu, vrai lundi, semaine ouverte ; ni lecture d'une semaine ouverte ni suppression, skipper compris ; voyage non déclaré refusé ; fiche pleine des 33 noms : ajouts, retrait, virgule, ancien téléphone (#276) | auto (émulateur) |
+| B31 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : contenu du voyage en base (`trips/<clé>/voyage`) : l'équipage lit, le skipper seul écrit | auto (émulateur) |
+| B32 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : fiche d'un voyage passé : créée par le chef d'un voyage déclaré, jamais donnée ni supprimée, listée par son propriétaire seul, même refus qu'elle existe ou non | auto (émulateur) |
+| B33 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : accès par personne : posé et retiré par le propriétaire, jamais modifié ; adresse en minuscules, sans espace ; lu par le propriétaire et par la personne (Google, adresse vérifiée) ; compte par mot de passe et adresse non vérifiée refusés | auto (émulateur) |
+| B34 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : contenu d'un voyage passé (jours, lieux, traces, équipage, textes) lu par les désignés, écrit par le propriétaire ; dossier privé ; dossier inventé refusé | auto (émulateur) |
+| B35 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : photos : un désigné ne lit que les ouvertes non cachées (listes filtrées), en cache une et annule dans les 10 minutes, ne remet pas ce que le propriétaire a caché ; image entière lue une par une | auto (émulateur) |
+| B36 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : ajouts des désignés : identifiant à soi (100 au plus), champs fermés, sans adresse ; cachés par toute personne désignée, remis par le propriétaire ; marque de retrait ; qui a écrit, lu par le propriétaire seul | auto (émulateur) |
+| B37 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : historique : marqueur posé par le chef, vitrine coupée d'abord ; le lien d'équipage ne lit ni n'écrit plus, la vitrine est fermée, la recette a le sien ; annuler rouvre, sans la vitrine ; propriétaire sans code sans aucun droit | auto (émulateur) |
+| B38 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : voyage déclaré en base par le chef d'un voyage de la liste : marche comme un autre, compteurs d'usage pleins compris ; ni chaîne, ni depuis la recette | auto (émulateur) |
 | S6 | Recette, sur le téléphone de François : connexion Google dans l'appli installée, puis mode avion | main |
 
 ## Démo à partager
@@ -686,5 +697,9 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.25.1 | Démo, photos nettes et vraie carte (#345) : U3450 change (copies réduites de 1 200 px au plus, au lieu de vignettes de 240 px, à la demande de François), E3450 vérifie la carte des Ioniennes et de Naples. |
 | 26/12/2026 | v2.25.2 | Accueil, pastilles sur une ligne (#412) : E412 nouveau ; le cas « deux rangées » sort d'E105. |
 | 26/12/2026 | v2.26.0 | « Tout est gardé » (#394) : E394, E3941 ; A3, A4, A5, E305, E322 et E346 en local. Sauvegarde des futurs voyages (#408) : U408, U4081, U4082, B10 (`npm run test:backup`) ; toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.27.0 | Barème du quiz (#410) : U410 ; U55, U60 à U62, U135, U181, U285, E47, E105, E134, E181, E285, Q1 à Q9 suivent le nouveau barème ; toute la suite. |
 | 26/12/2026 | v2.27.0 | Barème du quiz (#410) : U410 ; U55, U60 à U62, U135, U181, U285, E47, E134, E181, E285, Q1 à Q9 suivent le nouveau barème ; toute la suite. |
-| 26/12/2026 | v2.27.1 | Carnet, correction gardée au rechargement (#368) : U3680, E3680 ; E24, E27, E315x et toute la suite carnet. |
+| 26/12/2026 | v2.27.1 | Équipier retiré plus compté (#370) : U370, E370 ; unitaires et E370 en local, toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.27.2 | Règles de la 3.0 et écran d'essai en recette (#32) : B31 à B38 (nouveaux, avec B3, B4, B5, B7 inchangés), U3201, U3202, F13 ; toute la suite émulateur (12 parcours) et les unitaires en local ; trois tours de relecture (testeur : 47 puis 140 attaques). Rien dans la vraie appli : page et `fb.js` identiques à la 2.27.0. |
+| 26/12/2026 | v2.27.3 | Retrait de « Tout est gardé » (#394, demande de François) : E394 et E3941 partent avec lui, A4 vérifie son absence ; #408 et #410 gardés ; toute la suite par GitHub. |
+| 26/12/2026 | v2.27.4 | Carnet, correction gardée au rechargement (#368) : U3680, E3680 ; E24, E27, E315x et toute la suite carnet. |

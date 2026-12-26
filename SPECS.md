@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **26/12/2026** · équipage : **v2.24.5** · recette : voir le journal des versions (elle peut être en avance)
+État au **26/12/2026** · équipage : **v2.25.2** · recette : voir le journal des versions (elle peut être en avance)
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -119,8 +119,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 | Après | Revivre la croisière | Espace équipage |
 
 - Le numéro de version est en bas. Le toucher ouvre le journal des versions ; le journal technique est derrière.
-- 🧪 v2.25.0 (#393), journal regroupé : les versions sont rangées en groupes (le plus récent en haut), chacun avec un titre, les versions couvertes et trois lignes au plus. « Voir les versions » déroule les entrées comme avant, « Refermer » les replie ; tout est replié à chaque ouverture. En recette, chaque version absente de la vraie appli reste signalée, et le groupe le dit (« pas encore » ou « en partie pas encore »).
-- 🧪 v2.25.0 (#392), « Nouveau dans l'appli » : quand un nouveau groupe du journal arrive, une fenêtre montre ses trois lignes, avec « OK » et « Voir le détail » (le journal). Une seule fois par groupe et par téléphone : la croix, « OK », à côté et Échap la ferment. Rien à la première ouverture (y compris la première après la mise à jour qui apporte la fenêtre), rien pour le visiteur, l'aperçu « mes proches » ni la démo, rien tant qu'une autre fenêtre est ouverte ou après un premier toucher (ce sera la fois suivante). Elle ne dit rien des changements du voyage, signalés comme avant. Rien n'est envoyé. Ouverte sans qu'on ait touché l'écran, le « retour » d'Android peut quitter l'appli au lieu de la fermer : elle ne revient pas pour autant. En recette, « Revoir « Nouveau dans l'appli » » (données d'essai) permet de l'essayer.
+- ✅ v2.25.0 (#393), journal regroupé : les versions sont rangées en groupes (le plus récent en haut), chacun avec un titre, les versions couvertes et trois lignes au plus. « Voir les versions » déroule les entrées comme avant, « Refermer » les replie ; tout est replié à chaque ouverture. En recette, chaque version absente de la vraie appli reste signalée, et le groupe le dit (« pas encore » ou « en partie pas encore »).
+- ✅ v2.25.0 (#392), « Nouveau dans l'appli » : quand un nouveau groupe du journal arrive, une fenêtre montre ses trois lignes, avec « OK » et « Voir le détail » (le journal). Une seule fois par groupe et par téléphone : la croix, « OK », à côté et Échap la ferment. Rien à la première ouverture (y compris la première après la mise à jour qui apporte la fenêtre), rien pour le visiteur, l'aperçu « mes proches » ni la démo, rien tant qu'une autre fenêtre est ouverte ou après un premier toucher (ce sera la fois suivante). Elle ne dit rien des changements du voyage, signalés comme avant. Rien n'est envoyé. Ouverte sans qu'on ait touché l'écran, le « retour » d'Android peut quitter l'appli au lieu de la fermer : elle ne revient pas pour autant. En recette, « Revoir « Nouveau dans l'appli » » (données d'essai) permet de l'essayer.
 - Un bouton propose d'installer l'appli tant qu'elle ne l'est pas.
 
 ✅ v1.24 : l'accueil propose aussi « Infos et sécurité » (ex « Vol, bateau, budget ») et « 🆘 Urgences », qui ouvre directement les numéros.
@@ -136,7 +136,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ✅ v1.23 : « Espace équipage » (nom unique depuis la ✅ v2.3.0, #150 ; avant « Préparer ensemble ») et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Depuis la v2.1.1 (✅), le « retour » du téléphone fait de même.
 - ✅ v2.8.4 (#280) : sur téléphone tenu debout (600 points de large au plus), des boutons bas (44 points au moins) : « Découvrir le programme » sur toute la largeur, les autres deux par deux ; la ligne de version tient sur une ligne.
 - ✅ v2.9.2 (#280) : sur téléphone debout, deux zones : le bonjour, les messages, la date et le titre en haut, sans le paragraphe sous le titre ; les pastilles et les boutons en bas, avec peu de vide dessous. Les boutons sont dessinés plus bas (38 points) ; la zone qui répond au doigt reste de 44 points.
-- 🧪 v2.25.2 (26/12, #412) : les pastilles tiennent toujours sur une seule ligne. Quand la place manque (petit téléphone, grande police, textes longs comme « 12 votes »), elles se serrent, puis le picto passe au-dessus du texte.
+- ✅ v2.25.2 (26/12, #412) : les pastilles tiennent toujours sur une seule ligne. Quand la place manque (petit téléphone, grande police, textes longs comme « 12 votes »), elles se serrent, puis le picto passe au-dessus du texte.
 - ✅ v2.11.1 (#305) : tant qu'une annonce n'est pas marquée « OK, vu », « Urgences » se tient en haut de l'accueil, sur tous les écrans, à la place du nom du bateau : une longue annonce ne le pousse plus hors de l'écran.
 - ✅ v2.21.0 (#329) : sur un téléphone couché, l'accueil défile sous « Urgences » sans jamais passer derrière lui : le message du skipper et son compteur restent lisibles en entier.
 
@@ -260,7 +260,6 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.23.1 (#357) : un double toucher sur le bouton qui demande le prénom ne referme pas la fenêtre et n'actionne aucun de ses boutons (un second toucher au même endroit, aussitôt après, est ignoré).
 - On la relit dans Espace équipage › Groupe, « À quoi sert l'appli ? ».
 - Ni le visiteur ni la personne sans invitation ne la voient.
-- 🧪 v2.26.0 (#394) : « Tout est gardé », une carte de l'accueil, dit une fois à chacun que ses photos, notes et votes restent dans l'appli après la croisière, qui peut les lire et à qui demander le retrait d'une photo (une note se retire par la personne qui l'a écrite). « OK, vu » la retire de ce téléphone pour ce voyage ; elle se range après les annonces du skipper. Un téléphone qui avait déjà l'appli la voit aussi. À relire, hors ligne aussi, dans Infos › Départ › Trajet. Ni le visiteur, ni la démo, ni la personne sans invitation ne la voient.
 - ✅ v1.27 : un lien collé dans « Rejoindre » garde sa clé entière, tiret compris (voyages d'essai).
 - ✅ v2.2.1 : un lien d'invitation touché alors que l'appli est déjà ouverte est pris en compte (avec confirmation si une saisie est en cours).
 - ✅ v2.2.1 : un prénom déjà pris demande « C'est toi ? ». Non : l'appli propose d'ajouter une initiale. Pas de question sur un téléphone déjà lié à cette fiche.
@@ -308,6 +307,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Une voix par personne. On la change en touchant un autre choix, on l'annule en retouchant le même.
 - On voit qui a voté quoi.
 - Clore, rouvrir ou supprimer : l'auteur du vote ou le skipper.
+- 🧪 v2.27.1 (#370) : quand le skipper retire quelqu'un de l'équipage, ses votes, ses 👍 et ses 👎 ne sont plus comptés ni nommés (sondages ouverts et clos, idées, carte), et un objet qu'elle apportait redevient libre. Rien n'est effacé : en réécrivant le même prénom, elle retrouve tout, sauf un objet que quelqu'un d'autre a pris entre-temps (et sauf un prénom écrit sans aucune lettre latine, qui est repris comme une nouvelle personne). Cela vaut aussi pour les 👍 et 👎 des escales. Le résultat d'un sondage clos peut donc changer. Tant que la liste d'équipage n'est pas arrivée (première ouverture, hors ligne), rien n'est retiré des totaux.
 
 ## Qui apporte quoi
 
@@ -434,7 +434,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Bateau, vol, budget et eau sont inventés (fiches de `donnees/demo/` à la place des vraies) : ni nom du bateau loué, ni annonce, ni prix. Escales, lieux et numéros d'urgence publics restent réels.
 - N'y sont pas : l'installation, les liens à partager (invitation, visiteur, skipper), « Voir comme mes proches », « Passer en équipier », « Une remarque », la feuille de route à imprimer, et les numéros d'urgence sur Naples.
 - Revenir à l'adresse de la démo ramène à « Mes voyages » ; recharger garde le rôle et le voyage.
-- 🧪 v2.25.1 (26/12) : photos de Naples en copies réduites (1 200 px au plus), sans données cachées. Vraie carte détaillée (#242) affichée d'elle-même, sans bouton ni téléchargement à gérer : le téléphone ne lit que les morceaux affichés et ne garde rien ; aucun appel à la carte du monde. Naples a sa zone à elle (`donnees/demo/zones.js`), que l'appli ne connaît pas. Sans affichage 3D, sans réseau ou si les morceaux n'arrivent pas, la carte dessinée reste entière ; pas de dézoom au-delà de la croisière.
+- ✅ v2.25.1 (26/12) : photos de Naples en copies réduites (1 200 px au plus), sans données cachées. Vraie carte détaillée (#242) affichée d'elle-même, sans bouton ni téléchargement à gérer : le téléphone ne lit que les morceaux affichés et ne garde rien ; aucun appel à la carte du monde. Naples a sa zone à elle (`donnees/demo/zones.js`), que l'appli ne connaît pas. Sans affichage 3D, sans réseau ou si les morceaux n'arrivent pas, la carte dessinée reste entière ; pas de dézoom au-delà de la croisière.
 
 ## Passer en équipier
 
@@ -539,7 +539,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - ✅ Seuls les champs changés sont envoyés : si deux personnes corrigent le même champ, la dernière l'emporte. Hors ligne, la correction s'affiche tout de suite et part au retour du réseau.
 - ✅ Proposition publiée ou retirée pendant qu'on la corrige : un message, et la saisie reste à l'écran. Si la correction a été faite hors ligne, elle peut être perdue (jusqu'à la v1.25).
 - ✅ v1.27 : une correction faite hors ligne est gardée sur le téléphone ; si la proposition a été publiée ou retirée sans elle, le texte revient dans le formulaire avec un message.
-- 🧪 v2.27.1 (#368) : une correction en cours (jour, mot, photo) est gardée sur le téléphone. Si la page se recharge, le formulaire « Modifier le souvenir » revient avec elle ; une photo qui n'était pas prête est redemandée. Elle s'efface quand on enregistre ou annule. Enregistrer avant que les souvenirs soient arrivés ne crée rien : un message demande de réessayer. Une ancienne version de l'appli n'y touche pas.
+- 🧪 v2.27.4 (#368) : une correction en cours (jour, mot, photo) est gardée sur le téléphone. Si la page se recharge, le formulaire « Modifier le souvenir » revient avec elle ; une photo qui n'était pas prête est redemandée. Elle s'efface quand on enregistre ou annule. Enregistrer avant que les souvenirs soient arrivés ne crée rien : un message demande de réessayer. Une ancienne version de l'appli n'y touche pas.
 - ✅ v1.27 : « Publier » relit la proposition sur le serveur au moment de publier, et garde donc la dernière correction reçue par la base. Il faut du réseau ; sinon un message le dit et la proposition reste en attente.
 
 - ✅ v2.1.1 : la photo qu'on est en train de choisir reste, même si une donnée de l'équipage arrive au même moment.
@@ -695,3 +695,21 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Alertes sur la journée : plus de 25 MN, départ tard le premier samedi, retour à la base tardif le vendredi, pas de nuit au mouillage.
 - « Horaires à revoir » : les escales d'une journée ont changé, pas ses horaires. Le skipper les corrige avec « Modifier la journée ».
 - « Supprimer ce spot » sur une escale retenue (1.20.5) : la proposition redevient à retenir, et la nuit qu'elle avait changée en pause bain redevient la nuit, même si l'escale avait d'abord été retirée. ✅ v1.23.1 : l'escale retenue note la nuit qu'elle remplace, qui redevient la nuit même si le skipper l'avait créée ou si la journée a changé. Elle revient aussi si elle était « sortie de la journée ». Pour une escale retenue avant, seule une nuit d'origine est rétablie. Une journée ne garde qu'une nuit.
+
+## Version 3.0 en préparation (tickets #32, #395, #401, #406, #407)
+
+🧪 v2.27.2, **dans la recette seulement**. Rien de la 3.0 n'est dans la vraie appli ni dans la démo : ses fichiers sont dans `_source/v3/`, ajoutés par la seule construction de recette, et la recette charge son propre `fb.js` (`_source/v3/fb/`). Le test U3201 le vérifie.
+
+### Essayer la 3.0 (recette, skipper)
+- Quand j'ouvre le menu « Skipper » de la recette, je vois en bas « Version 3.0 (à l'essai) » et le bouton « Essayer la 3.0 ». Tant que je ne l'ai pas touché, aucun écran de la 3.0 n'apparaît.
+- Quand je touche « Essayer la 3.0 », la page se recharge ; le bouton devient « Ne plus essayer la 3.0 » et « Vérifier mon compte » apparaît. Ce choix reste sur cet appareil, pour la recette seulement.
+- Quand je touche « Vérifier mon compte », je vois six lignes en oui ou non : compte Google attaché, adresse donnée et vérifiée par Google, propriétaire et appareil rattaché dans la recette, puis dans le vrai voyage. Une ligne à « non » dit quoi faire. Ni adresse ni identifiant ne sont affichés ou enregistrés ; rien n'est écrit en base.
+- Sans réseau : « Vérification impossible sans réseau ». Autre échec, ou mode démo : « Vérification impossible pour l'instant ».
+- Un équipier de la recette ne voit pas ce bloc. Le choix « Essayer la 3.0 » est rangé avec les autres réglages de la recette (préfixe `rec:`) : la vraie appli ne le lit pas.
+
+### Droits de la 3.0 (règles écrites et essayées, **pas encore publiées**)
+- Contenu d'un voyage à venir en base (`trips/<clé>/voyage`) : l'équipage lit, le skipper seul écrit.
+- Voyage passé (`voyages/<v>`) : son propriétaire fait tout ; les personnes qu'il désigne par leur adresse Google lisent, et personne ne voit l'adresse d'un autre. La fiche ne se supprime pas (état « retiré »).
+- Photos : une personne désignée ne voit que les photos ouvertes et non cachées ; elle peut en cacher une, et revenir sur son geste pendant 10 minutes. Ajouts : 100 au plus par personne, sans adresse ; tout le monde peut en cacher un, le propriétaire seul le remet.
+- Historique : quand le skipper propriétaire le demande, le lien d'équipage ne lit ni n'écrit plus rien et la vitrine des proches est fermée ; le voyage se relit avec Google. Annuler rouvre le lien d'équipage, pas la vitrine.
+- Un second voyage se déclare en base, sans republier les règles.

@@ -1,6 +1,6 @@
 # Architecture solution
 
-État au 26/12/2026. En service chez l'équipage : v2.24.5.
+État au 26/12/2026. En service chez l'équipage : v2.25.2.
 
 Ce document dit quelles **briques** composent le tout et **qui parle à qui**. Il n'y a pas de serveur à nous : des services gratuits de GitHub et de Google, et l'appli sur chaque téléphone.
 
@@ -15,7 +15,7 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Copie locale de la base | garde les données et les écritures en attente |
 | Hébergement de l'appli (GitHub Pages) | distribue les fichiers |
 | Recette | même appli à une autre adresse, données d'essai |
-| Démo (`demo/`) | la même appli avec des voyages inventés ; aucune base, rien n'est gardé |
+| Démo (`demo/`) | la même appli avec des voyages inventés ; aucune base, rien n'est gardé ; vraie carte lue en ligne |
 | Vraie carte (`cartes/`) | fichier de la zone, bibliothèques et polices, téléchargés à la demande et gardés à part sur le téléphone |
 | Connexion (Firebase Authentication) | identifie chaque appareil, et le compte Google du skipper |
 | Base de données (Firestore) | données de l'équipage et vitrine visiteur, filtrées par des règles |
@@ -36,6 +36,7 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Appli → météo (Open-Meteo) | vent, ciel, mer (houle, eau), température | quand on l'affiche ; les nuits à venir d'avance pendant la croisière ; la météo d'une journée du carnet (skipper) | dernière prévision, datée, périmée après 24 h |
 | Appli → OpenStreetMap, Wikipédia, Wikimedia Commons | chercher un lieu, une photo | à la demande | message clair, rien d'autre ne casse ; une recherche de lieux sans réponse s'arrête au bout de 10 secondes environ, avec « Réessayer » |
 | Appli → hébergement, vraie carte | le fichier de la zone (environ 10 Mo en tout) | quand on touche « ⬇ Carte » puis télécharger | une fois reçue, la carte marche sans réseau ; sinon la carte dessinée |
+| Démo → hébergement, vraie carte | les seuls morceaux affichés du fichier de la zone ; rien n'est gardé, pas d'appel à OpenFreeMap | à l'ouverture de la démo | la carte dessinée |
 | Appli → OpenFreeMap | la carte du reste du monde | en ligne, carte téléchargée, en dézoomant hors de la zone | rien au-delà de la zone |
 | Appli → Google Fonts | la police des titres | à la première ouverture | police du téléphone |
 
