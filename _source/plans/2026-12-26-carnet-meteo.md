@@ -1,4 +1,4 @@
-# Carnet : météo complète (v2.13.0)
+# Carnet : météo complète (v2.14.0)
 
 Demandé par François le 26/12 (#315, livraison 3 sur 4). Plan accepté par carte, maquette mix v2.
 

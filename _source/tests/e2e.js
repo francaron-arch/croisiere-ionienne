@@ -1906,7 +1906,7 @@ T('Q8', 'Quiz : séries rangées par familles repliées, nombre à jouer juste, 
   const p = await page(); await open(p, { me: 'lea', db: { crew: cr, quiz } }); await crew(p); await ctab(p, 'jeu');
   ok(/Premier à jouer : 2.400 points/.test(await txt(p, '#myRank')) && (await p.$$('#crB .sgame.ok')).length === 2, 'points ou badges d\'avant changés : ' + await txt(p, '#myRank'));
   const fam = () => p.$$eval('#crB .qfam', l => l.map(d => (d.open ? '+' : '-') + d.querySelector('summary i').textContent).join('|'));
-  ok(await fam() === '+2 sur 6 à jouer|-5 sur 5 à jouer|-2 sur 2 à jouer|-6 sur 6 à jouer', 'familles : ' + await fam());
+  ok(await fam() === '+2 sur 6 à jouer|-5 sur 5 à jouer|-2 sur 2 à jouer|-6 sur 6 à jouer|-2 sur 2 à jouer', 'familles : ' + await fam());
   await shot(p, 'Q8'); await noOverflow(p, 'Jeu');
   await p.click('#crB [data-fam="f-mouillage"] summary'); await p.click('#crB [data-fam="f-eau"] summary');
   await p.evaluate(() => { const x = JSON.parse(localStorage.getItem('ion27db:demo')); x.crew.zoe = { name: 'Zoé' }; localStorage.setItem('ion27db:demo', JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); });
@@ -3121,6 +3121,44 @@ T('E181', 'Badges : gagné en grand avec son nom, « déjà gagné » au rejeu, 
   return p;
 });
 
+T('E236', 'Badges par catégorie : total, super badge à la dernière série seulement, visible dans l\'équipage (#236)', async () => {
+  const cr = JSON.parse(JSON.stringify(CREW)); cr.lea.badges = ['annexe', 'faux']; cr.paul.badges = ['chaine', 'poser', 'relever', 'orin', 'quai', 'port'];
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: cr } });
+  await p.$eval('#goCrew', e => e.click()); await sleep(600); await ctab(p, 'jeu');
+  const eau = () => p.$eval('#crB [data-fam="f-eau"] summary', s => ({ t: s.querySelector('.cat > span').textContent, or: s.querySelector('.med.sup').classList.contains('on') }));
+  ok(/Mes badges : 1 sur 21/.test(await txt(p, '#mesBadges')), 'total : ' + await txt(p, '#mesBadges'));
+  let c = await eau(); ok(c.t === '1 sur 2 badges' && !c.or, 'avant : ' + JSON.stringify(c));
+  ok((await p.$$('#crB .qfam')).length === 5, 'cinq catégories attendues');
+  await noOverflow(p, 'Mes badges'); await shot(p, 'E236-liste');
+  /* la série qui termine la catégorie, hors ligne aussi */
+  await p.setOfflineMode(true);
+  await p.$eval('#crB [data-fam="f-eau"]', d => { d.open = true; });
+  await qzPlay(p, 'baignade');
+  ok(/Super badge gagné : À l'eau/.test(await txt(p, '#qzEnd')), 'annonce : ' + await txt(p, '#qzEnd'));
+  await noOverflow(p, 'Super badge'); await shot(p, 'E236-gagne');
+  c = await eau(); ok(/Super badge gagné · 2 sur 2 badges/.test(c.t) && c.or, 'après : ' + JSON.stringify(c));
+  await p.$eval('#qzEnd [data-play]', e => e.click()); await sleep(300); await qzPlayFin(p, 'baignade'); await sleep(620);
+  ok(!/Super badge/.test(await txt(p, '#qzEnd')), 'super badge refêté au rejeu');
+  await p.setOfflineMode(false);
+  /* équipage : le même total, et un super badge acquis avant la mise à jour se voit sans rejouer */
+  await ctab(p, 'crew');
+  ok(/ 2 sur 21/.test(await txt(p, '#crB [data-id="lea"].bdg')) && (await p.$$('#crB [data-id="lea"] .med.sup')).length === 1, 'Léa : ' + await txt(p, '#crB [data-id="lea"].bdg'));
+  ok((await p.$eval('#crB [data-id="paul"] .med.sup', e => e.getAttribute('aria-label'))) === 'Super badge Mouillage et quai', 'super badge de Paul');
+  await p.$eval('#crB [data-id="paul"].bdg', e => e.click()); await sleep(200);
+  ok(/Paul : super badge Mouillage et quai · /.test(await txt(p, '#toast')), 'message : ' + await txt(p, '#toast'));
+  await noOverflow(p, 'Équipage'); await shot(p, 'E236-equipage');
+  /* tout gagné, très petit écran : le message au toucher reste entier à l'écran ; aucun badge : « premier badge » */
+  const tout = JSON.parse(JSON.stringify(CREW)); tout.paul.badges = [...QUIZ.map(s => s.id), 'ordre', 'epeler'];
+  const q = await page({ width: 320, height: 568, isMobile: true, hasTouch: true }); await open(q, { me: 'lea', db: { crew: tout } });
+  await q.$eval('#goCrew', e => e.click()); await sleep(600); await ctab(q, 'jeu');
+  ok(/Gagne ton premier badge/.test(await txt(q, '#mesBadges')), 'sans badge : ' + await txt(q, '#mesBadges'));
+  await ctab(q, 'crew'); await q.$eval('#crB [data-id="paul"].bdg', e => e.click()); await sleep(500);
+  const bulle = await q.$eval('#toast', e => { const r = e.getBoundingClientRect(); return { haut: r.top, bas: r.bottom, l: r.width, t: e.textContent }; });
+  ok(bulle.haut >= 0 && bulle.bas <= 568 && bulle.l > 200 && /super badges .*Les épreuves du bord · 21 badges sur 21/.test(bulle.t), 'message : ' + JSON.stringify(bulle));
+  ok(!q.errs.length, q.errs.join(' | ')); await q.ctx.close();
+  return p;
+});
+
 
 /* ---------- météo du carnet (#35) ---------- */
 const WXDB = () => ({ crew: CREW, carnet: { c1: { day: 'dim', text: 'Premier bain', by: 'fran', at: 1 }, c2: { day: 'jeu', text: 'Bientôt', by: 'fran', at: 2 } } });
@@ -3523,6 +3561,19 @@ T('E284', 'Accueil : téléphone couché, le bouton principal et « Coller mon l
       await noOverflow(p, ou); if (w !== 844) await shot(p, 'E284-' + w + '-' + nom);
     }
   }
+  return p;
+});
+
+/* ---------- accueil : une annonce coupée le dit (#322) ---------- */
+T('E322', 'Accueil, petit téléphone debout : sous une annonce trop longue, une ombre dit qu\'il y a une suite ; courte, rien de plus (#322)', async () => {
+  const db = t => { const n = DBE(); n.news = { a: { t, by: 'skipper', at: J } }; return n; };
+  const p = await page();
+  await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true });
+  const lu = () => p.$eval('#newsS .newsb p', e => ({ suite: e.scrollHeight > e.clientHeight + 1, ombre: getComputedStyle(e).backgroundImage.includes('rgba(59, 42, 0') }));
+  await open(p, { me: 'paul', db: db('Assurance voyage à prendre avant le 15 mars, pensez à vérifier que votre carte bancaire ne la donne pas déjà. '.repeat(2).slice(0, 200)), query: '?local&phase=prep' });
+  let m = await lu(); ok(m.suite && m.ombre, 'annonce coupée sans le dire : ' + JSON.stringify(m)); await shot(p, 'E322-longue');
+  await open(p, { me: 'paul', db: db('Rendez-vous à 18 h.'), query: '?local&phase=prep' });
+  m = await lu(); ok(!m.suite, 'annonce courte coupée'); await shot(p, 'E322-courte');
   return p;
 });
 

@@ -4,8 +4,14 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.9.4
 
-## 2.13.0 · 26/12
+## 2.14.0 · 26/12
 - Carnet : la météo de toute la semaine en un coup d'œil, puis chaque journée en matin, midi et soir, avec la houle et la température de l'eau.
+
+## 2.13.1 · 26/12
+- Accueil, petit téléphone : quand un message du skipper ne tient pas en entier, une ombre au bas du cadre dit qu'il y a une suite à faire défiler.
+
+## 2.13.0 · 26/12
+- Jeu : « Mes badges » compte les tiens, rangés par catégorie. Une catégorie entière donne un super badge, visible aussi à côté de ton prénom dans l'équipage.
 
 ## 2.12.0 · 26/12
 - Le carnet raconte la semaine : « Notre semaine » avec la carte et une photo par jour, puis une page par jour avec les mots, les photos, la route prévue et les lieux.
