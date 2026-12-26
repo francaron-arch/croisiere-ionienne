@@ -1236,7 +1236,11 @@ T('E3680', 'Carnet : la correction d\'un souvenir survit au rechargement, sans d
   ok(!d.carnetp.p1 && d.carnet.p1.text === 'Corrigée' && /publié ou retiré/.test(await txt(p, '#toast')) && await val() === 'Avec photo', 'publié entre-temps : ' + await txt(p, '#toast'));
   /* photo pas prête à la fermeture */
   await press('#cnB [data-cn="write"]'); await p.evaluate(() => new Promise(fin => { const o = indexedDB.open('ion27-brouillon', 1); o.onsuccess = () => { const t = o.result.transaction('b', 'readwrite'); t.objectStore('b').put({ c: 'carnet', id: 'p1', base: { day: 'mar', text: 'Corrigée', img: '' }, p: {}, reste: 1 }, 'demo:corr'); t.oncomplete = () => fin(); }; }));
+  await reload(); ok(await val() === null, 'correction d\'un souvenir publié rendue à un équipier');
+  /* redit à chaque réouverture tant que la photo n'est pas rechoisie, même après avoir retapé */
+  await p.evaluate(() => new Promise(fin => { const o = indexedDB.open('ion27-brouillon', 1); o.onsuccess = () => { const t = o.result.transaction('b', 'readwrite'); t.objectStore('b').put({ c: 'carnetp', id: 'p9', base: { day: 'mar', text: 'Corrigée', img: '' }, p: {}, reste: 1 }, 'demo:corr'); t.oncomplete = () => fin(); }; }));
   await reload(); ok(/pas prête/.test(await txt(p, '#cnB .pherr') || ''), 'photo pas prête non dite : ' + await txt(p, '#cnB'));
+  await type('Retapé'); await reload(); ok(await val() === 'Retapé' && /pas prête/.test(await txt(p, '#cnB .pherr') || ''), 'message perdu au second rechargement');
   p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
   return p;
 });

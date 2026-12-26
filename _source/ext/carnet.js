@@ -130,7 +130,7 @@ let CNT2=0;
 const cnCleCorr=()=>TK+":corr";
 function cnSauve(){clearTimeout(CNT2);CNT2=0;if(!TK||VIS)return;
   const ed=CNE.edit;
-  if(ed){const g=cnAGarder(ed,{day:CNE.day,text:CNE.text,img:CNE.img},!!CNP);
+  if(ed){const g=cnAGarder(ed,{day:CNE.day,text:CNE.text,img:CNE.img},!!(CNP||CNMANQUE));
     cnIdb("readwrite",b=>g?b.put(g,cnCleCorr()):b.delete(cnCleCorr())).catch(e=>console.warn("brouillon",e));return}
   const d={day:CNE.day,text:CNE.text,imgs:CNE.imgs,reste:CNE.reste||0,lost:CNE.lost||""};
   cnIdb("readwrite",b=>{b.delete(cnCleCorr());return d.text||d.imgs.length||d.reste?b.put(d,TK):b.delete(TK)}).catch(e=>console.warn("brouillon",e))}
@@ -141,7 +141,9 @@ if(TK&&!VIS)cnIdb("readonly",b=>b.get(TK)).then(d=>{const x=cnBrouillon(d);if(!x
   if(reste){CNMANQUE=reste;CNW=true;toast(reste>1?reste+" photos n'étaient pas prêtes : choisis-les à nouveau":"Une photo n'était pas prête : choisis-la à nouveau",9000);cnSauve()}
   renderCrew()}).catch(e=>console.warn("brouillon",e));
 /* La correction revient sans attendre les souvenirs : le formulaire se dessine depuis ce qui est gardé. */
-if(TK&&!VIS)cnIdb("readonly",b=>b.get(cnCleCorr())).then(d=>{const x=cnRelu(d);if(!x||cnDirty()||CNE.edit)return;
+if(TK&&!VIS)cnIdb("readonly",b=>b.get(cnCleCorr())).then(d=>{const x=cnRelu(d);
+  /* un souvenir publié ne se corrige qu'en skipper : sinon « Enregistrer » le dirait retiré */
+  if(!x||x.c==="carnet"&&!ISSK||cnDirty()||CNE.edit)return;
   CNE={...x.base,...x.p,imgs:[],edit:{c:x.c,id:x.id,base:x.base}};CNW=true;CNRANGE=false;
   /* redit dans la feuille : le message, lui, peut passer sur l'accueil sans être vu */
   if(x.reste){CNMANQUE=1;toast("Une photo n'était pas prête : choisis-la à nouveau",9000)}
@@ -285,7 +287,7 @@ $("cnB").addEventListener("click",e=>{const t=e.target.closest("[data-cn]");if(!
   if(a==="pubtout"){if(ISSK)cnPublierTout(id);return}
   if(a==="write"){if(t.getAttribute("aria-expanded")==="true"){if(cnDirty()&&!confirm(QUIT_MSG))return;cnReset()}else{CNRANGE=false;CNW=true;if(DAY[CNVUE]&&!cnSaisie())CNE.day=CNVUE}renderCrew();$("infoP").scrollTop=$("carnetP").scrollTop=0;return}
   if(a==="nophoto"){CNP="";cnSauve();renderCrew()}
-  else if(a==="rmphoto"){CNE.img="";CNS++;cnSauve();renderCrew()}
+  else if(a==="rmphoto"){CNE.img="";CNMANQUE=0;CNS++;cnSauve();renderCrew()}
   else if(a==="rmimg"){CNE.imgs=CNE.imgs.filter(x=>x.id!==id);cnSauve();renderCrew()}
   else if(a==="edit")cnEdit(id);
   else if(a==="wxedit"&&ISSK){wxOuvre(id);renderCrew()}
