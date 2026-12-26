@@ -127,14 +127,17 @@ function makeLocal(K){
     setTimeout(()=>{if(q.o===undefined)delete db[c][id];else db[c][id]=q.o;if(!--q.n)delete vol[k];emit(c,false,--enVol>0);fail({code:"permission-denied"})},300)};
   addEventListener("storage",e=>{if(e.key===key){load();Object.keys(L).forEach(emit)}});
   let uid=LS.get("ion27:uid");if(!uid){uid="l"+rid(10);LS.set("ion27:uid",uid)}
-  const setP=(o,path,v)=>{const ks=path.split(".");let t=o;for(let i=0;i<ks.length-1;i++){if(!t[ks[i]]||typeof t[ks[i]]!=="object")t[ks[i]]={};t=t[ks[i]]}t[ks[ks.length-1]]=v};
   const S={uid,mode:"local",
     sub(c,cb){(L[c]=L[c]||[]).push(cb);setTimeout(()=>emit(c))},
-    set(c,id,v,merge){if(LS.get("ion27:deny")==="apres")return tard(c,id,v);if(bad(v))return;db[c]=db[c]||{};db[c][id]=merge?mergeDeep(db[c][id],v):v;save();noter(c,id);emit(c)},
+    set(c,id,v,merge){if(!cleSure(c)||!cleSure(id))return;if(LS.get("ion27:deny")==="apres")return tard(c,id,v);if(bad(v))return;db[c]=db[c]||{};db[c][id]=merge?mergeDeep(db[c][id],v):v;save();noter(c,id);emit(c)},
     add(c,v){const id=rid(12);S.set(c,id,v);return id},
-    upd(c,id,p){if(bad(p))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();noter(c,id);emit(c)},
-    del(c,id){if(db[c])delete db[c][id];save();emit(c,true)},
-    plus(c,id,f){if(LS.get("ion27:deny")==="1")return;const o=(db[c]=db[c]||{})[id]=db[c][id]||{};o[f]=(o[f]||0)+1;try{localStorage.setItem(key,JSON.stringify(db))}catch(_){}},
+    confirme(c,v){if(!cleSure(c)||fsProblem(v)||LS.get("ion27:deny")==="1")return Promise.reject({code:"permission-denied"});
+      const id=rid(12);db[c]=db[c]||{};db[c][id]=v;emit(c,false,true);
+      if(LS.get("ion27:deny")==="apres")return new Promise((_,non)=>setTimeout(()=>{delete db[c][id];emit(c);non({code:"permission-denied"})},300));
+      save();emit(c);return Promise.resolve()},
+    upd(c,id,p){if(bad(p)||!cleSure(c)||!cleSure(id))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();noter(c,id);emit(c)},
+    del(c,id){if(!cleSure(c)||!cleSure(id))return;if(db[c])delete db[c][id];save();emit(c,true)},
+    plus(c,id,f){if(LS.get("ion27:deny")==="1"||![c,id,f].every(cleSure))return;const o=(db[c]=db[c]||{})[id]=db[c][id]||{};o[f]=(o[f]||0)+1;try{localStorage.setItem(key,JSON.stringify(db))}catch(_){}},
     move(from,to,id,v){if(bad(v))return;S.set(to,id,v);S.del(from,id)},
     async create(c,id,v){load();if(db[c]&&db[c][id])return false;if(bad(v))return false;S.set(c,id,v);return true},
     async publish(from,to,id,make){if(LS.get("ion27:deny")==="1")throw{code:"permission-denied"};load();const d=db[from]&&db[from][id];if(!d)return false;if(db[to]&&db[to][id])return"pris";const v=make(d);if(bad(v))return false;S.move(from,to,id,v);return true},
@@ -223,8 +226,8 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;ATT[c]=new Set(meta.att||[]);FRESH[c]=!meta.cache&&!meta.pending;if(!meta.cache)SRV[c]=1;cb(list,meta);if(c.startsWith("carnet"))cnCheck();updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
     const d=Math.min(60000,(delay||2000)*2);clearTimeout(RETRY[c]);RETRY[c]=setTimeout(()=>fix(c,cb,d),d);RETRY[c+"_f"]=()=>fix(c,cb,2000)})}catch(e){console.warn(e)}};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
-  fix("prog",(l,meta)=>{if(!progTake("prog",l,meta))return;PROG=cleanProg(toMap(l));schedRefresh();schedCrew();schedPub();metPrefetch();wxAuto()});
-  fix("days",(l,meta)=>{if(!progTake("days",l,meta))return;DAYO=cleanDays(toMap(l));schedRefresh();schedPub();metPrefetch();wxAuto()});
+  fix("prog",(l,meta)=>{if(!progTake("prog",l,meta))return;PROG=cleanProg(toMap(l));if(progReady()&&FRESH.prog&&FRESH.days)majRecu();schedRefresh();schedCrew();schedPub();metPrefetch();wxAuto()});
+  fix("days",(l,meta)=>{if(!progTake("days",l,meta))return;DAYO=cleanDays(toMap(l));if(progReady()&&FRESH.prog&&FRESH.days)majRecu();schedRefresh();schedPub();metPrefetch();wxAuto()});
   const CLEAN={crew:cleanCrew,bring:cleanBring,polls:cleanPolls,docs:cleanDocs,news:cleanNews,conf:cleanConf,notes:cleanNotes};
   ["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat","quiz","notes"].forEach(c=>fix(c,l=>{gotIt(c,l);if(c==="carnet")DATA.wx=cleanWx(l); /* la météo voyage avec le carnet (#35) */
     l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;if(c==="ideas"||c==="crew")blocsRefresh();schedCrew();if(c==="envies")envyRefresh();if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
@@ -296,7 +299,7 @@ let rT=0,cT=0;
 function schedRefresh(){cancelAnimationFrame(rT);rT=requestAnimationFrame(refreshProg)}
 function schedCrew(){cancelAnimationFrame(cT);cT=requestAnimationFrame(renderCrew)}
 function refreshProg(){
-  applyProg();drawRoutes();pills();renderNights();renderFigures();
+  applyProg();drawRoutes();pills();renderNights();renderFigures();majRendu();
   const cur=S.list[S.act];const fid=cur&&cur.k==="st"?cur.id:null;
   if(S.day&&!DAY[S.day])S.day=null;
   renderCards(fid&&BY[fid]?fid:null,true);

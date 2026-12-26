@@ -111,18 +111,32 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U178 | Mesure d'usage : « trois jours » au troisième jour différent, une seule fois (#276) | unit |
 | U179 | Mesure d'usage : le relevé ne montre un nouveau geste que s'il était mesuré, et plus les trois abandonnés (#276) | unit |
 | U135 | Ma place : joueurs, écart au podium à portée seulement, tout joué, seul, après le départ | unit |
+| U236 | Super badge : catégorie entière seulement ; vide, inconnu ou en double ne comptent pas (#236) | unit |
+| U2750 | Toute écriture de prog ou days passe par `progSet` (#275) | unit |
+| U2751 | Reçu : la date de modification n'est gardée que si c'est un nombre (#275) | unit |
+| U2752 | Changé ou non : champs vides, coches et champs internes ne comptent pas (#275) | unit |
+| U2753 | Changements non vus : par changement, 30 jours au plus, le plus récent d'abord (#275) | unit |
+| U2754 | Journée d'un spot, même supprimé (#275) | unit |
+| U2755 | « mardi 8 h », puis la date (#275) | unit |
+| U256 | Vitrine : photo de l'équipage jamais publiée, photo d'exemple à la place (#256) | unit |
 | U181 | Badge : « gagné » ou « à gagner » dans la liste, avec ce qu'il reste à jouer | unit |
 | U2880 | La page construite porte la marque de fin exigée par `sw.js` pour la garder hors ligne (#288) | unit |
 | U327 | Lieu trouvé : ce qui est déjà saisi passe devant, ce que la recherche avait rempli est remplacé (#327) | unit |
 | U3160 | Bas de journée : propositions du jour, sans le programme, les plus soutenues d'abord (#316) | unit |
 | U3161 | Bas de journée : les 8 jours ont leur place dans la semaine, même sans fiche (#316) | unit |
+| U1310 | Démo : une mise à jour par chemin n’écrit jamais sur les objets de base (#131) | unit |
+| U1311 | Démo : ni dossier, ni fiche, ni compteur nommé « __proto__ » ne touche les objets de base (#131) | unit |
+| U129 | Le plafond des erreurs automatiques suit le jour du téléphone (#129) | unit |
 | X288 | Hors ligne : fausse page « OK », autre fichier ouvert en page, fausse photo, faux réglages : la bonne copie reste ; une page plus récente est gardée (#288) | auto |
 | U3150 | Carnet : jour proposé, avant 4 h la veille, aucun hors croisière (#315) | unit |
 | U3151 | Carnet : brouillon relu filtré, identifiants refusés à la publication (#315) | unit |
 | U3152 | carnet : la période de la semaine, sur un ou deux mois | unit |
+| U3154 | météo : une houle ou un vent maximum corrigé ailleurs fait demander avant de remplacer | unit |
+| U3153 | météo du carnet : vent le plus fort, rafales, mer, matin midi soir ; champs abîmés écartés | unit |
 | U3230 | Restauration : cent photos partent en lots que la base accepte (#323) | unit |
 | U161 | Copie hors ligne : la liste de `sw.js` donne l'empreinte exacte de chaque fichier publié, appli et recette (#161) | unit |
 | U190 | Météo du carnet reçue : identifiant du jour, chiffres bornés, sinon rien ; les souvenirs ne la prennent pas pour un des leurs | unit |
+| U320 | Ligne de chiffres de l'accueil : milles arrondis, singuliers, un nombre nul tu | unit |
 | U191 | Météo calculée de 9 h à 19 h : vent moyen, direction, temps le plus marqué, température maximale ; une heure vide : rien | unit |
 | U192 | Météo d'une journée passée : archive au-delà de 90 jours seulement ; le ciel en un mot | unit |
 | U194 | Météo ajoutée à la main : jour noté le plus proche, le précédent à égalité | unit |
@@ -170,7 +184,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | A3 | Bonjour fixe : « Bonjour Léa », « Bonjour capitaine » pour le skipper sans prénom | auto |
 | A4 | Annonces non lues en carrousel (1/2), « OK, vu » une par une, retenu après rechargement, annonce de plus de 30 jours ignorée | auto |
 | A5 | Écran court de navigateur : l'annonce n'est pas sous la barre d'adresse, l'accueil défile jusqu'aux boutons | auto |
-| A6 | Pas de prix sur l'accueil, tuile « îles à explorer » | auto |
+| A6 | Pas de prix sur l'accueil, la ligne des milles et des nuits | auto |
 | A7 | Sur Android dans Chrome, avec la barre d'adresse : rien de caché en haut | main |
 
 ## Programme et carte
@@ -254,6 +268,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E3154 | Carnet : publication en série, hors ligne et un refus ; retrait depuis la photo en grand (#315) | auto |
 | E3155 | Carnet à 100 photos : rien de dessiné fermé, une photo par jour en semaine (#315) | auto |
 | E3156 | Carnet : feuille d'ajout rangée sans rien perdre, « retour » après un ajout, météo saisie qui suit, propositions bornées (#315) | auto |
+| E3157 | Carnet : graphe de la semaine, matin midi soir, « pas de relevé », correction par fusion (#315) | auto |
 | E3152 | Carnet : après la croisière, la carte reste à un toucher, « retour » ramène à l'accueil ; photos non préparées signalées à la réouverture (#315) | auto |
 | E46 | Carnet : correction hors ligne rendue si la proposition a été publiée entre-temps | auto |
 | E47 | Quiz : podium des trois premiers, sa place pour soi seul, compteur de badges retiré | auto |
@@ -302,11 +317,13 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E93 | Police : un service qui ne répond pas ne retarde pas l'ouverture (#173) | auto |
 | E231 | « Voir comme mes proches » : skipper seul, grisé sans réseau, aperçu sans rien garder, bandeau sans rien couvrir, lien transmis ordinaire (#31) | auto |
 | E94 | « Retour » depuis la carte ouverte par l'accueil y ramène avant et après la croisière ; à bord, il quitte (#198) | auto |
-| E100 | Fiche : « Voir dans Google Maps », la position seule ; sans réseau, on le dit (#102) | auto |
+| E100 | Fiche : Google Maps ouvre la fiche d'un lieu vérifié, sinon le point ; sans réseau, on le dit (#102, #234) | auto |
+| U3170 | Lien Google Maps : fiche seulement pour un lieu vérifié resté à son nom et à sa place (#234) | unit |
 | E101 | Un seul « Proposer » dans Idées ; météo, le tableau avant les liens (#144) | auto |
 | E102 | Notes d'équipage : écrire, corriger, retirer, hors ligne, absentes pour le visiteur (#144) | auto |
 | E103 | Programme en liste : choix gardé, titres de jour, place gardée, carte cadrée, grand écran inchangé (#109) | auto |
 | E104 | Liste : placer une idée passe par la carte puis revient ; en croisière, jour en cours (#109) | auto |
+| E333 | Placer un point : épingle visible et glissable, « Placer ici » ; annuler, double toucher et zoom ne la déplacent pas (#333) | auto |
 | E105 | Accueil : une rangée de pastilles (quiz ou idée d'abord, votes, sac), bonjour et annonces en haut, rien sur les vols, « Urgences » visible, boutons bas deux par deux, pastilles et version sur une ligne (#143, #280) | auto |
 | E106 | Accueil : nouveautés gardées jusqu'à « OK, vu » (#143) | auto |
 | E107 | Contrastes, tailles de 44 points, boutons de la carte à 360 × 640, clair et sombre (#142) | auto |
@@ -329,8 +346,15 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E153 | Sans invitation : l'accueil le dit, coller le lien fait rejoindre ; autre texte refusé ; ni équipier ni visiteur ne voient la ligne (#272) | auto |
 | E150 | Bouton de remarque entier en 375×667, 390×844 et 412×915, crédit qui ne recouvre rien ; fenêtre sans clavier d'office, « Plutôt dans Idées » (texte gardé, « retour »), même nom dans Équipage, hors ligne (#177) | auto |
 | E284 | Accueil couché (667×375, 844×390) et petit écran (320×568, 360×640), relié, pas relié, visiteur ou avec message : bouton principal et « Urgences » sans défiler, « Coller mon lien » visible, un espace sous le titre (#284) | auto |
+| E320 | Accueil : la ligne « milles · nuits au mouillage » sous la date, à côté des pastilles, suit le programme, cède à une annonce et au téléphone couché (#320) | auto |
 | E305 | Accueil sur 375×812, 390×844 et 412×915, avant, à bord et après, avec une ou deux annonces dont une de 400 caractères : « Urgences » entier sans défiler, une seule fois, non recouvert ; l'annonce se ferme par « OK, vu » et « Urgences » reste (#305) | auto |
 | E314 | Carte à 481×451, 360×500, 667×375, 844×390, 932×430 : chaque bouton se touche, aucune escale sous la puce du filtre ; fiches réduites sur écran très bas, choix « Photos » gardé en tournant (#314) | auto |
+| E236 | Badges par catégorie : total, super badge à la dernière série et pas au rejeu, équipage, petit écran (#236) | auto |
+| E2750 | À bord : jour réel marqué et retrouvé, milles avec leur unité, « Nuit » ouvre la fiche ; rien hors croisière (#275) | auto |
+| E2751 | Programme modifié : accueil et jour concerné, « OK, vu », rien à la première visite, spot supprimé (#275) | auto |
+| E2752 | Skipper : date posée seulement sur un vrai changement, rien sur son téléphone, retour à l'origine (#275) | auto |
+| E2753 | Visiteur : mêmes repères (#275) | auto |
+| E256 | Lien visiteur : photo d'exemple créditée au lieu de celle de l'équipage, aucun prénom sur la page du bateau (#256) | auto |
 | E181 | Badge gagné en grand avec son nom, hors ligne aussi, « déjà gagné » au rejeu ; dans la liste, rond vide en pointillé ou plein avec coche (#181) | auto |
 | E190 | Météo du carnet calculée pour les journées finies qui ont un souvenir, lue par l'équipage sans bouton, hors ligne aussi (#35) | auto |
 | E191 | Météo du carnet : corriger, saisir, revenir au calcul ; relevé troué ; samedi du retour ; proposition à l'identifiant d'une météo refusée (#35) | auto |
@@ -339,6 +363,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E293 | Météo du carnet : saisie abandonnée en fermant le panneau (✕, « retour ») ; enregistrement refusé, tout de suite ou après coup, saisie gardée ; correction reçue pendant « Revenir au calcul » (#293) | auto |
 | E321 | Météo du carnet, cas rares : dernier souvenir retiré pendant la saisie ; « - » gardé quand une donnée arrive ; double toucher sur « Revenir au calcul » ; correction d'un autre téléphone, demande avant de remplacer ; deux refus, les deux saisies reviennent (#321) | auto |
 | E325 | Skipper : une seule liste « Jour » sur la fiche d'un resto, d'une activité ou d'une escale ; le jour choisi est gardé à l'enregistrement et à la réouverture (#325) | auto |
+| E129 | Remarque : refus tardif, texte gardé ; erreur automatique refusée muette ; clé visiteur masquée ; toucher à côté ferme sans perdre (#129) | auto |
+| E159 | Deux skippers : journée changée ailleurs non écrasée sans avertir (garder ou écraser) ; résa supprimée ailleurs qui ne revient pas seule (#159) | auto |
+| E322 | Accueil, petit téléphone debout : annonce trop longue, une ombre dit la suite ; courte, rien de plus (#322) | auto |
 | E327 | Depuis une journée, recherche d'un lieu fermée (croix, « Fermer », Échap, à côté, retour, bandeau, placement annulé) : la saisie revient ; accueil : on demande ; un lieu choisi garde type, lien et « Pourquoi » ; chargement lent, double toucher, jour abandonné, recherche relancée après un point (#327) | auto |
 | E316 | Liste : « Ajouter à … » sous chaque jour (les 8), formulaire court prérempli, annuler, texte piégé, retour à la liste, jour sur la fiche (#316) | auto |
 | E3162 | Bas de journée : idées reçues sans saut, 3 puis « N autres », « Propositions » coupé, samedi, escale un samedi refusée, visiteur et après la croisière sans rien (#316) | auto |
@@ -522,4 +549,13 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.11.2 | Recherche d'un lieu depuis une journée (#327) : E327, U327 ; toute la suite. |
 | 26/12/2026 | v2.11.3 | Une seule liste « Jour » sur la fiche d'un resto (#325) : E325, qui échoue sans la correction ; toute la suite. |
 | 26/12/2026 | v2.12.0 | Carnet raconté, livraison 2 (#315) : E3153 à E3156, U3152 ; E15, E25, E27, E34, E191, E293, E3150 et R1 suivent les nouveaux écrans ; toute la suite. |
-| 26/12/2026 | v2.12.1 | Recherche d'idées et double toucher (#247, #245) : E247 (liste gardée, réseau lent et muet), E245, U245 |
+| 26/12/2026 | v2.13.0 | Badges par catégorie et super badges (#236) : U236, E236 ; Q8 compte la cinquième catégorie ; toute la suite. |
+| 26/12/2026 | v2.13.1 | Annonce coupée (#322) : E322, qui échoue sans la correction ; mode démo (#131) : U1310, U1311 ; toute la suite. |
+| 26/12/2026 | v2.14.0 | Carnet, météo complète, livraison 3 (#315) : E3157, U3153, U3154 ; E190 à E192 et E293 suivent (toutes les journées finies) ; toute la suite. |
+| 26/12/2026 | v2.14.0 | Fiche Google Maps des lieux vérifiés (#234) : U3170, E100 complété ; tests unitaires et E100. |
+| 26/12/2026 | v2.14.0 | Lien visiteur sans photos de l'équipage (#256) : U256, E256 ; toute la suite. |
+| 26/12/2026 | v2.15.0 | Épingle au placement (#333) : E333 ajouté ; E104, E3163, E325 et les essais de placement touchent « Placer ici ». |
+| 26/12/2026 | v2.16.0 | Repères à bord (#275) : U2750 à U2755, E2750 à E2753 ; E23 vérifie la place fixe des onglets et boutons ; U163 connaît `ext/modifs.js` ; toute la suite. |
+| 26/12/2026 | v2.15.1 | Deux skippers (#159) : E159 ; « Un souci ? » (#129) : E129, U129 ; toute la suite. |
+| 26/12/2026 | v2.16.1 | Accueil : ligne des milles et des nuits (#320) : E320, U320 ; A6, E88, E93 et E284 suivent la ligne ; toute la suite. |
+| 26/12/2026 | v2.16.1 | Recherche d'idées et double toucher (#247, #245) : E247 (liste gardée, réseau lent et muet), E245, U245 |

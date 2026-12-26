@@ -37,9 +37,11 @@
 /*@inclure ext/securite.js*/
 /*@inclure ext/jeu.js*/
 /*@inclure ext/carnet.js*/
+/*@inclure ext/carnet-meteo.js*/
 /*@inclure ext/carnet-recit.js*/
 /*@inclure ext/notes.js*/
 /*@inclure ext/journee.js*/
+/*@inclure ext/modifs.js*/
 /*@inclure ext/visionneuse.js*/
 /*@inclure ext/feuille.js*/
 /*@inclure ext/usage.js*/

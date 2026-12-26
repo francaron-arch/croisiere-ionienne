@@ -34,6 +34,7 @@ function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
       else if(k==="rep"){if(okId(v))q[k]=v} /* nuit que cette escale a remplacée */
       else if(k==="span"){if(typeof v==="number"&&v>0&&v<50)q[k]=v}
       else if(k==="path"){if(Array.isArray(v)&&v.every(a=>Array.isArray(a)&&a.length===2&&a.every(n=>typeof n==="number"&&isFinite(n))))q[k]=v}
+      else if(k==="maj"){if(numOf(v)>0)q[k]=v} /* date du dernier changement du skipper (#275) */
       else if(P_STR.includes(k)&&typeof v==="string")q[k]=v}
     if(q.ph&&!PHOTOS[q.ph]&&!PH[q.ph]&&!okUrl(q.ph))q.ph="";
     if(q.navily&&!okUrl(q.navily))q.navily="";
@@ -62,10 +63,11 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     const s=v=>String(v==null?"":v),h=Array.isArray(d.horaires)?d.horaires:d.tl; /* tl : ancienne forme du mode démo */
     if(Array.isArray(h))q.tl=h.filter(r=>r&&typeof r==="object").map(r=>Array.isArray(r)?[s(r[0]),s(r[1])]:[s(r.h),s(r.x)]);
     if(Array.isArray(d.seq))q.seq=d.seq.filter(okId);
+    if(numOf(d.maj)>0)q.maj=d.maj;
     out[id]=q}
   return out}
 function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(({from,...i})=>({...i,t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
-  near:okId(i.near)?i.near:"",url:okUrl(i.url)?i.url:"",img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
+  ...(i.ex===undefined?{}:{ex:okId(i.ex)?i.ex:""}),near:okId(i.near)?i.near:"",url:okUrl(i.url)?i.url:"",img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
   likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:jourIdee(STOP_T.includes(i.stop)?i.stop:"",i.day),by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}
 /* Listes, votes, résas, annonces et réglages (#145) : une ligne sans texte est ignorée, un champ du
@@ -99,8 +101,34 @@ function cleanConf(l){return okDocs(l).map(c=>({...c,vk:okId(c.vk)?c.vk:null,off
 /* Ce qu'un visiteur reçoit d'une idée : jamais le crédit d'une photo prise par l'équipage, car
    c'est le prénom de son auteur (#157). Les crédits des photos publiées ailleurs restent. */
 const visCredit=(img,c)=>String(img||"").startsWith("data:")?"":c||"";
+/* Lien visiteur (#256) : une photo prise par l'équipage (data:) ne sort pas, on peut y reconnaître des
+   gens. À sa place, une photo d'exemple libre de droits, désignée par sa clé « ex » (liste « exemples »,
+   donnees/photos.js), toujours la même pour une idée. Sert à la publication et à la lecture : une
+   ancienne vitrine qui contient encore des photos ne les montre plus. */
+function photoVisiteur(i,exemples){const perso=String(i.img||"").startsWith("data:");
+  const k=exemples.includes(i.ex)?i.ex:perso&&exemples.length?exemples[[...String(i.id)].reduce((a,c)=>a+c.charCodeAt(0),0)%exemples.length]:"";
+  return k||perso?{img:"",ex:k,imgc:""}:{img:i.img||"",ex:"",imgc:visCredit(i.img,i.imgc)}}
 /* Une idée supprimée n'est pas effacée : elle porte « del » (date) et se range dans « Écartés ». */
 function splitIdeas(l){return{on:l.filter(i=>!i.del),out:l.filter(i=>i.del).sort((a,b)=>b.del-a.del)}}
+
+/* ---------- programme modifié (#275) ----------
+   Chaque changement du skipper porte sa date (maj). Ce qu'on a vu se retient par changement
+   (« dossier:id:maj »), pas par date : un changement fait hors ligne arrive avec une vieille heure. */
+const MAJ_TUS=["cok","prop","rep","maj"]; /* coches et champs internes : pas un changement du programme */
+const vide=v=>v==null||v===""||v===0||v===false;
+const memeValeur=(a,b)=>vide(a)&&vide(b)||(typeof a==="boolean"||typeof b==="boolean"?!!a===!!b:JSON.stringify(a)===JSON.stringify(b));
+/* ce qu'on enregistre change-t-il quelque chose à ce qui était affiché ? */
+function majUtile(avant,patch){return Object.keys(patch).some(k=>!MAJ_TUS.includes(k)&&!memeValeur(avant&&avant[k],patch[k]))}
+function majCles(prog,days){const de=(c,src)=>Object.keys(src).filter(id=>src[id].maj).map(id=>({k:c+":"+id+":"+src[id].maj,c,id,at:src[id].maj}));
+  return de("prog",prog).concat(de("days",days))}
+/* changements jamais vus sur ce téléphone, de moins de 30 jours, le plus récent d'abord */
+function majNonVues(cles,vus,now){const V=new Set(vus);return cles.filter(x=>!V.has(x.k)&&now-x.at<=30*864e5).sort((a,b)=>b.at-a.at)}
+/* journée d'un spot, même supprimé : listes = {jour:[ids]} du plus sûr au moins sûr, sinon le jour noté sur sa fiche */
+function jourSpot(id,listes,noms){for(const L of listes)for(const d in L)if((L[d]||[]).includes(id))return d;return noms.find(n=>CDAYS.includes(n))||""}
+/* « mardi 8 h », « mardi 8 h 05 » ; au-delà de six jours, la date */
+function quandMaj(at,now){const d=new Date(at),h=d.getHours()+" h"+(d.getMinutes()?" "+String(d.getMinutes()).padStart(2,"0"):"");
+  return now-at<6*864e5?["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][d.getDay()]+" "+h:
+    "le "+d.getDate()+" "+["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"][d.getMonth()]+" à "+h}
 
 /* ---------- annonces du skipper ----------
    list : annonces triées de la plus récente à la plus ancienne. seen = {old, L} :
@@ -252,6 +280,11 @@ function quizPlace(L,me,rest,badges,ouvert){const x=L.find(e=>e.id===me),s=n=>n>
   else if(rest)out.push("Il te reste "+rest+" question"+s(rest)+" à jouer"+(badges?" et "+b+" à gagner":"")+".");
   else if(badges)out.push("Tu as joué toutes les questions.","Il te reste "+b+" à gagner.");
   return out}
+/* ---------- lien Google Maps d'un lieu (#234) ----------
+   La fiche du lieu seulement pour un lieu de la liste (donnees/gmaps.js) resté à son nom et à sa place (à 300 m près) :
+   une recherche par nom peut tomber ailleurs. Sinon la position seule : aucun texte saisi par l'équipage ne part. */
+function gmapsLien(o,fiches){const base="https://www.google.com/maps/search/?api=1&query=",f=Object.prototype.hasOwnProperty.call(fiches,o.id)&&fiches[o.id];
+  return f&&o.name===f.n&&Math.abs(o.la-f.la)<.003&&Math.abs(o.lo-f.lo)<.003?{fiche:true,url:base+encodeURIComponent(f.q)}:{fiche:false,url:base+o.la+","+o.lo}}
 /* Combien d'équipiers ont choisi chaque réponse : [bonne, faux1, faux2]. */
 function quizVotes(docs,ids,key){const v=[0,0,0];docs.forEach(d=>{const n=d.a[key];if(n&&ids.includes(d.id))v[n>=100?0:n]++});return v}
 /* « Questions maudites » : les plus ratées, dès que trois personnes ont joué. Seulement celles que
@@ -274,18 +307,43 @@ function cleanCarnet(l){return okDocs(l).filter(d=>CDAYS.includes(d.day)).map(d=
    saisie par le skipper. demo : données d'essai de la recette. */
 const wxId=day=>"meteo-"+day;
 const wxNum=(v,min,max)=>typeof v==="number"&&v>=min&&v<=max;
+/* les champs ajoutés en 2.13 (#315) sont tous facultatifs : une fiche d'avant reste lue telle quelle,
+   et une valeur abîmée est écartée sans écarter la journée */
+function cleanWxPart(p){if(!p||!wxNum(p.kn,0,150)||!wxNum(p.code,0,99)||!wxNum(p.t,-30,60)||!(p.dir===null||wxNum(p.dir,0,360)))return null;
+  const o={kn:Math.round(p.kn),dir:p.dir,code:Math.round(p.code),t:Math.round(p.t)};if(wxNum(p.gust,0,200))o.gust=Math.round(p.gust);return o}
 function cleanWx(l){const out={};okDocs(l).forEach(d=>{const w=d.wx;
   if(!CDAYS.includes(d.day)||d.id!==wxId(d.day)||!w||!wxNum(w.kn,0,150)||!wxNum(w.code,0,99)||!wxNum(w.t,-30,60)||!(w.dir===null||wxNum(w.dir,0,360)))return;
-  out[d.day]={day:d.day,kn:Math.round(w.kn),dir:w.dir,code:Math.round(w.code),t:Math.round(w.t),spot:okId(d.spot)?d.spot:"",auto:d.auto===true,demo:d.demo===true}});return out}
-/* La journée d'un relevé horaire Open-Meteo, de 9 h à 19 h : vent moyen, direction moyenne (des
-   vecteurs, pas des degrés), temps le plus marqué, température maximale. Une seule heure sans
-   valeur : rien, pour ne jamais figer un chiffre faux. */
-function wxSummary(h,date){const t=(h&&h.time)||[];let x=0,y=0,v=0,code=0,max=-99,n=0;
+  const o=out[d.day]={day:d.day,kn:Math.round(w.kn),dir:w.dir,code:Math.round(w.code),t:Math.round(w.t),spot:okId(d.spot)?d.spot:"",auto:d.auto===true,demo:d.demo===true};
+  if(wxNum(w.kmax,0,150))o.kmax=Math.round(w.kmax);
+  if(wxNum(w.gust,0,200))o.gust=Math.round(w.gust);
+  if(wxNum(w.wave,0,30))o.wave=Math.round(w.wave*10)/10;
+  if(wxNum(w.sea,0,45))o.sea=Math.round(w.sea);
+  const parts={};["m","d","s"].forEach(k=>{const x=w.parts&&cleanWxPart(w.parts[k]);if(x)parts[k]=x});
+  if(Object.keys(parts).length)o.parts=parts});return out}
+/* La journée d'un relevé horaire Open-Meteo, de 9 h à 19 h : vent moyen et maximal, direction moyenne
+   (des vecteurs, pas des degrés), rafales, temps le plus marqué, température maximale, et l'état à
+   9 h, 13 h et 18 h. Une seule heure sans valeur : rien, pour ne jamais figer un chiffre faux (les
+   rafales, elles, sont facultatives). */
+function wxSummary(h,date){const t=(h&&h.time)||[],num=a=>typeof a==="number"&&isFinite(a);let x=0,y=0,v=0,code=0,max=-99,n=0,kmax=0,gust=null;const parts={};
   for(let k=9;k<=19;k++){const i=t.indexOf(date+"T"+String(k).padStart(2,"0")+":00");if(i<0)return null;
-    const [s,d,c,tp]=["wind_speed_10m","wind_direction_10m","weather_code","temperature_2m"].map(f=>h[f]&&h[f][i]);
-    if([s,d,c,tp].some(a=>typeof a!=="number"||!isFinite(a)))return null;
-    v+=s;x+=s*Math.sin(d*Math.PI/180);y+=s*Math.cos(d*Math.PI/180);code=Math.max(code,c);max=Math.max(max,tp);n++}
-  return{kn:Math.round(v/n),dir:Math.hypot(x,y)<.5?null:Math.round(Math.atan2(x,y)*180/Math.PI+360)%360,code,t:Math.round(max)}}
+    const [s,d,c,tp]=["wind_speed_10m","wind_direction_10m","weather_code","temperature_2m"].map(f=>h[f]&&h[f][i]),g=h.wind_gusts_10m&&h.wind_gusts_10m[i];
+    if([s,d,c,tp].some(a=>!num(a)))return null;
+    v+=s;x+=s*Math.sin(d*Math.PI/180);y+=s*Math.cos(d*Math.PI/180);code=Math.max(code,c);max=Math.max(max,tp);kmax=Math.max(kmax,s);if(num(g))gust=Math.max(gust||0,g);n++;
+    const part={9:"m",13:"d",18:"s"}[k];
+    if(part){parts[part]={kn:Math.round(s),dir:Math.round(d)%360,code:c,t:Math.round(tp)};if(num(g))parts[part].gust=Math.round(g)}}
+  const o={kn:Math.round(v/n),dir:Math.hypot(x,y)<.5?null:Math.round(Math.atan2(x,y)*180/Math.PI+360)%360,code,t:Math.round(max),kmax:Math.round(kmax),parts};
+  if(gust!==null)o.gust=Math.round(gust);return o}
+/* La mer de la journée (relevé marin) : plus grande houle et température moyenne de l'eau, 9 h à 19 h.
+   Ce qui manque n'est pas rendu. */
+function wxMer(h,date){const t=(h&&h.time)||[],L=[];for(let k=9;k<=19;k++){const i=t.indexOf(date+"T"+String(k).padStart(2,"0")+":00");if(i>=0)L.push(i)}
+  const val=f=>L.map(i=>h[f]&&h[f][i]).filter(a=>typeof a==="number"&&isFinite(a)),vg=val("wave_height"),eau=val("sea_surface_temperature"),o={};
+  if(vg.length)o.wave=Math.round(Math.max(...vg)*10)/10;
+  if(eau.length)o.sea=Math.round(eau.reduce((a,b)=>a+b,0)/eau.length);
+  return o}
+/* La journée en un mot, d'après le vent le plus fort : 0 calme, 1 tranquille, 2 agité, 3 musclé. */
+const WXNIV=["calme","tranquille","agité","musclé"];
+const wxVent=w=>w.kmax===undefined?w.kn:Math.max(w.kmax,w.kn);
+const wxNiveau=kn=>kn<10?0:kn<16?1:kn<22?2:3;
 /* Date d'un jour du voyage, mouillage de sa nuit (le samedi du retour prend celle du vendredi) et
    journée finie : après 20 h, ici = « AAAA-MM-JJTHH » à l'heure grecque. */
 function wxDate(day,v){const n=Object.keys(v.jours).find(k=>v.jours[k]===day);return v.annee+"-"+String(v.mois+1).padStart(2,"0")+"-"+String(n).padStart(2,"0")}
@@ -295,7 +353,9 @@ function wxFinie(date,ici){return ici>=date+"T20"}
 function wxProche(wx,day){const i=CDAYS.indexOf(day);return CDAYS.filter(d=>d!==day&&wx[d]).sort((a,b)=>Math.abs(CDAYS.indexOf(a)-i)-Math.abs(CDAYS.indexOf(b)-i)||CDAYS.indexOf(a)-CDAYS.indexOf(b))[0]||""}
 /* « Enregistrer » remplacerait-il la correction d'un autre ? Oui si la météo notée à la main a changé depuis
    l'ouverture du formulaire et diffère de la saisie. Une météo calculée se remplace sans demander. */
-function wxConflit(avant,ici,saisie){const sig=w=>w?[w.kn,w.dir,w.code,w.t].join():"";return!!ici&&!ici.auto&&sig(ici)!==sig(avant)&&sig(ici)!==sig(saisie)}
+function wxConflit(avant,ici,saisie){const sig=w=>w?[w.kn,w.dir,w.code,w.t,w.kmax,w.wave].join():"";
+  /* une houle non saisie n'est pas envoyée : elle ne compte pas comme un écart */
+  return!!ici&&!ici.auto&&sig(ici)!==sig(avant)&&sig(ici)!==sig(saisie&&saisie.wave===undefined?{...saisie,wave:ici.wave}:saisie)}
 /* La prévision garde environ 92 jours de passé ; au-delà, seule l'archive répond. */
 function wxArchive(date,now){return now-Date.parse(date+"T12:00:00Z")>90*864e5}
 function wxCiel(c){return c<=1?"soleil":c<=2?"éclaircies":c===3?"nuageux":c<=48?"brume":c<=67?"pluie":c<=77?"neige":c<=82?"averses":"orage"}
@@ -500,6 +560,13 @@ function cleanCrew(l){return okDocs(l).map(d=>({...d,name:txtOf(d.name).trim(),.
    répondues sur total (0 pour les épreuves sans questions). */
 function badgeEtat(gagne,aJouer,n,total){if(gagne)return aJouer?"gagné, à jouer":"gagné";
   return n&&n<total?"à gagner, "+n+" sur "+total:n?"à gagner, à rejouer":"à gagner"}
+/* Super badges (#236) : une catégorie dont tous les badges sont gagnés. Calculé à partir des
+   badges, rien n'est enregistré : un badge ajouté plus tard à une catégorie retire son super badge
+   jusqu'à ce qu'il soit gagné. Un identifiant inconnu ou en double ne compte pas ; une catégorie
+   vide n'est jamais validée. familles : [{id, nom, icone, badges:[identifiants]}]. */
+function superBadges(familles,gagnes){const g=new Set(Array.isArray(gagnes)?gagnes:[]);
+  return familles.map(f=>{const n=f.badges.filter(b=>g.has(b)).length;
+    return{id:f.id,nom:f.nom,icone:f.icone,badges:f.badges,n,total:f.badges.length,fini:f.badges.length>0&&n===f.badges.length}})}
 /* local : badges gardés sur le téléphone ; owner : à qui ils sont ; me : le membre choisi sur ce
    téléphone (null s'il n'est pas dans l'équipage) ; doc : badges de sa fiche.
    Rend ses badges (mine), s'il faut les écrire sur sa fiche (push) et le propriétaire à noter. */
@@ -537,6 +604,8 @@ const masqueCles=s=>String(s==null?"":s).replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]
 function retourDoc(kind,t,page,v,by,at){
   const txt=masqueCles(t).trim().slice(0,1000);if(!txt)return null;
   return{kind:["souci","idee","erreur"].includes(kind)?kind:"souci",t:txt,page:String(page||"").slice(0,60),v:String(v||"").slice(0,60),by:String(by||"").slice(0,40),at}}
+/* Le jour du téléphone (« 2027-08-21 »), pas celui de Londres : à bord, le plafond repart à minuit (#129). */
+const jourLocal=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 /* Une erreur à signaler est un défaut de l'appli, pas une coupure de réseau ni un refus de la base. */
 function errUtile(m){return!!m&&!/failed to fetch|load failed|networkerror|network request failed|importing a module|dynamically imported module|network connection was lost|could not connect|network-request-failed|abort|share canceled|permission[- ]denied|insufficient permissions|unavailable|offline|timeout|quota|script error|resizeobserver|notallowederror/i.test(m)}
 /* Au plus 5 erreurs par jour et par appareil, chacune une fois (les chiffres ne distinguent pas).
@@ -550,6 +619,11 @@ function errGate(etat,m,jour){
    sinon le matin du départ, avant l'heure prévue, on lisait encore « J − 1 ». */
 function joursAvant(depart,maintenant){const j=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};return Math.round((j(depart)-j(maintenant))/864e5)}
 function compteARebours(depart,maintenant){const n=joursAvant(depart,maintenant);return n>0?"J − "+n:n===0?"C'est le jour J !":"Bon vent !"}
+
+/* La ligne de chiffres sous la date (#320) : milles et nuits au mouillage du programme affiché. Un nombre nul
+   est tu : « 0 nuit au mouillage » ne donne envie à personne. Sans rien à dire, la ligne disparaît. */
+function ligneChiffres(milles,nuits){const n=Math.round(milles);
+  return[n>0?"≈ "+n+(n>1?" milles":" mille"):"",nuits>0?nuits+(nuits>1?" nuits":" nuit")+" au mouillage":""].filter(Boolean).join(" · ")}
 
 /* ---------- type et genre d'une idée (#119) ---------- */
 /* « Mouillage » n'est plus proposé comme genre (le type « Nuit au mouillage » le dit mieux), sauf à
@@ -623,3 +697,13 @@ function usageDu(m,s,g,jour){const meme=!!m&&m.s===s&&Array.isArray(m.g),l=meme?
    lui. Sans réponse (undefined, hors ligne) : ce qu'on savait déjà. Sans propriétaire (null) : non, car une lecture
    ratée du rattachement par code ressemblerait à « pas skipper ». */
 function usageSur(owner,uid,sk,avant){return sk||owner===null||owner===uid?false:owner?true:avant}
+
+/* ---------- mode démo ---------- */
+/* Écrit une valeur au bout d'un chemin « a.b.c », comme une mise à jour partielle de Firebase. Un chemin qui passe
+   par __proto__, constructor ou prototype est abandonné : il écrirait sur les objets de base de la page (#131). */
+/* Un nom (dossier, fiche, champ) qui ne désigne pas les objets de base de la page. */
+const cleSure=k=>k!=="__proto__"&&k!=="constructor"&&k!=="prototype"&&!(k in Object.prototype);
+function setP(o,path,v){const ks=String(path).split(".");let t=o;
+  for(let i=0;i<ks.length;i++){const k=ks[i];if(!cleSure(k))return;
+    if(i===ks.length-1){t[k]=v;return}
+    if(!t[k]||typeof t[k]!=="object")t[k]={};t=t[k]}}

@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,doubleToucher})', box);
+  ';Object.assign(globalThis,{doubleToucher,gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,superBadges,jourLocal})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -667,6 +667,13 @@ test('U106 chiffres de la semaine : nuits au mouillage, milles total, min et max
   assert.deepEqual(plain(C.chiffresSemaine(j)), { nuits: 2, total: 56, min: 13, max: 25 });
   assert.deepEqual(plain(C.chiffresSemaine([])), { nuits: 0, total: 0, min: 0, max: 0 });
 });
+test('U320 accueil : la ligne des milles et des nuits, un nombre nul tu (#320)', () => {
+  assert.equal(C.ligneChiffres(103.6, 5), '≈ 104 milles · 5 nuits au mouillage');
+  assert.equal(C.ligneChiffres(1, 1), '≈ 1 mille · 1 nuit au mouillage');
+  assert.equal(C.ligneChiffres(104, 0), '≈ 104 milles');
+  assert.equal(C.ligneChiffres(0, 2), '2 nuits au mouillage');
+  assert.equal(C.ligneChiffres(0, 0), '');
+});
 test('U107 synchro : « partiront » seulement avec des ajouts en file, jamais avant la connexion (#172)', () => {
   const t = e => C.etatSync(e)[1];
   assert.doesNotMatch(t({ erreur: true, connecte: false, enAttente: false }), /gardé|partiront/);
@@ -940,7 +947,7 @@ test('U163 sauvegarde : tout dossier que l’appli lit ou écrit est copié ou e
   const src = path.join(__dirname, '..'), lis = f => fs.readFileSync(path.join(src, f), 'utf8');
   const fichiers = ['core.js', 'demo.js', 'brevet.js', 'securite.js', 'fb-entry.js', ...['ext', 'app'].flatMap(d => fs.readdirSync(path.join(src, d)).filter(f => f.endsWith('.js')).map(f => d + '/' + f))];
   // noms passés par variable, vérifiés à la main : leurs valeurs sont relevées ailleurs dans ce même test
-  const VARIABLES = { 'ext/carnet.js': ['c'], 'ext/socle.js': ['c'], 'demo.js': ['c'] };
+  const VARIABLES = { 'ext/carnet.js': ['c'], 'ext/socle.js': ['c'], 'demo.js': ['c'], 'ext/modifs.js': ['c'] /* progSet : prog ou days seulement (U2750) */ };
   const vus = new Set(), inconnus = [], note = (f, a) => {
     a = a.trim(); let m;
     if ((m = a.match(/^"(\w+)"$/))) vus.add(m[1]);
@@ -978,6 +985,27 @@ test('U3150 carnet : jour proposé (avant 4 h la veille, rien hors croisière)',
   assert.equal(jour(t(22, 4)), 'dim');
   assert.equal(jour(t(21, 1)), '');
   assert.equal(jour(new Date(2026, 7, 22, 15).getTime()), '');
+});
+test('U3153 météo du carnet : vent le plus fort, rafales, mer, matin midi soir ; champs abîmés écartés', () => {
+  const heures = Array.from({ length: 24 }, (_, i) => '2027-08-22T' + String(i).padStart(2, '0') + ':00');
+  const h = { time: heures, wind_speed_10m: heures.map((_, i) => (i === 14 ? 19 : 8)), wind_direction_10m: heures.map(() => 315), weather_code: heures.map(() => 1), temperature_2m: heures.map(() => 27), wind_gusts_10m: heures.map((_, i) => (i === 14 ? 25 : 11)) };
+  const s = plain(C.wxSummary(h, '2027-08-22'));
+  assert.equal(s.kmax, 19); assert.equal(s.gust, 25); assert.deepEqual(Object.keys(s.parts), ['m', 'd', 's']); assert.deepEqual(s.parts.m, { kn: 8, dir: 315, code: 1, t: 27, gust: 11 });
+  const sans = { ...h }; delete sans.wind_gusts_10m; assert.ok(!('gust' in plain(C.wxSummary(sans, '2027-08-22'))), 'sans rafales : la journée reste');
+  assert.deepEqual(plain(C.wxMer({ time: heures, wave_height: heures.map((_, i) => (i === 14 ? 0.94 : 0.2)), sea_surface_temperature: heures.map(() => 25.4) }, '2027-08-22')), { wave: 0.9, sea: 25 });
+  assert.deepEqual(plain(C.wxMer({ time: heures, wave_height: heures.map(() => null) }, '2027-08-22')), {});
+  const d = { id: 'meteo-dim', day: 'dim', wx: { kn: 8, dir: 315, code: 1, t: 27, kmax: 19, gust: 'x', wave: 99, sea: 25, parts: { m: { kn: '8' }, d: { kn: 12, dir: null, code: 0, t: 30 } } }, auto: true };
+  const w = plain(C.cleanWx([d])).dim;
+  assert.equal(w.kmax, 19); assert.equal(w.sea, 25); assert.ok(!('gust' in w) && !('wave' in w)); assert.deepEqual(w.parts, { d: { kn: 12, dir: null, code: 0, t: 30 } });
+  assert.deepEqual([9, 10, 16, 22].map(C.wxNiveau), [0, 1, 2, 3]); assert.equal(C.wxVent({ kn: 12 }), 12); assert.equal(C.wxVent({ kn: 12, kmax: 17 }), 17);
+});
+test('U3154 météo : une houle ou un vent maximum corrigé ailleurs fait demander avant de remplacer', () => {
+  const avant = { kn: 9, dir: 270, code: 3, t: 27, kmax: 12, wave: 0.4 };
+  const saisie = { kn: 18, dir: 270, code: 3, t: 27, kmax: 18 };
+  assert.equal(C.wxConflit(avant, avant, saisie), false);
+  assert.equal(C.wxConflit(avant, { ...avant, wave: 2.5 }, saisie), true);
+  assert.equal(C.wxConflit(avant, { ...avant, kmax: 35 }, saisie), true);
+  assert.equal(C.wxConflit(avant, { ...saisie, wave: 2.5 }, saisie), false);
 });
 test('U3152 carnet : la période de la semaine, sur un ou deux mois', () => {
   assert.equal(C.cnPeriode('Samedi 21 août', 'Samedi 28 août', 2027), '21 – 28 août 2027');
@@ -1036,4 +1064,109 @@ test('U245 double toucher : le même geste dans la demi-seconde est ignoré, pas
   assert.equal(C.doubleToucher(w, 'plage', 200, 102, 205), true, 'autre bouton arrivé sous le doigt');
   assert.equal(C.doubleToucher(w, 'non', 200, 160, 200), false, 'bouton voisin touché exprès');
   assert.equal(C.doubleToucher(w, 'bord', 1100, 160, 200), false, 'plus tard');
+});
+test('U236 super badge : catégorie entière seulement ; vide, inconnu ou en double ne comptent pas (#236)', () => {
+  const F = [{ id: 'a', nom: 'A', icone: 'x', badges: ['un', 'deux'] }, { id: 'v', nom: 'V', icone: 'y', badges: [] }];
+  const s = l => plain(C.superBadges(F, l)).map(c => [c.n, c.total, c.fini]);
+  assert.deepEqual(s(['un']), [[1, 2, false], [0, 0, false]]);
+  assert.deepEqual(s(['un', 'un', 'faux']), [[1, 2, false], [0, 0, false]]);
+  assert.deepEqual(s(['deux', 'un']), [[2, 2, true], [0, 0, false]]);
+  assert.deepEqual(s(undefined), [[0, 2, false], [0, 0, false]]);
+});
+
+/* ---------- programme modifié (#275) ---------- */
+test('U2750 toute écriture de prog ou days passe par progSet, qui pose la date (#275)', () => {
+  const src = path.join(__dirname, '..', 'ext');
+  for (const d of ['ext', 'app']) for (const f of fs.readdirSync(path.join(__dirname, '..', d)).filter(f => f.endsWith('.js') && f !== 'modifs.js'))
+    assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', d, f), 'utf8'), /ST\.(set|upd|add|move|del)\("(prog|days)"/, f);
+  for (const m of ['skipper.js', 'carte.js', 'equipage.js'].flatMap(f => [...fs.readFileSync(path.join(src, f), 'utf8').matchAll(/progSet\(([^,]*),/g)]))
+    assert.match(m[1], /^"(prog|days)"$/);
+});
+test('U2751 reçu : la date de modification n’est gardée que si c’est un nombre (#275)', () => {
+  assert.equal(C.cleanProg({ a: { maj: 5 } }).a.maj, 5);
+  assert.equal(C.cleanDays({ dim: { maj: 7 } }).dim.maj, 7);
+  for (const v of ['5', -1, NaN, {}, true, 9e15]) {
+    assert.ok(!('maj' in C.cleanProg({ a: { maj: v } }).a));
+    assert.ok(!('maj' in C.cleanDays({ dim: { maj: v } }).dim));
+  }
+});
+test('U2752 changé ou non : champs vides, coches et champs internes ne comptent pas (#275)', () => {
+  const o = { name: 'Kioni', tip: '', star: 0, path: [[1, 2]] };
+  assert.equal(C.majUtile(o, { name: 'Kioni', tip: '', serv: '', star: false, path: [[1, 2]] }), false);
+  assert.equal(C.majUtile(o, { cok: ['fond'] }), false);
+  assert.equal(C.majUtile(o, { rep: 'x', prop: 1 }), false);
+  assert.equal(C.majUtile(o, { name: 'Vathi' }), true);
+  assert.equal(C.majUtile({ _del: 1 }, { _del: false }), true);
+  assert.equal(C.majUtile(undefined, { name: 'Neuf' }), true);
+  assert.equal(C.majUtile({ seq: ['a', 'b'] }, { seq: ['b', 'a'] }), true);
+});
+test('U2753 non vus : par changement et non par date, 30 jours au plus, le plus récent d’abord (#275)', () => {
+  const now = 100 * 864e5, K = C.majCles({ a: { maj: now - 40 * 864e5 }, b: { maj: now - 2 * 864e5 }, c: {} }, { dim: { maj: now - 864e5 } });
+  assert.equal(K.length, 3);
+  assert.deepEqual(plain(C.majNonVues(K, [], now).map(x => x.id)), ['dim', 'b']);
+  assert.deepEqual(plain(C.majNonVues(K, [K.find(x => x.id === 'b').k], now).map(x => x.id)), ['dim']);
+  /* horloge du skipper en avance : montré quand même */
+  assert.equal(C.majNonVues([{ k: 'x', at: now + 3600e3 }], [], now).length, 1);
+});
+test('U2754 journée d’un spot, même supprimé (#275)', () => {
+  assert.equal(C.jourSpot('a', [{ dim: ['b'] }, { lun: ['a'] }], ['mar']), 'lun');
+  assert.equal(C.jourSpot('a', [{ dim: [] }], [undefined, 'mar']), 'mar');
+  assert.equal(C.jourSpot('a', [{}], ['long', undefined]), '');
+});
+test('U2755 quand : jour de la semaine et heure, puis la date (#275)', () => {
+  const at = new Date(2027, 7, 24, 8, 0).getTime();
+  assert.equal(C.quandMaj(at, at + 3600e3), 'mardi 8 h');
+  assert.equal(C.quandMaj(at + 5 * 60e3, at + 3600e3), 'mardi 8 h 05');
+  assert.equal(C.quandMaj(at, at + 8 * 864e5), 'le 24 août à 8 h');
+});
+test('U256 vitrine : une photo de l\'équipage ne sort jamais, une photo d\'exemple libre de droits la remplace (#256)', () => {
+  const ex = ['a', 'b', 'c'], perso = { id: 'i1', img: 'data:image/jpeg;base64,AAA', imgc: 'Zoé' };
+  const v = plain(C.photoVisiteur(perso, ex));
+  assert.ok(ex.includes(v.ex), 'aucune photo d\'exemple'); assert.equal(v.img, ''); assert.equal(v.imgc, '');
+  assert.equal(C.photoVisiteur(perso, ex).ex, v.ex, 'la photo d\'exemple change d\'une fois à l\'autre');
+  /* lue par le visiteur : la clé reçue est gardée, une clé inconnue est ignorée */
+  assert.equal(C.photoVisiteur({ id: 'i1', img: '', ex: 'c' }, ex).ex, 'c');
+  assert.equal(C.photoVisiteur({ id: 'i1', img: '', ex: '../x' }, ex).ex, '');
+  assert.equal(C.cleanIdeas([{ id: 'a', t: 'x', ex: { y: 1 } }])[0].ex, '');
+  /* sans liste d'exemples : la photo disparaît quand même */
+  assert.deepEqual(plain(C.photoVisiteur(perso, [])), { img: '', ex: '', imgc: '' });
+  /* une photo publiée ailleurs et son crédit restent ; une idée sans photo reste sans photo */
+  assert.deepEqual(plain(C.photoVisiteur({ id: 'i2', img: 'https://upload.wikimedia.org/x.jpg', imgc: 'Auteur' }, ex)), { img: 'https://upload.wikimedia.org/x.jpg', ex: '', imgc: 'Auteur' });
+  assert.deepEqual(plain(C.photoVisiteur({ id: 'i3' }, ex)), { img: '', ex: '', imgc: '' });
+});
+test('U3170 Google Maps : la fiche d\'un lieu vérifié, sinon le point ; déplacé, renommé ou inconnu, jamais un nom (#234)', () => {
+  const F = { k: { n: 'Kioni, Ithaque', la: 38.4474, lo: 20.6945, q: 'Kioni, Ithaque' } }, o = { id: 'k', name: 'Kioni, Ithaque', la: 38.4474, lo: 20.6945 };
+  const B = 'https://www.google.com/maps/search/?api=1&query=';
+  assert.deepEqual(plain(C.gmapsLien(o, F)), { fiche: true, url: B + 'Kioni%2C%20Ithaque' });
+  for (const x of [{ name: 'Chez nous' }, { la: 38.46 }, { lo: 20.70 }, { id: 'u1' }, { id: 'constructor' }]) {
+    const p = { ...o, ...x }; assert.deepEqual(plain(C.gmapsLien(p, F)), { fiche: false, url: B + p.la + ',' + p.lo }, JSON.stringify(x));
+  }
+});
+
+test('U1310 démo : une mise à jour par chemin n\'écrit jamais sur les objets de base (#131)', () => {
+  const o = { a: { b: 1 } };
+  C.setP(o, 'a.c', 2); C.setP(o, 'd.e.f', 3); C.setP(o, 'g', 4);
+  assert.deepEqual(plain(o), { a: { b: 1, c: 2 }, d: { e: { f: 3 } }, g: 4 });
+  /* dans le bac à sable : « Object » est celui de core.js */
+  vm.runInContext('globalThis.T={};setP(T,"__proto__.pollue",1);setP(T,"a.__proto__.pollue",1);setP(T,"constructor.prototype.pollue",1);setP(T,"x.prototype",1)', box);
+  assert.equal(vm.runInContext('({}).pollue', box), undefined);
+  assert.equal(vm.runInContext('Object.prototype.hasOwnProperty.call(T,"x")&&"prototype" in T.x', box), false);
+});
+
+test('U1311 démo : ni dossier, ni fiche, ni compteur nommé « __proto__ » ne touche les objets de base (#131)', () => {
+  const socle = fs.readFileSync(path.join(__dirname, '..', 'ext', 'socle.js'), 'utf8');
+  const code = socle.slice(socle.indexOf('function makeLocal(K){'), socle.indexOf('return S}', socle.indexOf('function makeLocal(K){')) + 9);
+  const b = { localStorage: { getItem: () => null, setItem: () => {} }, LS: { get: () => null, set: () => {} }, navigator: { onLine: true },
+    addEventListener: () => {}, setTimeout: () => {}, console, rid: () => 'x', ISSK: false };
+  vm.createContext(b);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') + ';' + code, b);
+  vm.runInContext('const S=makeLocal("u");S.upd("notes","__proto__",{pz1:1});S.upd("constructor","prototype",{pz2:1});S.set("__proto__","pz3",1);' +
+    'S.set("notes","constructor",{pz4:1},true);S.upd("notes","toString",{pz7:1});S.plus("toString","call","pz8");S.plus("__proto__","x","pz5");S.upd("notes","a",{"__proto__.pz6":1});S.upd("notes","a",{"b.c":2});' +
+    'globalThis.sale=["pz1","pz2","pz3","pz4","pz5","pz6","x"].filter(k=>k in {});globalThis.obj="pz4" in Object||"pz7" in Object.prototype.toString||"pz8" in Function.prototype.call', b);
+  assert.equal(b.sale.join(), ''); assert.equal(b.obj, false);
+});
+
+test('U129 le plafond des erreurs suit le jour du téléphone, pas celui de Londres (#129)', () => {
+  assert.equal(C.jourLocal(new Date(2027, 7, 21, 0, 30)), '2027-08-21');
+  assert.equal(C.jourLocal(new Date(2027, 7, 21, 23, 59)), '2027-08-21');
 });
