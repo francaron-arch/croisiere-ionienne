@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.9.4
 
+## 2.14.0 · 26/12
+- Carte : pour placer un lieu, une épingle s'affiche. Glisse-la ou touche l'endroit, puis « Placer ici ».
+
 ## 2.13.0 · 26/12
 - Jeu : « Mes badges » compte les tiens, rangés par catégorie. Une catégorie entière donne un super badge, visible aussi à côté de ton prénom dans l'équipage.
 

@@ -55,11 +55,36 @@ function delEditor(){if(!confirm("Supprimer « "+EDR.o.name+" » du programme ? 
   if(d&&lost.length)ST.set("days",d.id,{seq:putBack(d,seqOf(d).filter(x=>x!==id),lost)},true);
   const idee=!!(PROG[id]&&PROG[id].prop)||allIdeas().some(i=>i.prog===id);
   ST.set("prog",id,{_del:true},true);S.editing=false;EDR=null;closeSheet();toast(idee?"Spot supprimé : l'idée est de nouveau proposée":"Spot supprimé : il est dans « Écartés »")}
-/* back : rouvre le formulaire d'où l'on vient si on renonce à placer (#158) */
-function startPlacing(msg,cb,back){S.placing={cb,back:back||(S.placing&&S.placing.back)};$("placeT").textContent=msg;$("placeB").classList.add("on");svg.classList.add("placing");closeSheetRaw();syncVue()}
-function endPlacing(){S.placing=null;$("placeB").classList.remove("on");svg.classList.remove("placing");syncVue()}
+/* ---------- poser un point sur la carte (#333) ----------
+   Par défaut : une épingle visible, qu'on glisse ou qu'on repose en touchant la carte, puis « Placer ici ».
+   o.at : position actuelle ; o.seed : position proposée, qu'il faut confirmer par un geste ; sans l'une ni
+   l'autre, pas d'épingle avant le premier toucher. o.direct : un seul toucher (recherche autour d'un point,
+   son épingle se déplace après coup).
+   back : rouvre le formulaire d'où l'on vient si on renonce à placer (#158). */
+function startPlacing(msg,cb,back,o={}){const pt=o.at||o.seed||null;
+  S.placing={cb,back:back||(S.placing&&S.placing.back),msg,direct:!!o.direct,pt,pret:!!o.at};
+  $("placeB").classList.add("on");$("placeB").classList.toggle("pose",!o.direct);$("app").classList.toggle("pose",!o.direct);$("placeOk").hidden=!!o.direct;
+  placeBar();svg.classList.add("placing");closeSheetRaw();syncVue();
+  if(pt)goV(placeView(Math.min(S.vb.w,o.at?3:5)));else draw()}
+function endPlacing(){S.placing=null;$("placeB").classList.remove("on","pose");$("app").classList.remove("pose");svg.classList.remove("placing");syncVue();draw()}
 function closeSheetRaw(){$("sheet").classList.remove("on");if(!$("infoP").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on")}
-function placeAt(e){const r=svg.getBoundingClientRect(),[W]=size(),k=S.vb.w/W,x=S.vb.x+(e.clientX-r.left)*k,y=S.vb.y+(e.clientY-r.top)*k;const lo=x/(60*COS)+LON0,la=LAT0-y/60;const cb=S.placing.cb;endPlacing();cb(+la.toFixed(5),+lo.toFixed(5))}
+function placeBar(){const p=S.placing;$("placeT").textContent=p.pt&&!p.direct?"Glisse l'épingle ou touche la carte":p.msg;$("placeOk").disabled=!p.pret}
+/* la vue qui met l'épingle au milieu de ce qui reste au-dessus de la barre */
+function placeView(w){const[W,H]=size(),q=P(S.placing.pt[0],S.placing.pt[1]),k=w/W;return{x:q[0]-W/2*k,y:q[1]-(H-$("placeB").offsetHeight)/2*k,w}}
+/* la pointe de l'épingle, en pixels dans la carte ; null sans épingle */
+function placeXY(){const p=S.placing;if(!p||!p.pt||!S.vb)return null;const q=P(p.pt[0],p.pt[1]),k=S.vb.w/size()[0];return[(q[0]-S.vb.x)/k,(q[1]-S.vb.y)/k]}
+/* cx, cy : position à l'écran */
+function placeMove(cx,cy){const r=svg.getBoundingClientRect(),k=S.vb.w/size()[0],x=S.vb.x+(cx-r.left)*k,y=S.vb.y+(cy-r.top)*k;
+  S.placing.pt=[+(LAT0-y/60).toFixed(5),+(x/(60*COS)+LON0).toFixed(5)];S.placing.pret=true;placeBar();draw()}
+function placeDone(){const p=S.placing;if(!p||!p.pret||!p.pt)return;endPlacing();p.cb(p.pt[0],p.pt[1])}
+/* un toucher sur la carte. On garde ce qu'il y avait avant : un double toucher zoome et ne doit rien déplacer */
+let placeT0=0,placeAvant=null;
+function placeAt(e){const p=S.placing;if(Date.now()-placeT0>450)placeAvant={pt:p.pt,pret:p.pret};placeT0=Date.now();placeMove(e.clientX,e.clientY);if(p.direct)placeDone()}
+function placeUndo(){if(!S.placing||S.placing.direct||!placeAvant)return;Object.assign(S.placing,placeAvant);placeBar()}
+function placeMk(toS){const p=S.placing;if(!p||!p.pt||p.direct)return"";const q=toS(p.pt[0],p.pt[1]);
+  return'<g class="plpin" style="cursor:grab;pointer-events:all" aria-label="Épingle, à faire glisser"><circle cx="'+q[0]+'" cy="'+(q[1]-28)+'" r="24" style="fill:transparent"/>'+pinSvg(q)+'</g>'}
+/* après « Placer ici », la ligne Position du formulaire reste à l'écran */
+function voirPosition(sel){const b=$("shB").querySelector(sel);if(b)b.closest(".note").scrollIntoView({block:"center"})}
 
 /* éditeur de journée */
 let DED=null;
@@ -90,7 +115,7 @@ function onSheetEdit(e){const t=e.target.closest("[data-edit],[data-a],[data-eda
   const a=t.dataset.a;
   if(EDR&&$("edF")){if(a==="cancel"){if(!(EDR.afterDay&&SALE==="jour")&&!quitSheet())return true;if(EDR.afterDay){backToDay(EDR.afterDay,!!EDR.afterDay.touchee);return true}const id=EDR.id;S.editing=false;EDR=null;if(BY[id])openSheet(id);else closeSheet();return true}
     if(a==="del"){delEditor();return true}
-    if(a==="move"){const d=readEditor();d.id=EDR.id;const{isNew,afterDay,fromIdea}=EDR,rouvre=()=>{openEditor(isNew?null:d.id,d);Object.assign(EDR,{isNew,afterDay,fromIdea})}; /* d'où l'on vient : gardé en déplaçant */startPlacing("Touche la carte au nouvel endroit",(la,lo)=>{d.la=la;d.lo=lo;SALE=true;rouvre()},rouvre);return true}}
+    if(a==="move"){const d=readEditor();d.id=EDR.id;const{isNew,afterDay,fromIdea}=EDR,rouvre=()=>{openEditor(isNew?null:d.id,d);Object.assign(EDR,{isNew,afterDay,fromIdea})}; /* d'où l'on vient : gardé en déplaçant */startPlacing("Touche la carte au nouvel endroit",(la,lo)=>{d.la=la;d.lo=lo;SALE=true;rouvre();voirPosition('[data-a="move"]')},rouvre,{at:[d.la,d.lo]});return true}}
   if(DED&&$("dayF")){syncDayInputs();const i=+t.dataset.i;
     if(a==="tlAdd")DED.tl.push(["",""]);else if(a==="tlDel")DED.tl.splice(i,1);
     else if(a==="up"&&i>0)[DED.seq[i-1],DED.seq[i]]=[DED.seq[i],DED.seq[i-1]];else if(a==="dn"&&i<DED.seq.length-1)[DED.seq[i+1],DED.seq[i]]=[DED.seq[i],DED.seq[i+1]];
@@ -110,6 +135,7 @@ $("crewP").addEventListener("click",onCrewClick);$("crewP").addEventListener("su
 $("whoM").addEventListener("click",e=>{if(e.target.id==="whoX"||e.target===$("whoM")){$("whoM").classList.remove("on");afterWho=null;return}const b=e.target.closest("[data-me]");if(b)setMe(b.dataset.me)});
 $("whoM").addEventListener("submit",onCrewSubmit);
 $("shB").addEventListener("submit",onSheetSubmit);
+$("placeOk").onclick=placeDone;
 $("placeX").onclick=()=>{const back=S.placing&&S.placing.back;endPlacing();if(back)back();else if(DED)renderDayEditor();pinBar()};
 document.documentElement.classList.toggle("isSk",ISSK);
 /* Mises à jour : le service worker (sw.js) est revérifié à chaque retour sur l'appli et
