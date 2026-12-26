@@ -92,6 +92,7 @@ const uf = join(tmp, 'usage.json'), us = () => execFileSync('node', [join(B, 'us
 assert.equal(us().trim(), 'Relevés ajoutés : 2, semaines closes : 0'); // la recette (rec_) n'y est pas
 const u1 = readFileSync(uf, 'utf8'), V = Object.values(JSON.parse(u1).voyages).map(v => Object.values(v.existant)[0]).sort((a, b) => b.equipiers - a.equipiers);
 assert.deepEqual(V.map(v => [v.equipiers, v.personnes.idee, v.personnes.vote_idee, v.proprietaire]), [[2, 1, 0, false], [1, 0, 0, false]]);
+assert.ok(V.every(v => /^20\d\d-\d\d-\d\d$/.test(v.releve) && typeof v.badges === 'object' && typeof v.rate === 'object')); // #238
 for (const x of [KEY, 'autrevoyage456', 'Paul', 'lea', 'Léa', 'Zoé', 'Taverne', uid]) assert.ok(!u1.includes(x), 'donnée personnelle ou clé dans les totaux : ' + x);
 await setDoc(doc(db, base + '/ideas/i2'), { t: 'Autre', by: 'paul', at: 6 });
 assert.equal(us().trim(), 'Relevés ajoutés : 0, semaines closes : 0'); assert.equal(readFileSync(uf, 'utf8'), u1, 'un relevé déjà fait a changé');

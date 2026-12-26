@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  pull-requests: write   # pour le seul commentaire « signal » (#238)
 concurrency: retours   # le même que retours.yml : les deux envoient dans ce dépôt
 jobs:
   usage:
@@ -39,10 +40,24 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
         run: mkdir -p usage && node app/_source/backup/usage.mjs usage/usage.json
       - name: Enregistrement s'il y a du nouveau
+        id: envoi
         env:
           GH_TOKEN: ${{ github.token }}   # donné à cette seule étape
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add usage/usage.json
-          git diff --cached --quiet || { git -c core.hooksPath=/dev/null commit -qm "Usage" && git -c core.hooksPath=/dev/null -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q; }
+          git diff --cached --quiet || { git -c core.hooksPath=/dev/null commit -qm "Usage" && git -c core.hooksPath=/dev/null -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q && echo neuf=oui >> "$GITHUB_OUTPUT"; }
+      # La page privée « Ce qui sert » (#238) est refaite par le fil abonné à la demande « signal » : on modifie toujours
+      # le même commentaire (pas de série de mails), sans aucun chiffre dedans.
+      - name: Signal de la page à refaire
+        if: steps.envoi.outputs.neuf == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" -q "[.[] | select(.title == \"Signal usage (ne pas fusionner)\" and .head.repo.full_name == \"$GITHUB_REPOSITORY\")][0].number // empty")
+          [ -n "$n" ] || { echo "::warning::Pas de demande « Signal usage » ouverte : la page ne sera pas refaite."; exit 0; }
+          c=$(gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments?per_page=100" -q '[.[] | select(.user.login == "github-actions[bot]")][0].id // empty')
+          texte="usage : nouveau relevé du $(date -u +%F)"
+          if [ -n "$c" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$c" -f body="$texte" >/dev/null
+          else gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments" -f body="$texte" >/dev/null; fi

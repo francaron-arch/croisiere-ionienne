@@ -109,6 +109,8 @@ function skippers(crew, owner) {
   const lies = owner ? ids.filter(id => Array.isArray(crew[id].uids) && crew[id].uids.includes(owner)) : [];
   return lies.length ? lies : ids.filter(id => crew[id].sk === true);
 }
+/* Épreuves sans questions : elles ne se voient que par leur badge. */
+const EPREUVES = ['ordre', 'epeler'];
 /* Ce que la base contient déjà, en nombre de personnes. series = { id : [clés des questions actuelles] }.
    Le 👍 posé d'office sur sa propre idée et les votes retirés (false, null) ne sont pas des gestes. */
 function usageExistant(data, series, owner) {
@@ -130,7 +132,15 @@ function usageExistant(data, series, owner) {
   /* autres écrits signés : pas de chiffre à part, mais la personne a bien laissé une trace */
   const signe = id => ['polls', 'bring', 'docs'].some(c => D(c).some(([, d]) => d.by === id)) || Object.keys(quiz[id] || {}).length > 0;
   const personnes = Object.fromEntries(Object.entries(gestes).map(([g, f]) => [g, gens.filter(f).length]));
-  return { equipiers: gens.length, fiches_skipper: sk.length, personnes, sans_trace: gens.filter(id => !signe(id) && !Object.values(gestes).some(f => f(id))).length,
+  /* #238 : badges par série et épreuve, et réponses ratées par question. Les listes viennent du code, jamais de la
+     base (un équipier peut y écrire n'importe quoi). Une question n'est donnée qu'à partir de 3 réponses : en
+     dessous, on lirait la réponse de quelqu'un. */
+  const badges = Object.fromEntries([...noms, ...EPREUVES].map(b => [b, gens.filter(id => Array.isArray(crew[id].badges) && crew[id].badges.includes(b)).length]).filter(([, v]) => v));
+  const rate = Object.fromEntries(noms.flatMap(s => series[s]).map(q => {
+    const r = gens.map(id => (quiz[id] || {})[q]).filter(v => v === 1 || v === 2 || (Number.isInteger(v) && v >= 100 && v <= 150));
+    return [q, [r.filter(v => v < 100).length, r.length]];
+  }).filter(([, [, n]]) => n >= 3));
+  return { badges, rate, equipiers: gens.length, fiches_skipper: sk.length, personnes, sans_trace: gens.filter(id => !signe(id) && !Object.values(gestes).some(f => f(id))).length,
     quiz: Object.fromEntries(noms.map(s => [s, { joue: gens.filter(id => rep(id, s) > 0).length, fini: gens.filter(id => finie(id, s)).length }]).filter(([, v]) => v.joue)) };
 }
 /* Les gestes que les règles acceptent : même liste que firestore.rules (vérifié par U133). On n'en retire jamais :
