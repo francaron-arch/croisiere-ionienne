@@ -2570,6 +2570,9 @@ T('E232', 'Petit téléphone : aucune escale sous un bouton, aucun nom sur un au
   const p = await page(NARROW); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(800); await shot(p, 'E232');
   let m = await mesure(p); ok(!m.sous && !m.doubles && !m.caches && m.noms >= 8 && /ideaB/.test(m.gauche), '360×640 : ' + JSON.stringify(m));
   await p.click('#legB'); await sleep(300); ok(await p.$eval('#legend', e => e.getBoundingClientRect().bottom <= innerHeight), 'légende hors de l\'écran'); await p.click('#legB'); await sleep(200);
+  /* filtre posé : 💡 ne passe pas sous les fiches ; une escale proposée n'écrit pas son nom sur un autre */
+  await p.click('#legB'); await sleep(300); await p.click('#legend [data-flt="nuit"]'); await sleep(900); if (await cls(p, '#legend', 'on')) await p.click('#legB'); await sleep(500); m = await mesure(p); ok(!m.caches && !/ideaB/.test(m.gauche), 'filtre : ' + JSON.stringify(m)); await p.click('#fltB'); await sleep(900);
+  await arrive(p, db => { db.ideas = { s1: { t: 'Sivota', cat: 'mouillage', stop: 'nuit', day: 'dim', la: 38.6228, lo: 20.6845, likes: {}, nons: {}, by: 'lea', at: 1 } }; }); await sleep(900); m = await mesure(p); ok(!m.doubles && !m.sous, 'proposition : ' + JSON.stringify(m));
   await p.setViewport({ width: 375, height: 548, isMobile: true, hasTouch: true }); await sleep(900); await shot(p, 'E232_bas');
   m = await mesure(p); ok(!m.sous && !m.doubles && !m.caches && !/ideaB/.test(m.gauche), '375×548 : ' + JSON.stringify(m));
   await p.setViewport(MOB); await sleep(900); ok(await p.evaluate(() => document.getElementById('ideaB').parentElement.className === 'mctl'), 'grand téléphone : 💡 pas à droite');

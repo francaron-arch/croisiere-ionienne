@@ -5,7 +5,8 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 Dans la vraie appli : 2.7.0
 
 ## 2.8.3 · 26/12
-- Petit téléphone : les boutons de la carte ne cachent plus d’escales (une colonne de chaque côté) et les noms ne s’écrivent plus les uns sur les autres ; certains n’apparaissent qu’en zoomant.
+- Petit téléphone : les boutons de la carte ne cachent plus d’escales (une colonne de chaque côté).
+- Carte : les noms ne s’écrivent plus les uns sur les autres ; certains n’apparaissent qu’en zoomant.
 
 ## 2.8.2 · 25/12
 - Carnet de bord : « Ajouter la météo » propose déjà des valeurs (celles du jour, sinon d'un jour proche), il n'y a plus qu'à ajuster.

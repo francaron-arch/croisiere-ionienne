@@ -134,7 +134,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Pendant la croisière, l'appli s'ouvre sur le jour en cours.
 - ✅ v2.3.0 (#109) : sur un téléphone, le bouton « Liste » en haut montre les mêmes cartes de haut en bas, avec un titre par jour en vue semaine ; « Carte » revient à la carte, cadrée sur la fiche lue. La première ouverture se fait sur la carte, puis le dernier choix est gardé sur le téléphone. La place est gardée quand on ferme une fiche, revient de l'accueil, ou qu'un autre modifie le programme. Placer un point ou chercher autour d'un point montre la carte, puis la liste revient. Grand écran inchangé.
 - ✅ v2.3.0 (#142) : texte foncé sur les fonds clairs (contraste 4,5 au moins) ; jours, rubriques et ✕ à 44 points ; sur un téléphone étroit, la barre des jours défile et les boutons de la carte ne couvrent plus les escales.
-- 🧪 v2.8.3 (#253) : sur un petit téléphone, les boutons de la carte tiennent en une colonne de chaque côté (💡 passe à gauche ; sur un écran très bas il quitte la carte et reste dans Équipage › Idées). Un nom d'escale qui n'a pas de place libre n'est pas écrit : il revient en zoomant.
+- 🧪 v2.8.3 (#253) : sur un petit téléphone, les boutons de la carte tiennent en une colonne de chaque côté (💡 passe à gauche ; sous 630 points de haut, ou sous 700 avec un filtre, il quitte la carte et reste dans Équipage › Idées). Légende ouverte, les autres boutons de gauche s'effacent. Sur tous les écrans, un nom qui n'a pas de place libre n'est pas écrit (sauf le repère choisi) : il revient en zoomant.
 - L'avertissement d'approche d'Atokos se lit dans sa fiche (« À vérifier »). L'essai de l'afficher aussi sur les cartes (v2.2.1, #160) est retiré en ✅ v2.3.0, à la demande de François.
 
 ## Fiches
