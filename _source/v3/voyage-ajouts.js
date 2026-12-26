@@ -13,15 +13,17 @@ const vyBrPose=b=>vyBrFais("readwrite",o=>o.put(b)),vyBrOte=k=>vyBrFais("readwri
 async function vyBrouillonsCombien(uid){return(await vyBrouillons(uid)).length}
 /* à la déconnexion (ce compte) ou en quittant la 3.0 (uid vide : tous) */
 async function vyBrouillonsOte(uid){for(const b of await vyBrouillons(uid))try{await vyBrOte(b.k)}catch(_){/* la base part avec le site */}VYE.br=[]}
+/* le compte connecté ; sans la connexion (hors ligne), celui retenu avec les copies */
+const vyBrMoi=()=>{const B=vyBase(),m=B&&B.moi();return m&&m.google?m.uid:vyCompteCle()};
 /* ceux du compte connecté, pour les montrer sur « Mes voyages » et dans le voyage */
-async function vyBrCharge(){const uid=vyCompteCle(),L=uid?await vyBrouillons(uid):[],avant=JSON.stringify(VYE.br);VYE.br=L.map(b=>({k:b.k,v:b.v,titre:b.titre,jour:b.jour,texte:b.texte,n:b.imgs.length,fait:b.fait,etat:b.etat,raison:b.raison||""}));return JSON.stringify(VYE.br)!==avant}
+async function vyBrCharge(){const uid=vyBrMoi(),L=uid?await vyBrouillons(uid):[],avant=JSON.stringify(VYE.br);VYE.br=L.map(b=>({k:b.k,v:b.v,titre:b.titre,jour:b.jour,texte:b.texte,n:b.imgs.length,fait:b.fait,etat:b.etat,raison:b.raison||""}));return JSON.stringify(VYE.br)!==avant}
 function vyBrHtml(v){const L=(VYE.br||[]).filter(b=>!v||b.v===v);if(!L.length)return"";
   return'<div class="vygarde"><h3>Pas encore envoyé</h3>'+L.map(b=>'<p><b>'+esc(b.titre||"Voyage")+'</b> · '+esc(voyJourNom(b.jour))+(b.n?" · "+(b.n-b.fait)+" photo(s)":"")+'<br><small>'+(b.etat==="refus"?esc(b.raison||"Refusé : tu n'as peut-être plus accès."):"Partira dès que le réseau sera là.")+'</small></p>'+
     (b.texte?'<textarea class="vylien" readonly rows="2" aria-label="Ton texte">'+esc(b.texte)+'</textarea>':"")+'<button class="btn s sm" data-vy="br-go" data-id="'+esc(b.k)+'">Envoyer</button> <button class="btn d sm" data-vy="br-ote" data-id="'+esc(b.k)+'">Jeter</button>').join("")+'</div>'}
 
 /* ---------- formulaire ---------- */
 const vyPeutAjouter=()=>!!VYE.v&&!VYE.v.mien&&VYE.v.fiche.etat==="complet";
-function vyFoOuvre(d){const v=VYE.v;if(!vyPeutAjouter())return;const B=vyBase(),moi=B&&B.moi().uid||vyCompteCle();if(!moi)return;
+function vyFoOuvre(d){const v=VYE.v;if(!vyPeutAjouter())return;if(!vyBrMoi())return;
   VYE.fo={v:v.id,d:d||v.fiche.debut,etape:"",nom:VYE.monNom||"",texte:"",imgs:[],msg:"",occupe:false};vyVa({vue:"ajout"})}
 function vyAjoutHtml(){const F=VYE.fo,v=VYE.v;if(!F||!v)return"";const M=voyAjoutMax(),E=v.jours[F.d]&&v.jours[F.d].etapes||[];
   return'<h1>Ajouter</h1><p class="vytxt">Les personnes du voyage le verront tout de suite, avec ton nom. Le skipper verra aussi ton adresse ; les autres, seulement ton nom.</p>'+(F.msg?'<p class="alr" role="alert">'+esc(F.msg)+'</p>':"")+
@@ -45,7 +47,7 @@ async function vyFoFichiers(input){const F=VYE.fo,f=[...input.files||[]],M=voyAj
     catch(_){rate++}}
   F.occupe=false;if(rate)F.msg=rate+" photo(s) que le téléphone n'a pas pu préparer.";if(VYE.fo===F)vyFoDessine()}
 async function vyFoEnvoie(){const F=VYE.fo,v=VYE.v,B=vyBase();if(!F||!v||F.occupe)return;
-  const nom=voyTexte(F.nom,voyAjoutMax().nom),texte=voyTexte(F.texte,voyAjoutMax().texte),uid=vyCompteCle()||(B&&B.moi().uid);
+  const nom=voyTexte(F.nom,voyAjoutMax().nom),texte=voyTexte(F.texte,voyAjoutMax().texte),uid=vyBrMoi();
   if(!nom){F.msg="Écris ton nom : il signe ton ajout.";vyFoDessine();return}
   if(!texte&&!F.imgs.length){F.msg="Ajoute une photo ou une note.";vyFoDessine();return}
   F.occupe=true;vyFoDessine();VYE.monNom=nom;

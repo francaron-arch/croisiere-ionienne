@@ -1774,8 +1774,8 @@ test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis
 /* ---------- 3.0 : voyages passés (fonctions pures de _source/v3/voyage-format.js) ----------
    Voyage inventé (voyage-invente.js) : aucun lieu, titre ni personne réels. */
 const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout }; vm.createContext(b);
-  vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-memoire.js', 'voyage-moteur.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
-    ';Object.assign(globalThis,{voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer})', b);
+  vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'voyage-memoire.js', 'voyage-moteur.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
+    ';Object.assign(globalThis,{voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout})', b);
   return b; })();
 const INV = require('./voyage-invente.js');
 const filtre = o => plain(VF.voyFiltrer(o));
@@ -2212,4 +2212,58 @@ test('U348 · Remarques en attente : toutes gardées, reprise du message seul, e
   assert.deepEqual(plat(r.map(e => [e.id, e.t, e.a])), [['a0', 'déjà', 1], ['a1', 'ancien', 0]]);
   for (const x of ['{', '"texte"', '[null,1,{"id":"z"},{"t":"sans id"}]', '{"t":"pas une liste","id":"q"}'])
     assert.deepEqual(plat(C.retFile(x, x === '{' ? '{' : null)), [], x);
+});
+
+/* ---------- 3.0 : choisir, corriger, ajouter (voyage-corrige-regles.js) ---------- */
+test('U4040 choisir (#404) : trois couvertures montrées au plus, une retirée ne compte plus, rangements d\'un jour', () => {
+  const P = ['a', 'b', 'c', 'd'].map(id => ({ id, ouverte: true })).concat([{ id: 'f', ouverte: false }]);
+  assert.deepEqual(plain(VF.voyCouvBascule(['a', 'b'], P, 'c')), { vedettes: ['a', 'b', 'c'] });
+  assert.match(VF.voyCouvBascule(['a', 'b', 'c'], P, 'd').erreur, /Trois couvertures/);
+  assert.deepEqual(plain(VF.voyCouvBascule(['a', 'partie', 'c'], P, 'd')), { vedettes: ['a', 'c', 'd'] }, 'une photo retirée ne prend pas de place');
+  assert.match(VF.voyCouvBascule([], P, 'f').erreur, /montrée/); assert.deepEqual(plain(VF.voyCouvBascule(['a', 'b'], P, 'a')), { vedettes: ['b'] });
+  const R = plain(VF.voyRangements({ etapes: [{ id: 'e1', lieu: 'l1', preuve: 'saisi', nom: 'Anse' }] }, { l1: { nom: 'x' } }));
+  assert.deepEqual(R.map(r => r.id), ['', 'e1']);
+});
+test('U4050 corriger (#405) : un trajet dont le départ change perd milles et tracé ; milles tapés gardés ; vol d\'oiseau', () => {
+  const E = [{ id: 'a', lieu: 'l1' }, { id: 'b', lieu: 'l2', trajet: { moyen: 'voilier', mn: 12, points: [{ a: 1, o: 1 }] } }, { id: 'c', lieu: 'l3', trajet: { moyen: 'voilier', mn: 8 } }];
+  assert.deepEqual(plain(VF.voyTrajetsSurs(E, E, '', '', {})), E, 'rien ne change : rien ne part');
+  const inv = plain(VF.voyTrajetsSurs(E, VF.voyMonte(E, 'c', -1), '', '', {}));
+  assert.deepEqual(inv.map(e => e.id), ['a', 'c', 'b']); assert.deepEqual(inv[1].trajet, { moyen: 'voilier' }); assert.deepEqual(inv[2].trajet, { moyen: 'voilier' });
+  assert.equal(plain(VF.voyTrajetsSurs(E, E, '', '', { l2: 1 }))[1].trajet.mn, undefined, 'point déplacé');
+  assert.equal(plain(VF.voyTrajetsSurs(E, E, '', '', { l2: 1 }))[2].trajet.mn, undefined, 'et le trajet qui en part');
+  assert.equal(VF.voyMonte(E, 'a', -1), E);
+  assert.equal(VF.voyMnJour({ etapes: E, mn: 20 }, { etapes: inv, mn: 20 }).mn, undefined, 'un total qui ne tient plus part');
+  assert.equal(VF.voyMnJour({ etapes: E }, { etapes: inv, mn: 20, mnSource: 'saisi' }).mn, 20);
+  assert.deepEqual(plain(VF.voyMnJour({}, {}, 7)), { mn: 7, mnSource: 'saisi' }); assert.deepEqual(plain(VF.voyMnJour({}, { mn: 3 }, null)), {});
+  assert.equal(VF.voyVol({ a: 39, o: 12 }, { a: 40, o: 12 }), 60); assert.equal(VF.voyVol(null, { a: 1, o: 1 }), 0);
+  assert.deepEqual(plain(VF.voyAVerifier([{ ou: 'jours/d/etapes/e1' }, { ou: 'jours/d/etapes/e10' }, { ou: 'photos/p1' }], ['jours/d/etapes/e1'])), [{ ou: 'jours/d/etapes/e10' }, { ou: 'photos/p1' }]);
+  assert.ok(VF.voyMemeChamps({ a: 1 }, { a: 1, rev: null })); assert.ok(!VF.voyMemeChamps({ a: 1, rev: 'x' }, { rev: null }));
+  assert.match(VF.voyMarque(), /^[a-z0-9]{10}$/); assert.equal(VF.voyMaj(50, 10), 51); assert.equal(VF.voyMaj(5, 10), 10);
+});
+test('U4051 relance d\'import après des corrections (#405) : journée et lieu corrigés, couvertures choisies et photos ajoutées restent', async () => {
+  const { VY, src, o, id } = essaiImport(); await VF.voyImporter(VY, src, o);
+  const jour = VY._etat().voyages[id].cols.jours['2031-05-10'];
+  await VY.corriger(id, [['jours', '2031-05-10', Object.assign({}, jour, { titre: 'Corrigé', rev: 'abcdefghij', etapes: [{ id: 'e99', lieu: 'neuf', preuve: 'saisi' }] })],
+    ['lieux', 'neuf', { a: 39.1, o: 12.1, rev: 'abcdefghij' }], ['photos', 'p001', { place: true, jour: '2031-05-11', etape: null, lieu: null }, 'maj'], ['fiche', '', { vedettes: ['p004'], choisi: true }, 'maj']], []);
+  await VY.lot(id, [['photos', 'a1', { jour: '2031-05-10', ordre: 9999, img: 'data:image/jpeg;base64,AAAA', ouverte: true, cachee: false, ajoutee: true }], ['grandes', 'a1', { img: 'data:image/jpeg;base64,AAAA' }]]);
+  const b = await VF.voyImporter(VY, src, o), V = VY._etat().voyages[id];
+  assert.equal(b.corriges, 1);
+  assert.equal(V.cols.jours['2031-05-10'].titre, 'Corrigé'); assert.ok(V.cols.lieux.neuf, 'lieu créé dans l\'appli gardé');
+  assert.equal(V.cols.photos.p001.jour, '2031-05-11', 'photo rangée ailleurs');
+  assert.ok(V.cols.photos.a1 && V.cols.grandes.a1, 'photo ajoutée gardée');
+  assert.deepEqual(plain(V.fiche.vedettes), ['p004']);
+});
+test('U4052 corriger (#405) : écriture refusée si le document a changé ; rien n\'est écrit à moitié', async () => {
+  const { VY, src, o, id } = essaiImport(); await VF.voyImporter(VY, src, o);
+  const avant = JSON.stringify(VY._etat());
+  const e = await VY.corriger(id, [['jours', '2031-05-10', { titre: 'x' }], ['fiche', '', { maj: 5 }, 'maj']], [['jours', '2031-05-10', { rev: 'vuailleurs' }]]).then(() => null, x => x);
+  assert.equal(e.code, 'change'); assert.equal(JSON.stringify(VY._etat()), avant);
+});
+test('U4060 ajouter (#406) : filtre de relecture, nom affiché, numéros, envoi déjà passé', () => {
+  const f = { debut: '2031-05-10', fin: '2031-05-14' }, ok = { id: 'Ab_00', par: 'Ab', jour: '2031-05-10', nom: 'Sam', texte: 'Voir http://x.fr', cachee: false, at: 2 };
+  const L = plain(VF.cleanVAjouts([ok, Object.assign({}, ok, { id: 'Ab_01', img: 'data:image/jpeg;base64,AA"onerror="x', texte: '' }), Object.assign({}, ok, { id: 'Ab_02', jour: '2099-01-01' }), { id: '../x', par: 'a', jour: '2031-05-10', texte: 'y' }], f));
+  assert.equal(L.length, 1, 'image piégée sans texte, jour hors voyage et identifiant douteux écartés'); assert.equal(L[0].texte, 'Voir');
+  assert.equal(VF.voyNomAjout(L[0], {}), 'Sam (nom donné par la personne)'); assert.equal(VF.voyNomAjout(L[0], VF.voyNoms([{ id: 'Ab', nom: 'Samuel' }])), 'Samuel');
+  assert.equal(VF.voyAjoutId('Ab', 3), 'Ab_03');
+  assert.ok(VF.voyMemeAjout({ par: 'a', jour: 'j', texte: 't' }, { par: 'a', jour: 'j', texte: 't', img: '' })); assert.ok(!VF.voyMemeAjout({ par: 'a', jour: 'j' }, { par: 'b', jour: 'j' }));
 });

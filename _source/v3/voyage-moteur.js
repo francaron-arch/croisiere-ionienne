@@ -144,7 +144,7 @@ async function voyImporter(VY,src,o){
     delete bilan.aRetirer;
     /* 5. ce que le propriétaire seul sait de l'entrée, puis la fiche « complet », en dernier */
     await ecrire([["prive","import",{cle:v.voyage.cle,nbPhotos:bilan.photos+bilan.dejaLa,octets:bilan.octets,refus:bilan.refus.slice(0,100),quand:o.quand}]]);
-    const fin=Object.assign({},D.fiche,{etat:"complet",reprise:false,maj:voyMaj(ficheAvant&&ficheAvant.maj,o.quand)});delete fin.proprio;
+    const fin=Object.assign({},D.fiche,{etat:"complet",reprise:false,maj:ficheAvant&&ficheAvant.etat==="complet"?voyMaj(ficheAvant.maj,o.quand):o.quand});delete fin.proprio;
     /* couvertures choisies et journées corrigées dans l'appli : le résumé se recalcule sur ce qui est vraiment en base */
     if(ficheAvant&&ficheAvant.choisi){fin.choisi=true;fin.vedettes=ficheAvant.vedettes||[]}
     if(voyCles(gardeJ).length||voyCles(gardeL).length){const[J,L]=await voyAppel(Promise.all([VY.dossier(id,"jours"),VY.dossier(id,"lieux")]));
