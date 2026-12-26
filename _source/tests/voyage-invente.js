@@ -9,13 +9,13 @@ function voyage() {
       resume: 'Cinq jours autour de trois îles qui n\'existent pas.', vedettes: ['p002'], mn: 52, mnSource: 'calcul', eau: 'fraîche', vols: ['aller le 10', 'retour le 14'] },
     jours: {
       '2031-05-10': { ordre: 1, titre: 'Départ', moyen: 'voilier', mn: 12, mnSource: 'calcul',
-        meteo: { ciel: 'soleil', tmin: 16, tmax: 22, vent: 8, rafales: 11, ventDe: 'E', houle: 0.4, eau: 18, niveau: 0 },
+        meteo: { ciel: 'soleil', tmin: 16, tmax: 22, vent: 8, rafales: 11, ventDe: 'E', houle: 0.4, eau: 18, niveau: 1 },
         etapes: [
           { id: 'e01', lieu: 'l01', nom: 'Port Factice', type: 'depart', preuve: 'position', h: '10:30' },
           { id: 'e02', lieu: 'l02', nom: 'Anse du Leurre', type: 'nuit', preuve: 'photo',
             trajet: { moyen: 'voilier', mn: 12, mnSource: 'calcul', source: 'positions', points: [{ a: 39.52, o: 12.05 }, { a: 39.56, o: 12.12 }] } }] },
       '2031-05-11': { ordre: 2, moyen: 'voilier', mn: 18,
-        meteo: { ciel: 'nuageux', tmin: 15, tmax: 20, vent: 17, rafales: 24, ventDe: 'NO', houle: 1.3, niveau: 2 },
+        meteo: { ciel: 'nuageux', tmin: 15, tmax: 20, vent: 17, rafales: 24, ventDe: 'NO', houle: 1.3, niveau: 3 },
         etapes: [
           { id: 'e03', lieu: 'l02', type: 'depart', preuve: 'position' },
           { id: 'e04', lieu: 'l03', nom: 'Île Chimère', type: 'passage', preuve: 'saisi', note: 'Déjeuner au mouillage.',

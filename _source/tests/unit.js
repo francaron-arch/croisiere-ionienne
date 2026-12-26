@@ -1861,10 +1861,10 @@ test('U3981 milles : la voile seulement ; « au moins » quand un jour en voilie
 });
 test('U4000 « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés', () => {
   const v = filtre(INV.voyage()).v, m = plain(VF.voyMeteo(v.jours));
-  assert.deepEqual(m, { vent: 17, rafales: 24, houle: 1.3, niveau: 2, tmin: 15, tmax: 22 });
+  assert.deepEqual(m, { vent: 17, rafales: 24, houle: 1.3, niveau: 3, tmin: 15, tmax: 22 });
   assert.equal(VF.voyMeteoTexte(m), 'Semaine ventée · vent jusqu\'à 17 nd, rafales 24 · houle jusqu\'à 1,3 m');
   assert.equal(VF.voyMeteo({ a: {}, b: { meteo: { ciel: 'soleil' } } }), null); assert.equal(VF.voyMeteoTexte(null), 'météo inconnue'); assert.equal(VF.voyMeteoTexte({ vent: 5 }), 'météo inconnue');
-  assert.equal(VF.voyMeteo({ a: { meteo: { vent: 23 } } }).niveau, 3, 'sans niveau écrit : celui du vent le plus fort');
+  assert.equal(VF.voyMeteo({ a: { meteo: { vent: 23 } } }).niveau, 4, 'sans niveau écrit : celui du vent le plus fort');
   const L = [{ id: 'a', debut: '2029-05-01', centre: { a: 40, o: 14 } }, { id: 'b', debut: '2031-05-10', centre: { a: 40.2, o: 14.1 } }, { id: 'c', debut: '2031-09-01', centre: { a: 36, o: 25 } }, { id: 'd', debut: '2030-01-01' }];
   assert.deepEqual(plain(VF.voyGroupes(L, .6)).map(g => g.voyages.map(x => x.id)), [['a', 'b'], ['c']], 'sans centre : pas sur la carte');
   assert.deepEqual(plain(VF.voyAnnees(L)).map(([y, l]) => [y, l.map(x => x.id)]), [['2031', ['c', 'b']], ['2030', ['d']], ['2029', ['a']]]);
@@ -1989,7 +1989,10 @@ test('U3975 filtres durcis : identifiant « constructor », texte énorme, valeu
   const c = { voyage: v.voyage, lieux: { a: { nom: 'A', a: 40, o: 12 }, b: { nom: 'B', a: 40.2, o: 12.2 }, c: { nom: 'C', a: 40.4, o: 12.4 } },
     jours: { '2031-05-10': { moyen: 'voilier', etapes: [{ id: 'e1', lieu: 'a', type: 'depart', preuve: 'position' }, { id: 'e2', lieu: 'b', type: 'passage', preuve: 'position', trajet: { moyen: 'ferry' } }, { id: 'e3', lieu: 'c', type: 'nuit', preuve: 'position', trajet: { moyen: 'voilier' } }] } } };
   eqv(VF.voyCarte(c.jours, c.lieux, ['2031-05-10']).traits.map(t => t.sorte), ['autre', 'estime'], 'un ferry sans tracé reste un ferry');
-  assert.match(VF.voyMeteoTexte({ niveau: 0, vent: 0, rafales: 30 }), /rafales jusqu'à 30 nd/); assert.doesNotMatch(VF.voyMeteoTexte({ niveau: 0, vent: 0, rafales: 30 }), /vent jusqu'à 0/);
+  assert.match(VF.voyMeteoTexte({ niveau: 1, vent: 0, rafales: 30 }), /rafales jusqu'à 30 nd/); assert.doesNotMatch(VF.voyMeteoTexte({ niveau: 1, vent: 0, rafales: 30 }), /vent jusqu'à 0/);
+  /* l'échelle des fichiers préparés : 1 calme à 4 grand vent ; un simple « non » n'est pas une valeur mal écrite */
+  const w = INV.voyage(); w.jours['2031-05-11'].meteo.niveau = 4; w.photos.p001.vedette = false; w.photos.p001.choisie = false; const fw = filtre(w);
+  assert.equal(fw.v.jours['2031-05-11'].meteo.niveau, 4); eqv(fw.refus, []); assert.match(VF.voyMeteoTexte(VF.voyMeteo(fw.v.jours)), /^Semaine de grand vent/);
   const jfxx = INV.jpeg({ jfif: false, plus: [[0xE0, 0x4A, 0x46, 0x58, 0x58, 0, 0x10, 1, 2, 3]] }), gros = INV.jpeg({ jfif: false, plus: [[0xE0, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 9, 9, 9]] }), reserve = INV.jpeg({ plus: [[0xF3, 1, 2]] });
   for (const o of [jfxx, gros, reserve]) { assert.equal(VF.voyJpegPropre(o).ok, false); assert.deepEqual(plain(VF.voyJpegPropre(VF.voyJpegNet(o))), { ok: true }); }
 });

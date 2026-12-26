@@ -85,12 +85,12 @@ function voyChamps(o,modele,ctx,ou){const out={};
   for(const k of voyCles(o)){if(!Object.prototype.hasOwnProperty.call(modele,k)){if(ctx.ignores.indexOf(ou+"."+k)<0&&ctx.ignores.length<40)ctx.ignores.push(ou+"."+k);ctx.nIgnores++;continue}
     const v=modele[k](o[k]);if(v!==undefined&&v!==""&&v!==null)out[k]=v;
     /* une valeur donnée mais mal écrite (preuve inconnue, heure impossible, nombre hors limites) est écartée, et on le dit */
-    else if(o[k]!==undefined&&o[k]!==null&&o[k]!==""&&ctx.ecarts&&typeof o[k]!=="object"){const n=ou+"."+k;ctx.nEcarts++;if(ctx.ecarts.indexOf(n)<0&&ctx.ecarts.length<40)ctx.ecarts.push(n)}}
+    else if(o[k]!==undefined&&o[k]!==null&&o[k]!==""&&o[k]!==false&&ctx.ecarts&&typeof o[k]!=="object"){const n=ou+"."+k;ctx.nEcarts++;if(ctx.ecarts.indexOf(n)<0&&ctx.ecarts.length<40)ctx.ecarts.push(n)}}
   return out}
 function voyModeles(ctx){const E=voyEnums(),R=ctx.notes,
   txt=n=>v=>voyTexte(v,n,R)||undefined,num=(a,b)=>v=>voyNombre(v,a,b)?v:undefined,ent=(a,b)=>v=>voyEntier(v,a,b)?v:undefined,
   parmi=L=>v=>L.indexOf(v)>=0?v:undefined,oui=v=>v===true?true:undefined;
-  const meteo=v=>{const m=voyChamps(v,{ciel:txt(40),tmin:num(-30,60),tmax:num(-30,60),vent:num(0,150),rafales:num(0,200),ventDe:parmi(E.vent),houle:num(0,20),eau:num(-2,40),niveau:ent(0,3)},ctx,"meteo");return voyCles(m).length?m:undefined};
+  const meteo=v=>{const m=voyChamps(v,{ciel:txt(40),tmin:num(-30,60),tmax:num(-30,60),vent:num(0,150),rafales:num(0,200),ventDe:parmi(E.vent),houle:num(0,20),eau:num(-2,40),niveau:ent(1,4)},ctx,"meteo");return voyCles(m).length?m:undefined};
   const points=v=>{if(!Array.isArray(v))return undefined;const L=[];
     for(const p of v.slice(0,voyMax().points))if(p&&voyNombre(p.a,-90,90)&&voyNombre(p.o,-180,180))L.push({a:p.a,o:p.o});
     if(v.length>voyMax().points)R.coupes++;return L.length?L:undefined};
@@ -173,14 +173,15 @@ function voyMillesTexte(r){return r.mn||r.connu?(r.connu?"":"au moins ")+String(
 function voyMeteo(jours){let n=0,vent=-1,raf=-1,houle=-1,niv=-1,tmin=99,tmax=-99;
   for(const d of voyCles(jours)){const m=jours[d]&&jours[d].meteo;if(!m)continue;n++;
     if(voyNombre(m.vent,0,150))vent=Math.max(vent,m.vent);if(voyNombre(m.rafales,0,200))raf=Math.max(raf,m.rafales);
-    if(voyNombre(m.houle,0,20))houle=Math.max(houle,m.houle);if(voyEntier(m.niveau,0,3))niv=Math.max(niv,m.niveau);
+    if(voyNombre(m.houle,0,20))houle=Math.max(houle,m.houle);if(voyEntier(m.niveau,1,4))niv=Math.max(niv,m.niveau);
     if(voyNombre(m.tmin,-30,60))tmin=Math.min(tmin,m.tmin);if(voyNombre(m.tmax,-30,60))tmax=Math.max(tmax,m.tmax)}
   if(!n||(vent<0&&houle<0&&niv<0))return null;
   const r={};if(vent>=0)r.vent=vent;if(raf>=0)r.rafales=raf;if(houle>=0)r.houle=houle;
   /* sans niveau écrit, celui du vent le plus fort (mêmes seuils que le carnet : 10, 16, 22 nœuds) */
-  r.niveau=niv>=0?niv:vent<10?0:vent<16?1:vent<22?2:3;if(tmin<=tmax){r.tmin=tmin;r.tmax=tmax}return r}
-function voyMeteoTexte(m){if(!m||!voyEntier(m.niveau,0,3))return"météo inconnue";
-  const P=[["Semaine calme","Semaine maniable","Semaine ventée","Semaine de grand vent"][m.niveau]];
+  r.niveau=niv>=1?niv:vent<10?1:vent<16?2:vent<22?3:4;if(tmin<=tmax){r.tmin=tmin;r.tmax=tmax}return r}
+/* niveau : 1 calme, 2 maniable, 3 venté, 4 grand vent (l'échelle des fichiers préparés, format 1) */
+function voyMeteoTexte(m){if(!m||!voyEntier(m.niveau,1,4))return"météo inconnue";
+  const P=[["Semaine calme","Semaine maniable","Semaine ventée","Semaine de grand vent"][m.niveau-1]];
   if(voyNombre(m.vent,0,150)&&m.vent>0)P.push("vent jusqu'à "+Math.round(m.vent)+" nd"+(voyNombre(m.rafales,0,200)&&m.rafales>m.vent?", rafales "+Math.round(m.rafales):""));
   else if(voyNombre(m.rafales,0,200)&&m.rafales>0)P.push("rafales jusqu'à "+Math.round(m.rafales)+" nd");
   if(voyNombre(m.houle,0,20))P.push("houle jusqu'à "+String(Math.round(m.houle*10)/10).replace(".",",")+" m");
@@ -241,7 +242,7 @@ function cleanVFiche(d){if(!d||typeof d!=="object")return null;const ctx={ignore
     proprio:v=>typeof v==="string"&&v.length<=128?v:undefined,mnSur:v=>v===true||v===false?v:undefined,nbJours:v=>voyEntier(v,0,99)?v:undefined,nbEtapes:v=>voyEntier(v,0,9999)?v:undefined,
     maj:v=>voyNombre(v,0,1e14)?v:undefined,
     centre:v=>v&&voyNombre(v.a,-90,90)&&voyNombre(v.o,-180,180)?{a:v.a,o:v.o}:undefined,
-    meteo:v=>{if(!v||typeof v!=="object")return undefined;const m={};for(const k of["vent","rafales","houle","tmin","tmax"])if(voyNombre(v[k],-30,200))m[k]=v[k];if(voyEntier(v.niveau,0,3))m.niveau=v.niveau;return m.niveau===undefined?undefined:m}}),ctx,"fiche");
+    meteo:v=>{if(!v||typeof v!=="object")return undefined;const m={};for(const k of["vent","rafales","houle","tmin","tmax"])if(voyNombre(v[k],-30,200))m[k]=v[k];if(voyEntier(v.niveau,1,4))m.niveau=v.niveau;return m.niveau===undefined?undefined:m}}),ctx,"fiche");
   /* mnSur est un oui ou non : « faux » ne doit pas être pris pour « absent » */
   if(d.mnSur===false)f.mnSur=false;
   if(!f.etat||!f.titre||!voyDates(f.debut,f.fin).length)return null;
