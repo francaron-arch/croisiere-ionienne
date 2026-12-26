@@ -121,7 +121,7 @@
 .gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:18px 12px 8px;color:#fff;font-weight:800;font-size:13.5px;background:linear-gradient(transparent,rgba(0,0,0,.6))}
 .gal .plan figcaption{color:var(--ink);background:none;position:static;padding:6px 12px 10px}
 /* photo en hauteur et plan (#302) : entiers, plus hauts que les autres plutôt que recadrés */
-.gal figure.haut{width:min(52vw,250px)}
+.gal figure.haut{width:min(52vw,250px,40vh)} /* 40vh : téléphone couché, elle tient sous les onglets */
 .gal figure.haut img{aspect-ratio:2/3;object-fit:contain}
 .specs{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))!important}
 .eq{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
@@ -364,7 +364,7 @@
 /* téléphone couché (#302) : la photo prend la hauteur, la légende se lit en faisant défiler,
    la croix et les flèches passent sur les côtés */
 @media (orientation:landscape) and (max-height:500px){
-  #vzV .cnpg{justify-content:flex-start;padding:6px max(62px,env(safe-area-inset-right)) 6px max(62px,env(safe-area-inset-left))}
+  #vzV .cnpg{justify-content:flex-start;padding:6px calc(max(10px,env(safe-area-inset-right)) + 52px) 6px calc(max(10px,env(safe-area-inset-left)) + 52px)}
   #vzV img.vzim{flex:none;height:calc(100% - 24px);margin-bottom:6px}
   #vzV .cnx{right:max(10px,env(safe-area-inset-right))}
   #vzV .cnnav{display:contents}

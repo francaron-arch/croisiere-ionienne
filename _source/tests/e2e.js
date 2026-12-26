@@ -3173,6 +3173,8 @@ T('E302', 'Bateau : photos en hauteur et plan entiers dans la bande, téléphone
   await p.click('#vzV [data-v="x"]'); await sleep(300);
   /* téléphone couché : la photo en hauteur prend presque toute la hauteur, croix et flèches sur les côtés */
   await p.setViewport({ width: 640, height: 360, isMobile: true, hasTouch: true }); await sleep(800);
+  const bande = await p.$$eval('#boatGal figure.haut img', l => l.map(i => Math.round(i.getBoundingClientRect().height)));
+  ok(bande.every(h => h >= 180 && h <= 240), 'bande, téléphone couché : une image plus haute que la place libre, ' + bande);
   await p.$$eval('#boatGal img', l => l[14].click()); await sleep(700);
   const g = await p.evaluate(() => { const r = s => { const b = document.querySelector('#vzV ' + s).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }; return { img: r('img'), x: r('[data-v="x"]'), av: r('[data-v="-1"]'), ap: r('[data-v="1"]'), nat: document.querySelector('#vzV img').naturalHeight }; });
   const dedans = b => b[0] >= 0 && b[1] >= 0 && b[2] <= 640 && b[3] <= 360;
