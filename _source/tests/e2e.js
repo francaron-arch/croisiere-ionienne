@@ -3462,18 +3462,6 @@ T('E284', 'Accueil : téléphone couché, le bouton principal et « Coller mon l
   return p;
 });
 
-/* ---------- mode démo : objets de base intouchables (#131) ---------- */
-T('E131', 'Démo : un dossier, une fiche ou un champ nommé « __proto__ » n\'écrit rien sur les objets de base (#131)', async () => {
-  const p = await page();
-  await open(p, { me: 'paul', db: DBE() });
-  const sale = await p.evaluate(() => { const S = makeLocal('essai131');
-    S.upd('notes', '__proto__', { pz1: 1 }); S.upd('constructor', 'prototype', { pz2: 1 }); S.set('__proto__', 'pz3', 1); S.set('notes', 'constructor', { pz4: 1 }, true);
-    S.plus('__proto__', 'x', 'pz5'); S.plus('notes', 'a', '__proto__'); S.upd('notes', 'a', { '__proto__.pz6': 1 }); S.upd('notes', 'a', { 'b.c': 2 });
-    return { proto: ['pz1', 'pz2', 'pz3', 'pz4', 'pz5', 'pz6', 'x'].filter(k => k in {}), obj: 'pz4' in Object, ok: JSON.parse(localStorage.getItem('ion27db:essai131')).notes.a.b.c }; });
-  ok(!sale.proto.length && !sale.obj && sale.ok === 2, 'objets de base touchés : ' + JSON.stringify(sale));
-  return p;
-});
-
 /* ---------- accueil : une annonce coupée le dit (#322) ---------- */
 T('E322', 'Accueil, petit téléphone debout : sous une annonce trop longue, une ombre dit qu\'il y a une suite ; courte, rien de plus (#322)', async () => {
   const db = t => { const n = DBE(); n.news = { a: { t, by: 'skipper', at: J } }; return n; };

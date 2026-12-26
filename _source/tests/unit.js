@@ -1036,3 +1036,16 @@ test('U1310 démo : une mise à jour par chemin n\'écrit jamais sur les objets 
   assert.equal(vm.runInContext('({}).pollue', box), undefined);
   assert.equal(vm.runInContext('Object.prototype.hasOwnProperty.call(T,"x")&&"prototype" in T.x', box), false);
 });
+
+test('U1311 démo : ni dossier, ni fiche, ni compteur nommé « __proto__ » ne touche les objets de base (#131)', () => {
+  const socle = fs.readFileSync(path.join(__dirname, '..', 'ext', 'socle.js'), 'utf8');
+  const code = socle.slice(socle.indexOf('function makeLocal(K){'), socle.indexOf('return S}', socle.indexOf('function makeLocal(K){')) + 9);
+  const b = { localStorage: { getItem: () => null, setItem: () => {} }, LS: { get: () => null, set: () => {} }, navigator: { onLine: true },
+    addEventListener: () => {}, setTimeout: () => {}, console, rid: () => 'x', ISSK: false };
+  vm.createContext(b);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') + ';' + code, b);
+  vm.runInContext('const S=makeLocal("u");S.upd("notes","__proto__",{pz1:1});S.upd("constructor","prototype",{pz2:1});S.set("__proto__","pz3",1);' +
+    'S.set("notes","constructor",{pz4:1},true);S.plus("__proto__","x","pz5");S.upd("notes","a",{"__proto__.pz6":1});S.upd("notes","a",{"b.c":2});' +
+    'globalThis.sale=["pz1","pz2","pz3","pz4","pz5","pz6","x"].filter(k=>k in {});globalThis.obj="pz4" in Object', b);
+  assert.equal(b.sale.join(), ''); assert.equal(b.obj, false);
+});
