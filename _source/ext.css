@@ -211,8 +211,8 @@
 .majl{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0;font-weight:800;font-size:13.5px}
 .majl button{flex:none;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:800;cursor:pointer}
 #majH:empty{display:none}
-/* très petit écran avec un message du skipper : le titre cède la place à la pastille, aucun bouton ne sort de l'écran */
-@media(max-height:600px){.spc:has(#majH button):has(.newsb) h1{display:none}}
+/* très petit écran : le titre cède la place à la pastille, aucun bouton ne sort de l'écran */
+@media(max-height:600px){.spc:has(#majH button) h1{display:none}}
 .majb{display:block;width:100%;margin:0 0 8px;padding:7px 12px;border:0;border-radius:12px;background:#ffd23f;color:#3b2a00;font-weight:800;font-size:13px;text-align:left;cursor:pointer;position:relative}
 .majb::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
 @media(max-width:899px){.plt{display:none}}
