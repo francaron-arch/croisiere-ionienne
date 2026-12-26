@@ -781,7 +781,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 **Partager (#402), skipper**
 - « Partager ce voyage » dit que seules les personnes désignées peuvent ouvrir, combien de photos sont visibles, fermées et retirées, et qui peut ouvrir. J'écris une adresse Google, puis « Donner l'accès ».
 - Avant le premier accès d'un voyage, l'écran demande si j'ai prévenu les personnes que l'on voit, enfants compris.
-- Une adresse mal écrite est refusée, une faute courante (« gmial.com ») est signalée, avant tout envoi ; une adresse déjà désignée ne compte qu'une fois. « Retirer » agit tout de suite, « Remettre » le rend.
+- Une adresse mal écrite est refusée, une faute courante (« gmial.com ») est signalée dans « Partager », avant tout envoi ; un voyage effacé ne reçoit plus d'accès ; une adresse déjà désignée ne compte qu'une fois. « Retirer » agit tout de suite, « Remettre » le rend.
 - « Partager, par personne », dans « Mes voyages » : une adresse, ses voyages à cocher ; chaque case part seule. La même chose se lit depuis chaque voyage.
 - Sans réseau : « rien n'est partagé ni retiré », et rien ne part plus tard. Un geste raté : la liste est relue et dit ce qui est vrai.
 - « Envoyer le lien » ouvre le partage du téléphone (sinon copie, sinon texte à copier). Le message n'a ni titre, ni date, ni lieu. L'appli n'écrit à personne.

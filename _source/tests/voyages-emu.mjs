@@ -111,6 +111,9 @@ await denied(setDoc(at(pr, acc(V, 'pas-une-adresse')), fiche(V, 'pas-une-adresse
 { const a = 'ligne\n' + AMI; await denied(setDoc(at(pr, acc(V, a)), fiche(V, a, pr.uid)), 'adresse avec un retour à la ligne'); }
 for (const a of [AMI, AMI2, NONV, MDP]) await setDoc(at(pr, acc(V, a)), fiche(V, a, pr.uid));
 await setDoc(at(pr2, acc(V2, AMI2)), fiche(V2, AMI2, pr2.uid));
+// un voyage qui s'efface ou qui est effacé ne reçoit plus d'accès (il revivrait à un nouvel import) ; en import, oui
+{ const x = 'tard-' + T + '@example.com', avant = (await getDoc(at(pr2, 'voyages/' + V2))).data().etat; for (const e of ['retrait', 'retire']) { await updateDoc(at(pr2, 'voyages/' + V2), { etat: e }); await denied(setDoc(at(pr2, acc(V2, x)), fiche(V2, x, pr2.uid)), 'accès donné à un voyage « ' + e + ' »'); }
+  await updateDoc(at(pr2, 'voyages/' + V2), { etat: 'import' }); await setDoc(at(pr2, acc(V2, x)), fiche(V2, x, pr2.uid)); await deleteDoc(at(pr2, acc(V2, x))); await updateDoc(at(pr2, 'voyages/' + V2), { etat: avant === undefined ? deleteField() : avant }); }
 await denied(setDoc(at(pr, acc(V, AMI)), fiche(V, AMI, pr.uid)), 'accès réécrit (jamais de modification)');
 // qui lit quoi : le propriétaire les siens, la personne les siens, personne ceux d'un autre
 assert.equal((await getDocs(query(collection(pr.db, 'acces'), where('p', '==', pr.uid)))).size, 4);

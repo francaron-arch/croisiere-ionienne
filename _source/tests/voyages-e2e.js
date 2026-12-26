@@ -640,6 +640,18 @@ T('E4047', '« Ne plus essayer la 3.0 » quand le téléphone refuse d\'effacer 
   await p.evaluate(() => { window.confirm = () => true; window.alert = m => { sessionStorage.setItem('dit', m); }; indexedDB.deleteDatabase = () => { throw new Error('refus'); }; }); await clic(p, '[data-vy="v3-fin"]', 2500);
   ok(/pas pu être effacées/.test(await p.evaluate(() => sessionStorage.getItem('dit') || '')) && await p.evaluate(() => !!localStorage.getItem('ion27:vyc')), 'copies restées sans le dire'); return p;
 });
+T('E4048', 'Changer de compte avec « Par personne » ouvert : les adresses de l\'ancien compte quittent l\'écran ; pendant qu\'un voyage s\'efface, la page d\'un autre le dit, et « Par personne » ne le propose plus', async () => {
+  const { g, id } = await ouvert(), B2 = id + '2', p = await page(), AUTRE = { uid: 'u-autre', google: true, mel: 'autre@example.com', chef: false }; g.voyages[B2] = JSON.parse(JSON.stringify(g.voyages[id])); g.voyages[B2].fiche.titre = 'Second Inventé';
+  const touche = v => p.evaluate(v => document.querySelector('#vyB [data-vy="ouvrir"][data-id="' + v + '"]').click(), v);
+  await comme(p, SK, g); await mesVoyages(p); await listePrete(p); await touche(id); await attend(p, () => !!VYT.E.v, 'voyage ouvert');
+  await p.evaluate(() => { const b = VYT.base(), m = b.majFiche.bind(b); window.LENT = new Promise(o => { window.SUITE = o; }); b.majFiche = async (...x) => { await window.LENT; return m(...x); }; });
+  await clic(p, '[data-vy="effacer"]', 300); await retour(p); await touche(B2); await attend(p, () => !!VYT.E.v, 'second voyage'); const b = await txt(p, '#vyB .vyeff'); ok(/Un autre voyage s'efface/.test(b), 'le second voyage semble s\'effacer : ' + b);
+  await retour(p); await clic(p, '[data-vy="personnes"]', 500); await clic(p, '[data-vy="pa-qui"]', 300); ok((await p.$$('[data-pav]')).length === 2, 'deux cases au départ');
+  await p.evaluate(() => window.SUITE()); await attend(p, () => !VYT.E.eff, 'effacement fini'); await sleep(300); ok(!(await has(p, '[data-pav="' + id + '"]')) && await has(p, '[data-pav="' + B2 + '"]'), 'voyage effacé encore à cocher');
+  ok(await p.evaluate(v => VYT.base().designer(v, 'z@example.com').then(() => false, () => true), id), 'accès donné à un voyage effacé'); await retour(p); await retour(p); await listePrete(p);
+  await p.evaluate(m => { VYT.base().connecter = () => new Promise(o => { window.FIN = () => { VYT.base()._moi(m); o({ ok: true }); }; }); }, AUTRE); await clic(p, '[data-vy="cpt-ch"]', 300); await clic(p, '[data-vy="personnes"]', 500);
+  await p.evaluate(() => window.FIN()); await attend(p, () => (VYT.haut() || {}).vue === 'liste' && !VYT.E.pa, 'écran de l\'ancien compte encore là', 5000); ok(!/Inventé|designe@/.test(await txt(p, '#vyB')), 'reste de l\'ancien compte : ' + await txt(p, '#vyB')); return p;
+});
 T('E4043', 'Compte refusé par un lien, puis réseau coupé : la copie gardée par l\'autre compte ne se voit pas ; elle n\'est pas effacée', async () => {
   const { g, id } = await ouvert(), p = await page(), AUTRE = { uid: 'u-autre', google: true, mel: 'autre@example.com', chef: false }; await dansVoyage(p, DESIGNE, g); await garde(p);
   await rouvre(p, { moi: AUTRE, g, hash: lienDe(id) }); await attend(p, () => VYT.E.lienE === 'refus', 'refus'); await clic(p, '#vyP [data-vy="fermer"]', 500); await p.setOfflineMode(true); await mesVoyages(p); await sleep(900); ok(!/Inventées/.test(await txt(p, '#vyB')), 'copie d\'un autre compte lisible'); await p.setOfflineMode(false); ok((await copie(p)).v.length === 1, 'copie effacée'); return p;

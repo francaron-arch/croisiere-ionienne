@@ -260,7 +260,9 @@ service cloud.firestore {
         && request.resource.data.a.size() <= 254 && request.resource.data.a == request.resource.data.a.lower()
         && request.resource.data.a.matches('[^@\\s]+@[^@\\s]+[.][^@\\s]+')
         && id == request.resource.data.v + '_' + sha(request.resource.data.a)
-        && get(/databases/$(database)/documents/voyages/$(request.resource.data.v)).data.proprio == request.auth.uid;
+        && get(/databases/$(database)/documents/voyages/$(request.resource.data.v)).data.proprio == request.auth.uid
+        // ni pendant ni après un effacement : cet accès revivrait si le voyage était importé de nouveau
+        && !(get(/databases/$(database)/documents/voyages/$(request.resource.data.v)).data.get('etat', '') in ['retrait', 'retire']);
       allow update: if false;
       allow delete: if signed() && resource.data.p == request.auth.uid;
     }

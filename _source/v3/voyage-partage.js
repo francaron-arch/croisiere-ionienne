@@ -134,8 +134,11 @@ async function vyQuitte(B,tout){const uid=B.moi().uid||vyCompteCle(),n=tout||uid
   if(n&&!confirm((n>1?"Les "+n+" voyages gardés sur ce téléphone seront effacés":"Le voyage gardé sur ce téléphone sera effacé")+(navigator.onLine?"":", et sans réseau tu ne pourras pas les reprendre")+". Continuer ?"))return false;
   vyGStop();await B.deconnecter();VYE.qui="";if(tout)await vyCopiesFin();else await vyCopiesOte(uid);VYE.annuls=[];return true}
 /* Changer : la fenêtre Google d'abord (fermée, on garde le compte d'avant). Un autre compte : ses voyages, pas ceux de l'ancien. */
+/* Le compte a changé d'ici : tout ce qui montrait l'ancien (liste, voyage, adresses désignées) quitte l'écran et la
+   mémoire. L'écran d'un lien reste : il se relit avec le nouveau compte. */
 async function vyChange(B){const avant=B.moi().uid;await B.connecter();const apres=B.moi().uid;VYE.qui=B.moi().google?apres:""; /* changement fait d'ici : vyCompteChange n'a rien à fermer */
   if(avant===apres)return;
+  VYE.liste=null;VYE.pa=null;VYE.auteurs=null;if(vyHaut()&&vyHaut().vue!=="lien")vySortListe("");
   if(!avant){await vyCompteVu(apres);return} /* session expirée : le compte retenu peut être un autre */
   vyGStop();VYE.annuls=[];const n=await vyCopiesCombien(avant);
   if(n&&confirm("Effacer de ce téléphone "+(n>1?"les "+n+" voyages gardés":"le voyage gardé")+" avec l'ancien compte ?\nOK : effacer. Annuler : les garder, invisibles, jusqu'à son retour."))await vyCopiesOte(avant);
