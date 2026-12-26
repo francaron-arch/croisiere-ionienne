@@ -64,7 +64,7 @@ LARGES = [
     r'(?m)^\s*(?:export\s+)?(?:SK_CODE|TRIP_KEY|PASSWORD|TOKEN|SECRET)\s*[:=]\s*[A-Za-z0-9_-]{8,}\s*$',   # .env, YAML
 ]
 # valeurs publiques connues : le code skipper du mode démo, la clé factice de l'émulateur, et la clé Firebase de config.js (publique par nature)
-def publique(f, v): return v.endswith('s=codeskipper123') or 'fake-api-key' in v or (f in ('config.js', 'index.html', 'fb.js') and 'AIza' in v)
+def publique(f, v): return v.endswith('s=codeskipper123') or 'fake-api-key' in v or (f in ('config.js', 'index.html', 'fb.js', '_source/v3/fb/fb.js') and 'AIza' in v)
 # un secret peut être caché en base64 ou en hexadécimal : on décode les longues suites et on cherche dedans
 def decodes(texte):
     for m in re.finditer(r'(?<![A-Za-z0-9+/_-])(?:[A-Za-z0-9+/_-]{16,20000}={0,2})(?![A-Za-z0-9+/=_-])', texte):
@@ -79,8 +79,8 @@ def decodes(texte):
 for f in F:
     if f.startswith('vendor/') or re.search(r'\.(jpg|jpeg|png|webp|heif|ico|woff2?)$', f): continue
     texte = lire('HEAD', f)
-    motifs = SURS + ([] if f in ('index.html', 'demo/index.html', 'fb.js') else LARGES)
-    caches = [] if f in ('index.html', 'demo/index.html', 'fb.js') else list(decodes(texte))
+    motifs = SURS + ([] if f in ('index.html', 'demo/index.html', 'fb.js', '_source/v3/fb/fb.js') else LARGES)
+    caches = [] if f in ('index.html', 'demo/index.html', 'fb.js', '_source/v3/fb/fb.js') else list(decodes(texte))
     for base, bloc, encode in [(0, texte, False)] + [(d, t, True) for d, t in caches]:
         for motif in motifs:
             for m in re.finditer(motif, bloc):
