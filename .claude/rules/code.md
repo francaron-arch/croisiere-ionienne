@@ -27,10 +27,11 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v2.12)
+## Fonctions (v2.13)
 
 - **Bas de journée en liste** (v2.10, `ext/journee.js`) : blocs `.jour`, jamais des `.card` ; `poseBlocs()` après chaque dessin des cartes, `blocsRefresh()` quand les idées ou l'équipage changent (garde la place de lecture). Ordre des jours par `planJours`, propositions par `ideesDuJour` (core.js). Pas d'attribut `data-day` sur leurs boutons (il change de jour). Jour d'une idée : `jourIdee` (8 jours, 6 pour une escale).
 
+- **Météo complète** (v2.13, #315, `ext/carnet-meteo.js`, sorti de `carnet.js`) : `wxSummary`, `wxMer`, `wxNiveau`, `wxVent` (core.js). Champs ajoutés à `meteo-<jour>`, tous facultatifs (`kmax`, `gust`, `wave`, `sea`, `parts.m/d/s`). La saisie écrit par fusion ; le calcul complète une ancienne fiche champ par champ.
 - **Raconter la semaine** (v2.12, #315, `ext/carnet-recit.js`) : `CNVUE` ("" la semaine, un jour, « relire »), « retour » par `LAYERS` (`cnDansUneVue`). Cartes en SVG tirées de `LAND` et `ROUTES` (`cnCarte`), hors ligne. `renderCarnet` ne dessine que carnet à l'écran. Gestion d'un souvenir dans la photo en grand (`cnGestion`). `cnPublierTout` publie une à une.
 - **Ajouter au carnet** (v2.11, #315, `ext/carnet.js`) : bouton « Carnet » dans `renderTodo` (`goCarnet`), hors des règles de mise en page qui réagissent aux pastilles. `CNE.imgs` : une fiche par photo, identifiant fixé au choix de la photo (`ST.set`, renvoyer ne double pas). Brouillon dans IndexedDB (`ion27-brouillon`, `-rec` en recette). « à envoyer » : `ATT` (`meta.att` de `fb-entry.js` et de la démo). `cnReserve` et `ST.publish` (« pris ») empêchent d'écraser une fiche du carnet.
 - **Voir comme mes proches** (v2.7, `ext/meteo-visiteur.js`) : le skipper ouvre la vraie vue visiteur avec `#v=…&ap=1` (`apercuDe`, core.js : seulement sur un téléphone qui a son invitation). En aperçu (`APERCU`), rien n'est gardé ni demandé. L'adresse remplace l'entrée en cours de l'historique, puis `reload` : « retour » retrouve le skipper (`fermer.js`). La vitrine ne part que programme, idées et lien confirmés (`pubPret`) ; en recette, au toucher seulement, avec l'empreinte de `rec_<clé>`.

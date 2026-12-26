@@ -475,6 +475,15 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Sauvegardée avec le carnet. Restaurer une copie plus ancienne efface les météos plus récentes : les calculées reviennent, les corrections non.
 - En recette, les données d'essai ajoutent une météo fictive (les dates du voyage n'ont pas encore de relevé).
 
+**Météo complète** (🧪 v2.13.0, #315, livraison 3 sur 4)
+- Toutes les journées finies sont calculées, qu'elles aient un souvenir ou non. Une journée passée sans relevé dit « pas de relevé ».
+- En plus du vent moyen : le vent le plus fort, les rafales, la houle, la température de l'eau, et matin (9 h), midi (13 h), soir (18 h). Sans réponse du relevé marin, la journée est notée sans la mer.
+- « Notre semaine » montre les huit jours en barres (vent le plus fort ; calme sous 10 nœuds, tranquille sous 16, agité sous 22, musclé au-delà), avec ciel, houle, direction et rafales. Toucher un jour l'ouvre.
+- La page d'un jour résume la météo en une phrase, puis matin, midi et soir.
+- Saisie à la main : vent moyen, vent le plus fort et houle (facultatifs). Elle complète la fiche sans rien effacer ; une journée corrigée ne montre plus rafales ni matin, midi, soir, qui la contrediraient. « Revenir au calcul » remet tout le relevé.
+- Sous les jours de « Notre semaine », seul le skipper garde la ligne météo et ses boutons.
+- Un téléphone resté sur une ancienne version écrit la météo sans les nouveaux champs : ils peuvent manquer après sa correction.
+
 ### Photos (carnet et idées)
 ✅ v1.21
 - La photo est réduite à 900 px sur le téléphone avant l'envoi.
