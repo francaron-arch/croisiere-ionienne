@@ -17,6 +17,8 @@ const okUrl=x=>typeof x==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(x);
 const okImg=x=>okUrl(x)||(typeof x==="string"&&x.length<350000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x));
 const okDocs=l=>(Array.isArray(l)?l:[]).filter(d=>d&&okId(d.id));
 const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"],PDAYS=["dim","lun","mar","mer","jeu","ven"];
+/* le jour d'une idée (#316) : une escale se propose du dimanche au vendredi, une simple idée n'importe quel jour du voyage */
+const jourIdee=(stop,day)=>(stop?PDAYS:CDAYS).includes(day)?day:"";
 /* un texte reste un texte, un nombre le devient ; tout le reste (objet, liste, vrai/faux) est vidé */
 const txtOf=v=>typeof v==="string"?v:typeof v==="number"&&isFinite(v)?String(v):"";
 const numOf=v=>typeof v==="number"&&Math.abs(v)<=864e13?v:0; /* au-delà, ce n'est plus une date */
@@ -65,7 +67,7 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
 function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(i=>({...i,t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
   near:okId(i.near)?i.near:"",url:okUrl(i.url)?i.url:"",img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
-  likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:PDAYS.includes(i.day)?i.day:"",by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}
+  likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:jourIdee(STOP_T.includes(i.stop)?i.stop:"",i.day),by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}
 /* Listes, votes, résas, annonces et réglages (#145) : une ligne sans texte est ignorée, un champ du
    mauvais type est vidé, le reste de l'onglet s'affiche. */
 function cleanBring(l){return okDocs(l).map(b=>({...b,t:txtOf(b.t),who:okId(b.who)?b.who:null,by:okId(b.by)?b.by:null,at:numOf(b.at)})).filter(b=>b.t)}
@@ -379,6 +381,14 @@ function dayAlerts(d){const a=[];if(d.id==="s28")return a;
 /* ---------- suppression d'une escale retenue (v1.20.5) ---------- */
 /* Une idée n'est « au programme » que si sa fiche existe encore : supprimée, elle redevient à retenir. */
 const ideaInProg=(i,prog)=>!!i.prog&&!(prog&&prog[i.prog]&&prog[i.prog]._del);
+/* Les propositions d'un jour, sous la journée en liste (#316) : pas encore au programme, les plus soutenues
+   d'abord, puis les plus anciennes. */
+function ideesDuJour(ideas,day,prog){const n=i=>Object.keys(i.likes||{}).filter(k=>i.likes[k]).length;
+  return ideas.filter(i=>i.day===day&&!ideaInProg(i,prog)).sort((a,b)=>n(b)-n(a)||(a.at||0)-(b.at||0))}
+/* Où clore chaque journée dans la liste de la semaine (#316). cartes : le jour de chaque carte, dans l'ordre
+   affiché ("" pour le résumé) ; jours : les jours du voyage. Rend, dans l'ordre des jours, la carte après
+   laquelle poser la journée, et si elle n'a aucune carte (il lui faut alors son titre). */
+function planJours(cartes,jours){let k=0;return jours.map(day=>{const der=cartes.lastIndexOf(day);if(der>k)k=der;return{day,apres:k,vide:der<0}})}
 /* Supprimer la nuit d'une journée : les anciennes nuits passées en pause bain à sa place sont à rétablir.
    seqs : étapes de chaque journée ; home : étapes du jour de l'escale, si elle a déjà été retirée.
    Dans chaque journée qui n'aurait plus de nuit, on prend l'escale qui est aujourd'hui un bain et qui

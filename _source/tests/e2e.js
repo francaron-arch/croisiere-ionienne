@@ -3293,6 +3293,60 @@ T('E284', 'Accueil : téléphone couché, le bouton principal et « Coller mon l
   return p;
 });
 
+/* #316 : bas de chaque journée en liste */
+const jours = p => p.$$eval('#cards .jour', l => l.map(e => e.dataset.j).join());
+const bloc = (p, j) => txt(p, '#cards .jour[data-j="' + j + '"]');
+const ajoute = async (p, j) => { await p.$eval('#cards [data-jadd="' + j + '"]', e => e.click()); await sleep(600); };
+const idees = p => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ion27db:demo')).ideas));
+const envoie = async p => { await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(800); };
+T('E316', 'Liste : « Ajouter à … » au bas de chaque journée, l\'idée reste sous son jour (#316)', async () => {
+  const p = await page(NARROW); await open(p, { me: 'paul', db: DBE() }); await enter(p); await p.click('#vueB'); await sleep(500);
+  ok((await jours(p)) === 'sam,dim,lun,mar,mer,jeu,ven,s28', 'les 8 jours en semaine : ' + await jours(p));
+  await p.click('#dayBar [data-d="mar"]'); await sleep(600); ok((await jours(p)) === 'mar' && /Ajouter à mardi 24/.test(await bloc(p, 'mar')), 'vue d\'un jour : ' + await bloc(p, 'mar'));
+  await ajoute(p, 'mar');
+  ok((await p.$eval('#ideaF [name="day"]', e => e.value)) === 'mar' && (await p.$eval('#ideaF [name="near"]', e => e.value)) === 'kioni', 'jour ou escale pas préremplis');
+  ok(/proches qui ont le lien pourront la voir/.test(await txt(p, '#shB')), 'phrase'); await shot(p, 'E316-court'); ok(await p.$eval('#ideaF [name="url"]', e => !e.checkVisibility()), 'formulaire pas court');
+  await p.click('#ideaF [data-a="ideaCancel"]'); await sleep(500); ok(!(await idees(p)).length, 'annuler a créé une idée');
+  await ajoute(p, 'mar'); await p.type('#ideaF [name="t"]', 'Taverne <img src=x onerror=alert(1)>'); await shot(p, 'E316-formulaire'); await envoie(p);
+  const i = (await idees(p))[0]; ok(i && i.day === 'mar' && i.near === 'kioni', 'jour non enregistré');
+  ok(!(await cls(p, '#sheet', 'on')) && await cls(p, '#app', 'liste'), 'pas revenu à la liste');
+  ok(/pas encore au programme/.test(await bloc(p, 'mar')) && /Taverne <img/.test(await bloc(p, 'mar')) && !(await p.$('#cards .jour img')), 'bloc : ' + await bloc(p, 'mar'));
+  await p.$eval('#cards', e => { e.scrollTop = e.scrollHeight; }); await sleep(300); await shot(p, 'E316-bloc'); await noOverflow(p, 'bas de journée');
+  await p.$eval('#cards [data-ji]', e => e.click()); await sleep(700); ok(/Mardi 24/.test(await txt(p, '#shB')), 'le jour n\'est pas sur la fiche');
+  return p;
+});
+T('E3162', 'Bas de journée : idées reçues sans saut, 3 puis « N autres », samedi, visiteur, après la croisière (#316)', async () => {
+  const p = await page(NARROW); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=trip' }); await enter(p); if (!(await cls(p, '#app', 'liste'))) await p.click('#vueB'); await sleep(500);
+  await p.$eval('#cards', e => { e.scrollTop = e.scrollHeight; }); await sleep(300);
+  const bas = () => p.$eval('#cards .jour:last-child', e => Math.round(e.getBoundingClientRect().bottom)); const a = await bas();
+  await arrive(p, db => { for (let n = 1; n <= 5; n++) db.ideas['m' + n] = { t: 'Envie ' + n, cat: 'resto', day: 'mar', la: 38.45, lo: 20.69, by: 'lea', at: n, likes: {} }; });
+  ok(Math.abs(a - await bas()) < 3, 'la lecture a sauté : ' + a + ' / ' + await bas());
+  ok(/Envie 1/.test(await bloc(p, 'mar')) && /2 autres/.test(await bloc(p, 'mar')) && !/Envie 4/.test(await bloc(p, 'mar')), 'filtre Propositions coupé à bord, 3 lignes : ' + await bloc(p, 'mar'));
+  await p.$eval('#cards [data-jplus="mar"]', e => e.click()); await sleep(300); ok(/Envie 5/.test(await bloc(p, 'mar')), '« autres » sans effet');
+  await ajoute(p, 's28'); await p.type('#ideaF [name="t"]', 'Café du départ'); await envoie(p);
+  ok(/Café du départ/.test(await bloc(p, 's28')), 'samedi : ' + await bloc(p, 's28'));
+  await p.$eval('#cards .jour[data-j="s28"] [data-ji]', e => e.click()); await sleep(600); await p.$eval('#shB [data-a="editIdea"]', e => e.click()); await sleep(600);
+  await p.$eval('#ideaF [name="stop"][value="nuit"]', e => e.click()); await envoie(p);
+  ok(/du dimanche au vendredi/.test(await txt(p, '#toast')) && await has(p, '#ideaF') && (await idees(p)).find(x => x.t === 'Café du départ').day === 's28', 'escale un samedi acceptée ou jour effacé');
+  for (const [q, h] of [['?local&phase=after', 'k=demo'], ['?local', 'v=abcdefghij']]) {
+    const x = await page(NARROW); await open(x, { me: 'paul', db: DBE(), query: q, hash: h }); await enter(x); if (!(await cls(x, '#app', 'liste'))) await x.click('#vueB'); await sleep(500);
+    ok(!(await x.$('#cards .jour')), 'bloc montré : ' + q + ' ' + h); await x.ctx.close();
+  }
+  return p;
+});
+T('E3163', 'Bas de journée : placer sur la carte et chercher un lieu gardent le jour ; le skipper retrouve le jour (#316)', async () => {
+  const p = await page(); await open(p, { me: 'fran', sk: true, db: { ...DBE(), crew: CREW } }); await enter(p); await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="lun"]'); await sleep(600);
+  await ajoute(p, 'lun'); await p.click('#ideaF [data-a="ideaPlace"]'); await sleep(600); await p.mouse.click(150, 300); await sleep(700);
+  ok((await p.$eval('#ideaF [name="day"]', e => e.value)) === 'lun', 'jour perdu au placement'); await p.click('#shX'); await sleep(500);
+  await ajoute(p, 'lun'); await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(600);
+  await p.type('#xpQ', 'taverne'); await sleep(1200); await p.$eval('#xpS [data-xs="0"]', e => e.click()); await sleep(900);
+  ok((await p.$eval('#ideaF [name="day"]', e => e.value)) === 'lun', 'jour perdu après la recherche'); await envoie(p);
+  ok(await cls(p, '#app', 'liste') && !(await cls(p, '#sheet', 'on')) && /pas encore au programme/.test(await bloc(p, 'lun')), 'pas revenu sous lundi');
+  await p.$eval('#cards [data-ji]', e => e.click()); await sleep(600); await p.$eval('#shB [data-a="ideaProg"]', e => e.click()); await sleep(700);
+  ok((await p.$eval('#edF [name="day"]', e => e.value)) === 'lun', 'jour non repris par « Ajouter au programme »');
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });

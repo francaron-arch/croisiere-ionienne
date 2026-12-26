@@ -275,7 +275,10 @@ test('U33 propositions d\'escale : type, jour, votes, « à vérifier » nettoy�
   const [i] = plain(C.cleanIdeas([{ id: 'a', t: 'x', stop: 'nuit', day: 'mar', nons: { paul: true } }]));
   assert.equal(i.stop, 'nuit'); assert.equal(i.day, 'mar'); assert.deepEqual(i.nons, { paul: true });
   const [j] = plain(C.cleanIdeas([{ id: 'b', t: 'x', stop: '<b>', day: 's28', nons: ['x'] }]));
-  assert.equal(j.stop, ''); assert.equal(j.day, ''); assert.deepEqual(j.nons, {});
+  assert.equal(j.stop, ''); assert.equal(j.day, 's28'); assert.deepEqual(j.nons, {}); /* simple idée : le samedi compte (#316) */
+  const d = x => plain(C.cleanIdeas([{ id: 'c', t: 'x', ...x }]))[0].day;
+  assert.equal(d({ stop: 'nuit', day: 's28' }), ''); assert.equal(d({ stop: 'port', day: 'sam' }), ''); assert.equal(d({ day: 'sam' }), 'sam');
+  assert.equal(d({ day: '<b>' }), ''); assert.equal(d({ day: 'lundi' }), ''); assert.equal(d({}), '');
   const P = plain(C.cleanProg({ u1: { type: 'nuit', prop: true, cok: ['prof', '<i>', 'fond'] } }));
   assert.equal(P.u1.prop, 1); assert.deepEqual(P.u1.cok, ['fond', 'prof']);
 });
@@ -965,4 +968,17 @@ test('U2880 la page construite porte la marque que sw.js exige avant de la garde
   assert.equal(lit('index.html').split(marque).length, 2, 'marque absente ou en double dans index.html');
   assert.ok(lit('index.html').indexOf(marque) > lit('index.html').lastIndexOf('</script>'), 'la marque doit suivre tout le code');
   assert.ok(lit('config.js').includes('window.FIREBASE_CONFIG'));
+});
+
+test('U3160 bas de journée : propositions du jour, sans le programme, les plus soutenues d\'abord (#316)', () => {
+  const L = [{ id: 'a', day: 'mar', at: 2 }, { id: 'b', day: 'mar', at: 1 }, { id: 'c', day: 'mar', at: 3, likes: { x: true, y: false } },
+    { id: 'd', day: 'lun' }, { id: 'e', day: 'mar', prog: 'u1' }, { id: 'f', day: '' }];
+  assert.deepEqual(plain(C.ideesDuJour(L, 'mar', {}).map(i => i.id)), ['c', 'b', 'a']);
+  assert.deepEqual(plain(C.ideesDuJour(L, 'mar', { u1: { _del: true } }).map(i => i.id)), ['c', 'e', 'b', 'a']);
+});
+test('U3161 bas de journée : les 8 jours ont leur place dans la semaine, même sans fiche (#316)', () => {
+  const P = plain(C.planJours(['', 'sam', 'dim', 'dim', 'ven'], ['sam', 'dim', 'lun', 'ven', 's28']));
+  assert.deepEqual(P.map(p => p.day), ['sam', 'dim', 'lun', 'ven', 's28']);
+  assert.deepEqual(P.map(p => p.apres), [1, 3, 3, 4, 4]);
+  assert.deepEqual(P.map(p => p.vide), [false, false, true, false, true]);
 });

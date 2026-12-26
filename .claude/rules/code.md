@@ -27,7 +27,9 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v2.9)
+## Fonctions (v2.10)
+
+- **Bas de journée en liste** (v2.10, `ext/journee.js`) : blocs `.jour`, jamais des `.card` ; `poseBlocs()` après chaque dessin des cartes, `blocsRefresh()` quand les idées ou l'équipage changent (garde la place de lecture). Ordre des jours par `planJours`, propositions par `ideesDuJour` (core.js). Pas d'attribut `data-day` sur leurs boutons (il change de jour). Jour d'une idée : `jourIdee` (8 jours, 6 pour une escale).
 
 - **Voir comme mes proches** (v2.7, `ext/meteo-visiteur.js`) : le skipper ouvre la vraie vue visiteur avec `#v=…&ap=1` (`apercuDe`, core.js : seulement sur un téléphone qui a son invitation). En aperçu (`APERCU`), rien n'est gardé ni demandé. L'adresse remplace l'entrée en cours de l'historique, puis `reload` : « retour » retrouve le skipper (`fermer.js`). La vitrine ne part que programme, idées et lien confirmés (`pubPret`) ; en recette, au toucher seulement, avec l'empreinte de `rec_<clé>`.
 - **Photo en grand** (v2.4, `ext/visionneuse.js`) : toute image portant `data-zoom` (grande photo de fiche ou d'idée) et les photos de `#boatGal` (crédit dans `data-cred`). Une nouvelle fenêtre plein écran se déclare dans `LAYERS` et dans la touche Échap de `ext/fermer.js`.

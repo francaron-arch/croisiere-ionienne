@@ -113,6 +113,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U135 | Ma place : joueurs, écart au podium à portée seulement, tout joué, seul, après le départ | unit |
 | U181 | Badge : « gagné » ou « à gagner » dans la liste, avec ce qu'il reste à jouer | unit |
 | U2880 | La page construite porte la marque de fin exigée par `sw.js` pour la garder hors ligne (#288) | unit |
+| U3160 | Bas de journée : propositions du jour, sans le programme, les plus soutenues d'abord (#316) | unit |
+| U3161 | Bas de journée : les 8 jours ont leur place dans la semaine, même sans fiche (#316) | unit |
 | X288 | Hors ligne : fausse page « OK », autre fichier ouvert en page, fausse photo, faux réglages : la bonne copie reste ; une page plus récente est gardée (#288) | auto |
 | U161 | Copie hors ligne : la liste de `sw.js` donne l'empreinte exacte de chaque fichier publié, appli et recette (#161) | unit |
 | U190 | Météo du carnet reçue : identifiant du jour, chiffres bornés, sinon rien ; les souvenirs ne la prennent pas pour un des leurs | unit |
@@ -322,6 +324,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E194 | Météo du carnet : « Ajouter » prérempli avec la journée, sinon le jour noté le plus proche, hors ligne aussi ; rien d'enregistré sans « Enregistrer » ; vide sans rien de connu ; saisie commencée jamais remplacée (#35) | auto |
 | E293 | Météo du carnet : saisie abandonnée en fermant le panneau (✕, « retour ») ; enregistrement refusé, tout de suite ou après coup, saisie gardée ; correction reçue pendant « Revenir au calcul » (#293) | auto |
 | E321 | Météo du carnet, cas rares : dernier souvenir retiré pendant la saisie ; « - » gardé quand une donnée arrive ; double toucher sur « Revenir au calcul » ; correction d'un autre téléphone, demande avant de remplacer ; deux refus, les deux saisies reviennent (#321) | auto |
+| E316 | Liste : « Ajouter à … » sous chaque jour (les 8), formulaire court prérempli, annuler, texte piégé, retour à la liste, jour sur la fiche (#316) | auto |
+| E3162 | Bas de journée : idées reçues sans saut, 3 puis « N autres », « Propositions » coupé, samedi, escale un samedi refusée, visiteur et après la croisière sans rien (#316) | auto |
+| E3163 | Bas de journée : placer sur la carte et chercher un lieu gardent le jour ; « Ajouter au programme » le reprend (#316) | auto |
 | E192 | Météo du carnet ouverte bien plus tard : demandée à l'archive (#35) ; la recette est dans R1 | auto |
 | I14 | Impression réelle ou PDF depuis un téléphone (adresse comprise), pincement puis fermeture, « retour » Android | main |
 | E68 | Réseau qui ne répond plus : l'appli gardée s'ouvre en quelques secondes (#137) | auto |
@@ -490,3 +495,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.9.3 | Accueil sur téléphone couché et petit écran (#284) : E284, qui échoue sans la correction ; toute la suite. |
 | 26/12/2026 | v2.9.4 | Météo du carnet, petits restes (#293) : E293 ; toute la suite. |
 | 26/12/2026 | v2.9.5 | Météo du carnet, cas rares (#321) : E321, U321. |
+| 26/12/2026 | v2.10.0 | Bas de journée en liste (#316) : E316, E3162, E3163, U3160, U3161 ; U33 suit (un samedi est gardé pour une simple idée, effacé pour une escale) ; toute la suite. |

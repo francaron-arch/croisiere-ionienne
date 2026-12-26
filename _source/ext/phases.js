@@ -32,7 +32,7 @@ function tIdeas(){const L=DATA.ideas.slice().sort((a,b)=>(ideaInProg(a,PROG)-ide
   let h='<h2>Les idées de l\'équipage</h2><p class="hint2">Un mouillage, une plage, un resto, une balade… Propose, et 👍 ce qui te tente : le skipper ajoute au programme les idées qui plaisent.</p><button class="btn propo" data-propo aria-expanded="'+PROPO+'">＋ Proposer</button>'+(PROPO?propoList():"");
   h+=L.length?'<ul class="lst">'+L.map(i=>{const n=likeN(i),mine=ME&&i.likes&&i.likes[ME],near=ideaNear(i);
     const P=isProp(i);
-    return'<li><button class="ib2" data-a="showIdea" data-id="'+i.id+'" aria-label="Voir l\'idée">'+ideaIco(i)+'</button><div class="tx" data-a="showIdea" data-id="'+i.id+'"><b>'+esc(i.t)+(ideaInProg(i,PROG)?' <span class="tagok">au programme ✓</span>':'')+'</b><span>'+esc([P?"Escale proposée : "+STOPL[i.stop]:ideaGenre(i),near?"près de "+near:"",P&&i.day?DAY[i.day].d:"",i.by?"par "+mName(i.by):""].filter(Boolean).join(" · "))+'</span></div>'+voteHtml(n,nopeN(i),mine,!!ME&&!!i.nons[ME],'data-a="like" data-id="'+i.id+'"','data-a="nope" data-id="'+i.id+'"',true)+'</li>'}).join("")+'</ul>':'<div class="empty">Aucune idée pour l\'instant. Lance-toi !</div>';
+    return'<li><button class="ib2" data-a="showIdea" data-id="'+i.id+'" aria-label="Voir l\'idée">'+ideaIco(i)+'</button><div class="tx" data-a="showIdea" data-id="'+i.id+'"><b>'+esc(i.t)+(ideaInProg(i,PROG)?' <span class="tagok">au programme ✓</span>':'')+'</b><span>'+esc([P?"Escale proposée : "+STOPL[i.stop]:ideaGenre(i),near?"près de "+near:"",i.day?DAY[i.day].d:"",i.by?"par "+mName(i.by):""].filter(Boolean).join(" · "))+'</span></div>'+voteHtml(n,nopeN(i),mine,!!ME&&!!i.nons[ME],'data-a="like" data-id="'+i.id+'"','data-a="nope" data-id="'+i.id+'"',true)+'</li>'}).join("")+'</ul>':'<div class="empty">Aucune idée pour l\'instant. Lance-toi !</div>';
   return h+outList()}
 function ideasHere(o){if(!TK||isAct(o))return"";const L=DATA.ideas.filter(i=>!ideaInProg(i,PROG)&&(i.near===o.id||(!i.near&&i.la!=null&&hav([o.la,o.lo],[i.la,i.lo])<1.2)));
   return'<h3 class="sec">Idées de l\'équipage ici</h3><div class="pa" style="margin:0 0 8px"><button class="btn s sm" data-a3n="'+o.id+'">🔎 Chercher des idées autour</button></div>'+(L.length?'<div class="todo">'+L.map(i=>{return'<button data-a="showIdea" data-id="'+i.id+'"><span class="k" style="background:'+PINK+'">'+ideaIco(i)+'</span><div><b>'+esc(i.t)+'</b><span>'+esc(ideaGenre(i))+(likeN(i)?' · 👍 '+likeN(i):'')+(nopeN(i)?' · 👎 '+nopeN(i):'')+(i.by?' · par '+esc(mName(i.by)):'')+'</span></div></button>'}).join("")+'</div>':'')+'<div class="pa" style="margin:0 0 14px"><button class="btn s sm" data-a="newIdea" data-near="'+o.id+'">＋ Proposer un resto, une plage, une balade près d\'ici</button></div>'}
@@ -40,7 +40,7 @@ let IDR=null;
 function openIdea(id){const i=DATA.ideas.find(x=>x.id===id);if(!i)return;S.sheetId=null;S.editing=false;EDR=null;DED=null;IDR=null;
   const n=likeN(i),mine=ME&&i.likes&&i.likes[ME],can=ISSK||i.by===ME,near=ideaNear(i);
   let h='<div style="--c:'+PINK+'"><figure class="hero2">'+(i.img&&okImg(i.img)?'<img src="'+esc(i.img)+'" alt="'+esc(i.t)+'" data-zoom tabindex="0" role="button">'+(i.imgc?'<figcaption>Photo : '+esc(i.imgc)+'</figcaption>':''):'<div class="im" style="position:absolute;inset:0;background:linear-gradient(140deg,#f07aa3,#8c1f4b)"><div class="noph" style="font-size:64px">'+ideaIco(i)+'</div></div>')+'</figure><div class="sb">';
-  h+='<div class="badges"><span class="bdg c" style="background:'+PINK+';color:#fff">'+(isProp(i)?"🗳 Escale proposée · "+esc(STOPL[i.stop]):"💡 Idée · "+esc(ideaGenre(i)))+'</span>'+(isProp(i)&&i.day?'<span class="bdg">'+esc(DAY[i.day].D)+'</span>':'')+(ideaInProg(i,PROG)?'<span class="bdg">Au programme ✓</span>':'')+'</div><h2 id="shT">'+esc(i.t)+'</h2><p class="lead">'+esc([near?"Près de "+near:"",i.by?"proposé par "+mName(i.by):""].filter(Boolean).join(", "))+'</p>'+(i.note?'<p>'+esc(i.note)+'</p>':'');
+  h+='<div class="badges"><span class="bdg c" style="background:'+PINK+';color:#fff">'+(isProp(i)?"🗳 Escale proposée · "+esc(STOPL[i.stop]):"💡 Idée · "+esc(ideaGenre(i)))+'</span>'+(i.day?'<span class="bdg">'+esc(DAY[i.day].D)+'</span>':'')+(ideaInProg(i,PROG)?'<span class="bdg">Au programme ✓</span>':'')+'</div><h2 id="shT">'+esc(i.t)+'</h2><p class="lead">'+esc([near?"Près de "+near:"",i.by?"proposé par "+mName(i.by):""].filter(Boolean).join(", "))+'</p>'+(i.note?'<p>'+esc(i.note)+'</p>':'');
   if(i.url&&/^https:\/\//.test(i.url))h+='<p><a href="'+esc(i.url)+'" target="_blank" rel="noopener">Voir le lien ↗</a></p>';
   h+='<div class="envy">'+voteHtml(n,nopeN(i),mine,!!ME&&!!i.nons[ME],'data-a="like" data-id="'+i.id+'"','data-a="nope" data-id="'+i.id+'"')+'</div>'+(n?'<p class="hint2">👍 '+esc(likeWho(i))+'</p>':'')+(nopeN(i)?'<p class="hint2">👎 '+esc(Object.keys(i.nons).filter(k=>i.nons[k]).map(mName).join(", "))+'</p>':'');
   if(isProp(i))h+='<div class="note">À vérifier avant d\'y aller : fond et tenue, abri du vent, profondeur (1,21 m de tirant d\'eau) et place pour 6,79 m de large.</div>';
@@ -51,23 +51,33 @@ function openIdea(id){const i=DATA.ideas.find(x=>x.id===id);if(!i)return;S.sheet
   $("shB").innerHTML=h+'</div></div>';closeCrew();$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0;
   if(i.la!=null){S.sel="idea:"+i.id;S.touched=false;goV(centerOn(i.la,i.lo,Math.max(5,Math.min(9,S.vb?S.vb.w:9))))}}
 /* un seul choix de type (#119) ; le genre ne se demande que pour une simple idée */
-const ideaHead=(d,stop)=>'<h2>'+(d.id?"Modifier":"Proposer")+(stop?" une escale":" une idée")+'</h2><p>'+(stop?"Tout l\'équipage la verra sur la carte et votera. Le skipper décide.":"Tout l\'équipage la verra sur la carte et pourra la soutenir.")+'</p>';
+const ideaHead=(d,stop)=>'<h2>'+(d.id?"Modifier":"Proposer")+(stop?" une escale":" une idée")+'</h2><p>'+(stop?"Tout l\'équipage la verra sur la carte et votera. Le skipper décide.":"L\'équipage et les proches qui ont le lien pourront la voir.")+'</p>';
 $("shB").addEventListener("change",e=>{const t=e.target;if(t.name!=="stop"||!t.closest("#ideaF"))return;
   $("ideaF").querySelectorAll("[data-genre]").forEach(x=>x.hidden=!!t.value);$("shB").querySelector(".edh").innerHTML=ideaHead(IDR||{},t.value)});
+/* d.from : ouvert depuis le bas d'une journée (#316). Formulaire court : « Quoi », « Près de » (les escales du jour
+   en tête), « Pourquoi » ; le reste se déplie. Jamais enregistré dans la base. */
 function ideaForm(d){if(!d.id)usage("idee");quitNew();S.editing=true;IDR=d;const nearSel=STOPS.slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
-  let h='<div class="edh">'+ideaHead(d,d.stop)+'</div><div class="edb"><form class="frm" id="ideaF">';
+  const duJour=d.from?escalesDuJour(d.from).liste:[],court=!!d.from;
+  if(court)nearSel.sort((a,b)=>duJour.includes(b.id)-duJour.includes(a.id));
+  let h='<div class="edh">'+ideaHead(d,d.stop)+(court?'<p><b>Pour '+esc(jourCourt(d.from))+'</b></p>':'')+'</div><div class="edb"><form class="frm" id="ideaF">';
   if(d.id&&ideaInProg(d,PROG))h+='<div class="note" style="margin:0">Cette idée est déjà au programme : la modifier ici ne change pas le programme. Le skipper le fait depuis la fiche de l\'escale.</div>';
   h+='<label>Quoi<input name="t" maxlength="70" required value="'+esc(d.t||"")+'" placeholder="Ex. Taverne Spavento, à Kioni"></label>';
+  const quoi=h;h="";
   h+='<label>Type</label><div class="tg2">'+[["","Juste une idée"]].concat(Object.entries(STOPL)).map(([k,l])=>'<label><input type="radio" name="stop" value="'+k+'"'+((d.stop||"")===k?" checked":"")+'>'+esc(l)+'</label>').join("")+'</div>';
-  h+='<label>Quel jour, si c\'est une escale<select name="day"><option value="">Peu importe</option>'+PDAYS.map(k=>'<option value="'+k+'"'+(d.day===k?" selected":"")+'>'+esc(DAY[k].D)+'</option>').join("")+'</select></label>';
+  h+='<label>Quel jour<select name="day"><option value="">Peu importe</option>'+CDAYS.map(k=>'<option value="'+k+'"'+(d.day===k?" selected":"")+'>'+esc(DAY[k].D)+'</option>').join("")+'</select></label>';
   /* « ancienne » = déjà enregistrée sans type : ce que dit la base, pas le formulaire en cours */
   const hid=d.stop?" hidden":"",o=d.id&&DATA.ideas.find(x=>x.id===d.id),genres=genresIdee(Object.keys(ICAT),o&&!o.stop?o.cat:""),coche=genreCoche(genres,d.cat);
   h+='<label data-genre'+hid+'>Genre</label><div class="tg2" data-genre'+hid+'>'+genres.map(k=>'<label><input type="radio" name="cat" value="'+k+'"'+(coche===k?" checked":"")+'>'+ICAT[k][0]+' '+ICAT[k][1]+'</label>').join("")+'</div>';
+  const reglages=h;h="";
   h+='<label>Pourquoi ça vaut le coup<textarea name="note" rows="3" maxlength="400" placeholder="Ce qu\'on en dit, le plat à prendre, l\'heure idéale…">'+esc(d.note||"")+'</textarea></label>';
+  const pourquoi=h;h="";
   h+='<label>Lien (site, Google Maps, avis…)<input name="url" inputmode="url" value="'+esc(d.url||"")+'" placeholder="https://…"></label>';
   h+='<label>Photo (facultatif)</label><div class="phb"><input type="hidden" name="img" value="'+esc(d.img||"")+'"><input type="hidden" name="imgc" value="'+esc(d.imgc||"")+'"><div id="phPrev">'+phPrev(d.img,d.imgc)+'</div><div class="pa" style="margin-top:6px"><button type="button" class="btn s sm" data-ph="near">🖼️ Photos du coin</button><label class="btn s sm phup">📷 Ma photo<input type="file" accept="image/*" id="phFile" hidden></label>'+(d.img?'<button type="button" class="btn d sm" data-ph="none">Retirer</button>':'')+'</div><div id="phPick"></div></div>';
+  const plus=h;h="";
   h+='<label>Près de quelle escale<select name="near"><option value="">—</option>'+nearSel.map(s=>'<option value="'+s.id+'"'+(d.near===s.id?" selected":"")+'>'+esc(s.short)+'</option>').join("")+'</select></label>';
   h+='<div class="note" style="margin:0">'+(d.la!=null?'Position choisie sur la carte ✓':'Sans position précise, l\'idée sera placée à côté de l\'escale choisie.')+' <button type="button" class="btn s sm" data-a="ideaPlace" style="margin-left:6px">'+(d.la!=null?"Déplacer":"Placer sur la carte")+'</button></div>';
+  const lieu=h;
+  h=quoi+(court?lieu+pourquoi+'<details class="plus"><summary>Plus de détails</summary>'+reglages+plus+'</details>':reglages+pourquoi+plus+lieu);
   h+='<div class="acts"><button type="button" class="btn s" data-a="ideaCancel">Annuler</button><button class="btn">'+(d.id?"Enregistrer":"Proposer")+'</button></div></form></div>';
   closeCrew();$("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0;
   if(!d.id)$("ideaF").insertAdjacentHTML("afterbegin",'<button type="button" class="btn s" data-a3="explore">🔎 Chercher un lieu (OpenStreetMap, Wikipédia)</button>')}
@@ -76,14 +86,18 @@ function readIdea(){const f=$("ideaF"),fd=new FormData(f);return{...IDR,t:String
 /* IDR est vidé dès l'envoi : un second toucher sur « Proposer » ne crée pas une seconde idée (#140) */
 function saveIdea(){if(!IDR)return;const d=readIdea();if(!d.t){toast("Donne un nom à ton idée");return}
   if(d.url&&!/^https:\/\//.test(d.url))d.url="https://"+d.url.replace(/^https?:\/\//,"");if(d.img&&!okImg(d.img)){d.img="";d.imgc=""}
+  if(d.stop&&d.day&&!PDAYS.includes(d.day)){toast("Une escale se propose du dimanche au vendredi : choisis un autre jour");return}
   if(d.stop&&d.la==null){toast("Pour une escale, place-la précisément sur la carte");return}
   if(d.la==null){const s=BY[d.near];if(!s){toast("Choisis une escale ou place l'idée sur la carte");return}d.la=+(s.la+0.003).toFixed(5);d.lo=+(s.lo+0.004).toFixed(5)}
   if(d.id&&!DATA.ideas.some(x=>x.id===d.id)){toast("Cette idée vient d'être écartée");return}
-  needMe(()=>{const data={t:d.t,cat:genreEnregistre(d.stop,d.cat),note:d.note,url:d.url,img:d.img,imgc:d.img?d.imgc||"":"",near:d.near,la:d.la,lo:d.lo,stop:d.stop,day:d.stop?d.day:""};
+  needMe(()=>{const data={t:d.t,cat:genreEnregistre(d.stop,d.cat),note:d.note,url:d.url,img:d.img,imgc:d.img?d.imgc||"":"",near:d.near,la:d.la,lo:d.lo,stop:d.stop,day:jourIdee(d.stop,d.day)};
     /* journal : le type et le jour seulement, jamais le texte ni le prénom */
     if(window.DBG)DBG.log(d.id?"idée modifiée":"idée ajoutée","type:"+(d.stop||"simple idée"),"jour:"+(data.day||"-"));
     if(d.id)ST.set("ideas",d.id,data,true);else{data.by=ME;data.at=now();data.likes={[ME]:true};d.id=ST.add("ideas",data);usage("idee_ok")}
-    IDR=null;S.editing=false;toast(d.stop?"Merci ! À l'équipage de voter":"Merci ! L'idée est partagée");const id=d.id;setTimeout(()=>openIdea(id),150)})}
+    IDR=null;S.editing=false;toast(!navigator.onLine?"Gardée : elle sera partagée au retour du réseau":d.stop?"Merci ! À l'équipage de voter":"Merci ! L'idée est partagée");
+    /* depuis une journée : on reste dans la liste, à la même place (#316) */
+    if(d.from){closeSheet();S.sel=null;blocsRefresh();draw();return}
+    const id=d.id;setTimeout(()=>openIdea(id),150)})}
 function startIdeaPlacing(d){startPlacing("Touche la carte à l'endroit de ton idée",(la,lo)=>{d.la=la;d.lo=lo;if(S.editing)SALE=true;ideaForm(d)},S.editing?()=>ideaForm(d):null)}
 function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
   if(a==="newIdea"){needMe(()=>ideaForm({near:t.dataset.near||""}));return true}
@@ -101,7 +115,7 @@ function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
   if(a==="restoreSpot"){restoreSpot(id);return true}
   if(a==="ideaPlace"){const d=readIdea();startIdeaPlacing(d);return true}
   if(a==="ideaCancel"){if(!quitSheet())return true;IDR=null;S.editing=false;closeSheet();return true}
-  if(a==="ideaProg"){if(progLock())return true;const i=DATA.ideas.find(x=>x.id===id),c=ICAT[i.cat]||ICAT.autre;const day=i.near?dayOf(i.near):"dim";
+  if(a==="ideaProg"){if(progLock())return true;const i=DATA.ideas.find(x=>x.id===id),c=ICAT[i.cat]||ICAT.autre;const day=i.day||(i.near?dayOf(i.near):"dim");
     openEditor(null,{type:c[2],name:i.t,short:i.t.length>22?i.t.slice(0,21)+"…":i.t,pitch:i.note?i.note.split(/[.!?]/)[0]:"",desc:i.note||"",la:i.la,lo:i.lo,day,near:i.near||"",when:"",tip:i.url?"Lien : "+i.url:""});EDR.isNew=true;EDR.fromIdea=id;return true}
   return false}
 /* branchements idées */

@@ -449,3 +449,11 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
   #lienH p{grid-column:1}#splash #lienH p{font-size:13px}
   #lienB{grid-column:2;grid-row:1/span 2}#lienF{grid-column:1/-1}
 }
+/* bas de chaque journée, en liste (#316) : discret, à part des boutons « Fiche » */
+.jour{flex:none;display:flex;flex-direction:column;gap:6px}
+.jour .jt{margin:0 2px;font-size:13px;color:var(--muted)}
+.jour button{min-height:44px;display:flex;align-items:center;gap:8px;text-align:left;background:none;border:1px dashed var(--line);border-radius:12px;padding:8px 12px;color:var(--ink);font:inherit;cursor:pointer}
+.jour .ji small{display:block;color:var(--muted)}
+.jour .ja,.jour .jp{justify-content:center;border:0;font-weight:800}
+.frm details.plus summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:800}
+.frm details.plus{display:flex;flex-direction:column;gap:12px}
