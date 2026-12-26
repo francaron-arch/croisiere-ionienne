@@ -671,6 +671,14 @@ class Fiches(unittest.TestCase):
             git('commit', '-qam', f)
             r = subprocess.run([sys.executable, os.path.join(d, '_source/scripts/check_docs.py'), '--push'], env=env, capture_output=True, text=True)
             self.assertEqual("Fiche d'agent changée" in r.stderr, refus, f + ligne)
+        # un réglage ou la page publiée qui change seul demande aussi une nouvelle version (#133)
+        for f in ('config.js', 'index.html'):
+            git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+            with open(os.path.join(d, f), 'a', encoding='utf-8') as h:
+                h.write('\n')
+            git('commit', '-qam', f)
+            r = subprocess.run([sys.executable, os.path.join(d, '_source/scripts/check_docs.py'), '--push'], env=env, capture_output=True, text=True)
+            self.assertIn('Le code change (' + f + ') mais _source/VERSION', r.stderr, f)
         # CLAUDE.md : trop long, ou une règle que rien ne cite
         self.assertNotIn('CLAUDE.md :', r.stderr)
         with open(os.path.join(d, 'CLAUDE.md'), 'a', encoding='utf-8') as h:
