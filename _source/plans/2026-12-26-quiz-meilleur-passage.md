@@ -19,4 +19,4 @@ Donner envie de rejouer avant le départ : chaque erreur se voit, rejouer ne fai
 - À la main : deux téléphones, chrono appli en arrière-plan sur iPhone.
 
 ## Bilan (après le push)
-À compléter.
+En production le 26/12 (sortie dans la 2.27.3 ; étiquette `prod/…-v2.27.3`). Écart avec le plan : aucun constaté dans les fichiers. Reste à la main (à vérifier) : deux téléphones, chrono avec l'appli en arrière-plan sur iPhone.
