@@ -437,6 +437,12 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | U245 | Double toucher : même bouton ou même endroit ignoré une demi-seconde, pas un autre (#245) | unit |
 | B6 | Totaux d'usage sur émulateur (dans `backup-emu.mjs`) : ni clé, ni prénom, ni titre ; recette ignorée ; deux voyages séparés ; un relevé déjà fait ne change plus ; semaines closes seulement ; fichier abîmé laissé tel quel | auto (émulateur) |
 | B9 | Rôle skipper sur émulateur (dans `backup-emu.mjs`) : gardé par la copie sans identifiant au journal, remis par la restauration complète, jamais écrasé ; par parties, autre projet, copie ancienne et fiche illisible dits au journal ; répétition qui compare (#308) | auto (émulateur) |
+| U328 | Tableau d'usage (#238) : sert, peu, jamais, plus tard ; en hausse ou en baisse seulement pour 2 de plus | unit |
+| U329 | Tableau : sans recul ni compte skipper aucun verdict, « pas mesuré » jamais 0, gestes récents comparés à `v2` | unit |
+| U330 | Tableau, jeu : séries et questions des listes du code seulement, ratées dès 3 réponses ; anciens relevés « pas mesuré » | unit |
+| U331 | Page du tableau : rien d'extérieur, textes échappés, aucun pourcentage, repère inconnu refusé, jamais écrite dans le dépôt | unit |
+| U332 | Relevé : badges des listes du code, réponses ratées à partir de 3 seulement | unit |
+| U333 | Page : revenus non mesurés en gris, semaines vides hors du recul, fonction de saison utilisée jugée, mêmes épreuves que l'appli, tout geste rangé | unit |
 | B2 | Premier vrai passage dans le dépôt privé : release créée, journal lisible, purge | main |
 
 ## Recette
@@ -463,6 +469,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | X10 | Mise à jour : seuls les fichiers changés, manquants ou abîmés sont redemandés, une photo retirée n'est pas gardée, recette et polices intactes ; accueil, programme et photos sans réseau ensuite (#161) | auto |
 | X11 | Mise à jour coupée, ou fichier au contenu inattendu : l'ancienne copie s'ouvre, puis la mise à jour reprend sans redemander ce qui est reçu (#161) | auto |
 | X12 | « Forcer la mise à jour » redemande tout, même pendant une installation, sans remplacer une bonne copie par une mauvaise (#161) | auto |
+| X290 | Journal technique : une mise à jour automatique ratée est écrite avec sa raison, une réussie non ; recherche impossible écrite une fois (#290) | auto |
 
 ## Historique
 
@@ -582,4 +589,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.17.1 | La sauvegarde garde le rôle skipper (#308) : U308, B9 (`npm run test:backup`, faux Firebase) ; tests unitaires et de sauvegarde. |
 | 26/12/2026 | v2.18.0 | Carte détaillée par zone (#242) : E242, E2421, U2420 à U2422 ; toute la suite (188 sur 190 au premier passage), puis E232 et E314 corrigés et rejoués. |
 | 26/12/2026 | v2.19.0 | Photos du bateau (#299) : U330, E2990 ; unitaires, E2990 et E130 en local, le reste par GitHub. |
-| 26/12/2026 | v2.20.0 | Carnet, repère du skipper (#340) : E340, qui échoue sans la correction ; toute la suite. |
+| 26/12/2026 | v2.20.1 | Mise à jour ratée écrite au journal technique (#290) : X290 (échoue avec l'ancien code) ; toute la suite par GitHub à la recette. |
+| 26/12/2026 | sans version | Page privée « Ce qui sert » (#238) : U328 à U333, B6 complété ; toute la suite unitaire. |
+| 26/12/2026 | v2.20.2 | Carnet, repère du skipper (#340) : E340, qui échoue sans la correction ; toute la suite. |

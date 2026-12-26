@@ -2,10 +2,15 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.12.0
+Dans la vraie appli : 2.15.1
+
+## 2.20.2 · 26/12
+- Skipper : dans le carnet, les boutons que toi seul as portent le liseré doré et ⚓.
+
+## 2.20.1 · 26/12
+- Journal technique : une mise à jour de l'appli ratée sur le téléphone (réseau faible, portail wifi) y est maintenant écrite, avec la raison.
 
 ## 2.20.0 · 26/12
-- Skipper : dans le carnet, les boutons que toi seul as portent le liseré doré et ⚓.
 - Carnet : pendant la croisière, une photo peut noter le lieu (annoncé, décochable), et le skipper peut toucher « On est là ». Les escales où l'on est passé s'ajoutent à la journée.
 - Carnet : un livre de bord facultatif, tenu par le skipper, sur la page de chaque journée.
 
