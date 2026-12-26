@@ -1404,6 +1404,29 @@ test('U170 identifiants du voyage : aucun de ceux de la 2.17 ne disparaît', () 
   assert.ok(ids.escales.includes(r.base)); assert.deepEqual(r.longues.filter(j => !ids.longs.includes(j)), []);
 });
 
+/* ---------- la démo à partager (#345) ---------- */
+const RACINE = path.join(__dirname, '..', '..'), lireR = f => fs.readFileSync(path.join(RACINE, f), 'utf8');
+test('U345 page de démo : sans base ni manifeste, cachée des moteurs, la cale avant tout script, aucune donnée d’essai de la recette', () => {
+  const h = lireR('demo/index.html');
+  assert.ok(!h.includes('src="config.js"') && !h.includes('rel="manifest"') && !h.includes('window.PRODV=') && !h.includes('function demoData'));
+  assert.ok(h.includes('<meta name="robots" content="noindex">'));
+  assert.ok(h.indexOf('mémoire non isolée') > 0 && h.indexOf('mémoire non isolée') < h.indexOf('</script>'), 'la cale est le premier script');
+  assert.ok(!h.includes('src="photos/boat') && h.includes('src="../photos/boat'), 'les photos de l’appli sont lues un cran plus haut');
+  assert.ok(!lireR('index.html').includes('DEMO_CONTENU'), 'rien de la démo dans la vraie appli');
+});
+test('U3450 photos de la démo : petites, sans données cachées (lieu, appareil)', () => {
+  for (const n of [1, 2, 3, 4]) { const o = fs.readFileSync(path.join(RACINE, 'demo', 'photos', 'np' + n + '.jpg'));
+    assert.ok(o.length < 40000, n + ' : ' + o.length + ' octets'); assert.equal(o.indexOf('Exif'), -1); assert.equal(o.indexOf('http://ns.adobe.com'), -1); }
+});
+test('U3451 copie hors ligne : la démo n’y entre jamais', () => {
+  const ecoutes = {}, base = 'https://x.test/appli/';
+  const s = vm.createContext({ URL, Request: class {}, location: new URL(base + 'sw.js'), caches: { match: () => Promise.resolve(), open: () => Promise.resolve() }, fetch: () => Promise.resolve(),
+    self: { registration: { scope: base }, addEventListener: (t, f) => { ecoutes[t] = f; } } });
+  vm.runInContext(lireR('sw.js'), s);
+  for (const rel of ['demo', 'demo/', 'demo/index.html', 'demo/photos/np1.jpg']) { let pris = false;
+    ecoutes.fetch({ request: { method: 'GET', url: base + rel, mode: 'navigate' }, respondWith: () => { pris = true; }, waitUntil: () => {} }); assert.equal(pris, false, rel); }
+});
+
 /* ---------- « Ce qui sert » dans l'appli (#238) : ce que le téléphone lit et garde ---------- */
 const USR = require('../usage-regles.js');
 const UJ = Date.parse('2027-03-18T12:00:00Z'); // un jeudi

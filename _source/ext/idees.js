@@ -259,7 +259,7 @@ async function pickNear(){const d=readIdea(),box=$("phPick");let la=d.la,lo=d.lo
    worker. */
 function isHeif(buf){const b=new Uint8Array(buf,0,Math.min(12,buf.byteLength));return b.length===12&&String.fromCharCode(...b.slice(4,8))==="ftyp"&&/^(hei|hev|mif1|msf1)/.test(String.fromCharCode(...b.slice(8,12)))}
 let HEIF=null;
-function heifLib(){return HEIF||(HEIF=new Promise((ok,ko)=>{const s=document.createElement("script");s.src="vendor/libheif-bundle.js";
+function heifLib(){return HEIF||(HEIF=new Promise((ok,ko)=>{const s=document.createElement("script");s.src=(window.DEMO_RACINE||"")+"vendor/libheif-bundle.js";
   s.onload=()=>{Promise.resolve(typeof window.libheif==="function"?window.libheif():window.libheif).then(ok,ko)};s.onerror=()=>{HEIF=null;s.remove();ko(new Error("décodeur HEIF indisponible"))};document.head.appendChild(s)}))}
 async function heifCanvas(buf){const lib=await heifLib(),img=new lib.HeifDecoder().decode(new Uint8Array(buf))[0];if(!img)throw new Error("HEIF illisible");
   const c=document.createElement("canvas");c.width=img.get_width();c.height=img.get_height();const x=c.getContext("2d"),d=x.createImageData(c.width,c.height);

@@ -1,7 +1,8 @@
 //~ Carte : base, gestes, dessin, légende.
 /* ---------- carte : base ---------- */
 const svg=$("map"),dock=$("dock"),cardsEl=$("cards");
-const EXT=(()=>{const a=P(38.98,20.42),b=P(38.25,21.08);return{x:a[0],y:a[1],w:b[0]-a[0],h:b[1]-a[1]}})();
+/* cadre de la carte : [nord, ouest, sud, est] ; la démo cadre un autre lieu (#345) */
+const EXT=(()=>{const[n,o,s,e]=window.CADRE_CARTE||[38.98,20.42,38.25,21.08],a=P(n,o),b=P(s,e);return{x:a[0],y:a[1],w:b[0]-a[0],h:b[1]-a[1]}})();
 const sr=$("seaR");sr.setAttribute("x",EXT.x-80);sr.setAttribute("y",EXT.y-80);sr.setAttribute("width",EXT.w+160);sr.setAttribute("height",EXT.h+160);
 const pathD=pts=>pts.map((p,i)=>{const q=P(p[0],p[1]);return(i?"L":"M")+q[0].toFixed(3)+" "+q[1].toFixed(3)}).join("");
 $("landG").innerHTML=LAND.map(r=>'<path class="landp" d="'+pathD(r)+'Z"/>').join("");

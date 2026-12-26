@@ -252,6 +252,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 🧪 v2.21.0 (#346) : à la première ouverture, une seule fenêtre dit à quoi sert l'appli (la semaine jour par jour, idées et avis, sac et qui apporte quoi, lecture hors réseau après une première ouverture), puis demande le prénom. Il s'écrit : aucune liste de prénoms. « Je regarde d'abord » la ferme.
 - Elle ne s'affiche qu'une fois par téléphone et par voyage, quelle que soit la façon de la fermer. Elle attend que les infos (urgences comprises), la fiche, l'espace équipage, l'aide d'installation ou le placement sur la carte soient fermés. Un téléphone qui a déjà un prénom ne la voit pas.
 - Ensuite, « 👋 Qui es-tu ? » reste sur l'accueil tant qu'on n'a pas de prénom (ou que le skipper l'a retiré), et un geste qui en a besoin (vote, idée, quiz, carnet…) le demande puis reprend. Ouvrir l'espace équipage ne demande plus rien.
+- 🧪 v2.23.1 (#357) : un double toucher sur le bouton qui demande le prénom ne referme pas la fenêtre et n'actionne aucun de ses boutons (un second toucher au même endroit, aussitôt après, est ignoré).
 - On la relit dans Espace équipage › Groupe, « À quoi sert l'appli ? ».
 - Ni le visiteur ni la personne sans invitation ne la voient.
 - ✅ v1.27 : un lien collé dans « Rejoindre » garde sa clé entière, tiret compris (voyages d'essai).
@@ -272,7 +273,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **Règles**
 - ✅ v2.3.0 (#144) : un seul bouton « Proposer », qui déplie le choix : chercher un lieu, écrire une idée, placer sur la carte, une escale. Les boutons des fiches et de la carte restent.
 - Une idée a un nom, un type, et un lieu (une escale ou un point sur la carte). Note, lien et photo sont facultatifs.
-- 🧪 v2.23.1 (26/12, #380) : un lien qui contient une apostrophe est gardé (affiché avec `%27`, même page), y compris sur les idées déjà enregistrées. À la saisie, `http://` devient `https://` ; un lien avec un espace, des guillemets ou des chevrons reste écarté.
+- 🧪 v2.24.0 (26/12, #380) : un lien qui contient une apostrophe est gardé (affiché avec `%27`, même page), y compris sur les idées déjà enregistrées. À la saisie, `http://` devient `https://` ; un lien avec un espace, des guillemets ou des chevrons reste écarté.
 - ✅ v2.10.0 (#316) : une simple idée peut avoir un jour, l'un des 8 ; une escale proposée, du dimanche au vendredi (l'envoi est refusé un samedi, sans effacer le choix). Le jour se lit dans la liste et sur la fiche, et « Ajouter au programme » le reprend. Pour une simple idée, le formulaire dit « L'équipage et les proches qui ont le lien pourront la voir » ; les proches ne reçoivent pas le jour.
 - ✅ v2.4.0 (#119) : un seul choix de type (simple idée, nuit au mouillage, escale au port, bain et pause ; « port de base » reste au programme du skipper). Le genre ne se demande que pour une simple idée, sans « Mouillage » sauf à une ancienne idée qui le porte. Le dessin (liste, fiche, carte) suit le type. Modifier une idée déjà retenue ne change pas le programme, et l'écran le dit.
 - La recherche trouve un lieu dans toute la zone de la croisière (OpenStreetMap, Wikipédia).
@@ -413,6 +414,18 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Tant que le programme, les idées et le lien ne sont pas reçus de la base, rien n'est publié ni créé. En cas d'échec, on reste en skipper avec la raison.
 - Une adresse d'aperçu transmise à un proche ouvre la vue visiteur ordinaire.
 - En recette, c'est la vue de la recette, jamais celle de la vraie appli.
+
+## Démo à partager (#345)
+
+Mise à jour le 26/12, v2.24.0 🧪.
+
+- Adresse à part : celle de l'appli suivie de `demo/`. Le lien visiteur actuel n'est pas touché ; son remplacement viendra dans une seconde version.
+- La vraie appli, avec ses écrans, et deux voyages inventés : les Ioniennes réduites à 3 jours, et 2 jours à Naples (photos sans personne).
+- Entrée « Mes voyages » en liste, ou en carte par le petit bouton ; choix « En équipier » ou « En skipper ». Les autres voyages affichés sont inventés et ne s'ouvrent pas.
+- Visite guidée en quelques étapes, sans rechargement ; « Essayer » la range, l'onglet « DÉMO · visite » la rouvre.
+- Rien n'est gardé sur le téléphone ni envoyé à notre base : mémoire de la seule page, pas de copie hors ligne, ni carte à télécharger. La météo et les polices viennent de leurs services, comme dans l'appli. Il faut du réseau pour l'ouvrir.
+- N'y sont pas : l'installation, les liens à partager (invitation, visiteur, skipper), « Voir comme mes proches », « Passer en équipier », « Une remarque », et les numéros d'urgence sur Naples.
+- Revenir à l'adresse de la démo ramène à « Mes voyages » ; recharger garde le rôle et le voyage.
 
 ## Passer en équipier
 

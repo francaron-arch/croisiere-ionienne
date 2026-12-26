@@ -70,4 +70,6 @@ const seqOf=d=>d.seq||d.stops;
 function mustList(){const out=[];DAYS.forEach(d0=>seqOf(eff(d0)).forEach(id=>{if(BY[id]&&BY[id].star&&!out.includes(id))out.push(id)}));return out}
 
 const RK=()=>Object.keys(ROUTES).filter(k=>USED.has(k));
+/* la page demo/ (#345) remplace la ligne suivante par ses voyages inventés ; ici, rien */
+/*@demo*/
 applyProg();
