@@ -33,5 +33,5 @@ function openSheet(id,quiet){const o=BY[id];if(!o)return;S.sheetId=id;S.editing=
 function closeSheet(){S.editing=false;EDR=null;DED=null;S.sheetId=null;if(!$("sheet").classList.contains("on"))return;$("sheet").classList.remove("on");if(!$("infoP").classList.contains("on")&&!$("crewP").classList.contains("on"))$("scrim").classList.remove("on");if(desk()&&!S.touched)goV(curView())}
 $("shX").onclick=closeSheet;
 $("shB").addEventListener("click",e=>{if(onSheetEdit(e))return;const b=e.target.closest("[data-open]");if(b)openSheet(b.dataset.open)});
-{let y0=null;$("sheet").addEventListener("touchstart",e=>{y0=$("sheet").scrollTop<=0&&!S.editing?e.touches[0].clientY:null},{passive:true});$("sheet").addEventListener("touchend",e=>{if(y0!==null&&e.changedTouches[0].clientY-y0>110)closeSheet();y0=null},{passive:true})}
+{let y0=null;$("sheet").addEventListener("touchstart",e=>{y0=$("sheet").scrollTop<=0&&!S.editing?e.touches[0].clientY:null},{passive:true});$("sheet").addEventListener("touchend",e=>{if(y0!==null&&e.changedTouches[0].clientY-y0>110&&!xpRetour())closeSheet();y0=null},{passive:true})}
 

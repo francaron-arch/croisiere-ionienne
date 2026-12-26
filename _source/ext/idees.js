@@ -67,18 +67,19 @@ const PIN_MAX=5,PIN_ERR="Il faut du réseau pour chercher autour de ton point. L
    autour d'un point, et on les rouvre à la fin si c'est nous qui les avons repliées */
 let pinMini=false;
 function pinAt(la,lo){usage("explorer");if(!desk()&&!S.mini){dockMini(true);pinMini=true}XP={...XP,pin:[la,lo],near:"",q:"",res:[],all:[],f:"",sug:[],browse:true,fit:true};syncVue();S.touched=false;goV(centerOn(la,lo,5));runPin()}
-function startPin(){startPlacing("Touche la carte à l'endroit à explorer",pinAt)}
+/* annuler le placement rouvre la recherche si une saisie l'attend : sinon elle deviendrait introuvable (#327) */
+function startPin(){startPlacing("Touche la carte à l'endroit à explorer",pinAt,XP.from&&XP.brouillon&&xpOpen()?renderExplore:null)}
 /* depuis la carte : le bouton, ou un doigt tenu 0,6 s sans bouger (comme dans les applis de cartes).
    Jamais pour un visiteur. */
 const pinOk=()=>!!TK&&!VIS;
-$("pinB").onclick=()=>{if(S.placing)return;if(XP.pin)pinEnd();XP.err="";XP.from="";startPin()};
+$("pinB").onclick=()=>{if(S.placing)return;if(XP.pin)pinEnd();XP.err="";if(!XP.brouillon)XP.from="";startPin()};
 let holdT=0;
 function holdEnd(){clearTimeout(holdT);holdT=0}
 function holdStart(e){holdEnd();if(!pinOk()||S.placing||S.editing||ptrs.size!==1||e.pointerType==="mouse"||e.target.closest("[data-id],.xppin"))return;
   const x=e.clientX,y=e.clientY;
   holdT=setTimeout(()=>{if(ptrs.size!==1||moved>=7||!drag||S.placing)return;const r=svg.getBoundingClientRect(),k=S.vb.w/size()[0];
     drag=null;moved=99;if(navigator.vibrate)try{navigator.vibrate(30)}catch(_){}
-    XP.from=""; /* une recherche lancée de la carte ne garde pas le jour d'une précédente (#316) */
+    if(!XP.brouillon)XP.from=""; /* une recherche lancée de la carte ne garde pas le jour d'une précédente (#316), sauf saisie en attente (#327) */
     pinAt(+(LAT0-(S.vb.y+(y-r.top)*k)/60).toFixed(5),+((S.vb.x+(x-r.left)*k)/(60*COS)+LON0).toFixed(5))},600)}
 svg.addEventListener("contextmenu",e=>e.preventDefault());
 let pinN=0;
@@ -124,7 +125,8 @@ function pinBar(){const b=$("xpB");$("pinB").hidden=!!XP.pin||!pinOk();b.classLi
 function pinMap(){closeSheet();if(XP.pin){S.touched=false;goV(pinFit([XP.pin,...XP.res.map(r=>[r.la,r.lo])]))}draw()}
 function pinEnd(){if(pinMini){pinMini=false;if(S.mini&&!(bas.matches&&!dockChoisi))dockMini(false)}pinN++;XP.pin=null;XP.res=[];XP.busy=false;syncVue();pinBar();draw()}
 $("xpBL").onclick=()=>{if($("xpBL")&&XP.pin){renderExplore();if(XP.err&&navigator.onLine!==false)runPin()}};
-$("xpBX").onclick=pinEnd;
+/* la croix du bandeau termine la recherche : une saisie en attente revient à l'écran (#327) */
+$("xpBX").onclick=()=>{pinEnd();if(XP.from&&XP.brouillon&&XP.sale&&!S.editing)xpReprend()};
 /* repères du point et des lieux trouvés (numéros de la liste), ajoutés à la carte par draw() */
 function xpMk(toS){if(!XP||!XP.pin||S.placing)return"";const p=toS(XP.pin[0],XP.pin[1]);
   const pris=[],dist=XP.res.map(r=>{const q=toS(r.la,r.lo),y=[q[1]+21,q[1]-21].find(y=>!pris.some(b=>Math.abs(b[0]-q[0])<54&&Math.abs(b[1]-y)<21));if(y===undefined)return"";pris.push([q[0],y]);
@@ -149,8 +151,17 @@ async function runExplore(){const o=BY[XP.near];if(XP.pin)pinEnd();const n=++pin
 async function pickExplore(r){let x={...r};if(r.wp&&(!r.img||!r.note)){const w=await wikiSum(r.wp);if(w)x={...x,note:x.note||w.note,img:x.img||w.img,url:x.url||w.url}}
   const ns=nearStop(x.la,x.lo),near=ns?ns.id:"";
   /* cherché depuis une journée : le jour et le retour à la liste suivent le lieu choisi (#316) */
-  const b=XP.from&&XP.brouillon||{},jour=XP.from?{from:XP.from,day:b.day===undefined?XP.from:b.day}:{};
-  needMe(()=>ideaForm({...jour,t:x.t.slice(0,70),cat:x.cat,note:(b.note||x.note||"").slice(0,400),url:x.url||x.web||gmaps(x.t,x.la,x.lo),img:/^https:\/\//.test(x.img||"")?x.img:"",imgc:x.img?((x.imgc||"Wikipédia / Wikimedia Commons")+(x.loin?" (vue du coin)":x.autour?" (prise à proximité)":"")).slice(0,160):"",near,la:+x.la.toFixed(5),lo:+x.lo.toFixed(5)}))}
+  const saisie=XP.from&&XP.brouillon,b=saisie||{},jour=XP.from?{from:XP.from,day:b.day===undefined?XP.from:b.day}:{};
+  /* ce qui était déjà saisi (type, lien, photo, « pourquoi ») passe devant ce que dit le lieu (#327) */
+  const lieu={note:x.note||"",url:x.url||x.web||gmaps(x.t,x.la,x.lo),img:/^https:\/\//.test(x.img||"")?x.img:"",imgc:x.img?((x.imgc||"Wikipédia / Wikimedia Commons")+(x.loin?" (vue du coin)":x.autour?" (prise à proximité)":"")).slice(0,160):""};
+  needMe(()=>{ideaForm({...jour,...lieuDansSaisie(b,lieu),t:x.t.slice(0,70),cat:x.cat,near,la:+x.la.toFixed(5),lo:+x.lo.toFixed(5)});
+    /* la saisie est repassée dans le formulaire : fermer redemande, et la recherche ne la rend pas deux fois */
+    if(saisie){SALE=true;XP.brouillon=null}})}
+/* ---------- la saisie mise de côté pendant une recherche depuis une journée (#316, #327) ---------- */
+/* fermer la recherche (✕, « Fermer », à côté, Échap, glisser, « retour ») revient à l'idée commencée ;
+   rien de saisi : la recherche se ferme comme avant */
+function xpRetour(){if(!(xpOpen()&&XP.from&&XP.brouillon&&XP.sale))return false;xpReprend();return true}
+function xpReprend(){const d=XP.brouillon;XP.brouillon=null;if(d){ideaForm(d);SALE=true}}
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-xc],[data-xi],[data-xx],[data-xs],[data-xm],[data-xp]");if(!t||!$("xpF"))return;e.stopImmediatePropagation();
   if(t.dataset.xm!=null){pinMap();return}
   if(t.dataset.xs!=null){const r=XP.sug[+t.dataset.xs];XP.sug=[];if(r)pickExplore(r)}
@@ -168,8 +179,8 @@ $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3]");if(!
   if(!(IDR&&IDR.from)){if(quitSheet())openExplore("");return}
   /* depuis une journée (#316) : la saisie est mise de côté, avec son jour. Sans réseau, on reste dans le formulaire */
   if(!navigator.onLine){toast("Sans réseau, pas de recherche : écris ton idée ici",4000);return}
-  const d=readIdea();SALE=false;openExplore(d.near);XP.from=d.from;XP.brouillon=d;renderExplore()},true);
-$("shB").addEventListener("click",e=>{if(!e.target.closest("[data-xb]"))return;e.stopImmediatePropagation();const d=XP.brouillon;XP.brouillon=null;if(d){ideaForm(d);SALE=true}},true);
+  const d=readIdea(),sale=SALE;SALE=false;openExplore(d.near);XP.from=d.from;XP.brouillon=d;XP.sale=sale;renderExplore()},true);
+$("shB").addEventListener("click",e=>{if(!e.target.closest("[data-xb]"))return;e.stopImmediatePropagation();xpReprend()},true);
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a3n]");if(!t)return;e.stopImmediatePropagation();needMe(()=>openExplore(t.dataset.a3n))},true);
 if(TK&&!VIS)setTimeout(showNews,0);
 
