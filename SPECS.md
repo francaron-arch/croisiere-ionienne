@@ -223,6 +223,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ### Changer une photo du bateau (🧪 v2.19.0, #299)
 
 - Le skipper seul : photo du bateau en grand, « Changer cette photo » (puis légende, « Utiliser cette photo » ou « Annuler ») et « Remettre la photo d'origine ». Le plan ne se change pas. 🧪 v2.21.0 (#302) : une photo en hauteur reste entière dans la bande aussi.
+- 🧪 v2.24.1 (#361) : pendant l'aperçu, « retour », Échap et la croix demandent « Fermer sans enregistrer ? » ; « Annuler » et la croix sans aperçu ne demandent rien ; hors ligne, pareil. Une photo reçue pendant la vue en grand garde la place du clavier.
 - La photo est réduite sur le téléphone (1600 points au plus, sans la position GPS) et rangée avec la fiche du bateau ; aucune règle nouvelle. Crédit « Photo : équipage ».
 - L'équipage la voit, hors ligne aussi une fois reçue. Le visiteur garde les photos d'origine.
 - Hors ligne : « pas encore envoyée » sous la photo, envoi au retour du réseau. Refus : la photo d'avant revient avec un message, si l'appli est restée ouverte.
@@ -292,6 +293,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v1.27.2 : sans photo à moins de 150 m, une photo prise jusqu'à 4 km est montrée, signalée « vue du coin, pas ce lieu » ; certains coins n'en ont aucune. Les restos n'ont presque jamais leur propre photo libre. Le site du lieu est proposé quand OpenStreetMap le connaît.
 - Le skipper peut ajouter une idée au programme. Elle reste dans la liste, marquée « au programme ✓ ».
 - ✅ v2.11.3 (#325) : la fiche « Nouveau spot » d'un resto ou d'un bar n'a qu'une liste « Jour », et le jour choisi est gardé, sur toute fiche, même après « Déplacer sur la carte ».
+- 🧪 v2.24.1 (#331) : sur la fiche d'un resto, la liste « Type » prend toute la largeur ; rando et escale gardent leurs deux colonnes.
 
 ## Votes
 
