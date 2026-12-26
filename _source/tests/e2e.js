@@ -3620,6 +3620,11 @@ T('E3157', 'Carnet : graphe de la semaine, journée en matin, midi et soir, « p
   await jourC(p, 'mer'); await wxBtn(p, 'wxauto', 'mer'); await sleep(7500);
   w = (await base(p)).carnet['meteo-mer'];
   ok(w.wx.kn === 14 && w.wx.wave === .9, 'houle perdue : ' + JSON.stringify(w.wx));
+  /* une houle saisie à la main : la mer muette ne la range pas dans un calcul, la version du skipper reste */
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.carnet['meteo-mer'] = { day: 'mer', wx: { kn: 5, dir: 90, code: 3, t: 22, wave: .7, kmax: 6 }, spot: d.carnet['meteo-mer'].spot, auto: false }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }); await sleep(600);
+  await wxBtn(p, 'wxauto', 'mer'); await sleep(7500);
+  w = (await base(p)).carnet['meteo-mer'];
+  ok(w.auto === false && w.wx.kn === 5 && w.wx.wave === .7 && /ta version reste/.test(await txt(p, '#toast')), 'version du skipper remplacée : ' + JSON.stringify(w));
   await p.$eval('#cnB [data-cn="semaine"]', e => e.click()); await sleep(300);
   /* équipier, journée passée sans relevé : c'est dit */
   const d = await base(p); delete d.carnet['meteo-dim'];
@@ -3735,6 +3740,12 @@ T('E3280', 'Carnet, restes : grand texte, « à envoyer » sur le livre de bord,
   await p.$eval('#cnB [data-cn="ici"]', e => e.click()); await sleep(1000);
   ok(/à envoyer/.test(await txt(p, '#cnB .cnnotes')), 'lieu noté sans « à envoyer » : ' + await txt(p, '#cnB'));
   await p.setOfflineMode(false);
+  /* un événement retiré d'un livre d'essai : le livre n'est plus « d'essai », « Retirer » les données le gardera */
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.carnet['bord-mar'].demo = true; localStorage.setItem('ion27db:demo', JSON.stringify(d)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }); await sleep(600);
+  await wxBtn(p, 'bord', 'mar'); p.removeAllListeners('dialog'); p.on('dialog', x => x.accept());
+  await p.$eval('#cnB [data-cn="evno"]', e => e.click()); await sleep(600);
+  ok((await base(p)).carnet['bord-mar'].demo === false, 'livre resté « d\'essai » : ' + JSON.stringify((await base(p)).carnet['bord-mar']));
+  await p.$eval('#cnB [data-cn="bordno"]', e => e.click()); await sleep(400);
   /* feuille quittée puis retrouvée onze minutes plus tard : la position est relue */
   await wxBtn(p, 'write'); await sleep(600); ok(/près de Kioni/.test(await txt(p, '#cnB .cnpos')), await txt(p, '#cnB'));
   /* le navigateur de test garde sa position une minute : on lui en donne une autre à la main */
@@ -3749,6 +3760,13 @@ T('E3280', 'Carnet, restes : grand texte, « à envoyer » sur le livre de bord,
   await (await p.$('#cnB input[name="file"]')).uploadFile('photos/' + fs.readdirSync('photos').find(f => /\.jpe?g$/.test(f)));
   await p.waitForFunction(() => document.querySelectorAll('#cnB .cnimgs img').length === 1, { timeout: 20000 });
   ok(!(await has(p, '#cnB .pherr')), 'le rappel reste après le choix');
+  /* envoyer sans rechoisir : le rappel ne revient pas sur l'ajout suivant */
+  await p.evaluate(() => new Promise(fin => { const o = indexedDB.open('ion27-brouillon', 1); o.onsuccess = () => { const t = o.result.transaction('b', 'readwrite'), b = t.objectStore('b'), k = b.getAllKeys(); k.onsuccess = () => { b.put({ day: 'mar', text: 'Reste encore', imgs: [], reste: 1, lost: '' }, k.result[0] || 'demo'); }; t.oncomplete = () => fin(); }; }));
+  await p.reload({ waitUntil: 'load' }); await sleep(3500); await carnet(p);
+  ok(await has(p, '#cnB .pherr'), 'rappel absent');
+  await p.$eval('#cnB form[data-f="carnet"] .acts .btn', e => e.click()); await sleep(700);
+  await wxBtn(p, 'write'); await sleep(400);
+  ok(await has(p, '#cnB form[data-f="carnet"]') && !(await has(p, '#cnB .pherr')), 'le rappel reste après l\'envoi : ' + await txt(p, '#cnB'));
   return p;
 });
 T('E190', 'Météo du carnet : calculée pour les journées finies, lue par l\'équipage, hors ligne aussi', async () => {
