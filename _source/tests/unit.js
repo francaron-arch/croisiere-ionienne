@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{doubleToucher,gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
+  ';Object.assign(globalThis,{doubleToucher,gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -941,6 +941,17 @@ test('U162 restauration : le lien visiteur du jour reste, base perdue il revient
   assert.equal(BK.liensActifs(t), 1); assert.equal(BK.liensActifs(BK.attendu(t)), 0); assert.equal(t.k.conf.pub.vk, 'aaa');
 });
 
+test('U308 restauration : le rôle skipper revient seulement là où il manque, dans le même projet (#308)', () => {
+  assert.equal(BK.planRole('', 'g-paul', true), 'ecrire'); assert.equal(BK.planRole('g-paul', 'g-paul', true), 'deja');
+  assert.equal(BK.planRole('g-lea', 'g-paul', true), 'autre'); assert.equal(BK.planRole('', 'g-paul', false), 'projet');
+  assert.equal(BK.planRole('', undefined, true), 'ancienne'); assert.equal(BK.planRole('g-paul', undefined, true), 'garde'); assert.equal(BK.planRole('', '', true), 'sans'); assert.equal(BK.planRole('', '../x', true), 'sans');
+  const a = { k: { proprietaire: 'g-paul' }, l: { proprietaire: '' } };
+  assert.deepEqual(plain(BK.rolesRendus(a, { k: { proprietaire: 'g-paul' } })), { connu: true, attendus: 1, rendus: 1 });
+  assert.equal(BK.rolesRendus(a, { k: { proprietaire: '' } }).rendus, 0); assert.equal(BK.rolesRendus({ k: {} }, {}).connu, false);
+  const j = BK.journalRole({ ecrire: 1, autre: 1 }, true); assert.match(j[j.length - 1], /ATTENTION.*meta\/owner/); assert.ok(!j.join(' ').includes('g-paul'));
+  assert.deepEqual(plain(BK.journalRole({}, true)), []); assert.match(BK.journalRole({ ecrire0: 1 }, false)[0], /parties=tout/);
+});
+
 /* Un dossier ajouté à l'appli sans être ajouté à la sauvegarde doit faire échouer ce test, y compris quand son nom
    n'est pas écrit en toutes lettres : toute forme inconnue échoue aussi. */
 test('U163 sauvegarde : tout dossier que l’appli lit ou écrit est copié ou exclu exprès (#274)', () => {
@@ -1199,4 +1210,10 @@ test('U2422 carte : marque de la copie gardée, ce qu’il reste à prendre, adr
   for (const f of [['https://ailleurs.example/x.js', 1, 'a'.repeat(16)], ['cartes/../index.html', 1, 'a'.repeat(16)], ['cartes/x.js', 0, 'a'.repeat(16)], ['cartes/x.js', 1, 'zz']]) assert.ok(!C.carteMarqueOk([f]));
   assert.ok(!C.carteMarqueOk({})); assert.ok(!C.carteMarqueOk([]));
   assert.equal(C.poids(7786350), '7,8 Mo'); assert.equal(C.poids(120000), '120 Ko');
+});
+
+test('U297 mode équipier : repère du même voyage, téléphone skipper, jamais un visiteur (#297)', () => {
+  const o = { repere: 'cle', voyage: 'cle', sk: '1', vis: false };
+  assert.equal(C.eqActif(o), true);
+  for (const x of [{ repere: null }, { repere: 'autre' }, { repere: '', voyage: '' }, { sk: null }, { vis: true }]) assert.equal(C.eqActif({ ...o, ...x }), false, JSON.stringify(x));
 });

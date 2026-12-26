@@ -52,7 +52,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 13. [Onglet Équipage](#onglet-équipage)
 14. [Annonces](#annonces)
 15. [Mode skipper](#mode-skipper)
-16. [Mode visiteur](#mode-visiteur) · [Voir comme mes proches](#voir-comme-mes-proches)
+16. [Mode visiteur](#mode-visiteur) · [Voir comme mes proches](#voir-comme-mes-proches) · [Passer en équipier](#passer-en-équipier)
 17. [Hors ligne et mises à jour](#hors-ligne-et-mises-à-jour)
 18. [Sauvegarde](#sauvegarde)
 19. [Recette](#recette)
@@ -74,6 +74,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 | Publier une annonce | non | oui | non |
 | Créer ou couper le lien visiteur | non | oui | non |
 | Voir l'appli comme ses proches (✅ v2.7.0) | non | oui | non |
+| Passer en équipier sans ses boutons de skipper (🧪 v2.17.0) | non | oui | non |
 | Retirer quelqu'un de l'équipage | non | oui | non |
 
 - **Équipier** : a reçu le lien d'invitation. Aucun compte à créer.
@@ -153,7 +154,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.8.5 (#253) : sur un petit téléphone, les boutons de la carte tiennent en une colonne de chaque côté (💡 passe à gauche ; sous 630 points de haut, ou sous 700 avec un filtre, il quitte la carte et reste dans Équipage › Idées). Légende ouverte, les autres boutons de gauche s'effacent. Sur tous les écrans, un nom qui n'a pas de place libre n'est pas écrit (sauf le repère choisi) : il revient en zoomant.
 - ✅ v2.10.0 (#316) : en liste (téléphone), chaque journée se termine par les idées de ce jour « pas encore au programme » (3 lignes puis « N autres ») et par « ＋ Ajouter à … », pour les 8 jours, en vue d'un jour comme en vue semaine. Le formulaire s'ouvre avec le jour et une escale du jour ; « Quoi », « Près de » et « Pourquoi », le reste sous « Plus de détails ». Après l'envoi, on reste dans la liste. Ce bloc ne dépend pas de « Propositions ». Rien pour le visiteur, un téléphone non relié, ni après la croisière.
 - ✅ v2.11.2 (#327) : depuis ce formulaire, « Chercher un lieu » met la saisie de côté. Fermer la recherche (✕, « Fermer », Échap, toucher à côté, glisser vers le bas, « retour », croix du bandeau d'un point) y revient ; « Accueil » demande avant de la perdre (avec un point posé sur la carte, elle attend dans la recherche, même relancée) ; rien de saisi, la recherche se ferme. Choisir un lieu remplace « Quoi », le genre et la position, mais garde le type, le lien, la photo et le « Pourquoi » saisis à la main.
-- 🧪 v2.17.0 (#242) : **carte détaillée par zone**. Un bouton « ⬇ Carte » (sur un petit écran, seulement la ligne en tête de la légende) ouvre une fenêtre qui encadre la zone et dit son poids (environ 10 Mo) avant tout téléchargement. Une fois reçue : côtes précises, villages et rues sous l'itinéraire, même sans réseau, et zoom bien plus près. Repères, routes et noms ne changent pas. La carte dessinée reste partout ailleurs : avant le téléchargement, si le fichier est abîmé ou effacé par le téléphone, ou sur un téléphone trop ancien. « Retirer de ce téléphone » libère la place. Une mise à jour de l'appli ne l'efface pas. En ligne, dézoomer franchement hors de la zone affiche le reste du monde, demandé à OpenFreeMap sans rien garder ; ce service voit alors l'adresse internet du téléphone et la région regardée. Rien ne lui est demandé sur la vue d'ensemble, ni sur une vue cadrée sur « Ma position » tant qu'on n'a pas retouché la carte. Données © OpenStreetMap ; ni profondeurs ni balisage : ce n'est pas une carte marine.
+- 🧪 v2.18.0 (#242) : **carte détaillée par zone**. Un bouton « ⬇ Carte » (sur un petit écran, seulement la ligne en tête de la légende) ouvre une fenêtre qui encadre la zone et dit son poids (environ 10 Mo) avant tout téléchargement. Une fois reçue : côtes précises, villages et rues sous l'itinéraire, même sans réseau, et zoom bien plus près. Repères, routes et noms ne changent pas. La carte dessinée reste partout ailleurs : avant le téléchargement, si le fichier est abîmé ou effacé par le téléphone, ou sur un téléphone trop ancien. « Retirer de ce téléphone » libère la place. Une mise à jour de l'appli ne l'efface pas. En ligne, dézoomer franchement hors de la zone affiche le reste du monde, demandé à OpenFreeMap sans rien garder ; ce service voit alors l'adresse internet du téléphone et la région regardée. Rien ne lui est demandé sur la vue d'ensemble, ni sur une vue cadrée sur « Ma position » tant qu'on n'a pas retouché la carte. Données © OpenStreetMap ; ni profondeurs ni balisage : ce n'est pas une carte marine.
 - L'avertissement d'approche d'Atokos se lit dans sa fiche (« À vérifier »). L'essai de l'afficher aussi sur les cartes (v2.2.1, #160) est retiré en ✅ v2.3.0, à la demande de François.
 
 ## Fiches
@@ -372,6 +373,20 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Une adresse d'aperçu transmise à un proche ouvre la vue visiteur ordinaire.
 - En recette, c'est la vue de la recette, jamais celle de la vraie appli.
 
+## Passer en équipier
+
+🧪 v2.17.0 (#297)
+
+**À quoi ça sert** : le skipper utilise son appli comme un équipier, avec son prénom et ses votes, pour voir ce que les autres ont.
+
+**Règles**
+- Bouton « Passer en équipier » dans le bloc « Mode skipper » d'Équipage › Groupe. Il marche hors ligne.
+- L'appli se recharge sans les boutons de skipper. Les votes, listes et propositions faits ainsi sont réels, sous son nom ; sa fiche garde « · skipper ».
+- Un bouton fixe « Mode équipier · Redevenir skipper » rend tout, sans se reconnecter. Appli vraiment fermée puis rouverte : skipper. Une fenêtre que le téléphone restaure peut rester en équipier, bouton visible.
+- Les droits sont retirés à l'écran seulement : ce n'est pas une protection, la base reconnaît toujours le skipper.
+- Pendant ce mode, ses gestes ne sont pas comptés, et la vue des proches comme la météo du carnet attendent son retour.
+- Le mode ne vaut que pour ce voyage. Une saisie en cours est confirmée avant de recharger ; pendant une publication du carnet, le changement est refusé.
+
 ## Hors ligne et mises à jour
 
 - ✅ v2.2.2 : les modifications encore en attente d'envoi font partie du programme gardé sur le téléphone (une journée remise à l'origine le reste après relance). « Partiront au retour du réseau » ne s'affiche que s'il y a des ajouts en attente. La police vient après : elle ne retarde jamais l'ouverture. La démo (`?local`) n'appelle jamais la base, visiteur compris.
@@ -400,6 +415,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - La restauration se fait à la demande du skipper. Un dossier que la copie ne connaît pas (créé après elle) est laissé tel quel.
 - ✅ v2.9.2 (#274) : une restauration ne rouvre pas un lien visiteur coupé et ne change pas celui d'aujourd'hui. Après une perte complète, le lien revient coupé et ce qu'il montrait est retiré : le skipper en crée un nouveau.
 - ✅ v2.9.2 (#274) : après une perte complète, le skipper reprend son rôle avant de restaurer.
+- 🧪 #308 : la copie garde aussi qui est le skipper (un identifiant, sans nom ni adresse). Une restauration complète lui rend son rôle s'il a disparu, sans jamais remplacer un autre compte. Ne vaut que pour les copies faites après la mise en production de ce changement.
 - La restauration a été essayée le 24/12/2026 sur une base jetable, avec une vraie copie : contenu identique. Elle est rejouée le 2 de chaque mois.
 - À vérifier : le premier passage automatique du lundi (ticket #59).
 
