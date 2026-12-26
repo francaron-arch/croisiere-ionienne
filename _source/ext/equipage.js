@@ -160,6 +160,7 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
     skGoogle:()=>googleSk(),
     eqOn:()=>eqPasser(true),
     skMenu:()=>openSkipper(true),
+    usEcran:()=>usOuvrir(),
     install:()=>doInstall()}[a];
   if(act)act()}
 function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormData(f);

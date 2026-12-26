@@ -65,6 +65,9 @@ const LAYERS=[
   [()=>on("whoM"),()=>{$("whoM").classList.remove("on");afterWho=null}],
   [()=>!!S.placing,()=>$("placeX").click()],
   [()=>on("sheet"),()=>{if(!xpRetour()&&quitSheet())closeSheet()}],
+  /* « Ce qui sert » : le détail d'une fonction revient d'où l'on vient, puis l'écran se ferme */
+  [()=>on("usP")&&USVUE.startsWith("f-"),()=>usVa(USRET)],
+  [()=>on("usP"),()=>usFerme()],
   /* carnet : la page d'un jour revient à la semaine (#315) */
   [()=>on("infoP")&&cnBordVu(),()=>cnBordFermer()],
   [()=>on("infoP")&&cnFeuilleVue(),()=>cnRanger()],
@@ -101,7 +104,7 @@ addEventListener("popstate",()=>{
   if(k<HN){HN=k;if(openCount()>k){const top=LAYERS.find(l=>l[0]());if(top)top[1]()}}
   syncHist()});
 {const mo=new MutationObserver(syncHist),watch=el=>mo.observe(el,{attributes:true,attributeFilter:["class"]});
-  ["sheet","infoP","crewP","whoM","instM","fondM","placeB","splash"].forEach(id=>watch($(id)));
+  ["sheet","infoP","crewP","usP","whoM","instM","fondM","placeB","splash"].forEach(id=>watch($(id)));
   /* le souvenir en grand et la fenêtre de remarque sont créés à la demande, au bout de la page */
   const creee=n=>{if(n.id==="retM")watch(n);else if(n.id==="dbgBox"||n.id==="chgBox")mo.observe(n,{attributes:true,attributeFilter:["style"]})};
   ["dbgBox","chgBox"].forEach(id=>{if($(id))creee($(id))});

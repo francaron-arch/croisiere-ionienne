@@ -18,7 +18,7 @@ function setTab(t){const cur=document.querySelector('#itabs [data-t="'+t+'"]'),g
 /* toucher un groupe ouvre sa première rubrique (les urgences pour « Sécurité ») */
 $("itabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.t)setTab(b.dataset.t);else if(b.dataset.ig)setTab(document.querySelector('#itabs [data-g="'+b.dataset.ig+'"]').dataset.t)});
 $("infoB").onclick=()=>openInfo();$("inX").onclick=()=>userClose("info");
-$("scrim").onclick=()=>{if(S.editing)return;const w=!$("sheet").classList.contains("on")&&FROMHOME;SKRET=false;/* le fond ferme tout : pas de retour à l'équipage (#363) */closeSheet();if(w)userClose(w);closeInfo();closeCrew()};
+$("scrim").onclick=()=>{if(S.editing)return;const w=!$("sheet").classList.contains("on")&&FROMHOME;SKRET=false;/* le fond ferme tout : pas de retour à l'équipage (#363) */closeSheet();if(w)userClose(w);closeInfo();closeCrew();usFerme()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("whoM").classList.contains("on"))$("whoM").classList.remove("on");else if(S.placing){$("placeX").click()}else if($("instM").classList.contains("on")){$("instM").classList.remove("on")}else if($("sheet").classList.contains("on")){if(!S.editing)closeSheet()}else if($("crewP").classList.contains("on"))userClose("crew");else if($("infoP").classList.contains("on"))userClose("info");else if(!$("splash").classList.contains("off"))enter()}});
 { /* vol */
  const W=600,H=340,lo0=-6,lo1=26,la0=52,la1=35.5,kx=W/(lo1-lo0),ky=H/(la0-la1);

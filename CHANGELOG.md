@@ -4,8 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.17.1
 
+## 2.22.0 · 26/12
+- Skippers : un bouton « Skipper » sur l'accueil réunit les annonces, le lien visiteur, le mode équipier, le carnet à relire et « Ce qui sert ». Ces commandes quittent l'onglet Équipage.
+- Skipper : « Ce qui sert » s'ouvre dans l'appli. Il montre ce qui est utilisé, semaine par semaine, et la participation de l'équipage, sans aucun prénom. Il reste lisible hors ligne.
+
 ## 2.21.0 · 26/12
-- Skippers : un bouton « Skipper » sur l'accueil réunit les annonces, le lien visiteur, le mode équipier et le carnet à relire. Ces commandes quittent l'onglet Équipage.
 - Téléphone couché : sur l'accueil, le message du skipper ne passe plus sous « Urgences » quand on fait défiler.
 - À la première ouverture, l'appli dit à quoi elle sert avant de demander ton prénom, et une seule fois. Ensuite « Qui es-tu ? » reste sur l'accueil.
 - Pour la relire : Espace équipage, onglet Groupe, « À quoi sert l'appli ? ».

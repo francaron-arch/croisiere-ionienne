@@ -13,6 +13,12 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Un ticket lancé par le skipper avance seul jusqu'à la recette ; l'idée, la recette et la mise en production restent ses décisions.
 - La recette refuse une version sans relecture de test et de sécurité, avec une doc en retard ou un test au rouge.
 - **Totaux d'usage** (#179, 25/12) : chaque semaine, un robot compte dans la base combien de personnes ont proposé, voté ou joué, sans nom ni clé, dans un dépôt privé. Quand François écrit « point usage », l'agent `analytics` les lit et donne trois conseils au plus.
+- 🧪 **« Ce qui sert » dans l'appli** (#238, 26/12, v2.22) : bouton du menu Skipper (#363). Résumé, Fonctions et le détail de chacune, Équipage, Jeu. Aucun prénom. Équipier et visiteur : rien, et la base leur refuse les totaux.
+  - **Équipage et Jeu** : comptés à l'ouverture sur les données déjà reçues. Les écarts « depuis 4 semaines » n'existent que si le skipper avait ouvert l'écran à l'époque.
+  - **Fonctions** : seulement les semaines closes (lundi + 10 jours), 26 au plus, gardées sur le téléphone ; lisibles hors ligne. Une semaine pas reçue est dite « pas reçue » et ne vaut jamais zéro. Moins de 3 semaines : « pas assez de recul ».
+  - En recette et en démo, un bouton « Voir un exemple » montre des chiffres inventés, marqués comme tels, jamais gardés.
+  - « Passer en équipier » retire le bouton (même compte : la base, elle, ne le refuse pas).
+  - Les règles Firebase doivent être republiées avant que les semaines s'affichent.
 - 🧪 **Page privée « Ce qui sert »** (#238, 26/12) : pour le skipper seul, hors de l'appli, à partir des totaux ci-dessus. Onglets Résumé (téléphones de la semaine et tendance, trois choses à faire au plus, quatre usages), Fonctions (sert, peu, jamais, plus tard, avec le détail de chacune), Équipage (qui a participé, prêts pour la mer) et Jeu (qui joue, séries, badges, questions les plus ratées).
   - Sert : au moins la moitié des téléphones de la semaine (2 au minimum), 2 semaines sur les 4 dernières. Jamais : aucun. En hausse ou en baisse : au moins 2 téléphones de plus ou de moins que les 4 semaines d'avant. Moins de 3 semaines : « pas assez de recul », aucun verdict. Météo, feuille de route, position, eau et carnet restés à 0 : « plus tard » jusqu'à 30 jours du départ.
   - Un geste pas mesuré n'est jamais un 0. Aucun prénom, aucun pourcentage, le vrai voyage seulement. Alerte si les chiffres ont plus de 10 jours, sans compte skipper relié, ou si les fiches skipper ne sont pas une.
@@ -314,7 +320,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Menu du skipper
 
-🧪 v2.21.0 (#363)
+🧪 v2.22.0 (#363)
 
 **À quoi ça sert** : retrouver depuis l'accueil les commandes générales du skipper, au lieu de les chercher dans Équipage.
 
@@ -322,7 +328,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Règles**
 - Bouton « Skipper » (liseré doré, ⚓) à côté du bonjour de l'accueil, présent dès l'ouverture, même sans réseau. Un long prénom est coupé. Il porte le nombre de propositions de carnet à relire, rien à zéro.
-- L'écran « Skipper » réunit : annonce à l'équipage (publier, retirer), carnet à relire, lien visiteur, « Voir comme mes proches », connexion Google, « Passer en équipier ».
+- L'écran « Skipper » réunit : annonce à l'équipage (publier, retirer), carnet à relire, « Ce qui sert » (#238), lien visiteur, « Voir comme mes proches », connexion Google, « Passer en équipier ».
 - Ces commandes ne sont plus dans l'onglet Équipage, qui garde un bouton « Menu skipper », la liste des annonces en lecture, le lien d'invitation et la croix pour retirer un équipier.
 - Rien n'est publié, créé ni partagé à l'ouverture de l'écran. Les modifications de fiches et de journées restent sur place.
 - « Retour », Échap ou ✕ ramène là d'où l'on venait (l'accueil ou Équipage), toucher le fond gris ferme tout ; une annonce commencée est protégée. « Espace équipage » ne rouvre jamais ce menu et garde sa rubrique.
@@ -350,7 +356,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Après 30 jours, une annonce quitte l'accueil.
 - ✅ v2.13.1 (#322) : sur un petit téléphone, une annonce qui ne tient pas en entier défile dans son cadre, avec une ombre au bas qui dit qu'il y a une suite ; courte, rien ne change.
 - Les 5 dernières restent listées dans l'onglet Équipage, et nulle part en tête des autres onglets.
-- Le skipper publie et retire depuis son menu (🧪 v2.21.0).
+- Le skipper publie et retire depuis son menu (🧪 v2.22.0).
 - Pas de notification sur le téléphone : il faut ouvrir l'appli.
 
 ## Mode skipper
@@ -396,7 +402,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **À quoi ça sert** : le skipper vérifie ce que ses proches voient, sans chercher le lien.
 
 **Règles**
-- Bouton dans le menu du skipper (🧪 v2.21.0 ; avant, dans Équipage), à côté du lien visiteur, pour le skipper seul. Grisé sans réseau, avec « Réseau nécessaire ».
+- Bouton dans le menu du skipper (🧪 v2.22.0 ; avant, dans Équipage), à côté du lien visiteur, pour le skipper seul. Grisé sans réseau, avec « Réseau nécessaire ».
 - L'appli envoie d'abord la dernière version à la vitrine, puis ouvre la vraie vue visiteur, avec « Aperçu · Revenir ».
 - « Revenir », ou « retour » d'Android depuis l'accueil, ramène en skipper, sur son menu. Appli fermée puis rouverte : skipper.
 - Sans lien visiteur, l'appli demande avant d'en créer un ; il n'est envoyé à personne.
@@ -413,7 +419,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **À quoi ça sert** : le skipper utilise son appli comme un équipier, avec son prénom et ses votes, pour voir ce que les autres ont.
 
 **Règles**
-- Bouton « Passer en équipier » dans le bloc « Mode skipper » du menu du skipper (🧪 v2.21.0 ; avant, dans Équipage). Il marche hors ligne.
+- Bouton « Passer en équipier » dans le bloc « Mode skipper » du menu du skipper (🧪 v2.22.0 ; avant, dans Équipage). Il marche hors ligne.
 - L'appli se recharge sans les boutons de skipper. Les votes, listes et propositions faits ainsi sont réels, sous son nom ; sa fiche garde « · skipper ».
 - Un bouton fixe « Mode équipier · Redevenir skipper » rend tout, sans se reconnecter. Appli vraiment fermée puis rouverte : skipper. Une fenêtre que le téléphone restaure peut rester en équipier, bouton visible.
 - Les droits sont retirés à l'écran seulement : ce n'est pas une protection, la base reconnaît toujours le skipper.
