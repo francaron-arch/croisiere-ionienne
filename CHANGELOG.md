@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.9.4
 
+## 2.11.1 · 26/12
+- Skipper : en ajoutant un resto ou un bar au programme, la fiche n'a plus qu'une liste « Jour » ; le jour choisi est bien gardé.
+
 ## 2.11.0 · 26/12
 - Carnet de bord : un bouton « Carnet » sur l'accueil, en toute saison ; après la croisière, « Revivre la croisière » l'ouvre.
 - On ajoute jusqu'à 10 photos d'un coup. La saisie reste sur le téléphone si l'appli se ferme, et « à envoyer » montre ce qui attend le réseau.

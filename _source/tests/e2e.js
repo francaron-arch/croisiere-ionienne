@@ -3437,6 +3437,28 @@ T('E3164', 'Bas de journée : idée neuve visible après 3, hors ligne, recherch
   await p.$eval('#cards [data-long]', e => e.click()); await sleep(700); ok((await jours(p)) === 'sam,dim,lun,mar,mer,jeu,ven,s28', 'option longue : ' + await jours(p));
   return p;
 });
+T('E325', 'Skipper : la fiche d\'un resto, d\'une activité ou d\'une escale n\'a qu\'une liste « Jour », et le jour choisi est gardé (#325)', async () => {
+  const resto = { t: 'Taverne du port', cat: 'resto', day: 'lun', la: 38.45, lo: 20.69, by: 'paul', at: 1, likes: {} };
+  const p = await page(); await open(p, { me: 'fran', sk: true, db: { ...DBE(), crew: CREW, ideas: { m1: resto } } }); await enter(p); await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="lun"]'); await sleep(600);
+  await p.$eval('#cards [data-ji="m1"]', e => e.click()); await sleep(600); await p.$eval('#shB [data-a="ideaProg"]', e => e.click()); await sleep(700);
+  const champs = () => p.$$eval('#edF [name="day"], #edF [name="lvl"], #edF [name="near"]', l => l.map(e => e.name).join());
+  ok((await champs()) === 'day,near', 'resto : ' + await champs()); await noOverflow(p, 'Fiche resto'); await shot(p, 'E325-resto');
+  await p.select('#edF [name="day"]', 'mer'); await p.$eval('#edF .acts button.btn:not(.s)', e => e.click()); await sleep(900);
+  const [id, fiche] = await p.evaluate(() => Object.entries(JSON.parse(localStorage.getItem('ion27db:demo')).prog).find(x => x[1].name === 'Taverne du port'));
+  const jours = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).days);
+  ok(fiche.day === 'mer' && jours.mer.seq.includes(id) && !(jours.lun && jours.lun.seq.includes(id)), 'jour non gardé : ' + fiche.day);
+  /* rouvrir la fiche : le jour choisi est là ; une activité garde « Niveau » */
+  await p.$eval('#shB [data-edit]', e => e.click()); await sleep(600);
+  ok((await champs()) === 'day,near' && (await p.$eval('#edF [name="day"]', e => e.value)) === 'mer', 'à la réouverture : ' + await champs());
+  /* les autres fiches du programme : une activité garde « Niveau », une escale n'a que « Jour » */
+  for (const [sel, attendu, nom] of [['.card[aria-label^="Anogi"]', 'lvl,day,near', 'activité'], ['.card:not(.ac):not(.ovc)', 'day', 'escale']]) {
+    await p.click('#shX'); await sleep(500); await p.click('#dayBar [data-d="mer"]'); await sleep(600);
+    const ids = await p.$$eval('#cards ' + sel, l => l.length); ok(ids, 'aucune fiche : ' + nom);
+    await p.$eval('#cards ' + sel, e => e.click()); await sleep(800); await p.$eval('#shB [data-edit]', e => e.click()); await sleep(600);
+    ok((await champs()) === attendu, nom + ' : ' + await champs());
+  }
+  return p;
+});
 T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchent, aucune escale sous la puce du filtre (#314)', async () => {
   const p = await page();
   const mesure = () => p.evaluate(() => { const R = e => e.getBoundingClientRect();
