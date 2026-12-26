@@ -83,7 +83,7 @@ def attente_courte(minutes):
 RELAIS = 10  # minutes avant de reprendre la place d'un fil disparu
 PATIENCE = 60  # minutes laissées au fil qui répare des tests au rouge
 # ce que reçoit le téléphone (build_repo.py) : le changer change de version
-PUBLIES = ('index.html', 'sw.js', 'fb.js', 'config.js', 'manifest.webmanifest', 'icons', 'photos', 'vendor', 'firestore.rules')
+PUBLIES = ('index.html', 'sw.js', 'fb.js', 'config.js', 'manifest.webmanifest', 'icons', 'photos', 'vendor', 'cartes', 'demo', 'firestore.rules')
 GROUPE = 'attente'  # branche : le prochain groupe, jamais publié directement
 
 
@@ -136,7 +136,7 @@ def genere_a_jour(sha):
         try:
             with open(os.path.join(copie, 'index.html'), encoding='utf-8') as h: m = re.search(r'window\.APPV="v[^"]*· ([^"]*)"', h.read())
             run(sys.executable, '_source/scripts/build_repo.py', m.group(1) if m else 'sans date', cwd=copie)
-            return not subprocess.run(['git', 'diff', '--quiet', '--', 'index.html', 'sw.js'], cwd=copie).returncode
+            return not subprocess.run(['git', 'diff', '--quiet', '--', 'index.html', 'sw.js', 'demo'], cwd=copie).returncode
         finally:
             run('git', 'worktree', 'remove', '--force', copie)
 

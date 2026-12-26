@@ -3,7 +3,7 @@
 /* Infos ou l'espace équipage ouverts depuis l'accueil (« info » / « crew ») : les fermer y ramène.
    Toute autre ouverture, ou une fermeture faite par l'appli (vers une fiche, la carte), l'oublie. */
 let FROMHOME=null;
-function userClose(which){if(FROMHOME===which)goHome();else if(which==="crew")closeCrew();else closeInfo()}
+function userClose(which){if(which==="crew"&&skRetour())return;if(FROMHOME===which)goHome();else if(which==="crew")closeCrew();else closeInfo()}
 /* Première ouverture : le trajet avant le départ, la météo pendant la croisière ; ensuite on retrouve sa rubrique. */
 let INFOVU=false;
 function openInfo(tab){FROMHOME=null;if(tab||!INFOVU)setTab(tab||infoHome());INFOVU=true;$("infoP").classList.add("on");$("scrim").classList.add("on");metAgain();APRES_INFOS.forEach(f=>f());setTimeout(()=>$("inX").focus({preventScroll:true}),60)} /* metAgain : panneau rouvert sur la Météo, la mer a pu manquer entre-temps (#170) */
@@ -18,7 +18,7 @@ function setTab(t){const cur=document.querySelector('#itabs [data-t="'+t+'"]'),g
 /* toucher un groupe ouvre sa première rubrique (les urgences pour « Sécurité ») */
 $("itabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.t)setTab(b.dataset.t);else if(b.dataset.ig)setTab(document.querySelector('#itabs [data-g="'+b.dataset.ig+'"]').dataset.t)});
 $("infoB").onclick=()=>openInfo();$("inX").onclick=()=>userClose("info");
-$("scrim").onclick=()=>{if(S.editing)return;const w=!$("sheet").classList.contains("on")&&FROMHOME;closeSheet();if(w)userClose(w);closeInfo();closeCrew()};
+$("scrim").onclick=()=>{if(S.editing)return;const w=!$("sheet").classList.contains("on")&&FROMHOME;SKRET=false;/* le fond ferme tout : pas de retour à l'équipage (#363) */closeSheet();if(w)userClose(w);closeInfo();closeCrew();usFerme()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("whoM").classList.contains("on"))$("whoM").classList.remove("on");else if(S.placing){$("placeX").click()}else if($("instM").classList.contains("on")){$("instM").classList.remove("on")}else if($("sheet").classList.contains("on")){if(!S.editing)closeSheet()}else if($("crewP").classList.contains("on"))userClose("crew");else if($("infoP").classList.contains("on"))userClose("info");else if(!$("splash").classList.contains("off"))enter()}});
 { /* vol */
  const W=600,H=340,lo0=-6,lo1=26,la0=52,la1=35.5,kx=W/(lo1-lo0),ky=H/(la0-la1);
@@ -44,7 +44,7 @@ $("water").innerHTML=EAU.map(w=>'<i class="'+w[1]+'" title="'+esc(w[2]||"")+'"><
 /* Chiffres de l'accueil et des « Spots vérifiés » : recalculés depuis le programme affiché, donc
    à jour quand le skipper le change (#105). Appelée au démarrage et par refreshProg. */
 function renderFigures(){
-  const c=chiffresSemaine(DAYS.filter(d=>d.id!=="s28").map(d=>({nuit:d.night&&BY[d.night]?BY[d.night].type:"",mn:dayLen(d)})));
+  const c=chiffresSemaine(DAYS.filter(d=>d.id!==VOYAGE.roles.dernier).map(d=>({nuit:d.night&&BY[d.night]?BY[d.night].type:"",mn:dayLen(d)})));
   const mets=t=>t.replace(/\{(total|min|max)\}/g,(_,k)=>c[k]);
   $("checks").innerHTML=CHECKS.map(x=>'<div class="chk" style="--k:'+({ok:"#2fa86e",warn:"#f2a03d",no:"#d64550"})[x[0]]+'"><b>'+({ok:"✓ ",warn:"! ",no:"✕ "})[x[0]]+esc(x[1])+'</b><p>'+esc(mets(x[2]))+(x[4]?'<span class="nvis"> '+esc(x[4])+'</span>':'')+'</p><small>Source : '+esc(x[3])+'</small></div>').join("");
   $("sfig").textContent=ligneChiffres(TOT,c.nuits)}

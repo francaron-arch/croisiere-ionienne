@@ -2,12 +2,16 @@
 /* Ce que les fichiers ajoutent à un écran du socle : ils s'inscrivent ici, au lieu de réécrire sa fonction. */
 const APRES_CREW=[],APRES_ONGLET=[],APRES_INFOS=[],APRES_FERME_INFOS=[],TETE_CREW=[];
 /*@inclure donnees/voyage.js*/
+/*@inclure donnees/zones.js*/
 /* date d'un moment du voyage : voyageLe(VOYAGE.depart) */
 const voyageLe=m=>new Date(VOYAGE.annee,VOYAGE.mois,m.j,m.h,m.min);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const LAT0=38.98,LON0=20.40,COS=Math.cos(38.6*Math.PI/180);
-const P=(la,lo)=>[(lo-LON0)*60*COS,(LAT0-la)*60];
+/* ce que le fond de carte détaillée change à la carte (#242) : appelés à chaque vue, et ses bornes de zoom
+   (min : largeur la plus petite, en milles ; large : fois la zone de la croisière) */
+const APRES_VUE=[],BORNES={min:2,large:1.15};
+/* projection : carteXY, dans core.js */
+const P=(la,lo)=>carteXY(la,lo);
 const fmt=x=>{const v=Math.round(x*2)/2;return(v%1?v.toFixed(1):String(v)).replace(".",",")};
 const hav=(a,b)=>{const r=Math.PI/180,dl=(b[0]-a[0])*r/2,dn=(b[1]-a[1])*r/2,h=Math.sin(dl)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn)**2;return 2*3440.1*Math.asin(Math.sqrt(h))};
 const plen=p=>{let s=0;for(let i=1;i<p.length;i++)s+=hav(p[i-1],p[i]);return s};
@@ -56,7 +60,9 @@ const dayLen=d=>d.segs.reduce((s,k)=>s+LEN[k],0);
 const segDay=k=>k[0]==="L"?"long":k.slice(0,3);
 const segCol=k=>{const d=segDay(k);return d==="long"?LONGC:DAY[d].c};
 const stopCol=o=>isAct(o)?OCH:o.type==="base"?NAVY:o.day==="long"?LONGC:DAY[o.day].c;
-const dayOfAct=o=>o.day==="long"?(o.near==="agiaEfi"?"jeu":"ven"):o.day;
+/* jour d'une escale ou d'une sortie réservée à l'option longue */
+const jourLong=(id,genre)=>VOYAGE.roles.longues[VOYAGE.roles.debutLongue[genre].includes(id)?0:1];
+const dayOfAct=o=>o.day==="long"?jourLong(o.near,"sorties"):o.day;
 const dayCol=d=>d.lg?LONGC:d.c;
 const navH=mn=>{const h=mn/5.5;return h<1?"< 1 h":"≈ "+String(Math.round(h*2)/2).replace(".",",")+" h"};
 const cardCol=it=>it.k==="ov"?(it.d==="week"?"#14a8bd":it.d==="top"?"#d99a00":dayCol(eff(DAY[it.d]))):stopCol(BY[it.id]);
@@ -64,4 +70,6 @@ const seqOf=d=>d.seq||d.stops;
 function mustList(){const out=[];DAYS.forEach(d0=>seqOf(eff(d0)).forEach(id=>{if(BY[id]&&BY[id].star&&!out.includes(id))out.push(id)}));return out}
 
 const RK=()=>Object.keys(ROUTES).filter(k=>USED.has(k));
+/* la page demo/ (#345) remplace la ligne suivante par ses voyages inventés ; ici, rien */
+/*@demo*/
 applyProg();

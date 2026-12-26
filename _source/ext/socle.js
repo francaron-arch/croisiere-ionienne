@@ -19,10 +19,10 @@ function applyProg(){
   STOPS.forEach(o=>o.out=o.type!=="base"&&!inSeq.has(o.id));
   USED=new Set(["sam1"]);DAYS.forEach(d=>d.segs.forEach(k=>USED.add(k)));Object.values(LONGD).forEach(d=>d.segs.forEach(k=>USED.add(k)));
   const uniq=a=>a.filter((x,i)=>a.indexOf(x)===i);
-  W_MAIN=uniq(DAYS.filter(d=>d.id!=="s28").flatMap(d=>d.stops));
-  W_LONG=uniq(DAYS.filter(d=>d.id!=="s28").flatMap(d=>LONGD[d.id]?LONGD[d.id].stops:d.stops));
+  W_MAIN=uniq(DAYS.filter(d=>d.id!==VOYAGE.roles.dernier).flatMap(d=>d.stops));
+  W_LONG=uniq(DAYS.filter(d=>d.id!==VOYAGE.roles.dernier).flatMap(d=>LONGD[d.id]?LONGD[d.id].stops:d.stops));
   TOT=DAYS.reduce((s,d)=>s+dayLen(d),0);
-  TOTL=TOT-dayLen(DAY.jeu)-dayLen(DAY.ven)+dayLen(LONGD.jeu)+dayLen(LONGD.ven);
+  TOTL=VOYAGE.roles.longues.reduce((s,j)=>s-dayLen(DAY[j])+dayLen(LONGD[j]),TOT);
 }
 /* Refait les trajets de toute la semaine : chaque journée part de l'endroit où l'on a dormi la
    veille, même quand c'est la veille qui a changé. Les trajets dessinés à la main sont gardés tant
@@ -30,12 +30,12 @@ function applyProg(){
    Appelée dès le premier affichage : n'utiliser ici ni DATA ni les constantes de ce fichier. */
 function routeDays(clone){
   Object.keys(ROUTES).forEach(k=>{if(k.includes("~")){delete ROUTES[k];delete LEN[k];SYN.delete(k)}});
-  DAYS.forEach((d,i)=>{if(d.id==="sam"||d.id==="s28"){d.segs=[];return}const p=DAYS[i-1];resegment(d,p.night||p.stops[p.stops.length-1],d.id)});
+  DAYS.forEach((d,i)=>{if(d.id===VOYAGE.roles.premier||d.id===VOYAGE.roles.dernier){d.segs=[];return}const p=DAYS[i-1];resegment(d,p.night||p.stops[p.stops.length-1],d.id)});
   /* options longues : on repart toujours de l'original, puis on enchaîne depuis la veille */
-  const L0=applyProg.long0||(applyProg.long0=clone(LONGD));let prev=DAY.mer.night;
-  ["jeu","ven"].forEach(id=>{const d=clone(L0[id]);d.seq=d.seq.filter(x=>BY[x]);d.stops=d.seq.filter(x=>NAV_T.includes(BY[x].type));resegment(d,prev,"L");prev=d.night;LONGD[id]=d});
+  const L0=applyProg.long0||(applyProg.long0=clone(LONGD));let prev=DAY[VOYAGE.roles.avantLongues].night;
+  VOYAGE.roles.longues.forEach(id=>{const d=clone(L0[id]);d.seq=d.seq.filter(x=>BY[x]);d.stops=d.seq.filter(x=>NAV_T.includes(BY[x].type));resegment(d,prev,"L");prev=d.night;LONGD[id]=d});
   DAYS.forEach((d,i)=>{const b=DAYS0[i];
-    d.stale=!(DAYO[d.id]&&DAYO[d.id].tl)&&(d.stops.join()!==b.stops.join()||(i>0&&d.id!=="s28"&&DAYS[i-1].night!==DAYS0[i-1].night));
+    d.stale=!(DAYO[d.id]&&DAYO[d.id].tl)&&(d.stops.join()!==b.stops.join()||(i>0&&d.id!==VOYAGE.roles.dernier&&DAYS[i-1].night!==DAYS0[i-1].night));
     d.alerts=dayAlerts({id:d.id,miles:dayLen(d),types:d.stops.map(x=>BY[x].type),night:d.night&&BY[d.night]?BY[d.night].type:""})})}
 function stopMoved(id){const o=STOPS0.find(x=>x.id===id);return!!o&&(o.la!==BY[id].la||o.lo!==BY[id].lo)}
 function resegment(d,start,tag){
@@ -52,7 +52,7 @@ function resegment(d,start,tag){
   const nights=d.stops.filter(x=>["nuit","base"].includes(BY[x].type));d.night=nights.length?nights[nights.length-1]:(d.stops[d.stops.length-1]||start);
 }
 function drawRoutes(){$("rtG").innerHTML=RK().map(k=>{const d=pathD(ROUTES[k]),dash=k[0]==="L"||k==="sam1"||SYN.has(k);return'<g class="seg" data-s="'+k+'"><path class="rt case" d="'+d+'"/><path class="rt ln'+(dash?" dash":"")+'" style="stroke:'+segCol(k)+'" d="'+d+'"/></g>'}).join("")}
-function renderNights(){const rows=[];DAYS.forEach(d=>{d.stops.forEach(id=>{const o=BY[id];if(o.type==="port")rows.push([d,o,"port"])});if(d.night&&BY[d.night]&&d.id!=="s28")rows.push([d,BY[d.night],BY[d.night].type==="base"?"base":"nuit"])});
+function renderNights(){const rows=[];DAYS.forEach(d=>{d.stops.forEach(id=>{const o=BY[id];if(o.type==="port")rows.push([d,o,"port"])});if(d.night&&BY[d.night]&&d.id!==VOYAGE.roles.dernier)rows.push([d,BY[d.night],BY[d.night].type==="base"?"base":"nuit"])});
   $("nights").innerHTML=rows.map(([d,o,t])=>'<div style="'+cvar(d.c)+'"><span class="k'+(t==="base"?" h":"")+'" style="'+(t==="port"?"border-radius:9px":"")+'">'+ico(TY[t].i)+'</span><div><b>'+esc(d.d)+' · '+esc(o.name)+'</b><span>'+esc(TY[t].l)+(o.pitch?' — '+esc(o.pitch):'')+'</span></div></div>').join("")}
 
 /* ---------- utilitaires ---------- */
@@ -68,7 +68,7 @@ const now=()=>Date.now();
    web. #s=… ajoute le code skipper, #v=… ouvre la vitrine visiteur. Les clés sont gardées
    dans le localStorage pour que l'appli installée s'en souvienne :
    ion27:k (voyage), ion27:s:<k> (code skipper), ion27:me:<k> (qui je suis),
-   ion27:v (vitrine d'un visiteur ; jamais écrite en aperçu), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur),
+   ion27:pres:<voyage> (présentation déjà montrée), ion27:v (vitrine d'un visiteur ; jamais écrite en aperçu), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur),
    ion27:us:<voyage> (gestes déjà comptés cette semaine), ion27:passk:<voyage> (pas le skipper, vérifié), ion27:theme (affichage clair ou sombre). */
 const QS=new URLSearchParams(location.hash.slice(1));
 const VK=visKey(QS.get("k"),QS.get("v"),LS.get("ion27:k"),LS.get("ion27:v")),VIS=!!VK;
@@ -90,7 +90,7 @@ if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get(
 /* Lien touché alors que l'appli est ouverte : le navigateur ne change que la fin de l'adresse, sans
    recharger. On recharge nous-mêmes, après accord si une saisie est en cours (refus : on revient). */
 const linkElsewhere=()=>otherLink(location.hash,{k:TK,s:SKC,v:VK});
-const typing=()=>(S.editing&&SALE)||!!(XP&&XP.from&&XP.brouillon&&XP.sale)||!!S.placing||cnDirty()||["crewP","infoP","retM"].some(id=>$(id)&&dirtyForms($(id)).length);
+const typing=()=>(S.editing&&SALE)||!!(XP&&XP.from&&XP.brouillon&&XP.sale)||!!S.placing||cnDirty()||cnBordChange()||["crewP","infoP","retM"].some(id=>$(id)&&dirtyForms($(id)).length);
 const HASH0=location.hash;
 addEventListener("hashchange",()=>{if(!linkElsewhere()||history.state)return; /* avec un état : « retour », voir fermer.js */
   if(typing()&&!confirm("Ouvrir ce lien ? Ta saisie en cours sera perdue.")){history.back();return}
@@ -117,9 +117,10 @@ if(EQ){document.documentElement.classList.add("isEq");
 const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,mode:""};
 /* shop et exp (courses et caisse, retirées en 1.24) restent dans la base et la sauvegarde,
    mais l'appli ne les lit plus. */
-const DATA={crew:[],bring:[],polls:[],ideas:[],ideasOut:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[],wx:{},notes:[],boat:{},quiz:[]};
+const DATA={boatPh:{},crew:[],bring:[],polls:[],ideas:[],ideasOut:[],docs:[],news:[],conf:[],envies:[],carnet:[],carnetp:[],wx:{},bord:{},ici:[],notes:[],boat:{},quiz:[]};
 /* dossiers reçus au moins une fois depuis l'ouverture (copie du téléphone comprise) */
 const GOT={};
+let BOATVU=0; /* la fiche du bateau a été reçue : ensuite, Sécurité ne se redessine que si elle change (#299) */
 /* Une liste vide venue de la seule copie du téléphone ne prouve rien (hors ligne, dossier jamais
    reçu) : elle ne vaut que si le serveur a déjà répondu une fois ici. */
 function gotIt(c,l){const k="ion27:got:"+c+":"+TK;if(!SYNC.cache&&!GOT[c])LS.set(k,"1");if(l.length||!SYNC.cache||LS.get(k)==="1")GOT[c]=1}
@@ -152,8 +153,11 @@ function makeLocal(K){
       const id=rid(12);db[c]=db[c]||{};db[c][id]=v;emit(c,false,true);
       if(LS.get("ion27:deny")==="apres")return new Promise((_,non)=>setTimeout(()=>{delete db[c][id];emit(c);non({code:"permission-denied"})},300));
       save();emit(c);return Promise.resolve()},
-    upd(c,id,p){if(bad(p)||!cleSure(c)||!cleSure(id))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();noter(c,id);emit(c)},
+    /* comme updateDoc : une fiche absente n'est pas créée, l'échec est annoncé (#324) */
+    upd(c,id,p){if(bad(p)||!cleSure(c)||!cleSure(id))return;const o=db[c]&&db[c][id];if(!o)return fail({code:"not-found"});for(const k in p)setP(o,k,p[k]);save();noter(c,id);emit(c)},
     del(c,id){if(!cleSure(c)||!cleSure(id))return;if(db[c])delete db[c][id];save();emit(c,true)},
+    /* comme la base : le skipper seul, et une semaine close (#238) ; hors ligne, pas de réponse */
+    async usageSemaine(s){if(!navigator.onLine)throw new Error("hors ligne");if(!ISSK||LS.get("ion27:deny")==="1"||Date.parse(s)+10*864e5>now())throw{code:"permission-denied"};load();return(db.usage||{})[s]||null},
     plus(c,id,f){if(LS.get("ion27:deny")==="1"||![c,id,f].every(cleSure))return;const o=(db[c]=db[c]||{})[id]=db[c][id]||{};o[f]=(o[f]||0)+1;try{localStorage.setItem(key,JSON.stringify(db))}catch(_){}},
     move(from,to,id,v){if(bad(v))return;S.set(to,id,v);S.del(from,id)},
     async create(c,id,v){load();if(db[c]&&db[c][id])return false;if(bad(v))return false;S.set(c,id,v);return true},
@@ -246,22 +250,27 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   fix("prog",(l,meta)=>{if(!progTake("prog",l,meta))return;PROG=cleanProg(toMap(l));if(progReady()&&FRESH.prog&&FRESH.days)majRecu();schedRefresh();schedCrew();schedPub();metPrefetch();wxAuto()});
   fix("days",(l,meta)=>{if(!progTake("days",l,meta))return;DAYO=cleanDays(toMap(l));if(progReady()&&FRESH.prog&&FRESH.days)majRecu();schedRefresh();schedPub();metPrefetch();wxAuto()});
   const CLEAN={crew:cleanCrew,bring:cleanBring,polls:cleanPolls,docs:cleanDocs,news:cleanNews,conf:cleanConf,notes:cleanNotes};
-  ["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat","quiz","notes"].forEach(c=>fix(c,l=>{gotIt(c,l);if(c==="carnet")DATA.wx=cleanWx(l); /* la météo voyage avec le carnet (#35) */
-    l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;if(c==="ideas"||c==="crew")blocsRefresh();schedCrew();if(c==="envies")envyRefresh();if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
+  ["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat","quiz","notes"].forEach(c=>fix(c,l=>{gotIt(c,l);if(c==="carnet"){DATA.wx=cleanWx(l);DATA.bord=cleanBord(l);DATA.ici=cleanIci(l)} /* météo, livre de bord et lieux notés voyagent avec le carnet (#35, #315) */
+    if(c==="boat")boatPhotos(l);const ficheAvant=c==="boat"&&BOATVU&&JSON.stringify(DATA.boat);if(c==="boat")BOATVU=1;l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;if(c==="ideas"||c==="crew")blocsRefresh();schedCrew();if(c==="envies")envyRefresh();if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);if(ficheAvant!==JSON.stringify(DATA.boat))renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news"||c==="carnetp")showNews();usRafraichit()}));
   SYNC.ready=true;
   skInit();
   renderCrew();updDot();apRetour()}
+/* Dans le menu du skipper : son compte et le mode équipier (#363). */
+function skCompte(){
+  if(window.DEMO)return''; /* la démo (#345) n'a ni compte ni lien d'invitation */
+  if(ISSK&&OWNER===UID)return'<h3>Mode skipper ✓</h3><p class="hint2">Connecté avec ton compte Google : toi seul peux modifier le programme (bouton « Modifier » sur chaque fiche et chaque journée). Sur un autre appareil, ouvre le lien d\'invitation puis connecte-toi avec le même compte.</p>'+eqBouton();
+  return'<h3>Mode skipper ✓</h3><p class="hint2">Tu peux modifier le programme : bouton « Modifier » sur chaque fiche et chaque journée. Connecte ton compte Google : il remplacera le code skipper, et plus personne d\'autre ne pourra devenir skipper.</p><button class="btn" data-a="skGoogle">Se connecter avec Google</button>'+eqBouton();
+}
 /* Bloc « skipper » de l'onglet Équipage : propriétaire Google, ancien mode à relier, ou
    simple lien discret pour le skipper qui ouvre l'appli sur un nouvel appareil. */
-function skBlock(){if(EQ)return'';const G=!!(ST&&ST.isGoogle&&ST.isGoogle());
-  if(ISSK&&OWNER===UID)return'<h3>Mode skipper ✓</h3><p class="hint2">Connecté avec ton compte Google : toi seul peux modifier le programme (bouton « Modifier » sur chaque fiche et chaque journée). Sur un autre appareil, ouvre le lien d\'invitation puis connecte-toi avec le même compte.</p>'+eqBouton();
-  if(ISSK)return'<h3>Mode skipper ✓</h3><p class="hint2">Tu peux modifier le programme : bouton « Modifier » sur chaque fiche et chaque journée. Connecte ton compte Google : il remplacera le code skipper, et plus personne d\'autre ne pourra devenir skipper.</p><button class="btn" data-a="skGoogle">Se connecter avec Google</button>'+eqBouton();
+function skBlock(){if(EQ||ISSK||window.DEMO)return'';const G=!!(ST&&ST.isGoogle&&ST.isGoogle());
   if(!ST||!ST.google)return'';
   if(UNDECL)return'<p class="note">'+esc(UNDECL_MSG)+'</p><button class="btn s sm" data-a="skGoogle">Se connecter avec Google</button>';
   // en recette, la connexion est ce qu'on vient essayer : bouton bien visible
   if(window.RECETTE&&OWNER===null)return'<h3>Essai du mode skipper</h3><p class="hint2">Connecte-toi avec ton compte Google pour devenir le skipper de ce voyage d\'essai.</p><button class="btn" data-a="skGoogle">Se connecter avec Google</button>';
   return'<p class="hint2 skg">Tu es le skipper ? <button class="lnk" data-a="skGoogle">Se connecter avec Google</button>'+(G?' (compte Google relié, mais pas skipper de ce voyage)':'')+'</p>'}
-const eqBouton=()=>'<p><button class="btn s skm" data-a="eqOn">Passer en équipier</button></p><p class="hint2">Ton appli sans tes boutons de skipper, avec ton prénom et tes votes. Ce que tu y fais est réel.</p>';
+const usBouton=()=>'<p><button class="btn s skm" data-a="usEcran">Ce qui sert</button></p>';
+const eqBouton=()=>window.DEMO?'':'<p><button class="btn s skm" data-a="eqOn">Passer en équipier</button></p><p class="hint2">Ton appli sans tes boutons de skipper, avec ton prénom et tes votes. Ce que tu y fais est réel.</p>';
 /* Qui est skipper (v1.15, voir skRole dans core.js). 1) S'il existe un propriétaire Google,
    lui seul l'est. 2) Sinon, ancien mode par code (lien #s= ou appareil déjà rattaché).
    3) Un appareil skipper connecté avec Google enregistre tout seul son compte comme
@@ -302,7 +311,7 @@ async function googleSk(){if(EQ)return; /* sans cela, « propriétaire définiti
   // les règles refusent sinon
   if(OWNER===null&&!ISSK){await claimOwner();renderCrew()}
   if(!ISSK)toast(UNDECL?UNDECL_MSG:"Connecté avec Google, mais ce compte n'est pas le skipper de ce voyage",UNDECL?9000:undefined)}
-function setSk(v){ISSK=v;LS.set("ion27:sk:"+TK,v?"1":null);document.documentElement.classList.toggle("isSk",v);if(ME&&v)ST.set("crew",ME,{sk:true},true);renderCrew();refreshProg();showNews();if(v)usageRole(UID)}
+function setSk(v){if(!v&&ISSK)usOublie();ISSK=v;LS.set("ion27:sk:"+TK,v?"1":null);document.documentElement.classList.toggle("isSk",v);if(ME&&v)ST.set("crew",ME,{sk:true},true);renderCrew();refreshProg();showNews();if(v)usageRole(UID)}
 /* Mode skipper : le premier appareil qui ouvre le lien skipper crée la clé skipper du voyage
    (et remplit les listes d'exemple), les suivants s'y rattachent avec le même code. Les
    règles Firestore n'autorisent l'écriture de prog, days et news qu'aux appareils rattachés. */

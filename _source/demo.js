@@ -45,6 +45,10 @@ function demoData(now,photos,keys){
   [["sam","Arrivée à bord, on prend nos cabines."],["dim","Premier plongeon !"],["lun","Courses à Kalamos puis sieste."],["mar","Coucher de soleil sur les moulins."],["mer","Rando avant la chaleur."]]
     .forEach(([day,text],i)=>out.carnet[id("c",i)]={day,text:"Essai : "+text,img:ph(i+1),by:m(i),at:now-(5-i)*H});
   wx("sam",8,315,0,30);wx("dim",12,315,2,29);wx("lun",15,292,0,31);
+  /* lieux notés et livre de bord d'essai (#315) : en recette, la position ne se lit que pendant la croisière */
+  out.carnet["pos-"+DEMO+"1"]={day:"lun",at:now-3*H,pos:{la:38.700,lo:20.745}};
+  out.carnet[id("c",2)].pos={la:38.622,lo:20.930};
+  out.carnet["bord-lun"]={day:"lun",at:now,demo:true,dep:"09:30",arr:"16:10",moteur:1.5,voiles:"Grand-voile et génois",baro:1014,eau:"¾",gasoil:"plein",ev:{[DEMO+"e1"]:{h:"11:20",x:"Essai : dauphins à tribord."},[DEMO+"e2"]:{h:"16:10",x:"Essai : mouillage, ancre tenue."}}};
   [["jeu","Des dauphins devant l'étrave ?"],["ven","Dernière baignade."]]
     .forEach(([day,text],i)=>out.carnetp[id("q",i)]={day,text:"Essai : "+text,img:ph(i+6),by:m(i+5),at:now-(3-i)*H});
   /* notes d'escale : l'identifiant doit être <équipier>_<escale> (cleanNotes) */
@@ -74,7 +78,7 @@ if(typeof document!=="undefined"&&window.RECETTE===true){
   const demoFill=async()=>{if(!ready()||busy)return;busy=true;renderCrew();
     try{const d=demoData(Date.now(),await demoPhotos(),QKEYS),n=WFAILS;
       for(const c in d)if(ISSK||!SKONLY.includes(c))for(const id in d[c]){
-        if(d[c][id].wx&&DATA.wx[d[c][id].day])continue; /* une météo déjà là n'est pas écrasée */
+        if(d[c][id].wx&&DATA.wx[d[c][id].day]||id.startsWith("bord-")&&DATA.bord[d[c][id].day])continue; /* météo ou livre déjà là : pas écrasés */
         ST.set(c,id,d[c][id])}
       if(ISSK&&noBoat())ST.set("boat","fiche",DEMOBOAT);
       if(WFAILS===n)toast(ISSK?"Données d'essai ajoutées":"Ajoutées, sans annonces, carnet publié ni fiche du bateau (réservés au skipper)",5000)}
@@ -84,6 +88,7 @@ if(typeof document!=="undefined"&&window.RECETTE===true){
     if(ISSK)allIdeas().filter(i=>i.id.startsWith(DEMO)&&i.prog&&![...STOPS0,...POIS0].some(o=>o.id===i.prog)).forEach(i=>ST.del("prog",i.prog));
     for(const c in demoData(0,[]))if(ISSK||!SKONLY.includes(c))(c==="ideas"?allIdeas():DATA[c]).filter(x=>x.id.startsWith(DEMO)).forEach(x=>ST.del(c,x.id));
     if(ISSK)Object.values(DATA.wx).filter(w=>w.demo).forEach(w=>ST.del("carnet",wxId(w.day))); /* corrigée à la main, elle n'est plus d'essai */
+    if(ISSK){DATA.ici.filter(x=>x.id.startsWith("pos-"+DEMO)).forEach(x=>ST.del("carnet",x.id));Object.entries(DATA.bord).filter(([,b])=>b.demo).forEach(([day])=>ST.del("carnet","bord-"+day))}
     if(ISSK&&isDemoBoat(DATA.boat))ST.del("boat","fiche");
     toast("Données d'essai retirées")};
   const demoBlock=()=>{const has=DATA.crew.some(x=>x.id.startsWith(DEMO));

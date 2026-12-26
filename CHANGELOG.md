@@ -2,7 +2,67 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.17.1
+Dans la vraie appli : 2.24.5
+
+## 2.24.5 · 26/12
+- Le bouton « ⬇ Carte » se voit maintenant sur les téléphones, à côté de « Réduire ».
+
+## 2.24.4 · 26/12
+- La démo ne montre plus que des informations inventées pour le bateau, le vol et le budget.
+
+## 2.24.3 · 26/12
+- Carte : la route tracée vers une escale ajoutée contourne des îlots et des pointes qu'elle pouvait traverser, près de Skorpios, Kastos et Ithaque.
+
+## 2.24.2 · 26/12
+- Skipper en mode équipier sur un petit écran : « Redevenir skipper » ne passe plus sur les boutons de l'accueil ni sur les fenêtres.
+
+## 2.24.1 · 26/12
+- Idées : un lien qui contient une apostrophe n'est plus perdu, y compris sur les idées déjà enregistrées.
+- Skipper : sur la fiche d'un resto, la liste « Type » prend toute la largeur.
+- Skipper, photos du bateau : pendant l'aperçu d'une photo, « retour » ou la croix demandent avant de fermer. Au clavier, une photo qui arrive ne fait plus perdre sa place.
+
+## 2.24.0 · 26/12
+- Jeu : un bouton « Rejouer » après « Dans le bon ordre » et « Alphabet radio ». Sur un téléphone neuf, la fin n'annonce plus « Badge gagné » tant que l'équipage n'est pas arrivé. Quelques phrases sous le podium sont plus justes.
+- Une démo de l'appli à montrer à des curieux, avec son propre lien : deux voyages inventés, en équipier ou en skipper, rien n'est gardé. Le lien visiteur actuel ne change pas.
+
+## 2.23.1 · 26/12
+- Sans prénom choisi : toucher deux fois un bouton (« Je prends », un vote…) ne referme plus la fenêtre « Toi, c'est qui ? », et le geste n'est pas perdu.
+
+## 2.23.0 · 26/12
+- Skippers : un bouton « Skipper » sur l'accueil réunit les annonces, le lien visiteur, le mode équipier, le carnet à relire et « Ce qui sert ». Ces commandes quittent l'onglet Équipage.
+
+## 2.22.2 · 26/12
+- Fiche d'une escale venue d'une idée : le lien du « bon plan » se touche, et s'ouvre dans un nouvel onglet.
+- Chercher des idées : quand un des services de recherche ne répond pas, tu vois les résultats des autres, avec « Liste incomplète » et « Réessayer ».
+
+## 2.22.0 · 26/12
+- Skipper : « Ce qui sert » s'ouvre dans l'appli. Il montre ce qui est utilisé, semaine par semaine, et la participation de l'équipage, sans aucun prénom. Il reste lisible hors ligne.
+- Petit téléphone : les noms des rubriques (« Mouillages & ports »…) se lisent en entier, même avec le nombre de propositions à relire.
+- Carnet : publier depuis « Notre semaine » montre la journée ; « à envoyer » s'affiche aussi sur le livre de bord ; refaire la météo sans la mer garde la houle ; en grand texte, le graphe défile au lieu d'être coupé ; une photo pas prête est redite dans la feuille d'ajout.
+
+## 2.21.0 · 26/12
+- Téléphone couché : sur l'accueil, le message du skipper ne passe plus sous « Urgences » quand on fait défiler.
+- À la première ouverture, l'appli dit à quoi elle sert avant de demander ton prénom, et une seule fois. Ensuite « Qui es-tu ? » reste sur l'accueil.
+- Pour la relire : Espace équipage, onglet Groupe, « À quoi sert l'appli ? ».
+- Préparation des prochains voyages : rien ne change à l'écran.
+- Carte : les traits de route contournent les îlots et les bouts de côte qu'ils coupaient.
+- Photos du bateau : les photos en hauteur et le plan ne sont plus coupés dans la bande, on change de photo en grand en glissant le doigt, et elle prend la hauteur sur un téléphone couché.
+
+## 2.20.2 · 26/12
+- Skipper : dans le carnet, les boutons que toi seul as portent le liseré doré et ⚓.
+
+## 2.20.1 · 26/12
+- Journal technique : une mise à jour de l'appli ratée sur le téléphone (réseau faible, portail wifi) y est maintenant écrite, avec la raison.
+
+## 2.20.0 · 26/12
+- Carnet : pendant la croisière, une photo peut noter le lieu (annoncé, décochable), et le skipper peut toucher « On est là ». Les escales où l'on est passé s'ajoutent à la journée.
+- Carnet : un livre de bord facultatif, tenu par le skipper, sur la page de chaque journée.
+
+## 2.19.0 · 26/12
+- Skipper : ouvre une photo du bateau en grand pour la remplacer par une de ton téléphone, ou remettre celle d'origine. L'équipage la voit ; les visiteurs gardent les photos d'origine.
+
+## 2.18.0 · 26/12
+- Vraie carte : un bouton « Carte » montre la zone et son poids, puis la télécharge (environ 10 Mo). Côtes précises, villages et rues, même sans réseau. En ligne, on peut dézoomer au-delà de la zone.
 
 ## 2.17.1 · 26/12
 - La sauvegarde garde aussi qui est le skipper : après une restauration complète, il retrouve son rôle. Rien ne change à l'écran.

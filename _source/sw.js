@@ -43,9 +43,14 @@ const telecharge=async f=>{let etat;for(const u of[f,f+"?h="+FILES[f]]){const re
 const remplir=async mode=>{const c=await caches.open(V),reste=[];
   for(const f in FILES){const la=mode!=="tout"&&await c.match(f);if(la&&(mode==="manque"||await conforme(f,la)))continue;
     const m=mode==="tout"?null:await gardee(f);if(m)await c.put(f,m);else reste.push(f)}
-  const rates=(await Promise.allSettled(reste.map(f=>telecharge(f).then(res=>c.put(f,res))))).filter(r=>r.status==="rejected");
+  const rates=(await Promise.allSettled(reste.map(f=>telecharge(f).then(res=>c.put(f,res))
+    .catch(err=>{const m=String(err&&err.message||err);throw new Error(m.startsWith(f+" ")?m:f+" : "+m)})))).filter(r=>r.status==="rejected");
   if(rates.length)throw rates[0].reason};
-self.addEventListener("install",e=>{e.waitUntil(remplir("neuf").then(()=>self.skipWaiting()))});
+/* Installation ratée : la page seule peut l'écrire au journal technique, et la raison n'est connue qu'ici (#290).
+   Seules les pages de cette appli sont prévenues : la recette et la vraie appli partagent la même origine. */
+const prevenir=err=>self.clients.matchAll({type:"window",includeUncontrolled:true}).then(cs=>{for(const c of cs)
+  if(c.url.startsWith(self.registration.scope))c.postMessage({majRatee:String(err&&err.message||err)})}).catch(()=>{});
+self.addEventListener("install",e=>{e.waitUntil(remplir("neuf").then(()=>self.skipWaiting(),err=>prevenir(err).then(()=>{throw err})))});
 self.addEventListener("activate",e=>{e.waitUntil(menage().then(()=>self.clients.claim()))});
 self.addEventListener("message",e=>{if(e.data==="skip")self.skipWaiting();
   if(e.data&&typeof e.data.remplir==="boolean"){const dire=ok=>{if(e.ports[0])e.ports[0].postMessage(ok)};
@@ -54,7 +59,11 @@ self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;c
   if(u.hostname==="fonts.googleapis.com"||u.hostname==="fonts.gstatic.com"){e.respondWith(caches.open("ion27-fonts").then(c=>c.match(r).then(m=>m||fetch(r).then(res=>{c.put(r,res.clone());return res}))));return}
   if(u.origin!==location.origin)return;
   const rel=u.pathname.slice(self.registration.scope.replace(location.origin,"").length)||"./";
+  /* carte détaillée (#242) : la page la garde dans son propre cache et la vérifie ; rien ici, sinon 8 Mo de plus
+     dans la copie de l'appli, effacés à la version suivante */
+  if(rel.startsWith("cartes/"))return;
   if(rel.startsWith("recette/"))return; /* la recette a son propre service worker (dossier recette/) */
+  if(rel==="demo"||rel.startsWith("demo/"))return; /* la démo (#345) n'entre jamais dans la copie de l'appli */
   /* config.js bloque l'affichage de la page : la copie tout de suite, la nouvelle pour la fois suivante */
   if(rel==="config.js"){const net=fetch(new Request(r,{cache:"no-cache"})).then(res=>{ranger(e,rel,r,res);return res});
     e.waitUntil(net.catch(()=>{}));e.respondWith(caches.match(r,{ignoreSearch:true}).then(m=>m||net));return}

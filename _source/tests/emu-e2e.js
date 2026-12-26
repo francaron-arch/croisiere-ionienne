@@ -129,7 +129,7 @@ const TESTS = [
     const p = await phone(k, { sk: true, me: 'fran' });
     await db.doc('trips/' + k + '/prog/kioni').set({ name: 'Kioni modifié' });
     await db.doc('trips/' + k + '/ideas/ph').set({ t: 'Plage photo', cat: 'plage', la: 38.6, lo: 20.8, by: 'paul', at: 2, img: 'data:image/jpeg;base64,/9j/4AAQ', imgc: 'Paul' });
-    await enter(p); await click(p, '#crewB'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]');
+    await enter(p); await click(p, '#crewB'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]');
     await click(p, '#crB [data-a2="vis"]');
     const vk = await until(async () => { const c = await read(k, 'conf/pub'); return c && c.vk; }, 'clé de la vitrine');
     const pub = async () => (await db.doc('pub/' + vk).get()).data();
@@ -162,14 +162,14 @@ const TESTS = [
     await until(async () => /pas confirmée/.test(await txt(p, '#toast')), 'coupure ratée annoncée', 45000); ok(await pub2(), 'coupée sans réseau'); await p.setOfflineMode(false); await db.doc('pub/' + vk2).delete();
     await p.reload({ waitUntil: 'load' }); await sleep(3000);
     await db.doc('trips/' + k + '/prog/foki').set({ name: 'Foki encore' }); await sleep(7000); ok(!(await pub2()), 'vitrine recréée à la réouverture');
-    await enter(p); await click(p, '#crewB'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a2="visOff"]');
+    await enter(p); await click(p, '#crewB'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]'); await click(p, '#crB [data-a2="visOff"]');
     await until(async () => /Lien visiteur coupé/.test(await txt(p, '#toast')), 'vitrine déjà absente : coupure refusée');
     return [p, q];
   }],
   ['F8', '« Voir comme mes proches » : lien créé sans envoi, vue à jour, « Revenir » et « retour » ramènent en skipper (#31)', async k => {
     const p = await phone(k, { sk: true, me: 'fran' });
     await db.doc('trips/' + k + '/prog/kioni').set({ name: 'Kioni modifié' });
-    const onglet = async () => { await click(p, '#crewB'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); };
+    const onglet = async () => { await click(p, '#crewB'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]'); };
     const apercu = async () => { await click(p, '#crB [data-a2="ap"]'); await until(() => p.$('#apB'), 'aperçu ouvert', 40000); };
     const skipper = () => until(() => p.evaluate(() => !document.getElementById('apB') && document.documentElement.classList.contains('isSk') && !!document.querySelector('#crewP.on [data-a2="ap"]')), 'retour en skipper, sur Équipage', 30000);
     const vue = t => until(async () => new RegExp(t).test(await txt(p, '#cards')), t + ' dans l’aperçu', 30000);
@@ -198,7 +198,7 @@ const TESTS = [
   }],
   ['F12', 'Mode équipier : avec la vraie base, aucun contrôle ne rend les droits, le vote est à son nom, retour en skipper (#297)', async k => {
     const p = await phone(k, { sk: true, me: 'fran' });
-    const onglet = async () => { await click(p, '#crewB'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); };
+    const onglet = async () => { await click(p, '#crewB'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]'); };
     await enter(p); await onglet();
     await Promise.all([p.waitForNavigation(), click(p, '#crB [data-a="eqOn"]')]);
     await until(() => p.$('#eqB'), 'bandeau');
@@ -215,8 +215,11 @@ const TESTS = [
   ['F10', 'Recette : sa vue des proches part au toucher seulement, avec sa propre empreinte (#31)', async k => {
     const p = await phone(k, { sk: true, rec: true }), base = 'rec_' + k;
     await db.doc('trips/' + base + '/prog/kioni').set({ name: 'Kioni recette' });
-    await click(p, '#goCrew'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]');
+    await click(p, '#goCrew'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]');
     await until(() => p.evaluate(() => { const x = document.querySelector('#whoM.on'); if (x) x.classList.remove('on'); return true; }), 'prénom');
+    /* la fenêtre du prénom retirée, l'appli dépile son « retour » un instant après : touché avant, l'aperçu
+       s'ouvrait puis ce retour en retard ramenait en skipper (rouge par moments sur GitHub) */
+    await sleep(1000);
     ok(!(await db.doc('trips/' + base + '/conf/pub').get()).exists, 'publié sans toucher');
     await click(p, '#crB [data-a2="ap"]'); await until(() => p.$('#apB'), 'aperçu ouvert', 40000);
     const vk = (await db.doc('trips/' + base + '/conf/pub').get()).data().vk, v = (await db.doc('pub/' + vk).get()).data();
@@ -226,7 +229,7 @@ const TESTS = [
   }],
   ['F7', 'Lien visiteur coupé : le téléphone d’un autre skipper, revenu en ligne, ne le rouvre pas (#136)', async k => {
     const p = await phone(k, { sk: true, me: 'fran' }), b = await phone(k, { sk: true, me: 'fran' });
-    for (const x of [p, b]) { await enter(x); await click(x, '#crewB'); await click(x, '#crT [data-cg="groupe"]'); await click(x, '#crT [data-ct="crew"]'); }
+    for (const x of [p, b]) { await enter(x); await click(x, '#crewB'); await click(x, '#crT [data-cg="groupe"]'); await click(x, '#crT [data-ct="crew"]'); await click(x, '#crB [data-a="skMenu"]'); }
     await click(p, '#crB [data-a2="vis"]');
     const vk = await until(async () => { const c = await read(k, 'conf/pub'); return c && c.vk; }, 'clé'), pub = async () => (await db.doc('pub/' + vk).get()).exists;
     await until(pub, 'vitrine publiée', 25000); await until(() => b.$('#crB [data-a2="visOff"]'), 'lien connu du second'); await sleep(6000);

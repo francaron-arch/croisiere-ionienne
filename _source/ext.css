@@ -84,13 +84,23 @@
 .dlg.on{display:grid}
 .dlg>div{background:var(--bg);border-radius:22px;padding:22px 20px;width:min(420px,100%);box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .dlg h2{font-size:24px;margin-bottom:4px}.dlg p{color:var(--muted);margin:0 0 12px}
-.namechips{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 10px}
-.namechips button{border:1.5px solid var(--line);background:var(--panel);border-radius:18px;padding:7px 13px;font-weight:800;cursor:pointer}
+/* présentation de la première ouverture et demande du prénom (#346) */
+.dlg .pres{list-style:none;margin:10px 0 12px;padding:0;display:grid;gap:7px}
+.pres li{display:flex;gap:10px;align-items:center;font-size:15px;line-height:1.3}
+.pres i{font-style:normal;flex:0 0 34px;height:34px;border-radius:11px;background:var(--panel);display:grid;place-items:center;font-size:17px}
+.dlg .presn{font-size:13px;margin:0 0 12px}
+.dlg .qui{font-weight:800;color:var(--ink);margin:0 0 2px;font-size:16px}
+#whoF{flex-wrap:nowrap;margin:6px 0 8px}#whoF input{flex:1 1 0;min-width:0}
+.dlg .skip{width:100%;min-height:46px}
+#todoH .pas button[data-todo="qui"]{background:var(--accent);border-color:transparent;color:var(--fonce)}
+.apropos{display:block;width:100%;min-height:46px;margin:0 0 12px}
+/* petit écran : tout doit tenir sans faire défiler */
+@media(max-height:700px){#whoM{padding-inline:10px;padding-bottom:10px}#whoM>div{padding:14px}#whoM h2{font-size:20px}.dlg .pres{gap:1px;margin:4px 0 6px}.pres li{font-size:13.5px;gap:6px}.pres i{flex-basis:auto;height:auto;background:none;font-size:13px}.dlg .presn{font-size:12px;margin:0 0 6px}#whoF{margin:2px 0 5px}#whoF input{min-height:42px}.dlg .skip{min-height:42px}}
 .syncL{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:12px;padding:9px 12px;font-size:14px;margin:6px 0 14px}
 .syncL i{width:10px;height:10px;border-radius:5px;flex:none}
 .empty{color:var(--muted);text-align:center;padding:18px 10px;background:var(--panel);border-radius:14px}
 .hint2{font-size:13px;color:var(--muted);margin:-4px 0 12px}
-.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;z-index:70;background:#0c2333;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;transition:all .3s;pointer-events:none;width:max-content;max-width:90vw;box-sizing:border-box}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;z-index:210;background:#0c2333;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;transition:all .3s;pointer-events:none;width:max-content;max-width:90vw;box-sizing:border-box}
 .toast.on{transform:translate(-50%,0);opacity:1}
 @media(max-width:899px){#crewB span{display:none}#crewB{width:42px;padding:0;justify-content:center}}
 .frm input,.frm select,.frm textarea{font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink)}
@@ -104,12 +114,15 @@
 .tagok{display:inline-block;font-size:11.5px;font-weight:800;background:#1f7a50;color:#fff;border-radius:7px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .ghost.hl{background:#fff;color:#0a3b58;border-color:#fff}
 #ideaB{font-size:20px}
-.gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -4px 0;padding:0 4px 6px;scrollbar-width:thin}
+.gal{display:flex;align-items:center;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -4px 0;padding:0 4px 6px;scrollbar-width:thin}
 .gal figure{flex:none;width:min(78vw,380px);margin:0;scroll-snap-align:start;border-radius:16px;overflow:hidden;background:var(--panel);position:relative}
 .gal img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
 .gal .plan img{object-fit:contain;background:#fff}
 .gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:18px 12px 8px;color:#fff;font-weight:800;font-size:13.5px;background:linear-gradient(transparent,rgba(0,0,0,.6))}
 .gal .plan figcaption{color:var(--ink);background:none;position:static;padding:6px 12px 10px}
+/* photo en hauteur et plan (#302) : entiers, plus hauts que les autres plutôt que recadrés */
+.gal figure.haut{width:min(52vw,250px,40vh)} /* 40vh : téléphone couché, elle tient sous les onglets */
+.gal figure.haut img{aspect-ratio:2/3;object-fit:contain}
 .specs{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))!important}
 .eq{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .eq span{background:var(--panel);border-radius:10px;padding:6px 10px;font-size:13.5px;font-weight:700}
@@ -150,7 +163,12 @@
    « Redevenir skipper » : sinon, le toucher changeait de mode (#297) */
 .isEq .frm .acts{bottom:calc(env(safe-area-inset-bottom) + 56px);padding-bottom:10px}
 .isEq .btn.cnplus{bottom:calc(env(safe-area-inset-bottom) + 58px)}
-.isEq .dlg{padding-bottom:64px}
+/* petit écran (#358) : la fenêtre défile au-dessus du bouton, et l'accueil s'arrête au-dessus de lui ; un simple retrait en bas du contenu ne
+   protégeait pas ce qui est à l'écran avant d'avoir défilé */
+/* toutes les fenêtres, celles aux règles par identifiant comprises (!important) : leur case s'arrête au-dessus du bouton */
+.isEq .dlg.on{grid-template-rows:minmax(0,1fr);padding-bottom:calc(env(safe-area-inset-bottom) + 58px)!important} /* le bouton monte avec la barre du bas de l'iPhone */
+.isEq .dlg.on>div{max-height:100%!important;overflow-y:auto}
+.isEq #splash .spc{bottom:calc(env(safe-area-inset-bottom) + 56px);padding-bottom:4px!important}
 .isVis #crewB,.isVis #ideaB,.isVis #goCrew,.isVis #goInst,.isVis .nvis,.isVis .skbar,.isVis [data-a=like],.isVis [data-a=editIdea],.isVis [data-a=delIdea],.isVis [data-a=ideaProg],.isVis [data-a=newIdea]{display:none!important}
 .lst.docs li{align-items:flex-start}.lst.docs .ib2{background:var(--panel);border:1px solid var(--line);cursor:default}
 .lst.docs .tx span{display:block}.lst.docs .dl{display:flex!important;flex-wrap:wrap;gap:10px;margin-top:3px}.lst.docs .dl em{font-style:normal}
@@ -316,6 +334,12 @@
 #crT .crs button,#itabs .crs button{flex:1 1 auto;min-width:0;height:44px;padding:0 6px;font-size:13px;border-width:0 0 3px;border-radius:0;color:var(--muted)}
 #crT .crs button.on,#itabs .crs button.on{background:none;border-color:var(--accent);color:var(--ink)}
 #crT .crs button.on .cnt,#itabs .crs button.on .cnt{background:var(--accent);color:var(--fonce)}
+/* rubriques : la pastille en coin pour ne pas prendre la place du nom ; sur petit téléphone on resserre, et un nom trop long passe à la ligne au lieu d'être rogné (#372) */
+/* avec une police plus large que prévu, la rangée passe sur deux plutôt que de couper les noms */
+#crT .crs,#itabs .crs{flex-wrap:wrap}
+#crT .crs button,#itabs .crs button{position:relative;white-space:normal;line-height:1.15}
+#crT .crs .cnt,#itabs .crs .cnt{position:absolute;top:-4px;right:-3px;margin:0;min-width:18px;height:18px;font-size:11px}
+@media(max-width:374px){#crT .crs,#itabs .crs{gap:2px}#crT .crs button,#itabs .crs button{font-size:12px;padding:0 2px}}
 @media(max-width:340px){#crT .crg button,#itabs .crg button{font-size:12px}}
 /* carnet : ajout qu'on vient de faire */
 .cne.cnew{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
@@ -341,7 +365,26 @@
 #cnV .cnnav,#vzV .cnnav{display:flex;align-items:center;justify-content:center;gap:24px;padding:8px 0 16px}
 /* la photo entière, même sur un petit écran ; le pincement du navigateur l'agrandit */
 #vzV{touch-action:pan-x pan-y pinch-zoom}
+/* commandes du skipper sous la photo du bateau (#299) : de vrais boutons, pas les pastilles rondes */
+#vzV .vzsk{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px}
+#vzV .vzsk button{width:auto;height:auto;min-height:44px;font-size:15px;padding:8px 16px}
+#vzV .vzmot{display:block;margin:4px auto 0;width:100%;max-width:420px;text-align:left;font-size:14px}
+#vzV .vzmot input{display:block;width:100%;margin-top:4px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;font-size:16px}
 #vzV img{flex:0 1 auto;width:100%;min-height:0;max-height:100%;object-fit:contain;margin-bottom:12px}
+#vzV .cnpg{overscroll-behavior:contain}
+/* téléphone couché (#302) : la photo prend la hauteur, la légende se lit en faisant défiler,
+   la croix et les flèches passent sur les côtés */
+@media (orientation:landscape) and (max-height:500px){
+  #vzV .cnpg{justify-content:flex-start;padding:6px calc(max(10px,env(safe-area-inset-right)) + 52px) 6px calc(max(10px,env(safe-area-inset-left)) + 52px)}
+  #vzV img.vzim{flex:none;height:calc(100% - 24px);margin-bottom:6px}
+  #vzV .cnx{right:max(10px,env(safe-area-inset-right))}
+  #vzV .cnnav{display:contents}
+  #vzV .cnnav button,#vzV .cnnav span{position:absolute}
+  #vzV .cnnav button{top:50%;margin-top:-22px}
+  #vzV .cnnav [data-v="-1"]{left:max(10px,env(safe-area-inset-left))}
+  #vzV .cnnav [data-v="1"]{right:max(10px,env(safe-area-inset-right))}
+  #vzV .cnnav span{right:max(10px,env(safe-area-inset-right));bottom:10px;font-size:13px}
+}
 [data-zoom]{cursor:zoom-in}
 .frm [hidden],#feuilleB[hidden]{display:none}
 /* feuille de route (#90) : à l'écran une page blanche, à l'impression elle seule */
@@ -440,15 +483,15 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 #todoH .pas button.inv{background:var(--turq);border-color:transparent;color:var(--fonce)}
 /* nouveautés dépliées : la ligne de chiffres laisse la place */
 .spc:has(.vul) .sfig{display:none}
-.spc:has(#todoH button:not([data-todo="carnet"])):has(.newsb) :is(h1,h1+p){display:none}
+.spc:has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"])):has(.newsb) :is(h1,h1+p){display:none}
 /* écran court : le texte d'accueil (puis le titre) cède la place, pour que le bouton de remarque reste au
    premier écran (#177) */
 .spc:has(.vul) h1+p{display:none}
-@media(max-height:760px){.spc:has(#todoH button:not([data-todo="carnet"])) h1+p{display:none}}
-@media(max-height:640px){.spc:has(#todoH button:not([data-todo="carnet"])) h1{display:none}}
+@media(max-height:760px){.spc:has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"])) h1+p{display:none}}
+@media(max-height:640px){.spc:has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"])) h1{display:none}}
 /* des lignes « à faire » ou une annonce non lue : l'accueil peut dépasser de l'écran, « Urgences » monte en
    haut quelle que soit la taille (#305 : la hauteur d'une annonce dépend de son texte) */
-#splash:not(.off):has(#todoH button:not([data-todo="carnet"]),#newsS .newsb)~#urgTop{display:block}#splash:has(#todoH button:not([data-todo="carnet"]),#newsS .newsb) #goUrg,#splash:has(#todoH button:not([data-todo="carnet"]),#newsS .newsb) .sptop>span:first-child{display:none}
+#splash:not(.off):has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"]),#newsS .newsb)~#urgTop{display:block}#splash:has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"]),#newsS .newsb) #goUrg,#splash:has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"]),#newsS .newsb) .sptop>span:first-child{display:none}
 .spcred{pointer-events:none}
 #todoH .vul{display:grid;gap:4px;max-height:38svh;overflow-y:auto;overscroll-behavior:contain}
 #todoH .vul button{display:block;font-weight:500}#todoH .vul button b{overflow-wrap:anywhere}
@@ -484,7 +527,8 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
    le titre tient sur une ligne et l'encadré « pas relié » met son bouton à côté du texte, pour que
    « Embarquer » soit à l'écran sans défiler */
 @media(orientation:landscape) and (max-height:500px){
-  .spc{padding-top:max(50px,calc(env(safe-area-inset-top) + 44px))!important;padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
+  /* la zone qui défile commence sous « Urgences » : avec un simple retrait en haut, le message passait dessous (#329) */
+  .spc{top:max(50px,calc(env(safe-area-inset-top) + 48px));padding-top:0!important;padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
   .spc .sfig,.spc h1+p{display:none}
   #splash h1{font-size:26px;max-width:none;margin-bottom:8px}
   #splash .sbt{gap:8px}#splash .sbt>button{min-height:44px;padding:8px 14px;font-size:14px;border-radius:14px}
@@ -493,6 +537,8 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
   /* avec une annonce, la date et le titre cèdent la place et l'annonce prend la largeur : trois lignes au moins avant « OK, vu » ; au-delà de la
      place, elle défile et une ombre au bas du cadre le dit (la bande jaune la cache une fois arrivé en bas) */
   .spc:has(.newsb) :is(h1,#newsS~.kick){display:none}.spc:has(.newsb) #todoH{margin-top:auto}#splash .newsb p{max-width:none}.newsc{max-width:100%}.newsb{padding:6px 10px;max-width:100%;background:#ffd23f}.spc .newsb p{max-height:clamp(4.4em,calc(100svh - 290px),12em);overflow-y:auto;background:linear-gradient(#ffd23f,#ffd23f) bottom/100% 12px no-repeat local,linear-gradient(transparent,rgba(59,42,0,.35)) bottom/100% 10px no-repeat scroll}
+  /* la zone perd la place du bouton (#358) : l'annonce, qui défile, cède une ligne pour que le bouton principal reste entier */
+  .isEq .spc .newsb p{max-height:clamp(2.6em,calc(100svh - 388px - env(safe-area-inset-bottom)),12em)}
   #lienH{grid-template-columns:1fr auto;align-items:center;column-gap:12px;max-width:100%;margin-bottom:8px;padding:8px 12px}
   #lienH p{grid-column:1}#splash #lienH p{font-size:13px}
   #lienB{grid-column:2;grid-row:1/span 2}#lienF{grid-column:1/-1}
@@ -548,7 +594,7 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .cnretrait{opacity:.75;font-size:14px!important;margin-top:10px}
 /* météo du carnet : graphe de la semaine, journée, matin midi soir (#315). Calme, tranquille, agité, musclé. */
 .cngraf{overflow-x:auto;margin:0 0 8px;padding:8px 4px;border:1px solid var(--line);border-radius:16px}
-.cnbars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
+.cnbars{display:grid;grid-template-columns:repeat(8,minmax(min-content,1fr));gap:2px} /* grand texte : le graphe défile, rien n'est coupé */
 .cnbars button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:11px;cursor:pointer}
 .cnbars u{display:flex;align-items:flex-end;width:100%;height:56px;text-decoration:none}.cnbars i{display:block;width:100%;border-radius:4px 4px 0 0}
 .cnbars b{min-height:2.6em;line-height:1.3;text-align:center}
@@ -563,3 +609,82 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 .cnparts{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin:0 0 8px}
 .cnparts div{display:flex;flex-direction:column;padding:8px;border:1px solid var(--line);border-radius:12px;font-size:12px}
 .cnparts small{color:var(--muted)}
+/* lieu noté et livre de bord (#315) */
+.cnpos{display:flex;gap:10px;align-items:center;min-height:44px;margin:0 0 8px}.cnpos input{width:22px;height:22px;flex:none}
+.cnnotes{list-style:none;margin:0 0 8px;padding:0}.cnnotes li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0}
+.cnbord{margin:8px 0;border:1px solid var(--line);border-radius:14px;padding:0 12px}
+.cnbord summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:800;cursor:pointer}
+.cnbord summary span{font-weight:400;font-size:13px;color:var(--muted)}
+.cnbord .btn{margin:0 0 12px}
+.cnbtuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin:0 0 8px}
+.cnbtuiles div{display:flex;flex-direction:column;padding:8px 10px;border-radius:12px;background:var(--panel)}.cnbtuiles b{font:900 19px var(--fh)}
+.cnbpuces{display:flex;flex-wrap:wrap;gap:6px}.cnbpuces span{padding:4px 10px;border:1px solid var(--line);border-radius:99px;font-size:13px}
+.cnbev{list-style:none;margin:0 0 10px;padding:0 0 0 10px;border-left:3px solid var(--line)}.cnbev li{padding:4px 0}
+
+/* carte détaillée (#242) : le fond sous le dessin, son bouton, sa fenêtre et le crédit obligatoire */
+#fond{position:absolute;inset:0;pointer-events:none}
+#fond .maplibregl-canvas{position:absolute;left:0;top:0}
+#map{z-index:1}
+#mapbox.vrai #seaR{display:none}
+#mapbox.monde #landG{display:none}
+#fondB{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:0 10px;font-weight:800;font-size:13px;box-shadow:var(--sh);cursor:pointer}
+#osmC{font-size:11px;background:var(--bg);border-radius:8px;padding:2px 6px;opacity:.9}
+#osmC a{color:inherit}
+.fzone{width:100%;max-height:36svh;background:var(--sea);border-radius:12px;margin-bottom:10px}
+.fzone rect{fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+#fondD progress{width:100%;height:12px}
+#fondD .btn{width:100%;margin-top:8px}
+#fondD .fpet{font-size:12.5px}
+#fondM>div{max-height:92svh;overflow:auto}
+/* petit écran : les boutons de la carte n'ont plus de place (#253, #314), l'entrée reste en tête de la légende */
+/* téléphone : le bouton vit à côté de « Réduire » (ext/fond.js l'y pose), seul endroit qui ne cache aucune escale ;
+   la puce d'un filtre prend sa place le temps qu'elle est là (la légende garde l'entrée) */
+/* côte à côte dans la ligne, sans position calculée : la largeur du texte change d'un téléphone à l'autre, rien ne doit se chevaucher */
+#gripRow>#fondB{flex:none;white-space:nowrap}
+@media(max-width:359px){#gripRow>#fondB{font-size:12px;padding:0 6px}}
+/* écran court ou couché : « Réduire » est à droite, le bouton se range juste à sa gauche (ailleurs sur la ligne, il couvrait « Légende » et 🔎) */
+@media(max-width:899px) and (max-height:540px){#dock>#gripRow>#fondB:not([hidden])~#grip{margin-left:0}
+  #dock:not(.mini)>#gripRow>#fondB{display:none}} /* grandes fiches sur écran court : plus de place, la légende garde l'entrée */
+@media(max-width:899px) and (max-height:340px){#gripRow>#fondB{display:none}} /* couché sur un très petit téléphone : la rangée de boutons prend la ligne */
+#gripRow:has(#fltB:not([hidden]))>#fondB{display:none}
+/* Menu du skipper (#363) : le bouton tient sur la ligne du bonjour, sans hauteur en plus ; un long prénom est coupé. */
+#crT[hidden]{display:none}
+.skh{display:flex;align-items:center;gap:8px;max-width:100%}
+.skh .hello{min-width:0;margin-right:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skhome.visb{background:#0a1f2e!important;flex:none;min-height:40px;margin-right:0;cursor:pointer;touch-action:manipulation}
+.skhome{position:relative}.skhome::after{content:"";position:absolute;inset:-4px}
+
+/* ---------- « Ce qui sert » (#238) : même dessin que la page privée, aux couleurs de l'appli ---------- */
+#usP{--fort:#0a3b58;--sur:#fff;--clair:#9bdbe5;--pale:#8fb4c6}
+@supports (color:light-dark(#000,#fff)){#usP{--fort:light-dark(#0a3b58,#4fc0d4);--sur:light-dark(#fff,#04212c);--clair:light-dark(#9bdbe5,#1d4a5a);--pale:light-dark(#8fb4c6,#3d6175)}}
+#usP .px{height:auto;background:var(--bg);padding-bottom:4px;justify-content:flex-end}#usP .px .hm{display:none}
+#usP .px button{background:var(--panel);color:var(--ink);border:1px solid var(--line);margin-top:max(9px,env(safe-area-inset-top))}
+.isRec #usP .px button{margin-top:calc(env(safe-area-inset-top) + 28px)}
+#usB{max-width:520px;margin:0 auto;padding:0 16px 40px;display:flex;flex-direction:column;gap:12px;line-height:1.35}
+#usB>*{flex:none}
+#usB h1,#usB .ust{margin:0;font-size:24px;font-weight:900;font-family:var(--fh)}#usB h2:not(.ust){margin:0;font-size:18px;font-weight:800}#usB p{margin:0}
+#usB small{display:block;font-size:12.5px;color:var(--muted)}#usB i{color:var(--muted)}#usB .note{font-size:12.5px;color:var(--muted);background:none;border:0;padding:0;margin:0;border-radius:0}#usB a{color:inherit;text-decoration:none}
+#usB .usn{display:flex;gap:4px;background:var(--panel);padding:4px;border-radius:26px}
+#usB .usn a{flex:1;display:flex;align-items:center;justify-content:center;height:44px;border-radius:22px;font-weight:700;font-size:14px}#usB .usn a[aria-current]{background:var(--fort);color:var(--sur)}
+#usB .titre{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}#usB .titre>span{flex:none;max-width:45%}#usB .titre>span{font-size:12.5px;color:var(--muted);text-align:right}#usB .titre h1{font-size:22px}
+#usB .hero{background:#0a3b58;color:#fff;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}#usB .hero .note{color:#cfe3ec}#usB .hero p{color:#fff}
+#usB .chiffre{display:flex;align-items:center;gap:12px}#usB .chiffre b{flex:none;margin-right:4px}#usB .chiffre b{font-size:56px;font-weight:900;line-height:1}#usB .chiffre span{font-size:16px;font-weight:700}
+#usB .tendance{display:inline-block;background:#9bdbe5;color:#06202f;border-radius:10px;padding:3px 10px;font-weight:800;font-size:13px;margin-right:6px}
+#usB .carte{background:var(--panel);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:none;border:0;margin:0}
+#usB .barres{display:flex;align-items:flex-end;gap:5px}#usB .col{flex:1;max-width:44px;display:flex;flex-direction:column;align-items:center;gap:3px}#usB .col b{font-size:12px}#usB .col>span{font-size:12px;color:var(--muted)}
+#usB .col>div{width:100%}#usB .duo{display:flex;align-items:flex-end;gap:2px}#usB .duo div{flex:1}
+#usB .inconnu{background:var(--pale);border-radius:4px 4px 0 0}#usB .clair{background:var(--clair);border-radius:4px 4px 0 0}#usB .fonce{background:var(--fort)}
+#usB .legende{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}#usB .pastille{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
+#usB .faire{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px}#usB .faire i{width:6px;align-self:stretch;border-radius:3px;background:#ff6a3d}#usB .faire span{flex:1}#usB em{font-style:normal;color:var(--muted)}
+#usB .ligne{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--line)}#usB .ligne>span:first-child{flex:1}#usB .val{font-weight:700;white-space:nowrap}#usB .fin{width:80px;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+#usB .spark{flex:none}#usB .spark .fort{fill:var(--fort)}#usB .spark .pale{fill:var(--pale)}
+#usB .chip{display:inline-block;padding:3px 9px;border-radius:10px;border:1px solid var(--line);font-size:12px;font-weight:700;white-space:nowrap;background:none;color:inherit}
+#usB .chip.sert{background:var(--fort);color:var(--sur);border-color:var(--fort)}#usB .chip.jamais{background:#ffe3d9;color:#7a2408;border-color:#ffe3d9}#usB .chip.saison,#usB .chip.recul{background:var(--panel);color:var(--muted)}
+#usB .sec{display:flex;align-items:center;gap:8px;margin:6px 0 0;padding:0;border:0;background:none;font-size:12.5px;color:var(--muted)}
+#usB .boite{border:1px solid var(--line);border-radius:14px;padding:12px}#usB .boite p{font-size:13px;color:var(--muted)}#usB .alerte{border:3px solid var(--fort)}#usB .gros b{font-size:20px}
+#usB .jauge>div:first-child{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px}#usB .jauge small{display:inline}#usB .fond{position:relative;height:8px;border-radius:4px;background:var(--line);overflow:hidden}#usB .fond>div{height:100%;background:var(--fort)}
+#usB .pret{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px}
+#usB .serie{display:flex;flex-direction:column;gap:5px;padding-bottom:9px;border-bottom:1px solid var(--line)}#usB .serie>div:first-child{display:flex;justify-content:space-between;gap:8px}#usB .serie .fond{height:10px}
+#usB .serie .fond div{position:absolute;left:0;top:0;bottom:0}#usB .serie .fond .c{background:var(--clair)}#usB .serie .fond .f{background:var(--fort)}
+#usB .retour{display:flex;align-items:center;min-height:44px;font-weight:700}#usB .grand{font-size:40px;font-weight:900}#usB .bloc{border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:10px 0 0;margin:0}
+@media(min-width:900px){#usP{left:50%;top:4vh;bottom:4vh;width:min(600px,94vw);border-radius:22px;transform:translate(-50%,104vh)}#usP.on{transform:translate(-50%,0)}}

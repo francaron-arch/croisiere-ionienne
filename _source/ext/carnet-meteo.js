@@ -10,14 +10,14 @@ let WXS={},WXK=[];
 const WXR=new Set(); /* « Revenir au calcul » : un à la fois par jour */
 const WXVU=new Set(); /* jours déjà essayés depuis l'ouverture du carnet : pas de boucle sur un échec */
 const wxSpot=day=>{const id=wxNuit(DAY,day);return BY[id]?id:""};
-const wxPassee=day=>wxFinie(wxDate(day,VOYAGE),new Date().toLocaleString("sv-SE",{timeZone:"Europe/Athens"}).slice(0,13).replace(" ","T"));
+const wxPassee=day=>wxFinie(wxDate(day,VOYAGE),new Date().toLocaleString("sv-SE",{timeZone:VOYAGE.fuseau}).slice(0,13).replace(" ","T"));
 /* programme à jour : reçu du serveur, sans écriture en attente. Sinon le mouillage serait peut-être l'ancien. */
 const wxProg=()=>progReady()&&!!FRESH.prog&&!!FRESH.days;
 /* la journée chez Open-Meteo, au mouillage prévu : relevé si elle est passée, prévision sinon */
 async function wxDemande(day){const o=BY[wxSpot(day)];if(!o)return null;
   const date=wxDate(day,VOYAGE),a=new AbortController();setTimeout(()=>a.abort(),8000);
   const base=wxArchive(date,Date.now())?"https://archive-api.open-meteo.com/v1/archive":"https://api.open-meteo.com/v1/forecast";
-  const q="?latitude="+o.la.toFixed(3)+"&longitude="+o.lo.toFixed(3)+"&timezone=Europe%2FAthens&start_date="+date+"&end_date="+date+"&hourly=";
+  const q="?latitude="+o.la.toFixed(3)+"&longitude="+o.lo.toFixed(3)+"&timezone="+encodeURIComponent(VOYAGE.fuseau)+"&start_date="+date+"&end_date="+date+"&hourly=";
   /* la mer est un plus, avec sa propre limite de temps : muette, elle ne fait pas perdre le vent */
   const am=new AbortController();setTimeout(()=>am.abort(),6000);
   const mer=fetch("https://marine-api.open-meteo.com/v1/marine"+q+"wave_height,sea_surface_temperature&cell_selection=sea",{signal:am.signal}).then(m=>m.ok?m.json():null).catch(()=>null);
@@ -92,7 +92,7 @@ function wxForm(day){const w=WXE.base,dir=w&&w.dir!==null?Math.round(w.dir/45)%8
     '<label>Temps<select name="wxcode">'+WXCIELS.map(c=>opt(c,WMO(c)+" "+wxCiel(c),code)).join("")+'</select></label>'+
     '<label>Température (°C)<input name="wxt" type="number" inputmode="numeric" min="-30" max="60" required value="'+(w?w.t:"")+'"></label>'+
     '<label>Houle en mètres (facultatif)<input name="wxwave" type="number" inputmode="decimal" min="0" max="30" step="0.1" value="'+(w&&w.wave!==undefined?w.wave:"")+'"></label>'+
-    '<div class="acts"><button class="btn">Enregistrer</button><button type="button" class="btn s" data-cn="wxno">Annuler</button></div></form>'}
+    '<div class="acts"><button class="btn skm">Enregistrer</button><button type="button" class="btn s" data-cn="wxno">Annuler</button></div></form>'}
 /* un redessin (donnée reçue) ne doit pas effacer ce qui est en train d'être saisi */
 function wxRestore(P,vieux){const f=P.querySelector('form[data-f="wx"]');if(!f||!WXE)return;
   if(vieux&&vieux.wxe===WXE&&Object.keys(WXE.v).length){f.replaceWith(vieux);return}
@@ -139,6 +139,11 @@ async function wxRevenir(day){const net="Il faut du réseau pour refaire le calc
   if(WXR.has(day))return;WXR.add(day); /* un second toucher comparerait avec le calcul du premier (#321) */
   const avant=JSON.stringify(DATA.wx[day]);
   try{const v=await wxFetch(day);if(!v){toast("Pas de météo disponible pour cette journée : ta version reste.",5000);return}
+    /* la mer muette ne fait pas perdre la houle et l'eau déjà notées */
+    const garde=DATA.wx[day]||{};
+    /* une houle saisie à la main ne devient pas une houle « calculée » : la version du skipper reste */
+    if(garde.auto===false&&garde.wave!==undefined&&v.wx.wave===undefined){toast("La mer n'a pas répondu : ta version reste.",5000);return}
+    ["wave","sea"].forEach(k=>{if(v.wx[k]===undefined&&garde[k]!==undefined)v.wx[k]=garde[k]});
     /* corrigée ailleurs pendant l'attente : la correction l'emporte */
     if(JSON.stringify(DATA.wx[day])===avant&&!(WXE&&WXE.day===day)&&v.spot===wxSpot(day))ST.set("carnet",wxId(day),v);
     else toast("La météo ou le programme vient de changer : rien n'a été remplacé.",5000)}
