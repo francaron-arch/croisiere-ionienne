@@ -3230,7 +3230,11 @@ T('E321', 'Météo du carnet : souvenir retiré pendant la saisie, « - » gard�
   await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres'));
   for (const [j, v] of [['jeu', '31'], ['ven', '33']]) { await p.$eval('#cnB [data-cn="wxedit"][data-id="' + j + '"]', e => e.click()); await sleep(30); await p.$eval('#cnB input[name="wxkn"]', (e, x) => { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); }, v); await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(30); }
   await sleep(1500); await p.evaluate(() => localStorage.removeItem('ion27:deny'));
-  const vus = [await champ('wxkn')]; await wxBtn(p, 'wxno'); vus.push(await champ('wxkn'));
+  /* « Corriger » sur l'autre jour : sa saisie s'ouvre, celle qu'on quitte attend son tour */
+  const a = await champ('wxkn'), autre = a === '31' ? 'ven' : 'jeu';
+  await p.$eval('#cnB [data-cn="wxedit"][data-id="' + autre + '"]', e => e.click()); await sleep(600);
+  const vus = [await champ('wxkn')]; ok(vus[0] !== a, 'saisie en attente non rouverte : ' + vus[0]);
+  await wxBtn(p, 'wxno'); vus.push(await champ('wxkn'));
   ok(vus.sort().join() === '31,33', 'saisies revenues : ' + vus.join());
   await wxBtn(p, 'wxno'); ok(!(await has(p, '#cnB form[data-f="wx"]')), 'un formulaire reste');
   return p;

@@ -78,7 +78,7 @@ let WXE=null,WXB=false; /* WXE : saisie en cours ; WXB : un calcul à la fois */
 /* saisies envoyées, pas encore confirmées par la base, par jour ; et les refusées qui attendent que le
    formulaire se libère (#321) */
 let WXS={},WXK=[];
-let WXR=false; /* « Revenir au calcul » : un à la fois */
+const WXR=new Set(); /* « Revenir au calcul » : un à la fois par jour */
 const WXVU=new Set(); /* jours déjà essayés depuis l'ouverture du carnet : pas de boucle sur un échec */
 const wxSpot=day=>{const id=wxNuit(DAY,day);return BY[id]?id:""};
 const wxPassee=day=>wxFinie(wxDate(day,VOYAGE),new Date().toLocaleString("sv-SE",{timeZone:"Europe/Athens"}).slice(0,13).replace(" ","T"));
@@ -145,10 +145,11 @@ function wxSave(f){const e=WXE,day=e.day,w=DATA.wx[day],kn=Number(f.elements.wxk
   const wx={kn:Math.round(kn),dir:dir===""?null:Number(dir),code:Number(f.elements.wxcode.value),t:Math.round(t)};
   /* corrigée sur un autre téléphone pendant la saisie : on ne l'écrase pas sans le demander (#321) */
   if(wxConflit(e.avant,w,wx)){if(!confirm("La météo de ce jour vient d'être corrigée sur un autre téléphone : "+wxTexte(w)+". La remplacer par la tienne ?"))return;e.avant=w}
-  const n=WFAILS;WXS[day]={day,v,wx,avant:w};ST.set("carnet",wxId(day),{day,at:now(),wx,spot:w?w.spot:wxSpot(day),auto:false});
+  const n=WFAILS;/* envoi précédent pas encore confirmé : l'avant reste celui d'avant mes envois */
+  WXS[day]={day,v,wx,avant:WXS[day]?WXS[day].avant:w};ST.set("carnet",wxId(day),{day,at:now(),wx,spot:w?w.spot:wxSpot(day),auto:false});
   if(WFAILS!==n){delete WXS[day];return}WXE=null;toast("Météo enregistrée");wxSuivante();renderCrew()}
 /* la saisie refusée suivante reprend le formulaire libre */
-function wxSuivante(){const s=!WXE&&WXK.shift();if(s)WXE={day:s.day,v:s.v,avant:s.avant,base:DATA.wx[s.day]||null,src:"Pas enregistrée : voici ta saisie."}}
+function wxSuivante(){const s=!WXE&&WXK.shift();if(s)WXE={day:s.day,rendu:s,v:s.v,avant:s.avant,base:DATA.wx[s.day]||null,src:"Pas enregistrée : voici ta saisie."}}
 /* la météo envoyée est-elle celle du carnet ? Par les valeurs : le filtre ne garde pas l'heure d'envoi */
 const wxPrise=s=>{const w=DATA.wx[s.day];return!!w&&!w.auto&&["kn","dir","code","t"].every(k=>w[k]===s.wx[k])};
 /* Refus arrivé après coup (Firebase répond plus tard, et remet l'ancienne valeur) : le formulaire revient
@@ -157,21 +158,29 @@ const wxPrise=s=>{const w=DATA.wx[s.day];return!!w&&!w.auto&&["kn","dir","code",
 function wxRefus(e){if(!e||e.code!=="permission-denied"||!Object.keys(WXS).length)return;
   setTimeout(()=>{const R=Object.values(WXS).filter(s=>!wxPrise(s)); /* prise : le refus visait autre chose */
     R.forEach(s=>delete WXS[s.day]);if(!R.length||!$("infoP").classList.contains("on"))return;
-    R.forEach(s=>{if(!(WXE&&WXE.day===s.day))WXK=WXK.filter(x=>x.day!==s.day).concat(s)});wxSuivante();renderCrew()},500)}
+    /* formulaire du même jour ouvert sans rien de tapé : la saisie refusée le remplace ; entamé, il est plus récent */
+    R.forEach(s=>{if(WXE&&WXE.day===s.day){if(Object.keys(WXE.v).length)return;WXE=null}
+      WXK=WXK.filter(x=>x.day!==s.day).concat(s)});wxSuivante();renderCrew()},500)}
+/* « Corriger » : une saisie rendue et laissée là retourne attendre ; celle qui attend pour ce jour s'ouvre */
+function wxOuvre(day){if(WXE&&WXE.rendu&&WXE.day!==day)WXK.unshift(WXE.rendu);
+  const i=WXK.findIndex(x=>x.day===day);
+  if(i>=0){WXK.unshift(WXK.splice(i,1)[0]);WXE=null;wxSuivante()}
+  else if(DATA.wx[day])WXE={day,v:{},avant:DATA.wx[day],base:DATA.wx[day],src:""};
+  else wxPropose(day)}
 /* panneau refermé pendant la saisie : elle est abandonnée, on retrouvera la ligne météo (#293) */
 APRES_FERME_INFOS.push(()=>{WXK=[];if(WXE){WXE=null;renderCarnet()}});
 /* le relevé d'abord, le remplacement ensuite : sans réponse, la saisie du skipper reste */
 async function wxRevenir(day){const net="Il faut du réseau pour refaire le calcul : ta version reste.";
   if(!navigator.onLine){toast(net,5000);return}
   if(!wxProg()||!FRESH.carnet){toast("Le programme n'est pas encore synchronisé : ta version reste. Réessaie dans un instant.",5000);return}
-  if(WXR)return;WXR=true; /* un second toucher comparerait avec le calcul du premier (#321) */
+  if(WXR.has(day))return;WXR.add(day); /* un second toucher comparerait avec le calcul du premier (#321) */
   const avant=JSON.stringify(DATA.wx[day]);
   try{const v=await wxFetch(day);if(!v){toast("Pas de météo disponible pour cette journée : ta version reste.",5000);return}
     /* corrigée ailleurs pendant l'attente : la correction l'emporte */
     if(JSON.stringify(DATA.wx[day])===avant&&!(WXE&&WXE.day===day)&&v.spot===wxSpot(day))ST.set("carnet",wxId(day),v);
     else toast("La météo ou le programme vient de changer : rien n'a été remplacé.",5000)}
   catch(e){console.warn("météo du carnet",e);toast(net,5000)}
-  finally{WXR=false}}
+  finally{WXR.delete(day)}}
 /* Page du carnet en grand : la photo plein écran, le mot dessous, et les flèches pour
    feuilleter les souvenirs publiés (ou les propositions) dans l'ordre. */
 let CNV=null; /* {c:collection, id} */
@@ -276,7 +285,7 @@ $("cnB").addEventListener("click",e=>{const t=e.target.closest("[data-cn]");if(!
   if(a==="nophoto"){CNP="";renderCrew()}
   else if(a==="rmphoto"){CNE.img="";CNS++;renderCrew()}
   else if(a==="edit")cnEdit(id);
-  else if(a==="wxedit"&&ISSK){WXK=WXK.filter(x=>x.day!==id);if(DATA.wx[id])WXE={day:id,v:{},avant:DATA.wx[id],base:DATA.wx[id],src:""};else wxPropose(id);renderCrew()}
+  else if(a==="wxedit"&&ISSK){wxOuvre(id);renderCrew()}
   else if(a==="wxno"){WXE=null;wxSuivante();renderCrew()}
   else if(a==="wxauto"&&ISSK)wxRevenir(id);
   else if(a==="pub"&&ISSK)cnPublish(id);
