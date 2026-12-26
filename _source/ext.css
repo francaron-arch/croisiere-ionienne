@@ -421,7 +421,7 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
   .spc>#lienH:empty+#newsS+*{margin-top:0}
   #splash h1+p{display:none}
   /* sans le paragraphe, les chiffres gardent leur écart sous le titre ; « non relié » reste en haut */
-  #splash .sfig{margin-top:16px}.spc>#lienH:not(:empty){margin-top:0}
+  #splash .sfig{margin-top:4px}.spc>#lienH:not(:empty){margin-top:0}
   #splash .sbt>button{min-height:38px}#splash .sbt>.cta{min-height:40px}
   .spc>#todoH{margin-top:auto;padding-top:14px;margin-bottom:12px}
   .spc>#todoH:empty+.sbt{margin-top:auto;padding-top:14px}
@@ -430,4 +430,22 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
   #splash #todoH .pas{row-gap:8px}
   #splash #todoH .pas button{position:relative;min-height:36px;padding-top:2px;padding-bottom:2px}
   #splash #todoH .pas button::after,#splash .sbt>button::after{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}
+}
+
+/* téléphone couché (#284) : peu de hauteur, de la largeur. Les chiffres et le texte d'accueil s'effacent,
+   le titre tient sur une ligne et l'encadré « pas relié » met son bouton à côté du texte, pour que
+   « Embarquer » soit à l'écran sans défiler */
+@media(orientation:landscape) and (max-height:500px){
+  .spc{padding-top:max(50px,calc(env(safe-area-inset-top) + 44px))!important;padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
+  .spc .sfig,.spc h1+p{display:none}
+  #splash h1{font-size:26px;max-width:none;margin-bottom:8px}
+  #splash .sbt{gap:8px}#splash .sbt>button{min-height:44px;padding:8px 14px;font-size:14px;border-radius:14px}
+  #splash .sbt>.cta{font-size:16px}
+  #todoH{margin:0 0 8px}
+  /* avec une annonce, la date et le titre cèdent la place et l'annonce prend la largeur : trois lignes au moins avant « OK, vu » ; au-delà de la
+     place, elle défile et une ombre au bas du cadre le dit (la bande jaune la cache une fois arrivé en bas) */
+  .spc:has(.newsb) :is(h1,#newsS~.kick){display:none}.spc:has(.newsb) #todoH{margin-top:auto}#splash .newsb p{max-width:none}.newsc{max-width:100%}.newsb{padding:6px 10px;max-width:100%;background:#ffd23f}.spc .newsb p{max-height:clamp(4.4em,calc(100svh - 290px),12em);overflow-y:auto;background:linear-gradient(#ffd23f,#ffd23f) bottom/100% 12px no-repeat local,linear-gradient(transparent,rgba(59,42,0,.35)) bottom/100% 10px no-repeat scroll}
+  #lienH{grid-template-columns:1fr auto;align-items:center;column-gap:12px;max-width:100%;margin-bottom:8px;padding:8px 12px}
+  #lienH p{grid-column:1}#splash #lienH p{font-size:13px}
+  #lienB{grid-column:2;grid-row:1/span 2}#lienF{grid-column:1/-1}
 }

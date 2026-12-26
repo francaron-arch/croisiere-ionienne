@@ -153,8 +153,8 @@ h3.sec{font-size:17px;margin:20px 0 8px}
 .sptop{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:max(14px,env(safe-area-inset-top)) 18px 0;font-weight:800;font-size:14px;font-family:var(--fh)}
 .sptop>span{background:rgba(255,255,255,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:6px 12px;border-radius:16px}
 .kick{display:inline-block;background:var(--accent);color:var(--fonce);font-weight:800;font-size:13.5px;padding:5px 12px;border-radius:16px;margin-bottom:12px;font-family:var(--fh)}
-#splash h1{font-size:clamp(34px,9.5vw,64px);font-weight:900;letter-spacing:-.02em;max-width:13ch}
-#splash p{font-size:16.5px;margin:12px 0 16px;max-width:46ch;color:#e2f1f7}
+#splash h1{font-size:clamp(34px,9.5vw,64px);font-weight:900;letter-spacing:-.02em;max-width:13ch;margin-bottom:12px} /* l'espace vient du titre : il reste quand le texte est masqué (#284) */
+#splash p{font-size:16.5px;margin:0 0 16px;max-width:46ch;color:#e2f1f7}
 .sfig{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:18px;max-width:560px}
 .sfig div{background:rgba(255,255,255,.13);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px;padding:9px 10px 8px}
 .sfig b{display:block;font:900 21px/1.1 var(--fh)}
@@ -172,7 +172,7 @@ h3.sec{font-size:17px;margin:20px 0 8px}
 .spft{display:flex;align-items:center;justify-content:space-between;gap:12px;align-self:stretch;max-width:560px}
 .dots i{width:22px;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}
 .dots i.on{background:#fff}
-@media(max-width:420px){.sfig{grid-template-columns:repeat(2,minmax(0,1fr))}#splash p{font-size:15.5px;margin:10px 0 14px}}
+@media(max-width:420px){.sfig{grid-template-columns:repeat(2,minmax(0,1fr))}#splash p{font-size:15.5px;margin:0 0 14px}}
 @media(max-height:700px){#splash p{display:none}}
 
 /* ---------- fiche ---------- */

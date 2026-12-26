@@ -95,6 +95,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Les photos défilent en continu, même avec l'option « réduire les animations » du téléphone (fondu sans zoom).
 - Badge « 👋 Bonjour » suivi du prénom, le même pour tous. Un skipper sans prénom lit « Bonjour capitaine ».
 - Les annonces non lues s'affichent ici (voir [Annonces](#annonces)).
+- 🧪 v2.9.3 : téléphone couché, les chiffres et le texte de présentation s'effacent, le titre tient sur une ligne et le bouton principal est à l'écran sans défiler, comme « Coller mon lien » ; avec un message du skipper, la date et le titre cèdent la place, l'annonce prend la largeur et, si elle est très longue, défile avec une ombre au bas du cadre. Sur petit écran, le titre garde un espace avec ce qui suit.
 - Les boutons changent selon la période :
 
 | Période | Bouton principal | Bouton équipage |
@@ -445,6 +446,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Une heure sans valeur, pas de réseau ou pas de réponse : aucune ligne, et l'appli réessaie à la prochaine ouverture du carnet. Une fois calculée, elle n'est pas refaite.
 - Le skipper peut la **corriger** ou la **noter lui-même** : « notée par le skipper », jamais recalculée. « Revenir au calcul » demande du réseau ; sans réponse, sa version reste.
 - ✅ v2.8.2 : « Ajouter la météo » s'ouvre prérempli : la journée elle-même (la prévision gardée sur le téléphone, avec son âge, puis Open-Meteo s'il répond), sinon le jour noté le plus proche, avec sa provenance. Rien n'est enregistré sans « Enregistrer ».
+- 🧪 v2.9.4 : fermer le panneau pendant une correction abandonne la saisie ; un enregistrement refusé la remet à l'écran, si le carnet est encore ouvert. Une correction reçue d'un autre téléphone pendant « Revenir au calcul » est gardée.
+- 🧪 v2.9.5 : une saisie en cours reste à l'écran quoi qu'il arrive au carnet (donnée reçue, dernier souvenir du jour retiré). Si ton téléphone a reçu entre-temps une correction faite sur un autre, « Enregistrer » montre sa valeur et demande avant de remplacer. Plusieurs enregistrements refusés reviennent l'un après l'autre. Toucher deux fois « Revenir au calcul » ne fait qu'un calcul.
 - Au-delà de 90 jours, l'appli interroge les archives d'Open-Meteo.
 - Sauvegardée avec le carnet. Restaurer une copie plus ancienne efface les météos plus récentes : les calculées reviennent, les corrections non.
 - En recette, les données d'essai ajoutent une météo fictive (les dates du voyage n'ont pas encore de relevé).
