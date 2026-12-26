@@ -3493,6 +3493,30 @@ T('E3154', 'Carnet : le skipper publie en série et voit ce qui reste, hors lign
   p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
   return p;
 });
+T('E340', 'Carnet : les boutons que seul le skipper a portent le liseré doré et ⚓, ceux de l\'auteur d\'une proposition non (#340)', async () => {
+  const q = (by, i) => ({ day: 'dim', text: 'Mot ' + i, img: '', by, at: i });
+  const ici = { la: 38.6, lo: 20.7 };
+  const db = { crew: CREW, carnet: { c1: { ...q('lea', 1), pos: ici }, 'pos-a1': { day: 'dim', at: 1, pos: ici }, 'bord-dim': { day: 'dim', at: 1, ev: { e1: { h: '10:00', x: 'Dauphins' } } } }, carnetp: { p1: q('lea', 2), p2: q('paul', 3) } };
+  /* les boutons d'une zone : « action+ » avec le repère, « action » sans ; l'ancre est celle de .skm::before */
+  const zone = (p, sel) => p.$$eval(sel, l => [...new Set(l.map(e => (e.dataset.cn || e.dataset.act || 'envoi') + (e.classList.contains('skm') && getComputedStyle(e, '::before').content.includes('⚓') ? '+' : '')))].sort().join());
+  const grand = async (p, id) => { await p.$eval('#cnB [data-cnid="' + id + '"]', e => e.click()); await sleep(300); const r = await zone(p, '#cnV [data-act]'); await shot(p, 'E340-' + id); await p.click('#cnV .cnx'); await sleep(200); return r; };
+  const tour = async (me, sk) => {
+    const p = await page(); await open(p, { sk, me, db }); await carnet(p); await jourC(p, 'dim');
+    const r = { lieux: await zone(p, '#cnB [data-cn="icino"]'), liste: await zone(p, '#cnB [data-cn="pubtout"],#cnB .cnp [data-cn]'), prop: await grand(p, 'p1'), publie: await grand(p, 'c1') };
+    await p.$eval('#cnB [data-cn="write"]', e => e.click()); await sleep(400); r.envoi = await zone(p, '#cnB form[data-f="carnet"] .acts button'); await p.$eval('#cnB [data-cn="write"]', e => e.click()); await sleep(300);
+    /* « Enregistrer » : d'une correction (souvenir publié pour le skipper, sa proposition pour l'équipier), puis de la météo */
+    await p.$eval('#cnB [data-cnid="' + (sk ? 'c1' : 'p1') + '"]', e => e.click()); await sleep(300); await p.$eval('#cnV [data-act="edit"]', e => e.click()); await sleep(400);
+    r.corr = await zone(p, '#cnB form[data-f="carnet"] .acts button'); await p.$eval('#cnB [data-cn="write"]', e => e.click()); await sleep(400);
+    if (sk) { if (!(await p.$('#cnB [data-cn="wxedit"]'))) await jourC(p, 'dim'); await p.$eval('#cnB [data-cn="wxedit"]', e => e.click()); await sleep(400); r.meteo = await zone(p, '#cnB form[data-f="wx"] .acts button'); await p.$eval('#cnB [data-cn="wxno"]', e => e.click()); await sleep(300);
+      r.noter = await zone(p, '#cnB [data-cn="bord"]'); await p.$eval('#cnB [data-cn="bord"]', e => e.click()); await sleep(400); r.bord = await zone(p, '#cnB form[data-f="bord"] .acts button,#cnB [data-cn="evno"]'); }
+    r.p = p; return r;
+  };
+  const s = await tour('fran', true);
+  ok(s.liste === 'edit,no+,pub+,pubtout+' && s.prop === 'edit,no+,pub+' && s.publie === 'del+,edit+,nopos+' && s.envoi === 'envoi+' && s.corr === 'envoi+' && s.meteo === 'envoi+,wxno' && s.noter === 'bord+' && s.bord === 'envoi+,evno+' && s.lieux === 'icino+', 'skipper : ' + [s.liste, s.prop, s.publie, s.envoi, s.corr, s.meteo, s.noter, s.bord, s.lieux].join(' | '));
+  const e = await tour('lea', false);
+  ok(e.liste === 'edit,no' && e.prop === 'edit,no' && e.publie === '' && e.envoi === 'envoi' && e.corr === 'envoi' && !(await e.p.$('#cnB .skm')), 'équipier : ' + [e.liste, e.prop, e.publie, e.envoi, e.corr].join(' | '));
+  return e.p;
+});
 T('E3155', 'Carnet à 100 photos : rien n\'est dessiné tant qu\'il est fermé, la semaine ne montre qu\'une photo par jour (#315)', async () => {
   const jpg = 'data:image/jpeg;base64,' + fs.readFileSync('photos/' + fs.readdirSync('photos').filter(f => /\.jpe?g$/.test(f))[0]).toString('base64').slice(0, 20000);
   const carnetDB = {}; for (let i = 0; i < 100; i++) carnetDB['x' + i] = { day: ['sam', 'dim', 'lun', 'mar', 'mer', 'jeu', 'ven'][i % 7], text: '', img: jpg, by: 'paul', at: i + 1 };
@@ -3640,6 +3664,7 @@ T('E3158', 'Carnet : lieu noté avec une photo pendant la croisière, annoncé, 
   ok(/Skorpios.*hors programme/s.test(await txt(p, '#cnB')) && /Kastos · Atokos · Kioni/.test(await txt(p, '#cnB')), 'escale non ajoutée ou programme changé : ' + await txt(p, '#cnB'));
   ok(!(await base(p)).prog || !Object.keys((await base(p)).prog).length, 'programme écrit');
   await noOverflow(p, 'Page du jour avec lieux notés'); await shot(p, 'E3158-jour');
+  ok(await p.$$eval('#cnB [data-cn="ici"],#cnB [data-cn="icino"]', l => l.length > 1 && l.every(e => e.classList.contains('skm'))), 'repère du skipper absent de « On est là » ou d\'un lieu noté (#340)');
   await p.$eval('#cnB [data-cn="icino"]', e => e.click()); await sleep(600);
   ok(!Object.keys((await base(p)).carnet).some(k => k.startsWith('pos-')), 'point non retiré');
   /* loin de la zone : rien */

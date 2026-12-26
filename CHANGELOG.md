@@ -8,6 +8,9 @@ Dans la vraie appli : 2.15.1
 - À la première ouverture, l'appli dit à quoi elle sert avant de demander ton prénom, et une seule fois. Ensuite « Qui es-tu ? » reste sur l'accueil.
 - Pour la relire : Espace équipage, onglet Groupe, « À quoi sert l'appli ? ».
 
+## 2.20.2 · 26/12
+- Skipper : dans le carnet, les boutons que toi seul as portent le liseré doré et ⚓.
+
 ## 2.20.1 · 26/12
 - Journal technique : une mise à jour de l'appli ratée sur le téléphone (réseau faible, portail wifi) y est maintenant écrite, avec la raison.
 
