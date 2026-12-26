@@ -129,7 +129,7 @@ function makeLocal(K){
   let uid=LS.get("ion27:uid");if(!uid){uid="l"+rid(10);LS.set("ion27:uid",uid)}
   const S={uid,mode:"local",
     sub(c,cb){(L[c]=L[c]||[]).push(cb);setTimeout(()=>emit(c))},
-    set(c,id,v,merge){if(LS.get("ion27:deny")==="apres")return tard(c,id,v);if(bad(v)||!cleSure(c)||!cleSure(id))return;db[c]=db[c]||{};db[c][id]=merge?mergeDeep(db[c][id],v):v;save();noter(c,id);emit(c)},
+    set(c,id,v,merge){if(!cleSure(c)||!cleSure(id))return;if(LS.get("ion27:deny")==="apres")return tard(c,id,v);if(bad(v))return;db[c]=db[c]||{};db[c][id]=merge?mergeDeep(db[c][id],v):v;save();noter(c,id);emit(c)},
     add(c,v){const id=rid(12);S.set(c,id,v);return id},
     upd(c,id,p){if(bad(p)||!cleSure(c)||!cleSure(id))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();noter(c,id);emit(c)},
     del(c,id){if(!cleSure(c)||!cleSure(id))return;if(db[c])delete db[c][id];save();emit(c,true)},
