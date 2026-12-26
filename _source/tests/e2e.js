@@ -3184,6 +3184,12 @@ T('E293', 'Météo du carnet : saisie abandonnée avec le panneau, enregistremen
     ok((await base(p)).carnet['meteo-ven'].wx.kn === 9, 'écrit malgré le refus');
     await wxBtn(p, 'wxno');
   }
+  /* enregistrement réussi, puis une autre écriture refusée : aucun formulaire ne revient */
+  await wxBtn(p, 'wxedit'); await taper('12'); await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
+  await wxBtn(p, 'write'); await p.type('#cnB textarea[name="text"]', 'Refusé'); await p.evaluate(() => localStorage.setItem('ion27:deny', '1'));
+  await p.$eval('#cnB form[data-f="carnet"] .acts .btn:not(.s)', e => e.click()); await sleep(1500);
+  await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+  ok(!(await forme()) && /12 nds/.test(await txt(p, '#cnB .cnwx')), 'refus d\'un souvenir : la météo déjà prise revient en saisie');
   /* « Revenir au calcul » : le relevé tarde, un autre téléphone corrige entre-temps */
   await p.evaluate(() => { const f = window.fetch; window.fetch = (u, o) => /start_date=/.test(String(u)) ? new Promise(r => setTimeout(r, 1500)).then(() => f(u)) : f(u, o); });
   await p.$eval('#cnB [data-cn="wxauto"]', e => e.click()); await sleep(300);
