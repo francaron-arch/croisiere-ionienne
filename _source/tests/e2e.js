@@ -3214,6 +3214,8 @@ T('E3156', 'Carnet : la feuille d\'ajout se range sans perdre la saisie, « reto
   ok((await p.$eval('#cnB input[name="wxkn"]', e => e.value)) === '17', 'météo saisie cachée en changeant de jour');
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.carnetp = {}; for (let i = 0; i < 25; i++) d.carnetp['q' + i] = { day: 'lun', text: 'Q' + i, img: '', by: 'paul', at: i + 1 }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }); await sleep(600);
   ok(await p.$$eval('#cnB .cnp', l => l.length) === 20 && /Publier les 20/.test(await txt(p, '#cnB')) && !/La première photo fera/.test(await txt(p, '#cnB')), 'liste des propositions non bornée');
+  await p.$eval('#cnB [data-cn="pubtout"]', e => e.click()); await sleep(2500);
+  ok(Object.keys((await base(p)).carnetp).length === 5, 'des propositions non affichées ont été publiées');
   p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
   return p;
 });

@@ -451,7 +451,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Toucher un jour ouvre sa page : la frise des jours, la couverture, « Au programme », la météo, les mots, nos photos, la carte du jour, puis chaque lieu avec sa photo et son crédit. Un jour sans souvenir le dit et reste affiché. « Retour » ramène à la semaine.
 - « ＋ Ajouter » reste en bas de l'écran ; depuis une journée il dit « Ajouter à mardi » et propose ce jour. La feuille d'ajout occupe l'écran ; « ‹ Voir le carnet » ou « retour » la range sans rien perdre (« Reprendre mon ajout »), « Effacer ma saisie » la vide.
 - Un souvenir publié se gère dans la photo en grand : le skipper le modifie ou le retire ; un équipier y lit à qui demander son retrait, qui le fait disparaître pour tout le monde.
-- Le skipper publie plusieurs propositions d'un toucher (« Publier les N ») : une par une, avec « 2 sur 3 publiées ». Ce qui ne part pas reste en attente et visible. Au-delà de six, les propositions se relisent sur leur page.
+- Le skipper publie plusieurs propositions d'un toucher (« Publier les N ») : une par une, avec « 2 sur 3 publiées ». Ce qui ne part pas reste en attente et visible. Au-delà de six, les propositions se relisent sur leur page. Vingt sont affichées à la fois et « Publier » ne publie que celles-là.
 - Le carnet n'est dessiné que lorsqu'il est à l'écran.
 
 **Trouver et remplir** (🧪 v2.11.0, #315, livraison 1 sur 4)
