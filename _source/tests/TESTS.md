@@ -136,6 +136,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U302 | Glisser en plein écran : gauche suivante, droite précédente ; rien si le geste est court, vertical ou la photo agrandie (#302) | unit |
 | X288 | Hors ligne : fausse page « OK », autre fichier ouvert en page, fausse photo, faux réglages : la bonne copie reste ; une page plus récente est gardée (#288) | auto |
 | U3150 | Carnet : jour proposé, avant 4 h la veille, aucun hors croisière (#315) | unit |
+| U3680 | Carnet : correction en cours gardée (seuls les champs changés), relue filtrée (#368) | unit |
 | U3151 | Carnet : brouillon relu filtré, identifiants refusés à la publication (#315) | unit |
 | U3152 | carnet : la période de la semaine, sur un ou deux mois | unit |
 | U3155 | position notée : arrondie, dans la zone seulement, près d'une escale ou en mer ; points reçus filtrés | unit |
@@ -295,6 +296,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E43 | La demande de prénom ne recouvre ni les urgences ni une fiche | auto |
 | E44 | Accueil 360 × 640 avec annonce non lue : « Urgences » visible sans défiler | auto |
 | E45 | Carnet : publier garde la correction pas encore reçue ; hors ligne, message et rien de publié | auto |
+| E3680 | Carnet : la correction d'un souvenir survit au rechargement (jour, mot, photo), sans doublon, même avant l'arrivée des souvenirs (#368) | auto |
 | E3150 | Carnet : bouton sur l'accueil, plusieurs photos, brouillon gardé après rechargement, double toucher, « à envoyer » hors ligne (#315) | auto |
 | E3151 | Carnet : proposition à l'identifiant réservé ou déjà au carnet, rien n'est écrasé (#315) | auto |
 | E3153 | Carnet raconté : « Notre semaine », page du jour, « retour » par étapes, photo du lieu signalée, grand texte (#315) | auto |
@@ -685,3 +687,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.25.2 | Accueil, pastilles sur une ligne (#412) : E412 nouveau ; le cas « deux rangées » sort d'E105. |
 | 26/12/2026 | v2.26.0 | « Tout est gardé » (#394) : E394, E3941 ; A3, A4, A5, E305, E322 et E346 en local. Sauvegarde des futurs voyages (#408) : U408, U4081, U4082, B10 (`npm run test:backup`) ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.27.0 | Barème du quiz (#410) : U410 ; U55, U60 à U62, U135, U181, U285, E47, E134, E181, E285, Q1 à Q9 suivent le nouveau barème ; toute la suite. |
+| 26/12/2026 | v2.27.1 | Carnet, correction gardée au rechargement (#368) : U3680, E3680 ; E24, E27, E315x et toute la suite carnet. |

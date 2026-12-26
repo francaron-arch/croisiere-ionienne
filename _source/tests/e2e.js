@@ -1200,6 +1200,46 @@ T('E27', 'Carnet : modifier un souvenir (skipper tout, équipier sa proposition)
   await shot(p, 'E27-carnet-modifie');
   return p;
 });
+T('E3680', 'Carnet : la correction d\'un souvenir survit au rechargement, sans doublon (#368)', async () => {
+  const db = { crew: CREW, carnetp: { p1: { day: 'lun', text: 'La mienne', img: '', by: 'paul', at: 2 } } };
+  const p = await page(); await open(p, { me: 'paul', db }); await carnet(p);
+  const press = async s => { await p.$eval(s, e => e.click()); await sleep(400); };
+  const type = async t => { await p.$eval('#cnB textarea[name="text"]', e => { e.value = ''; }); await p.type('#cnB textarea[name="text"]', t); await sleep(900); };
+  const save = () => press('#cnB form[data-f="carnet"] .acts .btn');
+  const read = () => p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+  const reload = async () => { await p.reload({ waitUntil: 'load' }); await sleep(3500); await carnet(p); };
+  const val = () => p.$eval('#cnB textarea[name="text"]', e => e.value).catch(() => null);
+  const jour = () => p.$eval('#cnB select[name="day"]', e => e.value).catch(() => null);
+  await press('#cnB [data-cn="edit"]'); await type('Corrigée'); await p.select('#cnB form[data-f="carnet"] select', 'mar'); await sleep(900);
+  await reload();
+  ok(/Modifier le souvenir/.test(await txt(p, '#cnB')) && await val() === 'Corrigée' && await jour() === 'mar', 'correction perdue : ' + await val());
+  /* souvenirs pas encore arrivés : ni doublon ni saisie perdue */
+  await p.evaluate(() => { localStorage.setItem('ion27:cache', '1'); const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); window.name = JSON.stringify(x.carnetp); delete x.carnetp; localStorage.setItem(k, JSON.stringify(x)); });
+  await reload(); await save();
+  let d = await read();
+  ok(!d.carnetp && await val() === 'Corrigée' && /pas encore arrivés/.test(await txt(p, '#toast')), 'avant les souvenirs : ' + JSON.stringify(d.carnetp) + ' ' + await txt(p, '#toast'));
+  await p.evaluate(() => { localStorage.removeItem('ion27:cache'); const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); x.carnetp = JSON.parse(window.name); localStorage.setItem(k, JSON.stringify(x)); });
+  await reload(); await save(); d = await read();
+  ok(Object.keys(d.carnetp).join() === 'p1' && d.carnetp.p1.text === 'Corrigée' && d.carnetp.p1.day === 'mar' && d.carnetp.p1.at === 2 && !d.carnet, 'mal enregistrée : ' + JSON.stringify(d.carnetp));
+  await reload(); ok(await val() === null, 'correction enregistrée qui revient');
+  /* abandonnée : ne revient pas */
+  await press('#cnB [data-cn="edit"]'); await type('Jetée');
+  p.once('dialog', () => {}); await p.evaluate(() => { window.confirm = () => true; }); await press('#cnB [data-cn="write"]'); await reload();
+  ok(await val() === null, 'correction abandonnée qui revient');
+  /* autre photo choisie, retrouvée ; publiée entre-temps : le texte reste */
+  await press('#cnB [data-cn="edit"]');
+  await (await p.$('#cnB input[name="file"]')).uploadFile('photos/' + fs.readdirSync('photos').find(f => /\.jpe?g$/.test(f)));
+  await p.waitForFunction(() => document.querySelector('#cnB .cnprev'), { timeout: 20000 }); await type('Avec photo'); await reload();
+  ok(await has(p, '#cnB .cnprev') && await val() === 'Avec photo', 'photo choisie perdue');
+  await p.evaluate(() => { const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); x.carnet = { p1: x.carnetp.p1 }; delete x.carnetp.p1; localStorage.setItem(k, JSON.stringify(x)); });
+  await reload(); await save(); d = await read();
+  ok(!d.carnetp.p1 && d.carnet.p1.text === 'Corrigée' && /publié ou retiré/.test(await txt(p, '#toast')) && await val() === 'Avec photo', 'publié entre-temps : ' + await txt(p, '#toast'));
+  /* photo pas prête à la fermeture */
+  await press('#cnB [data-cn="write"]'); await p.evaluate(() => new Promise(fin => { const o = indexedDB.open('ion27-brouillon', 1); o.onsuccess = () => { const t = o.result.transaction('b', 'readwrite'); t.objectStore('b').put({ c: 'carnet', id: 'p1', base: { day: 'mar', text: 'Corrigée', img: '' }, p: {}, reste: 1 }, 'demo:corr'); t.oncomplete = () => fin(); }; }));
+  await reload(); ok(/pas prête/.test(await txt(p, '#cnB .pherr') || ''), 'photo pas prête non dite : ' + await txt(p, '#cnB'));
+  p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
+  return p;
+});
 T('E28', 'Fermer « Espace équipage » ou les infos ramène à l\'écran d\'où l\'on vient', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
   const home = async () => { await sleep(600); return !(await cls(p, '#splash', 'off')); };

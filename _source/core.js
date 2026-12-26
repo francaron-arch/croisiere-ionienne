@@ -457,6 +457,17 @@ function cnPending(j,prop,pub){const done=[],lost=[];
 function cnPatch(base,next){const p={};for(const k of["day","text","img"])if(next[k]!==base[k])p[k]=next[k];return p}
 /* le lieu noté vaut pour le jour où il a été lu : déplacer un souvenir l'en détache (#315) */
 function cnSansAncienLieu(x,p){return p.day&&x.pos?{...p,pos:null}:p}
+/* ---------- correction en cours, gardée sur le téléphone (#368) ----------
+   {c, id, base : le souvenir ouvert, p : les seuls champs changés, reste : photo à rechoisir}.
+   sansPhoto : une photo se préparait ou a échoué ; le champ vide n'est pas un retrait voulu. null : rien à garder. */
+function cnAGarder(edit,cur,sansPhoto){const p=cnPatch(edit.base,cur);if(sansPhoto&&!cur.img)delete p.img;
+  return Object.keys(p).length||sansPhoto?{c:edit.c,id:edit.id,base:edit.base,p,...(sansPhoto?{reste:1}:{})}:null}
+/* Relue du téléphone : mêmes filtres que le reste, ou null. */
+function cnRelu(d){if(!d||typeof d!=="object"||!["carnet","carnetp"].includes(d.c)||!okId(d.id))return null;
+  const champs=o=>{const r={};if(o&&typeof o==="object"){if(CDAYS.includes(o.day))r.day=o.day;if(typeof o.text==="string")r.text=o.text.slice(0,400);if(o.img===""||okImg(o.img))r.img=o.img}return r};
+  const base=champs(d.base),p=champs(d.p);
+  if(Object.keys(base).length<3||!Object.keys(p).length&&!d.reste)return null;
+  return{c:d.c,id:d.id,base,p,...(d.reste?{reste:1}:{})}}
 /* ---------- ajouter au carnet (#315) ----------
    Une feuille d'ajout prend jusqu'à CN_MAX photos, une proposition par photo. */
 const CN_MAX=10;

@@ -539,6 +539,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - ✅ Seuls les champs changés sont envoyés : si deux personnes corrigent le même champ, la dernière l'emporte. Hors ligne, la correction s'affiche tout de suite et part au retour du réseau.
 - ✅ Proposition publiée ou retirée pendant qu'on la corrige : un message, et la saisie reste à l'écran. Si la correction a été faite hors ligne, elle peut être perdue (jusqu'à la v1.25).
 - ✅ v1.27 : une correction faite hors ligne est gardée sur le téléphone ; si la proposition a été publiée ou retirée sans elle, le texte revient dans le formulaire avec un message.
+- 🧪 v2.27.1 (#368) : une correction en cours (jour, mot, photo) est gardée sur le téléphone. Si la page se recharge, le formulaire « Modifier le souvenir » revient avec elle ; une photo qui n'était pas prête est redemandée. Elle s'efface quand on enregistre ou annule. Enregistrer avant que les souvenirs soient arrivés ne crée rien : un message demande de réessayer. Une ancienne version de l'appli n'y touche pas.
 - ✅ v1.27 : « Publier » relit la proposition sur le serveur au moment de publier, et garde donc la dernière correction reçue par la base. Il faut du réseau ; sinon un message le dit et la proposition reste en attente.
 
 - ✅ v2.1.1 : la photo qu'on est en train de choisir reste, même si une donnée de l'équipage arrive au même moment.

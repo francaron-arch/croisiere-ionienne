@@ -124,15 +124,27 @@ function cnIdb(mode,f){if(!window.indexedDB)return Promise.resolve(); /* démo (
   o.onsuccess=()=>{const db=o.result;try{const t=db.transaction("b",mode),r=f(t.objectStore("b"));
     t.oncomplete=()=>{db.close();ok(r.result)};t.onabort=()=>{db.close();ko(t.error)}}catch(e){db.close();ko(e)}}})}
 let CNT2=0;
-/* une correction en cours n'est pas un brouillon : elle ne touche pas à ce qui est gardé */
-function cnSauve(){clearTimeout(CNT2);CNT2=0;if(!TK||VIS||CNE.edit)return;
+/* Une correction en cours est gardée sous sa propre clé (#368) : une version d'avant ne la prend pas
+   pour un nouveau souvenir, qu'elle enverrait en double. Elle ne touche pas au brouillon d'ajout ;
+   hors correction, elle est effacée (enregistrée ou abandonnée). */
+const cnCleCorr=()=>TK+":corr";
+function cnSauve(){clearTimeout(CNT2);CNT2=0;if(!TK||VIS)return;
+  const ed=CNE.edit;
+  if(ed){const g=cnAGarder(ed,{day:CNE.day,text:CNE.text,img:CNE.img},!!CNP);
+    cnIdb("readwrite",b=>g?b.put(g,cnCleCorr()):b.delete(cnCleCorr())).catch(e=>console.warn("brouillon",e));return}
   const d={day:CNE.day,text:CNE.text,imgs:CNE.imgs,reste:CNE.reste||0,lost:CNE.lost||""};
-  cnIdb("readwrite",b=>d.text||d.imgs.length||d.reste?b.put(d,TK):b.delete(TK)).catch(e=>console.warn("brouillon",e))}
+  cnIdb("readwrite",b=>{b.delete(cnCleCorr());return d.text||d.imgs.length||d.reste?b.put(d,TK):b.delete(TK)}).catch(e=>console.warn("brouillon",e))}
 /* la frappe n'écrit pas les photos à chaque lettre */
 function cnSauveTard(){clearTimeout(CNT2);CNT2=setTimeout(cnSauve,400)}
 document.addEventListener("visibilitychange",()=>{if(CNT2&&document.visibilityState==="hidden")cnSauve()});
 if(TK&&!VIS)cnIdb("readonly",b=>b.get(TK)).then(d=>{const x=cnBrouillon(d);if(!x||cnDirty()||CNE.edit)return;const{reste,...garde}=x;Object.assign(CNE,garde);
   if(reste){CNMANQUE=reste;CNW=true;toast(reste>1?reste+" photos n'étaient pas prêtes : choisis-les à nouveau":"Une photo n'était pas prête : choisis-la à nouveau",9000);cnSauve()}
+  renderCrew()}).catch(e=>console.warn("brouillon",e));
+/* La correction revient sans attendre les souvenirs : le formulaire se dessine depuis ce qui est gardé. */
+if(TK&&!VIS)cnIdb("readonly",b=>b.get(cnCleCorr())).then(d=>{const x=cnRelu(d);if(!x||cnDirty()||CNE.edit)return;
+  CNE={...x.base,...x.p,imgs:[],edit:{c:x.c,id:x.id,base:x.base}};CNW=true;CNRANGE=false;
+  /* redit dans la feuille : le message, lui, peut passer sur l'accueil sans être vu */
+  if(x.reste){CNMANQUE=1;toast("Une photo n'était pas prête : choisis-la à nouveau",9000)}
   renderCrew()}).catch(e=>console.warn("brouillon",e));
 function cnEdit(id){const c=DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",x=DATA[c].find(y=>y.id===id);if(!x||!cnCanEdit(c,x))return;
   if(cnDirty()&&!confirm(CNE.imgs.length?"Abandonner ton ajout en cours, photos comprises ?":"Abandonner ce que tu étais en train d'écrire ?"))return;
@@ -165,6 +177,8 @@ function cnCheck(){clearTimeout(cnT);if(!FRESH.carnet||!FRESH.carnetp)return;
 function cnSave(text){const{c:from,id,base}=CNE.edit,img=CNE.img;
   /* une proposition publiée pendant que le skipper la corrigeait : on corrige la version publiée */
   const c=[from,ISSK?"carnet":from].find(k=>DATA[k].some(x=>x.id===id)),x=c&&DATA[c].find(y=>y.id===id);
+  /* juste après une réouverture ou sans réseau : absent ne veut pas dire retiré (#368) */
+  if(!x&&!(SRV.carnet&&SRV.carnetp)){CNE.text=text;cnSauve();toast("Les souvenirs ne sont pas encore arrivés : ta correction reste là, réessaie dans un instant.",6000);return}
   if(!x||!cnCanEdit(c,x)){delete CNE.edit;CNE.text=text;if(CNE.img){CNE.imgs=[{id:rid(20),img:CNE.img}];CNE.img=""}cnSauve();toast("Ce souvenir vient d'être publié ou retiré. Si tu l\'envoies, ce sera un nouveau souvenir. Ta saisie reste à l'écran",6000);renderCrew();return}
   const p=cnSansAncienLieu(x,cnPatch(base,{day:CNE.day,text,img}));
   if(!Object.keys(p).length){cnReset();renderCrew();return}
@@ -209,7 +223,7 @@ function tCarnet(){const day=CNE.day||(CNE.edit?"":cnAujourdhui());
   /* après la croisière, « Revivre la croisière » mène ici : la carte reste à un toucher */
   if(PHASE()==="after"&&!VIS&&!open&&!CNVUE)h+='<button class="btn s" data-cn="carte">🗺️ Revoir la carte et le programme</button>';
   if(open){h+='<h2>'+(ed?"Carnet de bord":"Ajouter au carnet")+'</h2><p class="hint2">'+(ISSK?"Tu publies ce qui entre dans le carnet, et tu peux y écrire toi-même.":"Propose des photos ou un mot : le skipper choisit ce qui entre dans le carnet.")+'</p><div class="acts">'+(!ed&&cnSaisie()?'<button class="btn s" data-cn="ranger">‹ Voir le carnet</button>':'')+'<button class="btn s" data-cn="write" aria-expanded="true">'+(ed?"Annuler la modification":cnSaisie()?"Effacer ma saisie":"Fermer")+'</button></div>';
-    h+='<form class="frm" data-f="carnet">'+(ed?'<h3>Modifier le souvenir</h3>':'')+'<label>Jour<select name="day">'+(day?'':'<option value="" selected>Choisis le jour</option>')+CDAYS.map(d=>'<option value="'+d+'"'+(d===day?" selected":"")+'>'+esc(dayName(d))+'</option>').join("")+'</select></label>'+(ed?'':cnLieuFeuille(day))+'<label>Un mot<textarea name="text" rows="3" maxlength="400" placeholder="Le moment du jour…">'+esc(CNE.text)+'</textarea></label>'+(ed?'<label>Photo (facultatif)<input type="file" name="file" accept="image/*"></label>'+(CNP==="wait"?'<p class="hint2 phwait">⏳ Préparation de la photo…</p>':CNP==="err"?'<p class="pherr" role="alert">'+PHERR+'</p><button type="button" class="btn s sm" data-cn="nophoto">Continuer sans photo</button>':CNE.img?'<img class="cnprev" src="'+esc(CNE.img)+'" alt="Photo choisie"><button type="button" class="btn s sm" data-cn="rmphoto">Retirer la photo</button>':''):cnChoix())+'<div class="acts"><button class="btn'+(ISSK&&(!ed||CNE.edit.c==="carnet")?" skm":"")+'"'+(CNP==="err"?" disabled":"")+'>'+(ed?"Enregistrer":cnEnvoi())+'</button></div></form>';
+    h+='<form class="frm" data-f="carnet">'+(ed?'<h3>Modifier le souvenir</h3>':'')+'<label>Jour<select name="day">'+(day?'':'<option value="" selected>Choisis le jour</option>')+CDAYS.map(d=>'<option value="'+d+'"'+(d===day?" selected":"")+'>'+esc(dayName(d))+'</option>').join("")+'</select></label>'+(ed?'':cnLieuFeuille(day))+'<label>Un mot<textarea name="text" rows="3" maxlength="400" placeholder="Le moment du jour…">'+esc(CNE.text)+'</textarea></label>'+(ed?(CNMANQUE?'<p class="pherr" role="alert">Une photo n\'était pas prête : choisis-la à nouveau.</p>':'')+'<label>Photo (facultatif)<input type="file" name="file" accept="image/*"></label>'+(CNP==="wait"?'<p class="hint2 phwait">⏳ Préparation de la photo…</p>':CNP==="err"?'<p class="pherr" role="alert">'+PHERR+'</p><button type="button" class="btn s sm" data-cn="nophoto">Continuer sans photo</button>':CNE.img?'<img class="cnprev" src="'+esc(CNE.img)+'" alt="Photo choisie"><button type="button" class="btn s sm" data-cn="rmphoto">Retirer la photo</button>':''):cnChoix())+'<div class="acts"><button class="btn'+(ISSK&&(!ed||CNE.edit.c==="carnet")?" skm":"")+'"'+(CNP==="err"?" disabled":"")+'>'+(ed?"Enregistrer":cnEnvoi())+'</button></div></form>';
     return h+(WXE?wxForm(WXE.day):"")}
   h+=cnRecit();
   /* le bouton reste sous le pouce ; sur une page de jour, il ajoute à ce jour-là */
@@ -220,8 +234,8 @@ $("cnB").addEventListener("input",e=>{const f=e.target.form;if(f&&f.dataset.f===
 $("cnB").addEventListener("change",e=>{if(e.target.name!=="file"||!e.target.form||e.target.form.dataset.f!=="carnet"||!e.target.files[0])return;
   if(!CNE.edit){const l=[...e.target.files];e.target.value="";cnPrendre(l);return}
   /* le numéro écarte la réponse d'une photo remplacée ou abandonnée entre-temps */
-  const file=e.target.files[0],n=++CNS;e.target.value="";CNE.img="";CNP="wait";renderCrew();
-  shrink(file).then(d=>{if(n!==CNS)return;CNE.img=d;CNP="";renderCrew()}).catch(err=>{console.warn(err);if(n!==CNS)return;CNP="err";renderCrew()})});
+  const file=e.target.files[0],n=++CNS;e.target.value="";CNMANQUE=0;CNE.img="";CNP="wait";cnSauve();renderCrew();
+  shrink(file).then(d=>{if(n!==CNS)return;CNE.img=d;CNP="";cnSauve();renderCrew()}).catch(err=>{console.warn(err);if(n!==CNS)return;CNP="err";cnSauve();renderCrew()})});
 /* Les photos choisies sont préparées une à une (mémoire du téléphone) et gardées au fur et à mesure.
    Leur identifiant est fixé ici : renvoyer le même brouillon ne crée pas de doublon. */
 async function cnPrendre(files){CNMANQUE=0; /* rechoisies : le rappel a servi */
@@ -270,8 +284,8 @@ $("cnB").addEventListener("click",e=>{const t=e.target.closest("[data-cn]");if(!
   if(a==="relire"){cnAller("relire");return}
   if(a==="pubtout"){if(ISSK)cnPublierTout(id);return}
   if(a==="write"){if(t.getAttribute("aria-expanded")==="true"){if(cnDirty()&&!confirm(QUIT_MSG))return;cnReset()}else{CNRANGE=false;CNW=true;if(DAY[CNVUE]&&!cnSaisie())CNE.day=CNVUE}renderCrew();$("infoP").scrollTop=$("carnetP").scrollTop=0;return}
-  if(a==="nophoto"){CNP="";renderCrew()}
-  else if(a==="rmphoto"){CNE.img="";CNS++;renderCrew()}
+  if(a==="nophoto"){CNP="";cnSauve();renderCrew()}
+  else if(a==="rmphoto"){CNE.img="";CNS++;cnSauve();renderCrew()}
   else if(a==="rmimg"){CNE.imgs=CNE.imgs.filter(x=>x.id!==id);cnSauve();renderCrew()}
   else if(a==="edit")cnEdit(id);
   else if(a==="wxedit"&&ISSK){wxOuvre(id);renderCrew()}
