@@ -648,6 +648,11 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     ok(!/planté/.test(await txt(p, '#cnB')) && /Essai :/.test(await txt(p, '#cnB')), 'jour du carnet avec les données d\'essai');
     await p.$eval('#inX', e => e.click()); await sleep(500);
     await p.screenshot({ path: SHOTS + '/R1-essai.png' });
+    /* lieux notés et livre de bord d'essai (#315) */
+    ok(d.carnet['bord-lun'] && d.carnet['pos-demo-1'], 'ni lieu ni livre de bord d\'essai');
+    await p.$eval('#infoB', e => e.click()); await sleep(500); await p.$eval('#itabs [data-t="carnet"]', e => e.click()); await sleep(400);
+    await jourC(p, 'lun'); ok(/Livre de bord/.test(await txt(p, '#cnB .cnbord')) && /Skorpios/.test(await txt(p, '#cnB')), 'jour d\'essai : ' + await txt(p, '#cnB'));
+    await p.$eval('#inX', e => e.click()); await sleep(500);
     /* météo d'essai (#35) : celle corrigée à la main n'est plus d'essai, « Retirer » la garde */
     ok(d.carnet['meteo-sam'] && d.carnet['meteo-dim'] && d.carnet['meteo-dim'].demo, 'météo d\'essai absente');
     await p.evaluate(() => { const k = 'ion27db:essai2', x = JSON.parse(localStorage.getItem(k)); x.carnet['meteo-dim'] = { day: 'dim', wx: { kn: 3, dir: null, code: 0, t: 26 }, spot: '', auto: false }; localStorage.setItem(k, JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: 'rec:' + k })); });
@@ -657,6 +662,7 @@ T('R1', 'Recette : bandeau, données et hors-ligne séparés de la production', 
     ok(!d.carnet['meteo-sam'] && d.carnet['meteo-dim'] && d.carnet['meteo-dim'].wx.kn === 3, 'retrait de la météo d\'essai : ' + Object.keys(d.carnet).join());
     delete d.carnet['meteo-dim']; if (!Object.keys(d.carnet).length) delete d.carnet;
     ok(!(d.boat || {}).fiche, 'la fiche du bateau fictive est restée');
+    ok(!(d.carnet || {})['bord-lun'] && !(d.carnet || {})['pos-demo-1'], 'lieu ou livre de bord d\'essai restés');
     ok(!demoIds(d).length, 'restes : ' + demoIds(d).join(', '));
     ok(mine(d) === before, 'une saisie à la main a disparu : ' + mine(d) + ' au lieu de ' + before);
     await p.goto(B + '/index.html', { waitUntil: 'load' }); await sleep(1500);
@@ -3609,6 +3615,12 @@ T('E3157', 'Carnet : graphe de la semaine, journée en matin, midi et soir, « p
   await carnet(p); await sleep(7500);
   w = (await base(p)).carnet['meteo-mer'];
   ok(w && w.wx.kn === 14 && !('wave' in w.wx), 'mer muette : ' + JSON.stringify(w));
+  /* la mer muette ne fait pas perdre une houle déjà notée quand on refait le calcul (#328) */
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.carnet['meteo-mer'] = { day: 'mer', wx: { kn: 5, dir: 90, code: 3, t: 22, wave: .9 }, spot: d.carnet['meteo-mer'].spot, auto: true }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }); await sleep(600);
+  await jourC(p, 'mer'); await wxBtn(p, 'wxauto', 'mer'); await sleep(7500);
+  w = (await base(p)).carnet['meteo-mer'];
+  ok(w.wx.kn === 14 && w.wx.wave === .9, 'houle perdue : ' + JSON.stringify(w.wx));
+  await p.$eval('#cnB [data-cn="semaine"]', e => e.click()); await sleep(300);
   /* équipier, journée passée sans relevé : c'est dit */
   const d = await base(p); delete d.carnet['meteo-dim'];
   await open(p, { me: 'paul', db: d }); await carnet(p);
@@ -3702,6 +3714,33 @@ T('E3159', 'Carnet : livre de bord du skipper, facultatif, lu par l\'équipage, 
   await open(p, { me: 'lea', db: d }); await carnet(p); await jourC(p, 'mar');
   ok(/Mouillage à Kastos/.test(await txt(p, '#cnB .cnbord')) && !(await has(p, '#cnB [data-cn="bord"]')), 'équipier');
   await open(p, { db: d, hash: 'v=demo' }); ok(!/Kastos à|Mouillage à Kastos/.test(await txt(p, '#cnB') || ''), 'le visiteur lit le livre de bord');
+  return p;
+});
+T('E3280', 'Carnet, restes : grand texte, « à envoyer » sur le livre de bord, publier depuis la semaine, lieu relu après dix minutes (#328)', async () => {
+  const p = await page(); await faireDate(p, '2027-08-24T15:00:00+03:00');
+  await p.ctx.overridePermissions(BASE, ['geolocation']); await p.setGeolocation({ latitude: 38.44812, longitude: 20.69531 });
+  const db = { crew: CREW, carnetp: { p1: { day: 'dim', text: 'Depuis la semaine', img: '', by: 'paul', at: 1 } } };
+  await open(p, { sk: true, me: 'fran', db }); await carnet(p);
+  await p.$eval('#cnB [data-cn="pub"][data-id="p1"]', e => e.click()); await sleep(900);
+  ok(/Dimanche/.test(await txt(p, '#cnB h2')) && /Depuis la semaine/.test(await txt(p, '#cnB')), 'publié mais pas montré : ' + await txt(p, '#cnB h2'));
+  /* grand texte : les colonnes du graphe ne rognent rien */
+  await p.$eval('#cnB [data-cn="semaine"]', e => e.click()); await sleep(300);
+  await p.evaluate(() => { document.documentElement.style.fontSize = '200%'; document.querySelector('#cnB .cngraf').style.fontSize = '200%'; }); await sleep(300);
+  ok(await p.$$eval('#cnB .cnbars button', l => l.length === 8 && l.every(b => b.scrollWidth <= b.clientWidth + 1)), 'graphe rogné');
+  await p.evaluate(() => { document.documentElement.style.fontSize = ''; });
+  /* livre de bord sans réseau : « à envoyer » */
+  await jourC(p, 'mar'); await p.setOfflineMode(true);
+  await p.$eval('#cnB .cnbord summary', e => e.click()); await sleep(200); await wxBtn(p, 'bord', 'mar');
+  await p.type('#cnB input[name="evx"]', 'Sans réseau'); await p.$eval('#cnB form[data-f="bord"] .acts .btn', e => e.click()); await sleep(600);
+  ok(/à envoyer/.test(await txt(p, '#cnB .cnbord')), 'pas dit « à envoyer » : ' + await txt(p, '#cnB .cnbord'));
+  await p.setOfflineMode(false);
+  /* feuille quittée puis retrouvée onze minutes plus tard : la position est relue */
+  await wxBtn(p, 'write'); await sleep(600); ok(/près de Kioni/.test(await txt(p, '#cnB .cnpos')), await txt(p, '#cnB'));
+  /* le navigateur de test garde sa position une minute : on lui en donne une autre à la main */
+  await p.evaluate(() => { navigator.geolocation.getCurrentPosition = f => f({ coords: { latitude: 38.7, longitude: 20.745 } }); const vrai = Date.now; Date.now = () => vrai() + 660000; });
+  const jourF = async d => { await p.select('#cnB form[data-f="carnet"] select', d); await sleep(900); };
+  await jourF('dim'); await jourF('mar');
+  ok(/près de Skorpios/.test(await txt(p, '#cnB .cnpos')), 'ancien lieu gardé : ' + await txt(p, '#cnB .cnpos'));
   return p;
 });
 T('E190', 'Météo du carnet : calculée pour les journées finies, lue par l\'équipage, hors ligne aussi', async () => {

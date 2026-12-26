@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.15.1
 
+## 2.21.1 · 26/12
+- Carnet : publier depuis « Notre semaine » montre la journée ; « à envoyer » s'affiche aussi sur le livre de bord ; refaire la météo sans la mer garde la houle ; en grand texte, le graphe défile au lieu d'être coupé ; une photo pas prête est redite dans la feuille d'ajout.
+
 ## 2.21.0 · 26/12
 - À la première ouverture, l'appli dit à quoi elle sert avant de demander ton prénom, et une seule fois. Ensuite « Qui es-tu ? » reste sur l'accueil.
 - Pour la relire : Espace équipage, onglet Groupe, « À quoi sert l'appli ? ».

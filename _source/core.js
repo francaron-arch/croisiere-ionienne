@@ -332,7 +332,7 @@ function cleanBord(l){const out={};okDocs(l).forEach(d=>{if(!CDAYS.includes(d.da
   if(txt(d.voiles,80))o.voiles=txt(d.voiles,80);if(txt(d.quart,80))o.quart=txt(d.quart,80);
   const ev=Object.entries(d.ev&&typeof d.ev==="object"?d.ev:{}).filter(([id,e])=>okId(id)&&e&&txt(e.x,200)).map(([id,e])=>({id,h:cnHeure(e.h),x:txt(e.x,200)})).sort((a,b)=>a.h<b.h?-1:a.h>b.h?1:0);
   if(ev.length)o.ev=ev;
-  if(Object.keys(o).length)out[d.day]=o});return out}
+  if(Object.keys(o).length)out[d.day]=d.demo===true?{...o,demo:true}:o});return out} /* demo : livre des données d'essai, retirable */
 /* « 6 h 40 » entre le départ et l'arrivée ; rien si l'un manque ou si l'arrivée précède */
 function cnDuree(a,b){if(!cnHeure(a)||!cnHeure(b))return"";const m=h=>+h.slice(0,2)*60+ +h.slice(3),n=m(b)-m(a);return n>0?Math.floor(n/60)+" h"+(n%60?" "+String(n%60).padStart(2,"0"):""):""}
 /* ---------- météo du carnet (#35) ----------

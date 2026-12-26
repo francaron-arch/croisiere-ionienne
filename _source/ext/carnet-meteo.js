@@ -139,6 +139,8 @@ async function wxRevenir(day){const net="Il faut du réseau pour refaire le calc
   if(WXR.has(day))return;WXR.add(day); /* un second toucher comparerait avec le calcul du premier (#321) */
   const avant=JSON.stringify(DATA.wx[day]);
   try{const v=await wxFetch(day);if(!v){toast("Pas de météo disponible pour cette journée : ta version reste.",5000);return}
+    /* la mer muette ne fait pas perdre la houle et l'eau déjà notées */
+    const garde=DATA.wx[day]||{};["wave","sea"].forEach(k=>{if(v.wx[k]===undefined&&garde[k]!==undefined)v.wx[k]=garde[k]});
     /* corrigée ailleurs pendant l'attente : la correction l'emporte */
     if(JSON.stringify(DATA.wx[day])===avant&&!(WXE&&WXE.day===day)&&v.spot===wxSpot(day))ST.set("carnet",wxId(day),v);
     else toast("La météo ou le programme vient de changer : rien n'a été remplacé.",5000)}

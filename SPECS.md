@@ -541,6 +541,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Un lieu retiré reste dans les copies de sauvegarde déjà faites ; restaurer le carnet peut le ramener.
 - Un téléphone resté sur une ancienne version ne montre ni lieux ni livre de bord, et une proposition publiée par lui perd son lieu.
 
+**Restes des relectures** (🧪 v2.21.1, #328)
+- Une publication depuis « Notre semaine » ouvre la journée du souvenir. Les photos pas prêtes à la réouverture restent dites dans la feuille d'ajout. Lieux notés et livre de bord pas encore reçus par la base : « à envoyer ». « Refaire » ou « Revenir au calcul » sans réponse sur la mer garde la houle et l'eau déjà notées.
+- Recette : les données d'essai ajoutent un lieu noté et un livre de bord sur lundi ; « Retirer » les enlève (un livre modifié par le skipper reste).
+
 ### Photos (carnet et idées)
 ✅ v1.21
 - La photo est réduite à 900 px sur le téléphone avant l'envoi.

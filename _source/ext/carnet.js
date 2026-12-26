@@ -45,6 +45,7 @@ function shelterCheck(o,nuit){const date=nightDate(nuit),D=DAY[nuit].D.toLowerCa
 let CNE={day:"",text:"",img:"",imgs:[]},CNW=false,CNP="";
 /* Ajout à montrer : l'écran y est amené dès qu'il est dessiné (avec Firebase, il n'arrive pas
    forcément au rafraîchissement qui suit l'envoi). */
+let CNMANQUE=0; /* photos pas prêtes quand l'appli s'est fermée : redit dans la feuille, pas seulement 9 s */
 let CNF=null,CNS=0,CNH=null; /* CNH : souvenir encadré quelques secondes, à chaque redessin */
 function cnFocus(){if(!$("carnetP").classList.contains("on"))return;const at=id=>id&&$("cnB").querySelector('[data-cnid="'+id+'"]'),h=at(CNH);if(h)h.classList.add("cnew");
   const el=at(CNF);if(!el)return;CNH=CNF;CNF=null;el.classList.add("cnew");el.scrollIntoView({block:"center"});setTimeout(()=>{CNH=null;const x=$("cnB").querySelector(".cnew");if(x)x.classList.remove("cnew")},4000)}
@@ -111,7 +112,7 @@ const cnBlank=()=>({day:"",text:"",img:"",imgs:[]});
 const cnAujourdhui=()=>cnJour(now(),VOYAGE.annee,VOYAGE.mois,VOYAGE.jours);
 /* du travail en cours serait perdu : photo en préparation, saisie, ou correction d'un souvenir */
 const cnDirty=()=>!!(CNP||(CNE.edit?Object.keys(cnPatch(CNE.edit.base,CNE)).length:(CNE.text||CNE.img||CNE.imgs.length)));
-function cnReset(){CNRANGE=false;CNGPS=null;if(CNE.lost)cnForget(CNE.lost);CNE=cnBlank();CNW=false;CNP="";CNS++;cnSauve();cnCheck()}
+function cnReset(){CNRANGE=false;CNGPS=null;CNMANQUE=0;if(CNE.lost)cnForget(CNE.lost);CNE=cnBlank();CNW=false;CNP="";CNS++;cnSauve();cnCheck()}
 /* ---------- brouillon gardé sur le téléphone (#315) ----------
    Android ferme souvent l'appli pendant qu'on choisit ses photos : la saisie en cours (jour, mot,
    photos) est gardée dans IndexedDB, le stockage simple étant trop petit pour dix photos. Sans
@@ -130,7 +131,7 @@ function cnSauve(){clearTimeout(CNT2);CNT2=0;if(!TK||VIS||CNE.edit)return;
 function cnSauveTard(){clearTimeout(CNT2);CNT2=setTimeout(cnSauve,400)}
 document.addEventListener("visibilitychange",()=>{if(CNT2&&document.visibilityState==="hidden")cnSauve()});
 if(TK&&!VIS)cnIdb("readonly",b=>b.get(TK)).then(d=>{const x=cnBrouillon(d);if(!x||cnDirty()||CNE.edit)return;const{reste,...garde}=x;Object.assign(CNE,garde);
-  if(reste){toast(reste>1?reste+" photos n'étaient pas prêtes : choisis-les à nouveau":"Une photo n'était pas prête : choisis-la à nouveau",9000);cnSauve()}
+  if(reste){CNMANQUE=reste;CNW=true;toast(reste>1?reste+" photos n'étaient pas prêtes : choisis-les à nouveau":"Une photo n'était pas prête : choisis-la à nouveau",9000);cnSauve()}
   renderCrew()}).catch(e=>console.warn("brouillon",e));
 function cnEdit(id){const c=DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",x=DATA[c].find(y=>y.id===id);if(!x||!cnCanEdit(c,x))return;
   if(cnDirty()&&!confirm(CNE.imgs.length?"Abandonner ton ajout en cours, photos comprises ?":"Abandonner ce que tu étais en train d'écrire ?"))return;
@@ -181,17 +182,20 @@ async function cnPublish(id,serie){
   if(CNPUB){toast("Une publication est en cours, réessaie dans un instant");return}if(!DATA.carnetp.some(y=>y.id===id))return;
   const net="Il faut du réseau pour publier : la proposition reste en attente.";
   if(!navigator.onLine){if(serie)CNRAISON="Il faut du réseau pour publier.";else toast(net,5000);return"reseau"}
-  CNPUB=true;if(!serie)CNF=id;let r="non";
+  CNPUB=true;if(!serie)CNF=id;let r="non";const jour=(DATA.carnetp.find(y=>y.id===id)||{}).day;
   try{const ok=await ST.publish("carnetp","carnet",id,d=>{const x=cleanCarnet([{id,...d}])[0];return{day:x.day,text:x.text,img:x.img,by:x.by,at:x.at,...(x.pos?{pos:x.pos}:{})}});
     if(ok===true)r="ok";else if(!serie)toast(ok==="pris"?non:"Cette proposition a déjà été publiée ou retirée",5000)}
   catch(e){console.warn("publier",e);const refus=e&&e.code==="permission-denied";if(!refus)r="reseau";
     /* en série, le compte final remplacerait le message : la raison lui est confiée */
     if(serie)CNRAISON=refus?"La base a refusé la publication.":navigator.onLine?"Réseau trop lent pour publier.":"Il faut du réseau pour publier.";
     else toast(refus?"Échec : ce changement n'a pas été enregistré":navigator.onLine?"Réseau trop lent pour publier : la proposition reste en attente.":net,6000)}
-  CNPUB=false;renderCrew();return r}
+  CNPUB=false;
+  /* publié depuis « Notre semaine », qui ne montre qu'une photo par jour : on va à sa journée */
+  if(r==="ok"&&!serie&&!CNVUE&&jour&&$("carnetP").classList.contains("on")){CNVUE=jour;CNF=id}
+  renderCrew();if(!serie)syncHist();return r}
 /* Photos de la feuille d'ajout, avec de quoi en retirer une. */
 function cnChoix(){const n=CNE.imgs.length;
-  return(n?'<div class="cnimgs">'+CNE.imgs.map((x,i)=>'<span><img src="'+esc(x.img)+'" alt="Photo '+(i+1)+'"><button type="button" data-cn="rmimg" data-id="'+esc(x.id)+'" aria-label="Retirer la photo '+(i+1)+'">✕</button></span>').join("")+'</div>':'')+
+  return(CNMANQUE?'<p class="pherr" role="alert">'+(CNMANQUE>1?CNMANQUE+" photos n'étaient pas prêtes : choisis-les à nouveau.":"Une photo n'était pas prête : choisis-la à nouveau.")+'</p>':'')+(n?'<div class="cnimgs">'+CNE.imgs.map((x,i)=>'<span><img src="'+esc(x.img)+'" alt="Photo '+(i+1)+'"><button type="button" data-cn="rmimg" data-id="'+esc(x.id)+'" aria-label="Retirer la photo '+(i+1)+'">✕</button></span>').join("")+'</div>':'')+
     (n<CN_MAX&&CNP!=="wait"?'<label>'+(n?"Ajouter d'autres photos":"Photos (facultatif, "+CN_MAX+" au plus)")+'<input type="file" name="file" accept="image/*" multiple></label>':'')+
     (CNP==="wait"?'<p class="hint2 phwait">⏳ Préparation des photos…</p>':CNP==="err"?'<p class="pherr" role="alert">'+PHERR+'</p><button type="button" class="btn s sm" data-cn="nophoto">Continuer sans elle</button>':'')}
 function cnEnvoi(){const n=CNE.imgs.length;if(ISSK)return n>1?"Publier "+n+" photos":"Publier";return n>1?"Envoyer "+n+" photos au skipper":n?"Envoyer la photo au skipper":"Proposer"}

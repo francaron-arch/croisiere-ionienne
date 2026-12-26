@@ -40,7 +40,7 @@ function cnAjoutes(d,prevus){const vus=new Set(prevus.map(o=>o.id));
   return cnPoints(d).map(p=>cnPres(p,cnEscales())).filter(o=>o&&!vus.has(o.id)&&vus.add(o.id))}
 const cnHeureDe=t=>new Date(t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
 function cnNotes(d){const L=DATA.ici.filter(x=>x.day===d);if(!ISSK||!L.length)return"";
-  return'<h3>Lieux notés</h3><ul class="cnnotes">'+L.map(x=>'<li><span>'+esc(cnHeureDe(x.at)+" · "+cnOu(x))+'</span><button class="btn s sm skm" data-cn="icino" data-id="'+esc(x.id)+'">Retirer</button></li>').join("")+'</ul>'}
+  return'<h3>Lieux notés</h3><ul class="cnnotes">'+L.map(x=>'<li><span>'+esc(cnHeureDe(x.at)+" · "+cnOu(x))+(cnAttend(x.id)?' <small class="cnatt">⏳ à envoyer</small>':'')+'</span><button class="btn s sm skm" data-cn="icino" data-id="'+esc(x.id)+'">Retirer</button></li>').join("")+'</ul>'}
 /* ---------- livre de bord ----------
    Tout est facultatif, une case vide ne s'affiche pas. Le skipper seul le remplit ; seuls les champs
    changés partent, et chaque événement a son identifiant : deux téléphones ne s'écrasent pas. */
@@ -55,6 +55,7 @@ function cnBord(d){const b=DATA.bord[d]||{},has=Object.keys(b).length;if(!has&&!
     (b.dep||b.arr?'<p class="hint2">'+esc([b.dep?"Départ "+b.dep:"",b.arr?"Arrivée "+b.arr:""].filter(Boolean).join(" · "))+'</p>':'')+
     (puces.length?'<p class="cnbpuces">'+puces.map(x=>'<span>'+esc(x)+'</span>').join("")+'</p>':'')+
     (b.ev?'<ul class="cnbev">'+b.ev.map(e=>'<li><small>'+esc(e.h)+'</small> '+esc(e.x)+'</li>').join("")+'</ul>':'')+
+    (cnAttend("bord-"+d)?'<p class="cnatt">⏳ à envoyer</p>':'')+
     (ISSK?'<button class="btn s skm" data-cn="bord" data-id="'+d+'">＋ Noter</button>':'')+'</details>'}
 function cnBordOuvre(day){if(!ISSK)return;const b=DATA.bord[day]||{},v={};BORDCH.forEach(k=>{v[k]=b[k]===undefined?"":String(b[k])});
   const t=cnDuMomentJ(day)?new Date(now()).toTimeString().slice(0,5):"";
@@ -74,7 +75,7 @@ function cnBordSauve(){const{day,v,base}=CNBE,o={},nb=k=>Number(v[k].replace(","
   for(const [k,min,max] of [["moteur",0,24],["baro",870,1085]])if(v[k]!==base[k]){if(v[k]&&!(nb(k)>=min&&nb(k)<=max)){toast(k==="moteur"?"Heures moteur : entre 0 et 24":"Baromètre : entre 870 et 1085 hPa",5000);return}o[k]=v[k]?nb(k):null}
   ["dep","arr","voiles","eau","gasoil","quart"].forEach(k=>{if(v[k]!==base[k])o[k]=v[k].trim()||null});
   if(v.evx.trim())o.ev={[rid(12)]:{h:v.evh,x:v.evx.trim()}};
-  if(Object.keys(o).length){const n=WFAILS;ST.set("carnet","bord-"+day,{day,at:now(),...o},true);if(WFAILS!==n)return;toast("Livre de bord noté")}
+  if(Object.keys(o).length){const n=WFAILS;ST.set("carnet","bord-"+day,{day,at:now(),demo:false,...o},true);if(WFAILS!==n)return;toast("Livre de bord noté")}
   CNBE=null;CNBOPEN=day;renderCrew()}
 function cnBordRetirer(id){if(!ISSK||!CNBE||!confirm("Retirer cet événement ?"))return;ST.set("carnet","bord-"+CNBE.day,{day:CNBE.day,at:now(),ev:{[id]:null}},true);renderCrew()}
 $("cnB").addEventListener("input",e=>{if(CNBE&&e.target.form&&e.target.form.dataset.f==="bord")CNBE.v[e.target.name]=e.target.value});

@@ -564,7 +564,7 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .cnretrait{opacity:.75;font-size:14px!important;margin-top:10px}
 /* météo du carnet : graphe de la semaine, journée, matin midi soir (#315). Calme, tranquille, agité, musclé. */
 .cngraf{overflow-x:auto;margin:0 0 8px;padding:8px 4px;border:1px solid var(--line);border-radius:16px}
-.cnbars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
+.cnbars{display:grid;grid-template-columns:repeat(8,minmax(min-content,1fr));gap:2px} /* grand texte : le graphe défile, rien n'est coupé */
 .cnbars button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:11px;cursor:pointer}
 .cnbars u{display:flex;align-items:flex-end;width:100%;height:56px;text-decoration:none}.cnbars i{display:block;width:100%;border-radius:4px 4px 0 0}
 .cnbars b{min-height:2.6em;line-height:1.3;text-align:center}
