@@ -16,7 +16,9 @@ const okId=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(x);
 const okUrl=x=>typeof x==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(x);
 const okImg=x=>okUrl(x)||(typeof x==="string"&&x.length<350000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x));
 const okDocs=l=>(Array.isArray(l)?l:[]).filter(d=>d&&okId(d.id));
-const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"],PDAYS=["dim","lun","mar","mer","jeu","ven"];
+const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"];
+/* tous les jours du voyage, dans l'ordre, et ceux ouverts aux escales (ni l'arrivée ni le départ) */
+const CDAYS=Object.values(VOYAGE.jours),PDAYS=CDAYS.filter(d=>d!==VOYAGE.roles.premier&&d!==VOYAGE.roles.dernier);
 /* le jour d'une idée (#316) : une escale se propose du dimanche au vendredi, une simple idée n'importe quel jour du voyage */
 const jourIdee=(stop,day)=>(stop?PDAYS:CDAYS).includes(day)?day:"";
 /* un texte reste un texte, un nombre le devient ; tout le reste (objet, liste, vrai/faux) est vidé */
@@ -148,6 +150,14 @@ function tripPath(k,rec){return rec?"rec_"+k:k}
    (hors ligne sans copie) : on garde alors l'état connu de l'appareil (wasSk). */
 function skRole(o){if(o.owner===undefined)return o.wasSk?"keep":"no";if(o.owner)return o.owner===o.uid?"owner":"no";return o.device?"code":"no"}
 
+/* ---------- prénom (#346) ---------- */
+/* Faut-il demander qui on est ? Pas de prénom sur ce téléphone, ou l'équipage est arrivé sans ma fiche (retirée par
+   le skipper). Tant qu'il n'est pas arrivé, un prénom gardé sur le téléphone suffit : sinon un réseau lent le redemanderait. */
+function sansPrenom(me,recu,crew){return!me||(!!recu&&!crew.some(m=>m.id===me&&m.name))}
+/* La présentation de la première ouverture : une fois par téléphone et par voyage, pour qui est relié et n'a jamais
+   donné de prénom. Ni visiteur, ni personne sans lien. */
+function doitPresenter({vis,tk,me,vu}){return!vis&&!!tk&&!me&&!vu}
+
 /* ---------- textes ---------- */
 /* Le même bonjour pour tout le monde : « Bonjour » suivi du prénom. */
 function hello(n){return"Bonjour "+String(n||"").trim()+" !"}
@@ -221,7 +231,7 @@ const seaOk=m=>!!(m&&m.hourly&&Array.isArray(m.hourly.time)&&Array.isArray(m.hou
 const metFresh=(c,now,maxAge)=>!!c&&now-c.t<(seaOk(c.m)?maxAge:Math.min(maxAge,2*60e3));
 /* Journée dont on dort la nuit ici (#175) : c'est le programme qui le dit, pas le jour écrit sur la
    fiche. Deux nuits au même endroit : la première qui n'est pas finie. past(id) : nuit déjà passée. */
-function sleepDay(days,id,past){const L=days.filter(d=>d.id!=="s28"&&d.night===id).map(d=>d.id);return L.find(d=>!past(d))||L[L.length-1]||null}
+function sleepDay(days,id,past){const L=days.filter(d=>d.id!==VOYAGE.roles.dernier&&d.night===id).map(d=>d.id);return L.find(d=>!past(d))||L[L.length-1]||null}
 /* ---------- que faire d'une liste reçue (#137) ----------
    sure : le serveur a confirmé (seul cas qui autorise à modifier). take : on l'affiche. Une liste
    vide venue de la seule copie de la base n'efface pas le programme gardé. */
@@ -303,7 +313,6 @@ function quizHard(docs,ids,me,max){const D=docs.filter(d=>ids.includes(d.id)&&Ob
 
 /* ---------- carnet de bord ----------
    carnet : ce qui est publié (skipper seul). carnetp : les propositions de l'équipage. */
-const CDAYS=["sam","dim","lun","mar","mer","jeu","ven","s28"];
 function cleanCarnet(l){return okDocs(l).filter(d=>CDAYS.includes(d.day)).map(d=>({id:d.id,day:d.day,text:String(d.text==null?"":d.text).slice(0,400),img:okImg(d.img)?d.img:"",by:okId(d.by)?d.by:"",...(cnPos(d.pos)?{pos:cnPos(d.pos)}:{}),at:typeof d.at==="number"&&isFinite(d.at)?d.at:0}))
   .filter(d=>d.text||d.img).sort((a,b)=>CDAYS.indexOf(a.day)-CDAYS.indexOf(b.day)||a.at-b.at)}
 /* ---------- position notée et livre de bord (#315) ----------
@@ -373,7 +382,7 @@ const wxNiveau=kn=>kn<10?0:kn<16?1:kn<22?2:3;
 /* Date d'un jour du voyage, mouillage de sa nuit (le samedi du retour prend celle du vendredi) et
    journée finie : après 20 h, ici = « AAAA-MM-JJTHH » à l'heure grecque. */
 function wxDate(day,v){const n=Object.keys(v.jours).find(k=>v.jours[k]===day);return v.annee+"-"+String(v.mois+1).padStart(2,"0")+"-"+String(n).padStart(2,"0")}
-function wxNuit(days,day){const d=days[day==="s28"?"ven":day];return d&&d.night||""}
+function wxNuit(days,day){const d=days[day===VOYAGE.roles.dernier?VOYAGE.roles.finNav:day];return d&&d.night||""}
 function wxFinie(date,ici){return ici>=date+"T20"}
 /* Le jour noté le plus proche d'un jour sans météo (à égalité, le précédent) : sa météo est proposée à la saisie. */
 function wxProche(wx,day){const i=CDAYS.indexOf(day);return CDAYS.filter(d=>d!==day&&wx[d]).sort((a,b)=>Math.abs(CDAYS.indexOf(a)-i)-Math.abs(CDAYS.indexOf(b)-i)||CDAYS.indexOf(a)-CDAYS.indexOf(b))[0]||""}
@@ -480,12 +489,12 @@ function seaRoute(G,a,b){const{la0,lo0,dla,dlo,h,w}=SEA,{g,comp,sea}=G,N=w*h;
    d = {id, miles, types:[types des escales dans l'ordre], night: type de l'endroit où l'on dort}.
    Règles du voyage : 25 MN au plus, départ tard le premier samedi, retour à la base à temps le
    vendredi (départ 8 h, 5,5 nœuds, 1 h par escale), une nuit au mouillage (ou à la base). */
-function dayAlerts(d){const a=[];if(d.id==="s28")return a;
+function dayAlerts(d){const a=[],r=VOYAGE.roles;if(d.id===r.dernier)return a;
   if(d.miles>25)a.push("Plus de 25 MN dans la journée");
-  if(d.id==="sam"&&d.miles>6)a.push("Départ vers 20 h : garder une étape très courte");
-  if(d.id==="ven"){if(d.types[d.types.length-1]!=="base")a.push("Le vendredi doit finir à la base");
+  if(d.id===r.premier&&d.miles>6)a.push("Départ vers 20 h : garder une étape très courte");
+  if(d.id===r.finNav){if(d.types[d.types.length-1]!=="base")a.push("Le vendredi doit finir à la base");
     else if(d.miles/5.5+d.types.length-1>7.5)a.push("Retour à la base tard (après 15 h 30 en partant à 8 h)")}
-  if(d.id!=="sam"&&d.night!=="nuit"&&d.night!=="base")a.push("Pas de nuit au mouillage");
+  if(d.id!==r.premier&&d.night!=="nuit"&&d.night!=="base")a.push("Pas de nuit au mouillage");
   return a}
 /* ---------- suppression d'une escale retenue (v1.20.5) ---------- */
 /* Une idée n'est « au programme » que si sa fiche existe encore : supprimée, elle redevient à retenir. */
