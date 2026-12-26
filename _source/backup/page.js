@@ -171,7 +171,7 @@ function page(voyage, c, maintenant) {
   const sous = [s ? semaineDe(s).replace(/^s/, 'S') : 'Aucune semaine relevée', quand ? 'relevé ' + (T.releveExact ? 'le ' : 'vers le ') + jourDe(quand) : ''].filter(Boolean).join(' · ');
   const sec = (id, h) => `<section id="s-${id}">${h}</section>`;
   return `<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ce qui sert</title><style>${CSS}</style></head>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ce qui sert</title><meta name="claude:search" content="Tableau de bord d’usage d’une appli d’équipage : ce qui sert, les fonctions, la participation et le jeu, en totaux anonymes. Onglets et barres, pensé pour le téléphone."><style>${CSS}</style></head>
 <body><main>
 <header style="display:flex;flex-direction:column;gap:10px"><div><h1>Ce qui sert</h1><small>${sous} · toi à part</small></div>
 <nav>${[['resume', 'Résumé'], ['fonctions', 'Fonctions'], ['equipage', 'Équipage'], ['jeu', 'Jeu']].map(([i, n]) => `<a href="#${i}">${n}</a>`).join('')}</nav>
