@@ -388,6 +388,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E129 | Remarque : refus tardif, texte gardé ; erreur automatique refusée muette ; clé visiteur masquée ; toucher à côté ferme sans perdre (#129) | auto |
 | E159 | Deux skippers : journée changée ailleurs non écrasée sans avertir (garder ou écraser) ; résa supprimée ailleurs qui ne revient pas seule (#159) | auto |
 | E322 | Accueil, petit téléphone debout : annonce trop longue, une ombre dit la suite ; courte, rien de plus (#322) | auto |
+| E329 | Accueil couché (568×320, 640×360, 667×375), avant, à bord et après, une ou deux annonces : à chaque cran du défilement, « Urgences » ne couvre aucun texte du message ni son compteur et reste touchable (#329) | auto |
 | E327 | Depuis une journée, recherche d'un lieu fermée (croix, « Fermer », Échap, à côté, retour, bandeau, placement annulé) : la saisie revient ; accueil : on demande ; un lieu choisi garde type, lien et « Pourquoi » ; chargement lent, double toucher, jour abandonné, recherche relancée après un point (#327) | auto |
 | E316 | Liste : « Ajouter à … » sous chaque jour (les 8), formulaire court prérempli, annuler, texte piégé, retour à la liste, jour sur la fiche (#316) | auto |
 | E3162 | Bas de journée : idées reçues sans saut, 3 puis « N autres », « Propositions » coupé, samedi, escale un samedi refusée, visiteur et après la croisière sans rien (#316) | auto |
@@ -599,3 +600,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | sans version | Page privée « Ce qui sert » (#238) : U328 à U333, B6 complété ; toute la suite unitaire. |
 | 26/12/2026 | v2.20.2 | Carnet, repère du skipper (#340) : E340, qui échoue sans la correction ; toute la suite. |
 | 26/12/2026 | v2.21.0 | Première ouverture (#346) : U346, E3461 à E3465 ; E1872, notes et quiz écrivent le prénom au lieu de le toucher ; toute la suite. |
+| 26/12/2026 | v2.21.0 | « Urgences » et message sur téléphone couché (#329) : E329, qui échoue sans la correction ; accueil (E305, E322, E284) ; toute la suite par GitHub à la recette. |

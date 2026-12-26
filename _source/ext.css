@@ -500,7 +500,8 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
    le titre tient sur une ligne et l'encadré « pas relié » met son bouton à côté du texte, pour que
    « Embarquer » soit à l'écran sans défiler */
 @media(orientation:landscape) and (max-height:500px){
-  .spc{padding-top:max(50px,calc(env(safe-area-inset-top) + 44px))!important;padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
+  /* la zone qui défile commence sous « Urgences » : avec un simple retrait en haut, le message passait dessous (#329) */
+  .spc{top:max(50px,calc(env(safe-area-inset-top) + 48px));padding-top:0!important;padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
   .spc .sfig,.spc h1+p{display:none}
   #splash h1{font-size:26px;max-width:none;margin-bottom:8px}
   #splash .sbt{gap:8px}#splash .sbt>button{min-height:44px;padding:8px 14px;font-size:14px;border-radius:14px}

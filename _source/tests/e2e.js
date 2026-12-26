@@ -4046,6 +4046,42 @@ T('E305', 'Accueil : sous une longue annonce non lue, « Urgences » entier sans
   return p;
 });
 
+/* ---------- accueil : téléphone couché, « Urgences » et le message du skipper (#329) ---------- */
+T('E329', 'Accueil couché : en faisant défiler, « Urgences » ne passe jamais sur le message ni son compteur, et reste entier et touchable (#329)', async () => {
+  const long = ('Assurance voyage à prendre avant le 15 mars, pensez à vérifier que votre carte bancaire ne la donne pas déjà. ').repeat(4).slice(0, 400);
+  const une = DBE(); une.news = { a: { t: long, by: 'skipper', at: J } };
+  const deux = DBE(); deux.news = { a: { t: long, by: 'skipper', at: J }, b: { t: long, by: 'skipper', at: J - 1000 } };
+  const p = await page();
+  for (const [w, h] of [[568, 320], [640, 360], [667, 375]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true });
+    for (const phase of ['prep', 'trip', 'after']) for (const db of [une, deux]) {
+      const ou = w + '×' + h + ' ' + phase + ' ' + Object.keys(db.news).length + ' annonce(s)';
+      await open(p, { me: 'paul', db, query: '?local&phase=' + phase });
+      ok(await p.$('#newsS .newsb'), 'annonce absente, ' + ou);
+      /* à chaque cran du défilement : le texte visible (rogné par la zone qui défile) ne touche pas le bouton */
+      const pb = await p.evaluate(() => {
+        const z = document.querySelector('#splash .spc'), b = document.getElementById('urgTop');
+        for (let y = 0; y <= z.scrollHeight - z.clientHeight + 8; y += 6) {
+          z.scrollTop = y;
+          const u = b.getBoundingClientRect(), v = z.getBoundingClientRect();
+          if (u.height <= 20 || u.top < 0 || u.right > innerWidth || document.elementFromPoint(u.x + u.width / 2, u.y + u.height / 2) !== b) return 'bouton caché à ' + y;
+          const it = document.createTreeWalker(document.getElementById('newsS'), NodeFilter.SHOW_TEXT);
+          for (let n; (n = it.nextNode());) {
+            const g = document.createRange(); g.selectNodeContents(n);
+            for (const r of g.getClientRects())
+              if (Math.max(r.top, v.top) < Math.min(r.bottom, u.bottom) && Math.max(r.left, u.left) < Math.min(r.right, u.right)) return 'sur « ' + n.textContent.slice(0, 30) + ' » à ' + y;
+          }
+        }
+        return '';
+      });
+      ok(!pb, pb + ', ' + ou);
+      await noOverflow(p, ou);
+      if (db === deux && phase === 'trip') await shot(p, 'E329-' + w);
+    }
+  }
+  return p;
+});
+
 /* #316 : bas de chaque journée en liste */
 const jours = p => p.$$eval('#cards .jour', l => l.map(e => e.dataset.j).join());
 const bloc = (p, j) => txt(p, '#cards .jour[data-j="' + j + '"]');
