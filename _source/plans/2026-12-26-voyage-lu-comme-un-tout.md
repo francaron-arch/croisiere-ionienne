@@ -1,4 +1,4 @@
-# L'appli lit un « voyage » (v2.17.1)
+# L'appli lit un « voyage » (v2.21.0)
 
 Demandé par François le 26/12/2026 : « les infos ne devraient pas être dans le code mais en base de données », l'Ionienne « passe aussi en base dès maintenant ».
 

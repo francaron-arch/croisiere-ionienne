@@ -92,6 +92,7 @@ const uf = join(tmp, 'usage.json'), us = () => execFileSync('node', [join(B, 'us
 assert.equal(us().trim(), 'Relevés ajoutés : 2, semaines closes : 0'); // la recette (rec_) n'y est pas
 const u1 = readFileSync(uf, 'utf8'), V = Object.values(JSON.parse(u1).voyages).map(v => Object.values(v.existant)[0]).sort((a, b) => b.equipiers - a.equipiers);
 assert.deepEqual(V.map(v => [v.equipiers, v.personnes.idee, v.personnes.vote_idee, v.proprietaire]), [[2, 1, 0, false], [1, 0, 0, false]]);
+assert.ok(V.every(v => /^20\d\d-\d\d-\d\d$/.test(v.releve) && typeof v.badges === 'object' && typeof v.rate === 'object')); // #238
 for (const x of [KEY, 'autrevoyage456', 'Paul', 'lea', 'Léa', 'Zoé', 'Taverne', uid]) assert.ok(!u1.includes(x), 'donnée personnelle ou clé dans les totaux : ' + x);
 await setDoc(doc(db, base + '/ideas/i2'), { t: 'Autre', by: 'paul', at: 6 });
 assert.equal(us().trim(), 'Relevés ajoutés : 0, semaines closes : 0'); assert.equal(readFileSync(uf, 'utf8'), u1, 'un relevé déjà fait a changé');
@@ -101,6 +102,7 @@ await toutOuvrir(); await fetch('http://127.0.0.1:8085/v1/projects/demo-ion27/da
 await setDoc(doc(db, base + '/crew/lea'), { name: 'Léa', uids: ['g-lea'] });
 assert.equal(us().trim(), 'Relevés ajoutés : 2, semaines closes : 0');
 const L2 = Object.values(JSON.parse(readFileSync(uf, 'utf8')).voyages).map(v => Object.values(v.existant)).find(v => v[1].proprietaire);
+assert.ok(!('rate' in L2[0]) && 'rate' in L2[1], 'anciennes réponses ratées gardées'); // #238
 assert.deepEqual(L2.map(r => [r.equipiers, r.fiches_skipper, r.personnes.idee]), [[2, 0, 1], [1, 1, 1]]); assert.ok(!readFileSync(uf, 'utf8').includes('g-lea'));
 // gestes comptés par l'appli : seules les semaines closes sortent, une fois, et la recette reste dehors
 const poserU = (k, sem, o) => fetch('http://127.0.0.1:8085/v1/projects/demo-ion27/databases/(default)/documents/trips/' + k + '/usage/' + sem, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(o).map(([g, v]) => [g, typeof v === 'number' ? { integerValue: v } : { stringValue: v }])) }) }).then(r => assert.ok(r.ok, 'écriture refusée')); // sans passer par les règles, qui refusent une semaine close
@@ -139,6 +141,38 @@ const rep2 = () => execFileSync('node', [join(B, 'repetition.mjs'), avecLien, re
 assert.match(rep2(), /^Répétition réussie/);
 await admin(base + '/conf/pub', { vk: 'visiteurA', off: false, at: 7 }); execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' });
 assert.throws(rep2, e => /rouvre un lien/.test(e.stderr));
+
+// 5 sexies. (B9) rôle skipper (#308) : la copie le garde, la restauration complète le remet là où il manque, sans écraser
+const vider = () => fetch('http://127.0.0.1:8085/emulator/v1/projects/demo-ion27/databases/(default)/documents', { method: 'DELETE' });
+const owner = async k => ((await lire('trips/' + k + '/meta/owner')) || {}).uid?.stringValue || '';
+await vider(); restaurer(file, 'tout');
+await admin(base + '/meta/owner', { uid: 'g-paul' }); await admin('trips/autrevoyage456/crew/zoe', { name: 'Zoé' }); await admin('trips/autrevoyage456/meta/owner', { uid: 'g-zoe' });
+const roles = join(tmp, 'roles.json.gz'), blog = execFileSync('node', [join(B, 'backup.mjs'), roles], { env, encoding: 'utf8' });
+assert.ok(!blog.includes('g-paul') && !blog.includes('g-zoe'), 'identifiant au journal de la sauvegarde');
+assert.deepEqual([JSON.parse(gunzipSync(readFileSync(roles))).projet, JSON.parse(gunzipSync(readFileSync(roles))).trips[KEY].proprietaire], ['demo-ion27', 'g-paul']);
+await vider();
+assert.match(restaurer(roles, 'ideas'), /NON remis, restauration par parties \(2/); assert.equal(await owner(KEY), '');
+const r1 = restaurer(roles, 'tout');
+assert.match(r1, /Rôle skipper : remis \(2/); assert.ok(!r1.includes('g-paul') && !r1.includes(KEY));
+assert.equal(await owner(KEY), 'g-paul'); assert.equal(await owner('autrevoyage456'), 'g-zoe');
+assert.match(restaurer(roles, 'tout'), /déjà en place \(2/);
+execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' });
+assert.match(execFileSync('node', [join(B, 'repetition.mjs'), roles, relue], { encoding: 'utf8' }), /2 rendu\(s\) sur 2/);
+await admin(base + '/meta/owner', { uid: 'g-intrus' });
+const r2 = restaurer(roles, 'tout'); assert.match(r2.trim().split('\n').pop(), /ATTENTION : un autre compte.*1 voyage/); assert.equal(await owner(KEY), 'g-intrus');
+execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' });
+assert.throws(() => execFileSync('node', [join(B, 'repetition.mjs'), roles, relue], { stdio: 'pipe' }), e => /1 voyage\(s\) sur 2/.test(String(e.stderr)));
+// fiche sans identifiant : dite illisible, jamais « remise »
+await vider(); await admin(base + '/meta/owner', { x: 'saisi à la main' });
+const r3 = restaurer(roles, 'tout'); assert.match(r3, /illisible \(1/); assert.match(r3, /remis \(1/); assert.equal(await owner(KEY), '');
+// copie ancienne, restauration par parties sur une base sans rôle : c'est dit
+const tresVieille = join(tmp, 'tres-vieille.json.gz'), sansRole = JSON.parse(gunzipSync(readFileSync(roles))); delete sansRole.projet;
+for (const t of Object.values(sansRole.trips)) delete t.proprietaire;
+writeFileSync(tresVieille, gzipSync(JSON.stringify(sansRole)));
+await vider(); assert.match(restaurer(tresVieille, 'ideas'), /trop ancienne \(2/);
+// autre projet : rien d'écrit
+const ailleurs = join(tmp, 'ailleurs.json.gz'); writeFileSync(ailleurs, gzipSync(JSON.stringify({ ...JSON.parse(gunzipSync(readFileSync(roles))), projet: 'autre-projet' })));
+await vider(); assert.match(execFileSync('node', [join(B, 'restore.mjs'), ailleurs, 'tout'], { env: { ...env, PROJET_STRICT: '1' }, encoding: 'utf8' }), /autre projet \(2/); assert.equal(await owner(KEY), '');
 
 // 6. base vide : la sauvegarde échoue au lieu de produire une copie vide
 await fetch('http://127.0.0.1:8085/emulator/v1/projects/demo-ion27/databases/(default)/documents', { method: 'DELETE' });

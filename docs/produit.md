@@ -1,6 +1,6 @@
 # Produit
 
-État au 26/12/2026. En service chez l'équipage : v2.12.0.
+État au 26/12/2026. En service chez l'équipage : v2.15.1.
 
 ## En une phrase
 
@@ -34,6 +34,8 @@ Depuis les versions 2.3.0 à 2.7.0 : le programme en liste de photos, « ce qu'i
 Depuis les versions 2.8.0 à 2.9.4 : la météo de chaque journée dans le carnet de bord, un accueil réorganisé (titre en haut, boutons en bas ; téléphone couché, le bouton principal à l'écran sans défiler) avec le quiz en avant, le plan du bateau entier et toutes les photos de l'annonce, une carte plus lisible sur petit téléphone et une copie hors ligne mieux protégée.
 
 Depuis les versions 2.9.5 à 2.12.0 : en liste, on propose un lieu ou une activité au bas de chaque journée ; le carnet a son bouton sur l'accueil, prend jusqu'à 10 photos d'un coup et raconte la semaine ; « Urgences » reste à l'écran sous un long message ; la carte se lit mieux sur un écran très bas.
+
+Depuis les versions 2.13.0 à 2.15.1 : des badges rangés par catégorie, avec un super badge pour une catégorie entière ; la météo de la semaine et de chaque journée dans le carnet (matin, midi, soir, houle, eau) ; dix lieux qui ouvrent leur fiche Google Maps ; une épingle pour placer un lieu sur la carte ; pour les visiteurs, des photos d'exemple à la place de celles de l'équipage ; un avertissement quand deux skippers modifient la même journée ; un message sur l'appli gardé s'il n'a pas pu partir.
 
 ## Ce qui est dehors
 

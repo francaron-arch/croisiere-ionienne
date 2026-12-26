@@ -2,12 +2,16 @@
 /* Ce que les fichiers ajoutent à un écran du socle : ils s'inscrivent ici, au lieu de réécrire sa fonction. */
 const APRES_CREW=[],APRES_ONGLET=[],APRES_INFOS=[],APRES_FERME_INFOS=[],TETE_CREW=[];
 /*@inclure donnees/voyage.js*/
+/*@inclure donnees/zones.js*/
 /* date d'un moment du voyage : voyageLe(VOYAGE.depart) */
 const voyageLe=m=>new Date(VOYAGE.annee,VOYAGE.mois,m.j,m.h,m.min);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const LAT0=38.98,LON0=20.40,COS=Math.cos(38.6*Math.PI/180);
-const P=(la,lo)=>[(lo-LON0)*60*COS,(LAT0-la)*60];
+/* ce que le fond de carte détaillée change à la carte (#242) : appelés à chaque vue, et ses bornes de zoom
+   (min : largeur la plus petite, en milles ; large : fois la zone de la croisière) */
+const APRES_VUE=[],BORNES={min:2,large:1.15};
+/* projection : carteXY, dans core.js */
+const P=(la,lo)=>carteXY(la,lo);
 const fmt=x=>{const v=Math.round(x*2)/2;return(v%1?v.toFixed(1):String(v)).replace(".",",")};
 const hav=(a,b)=>{const r=Math.PI/180,dl=(b[0]-a[0])*r/2,dn=(b[1]-a[1])*r/2,h=Math.sin(dl)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn)**2;return 2*3440.1*Math.asin(Math.sqrt(h))};
 const plen=p=>{let s=0;for(let i=1;i<p.length;i++)s+=hav(p[i-1],p[i]);return s};

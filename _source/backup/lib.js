@@ -4,7 +4,8 @@
    ===================================================================== */
 const COLLECTIONS = ['crew', 'bring', 'shop', 'polls', 'exp', 'ideas', 'docs', 'news', 'conf', 'prog', 'days', 'envies', 'carnet', 'carnetp', 'boat', 'quiz', 'notes'];
 /* Dossiers que l'appli écrit et que la sauvegarde laisse exprès (#274, un test vérifie que rien d'autre ne manque) :
-   retours et usage sont relevés par leurs robots et jamais relus par l'appli ; meta et skdev sont des droits ;
+   retours et usage sont relevés par leurs robots et jamais relus par l'appli ; meta et skdev sont des droits (de « meta »,
+   seul le propriétaire est gardé, à part, #308) ;
    pub et skippers sont hors du voyage, le téléphone du skipper les refait. */
 const EXCLUS = ['retours', 'usage', 'meta', 'skdev', 'pub', 'skippers'];
 const SKIPPER_ONLY = ['prog', 'days', 'news', 'carnet', 'boat', 'conf']; // écriture réservée au skipper (règles Firestore)
@@ -77,6 +78,37 @@ function planConf(current, saved) {
   const vk = sav.pub && sav.pub.vk;
   return { ...plan, docs, perdu, ancien: typeof vk === 'string' && /^[\w-]{1,128}$/.test(vk) ? vk : null };
 }
+/* ---------- rôle skipper (meta/owner, #308) ----------
+   La copie garde, par voyage, le compte Google propriétaire (« proprietaire », "" s'il n'y en a pas) et le projet
+   Firebase d'où il vient. Une restauration complète le remet seulement là où la base n'en a plus : jamais d'écrasement,
+   et jamais dans un autre projet, où cet identifiant ne désignerait personne et bloquerait le skipper pour de bon. */
+const uidOk = u => typeof u === 'string' && /^[\w-]{1,128}$/.test(u);
+/* actuel : propriétaire dans la base ("" si aucun) ; copie : champ du voyage dans la copie (absent = copie ancienne). */
+function planRole(actuel, copie, memeProjet) {
+  if (copie === undefined) return actuel ? 'garde' : 'ancienne'; // rôle en place : rien à dire
+  if (!uidOk(copie)) return 'sans';
+  if (actuel) return actuel === copie ? 'deja' : 'autre';
+  return memeProjet ? 'ecrire' : 'projet';
+}
+/* Répétition : combien de voyages avaient un propriétaire, combien le retrouvent. connu : faux pour une copie ancienne. */
+function rolesRendus(a, b) {
+  const avec = Object.entries(a || {}).filter(([, t]) => t && uidOk(t.proprietaire));
+  return { connu: Object.values(a || {}).some(t => t && t.proprietaire !== undefined), attendus: avec.length,
+    rendus: avec.filter(([k, t]) => ((b || {})[k] || {}).proprietaire === t.proprietaire).length };
+}
+/* Lignes du journal d'une restauration : des nombres seulement. La marche à suivre vient en dernier, pour être lue. */
+function journalRole(n, complet) {
+  const v = x => x + ' voyage(s)', out = [];
+  if (n.ecrire) out.push('Rôle skipper : remis (' + v(n.ecrire) + ').');
+  if (n.deja) out.push('Rôle skipper : déjà en place (' + v(n.deja) + ').');
+  if (n.sans) out.push('Rôle skipper : aucun dans la copie (' + v(n.sans) + ').');
+  if (n.ancienne) out.push('Rôle skipper : la copie ne le garde pas, elle est trop ancienne (' + v(n.ancienne) + ') : le reprendre dans l\'appli.');
+  if (n.projet) out.push('Rôle skipper : NON remis, la copie vient d\'un autre projet (' + v(n.projet) + ') : le reprendre dans l\'appli.');
+  if (!complet && n.ecrire0) out.push('Rôle skipper : NON remis, restauration par parties (' + v(n.ecrire0) + ') : relancer avec parties=tout, ou le reprendre dans l\'appli.');
+  if (n.abimee) out.push('ATTENTION : la fiche du skipper est illisible (' + v(n.abimee) + ') : dans la console Firebase, supprimer meta/owner, puis relancer « Restaurer » avec parties=tout et la même copie (ce qui a été saisi depuis serait effacé).');
+  if (n.autre) out.push('ATTENTION : un autre compte tient le rôle skipper (' + v(n.autre) + '). Si ce n\'est pas voulu : dans la console Firebase, supprimer la fiche meta/owner du voyage, puis relancer aussitôt « Restaurer » avec parties=tout et la même copie (ce qui a été saisi depuis la copie serait effacé).');
+  return out;
+}
 /* Ce qu'une restauration sur une base vide doit redonner : la copie, liens visiteur coupés (répétition). */
 const attendu = trips => Object.fromEntries(Object.entries(trips || {}).map(([k, t]) =>
   [k, t && t.conf && t.conf.pub ? { ...t, conf: { ...t.conf, pub: coupe(t.conf.pub) } } : t]));
@@ -109,6 +141,8 @@ function skippers(crew, owner) {
   const lies = owner ? ids.filter(id => Array.isArray(crew[id].uids) && crew[id].uids.includes(owner)) : [];
   return lies.length ? lies : ids.filter(id => crew[id].sk === true);
 }
+/* Épreuves sans questions : elles ne se voient que par leur badge. */
+const EPREUVES = ['ordre', 'epeler'];
 /* Ce que la base contient déjà, en nombre de personnes. series = { id : [clés des questions actuelles] }.
    Le 👍 posé d'office sur sa propre idée et les votes retirés (false, null) ne sont pas des gestes. */
 function usageExistant(data, series, owner) {
@@ -130,7 +164,15 @@ function usageExistant(data, series, owner) {
   /* autres écrits signés : pas de chiffre à part, mais la personne a bien laissé une trace */
   const signe = id => ['polls', 'bring', 'docs'].some(c => D(c).some(([, d]) => d.by === id)) || Object.keys(quiz[id] || {}).length > 0;
   const personnes = Object.fromEntries(Object.entries(gestes).map(([g, f]) => [g, gens.filter(f).length]));
-  return { equipiers: gens.length, fiches_skipper: sk.length, personnes, sans_trace: gens.filter(id => !signe(id) && !Object.values(gestes).some(f => f(id))).length,
+  /* #238 : badges par série et épreuve, et réponses ratées par question. Les listes viennent du code, jamais de la
+     base (un équipier peut y écrire n'importe quoi). Une question n'est donnée qu'à partir de 3 réponses : en
+     dessous, on lirait la réponse de quelqu'un. */
+  const badges = Object.fromEntries([...noms, ...EPREUVES].map(b => [b, gens.filter(id => Array.isArray(crew[id].badges) && crew[id].badges.includes(b)).length]).filter(([, v]) => v));
+  const rate = Object.fromEntries(noms.flatMap(s => series[s]).map(q => {
+    const r = gens.map(id => (quiz[id] || {})[q]).filter(v => v === 1 || v === 2 || (Number.isInteger(v) && v >= 100 && v <= 150));
+    return [q, [r.filter(v => v < 100).length, r.length]];
+  }).filter(([, [, n]]) => n >= 3));
+  return { badges, rate, equipiers: gens.length, fiches_skipper: sk.length, personnes, sans_trace: gens.filter(id => !signe(id) && !Object.values(gestes).some(f => f(id))).length,
     quiz: Object.fromEntries(noms.map(s => [s, { joue: gens.filter(id => rep(id, s) > 0).length, fini: gens.filter(id => finie(id, s)).length }]).filter(([, v]) => v.joue)) };
 }
 /* Les gestes que les règles acceptent : même liste que firestore.rules (vérifié par U133). On n'en retire jamais :
@@ -168,4 +210,4 @@ function lots(ops, poids) {
   if (lot.length) out.push(lot);
   return out;
 }
-module.exports = { lots, EXCLUS, planConf, attendu, liensActifs, COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, lundi, repere, skippers, usageExistant, GESTES, GESTES_V2, NON_RELEVES, semainesCloses };
+module.exports = { planRole, rolesRendus, journalRole, lots, EXCLUS, planConf, attendu, liensActifs, COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, lundi, repere, skippers, usageExistant, GESTES, GESTES_V2, NON_RELEVES, semainesCloses };

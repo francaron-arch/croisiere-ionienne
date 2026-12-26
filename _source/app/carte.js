@@ -17,8 +17,9 @@ function fitPts(pts,pad){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(p=>{const
 function centerOn(la,lo,w){const[W,H]=size(),q=P(la,lo),k=w/W,Ha=H-ob(),sh=desk()&&$("sheet").classList.contains("on")?Math.min(520,innerWidth)/2:0;return{x:q[0]-(W/2-sh)*k,y:q[1]-(Ha/2+20)*k,w}}
 /* Le dézoom maximal tient compte de la hauteur réellement visible (le dock des cartes en cache une partie) :
    sinon, sur un petit écran, la largeur demandée par fitPts était rabotée et la semaine sortait du champ. */
-function clampV(v){const[W,H]=size(),Ha=freeH()[1];v.w=Math.min(Math.max(EXT.w,EXT.h*W/Ha)*1.15,Math.max(2,v.w));const h=v.w*H/W;v.x=Math.min(EXT.x+EXT.w-v.w*.3,Math.max(EXT.x-v.w*.7,v.x));v.y=Math.min(EXT.y+EXT.h-h*.2,Math.max(EXT.y-h*.8,v.y));return v}
-function setV(v){S.vb=clampV(v);const[W,H]=size();svg.setAttribute("viewBox",S.vb.x+" "+S.vb.y+" "+S.vb.w+" "+(S.vb.w*H/W));draw()}
+/* en ligne avec la carte détaillée, on peut dézoomer et s'éloigner au-delà de la croisière (BORNES.large) */
+function clampV(v){const[W,H]=size(),Ha=freeH()[1],m=(BORNES.large-1.15)*EXT.w;v.w=Math.min(Math.max(EXT.w,EXT.h*W/Ha)*BORNES.large,Math.max(BORNES.min,v.w));const h=v.w*H/W;v.x=Math.min(EXT.x+EXT.w+m-v.w*.3,Math.max(EXT.x-m-v.w*.7,v.x));v.y=Math.min(EXT.y+EXT.h+m-h*.2,Math.max(EXT.y-m-h*.8,v.y));return v}
+function setV(v){S.vb=clampV(v);const[W,H]=size();svg.setAttribute("viewBox",S.vb.x+" "+S.vb.y+" "+S.vb.w+" "+(S.vb.w*H/W));APRES_VUE.forEach(f=>f());draw()}
 let anim=0;
 function goV(t){if(!S.vb){setV(t);return}const a={...S.vb},st=performance.now(),dur=reduced()?0:650,id=++anim;const f=now=>{if(id!==anim)return;const k=dur?Math.min(1,(now-st)/dur):1,e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;setV({x:a.x+(t.x-a.x)*e,y:a.y+(t.y-a.y)*e,w:a.w+(t.w-a.w)*e});if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 const visKeys=()=>RK().filter(k=>k!=="sam1"&&(k[0]!=="L"||S.long));
@@ -79,7 +80,7 @@ function actMk(o,p,sel,dim){const r=sel?12.5:10,c=OCH,s=r*1.3/24;let g='<g class
   return g+'</g>'}
 function draw(){
   if(!S.vb)return;const v=S.vb,[W,H]=size(),k=v.w/W,toS=(la,lo)=>{const q=P(la,lo);return[(q[0]-v.x)/k,(q[1]-v.y)/k]},inV=p=>p[0]>-40&&p[0]<W+40&&p[1]>-40&&p[1]<H+40,ppn=1/k,out=[],boxes=[],lab=[];
-  const nice=[.5,1,2,5,10,20],sn=nice.find(n=>n*ppn>=56)||20;$("scaleT").textContent=String(sn).replace(".",",")+" MN";$("scaleB").style.width=(sn*ppn)+"px";
+  const nice=[.1,.2,.5,1,2,5,10,20,50,100,200],pm=ppn*carteMille(carteLL(v.x+v.w/2,v.y+H*k/2)[0]),sn=nice.find(n=>n*pm>=56)||200;$("scaleT").textContent=String(sn).replace(".",",")+" MN";$("scaleB").style.width=(sn*pm)+"px";
   const couvert=sousBoutons();
   document.querySelectorAll("#rtG .seg").forEach(g=>{const s=g.dataset.s;g.style.display=(s[0]==="L"&&!S.long)?"none":"";g.classList.toggle("dim",segDim(s))});
   const big=ppn>34,fsL=big?13.5:12.5;
