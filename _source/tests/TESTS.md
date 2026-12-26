@@ -129,6 +129,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U1311 | Démo : ni dossier, ni fiche, ni compteur nommé « __proto__ » ne touche les objets de base (#131) | unit |
 | U129 | Le plafond des erreurs automatiques suit le jour du téléphone (#129) | unit |
 | U346 | Quand demander qui on est, et quand présenter l’appli (#346) | unit |
+| U302 | Glisser en plein écran : gauche suivante, droite précédente ; rien si le geste est court, vertical ou la photo agrandie (#302) | unit |
 | X288 | Hors ligne : fausse page « OK », autre fichier ouvert en page, fausse photo, faux réglages : la bonne copie reste ; une page plus récente est gardée (#288) | auto |
 | U3150 | Carnet : jour proposé, avant 4 h la veille, aucun hors croisière (#315) | unit |
 | U3151 | Carnet : brouillon relu filtré, identifiants refusés à la publication (#315) | unit |
@@ -148,6 +149,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U321 | Météo du carnet : quand « Enregistrer » demande avant de remplacer (#321) | unit |
 | U330 | Photos du bateau reçues : emplacement connu, JPEG intégré seulement, image vide ignorée (#299) | unit |
 | U193 | Météo : date du jour, mouillage de la nuit (samedi du retour : celui du vendredi), journée finie à 20 h | unit |
+| U170 | Voyage : aucun identifiant de la 2.17 (jours, escales, sorties, trajets, photos) ne disparaît, et chaque rôle désigne un jour ou une escale qui existe | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
 | U162 | Restauration : le lien visiteur du jour n'est ni écrit ni supprimé ; base perdue il est remis coupé ; clé mal formée ignorée (#274) | unit |
 | U163 | Sauvegarde : tout dossier que l'appli lit ou écrit est copié ou exclu exprès, et « Restaurer » les propose tous (#274) | unit |
@@ -341,6 +343,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E94 | « Retour » depuis la carte ouverte par l'accueil y ramène avant et après la croisière ; à bord, il quitte (#198) | auto |
 | E100 | Fiche : Google Maps ouvre la fiche d'un lieu vérifié, sinon le point ; sans réseau, on le dit (#102, #234) | auto |
 | U3170 | Lien Google Maps : fiche seulement pour un lieu vérifié resté à son nom et à sa place (#234) | unit |
+| U349 | Traits du parcours : aucun à terre sur la carte détaillée ni sur la carte dessinée, hors sortie et entrée de port (#349) | unit |
 | E101 | Un seul « Proposer » dans Idées ; météo, le tableau avant les liens (#144) | auto |
 | E102 | Notes d'équipage : écrire, corriger, retirer, hors ligne, absentes pour le visiteur (#144) | auto |
 | E103 | Programme en liste : choix gardé, titres de jour, place gardée, carte cadrée, grand écran inchangé (#109) | auto |
@@ -388,7 +391,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E325 | Skipper : une seule liste « Jour » sur la fiche d'un resto, d'une activité ou d'une escale ; le jour choisi est gardé à l'enregistrement et à la réouverture (#325) | auto |
 | E129 | Remarque : refus tardif, texte gardé ; erreur automatique refusée muette ; clé visiteur masquée ; toucher à côté ferme sans perdre (#129) | auto |
 | E159 | Deux skippers : journée changée ailleurs non écrasée sans avertir (garder ou écraser) ; résa supprimée ailleurs qui ne revient pas seule (#159) | auto |
+| E324 | Mode d'essai : une fiche absente modifiée n'est pas créée et l'échec est annoncé ; une fiche existante change (#324) | auto |
 | E322 | Accueil, petit téléphone debout : annonce trop longue, une ombre dit la suite ; courte, rien de plus (#322) | auto |
+| E329 | Accueil couché (568×320, 640×360, 667×375), avant, à bord et après, une ou deux annonces : à chaque cran du défilement, « Urgences » ne couvre aucun texte du message ni son compteur et reste touchable (#329) | auto |
 | E327 | Depuis une journée, recherche d'un lieu fermée (croix, « Fermer », Échap, à côté, retour, bandeau, placement annulé) : la saisie revient ; accueil : on demande ; un lieu choisi garde type, lien et « Pourquoi » ; chargement lent, double toucher, jour abandonné, recherche relancée après un point (#327) | auto |
 | E316 | Liste : « Ajouter à … » sous chaque jour (les 8), formulaire court prérempli, annuler, texte piégé, retour à la liste, jour sur la fiche (#316) | auto |
 | E3162 | Bas de journée : idées reçues sans saut, 3 puis « N autres », « Propositions » coupé, samedi, escale un samedi refusée, visiteur et après la croisière sans rien (#316) | auto |
@@ -400,6 +405,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | I14 | Impression réelle ou PDF depuis un téléphone (adresse comprise), pincement puis fermeture, « retour » Android | main |
 | E68 | Réseau qui ne répond plus : l'appli gardée s'ouvre en quelques secondes (#137) | auto |
 | E2990 | Photos du bateau : le skipper change et remet, légende et crédit suivent, hors ligne « pas encore envoyée », refus dit ; l'équipage voit sans bouton (#299) | auto |
+| E302 | Photos du bateau : photos en hauteur et plan entiers dans la bande ; glisser en plein écran (rien aux deux bouts, ni court, ni vertical, ni photo agrandie ; hors ligne pareil) ; téléphone couché, photo à la hauteur, croix et flèches sur les côtés (#302) | auto |
 
 ## Mode skipper
 
@@ -599,5 +605,10 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.19.0 | Photos du bateau (#299) : U330, E2990 ; unitaires, E2990 et E130 en local, le reste par GitHub. |
 | 26/12/2026 | v2.20.1 | Mise à jour ratée écrite au journal technique (#290) : X290 (échoue avec l'ancien code) ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | sans version | Page privée « Ce qui sert » (#238) : U328 à U333, B6 complété ; toute la suite unitaire. |
+| 26/12/2026 | v2.21.0 | Traits hors de la terre (#349) : U349 (échoue avec les anciens tracés), U30 ; tests unitaires, toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.20.2 | Carnet, repère du skipper (#340) : E340, qui échoue sans la correction ; toute la suite. |
 | 26/12/2026 | v2.21.0 | Première ouverture (#346) : U346, E3461 à E3465 ; E1872, notes et quiz écrivent le prénom au lieu de le toucher ; toute la suite. |
+| 26/12/2026 | v2.21.0 | « Urgences » et message sur téléphone couché (#329) : E329, qui échoue sans la correction ; accueil (E305, E322, E284) ; toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.21.0 | Jours et fuseau du voyage lus par leur rôle (#73) : U170 ; toute la suite et comparaison des écrans avant et après. |
+| 26/12/2026 | v2.21.0 | Mode d'essai : modifier une fiche absente échoue (#324) : E324, qui échoue sans la correction ; toute la suite. |
+| 26/12/2026 | v2.21.0 | Finitions des photos du bateau (#302) : U302, E302 ; E2990 suit (plus d'avertissement « en hauteur ») ; toute la suite par GitHub à la recette. |
