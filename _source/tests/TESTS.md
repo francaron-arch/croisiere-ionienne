@@ -112,6 +112,12 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U179 | Mesure d'usage : le relevé ne montre un nouveau geste que s'il était mesuré, et plus les trois abandonnés (#276) | unit |
 | U135 | Ma place : joueurs, écart au podium à portée seulement, tout joué, seul, après le départ | unit |
 | U236 | Super badge : catégorie entière seulement ; vide, inconnu ou en double ne comptent pas (#236) | unit |
+| U2750 | Toute écriture de prog ou days passe par `progSet` (#275) | unit |
+| U2751 | Reçu : la date de modification n'est gardée que si c'est un nombre (#275) | unit |
+| U2752 | Changé ou non : champs vides, coches et champs internes ne comptent pas (#275) | unit |
+| U2753 | Changements non vus : par changement, 30 jours au plus, le plus récent d'abord (#275) | unit |
+| U2754 | Journée d'un spot, même supprimé (#275) | unit |
+| U2755 | « mardi 8 h », puis la date (#275) | unit |
 | U181 | Badge : « gagné » ou « à gagner » dans la liste, avec ce qu'il reste à jouer | unit |
 | U2880 | La page construite porte la marque de fin exigée par `sw.js` pour la garder hors ligne (#288) | unit |
 | U327 | Lieu trouvé : ce qui est déjà saisi passe devant, ce que la recherche avait rempli est remplacé (#327) | unit |
@@ -333,6 +339,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E305 | Accueil sur 375×812, 390×844 et 412×915, avant, à bord et après, avec une ou deux annonces dont une de 400 caractères : « Urgences » entier sans défiler, une seule fois, non recouvert ; l'annonce se ferme par « OK, vu » et « Urgences » reste (#305) | auto |
 | E314 | Carte à 481×451, 360×500, 667×375, 844×390, 932×430 : chaque bouton se touche, aucune escale sous la puce du filtre ; fiches réduites sur écran très bas, choix « Photos » gardé en tournant (#314) | auto |
 | E236 | Badges par catégorie : total, super badge à la dernière série et pas au rejeu, équipage, petit écran (#236) | auto |
+| E2750 | À bord : jour réel marqué et retrouvé, milles avec leur unité, « Nuit » ouvre la fiche ; rien hors croisière (#275) | auto |
+| E2751 | Programme modifié : accueil et jour concerné, « OK, vu », rien à la première visite, spot supprimé (#275) | auto |
+| E2752 | Skipper : date posée seulement sur un vrai changement, rien sur son téléphone, retour à l'origine (#275) | auto |
+| E2753 | Visiteur : mêmes repères (#275) | auto |
 | E181 | Badge gagné en grand avec son nom, hors ligne aussi, « déjà gagné » au rejeu ; dans la liste, rond vide en pointillé ou plein avec coche (#181) | auto |
 | E190 | Météo du carnet calculée pour les journées finies qui ont un souvenir, lue par l'équipage sans bouton, hors ligne aussi (#35) | auto |
 | E191 | Météo du carnet : corriger, saisir, revenir au calcul ; relevé troué ; samedi du retour ; proposition à l'identifiant d'une météo refusée (#35) | auto |
@@ -522,3 +532,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.11.3 | Une seule liste « Jour » sur la fiche d'un resto (#325) : E325, qui échoue sans la correction ; toute la suite. |
 | 26/12/2026 | v2.12.0 | Carnet raconté, livraison 2 (#315) : E3153 à E3156, U3152 ; E15, E25, E27, E34, E191, E293, E3150 et R1 suivent les nouveaux écrans ; toute la suite. |
 | 26/12/2026 | v2.13.0 | Badges par catégorie et super badges (#236) : U236, E236 ; Q8 compte la cinquième catégorie ; toute la suite. |
+| 26/12/2026 | v2.14.0 | Repères à bord (#275) : U2750 à U2755, E2750 à E2753 ; E23 vérifie la place fixe des onglets et boutons ; U163 connaît `ext/modifs.js` ; toute la suite. |

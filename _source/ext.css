@@ -193,6 +193,19 @@
 .dseg{flex:0 0 44px;border:0;border-radius:10px;background:color-mix(in srgb,var(--c) 16%,var(--bg));color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer;padding:0 2px;box-shadow:inset 0 -4px 0 var(--c);font-family:var(--fh)}
 .dseg b{font-size:13.5px;font-weight:900;line-height:1.1}.dseg small{font-size:11px;font-weight:800;opacity:.8;white-space:nowrap;line-height:1.1}
 .dseg.on{background:var(--c);color:var(--t,#fff);box-shadow:none}.dseg.on small{opacity:1}
+.dseg small i{font-style:normal;font-size:8px;margin-left:1px}
+/* aujourd'hui (#275) : un point, quel que soit le jour choisi */
+.dseg{position:relative}.dseg.auj::after{content:"";position:absolute;top:3px;right:4px;width:8px;height:8px;border-radius:4px;background:currentColor}
+.aujb{position:absolute;left:12px;top:10px;z-index:2;padding:4px 10px;border-radius:11px;background:var(--accent);color:var(--fonce);font-weight:900;font-size:13px}
+.aujr{align-self:flex-start;margin:2px 0 4px;min-height:44px}
+.nuitb{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px;position:relative;min-height:28px}
+.nuitb::after{content:"";position:absolute;left:-6px;right:-6px;top:-9px;bottom:-9px}
+/* programme modifié (#275) */
+.majl{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0;font-weight:800;font-size:13.5px}
+.majl button{flex:none;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:800;cursor:pointer}
+#majH:empty{display:none}
+.majb{display:block;width:100%;margin:0 0 8px;padding:7px 12px;border:0;border-radius:12px;background:#ffd23f;color:#3b2a00;font-weight:800;font-size:13px;text-align:left;cursor:pointer;position:relative}
+.majb::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
 @media(max-width:899px){.plt{display:none}}
 .pill.tpill{background:#ffd23f;border-color:#ffd23f;color:#3b2a00}.pill.tpill i{display:none}.pill.tpill.on{background:#d99a00;border-color:#d99a00;color:var(--fonce)}
 @media(min-width:900px){.pm{display:none}}

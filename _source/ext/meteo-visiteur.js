@@ -185,13 +185,13 @@ async function stopVisLink(){const c=pubConf();if(!c||!c.vk)return;
   toast("Lien visiteur coupé");renderCrew()}
 async function initVisitor(){document.documentElement.classList.add("isVis");SYNC.mode="visiteur";SYNC.ready=true;
   const apply=d=>{if(!d||typeof d!=="object")return;PROG=cleanProg(d.prog);DAYO=cleanDays(d.days);setIdeas(cleanIdeas(d.ideas).map(i=>({...i,likes:{},by:null,imgc:visCredit(i.img,i.imgc)})));PUBV=d;schedRefresh();if(S.vb)draw()};
-  if(!APERCU)try{const c=LS.get("ion27:pub:"+VK);if(c)apply(JSON.parse(c))}catch(_){}
+  if(!APERCU)try{const c=LS.get("ion27:pub:"+VK);if(c){apply(JSON.parse(c));if(new URLSearchParams(location.search).has("local"))majRecu() /* démo : la copie fait foi */}}catch(_){}
   const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey||new URLSearchParams(location.search).has("local"))return; /* démo : aucun appel à la base (#130) */
   for(let n=0,w=2000,m=null;;n++,w=Math.min(60000,w*2)){
   try{await freshFb();m=m||await import("./fb.js"+(n?"?r="+n:""));const d=await m.readPub(cfg,VK,window.FIREBASE_EMU||null);
     /* lien coupé : la copie gardée part aussi, on revient au programme d'origine (#136) */
     if(!d){if(!APERCU)LS.set("ion27:pub:"+VK,null);apply({});PUBV=null;if(APERCU)apEtat("Aperçu pas à jour");toast("Ce lien visiteur n'est plus actif : programme d'origine affiché",6000);return}
-    if(!APERCU)LS.set("ion27:pub:"+VK,JSON.stringify(d));apply(d);
+    if(!APERCU)LS.set("ion27:pub:"+VK,JSON.stringify(d));apply(d);majRecu();
     /* plus ancien que ce qu'on vient de publier : la copie de la base, pas la vue des proches */
     if(APERCU)apEtat(d.at>=+SS.get("ion27:apat")?"Aperçu":"Aperçu pas à jour");return}
   catch(e){console.warn("visiteur",e);if(APERCU)apEtat("Aperçu pas à jour");if(!PUBV&&!n)toast("Pas de réseau : programme d'origine affiché");await retryWait(w)}}}

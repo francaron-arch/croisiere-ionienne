@@ -34,6 +34,7 @@ function cleanProg(src){const out={};if(!src||typeof src!=="object")return out;
       else if(k==="rep"){if(okId(v))q[k]=v} /* nuit que cette escale a remplacée */
       else if(k==="span"){if(typeof v==="number"&&v>0&&v<50)q[k]=v}
       else if(k==="path"){if(Array.isArray(v)&&v.every(a=>Array.isArray(a)&&a.length===2&&a.every(n=>typeof n==="number"&&isFinite(n))))q[k]=v}
+      else if(k==="maj"){if(numOf(v)>0)q[k]=v} /* date du dernier changement du skipper (#275) */
       else if(P_STR.includes(k)&&typeof v==="string")q[k]=v}
     if(q.ph&&!PHOTOS[q.ph]&&!PH[q.ph]&&!okUrl(q.ph))q.ph="";
     if(q.navily&&!okUrl(q.navily))q.navily="";
@@ -62,6 +63,7 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     const s=v=>String(v==null?"":v),h=Array.isArray(d.horaires)?d.horaires:d.tl; /* tl : ancienne forme du mode démo */
     if(Array.isArray(h))q.tl=h.filter(r=>r&&typeof r==="object").map(r=>Array.isArray(r)?[s(r[0]),s(r[1])]:[s(r.h),s(r.x)]);
     if(Array.isArray(d.seq))q.seq=d.seq.filter(okId);
+    if(numOf(d.maj)>0)q.maj=d.maj;
     out[id]=q}
   return out}
 function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(({from,...i})=>({...i,t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
@@ -101,6 +103,25 @@ function cleanConf(l){return okDocs(l).map(c=>({...c,vk:okId(c.vk)?c.vk:null,off
 const visCredit=(img,c)=>String(img||"").startsWith("data:")?"":c||"";
 /* Une idée supprimée n'est pas effacée : elle porte « del » (date) et se range dans « Écartés ». */
 function splitIdeas(l){return{on:l.filter(i=>!i.del),out:l.filter(i=>i.del).sort((a,b)=>b.del-a.del)}}
+
+/* ---------- programme modifié (#275) ----------
+   Chaque changement du skipper porte sa date (maj). Ce qu'on a vu se retient par changement
+   (« dossier:id:maj »), pas par date : un changement fait hors ligne arrive avec une vieille heure. */
+const MAJ_TUS=["cok","prop","rep","maj"]; /* coches et champs internes : pas un changement du programme */
+const vide=v=>v==null||v===""||v===0||v===false;
+const memeValeur=(a,b)=>vide(a)&&vide(b)||(typeof a==="boolean"||typeof b==="boolean"?!!a===!!b:JSON.stringify(a)===JSON.stringify(b));
+/* ce qu'on enregistre change-t-il quelque chose à ce qui était affiché ? */
+function majUtile(avant,patch){return Object.keys(patch).some(k=>!MAJ_TUS.includes(k)&&!memeValeur(avant&&avant[k],patch[k]))}
+function majCles(prog,days){const de=(c,src)=>Object.keys(src).filter(id=>src[id].maj).map(id=>({k:c+":"+id+":"+src[id].maj,c,id,at:src[id].maj}));
+  return de("prog",prog).concat(de("days",days))}
+/* changements jamais vus sur ce téléphone, de moins de 30 jours, le plus récent d'abord */
+function majNonVues(cles,vus,now){const V=new Set(vus);return cles.filter(x=>!V.has(x.k)&&now-x.at<=30*864e5).sort((a,b)=>b.at-a.at)}
+/* journée d'un spot, même supprimé : listes = {jour:[ids]} du plus sûr au moins sûr, sinon le jour noté sur sa fiche */
+function jourSpot(id,listes,noms){for(const L of listes)for(const d in L)if((L[d]||[]).includes(id))return d;return noms.find(n=>CDAYS.includes(n))||""}
+/* « mardi 8 h », « mardi 8 h 05 » ; au-delà de six jours, la date */
+function quandMaj(at,now){const d=new Date(at),h=d.getHours()+" h"+(d.getMinutes()?" "+String(d.getMinutes()).padStart(2,"0"):"");
+  return now-at<6*864e5?["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][d.getDay()]+" "+h:
+    "le "+d.getDate()+" "+["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"][d.getMonth()]+" à "+h}
 
 /* ---------- annonces du skipper ----------
    list : annonces triées de la plus récente à la plus ancienne. seen = {old, L} :

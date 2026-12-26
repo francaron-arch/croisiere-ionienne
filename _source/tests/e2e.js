@@ -1090,6 +1090,17 @@ T('E23', 'Équipage : 4 onglets visibles sans défilement à 360 px, chaque rubr
   /* à bord : on arrive sur les résas, qui passent avant l'équipage */
   await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=trip' }); await crew(p);
   ok(await cls(p, '#crT [data-ct="docs"]', 'on'), 'à bord, les résas ne sont pas la première rubrique');
+  /* même place avant, à bord et après (#275) : onglets, rubriques et boutons de l'accueil */
+  for (const [ph, ouvre] of [['prep', 'ideas'], ['soon', 'docs'], ['trip', 'docs'], ['after', 'docs']]) {
+    await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=' + ph });
+    ok((await p.$$eval('.sbt > button', a => a.slice(0, 4).map(e => e.id))).join() === 'goB,goCrew,goInfo,goUrg', ph + ' : boutons de l\'accueil déplacés');
+    await crew(p); ok(await cls(p, '#crT [data-ct="' + ouvre + '"]', 'on'), ph + ' : mauvaise rubrique à l\'ouverture');
+    ok((await p.$$eval('#crT [data-cg]', a => a.map(e => e.dataset.cg))).join() === Object.keys(G).join(), ph + ' : onglets déplacés');
+    for (const [g, subs] of [['idees', G.idees], ['groupe', G.groupe]]) {
+      await p.click('#crT [data-cg="' + g + '"]'); await sleep(300);
+      ok((await p.$$eval('#crT [data-ct]', a => a.map(e => e.dataset.ct))).join() === subs.join(), ph + ' : rubriques déplacées dans ' + g);
+    }
+  }
   return p;
 });
 
@@ -3722,6 +3733,77 @@ T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchen
   await p.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true }); await sleep(900); ok(await cls(p, '#dock', 'mini'), 'recouché : fiches pas réduites');
   await p.click('#grip'); await sleep(600); ok(!(await cls(p, '#dock', 'mini')), '« Photos » sans effet');
   await p.setViewport(MOB); await sleep(600); await p.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true }); await sleep(900); ok(!(await cls(p, '#dock', 'mini')), 'choix « Photos » perdu en tournant');
+  return p;
+});
+
+
+/* ---------- repères à bord (#275) ---------- */
+const marques = p => p.$$eval('#dayBar .dseg.auj', a => a.map(e => e.dataset.d));
+const ouvreCarte = async p => { if (!(await cls(p, '#splash', 'off'))) await enter(p); };
+const jour = async (p, d) => { await p.$eval('#dayBar [data-d="' + d + '"]', e => e.click()); await sleep(700); };
+T('E2750', 'À bord : le jour réel marqué et retrouvé d\'un toucher, milles avec leur unité, « Nuit » ouvre la fiche (#275)', async () => {
+  const p = await page(); await faireDate(p, '2027-08-24T10:00:00'); await open(p, { me: 'paul', db: { crew: CREW } }); await ouvreCarte(p);
+  await jour(p, 'jeu'); ok((await marques(p)).join() === 'mar', 'jour réel non marqué : ' + await marques(p));
+  ok(/aujourd'hui/.test(await p.$eval('#dayBar [data-d="mar"]', e => e.getAttribute('aria-label'))), 'marque non lue à voix haute');
+  ok(!(await has(p, '#cards .aujb')), '« Aujourd\'hui » sur un autre jour');
+  ok(/\d(,\d)?MN$/.test(await txt(p, '#dayBar [data-d="jeu"] small')), 'milles sans unité : ' + await txt(p, '#dayBar [data-d="jeu"] small'));
+  ok(await p.$$eval('#dayBar .dseg small', a => a.every(e => e.getBoundingClientRect().width <= e.parentElement.getBoundingClientRect().width)), 'unité qui dépasse');
+  await p.click('#cards .aujr'); await sleep(700);
+  ok(await cls(p, '#dayBar [data-d="mar"]', 'on') && await has(p, '#cards .ovc .aujb') && !(await has(p, '#cards .aujr')), 'retour à aujourd\'hui raté');
+  await p.click('#cards .nuitb'); await sleep(800); ok(await cls(p, '#sheet', 'on') && /Kioni/.test(await txt(p, '#sheet h2')), '« Nuit » n\'ouvre pas la fiche');
+  await shot(p, 'E2750');
+  /* le matin du départ, le soir du retour, avant et après : aucun jour marqué */
+  for (const d of ['2027-08-21T09:00:00', '2027-08-28T22:00:00', '2027-05-24T10:00:00', '2027-09-24T10:00:00']) {
+    const q = await page(); await faireDate(q, d); await open(q, { me: 'paul', db: { crew: CREW } }); await ouvreCarte(q); await jour(q, 'lun');
+    ok(!(await marques(q)).length && !(await has(q, '#cards .aujr, #cards .aujb')), d + ' : jour marqué hors croisière'); await q.ctx.close();
+  }
+  return p;
+});
+/* un autre téléphone (le skipper) écrit : on change la base, l'appli la relit */
+const skipperEcrit = (p, maj) => p.evaluate(maj => { const db = JSON.parse(localStorage.getItem('ion27db:demo')); for (const [c, id, v] of maj) { db[c] = db[c] || {}; db[c][id] = { ...db[c][id], ...v, maj: Date.now() }; }
+  localStorage.setItem('ion27db:demo', JSON.stringify(db)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }, maj);
+T('E2751', 'Programme modifié : signalé sur l\'accueil et sur le jour, « OK, vu » tient, rien à la première visite (#275)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, days: { dim: { t: 'Déjà là', maj: Date.now() - 3600e3 } } } });
+  ok(!(await has(p, '#majH button')), 'signalé à la première visite');
+  const haut = () => p.$$eval('.sbt > button', a => a.map(e => Math.round(e.getBoundingClientRect().top)).join());
+  const avant = await haut();
+  await skipperEcrit(p, [['days', 'mar', { t: 'Mardi changé' }]]); await sleep(900);
+  ok(/Programme modifié \S+ \d+ h/.test(await txt(p, '#majH')), 'accueil : ' + await txt(p, '#majH'));
+  ok(await haut() === avant, 'les boutons de l\'accueil ont bougé');
+  await p.click('#majH button'); await sleep(900);
+  ok(await cls(p, '#dayBar [data-d="mar"]', 'on') && /Programme modifié/.test(await txt(p, '#cards .majl')), 'le jour concerné ne le dit pas');
+  await shot(p, 'E2751');
+  await p.click('#cards [data-majok]'); await sleep(500); ok(!(await has(p, '#cards .majl')) && !(await has(p, '#majH button')), '« OK, vu » sans effet');
+  await p.reload({ waitUntil: 'load' }); await sleep(1500); ok(!(await has(p, '#majH button')), 'revenu après rechargement');
+  /* un spot d'origine supprimé, sans que sa journée soit réécrite : le bon jour */
+  await skipperEcrit(p, [['prog', 'atokos', { _del: true }]]); await sleep(900);
+  await p.click('#majH button'); await sleep(900); ok(await cls(p, '#dayBar [data-d="mar"]', 'on') && await has(p, '#cards .majl'), 'spot supprimé : mauvais jour');
+  return p;
+});
+T('E2752', 'Skipper : date posée seulement sur un vrai changement, rien de signalé sur son téléphone, « Revenir » (#275)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await ouvreCarte(p);
+  await jour(p, 'lun');
+  const enregistre = async change => { await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500);
+    if (change) await p.$eval('#dayF [name="t"]', e => e.value = 'Lundi changé');
+    await p.$eval('#dayF', f => f.requestSubmit()); await sleep(900); };
+  await enregistre(false); ok(!(await DB(p)).days.lun.maj, 'date posée sans changement');
+  await enregistre(true); ok((await DB(p)).days.lun.maj > 0, 'changement non daté');
+  ok(!(await has(p, '#cards .majl')) && !(await has(p, '#majH button')), 'le skipper voit ses propres changements');
+  await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500);
+  await p.$eval('#dayF [data-a="dreset"]', e => e.click()); await sleep(900);
+  const d = (await DB(p)).days.lun; ok(d && d.maj > 0 && !d.t && !d.seq && !d.horaires, 'retour à l\'origine non daté : ' + JSON.stringify(d));
+  await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500);
+  ok(!(await has(p, '#dayF [data-a="dreset"]')), '« Revenir » proposé sur une journée d\'origine');
+  return p;
+});
+T('E2753', 'Visiteur : mêmes repères, signalement à la visite suivante, rien de privé (#275)', async () => {
+  const p = await page(); await faireDate(p, '2027-08-24T10:00:00');
+  const pub = days => p.evaluate(days => localStorage.setItem('ion27:pub:vitrine-essai', JSON.stringify({ prog: {}, days, ideas: [], at: Date.now() })), days);
+  await open(p, { hash: 'v=vitrine-essai' }); await pub({}); await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  ok(!(await has(p, '#majH button')), 'signalé à la première visite');
+  await pub({ mar: { t: 'Changé', maj: Date.parse('2027-08-24T08:00:00') } }); await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  ok(/Programme modifié mardi 8 h/.test(await txt(p, '#majH')), 'visiteur : ' + await txt(p, '#majH'));
+  await p.click('#majH button'); await sleep(900); ok((await marques(p)).join() === 'mar' && await has(p, '#cards .majl') && await has(p, '#cards .nuitb'), 'repères absents chez le visiteur');
   return p;
 });
 

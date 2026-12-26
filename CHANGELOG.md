@@ -4,6 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.9.4
 
+## 2.14.0 · 26/12
+- À bord : le jour réel est marqué dans la barre des jours, « Aujourd'hui » s'y ramène d'un toucher, les milles portent leur unité et « Nuit : … » ouvre la fiche.
+- Quand le skipper change le programme, l'accueil et la journée concernée le disent, avec le jour et l'heure.
+- Les onglets de l'espace équipage et les boutons de l'accueil ne changent plus de place.
+
 ## 2.13.0 · 26/12
 - Jeu : « Mes badges » compte les tiens, rangés par catégorie. Une catégorie entière donne un super badge, visible aussi à côté de ton prénom dans l'équipage.
 
