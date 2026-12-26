@@ -4561,6 +4561,21 @@ T('E348', 'Remarques : deux messages refusés reviennent tous les deux, l\'un ap
   /* parti depuis un autre onglet pendant que la fenêtre le gardait : il n'est plus proposé */
   await p.mouse.click(5, 5); await sleep(300); await p.evaluate(() => localStorage.removeItem('ion27:retl:demo'));
   await ouvrir(); ok(await texte() === '', 'message déjà parti reproposé : ' + await texte());
+  const garder = l => p.evaluate(l => localStorage.setItem('ion27:retl:demo', JSON.stringify(l)), l);
+  const restent = () => p.evaluate(() => JSON.parse(localStorage.getItem('ion27:retl:demo') || '[]').map(e => e.t).join());
+  /* vider puis écrire autre chose puis « Annuler » : le message gardé reste */
+  await p.mouse.click(5, 5); await sleep(300); await garder([{ id: 'u', k: 'souci', t: 'U', a: 1 }, { id: 'v', k: 'idee', t: 'V', a: 1 }]);
+  await ouvrir(); await vider(); await ecrire('Brouillon neuf'); p.once('dialog', d => d.accept());
+  await p.$eval('#retX', e => e.click()); await sleep(400); ok(await restent() === 'U,V', '« Annuler » a retiré un message non affiché : ' + await restent());
+  /* la fenêtre ouverte, le message part depuis un autre onglet : « Envoyer » ne le double pas */
+  const avant = Object.keys((await DB(p)).retours || {}).length;
+  await ouvrir(); await garder([]); await envoyer();
+  ok(Object.keys((await DB(p)).retours || {}).length === avant, 'envoyé deux fois');
+  /* stockage plein : le message d'une version d'avant n'est pas effacé tant que la liste ne s'écrit pas */
+  await p.evaluate(() => { localStorage.setItem('ion27:retb:demo', JSON.stringify({ k: 'idee', t: 'Ancien', a: 1 }));
+    const s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'ion27:retl:demo') throw new Error('plein'); return s.call(this, k, v); }; });
+  await ouvrir(); ok(await texte() === 'Ancien' && await p.evaluate(() => !!localStorage.getItem('ion27:retb:demo')), 'message ancien perdu');
+  await p.$eval('#retX', e => e.click()); await ouvrir(); ok(await texte() === '', 'ancien message impossible à abandonner : ' + await texte());
   return p;
 });
 
