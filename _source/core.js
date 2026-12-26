@@ -14,6 +14,18 @@
    donc ni injecter du HTML ni casser l'affichage. Tout nouveau champ doit être ajouté ici. */
 const okId=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(x);
 const okUrl=x=>typeof x==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(x);
+/* Découpe un texte libre en morceaux [texte, est-une-adresse] pour ne rendre touchables que les adresses https
+   (« Le bon plan » d'une escale née d'une idée, #336). La ponctuation qui suit une adresse reste du texte ;
+   une parenthèse reste dans l'adresse si elle s'y ouvre (pages Wikipédia). Les morceaux recollés redonnent le texte. */
+function morceauxLiens(s){const t=String(s==null?"":s),out=[],re=/https:\/\/[^\s"'<>`\\«»]+/g;let fin=0,m;
+  const nb=(u,c)=>u.split(c).length-1;
+  while((m=re.exec(t))){let u=m[0];
+    for(;;){const c=u.slice(-1);if(/[.,;:!?…]/.test(c)||(c===")"&&nb(u,")")>nb(u,"("))||(c==="]"&&nb(u,"]")>nb(u,"[")))u=u.slice(0,-1);else break}
+    if(!/^https:\/\/\w/i.test(u)&&!/^https:\/\/[^\x00-\x7F]/.test(u))continue;
+    if(m.index>fin)out.push([t.slice(fin,m.index),false]);
+    out.push([u,true]);fin=m.index+u.length}
+  if(fin<t.length)out.push([t.slice(fin),false]);
+  return out}
 const okImg=x=>okUrl(x)||(typeof x==="string"&&x.length<350000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x));
 const okDocs=l=>(Array.isArray(l)?l:[]).filter(d=>d&&okId(d.id));
 const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"];
