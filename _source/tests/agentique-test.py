@@ -233,6 +233,14 @@ class Flux(unittest.TestCase):
         t = [ticket(1, self.EN_COURS, 'Photo'), ticket(2, self.RECETTE, '2.1.0 · Mer', '**Correction :** en cours'), ticket(3, self.EN_COURS), ticket(4, '1 · Idée')]
         self.assertEqual(flux.apres_recette(t, {1, 2, 4}, '2.2.0'), [(1, {'etape': '4', 'titre': '2.2.0 · Photo', 'corrige': False}), (2, {'etape': '4', 'titre': '2.2.0 · Mer', 'corrige': True})])
 
+    def test_retour_ouvert_reste_en_cours(self):
+        """#345, 26/12 : une publication sans la correction le remettait « En recette » à essayer."""
+        t = ticket(1, self.EN_COURS, '2.1.0 · Démo', '**Retour ouvert :** 26/12 · à retirer\n**PT :** 1')
+        self.assertEqual(flux.apres_recette([t], {1}, '2.2.0'), [(1, {'etape': '3', 'titre': '2.2.0 · Démo', 'corrige': False})])
+        self.assertEqual(flux.apres_recette([{**t, 'body': '**PT :** 1'}], {1}, '2.2.0')[0][1]['etape'], '4')
+        for cite in ('```\n**Retour ouvert :** x\n```', '<details>\n**Retour ouvert :** x\n</details>'):
+            self.assertFalse(flux.retour_ouvert({'body': cite}), cite)
+
     def test_prod(self):
         t = [ticket(1, self.RECETTE, '2.1.1 · a'), ticket(2, self.RECETTE, '2.2.0 · b'), ticket(3, self.RECETTE, '2.10.0 · c'), ticket(4, self.RECETTE, 'sans version'),
              ticket(5, self.RECETTE, '2.2 · d'), ticket(6, self.RECETTE, '2.2.0 · e', '**Correction :** en cours'), ticket(7, self.EN_COURS, '2.2.0 · f')]
