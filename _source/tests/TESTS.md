@@ -647,9 +647,9 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.21.0 | Finitions des photos du bateau (#302) : U302, E302 ; E2990 suit (plus d'avertissement « en hauteur ») ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.22.2 | Lien touchable dans « Le bon plan » (#336) : U3361, E3361 (échoue sans la correction) ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.22.0 | Rubriques lisibles sur petit écran (#372) : E372, qui échoue sans la correction ; unitaires et E372 en local, toute la suite par GitHub à la recette. |
-| 26/12/2026 | v2.23.0 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
+| 26/12/2026 | v2.24.1 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
 | 26/12/2026 | v2.24.1 | Liste « Type » d'un resto sur toute la largeur (#331) : E331, qui échoue sans la correction ; E325. |
 | 26/12/2026 | v2.23.1 | Double toucher et fenêtre du prénom (#357) : E3466, qui échouait avant. |
-| 26/12/2026 | v2.24.0 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
-| 26/12/2026 | v2.24.0 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
+| 26/12/2026 | v2.24.1 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
+| 26/12/2026 | v2.24.1 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
 | 26/12/2026 | v2.24.1 | Restes des photos du bateau (#361) : E3610, qui échoue sans la correction, et E3611 (essai qui manquait) ; E2990 vérifie le message d'envoi ; E2990, E302 et E130 en local, le reste par GitHub. |
