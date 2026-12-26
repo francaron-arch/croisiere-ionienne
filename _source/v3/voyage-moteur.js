@@ -51,10 +51,16 @@ async function voyImporter(VY,src,o){
   /* À la relance, un champ qui n'est plus dans le fichier doit disparaître de la base (une légende ôtée ne reste pas
      lisible) : dans une fusion, « null » efface le champ. garde : les champs que le fichier ne porte jamais. */
   const vides=(neuf,avant,garde)=>{const r=Object.assign({},neuf);for(const k of voyCles(avant||{}))if(!(k in r)&&garde.indexOf(k)<0)r[k]=null;return r},
+    /* À TENIR À JOUR : tout champ qu'un écran pose sur une photo sans passer par le fichier doit entrer dans cette liste,
+       sinon une relance l'efface (même règle pour la liste gardée de la fiche, plus bas). */
     DROITS=["id","img","l","h","po","src","ouverte","cachee","cacheePar","cacheeAt"];
   const ecrire=async L=>{if(o.blanc)return;const r=voyLots(L,L.length&&L[0][0]==="photos"?2:1);if(r.erreur)throw voyErreur("refus");for(const lot of r.lots)await voyAppel(VY.lot(id,lot))};
   try{
     if(!o.blanc){
+      /* avant toute écriture : le contenu tient-il dans les limites de la base ? Sinon rien ne commence (une relance
+         laisserait le voyage fermé aux personnes désignées, sans issue) */
+      {const E0=[];for(const d of voyCles(D.jours))E0.push(["jours",d,D.jours[d]]);for(const l of voyCles(D.lieux))E0.push(["lieux",l,D.lieux[l]]);
+        E0.push(["prive","suppose",D.prive.suppose],["prive","photos",D.prive.photos],["prive","voyage",D.prive.voyage]);if(voyLots(E0,1).erreur)throw voyErreur("refus")}
       /* 1. la fiche, seule. Elle existe déjà : reprise d'un import coupé, relance sur un voyage complet, ou voyage effacé qu'on fait revenir */
       suivi({etape:"fiche"});
       let existe=false;try{await VY.creer(id,D.fiche)}catch(e){if(voyCode(e)!=="existe")throw voyErreur(voyCode(e));existe=true}
@@ -81,24 +87,29 @@ async function voyImporter(VY,src,o){
       await ecrire(E)}
     /* 3. les photos, une par une : image réencodée, contrôlée, puis photo et grande image dans le même envoi */
     let fait=0;
+    /* Photo du fichier qu'on ne peut pas faire entrer (image absente, illisible, trop lourde). Si elle était déjà en
+       base, ses textes suivent quand même le fichier et elle se referme : une ancienne légende, ou une image que le
+       fichier a voulu remplacer, ne reste pas montrée aux personnes désignées. */
+    const saute=async(i,pourquoi)=>{non("photo "+i,pourquoi);const d=dejaPhotos[i];if(!d)return;
+      if(d.ouverte)bilan.refermees++;await ecrire([["photos",i,Object.assign(vides(D.photos[i],d.doc,DROITS),{ouverte:false}),"fusion"]])};
     for(const i of ids){
       /* écran quitté : on s'arrête entre deux photos, ce qui est entré reste et se reprendra */
       if(o.arret&&o.arret())throw voyErreur("arret");
       suivi({etape:"photos",fait:fait++,total:ids.length});
       if(retraits[i]){bilan.gardees++;continue} /* retirée dans l'appli : elle ne revient pas */
-      if(!src.images[i]){non("photo "+i,"image absente du fichier");continue}
+      if(!src.images[i]){await saute(i,"image absente du fichier");continue}
       let oct;try{oct=await src.images[i]();illisibles=0}catch(_){
         /* le téléphone ne lit plus le fichier (mise en veille, fichier déplacé) : on s'arrête, plutôt que de finir « complet » sans photos */
-        if(++illisibles>=3)throw voyErreur("fichier");non("photo "+i,"image illisible dans le fichier");continue}
+        if(++illisibles>=3)throw voyErreur("fichier");await saute(i,"image illisible dans le fichier");continue}
       const t=oct&&voyJpegTaille(oct);
-      if(!t){non("photo "+i,"ce n'est pas une image JPEG lisible");continue}
-      if(t.l*t.h>M.pixels||t.l<16||t.h<16){non("photo "+i,"image trop grande ou trop petite");continue}
+      if(!t){await saute(i,"ce n'est pas une image JPEG lisible");continue}
+      if(t.l*t.h>M.pixels||t.l<16||t.h<16){await saute(i,"image trop grande ou trop petite");continue}
       const emp=await o.empreinte(oct),meta=Object.assign({},D.photos[i],{src:emp});
       if(dejaPhotos[i]&&dejaPhotos[i].src===emp){
         /* déjà en base et inchangée : seuls ses textes sont remis à jour, jamais ses droits */
         await ecrire([["photos",i,vides(meta,dejaPhotos[i].doc,DROITS),"fusion"]]);bilan.dejaLa++;bilan.octets+=dejaPhotos[i].po;continue}
-      let img;try{img=await o.encoder(oct)}catch(e){non("photo "+i,e&&e.pourquoi||"le téléphone n'a pas pu la préparer");continue}
-      if(!voyImgOk(img.grande,M.grande)||!voyImgOk(img.vignette,M.vignette)){non("photo "+i,"encore trop lourde une fois réduite");continue}
+      let img;try{img=await o.encoder(oct)}catch(e){await saute(i,e&&e.pourquoi||"le téléphone n'a pas pu la préparer");continue}
+      if(!voyImgOk(img.grande,M.grande)||!voyImgOk(img.vignette,M.vignette)){await saute(i,"encore trop lourde une fois réduite");continue}
       const po=img.grande.length+img.vignette.length,doc=Object.assign({},meta,{img:img.vignette,l:img.l,h:img.h,po}); /* po : poids des deux images, pour dire la place utilisée */
       /* photo neuve : fermée (le skipper les ouvre lui-même). Photo déjà là : par fusion, sans toucher à ses droits */
       /* l'image a changé sous le même identifiant : personne n'a ouvert celle-ci, elle se referme (« cachee » ne bouge jamais) */

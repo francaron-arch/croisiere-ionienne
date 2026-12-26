@@ -175,6 +175,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3972 | Voyages passés, 3.0 (#397) : relecture de la base : fiche, jours, lieux et photos abîmés écartés ou réduits, jamais affichés tels quels | unit |
 | U3973 | Voyages passés, 3.0 (#397) : lecture par rôle : propriétaire tout, désigné les seules photos ouvertes et non cachées, les autres le même refus | unit |
 | U3975 | Voyages passés, 3.0 (#396) : filtres durcis : identifiant « constructor », texte énorme, valeur mal écrite nommée, milles au dixième, ferry sans tracé, en-tête d'image avec vignette | unit |
+| U3976 | Voyages passés, 3.0 (#396) : relance, photo qui ne peut pas rentrer : déjà en base, elle se referme et ses textes suivent le fichier ; contenu trop lourd refusé avant que le voyage ne se ferme aux personnes désignées | unit |
 | U3974 | Voyages passés, 3.0 (#396) : relance durcie : champ ôté du fichier effacé en base, image changée refermée, illisible des désignés pendant le remplacement, photo écartée par le filtre jamais retirée | unit |
 | U3980 | Voyages passés, 3.0 (#398) : carte : voile en trait plein, autres moyens à part, tracé absent « estimé », jour inconnu = trait interrompu | unit |
 | U3981 | Voyages passés, 3.0 (#398) : milles : la voile seulement ; « au moins » quand un jour en voilier n'a pas de nombre | unit |
@@ -504,6 +505,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E3965 | Effacer un voyage : question posée, puis plus rien dans la liste, dossiers vidés, fiche gardée « retirée » ; un désigné ne le voit plus (#396) | auto (voyages-e2e.js) |
 | E3966 | Double toucher sur « Importer » : un seul import ; quitter l'écran pendant l'envoi demande confirmation et l'arrête (#396) | auto (voyages-e2e.js) |
 | E3967 | Quitter pendant l'avertissement de relance : l'import s'arrête sans rien changer et l'écran n'attend plus (#396) | auto (voyages-e2e.js) |
+| E3968 | Fermer pendant qu'un voyage se charge : à la réouverture, le voyage s'ouvre encore (#397) | auto (voyages-e2e.js) |
 | E3971 | Lecture par le skipper : liste, voyage, journée, photo en grand, puis un « retour » par écran jusqu'à l'accueil (#397) | auto (voyages-e2e.js) |
 | E3972 | Personne désignée : lit le voyage, ne voit que les photos ouvertes et non cachées, ni import, ni effacement, ni « À vérifier » ; une photo fermée ne s'obtient pas (#397) | auto (voyages-e2e.js) |
 | E3973 | Sans droit : désigné ailleurs, compte Google non désigné, équipier sans Google, voyage inachevé d'un autre : aucun voyage, aucune fuite de titre (#397) | auto (voyages-e2e.js) |
@@ -760,3 +762,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.27.2 | Règles de la 3.0 et écran d'essai en recette (#32) : B31 à B38 (nouveaux, avec B3, B4, B5, B7 inchangés), U3201, U3202, F13 ; toute la suite émulateur (12 parcours) et les unitaires en local ; trois tours de relecture (testeur : 47 puis 140 attaques). Rien dans la vraie appli : page et `fb.js` identiques à la 2.27.0. |
 | 26/12/2026 | v2.27.3 | Accès par personne aux voyages passés, en recette (#395) : U3951, F14, B39 (A1 à A9) nouveaux ; unitaires, B39 et F14 en local, toute la suite par GitHub à la recette. Rien dans la vraie appli : `fb.js` identique. |
 | 26/12/2026 | v2.27.3 (3.0 en préparation) | Lot « lire » branché au vrai accès à la base (#395) : F15 (nouveau), L1 à L5 joués avec `fb/voyages.js` ; échelle de météo 1 à 4 (U3975) ; import à blanc des 12 voyages préparés, hors dépôt : 97 jours, 190 étapes, 110 lieux, 162 photos, 1 833 milles, aucun refus (#399). |
+| 26/12/2026 | v2.27.3 (3.0 en préparation) | Lot « lire », seconde relecture de securite : U3976, E3968 (nouveaux) ; fichier rechoisi après une pause repris sans aperçu seulement si c'est le même voyage ; 197 unitaires, 19 essais d'écran |

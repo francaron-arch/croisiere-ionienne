@@ -81,12 +81,13 @@ function vyImportHtml(){const I=VYE.imp||{etat:"choix"},champ='<input type="file
     '<p class="vytxt">Tu es seul à le voir. Pense à effacer le fichier de ton téléphone.</p><button class="btn" data-vy="ouvrir" data-id="'+esc(b.id)+'" data-imp="1">Voir le voyage</button>')+
     ' <button class="btn s" data-vy="retour">Retour à mes voyages</button>'}
 async function vyChoisi(input){const f=input.files&&input.files[0];input.value="";if(!f||!VYE.imp||VYE.imp.encours)return;
-  const reprise=VYE.imp.etat==="pause",I=VYE.imp={etat:"lecture"};vyDessine();
+  /* après une pause, on ne reprend sans aperçu que le MÊME voyage ; un autre fichier repasse par l'aperçu */
+  const cle=VYE.imp.etat==="pause"&&VYE.imp.p?VYE.imp.p.v.voyage.cle:"",I=VYE.imp={etat:"lecture"};vyDessine();
   let p;try{p=await vyPaquet(f)}catch(_){p={erreur:"Ce fichier ne se lit pas sur ce téléphone."}}
   if(VYE.imp!==I)return;
   VYE.imp=p.erreur?{etat:"erreur",erreur:p.erreur}:{etat:"apercu",p};vyDessine();
   /* fichier rechoisi après une pause : on reprend aussitôt, sans repasser par l'aperçu */
-  if(reprise&&!p.erreur)vyImporte()}
+  if(cle&&!p.erreur&&p.v.voyage.cle===cle)vyImporte()}
 function vyClicImport(a){const I=VYE.imp;if(!I)return;
   if(a==="imp-go")vyImporte();
   else if(a==="imp-oui"||a==="imp-non"){const r=I.repond;I.repond=null;if(r)r(a==="imp-oui")}}

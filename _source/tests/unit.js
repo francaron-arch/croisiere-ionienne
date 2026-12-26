@@ -2025,6 +2025,23 @@ test('U3974 relance durcie : champ ôté du fichier effacé en base, image chang
   const w = essaiImport({ graine: { voyages: { [id]: { fiche: { proprio: 'sk', etat: 'complet', titre: 42 }, cols: {} } } } });
   await assert.rejects(VF.voyImporter(w.VY, w.src, { ...w.o, confirmer: async () => true }), e => e.code === 'refus'); assert.equal(etat(w.VY, id).fiche.titre, 42);
 });
+test('U3976 relance, photo qui ne peut pas rentrer (illisible une fois, plus un JPEG) : déjà en base, elle se referme et ses textes suivent le fichier ; neuve, elle n\'entre pas', async () => {
+  const { VY, src, o, id } = essaiImport(); await VF.voyImporter(VY, src, o);
+  await VY.lot(id, [['photos', 'p001', { ouverte: true }, 'fusion'], ['photos', 'p002', { ouverte: true }, 'fusion'], ['photos', 'p003', { ouverte: true, cachee: true }, 'fusion']]);
+  const v = INV.voyage(); delete v.photos.p001.legende; v.photos.p002.legende = 'Légende corrigée';
+  const r = essaiImport({ v, graine: VY._etat() }); r.src.images.p001 = async () => { throw new Error('illisible'); }; r.src.images.p002 = async () => new Uint8Array([1, 2, 3]); r.src.images.p003 = async () => new Uint8Array([1, 2, 3]);
+  const b = await VF.voyImporter(r.VY, r.src, { ...r.o, confirmer: async () => true }), E = r.VY._etat().voyages[id];
+  assert.equal(E.fiche.etat, 'complet'); assert.equal(b.refus.filter(x => /^photo p00[123]/.test(x.ou || x[0] || String(x))).length, 3, JSON.stringify(b.refus).slice(0, 300));
+  assert.equal(E.cols.photos.p001.ouverte, false, 'illisible : refermée'); assert.ok(!('legende' in E.cols.photos.p001), 'ancienne légende restée lisible');
+  assert.equal(E.cols.photos.p002.ouverte, false); assert.equal(E.cols.photos.p002.legende, 'Légende corrigée');
+  assert.equal(E.cols.photos.p003.cachee, true, '« cachee » ne bouge jamais'); assert.equal(b.refermees, 3);
+  assert.ok(E.cols.photos.p001.img && E.cols.grandes.p001, 'l\'ancienne image reste en base, fermée');
+  /* contenu trop lourd pour la base : refusé avant que la fiche ne quitte « complet » (sinon le voyage resterait fermé aux désignés) */
+  const g = essaiImport({ graine: r.VY._etat() }), j = Object.values(g.src.v.jours)[0]; j.note = 'x'.repeat(1100000);
+  await assert.rejects(VF.voyImporter(g.VY, g.src, { ...g.o, confirmer: async () => true }), e => e.code === 'refus'); assert.equal(g.VY._etat().voyages[id].fiche.etat, 'complet');
+  /* photo neuve qui ne rentre pas : aucune fiche de photo créée */
+  const n = essaiImport(); n.src.images.p001 = async () => new Uint8Array([1, 2, 3]); await VF.voyImporter(n.VY, n.src, n.o); assert.ok(!n.VY._etat().voyages[n.id].cols.photos.p001);
+});
 test('U3975 filtres durcis : identifiant « constructor », texte énorme, valeur mal écrite nommée, milles au dixième, ferry sans tracé, en-tête d\'image avec vignette', () => {
   for (const k of ['constructor', 'valueof', 'tostring', 'hasownproperty', '__proto__']) assert.ok(!VF.voyIdOk(k) || !(k in {}), k);
   assert.ok(!VF.voyIdOk('constructor')); assert.ok(VF.voyIdOk('constructeur'));

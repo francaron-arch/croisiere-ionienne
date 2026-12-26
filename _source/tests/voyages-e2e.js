@@ -237,6 +237,13 @@ T('E3967', 'Quitter pendant l\'avertissement de relance : l\'import s\'arrête s
   ok(await p.evaluate(() => VYT.E.imp === null), 'import encore en mémoire'); ok(JSON.stringify(await etat(p)) === avant, 'la base a changé');
   await ouvreVoyage(p); ok(/Îles Inventées/.test(await txt(p, '#vyB')), 'le voyage ne s\'ouvre plus après la sortie'); return p;
 });
+T('E3968', 'Fermer pendant qu\'un voyage se charge : à la réouverture, le voyage s\'ouvre encore', async () => {
+  const p = await page(); await ouvre(p, { graine: await graine() }); await mesVoyages(p); await listePrete(p);
+  /* base ralentie : on ferme avant la réponse */
+  await p.evaluate(() => { const B = VYT.base(), d = B.dossier.bind(B); B.dossier = async (...a) => { await new Promise(r => setTimeout(r, 900)); return d(...a); }; });
+  await clic(p, '#vyB .vyc[data-vy="ouvrir"]', 100); await clic(p, '[data-vy="fermer"]', 1500);
+  await mesVoyages(p); await listePrete(p); await ouvreVoyage(p); ok(/Îles Inventées/.test(await txt(p, '#vyB')), 'le voyage ne s\'ouvre plus'); return p;
+});
 T('E3966', 'Double toucher sur « Importer » : un seul import ; quitter l\'écran pendant l\'envoi demande confirmation et l\'arrête', async () => {
   const p = await page(); await ouvre(p); await mesVoyages(p); await clic(p, '[data-vy="importer"]'); await choisit(p, await fichier('double'));
   await attend(p, () => VYT.E.imp && VYT.E.imp.etat === 'apercu', 'aperçu');
