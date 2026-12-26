@@ -5,7 +5,7 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 Dans la vraie appli : 2.15.1
 
 ## 2.18.1 · 26/12
-- Mode d'essai (tests) : modifier une fiche absente échoue, comme en vrai. Rien ne change pour l'équipage.
+- Petite correction interne. Rien ne change à l'écran.
 
 ## 2.18.0 · 26/12
 - Vraie carte : un bouton « Carte » montre la zone et son poids, puis la télécharge (environ 10 Mo). Côtes précises, villages et rues, même sans réseau. En ligne, on peut dézoomer au-delà de la zone.
