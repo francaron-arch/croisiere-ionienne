@@ -16,6 +16,8 @@ function vyBase(){if(VYB)return VYB;
 /* La vraie base s'ouvre à part et prend un instant (connexion des voyages, ticket 395) : on l'attend avant de
    demander « qui suis-je ». Faux : elle ne s'ouvre pas (pas de réseau), l'écran propose de réessayer. */
 async function vyPrete(){
+  /* l'appli elle-même finit peut-être de se connecter (ST pas encore posé) : on lui laisse une dizaine de secondes */
+  for(let n=0;n<40&&!(typeof ST==="object"&&ST);n++)await new Promise(r=>setTimeout(r,300));
   if(!VYB&&typeof ST==="object"&&ST&&ST.mode!=="local"&&!ST.voyages&&ST.ouvrirVoyages){try{await ST.ouvrirVoyages()}catch(_){return false}}
   return!!vyBase()}
 const vyHaut=()=>VYE.pile[VYE.pile.length-1]||null;
@@ -80,7 +82,8 @@ async function vyGoogle(){const B=vyBase();if(!B||VYE.gg)return;VYE.gg=true; /* 
    base n'a pas à lui répondre « refusé ». */
 async function vyCharge(){const tour=++VYE.tour;VYE.liste=null;VYE.couv={};
   if(!vyBase()){VYE.etat="charge";vyDessine();const pret=await vyPrete();if(tour!==VYE.tour)return;
-    if(!pret){VYE.etat=typeof ST==="object"&&ST&&ST.ouvrirVoyages?"reseau":"rien";vyDessine();return}}
+    /* pas de base du tout (appli pas connectée, ou version sans les voyages) : la même phrase que sans réseau, avec « Réessayer » */
+    if(!pret){VYE.etat="reseau";vyDessine();return}}
   const B=vyBase();
   if(!B.moi().google){VYE.etat="anonyme";vyDessine();return}
   VYE.etat="charge";vyDessine();
