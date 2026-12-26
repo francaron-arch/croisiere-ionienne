@@ -108,7 +108,7 @@ const skReel=()=>EQ||ISSK;
 /* Passer en équipier ou redevenir skipper : on recharge, pour que tout l'écran reparte du même rôle. */
 function eqPasser(on){
   if(CNPUB||CNSERIE){toast("Une publication du carnet est en cours : réessaie dans un instant",5000);return}
-  if(typing()&&!confirm((on?"Passer en équipier":"Redevenir skipper")+" ? Ta saisie en cours sera perdue."))return;
+  if(typing()&&!confirm((on?"Passer en équipier":"Redevenir skipper")+" ? Ce que tu es en train de saisir peut être perdu."))return;
   SS.set(EQKEY,on?EQV:null);
   if((SS.get(EQKEY)===EQV)!==on){toast("Ce téléphone ne permet pas le mode équipier",6000);return}
   location.reload()}

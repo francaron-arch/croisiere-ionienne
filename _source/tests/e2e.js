@@ -2092,6 +2092,25 @@ T('E297', 'Passer en équipier : plus de bouton skipper, vote sous son nom, rien
   /* visiteur : ni bandeau ni mode, même avec le repère */
   await p.evaluate(() => sessionStorage.setItem('ion27:eq', 'demo')); await p.goto('about:blank'); await p.goto(BASE + '/index.html?local#v=vitrine-essai', { waitUntil: 'load' }); await sleep(2200);
   ok(!(await btn('#eqB')), 'bandeau chez un visiteur');
+  /* les boutons collés en bas restent au-dessus du bandeau : carnet, petit écran et couché (le repère posé plus haut est d'abord oublié) */
+  await p.goto('about:blank'); await p.goto(BASE + '/index.html?local#k=none', { waitUntil: 'load' }); await sleep(800); await p.evaluate(() => sessionStorage.clear());
+  await open(p, { sk: true, me: 'fran', db }); await crew(p, 'crew'); await p.click('#crB [data-a="eqOn"]'); await sleep(2500);
+  const libre = sel => p.evaluate(sel => { const b = document.querySelector(sel); if (!b) return 'absent'; const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return b === e || b.contains(e) ? '' : (e && (e.closest('button') || e).id) || 'couvert'; }, sel);
+  for (const [w, h] of [[360, 640], [320, 568], [667, 375]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await p.reload({ waitUntil: 'load' }); await sleep(2200);
+    await carnet(p); ok(!(await p.$('#cnB .skm')), 'bouton skipper au carnet');
+    let c = await libre('#cnB .cnplus'); ok(!c, w + '×' + h + ' « Ajouter » du carnet : ' + c);
+    await p.$eval('#cnB .cnplus', e => e.click()); await sleep(600);
+    c = await libre('#cnB form[data-f="carnet"] .acts button'); ok(!c, w + '×' + h + ' envoi au carnet : ' + c);
+  }
+  await p.setViewport(MOB);
+  /* hors ligne : passer en équipier et revenir, appli rechargée sans réseau */
+  await p.evaluate(() => sessionStorage.clear());
+  await open(p, { sk: true, me: 'fran', db }); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload({ waitUntil: 'load' }); await sleep(2000);
+  await crew(p, 'crew'); await p.setOfflineMode(true);
+  await p.click('#crB [data-a="eqOn"]'); await sleep(3000); ok(await vis(p, '#eqB') && !(await cls(p, 'html', 'isSk')), 'hors ligne : pas passé en équipier');
+  await p.click('#eqB'); await sleep(3000); ok(await cls(p, 'html', 'isSk') && !(await btn('#eqB')), 'hors ligne : pas redevenu skipper');
+  await p.setOfflineMode(false); p.errs = [];
   return p;
 });
 T('E256', 'Lien visiteur : jamais une photo de l\'équipage (photo d\'exemple créditée), aucun prénom sur la page du bateau (#256)', async () => {

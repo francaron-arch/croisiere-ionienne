@@ -73,7 +73,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 | Publier une annonce | non | oui | non |
 | Créer ou couper le lien visiteur | non | oui | non |
 | Voir l'appli comme ses proches (✅ v2.7.0) | non | oui | non |
-| Passer en équipier sans ses boutons de skipper (✅ v2.14.0) | non | oui | non |
+| Passer en équipier sans ses boutons de skipper (🧪 v2.14.0) | non | oui | non |
 | Retirer quelqu'un de l'équipage | non | oui | non |
 
 - **Équipier** : a reçu le lien d'invitation. Aucun compte à créer.
@@ -363,7 +363,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## Passer en équipier
 
-✅ v2.14.0 (#297)
+🧪 v2.14.0 (#297)
 
 **À quoi ça sert** : le skipper utilise son appli comme un équipier, avec son prénom et ses votes, pour voir ce que les autres ont.
 

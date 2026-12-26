@@ -139,6 +139,11 @@
 .isAp .panel::after,.isEq .panel::after{content:"";display:block;height:64px}
 .isAp #dock,.isEq #dock{padding-bottom:calc(env(safe-area-inset-bottom) + 58px)}
 .isAp #app.liste #cards,.isEq #app.liste #cards{padding-bottom:70px}
+/* les boutons collés en bas (formulaires, « Ajouter » du carnet) et les fenêtres passent au-dessus du bouton
+   « Redevenir skipper » : sinon, le toucher changeait de mode (#297) */
+.isEq .frm .acts{bottom:calc(env(safe-area-inset-bottom) + 56px);padding-bottom:10px}
+.isEq .btn.cnplus{bottom:calc(env(safe-area-inset-bottom) + 58px)}
+.isEq .dlg{padding-bottom:64px}
 .isVis #crewB,.isVis #ideaB,.isVis #goCrew,.isVis #goInst,.isVis .nvis,.isVis .skbar,.isVis [data-a=like],.isVis [data-a=editIdea],.isVis [data-a=delIdea],.isVis [data-a=ideaProg],.isVis [data-a=newIdea]{display:none!important}
 .lst.docs li{align-items:flex-start}.lst.docs .ib2{background:var(--panel);border:1px solid var(--line);cursor:default}
 .lst.docs .tx span{display:block}.lst.docs .dl{display:flex!important;flex-wrap:wrap;gap:10px;margin-top:3px}.lst.docs .dl em{font-style:normal}
