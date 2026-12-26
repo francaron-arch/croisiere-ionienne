@@ -163,7 +163,12 @@
    « Redevenir skipper » : sinon, le toucher changeait de mode (#297) */
 .isEq .frm .acts{bottom:calc(env(safe-area-inset-bottom) + 56px);padding-bottom:10px}
 .isEq .btn.cnplus{bottom:calc(env(safe-area-inset-bottom) + 58px)}
-.isEq .dlg{padding-bottom:64px}
+/* petit écran (#358) : la fenêtre défile au-dessus du bouton, et l'accueil s'arrête au-dessus de lui ; un simple retrait en bas du contenu ne
+   protégeait pas ce qui est à l'écran avant d'avoir défilé */
+/* toutes les fenêtres, celles aux règles par identifiant comprises (!important) : leur case s'arrête au-dessus du bouton */
+.isEq .dlg.on{grid-template-rows:minmax(0,1fr);padding-bottom:calc(env(safe-area-inset-bottom) + 58px)!important} /* le bouton monte avec la barre du bas de l'iPhone */
+.isEq .dlg.on>div{max-height:100%!important;overflow-y:auto}
+.isEq #splash .spc{bottom:calc(env(safe-area-inset-bottom) + 56px);padding-bottom:4px!important}
 .isVis #crewB,.isVis #ideaB,.isVis #goCrew,.isVis #goInst,.isVis .nvis,.isVis .skbar,.isVis [data-a=like],.isVis [data-a=editIdea],.isVis [data-a=delIdea],.isVis [data-a=ideaProg],.isVis [data-a=newIdea]{display:none!important}
 .lst.docs li{align-items:flex-start}.lst.docs .ib2{background:var(--panel);border:1px solid var(--line);cursor:default}
 .lst.docs .tx span{display:block}.lst.docs .dl{display:flex!important;flex-wrap:wrap;gap:10px;margin-top:3px}.lst.docs .dl em{font-style:normal}
@@ -330,6 +335,8 @@
 #crT .crs button.on,#itabs .crs button.on{background:none;border-color:var(--accent);color:var(--ink)}
 #crT .crs button.on .cnt,#itabs .crs button.on .cnt{background:var(--accent);color:var(--fonce)}
 /* rubriques : la pastille en coin pour ne pas prendre la place du nom ; sur petit téléphone on resserre, et un nom trop long passe à la ligne au lieu d'être rogné (#372) */
+/* avec une police plus large que prévu, la rangée passe sur deux plutôt que de couper les noms */
+#crT .crs,#itabs .crs{flex-wrap:wrap}
 #crT .crs button,#itabs .crs button{position:relative;white-space:normal;line-height:1.15}
 #crT .crs .cnt,#itabs .crs .cnt{position:absolute;top:-4px;right:-3px;margin:0;min-width:18px;height:18px;font-size:11px}
 @media(max-width:374px){#crT .crs,#itabs .crs{gap:2px}#crT .crs button,#itabs .crs button{font-size:12px;padding:0 2px}}
@@ -530,6 +537,8 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
   /* avec une annonce, la date et le titre cèdent la place et l'annonce prend la largeur : trois lignes au moins avant « OK, vu » ; au-delà de la
      place, elle défile et une ombre au bas du cadre le dit (la bande jaune la cache une fois arrivé en bas) */
   .spc:has(.newsb) :is(h1,#newsS~.kick){display:none}.spc:has(.newsb) #todoH{margin-top:auto}#splash .newsb p{max-width:none}.newsc{max-width:100%}.newsb{padding:6px 10px;max-width:100%;background:#ffd23f}.spc .newsb p{max-height:clamp(4.4em,calc(100svh - 290px),12em);overflow-y:auto;background:linear-gradient(#ffd23f,#ffd23f) bottom/100% 12px no-repeat local,linear-gradient(transparent,rgba(59,42,0,.35)) bottom/100% 10px no-repeat scroll}
+  /* la zone perd la place du bouton (#358) : l'annonce, qui défile, cède une ligne pour que le bouton principal reste entier */
+  .isEq .spc .newsb p{max-height:clamp(2.6em,calc(100svh - 388px - env(safe-area-inset-bottom)),12em)}
   #lienH{grid-template-columns:1fr auto;align-items:center;column-gap:12px;max-width:100%;margin-bottom:8px;padding:8px 12px}
   #lienH p{grid-column:1}#splash #lienH p{font-size:13px}
   #lienB{grid-column:2;grid-row:1/span 2}#lienF{grid-column:1/-1}
@@ -637,6 +646,12 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
   #dock:not(.mini)>#gripRow>#fondB{display:none}} /* grandes fiches sur écran court : plus de place, la légende garde l'entrée */
 @media(max-width:899px) and (max-height:340px){#gripRow>#fondB{display:none}} /* couché sur un très petit téléphone : la rangée de boutons prend la ligne */
 #gripRow:has(#fltB:not([hidden]))>#fondB{display:none}
+/* Menu du skipper (#363) : le bouton tient sur la ligne du bonjour, sans hauteur en plus ; un long prénom est coupé. */
+#crT[hidden]{display:none}
+.skh{display:flex;align-items:center;gap:8px;max-width:100%}
+.skh .hello{min-width:0;margin-right:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skhome.visb{background:#0a1f2e!important;flex:none;min-height:40px;margin-right:0;cursor:pointer;touch-action:manipulation}
+.skhome{position:relative}.skhome::after{content:"";position:absolute;inset:-4px}
 
 /* ---------- « Ce qui sert » (#238) : même dessin que la page privée, aux couleurs de l'appli ---------- */
 #usP{--fort:#0a3b58;--sur:#fff;--clair:#9bdbe5;--pale:#8fb4c6}

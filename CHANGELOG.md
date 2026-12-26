@@ -4,12 +4,30 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.17.1
 
+## 2.24.3 · 26/12
+- Le bouton « ⬇ Carte » se voit maintenant sur les téléphones, à côté de « Réduire ».
+
+## 2.24.2 · 26/12
+- Skipper en mode équipier sur un petit écran : « Redevenir skipper » ne passe plus sur les boutons de l'accueil ni sur les fenêtres.
+
+## 2.24.1 · 26/12
+- Idées : un lien qui contient une apostrophe n'est plus perdu, y compris sur les idées déjà enregistrées.
+- Skipper : sur la fiche d'un resto, la liste « Type » prend toute la largeur.
+- Skipper, photos du bateau : pendant l'aperçu d'une photo, « retour » ou la croix demandent avant de fermer. Au clavier, une photo qui arrive ne fait plus perdre sa place.
+
+## 2.24.0 · 26/12
+- Jeu : un bouton « Rejouer » après « Dans le bon ordre » et « Alphabet radio ». Sur un téléphone neuf, la fin n'annonce plus « Badge gagné » tant que l'équipage n'est pas arrivé. Quelques phrases sous le podium sont plus justes.
+- Une démo de l'appli à montrer à des curieux, avec son propre lien : deux voyages inventés, en équipier ou en skipper, rien n'est gardé. Le lien visiteur actuel ne change pas.
+
+## 2.23.1 · 26/12
+- Sans prénom choisi : toucher deux fois un bouton (« Je prends », un vote…) ne referme plus la fenêtre « Toi, c'est qui ? », et le geste n'est pas perdu.
+
+## 2.23.0 · 26/12
+- Skippers : un bouton « Skipper » sur l'accueil réunit les annonces, le lien visiteur, le mode équipier, le carnet à relire et « Ce qui sert ». Ces commandes quittent l'onglet Équipage.
+
 ## 2.22.2 · 26/12
 - Fiche d'une escale venue d'une idée : le lien du « bon plan » se touche, et s'ouvre dans un nouvel onglet.
 - Chercher des idées : quand un des services de recherche ne répond pas, tu vois les résultats des autres, avec « Liste incomplète » et « Réessayer ».
-
-## 2.22.1 · 26/12
-- Jeu : un bouton « Rejouer » après « Dans le bon ordre » et « Alphabet radio ». Sur un téléphone neuf, la fin n'annonce plus « Badge gagné » tant que l'équipage n'est pas arrivé. Quelques phrases sous le podium sont plus justes.
 
 ## 2.22.0 · 26/12
 - Skipper : « Ce qui sert » s'ouvre dans l'appli. Il montre ce qui est utilisé, semaine par semaine, et la participation de l'équipage, sans aucun prénom. Il reste lisible hors ligne.
@@ -23,7 +41,6 @@ Dans la vraie appli : 2.17.1
 - Préparation des prochains voyages : rien ne change à l'écran.
 - Carte : les traits de route contournent les îlots et les bouts de côte qu'ils coupaient.
 - Photos du bateau : les photos en hauteur et le plan ne sont plus coupés dans la bande, on change de photo en grand en glissant le doigt, et elle prend la hauteur sur un téléphone couché.
-- Le bouton « ⬇ Carte » se voit maintenant sur les téléphones, à côté de « Réduire ».
 
 ## 2.20.2 · 26/12
 - Skipper : dans le carnet, les boutons que toi seul as portent le liseré doré et ⚓.

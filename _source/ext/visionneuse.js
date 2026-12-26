@@ -19,6 +19,7 @@ function vzView(){let v=$("vzV");if(!VZ){if(v)v.remove();return}
     (n>1?'<div class="cnnav"><button data-v="-1"'+(VZ.i?"":" disabled")+' aria-label="Photo précédente">‹</button><span>'+(VZ.i+1)+' / '+n+'</span><button data-v="1"'+(VZ.i<n-1?"":" disabled")+' aria-label="Photo suivante">›</button></div>':'');
   v.querySelector("img").onerror=function(){this.hidden=true;v.querySelector(".vzof").hidden=false}}
 /* photo d'à côté ; rien au-delà de la première et de la dernière */
+function vzFocus(k){const v=$("vzV");(v.querySelector('[data-v="'+k+'"]:not([disabled])')||v.querySelector('[data-v="x"]')).focus({preventScroll:true})}
 function vzVa(d){const i=Math.max(0,Math.min(VZ.l.length-1,VZ.i+d));if(i===VZ.i)return false;VZ.i=i;vzView();return true}
 /* Glisser le doigt change de photo (#302). Des évènements « touch » et non « pointer » : avec le
    pincement permis (touch-action), le navigateur annule le pointeur dès que le doigt bouge. */
@@ -37,20 +38,23 @@ function vzGestes(v){let d=null;const zoom=()=>window.visualViewport?visualViewp
 function vzApercu(p){return'<button class="cnx" data-v="x" aria-label="Fermer la photo">✕</button><div class="cnpg"><img src="'+esc(p.img)+'" alt="Photo choisie">'+
   '<label class="vzmot">Légende<input id="vzMot" maxlength="120" value="'+esc(p.mot)+'"></label>'+
   '<div class="vzsk"><button type="button" class="btn sm" data-v="non">Annuler</button><button type="button" class="btn sm skm" data-v="ok">Utiliser cette photo</button></div></div>'}
-/* une photo du bateau vient de changer : la liste suit. Pendant un aperçu, rien n'est redessiné (légende en cours). */
+/* une photo du bateau vient de changer : la liste suit. Pendant un aperçu, rien n'est redessiné (légende en cours).
+   Sinon le bouton où était le clavier est retrouvé après le dessin (#361). */
 function vzRafraichit(){if(!VZ||!VZ.de||!VZ.de.closest("#boatGal"))return;
-  VZ.l=[...$("boatGal").querySelectorAll("img")].map(vzItem);if(!VZ.pre)vzView()}
+  VZ.l=[...$("boatGal").querySelectorAll("img")].map(vzItem);if(VZ.pre)return;
+  const a=document.activeElement,k=$("vzV").contains(a)&&a.dataset.v;vzView();if(k)vzFocus(k)}
 /* Le pincement agrandit toute la page : sans cela elle resterait agrandie après la fermeture. */
 function zoomRaz(){const m=document.querySelector('meta[name="viewport"]');if(!m||!window.visualViewport||visualViewport.scale<=1.01)return;
   const avant=m.content;m.content=avant+", maximum-scale=1";setTimeout(()=>{m.content=avant},300)}
-function vzClose(){const de=VZ&&VZ.de;VZ=null;vzView();zoomRaz();if(de&&de.isConnected)de.focus({preventScroll:true})}
+/* croix, Échap et « retour » passent ici : pendant l'aperçu, la photo choisie et sa légende seraient perdues (#361) */
+function vzClose(){if(VZ&&VZ.pre&&!confirm(QUIT_MSG))return;
+  const de=VZ&&VZ.de;VZ=null;vzView();zoomRaz();if(de&&de.isConnected)de.focus({preventScroll:true})}
 function vzClick(e){const b=e.target.closest("[data-v]");if(!b)return;const a=b.dataset.v,x=VZ.l[VZ.i];if(a==="x"){vzClose();return}
   if(a==="ch"){boatChoisir(x.slot);return}
   if(a==="or"){if(confirm("Remettre la photo d'origine pour tout l'équipage ?"))boatEcrire(x.slot,"","");return}
   if(a==="non"){VZ.pre=null;vzView();return}
   if(a==="ok"){const p=VZ.pre,mot=$("vzMot").value;VZ.pre=null;if(!boatEcrire(p.slot,p.img,mot))VZ.pre={...p,mot};vzView();return}
-  vzVa(+a);
-  const f=$("vzV").querySelector('[data-v="'+b.dataset.v+'"]:not([disabled])')||$("vzV").querySelector('[data-v="x"]');f.focus({preventScroll:true})}
+  vzVa(+a);vzFocus(a)}
 document.querySelectorAll("#boatGal img").forEach(i=>{i.dataset.zoom="";i.tabIndex=0;i.setAttribute("role","button")});
 /* une photo en hauteur garde ses proportions dans la bande (#302). La classe est déjà posée sur celles
    livrées avec l'appli (pas de saut au chargement) ; elle suit la photo mise par le skipper. */

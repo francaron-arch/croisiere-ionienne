@@ -86,6 +86,8 @@ async function crew(p, tab) {
   if (!(await cls(p, '#splash', 'off')) && await vis(p, '#goCrew')) await p.click('#goCrew'); else await p.click('#crewB');
   await sleep(500); if (tab) await ctab(p, tab);
 }
+/* les commandes générales du skipper sont dans son menu (#363) */
+async function skmenu(p) { await crew(p, 'crew'); await p.click('#crB [data-a="skMenu"]'); await sleep(400); }
 /* le carnet est dans Infos › À bord depuis la 1.24 */
 async function carnet(p) {
   if (!(await cls(p, '#splash', 'off'))) await enter(p);
@@ -295,6 +297,30 @@ T('E3463', 'Sans prénom : un geste le demande et repart une fois ; prénom reti
   ok(await has(p, '#todoH [data-todo="qui"]') && await fen(p) === false, 'prénom retiré : bouton absent ou présentation');
   return p;
 });
+T('E3466', 'Sans prénom : un double toucher sur « Je prends » laisse la fenêtre ouverte, sans prénom choisi ; ensuite le prénom écrit prend l\'objet (#357)', async () => {
+  let p;
+  for (const [width, height] of [[360, 640], [390, 844], [430, 932]]) {
+    if (p) await p.ctx.close();
+    p = await page({ ...MOB, width, height });
+    const bring = {}; for (let i = 1; i <= 12; i++) bring['b' + i] = { t: 'Objet ' + i, who: null, at: i };
+    await open(p, { db: { crew: CREW, bring }, wait: 3500 });
+    await p.click('#whoX'); await sleep(400); await crew(p, 'bring');
+    /* chaque ligne visible : la fenêtre ne met pas le même bouton sous le doigt selon la hauteur */
+    const points = await p.$$eval('#crB [data-a="take"]', (l, h) => l.map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, e.dataset.id]; }).filter(q => q[1] < h - 10), height);
+    ok(points.length > 2, 'liste vide');
+    for (const [x, y, id] of [points[0], points[points.length >> 1], points[points.length - 1]]) {
+      await p.touchscreen.tap(x, y); await sleep(120); await p.touchscreen.tap(x, y); await sleep(600);
+      ok(await fen(p), width + ' : la fenêtre s\'est refermée (' + id + ')');
+      ok(!(await p.evaluate(() => localStorage.getItem('ion27:me:demo'))), width + ' : un prénom a été choisi (' + id + ')');
+      await p.click('#whoX'); await sleep(500);
+    }
+    const [x, y, id] = points[0];
+    await p.touchscreen.tap(x, y); await sleep(700); await quiEs(p, 'Léa');
+    ok((await DB(p)).bring[id].who === 'lea', width + ' : l\'objet n\'est pas à son nom');
+    ok(!p.errs.length, p.errs.join(' | '));
+  }
+  return p;
+});
 T('E3465', 'Présentation : attend la fin de l\'espace équipage, fermée à côté elle ne revient pas ; prénom non latin retrouvé', async () => {
   const p = await page(); await open(p, { db: { crew: { ...CREW, mz9q: { name: 'Νίκος' } } }, wait: 200 });
   await p.$eval('#goCrew', e => e.click()); await sleep(3000); ok(await cls(p, '#crewP', 'on') && !(await fen(p)), 'la fenêtre recouvre l\'espace équipage');
@@ -385,11 +411,11 @@ T('E9', 'Idées : recherche avec autocomplétion, nom grec translittéré', asyn
 
 /* =================== MODE SKIPPER =================== */
 T('S1', 'Skipper : publier puis retirer une annonce', async () => {
-  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await crew(p, 'crew');
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await skmenu(p);
   await p.type('#crB form[data-f="news"] textarea', 'Annonce test skipper'); await p.click('#crB form[data-f="news"] .btn'); await sleep(400);
   ok(/Annonce test skipper/.test(await txt(p, '#crB')), 'annonce absente de la liste');
-  await p.click('#crT [data-home]'); await sleep(600); ok(/Annonce test skipper/.test(await txt(p, '#newsS')), 'annonce absente de l\'accueil');
-  await crew(p, 'crew'); await p.click('#crB [data-a2="delN"]'); await sleep(400); ok(!/Annonce test skipper/.test(await txt(p, '#crB')), 'annonce non retirée');
+  await p.click('#crX'); await sleep(600); ok(/Annonce test skipper/.test(await txt(p, '#newsS')), 'annonce absente de l\'accueil');
+  await skmenu(p); await p.click('#crB [data-a2="delN"]'); await sleep(400); ok(!/Annonce test skipper/.test(await txt(p, '#crB')), 'annonce non retirée');
   return p;
 });
 T('S2', 'Skipper : modifier une fiche et l\'enregistrer', async () => {
@@ -435,7 +461,7 @@ T('S3', 'Non-skipper : pas de bouton « Modifier », pas de formulaire d\'annonc
 });
 
 T('S4', 'Skipper : connexion Google, propriétaire enregistré, le code ne marche plus ailleurs', async () => {
-  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await crew(p, 'crew');
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await skmenu(p);
   ok(await vis(p, '#crB [data-a="skGoogle"]'), 'bouton « Se connecter avec Google » absent');
   await p.click('#crB [data-a="skGoogle"]'); await sleep(600);
   ok(/Connecté avec ton compte Google/.test(await txt(p, '#crB')), 'pas d\'état « connecté avec Google » : ' + (await txt(p, '#crB')).slice(0, 200));
@@ -446,7 +472,7 @@ T('S4', 'Skipper : connexion Google, propriétaire enregistré, le code ne march
   await p.evaluate(() => { localStorage.setItem('ion27:uid', 'lautre1234'); localStorage.removeItem('ion27:gg'); });
   await p.reload({ waitUntil: 'load' }); await sleep(1500);
   ok(!(await cls(p, 'html', 'isSk')), 'le code skipper donne encore les droits après la bascule');
-  await crew(p, 'crew'); ok(!(await has(p, '#crB form[data-f="news"]')), 'formulaire d\'annonce visible après la bascule');
+  await crew(p, 'crew'); ok(!(await has(p, '#crB [data-a="skMenu"]')) && !(await has(p, '.skhome')) && !(await has(p, '#crB form[data-f="news"]')), 'formulaire d\'annonce visible après la bascule');
   ok(await vis(p, '#crB .skg [data-a="skGoogle"]'), 'lien discret « Tu es le skipper ? » absent');
   return p;
 });
@@ -473,7 +499,7 @@ T('S7', 'Mousse connecté à Google sur un voyage avec code skipper : pas skippe
   return p;
 });
 T('S8', 'Mauvais compte Google : « Annuler » à la confirmation n\'enregistre rien', async () => {
-  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await crew(p, 'crew');
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await skmenu(p);
   p.removeAllListeners('dialog'); p.on('dialog', d => d.dismiss());
   await p.click('#crB [data-a="skGoogle"]'); await sleep(700);
   ok(!(await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).meta.owner)), 'propriétaire enregistré malgré « Annuler »');
@@ -482,7 +508,7 @@ T('S8', 'Mauvais compte Google : « Annuler » à la confirmation n\'enregistre 
   return p;
 });
 T('S9', 'Skipper Google : le reste après rechargement et hors ligne', async () => {
-  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await crew(p, 'crew');
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await skmenu(p);
   await p.click('#crB [data-a="skGoogle"]'); await sleep(700);
   await p.reload({ waitUntil: 'load' }); await sleep(1500); ok(await cls(p, 'html', 'isSk'), 'plus skipper après rechargement');
   await p.evaluate(() => navigator.serviceWorker.ready); await p.reload({ waitUntil: 'load' }); await sleep(1500);
@@ -1243,6 +1269,23 @@ T('E3361', 'Lien d\'une idée sur la fiche de l\'escale : touchable, avant comme
   await s.$eval('#retB [data-a="retain"]', e => e.click()); await sleep(900);
   const rs = await lire(s); ok(rs.a.length === 1 && rs.a[0][0] === url && rs.t === 'Lien : ' + url, 'escale retenue : ' + JSON.stringify(rs));
   await s.ctx.close(); p.errs.push(...s.errs);
+  return p;
+});
+T('E380', 'Idée : un lien avec une apostrophe reste, à la saisie comme sur une idée déjà enregistrée (#380)', async () => {
+  const brut = "https://exemple.org/baie_d'Afales", bon = 'https://exemple.org/baie_d%27Afales';
+  const voir = q => q.$$eval('#shB a', l => l.filter(a => a.textContent.startsWith('Voir le lien')).map(a => a.getAttribute('href')));
+  /* idée enregistrée avant la correction */
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, ideas: { v1: { t: 'Vieille idée', cat: 'visite', la: 38.45, lo: 20.57, by: 'lea', at: 1, url: brut } } } }); await enter(p);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  ok(String(await voir(p)) === bon, 'ancienne idée : ' + await voir(p));
+  /* le formulaire la reprend et la garde à l'enregistrement, puis avec un nouveau lien */
+  await p.$eval('#shB [data-a="editIdea"]', e => e.click()); await sleep(500);
+  ok(await p.$eval('#ideaF [name="url"]', e => e.value) === bon, 'formulaire : lien perdu');
+  await p.$eval('#ideaF [name="url"]', e => { e.value = "https://exemple.org/l'anse"; });
+  await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(1200);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  ok(String(await voir(p)) === 'https://exemple.org/l%27anse', 'nouveau lien : ' + await voir(p));
+  await p.$eval('#shB a[target="_blank"]', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'E380-lien');
   return p;
 });
 T('E17', 'Escale retenue par le skipper : programme, trajets, milles, « à vérifier »', async () => {
@@ -2174,7 +2217,7 @@ T('E231', '« Voir comme mes proches » : skipper seul, grisé sans réseau, ape
   await open(p, { me: 'paul', db: { crew: CREW } });
   await crew(p, 'crew'); ok(!(await bouton()), 'bouton montré à un équipier');
   await open(p, { sk: true, me: 'fran', db: { crew: CREW } });
-  await crew(p, 'crew'); let b = await bouton(); ok(b && !b.off && /Voir comme mes proches/.test(b.t), 'bouton absent pour le skipper');
+  await skmenu(p); let b = await bouton(); ok(b && !b.off && /Voir comme mes proches/.test(b.t), 'bouton absent pour le skipper');
   await p.setOfflineMode(true); await sleep(400); b = await bouton(); ok(b.off && /Réseau nécessaire/.test(b.t), 'pas grisé sans réseau : ' + b.t);
   await p.setOfflineMode(false); await sleep(400); ok(!(await bouton()).off, 'pas réactivé au retour du réseau');
   /* l'aperçu : la vue visiteur, sur le téléphone du skipper */
@@ -2196,6 +2239,56 @@ T('E231', '« Voir comme mes proches » : skipper seul, grisé sans réseau, ape
   p.errs.push(...q.errs); await q.ctx.close();
   return p;
 });
+T('E363', 'Menu du skipper : bouton à côté du bonjour (petit et couché, annonce, long prénom), écran sans onglets, carnet à relire, Équipage allégé, rien pour les autres (#363)', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true });
+  const db = { crew: { fran: { name: 'Maximilienne-Constance B', sk: true }, paul: { name: 'Paul' } }, news: { n: { t: 'Annonce', at: Date.now() - 1000 } }, carnetp: { c1: { day: 'dim', text: 'Premier bain', by: 'paul', at: 1 } } };
+  await open(p, { sk: true, me: 'fran', db });
+  const place = () => p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), b = r('.skhome'), h = r('#newsS .hello'); return { dedans: b.right <= innerWidth && b.left >= 0 && b.bottom <= innerHeight, ligne: b.top < h.bottom && b.bottom > h.top, t: document.querySelector('.skhome').textContent }; });
+  let x = await place(); ok(x.dedans && x.ligne && /Skipper · 1/.test(x.t), 'bouton mal placé ou compte faux : ' + JSON.stringify(x)); await shot(p, 'E363-accueil');
+  await p.setViewport({ width: 740, height: 360, isMobile: true, hasTouch: true }); await sleep(400); x = await place(); ok(x.dedans && x.ligne, 'couché : ' + JSON.stringify(x));
+  await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true }); await sleep(400);
+  await p.click('.skhome'); await sleep(800);
+  ok(await cls(p, '#crewP', 'on') && await p.$eval('#crT', e => e.hidden) && await txt(p, '#crB h2') === 'Skipper', 'menu pas ouvert');
+  ok(await has(p, '#crB form[data-f="news"]') && await has(p, '#crB [data-a2="vis"]') && await has(p, '#crB [data-a="eqOn"]') && await has(p, '#crB [data-a="usEcran"]'), 'commande absente'); await shot(p, 'E363-menu');
+  await p.$eval('#crB [data-a="usEcran"]', e => e.click()); await sleep(700); ok(await cls(p, '#usP', 'on'), '« Ce qui sert » pas ouvert');
+  await p.evaluate(() => history.back()); await sleep(700); ok(!(await cls(p, '#usP', 'on')) && await txt(p, '#crB h2') === 'Skipper', '« retour » de « Ce qui sert » : pas sur le menu');
+  await p.click('#crX'); await sleep(700); ok(!(await cls(p, '#splash', 'off')), '✕ ne ramène pas à l\'accueil');
+  await p.click('#goCrew'); await sleep(600); ok(await txt(p, '#crB h2') !== 'Skipper', '« Espace équipage » rouvre le menu');
+  await ctab(p, 'crew'); await sleep(300);
+  ok(!(await has(p, '#crB form[data-f="news"]')) && !(await has(p, '#crB [data-a2="vis"]')) && !(await has(p, '#crB [data-a="eqOn"]')) && /Annonces du skipper/.test(await txt(p, '#crB')), 'Équipage pas allégé');
+  await p.click('#crB [data-a="skMenu"]'); await sleep(400); await p.click('#crB [data-ct="crew"]'); await sleep(400); ok(await txt(p, '#crB h2') === 'L\'équipage', 'pas de retour à l\'équipage');
+  await p.click('#crB [data-a="skMenu"]'); await sleep(400); await p.click('#crB [data-skc]'); await sleep(800);
+  ok(await cls(p, '#infoP', 'on') && /Premier bain/.test(await txt(p, '#cnB')), 'carnet à relire pas ouvert');
+  await p.click('#inX'); await sleep(700); ok(!(await cls(p, '#splash', 'off')), 'du carnet, pas de retour à l\'accueil');
+  /* menu ouvert depuis Équipage : « retour » d'Android, Échap et ✕ y reviennent ; la saisie est protégée ; hors ligne il s'ouvre */
+  await open(p, { sk: true, me: 'fran', db }); await crew(p, 'bring'); await p.click('#crX'); await sleep(600);
+  await p.click('.skhome'); await sleep(700); await p.click('#crX'); await sleep(600); await p.click('#goCrew'); await sleep(600);
+  ok(await has(p, '#crT [data-ct="bring"].on, #crT [data-cg="listes"].on'), 'rubrique d\'équipage oubliée après le menu');
+  await ctab(p, 'crew'); await p.setOfflineMode(true); await p.click('#crB [data-a="skMenu"]'); await sleep(500); ok(await txt(p, '#crB h2') === 'Skipper', 'hors ligne : menu pas ouvert');
+  await p.evaluate(() => history.back()); await sleep(700); ok(await cls(p, '#crewP', 'on') && await txt(p, '#crB h2') === 'L\'équipage', '« retour » ne revient pas à l\'équipage');
+  await p.click('#crB [data-a="skMenu"]'); await sleep(400); await p.click('#crX'); await sleep(600); ok(await cls(p, '#crewP', 'on') && await txt(p, '#crB h2') === 'L\'équipage', '✕ ne revient pas à l\'équipage');
+  await p.click('#crB [data-a="skMenu"]'); await sleep(400); await p.keyboard.press('Escape'); await sleep(600); ok(await cls(p, '#crewP', 'on') && await txt(p, '#crB h2') === 'L\'équipage', 'Échap ne revient pas à l\'équipage');
+  await p.setOfflineMode(false); await p.click('#crB [data-a="skMenu"]'); await sleep(400); await p.type('#crB form[data-f="news"] textarea', 'à midi');
+  p.removeAllListeners('dialog'); let demande = 0; p.on('dialog', d => { demande++; d.dismiss(); });
+  await p.click('#crB [data-ct="crew"]'); await sleep(500); ok(demande === 1 && await p.$eval('#crB form[data-f="news"] textarea', e => e.value) === 'à midi', 'annonce perdue sans question');
+  p.removeAllListeners('dialog'); p.on('dialog', d => d.accept());
+  /* menu ouvert depuis Équipage et quitté par le carnet : « Espace équipage » rouvre L'équipage, pas une rubrique ancienne */
+  await open(p, { sk: true, me: 'fran', db }); await crew(p, 'bring'); await p.click('#crX'); await sleep(600);
+  await p.click('.skhome'); await sleep(700); await p.click('#crX'); await sleep(600); await p.click('#goCrew'); await sleep(600); await ctab(p, 'crew'); await sleep(300);
+  await p.click('#crB [data-a="skMenu"]'); await sleep(400); await p.click('#crB [data-skc]'); await sleep(800); await p.click('#inX'); await sleep(700);
+  await p.click('#goCrew'); await sleep(600); ok(await txt(p, '#crB h2') === 'L\'équipage', 'ancienne rubrique rouverte');
+  /* écran large : toucher le fond ramène à l'accueil, pas à la carte */
+  await p.setViewport({ width: 1100, height: 800 }); await open(p, { sk: true, me: 'fran', db }); await crew(p, 'crew'); await p.click('#crB [data-a="skMenu"]'); await sleep(400);
+  await p.mouse.click(8, 400); await sleep(800); ok(!(await cls(p, '#crewP', 'on')) && !(await cls(p, '#splash', 'off')), 'fond gris : pas de retour à l\'accueil');
+  await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true });
+  /* rôle retiré : après rechargement, plus de bouton */
+  await p.evaluate(() => { const db = JSON.parse(localStorage.getItem('ion27db:demo')); db.meta = { owner: { uid: 'autre' } }; localStorage.setItem('ion27db:demo', JSON.stringify(db)); });
+  await p.reload({ waitUntil: 'load' }); await sleep(1800); ok(!(await has(p, '.skhome')), 'rôle perdu : bouton resté');
+  await open(p, { me: 'paul', db }); ok(!(await has(p, '.skhome')), 'bouton montré à un équipier');
+  await crew(p, 'crew'); ok(!(await has(p, '#crB [data-a="skMenu"]')), 'menu proposé à un équipier');
+  return p;
+});
+
 T('E297', 'Passer en équipier : plus de bouton skipper, vote sous son nom, rien compté, hors ligne, rechargement, retour (#297)', async () => {
   const p = await page();
   const db = { crew: CREW, polls: { v1: { q: 'Dîner de vendredi', opts: ['Port', 'À bord'], by: 'paul', at: 1 } } };
@@ -2203,7 +2296,7 @@ T('E297', 'Passer en équipier : plus de bouton skipper, vote sous son nom, rien
   const btn = s => p.$(s).then(Boolean);
   const clos = () => p.$$eval('#crB [data-a="close"]', l => l.length);
   await open(p, { me: 'paul', db }); await crew(p, 'crew'); ok(!(await btn('#crB [data-a="eqOn"]')), 'bouton montré à un équipier');
-  await open(p, { sk: true, me: 'fran', db }); await crew(p, 'crew'); ok(await btn('#crB [data-a="eqOn"]'), 'bouton absent pour le skipper');
+  await open(p, { sk: true, me: 'fran', db }); await skmenu(p); ok(await btn('#crB [data-a="eqOn"]'), 'bouton absent pour le skipper');
   const avant = await lu();
   await p.click('#crB [data-a="eqOn"]'); await sleep(2500);
   ok(await vis(p, '#eqB') && !(await cls(p, 'html', 'isSk')), 'pas en mode équipier');
@@ -2211,6 +2304,7 @@ T('E297', 'Passer en équipier : plus de bouton skipper, vote sous son nom, rien
   const gene = await p.evaluate(() => { const a = document.getElementById('eqB').getBoundingClientRect(); return ['goB', 'goInfo', 'goCrew'].filter(id => { const e = document.getElementById(id); if (!e) return false; const r = e.getBoundingClientRect(); return r.height && r.bottom > a.top && r.top < a.bottom && r.right > a.left && r.left < a.right; }); });
   ok(!gene.length, 'le bandeau couvre : ' + gene.join(', ')); await shot(p, 'E297-accueil');
   await p.setViewport(MOB);
+  ok(!(await has(p, '.skhome')), 'bouton du menu resté sur l\'accueil');
   await crew(p, 'crew'); ok(!(await p.$('#crB .skm')) && !(await btn('#crB [data-a="skGoogle"]')), 'bouton ou bloc skipper resté');
   ok(/· skipper/.test(await txt(p, '#crB')), 'équipage : ' + (await txt(p, '#crB')).slice(0, 300) + JSON.stringify((await lu()).d.crew)); await shot(p, 'E297-equipe');
   await ctab(p, 'polls'); ok(await clos() === 0, '« Clore le vote » d\'un autre montré');
@@ -2231,7 +2325,7 @@ T('E297', 'Passer en équipier : plus de bouton skipper, vote sous son nom, rien
   ok(!(await btn('#eqB')), 'bandeau chez un visiteur');
   /* les boutons collés en bas restent au-dessus du bandeau : carnet, petit écran et couché (le repère posé plus haut est d'abord oublié) */
   await p.goto('about:blank'); await p.goto(BASE + '/index.html?local#k=none', { waitUntil: 'load' }); await sleep(800); await p.evaluate(() => sessionStorage.clear());
-  await open(p, { sk: true, me: 'fran', db }); await crew(p, 'crew'); await p.click('#crB [data-a="eqOn"]'); await sleep(2500);
+  await open(p, { sk: true, me: 'fran', db }); await skmenu(p); await p.click('#crB [data-a="eqOn"]'); await sleep(2500);
   const libre = sel => p.evaluate(sel => { const b = document.querySelector(sel); if (!b) return 'absent'; const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return b === e || b.contains(e) ? '' : (e && (e.closest('button') || e).id) || 'couvert'; }, sel);
   for (const [w, h] of [[360, 640], [320, 568], [667, 375]]) {
     await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await p.reload({ waitUntil: 'load' }); await sleep(2200);
@@ -2244,10 +2338,49 @@ T('E297', 'Passer en équipier : plus de bouton skipper, vote sous son nom, rien
   /* hors ligne : passer en équipier et revenir, appli rechargée sans réseau */
   await p.evaluate(() => sessionStorage.clear());
   await open(p, { sk: true, me: 'fran', db }); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload({ waitUntil: 'load' }); await sleep(2000);
-  await crew(p, 'crew'); await p.setOfflineMode(true);
+  await skmenu(p); await p.setOfflineMode(true);
   await p.click('#crB [data-a="eqOn"]'); await sleep(3000); ok(await vis(p, '#eqB') && !(await cls(p, 'html', 'isSk')), 'hors ligne : pas passé en équipier');
   await p.click('#eqB'); await sleep(3000); ok(await cls(p, 'html', 'isSk') && !(await btn('#eqB')), 'hors ligne : pas redevenu skipper');
   await p.setOfflineMode(false); p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
+  return p;
+});
+T('E358', 'Mode équipier sur petit écran : le bouton de retour ne couvre aucun bouton, à l\'accueil ni sur « Installer l\'appli » (#358)', async () => {
+  const p = await page();
+  await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await skmenu(p); await p.click('#crB [data-a="eqOn"]'); await sleep(2500);
+  /* les boutons encore touchables à l'endroit où le bandeau les recouvre */
+  const sous = () => p.evaluate(() => { const b = document.getElementById('eqB'), a = b.getBoundingClientRect();
+    return [...document.querySelectorAll('button,a[href]')].filter(x => { if (x === b) return false; const r = x.getBoundingClientRect(); const w = Math.min(r.right, a.right) - Math.max(r.left, a.left), h = Math.min(r.bottom, a.bottom) - Math.max(r.top, a.top);
+      return w > 0 && h > 0 && document.elementsFromPoint(Math.max(r.left, a.left) + w / 2, Math.max(r.top, a.top) + h / 2).includes(x); }).map(x => x.id || x.textContent.trim().slice(0, 30)); });
+  for (const [w, h] of [[568, 320], [320, 480], [360, 640]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await p.reload({ waitUntil: 'load' }); await sleep(2200);
+    let g = await sous(); ok(!g.length, w + '×' + h + ' accueil : ' + g.join(', ')); await shot(p, 'E358-accueil-' + w);
+    /* le premier toucher peut ouvrir la demande du navigateur : le second montre l'aide */
+    for (let i = 0; i < 2; i++) await p.evaluate(() => { const b = document.getElementById('goInst'); b.hidden = false; if (!document.getElementById('instM').classList.contains('on')) b.click(); });
+    await sleep(400);
+    await p.$eval('#instD [data-a="instOk"]', e => e.scrollIntoView({ block: 'end' })); await sleep(200);
+    g = await sous(); ok(!g.length, w + '×' + h + ' installer : ' + g.join(', ')); await shot(p, 'E358-installer-' + w);
+    ok(await p.evaluate(() => { const b = document.querySelector('#instD [data-a="instOk"]'), r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; }), w + '×' + h + ' « OK » pas touchable');
+    await p.$eval('#instD [data-a="instOk"]', e => e.click()); await sleep(200);
+    /* les autres fenêtres, qui ont leurs propres règles de hauteur : « Une remarque », « À quoi sert l'appli », « Carte détaillée » */
+    for (const id of ['retM', 'whoM', 'fondM']) {
+      if (id === 'retM') await p.$eval('#spRet', e => e.click());
+      if (id === 'whoM') { await crew(p, 'crew'); await p.$eval('#crB [data-a="apropos"]', e => e.click()); }
+      if (id === 'fondM') await p.evaluate(() => { const d = document.getElementById('fondD'); if (!d.textContent.trim()) d.innerHTML = '<h2>Carte détaillée</h2>' + '<p>Ligne de texte.</p>'.repeat(12) + '<button class="btn">Fermer</button>'; document.getElementById('fondM').classList.add('on'); });
+      await sleep(600);
+      const r = await p.evaluate(id => { const c = document.getElementById(id).firstElementChild.getBoundingClientRect(), a = document.getElementById('eqB').getBoundingClientRect(); return { on: document.getElementById(id).classList.contains('on'), bas: Math.round(c.bottom), haut: Math.round(a.top) }; }, id);
+      ok(r.on && r.bas <= r.haut, w + '×' + h + ' fenêtre ' + id + ' : ' + JSON.stringify(r)); await shot(p, 'E358-' + id + '-' + w);
+      await p.evaluate(id => document.getElementById(id).classList.remove('on'), id);
+      if (id === 'whoM') { await p.reload({ waitUntil: 'load' }); await sleep(2200); }
+    }
+  }
+  /* accueil couché avec une vraie longue annonce, pastille du bonjour comprise : « Embarquer » reste entier à l'écran */
+  await p.setViewport(MOB);
+  await open(p, { sk: true, me: 'fran', db: { crew: CREW, news: { a: { t: 'Rendez-vous au ponton à dix heures. '.repeat(12), at: Date.now() } } } });
+  await skmenu(p); await p.click('#crB [data-a="eqOn"]'); await sleep(2500);
+  await p.setViewport({ width: 667, height: 375, isMobile: true, hasTouch: true }); await p.reload({ waitUntil: 'load' }); await sleep(2200);
+  ok(await vis(p, '#splash .newsb'), 'annonce pas affichée');
+  const m = await p.evaluate(() => [document.getElementById('goB').getBoundingClientRect().bottom, document.querySelector('#splash .spc').getBoundingClientRect().bottom].map(Math.round));
+  ok(m[0] <= m[1] + 1, '667×375 avec annonce : « Embarquer » hors de l\'écran ' + m); await shot(p, 'E358-annonce');
   return p;
 });
 T('E256', 'Lien visiteur : jamais une photo de l\'équipage (photo d\'exemple créditée), aucun prénom sur la page du bateau (#256)', async () => {
@@ -2463,8 +2596,8 @@ T('E72', 'Résa, vote et annonce en cours : tous les champs restent quand un aut
   await arrive(p, db => { db.polls = { p1: { q: 'Autre vote', opts: ['a', 'b'], votes: {}, by: 'lea', at: 1, closed: false } }; });
   ok(await val('poll', 'q') === 'Dîner ?' && await val('poll', 'o') === 'Port', 'vote perdu');
   await p.$eval('#crB form[data-f="poll"]', f => f.reset());
-  await ctab(p, 'crew'); await p.type('#crB form[data-f="news"] textarea', 'Rendez-vous à midi'); await p.evaluate(() => document.activeElement.blur());
-  await arrive(p, db => { db.crew.zoe = { name: 'Zoé' }; });
+  await ctab(p, 'crew'); await p.click('#crB [data-a="skMenu"]'); await sleep(400); await p.type('#crB form[data-f="news"] textarea', 'Rendez-vous à midi'); await p.evaluate(() => document.activeElement.blur());
+  await arrive(p, db => { db.news = { z: { t: 'Zoé arrive', at: 1 } }; });
   ok(/Zoé/.test(await txt(p, '#crB')) && await val('news', 't') === 'Rendez-vous à midi', 'annonce perdue');
   return p;
 });
@@ -2573,6 +2706,10 @@ T('E79', 'Prénom déjà pris : « C\'est toi ? » avant de reprendre la fiche (
   /* fiche au prénom abîmé : retaper son prénom la répare */
   const r = await page(); await open(r, { db: { crew: { paul: { name: { x: 1 } } } }, wait: 3000 });
   await r.type('#whoF input', 'Paul'); await r.click('#whoF .btn'); await sleep(400); ok(await r.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).crew.paul.name) === 'Paul', 'fiche pas réparée'); await r.ctx.close();
+  /* deux « OK » coup sur coup, sans attendre : les deux demandent, aucun n'est avalé (#357) */
+  const t = await page(); await open(t, { db: { crew: { lea: { name: 'Léa', uids: ['autre'] } } }, wait: 3000 });
+  let n = 0; t.removeAllListeners('dialog'); t.on('dialog', d => { n++; d.dismiss(); });
+  await t.type('#whoF input', 'Léa'); await t.click('#whoF .btn'); await t.click('#whoF .btn'); await sleep(400); ok(n === 2, 'second « OK » ignoré : ' + n); await t.ctx.close();
   await q.ctx.close(); return p;
 });
 T('E80', 'Météo : la mer absente est dite, et redemandée au retour du réseau (#170)', async () => {
@@ -3035,7 +3172,9 @@ T('E108', 'Repère « skipper » : liseré doré et ⚓ sur ce que lui seul peut
   const p = await page(); const db = DBE(); db.ideas = { i1: { t: 'Crique', cat: 'plage', la: 38.6, lo: 20.8, by: 'lea', at: J } }; db.news = { n: { t: 'Annonce', at: J, by: 'skipper' } };
   const tour = async () => { const n = {}; await enter(p); await p.click('#dayBar [data-d="lun"]'); await sleep(500); n.jour = (await p.$$('#cards .skm')).length;
     await p.$eval('#cards .card:not(.ovc) .more', e => e.click()); await sleep(600); n.fiche = await p.$$eval('#shB .skm', l => l.map(e => e.textContent.trim()).join('|')); await p.click('#shX'); await sleep(400);
-    await crew(p, 'crew'); n.crew = await p.$$eval('#crB .skm', l => l.length); await shot(p, 'E108-' + n.jour); await ctab(p, 'ideas'); await p.click('#crB [data-a="showIdea"]'); await sleep(600);
+    await crew(p, 'crew'); n.crew = await p.$$eval('#crB .skm', l => l.length); await shot(p, 'E108-' + n.jour);
+    if (await has(p, '#crB [data-a="skMenu"]')) { await p.click('#crB [data-a="skMenu"]'); await sleep(400); n.crew += await p.$$eval('#crB .skm', l => l.length); await p.click('#crB [data-ct="crew"]'); await sleep(300); }
+    await ctab(p, 'ideas'); await p.click('#crB [data-a="showIdea"]'); await sleep(600);
     n.idee = await p.$$eval('#shB .skm', l => l.map(e => e.textContent.trim()).join('|')); n.partage = await p.$$eval('#shB [data-a="editIdea"].skm,#shB [data-a="delIdea"].skm', l => l.length); return n; };
   await open(p, { sk: true, me: 'fran', db }); const s = await tour();
   ok(s.jour === 1 && /Modifier cette fiche/.test(s.fiche) && /Retirer du programme/.test(s.fiche) && s.crew >= 5 && /Ajouter au programme/.test(s.idee) && !s.partage, 'skipper : ' + JSON.stringify(s));
@@ -4437,6 +4576,25 @@ T('E325', 'Skipper : la fiche d\'un resto, d\'une activité ou d\'une escale n\'
   }
   return p;
 });
+T('E331', 'Skipper : sur la fiche d\'un resto, la liste « Type » prend toute la largeur ; rando et escale gardent deux colonnes (#331)', async () => {
+  const resto = { t: 'Taverne du port', cat: 'resto', day: 'lun', la: 38.45, lo: 20.69, by: 'paul', at: 1, likes: {} };
+  const p = await page(); await open(p, { me: 'fran', sk: true, db: { ...DBE(), crew: CREW, ideas: { m1: resto } } }); await enter(p); await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="lun"]'); await sleep(600);
+  await p.$eval('#cards [data-ji="m1"]', e => e.click()); await sleep(600); await p.$eval('#shB [data-a="ideaProg"]', e => e.click()); await sleep(700);
+  /* part de la largeur intérieure du formulaire prise par la liste « Type » */
+  const part = () => p.$eval('#edF [name="type"]', e => e.getBoundingClientRect().width / document.getElementById('edF').getBoundingClientRect().width);
+  ok((await part()) > .98, 'resto neuf : ' + await part()); await shot(p, 'E331-resto');
+  await p.$eval('#edF .acts button.btn:not(.s)', e => e.click()); await sleep(900);
+  await p.$eval('#shB [data-edit]', e => e.click()); await sleep(600);
+  ok((await part()) > .98, 'resto existant : ' + await part()); await p.$eval('#edF [data-a="cancel"]', e => e.click()); await sleep(600);
+  for (const [sel, voisin, nom] of [['.card[aria-label^="Anogi"]', 'lvl', 'rando'], ['.card:not(.ac):not(.ovc)', 'day', 'escale']]) {
+    await p.click('#shX'); await sleep(500); await p.click('#dayBar [data-d="mer"]'); await sleep(600);
+    await p.$eval('#cards ' + sel, e => e.click()); await sleep(800); await p.$eval('#shB [data-edit]', e => e.click()); await sleep(600);
+    const cote = await p.$eval('#edF', (f, v) => { const R = n => f.elements[n].getBoundingClientRect(), a = R('type'), b = R(v); return Math.abs(a.top - b.top) < 2 && b.left > a.right; }, voisin);
+    ok(cote, nom + ' : « Type » et « ' + voisin + ' » pas côte à côte');
+    await p.$eval('#edF [data-a="cancel"]', e => e.click()); await sleep(600);
+  }
+  return p;
+});
 T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchent, aucune escale sous la puce du filtre (#314)', async () => {
   const p = await page();
   const mesure = () => p.evaluate(() => { const R = e => e.getBoundingClientRect();
@@ -4760,7 +4918,7 @@ T('E2753', 'Visiteur : mêmes repères, signalement à la visite suivante, rien 
 const USR = require('../usage-regles.js');
 const usSemaines = () => Object.fromEntries(USR.aLire(Date.now()).slice(-4).map((s, i) => [s, { ouverte: 9 + i, v2: 4, journee: 3, escale: 2, sac: 1 }]));
 async function ceQuiSert(p, db) {
-  await open(p, { sk: true, me: 'fran', db }); await crew(p, 'crew');
+  await open(p, { sk: true, me: 'fran', db }); await skmenu(p);
   if (await has(p, '#crB [data-a="skGoogle"]')) { await p.$eval('#crB [data-a="skGoogle"]', e => e.click()); await sleep(900); }
   await p.$eval('#crB [data-a="usEcran"]', e => e.click()); await sleep(900);
 }
@@ -4814,6 +4972,7 @@ T('E2990', 'Photos du bateau : le skipper change et remet, légende et crédit s
   await choisir(2400, 1600); ok(await has(p, '#vzMot') && !await has(p, '#vzV .vzhaut'), 'aperçu absent'); await shot(p, 'E2990-apercu');
   await p.click('#vzV [data-v="non"]'); await sleep(300); ok(!await base() && await has(p, '#vzV [data-v="ch"]'), 'annuler a écrit');
   await choisir(2400, 1600); await p.$eval('#vzMot', e => { e.value = 'Vu cet été'; }); await p.click('#vzV [data-v="ok"]'); await sleep(900);
+  ok(await txt(p, '#toast') === 'Photo enregistrée, envoi en cours', 'message d\'envoi : ' + await txt(p, '#toast'));
   const d = await base(); const dim = await p.evaluate(s => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.src = s; }), d.img);
   ok(d.img.startsWith('data:image/jpeg;base64,') && d.img.length <= 340000 && dim[0] > 900 && dim[0] <= 1600 && d.mot === 'Vu cet été', 'enregistré : ' + d.img.length + ' ' + dim);
   let v = await lire(p); ok(v.src.startsWith('data:image/jpeg') && v.mot === 'Vu cet été' && v.cred === 'Photo : équipage' && /et de l'équipage/.test(v.aide), 'bande : ' + JSON.stringify(v));
@@ -4825,6 +4984,9 @@ T('E2990', 'Photos du bateau : le skipper change et remet, légende et crédit s
   await p.setOfflineMode(true); await p.click('#vzV [data-v="or"]'); await sleep(700);
   v = await lire(p); ok(v.src === origine.src && v.mot === origine.mot + ' · pas encore envoyée' && v.alt === origine.alt && !v.cred, 'remise hors ligne : ' + JSON.stringify(v));
   await p.setOfflineMode(false); await sleep(900); v = await lire(p); ok(v.mot === origine.mot && v.aide === origine.aide && (await base()).img === '', 'au retour du réseau : ' + JSON.stringify(v));
+  /* en ligne, remettre dit aussi que l'envoi est en cours */
+  await choisir(1600, 1200); await p.click('#vzV [data-v="ok"]'); await sleep(900); await p.click('#vzV [data-v="or"]'); await sleep(700);
+  ok(await txt(p, '#toast') === 'Photo d\'origine remise, envoi en cours', 'message de remise : ' + await txt(p, '#toast'));
   ok(await p.$eval('#boatGal figure', f => !f.classList.contains('haut')), 'case restée en hauteur après « Remettre »');
   p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
   /* refus de la base : l'ancienne reste, avec un message */
@@ -4845,6 +5007,63 @@ T('E2990', 'Photos du bateau : le skipper change et remet, légende et crédit s
   return p;
 });
 
+/* écrit dans la base d'essai comme le ferait un autre téléphone, puis prévient la page (#361) */
+const autreTel = (p, maj) => p.evaluate(maj => { const db = JSON.parse(localStorage.getItem('ion27db:demo') || '{}'); db.boat = { ...db.boat, ...maj }; localStorage.setItem('ion27db:demo', JSON.stringify(db)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }, maj);
+T('E3610', 'Photos du bateau : « retour », Échap et la croix demandent avant de perdre l\'aperçu ; une photo reçue garde la place du clavier ; deux remplacements croisés (#361)', async () => {
+  const p = await page(NARROW); const vu = []; let reponse = false;
+  p.removeAllListeners('dialog'); p.on('dialog', d => { vu.push(d.message()); return reponse ? d.accept() : d.dismiss(); });
+  await open(p, { me: 'fran', sk: true, db: { ...DBE(), crew: CREW } }); await enter(p);
+  await p.click('#infoB'); await sleep(700); await p.$eval('#itabs [data-t="bateau"]', e => e.click()); await sleep(500);
+  const ouvre = async () => { await p.$eval('#boatGal img', e => e.click()); await sleep(500); };
+  const jpeg = c => p.evaluate(c => { const k = document.createElement('canvas'); k.width = 1200; k.height = 800; const x = k.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 1200, 800); return k.toDataURL('image/jpeg', 0.8); }, c);
+  fs.mkdirSync(SHOTS, { recursive: true }); const f = SHOTS + '/bateau-361.jpg'; fs.writeFileSync(f, Buffer.from((await jpeg('#258')).split(',')[1], 'base64'));
+  const choisir = async () => { const [fc] = await Promise.all([p.waitForFileChooser(), p.click('#vzV [data-v="ch"]')]); await fc.accept([f]); await sleep(1200); await p.$eval('#vzMot', e => { e.value = 'Ma légende'; }); };
+  const base = () => p.evaluate(() => (JSON.parse(localStorage.getItem('ion27db:demo')).boat) || {});
+  const apercu = () => p.$eval('#vzMot', e => e.value).catch(() => null);
+  await ouvre(); await p.click('#vzV [data-v="x"]'); await sleep(300); ok(!vu.length && !await has(p, '#vzV'), 'sans aperçu, la croix ne demande rien'); await ouvre(); await choisir();
+  for (const [nom, geste] of [['la croix', () => p.click('#vzV [data-v="x"]')], ['Échap', () => p.keyboard.press('Escape')], ['« retour »', () => retour(p)], ['un second « retour »', () => retour(p)]]) {
+    const n = vu.length; await geste(); await sleep(500);
+    ok(vu.length === n + 1 && /Fermer sans enregistrer/.test(vu[n]) && await apercu() === 'Ma légende' && await cls(p, '#infoP', 'on'), nom + ' : ' + vu.length + ' ' + await apercu()); }
+  /* hors ligne, la même question */
+  await p.setOfflineMode(true); const hl = vu.length; await p.click('#vzV [data-v="x"]'); await sleep(400); ok(vu.length === hl + 1 && await apercu() === 'Ma légende', 'hors ligne : ' + (vu.length - hl)); await p.setOfflineMode(false); await sleep(400);
+  p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
+  /* « Annuler » est un choix : aucune question */
+  const n = vu.length; await p.click('#vzV [data-v="non"]'); await sleep(300); ok(vu.length === n && await has(p, '#vzV [data-v="ch"]'), '« Annuler » demande');
+  /* oui : tout se ferme, rien n'est écrit */
+  reponse = true; await choisir(); await retour(p); await sleep(500); ok(!await has(p, '#vzV') && await cls(p, '#infoP', 'on') && !(await base())['photo-boatExt'], 'fermeture acceptée');
+  /* une photo arrive pendant qu'on regarde : le clavier reste sur le même bouton */
+  const autre = await jpeg('#a33'), surQui = () => p.evaluate(() => document.activeElement && document.activeElement.dataset.v);
+  await ouvre(); await p.focus('#vzV [data-v="1"]'); await autreTel(p, { 'photo-boatExt': { img: autre, mot: 'De l\'autre téléphone', at: 1 } }); await sleep(500);
+  ok(/autre téléphone/.test(await txt(p, '#vzV .cnpg p:not(.vzof)')) && await surQui() === '1', 'clavier après réception : ' + await surQui());
+  await p.focus('#vzV [data-v="or"]'); await autreTel(p, { 'photo-boatExt': { img: '', mot: '', at: 2 } }); await sleep(500);
+  ok(!await has(p, '#vzV [data-v="or"]') && await surQui() === 'x', 'bouton disparu : ' + await surQui());
+  /* remplacements croisés : l'autre téléphone change la même photo et une seconde pendant mon aperçu */
+  const slot2 = await p.$$eval('#boatGal img', l => l[1].dataset.slot);
+  await choisir(); await autreTel(p, { 'photo-boatExt': { img: autre, mot: 'Croisée', at: 3 }, ['photo-' + slot2]: { img: autre, mot: 'Seconde', at: 3 } }); await sleep(500);
+  ok(await apercu() === 'Ma légende', 'aperçu perdu à la réception');
+  await p.click('#vzV [data-v="ok"]'); await sleep(900); let b = await base();
+  ok(b['photo-boatExt'].mot === 'Ma légende' && b['photo-' + slot2].mot === 'Seconde' && await txt(p, '#boatGal figcaption') === 'Ma légende', 'le mien, envoyé en dernier : ' + await txt(p, '#boatGal figcaption'));
+  await autreTel(p, { 'photo-boatExt': { img: autre, mot: 'Après moi', at: 4 } }); await sleep(500);
+  ok(await txt(p, '#boatGal figcaption') === 'Après moi' && /Après moi/.test(await txt(p, '#vzV')), 'le sien, envoyé ensuite, pas montré');
+  return p;
+});
+T('E3611', 'Sécurité dessinée dès la première réception du bateau, puis seulement si la fiche change ; le visiteur voit les photos d\'origine, sans bouton (#361, #299)', async () => {
+  const img = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z';
+  const p = await page(); await open(p, { me: 'lea', db: DBE() });
+  ok(/Sécurité à bord/.test(await txt(p, '#secP') || ''), 'Sécurité pas dessinée à la première réception');
+  await p.$eval('#secP', e => { e.firstElementChild.dataset.temoin = '1'; });
+  await autreTel(p, { 'photo-boatExt': { img, mot: 'Neuve', at: 1 } }); await sleep(500);
+  ok(await has(p, '#secP [data-temoin]'), 'Sécurité redessinée pour une simple photo');
+  await autreTel(p, { fiche: { nom: 'Essai' } }); await sleep(500); ok(!await has(p, '#secP [data-temoin]'), 'fiche changée, Sécurité pas redessinée');
+  const q = await page(); await open(q, { hash: 'v=vitrine-essai', db: { boat: { 'photo-boatExt': { img, mot: 'Neuve', at: 1 } } }, k: 'demo' });
+  ok(await cls(q, 'html', 'isVis'), 'pas en visiteur');
+  await enter(q); await q.click('#infoB'); await sleep(700); await q.$eval('#itabs [data-t="bateau"]', e => e.click()); await sleep(500);
+  const v = await q.$eval('#boatGal img', i => [i.getAttribute('src'), i.closest('figure').textContent]); ok(v[0] === 'photos/boatExt.jpg' && !/Neuve/.test(v[1]), 'visiteur : ' + v[0].slice(0, 40));
+  await q.$eval('#boatGal img', e => e.click()); await sleep(500); ok(await has(q, '#vzV') && !await has(q, '#vzV .vzsk'), 'visiteur : bouton visible');
+  p.errs.push(...q.errs); await q.ctx.close();
+  return p;
+});
+
 T('E324', 'Mode d\'essai : modifier une fiche absente ne la crée pas et annonce l\'échec, comme la vraie base ; une fiche existante change (#324)', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, bring: { b1: { t: 'Jumelles', at: 1 }, b2: { t: 'Enceinte', at: 2 } } } }); await enter(p); await crew(p, 'bring');
   const lu = async () => (await DB(p)).bring;
@@ -4856,6 +5075,63 @@ T('E324', 'Mode d\'essai : modifier une fiche absente ne la crée pas et annonce
   ok(/pas été enregistré/.test(await txt(p, '#toast') || ''), 'échec non annoncé : ' + await txt(p, '#toast'));
   await shot(p, 'E324-echec');
 
+  return p;
+});
+
+/* ---------- la démo à partager (#345) ---------- */
+/* ouvre demo/ après avoir rempli la vraie mémoire du navigateur, pour vérifier qu'elle n'y touche pas */
+async function demo() {
+  const p = await page();
+  await p.goto(BASE + '/photos/gidaki.jpg'); /* même site, sans script : rien d'autre n'écrit dans la mémoire */
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('ion27:k', 'vrai-voyage'); localStorage.setItem('ion27:me:vrai-voyage', 'moi'); sessionStorage.setItem('temoin', '1'); });
+  p.avant = await p.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
+  await p.goto(BASE + '/demo/', { waitUntil: 'load' }); await sleep(900);
+  return p;
+}
+async function demoIntacte(p) {
+  await p.goto(BASE + '/photos/gidaki.jpg'); /* une adresse du site sans script : la mémoire telle qu'elle est */
+  const apres = await p.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
+  ok(apres === p.avant, 'la vraie mémoire a changé : ' + p.avant.slice(0, 300) + ' → ' + apres.slice(0, 300));
+  ok(await p.evaluate(() => sessionStorage.getItem('temoin') === '1' && sessionStorage.length === 1), 'la mémoire de la fenêtre a changé');
+  const hors = p.blocked.filter(u => !u.startsWith('data:'));
+  ok(!hors.length, 'appel inattendu : ' + hors.join(' | '));
+}
+const demoTitre = p => txt(p, '#demoG b');
+async function demoSuite(p) { await p.click('#demoG .o'); await sleep(1200); }
+T('E345', 'Démo : entrée « Mes voyages », visite en équipier sans rechargement, rien gardé sur le téléphone (#345)', async () => {
+  const p = await demo();
+  ok(await has(p, '#demoC') && /Mes voyages/.test(await txt(p, '#demoC')), 'pas d’écran d’entrée');
+  await p.click('#demoC [data-t="x"]'); ok(/inventé/.test(await txt(p, '#demoC .dx')), 'voyage inventé : aucun message');
+  await p.click('#demoC [data-vue]'); ok(await has(p, '#demoC .dmap svg'), 'pas de carte'); await p.click('#demoC [data-vue]');
+  await p.click('#demoC .dc[data-t="ion"]'); await sleep(1800);
+  ok(!await vis(p, '#goInst') && /21 → 23 août 2027/.test(await txt(p, '#splash')), 'installation proposée ou dates fausses');
+  ok(await demoTitre(p) === 'L\'accueil' && /équipier · 1\/5/.test(await txt(p, '#demoG small')), 'étape 1 : ' + await demoTitre(p));
+  ok(!await p.evaluate(() => 'serviceWorker' in navigator || window.indexedDB || window.caches), 'le téléphone reste accessible');
+  await p.evaluate(() => { window.__meme = 1; });
+  await demoSuite(p); ok(await has(p, '#dayBar') && /^3 j/.test(await txt(p, '#dayBar .dall')), 'programme en 3 jours');
+  await demoSuite(p); ok(/Dessimi/.test(await txt(p, '#crB')), 'idées absentes');
+  await demoSuite(p); ok(/Alice[\s\S]*points/.test(await txt(p, '#crB')), 'classement vide');
+  await demoSuite(p); ok(/Notre semaine/.test(await p.evaluate(() => document.body.innerText)), 'carnet absent');
+  ok(await p.evaluate(() => window.__meme === 1), 'la page a été rechargée entre deux étapes');
+  await shot(p, 'E345-demo-equipier');
+  await p.goto(BASE + '/demo/', { waitUntil: 'load' }); await sleep(900);
+  ok(await has(p, '#demoC'), 'revenir à l\'adresse saute « Mes voyages »');
+  await demoIntacte(p);
+  return p;
+});
+T('E3450', 'Démo : en skipper, puis Naples avec sa carte et son carnet (#345)', async () => {
+  const p = await demo();
+  await p.click('#demoC [data-r="skipper"]'); await p.click('#demoC .dc[data-t="ion"]'); await sleep(1800);
+  ok(/skipper · 1\/5/.test(await txt(p, '#demoG small')) && /Capitaine/.test(await p.evaluate(() => document.body.innerText)), 'pas en skipper');
+  await p.click('#demoG [data-a="ok"]'); await p.$eval('[data-skmenu]', b => b.click()); await sleep(700);
+  ok(/Ce qui sert/.test(await txt(p, '#crB')) && !await has(p, '#crB [data-a="eqOn"], #crB [data-a2="vis"], #crB [data-a2="ap"], #crB [data-a="skGoogle"]') && !/lien d.invitation|Lien visiteur/.test(await txt(p, '#crB')), 'menu skipper de la démo : un lien à partager ou un compte');
+  await p.goto(BASE + '/demo/', { waitUntil: 'load' }); await sleep(900);
+  await p.click('#demoC .dm[data-t="nap"]'); await sleep(1800);
+  ok(/Deux jours dans la baie de Naples/.test(await txt(p, '#splash')) && /2 → 3 août 2025/.test(await txt(p, '#splash')), 'accueil de Naples');
+  await demoSuite(p); ok(/Procida/.test(await p.evaluate(() => document.body.innerText)) && /^2 j/.test(await txt(p, '#dayBar .dall')), 'carte de Naples');
+  await demoSuite(p); ok(await p.evaluate(() => document.querySelectorAll('img[src^="data:image/jpeg"]').length >= 2), 'photos du carnet');
+  await shot(p, 'E345-demo-naples');
+  await demoIntacte(p);
   return p;
 });
 
@@ -4876,7 +5152,8 @@ T('E372', 'Rubriques « À bord » et Équipage sur petit écran : noms entiers,
           const o = x.getBoundingClientRect(), R = txt(x), nom = x.firstChild.textContent;
           if (R.length > 1) bad.push(nom + ' : deux lignes');
           if (R.some(t => t.left < o.left - .5 || t.right > o.right + .5) || o.right > innerWidth + .5) bad.push(nom + ' : rogné');
-          if (i && R[0].left < txt(b[i - 1])[0].right + 2) bad.push(nom + ' : touche sa voisine');
+          const P = i && txt(b[i - 1])[0]; /* voisine de la même rangée seulement (police large : deux rangées) */
+          if (P && Math.abs(P.top - R[0].top) < 8 && R[0].left < P.right + 2) bad.push(nom + ' : touche sa voisine');
           if (k && R.some(t => k.left < t.right && k.right > t.left && k.top < t.bottom - 3 && k.bottom > t.top + 3)) bad.push(nom + ' : sous la pastille');
         });
         if (k && k.right > innerWidth) bad.push('pastille hors écran');
