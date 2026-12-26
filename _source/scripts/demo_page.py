@@ -44,7 +44,7 @@ def cale(S, europe):
 
 def fabriquer(S, D, page, europe):
     """page : la page composée pour la démo (jamais la variante recette). Écrit D/demo/."""
-    page = remplacer(page, '/*@demo*/\n', lire(S + '/donnees/demo/voyage.js'))
+    page = remplacer(page, '/*@demo*/\n', lire(S + '/donnees/demo/zones.js') + lire(S + '/donnees/demo/voyage.js'))
     page = remplacer(page, '<head>', '<head>\n<meta name="robots" content="noindex">\n<script>' + cale(S, europe) + '</script>')
     page = remplacer(page, '<title>', '<title>Démo · ')
     # sans configuration ni manifeste : mode local, aucune base, rien à installer
