@@ -312,10 +312,10 @@ function cnPatch(base,next){const p={};for(const k of["day","text","img"])if(nex
 /* ---------- ajouter au carnet (#315) ----------
    Une feuille d'ajout prend jusqu'à CN_MAX photos, une proposition par photo. */
 const CN_MAX=10;
-/* Jour proposé : celui d'aujourd'hui, et avant 4 h du matin celui de la veille (la soirée). Hors de
-   la croisière : aucun, c'est à la personne de choisir. jours : {numéro du mois: identifiant}. */
 /* « 21 – 28 août 2027 », d'après les intitulés du premier et du dernier jour (#315) */
 function cnPeriode(a,b,annee){const d=a.split(" "),f=b.split(" ");return d[1]+(d[2]===f[2]?"":" "+d[2])+" – "+f[1]+" "+f[2]+" "+annee}
+/* Jour proposé : celui d'aujourd'hui, et avant 4 h du matin celui de la veille (la soirée). Hors de
+   la croisière : aucun, c'est à la personne de choisir. jours : {numéro du mois: identifiant}. */
 function cnJour(t,annee,mois,jours){const d=new Date(t-4*3600e3);
   return d.getFullYear()===annee&&d.getMonth()===mois&&jours[d.getDate()]||""}
 /* Brouillon relu du téléphone : mêmes filtres que le reste, ou null s'il n'y a rien à garder. */

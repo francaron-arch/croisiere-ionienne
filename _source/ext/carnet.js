@@ -295,7 +295,10 @@ async function cnPublish(id,serie){
   CNPUB=true;if(!serie)CNF=id;let r="non";
   try{const ok=await ST.publish("carnetp","carnet",id,d=>{const x=cleanCarnet([{id,...d}])[0];return{day:x.day,text:x.text,img:x.img,by:x.by,at:x.at}});
     if(ok===true)r="ok";else if(!serie)toast(ok==="pris"?non:"Cette proposition a déjà été publiée ou retirée",5000)}
-  catch(e){console.warn("publier",e);const refus=e&&e.code==="permission-denied";if(!refus){r="reseau";if(serie)CNRAISON=navigator.onLine?"Réseau trop lent pour publier.":"Il faut du réseau pour publier."}if(!serie||refus)toast(refus?"Échec : ce changement n'a pas été enregistré":navigator.onLine?"Réseau trop lent pour publier : la proposition reste en attente.":net,6000)}
+  catch(e){console.warn("publier",e);const refus=e&&e.code==="permission-denied";if(!refus)r="reseau";
+    /* en série, le compte final remplacerait le message : la raison lui est confiée */
+    if(serie)CNRAISON=refus?"La base a refusé la publication.":navigator.onLine?"Réseau trop lent pour publier.":"Il faut du réseau pour publier.";
+    else toast(refus?"Échec : ce changement n'a pas été enregistré":navigator.onLine?"Réseau trop lent pour publier : la proposition reste en attente.":net,6000)}
   CNPUB=false;renderCrew();return r}
 /* Photos de la feuille d'ajout, avec de quoi en retirer une. */
 function cnChoix(){const n=CNE.imgs.length;

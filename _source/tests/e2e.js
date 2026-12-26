@@ -3167,7 +3167,11 @@ T('E3154', 'Carnet : le skipper publie en série et voit ce qui reste, hors lign
   const tout = async () => { await p.$eval('#cnB [data-cn="pubtout"]', e => e.click()); await sleep(900); };
   await p.setOfflineMode(true); await tout();
   ok(/Il faut du réseau/.test(await txt(p, '#toast')) && Object.keys((await base(p)).carnetp).length === 3, 'hors ligne : ' + await txt(p, '#toast'));
-  await p.setOfflineMode(false); await tout();
+  await p.setOfflineMode(false);
+  /* refus de la base en cours de série : la raison reste à l'écran avec le compte */
+  await p.evaluate(() => localStorage.setItem('ion27:deny', '1')); await tout(); await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+  ok(/La base a refusé la publication\. 0 sur 3 publiées/.test(await txt(p, '#toast')), 'refus en série : ' + await txt(p, '#toast'));
+  await tout();
   const d = await base(p);
   ok(Object.keys(d.carnet).sort().join() === 'p1,p3' && Object.keys(d.carnetp).join() === 'meteo-dim', 'série : ' + Object.keys(d.carnet) + ' / ' + Object.keys(d.carnetp));
   ok(/2 sur 3 publiées : les autres restent en attente/.test(await txt(p, '#toast')), await txt(p, '#toast'));
@@ -3209,7 +3213,7 @@ T('E3156', 'Carnet : la feuille d\'ajout se range sans perdre la saisie, « reto
   await wxBtn(p, 'wxedit', 'mar'); await p.$eval('#cnB input[name="wxkn"]', e => { e.value = ''; }); await p.type('#cnB input[name="wxkn"]', '17'); await jourC(p, 'lun');
   ok((await p.$eval('#cnB input[name="wxkn"]', e => e.value)) === '17', 'météo saisie cachée en changeant de jour');
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.carnetp = {}; for (let i = 0; i < 25; i++) d.carnetp['q' + i] = { day: 'lun', text: 'Q' + i, img: '', by: 'paul', at: i + 1 }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }); await sleep(600);
-  ok(await p.$$eval('#cnB .cnp', l => l.length) === 20 && /Publier les 25/.test(await txt(p, '#cnB')) && !/La première photo fera/.test(await txt(p, '#cnB')), 'liste des propositions non bornée');
+  ok(await p.$$eval('#cnB .cnp', l => l.length) === 20 && /Publier les 20/.test(await txt(p, '#cnB')) && !/La première photo fera/.test(await txt(p, '#cnB')), 'liste des propositions non bornée');
   p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
   return p;
 });

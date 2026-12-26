@@ -43,12 +43,15 @@ const cnProps=d=>DATA.carnetp.filter(x=>!d||x.day===d);
 function cnActions(x){return ISSK?cnBtn("pub",x.id,"Publier"," s skm")+cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Écarter"," s"):cnCanEdit("carnetp",x)?cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Retirer"," s"):""}
 /* au-delà, les photos en attente alourdiraient l'écran : les suivantes viennent quand on en a traité */
 const CNMONTRE=20;
+/* les siennes d'abord : au-delà de la limite, un équipier ne verrait pas celle qu'il vient d'envoyer */
+const cnVisibles=d=>{const L=cnProps(d),moi=x=>!ISSK&&x.by===ME;return L.filter(moi).concat(L.filter(x=>!moi(x))).slice(0,CNMONTRE)};
 function cnListeProps(d){const L=cnProps(d);if(!L.length)return"";
-  return'<h3>Propositions</h3>'+(L.length>CNMONTRE?'<p class="hint2">Les '+CNMONTRE+' premières sur '+L.length+'.</p>':'')+(ISSK&&(L.length>1||CNSERIE)?'<button class="btn" data-cn="pubtout" data-id="'+esc(d||"")+'"'+(CNSERIE?" disabled":"")+'>'+(CNSERIE?"⏳ "+esc(CNSERIE):"Publier les "+L.length)+'</button>':'')+
-    L.slice(0,CNMONTRE).map(x=>'<div class="cnp"><b>'+esc(dayName(x.day))+'</b>'+cnEntry(x,cnActions(x))+'</div>').join("")}
+  return'<h3>Propositions</h3>'+(L.length>CNMONTRE?'<p class="hint2">Les '+CNMONTRE+' premières sur '+L.length+'.</p>':'')+(ISSK&&(L.length>1||CNSERIE)?'<button class="btn" data-cn="pubtout" data-id="'+esc(d||"")+'"'+(CNSERIE?" disabled":"")+'>'+(CNSERIE?"⏳ "+esc(CNSERIE):"Publier les "+Math.min(L.length,CNMONTRE))+'</button>':'')+
+    cnVisibles(d).map(x=>'<div class="cnp"><b>'+esc(dayName(x.day))+'</b>'+cnEntry(x,cnActions(x))+'</div>').join("")}
 /* Une à une, pour voir où l'on en est : ce qui ne part pas reste en attente. */
 async function cnPublierTout(d){if(CNPUB||CNSERIE)return;
-  const ids=cnProps(d).map(x=>x.id);
+  /* seulement celles qu'on a sous les yeux : rien n'est publié sans avoir été montré */
+  const ids=cnVisibles(d).map(x=>x.id);
   if(!navigator.onLine){toast("Il faut du réseau pour publier : les "+ids.length+" propositions restent en attente.",5000);return}
   let ok=0;CNRAISON="";
   for(const id of ids){CNSERIE=ok+" sur "+ids.length+" publiées";renderCrew();
