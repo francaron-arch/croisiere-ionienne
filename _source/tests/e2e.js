@@ -3333,6 +3333,124 @@ T('E284', 'Accueil : téléphone couché, le bouton principal et « Coller mon l
   return p;
 });
 
+/* #316 : bas de chaque journée en liste */
+const jours = p => p.$$eval('#cards .jour', l => l.map(e => e.dataset.j).join());
+const bloc = (p, j) => txt(p, '#cards .jour[data-j="' + j + '"]');
+const ajoute = async (p, j) => { await p.$eval('#cards [data-jadd="' + j + '"]', e => e.click()); await sleep(600); };
+const idees = p => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ion27db:demo')).ideas));
+const envoie = async p => { await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(800); };
+T('E316', 'Liste : « Ajouter à … » au bas de chaque journée, l\'idée reste sous son jour (#316)', async () => {
+  const p = await page(NARROW); await open(p, { me: 'paul', db: DBE() }); await enter(p); await p.click('#vueB'); await sleep(500);
+  ok((await jours(p)) === 'sam,dim,lun,mar,mer,jeu,ven,s28', 'les 8 jours en semaine : ' + await jours(p));
+  await p.click('#dayBar [data-d="mar"]'); await sleep(600); ok((await jours(p)) === 'mar' && /Ajouter à mardi 24/.test(await bloc(p, 'mar')), 'vue d\'un jour : ' + await bloc(p, 'mar'));
+  await ajoute(p, 'mar');
+  ok((await p.$eval('#ideaF [name="day"]', e => e.value)) === 'mar' && (await p.$eval('#ideaF [name="near"]', e => e.value)) === 'kioni', 'jour ou escale pas préremplis');
+  ok(/proches qui ont le lien pourront la voir/.test(await txt(p, '#shB')), 'phrase'); await shot(p, 'E316-court'); ok(await p.$eval('#ideaF [name="url"]', e => !e.checkVisibility()), 'formulaire pas court');
+  await p.$eval('#ideaF [name="day"]', e => { e.value = 'jeu'; e.dispatchEvent(new Event('change', { bubbles: true })); }); ok(/Pour jeudi 26/.test(await txt(p, '#shB')), 'le titre ne suit pas le jour');
+  await p.click('#ideaF [data-a="ideaCancel"]'); await sleep(500); ok(!(await idees(p)).length, 'annuler a créé une idée');
+  await ajoute(p, 'mar'); await p.type('#ideaF [name="t"]', 'Taverne <img src=x onerror=alert(1)>'); await shot(p, 'E316-formulaire'); await envoie(p);
+  const i = (await idees(p))[0]; ok(i && i.day === 'mar' && i.near === 'kioni', 'jour non enregistré');
+  ok(!(await cls(p, '#sheet', 'on')) && await cls(p, '#app', 'liste'), 'pas revenu à la liste');
+  ok(/pas encore au programme/.test(await bloc(p, 'mar')) && /Taverne <img/.test(await bloc(p, 'mar')) && !(await p.$('#cards .jour img')), 'bloc : ' + await bloc(p, 'mar'));
+  await p.$eval('#cards', e => { e.scrollTop = e.scrollHeight; }); await sleep(300); await shot(p, 'E316-bloc'); await noOverflow(p, 'bas de journée');
+  await p.$eval('#cards [data-ji]', e => e.click()); await sleep(700); ok(/Mardi 24/.test(await txt(p, '#shB')), 'le jour n\'est pas sur la fiche');
+  return p;
+});
+T('E3162', 'Bas de journée : idées reçues sans saut, 3 puis « N autres », samedi, visiteur, après la croisière (#316)', async () => {
+  const p = await page(NARROW); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=trip' }); await enter(p); if (!(await cls(p, '#app', 'liste'))) await p.click('#vueB'); await sleep(500);
+  await p.$eval('#cards', e => { e.scrollTop = e.scrollHeight; }); await sleep(300);
+  const bas = () => p.$eval('#cards .jour:last-child', e => Math.round(e.getBoundingClientRect().bottom)); const a = await bas();
+  await arrive(p, db => { for (let n = 1; n <= 5; n++) db.ideas['m' + n] = { t: 'Envie ' + n, cat: 'resto', day: 'mar', la: 38.45, lo: 20.69, by: 'lea', at: n, likes: {} }; });
+  ok(Math.abs(a - await bas()) < 3, 'la lecture a sauté : ' + a + ' / ' + await bas());
+  ok(/Envie 1/.test(await bloc(p, 'mar')) && /2 autres/.test(await bloc(p, 'mar')) && !/Envie 4/.test(await bloc(p, 'mar')), 'filtre Propositions coupé à bord, 3 lignes : ' + await bloc(p, 'mar'));
+  await p.$eval('#cards [data-jplus="mar"]', e => e.click()); await sleep(300); ok(/Envie 5/.test(await bloc(p, 'mar')), '« autres » sans effet');
+  await ajoute(p, 's28'); await p.type('#ideaF [name="t"]', 'Café du départ'); await envoie(p);
+  ok(/Café du départ/.test(await bloc(p, 's28')), 'samedi : ' + await bloc(p, 's28'));
+  await p.$eval('#cards .jour[data-j="s28"] [data-ji]', e => e.click()); await sleep(600); await p.$eval('#shB [data-a="editIdea"]', e => e.click()); await sleep(600);
+  await p.$eval('#ideaF [name="stop"][value="nuit"]', e => e.click()); await envoie(p);
+  ok(/du dimanche au vendredi/.test(await txt(p, '#toast')) && await has(p, '#ideaF') && (await idees(p)).find(x => x.t === 'Café du départ').day === 's28', 'escale un samedi acceptée ou jour effacé');
+  for (const [q, h] of [['?local&phase=after', 'k=demo'], ['?local', 'v=abcdefghij']]) {
+    const x = await page(NARROW); await open(x, { me: 'paul', db: DBE(), query: q, hash: h }); await enter(x); if (!(await cls(x, '#app', 'liste'))) await x.click('#vueB'); await sleep(500);
+    ok(!(await x.$('#cards .jour')), 'bloc montré : ' + q + ' ' + h); await x.ctx.close();
+  }
+  return p;
+});
+T('E3163', 'Bas de journée : placer sur la carte et chercher un lieu gardent le jour ; le skipper retrouve le jour (#316)', async () => {
+  const p = await page(); await open(p, { me: 'fran', sk: true, db: { ...DBE(), crew: CREW } }); await enter(p); await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="lun"]'); await sleep(600);
+  await ajoute(p, 'lun'); await p.click('#ideaF [data-a="ideaPlace"]'); await sleep(600); await p.mouse.click(150, 300); await sleep(700);
+  ok((await p.$eval('#ideaF [name="day"]', e => e.value)) === 'lun', 'jour perdu au placement'); await p.click('#shX'); await sleep(500);
+  await ajoute(p, 'lun'); await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(600);
+  await p.type('#xpQ', 'taverne'); await sleep(1200); await p.$eval('#xpS [data-xs="0"]', e => e.click()); await sleep(900);
+  ok((await p.$eval('#ideaF [name="day"]', e => e.value)) === 'lun', 'jour perdu après la recherche'); await envoie(p);
+  ok(await cls(p, '#app', 'liste') && !(await cls(p, '#sheet', 'on')) && /pas encore au programme/.test(await bloc(p, 'lun')), 'pas revenu sous lundi');
+  await p.$eval('#cards [data-ji]', e => e.click()); await sleep(600); await p.$eval('#shB [data-a="ideaProg"]', e => e.click()); await sleep(700);
+  ok((await p.$eval('#edF [name="day"]', e => e.value)) === 'lun', 'jour non repris par « Ajouter au programme »');
+  return p;
+});
+
+T('E3164', 'Bas de journée : idée neuve visible après 3, hors ligne, recherche autour d\'un point, supprimer puis remettre, journée vidée et option longue (#316)', async () => {
+  const trois = {}; for (let n = 1; n <= 3; n++) trois['m' + n] = { t: 'Déjà ' + n, cat: 'resto', day: 'mar', la: 38.45, lo: 20.69, by: 'paul', at: n, likes: { paul: true } };
+  const p = await page(); await open(p, { me: 'paul', db: { ...DBE(), ideas: trois } }); await enter(p); await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="mar"]'); await sleep(600);
+  await ajoute(p, 'mar'); await p.type('#ideaF [name="t"]', 'La quatrième'); await envoie(p);
+  ok(/La quatrième/.test(await bloc(p, 'mar')), 'idée neuve cachée : ' + await bloc(p, 'mar'));
+  /* chercher un lieu puis revenir : la saisie reste ; autour d'un point : la liste revient */
+  await ajoute(p, 'mar'); await p.type('#ideaF [name="t"]', 'Ma glace'); await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(600);
+  await p.$eval('#shB [data-xb]', e => e.click()); await sleep(500); ok((await p.$eval('#ideaF [name="t"]', e => e.value)) === 'Ma glace', 'saisie perdue'); 
+  await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(600); await p.$eval('#shB [data-xp]', e => e.click()); await sleep(600); await p.mouse.click(150, 300); await sleep(900);
+  await p.$eval('#shB [data-xb]', e => e.click());
+  await sleep(600); ok((await p.$eval('#ideaF [name="day"]', e => e.value)) === 'mar', 'jour perdu autour d\'un point'); await envoie(p);
+  ok(await cls(p, '#app', 'liste') && /Ma glace/.test(await bloc(p, 'mar')), 'la liste n\'est pas revenue : ' + await bloc(p, 'mar'));
+  /* sans réseau : la recherche ne part pas, l'idée se garde et le dit */
+  await p.setOfflineMode(true); await sleep(300); await ajoute(p, 'mar'); await p.type('#ideaF [name="t"]', 'Sans réseau'); await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(500);
+  ok(await has(p, '#ideaF') && /Sans réseau, pas de recherche/.test(await txt(p, '#toast')), 'recherche hors ligne'); await envoie(p);
+  ok(/au retour du réseau/.test(await txt(p, '#toast')) && /Sans réseau/.test(await bloc(p, 'mar')), 'hors ligne : ' + await txt(p, '#toast')); await p.setOfflineMode(false);
+  await p.$eval('#cards [data-ji="m1"]', e => e.click()); await sleep(600); await p.$eval('#shB [data-a="delIdea"]', e => e.click()); await sleep(600); ok(!/Déjà 1/.test(await bloc(p, 'mar')), 'supprimée encore là');
+  await arrive(p, db => { db.ideas.m1.del = null; }); ok(/Déjà 1/.test(await bloc(p, 'mar')), 'remise absente');
+  /* journée vidée puis option longue : chaque jour une fois, dans l'ordre */
+  await p.click('#dayBar [data-d=""]'); await sleep(600); await arrive(p, db => { db.days = { lun: { seq: [] } }; });
+  ok((await jours(p)) === 'sam,dim,lun,mar,mer,jeu,ven,s28', 'journée vidée : ' + await jours(p));
+  await p.$eval('#cards [data-long]', e => e.click()); await sleep(700); ok((await jours(p)) === 'sam,dim,lun,mar,mer,jeu,ven,s28', 'option longue : ' + await jours(p));
+  return p;
+});
+T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchent, aucune escale sous la puce du filtre (#314)', async () => {
+  const p = await page();
+  const mesure = () => p.evaluate(() => { const R = e => e.getBoundingClientRect();
+    const bts = [...document.querySelectorAll('.mctl button,.mtl button,#gripRow button,#mapbox>#fltB')].filter(e => e.offsetParent && R(e).width);
+    const caches = bts.filter(b => [[.5, .5], [.5, .15], [.5, .85]].some(([x, y]) => !b.contains(document.elementFromPoint(R(b).left + R(b).width * x, R(b).top + R(b).height * y)))).map(b => b.id);
+    const f = document.getElementById('fltB'), c = R(f), sous = f.hidden ? [] : [...document.querySelectorAll('#ov g.mk')].filter(g => { const r = R(g.querySelector('.ico')), x = r.left + r.width / 2, y = r.top + r.height / 2; return x > c.left && x < c.right && y > c.top && y < c.bottom; }).map(g => g.dataset.id);
+    return { caches: caches.join(), sous: sous.join(), boutons: bts.length, reduit: document.getElementById('dock').classList.contains('mini'), puce: !f.hidden && !!f.offsetWidth }; });
+  for (const [w, h] of [[481, 451], [360, 500], [667, 375], [844, 390], [932, 430]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+    let m = await mesure(), ou = w + '×' + h + ' : ';
+    ok(!m.caches && m.boutons >= 7 && m.reduit === (w < 900), ou + JSON.stringify(m));
+    await p.$eval('#legB', e => e.click()); await sleep(200); await p.$eval('#legend [data-flt="nuit"]', e => e.click()); await sleep(1200); m = await mesure(); await shot(p, 'E314-' + w);
+    ok(m.puce && !m.caches && !m.sous, ou + 'filtre ' + JSON.stringify(m));
+    await p.click('#fltB'); await sleep(600); ok(!(await vis(p, '#fltB')), ou + 'le filtre ne se retire pas');
+  }
+  /* écran large et bas : « Ma position » ne couvre aucun bouton ; la puce du filtre reste sous les bandeaux du haut */
+  await p.setViewport({ width: 932, height: 430, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+  await p.click('#gpsB'); await sleep(600); let g = await mesure(); ok(!g.caches, '« Ma position » : ' + JSON.stringify(g));
+  await p.$eval('#legB', e => e.click()); await sleep(200); await p.$eval('#legend [data-flt="nuit"]', e => e.click()); await sleep(1200);
+  await p.click('#pinB'); await sleep(300); await p.mouse.click(600, 300); await sleep(900);
+  ok(await p.evaluate(() => { const a = document.getElementById('xpB').getBoundingClientRect(), b = document.getElementById('fltB').getBoundingClientRect(); return a.height > 0 && b.height > 0 && a.bottom <= b.top; }), 'puce du filtre sous le bandeau « autour d\'un point »');
+  /* en liste, tourner le téléphone ne change pas la place de lecture */
+  await p.setViewport(MOB); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+  await p.click('#vueB'); await sleep(700); await p.$eval('#cards', e => { e.scrollTop = e.scrollHeight / 2; }); await sleep(500);
+  const lu = () => p.$eval('#cards', e => e.scrollTop); const avant = await lu();
+  await p.setViewport({ width: 667, height: 375, isMobile: true, hasTouch: true }); await sleep(900); ok(avant > 300 && await lu() > avant / 2, 'liste : place perdue en couchant, ' + avant + ' puis ' + await lu());
+  /* recherche autour d'un point lancée debout, téléphone couché puis recherche fermée : les fiches restent réduites */
+  await p.setViewport(MOB); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+  await p.click('#pinB'); await sleep(300); await p.mouse.click(195, 300); await sleep(900); ok(await vis(p, '#xpB'), 'point non posé');
+  await p.setViewport({ width: 667, height: 375, isMobile: true, hasTouch: true }); await sleep(900); await p.click('#xpBX'); await sleep(600); ok(await cls(p, '#dock', 'mini'), 'recherche fermée couché : grandes fiches');
+  /* « Photos » rouvre les fiches et ce choix tient quand le téléphone tourne ; sans choix, le téléphone debout retrouve les grandes fiches */
+  await p.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+  await p.setViewport(MOB); await sleep(900); ok(!(await cls(p, '#dock', 'mini')), 'debout : fiches restées réduites');
+  await p.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true }); await sleep(900); ok(await cls(p, '#dock', 'mini'), 'recouché : fiches pas réduites');
+  await p.click('#grip'); await sleep(600); ok(!(await cls(p, '#dock', 'mini')), '« Photos » sans effet');
+  await p.setViewport(MOB); await sleep(600); await p.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true }); await sleep(900); ok(!(await cls(p, '#dock', 'mini')), 'choix « Photos » perdu en tournant');
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });
