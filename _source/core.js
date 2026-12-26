@@ -320,7 +320,10 @@ function cnJour(t,annee,mois,jours){const d=new Date(t-4*3600e3);
 function cnBrouillon(d){if(!d||typeof d!=="object")return null;
   const imgs=(Array.isArray(d.imgs)?d.imgs:[]).filter(x=>x&&okId(x.id)&&x.img&&okImg(x.img)).slice(0,CN_MAX).map(x=>({id:x.id,img:x.img}));
   const text=typeof d.text==="string"?d.text.slice(0,400):"";
-  return imgs.length||text?{day:CDAYS.includes(d.day)?d.day:"",text,imgs}:null}
+  const reste=d.reste>0&&d.reste<=CN_MAX?Math.floor(d.reste):0;
+  if(!imgs.length&&!text&&!reste)return null;
+  /* lost : la correction refusée que ce brouillon remplace, à retirer du journal une fois envoyée */
+  return{day:CDAYS.includes(d.day)?d.day:"",text,imgs,...(reste?{reste}:{}),...(okId(d.lost)?{lost:d.lost}:{})}}
 /* Identifiant qu'une proposition n'a pas le droit de prendre en entrant au carnet : la collection
    des propositions est ouverte à tous, elle ne doit écraser ni la météo, ni le livre de bord, ni un
    souvenir déjà publié. */

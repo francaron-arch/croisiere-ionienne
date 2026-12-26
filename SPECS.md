@@ -444,13 +444,13 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.1.1 : la photo qu'on est en train de choisir reste, même si une donnée de l'équipage arrive au même moment.
 
 **Trouver et remplir** (🧪 v2.10.0, #315, livraison 1 sur 4)
-- L'accueil porte toujours « 📖 Carnet », avec ou sans prénom, avant, pendant et après la croisière ; ni les visiteurs ni « Voir comme mes proches » ne l'ont. Après la croisière, « Revivre la croisière » ouvre le carnet, et « retour » ramène à l'accueil.
+- L'accueil porte toujours « 📖 Carnet », avec ou sans prénom, avant, pendant et après la croisière ; ni les visiteurs ni « Voir comme mes proches » ne l'ont. Après la croisière, « Revivre la croisière » ouvre le carnet, et « retour » ramène à l'accueil. Depuis le carnet, « Revoir la carte et le programme » y mène toujours.
 - « ＋ Ajouter » (à la place de « Écrire » et « Proposer ») prend jusqu'à 10 photos : une proposition par photo, le mot avec la première. Chaque photo se retire avant l'envoi.
 - Le jour proposé est celui d'aujourd'hui, celui de la veille avant 4 h. Hors croisière, il est à choisir.
-- La saisie en cours (jour, mot, photos) reste sur le téléphone si l'appli se ferme, jusqu'à l'envoi ou à « Fermer ». Une nouvelle version ne recharge pas l'appli pendant la préparation des photos.
+- La saisie en cours (jour, mot, photos) reste sur le téléphone si l'appli se ferme, jusqu'à l'envoi ou à « Fermer ». Une nouvelle version ne recharge pas l'appli pendant la préparation des photos. Si l'appli est fermée avant que toutes soient prêtes, elle dit à la réouverture combien sont à rechoisir.
 - « ⏳ à envoyer » marque chaque souvenir que ce téléphone a écrit et que la base n'a pas encore reçu. Toucher deux fois « Envoyer » n'envoie qu'une fois.
 - Publier refuse une proposition dont l'identifiant est réservé à l'appli ou déjà au carnet : elle n'écrase rien.
-- **Sauvegarde** (#323) : chaque nuit du 21 au 29 août, en plus du lundi ; la restauration envoie par lots d'environ 8 Mo, pour passer même avec beaucoup de photos.
+- **Sauvegarde** (#323) : chaque nuit du 21 au 29 août, en plus du lundi ; la restauration envoie par lots d'environ 8 Mo, pour passer même avec beaucoup de photos. Un souvenir retiré reste dans les copies de sauvegarde faites avant (31 jours, les quatre dernières au moins).
 
 **Météo de la journée** (✅ v2.8.0, #35)
 - Chaque journée qui a un souvenir publié peut porter une ligne : escale, direction et force du vent, temps, température. L'équipage la lit, hors ligne aussi ; les visiteurs n'ont pas le carnet.

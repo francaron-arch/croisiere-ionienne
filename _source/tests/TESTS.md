@@ -248,6 +248,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E45 | Carnet : publier garde la correction pas encore reçue ; hors ligne, message et rien de publié | auto |
 | E3150 | Carnet : bouton sur l'accueil, plusieurs photos, brouillon gardé après rechargement, double toucher, « à envoyer » hors ligne (#315) | auto |
 | E3151 | Carnet : proposition à l'identifiant réservé ou déjà au carnet, rien n'est écrasé (#315) | auto |
+| E3152 | Carnet : après la croisière, la carte reste à un toucher, « retour » ramène à l'accueil ; photos non préparées signalées à la réouverture (#315) | auto |
 | E46 | Carnet : correction hors ligne rendue si la proposition a été publiée entre-temps | auto |
 | E47 | Quiz : podium des trois premiers, sa place pour soi seul, compteur de badges retiré | auto |
 | Q1 | Quiz : série de bout en bout, choix de l'équipage après la réponse, badge à une erreur, rejouer sans points | auto |
@@ -504,4 +505,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.9.4 | Météo du carnet, petits restes (#293) : E293 ; toute la suite. |
 | 26/12/2026 | v2.9.5 | Météo du carnet, cas rares (#321) : E321, U321. |
 | 26/12/2026 | v2.10.0 | Bas de journée en liste (#316) : E316, E3162, E3163, E3164, U3160, U3161 ; U33 suit (un samedi est gardé pour une simple idée, effacé pour une escale) ; toute la suite. |
-| 26/12/2026 | v2.10.0 | Carnet, trouver et remplir (#315, #323) : U3150, U3151, U3230, E3150, E3151 ; E25, E63, E94 et E105 suivent le nouvel écran. |
+| 26/12/2026 | v2.10.0 | Carnet, trouver et remplir (#315, #323) : U3150, U3151, U3230, E3150, E3151, E3152 ; E25, E63, E94 et E105 suivent le nouvel écran. |

@@ -985,6 +985,9 @@ test('U3151 carnet : brouillon relu filtré, identifiants refusés à la publica
   assert.equal(C.cnBrouillon({ day: 'dim', text: '', imgs: [] }), null);
   const b = C.cnBrouillon({ day: 'xx', text: 'a'.repeat(500), imgs: [{ id: 'ok1', img }, { id: 'a/b', img }, { id: 'ok2', img: 'javascript:1' }, ...Array(20).fill({ id: 'p', img })] });
   assert.equal(b.day, ''); assert.equal(b.text.length, 400); assert.equal(b.imgs.length, 10); assert.ok(b.imgs.every(x => x.img === img && x.id !== 'a/b' && x.id !== 'ok2'));
+  assert.equal(C.cnBrouillon({ reste: 3 }).reste, 3);
+  assert.equal(C.cnBrouillon({ text: 'a', lost: 'p1' }).lost, 'p1');
+  assert.ok(!('lost' in C.cnBrouillon({ text: 'a', lost: 'a/b' })) && !('reste' in C.cnBrouillon({ text: 'a', reste: 99 })));
   for (const id of ['meteo-sam', 'bord-dim', 'pos-1', 'deja']) assert.ok(C.cnReserve(id, [{ id: 'deja' }]), id);
   assert.ok(!C.cnReserve('neuf', [{ id: 'deja' }]));
 });
