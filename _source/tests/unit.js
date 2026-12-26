@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve})', box);
+  ';Object.assign(globalThis,{setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -1025,4 +1025,14 @@ test('U327 lieu trouvé : ce qui est déjà saisi passe devant, ce que la recher
   assert.deepEqual([saisi.stop, saisi.note, saisi.url, saisi.img, saisi.imgc], ['port', 'Ma note', 'https://moi.example', 'data:image/jpeg;base64,x', 'moi']);
   const second = C.lieuDansSaisie(vide, B);
   assert.deepEqual([second.note, second.url, second.img, second.imgc], ['Crêpes', 'https://b.example', '', '']);
+});
+
+test('U1310 démo : une mise à jour par chemin n\'écrit jamais sur les objets de base (#131)', () => {
+  const o = { a: { b: 1 } };
+  C.setP(o, 'a.c', 2); C.setP(o, 'd.e.f', 3); C.setP(o, 'g', 4);
+  assert.deepEqual(plain(o), { a: { b: 1, c: 2 }, d: { e: { f: 3 } }, g: 4 });
+  /* dans le bac à sable : « Object » est celui de core.js */
+  vm.runInContext('globalThis.T={};setP(T,"__proto__.pollue",1);setP(T,"a.__proto__.pollue",1);setP(T,"constructor.prototype.pollue",1);setP(T,"x.prototype",1)', box);
+  assert.equal(vm.runInContext('({}).pollue', box), undefined);
+  assert.equal(vm.runInContext('Object.prototype.hasOwnProperty.call(T,"x")&&"prototype" in T.x', box), false);
 });
