@@ -22,11 +22,14 @@
    - bateau ........................ photos du bateau remplacées par le skipper (#299)
    - visionneuse, feuille ........... photo en grand (#110), feuille de route à imprimer (#90)
    - mesure d'usage .............. usage("escale") : totaux par semaine, sans nom
+   - « Ce qui sert » .............. l'écran du skipper (calculs : usage-regles.js, écrans : usage-vues.js)
    - filtres de la légende, barre des jours, prénom à la première ouverture
 
    Données : DATA.<collection> (listes déjà filtrées par core.js), PROG/DAYO (modifs du
    skipper). Écriture toujours via ST.set/add/upd/del, qui vise Firestore ou le mode démo.
    ===================================================================== */
+/*@inclure usage-regles.js*/
+/*@inclure usage-vues.js*/
 /*@inclure ext/socle.js*/
 /*@inclure ext/retours.js*/
 /*@inclure ext/equipage.js*/
@@ -49,4 +52,5 @@
 /*@inclure ext/visionneuse.js*/
 /*@inclure ext/feuille.js*/
 /*@inclure ext/usage.js*/
+/*@inclure ext/usage-ecran.js*/
 /*@inclure ext/fermer.js*/

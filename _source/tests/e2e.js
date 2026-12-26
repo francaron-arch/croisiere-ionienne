@@ -4593,6 +4593,47 @@ T('E2753', 'Visiteur : mêmes repères, signalement à la visite suivante, rien 
   return p;
 });
 
+/* « Ce qui sert » (#238) : des semaines closes, comptées depuis aujourd'hui, et un skipper relié par Google. */
+const USR = require('../usage-regles.js');
+const usSemaines = () => Object.fromEntries(USR.aLire(Date.now()).slice(-4).map((s, i) => [s, { ouverte: 9 + i, v2: 4, journee: 3, escale: 2, sac: 1 }]));
+async function ceQuiSert(p, db) {
+  await open(p, { sk: true, me: 'fran', db }); await crew(p, 'crew');
+  if (await has(p, '#crB [data-a="skGoogle"]')) { await p.$eval('#crB [data-a="skGoogle"]', e => e.click()); await sleep(900); }
+  await p.$eval('#crB [data-a="usEcran"]', e => e.click()); await sleep(900);
+}
+const usTap = async (p, sel) => { await p.$eval('#usB ' + sel, e => e.click()); await sleep(400); };
+T('E238', 'Skipper : « Ce qui sert », quatre chapitres, détail, retour, sans prénom ni débordement (#238)', async () => {
+  const p = await page(); await ceQuiSert(p, { crew: CREW, usage: usSemaines() });
+  ok(await cls(p, '#usP', 'on'), 'écran non ouvert'); ok(/téléphones ont ouvert l’appli/.test(await txt(p, '#usB')), 'résumé : ' + await txt(p, '#usB'));
+  for (const v of ['resume', 'fonctions', 'equipage', 'jeu']) { await usTap(p, '.usn a[href="#' + v + '"]'); const t = await txt(p, '#usB');
+    ok(!/\d\s?%|Paul|Fran/.test(t), v + ' : prénom ou pourcentage : ' + t); await noOverflow(p, v); await shot(p, 'us-' + v); }
+  await usTap(p, '.usn a[href="#resume"]'); ok(await p.$eval('#usB .chiffre b', e => e.offsetHeight < 80 && e.scrollWidth <= e.clientWidth + 1), 'nombre à deux chiffres coupé en deux lignes');
+  await usTap(p, '.usn a[href="#fonctions"]'); await usTap(p, 'a[href="#f-escale"]'); ok(/Ce qui est compté/.test(await txt(p, '#usB')), 'détail absent'); await shot(p, 'us-detail');
+  await p.goBack(); await sleep(600); ok(await cls(p, '#usP', 'on') && /Urgences et Sécurité ne sont pas comptées/.test(await txt(p, '#usB')), '« retour » ne revient pas à la liste');
+  await p.goBack(); await sleep(600); ok(!(await cls(p, '#usP', 'on')) && await cls(p, '#crewP', 'on'), '« retour » ne ferme pas l’écran');
+  await p.setViewport({ width: 360, height: 740, isMobile: true, hasTouch: true }); await p.$eval('#crB [data-a="usEcran"]', e => e.click()); await sleep(600); await noOverflow(p, '360 px');
+  return p;
+});
+T('E2381', '« Ce qui sert » : rien pour un équipier ; sans réseau, les mêmes chiffres ; refus sans faux zéros (#238)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, usage: usSemaines() } }); await crew(p, 'crew');
+  ok(!(await has(p, '#crB [data-a="usEcran"]')), 'bouton visible pour un équipier');
+  await ceQuiSert(p, { crew: CREW, usage: usSemaines() }); const avant = await txt(p, '#usB');
+  await p.$eval('#usX', e => e.click()); await sleep(400);
+  await p.evaluate(() => Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true }));
+  await p.$eval('#crB [data-a="usEcran"]', e => e.click()); await sleep(600); ok((await txt(p, '#usB')) === avant, 'hors ligne : chiffres différents');
+  await p.evaluate(() => { delete navigator.onLine; localStorage.setItem('ion27:deny', '1'); Object.keys(localStorage).filter(k => k.includes('usclos')).forEach(k => localStorage.removeItem(k)); });
+  await p.$eval('#usX', e => e.click()); await sleep(400); await p.$eval('#crB [data-a="usEcran"]', e => e.click()); await sleep(900);
+  const t = await txt(p, '#usB'); ok(/La base refuse/.test(t) && !/ont ouvert l’appli|Aucune semaine/.test(t) && !(await has(p, '#usB [data-usx]')), 'refus : ' + t);
+  return p;
+});
+T('E2382', '« Ce qui sert » sans aucune semaine : dit, puis exemple marqué comme inventé, jamais gardé (#238)', async () => {
+  const p = await page(); await ceQuiSert(p, { crew: CREW });
+  ok(/Aucune semaine close/.test(await txt(p, '#usB')), 'état vide : ' + await txt(p, '#usB'));
+  await usTap(p, '[data-usx]'); const t = await txt(p, '#usB'); ok(/Exemple : chiffres inventés/.test(t) && /ont ouvert l’appli/.test(t), 'exemple : ' + t); await shot(p, 'us-exemple');
+  await usTap(p, '[data-usx]'); ok(/Aucune semaine close/.test(await txt(p, '#usB')), 'exemple resté');
+  ok(!(await p.evaluate(() => Object.entries(localStorage).some(([k, v]) => k.includes('usclos') && /ouverte/.test(v)))), 'exemple gardé sur le téléphone');
+  return p;
+});
 T('E2990', 'Photos du bateau : le skipper change et remet, légende et crédit suivent, hors ligne dit « pas encore envoyée » ; l\'équipage voit sans bouton (#299)', async () => {
   const p = await page(NARROW); await open(p, { me: 'fran', sk: true, db: { ...DBE(), crew: CREW } }); await enter(p);
   const bateau = async q => { await q.click('#infoB'); await sleep(700); await q.$eval('#itabs [data-t="bateau"]', e => e.click()); await sleep(500); };
@@ -4652,6 +4693,43 @@ T('E324', 'Mode d\'essai : modifier une fiche absente ne la crée pas et annonce
   ok(/pas été enregistré/.test(await txt(p, '#toast') || ''), 'échec non annoncé : ' + await txt(p, '#toast'));
   await shot(p, 'E324-echec');
 
+  return p;
+});
+
+T('E372', 'Rubriques « À bord » et Équipage sur petit écran : noms entiers, sans se toucher, pastille en coin sans rien recouvrir (#372)', async () => {
+  const p = await page({ width: 320, height: 640, isMobile: true, hasTouch: true });
+  await open(p, { me: 'paul', db: { crew: CREW } });
+  await enter(p); await p.$eval('#infoB', e => e.click()); await sleep(500); await p.$eval('#itabs [data-ig="abord"]', e => e.click()); await sleep(400);
+  for (const w of [320, 360, 390, 412]) {
+    await p.setViewport({ width: w, height: 640, isMobile: true, hasTouch: true }); await sleep(200);
+    for (const n of [0, 1, 3, 21]) {
+      const r = await p.evaluate(n => {
+        const b = [...document.querySelectorAll('#itabs .crs button')].filter(x => !x.hidden && x.offsetWidth);
+        const carnet = document.querySelector('#itabs [data-t="carnet"]'); carnet.querySelectorAll('.cnt').forEach(c => c.remove());
+        if (n) { const c = document.createElement('span'); c.className = 'cnt'; c.textContent = n; carnet.appendChild(c); }
+        const txt = x => { const g = document.createRange(); g.selectNodeContents(x.firstChild); return [...g.getClientRects()]; };
+        const c = carnet.querySelector('.cnt'), k = c && c.getBoundingClientRect(), bad = [];
+        b.forEach((x, i) => {
+          const o = x.getBoundingClientRect(), R = txt(x), nom = x.firstChild.textContent;
+          if (R.length > 1) bad.push(nom + ' : deux lignes');
+          if (R.some(t => t.left < o.left - .5 || t.right > o.right + .5) || o.right > innerWidth + .5) bad.push(nom + ' : rogné');
+          if (i && R[0].left < txt(b[i - 1])[0].right + 2) bad.push(nom + ' : touche sa voisine');
+          if (k && R.some(t => k.left < t.right && k.right > t.left && k.top < t.bottom - 3 && k.bottom > t.top + 3)) bad.push(nom + ' : sous la pastille');
+        });
+        if (k && k.right > innerWidth) bad.push('pastille hors écran');
+        return { noms: b.length, bad };
+      }, n);
+      ok(r.noms === 4 && !r.bad.length, w + ' points, ' + n + ' à relire : ' + r.noms + ' rubriques, ' + r.bad.join(', '));
+    }
+    await shot(p, 'E372-' + w);
+  }
+  await p.setViewport({ width: 320, height: 640, isMobile: true, hasTouch: true });
+  await p.$eval('#inX', e => e.click()); await sleep(400); await crew(p);
+  for (const g of await p.$$eval('#crT .crg button:not(.hmt)', l => l.map((_, i) => i))) {
+    await p.evaluate(i => document.querySelectorAll('#crT .crg button:not(.hmt)')[i].click(), g); await sleep(300);
+    const bad = await p.$$eval('#crT .crs button', l => l.filter(x => x.offsetWidth && (x.scrollWidth > x.clientWidth + 1 || x.getBoundingClientRect().right > innerWidth + .5)).map(x => x.textContent));
+    ok(!bad.length, 'Équipage, rubriques rognées : ' + bad);
+  }
   return p;
 });
 
