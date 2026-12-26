@@ -5109,6 +5109,11 @@ async function demoCarte(p, fichier) {
   await p.waitForFunction(() => document.getElementById('mapbox').classList.contains('vrai'), { timeout: 30000 });
   ok(await p.evaluate(() => document.getElementById('fondB').hidden), 'bouton de téléchargement visible dans la démo');
   ok(await p.evaluate(f => performance.getEntriesByType('resource').some(e => e.name.includes(f)), fichier), 'carte non lue : ' + fichier);
+  /* dézoom à fond : la terre reste ; réseau coupé : la carte dessinée revient entière */
+  for (let i = 0; i < 8; i++) await p.$eval('#zOut', b => b.click());
+  await p.setOfflineMode(true); await sleep(600);
+  ok(await p.evaluate(() => !document.getElementById('mapbox').classList.contains('vrai') && !document.getElementById('landG').hasAttribute('clip-path')), 'sans réseau, la carte dessinée ne revient pas entière');
+  await p.setOfflineMode(false); await sleep(600);
 }
 async function demoSuite(p) { await p.click('#demoG .o'); await sleep(1200); }
 T('E345', 'Démo : entrée « Mes voyages », visite en équipier sans rechargement, rien gardé sur le téléphone (#345)', async () => {
@@ -5146,6 +5151,8 @@ T('E3450', 'Démo : en skipper, puis Naples avec sa carte et son carnet (#345)',
   ok(/Deux jours dans la baie de Naples/.test(await txt(p, '#splash')) && /2 → 3 août 2025/.test(await txt(p, '#splash')), 'accueil de Naples');
   await demoSuite(p); ok(/Procida/.test(await p.evaluate(() => document.body.innerText)) && /^2 j/.test(await txt(p, '#dayBar .dall')), 'carte de Naples');
   await demoCarte(p, 'cartes/demo-naples-');
+  await p.$eval('#dayBar [data-d="sam"]', b => b.click()); await sleep(1200);
+  ok(await p.evaluate(() => { const r = document.getElementById('map').getBoundingClientRect(); return [...document.querySelectorAll('.mk[data-id="procida"]')].some(m => { const q = m.getBoundingClientRect(); return q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom; }); }), 'Naples, samedi : Procida hors de la carte');
   await demoSuite(p); ok(await p.evaluate(() => document.querySelectorAll('img[src^="data:image/jpeg"]').length >= 2), 'photos du carnet');
   await demoInventee(p);
   await shot(p, 'E345-demo-naples');

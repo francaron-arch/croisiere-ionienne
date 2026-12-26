@@ -101,12 +101,17 @@ async function fondAllumer(){if(!FOND.marque||FOND.map)return;
     FOND.map.on("webglcontextlost",()=>{fondEteindre();fondDessine()});
     FOND.map.on("error",e=>{if(e&&e.sourceId==="m"&&FOND.monde===1){FOND.pause=Date.now()+60000;fondMonde(false)}if(window.DBG)DBG.log("carte détaillée",String(e&&e.error&&e.error.message))});
     FOND.map.on("sourcedata",e=>{if(e.sourceId==="m"&&FOND.monde===1&&FOND.map.isSourceLoaded("m"))fondMondeArrive()});
-    $("mapbox").classList.add("vrai");fondBornes();setV(S.vb);fondDessine()}
+    /* démo : rien n'est gardé, les morceaux viennent du réseau. La carte dessinée reste entière tant qu'ils ne
+       sont pas arrivés, et revient s'ils manquent : jamais une mer sans terre. */
+    if(window.DEMO){const m=FOND.map;FOND.attente=true;m.once("idle",()=>{if(FOND.map!==m)return;FOND.attente=false;$("mapbox").classList.add("vrai");fondDecoupe()});
+      m.on("error",e=>{if(FOND.map===m&&e&&e.sourceId==="z"){fondEteindre();FOND.libs=null;fondDessine()}})}
+    else $("mapbox").classList.add("vrai");
+    fondBornes();setV(S.vb);fondDessine()}
   catch(e){if(window.DBG)DBG.log("carte détaillée : affichage impossible",String(e&&e.message||e));fondEteindre();fondDessine()}}
 function fondEteindre(){FOND.style=false;if(FOND.map){const m=FOND.map;FOND.map=null;try{m.remove()}catch(_){}}FOND.monde=0;
   $("mapbox").classList.remove("vrai","monde");$("landG").removeAttribute("clip-path");const d=$("fond");if(d)d.remove();fondBornes();if(S.vb)setV(S.vb)}
 /* zoom bien plus près avec le fond ; dézoom au-delà de la croisière seulement avec du réseau */
-function fondBornes(){BORNES.min=FOND.map?.4:2;BORNES.large=FOND.map&&navigator.onLine?12:1.15}
+function fondBornes(){BORNES.min=FOND.map?.4:2;BORNES.large=FOND.map&&navigator.onLine&&!window.DEMO?12:1.15}
 
 /* ---------- le reste du monde, en ligne ----------
    Demandé à OpenFreeMap seulement quand on sort franchement de la zone, et jamais sur une vue cadrée sur
@@ -123,7 +128,7 @@ function fondMondeArrive(){const m=FOND.map;if(!m.getLayer("m-terre"))m.addLayer
   FOND.monde=2;$("mapbox").classList.add("monde");fondCredit();fondDecoupe()}
 /* Sans le monde, le fond s'arrête au bord de la zone et la carte dessinée prend le relais : on découpe
    l'un et l'autre au même rectangle, pour ne jamais voir deux côtes superposées. */
-function fondDecoupe(){const d=$("fond");if(!d||!FOND.map||!S.vb)return;
+function fondDecoupe(){const d=$("fond");if(!d||!FOND.map||!S.vb||FOND.attente)return;
   if(FOND.monde===2){d.style.clipPath="";$("landG").removeAttribute("clip-path");return}
   const z=zoneRect(ZONE.bbox),[W]=size(),k=S.vb.w/W,x=(z.x-S.vb.x)/k,y=(z.y-S.vb.y)/k,w=z.w/k,h=z.h/k,px=n=>n.toFixed(1)+"px";
   d.style.clipPath="polygon("+[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(p=>px(p[0])+" "+px(p[1])).join(",")+")";
@@ -157,9 +162,17 @@ function fondFenetre(){const pret=!!FOND.marque,maj=pret&&!fondAJour(),total=fon
     '<button class="btn s" data-fond="x">'+(FOND.encours?"Fermer (le téléchargement continue)":"Fermer")+'</button>'}
 function fondAvance(){const p=$("fondP");if(p){p.value=FOND.fait;$("fondT").textContent=poids(FOND.fait)+" sur "+poids(FOND.total)}$("fondB").textContent="⬇ "+Math.floor(100*FOND.fait/FOND.total)+" %"}
 function fondOuvrir(){$("legend").classList.remove("on");$("legB").setAttribute("aria-expanded",false);FOND.erreur=FOND.encours?"":FOND.erreur;$("fondM").classList.add("on");fondFenetre()}
+if(fondPossible()){
+  /* thème changé : le fond reprend les nouvelles couleurs */
+  const teinte=()=>{const m=FOND.map;if(!m)return;fondMonde(false);FOND.style=false;
+    m.once("style.load",()=>{FOND.style=true;fondSuit()});m.setStyle(fondStyle(),{diff:false})};
+  new MutationObserver(teinte).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",teinte);
+}
 if(fondPossible()&&window.DEMO){
   /* démo : la carte détaillée s'affiche seule, sans bouton, et suit la carte dessinée */
   APRES_VUE.push(fondSuit);FOND.marque=fondVoulu();fondDessine();if(navigator.onLine)requestAnimationFrame(fondAllumer);
+  addEventListener("offline",()=>{fondEteindre();FOND.libs=null;fondDessine()});addEventListener("online",fondAllumer);
 }else if(fondPossible()){
   $("legend").insertAdjacentHTML("afterbegin",'<button type="button" id="fondL" class="btn s sm"></button>');
   /* sur téléphone les boutons de gauche n'ont plus de place : le bouton passe sur la ligne de « Réduire » */
@@ -175,9 +188,4 @@ if(fondPossible()&&window.DEMO){
   ["zIn","zOut","zFit"].forEach(id=>$(id).addEventListener("click",geste,true));
   ["online","offline"].forEach(t=>addEventListener(t,()=>{fondBornes();if(!S.vb)return;const[W,H]=size();
     if(t==="offline"&&FOND.map&&horsZone(S.vb,S.vb.w*H/W,ZONE.bbox))goV(curView());else setV(S.vb)}));
-  /* thème changé : le fond reprend les nouvelles couleurs */
-  const teinte=()=>{const m=FOND.map;if(!m)return;fondMonde(false);FOND.style=false;
-    m.once("style.load",()=>{FOND.style=true;fondSuit()});m.setStyle(fondStyle(),{diff:false})};
-  new MutationObserver(teinte).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",teinte);
   fondLire().then(m=>{FOND.marque=m;fondDessine();if(m)requestAnimationFrame(fondAllumer)})}

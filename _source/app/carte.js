@@ -26,7 +26,10 @@ function goV(t){if(!S.vb){setV(t);return}const a={...S.vb},st=performance.now(),
 const visKeys=()=>RK().filter(k=>k!=="sam1"&&(k[0]!=="L"||S.long));
 const home=()=>fitPts(visKeys().flatMap(k=>ROUTES[k]),.8);
 const actPts=d=>seqOf(d).map(i=>BY[i]).filter(o=>isAct(o)&&(o.day!=="long"||S.long)).map(o=>[o.la,o.lo]);
-const dayView=id=>{const d=eff(DAY[id]),pts=d.segs.flatMap(k=>ROUTES[k]).concat(d.segs.length?actPts(d):[]);if(!pts.length){const s=id===VOYAGE.roles.dernier?[[38.6005,20.546],[38.6990,20.68],[38.8440,20.7215],[38.9255,20.7653]]:[[38.7884,20.7209],[38.9255,20.7653]];return fitPts(s,1.5)}return fitPts(pts,1)};
+const dayView=id=>{const d=eff(DAY[id]),pts=d.segs.flatMap(k=>ROUTES[k]).concat(d.segs.length?actPts(d):[]);if(!pts.length){
+  /* la démo de Naples a son cadre : un jour sans trajet se cadre sur ses escales, pas sur Lefkada */
+  if(window.CADRE_CARTE)return fitPts(d.stops.filter(i=>BY[i]).flatMap(i=>[[BY[i].la-.03,BY[i].lo-.03],[BY[i].la+.03,BY[i].lo+.03]]),1.2);
+  const s=id===VOYAGE.roles.dernier?[[38.6005,20.546],[38.6990,20.68],[38.8440,20.7215],[38.9255,20.7653]]:[[38.7884,20.7209],[38.9255,20.7653]];return fitPts(s,1.5)}return fitPts(pts,1)};
 const stopView=id=>{const o=BY[id];if(isAct(o)&&o.path)return fitPts(o.path,1.2+(o.span||3)/4);if(isAct(o))return centerOn(o.la,o.lo,Math.max(4,(o.span||3)*1.6));return centerOn(o.la,o.lo,Math.max(5,Math.min(9,S.vb?S.vb.w:9)))};
 function zoomAt(f,cx,cy){const v=S.vb,[W]=size(),px=v.x+cx/W*v.w,py=v.y+cy/W*v.w;setV({x:px-(px-v.x)*f,y:py-(py-v.y)*f,w:v.w*f})}
 /* pendant un placement, on zoome autour de l'épingle (#333) */
