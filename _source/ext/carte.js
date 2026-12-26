@@ -1,6 +1,6 @@
 //~ Filtres, barre des jours, position, 👍, escales proposées et programme.
 /* ---------- filtres de la légende : voir tous les mouillages, ports, randos, restos, idées ---------- */
-const FLT={nuit:"Mouillages de nuit",port:"Ports",bain:"Bains & pauses",base:"Base de Ligia",act:"Randos & visites",resto:"Restos & bars",idea:"Idées de l'équipage"};
+const FLT={nuit:"Mouillages de nuit",port:"Ports",bain:"Bains & pauses",get base(){return"Base de "+nomBase()},act:"Randos & visites",resto:"Restos & bars",idea:"Idées de l'équipage"};
 S.flt=null;
 function fltStops(){return["nuit","port","bain","base"].includes(S.flt)?STOPS.filter(s=>s.type===S.flt):[]}
 function fltPoi(o){return S.flt==="act"?["rando","visite","vue"].includes(o.type):S.flt==="resto"?o.type==="resto":false}

@@ -89,7 +89,7 @@ function readIdea(){const f=$("ideaF"),fd=new FormData(f);return{...IDR,t:String
 /* IDR est vidé dès l'envoi : un second toucher sur « Proposer » ne crée pas une seconde idée (#140) */
 function saveIdea(){if(!IDR)return;const d=readIdea();if(!d.t){toast("Donne un nom à ton idée");return}
   if(d.url&&!/^https:\/\//.test(d.url))d.url="https://"+d.url.replace(/^https?:\/\//,"");if(d.img&&!okImg(d.img)){d.img="";d.imgc=""}
-  if(d.stop&&d.day&&!joursEscale().includes(d.day)){toast("Une escale se propose du dimanche au vendredi : choisis un autre jour");return}
+  if(d.stop&&d.day&&!joursEscale().includes(d.day)){toast("Une escale se propose "+plageEscale()+" : choisis un autre jour");return}
   if(d.stop&&d.la==null){toast("Pour une escale, place-la précisément sur la carte");return}
   if(d.la==null){const s=BY[d.near];if(!s){toast("Choisis une escale ou place l'idée sur la carte");return}d.la=+(s.la+0.003).toFixed(5);d.lo=+(s.lo+0.004).toFixed(5)}
   if(d.id&&!DATA.ideas.some(x=>x.id===d.id)){toast("Cette idée vient d'être écartée");return}

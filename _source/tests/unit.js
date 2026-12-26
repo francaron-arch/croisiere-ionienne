@@ -1704,6 +1704,29 @@ test('U448 voyage à cheval sur deux mois ou deux années : jours dans l’ordre
   assert.equal(b.jourLe(t(2028, 0, 1, 2)), 'lun'); assert.equal(b.cnJour(t(2028, 0, 1, 2).getTime()), 'dim');
 });
 
+/* Règles et phrases de la semaine, dans les données du voyage (#450) */
+test('U450 règles de journée lues dans le voyage : une règle absente ne dit rien, le bon jour est nommé, vitesse du bateau', () => {
+  const src = path.join(__dirname, '..'), b = vm.createContext({ PHOTOS: {}, PH: {}, NAV_T: [], ACT_T: [], URLSearchParams });
+  vm.runInContext(['donnees/voyage.js', 'core.js'].map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n') + ';Object.assign(globalThis,{VOYAGE,dayAlerts,nomJour,plageEscale,gpsInfo,fsProblem})', b);
+  const V = b.VOYAGE, a = d => plain(b.dayAlerts({ types: ['bain', 'nuit'], night: 'nuit', miles: 10, id: 'lun', ...d }));
+  /* l'Ionienne : mot pour mot comme avant */
+  assert.equal(b.fsProblem(V), '');
+  assert.deepEqual(a({ miles: 26 }), ['Plus de 25 MN dans la journée']); assert.deepEqual(a({ miles: 25 }), []);
+  assert.deepEqual(a({ id: 'sam', miles: 7, night: 'base' }), ['Départ vers 20 h : garder une étape très courte']); assert.deepEqual(a({ id: 'sam', miles: 6, night: 'port' }), []);
+  assert.deepEqual(a({ id: 'ven' }), ['Le vendredi doit finir à la base']);
+  assert.deepEqual(a({ id: 'ven', miles: 36, types: ['bain', 'base'], night: 'base' }), ['Plus de 25 MN dans la journée', 'Retour à la base tard (après 15 h 30 en partant à 8 h)']);
+  assert.deepEqual(a({ night: 'port' }), ['Pas de nuit au mouillage']); assert.equal(b.plageEscale(), 'du dimanche au vendredi');
+  const gps = () => b.gpsInfo({ la: 38, lo: 20 }, [{ id: 'x', short: 'X', la: 38.183, lo: 20 }]).text; assert.match(gps(), /≈ 2 h à 5,5 nœuds$/);
+  V.noeuds = 11; assert.match(gps(), /≈ 1 h à 11 nœuds$/); V.noeuds = 5.5;
+  /* la même semaine, un jour plus tard : les phrases suivent */
+  V.jours.forEach((j, i) => { j.le = '2027-08-' + String(22 + i).padStart(2, '0'); });
+  assert.deepEqual(a({ id: 'ven' }), ['Le samedi doit finir à la base']); assert.equal(b.plageEscale(), 'du lundi au samedi'); assert.equal(b.nomJour('zzz'), '');
+  V.jours = V.jours.slice(0, 2); assert.equal(b.plageEscale(), 'le lundi'); V.jours = V.jours.slice(0, 1); assert.equal(b.plageEscale(), 'entre l’arrivée et le départ'.replace('’', "'"));
+  /* sans départ tard, sans retour à la base, sans rien */
+  delete V.regles.premier; delete V.regles.retour; assert.deepEqual(a({ id: 'sam', miles: 20 }), []); assert.deepEqual(a({ id: 'ven' }), []); assert.equal(a({ miles: 26 }).length, 1);
+  delete V.regles; assert.deepEqual(a({ id: 'sam', miles: 99, night: 'port' }), []);
+});
+
 /* ---------- la démo à partager (#345) ---------- */
 const RACINE = path.join(__dirname, '..', '..'), lireR = f => fs.readFileSync(path.join(RACINE, f), 'utf8');
 test('U345 page de démo : sans base ni manifeste, cachée des moteurs, la cale avant tout script, aucune donnée d’essai de la recette', () => {

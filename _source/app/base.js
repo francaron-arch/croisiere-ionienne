@@ -55,6 +55,8 @@ const S={placing:null,editing:false,sheetId:null,day:null,top:false,long:false,s
 const eff=d=>S.long&&LONGD[d.id]?{...d,...LONGD[d.id],lg:1}:d;
 const dayLen=d=>d.segs.reduce((s,k)=>s+LEN[k],0);
 /* le trajet du premier soir : toujours pâle et en pointillé, jamais dans le cadre de la carte */
+/* la base du voyage, par son nom (#113) */
+const nomBase=()=>{const o=BY[VOYAGE.roles.base];return o?o.short:""};
 const horsProg=k=>k===VOYAGE.roles.premierSoir;
 const segDay=k=>k[0]==="L"?"long":k.slice(0,3);
 const segCol=k=>{const d=segDay(k);return d==="long"?LONGC:DAY[d].c};
@@ -64,7 +66,7 @@ const stopCol=o=>isAct(o)?OCH:o.type==="base"?NAVY:o.day==="long"?LONGC:DAY[o.da
 const jourLong=(id,genre)=>joursLongs()[((VOYAGE.roles.debutLongue||{})[genre]||[]).includes(id)?0:1]||null;
 const dayOfAct=o=>o.day==="long"?jourLong(o.near,"sorties"):o.day;
 const dayCol=d=>d.lg?LONGC:d.c;
-const navH=mn=>{const h=mn/5.5;return h<1?"< 1 h":"≈ "+String(Math.round(h*2)/2).replace(".",",")+" h"};
+const navH=mn=>{const h=mn/VOYAGE.noeuds;return h<1?"< 1 h":"≈ "+String(Math.round(h*2)/2).replace(".",",")+" h"};
 const cardCol=it=>it.k==="ov"?(it.d==="week"?"#14a8bd":it.d==="top"?"#d99a00":dayCol(eff(DAY[it.d]))):stopCol(BY[it.id]);
 const seqOf=d=>d.seq||d.stops;
 function mustList(){const out=[];DAYS.forEach(d0=>seqOf(eff(d0)).forEach(id=>{if(BY[id]&&BY[id].star&&!out.includes(id))out.push(id)}));return out}

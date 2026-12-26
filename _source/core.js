@@ -51,6 +51,9 @@ function joursLongs(){return VOYAGE.roles.longues||[]}
 /* date d'un jour (« 2027-08-22 »), et de sa nuit : le dernier matin n'en a pas ; sinon "" */
 function dateDuJour(day){const j=VOYAGE.jours.find(x=>x.id===day);return j?j.le:""}
 function dateNuit(day){return day===VOYAGE.roles.dernier?"":dateDuJour(day)}
+/* nom d'un jour d'après sa date (« vendredi »), et les jours où une escale se propose (« du dimanche au vendredi ») (#113) */
+function nomJour(day){const t=dateDuJour(day);return t?["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][voyageLe(t+"T12:00").getDay()]:""}
+function plageEscale(){const J=joursEscale();return J.length>1?"du "+nomJour(J[0])+" au "+nomJour(J[J.length-1]):J.length?"le "+nomJour(J[0]):"entre l'arrivée et le départ"}
 /* jour du voyage à une date du téléphone, qui change à minuit ; le carnet, lui, attend 4 h (cnJour) */
 function jourLe(d){const n=x=>String(x).padStart(2,"0"),le=d.getFullYear()+"-"+n(d.getMonth()+1)+"-"+n(d.getDate()),j=VOYAGE.jours.find(x=>x.le===le);return j?j.id:""}
 /* « 21 – 28 août 2027 », « 28 août – 4 septembre 2027 », « 30 décembre 2027 – 2 janvier 2028 » (#315, #448) */
@@ -58,7 +61,7 @@ function periode(a,b,sep){const M=["janvier","février","mars","avril","mai","ju
   const[A,B]=[a,b].map(t=>t.split("-").map(Number)),an=A[0]!==B[0];
   return A[2]+(an||A[1]!==B[1]?" "+M[A[1]-1]:"")+(an?" "+A[0]:"")+" "+sep+" "+B[2]+" "+M[B[1]-1]+" "+B[0]}
 function periodeVoyage(sep){const J=VOYAGE.jours;return periode(J[0].le,J[J.length-1].le,sep)}
-/* le jour d'une idée (#316) : une escale se propose du dimanche au vendredi, une simple idée n'importe quel jour du voyage */
+/* le jour d'une idée (#316) : une escale se propose entre l'arrivée et le départ, une simple idée n'importe quel jour du voyage */
 const jourIdee=(stop,day)=>(stop?joursEscale():joursVoyage()).includes(day)?day:"";
 /* un texte reste un texte, un nombre le devient ; tout le reste (objet, liste, vrai/faux) est vidé */
 const txtOf=v=>typeof v==="string"?v:typeof v==="number"&&isFinite(v)?String(v):"";
@@ -223,8 +226,8 @@ function gpsInfo(pos,stops,selId){const here=[pos.la,pos.lo],L=stops.map(o=>({o,
   if(!L.length||L[0].d>60)return{far:true,text:"Tu es loin de la zone de la croisière."};
   const t=L.find(x=>x.o.id===selId)||L[0],nom=t.o.short||t.o.name;
   if(t.d<0.15)return{far:false,id:t.o.id,text:"Tu es à "+nom+"."};
-  const min=Math.round(t.d/5.5*60/5)*5,dur=min<5?"moins de 5 min":min<60?"≈ "+min+" min":"≈ "+Math.floor(min/60)+" h"+(min%60?" "+String(min%60).padStart(2,"0"):"");
-  return{far:false,id:t.o.id,text:nom+" à "+t.d.toFixed(1).replace(".",",")+" MN à vol d'oiseau, "+dur+" à 5,5 nœuds"}}
+  const min=Math.round(t.d/VOYAGE.noeuds*60/5)*5,dur=min<5?"moins de 5 min":min<60?"≈ "+min+" min":"≈ "+Math.floor(min/60)+" h"+(min%60?" "+String(min%60).padStart(2,"0"):"");
+  return{far:false,id:t.o.id,text:nom+" à "+t.d.toFixed(1).replace(".",",")+" MN à vol d'oiseau, "+dur+" à "+String(VOYAGE.noeuds).replace(".",",")+" nœuds"}}
 
 /* Position telle qu'elle se dit à la radio : degrés et minutes décimales (#146). L'arrondi se fait
    sur le total des dixièmes de minute, pour ne jamais dire « 60,0' ». */
@@ -585,14 +588,14 @@ function seaRoute(G,a,b){const{la0,lo0,dla,dlo,h,w}=SEA,{g,comp,sea}=G,N=w*h;
 
 /* ---------- alertes d'une journée ----------
    d = {id, miles, types:[types des escales dans l'ordre], night: type de l'endroit où l'on dort}.
-   Règles du voyage : 25 MN au plus, départ tard le premier samedi, retour à la base à temps le
-   vendredi (départ 8 h, 5,5 nœuds, 1 h par escale), une nuit au mouillage (ou à la base). */
-function dayAlerts(d){const a=[],r=VOYAGE.roles;if(d.id===r.dernier)return a;
-  if(d.miles>25)a.push("Plus de 25 MN dans la journée");
-  if(d.id===r.premier&&d.miles>6)a.push("Départ vers 20 h : garder une étape très courte");
-  if(d.id===r.finNav){if(d.types[d.types.length-1]!=="base")a.push("Le vendredi doit finir à la base");
-    else if(d.miles/5.5+d.types.length-1>7.5)a.push("Retour à la base tard (après 15 h 30 en partant à 8 h)")}
-  if(d.id!==r.premier&&d.night!=="nuit"&&d.night!=="base")a.push("Pas de nuit au mouillage");
+   Règles et phrases dans VOYAGE.regles (donnees/voyage.js) ; une règle absente ne dit rien (#113).
+   Le jour du retour est nommé d'après sa date. */
+function dayAlerts(d){const a=[],r=VOYAGE.roles,R=VOYAGE.regles||{};if(d.id===r.dernier)return a;
+  if(R.milles&&d.miles>R.milles)a.push("Plus de "+R.milles+" MN dans la journée");
+  if(R.premier&&d.id===r.premier&&d.miles>R.premier.milles)a.push(R.premier.dit);
+  if(R.retour&&d.id===r.finNav){if(d.types[d.types.length-1]!=="base")a.push("Le "+nomJour(d.id)+" doit finir à la base");
+    else if(d.miles/VOYAGE.noeuds+(d.types.length-1)*R.retour.escaleH>R.retour.heures)a.push(R.retour.dit)}
+  if(R.nuit&&d.id!==r.premier&&d.night!=="nuit"&&d.night!=="base")a.push("Pas de nuit au mouillage");
   return a}
 /* ---------- suppression d'une escale retenue (v1.20.5) ---------- */
 /* Une idée n'est « au programme » que si sa fiche existe encore : supprimée, elle redevient à retenir. */

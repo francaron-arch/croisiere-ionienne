@@ -3061,6 +3061,19 @@ T('E4481', 'Voyage sans option longue : ni interrupteur, ni légende ; une escal
   }
 });
 
+T('E450', 'Phrases de la semaine : les mêmes pour l\'Ionienne ; un autre voyage nomme sa base, ses jours et son vent, ou se tait (#450)', async () => {
+  const lire = async p => { await enter(p); const leg = await txt(p, '#legend'); await p.$eval('#infoB', e => e.click()); await sleep(400); await p.$eval('#itabs [data-t="meteo"]', e => e.click()); await sleep(500);
+    const met = await txt(p, '#meteoP'); await p.evaluate(() => document.querySelector('#infoP').classList.remove('on')); await crew(p, 'polls'); const q = await p.$eval('[data-f="poll"] [name="q"]', e => e.placeholder); return { leg, met, q }; };
+  let p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); let r = await lire(p);
+  ok(/Ligia, la base \(1re et dernière nuit\)/.test(r.leg) && r.q === 'Ex. Dîner de vendredi', 'Ionienne : ' + r.leg + ' / ' + r.q);
+  ok(r.met.includes("commence une semaine avant. En août, comptez sur le Maistro : nord-ouest 10 à 20 nœuds l'après-midi, calme") && r.met.includes("des vagues en mètres. Au-dessus de 1 m, les côtes exposées au nord-ouest (Porto Katsiki, Egremni) sont à éviter l'après-midi."), 'Ionienne, vent : ' + r.met);
+  await p.ctx.close();
+  p = await page(); await autreVoyage(p, DECALE('2027-08-22') + 'delete VOYAGE.vent;VOYAGE.roles.base="kioni";'); await open(p, { me: 'paul', db: { crew: CREW } }); r = await lire(p);
+  ok(/Kioni, la base/.test(r.leg) && !/Ligia/.test(r.leg) && r.q === 'Ex. Dîner de samedi', 'autre voyage : ' + r.leg + ' / ' + r.q);
+  ok(!/Maistro|Egremni/.test(r.met) && /commence une semaine avant\./.test(r.met), 'autre voyage, vent : ' + r.met);
+  if (p.errs.length) throw new Error(p.errs.join(' | ')); return p;
+});
+
 T('E87', 'Petit écran : « Urgences » visible sans défiler, même avec une annonce et la demande de prénom (#101)', async () => {
   let p;
   for (const [w, h, me] of [[320, 568, null], [640, 360, 'paul'], [320, 568, 'paul']]) {

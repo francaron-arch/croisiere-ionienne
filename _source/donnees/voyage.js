@@ -22,4 +22,18 @@ const VOYAGE={nom:"La croisière Ionienne 2027",zone:"ionienne",
   jours:{jeu:"Option longue : Céphalonie → Vassiliki",ven:"Option longue : Porto Katsiki & Egremni"}},
  /* ce que montre la carte un jour sans trajet (facultatif : sinon, ses escales) */
  cadres:{premier:[{la:38.7884,lo:20.7209},{la:38.9255,lo:20.7653}],
-  dernier:[{la:38.6005,lo:20.546},{la:38.6990,lo:20.68},{la:38.8440,lo:20.7215},{la:38.9255,lo:20.7653}]}};
+  dernier:[{la:38.6005,lo:20.546},{la:38.6990,lo:20.68},{la:38.8440,lo:20.7215},{la:38.9255,lo:20.7653}]},
+ /* vitesse du bateau, pour les durées */
+ noeuds:5.5,
+ /* alertes d'une journée modifiée ; une règle absente ne dit rien (#113).
+    milles : le plus long trajet d'une journée ; nuit : dormir au mouillage ou à la base ;
+    premier : départ tard, au-delà de ces milles ; retour : le jour finNav finit à la base, et tôt
+    (heures = navigation + escaleH par escale, depuis le départ du matin) */
+ regles:{milles:25,nuit:true,premier:{milles:6,dit:"Départ vers 20 h : garder une étape très courte"},
+  retour:{heures:7.5,escaleH:1,dit:"Retour à la base tard (après 15 h 30 en partant à 8 h)"}},
+ /* le vent du coin, dans la météo du skipper : loin du départ, pendant la croisière, et par mer formée (facultatifs) */
+ vent:{avant:"En août, comptez sur le Maistro : nord-ouest 10 à 20 nœuds l'après-midi, calme le matin, mer à 25–26 °C. On navigue le matin, on se baigne à midi, on mouille avant 15 h.",
+  pendant:"Le Maistro (nord-ouest, 10 à 20 nœuds) se lève vers 12–14 h et tombe au coucher du soleil. On navigue le matin, on se baigne à midi, on mouille avant 15 h.",
+  mer:"Au-dessus de 1 m, les côtes exposées au nord-ouest (Porto Katsiki, Egremni) sont à éviter l'après-midi."},
+ /* photos des cartes « La semaine » et « Les incontournables » */
+ photos:{semaine:"kastosSunrise",incontournables:"anogi"}};
