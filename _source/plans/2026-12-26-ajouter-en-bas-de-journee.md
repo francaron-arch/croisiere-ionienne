@@ -42,3 +42,4 @@ Proposer un lieu ou une activité sans quitter la journée qu'on lit, et le revo
 
 ## Bilan (après le push)
 Version 2.10.0. Écarts avec le plan : la liste de la semaine est rangée par jour (sinon une activité du vendredi se glissait sous samedi) ; depuis une journée, chercher un lieu met la saisie de côté, avec un bouton pour y revenir, et ne part pas sans réseau. À compléter après la mise en production.
+En production le 26/12 avec la 2.12.0. Échappé : un titre vide en double dans le journal des versions (« 2.10.0 »), né de la fusion de deux tickets ; aucun contrôle ne cherche deux entrées de même numéro. À ajouter au contrôle du journal.

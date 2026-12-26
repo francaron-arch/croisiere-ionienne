@@ -19,3 +19,4 @@ Qu'on trouve le carnet depuis l'accueil et qu'y mettre ses photos ne coûte pres
 - U3150, U3151, U3230, E3150, E3151.
 
 ## Bilan (après le push)
+En production le 26/12 avec la 2.12.0. Échappé : un titre vide en double dans le journal des versions (« 2.10.0 »), né de la fusion de deux tickets ; aucun contrôle ne cherche deux entrées de même numéro. À ajouter au contrôle du journal.
