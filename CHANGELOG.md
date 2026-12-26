@@ -4,8 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.7.0
 
-## 2.8.6 · 26/12
+## 2.9.1 · 26/12
 - Hors ligne : une réponse abîmée du site ne remplace plus la copie gardée sur le téléphone.
+
+## 2.9.0 · 26/12
+- Mesure d'usage, toujours en totaux sans nom : on saura aussi combien de téléphones reviennent d'une semaine à l'autre, l'ouvrent trois jours différents ou sans réseau, et quelles pages servent. Rien ne change à l'écran.
 
 ## 2.8.5 · 26/12
 - Petit téléphone : les boutons de la carte ne cachent plus d’escales (une colonne de chaque côté).

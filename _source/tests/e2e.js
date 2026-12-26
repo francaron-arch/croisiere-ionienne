@@ -2655,17 +2655,17 @@ const noms = o => Object.keys(o).sort().join(' ');
 T('E110', 'Mesure d\'usage : chaque geste compte une fois par semaine, sans nom ni téléphone (#179)', async () => {
   const p = await page(); const db = DBU({ polls: { v1: { q: 'Dîner ?', opts: ['Oui', 'Non'], votes: {}, by: 'lea', at: J } }, news: { n: { t: 'Annonce', at: J, by: 'skipper' } } });
   await open(p, { me: 'paul', db, query: '?local&phase=prep' });
-  ok(noms(await usages(p)) === 'ouverte', 'à l\'ouverture : ' + noms(await usages(p)));
+  ok(noms(await usages(p)) === 'ouverte v2', 'à l\'ouverture : ' + noms(await usages(p)));
   await p.$eval('[data-newsok]', e => e.click()); await enter(p);
   await p.click('#dayBar [data-d="lun"]'); await sleep(500); await p.click('#dayBar [data-d="lun"]'); await sleep(400);
-  ok(noms(await usages(p)) === 'annonce journee ouverte', 'journée : ' + noms(await usages(p)));
+  ok(noms(await usages(p)) === 'annonce journee ouverte v2', 'journée : ' + noms(await usages(p)));
   await card(p); await p.$eval('#shB .extl a[href*="windy"]', e => { e.addEventListener('click', x => x.preventDefault()); e.click(); });
   await p.$eval('#shB [data-vote="s"]', e => e.click()); await sleep(200); await p.click('#shX'); await sleep(400);
   let u = await usages(p); ok(u.escale === 1 && u.lien === 1 && u.vote === 1 && !u.meteo, 'fiche : ' + JSON.stringify(u));
   await p.$eval('#infoB', e => e.click()); await sleep(400); for (const t of ['sac', 'carnet', 'meteo']) { await p.$eval('#itabs [data-t="' + t + '"]', e => e.click()); await sleep(150); }
   await p.click('#inX'); await sleep(400);
   await crew(p, 'bring'); await ctab(p, 'docs'); await ctab(p, 'polls'); await p.$eval('#crB [data-a="vote"]', e => e.click()); await sleep(200);
-  u = await usages(p); ok(noms(u) === 'annonce apporte carnet equipage escale journee lien meteo ouverte resas sac vote', 'après la visite : ' + noms(u));
+  u = await usages(p); ok(noms(u) === 'annonce apporte carnet equipage escale journee lien meteo ouverte resas sac v2 vote', 'après la visite : ' + noms(u));
   /* tout refaire ne change rien */
   await ctab(p, 'docs'); await p.click('#crX'); await sleep(300); await card(p); await p.click('#shX'); await sleep(300);
   await p.goto(BASE + '/index.html?local&phase=prep#k=demo', { waitUntil: 'load' }); await p.reload({ waitUntil: 'load' }); await sleep(1200);
@@ -2698,7 +2698,7 @@ T('E112', 'Mesure d\'usage : skipper, propriétaire inconnu et stockage bloqué 
   await open(p, { me: 'paul', db: DBE() }); await visite(); ok(!noms(await usages(p)), 'compté sans propriétaire connu');
   /* téléphone qui ne garde rien : zéro, pas dix */
   await open(p, { me: 'paul', db: DBU() }); await p.evaluate(() => { const f = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (/^ion27:us:/.test(k)) throw new Error('plein'); return f.call(this, k, v); }; });
-  await visite(); ok(noms(await usages(p)) === 'ouverte', 'stockage bloqué : ' + noms(await usages(p)));
+  await visite(); ok(noms(await usages(p)) === 'ouverte v2', 'stockage bloqué : ' + noms(await usages(p)));
   /* pendant la croisière, Infos s'ouvre sur la météo : pas un choix */
   await open(p, { me: 'paul', db: DBU(), query: '?local&phase=trip' }); await enter(p); await p.$eval('#infoB', e => e.click()); await sleep(400); ok(!(await usages(p)).meteo, 'météo d\'office comptée');
   await p.$eval('#itabs [data-t="meteo"]', e => e.click()); await sleep(200); ok((await usages(p)).meteo === 1, 'météo touchée'); await p.click('#inX'); await sleep(300);
@@ -2710,6 +2710,33 @@ T('E112', 'Mesure d\'usage : skipper, propriétaire inconnu et stockage bloqué 
   await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); u = await usages(p); ok(u.ouverte === 2 && u.escale === 1, 'retour la semaine suivante : ' + JSON.stringify(u));
   /* visiteur */
   await open(p, { hash: 'v=vitrine', db: DBU() }); ok(!noms(await usages(p)), 'visiteur compté');
+  return p;
+});
+T('E240', 'Mesure d\'usage : rubriques d\'Infos choisies, feuille de route, liste, Google Maps, photo en grand ; revenir et sans réseau (#276)', async () => {
+  const p = await page();
+  await open(p, { me: 'paul', db: DBU(), query: '?local&phase=prep' });
+  await p.evaluateOnNewDocument(() => { delete Object.hasOwn; }); /* vieux téléphone (iOS 15.3) */
+  const n = async () => await usages(p), touche = s => p.$eval(s, e => e.click()).then(() => sleep(250));
+  /* vue liste déjà choisie : rien tant qu'elle reste derrière l'accueil */
+  await p.evaluate(() => localStorage.setItem('ion27:vue', 'liste')); await p.reload({ waitUntil: 'load' }); await sleep(1200);
+  await touche('#splash'); ok(!(await n()).liste, 'liste comptée derrière l\'accueil'); await enter(p); ok((await n()).liste === 1, 'liste : ' + JSON.stringify(await n()));
+  await touche('#cards .card:not(.ovc) .more'); await sleep(400);
+  await p.$eval('#shB a[data-gm]', e => { e.addEventListener('click', x => x.preventDefault()); e.click(); }); ok((await n()).gmaps === 1, 'Google Maps');
+  await touche('#shB img[data-zoom]'); ok((await n()).photo === 1, 'photo en grand'); await touche('#vzV [data-v="x"]'); await touche('#shX');
+  /* Infos : « Trajet » affiché d'office ne compte pas, les rubriques choisies oui ; Urgences et Sécurité jamais */
+  await touche('#infoB'); await touche('#itabs [data-ig="depart"]'); let u = await n(); ok(!u.voyage && !u.bateau, 'rubrique d\'office : ' + JSON.stringify(u));
+  for (const t of ['voyage', 'bateau', 'budget']) await touche('#itabs [data-t="' + t + '"]');
+  await touche('#itabs [data-ig="abord"]'); for (const t of ['rythme', 'eau']) await touche('#itabs [data-t="' + t + '"]');
+  const avant = noms(await n()); await touche('#itabs [data-ig="secu"]'); for (const t of ['urg', 'sec']) await touche('#itabs [data-t="' + t + '"]');
+  u = await n(); ok(['voyage', 'bateau', 'budget', 'rythme', 'eau'].every(g => u[g] === 1) && noms(u) === avant, 'Infos : ' + JSON.stringify(u)); await touche('#inX');
+  await p.$eval('#feuilleB', e => e.click()); await sleep(400); ok((await n()).feuille === 1, 'feuille de route'); await p.keyboard.press('Escape'); await sleep(300);
+  /* la semaine d'avant, et deux autres jours cette semaine : revenu et trois jours, une fois chacun */
+  await p.evaluate(() => { const t = Date.now(), l = new Date(t); l.setUTCDate(l.getUTCDate() - (l.getUTCDay() + 6) % 7 - 7); localStorage.setItem('ion27:us:demo:demo', JSON.stringify({ s: l.toISOString().slice(0, 10), g: ['ouverte'] })); });
+  const revient = () => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await revient(); ok((await n()).revenu === 1 && !(await n()).jours3, 'revenu : ' + JSON.stringify(await n()));
+  await p.evaluate(() => { const k = 'ion27:us:demo:demo', m = JSON.parse(localStorage.getItem(k)), j = (new Date().getUTCDay() + 6) % 7; m.j = [(j + 1) % 7, (j + 2) % 7]; localStorage.setItem(k, JSON.stringify(m)); });
+  await revient(); await revient(); u = await n(); ok(u.jours3 === 1 && u.revenu === 1, 'trois jours : ' + JSON.stringify(u));
+  ok(!u.hors_reseau, 'hors réseau trop tôt'); await p.setOfflineMode(true); await sleep(300); await p.setOfflineMode(false); await p.setOfflineMode(true); await sleep(300); ok((await n()).hors_reseau === 1, 'sans réseau : ' + JSON.stringify(await n())); await p.setOfflineMode(false);
   return p;
 });
 T('E114', 'Mesure d\'usage : Mon sac depuis l\'accueil compte ; météo, résas affichées d\'office, position refusée et panne partielle non (#179)', async () => {
@@ -2737,7 +2764,7 @@ T('E114', 'Mesure d\'usage : Mon sac depuis l\'accueil compte ; météo, résas 
 });
 T('E113', 'Mesure d\'usage : un envoi refusé ne se voit pas et ne crée aucun retour (#179)', async () => {
   const p = await page(); await p.evaluateOnNewDocument(() => { const f = window.matchMedia; window.matchMedia = q => /standalone/.test(q) ? { matches: true, addEventListener() {}, addListener() {} } : f.call(window, q); });
-  await open(p, { me: 'paul', db: DBU() }); ok(noms(await usages(p)) === 'icone ouverte', 'ouverte par l\'icône : ' + noms(await usages(p))); await p.evaluate(() => localStorage.setItem('ion27:deny', '1')); await enter(p); await card(p);
+  await open(p, { me: 'paul', db: DBU() }); ok(noms(await usages(p)) === 'icone ouverte v2', 'ouverte par l\'icône : ' + noms(await usages(p))); await p.evaluate(() => localStorage.setItem('ion27:deny', '1')); await enter(p); await card(p);
   const r = await p.evaluate(() => [(document.getElementById('toast') || {}).textContent || '', Object.keys((JSON.parse(localStorage.getItem('ion27db:demo')) || {}).retours || {}).length]);
   ok(!/Échec/.test(r[0]) && r[1] === 0 && await cls(p, '#sheet', 'on') && !(await usages(p)).escale, 'refus visible : ' + r);
   return p;

@@ -81,7 +81,7 @@ console.log('B4 règles de base et vitrines : OK');
 /* B7 : mesure d'usage. On ajoute 1, on ne lit pas, on ne baisse pas, dans une vraie semaine encore ouverte. */
 {
   const jour = n => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7 + n); return d.toISOString().slice(0, 10); };
-  const GESTES = 'ouverte icone journee escale meteo sac idee idee_ok explorer recherche vote apporte resas carnet equipage quiz quiz_ok annonce position lien'.split(' ');
+  const GESTES = 'ouverte icone journee escale meteo sac idee idee_ok explorer recherche vote apporte resas carnet equipage quiz quiz_ok annonce position lien revenu jours3 hors_reseau v2 voyage bateau budget rythme eau feuille liste gmaps photo'.split(' ');
   const u = (x, sem, k = K) => at(x, 'trips/' + k + '/usage/' + sem), L = jour(0), eq2 = await device();
   const plus = (x, sem, g, n = 1, k = K) => setDoc(u(x, sem, k), { [g]: increment(n) }, { merge: true });
   await Promise.all([plus(eq, L, 'ouverte'), plus(eq2, L, 'ouverte')]); // deux téléphones créent la fiche en même temps
@@ -101,6 +101,18 @@ console.log('B4 règles de base et vitrines : OK');
     await denied(plus(eq, sem, 'sac'), q);
   await denied(setDoc(u(eq, jour(-7)), { sac: 2 }), 'création à 2');
   await denied(plus(eq, L, 'sac', 1, 'invente-usage'), 'voyage non déclaré');
+  /* #276 : fiche pleine (les 33 noms), la limite de calculs d'une règle tient pour chacun d'eux */
+  const P = 'rec_' + K; // fiche remplie comme le fait l'appli : un nom par envoi
+  for (const g of GESTES) await plus(eq, L, g, 1, P);
+  await denied(plus(eq, L, 'photo', 2, P), 'ajout de 2 sur une fiche pleine');
+  await denied(updateDoc(u(eq, L, P), { photo: deleteField() }), 'dernier nom retiré');
+  await denied(updateDoc(u(eq, L, P), { v2: 1.5 }), 'nombre à virgule');
+  await denied(updateDoc(u(eq, L, P), { photo: 9 }), 'saut d’un nombre');
+  /* le même nombre écrit avec une virgule (5 → 5.0) ne doit pas bloquer les ajouts suivants */
+  await updateDoc(u(eq, L, P), { eau: increment(-0) }); // -0 : envoyé comme nombre à virgule
+  await plus(eq, L, 'eau', 1, P); await plus(eq, L, 'sac', 1, P);
+  /* un téléphone pas à jour envoie un ancien nom sur une fiche qui porte les nouveaux */
+  await plus(eq2, L, 'lien', 1, P);
   console.log('B7 totaux d’usage : OK');
 }
 

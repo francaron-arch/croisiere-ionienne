@@ -240,6 +240,8 @@ const TESTS = [
     await q.setOfflineMode(true); await click(q, '#goB'); await click(q, '#dayBar [data-d="lun"]'); await sleep(500); ok((await tot()).journee === 1, 'parti sans réseau ?');
     await q.setOfflineMode(false); await until(async () => (await tot()).journee === 2, 'geste fait hors ligne arrivé', 40000);
     const t = await tot(); ok(Object.keys(t).every(g => Number.isInteger(t[g])), 'autre chose que des totaux : ' + JSON.stringify(t));
+    /* #276 : l'ouverture sans réseau arrive elle aussi, une fois, et les deux téléphones disent leur version */
+    await until(async () => (await tot()).hors_reseau === 1, 'sans réseau', 20000); ok((await tot()).v2 === 2, 'v2 : ' + JSON.stringify(await tot()));
     const v = await phone(k, { me: 'lea', vieuxFb: true }); await enter(v); await click(v, '#dayBar [data-d="lun"]'); await click(v, '#cards .card:not(.ovc) .more'); await until(() => v.$eval('#sheet', e => e.classList.contains('on')), 'fiche ouverte avec l’ancien fb.js');
     await sleep(500); ok((await tot()).ouverte === 2 && !(await v.evaluate(() => Object.keys(localStorage).some(x => x.startsWith('ion27:us:')))), 'compté avec l’ancien fb.js');
     ok(!(await db.collection('trips/' + k + '/retours').get()).size && !/Échec/.test(await txt(p, '#toast') + await txt(q, '#toast')), 'échec ou retour créé');

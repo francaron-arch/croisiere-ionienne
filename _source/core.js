@@ -553,9 +553,20 @@ function etatSync(e){
 /* ---------- mesure d'usage (#179) ---------- */
 /* Date du lundi (UTC) de la semaine d'un instant : « 2026-12-21 ». C'est le nom de la fiche des totaux. */
 function lundiDe(t){const d=new Date(t);return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-(d.getUTCDay()+6)%7)).toISOString().slice(0,10)}
-/* Faut-il compter ce geste ? m = repère gardé sur le téléphone {s: semaine, g: gestes déjà comptés}. Rend le nouveau
-   repère, ou null si c'est déjà fait. Une nouvelle semaine efface l'ancienne : pas d'historique sur le téléphone. */
-function usageDu(m,s,g){const l=m&&m.s===s&&Array.isArray(m.g)?m.g:[];return l.includes(g)?null:{s,g:l.concat(g)}}
+/* Que faut-il ajouter aux totaux ? m = repère gardé sur le téléphone {s: semaine, g: gestes déjà comptés,
+   j: jours de la semaine où l'appli a été ouverte, 3 au plus} ; jour = 0 (lundi) à 6, pour « ouverte » seulement.
+   Rend {m: nouveau repère, plus: [gestes]}, ou null si rien ne change. Une nouvelle semaine efface l'ancienne :
+   pas d'historique sur le téléphone. « revenu » se décide à ce moment-là, quel que soit le premier geste,
+   sinon le repère de la semaine d'avant serait perdu. « v2 » dit que ce téléphone sait compter les gestes de #276 :
+   le relevé s'en sert pour distinguer « jamais fait » de « pas mesuré ». */
+function usageDu(m,s,g,jour){const meme=!!m&&m.s===s&&Array.isArray(m.g),l=meme?m.g.slice():[],j=meme&&Array.isArray(m.j)?m.j.slice(0,3):[],plus=[];
+  const avant=j.length,ajoute=x=>{if(!l.includes(x)){l.push(x);plus.push(x)}};
+  ajoute("v2");
+  if(!meme&&m&&Array.isArray(m.g)&&m.g.length&&m.s===lundiDe(Date.parse(s)-7*864e5))ajoute("revenu");
+  if(g==="ouverte"&&Number.isInteger(jour)&&j.length<3&&!j.includes(jour))j.push(jour);
+  if(j.length>=3)ajoute("jours3");
+  ajoute(g);
+  return plus.length||j.length!==avant?{m:{s,g:l,j},plus}:null}
 /* Ce téléphone est-il sûrement celui d'un équipier ? Oui seulement si la base donne un propriétaire et que ce n'est pas
    lui. Sans réponse (undefined, hors ligne) : ce qu'on savait déjà. Sans propriétaire (null) : non, car une lecture
    ratée du rattachement par code ressemblerait à « pas skipper ». */
