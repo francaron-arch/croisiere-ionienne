@@ -407,6 +407,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Bouton « Passer en équipier » dans le bloc « Mode skipper » d'Équipage › Groupe. Il marche hors ligne.
 - L'appli se recharge sans les boutons de skipper. Les votes, listes et propositions faits ainsi sont réels, sous son nom ; sa fiche garde « · skipper ».
 - Un bouton fixe « Mode équipier · Redevenir skipper » rend tout, sans se reconnecter. Appli vraiment fermée puis rouverte : skipper. Une fenêtre que le téléphone restaure peut rester en équipier, bouton visible.
+- 🧪 v2.22.2 (#358) : le bouton ne couvre aucun autre bouton à l'accueil ni sur les fenêtres, petit écran compris : elles s'arrêtent au-dessus de lui et défilent.
 - Les droits sont retirés à l'écran seulement : ce n'est pas une protection, la base reconnaît toujours le skipper.
 - Pendant ce mode, ses gestes ne sont pas comptés, et la vue des proches comme la météo du carnet attendent son retour.
 - Le mode ne vaut que pour ce voyage. Une saisie en cours est confirmée avant de recharger ; pendant une publication du carnet, le changement est refusé.

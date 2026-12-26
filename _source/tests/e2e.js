@@ -2224,6 +2224,26 @@ T('E297', 'Passer en équipier : plus de bouton skipper, vote sous son nom, rien
   await p.setOfflineMode(false); p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
   return p;
 });
+T('E358', 'Mode équipier sur petit écran : le bouton de retour ne couvre aucun bouton, à l\'accueil ni sur « Installer l\'appli » (#358)', async () => {
+  const p = await page();
+  await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await crew(p, 'crew'); await p.click('#crB [data-a="eqOn"]'); await sleep(2500);
+  /* les boutons encore touchables à l'endroit où le bandeau les recouvre */
+  const sous = () => p.evaluate(() => { const b = document.getElementById('eqB'), a = b.getBoundingClientRect();
+    return [...document.querySelectorAll('button,a[href]')].filter(x => { if (x === b) return false; const r = x.getBoundingClientRect(); const w = Math.min(r.right, a.right) - Math.max(r.left, a.left), h = Math.min(r.bottom, a.bottom) - Math.max(r.top, a.top);
+      return w > 0 && h > 0 && document.elementsFromPoint(Math.max(r.left, a.left) + w / 2, Math.max(r.top, a.top) + h / 2).includes(x); }).map(x => x.id || x.textContent.trim().slice(0, 30)); });
+  for (const [w, h] of [[568, 320], [320, 480], [360, 640]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await p.reload({ waitUntil: 'load' }); await sleep(2200);
+    let g = await sous(); ok(!g.length, w + '×' + h + ' accueil : ' + g.join(', ')); await shot(p, 'E358-accueil-' + w);
+    /* le premier toucher peut ouvrir la demande du navigateur : le second montre l'aide */
+    for (let i = 0; i < 2; i++) await p.evaluate(() => { const b = document.getElementById('goInst'); b.hidden = false; if (!document.getElementById('instM').classList.contains('on')) b.click(); });
+    await sleep(400);
+    await p.$eval('#instD [data-a="instOk"]', e => e.scrollIntoView({ block: 'end' })); await sleep(200);
+    g = await sous(); ok(!g.length, w + '×' + h + ' installer : ' + g.join(', ')); await shot(p, 'E358-installer-' + w);
+    ok(await p.evaluate(() => { const b = document.querySelector('#instD [data-a="instOk"]'), r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; }), w + '×' + h + ' « OK » pas touchable');
+    await p.$eval('#instD [data-a="instOk"]', e => e.click()); await sleep(200);
+  }
+  return p;
+});
 T('E256', 'Lien visiteur : jamais une photo de l\'équipage (photo d\'exemple créditée), aucun prénom sur la page du bateau (#256)', async () => {
   const p = await page(); const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
   await open(p, { hash: 'v=vistest', query: '?local', k: 'none' });

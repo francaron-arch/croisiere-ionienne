@@ -164,6 +164,10 @@
 .isEq .frm .acts{bottom:calc(env(safe-area-inset-bottom) + 56px);padding-bottom:10px}
 .isEq .btn.cnplus{bottom:calc(env(safe-area-inset-bottom) + 58px)}
 .isEq .dlg{padding-bottom:64px}
+/* petit écran (#358) : la fenêtre défile au-dessus du bouton, et l'accueil s'arrête au-dessus de lui ; un simple retrait en bas du contenu ne
+   protégeait pas ce qui est à l'écran avant d'avoir défilé */
+.isEq .dlg>div{max-height:calc(100vh - 82px);max-height:calc(100dvh - 82px);overflow-y:auto}
+.isEq #splash .spc{bottom:calc(env(safe-area-inset-bottom) + 56px);padding-bottom:4px!important}
 .isVis #crewB,.isVis #ideaB,.isVis #goCrew,.isVis #goInst,.isVis .nvis,.isVis .skbar,.isVis [data-a=like],.isVis [data-a=editIdea],.isVis [data-a=delIdea],.isVis [data-a=ideaProg],.isVis [data-a=newIdea]{display:none!important}
 .lst.docs li{align-items:flex-start}.lst.docs .ib2{background:var(--panel);border:1px solid var(--line);cursor:default}
 .lst.docs .tx span{display:block}.lst.docs .dl{display:flex!important;flex-wrap:wrap;gap:10px;margin-top:3px}.lst.docs .dl em{font-style:normal}
