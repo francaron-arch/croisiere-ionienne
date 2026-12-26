@@ -4,7 +4,7 @@
    Une question se réessaie jusqu'à la trouver : 10 points, moins 2 par mauvaise réponse. Rejouer est
    libre ; le meilleur passage de chaque série compte (dossier « quiz », voir core.js). Badge avec une
    mauvaise réponse au plus sur la série, étoile « sans faute » avec aucune. Le classement s'arrête au
-   départ (DEP). Le podium se voit de tous ; place, erreurs et étoiles seulement sur son téléphone. */
+   départ (departVoyage, core.js). Le podium se voit de tous ; place, erreurs et étoiles seulement sur son téléphone. */
 const QMAP=Object.fromEntries(SERIES.flatMap(s=>s.quiz.map(q=>[s.id+"_"+q.id,q])));
 /* seulement les fiches avec un prénom : une fiche vide n'a pas sa place sur le podium */
 const quizIds=()=>DATA.crew.filter(m=>m.name).map(m=>m.id);
@@ -14,7 +14,7 @@ const quizDoc=()=>DATA.quiz.find(d=>d.id===ME)||{a:{},c:{},m:{}};
 const quizMine=()=>quizVus(quizDoc());
 /* tout ce qui compte à l'écran, passages d'après le départ compris */
 const quizVu=s=>quizBest(quizDoc(),s.id,QSER[s.id],true);
-const quizDay=()=>new Date(DEP).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
+const quizDay=()=>new Date(departVoyage()).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
 const fmtPts=n=>n.toLocaleString("fr-FR")+" point"+(n>1?"s":"");
 /* Un résultat n'est gardé que si l'on sait qui joue et ce qu'il a déjà fait : tant que l'équipage et
    le quiz n'ont pas été reçus une première fois (nouveau téléphone), rien n'est noté. Après le départ,

@@ -38,12 +38,14 @@ textarea{height:180px;font:12px/1.4 monospace}summary{padding:12px 0;font-weight
 <p id="dit" role="status"></p>
 <textarea id="texte" readonly hidden aria-label="Règles à coller"></textarea>
 <h2>En cas de souci</h2>
-<p>Ce texte remet les règles d'avant : tous les voyages sont de nouveau acceptés.</p>
+<p id="souci">Ce texte remet les règles d'avant : tous les voyages sont de nouveau acceptés.</p>
 <button class="s" id="retour">Copier les règles d'avant</button>
 <p id="date">Règles du @@DATE@@</p>
 <script>
 /*REGLES*/
 const MODELE=/*MODELE*/;
+// les règles en service avant ce collage, ou null (voir page.py)
+const AVANT=/*AVANT*/;
 const $=i=>document.getElementById(i);
 // Même site que la vraie appli et la recette : leur mémoire est lisible d'ici (la recette préfixe la sienne par « rec: »).
 const mem={};try{for(let i=0;i<localStorage.length;i++){const n=localStorage.key(i);mem[n]=localStorage.getItem(n)}}catch(_){}
@@ -60,7 +62,7 @@ function afficher(){$("liste").textContent="";
     l.className="v";c.type="checkbox";c.checked=v.oui;c.onchange=()=>{v.oui=c.checked;etat()};b.textContent=v.titre;d.append(b,v.detail);l.append(c,d);$("liste").append(l)});
   etat()}
 // tout changement de liste périme le texte déjà affiché : on le referme
-function etat(){$("texte").hidden=true;$("texte").value="";const L=choisis(),vrai=L.filter(v=>v.vrai);$("copie").disabled=!vrai.length;
+function etat(){$("texte").hidden=true;$("texte").value="";const L=choisis(),vrai=L.filter(v=>v.vrai);$("copie").disabled=!vrai.length;if(AVANT)$("retour").disabled=!vrai.length;
   $("avis").textContent=!vrai.length?"Coche au moins un voyage de la vraie appli pour copier.":
     (vrai.some(v=>v.skipper)?"":"Attention : tu n'es skipper d'aucun voyage coché de la vraie appli. Vérifie que c'est le bon. ")+"Un voyage absent ou décoché ne pourra plus rien enregistrer."}
 async function copier(t,dit){$("texte").value=t;
@@ -72,7 +74,8 @@ $("ajout").onclick=async()=>{const l=lireLien($("lien").value);
   $("lien").value="";$("dit").textContent=voyages.length>n?"Voyage ajouté.":"Ce voyage était déjà dans la liste : il est coché.";afficher()};
 $("lien").onkeydown=e=>{if(e.key==="Enter")$("ajout").click()};
 $("copie").onclick=()=>{const L=choisis();copier(remplir(MODELE,L.map(v=>v.e)),"Règles copiées ("+L.length+" voyage"+(L.length>1?"s":"")+"). Dans Firebase : tout effacer, coller, Publier.")};
-$("retour").onclick=()=>copier(ouvrir(MODELE),"Règles d'avant copiées. Dans Firebase : tout effacer, coller, Publier.");
+if(AVANT)$("souci").textContent="Ce texte remet les règles d'avant, avec les voyages cochés plus haut : l'appli remarche comme avant. À ne plus utiliser une fois qu'un voyage est passé en historique.";
+$("retour").onclick=()=>copier(AVANT?remplir(AVANT,choisis().map(v=>v.e)):ouvrir(MODELE),"Règles d'avant copiées. Dans Firebase : tout effacer, coller, Publier.");
 (async()=>{for(const v of voyagesConnus(mem))await ajouter(v);
   if(!voyages.some(v=>v.vrai))$("autre").open=true;
   afficher()})();

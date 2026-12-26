@@ -7,15 +7,16 @@
    version soit entièrement reçue et vérifiée. */
 /* global maplibregl, pmtiles -- chargés à la demande depuis la copie gardée (fondLibs) */
 const FOND_CACHE=window.RECETTE?"cartes-ion27rec":"cartes-ion27",FOND_MONDE="https://tiles.openfreemap.org/planet";
-const ZONE=ZONES.find(z=>z.annee===VOYAGE.annee&&(window.DEMO||(window.CARTES||{})[z.id]));
+/* la zone de carte du voyage affiché, cherchée à chaque fois (#435) */
+const zoneVoyage=()=>ZONES.find(z=>z.annee===VOYAGE.annee&&(window.DEMO||(window.CARTES||{})[z.id]));
 /* marque : la copie prête ; map : le fond affiché ; gps : la vue a été cadrée sur la position */
 const FOND={marque:null,map:null,taille:"",encours:false,fait:0,total:0,erreur:"",gps:false,monde:0,pause:0,libs:null};
 /* l'affichage 3D essayé pour de vrai : certains téléphones le connaissent et le refusent */
 const FOND_3D=(()=>{try{const g=document.createElement("canvas").getContext("webgl2");if(!g)return false;const l=g.getExtension("WEBGL_lose_context");if(l)l.loseContext();return true}catch(_){return false}})();
-const fondPossible=()=>!!ZONE&&FOND_3D&&(!!window.DEMO||!!window.caches&&!!(window.crypto&&crypto.subtle));
+const fondPossible=()=>!!zoneVoyage()&&FOND_3D&&(!!window.DEMO||!!window.caches&&!!(window.crypto&&crypto.subtle));
 /* la démo a sa zone à elle (Naples) : ses bibliothèques et polices sont celles de la première zone de l'appli */
-const fondVoulu=()=>window.DEMO?[[ZONE.fichier],...Object.values(window.CARTES)[0].slice(1)]:window.CARTES[ZONE.id];
-const fondMarqueCle=()=>"cartes/marque-"+ZONE.id;
+const fondVoulu=()=>window.DEMO?[[zoneVoyage().fichier],...Object.values(window.CARTES)[0].slice(1)]:window.CARTES[zoneVoyage().id];
+const fondMarqueCle=()=>"cartes/marque-"+zoneVoyage().id;
 const fondAJour=()=>carteAJour(FOND.marque,fondVoulu());
 /* un fichier de la copie prête, par le début de son nom */
 const fondFichier=debut=>FOND.marque.find(f=>f[0].startsWith(debut));
@@ -117,7 +118,7 @@ function fondBornes(){BORNES.min=FOND.map?.4:2;BORNES.large=FOND.map&&navigator.
    Demandé à OpenFreeMap seulement quand on sort franchement de la zone, et jamais sur une vue cadrée sur
    « Ma position » (il apprendrait où l'on est). Rien n'est gardé. 0 : rien ; 1 : demandé ; 2 : affiché. */
 function fondMonde(oui){const m=FOND.map;if(!m||!FOND.style)return; /* style pas encore lu : « load » rappellera */
-  if(oui&&!FOND.monde){const C=fondCouleurs(),dehors=["!",["within",{type:"Polygon",coordinates:[[[ZONE.bbox[0],ZONE.bbox[1]],[ZONE.bbox[2],ZONE.bbox[1]],[ZONE.bbox[2],ZONE.bbox[3]],[ZONE.bbox[0],ZONE.bbox[3]],[ZONE.bbox[0],ZONE.bbox[1]]]]}]];
+  if(oui&&!FOND.monde){const C=fondCouleurs(),[o,s,e,n]=zoneVoyage().bbox,dehors=["!",["within",{type:"Polygon",coordinates:[[[o,s],[e,s],[e,n],[o,n],[o,s]]]}]];
     FOND.monde=1;m.addSource("m",{type:"vector",url:FOND_MONDE});
     m.addLayer({id:"m-eau",type:"fill",source:"m","source-layer":"water",paint:{"fill-color":C.mer,"fill-outline-color":C.cote}},"terre");
     m.addLayer({id:"m-nom",type:"symbol",source:"m","source-layer":"place",filter:["all",["in",["get","class"],["literal",["country","state","city","town"]]],dehors],
@@ -130,7 +131,7 @@ function fondMondeArrive(){const m=FOND.map;if(!m.getLayer("m-terre"))m.addLayer
    l'un et l'autre au même rectangle, pour ne jamais voir deux côtes superposées. */
 function fondDecoupe(){const d=$("fond");if(!d||!FOND.map||!S.vb||FOND.attente)return;
   if(FOND.monde===2){d.style.clipPath="";$("landG").removeAttribute("clip-path");return}
-  const z=zoneRect(ZONE.bbox),[W]=size(),k=S.vb.w/W,x=(z.x-S.vb.x)/k,y=(z.y-S.vb.y)/k,w=z.w/k,h=z.h/k,px=n=>n.toFixed(1)+"px";
+  const z=zoneRect(zoneVoyage().bbox),[W]=size(),k=S.vb.w/W,x=(z.x-S.vb.x)/k,y=(z.y-S.vb.y)/k,w=z.w/k,h=z.h/k,px=n=>n.toFixed(1)+"px";
   d.style.clipPath="polygon("+[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(p=>px(p[0])+" "+px(p[1])).join(",")+")";
   let c=$("horsZone");if(!c){svg.insertAdjacentHTML("afterbegin",'<defs><clipPath id="horsZone"><path clip-rule="evenodd"/></clipPath></defs>');c=$("horsZone")}
   c.firstChild.setAttribute("d","M-9999 -9999H9999V9999H-9999ZM"+z.x+" "+z.y+"h"+z.w+"v"+z.h+"h"+-z.w+"Z");
@@ -139,21 +140,21 @@ function fondDecoupe(){const d=$("fond");if(!d||!FOND.map||!S.vb||FOND.attente)r
 function fondSuit(){const m=FOND.map;if(!m||!S.vb)return;
   const t=size().join();if(t!==FOND.taille){FOND.taille=t;m.resize()}
   m.jumpTo(fondVue());
-  const[W,H]=size();fondMonde(navigator.onLine&&!window.DEMO&&!FOND.gps&&!(Date.now()<FOND.pause)&&horsZone(S.vb,S.vb.w*H/W,ZONE.bbox));fondDecoupe()}
+  const[W,H]=size();fondMonde(navigator.onLine&&!window.DEMO&&!FOND.gps&&!(Date.now()<FOND.pause)&&horsZone(S.vb,S.vb.w*H/W,zoneVoyage().bbox));fondDecoupe()}
 
 /* ---------- bouton, fenêtre et crédit ---------- */
 function fondCredit(){const c=$("osmC");c.hidden=!FOND.map;
   c.innerHTML='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>'+(FOND.monde===2?' · OpenFreeMap © OpenMapTiles':'')}
 /* la zone, dessinée sur la carte de l'appli */
-function fondApercu(){const z=zoneRect(ZONE.bbox),m=z.w*.25,v=[z.x-m,z.y-m,z.w+2*m,z.h+2*m];
-  return'<svg class="fzone" viewBox="'+v.join(" ")+'" role="img" aria-label="'+esc("Zone téléchargée : "+ZONE.nom)+'">'+$("landG").innerHTML+'<rect x="'+z.x+'" y="'+z.y+'" width="'+z.w+'" height="'+z.h+'"/></svg>'}
+function fondApercu(){const zone=zoneVoyage(),z=zoneRect(zone.bbox),m=z.w*.25,v=[z.x-m,z.y-m,z.w+2*m,z.h+2*m];
+  return'<svg class="fzone" viewBox="'+v.join(" ")+'" role="img" aria-label="'+esc("Zone téléchargée : "+zone.nom)+'">'+$("landG").innerHTML+'<rect x="'+z.x+'" y="'+z.y+'" width="'+z.w+'" height="'+z.h+'"/></svg>'}
 function fondDessine(){const b=$("fondB"),l=$("fondL");if(!b)return;
   if(window.DEMO){b.hidden=true;fondCredit();return} /* rien à télécharger ni à gérer */const ok=fondPossible(),pret=!!FOND.marque,maj=pret&&!fondAJour();
   b.hidden=!ok||pret&&!maj&&!FOND.encours;b.textContent=FOND.encours?"⬇ "+Math.floor(100*FOND.fait/FOND.total)+" %":maj?"↻ Carte":"⬇ Carte"; /* court : « Mettre à jour » couvrait « recadrer » ; la légende et la fenêtre le disent */
   if(l){l.hidden=!ok;l.textContent=maj?"Carte détaillée : à mettre à jour":pret?"Carte détaillée ✓ : gérer":FOND.encours?"Carte détaillée : en cours…":"Carte détaillée : télécharger"}
   fondCredit();if($("fondM").classList.contains("on"))fondFenetre()}
 function fondFenetre(){const pret=!!FOND.marque,maj=pret&&!fondAJour(),total=fondVoulu().reduce((s,f)=>s+f[1],0);
-  $("fondD").innerHTML='<h2>Carte détaillée</h2><p><b>'+esc(ZONE.nom)+'</b> : la zone encadrée. Côtes, villages et rues, même sans réseau. '+(pret&&!maj?"Elle est sur ce téléphone.":poids(total)+" à télécharger.")+'</p>'+fondApercu()+
+  $("fondD").innerHTML='<h2>Carte détaillée</h2><p><b>'+esc(zoneVoyage().nom)+'</b> : la zone encadrée. Côtes, villages et rues, même sans réseau. '+(pret&&!maj?"Elle est sur ce téléphone.":poids(total)+" à télécharger.")+'</p>'+fondApercu()+
     (FOND.encours?'<progress id="fondP" max="'+FOND.total+'" value="'+FOND.fait+'"></progress><p id="fondT">'+esc(poids(FOND.fait)+" sur "+poids(FOND.total))+'</p>':'')+
     (FOND.erreur?'<p class="alr" role="alert">'+esc(FOND.erreur)+'</p>':'')+
     '<p class="fpet">Carte de tous les jours, sans profondeurs ni balisage : elle ne sert pas à naviguer. En ligne, dézoomer hors de la zone demande le reste de la carte à OpenFreeMap, sans rien garder.</p>'+
@@ -187,5 +188,5 @@ if(fondPossible()&&window.DEMO){
   const geste=()=>{FOND.gps=false};["pointerdown","wheel","dblclick"].forEach(t=>svg.addEventListener(t,geste,{capture:true,passive:true}));
   ["zIn","zOut","zFit"].forEach(id=>$(id).addEventListener("click",geste,true));
   ["online","offline"].forEach(t=>addEventListener(t,()=>{fondBornes();if(!S.vb)return;const[W,H]=size();
-    if(t==="offline"&&FOND.map&&horsZone(S.vb,S.vb.w*H/W,ZONE.bbox))goV(curView());else setV(S.vb)}));
+    if(t==="offline"&&FOND.map&&horsZone(S.vb,S.vb.w*H/W,zoneVoyage().bbox))goV(curView());else setV(S.vb)}));
   fondLire().then(m=>{FOND.marque=m;fondDessine();if(m)requestAnimationFrame(fondAllumer)})}

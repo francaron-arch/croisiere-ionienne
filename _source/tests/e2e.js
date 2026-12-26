@@ -798,7 +798,7 @@ T('P7', 'Carte : sur un petit écran, toute la semaine est visible au-dessus des
 T('R3', 'Page des règles : trouve les voyages du téléphone, ne montre aucune clé, n\'appelle rien', async () => {
   const os = require('os'), path = require('path'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ion27rg-'));
   require('child_process').execFileSync('python3', [path.join(__dirname, '../scripts/regles/page.py'), dir], { stdio: 'ignore' });
-  const html = fs.readFileSync(path.join(dir, 'recette/regles.html')), { empreinte } = require('../scripts/regles/regles.js');
+  let html = fs.readFileSync(path.join(dir, 'recette/regles.html')); const { empreinte } = require('../scripts/regles/regles.js');
   const p = await page(), url = BASE + '/recette/regles.html', appels = [];
   p.removeAllListeners('request'); p.on('request', r => { if (r.url() === url) return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: html }); appels.push(r.url()); r.abort(); });
   const ouvrir = async mem => { await p.goto(url); await p.evaluate(m => { localStorage.clear(); for (const k in m) localStorage.setItem(k, m[k]); }, mem); await p.reload(); await sleep(300); };
@@ -826,6 +826,11 @@ T('R3', 'Page des règles : trouve les voyages du téléphone, ne montre aucune 
   // lien collé dans une phrase
   await ouvrir({}); await lien('Voici (https://francaron-arch.github.io/croisiere-ionienne/#k=clevraie12).'); ok((await copie('#copie')).includes(await empreinte('clevraie12')), 'ponctuation prise dans la clé');
   await p.click('#liste label input'); ok(!(await p.$eval('#texte', e => e.value)), 'texte périmé gardé après un changement de liste');
+  // avec les règles d'avant fournies : le retour arrière rend celles-là, limitées aux mêmes voyages
+  const modele = fs.readFileSync(path.join(__dirname, '../../firestore.rules'), 'utf8'), vieux = path.join(dir, 'avant.rules'); fs.writeFileSync(vieux, modele + '\n// texte d\'avant </script>\n');
+  require('child_process').execFileSync('python3', [path.join(__dirname, '../scripts/regles/page.py'), dir, vieux], { stdio: 'ignore' }); html = fs.readFileSync(path.join(dir, 'recette/regles.html'));
+  await ouvrir({ 'ion27:k': 'clevraie12' }); const r = await copie('#retour'); ok(/texte d'avant <\/script>/.test(r) && r.includes(await empreinte('clevraie12')), 'retour arrière : pas les règles d\'avant'); ok(!/texte d'avant/.test(await copie('#copie')), 'nouvelles règles mêlées aux anciennes');
+  await p.click('#liste label input'); ok(await p.$eval('#retour', e => e.disabled), 'retour arrière possible sans voyage coché');
   ok(!appels.filter(u => !u.endsWith('/favicon.ico')).length, 'appels réseau : ' + appels.join());
   return p;
 });
@@ -2988,6 +2993,22 @@ T('E86', 'Compte à rebours : en jours, juste le matin du départ, et à jour qu
   ok(await txt(p, '#spCount') === 'J − 1', 'la veille : ' + await txt(p, '#spCount'));
   await p.evaluate(() => window.__avance(21 * 36e5)); await revenir(p);
   ok(/jour J/.test(await txt(p, '#spCount')), 'le matin du départ : ' + await txt(p, '#spCount'));
+  return p;
+});
+
+/* Prépare la 3.0.0 (#435) : le voyage changé juste après le chargement, comme s'il venait de la base. */
+T('E435', 'Voyage changé après le chargement : phase, date du quiz et jours proposés suivent, sans rien garder de l\'ancien (#435)', async () => {
+  const p = await page(); await faireDate(p, '2027-08-30T10:00:00');
+  const html = fs.readFileSync('index.html', 'utf8'), i = html.lastIndexOf('syncHist();'); ok(i > 0, 'fin de l\'appli introuvable');
+  const autre = html.slice(0, i) + 'Object.assign(VOYAGE,{mois:8,depart:{j:4,h:9,min:0},retour:{j:6,h:12,min:0},jours:{4:"sam",5:"dim",6:"lun"}});' + html.slice(i);
+  p.removeAllListeners('request');
+  p.on('request', r => { const u = r.url(); if (/\/index\.html/.test(u)) return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: autre }); if (u.startsWith(BASE)) return r.continue(); r.abort(); });
+  await open(p, { me: 'paul', db: { crew: CREW } }); await revenir(p);
+  ok(await txt(p, '#spCount') === 'J − 5', 'compte à rebours : ' + await txt(p, '#spCount'));
+  await crew(p, 'jeu'); ok(/4 septembre 2027/.test(await txt(p, '#qzWhen') || ''), 'le 30 août, le quiz est ouvert jusqu\'au 4 septembre : ' + await txt(p, '#qzWhen'));
+  await ctab(p, 'ideas'); await propo(p, '[data-a="newIdea"]'); await sleep(600);
+  const jours = await p.$$eval('#ideaF select[name="day"] option', l => l.map(o => o.value));
+  ok(jours.join() === ',sam,dim,lun', 'jours proposés pour une idée : ' + jours);
   return p;
 });
 
