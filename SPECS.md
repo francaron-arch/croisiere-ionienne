@@ -557,6 +557,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - Infos, onglet « Sécurité », rubrique « Que faire & VHF », utilisable sans réseau. Quatre parties : réflexes, règles, VHF, notre bateau.
 - ✅ v1.23.2 : Infos a trois onglets : Départ (trajet, le bateau, mon sac, budget), À bord (météo, mouillages et ports avec les spots vérifiés, eau et courses, et le carnet depuis la v1.24), Sécurité (urgences, ouvertes en premier, puis que faire et VHF). La première ouverture montre le trajet avant le départ et la météo pendant la croisière.
+- 🧪 v2.21.0 (#372) : sur petit téléphone, les noms des rubriques d’Infos et de l’espace équipage restent entiers ; le nombre à relire se pose en coin, sans rien recouvrir. Un nom trop long pour la place passe à la ligne au lieu d’être rogné.
 - ✅ v1.23 : le nom du bateau saisi dans la fiche remplace le nom d'origine sur l'accueil et la page Le bateau, et reste après réouverture. Les visiteurs voient le nom d'origine.
 - Les fiches d'urgence sont la première rubrique, sans passer par le jeu. Le briefing du skipper et la documentation du bateau passent avant.
 - Exemples à lire : appel au port, MAYDAY, PAN PAN, SÉCURITÉ, en anglais avec la traduction. Les situations sont inventées.

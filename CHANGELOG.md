@@ -10,6 +10,7 @@ Dans la vraie appli : 2.17.1
 - Préparation des prochains voyages : rien ne change à l'écran.
 - Carte : les traits de route contournent les îlots et les bouts de côte qu'ils coupaient.
 - Photos du bateau : les photos en hauteur et le plan ne sont plus coupés dans la bande, on change de photo en grand en glissant le doigt, et elle prend la hauteur sur un téléphone couché.
+- Petit téléphone : les noms des rubriques (« Mouillages & ports »…) se lisent en entier, même avec le nombre de propositions à relire.
 
 ## 2.20.2 · 26/12
 - Skipper : dans le carnet, les boutons que toi seul as portent le liseré doré et ⚓.
