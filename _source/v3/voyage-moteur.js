@@ -71,7 +71,10 @@ async function voyImporter(VY,src,o){
       await ecrire(E)}
     /* 3. les photos, une par une : image réencodée, contrôlée, puis photo et grande image dans le même envoi */
     let fait=0;
-    for(const i of ids){suivi({etape:"photos",fait:fait++,total:ids.length});
+    for(const i of ids){
+      /* écran quitté : on s'arrête entre deux photos, ce qui est entré reste et se reprendra */
+      if(o.arret&&o.arret())throw voyErreur("arret");
+      suivi({etape:"photos",fait:fait++,total:ids.length});
       if(retraits[i]){bilan.gardees++;continue} /* retirée dans l'appli : elle ne revient pas */
       if(!src.images[i]){non("photo "+i,"image absente du fichier");continue}
       let oct;try{oct=await src.images[i]()}catch(_){non("photo "+i,"image illisible dans le fichier");continue}
