@@ -49,7 +49,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 10. [Votes](#votes)
 11. [Qui apporte quoi](#qui-apporte-quoi)
 12. [Résas et infos](#résas-et-infos)
-13. [Onglet Équipage](#onglet-équipage)
+13. [Onglet Équipage](#onglet-équipage) · [Menu du skipper](#menu-du-skipper)
 14. [Annonces](#annonces)
 15. [Mode skipper](#mode-skipper)
 16. [Mode visiteur](#mode-visiteur) · [Voir comme mes proches](#voir-comme-mes-proches) · [Passer en équipier](#passer-en-équipier)
@@ -303,6 +303,21 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Modifier ou supprimer : l'auteur ou le skipper.
 - Jamais de passeport, de carte bancaire ni de mot de passe : tout l'équipage voit la liste.
 
+## Menu du skipper
+
+🧪 v2.21.0 (#363)
+
+**À quoi ça sert** : retrouver depuis l'accueil les commandes générales du skipper, au lieu de les chercher dans Équipage.
+
+**Qui** : le skipper seul. L'équipage, les visiteurs et le mode équipier ne voient rien.
+
+**Règles**
+- Bouton « Skipper » (liseré doré, ⚓) à côté du bonjour de l'accueil, présent dès l'ouverture, même sans réseau. Un long prénom est coupé. Il porte le nombre de propositions de carnet à relire, rien à zéro.
+- L'écran « Skipper » réunit : annonce à l'équipage (publier, retirer), carnet à relire, lien visiteur, « Voir comme mes proches », connexion Google, « Passer en équipier ».
+- Ces commandes ne sont plus dans l'onglet Équipage, qui garde un bouton « Menu skipper », la liste des annonces en lecture, le lien d'invitation et la croix pour retirer un équipier.
+- Rien n'est publié, créé ni partagé à l'ouverture de l'écran. Les modifications de fiches et de journées restent sur place.
+- « Retour » ou ✕ ramène là d'où l'on venait ; « Espace équipage » ne rouvre jamais ce menu.
+
 ## Onglet Équipage
 
 ✅
@@ -326,7 +341,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Après 30 jours, une annonce quitte l'accueil.
 - 🧪 v2.13.1 (#322) : sur un petit téléphone, une annonce qui ne tient pas en entier défile dans son cadre, avec une ombre au bas qui dit qu'il y a une suite ; courte, rien ne change.
 - Les 5 dernières restent listées dans l'onglet Équipage, et nulle part en tête des autres onglets.
-- Le skipper peut en retirer une.
+- Le skipper publie et retire depuis son menu (🧪 v2.21.0).
 - Pas de notification sur le téléphone : il faut ouvrir l'appli.
 
 ## Mode skipper
@@ -371,9 +386,9 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **À quoi ça sert** : le skipper vérifie ce que ses proches voient, sans chercher le lien.
 
 **Règles**
-- Bouton dans Équipage › Groupe, à côté du lien visiteur, pour le skipper seul. Grisé sans réseau, avec « Réseau nécessaire ».
+- Bouton dans le menu du skipper (🧪 v2.21.0 ; avant, dans Équipage), à côté du lien visiteur, pour le skipper seul. Grisé sans réseau, avec « Réseau nécessaire ».
 - L'appli envoie d'abord la dernière version à la vitrine, puis ouvre la vraie vue visiteur, avec « Aperçu · Revenir ».
-- « Revenir », ou « retour » d'Android depuis l'accueil, ramène en skipper sur Équipage. Appli fermée puis rouverte : skipper.
+- « Revenir », ou « retour » d'Android depuis l'accueil, ramène en skipper, sur son menu. Appli fermée puis rouverte : skipper.
 - Sans lien visiteur, l'appli demande avant d'en créer un ; il n'est envoyé à personne.
 - L'aperçu n'écrit rien dans la base, ne demande pas de prénom et reste en affichage Auto.
 - Panneau quitté ou texte commencé pendant la préparation : l'aperçu est annulé, rien n'est perdu.
@@ -388,7 +403,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **À quoi ça sert** : le skipper utilise son appli comme un équipier, avec son prénom et ses votes, pour voir ce que les autres ont.
 
 **Règles**
-- Bouton « Passer en équipier » dans le bloc « Mode skipper » d'Équipage › Groupe. Il marche hors ligne.
+- Bouton « Passer en équipier » dans le bloc « Mode skipper » du menu du skipper (🧪 v2.21.0 ; avant, dans Équipage). Il marche hors ligne.
 - L'appli se recharge sans les boutons de skipper. Les votes, listes et propositions faits ainsi sont réels, sous son nom ; sa fiche garde « · skipper ».
 - Un bouton fixe « Mode équipier · Redevenir skipper » rend tout, sans se reconnecter. Appli vraiment fermée puis rouverte : skipper. Une fenêtre que le téléphone restaure peut rester en équipier, bouton visible.
 - Les droits sont retirés à l'écran seulement : ce n'est pas une protection, la base reconnaît toujours le skipper.

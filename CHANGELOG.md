@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.12.0
 
+## 2.21.0 · 26/12
+- Skippers : un bouton « Skipper » sur l'accueil réunit les annonces, le lien visiteur, le mode équipier et le carnet à relire. Ces commandes quittent l'onglet Équipage.
+
 ## 2.20.0 · 26/12
 - Carnet : pendant la croisière, une photo peut noter le lieu (annoncé, décochable), et le skipper peut toucher « On est là ». Les escales où l'on est passé s'ajoutent à la journée.
 - Carnet : un livre de bord facultatif, tenu par le skipper, sur la page de chaque journée.

@@ -27,8 +27,9 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v2.20)
+## Fonctions (v2.21)
 
+- **Menu du skipper** (v2.21, #363, `ext/menu-skipper.js`) : bouton `.skhome` à côté du bonjour (dessiné par `showNews`), écran = rubrique `CT="skipper"` de `crewP`, sans onglets ni `LASTSUB`, jamais rouverte par `openCrew()`. Une nouvelle commande générale du skipper s'ajoute dans `tSkipper`, pas dans Équipage ; ses tests passent par `skmenu(p)`.
 - **Carte détaillée par zone** (v2.18, #242, `ext/fond.js`, `donnees/zones.js`) : MapLibre sous le SVG, calé sur `S.vb` par `APRES_VUE`. Projection Mercator : `carteXY` / `carteLL` (core.js), jamais de formule recopiée. Fichiers dans `cartes/` (fabriqués par `scripts/carte_zone.py`, rangés tels quels ; nouveau contenu = nouveau nom), hors de `FILES` et de la voie commune de `sw.js` ; la page les garde dans `cartes-ion27` (`cartes-ion27rec` en recette), vérifie taille et empreinte (`window.CARTES`, posé par `build_repo.py`), écrit la marque en dernier. OpenFreeMap : seulement hors de la zone (`horsZone`), jamais après un cadrage « Ma position ».
 
 - **Photos du bateau** (v2.19, #299, `ext/bateau.js`) : le skipper remplace une photo depuis la photo en grand. Document `boat/photo-<nom du fichier>` `{img, mot, at}`, filtré par `cleanBoatPh` (core.js) ; `img` vide = photo d'origine (on n'efface pas, sinon l'attente hors ligne ne se voit pas). Emplacements lus dans la page (`#boatGal`, sans le plan). Réduite à 1600 points (`shrink(f,1600,340000)`). Champ de fichier hors de la visionneuse (#97).
