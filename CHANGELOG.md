@@ -4,10 +4,12 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.17.1
 
+## 2.23.1 · 26/12
+- Sans prénom choisi : toucher deux fois un bouton (« Je prends », un vote…) ne referme plus la fenêtre « Toi, c'est qui ? », et le geste n'est pas perdu.
+
 ## 2.23.0 · 26/12
 - Jeu : un bouton « Rejouer » après « Dans le bon ordre » et « Alphabet radio ». Sur un téléphone neuf, la fin n'annonce plus « Badge gagné » tant que l'équipage n'est pas arrivé. Quelques phrases sous le podium sont plus justes.
 - Skippers : un bouton « Skipper » sur l'accueil réunit les annonces, le lien visiteur, le mode équipier, le carnet à relire et « Ce qui sert ». Ces commandes quittent l'onglet Équipage.
-- Sans prénom choisi : toucher deux fois un bouton (« Je prends », un vote…) ne referme plus la fenêtre « Toi, c'est qui ? », et le geste n'est pas perdu.
 
 ## 2.22.2 · 26/12
 - Fiche d'une escale venue d'une idée : le lien du « bon plan » se touche, et s'ouvre dans un nouvel onglet.
