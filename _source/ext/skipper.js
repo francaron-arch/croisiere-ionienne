@@ -171,7 +171,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
      worker, juste avant qu'il abandonne : la ligne s'écrit à son arrivée, même si l'échec a précédé « load ».
      S'il est coupé sans rien dire, son abandon l'écrit quand même. La page peut déjà être la nouvelle (réseau
      d'abord) : on dit ce qui n'a pas été refait, la copie, et la version à l'écran. */
-  let dit=0;const vus=new WeakSet();
+  let dit=0,muet=false;const vus=new WeakSet();
   const gardee=()=>" · version à l'écran : "+(window.APPV||"?");
   const ratee=raison=>{dit=Date.now();console.warn((navigator.serviceWorker.controller?"mise à jour ratée : copie hors ligne non refaite, l'ancienne est gardée":"copie hors ligne non installée")+gardee()+" · raison : "+raison)};
   navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&typeof e.data.majRatee==="string")ratee(e.data.majRatee)});
@@ -184,7 +184,6 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
     suivre(reg.installing);reg.addEventListener("updatefound",()=>suivre(reg.installing));
     /* recherche ratée alors que le téléphone se dit en ligne (réseau faible) : écrite une fois par ouverture */
     const up=()=>reg.update().catch(err=>{if(muet||!navigator.onLine||!reg.active)return;muet=true; /* sans copie installée, rien à mettre à jour */
-      
       console.warn("recherche de mise à jour impossible"+gardee()+" · raison : "+(err&&err.message||err))});setInterval(up,30*60e3);
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")up()})}).catch(e=>console.warn("service worker",e)))}
 
