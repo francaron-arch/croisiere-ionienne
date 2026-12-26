@@ -3405,12 +3405,17 @@ T('E340', 'Carnet : les boutons que seul le skipper a portent le liseré doré e
   const tour = async (me, sk) => {
     const p = await page(); await open(p, { sk, me, db }); await carnet(p); await jourC(p, 'dim');
     const r = { liste: await zone(p, '#cnB [data-cn="pubtout"],#cnB .cnp [data-cn]'), prop: await grand(p, 'p1'), publie: await grand(p, 'c1') };
-    await p.$eval('#cnB [data-cn="write"]', e => e.click()); await sleep(400); r.envoi = await zone(p, '#cnB form[data-f="carnet"] .acts button'); r.p = p; return r;
+    await p.$eval('#cnB [data-cn="write"]', e => e.click()); await sleep(400); r.envoi = await zone(p, '#cnB form[data-f="carnet"] .acts button'); await p.$eval('#cnB [data-cn="write"]', e => e.click()); await sleep(300);
+    /* « Enregistrer » : d'une correction (souvenir publié pour le skipper, sa proposition pour l'équipier), puis de la météo */
+    await p.$eval('#cnB [data-cnid="' + (sk ? 'c1' : 'p1') + '"]', e => e.click()); await sleep(300); await p.$eval('#cnV [data-act="edit"]', e => e.click()); await sleep(400);
+    r.corr = await zone(p, '#cnB form[data-f="carnet"] .acts button'); await p.$eval('#cnB [data-cn="write"]', e => e.click()); await sleep(400);
+    if (sk) { if (!(await p.$('#cnB [data-cn="wxedit"]'))) await jourC(p, 'dim'); await p.$eval('#cnB [data-cn="wxedit"]', e => e.click()); await sleep(400); r.meteo = await zone(p, '#cnB form[data-f="wx"] .acts button'); }
+    r.p = p; return r;
   };
   const s = await tour('fran', true);
-  ok(s.liste === 'edit,no+,pub+,pubtout+' && s.prop === 'edit,no+,pub+' && s.publie === 'del+,edit+' && s.envoi === 'envoi+', 'skipper : ' + [s.liste, s.prop, s.publie, s.envoi].join(' | '));
+  ok(s.liste === 'edit,no+,pub+,pubtout+' && s.prop === 'edit,no+,pub+' && s.publie === 'del+,edit+' && s.envoi === 'envoi+' && s.corr === 'envoi+' && s.meteo === 'envoi+,wxno', 'skipper : ' + [s.liste, s.prop, s.publie, s.envoi, s.corr, s.meteo].join(' | '));
   const e = await tour('lea', false);
-  ok(e.liste === 'edit,no' && e.prop === 'edit,no' && e.publie === '' && e.envoi === 'envoi' && !(await e.p.$('#cnB .skm')), 'équipier : ' + [e.liste, e.prop, e.publie, e.envoi].join(' | '));
+  ok(e.liste === 'edit,no' && e.prop === 'edit,no' && e.publie === '' && e.envoi === 'envoi' && e.corr === 'envoi' && !(await e.p.$('#cnB .skm')), 'équipier : ' + [e.liste, e.prop, e.publie, e.envoi, e.corr].join(' | '));
   return e.p;
 });
 T('E3155', 'Carnet à 100 photos : rien n\'est dessiné tant qu\'il est fermé, la semaine ne montre qu\'une photo par jour (#315)', async () => {

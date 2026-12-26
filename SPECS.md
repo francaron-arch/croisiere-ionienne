@@ -335,7 +335,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - 🧪 v2.15.1 (#159) : si un autre skipper a changé la journée pendant que tu la modifiais, l'enregistrement montre sa version et demande : garder la sienne, ou écraser avec la tienne. Une résa supprimée ailleurs pendant sa modification ne revient pas toute seule : la saisie reste, avec « Ajouter ». Limite : deux téléphones hors ligne ne peuvent pas le voir, la dernière écriture arrivée gagne.
 - Publier les annonces, gérer le lien visiteur, retirer quelqu'un de l'équipage.
 - ✅ v2.3.0 (#80) : tout ce que lui seul peut faire porte un liseré doré et ⚓, expliqué une fois dans Équipage. Ce que l'auteur d'une idée ou d'une résa peut faire aussi ne le porte pas.
-- 🧪 v2.17.1 (#340, 26/12/2026) : au carnet aussi. Portent le repère « Publier », « Publier les N », « Écarter », et pour un souvenir publié « Modifier » et « Retirer du carnet ». Modifier ou retirer une proposition ne le porte pas : son auteur le peut.
+- 🧪 v2.17.1 (#340, 26/12/2026) : au carnet aussi. Portent le repère « Publier », « Publier les N », « Écarter », pour un souvenir publié « Modifier », « Enregistrer » et « Retirer du carnet », le « Publier » de sa feuille d'ajout et l'« Enregistrer » de la météo. Modifier ou retirer une proposition ne le porte pas : son auteur le peut.
 
 **Comment on le devient**
 - ✅ Par un lien skipper, à garder pour soi.
