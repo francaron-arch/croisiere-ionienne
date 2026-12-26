@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.15.1
 
+## 2.20.2 · 26/12
+- Le bouton « ⬇ Carte » se voit maintenant sur tous les téléphones, à côté de « Réduire ».
+
 ## 2.20.1 · 26/12
 - Journal technique : une mise à jour de l'appli ratée sur le téléphone (réseau faible, portail wifi) y est maintenant écrite, avec la raison.
 

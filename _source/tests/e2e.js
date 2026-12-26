@@ -2907,6 +2907,21 @@ T('E107', 'Lisible et touchable : contrastes 4,5, jours, rubriques et ✕ à 44 
     ok(!bas.length, theme + ', contraste trop faible : ' + bas.slice(0, 8).map(x => x.join(' ')).join(' ; ')); ok(!p.errs.length, p.errs.join(' | ')); await p.ctx.close();
   }
 });
+T('E2423', 'carte détaillée : le bouton « Carte » se voit sur tout écran, sans cacher d\'escale ni de bouton (#242)', async () => {
+  const p = await page();
+  for (const [w, h] of [[320, 568], [360, 640], [375, 548], [412, 760], [360, 500], [481, 451], [667, 375], [844, 390], [899, 700], [1280, 800]]) {
+    await p.setViewport({ width: w, height: h, isMobile: w < 900, hasTouch: w < 900 }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+    const m = await p.evaluate(() => { const R = e => e.getBoundingClientRect(), f = document.getElementById('fondB'), c = R(f),
+      sur = e => { const a = R(e); return Math.min(a.right, c.right) - Math.max(a.left, c.left) > 2 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 2; };
+      return { vu: !!f.offsetWidth && f.contains(document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)),
+        sous: [...document.querySelectorAll('#ov g.mk .ico,#ov text.lbl,.mctl button,.mtl button,.mtl .scale,#grip')].filter(e => e !== f && e.getBoundingClientRect().width && sur(e)).map(e => e.id || e.textContent).join() }; });
+    ok(m.vu && !m.sous, w + '×' + h + ' : ' + JSON.stringify(m));
+  }
+  await p.setViewport(MOB); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900); await p.click('#fondB'); await sleep(400); ok(await vis(p, '#fondD [data-fond="dl"]'), 'la fenêtre ne s\'ouvre pas');
+  await p.click('#fondD [data-fond="x"]'); await p.$eval('#legB', e => e.click()); await sleep(200); await p.$eval('#legend [data-flt="nuit"]', e => e.click()); await sleep(1200);
+  ok(!(await vis(p, '#fondB')) && await vis(p, '#fltB'), 'filtre : le bouton et la puce se gênent');
+  return p;
+});
 T('E232', 'Petit téléphone : aucune escale sous un bouton, aucun nom sur un autre, une colonne de chaque côté (#253)', async () => {
   const mesure = p => p.evaluate(() => { const R = e => e.getBoundingClientRect(), sur = (a, b, t) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > t && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > t;
     const bts = [...document.querySelectorAll('.mctl button,.mtl button,.mtl .scale,#grip')].filter(e => e.offsetWidth), noms = [...document.querySelectorAll('#ov text.lbl')], mks = [...document.querySelectorAll('#ov g.mk .ico')];

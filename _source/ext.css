@@ -597,4 +597,9 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 #fondD .fpet{font-size:12.5px}
 #fondM>div{max-height:92svh;overflow:auto}
 /* petit écran : les boutons de la carte n'ont plus de place (#253, #314), l'entrée reste en tête de la légende */
-@media(max-width:899px) and (max-height:760px){.mtr #fondB{display:none}}
+/* téléphone : le bouton vit à côté de « Réduire » (ext/fond.js l'y pose), seul endroit qui ne cache aucune escale ;
+   la puce d'un filtre prend sa place le temps qu'elle est là (la légende garde l'entrée) */
+#dock>#gripRow{position:relative}#gripRow>#fondB{position:absolute;left:calc(50% + 50px);bottom:0;white-space:nowrap}
+@media(max-width:359px){#gripRow>#fondB{left:calc(50% + 46px);font-size:12px;padding:0 4px}}
+@media(max-width:899px) and (max-height:540px){#gripRow>#fondB{left:70px}} /* « Réduire » est alors à droite */
+#gripRow:has(#fltB:not([hidden]))>#fondB{display:none}

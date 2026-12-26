@@ -153,6 +153,10 @@ function fondAvance(){const p=$("fondP");if(p){p.value=FOND.fait;$("fondT").text
 function fondOuvrir(){$("legend").classList.remove("on");$("legB").setAttribute("aria-expanded",false);FOND.erreur=FOND.encours?"":FOND.erreur;$("fondM").classList.add("on");fondFenetre()}
 if(fondPossible()){
   $("legend").insertAdjacentHTML("afterbegin",'<button type="button" id="fondL" class="btn s sm"></button>');
+  /* sur téléphone les boutons de gauche n'ont plus de place : le bouton passe sur la ligne de « Réduire » */
+  const etroit=matchMedia("(max-width:899px)"),mtr=$("fondB").parentNode,
+    poser=()=>(etroit.matches?$("gripRow"):mtr).appendChild($("fondB"));
+  etroit.addEventListener("change",poser);poser();
   $("fondB").onclick=$("fondL").onclick=e=>{e.stopPropagation();fondOuvrir()};
   $("fondD").addEventListener("click",e=>{const a=e.target.closest("[data-fond]");if(!a)return;
     if(a.dataset.fond==="dl")fondTelecharger();else if(a.dataset.fond==="rm"){if(confirm("Retirer la carte détaillée de ce téléphone ?"))fondRetirer()}else $("fondM").classList.remove("on")});
