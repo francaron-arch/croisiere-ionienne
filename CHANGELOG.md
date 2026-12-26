@@ -4,6 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.12.0
 
+## 2.17.0 · 26/12
+- À la première ouverture, l'appli dit à quoi elle sert avant de demander ton prénom, et une seule fois. Ensuite « Qui es-tu ? » reste sur l'accueil.
+- Pour la relire : Espace équipage, onglet Groupe, « À quoi sert l'appli ? ».
+
 ## 2.16.0 · 26/12
 - À bord : le jour réel est marqué dans la barre des jours, « Aujourd'hui » s'y ramène d'un toucher, les milles portent leur unité et « Nuit : … » ouvre la fiche.
 - Quand le skipper change le programme, l'accueil et la journée concernée le disent, avec le jour et l'heure.

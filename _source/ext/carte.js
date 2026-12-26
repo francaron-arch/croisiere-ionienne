@@ -33,16 +33,17 @@ function setFlt(f){S.flt=S.flt===f?null:f;S.sel=null;
 /* ---------- barre des jours : toute la semaine d'un coup d'œil, largeur selon les milles ---------- */
 $("top").insertAdjacentHTML("beforeend",'<nav id="dayBar" aria-label="Jours, largeur selon les milles à faire"></nav>');
 $("dayBar").addEventListener("click",e=>{const b=e.target.closest(".dseg");if(!b)return;const d=b.dataset.d,cur=S.top?"top":S.day;setDay(!d||cur===d?null:d)});
-/* ---------- première ouverture : on demande à chacun de s'ajouter à l'équipage ---------- */
+/* ---------- première ouverture : à quoi sert l'appli, puis le prénom (#346) ---------- */
 /* Une fiche ou les infos (urgences comprises) sont à l'écran : la fenêtre ne doit pas les
    recouvrir, on repassera quand la personne aura fini. */
 const reading=()=>["sheet","infoP"].some(i=>$(i).classList.contains("on"));
+/* la présentation attend aussi la fin de ce qu'on fait dans l'espace équipage, sur la carte ou l'aide d'installation */
+const occupe=()=>reading()||["crewP","instM"].some(i=>$(i).classList.contains("on"))||!!S.placing;
 let askedMe=false,amT=0;
-/* Première ouverture : si l'appareil n'est pas encore dans l'équipage, on propose de s'y ajouter une fois la liste reçue (1,8 s), une seule fois par ouverture. */
-function schedAskMe(){if(askedMe||VIS||!TK)return;clearTimeout(amT);amT=setTimeout(()=>{if(askedMe)return;
-  if(reading()){schedAskMe();return}
-  if(ME&&DATA.crew.some(m=>m.id===ME))return;
-  if($("whoM").classList.contains("on")||S.editing)return;askedMe=true;if(window.DBG)DBG.log("demande du prénom");openWho()},1800)}
+/* Appelée à chaque réception de l'équipage : la fenêtre vient 1,8 s après, une seule fois par téléphone. */
+function schedAskMe(){if(askedMe||!doitPresenter({vis:VIS,tk:TK,me:ME,vu:LS.get(presKey())}))return;clearTimeout(amT);amT=setTimeout(()=>{if(askedMe||ME)return;
+  if(occupe()){schedAskMe();return}
+  if($("whoM").classList.contains("on")||S.editing)return;if(window.DBG)DBG.log("présentation");openWho("pres")},1800)}
 {const v=$("spVer");if(v)v.textContent=window.APPV||"?"}
 initStore();
 

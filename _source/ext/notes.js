@@ -58,8 +58,9 @@ let VUO=false; /* liste des nouveautés dépliée */
 function renderTodo(){const B=$("todoH");if(!B)return;const p=PHASE();
   if(!TK||VIS){B.innerHTML="";return}
   /* « Carnet » reste là en toute saison, avant même de savoir qui l'on est (#315) */
-  const cn='<button data-todo="carnet">📖 Carnet</button>';
-  if(!ME||p==="after"||!["crew","docs","polls","ideas","notes"].every(c=>GOT[c])){const h='<div class="pas">'+cn+'</div>';if(B.innerHTML!==h)B.innerHTML=h;return}
+  /* sans prénom, « Qui es-tu ? » reste là en toute saison (#346) : la présentation ne revient pas */
+  const qui=sansPrenom(ME,GOT.crew,DATA.crew)?'<button data-todo="qui">👋 Qui es-tu ?</button>':"",cn=qui+'<button data-todo="carnet">📖 Carnet</button>';
+  if(qui||p==="after"||!["crew","docs","polls","ideas","notes"].every(c=>GOT[c])){const h='<div class="pas">'+cn+'</div>';if(B.innerHTML!==h)B.innerHTML=h;return}
   const L=p==="trip"?[]:aFaire({me:ME,polls:DATA.polls,sac:[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length]});
   const inv=accInvite({ouvert:quizOpen(),recu:!!GOT.quiz,compte:quizCounts(),reste:quizReste()});
   /* une seule rangée de pastilles, pour laisser l'accueil léger : l'invitation d'abord, puis le reste */
@@ -82,6 +83,7 @@ $("todoH").addEventListener("click",e=>{const v=e.target.closest("[data-vu]"),t=
   else if(k==="idee"){goCrewTab("ideas");return}else if(k==="votes"){goCrewTab("polls");return}
   else if(k==="sac"){$("goInfo").click();setTab("sac");return}
   else if(k==="carnet"){goCarnet();return}
+  else if(k==="qui"){afterWho=null;openWho("court");return}
   renderTodo()});
 /* comme le bouton de l'accueil (fermer y ramène), mais à la bonne rubrique */
 function goCrewTab(t){$("goCrew").click();CT=t;renderCrew()}

@@ -148,6 +148,14 @@ function tripPath(k,rec){return rec?"rec_"+k:k}
    (hors ligne sans copie) : on garde alors l'état connu de l'appareil (wasSk). */
 function skRole(o){if(o.owner===undefined)return o.wasSk?"keep":"no";if(o.owner)return o.owner===o.uid?"owner":"no";return o.device?"code":"no"}
 
+/* ---------- prénom (#346) ---------- */
+/* Faut-il demander qui on est ? Pas de prénom sur ce téléphone, ou l'équipage est arrivé sans ma fiche (retirée par
+   le skipper). Tant qu'il n'est pas arrivé, un prénom gardé sur le téléphone suffit : sinon un réseau lent le redemanderait. */
+function sansPrenom(me,recu,crew){return!me||(!!recu&&!crew.some(m=>m.id===me&&m.name))}
+/* La présentation de la première ouverture : une fois par téléphone et par voyage, pour qui est relié et n'a jamais
+   donné de prénom. Ni visiteur, ni personne sans lien. */
+function doitPresenter({vis,tk,me,vu}){return!vis&&!!tk&&!me&&!vu}
+
 /* ---------- textes ---------- */
 /* Le même bonjour pour tout le monde : « Bonjour » suivi du prénom. */
 function hello(n){return"Bonjour "+String(n||"").trim()+" !"}

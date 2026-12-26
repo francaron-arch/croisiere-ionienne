@@ -225,9 +225,11 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ✅
 
 - Ouvrir le lien d'invitation une fois : le téléphone s'en souvient.
-- À la première ouverture, l'appli demande le prénom. S'il est déjà dans la liste, on le touche.
-- « Plus tard » est possible, mais le prénom est demandé avant de participer.
-- ✅ v1.27 : la demande de prénom attend que les infos (urgences comprises) ou la fiche soient fermées.
+- 🧪 v2.17.0 (#346) : à la première ouverture, une seule fenêtre dit à quoi sert l'appli (la semaine jour par jour, idées et avis, sac et qui apporte quoi, lecture hors réseau après une première ouverture), puis demande le prénom. Il s'écrit : aucune liste de prénoms. « Je regarde d'abord » la ferme.
+- Elle ne s'affiche qu'une fois par téléphone et par voyage, quelle que soit la façon de la fermer. Elle attend que les infos (urgences comprises), la fiche, l'espace équipage, l'aide d'installation ou le placement sur la carte soient fermés. Un téléphone qui a déjà un prénom ne la voit pas.
+- Ensuite, « 👋 Qui es-tu ? » reste sur l'accueil tant qu'on n'a pas de prénom (ou que le skipper l'a retiré), et un geste qui en a besoin (vote, idée, quiz, carnet…) le demande puis reprend. Ouvrir l'espace équipage ne demande plus rien.
+- On la relit dans Espace équipage › Groupe, « À quoi sert l'appli ? ».
+- Ni le visiteur ni la personne sans invitation ne la voient.
 - ✅ v1.27 : un lien collé dans « Rejoindre » garde sa clé entière, tiret compris (voyages d'essai).
 - ✅ v2.2.1 : un lien d'invitation touché alors que l'appli est déjà ouverte est pris en compte (avec confirmation si une saisie est en cours).
 - ✅ v2.2.1 : un prénom déjà pris demande « C'est toi ? ». Non : l'appli propose d'ajouter une initiale. Pas de question sur un téléphone déjà lié à cette fiche.

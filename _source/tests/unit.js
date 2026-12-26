@@ -1152,3 +1152,15 @@ test('U129 le plafond des erreurs suit le jour du téléphone, pas celui de Lond
   assert.equal(C.jourLocal(new Date(2027, 7, 21, 0, 30)), '2027-08-21');
   assert.equal(C.jourLocal(new Date(2027, 7, 21, 23, 59)), '2027-08-21');
 });
+
+test('U346 prénom et présentation : quand demander qui on est (#346)', () => {
+  const crew = [{ id: 'lea', name: 'Léa' }, { id: 'vide' }];
+  assert.equal(C.sansPrenom(null, false, []), true);
+  assert.equal(C.sansPrenom('lea', false, []), false); // équipage pas encore reçu : on ne redemande pas
+  assert.equal(C.sansPrenom('lea', true, crew), false);
+  assert.equal(C.sansPrenom('parti', true, crew), true);
+  assert.equal(C.sansPrenom('vide', true, crew), true);
+  const base = { vis: false, tk: 'k', me: null, vu: null };
+  assert.equal(C.doitPresenter(base), true);
+  for (const autre of [{ vis: true }, { tk: null }, { me: 'lea' }, { vu: '1' }]) assert.equal(C.doitPresenter({ ...base, ...autre }), false);
+});
