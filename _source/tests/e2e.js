@@ -3293,6 +3293,37 @@ T('E284', 'Accueil : téléphone couché, le bouton principal et « Coller mon l
   return p;
 });
 
+/* ---------- accueil : longue annonce sur téléphone debout (#305) ---------- */
+T('E305', 'Accueil : sous une longue annonce non lue, « Urgences » entier sans défiler, une seule fois, avant, à bord et après (#305)', async () => {
+  const long = ('Assurance voyage à prendre avant le 15 mars, pensez à vérifier que votre carte bancaire ne la donne pas déjà. ').repeat(4).slice(0, 400);
+  const une = DBE(); une.news = { a: { t: long, by: 'skipper', at: J } };
+  const deux = DBE(); deux.news = { a: { t: 'Court.', by: 'skipper', at: J }, b: { t: long, by: 'skipper', at: J - 1000 } };
+  const p = await page();
+  /* « Urgences » : un seul bouton affiché, entier à l'écran et non recouvert */
+  const urg = () => p.evaluate(() => { const vus = [...document.querySelectorAll('#goUrg,#urgTop')].filter(b => b.getClientRects().length);
+    return vus.length === 1 && (() => { const b = vus[0], r = b.getBoundingClientRect(); return r.height > 20 && r.top >= 0 && r.bottom <= innerHeight && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; })(); });
+  for (const [w, h] of [[375, 812], [390, 844], [412, 915]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true });
+    for (const phase of ['prep', 'trip', 'after']) for (const db of [une, deux]) {
+      const ou = w + '×' + h + ' ' + phase + ' ' + Object.keys(db.news).length + ' annonce(s)';
+      await open(p, { me: 'paul', db, query: '?local&phase=' + phase });
+      ok(await p.$('#newsS .newsb'), 'annonce absente, ' + ou);
+      ok(await urg(), '« Urgences » hors de l\'écran, en double ou recouvert, ' + ou);
+      await noOverflow(p, ou);
+      if (db === une) {
+        await shot(p, 'E305-' + w + '-' + phase);
+        /* la longue annonce se lit jusqu'au bout et « OK, vu » reste touchable ; « Urgences » revient à sa place */
+        await p.$eval('#newsS [data-newsok]', b => b.scrollIntoView({ block: 'center' }));
+        await p.click('#newsS [data-newsok]'); await sleep(400);
+        ok(!await p.$('#newsS .newsb'), 'annonce toujours là, ' + ou);
+        await p.$eval('#splash .spc', e => { e.scrollTop = 0; });
+        ok(await urg(), '« Urgences » après « OK, vu », ' + ou);
+      }
+    }
+  }
+  return p;
+});
+
 /* #316 : bas de chaque journée en liste */
 const jours = p => p.$$eval('#cards .jour', l => l.map(e => e.dataset.j).join());
 const bloc = (p, j) => txt(p, '#cards .jour[data-j="' + j + '"]');
