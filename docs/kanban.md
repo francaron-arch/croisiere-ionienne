@@ -1,6 +1,6 @@
 # Le kanban
 
-État au 25/12/2026.
+État au 26/12/2026.
 
 Le kanban est le **tableau de suivi** : une page privée, fabriquée à partir des tickets (une fiche par demande). On ne la modifie pas à la main. Elle n'est pas en direct : elle suit les changements quelques minutes après. Les règles exactes sont dans [tickets.md](../.claude/rules/tickets.md).
 
@@ -78,5 +78,6 @@ Un robot de GitHub tire les petits tickets sûrs quand un ticket change : il fai
 - Une petite idée jugée bonne, sans question pour toi, et un petit défaut entrent seuls dans « À faire », aux mêmes conditions.
 - Un retour envoyé depuis l'appli est travaillé par les agents sans que tu le demandes ; le coder attend ton accord.
 - Jamais plus de 20 tickets en recette (une version que tu as entièrement validée ne compte pas), de 15 en affinage, de 10 prêts dans « À faire », ni plus de cinq chantiers à la fois.
+- Tu signales un défaut sur un ticket en recette : il repasse « En cours » pendant la correction.
 - Les tickets finis pendant qu'une recette est en test partent ensemble dans la suivante : une seule version à essayer.
 - Écris **« Pause »** : plus rien ne démarre.

@@ -1,6 +1,6 @@
 # Architecture solution
 
-État au 25/12/2026. En service chez l'équipage : v2.7.0.
+État au 26/12/2026. En service chez l'équipage : v2.9.2.
 
 Ce document dit quelles **briques** composent le tout et **qui parle à qui**. Il n'y a pas de serveur à nous : des services gratuits de GitHub et de Google, et l'appli sur chaque téléphone.
 
@@ -11,7 +11,7 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Brique | Rôle |
 |---|---|
 | Appli (équipage et skipper) | écrans, carte, calculs ; tourne sur le téléphone |
-| Gardien hors ligne (*service worker*) | garde une copie de l'appli et des photos sur le téléphone ; à une nouvelle version, ne retélécharge que les fichiers changés |
+| Gardien hors ligne (*service worker*) | garde une copie de l'appli et des photos sur le téléphone ; à une nouvelle version, ne retélécharge que les fichiers changés ; ne remplace une copie que par le fichier attendu |
 | Copie locale de la base | garde les données et les écritures en attente |
 | Hébergement de l'appli (GitHub Pages) | distribue les fichiers |
 | Recette | même appli à une autre adresse, données d'essai |
@@ -31,7 +31,7 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Appli ↔ Base | lire et écrire les données | en direct tant que l'appli est ouverte | les ajouts attendent et partent au retour |
 | Appli du skipper → Vitrine | publie programme et idées sans prénoms, une fois ceux-ci et le lien reçus de la base | après une modification, et avant « Voir comme mes proches » ; en recette, au toucher seulement | au retour du réseau (l'aperçu demande du réseau) |
 | Visiteur → Vitrine | lit | à chaque ouverture du lien | dernière copie reçue |
-| Appli → météo (Open-Meteo) | vent, mer, température | quand on l'affiche ; les nuits à venir d'avance pendant la croisière | dernière prévision, datée, périmée après 24 h |
+| Appli → météo (Open-Meteo) | vent, mer, température | quand on l'affiche ; les nuits à venir d'avance pendant la croisière ; la météo d'une journée du carnet (skipper) | dernière prévision, datée, périmée après 24 h |
 | Appli → OpenStreetMap, Wikipédia, Wikimedia Commons | chercher un lieu, une photo | à la demande | message clair, rien d'autre ne casse |
 | Appli → Google Fonts | la police des titres | à la première ouverture | police du téléphone |
 
@@ -42,13 +42,13 @@ L'appli n'envoie à ces services que la recherche ou la position d'un lieu, pas 
 | Robot | Quand | Fait |
 |---|---|---|
 | Contrôles | envoi vers la recette ou vers la référence | tests et vérifications |
-| Mise en production | lancé à la main, après l'accord du skipper | refait les tests, publie, vérifie le site |
+| Mise en production | lancé à la main, après l'accord du skipper | refait les tests, publie, compare chaque fichier publié |
 | Suivi des tickets | à chaque mise en production | avance les tickets |
 | Sauvegarde | lundi 3 h UTC | copie la base dans le dépôt privé |
 | Retours | toutes les 2 heures | transforme les remarques sur l'appli et les erreurs en tickets |
 | Usage | jeudi | relève des totaux sans nom |
 | Répétition | le 2 du mois | restaure la copie sur une fausse base et compare |
-| Restauration | à la demande | remet les données d'une copie |
+| Restauration | à la demande | remet les données d'une copie, sans rouvrir ni changer le lien visiteur |
 
 *UTC* : l'heure de référence, une à deux heures de moins qu'à Paris.
 

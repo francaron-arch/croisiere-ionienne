@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.7.0
+Dans la vraie appli : 2.9.2
 
 ## 2.9.2 · 26/12
 - Accueil sur téléphone : la date et le titre en haut, les pastilles et les boutons en bas, des boutons moins hauts et moins de vide tout en bas. Le paragraphe sous le titre ne s'affiche plus sur téléphone.
