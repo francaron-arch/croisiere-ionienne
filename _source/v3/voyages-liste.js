@@ -8,8 +8,8 @@
    Chaque écran compte pour un « retour » d'Android (LAYERS, fermer.js). */
 let VYB=null;
 const VYE={pile:[],liste:null,etat:"",couv:{},v:null,vEtat:"",grandes:{},photo:null,groupe:null,choix:null,imp:null,tour:0,tourV:0,tourL:0,msg:"",
-  /* fin : arrête le suivi en direct ; annuls, dec, auteurs : voyage-retrait.js ; pa, lien : voyage-partage.js ; qui : compte connu ; dem : demandes par voyage */
-  fin:null,annuls:[],dec:null,auteurs:null,pa:null,lien:"",lienE:"",lienM:"",qui:"",dem:{},couvDe:{}}; /* tour : la liste ; tourV : le voyage ouvert ; tourL : le lien */
+  /* fin, suivi : le suivi en direct, comment l'arrêter et ce qu'il a dit avant l'affichage ; annuls, dec, auteurs : voyage-retrait.js ; pa, lien : voyage-partage.js ; qui : compte connu ; dem : demandes par voyage */
+  fin:null,annuls:[],dec:null,auteurs:null,pa:null,lien:"",lienE:"",lienM:"",qui:"",dem:{},couvDe:{},couvManque:false,vuL:0,vuA:0,suivi:null}; /* tour : la liste ; tourV : le voyage ouvert ; tourL : le lien */
 const vyRec=()=>!!window.RECETTE;
 /* La base des voyages : la vraie (accès réservé, ticket 395) quand elle est là, sinon celle en mémoire du mode démo.
    Un seul point de choix. Les essais donnent un état de départ et une identité (window.VY_GRAINE, VY_MOI, VY_PANNE). */
@@ -56,7 +56,7 @@ function vyVa(e){const h=vyHaut(),p=$("vyP");if(h)h.pos=p.scrollTop;
   if((e.vue==="cartes"||e.vue==="annees")&&h&&(h.vue==="cartes"||h.vue==="annees"))VYE.pile.pop();
   /* carte, jour, carte, jour… : au-delà de six écrans on remplace le dernier, « retour » reste compté juste */
   if(VYE.pile.length>=6)VYE.pile.pop();
-  VYE.pile.push(e);if(e.vue==="voyage"){VYG.ask=null;VYG.msg=""}VYE.groupe=null;VYE.choix=null;vyCarteOte();vyDessine();p.scrollTop=0;syncHist()}
+  vyPaRange();VYE.pile.push(e);if(e.vue==="voyage"){VYG.ask=null;VYG.msg=""}VYE.groupe=null;VYE.choix=null;vyCarteOte();vyDessine();p.scrollTop=0;syncHist()}
 function vyRetour(){
   if(VYE.photo){vyPhotoFerme();return}
   const h=vyHaut();if(!h)return;
@@ -65,11 +65,12 @@ function vyRetour(){
   if(h.vue==="import")vyImpArret();
   if(h.vue==="voyage"){vyLache();vyGStop();VYE.v=null;VYE.grandes={};VYE.tourV++;VYE.occupe=false}
   if(h.vue==="lien"){VYE.tourL++;vyLienOte()}
-  VYE.pile.pop();if(!vyPaVue())VYE.pa=null;VYE.groupe=null;VYE.choix=null;vyCarteOte();
+  VYE.pile.pop();if(!vyPaVue())VYE.pa=null;vyPaRange();VYE.groupe=null;VYE.choix=null;vyCarteOte();
   const n=vyHaut();if(!n){vyFermer();return}
   vyDessine();$("vyP").scrollTop=n.pos||0;syncHist();
   /* de retour sur la liste après un import ou un effacement : elle est relue */
-  if(n.vue==="liste"&&(VYE.relire||(!VYE.liste&&!VYE.etat))){VYE.relire=false;vyCharge()}}
+  if(n.vue==="liste"&&(VYE.relire||(!VYE.liste&&!VYE.etat))){VYE.relire=false;vyCharge()}
+  else vyCouvReviens()}
 function vyDessine(){const h=vyHaut(),b=$("vyB");if(!h||!b)return;
   $("vyP").querySelector('[data-vy="retour"]').hidden=VYE.pile.length<2;
   b.className="vy-"+h.vue;
@@ -115,9 +116,12 @@ async function vyCharge(){const tour=++VYE.tour,la=()=>tour===VYE.tour,sur=()=>[
     await vyCompteVu(uid);if(!la())return;
     if(!uid){VYE.etat="anonyme";VYE.liste=null;dessine();return}
     let L;try{L=await voyListe(B,vyRec())}catch(e){rate(e&&e.code==="reseau"?"reseau":e&&e.code==="quota"?"quota":"vide");return}
-    if(!la())return;clearTimeout(mi);VYE.liste=L;VYE.etat="ok";dessine();
+    if(!la())return;clearTimeout(mi);VYE.liste=L;VYE.etat="ok";VYE.vuL=Date.now();VYE.couvManque=false;dessine();
     await vyCouvertures(B,L,tour);await vyDemandesDe(B,L,tour);if(la())vyVerifie()}
   finally{clearTimeout(mi)}}
+/* une couverture retirée entre-temps : la vedette suivante, ou la même si elle est revenue */
+function vyCouvReviens(){if(!VYE.couvManque||VYE.etat!=="ok"||["liste","cartes","annees"].indexOf((vyHaut()||{}).vue)<0)return;
+  VYE.couvManque=false;vyCouvertures(vyBase(),(VYE.liste||[]).filter(v=>!VYE.couv[v.id]),VYE.tour)}
 /* les couvertures, une par voyage, après la liste ; une photo refusée (fermée, cachée) laisse la place à la vedette suivante */
 async function vyCouvertures(B,L,tour){for(const v of L){if(v.etat!=="complet")continue;
   for(const ph of v.vedettes||[]){let p=null;try{p=await B.photo(v.id,ph)}catch(_){/* sans image */}if(tour!==VYE.tour)return;
@@ -161,7 +165,7 @@ function vyListeHtml(vue){const L=VYE.liste||[],B=vyBase(),moi=B?B.moi():{},bt=(
   /* seul le skipper importe */
   if(ISSK&&B&&moi.google)h+='<button class="btn s skm vyimp" data-vy="importer">Importer un voyage</button>';
   if(VYE.etat==="ok"&&L.some(v=>v.mien))h+='<button class="btn s vyimp" data-vy="personnes">Partager, par personne</button>';
-  if(VYE.etat!=="charge")h+=vyCompteHtml();
+  if(VYE.etat!=="charge")h+=vyCompteHtml()+(ISSK?"":'<button class="btn s sm" data-vy="v3-fin">Ne plus essayer la 3.0</button>');
   return h}
 /* carte de tous les voyages : un point par endroit ; deux voyages au même endroit se choisissent dans la liste dessous */
 function vyToutesHtml(L){const G=voyGroupes(L.filter(v=>v.etat==="complet"),.6),sans=L.filter(v=>!v.centre||v.etat!=="complet");

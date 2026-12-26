@@ -767,8 +767,8 @@ Mise à jour le 26/12, v2.24.3 ✅.
 🧪 26/12/2026, **dans la recette seulement**, après « Essayer la 3.0 ». Plan : `_source/plans/2026-12-26-partager-garder-voyages.md`. Code : `voyage-retrait.js`, `voyage-partage.js`, `voyage-garder.js`, et les règles pures dans `voyage-regles.js`.
 
 **Retirer une photo (#401), toute personne du voyage**
-- Quand j'ouvre une photo en grand et que je touche « Retirer cette photo », une confirmation dit qu'elle disparaît pour tous, que le skipper verra que la demande vient de moi, et que les copies de sécurité la gardent encore un mois environ.
-- Quand je confirme, la photo quitte l'écran, la couverture, la mémoire et la copie du téléphone. Sur les autres téléphones où le voyage est ouvert, elle disparaît sans recharger, même affichée en grand.
+- Quand j'ouvre une photo en grand et que je touche « Retirer cette photo », une confirmation dit qu'elle disparaît pour tous, que le skipper verra que la demande vient de moi, et que les copies de sécurité la gardent encore au moins 31 jours.
+- Quand je confirme, la photo quitte l'écran, la couverture, la mémoire et la copie du téléphone. Sur les autres téléphones où le voyage est ouvert, elle disparaît sans recharger, même affichée en grand ; sur un téléphone resté sur « Mes voyages », la couverture part au retour sur l'appli (une relecture par minute au plus). Si le retrait échoue alors que j'ai déjà refermé la photo, un message le dit.
 - « Photo retirée · Annuler » reste neuf minutes et demie en bas de « Mes voyages » (le serveur accepte dix minutes), tant que l'appli n'est pas fermée. Annuler ôte aussi mon nom et l'heure. Trop tard, ou décidé par le skipper : « demande au skipper de la remettre ».
 - Sans réseau : « Il faut du réseau : rien n'est parti », et rien ne part plus tard. Réponse perdue : la photo est relue ; l'écran dit qu'elle est toujours visible, qu'elle est retirée (avec « Annuler »), ou « On ne sait pas encore si c'est passé » avec « Vérifier ».
 - Déjà retirée par quelqu'un d'autre : elle disparaît, sans « Annuler ».
@@ -788,12 +788,14 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Sans droit, le même écran que le voyage existe ou non : « Ce voyage ne peut pas s'ouvrir avec ce compte », le compte utilisé et « Changer de compte ». Le titre de l'onglet ne change jamais.
 - Pas de réseau, limite de la base, panne, voyage en cours de remplacement : une phrase à part et « Réessayer », jamais l'écran de refus.
 - Le lien est `…#voy?v=<voyage>` : cette partie n'est pas envoyée au serveur du site. Elle quitte l'adresse à l'ouverture et n'est rangée nulle part. En recette, 3.0 éteinte : « Essayer la 3.0 et ouvrir ».
-- En bas de « Mes voyages », toute personne connectée voit son compte, « Changer de compte » et « Se déconnecter ».
+- En bas de « Mes voyages », toute personne connectée voit son compte, « Changer de compte » et « Se déconnecter » ; en recette, « Ne plus essayer la 3.0 » pour qui n'a pas le menu du skipper.
+- Le rappel « Avant de partager » vaut pour la personne et le voyage affichés : changer d'écran l'abandonne.
+- Un voyage gardé s'ouvre par son lien même quand le réseau est muet. Le lien n'efface jamais la copie du skipper.
 
 **Garder pour la mer (#403), toute personne du voyage**
 - « Garder sur ce téléphone », en bas de la page d'un voyage complet, dit le poids et la place libre avant de confirmer, puis « 7 photos sur 13 ». Ensuite : « Complet », ou « 12 photos manquent » et « Reprendre », qui ne relit que le reste. La copie avance tant que je reste sur ce voyage.
 - Sans réseau, la liste, le voyage, ses jours, sa carte simple et ses photos s'ouvrent depuis la copie, y compris après un rechargement de l'appli. Avec un réseau muet, la copie s'affiche au bout de quatre secondes et la vérification continue : un refus tardif ferme tout.
-- Quand mon accès est retiré, la copie s'efface à la première ouverture avec réseau. Une panne, un réseau muet, la limite de la base ou un voyage en cours de remplacement ne l'effacent pas. La copie du skipper ne s'efface que s'il a effacé le voyage. Une photo retirée quitte la copie.
+- Quand mon accès est retiré, la copie s'efface dès que « Mes voyages » s'ouvre avec du réseau, même si l'appli est restée ouverte. Le contenu des copies est relu une fois par heure au plus. Une panne, un réseau muet, la limite de la base ou un voyage en cours de remplacement ne l'effacent pas. La copie du skipper ne s'efface que s'il a effacé le voyage. Une photo retirée quitte la copie.
 - « Ne plus garder » rend la place. « Se déconnecter » et « Ne plus essayer la 3.0 » effacent les copies après accord ; « Changer de compte » demande s'il faut les effacer. Les voyages gardés par un autre compte ne se voient pas.
 - Téléphone plein : dit avant si la place manque (30 Mo de marge) ; en route, ce que l'essai a pris est rendu et la croisière 2027 n'est pas touchée.
 - L'écran dit : « Un téléphone jamais reconnecté garde sa copie. » Dans un navigateur, il dit aussi que la copie ne se lira pas depuis l'icône.

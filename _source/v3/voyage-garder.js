@@ -53,6 +53,10 @@ async function vyCopieMaj(v){const uid=vyCompteCle(),B=vyBase();if(!uid||!v||v.c
       o("voyages").put(vyGFiche(v),k);const c=o("images").getAllKeys(vyGPlage(k+"/"));c.onsuccess=()=>{for(const x of voyCopieEtat(uid,v.id,v.photos,c.result).enTrop)o("images").delete(x)}}})}
   catch(_){/* la copie d'avant reste ; la prochaine ouverture recommence */}
   vyGVoir()}
+/* une photo que je viens de retirer quitte la copie, même si l'écran montrait la copie ou s'est fermé entre-temps */
+async function vyCopieSans(uid,v,p){if(!uid||!LS.get("ion27:vyc"))return;const k=uid+"/"+v;
+  try{await vyGFais("readwrite",o=>{const g=o("voyages").get(k);g.onsuccess=()=>{if(g.result)o("voyages").put(Object.assign({},g.result,{photos:(g.result.photos||[]).filter(x=>x.id!==p)}),k)};o("images").delete(vyGPlage(k+"/"+p+"/"))})}catch(_){/* la prochaine vérification s'en charge */}}
+async function vyCopieAMoi(uid,id){if(!uid||!LS.get("ion27:vyc"))return false;try{const r=await vyGFais("readonly",o=>o("voyages").get(uid+"/"+id));return!!r&&r.mien===true}catch(_){return false}}
 async function vyCopieOte(uid,id){if(!LS.get("ion27:vyc"))return;if(VYG.run&&VYG.run.id===id)VYG.run.stop=true;
   try{await vyGFais("readwrite",o=>{o("voyages").delete(uid+"/"+id);o("images").delete(vyGPlage(uid+"/"+id+"/"))})}catch(_){/* rien à ôter */}
   await vyGReste(uid);vyGVoir()}
@@ -65,6 +69,8 @@ async function vyGReste(uid){let K=[uid+"/"];try{K=await vyGFais("readonly",o=>o
    la même transaction que le contrôle de la fiche : si la copie a été effacée entre-temps, rien n'est rangé. */
 async function vyGarde(){const v=VYE.v,B=vyBase();VYG.ask=null;if(!v||VYG.run)return;
   if(!navigator.onLine||!B||v.copie){VYG.msg="Il faut du réseau pour garder un voyage.";vyGDessine();return}
+  /* le téléphone est prié de ne pas effacer cette copie de lui-même ; sans réponse, tant pis */
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   const uid=B.moi().uid,k=uid+"/"+v.id,R=VYG.run={id:v.id,uid,fait:0,total:v.photos.length,stop:false},neuves=[];VYG.msg="";vyGDessine();
   const meme=()=>!R.stop&&!!uid&&B.moi().uid===uid;let neuf=false,fin="";
   try{
@@ -103,13 +109,13 @@ function vyGHtml(){const v=VYE.v,R=VYG.run,E=VYG.etat&&VYG.etat.v===v.id?VYG.eta
   if(R&&R.id===v.id)return h+'<p id="vyGa" role="status">'+vyGTxt(R)+'</p><progress id="vyGp" max="'+(R.total||1)+'" value="'+R.fait+'"></progress><p class="hint2">Reste sur ce voyage, l\'écran allumé.</p>'+b("g-stop","Arrêter");
   if(VYG.msg)h+='<p class="alr" role="alert">'+esc(VYG.msg)+'</p>';
   if(A&&A.v===v.id){if(A.etat==="…")return h+'<p role="status">Un instant…</p>';
-    return h+'<p>Environ <b>'+vyMo(A.poids)+'</b> à copier'+(A.libre?", "+(A.libre>=1e9?(A.libre/1e9).toFixed(1).replace(".",",")+" Go":vyMo(A.libre))+" libres sur ce téléphone":"")+'.</p>'+(A.plein?'<p class="alr" role="alert">Il n\'y a pas assez de place : libère-en un peu, puis réessaie.</p>'+b("g-non","Fermer"):b("g-oui","Garder"," ")+b("g-non","Pas maintenant"))+
+    return h+(v.photos.length?"":'<p class="hint2">Aucune photo visible pour l\'instant : seuls les textes et la carte simple seront gardés.</p>')+'<p>Environ <b>'+(A.poids<1e5?"moins de 0,1 Mo":vyMo(A.poids))+'</b> à copier'+(A.libre?", "+(A.libre>=1e9?(A.libre/1e9).toFixed(1).replace(".",",")+" Go":vyMo(A.libre))+" libres sur ce téléphone":"")+'.</p>'+(A.plein?'<p class="alr" role="alert">Il n\'y a pas assez de place : libère-en un peu, puis réessaie.</p>'+b("g-non","Fermer"):b("g-oui","Garder"," ")+b("g-non","Pas maintenant"))+
       (vyInstallee()?"":'<p class="hint2">La copie sera lisible dans ce navigateur, pas depuis l\'icône de l\'appli. Le téléphone peut l\'effacer après quelques semaines sans visite.</p>')}
   if(E)return h+'<p role="status">'+(E.manque?"⚠️ "+E.manque+(E.manque>1?" photos manquent":" photo manque"):"✅ Complet : il s'ouvre sans réseau")+'</p>'+(E.manque?b("g-rep","Reprendre"," "):"")+b("g-ote","Ne plus garder")+
     '<p class="hint2">'+(v.mien?"":"Si le skipper retire ton accès, la copie s'efface à la prochaine ouverture avec du réseau. ")+'Un téléphone jamais reconnecté garde sa copie.</p>';
   return h+'<p class="hint2">Pour le relire en mer, sans réseau.</p>'+b("garder","Garder sur ce téléphone")}
 /* le poids et la place, avant tout téléchargement */
-async function vyGDemande(){const v=VYE.v;if(!v||VYG.run)return;VYG.msg="";const A=VYG.ask={v:v.id,etat:"…"};vyGDessine();let e={},ok=true;
+async function vyGDemande(){const v=VYE.v;if(!v)return;if(VYG.run){VYG.msg="La copie d'avant finit de s'arrêter : réessaie dans un instant.";vyGDessine();return}VYG.msg="";const A=VYG.ask={v:v.id,etat:"…"};vyGDessine();let e={},ok=true;
   try{await vyGBaseEssai()}catch(_){ok=false}
   try{if(navigator.storage&&navigator.storage.estimate)e=await navigator.storage.estimate()}catch(_){/* place inconnue */}
   if(VYG.ask!==A)return;
@@ -123,24 +129,33 @@ async function vyGBaseEssai(){if(!window.indexedDB)throw new Error("absent");awa
 function vyClicGarde(a){
   if(a==="garder"||a==="g-rep")vyGDemande();else if(a==="g-oui")vyGarde();else if(a==="g-non"){VYG.ask=null;vyGDessine()}
   else if(a==="g-stop"){if(VYG.run)VYG.run.stop=true}
-  else if(a==="g-ote"){const v=VYE.v;if(v&&confirm("Ne plus garder ce voyage sur ce téléphone ? Il reste lisible avec du réseau.")){if(v.copie&&!navigator.onLine){toast("Sans réseau, tu ne pourrais plus le lire : attends d'en avoir.",5000);return true}vyCopieOte(vyCompteCle(),v.id)}}
+  else if(a==="g-ote"){const v=VYE.v;if(v&&confirm("Ne plus garder ce voyage sur ce téléphone ? Il reste lisible avec du réseau.")){if(v.copie&&!navigator.onLine){toast("Sans réseau, tu ne pourrais plus le lire : attends d'en avoir.",5000);return true}VYG.msg="";vyCopieOte(vyCompteCle(),v.id)}}
   else return false;
   return true}
 
 /* ---------- vérifier ----------
-   Une fois par ouverture de l'appli, quand « Mes voyages » s'ouvre avec du réseau : chaque copie de ce compte est relue
-   sur le serveur (textes et vignettes, pas les grandes images). Accès retiré : elle s'efface. Dans le doute, elle reste. */
+   À chaque ouverture de « Mes voyages » avec du réseau : une seule demande dit à quels voyages j'ai encore accès, et la
+   copie d'un voyage qui n'y est plus s'efface (quel que soit son format). Puis chaque copie est relue sur le serveur
+   (textes et vignettes, pas les grandes images), une fois par heure au plus : une appli installée reste des jours en
+   mémoire. Dans le doute, la copie reste. */
+async function vyVerifieAcces(uid,B){let R=[],A;try{R=await vyGFais("readonly",o=>o("voyages").getAll(vyGPlage(uid+"/")))}catch(_){return}
+  if(!R.some(r=>r&&r.mien!==true))return;try{A=await voyAppel(B.mesAcces())}catch(_){return}
+  for(const r of R)if(r&&r.mien!==true&&A.indexOf(r.id)<0&&B.moi().uid===uid)await vyPourquoi(r.id,false)}
 async function vyVerifie(){const uid=vyCompteCle(),B=vyBase();if(!uid||!B||B.moi().uid!==uid||!navigator.onLine)return;
-  for(const c of await vyCopies()){if(VYG.verif[uid+c.id]||VYG.run||B.moi().uid!==uid)continue;VYG.verif[uid+c.id]=true;
+  await vyVerifieAcces(uid,B);
+  for(const c of await vyCopies()){if(Date.now()-(VYG.verif[uid+c.id]||0)<36e5||VYG.run||B.moi().uid!==uid)continue;VYG.verif[uid+c.id]=Date.now();
     if(VYE.v&&VYE.v.id===c.id&&!VYE.v.copie)continue; /* ouvert et déjà suivi */
-    try{await vyCopieMaj(await voyLire(B,c.id,vyRec()))}
+    try{const v=await voyLire(B,c.id,vyRec());
+      if(!(VYE.v&&VYE.v.id===c.id&&!VYE.v.copie))await vyCopieMaj(v)} /* ouvert pendant la lecture : son suivi est plus récent */
     catch(e){if(e&&e.code==="refus")await vyPourquoi(c.id,c.mien);else delete VYG.verif[uid+c.id]}}}
 
 /* ---------- tout effacer ---------- */
-async function vyCopiesCombien(uid){if(!uid||!LS.get("ion27:vyc"))return 0;try{return await vyGFais("readonly",o=>o("voyages").count(vyGPlage(uid+"/")))}catch(_){return 0}}
+/* uid vide : tous les comptes */
+async function vyCopiesCombien(uid){if(!LS.get("ion27:vyc"))return 0;try{return await vyGFais("readonly",o=>uid?o("voyages").count(vyGPlage(uid+"/")):o("voyages").count())}catch(_){return 0}}
 async function vyCopiesOte(uid){vyGStop();if(!uid||!LS.get("ion27:vyc"))return;
-  await vyGFais("readwrite",o=>{o("voyages").delete(vyGPlage(uid+"/"));o("images").delete(vyGPlage(uid+"/"))}).catch(()=>{});await vyGReste(uid);vyGVoir()}
+  await vyGFais("readwrite",o=>{o("voyages").delete(vyGPlage(uid+"/"));o("images").delete(vyGPlage(uid+"/"))}).catch(()=>toast("Les copies gardées n'ont pas pu être effacées de ce téléphone : efface les données de ce site dans ses réglages.",9000));await vyGReste(uid);vyGVoir()}
 /* « Ne plus essayer la 3.0 » : la base entière, tous comptes confondus */
 async function vyCopiesFin(){vyGStop();if(!LS.get("ion27:vyc"))return;
   try{const d=await vyGBase();d.close()}catch(_){/* pas ouverte */}VYG.bd=null;
+  /* bloquée par un autre onglet : il la lâche (onversionchange) et elle s'efface juste après */
   await new Promise(r=>{try{const q=indexedDB.deleteDatabase(vyGNom());q.onsuccess=q.onerror=q.onblocked=r}catch(_){r()}});LS.set("ion27:vyc",null)}

@@ -12,15 +12,19 @@ function vyLache(){const f=VYE.fin;VYE.fin=null;if(f)f()}
 function vySuivie(B,tour){return Object.assign({},B,{photos:(v,mien)=>new Promise((oui,non)=>{
   if(tour!==VYE.tourV){non({code:"unavailable"});return}
   vyLache();let prem=true;const mi=setTimeout(()=>{if(prem){prem=false;vyLache();non({code:"unavailable"})}},12000),
-    vif=()=>tour===VYE.tourV&&VYE.v&&VYE.v.id===v;
+    vif=()=>tour===VYE.tourV&&VYE.v&&VYE.v.id===v,
+    /* jours et lieux peuvent arriver après les photos : ce que le suivi dit entre-temps attend ici, vyLit l'applique */
+    S=VYE.suivi={liste:null,erreur:null,pose:false};
   /* le suivi peut répondre avant de nous avoir rendu de quoi l'arrêter */
-  let mort=false,stop=null;const fin=()=>{mort=true;clearTimeout(mi);if(stop)stop()};VYE.fin=fin;
-  const rate=e=>{if(VYE.fin===fin)VYE.fin=null;fin();if(prem){prem=false;non(e)}else if(vif())vySuiviMort(e)};
-  stop=B.suivre(v,mien,{photos:L=>{if(mort)return;if(prem){prem=false;clearTimeout(mi);oui(L)}else if(vif())vyPhotosVives(L)},
+  let mort=false,stop=null;const fin=()=>{mort=true;clearTimeout(mi);if(stop)stop();if(prem){prem=false;non({code:"unavailable"})}}; /* arrêté avant de répondre : la lecture qui attend échoue, elle ne reste pas en suspens */
+  VYE.fin=fin;
+  const rate=e=>{if(VYE.fin===fin)VYE.fin=null;if(prem){prem=false;non(e)}else if(!S.pose)S.erreur=e;else if(vif())vySuiviMort(e);fin()};
+  stop=B.suivre(v,mien,{photos:L=>{if(mort)return;if(prem){prem=false;clearTimeout(mi);oui(L)}else if(!S.pose)S.liste=L;else if(vif())vyPhotosVives(L)},
     acces:a=>{if(!a&&!mort)rate({code:"permission-denied"})},erreur:e=>{if(!mort)rate(e)}});
   if(mort)stop()})})}
 /* une nouvelle liste est arrivée du serveur : l'écran la suit, sauf si rien de visible n'a bougé */
-function vyPhotosVives(L){const a=VYE.v,T=cleanVPhotos(L,a.fiche),n=Object.assign({},a,{photos:voyVisibles(T,a.mien)});if(a.mien)n.retirees=voyRetirees(T);
+function vyAvecPhotos(a,L){const T=cleanVPhotos(L,a.fiche),n=Object.assign({},a,{photos:voyVisibles(T,a.mien)});if(a.mien)n.retirees=voyRetirees(T);return n}
+function vyPhotosVives(L){const a=VYE.v,n=vyAvecPhotos(a,L);
   const cle=v=>JSON.stringify([v.photos,v.retirees]);if(cle(a)===cle(n))return;
   vyPose(n);vyCopieMaj(n)}
 /* Poser une lecture plus récente du voyage ouvert : ce qui n'y est plus quitte la mémoire et l'écran, photo en grand
@@ -28,12 +32,13 @@ function vyPhotosVives(L){const a=VYE.v,T=cleanVPhotos(L,a.fiche),n=Object.assig
 function vyPose(n){const a=VYE.v,z=VYE.photo;VYE.v=n;VYE.vEtat="ok";
   if(a&&a.id===n.id)for(const p of a.photos){const q=n.photos.find(x=>x.id===p.id);if(!q||q.src!==p.src)delete VYE.grandes[p.id];if(!q)vyCouvSans(n.id,p.id)}
   if(z&&!n.photos.some(p=>p.id===z.id)&&z.r!=="envoi"&&z.r!=="doute"){vyPhotoFerme();toast("Cette photo n'est plus visible.")}
+  else if(z&&z.etat!=="charge")vyPhotoDessine(); /* « 2 sur 3 » suit */
   vyVoyDessine()}
 /* redessiner sans déranger : seulement un écran qui montre des photos, jamais une saisie en cours */
 function vyVoyDessine(){if(["voyage","jour","retraits"].indexOf((vyHaut()||{}).vue)<0)return;
   const o=!!document.querySelector("#vyB .vysup[open]");vyDessine();const d=document.querySelector("#vyB .vysup");if(o&&d)d.open=true}
 /* la couverture d'une carte de la liste ne montre pas une photo retirée */
-function vyCouvSans(v,id){if(VYE.couvDe[v]!==id)return;delete VYE.couv[v];delete VYE.couvDe[v];document.querySelectorAll('#vyB [data-couv="'+v+'"]').forEach(el=>{el.innerHTML=""})}
+function vyCouvSans(v,id){if(VYE.couvDe[v]!==id)return;VYE.couvManque=true;delete VYE.couv[v];delete VYE.couvDe[v];document.querySelectorAll('#vyB [data-couv="'+v+'"]').forEach(el=>{el.innerHTML=""})}
 /* le suivi s'est arrêté : refus (accès retiré, voyage en cours de remplacement) ou panne, reprise au retour sur l'appli */
 async function vySuiviMort(e){if(voyCode(e)!=="refus")return;const v=VYE.v,tour=VYE.tourV,s=await vyPourquoi(v.id,v.mien);
   if(tour===VYE.tourV)vySortRefus(s==="ferme"?"ferme":"refus")}
@@ -42,6 +47,7 @@ async function vySuiviMort(e){if(voyCode(e)!=="refus")return;const v=VYE.v,tour=
    Rend « ferme » (l'accès est là, le skipper remplace le voyage), « effacer » (l'accès n'existe plus : la copie du
    téléphone, s'il y en a une, vient d'être effacée) ou « garder » (on ne sait pas). La décision est dans voyCopieSort. */
 async function vyPourquoi(id,mien){const B=vyBase();if(!B)return"garder";const uid=B.moi().uid;let etat="",fiche="",acces=null;
+  mien=mien||await vyCopieAMoi(uid,id); /* la copie sait si le voyage est à moi, même quand la fiche a disparu */
   try{const e=await voyAppel(B.etatFiche(id));etat=e.etat;fiche=e.fiche&&e.fiche.etat||""}catch(_){/* pas de réponse : etat reste vide */}
   if(etat==="refusee"&&!mien)try{acces=(await voyAppel(B.mesAcces())).indexOf(id)>=0}catch(_){/* on ne sait pas */}
   const s=voyCopieSort({mien:!!mien,etat,fiche,acces,meme:!!uid&&B.moi().uid===uid});
@@ -53,14 +59,15 @@ async function vyPourquoi(id,mien){const B=vyBase();if(!B)return"garder";const u
 function vyRetireHtml(z,v){const b=(a,t,c)=>'<button class="btn '+(c||"s")+' sm" data-vy="'+a+'">'+t+'</button>',r=z.r||"";
   if(z.etat==="absente")return"";
   if(r==="confirme")return'<div class="vyrt" role="alertdialog" aria-label="Retirer cette photo ?"><p><b>Retirer cette photo ?</b> Elle disparaît tout de suite pour tout le monde.'+(v.mien?" Tu pourras la remettre ou l'effacer dans « Photos retirées ».":" Le skipper verra que la demande vient de toi.")+
-    ' Les copies de sécurité la gardent encore un mois environ.</p>'+b("ret-oui","Retirer pour tous","d")+b("ret-non","Garder la photo")+'</div>';
+    ' Les copies de sécurité la gardent encore au moins 31 jours.</p>'+b("ret-oui","Retirer pour tous","d")+b("ret-non","Garder la photo")+'</div>';
   if(r==="envoi")return'<div class="vyrt"><p role="status">⏳ Je la retire…</p></div>';
   const m={hs:"Il faut du réseau : rien n'est parti, la photo est toujours là.",doute:"On ne sait pas encore si c'est passé.",encore:"Pas encore : la photo est toujours visible.",quota:"La base a atteint sa limite pour aujourd'hui. Réessaie demain.",panne:"Ça n'a pas marché : la photo est toujours là."}[r];
   return'<div class="vyrt">'+(m?'<p role="alert">'+m+'</p>':"")+(r==="doute"?b("ret-ver","Vérifier"):b("ret",r?"Réessayer":"Retirer cette photo"))+'</div>'}
-function vyRetireEtat(z,r){z.r=r;if(VYE.photo===z)vyPhotoDessine()}
+/* photo déjà refermée : un échec se dit quand même, sinon on la croirait retirée */
+function vyRetireEtat(z,r){z.r=r;if(VYE.photo===z)vyPhotoDessine();else if(["doute","encore","quota","panne"].indexOf(r)>=0)toast(r==="doute"?"On ne sait pas encore si la photo est retirée : rouvre le voyage pour le voir.":"La photo n'a pas été retirée : elle est toujours visible. Réessaie.",7000)}
 async function vyRetire(){const z=VYE.photo,v=VYE.v,B=vyBase();if(!z||!v||z.r==="envoi")return; /* double toucher : un seul envoi */
   if(!navigator.onLine||!B){vyRetireEtat(z,"hs");return}
-  vyRetireEtat(z,"envoi");const t=Date.now(); /* l'heure d'avant l'envoi : le délai affiché ne dépasse jamais celui du serveur */
+  vyRetireEtat(z,"envoi");z.uid=B.moi().uid;const t=Date.now(); /* l'heure d'avant l'envoi : le délai affiché ne dépasse jamais celui du serveur */
   try{await B.cacher(v.id,z.id,v.mien)}
   catch(e){const i=voyIssue(e);if(i==="inconnu"||i==="refus")await vyRetireVerifie(z,v,i,t);else vyRetireEtat(z,i==="quota"?"quota":"panne");return}
   vyPartie(v,z,true,t)}
@@ -69,10 +76,11 @@ async function vyRetire(){const z=VYE.photo,v=VYE.v,B=vyBase();if(!z||!v||z.r===
 async function vyRetireVerifie(z,v,i,t){const B=vyBase();let p;z.r="envoi";z.i=i;z.t=t;
   try{p=await voyAppel(B.photo(v.id,z.id));
     if(!p&&!v.mien&&(await voyAppel(B.etatFiche(v.id))).etat!=="lue"){const s=await vyPourquoi(v.id,false);if(VYE.v&&VYE.v.id===v.id)vySortRefus(s==="ferme"?"ferme":"refus");return}}
-  catch(_){vyRetireEtat(z,"doute");if(VYE.photo!==z)toast("On ne sait pas encore si la photo est retirée : rouvre le voyage pour le voir.",6000);return}
+  catch(_){vyRetireEtat(z,"doute");return}
   if(p&&p.cachee!==true)vyRetireEtat(z,i==="refus"?"panne":"encore");else vyPartie(v,z,i==="inconnu",t)}
 /* La photo est retirée : elle quitte l'écran, la mémoire, la couverture et la copie du téléphone. moi : je peux annuler. */
-function vyPartie(v,z,moi,t){z.r="";const id=z.id,a=VYE.v;
+function vyPartie(v,z,moi,t){z.r="";const id=z.id,a=VYE.v,B=vyBase();vyCopieSans(z.uid,v.id,id);
+  if(!B||B.moi().uid!==z.uid)return; /* compte changé entre-temps : rien de ce geste ne se montre à l'autre */
   if(moi)VYE.annuls=VYE.annuls.filter(x=>!(x.v===v.id&&x.id===id)).concat([{v:v.id,id,mien:v.mien,t,etat:""}]);
   if(VYE.photo===z)vyPhotoFerme();
   if(a&&a.id===v.id){const n=Object.assign({},a,{photos:a.photos.filter(p=>p.id!==id)});vyPose(n);vyCopieMaj(n)}
@@ -93,7 +101,8 @@ async function vyAnnule(x){const B=vyBase();if(!x||!B||x.etat==="envoi"||x.fini)
   const dit=(t,fini)=>{x.etat=t;x.fini=!!fini;vyAnnulDessine()},
     faite=()=>{VYE.annuls=VYE.annuls.filter(y=>y!==x);vyAnnulDessine();toast("La photo est revenue.");
       /* le suivi en direct la ramène ; sans suivi (réseau revenu entre-temps), on relit */
-      if(VYE.v&&VYE.v.id===x.v&&!VYE.fin)vyRelit()};
+      if(VYE.v&&VYE.v.id===x.v&&!VYE.fin)vyRelit();
+      if(!VYE.couvDe[x.v])VYE.couvManque=true;vyCouvReviens()};
   x.etat="envoi";vyAnnulDessine();
   try{await B.annulerCacher(x.v,x.id);faite()}
   catch(e){const i=voyIssue(e);
@@ -117,7 +126,7 @@ function vyRetraitsHtml(){const v=VYE.v;if(!v||!v.mien)return"";const R=v.retire
   if(!R.length)return h+'<div class="empty">Aucune photo retirée.</div>';
   return h+R.map(p=>{const qui=p.par?"Demandé par "+(VYE.auteurs&&VYE.auteurs[p.par]||"une personne du voyage"):"Retirée par toi";
     return'<div class="vyrr"><img src="'+esc(p.img)+'" alt="'+esc(p.legende||"Photo retirée")+'"><div><b>'+esc(qui)+'</b><small>'+esc([vyQuand(p.le),voyJourNom(p.jour)+" du voyage"].filter(Boolean).join(" · "))+'</small>'+
-      (D.id===p.id&&D.envoi?'<p role="status">⏳ Un instant…</p>':D.id===p.id&&D.conf?'<p>Effacer pour de bon ? Les copies de sécurité la gardent encore un mois environ.</p>'+b("dec-oui","Oui, effacer","d",p.id)+b("dec-non","Non","s",p.id):b("dec-eff","Effacer","s",p.id)+b("dec-rem","Remettre","s",p.id))+'</div></div>'}).join("")}
+      (D.id===p.id&&D.envoi?'<p role="status">⏳ Un instant…</p>':D.id===p.id&&D.conf?'<p>Effacer pour de bon ? Les copies de sécurité la gardent encore au moins 31 jours.</p>'+b("dec-oui","Oui, effacer","d",p.id)+b("dec-non","Non","s",p.id):b("dec-eff","Effacer","s",p.id)+b("dec-rem","Remettre","s",p.id))+'</div></div>'}).join("")}
 async function vyRetraits(){const v=VYE.v;if(!v||!v.mien)return;VYE.dec=null;VYE.auteurs=null;vyVa({vue:"retraits"});
   /* qui : les adresses laissées par les personnes, lues par le seul propriétaire ; absentes après une restauration */
   try{const A=await voyAppel(vyBase().dossier(v.id,"auteurs")),o={};for(const x of A)if(typeof x.a==="string"&&x.a.length<255)o[x.id]=x.a;VYE.auteurs=o}catch(_){return}
@@ -132,18 +141,22 @@ async function vyDecide(id,geste){const v=VYE.v,B=vyBase(),p=v&&(v.retirees||[])
       if(geste==="remettre"&&!a.photos.some(x=>x.id===id)){const q=Object.assign({},p,{cachee:false});delete q.par;delete q.le;n.photos=voyTri(a.photos.concat([q]))}
       VYE.v=n;vyCopieMaj(n)}
     VYE.annuls=VYE.annuls.filter(x=>!(x.v===v.id&&x.id===id));VYE.relire=true}
-  catch(e){const i=voyIssue(e);D.msg=i==="change"?"La demande a changé entre-temps : rien n'est fait, voici où elle en est.":i==="inconnu"?"On ne sait pas encore si c'est passé : la liste vient d'être relue.":i==="quota"?"La base a atteint sa limite pour aujourd'hui. Réessaie demain.":"Ça n'a pas marché : la liste vient d'être relue.";await vyRelit()}
+  catch(e){const i=voyIssue(e);D.msg=i==="change"?"La demande a changé entre-temps : rien n'est fait, voici où elle en est.":i==="inconnu"?"On ne sait pas encore si c'est passé : la liste vient d'être relue.":i==="quota"?"La base a atteint sa limite pour aujourd'hui. Réessaie demain.":"Ça n'a pas marché : la liste vient d'être relue.";if(!await vyRelit()&&i!=="quota")D.msg="On ne sait pas encore si c'est passé : la liste ne se relit pas, il faut du réseau."}
   D.envoi=false;D.id="";dessine();vyAnnulDessine()}
 
 /* ---------- relire, revenir sur l'appli ---------- */
 /* le voyage ouvert, relu sur le serveur sans quitter l'écran (suivi en direct relancé) */
-async function vyRelit(){const v=VYE.v;if(v)await vyLit(v.id,VYE.tourV,v.copie?v:null,true)}
+async function vyRelit(){const v=VYE.v;return!!v&&await vyLit(v.id,VYE.tourV,v.copie?v:null,true)}
 /* De retour sur l'appli ou sur le réseau : le suivi mort est relancé ; vivant, la fiche est vérifiée, une fois par
    minute au plus (un voyage remplacé ou un accès retiré pendant qu'on n'était pas là). */
-async function vyReveil(){const v=VYE.v,B=vyBase();if(!v||document.hidden||!navigator.onLine)return;
+async function vyReveil(){const v=VYE.v,B=vyBase();if(document.hidden||!navigator.onLine)return;
+  /* sur la liste : elle est relue (couverture retirée ailleurs, accès retiré), une fois par minute au plus */
+  if(!v){if(["liste","cartes","annees"].indexOf((vyHaut()||{}).vue)>=0&&VYE.etat==="ok"&&Date.now()-(VYE.vuL||0)>=60000)vyCharge();return}
   if(v.copie||!VYE.fin){vyRelit();return}
   const t=Date.now();if(t-(VYE.vuA||0)<60000)return;VYE.vuA=t;
-  try{const e=await voyAppel(B.etatFiche(v.id));if(e.etat==="lue"||VYE.v===null||VYE.v.id!==v.id)return;
+  try{const e=await voyAppel(B.etatFiche(v.id));if(!VYE.v||VYE.v.id!==v.id)return;
+    /* même voyage, mais remplacé pendant qu'on n'était pas là : jours et textes ont changé aussi */
+    if(e.etat==="lue"){if(e.fiche.maj!==v.fiche.maj)vyRelit();return}
     const s=await vyPourquoi(v.id,v.mien);if(VYE.v&&VYE.v.id===v.id&&s!=="garder")vySortRefus(s==="ferme"?"ferme":"refus")}catch(_){/* pas de réponse : rien ne change */}}
 
 /* ---------- gestes ---------- rend vrai si le bouton est à ce fichier */

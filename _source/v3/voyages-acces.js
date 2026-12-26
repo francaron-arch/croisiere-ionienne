@@ -94,11 +94,13 @@ async function vaAcces(B,f){try{await f()}catch(x){try{VA.acces=await B.acces(VA
 async function vaGoogle(B){try{await vyChange(B)}catch(x){throw x&&x.code==="timeout"?{code:"autre"}:x}vaOublie();await vaCharge(B)}
 /* Le voyage inventé, assez complet pour essayer lire, retirer, partager et garder sans aucune vraie donnée : deux jours,
    deux lieux en pleine mer, quatre images dessinées ici (trois ouvertes, une fermée). */
-const vaFicheEssai=()=>({format:1,etat:"complet",titre:"Voyage inventé (essai)",debut:"2030-06-01",fin:"2030-06-02",zone:"Mer inventée",mn:14,mnSur:true,nbJours:2,nbEtapes:2,centre:{a:40,o:8},vedettes:["p1","p2"],maj:Date.now()});
-function vaEssai(){const L=[["jours","2030-06-01",{titre:"Premier jour inventé",moyen:"voilier",mn:14,vedette:"p1",etapes:[{id:"e1",lieu:"l1",type:"depart",preuve:"saisi"}]}],["jours","2030-06-02",{titre:"Second jour inventé",vedette:"p3",etapes:[{id:"e2",lieu:"l2",type:"nuit",preuve:"saisi"}]}],
+/* deux jours d'il y a un an : aucune date écrite dans le code */
+const VAJ=[366,365].map(n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10));
+const vaFicheEssai=()=>({format:1,etat:"complet",titre:"Voyage inventé (essai)",debut:VAJ[0],fin:VAJ[1],zone:"Mer inventée",mn:14,mnSur:true,nbJours:2,nbEtapes:2,centre:{a:40,o:8},vedettes:["p1","p2"],maj:Date.now()});
+function vaEssai(){const L=[["jours",VAJ[0],{titre:"Premier jour inventé",moyen:"voilier",mn:14,vedette:"p1",etapes:[{id:"e1",lieu:"l1",type:"depart",preuve:"saisi"}]}],["jours",VAJ[1],{titre:"Second jour inventé",vedette:"p3",etapes:[{id:"e2",lieu:"l2",type:"nuit",preuve:"saisi"}]}],
     ["lieux","l1",{nom:"Baie inventée",a:40,o:8}],["lieux","l2",{nom:"Cap inventé",a:40.2,o:8.1}]];
   ["#0a3b58","#14a8bd","#c2410c","#2a9d8f"].forEach((c,i)=>{const im=(l,h,q)=>{const k=document.createElement("canvas");k.width=l;k.height=h;const g=k.getContext("2d");g.fillStyle=c;g.fillRect(0,0,l,h);g.fillStyle="#fff";g.font="900 "+Math.round(l/7)+"px system-ui";g.fillText("Essai "+(i+1),l*.08,h*.4);return k.toDataURL("image/jpeg",q)},p=im(240,180,.6),gr=im(1200,900,.8),id="p"+(i+1);
-    L.push(["photos",id,{jour:i<2?"2030-06-01":"2030-06-02",etape:i<2?"e1":"e2",ordre:i,img:p,l:1200,h:900,po:p.length+gr.length,src:"0000000"+(i+1),legende:"Image d'essai "+(i+1),ouverte:i<3,cachee:false}],["grandes",id,{img:gr}])});
+    L.push(["photos",id,{jour:i<2?VAJ[0]:VAJ[1],etape:i<2?"e1":"e2",ordre:i,img:p,l:1200,h:900,po:p.length+gr.length,src:"0000000"+(i+1),legende:"Image d'essai "+(i+1),ouverte:i<3,cachee:false}],["grandes",id,{img:gr}])});
   return L}
 /* l'identifiant du voyage inventé de ce compte, en recette : « rec- » en tête, lettres et chiffres seulement */
 function vaInvente(uid){return"rec-essai-"+String(uid).toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,20)}

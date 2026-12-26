@@ -8,6 +8,9 @@
    VYE.pa : {tous: [{id, v, a}] | null, etat, msg, saisie, doute, demande: {v, a}, remis: {v, a}, occupe} */
 
 /* ---------- état et gestes communs ---------- */
+/* Ce qui attend une réponse (rappel, correction, texte à copier) appartient à l'écran où on l'a demandé : en changer
+   l'abandonne. Sinon l'accord donné sous le nom d'une personne servirait à une autre. */
+function vyPaRange(){const P=VYE.pa;if(P)Object.assign(P,{demande:null,doute:"",remis:null,lien:"",msg:""})}
 const vyPaVue=()=>["partage","personnes","personne"].indexOf((vyHaut()||{}).vue)>=0;
 function vyPaDessine(){if(!vyPaVue())return;const c=document.activeElement,f=c&&c.id==="vyMel";vyDessine();if(f&&$("vyMel"))$("vyMel").focus()}
 async function vyPaCharge(){const P=VYE.pa,B=vyBase();if(!P)return;P.etat="charge";P.msg="";vyPaDessine();
@@ -57,7 +60,7 @@ function vyPersonnesHtml(){const P=VYE.pa;if(!P)return"";let h='<h1>Par personne
 function vyPersonneHtml(a){const P=VYE.pa;if(!P)return"";let h='<h1>Par personne</h1><h2>'+esc(a)+'</h2><p class="vytxt">Chaque case est enregistrée tout de suite.</p>'+vyPaTete(P);if(P.etat!=="ok")return h;
   for(const v of vyMiens()){const x=P.tous.find(y=>y.v===v.id&&y.a===a),e=vyEtatTxt(v);
     h+='<div class="vycase"><label><input type="checkbox" data-pav="'+esc(v.id)+'"'+(x?" checked":"")+(P.occupe?" disabled":"")+'><span><b>'+esc(v.titre)+'</b><small>'+esc(voyPeriode(v.debut,v.fin))+(e?" · "+esc(e):"")+'</small></span></label>'+(x?'<button class="btn s sm" data-vy="lien-env" data-id="'+esc(v.id)+'">Envoyer le lien</button>':"")+'</div>'+
-      (P.demande&&P.demande.v===v.id?vyPaRappel(P):"")+vyLienTexte(v.id)}
+      (P.demande&&P.demande.v===v.id&&P.demande.a===a?vyPaRappel(P):"")+vyLienTexte(v.id)}
   return h+'<p class="hint2">Seules les personnes désignées peuvent ouvrir. Elle se connecte avec Google, avec cette adresse précise, et ne voit jamais celles des autres.</p>'}
 /* le bouton du champ : on vérifie la forme, puis la faute de frappe courante, avant d'envoyer quoi que ce soit */
 function vyPaAjoute(sur){const P=VYE.pa;if(!P||P.occupe)return;P.msg="";const r=voyAdresse(P.saisie),h=vyHaut();
@@ -74,7 +77,7 @@ const vyLienDe=id=>voyLien(location.origin+location.pathname,id);
 const vyLienTexte=id=>VYE.pa&&VYE.pa.lien===id?'<textarea class="vylien" readonly rows="4" aria-label="Message à copier">'+esc(voyMessage(vyLienDe(id)))+'</textarea>':"";
 async function vyLienEnvoie(id){const t=voyMessage(vyLienDe(id));
   if(navigator.share)try{await navigator.share({text:t});return}catch(e){if(e&&e.name==="AbortError")return}
-  try{await navigator.clipboard.writeText(t);toast("Message copié : colle-le dans une messagerie.",4000)}catch(_){VYE.pa.lien=id;vyPaDessine()}}
+  try{await navigator.clipboard.writeText(t);toast("Message copié : colle-le dans une messagerie.",4000)}catch(_){if(VYE.pa){VYE.pa.lien=id;vyPaDessine()}}}
 
 /* ---------- ouvrir par un lien ----------
    La fin de l'adresse (#voy?v=…) reste jusqu'à l'ouverture du voyage : elle survit à un rechargement et à la connexion.
@@ -90,8 +93,10 @@ function vyLienOuvre(id){const p=vyPanneau();vyLienNet();vyImpArret();vyGStop();
 async function vyLien(){const id=VYE.lien,tour=++VYE.tourL,la=()=>tour===VYE.tourL&&(vyHaut()||{}).vue==="lien",dit=e=>{if(la()){VYE.lienE=e;vyDessine()}};
   if(!id)return;if(!V3){dit("essai");return}
   dit("charge");
-  /* un voyage gardé s'ouvre même sans réseau */
-  if(!navigator.onLine){const C=await vyCopieLire(id);if(!la())return;if(C)vyLienVa(id);else dit("reseau");return}
+  /* un voyage gardé s'ouvre comme depuis la liste : copie sans réseau ou réseau muet, et ses propres vérifications */
+  const C=await vyCopieLire(id);if(!la())return;
+  if(C&&(!navigator.onLine||!vyBase()||vyBase().moi().uid===C.uid)){vyLienVa(id);return}
+  if(!navigator.onLine){dit("reseau");return}
   if(!await vyPrete()){dit("reseau");return}
   if(!la())return;const B=vyBase();
   if(!B.moi().google){dit(B.prete&&!B.prete()?"reseau":"google");return}
@@ -122,7 +127,7 @@ function vyCompteHtml(){const B=vyBase();if(!B||!B.moi().google)return"";const c
   return'<div class="vycpt"><p class="hint2">Voyages passés : connecté avec <b>'+esc(c||"un compte sans adresse vérifiée")+'</b>.</p><button class="btn s sm" data-vy="cpt-ch">Changer de compte</button> <button class="btn s sm" data-vy="cpt-de">Se déconnecter</button></div>'}
 /* La seule sortie : après accord, on ferme la session PUIS on efface les copies de ce compte (fermeture ratée : rien
    n'est effacé). tout : aussi celles des autres comptes (« Ne plus essayer la 3.0 »). Rend faux si la personne renonce. */
-async function vyQuitte(B,tout){const uid=B.moi().uid||vyCompteCle(),n=await vyCopiesCombien(uid);
+async function vyQuitte(B,tout){const uid=B.moi().uid||vyCompteCle(),n=tout||uid?await vyCopiesCombien(tout?"":uid):0;
   if(n&&!confirm((n>1?"Les "+n+" voyages gardés sur ce téléphone seront effacés":"Le voyage gardé sur ce téléphone sera effacé")+". Continuer ?"))return false;
   vyGStop();await B.deconnecter();VYE.qui="";if(tout)await vyCopiesFin();else await vyCopiesOte(uid);VYE.annuls=[];return true}
 /* Changer : la fenêtre Google d'abord (fermée, on garde le compte d'avant). Un autre compte : ses voyages, pas ceux de l'ancien. */
@@ -140,6 +145,10 @@ function vyCompteChange(B){const u=B.moi().google?B.moi().uid:"";if(VYE.qui===u)
   const h=vyHaut();if(h&&h.vue==="lien"){vyCompteVu(u).then(()=>{if(!VYE.gg)vyLien()});return}
   vyCompteVu(u).then(()=>{if(VYE.gg)return; /* geste d'ici : il redessine lui-même */ if(vyHaut())vySortListe("")})}
 
+/* éteindre la 3.0 sans menu du skipper : un lien a pu l'allumer chez une personne invitée */
+async function vyV3Fin(){const B=vyBase();try{if(B){if(!await vyQuitte(B,true))return}else await vyCopiesFin()}catch(_){toast("Impossible de fermer la connexion des voyages passés. Réessaie dans un instant.");return}
+  try{localStorage.removeItem("ion27:v3")}catch(_){/* rien à ôter */}location.reload()}
+
 /* ---------- gestes ---------- rend vrai si le bouton est à ce fichier */
 function vyClicPartage(a,t){const id=t.dataset.id,P=VYE.pa;
   if(a==="partage"){if(VYE.v&&VYE.v.mien&&!VYE.v.copie)vyPaOuvre({vue:"partage"})}
@@ -149,6 +158,7 @@ function vyClicPartage(a,t){const id=t.dataset.id,P=VYE.pa;
   else if(a==="lien-re"){VYE.lienM="";vyLien()}
   else if(a==="lien-v3"){try{localStorage.setItem("ion27:v3","1")}catch(_){toast("Impossible de retenir ce choix sur cet appareil");return true}location.reload()}
   else if(a==="lien-env")vyLienEnvoie(id);
+  else if(a==="v3-fin")vyV3Fin();
   else if(a==="cpt-ch")vyCompteFais(vyChange);
   else if(a==="cpt-de")vyCompteFais(B=>vyQuitte(B));
   else if(!P)return false;

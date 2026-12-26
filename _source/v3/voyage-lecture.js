@@ -18,21 +18,26 @@ async function vyOuvreVoyage(id){if(VYE.occupe)return;VYE.occupe=true;vyLache();
 /* la couverture en grand, une seule image, après le reste */
 function vyCouverture(tour){const ved=VYE.v&&vyVedettes()[0];if(ved)vyGrandeDe(ved.id,tour)}
 /* Lit le voyage sur le serveur et le pose à l'écran, suivi en direct compris. C : la copie du téléphone, ou null.
-   doux : le voyage est déjà affiché ; un échec de réseau ne le retire pas. */
+   doux : le voyage est déjà affiché ; un échec de réseau ne le retire pas. Rend vrai si le serveur a répondu et que l'écran est à jour. */
 async function vyLit(id,tour,C,doux){const la=()=>tour===VYE.tourV;let code="";
-  try{if(!await vyPrete())throw voyErreur("reseau");if(!la())return;const B=vyBase();
+  try{if(!await vyPrete())throw voyErreur("reseau");if(!la())return false;const B=vyBase();
     if(C){if(B.prete&&!B.prete()&&!B.moi().google)throw voyErreur("reseau"); /* session pas encore relue : pas une réponse */
-      /* un autre compte, ou plus aucun : la copie se ferme, sans être effacée */
-      if(!B.moi().google||B.moi().uid!==C.uid){await vyCompteVu(B.moi().google?B.moi().uid:"");if(la())vySortRefus("refus");return}}
-    const v=await voyLire(vySuivie(B,tour),id,vyRec());if(!la())return;VYE.vuA=Date.now();vyPose(v);vyCopieMaj(v);return}
+      /* un autre compte, ou plus aucun : la copie se ferme, sans être effacée ; l'autre compte a peut-être accès lui aussi */
+      if(!B.moi().google||B.moi().uid!==C.uid){await vyCompteVu(B.moi().google?B.moi().uid:"");if(!la())return false;if(!B.moi().google){vySortListe("");return false}
+        C=null;if(VYE.v&&VYE.v.copie){VYE.v=null;VYE.photo=null;$("vyZ").hidden=true;$("vyZ").innerHTML="";VYE.grandes={};VYE.vEtat="charge";vyVoyDessine()}}}
+    let v=await voyLire(vySuivie(B,tour),id,vyRec());if(!la())return false;
+    /* ce que le suivi a dit pendant que le reste se lisait : accès retiré, ou photos plus récentes */
+    const S=VYE.suivi;if(S.erreur&&voyCode(S.erreur)==="refus")throw voyErreur("refus");if(S.liste)v=vyAvecPhotos(v,S.liste);S.pose=true;
+    VYE.vuA=Date.now();vyPose(v);vyCopieMaj(v);return true}
   catch(e){code=e&&e.code||"panne"}
-  if(!la())return;
-  if(code==="refus"){const m=C?C.mien:VYE.v?VYE.v.mien:((VYE.liste||[]).find(x=>x.id===id)||{}).mien,s=await vyPourquoi(id,m);if(!la())return;
+  if(!la())return false;
+  if(code==="refus"){const m=C?C.mien:VYE.v?VYE.v.mien:((VYE.liste||[]).find(x=>x.id===id)||{}).mien,s=await vyPourquoi(id,m);if(!la())return false;
     /* on ne sait pas pourquoi (le propriétaire, ou pas de réponse) : la copie reste lisible, elle peut être la dernière */
-    if(s==="garder"&&C){if(!VYE.v||!VYE.v.copie)vyPose(C);return}
-    vySortRefus(s==="ferme"?"ferme":"refus");return}
-  if(C){if(!VYE.v)vyPose(C);return}
-  if(!doux){VYE.vEtat=code;if((vyHaut()||{}).vue==="voyage")vyDessine()}}
+    if(s==="garder"&&C){if(!VYE.v||!VYE.v.copie)vyPose(C);return false}
+    vySortRefus(s==="ferme"?"ferme":"refus");return false}
+  if(C){if(!VYE.v)vyPose(C);return false}
+  if(!doux){VYE.vEtat=code;if((vyHaut()||{}).vue==="voyage")vyDessine()}
+  return false}
 /* refusé, absent, retiré : le même message, retour à la liste, relue (le voyage n'y est plus) */
 function vySortRefus(code){vySortListe(vyMsg(code||"refus"))}
 function vySortListe(msg){vyLache();vyGStop();VYE.tourV++;VYE.occupe=false;VYE.msg=msg;VYE.v=null;VYE.grandes={};VYE.photo=null;VYE.pa=null;$("vyZ").hidden=true;$("vyZ").innerHTML="";
