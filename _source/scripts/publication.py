@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 # un dossier nouveau va dans FACULTATIFS : un retour arrière vise des commits qui ne l'ont pas
 OBLIGATOIRES = ('index.html', 'fb.js', 'sw.js', 'config.js', 'manifest.webmanifest', 'icons', 'photos')
-FACULTATIFS = ('vendor',)  # un retour arrière peut viser un commit d'avant le décodeur de photos
+FACULTATIFS = ('vendor', 'cartes', 'demo')  # un retour arrière peut viser un commit d'avant le décodeur de photos
 
 
 def fichiers(depot):
