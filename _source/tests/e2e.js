@@ -3252,6 +3252,15 @@ T('E3157', 'Carnet : graphe de la semaine, journée en matin, midi et soir, « p
   await p.evaluate(() => localStorage.removeItem('ion27:deny'));
   ok((await p.$eval('#cnB input[name="wxwave"]', e => e.value).catch(() => '')) === '1.1', 'saisie de houle refusée et perdue');
   await wxBtn(p, 'wxno');
+  /* vent « Variable » enregistré : un refus sur un autre jour ne le fait pas revenir en saisie */
+  await wxBtn(p, 'wxedit', 'mar'); await p.select('#cnB select[name="wxdir"]', ''); await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
+  ok((await base(p)).carnet['meteo-mar'].wx.dir === null, 'direction variable non enregistrée');
+  await jourC(p, 'lun'); await wxBtn(p, 'wxedit', 'lun'); await p.$eval('#cnB input[name="wxkn"]', e => { e.value = '21'; });
+  await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres')); await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(1500);
+  await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+  ok(/lundi/i.test(await txt(p, '#cnB form[data-f="wx"] h3')), 'un autre jour revient en saisie : ' + await txt(p, '#cnB form[data-f="wx"] h3'));
+  await wxBtn(p, 'wxno'); ok(!(await has(p, '#cnB form[data-f="wx"]')), 'saisie fantôme du mardi');
+  await jourC(p, 'mar');
   /* une fiche d'avant, sans vent maximum : rien ne l'écrit tout seul, un bouton la refait */
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.carnet['meteo-lun'] = { day: 'lun', wx: { kn: 5, dir: 90, code: 3, t: 22 }, spot: 'kioni', auto: true }; localStorage.setItem('ion27db:demo', JSON.stringify(d)); });
   await open(p, { sk: true, me: 'fran', db: await base(p) }); await carnet(p); await sleep(1500);

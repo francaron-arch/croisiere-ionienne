@@ -103,16 +103,16 @@ function wxSave(f){const e=WXE,day=e.day,w=DATA.wx[day],kn=Number(f.elements.wxk
   /* jamais moins que le vent moyen ; laissé vide, il le vaut */
   wx.kmax=Math.max(wx.kn,Math.round(Number(f.elements.wxkmax.value)||0));
   if(f.elements.wxwave.value!=="")wx.wave=Math.round(Number(f.elements.wxwave.value)*10)/10;
-  else if(w&&w.wave!==undefined)wx.wave=null; /* champ vidé exprès : la houle est retirée */
+  else if(e.avant&&e.avant.wave!==undefined)wx.wave=null; /* champ vidé exprès : la houle est retirée */
   /* corrigée sur un autre téléphone pendant la saisie : on ne l'écrase pas sans le demander (#321) */
-  if(wxConflit(e.avant,w,wx)){if(!confirm("La météo de ce jour vient d'être corrigée sur un autre téléphone : "+wxTexte(w)+". La remplacer par la tienne ?"))return;e.avant=w}
+  if(wxConflit(e.avant,w,wx)){if(!confirm("La météo de ce jour vient d'être corrigée sur un autre téléphone : "+wxTexte(w)+(w.kmax===undefined?"":", vent jusqu'à "+w.kmax+" nds")+(w.wave===undefined?"":", houle "+wxDec(w.wave)+" m")+". La remplacer par la tienne ?"))return;e.avant=w}
   const n=WFAILS;/* envoi précédent pas encore confirmé : l'avant reste celui d'avant mes envois */
   WXS[day]={day,v,wx,avant:WXS[day]&&wxPrise(WXS[day])?WXS[day].avant:w};ST.set("carnet",wxId(day),{day,at:now(),wx,spot:w?w.spot:wxSpot(day),auto:false,demo:false},true); /* par fusion : rien de ce qui a été noté ne s'efface */
   if(WFAILS!==n){delete WXS[day];return}WXE=null;toast("Météo enregistrée");wxSuivante();renderCrew()}
 /* la saisie refusée suivante reprend le formulaire libre */
 function wxSuivante(){const s=!WXE&&WXK.shift();if(s)WXE={day:s.day,rendu:s,v:s.v,avant:s.avant,base:DATA.wx[s.day]||null,src:"Pas enregistrée : voici ta saisie."}}
 /* la météo envoyée est-elle celle du carnet ? Par les valeurs : le filtre ne garde pas l'heure d'envoi */
-const wxPrise=s=>{const w=DATA.wx[s.day];return!!w&&!w.auto&&["kn","dir","code","t","kmax","wave"].every(k=>s.wx[k]===undefined||w[k]===(s.wx[k]===null?undefined:s.wx[k]))};
+const wxPrise=s=>{const w=DATA.wx[s.day];return!!w&&!w.auto&&["kn","dir","code","t","kmax","wave"].every(k=>s.wx[k]===undefined||w[k]===(k==="wave"&&s.wx[k]===null?undefined:s.wx[k]))};
 /* Refus arrivé après coup (Firebase répond plus tard, et remet l'ancienne valeur) : le formulaire revient
    avec la saisie, si le carnet est encore ouvert. Plusieurs refus, ou une autre saisie en cours : elles
    reviennent l'une après l'autre. */
