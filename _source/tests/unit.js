@@ -1362,6 +1362,7 @@ test('U170 identifiants du voyage : aucun de ceux de la 2.17 ne disparaît', () 
   [r.premier, r.dernier, r.finNav, r.parDefaut, r.avantLongues, ...r.longues].forEach(j => assert.ok(jours.includes(j), j));
   [...r.debutLongue.escales, ...r.debutLongue.sorties].forEach(x => assert.ok(ids.escales.includes(x), x));
   assert.ok(ids.escales.includes(r.base)); assert.deepEqual(r.longues.filter(j => !ids.longs.includes(j)), []);
+});
 
 /* ---------- « Ce qui sert » dans l'appli (#238) : ce que le téléphone lit et garde ---------- */
 const USR = require('../usage-regles.js');
