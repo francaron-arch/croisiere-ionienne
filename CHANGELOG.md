@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.25.2
+Dans la vraie appli : 2.27.3
 
 ## 2.27.5 · 26/12
 - Hors ligne, une suppression (ligne du sac, vote, souvenir…) est annoncée elle aussi : elle partira au retour du réseau, même après avoir fermé l'appli.

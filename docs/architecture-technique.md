@@ -1,6 +1,6 @@
 # Architecture technique
 
-État au 26/12/2026. En service chez l'équipage : v2.25.2.
+État au 26/12/2026. En service chez l'équipage : v2.27.3.
 
 ![Le code et sa fabrication](archi/4-code.png)
 
@@ -53,8 +53,8 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 
 | Contrôle | Vérifie |
 |---|---|
-| Tests unitaires (`unit.js`) | les calculs et les filtres : 169 en 2.25.2 |
-| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 239 en 2.25.2, répartis sur 4 machines de GitHub |
+| Tests unitaires (`unit.js`) | les calculs et les filtres : 176 en 2.27.3 |
+| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 240 en 2.27.3, répartis sur 4 machines de GitHub |
 | Faux Firebase (émulateur) | les droits, la sauvegarde et la restauration |
 | ESLint | les erreurs de code |
 | `controles.py` | secrets, dépendances, tests retirés, correctif sans test, contenu écrit dans le code |
@@ -76,4 +76,4 @@ Le [catalogue](../_source/tests/TESTS.md) dit ce qui se teste aussi à la main s
 
 ## Sauvegarde
 
-Chaque lundi, et programmée chaque nuit du 21 au 29 août (les photos de la croisière) ; copies gardées environ un mois et toujours les 4 dernières. Une restauration laisse le lien visiteur du jour tel qu'il est. La copie garde aussi qui est le skipper (un identifiant technique, sans nom) : une restauration complète lui rend ce rôle s'il a disparu, sans jamais remplacer un autre compte (copies faites à partir de la 2.17.1). La restauration est répétée chaque mois sur une fausse base. Règle : [sauvegarde.md](../.claude/rules/sauvegarde.md).
+Chaque lundi, et programmée chaque nuit du 21 au 29 août (les photos de la croisière) ; copies gardées environ un mois et toujours les 4 dernières. Une restauration laisse le lien visiteur du jour tel qu'il est. La copie garde aussi qui est le skipper (un identifiant technique, sans nom) : une restauration complète lui rend ce rôle s'il a disparu, sans jamais remplacer un autre compte (copies faites à partir de la 2.17.1). La restauration est répétée chaque mois sur une fausse base. Depuis la 2.26.0, les futurs voyages passés sont copiés à part, un par un, et se restaurent sans toucher à la croisière ni redonner un accès ; les robots du dépôt privé sont à jour. Pas encore essayé avec un vrai voyage (il n'y en a pas, à vérifier avant le premier). Règle : [sauvegarde.md](../.claude/rules/sauvegarde.md).
