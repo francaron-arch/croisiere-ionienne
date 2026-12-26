@@ -129,6 +129,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.8.4 (#280) : sur téléphone tenu debout (600 points de large au plus), des boutons bas (44 points au moins) : « Découvrir le programme » sur toute la largeur, les autres deux par deux ; pastilles sur une ligne à partir de 360 points de large ; la ligne de version tient sur une ligne.
 - ✅ v2.9.2 (#280) : sur téléphone debout, deux zones : le bonjour, les messages, la date et le titre en haut, sans le paragraphe sous le titre ; les pastilles et les boutons en bas, avec peu de vide dessous. Les boutons sont dessinés plus bas (38 points) ; la zone qui répond au doigt reste de 44 points.
 - ✅ v2.11.1 (#305) : tant qu'une annonce n'est pas marquée « OK, vu », « Urgences » se tient en haut de l'accueil, sur tous les écrans, à la place du nom du bateau : une longue annonce ne le pousse plus hors de l'écran.
+- 🧪 v2.21.0 (#329) : sur un téléphone couché, l'accueil défile sous « Urgences » sans jamais passer derrière lui : le message du skipper et son compteur restent lisibles en entier.
 
 ## Programme et carte
 
@@ -433,7 +434,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - La restauration se fait à la demande du skipper. Un dossier que la copie ne connaît pas (créé après elle) est laissé tel quel.
 - ✅ v2.9.2 (#274) : une restauration ne rouvre pas un lien visiteur coupé et ne change pas celui d'aujourd'hui. Après une perte complète, le lien revient coupé et ce qu'il montrait est retiré : le skipper en crée un nouveau.
 - ✅ v2.9.2 (#274) : après une perte complète, le skipper reprend son rôle avant de restaurer.
-- 🧪 #308 : la copie garde aussi qui est le skipper (un identifiant, sans nom ni adresse). Une restauration complète lui rend son rôle s'il a disparu, sans jamais remplacer un autre compte. Ne vaut que pour les copies faites après la mise en production de ce changement.
+- ✅ v2.17.1 (#308) : la copie garde aussi qui est le skipper (un identifiant, sans nom ni adresse). Une restauration complète lui rend son rôle s'il a disparu, sans jamais remplacer un autre compte. Ne vaut que pour les copies faites après la mise en production de ce changement.
 - La restauration a été essayée le 24/12/2026 sur une base jetable, avec une vraie copie : contenu identique. Elle est rejouée le 2 de chaque mois.
 - À vérifier : le premier passage automatique du lundi (ticket #59).
 
