@@ -1467,9 +1467,12 @@ test('U345 page de démo : sans base ni manifeste, cachée des moteurs, la cale 
   assert.ok(!h.includes('src="photos/') && h.includes('href="../icons/'), 'les images de l’appli sont lues un cran plus haut');
   assert.ok(!lireR('index.html').includes('DEMO_CONTENU'), 'rien de la démo dans la vraie appli');
 });
-test('U3450 photos de la démo : petites, sans données cachées (lieu, appareil)', () => {
+test('U3450 photos de la démo : des copies réduites (jamais les originaux), nettes, sans données cachées (lieu, appareil)', () => {
+  // largeur et hauteur lues dans l'en-tête JPEG (marqueurs SOF0 à SOF2), sans dépendance
+  const taille = o => { for (let i = 2; i < o.length;) { const m = o[i + 1]; if (m >= 0xc0 && m <= 0xc2) return [o.readUInt16BE(i + 7), o.readUInt16BE(i + 5)]; i += 2 + o.readUInt16BE(i + 2); } return [0, 0]; };
   for (const n of [1, 2, 3, 4]) { const o = fs.readFileSync(path.join(RACINE, 'demo', 'photos', 'np' + n + '.jpg'));
-    assert.ok(o.length < 40000, n + ' : ' + o.length + ' octets'); assert.equal(o.indexOf('Exif'), -1); assert.equal(o.indexOf('http://ns.adobe.com'), -1); }
+    const cote = Math.max(...taille(o)); assert.ok(cote >= 1000 && cote <= 1200, n + ' : ' + cote + ' px'); assert.ok(o.length < 300000, n + ' : ' + o.length + ' octets');
+    assert.equal(o.indexOf('Exif'), -1); assert.equal(o.indexOf('http://ns.adobe.com'), -1); }
 });
 test('U3451 copie hors ligne : la démo n’y entre jamais', () => {
   const ecoutes = {}, base = 'https://x.test/appli/';
