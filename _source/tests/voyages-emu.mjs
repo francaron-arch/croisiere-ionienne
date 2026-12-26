@@ -130,6 +130,15 @@ await denied(deleteDoc(at(ami, acc(V, AMI2))), 'accès retiré par une personne 
 // la fiche du voyage : lue par la désignée, pas par les autres ; l'adresse du jeton peut porter des majuscules
 assert.ok(await lire(ami, vp)); assert.ok(await lire(pr, vp));
 await denied(getDoc(at(ami, 'voyages/' + V2)), 'voyage où l’on n’est pas désigné');
+// la fiche doit dire « complet » : rien pour un désigné pendant un import, un effacement en cours, ni après le retrait
+await setDoc(at(pr, vp + '/jours/etat'), { t: 'x' });
+for (const etat of ['import', 'retrait', 'retire', 'Complet', null]) {
+  await updateDoc(at(pr, vp), { etat: etat === null ? deleteField() : etat });
+  await denied(getDoc(at(ami, vp)), 'fiche lue par une désignée, état ' + etat); await denied(getDoc(at(ami, vp + '/jours/etat')), 'jour lu par une désignée, état ' + etat);
+  await denied(getDocs(collection(ami.db, vp + '/jours')), 'jours listés par une désignée, état ' + etat);
+  assert.ok(await lire(pr, vp + '/jours/etat'), 'le propriétaire lit toujours');
+}
+await updateDoc(at(pr, vp), { etat: 'complet' }); assert.ok(await lire(ami, vp + '/jours/etat')); await deleteDoc(at(pr, vp + '/jours/etat'));
 await denied(getDoc(at(nonv, vp)), 'voyage lu avec une adresse non vérifiée');
 await denied(getDoc(at(mdp, vp)), 'voyage lu avec un compte par mot de passe à l’adresse désignée');
 {
@@ -230,7 +239,7 @@ console.log('B35 photos cachées : OK');
 /* B36 : ajouts des personnes désignées (#406). */
 const re = vp + '/retraits/';
 const aj = vp + '/ajouts/', ajout = (x, plus = {}) => ({ par: x.uid, nom: 'Prénom inventé', texte: 'Souvenir inventé', jour: 'j1', at: serverTimestamp(), cachee: false, ...plus });
-await setDoc(at(ami, aj + ami.uid + '_00'), ajout(ami)); await setDoc(at(ami, aj + ami.uid + '_99'), ajout(ami, { img: IMG, lieu: 'l1', photo: 'o1' }));
+await setDoc(at(ami, aj + ami.uid + '_00'), ajout(ami)); await setDoc(at(ami, aj + ami.uid + '_99'), ajout(ami, { img: IMG, lieu: 'l1', etape: 'e2', photo: 'o1' }));
 await setDoc(at(ami2, aj + ami2.uid + '_00'), ajout(ami2));
 for (const [id, d, q] of [
   [ami.uid + '_100', ajout(ami), 'un 101e ajout'], [ami.uid + '_1', ajout(ami), 'identifiant court'], [ami.uid + 'x_01', ajout(ami), 'identifiant allongé'],
@@ -239,7 +248,7 @@ for (const [id, d, q] of [
   [ami.uid + '_01', ajout(ami, { texte: 12 }), 'texte qui n’en est pas un'], [ami.uid + '_01', ajout(ami, { img: 'data:image/svg+xml;base64,AAAA' }), 'image qui n’est pas un JPEG'],
   [ami.uid + '_01', ajout(ami, { img: IMG + 'A'.repeat(300000) }), 'image trop lourde'], [ami.uid + '_01', ajout(ami, { jour: 'j'.repeat(41) }), 'jour trop long'],
   [ami.uid + '_01', ajout(ami, { at: Timestamp.fromMillis(1) }), 'heure inventée'], [ami.uid + '_01', { par: ami.uid, at: serverTimestamp(), cachee: false }, 'ajout sans texte'],
-  [ami.uid + '_01', ajout(ami, { nom: 'n'.repeat(41) }), 'nom trop long'], [ami.uid + '_01', ajout(ami, { photo: 'p'.repeat(41) }), 'photo citée trop longue'],
+  [ami.uid + '_01', ajout(ami, { nom: 'n'.repeat(41) }), 'nom trop long'], [ami.uid + '_01', ajout(ami, { etape: 'e'.repeat(41) }), 'étape trop longue'], [ami.uid + '_01', ajout(ami, { photo: 'p'.repeat(41) }), 'photo citée trop longue'],
   [ami.uid + '_01', ajout(ami, { proprio: ami.uid }), 'champ « proprio » dans un ajout'], [ami.uid + '_01', ajout(ami, { cachee: true }), 'ajout créé déjà caché'],
   [ami.uid + '_01', ajout(ami, { cacheePar: ami2.uid }), 'ajout créé avec un « caché par »'], [ami.uid + '_01', (({ cachee, ...r }) => r)(ajout(ami)), 'ajout sans « cachee »'],
 ]) await denied(setDoc(at(ami, aj + id), d), q);

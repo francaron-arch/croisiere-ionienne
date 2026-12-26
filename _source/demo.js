@@ -55,7 +55,10 @@ function demoData(now,photos,keys){
   [[1,"kioni","Essai : s'amarrer cul à quai, côté église."],[4,"kioni","Essai : la taverne du bout pour le poisson."],[2,"atokos","Essai : arriver avant midi, il y a peu de place."]]
     .forEach(([i,s,t],n)=>out.notes[m(i)+"_"+s]={s,by:m(i),t,at:now-(4-n)*H});
   /* grand quiz : six joueurs, de plus en plus loin et de moins en moins justes */
-  (keys||[]).length&&[54,40,30,20,12,5].forEach((n,i)=>out.quiz[m(i)]={a:Object.fromEntries(keys.slice(0,n).map((k,j)=>[k,(j*7+i*3)%10<7-i?105+(j*11+i*7)%45:1+(j+i)%2]))});
+  /* les trois premiers ont aussi des passages (barème 2.27, #410) : erreurs, étoile et temps à l'écran */
+  const series=quizSeries(keys||[]),noms=Object.keys(series).slice(0,3);
+  (keys||[]).length&&[54,40,30,20,12,5].forEach((n,i)=>out.quiz[m(i)]={a:Object.fromEntries(keys.slice(0,n).map((k,j)=>[k,(j*7+i*3)%10<7-i?105+(j*11+i*7)%45:1+(j+i)%2])),c:{},
+    m:Object.fromEntries(i<3?noms.map((s,j)=>[s+":"+series[s].length+":"+(i+j)%3+":"+(38+i*9+j*4),1]):[])});
   return out}
 
 /* Fiche du bateau fictive (rubrique Sécurité). Un seul document, sans « demo- » : on ne l'écrit

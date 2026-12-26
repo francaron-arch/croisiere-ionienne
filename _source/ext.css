@@ -443,7 +443,14 @@ button.bdg i.med.sup.mini{display:inline-grid;width:28px;height:28px;font-size:1
 .schoix.qz{min-height:60px}.schoix.qz i{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-size:15px;color:#fff;background:#c23b22}
 .schoix.qz.f1 i{background:#1f6fae}.schoix.qz.f2 i{background:#7a5300}.schoix.qz span{margin-left:auto;flex:none;color:var(--muted);font-size:13px}
 .schoix.qz:disabled{cursor:default;border-color:var(--line)}.schoix.qz.bon:disabled{opacity:1;border:2.5px solid var(--turq)}.schoix.qz.non:disabled{opacity:1;border:2.5px solid #c23b22}
-.qclk{position:relative;height:28px;margin:0 0 12px;border-radius:14px;background:var(--panel);overflow:hidden}.qclk i{position:absolute;inset:0 auto 0 0;background:var(--turq);opacity:.35}.qclk span{position:relative;display:block;text-align:center;font-weight:800;font-size:13px;line-height:28px}
+.qclk{margin:0 0 8px;text-align:right;font:900 19px var(--fh);font-variant-numeric:tabular-nums}
+/* barème 2.27 (#410) : erreurs en pastilles à l'encre, étoile « sans faute » en médaille carrée,
+   lisible sans la couleur et distincte du super badge */
+.qerr{letter-spacing:2px;color:var(--ink);font-size:11px;vertical-align:1px}.qbest{font-weight:800}
+.sgame.sbdg i>span{display:block;white-space:nowrap}.sgame.sbdg i{max-width:52%}
+.sbdg.net>.med,.sbdg.ok.net>.med{border-radius:11px;border:2px solid var(--ink)}.sgame.sbdg.net>.med::after{content:"★";position:absolute;right:-7px;bottom:-6px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);font:900 14px/22px system-ui,sans-serif;text-align:center}
+.bwin.net .med:not(.sup){position:relative;border-radius:28px;border-color:var(--ink)}.bwin.net .med:not(.sup)::after{content:"★";position:absolute;right:-10px;bottom:-10px;width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--bg);font:900 22px/36px system-ui,sans-serif}
+.qpod small{display:block;font:600 12.5px system-ui,sans-serif;color:var(--muted)}.qpod span{text-align:right}
 .qpod{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}.qpod li{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:14px;padding:9px 13px}.qpod i{font-style:normal;font-size:22px}.qpod span{margin-left:auto;color:var(--muted);font-weight:800}.qpod .r1{font-size:18px}
 .qme{margin:0 0 10px}.qme p{margin:0 0 4px}[data-qshare]{margin-bottom:12px}.qme .btn{margin-left:6px}
 .sbrevet{font:900 22px var(--fh);text-align:center}.slettre{font-size:30px}
