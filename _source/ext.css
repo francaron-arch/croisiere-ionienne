@@ -604,4 +604,5 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 /* écran court ou couché : « Réduire » est à droite, le bouton se range juste à sa gauche (ailleurs sur la ligne, il couvrait « Légende » et 🔎) */
 @media(max-width:899px) and (max-height:540px){#gripRow>#fondB{position:static;flex:none}#dock>#gripRow>#fondB:not([hidden])~#grip{margin-left:0}
   #dock:not(.mini)>#gripRow>#fondB{display:none}} /* grandes fiches sur écran court : plus de place, la légende garde l'entrée */
+@media(max-width:899px) and (max-height:340px){#gripRow>#fondB{display:none}} /* couché sur un très petit téléphone : la rangée de boutons prend la ligne */
 #gripRow:has(#fltB:not([hidden]))>#fondB{display:none}

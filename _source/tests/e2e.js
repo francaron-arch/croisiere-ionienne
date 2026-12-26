@@ -2915,7 +2915,7 @@ T('E2423', 'carte détaillée : le bouton « Carte » se voit sur tout écran, s
       sur = e => { const a = R(e); return Math.min(a.right, c.right) - Math.max(a.left, c.left) > 2 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 2; };
       return { vu: !!f.offsetWidth && f.contains(document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)),
         sous: [...document.querySelectorAll('#ov g.mk .ico,#ov text.lbl,.mctl button,.mtl button,.mtl .scale,#grip')].filter(e => e !== f && e.getBoundingClientRect().width && sur(e)).map(e => e.id || e.textContent).join() }; });
-    ok(m.vu && !m.sous, w + '×' + h + ' : ' + JSON.stringify(m));
+    ok(h < 340 ? !m.vu : m.vu && !m.sous, w + '×' + h + ' : ' + JSON.stringify(m));
     /* écran court, fiches dépliées : les boutons de gauche restent touchables */
     if (w < 900 && h <= 540) {
       await p.click('#grip'); await sleep(900);
