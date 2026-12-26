@@ -3079,6 +3079,28 @@ T('E192', 'Météo du carnet : ouverte bien plus tard, elle vient de l\'archive'
 });
 
 
+/* ---------- accueil : écrans courts (#284) ---------- */
+T('E284', 'Accueil : téléphone couché, le bouton principal et « Coller mon lien » sans défiler ; petit écran, un espace sous le titre (#284)', async () => {
+  const n = DBE(); n.news = { a: { t: 'Assurance voyage à prendre avant le 15 mars, pensez à vérifier que votre carte bancaire ne la donne pas déjà.', by: 'skipper', at: J } };
+  const cas = { relie: { me: 'paul', db: DBE(), query: '?local&phase=prep' }, 'pas-relie': { hash: 'x' }, visiteur: { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }, message: { me: 'paul', db: n, query: '?local&phase=prep' } };
+  const p = await page();
+  const mesure = () => p.evaluate(() => { const R = s => { const e = document.querySelector(s), r = e && e.getBoundingClientRect(); return r && r.height ? r : null; };
+    const entier = s => { const r = R(s); return !!r && r.top >= 0 && r.bottom <= innerHeight; }, t = R('#splash h1'), sous = R('#todoH:not(:empty)') || R('#splash .sfig:not(:empty)') || R('#goB');
+    return { cta: entier('#goB'), lien: entier('#lienB'), urg: entier('#urgTop') || entier('#goUrg'), rem: entier('#spRet'), espace: t ? Math.round(sous.top - t.bottom) : null }; });
+  for (const [w, h] of [[667, 375], [844, 390], [320, 568], [360, 640]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true });
+    for (const [nom, o] of Object.entries(cas)) {
+      await open(p, o); const m = await mesure(), ou = w + '×' + h + ' ' + nom + ' : ' + JSON.stringify(m);
+      ok(m.cta && m.urg, 'bouton hors de l\'écran, ' + ou);
+      if (nom === 'pas-relie') ok(m.lien, '« Coller mon lien » hors de l\'écran, ' + ou);
+      if (m.espace !== null) ok(m.espace >= 6, 'titre collé à ce qui suit, ' + ou);
+      if (w === 320 && nom === 'message') ok(m.rem, 'remarque hors de l\'écran, ' + ou);
+      await noOverflow(p, ou); if (w !== 844) await shot(p, 'E284-' + w + '-' + nom);
+    }
+  }
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });

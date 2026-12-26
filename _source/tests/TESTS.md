@@ -306,6 +306,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E152 | Hébergeur en erreur (503, 404) : la copie gardée passe devant ; sans copie, la réponse du serveur (#271) | auto |
 | E153 | Sans invitation : l'accueil le dit, coller le lien fait rejoindre ; autre texte refusé ; ni équipier ni visiteur ne voient la ligne (#272) | auto |
 | E150 | Bouton de remarque entier en 375×667, 390×844 et 412×915, crédit qui ne recouvre rien ; fenêtre sans clavier d'office, « Plutôt dans Idées » (texte gardé, « retour »), même nom dans Équipage, hors ligne (#177) | auto |
+| E284 | Accueil couché (667×375, 844×390) et petit écran (320×568, 360×640), relié, pas relié, visiteur ou avec message : bouton principal et « Urgences » sans défiler, « Coller mon lien » visible, un espace sous le titre (#284) | auto |
 | E181 | Badge gagné en grand avec son nom, hors ligne aussi, « déjà gagné » au rejeu ; dans la liste, rond vide en pointillé ou plein avec coche (#181) | auto |
 | E190 | Météo du carnet calculée pour les journées finies qui ont un souvenir, lue par l'équipage sans bouton, hors ligne aussi (#35) | auto |
 | E191 | Météo du carnet : corriger, saisir, revenir au calcul ; relevé troué ; samedi du retour ; proposition à l'identifiant d'une météo refusée (#35) | auto |
@@ -471,4 +472,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | v2.8.2 | Météo ajoutée à la main préremplie (#35) : U194, E194 ; toute la suite. |
 | 25/12/2026 | v2.8.3 | Plan du bateau entier (#111) : U1110 (échoue avec l'ancienne image) ; les 18 photos de l'annonce (#300) : E130. |
 | 26/12/2026 | v2.8.4 | Accueil : boutons resserrés (#280) : E105 complété ; toute la suite. |
+| 26/12/2026 | v2.8.5 | Accueil sur téléphone couché et petit écran (#284) : E284, qui échoue sans la correction ; toute la suite. |
 | 26/12/2026 | outillage (v2.7.0) | X11 intermittent (#312) : rechargement au moment où un panneau s'ouvre seul, la page finissait blanche. Préparation commune des tests de mise à jour (`siteMaj`) : on attend ce panneau. 12 pages blanches sur 200 avant, 0 sur 177 après. |

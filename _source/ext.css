@@ -408,3 +408,18 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 #splash #lienH p[hidden]{display:none}
 #lienH input{flex:1;width:0;min-height:44px;border-radius:12px;border:1px solid #fff;background:#fff;color:#0c2333;font-size:16px;padding:0 10px}
 @media(max-height:900px){#splash:not(.off):has(#lienH p)~#urgTop{display:block}#splash:has(#lienH p) #goUrg,#splash:has(#lienH p) .sptop>span:first-child{display:none}.spc:has(#lienH p) .sfig{display:none}}
+/* téléphone couché (#284) : peu de hauteur, de la largeur. Les chiffres et le texte d'accueil s'effacent,
+   le titre tient sur une ligne et l'encadré « pas relié » met son bouton à côté du texte, pour que
+   « Embarquer » soit à l'écran sans défiler */
+@media(orientation:landscape) and (max-height:500px){
+  .spc{padding-top:max(50px,calc(env(safe-area-inset-top) + 44px))!important;padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
+  .spc .sfig,.spc h1+p{display:none}
+  #splash h1{font-size:26px;max-width:none;margin-bottom:8px}
+  #splash .sbt{gap:8px}#splash .sbt>button{min-height:44px;padding:8px 14px;font-size:14px;border-radius:14px}
+  #splash .sbt>.cta{font-size:16px}
+  #todoH{margin:0 0 8px}
+  .spc:has(.newsb) :is(.kick,h1){display:none}.newsb{padding:6px 10px}.newsb p{max-height:2.9em;overflow-y:auto}
+  #lienH{grid-template-columns:1fr auto;align-items:center;column-gap:12px;max-width:100%;margin-bottom:8px;padding:8px 12px}
+  #lienH p{grid-column:1}#splash #lienH p{font-size:13px}
+  #lienB{grid-column:2;grid-row:1/span 2}#lienF{grid-column:1/-1}
+}
