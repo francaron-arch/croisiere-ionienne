@@ -6,6 +6,7 @@ Dans la vraie appli : 2.9.4
 
 ## 2.14.1 · 26/12
 - Skippers : si un autre vient de changer la journée que tu modifies, l'appli le dit avant d'écraser. Une résa supprimée ailleurs ne revient plus toute seule.
+- « Une remarque ? » : ton texte est gardé s'il n'a pas pu partir, toucher à côté ferme la fenêtre sans le perdre, et le choix en haut prend moins de place.
 
 ## 2.14.0 · 26/12
 - Sur dix lieux, le bouton « Fiche Google Maps » ouvre le lieu par son nom, avec ses photos quand Google en a.

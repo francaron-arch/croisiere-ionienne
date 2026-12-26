@@ -32,6 +32,9 @@ export async function makeFire(cfg,K,emu,name){
     sub(c,cb,err){return onSnapshot(col(c),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({id:d.id,...d.data()})),{att:s.docs.filter(d=>d.metadata.hasPendingWrites).map(d=>d.id),pending:s.metadata.hasPendingWrites,cache:s.metadata.fromCache}),err)},
     set(c,id,v,merge){bg(()=>setDoc(dref(c,id),v,{merge:!!merge}))},
     add(c,v){const r=doc(col(c));bg(()=>setDoc(r,v));return r.id},
+    /* comme add, mais rend la réponse de la base, sans passer par onError : l'appelant garde le texte tant qu'elle
+       n'a pas accepté, ou se tait (retours, #129). Hors ligne, la réponse attend le réseau. */
+    confirme(c,v){try{return setDoc(doc(col(c)),v)}catch(e){return Promise.reject(e)}},
     upd(c,id,p){bg(()=>updateDoc(dref(c,id),p))},
     del(c,id){bg(()=>deleteDoc(dref(c,id)))},
     /* mesure d'usage (#179) : ajoute 1 à un total, hors ligne aussi. Un échec reste muet : ni message, ni compteur

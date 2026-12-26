@@ -576,6 +576,8 @@ const masqueCles=s=>String(s==null?"":s).replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]
 function retourDoc(kind,t,page,v,by,at){
   const txt=masqueCles(t).trim().slice(0,1000);if(!txt)return null;
   return{kind:["souci","idee","erreur"].includes(kind)?kind:"souci",t:txt,page:String(page||"").slice(0,60),v:String(v||"").slice(0,60),by:String(by||"").slice(0,40),at}}
+/* Le jour du téléphone (« 2027-08-21 »), pas celui de Londres : à bord, le plafond repart à minuit (#129). */
+const jourLocal=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 /* Une erreur à signaler est un défaut de l'appli, pas une coupure de réseau ni un refus de la base. */
 function errUtile(m){return!!m&&!/failed to fetch|load failed|networkerror|network request failed|importing a module|dynamically imported module|network connection was lost|could not connect|network-request-failed|abort|share canceled|permission[- ]denied|insufficient permissions|unavailable|offline|timeout|quota|script error|resizeobserver|notallowederror/i.test(m)}
 /* Au plus 5 erreurs par jour et par appareil, chacune une fois (les chiffres ne distinguent pas).

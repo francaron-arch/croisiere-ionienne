@@ -26,6 +26,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ## « Une remarque sur l'appli ? » (v2.1, ✅ ; 25/12, v2.6.2 ✅)
 
+- 🧪 v2.14.1 (#129) : le message reste sur le téléphone tant que la base ne l'a pas accepté (refus tardif, pas encore connecté) ; toucher à côté ferme sans le perdre ; les deux choix sont côte à côte ; la clé du lien visiteur recopiée est masquée ; une erreur envoyée toute seule échoue en silence ; son plafond (5 par jour et par téléphone) repart à minuit.
 - Bouton au pied de l'accueil (« Une remarque ? ») et dans l'onglet Équipage (« Une remarque sur l'appli ? »), pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien ; quand il y a des pastilles, le texte d'accueil (et le titre sur petit écran) s'efface sur un écran court pour remonter le bouton. Avec une annonce, le titre s'efface aussi (toutes tailles) ; sur un petit téléphone avec des nouveautés ou une annonce, le bouton peut rester à atteindre en défilant.
 - La fenêtre propose « Plutôt dans Idées » pour une plage ou un resto (le texte commencé est gardé ; depuis l'accueil, « retour » y ramène), puis deux choix : « Ça ne marche pas » ou « Il manque, ou je ne trouve pas ». Le clavier ne s'ouvre pas seul.
 - Elle dit que les messages et les erreurs partent avec le prénom, que l'équipage peut techniquement les lire et qu'ils deviennent des tickets privés sans le prénom.

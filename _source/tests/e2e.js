@@ -3566,6 +3566,27 @@ T('E284', 'Accueil : téléphone couché, le bouton principal et « Coller mon l
   return p;
 });
 
+/* ---------- « Un souci ? » : finitions (#129) ---------- */
+T('E129', 'Remarque : refusée tard, le texte est gardé ; erreur auto refusée muette ; clé visiteur masquée ; toucher à côté ferme sans perdre (#129)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, conf: { pub: { vk: 'cleVisiteur123456', off: false, at: 1 } } } });
+  const ouvrir = async () => { await p.$eval('#spRet', e => e.click()); await sleep(400); };
+  const texte = () => p.$eval('#retF textarea', e => e.value);
+  const envoyer = async () => { await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(800); };
+  await ouvrir(); await p.type('#retF textarea', 'Abandonné en route'); await p.mouse.click(5, 5); await sleep(400);
+  ok(!(await cls(p, '#retM', 'on')), 'toucher à côté ne ferme pas');
+  await ouvrir(); ok(await texte() === 'Abandonné en route', 'texte perdu en fermant à côté'); await shot(p, 'E129-fenetre');
+  await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres')); await envoyer();
+  await ouvrir(); ok(await texte() === 'Abandonné en route', 'refus tardif : texte perdu');
+  await p.evaluate(() => localStorage.removeItem('ion27:deny')); await envoyer();
+  await ouvrir(); ok(await texte() === '', 'message accepté mais encore là');
+  await p.type('#retF textarea', 'Ma clé : cleVisiteur123456'); await envoyer();
+  const r = Object.values((await DB(p)).retours || {}).map(x => x.t);
+  ok(r.length === 2 && !/cleVisiteur/.test(r.join()), 'clé visiteur partie en clair : ' + r.join(' | '));
+  await sleep(6500); await p.evaluate(() => { localStorage.setItem('ion27:deny', '1'); dispatchEvent(new ErrorEvent('error', { error: new Error('boum essai'), message: 'boum essai' })); }); await sleep(900);
+  ok(!(await p.$$eval('.toast.on', l => l.map(e => e.textContent).join())).match(/Échec|refusé/), 'message d\'échec sans rien avoir demandé');
+  return p;
+});
+
 /* ---------- deux skippers (#159) ---------- */
 T('E159', 'Deux skippers : la journée changée ailleurs n\'est pas écrasée sans le dire ; une résa supprimée ailleurs ne revient pas (#159)', async () => {
   const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, docs: { d1: { cat: 'taxi', t: 'Taxi', by: 'paul', at: 1 } } } }); await enter(p);
