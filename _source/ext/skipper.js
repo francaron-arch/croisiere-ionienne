@@ -10,7 +10,7 @@ function dayOf(id){const d=DAYS.find(d=>seqOf(d).includes(id));return d?d.id:(BY
 function openEditor(id,draft){
   if(progLock())return;
   const base=draft||(id?{...BY[id]}:null);if(!base)return;quitNew();EDR={id,o:base,isNew:!BY[id]};S.editing=true;S.sheetId=id;
-  const o=base,A=ACT_T.includes(o.type),R=o.type==="resto",F=R?F_RESTO:A?F_ACT:F_NAV,types=A?ACT_T:NAV_T,curD=BY[o.id]?dayOf(o.id):(o.day||"dim");
+  const o=base,A=ACT_T.includes(o.type),R=o.type==="resto",F=R?F_RESTO:A?F_ACT:F_NAV,types=A?ACT_T:NAV_T,curD=o._day||(BY[o.id]?dayOf(o.id):(o.day||"dim")); /* _day : jour déjà choisi, à garder au retour de « Déplacer sur la carte » (#325) */
   const ta=(k,l,r)=>'<label>'+esc(l)+(r?'<textarea name="'+k+'" rows="'+r+'">'+esc(o[k]||"")+'</textarea>':'<input name="'+k+'" value="'+esc(o[k]||"")+'">')+'</label>';
   let h='<div class="edh sk"><h2>'+(EDR.isNew?"Nouveau spot":"Modifier la fiche")+'</h2><p>'+(EDR.isNew?"Il apparaîtra sur la carte et dans la journée choisie.":"Les changements sont visibles par tout l'équipage dès l'enregistrement.")+'</p></div><div class="edb"><form class="frm" id="edF">';
   h+='<div class="r2"><label>Type<select name="type">'+types.map(t=>'<option value="'+t+'"'+(o.type===t?" selected":"")+'>'+esc(TY[t].l)+'</option>').join("")+'</select></label>'+(A?(R?"":'<label>Niveau<select name="lvl">'+["","Facile","Moyen","Sportif"].map(l=>'<option'+(o.lvl===l?" selected":"")+'>'+l+'</option>').join("")+'</select></label>'):'<label>Jour<select name="day">'+DAYS.map(d=>'<option value="'+d.id+'"'+(curD===d.id?" selected":"")+'>'+esc(d.d)+'</option>').join("")+'</select></label>')+'</div>';
