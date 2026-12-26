@@ -108,6 +108,8 @@ function tCrew(){
   h+=skBlock();
   return h+affBlock()+installHelp()+'<p class="hint2" style="margin-top:18px"><button class="btn s sm" data-dbg>🐞 Journal technique</button>'+(VIS||!TK?"":' <button class="btn s sm" data-ret>💬 Une remarque sur l\'appli ?</button>')+'</p><p class="hint2">Version '+(window.APPV||'?')+' · '+esc(SYNC.mode||'–')+(UID?' · '+UID.slice(0,6):'')+'</p>'}
 
+/* vrai pour le second toucher d'un même bouton à bascule : il est ignoré (#245) */
+const VUS={},rebond=(cle,e)=>doubleToucher(VUS,cle,performance.now(),e&&e.clientX,e&&e.clientY);
 /* actions de l'espace équipage */
 function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[data-me],[data-aff]");if(!t)return;
   if("aff" in t.dataset){choisirAffichage(t.dataset.aff);return}
@@ -115,6 +117,8 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
   if(t.dataset.ct){CT=t.dataset.ct;renderCrew();$("crewP").scrollTop=0;return}
   if(t.dataset.me){setMe(t.dataset.me);return}
   const a=t.dataset.a,id=t.dataset.id;
+  /* « Je lâche » prend la place de « Je prends » : les deux comptent pour le même bouton (#245) */
+  if((a==="take"||a==="drop")&&rebond("bring:"+id,e)||a==="vote"&&rebond("poll:"+id+":"+t.dataset.i,e))return;
   const act={
     bdg:()=>{const m=DATA.crew.find(x=>x.id===id);if(!m)return;const l=badgesDe(m),s=supersDe(l),
       tete=s.length?"super badge"+(s.length>1?"s":"")+" "+s.map(c=>c.nom).join(", ")+" · ":"",

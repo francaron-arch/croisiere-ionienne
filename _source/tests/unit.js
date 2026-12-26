@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
+  ';Object.assign(globalThis,{doubleToucher,gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -667,6 +667,13 @@ test('U106 chiffres de la semaine : nuits au mouillage, milles total, min et max
   assert.deepEqual(plain(C.chiffresSemaine(j)), { nuits: 2, total: 56, min: 13, max: 25 });
   assert.deepEqual(plain(C.chiffresSemaine([])), { nuits: 0, total: 0, min: 0, max: 0 });
 });
+test('U320 accueil : la ligne des milles et des nuits, un nombre nul tu (#320)', () => {
+  assert.equal(C.ligneChiffres(103.6, 5), '≈ 104 milles · 5 nuits au mouillage');
+  assert.equal(C.ligneChiffres(1, 1), '≈ 1 mille · 1 nuit au mouillage');
+  assert.equal(C.ligneChiffres(104, 0), '≈ 104 milles');
+  assert.equal(C.ligneChiffres(0, 2), '2 nuits au mouillage');
+  assert.equal(C.ligneChiffres(0, 0), '');
+});
 test('U107 synchro : « partiront » seulement avec des ajouts en file, jamais avant la connexion (#172)', () => {
   const t = e => C.etatSync(e)[1];
   assert.doesNotMatch(t({ erreur: true, connecte: false, enAttente: false }), /gardé|partiront/);
@@ -1046,6 +1053,17 @@ test('U327 lieu trouvé : ce qui est déjà saisi passe devant, ce que la recher
   assert.deepEqual([saisi.stop, saisi.note, saisi.url, saisi.img, saisi.imgc], ['port', 'Ma note', 'https://moi.example', 'data:image/jpeg;base64,x', 'moi']);
   const second = C.lieuDansSaisie(vide, B);
   assert.deepEqual([second.note, second.url, second.img, second.imgc], ['Crêpes', 'https://b.example', '', '']);
+});
+
+test('U245 double toucher : le même geste dans la demi-seconde est ignoré, pas un autre ni un geste plus tardif', () => {
+  const v = {};
+  assert.equal(C.doubleToucher(v, 'a', 0), false); assert.equal(C.doubleToucher(v, 'a', 200), true);
+  assert.equal(C.doubleToucher(v, 'b', 200), false); assert.equal(C.doubleToucher(v, 'a', 800), false);
+  const w = {};
+  assert.equal(C.doubleToucher(w, 'port', 0, 100, 200), false);
+  assert.equal(C.doubleToucher(w, 'plage', 200, 102, 205), true, 'autre bouton arrivé sous le doigt');
+  assert.equal(C.doubleToucher(w, 'non', 200, 160, 200), false, 'bouton voisin touché exprès');
+  assert.equal(C.doubleToucher(w, 'bord', 1100, 160, 200), false, 'plus tard');
 });
 test('U236 super badge : catégorie entière seulement ; vide, inconnu ou en double ne comptent pas (#236)', () => {
   const F = [{ id: 'a', nom: 'A', icone: 'x', badges: ['un', 'deux'] }, { id: 'v', nom: 'V', icone: 'y', badges: [] }];

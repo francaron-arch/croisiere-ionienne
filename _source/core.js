@@ -620,6 +620,11 @@ function errGate(etat,m,jour){
 function joursAvant(depart,maintenant){const j=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};return Math.round((j(depart)-j(maintenant))/864e5)}
 function compteARebours(depart,maintenant){const n=joursAvant(depart,maintenant);return n>0?"J − "+n:n===0?"C'est le jour J !":"Bon vent !"}
 
+/* La ligne de chiffres sous la date (#320) : milles et nuits au mouillage du programme affiché. Un nombre nul
+   est tu : « 0 nuit au mouillage » ne donne envie à personne. Sans rien à dire, la ligne disparaît. */
+function ligneChiffres(milles,nuits){const n=Math.round(milles);
+  return[n>0?"≈ "+n+(n>1?" milles":" mille"):"",nuits>0?nuits+(nuits>1?" nuits":" nuit")+" au mouillage":""].filter(Boolean).join(" · ")}
+
 /* ---------- type et genre d'une idée (#119) ---------- */
 /* « Mouillage » n'est plus proposé comme genre (le type « Nuit au mouillage » le dit mieux), sauf à
    une idée qui le porte déjà : elle le garde tant qu'on n'en choisit pas un autre. */
@@ -662,6 +667,14 @@ function etatSync(e){
   if(e.enAttente)return["#f2a03d","Hors ligne : tes modifications partiront au retour du réseau"];
   if(e.copie||e.horsLigne)return["#9aa9b3","Hors ligne : affichage des dernières données reçues"];
   return["#2fa86e","À jour, synchronisé avec l'équipage"]}
+
+/* ---------- double toucher (#245) ----------
+   Le second toucher d’un bouton à bascule, moins d’une demi-seconde après le premier, défaisait le choix. La liste
+   peut avoir bougé entre les deux (vote raccourci, idées retriées) : le même endroit de l'écran (24 px)
+   compte aussi, pas seulement le même bouton. vus : mémoire ; x, y à 0 : clavier. true = à ignorer. */
+function doubleToucher(vus,cle,t,x=0,y=0){const d=vus.ici,pres=v=>t-v<450;
+  if(cle in vus&&pres(vus[cle])||d&&(x||y)&&pres(d.t)&&Math.hypot(x-d.x,y-d.y)<24)return true;
+  vus[cle]=t;vus.ici={t,x,y};return false}
 
 /* ---------- mesure d'usage (#179) ---------- */
 /* Date du lundi (UTC) de la semaine d'un instant : « 2026-12-21 ». C'est le nom de la fiche des totaux. */

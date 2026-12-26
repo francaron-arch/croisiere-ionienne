@@ -2,10 +2,15 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.9.4
+Dans la vraie appli : 2.12.0
 
 ## 2.17.0 · 26/12
 - Vraie carte : un bouton « Carte » montre la zone et son poids, puis la télécharge (environ 10 Mo). Côtes précises, villages et rues, même sans réseau. En ligne, on peut dézoomer au-delà de la zone.
+
+## 2.16.1 · 26/12
+- Accueil : sous la date, une ligne donne les milles de la semaine et les nuits au mouillage, même quand des pastilles sont affichées. Elle remplace les quatre cases.
+- Chercher des idées : la liste reste quand le programme se met à jour ; sans réponse du réseau, un message arrive au bout de 10 secondes avec « Réessayer ».
+- « Je prends », un vote, 👍 et 👎 : toucher deux fois vite ne défait plus le choix.
 
 ## 2.16.0 · 26/12
 - À bord : le jour réel est marqué dans la barre des jours, « Aujourd'hui » s'y ramène d'un toucher, les milles portent leur unité et « Nuit : … » ouvre la fiche.

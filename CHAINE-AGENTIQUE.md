@@ -112,7 +112,7 @@ Les autres tâches à heure fixe (sauvegarde, retours, usage) ne codent rien (§
 | Mémoire du projet | les règles du coordinateur, les préférences de François | coordinateur, fils | on apprend quelque chose de durable |
 | Dépôt `croisiere-ionienne-suivi` (privé) | les tickets, les échanges entre agents, les rétrospectives | fils, suivi | à chaque palier |
 | Dépôt `croisiere-ionienne-recette` (public) | le site d'essai, généré | `recette.py` seulement | chaque recette |
-| Dépôt `croisiere-ionienne-sauvegardes` (privé) | les copies de la base, les retours, les totaux d'usage | robots | chaque semaine, toutes les deux heures, le jeudi |
+| Dépôt `croisiere-ionienne-sauvegardes` (privé) | les copies de la base, les retours, les totaux d'usage | robots | chaque lundi (et les nuits du 21 au 29 août), toutes les deux heures, le jeudi |
 | Firebase | le voyage, les essais (`rec_…`), les règles d'accès | l'appli ; les règles, par François à la main | |
 
 ## 5. Ce qui bloque vraiment, et ce qui n'est qu'une consigne
@@ -147,7 +147,7 @@ Les autres tâches à heure fixe (sauvegarde, retours, usage) ne codent rien (§
 | 10 idées non triées, ou plus aucun ticket en cours (tous en recette) | revue du backlog, avec le sprint suivant | product, lancé par le fil du kanban |
 | À la demande, et avant le gel de juin 2027 | audit complet de l'appli, dix tickets au plus (`.claude/skills/audit/SKILL.md`) | fil |
 | Toutes les deux heures | les retours de l'appli sont relevés ; `retours.py` en fait des tickets ; Claude n'est appelé que s'il y a du nouveau | robot |
-| Chaque lundi | sauvegarde de la base | robot |
+| Chaque lundi ; programmée aussi chaque nuit du 21 au 29 août | sauvegarde de la base | robot |
 | Le 1er du mois | point mensuel : cinq mesures (`mesures.py`), date de la dernière sauvegarde | fil |
 | Le 2 du mois | répétition d'une restauration sur une fausse base | robot |
 

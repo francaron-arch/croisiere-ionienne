@@ -184,9 +184,9 @@ T('A5', "Accueil : l'annonce n'est jamais cachée en haut (écran court de navig
   ok(await vis(p, '#goCrew'), 'bouton « Espace équipage » inatteignable');
   await shot(p, 'A5'); return p;
 });
-T('A6', 'Accueil : pas de prix, tuile « îles à explorer »', async () => {
+T('A6', 'Accueil : pas de prix, la ligne des milles et des nuits', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
-  const t = await txt(p, '#sfig'); ok(/îles à explorer/.test(t), 'tuile îles absente'); ok(!/€/.test(t), 'un prix est affiché sur l\'accueil');
+  const t = await txt(p, '#sfig'); ok(/^≈ \d+ milles · \d+ nuits au mouillage$/.test(t), 'ligne de chiffres : ' + t); ok(!/€/.test(t), 'un prix est affiché sur l\'accueil');
   return p;
 });
 
@@ -2480,7 +2480,7 @@ T('E87', 'Petit écran : « Urgences » visible sans défiler, même avec une an
 
 T('E88', 'Accueil et « Spots vérifiés » : nuits et milles suivent le programme (#105)', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
-  const nuits = () => p.$$eval('#sfig div', a => a.find(e => /nuits au mouillage/.test(e.textContent)).querySelector('b').textContent);
+  const nuits = () => p.$eval('#sfig', e => e.textContent.match(/(\d+) nuits? au mouillage/)[1]);
   const milles = () => p.$eval('#checks', e => e.textContent.match(/≈ (\d+) MN sur la semaine/)[1]);
   const carte = () => p.$eval('#cards .ovc .stats', e => e.textContent);
   ok(await nuits() === '5', 'nuits au départ : ' + await nuits());
@@ -2543,7 +2543,7 @@ T('E93', 'Police : un service qui ne répond pas ne retarde pas l\'ouverture (#1
   p.removeAllListeners('request');
   p.on('request', r => { const u = r.url(); if (u.startsWith(BASE)) return r.continue(); if (/fonts\.googleapis/.test(u)) return suspendues.push(r); r.abort(); });
   const t0 = Date.now(); await p.goto(BASE + '/index.html?local#k=demo', { waitUntil: 'domcontentloaded', timeout: 8000 });
-  await p.waitForSelector('#sfig div', { timeout: 5000 });
+  await p.waitForSelector('#sfig:not(:empty)', { timeout: 5000 });
   ok(suspendues.length > 0, 'la police n\'est pas demandée');
   ok(Date.now() - t0 < 5000, 'ouverture en ' + (Date.now() - t0) + ' ms');
   for (const r of suspendues) r.abort().catch(() => {});
@@ -2754,14 +2754,34 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
   await p.setViewport({ width: 360, height: 765, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
   const z = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { sous: getComputedStyle(document.querySelector('#splash h1+p')).display, titre: r('#splash h1').bottom, pas: r('#todoH').top, vide: innerHeight - r('#spCred').bottom }; });
   ok(z.sous === 'none' && z.titre < 765 / 2 && z.pas > 765 / 2 && z.vide <= 20, 'zones : ' + JSON.stringify(z));
-  /* sans pastilles ni paragraphe : les chiffres ne collent pas au titre ; « non relié » reste en haut */
+  /* sans pastilles ni paragraphe : la ligne de chiffres, sous la date, ne colle pas au titre ; « non relié » reste en haut */
   await p.setViewport(MOB); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=trip' });
-  const ec = await p.evaluate(() => { const f = document.getElementById('sfig'); if (!f.offsetParent) return 99; return f.getBoundingClientRect().top - document.querySelector('#splash h1').getBoundingClientRect().bottom; });
-  ok(ec >= 12, 'chiffres collés au titre : ' + ec);
+  const ec = await p.evaluate(() => { const f = document.getElementById('sfig'); if (!f.offsetParent) return 99; return document.querySelector('#splash h1').getBoundingClientRect().top - f.getBoundingClientRect().bottom; });
+  ok(ec >= 6, 'chiffres collés au titre : ' + ec);
   const lh = await p.evaluate(() => { const l = document.getElementById('lienH'); l.innerHTML = '<p>Tu n\'es pas relié à l\'équipage.</p>'; return l.getBoundingClientRect().top; }); ok(lh < 140, '« non relié » pas en haut : ' + lh);
   /* avec une annonce, sur un téléphone courant et un grand écran : « Urgences » et « Découvrir » entiers à l'écran */
   for (const vp of [MOB, DESK]) { await p.setViewport(vp); const n = DBE(); n.news = { a: { t: 'Assurance voyage à prendre avant le 15 mars, pensez à vérifier que votre carte bancaire ne la donne pas déjà.', by: 'skipper', at: J } }; await open(p, { me: 'paul', db: n, query: '?local&phase=prep' }); await shot(p, 'E105-' + vp.width);
     const bas = await p.evaluate(() => ['#urgTop', '#splash .cta'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.height > 20 && r.top >= 0 && r.bottom <= innerHeight; })); ok(bas.every(Boolean), vp.width + ' : hors de l\'écran ' + bas); }
+  return p;
+});
+T('E320', 'Accueil : une ligne « milles · nuits au mouillage » sous la date, qui cède à une annonce (#320)', async () => {
+  const p = await page();
+  const ligne = () => p.evaluate(() => { const s = document.getElementById('sfig'), r = s.getBoundingClientRect(), d = document.querySelector('#newsS~.kick').getBoundingClientRect(), b = document.querySelector('#goB').getBoundingClientRect();
+    return { vue: !!s.offsetParent && r.height > 0, texte: s.textContent, sousDate: r.top >= d.bottom, uneLigne: r.height < 30, bouton: b.bottom <= innerHeight, touchable: !!s.querySelector('a,button') || getComputedStyle(s).cursor === 'pointer' }; });
+  /* équipier avec des pastilles, sur petit et grand écran : avant, les blocs disparaissaient */
+  for (const vp of [{ width: 360, height: 640, isMobile: true, hasTouch: true }, MOB, DESK]) {
+    await p.setViewport(vp); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
+    ok(await has(p, '#todoH button'), 'pastilles absentes');
+    const m = await ligne(); ok(m.vue && /^≈ \d+ milles · \d+ nuits au mouillage$/.test(m.texte) && m.sousDate && m.uneLigne && m.bouton && !m.touchable, vp.width + ' : ' + JSON.stringify(m));
+  }
+  /* elle suit le programme : une journée raccourcie change les milles */
+  const avant = (await ligne()).texte; await open(p, { me: 'paul', db: { ...DBE(), days: { lun: { seq: ['kalamos'] } } }, query: '?local&phase=prep' });
+  ok((await ligne()).texte !== avant, 'ligne inchangée : ' + avant);
+  /* annonce non lue, ou téléphone couché : la ligne s'efface */
+  const n = DBE(); n.news = { a: { t: 'Rendez-vous à la marina.', by: 'skipper', at: J } };
+  for (const vp of [MOB, DESK]) { await p.setViewport(vp); await open(p, { me: 'paul', db: n, query: '?local&phase=prep' }); ok(!(await ligne()).vue, 'ligne avec une annonce, ' + vp.width); }
+  await p.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
+  ok(!(await ligne()).vue, 'ligne sur un téléphone couché');
   return p;
 });
 T('E106', 'Accueil : ce qui est nouveau depuis la dernière visite, gardé jusqu\'à « OK, vu » (#143)', async () => {
@@ -3646,7 +3666,7 @@ T('E284', 'Accueil : téléphone couché, le bouton principal et « Coller mon l
   const cas = { relie: { me: 'paul', db: DBE(), query: '?local&phase=prep' }, 'pas-relie': { hash: 'x' }, visiteur: { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }, message: { me: 'paul', db: n, query: '?local&phase=prep' }, 'message-long': { me: 'paul', db: long, query: '?local&phase=prep' } };
   const p = await page();
   const mesure = () => p.evaluate(() => { const R = s => { const e = document.querySelector(s), r = e && e.getBoundingClientRect(); return r && r.height ? r : null; };
-    const entier = s => { const r = R(s); return !!r && r.top >= 0 && r.bottom <= innerHeight; }, t = R('#splash h1'), sous = R('#todoH:not(:empty)') || R('#splash .sfig:not(:empty)') || R('#goB');
+    const entier = s => { const r = R(s); return !!r && r.top >= 0 && r.bottom <= innerHeight; }, t = R('#splash h1'), sous = R('#todoH:not(:empty)') || R('#goB');
     return { lu: [...document.querySelectorAll('.newsb p')].slice(0, 1).every(e => e.scrollHeight <= e.clientHeight + 1), cta: entier('#goB'), lien: entier('#lienB'), urg: entier('#urgTop') || entier('#goUrg'), rem: entier('#spRet'), espace: t ? Math.round(sous.top - t.bottom) : null }; });
   for (const [w, h] of [[667, 375], [844, 390], [320, 568], [360, 640]]) {
     await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true });
@@ -4022,6 +4042,62 @@ T('E2422', 'carte détaillée : sans réseau et après une nouvelle version publ
   ok(demandes.some(u => /openfreemap/.test(u)), 'reste du monde non demandé au dézoom');
   e = await carteEtat(p); ok(e.vrai && !(await cls(p, '#mapbox', 'monde')), 'service en panne : la carte dessinée devait rester autour');
   await p.evaluate(() => caches.delete('cartes-ion27'));
+  return p;
+});
+
+T('E247', 'Recherche d\'idées : le programme reçu garde la liste ; réseau muet : message en 10 s et « Réessayer », au mot, au genre et autour d\'un point (#247)', async () => {
+  const p = await page();
+  /* réseau « muet » : la demande ne répond jamais, seul l'abandon la termine */
+  await p.evaluateOnNewDocument(() => { const f = window.fetch, rep = j => Promise.resolve(new Response(JSON.stringify(j), { status: 200 }));
+    window.fetch = (u, o) => { const s = String(u); if (!/photon|nominatim|wikipedia|wikimedia/.test(s)) return f(u, o);
+      if (window.__muet) return new Promise((_, ko) => { if (o && o.signal) o.signal.addEventListener('abort', () => ko(new DOMException('abandon', 'AbortError'))); });
+      if (/nominatim/.test(s)) return rep([{ lat: '38.4480', lon: '20.6950', name: 'Taverne Essai', display_name: 'Taverne Essai, Kioni', category: 'amenity', type: 'restaurant' }]);
+      return rep(/photon/.test(s) ? { features: [] } : { query: { pages: {} } }); }; });
+  await open(p, { me: 'paul', db: DBU(), query: '?local&phase=prep' }); await enter(p); await card(p);
+  await p.$eval('#shB [data-a3n]', e => e.click()); await sleep(300); await p.$eval('#shB [data-xc="resto"]', e => e.click()); await sleep(1800);
+  ok(/Taverne Essai/.test(await txt(p, '#shB .edb')), 'pas de liste : ' + await txt(p, '#shB .edb'));
+  await p.evaluate(() => { const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); x.prog = { ...(x.prog || {}), kioni: { tip: 'Neuf' } }; localStorage.setItem(k, JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: k })); }); await sleep(700);
+  ok(await has(p, '#xpF') && /Taverne Essai/.test(await txt(p, '#shB .edb')), 'liste remplacée par la fiche');
+  const muet = async (quoi, geste, attendu = /Taverne Essai/) => { await p.evaluate(() => { window.__muet = true; }); await geste(); await sleep(7000);
+    ok(/Recherche…/.test(await txt(p, '#shB .edb')), quoi + ' : arrêtée trop tôt'); await sleep(5500);
+    ok(await has(p, '#shB [data-xr]') && /réseau/i.test(await txt(p, '#shB .edb')), quoi + ' : pas de message ni de bouton : ' + await txt(p, '#shB .edb'));
+    await p.evaluate(() => { window.__muet = false; }); await p.$eval('#shB [data-xr]', e => e.click()); await sleep(5000);
+    ok(attendu.test(await txt(p, '#shB .edb')) && !(await has(p, '#shB [data-xr]')), quoi + ' : « Réessayer » sans résultat : ' + await txt(p, '#shB .edb')); };
+  /* lent mais qui répond : le résultat arrive, sans message d'abandon */
+  await p.evaluate(() => { const f = window.fetch; window.__lent = true; window.fetch = (u, o) => window.__lent && /photon|nominatim/.test(String(u)) ? new Promise(r => setTimeout(r, 7000)).then(() => f(u, o)) : f(u, o); });
+  await p.$eval('#xpF input', e => { e.value = 'taverne'; }); await p.$eval('#xpF', f => f.requestSubmit()); await sleep(16000);
+  ok(/Taverne Essai/.test(await txt(p, '#shB .edb')) && !(await has(p, '#shB [data-xr]')), 'réseau lent : ' + await txt(p, '#shB .edb'));
+  await p.evaluate(() => { window.__lent = false; }); await p.$eval('#xpF input', e => { e.value = ''; });
+  await muet('genre', () => p.$eval('#shB [data-xc="bar"]', e => e.click()));
+  await muet('mot', async () => { await p.$eval('#xpF input', e => { e.value = 'taverne'; }); await p.$eval('#xpF', f => f.requestSubmit()); });
+  await muet('autour d\'un point', async () => { await p.$eval('#xpNear', e => { e.value = '__pin'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(700); await p.mouse.click(195, 300); await sleep(300); await p.$eval('#xpBL', e => e.click()); }, /lieux sur la carte|Rien trouvé ici/);
+  return p;
+});
+T('E245', 'Deux touchers rapprochés : « Je prends », un vote et un 👍 restent ; un second geste plus tard les annule (#245)', async () => {
+  const p = await page();
+  await open(p, { me: 'paul', db: { crew: CREW, bring: { b1: { t: 'Enceinte', who: null, at: 1 } }, polls: { v1: { q: 'Dîner ?', opts: ['Port', 'Bord'], votes: {}, by: 'skipper', at: 1, closed: false } }, ideas: { i1: { t: 'Crique', cat: 'plage', la: 38.6, lo: 20.8, by: 'lea', at: 1 } } } });
+  const base = () => p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+  /* deux touchers au même endroit de l'écran, comme un doigt pressé */
+  const deux = async s => { const b = await p.$eval(s, e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }); await p.mouse.click(b.x, b.y); await sleep(200); await p.mouse.click(b.x, b.y); await sleep(500); };
+  await crew(p, 'bring'); await deux('#crB [data-a="take"][data-id="b1"]'); ok((await base()).bring.b1.who === 'paul', '« Je prends » annulé');
+  await sleep(600); await p.$eval('#crB [data-a="drop"]', e => e.click()); await sleep(300); ok(!(await base()).bring.b1.who, '« Je lâche » sans effet ensuite');
+  await ctab(p, 'polls'); await deux('#crB [data-a="vote"][data-i="0"]'); ok((await base()).polls.v1.votes.paul === 0, 'vote annulé');
+  await sleep(600); await p.$eval('#crB [data-a="vote"][data-i="0"]', e => e.click()); await sleep(300); ok((await base()).polls.v1.votes.paul == null, 'vote impossible à retirer');
+  /* la liste bouge entre les deux touchers : mon nom quitte « Port », « Plage » remonte sous le doigt */
+  const long = 'Jean-Baptiste-Alexandre-Maximilien';
+  await open(p, { me: 'jb', db: { crew: { ...CREW, jb: { name: long } }, polls: { v2: { q: 'Où ?', opts: ['Port', 'Bord', 'Plage'], votes: { jb: 0, fran: 0, paul: 0, lea: 0 }, by: 'skipper', at: 1, closed: false } } }, query: '?local' }); await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true });
+  await crew(p, 'polls'); const bas = await p.$eval('#crB [data-a="vote"][data-i="1"]', e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.bottom - 4 }; });
+  await p.mouse.click(bas.x, bas.y); await sleep(200); await p.mouse.click(bas.x, bas.y); await sleep(400); ok((await base()).polls.v2.votes.jb === 1, 'vote parti sur un autre choix : ' + JSON.stringify((await base()).polls.v2.votes));
+  /* idées retriées après le premier 👍 : le second toucher ne doit pas aimer la voisine */
+  const idee = t => ({ t, cat: 'plage', la: 38.6, lo: 20.8, by: 'lea', at: 1 });
+  await open(p, { me: 'paul', db: { crew: CREW, ideas: { i1: idee('Une'), i2: idee('Deux'), i3: idee('Trois') } }, query: '?local' });
+  await crew(p, 'ideas'); await deux('#crB [data-a="like"][data-id="i2"]'); const aimees = Object.entries((await base()).ideas).filter(([, x]) => x.likes && x.likes.paul).map(([k]) => k); ok(aimees.join() === 'i2', '👍 reçus : ' + aimees);
+  await sleep(900); await deux('#crB [data-a="like"][data-id="i1"]'); ok((await base()).ideas.i1.likes.paul === true, '👍 d\'idée annulé');
+  await p.click('#crX'); await sleep(400); if (!(await cls(p, '#splash', 'off'))) await enter(p);
+  await card(p); await deux('#envyB [data-vote="s"]'); ok((await base()).envies.paul.s.length === 1, '👍 d\'escale annulé');
+  /* changer d'avis tout de suite : 👍 puis le bouton voisin, au doigt */
+  await sleep(600); const vote = async v => { const b = await p.$eval('#envyB [data-vote="' + v + '"]', e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }); await p.mouse.click(b.x, b.y); await sleep(150); };
+  await vote('s'); await vote('s'); await vote('r'); const d = (await base()).envies.paul; ok(d.r.length === 1 && !d.s.length, '👎 juste après le 👍 ignoré : ' + JSON.stringify(d));
   return p;
 });
 
