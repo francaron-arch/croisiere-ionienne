@@ -92,7 +92,7 @@ function wxForm(day){const w=WXE.base,dir=w&&w.dir!==null?Math.round(w.dir/45)%8
     '<label>Temps<select name="wxcode">'+WXCIELS.map(c=>opt(c,WMO(c)+" "+wxCiel(c),code)).join("")+'</select></label>'+
     '<label>Température (°C)<input name="wxt" type="number" inputmode="numeric" min="-30" max="60" required value="'+(w?w.t:"")+'"></label>'+
     '<label>Houle en mètres (facultatif)<input name="wxwave" type="number" inputmode="decimal" min="0" max="30" step="0.1" value="'+(w&&w.wave!==undefined?w.wave:"")+'"></label>'+
-    '<div class="acts"><button class="btn">Enregistrer</button><button type="button" class="btn s" data-cn="wxno">Annuler</button></div></form>'}
+    '<div class="acts"><button class="btn skm">Enregistrer</button><button type="button" class="btn s" data-cn="wxno">Annuler</button></div></form>'}
 /* un redessin (donnée reçue) ne doit pas effacer ce qui est en train d'être saisi */
 function wxRestore(P,vieux){const f=P.querySelector('form[data-f="wx"]');if(!f||!WXE)return;
   if(vieux&&vieux.wxe===WXE&&Object.keys(WXE.v).length){f.replaceWith(vieux);return}
