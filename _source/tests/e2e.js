@@ -4233,7 +4233,7 @@ T('E2422', 'carte détaillée : sans réseau et après une nouvelle version publ
   await ouvrir(); await p.evaluate(() => caches.delete('cartes-ion27')); await ouvrir();
   await p.click('#fondB'); await sleep(400); await p.click('#fondD [data-fond="dl"]'); await p.waitForFunction(() => document.getElementById('mapbox').classList.contains('vrai'), { timeout: 30000 });
   coupe = true; neuve = true; await p.reload({ waitUntil: 'load' }); await sleep(2000); if (!(await cls(p, '#splash', 'off'))) await enter(p); await sleep(800);
-  let e = await carteEtat(p); ok(e.vrai && e.canvas && /Mettre à jour/.test(e.texte), 'ancienne copie abandonnée : ' + JSON.stringify(e));
+  let e = await carteEtat(p); ok(e.vrai && e.canvas && /↻ Carte/.test(e.texte), 'ancienne copie abandonnée : ' + JSON.stringify(e));
   const echelle = () => txt(p, '#scaleT');
   for (let i = 0; i < 4; i++) { await p.click('#zIn'); await sleep(150); }
   const avant = await echelle(); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await sleep(1200);

@@ -138,7 +138,7 @@ function fondCredit(){const c=$("osmC");c.hidden=!FOND.map;
 function fondApercu(){const z=zoneRect(ZONE.bbox),m=z.w*.25,v=[z.x-m,z.y-m,z.w+2*m,z.h+2*m];
   return'<svg class="fzone" viewBox="'+v.join(" ")+'" role="img" aria-label="'+esc("Zone téléchargée : "+ZONE.nom)+'">'+$("landG").innerHTML+'<rect x="'+z.x+'" y="'+z.y+'" width="'+z.w+'" height="'+z.h+'"/></svg>'}
 function fondDessine(){const b=$("fondB"),l=$("fondL");if(!b)return;const ok=fondPossible(),pret=!!FOND.marque,maj=pret&&!fondAJour();
-  b.hidden=!ok||pret&&!maj&&!FOND.encours;b.textContent=FOND.encours?"⬇ "+Math.floor(100*FOND.fait/FOND.total)+" %":maj?"⬇ Mettre à jour":"⬇ Carte";
+  b.hidden=!ok||pret&&!maj&&!FOND.encours;b.textContent=FOND.encours?"⬇ "+Math.floor(100*FOND.fait/FOND.total)+" %":maj?"↻ Carte":"⬇ Carte"; /* court : « Mettre à jour » couvrait « recadrer » ; la légende et la fenêtre le disent */
   if(l){l.hidden=!ok;l.textContent=maj?"Carte détaillée : à mettre à jour":pret?"Carte détaillée ✓ : gérer":FOND.encours?"Carte détaillée : en cours…":"Carte détaillée : télécharger"}
   fondCredit();if($("fondM").classList.contains("on"))fondFenetre()}
 function fondFenetre(){const pret=!!FOND.marque,maj=pret&&!fondAJour(),total=fondVoulu().reduce((s,f)=>s+f[1],0);
