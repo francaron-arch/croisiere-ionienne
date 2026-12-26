@@ -1566,7 +1566,8 @@ test('U3951 qui peut lire un voyage passé : le bloc selon la connexion, les adr
     new Function('console', 'localStorage', 'document', fs.readFileSync(path.join(__dirname, '..', 'v3', 'entree.js'), 'utf8'))(faux, { getItem: () => null }, { documentElement: { classList: { add() {} } } });
     faux.warn('@firebase/firestore:', 'RestConnection RPC \'Commit\' failed', { writes: [{ update: { name: 'projects/p/databases/(default)/documents/acces/rec-essai-x_abc', fields: { a: { stringValue: 'ami@example.com' } } } }] });
     faux.error(new Error('Missing permissions on voyages/rec-essai-x')); const boucle = {}; boucle.moi = boucle; faux.warn('illisible', boucle); faux.warn('trips/abc : avertissement ordinaire');
-    assert.deepEqual(recu, ['v3 : message de la base masqué (voyages passés)', 'v3 : message de la base masqué (voyages passés)', 'v3 : message de la base masqué (voyages passés)', 'trips/abc : avertissement ordinaire']); }
+    faux.warn('RPC RunQuery failed', { structuredQuery: { from: [{ collectionId: 'acces' }], where: { value: { stringValue: 'moi@example.com' } } } });
+    assert.deepEqual(recu, ['v3 : message de la base masqué (voyages passés)', 'v3 : message de la base masqué (voyages passés)', 'v3 : message de la base masqué (voyages passés)', 'trips/abc : avertissement ordinaire', 'v3 : message de la base masqué (voyages passés)']); }
   const e = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), E = o => Object.assign({ etat: null, liste: null, v: null, acces: null, remis: null }, o);
   const boutons = h => [...h.matchAll(/data-va="([a-z]+)"/g)].map(m => m[1]), moi = { google: true, adresse: true };
   const H = (E0, o) => vaHtml(E(E0), Object.assign({ ouvrable: true, base: true, lie: true, moi, compte: 'm@example.com', rec: true }, o), e);

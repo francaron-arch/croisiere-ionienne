@@ -10,7 +10,7 @@
    Ce fichier n'existe que dans la recette et ne fait rien tant que la 3.0 n'est pas à l'essai (V3). */
 /* etat : null, "…", ou un code d'erreur ; pour : le compte dont viennent liste et accès ; remis : dernière adresse
    retirée, à remettre d'un geste ; saisie : l'adresse en cours de frappe (le bloc est redessiné souvent) */
-const VA={etat:null,liste:null,v:null,acces:null,remis:null,saisie:"",pour:"",occupe:false,ecoute:false,foyer:false};
+const VA={etat:null,liste:null,v:null,acces:null,remis:null,saisie:"",pour:"",occupe:false,ecoute:false,foyer:null};
 function vaBase(){return typeof ST==="object"&&ST&&ST.voyages||null}
 function vaOublie(){VA.liste=null;VA.v=null;VA.acces=null;VA.remis=null;VA.saisie=""}
 /* ce qu'on dit à la personne pour chaque code d'erreur : toujours quoi faire, jamais le détail de la base */
@@ -55,14 +55,16 @@ function vaHtml(E,I,e){
     h+="<h4>Qui peut lire « "+e(v.titre||"ce voyage")+" »</h4>"+
       (E.acces.length?'<ul class="val">'+E.acces.map(a=>"<li><span>"+e(a.a)+'</span> <button class="btn s" data-va="ret" data-id="'+e(a.id)+'" aria-label="Retirer '+e(a.a)+'">Retirer</button></li>').join("")+"</ul>":'<p class="hint2">Personne pour l\'instant : toi seul le vois.</p>')+
       (E.remis?'<p class="hint2">Accès retiré. <button class="btn s" data-va="rem">Remettre</button></p>':"")+
-      '<p><label for="vaMel">Adresse Google de la personne</label><br><input id="vaMel" type="email" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" value="'+e(E.saisie||"")+'"> <button class="btn s" data-va="add">Désigner</button></p>'+
+      '<p><label for="vaMel">Adresse Google de la personne</label><br><input id="vaMel" type="text" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" value="'+e(E.saisie||"")+'"> <button class="btn s" data-va="add">Désigner</button></p>'+
       '<p class="hint2">Elle se connecte avec Google, avec cette adresse précise. Elle voit ce voyage et pas les autres, et jamais les adresses des autres personnes.</p>'}
   return h}
 /* le menu du skipper : le bloc s'ajoute après celui de la 3.0 à l'essai (essai.js), seulement 3.0 allumée */
 const vaTSkipper=tSkipper;
 // eslint-disable-next-line no-func-assign
 tSkipper=function(){if(!V3||!ISSK)return vaTSkipper();const B=vaBase(),ok=typeof ST==="object"&&!!ST;
-  VA.foyer=!!document.activeElement&&document.activeElement.id==="vaMel"; /* le champ d'adresse était actif : il le restera après le redessin */
+  /* le champ d'adresse était actif : après le redessin il le reste, curseur à la même place (champ de type texte :
+     un champ « email » refuse qu'on replace le curseur, et la suite de la frappe partirait au début) */
+  {const c=document.activeElement;VA.foyer=c&&c.id==="vaMel"?[c.selectionStart,c.selectionEnd]:null}
   if(B){
     /* compte changé depuis la dernière lecture (autre onglet, session expirée) : ce qui est affiché n'est plus à lui */
     if(!VA.occupe&&B.moi().uid!==VA.pour){vaOublie();VA.etat=null;VA.pour=B.moi().uid}
@@ -71,7 +73,7 @@ tSkipper=function(){if(!V3||!ISSK)return vaTSkipper();const B=vaBase(),ok=typeof
   else if(ok&&ST.ouvrirVoyages&&!VA.occupe&&!VA.etat)ST.ouvrirVoyages().then(vaDessine,()=>{});
   return vaTSkipper()+vaHtml(VA,{ouvrable:ok&&!!ST.ouvrirVoyages,base:!!B,lie:ok&&!!ST.isGoogle&&ST.isGoogle(),moi:B?B.moi():null,compte:B?B.compte():"",autre:!!B&&B.moi().google&&ok&&!!ST.uid&&B.moi().uid!==ST.uid,rec:!!window.RECETTE},esc)};
 /* après chaque dessin du menu (liste de la page, prévue pour cela) : rendre la main au champ d'adresse */
-APRES_CREW.push(()=>{if(VA.foyer){const c=$("vaMel");if(c&&document.activeElement!==c)c.focus()}});
+APRES_CREW.push(()=>{if(VA.foyer){const c=$("vaMel");if(c&&document.activeElement!==c){c.focus();try{c.setSelectionRange(VA.foyer[0],VA.foyer[1])}catch(_){/* curseur en fin de champ */}}}});
 function vaDessine(){if(CT==="skipper")renderCrew()}
 /* Un geste à la fois : pendant qu'il tourne, les autres touchers sont ignorés. Une erreur devient son code
    (jamais son texte, qui pourrait nommer un compte), montré par vaMessage. f reçoit la base (nulle avant « Ouvrir »). */
@@ -102,7 +104,8 @@ $("crewP").addEventListener("click",ev=>{const b=ev.target.closest("[data-va]");
   else if(g==="de")vaFais(async B=>{vaOublie();await B.deconnecter()}); /* plus rien d'un voyage passé ne reste à l'écran */
   else if(g==="li")vaFais(vaCharge);
   else if(g==="v")vaFais(async B=>{VA.remis=null;VA.acces=null;VA.saisie="";VA.v=id;VA.acces=await B.acces(id)});
-  else if(g==="add")vaFais(B=>vaAcces(B,async()=>{await B.designer(VA.v,VA.saisie);VA.saisie="";VA.remis=null}));
+  /* demande partie mais réponse perdue : si la relecture montre l'adresse, la saisie est vidée (elle est passée) */
+  else if(g==="add")vaFais(async B=>{const a=VA.saisie.trim().toLowerCase();try{await vaAcces(B,async()=>{await B.designer(VA.v,VA.saisie);VA.saisie="";VA.remis=null})}catch(x){if((VA.acces||[]).some(y=>y.a===a)){VA.saisie="";return}throw x}});
   /* retirer : la ligne part de l'écran dès que la base a dit oui, même si la relecture échoue ensuite */
   else if(g==="ret"){const a=(VA.acces||[]).find(x=>x.id===id);vaFais(B=>vaAcces(B,async()=>{await B.retirerAcces(id);VA.acces=(VA.acces||[]).filter(x=>x.id!==id);VA.remis=a?a.a:null}))}
   else if(g==="rem")vaFais(B=>vaAcces(B,async()=>{const a=VA.remis;if(a)await B.designer(VA.v,a);VA.remis=null}));

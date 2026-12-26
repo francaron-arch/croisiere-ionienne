@@ -309,8 +309,11 @@ const TESTS = [
     await p.setOfflineMode(true); await sleep(1500); /* la coupure redessine le menu : on tape après */ await p.type('#vaMel', mel('horsligne')); await click(p, '[data-va="add"]'); await vu(/Pas de réseau/, 'message sans réseau', 30000);
     ok(await p.$eval('#vaMel', x => x.value) === mel('horsligne'), 'saisie perdue après un échec');
     /* le champ garde la main quand le menu se redessine pendant la frappe (une donnée de l'équipage arrive) */
-    await p.focus('#vaMel'); await db.doc('trips/' + base + '/crew/redessin' + T).set({ n: 'Redessin', at: T }); await sleep(1500);
+    await p.$eval('#vaMel', x => { x.value = ''; x.dispatchEvent(new Event('input', { bubbles: true })); }); await p.type('#vaMel', 'abd'); await p.keyboard.press('ArrowLeft');
+    await db.doc('trips/' + base + '/crew/redessin' + T).set({ n: 'Redessin', at: T }); await sleep(1500);
     ok(await p.evaluate(() => document.activeElement && document.activeElement.id) === 'vaMel', 'le champ d’adresse a perdu la main au redessin');
+    await p.keyboard.type('c'); ok(await p.$eval('#vaMel', x => x.value) === 'abcd', 'après un redessin, la frappe ne continue pas où était le curseur : ' + await p.$eval('#vaMel', x => x.value));
+    await p.$eval('#vaMel', x => { x.value = ''; x.dispatchEvent(new Event('input', { bubbles: true })); }); await p.type('#vaMel', mel('horsligne'));
     await click(p, '[data-va="ret"]'); await vu(/Pas de réseau/, 'message sans réseau (retirer)', 30000);
     let range = await p.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage));
     ok(!range.includes('@example.com') && !range.includes(v) && !/acces\/|voyages\//.test(range), 'adresse ou chemin d’un voyage passé rangé dans le téléphone après un geste raté : ' + (range.match(/.{80}(@example\.com|acces\/|voyages\/).{80}/) || [''])[0]);

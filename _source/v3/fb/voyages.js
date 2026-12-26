@@ -50,7 +50,7 @@ export function accesVoyages(o){
   /* lire un document : absent et refusé confondus (null), le reste (réseau) remonte */
   const un=async p=>{try{const s=await tard(getDocFromServer(at(p)));return s.exists()?s.data():null}catch(e){if(interdit(e))return null;throw e}};
   /* écrire : une transaction, un seul essai. f reçoit la transaction et y pose ses écritures. */
-  const ecrire=(f,ms)=>tard(runTransaction(db,async tx=>{f(tx)},{maxAttempts:1}),ms||DELAI,"timeout");
+  const ecrire=(f,ms)=>tard(runTransaction(db,async tx=>{await f(tx)},{maxAttempts:1}),ms||DELAI,"timeout");
   /* dans une mise à jour ou une fusion, « null » efface le champ (une légende ôtée ne doit pas rester lisible) ;
      au premier niveau seulement : un « null » plus profond est écrit tel quel */
   const efface=m=>{const r={};for(const k of Object.keys(m))r[k]=m[k]===null?deleteField():m[k];return r};

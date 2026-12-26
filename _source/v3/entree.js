@@ -7,7 +7,9 @@ if(V3)document.documentElement.classList.add("v3on");
 /* Le journal de débogage de l'appli (app.html) range dans le téléphone tout avertissement de la console, et ne
    masque que les chemins de la croisière. Quand une écriture d'un voyage passé échoue, la bibliothèque Firebase
    écrit dans la console le chemin (voyage, fiche d'accès) et la requête, donc l'adresse de la personne désignée :
-   ces messages sont remplacés ici, avant d'atteindre le journal. Un message illisible est masqué aussi. */
+   ces messages sont remplacés ici, avant d'atteindre le journal (aussi une requête de liste, qui nomme le dossier
+   sans barre). Un message illisible est masqué aussi. Limite connue : une erreur non rattrapée (événements « error »
+   et « unhandledrejection » de app.html) ne passe pas par la console ; l'accès aux voyages rattrape tout pour cela. */
 ["log","info","debug","warn","error"].forEach(m=>{const f=console[m];if(typeof f!=="function")return;
   console[m]=function(...a){let t;try{t=a.map(x=>typeof x==="string"?x:x instanceof Error?x.name+" "+x.message+" "+(x.stack||""):JSON.stringify(x)).join(" ")}catch(_){t="voyages/"}
-    return/(voyages|acces)\//.test(t)?f.call(console,"v3 : message de la base masqué (voyages passés)"):f.apply(console,a)}});
+    return/(voyages|acces)\/|collectionId\W{1,4}(voyages|acces)/.test(t)?f.call(console,"v3 : message de la base masqué (voyages passés)"):f.apply(console,a)}});
