@@ -34,7 +34,8 @@ const okDocs=l=>(Array.isArray(l)?l:[]).filter(d=>d&&okId(d.id));
 const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"];
 /* ---------- dates du voyage (#435) ----------
    Calculées à chaque appel, jamais gardées au chargement : la 3.0.0 pourra remplacer le contenu de VOYAGE
-   (sur place) par celui de la base sans qu'une date de l'ancien reste quelque part. Donc pas de
+   (sur place) par celui de la base et tout nouveau calcul suivra. Ce qui est dessiné une seule fois au chargement
+   (bouton de l'accueil selon la phase, boutons de la carte détaillée) sera à redessiner à ce moment-là. Pas de
    « const X=…VOYAGE… » en tête de fichier (U435 le vérifie). Des « function » et non des constantes :
    app/infos.js s'en sert avant que ce fichier-ci ne soit déroulé. */
 /* date d'un moment du voyage, à l'heure du téléphone : voyageLe(VOYAGE.depart) */
