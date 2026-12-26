@@ -65,8 +65,9 @@ export function connect() {
     async apply(k, c, saved, plan) { await ecrire(plan, saved, id => 'trips/' + k + '/' + c + '/' + id); },
   };
 }
-/* date Firestore passée par le JSON d'une copie ({_seconds, _nanoseconds}) : rendue telle qu'elle était */
-export const revivre = (_, v) => v && typeof v === 'object' && Object.keys(v).length === 2 && Number.isInteger(v._seconds) && Number.isInteger(v._nanoseconds) ? new Timestamp(v._seconds, v._nanoseconds) : v;
+/* date Firestore passée par le JSON d'une copie ({_seconds, _nanoseconds}) : rendue telle qu'elle était. Hors des bornes
+   permises, ce n'en est pas une (n'importe qui peut écrire ces deux champs) : laissée telle quelle, sinon elle bloquerait toute la copie */
+export const revivre = (_, v) => v && typeof v === 'object' && Object.keys(v).length === 2 && Number.isInteger(v._seconds) && Number.isInteger(v._nanoseconds) && v._seconds >= -62135596800 && v._seconds <= 253402300799 && v._nanoseconds >= 0 && v._nanoseconds < 1e9 ? new Timestamp(v._seconds, v._nanoseconds) : v;
 /* message d'erreur sans chemin de document : un chemin contient la clé du voyage */
 export function fail(e) {
   console.error(e && e.code === 7 ? 'Accès refusé : pour restaurer, ajouter le rôle « Utilisateur Cloud Datastore » au compte de service.' : 'Erreur Firebase' + (e && e.code !== undefined ? ' (code ' + e.code + ')' : ' : ' + String(e && e.message).replace(/(trips|pub|voyages|acces|histoire|declares)\/\S+/g, '$1/…').replace(/\S+@\S+/g, '…')));

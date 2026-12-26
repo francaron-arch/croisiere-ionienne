@@ -117,7 +117,7 @@ assert.equal(readFileSync(join(tmp, 'casse.json'), 'utf8'), '{"voy');
 // 5 quater. (B7) lien visiteur (#274) : la restauration ne le rouvre ni ne le ferme ; base perdue, il revient coupé
 const admin = (p, o) => fetch('http://127.0.0.1:8085/v1/projects/demo-ion27/databases/(default)/documents/' + p, { method: o ? 'PATCH' : 'DELETE', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: o && JSON.stringify({ fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === null ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: v } : { stringValue: v }])) }) }).then(r => assert.ok(r.ok));
 const lire = async p => { const r = await fetch('http://127.0.0.1:8085/v1/projects/demo-ion27/databases/(default)/documents/' + p, { headers: { Authorization: 'Bearer owner' } }); return r.status === 404 ? null : (await r.json()).fields; };
-const restaurer = (f, quoi) => execFileSync('node', [join(B, 'restore.mjs'), f, quoi], { env, encoding: 'utf8', stdio: 'pipe' });
+const restaurer = (f, quoi, plus = {}) => execFileSync('node', [join(B, 'restore.mjs'), f, quoi], { env: { ...env, ...plus }, encoding: 'utf8', stdio: 'pipe' });
 const avecLien = join(tmp, 'lien.json.gz'), coupee = join(tmp, 'coupee.json.gz'), kh = createHash('sha256').update(KEY).digest('hex');
 await admin(base + '/conf/pub', { vk: 'visiteurA', off: false, at: 7 }); execFileSync('node', [join(B, 'backup.mjs'), avecLien], { env, stdio: 'pipe' });
 await admin(base + '/conf/pub', { vk: null, off: true, at: 8 }); execFileSync('node', [join(B, 'backup.mjs'), coupee], { env, stdio: 'pipe' });
@@ -205,7 +205,8 @@ assert.equal(await lire('acces/' + V1 + '_abc'), null, 'un accès retiré est re
 assert.deepEqual([(await lire('voyages/' + V1)).titre.stringValue, (await lire('voyages/' + V1)).uid.stringValue], ['Titre secret', 'g-autre']);
 assert.equal((await lire('voyages/' + V2)).titre.stringValue, 'Changé depuis', 'un autre voyage a bougé'); assert.equal((await lire(base + '/crew/lea')).name.stringValue, 'Léa 2', 'la croisière a bougé');
 // remettre la croisière ne touche pas aux voyages passés, et n'annule ni ne remplace le passage en historique
-await admin('histoire/' + HK, { etat: 'du jour' }); restaurer(vf, 'tout');
+await admin('histoire/' + HK, { etat: 'du jour' }); await admin('declares/e1'); restaurer(vf, 'tout'); assert.equal(await lire('declares/e1'), null, 'une déclaration retirée est revenue');
+await admin('histoire/' + HK); assert.match(restaurer(vf, 'ideas'), /ATTENTION : 1 voyage\(s\) en historique/); await admin('histoire/' + HK, { etat: 'du jour' });
 assert.equal((await lire('voyages/' + V2)).titre.stringValue, 'Changé depuis'); assert.equal((await lire('histoire/' + HK)).etat.stringValue, 'du jour');
 await admin(base + '/voyage/plus', { nom: 'x' }); restaurer(file, 'tout'); assert.ok(await lire(base + '/voyage/plus'), 'une copie d\'avant #408 efface le contenu du voyage');
 // refus sans rien écrire : repère inconnu, fichier coupé, autre projet, fichier absent
@@ -216,7 +217,7 @@ for (const [q, plus, f] of [['00000000', {}, vv], ['tous', {}, coupé], ['tous',
   assert.throws(() => restV(q, plus, f), e => { muet(e.stdout + e.stderr); return e.status === 1 && !/remis/.test(e.stdout); });
 assert.equal((await lire('voyages/' + V2)).titre.stringValue, 'Changé depuis');
 // base perdue : contenu et dates reviennent, le voyage reste fermé au lien, personne n'a d'accès ; la répétition le vérifie
-await vider(); restaurer(vf, 'tout'); assert.match(restV('tous'), /jamais remis/);
+await vider(); restaurer(vf, 'tout', { BASE_VIDE: 'true' }); assert.match(restV('tous'), /jamais remis/);
 assert.equal((await lire('histoire/' + HK)).etat.stringValue, 'ferme', 'l\'historique est rouvert au lien'); assert.ok(await lire(base + '/voyage/ion27'));
 assert.equal((await lire('voyages/' + V1 + '/ajouts/a1')).at.timestampValue, date); assert.equal(await lire('acces/' + V1 + '_abc'), null); assert.equal(await D1('auteurs/a1'), null); assert.equal(await D1('dossierneuf/x'), null); assert.ok(await lire('declares/e1'), 'voyage déclaré perdu');
 execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' });
@@ -229,11 +230,11 @@ await admin('voyages/' + V1 + '/photos/p1', { img: 'data:p1', vis: true }); awai
 // une photo retirée au moment de la copie ne revient pas, même base perdue ; 25 grosses photos passent (le faux Firebase bloque au-delà de 4 Mo par lot)
 await vider(); await admin('trips/' + KEY + '/crew/lea', { name: 'L' }); await admin('voyages/' + V1, { titre: 'x' }); await admin('voyages/' + V1 + '/photos/p1', { vis: true }); await admin('voyages/' + V1 + '/retraits/p1', { par: 'x' });
 for (let i = 0; i < 25; i++) await admin('voyages/' + V1 + '/photos/g' + i, { img: 'a'.repeat(7e5) });
-await brut('histoire/' + HK, { le: { timestampValue: date } });
+await brut('histoire/' + HK, { le: { timestampValue: date } }); await brut(base + '/ideas/piege', { d: { mapValue: { fields: { _seconds: { integerValue: '900000000000000' }, _nanoseconds: { integerValue: '0' } } } } }); await admin('voyages/' + V1 + '/ajouts/s', { t: 'a\u2028b' });
 execFileSync('node', [join(B, 'backup.mjs'), vf], { env, stdio: 'pipe' }); await vider(); restaurer(vf, 'tout');
 execFileSync('node', [join(B, 'restore-voyages.mjs'), vv, 'tous'], { env, stdio: 'pipe', timeout: 60000 });
 assert.equal(await D1('photos/p1'), null, 'photo retirée revenue après une base perdue'); assert.ok(await D1('photos/g24')); assert.equal((await lire('histoire/' + HK)).le.timestampValue, date);
-execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' }); assert.match(repV2(), /Voyages passés : 27 éléments/);
+execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' }); assert.match(repV2(), /Voyages passés : 28 éléments/);
 await admin('voyages/' + V1 + '/photos/p1', { vis: true }); execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' }); assert.throws(repV2, e => /retiré est revenu/.test(e.stderr));
 // second fichier impossible à écrire : la copie de la croisière existe, l'alerte est posée
 mkdirSync(join(tmp, 'plein.voyages.json.gz')); writeFileSync(join(tmp, 'plein.voyages.json.gz', 'x'), ''); 

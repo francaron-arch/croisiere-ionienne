@@ -49,7 +49,7 @@ jobs:
           GCLOUD_PROJECT: demo-ion27
         run: >-
           npx firebase emulators:exec --only firestore --project demo-ion27
-          "node _source/backup/restore.mjs /tmp/copie.json.gz tout
+          "BASE_VIDE=true node _source/backup/restore.mjs /tmp/copie.json.gz tout
           && if [ -f /tmp/copie.voyages.json.gz ]; then node _source/backup/restore-voyages.mjs /tmp/copie.voyages.json.gz tous; fi
           && node _source/backup/backup.mjs /tmp/relue.json.gz
           && node _source/backup/repetition.mjs /tmp/copie.json.gz /tmp/relue.json.gz"

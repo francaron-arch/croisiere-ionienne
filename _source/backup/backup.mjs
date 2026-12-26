@@ -28,7 +28,7 @@ writeFileSync(out, gz);
    un repère, et rotate.mjs publie la copie puis s'arrête en erreur (mail). */
 const alerte = voisin(out) + '.alerte'; rmSync(alerte, { force: true });
 let passes = { n: 0, lignes: [] };
-try { passes = await copierVoyages(f, voisin(out)); } catch (_) { try { rmSync(voisin(out), { force: true }); } catch (_) {} writeFileSync(alerte, '1'); passes = { n: 0, lignes: ['ATTENTION : les voyages passés n\'ont pas pu être copiés.'] }; }
+try { passes = await copierVoyages(f, voisin(out)); } catch (e) { try { rmSync(voisin(out), { force: true }); } catch (_) {} writeFileSync(alerte, '1'); passes = { n: 0, lignes: ['ATTENTION : les voyages passés n\'ont pas pu être copiés (' + String((e && e.code) ?? 'erreur') + ').'] }; }
 const lines = ['Sauvegarde du ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', 'Voyages : ' + s.trips, ...tripLines(trips), 'Éléments copiés : ' + s.total,
   ...Object.entries(s.counts).map(([c, n]) => '  ' + c.padEnd(6) + ' ' + n), ...Object.entries(racine).map(([c, l]) => '  ' + c.padEnd(6) + ' ' + Object.keys(l).length), ...passes.lignes, 'Taille : ' + (gz.length / 1024).toFixed(1) + ' Ko', 'Durée : ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s'];
 console.log(lines.join('\n'));

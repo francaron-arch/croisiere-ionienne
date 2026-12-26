@@ -90,4 +90,5 @@ jobs:
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           PARTIES: ${{ inputs.parties }}
+          BASE_VIDE: ${{ inputs.base_vide }}
         run: node app/_source/backup/restore.mjs /tmp/copie.json.gz "$PARTIES"

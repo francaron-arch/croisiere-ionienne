@@ -18,7 +18,7 @@ export async function copierVoyages(f, file) {
   rmSync(file, { force: true });
   const ids = await f.voyages(), lignes = [];
   if (!ids.length) return { n: 0, lignes };
-  let n = 0; const ligne = o => JSON.stringify(o) + '\n';
+  let n = 0; const ligne = o => JSON.stringify(o).replace(/[\u2028\u2029]/g, c => '\\u' + c.charCodeAt(0).toString(16)) + '\n'; // des versions de Node y coupent la ligne
   async function* tout() {
     yield ligne({ format: 1, at: new Date().toISOString(), projet: f.projet });
     for (const v of ids) {

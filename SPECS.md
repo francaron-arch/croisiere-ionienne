@@ -482,7 +482,7 @@ Mise à jour le 26/12, v2.24.3 🧪.
 - ✅ v2.9.2 (#274) : après une perte complète, le skipper reprend son rôle avant de restaurer.
 - ✅ v2.17.1 (#308) : la copie garde aussi qui est le skipper (un identifiant, sans nom ni adresse). Une restauration complète lui rend son rôle s'il a disparu, sans jamais remplacer un autre compte. Ne vaut que pour les copies faites après la mise en production de ce changement.
 - 🧪 (#408) : la copie sait aussi garder les futurs voyages en base : un voyage par voyage, dans un second fichier privé. Aujourd'hui il n'y en a aucun, rien ne change. Une panne de ce second fichier n'empêche pas la copie de la croisière, et le skipper est prévenu.
-- 🧪 (#408) : on peut remettre un seul voyage sans toucher aux autres ni à la croisière. Une photo retirée ne revient pas, un ajout de l'équipage n'est ni effacé ni remplacé, et aucun accès n'est jamais redonné : après une perte complète, le skipper redésigne les personnes.
+- 🧪 (#408) : on peut remettre un seul voyage sans toucher aux autres ni à la croisière. Une photo retirée ne revient pas (sauf si toute la base est perdue et que le retrait est plus récent que la copie : à refaire), un ajout de l'équipage n'est ni effacé ni remplacé, et aucun accès n'est jamais redonné : après une perte complète, le skipper redésigne les personnes.
 - La restauration a été essayée le 24/12/2026 sur une base jetable, avec une vraie copie : contenu identique. Elle est rejouée le 2 de chaque mois.
 - À vérifier : le premier passage automatique du lundi (ticket #59).
 
