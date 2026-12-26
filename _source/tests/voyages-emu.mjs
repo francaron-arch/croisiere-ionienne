@@ -8,7 +8,7 @@
      historique d'une recette (rec_) d'un voyage déclaré en base : skippers, owner et skdev de la recette, owner et skdev
        du vrai voyage, conf/pub, pub/<lien>, declares = 8 (marge 2) ; d'un voyage de la liste : 7 ; sans recette : 5
      fiche d'un voyage passé créée : skippers, owner, skdev = 3 (6 depuis la recette d'un voyage déclaré en base)
-     ajout écrit, photo ou ajout caché : fiche, accès, auteurs = 3 ; marque de retrait par l'auteur : 1
+     ajout écrit : fiche, accès, auteurs, retraits = 4 ; photo ou ajout caché : 3 ; marque de retrait par l'auteur : 2
      écriture d'équipage dans un voyage déclaré en base : declares, histoire = 2 ; par le skipper : 3 ou 4
      vitrine écrite : skippers, owner, skdev, histoire, declares = 5 au plus
    Essayé ci-dessous : B37 (historique de la recette), B38 (voyage déclaré en base, usage plein). */
@@ -111,6 +111,9 @@ await denied(setDoc(at(pr, acc(V, 'pas-une-adresse')), fiche(V, 'pas-une-adresse
 { const a = 'ligne\n' + AMI; await denied(setDoc(at(pr, acc(V, a)), fiche(V, a, pr.uid)), 'adresse avec un retour à la ligne'); }
 for (const a of [AMI, AMI2, NONV, MDP]) await setDoc(at(pr, acc(V, a)), fiche(V, a, pr.uid));
 await setDoc(at(pr2, acc(V2, AMI2)), fiche(V2, AMI2, pr2.uid));
+// un voyage qui s'efface ou qui est effacé ne reçoit plus d'accès (il revivrait à un nouvel import) ; en import, oui
+{ const x = 'tard-' + T + '@example.com', avant = (await getDoc(at(pr2, 'voyages/' + V2))).data().etat; for (const e of ['retrait', 'retire']) { await updateDoc(at(pr2, 'voyages/' + V2), { etat: e }); await denied(setDoc(at(pr2, acc(V2, x)), fiche(V2, x, pr2.uid)), 'accès donné à un voyage « ' + e + ' »'); }
+  await updateDoc(at(pr2, 'voyages/' + V2), { etat: 'import' }); await setDoc(at(pr2, acc(V2, x)), fiche(V2, x, pr2.uid)); await deleteDoc(at(pr2, acc(V2, x))); await updateDoc(at(pr2, 'voyages/' + V2), { etat: avant === undefined ? deleteField() : avant }); }
 await denied(setDoc(at(pr, acc(V, AMI)), fiche(V, AMI, pr.uid)), 'accès réécrit (jamais de modification)');
 // qui lit quoi : le propriétaire les siens, la personne les siens, personne ceux d'un autre
 assert.equal((await getDocs(query(collection(pr.db, 'acces'), where('p', '==', pr.uid)))).size, 4);
@@ -224,9 +227,10 @@ await updateDoc(at(pr, ph + 'o1'), { legende: 'Corrigée' }); await updateDoc(at
 // plus de 10 minutes après : seul le propriétaire remet
 await updateDoc(at(ami, ph + 'o2'), cacher(ami)); await updateDoc(at(pr, ph + 'o2'), { cacheeAt: Timestamp.fromMillis(Date.now() - 11 * 60000) });
 await denied(updateDoc(at(ami, ph + 'o2'), remettre(ami)), 'photo remise plus de 10 minutes après');
-await updateDoc(at(pr, ph + 'o2'), { cachee: false }); assert.ok(await lire(ami, ph + 'o2'));
+await denied(updateDoc(at(pr, ph + 'o2'), { cachee: false }), 'photo remise par le propriétaire en laissant le nom de qui l’avait cachée');
+await updateDoc(at(pr, ph + 'o2'), remettre()); assert.ok(await lire(ami, ph + 'o2'));
 // le propriétaire cache lui-même : il ne laisse le nom de personne, et un désigné ne peut pas remettre
-await denied(updateDoc(at(pr, ph + 'o2'), { cachee: true }), 'photo cachée par le propriétaire en laissant le nom d’un désigné');
+await denied(updateDoc(at(pr, ph + 'o2'), { cachee: true, cacheePar: ami.uid }), 'photo cachée par le propriétaire en laissant le nom d’un désigné');
 await updateDoc(at(pr, ph + 'o2'), { cachee: true, cacheePar: deleteField(), cacheeAt: deleteField() });
 await denied(updateDoc(at(ami, ph + 'o2'), remettre(ami)), 'photo cachée par le propriétaire, remise par un désigné');
 await updateDoc(at(pr, ph + 'o2'), { cachee: false });

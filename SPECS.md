@@ -732,7 +732,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Un second voyage se déclare en base, sans republier les règles.
 
 ### Voyages passés : importer, lire, carte, « Mes voyages » (#396, #397, #398, #400)
-🧪 26/12/2026, **dans la recette seulement**, après « Essayer la 3.0 ». Écrans dans `_source/v3/voyage*.js` et `voyages.css` ; plan : `_source/plans/2026-12-26-lire-voyages-passes.md`. Tant que la connexion à part (#395) n'est pas branchée, les écrans tournent sur une base en mémoire en mode démo ; le moteur, lui, est essayé avec les vraies règles (L1 à L5).
+🧪 26/12/2026, **dans la recette seulement**, après « Essayer la 3.0 ». Écrans dans `_source/v3/voyage*.js` et `voyages.css` ; plan : `_source/plans/2026-12-26-lire-voyages-passes.md`. Les écrans lisent la base par la connexion à part (#395) ; en mode démo, une base en mémoire la remplace. Le moteur est essayé avec les vraies règles (L1 à L5).
 
 **« Mes voyages » (#400)**
 - Quand j'ai touché « Essayer la 3.0 », je vois « Mes voyages » sur l'accueil, sous « Espace équipage ». L'aperçu « comme mes proches » et la vraie appli ne l'ont pas ; un visiteur ne l'a que si un voyage passé s'est déjà ouvert sur son téléphone par un lien (#402).
@@ -781,7 +781,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 **Partager (#402), skipper**
 - « Partager ce voyage » dit que seules les personnes désignées peuvent ouvrir, combien de photos sont visibles, fermées et retirées, et qui peut ouvrir. J'écris une adresse Google, puis « Donner l'accès ».
 - Avant le premier accès d'un voyage, l'écran demande si j'ai prévenu les personnes que l'on voit, enfants compris.
-- Une adresse mal écrite est refusée, une faute courante (« gmial.com ») est signalée, avant tout envoi ; une adresse déjà désignée ne compte qu'une fois. « Retirer » agit tout de suite, « Remettre » le rend.
+- Une adresse mal écrite est refusée, une faute courante (« gmial.com ») est signalée dans « Partager », avant tout envoi ; un voyage effacé ne reçoit plus d'accès ; une adresse déjà désignée ne compte qu'une fois. « Retirer » agit tout de suite, « Remettre » le rend.
 - « Partager, par personne », dans « Mes voyages » : une adresse, ses voyages à cocher ; chaque case part seule. La même chose se lit depuis chaque voyage.
 - Sans réseau : « rien n'est partagé ni retiré », et rien ne part plus tard. Un geste raté : la liste est relue et dit ce qui est vrai.
 - « Envoyer le lien » ouvre le partage du téléphone (sinon copie, sinon texte à copier). Le message n'a ni titre, ni date, ni lieu. L'appli n'écrit à personne.

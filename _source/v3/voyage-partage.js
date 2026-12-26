@@ -67,7 +67,7 @@ function vyPersonneHtml(a){const P=VYE.pa;if(!P)return"";let h='<h1>Par personne
 /* le bouton du champ : on vérifie la forme, puis la faute de frappe courante, avant d'envoyer quoi que ce soit */
 function vyPaAjoute(sur){const P=VYE.pa;if(!P||P.occupe)return;P.msg="";const r=voyAdresse(P.saisie),h=vyHaut();
   if(!r.a){P.doute="";P.msg="Ce n'est pas une adresse e-mail (lettres sans accent, chiffres, un seul @).";vyPaDessine();return}
-  if(r.doute&&!sur){P.doute=r.doute;vyPaDessine();return}
+  if(r.doute&&!sur){P.doute=r.doute;P.douteDe=r.a;vyPaDessine();return}
   P.doute="";
   if(h.vue==="personnes"){P.saisie="";vyVa({vue:"personne",a:r.a});return}
   if(P.tous&&P.tous.some(x=>x.v===VYE.v.id&&x.a===r.a)){P.saisie="";P.msg="Cette personne peut déjà ouvrir ce voyage.";vyPaDessine();return}
@@ -135,14 +135,22 @@ async function vyQuitte(B,tout){const uid=B.moi().uid||vyCompteCle(),n=tout||uid
   if(await vyBrouillonsCombien(tout?"":uid)&&!confirm("Des ajouts ne sont pas encore envoyés : ils seront perdus. Continuer ?"))return false;
   vyGStop();await B.deconnecter();VYE.qui="";if(tout)await vyCopiesFin();else await vyCopiesOte(uid);await vyBrouillonsOte(tout?"":uid);VYE.annuls=[];return true}
 /* Changer : la fenêtre Google d'abord (fermée, on garde le compte d'avant). Un autre compte : ses voyages, pas ceux de l'ancien. */
+/* Le compte a changé d'ici : tout ce qui montrait l'ancien (liste, voyage, adresses désignées) quitte l'écran et la
+   mémoire. L'écran d'un lien reste : il se relit avec le nouveau compte. */
 async function vyChange(B){const avant=B.moi().uid;await B.connecter();const apres=B.moi().uid;VYE.qui=B.moi().google?apres:""; /* changement fait d'ici : vyCompteChange n'a rien à fermer */
-  if(!avant||avant===apres)return;
+  if(avant===apres)return;
+  VYE.liste=null;VYE.pa=null;VYE.auteurs=null;if(vyHaut()&&vyHaut().vue!=="lien")vySortListe("");
+  if(!avant){await vyCompteVu(apres);return} /* session expirée : le compte retenu peut être un autre */
   vyGStop();VYE.annuls=[];const n=await vyCopiesCombien(avant);
   if(n&&confirm("Effacer de ce téléphone "+(n>1?"les "+n+" voyages gardés":"le voyage gardé")+" avec l'ancien compte ?\nOK : effacer. Annuler : les garder, invisibles, jusqu'à son retour."))await vyCopiesOte(avant);
   await vyCompteVu(apres)}
+function vyAutreCompte(B){if(!vyHaut()||!VYE.v||VYE.v.copie||VYE.v.uid===B.moi().uid)return false;vySortListe("");return true}
 async function vyCompteFais(f){if(VYE.gg)return;VYE.gg=true;const B=vyBase();
   try{await f(B)}catch(e){toast(voyIssue(e)==="inconnu"?"Pas de réponse. Réessaie.":"La connexion Google n'a pas abouti.")}
-  VYE.gg=false;if(vyHaut()&&["liste","cartes","annees"].indexOf(vyHaut().vue)>=0)vyCharge()}
+  VYE.gg=false;
+  /* un voyage ouvert avec un autre compte (rouvert pendant que la fenêtre Google attendait) quitte l'écran */
+  if(vyAutreCompte(B))return;
+  if(vyHaut()&&["liste","cartes","annees"].indexOf(vyHaut().vue)>=0)vyCharge()}
 /* prévenu par Firebase, y compris d'un autre onglet : le voyage d'un autre compte quitte l'écran et la mémoire */
 function vyCompteChange(B){const u=B.moi().google?B.moi().uid:"";if(VYE.qui===u)return;VYE.qui=u;
   if(VYG.run&&VYG.run.uid!==u)VYG.run.stop=true;VYE.annuls=[];VYE.br=[];VYE.monNom="";VYE.auteurs=null;VYE.pa=null;vyAnnulDessine();
@@ -159,7 +167,7 @@ function vyClicPartage(a,t){const id=t.dataset.id,P=VYE.pa;
   if(a==="partage"){if(VYE.v&&VYE.v.mien&&!VYE.v.copie)vyPaOuvre({vue:"partage"})}
   else if(a==="personnes")vyPaOuvre({vue:"personnes"});
   else if(a==="lien-g"){VYE.lienM="";if(VYE.gg)return true;VYE.gg=true;const B=vyBase(); /* la fenêtre s'ouvre dans le toucher lui-même : l'iPhone la bloquerait sinon */
-    vyChange(B).then(()=>{VYE.gg=false;vyLien()},e=>{VYE.gg=false;VYE.lienM=e&&/^(popup-closed-by-user|cancelled-popup-request|user-cancelled)$/.test(e.code)?"Fenêtre Google fermée. Réessaie quand tu veux.":"La connexion Google n'a pas abouti. Si tu lis ce lien dans une messagerie, ouvre-le dans Safari ou Chrome.";if((vyHaut()||{}).vue==="lien")vyDessine()})}
+    vyChange(B).then(()=>{VYE.gg=false;if(!vyAutreCompte(B))vyLien()},e=>{VYE.gg=false;VYE.lienM=e&&/^(popup-closed-by-user|cancelled-popup-request|user-cancelled)$/.test(e.code)?"Fenêtre Google fermée. Réessaie quand tu veux.":"La connexion Google n'a pas abouti. Si tu lis ce lien dans une messagerie, ouvre-le dans Safari ou Chrome.";if((vyHaut()||{}).vue==="lien")vyDessine()})}
   else if(a==="lien-re"){VYE.lienM="";vyLien()}
   else if(a==="lien-v3"){try{localStorage.setItem("ion27:v3","1")}catch(_){toast("Impossible de retenir ce choix sur cet appareil");return true}location.reload()}
   else if(a==="lien-env")vyLienEnvoie(id);
@@ -170,7 +178,7 @@ function vyClicPartage(a,t){const id=t.dataset.id,P=VYE.pa;
   else if(a==="pa-act")vyPaCharge();
   else if(a==="pa-add")vyPaAjoute();
   else if(a==="pa-cor"){if(P.doute){P.saisie=P.doute;vyPaAjoute(true)}else vyPaAjoute()} /* adresse retouchée depuis : elle repasse au contrôle */
-  else if(a==="pa-tel")vyPaAjoute(true);
+  else if(a==="pa-tel"){const r=voyAdresse(P.saisie);vyPaAjoute(!!r.a&&r.a===P.douteDe)} /* retouchée depuis : contrôlée de nouveau */
   else if(a==="pa-prev"){if(P.demande)vyPaVeut(P.demande.v,P.demande.a,true)}
   else if(a==="pa-plus"){P.demande=null;vyPaDessine()}
   else if(a==="pa-ote"){const x=(P.tous||[]).find(y=>y.id===id);if(x)vyPaOte(x).then(ok=>{if(ok&&VYE.pa===P){P.remis={v:x.v,a:x.a};vyPaDessine()}})}

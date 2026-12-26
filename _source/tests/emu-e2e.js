@@ -284,7 +284,10 @@ const TESTS = [
     /* connexion ratée : un message, rien de changé */
     await compte('pas un compte'); await click(p, '[data-va="co"]'); await vu(/Ça n'a pas marché/, 'message après une connexion ratée');
     /* connexion avec le même compte : même identifiant que l'appareil, qui garde sa place dans la croisière */
+    /* le téléphone retient encore le compte d'avant, dont la session a expiré : se connecter ici l'oublie (ses copies ne se montrent plus) */
+    await p.evaluate(() => localStorage.setItem('ion27:vyc', 'compte-d-avant'));
     await compte(cred('sk')); await click(p, '[data-va="co"]');
+    await until(() => p.evaluate(() => localStorage.getItem('ion27:vyc') !== 'compte-d-avant'), 'compte d’avant encore retenu après la connexion d’un autre');
     await vu(new RegExp('Connecté pour les voyages passés avec ' + mel('sk').replace(/\./g, '\\.')), 'compte connecté'); await vu(/Aucun voyage passé à toi ici/, 'liste vide');
     ok((await admin.auth().getUserByEmail(mel('sk'))).uid === uid, 'le compte des voyages passés n’est pas celui de l’appareil');
     ok(await appareil() === avant && await p.evaluate(() => document.documentElement.classList.contains('isSk')), 'la connexion aux voyages a changé l’identité de l’appareil');
@@ -324,7 +327,9 @@ const TESTS = [
     await p.setOfflineMode(false); await sleep(4000); ok(JSON.stringify(await acces()) === JSON.stringify([mel('ami')]), 'un geste raté sans réseau est parti au retour du réseau : ' + JSON.stringify(await acces()));
     /* « Actualiser » relit aussi les accès : un accès donné depuis un autre appareil apparaît */
     await db.doc('acces/' + v + '_' + require('crypto').createHash('sha256').update(mel('deux')).digest('hex')).set({ v, a: mel('deux'), p: uid });
-    await click(p, '[data-va="li"]'); await vu(new RegExp(mel('deux').replace(/\./g, '\\.')), 'accès donné ailleurs, vu après « Actualiser »');
+    /* un voyage effacé garde sa fiche dans la base : il ne se propose plus dans le menu */
+    await db.doc('voyages/rec-efface-' + T).set({ proprio: uid, etat: 'retire', titre: 'Voyage effacé (essai)' });
+    await click(p, '[data-va="li"]'); await vu(new RegExp(mel('deux').replace(/\./g, '\\.')), 'accès donné ailleurs, vu après « Actualiser »'); ok(!/Voyage effacé/.test(await bloc()), 'un voyage effacé reste proposé');
     await p.$eval('#vaMel', x => { x.value = ''; x.dispatchEvent(new Event('input', { bubbles: true })); });
     /* changer de compte, fenêtre fermée : on reste connecté, l'écran ne bouge pas */
     await compte('pas un compte'); await click(p, '[data-va="ch"]'); await vu(/Ça n'a pas marché/, 'changement de compte raté');

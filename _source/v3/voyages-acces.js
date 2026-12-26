@@ -85,8 +85,8 @@ async function vaFais(f){if(VA.occupe)return;
 /* « Actualiser » : la liste des voyages ET les accès du voyage choisi (un autre appareil a pu en donner ou en retirer).
    Si le compte change pendant la lecture (autre onglet), rien n'est gardé : ce serait la liste d'un autre. */
 async function vaCharge(B){const moi=B.moi().uid,L=await B.liste();if(B.moi().uid!==moi)return;
-  VA.pour=moi;VA.liste=L;VA.remis=null;
-  if(!L.some(f=>f.mien&&f.id===VA.v)){VA.v=null;VA.acces=null}else{const A=await B.acces(VA.v);if(B.moi().uid===moi)VA.acces=A}}
+  VA.pour=moi;VA.liste=L.filter(f=>f.etat!=="retire"); /* un voyage effacé garde sa fiche dans la base */VA.remis=null;
+  if(!VA.liste.some(f=>f.mien&&f.id===VA.v)){VA.v=null;VA.acces=null}else{const A=await B.acces(VA.v);if(B.moi().uid===moi)VA.acces=A}}
 /* Après un geste raté sur les accès : relire la liste si c'est possible, pour que l'écran dise ce qui est vrai
    (demande partie juste avant la coupure, personne déjà retirée depuis un autre appareil). L'erreur du geste reste dite. */
 async function vaAcces(B,f){try{await f()}catch(x){try{VA.acces=await B.acces(VA.v)}catch(_){/* pas de réseau : l'écran garde ce qu'il avait */}throw x}VA.acces=await B.acces(VA.v)}
@@ -123,5 +123,5 @@ $("crewP").addEventListener("click",ev=>{const b=ev.target.closest("[data-va]");
   else if(g==="ret"){const a=(VA.acces||[]).find(x=>x.id===id);vaFais(B=>vaAcces(B,async()=>{await B.retirerAcces(id);VA.acces=(VA.acces||[]).filter(x=>x.id!==id);VA.remis=a?a.a:null}))}
   else if(g==="rem")vaFais(async B=>{const a=VA.remis;try{await vaAcces(B,async()=>{if(a)await B.designer(VA.v,a);VA.remis=null})}catch(x){if(vaPassee(VA.acces,a)){VA.remis=null;return}throw x}});
   else if(g==="inv")vaFais(async B=>{const uid=B.moi().uid,v=vaInvente(uid);
-    try{await B.creer(v,{proprio:uid,titre:"Voyage inventé (essai)",etat:"import"})}catch(x){if(!x||x.code!=="existe")throw x}
+    try{await B.creer(v,Object.assign(vaFicheEssai(),{proprio:uid,etat:"import"}))}catch(x){if(!x||x.code!=="existe")throw x}
     await B.lot(v,vaEssai());await B.majFiche(v,vaFicheEssai());await vaCharge(B)})});
