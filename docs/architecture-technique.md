@@ -1,6 +1,6 @@
 # Architecture technique
 
-État au 26/12/2026. En service chez l'équipage : v2.15.1.
+État au 26/12/2026. En service chez l'équipage : v2.17.1.
 
 ![Le code et sa fabrication](archi/4-code.png)
 
@@ -43,15 +43,15 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 
 - **Base** : un dossier par voyage, avec une rubrique par sujet (équipage, idées, votes, listes, résas, annonces, programme, journées, carnet, bateau, quiz…). La recette a ses dossiers à part. Détail des champs et droits : planche 5 et [firestore.rules](../firestore.rules).
 - Deux autres rubriques : les notes d'équipage et les totaux d'usage de la semaine.
-- **Téléphone** : la copie hors ligne de l'appli (une nouvelle version ne reprend que les fichiers changés), la copie locale de la base, et de petits réglages (clé du voyage, prénom, sac, annonces vues, gestes déjà comptés dans la semaine, ajout au carnet pas encore envoyé, photos comprises).
+- **Téléphone** : la copie hors ligne de l'appli (une nouvelle version ne reprend que les fichiers changés), la copie locale de la base, et de petits réglages (clé du voyage, prénom, sac, annonces vues, changements de programme déjà vus, gestes déjà comptés dans la semaine, ajout au carnet pas encore envoyé, photos comprises).
 - **Restent sur le téléphone** : la position GPS (jamais enregistrée ni envoyée) et la liste « Mon sac ».
 
 ## Tests
 
 | Contrôle | Vérifie |
 |---|---|
-| Tests unitaires (`unit.js`) | les calculs et les filtres : 126 en 2.15.1 |
-| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 193 en 2.15.1, répartis sur 4 machines de GitHub |
+| Tests unitaires (`unit.js`) | les calculs et les filtres : 142 en 2.17.1 |
+| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 201 en 2.17.1, répartis sur 4 machines de GitHub |
 | Faux Firebase (émulateur) | les droits, la sauvegarde et la restauration |
 | ESLint | les erreurs de code |
 | `controles.py` | secrets, dépendances, tests retirés, correctif sans test, contenu écrit dans le code |
@@ -73,4 +73,4 @@ Le [catalogue](../_source/tests/TESTS.md) dit ce qui se teste aussi à la main s
 
 ## Sauvegarde
 
-Chaque lundi, et programmée chaque nuit du 21 au 29 août (les photos de la croisière) ; copies gardées environ un mois et toujours les 4 dernières. Une restauration laisse le lien visiteur du jour tel qu'il est. La restauration est répétée chaque mois sur une fausse base. Règle : [sauvegarde.md](../.claude/rules/sauvegarde.md).
+Chaque lundi, et programmée chaque nuit du 21 au 29 août (les photos de la croisière) ; copies gardées environ un mois et toujours les 4 dernières. Une restauration laisse le lien visiteur du jour tel qu'il est. La copie garde aussi qui est le skipper (un identifiant technique, sans nom) : une restauration complète lui rend ce rôle s'il a disparu, sans jamais remplacer un autre compte (copies faites à partir de la 2.17.1). La restauration est répétée chaque mois sur une fausse base. Règle : [sauvegarde.md](../.claude/rules/sauvegarde.md).

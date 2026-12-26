@@ -217,6 +217,9 @@ const TESTS = [
     await db.doc('trips/' + base + '/prog/kioni').set({ name: 'Kioni recette' });
     await click(p, '#goCrew'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]');
     await until(() => p.evaluate(() => { const x = document.querySelector('#whoM.on'); if (x) x.classList.remove('on'); return true; }), 'prénom');
+    /* la fenêtre du prénom retirée, l'appli dépile son « retour » un instant après : touché avant, l'aperçu
+       s'ouvrait puis ce retour en retard ramenait en skipper (rouge par moments sur GitHub) */
+    await sleep(1000);
     ok(!(await db.doc('trips/' + base + '/conf/pub').get()).exists, 'publié sans toucher');
     await click(p, '#crB [data-a2="ap"]'); await until(() => p.$('#apB'), 'aperçu ouvert', 40000);
     const vk = (await db.doc('trips/' + base + '/conf/pub').get()).data().vk, v = (await db.doc('pub/' + vk).get()).data();

@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{doubleToucher,gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
+  ';Object.assign(globalThis,{glisse,doubleToucher,gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -1348,6 +1348,33 @@ test('U297 mode équipier : repère du même voyage, téléphone skipper, jamais
   for (const x of [{ repere: null }, { repere: 'autre' }, { repere: '', voyage: '' }, { sk: null }, { vis: true }]) assert.equal(C.eqActif({ ...o, ...x }), false, JSON.stringify(x));
 });
 
+/* ---------- traits du parcours et carte détaillée (#349) ---------- */
+test('U349 parcours : aucun trait à terre, sur la carte détaillée comme sur la carte dessinée, hors sortie et entrée de port (#349)', () => {
+  const R = path.join(__dirname, '..'), M = require('./fond-mer.js');
+  const zone = /fichier:"([^"]+\.pmtiles)"/.exec(fs.readFileSync(path.join(R, 'donnees', 'zones.js'), 'utf8'))[1];
+  const fond = M.ouvrir(path.join(R, '..', zone));
+  const land = JSON.parse(fs.readFileSync(path.join(R, 'geo', 'landS.json'))).map(p => p.pts);
+  const routes = JSON.parse(fs.readFileSync(path.join(R, 'geo', 'routes3.json')));
+  const dessin = { terre: (la, lo) => land.some(P => { let dans = false;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j];
+      if ((a[0] > la) !== (b[0] > la) && lo < a[1] + (la - a[0]) / (b[0] - a[0]) * (b[1] - a[1])) dans = !dans; }
+    return dans; }) };
+  /* témoins : sans eux, un lecteur qui répondrait toujours « mer » (couche renommée dans un prochain fichier) passerait */
+  for (const [nom, f] of [['détaillée', fond], ['dessinée', dessin]])
+    assert.deepEqual([f.terre(38.70, 20.70), f.terre(38.55, 20.45)], [true, false], 'carte ' + nom + ' mal lue');
+  /* certaines escales sont posées à terre (le repère, pas le mouillage) : le bout toléré va jusqu'à l'eau la plus proche,
+     150 m au moins et 420 m au plus, pour qu'un repère mal placé se voie */
+  const eau = p => { for (let r = 0; r <= 390; r += 10) for (let a = 0; a < 360; a += 3) {
+      const la = p[0] + r * Math.cos(a * Math.PI / 180) / 111195, lo = p[1] + r * Math.sin(a * Math.PI / 180) / 111195 / Math.cos(p[0] * Math.PI / 180);
+      if (!fond.terre(la, lo) && !dessin.terre(la, lo)) return r; }
+    return 0; }; /* aucune eau à 390 m : pas de tolérance en plus, le trait sera signalé */
+  const fautes = [];
+  for (const k in routes) { const pts = routes[k].pts, bouts = [pts[0], pts[pts.length - 1]].map(p => Math.max(150, eau(p) + 30));
+    for (const [nom, f] of [['détaillée', fond], ['dessinée', dessin]])
+      for (const s of M.aTerre(f, pts, bouts)) if (s.m > 15) fautes.push(`${k} (${nom}) : ${Math.round(s.m)} m vers ${s.ou.map(v => v.toFixed(4))}`); }
+  assert.deepEqual(fautes, []);
+});
+
 /* ---------- voyage lu par rôles (#73) ---------- */
 /* Les données de l'équipage désignent les jours, escales et trajets par leur identifiant : on peut
    en ajouter, jamais en renommer ni en retirer (voyage-fige.json, figé sur la 2.17). */
@@ -1361,4 +1388,10 @@ test('U170 identifiants du voyage : aucun de ceux de la 2.17 ne disparaît', () 
   [r.premier, r.dernier, r.finNav, r.parDefaut, r.avantLongues, ...r.longues].forEach(j => assert.ok(jours.includes(j), j));
   [...r.debutLongue.escales, ...r.debutLongue.sorties].forEach(x => assert.ok(ids.escales.includes(x), x));
   assert.ok(ids.escales.includes(r.base)); assert.deepEqual(r.longues.filter(j => !ids.longs.includes(j)), []);
+});
+
+test('U302 glisser en plein écran : gauche suivante, droite précédente ; court, vertical ou agrandi : rien (#302)', () => {
+  assert.equal(C.glisse(-120, 10, 1), 1); assert.equal(C.glisse(120, -30, 1), -1);
+  assert.equal(C.glisse(-49, 0, 1), 0, 'trop court'); assert.equal(C.glisse(-100, 80, 1), 0, 'plutôt vertical');
+  assert.equal(C.glisse(-200, 0, 2.4), 0, 'photo agrandie par pincement'); assert.equal(C.glisse(-200, 0, 1.005), 1, 'agrandissement nul');
 });
