@@ -447,6 +447,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Le skipper peut la **corriger** ou la **noter lui-même** : « notée par le skipper », jamais recalculée. « Revenir au calcul » demande du réseau ; sans réponse, sa version reste.
 - ✅ v2.8.2 : « Ajouter la météo » s'ouvre prérempli : la journée elle-même (la prévision gardée sur le téléphone, avec son âge, puis Open-Meteo s'il répond), sinon le jour noté le plus proche, avec sa provenance. Rien n'est enregistré sans « Enregistrer ».
 - 🧪 v2.9.4 : fermer le panneau pendant une correction abandonne la saisie ; un enregistrement refusé la remet à l'écran, si le carnet est encore ouvert. Une correction reçue d'un autre téléphone pendant « Revenir au calcul » est gardée.
+- 🧪 v2.9.5 : une saisie en cours reste à l'écran quoi qu'il arrive au carnet (donnée reçue, dernier souvenir du jour retiré). Si la météo a été corrigée sur un autre téléphone entre-temps, « Enregistrer » montre sa valeur et demande avant de remplacer. Plusieurs enregistrements refusés reviennent l'un après l'autre. Toucher deux fois « Revenir au calcul » ne fait qu'un calcul.
 - Au-delà de 90 jours, l'appli interroge les archives d'Open-Meteo.
 - Sauvegardée avec le carnet. Restaurer une copie plus ancienne efface les météos plus récentes : les calculées reviennent, les corrections non.
 - En recette, les données d'essai ajoutent une météo fictive (les dates du voyage n'ont pas encore de relevé).

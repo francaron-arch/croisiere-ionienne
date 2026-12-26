@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.9.2
 
+## 2.9.5 · 26/12
+- Carnet, skipper : « Enregistrer » demande avant de remplacer une météo corrigée sur un autre téléphone ; la saisie ne se perd plus quand le carnet bouge ou quand deux envois sont refusés.
+
 ## 2.9.4 · 26/12
 - Carnet, skipper : une correction de la météo abandonnée en fermant le panneau ne reste plus ouverte ; une correction refusée revient à l'écran.
 

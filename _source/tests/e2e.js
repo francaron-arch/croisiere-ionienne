@@ -3200,6 +3200,41 @@ T('E293', 'Météo du carnet : saisie abandonnée avec le panneau, enregistremen
   ok(w.wx.kn === 22 && !w.auto && /22 nds/.test(await txt(p, '#cnB .cnwx')), 'correction écrasée : ' + JSON.stringify(w));
   return p;
 });
+T('E321', 'Météo du carnet : souvenir retiré pendant la saisie, « - » gardé, double toucher, correction d\'un autre, deux refus (#321)', async () => {
+  const p = await page(); await faireDate(p, '2027-08-29T10:00:00+03:00');
+  const met = (day, kn) => ({ day, wx: { kn, dir: 270, code: 3, t: 27 }, spot: '', auto: false });
+  const db = { crew: CREW, carnet: { c1: { day: 'ven', text: 'Fin', by: 'fran', at: 1 }, c2: { day: 'jeu', text: 'Kioni', by: 'fran', at: 1 }, 'meteo-ven': met('ven', 9), 'meteo-jeu': met('jeu', 8) } };
+  await open(p, { sk: true, me: 'fran', db }); await carnet(p);
+  let reponse = false; const msg = []; p.removeAllListeners('dialog'); p.on('dialog', d => { msg.push(d.message()); reponse ? d.accept() : d.dismiss(); });
+  const champ = n => p.$eval('#cnB input[name="' + n + '"]', e => e.value).catch(() => '(fermé)');
+  const enregistrer = async () => { await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600); };
+  const taper = async (n, v) => { await p.$eval('#cnB input[name="' + n + '"]', e => { e.value = ''; e.focus(); }); await p.keyboard.type(v); };
+  /* écriture venue d'un autre téléphone */
+  const ailleurs = async (f, arg) => { await p.evaluate((src, a) => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); new Function('c', 'a', src)(d.carnet, a); localStorage.setItem('ion27db:demo', JSON.stringify(d)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }, f, arg); await sleep(600); };
+  /* « - » seul, puis une donnée arrive, puis « 5 » */
+  await wxBtn(p, 'wxedit', 'ven'); await taper('wxt', '-'); await ailleurs("c.c1.text='Fin !'"); await p.keyboard.type('5');
+  ok(await champ('wxt') === '-5', '« - » perdu : ' + await champ('wxt'));
+  /* dernier souvenir du jour retiré pendant la saisie */
+  await ailleurs("delete c.c1"); ok(await champ('wxt') === '-5', 'formulaire disparu avec le souvenir');
+  await ailleurs("c.c1={day:'ven',text:'Fin',by:'fran',at:1}");
+  /* corrigée ailleurs : refuser garde la saisie et la correction, accepter remplace */
+  await ailleurs("c['meteo-ven'].wx.kn=22"); await enregistrer();
+  ok(msg.length === 1 && /22 nds/.test(msg[0]), 'pas de demande : ' + msg.join());
+  ok((await base(p)).carnet['meteo-ven'].wx.kn === 22 && await champ('wxt') === '-5', 'refus : écrit ou saisie perdue');
+  reponse = true; await enregistrer();
+  ok((await base(p)).carnet['meteo-ven'].wx.t === -5, 'accord : non écrit');
+  /* deux toucher sur « Revenir au calcul » */
+  await p.$eval('#cnB [data-cn="wxauto"][data-id="ven"]', e => { e.click(); e.click(); }); await sleep(1500);
+  ok((await base(p)).carnet['meteo-ven'].auto && !/rien n'a été remplacé/.test(await txt(p, '#toast')), 'double toucher : ' + await txt(p, '#toast'));
+  /* deux météos envoyées puis refusées toutes les deux : les deux saisies reviennent */
+  await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres'));
+  for (const [j, v] of [['jeu', '31'], ['ven', '33']]) { await p.$eval('#cnB [data-cn="wxedit"][data-id="' + j + '"]', e => e.click()); await sleep(30); await p.$eval('#cnB input[name="wxkn"]', (e, x) => { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); }, v); await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(30); }
+  await sleep(1500); await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+  const vus = [await champ('wxkn')]; await wxBtn(p, 'wxno'); vus.push(await champ('wxkn'));
+  ok(vus.sort().join() === '31,33', 'saisies revenues : ' + vus.join());
+  await wxBtn(p, 'wxno'); ok(!(await has(p, '#cnB form[data-f="wx"]')), 'un formulaire reste');
+  return p;
+});
 T('E192', 'Météo du carnet : ouverte bien plus tard, elle vient de l\'archive', async () => {
   WXJ.vu.length = 0;
   const p = await page(); await faireDate(p, '2027-12-01T10:00:00+02:00'); await open(p, { sk: true, me: 'fran', db: { crew: CREW, carnet: { c1: { day: 'ven', text: 'Fin', by: 'fran', at: 1 } } } }); await carnet(p); await sleep(900);
