@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fabrique le fichier de carte d'une zone et les bibliothèques qui l'affichent, dans cartes/ (#242).
-  python3 _source/scripts/carte_zone.py AAAAMMJJ        extrait la zone de donnees/zones.js (réseau requis)
+  python3 _source/scripts/carte_zone.py AAAAMMJJ        extrait les zones pas encore rangées (donnees/zones.js et demo/zones.js ; réseau requis)
   python3 _source/scripts/carte_zone.py --polices       reprend les polices des noms
 AAAAMMJJ : la construction Protomaps (OpenStreetMap, ODbL) à lire sur build.protomaps.com. Le nom du
 fichier porte cette date : un nouveau contenu = un nouveau nom, à reporter dans zones.js. Le fichier n'est
@@ -130,7 +130,8 @@ def couches(tuile):
 
 
 def zones():
-    src = open(os.path.join(R, '_source/donnees/zones.js'), encoding='utf-8').read()
+    src = ''.join(open(os.path.join(R, f), encoding='utf-8').read()
+                  for f in ('_source/donnees/zones.js', '_source/donnees/demo/zones.js'))
     return [(m[1], json.loads(m[2]), m[3]) for m in
             re.finditer(r'id:"(\w+)".*?bbox:(\[[^\]]*\]),fichier:"([^"]+)"', src)]
 
@@ -159,13 +160,16 @@ def extraire(date):
 
     lecteur = Reader(lire)
     for ident, (o, s, e, n), fichier in zones():
+        chemin = os.path.join(R, fichier)
+        # un fichier rangé ne se refait pas : son nom porte la date de la construction lue
+        if os.path.exists(chemin):
+            continue
         taches = []
         for z in range(NIVEAU + 1):
             (a, b), (c, d) = case(o, n, z), case(e, s, z)
             taches += [(z, x, y) for x in range(a, c + 1) for y in range(b, d + 1)]
         with ThreadPoolExecutor(16) as pool:
             tuiles = list(pool.map(lambda t: (t, lecteur.get(*t)), taches))
-        chemin = os.path.join(R, fichier)
         with open(chemin, 'wb') as f:
             w = Writer(f)
             for t, brute in sorted(tuiles, key=lambda v: zxy_to_tileid(*v[0])):

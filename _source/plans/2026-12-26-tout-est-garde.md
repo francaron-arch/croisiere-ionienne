@@ -1,4 +1,4 @@
-# Tout est gardé, et sauvegarde des futurs voyages (v2.25.0)
+# Tout est gardé, et sauvegarde des futurs voyages (v2.26.0)
 
 Demandé par François le 26/12/2026 : « Après la croisière on garde tout », puis « On est prêts à coder » (#394, #408).
 
