@@ -1347,12 +1347,15 @@ test('U349 parcours : aucun trait à terre, sur la carte détaillée comme sur l
     for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j];
       if ((a[0] > la) !== (b[0] > la) && lo < a[1] + (la - a[0]) / (b[0] - a[0]) * (b[1] - a[1])) dans = !dans; }
     return dans; }) };
+  /* témoins : sans eux, un lecteur qui répondrait toujours « mer » (couche renommée dans un prochain fichier) passerait */
+  for (const [nom, f] of [['détaillée', fond], ['dessinée', dessin]])
+    assert.deepEqual([f.terre(38.70, 20.70), f.terre(38.55, 20.45)], [true, false], 'carte ' + nom + ' mal lue');
   /* certaines escales sont posées à terre (le repère, pas le mouillage) : le bout toléré va jusqu'à l'eau la plus proche,
      150 m au moins et 400 m au plus, pour qu'un repère mal placé se voie */
   const eau = p => { for (let r = 0; r <= 370; r += 10) for (let a = 0; a < 360; a += 3) {
       const la = p[0] + r * Math.cos(a * Math.PI / 180) / 111195, lo = p[1] + r * Math.sin(a * Math.PI / 180) / 111195 / Math.cos(p[0] * Math.PI / 180);
       if (!fond.terre(la, lo) && !dessin.terre(la, lo)) return r; }
-    return 370; };
+    return 0; }; /* aucune eau à 370 m : pas de tolérance en plus, le trait sera signalé */
   const fautes = [];
   for (const k in routes) { const pts = routes[k].pts, bouts = [pts[0], pts[pts.length - 1]].map(p => Math.max(150, eau(p) + 30));
     for (const [nom, f] of [['détaillée', fond], ['dessinée', dessin]])
