@@ -96,7 +96,24 @@ addEventListener("hashchange",()=>{if(!linkElsewhere()||history.state)return; /*
   if(typing()&&!confirm("Ouvrir ce lien ? Ta saisie en cours sera perdue.")){history.back();return}
   location.reload()});
 let WFAILS=0;
-let ST=null,UID=null,ME=TK?LS.get("ion27:me:"+TK):null,ISSK=TK?LS.get("ion27:sk:"+TK)==="1":false;
+/* ---------- mode équipier (#297) ----------
+   Le skipper utilise son appli comme un équipier : même prénom, mêmes votes, sans ses boutons. ISSK est faux
+   en mémoire seulement : le rôle enregistré (ion27:sk) et la base ne changent pas, le contrôle du rôle est
+   sauté et rien n'est compté. Ce n'est pas une protection. Le repère ne vit que dans cette fenêtre. */
+const EQKEY="ion27:eq",EQV=TK?tripPath(TK,!!window.RECETTE):"";
+const EQ=eqActif({repere:SS.get(EQKEY),voyage:EQV,sk:TK?LS.get("ion27:sk:"+TK):null,vis:VIS});
+let ST=null,UID=null,ME=TK?LS.get("ion27:me:"+TK):null,ISSK=!EQ&&!!TK&&LS.get("ion27:sk:"+TK)==="1";
+/* le rôle réel, mode équipier compris : la fiche d'équipage et l'accueil le gardent */
+const skReel=()=>EQ||ISSK;
+/* Passer en équipier ou redevenir skipper : on recharge, pour que tout l'écran reparte du même rôle. */
+function eqPasser(on){
+  if(CNPUB||CNSERIE){toast("Une publication du carnet est en cours : réessaie dans un instant",5000);return}
+  if(typing()&&!confirm((on?"Passer en équipier":"Redevenir skipper")+" ? Ta saisie en cours sera perdue."))return;
+  SS.set(EQKEY,on?EQV:null);
+  if((SS.get(EQKEY)===EQV)!==on){toast("Ce téléphone ne permet pas le mode équipier",6000);return}
+  location.reload()}
+if(EQ){document.documentElement.classList.add("isEq");
+  const b=document.createElement("button");b.id="eqB";b.type="button";b.innerHTML="<span>Mode équipier</span> · <b>Redevenir skipper</b>";b.onclick=()=>eqPasser(false);document.body.appendChild(b)}
 const SYNC={ready:false,pending:{},cache:true,online:navigator.onLine,err:null,mode:""};
 /* shop et exp (courses et caisse, retirées en 1.24) restent dans la base et la sauvegarde,
    mais l'appli ne les lit plus. */
@@ -232,20 +249,21 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   renderCrew();updDot();apRetour()}
 /* Bloc « skipper » de l'onglet Équipage : propriétaire Google, ancien mode à relier, ou
    simple lien discret pour le skipper qui ouvre l'appli sur un nouvel appareil. */
-function skBlock(){const G=!!(ST&&ST.isGoogle&&ST.isGoogle());
-  if(ISSK&&OWNER===UID)return'<h3>Mode skipper ✓</h3><p class="hint2">Connecté avec ton compte Google : toi seul peux modifier le programme (bouton « Modifier » sur chaque fiche et chaque journée). Sur un autre appareil, ouvre le lien d\'invitation puis connecte-toi avec le même compte.</p>';
-  if(ISSK)return'<h3>Mode skipper ✓</h3><p class="hint2">Tu peux modifier le programme : bouton « Modifier » sur chaque fiche et chaque journée. Connecte ton compte Google : il remplacera le code skipper, et plus personne d\'autre ne pourra devenir skipper.</p><button class="btn" data-a="skGoogle">Se connecter avec Google</button>';
+function skBlock(){if(EQ)return'';const G=!!(ST&&ST.isGoogle&&ST.isGoogle());
+  if(ISSK&&OWNER===UID)return'<h3>Mode skipper ✓</h3><p class="hint2">Connecté avec ton compte Google : toi seul peux modifier le programme (bouton « Modifier » sur chaque fiche et chaque journée). Sur un autre appareil, ouvre le lien d\'invitation puis connecte-toi avec le même compte.</p>'+eqBouton();
+  if(ISSK)return'<h3>Mode skipper ✓</h3><p class="hint2">Tu peux modifier le programme : bouton « Modifier » sur chaque fiche et chaque journée. Connecte ton compte Google : il remplacera le code skipper, et plus personne d\'autre ne pourra devenir skipper.</p><button class="btn" data-a="skGoogle">Se connecter avec Google</button>'+eqBouton();
   if(!ST||!ST.google)return'';
   if(UNDECL)return'<p class="note">'+esc(UNDECL_MSG)+'</p><button class="btn s sm" data-a="skGoogle">Se connecter avec Google</button>';
   // en recette, la connexion est ce qu'on vient essayer : bouton bien visible
   if(window.RECETTE&&OWNER===null)return'<h3>Essai du mode skipper</h3><p class="hint2">Connecte-toi avec ton compte Google pour devenir le skipper de ce voyage d\'essai.</p><button class="btn" data-a="skGoogle">Se connecter avec Google</button>';
   return'<p class="hint2 skg">Tu es le skipper ? <button class="lnk" data-a="skGoogle">Se connecter avec Google</button>'+(G?' (compte Google relié, mais pas skipper de ce voyage)':'')+'</p>'}
+const eqBouton=()=>'<p><button class="btn s skm" data-a="eqOn">Passer en équipier</button></p><p class="hint2">Ton appli sans tes boutons de skipper, avec ton prénom et tes votes. Ce que tu y fais est réel.</p>';
 /* Qui est skipper (v1.15, voir skRole dans core.js). 1) S'il existe un propriétaire Google,
    lui seul l'est. 2) Sinon, ancien mode par code (lien #s= ou appareil déjà rattaché).
    3) Un appareil skipper connecté avec Google enregistre tout seul son compte comme
    propriétaire : c'est la bascule, sans code à retrouver. Hors ligne, on garde l'état connu. */
 let OWNER=null,SKSUR=false; /* SKSUR : le serveur a répondu sur le rôle (#35) */
-async function skInit(){if(!ST||!ST.getOwner)return;
+async function skInit(){if(EQ||!ST||!ST.getOwner)return; /* mode équipier : aucun contrôle ne rend les droits (#297) */
   const owner=await ST.getOwner();OWNER=owner;
   if(owner===null){if(SKC&&!ISSK)await claimSkipper();else if(SKC)await attach();else if(!ISSK&&ST.isDevice&&await ST.isDevice().catch(()=>false))setSk(true)}
   const r=skRole({owner,uid:UID,device:ISSK,wasSk:ISSK});if(window.DBG)DBG.log("rôle skipper",r,"google:"+ST.isGoogle());
@@ -267,7 +285,8 @@ async function claimOwner(){
   await attach();
   try{await ST.claimOwner();OWNER=UID;if(!ISSK)setSk(true);toast("Compte Google enregistré : toi seul es skipper");if(window.DBG)DBG.log("propriétaire enregistré")}
   catch(e){console.warn("propriétaire",e);undeclared(e)}}
-async function googleSk(){if(!ST||!ST.google){toast("Il faut être connecté à Firebase");return}
+async function googleSk(){if(EQ)return; /* sans cela, « propriétaire définitif » serait proposé (#297) */
+  if(!ST||!ST.google){toast("Il faut être connecté à Firebase");return}
   if(!navigator.onLine){toast("Il faut du réseau pour se connecter");return}
   // sans le code gardé sur l'appareil, un changement de compte ferait perdre le mode skipper
   if(OWNER===null&&ISSK&&!SKC){toast("Ouvre d'abord ton lien skipper sur ce téléphone, puis reconnecte-toi");return}

@@ -91,6 +91,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U103 | Abri : la nuit dormie vient du programme (#175) | unit |
 | U280 | Invitation de l'accueil : quiz tant qu'il compte, sinon idée ; rien après le départ ni avant réception (#280) | unit |
 | U231 | Aperçu « comme mes proches » : seulement sur un téléphone qui a son invitation (#31) | unit |
+| U297 | Mode équipier : repère du même voyage, téléphone skipper, jamais un visiteur (#297) | unit |
 | U104 | Lien touché appli ouverte ; visiteur qui revient par l'icône (#149) | unit |
 | U105 | Compte à rebours en jours calendaires, juste le matin du départ (#124) | unit |
 | U106 | Chiffres de la semaine : nuits au mouillage, milles total, plus petite et plus grande journée (#105) | unit |
@@ -154,6 +155,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F4 | Carnet : proposition publiée par transaction, lue par l'équipage | auto (émulateur) |
 | F6 | Lien visiteur : sans prénom, coupé pour de bon même avec une publication en route, échec dit sans réseau, vitrine déjà absente acceptée, pas recréée à la réouverture (#136, #157) | auto (émulateur) |
 | F8 | « Voir comme mes proches » : lien créé sans envoi, vue à jour, rien gardé, « Revenir » et « retour » ramènent en skipper, saisie commencée pendant la préparation gardée (#31) | auto (émulateur) |
+| F12 | Mode équipier avec la vraie base : droits non rendus, vote à son nom, rien compté, retour (#297) | auto (émulateur) |
 | F10 | Recette : sa vue des proches part au toucher seulement, avec sa propre empreinte (#31) | auto (émulateur) |
 | F7 | Lien coupé : le téléphone d'un autre skipper, revenu en ligne, ne le rouvre pas (#136) | auto (émulateur) |
 | F11 | Météo du carnet : créée par le skipper sous les vraies règles, lue par l'équipage, correction jamais recouverte (#35) | auto (émulateur) |
@@ -331,6 +333,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E232 | Carte à 360×640 et 375×548 : aucune escale sous un bouton, aucun nom sur un autre, 💡 à gauche (absent si très bas) (#253) | auto |
 | E153 | Sans invitation : l'accueil le dit, coller le lien fait rejoindre ; autre texte refusé ; ni équipier ni visiteur ne voient la ligne (#272) | auto |
 | E150 | Bouton de remarque entier en 375×667, 390×844 et 412×915, crédit qui ne recouvre rien ; fenêtre sans clavier d'office, « Plutôt dans Idées » (texte gardé, « retour »), même nom dans Équipage, hors ligne (#177) | auto |
+| E297 | Passer en équipier : plus de bouton skipper, vote sous son nom, rien compté, hors ligne et rechargement, retour, autre voyage, équipier sans le bouton, bandeau sans rien couvrir (#297) | auto |
 | E284 | Accueil couché (667×375, 844×390) et petit écran (320×568, 360×640), relié, pas relié, visiteur ou avec message : bouton principal et « Urgences » sans défiler, « Coller mon lien » visible, un espace sous le titre (#284) | auto |
 | E305 | Accueil sur 375×812, 390×844 et 412×915, avant, à bord et après, avec une ou deux annonces dont une de 400 caractères : « Urgences » entier sans défiler, une seule fois, non recouvert ; l'annonce se ferme par « OK, vu » et « Urgences » reste (#305) | auto |
 | E314 | Carte à 481×451, 360×500, 667×375, 844×390, 932×430 : chaque bouton se touche, aucune escale sous la puce du filtre ; fiches réduites sur écran très bas, choix « Photos » gardé en tournant (#314) | auto |
@@ -526,3 +529,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.12.0 | Carnet raconté, livraison 2 (#315) : E3153 à E3156, U3152 ; E15, E25, E27, E34, E191, E293, E3150 et R1 suivent les nouveaux écrans ; toute la suite. |
 | 26/12/2026 | v2.13.0 | Badges par catégorie et super badges (#236) : U236, E236 ; Q8 compte la cinquième catégorie ; toute la suite. |
 | 26/12/2026 | v2.13.1 | Annonce coupée (#322) : E322, qui échoue sans la correction ; mode démo (#131) : U1310, U1311 ; toute la suite. |
+| 26/12/2026 | v2.14.0 | « Passer en équipier » (#297) : U297, E297, F12 ; U (122), E231 et les parcours sur émulateur au vert. |

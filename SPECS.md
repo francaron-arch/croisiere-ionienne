@@ -51,7 +51,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 13. [Onglet Équipage](#onglet-équipage)
 14. [Annonces](#annonces)
 15. [Mode skipper](#mode-skipper)
-16. [Mode visiteur](#mode-visiteur) · [Voir comme mes proches](#voir-comme-mes-proches)
+16. [Mode visiteur](#mode-visiteur) · [Voir comme mes proches](#voir-comme-mes-proches) · [Passer en équipier](#passer-en-équipier)
 17. [Hors ligne et mises à jour](#hors-ligne-et-mises-à-jour)
 18. [Sauvegarde](#sauvegarde)
 19. [Recette](#recette)
@@ -73,6 +73,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 | Publier une annonce | non | oui | non |
 | Créer ou couper le lien visiteur | non | oui | non |
 | Voir l'appli comme ses proches (✅ v2.7.0) | non | oui | non |
+| Passer en équipier sans ses boutons de skipper (✅ v2.14.0) | non | oui | non |
 | Retirer quelqu'un de l'équipage | non | oui | non |
 
 - **Équipier** : a reçu le lien d'invitation. Aucun compte à créer.
@@ -358,6 +359,20 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Tant que le programme, les idées et le lien ne sont pas reçus de la base, rien n'est publié ni créé. En cas d'échec, on reste en skipper avec la raison.
 - Une adresse d'aperçu transmise à un proche ouvre la vue visiteur ordinaire.
 - En recette, c'est la vue de la recette, jamais celle de la vraie appli.
+
+## Passer en équipier
+
+✅ v2.14.0 (#297)
+
+**À quoi ça sert** : le skipper utilise son appli comme un équipier, avec son prénom et ses votes, pour voir ce que les autres ont.
+
+**Règles**
+- Bouton « Passer en équipier » dans le bloc « Mode skipper » d'Équipage › Groupe. Il marche hors ligne.
+- L'appli se recharge sans les boutons de skipper. Les votes, listes et propositions faits ainsi sont réels, sous son nom ; sa fiche garde « · skipper ».
+- Un bouton fixe « Mode équipier · Redevenir skipper » rend tout, sans se reconnecter. Appli vraiment fermée puis rouverte : skipper. Une fenêtre que le téléphone restaure peut rester en équipier, bouton visible.
+- Les droits sont retirés à l'écran seulement : ce n'est pas une protection, la base reconnaît toujours le skipper.
+- Pendant ce mode, ses gestes ne sont pas comptés, et la vue des proches comme la météo du carnet attendent son retour.
+- Le mode ne vaut que pour ce voyage. Une saisie en cours est confirmée avant de recharger ; pendant une publication du carnet, le changement est refusé.
 
 ## Hors ligne et mises à jour
 

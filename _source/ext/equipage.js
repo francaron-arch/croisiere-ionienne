@@ -12,7 +12,7 @@ function openWho(){const ms=members();
   '<form class="addf" id="whoF" style="margin-bottom:6px"><input name="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form><button class="btn s sm" id="whoX" style="margin-top:6px">Plus tard</button>';
   $("whoM").classList.add("on")}
 function setMe(id,name){SEC.game=null;SEC.fam=null; /* une partie appartient à une seule personne */ ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
-  const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex&&ex.name||name,uids,at:ex&&ex.at||now(),...(ISSK?{sk:true}:{})},true);
+  const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex&&ex.name||name,uids,at:ex&&ex.at||now(),...(skReel()?{sk:true}:{})},true);
   $("whoM").classList.remove("on");toast(hello(ex&&ex.name||name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
 
 /* ---------- espace équipage ----------
@@ -132,6 +132,7 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
     share:()=>shareLink(crewLink(),"Rejoins l'équipage de la croisière Ionienne"),
     skshare:()=>{copy(skLink());toast("Lien skipper copié : garde-le pour toi")},
     skGoogle:()=>googleSk(),
+    eqOn:()=>eqPasser(true),
     install:()=>doInstall()}[a];
   if(act)act()}
 function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormData(f);

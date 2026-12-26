@@ -196,6 +196,22 @@ const TESTS = [
     await p.evaluate(() => history.back()); await sleep(1500); ok(!(await p.$('#apB')), '« retour » ramène dans l’aperçu');
     return [p];
   }],
+  ['F12', 'Mode équipier : avec la vraie base, aucun contrôle ne rend les droits, le vote est à son nom, retour en skipper (#297)', async k => {
+    const p = await phone(k, { sk: true, me: 'fran' });
+    const onglet = async () => { await click(p, '#crewB'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); };
+    await enter(p); await onglet();
+    await Promise.all([p.waitForNavigation(), click(p, '#crB [data-a="eqOn"]')]);
+    await until(() => p.$('#eqB'), 'bandeau');
+    await enter(p); await ideas(p); await click(p, '#crB [data-a="like"]');
+    await until(async () => (await read(k, 'ideas/s1')).likes.fran === true, 'vote sous son nom');
+    await sleep(2000); /* le temps qu'un contrôle du rôle aurait répondu */
+    ok(await p.evaluate(() => !document.documentElement.classList.contains('isSk') && !document.querySelector('#crB .skm')), 'droits revenus');
+    ok((await read(k, 'crew/fran')).sk === true, '« skipper » retiré de sa fiche');
+    ok((await db.collection('trips/' + k + '/usage').get()).size === 0, 'geste compté');
+    await Promise.all([p.waitForNavigation(), click(p, '#eqB')]);
+    await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk') && !document.getElementById('eqB')), 'retour en skipper');
+    return [p];
+  }],
   ['F10', 'Recette : sa vue des proches part au toucher seulement, avec sa propre empreinte (#31)', async k => {
     const p = await phone(k, { sk: true, rec: true }), base = 'rec_' + k;
     await db.doc('trips/' + base + '/prog/kioni').set({ name: 'Kioni recette' });

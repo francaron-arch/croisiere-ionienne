@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.12.0
 
+## 2.14.0 · 26/12
+- Skipper : « Passer en équipier », dans Équipage, montre ton appli sans tes boutons de skipper, avec ton prénom et tes votes. Un bouton te rend tout.
+
 ## 2.13.1 · 26/12
 - Accueil, petit téléphone : quand un message du skipper ne tient pas en entier, une ombre au bas du cadre dit qu'il y a une suite à faire défiler.
 
