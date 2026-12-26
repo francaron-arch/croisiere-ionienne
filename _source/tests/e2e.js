@@ -1219,6 +1219,26 @@ T('E16', 'Escale proposée : sur la carte, bouton Propositions, vote pour ou con
   ok(/Escale proposée/.test(await txt(p, '#shB')) && !(await has(p, '#retB')), 'un équipier ne doit pas pouvoir retenir');
   return p;
 });
+T('E3361', 'Lien d\'une idée sur la fiche de l\'escale : touchable, avant comme après, texte inchangé, visiteur compris (#336)', async () => {
+  const url = 'https://exemple.org/taverne_(port)?a=1&b=2', tip = 'Demander Nikos. Lien : ' + url + '. Pas http://x.fr ni <b>gras</b>.';
+  const lire = q => q.evaluate(() => { const d = [...document.querySelectorAll('#shB .kv>div')].find(e => e.querySelector('b').textContent === 'Le bon plan').lastElementChild;
+    return { t: d.textContent.slice('Le bon plan'.length), a: [...d.querySelectorAll('a')].map(a => [a.getAttribute('href'), a.target, a.rel]), b: d.querySelectorAll('b').length, o: document.getElementById('sheet').scrollWidth - document.getElementById('sheet').clientWidth }; });
+  /* escale déjà au programme avec son lien écrit en texte : rien à reprendre dans les données */
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, prog: { kioni: { tip } } } }); await enter(p); await p.click('#dayBar [data-d="mar"]'); await sleep(700); await fiche(p, 'kioni');
+  const r = await lire(p); ok(r.t === tip && r.b === 1 && r.o <= 1, 'texte changé ou débordement : ' + JSON.stringify(r));
+  ok(r.a.length === 1 && r.a[0][0] === url && r.a[0][1] === '_blank' && r.a[0][2] === 'noopener', 'liens : ' + JSON.stringify(r.a));
+  await p.$eval('#shB .kv a', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'E3361-lien');
+  const v = await page(); await open(v, { hash: 'v=vitrine' }); await v.evaluate(tip => localStorage.setItem('ion27:pub:vitrine', JSON.stringify({ prog: { kioni: { tip } } })), tip); await v.reload({ waitUntil: 'load' }); await sleep(1500); await enter(v); await v.click('#dayBar [data-d="mar"]'); await sleep(700); await fiche(v, 'kioni');
+  const rv = await lire(v); ok(await cls(v, 'html', 'isVis') && rv.t === tip && rv.a.length === 1 && !(await has(v, '#shB [data-a2], #shB .skbar')), 'visiteur : ' + JSON.stringify(rv));
+  await v.ctx.close(); p.errs.push(...v.errs);
+  /* idée avec lien retenue par le skipper */
+  const s = await page(); await open(s, { sk: true, me: 'fran', db: { crew: CREW, ideas: { s1: { ...PROP, url } } } }); await enter(s);
+  await crew(s, 'ideas'); await s.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  await s.$eval('#retB [data-a="retain"]', e => e.click()); await sleep(900);
+  const rs = await lire(s); ok(rs.a.length === 1 && rs.a[0][0] === url && rs.t === 'Lien : ' + url, 'escale retenue : ' + JSON.stringify(rs));
+  await s.ctx.close(); p.errs.push(...s.errs);
+  return p;
+});
 T('E17', 'Escale retenue par le skipper : programme, trajets, milles, « à vérifier »', async () => {
   const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, ideas: { s1: PROP } } }); await enter(p);
   await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
@@ -4463,6 +4483,73 @@ T('E247', 'Recherche d\'idées : le programme reçu garde la liste ; réseau mue
   await muet('genre', () => p.$eval('#shB [data-xc="bar"]', e => e.click()));
   await muet('mot', async () => { await p.$eval('#xpF input', e => { e.value = 'taverne'; }); await p.$eval('#xpF', f => f.requestSubmit()); });
   await muet('autour d\'un point', async () => { await p.$eval('#xpNear', e => { e.value = '__pin'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(700); await p.mouse.click(195, 300); await sleep(300); await p.$eval('#xpBL', e => e.click()); }, /lieux sur la carte|Rien trouvé ici/);
+  return p;
+});
+T('E356', 'Recherche d\'idées : une source muette ou en panne n\'arrête pas l\'autre ; liste incomplète signalée après un seul délai ; hors ligne dit tout de suite (#356)', async () => {
+  const p = await page();
+  /* __muet et __casse : les adresses qui ne répondent jamais, ou qui échouent tout de suite */
+  await p.evaluateOnNewDocument(() => { const f = window.fetch, rep = j => Promise.resolve(new Response(JSON.stringify(j), { status: 200 }));
+    window.fetch = (u, o) => { const s = decodeURIComponent(String(u)); if (!/photon|nominatim|wikipedia|wikimedia/.test(s)) return f(u, o);
+      (window.__vus = window.__vus || []).push(s);
+      if (window.__muet && new RegExp(window.__muet).test(s)) return new Promise((_, ko) => { if (o && o.signal) o.signal.addEventListener('abort', () => ko(new DOMException('abandon', 'AbortError'))); });
+      if (window.__casse && new RegExp(window.__casse).test(s)) return Promise.reject(new Error('coupé'));
+      if (/nominatim/.test(s)) { const [x0, y0, x1, y1] = ((s.match(/viewbox=([^&]+)/) || [])[1] || '20.6,38.5,20.8,38.3').split(',').map(Number); return rep([{ lat: String((y0 + y1) / 2), lon: String((x0 + x1) / 2), name: 'Taverne Essai', display_name: 'Taverne Essai, Kioni', category: 'amenity', type: 'restaurant' }]); }
+      if (/photon/.test(s)) return rep({ features: [] });
+      const c = (s.match(/ggscoord=([\d.]+)\|([\d.]+)/) || []).slice(1).map(Number);
+      return rep({ query: { pages: /wikipedia/.test(s) && c.length ? { 1: { title: 'Fort ' + c.join(' '), coordinates: [{ lat: c[0], lon: c[1] }], fullurl: 'https://fr.wikipedia.org/wiki/Fort' } } : {} } }); }; });
+  await open(p, { me: 'paul', db: DBU(), query: '?local&phase=prep' }); await enter(p); await card(p);
+  await p.$eval('#shB [data-a3n]', e => e.click()); await sleep(300);
+  const corps = () => txt(p, '#shB .edb');
+  const panne = (muet, casse = '') => p.evaluate((m, c) => { window.__muet = m; window.__casse = c; }, muet, casse);
+  const mot = async () => { await p.$eval('#xpF input', e => { e.value = 'taverne'; }); await p.$eval('#xpF', f => f.requestSubmit()); };
+  const voir = async () => { await p.$eval('#xpF input', e => { e.value = ''; }); await p.$eval('#xpNear', e => { e.value = ''; e.dispatchEvent(new Event('change', { bubbles: true })); }); await p.$eval('#shB [data-xc="voir"]', e => e.click()); };
+  const incomplet = async (quoi, attendu) => ok(attendu.test(await corps()) && /Liste incomplète/.test(await corps()) && await has(p, '#shB [data-xr]'), quoi + ' : ' + await corps());
+  await mot(); await sleep(2500); ok(/Taverne Essai/.test(await corps()) && !/incomplète/.test(await corps()), 'tout répond : ' + await corps());
+  /* au mot : le premier service muet, puis en panne */
+  await panne('photon'); await mot(); await sleep(12500); await incomplet('mot, premier muet', /Taverne Essai/);
+  await panne('', 'photon'); await mot(); await sleep(2500); await incomplet('mot, premier en panne', /Taverne Essai/);
+  await panne('nominatim'); await mot(); await sleep(12500); await incomplet('mot, second muet', /Rien trouvé/);
+  /* « À voir » sur tout le parcours : une escale rate, les autres restent ; toutes muettes : un seul délai */
+  await panne(''); await voir(); await sleep(3000); const tout = (await p.$$('#shB .xpi')).length; ok(tout > 1 && !/incomplète/.test(await corps()), '« À voir » : ' + await corps());
+  const escale = await p.$eval('#shB .xpi b', e => e.textContent.replace('Fort ', '').replace(' ', '\\|'));
+  await panne('', 'ggscoord=' + escale); await voir(); await sleep(3000); await incomplet('« À voir », une escale', /Fort/);
+  ok((await p.$$('#shB .xpi')).length === tout - 1, 'résultats des autres perdus : ' + (await p.$$('#shB .xpi')).length + ' sur ' + tout);
+  /* « Réessayer » sans aucune réponse : la liste incomplète reste */
+  await panne('', 'wikipedia'); await p.$eval('#shB [data-xr]', e => e.click()); await sleep(2500);
+  ok((await p.$$('#shB .xpi')).length === tout - 1 && /incomplète/.test(await corps()), '« Réessayer » a effacé la liste : ' + await corps());
+  await panne('ggscoord=' + escale); await voir(); await sleep(12500); await incomplet('« À voir », une escale muette', /Fort/);
+  await panne('wikipedia'); await voir(); await sleep(12500); ok(/Il faut du réseau/.test(await corps()), '« À voir » muet : ' + await corps());
+  /* hors ligne : dit tout de suite */
+  await panne(''); await p.setOfflineMode(true); await mot(); await sleep(400); ok(/Il faut du réseau/.test(await corps()), 'hors ligne : ' + await corps()); await p.setOfflineMode(false);
+  /* autour d'un point : chacun des deux services peut manquer sans retenir l'autre */
+  const point = async () => { await p.$eval('#xpNear', e => { e.value = '__pin'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(700); await p.mouse.click(195, 300); await sleep(300); await p.$eval('#xpBL', e => e.click()); };
+  await p.$eval('#xpF input', e => { e.value = ''; });
+  await panne('wikipedia'); await point(); await sleep(13000); await incomplet('point, premier muet', /Taverne Essai/);
+  /* le second se tait après que le premier a répondu : un seul délai, pas un par demande */
+  await panne('nominatim'); await p.$eval('#shB [data-xr]', e => e.click()); await sleep(13000); await incomplet('point, second muet', /Fort/);
+  ok(/incomplet/.test(await txt(p, '#xpBT')), 'bandeau : ' + await txt(p, '#xpBT'));
+  await p.$eval('#shB [data-xm]', e => e.click()); await sleep(900);
+  ok(await p.$eval('#xpB', e => e.getBoundingClientRect().right <= innerWidth), 'bandeau plus large que l\'écran');
+  await p.$eval('#xpBL', e => e.click()); await sleep(500);
+  /* plus rien ne répond : message, et l'épingle reste sur la carte ; hors ligne : dit tout de suite */
+  await panne('', 'wikipedia|nominatim'); await p.$eval('#shB [data-xr]', e => e.click()); await sleep(5500);
+  ok(/Il faut du réseau/.test(await corps()) && await has(p, '#ov .xppin'), 'aucun service : ' + await corps());
+  await panne(''); await p.setOfflineMode(true); await p.$eval('#shB [data-xr]', e => e.click()); await sleep(600);
+  ok(/Il faut du réseau/.test(await corps()), 'point hors ligne : ' + await corps()); await p.setOfflineMode(false); await noOverflow(p, 'Liste incomplète'); await shot(p, 'E356-incomplet');
+  /* « Bars » remplacé pendant sa pause : « cafe » ne part pas */
+  const lieu = async v => { await p.$eval('#xpNear', (e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, v); };
+  await panne(''); await lieu(''); await sleep(3000); await p.$eval('#shB [data-xc="bar"]', e => e.click()); await sleep(1300);
+  await p.evaluate(() => { window.__vus = []; }); await p.$eval('#shB [data-xc="resto"]', e => e.click()); await sleep(3000);
+  ok(!(await p.evaluate(() => window.__vus.some(u => /[?&]q=cafe/.test(u)))), '« cafe » envoyé après remplacement');
+  /* autour d'un point, genre tapé : demandé en premier ; muet, la liste est dite incomplète */
+  await point(); await sleep(8000); await panne('nominatim'); await p.evaluate(() => { window.__vus = []; });
+  await p.$eval('#xpGQ', e => { e.value = 'plongée'; }); await p.$eval('#xpG', f => f.requestSubmit()); await sleep(13000);
+  const osm = await p.evaluate(() => window.__vus.filter(u => /nominatim/.test(u)));
+  ok(osm.length === 1 && /dive centre/.test(osm[0]), 'genre tapé pas demandé en premier : ' + osm.join(' | '));
+  ok(/pas pu être cherché/.test(await corps()), 'genre muet : ' + await corps());
+  await p.$eval('#xpGQ', e => { e.value = ''; }); await p.$eval('#xpG', f => f.requestSubmit()); await sleep(600);
+  ok(/incomplet/.test(await txt(p, '#xpBT')), 'genre muet, tous les genres : ' + await txt(p, '#xpBT'));
+  p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
   return p;
 });
 T('E245', 'Deux touchers rapprochés : « Je prends », un vote et un 👍 restent ; un second geste plus tard les annule (#245)', async () => {

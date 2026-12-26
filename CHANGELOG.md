@@ -5,6 +5,8 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 Dans la vraie appli : 2.17.1
 
 ## 2.22.2 · 26/12
+- Fiche d'une escale venue d'une idée : le lien du « bon plan » se touche, et s'ouvre dans un nouvel onglet.
+- Chercher des idées : quand un des services de recherche ne répond pas, tu vois les résultats des autres, avec « Liste incomplète » et « Réessayer ».
 - Carte : la route tracée vers une escale ajoutée contourne des îlots et une pointe qu'elle pouvait traverser, près de Skorpios, Kastos et Ithaque.
 
 ## 2.22.1 · 26/12

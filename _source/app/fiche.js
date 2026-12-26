@@ -16,8 +16,10 @@ function openSheet(id,quiet){const o=BY[id];if(!o)return;S.sheetId=id;S.editing=
   if(A){const f=[["Durée",o.dur],["Distance",o.dist],["Dénivelé",o.dplus],["Niveau",o.lvl]].filter(x=>x[1]);if(f.length)h+='<div class="facts">'+f.map(x=>'<div><b'+(x[0]==="Niveau"?' class="lv-'+x[1]+'"':'')+'>'+esc(x[1])+'</b><span>'+x[0]+'</span></div>').join("")+'</div>'}
   h+='<p>'+esc(o.desc)+'</p>';
   const an=A?[]:actsNear(o);if(an.length)h+='<h3 class="sec">À faire à terre</h3><div class="todo">'+an.map(a=>'<button data-open="'+a.id+'"><span class="k">'+ico(TY[a.type].i)+'</span><div><b>'+(a.star?"★ ":"")+esc(a.name)+'</b><span>'+esc([a.when,a.dur,a.lvl].filter(Boolean).join(" · "))+'</span></div></button>').join("")+'</div>';
-  const row=(k,t,v,w)=>v?'<div'+(w?' class="w"':'')+'><span class="k">'+k+'</span><div><b>'+esc(t)+'</b>'+esc(v)+'</div></div>':'';
-  h+='<div class="kv">'+row(ico("anchor"),"Mouillage & fonds",o.moor)+row(ico("bag"),"Sur place",o.serv)+row(ico("walk"),"Départ",o.from)+row("✓","À prévoir",o.need)+row("★","Le bon plan",o.tip)+row("!","À vérifier",o.warn,1)+(o.moor?row("i","Rappel",'Indications à recouper avec la carte marine et le pilote côtier.'):'')+(A&&o.path?row("i","Tracé",'Indicatif, pour situer la balade : suivre le balisage sur place ou une appli de rando.'):'')+'</div>';
+  const row=(k,t,v,w,f=esc)=>v?'<div'+(w?' class="w"':'')+'><span class="k">'+k+'</span><div><b>'+esc(t)+'</b>'+f(v)+'</div></div>':'';
+  /* « Le bon plan » peut porter le lien d'une idée : échappé morceau par morceau, seules les adresses https deviennent des liens (#336) */
+  const liens=v=>morceauxLiens(v).map(([x,u])=>u?'<a href="'+esc(x)+'" target="_blank" rel="noopener">'+esc(x)+'</a>':esc(x)).join("");
+  h+='<div class="kv">'+row(ico("anchor"),"Mouillage & fonds",o.moor)+row(ico("bag"),"Sur place",o.serv)+row(ico("walk"),"Départ",o.from)+row("✓","À prévoir",o.need)+row("★","Le bon plan",o.tip,0,liens)+row("!","À vérifier",o.warn,1)+(o.moor?row("i","Rappel",'Indications à recouper avec la carte marine et le pilote côtier.'):'')+(A&&o.path?row("i","Tracé",'Indicatif, pour situer la balade : suivre le balisage sur place ou une appli de rando.'):'')+'</div>';
   if(A&&BY[o.near])h+='<div class="nav2" style="margin-top:0"><button data-open="'+o.near+'">'+ico(TY[BY[o.near].type].i)+' Depuis : '+esc(BY[o.near].short)+'</button></div>';
   h+=navBtns(o);
   h+=notesBlock(o);

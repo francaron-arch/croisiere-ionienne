@@ -196,6 +196,7 @@ h3.sec{font-size:17px;margin:20px 0 8px}
 .lead{font-size:17px;font-weight:600;margin:8px 0 6px}
 .sb>p{margin:0 0 14px;color:var(--muted);font-size:15.5px}
 .kv{display:grid;gap:8px;margin:14px 0}
+.kv>div>div{min-width:0;overflow-wrap:anywhere}/* une longue adresse dans « Le bon plan » passe à la ligne (#336) */
 .kv>div{display:flex;gap:12px;background:var(--panel);border-radius:14px;padding:11px 13px}
 .kv .k{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--bg);color:var(--c);font-size:17px;font-weight:900}
 .kv b{display:block;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:1px}
