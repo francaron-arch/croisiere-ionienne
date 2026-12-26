@@ -3160,6 +3160,103 @@ T('E194', 'Météo du carnet : « Ajouter » prérempli avec la journée, sinon 
   } finally { H.splice(0, H.length, ...saved); }
   return p;
 });
+T('E293', 'Météo du carnet : saisie abandonnée avec le panneau, enregistrement refusé, correction reçue pendant « Revenir au calcul » (#293)', async () => {
+  const p = await page(); await faireDate(p, '2027-08-29T10:00:00+03:00');
+  const db = { crew: CREW, carnet: { c1: { day: 'ven', text: 'Fin', by: 'fran', at: 1 }, 'meteo-ven': { day: 'ven', wx: { kn: 9, dir: 270, code: 3, t: 27 }, spot: '', auto: false } } };
+  await open(p, { sk: true, me: 'fran', db }); await carnet(p);
+  const forme = () => has(p, '#cnB form[data-f="wx"]');
+  const rouvrir = async () => { await p.$eval('#infoB', e => e.click()); await sleep(600); };
+  const taper = async v => { await p.$eval('#cnB input[name="wxkn"]', e => { e.value = ''; }); await p.type('#cnB input[name="wxkn"]', v); };
+  const saisie = () => p.$eval('#cnB input[name="wxkn"]', e => e.value).catch(() => '(fermé)');
+  /* refermé sans rien avoir tapé : par ✕ puis par « retour » d'Android */
+  await wxBtn(p, 'wxedit'); await p.click('#inX'); await sleep(500); await rouvrir();
+  ok(!(await forme()) && /9 nds/.test(await txt(p, '#cnB .cnwx') || '') && await has(p, '#cnB [data-cn="wxedit"]'), 'après ✕ : formulaire resté ouvert');
+  await wxBtn(p, 'wxedit'); await p.evaluate(() => history.back()); await sleep(700); await rouvrir();
+  ok(!(await forme()), 'après « retour » : formulaire resté ouvert');
+  /* refus immédiat puis refus arrivé après coup : la saisie reste, un message le dit */
+  for (const mode of ['1', 'apres']) {
+    await wxBtn(p, 'wxedit'); await taper('31');
+    await p.evaluate(m => localStorage.setItem('ion27:deny', m), mode);
+    await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(1500);
+    await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+    ok((await saisie()) === '31', 'refus ' + mode + ' : saisie perdue ' + await saisie());
+    ok(/pas été enregistré/.test(await txt(p, '#toast')), 'refus ' + mode + ' sans message : ' + await txt(p, '#toast'));
+    ok((await base(p)).carnet['meteo-ven'].wx.kn === 9, 'écrit malgré le refus');
+    await wxBtn(p, 'wxno');
+  }
+  /* enregistrement réussi, puis une autre écriture refusée : aucun formulaire ne revient */
+  await wxBtn(p, 'wxedit'); await taper('12'); await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
+  await wxBtn(p, 'write'); await p.type('#cnB textarea[name="text"]', 'Refusé'); await p.evaluate(() => localStorage.setItem('ion27:deny', '1'));
+  await p.$eval('#cnB form[data-f="carnet"] .acts .btn:not(.s)', e => e.click()); await sleep(1500);
+  await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+  ok(!(await forme()) && /12 nds/.test(await txt(p, '#cnB .cnwx')), 'refus d\'un souvenir : la météo déjà prise revient en saisie');
+  /* « Revenir au calcul » : le relevé tarde, un autre téléphone corrige entre-temps */
+  await p.evaluate(() => { const f = window.fetch; window.fetch = (u, o) => /start_date=/.test(String(u)) ? new Promise(r => setTimeout(r, 1500)).then(() => f(u)) : f(u, o); });
+  await p.$eval('#cnB [data-cn="wxauto"]', e => e.click()); await sleep(300);
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.carnet['meteo-ven'].wx.kn = 22; d.carnet['meteo-ven'].at = 5; localStorage.setItem('ion27db:demo', JSON.stringify(d)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); });
+  await sleep(2000);
+  ok(/rien n'a été remplacé/.test(await txt(p, '#toast')), 'pas de message : ' + await txt(p, '#toast'));
+  const w = (await base(p)).carnet['meteo-ven'];
+  ok(w.wx.kn === 22 && !w.auto && /22 nds/.test(await txt(p, '#cnB .cnwx')), 'correction écrasée : ' + JSON.stringify(w));
+  return p;
+});
+T('E321', 'Météo du carnet : souvenir retiré pendant la saisie, « - » gardé, double toucher, correction d\'un autre, deux refus (#321)', async () => {
+  const p = await page(); await faireDate(p, '2027-08-29T10:00:00+03:00');
+  const met = (day, kn) => ({ day, wx: { kn, dir: 270, code: 3, t: 27 }, spot: '', auto: false });
+  const db = { crew: CREW, carnet: { c1: { day: 'ven', text: 'Fin', by: 'fran', at: 1 }, c2: { day: 'jeu', text: 'Kioni', by: 'fran', at: 1 }, 'meteo-ven': met('ven', 9), 'meteo-jeu': met('jeu', 8) } };
+  await open(p, { sk: true, me: 'fran', db }); await carnet(p);
+  let reponse = false; const msg = []; p.removeAllListeners('dialog'); p.on('dialog', d => { msg.push(d.message()); reponse ? d.accept() : d.dismiss(); });
+  const champ = n => p.$eval('#cnB input[name="' + n + '"]', e => e.value).catch(() => '(fermé)');
+  const enregistrer = async () => { await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600); };
+  const taper = async (n, v) => { await p.$eval('#cnB input[name="' + n + '"]', e => { e.value = ''; e.focus(); }); await p.keyboard.type(v); };
+  /* écriture venue d'un autre téléphone */
+  const ailleurs = async (f, arg) => { await p.evaluate((src, a) => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); new Function('c', 'a', src)(d.carnet, a); localStorage.setItem('ion27db:demo', JSON.stringify(d)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }, f, arg); await sleep(600); };
+  /* « - » seul, puis une donnée arrive, puis « 5 » */
+  await wxBtn(p, 'wxedit', 'ven'); await taper('wxt', '-'); await ailleurs("c.c1.text='Fin !'"); await p.keyboard.type('5');
+  ok(await champ('wxt') === '-5', '« - » perdu : ' + await champ('wxt'));
+  /* dernier souvenir du jour retiré pendant la saisie */
+  await ailleurs("delete c.c1"); ok(await champ('wxt') === '-5', 'formulaire disparu avec le souvenir');
+  await ailleurs("c.c1={day:'ven',text:'Fin',by:'fran',at:1}");
+  /* corrigée ailleurs : refuser garde la saisie et la correction, accepter remplace */
+  await ailleurs("c['meteo-ven'].wx.kn=22"); await enregistrer();
+  ok(msg.length === 1 && /22 nds/.test(msg[0]), 'pas de demande : ' + msg.join());
+  ok((await base(p)).carnet['meteo-ven'].wx.kn === 22 && await champ('wxt') === '-5', 'refus : écrit ou saisie perdue');
+  reponse = true; await enregistrer();
+  ok((await base(p)).carnet['meteo-ven'].wx.t === -5, 'accord : non écrit');
+  /* deux toucher sur « Revenir au calcul » */
+  await p.$eval('#cnB [data-cn="wxauto"][data-id="ven"]', e => { e.click(); e.click(); }); await sleep(1500);
+  ok((await base(p)).carnet['meteo-ven'].auto && !/rien n'a été remplacé/.test(await txt(p, '#toast')), 'double toucher : ' + await txt(p, '#toast'));
+  /* deux météos envoyées puis refusées toutes les deux : les deux saisies reviennent */
+  await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres'));
+  for (const [j, v] of [['jeu', '31'], ['ven', '33']]) { await p.$eval('#cnB [data-cn="wxedit"][data-id="' + j + '"]', e => e.click()); await sleep(30); await p.$eval('#cnB input[name="wxkn"]', (e, x) => { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); }, v); await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(30); }
+  await sleep(1500); await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+  /* « Corriger » sur l'autre jour : sa saisie s'ouvre, celle qu'on quitte attend son tour */
+  const a = await champ('wxkn'), autre = a === '31' ? 'ven' : 'jeu';
+  await p.$eval('#cnB [data-cn="wxedit"][data-id="' + autre + '"]', e => e.click()); await sleep(600);
+  const vus = [await champ('wxkn')]; ok(vus[0] !== a, 'saisie en attente non rouverte : ' + vus[0]);
+  await wxBtn(p, 'wxno'); vus.push(await champ('wxkn'));
+  ok(vus.sort().join() === '31,33', 'saisies revenues : ' + vus.join());
+  await wxBtn(p, 'wxno'); ok(!(await has(p, '#cnB form[data-f="wx"]')), 'un formulaire reste');
+  /* le même jour, deux fois avant le refus : envoyé deux fois, ou rouvert et entamé. Personne d'autre n'a écrit : rien à demander. */
+  const vite = async (kn, envoyer) => { await p.$eval('#cnB [data-cn="wxedit"][data-id="ven"]', e => e.click()); await sleep(30); await p.$eval('#cnB input[name="wxkn"]', (e, x) => { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); }, kn); if (envoyer) { await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(30); } };
+  for (const second of [true, false]) {
+    await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres'));
+    await vite('41', true); await vite('42', second); await sleep(1500);
+    await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+    ok(await champ('wxkn') === '42', 'saisie 42 perdue : ' + await champ('wxkn'));
+    const n = msg.length; await enregistrer();
+    ok(msg.length === n, 'fausse alerte : ' + msg[msg.length - 1]);
+    ok((await base(p)).carnet['meteo-ven'].wx.kn === 42, 'non écrit');
+    await wxBtn(p, 'wxedit', 'ven'); await taper('wxkn', '9'); await enregistrer();
+  }
+  /* « Revenir au calcul » sur un second jour pendant que le premier attend sa réponse */
+  await wxBtn(p, 'wxedit', 'jeu'); await taper('wxkn', '8'); await enregistrer();
+  await p.evaluate(() => { const f = window.fetch; window.fetch = (u, o) => /start_date=/.test(String(u)) ? new Promise(r => setTimeout(r, 1200)).then(() => f(u)) : f(u, o); });
+  for (const j of ['ven', 'jeu']) await p.$eval('#cnB [data-cn="wxauto"][data-id="' + j + '"]', e => e.click());
+  await sleep(2500);
+  const c = (await base(p)).carnet; ok(c['meteo-ven'].auto && c['meteo-jeu'].auto, 'un des deux jours ignoré');
+  return p;
+});
 T('E192', 'Météo du carnet : ouverte bien plus tard, elle vient de l\'archive', async () => {
   WXJ.vu.length = 0;
   const p = await page(); await faireDate(p, '2027-12-01T10:00:00+02:00'); await open(p, { sk: true, me: 'fran', db: { crew: CREW, carnet: { c1: { day: 'ven', text: 'Fin', by: 'fran', at: 1 } } } }); await carnet(p); await sleep(900);

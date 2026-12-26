@@ -2,10 +2,16 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.7.0
+Dans la vraie appli : 2.9.2
+
+## 2.9.6 · 26/12
+- Carte, téléphone couché ou très petit écran : les boutons ne passent plus sous les fiches, qui s'ouvrent réduites (« Photos » les rouvre). La puce du filtre se pose au-dessus des fiches et ne cache plus d'escales.
+
+## 2.9.5 · 26/12
+- Carnet, skipper : « Enregistrer » demande avant de remplacer une météo corrigée sur un autre téléphone ; la saisie ne se perd plus quand le carnet bouge ou quand deux envois sont refusés.
 
 ## 2.9.4 · 26/12
-- Carte, téléphone couché ou très petit écran : les boutons ne passent plus sous les fiches, qui s'ouvrent réduites (« Photos » les rouvre). La puce du filtre se pose au-dessus des fiches et ne cache plus d'escales.
+- Carnet, skipper : une correction de la météo abandonnée en fermant le panneau ne reste plus ouverte ; une correction refusée revient à l'écran.
 
 ## 2.9.3 · 26/12
 - Accueil : sur un téléphone couché, « Découvrir le programme » est à l'écran sans faire défiler. Sur petit écran, le titre ne touche plus les boutons.

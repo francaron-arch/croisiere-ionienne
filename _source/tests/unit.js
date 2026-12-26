@@ -909,6 +909,13 @@ test('U194 météo ajoutée à la main : le jour noté le plus proche est propos
   assert.equal(C.wxProche(wx, 'dim'), 'mar'); assert.equal(C.wxProche({}, 'lun'), '');
 });
 
+test('U321 météo : « Enregistrer » demande avant de remplacer la correction d’un autre (#321)', () => {
+  const vue = { kn: 9, dir: 270, code: 3, t: 27, auto: false }, autre = { ...vue, kn: 22 }, moi = { kn: 12, dir: 270, code: 3, t: 27 };
+  assert.equal(C.wxConflit(vue, autre, moi), true); assert.equal(C.wxConflit(undefined, autre, moi), true);
+  assert.equal(C.wxConflit(vue, vue, moi), false); assert.equal(C.wxConflit(vue, { ...autre, auto: true }, moi), false);
+  assert.equal(C.wxConflit(vue, autre, { ...moi, kn: 22 }), false); assert.equal(C.wxConflit(vue, undefined, moi), false);
+});
+
 test('U162 restauration : le lien visiteur du jour reste, base perdue il revient coupé (#274)', () => {
   const actif = { vk: 'aaa', off: false, at: 1 }, coupe = { vk: null, off: true, at: 2 };
   for (const [auj, copie] of [[coupe, actif], [actif, coupe], [actif, undefined]]) {

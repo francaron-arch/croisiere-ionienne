@@ -1,6 +1,6 @@
 //~ Constantes de la carte, icônes, contenu du voyage, état.
 /* Ce que les fichiers ajoutent à un écran du socle : ils s'inscrivent ici, au lieu de réécrire sa fonction. */
-const APRES_CREW=[],APRES_ONGLET=[],APRES_INFOS=[],TETE_CREW=[];
+const APRES_CREW=[],APRES_ONGLET=[],APRES_INFOS=[],APRES_FERME_INFOS=[],TETE_CREW=[];
 /*@inclure donnees/voyage.js*/
 /* date d'un moment du voyage : voyageLe(VOYAGE.depart) */
 const voyageLe=m=>new Date(VOYAGE.annee,VOYAGE.mois,m.j,m.h,m.min);

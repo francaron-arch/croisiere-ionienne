@@ -291,6 +291,9 @@ function wxNuit(days,day){const d=days[day==="s28"?"ven":day];return d&&d.night|
 function wxFinie(date,ici){return ici>=date+"T20"}
 /* Le jour noté le plus proche d'un jour sans météo (à égalité, le précédent) : sa météo est proposée à la saisie. */
 function wxProche(wx,day){const i=CDAYS.indexOf(day);return CDAYS.filter(d=>d!==day&&wx[d]).sort((a,b)=>Math.abs(CDAYS.indexOf(a)-i)-Math.abs(CDAYS.indexOf(b)-i)||CDAYS.indexOf(a)-CDAYS.indexOf(b))[0]||""}
+/* « Enregistrer » remplacerait-il la correction d'un autre ? Oui si la météo notée à la main a changé depuis
+   l'ouverture du formulaire et diffère de la saisie. Une météo calculée se remplace sans demander. */
+function wxConflit(avant,ici,saisie){const sig=w=>w?[w.kn,w.dir,w.code,w.t].join():"";return!!ici&&!ici.auto&&sig(ici)!==sig(avant)&&sig(ici)!==sig(saisie)}
 /* La prévision garde environ 92 jours de passé ; au-delà, seule l'archive répond. */
 function wxArchive(date,now){return now-Date.parse(date+"T12:00:00Z")>90*864e5}
 function wxCiel(c){return c<=1?"soleil":c<=2?"éclaircies":c===3?"nuageux":c<=48?"brume":c<=67?"pluie":c<=77?"neige":c<=82?"averses":"orage"}

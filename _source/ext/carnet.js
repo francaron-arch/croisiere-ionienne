@@ -56,10 +56,13 @@ function renderCarnet(){const P=$("cnB");if(!P)return;
   if(!TK)h='<h2>Carnet de bord</h2><p>Le carnet est celui de l\'équipage : ouvre le lien d\'invitation envoyé par le skipper.</p>';
   else if(!ST)h='<h2>Carnet de bord</h2>'+syncLine();
   else try{h=tCarnet()}catch(err){console.error("carnet",err);signaleErreur(err);h='<h2>Oups, le carnet a planté</h2><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}
+  /* une saisie météo entamée garde son formulaire : un champ redessiné perdrait un « - » seul (#321) */
+  const meteo=P.querySelector('form[data-f="wx"]');
   /* le sélecteur de photos ouvert est rattaché à ce champ : redessiné, son choix serait perdu (#97) */
   const file=P.querySelector('form[data-f="carnet"] input[type=file]');
   P.innerHTML=h;
-  wxRestore(P);wxAuto();
+  if(FRESH.carnet)for(const d in WXS)if(wxPrise(WXS[d]))delete WXS[d]; /* la base l'a prise */
+  wxRestore(P,meteo);wxAuto();
   const neuf=file&&P.querySelector('form[data-f="carnet"] input[type=file]');if(neuf)neuf.replaceWith(file);
   if(keep){const el=P.querySelector('form [name="'+keep+'"]');if(el){el.focus({preventScroll:true});if(at!=null)try{el.setSelectionRange(at,at)}catch(_){}}}
   /* propositions à relire : le skipper les voit sur la rubrique et sur « À bord » */
@@ -72,6 +75,10 @@ const dayName=id=>DAY[id]?DAY[id].D:id;
    programme (l'option longue, affichage de chacun, ne compte pas). Le samedi du retour prend la nuit
    du vendredi. Jamais recalculée ensuite, sauf à la demande. */
 let WXE=null,WXB=false; /* WXE : saisie en cours ; WXB : un calcul à la fois */
+/* saisies envoyées, pas encore confirmées par la base, par jour ; et les refusées qui attendent que le
+   formulaire se libère (#321) */
+let WXS={},WXK=[];
+const WXR=new Set(); /* « Revenir au calcul » : un à la fois par jour */
 const WXVU=new Set(); /* jours déjà essayés depuis l'ouverture du carnet : pas de boucle sur un échec */
 const wxSpot=day=>{const id=wxNuit(DAY,day);return BY[id]?id:""};
 const wxPassee=day=>wxFinie(wxDate(day,VOYAGE),new Date().toLocaleString("sv-SE",{timeZone:"Europe/Athens"}).slice(0,13).replace(" ","T"));
@@ -91,7 +98,7 @@ async function wxFetch(day){return wxPassee(day)?wxDemande(day):null}
    elle-même (prévision gardée sur le téléphone, puis Open-Meteo s'il répond), sinon le jour noté le
    plus proche. Rien n'est enregistré sans « Enregistrer », et ce qui est déjà tapé n'est pas remplacé. */
 function wxPropose(day){const o=BY[wxSpot(day)],c=o&&metStored(o),s=c&&wxSummary(c.a.hourly,wxDate(day,VOYAGE)),p=wxProche(DATA.wx,day);
-  const e=WXE={day,v:{},base:s||(p?DATA.wx[p]:null),src:s?"D'après la prévision pour ce jour gardée sur ton téléphone, "+metAge(c.t,Date.now()).text+" : à ajuster.":p?"Repris du "+dayName(p).toLowerCase()+" : à ajuster.":""};
+  const e=WXE={day,v:{},avant:DATA.wx[day],base:s||(p?DATA.wx[p]:null),src:s?"D'après la prévision pour ce jour gardée sur ton téléphone, "+metAge(c.t,Date.now()).text+" : à ajuster.":p?"Repris du "+dayName(p).toLowerCase()+" : à ajuster.":""};
   if(!o||!navigator.onLine)return;
   wxDemande(day).then(v=>{const a=document.activeElement; /* un champ en main ne change pas sous le doigt */
     if(!v||WXE!==e||DATA.wx[day]||Object.keys(e.v).length||a&&a.form&&a.form.dataset.f==="wx")return;
@@ -115,9 +122,10 @@ function wxReprise(){WXVU.clear();
 APRES_INFOS.push(wxReprise);addEventListener("online",wxReprise);
 function wxLine(day){const w=DATA.wx[day],o=w&&BY[w.spot];
   if(WXE&&WXE.day===day)return wxForm(day);
-  let h=w?'<p class="cnwx">'+(o?'à '+esc(o.short)+' · ':'')+(w.dir===null?'vent ':dirTxt(w.dir)+' ')+w.kn+' nds · '+WMO(w.code)+' '+wxCiel(w.code)+' · '+w.t+'° <em>'+(w.auto?"calculée":"notée par le skipper")+'</em></p>':'';
+  let h=w?'<p class="cnwx">'+(o?'à '+esc(o.short)+' · ':'')+wxTexte(w)+' <em>'+(w.auto?"calculée":"notée par le skipper")+'</em></p>':'';
   if(ISSK)h+='<div class="pa cnwxa">'+cnBtn("wxedit",day,w?"Corriger la météo":"Ajouter la météo"," s skm")+(w&&!w.auto&&wxPassee(day)?cnBtn("wxauto",day,"Revenir au calcul"," s skm"):"")+'</div>';
   return h}
+const wxTexte=w=>(w.dir===null?'vent ':dirTxt(w.dir)+' ')+w.kn+' nds · '+WMO(w.code)+' '+wxCiel(w.code)+' · '+w.t+'°';
 /* le ciel et la direction proposés à la saisie : des codes Open-Meteo et huit directions */
 const WXCIELS=[0,2,3,45,61,71,80,95];
 /* les valeurs proposées sont figées à l'ouverture : « Enregistrer » écrit ce qu'on a sous les yeux */
@@ -129,20 +137,52 @@ function wxForm(day){const w=WXE.base,dir=w&&w.dir!==null?Math.round(w.dir/45)%8
     '<label>Température (°C)<input name="wxt" type="number" inputmode="numeric" min="-30" max="60" required value="'+(w?w.t:"")+'"></label>'+
     '<div class="acts"><button class="btn">Enregistrer</button><button type="button" class="btn s" data-cn="wxno">Annuler</button></div></form>'}
 /* un redessin (donnée reçue) ne doit pas effacer ce qui est en train d'être saisi */
-function wxRestore(P){const f=P.querySelector('form[data-f="wx"]');if(f&&WXE)for(const k in WXE.v)f.elements[k].value=WXE.v[k]}
-function wxSave(f){const day=WXE.day,w=DATA.wx[day],kn=Number(f.elements.wxkn.value),t=Number(f.elements.wxt.value),dir=f.elements.wxdir.value;
-  const n=WFAILS;ST.set("carnet",wxId(day),{day,at:now(),wx:{kn:Math.round(kn),dir:dir===""?null:Number(dir),code:Number(f.elements.wxcode.value),t:Math.round(t)},spot:w?w.spot:wxSpot(day),auto:false});
-  if(WFAILS!==n)return;WXE=null;toast("Météo enregistrée");renderCrew()}
+function wxRestore(P,vieux){const f=P.querySelector('form[data-f="wx"]');if(!f||!WXE)return;
+  if(vieux&&vieux.wxe===WXE&&Object.keys(WXE.v).length){f.replaceWith(vieux);return}
+  f.wxe=WXE;for(const k in WXE.v)f.elements[k].value=WXE.v[k]}
+function wxSave(f){const e=WXE,day=e.day,w=DATA.wx[day],kn=Number(f.elements.wxkn.value),t=Number(f.elements.wxt.value),dir=f.elements.wxdir.value;
+  const v={};for(const k of ["wxkn","wxdir","wxcode","wxt"])v[k]=f.elements[k].value;
+  const wx={kn:Math.round(kn),dir:dir===""?null:Number(dir),code:Number(f.elements.wxcode.value),t:Math.round(t)};
+  /* corrigée sur un autre téléphone pendant la saisie : on ne l'écrase pas sans le demander (#321) */
+  if(wxConflit(e.avant,w,wx)){if(!confirm("La météo de ce jour vient d'être corrigée sur un autre téléphone : "+wxTexte(w)+". La remplacer par la tienne ?"))return;e.avant=w}
+  const n=WFAILS;/* envoi précédent pas encore confirmé : l'avant reste celui d'avant mes envois */
+  WXS[day]={day,v,wx,avant:WXS[day]&&wxPrise(WXS[day])?WXS[day].avant:w};ST.set("carnet",wxId(day),{day,at:now(),wx,spot:w?w.spot:wxSpot(day),auto:false});
+  if(WFAILS!==n){delete WXS[day];return}WXE=null;toast("Météo enregistrée");wxSuivante();renderCrew()}
+/* la saisie refusée suivante reprend le formulaire libre */
+function wxSuivante(){const s=!WXE&&WXK.shift();if(s)WXE={day:s.day,rendu:s,v:s.v,avant:s.avant,base:DATA.wx[s.day]||null,src:"Pas enregistrée : voici ta saisie."}}
+/* la météo envoyée est-elle celle du carnet ? Par les valeurs : le filtre ne garde pas l'heure d'envoi */
+const wxPrise=s=>{const w=DATA.wx[s.day];return!!w&&!w.auto&&["kn","dir","code","t"].every(k=>w[k]===s.wx[k])};
+/* Refus arrivé après coup (Firebase répond plus tard, et remet l'ancienne valeur) : le formulaire revient
+   avec la saisie, si le carnet est encore ouvert. Plusieurs refus, ou une autre saisie en cours : elles
+   reviennent l'une après l'autre. */
+function wxRefus(e){if(!e||e.code!=="permission-denied"||!Object.keys(WXS).length)return;
+  setTimeout(()=>{const R=Object.values(WXS).filter(s=>!wxPrise(s)); /* prise : le refus visait autre chose */
+    R.forEach(s=>delete WXS[s.day]);if(!R.length||!$("infoP").classList.contains("on"))return;
+    /* formulaire du même jour ouvert sans rien de tapé : la saisie refusée le remplace ; entamé, il est plus récent */
+    R.forEach(s=>{const ouvert=WXE&&WXE.day===s.day;
+      /* entamé : il repart de la valeur d'avant l'envoi refusé, sinon « Enregistrer » croirait à une autre correction */
+      if(ouvert&&Object.keys(WXE.v).length){WXE.avant=s.avant;return}
+      WXK=WXK.filter(x=>x.day!==s.day);if(ouvert){WXE=null;WXK.unshift(s)}else WXK.push(s)});wxSuivante();renderCrew()},500)}
+/* « Corriger » : une saisie rendue et laissée là retourne attendre ; celle qui attend pour ce jour s'ouvre */
+function wxOuvre(day){if(WXE&&WXE.rendu&&WXE.day!==day)WXK.unshift(WXE.rendu);
+  const i=WXK.findIndex(x=>x.day===day);
+  if(i>=0){WXK.unshift(WXK.splice(i,1)[0]);WXE=null;wxSuivante()}
+  else if(DATA.wx[day])WXE={day,v:{},avant:DATA.wx[day],base:DATA.wx[day],src:""};
+  else wxPropose(day)}
+/* panneau refermé pendant la saisie : elle est abandonnée, on retrouvera la ligne météo (#293) */
+APRES_FERME_INFOS.push(()=>{WXK=[];if(WXE){WXE=null;renderCarnet()}});
 /* le relevé d'abord, le remplacement ensuite : sans réponse, la saisie du skipper reste */
 async function wxRevenir(day){const net="Il faut du réseau pour refaire le calcul : ta version reste.";
   if(!navigator.onLine){toast(net,5000);return}
   if(!wxProg()||!FRESH.carnet){toast("Le programme n'est pas encore synchronisé : ta version reste. Réessaie dans un instant.",5000);return}
+  if(WXR.has(day))return;WXR.add(day); /* un second toucher comparerait avec le calcul du premier (#321) */
   const avant=JSON.stringify(DATA.wx[day]);
   try{const v=await wxFetch(day);if(!v){toast("Pas de météo disponible pour cette journée : ta version reste.",5000);return}
     /* corrigée ailleurs pendant l'attente : la correction l'emporte */
     if(JSON.stringify(DATA.wx[day])===avant&&!(WXE&&WXE.day===day)&&v.spot===wxSpot(day))ST.set("carnet",wxId(day),v);
     else toast("La météo ou le programme vient de changer : rien n'a été remplacé.",5000)}
-  catch(e){console.warn("météo du carnet",e);toast(net,5000)}}
+  catch(e){console.warn("météo du carnet",e);toast(net,5000)}
+  finally{WXR.delete(day)}}
 /* Page du carnet en grand : la photo plein écran, le mot dessous, et les flèches pour
    feuilleter les souvenirs publiés (ou les propositions) dans l'ordre. */
 let CNV=null; /* {c:collection, id} */
@@ -220,8 +260,9 @@ function tCarnet(){const day=CNE.day||todayDay()||"sam",pub=DATA.carnet,prop=DAT
   const ed=CNE.edit;
   h+='<button class="btn'+(open?" s":"")+'" data-cn="write" aria-expanded="'+open+'">'+(ed?"Annuler la modification":open?"Fermer":ISSK?"✍️ Écrire":"✍️ Proposer")+'</button>';
   if(open)h+='<form class="frm" data-f="carnet">'+(ed?'<h3>Modifier le souvenir</h3>':'')+'<label>Jour<select name="day">'+CDAYS.map(d=>'<option value="'+d+'"'+(d===day?" selected":"")+'>'+esc(dayName(d))+'</option>').join("")+'</select></label><label>Un mot<textarea name="text" rows="3" maxlength="400" placeholder="Le moment du jour…">'+esc(CNE.text)+'</textarea></label><label>Photo (facultatif)<input type="file" name="file" accept="image/*"></label>'+(CNP==="wait"?'<p class="hint2 phwait">⏳ Préparation de la photo…</p>':CNP==="err"?'<p class="pherr" role="alert">'+PHERR+'</p><button type="button" class="btn s sm" data-cn="nophoto">Continuer sans photo</button>':CNE.img?'<img class="cnprev" src="'+esc(CNE.img)+'" alt="Photo choisie"><button type="button" class="btn s sm" data-cn="rmphoto">Retirer la photo</button>':'')+'<div class="acts"><button class="btn"'+(CNP?" disabled":"")+'>'+(ed?"Enregistrer":ISSK?"Publier":"Proposer")+'</button></div></form>';
-  CDAYS.forEach(d=>{const L=pub.filter(x=>x.day===d);if(L.length)h+='<h3>'+esc(dayName(d))+'</h3>'+wxLine(d)+L.map(x=>cnEntry(x,ISSK?cnBtn("edit",x.id,"Modifier"," s skm")+cnBtn("del",x.id,"Retirer"," d skm"):"")).join("")});
-  if(!pub.length)h+='<div class="empty">Le carnet se remplira pendant la croisière.</div>';
+  CDAYS.forEach(d=>{const L=pub.filter(x=>x.day===d);/* le dernier souvenir retiré ailleurs ne ferme pas la saisie en cours */
+    if(L.length||WXE&&WXE.day===d)h+='<h3>'+esc(dayName(d))+'</h3>'+wxLine(d)+L.map(x=>cnEntry(x,ISSK?cnBtn("edit",x.id,"Modifier"," s skm")+cnBtn("del",x.id,"Retirer"," d skm"):"")).join("")});
+  if(!pub.length&&!WXE)h+='<div class="empty">Le carnet se remplira pendant la croisière.</div>';
   if(prop.length)h+='<h3>Propositions</h3>'+prop.map(x=>'<div class="cnp"><b>'+esc(dayName(x.day))+'</b>'+cnEntry(x,(ISSK?cnBtn("pub",x.id,"Publier"," s skm")+cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Écarter"," s"):cnCanEdit("carnetp",x)?cnBtn("edit",x.id,"Modifier"," s")+cnBtn("no",x.id,"Retirer"," s"):""))+'</div>').join("");
   return h}
 $("cnB").addEventListener("input",e=>{const f=e.target.form;if(f&&f.dataset.f==="wx"&&WXE)WXE.v[e.target.name]=e.target.value;if(!f||f.dataset.f!=="carnet")return;if(e.target.name==="day")CNE.day=e.target.value;if(e.target.name==="text")CNE.text=e.target.value});
@@ -230,7 +271,7 @@ $("cnB").addEventListener("change",e=>{if(e.target.name!=="file"||!e.target.form
   const file=e.target.files[0],n=++CNS;e.target.value="";CNE.img="";CNP="wait";renderCrew();
   shrink(file).then(d=>{if(n!==CNS)return;CNE.img=d;CNP="";renderCrew()}).catch(err=>{console.warn(err);if(n!==CNS)return;CNP="err";renderCrew()})});
 /* fermeture confirmée (quitPanel) : le formulaire est remis à zéro, la saisie aussi */
-$("cnB").addEventListener("reset",e=>{if(e.target.dataset.f==="wx"){WXE=null;renderCrew()}});
+$("cnB").addEventListener("reset",e=>{if(e.target.dataset.f==="wx"){WXE=null;WXK=[];renderCrew()}});
 $("cnB").addEventListener("submit",e=>{if(e.target.dataset.f==="wx"){e.preventDefault();e.stopImmediatePropagation();if(ISSK&&WXE)wxSave(e.target);return}if(e.target.dataset.f!=="carnet")return;e.preventDefault();e.stopImmediatePropagation();
   const fd=new FormData(e.target),day=String(fd.get("day")),text=String(fd.get("text")||"").trim(),img=CNE.img;
   if(CNP)return;
@@ -246,8 +287,8 @@ $("cnB").addEventListener("click",e=>{const t=e.target.closest("[data-cn]");if(!
   if(a==="nophoto"){CNP="";renderCrew()}
   else if(a==="rmphoto"){CNE.img="";CNS++;renderCrew()}
   else if(a==="edit")cnEdit(id);
-  else if(a==="wxedit"&&ISSK){if(DATA.wx[id])WXE={day:id,v:{},base:DATA.wx[id],src:""};else wxPropose(id);renderCrew()}
-  else if(a==="wxno"){WXE=null;renderCrew()}
+  else if(a==="wxedit"&&ISSK){wxOuvre(id);renderCrew()}
+  else if(a==="wxno"){WXE=null;wxSuivante();renderCrew()}
   else if(a==="wxauto"&&ISSK)wxRevenir(id);
   else if(a==="pub"&&ISSK)cnPublish(id);
   else if(a==="no"&&confirm("Retirer cette proposition ?")){cnForget(id);ST.del("carnetp",id)}
