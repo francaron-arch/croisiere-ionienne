@@ -822,6 +822,10 @@ T('X288', 'Hors ligne : une fausse réponse « OK » ne remplace jamais la bonne
     /* 4. fichier de réglages : la copie reste bonne */
     s.panne = f => f === 'config.js' && faux; await p.reload({ waitUntil: 'load' }); await sleep(1500); s.panne = null; await horsLigne('après de faux réglages');
     ok(await p.evaluate(() => !!window.FIREBASE_CONFIG), 'réglages perdus');
+    const reglages = () => p.evaluate(async () => (await (await caches.match('config.js')).text()));
+    const bons = await reglages();
+    s.panne = f => f === 'config.js' && Buffer.from(bons.slice(0, bons.indexOf('projectId') + 20)); await p.reload({ waitUntil: 'load' }); await sleep(1500); s.panne = null;
+    ok(await reglages() === bons, 'réglages coupés en route gardés');
     /* 5. une page plus récente que la liste reste acceptée et gardée */
     s.panne = f => f === 'index.html' && Buffer.from(page1 + '<!-- plus récente -->'); await p.reload({ waitUntil: 'load' }); await sleep(1500); s.panne = null;
     ok(await p.evaluate(async () => (await (await caches.match('index.html')).text()).includes('plus récente')), 'nouvelle page pas gardée');

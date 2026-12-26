@@ -20,7 +20,7 @@ const conforme=async(f,res)=>{const h=await crypto.subtle.digest("SHA-256",await
 const MARQUE="<!-- appli complète -->";
 const bonne=async(f,res)=>{if(!res.ok)return false;
   if(f==="index.html")return(await res.clone().text()).includes(MARQUE);
-  if(f==="config.js"){const t=await res.clone().text();return!t.trimStart().startsWith("<")&&t.includes("window.FIREBASE_CONFIG")}
+  if(f==="config.js"){const t=await res.clone().text();return!t.trimStart().startsWith("<")&&t.includes("window.FIREBASE_CONFIG")&&/\}\s*;\s*$/.test(t)} /* un fichier coupé en route ne finit pas par « }; » */
   return!FILES[f]||conforme(f,res)};
 /* range la réponse dans la copie si elle est bonne ; lit un clone, la page reçoit l'original sans attendre */
 const ranger=(e,f,cle,res)=>{const c=res.clone();e.waitUntil(bonne(f,c).then(async ok=>{if(ok)await(await caches.open(V)).put(cle,c)}).catch(()=>{}))};
@@ -65,8 +65,9 @@ self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;c
        d'une seconde, la copie gardée : en mer le réseau répond souvent à peine (#137). La page doit être
        arrivée entière pour être reconnue. */
     const net=fetch(appli?new Request(u.pathname,{cache:"no-cache",credentials:"same-origin"}):new Request(r,{cache:"no-cache"})).then(async res=>{
-      const bon=await bonne(nom,res);if(bon){const c=res.clone();caches.open(V).then(x=>x.put(key,c))}return{res,bon}});
-    e.waitUntil(net.catch(()=>{}));
+      const bon=await bonne(nom,res),c=bon&&res.clone();
+      return{res,bon,range:bon?caches.open(V).then(x=>x.put(key,c)).catch(()=>{}):0}});
+    e.waitUntil(net.then(n=>n.range).catch(()=>{}));
     /* une réponse en erreur (404, 503 : hébergeur en panne ou publication ratée) ou qui n'est pas l'appli ne vaut pas
        mieux que pas de réseau : la copie gardée passe devant (#271, #288). Sans copie, on montre ce que le serveur répond. */
     e.respondWith(caches.match(key,{ignoreSearch:true}).then(m=>m?Promise.race([net,new Promise(ok=>setTimeout(ok,1000))]).then(n=>n&&n.bon?n.res:m).catch(()=>m):net.then(n=>n.res)));return}
