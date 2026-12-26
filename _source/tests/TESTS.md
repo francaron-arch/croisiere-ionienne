@@ -244,6 +244,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E3463 | Sans prénom, un geste le demande et repart ; prénom retiré : « Qui es-tu ? » | auto |
 | E3464 | Présentation entière sur 320 × 568, « Urgences » touchable | auto |
 | E3465 | Présentation après l'espace équipage ; fermée à côté, elle ne revient pas ; prénom non latin retrouvé | auto |
+| E3466 | Sans prénom : double toucher sur « Je prends » (trois tailles d'écran), la fenêtre reste ouverte et rien n'est choisi ; le prénom écrit prend ensuite l'objet | auto |
 | E13 | Texte piégé dans une annonce, un apport ou une idée : affiché tel quel, jamais exécuté | auto |
 | E2 | Tous les onglets s'affichent sans planter, sans annonce en tête, sans débordement | auto |
 | E3 | Qui apporte quoi : ajouter, « je prends » | auto |
@@ -637,10 +638,12 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.21.0 | Jours et fuseau du voyage lus par leur rôle (#73) : U170 ; toute la suite et comparaison des écrans avant et après. |
 | 26/12/2026 | v2.22.0 | « Ce qui sert » dans l'appli (#238) : U2380 à U2384, E238, E2381, E2382, règles (lecture d'une semaine close) ; toute la suite unitaire. |
 | 26/12/2026 | v2.21.0 | Mode d'essai : modifier une fiche absente échoue (#324) : E324, qui échoue sans la correction ; toute la suite. |
-| 26/12/2026 | v2.23.0 | Démo à partager (#345) : U345, U3450, U3451, E345, E3450 ; toute la suite. |
+| 26/12/2026 | v2.24.0 | Démo à partager (#345) : U345, U3450, U3451, E345, E3450 ; toute la suite. |
 | 26/12/2026 | v2.23.0 | Menu du skipper (#363) : E363, E238, E2381, E2382 (« Ce qui sert » ouvert depuis le menu) ; S1, S4, S8, S9, E72, E108, E231, E297 et F6, F7, F8, F10, F12 adaptés au déménagement des commandes. Unitaires (142) et toute la suite d'écran en local (huit échecs attendus, rejoués au vert après adaptation) ; émulateur par GitHub. |
 | 26/12/2026 | v2.22.2 | Recherche d'idées, service muet ou en panne (#356) : E356 (échoue avec l'ancien code) ; E247, E3164, E327. |
 | 26/12/2026 | v2.21.0 | Finitions des photos du bateau (#302) : U302, E302 ; E2990 suit (plus d'avertissement « en hauteur ») ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.22.2 | Lien touchable dans « Le bon plan » (#336) : U3361, E3361 (échoue sans la correction) ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.22.0 | Rubriques lisibles sur petit écran (#372) : E372, qui échoue sans la correction ; unitaires et E372 en local, toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.23.1 | Double toucher et fenêtre du prénom (#357) : E3466, qui échouait avant. |
 | 26/12/2026 | v2.22.1 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
+| 26/12/2026 | v2.23.0 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |

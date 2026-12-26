@@ -297,6 +297,30 @@ T('E3463', 'Sans prénom : un geste le demande et repart une fois ; prénom reti
   ok(await has(p, '#todoH [data-todo="qui"]') && await fen(p) === false, 'prénom retiré : bouton absent ou présentation');
   return p;
 });
+T('E3466', 'Sans prénom : un double toucher sur « Je prends » laisse la fenêtre ouverte, sans prénom choisi ; ensuite le prénom écrit prend l\'objet (#357)', async () => {
+  let p;
+  for (const [width, height] of [[360, 640], [390, 844], [430, 932]]) {
+    if (p) await p.ctx.close();
+    p = await page({ ...MOB, width, height });
+    const bring = {}; for (let i = 1; i <= 12; i++) bring['b' + i] = { t: 'Objet ' + i, who: null, at: i };
+    await open(p, { db: { crew: CREW, bring }, wait: 3500 });
+    await p.click('#whoX'); await sleep(400); await crew(p, 'bring');
+    /* chaque ligne visible : la fenêtre ne met pas le même bouton sous le doigt selon la hauteur */
+    const points = await p.$$eval('#crB [data-a="take"]', (l, h) => l.map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, e.dataset.id]; }).filter(q => q[1] < h - 10), height);
+    ok(points.length > 2, 'liste vide');
+    for (const [x, y, id] of [points[0], points[points.length >> 1], points[points.length - 1]]) {
+      await p.touchscreen.tap(x, y); await sleep(120); await p.touchscreen.tap(x, y); await sleep(600);
+      ok(await fen(p), width + ' : la fenêtre s\'est refermée (' + id + ')');
+      ok(!(await p.evaluate(() => localStorage.getItem('ion27:me:demo'))), width + ' : un prénom a été choisi (' + id + ')');
+      await p.click('#whoX'); await sleep(500);
+    }
+    const [x, y, id] = points[0];
+    await p.touchscreen.tap(x, y); await sleep(700); await quiEs(p, 'Léa');
+    ok((await DB(p)).bring[id].who === 'lea', width + ' : l\'objet n\'est pas à son nom');
+    ok(!p.errs.length, p.errs.join(' | '));
+  }
+  return p;
+});
 T('E3465', 'Présentation : attend la fin de l\'espace équipage, fermée à côté elle ne revient pas ; prénom non latin retrouvé', async () => {
   const p = await page(); await open(p, { db: { crew: { ...CREW, mz9q: { name: 'Νίκος' } } }, wait: 200 });
   await p.$eval('#goCrew', e => e.click()); await sleep(3000); ok(await cls(p, '#crewP', 'on') && !(await fen(p)), 'la fenêtre recouvre l\'espace équipage');
@@ -4967,7 +4991,8 @@ T('E372', 'Rubriques « À bord » et Équipage sur petit écran : noms entiers,
           const o = x.getBoundingClientRect(), R = txt(x), nom = x.firstChild.textContent;
           if (R.length > 1) bad.push(nom + ' : deux lignes');
           if (R.some(t => t.left < o.left - .5 || t.right > o.right + .5) || o.right > innerWidth + .5) bad.push(nom + ' : rogné');
-          if (i && R[0].left < txt(b[i - 1])[0].right + 2) bad.push(nom + ' : touche sa voisine');
+          const P = i && txt(b[i - 1])[0]; /* voisine de la même rangée seulement (police large : deux rangées) */
+          if (P && Math.abs(P.top - R[0].top) < 8 && R[0].left < P.right + 2) bad.push(nom + ' : touche sa voisine');
           if (k && R.some(t => k.left < t.right && k.right > t.left && k.top < t.bottom - 3 && k.bottom > t.top + 3)) bad.push(nom + ' : sous la pastille');
         });
         if (k && k.right > innerWidth) bad.push('pastille hors écran');

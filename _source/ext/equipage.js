@@ -15,6 +15,12 @@ function needMe(cb){if(VIS){toast("Lecture seule : mode visiteur");return}
    Une seule fenêtre, trois usages : « pres » (première ouverture, à quoi sert l'appli puis le prénom), « court »
    (le prénom seul, au premier geste ou depuis « Qui es-tu ? ») et « relire » (depuis l'onglet Groupe).
    Le prénom s'écrit, sans liste à toucher (choix de François) : un prénom déjà pris demande « C'est toi ? ». */
+/* Le toucher qui ouvre la fenêtre, redoublé, tombait dessus : elle se refermait et le geste était perdu (#357).
+   Dans la fenêtre, un toucher au même endroit que le précédent, aussitôt après, ne fait rien. Clavier (detail 0) : passe. */
+let dernierDoigt=null;
+document.addEventListener("click",e=>{if(!e.detail)return;const d={t:performance.now(),x:e.clientX,y:e.clientY};
+  if($("whoM").contains(e.target)&&doubleToucher({ici:dernierDoigt},"qui",d.t,d.x,d.y)){e.preventDefault();e.stopImmediatePropagation();return}
+  dernierDoigt=d},true);
 const presKey=()=>"ion27:pres:"+tripPath(TK,!!window.RECETTE);
 const PRES='<ul class="pres"><li><i aria-hidden="true">🗺️</i>La semaine, jour par jour</li><li><i aria-hidden="true">👍</i>Proposer une idée, donner ton avis</li><li><i aria-hidden="true">🎒</i>Ton sac, qui apporte quoi</li></ul><p class="presn">Ouvre-la une fois avec du réseau : ensuite le programme se lit même sans.</p>';
 function openWho(mode){
