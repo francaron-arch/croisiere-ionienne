@@ -60,7 +60,7 @@ fbh=hashlib.sha256(open(FBJS,'rb').read()).hexdigest()[:16]
 groupes='window.GROUPES='+json.dumps(json.load(open(S+'/journal.json',encoding='utf-8')),ensure_ascii=False).replace('</','<\\/')+';'
 chg=groupes+'window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';'+('window.PRODV='+json.dumps(prodv)+';' if REC else '')
 # La 3.0 en préparation (#32) : _source/v3/ n'entre que dans la construction de recette, jamais dans la vraie appli ni la démo.
-V3JS=sorted(glob.glob(S+'/v3/*.js'));V3CSS=sorted(glob.glob(S+'/v3/*.css'))
+V3JS=sorted(glob.glob(S+'/v3/*.js'),key=lambda f:(os.path.basename(f)!='entree.js',f));V3CSS=sorted(glob.glob(S+'/v3/*.css'))  # entree.js d'abord : il déclare V3
 def composer(T,data,chg,appv,suite={},essai='',autres={},v3=False):
     return T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')+(''.join(lire(f) for f in V3CSS) if v3 else '')).replace('/*EXTJS*/','\n'.join(lire(S+'/'+f,suite,autres) for f in ('core.js','securite.js','brevet.js','ext.js'))+essai+(''.join('\n'+lire(f) for f in V3JS) if v3 else ''))
 out=composer(T,data,chg,appv,essai='\n'+lire(S+'/demo.js') if REC else '',v3=bool(REC))  # données d'essai et 3.0 : jamais dans la vraie appli
