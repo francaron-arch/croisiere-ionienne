@@ -306,6 +306,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E134 | Quiz : ma place, les joueurs, le podium à portée, ce qu'il reste à gagner, hors ligne et après le départ (#178) | auto |
 | E151 | Navigateur ancien sans `light-dark()` : panneaux opaques en clair, Urgences lisible, même avec Sombre choisi (#270) | auto |
 | E152 | Hébergeur en erreur (503, 404) : la copie gardée passe devant ; sans copie, la réponse du serveur (#271) | auto |
+| E232 | Carte à 360×640 et 375×548 : aucune escale sous un bouton, aucun nom sur un autre, 💡 à gauche (absent si très bas) (#253) | auto |
 | E153 | Sans invitation : l'accueil le dit, coller le lien fait rejoindre ; autre texte refusé ; ni équipier ni visiteur ne voient la ligne (#272) | auto |
 | E150 | Bouton de remarque entier en 375×667, 390×844 et 412×915, crédit qui ne recouvre rien ; fenêtre sans clavier d'office, « Plutôt dans Idées » (texte gardé, « retour »), même nom dans Équipage, hors ligne (#177) | auto |
 | E181 | Badge gagné en grand avec son nom, hors ligne aussi, « déjà gagné » au rejeu ; dans la liste, rond vide en pointillé ou plein avec coche (#181) | auto |
@@ -474,4 +475,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | v2.8.2 | Météo ajoutée à la main préremplie (#35) : U194, E194 ; toute la suite. |
 | 25/12/2026 | v2.8.3 | Plan du bateau entier (#111) : U1110 (échoue avec l'ancienne image) ; les 18 photos de l'annonce (#300) : E130. |
 | 26/12/2026 | v2.8.4 | Accueil : boutons resserrés (#280) : E105 complété ; toute la suite. |
-| 26/12/2026 | v2.8.5 | Hors ligne : une fausse réponse « OK » ne remplace plus la copie (#288) : X288 (échoue avec l'ancien `sw.js`), U2880 ; toute la suite. |
+| 26/12/2026 | v2.8.5 | Boutons et noms de la carte sur petit téléphone (#253) : E232 ; toute la suite. |
+| 26/12/2026 | v2.8.6 | Hors ligne : une fausse réponse « OK » ne remplace plus la copie (#288) : X288 (échoue avec l'ancien `sw.js`), U2880 ; toute la suite. |
