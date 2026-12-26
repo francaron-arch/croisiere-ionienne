@@ -108,7 +108,7 @@ function quizPodium(){if(VIS||!ST)return'';
     joues=DATA.quiz.filter(d=>ids.includes(d.id)&&Object.keys(d.a).length).length,
     lignes=meCrew()?quizPlace(L,ME,rest,BREVETS.filter(b=>!done.includes(b.id)).length,on,max,joues):[];
   /* sans point : d'abord comment entrer au classement, puis, s'il a tout raté, ce qu'il lui reste */
-  const entree=me?'':!on?(!TK||GOT.crew&&GOT.quiz?'Tu n\'es pas au classement.':''):!meCrew()?'Choisis ton prénom pour entrer au classement. <button class="btn s sm" data-a="who">Choisir</button>':rest===0?'Tu n\'es pas au classement : aucun point marqué.':Object.keys(quizMine()).length?'Pas encore de points : une bonne réponse suffit.':'Joue une série pour entrer au classement.';
+  const entree=me?'':!on?(meCrew()&&(!TK||GOT.crew&&GOT.quiz)?'Tu n\'es pas au classement.':''):!meCrew()?'Choisis ton prénom pour entrer au classement. <button class="btn s sm" data-a="who">Choisir</button>':rest===0?'Tu n\'es pas au classement : aucun point marqué.':Object.keys(quizMine()).length?'Pas encore de points : une bonne réponse suffit.':'Joue une série pour entrer au classement.';
   return'<p class="hint2" id="qzWhen">'+(on?'Le classement est ouvert jusqu\'au '+quizDay()+'.':'Classement final, arrêté au départ. Tu peux toujours jouer pour t\'entraîner.')+'</p>'+
     (top.length?'<ol class="qpod" id="podium">'+top.map(x=>'<li class="r'+x.rank+'"><i role="img" aria-label="Place '+x.rank+'">'+["🥇","🥈","🥉"][x.rank-1]+'</i><b>'+esc(mName(x.id))+'</b><span>'+fmtPts(x.pts)+'</span></li>').join("")+'</ol>':on?'<p class="note" id="podium">Le podium est vide : la première place est à prendre.</p>':'')+
     '<div class="qme" id="myRank">'+(entree?'<p>'+entree+'</p>':'')+lignes.map(t=>'<p>'+esc(t)+'</p>').join("")+
@@ -180,7 +180,8 @@ $("crB").addEventListener("click",e=>{const s=e.target.closest("details.qfam>sum
   const d=s.parentElement,id=d.dataset.fam,o=famOpen();SEC.fam=d.open?o.filter(x=>x!==id):[...o,id]});
 $("crB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||(performance.now()<qzHold&&!("quit" in b.dataset)))return;const d=b.dataset;
   if("rub" in d){if(d.rub)SEC.fam=[...new Set([...famOpen(),famOf(d.rub).id])];SEC.rub=d.rub;SEC.game=null;renderCrew();$("crewP").scrollTop=0}
-  else if(d.play)gameStart(d.play);
+  /* « Rejouer » : un double appui ne doit pas toucher l'épreuve relancée (#285) */
+  else if(d.play){const encore=b.closest("#qzEnd");gameStart(d.play);if(encore)quizHold()}
   else if("next" in d){const g=SEC.game;if(g&&!g.fini&&g.items[g.i].pick!=null){gameNext();renderCrew();$("crewP").scrollTop=0}}
   else if("qshare" in d)quizShare();
   else if("quit" in d){SEC.game=null;SEC.rub="";renderCrew()}

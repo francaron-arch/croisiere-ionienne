@@ -3357,7 +3357,7 @@ T('E285', 'Fin d\'épreuve : « Rejouer », pas de « Badge gagné » avant l\'�
     await noOverflow(p, 'Fin ' + id); await shot(p, 'E285-' + id); await sleep(620);
     await p.$eval(r, e => e.click()); await sleep(200);
     ok(/^1 sur /.test(await txt(p, '#crB .hint2')) && !(await has(p, '#qzEnd')), id + ' : épreuve non relancée');
-    await p.$eval('#crB [data-quit]', e => e.click()); await sleep(200);
+    await p.$eval('#crB [data-quit]', e => e.click()); await sleep(620);
   }
   await p.ctx.close();
   /* téléphone neuf : l'équipage n'a jamais été reçu */
@@ -3370,7 +3370,15 @@ T('E285', 'Fin d\'épreuve : « Rejouer », pas de « Badge gagné » avant l\'�
   /* après le départ, sans prénom */
   const a = await page(); await open(a, { db: { crew: CREW }, query: '?local&phase=trip' });
   await a.$eval('#whoX', e => e.click()).catch(() => {}); await crew(a); await a.$eval('#whoX', e => e.click()).catch(() => {}); await ctab(a, 'jeu');
-  t = await txt(a, '#myRank'); ok(!/Choisis ton prénom/.test(t) && /pas au classement/.test(t), 'après le départ : ' + t); await a.ctx.close();
+  t = await txt(a, '#crB'); ok(!/Choisis ton prénom|pas au classement/.test(t) && /Classement final/.test(t), 'après le départ : ' + t); await a.ctx.close();
+  /* question ouverte puis quittée depuis plus de 30 s : elle ne vaut plus que 100, le podium à 120 points n'est plus à portée */
+  const cles = QUIZ.flatMap(s => s.quiz.map(q => s.id + '_' + q.id)), der = cles.pop();
+  const autre = { a: { [cles[0]]: 110, [cles[1]]: 110 } }, lea = { a: Object.fromEntries(cles.map((c, n) => [c, n ? 1 : 100])) };
+  const b = await page(); await open(b, { me: 'lea', db: { crew: { ...CREW, zoe: { name: 'Zoé' } }, quiz: { fran: autre, paul: autre, zoe: autre, lea } } }); await crew(b); await ctab(b, 'jeu');
+  ok(/Le podium est à 120 points/.test(await txt(b, '#myRank')), 'écart : ' + await txt(b, '#myRank'));
+  await b.evaluate(c => localStorage.setItem('ion27:qt:demo', JSON.stringify({ ['lea ' + c]: Date.now() - 40000 })), der);
+  await b.reload({ waitUntil: 'load' }); await sleep(1500); await crew(b); await ctab(b, 'jeu');
+  t = await txt(b, '#myRank'); ok(!/Le podium est à/.test(t) && /Il te reste 1 question/.test(t), 'question entamée : ' + t); await b.ctx.close();
   /* toutes les questions jouées, aucun point */
   const rate = Object.fromEntries(QUIZ.flatMap(s => s.quiz.map(q => [s.id + '_' + q.id, 1])));
   const z = await page(); await open(z, { me: 'lea', db: { crew: CREW, quiz: { lea: { a: rate } } } }); await crew(z); await ctab(z, 'jeu');
