@@ -3144,7 +3144,7 @@ T('E236', 'Badges par catégorie : total, super badge à la dernière série seu
   ok(/ 2 sur 21/.test(await txt(p, '#crB [data-id="lea"].bdg')) && (await p.$$('#crB [data-id="lea"] .med.sup')).length === 1, 'Léa : ' + await txt(p, '#crB [data-id="lea"].bdg'));
   ok((await p.$eval('#crB [data-id="paul"] .med.sup', e => e.getAttribute('aria-label'))) === 'Super badge Mouillage et quai', 'super badge de Paul');
   await p.$eval('#crB [data-id="paul"].bdg', e => e.click()); await sleep(200);
-  ok(/Paul : super badges Mouillage et quai · /.test(await txt(p, '#toast')), 'message : ' + await txt(p, '#toast'));
+  ok(/Paul : super badge Mouillage et quai · /.test(await txt(p, '#toast')), 'message : ' + await txt(p, '#toast'));
   await noOverflow(p, 'Équipage'); await shot(p, 'E236-equipage');
   /* tout gagné, très petit écran : le message au toucher reste entier à l'écran ; aucun badge : « premier badge » */
   const tout = JSON.parse(JSON.stringify(CREW)); tout.paul.badges = [...QUIZ.map(s => s.id), 'ordre', 'epeler'];
