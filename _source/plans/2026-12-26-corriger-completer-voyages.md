@@ -95,3 +95,9 @@ Champs facultatifs, aucun numéro de format changé :
 - Écran (`voyages-e2e.js`) : un parcours par ticket, skipper puis désigné, hors ligne puis retour, deux appareils, 320 × 568, sombre, retour d'Android.
 
 ## Bilan (après le push)
+
+26/12/2026, branche `claude/project-thread-w4c3py`, recette 2.27.10 fusionnée. Pas en recette.
+- Fait : #404, #405, #406. Pas fait : le chemin en mer calculé (ticket #444). Restes : #445, #446.
+- Essayé : 212 unitaires, les essais d'écran des voyages, les essais avec les vraies règles (émulateur). La suite de la croisière n'a pas été passée en entier ici (65 essais sur 244, sans échec, puis arrêtée) : aucun fichier de la vraie appli ne change.
+- Deux tours de relecture (testeur, sécurité). Ils ont trouvé des pertes de données que les essais écrits d'abord ne voyaient pas : saisie au doigt, ajout jeté, journée effacée, milles perdus. À retenir : essayer une saisie par de vrais touchers et de vraies frappes, pas en posant les valeurs.
+- Les derniers correctifs du second tour n'ont pas eu de troisième relecture.
