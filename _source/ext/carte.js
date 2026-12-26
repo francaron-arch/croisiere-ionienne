@@ -88,8 +88,8 @@ function envyBlock(o){if(!TK||VIS)return"";const ids=crewIds(),who=envyWho(DATA.
 /* les mêmes boutons sur les cartes du programme */
 function envyTag(id){if(!TK||VIS)return"";return'<div class="envyT">'+stopVotes(id,true)+'</div>'}
 /* 👍 (champ s) et 👎 (champ r) s'excluent : cocher l'un décoche l'autre */
-function toggleEnvy(id,field="s",e){if(rebond("envie:"+field+":"+id,e))return;needMe(()=>{const d=DATA.envies.find(x=>x.id===ME)||{},s=d.s||[],r=d.r||[],cur=field==="s"?s:r,on=!cur.includes(id),other=field==="s"?r:s;
-  const v={[field]:on?cur.concat(id):cur.filter(x=>x!==id)};if(on){v[field==="s"?"r":"s"]=other.filter(x=>x!==id);usage("vote")}ST.set("envies",ME,v,true)})}
+function toggleEnvy(id,field="s",e){if(rebond("envie:"+field+":"+id,e))return;const revient=retire();needMe(()=>{const d=DATA.envies.find(x=>x.id===ME)||{},s=d.s||[],r=d.r||[],cur=field==="s"?s:r,on=revient||!cur.includes(id),other=field==="s"?r:s;
+  const v={[field]:on?cur.filter(x=>x!==id).concat(id):cur.filter(x=>x!==id)};if(on){v[field==="s"?"r":"s"]=other.filter(x=>x!==id);usage("vote")}ST.set("envies",ME,v,true)})}
 /* on ne redessine que ce qui montre les 👍, pour ne pas faire sauter la fiche ou la liste */
 function envyRefresh(){if(S.vb)draw();const b=$("envyB");if(b&&S.sheetId&&BY[S.sheetId])b.outerHTML=envyBlock(BY[S.sheetId]);
   cartes().forEach((el,i)=>{const it=S.list[i];if(!it||it.k!=="st")return;const t=el.querySelector(".envyT");if(t)t.remove();const im=el.querySelector(".im");if(im)im.insertAdjacentHTML("beforeend",envyTag(it.id))})}
@@ -109,7 +109,7 @@ const ideaIco=i=>i.stop?STOPE[i.stop]:(ICAT[i.cat]||ICAT.autre)[0];
 const ideaGenre=i=>i.stop?STOPL[i.stop]:(ICAT[i.cat]||ICAT.autre)[1];
 const COKL={fond:"Fond et tenue de l'ancre",vent:"Abri du vent",prof:"Profondeur (1,21 m de tirant d'eau)",large:"Place pour 6,79 m de large"};
 const isProp=i=>!!i.stop&&!ideaInProg(i,PROG)&&i.la!=null;
-const nopeN=i=>Object.keys(i.nons||{}).filter(k=>i.nons[k]).length;
+const nopeN=i=>pouces(i,"nons").length;
 /* Ce que changerait une modif du programme, sans rien enregistrer : on l'applique, on lit, on revient. */
 function tryProg(prog,days){const P0=PROG,D0=DAYO;
   return sansTrace(()=>{PROG={...PROG};DAYO={...DAYO};

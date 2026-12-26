@@ -223,6 +223,14 @@ function envyWho(envies,id,crewIds){return envies.filter(d=>crewIds.includes(d.i
 /* « à retirer » (champ r du même document) : qui voudrait enlever cette escale */
 function outWho(envies,id,crewIds){return envies.filter(d=>crewIds.includes(d.id)&&(d.r||[]).includes(id)).map(d=>d.id)}
 
+/* ---------- équipier retiré (#370) ----------
+   Les votes et les pouces sont gardés par identifiant de personne. On ne compte que ceux des personnes de la
+   liste, à l'affichage seulement : rien n'est effacé, elle les retrouve en revenant. ids null : liste pas encore
+   sûre, on compte tout (jamais de totaux remis à zéro au démarrage ou hors ligne). */
+function voixPresentes(voix,ids){const o=voix||{};return ids?Object.fromEntries(Object.entries(o).filter(([k])=>ids.includes(k))):o}
+/* qui s'occupe d'un objet : personne si elle n'est plus dans la liste, l'objet redevient libre */
+const porteurPresent=(who,ids)=>who&&(!ids||ids.includes(who))?who:null;
+
 /* ---------- abri de la nuit ----------
    sect = [de, à] en degrés : d'où vient le vent qui entre dans le mouillage (peut passer par 0).
    La nuit va de 18 h à 8 h le lendemain (heures locales, comme les prévisions reçues).
@@ -557,7 +565,7 @@ function dayAlerts(d){const a=[],r=VOYAGE.roles;if(d.id===r.dernier)return a;
 const ideaInProg=(i,prog)=>!!i.prog&&!(prog&&prog[i.prog]&&prog[i.prog]._del);
 /* Les propositions d'un jour, sous la journée en liste (#316) : pas encore au programme, les plus soutenues
    d'abord, puis les plus anciennes. */
-function ideesDuJour(ideas,day,prog){const n=i=>Object.keys(i.likes||{}).filter(k=>i.likes[k]).length;
+function ideesDuJour(ideas,day,prog,ids){const n=i=>Object.values(voixPresentes(i.likes,ids)).filter(Boolean).length;
   return ideas.filter(i=>i.day===day&&!ideaInProg(i,prog)).sort((a,b)=>n(b)-n(a)||(a.at||0)-(b.at||0))}
 /* Où clore chaque journée dans la liste de la semaine (#316). cartes : le jour de chaque carte, dans l'ordre
    affiché ("" pour le résumé) ; jours : les jours du voyage. Rend, dans l'ordre des jours, la carte après
