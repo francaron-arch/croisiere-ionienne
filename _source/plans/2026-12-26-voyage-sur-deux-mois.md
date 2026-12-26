@@ -25,6 +25,6 @@ Identifiants des jours, escales et trajets ; aucune donnée Firestore, aucune r�
 - écran : ce voyage injecté à l'ouverture ; un voyage sans option longue ; toute la suite ; `ecrans.js` avant et après.
 
 ## Limites connues, pour la 3.0.0
-Identifiants de jour à trois caractères (les trajets commencent par eux) ; `decalage` fixe, faux si le voyage passe un changement d'heure ; horaires de `DAYS0` en tableaux imbriqués, à convertir comme `packDay` ; un voyage lu en base passera par un filtre.
+Identifiants de jour à trois caractères (les trajets commencent par eux) ; `decalage` fixe, faux si le voyage passe un changement d'heure ; horaires de `DAYS0` en tableaux imbriqués, à convertir comme `packDay` ; un voyage lu en base passera par un filtre, qui refuse une liste de jours vide, une date sans heure, et des jours longs sans leurs libellés (`longue`) ; la légende de la carte est dessinée une seule fois, à refaire quand le voyage change.
 
 ## Bilan (après le push)
