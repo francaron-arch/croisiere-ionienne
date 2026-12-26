@@ -4,8 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.12.0
 
-## 2.18.0 · 26/12
+## 2.19.0 · 26/12
 - Skipper : ouvre une photo du bateau en grand pour la remplacer par une de ton téléphone, ou remettre celle d'origine. L'équipage la voit ; les visiteurs gardent les photos d'origine.
+
+## 2.18.0 · 26/12
+- Vraie carte : un bouton « Carte » montre la zone et son poids, puis la télécharge (environ 10 Mo). Côtes précises, villages et rues, même sans réseau. En ligne, on peut dézoomer au-delà de la zone.
 
 ## 2.17.1 · 26/12
 - La sauvegarde garde aussi qui est le skipper : après une restauration complète, il retrouve son rôle. Rien ne change à l'écran.
