@@ -348,6 +348,17 @@ test('U46 règles : texte à coller complet, sans repère ni doublon ; liste vid
   assert.ok(!/@@|MODÈLE|hashing\.sha256\(k/.test(o)); assert.equal(o.split('return true;').length, 2);
   assert.throws(() => RG.remplir('autre', [a])); assert.throws(() => RG.ouvrir('autre'));
 });
+test('U461 règles : texte court pour le collage du téléphone, sans rien perdre des règles ; il dit sa fin', async () => {
+  const E = await Promise.all(['a', 'b', 'c', 'd'].map(RG.empreinte)), t = RG.remplir(MODELE, E), L = t.split('\n');
+  assert.ok(t.length < RG.LIMITE && RG.LIMITE < 20000, 'trop long : ' + t.length); assert.ok(RG.ouvrir(MODELE).length < RG.LIMITE);
+  assert.match(L[0], /^\/\/ RÈGLES DE SÉCURITÉ/); assert.equal(L[1], "rules_version = '2';"); assert.equal(L[L.length - 1], RG.FIN);
+  assert.equal(L.filter(l => l.startsWith('//')).length, 2);
+  // ligne à ligne, ce sont les règles du modèle, aux marges et aux empreintes près
+  const code = s => s.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//'));
+  assert.deepEqual(code(t), code(MODELE.replace('@@EMPREINTES@@', E.map(e => "'" + e + "'").join(', '))));
+  // jamais de coupe au milieu d'une règle : un commentaire en bout de ligne ou une adresse dans une chaîne est refusé
+  assert.throws(() => RG.court("x = 'https://a.fr';")); assert.throws(() => RG.court('allow read; // oui')); assert.throws(() => RG.court('a'.repeat(20000)));
+});
 test('U47 règles : tous les voyages du téléphone listés, le dernier ouvert repéré, clés d\'essai signalées', () => {
   const L = RG.voyagesConnus({ 'ion27:k': 'test', 'ion27:me:vraievraie1': 'paul', 'ion27:sk:vraievraie1': '1', 'ion27:s:vraievraie1': 'x', 'ion27:me:null': 'x', 'ion27:sac': '[]', 'rec:ion27:k': 'essai-abcdefgh' });
   assert.deepEqual(L.map(v => [v.cle, v.rec, v.actuel, v.moi, v.skipper, v.courte]), [

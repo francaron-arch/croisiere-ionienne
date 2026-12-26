@@ -827,9 +827,10 @@ T('R3', 'Page des règles : trouve les voyages du téléphone, ne montre aucune 
   await ouvrir({}); await lien('Voici (https://francaron-arch.github.io/croisiere-ionienne/#k=clevraie12).'); ok((await copie('#copie')).includes(await empreinte('clevraie12')), 'ponctuation prise dans la clé');
   await p.click('#liste label input'); ok(!(await p.$eval('#texte', e => e.value)), 'texte périmé gardé après un changement de liste');
   // avec les règles d'avant fournies : le retour arrière rend celles-là, limitées aux mêmes voyages
-  const modele = fs.readFileSync(path.join(__dirname, '../../firestore.rules'), 'utf8'), vieux = path.join(dir, 'avant.rules'); fs.writeFileSync(vieux, modele + '\n// texte d\'avant </script>\n');
+  const modele = fs.readFileSync(path.join(__dirname, '../../firestore.rules'), 'utf8'), vieux = path.join(dir, 'avant.rules'); fs.writeFileSync(vieux, modele + '\nmatch /avant<\/script> {}\n');
   require('child_process').execFileSync('python3', [path.join(__dirname, '../scripts/regles/page.py'), dir, vieux], { stdio: 'ignore' }); html = fs.readFileSync(path.join(dir, 'recette/regles.html'));
-  await ouvrir({ 'ion27:k': 'clevraie12' }); const r = await copie('#retour'); ok(/texte d'avant <\/script>/.test(r) && r.includes(await empreinte('clevraie12')), 'retour arrière : pas les règles d\'avant'); ok(!/texte d'avant/.test(await copie('#copie')), 'nouvelles règles mêlées aux anciennes');
+  await ouvrir({ 'ion27:k': 'clevraie12' }); const r = await copie('#retour'); ok(/^match \/avant<\/script> \{\}$/m.test(r) && r.includes(await empreinte('clevraie12')), 'retour arrière : pas les règles d\'avant'); const n = await copie('#copie'), c = await p.$eval('#compte', e => e.innerText); ok(!/avant<\/script>/.test(n), 'nouvelles règles mêlées aux anciennes');
+  ok(c.includes('numéro ' + n.split('\n').length) && c.includes(n.split('\n').pop()) && c.replace(/\D/g, '').startsWith(String(n.length)), 'longueur ou dernière ligne fausse : ' + c);
   await p.click('#liste label input'); ok(await p.$eval('#retour', e => e.disabled), 'retour arrière possible sans voyage coché');
   ok(!appels.filter(u => !u.endsWith('/favicon.ico')).length, 'appels réseau : ' + appels.join());
   return p;

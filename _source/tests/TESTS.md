@@ -59,6 +59,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U43 | Escale remise à sa place d'origine | unit |
 | U44 | Champ reçu « rep » filtré | unit |
 | U45 | Règles à coller : invitation lue dans un texte collé (ponctuation, autre site, lien visiteur), même empreinte pour la vraie appli et la recette | unit |
+| U461 | Règles : texte court pour le collage du téléphone (limite de 20 000 signes), sans rien perdre des règles ; il dit sa fin (#32) | auto (unit.js) |
 | U47 | Règles à coller : tous les voyages connus du téléphone listés, le dernier ouvert repéré, clés d'essai signalées | unit |
 | U46 | Règles à coller : texte complet, liste vide ou empreinte abîmée refusée, retour arrière | unit |
 | U48 | Badges : fiche d'équipage filtrée (identifiants simples, sans doublon) | unit |
