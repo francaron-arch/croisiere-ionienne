@@ -14,26 +14,31 @@ const retEnVol=new Set();
    « retb » était la clé du message unique d'avant : reprise à la première lecture, puis effacée. */
 const retCle=()=>"ion27:retl:"+(TK||""),retCleAncienne=()=>"ion27:retb:"+(TK||"");
 function retLire(){const vieux=LS.get(retCleAncienne()),f=retFile(LS.get(retCle()),vieux);
-  if(vieux){retRanger(f);LS.set(retCleAncienne(),null)}
+  /* stockage plein : l'ancienne clé n'est effacée qu'une fois la liste vraiment écrite */
+  if(vieux){retRanger(f);if(!f.length||LS.get(retCle())===JSON.stringify(f))LS.set(retCleAncienne(),null)}
   return f}
 function retRanger(f){LS.set(retCle(),f.length?JSON.stringify(f):null)}
+/* La fenêtre ne porte plus aucun message gardé. */
+function retVider(f){f.reset();f.dataset.rid=f.dataset.lu=f.dataset.neuf=""}
 /* Les messages gardés autres que celui affiché ; la fenêtre dit combien attendent derrière. */
 function retAutres(){const id=$("retF").dataset.rid;return retSans(retAProposer(retLire(),retEnVol),id).length}
 function retCompte(){const n=retAutres(),p=$("retN");p.hidden=!n;
-  p.textContent=n>1?n+" autres messages attendent d'être envoyés : rouvre « Une remarque » après celui-ci.":"1 autre message attend d'être envoyé : rouvre « Une remarque » après celui-ci."}
+  p.textContent="+ "+n+(n>1?" autres messages gardés":" autre message gardé")+", après celui-ci."}
 function openRetour(){
   let m=$("retM");
   if(!m){m=document.createElement("div");m.className="dlg";m.id="retM";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-label","Une remarque sur l'appli");
     m.innerHTML='<div><h2 tabindex="-1">Une remarque sur l\'appli</h2><p class="reti">Une plage, un resto ? <button type="button" class="btn s sm" id="retI">Plutôt dans Idées</button></p><p class="hint2" id="retN" hidden></p><form class="frm" id="retF"><div class="retk"><label><input type="radio" name="k" value="souci" checked> Ça ne marche pas</label><label><input type="radio" name="k" value="idee"> Il manque, ou je ne trouve pas</label></div><textarea name="t" maxlength="1000" rows="4" aria-label="Ton message" placeholder="Ce qui ne va pas, ou ce qui te manque"></textarea><p class="hint2">Tes messages et les erreurs de l\'appli partent avec ton prénom. L\'équipage peut techniquement les lire. Ils deviennent des tickets privés, sans le prénom. Hors ligne : envoi au retour du réseau.</p><div class="addf"><button type="button" class="btn s" id="retX">Annuler</button><button class="btn">Envoyer</button></div></form></div>';
     document.body.appendChild(m);
     /* « Annuler » abandonne : ni la fenêtre ni le téléphone ne gardent le texte. Toucher à côté, lui, le garde. */
-    $("retX").onclick=()=>{const f=$("retF");f.reset();retRanger(retSans(retLire(),f.dataset.rid));f.dataset.rid="";m.classList.remove("on")};
+    $("retX").onclick=()=>{const f=$("retF");retRanger(retSans(retLire(),f.dataset.rid));retVider(f);m.classList.remove("on")};
+    /* zone vidée à la main : ce qui s'écrit ensuite est un autre message, qui ne remplace pas celui repris */
+    $("retF").t.addEventListener("input",e=>{if(!e.target.value.trim())e.target.form.dataset.neuf="1"});
     $("retI").onclick=()=>retIdees(m);
     $("retF").addEventListener("submit",e=>{e.preventDefault();const f=new FormData(e.target);
       if(!String(f.get("t")||"").trim()){toast("Écris d'abord ton message");return}
       /* un message repris de la liste garde son identifiant : le renvoyer le remplace, sans doubler */
-      const k=f.get("k"),t=String(f.get("t")),id=e.target.dataset.rid||now().toString(36)+Math.random().toString(36).slice(2,6),envoi=retSend(k,t),
-        fermer=()=>{e.target.reset();e.target.dataset.rid="";m.classList.remove("on")},garder=a=>retRanger(retAvec(retLire(),{id,k,t,a}));
+      const k=f.get("k"),t=String(f.get("t")),id=(!e.target.dataset.neuf&&e.target.dataset.rid)||now().toString(36)+Math.random().toString(36).slice(2,6),envoi=retSend(k,t),
+        fermer=()=>{retVider(e.target);m.classList.remove("on")},garder=a=>retRanger(retAvec(retLire(),{id,k,t,a}));
       if(!envoi){if(VIS)return;garder(1);fermer();toast("Pas encore connecté : message gardé, rouvre « Une remarque » pour l'envoyer",6000);return}
       garder(0);retEnVol.add(id);
       envoi.then(()=>retRanger(retSans(retLire(),id)),()=>{garder(1);retCompte();toast("Message refusé : il est gardé, rouvre « Une remarque »",6000)});
@@ -44,10 +49,12 @@ function openRetour(){
     addEventListener("keydown",e=>{if(e.key==="Escape"&&m.classList.contains("on")){e.stopImmediatePropagation();m.classList.remove("on")}},true)}
   /* pas de clavier ouvert d'office : on lit d'abord la phrase sur Idées et l'annonce (#177) */
   const f=$("retF");
+  /* le message affiché a pu partir depuis un autre onglet : ne pas le proposer une seconde fois */
+  if(f.dataset.rid&&!retLire().some(e=>e.id===f.dataset.rid)){if(f.elements.t.value===f.dataset.lu)retVider(f);else f.dataset.rid=""}
   /* un texte déjà dans la fenêtre passe devant ; sinon le plus ancien message gardé */
-  if(!f.elements.t.value){const b=retAProposer(retLire(),retEnVol)[0];f.dataset.rid=b?b.id:"";
+  if(!f.elements.t.value){const b=retAProposer(retLire(),retEnVol)[0];retVider(f);if(b){f.dataset.rid=b.id;f.dataset.lu=b.t;
     /* a = 0 venu d'une ouverture précédente : l'appli a été fermée avant la réponse, on ne sait pas s'il est parti */
-    if(b){f.elements.t.value=b.t;f.elements.k.value=b.k;if(!b.a)toast("Envoi non confirmé : renvoie-le s'il n'est pas parti",6000)}}
+    f.elements.t.value=b.t;f.elements.k.value=b.k;if(!b.a)toast("Envoi non confirmé : renvoie-le s'il n'est pas parti",6000)}}
   retCompte();
   m.classList.add("on");setTimeout(()=>m.querySelector("h2").focus({preventScroll:true}),60)}
 /* « Plutôt dans Idées » : la fenêtre se cache sans être vidée, le texte commencé reste pour la prochaine
