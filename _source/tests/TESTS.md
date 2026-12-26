@@ -686,5 +686,6 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.25.1 | Démo, photos nettes et vraie carte (#345) : U3450 change (copies réduites de 1 200 px au plus, au lieu de vignettes de 240 px, à la demande de François), E3450 vérifie la carte des Ioniennes et de Naples. |
 | 26/12/2026 | v2.25.2 | Accueil, pastilles sur une ligne (#412) : E412 nouveau ; le cas « deux rangées » sort d'E105. |
 | 26/12/2026 | v2.26.0 | « Tout est gardé » (#394) : E394, E3941 ; A3, A4, A5, E305, E322 et E346 en local. Sauvegarde des futurs voyages (#408) : U408, U4081, U4082, B10 (`npm run test:backup`) ; toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.27.0 | Barème du quiz (#410) : U410 ; U55, U60 à U62, U135, U181, U285, E47, E105, E134, E181, E285, Q1 à Q9 suivent le nouveau barème ; toute la suite. |
 | 26/12/2026 | v2.27.0 | Barème du quiz (#410) : U410 ; U55, U60 à U62, U135, U181, U285, E47, E134, E181, E285, Q1 à Q9 suivent le nouveau barème ; toute la suite. |
 | 26/12/2026 | v2.27.1 | Équipier retiré plus compté (#370) : U370, E370 ; unitaires et E370 en local, toute la suite par GitHub à la recette. |
