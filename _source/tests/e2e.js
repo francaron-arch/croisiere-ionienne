@@ -2575,6 +2575,7 @@ T('E232', 'Petit téléphone : aucune escale sous un bouton, aucun nom sur un au
   await arrive(p, db => { db.ideas = { s1: { t: 'Sivota', cat: 'mouillage', stop: 'nuit', day: 'dim', la: 38.6228, lo: 20.6845, likes: {}, nons: {}, by: 'lea', at: 1 } }; }); await sleep(900); m = await mesure(p); ok(!m.doubles && !m.sous, 'proposition : ' + JSON.stringify(m));
   await p.setViewport({ width: 375, height: 548, isMobile: true, hasTouch: true }); await sleep(900); await shot(p, 'E232_bas');
   m = await mesure(p); ok(!m.sous && !m.doubles && !m.caches && !/ideaB/.test(m.gauche), '375×548 : ' + JSON.stringify(m));
+  await p.setViewport({ width: 600, height: 700, isMobile: true, hasTouch: true }); await sleep(900); ok(await p.$eval('#propB', e => e.getBoundingClientRect().right <= 78), '600×700 : « Propositions » sous l\'encadré « Ma position »');
   await p.setViewport(MOB); await sleep(900); ok(await p.evaluate(() => document.getElementById('ideaB').parentElement.className === 'mctl'), 'grand téléphone : 💡 pas à droite');
   return p;
 });
