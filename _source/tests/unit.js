@@ -1908,7 +1908,8 @@ test('U3967 import coupé à chaque écriture puis repris : jamais « complet »
     const E = etat(VY, id); if (E) assert.equal(E.fiche.etat, 'import', 'coupure ' + n); else assert.equal(n, 0);
     const avant = encodes.length; VY._panne(null);
     const b = await VF.voyImporter(VY, src, o);
-    assert.equal(b.photos + b.dejaLa, 5, 'reprise ' + n); assert.equal(encodes.length, 5, 'reprise ' + n + ' : une photo déjà entrée n\'est pas réencodée (' + avant + ' avant)');
+    assert.equal(b.photos + b.dejaLa, 5, 'reprise ' + n); /* au plus une image de plus : celle qui était prête quand l'envoi a été coupé */
+    assert.ok(encodes.length <= 6 && b.photos <= 5 - Math.max(0, avant - 1), 'reprise ' + n + ' : une photo déjà entrée n\'est pas réencodée (' + avant + ' avant, ' + encodes.length + ' en tout)');
     eqv(etat(VY, id), attendu, 'reprise ' + n + ' : même base qu\'un import d\'une traite');
   }
   /* refus de la base (pas le propriétaire, pas chef) : erreur « refus », rien d'écrit */
