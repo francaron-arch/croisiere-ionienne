@@ -455,12 +455,15 @@ function wxArchive(date,now){return now-Date.parse(date+"T12:00:00Z")>90*864e5}
 function wxCiel(c){return c<=1?"soleil":c<=2?"éclaircies":c===3?"nuageux":c<=48?"brume":c<=67?"pluie":c<=77?"neige":c<=82?"averses":"orage"}
 /* Modification d'un souvenir : on n'envoie que ce qui a changé par rapport à ce qu'on avait
    ouvert, pour ne pas écraser ce qu'un autre a corrigé entre-temps sur un autre champ. */
-/* Corrections de propositions pas encore confirmées par le serveur (journal gardé sur le
-   téléphone : {id:{day,text,img,k:[champs changés]}}). Si la proposition a été publiée sans
-   elles (ou retirée), elles sont « perdues » et à rendre à leur auteur ; sinon, terminées. */
+/* Corrections pas encore confirmées par le serveur (journal gardé sur le téléphone :
+   {id:{day,text,img,k:[champs changés],c:liste corrigée}}). Proposition publiée sans elles (ou
+   retirée) : « perdues », à rendre à leur auteur ; sinon, terminées. Une fiche du carnet (c
+   "carnet") toujours là est terminée, même recorrigée depuis : la rendre ferait un doublon (#367).
+   Sans mot ni photo, il n'y a rien à rendre. */
 function cnPending(j,prop,pub){const done=[],lost=[];
   for(const id of Object.keys(j||{})){const e=j[id]||{},same=x=>(e.k||[]).every(k=>x[k]===e[k]),p=prop.find(x=>x.id===id),q=pub.find(x=>x.id===id);
-    if(p||(q&&same(q)))done.push(id);else lost.push(id)}
+    const arrivee=e.c==="carnet"?!!q:!!(p||(q&&same(q)));
+    if(arrivee||!e.text&&!e.img)done.push(id);else lost.push(id)}
   return{done,lost}}
 function cnPatch(base,next){const p={};for(const k of["day","text","img"])if(next[k]!==base[k])p[k]=next[k];return p}
 /* le lieu noté vaut pour le jour où il a été lu : déplacer un souvenir l'en détache (#315) */

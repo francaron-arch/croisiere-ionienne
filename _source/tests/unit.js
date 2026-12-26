@@ -545,6 +545,10 @@ test('U56 correction en attente : terminée, ou perdue si publiée sans elle', (
   const j = { a: { text: 'n', k: ['text'] }, b: { text: 'n', k: ['text'] }, c: { text: 'n', k: ['text'] }, d: { text: 'n', k: ['text'] } };
   assert.deepEqual(plain(C.cnPending(j, [{ id: 'a', text: 'vieux' }], [{ id: 'b', text: 'n' }, { id: 'c', text: 'vieux' }])), { done: ['a', 'b'], lost: ['c', 'd'] });
 });
+test('U3670 correction du skipper : fiche du carnet retirée = perdue, toujours là = arrivée (#367)', () => {
+  const j = { a: { text: 'n', k: ['text'], c: 'carnet' }, b: { text: 'n', k: ['text'], c: 'carnet' }, c: { text: 'n', k: ['text'], c: 'carnetp' }, d: { text: '', k: ['day'], c: 'carnet' } };
+  assert.deepEqual(plain(C.cnPending(j, [], [{ id: 'a', text: 'recorrigée ailleurs' }])), { done: ['a', 'd'], lost: ['b', 'c'] });
+});
 test('U57 Alphabet radio : au moins deux leurres par lettre, même initiale, hors de l\'alphabet', () => {
   const box = {}; vm.createContext(box);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'securite.js'), 'utf8') + ';globalThis.L=SEC_LEURRES;globalThis.A=SEC_ALPHABET', box);

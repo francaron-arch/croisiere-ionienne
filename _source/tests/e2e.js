@@ -300,7 +300,7 @@ T('E3463', 'Sans prénom : un geste le demande et repart une fois ; prénom reti
   ok(await has(p, '#todoH [data-todo="qui"]') && await fen(p) === false, 'prénom retiré : bouton absent ou présentation');
   return p;
 });
-T('E3466', 'Sans prénom : un double toucher sur « Je prends » laisse la fenêtre ouverte, sans prénom choisi ; ensuite le prénom écrit prend l\'objet (#357)', async () => {
+T('E3466', 'Sans prénom : un double toucher sur « Je prends » laisse la fenêtre ouverte, sans prénom choisi ; ensuite le prénom écrit prend l\'objet ; le champ du prénom ne prend pas la main (#357, #381)', async () => {
   let p;
   for (const [width, height] of [[360, 640], [390, 844], [430, 932]]) {
     if (p) await p.ctx.close();
@@ -315,6 +315,24 @@ T('E3466', 'Sans prénom : un double toucher sur « Je prends » laisse la fenê
       await p.touchscreen.tap(x, y); await sleep(120); await p.touchscreen.tap(x, y); await sleep(600);
       ok(await fen(p), width + ' : la fenêtre s\'est refermée (' + id + ')');
       ok(!(await p.evaluate(() => localStorage.getItem('ion27:me:demo'))), width + ' : un prénom a été choisi (' + id + ')');
+      await p.click('#whoX'); await sleep(500);
+    }
+    /* le champ du prénom ne prend pas la main au second toucher, même quand il tombe dessus : sinon le clavier monte (#381) */
+    const champ = () => p.evaluate(() => document.activeElement === document.querySelector('#whoF input'));
+    let dessus = 0;
+    for (const [x, y, id] of points) {
+      await p.touchscreen.tap(x, y); await sleep(120);
+      if (await p.evaluate(([x, y]) => document.elementFromPoint(x, y) === document.querySelector('#whoF input'), [x, y])) dessus++;
+      await p.touchscreen.tap(x, y); await sleep(600);
+      ok(!(await champ()), width + ' : le champ a pris la main (' + id + ')');
+      await p.click('#whoX'); await sleep(500);
+    }
+    if (width === 430) {
+      ok(dessus > 0, 'aucun bouton sous le champ : le cas n\'est plus essayé');
+      await p.touchscreen.tap(points[0][0], points[0][1]); await sleep(700);
+      const r = await p.$eval('#whoF input', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      await p.touchscreen.tap(...r); await sleep(300);
+      ok(await champ(), 'touché exprès, le champ ne prend pas la main');
       await p.click('#whoX'); await sleep(500);
     }
     const [x, y, id] = points[0];
@@ -1242,6 +1260,43 @@ T('E3680', 'Carnet : la correction d\'un souvenir survit au rechargement, sans d
   await reload(); ok(/pas prête/.test(await txt(p, '#cnB .pherr') || ''), 'photo pas prête non dite : ' + await txt(p, '#cnB'));
   await type('Retapé'); await reload(); ok(await val() === 'Retapé' && /pas prête/.test(await txt(p, '#cnB .pherr') || ''), 'message perdu au second rechargement');
   p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
+  return p;
+});
+T('E3670', 'Carnet : la correction du skipper refusée après coup lui est rendue, sans rien republier (#367)', async () => {
+  const db = { crew: CREW, carnet: { c1: { day: 'lun', text: 'Publié', img: '', by: 'paul', at: 1 }, c2: { day: 'lun', text: 'Resté', img: '', by: 'paul', at: 3 } }, carnetp: { p1: { day: 'lun', text: 'Proposé', img: '', by: 'paul', at: 2 } } };
+  const p = await page(); await open(p, { sk: true, me: 'paul', db }); await carnet(p);
+  const press = async s => { await p.$eval(s, e => e.click()); await sleep(400); };
+  const type = async t => { await p.$eval('#cnB textarea[name="text"]', e => { e.value = ''; }); await p.type('#cnB textarea[name="text"]', t); await sleep(600); };
+  const save = () => press('#cnB form[data-f="carnet"] .acts .btn');
+  const read = () => p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+  const journal = () => p.evaluate(() => localStorage.getItem('ion27:cnp:demo'));
+  const val = () => p.$eval('#cnB textarea[name="text"]', e => e.value).catch(() => null);
+  const reload = async () => { await p.reload({ waitUntil: 'load' }); await sleep(3500); await carnet(p); };
+  const edit = async id => { if (await has(p, '#cnB form[data-f="carnet"]')) await press('#cnB [data-cn="write"]'); await jourC(p, 'lun'); await press('#cnB [data-cnid="' + id + '"]'); await press('#cnV [data-act="edit"]'); };
+  /* retirée ailleurs pendant que la correction part (écriture montrée après coup, comme Firebase) */
+  const refusee = async (c, id, texte) => {
+    await edit(id); await type(texte);
+    await p.evaluate((c, id) => { const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); delete x[c][id]; localStorage.setItem(k, JSON.stringify(x)); localStorage.setItem('ion27:lent', '1'); }, c, id);
+    await save(); await sleep(1800);
+  };
+  await refusee('carnetp', 'p1', 'Mot retouché');
+  ok(await val() === 'Mot retouché' && /pas passée/.test(await txt(p, '#toast')), 'proposition : texte perdu : ' + await val());
+  let d = await read(); ok(!d.carnetp.p1 && Object.keys(d.carnet).length === 2, 'republié tout seul');
+  await reload(); ok(await val() === 'Mot retouché', 'texte perdu après réouverture');
+  await save(); d = await read(); ok(Object.values(d.carnet).filter(x => x.text === 'Mot retouché').length === 1 && !(await journal()), 'renvoi : ' + JSON.stringify(d.carnet));
+  /* page publiée, avec une autre saisie commencée avant le refus : elle n'est pas écrasée */
+  await edit('c1'); await type('Page retouchée');
+  await p.evaluate(() => { const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); delete x.carnet.c1; localStorage.setItem(k, JSON.stringify(x)); localStorage.setItem('ion27:lent', '1'); });
+  await save(); await press('#cnB [data-cn="write"]'); await type('Autre saisie'); await sleep(1800);
+  ok(await val() === 'Autre saisie', 'saisie en cours écrasée : ' + await val());
+  p.once('dialog', () => {}); await p.evaluate(() => { window.confirm = () => true; }); await press('#cnB [data-cn="write"]'); await sleep(1800);
+  d = await read(); ok(await val() === 'Page retouchée' && !d.carnet.c1, 'page retirée : ' + await val());
+  await press('#cnB [data-cn="write"]'); await reload(); ok(await val() === null && !(await journal()), 'texte abandonné qui revient');
+  /* bien enregistrée puis recorrigée d'un autre appareil : rien ne revient */
+  await edit('c2'); await type('Bien partie'); await save();
+  await p.evaluate(() => { const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); x.carnet.c2.text = 'Recorrigée ailleurs'; localStorage.setItem(k, JSON.stringify(x)); });
+  await reload(); ok(await val() === null && !(await journal()), 'correction enregistrée qui revient');
+  p.errs = p.errs.filter(e => !/Failed to load|net::|fetch|not-found/i.test(e));
   return p;
 });
 T('E28', 'Fermer « Espace équipage » ou les infos ramène à l\'écran d\'où l\'on vient', async () => {
