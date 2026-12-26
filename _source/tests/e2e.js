@@ -1331,6 +1331,7 @@ T('I8', 'Brevet du mousse : trois épreuves, erreur sans blocage, badges gardés
   ok(await p.$$eval('#crB .sgame.ok', l => l.length) === 1, 'badge déjà gagné perdu');
   ok(/Badge (déjà )?gagné/.test(await qzPlay(p, 'quiz')), 'quiz non terminé');
   for (const id of ['ordre', 'epeler']) {
+    await sleep(620); /* juste après un résultat, un appui est ignoré exprès (#285) */
     await p.$eval('#crB [data-play="' + id + '"]', e => e.click()); await sleep(200);
     let fautes = 0;
     for (let n = 0; n < 60 && await p.$('#crB .schoix'); n++) {
@@ -1922,7 +1923,8 @@ T('Q1', 'Quiz : une série de bout en bout, choix de l\'équipage après la rép
   ok(v.length === 5 && a['chaine_' + q0.id] === 1 && v.filter(n => n >= 140 && n <= 150).length === 4, 'réponses écrites : ' + JSON.stringify(a));
   ok((await DB(p)).crew.lea.badges.join() === 'chaine', 'badge non écrit');
   await qzPlay(p, 'chaine'); ok(JSON.stringify((await DB(p)).quiz.lea.a) === JSON.stringify(a), 'rejouer a changé les points');
-  ok(/^Premier à jouer : (5\d\d|600) points/.test(await txt(p, '#myRank')), 'place : ' + await txt(p, '#myRank'));
+  /* Paul a joué sans marquer : on n'est pas la première personne à jouer (#285) */
+  ok(/^Seul au classement : (5\d\d|600) points/.test(await txt(p, '#myRank')), 'place : ' + await txt(p, '#myRank'));
   await shot(p, 'Q1-fin');
   return p;
 });
@@ -3426,6 +3428,61 @@ T('E181', 'Badges : gagné en grand avec son nom, « déjà gagné » au rejeu, 
   ok(ligne, 'rond, nom et état ne sont pas sur une ligne');
   await p.$eval('#crB .sgame[data-rub="chaine"]', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'E181-liste-apres'); await noOverflow(p, 'Liste des badges');
   return p;
+});
+
+/* finit une épreuve du bord lancée : essaie les choix jusqu'au résultat */
+async function epFin(p) {
+  for (let n = 0; n < 60 && await p.$('#crB .schoix'); n++) {
+    const avant = await txt(p, '#crB h3'), ks = await p.$$eval('#crB .schoix:not(:disabled)', l => l.map(b => b.dataset.k));
+    for (const k of ks) { await p.$eval('#crB .schoix[data-k="' + k + '"]', e => e.click()); await sleep(40);
+      if (!(await p.$('#crB .schoix')) || (await txt(p, '#crB h3')) !== avant || !/Essaie encore|Pas encore/.test(await txt(p, '#crB'))) break; }
+  }
+}
+T('E285', 'Fin d\'épreuve : « Rejouer », pas de « Badge gagné » avant l\'équipage, phrases sous le podium (#285)', async () => {
+  const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'lea', db: { crew: CREW } });
+  await p.$eval('#goCrew', e => e.click()); await sleep(600); await ctab(p, 'jeu');
+  for (const id of ['ordre', 'epeler']) {
+    await p.$eval('#crB .sgame[data-play="' + id + '"]', e => { e.closest('details').open = true; e.click(); }); await sleep(200); await epFin(p);
+    const r = '#qzEnd [data-play="' + id + '"]';
+    ok((await txt(p, r)) === 'Rejouer', id + ' : pas de « Rejouer »');
+    await p.$eval(r, e => e.click()); await sleep(100); ok(await has(p, '#qzEnd'), id + ' : un double appui relance');
+    await noOverflow(p, 'Fin ' + id); await shot(p, 'E285-' + id); await sleep(620);
+    await p.$eval(r, e => e.click()); await sleep(50);
+    ok(/^1 sur /.test(await txt(p, '#crB .hint2')) && !(await has(p, '#qzEnd')), id + ' : épreuve non relancée');
+    /* le double appui sur « Rejouer » ne touche pas l'épreuve relancée : aucun choix pris tout de suite */
+    await p.$$eval('#crB .schoix', l => l.forEach(b => b.click()));
+    ok(!/Essaie encore|Pas encore/.test(await txt(p, '#crB')) && /^1 sur /.test(await txt(p, '#crB .hint2')) && !/1\. /.test(await txt(p, '#crB .schoix')), id + ' : double appui pris pour un choix');
+    await p.$eval('#crB [data-quit]', e => e.click()); await sleep(620);
+  }
+  await p.ctx.close();
+  /* téléphone neuf : l'équipage n'a jamais été reçu */
+  const n = await page(); await open(n, { db: { crew: {} } });
+  await n.evaluate(() => { localStorage.removeItem('ion27:got:crew:demo'); localStorage.setItem('ion27:cache', '1'); });
+  await n.reload({ waitUntil: 'load' }); await sleep(1500); await n.$eval('#whoX', e => e.click()).catch(() => {});
+  await crew(n); await n.$eval('#whoX', e => e.click()).catch(() => {}); await ctab(n, 'jeu');
+  await n.$eval('#crB .sgame[data-play="ordre"]', e => e.click()); await sleep(200); await epFin(n);
+  let t = await txt(n, '#qzEnd'); ok(/Épreuve réussie : /.test(t) && !/Badge gagné/.test(t), 'avant l\'équipage : ' + t); await n.ctx.close();
+  /* après le départ, sans prénom */
+  const a = await page(); await open(a, { db: { crew: CREW }, query: '?local&phase=trip' });
+  await a.$eval('#whoX', e => e.click()).catch(() => {}); await crew(a); await a.$eval('#whoX', e => e.click()).catch(() => {}); await ctab(a, 'jeu');
+  t = await txt(a, '#crB'); ok(!/Choisis ton prénom|pas au classement/.test(t) && /Classement final/.test(t), 'après le départ : ' + t); await a.ctx.close();
+  /* question ouverte puis quittée depuis plus de 30 s : elle ne vaut plus que 100, le podium à 120 points n'est plus à portée */
+  const cles = QUIZ.flatMap(s => s.quiz.map(q => s.id + '_' + q.id)), der = cles.pop();
+  const autre = { a: { [cles[0]]: 110, [cles[1]]: 110 } }, lea = { a: Object.fromEntries(cles.map((c, n) => [c, n ? 1 : 100])) };
+  const b = await page(); await open(b, { me: 'lea', db: { crew: { ...CREW, zoe: { name: 'Zoé' } }, quiz: { fran: autre, paul: autre, zoe: autre, lea } } }); await crew(b); await ctab(b, 'jeu');
+  ok(/Le podium est à 120 points/.test(await txt(b, '#myRank')), 'écart : ' + await txt(b, '#myRank'));
+  await b.evaluate(c => localStorage.setItem('ion27:qt:demo', JSON.stringify({ ['lea ' + c]: Date.now() - 40000 })), der);
+  await b.reload({ waitUntil: 'load' }); await sleep(1500); await crew(b); await ctab(b, 'jeu');
+  t = await txt(b, '#myRank'); ok(!/Le podium est à/.test(t) && /Il te reste 1 question/.test(t), 'question entamée : ' + t); await b.ctx.close();
+  /* toutes les questions jouées, aucun point */
+  const rate = Object.fromEntries(QUIZ.flatMap(s => s.quiz.map(q => [s.id + '_' + q.id, 1])));
+  const z = await page(); await open(z, { me: 'lea', db: { crew: CREW, quiz: { lea: { a: rate } } } }); await crew(z); await ctab(z, 'jeu');
+  t = await txt(z, '#myRank'); ok(/pas au classement/.test(t) && /toutes les questions/.test(t), 'zéro point : ' + t); await z.ctx.close();
+  /* seul à avoir des points, mais pas le premier à jouer */
+  const k = 'chaine_' + qzOf('chaine')[0].id;
+  const q = await page(); await open(q, { me: 'lea', db: { crew: CREW, quiz: { lea: { a: { [k]: 130 } }, paul: { a: { [k]: 1 } } } } }); await crew(q); await ctab(q, 'jeu');
+  t = await txt(q, '#myRank'); ok(/^Seul au classement : 130 points/.test(t), 'seul : ' + t);
+  return q;
 });
 
 T('E236', 'Badges par catégorie : total, super badge à la dernière série seulement, visible dans l\'équipage (#236)', async () => {
