@@ -92,6 +92,9 @@ async function vaCharge(B){const moi=B.moi().uid,L=await B.liste();if(B.moi().ui
 async function vaAcces(B,f){try{await f()}catch(x){try{VA.acces=await B.acces(VA.v)}catch(_){/* pas de réseau : l'écran garde ce qu'il avait */}throw x}VA.acces=await B.acces(VA.v)}
 /* la fenêtre Google : un délai dépassé n'a pas de bouton « Actualiser » à proposer */
 async function vaGoogle(B){try{await vyChange(B)}catch(x){throw x&&x.code==="timeout"?{code:"autre"}:x}vaOublie();await vaCharge(B)}
+/* Geste raté (réponse perdue en route) : si la liste relue montre l'adresse, il est passé quand même ; on ne
+   laisse alors ni l'erreur, ni la saisie, ni « Remettre ». Fonction pure. */
+function vaPassee(acces,adresse){const a=typeof adresse==="string"?adresse.trim().toLowerCase():"";return!!a&&Array.isArray(acces)&&acces.some(y=>y&&y.a===a)}
 /* Le voyage inventé, assez complet pour essayer lire, retirer, partager et garder sans aucune vraie donnée : deux jours,
    deux lieux en pleine mer, quatre images dessinées ici (trois ouvertes, une fermée). */
 /* deux jours d'il y a un an : aucune date écrite dans le code */
@@ -115,10 +118,10 @@ $("crewP").addEventListener("click",ev=>{const b=ev.target.closest("[data-va]");
   else if(g==="li")vaFais(vaCharge);
   else if(g==="v")vaFais(async B=>{VA.remis=null;VA.acces=null;VA.saisie="";VA.v=id;VA.acces=await B.acces(id)});
   /* demande partie mais réponse perdue : si la relecture montre l'adresse, la saisie est vidée (elle est passée) */
-  else if(g==="add")vaFais(async B=>{const a=VA.saisie.trim().toLowerCase();try{await vaAcces(B,async()=>{await B.designer(VA.v,VA.saisie);VA.saisie="";VA.remis=null})}catch(x){if((VA.acces||[]).some(y=>y.a===a)){VA.saisie="";return}throw x}});
+  else if(g==="add")vaFais(async B=>{const a=VA.saisie;try{await vaAcces(B,async()=>{await B.designer(VA.v,a);VA.saisie="";VA.remis=null})}catch(x){if(vaPassee(VA.acces,a)){VA.saisie="";VA.remis=null;return}throw x}});
   /* retirer : la ligne part de l'écran dès que la base a dit oui, même si la relecture échoue ensuite */
   else if(g==="ret"){const a=(VA.acces||[]).find(x=>x.id===id);vaFais(B=>vaAcces(B,async()=>{await B.retirerAcces(id);VA.acces=(VA.acces||[]).filter(x=>x.id!==id);VA.remis=a?a.a:null}))}
-  else if(g==="rem")vaFais(B=>vaAcces(B,async()=>{const a=VA.remis;if(a)await B.designer(VA.v,a);VA.remis=null}));
+  else if(g==="rem")vaFais(async B=>{const a=VA.remis;try{await vaAcces(B,async()=>{if(a)await B.designer(VA.v,a);VA.remis=null})}catch(x){if(vaPassee(VA.acces,a)){VA.remis=null;return}throw x}});
   else if(g==="inv")vaFais(async B=>{const uid=B.moi().uid,v=vaInvente(uid);
     try{await B.creer(v,{proprio:uid,titre:"Voyage inventé (essai)",etat:"import"})}catch(x){if(!x||x.code!=="existe")throw x}
     await B.lot(v,vaEssai());await B.majFiche(v,vaFicheEssai());await vaCharge(B)})});

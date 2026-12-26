@@ -37,6 +37,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ## « Une remarque sur l'appli ? » (v2.1, ✅ ; 25/12, v2.6.2 ✅)
 
 - ✅ v2.15.1 (#129) : le message reste sur le téléphone tant que la base ne l'a pas accepté (refus tardif, pas encore connecté) ; toucher à côté ferme sans le perdre, « Annuler » l'abandonne ; un envoi resté sans réponse est reproposé à l'ouverture suivante ; les deux choix sont côte à côte ; la clé du lien visiteur recopiée est masquée ; une erreur envoyée toute seule échoue en silence ; son plafond (5 par jour et par téléphone) repart à minuit.
+- 🧪 v2.27.8 (#348) : plusieurs messages non acceptés sont tous gardés. La fenêtre les repropose un par un, le plus ancien d'abord, et dit combien attendent derrière ; « Annuler » n'abandonne que celui affiché ; vider la zone puis écrire autre chose n'écrase ni n'abandonne le message gardé. Le message unique d'une version d'avant est repris. Après une fermeture avant la réponse, chaque envoi resté sans réponse est reproposé (il a pu partir : à renvoyer ou annuler).
 - Bouton au pied de l'accueil (« Une remarque ? ») et dans l'onglet Équipage (« Une remarque sur l'appli ? »), pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien ; quand il y a des pastilles, le texte d'accueil (et le titre sur petit écran) s'efface sur un écran court pour remonter le bouton. Avec une annonce, le titre s'efface aussi (toutes tailles) ; sur un petit téléphone avec des nouveautés ou une annonce, le bouton peut rester à atteindre en défilant.
 - La fenêtre propose « Plutôt dans Idées » pour une plage ou un resto (le texte commencé est gardé ; depuis l'accueil, « retour » y ramène), puis deux choix : « Ça ne marche pas » ou « Il manque, ou je ne trouve pas ». Le clavier ne s'ouvre pas seul.
 - Elle dit que les messages et les erreurs partent avec le prénom, que l'équipage peut techniquement les lire et qu'ils deviennent des tickets privés sans le prénom.
@@ -258,6 +259,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Elle ne s'affiche qu'une fois par téléphone et par voyage, quelle que soit la façon de la fermer. Elle attend que les infos (urgences comprises), la fiche, l'espace équipage, l'aide d'installation ou le placement sur la carte soient fermés. Un téléphone qui a déjà un prénom ne la voit pas.
 - Ensuite, « 👋 Qui es-tu ? » reste sur l'accueil tant qu'on n'a pas de prénom (ou que le skipper l'a retiré), et un geste qui en a besoin (vote, idée, quiz, carnet…) le demande puis reprend. Ouvrir l'espace équipage ne demande plus rien.
 - ✅ v2.23.1 (#357) : un double toucher sur le bouton qui demande le prénom ne referme pas la fenêtre et n'actionne aucun de ses boutons (un second toucher au même endroit, aussitôt après, est ignoré).
+- 🧪 v2.27.6 (#381) : ce second toucher ne donne pas non plus la main au champ du prénom : le clavier ne monte que si on touche le champ exprès.
 - On la relit dans Espace équipage › Groupe, « À quoi sert l'appli ? ».
 - Ni le visiteur ni la personne sans invitation ne la voient.
 - ✅ v1.27 : un lien collé dans « Rejoindre » garde sa clé entière, tiret compris (voyages d'essai).
@@ -540,6 +542,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - ✅ Proposition publiée ou retirée pendant qu'on la corrige : un message, et la saisie reste à l'écran. Si la correction a été faite hors ligne, elle peut être perdue (jusqu'à la v1.25).
 - ✅ v1.27 : une correction faite hors ligne est gardée sur le téléphone ; si la proposition a été publiée ou retirée sans elle, le texte revient dans le formulaire avec un message.
 - 🧪 v2.27.4 (#368) : une correction en cours (jour, mot, photo) est gardée sur le téléphone. Si la page se recharge, le formulaire « Modifier le souvenir » revient avec elle ; une photo qui n'était pas prête est redemandée. Elle s'efface quand on enregistre ou annule. Enregistrer avant que les souvenirs soient arrivés ne crée rien : un message demande de réessayer. Une ancienne version de l'appli n'y touche pas.
+- 🧪 v2.27.7 (#367) : le skipper a le même filet, sur une proposition comme sur une page publiée. Si la fiche a été retirée pendant que sa correction partait, le texte revient dans le formulaire, et rien n'est republié sans un nouvel envoi. Une page toujours là, même recorrigée ensuite ailleurs, ne revient pas. Une correction sans mot ni photo (le jour seul) n'est pas rendue.
 - ✅ v1.27 : « Publier » relit la proposition sur le serveur au moment de publier, et garde donc la dernière correction reçue par la base. Il faut du réseau ; sinon un message le dit et la proposition reste en attente.
 
 - ✅ v2.1.1 : la photo qu'on est en train de choisir reste, même si une donnée de l'équipage arrive au même moment.
@@ -698,7 +701,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 
 ## Version 3.0 en préparation (tickets #32, #395, #401, #402, #403, #406, #407)
 
-🧪 v2.27.2 et v2.27.6, **dans la recette seulement**. Rien de la 3.0 n'est dans la vraie appli ni dans la démo : ses fichiers sont dans `_source/v3/`, ajoutés par la seule construction de recette, et la recette charge son propre `fb.js` (`_source/v3/fb/`). Le test U3201 le vérifie.
+🧪 v2.27.2 v2.27.9 et v2.27.10, **dans la recette seulement**. Rien de la 3.0 n'est dans la vraie appli ni dans la démo : ses fichiers sont dans `_source/v3/`, ajoutés par la seule construction de recette, et la recette charge son propre `fb.js` (`_source/v3/fb/`). Le test U3201 le vérifie.
 
 ### Essayer la 3.0 (recette, skipper)
 - Quand j'ouvre le menu « Skipper » de la recette, je vois en bas « Version 3.0 (à l'essai) » et le bouton « Essayer la 3.0 ». Tant que je ne l'ai pas touché, aucun écran de la 3.0 n'apparaît.
@@ -707,18 +710,18 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Sans réseau : « Vérification impossible sans réseau ». Autre échec, ou mode démo : « Vérification impossible pour l'instant ».
 - Un équipier de la recette ne voit pas ce bloc. Le choix « Essayer la 3.0 » est rangé avec les autres réglages de la recette (préfixe `rec:`) : la vraie appli ne le lit pas.
 
-### Qui peut lire un voyage passé (recette, skipper, 3.0 à l'essai) · 🧪 v2.27.6 (#395)
+### Qui peut lire un voyage passé (recette, skipper, 3.0 à l'essai) · 🧪 v2.27.9 (#395)
 - Les voyages passés ont leur propre connexion Google, à part de la croisière : quand je m'y connecte, je garde mon prénom, mes votes et mes droits de la croisière, et rien de ce qui est lu d'un voyage passé n'est gardé sur le téléphone. Seule la session Google y reste, jusqu'à « Se déconnecter » ou « Ne plus essayer la 3.0 ».
 - Quand j'ouvre le menu « Skipper » avec la 3.0 à l'essai, je vois « Voyages passés : qui peut lire » et « Se connecter avec Google » ; si l'appareil n'a pas encore de compte Google dans « Mode skipper », l'écran demande de commencer par là. Connecté, je vois avec quelle adresse (montrée à moi seul), « Changer de compte » et « Se déconnecter ».
 - Quand je touche un de mes voyages, je vois les adresses que j'ai désignées. J'en ajoute une (« Désigner ») : écrite avec des majuscules ou des espaces autour, elle est rangée en minuscules ; ce qui n'est pas une adresse est refusé avec un message. « Retirer » enlève l'accès, « Remettre » le rend d'un geste.
 - Quand je suis une personne désignée, je vois sous « On t'a ouvert » les voyages qu'on m'a ouverts, et jamais l'adresse d'une autre personne. Quand mon accès est retiré, le voyage disparaît à l'actualisation suivante ; un compte jamais désigné ne voit rien, que le voyage existe ou non.
 - Quand je ferme la fenêtre Google ou que la base refuse, un message dit quoi faire et rien n'a changé ; « Changer de compte » raté me laisse connecté ; la croisière marche toujours.
 - Quand je n'ai pas de réseau, le geste échoue et l'écran le dit ; il ne part pas plus tard, au retour du réseau. Si le réseau tombe juste après l'envoi ou si la réponse tarde, on ne sait pas si c'est passé : l'écran dit de toucher « Actualiser », qui relit les voyages et les personnes désignées (aussi ce qu'un autre appareil a changé).
-- L'adresse en cours de frappe n'est pas effacée quand l'écran se redessine, et le champ garde la main.
+- L'adresse en cours de frappe n'est pas effacée quand l'écran se redessine ; le champ garde la main et le curseur reste à sa place. Si la réponse se perd en route mais que l'adresse est bien enregistrée, l'écran la montre dans la liste, vide le champ et n'affiche pas d'erreur.
 - Rien d'un voyage passé (adresse désignée, nom de voyage) n'est rangé dans le journal de débogage du téléphone, même après un geste raté.
 - Si je me connecte ici avec un autre compte Google que celui de « Mode skipper », l'écran le dit.
 - Quand je me déconnecte, plus rien d'un voyage passé ne reste à l'écran.
-- En recette seulement : « Créer un voyage inventé (essai) », pour essayer sans vrai voyage ; il porte un identifiant « rec- », que la vraie appli ne lit jamais.
+- En recette seulement : « Créer un voyage inventé (essai) », pour essayer sans vrai voyage (un seul jour, daté du jour même, lisible dans « Mes voyages ») ; il porte un identifiant « rec- », que la vraie appli ne lit jamais.
 - Tant que les règles de la 3.0 ne sont pas publiées, la base refuse et l'écran le dit (« La base a refusé »), dès « Voir mes voyages passés ».
 
 ### Droits de la 3.0 (règles écrites et essayées, **pas encore publiées**)

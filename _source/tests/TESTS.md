@@ -132,12 +132,14 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U1310 | Démo : une mise à jour par chemin n’écrit jamais sur les objets de base (#131) | unit |
 | U1311 | Démo : ni dossier, ni fiche, ni compteur nommé « __proto__ » ne touche les objets de base (#131) | unit |
 | U129 | Le plafond des erreurs automatiques suit le jour du téléphone (#129) | unit |
+| U348 | Remarques en attente : liste, reprise du message unique, envois en vol écartés (#348) | unit |
 | U346 | Quand demander qui on est, et quand présenter l’appli (#346) | unit |
 | U3361 | « Le bon plan » : seules les adresses https sont des liens, ponctuation exclue, texte recollé inchangé (#336) | unit |
 | U380 | Lien d'idée avec une apostrophe gardé en %27 ; http, guillemets, chevrons et espaces refusés (#380) | unit |
 | U302 | Glisser en plein écran : gauche suivante, droite précédente ; rien si le geste est court, vertical ou la photo agrandie (#302) | unit |
 | X288 | Hors ligne : fausse page « OK », autre fichier ouvert en page, fausse photo, faux réglages : la bonne copie reste ; une page plus récente est gardée (#288) | auto |
 | U3150 | Carnet : jour proposé, avant 4 h la veille, aucun hors croisière (#315) | unit |
+| U3670 | Correction du skipper : fiche du carnet retirée = perdue, toujours là = arrivée, rien à rendre = terminée (#367) | unit |
 | U3680 | Carnet : correction en cours gardée (seuls les champs changés), relue filtrée (#368) | unit |
 | U3151 | Carnet : brouillon relu filtré, identifiants refusés à la publication (#315) | unit |
 | U3152 | carnet : la période de la semaine, sur un ou deux mois | unit |
@@ -162,7 +164,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U170 | Voyage : aucun identifiant de la 2.17 (jours, escales, sorties, trajets, photos) ne disparaît, et chaque rôle désigne un jour ou une escale qui existe | unit |
 | U3201 | Rien de la 3.0 en production (#32) : aucune ligne des fichiers `_source/v3/` dans `index.html` ni `demo/index.html`, `fb.js` sans le repère de la 3.0 (et celui de la recette avec), `fb-entry.js` n'en parle pas, la construction ne les ajoute que pour la recette | unit |
 | U3202 | Écran d'essai de la 3.0 : oui, non ou illisible pour chacun des six points, avec quoi faire | unit |
-| U3951 | « Qui peut lire » un voyage passé (#395) : boutons selon la connexion (mode démo, connexion pas ouverte, pas de compte Google dans « Mode skipper », déconnecté, connecté, voyage choisi), saisie gardée au redessin, titres et adresses protégés, adresse retirée jamais réaffichée, voyage inventé proposé en recette seulement, un message qui dit quoi faire pour chaque erreur (sans promettre « rien n'a changé » hors réseau), compte différent de celui du mode skipper signalé ; les messages de la base sur un voyage passé sont masqués avant le journal de l'appli | unit |
+| U3951 | « Qui peut lire » un voyage passé (#395) : boutons selon la connexion (mode démo, connexion pas ouverte, pas de compte Google dans « Mode skipper », déconnecté, connecté, voyage choisi), saisie gardée au redessin, titres et adresses protégés, adresse retirée jamais réaffichée, voyage inventé proposé en recette seulement, un message qui dit quoi faire pour chaque erreur (sans promettre « rien n'a changé » hors réseau), compte différent de celui du mode skipper signalé ; les messages de la base sur un voyage passé sont masqués avant le journal de l'appli ; réponse perdue : geste reconnu passé si la liste relue montre l'adresse | unit |
 | U3960 | Voyages passés, 3.0 (#396) : paquet : vide, coupé, autre forme, trop long ; table des photos qui ne tombe pas juste | unit |
 | U3961 | Voyages passés, 3.0 (#396) : filtre : le voyage inventé passe entier ; format inconnu refusé avec un message | unit |
 | U3962 | Voyages passés, 3.0 (#396) : filtre : champs piégés, HTML, liens, nombres hors limites, champs inconnus comptés | unit |
@@ -214,7 +216,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F7 | Lien coupé : le téléphone d'un autre skipper, revenu en ligne, ne le rouvre pas (#136) | auto (émulateur) |
 | F11 | Météo du carnet : créée par le skipper sous les vraies règles, lue par l'équipage, correction jamais recouverte (#35) | auto (émulateur) |
 | F13 | Recette, 3.0 à l'essai (#32) : la page de recette construite pour de bon ; « Essayer la 3.0 » puis « Vérifier mon compte » donne six réponses par oui ou non, sans adresse ni identifiant, sans rien écrire dans le vrai voyage | auto (émulateur) |
-| F16 | Recette, 3.0 à l'essai (#395) : pas de connexion proposée sans compte Google relié dans « Mode skipper » ; le skipper se connecte aux voyages passés avec le même identifiant, sans changer l'identité de l'appareil ; connexion ratée et refus de la base dits à l'écran ; double toucher : un seul voyage inventé, un seul accès ; saisie gardée après un refus ; changement de compte raté : on reste connecté ; « Ne plus essayer la 3.0 » ferme la session des voyages ; réseau coupé : message, rien dans le journal du téléphone (ni adresse ni chemin), rien ne part au retour ; champ d'adresse qui garde la main au redessin ; « Actualiser » montre un accès donné ailleurs ; adresse refusée, adresse en majuscules rangée en minuscules ; retirer puis remettre ; la personne désignée voit le voyage et aucune adresse d'un autre ; accès retiré puis compte jamais désigné : rien ; déconnexion : rien à l'écran ni dans le téléphone | auto CI |
+| F16 | Recette, 3.0 à l'essai (#395) : pas de connexion proposée sans compte Google relié dans « Mode skipper » ; le skipper se connecte aux voyages passés avec le même identifiant, sans changer l'identité de l'appareil ; connexion ratée et refus de la base dits à l'écran ; double toucher : un seul voyage inventé, un seul accès ; saisie gardée après un refus ; changement de compte raté : on reste connecté ; « Ne plus essayer la 3.0 » ferme la session des voyages ; réseau coupé : message, rien dans le journal du téléphone (ni adresse ni chemin), rien ne part au retour ; champ d'adresse qui garde la main et son curseur au redessin ; voyage inventé avec ses dates ; « Actualiser » montre un accès donné ailleurs ; adresse refusée, adresse en majuscules rangée en minuscules ; retirer puis remettre ; la personne désignée voit le voyage et aucune adresse d'un autre ; accès retiré puis compte jamais désigné : rien ; déconnexion : rien à l'écran ni dans le téléphone | auto CI |
 | F17 | Recette, 3.0, plusieurs téléphones : le skipper désigne et envoie le lien ; il ouvre le voyage sans invitation 2027, et rien à une autre personne ; une photo retirée disparaît chez l’autre sans recharger ; accès retiré, l’écran se ferme et la copie s’efface (#401, #402, #403) | auto (émulateur) |
 | F15 | Recette, 3.0, page branchée à l'émulateur avec les vraies règles et le vrai accès à la base : le skipper se connecte à part, importe un voyage inventé depuis « Mes voyages » (images sans donnée cachée, toutes fermées), le lit, voit sa carte ; une personne désignée le lit avec la seule photo ouverte, sans commande ; un compte non désigné ne voit rien ; rien n'est rangé dans les téléphones (#396, #397, #398, #400) | auto CI |
 | F14 | Suppression seule sans réseau, vraie base : annoncée, encore après réouverture, puis envoyée (#186) | auto (émulateur) |
@@ -328,6 +330,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E43 | La demande de prénom ne recouvre ni les urgences ni une fiche | auto |
 | E44 | Accueil 360 × 640 avec annonce non lue : « Urgences » visible sans défiler | auto |
 | E45 | Carnet : publier garde la correction pas encore reçue ; hors ligne, message et rien de publié | auto |
+| E3670 | Carnet : la correction du skipper refusée après coup lui est rendue (proposition et page publiée), sans rien republier ni écraser une saisie en cours (#367) | auto |
 | E3680 | Carnet : la correction d'un souvenir survit au rechargement (jour, mot, photo), sans doublon, même avant l'arrivée des souvenirs (#368) | auto |
 | E3150 | Carnet : bouton sur l'accueil, plusieurs photos, brouillon gardé après rechargement, double toucher, « à envoyer » hors ligne (#315) | auto |
 | E3151 | Carnet : proposition à l'identifiant réservé ou déjà au carnet, rien n'est écrasé (#315) | auto |
@@ -449,6 +452,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E325 | Skipper : une seule liste « Jour » sur la fiche d'un resto, d'une activité ou d'une escale ; le jour choisi est gardé à l'enregistrement et à la réouverture (#325) | auto |
 | E331 | Skipper : sur la fiche d'un resto, neuve ou existante, la liste « Type » prend toute la largeur ; rando et escale gardent deux colonnes (#331) | auto |
 | E129 | Remarque : refus tardif, texte gardé ; erreur automatique refusée muette ; clé visiteur masquée ; toucher à côté ferme sans perdre (#129) | auto |
+| E348 | Remarques : deux messages refusés reviennent tous les deux ; « Annuler » n'abandonne que celui affiché (#348) | auto |
 | E159 | Deux skippers : journée changée ailleurs non écrasée sans avertir (garder ou écraser) ; résa supprimée ailleurs qui ne revient pas seule (#159) | auto |
 | E324 | Mode d'essai : une fiche absente modifiée n'est pas créée et l'échec est annoncé ; une fiche existante change (#324) | auto |
 | E322 | Accueil, petit téléphone debout : annonce trop longue, une ombre dit la suite ; courte, rien de plus (#322) | auto |
@@ -784,6 +788,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.23.0 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
 | 26/12/2026 | v2.24.1 | Liste « Type » d'un resto sur toute la largeur (#331) : E331, qui échoue sans la correction ; E325. |
 | 26/12/2026 | v2.23.1 | Double toucher et fenêtre du prénom (#357) : E3466, qui échouait avant. |
+| 26/12/2026 | v2.27.6 | Second toucher et clavier (#381) : E3466 vérifie que le champ du prénom ne prend pas la main (échouait avant). |
 | 26/12/2026 | v2.24.0 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
 | 26/12/2026 | v2.24.0 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
 | 26/12/2026 | v2.24.1 | Restes des photos du bateau (#361) : E3610, qui échoue sans la correction, et E3611 (essai qui manquait) ; E2990 vérifie le message d'envoi ; E2990, E302 et E130 en local, le reste par GitHub. |
@@ -806,7 +811,9 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.27.3 | Retrait de « Tout est gardé » (#394, demande de François) : E394 et E3941 partent avec lui, A4 vérifie son absence ; #408 et #410 gardés ; toute la suite par GitHub. |
 | 26/12/2026 | v2.27.4 | Carnet, correction gardée au rechargement (#368) : U3680, E3680 ; E24, E27, E315x et toute la suite carnet. |
 | 26/12/2026 | v2.27.5 | Suppression en attente annoncée (#186) : U186, E186, F14 ; toute la suite. |
-| 26/12/2026 | v2.27.6 | Accès par personne aux voyages passés, en recette (#395) : U3951, F16, B39 (A1 à A9) nouveaux ; unitaires, B39 et F16 en local, toute la suite par GitHub à la recette. Rien dans la vraie appli : `fb.js` identique. |
-| 26/12/2026 | v2.27.6 (3.0 en préparation) | Lot « lire » branché au vrai accès à la base (#395) : F15 (nouveau), L1 à L5 joués avec `fb/voyages.js` ; échelle de météo 1 à 4 (U3975) ; import à blanc des 12 voyages préparés, hors dépôt : 97 jours, 190 étapes, 110 lieux, 162 photos, 1 833 milles, aucun refus (#399). |
-| 26/12/2026 | v2.27.6 (3.0 en préparation) | Lot « lire », seconde relecture de securite : U3976, E3968 (nouveaux) ; fichier rechoisi après une pause repris sans aperçu seulement si c'est le même voyage ; 197 unitaires, 19 essais d'écran |
-| 26/12/2026 | v2.27.6 (3.0 en préparation) | Lot « partager et garder » (#401, #402, #403) : U4010, U4020, U4030, E4011 à E4019, E4021 à E4028, E4031 à E4044, G1 à G6, F17 (nouveaux) ; B31 à B38 rejoués après la précision de la règle d'annulation. Rien dans la vraie appli : `index.html`, `fb.js` et `sw.js` identiques. |
+| 26/12/2026 | v2.27.7 | Correction du skipper refusée après coup (#367) : U3670, E3670 ; E46, E3680 et la suite carnet. |
+| 26/12/2026 | v2.27.8 | « Une remarque » garde tous les messages non acceptés (#348) : U348, E348, E129, E60 ; unitaires et remarques en local, toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.27.9 | Accès par personne aux voyages passés, en recette (#395) : U3951, F16, B39 (A1 à A9) nouveaux ; unitaires, B39 et F16 en local, toute la suite par GitHub à la recette. Rien dans la vraie appli : `fb.js` identique. |
+| 26/12/2026 | v2.27.9 (3.0 en préparation) | Lot « lire » branché au vrai accès à la base (#395) : F15 (nouveau), L1 à L5 joués avec `fb/voyages.js` ; échelle de météo 1 à 4 (U3975) ; import à blanc des 12 voyages préparés, hors dépôt : 97 jours, 190 étapes, 110 lieux, 162 photos, 1 833 milles, aucun refus (#399). |
+| 26/12/2026 | v2.27.9 (3.0 en préparation) | Lot « lire », seconde relecture de securite : U3976, E3968 (nouveaux) ; fichier rechoisi après une pause repris sans aperçu seulement si c'est le même voyage ; 197 unitaires, 19 essais d'écran |
+| 26/12/2026 | v2.27.10 (3.0 en préparation) | Lot « partager et garder » (#401, #402, #403) : U4010, U4020, U4030, E4011 à E4019, E4021 à E4028, E4031 à E4044, G1 à G6, F17 (nouveaux) ; B31 à B38 rejoués après la précision de la règle d'annulation. Rien dans la vraie appli : `index.html`, `fb.js` et `sw.js` identiques. |

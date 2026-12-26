@@ -346,8 +346,13 @@ service cloud.firestore {
             && (!('img' in d) || (d.img is string && d.img.size() <= 300000 && d.img[0:23] == 'data:image/jpeg;base64,'));
         }
         allow read: if proprio() || (designe() && resource.data.cachee == false);
+        // Un numéro à soi qui ne porte rien se lit (réponse : « rien ») : l'auteur distingue un numéro libre de
+        // son ajout caché, qui reste refusé comme à tout désigné.
+        allow get: if signed() && aMoi(id) && resource == null;
+        // Jamais sur un numéro marqué retiré : une restauration ferait disparaître ce nouvel ajout.
         allow create: if connu() && aMoi(id) && bon(request.resource.data) && request.resource.data.cachee == false
-          && !('cacheePar' in request.resource.data) && !('cacheeAt' in request.resource.data);
+          && !('cacheePar' in request.resource.data) && !('cacheeAt' in request.resource.data)
+          && !exists(/databases/$(database)/documents/voyages/$(v)/retraits/$(id));
         allow update: if connu() && aMoi(id) && resource.data.par == request.auth.uid && resource.data.cachee == false && bon(request.resource.data)
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cachee', 'cacheePar', 'cacheeAt']);
         allow update: if cacheOuRemet();
@@ -359,6 +364,9 @@ service cloud.firestore {
       // le ramènerait. Posée par le propriétaire, ou par l'auteur pour son propre ajout.
       match /retraits/{id} {
         allow read, write: if proprio();
+        // L'auteur lit la marque d'un de ses propres numéros (elle ne porte que l'heure), une à la fois : il sait
+        // ainsi quels numéros ne plus reprendre. La liste reste au propriétaire.
+        allow get: if signed() && aMoi(id);
         // l'auteur, même après le retrait de son accès : la marque part avec la suppression, dans le même envoi
         function ajoutP() { return /databases/$(database)/documents/voyages/$(v)/ajouts/$(id); }
         allow create, update: if signed() && aMoi(id) && get(ajoutP()).data.par == request.auth.uid && get(ajoutP()).data.cachee == false

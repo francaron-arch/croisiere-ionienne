@@ -304,7 +304,18 @@ await denied(setDoc(at(ami, re + ami.uid + '_50'), { at: serverTimestamp() }), '
 await denied(setDoc(at(ami, re + ami2.uid + '_00'), { at: serverTimestamp() }), 'retrait marqué pour l’ajout d’un autre');
 await denied(setDoc(at(ami, re + 'o1'), { at: serverTimestamp() }), 'retrait d’une photo marqué par une désignée');
 await denied(setDoc(at(ami, re + ami.uid + '_98'), { at: serverTimestamp(), t: 'x' }), 'champ en trop sur un retrait');
-await denied(getDoc(at(ami, re + ami.uid + '_99')), 'retraits lus par une désignée'); await denied(deleteDoc(at(ami, re + ami.uid + '_99')), 'retrait effacé par une désignée');
+await denied(deleteDoc(at(ami, re + ami.uid + '_99')), 'retrait effacé par une désignée');
+// l'auteur lit la marque de ses propres numéros, une à la fois ; personne d'autre, et jamais la liste
+assert.ok((await getDoc(at(ami, re + ami.uid + '_99'))).exists(), 'l’auteur lit la marque de son numéro'); assert.ok(!(await getDoc(at(ami, re + ami.uid + '_42'))).exists(), 'numéro à soi sans marque : rien');
+await denied(getDoc(at(ami2, re + ami.uid + '_99')), 'marque de retrait lue par une autre personne désignée'); await denied(getDoc(at(ami, re + 'o9')), 'marque de retrait d’une photo lue par une désignée');
+await denied(getDocs(collection(ami.db, vp + '/retraits')), 'liste des retraits par l’auteur'); await denied(getDocs(collection(ami2.db, vp + '/retraits')), 'liste des retraits par une désignée');
+// un numéro libre à soi se lit (rien) ; celui d'un autre non ; son ajout caché non plus
+assert.ok(!(await getDoc(at(ami, aj + ami.uid + '_42'))).exists(), 'numéro libre à soi : rien'); await denied(getDoc(at(ami, aj + ami2.uid + '_42')), 'numéro libre d’un autre');
+await updateDoc(at(ami2, aj + ami.uid + '_00'), cacher(ami2)); await denied(getDoc(at(ami, aj + ami.uid + '_00')), 'son propre ajout caché lu par l’auteur'); await updateDoc(at(ami2, aj + ami.uid + '_00'), remettre(ami2));
+// créer sur un numéro marqué retiré : refusé, même une fois l'ajout supprimé
+{ const b = writeBatch(ami.db); b.set(at(ami, re + ami.uid + '_00'), { at: serverTimestamp() }); b.delete(at(ami, aj + ami.uid + '_00')); await b.commit(); }
+await denied(setDoc(at(ami, aj + ami.uid + '_00'), ajout(ami)), 'ajout recréé sur un numéro marqué retiré');
+await setDoc(at(ami, aj + ami.uid + '_01'), ajout(ami)); await deleteDoc(at(pr, re + ami.uid + '_00')); await setDoc(at(ami, aj + ami.uid + '_00'), ajout(ami)); await deleteDoc(at(ami, aj + ami.uid + '_01'));
 for (const [q, x] of Object.entries(tous)) if (x !== out) await denied(setDoc(at(x, re + x.uid + '_00'), { at: serverTimestamp() }), 'retrait marqué par : ' + q);
 { // un désigné qui n'a pas laissé son adresse n'écrit pas
   const a3 = 'tiers-' + T + '@example.com', t3 = await parGoogle('g-tiers-' + T, a3); await setDoc(at(pr, acc(V, a3)), fiche(V, a3, pr.uid));
