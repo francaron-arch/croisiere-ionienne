@@ -63,6 +63,7 @@ self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;c
      dans la copie de l'appli, effacés à la version suivante */
   if(rel.startsWith("cartes/"))return;
   if(rel.startsWith("recette/"))return; /* la recette a son propre service worker (dossier recette/) */
+  if(rel==="demo"||rel.startsWith("demo/"))return; /* la démo (#345) n'entre jamais dans la copie de l'appli */
   /* config.js bloque l'affichage de la page : la copie tout de suite, la nouvelle pour la fois suivante */
   if(rel==="config.js"){const net=fetch(new Request(r,{cache:"no-cache"})).then(res=>{ranger(e,rel,r,res);return res});
     e.waitUntil(net.catch(()=>{}));e.respondWith(caches.match(r,{ignoreSearch:true}).then(m=>m||net));return}

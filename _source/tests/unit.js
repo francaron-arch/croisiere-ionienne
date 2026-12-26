@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{glisse,doubleToucher,gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,quizMaxi,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
+  ';Object.assign(globalThis,{glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,quizMaxi,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -345,12 +345,13 @@ test('U39 données d\'essai : identifiants « demo- », acceptées par les filtr
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'demo.js'), 'utf8') + ';globalThis.demoData=demoData', box);
   const img = 'data:image/jpeg;base64,AAAA', d = plain(C.demoData(1e12, [img], ['q1', 'q2']));
   /* la météo d'essai (#35) a un identifiant imposé par son jour : elle est marquée « demo » à la place */
-  for (const c in d) for (const [id, v] of Object.entries(d[c])) assert.ok((id.startsWith('demo-') || (c === 'carnet' && id.startsWith('meteo-') && v.demo === true)) && C.okId(id), c + '/' + id);
+  for (const c in d) for (const [id, v] of Object.entries(d[c])) assert.ok((id.startsWith('demo-') || (c === 'carnet' && id.startsWith('meteo-') && v.demo === true) || (c === 'carnet' && (id.startsWith('pos-demo-') || (id.startsWith('bord-') && v.demo === true)))) && C.okId(id), c + '/' + id);
   const list = c => Object.entries(d[c]).map(([id, v]) => ({ id, ...v }));
   const ideas = C.cleanIdeas(list('ideas'));
   assert.equal(ideas.filter(i => i.stop && i.day && i.img === img).length, 3);
   const meteo = list('carnet').filter(x => x.wx);
-  assert.equal(C.cleanCarnet(list('carnet')).length, list('carnet').length - meteo.length);
+  assert.equal(C.cleanCarnet(list('carnet')).length, list('carnet').length - meteo.length - 2);
+  assert.equal(C.cleanIci(list('carnet')).length, 1); assert.equal(C.cleanBord(list('carnet')).lun.demo, true); assert.equal(C.cleanBord(list('carnet')).lun.ev.length, 2);
   assert.equal(Object.keys(C.cleanWx(meteo)).length, meteo.length); assert.ok(meteo.length >= 3);
   assert.equal(C.cleanCarnet(list('carnetp')).length, list('carnetp').length);
   assert.equal(C.cleanEnvies(list('envies')).length, 8);
@@ -1403,6 +1404,29 @@ test('U170 identifiants du voyage : aucun de ceux de la 2.17 ne disparaît', () 
   assert.ok(ids.escales.includes(r.base)); assert.deepEqual(r.longues.filter(j => !ids.longs.includes(j)), []);
 });
 
+/* ---------- la démo à partager (#345) ---------- */
+const RACINE = path.join(__dirname, '..', '..'), lireR = f => fs.readFileSync(path.join(RACINE, f), 'utf8');
+test('U345 page de démo : sans base ni manifeste, cachée des moteurs, la cale avant tout script, aucune donnée d’essai de la recette', () => {
+  const h = lireR('demo/index.html');
+  assert.ok(!h.includes('src="config.js"') && !h.includes('rel="manifest"') && !h.includes('window.PRODV=') && !h.includes('function demoData'));
+  assert.ok(h.includes('<meta name="robots" content="noindex">'));
+  assert.ok(h.indexOf('mémoire non isolée') > 0 && h.indexOf('mémoire non isolée') < h.indexOf('</script>'), 'la cale est le premier script');
+  assert.ok(!h.includes('src="photos/boat') && h.includes('src="../photos/boat'), 'les photos de l’appli sont lues un cran plus haut');
+  assert.ok(!lireR('index.html').includes('DEMO_CONTENU'), 'rien de la démo dans la vraie appli');
+});
+test('U3450 photos de la démo : petites, sans données cachées (lieu, appareil)', () => {
+  for (const n of [1, 2, 3, 4]) { const o = fs.readFileSync(path.join(RACINE, 'demo', 'photos', 'np' + n + '.jpg'));
+    assert.ok(o.length < 40000, n + ' : ' + o.length + ' octets'); assert.equal(o.indexOf('Exif'), -1); assert.equal(o.indexOf('http://ns.adobe.com'), -1); }
+});
+test('U3451 copie hors ligne : la démo n’y entre jamais', () => {
+  const ecoutes = {}, base = 'https://x.test/appli/';
+  const s = vm.createContext({ URL, Request: class {}, location: new URL(base + 'sw.js'), caches: { match: () => Promise.resolve(), open: () => Promise.resolve() }, fetch: () => Promise.resolve(),
+    self: { registration: { scope: base }, addEventListener: (t, f) => { ecoutes[t] = f; } } });
+  vm.runInContext(lireR('sw.js'), s);
+  for (const rel of ['demo', 'demo/', 'demo/index.html', 'demo/photos/np1.jpg']) { let pris = false;
+    ecoutes.fetch({ request: { method: 'GET', url: base + rel, mode: 'navigate' }, respondWith: () => { pris = true; }, waitUntil: () => {} }); assert.equal(pris, false, rel); }
+});
+
 /* ---------- « Ce qui sert » dans l'appli (#238) : ce que le téléphone lit et garde ---------- */
 const USR = require('../usage-regles.js');
 const UJ = Date.parse('2027-03-18T12:00:00Z'); // un jeudi
@@ -1441,4 +1465,14 @@ test('U302 glisser en plein écran : gauche suivante, droite précédente ; cour
   assert.equal(C.glisse(-120, 10, 1), 1); assert.equal(C.glisse(120, -30, 1), -1);
   assert.equal(C.glisse(-49, 0, 1), 0, 'trop court'); assert.equal(C.glisse(-100, 80, 1), 0, 'plutôt vertical');
   assert.equal(C.glisse(-200, 0, 2.4), 0, 'photo agrandie par pincement'); assert.equal(C.glisse(-200, 0, 1.005), 1, 'agrandissement nul');
+});
+
+test('U3361 « Le bon plan » : seules les adresses https sont des liens, le texte recollé est inchangé (#336)', () => {
+  const urls = s => plain(C.morceauxLiens(s)).filter(x => x[1]).map(x => x[0]);
+  const t = 'Bonne taverne. Lien : https://ex.org/a?b=1&c=2. Voir (https://fr.wikipedia.org/wiki/Kioni_(Grèce)), « https://ex.org/x ».';
+  assert.deepEqual(urls(t), ['https://ex.org/a?b=1&c=2', 'https://fr.wikipedia.org/wiki/Kioni_(Grèce)', 'https://ex.org/x']);
+  assert.equal(plain(C.morceauxLiens(t)).map(x => x[0]).join(''), t);
+  assert.deepEqual(urls('http://x.fr javascript:alert(1) data:text/html,x www.x.fr https:// https://. ftp://x'), []);
+  assert.deepEqual(urls('<a href="https://ex.org">x</a>'), ['https://ex.org']);
+  assert.deepEqual(plain(C.morceauxLiens('')), []); assert.deepEqual(plain(C.morceauxLiens(undefined)), []);
 });

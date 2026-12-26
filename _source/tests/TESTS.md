@@ -130,6 +130,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U1311 | Démo : ni dossier, ni fiche, ni compteur nommé « __proto__ » ne touche les objets de base (#131) | unit |
 | U129 | Le plafond des erreurs automatiques suit le jour du téléphone (#129) | unit |
 | U346 | Quand demander qui on est, et quand présenter l’appli (#346) | unit |
+| U3361 | « Le bon plan » : seules les adresses https sont des liens, ponctuation exclue, texte recollé inchangé (#336) | unit |
 | U302 | Glisser en plein écran : gauche suivante, droite précédente ; rien si le geste est court, vertical ou la photo agrandie (#302) | unit |
 | X288 | Hors ligne : fausse page « OK », autre fichier ouvert en page, fausse photo, faux réglages : la bonne copie reste ; une page plus récente est gardée (#288) | auto |
 | U3150 | Carnet : jour proposé, avant 4 h la veille, aucun hors croisière (#315) | unit |
@@ -243,6 +244,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E3463 | Sans prénom, un geste le demande et repart ; prénom retiré : « Qui es-tu ? » | auto |
 | E3464 | Présentation entière sur 320 × 568, « Urgences » touchable | auto |
 | E3465 | Présentation après l'espace équipage ; fermée à côté, elle ne revient pas ; prénom non latin retrouvé | auto |
+| E3466 | Sans prénom : double toucher sur « Je prends » (trois tailles d'écran), la fenêtre reste ouverte et rien n'est choisi ; le prénom écrit prend ensuite l'objet | auto |
 | E13 | Texte piégé dans une annonce, un apport ou une idée : affiché tel quel, jamais exécuté | auto |
 | E2 | Tous les onglets s'affichent sans planter, sans annonce en tête, sans débordement | auto |
 | E3 | Qui apporte quoi : ajouter, « je prends » | auto |
@@ -255,6 +257,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E14 | 👍 sur le programme : depuis la fiche, compté, pastille sur la carte, retiré, absent chez le visiteur | auto |
 | E15 | Carnet : un équipier propose, le skipper publie, lui seul | auto |
 | E16 | Escale proposée : sur la carte, bouton Propositions, vote pour ou contre, pas de « retenir » pour un équipier | auto |
+| E3361 | Lien d'une idée sur la fiche de l'escale : touchable (escale déjà au programme ou retenue à l'instant), nouvel onglet, texte inchangé, rien d'autre touchable, visiteur compris (#336) | auto |
 | E17 | Le skipper retient une escale : aperçu des milles, programme, « à vérifier », alerte et horaires à revoir | auto |
 | E18 | Voter 👎 sur une escale, la retirer puis la remettre | auto |
 | E19 | Votes 👍 👎 réellement touchables sur petit écran (360 × 640), équipier et skipper : cartes du programme, fiches d'escale et d'activité, liste et fiche d'une proposition | auto |
@@ -294,6 +297,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E3157 | Carnet : graphe de la semaine, matin midi soir, « pas de relevé », correction par fusion (#315) | auto |
 | E3158 | Carnet : lieu noté annoncé, décochable, retirable ; « On est là » du skipper ; hors zone rien (#315) | auto |
 | E3159 | Carnet : livre de bord du skipper, facultatif, deux téléphones sans écrasement, « retour » confirmé (#315) | auto |
+| E3280 | Carnet, restes : grand texte, « à envoyer » sur le livre de bord, publier depuis la semaine, lieu relu après dix minutes (#328) | auto |
 | E3152 | Carnet : après la croisière, la carte reste à un toucher, « retour » ramène à l'accueil ; photos non préparées signalées à la réouverture (#315) | auto |
 | E46 | Carnet : correction hors ligne rendue si la proposition a été publiée entre-temps | auto |
 | E47 | Quiz : podium des trois premiers, sa place pour soi seul, compteur de badges retiré | auto |
@@ -371,6 +375,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E232 | Carte à 360×640 et 375×548 : aucune escale sous un bouton, aucun nom sur un autre, 💡 à gauche (absent si très bas) (#253) | auto |
 | E153 | Sans invitation : l'accueil le dit, coller le lien fait rejoindre ; autre texte refusé ; ni équipier ni visiteur ne voient la ligne (#272) | auto |
 | E150 | Bouton de remarque entier en 375×667, 390×844 et 412×915, crédit qui ne recouvre rien ; fenêtre sans clavier d'office, « Plutôt dans Idées » (texte gardé, « retour »), même nom dans Équipage, hors ligne (#177) | auto |
+| E363 | Menu du skipper : bouton à côté du bonjour (360×640 et couché, annonce, long prénom), écran sans onglets, carnet à relire, Équipage allégé, retour (✕, « retour », Échap, fond gris), annonce commencée protégée, hors ligne, rien pour un équipier ni après retrait du rôle (#363) | auto |
 | E285 | Fin d'épreuve : « Rejouer » (double appui sans effet), « Épreuve réussie » avant l'équipage, sous le podium après le départ, sans point et seul classé (#285) ; Q1 et I8 suivent | auto |
 | E297 | Passer en équipier : plus de bouton skipper, vote sous son nom, rien compté, hors ligne et rechargement, retour, autre voyage, équipier sans le bouton, bouton de retour sans couvrir l'accueil ni les boutons du carnet (#297) | auto |
 | E358 | Mode équipier en 568×320, 320×480 et 360×640 : aucun bouton sous le bouton de retour, à l'accueil ni sur « Installer l'appli », « OK » touchable (#358) | auto |
@@ -406,12 +411,15 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E3164 | Bas de journée : idée neuve visible après 3 autres, saisie gardée en cherchant un lieu, autour d'un point, hors ligne, supprimer puis remettre, journée vidée et option longue (#316) | auto |
 | E3163 | Bas de journée : placer sur la carte et chercher un lieu gardent le jour ; « Ajouter au programme » le reprend (#316) | auto |
 | E247 | Recherche d'idées : un programme reçu garde la liste ; réseau muet : message en 10 s et « Réessayer », au mot, au genre, autour d'un point (#247) | auto |
+| E356 | Recherche d'idées : une source muette ou en panne n'arrête pas l'autre ; « Liste incomplète » après un seul délai ; « À voir » garde les autres escales ; hors ligne dit tout de suite (#356) | auto |
 | E245 | Deux touchers rapprochés : « Je prends », un vote, un 👍 restent ; plus tard on peut annuler ; 👎 juste après un 👍 pris en compte (#245) | auto |
 | E192 | Météo du carnet ouverte bien plus tard : demandée à l'archive (#35) ; la recette est dans R1 | auto |
 | I14 | Impression réelle ou PDF depuis un téléphone (adresse comprise), pincement puis fermeture, « retour » Android | main |
 | E68 | Réseau qui ne répond plus : l'appli gardée s'ouvre en quelques secondes (#137) | auto |
 | E2990 | Photos du bateau : le skipper change et remet, légende et crédit suivent, hors ligne « pas encore envoyée », refus dit ; l'équipage voit sans bouton (#299) | auto |
 | E302 | Photos du bateau : photos en hauteur et plan entiers dans la bande ; glisser en plein écran (rien aux deux bouts, ni court, ni vertical, ni photo agrandie ; hors ligne pareil) ; téléphone couché, photo à la hauteur, croix et flèches sur les côtés (#302) | auto |
+| E3610 | Photos du bateau : « retour », Échap et la croix demandent avant de perdre l'aperçu ; « Annuler » ne demande rien ; une photo reçue garde la place du clavier ; deux remplacements croisés (#361) | auto |
+| E3611 | Sécurité dessinée dès la première réception du bateau puis seulement si la fiche change ; le visiteur garde les photos d'origine, sans bouton (#361) | auto |
 
 ## Mode skipper
 
@@ -433,6 +441,16 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | B5 | Règles sur émulateur (dans `rules-emu.mjs`) : voyage non déclaré = aucune écriture (liste, code, propriétaire, appareil, vitrine) ; voyage déclaré et sa recette = équipage normal ; lecture inchangée ; modèle non rempli refusé ; retour arrière | auto CI |
 | B7 | Règles sur émulateur (dans `rules-emu.mjs`) : totaux d'usage, +0 ou +1 seulement, geste connu, vrai lundi, semaine ouverte ; ni lecture d'une semaine ouverte ni suppression, skipper compris ; voyage non déclaré refusé ; fiche pleine des 33 noms : ajouts, retrait, virgule, ancien téléphone (#276) | auto (émulateur) |
 | S6 | Recette, sur le téléphone de François : connexion Google dans l'appli installée, puis mode avion | main |
+
+## Démo à partager
+
+| Id | Vérifie | Type |
+|---|---|---|
+| U345 | La page de démo n'a ni base ni manifeste, est cachée des moteurs, isole la mémoire avant tout script ; rien d'elle dans la vraie appli (#345) | unit |
+| U3450 | Photos de la démo : petites, sans lieu ni appareil cachés (#345) | unit |
+| U3451 | La copie hors ligne ne prend jamais la démo (#345) | unit |
+| E345 | Démo : entrée « Mes voyages », visite en équipier sans rechargement, mémoire du téléphone intacte, aucune base jointe (#345) | auto |
+| E3450 | Démo : en skipper, puis Naples avec sa carte et son carnet (#345) | auto |
 
 ## Lien visiteur
 
@@ -575,6 +593,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 25/12/2026 | outillage (v2.6.0) | Suites du grand audit (#269) : robots de la base sur la dernière étiquette de production, étape jouée sur un dépôt jetable (`agentique-test.py`, 2 cas ajoutés, 1 durci) ; fiches d’agents réessayées. |
 | 25/12/2026 | v2.7.0 | « Voir comme mes proches » (#31) : U231, E231, F8, F10, règles sur émulateur ; toute la suite e2e sur la base 2.6.4, puis unitaires et parcours touchés après reprise de la 2.6.5. |
 | 25/12/2026 | outillage (v2.6.4) | Flux tiré (#294, #287) : recette dépassée par une plus récente (`agentique-test.py`, 1 cas ajouté) ; min et max du robot essayés dans le dépôt privé. |
+| 26/12/2026 | v2.22.0 | Carnet, restes des relectures (#328) : E3280 ; E3157 (houle gardée), R1 (lieux et livre de bord d'essai), U39 ; toute la suite. |
 | 26/12/2026 | outillage (v2.7.0) | Restauration (#274) : U162, U163, B7, B8 ; B1 et B3 sur émulateur ; trois relectures. |
 | 26/12/2026 | outillage (v2.7.0) | Vérification après mise en production (#286) : chaque fichier publié comparé au site, rejoué sur un site local dont un fichier est changé ou absent (`agentique-test.py`, 5 cas ajoutés) ; essai à blanc sur GitHub : 45 fichiers sur 45 identiques au site en ligne. |
 | 25/12/2026 | outillage (v2.7.0) | Recette groupée (#306) : `agentique-test.py`, 7 cas ajoutés ; tests d'écran répartis sur 4 machines (`ecrans.yml`) ; deux chantiers jamais sur le même module, essayé dans le dépôt privé. |
@@ -622,7 +641,14 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.21.0 | Jours et fuseau du voyage lus par leur rôle (#73) : U170 ; toute la suite et comparaison des écrans avant et après. |
 | 26/12/2026 | v2.22.0 | « Ce qui sert » dans l'appli (#238) : U2380 à U2384, E238, E2381, E2382, règles (lecture d'une semaine close) ; toute la suite unitaire. |
 | 26/12/2026 | v2.21.0 | Mode d'essai : modifier une fiche absente échoue (#324) : E324, qui échoue sans la correction ; toute la suite. |
+| 26/12/2026 | v2.24.0 | Démo à partager (#345) : U345, U3450, U3451, E345, E3450 ; toute la suite. |
+| 26/12/2026 | v2.23.0 | Menu du skipper (#363) : E363, E238, E2381, E2382 (« Ce qui sert » ouvert depuis le menu) ; S1, S4, S8, S9, E72, E108, E231, E297 et F6, F7, F8, F10, F12 adaptés au déménagement des commandes. Unitaires (142) et toute la suite d'écran en local (huit échecs attendus, rejoués au vert après adaptation) ; émulateur par GitHub. |
+| 26/12/2026 | v2.22.2 | Recherche d'idées, service muet ou en panne (#356) : E356 (échoue avec l'ancien code) ; E247, E3164, E327. |
 | 26/12/2026 | v2.21.0 | Finitions des photos du bateau (#302) : U302, E302 ; E2990 suit (plus d'avertissement « en hauteur ») ; toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.22.2 | Lien touchable dans « Le bon plan » (#336) : U3361, E3361 (échoue sans la correction) ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.22.0 | Rubriques lisibles sur petit écran (#372) : E372, qui échoue sans la correction ; unitaires et E372 en local, toute la suite par GitHub à la recette. |
-| 26/12/2026 | v2.22.1 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
-| 26/12/2026 | v2.22.2 | Bouton de retour du mode équipier sur petit écran (#358) : E358 (échouait avant), E297 au vert. |
+| 26/12/2026 | v2.23.1 | Double toucher et fenêtre du prénom (#357) : E3466, qui échouait avant. |
+| 26/12/2026 | v2.24.0 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
+| 26/12/2026 | v2.24.0 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
+| 26/12/2026 | v2.24.1 | Restes des photos du bateau (#361) : E3610, qui échoue sans la correction, et E3611 (essai qui manquait) ; E2990 vérifie le message d'envoi ; E2990, E302 et E130 en local, le reste par GitHub. |
+| 26/12/2026 | v2.24.1 | Bouton de retour du mode équipier sur petit écran (#358) : E358 (échouait avant), E297 ; toute la suite par GitHub à la recette. |

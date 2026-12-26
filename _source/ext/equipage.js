@@ -15,6 +15,12 @@ function needMe(cb){if(VIS){toast("Lecture seule : mode visiteur");return}
    Une seule fenêtre, trois usages : « pres » (première ouverture, à quoi sert l'appli puis le prénom), « court »
    (le prénom seul, au premier geste ou depuis « Qui es-tu ? ») et « relire » (depuis l'onglet Groupe).
    Le prénom s'écrit, sans liste à toucher (choix de François) : un prénom déjà pris demande « C'est toi ? ». */
+/* Le toucher qui ouvre la fenêtre, redoublé, tombait dessus : elle se refermait et le geste était perdu (#357).
+   Dans la fenêtre, un toucher au même endroit que le précédent, aussitôt après, ne fait rien. Clavier (detail 0) : passe. */
+let dernierDoigt=null;
+document.addEventListener("click",e=>{if(!e.detail)return;const d={t:performance.now(),x:e.clientX,y:e.clientY};
+  if($("whoM").contains(e.target)&&doubleToucher({ici:dernierDoigt},"qui",d.t,d.x,d.y)){e.preventDefault();e.stopImmediatePropagation();return}
+  dernierDoigt=d},true);
 const presKey=()=>"ion27:pres:"+tripPath(TK,!!window.RECETTE);
 const PRES='<ul class="pres"><li><i aria-hidden="true">🗺️</i>La semaine, jour par jour</li><li><i aria-hidden="true">👍</i>Proposer une idée, donner ton avis</li><li><i aria-hidden="true">🎒</i>Ton sac, qui apporte quoi</li></ul><p class="presn">Ouvre-la une fois avec du réseau : ensuite le programme se lit même sans.</p>';
 function openWho(mode){
@@ -36,7 +42,7 @@ function setMe(id,name){SEC.game=null;SEC.fam=null; /* une partie appartient à 
 /* ---------- espace équipage ----------
    Quatre onglets (v1.22), chacun avec ses rubriques sur une seconde ligne : les huit onglets
    à la suite ne tenaient pas sur un téléphone. CT reste la rubrique affichée. */
-let CT=null;
+let CT=null,CTAV=null; /* CTAV : la rubrique quittée pour le menu du skipper, rendue à « Espace équipage » (#363) */
 /* Sécurité : rubrique affichée. Jeu : partie en cours (le Brevet du mousse a son onglet depuis la 1.24). */
 const SEC={tab:"reflex",game:null,rub:"",fam:null}; /* fam : familles de séries ouvertes à l'écran (null : pas encore choisi) */
 const GROUPS={idees:["Idées",["ideas","polls"]],listes:["Listes",["bring"]],groupe:["Groupe",["docs","crew"]],jeu:["Jeu",["jeu"]]};
@@ -44,7 +50,7 @@ const LASTSUB={};
 const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));
 /* Onglets et rubriques gardent la même place avant, à bord et après (#275) ; seule la rubrique
    d'ouverture suit la période (rubriqueUtile, ext/phases.js). */
-function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));CT=t||CT||rubriqueUtile();FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60)}
+function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));if(t==="skipper"&&CT!=="skipper")CTAV=CT;CT=t||(CT!=="skipper"&&CT)||CTAV||rubriqueUtile();FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60)}
 function closeCrew(){PROPO=false;if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
 function renderCrew(){dessinCrew();APRES_CREW.forEach(f=>f())}
 /* Ce que je suis en train d'écrire survit au redessin (#139) : chaque donnée reçue refait l'onglet, on
@@ -66,18 +72,21 @@ function dessinCrew(){
   const free=DATA.bring.filter(b=>!b.who).length,toVote=ME?DATA.polls.filter(p=>!p.closed&&!(p.votes&&p.votes[ME]!=null)).length:DATA.polls.filter(p=>!p.closed).length;
   const nIdea=DATA.ideas.filter(i=>!ideaInProg(i,PROG)&&ME&&!(i.likes&&i.likes[ME])&&i.by!==ME).length;
   const TB={ideas:["Idées",nIdea],bring:["Qui apporte",free],polls:["Votes",toVote],docs:["Résas & infos",0],crew:["Équipage",0],jeu:["Jeu",0]};
-  if(!CT)CT=rubriqueUtile();const cg=groupOf(CT);LASTSUB[cg]=CT;
+  /* « skipper » : le menu du skipper (#363), une rubrique sans onglets ; rôle perdu, on revient à l'équipage */
+  if(!CT)CT=rubriqueUtile();if(CT==="skipper"&&!ISSK)CT="crew";
+  const sk=CT==="skipper",cg=groupOf(CT);if(cg)LASTSUB[cg]=CT;
   if(CT!=="jeu"){SEC.game=null;SEC.rub=""}
   const cnt=n=>n?'<span class="cnt">'+n+'</span>':'',on=c=>c?' class="on" aria-current="true"':'';
-  $("crT").innerHTML='<div class="crg"><button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂</button>'+
+  $("crT").innerHTML=sk?'':'<div class="crg"><button class="hmt" data-home aria-label="Revenir à l\'accueil">⌂</button>'+
     Object.keys(GROUPS).map(g=>'<button data-cg="'+g+'"'+on(g===cg)+'>'+GROUPS[g][0]+cnt(GROUPS[g][1].reduce((n,k)=>n+TB[k][1],0))+'</button>').join("")+'</div>'+
     (GROUPS[cg][1].length>1?'<div class="crs">'+GROUPS[cg][1].map(k=>'<button data-ct="'+k+'"'+on(k===CT)+'>'+TB[k][0]+cnt(TB[k][1])+'</button>').join("")+'</div>':'');
+  $("crT").hidden=sk;
   const ae=document.activeElement,keep=CTD===CT?crbKeep():[];CTD=CT;
   let h="";
   if(CT==="jeu")h=tJeu(); /* le jeu marche sans invitation ni connexion */
   else if(!TK)h=noTrip();
   else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
-  else{try{h=({ideas:tIdeas,bring:tBring,polls:tPolls,docs:tDocs,crew:tCrew})[CT]()}catch(err){console.error("onglet "+CT,err);signaleErreur(err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
+  else{try{h=({ideas:tIdeas,bring:tBring,polls:tPolls,docs:tDocs,crew:tCrew,skipper:tSkipper})[CT]()}catch(err){console.error("onglet "+CT,err);signaleErreur(err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
   /* relire la présentation (#346) : dans Groupe, sur les deux rubriques */
   if(cg==="groupe"&&TK&&ST)h='<button class="btn s apropos" data-a="apropos">❓ À quoi sert l\'appli ?</button>'+h;
   if(!h)console.warn("onglet vide",CT,"TK:"+!!TK,"ST:"+!!ST,"mode:"+SYNC.mode);
@@ -110,7 +119,8 @@ function affBlock(){if(VIS||!(window.CSS&&CSS.supports("color","light-dark(#000,
 /* sans redessiner l'onglet : le doigt et la saisie en cours restent en place */
 function choisirAffichage(v){LS.set("ion27:theme",v||null);poseAffichage(v);
   $("crB").querySelectorAll("[data-aff]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.aff===v))}
-function installHelp(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+function installHelp(){if(window.DEMO)return""; /* la démo (#345) ne s'installe pas et n'invite personne */
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   if(standalone)return'<h3>Appli installée ✓</h3><p class="hint2">Elle s\'ouvre depuis ton écran d\'accueil et marche sans réseau.</p>';
   return'<h3>Installer l\'appli</h3><button class="btn" data-a="install">📲 Installer sur ce téléphone</button>'+'<p class="hint2">Ouvre-la une fois avec du réseau avant de partir : ensuite tout marche hors ligne.</p>'}
 /* Badges d'un membre, à côté de son prénom. La liste reste alphabétique : seul le podium du quiz classe. */
@@ -124,7 +134,7 @@ function tCrew(){
   let h='<h2>L\'équipage</h2>'+TETE_CREW.map(f=>f()).join("")+syncLine()+(ISSK?'<p class="hint2 skleg"><span class="skm">Liseré doré</span> = réservé au skipper, les autres ne le voient pas.</p>':'');
   h+='<div class="lst" style="margin-bottom:10px">'+(ME&&DATA.crew.some(m=>m.id===ME)?'<li><div class="tx"><b>Tu es '+esc(mName(ME))+'</b><span>Sur cet appareil</span></div><button class="btn s sm" data-a="who">Changer</button></li>':'<li><div class="tx"><b>Tu n\'as pas encore choisi ton prénom</b></div><button class="btn sm" data-a="who">Choisir</button></li>')+'</div>';
   h+=ms.length?'<ul class="lst">'+ms.map(m=>'<li><span class="av" style="'+avCol(m.id)+';width:30px;height:30px;font-size:14px;border-radius:15px">'+esc(m.name.slice(0,1).toUpperCase())+'</span><div class="tx"><b>'+esc(m.name)+(m.sk?' · skipper':'')+'</b>'+crewBadges(m)+'</div>'+(ISSK&&m.id!==ME?'<button class="x skm" data-a="delM" data-id="'+esc(m.id)+'" aria-label="Retirer">✕</button>':'')+'</li>').join("")+'</ul>':'<div class="empty">Personne pour l\'instant.</div>';
-  h+=newsBlock()+visBlock()+'<h3>Inviter</h3><p class="hint2">Envoie ce lien aux mousses (WhatsApp, SMS…). Il donne accès aux listes et aux votes : ne le publie pas.</p><button class="btn" data-a="share">Partager le lien d\'invitation</button>';
+  h+=(ISSK?'<p><button class="btn s skm" data-a="skMenu">Menu skipper ›</button></p>':'')+newsBlock()+(window.DEMO?'':'<h3>Inviter</h3><p class="hint2">Envoie ce lien aux mousses (WhatsApp, SMS…). Il donne accès aux listes et aux votes : ne le publie pas.</p><button class="btn" data-a="share">Partager le lien d\'invitation</button>');
   h+=skBlock();
   return h+affBlock()+installHelp()+'<p class="hint2" style="margin-top:18px"><button class="btn s sm" data-dbg>🐞 Journal technique</button>'+(VIS||!TK?"":' <button class="btn s sm" data-ret>💬 Une remarque sur l\'appli ?</button>')+'</p><p class="hint2">Version '+(window.APPV||'?')+' · '+esc(SYNC.mode||'–')+(UID?' · '+UID.slice(0,6):'')+'</p>'}
 
@@ -156,6 +166,7 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
     skshare:()=>{copy(skLink());toast("Lien skipper copié : garde-le pour toi")},
     skGoogle:()=>googleSk(),
     eqOn:()=>eqPasser(true),
+    skMenu:()=>openSkipper(true),
     usEcran:()=>usOuvrir(),
     install:()=>doInstall()}[a];
   if(act)act()}

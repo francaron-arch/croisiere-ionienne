@@ -14,6 +14,18 @@
    donc ni injecter du HTML ni casser l'affichage. Tout nouveau champ doit être ajouté ici. */
 const okId=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(x);
 const okUrl=x=>typeof x==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(x);
+/* Découpe un texte libre en morceaux [texte, est-une-adresse] pour ne rendre touchables que les adresses https
+   (« Le bon plan » d'une escale née d'une idée, #336). La ponctuation qui suit une adresse reste du texte ;
+   une parenthèse reste dans l'adresse si elle s'y ouvre (pages Wikipédia). Les morceaux recollés redonnent le texte. */
+function morceauxLiens(s){const t=String(s==null?"":s),out=[],re=/https:\/\/[^\s"'<>`\\«»]+/g;let fin=0,m;
+  const nb=(u,c)=>u.split(c).length-1;
+  while((m=re.exec(t))){let u=m[0];
+    for(;;){const c=u.slice(-1);if(/[.,;:!?…]/.test(c)||(c===")"&&nb(u,")")>nb(u,"("))||(c==="]"&&nb(u,"]")>nb(u,"[")))u=u.slice(0,-1);else break}
+    if(!/^https:\/\/\w/i.test(u)&&!/^https:\/\/[\u0080-\uffff]/.test(u))continue;
+    if(m.index>fin)out.push([t.slice(fin,m.index),false]);
+    out.push([u,true]);fin=m.index+u.length}
+  if(fin<t.length)out.push([t.slice(fin),false]);
+  return out}
 const okImg=x=>okUrl(x)||(typeof x==="string"&&x.length<350000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x));
 const okDocs=l=>(Array.isArray(l)?l:[]).filter(d=>d&&okId(d.id));
 const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"];
@@ -337,7 +349,7 @@ function cleanBord(l){const out={};okDocs(l).forEach(d=>{if(!CDAYS.includes(d.da
   if(txt(d.voiles,80))o.voiles=txt(d.voiles,80);if(txt(d.quart,80))o.quart=txt(d.quart,80);
   const ev=Object.entries(d.ev&&typeof d.ev==="object"?d.ev:{}).filter(([id,e])=>okId(id)&&e&&txt(e.x,200)).map(([id,e])=>({id,h:cnHeure(e.h),x:txt(e.x,200)})).sort((a,b)=>a.h<b.h?-1:a.h>b.h?1:0);
   if(ev.length)o.ev=ev;
-  if(Object.keys(o).length)out[d.day]=o});return out}
+  if(Object.keys(o).length)out[d.day]=d.demo===true?{...o,demo:true}:o});return out} /* demo : livre des données d'essai, retirable */
 /* « 6 h 40 » entre le départ et l'arrivée ; rien si l'un manque ou si l'arrivée précède */
 function cnDuree(a,b){if(!cnHeure(a)||!cnHeure(b))return"";const m=h=>+h.slice(0,2)*60+ +h.slice(3),n=m(b)-m(a);return n>0?Math.floor(n/60)+" h"+(n%60?" "+String(n%60).padStart(2,"0"):""):""}
 /* ---------- météo du carnet (#35) ----------
@@ -437,7 +449,7 @@ const cnReserve=(id,pub)=>/^(meteo|bord|pos)-/.test(id)||(pub||[]).some(x=>x.id=
    téléphone (aussi hors ligne), sur une grille d'environ 160 m qui contourne les terres
    (A*, avec une préférence pour rester au large). Indicatif : ce n'est pas une route de
    navigation (ni profondeurs, ni hauts-fonds, ni trafic). */
-var SEA={la0:38.2,lo0:20.35,dla:0.0015,dlo:0.0019,h:534,w:422};
+var SEA=globalThis.CADRE_MER||{la0:38.2,lo0:20.35,dla:0.0015,dlo:0.0019,h:534,w:422};
 function seaGrid(land){const{la0,lo0,dla,dlo,h,w}=SEA,g=new Uint8Array(w*h);
   /* remplissage des polygones de terre ligne par ligne */
   for(const poly of land)for(let y=0;y<h;y++){const la=la0+y*dla,xs=[];
@@ -710,7 +722,7 @@ function chiffresSemaine(jours){const mn=jours.map(j=>j.mn).filter(x=>x>=1);
    On ne promet « partiront » que si la base tient vraiment des ajouts en file (enAttente) ;
    avant la première connexion, rien ne peut être gardé. Rend [couleur, texte]. */
 function etatSync(e){
-  if(e.demo)return["#3b8bd4","Mode démo : données gardées sur cet appareil seulement"];
+  if(e.demo)return["#3b8bd4",globalThis.DEMO?"Démo : rien n'est gardé":"Mode démo : données gardées sur cet appareil seulement"];
   if(e.erreur)return["#d64550",!e.connecte?"Pas encore connecté au serveur : nouvel essai en cours.":e.enAttente?"Pas de connexion au serveur pour l'instant. Tes ajouts en attente partiront au retour du réseau.":"Pas de connexion au serveur pour l'instant."];
   if(e.enAttente)return["#f2a03d","Hors ligne : tes modifications partiront au retour du réseau"];
   if(e.copie||e.horsLigne)return["#9aa9b3","Hors ligne : affichage des dernières données reçues"];

@@ -27,10 +27,11 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v2.22)
+## Fonctions (v2.24)
 
 - **« Ce qui sert »** (v2.22, #238, `ext/usage-ecran.js`, panneau `#usP`) : calculs purs dans `usage-regles.js` (un seul nom `USR`, sans `require`, lu aussi par le robot du jeudi et `page.js`), écrans dans `usage-vues.js` (`USV`). Semaines : `ST.usageSemaine(lundi)`, réponses du serveur seulement ; `semainesRecues` ne met jamais 0 pour une semaine pas reçue. Clés du téléphone par `usKey` (`usclos`, `usinst`, `usprop`), effacées quand on perd le rôle. Jamais de réponses ratées dans l'instantané.
 
+- **Menu du skipper** (v2.23, #363, `ext/menu-skipper.js`) : bouton `.skhome` à côté du bonjour (dessiné par `showNews`), écran = rubrique `CT="skipper"` de `crewP`, sans onglets ni `LASTSUB`, jamais rouverte par `openCrew()`. Une nouvelle commande générale du skipper s'ajoute dans `tSkipper`, pas dans Équipage ; ses tests passent par `skmenu(p)`.
 - **Première ouverture** (v2.21, #346, `ext/equipage.js`, `ext/carte.js`) : une fenêtre (`#whoM`), trois usages (`openWho` « pres », « court », « relire ») ; `doitPresenter` et `sansPrenom` dans core.js ; repère `ion27:pres:<voyage>` posé à l'affichage. Le prénom s'écrit, jamais de liste à toucher. Une nouvelle fenêtre ou un panneau qu'elle ne doit pas recouvrir s'ajoute à `occupe()`.
 - **Carte détaillée par zone** (v2.18, #242, `ext/fond.js`, `donnees/zones.js`) : MapLibre sous le SVG, calé sur `S.vb` par `APRES_VUE`. Projection Mercator : `carteXY` / `carteLL` (core.js), jamais de formule recopiée. Fichiers dans `cartes/` (fabriqués par `scripts/carte_zone.py`, rangés tels quels ; nouveau contenu = nouveau nom), hors de `FILES` et de la voie commune de `sw.js` ; la page les garde dans `cartes-ion27` (`cartes-ion27rec` en recette), vérifie taille et empreinte (`window.CARTES`, posé par `build_repo.py`), écrit la marque en dernier. OpenFreeMap : seulement hors de la zone (`horsZone`), jamais après un cadrage « Ma position ».
 
@@ -86,3 +87,4 @@ paths:
 - **Recette** (`…/croisiere-ionienne-recette/`) : copie d'essai séparée de la production, voir `publier.md`.
 - **Journal des versions** : toucher la version ; c'est `CHANGELOG.md` (source unique, ajouté à l'appli par `build_repo.py`). « Fermer » reste en haut ; le skipper y a aussi en haut « Journal technique » et « Recharger » (mise à jour forcée).
 - **Journal technique** : bouton dans le journal des versions, ou 3 fois le compteur, avec « Forcer la mise à jour ».
+- **Démo à partager** (#345) : page `demo/`, fabriquée par `demo_page.py` depuis la même page que l'appli ; cale et écran d'entrée dans `_source/demo-page/`, voyages inventés dans `_source/donnees/demo/`. Mémoire de la seule page, aucune base. Ce qui remplace des données se colle après les fiches ; l'appli n'a que de petits crochets (`CADRE_CARTE`, `CADRE_MER`, `DEMO_QUIZ`, `DEMO_RACINE`).
