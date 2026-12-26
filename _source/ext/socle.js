@@ -90,7 +90,7 @@ if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get(
 /* Lien touché alors que l'appli est ouverte : le navigateur ne change que la fin de l'adresse, sans
    recharger. On recharge nous-mêmes, après accord si une saisie est en cours (refus : on revient). */
 const linkElsewhere=()=>otherLink(location.hash,{k:TK,s:SKC,v:VK});
-const typing=()=>(S.editing&&SALE)||!!S.placing||cnDirty()||["crewP","infoP","retM"].some(id=>$(id)&&dirtyForms($(id)).length);
+const typing=()=>(S.editing&&SALE)||!!(XP&&XP.from&&XP.brouillon&&XP.sale)||!!S.placing||cnDirty()||["crewP","infoP","retM"].some(id=>$(id)&&dirtyForms($(id)).length);
 const HASH0=location.hash;
 addEventListener("hashchange",()=>{if(!linkElsewhere()||history.state)return; /* avec un état : « retour », voir fermer.js */
   if(typing()&&!confirm("Ouvrir ce lien ? Ta saisie en cours sera perdue.")){history.back();return}
@@ -117,22 +117,26 @@ function makeLocal(K){
   const bad=v=>{const e=fsProblem(v);if(e)fail(new Error(e));return!!e||denied()};
   /* essai d'un voyage non déclaré (tests) : la base refuse, comme les règles Firebase */
   const denied=()=>{if(LS.get("ion27:deny")!=="1")return false;fail({code:"permission-denied"});return true};
-  const emit=(c,supp,att)=>(L[c]||[]).forEach(cb=>cb(Object.entries(db[c]||{}).map(([id,v])=>({id,...v})),{pending:att===true||!supp&&!navigator.onLine /* comme Firebase : hors ligne, rien n'est confirmé, et une suppression n'est pas comptée */,cache:LS.get("ion27:cache")==="1"/* tests : rien reçu du serveur */||!!supp&&!navigator.onLine}));
+  /* documents écrits sans réseau par ce téléphone, comme « hasPendingWrites » de Firebase (#315) */
+  const HL={},noter=(c,id)=>{if(!navigator.onLine)(HL[c]=HL[c]||new Set()).add(id)};
+  addEventListener("online",()=>{const cs=Object.keys(HL);if(!cs.length)return;cs.forEach(c=>delete HL[c]);load();cs.forEach(c=>emit(c))});
+  const emit=(c,supp,att)=>(L[c]||[]).forEach(cb=>cb(Object.entries(db[c]||{}).map(([id,v])=>({id,...v})),{att:[...(HL[c]||[])],pending:att===true||!supp&&!navigator.onLine /* comme Firebase : hors ligne, rien n'est confirmé, et une suppression n'est pas comptée */,cache:LS.get("ion27:cache")==="1"/* tests : rien reçu du serveur */||!!supp&&!navigator.onLine}));
   /* tests : refus arrivé après coup, comme Firebase (écriture montrée « en attente », puis défaite) */
-  const tard=(c,id,v)=>{db[c]=db[c]||{};const o=db[c][id];db[c][id]=v;emit(c,false,true);setTimeout(()=>{if(o===undefined)delete db[c][id];else db[c][id]=o;emit(c);fail({code:"permission-denied"})},300)};
+  const vol={};let enVol=0; /* tant qu'une autre attend, rien n'est confirmé ; la défaite rend la dernière valeur confirmée */
+  const tard=(c,id,v)=>{db[c]=db[c]||{};const k=c+"/"+id,q=vol[k]=vol[k]||{o:db[c][id],n:0};db[c][id]=v;q.n++;enVol++;emit(c,false,true);
+    setTimeout(()=>{if(q.o===undefined)delete db[c][id];else db[c][id]=q.o;if(!--q.n)delete vol[k];emit(c,false,--enVol>0);fail({code:"permission-denied"})},300)};
   addEventListener("storage",e=>{if(e.key===key){load();Object.keys(L).forEach(emit)}});
   let uid=LS.get("ion27:uid");if(!uid){uid="l"+rid(10);LS.set("ion27:uid",uid)}
-  const setP=(o,path,v)=>{const ks=path.split(".");let t=o;for(let i=0;i<ks.length-1;i++){if(!t[ks[i]]||typeof t[ks[i]]!=="object")t[ks[i]]={};t=t[ks[i]]}t[ks[ks.length-1]]=v};
   const S={uid,mode:"local",
     sub(c,cb){(L[c]=L[c]||[]).push(cb);setTimeout(()=>emit(c))},
-    set(c,id,v,merge){if(LS.get("ion27:deny")==="apres")return tard(c,id,v);if(bad(v))return;db[c]=db[c]||{};db[c][id]=merge?mergeDeep(db[c][id],v):v;save();emit(c)},
+    set(c,id,v,merge){if(!cleSure(c)||!cleSure(id))return;if(LS.get("ion27:deny")==="apres")return tard(c,id,v);if(bad(v))return;db[c]=db[c]||{};db[c][id]=merge?mergeDeep(db[c][id],v):v;save();noter(c,id);emit(c)},
     add(c,v){const id=rid(12);S.set(c,id,v);return id},
-    upd(c,id,p){if(bad(p))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();emit(c)},
-    del(c,id){if(db[c])delete db[c][id];save();emit(c,true)},
-    plus(c,id,f){if(LS.get("ion27:deny")==="1")return;const o=(db[c]=db[c]||{})[id]=db[c][id]||{};o[f]=(o[f]||0)+1;try{localStorage.setItem(key,JSON.stringify(db))}catch(_){}},
+    upd(c,id,p){if(bad(p)||!cleSure(c)||!cleSure(id))return;db[c]=db[c]||{};const o=db[c][id]||{};for(const k in p)setP(o,k,p[k]);db[c][id]=o;save();noter(c,id);emit(c)},
+    del(c,id){if(!cleSure(c)||!cleSure(id))return;if(db[c])delete db[c][id];save();emit(c,true)},
+    plus(c,id,f){if(LS.get("ion27:deny")==="1"||![c,id,f].every(cleSure))return;const o=(db[c]=db[c]||{})[id]=db[c][id]||{};o[f]=(o[f]||0)+1;try{localStorage.setItem(key,JSON.stringify(db))}catch(_){}},
     move(from,to,id,v){if(bad(v))return;S.set(to,id,v);S.del(from,id)},
     async create(c,id,v){load();if(db[c]&&db[c][id])return false;if(bad(v))return false;S.set(c,id,v);return true},
-    async publish(from,to,id,make){load();const d=db[from]&&db[from][id];if(!d)return false;const v=make(d);if(bad(v))return false;S.move(from,to,id,v);return true},
+    async publish(from,to,id,make){if(LS.get("ion27:deny")==="1")throw{code:"permission-denied"};load();const d=db[from]&&db[from][id];if(!d)return false;if(db[to]&&db[to][id])return"pris";const v=make(d);if(bad(v))return false;S.move(from,to,id,v);return true},
     async createKey(code){if(db.meta&&db.meta.skkey)return false;db.meta=db.meta||{};db.meta.skkey={code};save();return true},
     async addDevice(code){if(!(db.meta&&db.meta.skkey&&db.meta.skkey.code===code))return false;(db.meta.dev=db.meta.dev||{})[uid]=1;save();return true},
     async isDevice(){return!!(db.meta&&db.meta.dev&&db.meta.dev[uid])},
@@ -165,6 +169,8 @@ async function freshFb(){
 const RDY={};let SNAP={};
 /* dossiers confirmés par le serveur au moins une fois depuis l'ouverture (#31) */
 const SRV={};
+/* documents pas encore reçus par le serveur, par dossier : « à envoyer » (#315) */
+const ATT={};
 const snapKey=()=>"ion27:snap:"+tripPath(TK,!!window.RECETTE);
 const toMap=l=>Object.fromEntries(okDocs(l).map(d=>{const{id,...r}=d;return[id,r]}));
 function progReady(){return!!(ST&&RDY.prog&&RDY.days)}
@@ -213,14 +219,14 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   ST.onError=e=>(WFAILS++,wxRefus(e),setTimeout(()=>{if(!undeclared(e))toast("Échec : ce changement n'a pas été enregistré",6000)},0));
   UID=ST.uid;SYNC.mode=ST.mode;if(window.DBG)DBG.log("connecté",ST.mode,"uid "+String(UID).slice(0,6));
   const ERRS={},RETRY={};
-  const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;FRESH[c]=!meta.cache&&!meta.pending;if(!meta.cache)SRV[c]=1;cb(list,meta);if(c.startsWith("carnet"))cnCheck();updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
+  const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;ATT[c]=new Set(meta.att||[]);FRESH[c]=!meta.cache&&!meta.pending;if(!meta.cache)SRV[c]=1;cb(list,meta);if(c.startsWith("carnet"))cnCheck();updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
     const d=Math.min(60000,(delay||2000)*2);clearTimeout(RETRY[c]);RETRY[c]=setTimeout(()=>fix(c,cb,d),d);RETRY[c+"_f"]=()=>fix(c,cb,2000)})}catch(e){console.warn(e)}};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
   fix("prog",(l,meta)=>{if(!progTake("prog",l,meta))return;PROG=cleanProg(toMap(l));schedRefresh();schedCrew();schedPub();metPrefetch();wxAuto()});
   fix("days",(l,meta)=>{if(!progTake("days",l,meta))return;DAYO=cleanDays(toMap(l));schedRefresh();schedPub();metPrefetch();wxAuto()});
   const CLEAN={crew:cleanCrew,bring:cleanBring,polls:cleanPolls,docs:cleanDocs,news:cleanNews,conf:cleanConf,notes:cleanNotes};
   ["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat","quiz","notes"].forEach(c=>fix(c,l=>{gotIt(c,l);if(c==="carnet")DATA.wx=cleanWx(l); /* la météo voyage avec le carnet (#35) */
-    l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;schedCrew();if(c==="envies")envyRefresh();if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
+    l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;if(c==="ideas"||c==="crew")blocsRefresh();schedCrew();if(c==="envies")envyRefresh();if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news")showNews()}));
   SYNC.ready=true;
   skInit();
   renderCrew();updDot();apRetour()}

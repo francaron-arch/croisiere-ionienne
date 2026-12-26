@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lignesFeuille,pasRelie})', box);
+  ';Object.assign(globalThis,{setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,superBadges,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -275,7 +275,10 @@ test('U33 propositions d\'escale : type, jour, votes, « à vérifier » nettoy�
   const [i] = plain(C.cleanIdeas([{ id: 'a', t: 'x', stop: 'nuit', day: 'mar', nons: { paul: true } }]));
   assert.equal(i.stop, 'nuit'); assert.equal(i.day, 'mar'); assert.deepEqual(i.nons, { paul: true });
   const [j] = plain(C.cleanIdeas([{ id: 'b', t: 'x', stop: '<b>', day: 's28', nons: ['x'] }]));
-  assert.equal(j.stop, ''); assert.equal(j.day, ''); assert.deepEqual(j.nons, {});
+  assert.equal(j.stop, ''); assert.equal(j.day, 's28'); assert.deepEqual(j.nons, {}); /* simple idée : le samedi compte (#316) */
+  const d = x => plain(C.cleanIdeas([{ id: 'c', t: 'x', ...x }]))[0].day;
+  assert.equal(d({ stop: 'nuit', day: 's28' }), ''); assert.equal(d({ stop: 'port', day: 'sam' }), ''); assert.equal(d({ day: 'sam' }), 'sam');
+  assert.equal(d({ day: '<b>' }), ''); assert.equal(plain(C.cleanIdeas([{ id: 'c', t: 'x', from: 'zz' }]))[0].from, undefined); assert.equal(d({ day: 'lundi' }), ''); assert.equal(d({}), '');
   const P = plain(C.cleanProg({ u1: { type: 'nuit', prop: true, cok: ['prof', '<i>', 'fond'] } }));
   assert.equal(P.u1.prop, 1); assert.deepEqual(P.u1.cok, ['fond', 'prof']);
 });
@@ -909,6 +912,13 @@ test('U194 météo ajoutée à la main : le jour noté le plus proche est propos
   assert.equal(C.wxProche(wx, 'dim'), 'mar'); assert.equal(C.wxProche({}, 'lun'), '');
 });
 
+test('U321 météo : « Enregistrer » demande avant de remplacer la correction d’un autre (#321)', () => {
+  const vue = { kn: 9, dir: 270, code: 3, t: 27, auto: false }, autre = { ...vue, kn: 22 }, moi = { kn: 12, dir: 270, code: 3, t: 27 };
+  assert.equal(C.wxConflit(vue, autre, moi), true); assert.equal(C.wxConflit(undefined, autre, moi), true);
+  assert.equal(C.wxConflit(vue, vue, moi), false); assert.equal(C.wxConflit(vue, { ...autre, auto: true }, moi), false);
+  assert.equal(C.wxConflit(vue, autre, { ...moi, kn: 22 }), false); assert.equal(C.wxConflit(vue, undefined, moi), false);
+});
+
 test('U162 restauration : le lien visiteur du jour reste, base perdue il revient coupé (#274)', () => {
   const actif = { vk: 'aaa', off: false, at: 1 }, coupe = { vk: null, off: true, at: 2 };
   for (const [auj, copie] of [[coupe, actif], [actif, coupe], [actif, undefined]]) {
@@ -958,4 +968,92 @@ test('U2880 la page construite porte la marque que sw.js exige avant de la garde
   assert.equal(lit('index.html').split(marque).length, 2, 'marque absente ou en double dans index.html');
   assert.ok(lit('index.html').indexOf(marque) > lit('index.html').lastIndexOf('</script>'), 'la marque doit suivre tout le code');
   assert.ok(lit('config.js').includes('window.FIREBASE_CONFIG'));
+});
+
+/* ---------- ajouter au carnet (#315) ---------- */
+test('U3150 carnet : jour proposé (avant 4 h la veille, rien hors croisière)', () => {
+  const j = { 21: 'sam', 22: 'dim', 23: 'lun' }, t = (d, h) => new Date(2027, 7, d, h).getTime(), jour = x => C.cnJour(x, 2027, 7, j);
+  assert.equal(jour(t(22, 15)), 'dim');
+  assert.equal(jour(t(22, 3)), 'sam');
+  assert.equal(jour(t(22, 4)), 'dim');
+  assert.equal(jour(t(21, 1)), '');
+  assert.equal(jour(new Date(2026, 7, 22, 15).getTime()), '');
+});
+test('U3152 carnet : la période de la semaine, sur un ou deux mois', () => {
+  assert.equal(C.cnPeriode('Samedi 21 août', 'Samedi 28 août', 2027), '21 – 28 août 2027');
+  assert.equal(C.cnPeriode('Samedi 28 août', 'Samedi 4 septembre', 2027), '28 août – 4 septembre 2027');
+});
+test('U3151 carnet : brouillon relu filtré, identifiants refusés à la publication', () => {
+  const img = 'data:image/jpeg;base64,AAAA';
+  assert.equal(C.cnBrouillon(null), null);
+  assert.equal(C.cnBrouillon({ day: 'dim', text: '', imgs: [] }), null);
+  const b = C.cnBrouillon({ day: 'xx', text: 'a'.repeat(500), imgs: [{ id: 'ok1', img }, { id: 'a/b', img }, { id: 'ok2', img: 'javascript:1' }, ...Array(20).fill({ id: 'p', img })] });
+  assert.equal(b.day, ''); assert.equal(b.text.length, 400); assert.equal(b.imgs.length, 10); assert.ok(b.imgs.every(x => x.img === img && x.id !== 'a/b' && x.id !== 'ok2'));
+  assert.equal(C.cnBrouillon({ reste: 3 }).reste, 3);
+  assert.equal(C.cnBrouillon({ text: 'a', lost: 'p1' }).lost, 'p1');
+  assert.ok(!('lost' in C.cnBrouillon({ text: 'a', lost: 'a/b' })) && !('reste' in C.cnBrouillon({ text: 'a', reste: 99 })));
+  for (const id of ['meteo-sam', 'bord-dim', 'pos-1', 'deja']) assert.ok(C.cnReserve(id, [{ id: 'deja' }]), id);
+  assert.ok(!C.cnReserve('neuf', [{ id: 'deja' }]));
+});
+test('U3230 restauration : cent photos partent en lots que la base accepte', () => {
+  const ops = Array.from({ length: 100 }, (_, i) => i), l = BK.lots(ops, () => 240000);
+  assert.ok(l.length > 1 && l.every(x => x.length * 240000 <= 8e6), l.map(x => x.length).join());
+  assert.deepEqual(l.flat(), ops);
+  assert.deepEqual(BK.lots(Array.from({ length: 900 }, (_, i) => i), () => 200).map(x => x.length), [400, 400, 100]);
+  assert.deepEqual(BK.lots([1], () => 9e6), [[1]]);
+  assert.deepEqual(BK.lots([], () => 1), []);
+});
+test('U3160 bas de journée : propositions du jour, sans le programme, les plus soutenues d\'abord (#316)', () => {
+  const L = [{ id: 'a', day: 'mar', at: 2 }, { id: 'b', day: 'mar', at: 1 }, { id: 'c', day: 'mar', at: 3, likes: { x: true, y: false } },
+    { id: 'd', day: 'lun' }, { id: 'e', day: 'mar', prog: 'u1' }, { id: 'f', day: '' }];
+  assert.deepEqual(plain(C.ideesDuJour(L, 'mar', {}).map(i => i.id)), ['c', 'b', 'a']);
+  assert.deepEqual(plain(C.ideesDuJour(L, 'mar', { u1: { _del: true } }).map(i => i.id)), ['c', 'e', 'b', 'a']);
+});
+test('U3161 bas de journée : les 8 jours ont leur place dans la semaine, même sans fiche (#316)', () => {
+  const P = plain(C.planJours(['', 'sam', 'dim', 'dim', 'ven'], ['sam', 'dim', 'lun', 'ven', 's28']));
+  assert.deepEqual(P.map(p => p.day), ['sam', 'dim', 'lun', 'ven', 's28']);
+  assert.deepEqual(P.map(p => p.apres), [1, 3, 3, 4, 4]);
+  assert.deepEqual(P.map(p => p.vide), [false, false, true, false, true]);
+});
+
+test('U327 lieu trouvé : ce qui est déjà saisi passe devant, ce que la recherche avait rempli est remplacé (#327)', () => {
+  const A = { note: 'Glaces', url: 'https://a.example', img: 'https://a.example/a.jpg', imgc: 'A' };
+  const B = { note: 'Crêpes', url: 'https://b.example', img: '', imgc: '' };
+  const vide = C.lieuDansSaisie({}, A);
+  assert.deepEqual([vide.stop, vide.note, vide.url, vide.img, vide.imgc], ['', 'Glaces', 'https://a.example', A.img, 'A']);
+  const saisi = C.lieuDansSaisie({ stop: 'port', note: 'Ma note', url: 'https://moi.example', img: 'data:image/jpeg;base64,x', imgc: 'moi' }, A);
+  assert.deepEqual([saisi.stop, saisi.note, saisi.url, saisi.img, saisi.imgc], ['port', 'Ma note', 'https://moi.example', 'data:image/jpeg;base64,x', 'moi']);
+  const second = C.lieuDansSaisie(vide, B);
+  assert.deepEqual([second.note, second.url, second.img, second.imgc], ['Crêpes', 'https://b.example', '', '']);
+});
+test('U236 super badge : catégorie entière seulement ; vide, inconnu ou en double ne comptent pas (#236)', () => {
+  const F = [{ id: 'a', nom: 'A', icone: 'x', badges: ['un', 'deux'] }, { id: 'v', nom: 'V', icone: 'y', badges: [] }];
+  const s = l => plain(C.superBadges(F, l)).map(c => [c.n, c.total, c.fini]);
+  assert.deepEqual(s(['un']), [[1, 2, false], [0, 0, false]]);
+  assert.deepEqual(s(['un', 'un', 'faux']), [[1, 2, false], [0, 0, false]]);
+  assert.deepEqual(s(['deux', 'un']), [[2, 2, true], [0, 0, false]]);
+  assert.deepEqual(s(undefined), [[0, 2, false], [0, 0, false]]);
+});
+
+test('U1310 démo : une mise à jour par chemin n\'écrit jamais sur les objets de base (#131)', () => {
+  const o = { a: { b: 1 } };
+  C.setP(o, 'a.c', 2); C.setP(o, 'd.e.f', 3); C.setP(o, 'g', 4);
+  assert.deepEqual(plain(o), { a: { b: 1, c: 2 }, d: { e: { f: 3 } }, g: 4 });
+  /* dans le bac à sable : « Object » est celui de core.js */
+  vm.runInContext('globalThis.T={};setP(T,"__proto__.pollue",1);setP(T,"a.__proto__.pollue",1);setP(T,"constructor.prototype.pollue",1);setP(T,"x.prototype",1)', box);
+  assert.equal(vm.runInContext('({}).pollue', box), undefined);
+  assert.equal(vm.runInContext('Object.prototype.hasOwnProperty.call(T,"x")&&"prototype" in T.x', box), false);
+});
+
+test('U1311 démo : ni dossier, ni fiche, ni compteur nommé « __proto__ » ne touche les objets de base (#131)', () => {
+  const socle = fs.readFileSync(path.join(__dirname, '..', 'ext', 'socle.js'), 'utf8');
+  const code = socle.slice(socle.indexOf('function makeLocal(K){'), socle.indexOf('return S}', socle.indexOf('function makeLocal(K){')) + 9);
+  const b = { localStorage: { getItem: () => null, setItem: () => {} }, LS: { get: () => null, set: () => {} }, navigator: { onLine: true },
+    addEventListener: () => {}, setTimeout: () => {}, console, rid: () => 'x', ISSK: false };
+  vm.createContext(b);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') + ';' + code, b);
+  vm.runInContext('const S=makeLocal("u");S.upd("notes","__proto__",{pz1:1});S.upd("constructor","prototype",{pz2:1});S.set("__proto__","pz3",1);' +
+    'S.set("notes","constructor",{pz4:1},true);S.upd("notes","toString",{pz7:1});S.plus("toString","call","pz8");S.plus("__proto__","x","pz5");S.upd("notes","a",{"__proto__.pz6":1});S.upd("notes","a",{"b.c":2});' +
+    'globalThis.sale=["pz1","pz2","pz3","pz4","pz5","pz6","x"].filter(k=>k in {});globalThis.obj="pz4" in Object||"pz7" in Object.prototype.toString||"pz8" in Function.prototype.call', b);
+  assert.equal(b.sale.join(), ''); assert.equal(b.obj, false);
 });

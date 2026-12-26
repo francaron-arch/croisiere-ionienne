@@ -155,4 +155,17 @@ function semainesCloses(docs, deja, now) {
   }
   return out;
 }
-module.exports = { EXCLUS, planConf, attendu, liensActifs, COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, lundi, repere, skippers, usageExistant, GESTES, GESTES_V2, NON_RELEVES, semainesCloses };
+/* Écritures d'une restauration, en lots que Firestore accepte : 400 opérations au plus (limite 500) et
+   environ 8 Mo (limite 10), sinon une centaine de photos fait refuser tout le lot (#323). */
+const LOT_OPS = 400, LOT_OCTETS = 8e6;
+function lots(ops, poids) {
+  const out = []; let lot = [], p = 0;
+  for (const op of ops) {
+    const n = poids(op);
+    if (lot.length && (lot.length >= LOT_OPS || p + n > LOT_OCTETS)) { out.push(lot); lot = []; p = 0; }
+    lot.push(op); p += n;
+  }
+  if (lot.length) out.push(lot);
+  return out;
+}
+module.exports = { lots, EXCLUS, planConf, attendu, liensActifs, COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, lundi, repere, skippers, usageExistant, GESTES, GESTES_V2, NON_RELEVES, semainesCloses };

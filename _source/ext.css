@@ -83,7 +83,7 @@
 .syncL i{width:10px;height:10px;border-radius:5px;flex:none}
 .empty{color:var(--muted);text-align:center;padding:18px 10px;background:var(--panel);border-radius:14px}
 .hint2{font-size:13px;color:var(--muted);margin:-4px 0 12px}
-.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;z-index:70;background:#0c2333;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;transition:all .3s;pointer-events:none;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;z-index:70;background:#0c2333;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;transition:all .3s;pointer-events:none;width:max-content;max-width:90vw;box-sizing:border-box}
 .toast.on{transform:translate(-50%,0);opacity:1}
 @media(max-width:899px){#crewB span{display:none}#crewB{width:42px;padding:0;justify-content:center}}
 .frm input,.frm select,.frm textarea{font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink)}
@@ -212,8 +212,9 @@
 #newsS:empty{display:none}
 @media(max-height:760px){#splash h1{font-size:clamp(28px,8vw,48px)}.sfig{margin-bottom:12px}.newsb{padding:8px 10px}.newsb p{font-size:14px!important}}
 /* Petit écran avec une annonce non lue : « Urgences » doit rester à l'écran sans défiler. Les
-   chiffres s'effacent, les boutons se tassent et une longue annonce défile dans son cadre. */
-@media(max-height:760px){.spc:has(.newsb) .sfig{display:none}.spc:has(.newsb) :is(.cta,.ghost){padding-top:11px;padding-bottom:11px}.spc:has(.newsb) .sbt{gap:8px}.newsb p{max-height:4.4em;overflow-y:auto}}
+   chiffres s'effacent, les boutons se tassent et une longue annonce défile dans son cadre ; une ombre au bas
+   du texte dit qu'il y a une suite, la bande jaune la cache une fois arrivé en bas (#322). */
+@media(max-height:760px){.spc:has(.newsb) .sfig{display:none}.spc:has(.newsb) :is(.cta,.ghost){padding-top:11px;padding-bottom:11px}.spc:has(.newsb) .sbt{gap:8px}.newsb{background:#ffd23f}.newsb p{max-height:4.4em;overflow-y:auto;background:linear-gradient(#ffd23f,#ffd23f) bottom/100% 12px no-repeat local,linear-gradient(transparent,rgba(59,42,0,.35)) bottom/100% 10px no-repeat scroll}}
 
 /* annonces : carrousel quand plusieurs non lues */
 .newsc{max-width:520px;margin-bottom:12px;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;max-width:100%}
@@ -238,6 +239,7 @@
 .envy{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 12px}
 .envy .btn{min-height:44px}.envy>span{font-size:13px;color:var(--muted)}
 .envyT{position:absolute;left:10px;top:44px;z-index:1}
+#dock.mini .envyT{display:none} /* fiche réduite : plus de photo, les pouces couvriraient le nom (#314) ; ils restent dans la fiche */
 /* bloc de vote 👍 👎, le même partout */
 .votes{display:flex;gap:8px;flex:none}
 .vt{min-height:44px;min-width:52px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:22px;padding:0 14px;font-weight:800;cursor:pointer;white-space:nowrap}
@@ -353,7 +355,13 @@
 .bwin{display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px 0 8px;text-align:center}.bwin .med{width:104px;height:104px;border-width:4px;font-size:54px}.bwin b{font:900 20px var(--fh)}
 .qfam{margin:0 0 10px;border-radius:14px;background:var(--panel);padding:0 10px}.qfam[open]{padding-bottom:3px}.qfam .sgame{background:var(--bg)}
 .qfam summary{cursor:pointer;min-height:52px;display:flex;align-items:center;gap:8px;font:900 17px var(--fh);list-style:none}.qfam summary::-webkit-details-marker{display:none}
-.qfam summary i{margin-left:auto;font:700 14px system-ui,sans-serif;color:var(--muted)}.qfam summary::after{content:"▾";color:var(--muted)}.qfam[open] summary::after{content:"▴"}
+/* une catégorie : son super badge, puis nom, badges gagnés et séries à jouer les uns sous les autres (#236) */
+.qfam summary{padding:7px 0;gap:11px}.qfam .cat{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.qfam .cat>span,.qfam summary i{font:600 13.5px system-ui,sans-serif;color:var(--muted)}.qfam summary em{font-style:normal;font-weight:800;color:var(--ink)}
+/* super badge : rond doré à double bord, pour ne pas le confondre avec un badge ; en gris tant qu'il manque */
+.med.sup{width:46px;height:46px;font-size:23px;filter:grayscale(1);opacity:.5}
+.med.sup.on{filter:none;opacity:1;border:4px double #b98500;background:#ffd23f}
+.bwin .med.sup{width:62px;height:62px;font-size:31px;border:4px double #b98500;background:#ffd23f}.bsup{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 0}
+button.bdg i.med.sup.mini{display:inline-grid;width:28px;height:28px;font-size:14px;vertical-align:middle;margin-right:4px}.qfam summary::after{content:"▾";color:var(--muted)}.qfam[open] summary::after{content:"▴"}
 .schoix:disabled{opacity:.55;border-color:var(--turq)}
 /* Grand quiz : une forme et une couleur par réponse (la forme suffit sans la couleur). */
 .schoix.qz{min-height:60px}.schoix.qz i{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-size:15px;color:#fff;background:#c23b22}
@@ -380,9 +388,18 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .mtr #ideaB{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg);box-shadow:var(--sh);display:grid;place-items:center;padding:0;cursor:pointer}
 @media(max-width:899px) and (max-height:760px) and (min-height:451px){.mtr{flex-direction:column;align-items:flex-start}#propB .pl{display:none}#propB{min-width:44px;padding:0 10px}.mtl:has(#legend.on) .mtr>:not(#legB){display:none}#mapbox:has(#xpB.on) .mtr #ideaB{display:none}#gpsBox{left:78px}}
 /* un filtre ajoute sa puce à la colonne : sous 700 de haut, 💡 passerait sous les fiches (#253) */
-@media(max-width:899px) and (max-height:699px) and (min-height:451px){.mtr:has(#fltB:not([hidden])) #ideaB{display:none}}
+@media(max-width:899px) and (max-height:699px) and (min-height:451px){#app:has(#fltB:not([hidden])) .mtr #ideaB{display:none}}
 @media(max-width:899px) and (max-height:629px) and (min-height:451px){.mtr #ideaB{display:none}.mctl{top:2px;gap:2px}}
 @media(max-width:899px) and (max-height:450px){.mctl{display:grid;grid-template-rows:44px;grid-auto-flow:column;direction:rtl}} /* téléphone couché : une seule ligne */
+/* écran très peu haut (#314) : les fiches s'ouvrent réduites (programme.js) et « Réduire » se range à droite et la puce du filtre à gauche, hors du milieu de la carte */
+@media(max-width:899px) and (max-height:540px){#dock>#gripRow{justify-content:flex-end}#gripRow>#fltB{margin-right:auto}}
+@media(min-width:900px) and (max-height:540px){.mtr{flex-direction:column;align-items:flex-start}#propB .pl{display:none}#propB{min-width:44px;padding:0 10px}#gpsBox{left:100px}}
+@media(min-width:900px){#mapbox>#fltB{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap}#mapbox:has(#xpB.on,#placeB.on)>#fltB{top:72px}} /* les bandeaux du haut passent d'abord */
+#gripRow>#fltB{white-space:nowrap}
+/* téléphone étroit, filtre posé : « Réduire » ne garde que sa flèche, la rangée ne mord plus sur « Recentrer » */
+@media(max-width:420px){#gripRow>#fltB{font-size:12px;padding:7px 9px}#gripRow:has(#fltB:not([hidden])) #gripT{font-size:0}#gripRow:has(#fltB:not([hidden])) #grip{gap:0}}
+@media(max-width:899px) and (max-height:340px){.mtl .scale{display:none}} /* la place manque : l'échelle cède la sienne aux boutons */
+@media(max-width:899px) and (max-height:450px){#propB .pl{display:none}#propB{min-width:44px;padding:0 10px}}
 /* accueil : invitation, à faire et nouveautés (#143, #280) */
 #todoH:empty{display:none}
 #todoH{display:grid;gap:6px;width:100%;max-width:520px;margin:10px 0 14px}
@@ -392,15 +409,16 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 #todoH .pas button{width:auto;justify-content:center;gap:4px;border-radius:999px;font-size:13px;padding:4px 7px;white-space:nowrap}
 #todoH .pas button.inv{background:var(--turq);border-color:transparent;color:var(--fonce)}
 /* écran court, ou nouveautés dépliées : les chiffres laissent la place */
-.spc:has(.vul) .sfig{display:none}@media(max-height:900px){.spc:has(#todoH button) .sfig{display:none}}
-.spc:has(#todoH button):has(.newsb) :is(.sfig,h1,h1+p){display:none}
+.spc:has(.vul) .sfig{display:none}@media(max-height:900px){.spc:has(#todoH button:not([data-todo="carnet"])) .sfig{display:none}}
+.spc:has(#todoH button:not([data-todo="carnet"])):has(.newsb) :is(.sfig,h1,h1+p){display:none}
 /* écran court : le texte d'accueil (puis le titre) cède la place, pour que le bouton de remarque reste au
    premier écran (#177) */
 .spc:has(.vul) h1+p{display:none}
-@media(max-height:760px){.spc:has(#todoH button) h1+p{display:none}}
-@media(max-height:640px){.spc:has(#todoH button) :is(h1,.sfig){display:none}}
-/* des lignes « à faire » : l'accueil dépasse de l'écran, « Urgences » monte en haut quelle que soit la taille */
-#splash:not(.off):has(#todoH button)~#urgTop{display:block}#splash:has(#todoH button) #goUrg,#splash:has(#todoH button) .sptop>span:first-child{display:none}
+@media(max-height:760px){.spc:has(#todoH button:not([data-todo="carnet"])) h1+p{display:none}}
+@media(max-height:640px){.spc:has(#todoH button:not([data-todo="carnet"])) :is(h1,.sfig){display:none}}
+/* des lignes « à faire » ou une annonce non lue : l'accueil peut dépasser de l'écran, « Urgences » monte en
+   haut quelle que soit la taille (#305 : la hauteur d'une annonce dépend de son texte) */
+#splash:not(.off):has(#todoH button:not([data-todo="carnet"]),#newsS .newsb)~#urgTop{display:block}#splash:has(#todoH button:not([data-todo="carnet"]),#newsS .newsb) #goUrg,#splash:has(#todoH button:not([data-todo="carnet"]),#newsS .newsb) .sptop>span:first-child{display:none}
 .spcred{pointer-events:none}
 #todoH .vul{display:grid;gap:4px;max-height:38svh;overflow-y:auto;overscroll-behavior:contain}
 #todoH .vul button{display:block;font-weight:500}#todoH .vul button b{overflow-wrap:anywhere}
@@ -427,7 +445,7 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
   .spc>#todoH:empty+.sbt{margin-top:auto;padding-top:14px}
   .spc{padding-bottom:max(12px,calc(env(safe-area-inset-bottom) + 6px))!important}
   .spc>.spft{margin-top:4px}.spc>.spcred{margin-top:0}
-  #splash #todoH .pas{row-gap:8px}
+  #splash #todoH .pas{row-gap:10px}
   #splash #todoH .pas button{position:relative;min-height:36px;padding-top:2px;padding-bottom:2px}
   #splash #todoH .pas button::after,#splash .sbt>button::after{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}
 }
@@ -449,3 +467,52 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
   #lienH p{grid-column:1}#splash #lienH p{font-size:13px}
   #lienB{grid-column:2;grid-row:1/span 2}#lienF{grid-column:1/-1}
 }
+/* bas de chaque journée, en liste (#316) : discret, à part des boutons « Fiche » */
+.jour{flex:none;display:flex;flex-direction:column;gap:6px}
+.jour .jt{margin:0 2px;font-size:13px;color:var(--muted)}
+.jour button{min-height:44px;display:flex;align-items:center;gap:8px;text-align:left;background:none;border:1px dashed var(--line);border-radius:12px;padding:8px 12px;color:var(--ink);font:inherit;cursor:pointer}
+.jour .ji small{display:block;color:var(--muted)}
+.jour .ja,.jour .jp{justify-content:center;border:0;font-weight:800}
+.frm details.plus summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:800}
+.frm details.plus{display:flex;flex-direction:column;gap:12px}
+/* carnet : photos de la feuille d'ajout et envoi en attente (#315) */
+.cnimgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cnimgs span{position:relative;aspect-ratio:1}
+.cnimgs img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
+.cnimgs button{position:absolute;top:0;right:0;width:44px;height:44px;border:0;border-radius:0 10px 0 14px;background:rgba(3,20,31,.66);color:#fff;font-size:16px;cursor:pointer}
+.cnatt{display:block;font-weight:800}
+#cnB [data-cn="carte"]{display:block;margin-bottom:10px}
+/* carnet raconté : la semaine et la page d'un jour (#315) */
+.cnhero{position:relative;margin:0 0 10px;border-radius:16px;overflow:hidden;background:var(--panel)}
+.cnhero img{display:block;width:100%;height:230px;object-fit:cover}
+#cnB .cnhero.cne{padding:0}#cnB .cnhero.cne img{margin:0;border-radius:0}
+.cnhero>div{position:absolute;left:0;right:0;bottom:0;padding:30px 14px 12px;background:linear-gradient(180deg,rgba(3,20,31,0),rgba(3,20,31,.88));color:#fff}
+.cnhero h2{margin:0;color:#fff}.cnhero span{font-size:14px}
+.cnhero figcaption{position:absolute;top:8px;right:8px;max-width:90%;padding:2px 8px;border-radius:8px;background:rgba(3,20,31,.7);color:#fff;font-size:11px}
+.cncarte{display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:16px;margin:0 0 12px}
+.cnroute{fill:none;stroke-width:3;stroke-dasharray:6 5;stroke-linecap:round}
+.cncarte .landp{stroke-width:1}
+.cnjour{position:relative;display:flex;flex-direction:column;width:100%;min-height:150px;margin:0 0 8px;padding:8px 14px 10px;border:0;border-radius:16px;overflow:hidden;background:var(--panel);text-align:left;cursor:pointer;font:inherit;color:#fff}
+.cnjour img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cnjour::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,20,31,.05) 30%,rgba(3,20,31,.88))}
+.cnjour b,.cnjour span,.cnjour i,.cnjour em{position:relative;z-index:1;overflow-wrap:anywhere}
+.cnjour b{margin-top:auto;padding-top:8px;font:900 21px var(--fh)}.cnjour span{font-size:13px}
+.cnjour i,.cnjour em{max-width:100%;margin-bottom:2px;padding:2px 8px;border-radius:8px;background:rgba(3,20,31,.7);font-style:normal;font-size:11px}
+.cnjour i{align-self:flex-start}
+.cnjour em{align-self:flex-end;font-size:13px;font-weight:800}
+.cnfrise{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 8px}
+.cnfrise button{min-height:52px;padding:4px 0;border:0;border-radius:12px;background:var(--panel);color:var(--ink);font:800 16px var(--fh);cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.cnfrise small{font-size:11px;font-weight:700}
+.cnfrise button.on{background:var(--ink);color:var(--bg)}
+.cnfrise i{width:5px;height:5px;border-radius:50%;background:var(--accent);margin-top:2px}
+.cnprogj{color:var(--muted);font-size:14px}
+#cnB .cnq{background:none;padding:4px 0}.cnq p{font-size:19px;font-weight:700}
+.cngrille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 0 12px}
+#cnB .cngrille .cne{position:relative;aspect-ratio:1;margin:0;padding:0;border:0}
+#cnB .cngrille img{width:100%;height:100%;object-fit:cover;margin:0;border-radius:10px}
+.cngrille small{position:absolute;right:4px;bottom:4px}
+.cnlieu{margin:0 0 14px}.cnlieu .cnhero{margin-bottom:6px}.cnlieu b{display:block}.cnlieu span{display:block;font-size:13px;color:var(--muted)}
+.btn.cnplus{position:sticky;bottom:8px;width:100%;min-height:52px;margin-top:8px;z-index:3;background:var(--accent);color:var(--fonce);border-color:transparent}
+.cngest{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+#cnV .cnact{width:auto;min-height:44px;padding:0 16px;font-size:15px;font-weight:800}
+.cnretrait{opacity:.75;font-size:14px!important;margin-top:10px}
