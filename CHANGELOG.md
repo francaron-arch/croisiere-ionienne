@@ -4,6 +4,16 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.17.1
 
+## 2.25.2 · 26/12
+- Accueil : les petits boutons (Quiz, Carnet, votes, Sac) restent sur une seule ligne, sur tous les téléphones.
+
+## 2.25.1 · 26/12
+- Démo : les photos de Naples sont nettes, et la vraie carte détaillée s'affiche pour les Ioniennes et pour Naples, sans rien à télécharger.
+
+## 2.25.0 · 26/12
+- Journal des versions (touche le numéro de version) : les versions sont rangées en groupes, chacun résumé en trois lignes, à dérouler pour le détail.
+- Quand un nouveau groupe arrive, une petite fenêtre « Nouveau dans l'appli » le dit en trois lignes, une seule fois.
+
 ## 2.24.5 · 26/12
 - Le bouton « ⬇ Carte » se voit maintenant sur les téléphones, à côté de « Réduire ».
 

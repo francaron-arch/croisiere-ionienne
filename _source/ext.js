@@ -22,6 +22,7 @@
    - bateau ........................ photos du bateau remplacées par le skipper (#299)
    - visionneuse, feuille ........... photo en grand (#110), feuille de route à imprimer (#90)
    - menu du skipper ............ bouton de l'accueil et écran « Skipper » (#363)
+   - nouveautés ................... « Nouveau dans l'appli » à l'ouverture (#392)
    - mesure d'usage .............. usage("escale") : totaux par semaine, sans nom
    - « Ce qui sert » .............. l'écran du skipper (calculs : usage-regles.js, écrans : usage-vues.js)
    - filtres de la légende, barre des jours, prénom à la première ouverture
@@ -50,6 +51,7 @@
 /*@inclure ext/journee.js*/
 /*@inclure ext/modifs.js*/
 /*@inclure ext/bateau.js*/
+/*@inclure ext/nouveautes.js*/
 /*@inclure ext/visionneuse.js*/
 /*@inclure ext/feuille.js*/
 /*@inclure ext/usage.js*/
