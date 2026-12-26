@@ -24,7 +24,8 @@ function voyIdOk(s){return typeof s==="string"&&/^[a-z0-9][a-z0-9-]{0,39}$/.test
 function voyDateOk(s){if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+"T12:00:00Z");return!isNaN(d)&&d.toISOString().slice(0,10)===s&&s>="1970-01-01"&&s<="2100-12-31"}
 /* toutes les dates du voyage, du premier au dernier jour */
 function voyDates(debut,fin){const L=[];if(!voyDateOk(debut)||!voyDateOk(fin)||fin<debut)return L;
-  for(let t=Date.parse(debut+"T12:00:00Z");L.length<=voyMax().jours;t+=864e5){const s=new Date(t).toISOString().slice(0,10);L.push(s);if(s===fin)break}return L}
+  for(let t=Date.parse(debut+"T12:00:00Z");L.length<voyMax().jours;t+=864e5){const s=new Date(t).toISOString().slice(0,10);L.push(s);if(s===fin)return L}
+  return[]} /* plus de deux mois : pas un voyage */
 /* les seules clés propres d'un objet simple ; tout le reste (tableau, null, texte) donne une liste vide */
 function voyCles(o){return o&&typeof o==="object"&&!Array.isArray(o)?Object.keys(o):[]}
 function voyNombre(v,min,max){return typeof v==="number"&&isFinite(v)&&v>=min&&v<=max}
@@ -87,7 +88,7 @@ function voyModeles(ctx){const E=voyEnums(),R=ctx.notes,
   const meteo=v=>{const m=voyChamps(v,{ciel:txt(40),tmin:num(-30,60),tmax:num(-30,60),vent:num(0,150),rafales:num(0,200),ventDe:parmi(E.vent),houle:num(0,20),eau:num(-2,40),niveau:ent(0,3)},ctx,"meteo");return voyCles(m).length?m:undefined};
   const points=v=>{if(!Array.isArray(v))return undefined;const L=[];
     for(const p of v.slice(0,voyMax().points))if(p&&voyNombre(p.a,-90,90)&&voyNombre(p.o,-180,180))L.push({a:p.a,o:p.o});
-    if(v.length>voyMax().points)R.coupes++;return L.length>1?L:undefined};
+    if(v.length>voyMax().points)R.coupes++;return L.length?L:undefined};
   const trajet=v=>{const t=voyChamps(v,{moyen:parmi(E.moyen),mn:num(0,400),mnEstime:num(0,400),mnSource:parmi(E.mnSource),source:parmi(E.source),points},ctx,"trajet");return voyCles(t).length?t:undefined};
   return{
     voyage:{cle:v=>voyIdOk(v)?v:undefined,titre:txt(80),debut:v=>voyDateOk(v)?v:undefined,fin:v=>voyDateOk(v)?v:undefined,zone:txt(80),bateau:txt(40),resume:txt(600),
@@ -169,7 +170,7 @@ function voyMeteo(jours){let n=0,vent=-1,raf=-1,houle=-1,niv=-1,tmin=99,tmax=-99
     if(voyNombre(m.houle,0,20))houle=Math.max(houle,m.houle);if(voyEntier(m.niveau,0,3))niv=Math.max(niv,m.niveau);
     if(voyNombre(m.tmin,-30,60))tmin=Math.min(tmin,m.tmin);if(voyNombre(m.tmax,-30,60))tmax=Math.max(tmax,m.tmax)}
   if(!n||(vent<0&&houle<0&&niv<0))return null;
-  const r={jours:n};if(vent>=0)r.vent=vent;if(raf>=0)r.rafales=raf;if(houle>=0)r.houle=houle;
+  const r={};if(vent>=0)r.vent=vent;if(raf>=0)r.rafales=raf;if(houle>=0)r.houle=houle;
   /* sans niveau écrit, celui du vent le plus fort (mêmes seuils que le carnet : 10, 16, 22 nœuds) */
   r.niveau=niv>=0?niv:vent<10?0:vent<16?1:vent<22?2:3;if(tmin<=tmax){r.tmin=tmin;r.tmax=tmax}return r}
 function voyMeteoTexte(m){if(!m||!voyEntier(m.niveau,0,3))return"météo inconnue";
