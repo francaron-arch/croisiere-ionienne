@@ -1590,6 +1590,8 @@ test('U3202 écran d’essai de la 3.0 : oui, non ou illisible pour chaque point
 
 test('U3951 qui peut lire un voyage passé : le bloc selon la connexion, les adresses protégées, un message par erreur (#395)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'voyages-acces.js'), 'utf8');
+  /* le voyage inventé se lit dès le début de son import : une création interrompue reste visible, donc effaçable */
+  assert.ok(/B\.creer\(v,Object\.assign\(vaFicheEssai\(\)/.test(src), 'fiche du voyage inventé créée sans dates ni format');
   const { vaHtml, vaMessage, vaInvente, vaPassee } = new Function(/function vaMessage[\s\S]*?\n(?=\/\* le menu du skipper)/.exec(src)[0] + /function vaInvente[^\n]*/.exec(src)[0] + /function vaPassee[^\n]*/.exec(src)[0] + ';return{vaHtml,vaMessage,vaInvente,vaPassee}')();
   /* le journal de l'appli ne doit jamais recevoir un message de la base sur un voyage passé (chemin, adresse désignée) */
   { const recu = [], faux = { warn: (...x) => recu.push(x.join(' ')), error: (...x) => recu.push(x.join(' ')) };

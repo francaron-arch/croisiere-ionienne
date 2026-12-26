@@ -67,7 +67,7 @@ function vyPersonneHtml(a){const P=VYE.pa;if(!P)return"";let h='<h1>Par personne
 /* le bouton du champ : on vérifie la forme, puis la faute de frappe courante, avant d'envoyer quoi que ce soit */
 function vyPaAjoute(sur){const P=VYE.pa;if(!P||P.occupe)return;P.msg="";const r=voyAdresse(P.saisie),h=vyHaut();
   if(!r.a){P.doute="";P.msg="Ce n'est pas une adresse e-mail (lettres sans accent, chiffres, un seul @).";vyPaDessine();return}
-  if(r.doute&&!sur){P.doute=r.doute;vyPaDessine();return}
+  if(r.doute&&!sur){P.doute=r.doute;P.douteDe=r.a;vyPaDessine();return}
   P.doute="";
   if(h.vue==="personnes"){P.saisie="";vyVa({vue:"personne",a:r.a});return}
   if(P.tous&&P.tous.some(x=>x.v===VYE.v.id&&x.a===r.a)){P.saisie="";P.msg="Cette personne peut déjà ouvrir ce voyage.";vyPaDessine();return}
@@ -135,13 +135,17 @@ async function vyQuitte(B,tout){const uid=B.moi().uid||vyCompteCle(),n=tout||uid
   vyGStop();await B.deconnecter();VYE.qui="";if(tout)await vyCopiesFin();else await vyCopiesOte(uid);VYE.annuls=[];return true}
 /* Changer : la fenêtre Google d'abord (fermée, on garde le compte d'avant). Un autre compte : ses voyages, pas ceux de l'ancien. */
 async function vyChange(B){const avant=B.moi().uid;await B.connecter();const apres=B.moi().uid;VYE.qui=B.moi().google?apres:""; /* changement fait d'ici : vyCompteChange n'a rien à fermer */
-  if(!avant||avant===apres)return;
+  if(avant===apres)return;
+  if(!avant){await vyCompteVu(apres);return} /* session expirée : le compte retenu peut être un autre */
   vyGStop();VYE.annuls=[];const n=await vyCopiesCombien(avant);
   if(n&&confirm("Effacer de ce téléphone "+(n>1?"les "+n+" voyages gardés":"le voyage gardé")+" avec l'ancien compte ?\nOK : effacer. Annuler : les garder, invisibles, jusqu'à son retour."))await vyCopiesOte(avant);
   await vyCompteVu(apres)}
 async function vyCompteFais(f){if(VYE.gg)return;VYE.gg=true;const B=vyBase();
   try{await f(B)}catch(e){toast(voyIssue(e)==="inconnu"?"Pas de réponse. Réessaie.":"La connexion Google n'a pas abouti.")}
-  VYE.gg=false;if(vyHaut()&&["liste","cartes","annees"].indexOf(vyHaut().vue)>=0)vyCharge()}
+  VYE.gg=false;
+  /* un voyage ouvert avec un autre compte (rouvert pendant que la fenêtre Google attendait) quitte l'écran */
+  if(vyHaut()&&VYE.v&&!VYE.v.copie&&VYE.v.uid!==B.moi().uid){vySortListe("");return}
+  if(vyHaut()&&["liste","cartes","annees"].indexOf(vyHaut().vue)>=0)vyCharge()}
 /* prévenu par Firebase, y compris d'un autre onglet : le voyage d'un autre compte quitte l'écran et la mémoire */
 function vyCompteChange(B){const u=B.moi().google?B.moi().uid:"";if(VYE.qui===u)return;VYE.qui=u;
   if(VYG.run&&VYG.run.uid!==u)VYG.run.stop=true;VYE.annuls=[];VYE.auteurs=null;VYE.pa=null;vyAnnulDessine();
@@ -169,7 +173,7 @@ function vyClicPartage(a,t){const id=t.dataset.id,P=VYE.pa;
   else if(a==="pa-act")vyPaCharge();
   else if(a==="pa-add")vyPaAjoute();
   else if(a==="pa-cor"){if(P.doute){P.saisie=P.doute;vyPaAjoute(true)}else vyPaAjoute()} /* adresse retouchée depuis : elle repasse au contrôle */
-  else if(a==="pa-tel")vyPaAjoute(true);
+  else if(a==="pa-tel"){const r=voyAdresse(P.saisie);vyPaAjoute(!!r.a&&r.a===P.douteDe)} /* retouchée depuis : contrôlée de nouveau */
   else if(a==="pa-prev"){if(P.demande)vyPaVeut(P.demande.v,P.demande.a,true)}
   else if(a==="pa-plus"){P.demande=null;vyPaDessine()}
   else if(a==="pa-ote"){const x=(P.tous||[]).find(y=>y.id===id);if(x)vyPaOte(x).then(ok=>{if(ok&&VYE.pa===P){P.remis={v:x.v,a:x.a};vyPaDessine()}})}

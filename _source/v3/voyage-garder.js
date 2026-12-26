@@ -49,7 +49,7 @@ async function vyCopieImage(v,p){const uid=vyCompteCle();if(!uid||!p||(v.uid&&v.
    v vient d'être lu sur le serveur : si ce voyage est gardé, la copie le suit. Une photo retirée, fermée ou changée en
    sort aussitôt ; une nouvelle compte comme manquante. */
 const vyGFiche=v=>({f:VYGF,id:v.id,mien:!!v.mien,fiche:v.fiche,jours:v.jours,lieux:v.lieux,photos:v.photos,quand:Date.now()});
-async function vyCopieMaj(v){const uid=vyCompteCle(),B=vyBase();if(!uid||!v||v.copie||!B||B.moi().uid!==uid||v.fiche.etat!=="complet")return;
+async function vyCopieMaj(v){const uid=vyCompteCle(),B=vyBase();if(!uid||!v||v.copie||v.uid!==uid||!B||B.moi().uid!==uid||v.fiche.etat!=="complet")return;
   try{await vyGFais("readwrite",o=>{const k=uid+"/"+v.id,g=o("voyages").getKey(k);g.onsuccess=()=>{if(g.result===undefined)return; /* pas gardé */
       o("voyages").put(vyGFiche(v),k);const c=o("images").getAllKeys(vyGPlage(k+"/"));c.onsuccess=()=>{for(const x of voyCopieEtat(uid,v.id,v.photos,c.result).enTrop)o("images").delete(x)}}})}
   catch(_){/* la copie d'avant reste ; la prochaine ouverture recommence */}
@@ -70,6 +70,7 @@ async function vyGReste(uid){let K=[uid+"/"];try{K=await vyGFais("readonly",o=>o
    la même transaction que le contrôle de la fiche : si la copie a été effacée entre-temps, rien n'est rangé. */
 async function vyGarde(){const v=VYE.v,B=vyBase();VYG.ask=null;if(!v||VYG.run)return;
   if(!navigator.onLine||!B||v.copie){VYG.msg="Il faut du réseau pour garder un voyage.";vyGDessine();return}
+  if(v.uid!==B.moi().uid){VYG.msg="Le compte Google a changé : rouvre ce voyage, puis réessaie.";vyGDessine();return} /* lu par un autre compte */
   /* le téléphone est prié de ne pas effacer cette copie de lui-même ; sans réponse, tant pis */
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   const uid=B.moi().uid,k=uid+"/"+v.id,R=VYG.run={id:v.id,uid,fait:0,total:v.photos.length,stop:false},neuves=[];VYG.msg="";vyGDessine();
@@ -159,4 +160,6 @@ async function vyCopiesOte(uid){vyGStop();if(!uid||!LS.get("ion27:vyc"))return;
 async function vyCopiesFin(){vyGStop();if(!LS.get("ion27:vyc"))return;
   try{const d=await vyGBase();d.close()}catch(_){/* pas ouverte */}VYG.bd=null;
   /* bloquée par un autre onglet : il la lâche (onversionchange) et elle s'efface juste après */
-  await new Promise(r=>{try{const q=indexedDB.deleteDatabase(vyGNom());q.onsuccess=q.onerror=q.onblocked=r}catch(_){r()}});LS.set("ion27:vyc",null)}
+  const ok=await new Promise(r=>{try{const q=indexedDB.deleteDatabase(vyGNom());q.onsuccess=q.onblocked=()=>r(true);q.onerror=()=>r(false)}catch(_){r(false)}});
+  /* ratée : la marque reste (on sait qu'il y a des copies) et la personne est prévenue */
+  if(ok)LS.set("ion27:vyc",null);else toast("Les copies gardées n'ont pas pu être effacées de ce téléphone : efface les données de ce site dans ses réglages.",9000)}

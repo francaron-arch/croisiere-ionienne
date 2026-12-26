@@ -290,6 +290,8 @@ service cloud.firestore {
       // Cacher : un oui, signé et daté par le serveur, sans rien changer d'autre. Annuler : par la même
       // personne, dans les 10 minutes, en ôtant son nom et l'heure : la photo redevenue visible ne dit à personne
       // qui a voulu la retirer.
+      // Visible veut dire sans trace d'un retrait : aussi quand c'est le propriétaire qui remet.
+      function sansTrace(d) { return d.cachee == true || !d.keys().hasAny(['cacheePar', 'cacheeAt']); }
       function touche() { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cachee', 'cacheePar', 'cacheeAt']); }
       function signe() { return request.resource.data.cacheePar == request.auth.uid && request.resource.data.cacheeAt == request.time; }
       function cacheOuRemet() {
@@ -320,7 +322,7 @@ service cloud.firestore {
       // nom de personne : un désigné ne peut pas remettre ce qu'il a caché.
       match /photos/{id} {
         allow read: if proprio() || (designe() && resource.data.ouverte == true && resource.data.cachee == false);
-        allow create, update: if proprio() && request.resource.data.ouverte is bool && request.resource.data.cachee is bool
+        allow create, update: if proprio() && request.resource.data.ouverte is bool && request.resource.data.cachee is bool && sansTrace(request.resource.data)
           && (request.resource.data.cachee == false || request.resource.data.get('cacheePar', null) == null
               || (resource != null && resource.data.cachee == true));
         allow delete: if proprio();
@@ -356,7 +358,7 @@ service cloud.firestore {
         allow update: if connu() && aMoi(id) && resource.data.par == request.auth.uid && resource.data.cachee == false && bon(request.resource.data)
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cachee', 'cacheePar', 'cacheeAt']);
         allow update: if cacheOuRemet();
-        allow update: if proprio() && touche() && request.resource.data.cachee is bool
+        allow update: if proprio() && touche() && request.resource.data.cachee is bool && sansTrace(request.resource.data)
           && (request.resource.data.cachee == false || request.resource.data.get('cacheePar', null) == null);
         allow delete: if proprio() || (signed() && resource.data.par == request.auth.uid && resource.data.cachee == false);
       }

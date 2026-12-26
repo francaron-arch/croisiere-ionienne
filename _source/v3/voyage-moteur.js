@@ -17,18 +17,20 @@ async function voyAppel(p){try{return await p}catch(e){throw e&&e.voy?e:voyErreu
    Refusé, absent, retiré ou pas encore complet pour une personne désignée : la même erreur « refus ». */
 async function voyLire(VY,id,rec){
   if(!voyIciOk(id,rec))throw voyErreur("refus");
+  const uid=VY.moi().uid; /* le compte qui lit : une copie ne se range jamais sous un autre (S2) */
   const brut=await voyAppel(VY.fiche(id)),fiche=cleanVFiche(brut);
   if(!fiche)throw voyErreur("refus");
-  const mien=fiche.proprio===VY.moi().uid;
+  const mien=fiche.proprio===uid;
   if(fiche.etat==="retire"||(!mien&&fiche.etat!=="complet"))throw voyErreur("refus");
   const[J,L,P]=await voyAppel(Promise.all([VY.dossier(id,"jours"),VY.dossier(id,"lieux"),VY.photos(id,mien)]));
-  const T=cleanVPhotos(P,fiche),r={id,mien,fiche,jours:cleanVJours(J,fiche),lieux:cleanVLieux(L),photos:voyVisibles(T,mien)};
+  const T=cleanVPhotos(P,fiche),r={id,uid,mien,fiche,jours:cleanVJours(J,fiche),lieux:cleanVLieux(L),photos:voyVisibles(T,mien)};
   /* une photo cachée n'est plus nulle part, même chez son propriétaire : seulement dans « Photos retirées » */
   if(mien)r.retirees=voyRetirees(T);
   delete r.fiche.proprio; /* l'identifiant du compte n'a rien à faire dans l'écran */
   if(mien){const pr=await voyAppel(VY.dossier(id,"prive")),de=n=>(pr.find(d=>d.id===n)||null);
     r.suppose=cleanVSuppose(de("suppose"));const e=de("import")||{};
     r.entree={nbPhotos:voyEntier(e.nbPhotos,0,9999)?e.nbPhotos:0,octets:voyNombre(e.octets,0,1e10)?e.octets:0,refus:Array.isArray(e.refus)?e.refus.length:0}}
+  if(VY.moi().uid!==uid)throw voyErreur("reseau"); /* compte changé pendant la lecture : à relire, et surtout pas un refus, qui effacerait une copie */
   return r}
 /* la grande image d'une photo, lue au toucher : la chaîne « data:image/jpeg… », ou null (refusée, cachée, absente, abîmée) */
 async function voyGrande(VY,id,photo){const g=await voyAppel(VY.grande(id,photo));return g&&voyImgOk(g.img,voyMax().grande)?g.img:null}
