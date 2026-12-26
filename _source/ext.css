@@ -162,7 +162,7 @@
 .xps button{display:grid;grid-template-columns:28px 1fr;gap:0 8px;width:100%;text-align:left;border:0;background:transparent;padding:9px 8px;border-radius:10px;cursor:pointer;font:inherit;color:var(--ink)}
 .xps button:hover,.xps button:focus{background:var(--panel)}
 .xps span{grid-row:span 2;font-size:20px;align-self:center}.xps small{color:var(--muted);font-size:12.5px}
-#spRet{margin-top:10px;background:rgba(3,20,31,.6)}
+#spRet{background:rgba(3,20,31,.6)}
 #spRet[hidden]{display:none}
 /* fenêtre de la remarque (#177) : les deux choix en liste, la fenêtre défile sur petit écran sous « Urgences » */
 #retM>div{max-height:calc(100dvh - 36px);overflow-y:auto}
@@ -170,7 +170,13 @@
 #retM .retk input{width:22px;height:22px;min-height:0;margin:0;flex:none}
 #retM .reti{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 @media(max-height:760px){#retM{padding-top:64px}#retM>div{max-height:calc(100dvh - 84px)}}
-.spver{display:block;border:0;background:none;color:#fff;font-size:13px;min-height:44px;padding:0 6px 0 0;cursor:pointer}
+.spver{display:block;border:0;background:none;color:#fff;font-size:12px;min-height:44px;padding:0 6px 0 0;cursor:pointer;white-space:nowrap}
+/* téléphone : des boutons bas, sur deux colonnes, pour tenir en peu de lignes (#280) ; 44 points au moins pour le doigt */
+@media(max-width:600px){#splash .sbt{gap:8px;align-self:stretch}#splash .sbt>button{flex:1 1 40%;min-height:44px;justify-content:center;text-align:center;white-space:nowrap;font-size:14px;gap:6px;padding:8px 6px;border-radius:14px}
+  #splash .dots{gap:4px}#splash .dots i{width:14px}
+  @media(max-width:374px){#splash .sbt>button{font-size:12.5px;gap:4px;padding:8px 3px}#goCrew .cnt{min-width:18px;height:18px;line-height:18px;font-size:11px;padding:0 3px;margin-left:0}}
+  @media(max-width:340px){#splash .sbt>button{font-size:12px;padding:8px 1px}}
+  #splash .sbt>.cta{flex-basis:100%;font-size:16px}#splash .sbt>[hidden]{display:none}}
 .php{position:relative;border-radius:14px;overflow:hidden;max-width:360px}.php img{display:block;width:100%;max-height:220px;object-fit:cover}
 .php span{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 5px;font-size:11px;color:#fff;background:linear-gradient(180deg,transparent,rgba(0,0,0,.65))}
 .phg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.phg button{border:0;padding:0;border-radius:10px;overflow:hidden;aspect-ratio:1;cursor:pointer;background:var(--panel)}.phg img{width:100%;height:100%;object-fit:cover;display:block}
@@ -382,8 +388,8 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 #todoH{display:grid;gap:6px;width:100%;max-width:520px;margin:10px 0 14px}
 #todoH button{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;border:1px solid rgba(255,255,255,.45);border-radius:14px;background:rgba(3,20,31,.62);color:#fff;font:800 15px var(--fh);padding:6px 13px;text-align:left;cursor:pointer}
 /* les pastilles : une rangée, deux sur un très petit écran ; l'invitation est pleine pour passer avant le reste */
-#todoH .pas{display:flex;flex-wrap:wrap;gap:6px}
-#todoH .pas button{width:auto;border-radius:999px;font-size:14px;padding:6px 11px;white-space:nowrap}
+#todoH .pas{display:flex;flex-wrap:wrap;gap:4px}
+#todoH .pas button{width:auto;justify-content:center;gap:4px;border-radius:999px;font-size:13px;padding:4px 7px;white-space:nowrap}
 #todoH .pas button.inv{background:var(--turq);border-color:transparent;color:var(--fonce)}
 /* écran court, ou nouveautés dépliées : les chiffres laissent la place */
 .spc:has(.vul) .sfig{display:none}@media(max-height:900px){.spc:has(#todoH button) .sfig{display:none}}
@@ -392,7 +398,7 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
    premier écran (#177) */
 .spc:has(.vul) h1+p{display:none}
 @media(max-height:760px){.spc:has(#todoH button) h1+p{display:none}}
-@media(max-height:640px){.spc:has(#todoH button) :is(h1,.sfig){display:none}.spc:has(#todoH button) #spRet{margin-top:6px;padding-top:11px;padding-bottom:11px}}
+@media(max-height:640px){.spc:has(#todoH button) :is(h1,.sfig){display:none}}
 /* des lignes « à faire » : l'accueil dépasse de l'écran, « Urgences » monte en haut quelle que soit la taille */
 #splash:not(.off):has(#todoH button)~#urgTop{display:block}#splash:has(#todoH button) #goUrg,#splash:has(#todoH button) .sptop>span:first-child{display:none}
 .spcred{pointer-events:none}

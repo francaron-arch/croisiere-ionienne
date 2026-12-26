@@ -1,7 +1,7 @@
 /* Sauvegarde : lit toutes les collections du voyage et écrit une copie JSON compressée.
      FIREBASE_SA='{…}' node backup.mjs <fichier.json.gz>
    Tous les voyages sont copiés. Journal : seulement des nombres (aucun contenu, aucun prénom,
-   jamais les clés). */
+   jamais les clés). ACCEPTE_VIDE=true : une base vide n'est pas une erreur. */
 import { writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { createRequire } from 'node:module';
@@ -22,5 +22,7 @@ const lines = ['Sauvegarde du ' + new Date().toISOString().slice(0, 16).replace(
   ...Object.entries(s.counts).map(([c, n]) => '  ' + c.padEnd(6) + ' ' + n), 'Taille : ' + (gz.length / 1024).toFixed(1) + ' Ko', 'Durée : ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s'];
 console.log(lines.join('\n'));
 if (process.env.SUMMARY_FILE) writeFileSync(process.env.SUMMARY_FILE, lines.join('\n') + '\n');
-if (s.total === 0) { console.error('ATTENTION : aucune donnée lue (mauvais projet Firebase ?)'); process.exit(1); }
+// « base perdue » : la copie d'avant restauration d'une base vide est voulue (entrée « base_vide » de restaurer.yml).
+// Une base qui contient quelque chose est copiée comme d'habitude ; la sauvegarde du lundi échoue toujours à vide.
+if (s.total === 0 && process.env.ACCEPTE_VIDE !== 'true') { console.error('ATTENTION : aucune donnée lue (mauvais projet Firebase ?)'); process.exit(1); }
 process.exit(0);
