@@ -140,6 +140,30 @@ assert.match(rep2(), /^Répétition réussie/);
 await admin(base + '/conf/pub', { vk: 'visiteurA', off: false, at: 7 }); execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' });
 assert.throws(rep2, e => /rouvre un lien/.test(e.stderr));
 
+// 5 sexies. (B9) rôle skipper (#308) : la copie le garde, la restauration complète le remet là où il manque, sans écraser
+const vider = () => fetch('http://127.0.0.1:8085/emulator/v1/projects/demo-ion27/databases/(default)/documents', { method: 'DELETE' });
+const owner = async k => ((await lire('trips/' + k + '/meta/owner')) || {}).uid?.stringValue || '';
+await vider(); restaurer(file, 'tout');
+await admin(base + '/meta/owner', { uid: 'g-paul' }); await admin('trips/autrevoyage456/crew/zoe', { name: 'Zoé' }); await admin('trips/autrevoyage456/meta/owner', { uid: 'g-zoe' });
+const roles = join(tmp, 'roles.json.gz'), blog = execFileSync('node', [join(B, 'backup.mjs'), roles], { env, encoding: 'utf8' });
+assert.ok(!blog.includes('g-paul') && !blog.includes('g-zoe'), 'identifiant au journal de la sauvegarde');
+assert.deepEqual([JSON.parse(gunzipSync(readFileSync(roles))).projet, JSON.parse(gunzipSync(readFileSync(roles))).trips[KEY].proprietaire], ['demo-ion27', 'g-paul']);
+await vider();
+assert.match(restaurer(roles, 'ideas'), /NON remis, restauration par parties \(2/); assert.equal(await owner(KEY), '');
+const r1 = restaurer(roles, 'tout');
+assert.match(r1, /Rôle skipper : remis \(2/); assert.ok(!r1.includes('g-paul') && !r1.includes(KEY));
+assert.equal(await owner(KEY), 'g-paul'); assert.equal(await owner('autrevoyage456'), 'g-zoe');
+assert.match(restaurer(roles, 'tout'), /déjà en place \(2/);
+execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' });
+assert.match(execFileSync('node', [join(B, 'repetition.mjs'), roles, relue], { encoding: 'utf8' }), /2 rendu\(s\) sur 2/);
+await admin(base + '/meta/owner', { uid: 'g-intrus' });
+const r2 = restaurer(roles, 'tout'); assert.match(r2.trim().split('\n').pop(), /ATTENTION : un autre compte.*1 voyage/); assert.equal(await owner(KEY), 'g-intrus');
+execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' });
+assert.throws(() => execFileSync('node', [join(B, 'repetition.mjs'), roles, relue], { stdio: 'pipe' }), e => /1 voyage\(s\) sur 2/.test(String(e.stderr)));
+// autre projet : rien d'écrit
+const ailleurs = join(tmp, 'ailleurs.json.gz'); writeFileSync(ailleurs, gzipSync(JSON.stringify({ ...JSON.parse(gunzipSync(readFileSync(roles))), projet: 'autre-projet' })));
+await vider(); assert.match(execFileSync('node', [join(B, 'restore.mjs'), ailleurs, 'tout'], { env: { ...env, PROJET_STRICT: '1' }, encoding: 'utf8' }), /autre projet \(2/); assert.equal(await owner(KEY), '');
+
 // 6. base vide : la sauvegarde échoue au lieu de produire une copie vide
 await fetch('http://127.0.0.1:8085/emulator/v1/projects/demo-ion27/databases/(default)/documents', { method: 'DELETE' });
 assert.throws(() => execFileSync('node', [join(B, 'backup.mjs'), join(tmp, 'vide.json.gz')], { env, stdio: 'pipe' }));

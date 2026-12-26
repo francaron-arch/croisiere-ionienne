@@ -5,17 +5,27 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { connect, fail } from './fire.mjs';
-const { COLLECTIONS, restorePlan, planConf, connus, ouvrir } = createRequire(import.meta.url)('./lib.js');
+const { COLLECTIONS, restorePlan, planConf, connus, ouvrir, planRole, journalRole } = createRequire(import.meta.url)('./lib.js');
 
 const [file, which = 'tout'] = process.argv.slice(2);
 if (!file) { console.error('usage : node restore.mjs <copie.json.gz> [collections|tout]'); process.exit(2); }
 const cols = which === 'tout' ? COLLECTIONS : which.split(',').map(s => s.trim()).filter(Boolean);
 const bad = cols.filter(c => !COLLECTIONS.includes(c)); if (bad.length) { console.error('Collections inconnues : ' + bad.join(', ')); process.exit(2); }
-let trips; try { trips = ouvrir(readFileSync(file)).trips; } catch (e) { console.error(e.message); process.exit(1); }
+let trips, venue; try { ({ trips, projet: venue } = ouvrir(readFileSync(file))); } catch (e) { console.error(e.message); process.exit(1); }
 const total = Object.fromEntries(cols.map(c => [c, { write: 0, del: 0 }]));
-const laisses = new Set(cols), lien = { gardes: 0, fermes: 0, vues: 0 };
+const laisses = new Set(cols), lien = { gardes: 0, fermes: 0, vues: 0 }, role = {}, complet = which === 'tout';
 try {
   const f = connect();
+  /* le faux Firebase de la répétition porte un autre nom de projet que la vraie base : il compte comme le même,
+     sauf si un test demande le contrôle réel (PROJET_STRICT) */
+  const memeProjet = venue === f.projet || (f.emulateur && !process.env.PROJET_STRICT);
+  /* les rôles de tous les voyages d'abord (#308) : tant qu'il manque, un autre équipier peut le prendre */
+  for (const [k, saved] of Object.entries(trips)) {
+    let cas = planRole(await f.owner(k), saved.proprietaire, memeProjet);
+    if (cas === 'ecrire' && !complet) cas = 'ecrire0';
+    else if (cas === 'ecrire' && !(await f.setOwner(k, saved.proprietaire))) cas = planRole(await f.owner(k), saved.proprietaire, memeProjet); // pris entre-temps
+    if (complet || cas === 'ecrire0' || cas === 'autre') role[cas] = (role[cas] || 0) + 1;
+  }
   for (const [k, saved] of Object.entries(trips)) for (const c of connus(saved, cols)) {
     laisses.delete(c);
     const actuel = await f.read(k, c), plan = c === 'conf' ? planConf(actuel, saved[c]) : restorePlan(actuel, saved[c]);
@@ -32,4 +42,5 @@ for (const c of cols) console.log('  ' + c.padEnd(6) + ' ' + total[c].write + ' 
 if (cols.includes('conf')) console.log('Lien visiteur : laissé comme aujourd\'hui (' + lien.gardes + ' voyage(s)), remis coupé (' + lien.fermes + '), vues en ligne supprimées (' + lien.vues + ').');
 if (laisses.size) console.log('Absents de la copie, laissés tels quels : ' + [...laisses].join(', '));
 console.log('Restauration terminée.');
+for (const l of journalRole(role, complet)) console.log(l);
 process.exit(0);

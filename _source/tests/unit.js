@@ -941,6 +941,17 @@ test('U162 restauration : le lien visiteur du jour reste, base perdue il revient
   assert.equal(BK.liensActifs(t), 1); assert.equal(BK.liensActifs(BK.attendu(t)), 0); assert.equal(t.k.conf.pub.vk, 'aaa');
 });
 
+test('U308 restauration : le rôle skipper revient seulement là où il manque, dans le même projet (#308)', () => {
+  assert.equal(BK.planRole('', 'g-paul', true), 'ecrire'); assert.equal(BK.planRole('g-paul', 'g-paul', true), 'deja');
+  assert.equal(BK.planRole('g-lea', 'g-paul', true), 'autre'); assert.equal(BK.planRole('', 'g-paul', false), 'projet');
+  assert.equal(BK.planRole('', undefined, true), 'ancienne'); assert.equal(BK.planRole('', '', true), 'sans'); assert.equal(BK.planRole('', '../x', true), 'sans');
+  const a = { k: { proprietaire: 'g-paul' }, l: { proprietaire: '' } };
+  assert.deepEqual(plain(BK.rolesRendus(a, { k: { proprietaire: 'g-paul' } })), { connu: true, attendus: 1, rendus: 1 });
+  assert.equal(BK.rolesRendus(a, { k: { proprietaire: '' } }).rendus, 0); assert.equal(BK.rolesRendus({ k: {} }, {}).connu, false);
+  const j = BK.journalRole({ ecrire: 1, autre: 1 }, true); assert.match(j[j.length - 1], /ATTENTION.*meta\/owner/); assert.ok(!j.join(' ').includes('g-paul'));
+  assert.deepEqual(plain(BK.journalRole({}, true)), []); assert.match(BK.journalRole({ ecrire0: 1 }, false)[0], /parties=tout/);
+});
+
 /* Un dossier ajouté à l'appli sans être ajouté à la sauvegarde doit faire échouer ce test, y compris quand son nom
    n'est pas écrit en toutes lettres : toute forme inconnue échoue aussi. */
 test('U163 sauvegarde : tout dossier que l’appli lit ou écrit est copié ou exclu exprès (#274)', () => {
