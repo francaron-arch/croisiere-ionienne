@@ -712,3 +712,36 @@ Mise à jour le 26/12, v2.24.3 🧪.
 - Photos : une personne désignée ne voit que les photos ouvertes et non cachées ; elle peut en cacher une, et revenir sur son geste pendant 10 minutes. Ajouts : 100 au plus par personne, sans adresse ; tout le monde peut en cacher un, le propriétaire seul le remet.
 - Historique : quand le skipper propriétaire le demande, le lien d'équipage ne lit ni n'écrit plus rien et la vitrine des proches est fermée ; le voyage se relit avec Google. Annuler rouvre le lien d'équipage, pas la vitrine.
 - Un second voyage se déclare en base, sans republier les règles.
+
+### Voyages passés : importer, lire, carte, « Mes voyages » (#396, #397, #398, #400)
+🧪 26/12/2026, **dans la recette seulement**, après « Essayer la 3.0 ». Écrans dans `_source/v3/voyage*.js` et `voyages.css` ; plan : `_source/plans/2026-12-26-lire-voyages-passes.md`. Tant que la connexion à part (#395) n'est pas branchée, les écrans tournent sur une base en mémoire en mode démo ; le moteur, lui, est essayé avec les vraies règles (L1 à L5).
+
+**« Mes voyages » (#400)**
+- Quand j'ai touché « Essayer la 3.0 », je vois « Mes voyages » sur l'accueil, sous « Espace équipage ». Un visiteur, l'aperçu « comme mes proches » et la vraie appli ne l'ont pas.
+- Quand je l'ouvre, je vois la croisière en cours en tête (elle s'ouvre sans réseau), puis mes voyages passés, du plus récent au plus ancien, avec dates et milles à la voile (« au moins » quand un jour n'a pas de nombre).
+- Quand je touche « Carte », je vois un point par endroit ; deux voyages au même endroit se choisissent sous la carte. « Années » les range par année avec la météo de la semaine.
+- Sans compte Google, je vois seulement l'invitation à me connecter ; avec un compte qui n'a aucun voyage, « Aucun voyage passé pour ce compte ». Rien ne dit qu'il en existe pour d'autres.
+- Sans réseau : « Les voyages passés demandent du réseau » et « Réessayer ».
+- « Retour » d'Android recule d'un écran à la fois, jusqu'à l'accueil. À la fermeture, rien du voyage ne reste dans le téléphone.
+- Rien n'est demandé à la base ni à Google tant que je n'ai pas touché « Mes voyages ».
+
+**Importer (#396), skipper seul**
+- Quand je choisis le fichier d'un voyage (un seul fichier, préparé à part), je vois d'abord ce qui va entrer : jours, étapes, lieux, photos, poids, et ce qui est refusé avec la raison. Rien n'est écrit avant « Importer ».
+- Un fichier qui n'est pas un voyage, coupé, ou d'un format plus récent est refusé avec sa phrase.
+- Chaque image est refaite par le téléphone : ni position, ni date, ni tampon caché, ni octet après la fin. Une image illisible est refusée seule, le reste entre.
+- **Toutes les photos entrent fermées (vues du skipper seul)** ; ce que le fichier propose (`vis`) est gardé dans le dossier réservé au skipper. Choix de Claude, à changer en ouvrant les photos depuis l'écran de partage (#401).
+- Si l'envoi s'arrête (réseau, écran quitté), je vois « Import en pause » et où il en est ; « Reprendre » continue sans doublon. Tant qu'il n'est pas complet, je suis seul à voir le voyage.
+- Un voyage déjà entré : je suis prévenu avant tout remplacement. « Remplacer » garde ce que j'ai réglé dans l'appli (photos ouvertes, cachées, retirées) et retire ce qui n'est plus dans le fichier.
+- « Effacer ce voyage » demande confirmation, retire les accès, vide les dossiers, puis marque la fiche « retirée » (elle ne se supprime pas).
+- Limites : grande image 300 000 signes, vignette 16 000, 60 Mo par voyage.
+
+**Lire (#397)**
+- Quand j'ouvre un voyage, je vois sa couverture, son résumé (zone, milles, météo), puis un bandeau par jour ; un jour sans étape connue dit « Étape inconnue ».
+- Quand j'ouvre un jour, je vois ses étapes dans l'ordre, avec pour chacune d'où on le sait (position, photo, saisi) et ses photos.
+- Quand je touche une photo, la grande image se charge à ce moment-là ; sans réseau, l'écran le dit et propose de réessayer.
+- Skipper : un cadenas sur les photos fermées, la liste « À vérifier » (ce qui a été supposé à la reprise) et « Effacer ce voyage ».
+- Personne désignée : le même voyage, sans ces boutons, avec les seules photos ouvertes et non cachées. Refusé, absent ou retiré : le même message, « Ce voyage ne peut pas s'ouvrir ».
+
+**Carte (#398)**
+- Quand j'ouvre « Carte du voyage », je vois les étapes numérotées et le trajet : trait plein à la voile, tirets pour les autres moyens, pointillés pour un trajet estimé ; le trait s'interrompt quand un jour est inconnu.
+- La carte simple (côtes simplifiées) marche sans réseau une fois le voyage ouvert. Avec du réseau, un fond détaillé est demandé à OpenFreeMap : il reçoit la région regardée, jamais le voyage, ses étapes ni son identifiant. S'il ne vient pas, la carte simple reste.
