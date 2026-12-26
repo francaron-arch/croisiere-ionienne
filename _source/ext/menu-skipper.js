@@ -5,6 +5,8 @@
    sont ceux de l'équipage. Rien n'en existe pour les autres (ISSK). */
 let SKRET=false; /* ouvert depuis Équipage : on propose d'y revenir */
 const skARelire=()=>DATA.carnetp.length;
+/* ✕ ou « retour » d'un menu ouvert depuis Équipage : on y revient, le panneau reste */
+function skRetour(){if(CT!=="skipper"||!SKRET)return false;CT="crew";renderCrew();$("crewP").scrollTop=0;return true}
 /* bouton de l'accueil, à côté du bonjour (dessiné par showNews) ; l'ancre vient de .skm */
 function skBouton(){const n=skARelire();return'<button type="button" class="kick visb skm skhome" data-skmenu aria-label="Menu du skipper'+(n?", "+n+" à relire au carnet":"")+'">Skipper'+(n?' · '+n:'')+' ›</button>'}
 function openSkipper(depuisEquipage){if(!ISSK)return;SKRET=!!depuisEquipage;

@@ -3,7 +3,7 @@
 /* Infos ou l'espace équipage ouverts depuis l'accueil (« info » / « crew ») : les fermer y ramène.
    Toute autre ouverture, ou une fermeture faite par l'appli (vers une fiche, la carte), l'oublie. */
 let FROMHOME=null;
-function userClose(which){if(FROMHOME===which)goHome();else if(which==="crew")closeCrew();else closeInfo()}
+function userClose(which){if(which==="crew"&&skRetour())return;if(FROMHOME===which)goHome();else if(which==="crew")closeCrew();else closeInfo()}
 /* Première ouverture : le trajet avant le départ, la météo pendant la croisière ; ensuite on retrouve sa rubrique. */
 let INFOVU=false;
 function openInfo(tab){FROMHOME=null;if(tab||!INFOVU)setTab(tab||infoHome());INFOVU=true;$("infoP").classList.add("on");$("scrim").classList.add("on");metAgain();APRES_INFOS.forEach(f=>f());setTimeout(()=>$("inX").focus({preventScroll:true}),60)} /* metAgain : panneau rouvert sur la Météo, la mer a pu manquer entre-temps (#170) */

@@ -36,7 +36,7 @@ function setMe(id,name){SEC.game=null;SEC.fam=null; /* une partie appartient à 
 /* ---------- espace équipage ----------
    Quatre onglets (v1.22), chacun avec ses rubriques sur une seconde ligne : les huit onglets
    à la suite ne tenaient pas sur un téléphone. CT reste la rubrique affichée. */
-let CT=null;
+let CT=null,CTAV=null; /* CTAV : la rubrique quittée pour le menu du skipper, rendue à « Espace équipage » (#363) */
 /* Sécurité : rubrique affichée. Jeu : partie en cours (le Brevet du mousse a son onglet depuis la 1.24). */
 const SEC={tab:"reflex",game:null,rub:"",fam:null}; /* fam : familles de séries ouvertes à l'écran (null : pas encore choisi) */
 const GROUPS={idees:["Idées",["ideas","polls"]],listes:["Listes",["bring"]],groupe:["Groupe",["docs","crew"]],jeu:["Jeu",["jeu"]]};
@@ -44,7 +44,7 @@ const LASTSUB={};
 const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));
 /* Onglets et rubriques gardent la même place avant, à bord et après (#275) ; seule la rubrique
    d'ouverture suit la période (rubriqueUtile, ext/phases.js). */
-function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));CT=t||(CT!=="skipper"&&CT)||rubriqueUtile();FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60)}
+function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));if(t==="skipper"&&CT!=="skipper")CTAV=CT;CT=t||(CT!=="skipper"&&CT)||CTAV||rubriqueUtile();FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60)}
 function closeCrew(){PROPO=false;if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
 function renderCrew(){dessinCrew();APRES_CREW.forEach(f=>f())}
 /* Ce que je suis en train d'écrire survit au redessin (#139) : chaque donnée reçue refait l'onglet, on

@@ -323,7 +323,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - L'écran « Skipper » réunit : annonce à l'équipage (publier, retirer), carnet à relire, lien visiteur, « Voir comme mes proches », connexion Google, « Passer en équipier ».
 - Ces commandes ne sont plus dans l'onglet Équipage, qui garde un bouton « Menu skipper », la liste des annonces en lecture, le lien d'invitation et la croix pour retirer un équipier.
 - Rien n'est publié, créé ni partagé à l'ouverture de l'écran. Les modifications de fiches et de journées restent sur place.
-- « Retour » ou ✕ ramène là d'où l'on venait ; « Espace équipage » ne rouvre jamais ce menu.
+- « Retour », Échap ou ✕ ramène là d'où l'on venait (l'accueil ou Équipage) ; une annonce commencée est protégée. « Espace équipage » ne rouvre jamais ce menu et garde sa rubrique.
 
 ## Onglet Équipage
 
