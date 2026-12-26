@@ -127,15 +127,16 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v1.27 : sur un petit téléphone avec une annonce non lue, les chiffres s'effacent et les boutons se tassent : « Urgences » reste visible sans défiler.
 
 ✅ v2.3.0 (#143), avant le départ, pour un équipier qui a choisi son prénom :
-- ✅ v2.8.1 (25/12, #280) : au-dessus des boutons, une seule rangée de petites pastilles (deux sur un très petit écran). D'abord l'invitation, mise en couleur : « Quiz » tant que des questions peuvent encore rapporter des points, puis « Une idée ? », même si personne n'a encore rien proposé ; elle n'apparaît qu'une fois le quiz reçu, et plus après le départ. Puis les votes à donner, le sac à finir et le nombre de nouveautés.
+- ✅ v2.8.1 (25/12, #280) : au-dessus des boutons, une seule rangée de petites pastilles. D'abord l'invitation, mise en couleur : « Quiz » tant que des questions peuvent encore rapporter des points, puis « Une idée ? », même si personne n'a encore rien proposé ; elle n'apparaît qu'une fois le quiz reçu, et plus après le départ. Puis les votes à donner, le sac à finir et le nombre de nouveautés.
 - Le bonjour et les annonces sont en haut de l'écran ; les pastilles et les boutons restent en bas, sous le pouce.
 - L'accueil ne parle plus des vols (ni « Noter ton vol », ni le compte du skipper) : un vol se note dans Espace équipage, Résas & infos.
 - « Depuis ta dernière visite » : idées, résas, votes et notes ajoutés par les autres, pas encore vus sur ce téléphone. La pastille « 🆕 » déplie la liste, qui reste jusqu'à « OK, vu ». La première fois, tout est considéré comme vu. Pendant la croisière, seule cette ligne reste ; après, plus rien. Avec ces lignes, « 🆘 Urgences » passe en haut de l'écran, à toutes les tailles, et les chiffres laissent la place.
 - Rien ne s'affiche avant que les données soient arrivées, ni pour un visiteur.
 
 ✅ v1.23 : « Espace équipage » (nom unique depuis la ✅ v2.3.0, #150 ; avant « Préparer ensemble ») et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Depuis la v2.1.1 (✅), le « retour » du téléphone fait de même.
-- ✅ v2.8.4 (#280) : sur téléphone tenu debout (600 points de large au plus), des boutons bas (44 points au moins) : « Découvrir le programme » sur toute la largeur, les autres deux par deux ; pastilles sur une ligne à partir de 360 points de large ; la ligne de version tient sur une ligne.
+- ✅ v2.8.4 (#280) : sur téléphone tenu debout (600 points de large au plus), des boutons bas (44 points au moins) : « Découvrir le programme » sur toute la largeur, les autres deux par deux ; la ligne de version tient sur une ligne.
 - ✅ v2.9.2 (#280) : sur téléphone debout, deux zones : le bonjour, les messages, la date et le titre en haut, sans le paragraphe sous le titre ; les pastilles et les boutons en bas, avec peu de vide dessous. Les boutons sont dessinés plus bas (38 points) ; la zone qui répond au doigt reste de 44 points.
+- 🧪 v2.25.2 (26/12, #412) : les pastilles tiennent toujours sur une seule ligne. Quand la place manque (petit téléphone, grande police, textes longs comme « 12 votes »), elles se serrent, puis le picto passe au-dessus du texte.
 - ✅ v2.11.1 (#305) : tant qu'une annonce n'est pas marquée « OK, vu », « Urgences » se tient en haut de l'accueil, sur tous les écrans, à la place du nom du bateau : une longue annonce ne le pousse plus hors de l'écran.
 - 🧪 v2.21.0 (#329) : sur un téléphone couché, l'accueil défile sous « Urgences » sans jamais passer derrière lui : le message du skipper et son compteur restent lisibles en entier.
 
@@ -432,6 +433,7 @@ Mise à jour le 26/12, v2.24.3 🧪.
 - Bateau, vol, budget et eau sont inventés (fiches de `donnees/demo/` à la place des vraies) : ni nom du bateau loué, ni annonce, ni prix. Escales, lieux et numéros d'urgence publics restent réels.
 - N'y sont pas : l'installation, les liens à partager (invitation, visiteur, skipper), « Voir comme mes proches », « Passer en équipier », « Une remarque », la feuille de route à imprimer, et les numéros d'urgence sur Naples.
 - Revenir à l'adresse de la démo ramène à « Mes voyages » ; recharger garde le rôle et le voyage.
+- 🧪 v2.25.1 (26/12) : photos de Naples en copies réduites (1 200 px au plus), sans données cachées. Vraie carte détaillée (#242) affichée d'elle-même, sans bouton ni téléchargement à gérer : le téléphone ne lit que les morceaux affichés et ne garde rien ; aucun appel à la carte du monde. Naples a sa zone à elle (`donnees/demo/zones.js`), que l'appli ne connaît pas. Sans affichage 3D, sans réseau ou si les morceaux n'arrivent pas, la carte dessinée reste entière ; pas de dézoom au-delà de la croisière.
 
 ## Passer en équipier
 
