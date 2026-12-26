@@ -4,12 +4,14 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.17.1
 
+## 2.21.1 · 26/12
+- Jeu : un bouton « Rejouer » après « Dans le bon ordre » et « Alphabet radio ». Sur un téléphone neuf, la fin n'annonce plus « Badge gagné » tant que l'équipage n'est pas arrivé. Quelques phrases sous le podium sont plus justes.
+
 ## 2.21.0 · 26/12
 - Téléphone couché : sur l'accueil, le message du skipper ne passe plus sous « Urgences » quand on fait défiler.
 - À la première ouverture, l'appli dit à quoi elle sert avant de demander ton prénom, et une seule fois. Ensuite « Qui es-tu ? » reste sur l'accueil.
 - Pour la relire : Espace équipage, onglet Groupe, « À quoi sert l'appli ? ».
 - Préparation des prochains voyages : rien ne change à l'écran.
-- Jeu : un bouton « Rejouer » après « Dans le bon ordre » et « Alphabet radio ». Sur un téléphone neuf, la fin n'annonce plus « Badge gagné » tant que l'équipage n'est pas arrivé. Quelques phrases sous le podium sont plus justes.
 - Carte : les traits de route contournent les îlots et les bouts de côte qu'ils coupaient.
 - Photos du bateau : les photos en hauteur et le plan ne sont plus coupés dans la bande, on change de photo en grand en glissant le doigt, et elle prend la hauteur sur un téléphone couché.
 
