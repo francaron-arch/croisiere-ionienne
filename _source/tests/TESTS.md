@@ -59,7 +59,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U43 | Escale remise à sa place d'origine | unit |
 | U44 | Champ reçu « rep » filtré | unit |
 | U45 | Règles à coller : invitation lue dans un texte collé (ponctuation, autre site, lien visiteur), même empreinte pour la vraie appli et la recette | unit |
-| U461 | Règles : texte court pour le collage du téléphone (limite de 20 000 signes), sans rien perdre des règles ; il dit sa fin (#32) | auto (unit.js) |
+| U461 | Règles : texte court pour le collage du téléphone (limite de 20 000 signes), sans rien perdre des règles ; il dit sa fin (#32) | unit |
+| U417 | Sauvegarde : tout dossier d'un voyage passé ouvert par les règles est remis par une restauration, sauf la liste des droits (#417) | unit |
 | U47 | Règles à coller : tous les voyages connus du téléphone listés, le dernier ouvert repéré, clés d'essai signalées | unit |
 | U46 | Règles à coller : texte complet, liste vide ou empreinte abîmée refusée, retour arrière | unit |
 | U48 | Badges : fiche d'équipage filtrée (identifiants simples, sans doublon) | unit |
@@ -565,6 +566,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E4046 | Effacer un voyage puis en ouvrir un autre avant la fin : l'autre reste à l'écran, même en chargement ; la liste ne propose plus l'effacé et reste utilisable (#400) | auto (voyages-e2e.js) |
 | E4047 | « Ne plus essayer la 3.0 » quand le téléphone refuse d'effacer les copies : une fenêtre le dit avant de recharger, et la marque reste (#403) | auto (voyages-e2e.js) |
 | E4048 | Changer de compte avec « Par personne » ouvert : les adresses de l'ancien compte quittent l'écran ; pendant qu'un voyage s'efface, la page d'un autre le dit ; un voyage effacé n'est plus à cocher et ne reçoit plus d'accès (#402) | auto (voyages-e2e.js) |
+| E4049 | « Mes voyages » quand la base refuse ou tombe en panne : jamais « aucun voyage passé », mais « Réessayer » (#417) | auto (voyages-e2e.js) |
 | L1 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import complet du voyage inventé, mêmes documents que la base en mémoire des essais d'écran | auto (émulateur) |
 | L2 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : qui lit quoi : non désigné, anonyme, désigné (photos ouvertes et non cachées seulement, aucune écriture), rien pendant un import inachevé | auto (émulateur) |
 | L3 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import coupé après chaque écriture puis repris : jamais « complet » avant la fin, même résultat qu'un import d'une traite | auto (émulateur) |
@@ -577,6 +579,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | G4 | Lot « partager et garder » (`partager-emu.mjs`), chaque scénario sur la vraie base d'essai avec les vraies règles et sur la base en mémoire : silence et session absente : jamais une liste vide à la place d'une panne (#401, #402, #403) | auto (émulateur) |
 | G5 | Lot « partager et garder » (`partager-emu.mjs`), chaque scénario sur la vraie base d'essai avec les vraies règles et sur la base en mémoire : restauration après un retrait : la photo effacée ne revient pas (#401, #402, #403) | auto (émulateur) |
 | G6 | Lot « partager et garder » (`partager-emu.mjs`), chaque scénario sur la vraie base d'essai avec les vraies règles et sur la base en mémoire : sans invitation : la connexion des voyages s'ouvre seule (#401, #402, #403) | auto (émulateur) |
+| V1 à V4 | Voyage inventé entré par le vrai import, puis copié, abîmé, perdu et remis par les vrais robots de sauvegarde (`sauve-emu.mjs`) : même contenu, photo retirée absente, aucun accès revenu, répétition réussie, voyage de la recette ignoré (#417) | auto (émulateur) |
 
 ## Démo à partager
 

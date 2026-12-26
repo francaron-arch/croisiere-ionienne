@@ -348,6 +348,12 @@ test('U46 règles : texte à coller complet, sans repère ni doublon ; liste vid
   assert.ok(!/@@|MODÈLE|hashing\.sha256\(k/.test(o)); assert.equal(o.split('return true;').length, 2);
   assert.throws(() => RG.remplir('autre', [a])); assert.throws(() => RG.ouvrir('autre'));
 });
+test('U417 sauvegarde : tout dossier d\'un voyage passé ouvert par les règles est remis par une restauration, sauf la liste des droits', () => {
+  const V = MODELE.slice(MODELE.indexOf('match /voyages/{v} {')), B = require('../backup/lib.js').VOY_CONTENU;
+  const dossiers = [...V.matchAll(/match \/([a-z]+)\/\{/g)].map(m => m[1]).filter(c => c !== 'voyages').concat(eval(/return col in (\[[^\]]*\]);/.exec(V)[1]));
+  // « auteurs » (adresses) est copié, jamais remis : c'est un droit. Un nouveau dossier va dans VOY_CONTENU ou ici, en sachant pourquoi.
+  assert.deepEqual([...new Set(dossiers)].filter(c => !B.includes(c)), ['auteurs']); assert.deepEqual(B.filter(c => !dossiers.includes(c)), []);
+});
 test('U461 règles : texte court pour le collage du téléphone, sans rien perdre des règles ; il dit sa fin', async () => {
   const E = await Promise.all(['a', 'b', 'c', 'd'].map(RG.empreinte)), t = RG.remplir(MODELE, E), L = t.split('\n');
   assert.ok(t.length < RG.LIMITE && RG.LIMITE < 20000, 'trop long : ' + t.length); assert.ok(RG.ouvrir(MODELE).length < RG.LIMITE);

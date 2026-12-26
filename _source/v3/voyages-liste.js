@@ -116,7 +116,7 @@ async function vyCharge(doux){const tour=++VYE.tour,la=()=>tour===VYE.tour,sur=(
     const uid=B.moi().google?B.moi().uid:"";if(uid!==vyCompteCle())G=[]; /* les copies d'un autre compte ne se montrent pas */
     await vyCompteVu(uid);if(!la())return;
     if(!uid){VYE.etat="anonyme";VYE.liste=null;VYE.couv={};VYE.couvDe={};dessine();return}
-    let L;try{L=await voyListe(B,vyRec())}catch(e){rate(e&&e.code==="reseau"?"reseau":e&&e.code==="quota"?"quota":"vide");return}
+    let L;try{L=await voyListe(B,vyRec())}catch(e){rate(e&&e.code==="reseau"?"reseau":e&&e.code==="quota"?"quota":"refus");return} /* jamais « aucun voyage » sans réponse de la base (26/12) */
     if(!la())return;clearTimeout(mi);const change=!doux||JSON.stringify(L)!==JSON.stringify(VYE.liste);VYE.liste=L;VYE.etat="ok";VYE.vuL=Date.now();VYE.couvManque=false;if(change){VYE.groupe=null;dessine()}
     await vyCouvertures(B,L,tour);await vyDemandesDe(B,L,tour);if(la())vyVerifie()}
   finally{clearTimeout(mi)}}
@@ -153,13 +153,14 @@ function vyListeHtml(vue){const L=VYE.liste||[],B=vyBase(),moi=B?B.moi():{},bt=(
   /* sans réseau : la même phrase pour toute personne connectée avec Google, qu'elle ait des voyages ou non */
   else if(VYE.etat==="reseau")h+='<div class="empty">Les voyages passés demandent du réseau.<br><button class="btn s sm" data-vy="relire">Réessayer</button></div>';
   else if(VYE.etat==="quota")h+='<div class="empty">La base a atteint sa limite pour aujourd\'hui. Réessaie demain.<br><button class="btn s sm" data-vy="relire">Réessayer</button></div>';
+  else if(VYE.etat==="refus")h+='<div class="empty" role="status">La base a refusé, ou n\'a pas répondu comme prévu : on ne sait pas si tu as des voyages passés.<br><button class="btn s sm" data-vy="relire">Réessayer</button></div>';
   else if(VYE.etat==="anonyme"){
     /* le skipper se connecte ici avec le compte Google déjà relié à son appareil dans « Mode skipper » ; sans ce
        compte, on l'y envoie d'abord (le relier après changerait l'identité de l'appareil) */
     const lie=typeof ST==="object"&&ST&&ST.isGoogle&&ST.isGoogle();
     if(ISSK)h+='<p class="hint2">'+(lie||!B||B.memoire?"Pour importer ou relire un voyage passé, connecte-toi avec ton compte Google.":"Pour importer ou relire un voyage passé, connecte-toi d'abord avec Google dans « Mode skipper ».")+'</p>';
     if(B&&B.connecter&&(!ISSK||lie||B.memoire))h+='<p class="hint2 vyinv">Invité à relire un ancien voyage ? <button class="btn s sm" data-vy="google">Se connecter avec Google</button></p>'}
-  if(VYE.etat==="ok"||VYE.etat==="vide"||VYE.etat==="copie"){
+  if(VYE.etat==="ok"||VYE.etat==="copie"){
     if(!L.length)h+='<p class="hint2">Aucun voyage passé pour ce compte.</p>';
     else if(vue==="cartes")h+=vyToutesHtml(L);
     else if(vue==="annees")h+=voyAnnees(L).map(([an,l])=>'<h3>'+esc(an)+'</h3>'+l.map(v=>'<button class="vyan" data-vy="ouvrir" data-id="'+esc(v.id)+'"><b>'+esc(v.titre)+'</b><span>'+esc(voyPeriode(v.debut,v.fin))+'</span><em>'+esc(voyMeteoTexte(v.meteo))+'</em></button>').join("")).join("");

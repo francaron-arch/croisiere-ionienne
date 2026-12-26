@@ -652,6 +652,14 @@ T('E4048', 'Changer de compte avec « Par personne » ouvert : les adresses de l
   await p.evaluate(m => { VYT.base().connecter = () => new Promise(o => { window.FIN = () => { VYT.base()._moi(m); o({ ok: true }); }; }); }, AUTRE); await clic(p, '[data-vy="cpt-ch"]', 300); await clic(p, '[data-vy="personnes"]', 500);
   await p.evaluate(() => window.FIN()); await attend(p, () => (VYT.haut() || {}).vue === 'liste' && !VYT.E.pa, 'écran de l\'ancien compte encore là', 5000); ok(!/Inventé|designe@/.test(await txt(p, '#vyB')), 'reste de l\'ancien compte : ' + await txt(p, '#vyB')); return p;
 });
+T('E4049', '« Mes voyages » quand la base refuse ou tombe en panne : on ne dit pas « aucun voyage passé », on propose de réessayer', async () => {
+  const p = await page(); await ouvre(p); await mesVoyages(p); await listePrete(p);
+  for (const code of ['permission-denied', 'erreur']) {
+    await p.evaluate(c => { const B = VYT.base(); window.vraie = window.vraie || B.liste; B.liste = () => Promise.reject({ code: c }); document.querySelector('#vyP [data-vy="fermer"]').click(); }, code); await sleep(300); await mesVoyages(p);
+    const t = await txt(p, '#vyB'); ok(/La base a refusé/.test(t) && !/Aucun voyage passé/.test(t), code + ' : ' + t);
+  }
+  await p.evaluate(() => { VYT.base().liste = window.vraie; }); await clic(p, '#vyB [data-vy="relire"]', 300); ok(!/La base a refusé/.test(await txt(p, '#vyB')), 'le refus reste affiché');
+});
 T('E4043', 'Compte refusé par un lien, puis réseau coupé : la copie gardée par l\'autre compte ne se voit pas ; elle n\'est pas effacée', async () => {
   const { g, id } = await ouvert(), p = await page(), AUTRE = { uid: 'u-autre', google: true, mel: 'autre@example.com', chef: false }; await dansVoyage(p, DESIGNE, g); await garde(p);
   await rouvre(p, { moi: AUTRE, g, hash: lienDe(id) }); await attend(p, () => VYT.E.lienE === 'refus', 'refus'); await clic(p, '#vyP [data-vy="fermer"]', 500); await p.setOfflineMode(true); await mesVoyages(p); await sleep(900); ok(!/Inventées/.test(await txt(p, '#vyB')), 'copie d\'un autre compte lisible'); await p.setOfflineMode(false); ok((await copie(p)).v.length === 1, 'copie effacée'); return p;

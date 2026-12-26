@@ -739,7 +739,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Quand j'ai touché « Essayer la 3.0 », je vois « Mes voyages » sur l'accueil, sous « Espace équipage ». L'aperçu « comme mes proches » et la vraie appli ne l'ont pas ; un visiteur ne l'a que si un voyage passé s'est déjà ouvert sur son téléphone par un lien (#402).
 - Quand je l'ouvre, je vois la croisière en cours en tête (elle s'ouvre sans réseau), puis mes voyages passés, du plus récent au plus ancien, avec dates et milles à la voile (« au moins » quand un jour n'a pas de nombre).
 - Quand je touche « Carte », je vois un point par endroit ; deux voyages au même endroit se choisissent sous la carte. « Années » les range par année avec la météo de la semaine.
-- Sans compte Google, je vois seulement l'invitation à me connecter ; avec un compte qui n'a aucun voyage, « Aucun voyage passé pour ce compte ». Rien ne dit qu'il en existe pour d'autres.
+- Sans compte Google, je vois seulement l'invitation à me connecter ; avec un compte qui n'a aucun voyage, « Aucun voyage passé pour ce compte ». Rien ne dit qu'il en existe pour d'autres. Si la base refuse ou tombe en panne, l'écran le dit et propose « Réessayer » : jamais « aucun voyage » sans sa réponse (26/12).
 - Sans réseau : les voyages gardés sur ce téléphone (#403), sinon « Les voyages passés demandent du réseau » et « Réessayer ».
 - « Retour » d'Android recule d'un écran à la fois, jusqu'à l'accueil. À la fermeture, rien du voyage ne reste dans le téléphone, sauf si j'ai choisi de le garder (#403).
 - Rien n'est demandé à la base ni à Google tant que je n'ai pas touché « Mes voyages ».
