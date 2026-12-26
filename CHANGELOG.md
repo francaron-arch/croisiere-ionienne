@@ -4,7 +4,8 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.17.1
 
-## 2.21.1 · 26/12
+## 2.22.0 · 26/12
+- Skipper : « Ce qui sert » s'ouvre dans l'appli. Il montre ce qui est utilisé, semaine par semaine, et la participation de l'équipage, sans aucun prénom. Il reste lisible hors ligne.
 - Jeu : un bouton « Rejouer » après « Dans le bon ordre » et « Alphabet radio ». Sur un téléphone neuf, la fin n'annonce plus « Badge gagné » tant que l'équipage n'est pas arrivé. Quelques phrases sous le podium sont plus justes.
 
 ## 2.21.0 · 26/12
