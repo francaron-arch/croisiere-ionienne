@@ -318,6 +318,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E191 | Météo du carnet : corriger, saisir, revenir au calcul ; relevé troué ; samedi du retour ; proposition à l'identifiant d'une météo refusée (#35) | auto |
 | E193 | Météo du carnet : rôle illisible au démarrage, rien n'est calculé ; redemandé à la réouverture du panneau (#35) | auto |
 | E194 | Météo du carnet : « Ajouter » prérempli avec la journée, sinon le jour noté le plus proche, hors ligne aussi ; rien d'enregistré sans « Enregistrer » ; vide sans rien de connu ; saisie commencée jamais remplacée (#35) | auto |
+| E293 | Météo du carnet : saisie abandonnée en fermant le panneau (✕, « retour ») ; enregistrement refusé, tout de suite ou après coup, saisie gardée ; correction reçue pendant « Revenir au calcul » (#293) | auto |
 | E192 | Météo du carnet ouverte bien plus tard : demandée à l'archive (#35) ; la recette est dans R1 | auto |
 | I14 | Impression réelle ou PDF depuis un téléphone (adresse comprise), pincement puis fermeture, « retour » Android | main |
 | E68 | Réseau qui ne répond plus : l'appli gardée s'ouvre en quelques secondes (#137) | auto |
@@ -483,3 +484,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.9.0 | Mesure d'usage (#276) : U177 à U179, E240, B7 étendu (33 noms, fiche pleine, nombre à virgule), U131, U133, U134, E110 à E113 et F9 suivent ; unitaires, règles, E11x, E240 et F9 en local, le reste par GitHub. |
 | 26/12/2026 | v2.9.1 | Hors ligne : une fausse réponse « OK » ne remplace plus la copie (#288) : X288 (échoue avec l'ancien `sw.js`), U2880 ; toute la suite. |
 | 26/12/2026 | v2.9.2 | Accueil en deux zones, boutons moins hauts (#280) : E105 mesure la zone touchable (44 points) et la place des deux zones ; toute la suite. |
+| 26/12/2026 | v2.9.3 | Météo du carnet, petits restes (#293) : E293 ; toute la suite. |
