@@ -57,7 +57,7 @@ function vyClic(e){const t=e.target.closest("[data-vy]");if(!t||t.disabled)retur
   if(a==="fermer"){if(VYE.imp&&VYE.imp.encours&&!confirm("Arrêter l'import ? Ce qui est déjà entré reste, tu pourras le reprendre avec le même fichier."))return;if(VYE.imp)VYE.imp.stop=true;vyFermer()}
   else if(a==="retour")history.back(); /* le même chemin que « retour » d'Android */
   else if(a==="mode"){if(id==="liste"){if(vyHaut().vue!=="liste")history.back()}else if(vyHaut().vue!==id)vyVa({vue:id})}
-  else if(a==="2027"){vyFermer();enter()}
+  else if(a==="avenir"){vyFermer();enter()}
   else if(a==="ouvrir")vyOuvreVoyage(id)
   else if(a==="groupe"){VYE.groupe=+id;vyDessine()}
   else if(a==="relire")vyCharge()
@@ -95,7 +95,7 @@ function vyListeHtml(vue){const L=VYE.liste||[],B=vyBase(),moi=B?B.moi():{},bt=(
   if(L.length)h+='<div class="vyseg" role="group" aria-label="Façon de voir">'+bt("liste","Liste","☰")+bt("cartes","Carte","🗺️")+bt("annees","Années","📅")+'</div>';
   if(VYE.msg)h+='<p class="alr" role="status">'+esc(VYE.msg)+'</p>';
   /* la croisière en cours, toujours en tête ; elle s'ouvre sans réseau */
-  if(TK&&vue!=="cartes")h+='<h3>À venir</h3><button class="vyc vy27" data-vy="2027"><span class="vyci">'+(img(eff(DAY[CDAYS[0]]).ph)?'<img src="'+esc(img(eff(DAY[CDAYS[0]]).ph))+'" alt="">':"")+'</span><span class="vyct"><b>'+esc(VOYAGE.nom)+'</b><span>'+esc(cnDates())+'</span><span>S\'ouvre aussi sans réseau</span></span></button>';
+  if(TK&&vue!=="cartes")h+='<h3>À venir</h3><button class="vyc vyav" data-vy="avenir"><span class="vyci">'+(img(eff(DAY[CDAYS[0]]).ph)?'<img src="'+esc(img(eff(DAY[CDAYS[0]]).ph))+'" alt="">':"")+'</span><span class="vyct"><b>'+esc(VOYAGE.nom)+'</b><span>'+esc(cnDates())+'</span><span>S\'ouvre aussi sans réseau</span></span></button>';
   if(VYE.etat==="charge")h+='<p class="hint2" role="status">Je cherche tes voyages passés…</p>';
   /* sans réseau : la même phrase pour toute personne connectée avec Google, qu'elle ait des voyages ou non */
   else if(VYE.etat==="reseau")h+='<div class="empty">Les voyages passés demandent du réseau.<br><button class="btn s sm" data-vy="relire">Réessayer</button></div>';

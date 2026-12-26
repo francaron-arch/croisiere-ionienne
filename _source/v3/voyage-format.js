@@ -214,7 +214,7 @@ function voyIdDe(hex,rec){return typeof hex==="string"&&/^[0-9a-f]{20,}$/.test(h
 /* depuis la recette, seuls les voyages « rec- » se listent, s'écrivent et s'effacent ; depuis la vraie appli, jamais */
 function voyIciOk(id,rec){return typeof id==="string"&&/^[a-z0-9][a-z0-9-]{0,39}$/.test(id)&&(id.slice(0,4)==="rec-")===!!rec}
 /* poids d'une écriture en octets (un accent compte double) */
-function voyPoids(x){const s=JSON.stringify(x);let n=s.length;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c>127)n+=c>2047?2:1}return n}
+function voyPoids(x){const s=JSON.stringify(x);let n=s.length;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c>127)n+=c>0x7FF?2:1}return n}
 /* [[col, id, données ou null, mode]] → lots de 3 Mo et 400 écritures au plus. « liees » : nombre d'écritures
    à ne jamais séparer (photo et grande image : 2). Une écriture de plus de 1 Mio est refusée : {erreur}. */
 function voyLots(E,liees){const M=voyMax(),k=liees||1,L=[];let lot=[],poids=0;
