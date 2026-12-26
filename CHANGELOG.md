@@ -5,10 +5,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 Dans la vraie appli : 2.17.1
 
 ## 2.23.0 · 26/12
+- Jeu : un bouton « Rejouer » après « Dans le bon ordre » et « Alphabet radio ». Sur un téléphone neuf, la fin n'annonce plus « Badge gagné » tant que l'équipage n'est pas arrivé. Quelques phrases sous le podium sont plus justes.
 - Skippers : un bouton « Skipper » sur l'accueil réunit les annonces, le lien visiteur, le mode équipier, le carnet à relire et « Ce qui sert ». Ces commandes quittent l'onglet Équipage.
 
 ## 2.22.2 · 26/12
-- Jeu : un bouton « Rejouer » après « Dans le bon ordre » et « Alphabet radio ». Sur un téléphone neuf, la fin n'annonce plus « Badge gagné » tant que l'équipage n'est pas arrivé. Quelques phrases sous le podium sont plus justes.
 - Fiche d'une escale venue d'une idée : le lien du « bon plan » se touche, et s'ouvre dans un nouvel onglet.
 - Chercher des idées : quand un des services de recherche ne répond pas, tu vois les résultats des autres, avec « Liste incomplète » et « Réessayer ».
 
