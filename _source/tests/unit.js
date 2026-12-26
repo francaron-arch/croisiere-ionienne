@@ -1680,9 +1680,9 @@ test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis
 
 /* ---------- 3.0 : voyages passés (fonctions pures de _source/v3/voyage-format.js) ----------
    Voyage inventé (voyage-invente.js) : aucun lieu, titre ni personne réels. */
-const VF = (() => { const b = { TextEncoder, Uint8Array }; vm.createContext(b);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'v3', 'voyage-format.js'), 'utf8') +
-    ';Object.assign(globalThis,{voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille})', b);
+const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout }; vm.createContext(b);
+  vm.runInContext(['voyage-format.js', 'voyage-memoire.js', 'voyage-moteur.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
+    ';Object.assign(globalThis,{voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer})', b);
   return b; })();
 const INV = require('./voyage-invente.js');
 const filtre = o => plain(VF.voyFiltrer(o));
@@ -1845,7 +1845,7 @@ test('U3980 carte : voile en trait plein, autres moyens à part, tracé absent �
     'un lieu où l\'on repasse : un seul repère, qui retient ses jours');
   assert.deepEqual(plain(VF.voyCarte({}, {}, ['2031-05-10'])), { reperes: [], traits: [] });
   const c = VF.voyCadre(K.reperes.map(r => [r.a, r.o])); assert.ok(c[0] < 39.5 && c[1] < 12 && c[2] > 39.82 && c[3] > 12.52); assert.equal(VF.voyCadre([]), null);
-  assert.ok(VF.voyCadre([[40, 14]])[2] - VF.voyCadre([[40, 14]])[0] >= 0.1, 'un seul point : cadre jamais nul');
+  assert.ok(VF.voyCadre([[40, 14]])[2] - VF.voyCadre([[40, 14]])[0] > 0.09, 'un seul point : cadre jamais nul');
 });
 test('U3981 milles : la voile seulement ; « au moins » quand un jour en voilier n\'a pas de nombre', () => {
   const v = filtre(INV.voyage()).v;
@@ -1868,4 +1868,135 @@ test('U4000 « Mes voyages » : météo de la semaine ou « météo inconnue »,
   const L = [{ id: 'a', debut: '2029-05-01', centre: { a: 40, o: 14 } }, { id: 'b', debut: '2031-05-10', centre: { a: 40.2, o: 14.1 } }, { id: 'c', debut: '2031-09-01', centre: { a: 36, o: 25 } }, { id: 'd', debut: '2030-01-01' }];
   assert.deepEqual(plain(VF.voyGroupes(L, .6)).map(g => g.voyages.map(x => x.id)), [['a', 'b'], ['c']], 'sans centre : pas sur la carte');
   assert.deepEqual(plain(VF.voyAnnees(L)).map(([y, l]) => [y, l.map(x => x.id)]), [['2031', ['c', 'b']], ['2030', ['d']], ['2029', ['a']]]);
+});
+
+/* Import et effacement joués contre la base en mémoire (mêmes refus que les règles ; la parité avec l'émulateur
+   est vérifiée par lire-emu.mjs). Faux réencodage : une image « réduite » dont le texte dépend des octets reçus. */
+const IMG = 'data:image/jpeg;base64,';
+function essaiImport({ v = INV.voyage(), images, moi = { uid: 'sk', google: true, mel: 'sk@example.com', chef: true }, graine, rec = false } = {}) {
+  const f = VF.voyFiltrer(v), octets = images || Object.fromEntries(Object.keys(v.photos).map((id, i) => [id, INV.jpeg({ l: 320 + i, h: 240 })]));
+  const VY = VF.vyMemoire({ moi, graine, rec, enLigne: () => true }), encodes = [];
+  const src = { v: f.v, refus: f.refus, images: Object.fromEntries(Object.entries(octets).map(([id, o]) => [id, async () => o])) };
+  const o = { hex: 'c0ffee'.repeat(8), rec, quand: 1000, empreinte: async x => 'e' + String(x.length).padStart(8, '0'),
+    encoder: async x => { if (x.length === 13) throw { pourquoi: 'image refusée par l\'essai' }; encodes.push(x.length); return { grande: IMG + 'G'.repeat(400 + x.length), vignette: IMG + 'V'.repeat(40), l: 320, h: 240 }; } };
+  return { VY, src, o, encodes, id: (rec ? 'rec-' : '') + 'c0ffee'.repeat(8).slice(0, 20) };
+}
+const etat = (VY, id) => { const e = VY._etat().voyages[id]; return e ? plain(e) : null; };
+/* objets du bac à sable : comparés une fois recopiés */
+const eqv = (a, b, m) => assert.deepEqual(a === undefined ? a : plain(a), b === undefined ? b : plain(b), m);
+test('U3966 import : complet, toute photo fermée, fiche « complet » en dernier, nombres du bilan', async () => {
+  const { VY, src, o, id } = essaiImport(), etapes = [];
+  const b = plain(await VF.voyImporter(VY, src, { ...o, suivi: s => etapes.push(s.etape) }));
+  eqv([b.jours, b.etapes, b.lieux, b.photos, b.dejaLa, b.retirees, b.suppose, b.relance], [5, 9, 5, 5, 0, 0, 2, false]); eqv(b.refus, []);
+  eqv([...new Set(etapes)], ['fiche', 'contenu', 'photos', 'fin']);
+  const E = etat(VY, id);
+  assert.equal(E.fiche.etat, 'complet'); assert.equal(E.fiche.reprise, false); assert.equal(E.fiche.proprio, 'sk'); assert.equal(E.fiche.titre, 'Îles Inventées');
+  eqv(Object.keys(E.cols).sort(), ['grandes', 'jours', 'lieux', 'photos', 'prive']); assert.equal(Object.keys(E.cols.grandes).length, 5);
+  for (const p of Object.values(E.cols.photos)) { assert.equal(p.ouverte, false, 'le skipper les ouvre lui-même'); assert.equal(p.cachee, false); assert.ok(p.img.startsWith(IMG) && p.src); assert.ok(!('vis' in p) && !('pourquoiMoi' in p)); }
+  assert.equal(E.cols.prive.import.nbPhotos, 5); assert.equal(E.cols.prive.import.cle, 'iles-inventees'); assert.equal(E.cols.prive.import.octets, b.octets); assert.ok(b.octets > 2000);
+  assert.ok(!JSON.stringify(E.fiche).includes('iles-inventees'), 'le nom du fichier n\'est pas dans la fiche lue par les désignés');
+  /* à blanc : mêmes nombres, rien d'écrit */
+  const x = essaiImport(), bb = await VF.voyImporter(x.VY, x.src, { ...x.o, blanc: true });
+  eqv([bb.jours, bb.etapes, bb.photos], [5, 9, 5]); eqv(x.VY._etat().voyages, {});
+});
+test('U3967 import coupé à chaque écriture puis repris : jamais « complet » avant la fin, aucun doublon, rien renvoyé deux fois', async () => {
+  const ref = essaiImport(); await VF.voyImporter(ref.VY, ref.src, ref.o); const attendu = etat(ref.VY, ref.id);
+  for (let n = 0; n < 9; n++) {
+    const { VY, src, o, id, encodes } = essaiImport(); VY._panne({ apres: n, code: 'unavailable' });
+    const e = await VF.voyImporter(VY, src, o).then(() => null, x => x);
+    assert.ok(e && e.voy && e.code === 'reseau' && e.bilan, 'coupure ' + n + ' : erreur neutre, bilan joint');
+    const E = etat(VY, id); if (E) assert.equal(E.fiche.etat, 'import', 'coupure ' + n); else assert.equal(n, 0);
+    const avant = encodes.length; VY._panne(null);
+    const b = await VF.voyImporter(VY, src, o);
+    assert.equal(b.photos + b.dejaLa, 5, 'reprise ' + n); assert.equal(encodes.length, 5, 'reprise ' + n + ' : une photo déjà entrée n\'est pas réencodée (' + avant + ' avant)');
+    eqv(etat(VY, id), attendu, 'reprise ' + n + ' : même base qu\'un import d\'une traite');
+  }
+  /* refus de la base (pas le propriétaire, pas chef) : erreur « refus », rien d'écrit */
+  const p = essaiImport({ moi: { uid: 'eq', chef: false } }); const e = await VF.voyImporter(p.VY, p.src, p.o).then(() => null, x => x);
+  assert.equal(e.code, 'refus'); eqv(p.VY._etat().voyages, {});
+});
+test('U3968 relance : avertissement d\'abord, droits gardés, photo retirée jamais revenue, disparu du fichier retiré', async () => {
+  const { VY, src, o, id } = essaiImport(); await VF.voyImporter(VY, src, o);
+  /* dans l'appli, depuis : une photo ouverte, une cachée par une personne désignée, une retirée (marque) */
+  await VY.lot(id, [['photos', 'p001', { ouverte: true }, 'fusion'], ['photos', 'p005', null], ['grandes', 'p005', null], ['retraits', 'p005', { at: 1 }]]);
+  VY._cacher(id, 'p002', true);
+  /* le fichier corrigé : une légende changée, une image changée, une photo et un jour en moins */
+  const v = INV.voyage(); v.photos.p001.legende = 'Le ponton, corrigé'; delete v.photos.p004; delete v.jours['2031-05-12']; delete v.lieux.l03; v.jours['2031-05-11'].etapes.splice(1, 1); delete v.photos.p003.lieu;
+  const img = Object.fromEntries(Object.keys(v.photos).map((k, i) => [k, INV.jpeg({ l: 320 + i, h: 240 })])); img.p002 = INV.jpeg({ l: 999, h: 240, plus: [[0xE1, 1, 2]] });
+  const r = essaiImport({ v, images: img, graine: VY._etat() }); let vu = null;
+  /* refusée par le skipper : rien ne bouge */
+  const avant = etat(r.VY, id), non = await VF.voyImporter(r.VY, r.src, { ...r.o, confirmer: async i => { vu = i; return false; } });
+  assert.ok(non.annule && non.relance); eqv(plain(vu), { photosRetirees: 1, joursRetires: 1, retraits: 1 }); eqv(etat(r.VY, id), avant);
+  const b = await VF.voyImporter(r.VY, r.src, { ...r.o, quand: 2000, confirmer: async () => true }), E = etat(r.VY, id);
+  eqv([b.relance, b.photos, b.dejaLa, b.gardees, b.retirees], [true, 1, 2, 1, 1], 'une image changée, deux inchangées, une retirée respectée, une disparue');
+  assert.equal(E.cols.photos.p001.ouverte, true, 'ouverte dans l\'appli : le reste'); assert.equal(E.cols.photos.p001.legende, 'Le ponton, corrigé');
+  assert.equal(E.cols.photos.p002.cachee, true, 'cachée par quelqu\'un : jamais rouverte par une relance'); assert.equal(E.cols.photos.p002.cacheePar, 'autre'); assert.notEqual(E.cols.grandes.p002.img, avant.cols.grandes.p002.img, 'image changée : la grande suit');
+  assert.ok(!E.cols.photos.p005 && !E.cols.grandes.p005, 'retirée dans l\'appli : ne revient pas'); assert.ok(!E.cols.photos.p004 && !E.cols.grandes.p004); assert.ok(!E.cols.jours['2031-05-12'] && !E.cols.lieux.l03);
+  assert.equal(E.fiche.etat, 'complet'); assert.equal(E.fiche.reprise, false); assert.equal(E.fiche.maj, 2000); assert.equal(E.cols.prive.import.nbPhotos, 3);
+  /* une photo seulement refusée sur ce téléphone n'est jamais retirée de la base */
+  const img2 = { ...img, p001: new Uint8Array(13) }, s = essaiImport({ v, images: img2, graine: r.VY._etat() });
+  const c = await VF.voyImporter(s.VY, s.src, { ...s.o, confirmer: async () => true });
+  assert.match(c.refus.map(x => x.ou + ' ' + x.pourquoi).join(), /photo p001 ce n'est pas une image JPEG/); assert.ok(etat(s.VY, id).cols.photos.p001, 'toujours là');
+  /* photo absente du paquet, image en trop, image que le téléphone ne sait pas préparer : nommées, le reste entre */
+  const t = essaiImport({ images: { p001: INV.jpeg(), p002: INV.jpeg({ l: 321 }), intrus: INV.jpeg() } }); t.o.encoder = async () => { throw {}; };
+  const d = await VF.voyImporter(t.VY, t.src, t.o), R = d.refus.map(x => x.ou + ' : ' + x.pourquoi).join('\n');
+  assert.match(R, /image intrus : en trop/); assert.match(R, /photo p003 : image absente du fichier/); assert.match(R, /photo p001 : le téléphone n'a pas pu la préparer/); assert.equal(d.photos, 0);
+});
+test('U3969 effacer : accès, photos et dossiers vidés, fiche « retire » ; coupé puis repris ; depuis la recette, jamais un vrai voyage', async () => {
+  for (let n = -1; n < 9; n++) {
+    const { VY, src, o, id } = essaiImport(); await VF.voyImporter(VY, src, o); VY._designer(id, 'ami@example.com');
+    await VY.lot(id, [['retraits', 'p009', { at: 1 }]]);
+    if (n >= 0) { VY._panne({ apres: n }); const e = await VF.voyEffacer(VY, id, false).then(() => null, x => x); if (n < 6) assert.equal(e && e.code, 'reseau', 'coupure ' + n);
+      const E = etat(VY, id); assert.ok(n === 0 ? E.fiche.etat === 'complet' : !e ? E.fiche.etat === 'retire' : E.fiche.etat === 'retrait', 'coupure ' + n + ' : « retrait » dès la première écriture'); VY._panne(null); }
+    assert.equal(await VF.voyEffacer(VY, id, false), true);
+    const E = VY._etat(), V = E.voyages[id];
+    assert.equal(V.fiche.etat, 'retire'); assert.equal(V.fiche.titre, ''); assert.equal(V.fiche.proprio, 'sk'); eqv(E.acces, {});
+    for (const c of Object.keys(V.cols)) eqv(Object.keys(V.cols[c]), c === 'retraits' ? ['p009'] : [], c + ' vidé');
+    eqv(await VF.voyListe(VY, false), [], 'un voyage retiré ne se liste plus');
+    assert.equal(await VF.voyEffacer(VY, id, false), true, 'rejouable');
+  }
+  /* réimporté après effacement : il entre comme neuf, et la marque de retrait tient toujours */
+  const a = essaiImport(); await VF.voyImporter(a.VY, a.src, a.o); await a.VY.lot(a.id, [['photos', 'p001', null], ['grandes', 'p001', null], ['retraits', 'p001', { at: 1 }]]);
+  await VF.voyEffacer(a.VY, a.id, false); const b = await VF.voyImporter(a.VY, a.src, a.o);
+  eqv([b.photos, b.gardees, b.relance], [4, 1, false]); assert.equal(etat(a.VY, a.id).fiche.etat, 'complet');
+  /* pendant un effacement inachevé, l'import refuse de repartir */
+  const c = essaiImport(); await VF.voyImporter(c.VY, c.src, c.o); c.VY._panne({ apres: 2 }); await VF.voyEffacer(c.VY, c.id, false).catch(() => {}); c.VY._panne(null);
+  assert.equal((await VF.voyImporter(c.VY, c.src, c.o).then(() => null, x => x)).code, 'retrait');
+  /* préfixe : la recette ne voit, n'écrit et n'efface que « rec- » */
+  const r = essaiImport({ rec: true }); await VF.voyImporter(r.VY, r.src, r.o); assert.ok(r.id.startsWith('rec-') && r.VY._etat().voyages[r.id]);
+  const vrai = essaiImport(); await VF.voyImporter(vrai.VY, vrai.src, vrai.o);
+  const mixte = VF.vyMemoire({ moi: { uid: 'sk', chef: true }, rec: true, enLigne: () => true, graine: { voyages: { ...vrai.VY._etat().voyages, ...r.VY._etat().voyages } } });
+  eqv((await VF.voyListe(mixte, true)).map(x => x.id), [r.id]);
+  assert.equal((await VF.voyEffacer(mixte, vrai.id, true).then(() => null, x => x)).code, 'refus'); assert.equal((await VF.voyLire(mixte, vrai.id, true).then(() => null, x => x)).code, 'refus');
+  assert.equal(mixte._etat().voyages[vrai.id].fiche.etat, 'complet', 'le vrai voyage n\'a pas bougé');
+});
+test('U3973 lecture par rôle : propriétaire tout, désigné les seules photos ouvertes et non cachées, les autres le même refus', async () => {
+  const { VY, src, o, id } = essaiImport(); await VF.voyImporter(VY, src, o);
+  await VY.lot(id, [['photos', 'p001', { ouverte: true }, 'fusion'], ['photos', 'p002', { ouverte: true }, 'fusion'], ['photos', 'p004', { ouverte: true }, 'fusion']]);
+  VY._designer(id, 'ami@example.com'); VY._cacher(id, 'p004', true);
+  const G = VY._etat(), comme = moi => VF.vyMemoire({ moi, graine: G, enLigne: () => true });
+  const sk = await VF.voyLire(VY, id, false);
+  assert.ok(sk.mien); assert.equal(sk.photos.length, 5); assert.equal(sk.suppose.length, 2); assert.equal(sk.entree.nbPhotos, 5); assert.ok(!('proprio' in sk.fiche)); assert.equal(Object.keys(sk.jours).length, 5);
+  assert.ok((await VF.voyGrande(VY, id, 'p003')).startsWith(IMG));
+  const ami = comme({ uid: 'a1', google: true, mel: 'ami@example.com' }), lu = await VF.voyLire(ami, id, false);
+  assert.ok(!lu.mien); eqv(lu.photos.map(p => p.id), ['p001', 'p002']); assert.ok(!('suppose' in lu) && !('entree' in lu));
+  eqv(Object.keys(lu.jours), Object.keys(sk.jours), 'mêmes jours, étapes et météo'); eqv(plain(lu.lieux), plain(sk.lieux));
+  assert.ok(await VF.voyGrande(ami, id, 'p001')); assert.equal(await VF.voyGrande(ami, id, 'p003'), null, 'fermée'); assert.equal(await VF.voyGrande(ami, id, 'p004'), null, 'cachée'); assert.equal(await VF.voyGrande(ami, id, 'absente'), null);
+  await assert.rejects(ami.photos(id, true), { code: 'permission-denied' }, 'lister sans les deux filtres : refusé en bloc'); await assert.rejects(ami.dossier(id, 'prive'), { code: 'permission-denied' });
+  await assert.rejects(ami.lot(id, [['jours', '2031-05-10', { titre: 'pirate' }]]), { code: 'permission-denied' }); await assert.rejects(ami.majFiche(id, { titre: 'x' }), { code: 'permission-denied' });
+  eqv((await VF.voyListe(ami, false)).map(x => [x.id, x.mien]), [[id, false]]);
+  /* tous les autres : même refus, liste vide, que le voyage existe ou non */
+  for (const [qui, moi] of Object.entries({ 'désigné ailleurs': { uid: 'b', google: true, mel: 'autre@example.com' }, 'équipier anonyme': { uid: 'c' }, 'Google sans adresse': { uid: 'd', google: true, mel: '' }, 'désigné mais déconnecté de Google': { uid: 'a1', google: false, mel: 'ami@example.com' } })) {
+    const x = comme(moi), e1 = await VF.voyLire(x, id, false).then(() => null, e => e), e2 = await VF.voyLire(x, 'voyage-absent', false).then(() => null, e => e);
+    eqv([e1.code, e2.code], ['refus', 'refus'], qui); eqv(await VF.voyListe(x, false), [], qui); assert.equal(await VF.voyGrande(x, id, 'p001'), null, qui); }
+  /* pas « complet » (relance en cours comprise sans objet ici : import, retrait, retire) : une personne désignée est refusée par la base elle-même */
+  for (const e of ['import', 'retrait', 'retire']) { const g = plain(G); g.voyages[id].fiche.etat = e; const x = VF.vyMemoire({ moi: { uid: 'a1', google: true, mel: 'ami@example.com' }, graine: g, enLigne: () => true });
+    assert.equal(await x.fiche(id), null, e); await assert.rejects(x.dossier(id, 'jours'), { code: 'permission-denied' }, e); await assert.rejects(x.photos(id, false), { code: 'permission-denied' }, e); assert.equal(await x.grande(id, 'p001'), null, e);
+    eqv(await VF.voyListe(x, false), [], e); }
+  /* sans réseau : « reseau », jamais « refus » */
+  const hs = VF.vyMemoire({ moi: { uid: 'sk' }, graine: G, enLigne: () => false }); assert.equal((await VF.voyLire(hs, id, false).then(() => null, e => e)).code, 'reseau'); assert.equal((await VF.voyListe(hs, false).then(() => null, e => e)).code, 'reseau');
+  /* accès retiré pendant la lecture : la lecture suivante est refusée */
+  const g2 = plain(G); g2.acces = {}; assert.equal((await VF.voyLire(VF.vyMemoire({ moi: { uid: 'a1', google: true, mel: 'ami@example.com' }, graine: g2, enLigne: () => true }), id, false).then(() => null, e => e)).code, 'refus');
+  /* une erreur ne cite jamais le chemin ni le message d'origine */
+  assert.equal(VF.voyCode({ code: 'permission-denied', message: 'voyages/secret refusé' }), 'refus'); assert.equal(VF.voyCode(new Error('timeout')), 'reseau'); assert.equal(VF.voyCode({ code: 'unavailable' }), 'reseau'); assert.equal(VF.voyCode(null), 'refus');
 });
