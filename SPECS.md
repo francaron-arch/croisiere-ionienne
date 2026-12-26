@@ -453,7 +453,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 
 ## Hors ligne et mises à jour
 
-- ✅ v2.2.2 : les modifications encore en attente d'envoi font partie du programme gardé sur le téléphone (une journée remise à l'origine le reste après relance). « Partiront au retour du réseau » ne s'affiche que s'il y a des ajouts en attente. La police vient après : elle ne retarde jamais l'ouverture. La démo (`?local`) n'appelle jamais la base, visiteur compris. ✅ 26/12, v2.21.0 : comme la vraie base, elle refuse de modifier une fiche absente (message d'échec, rien de créé).
+- ✅ v2.2.2 : les modifications encore en attente d'envoi font partie du programme gardé sur le téléphone (une journée remise à l'origine le reste après relance). « Partiront au retour du réseau » ne s'affiche que s'il y a des modifications en attente. 🧪 v2.27.5 (#186) : une suppression seule en fait partie (le téléphone la note jusqu'à la réponse de la base, même après fermeture de l'appli) ; la consultation hors ligne n'affiche rien, et une suppression refusée donne le message d'échec (tant que l'appli est restée ouverte). La police vient après : elle ne retarde jamais l'ouverture. La démo (`?local`) n'appelle jamais la base, visiteur compris. ✅ 26/12, v2.21.0 : comme la vraie base, elle refuse de modifier une fiche absente (message d'échec, rien de créé).
 
 ✅
 
@@ -539,6 +539,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - ✅ Seuls les champs changés sont envoyés : si deux personnes corrigent le même champ, la dernière l'emporte. Hors ligne, la correction s'affiche tout de suite et part au retour du réseau.
 - ✅ Proposition publiée ou retirée pendant qu'on la corrige : un message, et la saisie reste à l'écran. Si la correction a été faite hors ligne, elle peut être perdue (jusqu'à la v1.25).
 - ✅ v1.27 : une correction faite hors ligne est gardée sur le téléphone ; si la proposition a été publiée ou retirée sans elle, le texte revient dans le formulaire avec un message.
+- 🧪 v2.27.4 (#368) : une correction en cours (jour, mot, photo) est gardée sur le téléphone. Si la page se recharge, le formulaire « Modifier le souvenir » revient avec elle ; une photo qui n'était pas prête est redemandée. Elle s'efface quand on enregistre ou annule. Enregistrer avant que les souvenirs soient arrivés ne crée rien : un message demande de réessayer. Une ancienne version de l'appli n'y touche pas.
 - ✅ v1.27 : « Publier » relit la proposition sur le serveur au moment de publier, et garde donc la dernière correction reçue par la base. Il faut du réseau ; sinon un message le dit et la proposition reste en attente.
 
 - ✅ v2.1.1 : la photo qu'on est en train de choisir reste, même si une donnée de l'équipage arrive au même moment.
@@ -697,7 +698,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 
 ## Version 3.0 en préparation (tickets #32, #395, #401, #406, #407)
 
-🧪 v2.27.2, **dans la recette seulement**. Rien de la 3.0 n'est dans la vraie appli ni dans la démo : ses fichiers sont dans `_source/v3/`, ajoutés par la seule construction de recette, et la recette charge son propre `fb.js` (`_source/v3/fb/`). Le test U3201 le vérifie.
+🧪 v2.27.2 et v2.27.6, **dans la recette seulement**. Rien de la 3.0 n'est dans la vraie appli ni dans la démo : ses fichiers sont dans `_source/v3/`, ajoutés par la seule construction de recette, et la recette charge son propre `fb.js` (`_source/v3/fb/`). Le test U3201 le vérifie.
 
 ### Essayer la 3.0 (recette, skipper)
 - Quand j'ouvre le menu « Skipper » de la recette, je vois en bas « Version 3.0 (à l'essai) » et le bouton « Essayer la 3.0 ». Tant que je ne l'ai pas touché, aucun écran de la 3.0 n'apparaît.
@@ -706,9 +707,58 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Sans réseau : « Vérification impossible sans réseau ». Autre échec, ou mode démo : « Vérification impossible pour l'instant ».
 - Un équipier de la recette ne voit pas ce bloc. Le choix « Essayer la 3.0 » est rangé avec les autres réglages de la recette (préfixe `rec:`) : la vraie appli ne le lit pas.
 
+### Qui peut lire un voyage passé (recette, skipper, 3.0 à l'essai) · 🧪 v2.27.6 (#395)
+- Les voyages passés ont leur propre connexion Google, à part de la croisière : quand je m'y connecte, je garde mon prénom, mes votes et mes droits de la croisière, et rien de ce qui est lu d'un voyage passé n'est gardé sur le téléphone. Seule la session Google y reste, jusqu'à « Se déconnecter » ou « Ne plus essayer la 3.0 ».
+- Quand j'ouvre le menu « Skipper » avec la 3.0 à l'essai, je vois « Voyages passés : qui peut lire » et « Se connecter avec Google » ; si l'appareil n'a pas encore de compte Google dans « Mode skipper », l'écran demande de commencer par là. Connecté, je vois avec quelle adresse (montrée à moi seul), « Changer de compte » et « Se déconnecter ».
+- Quand je touche un de mes voyages, je vois les adresses que j'ai désignées. J'en ajoute une (« Désigner ») : écrite avec des majuscules ou des espaces autour, elle est rangée en minuscules ; ce qui n'est pas une adresse est refusé avec un message. « Retirer » enlève l'accès, « Remettre » le rend d'un geste.
+- Quand je suis une personne désignée, je vois sous « On t'a ouvert » les voyages qu'on m'a ouverts, et jamais l'adresse d'une autre personne. Quand mon accès est retiré, le voyage disparaît à l'actualisation suivante ; un compte jamais désigné ne voit rien, que le voyage existe ou non.
+- Quand je ferme la fenêtre Google ou que la base refuse, un message dit quoi faire et rien n'a changé ; « Changer de compte » raté me laisse connecté ; la croisière marche toujours.
+- Quand je n'ai pas de réseau, le geste échoue et l'écran le dit ; il ne part pas plus tard, au retour du réseau. Si le réseau tombe juste après l'envoi ou si la réponse tarde, on ne sait pas si c'est passé : l'écran dit de toucher « Actualiser », qui relit les voyages et les personnes désignées (aussi ce qu'un autre appareil a changé).
+- L'adresse en cours de frappe n'est pas effacée quand l'écran se redessine, et le champ garde la main.
+- Rien d'un voyage passé (adresse désignée, nom de voyage) n'est rangé dans le journal de débogage du téléphone, même après un geste raté.
+- Si je me connecte ici avec un autre compte Google que celui de « Mode skipper », l'écran le dit.
+- Quand je me déconnecte, plus rien d'un voyage passé ne reste à l'écran.
+- En recette seulement : « Créer un voyage inventé (essai) », pour essayer sans vrai voyage ; il porte un identifiant « rec- », que la vraie appli ne lit jamais.
+- Tant que les règles de la 3.0 ne sont pas publiées, la base refuse et l'écran le dit (« La base a refusé »), dès « Voir mes voyages passés ».
+
 ### Droits de la 3.0 (règles écrites et essayées, **pas encore publiées**)
 - Contenu d'un voyage à venir en base (`trips/<clé>/voyage`) : l'équipage lit, le skipper seul écrit.
 - Voyage passé (`voyages/<v>`) : son propriétaire fait tout ; les personnes qu'il désigne par leur adresse Google lisent, et personne ne voit l'adresse d'un autre. La fiche ne se supprime pas (état « retiré »).
 - Photos : une personne désignée ne voit que les photos ouvertes et non cachées ; elle peut en cacher une, et revenir sur son geste pendant 10 minutes. Ajouts : 100 au plus par personne, sans adresse ; tout le monde peut en cacher un, le propriétaire seul le remet.
 - Historique : quand le skipper propriétaire le demande, le lien d'équipage ne lit ni n'écrit plus rien et la vitrine des proches est fermée ; le voyage se relit avec Google. Annuler rouvre le lien d'équipage, pas la vitrine.
 - Un second voyage se déclare en base, sans republier les règles.
+
+### Voyages passés : importer, lire, carte, « Mes voyages » (#396, #397, #398, #400)
+🧪 26/12/2026, **dans la recette seulement**, après « Essayer la 3.0 ». Écrans dans `_source/v3/voyage*.js` et `voyages.css` ; plan : `_source/plans/2026-12-26-lire-voyages-passes.md`. Tant que la connexion à part (#395) n'est pas branchée, les écrans tournent sur une base en mémoire en mode démo ; le moteur, lui, est essayé avec les vraies règles (L1 à L5).
+
+**« Mes voyages » (#400)**
+- Quand j'ai touché « Essayer la 3.0 », je vois « Mes voyages » sur l'accueil, sous « Espace équipage ». Un visiteur, l'aperçu « comme mes proches » et la vraie appli ne l'ont pas.
+- Quand je l'ouvre, je vois la croisière en cours en tête (elle s'ouvre sans réseau), puis mes voyages passés, du plus récent au plus ancien, avec dates et milles à la voile (« au moins » quand un jour n'a pas de nombre).
+- Quand je touche « Carte », je vois un point par endroit ; deux voyages au même endroit se choisissent sous la carte. « Années » les range par année avec la météo de la semaine.
+- Sans compte Google, je vois seulement l'invitation à me connecter ; avec un compte qui n'a aucun voyage, « Aucun voyage passé pour ce compte ». Rien ne dit qu'il en existe pour d'autres.
+- Sans réseau : « Les voyages passés demandent du réseau » et « Réessayer ».
+- « Retour » d'Android recule d'un écran à la fois, jusqu'à l'accueil. À la fermeture, rien du voyage ne reste dans le téléphone.
+- Rien n'est demandé à la base ni à Google tant que je n'ai pas touché « Mes voyages ».
+
+**Importer (#396), skipper seul**
+- Quand je choisis le fichier d'un voyage (un seul fichier, préparé à part), je vois d'abord ce qui va entrer : jours, étapes, lieux, photos, poids, et ce qui est refusé avec la raison. Rien n'est écrit avant « Importer ».
+- Un fichier qui n'est pas un voyage, coupé, ou d'un format plus récent est refusé avec sa phrase.
+- Chaque image est refaite par le téléphone : ni position, ni date, ni tampon caché, ni octet après la fin. Une image illisible est refusée seule, le reste entre.
+- **Toutes les photos entrent fermées (vues du skipper seul)** ; ce que le fichier propose (`vis`) est gardé dans le dossier réservé au skipper. Choix de Claude, à changer en ouvrant les photos depuis l'écran de partage (#401).
+- Si l'envoi s'arrête (réseau, écran quitté), je vois « Import en pause » et où il en est ; « Reprendre » continue sans doublon. Tant qu'il n'est pas complet, je suis seul à voir le voyage, marqué « Import inachevé » dans ma liste.
+- Un voyage déjà entré : je suis prévenu avant tout remplacement. « Remplacer » garde ce que j'ai réglé dans l'appli (photos ouvertes, cachées, retirées) et retire ce qui n'est plus dans le fichier, champ par champ (une légende ôtée disparaît). Une photo dont l'image a changé se referme. Pendant le remplacement, je suis seul à voir le voyage. Si je quitte l'écran sur l'avertissement, rien ne change.
+- Le bilan donne les jours, les étapes, les photos et la place utilisée. Si des photos n'ont pas pu entrer, il dit « Entré, sauf N photos » et pourquoi ; si le téléphone ne lit plus le fichier, l'import se met en pause et me demande de le rechoisir.
+- Une valeur mal écrite dans le fichier (preuve inconnue, heure impossible) est écartée et nommée dans l'aperçu.
+- « Effacer ce voyage » demande confirmation, retire les accès, vide les dossiers, puis marque la fiche « retirée » (elle ne se supprime pas).
+- Limites : grande image 300 000 signes, vignette 16 000, 60 Mo par voyage.
+
+**Lire (#397)**
+- Quand j'ouvre un voyage, je vois sa couverture (une à trois photos vedettes), son résumé (zone, milles, météo), puis un bandeau par jour ; un jour dont on ne sait rien dit « Rien de connu ce jour-là ».
+- Quand j'ouvre un jour, je vois ses étapes dans l'ordre, avec pour chacune d'où on le sait (position, photo, saisi) et ses photos.
+- Quand je touche une photo, la grande image se charge à ce moment-là ; sans réseau, l'écran le dit et propose de réessayer.
+- Skipper : un cadenas sur les photos fermées, la liste « À vérifier » (ce qui a été supposé à la reprise) et « Effacer ce voyage ».
+- Personne désignée : le même voyage, sans ces boutons, avec les seules photos ouvertes et non cachées. Refusé, absent ou retiré : le même message, « Ce voyage ne peut pas s'ouvrir ».
+
+**Carte (#398)**
+- Quand j'ouvre « Carte du voyage », je vois les étapes numérotées et le trajet : trait plein à la voile, tirets pour les autres moyens (avec ou sans tracé), pointillés pour un trajet à la voile sans tracé enregistré, dessiné en ligne droite (il peut couper une terre) ; le trait s'interrompt quand un jour est inconnu. Les milles ne comptent que la voile.
+- La carte simple (côtes simplifiées) marche sans réseau une fois le voyage ouvert. Avec du réseau, un fond détaillé est demandé à OpenFreeMap : il reçoit la région regardée, jamais le voyage, ses étapes ni son identifiant. S'il ne vient pas, la carte simple reste.

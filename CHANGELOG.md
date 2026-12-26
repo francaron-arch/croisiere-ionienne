@@ -4,6 +4,15 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.27.3
 
+## 2.27.6 · 26/12
+- Rien ne change dans l'appli : préparation technique, dans la recette seulement.
+
+## 2.27.5 · 26/12
+- Hors ligne, une suppression (ligne du sac, vote, souvenir…) est annoncée elle aussi : elle partira au retour du réseau, même après avoir fermé l'appli.
+
+## 2.27.4 · 26/12
+- Carnet : une correction en cours n'est plus perdue si la page se recharge.
+
 ## 2.27.3 · 26/12
 - Rangement d'une version d'essai ; rien de nouveau à l'écran.
 
