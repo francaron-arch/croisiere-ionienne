@@ -24,7 +24,7 @@ function majListe(){const v=majVus();if(!v||APERCU||PHASE()==="after")return[];
   const seqs=src=>Object.fromEntries(Object.entries(src).map(([k,d])=>[k,d.seq||d.stops]));
   return majNonVues(majCles(PROG,DAYO),v,now()).map(x=>{if(x.c==="days")return{...x,jour:x.id};
     const o=STOPS0.concat(POIS0).find(s=>s.id===x.id),base=Object.fromEntries(DAYS0.map(d=>[d.id,d.seq||d.stops]));
-    return{...x,jour:jourSpot(x.id,[Object.fromEntries(DAYS.map(d=>[d.id,seqOf(d)])),seqs(DAYO),seqs(LONGD),base],[(PROG[x.id]||{}).day,o&&o.day])}})}
+    return{...x,jour:jourSpot(x.id,[Object.fromEntries(DAYS.map(d=>[d.id,seqOf(d)])),seqs(DAYO),seqs(LONGD),seqs(applyProg.long0||{}) /* option longue d'origine : un spot supprimé n'est plus dans LONGD */,base],[(PROG[x.id]||{}).day,o&&o.day])}})}
 /* ligne de la carte d'une journée */
 function majLigne(jour){const L=majListe().filter(x=>x.jour===jour);
   return L.length?'<div class="majl"><span>📝 Programme modifié '+quandMaj(L[0].at,now())+'</span><button data-majok="'+jour+'">OK, vu</button></div>':""}
@@ -33,4 +33,5 @@ function majVu(jour){majNoter(majListe().filter(x=>x.jour===jour).map(x=>x.k));m
 function majRendu(){const B=$("majH");if(!B)return;const L=majListe(),x=L[0];
   const h=x?'<button class="majb" data-majjour="'+esc(x.jour)+'">📝 Programme modifié '+quandMaj(x.at,now())+' ›</button>':"";
   if(B.innerHTML!==h)B.innerHTML=h}
-$("majH").addEventListener("click",e=>{const b=e.target.closest("[data-majjour]");if(!b)return;$("goB").click();const j=b.dataset.majjour;if(DAY[j])setDay(j)});
+$("majH").addEventListener("click",e=>{const b=e.target.closest("[data-majjour]");if(!b)return;const j=b.dataset.majjour;if(!DAY[j]){majVu(j);return} /* journée introuvable : le toucher suffit à retirer la pastille */
+  $("goB").click();setDay(j)});

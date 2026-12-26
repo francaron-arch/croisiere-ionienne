@@ -1038,8 +1038,8 @@ test('U236 super badge : catégorie entière seulement ; vide, inconnu ou en dou
 /* ---------- programme modifié (#275) ---------- */
 test('U2750 toute écriture de prog ou days passe par progSet, qui pose la date (#275)', () => {
   const src = path.join(__dirname, '..', 'ext');
-  for (const f of fs.readdirSync(src).filter(f => f.endsWith('.js') && f !== 'modifs.js'))
-    assert.doesNotMatch(fs.readFileSync(path.join(src, f), 'utf8'), /ST\.(set|upd|add|move)\("(prog|days)"/, f);
+  for (const d of ['ext', 'app']) for (const f of fs.readdirSync(path.join(__dirname, '..', d)).filter(f => f.endsWith('.js') && f !== 'modifs.js'))
+    assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', d, f), 'utf8'), /ST\.(set|upd|add|move|del)\("(prog|days)"/, f);
   for (const m of ['skipper.js', 'carte.js', 'equipage.js'].flatMap(f => [...fs.readFileSync(path.join(src, f), 'utf8').matchAll(/progSet\(([^,]*),/g)]))
     assert.match(m[1], /^"(prog|days)"$/);
 });

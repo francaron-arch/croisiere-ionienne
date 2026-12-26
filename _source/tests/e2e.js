@@ -1393,7 +1393,8 @@ T('E37', 'Revenir au programme d’origine : la journée retrouve sa nuit, la pr
   await p.click('#dayBar .dseg:nth-child(3)'); await sleep(900);
   await p.$eval('#cards [data-eday="dim"]', e => e.click()); await sleep(700);
   await p.$eval('#dayF [data-a="dreset"]', e => e.click()); await sleep(900);
-  const db = await DB(p); ok(!(db.days && db.days.dim), 'journée non effacée');
+  const db = await DB(p); /* depuis #275, le retour est daté : il ne reste que la date, rien de la journée modifiée */
+  ok(Object.keys((db.days && db.days.dim) || {}).join() === 'maj', 'journée non effacée : ' + JSON.stringify(db.days.dim));
   ok(db.prog.abelike.type === 'nuit', 'la journée reste sans nuit');
   await crew(p, 'ideas'); ok(!/au programme ✓/.test(await txt(p, '#crB')), 'la proposition reste « au programme »');
   ok(!(await has(p, '#outD')), 'la fiche effacée ne doit pas doubler la proposition dans Écartés');
@@ -3778,6 +3779,17 @@ T('E2751', 'Programme modifié : signalé sur l\'accueil et sur le jour, « OK, 
   /* un spot d'origine supprimé, sans que sa journée soit réécrite : le bon jour */
   await skipperEcrit(p, [['prog', 'atokos', { _del: true }]]); await sleep(900);
   await p.click('#majH button'); await sleep(900); ok(await cls(p, '#dayBar [data-d="mar"]', 'on') && await has(p, '#cards .majl'), 'spot supprimé : mauvais jour');
+  await p.click('#cards [data-majok]'); await sleep(400);
+  /* très petit écran, message du skipper et pastille : les boutons restent à l'écran */
+  await open(p, { me: 'paul', query: '?local&phase=trip', db: { crew: CREW, news: { n: { t: 'Rendez-vous au ponton à 14 h, apportez vos passeports et de la crème solaire.', at: Date.now() - 1000 } } } });
+  await p.setViewport({ width: 360, height: 560, isMobile: true, hasTouch: true });
+  await skipperEcrit(p, [['days', 'mar', { t: 'Mardi' }]]); await sleep(900);
+  if (await cls(p, '#splash', 'off')) { await p.$eval('[data-home]', e => e.click()); await sleep(900); }
+  ok(await vis(p, '#majH button') && await p.$eval('#goCrew', e => e.getBoundingClientRect().bottom <= innerHeight), '360 × 560 : « Espace équipage » hors de l\'écran');
+  await p.setViewport(MOB); await open(p, { me: 'paul', db: { crew: CREW } });
+  /* un spot de l'option longue supprimé : sa journée est retrouvée */
+  await skipperEcrit(p, [['prog', 'pk', { _del: true }]]); await sleep(900);
+  ok((await p.$eval('#majH button', e => e.dataset.majjour)) === 'ven', 'option longue : ' + await p.$eval('#majH button', e => e.dataset.majjour));
   return p;
 });
 T('E2752', 'Skipper : date posée seulement sur un vrai changement, rien de signalé sur son téléphone, « Revenir » (#275)', async () => {
@@ -3786,6 +3798,14 @@ T('E2752', 'Skipper : date posée seulement sur un vrai changement, rien de sign
   const enregistre = async change => { await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500);
     if (change) await p.$eval('#dayF [name="t"]', e => e.value = 'Lundi changé');
     await p.$eval('#dayF', f => f.requestSubmit()); await sleep(900); };
+  /* « Enregistrer » chaque journée sans rien toucher : rien de daté, aucune escale déplacée */
+  for (const d of ['sam', 'dim', 'mar', 'mer', 'jeu', 'ven', 's28']) {
+    await jour(p, d); await p.$eval('#cards [data-eday="' + d + '"]', e => e.click()); await sleep(400);
+    await p.$eval('#dayF', f => f.requestSubmit()); await sleep(900);
+    const db = await DB(p); const dates = Object.values(db.days || {}).concat(Object.values(db.prog || {})).filter(x => x.maj);
+    ok(!dates.length && !Object.values(db.prog || {}).some(x => x.day), d + ' : enregistrer sans rien toucher a changé quelque chose : ' + JSON.stringify(db.prog));
+  }
+  await jour(p, 'lun');
   await enregistre(false); ok(!(await DB(p)).days.lun.maj, 'date posée sans changement');
   await enregistre(true); ok((await DB(p)).days.lun.maj > 0, 'changement non daté');
   ok(!(await has(p, '#cards .majl')) && !(await has(p, '#majH button')), 'le skipper voit ses propres changements');
