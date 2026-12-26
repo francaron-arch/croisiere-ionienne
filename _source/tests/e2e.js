@@ -2650,6 +2650,10 @@ T('E79', 'Prénom déjà pris : « C\'est toi ? » avant de reprendre la fiche (
   /* fiche au prénom abîmé : retaper son prénom la répare */
   const r = await page(); await open(r, { db: { crew: { paul: { name: { x: 1 } } } }, wait: 3000 });
   await r.type('#whoF input', 'Paul'); await r.click('#whoF .btn'); await sleep(400); ok(await r.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')).crew.paul.name) === 'Paul', 'fiche pas réparée'); await r.ctx.close();
+  /* deux « OK » coup sur coup, sans attendre : les deux demandent, aucun n'est avalé (#357) */
+  const t = await page(); await open(t, { db: { crew: { lea: { name: 'Léa', uids: ['autre'] } } }, wait: 3000 });
+  let n = 0; t.removeAllListeners('dialog'); t.on('dialog', d => { n++; d.dismiss(); });
+  await t.type('#whoF input', 'Léa'); await t.click('#whoF .btn'); await t.click('#whoF .btn'); await sleep(400); ok(n === 2, 'second « OK » ignoré : ' + n); await t.ctx.close();
   await q.ctx.close(); return p;
 });
 T('E80', 'Météo : la mer absente est dite, et redemandée au retour du réseau (#170)', async () => {
