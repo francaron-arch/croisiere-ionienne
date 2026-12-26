@@ -76,7 +76,7 @@ function onXpInput(v){clearTimeout(acT);v=v.trim();if(v.length<3){XP.sug=[];show
   acT=setTimeout(async()=>{try{const R=await photon(v);if(n!==acN)return;XP.sug=R.slice(0,8);showSug()}catch(e){console.warn("suggestions",e)}},350)}
 /* ---------- autour d'un point posé sur la carte (ticket #34) ----------
    Rien n'est enregistré : le point et les lieux trouvés restent en mémoire tant que la recherche est
-   ouverte. Mêmes sources libres que la recherche (Wikipédia, OpenStreetMap), une requête à la fois. */
+   ouverte. Mêmes sources libres que la recherche (Wikipédia, OpenStreetMap), une requête à la fois par service. */
 const PIN_MAX=5,PIN_ERR="Il faut du réseau pour chercher autour de ton point. Le point reste sur la carte : réessaie dès que le réseau revient.";
 /* sur téléphone les cartes du bas prennent la moitié de l'écran : on les replie pendant la recherche
    autour d'un point, et on les rouvre à la fin si c'est nous qui les avons repliées */
@@ -107,7 +107,7 @@ async function runPin(){const here=XP.pin,n=++pinN,fin=()=>n===pinN&&XP.pin===he
     /* les deux services sont interrogés chacun de son côté : un muet ne retient pas l'autre (#356) */
     const wiki=async()=>{try{W=await wikiNear(la,lo,"fr");ok++}catch(e){rate=true;console.warn("autour",e)}};
     const osm=async()=>{let su=!g;
-      for(const q of["restaurant","beach","bar"].concat(g?[genreQ(g)]:[])){
+      for(const q of(g?[genreQ(g)]:[]).concat("restaurant","beach","bar")){
         const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));if(!fin())return;xpLast=Date.now();
         const genre=g&&q===genreQ(g);
         try{const L=await nomi(q,box);ok++;if(genre){G=L.map(x=>({...x,g}));su=true}else O=O.concat(L)}
@@ -141,7 +141,7 @@ function pinFit(pts){const q=pts.map(p=>P(p[0],p[1])),X=q.map(p=>p[0]),Y=q.map(p
 const PIN_G={resto:["resto"],bar:["bar"],plage:["plage","mouillage"],voir:["visite","rando"]};
 function pinFilter(){XP.res=(XP.all||[]).filter(r=>!XP.f||(PIN_G[XP.f]?PIN_G[XP.f].includes(r.cat):r.g===XP.f)).slice(0,30)}
 /* bandeau sur la carte : il permet de rouvrir la liste après l'avoir fermée pour regarder la carte */
-function pinBar(){const b=$("xpB");$("pinB").hidden=!!XP.pin||!pinOk();b.classList.toggle("on",!!XP.pin&&!S.placing);if(XP.pin)$("xpBT").textContent="📍 "+(XP.busy?"Recherche…":XP.err?"Il faut du réseau":XP.res.length+" lieu"+(XP.res.length>1?"x":"")+" autour"+(XP.part?" · incomplet":""))}
+function pinBar(){const b=$("xpB");$("pinB").hidden=!!XP.pin||!pinOk();b.classList.toggle("on",!!XP.pin&&!S.placing);if(XP.pin)$("xpBT").textContent="📍 "+(XP.busy?"Recherche…":XP.err===PIN_ERR?"Il faut du réseau":XP.res.length+" lieu"+(XP.res.length>1?"x":"")+(XP.part?" · incomplet":" autour"))}
 function pinMap(){closeSheet();if(XP.pin){S.touched=false;goV(pinFit([XP.pin,...XP.res.map(r=>[r.la,r.lo])]))}draw()}
 function pinEnd(){if(pinMini){pinMini=false;if(S.mini&&!(bas.matches&&!dockChoisi))dockMini(false)}pinN++;XP.pin=null;XP.res=[];XP.busy=false;syncVue();pinBar();draw()}
 $("xpBL").onclick=()=>{if($("xpBL")&&XP.pin){renderExplore();if(XP.err&&navigator.onLine!==false)runPin()}};
@@ -156,11 +156,16 @@ function xpMk(toS){if(!XP||!XP.pin||S.placing)return"";const p=toS(XP.pin[0],XP.
     '<g class="xppin" style="cursor:grab;pointer-events:all" aria-label="Ton épingle, à faire glisser"><circle cx="'+p[0]+'" cy="'+(p[1]-28)+'" r="19" style="fill:transparent"/>'+pinSvg(p)+'</g>'}
 /* le dessin de l'épingle, pointe en p : commun à la recherche et au placement (#333) */
 function pinSvg(p){return'<path d="M'+p[0]+' '+p[1]+'c-5 -11 -15 -16 -15 -28a15 15 0 1 1 30 0c0 12 -10 17 -15 28z" style="fill:#e5322d;stroke:#fff;stroke-width:2.5"/><circle cx="'+p[0]+'" cy="'+(p[1]-28)+'" r="5.5" style="fill:#fff"/>'}
-async function runExplore(){const o=BY[XP.near];if(XP.pin)pinEnd();const n=++pinN;XP.err="";XP.part=false;XP.sug=[];
+async function runExplore(encore){const o=BY[XP.near];if(XP.pin)pinEnd();const n=++pinN;
+  /* « Réessayer » sur une liste incomplète : si rien ne répond cette fois, elle reste */
+  const garde=encore&&XP.part?XP.res:null;XP.err="";XP.part=false;XP.sug=[];
+  const echec=()=>{XP.busy=false;if(garde){XP.res=garde;XP.part=true;toast(XP_ERR,4000)}else{XP.res=[];XP.err=XP_ERR}};
   /* hors ligne : dit tout de suite, sans « Recherche… » ni attente */
-  if(navigator.onLine===false){XP.busy=false;XP.res=[];XP.err=XP_ERR;renderExplore();return}
+  if(navigator.onLine===false){echec();renderExplore();return}
   XP.busy=true;renderExplore();
-  const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));xpLast=Date.now();
+  const wait=Math.max(0,1100-(Date.now()-xpLast));if(wait)await new Promise(r=>setTimeout(r,wait));
+  if(n!==pinN)return; /* une autre recherche l'a remplacée pendant l'attente : rien à envoyer */
+  xpLast=Date.now();
   let rate=false; /* une source en panne : la liste n'est pas sûre */
   /* la demande suivante : si elle rate, on garde ce qui est déjà arrivé (#356) */
   const suite=async(f,L)=>{try{return await f()}catch(e){rate=true;console.warn("recherche",e);return L}};
@@ -170,15 +175,19 @@ async function runExplore(){const o=BY[XP.near];if(XP.pin)pinEnd();const n=++pin
       R=await suite(()=>photon(XP.q),null);
       if(!R||!R.length){const x=await autre;if(!x.e)R=x.v;else if(!R)throw x.e;else{rate=true;console.warn("recherche",x.e)}}}
     else if(XP.cat==="voir"){const pts=o?[o]:STOPS.filter(s=>s.day!=="long"&&["nuit","port","base"].includes(s.type)).slice(0,8);
-      /* les escales sont demandées ensemble : un seul délai d'attente, et une qui rate n'efface pas les autres (#356) */
-      const L=await Promise.allSettled(pts.map(s=>wikiNear(s.la,s.lo,"fr")));
-      if(L.every(x=>x.status==="rejected"))throw L[0].reason;
+      /* quatre escales à la fois, comme les photos : une qui rate n'efface pas les autres ; si les premières
+         restent muettes sans qu'aucune ait répondu, on n'attend pas dix secondes de plus (#356) */
+      const L=[];let k=0,su=false,muet=false;
+      const un=async()=>{for(let i;(i=k++)<pts.length&&(su||!muet);)try{L[i]={value:await wikiNear(pts[i].la,pts[i].lo,"fr")};su=true}
+        catch(e){L[i]={status:"rejected",reason:e};if(abandon(e))muet=true}};
+      await Promise.all([un(),un(),un(),un()]);
+      if(!su)throw L[0].reason;
       R=[];L.forEach(x=>{if(x.status==="rejected"){rate=true;console.warn("recherche",x.reason)}else x.value.forEach(y=>{if(!R.some(z=>z.t===y.t))R.push(y)})});
       if(o&&R.length<4)R=R.concat((await suite(()=>wikiNear(o.la,o.lo,"en"),[])).filter(x=>!R.some(y=>Math.abs(y.la-x.la)<1e-3&&Math.abs(y.lo-x.lo)<1e-3)))}
-    else{R=await nomi(genreQ(XP.cat),box);if(XP.cat==="bar"){await new Promise(r=>setTimeout(r,1100));R=R.concat(await suite(()=>nomi("cafe",box),[]))}
+    else{R=await nomi(genreQ(XP.cat),box);if(XP.cat==="bar"){await new Promise(r=>setTimeout(r,1100));xpLast=Date.now();R=R.concat(await suite(()=>nomi("cafe",box),[]))}
       if(!o)R=R.filter(x=>nearStop(x.la,x.lo))}
     if(o)R.sort((a,b)=>hav([o.la,o.lo],[a.la,a.lo])-hav([o.la,o.lo],[b.la,b.lo]));
-    if(n!==pinN)return;XP.res=R.slice(0,30);XP.part=rate}catch(e){if(n!==pinN)return;console.warn("recherche",e);XP.res=[];XP.err=XP_ERR}
+    if(n!==pinN)return;XP.res=R.slice(0,30);XP.part=rate}catch(e){if(n!==pinN)return;console.warn("recherche",e);echec()}
   if(!XP.err&&!XP.res.length&&!rate)usage("recherche"); /* une panne n'est pas « rien trouvé » */
   XP.busy=false;if(xpOpen())renderExplore()}
 /* seul le dernier lieu touché compte, et plus aucun si la recherche a été fermée pendant le chargement (#327) */
@@ -200,7 +209,7 @@ function xpRetour(){if(!(xpOpen()&&XP.from&&XP.brouillon&&XP.sale))return false;
 function xpReprend(){const d=XP.brouillon;XP.brouillon=null;if(d){ideaForm(d);SALE=true}}
 $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-xc],[data-xi],[data-xx],[data-xs],[data-xm],[data-xp],[data-xr]");if(!t||!$("xpF"))return;e.stopImmediatePropagation();
   if(t.dataset.xm!=null){pinMap();return}
-  if(t.dataset.xr!=null){if(XP.pin)runPin();else runExplore();return}
+  if(t.dataset.xr!=null){if(XP.pin)runPin();else runExplore(true);return}
   if(t.dataset.xs!=null){const r=XP.sug[+t.dataset.xs];XP.sug=[];if(r)pickExplore(r)}
   else if(t.dataset.xp!=null){startPin()}
   else if(t.dataset.xc&&XP.pin){XP.f=XP.f===t.dataset.xc?"":t.dataset.xc;if(XP.f&&!PIN_G[XP.f])runPin();else{pinFilter();renderExplore();draw()}}
