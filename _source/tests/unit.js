@@ -1476,3 +1476,12 @@ test('U3361 « Le bon plan » : seules les adresses https sont des liens, le tex
   assert.deepEqual(urls('<a href="https://ex.org">x</a>'), ['https://ex.org']);
   assert.deepEqual(plain(C.morceauxLiens('')), []); assert.deepEqual(plain(C.morceauxLiens(undefined)), []);
 });
+
+test('U380 lien d\'idée avec une apostrophe : gardé en %27 ; le reste toujours refusé (#380)', () => {
+  const url = u => C.cleanIdeas([{ id: 'a', t: 'x', url: u }])[0].url;
+  assert.equal(url("https://x.fr/baie_d'Afales?q=l'eau#l'anse"), 'https://x.fr/baie_d%27Afales?q=l%27eau#l%27anse');
+  assert.equal(url('https://x.fr/a_%27b'), 'https://x.fr/a_%27b');
+  for (const u of ["http://x.fr/l'eau", "javascript:alert('x')", "https://x.fr/l'eau\"onerror=\"x", "https://x.fr/l'<b>", "https://x.fr/l'eau et", "https://x.fr/`'", 12, null]) assert.equal(url(u), '', String(u));
+  /* le lien recopié dans « Le bon plan » reste entier (#336) */
+  assert.equal(C.morceauxLiens('Lien : ' + url("https://x.fr/l'eau")).filter(m => m[1])[0][0], 'https://x.fr/l%27eau');
+});

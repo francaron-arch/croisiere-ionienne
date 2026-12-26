@@ -1271,6 +1271,23 @@ T('E3361', 'Lien d\'une idée sur la fiche de l\'escale : touchable, avant comme
   await s.ctx.close(); p.errs.push(...s.errs);
   return p;
 });
+T('E380', 'Idée : un lien avec une apostrophe reste, à la saisie comme sur une idée déjà enregistrée (#380)', async () => {
+  const brut = "https://exemple.org/baie_d'Afales", bon = 'https://exemple.org/baie_d%27Afales';
+  const voir = q => q.$$eval('#shB a', l => l.filter(a => a.textContent.startsWith('Voir le lien')).map(a => a.getAttribute('href')));
+  /* idée enregistrée avant la correction */
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, ideas: { v1: { t: 'Vieille idée', cat: 'visite', la: 38.45, lo: 20.57, by: 'lea', at: 1, url: brut } } } }); await enter(p);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  ok(String(await voir(p)) === bon, 'ancienne idée : ' + await voir(p));
+  /* le formulaire la reprend et la garde à l'enregistrement, puis avec un nouveau lien */
+  await p.$eval('#shB [data-a="editIdea"]', e => e.click()); await sleep(500);
+  ok(await p.$eval('#ideaF [name="url"]', e => e.value) === bon, 'formulaire : lien perdu');
+  await p.$eval('#ideaF [name="url"]', e => { e.value = "https://exemple.org/l'anse"; });
+  await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(1200);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  ok(String(await voir(p)) === 'https://exemple.org/l%27anse', 'nouveau lien : ' + await voir(p));
+  await p.$eval('#shB a[target="_blank"]', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'E380-lien');
+  return p;
+});
 T('E17', 'Escale retenue par le skipper : programme, trajets, milles, « à vérifier »', async () => {
   const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, ideas: { s1: PROP } } }); await enter(p);
   await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
@@ -4499,6 +4516,25 @@ T('E325', 'Skipper : la fiche d\'un resto, d\'une activité ou d\'une escale n\'
   }
   return p;
 });
+T('E331', 'Skipper : sur la fiche d\'un resto, la liste « Type » prend toute la largeur ; rando et escale gardent deux colonnes (#331)', async () => {
+  const resto = { t: 'Taverne du port', cat: 'resto', day: 'lun', la: 38.45, lo: 20.69, by: 'paul', at: 1, likes: {} };
+  const p = await page(); await open(p, { me: 'fran', sk: true, db: { ...DBE(), crew: CREW, ideas: { m1: resto } } }); await enter(p); await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="lun"]'); await sleep(600);
+  await p.$eval('#cards [data-ji="m1"]', e => e.click()); await sleep(600); await p.$eval('#shB [data-a="ideaProg"]', e => e.click()); await sleep(700);
+  /* part de la largeur intérieure du formulaire prise par la liste « Type » */
+  const part = () => p.$eval('#edF [name="type"]', e => e.getBoundingClientRect().width / document.getElementById('edF').getBoundingClientRect().width);
+  ok((await part()) > .98, 'resto neuf : ' + await part()); await shot(p, 'E331-resto');
+  await p.$eval('#edF .acts button.btn:not(.s)', e => e.click()); await sleep(900);
+  await p.$eval('#shB [data-edit]', e => e.click()); await sleep(600);
+  ok((await part()) > .98, 'resto existant : ' + await part()); await p.$eval('#edF [data-a="cancel"]', e => e.click()); await sleep(600);
+  for (const [sel, voisin, nom] of [['.card[aria-label^="Anogi"]', 'lvl', 'rando'], ['.card:not(.ac):not(.ovc)', 'day', 'escale']]) {
+    await p.click('#shX'); await sleep(500); await p.click('#dayBar [data-d="mer"]'); await sleep(600);
+    await p.$eval('#cards ' + sel, e => e.click()); await sleep(800); await p.$eval('#shB [data-edit]', e => e.click()); await sleep(600);
+    const cote = await p.$eval('#edF', (f, v) => { const R = n => f.elements[n].getBoundingClientRect(), a = R('type'), b = R(v); return Math.abs(a.top - b.top) < 2 && b.left > a.right; }, voisin);
+    ok(cote, nom + ' : « Type » et « ' + voisin + ' » pas côte à côte');
+    await p.$eval('#edF [data-a="cancel"]', e => e.click()); await sleep(600);
+  }
+  return p;
+});
 T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchent, aucune escale sous la puce du filtre (#314)', async () => {
   const p = await page();
   const mesure = () => p.evaluate(() => { const R = e => e.getBoundingClientRect();
@@ -4876,6 +4912,7 @@ T('E2990', 'Photos du bateau : le skipper change et remet, légende et crédit s
   await choisir(2400, 1600); ok(await has(p, '#vzMot') && !await has(p, '#vzV .vzhaut'), 'aperçu absent'); await shot(p, 'E2990-apercu');
   await p.click('#vzV [data-v="non"]'); await sleep(300); ok(!await base() && await has(p, '#vzV [data-v="ch"]'), 'annuler a écrit');
   await choisir(2400, 1600); await p.$eval('#vzMot', e => { e.value = 'Vu cet été'; }); await p.click('#vzV [data-v="ok"]'); await sleep(900);
+  ok(await txt(p, '#toast') === 'Photo enregistrée, envoi en cours', 'message d\'envoi : ' + await txt(p, '#toast'));
   const d = await base(); const dim = await p.evaluate(s => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.src = s; }), d.img);
   ok(d.img.startsWith('data:image/jpeg;base64,') && d.img.length <= 340000 && dim[0] > 900 && dim[0] <= 1600 && d.mot === 'Vu cet été', 'enregistré : ' + d.img.length + ' ' + dim);
   let v = await lire(p); ok(v.src.startsWith('data:image/jpeg') && v.mot === 'Vu cet été' && v.cred === 'Photo : équipage' && /et de l'équipage/.test(v.aide), 'bande : ' + JSON.stringify(v));
@@ -4887,6 +4924,9 @@ T('E2990', 'Photos du bateau : le skipper change et remet, légende et crédit s
   await p.setOfflineMode(true); await p.click('#vzV [data-v="or"]'); await sleep(700);
   v = await lire(p); ok(v.src === origine.src && v.mot === origine.mot + ' · pas encore envoyée' && v.alt === origine.alt && !v.cred, 'remise hors ligne : ' + JSON.stringify(v));
   await p.setOfflineMode(false); await sleep(900); v = await lire(p); ok(v.mot === origine.mot && v.aide === origine.aide && (await base()).img === '', 'au retour du réseau : ' + JSON.stringify(v));
+  /* en ligne, remettre dit aussi que l'envoi est en cours */
+  await choisir(1600, 1200); await p.click('#vzV [data-v="ok"]'); await sleep(900); await p.click('#vzV [data-v="or"]'); await sleep(700);
+  ok(await txt(p, '#toast') === 'Photo d\'origine remise, envoi en cours', 'message de remise : ' + await txt(p, '#toast'));
   ok(await p.$eval('#boatGal figure', f => !f.classList.contains('haut')), 'case restée en hauteur après « Remettre »');
   p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
   /* refus de la base : l'ancienne reste, avec un message */
@@ -4904,6 +4944,63 @@ T('E2990', 'Photos du bateau : le skipper change et remet, légende et crédit s
   const q = await page(NARROW); await open(q, { me: 'lea', db: { ...DBE(), boat: { 'photo-boatExt': { img: d.img, mot: 'Vu cet été', at: 1 } } } }); await enter(q); await bateau(q);
   v = await lire(q); ok(v.src.startsWith('data:image/jpeg') && v.mot === 'Vu cet été', 'équipier : ' + JSON.stringify(v));
   await ouvre(q); ok(!await has(q, '#vzV .vzsk'), 'équipier : bouton visible'); ok(!q.errs.length, q.errs.join()); await q.ctx.close();
+  return p;
+});
+
+/* écrit dans la base d'essai comme le ferait un autre téléphone, puis prévient la page (#361) */
+const autreTel = (p, maj) => p.evaluate(maj => { const db = JSON.parse(localStorage.getItem('ion27db:demo') || '{}'); db.boat = { ...db.boat, ...maj }; localStorage.setItem('ion27db:demo', JSON.stringify(db)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }, maj);
+T('E3610', 'Photos du bateau : « retour », Échap et la croix demandent avant de perdre l\'aperçu ; une photo reçue garde la place du clavier ; deux remplacements croisés (#361)', async () => {
+  const p = await page(NARROW); const vu = []; let reponse = false;
+  p.removeAllListeners('dialog'); p.on('dialog', d => { vu.push(d.message()); return reponse ? d.accept() : d.dismiss(); });
+  await open(p, { me: 'fran', sk: true, db: { ...DBE(), crew: CREW } }); await enter(p);
+  await p.click('#infoB'); await sleep(700); await p.$eval('#itabs [data-t="bateau"]', e => e.click()); await sleep(500);
+  const ouvre = async () => { await p.$eval('#boatGal img', e => e.click()); await sleep(500); };
+  const jpeg = c => p.evaluate(c => { const k = document.createElement('canvas'); k.width = 1200; k.height = 800; const x = k.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 1200, 800); return k.toDataURL('image/jpeg', 0.8); }, c);
+  fs.mkdirSync(SHOTS, { recursive: true }); const f = SHOTS + '/bateau-361.jpg'; fs.writeFileSync(f, Buffer.from((await jpeg('#258')).split(',')[1], 'base64'));
+  const choisir = async () => { const [fc] = await Promise.all([p.waitForFileChooser(), p.click('#vzV [data-v="ch"]')]); await fc.accept([f]); await sleep(1200); await p.$eval('#vzMot', e => { e.value = 'Ma légende'; }); };
+  const base = () => p.evaluate(() => (JSON.parse(localStorage.getItem('ion27db:demo')).boat) || {});
+  const apercu = () => p.$eval('#vzMot', e => e.value).catch(() => null);
+  await ouvre(); await p.click('#vzV [data-v="x"]'); await sleep(300); ok(!vu.length && !await has(p, '#vzV'), 'sans aperçu, la croix ne demande rien'); await ouvre(); await choisir();
+  for (const [nom, geste] of [['la croix', () => p.click('#vzV [data-v="x"]')], ['Échap', () => p.keyboard.press('Escape')], ['« retour »', () => retour(p)], ['un second « retour »', () => retour(p)]]) {
+    const n = vu.length; await geste(); await sleep(500);
+    ok(vu.length === n + 1 && /Fermer sans enregistrer/.test(vu[n]) && await apercu() === 'Ma légende' && await cls(p, '#infoP', 'on'), nom + ' : ' + vu.length + ' ' + await apercu()); }
+  /* hors ligne, la même question */
+  await p.setOfflineMode(true); const hl = vu.length; await p.click('#vzV [data-v="x"]'); await sleep(400); ok(vu.length === hl + 1 && await apercu() === 'Ma légende', 'hors ligne : ' + (vu.length - hl)); await p.setOfflineMode(false); await sleep(400);
+  p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
+  /* « Annuler » est un choix : aucune question */
+  const n = vu.length; await p.click('#vzV [data-v="non"]'); await sleep(300); ok(vu.length === n && await has(p, '#vzV [data-v="ch"]'), '« Annuler » demande');
+  /* oui : tout se ferme, rien n'est écrit */
+  reponse = true; await choisir(); await retour(p); await sleep(500); ok(!await has(p, '#vzV') && await cls(p, '#infoP', 'on') && !(await base())['photo-boatExt'], 'fermeture acceptée');
+  /* une photo arrive pendant qu'on regarde : le clavier reste sur le même bouton */
+  const autre = await jpeg('#a33'), surQui = () => p.evaluate(() => document.activeElement && document.activeElement.dataset.v);
+  await ouvre(); await p.focus('#vzV [data-v="1"]'); await autreTel(p, { 'photo-boatExt': { img: autre, mot: 'De l\'autre téléphone', at: 1 } }); await sleep(500);
+  ok(/autre téléphone/.test(await txt(p, '#vzV .cnpg p:not(.vzof)')) && await surQui() === '1', 'clavier après réception : ' + await surQui());
+  await p.focus('#vzV [data-v="or"]'); await autreTel(p, { 'photo-boatExt': { img: '', mot: '', at: 2 } }); await sleep(500);
+  ok(!await has(p, '#vzV [data-v="or"]') && await surQui() === 'x', 'bouton disparu : ' + await surQui());
+  /* remplacements croisés : l'autre téléphone change la même photo et une seconde pendant mon aperçu */
+  const slot2 = await p.$$eval('#boatGal img', l => l[1].dataset.slot);
+  await choisir(); await autreTel(p, { 'photo-boatExt': { img: autre, mot: 'Croisée', at: 3 }, ['photo-' + slot2]: { img: autre, mot: 'Seconde', at: 3 } }); await sleep(500);
+  ok(await apercu() === 'Ma légende', 'aperçu perdu à la réception');
+  await p.click('#vzV [data-v="ok"]'); await sleep(900); let b = await base();
+  ok(b['photo-boatExt'].mot === 'Ma légende' && b['photo-' + slot2].mot === 'Seconde' && await txt(p, '#boatGal figcaption') === 'Ma légende', 'le mien, envoyé en dernier : ' + await txt(p, '#boatGal figcaption'));
+  await autreTel(p, { 'photo-boatExt': { img: autre, mot: 'Après moi', at: 4 } }); await sleep(500);
+  ok(await txt(p, '#boatGal figcaption') === 'Après moi' && /Après moi/.test(await txt(p, '#vzV')), 'le sien, envoyé ensuite, pas montré');
+  return p;
+});
+T('E3611', 'Sécurité dessinée dès la première réception du bateau, puis seulement si la fiche change ; le visiteur voit les photos d\'origine, sans bouton (#361, #299)', async () => {
+  const img = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z';
+  const p = await page(); await open(p, { me: 'lea', db: DBE() });
+  ok(/Sécurité à bord/.test(await txt(p, '#secP') || ''), 'Sécurité pas dessinée à la première réception');
+  await p.$eval('#secP', e => { e.firstElementChild.dataset.temoin = '1'; });
+  await autreTel(p, { 'photo-boatExt': { img, mot: 'Neuve', at: 1 } }); await sleep(500);
+  ok(await has(p, '#secP [data-temoin]'), 'Sécurité redessinée pour une simple photo');
+  await autreTel(p, { fiche: { nom: 'Essai' } }); await sleep(500); ok(!await has(p, '#secP [data-temoin]'), 'fiche changée, Sécurité pas redessinée');
+  const q = await page(); await open(q, { hash: 'v=vitrine-essai', db: { boat: { 'photo-boatExt': { img, mot: 'Neuve', at: 1 } } }, k: 'demo' });
+  ok(await cls(q, 'html', 'isVis'), 'pas en visiteur');
+  await enter(q); await q.click('#infoB'); await sleep(700); await q.$eval('#itabs [data-t="bateau"]', e => e.click()); await sleep(500);
+  const v = await q.$eval('#boatGal img', i => [i.getAttribute('src'), i.closest('figure').textContent]); ok(v[0] === 'photos/boatExt.jpg' && !/Neuve/.test(v[1]), 'visiteur : ' + v[0].slice(0, 40));
+  await q.$eval('#boatGal img', e => e.click()); await sleep(500); ok(await has(q, '#vzV') && !await has(q, '#vzV .vzsk'), 'visiteur : bouton visible');
+  p.errs.push(...q.errs); await q.ctx.close();
   return p;
 });
 
