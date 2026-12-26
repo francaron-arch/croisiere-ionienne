@@ -145,6 +145,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - ✅ v2.21.0 (#73) : les jours d'arrivée, de départ et de l'option longue, et le fuseau sur place, sont désormais décrits avec le voyage et non plus supposés par le programme. Rien ne change à l'écran ; les identifiants déjà utilisés ne sont ni renommés ni retirés.
 - 🧪 v2.27.11 (#435) : les dates du voyage (départ, retour, jours, zone de carte) sont relues à chaque usage au lieu d'être gardées à l'ouverture. Rien ne change à l'écran, sauf un cas rare : si le téléphone change de fuseau pendant que l'appli est ouverte, la phase et la fin du quiz suivent la nouvelle heure sans rouvrir l'appli ; c'est la première petite préparation de la 3.0.0, qui lira le voyage dans la base.
+- 🧪 v2.27.12 (#448) : un voyage peut durer sur deux mois ou deux années, et ne pas avoir d'option longue (ni interrupteur, ni total, ni ligne dans la légende). Ses dates sont écrites en entier dans sa fiche, ses jours dans l'ordre. « Aujourd'hui » change à minuit ; le carnet propose la veille jusqu'à 4 h. Rien ne change pour la croisière d'août ; dans la démo, qui n'a pas d'option longue, la légende de la carte n'en parle plus.
 - ✅ v2.16.0 (#275), repères à bord :
   - **Aujourd'hui** : pendant la croisière seulement (du départ au retour), un point marque le jour réel dans la barre des jours, sa carte et son titre dans la liste disent « Aujourd'hui », et la carte d'une autre journée propose « ↩ Aujourd'hui ».
   - Les milles de la barre des jours portent « MN ». « Nuit : … » sur la carte d'une journée ouvre la fiche du mouillage.
@@ -808,7 +809,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 **Limites connues** : une photo déjà vue ou une capture d'écran ne se reprennent pas. « Annuler » ne survit pas à la fermeture de l'appli. Les photos s'ouvrent aux autres avec le ticket #404. Non vérifié : vrai téléphone, Safari, vraie fenêtre Google, lien ouvert depuis une messagerie.
 
 ### Voyages passés : choisir les photos, corriger une journée, ajouter (#404, #405, #406)
-🧪 26/12/2026, **pas encore dans la recette**. Plan : `_source/plans/2026-12-26-corriger-completer-voyages.md`. Code : `voyage-choix.js`, `voyage-corriger.js`, `voyage-ajouts.js`, `voyage-ecrire.js`, `voyage-corrige-regles.js`.
+🧪 v2.27.13, **dans la recette seulement**, après « Essayer la 3.0 ». Plan : `_source/plans/2026-12-26-corriger-completer-voyages.md`. Code : `voyage-choix.js`, `voyage-corriger.js`, `voyage-ajouts.js`, `voyage-ecrire.js`, `voyage-corrige-regles.js`.
 
 **Choisir les photos (#404), skipper**
 - Quand je touche « Choisir les photos », je les vois jour par jour et lieu par lieu, « Montrée » ou « Toi seul ». Chaque photo s'ouvre une par une, il n'y a pas de « tout montrer ». Une photo proposée « pour toi seul » demande un accord, avec la raison.

@@ -169,7 +169,7 @@ updInst();
 
 
 /* accueil : jour du voyage, nouveautés à préparer */
-function todayDay(){const n=new Date(),d=n.getDate(),m=n.getMonth();if(n.getFullYear()!==VOYAGE.annee||m!==VOYAGE.mois)return null;return VOYAGE.jours[d]||null}
+function todayDay(){return jourLe(new Date())||null}
 function updCrewBtn(){const b=$("goCrew");if(!b||!TK)return;const p=PHASE();if(p==="trip"||p==="after")return;
   const v=ME?DATA.polls.filter(x=>!x.closed&&!(x.votes&&x.votes[ME]!=null)).length:0,i=ME?DATA.ideas.filter(x=>!ideaInProg(x,PROG)&&x.by!==ME&&!(x.likes&&x.likes[ME])).length:0,n=v+i;
   b.innerHTML='Espace équipage'+(n?' <span class="cnt">'+n+'</span>':'');b.setAttribute("aria-label","Espace équipage"+(n?", "+n+" nouveautés":""))}

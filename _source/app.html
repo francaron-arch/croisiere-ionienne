@@ -250,7 +250,7 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 /*EXTJS*/
 const hot=window.claude&&window.claude.hot;
 function snap(){if(hot&&hot.snapshot)hot.snapshot(()=>({day:S.day,top:S.top,long:S.long,act:S.act,splash:!$("splash").classList.contains("off")}))}
-function start(d){d=d||{};S.long=!!d.long;S.day=d.day||(PHASE()==="trip"?todayDay():null);S.top=!!d.top&&!S.day;pills();
+function start(d){d=d||{};S.long=!!d.long&&joursLongs().length>0;S.day=d.day||(PHASE()==="trip"?todayDay():null);S.top=!!d.top&&!S.day;pills();
   let seen=false;try{seen=localStorage.getItem("ionien27")==="1"}catch(_){}
   const showSplash=d.splash!=null?d.splash:(PHASE()!=="trip"||!seen);
   S.list=cardsList();cardsEl.innerHTML=S.list.map((it,i)=>it.k==="ov"?ovCard(it,i):stopCard(BY[it.id],i)).join("");

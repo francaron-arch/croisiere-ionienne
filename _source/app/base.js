@@ -46,8 +46,7 @@ const LONGC="#7a1faf",NAVY="#0a3b58";
 
 /* ---------- escales ---------- */
 /*@inclure donnees/escales.js*/
-let W_MAIN=["ligia","skorpios","grotte","abelike","kalamos","portLeone","kastos","atokos","kioni","gidaki","vathyIth","sarakiniko","afales","foki","arkoudi"];
-let W_LONG=W_MAIN.slice(0,12).concat(["agiaEfi","vassiliki","pk","egremni"]);
+let W_MAIN=[],W_LONG=[]; /* escales de la semaine, sans et avec l'option longue : calculées par applyProg */
 const LANDLBL=[["LEFKADA",38.73,20.64,-72],["MEGANISI",38.645,20.775,-35],["KALAMOS",38.635,20.885,-32],["KASTOS",38.575,20.935,-60],["ATOKOS",38.462,20.83,0],["ITHAQUE",38.42,20.672,-62],["CÉPHALONIE",38.34,20.575,-75],["ACARNANIE",38.80,20.93,0],["ARKOUDI",38.538,20.73,0],["SKORPIOS",38.705,20.765,0]];
 const SEALBL=[["MER INTÉRIEURE",38.715,20.85,0],["MER IONIENNE",38.66,20.505,-75]];
 
@@ -55,11 +54,14 @@ const SEALBL=[["MER INTÉRIEURE",38.715,20.85,0],["MER IONIENNE",38.66,20.505,-7
 const S={placing:null,editing:false,sheetId:null,day:null,top:false,long:false,sel:null,vb:null,touched:false,act:0,list:[],mini:false};
 const eff=d=>S.long&&LONGD[d.id]?{...d,...LONGD[d.id],lg:1}:d;
 const dayLen=d=>d.segs.reduce((s,k)=>s+LEN[k],0);
+/* le trajet du premier soir : toujours pâle et en pointillé, jamais dans le cadre de la carte */
+const horsProg=k=>k===VOYAGE.roles.premierSoir;
 const segDay=k=>k[0]==="L"?"long":k.slice(0,3);
 const segCol=k=>{const d=segDay(k);return d==="long"?LONGC:DAY[d].c};
 const stopCol=o=>isAct(o)?OCH:o.type==="base"?NAVY:o.day==="long"?LONGC:DAY[o.day].c;
 /* jour d'une escale ou d'une sortie réservée à l'option longue */
-const jourLong=(id,genre)=>VOYAGE.roles.longues[VOYAGE.roles.debutLongue[genre].includes(id)?0:1];
+/* (sans option longue : aucun, null) */
+const jourLong=(id,genre)=>joursLongs()[((VOYAGE.roles.debutLongue||{})[genre]||[]).includes(id)?0:1]||null;
 const dayOfAct=o=>o.day==="long"?jourLong(o.near,"sorties"):o.day;
 const dayCol=d=>d.lg?LONGC:d.c;
 const navH=mn=>{const h=mn/5.5;return h<1?"< 1 h":"≈ "+String(Math.round(h*2)/2).replace(".",",")+" h"};

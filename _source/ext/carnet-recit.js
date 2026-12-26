@@ -61,7 +61,7 @@ async function cnPublierTout(d){if(CNPUB||CNSERIE)return;
 /* ---------- la semaine ---------- */
 const cnDuJour=d=>DATA.carnet.filter(x=>x.day===d);
 /* « 21 – 28 août 2027 », d'après les fiches du voyage */
-const cnDates=()=>{const J=joursVoyage();return cnPeriode(DAY[J[0]].D,DAY[J[J.length-1]].D,VOYAGE.annee)};
+const cnDates=()=>periodeVoyage("–");
 function cnTuile(d){const L=cnDuJour(d),x=L.find(y=>y.img),w=DATA.wx[d],j=DAY[d];
   return'<button class="cnjour'+(x?"":" lieu")+'" data-cn="jour" data-id="'+d+'">'+(x?'<img src="'+esc(x.img)+'" alt="" loading="lazy">':img(eff(j).ph)?'<img src="'+esc(img(eff(j).ph))+'" alt="" loading="lazy"><i>Photo du lieu'+(phm(eff(j).ph).a?' · '+esc(phm(eff(j).ph).a):'')+'</i>':'')+
     (w?'<em>'+WMO(w.code)+' '+w.t+'° · '+wxVent(w)+' nd max</em>':'')+'<b>'+esc(j.D.replace(/ [^ ]+$/,""))+'</b><span>'+esc(cnNoms(d))+(L.length?' · '+L.length+(L.length>1?' souvenirs':' souvenir'):'')+'</span></button>'}

@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer})', box);
+  ';Object.assign(globalThis,{suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -999,8 +999,7 @@ test('U192 météo : archive au-delà de 90 jours seulement ; le ciel en un mot'
   assert.deepEqual([0, 2, 3, 45, 61, 80, 95].map(c => C.wxCiel(c)), ['soleil', 'éclaircies', 'nuageux', 'brume', 'pluie', 'averses', 'orage']);
 });
 test('U193 météo : date du jour, mouillage de la nuit (samedi du retour : celui du vendredi), finie à 20 h', () => {
-  const v = { annee: 2027, mois: 7, jours: { 22: 'dim', 28: 's28' } };
-  assert.equal(C.wxDate('dim', v), '2027-08-22'); assert.equal(C.wxDate('s28', v), '2027-08-28');
+  assert.equal(C.dateDuJour('dim'), '2027-08-22'); assert.equal(C.dateDuJour('s28'), '2027-08-28'); assert.equal(C.dateDuJour('zzz'), '');
   const days = { dim: { night: 'kioni' }, ven: { night: 'sivota' }, s28: { night: null } };
   assert.equal(C.wxNuit(days, 'dim'), 'kioni'); assert.equal(C.wxNuit(days, 's28'), 'sivota'); assert.equal(C.wxNuit(days, 'lun'), '');
   assert.equal(C.wxFinie('2027-08-22', '2027-08-22T19'), false); assert.equal(C.wxFinie('2027-08-22', '2027-08-22T20'), true); assert.equal(C.wxFinie('2027-08-22', '2027-08-23T00'), true);
@@ -1090,7 +1089,7 @@ test('U2880 la page construite porte la marque que sw.js exige avant de la garde
 
 /* ---------- ajouter au carnet (#315) ---------- */
 test('U3150 carnet : jour proposé (avant 4 h la veille, rien hors croisière)', () => {
-  const j = { 21: 'sam', 22: 'dim', 23: 'lun' }, t = (d, h) => new Date(2027, 7, d, h).getTime(), jour = x => C.cnJour(x, 2027, 7, j);
+  const t = (d, h) => new Date(2027, 7, d, h).getTime(), jour = x => C.cnJour(x);
   assert.equal(jour(t(22, 15)), 'dim');
   assert.equal(jour(t(22, 3)), 'sam');
   assert.equal(jour(t(22, 4)), 'dim');
@@ -1139,8 +1138,9 @@ test('U3156 livre de bord reçu : champs connus et bornés, événements triés,
   assert.equal(C.cnDuree('09:00', '15:40'), '6 h 40'); assert.equal(C.cnDuree('15:00', '09:00'), ''); assert.equal(C.cnDuree('', '09:00'), ''); assert.equal(C.cnDuree('09:00', '11:00'), '2 h');
 });
 test('U3152 carnet : la période de la semaine, sur un ou deux mois', () => {
-  assert.equal(C.cnPeriode('Samedi 21 août', 'Samedi 28 août', 2027), '21 – 28 août 2027');
-  assert.equal(C.cnPeriode('Samedi 28 août', 'Samedi 4 septembre', 2027), '28 août – 4 septembre 2027');
+  assert.equal(C.periode('2027-08-21', '2027-08-28', '–'), '21 – 28 août 2027');
+  assert.equal(C.periode('2027-08-28', '2027-09-04', '–'), '28 août – 4 septembre 2027');
+  assert.equal(C.periode('2027-12-30', '2028-01-02', '→'), '30 décembre 2027 → 2 janvier 2028');
 });
 test('U3680 carnet : correction en cours gardée, seuls les champs changés, relue filtrée (#368)', () => {
   const img = 'data:image/jpeg;base64,AAAA', base = { day: 'dim', text: 'a', img };
@@ -1644,7 +1644,7 @@ test('U3951 qui peut lire un voyage passé : le bloc selon la connexion, les adr
 test('U170 identifiants du voyage : aucun de ceux de la 2.17 ne disparaît', () => {
   const b = vm.createContext({});
   vm.runInContext(['voyage', 'photos', 'itineraire', 'escales'].map(f => fs.readFileSync(path.join(__dirname, '..', 'donnees', f + '.js'), 'utf8')).join('\n') +
-    ';globalThis.ids={jours:Object.values(VOYAGE.jours),escales:STOPS0.map(o=>o.id),sorties:POIS0.map(o=>o.id),longs:Object.keys(LONGD),trajets:Object.keys(SEGS),photos:Object.keys(PH),roles:VOYAGE.roles}', b);
+    ';globalThis.ids={jours:VOYAGE.jours.map(j=>j.id),escales:STOPS0.map(o=>o.id),sorties:POIS0.map(o=>o.id),longs:Object.keys(LONGD),trajets:Object.keys(SEGS),photos:Object.keys(PH),roles:VOYAGE.roles}', b);
   const ids = plain(b.ids), fige = require('./voyage-fige.json');
   for (const k in fige) assert.deepEqual(fige[k].filter(x => !ids[k].includes(x)), [], k);
   const r = ids.roles, jours = ids.jours;
@@ -1657,26 +1657,51 @@ test('U170 identifiants du voyage : aucun de ceux de la 2.17 ne disparaît', () 
 test('U435 dates du voyage : relues à chaque appel, les mêmes qu’avant pour l’Ionienne, et rien de figé au chargement', () => {
   const src = path.join(__dirname, '..'), b = vm.createContext({ NAV_T: [], ACT_T: [], PHOTOS: {}, PH: {}, URLSearchParams });
   vm.runInContext(['donnees/voyage.js', 'core.js'].map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n') +
-    ';Object.assign(globalThis,{changer:v=>Object.assign(VOYAGE,v),departVoyage,finVoyage,joursVoyage,joursEscale,numeroNuit,jourIdee,cleanCarnet,wxProche})', b);
+    ';Object.assign(globalThis,{changer:v=>Object.assign(VOYAGE,v),departVoyage,finVoyage,joursVoyage,joursEscale,joursLongs,dateNuit,dateDuJour,jourLe,cnJour,periodeVoyage,jourIdee,cleanCarnet,wxProche})', b);
   /* l'Ionienne : les valeurs d'avant, écrites en clair */
   assert.equal(b.departVoyage(), new Date(2027, 7, 21, 14, 15).getTime()); assert.equal(b.finVoyage(), new Date(2027, 7, 28, 21, 0).getTime());
   assert.deepEqual(plain(b.joursVoyage()), ['sam', 'dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 's28']);
   assert.deepEqual(plain(b.joursEscale()), ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven']);
-  assert.deepEqual(['sam', 'dim', 'ven', 's28', 'nimporte', undefined].map(d => b.numeroNuit(d)), [21, 22, 27, undefined, undefined, undefined]);
+  assert.deepEqual(['sam', 'dim', 'ven', 's28', 'nimporte', undefined].map(d => b.dateNuit(d)), ['2027-08-21', '2027-08-22', '2027-08-27', '', '', '']);
   assert.equal(b.jourIdee(true, 's28'), ''); assert.equal(b.jourIdee(false, 's28'), 's28');
   assert.equal(b.wxProche({ sam: 1, mar: 1 }, 'dim'), 'sam');
   /* le voyage change après le chargement : tout suit */
-  b.changer({ mois: 8, depart: { j: 4, h: 9, min: 0 }, retour: { j: 6, h: 12, min: 0 }, jours: { 4: 'sam', 5: 'dim', 6: 's28' } });
+  b.changer({ depart: '2027-09-04T09:00', retour: '2027-09-06T12:00', jours: [{ id: 'sam', le: '2027-09-04' }, { id: 'dim', le: '2027-09-05' }, { id: 's28', le: '2027-09-06' }] });
   assert.equal(b.departVoyage(), new Date(2027, 8, 4, 9, 0).getTime()); assert.equal(b.finVoyage(), new Date(2027, 8, 6, 12, 0).getTime());
-  assert.deepEqual(plain(b.joursVoyage()), ['sam', 'dim', 's28']); assert.deepEqual(plain(b.joursEscale()), ['dim']); assert.equal(b.numeroNuit('dim'), 5);
+  assert.deepEqual(plain(b.joursVoyage()), ['sam', 'dim', 's28']); assert.deepEqual(plain(b.joursEscale()), ['dim']); assert.equal(b.dateNuit('dim'), '2027-09-05');
   assert.equal(b.jourIdee(true, 'lun'), ''); assert.deepEqual(plain(b.cleanCarnet([{ id: 'a', day: 'lun', text: 'x' }, { id: 'b', day: 'dim', text: 'y' }]).map(d => d.id)), ['b']);
   /* garde-fou : aucune constante de tête de fichier ne garde une valeur tirée du voyage (une fonction, oui).
      Limite : ne voit que les déclarations en début de ligne. */
   const fige = t => t.split('\n').filter(l => /^(const|let|var) /.test(l)).flatMap(l => l.split(/,(?=[A-Za-z_$][\w$]*=)/)).filter(l => {
-    const i = l.search(/\b(VOYAGE\b(?!=)|(departVoyage|finVoyage|joursVoyage|joursEscale|zoneVoyage)\()/); return i >= 0 && !l.slice(0, i).includes('=>'); });
+    const i = l.search(/\b(VOYAGE\b(?!=)|(departVoyage|finVoyage|joursVoyage|joursEscale|joursLongs|dateDuJour|dateNuit|jourLe|periodeVoyage|zoneVoyage)\()/); return i >= 0 && !l.slice(0, i).includes('=>'); });
   assert.equal(fige('const DEP=voyageLe(VOYAGE.depart),X=1;').length, 1); assert.equal(fige('const A=()=>VOYAGE.annee,B=joursVoyage();').length, 1); assert.equal(fige('const A=d=>VOYAGE.annee;').length, 0);
   const lus = ['core.js', 'ext.js', ...['app', 'ext', 'donnees'].flatMap(d => fs.readdirSync(path.join(src, d)).filter(f => f.endsWith('.js')).map(f => d + '/' + f))];
   assert.ok(lus.length > 35); assert.deepEqual(lus.flatMap(f => fige(fs.readFileSync(path.join(src, f), 'utf8')).map(l => f + ' : ' + l.slice(0, 90))), []);
+});
+
+/* Un voyage sur deux mois ou deux années, avec ou sans option longue (#448) */
+test('U448 voyage à cheval sur deux mois ou deux années : jours dans l’ordre, bonne date, période, aujourd’hui à minuit et carnet à 4 h', () => {
+  const src = path.join(__dirname, '..'), b = vm.createContext({ NAV_T: [], ACT_T: [], PHOTOS: {}, PH: {}, URLSearchParams });
+  vm.runInContext(['donnees/voyage.js', 'donnees/photos.js', 'donnees/itineraire.js', 'core.js'].map(f => fs.readFileSync(path.join(src, f), 'utf8').replace(/^const PHOTOS=.*$/m, '')).join('\n').replace('const PH=', 'PH=') +
+    ';Object.assign(globalThis,{VOYAGE,DAYS0,LONGD,fsProblem,joursVoyage,joursLongs,joursEscale,dateDuJour,dateNuit,jourLe,cnJour,periodeVoyage,departVoyage})', b);
+  const V = b.VOYAGE, t = (...x) => new Date(...x);
+  /* l'Ionienne : la base l'accepterait telle quelle, et ses deux listes de jours disent la même chose */
+  assert.equal(b.fsProblem(V), ''); assert.equal(b.periodeVoyage('→'), '21 → 28 août 2027'); assert.deepEqual(plain(b.joursLongs()), ['jeu', 'ven']);
+  assert.equal(new Date(b.departVoyage()).getTime(), t(2027, 7, 21, 14, 15).getTime());
+  const SEM = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'], MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  assert.deepEqual(plain(b.DAYS0.map(d => [d.id, d.d, d.D])), plain(V.jours.map(j => { const [a, m, n] = j.le.split('-').map(Number), s = SEM[t(a, m - 1, n).getDay()]; return [j.id, s.slice(0, 2) + ' ' + n, s + ' ' + n + ' ' + MOIS[m - 1]]; })));
+  assert.ok(V.jours.every(j => j.id.length === 3)); assert.deepEqual(Object.keys(b.LONGD), plain(V.longue.jours && Object.keys(V.longue.jours)));
+  assert.equal(b.jourLe(t(2027, 7, 21, 0, 0)), 'sam'); assert.equal(b.jourLe(t(2027, 7, 20, 23, 59)), ''); assert.equal(b.jourLe(t(2028, 7, 21, 12)), ''); assert.equal(b.jourLe(t(2027, 6, 21, 12)), '');
+  /* 28 août → 4 septembre */
+  const ids = ['sam', 'dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 's28'], du = l => ids.slice(0, l.length).map((id, i) => ({ id, le: l[i] }));
+  V.jours = du(['2027-08-28', '2027-08-29', '2027-08-30', '2027-08-31', '2027-09-01', '2027-09-02', '2027-09-03', '2027-09-04']);
+  assert.deepEqual(plain(b.joursVoyage()), ids); assert.equal(b.dateNuit('mer'), '2027-09-01'); assert.equal(b.dateNuit('s28'), ''); assert.equal(b.dateDuJour('s28'), '2027-09-04');
+  assert.equal(b.periodeVoyage('→'), '28 août → 4 septembre 2027');
+  assert.equal(b.jourLe(t(2027, 8, 1, 2)), 'mer'); assert.equal(b.cnJour(t(2027, 8, 1, 2).getTime()), 'mar'); assert.equal(b.cnJour(t(2027, 8, 1, 4).getTime()), 'mer');
+  /* 30 décembre → 2 janvier, sans option longue */
+  V.jours = du(['2027-12-30', '2027-12-31', '2028-01-01', '2028-01-02']); delete V.roles.longues;
+  assert.deepEqual(plain(b.joursVoyage()), ids.slice(0, 4)); assert.equal(b.periodeVoyage('–'), '30 décembre 2027 – 2 janvier 2028'); assert.deepEqual(plain(b.joursLongs()), []);
+  assert.equal(b.jourLe(t(2028, 0, 1, 2)), 'lun'); assert.equal(b.cnJour(t(2028, 0, 1, 2).getTime()), 'dim');
 });
 
 /* ---------- la démo à partager (#345) ---------- */
