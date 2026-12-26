@@ -1,6 +1,6 @@
 # Architecture fonctionnelle
 
-État au 26/12/2026. En service chez l'équipage : v2.17.1.
+État au 26/12/2026. En service chez l'équipage : v2.24.5.
 
 Ce document dit **qui** fait **quoi**. Les règles détaillées de chaque fonction sont dans [SPECS.md](../SPECS.md).
 
@@ -13,6 +13,7 @@ Ce document dit **qui** fait **quoi**. Les règles détaillées de chaque foncti
 | Équipier | lien d'invitation, sans compte | un membre de l'équipage |
 | Skipper | équipier qui se connecte avec son compte Google (ou, avant cet enregistrement, un lien skipper) | décide du programme |
 | Visiteur | lien visiteur | un curieux à qui l'on montre l'appli, lecture seule |
+| Curieux de la démo | adresse de la démo, sans lien ni compte | essaie l'appli sur des voyages inventés ; rien n'est gardé ni envoyé à la base |
 | Robots | sans écran | sauvegardent, relèvent les retours, comptent l'usage |
 
 Sans aucune invitation, le programme, la carte et les fiches restent visibles ; l'accueil dit alors qu'on n'est pas relié à l'équipage et propose de coller le lien.
@@ -21,10 +22,10 @@ Sans aucune invitation, le programme, la carte et les fiches restent visibles ; 
 
 | Domaine | Fonctions | Rangées dans |
 |---|---|---|
-| Découvrir | accueil, carte, programme (carte ou liste), fiches, photos en grand | accueil, carte |
+| Découvrir | première ouverture, accueil, carte (dont la vraie carte à télécharger), programme (carte ou liste), fiches, photos en grand, démo | accueil, carte |
 | Préparer | idées, escales proposées, votes, qui apporte quoi, résas, sac, budget, quiz et badges, notes d'équipage, « ce qu'il te reste à faire » | espace équipage, Infos |
-| Vivre à bord | météo, urgences, sécurité et VHF, abri, position, carnet et météo de la journée, annonces, feuille de route | Infos, carte, accueil |
-| Piloter | modifier fiches et journées, retenir une escale, publier une annonce ou le carnet, lien visiteur, voir comme mes proches, passer en équipier, fiche du bateau | réservé au skipper |
+| Vivre à bord | météo, urgences, sécurité et VHF, abri, position, carnet, météo de la journée, lieux notés et livre de bord, annonces, feuille de route | Infos, carte, accueil |
+| Piloter | menu du skipper, « Ce qui sert », modifier fiches et journées, retenir une escale, publier une annonce ou le carnet, lien visiteur, voir comme mes proches, passer en équipier, fiche et photos du bateau, livre de bord | réservé au skipper |
 | Entretenir | recette, sauvegarde, remarques sur l'appli, journal des versions | hors de l'écran de l'équipage, sauf les deux derniers |
 
 ## Les droits
@@ -41,17 +42,21 @@ Sans aucune invitation, le programme, la carte et les fiches restent visibles ; 
 | Voir l'appli comme ses proches | non | oui | non |
 | Passer en équipier (l'appli sans ses boutons de skipper) | non | oui | non |
 | Corriger ou noter la météo d'une journée du carnet | non | oui | non |
+| Noter le lieu avec une photo du carnet du jour (décochable) | oui | oui | non |
+| Tenir le livre de bord, « On est là » | non (il le lit) | oui | non |
+| Remplacer une photo du bateau | non (il la voit) | oui | non (photos d'origine) |
+| Voir « Ce qui sert » (totaux sans nom) | non | oui | non |
 
-Les règles de la base (le gardien, côté Google, qui accepte ou refuse chaque écriture) protègent le programme, les annonces, le carnet publié, la fiche du bateau et le lien visiteur. Le détail est dans [ARCHITECTURE.md](../ARCHITECTURE.md), planches 1 et 5.
+Les règles de la base (le gardien, côté Google, qui accepte ou refuse chaque écriture) protègent le programme, les annonces, le carnet publié, la fiche et les photos du bateau, le livre de bord et le lien visiteur. Elles réservent aussi au skipper la lecture des totaux d'usage (règle republiée : à vérifier). Le détail est dans [ARCHITECTURE.md](../ARCHITECTURE.md), planches 1 et 5.
 
 ## Les parcours clés
 
 ![Parcours clés](archi/2-parcours.png)
 
-1. **Arriver** : le skipper envoie le lien ; l'équipier l'ouvre, choisit son prénom, installe l'appli. Si l'appli installée ne connaît pas l'invitation (cas de l'iPhone), il colle son lien depuis l'accueil.
+1. **Arriver** : le skipper envoie le lien ; l'équipier l'ouvre, lit à quoi sert l'appli, écrit son prénom, installe l'appli. Si l'appli installée ne connaît pas l'invitation (cas de l'iPhone), il colle son lien depuis l'accueil.
 2. **D'une idée au programme** : un équipier propose un lieu (en liste, au bas de la journée voulue), les autres votent, le skipper le retient sur une journée ; carte et trajets se recalculent.
 3. **Annoncer** : le skipper écrit un message court, chacun le lit sur l'accueil et touche « OK, vu ».
-4. **Carnet** : on l'ouvre depuis l'accueil. Un équipier propose des photos (10 au plus d'un coup) ou un mot, seul le skipper publie, au besoin plusieurs propositions d'un toucher. Le carnet publié se lit comme « Notre semaine », puis jour par jour. La météo de chaque journée finie (vent, ciel, houle, température de l'air et de l'eau, matin, midi et soir) est calculée par le téléphone du skipper quand il ouvre le carnet ; il peut la corriger. Fermer le panneau abandonne une correction non enregistrée ; une correction refusée revient à l'écran si le carnet est encore ouvert.
+4. **Carnet** : on l'ouvre depuis l'accueil. Un équipier propose des photos (10 au plus d'un coup) ou un mot, seul le skipper publie, au besoin plusieurs propositions d'un toucher. Le carnet publié se lit comme « Notre semaine », puis jour par jour. Pendant la croisière, une photo du jour peut noter le lieu et le skipper peut toucher « On est là » : les escales où l'on est passé s'ajoutent à la journée, sans rien changer au programme. La météo de chaque journée finie (vent, ciel, houle, température de l'air et de l'eau, matin, midi et soir) est calculée par le téléphone du skipper quand il ouvre le carnet ; il peut la corriger. Fermer le panneau abandonne une correction non enregistrée ; une correction refusée revient à l'écran si le carnet est encore ouvert.
 5. **Signaler** : « Une remarque sur l'appli ? » (équipier et skipper, pas le visiteur) envoie un message qui devient un ticket ; les erreurs de l'appli partent aussi.
 
 « **Voir comme mes proches** » : le skipper ouvre la vraie vue visiteur, puis revient. L'aperçu n'écrit rien dans la base ; juste avant, l'appli envoie la dernière version à la vitrine (et crée le lien, après accord, s'il n'existe pas).

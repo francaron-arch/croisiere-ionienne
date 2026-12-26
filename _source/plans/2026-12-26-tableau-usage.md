@@ -19,3 +19,4 @@ Une page privée, hors de l'appli, qui répond à : est-ce que ça sert, qu'est-
 U328 à U333.
 
 ## Bilan (après le push)
+En service le 26/12 avec la 2.24.5. Rien remonté par François ni en production à la mise en ligne.

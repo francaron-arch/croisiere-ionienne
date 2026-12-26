@@ -19,3 +19,4 @@ Le skipper met une meilleure photo du bateau sans attendre une nouvelle version.
 - à la main : netteté et choix d'une photo sur un vrai téléphone.
 
 ## Bilan (après le push)
+En service le 26/12 avec la 2.24.5. Rien remonté par François ni en production à la mise en ligne.
