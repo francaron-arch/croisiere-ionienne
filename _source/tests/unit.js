@@ -1411,7 +1411,7 @@ test('U345 page de démo : sans base ni manifeste, cachée des moteurs, la cale 
   assert.ok(!h.includes('src="config.js"') && !h.includes('rel="manifest"') && !h.includes('window.PRODV=') && !h.includes('function demoData'));
   assert.ok(h.includes('<meta name="robots" content="noindex">'));
   assert.ok(h.indexOf('mémoire non isolée') > 0 && h.indexOf('mémoire non isolée') < h.indexOf('</script>'), 'la cale est le premier script');
-  assert.ok(!h.includes('src="photos/boat') && h.includes('src="../photos/boat'), 'les photos de l’appli sont lues un cran plus haut');
+  assert.ok(!h.includes('src="photos/') && h.includes('href="../icons/'), 'les images de l’appli sont lues un cran plus haut');
   assert.ok(!lireR('index.html').includes('DEMO_CONTENU'), 'rien de la démo dans la vraie appli');
 });
 test('U3450 photos de la démo : petites, sans données cachées (lieu, appareil)', () => {

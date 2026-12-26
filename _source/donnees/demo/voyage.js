@@ -11,7 +11,7 @@ if(window.DEMO_VOYAGE!=="nap"){
   DAYS0.splice(3);
   Object.assign(DAYS0[1],{t:"Skorpios et Meganisi",stops:["skorpios","abelike"],seq:["skorpios","abelike","katomeri"],segs:[],tl:[["09:00","Départ"],["10:00","Bain à Skorpios"],["15:00","Nuit à l'ancre à Abelike"]]});
   Object.assign(DAYS0[2],{t:"Kalamos et retour",stops:["kalamos","abelike"],seq:["kalamos","kalVillage","abelike"],segs:[],night:"abelike",ph:"portLeone",tl:[["09:30","Départ d'Abelike"],["11:30","Kalamos : eau et courses"],["16:00","Retour à l'ancre à Abelike"]]});
-  DAYS0[0].tl.splice(2,1);
+  DAYS0[0].tl=[["14:00","Arrivée à bord"],["17:00","Courses"],["20:00","Dîner au port, nuit au ponton"]];
   VOYAGE.retour.j=23;VOYAGE.jours={21:"sam",22:"dim",23:"lun"};
 }else{
   Object.assign(VOYAGE,{nom:"Escapade à Naples",annee:2025,mois:7,depart:{j:2,h:14,min:0},retour:{j:3,h:21,min:0},jours:{2:"sam",3:"dim"}});

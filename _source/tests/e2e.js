@@ -5054,6 +5054,10 @@ T('E345', 'Démo : entrée « Mes voyages », visite en équipier sans rechargem
   await demoSuite(p); ok(/Notre semaine/.test(await p.evaluate(() => document.body.innerText)), 'carnet absent');
   ok(await p.evaluate(() => window.__meme === 1), 'la page a été rechargée entre deux étapes');
   await shot(p, 'E345-demo-equipier');
+  /* aucune vraie info de réservation dans ce que la démo montre : bateau loué, annonce, prix */
+  const tout = await p.evaluate(() => document.body.textContent.replace(/\s+/g, ' ') + [...document.querySelectorAll('a[href], [data-cred]')].map(a => a.href || a.dataset.cred).join(' '));
+  const vrai = /Deep Blue|samboat|Lagoon 39|Transavia|5 800|4 960|3 500|14:15|18:05/i.exec(await p.evaluate(() => [...document.querySelectorAll('#splash, #infoP, #crewP, #cards')].map(x => x.innerHTML.replace(/placeholder="[^"]*"/g, '')).join(' ')));
+  ok(!vrai && tout, 'vraie information dans la démo : ' + (vrai && vrai[0]));
   await p.goto(BASE + '/demo/', { waitUntil: 'load' }); await sleep(900);
   ok(await has(p, '#demoC'), 'revenir à l\'adresse saute « Mes voyages »');
   await demoIntacte(p);
@@ -5071,6 +5075,7 @@ T('E3450', 'Démo : en skipper, puis Naples avec sa carte et son carnet (#345)',
   await demoSuite(p); ok(/Procida/.test(await p.evaluate(() => document.body.innerText)) && /^2 j/.test(await txt(p, '#dayBar .dall')), 'carte de Naples');
   await demoSuite(p); ok(await p.evaluate(() => document.querySelectorAll('img[src^="data:image/jpeg"]').length >= 2), 'photos du carnet');
   await shot(p, 'E345-demo-naples');
+  await p.$eval('#itabs [data-ig="abord"]', b => b.click()); await p.$eval('#itabs [data-t="meteo"]', b => b.click()); await sleep(500);
   await demoIntacte(p);
   return p;
 });

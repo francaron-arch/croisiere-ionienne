@@ -426,6 +426,7 @@ Mise à jour le 26/12, v2.24.0 🧪.
 - Entrée « Mes voyages » en liste, ou en carte par le petit bouton ; choix « En équipier » ou « En skipper ». Les autres voyages affichés sont inventés et ne s'ouvrent pas.
 - Visite guidée en quelques étapes, sans rechargement ; « Essayer » la range, l'onglet « DÉMO · visite » la rouvre.
 - Rien n'est gardé sur le téléphone ni envoyé à notre base : mémoire de la seule page, pas de copie hors ligne, ni carte à télécharger. La météo et les polices viennent de leurs services, comme dans l'appli. Il faut du réseau pour l'ouvrir.
+- Bateau, vol, budget et eau sont inventés (fiches de `donnees/demo/` à la place des vraies) : ni nom du bateau loué, ni annonce, ni prix. Escales, lieux et numéros d'urgence publics restent réels.
 - N'y sont pas : l'installation, les liens à partager (invitation, visiteur, skipper), « Voir comme mes proches », « Passer en équipier », « Une remarque », et les numéros d'urgence sur Naples.
 - Revenir à l'adresse de la démo ramène à « Mes voyages » ; recharger garde le rôle et le voyage.
 

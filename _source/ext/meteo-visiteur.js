@@ -28,7 +28,8 @@ const bft=kn=>{let i=0;while(i<BFT.length&&kn>=BFT[i])i++;return i};
 const bftCol=b=>["#9fd8e8","#9fd8e8","#7cc9a4","#5bbf6a","#b7cf3b","#f2c12e","#f28c28","#e4572e","#c62f4b","#9b2c8f","#6b2a8f","#4a1d6e","#2b0f45"][b];
 const WMO=c=>c==null?"":c<=1?"☀️":c<=2?"🌤️":c===3?"☁️":c<=48?"🌫️":c<=67?"🌧️":c<=77?"🌨️":c<=82?"🌦️":"⛈️";
 function metSpots(){const L=[],seen=new Set();DAYS.forEach(d=>{if(d.id===VOYAGE.roles.dernier)return;d.stops.forEach(id=>{const o=BY[id];if(o&&!seen.has(id)&&["nuit","port","base"].includes(o.type)){seen.add(id);L.push([id,d.d+" · "+o.short])}})});return L}
-function defMetSpot(){const t=PHASE()==="trip"&&todayDay();const d=t&&DAY[t];if(d&&d.night&&BY[d.night])return d.night;return"abelike"}
+function defMetSpot(){const t=PHASE()==="trip"&&todayDay();const d=t&&DAY[t];if(d&&d.night&&BY[d.night])return d.night;
+  return BY.abelike?"abelike":(metSpots()[0]||[""])[0]} /* un autre voyage (la démo à Naples, #345) n'a pas ce mouillage */
 /* Prévision gardée sur le téléphone : {t:reçue le,p:position,a,m}. Une escale déplacée ne
    reprend pas la prévision de son ancien endroit. */
 const metPos=o=>o.la.toFixed(3)+","+o.lo.toFixed(3);
@@ -239,7 +240,7 @@ function tDocs(){const ms=members(),L=DATA.docs.slice().sort((a,b)=>String(a.whe
   let h='<h2>Résas & infos pratiques</h2><p class="hint2">Vols, taxis, location, hébergement : les infos utiles au même endroit, visibles par tout l\'équipage et gardées hors ligne.</p><div class="note">Pas de numéro de passeport, de carte bancaire ni de mot de passe ici : tout l\'équipage voit cette liste.</div>';
   /* la liste d'abord (#150) ; le formulaire passe devant quand on modifie une ligne */
   const e=DOCE||{};let form='<h3>'+(e.id?"Modifier":"Ajouter une info")+'</h3><form class="frm" data-f="doc"><div class="r2"><label>Type<select name="cat">'+Object.keys(DCAT).map(k=>'<option value="'+k+'"'+((e.cat||"autre")===k?" selected":"")+'>'+DCAT[k][0]+' '+DCAT[k][1]+'</option>').join("")+'</select></label><label>Pour qui<select name="who"><option value="">Tout le monde</option>'+ms.map(m=>'<option value="'+esc(m.id)+'"'+(e.who===m.id?" selected":"")+'>'+esc(m.name)+'</option>').join("")+'</select></label></div>'+
-    '<label>Quoi<input name="t" maxlength="80" required value="'+esc(e.t||"")+'" placeholder="Ex. Vol Transavia TO 4220 Orly → Préveza"></label>'+
+    '<label>Quoi<input name="t" maxlength="80" required value="'+esc(e.t||"")+'" placeholder="Ex. Vol aller, avec son numéro"></label>'+
     '<div class="r2"><label>Quand<input name="when" type="datetime-local" value="'+esc(e.when||"")+'"></label><label>N° de réservation<input name="ref" maxlength="40" value="'+esc(e.ref||"")+'"></label></div>'+
     '<div class="r2"><label>Téléphone<input name="tel" inputmode="tel" maxlength="30" value="'+esc(e.tel||"")+'" placeholder="+30 …"></label><label>Lien<input name="url" inputmode="url" value="'+esc(e.url||"")+'" placeholder="https://…"></label></div>'+
     '<label>Note<textarea name="note" rows="2" maxlength="400" placeholder="Terminal, point de rendez-vous, bagages…">'+esc(e.note||"")+'</textarea></label>'+

@@ -16,10 +16,15 @@ def lire(chemin):
         return f.read()
 
 # fiches de contenu -> ce qui se colle après elles, dans la démo seulement
-APRES = ('accueil', 'verifications', 'sac')
+APRES = ('accueil', 'sac')
+# fiches de contenu remplacées dans la démo : les vraies disent le bateau loué, le vol et les prix
+AUTRES = ('infos-trajet.html', 'infos-bateau.html', 'infos-budget.html', 'infos-eau.html', 'accueil-bateau.html', 'budget.js', 'verifications.js')
 
 def apres(S):
     return {f'donnees/{n}.js': lire(f'{S}/donnees/demo/apres-{n}.js') for n in APRES}
+
+def autres():
+    return {f'donnees/{n}': f'donnees/demo/{n}' for n in AUTRES}
 
 def cale(S, europe):
     """La cale, avec ses données dedans. « </ » est échappé : rien ne doit fermer la balise de script."""
@@ -41,8 +46,8 @@ def fabriquer(S, D, page, europe):
     page = remplacer(page, '<script src="config.js"></script>', '')
     page = remplacer(page, '<link rel="manifest" href="manifest.webmanifest">', '')
     # la page est un cran plus bas que l'appli, dont elle partage les images
-    for avant in ('src="photos/', 'href="icons/'):
-        page = remplacer(page, avant, avant.replace('="', '="../'))
+    page = page.replace('src="photos/', 'src="../photos/')
+    page = remplacer(page, 'href="icons/', 'href="../icons/')
     shutil.rmtree(D + '/demo', ignore_errors=True)
     os.makedirs(D + '/demo/photos')
     for n in range(1, 5):

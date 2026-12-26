@@ -451,7 +451,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U345 | La page de démo n'a ni base ni manifeste, est cachée des moteurs, isole la mémoire avant tout script ; rien d'elle dans la vraie appli (#345) | unit |
 | U3450 | Photos de la démo : petites, sans lieu ni appareil cachés (#345) | unit |
 | U3451 | La copie hors ligne ne prend jamais la démo (#345) | unit |
-| E345 | Démo : entrée « Mes voyages », visite en équipier sans rechargement, mémoire du téléphone intacte, aucune base jointe (#345) | auto |
+| E345 | Démo : entrée « Mes voyages », visite en équipier sans rechargement, mémoire du téléphone intacte, aucune base jointe, ni bateau loué ni prix réel (#345) | auto |
 | E3450 | Démo : en skipper, puis Naples avec sa carte et son carnet (#345) | auto |
 
 ## Lien visiteur
@@ -656,3 +656,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.24.0 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
 | 26/12/2026 | v2.24.1 | Restes des photos du bateau (#361) : E3610, qui échoue sans la correction, et E3611 (essai qui manquait) ; E2990 vérifie le message d'envoi ; E2990, E302 et E130 en local, le reste par GitHub. |
 | 26/12/2026 | v2.24.1 | Lien d'idée avec apostrophe (#380) : U380, E380 (échouent sans la correction) ; unitaires, E380 et E3361 en local, toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.24.2 | Démo, fiches inventées (#345) : E345, E3450, unitaires en local ; toute la suite par GitHub à la recette. |
