@@ -5,12 +5,16 @@
    voyage « complet ») pour lire, photo fermée ou cachée introuvable. Les mêmes scénarios sont joués ici et sur
    l'émulateur (lire-emu.mjs) : un écart fait échouer l'essai.
    o : {graine: état de départ, moi: {uid, google, mel, chef}, enLigne: fonction, rec: recette ou non,
-        panne: {apres: n écritures, code} pour couper un import en route, muet: ms avant « unavailable »}. */
+        panne: {apres: n écritures, code, ecrit} pour couper un import en route (ecrit : l'écriture passe, seule la
+        réponse se perd), muet: ms avant « unavailable »}. */
 function vyMemoire(o){
   const db={voyages:{},acces:{}},moi=Object.assign({uid:"local",google:false,mel:"",chef:true},o.moi||{}),CONTENU=["jours","lieux","traces","equipage","textes"],
     PROPRIO=["prive","retraits","photos","grandes","ajouts","auteurs"],copie=x=>x===undefined?x:JSON.parse(JSON.stringify(x));
   if(o.graine){const g=copie(o.graine);Object.assign(db.voyages,g.voyages||{});Object.assign(db.acces,g.acces||{})}
-  let ecrits=0;
+  let ecrits=0;const suivis=[];
+  /* une écriture qui touche photos ou accès : les suivis en direct sont prévenus, un peu après, comme la base */
+  const comptes=[],compteBouge=()=>{for(const f of comptes)setTimeout(f,0);change()};
+  const change=()=>{for(const s of suivis.slice())setTimeout(()=>s(),0)};
   /* dans une fusion, null efface le champ */
   const sansNuls=x=>{for(const k of Object.keys(x))if(x[k]===null)delete x[k];return x};
   const refus=code=>Promise.reject({code:code||"permission-denied"}),
@@ -26,11 +30,19 @@ function vyMemoire(o){
     mauvais=d=>{if(d===null)return false;if(!d||typeof d!=="object"||Array.isArray(d))return true;
       const pb=(x,dansT)=>x===undefined||(Array.isArray(x)?dansT||x.some(y=>pb(y,true)):!!x&&typeof x==="object"&&Object.keys(x).some(k=>pb(x[k],false)));
       return pb(d,false)||voyPoids(d)>voyMax().doc},
-    panne=()=>{if(o.panne&&ecrits>=o.panne.apres)return refus(o.panne.code||"unavailable");return null};
+    panne=()=>{if(o.panne&&!o.panne.ecrit&&ecrits>=o.panne.apres)return refus(o.panne.code||"unavailable");return null},
+    /* après une écriture faite : rend oui, ou la panne « écrit, puis ne répond pas » */
+    fait=()=>{change();const p=o.panne;return p&&p.ecrit&&ecrits>p.apres?refus(p.code||"timeout"):true},
+    /* les droits d'une personne désignée sur une photo : la voir ouverte, et avoir laissé son adresse */
+    connu=v=>designe(v)&&!!lu(v,"auteurs")[moi.uid],
+    propre=p=>{delete p.cacheePar;delete p.cacheeAt};
   const Y={memoire:true,
     moi(){return{uid:moi.uid,google:!!moi.google,adresse:adresse()}},
-    async connecter(){if(!moi.mel)moi.mel="invite@example.com";moi.google=true;return{ok:true}},
-    async deconnecter(){moi.google=false},
+    prete(){return true},
+    compte(){return adresse()?moi.mel:""},
+    surChangement(f){comptes.push(f);return()=>{const i=comptes.indexOf(f);if(i>=0)comptes.splice(i,1)}},
+    async connecter(){if(!moi.mel)moi.mel="invite@example.com";moi.google=true;compteBouge();return{ok:true}},
+    async deconnecter(){moi.google=false;compteBouge()},
     /* mes voyages : ceux dont je suis propriétaire, puis ceux où l'on m'a désigné (jamais demandé pour un anonyme) */
     async liste(){const r=reseau();if(r)return r;const L=[];
       for(const v of Object.keys(db.voyages)){if(!ici(v))continue;
@@ -61,7 +73,7 @@ function vyMemoire(o){
       ecrits++;db.voyages[v]={fiche:copie(fiche),cols:{}};return true},
     async majFiche(v,m){const r=reseau()||panne();if(r)return r;
       if(!ici(v)||!proprio(v)||mauvais(m)||("proprio" in m&&m.proprio!==moi.uid))return refus();
-      ecrits++;const f=V(v).fiche;for(const k of Object.keys(m)){if(m[k]===null)delete f[k];else f[k]=copie(m[k])}return true}, /* null efface le champ, comme la vraie base */
+      ecrits++;const f=V(v).fiche;for(const k of Object.keys(m)){if(m[k]===null)delete f[k];else f[k]=copie(m[k])}change();return true}, /* null efface le champ, comme la vraie base */
     /* un envoi groupé, tout ou rien : [col, id, données | null (supprimer), "fusion" ?] */
     async lot(v,L){const r=reseau()||panne();if(r)return r;
       if(!ici(v)||!proprio(v)||!Array.isArray(L)||L.length>500)return refus();
@@ -72,15 +84,43 @@ function vyMemoire(o){
         /* photos : « ouverte » et « cachee » toujours présents, en oui ou non ; le propriétaire ne signe pas ce qu'il cache */
         if(c==="photos"&&neuf&&(typeof neuf.ouverte!=="boolean"||typeof neuf.cachee!=="boolean"||(neuf.cachee&&neuf.cacheePar&&!(avant&&avant.cachee))))return refus();
         apres.push([c,id,neuf])}
-      ecrits++;for(const[c,id,n]of apres){if(n===null)delete col(v,c)[id];else col(v,c)[id]=n}return true},
+      ecrits++;for(const[c,id,n]of apres){if(n===null)delete col(v,c)[id];else col(v,c)[id]=n}change();return true},
+    /* mêmes contrats que fb/voyages.js : voir ses commentaires */
+    async mesAcces(){const r=reseau();if(r)return r;if(o.panne&&o.panne.lecture)return refus(o.panne.code);if(!adresse())return refus("unauthenticated");
+      return Object.values(db.acces).filter(a=>a.a===moi.mel&&ici(a.v)).map(a=>a.v)},
+    async etatFiche(v){const f=await Y.fiche(v);return f?{etat:"lue",fiche:f}:{etat:"refusee"}},
+    async cacher(v,id,mien){const r=reseau()||panne();if(r)return r;const p=ici(v)&&V(v)&&lu(v,"photos")[id];
+      if(!p)return refus();
+      if(mien){if(!proprio(v))return refus();p.cachee=true;propre(p);ecrits++;return fait()}
+      if(!designe(v))return refus();col(v,"auteurs")[moi.uid]={a:moi.mel};
+      if(!visible(p))return refus();
+      p.cachee=true;p.cacheePar=moi.uid;p.cacheeAt=Date.now();ecrits++;return fait()},
+    async annulerCacher(v,id){const r=reseau()||panne();if(r)return r;const p=ici(v)&&V(v)&&lu(v,"photos")[id];
+      if(!p||!(proprio(v)||(connu(v)&&p.ouverte&&p.cachee&&p.cacheePar===moi.uid&&Date.now()<p.cacheeAt+600000)))return refus();
+      p.cachee=false;propre(p);ecrits++;return fait()},
+    async cachees(v){const r=reseau();if(r)return r;if(!ici(v)||!proprio(v))return refus();return liste(v,"photos").filter(p=>p.cachee===true)},
+    async decider(v,id,vu,geste){const r=reseau()||panne();if(r)return r;if(!ici(v)||!proprio(v)||!vu||(geste!=="effacer"&&geste!=="remettre"))return refus();
+      const p=lu(v,"photos")[id];if(!p||p.cachee!==true||(p.cacheePar||"")!==(vu.par||"")||(p.cacheeAt||0)!==(vu.le||0))return refus("change");
+      if(geste==="remettre"){p.cachee=false;propre(p)}else{col(v,"retraits")[id]={at:Date.now()};delete col(v,"photos")[id];delete col(v,"grandes")[id]}
+      ecrits++;return fait()},
+    suivre(v,mien,f){let mort=false,avant="",acces=null;const stop=()=>{mort=true;const i=suivis.indexOf(tour);if(i>=0)suivis.splice(i,1)},
+        tour=()=>{if(mort||(o.enLigne&&!o.enLigne()))return; /* hors ligne : silence, pas une liste vide */
+          if(!mien){const a=!!db.acces[v+"_"+moi.mel];if(a!==acces){acces=a;if(f.acces)f.acces(a);if(mort)return}}
+          if(!ici(v)||!V(v)||!(mien?proprio(v):designe(v))){stop();f.erreur({code:"permission-denied"});return}
+          const L=liste(v,"photos").filter(p=>mien||visible(p)),t=JSON.stringify(L);if(t!==avant){avant=t;f.photos(L)}};
+      suivis.push(tour);setTimeout(tour,0);return stop},
+    async tousAcces(){const r=reseau();if(r)return r;return Object.keys(db.acces).filter(id=>db.acces[id].p===moi.uid&&ici(db.acces[id].v)).map(id=>({id,v:db.acces[id].v,a:db.acces[id].a}))},
+    async designer(v,m){const r=reseau()||panne();if(r)return r;const a=voyAdresse(m).a;if(!ici(v)||!proprio(v))return refus();if(!a)return refus("adresse");
+      db.acces[v+"_"+a]={v,a,p:moi.uid};ecrits++;const x=fait();return x===true?v+"_"+a:x},
     /* accès à un voyage : lus et retirés par son propriétaire */
     async acces(v){const r=reseau();if(r)return r;if(!ici(v)||!proprio(v))return refus();
-      return Object.keys(db.acces).filter(id=>db.acces[id].v===v&&db.acces[id].p===moi.uid).map(id=>({id}))},
+      return Object.keys(db.acces).filter(id=>db.acces[id].v===v&&db.acces[id].p===moi.uid).map(id=>({id,a:db.acces[id].a}))},
     async retirerAcces(id){const r=reseau()||panne();if(r)return r;const a=db.acces[id];
-      if(!a)return true;if(a.p!==moi.uid)return refus();ecrits++;delete db.acces[id];return true},
+      if(!a||a.p!==moi.uid)return refus();ecrits++;delete db.acces[id];return fait()},
     /* essais seulement : ce que la base contient, et changer d'identité ou de panne sans recharger */
-    _etat(){return copie(db)},_moi(m){Object.assign(moi,m)},_panne(p){o.panne=p;ecrits=0},
-    /* essais : une personne désignée cache une photo, le propriétaire désigne quelqu'un (ces gestes viendront avec les lots suivants) */
-    _designer(v,mel){db.acces[v+"_"+mel]={v,a:mel,p:V(v).fiche.proprio}},
-    _cacher(v,id,oui){const p=col(v,"photos")[id];if(p){p.cachee=!!oui;p.cacheePar=oui?"autre":null}}};
+    _etat(){return copie(db)},_moi(m){Object.assign(moi,m);compteBouge()},_panne(p){o.panne=p;ecrits=0},
+    /* essais : une personne désignée cache une photo, le propriétaire désigne quelqu'un sans passer par l'écran */
+    _designer(v,mel){db.acces[v+"_"+mel]={v,a:mel,p:V(v).fiche.proprio};change()},
+    _retirer(v,mel){delete db.acces[v+"_"+mel];change()},
+    _cacher(v,id,oui){const p=col(v,"photos")[id];if(p){p.cachee=!!oui;if(oui){p.cacheePar="autre";p.cacheeAt=Date.now()}else propre(p)}change()}};
   return Y}

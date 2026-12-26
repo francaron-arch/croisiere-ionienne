@@ -288,13 +288,15 @@ service cloud.firestore {
           && id[request.auth.uid.size():id.size()].matches('_[0-9]{2}');
       }
       // Cacher : un oui, signé et daté par le serveur, sans rien changer d'autre. Annuler : par la même
-      // personne, dans les 10 minutes.
+      // personne, dans les 10 minutes, en ôtant son nom et l'heure : la photo redevenue visible ne dit à personne
+      // qui a voulu la retirer.
       function touche() { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cachee', 'cacheePar', 'cacheeAt']); }
       function signe() { return request.resource.data.cacheePar == request.auth.uid && request.resource.data.cacheeAt == request.time; }
       function cacheOuRemet() {
-        return connu() && touche() && signe() && (
-          (resource.data.cachee == false && request.resource.data.cachee == true)
+        return connu() && touche() && (
+          (resource.data.cachee == false && request.resource.data.cachee == true && signe())
           || (resource.data.cachee == true && resource.data.cacheePar == request.auth.uid && request.resource.data.cachee == false
+              && !('cacheePar' in request.resource.data) && !('cacheeAt' in request.resource.data)
               && request.time < resource.data.cacheeAt + duration.value(10, 'm')));
       }
       allow get: if signed() && (resource.data.proprio == request.auth.uid
@@ -344,8 +346,13 @@ service cloud.firestore {
             && (!('img' in d) || (d.img is string && d.img.size() <= 300000 && d.img[0:23] == 'data:image/jpeg;base64,'));
         }
         allow read: if proprio() || (designe() && resource.data.cachee == false);
+        // Un numéro à soi qui ne porte rien se lit (réponse : « rien ») : l'auteur distingue un numéro libre de
+        // son ajout caché, qui reste refusé comme à tout désigné.
+        allow get: if signed() && aMoi(id) && resource == null;
+        // Jamais sur un numéro marqué retiré : une restauration ferait disparaître ce nouvel ajout.
         allow create: if connu() && aMoi(id) && bon(request.resource.data) && request.resource.data.cachee == false
-          && !('cacheePar' in request.resource.data) && !('cacheeAt' in request.resource.data);
+          && !('cacheePar' in request.resource.data) && !('cacheeAt' in request.resource.data)
+          && !exists(/databases/$(database)/documents/voyages/$(v)/retraits/$(id));
         allow update: if connu() && aMoi(id) && resource.data.par == request.auth.uid && resource.data.cachee == false && bon(request.resource.data)
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cachee', 'cacheePar', 'cacheeAt']);
         allow update: if cacheOuRemet();
@@ -357,6 +364,9 @@ service cloud.firestore {
       // le ramènerait. Posée par le propriétaire, ou par l'auteur pour son propre ajout.
       match /retraits/{id} {
         allow read, write: if proprio();
+        // L'auteur lit la marque d'un de ses propres numéros (elle ne porte que l'heure), une à la fois : il sait
+        // ainsi quels numéros ne plus reprendre. La liste reste au propriétaire.
+        allow get: if signed() && aMoi(id);
         // l'auteur, même après le retrait de son accès : la marque part avec la suppression, dans le même envoi
         function ajoutP() { return /databases/$(database)/documents/voyages/$(v)/ajouts/$(id); }
         allow create, update: if signed() && aMoi(id) && get(ajoutP()).data.par == request.auth.uid && get(ajoutP()).data.cachee == false

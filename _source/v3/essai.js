@@ -47,6 +47,7 @@ $("crewP").addEventListener("click",e=>{
        sur le téléphone, sans plus aucun bouton pour en sortir. On attend qu'elle soit ouverte pour la fermer
        (5 s au plus) ; si ça rate, la 3.0 reste allumée et on le dit. */
     if(V3&&ST&&ST.ouvrirVoyages){if(V3ETEINT)return;V3ETEINT=true;
-      Promise.race([ST.ouvrirVoyages().then(B=>B.deconnecter()),new Promise((_,non)=>setTimeout(non,5000))]).then(bascule,()=>{V3ETEINT=false;toast("Impossible de fermer la connexion des voyages passés. Réessaie dans un instant.")})}
+      /* vyQuitte demande l'accord si des voyages sont gardés, puis les efface (voyage-partage.js) */
+      let mi=0;Promise.race([ST.ouvrirVoyages(),new Promise((_,non)=>{mi=setTimeout(non,5000)})]).then(B=>{clearTimeout(mi);return vyQuitte(B,true)}).then(ok=>{if(ok)bascule();else V3ETEINT=false},()=>{V3ETEINT=false;toast("Impossible de fermer la connexion des voyages passés. Réessaie dans un instant.")})}
     else bascule();return}
   if(e.target.closest("[data-v3c]"))v3Verifier()});

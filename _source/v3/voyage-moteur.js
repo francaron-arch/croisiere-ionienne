@@ -5,9 +5,10 @@
    La reprise se lit toujours dans la base (ce qui y est déjà), jamais dans la mémoire du téléphone. */
 
 /* ---------- erreurs ----------
-   Jamais le message d'origine (il peut citer un chemin, un titre) : seulement « reseau » ou « refus ». */
+   Jamais le message d'origine (il peut citer un chemin, un titre) : seulement un mot. « refus » : la base a vraiment
+   refusé, ou il n'y a rien ; « panne » : tout le reste, qui ne prouve rien sur l'accès de la personne. */
 /* « quota » : la base gratuite a atteint sa limite du jour ; ce n'est ni le réseau, ni un refus */
-function voyCode(e){const c=e&&e.code;return c==="unavailable"||c==="timeout"||c==="deadline-exceeded"||(e&&e.message==="timeout")?"reseau":c==="resource-exhausted"?"quota":c==="existe"?"existe":"refus"}
+function voyCode(e){const c=e&&e.code;return c==="unavailable"||c==="timeout"||c==="deadline-exceeded"||(e&&e.message==="timeout")?"reseau":c==="resource-exhausted"?"quota":c==="existe"?"existe":!c||c==="permission-denied"||c==="not-found"||c==="unauthenticated"?"refus":"panne"}
 function voyErreur(code){return{voy:true,code}}
 async function voyAppel(p){try{return await p}catch(e){throw e&&e.voy?e:voyErreur(voyCode(e))}}
 
@@ -21,7 +22,9 @@ async function voyLire(VY,id,rec){
   const mien=fiche.proprio===VY.moi().uid;
   if(fiche.etat==="retire"||(!mien&&fiche.etat!=="complet"))throw voyErreur("refus");
   const[J,L,P]=await voyAppel(Promise.all([VY.dossier(id,"jours"),VY.dossier(id,"lieux"),VY.photos(id,mien)]));
-  const r={id,mien,fiche,jours:cleanVJours(J,fiche),lieux:cleanVLieux(L),photos:voyVisibles(cleanVPhotos(P,fiche),mien)};
+  const T=cleanVPhotos(P,fiche),r={id,mien,fiche,jours:cleanVJours(J,fiche),lieux:cleanVLieux(L),photos:voyVisibles(T,mien)};
+  /* une photo cachée n'est plus nulle part, même chez son propriétaire : seulement dans « Photos retirées » */
+  if(mien)r.retirees=voyRetirees(T);
   delete r.fiche.proprio; /* l'identifiant du compte n'a rien à faire dans l'écran */
   if(mien){const pr=await voyAppel(VY.dossier(id,"prive")),de=n=>(pr.find(d=>d.id===n)||null);
     r.suppose=cleanVSuppose(de("suppose"));const e=de("import")||{};
