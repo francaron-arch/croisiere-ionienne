@@ -102,6 +102,7 @@ await toutOuvrir(); await fetch('http://127.0.0.1:8085/v1/projects/demo-ion27/da
 await setDoc(doc(db, base + '/crew/lea'), { name: 'Léa', uids: ['g-lea'] });
 assert.equal(us().trim(), 'Relevés ajoutés : 2, semaines closes : 0');
 const L2 = Object.values(JSON.parse(readFileSync(uf, 'utf8')).voyages).map(v => Object.values(v.existant)).find(v => v[1].proprietaire);
+assert.ok(!('rate' in L2[0]) && 'rate' in L2[1], 'anciennes réponses ratées gardées'); // #238
 assert.deepEqual(L2.map(r => [r.equipiers, r.fiches_skipper, r.personnes.idee]), [[2, 0, 1], [1, 1, 1]]); assert.ok(!readFileSync(uf, 'utf8').includes('g-lea'));
 // gestes comptés par l'appli : seules les semaines closes sortent, une fois, et la recette reste dehors
 const poserU = (k, sem, o) => fetch('http://127.0.0.1:8085/v1/projects/demo-ion27/databases/(default)/documents/trips/' + k + '/usage/' + sem, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(o).map(([g, v]) => [g, typeof v === 'number' ? { integerValue: v } : { stringValue: v }])) }) }).then(r => assert.ok(r.ok, 'écriture refusée')); // sans passer par les règles, qui refusent une semaine close

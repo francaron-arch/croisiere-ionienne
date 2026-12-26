@@ -394,6 +394,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | U330 | Tableau, jeu : séries et questions des listes du code seulement, ratées dès 3 réponses ; anciens relevés « pas mesuré » | unit |
 | U331 | Page du tableau : rien d'extérieur, textes échappés, aucun pourcentage, repère inconnu refusé, jamais écrite dans le dépôt | unit |
 | U332 | Relevé : badges des listes du code, réponses ratées à partir de 3 seulement | unit |
+| U333 | Page : revenus non mesurés en gris, semaines vides hors du recul, fonction de saison utilisée jugée, mêmes épreuves que l'appli, tout geste rangé | unit |
 | B2 | Premier vrai passage dans le dépôt privé : release créée, journal lisible, purge | main |
 
 ## Recette
@@ -524,4 +525,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.11.2 | Recherche d'un lieu depuis une journée (#327) : E327, U327 ; toute la suite. |
 | 26/12/2026 | v2.11.3 | Une seule liste « Jour » sur la fiche d'un resto (#325) : E325, qui échoue sans la correction ; toute la suite. |
 | 26/12/2026 | v2.12.0 | Carnet raconté, livraison 2 (#315) : E3153 à E3156, U3152 ; E15, E25, E27, E34, E191, E293, E3150 et R1 suivent les nouveaux écrans ; toute la suite. |
-| 26/12/2026 | sans version | Page privée « Ce qui sert » (#238) : U328 à U332, B6 complété ; toute la suite unitaire. |
+| 26/12/2026 | sans version | Page privée « Ce qui sert » (#238) : U328 à U333, B6 complété ; toute la suite unitaire. |

@@ -32,7 +32,7 @@ try {
     const data = {}; for (const c of DOSSIERS) data[c] = await f.read(k, c);
     const owner = await f.owner(k), u = usageExistant(data, series, owner);
     if (!u.equipiers) continue; // voyage d'essai vide
-    /* les réponses ratées ne gardent que leur dernier état : d'une semaine à l'autre, la différence dirait qui a répondu quoi */
+    /* les réponses ratées ne gardent que leur dernier état : d'une semaine à l'autre, la différence dirait qui a répondu quoi (l'historique git du dépôt privé les garde quand même) */
     for (const ancien of Object.values(v.existant)) delete ancien.rate;
     v.existant[sem] = { ...u, proprietaire: !!owner, releve: new Date().toISOString().slice(0, 10) }; total.voyages[repere(k)] = v; neufs++;
   }

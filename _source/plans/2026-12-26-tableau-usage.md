@@ -16,6 +16,6 @@ Une page privée, hors de l'appli, qui répond à : est-ce que ça sert, qu'est-
 - Nouveau lien d'invitation : repère inconnu, la page n'est pas refaite.
 
 ## Tests
-U328 à U332.
+U328 à U333.
 
 ## Bilan (après le push)

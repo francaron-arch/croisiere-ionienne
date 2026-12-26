@@ -71,19 +71,22 @@ function tableau(voyage, contenu, maintenant) {
   const datesEx = Object.keys(ex).sort(), dernier = datesEx.length ? ex[datesEx[datesEx.length - 1]] : null;
   /* sans compte skipper relié, l'appli ne compte personne : les zéros relevés ne veulent rien dire */
   const relie = s => { const e = ex[s] || dernier; return !e || e.proprietaire !== false; };
-  const sems = Object.keys(brut).sort().filter(relie);
+  /* une semaine avec des ouvertures prouve que le compte était relié alors ; sans « ouverte » lisible, elle ne se lit pas */
+  const sems = Object.keys(brut).sort().filter(s => nb(brut[s].ouverte) !== null && (brut[s].ouverte > 0 || relie(s)));
   const val = (s, g) => nb(brut[s][g]);
   const ouv = s => val(s, 'ouverte') || 0;
   /* les gestes ajoutés depuis la 2.9 se comparent aux téléphones qui savent les compter (v2) */
   const sur = (s, g) => GESTES_V2.includes(g) ? val(s, 'v2') || 0 : ouv(s);
   const sem = sems[sems.length - 1] || null, joursAvantDepart = Math.ceil((contenu.depart - maintenant) / DAY);
-  const recul = sems.filter(s => ouv(s) > 0).length >= 3;
+  const semainesLues = sems.filter(s => ouv(s) > 0).length, recul = semainesLues >= 3;
 
   const fonctions = FONCTIONS.map(f => {
     const points = sems.map(s => ({ s, v: val(s, f.g), sur: sur(s, f.g) }));
     let classe = classer(points);
-    if (f.saison && joursAvantDepart > 30 && classe !== 'sert') classe = 'saison';
-    else if (!recul && classe !== 'saison') classe = 'recul';
+    const lues = points.filter(p => p.v !== null).slice(-4);
+    /* « plus tard » seulement pour une fonction de saison restée à 0 : utilisée, elle se juge comme les autres */
+    if (f.saison && joursAvantDepart > 30 && lues.length && lues.every(p => p.v === 0)) classe = 'saison';
+    else if (!recul) classe = 'recul';
     const mesurees = points.filter(p => p.v !== null);
     return { ...f, points, classe, v: sem ? val(sem, f.g) : null, sur: sem ? sur(sem, f.g) : 0, mesurees: mesurees.length, present: mesurees.filter(p => p.v > 0).length };
   });
@@ -129,9 +132,9 @@ function tableau(voyage, contenu, maintenant) {
   if (ouverte && recul && ouverte.icone !== null && ouverte.v - ouverte.icone >= 3)
     faire.push({ t: 'Faire installer l’icône', d: ouverte.icone + ' téléphones sur ' + ouverte.v + ' passent par elle', vers: 'equipage' });
   if (dernier && nb(dernier.sans_trace) > 0)
-    faire.push({ t: 'Relancer l’équipage', d: dernier.sans_trace + ' sur ' + equipiers + ' n’ont encore rien écrit', vers: 'equipage' });
+    faire.push({ t: 'Relancer l’équipage', d: dernier.sans_trace + ' sur ' + equipiers + (dernier.sans_trace > 1 ? ' n’ont' : ' n’a') + ' encore rien écrit', vers: 'equipage' });
   const rech = sem ? val(sem, 'recherche') : null, expl = sem ? val(sem, 'explorer') : null;
-  if (recul && rech >= 2 && rech * 2 >= expl)
+  if (recul && rech >= 2 && expl !== null && rech * 2 >= expl)
     faire.push({ t: 'Revoir la recherche d’idées', d: 'Sans résultat pour ' + rech + ' téléphones sur ' + expl, vers: 'f-explorer' });
   const ecart = sems.slice(-4).filter(s => val(s, 'idee') - val(s, 'idee_ok') >= 2).length;
   if (recul && ecart >= 2) faire.push({ t: 'Simplifier « Proposer une idée »', d: 'Plus commencée qu’envoyée, ' + ecart + ' semaines sur 4', vers: 'f-idee_ok' });
@@ -140,11 +143,11 @@ function tableau(voyage, contenu, maintenant) {
 
   const alertes = [];
   if (dernier && !relie(datesEx[datesEx.length - 1])) alertes.push(['Gestes non mesurés', 'Sans ton compte Google relié au voyage, l’appli ne compte personne.']);
-  if (dernier && nb(dernier.fiches_skipper) !== 1) alertes.push(['À vérifier : ' + (nb(dernier.fiches_skipper) || 0) + ' fiche skipper', 'Il en faut une seule : sinon tu es compté, ou un équipier manque.']);
+  if (dernier && nb(dernier.fiches_skipper) !== 1) alertes.push(['À vérifier : ' + (nb(dernier.fiches_skipper) || 0) + ' fiche' + (dernier.fiches_skipper > 1 ? 's' : '') + ' skipper', 'Il en faut une seule : sinon tu es compté, ou un équipier manque.']);
   /* date du relevé : écrite par le robot depuis #238 ; avant, seul le lundi de la semaine est connu */
   const releve = dernier ? (/^20\d\d-\d\d-\d\d$/.test(dernier.releve) ? dernier.releve : datesEx[datesEx.length - 1]) : null;
 
-  return { sem, releve, releveExact: !!(dernier && dernier.releve), semainesLues: sems.length, recul, ouverte, barres, fonctions, groupes,
+  return { sem, releve, releveExact: !!(dernier && dernier.releve), semainesLues, recul, ouverte, barres, fonctions, groupes,
     faire: faire.slice(0, 3), alertes, equipiers, personnes, jeu, f };
 }
 module.exports = { tableau, classer, tendance, FONCTIONS, GROUPES };

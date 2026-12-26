@@ -1093,3 +1093,18 @@ test('U332 relevé : badges des listes du code, réponses ratées à partir de 3
   assert.deepEqual(u.badges, { vocab: 1, ordre: 1 });
   assert.deepEqual(u.rate, { vocab_1: [1, 3] });
 });
+
+test('U333 page : revenus pas mesurés en gris, semaines vides hors du recul, saison utilisée jugée, mêmes épreuves que l\'appli (#238)', () => {
+  const v = voyageDe({ ouverte: [0, 0, 3, 4], v2: [0, 0, 3, 4], revenu: [undefined, undefined, 1, 2], meteo: 2, hors_reseau: 1 }, 4);
+  const h = PG.page(v, CT, JUIN), T = TB.tableau(v, CT, JUIN);
+  assert.ok(h.includes('class="inconnu"') && h.includes('2 semaines sur 3'));
+  assert.notEqual(classeDe(TB.tableau(voyageDe({ ouverte: 4, meteo: 2 }, 4), CT, JUIN), 'meteo'), 'saison');
+  const coupe = voyageDe({ ouverte: 5 }, 4, { proprietaire: false });
+  assert.equal(TB.tableau(coupe, CT, JUIN).semainesLues, 4, 'des ouvertures relevées restent lisibles');
+  assert.equal(T.recul, false);
+  const appli = fs.readFileSync(path.join(__dirname, '../ext/securite.js'), 'utf8'), c = PG.contenu(path.join(__dirname, '..'));
+  for (const e of c.epreuves) assert.ok(appli.includes('{id:"' + e.id + '",nom:"' + e.nom + '"'), e.id);
+  /* un geste compté sans ligne dans « Fonctions » doit être listé ici exprès */
+  const hors = ['ouverte', 'icone', 'revenu', 'jours3', 'hors_reseau', 'v2', 'recherche', 'idee', 'quiz_ok', 'voyage', 'liste', 'gmaps', 'equipage', 'annonce', 'lien'];
+  assert.deepEqual(BK.GESTES.filter(g => !hors.includes(g) && !TB.FONCTIONS.some(f => f.g === g)), []);
+});

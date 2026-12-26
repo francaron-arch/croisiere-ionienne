@@ -46,6 +46,7 @@ function barres(liste, titre, cote) {
     const haut = b.total === null ? '—' : cote && b.part !== null ? b.part + '/' + b.total : b.total;
     const corps = b.total === null ? '' : cote
       ? `<div class="duo"><div class="clair" style="height:${h(b.total)}px"></div><div class="fonce" style="height:${h(b.part)}px"></div></div>`
+      : b.part === null ? `<div class="inconnu" style="height:${h(b.total)}px"></div>`
       : `<div class="clair" style="height:${h(b.total - Math.min(b.part || 0, b.total))}px"></div><div class="fonce" style="height:${h(Math.min(b.part || 0, b.total))}px"></div>`;
     return `<div class="col"><b>${haut}</b>${corps}<span>${b.t}</span></div>`;
   }).join('')}</div>`;
@@ -62,11 +63,11 @@ function resume(T) {
   if (!o) return boite('Aucune semaine relevée', 'La première arrive une dizaine de jours après son début. L’onglet Équipage marche déjà.', 'gros') +
     (T.personnes.length ? titre('Déjà lisible', 'personnes') + T.personnes.slice(0, 3).map(p => jauge(p.n, p.v, T.equipiers)).join('') : '');
   const t = o.tendance, mot = t && { hausse: '↗ En hausse', baisse: '↘ En baisse', stable: '→ Stable' }[t.mot];
-  let h = `<div class="hero"><div class="chiffre"><b>${o.v}</b><span>${o.v > 1 ? 'téléphones ont' : 'téléphone a'} ouvert l’appli cette semaine</span></div>` +
+  let h = `<div class="hero"><div class="chiffre"><b>${o.v}</b><span>${o.v > 1 ? 'téléphones ont' : 'téléphone a'} ouvert l’appli la ${semaineDe(T.sem)}</span></div>` +
     (T.recul && mot ? `<p><span class="tendance">${mot}</span> d’habitude ${t.bas === t.haut ? t.bas : t.bas + ' à ' + t.haut}</p>` : `<p>Pas assez de recul : ${T.semainesLues} semaine${T.semainesLues > 1 ? 's' : ''} sur 3 pour juger.</p>`) +
     (o.icone ? `<p class="note">Au plus ${o.v} : un iPhone peut compter deux fois.</p>` : '') + '</div>';
-  h += `<div class="carte">${barres(T.barres.map(b => ({ t: court(b.s), total: b.v, part: b.revenus })), 'Téléphones par semaine')}<div class="legende">${cle('fonce', 'Revenus de la semaine d’avant')}${cle('clair', 'Les autres')}</div></div>`;
-  h += titre('À faire', '3 au plus') + (T.faire.length ? T.faire.map(a => `<a class="faire" href="#${a.vers}"><i></i><span><b>${esc(a.t)}</b><small>${esc(a.d)}</small></span><em>›</em></a>`).join('') : '<p class="note">Rien à changer sur ces chiffres.</p>');
+  h += `<div class="carte">${barres(T.barres.map(b => ({ t: court(b.s), total: b.v, part: b.revenus })), 'Téléphones par semaine')}<div class="legende">${cle('fonce', 'Revenus de la semaine d’avant')}${cle('clair', 'Les autres')}${T.barres.some(b => b.revenus === null) ? cle('inconnu', 'Pas mesuré') : ''}</div></div>`;
+  h += titre('À faire', '3 au plus') + (T.faire.length ? T.faire.map(a => `<a class="faire" href="#${a.vers}"><i></i><span><b>${esc(a.t)}</b><small>${esc(a.d)}</small></span><em>›</em></a>`).join('') : `<p class="note">${T.recul ? 'Rien à changer sur ces chiffres.' : 'Pas assez de recul pour conseiller.'}</p>`);
   if (T.recul) h += titre('Ce qui sert', '4 usages') + T.groupes.map(g => `<a class="ligne" href="#fonctions"><span><b>${g.nom}</b><small>${g.detail}</small></span>${spark(g.points)}<span class="fin">${chip(g.classe)}<small>${g.v === null ? 'pas mesuré' : g.v + ' sur ' + g.sur}</small></span></a>`).join('') +
     '<p class="note">« Sur » : la fonction la plus utilisée du groupe, parmi les téléphones de la semaine.</p>';
   return h;
@@ -95,9 +96,8 @@ function equipage(T) {
   let h = titre('Qui a participé', 'personnes, depuis le début') + '<div class="carte">' + T.personnes.map(p => jauge(p.n, p.v, T.equipiers, plus(p.delta))).join('') + '</div>' +
     '<p class="note">Toi à part. Sans trace ne veut pas dire absent : on peut lire sans rien écrire.</p>';
   if (o) {
-    const hors = T.horsReseau;
-    const pret = (n, v, d) => `<div class="pret"><span><b>${n}</b><small>${d}</small></span><b class="val">${v === null ? '<i>pas mesuré</i>' : v + ' sur ' + o.v}</b></div>`;
-    h += titre('Prêts pour la mer ?', 'téléphones, ' + semaineDe(T.sem)) + pret('Passent par l’icône', o.icone, 'appli installée') + pret('Ouverte sans réseau', hors, 'au moins une fois');
+    const pret = (n, v, d, sur) => `<div class="pret"><span><b>${n}</b><small>${d}</small></span><b class="val">${v === null ? '<i>pas mesuré</i>' : v + ' sur ' + sur}</b></div>`;
+    h += titre('Prêts pour la mer ?', 'téléphones, ' + semaineDe(T.sem)) + pret('Passent par l’icône', o.icone, 'appli installée', o.v) + pret('Ouverte sans réseau', T.horsReseau ? T.horsReseau.v : null, 'au moins une fois', T.horsReseau ? T.horsReseau.sur : 0);
   }
   return h;
 }
@@ -120,14 +120,15 @@ function jeu(T) {
 }
 
 /* ---------- page ---------- */
-const CSS = `:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1822);--ink:light-dark(#0c2333,#e7eff5);--muted:light-dark(#4f6778,#9db2c1);--panel:light-dark(#eef5f8,#102230);--line:light-dark(#d6e4eb,#20394a);--fort:light-dark(#0a3b58,#bfe3f1);--sur:light-dark(#fff,#06202f);--clair:light-dark(#9bdbe5,#2b7d8d);--pale:#8fb4c6}
+const CSS = `:root{--bg:#fff;--ink:#0c2333;--muted:#4f6778;--panel:#eef5f8;--line:#d6e4eb;--fort:#0a3b58;--sur:#fff;--clair:#9bdbe5;--pale:#8fb4c6}
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1822);--ink:light-dark(#0c2333,#e7eff5);--muted:light-dark(#4f6778,#9db2c1);--panel:light-dark(#eef5f8,#102230);--line:light-dark(#d6e4eb,#20394a);--fort:light-dark(#0a3b58,#bfe3f1);--sur:light-dark(#fff,#06202f);--clair:light-dark(#9bdbe5,#2b7d8d);--pale:#8fb4c6}}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:430px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px}
 section{display:flex;flex-direction:column;gap:12px}[hidden]{display:none!important}
 h1{margin:0;font-size:26px;font-weight:900}h2{margin:0;font-size:18px;font-weight:800}p{margin:0}small{display:block;font-size:12.5px;color:var(--muted)}i{color:var(--muted)}
 .note{font-size:12.5px;color:var(--muted)}a{color:inherit;text-decoration:none}
 nav{display:flex;gap:4px;background:var(--panel);padding:4px;border-radius:26px}
-nav a{flex:1;display:flex;align-items:center;justify-content:center;height:44px;border-radius:22px;font-weight:700;font-size:14px}nav a[aria-current]{background:light-dark(#0a3b58,#14a8bd);color:light-dark(#fff,#06202f)}
+nav a{flex:1;display:flex;align-items:center;justify-content:center;height:44px;border-radius:22px;font-weight:700;font-size:14px}nav a[aria-current]{background:#0a3b58;color:#fff;background:light-dark(#0a3b58,#14a8bd);color:light-dark(#fff,#06202f)}
 .titre{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}.titre>span{font-size:12.5px;color:var(--muted);text-align:right}
 .hero{background:#0a3b58;color:#fff;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}.hero .note{color:#cfe3ec}
 .chiffre{display:flex;align-items:center;gap:12px}.chiffre b{font-size:56px;font-weight:900;line-height:1}.chiffre span{font-size:16px;font-weight:700}
@@ -135,7 +136,7 @@ nav a{flex:1;display:flex;align-items:center;justify-content:center;height:44px;
 .carte{background:var(--panel);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .barres{display:flex;align-items:flex-end;gap:5px}.col{flex:1;max-width:44px;display:flex;flex-direction:column;align-items:center;gap:3px}.col b{font-size:12px}.col>span{font-size:12px;color:var(--muted)}
 .col>div{width:100%}.duo{display:flex;align-items:flex-end;gap:2px}.duo div{flex:1}
-.clair{background:var(--clair);border-radius:4px 4px 0 0}.fonce{background:var(--fort)}
+.inconnu{background:var(--pale);border-radius:4px 4px 0 0}.clair{background:var(--clair);border-radius:4px 4px 0 0}.fonce{background:var(--fort)}
 .legende{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}.pastille{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
 .faire{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px}.faire i{width:6px;align-self:stretch;border-radius:3px;background:#ff6a3d}.faire span{flex:1}em{font-style:normal;font-size:22px;color:var(--muted)}
 .ligne{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--line)}.ligne>span:first-child{flex:1}.val{font-weight:700;white-space:nowrap}.fin{width:80px;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
@@ -155,12 +156,15 @@ document.querySelectorAll("section").forEach(function(s){s.hidden=s.id!=="s-"+h}
 var o=h.indexOf("f-")===0?"fonctions":h;document.querySelectorAll("nav a").forEach(function(a){a.getAttribute("href")==="#"+o?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")});
 document.querySelector("header").hidden=h.indexOf("f-")===0;scrollTo(0,0)}
 addEventListener("hashchange",voir);voir();
+/* « ‹ Fonctions » remplace le détail dans l'historique : sinon le retour du téléphone y revient */
+document.querySelectorAll(".retour").forEach(function(a){a.onclick=function(){location.replace("#fonctions");return false}});
 var v=document.getElementById("vieux");if(v){var j=Math.floor((Date.now()-Number(v.dataset.releve))/864e5);if(j>10){v.querySelector("b").textContent="Attention : chiffres vieux de "+j+" jours";v.hidden=false}}`;
 
 function page(voyage, c, maintenant) {
   const T = tableau(voyage, c, maintenant);
-  const s = T.sem && T.sem, hr = T.sem ? voyage.semaines[T.sem].hors_reseau : null;
-  T.horsReseau = Number.isInteger(hr) ? hr : null;
+  const s = T.sem, w = s ? voyage.semaines[s] : {};
+  /* geste récent : il se compare aux téléphones qui savent le compter (v2), pas à tous */
+  T.horsReseau = Number.isInteger(w.hors_reseau) && w.v2 > 0 ? { v: w.hors_reseau, sur: w.v2 } : null;
   /* sans date de relevé (avant la mise en production de #238), le robot étant passé le jeudi : lundi + 3 jours */
   const quand = T.releve ? Date.parse(T.releve) + (T.releveExact ? 0 : 3 * 864e5) : null;
   const sous = [s ? semaineDe(s).replace(/^s/, 'S') : 'Aucune semaine relevée', quand ? 'relevé ' + (T.releveExact ? 'le ' : 'vers le ') + jourDe(quand) : ''].filter(Boolean).join(' · ');

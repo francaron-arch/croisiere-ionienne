@@ -51,7 +51,7 @@ jobs:
       # La page privée « Ce qui sert » (#238) est refaite par le fil abonné à la demande « signal » : on modifie toujours
       # le même commentaire (pas de série de mails), sans aucun chiffre dedans.
       - name: Signal de la page à refaire
-        if: steps.envoi.outputs.neuf == 'oui'
+        if: steps.envoi.outputs.neuf == 'oui' || github.event_name == 'workflow_dispatch'   # relancer à la main redonne le signal
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
