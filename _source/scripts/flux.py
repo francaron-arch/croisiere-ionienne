@@ -85,6 +85,19 @@ def en_correction(t):
     return sans_correction(t.get('body')) != (t.get('body') or '').replace('\r', '')
 
 
+def retour_ouvert(t):
+    """Ligne « **Retour ouvert :** » : François a fait un retour sur ce ticket en recette et la correction n'est pas publiée.
+    Posée par kanban/ticket.py ; le fil qui corrige la retire juste avant de publier. Une citation (code, détail replié) ne compte pas."""
+    repli, code = 0, False
+    for l in (t.get('body') or '').replace('\r', '').split('\n'):
+        if l.startswith('```'):
+            code = not code
+        repli += l.count('<details') - l.count('</details>')
+        if not code and repli <= 0 and re.match(r'\*\*Retour ouvert ?:\*\*\s*\S', l):
+            return True
+    return False
+
+
 def de_l_appli(t):
     return 'Épopée · Méthode et suivi' not in noms(t)
 
@@ -103,12 +116,15 @@ def apres_fini(tickets, cites):
 
 def apres_recette(tickets, cites, v):
     """« En cours » devient « En recette » ; un ticket déjà en recette prend la nouvelle version, et sa correction est finie.
-    Un ticket déjà en production qu'on corrige rouvre : François essaie la correction comme le reste."""
+    Un ticket déjà en production qu'on corrige rouvre : François essaie la correction comme le reste.
+    Un retour encore ouvert (une autre publication cite le ticket avant sa correction) : il reste « En cours », avec la version."""
     out = []
     for t in tickets:
         suivi = etape(t) in ('2', '3', '4') if t['state'] == 'open' else t.get('state_reason') != 'not_planned' and en_correction(t)
         if t['number'] in cites and suivi and de_l_appli(t):
-            out.append((t['number'], {'etape': '4', 'titre': v + ' · ' + re.sub(r'^\d+\.\d+(?:\.\d+)? · ', '', t['title']), 'corrige': en_correction(t), **({'moins': [FINI]} if FINI in noms(t) else {})}))
+            attend = retour_ouvert(t)
+            out.append((t['number'], {'etape': '3' if attend else '4', 'titre': v + ' · ' + re.sub(r'^\d+\.\d+(?:\.\d+)? · ', '', t['title']),
+                                      'corrige': en_correction(t) and not attend, **({'moins': [FINI]} if FINI in noms(t) else {})}))
     return out
 
 
