@@ -121,7 +121,7 @@ function pinFilter(){XP.res=(XP.all||[]).filter(r=>!XP.f||(PIN_G[XP.f]?PIN_G[XP.
 /* bandeau sur la carte : il permet de rouvrir la liste après l'avoir fermée pour regarder la carte */
 function pinBar(){const b=$("xpB");$("pinB").hidden=!!XP.pin||!pinOk();b.classList.toggle("on",!!XP.pin&&!S.placing);if(XP.pin)$("xpBT").textContent="📍 "+(XP.busy?"Recherche…":XP.err?"Il faut du réseau":XP.res.length+" lieu"+(XP.res.length>1?"x":"")+" autour")}
 function pinMap(){closeSheet();if(XP.pin){S.touched=false;goV(pinFit([XP.pin,...XP.res.map(r=>[r.la,r.lo])]))}draw()}
-function pinEnd(){if(pinMini){pinMini=false;if(S.mini)dockMini(false)}pinN++;XP.pin=null;XP.res=[];XP.busy=false;syncVue();pinBar();draw()}
+function pinEnd(){if(pinMini){pinMini=false;if(S.mini&&!(bas.matches&&!dockChoisi))dockMini(false)}pinN++;XP.pin=null;XP.res=[];XP.busy=false;syncVue();pinBar();draw()}
 $("xpBL").onclick=()=>{if($("xpBL")&&XP.pin){renderExplore();if(XP.err&&navigator.onLine!==false)runPin()}};
 $("xpBX").onclick=pinEnd;
 /* repères du point et des lieux trouvés (numéros de la liste), ajoutés à la carte par draw() */

@@ -60,7 +60,7 @@ a{color:#0a6f96;color:light-dark(#0a6f96,#62cdea)}
 #dock{grid-area:main;align-self:end;position:relative;z-index:4;padding:0 0 max(10px,env(safe-area-inset-bottom));pointer-events:none}
 #dock>*{pointer-events:auto}
 /* rangée au-dessus des fiches : « Réduire » et, filtre posé, sa puce (#314). Seuls ses boutons prennent le doigt, la carte reste libre autour */
-#dock>#gripRow{display:flex;justify-content:center;align-items:flex-end;gap:8px;margin-bottom:8px;padding:0 12px;pointer-events:none}
+#dock>#gripRow{display:flex;justify-content:center;align-items:flex-end;gap:8px;margin-bottom:8px;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
 #gripRow>*{pointer-events:auto}
 #grip{display:flex;align-items:center;gap:6px;flex:none;height:30px;padding:0 14px;border:0;border-radius:15px;background:color-mix(in srgb,var(--bg) 90%,transparent);box-shadow:var(--sh);cursor:pointer;font-size:12.5px;font-weight:800;color:var(--ink)}
 #grip svg{transition:transform .25s}

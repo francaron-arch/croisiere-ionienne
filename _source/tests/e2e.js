@@ -3211,6 +3211,13 @@ T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchen
     ok(m.puce && !m.caches && !m.sous, ou + 'filtre ' + JSON.stringify(m));
     await p.click('#fltB'); await sleep(600); ok(!(await vis(p, '#fltB')), ou + 'le filtre ne se retire pas');
   }
+  /* écran large et bas : « Ma position » ne couvre aucun bouton ; la puce du filtre reste sous les bandeaux du haut */
+  await p.setViewport({ width: 932, height: 430, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+  await p.click('#gpsB'); await sleep(600); let g = await mesure(); ok(!g.caches, '« Ma position » : ' + JSON.stringify(g));
+  /* recherche autour d'un point lancée debout, téléphone couché puis recherche fermée : les fiches restent réduites */
+  await p.setViewport(MOB); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+  await p.click('#pinB'); await sleep(300); await p.mouse.click(195, 300); await sleep(900); ok(await vis(p, '#xpB'), 'point non posé');
+  await p.setViewport({ width: 667, height: 375, isMobile: true, hasTouch: true }); await sleep(900); await p.click('#xpBX'); await sleep(600); ok(await cls(p, '#dock', 'mini'), 'recherche fermée couché : grandes fiches');
   /* « Photos » rouvre les fiches et ce choix tient quand le téléphone tourne ; sans choix, le téléphone debout retrouve les grandes fiches */
   await p.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
   await p.setViewport(MOB); await sleep(900); ok(!(await cls(p, '#dock', 'mini')), 'debout : fiches restées réduites');

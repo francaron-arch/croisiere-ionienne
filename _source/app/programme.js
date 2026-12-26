@@ -99,6 +99,7 @@ function dockMini(on){S.mini=on;dock.classList.toggle("mini",on&&!$("app").class
    « Photos » les rouvre ; ce choix-là est ensuite gardé quand le téléphone tourne (#314). */
 const bas=matchMedia("(max-width:899px) and (max-height:540px)");let dockChoisi=false;
 function dockSelonEcran(){if(!dockChoisi&&S.mini!==bas.matches)dockMini(bas.matches)}
-bas.addEventListener("change",()=>{dockSelonEcran();requestAnimationFrame(()=>{jumpTo(S.act);if(!S.touched&&S.vb)goV(curView())})});dockSelonEcran();
+/* recherche « autour d'un point » en cours : les fiches restent réduites, pinEnd les rouvrira. En liste, la place de lecture ne bouge pas. */
+bas.addEventListener("change",()=>{if(!dockChoisi&&!bas.matches&&XP&&XP.pin){pinMini=true;return}dockSelonEcran();requestAnimationFrame(()=>{if(!VUEON)jumpTo(S.act);if(!S.touched&&S.vb)goV(curView())})});dockSelonEcran();
 $("grip").onclick=()=>{dockChoisi=true;dockMini(!S.mini);requestAnimationFrame(()=>{jumpTo(S.act);if(!S.touched)goV(curView());else draw()})};
 
