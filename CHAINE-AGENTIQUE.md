@@ -75,20 +75,22 @@ Il y a deux façons de lancer un ticket, et une seule n'a besoin de personne.
 |---|---|---|---|---|
 | Idée | aucun | aucun | tout | rien : une idée peut attendre, product les classe par valeur |
 | En affinage | 3 | 15 | min : les fiches à travailler ; max : aussi celles qui attendent François. Grosses idées à part | le robot fait entrer les premières idées par valeur, sans appeler Claude |
-| À faire | 3 | 10 | les tickets prêts à partir seuls, pas les autres | les agents finissent des fiches d'affinage, 3 par passage, jusqu'à 6 prêtes ou en préparation |
+| À faire | 3 | 10 | les tickets prêts à partir seuls, pas les autres | repère seulement : la préparation n'attend plus qu'on soit sous le min |
 | En cours | 2 | 5 | les vrais chantiers de l'appli : ni méthode, ni ticket qui attend François, ni ticket muet depuis 3 h, ni ticket codé qui attend la recette | le robot n'attend pas le min : il tire dès qu'une place est libre |
 | En recette | aucun | 20 | ce que François doit essayer, hors versions entièrement validées | rien |
 
 Entre le min et le max, rien ne se déclenche : il y a de l'avance. Au max, plus rien n'entre tant que rien ne sort, sauf les retours de l'appli, toujours préparés. Le 2 d'« En cours » est un repère à montrer sur le kanban : moins de deux chantiers alors que des tickets sont prêts n'est pas normal. Deux tickets qui changent le même module ne partent pas ensemble (ligne `**Fichiers :**`, à défaut l'épopée).
 
+- **Une colonne se vide toujours** (François, 26/12), même au-dessus de son max ou remplie à la main : les agents préparent les fiches d'affinage tant qu'« À faire » a moins de 10 tickets prêts ou en préparation ; une fiche incomplète rangée en « Idée affinée » ou « À faire » revient à l'affinage, une fois ; un ticket posé à la main dans « En cours », sans départ ni avancement noté, est lancé après 3 h sans nouvelle.
+- **Ce que dit François ne se perd pas** (26/12) : le robot relève un « Accord » qui ne mène à aucun départ et un « Commentaire de François » sans ligne « Suite » écrite après lui ; la liste part avec le réveil du fil du kanban, rappelé aux heures fixes tant qu'elle n'est pas vide.
 - **Quand il passe** : quand un ticket change (étape, fermeture, version, accord, correction, réponse de François), et à cinq heures fixes en rattrapage (6 h 17, 10 h 17, 14 h 17, 18 h 17 et 22 h 17, heure de Paris en hiver). Les heures fixes de GitHub arrivent en retard ou sautent (constaté le 25/12) : ne pas compter dessus.
-- **Ce qu'il lance** : les premiers tickets de « À faire » (sprint, puis valeur), jusqu'à remplir les places libres : complets (temps, valeur, points, tokens), de 60 minutes au plus, avec « Touche : rien », sans rien attendre de François, sans ticket bloquant, et hors méthode. Un retour de l'appli demande en plus l'accord de François.
+- **Ce qu'il lance** : les premiers tickets de « À faire » (sprint, puis valeur), jusqu'à remplir les places libres : complets (temps, valeur, points, tokens), de 60 minutes au plus, avec « Touche : rien », sans rien attendre de François, sans ticket bloquant, et hors méthode. Avec « Accord : oui » (son « lance »), il part aussi s'il est long, s'il touche aux données, aux droits ou à la navigation, ou s'il lui manque des lignes. Un retour de l'appli demande toujours cet accord.
 - **Ce qu'il fait préparer, sans rien coder** : les retours de l'appli d'abord, puis les petits défauts et petites idées. Jamais une grosse idée ni la méthode.
-- **Ce qui l'arrête** : « Pause » arrête tout. Les départs s'arrêtent aux max du tableau, à 3 en 2 heures, ou après 2 ratés en un jour (échec noté, ou fil devenu muet). La préparation s'arrête à 3 fiches en 2 heures, 12 par jour, ou après ces mêmes 2 ratés. Ce qu'il ne reprend plus seul est signalé dans « Attendu de toi ».
+- **Ce qui l'arrête** : « Pause » arrête tout. Les départs s'arrêtent aux max du tableau, à 3 en 2 heures, ou après 2 ratés en un jour (échec noté, ou fil devenu muet). La préparation s’arrête à 3 fiches en 2 heures, sans plafond par jour (retiré par François le 26/12), ou après ces mêmes 2 ratés. Ce qu'il ne reprend plus seul est signalé dans « Attendu de toi ».
 - **L'ordre** : product donne la valeur et les dépendances ; le robot trie avec. Les flèches de François gagnent toujours, product n'y touche pas.
 - **Une réponse de François** : la ligne « Affinage lancé » est retirée, puis « Attendu de toi » revient à « rien » ; le robot repasse et reprend la fiche.
 
-**Le coordinateur** (le chat du projet) n'a aucune horloge : il n'agit que sur un message de François ou d'un fil (le bouton ▶ du kanban en est un). Lui seul lance ce que le robot ne prend pas : tickets longs, données, droits, navigation, méthode, ou qui attendaient un geste. Cinq chantiers au plus, les siens compris.
+**Le coordinateur** (le chat du projet) n'a aucune horloge : il n'agit que sur un message de François ou d'un fil (le bouton ▶ du kanban en est un). Lui lance ce que le robot ne prend pas : ce qui attend encore un geste de François, ou n'a pas son accord alors qu'il est long, sensible ou de méthode. Cinq chantiers au plus, les siens compris.
 
 Les autres tâches à heure fixe (sauvegarde, retours, usage) ne codent rien (§ 6). Le détail des règles : `.claude/rules/tickets.md`, « Le flux automatique ».
 
@@ -110,7 +112,7 @@ Les autres tâches à heure fixe (sauvegarde, retours, usage) ne codent rien (§
 | Mémoire du projet | les règles du coordinateur, les préférences de François | coordinateur, fils | on apprend quelque chose de durable |
 | Dépôt `croisiere-ionienne-suivi` (privé) | les tickets, les échanges entre agents, les rétrospectives | fils, suivi | à chaque palier |
 | Dépôt `croisiere-ionienne-recette` (public) | le site d'essai, généré | `recette.py` seulement | chaque recette |
-| Dépôt `croisiere-ionienne-sauvegardes` (privé) | les copies de la base, les retours, les totaux d'usage | robots | chaque semaine, toutes les deux heures, le jeudi |
+| Dépôt `croisiere-ionienne-sauvegardes` (privé) | les copies de la base, les retours, les totaux d'usage | robots | chaque lundi (et les nuits du 21 au 29 août), toutes les deux heures, le jeudi |
 | Firebase | le voyage, les essais (`rec_…`), les règles d'accès | l'appli ; les règles, par François à la main | |
 
 ## 5. Ce qui bloque vraiment, et ce qui n'est qu'une consigne
@@ -145,7 +147,7 @@ Les autres tâches à heure fixe (sauvegarde, retours, usage) ne codent rien (§
 | 10 idées non triées, ou plus aucun ticket en cours (tous en recette) | revue du backlog, avec le sprint suivant | product, lancé par le fil du kanban |
 | À la demande, et avant le gel de juin 2027 | audit complet de l'appli, dix tickets au plus (`.claude/skills/audit/SKILL.md`) | fil |
 | Toutes les deux heures | les retours de l'appli sont relevés ; `retours.py` en fait des tickets ; Claude n'est appelé que s'il y a du nouveau | robot |
-| Chaque lundi | sauvegarde de la base | robot |
+| Chaque lundi ; programmée aussi chaque nuit du 21 au 29 août | sauvegarde de la base | robot |
 | Le 1er du mois | point mensuel : cinq mesures (`mesures.py`), date de la dernière sauvegarde | fil |
 | Le 2 du mois | répétition d'une restauration sur une fausse base | robot |
 

@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.9.4
+Dans la vraie appli : 2.12.0
 
 ## 2.13.1 · 26/12
 - Accueil, petit téléphone : quand un message du skipper ne tient pas en entier, une ombre au bas du cadre dit qu'il y a une suite à faire défiler.

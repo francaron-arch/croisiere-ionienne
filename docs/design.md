@@ -1,6 +1,6 @@
 # Design
 
-État au 26/12/2026. Décrit la v2.9.4, en service.
+État au 26/12/2026. Décrit la v2.12.0, en service.
 
 ## Principes
 
@@ -15,10 +15,11 @@
 
 | Écran | Contenu |
 |---|---|
-| Accueil | photos qui défilent ; en haut, bonjour, annonces, date et titre ; en bas, des pastilles (quiz ou idée, votes, sac, nouveautés, avant le départ) et les boutons vers le programme, l'espace équipage, Infos et sécurité, Urgences ; au pied, « Une remarque ? » (équipage et skipper). Sur téléphone debout, pas de paragraphe sous le titre. Téléphone couché : ni chiffres ni paragraphe, titre sur une ligne, bouton principal à l'écran sans défiler ; avec un message du skipper, la date et le titre lui cèdent la place. Sans invitation (et hors visiteur) : en tête, « Tu n'es pas relié à l'équipage » et « Coller mon lien » |
-| Programme et carte | carte ou liste de photos, barre des jours (largeur selon les milles), cartes d'escale en bas, légende qui filtre |
+| Accueil | photos qui défilent ; en haut, bonjour, annonces, date et titre ; en bas, des pastilles (quiz ou idée, votes, sac, nouveautés, avant le départ) et les boutons vers le programme, l'espace équipage, Infos et sécurité, Urgences ; « 📖 Carnet » en toute saison (ni visiteur ni aperçu) ; tant qu'un message n'est pas marqué « OK, vu », « Urgences » se tient en haut ; au pied, « Une remarque ? » (équipage et skipper). Sur téléphone debout, pas de paragraphe sous le titre. Téléphone couché : ni chiffres ni paragraphe, titre sur une ligne, bouton principal à l'écran sans défiler ; avec un message du skipper, la date et le titre lui cèdent la place. Sans invitation (et hors visiteur) : en tête, « Tu n'es pas relié à l'équipage » et « Coller mon lien » |
+| Programme et carte | carte ou liste de photos, barre des jours (largeur selon les milles), cartes d'escale en bas, légende qui filtre ; en liste, chaque journée se termine par ses idées « pas encore au programme » et « ＋ Ajouter à … » |
 | Fiche | photo, description, mouillage, sur place, à vérifier, petite carte, 👍, lien Google Maps, notes d'équipage |
-| Infos | **Départ** : trajet, le bateau, mon sac, budget, feuille de route à imprimer. **À bord** : météo, mouillages et ports, eau et courses, carnet (avec la météo de la journée). **Sécurité** : urgences, que faire et VHF |
+| Infos | **Départ** : trajet, le bateau, mon sac, budget, feuille de route à imprimer. **À bord** : météo, mouillages et ports, eau et courses, carnet. **Sécurité** : urgences, que faire et VHF |
+| Carnet | « Notre semaine » : couverture, dates, milles « au programme », carte de la route prévue, une photo par jour ; puis la page d'un jour : programme, météo, mots, photos, carte, lieux. « ＋ Ajouter » en bas ; la feuille d'ajout occupe l'écran et se range sans rien perdre. Une photo publiée se gère depuis son affichage en grand |
 | Espace équipage | **Idées** : idées (un seul bouton « Proposer »), votes. **Listes** : qui apporte quoi. **Groupe** : équipage (dont le choix clair ou sombre ; pour le skipper, le lien visiteur et « Voir comme mes proches », grisé sans réseau), résas et infos. **Jeu** : grand quiz, avec sous le podium ta place et ce qu'il te reste à gagner ; dans la liste, rond plein coché pour un badge gagné, rond vide en pointillés pour un badge à gagner (l'état est aussi écrit) ; à la victoire, le badge en grand avec son nom |
 
 Fenêtres à part : « Qui es-tu ? », installation, journal des versions, journal technique, « Une remarque sur l'appli » (aussi ouverte depuis Équipage ; elle renvoie vers Idées pour une plage ou un resto).
@@ -30,6 +31,8 @@ Fenêtres à part : « Qui es-tu ? », installation, journal des versions, journ
 - Toucher une photo du bateau, le plan ou la grande photo d'une fiche l'affiche en grand.
 - Toucher une carte ou un repère ouvre la fiche. ✕, toucher à côté ou le « retour » d'Android la ferment.
 - Ce qui a été ouvert depuis l'accueil y ramène.
+- Dans le carnet, « retour » revient d'un jour à la semaine. Après la croisière, « Revivre la croisière » ouvre le carnet.
+- Écran très bas (téléphone couché) : les fiches de la carte s'ouvrent réduites ; « Photos » les rouvre.
 - L'ordre des onglets de l'équipage suit la période : les idées d'abord en préparation, les résas quand le départ approche.
 - Visiteur : ni espace équipage, ni carnet, ni budget.
 - « Voir comme mes proches » ouvre cette vue visiteur au skipper, avec un bouton **Aperçu · Revenir** toujours en bas de l'écran. « Revenir », ou le « retour » d'Android depuis l'accueil, le ramène sur Équipage › Groupe.

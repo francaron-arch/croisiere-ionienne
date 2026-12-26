@@ -1,6 +1,6 @@
 # Produit
 
-État au 26/12/2026. En service chez l'équipage : v2.9.4.
+État au 26/12/2026. En service chez l'équipage : v2.12.0.
 
 ## En une phrase
 
@@ -27,11 +27,13 @@ Les cinq profils ci-dessous sont des portraits types, pas des personnes réelles
 | Rêver | photos, carte, programme jour par jour, fiches des escales et balades |
 | Préparer | idées et escales proposées, votes, qui apporte quoi, résas, sac, grand quiz |
 | À bord | programme hors ligne, météo, urgences, sécurité et radio VHF, abri de la nuit, position |
-| Se souvenir | carnet de bord avec photos |
+| Se souvenir | carnet de bord : « Notre semaine » avec la carte et une photo par jour, puis une page par jour |
 
 Depuis les versions 2.3.0 à 2.7.0 : le programme en liste de photos, « ce qu'il te reste à faire » sur l'accueil, des notes d'équipage sur les fiches, les photos en grand, une feuille de route à imprimer, le choix clair ou sombre, ta place au quiz sous le podium, un bouton bien visible pour faire une remarque sur l'appli, des badges du jeu qu'on voit gagner et, pour le skipper, « Voir comme mes proches » : l'appli telle que ses proches la voient. L'appli ouverte sans invitation le dit dès l'accueil, reste lisible sur un téléphone ancien, et la copie du téléphone s'ouvre même si le site est en panne. Une mise à jour ne retélécharge plus que ce qui a changé : elle pèse moins sur un réseau faible.
 
 Depuis les versions 2.8.0 à 2.9.4 : la météo de chaque journée dans le carnet de bord, un accueil réorganisé (titre en haut, boutons en bas ; téléphone couché, le bouton principal à l'écran sans défiler) avec le quiz en avant, le plan du bateau entier et toutes les photos de l'annonce, une carte plus lisible sur petit téléphone et une copie hors ligne mieux protégée.
+
+Depuis les versions 2.9.5 à 2.12.0 : en liste, on propose un lieu ou une activité au bas de chaque journée ; le carnet a son bouton sur l'accueil, prend jusqu'à 10 photos d'un coup et raconte la semaine ; « Urgences » reste à l'écran sous un long message ; la carte se lit mieux sur un écran très bas.
 
 ## Ce qui est dehors
 
