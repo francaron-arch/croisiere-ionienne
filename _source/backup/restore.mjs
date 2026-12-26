@@ -23,8 +23,10 @@ try {
   for (const [k, saved] of Object.entries(trips)) {
     let cas = planRole(await f.owner(k), saved.proprietaire, memeProjet);
     if (cas === 'ecrire' && !complet) cas = 'ecrire0';
-    else if (cas === 'ecrire' && !(await f.setOwner(k, saved.proprietaire))) cas = planRole(await f.owner(k), saved.proprietaire, memeProjet); // pris entre-temps
-    if (complet || cas === 'ecrire0' || cas === 'autre') role[cas] = (role[cas] || 0) + 1;
+    else if (cas === 'ecrire' && !(await f.setOwner(k, saved.proprietaire))) { // pris entre-temps, ou fiche sans identifiant
+      cas = planRole(await f.owner(k), saved.proprietaire, memeProjet); if (cas === 'ecrire') cas = 'abimee';
+    }
+    if (complet || ['ecrire0', 'ancienne', 'projet', 'autre'].includes(cas)) role[cas] = (role[cas] || 0) + 1;
   }
   for (const [k, saved] of Object.entries(trips)) for (const c of connus(saved, cols)) {
     laisses.delete(c);

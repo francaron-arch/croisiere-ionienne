@@ -4,7 +4,8 @@
    ===================================================================== */
 const COLLECTIONS = ['crew', 'bring', 'shop', 'polls', 'exp', 'ideas', 'docs', 'news', 'conf', 'prog', 'days', 'envies', 'carnet', 'carnetp', 'boat', 'quiz', 'notes'];
 /* Dossiers que l'appli écrit et que la sauvegarde laisse exprès (#274, un test vérifie que rien d'autre ne manque) :
-   retours et usage sont relevés par leurs robots et jamais relus par l'appli ; meta et skdev sont des droits ;
+   retours et usage sont relevés par leurs robots et jamais relus par l'appli ; meta et skdev sont des droits (de « meta »,
+   seul le propriétaire est gardé, à part, #308) ;
    pub et skippers sont hors du voyage, le téléphone du skipper les refait. */
 const EXCLUS = ['retours', 'usage', 'meta', 'skdev', 'pub', 'skippers'];
 const SKIPPER_ONLY = ['prog', 'days', 'news', 'carnet', 'boat', 'conf']; // écriture réservée au skipper (règles Firestore)
@@ -84,7 +85,7 @@ function planConf(current, saved) {
 const uidOk = u => typeof u === 'string' && /^[\w-]{1,128}$/.test(u);
 /* actuel : propriétaire dans la base ("" si aucun) ; copie : champ du voyage dans la copie (absent = copie ancienne). */
 function planRole(actuel, copie, memeProjet) {
-  if (copie === undefined) return 'ancienne';
+  if (copie === undefined) return actuel ? 'garde' : 'ancienne'; // rôle en place : rien à dire
   if (!uidOk(copie)) return 'sans';
   if (actuel) return actuel === copie ? 'deja' : 'autre';
   return memeProjet ? 'ecrire' : 'projet';
@@ -104,7 +105,8 @@ function journalRole(n, complet) {
   if (n.ancienne) out.push('Rôle skipper : la copie ne le garde pas, elle est trop ancienne (' + v(n.ancienne) + ') : le reprendre dans l\'appli.');
   if (n.projet) out.push('Rôle skipper : NON remis, la copie vient d\'un autre projet (' + v(n.projet) + ') : le reprendre dans l\'appli.');
   if (!complet && n.ecrire0) out.push('Rôle skipper : NON remis, restauration par parties (' + v(n.ecrire0) + ') : relancer avec parties=tout, ou le reprendre dans l\'appli.');
-  if (n.autre) out.push('ATTENTION : un autre compte tient le rôle skipper (' + v(n.autre) + '). Si ce n\'est pas voulu : dans la console Firebase, supprimer la fiche meta/owner du voyage, puis relancer aussitôt « Restaurer » avec parties=tout et la même copie.');
+  if (n.abimee) out.push('ATTENTION : la fiche du skipper est illisible (' + v(n.abimee) + ') : dans la console Firebase, supprimer meta/owner, puis relancer « Restaurer ».');
+  if (n.autre) out.push('ATTENTION : un autre compte tient le rôle skipper (' + v(n.autre) + '). Si ce n\'est pas voulu : dans la console Firebase, supprimer la fiche meta/owner du voyage, puis relancer aussitôt « Restaurer » avec parties=tout et la même copie (ce qui a été saisi depuis la copie serait effacé).');
   return out;
 }
 /* Ce qu'une restauration sur une base vide doit redonner : la copie, liens visiteur coupés (répétition). */

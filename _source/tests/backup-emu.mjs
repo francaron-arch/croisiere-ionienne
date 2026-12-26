@@ -160,6 +160,14 @@ await admin(base + '/meta/owner', { uid: 'g-intrus' });
 const r2 = restaurer(roles, 'tout'); assert.match(r2.trim().split('\n').pop(), /ATTENTION : un autre compte.*1 voyage/); assert.equal(await owner(KEY), 'g-intrus');
 execFileSync('node', [join(B, 'backup.mjs'), relue], { env, stdio: 'pipe' });
 assert.throws(() => execFileSync('node', [join(B, 'repetition.mjs'), roles, relue], { stdio: 'pipe' }), e => /1 voyage\(s\) sur 2/.test(String(e.stderr)));
+// fiche sans identifiant : dite illisible, jamais « remise »
+await vider(); await admin(base + '/meta/owner', { x: 'saisi à la main' });
+const r3 = restaurer(roles, 'tout'); assert.match(r3, /illisible \(1/); assert.match(r3, /remis \(1/); assert.equal(await owner(KEY), '');
+// copie ancienne, restauration par parties sur une base sans rôle : c'est dit
+const tresVieille = join(tmp, 'tres-vieille.json.gz'), sansRole = JSON.parse(gunzipSync(readFileSync(roles))); delete sansRole.projet;
+for (const t of Object.values(sansRole.trips)) delete t.proprietaire;
+writeFileSync(tresVieille, gzipSync(JSON.stringify(sansRole)));
+await vider(); assert.match(restaurer(tresVieille, 'ideas'), /trop ancienne \(2/);
 // autre projet : rien d'écrit
 const ailleurs = join(tmp, 'ailleurs.json.gz'); writeFileSync(ailleurs, gzipSync(JSON.stringify({ ...JSON.parse(gunzipSync(readFileSync(roles))), projet: 'autre-projet' })));
 await vider(); assert.match(execFileSync('node', [join(B, 'restore.mjs'), ailleurs, 'tout'], { env: { ...env, PROJET_STRICT: '1' }, encoding: 'utf8' }), /autre projet \(2/); assert.equal(await owner(KEY), '');

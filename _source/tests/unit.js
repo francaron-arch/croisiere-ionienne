@@ -944,7 +944,7 @@ test('U162 restauration : le lien visiteur du jour reste, base perdue il revient
 test('U308 restauration : le rôle skipper revient seulement là où il manque, dans le même projet (#308)', () => {
   assert.equal(BK.planRole('', 'g-paul', true), 'ecrire'); assert.equal(BK.planRole('g-paul', 'g-paul', true), 'deja');
   assert.equal(BK.planRole('g-lea', 'g-paul', true), 'autre'); assert.equal(BK.planRole('', 'g-paul', false), 'projet');
-  assert.equal(BK.planRole('', undefined, true), 'ancienne'); assert.equal(BK.planRole('', '', true), 'sans'); assert.equal(BK.planRole('', '../x', true), 'sans');
+  assert.equal(BK.planRole('', undefined, true), 'ancienne'); assert.equal(BK.planRole('g-paul', undefined, true), 'garde'); assert.equal(BK.planRole('', '', true), 'sans'); assert.equal(BK.planRole('', '../x', true), 'sans');
   const a = { k: { proprietaire: 'g-paul' }, l: { proprietaire: '' } };
   assert.deepEqual(plain(BK.rolesRendus(a, { k: { proprietaire: 'g-paul' } })), { connu: true, attendus: 1, rendus: 1 });
   assert.equal(BK.rolesRendus(a, { k: { proprietaire: '' } }).rendus, 0); assert.equal(BK.rolesRendus({ k: {} }, {}).connu, false);
