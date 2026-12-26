@@ -341,6 +341,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E94 | « Retour » depuis la carte ouverte par l'accueil y ramène avant et après la croisière ; à bord, il quitte (#198) | auto |
 | E100 | Fiche : Google Maps ouvre la fiche d'un lieu vérifié, sinon le point ; sans réseau, on le dit (#102, #234) | auto |
 | U3170 | Lien Google Maps : fiche seulement pour un lieu vérifié resté à son nom et à sa place (#234) | unit |
+| U349 | Traits du parcours : aucun à terre sur la carte détaillée ni sur la carte dessinée, hors sortie et entrée de port (#349) | unit |
 | E101 | Un seul « Proposer » dans Idées ; météo, le tableau avant les liens (#144) | auto |
 | E102 | Notes d'équipage : écrire, corriger, retirer, hors ligne, absentes pour le visiteur (#144) | auto |
 | E103 | Programme en liste : choix gardé, titres de jour, place gardée, carte cadrée, grand écran inchangé (#109) | auto |
@@ -422,6 +423,16 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | B5 | Règles sur émulateur (dans `rules-emu.mjs`) : voyage non déclaré = aucune écriture (liste, code, propriétaire, appareil, vitrine) ; voyage déclaré et sa recette = équipage normal ; lecture inchangée ; modèle non rempli refusé ; retour arrière | auto CI |
 | B7 | Règles sur émulateur (dans `rules-emu.mjs`) : totaux d'usage, +0 ou +1 seulement, geste connu, vrai lundi, semaine ouverte ; ni lecture ni suppression, skipper compris ; voyage non déclaré refusé ; fiche pleine des 33 noms : ajouts, retrait, virgule, ancien téléphone (#276) | auto (émulateur) |
 | S6 | Recette, sur le téléphone de François : connexion Google dans l'appli installée, puis mode avion | main |
+
+## Démo à partager
+
+| Id | Vérifie | Type |
+|---|---|---|
+| U345 | La page de démo n'a ni base ni manifeste, est cachée des moteurs, isole la mémoire avant tout script ; rien d'elle dans la vraie appli (#345) | auto |
+| U3450 | Photos de la démo : petites, sans lieu ni appareil cachés (#345) | auto |
+| U3451 | La copie hors ligne ne prend jamais la démo (#345) | auto |
+| E345 | Démo : entrée « Mes voyages », visite en équipier sans rechargement, mémoire du téléphone intacte, aucune base jointe (#345) | auto |
+| E3450 | Démo : en skipper, puis Naples avec sa carte et son carnet (#345) | auto |
 
 ## Lien visiteur
 
@@ -599,7 +610,9 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.19.0 | Photos du bateau (#299) : U330, E2990 ; unitaires, E2990 et E130 en local, le reste par GitHub. |
 | 26/12/2026 | v2.20.1 | Mise à jour ratée écrite au journal technique (#290) : X290 (échoue avec l'ancien code) ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | sans version | Page privée « Ce qui sert » (#238) : U328 à U333, B6 complété ; toute la suite unitaire. |
+| 26/12/2026 | v2.21.0 | Traits hors de la terre (#349) : U349 (échoue avec les anciens tracés), U30 ; tests unitaires, toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.20.2 | Carnet, repère du skipper (#340) : E340, qui échoue sans la correction ; toute la suite. |
 | 26/12/2026 | v2.21.0 | Première ouverture (#346) : U346, E3461 à E3465 ; E1872, notes et quiz écrivent le prénom au lieu de le toucher ; toute la suite. |
 | 26/12/2026 | v2.21.0 | Jours et fuseau du voyage lus par leur rôle (#73) : U170 ; toute la suite et comparaison des écrans avant et après. |
 | 26/12/2026 | v2.21.0 | Mode d'essai : modifier une fiche absente échoue (#324) : E324, qui échoue sans la correction ; toute la suite. |
+| 26/12/2026 | v2.22.0 | Démo à partager (#345) : U345, U3450, U3451, E345, E3450 ; toute la suite. |
