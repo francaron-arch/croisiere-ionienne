@@ -2356,10 +2356,14 @@ T('E358', 'Mode équipier sur petit écran : le bouton de retour ne couvre aucun
       if (id === 'whoM') { await p.reload({ waitUntil: 'load' }); await sleep(2200); }
     }
   }
-  /* accueil couché avec une longue annonce : « Embarquer » reste entier à l'écran */
+  /* accueil couché avec une vraie longue annonce, pastille du bonjour comprise : « Embarquer » reste entier à l'écran */
+  await p.setViewport(MOB);
+  await open(p, { sk: true, me: 'fran', db: { crew: CREW, news: { a: { t: 'Rendez-vous au ponton à dix heures. '.repeat(12), at: Date.now() } } } });
+  await skmenu(p); await p.click('#crB [data-a="eqOn"]'); await sleep(2500);
   await p.setViewport({ width: 667, height: 375, isMobile: true, hasTouch: true }); await p.reload({ waitUntil: 'load' }); await sleep(2200);
-  await p.evaluate(() => { document.getElementById('newsS').innerHTML = '<div class="newsc"><div class="newsb"><b>Annonce</b><p>' + 'Rendez-vous au ponton à dix heures. '.repeat(12) + '</p><button>OK, vu</button></div></div>'; }); await sleep(300);
-  ok(await p.evaluate(() => document.getElementById('goB').getBoundingClientRect().bottom <= document.querySelector('#splash .spc').getBoundingClientRect().bottom + 1), '667×375 avec annonce : « Embarquer » hors de l\'écran');
+  ok(await vis(p, '#splash .newsb'), 'annonce pas affichée');
+  const m = await p.evaluate(() => [document.getElementById('goB').getBoundingClientRect().bottom, document.querySelector('#splash .spc').getBoundingClientRect().bottom].map(Math.round));
+  ok(m[0] <= m[1] + 1, '667×375 avec annonce : « Embarquer » hors de l\'écran ' + m); await shot(p, 'E358-annonce');
   return p;
 });
 T('E256', 'Lien visiteur : jamais une photo de l\'équipage (photo d\'exemple créditée), aucun prénom sur la page du bateau (#256)', async () => {
