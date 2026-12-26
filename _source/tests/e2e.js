@@ -2059,6 +2059,32 @@ T('E231', '« Voir comme mes proches » : skipper seul, grisé sans réseau, ape
   p.errs.push(...q.errs); await q.ctx.close();
   return p;
 });
+T('E256', 'Lien visiteur : jamais une photo de l\'équipage (photo d\'exemple créditée), aucun prénom sur la page du bateau (#256)', async () => {
+  const p = await page(); const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+  await open(p, { hash: 'v=vistest', query: '?local', k: 'none' });
+  /* vitrine gardée : une ancienne (photo encore dedans) et une neuve (clé d'exemple) */
+  await p.evaluate(photo => localStorage.setItem('ion27:pub:vistest', JSON.stringify({ prog: {}, days: {}, at: 1, ideas: [{ id: 'vieille', t: 'Ancienne', cat: 'autre', la: 38.7, lo: 20.7, img: photo }, { id: 'neuve', t: 'Neuve', cat: 'autre', la: 38.6, lo: 20.7, img: '', ex: 'kioniMills' }] })), photo);
+  await p.reload({ waitUntil: 'load' }); await sleep(2000);
+  await p.$eval('#visX', e => e.click()).catch(() => {}); await enter(p);
+  ok(await p.evaluate(photo => ![...document.querySelectorAll('img')].some(i => i.src === photo), photo), 'photo de l\'équipage affichée');
+  /* les simples idées se voient sur la carte avec le filtre « Idées » */
+  await p.click('#legB'); await sleep(300); await p.click('#legend [data-flt="idea"]'); await sleep(1200);
+  const h = await p.$('g.mk[data-id="idea:neuve"] circle:not(.hc)'); ok(h, 'idée introuvable sur la carte'); const b = await h.boundingBox();
+  await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(900);
+  ok(/kioniMills\.jpg$/.test(await p.$eval('#sheet .hero2 img', i => i.src)), 'pas la photo d\'exemple');
+  ok(/Ilkka Simomaa \/ Wikimedia Commons \(CC BY 4\.0\) · photo d'exemple : Les moulins/.test(await txt(p, '#sheet figcaption')), 'crédit absent : ' + await txt(p, '#sheet figcaption'));
+  ok(await p.$eval('#sheet .hero2 img', i => i.complete && i.naturalWidth > 0), 'photo d\'exemple pas chargée');
+  await shot(p, 'E256-exemple'); await p.click('#shX'); await sleep(500);
+  const bateau = await p.evaluate(() => document.getElementById('boatGal').parentElement.textContent);
+  ok(!/Fran[çc]ois/.test(bateau) && /chef de bord/.test(bateau), 'prénom sur la page du bateau');
+  /* l'équipage, lui, voit toujours sa photo */
+  await open(p, { me: 'paul', db: { crew: CREW, ideas: { vieille: { t: 'Ancienne', cat: 'autre', la: 38.6, lo: 20.7, by: 'paul', img: photo } } } }); await enter(p);
+  await p.click('#legB'); await sleep(300); await p.click('#legend [data-flt="idea"]'); await sleep(1200);
+  const m = await p.$('g.mk[data-id="idea:vieille"] circle:not(.hc)'); ok(m, 'idée de l\'équipage introuvable'); const c = await m.boundingBox();
+  await p.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2); await sleep(900);
+  ok(await p.$eval('#sheet .hero2 img', (i, photo) => i.src === photo, photo), 'l\'équipage ne voit plus sa photo');
+  return p;
+});
 T('E62', 'Fermer un formulaire rempli demande confirmation ; vide, non (#158)', async () => {
   const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW } });
   let reponse = false, demandes = 0; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes++; reponse ? d.accept() : d.dismiss(); });
@@ -2518,13 +2544,15 @@ const J = Date.now();
 const DBE = () => ({ crew: CREW, days: {}, prog: {}, docs: { v: { cat: 'taxi', who: '', t: 'Taxi', by: 'lea', at: J - 9e6 } }, polls: { p1: { q: 'Dîner ?', opts: ['A', 'B'], votes: {}, by: 'lea', at: J - 9e6, closed: false } }, ideas: {}, notes: {} });
 const fiche = async (p, id) => { await p.evaluate(id => [...document.querySelectorAll('#cards [data-open]')].find(e => e.dataset.open === id).click(), id); await sleep(700); };
 const topOf = p => p.evaluate(() => { const t = document.querySelector('#cards').getBoundingClientRect().top, c = [...document.querySelectorAll('#cards .card')].find(e => e.getBoundingClientRect().bottom > t + 60); return [c.getAttribute('aria-label'), Math.round(c.getBoundingClientRect().top - t)]; });
-T('E100', 'Fiche : « Voir dans Google Maps », la position seule ; sans réseau, on le dit (#102)', async () => {
+T('E100', 'Fiche : Google Maps ouvre la fiche d\'un lieu vérifié, sinon le point ; sans réseau, on le dit (#102, #234)', async () => {
   const p = await page(); await open(p, { me: 'paul', db: DBE() }); await enter(p); await p.click('#dayBar [data-d="mar"]'); await sleep(700);
   for (const id of ['kioni', 'kioniMills']) {
     await fiche(p, id); const h = await p.$eval('#shB a.gml', e => e.href);
-    ok(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=38\.\d+,20\.\d+$/.test(h), id + ' : ' + h);
+    /* kioni est dans la liste vérifiée ; les moulins n'y sont pas : la position seule */
+    ok((id === 'kioni' ? /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Kioni%2C%20Ithaque$/ : /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=38\.\d+,20\.\d+$/).test(h), id + ' : ' + h);
+    ok((await txt(p, '#shB a.gml')).includes(id === 'kioni' ? 'Fiche Google Maps' : 'Voir dans Google Maps'), id + ' : libellé');
     await p.setOfflineMode(true); await sleep(300); ok(!(await has(p, '#shB a.gml')) && /il faut du réseau/.test(await txt(p, '#shB .gml')), id + ' : lien resté hors ligne');
-    await p.setOfflineMode(false); await sleep(300); ok(await has(p, '#shB a.gml'), id + ' : lien pas revenu'); await p.click('#shX'); await sleep(500);
+    await p.setOfflineMode(false); await sleep(300); ok(await has(p, '#shB a.gml') && await p.$eval('#shB a.gml', e => e.href) === h, id + ' : pas le même lien au retour du réseau'); await p.click('#shX'); await sleep(500);
   }
   return p;
 });
@@ -3328,7 +3356,10 @@ T('E3158', 'Carnet : lieu noté avec une photo pendant la croisière, annoncé, 
   ok(!(await has(p, '#cnB [data-cn="ici"]')), '« On est là » chez un équipier');
   await wxBtn(p, 'write'); await sleep(600);
   ok(/Noter le lieu : près de Kioni/.test(await txt(p, '#cnB .cnpos')) && await p.$eval('#cnB input[name="pos"]', e => e.checked), 'lieu non annoncé : ' + await txt(p, '#cnB'));
-  await p.type('#cnB textarea[name="text"]', 'Arrivés'); await p.$eval('#cnB form[data-f="carnet"] .acts .btn', e => e.click()); await sleep(600);
+  await p.type('#cnB textarea[name="text"]', 'Arrivés');
+  /* le mot prend trois minutes : le lieu annoncé part quand même */
+  await p.evaluate(() => { const vrai = Date.now; Date.now = () => vrai() + 180000; });
+  await p.$eval('#cnB form[data-f="carnet"] .acts .btn', e => e.click()); await sleep(600);
   let v = Object.values((await base(p)).carnetp)[0];
   ok(v.pos && v.pos.la === 38.448 && v.pos.lo === 20.695, 'lieu : ' + JSON.stringify(v.pos));
   /* décoché : rien n'est noté ; un autre jour : la ligne disparaît */
@@ -3347,11 +3378,23 @@ T('E3158', 'Carnet : lieu noté avec une photo pendant la croisière, annoncé, 
   await p.$eval('#cnV [data-act="nopos"]', e => e.click()); await sleep(400);
   ok(!(await base(p)).carnet[c[0]].pos && !/ajouté près/.test(await txt(p, '#cnV')), 'lieu non retiré');
   await p.$eval('#cnV .cnx', e => e.click()); await sleep(200);
+  /* déplacé à un autre jour, un souvenir perd son lieu */
+  await p.$eval('#cnB .cnq[data-cnid="' + c[0] + '"]', e => e.click()); await sleep(200);
+  const d2 = await base(p); d2.carnet[c[0]].pos = { la: 38.448, lo: 20.695 };
+  await open(p, { sk: true, me: 'fran', db: d2 }); await carnet(p); await jourC(p, 'mar');
+  await p.$eval('#cnB .cnq[data-cnid="' + c[0] + '"]', e => e.click()); await sleep(200);
+  await p.$eval('#cnV [data-act="edit"]', e => e.click()); await sleep(400);
+  await p.select('#cnB form[data-f="carnet"] select', 'dim'); await sleep(300);
+  await p.$eval('#cnB form[data-f="carnet"] .acts .btn', e => e.click()); await sleep(600);
+  let m = (await base(p)).carnet[c[0]]; ok(m.day === 'dim' && !m.pos, 'lieu emporté : ' + JSON.stringify(m));
+  await carnet(p); await jourC(p, 'mar');
   /* « On est là » : une escale hors programme s'ajoute, puis se retire */
   await p.setGeolocation({ latitude: 38.7000, longitude: 20.7100 });
   await p.$eval('#cnB [data-cn="ici"]', e => e.click()); await sleep(1000);
   const pts = Object.keys((await base(p)).carnet).filter(k => k.startsWith('pos-'));
   ok(pts.length === 1 && await has(p, '#cnB .cnnotes li'), 'point non noté : ' + await txt(p, '#toast'));
+  ok(/Skorpios.*hors programme/s.test(await txt(p, '#cnB')) && /Kastos · Atokos · Kioni/.test(await txt(p, '#cnB')), 'escale non ajoutée ou programme changé : ' + await txt(p, '#cnB'));
+  ok(!(await base(p)).prog || !Object.keys((await base(p)).prog).length, 'programme écrit');
   await noOverflow(p, 'Page du jour avec lieux notés'); await shot(p, 'E3158-jour');
   await p.$eval('#cnB [data-cn="icino"]', e => e.click()); await sleep(600);
   ok(!Object.keys((await base(p)).carnet).some(k => k.startsWith('pos-')), 'point non retiré');

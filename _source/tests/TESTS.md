@@ -112,6 +112,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U179 | Mesure d'usage : le relevé ne montre un nouveau geste que s'il était mesuré, et plus les trois abandonnés (#276) | unit |
 | U135 | Ma place : joueurs, écart au podium à portée seulement, tout joué, seul, après le départ | unit |
 | U236 | Super badge : catégorie entière seulement ; vide, inconnu ou en double ne comptent pas (#236) | unit |
+| U256 | Vitrine : photo de l'équipage jamais publiée, photo d'exemple à la place (#256) | unit |
 | U181 | Badge : « gagné » ou « à gagner » dans la liste, avec ce qu'il reste à jouer | unit |
 | U2880 | La page construite porte la marque de fin exigée par `sw.js` pour la garder hors ligne (#288) | unit |
 | U327 | Lieu trouvé : ce qui est déjà saisi passe devant, ce que la recherche avait rempli est remplacé (#327) | unit |
@@ -312,7 +313,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E93 | Police : un service qui ne répond pas ne retarde pas l'ouverture (#173) | auto |
 | E231 | « Voir comme mes proches » : skipper seul, grisé sans réseau, aperçu sans rien garder, bandeau sans rien couvrir, lien transmis ordinaire (#31) | auto |
 | E94 | « Retour » depuis la carte ouverte par l'accueil y ramène avant et après la croisière ; à bord, il quitte (#198) | auto |
-| E100 | Fiche : « Voir dans Google Maps », la position seule ; sans réseau, on le dit (#102) | auto |
+| E100 | Fiche : Google Maps ouvre la fiche d'un lieu vérifié, sinon le point ; sans réseau, on le dit (#102, #234) | auto |
+| U3170 | Lien Google Maps : fiche seulement pour un lieu vérifié resté à son nom et à sa place (#234) | unit |
 | E101 | Un seul « Proposer » dans Idées ; météo, le tableau avant les liens (#144) | auto |
 | E102 | Notes d'équipage : écrire, corriger, retirer, hors ligne, absentes pour le visiteur (#144) | auto |
 | E103 | Programme en liste : choix gardé, titres de jour, place gardée, carte cadrée, grand écran inchangé (#109) | auto |
@@ -342,6 +344,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E305 | Accueil sur 375×812, 390×844 et 412×915, avant, à bord et après, avec une ou deux annonces dont une de 400 caractères : « Urgences » entier sans défiler, une seule fois, non recouvert ; l'annonce se ferme par « OK, vu » et « Urgences » reste (#305) | auto |
 | E314 | Carte à 481×451, 360×500, 667×375, 844×390, 932×430 : chaque bouton se touche, aucune escale sous la puce du filtre ; fiches réduites sur écran très bas, choix « Photos » gardé en tournant (#314) | auto |
 | E236 | Badges par catégorie : total, super badge à la dernière série et pas au rejeu, équipage, petit écran (#236) | auto |
+| E256 | Lien visiteur : photo d'exemple créditée au lieu de celle de l'équipage, aucun prénom sur la page du bateau (#256) | auto |
 | E181 | Badge gagné en grand avec son nom, hors ligne aussi, « déjà gagné » au rejeu ; dans la liste, rond vide en pointillé ou plein avec coche (#181) | auto |
 | E190 | Météo du carnet calculée pour les journées finies qui ont un souvenir, lue par l'équipage sans bouton, hors ligne aussi (#35) | auto |
 | E191 | Météo du carnet : corriger, saisir, revenir au calcul ; relevé troué ; samedi du retour ; proposition à l'identifiant d'une météo refusée (#35) | auto |
@@ -533,5 +536,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.12.0 | Carnet raconté, livraison 2 (#315) : E3153 à E3156, U3152 ; E15, E25, E27, E34, E191, E293, E3150 et R1 suivent les nouveaux écrans ; toute la suite. |
 | 26/12/2026 | v2.13.0 | Badges par catégorie et super badges (#236) : U236, E236 ; Q8 compte la cinquième catégorie ; toute la suite. |
 | 26/12/2026 | v2.13.1 | Annonce coupée (#322) : E322, qui échoue sans la correction ; mode démo (#131) : U1310, U1311 ; toute la suite. |
-| 26/12/2026 | v2.15.0 | Carnet, position et livre de bord, livraison 4 (#315) : E3158, E3159, U3155, U3156 ; toute la suite. |
+| 26/12/2026 | v2.16.0 | Carnet, position et livre de bord, livraison 4 (#315) : E3158, E3159, U3155, U3156 ; toute la suite. |
 | 26/12/2026 | v2.14.0 | Carnet, météo complète, livraison 3 (#315) : E3157, U3153, U3154 ; E190 à E192 et E293 suivent (toutes les journées finies) ; toute la suite. |
+| 26/12/2026 | v2.14.0 | Fiche Google Maps des lieux vérifiés (#234) : U3170, E100 complété ; tests unitaires et E100. |
+| 26/12/2026 | v2.14.0 | Lien visiteur sans photos de l'équipage (#256) : U256, E256 ; toute la suite. |

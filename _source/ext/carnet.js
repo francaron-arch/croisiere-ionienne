@@ -163,7 +163,7 @@ function cnSave(text){const{c:from,id,base}=CNE.edit,img=CNE.img;
   /* une proposition publiée pendant que le skipper la corrigeait : on corrige la version publiée */
   const c=[from,ISSK?"carnet":from].find(k=>DATA[k].some(x=>x.id===id)),x=c&&DATA[c].find(y=>y.id===id);
   if(!x||!cnCanEdit(c,x)){delete CNE.edit;CNE.text=text;if(CNE.img){CNE.imgs=[{id:rid(20),img:CNE.img}];CNE.img=""}cnSauve();toast("Ce souvenir vient d'être publié ou retiré. Si tu l\'envoies, ce sera un nouveau souvenir. Ta saisie reste à l'écran",6000);renderCrew();return}
-  const p=cnPatch(base,{day:CNE.day,text,img});
+  const p=cnSansAncienLieu(x,cnPatch(base,{day:CNE.day,text,img}));
   if(!Object.keys(p).length){cnReset();renderCrew();return}
   const after={...x,...p};if(!after.text&&!after.img){toast("Garde un mot ou une photo");return}
   if(c==="carnetp"&&!ISSK)cnKeep(id,after,p);
@@ -234,7 +234,7 @@ function cnEnvoyer(day,text){const c=ISSK?"carnet":"carnetp",L=CNE.imgs.length?C
   const pos=cnLieuAEnvoyer(day);
   for(const x of L){const n=WFAILS;ST.set(c,x.id,{day,text:k?"":text,img:x.img,by:ME,at:t+k,...(pos?{pos}:{})});if(WFAILS!==n)break;id=id||x.id;k++}
   if(k<L.length){if(k){CNE.imgs=CNE.imgs.slice(k);CNE.text="";cnSauve();renderCrew()}return}
-  CNF=id;CNVUE=day;if(CNE.lost)cnForget(CNE.lost);CNE=cnBlank();CNW=false;cnSauve();
+  CNF=id;CNVUE=day;if(CNE.lost)cnForget(CNE.lost);CNE=cnBlank();CNW=false;cnSauve();CNGPS=null;cnSansLieu(false); /* le prochain ajout relit la position, case cochée */
   toast(ISSK?"Publié dans le carnet":k>1?k+" photos proposées au skipper":"Proposé au skipper");renderCrew()}
 /* fermeture confirmée (quitPanel) : le formulaire est remis à zéro, la saisie aussi */
 $("cnB").addEventListener("reset",e=>{if(e.target.dataset.f==="wx"){WXE=null;WXK=[];renderCrew()}});

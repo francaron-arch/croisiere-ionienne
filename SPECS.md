@@ -166,7 +166,8 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Règles**
 - Liens Navily et météo sur chaque fiche d'escale (pas sur les activités).
-- ✅ v2.3.0 (#102) : « Voir dans Google Maps » sur chaque fiche, activités comprises. Seule la position du lieu part dans le lien. Sans réseau : « Google Maps : il faut du réseau ».
+- ✅ v2.3.0 (#102) : « Voir dans Google Maps » sur chaque fiche, activités comprises. Sans réseau : « Google Maps : il faut du réseau ».
+- 🧪 v2.14.0 (#234, 26/12) : dix lieux ont un bouton « Fiche Google Maps » qui cherche leur nom (ports, quelques mouillages et visites). Renommé, ou déplacé de plus de 300 m environ, le lieu revient au point. Tous les autres lieux, et ceux ajoutés par le skipper : la position seule part dans le lien.
 - ✅ v2.3.0 (#144) : notes d'équipage. Chacun a une note par escale ou activité (400 signes), lue par tout l'équipage avec son prénom. Corriger ou retirer la sienne ; l'enregistrer vide la retire. Seul l'écran réserve la sienne à chacun : dans la base, l'équipage peut écrire toutes les notes, comme pour les idées. Sans réseau, elle est gardée et part au retour. Le visiteur ne les voit pas.
 - Windy est toujours proposé ; Météo Consult en plus si un de ses points est à moins de 5,5 milles.
 - Uniquement des photos réelles, jamais fabriquées par IA.
@@ -335,7 +336,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 **Règles**
 - Lecture seule : programme, carte, fiches, météo, idées sans les prénoms.
-- Ni équipage, ni votes, ni résas, ni prix, ni 👍. ✅ v2.2.1 : la photo prise par un équipier est montrée sans son prénom.
+- Ni équipage, ni votes, ni résas, ni prix, ni 👍. 🧪 v2.14.0 (#256) : la photo prise par un équipier ne part plus dans la vitrine ; à sa place, une photo d'exemple libre de droits (Wikimedia Commons), avec son auteur, sa licence et ce qu'elle montre vraiment (« photo d'exemple : … »), la même à chaque fois pour une idée. Les titres et les notes des idées partent tels qu'écrits. Aucun prénom sur la page du bateau. La vitrine déjà en ligne est remplacée à la prochaine publication par l'appli du skipper ; d'ici là, l'appli à jour n'y montre plus les photos.
 - Le visiteur donne son prénom (facultatif), gardé sur son téléphone seulement. Il n'est pas inscrit dans l'équipage.
 - La vitrine se met à jour quand le skipper modifie le programme.
 - ✅ #157 : seul le skipper peut créer, changer ou couper le lien visiteur, dans l'appli et dans la base (règle publiée le 25/12/2026).
@@ -485,14 +486,16 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Sous les jours de « Notre semaine », seul le skipper garde la ligne météo et ses boutons.
 - Un téléphone resté sur une ancienne version écrit la météo sans les nouveaux champs : ils peuvent manquer après sa correction.
 
-**Position et livre de bord** (🧪 v2.15.0, #315, livraison 4 sur 4)
+**Position et livre de bord** (🧪 v2.16.0, #315, livraison 4 sur 4)
 - **Lieu noté** : quand on ajoute un souvenir ou des photos pour le jour même, pendant la croisière, l'appli lit la position et l'annonce (« Noter le lieu : près de Kioni », ou « en mer »). La case se décoche. Elle n'est lue pour aucun autre jour.
 - Gardée seulement dans la zone des escales (à un quart de degré près), arrondie à environ 100 m, lue par l'équipage, jamais par les visiteurs. « Retirer le lieu » depuis la photo en grand. Refusée, introuvable ou hors zone : c'est dit, rien n'est noté.
 - **« On est là »** (skipper, pendant la croisière) : un point avec l'heure, retirable sous « Lieux notés » de la page du jour.
 - **Page du jour** : une escale à moins de 2 milles d'un point noté et absente du programme du jour s'ajoute (« + » sur la carte). Rien n'est jamais retiré, rien n'est écrit dans le programme.
 - **Livre de bord** : replié sur la page du jour, rempli par le skipper seul, lu par l'équipage. Tout est facultatif : départ, arrivée, heures moteur (0 à 24), voiles, baromètre (870 à 1085 hPa), eau, gasoil, quart, événements avec leur heure. Seuls les champs changés sont envoyés, et chaque événement à part : deux téléphones ne s'écrasent pas.
 - La carte (« Ma position ») et la fiche VHF ne changent pas : leur position n'est ni enregistrée ni envoyée.
-- Un téléphone resté sur une ancienne version ne montre ni lieux ni livre de bord.
+- Déplacer un souvenir à un autre jour lui retire son lieu. La case décochée le reste jusqu'à l'envoi.
+- Un lieu retiré reste dans les copies de sauvegarde déjà faites ; restaurer le carnet peut le ramener.
+- Un téléphone resté sur une ancienne version ne montre ni lieux ni livre de bord, et une proposition publiée par lui perd son lieu.
 
 ### Photos (carnet et idées)
 ✅ v1.21
