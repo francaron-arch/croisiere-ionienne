@@ -100,7 +100,9 @@ async function voyImporter(VY,src,o){
       if(!src.images[i]){await saute(i,"image absente du fichier");continue}
       let oct;try{oct=await src.images[i]();illisibles=0}catch(_){
         /* le téléphone ne lit plus le fichier (mise en veille, fichier déplacé) : on s'arrête, plutôt que de finir « complet » sans photos */
-        if(++illisibles>=3)throw voyErreur("fichier");await saute(i,"image illisible dans le fichier");continue}
+        if(++illisibles>=3)throw voyErreur("fichier");
+        /* raté de lecture du téléphone, pas un choix du fichier : on ne referme rien (sinon une mise en veille refermerait des photos ouvertes sans le dire) */
+        non("photo "+i,"image illisible dans le fichier");continue}
       const t=oct&&voyJpegTaille(oct);
       if(!t){await saute(i,"ce n'est pas une image JPEG lisible");continue}
       if(t.l*t.h>M.pixels||t.l<16||t.h<16){await saute(i,"image trop grande ou trop petite");continue}

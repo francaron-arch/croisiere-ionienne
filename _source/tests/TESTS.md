@@ -175,7 +175,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3972 | Voyages passés, 3.0 (#397) : relecture de la base : fiche, jours, lieux et photos abîmés écartés ou réduits, jamais affichés tels quels | unit |
 | U3973 | Voyages passés, 3.0 (#397) : lecture par rôle : propriétaire tout, désigné les seules photos ouvertes et non cachées, les autres le même refus | unit |
 | U3975 | Voyages passés, 3.0 (#396) : filtres durcis : identifiant « constructor », texte énorme, valeur mal écrite nommée, milles au dixième, ferry sans tracé, en-tête d'image avec vignette | unit |
-| U3976 | Voyages passés, 3.0 (#396) : relance, photo qui ne peut pas rentrer : déjà en base, elle se referme et ses textes suivent le fichier ; contenu trop lourd refusé avant que le voyage ne se ferme aux personnes désignées | unit |
+| U3976 | Voyages passés, 3.0 (#396) : relance, photo qui ne peut pas rentrer : déjà en base, elle se referme et ses textes suivent le fichier ; un raté de lecture ne referme rien ; contenu trop lourd refusé avant que le voyage ne se ferme aux personnes désignées | unit |
 | U3974 | Voyages passés, 3.0 (#396) : relance durcie : champ ôté du fichier effacé en base, image changée refermée, illisible des désignés pendant le remplacement, photo écartée par le filtre jamais retirée | unit |
 | U3980 | Voyages passés, 3.0 (#398) : carte : voile en trait plein, autres moyens à part, tracé absent « estimé », jour inconnu = trait interrompu | unit |
 | U3981 | Voyages passés, 3.0 (#398) : milles : la voile seulement ; « au moins » quand un jour en voilier n'a pas de nombre | unit |
