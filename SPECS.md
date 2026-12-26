@@ -612,6 +612,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Une nouvelle nuit remplace celle du jour : l'ancienne devient une pause bain ou sort de la journée, au choix.
 - Une escale de port ou de bain se glisse là où le détour est le plus court, avant la nuit.
 - L'escale porte « À vérifier » tant que le skipper n'a pas coché : fond et tenue, abri du vent, profondeur (1,21 m de tirant d'eau), place pour 6,79 m de large.
+- 🧪 v2.21.0 (26/12, #336) : le lien de l'idée, recopié dans « Le bon plan » de l'escale, se touche et s'ouvre dans un nouvel onglet, y compris pour les escales déjà ajoutées. Seules les adresses en https deviennent touchables ; le reste du texte ne change pas. Visiteurs : même fiche, sans rien pouvoir modifier.
 
 ### 👍 et 👎 (1.20.2)
 - Le même bloc partout : cartes du programme, fiches d'escale et d'activité, idées et propositions.
