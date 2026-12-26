@@ -207,6 +207,14 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✕, Échap ou « retour » la ferment, et elle seule. Les vignettes du programme, de l'accueil et des listes gardent leur geste ; le lien d'un crédit reste un lien.
 - Sans réseau, une photo jamais chargée le dit.
 
+### Changer une photo du bateau (🧪 v2.19.0, #299)
+
+- Le skipper seul : photo du bateau en grand, « Changer cette photo » (puis légende, « Utiliser cette photo » ou « Annuler ») et « Remettre la photo d'origine ». Le plan ne se change pas. Une photo en hauteur est signalée : la bande la coupe, en grand elle reste entière.
+- La photo est réduite sur le téléphone (1600 points au plus, sans la position GPS) et rangée avec la fiche du bateau ; aucune règle nouvelle. Crédit « Photo : équipage ».
+- L'équipage la voit, hors ligne aussi une fois reçue. Le visiteur garde les photos d'origine.
+- Hors ligne : « pas encore envoyée » sous la photo, envoi au retour du réseau. Refus : la photo d'avant revient avec un message, si l'appli est restée ouverte.
+- Limites : la dernière photo envoyée gagne, même envoyée tard ; restaurer une sauvegarde de la fiche du bateau remet les photos de cette copie et retire les plus récentes.
+
 ### Feuille de route à imprimer (✅ v2.4.0, #90)
 
 - Bouton dans Infos › Trajet, avec une invitation d'équipage seulement (pas pour le visiteur).
@@ -514,7 +522,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Sous les jours de « Notre semaine », seul le skipper garde la ligne météo et ses boutons.
 - Un téléphone resté sur une ancienne version écrit la météo sans les nouveaux champs : ils peuvent manquer après sa correction.
 
-**Position et livre de bord** (🧪 v2.19.0, #315, livraison 4 sur 4)
+**Position et livre de bord** (🧪 v2.20.0, #315, livraison 4 sur 4)
 - **Lieu noté** : quand on ajoute un souvenir ou des photos pour le jour même, pendant la croisière, l'appli lit la position et l'annonce (« Noter le lieu : près de Kioni », ou « en mer »). La case se décoche. Elle n'est lue pour aucun autre jour.
 - Gardée seulement dans la zone des escales (à un quart de degré près), arrondie à environ 100 m, lue par l'équipage, jamais par les visiteurs. « Retirer le lieu » depuis la photo en grand. Refusée, introuvable ou hors zone : c'est dit, rien n'est noté.
 - **« On est là »** (skipper, pendant la croisière) : un point avec l'heure, retirable sous « Lieux notés » de la page du jour.

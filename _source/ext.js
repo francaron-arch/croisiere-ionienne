@@ -19,6 +19,7 @@
    - Navily, météo, visiteur, annonces, résas, recherche d'idées, photos d'idées
    - notes ........................ notes d'équipage sur une escale ; « à faire » de l'accueil
    - journee ...................... bas de chaque journée en liste : propositions et « Ajouter à … »
+   - bateau ........................ photos du bateau remplacées par le skipper (#299)
    - visionneuse, feuille ........... photo en grand (#110), feuille de route à imprimer (#90)
    - mesure d'usage .............. usage("escale") : totaux par semaine, sans nom
    - filtres de la légende, barre des jours, prénom à la première ouverture
@@ -44,6 +45,7 @@
 /*@inclure ext/notes.js*/
 /*@inclure ext/journee.js*/
 /*@inclure ext/modifs.js*/
+/*@inclure ext/bateau.js*/
 /*@inclure ext/visionneuse.js*/
 /*@inclure ext/feuille.js*/
 /*@inclure ext/usage.js*/
