@@ -31,10 +31,10 @@ function saveEditor(){if(!EDR)return;const jour=EDR.afterDay,o=readEditor(),id=E
   const patch={};keys.forEach(k=>{if(o[k]!==undefined)patch[k]=o[k]});patch.day=A&&o.day==="long"?"long":day;
   if(!A&&patch.type!==(EDR.o.type))patch.type=o.type;
   const intacte=jour&&jour.base===dayKey(jour.id); /* avant mes écritures : personne d'autre n'a touché à la journée ouverte (#159) */
-  ST.set("prog",id,patch,true);
+  progSet("prog",id,patch);
   const cur=dayOf(id);if(EDR.isNew||cur!==day){const nd=DAY[day];const seqN=seqOf(nd).filter(x=>x!==id).concat([id]);const upd={[day]:seqN};
     if(!EDR.isNew&&DAY[cur]&&cur!==day)upd[cur]=seqOf(DAY[cur]).filter(x=>x!==id);
-    for(const d in upd)ST.set("days",d,{seq:upd[d]},true)}
+    for(const d in upd)progSet("days",d,{seq:upd[d]})}
   if(EDR.fromIdea){keepLinked(EDR.fromIdea);ST.upd("ideas",EDR.fromIdea,{prog:id});if(window.DBG)DBG.log("idée ajoutée au programme","type:"+patch.type,"jour:"+patch.day)}
   S.editing=false;EDR=null;toast("Enregistré");
   setTimeout(()=>{applyProg();if(jour){if(intacte)jour.base=dayKey(jour.id);if(jour.id===day&&!jour.seq.includes(id))jour.seq.push(id);backToDay(jour)}else if(BY[id])openSheet(id)},80)}
@@ -47,15 +47,15 @@ function backToDay(dd,sale=true){EDR=null;DED=dd;S.editing=true;S.sheetId=null;S
 function nightFix(id){
   const back=nightsBack(DAYS.map(d=>seqOf(d)),id,x=>BY[x]&&BY[x].type,x=>STOPS0.some(s=>s.id===x&&s.type==="nuit")||allIdeas().some(i=>i.prog===x&&i.stop==="nuit"),
     DAY[BY[id]&&BY[id].day]&&seqOf(DAY[BY[id].day]),x=>BY[x]?BY[x].rep:PROG[x]&&PROG[x].rep,x=>!!(PROG[x]&&PROG[x]._del));
-  back.forEach(x=>ST.set("prog",x,{type:"nuit"},true));
+  back.forEach(x=>progSet("prog",x,{type:"nuit"}));
   return{d:DAYS.find(q=>seqOf(q).includes(id))||DAY[BY[id]&&BY[id].day],lost:back.filter(x=>!DAYS.some(q=>seqOf(q).includes(x)))}}
 function putBack(d,seq,lost){const orig=(DAYS0.find(q=>q.id===d.id)||{});
   lost.forEach(x=>{seq=restoreSeq(seq,x,orig.seq||orig.stops||[],y=>!!BY[y]&&NAV_T.includes(BY[y].type),null,true)||seq.concat(x)});return seq}
 function delEditor(){if(!confirm("Supprimer « "+EDR.o.name+" » du programme ? Tu pourras le remettre (Idées, « Écartés »)."))return;const id=EDR.id;
   const{d,lost}=nightFix(id);
-  if(d&&lost.length)ST.set("days",d.id,{seq:putBack(d,seqOf(d).filter(x=>x!==id),lost)},true);
+  if(d&&lost.length)progSet("days",d.id,{seq:putBack(d,seqOf(d).filter(x=>x!==id),lost)});
   const idee=!!(PROG[id]&&PROG[id].prop)||allIdeas().some(i=>i.prog===id);
-  ST.set("prog",id,{_del:true},true);S.editing=false;EDR=null;closeSheet();toast(idee?"Spot supprimé : l'idée est de nouveau proposée":"Spot supprimé : il est dans « Écartés »")}
+  progSet("prog",id,{_del:true});S.editing=false;EDR=null;closeSheet();toast(idee?"Spot supprimé : l'idée est de nouveau proposée":"Spot supprimé : il est dans « Écartés »")}
 /* ---------- poser un point sur la carte (#333) ----------
    Par défaut : une épingle visible, qu'on glisse ou qu'on repose en touchant la carte, puis « Placer ici ».
    o.at : position actuelle ; o.seed : position proposée, qu'il faut confirmer par un geste ; sans l'une ni
@@ -108,19 +108,22 @@ function renderDayEditor(){const d=DAY[DED.id];
   h+='<label style="margin-top:8px">Escales et activités, dans l\'ordre</label><div class="seqL">'+DED.seq.map((x,i)=>{const o=BY[x];if(!o)return"";const A=isAct(o);return'<div style="--c:'+stopCol(o)+'"><i class="'+(A?"a":"")+'"></i><b>'+esc(o.name)+'</b><button type="button" data-a="up" data-i="'+i+'" aria-label="Monter"'+(i?"":" disabled")+'>↑</button><button type="button" data-a="dn" data-i="'+i+'" aria-label="Descendre"'+(i<DED.seq.length-1?"":" disabled")+'>↓</button><button type="button" data-a="rm" data-i="'+i+'" aria-label="Retirer de la journée">✕</button></div>'}).join("")+'</div>';
   const others=ALL.filter(o=>!DED.seq.includes(o.id)&&o.day!=="long").sort((a,b)=>a.name.localeCompare(b.name,"fr"));
   h+='<div class="addf" style="margin:4px 0 0"><select id="addSel" aria-label="Ajouter un spot existant"><option value="">Ajouter un spot existant…</option>'+others.map(o=>'<option value="'+o.id+'">'+esc(o.name)+' ('+esc(TY[o.type].l)+')</option>').join("")+'</select><button type="button" class="btn s" data-a="seqAdd">Ajouter</button></div><button type="button" class="btn s sm" data-a="newSpot">＋ Nouveau spot sur la carte</button>';
-  h+=(DED.vu?conflitJour():'<div class="acts"><button type="button" class="btn s" data-a="dcancel">Annuler</button><button class="btn">Enregistrer</button></div>')+(DAYO[DED.id]?'<button type="button" class="btn d" data-a="dreset">Revenir au programme d\'origine</button>':'')+'</form></div>';
+  h+=(DED.vu?conflitJour():'<div class="acts"><button type="button" class="btn s" data-a="dcancel">Annuler</button><button class="btn">Enregistrer</button></div>')+(DAYO[DED.id]&&(DAYO[DED.id].t||DAYO[DED.id].tl||DAYO[DED.id].seq)?'<button type="button" class="btn d" data-a="dreset">Revenir au programme d\'origine</button>':'')+'</form></div>';
   $("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on")}
 function syncDayInputs(){document.querySelectorAll("#dayF [data-tl]").forEach(inp=>{DED.tl[+inp.dataset.tl][+inp.dataset.c]=inp.value});const t=document.querySelector('#dayF [name="t"]');if(t)DED.t=t.value}
 function saveDay(){if(!DED)return;syncDayInputs();const id=DED.id,seq=DED.seq.filter(x=>BY[x]);
   if(dayKey(id)!==DED.base){DED.vu=dayKey(id);SALE=true;renderDayEditor();$("dayC").scrollIntoView({block:"center"});return}
-  ST.set("days",id,packDay({t:DED.t.trim()||DAY[id].t,tl:DED.tl.filter(r=>r[0].trim()||r[1].trim()).map(r=>[r[0].trim(),r[1].trim()]),seq}),true);
-  seq.forEach(x=>{const o=BY[x];if(o.day!==id&&o.day!=="long"){DAYS.forEach(d=>{if(d.id!==id&&seqOf(d).includes(x))ST.set("days",d.id,{seq:seqOf(d).filter(y=>y!==x)},true)});ST.set("prog",x,{day:id},true)}});
+  const avant=seqOf(DAY[id]),venus=[];
+  progSet("days",id,packDay({t:DED.t.trim()||DAY[id].t,tl:DED.tl.filter(r=>r[0].trim()||r[1].trim()).map(r=>[r[0].trim(),r[1].trim()]),seq}));
+  /* seules les escales ajoutées à cette journée quittent les autres : une base commune à deux jours y reste (#275). Une écriture par journée. */
+  seq.forEach(x=>{const o=BY[x];if(!avant.includes(x)&&o.day!==id&&o.day!=="long"){venus.push(x);progSet("prog",x,{day:id})}});
+  DAYS.forEach(d=>{if(d.id===id)return;const reste=seqOf(d).filter(y=>!venus.includes(y));if(reste.length<seqOf(d).length)progSet("days",d.id,{seq:reste})});
   DED=null;S.editing=false;closeSheet();toast("Journée enregistrée");setTimeout(()=>setDay(id),120)}
 function resetDay(id){const o=DAYS0.find(q=>q.id===id),ideas=allIdeas();
   const r=dayReset(o.seq||o.stops,seqOf(DAY[id]),DAYS.filter(d=>d.id!==id).map(d=>seqOf(d)),x=>ideas.some(i=>i.prog===x),
     x=>BY[x]&&BY[x].type,x=>(STOPS0.find(s=>s.id===x)||{}).type);
-  r.drop.forEach(x=>ST.set("prog",x,{_del:true},true));r.nights.forEach(x=>ST.set("prog",x,{type:"nuit"},true));
-  ST.del("days",id)}
+  r.drop.forEach(x=>progSet("prog",x,{_del:true}));r.nights.forEach(x=>progSet("prog",x,{type:"nuit"}));
+  progRetour(id)}
 function onSheetEdit(e){const t=e.target.closest("[data-edit],[data-a],[data-eday]");if(!t)return false;
   if(t.dataset.edit){openEditor(t.dataset.edit);return true}
   if(t.dataset.eday){openDayEditor(t.dataset.eday);return true}
