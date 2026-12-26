@@ -4,10 +4,13 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.9.4
 
-## 2.16.0 · 26/12
+## 2.17.0 · 26/12
 - Vraie carte : un bouton « Carte » montre la zone et son poids, puis la télécharge (environ 10 Mo). Côtes précises, villages et rues, même sans réseau. En ligne, on peut dézoomer au-delà de la zone.
 
-## 2.15.1 · 26/12
+## 2.16.0 · 26/12
+- À bord : le jour réel est marqué dans la barre des jours, « Aujourd'hui » s'y ramène d'un toucher, les milles portent leur unité et « Nuit : … » ouvre la fiche.
+- Quand le skipper change le programme, l'accueil et la journée concernée le disent, avec le jour et l'heure.
+- Les onglets de l'espace équipage et les boutons de l'accueil ne changent plus de place.
 - Skippers : si un autre vient de changer la journée que tu modifies, l'appli le dit avant d'écraser. Une résa supprimée ailleurs ne revient plus toute seule.
 - « Une remarque ? » : ton texte est gardé s'il n'a pas pu partir, toucher à côté ferme la fenêtre sans le perdre, et le choix en haut prend moins de place.
 

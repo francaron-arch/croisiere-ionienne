@@ -1,11 +1,15 @@
 //~ Barre des jours et cartes d’escale.
 /* ---------- jours ---------- */
+/* le jour réel, pendant la croisière seulement (#275). Appelé aussi avant que la suite de l'appli soit prête. */
+const auj=()=>{try{return PHASE()==="trip"?todayDay():null}catch(_){return null}};
+let AUJ=null; /* jour marqué au dernier dessin : après minuit, on redessine au retour sur l'appli */
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&auj()!==AUJ){pills();renderCards(null,true)}});
 function pills(){
   const cur=S.top?"top":S.day;
   $("pills").innerHTML=[{id:"",l:"Semaine",c:"#14a8bd"},{id:"top",l:"★",c:"#d99a00",t:"Incontournables",x:"tpill"}].map(it=>'<button class="pill'+(it.x?" "+it.x:"")+((cur||"")===it.id?" on":"")+'" data-d="'+it.id+'" style="'+cvar(it.c)+'"'+(it.t?' aria-label="'+it.t+'"':'')+'><i></i>'+esc(it.l)+(it.t?'&nbsp;<span class="pm">Top</span><span class="plt">'+it.t+'</span>':'')+'</button>').join("");
   if(!$("dayBar"))return; /* la barre est créée par ext/carte.js : un dessin plus tôt la saute */
   const L=DAYS.map(d0=>{const d=eff(d0),mn=dayLen(d);return{id:d.id,d:d.d,c:dayCol(d),mn,lg:!!d.lg}});
-  $("dayBar").innerHTML=L.map(x=>'<button class="dseg'+(cur===x.id?" on":"")+'" data-d="'+x.id+'" style="'+cvar(x.c)+';flex-grow:'+x.mn.toFixed(1)+'" aria-pressed="'+(cur===x.id)+'" aria-label="'+esc(x.d+(x.mn?", "+fmt(x.mn)+" milles":", à terre"))+'"><b>'+esc(x.d.slice(0,2))+'</b><small>'+(x.mn?fmt(x.mn):"⚓")+'</small></button>').join("");
+  AUJ=auj();$("dayBar").innerHTML=L.map(x=>'<button class="dseg'+(cur===x.id?" on":"")+(AUJ===x.id?" auj":"")+'" data-d="'+x.id+'" style="'+cvar(x.c)+';flex-grow:'+x.mn.toFixed(1)+'" aria-pressed="'+(cur===x.id)+'" aria-label="'+esc(x.d+(AUJ===x.id?", aujourd'hui":"")+(x.mn?", "+fmt(x.mn)+" milles":", à terre"))+'"><b>'+esc(x.d.slice(0,2))+'</b><small>'+(x.mn?fmt(x.mn)+'<i>MN</i>':"⚓")+'</small></button>').join("");
   $("dayBar").insertAdjacentHTML("afterbegin",'<button class="dseg dall'+(!cur?" on":"")+'" data-d="" style="--c:#14a8bd;--t:#06202f" aria-label="Toute la semaine"><b>7 j</b><small>tout</small></button>');
   $("dayBar").insertAdjacentHTML("beforeend",'<button class="dseg dtop'+(cur==="top"?" on":"")+'" data-d="top" style="--c:#d99a00;--t:#06202f" aria-label="Les incontournables"><b>★</b><small>top</small></button>');
   /* la barre peut dépasser de l'écran : le jour choisi reste visible */
@@ -44,7 +48,7 @@ $("vueB").onclick=()=>setVue(VUEON?"carte":"liste");
 matchMedia("(min-width:900px)").addEventListener("change",syncVue);
 /* un titre devant la première carte de chaque jour, en vue semaine */
 function dayTitle(i){const de=j=>{const it=S.list[j];if(!it||it.k!=="st")return null;return DAY[jourDe(it.id)]||null},d=de(i),p=de(i-1);
-  return d&&d!==p?'<h2 class="dh">'+esc(d.D)+'</h2>':""}
+  return d&&d!==p?'<h2 class="dh">'+(d.id===auj()?"Aujourd'hui · ":"")+esc(d.D)+'</h2>':""}
 
 /* ---------- cartes d'escale ---------- */
 /* le jour d'une carte : le premier qui passe par son escale */
@@ -60,6 +64,9 @@ const longToggle=lbl=>'<button class="tg'+(S.long?" on":"")+'" data-long="1"><sp
 function stopCard(o,i){const c=stopCol(o),ph=img(o.ph),dl=S.top&&dayTag(o)?(/^(Lu|Ma|Me|Je|Ve|Sa|Di) ·/.test(o.when)?o.when.replace(/^\w\w/,dayTag(o).slice(0,-3)):dayTag(o)+o.when):o.when,A=isAct(o);const short=A?(o.from||"").split(/[,(]/)[0]:(o.moor||o.serv||"").split(/[.,;]/)[0];const an=A?[]:actsNear(o).filter(a=>!S.day||seqOf(eff(DAY[S.day])).includes(a.id)).length?actsNear(o):[];
   const ft=A?'<span>'+ico("walk")+' '+esc(short)+'</span>':(an.length&&!S.day?'<span>'+ico("walk")+' '+an.length+' à faire à terre</span>':'<span>'+(o.moor?ico("anchor")+" ":"")+esc(short)+'</span>');
   return'<article class="card'+(A?" ac":"")+'" data-i="'+i+'" style="'+cvar(c)+'" aria-label="'+esc(o.name)+'"><div class="im">'+(ph?'<img src="'+ph+'" alt="'+esc(phm(o.ph).c)+'" decoding="async">':'<div class="noph">'+ico(TY[o.type].i)+'</div>')+tyBadge(o)+envyTag(o.id)+'<span class="when">'+esc(dl)+'</span>'+starB(o)+(ph&&phm(o.ph).a?'<span class="cred">© '+esc(phm(o.ph).a)+'</span>':'')+'</div><div class="bd"><h3>'+esc(o.name)+'</h3>'+(A?chips(o):'')+'<p>'+esc(o.pitch)+'</p>'+'<div class="ft">'+ft+'<button class="more" data-open="'+o.id+'">Fiche</button></div></div></article>'}
+/* autre journée affichée pendant la croisière : un toucher pour revenir */
+function retourAuj(id){const a=auj();return a&&a!==id&&DAY[a]?'<button class="btn s sm aujr" data-day="'+a+'">↩ Aujourd\'hui ('+esc(DAY[a].d)+')</button>':""}
+const ligneMaj=id=>{try{return majLigne(id)}catch(_){return""}};
 function ovCard(it,i){
   if(it.d==="top"){const L=mustList(),na=L.filter(id=>isAct(BY[id])).length;
     return'<article class="card ovc" data-i="'+i+'" style="--c:#d99a00;--t:#06202f"><div class="im"><img src="'+img("anogi")+'" alt="'+esc(PH.anogi.c)+'" decoding="async"><div class="ovt"><small>La sélection du skipper</small><h3>★ Les incontournables</h3></div></div><div class="bd"><div class="stats"><span>'+ico("walk")+' '+na+' à terre</span><span>'+ico("wave")+' '+(L.length-na)+' en mer</span></div><div class="must">'+L.map(id=>{const o=BY[id],dd=isAct(o)?dayOfAct(o):(o.day==="long"?(id==="agiaEfi"?"jeu":"ven"):o.day),D=DAY[dd];return'<button data-go="'+id+'" style="'+cvar(isAct(o)?OCH:stopCol(o))+'"><i></i><b>'+esc(D?D.d.slice(0,2):"")+'</b><span>'+esc(o.name)+'</span><em>'+esc(isAct(o)?(o.dur||TY[o.type].l):TY[o.type].l)+'</em></button>'}).join("")+'</div><p class="hint">Randos : chaussures fermées, 1,5 L d\'eau chacun, départ avant 9 h ou après 17 h. Les tracés sont indicatifs : suivre le balisage sur place.</p></div></article>'}
@@ -68,8 +75,8 @@ function ovCard(it,i){
       ports=js.reduce((n,d)=>n+d.stops.filter(x=>BY[x]&&BY[x].type==="port").length,0);
     return'<article class="card ovc" data-i="'+i+'" style="--c:#14a8bd;--t:#06202f"><div class="im"><img src="'+img("kastosSunrise")+'" alt="Lever de soleil depuis Kastos" decoding="async"><div class="ovt"><small>21 → 28 août 2027</small><h3>La semaine en un coup d\'œil</h3></div></div><div class="bd"><div class="stats"><span>'+ico("anchor")+' '+nuits+' nuit'+(nuits>1?'s':'')+' au mouillage</span><span>'+ico("bag")+' '+ports+' escale'+(ports>1?'s':'')+' au port</span><span>≈ '+Math.round(tot)+' MN</span><button class="topb" data-day="top">★ '+mustList().length+' incontournables</button></div><div class="wk">'+DAYS.filter(d=>d.segs.length).map(d0=>{const d=eff(d0);return'<button data-day="'+d.id+'" style="'+cvar(dayCol(d))+'"><i></i><b>'+esc(d.d.slice(0,2))+'</b><span>'+esc(d.t.replace(/^Option longue : /,""))+'</span><em>'+(d.alerts&&d.alerts.length&&!d.lg?"⚠ ":"")+fmt(dayLen(d))+' MN</em></button>'}).join("")+'</div>'+longToggle("Option longue côte ouest (jeudi–vendredi)")+'</div></article>'}
   const d=eff(DAY[it.d]),c=dayCol(d),mn=dayLen(d),nt=d.night?BY[d.night]:null;
-  const stats=(mn?'<span>'+fmt(mn)+' MN</span><span>'+navH(mn)+' de mer</span>':'')+(nt?'<span>'+ico(TY[nt.type].i)+' Nuit : '+esc(nt.short)+'</span>':'<span>'+ico("walk")+' Dernier matin</span>');
-  return'<article class="card ovc" data-i="'+i+'" style="'+cvar(c)+'"><div class="im"><img src="'+img(d.ph)+'" alt="'+esc(phm(d.ph).c)+'" decoding="async"><div class="ovt"><small>'+esc(d.D)+'</small><h3>'+esc(d.t)+'</h3></div></div><div class="bd"><div class="stats">'+stats+'</div>'+(d.lg?'':(d.alerts||[]).map(a=>'<div class="alr">⚠ '+esc(a)+'</div>').join("")+(d.stale?'<div class="alr s">Horaires à revoir : les escales ont changé</div>':''))+'<ol class="tl">'+d.tl.map(x=>'<li><time>'+esc(x[0])+'</time>'+esc(x[1])+'</li>').join("")+'</ol>'+(ISSK&&!(S.long&&LONGD[d.id])?'<button class="btn sm skd skm" data-eday="'+d.id+'" style="margin-top:8px">✎ Modifier la journée</button>':'')+(LONGD[d.id]?longToggle(d.id==="jeu"?"Option longue : Céphalonie → Vassiliki":"Option longue : Porto Katsiki & Egremni"):'')+'</div></article>'}
+  const stats=(mn?'<span>'+fmt(mn)+' MN</span><span>'+navH(mn)+' de mer</span>':'')+(nt?'<button class="nuitb" data-open="'+nt.id+'" aria-label="'+esc("Nuit : "+nt.short+", ouvrir la fiche")+'">'+ico(TY[nt.type].i)+' Nuit : '+esc(nt.short)+' ›</button>':'<span>'+ico("walk")+' Dernier matin</span>');
+  return'<article class="card ovc" data-i="'+i+'" style="'+cvar(c)+'"><div class="im"><img src="'+img(d.ph)+'" alt="'+esc(phm(d.ph).c)+'" decoding="async">'+(d.id===auj()?'<span class="aujb">Aujourd\'hui</span>':'')+'<div class="ovt"><small>'+esc(d.D)+'</small><h3>'+esc(d.t)+'</h3></div></div><div class="bd"><div class="stats">'+stats+'</div>'+retourAuj(d.id)+ligneMaj(d.id)+(d.lg?'':(d.alerts||[]).map(a=>'<div class="alr">⚠ '+esc(a)+'</div>').join("")+(d.stale?'<div class="alr s">Horaires à revoir : les escales ont changé</div>':''))+'<ol class="tl">'+d.tl.map(x=>'<li><time>'+esc(x[0])+'</time>'+esc(x[1])+'</li>').join("")+'</ol>'+(ISSK&&!(S.long&&LONGD[d.id])?'<button class="btn sm skd skm" data-eday="'+d.id+'" style="margin-top:8px">✎ Modifier la journée</button>':'')+(LONGD[d.id]?longToggle(d.id==="jeu"?"Option longue : Céphalonie → Vassiliki":"Option longue : Porto Katsiki & Egremni"):'')+'</div></article>'}
 /* noFly : simple rafraîchissement ; en liste, la lecture ne bouge pas */
 function renderCards(focusId,noFly){const a=VUEON&&noFly?vueAncre():null;
   S.list=cardsList();const jours=VUEON&&!S.day&&!S.top;cardsEl.innerHTML=S.list.map((it,i)=>it.k==="ov"?ovCard(it,i):(jours?dayTitle(i):"")+stopCard(BY[it.id],i)).join("");
@@ -86,6 +93,7 @@ cardsEl.addEventListener("scroll",()=>{if(vertical())return;clearTimeout(scT);sc
 cardsEl.addEventListener("click",e=>{
   const lg=e.target.closest("[data-long]");if(lg){e.stopPropagation();S.long=!S.long;pills();const cur=S.list[S.act];renderCards(cur&&cur.k==="st"?cur.id:null,VUEON);return}
   const ed=e.target.closest("[data-eday]");if(ed){openDayEditor(ed.dataset.eday);return}
+  const mv=e.target.closest("[data-majok]");if(mv){majVu(mv.dataset.majok);return}
   const dy=e.target.closest("[data-day]");if(dy){setDay(dy.dataset.day);return}
   const gg=e.target.closest("[data-go]");if(gg){const j=S.list.findIndex(x=>x.id===gg.dataset.go);if(j>=0){if(vertical())activate(j);scrollToCard(j)}return}
   const op=e.target.closest("[data-open]");if(op){openSheet(op.dataset.open);return}
