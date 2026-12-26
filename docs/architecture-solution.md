@@ -1,6 +1,6 @@
 # Architecture solution
 
-État au 26/12/2026. En service chez l'équipage : v2.9.2.
+État au 26/12/2026. En service chez l'équipage : v2.9.4.
 
 Ce document dit quelles **briques** composent le tout et **qui parle à qui**. Il n'y a pas de serveur à nous : des services gratuits de GitHub et de Google, et l'appli sur chaque téléphone.
 
