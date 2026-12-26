@@ -110,7 +110,7 @@ const cnBlank=()=>({day:"",text:"",img:"",imgs:[]});
 const cnAujourdhui=()=>cnJour(now(),VOYAGE.annee,VOYAGE.mois,VOYAGE.jours);
 /* du travail en cours serait perdu : photo en préparation, saisie, ou correction d'un souvenir */
 const cnDirty=()=>!!(CNP||(CNE.edit?Object.keys(cnPatch(CNE.edit.base,CNE)).length:(CNE.text||CNE.img||CNE.imgs.length)));
-function cnReset(){CNRANGE=false;if(CNE.lost)cnForget(CNE.lost);CNE=cnBlank();CNW=false;CNP="";CNS++;cnSauve();cnCheck()}
+function cnReset(){CNRANGE=false;CNGPS=null;if(CNE.lost)cnForget(CNE.lost);CNE=cnBlank();CNW=false;CNP="";CNS++;cnSauve();cnCheck()}
 /* ---------- brouillon gardé sur le téléphone (#315) ----------
    Android ferme souvent l'appli pendant qu'on choisit ses photos : la saisie en cours (jour, mot,
    photos) est gardée dans IndexedDB, le stockage simple étant trop petit pour dix photos. Sans

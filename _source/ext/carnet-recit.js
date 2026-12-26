@@ -10,7 +10,8 @@ const cnSaisie=()=>!!(CNE.text||CNE.img||CNE.imgs.length||CNP);
 const cnFeuille=()=>!CNRANGE&&(CNW||cnSaisie());
 const cnFeuilleVue=()=>cnFeuille()&&$("carnetP").classList.contains("on");
 /* « ‹ Voir le carnet » et « retour » : la saisie d'un ajout est gardée ; une correction abandonnée se confirme */
-function cnRanger(){if(CNE.edit){if(cnDirty()&&!confirm(QUIT_MSG))return;cnReset()}else if(cnSaisie())CNRANGE=true;else cnReset();renderCrew()}
+function cnRanger(){CNGPS=null; /* rouverte plus tard, la feuille relit la position */
+  if(CNE.edit){if(cnDirty()&&!confirm(QUIT_MSG))return;cnReset()}else if(cnSaisie())CNRANGE=true;else cnReset();renderCrew()}
 function cnAller(v){CNVUE=v;CNH=null;renderCrew();renderCarnet();const p=$("infoP");p.scrollTop=0;$("carnetP").scrollTop=0;syncHist()}
 /* ---------- lieux et photos ---------- */
 const cnStops=d=>seqOf(eff(DAY[d])).map(id=>BY[id]).filter(o=>o&&!isAct(o));
