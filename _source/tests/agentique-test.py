@@ -162,6 +162,9 @@ class Recette(unittest.TestCase):
         futur = {**t(6, '3'), 'title': '3.0.0 · Voyages'}
         self.assertEqual(flux.apres_recette([futur], {6}, '2.9.0'), [])
         self.assertEqual(flux.apres_recette([futur], {6}, '3.0.0')[0][1]['etape'], '4')
+        # ni « Codé » posé par une 2.x (son chantier garde sa place), posé quand la 3.0 arrive
+        self.assertEqual(flux.apres_fini([futur], {6}, '2.9.0'), []); self.assertEqual(flux.apres_fini([futur], {6}, '3.0.0'), [(6, {'plus': [flux.FINI]})])
+        self.assertEqual(flux.apres_fini([futur], {6}), [] if int(flux.courante().split('.')[0]) < 3 else [(6, {'plus': [flux.FINI]})])
 
     def test_gros_ticket(self):
         self.assertIsNone(recette.gros_ticket('2.1.0', '2.1.1\n', ['_source/ext/socle.js', 'index.html']))

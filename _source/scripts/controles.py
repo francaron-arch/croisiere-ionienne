@@ -139,10 +139,11 @@ def dependances():
                     D['npm:' + re.sub(r'(?<=.)@[^@/]*$', '', m)] = f
         if f.startswith('vendor/'): D['fichier:' + f] = f
         # le code de l'appli : bibliothèques importées, puis adresses appelées ou chargées
-        if f == '_source/fb-entry.js':
+        if f in ('_source/fb-entry.js', '_source/v3/fb/entree.js'):
             for n in re.findall(r'(?:from|import)\s*\(?\s*["\']([^"\'./][^"\']*)["\']', lire('HEAD', f)):
                 D['npm:' + '/'.join(n.split('/')[:2 if n[0] == '@' else 1])] = f
-        if f in ('_source/ext.js', '_source/core.js', '_source/securite.js', '_source/brevet.js', '_source/sw.js', '_source/fb-entry.js', '_source/usage-regles.js', '_source/usage-vues.js', 'config.js') or f.startswith(('_source/ext/', '_source/donnees/', '_source/demo-page/')):
+        if f in ('_source/ext.js', '_source/core.js', '_source/securite.js', '_source/brevet.js', '_source/sw.js', '_source/fb-entry.js', '_source/usage-regles.js', '_source/usage-vues.js', 'config.js') or f.startswith(('_source/ext/', '_source/donnees/', '_source/demo-page/')) \
+                or (f.startswith('_source/v3/') and f != '_source/v3/fb/fb.js'):  # la 3.0 en préparation ; son fb.js est une sortie, comme fb.js
             # seule exception : l'adresse de l'émulateur Firebase des tests, jamais jointe en vrai
             t = colle(lire('HEAD', f)).replace('"http://"+emu.host', '')
             # ajouter « https:// » devant un lien saisi par l'utilisateur n'appelle aucun service
@@ -192,7 +193,7 @@ for f in sorted(suivis('HEAD')):
 # ---------- 4. correctif sans test ----------
 ver = lambda ref: tuple(int(x) for x in lire(ref, '_source/VERSION').strip().split('.'))
 avant, apres = ver(A.base), ver('HEAD')
-APPLI = re.compile(r'_source/(?:app\.html|sw\.js|securite\.js|brevet\.js|(?:core|ext|fb-entry|app)\.(?:js|css)|(?:data|donnees|ext|app|demo-page)/.*)$')
+APPLI = re.compile(r'_source/(?:app\.html|sw\.js|securite\.js|brevet\.js|(?:core|ext|fb-entry|app)\.(?:js|css)|(?:data|donnees|ext|app|demo-page|v3)/.*)$')
 change = any(APPLI.match(f) for f in git('diff', '--name-only', A.base, 'HEAD').split())
 # correctif = le dernier chiffre monte, ou le code de l'appli change sans que la version monte (oubli)
 if apres[:2] == avant[:2] and (apres[2] > avant[2] or (apres == avant and change)):
@@ -205,7 +206,7 @@ if apres[:2] == avant[:2] and (apres[2] > avant[2] or (apres == avant and change
 # ---------- 5. contenu du voyage écrit dans le code (#27) ----------
 # Une date ou un nom d'escale de plus dans le code est refusé : sa place est dans _source/donnees/.
 # On compte sur tout le code à la fois : déplacer une ligne d'un fichier à l'autre ne change rien.
-CODE = re.compile(r'_source/(?:app\.html|core\.js|ext\.js|(?:app|ext|demo-page)/.*)$')
+CODE = re.compile(r'_source/(?:app\.html|core\.js|ext\.js|(?:app|ext|demo-page|v3)/(?!fb/fb\.js).*)$')
 def code(ref):   # sans les commentaires : ils peuvent citer une escale
     T = '\n'.join(lire(ref, f) for f in fichiers(ref) if CODE.match(f))
     return re.sub(r'(?<![\w"\'=])/\*(?s:.*?)\*/|<!--(?s:.*?)-->|(?m:^[ \t]*//[^\n]*)', '', T)

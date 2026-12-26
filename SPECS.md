@@ -703,7 +703,8 @@ Mise à jour le 26/12, v2.24.3 🧪.
 - Quand j'ouvre le menu « Skipper » de la recette, je vois en bas « Version 3.0 (à l'essai) » et le bouton « Essayer la 3.0 ». Tant que je ne l'ai pas touché, aucun écran de la 3.0 n'apparaît.
 - Quand je touche « Essayer la 3.0 », la page se recharge ; le bouton devient « Ne plus essayer la 3.0 » et « Vérifier mon compte » apparaît. Ce choix reste sur cet appareil, pour la recette seulement.
 - Quand je touche « Vérifier mon compte », je vois six lignes en oui ou non : compte Google attaché, adresse donnée et vérifiée par Google, propriétaire et appareil rattaché dans la recette, puis dans le vrai voyage. Une ligne à « non » dit quoi faire. Ni adresse ni identifiant ne sont affichés ou enregistrés ; rien n'est écrit en base.
-- Sans réseau : « Vérification impossible sans réseau ».
+- Sans réseau : « Vérification impossible sans réseau ». Autre échec, ou mode démo : « Vérification impossible pour l'instant ».
+- Un équipier de la recette ne voit pas ce bloc. Le choix « Essayer la 3.0 » est rangé avec les autres réglages de la recette (préfixe `rec:`) : la vraie appli ne le lit pas.
 
 ### Droits de la 3.0 (règles écrites et essayées, **pas encore publiées**)
 - Contenu d'un voyage à venir en base (`trips/<clé>/voyage`) : l'équipage lit, le skipper seul écrit.

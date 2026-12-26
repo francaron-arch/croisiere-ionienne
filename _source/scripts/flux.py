@@ -95,15 +95,23 @@ def apres_code(tickets, cites):
     return [(t['number'], {'etape': '3'}) for t in tickets if t['number'] in cites and t['state'] == 'open' and etape(t) == '2']
 
 
-def apres_fini(tickets, cites):
+def courante():
+    """La version du dépôt (_source/VERSION), pour savoir ce qu'est une version majeure à venir."""
+    import os
+    return open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'VERSION'), encoding='utf-8').read().strip()
+
+
+def apres_fini(tickets, cites, v=None):
     """Codé et relu : la place de chantier est rendue. La correction d'un ticket déjà en recette ou en production en prend une aussi."""
     return [(t['number'], {'plus': [FINI]}) for t in tickets if t['number'] in cites and (t['state'] == 'open' and etape(t) == '3' or en_correction(t) and t.get('state_reason') != 'not_planned')
-            and de_l_appli(t) and FINI not in noms(t)]
+            and de_l_appli(t) and FINI not in noms(t) and not plus_tard(t, v or courante())]
 
 
 def plus_tard(t, v):
     """Ticket d'une version majeure à venir (« 3.0.0 · … » quand on publie une 2.x) : son code n'est pas dans
-    l'appli publiée (_source/v3/, #32). Il garde son étape et son titre, et ne part pas en production avec la 2.x."""
+    l'appli publiée (_source/v3/, #32). Il garde son étape et son titre, ne part pas en production avec la 2.x, et
+    ne reçoit pas « Codé » tant que sa version n'arrive pas : son chantier garde sa place. Reconnu à son titre :
+    tout ticket de la 3.0 doit donc commencer par « 3.0.0 · » avant d'être cité dans un commit."""
     return bool(version(t)) and ver(version(t))[0] > ver(v)[0]
 
 
