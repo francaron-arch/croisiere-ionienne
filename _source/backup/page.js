@@ -93,7 +93,7 @@ function detail(T, f) {
 }
 function equipage(T) {
   if (!T.personnes.length) return boite('Rien à montrer', 'Aucun relevé de l’équipage pour le moment.');
-  const o = T.ouverte, f = g => T.fonctions.find(x => x.g === g);
+  const o = T.ouverte;
   let h = titre('Qui a participé', 'personnes, depuis le début') + '<div class="carte">' + T.personnes.map(p => jauge(p.n, p.v, T.equipiers, plus(p.delta))).join('') + '</div>' +
     '<p class="note">Toi à part. Sans trace ne veut pas dire absent : on peut lire sans rien écrire.</p>';
   if (o) {
