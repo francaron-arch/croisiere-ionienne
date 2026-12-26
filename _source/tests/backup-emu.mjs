@@ -92,6 +92,7 @@ const uf = join(tmp, 'usage.json'), us = () => execFileSync('node', [join(B, 'us
 assert.equal(us().trim(), 'Relevés ajoutés : 2, semaines closes : 0'); // la recette (rec_) n'y est pas
 const u1 = readFileSync(uf, 'utf8'), V = Object.values(JSON.parse(u1).voyages).map(v => Object.values(v.existant)[0]).sort((a, b) => b.equipiers - a.equipiers);
 assert.deepEqual(V.map(v => [v.equipiers, v.personnes.idee, v.personnes.vote_idee, v.proprietaire]), [[2, 1, 0, false], [1, 0, 0, false]]);
+assert.ok(V.every(v => /^20\d\d-\d\d-\d\d$/.test(v.releve) && typeof v.badges === 'object' && typeof v.rate === 'object')); // #238
 for (const x of [KEY, 'autrevoyage456', 'Paul', 'lea', 'Léa', 'Zoé', 'Taverne', uid]) assert.ok(!u1.includes(x), 'donnée personnelle ou clé dans les totaux : ' + x);
 await setDoc(doc(db, base + '/ideas/i2'), { t: 'Autre', by: 'paul', at: 6 });
 assert.equal(us().trim(), 'Relevés ajoutés : 0, semaines closes : 0'); assert.equal(readFileSync(uf, 'utf8'), u1, 'un relevé déjà fait a changé');
@@ -101,6 +102,7 @@ await toutOuvrir(); await fetch('http://127.0.0.1:8085/v1/projects/demo-ion27/da
 await setDoc(doc(db, base + '/crew/lea'), { name: 'Léa', uids: ['g-lea'] });
 assert.equal(us().trim(), 'Relevés ajoutés : 2, semaines closes : 0');
 const L2 = Object.values(JSON.parse(readFileSync(uf, 'utf8')).voyages).map(v => Object.values(v.existant)).find(v => v[1].proprietaire);
+assert.ok(!('rate' in L2[0]) && 'rate' in L2[1], 'anciennes réponses ratées gardées'); // #238
 assert.deepEqual(L2.map(r => [r.equipiers, r.fiches_skipper, r.personnes.idee]), [[2, 0, 1], [1, 1, 1]]); assert.ok(!readFileSync(uf, 'utf8').includes('g-lea'));
 // gestes comptés par l'appli : seules les semaines closes sortent, une fois, et la recette reste dehors
 const poserU = (k, sem, o) => fetch('http://127.0.0.1:8085/v1/projects/demo-ion27/databases/(default)/documents/trips/' + k + '/usage/' + sem, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(o).map(([g, v]) => [g, typeof v === 'number' ? { integerValue: v } : { stringValue: v }])) }) }).then(r => assert.ok(r.ok, 'écriture refusée')); // sans passer par les règles, qui refusent une semaine close

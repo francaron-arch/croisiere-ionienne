@@ -17,3 +17,5 @@ Voir d'un coup d'œil le temps de la semaine, puis de chaque journée.
 - U3153, E3157 ; E190 à E192 et E293 adaptés.
 
 ## Bilan (après le push)
+
+En service le 26/12 avec la 2.15.1. Rien remonté par François ni en production à la mise en ligne.

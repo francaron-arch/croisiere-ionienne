@@ -1076,6 +1076,92 @@ test('U245 double toucher : le même geste dans la demi-seconde est ignoré, pas
   assert.equal(C.doubleToucher(w, 'non', 200, 160, 200), false, 'bouton voisin touché exprès');
   assert.equal(C.doubleToucher(w, 'bord', 1100, 160, 200), false, 'plus tard');
 });
+/* ---------- tableau de bord d'usage (_source/backup/tableau.js et page.js, #238) ---------- */
+const TB = require('../backup/tableau.js'), PG = require('../backup/page.js');
+const lun = i => new Date(Date.UTC(2027, 3, 5) + i * 7 * D).toISOString().slice(0, 10);
+const releveDe = (extra = {}) => ({ equipiers: 8, fiches_skipper: 1, proprietaire: true, sans_trace: 2, personnes: { quiz_joue: 4 }, quiz: {}, ...extra });
+/* n semaines ; chaque semaine reçoit les gestes donnés (un tableau = une valeur par semaine) */
+const voyageDe = (gestes, n, extra) => ({ semaines: Object.fromEntries(Array.from({ length: n }, (_, i) => [lun(i), Object.fromEntries(Object.entries(gestes).map(([g, v]) => [g, Array.isArray(v) ? v[i] : v]))])),
+  existant: { [lun(n)]: releveDe(extra) } });
+const CT = { depart: Date.UTC(2027, 7, 21), series: [{ id: 'vocab', nom: 'Les mots', questions: { vocab_a: 'A ?', vocab_b: '<b>B</b> ?' } }, { id: 'noeuds', nom: 'Les nœuds', questions: { noeuds_a: 'N ?' } }], epreuves: [{ id: 'ordre', nom: 'Ordre' }] };
+const JUIN = Date.UTC(2027, 5, 3), classeDe = (T, g) => T.fonctions.find(f => f.g === g).classe;
+
+test('U328 tableau : sert, peu, jamais, plus tard ; en hausse seulement pour 2 de plus (#238)', () => {
+  const T = TB.tableau(voyageDe({ ouverte: [4, 4, 5, 7], escale: [3, 3, 4, 6], sac: [1, 0, 1, 1], resas: 0, meteo: 0 }, 4), CT, JUIN);
+  assert.deepEqual(['escale', 'sac', 'resas', 'meteo'].map(g => classeDe(T, g)), ['sert', 'peu', 'jamais', 'saison']);
+  assert.deepEqual(T.ouverte.tendance, { mot: 'hausse', bas: 4, haut: 5 });
+  assert.equal(TB.tendance([4, 5, 6]).mot, 'stable');
+  assert.equal(TB.tendance([6, 6, 4]).mot, 'baisse');
+  assert.equal(TB.tendance([4, 7]), null);
+  assert.equal(classeDe(TB.tableau(voyageDe({ ouverte: 5, meteo: 0 }, 4), CT, Date.UTC(2027, 7, 1)), 'meteo'), 'jamais', 'à moins de 30 jours du départ, la météo est attendue');
+});
+
+test('U329 tableau : sans recul ni compte skipper, aucun verdict ; « pas mesuré » n\'est pas 0 (#238)', () => {
+  const court = TB.tableau(voyageDe({ ouverte: 3, escale: 0 }, 2), CT, JUIN);
+  assert.equal(court.recul, false); assert.equal(classeDe(court, 'escale'), 'recul'); assert.equal(court.ouverte.tendance, null); assert.equal(court.faire.filter(a => a.t !== 'Relancer l’équipage').length, 0);
+  const sansCompte = TB.tableau(voyageDe({ ouverte: 0 }, 4, { proprietaire: false }), CT, JUIN);
+  assert.equal(sansCompte.ouverte, null); assert.equal(sansCompte.alertes[0][0], 'Gestes non mesurés');
+  const T = TB.tableau(voyageDe({ ouverte: 6, v2: [0, 4, 4, 4], budget: [undefined, 2, 2, 2], revenu: [undefined, 1, 3, 3] }, 4), CT, JUIN);
+  const b = T.fonctions.find(f => f.g === 'budget');
+  assert.equal(b.points[0].v, null); assert.equal(b.sur, 4, 'les gestes récents se comparent à v2'); assert.equal(b.classe, 'sert');
+  assert.equal(T.barres[1].revenus, null, 'première semaine v2 partielle');
+  assert.equal(TB.tableau({}, CT, JUIN).sem, null);
+});
+
+test('U330 tableau, jeu : séries des listes du code seulement, questions ratées dès 3 réponses (#238)', () => {
+  const T = TB.tableau(voyageDe({ ouverte: 4 }, 3, { quiz: { vocab: { joue: 3, fini: 1 }, '<img>': { joue: 9 } }, badges: { vocab: 2, ordre: 1 }, rate: { vocab_a: [1, 4], vocab_b: [3, 4], noeuds_a: [1, 2], inconnue: [9, 9] } }), CT, JUIN);
+  assert.deepEqual(T.jeu.series.map(s => s.id), ['vocab']); assert.deepEqual(T.jeu.jamais.map(s => s.id), ['noeuds']);
+  assert.deepEqual(T.jeu.ratees.map(q => q.q), ['<b>B</b> ?', 'A ?']); assert.equal(T.jeu.epreuves[0].v, 1);
+  const ancien = TB.tableau(voyageDe({ ouverte: 4 }, 3), CT, JUIN);
+  assert.equal(ancien.jeu.ratees, null); assert.equal(ancien.jeu.badges, null); assert.equal(ancien.jeu.epreuves, null);
+});
+
+test('U331 page du tableau : rien d\'extérieur, textes échappés, ni pourcentage ni chiffre écrit dans le dépôt (#238)', () => {
+  const v = voyageDe({ ouverte: 6, escale: 5 }, 4, { rate: { vocab_b: [3, 4] } }), h = PG.page(v, CT, JUIN);
+  assert.ok(h.includes('&lt;b&gt;B&lt;/b&gt; ?') && !h.includes('<b>B</b> ?'));
+  assert.ok(!/(src|href)="https?:|url\(http|@import/.test(h), 'aucune ressource extérieure');
+  const texte = h.replace(/<style>[\s\S]*?<\/style>|<script>[\s\S]*?<\/script>|<[^>]*>/g, ' ');
+  assert.ok(!texte.includes('%'));
+  for (const s of ['s-resume', 's-fonctions', 's-equipage', 's-jeu', 's-f-escale']) assert.ok(h.includes('id="' + s + '"'), s);
+  assert.ok(PG.page({}, CT, JUIN).includes('Aucune semaine relevée'));
+  const os = require('node:os'), cp = require('node:child_process'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'ion27tab-')), u = path.join(d, 'u.json');
+  fs.writeFileSync(u, JSON.stringify({ voyages: { abc: v } }));
+  const run = (rep, out) => cp.spawnSync('node', [path.join(__dirname, '../backup/page.js'), u, rep, out], { encoding: 'utf8' });
+  assert.equal(run('abc', path.join(d, 'p.html')).status, 0); assert.ok(fs.existsSync(path.join(d, 'p.html')));
+  assert.equal(run('autre', path.join(d, 'q.html')).status, 1); assert.ok(!fs.existsSync(path.join(d, 'q.html')));
+  assert.equal(run('abc', path.join(__dirname, 'page-interdite.html')).status, 1);
+  const c = PG.contenu(path.join(__dirname, '..'));
+  assert.equal(c.series.length, 19);
+  fs.rmSync(d, { recursive: true, force: true });
+});
+
+test('U332 relevé : badges des listes du code, réponses ratées à partir de 3 seulement (#238)', () => {
+  const crew = { a: { name: 'A', badges: ['vocab', 'vocab', 'ordre', '<img>'] }, b: { name: 'B', badges: 'vocab' }, c: { name: 'C' } };
+  const quiz = { a: { a: { vocab_1: 130, vocab_2: 1 } }, b: { a: { vocab_1: 2, vocab_2: 100 } }, c: { a: { vocab_1: 100, vocab_2: 'x' } } };
+  const u = BK.usageExistant({ crew, quiz }, { vocab: ['vocab_1', 'vocab_2'] }, null);
+  assert.deepEqual(u.badges, { vocab: 1, ordre: 1 });
+  assert.deepEqual(u.rate, { vocab_1: [1, 3] });
+});
+
+test('U333 page : revenus pas mesurés en gris, semaines vides hors du recul, saison utilisée jugée, mêmes épreuves que l\'appli (#238)', () => {
+  const v = voyageDe({ ouverte: [0, 0, 3, 4], v2: [0, 0, 3, 4], revenu: [undefined, undefined, 1, 2], meteo: 2, hors_reseau: 1 }, 4);
+  const h = PG.page(v, CT, JUIN), T = TB.tableau(v, CT, JUIN);
+  assert.ok(h.includes('class="inconnu"') && h.includes('2 semaines sur 3'));
+  assert.notEqual(classeDe(TB.tableau(voyageDe({ ouverte: 4, meteo: 2 }, 4), CT, JUIN), 'meteo'), 'saison');
+  const coupe = voyageDe({ ouverte: 5 }, 4, { proprietaire: false });
+  assert.equal(TB.tableau(coupe, CT, JUIN).semainesLues, 4, 'des ouvertures relevées restent lisibles');
+  assert.equal(T.recul, false);
+  const un = voyageDe({ ouverte: [0, 5, 5, 5], icone: 1 }, 4);
+  assert.deepEqual(TB.tableau(un, CT, JUIN).ouverte.tendance, { mot: 'stable', bas: 5, haut: 5 }, 'une semaine vide ne fait pas la fourchette');
+  assert.ok(TB.tableau(un, CT, JUIN).faire.some(a => a.d === '1 téléphone sur 5 passe par elle'));
+  assert.ok(PG.page(voyageDe({ ouverte: 3 }, 3, { quiz: { vocab: { joue: 1, fini: 1 } } }), CT, JUIN).includes('1 série sur 2 jamais ouverte<'));
+  const appli = fs.readFileSync(path.join(__dirname, '../ext/securite.js'), 'utf8'), c = PG.contenu(path.join(__dirname, '..'));
+  for (const e of c.epreuves) assert.ok(appli.includes('{id:"' + e.id + '",nom:"' + e.nom + '"'), e.id);
+  /* un geste compté sans ligne dans « Fonctions » doit être listé ici exprès */
+  const hors = ['ouverte', 'icone', 'revenu', 'jours3', 'hors_reseau', 'v2', 'recherche', 'idee', 'quiz_ok', 'voyage', 'liste', 'gmaps', 'equipage', 'annonce', 'lien'];
+  assert.deepEqual(BK.GESTES.filter(g => !hors.includes(g) && !TB.FONCTIONS.some(f => f.g === g)), []);
+});
+
 test('U236 super badge : catégorie entière seulement ; vide, inconnu ou en double ne comptent pas (#236)', () => {
   const F = [{ id: 'a', nom: 'A', icone: 'x', badges: ['un', 'deux'] }, { id: 'v', nom: 'V', icone: 'y', badges: [] }];
   const s = l => plain(C.superBadges(F, l)).map(c => [c.n, c.total, c.fini]);
