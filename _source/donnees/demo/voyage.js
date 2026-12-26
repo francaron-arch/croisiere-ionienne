@@ -16,12 +16,13 @@ if(window.DEMO_VOYAGE!=="nap"){
 }else{
   Object.assign(VOYAGE,{nom:"Escapade à Naples",annee:2025,mois:7,depart:{j:2,h:14,min:0},retour:{j:3,h:21,min:0},jours:{2:"sam",3:"dim"}});
   roles.base="procida";
-  for(const[k,c]of[["np1","Procida"],["np2","Ischia Ponte"],["np3","Au large d'Ischia"],["np4","Sant'Angelo au couchant"]]){PHOTOS[k]="photos/"+k+".jpg";PH[k]={c,a:"photo du bord",u:"#"}}
+  PHOTOS.kastosSunrise="photos/np3.jpg"; /* la photo de la carte « La semaine » */
+  for(const[k,c]of[["np1","Procida"],["np2","Ischia Ponte"],["np3","Au mouillage au couchant"],["np4","La mer formée devant Ischia"]]){PHOTOS[k]="photos/"+k+".jpg";PH[k]={c,a:"photo du bord",u:"#"}}
   const e=(id,type,day,la,lo,short,name,when,pitch,ph,star)=>({id,type,day,la,lo,short,name,when,pitch,desc:pitch,ph,star});
   STOPS0.splice(0,STOPS0.length,
     e("procida","nuit","sam",40.7665,14.0320,"Procida","Corricella, Procida","Sa · 16:00","Le port aux maisons de toutes les couleurs.","np1",1),
     e("ponte","bain","dim",40.7280,13.9690,"Ischia Ponte","Ischia Ponte","Di · 11:00","Le château aragonais au bout de sa digue.","np2",1),
-    e("angelo","nuit","dim",40.6920,13.8930,"Sant'Angelo","Sant'Angelo, Ischia","Di · 18:30","Le soir à l'ancre.","np4"));
+    e("angelo","nuit","dim",40.6920,13.8930,"Sant'Angelo","Sant'Angelo, Ischia","Di · 18:30","Le soir à l'ancre.","np3"));
   POIS0.splice(0,POIS0.length);
   DAYS0.splice(0,DAYS0.length,
     {id:"sam",d:"Sa 2",D:"Samedi 2 août",c:"#ce3d48",t:"Procida",stops:["procida"],seq:["procida"],segs:[],ph:"np1",night:"procida",tl:[["14:00","Départ"],["16:00","Corricella"]]},

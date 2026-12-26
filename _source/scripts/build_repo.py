@@ -51,15 +51,17 @@ if '--fb' in sys.argv:
     subprocess.run([BUILD+'/node_modules/.bin/esbuild',BUILD+'/fb-entry.js','--bundle','--format=esm','--minify','--target=es2020','--outfile='+D+'/fb.js','--log-level=warning'],check=True,cwd=BUILD)
 # empreinte de fb.js : la page s'en sert pour écarter une copie hors ligne d'une version précédente (#104)
 fbh=hashlib.sha256(open(R+'/fb.js','rb').read()).hexdigest()[:16]
-chg='window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';'+('window.PRODV='+json.dumps(prodv)+';' if REC else '')
+# Groupes du journal (#393) : titres et trois lignes par groupe, repris par la fenêtre des nouveautés (#392)
+groupes='window.GROUPES='+json.dumps(json.load(open(S+'/journal.json',encoding='utf-8')),ensure_ascii=False).replace('</','<\\/')+';'
+chg=groupes+'window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';'+('window.PRODV='+json.dumps(prodv)+';' if REC else '')
 def composer(T,data,chg,appv,suite={},essai='',autres={}):
     return T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')).replace('/*EXTJS*/','\n'.join(lire(S+'/'+f,suite,autres) for f in ('core.js','securite.js','brevet.js','ext.js'))+essai)
 out=composer(T,data,chg,appv,essai='\n'+lire(S+'/demo.js') if REC else '')  # données d'essai : jamais dans la vraie appli
 open(D+'/index.html','w',encoding='utf-8').write(out)
 # La démo à partager (#345), dans demo/ : la même page sans la variante recette, les photos un cran plus haut.
 suite=demo_page.apres(S);autres=demo_page.autres(S)
-demo_page.fabriquer(S,D,composer(lire(S+'/app.html',suite,autres),data.replace('"photos/','"../photos/').replace('window.CARTES='+json.dumps(cartes,separators=(',',':')),'window.CARTES={}'),
-  'window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';','v'+open(S+'/VERSION').read().strip()+' · '+stamp,suite,autres=autres),eu)
+demo_page.fabriquer(S,D,composer(lire(S+'/app.html',suite,autres),data.replace('"photos/','"../photos/'),
+  groupes+'window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';','v'+open(S+'/VERSION').read().strip()+' · '+stamp,suite,autres=autres),eu)
 if REC:
     import shutil
     for f in ['fb.js','config.js']:shutil.copy(R+'/'+f,D+'/'+f)
