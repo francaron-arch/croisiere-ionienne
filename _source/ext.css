@@ -413,6 +413,7 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
    Le dessin des boutons est bas, la zone qui répond au doigt garde 44 points (::after). */
 @media(max-width:600px) and (orientation:portrait){
   .spc>#lienH:empty+#newsS+*{margin-top:0}
+  #splash h1+p{display:none}
   .spc>#todoH{margin-top:auto;padding-top:14px;margin-bottom:12px}
   .spc>#todoH:empty+.sbt{margin-top:auto;padding-top:14px}
   .spc{padding-bottom:max(12px,calc(env(safe-area-inset-bottom) + 6px))!important}
