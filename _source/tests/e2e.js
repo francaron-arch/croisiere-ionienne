@@ -3037,6 +3037,8 @@ T('E412', 'Accueil : les pastilles tiennent sur une seule rangée, des petits au
   await p.setViewport({ width: 320, height: 800, isMobile: true, hasTouch: true }); await sleep(250); await shot(p, 'E412-320');
   /* police plus large d'un téléphone : toujours une rangée */
   await p.addStyleTag({ content: '#todoH .pas button{letter-spacing:1.5px!important}' }); await verifier('police large');
+  /* texte agrandi de 30 % : aucun mot ne sort de sa pastille */
+  await p.addStyleTag({ content: '#todoH .pas button{letter-spacing:0!important;font-size:15px!important}' }); await verifier('texte agrandi');
   /* peu de pastilles et de la place : forme d'origine, picto à côté du texte */
   await open(p, { me: 'paul', db: { crew: CREW } }); await p.setViewport({ width: 430, height: 915, isMobile: true, hasTouch: true }); await sleep(250);
   ok((await etat()).serre === '', 'forme changée alors que la place suffit : ' + JSON.stringify(await etat()));

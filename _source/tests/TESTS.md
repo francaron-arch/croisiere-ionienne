@@ -665,4 +665,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.24.2 | Bouton de retour du mode équipier sur petit écran (#358) : E358 (échouait avant), E297 ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.24.3 | Routes calculées hors de la terre (#374), dont le premier trait d’une escale posée près d’une pointe : U374 et U3741, qui échouent sans la correction ; U30, U349 et tous les unitaires ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.24.5 | Bouton « Carte » visible sur tout écran (#242) : E2423 ; E242, E2421, E2422, E232, E314, E333. |
-| 26/12/2026 | v2.24.6 | Accueil, pastilles sur une ligne (#412) : E412 nouveau ; le cas « deux rangées » sort d'E105. |
+| 26/12/2026 | v2.24.7 | Accueil, pastilles sur une ligne (#412) : E412 nouveau ; le cas « deux rangées » sort d'E105. |

@@ -483,7 +483,7 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 #todoH .pas button{flex:none;width:auto;justify-content:center;gap:4px;border-radius:999px;font-size:13px;padding:4px 7px;white-space:nowrap}
 #todoH .pas i{font-style:normal}
 #todoH[data-serre="1"] .pas button{flex:1 0 auto;gap:3px;font-size:12.5px;padding-left:4px;padding-right:4px}
-#todoH[data-serre="2"] .pas button{flex:1 1 auto;min-width:0;flex-direction:column;gap:0;border-radius:12px;font-size:11.5px;line-height:1.2;padding:4px 2px;white-space:normal;text-align:center}
+#todoH[data-serre="2"] .pas button{flex:1 1 auto;min-width:min-content;flex-direction:column;gap:0;border-radius:12px;font-size:11.5px;line-height:1.2;padding:4px 2px;white-space:normal;text-align:center}
 #todoH .pas button.inv{background:var(--turq);border-color:transparent;color:var(--fonce)}
 /* nouveautés dépliées : la ligne de chiffres laisse la place */
 .spc:has(.vul) .sfig{display:none}

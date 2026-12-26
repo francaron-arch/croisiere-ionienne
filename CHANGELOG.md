@@ -4,7 +4,7 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.17.1
 
-## 2.24.6 · 26/12
+## 2.24.7 · 26/12
 - Accueil : les petits boutons (Quiz, Carnet, votes, Sac) restent sur une seule ligne, sur tous les téléphones.
 
 ## 2.24.5 · 26/12
