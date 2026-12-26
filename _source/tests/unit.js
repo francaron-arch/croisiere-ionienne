@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{glisse,doubleToucher,gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,morceauxLiens,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
+  ';Object.assign(globalThis,{glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,quizMaxi,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -491,6 +491,18 @@ test('U135 ma place : joueurs, écart au podium à portée seulement, tout joué
   /* à 150 points par question, l'écart de 190 tient dans deux questions */
   assert.equal(plain(C.quizPlace(loin, 'd', 2, 1, true))[1], 'Le podium est à 190 points de toi.');
   assert.deepEqual(plain(C.quizPlace(plain(C.quizBoard([{ id: 'a', a: { x: 130 } }], ['a'])), 'a', 0, 0, true)), ['Premier à jouer : 130 points']);
+});
+test('U285 sous le podium : question entamée à 100 points, « Seul au classement » si d’autres ont joué sans marquer (#285)', () => {
+  assert.equal(C.quizMaxi(['a', 'b', 'c'], { a: 130 }, { b: 1000 }, 41000), 250);
+  assert.equal(C.quizMaxi(['b'], {}, {}, 0), 150);
+  const L = plain(C.quizBoard([['a', 450], ['b', 440], ['c', 430], ['d', 250]].map(([id, n]) => ({ id, a: { x: 150, y: 150, z: n - 300 } })), ['a', 'b', 'c', 'd']));
+  L[3].pts = 250; /* 180 points sous le podium */
+  assert.equal(plain(C.quizPlace(L, 'd', 2, 0, true, 300))[1], 'Le podium est à 180 points de toi.');
+  assert.deepEqual(plain(C.quizPlace(L, 'd', 2, 0, true, 150)).slice(1), ['Il te reste 2 questions à jouer.']);
+  assert.deepEqual(plain(C.quizPlace(L, 'z', 2, 0, true, 200)), ['Il te reste 2 questions, 100 points par bonne réponse.']);
+  const seul = plain(C.quizBoard([{ id: 'a', a: { x: 130 } }], ['a']));
+  assert.equal(plain(C.quizPlace(seul, 'a', 0, 0, true, 0, 3))[0], 'Seul au classement : 130 points');
+  assert.equal(plain(C.quizPlace(seul, 'a', 0, 0, true, 0, 1))[0], 'Premier à jouer : 130 points');
 });
 test('U56 correction en attente : terminée, ou perdue si publiée sans elle', () => {
   const j = { a: { text: 'n', k: ['text'] }, b: { text: 'n', k: ['text'] }, c: { text: 'n', k: ['text'] }, d: { text: 'n', k: ['text'] } };

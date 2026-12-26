@@ -91,6 +91,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U103 | Abri : la nuit dormie vient du programme (#175) | unit |
 | U280 | Invitation de l'accueil : quiz tant qu'il compte, sinon idée ; rien après le départ ni avant réception (#280) | unit |
 | U231 | Aperçu « comme mes proches » : seulement sur un téléphone qui a son invitation (#31) | unit |
+| U285 | Sous le podium : question entamée à 100 points, « Seul au classement » si d'autres ont joué sans marquer (#285) | unit |
 | U297 | Mode équipier : repère du même voyage, téléphone skipper, jamais un visiteur (#297) | unit |
 | U104 | Lien touché appli ouverte ; visiteur qui revient par l'icône (#149) | unit |
 | U105 | Compte à rebours en jours calendaires, juste le matin du départ (#124) | unit |
@@ -372,6 +373,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E232 | Carte à 360×640 et 375×548 : aucune escale sous un bouton, aucun nom sur un autre, 💡 à gauche (absent si très bas) (#253) | auto |
 | E153 | Sans invitation : l'accueil le dit, coller le lien fait rejoindre ; autre texte refusé ; ni équipier ni visiteur ne voient la ligne (#272) | auto |
 | E150 | Bouton de remarque entier en 375×667, 390×844 et 412×915, crédit qui ne recouvre rien ; fenêtre sans clavier d'office, « Plutôt dans Idées » (texte gardé, « retour »), même nom dans Équipage, hors ligne (#177) | auto |
+| E285 | Fin d'épreuve : « Rejouer » (double appui sans effet), « Épreuve réussie » avant l'équipage, sous le podium après le départ, sans point et seul classé (#285) ; Q1 et I8 suivent | auto |
 | E297 | Passer en équipier : plus de bouton skipper, vote sous son nom, rien compté, hors ligne et rechargement, retour, autre voyage, équipier sans le bouton, bouton de retour sans couvrir l'accueil ni les boutons du carnet (#297) | auto |
 | E284 | Accueil couché (667×375, 844×390) et petit écran (320×568, 360×640), relié, pas relié, visiteur ou avec message : bouton principal et « Urgences » sans défiler, « Coller mon lien » visible, un espace sous le titre (#284) | auto |
 | E320 | Accueil : la ligne « milles · nuits au mouillage » sous la date, à côté des pastilles, suit le programme, cède à une annonce et au téléphone couché (#320) | auto |
@@ -624,3 +626,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.21.0 | Finitions des photos du bateau (#302) : U302, E302 ; E2990 suit (plus d'avertissement « en hauteur ») ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.22.1 | Lien touchable dans « Le bon plan » (#336) : U3361, E3361 (échoue sans la correction) ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.22.1 | Rubriques lisibles sur petit écran (#372) : E372, qui échoue sans la correction ; unitaires et E372 en local, toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.22.1 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
