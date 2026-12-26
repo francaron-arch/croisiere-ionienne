@@ -47,6 +47,10 @@ const BREVETS=[...SERIES,{id:"ordre",nom:"Dans le bon ordre",icone:"🔢"},{id:"
 const QKEYS=SERIES.flatMap(s=>s.quiz.map(q=>s.id+"_"+q.id));
 const rubOf=id=>SERIES.find(r=>r.id===id);
 const earned=ids=>BREVETS.filter(b=>(ids||[]).includes(b.id));
+/* Catégories de badges : les familles du quiz (brevet.js), puis les épreuves sans questions.
+   Liste à part : QUIZ_FAMILLES ne range que des séries (« Série suivante » s'y promène). */
+const CATEGORIES=[...QUIZ_FAMILLES.map(f=>({id:f.id,nom:f.nom,icone:f.icone,badges:f.series})),
+  {id:"f-epreuves",nom:"Les épreuves du bord",icone:"🎯",badges:BREVETS.filter(b=>!rubOf(b.id)).map(b=>b.id)}];
 /* Les badges appartiennent à une personne : ils sont notés sur sa fiche d'équipage, donc vus par
    tous. Le téléphone en garde une copie (ion27:brevet) avec son propriétaire (ion27:brevetof),
    pour qu'un téléphone prêté ne donne pas les badges de l'un à l'autre (voir badgeState). */

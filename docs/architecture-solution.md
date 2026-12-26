@@ -1,6 +1,6 @@
 # Architecture solution
 
-État au 26/12/2026. En service chez l'équipage : v2.12.0.
+État au 26/12/2026. En service chez l'équipage : v2.15.1.
 
 Ce document dit quelles **briques** composent le tout et **qui parle à qui**. Il n'y a pas de serveur à nous : des services gratuits de GitHub et de Google, et l'appli sur chaque téléphone.
 
@@ -17,7 +17,7 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Recette | même appli à une autre adresse, données d'essai |
 | Connexion (Firebase Authentication) | identifie chaque appareil, et le compte Google du skipper |
 | Base de données (Firestore) | données de l'équipage et vitrine visiteur, filtrées par des règles |
-| Vitrine visiteur | copie en lecture seule, sans les prénoms |
+| Vitrine visiteur | copie en lecture seule, sans les noms d'auteurs ni les photos de l'équipage |
 | Services publics | météo, recherche de lieux, photos libres, police |
 | Robots | contrôler, publier, sauvegarder, relever les retours, compter |
 | Suivi (dépôt privé) | tickets et tableau kanban |
@@ -29,13 +29,13 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Téléphone → hébergement | l'appli et ses mises à jour (seulement les fichiers changés) | à chaque ouverture | la copie locale sert : au bout d'une seconde si le réseau répond mal, ou si l'hébergeur répond par une erreur |
 | Appli → Connexion | connexion anonyme ; Google pour le skipper | à la première ouverture | les données déjà reçues restent lisibles |
 | Appli ↔ Base | lire et écrire les données | en direct tant que l'appli est ouverte | les ajouts attendent et partent au retour |
-| Appli du skipper → Vitrine | publie programme et idées sans prénoms, une fois ceux-ci et le lien reçus de la base | après une modification, et avant « Voir comme mes proches » ; en recette, au toucher seulement | au retour du réseau (l'aperçu demande du réseau) |
+| Appli du skipper → Vitrine | publie programme et idées, sans noms d'auteurs ni photos de l'équipage, une fois ceux-ci et le lien reçus de la base | après une modification, et avant « Voir comme mes proches » ; en recette, au toucher seulement | au retour du réseau (l'aperçu demande du réseau) |
 | Visiteur → Vitrine | lit | à chaque ouverture du lien | dernière copie reçue |
-| Appli → météo (Open-Meteo) | vent, mer, température | quand on l'affiche ; les nuits à venir d'avance pendant la croisière ; la météo d'une journée du carnet (skipper) | dernière prévision, datée, périmée après 24 h |
+| Appli → météo (Open-Meteo) | vent, ciel, mer (houle, eau), température | quand on l'affiche ; les nuits à venir d'avance pendant la croisière ; la météo d'une journée du carnet (skipper) | dernière prévision, datée, périmée après 24 h |
 | Appli → OpenStreetMap, Wikipédia, Wikimedia Commons | chercher un lieu, une photo | à la demande | message clair, rien d'autre ne casse |
 | Appli → Google Fonts | la police des titres | à la première ouverture | police du téléphone |
 
-L'appli n'envoie à ces services que la recherche ou la position d'un lieu, pas les données de l'équipage. Les liens vers Navily, Windy, les sites météo et les cartes marines s'ouvrent à part.
+L'appli n'envoie à ces services que la recherche ou la position d'un lieu, pas les données de l'équipage. Le bouton Google Maps d'une fiche envoie la position du lieu ou, pour dix lieux choisis, son nom ; jamais la position du téléphone. Les liens vers Navily, Windy, les sites météo et les cartes marines s'ouvrent à part.
 
 ## Les robots et leurs rendez-vous
 

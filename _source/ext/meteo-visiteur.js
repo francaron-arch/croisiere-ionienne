@@ -8,11 +8,12 @@ const windy=(la,lo)=>"https://www.windy.com/"+la.toFixed(3)+"/"+lo.toFixed(3)+"?
 /*@inclure donnees/meteoconsult.js*/
 function mcons(la,lo){const m=MCONS.slice().sort((a,b)=>hav([la,lo],[a[1],a[2]])-hav([la,lo],[b[1],b[2]]))[0];return hav([la,lo],[m[1],m[2]])<=5.5?m:null}
 function navilyUrl(o){if(o.navily&&/^https:\/\//.test(o.navily))return o.navily;const p=NAVILY[o.id];return p?"https://www.navily.com/fr/"+p:null}
-/* Voir le lieu dans Google Maps : la position seule part dans le lien, jamais le nom ni celle du téléphone.
+/* Voir le lieu dans Google Maps : sa fiche s'il est dans la liste vérifiée, sinon le point (gmapsLien). Jamais la position du téléphone.
    Hors ligne, le lien ne mènerait nulle part : on le dit à la place (#102). */
-function mapsBtn(o){return navigator.onLine===false?'<span class="gml" data-gm="'+o.la+','+o.lo+'">Google Maps : il faut du réseau</span>':
-  '<a class="btn s sm gml" data-gm="'+o.la+','+o.lo+'" href="https://www.google.com/maps/search/?api=1&query='+o.la+','+o.lo+'" target="_blank" rel="noopener">📍 Voir dans Google Maps ↗</a>'}
-["online","offline"].forEach(t=>addEventListener(t,()=>document.querySelectorAll(".gml").forEach(e=>{const[la,lo]=e.dataset.gm.split(",");e.outerHTML=mapsBtn({la,lo})})));
+/*@inclure donnees/gmaps.js*/
+function mapsBtn(o){const l=gmapsLien(o,GMAPS);return navigator.onLine===false?'<span class="gml" data-gm="'+esc(o.id)+'">Google Maps : il faut du réseau</span>':
+  '<a class="btn s sm gml" data-gm="'+esc(o.id)+'" href="'+esc(l.url)+'" target="_blank" rel="noopener">📍 '+(l.fiche?'Fiche Google Maps':'Voir dans Google Maps')+' ↗</a>'}
+["online","offline"].forEach(t=>addEventListener(t,()=>document.querySelectorAll(".gml").forEach(e=>{const o=BY[e.dataset.gm];if(o)e.outerHTML=mapsBtn(o)})));
 function navBtns(o){if(isAct(o))return'<div class="extl">'+mapsBtn(o)+'</div>';const u=navilyUrl(o);
   return'<div class="extl">'+(u?'<a class="btn s sm" href="'+esc(u)+'" target="_blank" rel="noopener">⚓ Fiche Navily ↗</a>':'<a class="btn s sm" href="'+NAVILY_REG+'" target="_blank" rel="noopener">⚓ Chercher dans Navily ↗</a>')+
   (mcons(o.la,o.lo)?'<a class="btn s sm" href="'+mcons(o.la,o.lo)[3]+'" target="_blank" rel="noopener">🌊 Météo Consult · '+esc(mcons(o.la,o.lo)[0])+' ↗</a>':'')+'<a class="btn s sm" href="'+windy(o.la,o.lo)+'" target="_blank" rel="noopener">🌬️ Windy ↗</a><button class="btn s sm" data-meteo="'+esc(o.id)+'">⛅ Météo</button>'+mapsBtn(o)+'</div>'}
@@ -99,13 +100,13 @@ APRES_ONGLET.push(t=>{if(t==="meteo")renderMeteo()});
 let PUBV=null,pT=0;
 const visLink=v=>location.origin+location.pathname+"#v="+v;
 function pubConf(){return DATA.conf.find(c=>c.id==="pub")||null}
-/* Vitrine visiteur : l'appareil du skipper republie pub/<clé visiteur> quelques secondes après chaque modif du programme ou des idées (sans prénoms, images limitées en taille). */
+/* Vitrine visiteur : l'appareil du skipper republie pub/<clé visiteur> quelques secondes après chaque modif du programme ou des idées (sans prénoms ni photos de l'équipage). */
 /* La vue des proches ne part que programme, idées et lien confirmés par la base : sinon elle pouvait
    partir sans idées, ou un nouveau lien remplacer celui déjà envoyé. */
 const pubPret=()=>progReady()&&!!SRV.ideas&&!!SRV.conf;
 /* en recette, pas de publication automatique : sa vue part au toucher seulement (aperçu, partage) */
 function schedPub(){if(window.RECETTE||!ISSK||!pubPret()||!ST.pubSet)return;clearTimeout(pT);pT=setTimeout(publishPub,5000)}
-function pubData(){let room=600000;const pimg=i=>{const x=i.img||"";if(!x.startsWith("data:"))return x;if(x.length>room)return"";room-=x.length;return x};return{prog:PROG,days:Object.fromEntries(Object.entries(DAYO).map(([k,d])=>[k,packDay(d)])),ideas:DATA.ideas.filter(i=>i.la!=null&&!isProp(i)).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",img:pimg(i),imgc:visCredit(i.img,i.imgc),near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})).concat(DATA.ideasOut.filter(i=>i.prog).map(i=>({id:i.id,t:"",prog:i.prog,del:i.del}))),at:Date.now()}}
+function pubData(){return{prog:PROG,days:Object.fromEntries(Object.entries(DAYO).map(([k,d])=>[k,packDay(d)])),ideas:DATA.ideas.filter(i=>i.la!=null&&!isProp(i)).map(i=>({id:i.id,t:i.t,cat:i.cat,note:i.note||"",url:i.url||"",...photoVisiteur(i,EXEMPLES),near:i.near||"",la:i.la,lo:i.lo,prog:i.prog||null,n:likeN(i)})).concat(DATA.ideasOut.filter(i=>i.prog).map(i=>({id:i.id,t:"",prog:i.prog,del:i.del}))),at:Date.now()}}
 /* empreinte de la clé du voyage : prouve aux règles Firebase que la vitrine appartient à ce voyage, sans révéler la clé */
 async function tripHash(){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(tripPath(TK,!!window.RECETTE)));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 /* Publier et couper passent l'un après l'autre (#136) : une publication en route recréait la vitrine
@@ -183,8 +184,11 @@ async function stopVisLink(){const c=pubConf();if(!c||!c.vk)return;
   if(!ok){toast("Coupure pas confirmée : le lien visiteur marche peut-être encore. Réessaie avec du réseau.",8000);return}
   DATA.conf=DATA.conf.filter(x=>x.id!=="pub").concat([{id:"pub",vk:null,off:true}]);
   toast("Lien visiteur coupé");renderCrew()}
+/* une idée telle que le visiteur la voit : ni votes ni auteur ; la photo d'exemple est lue dans l'appli (hors ligne compris) */
+function visIdee(i){const p=photoVisiteur(i,EXEMPLES);
+  return{...i,likes:{},by:null,img:p.ex?img(p.ex):p.img,imgc:p.ex?PH[p.ex].a+" / Wikimedia Commons ("+PH[p.ex].l+") · photo d'exemple : "+PH[p.ex].c:p.imgc,ex:p.ex}}
 async function initVisitor(){document.documentElement.classList.add("isVis");SYNC.mode="visiteur";SYNC.ready=true;
-  const apply=d=>{if(!d||typeof d!=="object")return;PROG=cleanProg(d.prog);DAYO=cleanDays(d.days);setIdeas(cleanIdeas(d.ideas).map(i=>({...i,likes:{},by:null,imgc:visCredit(i.img,i.imgc)})));PUBV=d;schedRefresh();if(S.vb)draw()};
+  const apply=d=>{if(!d||typeof d!=="object")return;PROG=cleanProg(d.prog);DAYO=cleanDays(d.days);setIdeas(cleanIdeas(d.ideas).map(visIdee));PUBV=d;schedRefresh();if(S.vb)draw()};
   if(!APERCU)try{const c=LS.get("ion27:pub:"+VK);if(c)apply(JSON.parse(c))}catch(_){}
   const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey||new URLSearchParams(location.search).has("local"))return; /* démo : aucun appel à la base (#130) */
   for(let n=0,w=2000,m=null;;n++,w=Math.min(60000,w*2)){
@@ -223,7 +227,7 @@ function newsBlock(){const L=newsList().slice(0,5);let h='';
   if(L.length)h+=(ISSK?'':'<h3>Annonces du skipper</h3>')+'<ul class="lst">'+L.map(n=>'<li><div class="tx"><b>'+esc(n.t)+'</b><span>'+new Date(n.at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+'</span></div>'+(ISSK?'<button class="btn d sm skm" data-a2="delN" data-id="'+n.id+'">Retirer</button>':'')+'</li>').join("")+'</ul>';
   return h}
 function visBlock(){if(!ISSK)return"";const c=pubConf(),on=c&&c.vk&&!c.off;
-  return'<h3>Lien visiteur (lecture seule)</h3><p class="hint2">Pour montrer l\'appli à d\'autres : ils voient la carte, le programme, les fiches, la météo et les idées (sans les prénoms), mais ni l\'équipage, ni les votes, ni les résas, et ils ne peuvent rien modifier. La vitrine se met à jour toute seule quand tu modifies le programme.</p><div class="pa"><button class="btn s skm" data-a2="vis">'+(on?"Partager le lien visiteur":"Créer le lien visiteur")+'</button><button class="btn s skm" data-a2="ap"'+(APBUSY||navigator.onLine===false?" disabled":"")+'>'+apTexte()+'</button>'+(on?'<button class="btn d sm skm" data-a2="visOff">Couper le lien</button>':'')+'</div>'}
+  return'<h3>Lien visiteur (lecture seule)</h3><p class="hint2">Pour montrer l\'appli à d\'autres : ils voient la carte, le programme, les fiches, la météo et les idées (sans les prénoms ; vos photos y sont remplacées par des photos d\'exemple, les titres et les notes partent tels quels), mais ni l\'équipage, ni les votes, ni les résas, et ils ne peuvent rien modifier. La vitrine se met à jour toute seule quand tu modifies le programme.</p><div class="pa"><button class="btn s skm" data-a2="vis">'+(on?"Partager le lien visiteur":"Créer le lien visiteur")+'</button><button class="btn s skm" data-a2="ap"'+(APBUSY||navigator.onLine===false?" disabled":"")+'>'+apTexte()+'</button>'+(on?'<button class="btn d sm skm" data-a2="visOff">Couper le lien</button>':'')+'</div>'}
 
 /* ---------- résas & infos pratiques ---------- */
 const DCAT={vol:["✈️","Vol"],taxi:["🚕","Taxi, transfert"],loc:["🚗","Location"],hotel:["🏨","Hébergement"],bateau:["⛵","Bateau"],autre:["📄","Autre"]};
@@ -258,5 +262,8 @@ $("crewP").addEventListener("submit",e=>{const f=e.target,k=f.dataset.f;if(k!=="
   if(k==="news"){const t=String(fd.get("t")||"").trim();if(!t)return;ST.add("news",{t,by:ME||"skipper",at:now()});f.reset();toast("Annonce publiée");return}
   needMe(()=>{const g=n=>String(fd.get(n)||"").trim();let url=g("url");if(url&&!/^https:\/\//.test(url))url="https://"+url.replace(/^https?:\/\//,"");
     const d={cat:g("cat")||"autre",who:g("who"),t:g("t"),when:g("when"),ref:g("ref"),tel:g("tel"),url,note:g("note")};if(!d.t){toast("Donne un titre");return}
+    /* supprimée par quelqu'un d'autre pendant que je l'écrivais : elle ne renaît pas toute seule, ma saisie
+       reste dans le formulaire, qui propose de l'ajouter (#159) */
+    if(DOCE&&DOCE.id&&!DATA.docs.some(x=>x.id===DOCE.id)){DOCE={...d};toast("Quelqu'un vient de la supprimer : « Ajouter » pour la recréer",6000);renderCrew();return}
     if(DOCE&&DOCE.id)ST.set("docs",DOCE.id,d,true);else ST.add("docs",{...d,by:ME,at:now()});DOCE=null;crbReset("doc");toast("Enregistré");renderCrew()})},true);
 
