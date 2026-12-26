@@ -93,7 +93,7 @@ jobs:
             FB=--fb
           fi
           BUILD=/tmp/fb python3 _source/scripts/build_repo.py "$stamp" $FB
-          git diff --exit-code --stat -- index.html sw.js fb.js demo
+          git diff --exit-code --stat -- index.html sw.js fb.js demo _source/v3/fb/fb.js
       - name: Tests (sauf retour arrière)
         if: steps.c.outputs.retour != '1'
         run: |

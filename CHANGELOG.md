@@ -2,7 +2,23 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.25.2
+Dans la vraie appli : 2.27.3
+
+## 2.27.3 · 26/12
+- Rangement d'une version d'essai ; rien de nouveau à l'écran.
+
+## 2.27.2 · 26/12
+- Rien ne change dans l'appli : préparation technique, dans la recette seulement.
+
+## 2.27.1 · 26/12
+- Une personne retirée de l'équipage ne compte plus dans les votes et les 👍, et ce qu'elle apportait redevient libre.
+
+## 2.27.0 · 26/12
+- Quiz : on réessaie une question jusqu'à la trouver. 10 points par question, moins 2 par mauvaise réponse ; le meilleur passage de chaque série est gardé.
+- Tes erreurs se voient, et une série sans faute donne au badge une étoile. Le chrono compte : à points égaux, le plus rapide passe devant.
+
+## 2.26.0 · 26/12
+- Sauvegarde préparée pour les futurs voyages ; rien ne change à l'écran.
 
 ## 2.25.2 · 26/12
 - Accueil : les petits boutons (Quiz, Carnet, votes, Sac) restent sur une seule ligne, sur tous les téléphones.

@@ -1,6 +1,8 @@
 # Architecture de l'appli
 
-État au **26/12/2026**. Version de l'équipage : **v2.25.2** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
+État au **26/12/2026**. Version de l'équipage : **v2.27.3** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
+
+Arrivé avec la 2.27.3 (depuis la 2.25.2) : le nouveau barème du quiz, un équipier retiré qui ne compte plus dans les votes et les 👍, la sauvegarde prête pour les futurs voyages. En recette seulement (🧪) : l'écran d'essai de la 3.0.
 
 Arrivé avec la 2.25.2 (depuis la 2.24.5) : le journal des versions en groupes, la fenêtre « Nouveau dans l'appli », les pastilles de l'accueil sur une seule ligne, la démo avec des photos nettes et la vraie carte.
 
