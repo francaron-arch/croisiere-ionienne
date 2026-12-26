@@ -4,12 +4,17 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.9.4
 
-## 2.10.1 · 26/12
+## 2.11.1 · 26/12
 - Accueil : sous un long message du skipper, « Urgences » reste entier à l'écran. Tant qu'un message n'est pas marqué « vu », le bouton se tient en haut.
+
+## 2.11.0 · 26/12
+- Carnet de bord : un bouton « Carnet » sur l'accueil, en toute saison ; après la croisière, « Revivre la croisière » l'ouvre.
+- On ajoute jusqu'à 10 photos d'un coup. La saisie reste sur le téléphone si l'appli se ferme, et « à envoyer » montre ce qui attend le réseau.
 
 ## 2.10.0 · 26/12
 
-En liste, chaque journée se termine par « ＋ Ajouter à … » : propose un lieu ou une activité sans quitter le programme, et retrouve sous le jour les idées pas encore au programme. Une simple idée peut maintenant avoir un jour.
+## 2.10.0 · 26/12
+- En liste, chaque journée se termine par « ＋ Ajouter à … » : propose un lieu ou une activité sans quitter le programme, et retrouve sous le jour les idées pas encore au programme. Une simple idée peut maintenant avoir un jour.
 - Carte, téléphone couché ou très petit écran : les boutons ne passent plus sous les fiches, qui s'ouvrent réduites (« Photos » les rouvre). La puce du filtre se pose au-dessus des fiches et ne cache plus d'escales.
 
 ## 2.9.5 · 26/12

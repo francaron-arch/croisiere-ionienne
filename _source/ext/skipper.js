@@ -119,7 +119,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
   const hadCtrl=!!navigator.serviceWorker.controller;let reloading=false;
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!hadCtrl||reloading)return;
     if(window.DBG)DBG.log("nouvelle version installée");
-    const busy=S.editing||document.querySelector(".panel.on")||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+    const busy=S.editing||CNP==="wait"||document.querySelector(".panel.on")||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
     if(!busy){reloading=true;location.reload()}else toast("Nouvelle version prête : elle s'affichera à la prochaine ouverture")});
   /* à chaque ouverture : répare une copie hors ligne incomplète (fichiers manquants seulement) */
   navigator.serviceWorker.ready.then(reg=>{if(navigator.onLine&&reg.active)reg.active.postMessage({remplir:false})});

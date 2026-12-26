@@ -130,7 +130,9 @@ $("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlac
   const lbl={prep:"Découvrir le programme",soon:"Découvrir le programme",trip:"Embarquer",after:"Revivre la croisière"}[p];
   go.textContent=lbl+" ";if(arrow)go.appendChild(arrow);
   cr.textContent="Espace équipage";
-  if(p==="prep"||p==="soon"){cr.classList.add("hl");go.after(cr)}})();
+  if(p==="prep"||p==="soon"){cr.classList.add("hl");go.after(cr)}
+  /* après la croisière, « Revivre la croisière » ouvre le carnet (#315) */
+  if(p==="after"&&TK&&!VIS)go.onclick=()=>goCarnet()})();
 
 
 /* =====================================================================

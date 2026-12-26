@@ -68,7 +68,8 @@ const LAYERS=[
    ferme ; si l'on en sort vers la carte (une idée, une escale), « retour » quitte.
    syncHist est rappelé ici : l'observateur peut passer avant que VENU soit posé. */
 var VENU=false;
-$("goB").addEventListener("click",()=>{VENU=PHASE()!=="trip";syncHist()});
+/* après la croisière, ce bouton ouvre le carnet (#315) : un panneau, pas la carte */
+$("goB").addEventListener("click",()=>{VENU=PHASE()!=="trip"&&!(PHASE()==="after"&&TK&&!VIS);syncHist()});
 const openCount=()=>LAYERS.filter(l=>l[0]()).length;
 /* après un rechargement, les entrées d'avant sont encore là : syncHist les retire */
 let HN=history.state&&history.state.ion||0,HWAIT=0;

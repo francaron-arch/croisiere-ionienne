@@ -1,4 +1,4 @@
-# Sauvegarde hebdomadaire des données de la croisière.
+# Sauvegarde des données de la croisière : chaque lundi, et chaque nuit pendant la croisière.
 # À installer dans le dépôt PRIVÉ croisiere-ionienne-sauvegardes (.github/workflows/).
 # Le code vient du dépôt de l'appli (_source/backup/), au commit de la dernière mise en production ; les copies restent ici en releases privées.
 # Secret du dépôt : FIREBASE_SA (clé d'un compte de service en lecture seule). Journal : nombres seulement.
@@ -6,6 +6,7 @@ name: Sauvegarde
 on:
   schedule:
     - cron: '0 3 * * 1'   # lundi 3 h UTC : 4 h à Paris l'hiver, 5 h l'été
+    - cron: '0 2 21-29 8 *'   # du 21 au 29 août, chaque nuit : les photos de la croisière (#323)
   workflow_dispatch:
 permissions:
   contents: write

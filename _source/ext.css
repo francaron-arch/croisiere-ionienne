@@ -402,16 +402,16 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 #todoH .pas button{width:auto;justify-content:center;gap:4px;border-radius:999px;font-size:13px;padding:4px 7px;white-space:nowrap}
 #todoH .pas button.inv{background:var(--turq);border-color:transparent;color:var(--fonce)}
 /* écran court, ou nouveautés dépliées : les chiffres laissent la place */
-.spc:has(.vul) .sfig{display:none}@media(max-height:900px){.spc:has(#todoH button) .sfig{display:none}}
-.spc:has(#todoH button):has(.newsb) :is(.sfig,h1,h1+p){display:none}
+.spc:has(.vul) .sfig{display:none}@media(max-height:900px){.spc:has(#todoH button:not([data-todo="carnet"])) .sfig{display:none}}
+.spc:has(#todoH button:not([data-todo="carnet"])):has(.newsb) :is(.sfig,h1,h1+p){display:none}
 /* écran court : le texte d'accueil (puis le titre) cède la place, pour que le bouton de remarque reste au
    premier écran (#177) */
 .spc:has(.vul) h1+p{display:none}
-@media(max-height:760px){.spc:has(#todoH button) h1+p{display:none}}
-@media(max-height:640px){.spc:has(#todoH button) :is(h1,.sfig){display:none}}
+@media(max-height:760px){.spc:has(#todoH button:not([data-todo="carnet"])) h1+p{display:none}}
+@media(max-height:640px){.spc:has(#todoH button:not([data-todo="carnet"])) :is(h1,.sfig){display:none}}
 /* des lignes « à faire » ou une annonce non lue : l'accueil peut dépasser de l'écran, « Urgences » monte en
    haut quelle que soit la taille (#305 : la hauteur d'une annonce dépend de son texte) */
-#splash:not(.off):has(#todoH button,#newsS .newsb)~#urgTop{display:block}#splash:has(#todoH button,#newsS .newsb) #goUrg,#splash:has(#todoH button,#newsS .newsb) .sptop>span:first-child{display:none}
+#splash:not(.off):has(#todoH button:not([data-todo="carnet"]),#newsS .newsb)~#urgTop{display:block}#splash:has(#todoH button:not([data-todo="carnet"]),#newsS .newsb) #goUrg,#splash:has(#todoH button:not([data-todo="carnet"]),#newsS .newsb) .sptop>span:first-child{display:none}
 .spcred{pointer-events:none}
 #todoH .vul{display:grid;gap:4px;max-height:38svh;overflow-y:auto;overscroll-behavior:contain}
 #todoH .vul button{display:block;font-weight:500}#todoH .vul button b{overflow-wrap:anywhere}
@@ -468,3 +468,10 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .jour .ja,.jour .jp{justify-content:center;border:0;font-weight:800}
 .frm details.plus summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:800}
 .frm details.plus{display:flex;flex-direction:column;gap:12px}
+/* carnet : photos de la feuille d'ajout et envoi en attente (#315) */
+.cnimgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cnimgs span{position:relative;aspect-ratio:1}
+.cnimgs img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
+.cnimgs button{position:absolute;top:0;right:0;width:44px;height:44px;border:0;border-radius:0 10px 0 14px;background:rgba(3,20,31,.66);color:#fff;font-size:16px;cursor:pointer}
+.cnatt{display:block;font-weight:800}
+#cnB [data-cn="carte"]{display:block;margin-bottom:10px}

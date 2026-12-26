@@ -948,8 +948,9 @@ T('E25', 'Carnet : photo HEIF lue, jamais publiée sans elle en silence, ouverte
   await p.waitForSelector('#cnB .pherr', { timeout: 10000 });
   await p.type('#cnB textarea[name="text"]', 'Kioni');
   ok(await p.$eval('#cnB form[data-f="carnet"] .acts .btn', e => e.disabled), 'publication possible sans la photo choisie');
+  await p.select('#cnB form[data-f="carnet"] select', 'dim');
   await (await p.$('#cnB input[name="file"]')).uploadFile(__dirname + '/photo-essai.heif');
-  await p.waitForSelector('#cnB .cnprev', { timeout: 20000 });
+  await p.waitForSelector('#cnB .cnimgs img', { timeout: 20000 });
   await p.$eval('#cnB form[data-f="carnet"] .acts .btn', e => e.click()); await sleep(600);
   const db = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
   ok(Object.values(db.carnet)[0].img.startsWith('data:image/jpeg'), 'photo non enregistrée');
@@ -1669,6 +1670,61 @@ T('E46', 'Carnet : une correction écrite hors ligne est rendue si la propositio
   ok(!(await p.evaluate(() => localStorage.getItem('ion27:cnp:demo'))), 'journal non vidé après l\'envoi');
   return p;
 });
+T('E3150', 'Carnet : bouton sur l\'accueil en toute saison, plusieurs photos, brouillon gardé après rechargement, « à envoyer » hors ligne (#315)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' });
+  const DBL = () => p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+  await p.click('#todoH [data-todo="carnet"]'); await sleep(700);
+  ok(await cls(p, '#infoP', 'on') && /Carnet de bord/.test(await txt(p, '#cnB h2')), 'le bouton n\'ouvre pas le carnet');
+  await p.$eval('#cnB [data-cn="write"]', e => e.click()); await sleep(300);
+  /* hors croisière, le jour est à choisir */
+  ok((await p.$eval('#cnB select[name="day"]', e => e.value)) === '', 'un jour choisi d\'office hors croisière');
+  const jpg = fs.readdirSync('photos').filter(f => /\.jpe?g$/.test(f)).slice(0, 3).map(f => 'photos/' + f);
+  /* pendant la préparation, le champ disparaît : un second choix ferait perdre le premier. La préparation
+     est trop brève pour la surprendre : on note chaque dessin du carnet. */
+  await p.evaluate(() => { window.vus = []; new MutationObserver(() => { if (document.querySelector('#cnB .phwait')) window.vus.push(!!document.querySelector('#cnB input[name="file"]')); }).observe(document.querySelector('#cnB'), { childList: true, subtree: true }); });
+  await (await p.$('#cnB input[name="file"]')).uploadFile(...jpg);
+await p.waitForFunction(() => document.querySelectorAll('#cnB .cnimgs img').length === 3, { timeout: 20000 });
+  ok(await p.evaluate(() => window.vus.length && !window.vus.includes(true)), 'second choix possible pendant la préparation');
+  await p.type('#cnB textarea[name="text"]', 'Trois photos'); await p.select('#cnB form[data-f="carnet"] select', 'dim'); await sleep(900);
+  /* Android ferme l'appli : tout revient */
+  await p.reload({ waitUntil: 'load' }); await sleep(3500); await carnet(p);
+  ok(await p.$$eval('#cnB .cnimgs img', l => l.length) === 3 && await p.$eval('#cnB textarea[name="text"]', e => e.value) === 'Trois photos' && await p.$eval('#cnB select[name="day"]', e => e.value) === 'dim', 'brouillon perdu');
+  await p.$eval('#cnB [data-cn="rmimg"]', e => e.click()); await sleep(300);
+  ok(await p.$$eval('#cnB .cnimgs img', l => l.length) === 2, 'photo non retirée'); await shot(p, 'E3150-ajout'); await noOverflow(p, 'Ajout au carnet');
+  await p.setOfflineMode(true);
+  await p.$eval('#cnB form[data-f="carnet"] .acts .btn', e => { e.click(); e.click(); }); await sleep(600);
+  const v = Object.values((await DBL()).carnetp);
+  ok(v.length === 2 && v.filter(x => x.text === 'Trois photos').length === 1 && v.every(x => x.day === 'dim' && x.img && x.by === 'paul'), 'envoi : ' + v.length);
+  ok(await p.$$eval('#cnB .cnatt', l => l.length) === 2, '« à envoyer » absent');
+  await p.setOfflineMode(false); await sleep(600);
+  ok(!(await has(p, '#cnB .cnatt')), '« à envoyer » resté après le réseau');
+  await p.reload({ waitUntil: 'load' }); await sleep(3500); await carnet(p);
+  ok(!(await has(p, '#cnB form[data-f="carnet"]')), 'brouillon envoyé qui revient');
+  p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
+  return p;
+});
+T('E3151', 'Carnet : une proposition à l\'identifiant réservé ou déjà au carnet n\'écrase rien ; visiteur sans bouton (#315)', async () => {
+  const x = { day: 'dim', text: 'intrus', img: '', by: 'paul', at: 2 };
+  const db = { crew: CREW, carnet: { c1: { day: 'dim', text: 'Premier bain', img: '', by: 'fran', at: 1 } }, carnetp: { c1: x, 'bord-dim': x, 'pos-1': x } };
+  const p = await page(); await open(p, { sk: true, me: 'fran', db }); await carnet(p);
+  for (const id of ['c1', 'bord-dim', 'pos-1']) { await p.$eval('#cnB [data-cn="pub"][data-id="' + id + '"]', e => e.click()); await sleep(400); }
+  const d = await p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+  ok(Object.keys(d.carnet).join() === 'c1' && d.carnet.c1.text === 'Premier bain' && Object.keys(d.carnetp).length === 3, 'écrasé : ' + Object.keys(d.carnet));
+  await open(p, { db, query: '?local', hash: 'v=abcdefghij' });
+  ok(!(await has(p, '#todoH [data-todo="carnet"]')), 'bouton « Carnet » chez un visiteur');
+  return p;
+});
+T('E3152', 'Carnet : après la croisière, la carte reste à un toucher et « retour » ramène à l\'accueil ; préparation interrompue dite (#315)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=after' });
+  await enter(p); await p.click('#cnB [data-cn="carte"]'); await sleep(900);
+  ok(!(await cls(p, '#infoP', 'on')) && await cls(p, '#splash', 'off'), 'la carte n\'est pas affichée');
+  await retour(p); ok(!(await cls(p, '#splash', 'off')), '« retour » n\'est pas revenu à l\'accueil');
+  await carnet(p); await p.$eval('#cnB [data-cn="write"]', e => e.click()); await sleep(300);
+  await p.evaluate(() => new Promise((ok, ko) => { const o = indexedDB.open('ion27-brouillon', 1); o.onupgradeneeded = () => o.result.createObjectStore('b'); o.onerror = ko; o.onsuccess = () => { const t = o.result.transaction('b', 'readwrite'); t.objectStore('b').put({ day: 'dim', text: 'En route', imgs: [], reste: 2 }, 'demo'); t.oncomplete = ok; }; }));
+  await p.reload({ waitUntil: 'load' }); await sleep(3500);
+  ok(/2 photos n'étaient pas prêtes/.test(await txt(p, '#toast')), 'photos perdues sans le dire : ' + await txt(p, '#toast'));
+  return p;
+});
 T('I12', 'Alphabet radio : les trois mots proposés commencent par la même lettre', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p); await ctab(p, 'jeu');
   await p.$eval('#crB [data-play="epeler"]', e => e.click()); await sleep(300);
@@ -1927,7 +1983,9 @@ T('E94', '« Retour » depuis la carte ramène à l\'accueil avant et après la 
   const accueil = async () => !(await cls(p, '#splash', 'off'));
   for (const phase of ['prep', 'soon', 'after']) {
     await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=' + phase });
-    await enter(p); ok(await ion() === 1, phase + ' : la carte n\'a pas sa page');
+    await enter(p); ok(await ion() === 1, phase + ' : la page ouverte n\'a pas son entrée');
+    /* après la croisière, « Revivre la croisière » ouvre le carnet (#315) */
+    ok(await cls(p, '#infoP', 'on') === (phase === 'after'), phase + ' : mauvais écran ouvert');
     await retour(p); ok(await accueil(), phase + ' : « retour » n\'est pas revenu à l\'accueil');
     ok(await ion() === 0, phase + ' : entrée en trop sur l\'accueil');
   }
@@ -2017,7 +2075,7 @@ T('E63', 'Carnet : une donnée qui arrive pendant le choix de la photo ne la per
   await p.evaluate(() => { const k = 'ion27db:demo', db = JSON.parse(localStorage.getItem(k)); db.crew.zoe = { name: 'Zoé' }; localStorage.setItem(k, JSON.stringify(db)); window.dispatchEvent(new StorageEvent('storage', { key: k })); });
   await sleep(600);
   await champ.uploadFile('photos/' + fs.readdirSync('photos').find(f => /\.jpe?g$/.test(f))); await sleep(2500);
-  ok(await has(p, '#cnB .cnprev'), 'photo perdue');
+  ok(await has(p, '#cnB .cnimgs img'), 'photo perdue');
   return p;
 });
 
@@ -2538,7 +2596,7 @@ T('E104', 'Liste : placer une idée passe par la carte puis revient ; en croisi�
 T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, rien sur les vols (#143, #280)', async () => {
   const p = await page(NARROW); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
   const L = () => p.$$eval('#todoH [data-todo]', l => l.map(e => e.dataset.todo).join());
-  ok((await L()) === 'quiz,votes,sac', 'lignes : ' + await L()); await shot(p, 'E105');
+  ok((await L()) === 'quiz,carnet,votes,sac', 'lignes : ' + await L()); await shot(p, 'E105');
   ok(await p.evaluate(() => { const b = [...document.querySelectorAll('#goUrg,#urgTop')].find(e => e.offsetParent || getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none'), r = b && b.getBoundingClientRect(); return !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; }), '« Urgences » hors de l\'écran');
   /* la zone qui répond au doigt fait 44 points, même quand le dessin du bouton est plus bas (#280) */
   const petites = sel => p.$$eval(sel, l => l.filter(e => e.offsetParent).filter(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return ![-21.5, 21.5].every(d => e.contains(document.elementFromPoint(x, y + d))); }).map(e => e.id || e.textContent.trim()).join());
@@ -2553,7 +2611,7 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
   await p.click('#todoH [data-todo="sac"]'); await sleep(500); ok(await cls(p, '#sacP', 'on'), 'sac'); await p.click('#inX'); await sleep(500);
   /* tout le quiz joué : l'invitation devient « Propose une idée », même sans aucune idée ; elle ouvre Idées */
   const fini = DBE(); fini.quiz = { paul: { a: Object.fromEntries(QUIZ.flatMap(x => x.quiz.map(q => [x.id + '_' + q.id, 1]))) } };
-  await open(p, { me: 'paul', db: fini, query: '?local&phase=prep' }); ok((await L()) === 'idee,votes,sac', 'quiz fini : ' + await L());
+  await open(p, { me: 'paul', db: fini, query: '?local&phase=prep' }); ok((await L()) === 'idee,carnet,votes,sac', 'quiz fini : ' + await L());
   await p.click('#todoH [data-todo="idee"]'); await sleep(600); ok(await cls(p, '#crewP', 'on') && (await has(p, '#crB [data-propo]')), 'onglet Idées pas ouvert'); await p.click('#crX'); await sleep(400);
   const db = DBE(); db.docs.x = { cat: 'vol', who: 'lea', t: 'Vol', by: 'lea', at: J };
   await open(p, { sk: true, me: 'fran', db, query: '?local&phase=prep' }); ok(!/vols?\b|✈/i.test(await txt(p, '#todoH')), 'skipper : ' + await txt(p, '#todoH'));
@@ -2570,7 +2628,7 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
       return { h: l.map(e => r(e).height), deux: Math.abs(r(document.getElementById('goCrew')).top - r(document.getElementById('goInfo')).top), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id), ver: r(v).right <= innerWidth && r(v).height <= 46, pas: document.querySelector('#todoH .pas').offsetHeight }; });
     ok(m.h.every(x => x >= 37 && x <= 42) && m.deux < 2 && !m.coupe.length && m.ver && (w < 360 || m.pas <= 48), w + ' : accueil pas resserré ' + JSON.stringify(m));
   }
-  for (const f of ['trip', 'after']) { await open(p, { me: 'paul', db: DBE(), query: '?local&phase=' + f }); ok(!(await L()), f + ' : ' + await L()); }
+  for (const f of ['trip', 'after']) { await open(p, { me: 'paul', db: DBE(), query: '?local&phase=' + f }); ok((await L()) === 'carnet', f + ' : ' + await L()); }
   await open(p, { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }); ok(!(await txt(p, '#todoH')), 'visiteur');
   /* le bonjour et l'annonce en haut, les pastilles en bas près des boutons (#280) */
   await p.setViewport(MOB); const hn = DBE(); hn.news = { a: { t: 'Rendez-vous à la marina.', by: 'skipper', at: J } }; await open(p, { me: 'paul', db: hn, query: '?local&phase=prep' });
@@ -3361,7 +3419,10 @@ T('E3162', 'Bas de journée : idées reçues sans saut, 3 puis « N autres », s
   await p.$eval('#ideaF [name="stop"][value="nuit"]', e => e.click()); await envoie(p);
   ok(/du dimanche au vendredi/.test(await txt(p, '#toast')) && await has(p, '#ideaF') && (await idees(p)).find(x => x.t === 'Café du départ').day === 's28', 'escale un samedi acceptée ou jour effacé');
   for (const [q, h] of [['?local&phase=after', 'k=demo'], ['?local', 'v=abcdefghij']]) {
-    const x = await page(NARROW); await open(x, { me: 'paul', db: DBE(), query: q, hash: h }); await enter(x); if (!(await cls(x, '#app', 'liste'))) await x.click('#vueB'); await sleep(500);
+    const x = await page(NARROW); await open(x, { me: 'paul', db: DBE(), query: q, hash: h }); await enter(x);
+    /* après la croisière, le bouton principal ouvre le carnet : la carte s'ouvre de là (#315) */
+    if (await cls(x, '#infoP', 'on')) { await x.$eval('#cnB [data-cn="carte"]', e => e.click()); await sleep(900); }
+    if (!(await cls(x, '#app', 'liste'))) await x.click('#vueB'); await sleep(500);
     ok(!(await x.$('#cards .jour')), 'bloc montré : ' + q + ' ' + h); await x.ctx.close();
   }
   return p;

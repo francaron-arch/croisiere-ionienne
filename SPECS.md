@@ -121,7 +121,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ✅ v1.23 : « Espace équipage » (nom unique depuis la ✅ v2.3.0, #150 ; avant « Préparer ensemble ») et « Infos et sécurité » ouverts depuis l'accueil y ramènent quand on les ferme (✕, Échap, toucher à côté). Ouverts depuis le programme, ils y restent. Depuis la v2.1.1 (✅), le « retour » du téléphone fait de même.
 - ✅ v2.8.4 (#280) : sur téléphone tenu debout (600 points de large au plus), des boutons bas (44 points au moins) : « Découvrir le programme » sur toute la largeur, les autres deux par deux ; pastilles sur une ligne à partir de 360 points de large ; la ligne de version tient sur une ligne.
 - ✅ v2.9.2 (#280) : sur téléphone debout, deux zones : le bonjour, les messages, la date et le titre en haut, sans le paragraphe sous le titre ; les pastilles et les boutons en bas, avec peu de vide dessous. Les boutons sont dessinés plus bas (38 points) ; la zone qui répond au doigt reste de 44 points.
-- 🧪 v2.10.1 (#305) : tant qu'une annonce n'est pas marquée « OK, vu », « Urgences » se tient en haut de l'accueil, sur tous les écrans, à la place du nom du bateau : une longue annonce ne le pousse plus hors de l'écran.
+- 🧪 v2.11.1 (#305) : tant qu'une annonce n'est pas marquée « OK, vu », « Urgences » se tient en haut de l'accueil, sur tous les écrans, à la place du nom du bateau : une longue annonce ne le pousse plus hors de l'écran.
 
 ## Programme et carte
 
@@ -432,7 +432,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v1.24 : le carnet est dans Infos, sous « À bord » (rubrique « Carnet »), et non plus dans « Espace équipage ». Mêmes droits. Le skipper y voit le nombre de propositions à relire. Il demande l'invitation ; les visiteurs n'ont pas la rubrique.
 - Chaque équipier propose une photo ou un mot pour un jour. Seul le skipper publie (les règles Firebase le font respecter).
 - ✅ v1.21 : le carnet publié est le même pour l'équipage et le skipper, jour après jour ; seuls les boutons de gestion sont réservés au skipper. Les visiteurs n'y ont pas accès.
-- ✅ Le formulaire se déplie avec « Écrire » (skipper) ou « Proposer » (équipier). Après l'envoi, l'écran va sur l'ajout.
+- ✅ Le formulaire se déplie avec « Écrire » (skipper) ou « Proposer » (équipier), « ＋ Ajouter » depuis la v2.11. Après l'envoi, l'écran va sur l'ajout.
 - ✅ Toucher un souvenir l'ouvre en grand, avec des flèches pour feuilleter.
 - ✅ Publier une proposition se fait en une seule écriture : si le serveur refuse, la proposition reste.
 - ✅ v1.23, « Modifier » : jour, mot et photo (ou « Retirer la photo »). Le skipper modifie tout ; un équipier seulement sa proposition tant qu'elle n'est pas publiée (limite posée par l'écran, comme pour les idées ; le carnet publié, lui, est verrouillé par les règles Firebase).
@@ -443,6 +443,15 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v1.27 : « Publier » relit la proposition sur le serveur au moment de publier, et garde donc la dernière correction reçue par la base. Il faut du réseau ; sinon un message le dit et la proposition reste en attente.
 
 - ✅ v2.1.1 : la photo qu'on est en train de choisir reste, même si une donnée de l'équipage arrive au même moment.
+
+**Trouver et remplir** (🧪 v2.11.0, #315, livraison 1 sur 4)
+- L'accueil porte toujours « 📖 Carnet », avec ou sans prénom, avant, pendant et après la croisière ; ni les visiteurs ni « Voir comme mes proches » ne l'ont. Après la croisière, « Revivre la croisière » ouvre le carnet, et « retour » ramène à l'accueil. Depuis le carnet, « Revoir la carte et le programme » y mène toujours.
+- « ＋ Ajouter » (à la place de « Écrire » et « Proposer ») prend jusqu'à 10 photos : une proposition par photo, le mot avec la première. Chaque photo se retire avant l'envoi.
+- Le jour proposé est celui d'aujourd'hui, celui de la veille avant 4 h. Hors croisière, il est à choisir.
+- La saisie en cours (jour, mot, photos) reste sur le téléphone si l'appli se ferme, jusqu'à l'envoi ou à « Fermer ». Une nouvelle version ne recharge pas l'appli pendant la préparation des photos. Si l'appli est fermée avant que toutes soient prêtes, elle dit à la réouverture combien sont à rechoisir.
+- « ⏳ à envoyer » marque chaque souvenir que ce téléphone a écrit et que la base n'a pas encore reçu. Toucher deux fois « Envoyer » n'envoie qu'une fois.
+- Publier refuse une proposition dont l'identifiant est réservé à l'appli ou déjà au carnet : elle n'écrase rien.
+- **Sauvegarde** (#323) : chaque nuit du 21 au 29 août, en plus du lundi ; la restauration envoie par lots d'environ 8 Mo, pour passer même avec beaucoup de photos. Un souvenir retiré reste dans les copies de sauvegarde faites avant (31 jours, les quatre dernières au moins).
 
 **Météo de la journée** (✅ v2.8.0, #35)
 - Chaque journée qui a un souvenir publié peut porter une ligne : escale, direction et force du vent, temps, température. L'équipage la lit, hors ligne aussi ; les visiteurs n'ont pas le carnet.
