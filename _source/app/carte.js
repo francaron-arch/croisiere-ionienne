@@ -8,7 +8,7 @@ $("landG").innerHTML=LAND.map(r=>'<path class="landp" d="'+pathD(r)+'Z"/>').join
 drawRoutes();
 
 function size(){const r=svg.getBoundingClientRect();return[r.width||1,r.height||1]}
-function ob(){if(desk())return 0;const[,H]=size();return Math.min(H*.7,dock.getBoundingClientRect().height)}
+function ob(){if(desk())return 0;const[,H]=size();return Math.min(H*.76,dock.getBoundingClientRect().height)}
 /* Hauteur de carte vraiment visible au-dessus des cartes : [marge du haut, hauteur utile]. Sur un petit
    écran la marge se réduit, sinon une partie du parcours passerait sous les cartes. */
 function freeH(){const free=size()[1]-ob(),top=free<260?free*.08:50;return[top,Math.max(60,free-top-(free<260?14:6))]}
@@ -35,7 +35,7 @@ const petit=matchMedia("(max-width:899px) and (max-height:760px) and (min-height
 function rangeIdee(){const b=$("ideaB");if(petit.matches)document.querySelector(".mtr").appendChild(b);else document.querySelector(".mctl").insertBefore(b,$("zFit"))}
 petit.addEventListener("change",rangeIdee);rangeIdee();
 /* place prise par les boutons posés sur la carte : aucun nom ne s'écrit dessous (#253) */
-function sousBoutons(){const o=svg.getBoundingClientRect();return[...document.querySelectorAll(".mtl .scale,.mtl button,.mctl button,#grip")].map(e=>e.getBoundingClientRect()).filter(r=>r.width).map(r=>({x:r.x-o.x,y:r.y-o.y,w:r.width,h:r.height}))}
+function sousBoutons(){const o=svg.getBoundingClientRect();return[...document.querySelectorAll(".mtl .scale,.mtl button,.mctl button,#gripRow button,#mapbox>#fltB")].map(e=>e.getBoundingClientRect()).filter(r=>r.width).map(r=>({x:r.x-o.x,y:r.y-o.y,w:r.width,h:r.height}))}
 svg.addEventListener("wheel",e=>{e.preventDefault();anim++;S.touched=true;const r=svg.getBoundingClientRect();zoomAt(Math.exp(e.deltaY*(e.deltaMode?0.05:0.0015)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
 const ptrs=new Map();let drag=null,moved=0;
 /* Gestes sur la carte : glisser, pincer, toucher. La cible du toucher est notée au pointerdown (drag.t) : après setPointerCapture, e.target devient le SVG et le repère touché serait perdu. Un toucher = moins de 7 px de déplacement. */

@@ -29,7 +29,7 @@ export async function makeFire(cfg,K,emu,name){
   const fail=e=>{console.warn("write",e);if(S.onError)S.onError(e)};
   const bg=f=>{try{f().catch(fail)}catch(e){fail(e)}};
   const S={uid,mode:"fire",
-    sub(c,cb,err){return onSnapshot(col(c),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({id:d.id,...d.data()})),{pending:s.metadata.hasPendingWrites,cache:s.metadata.fromCache}),err)},
+    sub(c,cb,err){return onSnapshot(col(c),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({id:d.id,...d.data()})),{att:s.docs.filter(d=>d.metadata.hasPendingWrites).map(d=>d.id),pending:s.metadata.hasPendingWrites,cache:s.metadata.fromCache}),err)},
     set(c,id,v,merge){bg(()=>setDoc(dref(c,id),v,{merge:!!merge}))},
     add(c,v){const r=doc(col(c));bg(()=>setDoc(r,v));return r.id},
     upd(c,id,p){bg(()=>updateDoc(dref(c,id),p))},
@@ -44,7 +44,9 @@ export async function makeFire(cfg,K,emu,name){
     async publish(from,to,id,make){
       /* les corrections de ce téléphone partent d'abord, sinon la relecture ne les verrait pas */
       await withTimeout(waitForPendingWrites(db),15000);
+      /* « pris » : la destination existe déjà, on ne l'écrase pas (#315) */
       return withTimeout(runTransaction(db,async t=>{const s=await t.get(dref(from,id));if(!s.exists())return false;
+      if((await t.get(dref(to,id))).exists())return"pris";
       t.set(dref(to,id),make(s.data()));t.delete(dref(from,id));return true}),15000)},
     /* crée le document seulement s'il n'existe pas : un second téléphone n'écrase pas une correction (#35) */
     async create(c,id,v){await withTimeout(waitForPendingWrites(db),15000);
