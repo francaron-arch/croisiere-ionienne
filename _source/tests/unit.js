@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve})', box);
+  ';Object.assign(globalThis,{cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,doubleToucher,delaiRecherche})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -1025,4 +1025,17 @@ test('U327 lieu trouvé : ce qui est déjà saisi passe devant, ce que la recher
   assert.deepEqual([saisi.stop, saisi.note, saisi.url, saisi.img, saisi.imgc], ['port', 'Ma note', 'https://moi.example', 'data:image/jpeg;base64,x', 'moi']);
   const second = C.lieuDansSaisie(vide, B);
   assert.deepEqual([second.note, second.url, second.img, second.imgc], ['Crêpes', 'https://b.example', '', '']);
+});
+
+test('U245 double toucher : le même geste dans les 800 ms est ignoré, pas un autre ni un geste plus tardif', () => {
+  const v = {};
+  assert.equal(C.doubleToucher(v, 'a', 0), false); assert.equal(C.doubleToucher(v, 'a', 200), true);
+  assert.equal(C.doubleToucher(v, 'b', 200), false); assert.equal(C.doubleToucher(v, 'a', 800), false);
+});
+test('U247 recherche : 10 s en tout sans réponse, 10 s par demande ensuite', () => {
+  assert.equal(C.delaiRecherche(1000, 1000, false), 10000);
+  assert.equal(C.delaiRecherche(1000, 1000, false, 5000), 5000);
+  assert.equal(C.delaiRecherche(1000, 7000, false), 4000);
+  assert.equal(C.delaiRecherche(1000, 12000, false), 0);
+  assert.equal(C.delaiRecherche(1000, 60000, true), 10000);
 });

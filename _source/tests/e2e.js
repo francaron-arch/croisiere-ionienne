@@ -3687,6 +3687,46 @@ T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchen
   return p;
 });
 
+T('E247', 'Recherche d\'idées : le programme reçu garde la liste ; réseau muet : message en 10 s et « Réessayer », au mot, au genre et autour d\'un point (#247)', async () => {
+  const p = await page();
+  /* réseau « muet » : la demande ne répond jamais, seul l'abandon la termine */
+  await p.evaluateOnNewDocument(() => { const f = window.fetch, rep = j => Promise.resolve(new Response(JSON.stringify(j), { status: 200 }));
+    window.fetch = (u, o) => { const s = String(u); if (!/photon|nominatim|wikipedia|wikimedia/.test(s)) return f(u, o);
+      if (window.__muet) return new Promise((_, ko) => { if (o && o.signal) o.signal.addEventListener('abort', () => ko(new DOMException('abandon', 'AbortError'))); });
+      if (/nominatim/.test(s)) return rep([{ lat: '38.4480', lon: '20.6950', name: 'Taverne Essai', display_name: 'Taverne Essai, Kioni', category: 'amenity', type: 'restaurant' }]);
+      return rep(/photon/.test(s) ? { features: [] } : { query: { pages: {} } }); }; });
+  await open(p, { me: 'paul', db: DBU(), query: '?local&phase=prep' }); await enter(p); await card(p);
+  await p.$eval('#shB [data-a3n]', e => e.click()); await sleep(300); await p.$eval('#shB [data-xc="resto"]', e => e.click()); await sleep(1800);
+  ok(/Taverne Essai/.test(await txt(p, '#shB .edb')), 'pas de liste : ' + await txt(p, '#shB .edb'));
+  await p.evaluate(() => { const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); x.prog = { ...(x.prog || {}), kioni: { tip: 'Neuf' } }; localStorage.setItem(k, JSON.stringify(x)); dispatchEvent(new StorageEvent('storage', { key: k })); }); await sleep(700);
+  ok(await has(p, '#xpF') && /Taverne Essai/.test(await txt(p, '#shB .edb')), 'liste remplacée par la fiche');
+  const muet = async (quoi, geste, attendu = /Taverne Essai/) => { await p.evaluate(() => { window.__muet = true; }); await geste(); await sleep(7000);
+    ok(/Recherche…/.test(await txt(p, '#shB .edb')), quoi + ' : arrêtée trop tôt'); await sleep(5500);
+    ok(await has(p, '#shB [data-xr]') && /réseau/i.test(await txt(p, '#shB .edb')), quoi + ' : pas de message ni de bouton : ' + await txt(p, '#shB .edb'));
+    await p.evaluate(() => { window.__muet = false; }); await p.$eval('#shB [data-xr]', e => e.click()); await sleep(5000);
+    ok(attendu.test(await txt(p, '#shB .edb')) && !(await has(p, '#shB [data-xr]')), quoi + ' : « Réessayer » sans résultat : ' + await txt(p, '#shB .edb')); };
+  await muet('genre', () => p.$eval('#shB [data-xc="bar"]', e => e.click()));
+  await muet('mot', async () => { await p.$eval('#xpF input', e => { e.value = 'taverne'; }); await p.$eval('#xpF', f => f.requestSubmit()); });
+  await muet('autour d\'un point', async () => { await p.$eval('#xpNear', e => { e.value = '__pin'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(700); await p.mouse.click(195, 300); await sleep(300); await p.$eval('#xpBL', e => e.click()); }, /lieux sur la carte|Rien trouvé ici/);
+  return p;
+});
+T('E245', 'Deux touchers rapprochés : « Je prends », un vote et un 👍 restent ; un second geste plus tard les annule (#245)', async () => {
+  const p = await page();
+  await open(p, { me: 'paul', db: { crew: CREW, bring: { b1: { t: 'Enceinte', who: null, at: 1 } }, polls: { v1: { q: 'Dîner ?', opts: ['Port', 'Bord'], votes: {}, by: 'skipper', at: 1, closed: false } }, ideas: { i1: { t: 'Crique', cat: 'plage', la: 38.6, lo: 20.8, by: 'lea', at: 1 } } } });
+  const base = () => p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+  /* deux touchers au même endroit de l'écran, comme un doigt pressé */
+  const deux = async s => { const b = await p.$eval(s, e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }); await p.mouse.click(b.x, b.y); await sleep(200); await p.mouse.click(b.x, b.y); await sleep(500); };
+  await crew(p, 'bring'); await deux('#crB [data-a="take"][data-id="b1"]'); ok((await base()).bring.b1.who === 'paul', '« Je prends » annulé');
+  await sleep(600); await p.$eval('#crB [data-a="drop"]', e => e.click()); await sleep(300); ok(!(await base()).bring.b1.who, '« Je lâche » sans effet ensuite');
+  await ctab(p, 'polls'); await deux('#crB [data-a="vote"][data-i="0"]'); ok((await base()).polls.v1.votes.paul === 0, 'vote annulé');
+  await sleep(600); await p.$eval('#crB [data-a="vote"][data-i="0"]', e => e.click()); await sleep(300); ok((await base()).polls.v1.votes.paul == null, 'vote impossible à retirer');
+  await ctab(p, 'ideas'); await deux('#crB [data-a="like"][data-id="i1"]'); ok((await base()).ideas.i1.likes.paul === true, '👍 d\'idée annulé');
+  await p.click('#crX'); await sleep(400); if (!(await cls(p, '#splash', 'off'))) await enter(p);
+  await card(p); await deux('#envyB [data-vote="s"]'); ok((await base()).envies.paul.s.length === 1, '👍 d\'escale annulé');
+  await p.$eval('#envyB [data-vote="r"]', e => e.click()); await sleep(300); ok((await base()).envies.paul.r.length === 1, '👎 juste après le 👍 ignoré');
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });

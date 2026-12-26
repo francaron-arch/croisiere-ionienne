@@ -4,6 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.12.0
 
+## 2.12.1 · 26/12
+- Chercher des idées : la liste reste quand le programme se met à jour ; sans réponse du réseau, un message arrive au bout de 10 secondes avec « Réessayer ».
+- « Je prends », un vote, 👍 et 👎 : toucher deux fois vite ne défait plus le choix.
+
 ## 2.12.0 · 26/12
 - Le carnet raconte la semaine : « Notre semaine » avec la carte et une photo par jour, puis une page par jour avec les mots, les photos, la route prévue et les lieux.
 - Le skipper publie plusieurs propositions d'un toucher. Une photo publiée se modifie ou se retire depuis son affichage en grand.

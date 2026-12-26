@@ -246,6 +246,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Modifier ou supprimer : l'auteur ou le skipper.
 - ✅ v1.26 : supprimer n'efface plus. L'idée va dans « Écartés (N) », une liste repliée en bas des Idées, sans votes. Elle quitte la carte, les listes et les compteurs. « Remettre » (auteur ou skipper) la rend avec sa photo, sa note et ses votes. Si elle était au programme, l'escale y reste. Les visiteurs ne voient pas cette liste.
 - ✅ v1.26 : « Chercher des idées », « Où : un point sur la carte » : toucher la carte montre les lieux à moins de 5 MN (restos, bars, plages, lieux de Wikipédia), du plus près au plus loin, avec leur distance, en liste et en repères numérotés. « Proposer » prépare l'idée. Sources libres : ni notes ni avis du public. Il faut du réseau ; sans réseau, un message le dit et le point reste et les lieux déjà trouvés aussi. Rien n'est enregistré.
+- 🧪 v2.12.1 (#247) : la liste des lieux reste à l'écran quand le programme ou une journée change ailleurs. Sans réponse du réseau, la recherche (mot, genre ou point) s'arrête au bout de 10 secondes environ avec un message et « Réessayer ».
 - ✅ v1.27.1 : la distance est écrite aussi sous les repères de la carte (quand ils sont trop serrés, seule la plus proche s'affiche : zoomer). Les genres (restos, plages…) trient les lieux autour du point sans le perdre.
 - ✅ v1.27.1 : après avoir posé le point, on reste sur la carte ; l'épingle rouge se déplace en la faisant glisser, les distances suivent et la recherche repart. La liste s'ouvre par le bandeau « Liste ».
 - ✅ v1.27.1 : chaque résultat de recherche a une photo libre avec son crédit et un court descriptif (Wikipédia, champs d'OpenStreetMap). Sans photo du lieu, une photo prise à moins de 150 m est montrée et signalée « prise à proximité ». Quand il n'y a rien, c'est écrit. Le nombre d'avis Google n'est pas affiché (clé payante).
@@ -267,6 +268,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ## Qui apporte quoi
 
 ✅
+- 🧪 v2.12.1 (#245) : sur « Je prends » / « Je lâche », un choix de vote, 👍 et 👎, un second toucher du même bouton dans les 800 ms est ignoré : toucher deux fois vite ne défait plus le choix.
 
 - Tout le monde ajoute un objet utile à bord.
 - « Je prends » : l'objet est à ton nom. Toi seul as le bouton « Je lâche ».

@@ -110,7 +110,7 @@ function onIdeaAction(t){const a=t.dataset.a,id=t.dataset.id;
   if(a==="retain"){retainIdea(id);return true}
   if(a==="newStop"){needMe(()=>ideaForm({stop:"nuit"}));return true}
   if((a==="like"||a==="nope"||a==="editIdea"||a==="ideaProg")&&!DATA.ideas.some(x=>x.id===id)){toast("Cette idée vient d'être écartée");return true}
-  if(a==="like"||a==="nope"){needMe(()=>{const i=DATA.ideas.find(x=>x.id===id),m=a==="like"?"likes":"nons",on=!(i[m]&&i[m][ME]),p={[m+"."+ME]:on};if(on){p[(a==="like"?"nons":"likes")+"."+ME]=false;usage("vote")}ST.upd("ideas",id,p);if($("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))setTimeout(()=>openIdea(id),60)});return true}
+  if(a==="like"||a==="nope"){if(!rebond(a+":"+id))needMe(()=>{const i=DATA.ideas.find(x=>x.id===id),m=a==="like"?"likes":"nons",on=!(i[m]&&i[m][ME]),p={[m+"."+ME]:on};if(on){p[(a==="like"?"nons":"likes")+"."+ME]=false;usage("vote")}ST.upd("ideas",id,p);if($("sheet").classList.contains("on")&&!$("crewP").classList.contains("on"))setTimeout(()=>openIdea(id),60)});return true}
   if(a==="editIdea"){const i=DATA.ideas.find(x=>x.id===id);ideaForm({...i});return true}
   if(a==="delIdea"){if(confirm("Supprimer cette idée ? Elle ira dans « Écartés », d'où tu pourras la remettre.")){ST.upd("ideas",id,{del:now()});closeSheet();S.sel=null;draw();toast("Idée écartée")}return true}
   if(a==="restoreIdea"){const i=DATA.ideasOut.find(x=>x.id===id);if(i&&(ISSK||(ME&&i.by===ME))){ST.upd("ideas",id,{del:null});toast("Idée remise")}return true}

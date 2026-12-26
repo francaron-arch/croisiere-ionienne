@@ -87,7 +87,7 @@ function envyBlock(o){if(!TK||VIS)return"";const ids=crewIds(),who=envyWho(DATA.
 /* les mêmes boutons sur les cartes du programme */
 function envyTag(id){if(!TK||VIS)return"";return'<div class="envyT">'+stopVotes(id,true)+'</div>'}
 /* 👍 (champ s) et 👎 (champ r) s'excluent : cocher l'un décoche l'autre */
-function toggleEnvy(id,field="s"){needMe(()=>{const d=DATA.envies.find(x=>x.id===ME)||{},s=d.s||[],r=d.r||[],cur=field==="s"?s:r,on=!cur.includes(id),other=field==="s"?r:s;
+function toggleEnvy(id,field="s"){if(rebond("envie:"+field+":"+id))return;needMe(()=>{const d=DATA.envies.find(x=>x.id===ME)||{},s=d.s||[],r=d.r||[],cur=field==="s"?s:r,on=!cur.includes(id),other=field==="s"?r:s;
   const v={[field]:on?cur.concat(id):cur.filter(x=>x!==id)};if(on){v[field==="s"?"r":"s"]=other.filter(x=>x!==id);usage("vote")}ST.set("envies",ME,v,true)})}
 /* on ne redessine que ce qui montre les 👍, pour ne pas faire sauter la fiche ou la liste */
 function envyRefresh(){if(S.vb)draw();const b=$("envyB");if(b&&S.sheetId&&BY[S.sheetId])b.outerHTML=envyBlock(BY[S.sheetId]);

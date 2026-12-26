@@ -594,6 +594,15 @@ function etatSync(e){
   if(e.copie||e.horsLigne)return["#9aa9b3","Hors ligne : affichage des dernières données reçues"];
   return["#2fa86e","À jour, synchronisé avec l'équipage"]}
 
+/* ---------- double toucher (#245) ----------
+   Le second toucher d'un bouton à bascule, 800 ms au plus après le premier, défaisait le choix.
+   vus : {geste: heure du dernier accepté}. true = à ignorer. */
+function doubleToucher(vus,cle,t){if(cle in vus&&t-vus[cle]<800)return true;vus[cle]=t;return false}
+/* ---------- recherche en ligne sans réponse (#247) ----------
+   Temps laissé à la prochaine demande : tant que rien n'a répondu, dix secondes en tout depuis debut
+   (max : part d'une source qui a une remplaçante) ; ensuite dix secondes par demande. 0 : arrêter. */
+function delaiRecherche(debut,t,recu,max=10000){return recu?10000:Math.max(0,Math.min(max,debut+10000-t))}
+
 /* ---------- mesure d'usage (#179) ---------- */
 /* Date du lundi (UTC) de la semaine d'un instant : « 2026-12-21 ». C'est le nom de la fiche des totaux. */
 function lundiDe(t){const d=new Date(t);return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-(d.getUTCDay()+6)%7)).toISOString().slice(0,10)}
