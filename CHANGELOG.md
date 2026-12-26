@@ -4,8 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.17.1
 
-## 2.24.2 · 26/12
+## 2.24.3 · 26/12
 - Carte : la route tracée vers une escale ajoutée contourne des îlots et des pointes qu'elle pouvait traverser, près de Skorpios, Kastos et Ithaque.
+
+## 2.24.2 · 26/12
+- Skipper en mode équipier sur un petit écran : « Redevenir skipper » ne passe plus sur les boutons de l'accueil ni sur les fenêtres.
 
 ## 2.24.1 · 26/12
 - Idées : un lien qui contient une apostrophe n'est plus perdu, y compris sur les idées déjà enregistrées.
