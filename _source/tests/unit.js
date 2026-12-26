@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{doubleToucher,gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
+  ';Object.assign(globalThis,{doubleToucher,gmapsLien,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -1018,6 +1018,26 @@ test('U3154 météo : une houle ou un vent maximum corrigé ailleurs fait demand
   assert.equal(C.wxConflit(avant, { ...avant, kmax: 35 }, saisie), true);
   assert.equal(C.wxConflit(avant, { ...saisie, wave: 2.5 }, saisie), false);
 });
+test('U3155 position notée : arrondie, dans la zone seulement, près d\'une escale ou en mer', () => {
+  assert.deepEqual(plain(C.cnPos({ la: 38.44871, lo: 20.69512 })), { la: 38.449, lo: 20.695 });
+  for (const p of [null, { la: '38', lo: 20 }, { la: 99, lo: 20 }, { la: NaN, lo: 20 }]) assert.equal(C.cnPos(p), null);
+  const pts = [[38.3, 20.6], [38.8, 20.8]];
+  assert.ok(C.cnDansZone({ la: 38.5, lo: 20.7 }, pts)); assert.ok(!C.cnDansZone({ la: 48.85, lo: 2.35 }, pts)); assert.ok(!C.cnDansZone({ la: 38.5, lo: 20.7 }, []));
+  const spots = [{ id: 'kioni', la: 38.448, lo: 20.695 }, { id: 'kastos', la: 38.57, lo: 20.91 }];
+  assert.equal(C.cnPres({ la: 38.45, lo: 20.697 }, spots).id, 'kioni'); assert.equal(C.cnPres({ la: 38.6, lo: 20.6 }, spots), null);
+  const ici = plain(C.cleanIci([{ id: 'pos-b', day: 'mar', at: 2, pos: { la: 38.45, lo: 20.7 } }, { id: 'pos-a', day: 'mar', at: 1, pos: { la: 38.4, lo: 20.7 } }, { id: 'x', day: 'mar', at: 1, pos: { la: 38, lo: 20 } }, { id: 'pos-c', day: 'zz', pos: { la: 38, lo: 20 } }, { id: 'pos-d', day: 'mar' }]));
+  assert.deepEqual(ici.map(x => x.id), ['pos-a', 'pos-b']);
+  assert.equal(C.cleanCarnet([{ id: 'pos-a', day: 'mar', at: 1, pos: { la: 38.4, lo: 20.7 } }]).length, 0);
+  assert.deepEqual(plain(C.cleanCarnet([{ id: 'a', day: 'mar', text: 'x', pos: { la: 38.44871, lo: 20.7 } }])[0].pos), { la: 38.449, lo: 20.7 });
+});
+test('U3156 livre de bord reçu : champs connus et bornés, événements triés, fiche vide écartée ; durée', () => {
+  const d = { id: 'bord-mar', day: 'mar', dep: '09:00', arr: '15:40', moteur: 2.14, baro: 1014.4, eau: '½', gasoil: 'beaucoup', voiles: 'x'.repeat(200), pirate: 1, ev: { b: { h: '12:10', x: 'Dauphins' }, a: { h: '09:00', x: 'Mouillage' }, c: null, 'd d': { x: 'non' }, e: { h: '99:00', x: '' } } };
+  const o = plain(C.cleanBord([d])).mar;
+  assert.deepEqual(Object.keys(o).sort(), ['arr', 'baro', 'dep', 'eau', 'ev', 'moteur', 'voiles']);
+  assert.equal(o.moteur, 2.1); assert.equal(o.voiles.length, 80); assert.deepEqual(o.ev.map(e => e.x), ['Mouillage', 'Dauphins']);
+  assert.deepEqual(plain(C.cleanBord([{ id: 'bord-mar', day: 'mar', moteur: null, ev: { a: null } }, { id: 'bord-x', day: 'mar', moteur: 1 }])), {});
+  assert.equal(C.cnDuree('09:00', '15:40'), '6 h 40'); assert.equal(C.cnDuree('15:00', '09:00'), ''); assert.equal(C.cnDuree('', '09:00'), ''); assert.equal(C.cnDuree('09:00', '11:00'), '2 h');
+});
 test('U3152 carnet : la période de la semaine, sur un ou deux mois', () => {
   assert.equal(C.cnPeriode('Samedi 21 août', 'Samedi 28 août', 2027), '21 – 28 août 2027');
   assert.equal(C.cnPeriode('Samedi 28 août', 'Samedi 4 septembre', 2027), '28 août – 4 septembre 2027');
@@ -1076,6 +1096,92 @@ test('U245 double toucher : le même geste dans la demi-seconde est ignoré, pas
   assert.equal(C.doubleToucher(w, 'non', 200, 160, 200), false, 'bouton voisin touché exprès');
   assert.equal(C.doubleToucher(w, 'bord', 1100, 160, 200), false, 'plus tard');
 });
+/* ---------- tableau de bord d'usage (_source/backup/tableau.js et page.js, #238) ---------- */
+const TB = require('../backup/tableau.js'), PG = require('../backup/page.js');
+const lun = i => new Date(Date.UTC(2027, 3, 5) + i * 7 * D).toISOString().slice(0, 10);
+const releveDe = (extra = {}) => ({ equipiers: 8, fiches_skipper: 1, proprietaire: true, sans_trace: 2, personnes: { quiz_joue: 4 }, quiz: {}, ...extra });
+/* n semaines ; chaque semaine reçoit les gestes donnés (un tableau = une valeur par semaine) */
+const voyageDe = (gestes, n, extra) => ({ semaines: Object.fromEntries(Array.from({ length: n }, (_, i) => [lun(i), Object.fromEntries(Object.entries(gestes).map(([g, v]) => [g, Array.isArray(v) ? v[i] : v]))])),
+  existant: { [lun(n)]: releveDe(extra) } });
+const CT = { depart: Date.UTC(2027, 7, 21), series: [{ id: 'vocab', nom: 'Les mots', questions: { vocab_a: 'A ?', vocab_b: '<b>B</b> ?' } }, { id: 'noeuds', nom: 'Les nœuds', questions: { noeuds_a: 'N ?' } }], epreuves: [{ id: 'ordre', nom: 'Ordre' }] };
+const JUIN = Date.UTC(2027, 5, 3), classeDe = (T, g) => T.fonctions.find(f => f.g === g).classe;
+
+test('U328 tableau : sert, peu, jamais, plus tard ; en hausse seulement pour 2 de plus (#238)', () => {
+  const T = TB.tableau(voyageDe({ ouverte: [4, 4, 5, 7], escale: [3, 3, 4, 6], sac: [1, 0, 1, 1], resas: 0, meteo: 0 }, 4), CT, JUIN);
+  assert.deepEqual(['escale', 'sac', 'resas', 'meteo'].map(g => classeDe(T, g)), ['sert', 'peu', 'jamais', 'saison']);
+  assert.deepEqual(T.ouverte.tendance, { mot: 'hausse', bas: 4, haut: 5 });
+  assert.equal(TB.tendance([4, 5, 6]).mot, 'stable');
+  assert.equal(TB.tendance([6, 6, 4]).mot, 'baisse');
+  assert.equal(TB.tendance([4, 7]), null);
+  assert.equal(classeDe(TB.tableau(voyageDe({ ouverte: 5, meteo: 0 }, 4), CT, Date.UTC(2027, 7, 1)), 'meteo'), 'jamais', 'à moins de 30 jours du départ, la météo est attendue');
+});
+
+test('U329 tableau : sans recul ni compte skipper, aucun verdict ; « pas mesuré » n\'est pas 0 (#238)', () => {
+  const court = TB.tableau(voyageDe({ ouverte: 3, escale: 0 }, 2), CT, JUIN);
+  assert.equal(court.recul, false); assert.equal(classeDe(court, 'escale'), 'recul'); assert.equal(court.ouverte.tendance, null); assert.equal(court.faire.filter(a => a.t !== 'Relancer l’équipage').length, 0);
+  const sansCompte = TB.tableau(voyageDe({ ouverte: 0 }, 4, { proprietaire: false }), CT, JUIN);
+  assert.equal(sansCompte.ouverte, null); assert.equal(sansCompte.alertes[0][0], 'Gestes non mesurés');
+  const T = TB.tableau(voyageDe({ ouverte: 6, v2: [0, 4, 4, 4], budget: [undefined, 2, 2, 2], revenu: [undefined, 1, 3, 3] }, 4), CT, JUIN);
+  const b = T.fonctions.find(f => f.g === 'budget');
+  assert.equal(b.points[0].v, null); assert.equal(b.sur, 4, 'les gestes récents se comparent à v2'); assert.equal(b.classe, 'sert');
+  assert.equal(T.barres[1].revenus, null, 'première semaine v2 partielle');
+  assert.equal(TB.tableau({}, CT, JUIN).sem, null);
+});
+
+test('U330 tableau, jeu : séries des listes du code seulement, questions ratées dès 3 réponses (#238)', () => {
+  const T = TB.tableau(voyageDe({ ouverte: 4 }, 3, { quiz: { vocab: { joue: 3, fini: 1 }, '<img>': { joue: 9 } }, badges: { vocab: 2, ordre: 1 }, rate: { vocab_a: [1, 4], vocab_b: [3, 4], noeuds_a: [1, 2], inconnue: [9, 9] } }), CT, JUIN);
+  assert.deepEqual(T.jeu.series.map(s => s.id), ['vocab']); assert.deepEqual(T.jeu.jamais.map(s => s.id), ['noeuds']);
+  assert.deepEqual(T.jeu.ratees.map(q => q.q), ['<b>B</b> ?', 'A ?']); assert.equal(T.jeu.epreuves[0].v, 1);
+  const ancien = TB.tableau(voyageDe({ ouverte: 4 }, 3), CT, JUIN);
+  assert.equal(ancien.jeu.ratees, null); assert.equal(ancien.jeu.badges, null); assert.equal(ancien.jeu.epreuves, null);
+});
+
+test('U331 page du tableau : rien d\'extérieur, textes échappés, ni pourcentage ni chiffre écrit dans le dépôt (#238)', () => {
+  const v = voyageDe({ ouverte: 6, escale: 5 }, 4, { rate: { vocab_b: [3, 4] } }), h = PG.page(v, CT, JUIN);
+  assert.ok(h.includes('&lt;b&gt;B&lt;/b&gt; ?') && !h.includes('<b>B</b> ?'));
+  assert.ok(!/(src|href)="https?:|url\(http|@import/.test(h), 'aucune ressource extérieure');
+  const texte = h.replace(/<style>[\s\S]*?<\/style>|<script>[\s\S]*?<\/script>|<[^>]*>/g, ' ');
+  assert.ok(!texte.includes('%'));
+  for (const s of ['s-resume', 's-fonctions', 's-equipage', 's-jeu', 's-f-escale']) assert.ok(h.includes('id="' + s + '"'), s);
+  assert.ok(PG.page({}, CT, JUIN).includes('Aucune semaine relevée'));
+  const os = require('node:os'), cp = require('node:child_process'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'ion27tab-')), u = path.join(d, 'u.json');
+  fs.writeFileSync(u, JSON.stringify({ voyages: { abc: v } }));
+  const run = (rep, out) => cp.spawnSync('node', [path.join(__dirname, '../backup/page.js'), u, rep, out], { encoding: 'utf8' });
+  assert.equal(run('abc', path.join(d, 'p.html')).status, 0); assert.ok(fs.existsSync(path.join(d, 'p.html')));
+  assert.equal(run('autre', path.join(d, 'q.html')).status, 1); assert.ok(!fs.existsSync(path.join(d, 'q.html')));
+  assert.equal(run('abc', path.join(__dirname, 'page-interdite.html')).status, 1);
+  const c = PG.contenu(path.join(__dirname, '..'));
+  assert.equal(c.series.length, 19);
+  fs.rmSync(d, { recursive: true, force: true });
+});
+
+test('U332 relevé : badges des listes du code, réponses ratées à partir de 3 seulement (#238)', () => {
+  const crew = { a: { name: 'A', badges: ['vocab', 'vocab', 'ordre', '<img>'] }, b: { name: 'B', badges: 'vocab' }, c: { name: 'C' } };
+  const quiz = { a: { a: { vocab_1: 130, vocab_2: 1 } }, b: { a: { vocab_1: 2, vocab_2: 100 } }, c: { a: { vocab_1: 100, vocab_2: 'x' } } };
+  const u = BK.usageExistant({ crew, quiz }, { vocab: ['vocab_1', 'vocab_2'] }, null);
+  assert.deepEqual(u.badges, { vocab: 1, ordre: 1 });
+  assert.deepEqual(u.rate, { vocab_1: [1, 3] });
+});
+
+test('U333 page : revenus pas mesurés en gris, semaines vides hors du recul, saison utilisée jugée, mêmes épreuves que l\'appli (#238)', () => {
+  const v = voyageDe({ ouverte: [0, 0, 3, 4], v2: [0, 0, 3, 4], revenu: [undefined, undefined, 1, 2], meteo: 2, hors_reseau: 1 }, 4);
+  const h = PG.page(v, CT, JUIN), T = TB.tableau(v, CT, JUIN);
+  assert.ok(h.includes('class="inconnu"') && h.includes('2 semaines sur 3'));
+  assert.notEqual(classeDe(TB.tableau(voyageDe({ ouverte: 4, meteo: 2 }, 4), CT, JUIN), 'meteo'), 'saison');
+  const coupe = voyageDe({ ouverte: 5 }, 4, { proprietaire: false });
+  assert.equal(TB.tableau(coupe, CT, JUIN).semainesLues, 4, 'des ouvertures relevées restent lisibles');
+  assert.equal(T.recul, false);
+  const un = voyageDe({ ouverte: [0, 5, 5, 5], icone: 1 }, 4);
+  assert.deepEqual(TB.tableau(un, CT, JUIN).ouverte.tendance, { mot: 'stable', bas: 5, haut: 5 }, 'une semaine vide ne fait pas la fourchette');
+  assert.ok(TB.tableau(un, CT, JUIN).faire.some(a => a.d === '1 téléphone sur 5 passe par elle'));
+  assert.ok(PG.page(voyageDe({ ouverte: 3 }, 3, { quiz: { vocab: { joue: 1, fini: 1 } } }), CT, JUIN).includes('1 série sur 2 jamais ouverte<'));
+  const appli = fs.readFileSync(path.join(__dirname, '../ext/securite.js'), 'utf8'), c = PG.contenu(path.join(__dirname, '..'));
+  for (const e of c.epreuves) assert.ok(appli.includes('{id:"' + e.id + '",nom:"' + e.nom + '"'), e.id);
+  /* un geste compté sans ligne dans « Fonctions » doit être listé ici exprès */
+  const hors = ['ouverte', 'icone', 'revenu', 'jours3', 'hors_reseau', 'v2', 'recherche', 'idee', 'quiz_ok', 'voyage', 'liste', 'gmaps', 'equipage', 'annonce', 'lien'];
+  assert.deepEqual(BK.GESTES.filter(g => !hors.includes(g) && !TB.FONCTIONS.some(f => f.g === g)), []);
+});
+
 test('U236 super badge : catégorie entière seulement ; vide, inconnu ou en double ne comptent pas (#236)', () => {
   const F = [{ id: 'a', nom: 'A', icone: 'x', badges: ['un', 'deux'] }, { id: 'v', nom: 'V', icone: 'y', badges: [] }];
   const s = l => plain(C.superBadges(F, l)).map(c => [c.n, c.total, c.fini]);
@@ -1192,6 +1298,18 @@ test('U346 prénom et présentation : quand demander qui on est (#346)', () => {
   const base = { vis: false, tk: 'k', me: null, vu: null };
   assert.equal(C.doitPresenter(base), true);
   for (const autre of [{ vis: true }, { tk: null }, { me: 'lea' }, { vu: '1' }]) assert.equal(C.doitPresenter({ ...base, ...autre }), false);
+});
+
+test('U330 photos du bateau reçues : emplacement connu, JPEG intégré seulement, image vide ignorée (#299)', () => {
+  const img = 'data:image/jpeg;base64,abcd', slots = ['boatExt', 'boatSalon', 'boatBarre', 'boatMat'];
+  assert.equal(C.boatPhId('boatExt'), 'photo-boatExt');
+  const o = C.cleanBoatPh([{ id: 'fiche', nom: 'X' }, { id: 'photo-boatExt', img, mot: '  Au port  ' },
+    { id: 'photo-boatSalon', img: 'https://a.example/x.jpg' }, { id: 'photo-boatBarre', img: '', mot: 'x' },
+    { id: 'photo-boatMat', img, mot: { a: 1 } }, { id: 'photo-inconnu', img }], slots);
+  assert.deepEqual(JSON.parse(JSON.stringify(o)), { boatExt: { img, mot: 'Au port' }, boatMat: { img, mot: '' } });
+  assert.equal(Object.keys(C.cleanBoatPh([{ id: 'photo-boatExt', img: 'data:image/jpeg;base64,' + 'a'.repeat(350000) }], slots)).length, 0);
+  assert.equal(C.cleanBoatPh([{ id: 'photo-boatExt', img, mot: 'm'.repeat(300) }], slots).boatExt.mot.length, 120);
+  assert.equal(Object.keys(C.cleanBoatPh(null, slots)).length, 0);
 });
 
 /* ---------- vraie carte par zone (#242) ---------- */
