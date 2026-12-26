@@ -109,6 +109,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U134 | Mesure d'usage : semaines closes après dix jours, sans trou, rattrapées, jamais refaites | unit |
 | U135 | Ma place : joueurs, écart au podium à portée seulement, tout joué, seul, après le départ | unit |
 | U181 | Badge : « gagné » ou « à gagner » dans la liste, avec ce qu'il reste à jouer | unit |
+| U2880 | La page construite porte la marque de fin exigée par `sw.js` pour la garder hors ligne (#288) | unit |
+| X288 | Hors ligne : fausse page « OK », autre fichier ouvert en page, fausse photo, faux réglages : la bonne copie reste ; une page plus récente est gardée (#288) | auto |
 | U161 | Copie hors ligne : la liste de `sw.js` donne l'empreinte exacte de chaque fichier publié, appli et recette (#161) | unit |
 | U190 | Météo du carnet reçue : identifiant du jour, chiffres bornés, sinon rien ; les souvenirs ne la prennent pas pour un des leurs | unit |
 | U191 | Météo calculée de 9 h à 19 h : vent moyen, direction, temps le plus marqué, température maximale ; une heure vide : rien | unit |
@@ -466,8 +468,10 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | outillage (v2.7.0) | Restauration (#274) : U162, U163, B7, B8 ; B1 et B3 sur émulateur ; trois relectures. |
 | 26/12/2026 | outillage (v2.7.0) | Vérification après mise en production (#286) : chaque fichier publié comparé au site, rejoué sur un site local dont un fichier est changé ou absent (`agentique-test.py`, 5 cas ajoutés) ; essai à blanc sur GitHub : 45 fichiers sur 45 identiques au site en ligne. |
 | 25/12/2026 | outillage (v2.7.0) | Recette groupée (#306) : `agentique-test.py`, 7 cas ajoutés ; tests d'écran répartis sur 4 machines (`ecrans.yml`) ; deux chantiers jamais sur le même module, essayé dans le dépôt privé. |
+| 26/12/2026 | outillage (v2.7.0) | X11 intermittent (#312) : rechargement au moment où un panneau s'ouvre seul, la page finissait blanche. Préparation commune des tests de mise à jour (`siteMaj`) : on attend ce panneau. 12 pages blanches sur 200 avant, 0 sur 177 après. |
 | 25/12/2026 | v2.8.0 | Météo du jour dans le carnet (#35) : U190 à U193, E190 à E193, F11 ; U39 et R1 suivent la météo d'essai ; toute la suite. |
 | 25/12/2026 | v2.8.1 | Accueil plus léger (#280) : U280 nouveau, U121 et E105 suivent (plus de vols) ; toute la suite. |
 | 25/12/2026 | v2.8.2 | Météo ajoutée à la main préremplie (#35) : U194, E194 ; toute la suite. |
 | 25/12/2026 | v2.8.3 | Plan du bateau entier (#111) : U1110 (échoue avec l'ancienne image) ; les 18 photos de l'annonce (#300) : E130. |
 | 26/12/2026 | v2.8.4 | Accueil : boutons resserrés (#280) : E105 complété ; toute la suite. |
+| 26/12/2026 | v2.8.5 | Hors ligne : une fausse réponse « OK » ne remplace plus la copie (#288) : X288 (échoue avec l'ancien `sw.js`), U2880 ; toute la suite. |

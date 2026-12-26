@@ -919,3 +919,11 @@ test('U163 sauvegarde : tout dossier que l’appli lit ou écrit est copié ou e
   const parties = lis('backup/workflows/restaurer.yml').match(/tout, ou une liste : ([\w,]+)/)[1].split(',');
   assert.deepEqual(parties.slice().sort(), plain(BK.COLLECTIONS).sort(), 'restaurer.yml ne propose pas tous les dossiers');
 });
+
+test('U2880 la page construite porte la marque que sw.js exige avant de la garder hors ligne (#288)', () => {
+  const racine = path.join(__dirname, '..', '..'), lit = f => fs.readFileSync(path.join(racine, f), 'utf8');
+  const marque = lit('sw.js').match(/const MARQUE="([^"]+)"/)[1];
+  assert.equal(lit('index.html').split(marque).length, 2, 'marque absente ou en double dans index.html');
+  assert.ok(lit('index.html').indexOf(marque) > lit('index.html').lastIndexOf('</script>'), 'la marque doit suivre tout le code');
+  assert.ok(lit('config.js').includes('window.FIREBASE_CONFIG'));
+});

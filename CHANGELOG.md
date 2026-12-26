@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.7.0
 
+## 2.8.5 · 26/12
+- Hors ligne : une réponse abîmée du site ne remplace plus la copie gardée sur le téléphone.
+
 ## 2.8.4 · 26/12
 - Accueil : des boutons plus petits, rangés deux par deux, et la ligne de version sur une seule ligne. « Une remarque sur l'appli ? » devient « Une remarque ? » sur l'accueil.
 - Infos › Le bateau : le plan montre le catamaran en entier, des deux pointes à l'arrière.
