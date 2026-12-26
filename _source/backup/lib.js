@@ -105,7 +105,7 @@ function journalRole(n, complet) {
   if (n.ancienne) out.push('Rôle skipper : la copie ne le garde pas, elle est trop ancienne (' + v(n.ancienne) + ') : le reprendre dans l\'appli.');
   if (n.projet) out.push('Rôle skipper : NON remis, la copie vient d\'un autre projet (' + v(n.projet) + ') : le reprendre dans l\'appli.');
   if (!complet && n.ecrire0) out.push('Rôle skipper : NON remis, restauration par parties (' + v(n.ecrire0) + ') : relancer avec parties=tout, ou le reprendre dans l\'appli.');
-  if (n.abimee) out.push('ATTENTION : la fiche du skipper est illisible (' + v(n.abimee) + ') : dans la console Firebase, supprimer meta/owner, puis relancer « Restaurer ».');
+  if (n.abimee) out.push('ATTENTION : la fiche du skipper est illisible (' + v(n.abimee) + ') : dans la console Firebase, supprimer meta/owner, puis relancer « Restaurer » avec parties=tout et la même copie (ce qui a été saisi depuis serait effacé).');
   if (n.autre) out.push('ATTENTION : un autre compte tient le rôle skipper (' + v(n.autre) + '). Si ce n\'est pas voulu : dans la console Firebase, supprimer la fiche meta/owner du voyage, puis relancer aussitôt « Restaurer » avec parties=tout et la même copie (ce qui a été saisi depuis la copie serait effacé).');
   return out;
 }
