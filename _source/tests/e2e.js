@@ -2241,7 +2241,22 @@ T('E358', 'Mode équipier sur petit écran : le bouton de retour ne couvre aucun
     g = await sous(); ok(!g.length, w + '×' + h + ' installer : ' + g.join(', ')); await shot(p, 'E358-installer-' + w);
     ok(await p.evaluate(() => { const b = document.querySelector('#instD [data-a="instOk"]'), r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; }), w + '×' + h + ' « OK » pas touchable');
     await p.$eval('#instD [data-a="instOk"]', e => e.click()); await sleep(200);
+    /* les autres fenêtres, qui ont leurs propres règles de hauteur : « Une remarque », « À quoi sert l'appli », « Carte détaillée » */
+    for (const id of ['retM', 'whoM', 'fondM']) {
+      if (id === 'retM') await p.$eval('#spRet', e => e.click());
+      if (id === 'whoM') { await crew(p, 'crew'); await p.$eval('#crB [data-a="apropos"]', e => e.click()); }
+      if (id === 'fondM') await p.evaluate(() => { const d = document.getElementById('fondD'); if (!d.textContent.trim()) d.innerHTML = '<h2>Carte détaillée</h2>' + '<p>Ligne de texte.</p>'.repeat(12) + '<button class="btn">Fermer</button>'; document.getElementById('fondM').classList.add('on'); });
+      await sleep(600);
+      const r = await p.evaluate(id => { const c = document.getElementById(id).firstElementChild.getBoundingClientRect(), a = document.getElementById('eqB').getBoundingClientRect(); return { on: document.getElementById(id).classList.contains('on'), bas: Math.round(c.bottom), haut: Math.round(a.top) }; }, id);
+      ok(r.on && r.bas <= r.haut, w + '×' + h + ' fenêtre ' + id + ' : ' + JSON.stringify(r)); await shot(p, 'E358-' + id + '-' + w);
+      await p.evaluate(id => document.getElementById(id).classList.remove('on'), id);
+      if (id === 'whoM') { await p.reload({ waitUntil: 'load' }); await sleep(2200); }
+    }
   }
+  /* accueil couché avec une longue annonce : « Embarquer » reste entier à l'écran */
+  await p.setViewport({ width: 667, height: 375, isMobile: true, hasTouch: true }); await p.reload({ waitUntil: 'load' }); await sleep(2200);
+  await p.evaluate(() => { document.getElementById('newsS').innerHTML = '<div class="newsc"><div class="newsb"><b>Annonce</b><p>' + 'Rendez-vous au ponton à dix heures. '.repeat(12) + '</p><button>OK, vu</button></div></div>'; }); await sleep(300);
+  ok(await p.evaluate(() => document.getElementById('goB').getBoundingClientRect().bottom <= document.querySelector('#splash .spc').getBoundingClientRect().bottom + 1), '667×375 avec annonce : « Embarquer » hors de l\'écran');
   return p;
 });
 T('E256', 'Lien visiteur : jamais une photo de l\'équipage (photo d\'exemple créditée), aucun prénom sur la page du bateau (#256)', async () => {
