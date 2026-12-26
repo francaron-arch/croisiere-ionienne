@@ -149,26 +149,26 @@ export function accesVoyages(o){
     /* Cacher. Une personne désignée laisse d'abord son adresse au propriétaire (auteurs/, dans un envoi à part : la
        règle regarde l'état d'avant), puis signe et date à l'heure du serveur, sans rien changer d'autre. Le
        propriétaire ne laisse aucun nom. */
-    async cacher(v,id,mien){if(!ici(v)||!nom(id)||!u())return refus();const p=at(base(v)+"/photos/"+id);
+    async cacher(v,id,mien,col){if(!ici(v)||!nom(id)||!u())return refus();const p=at(base(v)+"/"+(col==="ajouts"?"ajouts":"photos")+"/"+id);
       if(mien){await ecrire(tx=>tx.update(p,{cachee:true,cacheePar:deleteField(),cacheeAt:deleteField()}));return true}
       const m=mel(),moi=u().uid;if(!m)return refus();
       if(!await un(base(v)+"/auteurs/"+moi))await ecrire(tx=>tx.set(at(base(v)+"/auteurs/"+moi),{a:m}));
       await ecrire(tx=>tx.update(p,{cachee:true,cacheePar:moi,cacheeAt:serverTimestamp()}));return true},
     /* annuler : la même personne, dans les dix minutes (le serveur juge) ; plus aucun nom ne reste sur la photo */
-    async annulerCacher(v,id){if(!ici(v)||!nom(id))return refus();
-      await ecrire(tx=>tx.update(at(base(v)+"/photos/"+id),{cachee:false,cacheePar:deleteField(),cacheeAt:deleteField()}));return true},
+    async annulerCacher(v,id,col){if(!ici(v)||!nom(id))return refus();
+      await ecrire(tx=>tx.update(at(base(v)+"/"+(col==="ajouts"?"ajouts":"photos")+"/"+id),{cachee:false,cacheePar:deleteField(),cacheeAt:deleteField()}));return true},
     /* photos cachées d'un voyage à moi : {id, par, le} et le reste de la photo */
-    async cachees(v){if(!ici(v))return refus();
-      return tout(await tard(getDocsFromServer(query(collection(db,base(v)+"/photos"),where("cachee","==",true)))))},
+    async cachees(v,col){if(!ici(v))return refus();
+      return tout(await tard(getDocsFromServer(query(collection(db,base(v)+"/"+(col==="ajouts"?"ajouts":"photos")),where("cachee","==",true)))))},
     /* Le propriétaire décide : « effacer » ou « remettre ». La photo est relue DANS la transaction : si la demande
        n'est plus celle qu'il a vue ({par, le}), rien n'est écrit et le code est « change ». Effacer est définitif : la
        marque retraits/ part avec, elle empêche une relance d'import ou une restauration de ramener la photo. */
-    async decider(v,id,vu,geste){if(!ici(v)||!nom(id)||!vu||(geste!=="effacer"&&geste!=="remettre"))return refus();
-      const p=at(base(v)+"/photos/"+id);
+    async decider(v,id,vu,geste,col){if(!ici(v)||!nom(id)||!vu||(geste!=="effacer"&&geste!=="remettre"))return refus();
+      const p=at(base(v)+"/"+(col==="ajouts"?"ajouts":"photos")+"/"+id);
       await ecrire(async tx=>{const s=await tx.get(p),d=s.exists()?s.data():null;
         if(!d||d.cachee!==true||(d.cacheePar||"")!==(vu.par||"")||heure(d.cacheeAt)!==(vu.le||0))throw{code:"change"};
         if(geste==="remettre")tx.update(p,{cachee:false,cacheePar:deleteField(),cacheeAt:deleteField()});
-        else{tx.set(at(base(v)+"/retraits/"+id),{at:serverTimestamp()});tx.delete(p);tx.delete(at(base(v)+"/grandes/"+id))}});return true},
+        else{tx.set(at(base(v)+"/retraits/"+id),{at:serverTimestamp()});tx.delete(p);if(col!=="ajouts")tx.delete(at(base(v)+"/grandes/"+id))}});return true},
 
     /* ---------- 6. suivre un voyage en direct ----------
        f.photos(liste) à chaque changement, f.acces(oui ou non) pour une personne désignée, f.erreur({code}) quand la
@@ -182,7 +182,37 @@ export function accesVoyages(o){
         stop=()=>{mort=true;for(const x of fins.splice(0))x()};
       suivi(mien?c:query(c,where("ouverte","==",true),where("cachee","==",false)),L=>f.photos(L));
       if(!mien&&!mort)suivi(mienne(),L=>f.acces&&f.acces(L.some(a=>a.v===v)));
-      return stop}
+      return stop},
+
+    /* ---------- 7. corrections (#404, #405) ----------
+       E : [dossier | "fiche", id, données | null, "maj" (champs seuls, le document doit exister ; null efface) ?].
+       attendus : [dossier | "fiche", id, {champ: valeur vue} | null (le document ne doit pas exister)]. Tout est relu
+       DANS la transaction : au moindre écart, rien n'est écrit et le code est « change ». */
+    async corriger(v,E,attendus){if(!ici(v)||!Array.isArray(E)||E.length>400||!E.every(l=>(l[0]==="fiche"||(nom(l[0])&&nom(l[1])))))return refus();
+      const r=(c,id)=>at(c==="fiche"?base(v):base(v)+"/"+c+"/"+id);
+      await ecrire(async tx=>{for(const[c,id,vu]of attendus||[]){const s=await tx.get(r(c,id)),d=s.exists()?s.data():null;
+          if(vu===null?d!==null:!d||!voyMeme(d,vu))throw{code:"change"}}
+        for(const[c,id,d,mode]of E){if(d===null)tx.delete(r(c,id));else if(mode==="maj")tx.update(r(c,id),efface(d));else tx.set(r(c,id),d)}},o.delaiLot||DELAI*5);return true},
+
+    /* ---------- 8. ajouts des personnes désignées (#406) ---------- */
+    /* par jour (à l'ouverture de la journée) ou mes propres ajouts ; une personne désignée ne liste que les non cachés */
+    async ajouts(v,mien,f){if(!ici(v)||!u())return refus();const W=[];if(!mien)W.push(where("cachee","==",false));
+      if(f&&f.jour)W.push(where("jour","==",f.jour));if(f&&f.moi)W.push(where("par","==",u().uid));
+      return tout(await tard(getDocsFromServer(query(collection(db,base(v)+"/ajouts"),...W))))},
+    /* un numéro à soi : "libre", "pris" (caché par quelqu'un, ou marqué retiré) ou le document */
+    async numeroAjout(v,id){if(!ici(v)||!nom(id))return refus();
+      try{const m=await tard(getDocFromServer(at(base(v)+"/retraits/"+id)));if(m.exists())return"pris";
+        const s=await tard(getDocFromServer(at(base(v)+"/ajouts/"+id)));return s.exists()?Object.assign({id},s.data()):"libre"}
+      catch(e){if(interdit(e))return"pris";throw e}},
+    /* écrire un ajout : l'adresse laissée au propriétaire d'abord (auteurs/, envoi à part), l'heure est celle du serveur */
+    async ajouter(v,id,d){if(!ici(v)||!nom(id)||!u()||!mel())return refus();const moi=u().uid;
+      if(!await un(base(v)+"/auteurs/"+moi))await ecrire(tx=>tx.set(at(base(v)+"/auteurs/"+moi),{a:mel()}));
+      await ecrire(tx=>tx.set(at(base(v)+"/ajouts/"+id),Object.assign({},d,{par:moi,at:serverTimestamp(),cachee:false})),o.delaiLot||DELAI*5);return true},
+    /* retirer le sien : la marque et la suppression dans le même envoi */
+    async oterAjout(v,id){if(!ici(v)||!nom(id))return refus();
+      await ecrire(tx=>{tx.set(at(base(v)+"/retraits/"+id),{at:serverTimestamp()});tx.delete(at(base(v)+"/ajouts/"+id))});return true}
   };
+  /* champs vus et champs en base : absent et null confondus */
+  function voyMeme(d,vu){return Object.keys(vu).every(k=>JSON.stringify(d[k]===undefined?null:d[k])===JSON.stringify(vu[k]))}
   for(const k of Object.keys(Y))if(["moi","prete","compte","surChangement","suivre"].indexOf(k)<0)Y[k]=sur(Y[k]);
   return Y}

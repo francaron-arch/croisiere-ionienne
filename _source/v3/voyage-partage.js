@@ -132,7 +132,8 @@ function vyCompteHtml(){const B=vyBase();if(!B||!B.moi().google)return"";const c
    n'est effacé). tout : aussi celles des autres comptes (« Ne plus essayer la 3.0 »). Rend faux si la personne renonce. */
 async function vyQuitte(B,tout){const uid=B.moi().uid||vyCompteCle(),n=tout||uid?await vyCopiesCombien(tout?"":uid):0;
   if(n&&!confirm((n>1?"Les "+n+" voyages gardés sur ce téléphone seront effacés":"Le voyage gardé sur ce téléphone sera effacé")+(navigator.onLine?"":", et sans réseau tu ne pourras pas les reprendre")+". Continuer ?"))return false;
-  vyGStop();await B.deconnecter();VYE.qui="";if(tout)await vyCopiesFin();else await vyCopiesOte(uid);VYE.annuls=[];return true}
+  if(await vyBrouillonsCombien(tout?"":uid)&&!confirm("Des ajouts ne sont pas encore envoyés : ils seront perdus. Continuer ?"))return false;
+  vyGStop();await B.deconnecter();VYE.qui="";if(tout)await vyCopiesFin();else await vyCopiesOte(uid);await vyBrouillonsOte(tout?"":uid);VYE.annuls=[];return true}
 /* Changer : la fenêtre Google d'abord (fermée, on garde le compte d'avant). Un autre compte : ses voyages, pas ceux de l'ancien. */
 async function vyChange(B){const avant=B.moi().uid;await B.connecter();const apres=B.moi().uid;VYE.qui=B.moi().google?apres:""; /* changement fait d'ici : vyCompteChange n'a rien à fermer */
   if(!avant||avant===apres)return;

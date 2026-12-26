@@ -70,7 +70,9 @@ function vyVoyageHtml(){const v=VYE.v;
   h+='<p class="vyres">'+(f.zone?'<b>'+esc(f.zone)+'</b> · ':"")+esc(voyMillesTexte(mi))+' · '+esc(voyMeteoTexte(f.meteo))+'</p>';
   if(f.resume)h+='<p class="vytxt">'+esc(f.resume)+'</p>';
   h+='<button class="btn s vybc" data-vy="carte">🗺️ Carte du voyage</button>';
-  if(v.mien&&!v.copie)h+=vyRetraitsBouton(v)+(f.etat==="complet"||f.etat==="import"?'<button class="btn s vybc" data-vy="partage">Partager ce voyage</button>':"");
+  if(v.mien&&!v.copie)h+=vyRetraitsBouton(v)+(f.etat==="complet"?'<button class="btn skm vybc" data-vy="choix">Choisir les photos</button>':"")+(f.etat==="complet"||f.etat==="import"?'<button class="btn s vybc" data-vy="partage">Partager ce voyage</button>':"");
+  if(vyPeutAjouter())h+='<button class="btn skm vybc" data-vy="ajout">＋ Ajouter ma photo ou ma note</button>';
+  h+=vyBrHtml(v.id);
   /* les jours en photos ; un jour dont on ne voit aucune photo s'affiche comme un jour sans photo */
   h+=dates.map(d=>{const j=v.jours[d],p=vyPhotoJour(d),n=voyPhotosDuJour(v.photos,d).length,J=voyJournee(j,[],v.lieux),noms=[];
     for(const x of J.etapes)if(noms.indexOf(x.nom)<0)noms.push(x.nom);
@@ -104,7 +106,7 @@ function vyJourHtml(d){const v=VYE.v;if(!v)return"";const f=v.fiche,dates=voyDat
     (x.e.note&&!voyEtapeInconnue(x.e)?'<p class="vytxt">'+esc(x.e.note)+'</p>':"")+(x.photos.length?vyVignettes(x.photos):"")+'</section>').join("");
   if(J.reste.length)h+='<section class="vyet"><h3>'+(J.etapes.length?"Autres photos du jour":"Photos du jour")+'</h3>'+vyVignettes(J.reste)+'</section>';
   if(!P.length)h+='<p class="hint2 vynp">Pas de photo ce jour-là.</p>';
-  return h+'<button class="btn s vybc" data-vy="carte">🗺️ Carte du voyage</button>'}
+  return h+vyAjoutsHtml(d)+(v.mien&&!v.copie&&f.etat==="complet"?'<button class="btn s vybc" data-vy="corriger" data-d="'+d+'">✏️ Corriger cette journée</button><button class="btn s vybc" data-vy="choix" data-d="'+d+'">Choisir les photos de ce jour</button>':"")+'<button class="btn s vybc" data-vy="carte">🗺️ Carte du voyage</button>'}
 
 /* ---------- gestes dans un voyage ---------- */
 function vyClicVoyage(a,t){const id=t.dataset.id;
@@ -119,7 +121,7 @@ function vyClicVoyage(a,t){const id=t.dataset.id;
   else if(a==="zx")history.back()
   else if(a==="zp"||a==="zs")vyPhotoPas(a==="zs"?1:-1)
   else if(a==="zr")vyPhotoCharge()
-  else if(!vyClicRetrait(a,t)&&!vyClicPartage(a,t)&&!vyClicGarde(a))vyClicImport(a,t)}
+  else if(!vyClicRetrait(a,t)&&!vyClicPartage(a,t)&&!vyClicGarde(a)&&!vyClicChoix(a,t)&&!vyClicCorriger(a,t)&&!vyClicAjout(a,t))vyClicImport(a,t)}
 
 /* ---------- photo en grand ----------
    La grande image n'est lue qu'ici, au toucher. Si elle n'arrive pas, on le dit ; si l'accès a été retiré

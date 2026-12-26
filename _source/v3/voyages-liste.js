@@ -9,7 +9,7 @@
 let VYB=null;
 const VYE={pile:[],liste:null,etat:"",couv:{},v:null,vEtat:"",grandes:{},photo:null,groupe:null,choix:null,imp:null,tour:0,tourV:0,tourL:0,msg:"",
   /* fin : arrête le suivi en direct ; annuls, dec, auteurs : voyage-retrait.js ; pa, lien : voyage-partage.js ; qui : compte connu ; dem : demandes par voyage */
-  fin:null,annuls:[],dec:null,auteurs:null,pa:null,lien:"",lienE:"",lienM:"",qui:"",dem:{},couvDe:{},couvManque:false,vuL:0,vuA:0}; /* tour : la liste ; tourV : le voyage ouvert ; tourL : le lien */
+  fin:null,annuls:[],dec:null,ch:null,co:null,coM:[],fo:null,aj:null,br:[],monNom:"",defaire:[],auteurs:null,pa:null,lien:"",lienE:"",lienM:"",qui:"",dem:{},couvDe:{},couvManque:false,vuL:0,vuA:0}; /* tour : la liste ; tourV : le voyage ouvert ; tourL : le lien */
 const vyRec=()=>!!window.RECETTE;
 /* La base des voyages : la vraie (accès réservé, ticket 395) quand elle est là, sinon celle en mémoire du mode démo.
    Un seul point de choix. Les essais donnent un état de départ et une identité (window.VY_GRAINE, VY_MOI, VY_PANNE). */
@@ -41,14 +41,17 @@ function vyPanneau(){let p=$("vyP");if(p)return p;
   p=document.createElement("aside");p.id="vyP";p.className="panel";p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");p.setAttribute("aria-label","Mes voyages");
   p.innerHTML='<div class="px"><button data-vy="retour" aria-label="Revenir en arrière">‹</button><button data-vy="fermer" aria-label="Fermer mes voyages">✕</button></div><div id="vyB"></div><div id="vyA" hidden></div><div id="vyZ" hidden></div>';
   document.body.appendChild(p);
-  p.addEventListener("click",vyClic);p.addEventListener("change",e=>{if(e.target.id==="vyFichier")vyChoisi(e.target);else if(e.target.dataset.pav)vyPaCoche(e.target)});
-  p.addEventListener("input",e=>{if(e.target.id==="vyMel"&&VYE.pa){VYE.pa.saisie=e.target.value;VYE.pa.doute=""}});
+  p.addEventListener("click",vyClic);p.addEventListener("change",e=>{const t=e.target,d=t.dataset;if(t.id==="vyFichier")vyChoisi(t);else if(d.pav)vyPaCoche(t);
+    else if(d.ch==="fichiers")vyChFichiers(t);else if(d.ch==="range")vyChRange(d.id,t.value);else if(d.co)vyCoSaisie(t);else if(d.fo)vyFoSaisie(t);else if(d.aj)vyAjNomme(t)});
+  p.addEventListener("input",e=>{if(e.target.id==="vyMel"&&VYE.pa){VYE.pa.saisie=e.target.value;VYE.pa.doute=""}
+    /* le formulaire d'ajout retient la frappe sans se redessiner */
+    const c=e.target.dataset.fo;if((c==="texte"||c==="nom")&&VYE.fo)VYE.fo[c]=e.target.value});
   p.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="vyMel"){e.preventDefault();vyPaAjoute()}});
   return p}
 function vyOuvrir(){const p=vyPanneau();VYE.pile=[{vue:"liste"}];VYE.msg="";p.classList.add("on");vyDessine();vyCharge();syncHist();
   setTimeout(()=>{const b=p.querySelector('[data-vy="fermer"]');if(b)b.focus()},60)}
 /* à la fermeture, tout est lâché : liste, voyage ouvert, images, carte */
-function vyFermer(){const p=$("vyP");vyLache();vyGStop();vyLienOte();VYE.pa=null;VYE.dec=null;VYE.auteurs=null;VYE.dem={};VYE.couvDe={};VYE.tourL++;VYE.etat="";VYE.pile=[];VYE.liste=null;VYE.couv={};VYE.v=null;VYE.grandes={};VYE.photo=null;VYE.groupe=null;VYE.choix=null;vyImpArret();VYE.tour++;VYE.tourV++;VYE.occupe=false;
+function vyFermer(){const p=$("vyP");vyLache();vyGStop();vyLienOte();VYE.pa=null;VYE.dec=null;VYE.auteurs=null;VYE.dem={};VYE.couvDe={};VYE.tourL++;VYE.etat="";VYE.pile=[];VYE.liste=null;VYE.couv={};VYE.v=null;VYE.grandes={};VYE.photo=null;VYE.groupe=null;VYE.choix=null;VYE.ch=null;VYE.co=null;VYE.fo=null;VYE.aj=null;VYE.defaire=[];vyImpArret();VYE.tour++;VYE.tourV++;VYE.occupe=false;
   vyCarteOte();if(p){p.classList.remove("on");$("vyB").innerHTML="";$("vyZ").innerHTML="";$("vyZ").hidden=true}syncHist()}
 /* ouvrir un écran : la place de lecture de celui qu'on quitte est retenue, pour y revenir au même endroit */
 function vyVa(e){const h=vyHaut(),p=$("vyP");if(h)h.pos=p.scrollTop;
@@ -56,13 +59,16 @@ function vyVa(e){const h=vyHaut(),p=$("vyP");if(h)h.pos=p.scrollTop;
   if((e.vue==="cartes"||e.vue==="annees")&&h&&(h.vue==="cartes"||h.vue==="annees"))VYE.pile.pop();
   /* carte, jour, carte, jour… : au-delà de six écrans on remplace le dernier, « retour » reste compté juste */
   if(VYE.pile.length>=6)VYE.pile.pop();
-  vyPaRange();VYE.pile.push(e);if(e.vue==="voyage"){VYG.ask=null;VYG.msg=""}VYE.groupe=null;VYE.choix=null;vyCarteOte();vyDessine();p.scrollTop=0;syncHist()}
+  vyPaRange();VYE.pile.push(e);if(e.vue==="voyage"){VYE.aj=null}if(e.vue==="voyage"){VYG.ask=null;VYG.msg=""}VYE.groupe=null;VYE.choix=null;vyCarteOte();vyDessine();p.scrollTop=0;syncHist()}
 function vyRetour(){
   if(VYE.photo){vyPhotoFerme();return}
   const h=vyHaut();if(!h)return;
   /* pendant un import : on demande, et l'import reste reprenable */
   if(h.vue==="import"&&VYE.imp&&VYE.imp.encours&&!confirm("Arrêter l'import ? Ce qui est déjà entré reste, tu pourras le reprendre avec le même fichier."))return;
   if(h.vue==="import")vyImpArret();
+  if(h.vue==="corriger"){if(VYE.co&&vyCoChange()&&!confirm("Quitter sans enregistrer ?"))return;VYE.co=null}
+  if(h.vue==="ajout"){const F=VYE.fo;if(F&&(F.texte||F.imgs.length)&&!confirm("Quitter sans envoyer ?"))return;VYE.fo=null}
+  if(h.vue==="choix")VYE.ch=null;
   if(h.vue==="voyage"){vyLache();vyGStop();VYE.v=null;VYE.grandes={};VYE.tourV++;VYE.occupe=false}
   if(h.vue==="lien"){VYE.tourL++;vyLienOte()}
   VYE.pile.pop();if(!vyPaVue())VYE.pa=null;vyPaRange();VYE.groupe=null;VYE.choix=null;vyCarteOte();
@@ -74,9 +80,9 @@ function vyRetour(){
 function vyDessine(){const h=vyHaut(),b=$("vyB");if(!h||!b)return;
   $("vyP").querySelector('[data-vy="retour"]').hidden=VYE.pile.length<2;
   b.className="vy-"+h.vue;
-  b.innerHTML=h.vue==="voyage"?vyVoyageHtml():h.vue==="jour"?vyJourHtml(h.d):h.vue==="carte"?vyCarteHtml():h.vue==="import"?vyImportHtml():h.vue==="retraits"?vyRetraitsHtml():h.vue==="partage"?vyPartageHtml():h.vue==="personnes"?vyPersonnesHtml():h.vue==="personne"?vyPersonneHtml(h.a):h.vue==="lien"?vyLienHtml():vyListeHtml(h.vue);
+  b.innerHTML=h.vue==="voyage"?vyVoyageHtml():h.vue==="jour"?vyJourHtml(h.d):h.vue==="carte"?vyCarteHtml():h.vue==="import"?vyImportHtml():h.vue==="retraits"?vyRetraitsHtml():h.vue==="choix"?vyChoixHtml():h.vue==="corriger"?vyCorrigeHtml(h.d):h.vue==="ajout"?vyAjoutHtml():h.vue==="partage"?vyPartageHtml():h.vue==="personnes"?vyPersonnesHtml():h.vue==="personne"?vyPersonneHtml(h.a):h.vue==="lien"?vyLienHtml():vyListeHtml(h.vue);
   vyAnnulDessine();if(h.vue==="voyage"&&VYE.v)vyGVoir();
-  if(h.vue==="carte")vyCarteApres()}
+  if(h.vue==="carte")vyCarteApres();if(h.vue==="corriger")vyCoApres()}
 function vyClic(e){const t=e.target.closest("[data-vy]");if(!t||t.disabled)return;const a=t.dataset.vy,id=t.dataset.id;
   if(a==="fermer"){if(VYE.imp&&VYE.imp.encours&&!confirm("Arrêter l'import ? Ce qui est déjà entré reste, tu pourras le reprendre avec le même fichier."))return;vyFermer()}
   else if(a==="retour")history.back(); /* le même chemin que « retour » d'Android */
@@ -118,7 +124,7 @@ async function vyCharge(doux){const tour=++VYE.tour,la=()=>tour===VYE.tour,sur=(
     if(!uid){VYE.etat="anonyme";VYE.liste=null;VYE.couv={};VYE.couvDe={};dessine();return}
     let L;try{L=await voyListe(B,vyRec())}catch(e){rate(e&&e.code==="reseau"?"reseau":e&&e.code==="quota"?"quota":"vide");return}
     if(!la())return;clearTimeout(mi);const change=!doux||JSON.stringify(L)!==JSON.stringify(VYE.liste);VYE.liste=L;VYE.etat="ok";VYE.vuL=Date.now();VYE.couvManque=false;if(change){VYE.groupe=null;dessine()}
-    await vyCouvertures(B,L,tour);await vyDemandesDe(B,L,tour);if(la())vyVerifie()}
+    await vyCouvertures(B,L,tour);await vyDemandesDe(B,L,tour);if(la()){vyVerifie();vyBrVide()}}
   finally{clearTimeout(mi)}}
 /* une couverture retirée entre-temps : la vedette suivante, ou la même si elle est revenue */
 function vyCouvReviens(){if(!VYE.couvManque||VYE.etat!=="ok"||["liste","cartes","annees"].indexOf((vyHaut()||{}).vue)<0)return;
@@ -132,7 +138,7 @@ async function vyCouvertures(B,L,tour){for(const v of L){if(v.etat!=="complet")c
   if(!vue&&sue&&VYE.couvDe[v.id]){vyCouvSans(v.id,VYE.couvDe[v.id]);VYE.couvManque=false}}}
 /* chez le skipper : combien de demandes de retrait attendent, voyage par voyage (repère sur la carte) */
 async function vyDemandesDe(B,L,tour){const avant=JSON.stringify(VYE.dem);for(const v of L){if(!v.mien||v.etat!=="complet")continue;
-    let R=[];try{R=await B.cachees(v.id)}catch(_){continue}if(tour!==VYE.tour)return;const k=R.filter(p=>p.cacheePar).length;if(k)VYE.dem[v.id]=k;else delete VYE.dem[v.id]}
+    let R=[];try{R=(await B.cachees(v.id)).concat(await B.cachees(v.id,"ajouts"))}catch(_){continue}if(tour!==VYE.tour)return;const k=R.filter(p=>p.cacheePar).length;if(k)VYE.dem[v.id]=k;else delete VYE.dem[v.id]}
   if(JSON.stringify(VYE.dem)!==avant&&["liste","cartes","annees"].indexOf((vyHaut()||{}).vue)>=0)vyDessine()}
 const vyTotal=L=>{let mn=0,sur=true;for(const v of L){mn+=v.mn||0;if(v.mnSur===false)sur=false}return{mn:Math.round(mn*10)/10,connu:sur}};
 /* quitter l'import : il s'arrête entre deux photos ; une question restée à l'écran reçoit « non » (sinon l'import attendrait sans fin) */
@@ -146,6 +152,7 @@ function vyListeHtml(vue){const L=VYE.liste||[],B=vyBase(),moi=B?B.moi():{},bt=(
   let h='<h1>Mes voyages</h1>';
   if(L.length)h+='<div class="vyseg" role="group" aria-label="Façon de voir">'+bt("liste","Liste","☰")+bt("cartes","Carte","🗺️")+bt("annees","Années","📅")+'</div>';
   if(VYE.msg)h+='<p class="alr" role="status">'+esc(VYE.msg)+'</p>';
+  h+=vyBrHtml("");
   /* la croisière en cours, toujours en tête ; elle s'ouvre sans réseau */
   if(TK&&vue!=="cartes")h+='<h3>À venir</h3><button class="vyc vyav" data-vy="avenir"><span class="vyci">'+(img(eff(DAY[CDAYS[0]]).ph)?'<img src="'+esc(img(eff(DAY[CDAYS[0]]).ph))+'" alt="">':"")+'</span><span class="vyct"><b>'+esc(VOYAGE.nom)+'</b><span>'+esc(cnDates())+'</span><span>S\'ouvre aussi sans réseau</span></span></button>';
   if(VYE.etat==="charge")h+='<p class="hint2" role="status">Je cherche tes voyages passés…</p>';
@@ -193,7 +200,7 @@ function vyDemarre(){if(typeof APERCU!=="undefined"&&APERCU)return;
   for(let k=1;k<=8;k++)LAYERS.unshift([()=>vyProf()>=k,()=>vyRetour()]);
   /* Échap : comme « retour » */
   addEventListener("keydown",e=>{if(e.key!=="Escape"||!vyProf())return;e.preventDefault();e.stopImmediatePropagation();history.back()},true);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)vyReveil()});addEventListener("online",()=>{vyReveil();if(VYE.etat==="copie"&&(vyHaut()||{}).vue==="liste")vyCharge()});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)vyReveil()});addEventListener("online",()=>{vyReveil();vyBrVide();if(VYE.etat==="copie"&&(vyHaut()||{}).vue==="liste")vyCharge()});
   if(V3&&((TK&&!VIS)||LS.get("ion27:vyc")))vyEntree();
   if(lien)vyLienOuvre(lien)}
 /* mode démo seulement (base en mémoire) : une prise pour les essais d'écran, qui regardent l'état sans passer par l'écran */

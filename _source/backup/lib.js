@@ -174,6 +174,8 @@ function planVoyage(actuel, copie) {
     if (VOY_RETIRABLE.includes(c)) for (const id of plan.write) { const x = cur[id]; if (!x) continue;
       if (x.cachee === true) for (const k of ['cachee', 'cacheePar', 'cacheeAt']) { docs[id] = { ...docs[id], [k]: x[k] }; if (x[k] === undefined) delete docs[id][k]; }
       if (x.ouverte === false) docs[id] = { ...docs[id], ouverte: false }; }
+    // une photo ajoutée dans l'appli depuis la copie n'est dans aucun fichier d'import : jamais supprimée, ni sa grande image
+    if (c === 'photos' || c === 'grandes') { const neuves = (act.photos) || {}; plan.del = plan.del.filter(id => !(neuves[id] && neuves[id].ajoutee === true)); }
     if (c === 'ajouts' || c === 'retraits') { plan.del = []; plan.write = connu && c === 'retraits' ? [] : plan.write.filter(id => !(id in cur)); }
     if (c === VOY_FICHE) { plan.del = []; for (const id of plan.write) if (cur[id]) {
       docs[id] = { ...docs[id] }; for (const x of ['proprio', 'uid', 'p']) if (uidOk(cur[id][x])) docs[id][x] = cur[id][x];
