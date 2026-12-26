@@ -118,8 +118,10 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
   const a=t.dataset.a,id=t.dataset.id;
   const act={
     bdg:()=>{const m=DATA.crew.find(x=>x.id===id);if(!m)return;const l=badgesDe(m),s=supersDe(l),
-      t=m.name+" : "+(s.length?"super badges "+s.map(c=>c.nom).join(", ")+" · ":"")+l.map(b=>b.nom).join(", ");
-      toast(t,Math.max(5000,t.length*60))},
+      tete=s.length?"super badge"+(s.length>1?"s":"")+" "+s.map(c=>c.nom).join(", ")+" · ":"",
+      /* au-delà de huit, la liste ne tient plus sur un petit écran : on donne le nombre */
+      t=m.name+" : "+tete+(l.length>8?l.length+" badges sur "+BREVETS.length:l.map(b=>b.nom).join(", "));
+      toast(t,Math.min(12000,Math.max(5000,t.length*60)))},
     take:()=>needMe(()=>ST.upd("bring",id,{who:ME})),drop:()=>ST.upd("bring",id,{who:null}),
     delB:()=>{if(confirm("Supprimer cet élément ?"))ST.del("bring",id)},
     vote:()=>needMe(()=>{const p=DATA.polls.find(x=>x.id===id),i=+t.dataset.i,cur=p.votes?p.votes[ME]:null;if(cur!==i)usage("vote");ST.upd("polls",id,{["votes."+ME]:cur===i?null:i})}),

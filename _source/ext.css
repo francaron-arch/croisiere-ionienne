@@ -83,7 +83,7 @@
 .syncL i{width:10px;height:10px;border-radius:5px;flex:none}
 .empty{color:var(--muted);text-align:center;padding:18px 10px;background:var(--panel);border-radius:14px}
 .hint2{font-size:13px;color:var(--muted);margin:-4px 0 12px}
-.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;z-index:70;background:#0c2333;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;transition:all .3s;pointer-events:none;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;z-index:70;background:#0c2333;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;transition:all .3s;pointer-events:none;width:max-content;max-width:90vw;box-sizing:border-box}
 .toast.on{transform:translate(-50%,0);opacity:1}
 @media(max-width:899px){#crewB span{display:none}#crewB{width:42px;padding:0;justify-content:center}}
 .frm input,.frm select,.frm textarea{font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink)}

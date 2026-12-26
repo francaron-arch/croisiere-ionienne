@@ -3146,6 +3146,15 @@ T('E236', 'Badges par catégorie : total, super badge à la dernière série seu
   await p.$eval('#crB [data-id="paul"].bdg', e => e.click()); await sleep(200);
   ok(/Paul : super badges Mouillage et quai · /.test(await txt(p, '#toast')), 'message : ' + await txt(p, '#toast'));
   await noOverflow(p, 'Équipage'); await shot(p, 'E236-equipage');
+  /* tout gagné, très petit écran : le message au toucher reste entier à l'écran ; aucun badge : « premier badge » */
+  const tout = JSON.parse(JSON.stringify(CREW)); tout.paul.badges = [...QUIZ.map(s => s.id), 'ordre', 'epeler'];
+  const q = await page({ width: 320, height: 568, isMobile: true, hasTouch: true }); await open(q, { me: 'lea', db: { crew: tout } });
+  await q.$eval('#goCrew', e => e.click()); await sleep(600); await ctab(q, 'jeu');
+  ok(/Gagne ton premier badge/.test(await txt(q, '#mesBadges')), 'sans badge : ' + await txt(q, '#mesBadges'));
+  await ctab(q, 'crew'); await q.$eval('#crB [data-id="paul"].bdg', e => e.click()); await sleep(500);
+  const bulle = await q.$eval('#toast', e => { const r = e.getBoundingClientRect(); return { haut: r.top, bas: r.bottom, l: r.width, t: e.textContent }; });
+  ok(bulle.haut >= 0 && bulle.bas <= 568 && bulle.l > 200 && /super badges .*Les épreuves du bord · 21 badges sur 21/.test(bulle.t), 'message : ' + JSON.stringify(bulle));
+  ok(!q.errs.length, q.errs.join(' | ')); await q.ctx.close();
   return p;
 });
 
