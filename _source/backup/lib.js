@@ -4,7 +4,7 @@
    ===================================================================== */
 const COLLECTIONS = ['crew', 'bring', 'shop', 'polls', 'exp', 'ideas', 'docs', 'news', 'conf', 'prog', 'days', 'envies', 'carnet', 'carnetp', 'boat', 'quiz', 'notes'];
 /* Dossiers que l'appli écrit et que la sauvegarde laisse exprès (#274, un test vérifie que rien d'autre ne manque) :
-   retours et usage sont relevés par leurs robots et jamais relus par l'appli ; meta et skdev sont des droits (de « meta »,
+   retours et usage sont relevés par leurs robots ; meta et skdev sont des droits (de « meta »,
    seul le propriétaire est gardé, à part, #308) ;
    pub et skippers sont hors du voyage, le téléphone du skipper les refait. */
 const EXCLUS = ['retours', 'usage', 'meta', 'skdev', 'pub', 'skippers'];
