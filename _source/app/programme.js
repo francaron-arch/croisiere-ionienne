@@ -94,5 +94,5 @@ function tapId(id){if(id.indexOf("xp:")===0){renderExplore();const el=$("xpi"+id
   let i=S.list.findIndex(x=>x.id===id);
   if(i<0){let d=isAct(o)?dayOfAct(o):o.day;if(o.day==="long"){S.long=true;if(!isAct(o))d=["agiaEfi","vassiliki"].includes(id)?"jeu":"ven"}setDay(d,id);setTimeout(()=>openSheet(id),300);return}
   openSheet(id)}
-$("grip").onclick=()=>{S.mini=!S.mini;dock.classList.toggle("mini",S.mini);$("gripT").textContent=S.mini?"Photos":"Réduire";$("grip").setAttribute("aria-expanded",!S.mini);requestAnimationFrame(()=>{jumpTo(S.act);if(!S.touched)goV(curView())})};
+$("grip").onclick=()=>{S.mini=!S.mini;dock.classList.toggle("mini",S.mini);$("gripT").textContent=S.mini?"Photos":"Réduire";$("grip").setAttribute("aria-expanded",!S.mini);requestAnimationFrame(()=>{jumpTo(S.act);if(!S.touched)goV(curView());else draw()})};
 
