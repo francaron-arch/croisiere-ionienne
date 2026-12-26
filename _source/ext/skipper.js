@@ -168,18 +168,23 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
   /* à chaque ouverture : répare une copie hors ligne incomplète (fichiers manquants seulement) */
   navigator.serviceWorker.ready.then(reg=>{if(navigator.onLine&&reg.active)reg.active.postMessage({remplir:false})});
   /* Une mise à jour automatique ratée laisse une ligne au journal technique (#290). La raison vient du service
-     worker, juste avant qu'il abandonne ; s'il est coupé sans rien dire, la ligne est écrite quand même. */
-  let raison="",muet=false;
-  navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&typeof e.data.majRatee==="string")raison=e.data.majRatee});
+     worker, juste avant qu'il abandonne : la ligne s'écrit à son arrivée, même si l'échec a précédé « load ».
+     S'il est coupé sans rien dire, son abandon l'écrit quand même. La page peut déjà être la nouvelle (réseau
+     d'abord) : on dit ce qui n'a pas été refait, la copie, et la version à l'écran. */
+  let dit=0;const vus=new WeakSet();
   const gardee=()=>" · version à l'écran : "+(window.APPV||"?");
-  const suivre=w=>{if(!w)return;let prete=w.state!=="installing";raison="";
+  const ratee=raison=>{dit=Date.now();console.warn((navigator.serviceWorker.controller?"mise à jour ratée : copie hors ligne non refaite, l'ancienne est gardée":"copie hors ligne non installée")+gardee()+" · raison : "+raison)};
+  navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&typeof e.data.majRatee==="string")ratee(e.data.majRatee)});
+  /* le même service worker arrive par register() et par « updatefound » : suivi une seule fois */
+  const suivre=w=>{if(!w||vus.has(w))return;vus.add(w);const debut=Date.now();let prete=w.state!=="installing";
     w.addEventListener("statechange",()=>{if(w.state!=="redundant"){prete=true;return}if(prete)return;
       /* le message et l'abandon arrivent par deux chemins : on laisse au premier le temps d'arriver */
-      setTimeout(()=>console.warn((navigator.serviceWorker.controller?"mise à jour non installée, l'ancienne copie hors ligne reste":"copie hors ligne non installée")+gardee()+" · raison : "+(raison||"inconnue")),500)})};
+      setTimeout(()=>{if(dit<debut-2000)ratee("inconnue")},500)})};
   addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>{
     suivre(reg.installing);reg.addEventListener("updatefound",()=>suivre(reg.installing));
     /* recherche ratée alors que le téléphone se dit en ligne (réseau faible) : écrite une fois par ouverture */
-    const up=()=>reg.update().catch(err=>{if(muet||!navigator.onLine)return;muet=true;
+    const up=()=>reg.update().catch(err=>{if(muet||!navigator.onLine||!reg.active)return;muet=true; /* sans copie installée, rien à mettre à jour */
+      
       console.warn("recherche de mise à jour impossible"+gardee()+" · raison : "+(err&&err.message||err))});setInterval(up,30*60e3);
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")up()})}).catch(e=>console.warn("service worker",e)))}
 

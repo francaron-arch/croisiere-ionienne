@@ -810,13 +810,13 @@ T('X290', 'Journal technique : une mise à jour automatique ratée est écrite a
   const s = await siteMaj();
   try {
     const p = await s.ouvre(), page1 = s.lit('index.html').toString();
-    const lignes = () => s.dans(p, () => (JSON.parse(localStorage.getItem('ion27:log')) || []).map(r => r[2]).filter(t => /mise à jour (non installée|impossible)|copie hors ligne non installée|recherche de mise à jour/.test(t)));
+    const lignes = () => s.dans(p, () => (JSON.parse(localStorage.getItem('ion27:log')) || []).map(r => r[2]).filter(t => /mise à jour ratée|copie hors ligne non installée|recherche de mise à jour/.test(t)));
     const attend = async n => { for (let i = 0; i < 40 && (await lignes()).length < n; i++) await sleep(250); return lignes(); };
     ok(!(await lignes()).length, 'ligne d\'échec dès le départ : ' + (await lignes()).join(' / '));
     /* 1. une photo nouvelle est remplacée par la page d'un portail wifi */
     s.publie({ 'index.html': page1 + '<!-- v2 -->', [PH1]: s.lit('photos/dimosari.jpg') }, 'v2'); s.panne = f => f === PH1 && Buffer.from('<html>portail wifi</html>');
     await s.maj(p); let l = await attend(1);
-    ok(l.length === 1 && /non installée, l'ancienne copie hors ligne reste · version à l'écran : v\d/.test(l[0]) && l[0].includes(PH1 + ' : contenu inattendu'), 'échec mal écrit : ' + l.join(' / '));
+    ok(l.length === 1 && /mise à jour ratée : copie hors ligne non refaite, l'ancienne est gardée · version à l'écran : v\d/.test(l[0]) && l[0].includes(PH1 + ' : contenu inattendu'), 'échec mal écrit : ' + l.join(' / '));
     /* 2. connexion coupée pendant le téléchargement : la raison nomme le fichier */
     s.panne = f => f === PH1 && 'coupe'; await s.maj(p); l = await attend(2);
     ok(l.length === 2 && l[1].includes(PH1 + ' : '), 'coupure mal écrite : ' + l.join(' / '));
@@ -826,6 +826,13 @@ T('X290', 'Journal technique : une mise à jour automatique ratée est écrite a
     /* 4. la recherche elle-même échoue, deux fois de suite : une seule ligne */
     s.coupe = true; for (let i = 0; i < 2; i++) { await s.dans(p, () => { document.dispatchEvent(new Event('visibilitychange')); }); await sleep(1200); }
     l = await lignes(); ok(l.length === 3 && /recherche de mise à jour impossible · version à l'écran : v\d/.test(l[2]), 'recherche ratée mal écrite : ' + l.join(' / '));
+    /* 5. première visite ratée : une seule ligne, et pas de « recherche impossible » ensuite, faute de copie */
+    s.coupe = false; s.panne = f => f === PH1 && Buffer.from('<html>portail wifi</html>');
+    const q = await page(); q.removeAllListeners('request'); q.on('request', r => r.url().startsWith(s.base) ? r.continue() : r.abort());
+    await q.goto(s.base + '/index.html?local#k=demo', { waitUntil: 'load' }); await sleep(3000);
+    await s.dans(q, () => { document.dispatchEvent(new Event('visibilitychange')); }); await sleep(1200);
+    const n = await s.dans(q, () => (JSON.parse(localStorage.getItem('ion27:log')) || []).map(r => r[2]).filter(t => /mise à jour ratée|copie hors ligne non installée|recherche de mise à jour/.test(t)));
+    ok(n.length === 1 && /copie hors ligne non installée/.test(n[0]), 'première visite : ' + n.join(' / '));
     return p;
   } finally { s.fin(); }
 });
