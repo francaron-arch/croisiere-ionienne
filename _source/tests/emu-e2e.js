@@ -118,7 +118,11 @@ const TESTS = [
     const x = await until(() => read(k, 'carnet/c1'), 'page publiée dans la base', 45000);
     ok(x.text === 'Premier bain émulateur' && !(await read(k, 'carnetp/c1')), 'proposition pas déplacée');
     const q = await phone(k, { me: 'paul' }); await carnet(q);
-    await until(async () => /Premier bain émulateur/.test(await txt(q, '#cnB')), 'page sur le second téléphone');
+    /* « Notre semaine » ne montre pas les mots : ouvrir la journée qui annonce un souvenir (#315) */
+    await until(async () => {
+      await q.evaluate(() => { const t = [...document.querySelectorAll('#cnB .cnjour')].find(e => /souvenir/.test(e.textContent)); if (t) t.click(); });
+      return /Premier bain émulateur/.test(await txt(q, '#cnB'));
+    }, 'page sur le second téléphone');
     return [p, q];
   }],
   ['F6', 'Lien visiteur : sans prénom, coupé pour de bon, et sans réseau on dit qu’il ne l’est pas (#136, #157)', async k => {
