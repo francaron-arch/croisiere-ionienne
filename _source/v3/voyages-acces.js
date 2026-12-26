@@ -86,7 +86,7 @@ async function vaFais(f){if(VA.occupe)return;
    Si le compte change pendant la lecture (autre onglet), rien n'est gardé : ce serait la liste d'un autre. */
 async function vaCharge(B){const moi=B.moi().uid,L=await B.liste();if(B.moi().uid!==moi)return;
   VA.pour=moi;VA.liste=L.filter(f=>f.etat!=="retire"); /* un voyage effacé garde sa fiche dans la base */VA.remis=null;
-  if(!L.some(f=>f.mien&&f.id===VA.v)){VA.v=null;VA.acces=null}else{const A=await B.acces(VA.v);if(B.moi().uid===moi)VA.acces=A}}
+  if(!VA.liste.some(f=>f.mien&&f.id===VA.v)){VA.v=null;VA.acces=null}else{const A=await B.acces(VA.v);if(B.moi().uid===moi)VA.acces=A}}
 /* Après un geste raté sur les accès : relire la liste si c'est possible, pour que l'écran dise ce qui est vrai
    (demande partie juste avant la coupure, personne déjà retirée depuis un autre appareil). L'erreur du geste reste dite. */
 async function vaAcces(B,f){try{await f()}catch(x){try{VA.acces=await B.acces(VA.v)}catch(_){/* pas de réseau : l'écran garde ce qu'il avait */}throw x}VA.acces=await B.acces(VA.v)}

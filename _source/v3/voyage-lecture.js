@@ -157,9 +157,10 @@ async function vyEffacer(){const v=VYE.v,B=vyBase();if(!v||!v.mien||VYE.eff)retu
   vyLache();vyGStop();VYE.eff="Effacement…";vyDessine();
   try{await voyEffacer(B,v.id,vyRec(),e=>{VYE.eff={retrait:"Je ferme le voyage…",acces:"Je retire les accès…",photos:"Je retire les photos…",dossiers:"Je vide le reste…",fiche:"Dernière étape…"}[e]||"Effacement…";const b=document.querySelector("#vyB .vyeff");if(b)b.textContent="⏳ "+VYE.eff});
     await vyCopieOte(B.moi().uid,v.id);VYE.annuls=VYE.annuls.filter(x=>x.v!==v.id);VYE.eff="";
-    if(VYE.v&&VYE.v.id!==v.id){toast("Voyage effacé.");vyDessine();return} /* un autre voyage ouvert pendant ce temps : il reste à l'écran */
-    VYE.msg="Voyage effacé.";vyLache();VYE.v=null;VYE.tourV++;
-    while(vyHaut()&&vyHaut().vue!=="liste")VYE.pile.pop();vyDessine();syncHist();vyCharge()}
+    if(VYE.pile.some(h=>h.vue==="voyage"&&h.id===v.id)){vySortListe("Voyage effacé.");return}
+    /* parti ailleurs pendant ce temps (liste, autre voyage même encore en chargement, import) : cet écran reste */
+    toast("Voyage effacé.");const h=vyHaut();
+    if(h&&["liste","cartes","annees"].indexOf(h.vue)>=0)vyCharge();else{VYE.relire=true;if(h&&h.vue==="voyage"&&VYE.v)vyDessine()}}
   catch(e){VYE.eff="";toast(e&&e.code==="reseau"?"Effacement inachevé : il faut du réseau. Relance-le depuis le voyage.":"L'effacement n'a pas abouti.",6000);
     /* où en est-il vraiment ? on relit le voyage plutôt que de le supposer */
     if(VYE.v){const id=VYE.v.id;try{const v=await voyLire(B,id,vyRec());if(VYE.v&&VYE.v.id===id)VYE.v=v}catch(_){/* illisible pour l'instant */}vyDessine()}}}

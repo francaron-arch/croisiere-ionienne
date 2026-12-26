@@ -81,8 +81,8 @@ function vyMemoire(o){
       for(const[c,id,d,mode]of L){
         if(CONTENU.concat(PROPRIO).indexOf(c)<0||!voyIdOk(id)||mauvais(d))return refus();
         const avant=lu(v,c)[id],neuf=d===null?null:mode==="fusion"?sansNuls(Object.assign({},copie(avant)||{},copie(d))):copie(d);
-        /* photos : « ouverte » et « cachee » toujours présents, en oui ou non ; le propriétaire ne signe pas ce qu'il cache */
-        if(c==="photos"&&neuf&&(typeof neuf.ouverte!=="boolean"||typeof neuf.cachee!=="boolean"||(neuf.cachee&&neuf.cacheePar&&!(avant&&avant.cachee))))return refus();
+        /* photos : « ouverte » et « cachee » toujours présents, en oui ou non ; le propriétaire ne signe pas ce qu'il cache, et rien de visible ne garde de trace */
+        if(c==="photos"&&neuf&&(typeof neuf.ouverte!=="boolean"||typeof neuf.cachee!=="boolean"||(neuf.cachee?neuf.cacheePar&&!(avant&&avant.cachee):"cacheePar" in neuf||"cacheeAt" in neuf)))return refus();
         apres.push([c,id,neuf])}
       ecrits++;for(const[c,id,n]of apres){if(n===null)delete col(v,c)[id];else col(v,c)[id]=n}change();return true},
     /* mêmes contrats que fb/voyages.js : voir ses commentaires */

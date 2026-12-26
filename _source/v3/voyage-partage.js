@@ -140,11 +140,12 @@ async function vyChange(B){const avant=B.moi().uid;await B.connecter();const apr
   vyGStop();VYE.annuls=[];const n=await vyCopiesCombien(avant);
   if(n&&confirm("Effacer de ce téléphone "+(n>1?"les "+n+" voyages gardés":"le voyage gardé")+" avec l'ancien compte ?\nOK : effacer. Annuler : les garder, invisibles, jusqu'à son retour."))await vyCopiesOte(avant);
   await vyCompteVu(apres)}
+function vyAutreCompte(B){if(!vyHaut()||!VYE.v||VYE.v.copie||VYE.v.uid===B.moi().uid)return false;vySortListe("");return true}
 async function vyCompteFais(f){if(VYE.gg)return;VYE.gg=true;const B=vyBase();
   try{await f(B)}catch(e){toast(voyIssue(e)==="inconnu"?"Pas de réponse. Réessaie.":"La connexion Google n'a pas abouti.")}
   VYE.gg=false;
   /* un voyage ouvert avec un autre compte (rouvert pendant que la fenêtre Google attendait) quitte l'écran */
-  if(vyHaut()&&VYE.v&&!VYE.v.copie&&VYE.v.uid!==B.moi().uid){vySortListe("");return}
+  if(vyAutreCompte(B))return;
   if(vyHaut()&&["liste","cartes","annees"].indexOf(vyHaut().vue)>=0)vyCharge()}
 /* prévenu par Firebase, y compris d'un autre onglet : le voyage d'un autre compte quitte l'écran et la mémoire */
 function vyCompteChange(B){const u=B.moi().google?B.moi().uid:"";if(VYE.qui===u)return;VYE.qui=u;
@@ -162,7 +163,7 @@ function vyClicPartage(a,t){const id=t.dataset.id,P=VYE.pa;
   if(a==="partage"){if(VYE.v&&VYE.v.mien&&!VYE.v.copie)vyPaOuvre({vue:"partage"})}
   else if(a==="personnes")vyPaOuvre({vue:"personnes"});
   else if(a==="lien-g"){VYE.lienM="";if(VYE.gg)return true;VYE.gg=true;const B=vyBase(); /* la fenêtre s'ouvre dans le toucher lui-même : l'iPhone la bloquerait sinon */
-    vyChange(B).then(()=>{VYE.gg=false;vyLien()},e=>{VYE.gg=false;VYE.lienM=e&&/^(popup-closed-by-user|cancelled-popup-request|user-cancelled)$/.test(e.code)?"Fenêtre Google fermée. Réessaie quand tu veux.":"La connexion Google n'a pas abouti. Si tu lis ce lien dans une messagerie, ouvre-le dans Safari ou Chrome.";if((vyHaut()||{}).vue==="lien")vyDessine()})}
+    vyChange(B).then(()=>{VYE.gg=false;if(!vyAutreCompte(B))vyLien()},e=>{VYE.gg=false;VYE.lienM=e&&/^(popup-closed-by-user|cancelled-popup-request|user-cancelled)$/.test(e.code)?"Fenêtre Google fermée. Réessaie quand tu veux.":"La connexion Google n'a pas abouti. Si tu lis ce lien dans une messagerie, ouvre-le dans Safari ou Chrome.";if((vyHaut()||{}).vue==="lien")vyDessine()})}
   else if(a==="lien-re"){VYE.lienM="";vyLien()}
   else if(a==="lien-v3"){try{localStorage.setItem("ion27:v3","1")}catch(_){toast("Impossible de retenir ce choix sur cet appareil");return true}location.reload()}
   else if(a==="lien-env")vyLienEnvoie(id);

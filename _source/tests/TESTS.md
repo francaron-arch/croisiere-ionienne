@@ -559,6 +559,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E4043 | Compte refusé par un lien, puis réseau coupé : la copie gardée par l'autre compte ne se voit pas ; elle n'est pas effacée (#403) | auto (voyages-e2e.js) |
 | E4044 | « Ne plus essayer la 3.0 » chez une personne invitée : demande l'accord quand un voyage est gardé ; refusé, rien ne change ; accepté, copies effacées et 3.0 éteinte (#403) | auto (voyages-e2e.js) |
 | E4045 | Changer de compte pendant que la fenêtre Google attend, un voyage rouvert entre-temps : il quitte l'écran ; un voyage lu par un autre compte ne se garde pas (#403) | auto (voyages-e2e.js) |
+| E4046 | Effacer un voyage puis en ouvrir un autre avant la fin : l'autre reste à l'écran, même en chargement ; la liste ne propose plus l'effacé et reste utilisable (#400) | auto (voyages-e2e.js) |
+| E4047 | « Ne plus essayer la 3.0 » quand le téléphone refuse d'effacer les copies : une fenêtre le dit avant de recharger, et la marque reste (#403) | auto (voyages-e2e.js) |
 | L1 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import complet du voyage inventé, mêmes documents que la base en mémoire des essais d'écran | auto (émulateur) |
 | L2 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : qui lit quoi : non désigné, anonyme, désigné (photos ouvertes et non cachées seulement, aucune écriture), rien pendant un import inachevé | auto (émulateur) |
 | L3 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import coupé après chaque écriture puis repris : jamais « complet » avant la fin, même résultat qu'un import d'une traite | auto (émulateur) |

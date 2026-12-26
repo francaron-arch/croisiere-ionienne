@@ -162,4 +162,5 @@ async function vyCopiesFin(){vyGStop();if(!LS.get("ion27:vyc"))return;
   /* bloquée par un autre onglet : il la lâche (onversionchange) et elle s'efface juste après */
   const ok=await new Promise(r=>{try{const q=indexedDB.deleteDatabase(vyGNom());q.onsuccess=q.onblocked=()=>r(true);q.onerror=()=>r(false)}catch(_){r(false)}});
   /* ratée : la marque reste (on sait qu'il y a des copies) et la personne est prévenue */
-  if(ok)LS.set("ion27:vyc",null);else toast("Les copies gardées n'ont pas pu être effacées de ce téléphone : efface les données de ce site dans ses réglages.",9000)}
+  /* une vraie fenêtre : la page se recharge juste après, un message en bas d'écran ne se verrait pas */
+  if(ok)LS.set("ion27:vyc",null);else alert("Les copies gardées n'ont pas pu être effacées de ce téléphone : efface les données de ce site dans ses réglages.")}
