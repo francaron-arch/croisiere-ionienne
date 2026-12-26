@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
+  ';Object.assign(globalThis,{suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -544,6 +544,10 @@ test('U285 sous le podium : écart hors de portée tu, égalité de points avec 
 test('U56 correction en attente : terminée, ou perdue si publiée sans elle', () => {
   const j = { a: { text: 'n', k: ['text'] }, b: { text: 'n', k: ['text'] }, c: { text: 'n', k: ['text'] }, d: { text: 'n', k: ['text'] } };
   assert.deepEqual(plain(C.cnPending(j, [{ id: 'a', text: 'vieux' }], [{ id: 'b', text: 'n' }, { id: 'c', text: 'vieux' }])), { done: ['a', 'b'], lost: ['c', 'd'] });
+});
+test('U3670 correction du skipper : fiche du carnet retirée = perdue, toujours là = arrivée (#367)', () => {
+  const j = { a: { text: 'n', k: ['text'], c: 'carnet' }, b: { text: 'n', k: ['text'], c: 'carnet' }, c: { text: 'n', k: ['text'], c: 'carnetp' }, d: { text: '', k: ['day'], c: 'carnet' } };
+  assert.deepEqual(plain(C.cnPending(j, [], [{ id: 'a', text: 'recorrigée ailleurs' }])), { done: ['a', 'd'], lost: ['b', 'c'] });
 });
 test('U57 Alphabet radio : au moins deux leurres par lettre, même initiale, hors de l\'alphabet', () => {
   const box = {}; vm.createContext(box);
@@ -2159,4 +2163,21 @@ test('U3973 lecture par rôle : propriétaire tout, désigné les seules photos 
   const g2 = plain(G); g2.acces = {}; assert.equal((await VF.voyLire(VF.vyMemoire({ moi: { uid: 'a1', google: true, mel: 'ami@example.com' }, graine: g2, enLigne: () => true }), id, false).then(() => null, e => e)).code, 'refus');
   /* une erreur ne cite jamais le chemin ni le message d'origine */
   assert.equal(VF.voyCode({ code: 'permission-denied', message: 'voyages/secret refusé' }), 'refus'); assert.equal(VF.voyCode(new Error('timeout')), 'reseau'); assert.equal(VF.voyCode({ code: 'unavailable' }), 'reseau'); assert.equal(VF.voyCode(null), 'refus');
+});
+
+test('U348 · Remarques en attente : toutes gardées, reprise du message seul, envois en vol écartés (#348)', () => {
+  const plat = x => JSON.parse(JSON.stringify(x));
+  let f = C.retFile(null, null);
+  assert.deepEqual(plat(f), []);
+  f = C.retAvec(C.retAvec(f, { id: 'x', k: 'souci', t: 'un', a: 1 }), { id: 'y', k: 'idee', t: 'deux', a: 0 });
+  assert.deepEqual(plat(f.map(e => e.t)), ['un', 'deux']);
+  assert.deepEqual(plat(C.retAvec(f, { id: 'x', k: 'souci', t: 'un bis', a: 0 }).map(e => e.t)), ['un bis', 'deux']);
+  assert.deepEqual(plat(C.retSans(f, 'x').map(e => e.id)), ['y']);
+  assert.equal(C.retSans(f, undefined).length, 2);
+  assert.deepEqual(plat(C.retAProposer(f, new Set(['x', 'y'])).map(e => e.id)), ['x']);
+  /* le message unique d'une version d'avant rejoint la liste, sans écraser un identifiant pris */
+  const r = C.retFile(JSON.stringify([{ id: 'a0', t: 'déjà', a: 1 }]), JSON.stringify({ k: 'idee', t: 'ancien', a: 0 }));
+  assert.deepEqual(plat(r.map(e => [e.id, e.t, e.a])), [['a0', 'déjà', 1], ['a1', 'ancien', 0]]);
+  for (const x of ['{', '"texte"', '[null,1,{"id":"z"},{"t":"sans id"}]', '{"t":"pas une liste","id":"q"}'])
+    assert.deepEqual(plat(C.retFile(x, x === '{' ? '{' : null)), [], x);
 });

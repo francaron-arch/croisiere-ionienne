@@ -455,12 +455,15 @@ function wxArchive(date,now){return now-Date.parse(date+"T12:00:00Z")>90*864e5}
 function wxCiel(c){return c<=1?"soleil":c<=2?"éclaircies":c===3?"nuageux":c<=48?"brume":c<=67?"pluie":c<=77?"neige":c<=82?"averses":"orage"}
 /* Modification d'un souvenir : on n'envoie que ce qui a changé par rapport à ce qu'on avait
    ouvert, pour ne pas écraser ce qu'un autre a corrigé entre-temps sur un autre champ. */
-/* Corrections de propositions pas encore confirmées par le serveur (journal gardé sur le
-   téléphone : {id:{day,text,img,k:[champs changés]}}). Si la proposition a été publiée sans
-   elles (ou retirée), elles sont « perdues » et à rendre à leur auteur ; sinon, terminées. */
+/* Corrections pas encore confirmées par le serveur (journal gardé sur le téléphone :
+   {id:{day,text,img,k:[champs changés],c:liste corrigée}}). Proposition publiée sans elles (ou
+   retirée) : « perdues », à rendre à leur auteur ; sinon, terminées. Une fiche du carnet (c
+   "carnet") toujours là est terminée, même recorrigée depuis : la rendre ferait un doublon (#367).
+   Sans mot ni photo, il n'y a rien à rendre. */
 function cnPending(j,prop,pub){const done=[],lost=[];
   for(const id of Object.keys(j||{})){const e=j[id]||{},same=x=>(e.k||[]).every(k=>x[k]===e[k]),p=prop.find(x=>x.id===id),q=pub.find(x=>x.id===id);
-    if(p||(q&&same(q)))done.push(id);else lost.push(id)}
+    const arrivee=e.c==="carnet"?!!q:!!(p||(q&&same(q)));
+    if(arrivee||!e.text&&!e.img)done.push(id);else lost.push(id)}
   return{done,lost}}
 function cnPatch(base,next){const p={};for(const k of["day","text","img"])if(next[k]!==base[k])p[k]=next[k];return p}
 /* le lieu noté vaut pour le jour où il a été lu : déplacer un souvenir l'en détache (#315) */
@@ -726,6 +729,19 @@ const masqueCles=s=>String(s==null?"":s).replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]
 function retourDoc(kind,t,page,v,by,at){
   const txt=masqueCles(t).trim().slice(0,1000);if(!txt)return null;
   return{kind:["souci","idee","erreur"].includes(kind)?kind:"souci",t:txt,page:String(page||"").slice(0,60),v:String(v||"").slice(0,60),by:String(by||"").slice(0,40),at}}
+/* Les remarques que la base n'a pas encore acceptées (#348) : une liste, la plus ancienne d'abord,
+   car plusieurs peuvent être refusées avant qu'on rouvre la fenêtre. Une entrée = {id,k,t,a},
+   a = 1 : à renvoyer. brut = la liste rangée sur le téléphone ; ancien = le message seul des
+   versions d'avant, repris à la suite. Ce qui est illisible est écarté. */
+function retFile(brut,ancien){
+  const lire=s=>{try{return JSON.parse(s)}catch(_){return null}},ok=e=>!!e&&typeof e.t==="string"&&!!e.t;
+  const l=lire(brut),f=(Array.isArray(l)?l:[]).filter(e=>ok(e)&&typeof e.id==="string"),o=lire(ancien);
+  if(ok(o)){let n=0;while(f.some(e=>e.id==="a"+n))n++;f.push({id:"a"+n,k:o.k,t:o.t,a:o.a?1:0})}
+  return f}
+const retAvec=(f,e)=>f.some(x=>x.id===e.id)?f.map(x=>x.id===e.id?e:x):[...f,e];
+const retSans=(f,id)=>f.filter(x=>x.id!==id);
+/* À reproposer : tout sauf ce qui est parti depuis cette ouverture et attend sa réponse. */
+const retAProposer=(f,enVol)=>f.filter(e=>e.a||!enVol.has(e.id));
 /* Le jour du téléphone (« 2027-08-21 »), pas celui de Londres : à bord, le plafond repart à minuit (#129). */
 const jourLocal=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 /* Une erreur à signaler est un défaut de l'appli, pas une coupure de réseau ni un refus de la base. */

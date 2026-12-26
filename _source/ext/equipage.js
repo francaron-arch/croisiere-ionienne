@@ -22,11 +22,14 @@ function needMe(cb){if(VIS){toast("Lecture seule : mode visiteur");return}
    Le prénom s'écrit, sans liste à toucher (choix de François) : un prénom déjà pris demande « C'est toi ? ». */
 /* Le toucher qui ouvre la fenêtre, redoublé, tombait dessus : elle se refermait et le geste était perdu (#357).
    Dans la fenêtre, un toucher au même endroit qu'un toucher fait juste avant EN DEHORS d'elle ne fait rien. Deux
-   touchers dedans passent (« OK », puis le prénom corrigé et « OK » de nouveau), le clavier aussi (detail 0). */
+   touchers dedans passent (« OK », puis le prénom corrigé et « OK » de nouveau), le clavier aussi (detail 0).
+   Le champ prend la main dès « mousedown », avant le clic : sans le retenir là aussi, le clavier montait seul (#381). */
 let dernierDehors=null;
-document.addEventListener("click",e=>{if(!e.detail)return;const d={t:performance.now(),x:e.clientX,y:e.clientY};
-  if(!$("whoM").contains(e.target)){dernierDehors=d;return}
-  if(doubleToucher({ici:dernierDehors},"qui",d.t,d.x,d.y)){e.preventDefault();e.stopImmediatePropagation();return}
+const redouble=(e,t)=>$("whoM").contains(e.target)&&doubleToucher({ici:dernierDehors},"qui",t,e.clientX,e.clientY);
+document.addEventListener("mousedown",e=>{if(redouble(e,performance.now()))e.preventDefault()},true);
+document.addEventListener("click",e=>{if(!e.detail)return;const t=performance.now();
+  if(!$("whoM").contains(e.target)){dernierDehors={t,x:e.clientX,y:e.clientY};return}
+  if(redouble(e,t)){e.preventDefault();e.stopImmediatePropagation();return}
   dernierDehors=null},true);
 const presKey=()=>"ion27:pres:"+tripPath(TK,!!window.RECETTE);
 const PRES='<ul class="pres"><li><i aria-hidden="true">🗺️</i>La semaine, jour par jour</li><li><i aria-hidden="true">👍</i>Proposer une idée, donner ton avis</li><li><i aria-hidden="true">🎒</i>Ton sac, qui apporte quoi</li></ul><p class="presn">Ouvre-la une fois avec du réseau : ensuite le programme se lit même sans.</p>';
