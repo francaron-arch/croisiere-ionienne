@@ -1247,6 +1247,23 @@ T('E3361', 'Lien d\'une idée sur la fiche de l\'escale : touchable, avant comme
   await s.ctx.close(); p.errs.push(...s.errs);
   return p;
 });
+T('E380', 'Idée : un lien avec une apostrophe reste, à la saisie comme sur une idée déjà enregistrée (#380)', async () => {
+  const brut = "https://exemple.org/baie_d'Afales", bon = 'https://exemple.org/baie_d%27Afales';
+  const voir = q => q.$$eval('#shB a', l => l.filter(a => a.textContent.startsWith('Voir le lien')).map(a => a.getAttribute('href')));
+  /* idée enregistrée avant la correction */
+  const p = await page(); await open(p, { me: 'lea', db: { crew: CREW, ideas: { v1: { t: 'Vieille idée', cat: 'visite', la: 38.45, lo: 20.57, by: 'lea', at: 1, url: brut } } } }); await enter(p);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  ok(String(await voir(p)) === bon, 'ancienne idée : ' + await voir(p));
+  /* le formulaire la reprend et la garde à l'enregistrement, puis avec un nouveau lien */
+  await p.$eval('#shB [data-a="editIdea"]', e => e.click()); await sleep(500);
+  ok(await p.$eval('#ideaF [name="url"]', e => e.value) === bon, 'formulaire : lien perdu');
+  await p.$eval('#ideaF [name="url"]', e => { e.value = "https://exemple.org/l'anse"; });
+  await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(1200);
+  await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
+  ok(String(await voir(p)) === 'https://exemple.org/l%27anse', 'nouveau lien : ' + await voir(p));
+  await p.$eval('#shB a[target="_blank"]', e => e.scrollIntoView({ block: 'center' })); await shot(p, 'E380-lien');
+  return p;
+});
 T('E17', 'Escale retenue par le skipper : programme, trajets, milles, « à vérifier »', async () => {
   const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, ideas: { s1: PROP } } }); await enter(p);
   await crew(p, 'ideas'); await p.$eval('#crB [data-a="showIdea"]', e => e.click()); await sleep(800);
