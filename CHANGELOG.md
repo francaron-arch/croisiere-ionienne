@@ -2,7 +2,33 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.9.4
+Dans la vraie appli : 2.12.0
+
+## 2.12.0 · 26/12
+- Le carnet raconte la semaine : « Notre semaine » avec la carte et une photo par jour, puis une page par jour avec les mots, les photos, la route prévue et les lieux.
+- Le skipper publie plusieurs propositions d'un toucher. Une photo publiée se modifie ou se retire depuis son affichage en grand.
+
+## 2.11.3 · 26/12
+- Skipper : en ajoutant un resto ou un bar au programme, la fiche n'a plus qu'une liste « Jour » ; le jour choisi est bien gardé, même après « Déplacer sur la carte ».
+
+## 2.11.2 · 26/12
+- Depuis une journée, fermer « Chercher un lieu » rend l'idée commencée. Choisir un lieu trouvé garde le type, le lien, la photo et le « Pourquoi » déjà saisis.
+
+## 2.11.1 · 26/12
+- Accueil : sous un long message du skipper, « Urgences » reste entier à l'écran. Tant qu'un message n'est pas marqué « vu », le bouton se tient en haut.
+
+## 2.11.0 · 26/12
+- Carnet de bord : un bouton « Carnet » sur l'accueil, en toute saison ; après la croisière, « Revivre la croisière » l'ouvre.
+- On ajoute jusqu'à 10 photos d'un coup. La saisie reste sur le téléphone si l'appli se ferme, et « à envoyer » montre ce qui attend le réseau.
+
+## 2.10.0 · 26/12
+
+## 2.10.0 · 26/12
+- En liste, chaque journée se termine par « ＋ Ajouter à … » : propose un lieu ou une activité sans quitter le programme, et retrouve sous le jour les idées pas encore au programme. Une simple idée peut maintenant avoir un jour.
+- Carte, téléphone couché ou très petit écran : les boutons ne passent plus sous les fiches, qui s'ouvrent réduites (« Photos » les rouvre). La puce du filtre se pose au-dessus des fiches et ne cache plus d'escales.
+
+## 2.9.5 · 26/12
+- Carnet, skipper : « Enregistrer » demande avant de remplacer une météo corrigée sur un autre téléphone ; la saisie ne se perd plus quand le carnet bouge ou quand deux envois sont refusés.
 
 ## 2.9.4 · 26/12
 - Carnet, skipper : une correction de la météo abandonnée en fermant le panneau ne reste plus ouverte ; une correction refusée revient à l'écran.

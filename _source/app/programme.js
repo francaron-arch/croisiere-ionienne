@@ -22,7 +22,8 @@ const vertical=()=>desk()||VUEON;
 const cartes=()=>[...cardsEl.querySelectorAll(":scope>.card")]; /* sans les titres de jour */
 const carteKey=it=>it.k==="ov"?"ov:"+it.d:it.id;
 /* place de lecture : la première carte visible et sa hauteur à l'écran */
-function vueAncre(){const top=cardsEl.getBoundingClientRect().top,L=cartes(),i=L.findIndex(c=>c.getBoundingClientRect().bottom>top+60);
+function vueAncre(){const top=cardsEl.getBoundingClientRect().top,L=cartes(),v=L.findIndex(c=>c.getBoundingClientRect().bottom>top+60),
+    i=v<0?L.length-1:v; /* lecture sous la dernière fiche (bas de journée) : elle reste le repère */
   return i<0||!S.list[i]?null:{i,k:carteKey(S.list[i]),suite:S.list.slice(i+1).map(carteKey),dy:L[i].getBoundingClientRect().top-top}}
 /* fiche retirée entre-temps par un autre : la suivante prend sa place */
 function vueRemet(a){const K=S.list.map(carteKey),i=a?K.indexOf([a.k,...a.suite].find(k=>K.includes(k))):-1,c=cartes()[i];if(!c)return false;
@@ -42,11 +43,14 @@ function setVue(v){S.vue=v;try{localStorage.setItem("ion27:vue",v)}catch(_){}syn
 $("vueB").onclick=()=>setVue(VUEON?"carte":"liste");
 matchMedia("(min-width:900px)").addEventListener("change",syncVue);
 /* un titre devant la première carte de chaque jour, en vue semaine */
-function dayTitle(i){const de=j=>{const it=S.list[j];if(!it||it.k!=="st")return null;const d=DAYS.find(d=>seqOf(eff(d)).includes(it.id));return d||null},d=de(i),p=de(i-1);
+function dayTitle(i){const de=j=>{const it=S.list[j];if(!it||it.k!=="st")return null;return DAY[jourDe(it.id)]||null},d=de(i),p=de(i-1);
   return d&&d!==p?'<h2 class="dh">'+esc(d.D)+'</h2>':""}
 
 /* ---------- cartes d'escale ---------- */
-function cardsList(){if(S.top)return[{k:"ov",d:"top"}].concat(mustList().map(id=>({k:"st",id})));if(!S.day)return[{k:"ov",d:"week"}].concat(withValidated(S.long?W_LONG:W_MAIN).map(id=>({k:"st",id})));const d=eff(DAY[S.day]);return[{k:"ov",d:d.id}].concat(seqOf(d).filter(id=>BY[id]&&(BY[id].day!=="long"||S.long)).map(id=>({k:"st",id})))}
+/* le jour d'une carte : le premier qui passe par son escale */
+const jourDe=id=>{const d=DAYS.find(d=>seqOf(eff(d)).includes(id));return d?d.id:""};
+function cardsList(){if(S.top)return[{k:"ov",d:"top"}].concat(mustList().map(id=>({k:"st",id})));if(!S.day){const rang=id=>{const k=DAYS.findIndex(d=>d.id===jourDe(id));return k<0?DAYS.length:k}; /* les fiches d'un jour restent ensemble */
+    return[{k:"ov",d:"week"}].concat(withValidated(S.long?W_LONG:W_MAIN).map((id,i)=>({id,i})).sort((a,b)=>rang(a.id)-rang(b.id)||a.i-b.i).map(x=>({k:"st",id:x.id})))}const d=eff(DAY[S.day]);return[{k:"ov",d:d.id}].concat(seqOf(d).filter(id=>BY[id]&&(BY[id].day!=="long"||S.long)).map(id=>({k:"st",id})))}
 const actsNear=o=>POIS.filter(a=>a.near===o.id&&(a.day!=="long"||S.long));
 const chips=o=>'<div class="chips">'+[[o.dur,"⏱"],[o.dist,"↔"],[o.dplus,"⛰"]].filter(x=>x[0]).map(x=>'<span>'+x[1]+' '+esc(x[0])+'</span>').join("")+(o.lvl?'<span class="lv-'+o.lvl+'">'+esc(o.lvl)+'</span>':'')+'</div>';
 const starB=o=>o.star?'<span class="star">★ Incontournable</span>':'';
@@ -69,6 +73,7 @@ function ovCard(it,i){
 /* noFly : simple rafraîchissement ; en liste, la lecture ne bouge pas */
 function renderCards(focusId,noFly){const a=VUEON&&noFly?vueAncre():null;
   S.list=cardsList();const jours=VUEON&&!S.day&&!S.top;cardsEl.innerHTML=S.list.map((it,i)=>it.k==="ov"?ovCard(it,i):(jours?dayTitle(i):"")+stopCard(BY[it.id],i)).join("");
+  poseBlocs(); /* bas de chaque journée (ext/journee.js) */
   let i=focusId?S.list.findIndex(x=>x.id===focusId):0;if(i<0)i=0;if(!vueRemet(a))jumpTo(i);activate(i,noFly)}
 function cardOffset(i){const el=cartes()[i];if(!el)return 0;return vertical()?el.offsetTop-12:el.offsetLeft-(cardsEl.clientWidth-el.offsetWidth)/2}
 function jumpTo(i){const o=cardOffset(i);if(vertical())cardsEl.scrollTop=o;else cardsEl.scrollLeft=o}
@@ -94,5 +99,12 @@ function tapId(id){if(id.indexOf("xp:")===0){renderExplore();const el=$("xpi"+id
   let i=S.list.findIndex(x=>x.id===id);
   if(i<0){let d=isAct(o)?dayOfAct(o):o.day;if(o.day==="long"){S.long=true;if(!isAct(o))d=["agiaEfi","vassiliki"].includes(id)?"jeu":"ven"}setDay(d,id);setTimeout(()=>openSheet(id),300);return}
   openSheet(id)}
-$("grip").onclick=()=>{S.mini=!S.mini;dock.classList.toggle("mini",S.mini);$("gripT").textContent=S.mini?"Photos":"Réduire";$("grip").setAttribute("aria-expanded",!S.mini);requestAnimationFrame(()=>{jumpTo(S.act);if(!S.touched)goV(curView());else draw()})};
+function dockMini(on){S.mini=on;dock.classList.toggle("mini",on&&!$("app").classList.contains("liste"));$("gripT").textContent=on?"Photos":"Réduire";$("grip").setAttribute("aria-expanded",!on)}
+/* Écran très peu haut (téléphone couché) : des fiches pleines cacheraient les boutons de la carte, elles s'ouvrent donc réduites.
+   « Photos » les rouvre ; ce choix-là est ensuite gardé quand le téléphone tourne (#314). */
+const bas=matchMedia("(max-width:899px) and (max-height:540px)");let dockChoisi=false;
+function dockSelonEcran(){if(!dockChoisi&&S.mini!==bas.matches)dockMini(bas.matches)}
+/* recherche « autour d'un point » en cours : les fiches restent réduites, pinEnd les rouvrira. En liste, la place de lecture ne bouge pas. */
+bas.addEventListener("change",()=>{if(!dockChoisi&&!bas.matches&&XP&&XP.pin){pinMini=true;return}dockSelonEcran();requestAnimationFrame(()=>{if(!VUEON)jumpTo(S.act);if(!S.touched&&S.vb)goV(curView())})});dockSelonEcran();
+$("grip").onclick=()=>{dockChoisi=true;dockMini(!S.mini);requestAnimationFrame(()=>{jumpTo(S.act);if(!S.touched)goV(curView());else draw()})};
 

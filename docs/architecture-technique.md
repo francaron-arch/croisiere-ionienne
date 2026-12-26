@@ -1,6 +1,6 @@
 # Architecture technique
 
-État au 26/12/2026. En service chez l'équipage : v2.9.4.
+État au 26/12/2026. En service chez l'équipage : v2.12.0.
 
 ![Le code et sa fabrication](archi/4-code.png)
 
@@ -21,7 +21,7 @@ Aucune nouvelle dépendance n'entre sans être justifiée : un contrôle la refu
 
 Les sources sont dans `_source/` : `app/` (carte, programme, fiches, infos), `ext/` (équipage et skipper), `donnees/` (le contenu du voyage, séparé du code), `core.js` (les calculs et le nettoyage des données reçues).
 
-`build_repo.py` recolle le tout en **une seule page**, `index.html` (environ 700 Ko), prépare la copie hors ligne (`sw.js`) et, à la demande, `fb.js` (environ 500 Ko). Ces trois fichiers sont **fabriqués** : on ne les modifie pas à la main.
+`build_repo.py` recolle le tout en **une seule page**, `index.html` (environ 760 Ko), prépare la copie hors ligne (`sw.js`) et, à la demande, `fb.js` (environ 500 Ko). Ces trois fichiers sont **fabriqués** : on ne les modifie pas à la main.
 
 La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fonction (milieu), refonte (premier).
 
@@ -43,15 +43,15 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 
 - **Base** : un dossier par voyage, avec une rubrique par sujet (équipage, idées, votes, listes, résas, annonces, programme, journées, carnet, bateau, quiz…). La recette a ses dossiers à part. Détail des champs et droits : planche 5 et [firestore.rules](../firestore.rules).
 - Deux autres rubriques : les notes d'équipage et les totaux d'usage de la semaine.
-- **Téléphone** : la copie hors ligne de l'appli (une nouvelle version ne reprend que les fichiers changés), la copie locale de la base, et de petits réglages (clé du voyage, prénom, sac, annonces vues, gestes déjà comptés dans la semaine).
+- **Téléphone** : la copie hors ligne de l'appli (une nouvelle version ne reprend que les fichiers changés), la copie locale de la base, et de petits réglages (clé du voyage, prénom, sac, annonces vues, gestes déjà comptés dans la semaine, ajout au carnet pas encore envoyé, photos comprises).
 - **Restent sur le téléphone** : la position GPS (jamais enregistrée ni envoyée) et la liste « Mon sac ».
 
 ## Tests
 
 | Contrôle | Vérifie |
 |---|---|
-| Tests unitaires (`unit.js`) | les calculs et les filtres : 110 en 2.9.4 |
-| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 170 en 2.9.4, répartis sur 4 machines de GitHub |
+| Tests unitaires (`unit.js`) | les calculs et les filtres : 118 en 2.12.0 |
+| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 186 en 2.12.0, répartis sur 4 machines de GitHub |
 | Faux Firebase (émulateur) | les droits, la sauvegarde et la restauration |
 | ESLint | les erreurs de code |
 | `controles.py` | secrets, dépendances, tests retirés, correctif sans test, contenu écrit dans le code |
@@ -73,4 +73,4 @@ Le [catalogue](../_source/tests/TESTS.md) dit ce qui se teste aussi à la main s
 
 ## Sauvegarde
 
-Chaque lundi ; copies gardées environ un mois et toujours les 4 dernières. Une restauration laisse le lien visiteur du jour tel qu'il est. La restauration est répétée chaque mois sur une fausse base. Règle : [sauvegarde.md](../.claude/rules/sauvegarde.md).
+Chaque lundi, et programmée chaque nuit du 21 au 29 août (les photos de la croisière) ; copies gardées environ un mois et toujours les 4 dernières. Une restauration laisse le lien visiteur du jour tel qu'il est. La restauration est répétée chaque mois sur une fausse base. Règle : [sauvegarde.md](../.claude/rules/sauvegarde.md).

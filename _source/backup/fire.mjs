@@ -3,8 +3,11 @@
    Cloud Datastore » ; le rôle « Utilisateur » est ajouté le temps d'une restauration.
    FIRESTORE_EMULATOR_HOST : faux Firebase pour les tests (aucun secret nécessaire). */
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+
+const { lots } = createRequire(import.meta.url)('./lib.js');
 
 export function connect() {
   let app;
@@ -31,11 +34,11 @@ export function connect() {
       return refs.size;
     },
     async apply(k, c, saved, plan) {
-      // écritures par lots de 400 (limite Firestore : 500 opérations par lot)
       const ops = [...plan.del.map(id => ['del', id]), ...plan.write.map(id => ['set', id])];
-      for (let i = 0; i < ops.length; i += 400) {
+      // un effacement ne pèse que son chemin ; une fiche, sa taille (les photos sont dedans)
+      for (const lot of lots(ops, ([op, id]) => 200 + (op === 'set' ? Buffer.byteLength(JSON.stringify(saved[id]) || '') : 0))) {
         const b = db.batch();
-        for (const [op, id] of ops.slice(i, i + 400)) { const r = db.doc('trips/' + k + '/' + c + '/' + id); op === 'del' ? b.delete(r) : b.set(r, saved[id]); }
+        for (const [op, id] of lot) { const r = db.doc('trips/' + k + '/' + c + '/' + id); op === 'del' ? b.delete(r) : b.set(r, saved[id]); }
         await b.commit();
       }
     },

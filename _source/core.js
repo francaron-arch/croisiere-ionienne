@@ -17,6 +17,8 @@ const okUrl=x=>typeof x==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(x);
 const okImg=x=>okUrl(x)||(typeof x==="string"&&x.length<350000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x));
 const okDocs=l=>(Array.isArray(l)?l:[]).filter(d=>d&&okId(d.id));
 const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"],PDAYS=["dim","lun","mar","mer","jeu","ven"];
+/* le jour d'une idée (#316) : une escale se propose du dimanche au vendredi, une simple idée n'importe quel jour du voyage */
+const jourIdee=(stop,day)=>(stop?PDAYS:CDAYS).includes(day)?day:"";
 /* un texte reste un texte, un nombre le devient ; tout le reste (objet, liste, vrai/faux) est vidé */
 const txtOf=v=>typeof v==="string"?v:typeof v==="number"&&isFinite(v)?String(v):"";
 const numOf=v=>typeof v==="number"&&Math.abs(v)<=864e13?v:0; /* au-delà, ce n'est plus une date */
@@ -62,10 +64,10 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     if(Array.isArray(d.seq))q.seq=d.seq.filter(okId);
     out[id]=q}
   return out}
-function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(i=>({...i,t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
+function cleanIdeas(l){return okDocs(l).filter(i=>typeof i.la!=="number"||isFinite(i.la)).map(({from,...i})=>({...i,t:txtOf(i.t),note:txtOf(i.note),cat:typeof i.cat==="string"?i.cat:"autre",
   near:okId(i.near)?i.near:"",url:okUrl(i.url)?i.url:"",img:okImg(i.img)?i.img:"",imgc:typeof i.imgc==="string"?i.imgc.slice(0,160):"",
   la:typeof i.la==="number"&&typeof i.lo==="number"&&isFinite(i.lo)?i.la:null,lo:typeof i.lo==="number"?i.lo:null,
-  likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:PDAYS.includes(i.day)?i.day:"",by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}
+  likes:okVotes(i.likes),nons:okVotes(i.nons),stop:STOP_T.includes(i.stop)?i.stop:"",day:jourIdee(STOP_T.includes(i.stop)?i.stop:"",i.day),by:okId(i.by)?i.by:null,prog:okId(i.prog)?i.prog:null,del:typeof i.del==="number"&&isFinite(i.del)&&i.del>0?i.del:0}))}
 /* Listes, votes, résas, annonces et réglages (#145) : une ligne sans texte est ignorée, un champ du
    mauvais type est vidé, le reste de l'onglet s'affiche. */
 function cleanBring(l){return okDocs(l).map(b=>({...b,t:txtOf(b.t),who:okId(b.who)?b.who:null,by:okId(b.by)?b.by:null,at:numOf(b.at)})).filter(b=>b.t)}
@@ -291,6 +293,9 @@ function wxNuit(days,day){const d=days[day==="s28"?"ven":day];return d&&d.night|
 function wxFinie(date,ici){return ici>=date+"T20"}
 /* Le jour noté le plus proche d'un jour sans météo (à égalité, le précédent) : sa météo est proposée à la saisie. */
 function wxProche(wx,day){const i=CDAYS.indexOf(day);return CDAYS.filter(d=>d!==day&&wx[d]).sort((a,b)=>Math.abs(CDAYS.indexOf(a)-i)-Math.abs(CDAYS.indexOf(b)-i)||CDAYS.indexOf(a)-CDAYS.indexOf(b))[0]||""}
+/* « Enregistrer » remplacerait-il la correction d'un autre ? Oui si la météo notée à la main a changé depuis
+   l'ouverture du formulaire et diffère de la saisie. Une météo calculée se remplace sans demander. */
+function wxConflit(avant,ici,saisie){const sig=w=>w?[w.kn,w.dir,w.code,w.t].join():"";return!!ici&&!ici.auto&&sig(ici)!==sig(avant)&&sig(ici)!==sig(saisie)}
 /* La prévision garde environ 92 jours de passé ; au-delà, seule l'archive répond. */
 function wxArchive(date,now){return now-Date.parse(date+"T12:00:00Z")>90*864e5}
 function wxCiel(c){return c<=1?"soleil":c<=2?"éclaircies":c===3?"nuageux":c<=48?"brume":c<=67?"pluie":c<=77?"neige":c<=82?"averses":"orage"}
@@ -304,6 +309,27 @@ function cnPending(j,prop,pub){const done=[],lost=[];
     if(p||(q&&same(q)))done.push(id);else lost.push(id)}
   return{done,lost}}
 function cnPatch(base,next){const p={};for(const k of["day","text","img"])if(next[k]!==base[k])p[k]=next[k];return p}
+/* ---------- ajouter au carnet (#315) ----------
+   Une feuille d'ajout prend jusqu'à CN_MAX photos, une proposition par photo. */
+const CN_MAX=10;
+/* « 21 – 28 août 2027 », d'après les intitulés du premier et du dernier jour (#315) */
+function cnPeriode(a,b,annee){const d=a.split(" "),f=b.split(" ");return d[1]+(d[2]===f[2]?"":" "+d[2])+" – "+f[1]+" "+f[2]+" "+annee}
+/* Jour proposé : celui d'aujourd'hui, et avant 4 h du matin celui de la veille (la soirée). Hors de
+   la croisière : aucun, c'est à la personne de choisir. jours : {numéro du mois: identifiant}. */
+function cnJour(t,annee,mois,jours){const d=new Date(t-4*3600e3);
+  return d.getFullYear()===annee&&d.getMonth()===mois&&jours[d.getDate()]||""}
+/* Brouillon relu du téléphone : mêmes filtres que le reste, ou null s'il n'y a rien à garder. */
+function cnBrouillon(d){if(!d||typeof d!=="object")return null;
+  const imgs=(Array.isArray(d.imgs)?d.imgs:[]).filter(x=>x&&okId(x.id)&&x.img&&okImg(x.img)).slice(0,CN_MAX).map(x=>({id:x.id,img:x.img}));
+  const text=typeof d.text==="string"?d.text.slice(0,400):"";
+  const reste=d.reste>0&&d.reste<=CN_MAX?Math.floor(d.reste):0;
+  if(!imgs.length&&!text&&!reste)return null;
+  /* lost : la correction refusée que ce brouillon remplace, à retirer du journal une fois envoyée */
+  return{day:CDAYS.includes(d.day)?d.day:"",text,imgs,...(reste?{reste}:{}),...(okId(d.lost)?{lost:d.lost}:{})}}
+/* Identifiant qu'une proposition n'a pas le droit de prendre en entrant au carnet : la collection
+   des propositions est ouverte à tous, elle ne doit écraser ni la météo, ni le livre de bord, ni un
+   souvenir déjà publié. */
+const cnReserve=(id,pub)=>/^(meteo|bord|pos)-/.test(id)||(pub||[]).some(x=>x.id===id);
 
 /* ---------- trajets en mer (v1.20) ----------
    Une escale ajoutée ou déplacée n'a pas de trajet dessiné à la main : on le calcule sur le
@@ -376,6 +402,14 @@ function dayAlerts(d){const a=[];if(d.id==="s28")return a;
 /* ---------- suppression d'une escale retenue (v1.20.5) ---------- */
 /* Une idée n'est « au programme » que si sa fiche existe encore : supprimée, elle redevient à retenir. */
 const ideaInProg=(i,prog)=>!!i.prog&&!(prog&&prog[i.prog]&&prog[i.prog]._del);
+/* Les propositions d'un jour, sous la journée en liste (#316) : pas encore au programme, les plus soutenues
+   d'abord, puis les plus anciennes. */
+function ideesDuJour(ideas,day,prog){const n=i=>Object.keys(i.likes||{}).filter(k=>i.likes[k]).length;
+  return ideas.filter(i=>i.day===day&&!ideaInProg(i,prog)).sort((a,b)=>n(b)-n(a)||(a.at||0)-(b.at||0))}
+/* Où clore chaque journée dans la liste de la semaine (#316). cartes : le jour de chaque carte, dans l'ordre
+   affiché ("" pour le résumé) ; jours : les jours du voyage. Rend, dans l'ordre des jours, la carte après
+   laquelle poser la journée, et si elle n'a aucune carte (il lui faut alors son titre). */
+function planJours(cartes,jours){let k=0;return jours.map(day=>{const der=cartes.lastIndexOf(day);if(der>k)k=der;return{day,apres:k,vide:der<0}})}
 /* Supprimer la nuit d'une journée : les anciennes nuits passées en pause bain à sa place sont à rétablir.
    seqs : étapes de chaque journée ; home : étapes du jour de l'escale, si elle a déjà été retirée.
    Dans chaque journée qui n'aurait plus de nuit, on prend l'escale qui est aujourd'hui un bain et qui
@@ -526,6 +560,16 @@ function genresIdee(cles,actuel){return cles.filter(k=>k!=="mouillage"||actuel==
 function genreCoche(proposes,cat){return proposes.includes(cat)?cat:cat==="mouillage"?"plage":"resto"}
 /* Une escale n'a pas de genre à choisir : il découle de son type. */
 function genreEnregistre(stop,choisi){return stop?({nuit:"mouillage",bain:"plage"})[stop]||"autre":choisi||"autre"}
+
+/* ---------- lieu trouvé, saisie déjà commencée (#327) ---------- */
+/* b : l'idée mise de côté pendant la recherche ; lieu : ce que le résultat propose (note, lien, photo).
+   Ce qui a été tapé ou choisi à la main passe devant. « auto » retient ce que la recherche avait rempli :
+   choisir un autre lieu le remplace, pour ne pas garder le lien ou la photo du lieu précédent.
+   La photo et son crédit vont toujours ensemble. */
+function lieuDansSaisie(b,lieu){const a=b.auto||{},tape=k=>!!b[k]&&b[k]!==a[k],
+    auto={note:String(lieu.note||"").slice(0,400).trim(),url:String(lieu.url||"").trim(),img:lieu.img||""},photo=tape("img");
+  return{stop:b.stop||"",note:tape("note")?b.note:auto.note,url:tape("url")?b.url:auto.url,
+    img:photo?b.img:auto.img,imgc:photo?b.imgc||"":lieu.imgc||"",auto}}
 
 /* ---------- feuille de route à imprimer (#90) ---------- */
 /* Une ligne par journée. La nuit n'est écrite que si elle est prévue (mouillage ou port de base) :

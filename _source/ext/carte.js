@@ -25,7 +25,11 @@ function setFlt(f){S.flt=S.flt===f?null:f;S.sel=null;
   L.insertAdjacentHTML("afterbegin",'<p class="lgh">Touche une ligne pour ne voir que ce type sur toute la semaine.</p>');
   L.addEventListener("click",e=>{const d=e.target.closest("[data-flt]");if(d)setFlt(d.dataset.flt)});
   L.addEventListener("keydown",e=>{const d=e.target.closest("[data-flt]");if(d&&(e.key==="Enter"||e.key===" ")){e.preventDefault();setFlt(d.dataset.flt)}});
-  $("legB").insertAdjacentHTML("afterend",'<button id="fltB" class="fltb" hidden></button>');$("fltB").onclick=()=>setFlt(S.flt)}
+  $("grip").insertAdjacentHTML("beforebegin",'<button id="fltB" class="fltb" hidden></button>');$("fltB").onclick=()=>setFlt(S.flt);
+  /* la puce se pose au-dessus des fiches, à côté de « Réduire » : dans la colonne de gauche elle couvrait des escales (#314).
+     Grand écran : les fiches sont sur le côté, elle se pose en haut au milieu de la carte, dans la marge que le cadrage laisse libre */
+  const large=matchMedia("(min-width:900px)"),range=()=>{if(large.matches)$("mapbox").append($("fltB"));else $("grip").before($("fltB"));draw()};
+  large.addEventListener("change",range);if(large.matches)range()}
 /* ---------- barre des jours : toute la semaine d'un coup d'œil, largeur selon les milles ---------- */
 $("top").insertAdjacentHTML("beforeend",'<nav id="dayBar" aria-label="Jours, largeur selon les milles à faire"></nav>');
 $("dayBar").addEventListener("click",e=>{const b=e.target.closest(".dseg");if(!b)return;const d=b.dataset.d,cur=S.top?"top":S.day;setDay(!d||cur===d?null:d)});
@@ -124,7 +128,7 @@ function planStop(id,o,day,old){const d=DAY[day],prog={},i=DAYS.indexOf(d);let s
   return{prog,days:{[day]:{seq}}}}
 let RET=null;
 function newStopOf(i){return{type:i.stop,name:i.t,short:i.t.length>22?i.t.slice(0,21)+"…":i.t,pitch:i.note?i.note.split(/[.!?]/)[0]:"",desc:i.note||"",la:i.la,lo:i.lo,when:"",tip:i.url?"Lien : "+i.url:"",prop:1,cok:[]}}
-function retainPanel(i){if(!RET||RET.idea!==i.id)RET={idea:i.id,id:"u"+rid(8),day:i.day||(i.near&&PDAYS.includes(dayOf(i.near))?dayOf(i.near):"dim"),old:"bain"};
+function retainPanel(i){if(!RET||RET.idea!==i.id||RET.jour!==i.day)RET={jour:i.day,idea:i.id,id:"u"+rid(8),day:i.day||(i.near&&PDAYS.includes(dayOf(i.near))?dayOf(i.near):"dim"),old:"bain"};
   return'<div class="ret" id="retB">'+retainBody(i)+'</div>'}
 function retainBody(i){const d=DAY[RET.day],night=d.night&&BY[d.night],o=newStopOf(i);
   const before=dayLen(d),stops=planStop(RET.id,o,RET.day,RET.old),after=tryProg({...stops.prog,[RET.id]:o},stops.days)[RET.day];
