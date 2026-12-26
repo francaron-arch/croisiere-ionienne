@@ -2601,6 +2601,10 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
   /* la zone qui répond au doigt fait 44 points, même quand le dessin du bouton est plus bas (#280) */
   const petites = sel => p.$$eval(sel, l => l.filter(e => e.offsetParent).filter(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return ![-21.5, 21.5].every(d => e.contains(document.elementFromPoint(x, y + d))); }).map(e => e.id || e.textContent.trim()).join());
   ok(!(await petites('#todoH button, #splash .sbt > button')), 'cible de moins de 44 points : ' + await petites('#todoH button, #splash .sbt > button'));
+  /* pastilles sur deux rangées (police plus large d'un téléphone) : les zones ne se recouvrent pas (#315) */
+  const large = await p.addStyleTag({ content: '#todoH .pas button{letter-spacing:2px!important}' }); await sleep(200);
+  ok(!(await petites('#todoH button')), 'pastilles sur deux rangées : ' + await petites('#todoH button'));
+  await large.evaluate(e => e.remove());
   ok(await p.$eval('#todoH', e => e.getBoundingClientRect().height <= 100) && await p.$eval('#todoH .pas button:first-child', e => e.classList.contains('inv')), 'bloc trop haut, ou quiz pas en premier');
   await p.click('#todoH [data-todo="quiz"]'); await sleep(600); ok(/Le grand quiz/.test(await txt(p, '#crB h2')), 'quiz');
   /* « retour » du téléphone : depuis le cadre, on revient à l'accueil */
