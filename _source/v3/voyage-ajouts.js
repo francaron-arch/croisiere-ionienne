@@ -48,7 +48,7 @@ async function vyFoFichiers(input){const F=VYE.fo,f=[...input.files||[]],M=voyAj
       try{const i=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=url});const j=await vyJpeg(i,i.naturalWidth,i.naturalHeight,1200,M.img);if(j)F.imgs.push(j.t);else rate++}finally{URL.revokeObjectURL(url)}}
     catch(_){rate++}}
   F.occupe=false;if(rate)F.msg=rate+" photo(s) que le téléphone n'a pas pu préparer.";if(VYE.fo===F)vyFoDessine()}
-async function vyFoEnvoie(){const F=VYE.fo,v=VYE.v,B=vyBase();if(!F||!v||F.occupe)return;
+async function vyFoEnvoie(){const F=VYE.fo,v=VYE.v;if(!F||!v||F.occupe)return;
   const nom=voyTexte(F.nom,voyAjoutMax().nom),texte=voyTexte(F.texte,voyAjoutMax().texte),uid=F.uid;
   if(!nom){F.msg="Écris ton nom : il signe ton ajout.";vyFoDessine();return}
   if(!texte&&!F.imgs.length){F.msg="Ajoute une photo ou une note.";vyFoDessine();return}

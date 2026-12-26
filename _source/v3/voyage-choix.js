@@ -63,7 +63,7 @@ function vyChRange(id,etape){return vyChFais(f=>{const p=f.photos.find(x=>x.id==
 async function vyChRetire(id){const C=VYE.ch,v=VYE.v;if(!C||!v||!confirm("Retirer cette photo ? Elle disparaît pour tout le monde ; tu pourras la remettre dans « Photos retirées »."))return;
   if(!navigator.onLine){C.msg=vyEcMsg("hs");vyChDessine();return}
   try{await vyBase().cacher(v.id,id,true);C.msg="Photo retirée.";C.sel="";
-    VYE.defaire=VYE.defaire.filter(x=>x.v===v.id).concat([{v:v.id,libelle:"photo retirée",fait:()=>({E:[["photos",id,{cachee:false},"maj"]],libelle:"photo retirée",attendus:[["photos",id,{cachee:true}]]})}])}catch(e){C.msg=vyEcMsg(vyEcCode(e))}
+    VYE.defaire=VYE.defaire.filter(x=>x.v===v.id).concat([{v:v.id,libelle:"photo retirée",fait:()=>({E:[["photos",id,{cachee:false,cacheePar:null,cacheeAt:null},"maj"]],libelle:"photo retirée",attendus:[["photos",id,{cachee:true}]]})}])}catch(e){C.msg=vyEcMsg(vyEcCode(e))}
   await vyRelit();if(VYE.ch===C)vyChDessine()}
 
 /* ---------- ajouter depuis le téléphone ----------

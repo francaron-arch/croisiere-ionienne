@@ -805,3 +805,24 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - La copie est rangée à part (`voyages-gardes`), hors de ce que les mises à jour vident. Elle ne contient ni adresse, ni note du skipper, ni photo retirée. Garder un voyage n'ajoute aucune carte détaillée.
 
 **Limites connues** : une photo déjà vue ou une capture d'écran ne se reprennent pas. « Annuler » ne survit pas à la fermeture de l'appli. Les photos s'ouvrent aux autres avec le ticket #404. Non vérifié : vrai téléphone, Safari, vraie fenêtre Google, lien ouvert depuis une messagerie.
+
+### Voyages passés : choisir les photos, corriger une journée, ajouter (#404, #405, #406)
+🧪 26/12/2026, **pas encore dans la recette**. Plan : `_source/plans/2026-12-26-corriger-completer-voyages.md`. Code : `voyage-choix.js`, `voyage-corriger.js`, `voyage-ajouts.js`, `voyage-ecrire.js`, `voyage-corrige-regles.js`.
+
+**Choisir les photos (#404), skipper**
+- Quand je touche « Choisir les photos », je les vois jour par jour et lieu par lieu, « Montrée » ou « Toi seul ». Chaque photo s'ouvre une par une, il n'y a pas de « tout montrer ». Une photo proposée « pour toi seul » demande un accord, avec la raison.
+- Je mets jusqu'à trois couvertures parmi les photos montrées, je choisis la photo du jour, je range une photo dans une autre étape, j'en retire ou j'en ajoute depuis le téléphone (« Ajouter et montrer » ou « pour moi seul », 400 photos au plus par voyage).
+- « Annuler » défait la dernière action, puis la précédente, tant que l'appli n'est pas fermée.
+
+**Corriger une journée (#405), skipper**
+- Titre, transport, note, vent, houle, milles du jour ; étapes : nom, type, heure, note, moyen et milles du trajet, ordre, retrait, ajout et déplacement d'un point sur la carte.
+- Rien ne part avant « Enregistrer ». Un trajet dont le départ ou la position change perd ses milles. Aucun chemin en mer n'est calculé : les milles se tapent, la distance à vol d'oiseau est proposée.
+- Journée changée sur un autre appareil : je choisis d'appliquer mes changements par-dessus, ou de garder les leurs.
+- Une relance d'import ne remplace pas ce que j'ai corrigé, mes couvertures ni mes photos ajoutées.
+
+**Ajouter (#406), personne désignée**
+- « ＋ Ajouter ma photo ou ma note » : un jour, une étape si je veux, des photos (20 au plus, réduites, sans position ni date), une note, mon nom. Les personnes du voyage le voient tout de suite, sans relecture.
+- Sans réseau, l'ajout reste « Pas encore envoyé » sur le téléphone et part au retour du réseau, une seule fois.
+- Je retire le mien (avec « Annuler ») ; toute personne du voyage peut cacher un ajout, le skipper décide dans « Photos retirées » et peut nommer les personnes.
+- Les ajouts ne sont pas dans la copie gardée pour la mer. Le skipper n'ajoute pas de note : ses textes vont dans la journée.
+

@@ -689,7 +689,7 @@ T('E4038', 'Petit écran, paysage et mode sombre : rien ne déborde sur retirer,
 /* =================== CHOISIR, CORRIGER, AJOUTER (tickets 404 à 406) =================== */
 const photo = (p, id, x) => etat(p).then(E => E.voyages[id].cols.photos[x]);
 const sel = async (p, s, v) => { await p.$eval(s, (e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, v); await sleep(400); };
-T('E4041b', 'Choisir : montrer une par une (photo proposée « toi seul » : raison et accord), trois couvertures au plus, ranger ailleurs, annuler ; hors ligne rien n\'est écrit', async () => {
+T('E4049', 'Choisir : montrer une par une (photo proposée « toi seul » : raison et accord), trois couvertures au plus, ranger ailleurs, annuler ; hors ligne rien n\'est écrit', async () => {
   const g = await graine(), id = Object.keys(g.voyages)[0], p = await page(); await dansVoyage(p, SK, g);
   await clic(p, '#vyB [data-vy="choix"]', 900); ok(await vue(p) === 'choix', 'écran : ' + await vue(p));
   ok(/0 montrées sur 5/.test(await txt(p, '#vyB')), 'compte : ' + (await txt(p, '#vyB')).slice(0, 200));

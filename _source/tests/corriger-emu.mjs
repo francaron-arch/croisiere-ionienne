@@ -9,11 +9,10 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
 import { initializeApp } from 'firebase/app';
-import { getFirestore, connectFirestoreEmulator, doc, setDoc, updateDoc, getDoc, getDocs, collection, Timestamp } from 'firebase/firestore';
+import { getFirestore, connectFirestoreEmulator, doc, setDoc, updateDoc, getDocs, collection, Timestamp } from 'firebase/firestore';
 import { getAuth, signInAnonymously, connectAuthEmulator, GoogleAuthProvider, linkWithCredential, signInWithCredential } from 'firebase/auth';
 import { declarer } from './regles-emu.mjs';
-import { accesVoyages, adressePropre } from '../v3/fb/voyages.js';
-import { ouvreVoyages } from '../v3/fb/entree.js';
+import { accesVoyages } from '../v3/fb/voyages.js';
 
 const { planVoyage } = createRequire(import.meta.url)('../backup/lib.js');
 const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout, Date }; vm.createContext(b);
@@ -36,7 +35,6 @@ async function proprietaire(k, sub) {
   await setDoc(at(b + '/meta/owner'), { uid }); await setDoc(at('skippers/' + uid), { k }); return x;
 }
 const code = async (p, c, quoi) => { let e = null; try { await p; } catch (x) { e = x; } assert.ok(e, quoi + ' : accepté au lieu de « ' + c + ' »'); assert.equal(e.code, c, quoi); assert.equal(Object.keys(e).length, 1, quoi + ' : plus qu\'un code'); };
-const attend = async (f, quoi, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return; await new Promise(r => setTimeout(r, 40)); } throw new Error('attendu en vain : ' + quoi); };
 
 const MEL1 = 'un-' + T + '@example.com', MEL2 = 'deux-' + T + '@example.com', MEL3 = 'trois-' + T + '@example.com';
 const sk = await proprietaire(K, 'g-corr-' + T), a1 = await parGoogle('g-p1-' + T, MEL1), a2 = await parGoogle('g-p2-' + T, MEL2), a3 = await parGoogle('g-p3-' + T, MEL3);
@@ -61,14 +59,14 @@ const mondes = [await monde(reel('c1' + T)), await monde(memoire('c1' + T))];
 const jour = '2031-05-10', aj = (texte, extra = {}) => ({ nom: 'Capitaine', texte, jour, ...extra });
 
 /* C1 : les refus. Chaque geste interdit doit échouer, et ne rien changer. */
-for (const W of mondes) { const { S, A, B, C, v } = W, q = s => W.nom + ' : ' + s;
+for (const W of mondes) { const { A, B, C, v } = W, q = s => W.nom + ' : ' + s;
   assert.equal(await A.photo(v, 'p3'), null, q('photo fermée lue')); assert.equal(await A.grande(v, 'p3'), null, q('grande image fermée lue'));
   await code(A.dossier(v, 'ajouts'), 'permission-denied', q('dossier des ajouts entier'));
   await code(A.ajouts(v, true), 'permission-denied', q('ajouts cachés compris'));
   await code(A.corriger(v, [['jours', jour, { titre: 'Changé' }, 'maj']], []), 'permission-denied', q('écrire un jour'));
   await code(A.lot(v, [['photos', 'p3', photo(jour, true)]]), 'permission-denied', q('ouvrir une photo'));
   await code(A.majFiche(v, { titre: 'Autre' }), 'permission-denied', q('renommer le voyage'));
-  const idA = VF.voyAjoutId(A.moi().uid, 0), idB = VF.voyAjoutId(B.moi().uid, 0);
+  const idA = VF.voyAjoutId(A.moi().uid, 0);
   await A.ajouter(v, idA, aj('Vent de nord'));
   await code(B.ajouter(v, idA, aj('À sa place')), 'permission-denied', q('modifier l\'ajout d\'une autre personne'));
   await code(B.oterAjout(v, idA), 'permission-denied', q('supprimer l\'ajout d\'une autre personne'));
