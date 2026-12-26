@@ -545,6 +545,13 @@ function cleanBoat(l,champs){const d=(Array.isArray(l)?l:[]).find(x=>x&&x.id==="
     if(c.id==="indicatif")v=v.toUpperCase();
     if(v)o[c.id]=v});
   return o}
+/* Photos du bateau remplacées par le skipper (#299) : un document « photo-<emplacement> » par image,
+   dans le même dossier que la fiche. Seuls les emplacements présents sur la page sont gardés, et une
+   image intégrée JPEG (jamais une adresse). Image vide : photo d'origine remise. */
+function boatPhId(slot){return"photo-"+slot}
+function cleanBoatPh(l,slots){const o={};okDocs(l).forEach(d=>{const s=(slots||[]).find(x=>boatPhId(x)===d.id);
+  if(s&&typeof d.img==="string"&&d.img.startsWith("data:")&&okImg(d.img))o[s]={img:d.img,mot:txtOf(d.mot).trim().slice(0,120)}});
+  return o}
 /* Fiche complétée par les valeurs connues d'avance (nom du bateau, personnes à bord). */
 function boatValues(boat,champs){const o={};champs.forEach(c=>o[c.id]=(boat&&boat[c.id])||c.defaut||"");return o}
 /* Applique, lit, puis remet en état même si la lecture échoue : un aperçu ne laisse jamais de traces. */
@@ -712,3 +719,27 @@ function setP(o,path,v){const ks=String(path).split(".");let t=o;
   for(let i=0;i<ks.length;i++){const k=ks[i];if(!cleSure(k))return;
     if(i===ks.length-1){t[k]=v;return}
     if(!t[k]||typeof t[k]!=="object")t[k]={};t=t[k]}}
+
+/* ---------- carte : projection (#242) ----------
+   Mercator, comme le fond de carte : sinon l'itinéraire ne tombe pas sur les côtes. Une unité vaut un mille à
+   38,6° de latitude. Des fonctions (et non des const) : la carte s'en sert avant que ce fichier soit lu. */
+function carteK(){return 60*Math.cos(38.6*Math.PI/180)}
+function carteMy(la){return Math.asinh(Math.tan(la*Math.PI/180))*180/Math.PI}
+function carteXY(la,lo){return[(lo-20.40)*carteK(),(carteMy(38.98)-carteMy(la))*carteK()]}
+function carteLL(x,y){const my=carteMy(38.98)-y/carteK();return[Math.atan(Math.sinh(my*Math.PI/180))*180/Math.PI,x/carteK()+20.40]}
+/* unités de carte pour un mille à la latitude la (barre d'échelle) */
+function carteMille(la){return Math.cos(38.6*Math.PI/180)/Math.cos(la*Math.PI/180)}
+/* zoom du fond de carte qui correspond à une vue de largeur w (unités) sur un écran de W pixels */
+function carteZoom(w,W){return Math.log2(360*carteK()*W/(512*w))}
+/* rectangle d'une zone [ouest,sud,est,nord] dans les unités de la carte */
+function zoneRect(b){const a=carteXY(b[3],b[0]),c=carteXY(b[1],b[2]);return{x:a[0],y:a[1],w:c[0]-a[0],h:c[1]-a[1]}}
+/* La personne est-elle sortie de la zone (dézoom franc ou centre ailleurs) ? Un simple débord sur les bords,
+   qu'a toute vue d'ensemble sur un téléphone, ne compte pas : rien ne doit alors partir vers l'extérieur. */
+function horsZone(v,h,b){const z=zoneRect(b),cx=v.x+v.w/2,cy=v.y+h/2;return v.w>z.w*1.25&&h>z.h*1.25||cx<z.x||cx>z.x+z.w||cy<z.y||cy>z.y+z.h}
+/* Fichiers de carte : la marque dit quelle copie complète est gardée. aPrendre = ceux de la version publiée
+   qui manquent ; aJeter = ceux qu'aucune version utile ne réclame plus. Une entrée : [adresse, taille, empreinte]. */
+function carteCle(f){return f[0]+"?h="+f[2]}
+function carteAPrendre(voulu,gardees){return voulu.filter(f=>!gardees.includes(carteCle(f)))}
+function carteAJour(marque,voulu){return!!marque&&marque.length===voulu.length&&voulu.every(f=>marque.some(g=>carteCle(g)===carteCle(f)))}
+function carteMarqueOk(m){return Array.isArray(m)&&m.length>0&&m.every(f=>Array.isArray(f)&&/^cartes\/[\w./-]+$/.test(f[0])&&!f[0].includes("..")&&f[1]>0&&/^[0-9a-f]{16}$/.test(f[2]))}
+function poids(o){return o<1e6?Math.max(1,Math.round(o/1e3))+" Ko":(o/1e6).toFixed(o<1e7?1:0).replace(".",",")+" Mo"}

@@ -90,7 +90,7 @@
 .syncL i{width:10px;height:10px;border-radius:5px;flex:none}
 .empty{color:var(--muted);text-align:center;padding:18px 10px;background:var(--panel);border-radius:14px}
 .hint2{font-size:13px;color:var(--muted);margin:-4px 0 12px}
-.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;z-index:70;background:#0c2333;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;transition:all .3s;pointer-events:none;width:max-content;max-width:90vw;box-sizing:border-box}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;z-index:210;background:#0c2333;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;transition:all .3s;pointer-events:none;width:max-content;max-width:90vw;box-sizing:border-box}
 .toast.on{transform:translate(-50%,0);opacity:1}
 @media(max-width:899px){#crewB span{display:none}#crewB{width:42px;padding:0;justify-content:center}}
 .frm input,.frm select,.frm textarea{font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink)}
@@ -341,6 +341,12 @@
 #cnV .cnnav,#vzV .cnnav{display:flex;align-items:center;justify-content:center;gap:24px;padding:8px 0 16px}
 /* la photo entière, même sur un petit écran ; le pincement du navigateur l'agrandit */
 #vzV{touch-action:pan-x pan-y pinch-zoom}
+/* commandes du skipper sous la photo du bateau (#299) : de vrais boutons, pas les pastilles rondes */
+#vzV .vzsk{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px}
+#vzV .vzsk button{width:auto;height:auto;min-height:44px;font-size:15px;padding:8px 16px}
+#vzV .vzmot{display:block;margin:4px auto 0;width:100%;max-width:420px;text-align:left;font-size:14px}
+#vzV .vzmot input{display:block;width:100%;margin-top:4px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;font-size:16px}
+#vzV .vzhaut{font-size:14px}
 #vzV img{flex:0 1 auto;width:100%;min-height:0;max-height:100%;object-fit:contain;margin-bottom:12px}
 [data-zoom]{cursor:zoom-in}
 .frm [hidden],#feuilleB[hidden]{display:none}
@@ -563,3 +569,21 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 .cnparts{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin:0 0 8px}
 .cnparts div{display:flex;flex-direction:column;padding:8px;border:1px solid var(--line);border-radius:12px;font-size:12px}
 .cnparts small{color:var(--muted)}
+
+/* carte détaillée (#242) : le fond sous le dessin, son bouton, sa fenêtre et le crédit obligatoire */
+#fond{position:absolute;inset:0;pointer-events:none}
+#fond .maplibregl-canvas{position:absolute;left:0;top:0}
+#map{z-index:1}
+#mapbox.vrai #seaR{display:none}
+#mapbox.monde #landG{display:none}
+#fondB{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:0 10px;font-weight:800;font-size:13px;box-shadow:var(--sh);cursor:pointer}
+#osmC{font-size:11px;background:var(--bg);border-radius:8px;padding:2px 6px;opacity:.9}
+#osmC a{color:inherit}
+.fzone{width:100%;max-height:36svh;background:var(--sea);border-radius:12px;margin-bottom:10px}
+.fzone rect{fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+#fondD progress{width:100%;height:12px}
+#fondD .btn{width:100%;margin-top:8px}
+#fondD .fpet{font-size:12.5px}
+#fondM>div{max-height:92svh;overflow:auto}
+/* petit écran : les boutons de la carte n'ont plus de place (#253, #314), l'entrée reste en tête de la légende */
+@media(max-width:899px) and (max-height:760px){.mtr #fondB{display:none}}

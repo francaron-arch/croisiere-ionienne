@@ -59,6 +59,9 @@ self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;c
   if(u.hostname==="fonts.googleapis.com"||u.hostname==="fonts.gstatic.com"){e.respondWith(caches.open("ion27-fonts").then(c=>c.match(r).then(m=>m||fetch(r).then(res=>{c.put(r,res.clone());return res}))));return}
   if(u.origin!==location.origin)return;
   const rel=u.pathname.slice(self.registration.scope.replace(location.origin,"").length)||"./";
+  /* carte détaillée (#242) : la page la garde dans son propre cache et la vérifie ; rien ici, sinon 8 Mo de plus
+     dans la copie de l'appli, effacés à la version suivante */
+  if(rel.startsWith("cartes/"))return;
   if(rel.startsWith("recette/"))return; /* la recette a son propre service worker (dossier recette/) */
   /* config.js bloque l'affichage de la page : la copie tout de suite, la nouvelle pour la fois suivante */
   if(rel==="config.js"){const net=fetch(new Request(r,{cache:"no-cache"})).then(res=>{ranger(e,rel,r,res);return res});
