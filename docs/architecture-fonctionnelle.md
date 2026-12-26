@@ -1,6 +1,6 @@
 # Architecture fonctionnelle
 
-État au 26/12/2026. En service chez l'équipage : v2.9.2.
+État au 26/12/2026. En service chez l'équipage : v2.9.4.
 
 Ce document dit **qui** fait **quoi**. Les règles détaillées de chaque fonction sont dans [SPECS.md](../SPECS.md).
 
@@ -50,7 +50,7 @@ Les règles de la base (le gardien, côté Google, qui accepte ou refuse chaque 
 1. **Arriver** : le skipper envoie le lien ; l'équipier l'ouvre, choisit son prénom, installe l'appli. Si l'appli installée ne connaît pas l'invitation (cas de l'iPhone), il colle son lien depuis l'accueil.
 2. **D'une idée au programme** : un équipier propose un lieu, les autres votent, le skipper le retient sur une journée ; carte et trajets se recalculent.
 3. **Annoncer** : le skipper écrit un message court, chacun le lit sur l'accueil et touche « OK, vu ».
-4. **Carnet** : un équipier propose une photo ou un mot, seul le skipper publie. La météo d'une journée finie est calculée par le téléphone du skipper quand il ouvre le carnet ; il peut la corriger.
+4. **Carnet** : un équipier propose une photo ou un mot, seul le skipper publie. La météo d'une journée finie est calculée par le téléphone du skipper quand il ouvre le carnet ; il peut la corriger. Fermer le panneau abandonne une correction non enregistrée ; une correction refusée revient à l'écran si le carnet est encore ouvert.
 5. **Signaler** : « Une remarque sur l'appli ? » (équipier et skipper, pas le visiteur) envoie un message qui devient un ticket ; les erreurs de l'appli partent aussi.
 
 « **Voir comme mes proches** » : le skipper ouvre la vraie vue visiteur, puis revient. L'aperçu n'écrit rien dans la base ; juste avant, l'appli envoie la dernière version à la vitrine (et crée le lien, après accord, s'il n'existe pas).

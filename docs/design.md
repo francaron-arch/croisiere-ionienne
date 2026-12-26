@@ -1,6 +1,6 @@
 # Design
 
-État au 26/12/2026. Décrit la v2.9.2, en service.
+État au 26/12/2026. Décrit la v2.9.4, en service.
 
 ## Principes
 
@@ -15,7 +15,7 @@
 
 | Écran | Contenu |
 |---|---|
-| Accueil | photos qui défilent ; en haut, bonjour, annonces, date et titre ; en bas, des pastilles (quiz ou idée, votes, sac, nouveautés, avant le départ) et les boutons vers le programme, l'espace équipage, Infos et sécurité, Urgences ; au pied, « Une remarque ? » (équipage et skipper). Sur téléphone debout, pas de paragraphe sous le titre. Sans invitation (et hors visiteur) : en tête, « Tu n'es pas relié à l'équipage » et « Coller mon lien » |
+| Accueil | photos qui défilent ; en haut, bonjour, annonces, date et titre ; en bas, des pastilles (quiz ou idée, votes, sac, nouveautés, avant le départ) et les boutons vers le programme, l'espace équipage, Infos et sécurité, Urgences ; au pied, « Une remarque ? » (équipage et skipper). Sur téléphone debout, pas de paragraphe sous le titre. Téléphone couché : ni chiffres ni paragraphe, titre sur une ligne, bouton principal à l'écran sans défiler ; avec un message du skipper, la date et le titre lui cèdent la place. Sans invitation (et hors visiteur) : en tête, « Tu n'es pas relié à l'équipage » et « Coller mon lien » |
 | Programme et carte | carte ou liste de photos, barre des jours (largeur selon les milles), cartes d'escale en bas, légende qui filtre |
 | Fiche | photo, description, mouillage, sur place, à vérifier, petite carte, 👍, lien Google Maps, notes d'équipage |
 | Infos | **Départ** : trajet, le bateau, mon sac, budget, feuille de route à imprimer. **À bord** : météo, mouillages et ports, eau et courses, carnet (avec la météo de la journée). **Sécurité** : urgences, que faire et VHF |

@@ -3160,6 +3160,46 @@ T('E194', 'Météo du carnet : « Ajouter » prérempli avec la journée, sinon 
   } finally { H.splice(0, H.length, ...saved); }
   return p;
 });
+T('E293', 'Météo du carnet : saisie abandonnée avec le panneau, enregistrement refusé, correction reçue pendant « Revenir au calcul » (#293)', async () => {
+  const p = await page(); await faireDate(p, '2027-08-29T10:00:00+03:00');
+  const db = { crew: CREW, carnet: { c1: { day: 'ven', text: 'Fin', by: 'fran', at: 1 }, 'meteo-ven': { day: 'ven', wx: { kn: 9, dir: 270, code: 3, t: 27 }, spot: '', auto: false } } };
+  await open(p, { sk: true, me: 'fran', db }); await carnet(p);
+  const forme = () => has(p, '#cnB form[data-f="wx"]');
+  const rouvrir = async () => { await p.$eval('#infoB', e => e.click()); await sleep(600); };
+  const taper = async v => { await p.$eval('#cnB input[name="wxkn"]', e => { e.value = ''; }); await p.type('#cnB input[name="wxkn"]', v); };
+  const saisie = () => p.$eval('#cnB input[name="wxkn"]', e => e.value).catch(() => '(fermé)');
+  /* refermé sans rien avoir tapé : par ✕ puis par « retour » d'Android */
+  await wxBtn(p, 'wxedit'); await p.click('#inX'); await sleep(500); await rouvrir();
+  ok(!(await forme()) && /9 nds/.test(await txt(p, '#cnB .cnwx') || '') && await has(p, '#cnB [data-cn="wxedit"]'), 'après ✕ : formulaire resté ouvert');
+  await wxBtn(p, 'wxedit'); await p.evaluate(() => history.back()); await sleep(700); await rouvrir();
+  ok(!(await forme()), 'après « retour » : formulaire resté ouvert');
+  /* refus immédiat puis refus arrivé après coup : la saisie reste, un message le dit */
+  for (const mode of ['1', 'apres']) {
+    await wxBtn(p, 'wxedit'); await taper('31');
+    await p.evaluate(m => localStorage.setItem('ion27:deny', m), mode);
+    await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(1500);
+    await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+    ok((await saisie()) === '31', 'refus ' + mode + ' : saisie perdue ' + await saisie());
+    ok(/pas été enregistré/.test(await txt(p, '#toast')), 'refus ' + mode + ' sans message : ' + await txt(p, '#toast'));
+    ok((await base(p)).carnet['meteo-ven'].wx.kn === 9, 'écrit malgré le refus');
+    await wxBtn(p, 'wxno');
+  }
+  /* enregistrement réussi, puis une autre écriture refusée : aucun formulaire ne revient */
+  await wxBtn(p, 'wxedit'); await taper('12'); await p.$eval('#cnB form[data-f="wx"] .acts .btn:not(.s)', e => e.click()); await sleep(600);
+  await wxBtn(p, 'write'); await p.type('#cnB textarea[name="text"]', 'Refusé'); await p.evaluate(() => localStorage.setItem('ion27:deny', '1'));
+  await p.$eval('#cnB form[data-f="carnet"] .acts .btn:not(.s)', e => e.click()); await sleep(1500);
+  await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+  ok(!(await forme()) && /12 nds/.test(await txt(p, '#cnB .cnwx')), 'refus d\'un souvenir : la météo déjà prise revient en saisie');
+  /* « Revenir au calcul » : le relevé tarde, un autre téléphone corrige entre-temps */
+  await p.evaluate(() => { const f = window.fetch; window.fetch = (u, o) => /start_date=/.test(String(u)) ? new Promise(r => setTimeout(r, 1500)).then(() => f(u)) : f(u, o); });
+  await p.$eval('#cnB [data-cn="wxauto"]', e => e.click()); await sleep(300);
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.carnet['meteo-ven'].wx.kn = 22; d.carnet['meteo-ven'].at = 5; localStorage.setItem('ion27db:demo', JSON.stringify(d)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); });
+  await sleep(2000);
+  ok(/rien n'a été remplacé/.test(await txt(p, '#toast')), 'pas de message : ' + await txt(p, '#toast'));
+  const w = (await base(p)).carnet['meteo-ven'];
+  ok(w.wx.kn === 22 && !w.auto && /22 nds/.test(await txt(p, '#cnB .cnwx')), 'correction écrasée : ' + JSON.stringify(w));
+  return p;
+});
 T('E192', 'Météo du carnet : ouverte bien plus tard, elle vient de l\'archive', async () => {
   WXJ.vu.length = 0;
   const p = await page(); await faireDate(p, '2027-12-01T10:00:00+02:00'); await open(p, { sk: true, me: 'fran', db: { crew: CREW, carnet: { c1: { day: 'ven', text: 'Fin', by: 'fran', at: 1 } } } }); await carnet(p); await sleep(900);
@@ -3167,6 +3207,34 @@ T('E192', 'Météo du carnet : ouverte bien plus tard, elle vient de l\'archive'
   return p;
 });
 
+
+/* ---------- accueil : écrans courts (#284) ---------- */
+T('E284', 'Accueil : téléphone couché, le bouton principal et « Coller mon lien » sans défiler ; petit écran, un espace sous le titre (#284)', async () => {
+  const n = DBE(); n.news = { a: { t: 'Assurance voyage à prendre avant le 15 mars, pensez à vérifier que votre carte bancaire ne la donne pas déjà.', by: 'skipper', at: J } };
+  /* trois lignes sur un téléphone couché ; « long » : la plus longue annonce que l'appli accepte */
+  n.news.a.t = (n.news.a.t + ' ').repeat(2).slice(0, 200);
+  const long = JSON.parse(JSON.stringify(n)); long.news.a.t = (n.news.a.t + ' ').repeat(3).slice(0, 400);
+  const cas = { relie: { me: 'paul', db: DBE(), query: '?local&phase=prep' }, 'pas-relie': { hash: 'x' }, visiteur: { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }, message: { me: 'paul', db: n, query: '?local&phase=prep' }, 'message-long': { me: 'paul', db: long, query: '?local&phase=prep' } };
+  const p = await page();
+  const mesure = () => p.evaluate(() => { const R = s => { const e = document.querySelector(s), r = e && e.getBoundingClientRect(); return r && r.height ? r : null; };
+    const entier = s => { const r = R(s); return !!r && r.top >= 0 && r.bottom <= innerHeight; }, t = R('#splash h1'), sous = R('#todoH:not(:empty)') || R('#splash .sfig:not(:empty)') || R('#goB');
+    return { lu: [...document.querySelectorAll('.newsb p')].slice(0, 1).every(e => e.scrollHeight <= e.clientHeight + 1), cta: entier('#goB'), lien: entier('#lienB'), urg: entier('#urgTop') || entier('#goUrg'), rem: entier('#spRet'), espace: t ? Math.round(sous.top - t.bottom) : null }; });
+  for (const [w, h] of [[667, 375], [844, 390], [320, 568], [360, 640]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true });
+    for (const [nom, o] of Object.entries(cas)) {
+      await open(p, o); const m = await mesure(), ou = w + '×' + h + ' ' + nom + ' : ' + JSON.stringify(m);
+      ok(m.cta && m.urg, 'bouton hors de l\'écran, ' + ou);
+      if (nom === 'pas-relie') ok(m.lien, '« Coller mon lien » hors de l\'écran, ' + ou);
+      if (nom === 'pas-relie' && h < 500) { await p.click('#lienB'); await p.type('#lienF input', 'x'); ok(await vis(p, '#lienF input'), 'formulaire du lien recouvert, ' + ou); }
+      /* couché : une annonce, même longue, se lit en entier avant « OK, vu » */
+      if (nom === 'message' && h < 500) ok(m.lu, 'annonce rognée, ' + ou);
+      if (m.espace !== null) ok(m.espace >= 6, 'titre collé à ce qui suit, ' + ou);
+      if (w === 320 && nom === 'message') ok(m.rem, 'remarque hors de l\'écran, ' + ou);
+      await noOverflow(p, ou); if (w !== 844) await shot(p, 'E284-' + w + '-' + nom);
+    }
+  }
+  return p;
+});
 
 /* ---------- exécution ---------- */
 (async () => {
