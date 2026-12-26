@@ -25,9 +25,12 @@ const EPREUVES = ['ordre', 'epeler'];
 function usageExistant(data, series, owner) {
   const D = c => Object.entries((data && data[c]) || {}).filter(([, d]) => d && typeof d === 'object');
   const crew = Object.fromEntries(D('crew')), sk = skippers(crew, owner), gens = Object.keys(crew).filter(id => String(crew[id].name || '').trim() && !sk.includes(id));
-  const oui = (o, id) => !!o && o[id] != null && o[id] !== false, quiz = Object.fromEntries(D('quiz').map(([id, d]) => [id, (d.a && typeof d.a === 'object') ? d.a : {}]));
+  const oui = (o, id) => !!o && o[id] != null && o[id] !== false, objet = o => (o && typeof o === 'object') ? o : {};
+  /* premier choix de chaque question : « c » depuis la 2.26, « a » avant ; « m » : passages finis (#410) */
+  const quiz = Object.fromEntries(D('quiz').map(([id, d]) => [id, { ...objet(d.a), ...objet(d.c) }])), passes = Object.fromEntries(D('quiz').map(([id, d]) => [id, Object.keys(objet(d.m))]));
+  const passe = (id, s) => (passes[id] || []).some(k => k.startsWith(s + ':'));
   const rep = (id, s) => series[s].filter(q => (quiz[id] || {})[q] != null).length; // une question retirée depuis ne compte plus
-  const noms = Object.keys(series || {}), finie = (id, s) => series[s].length > 0 && rep(id, s) === series[s].length;
+  const noms = Object.keys(series || {}), finie = (id, s) => passe(id, s) || series[s].length > 0 && rep(id, s) === series[s].length;
   const gestes = {
     idee: id => D('ideas').some(([, i]) => i.by === id),
     vote_idee: id => D('ideas').some(([, i]) => i.by !== id && (oui(i.likes, id) || oui(i.nons, id))),
@@ -35,11 +38,11 @@ function usageExistant(data, series, owner) {
     sondage: id => D('polls').some(([, p]) => oui(p.votes, id)),
     apporte: id => D('bring').some(([, b]) => b.who === id),
     carnet: id => [...D('carnetp'), ...D('carnet')].some(([, c]) => c.by === id),
-    quiz_joue: id => noms.some(s => rep(id, s) > 0),
+    quiz_joue: id => noms.some(s => rep(id, s) > 0 || passe(id, s)),
     quiz_serie_finie: id => noms.some(s => finie(id, s)),
   };
   /* autres écrits signés : pas de chiffre à part, mais la personne a bien laissé une trace */
-  const signe = id => ['polls', 'bring', 'docs'].some(c => D(c).some(([, d]) => d.by === id)) || Object.keys(quiz[id] || {}).length > 0;
+  const signe = id => ['polls', 'bring', 'docs'].some(c => D(c).some(([, d]) => d.by === id)) || Object.keys(quiz[id] || {}).length > 0 || (passes[id] || []).length > 0;
   const personnes = Object.fromEntries(Object.entries(gestes).map(([g, f]) => [g, gens.filter(f).length]));
   /* #238 : badges par série et épreuve, et réponses ratées par question. Les listes viennent du code, jamais de la
      base (un équipier peut y écrire n'importe quoi). Une question n'est donnée qu'à partir de 3 réponses : en
@@ -50,7 +53,7 @@ function usageExistant(data, series, owner) {
     return [q, [r.filter(v => v < 100).length, r.length]];
   }).filter(([, [, n]]) => n >= 3));
   return { badges, rate, equipiers: gens.length, fiches_skipper: sk.length, personnes, sans_trace: gens.filter(id => !signe(id) && !Object.values(gestes).some(f => f(id))).length,
-    quiz: Object.fromEntries(noms.map(s => [s, { joue: gens.filter(id => rep(id, s) > 0).length, fini: gens.filter(id => finie(id, s)).length }]).filter(([, v]) => v.joue)) };
+    quiz: Object.fromEntries(noms.map(s => [s, { joue: gens.filter(id => rep(id, s) > 0 || passe(id, s)).length, fini: gens.filter(id => finie(id, s)).length }]).filter(([, v]) => v.joue)) };
 }
 /* Les gestes que les règles acceptent : même liste que firestore.rules (vérifié par U133). On n'en retire jamais :
    un téléphone pas à jour serait refusé sans message. */
@@ -86,7 +89,7 @@ const FONCTIONS = [
   F('explorer', 'Recherche d’idées', 'envie', 'La recherche d’idées ouverte.', 'On a déjà assez d’idées.', 'Cherches-tu des idées ailleurs ?'),
   F('idee_ok', 'Proposer une idée', 'envie', 'Une idée envoyée.', 'On attend d’avoir lu celles des autres.', 'Qu’est-ce qui te retient de proposer ?'),
   F('vote', 'Vote', 'envie', 'Un vote donné.', 'Rien de nouveau à voter.', 'Vois-tu les nouvelles idées ?'),
-  F('quiz', 'Quiz', 'envie', 'Une série commencée.', 'Les séries déjà faites ne se refont pas.', 'Le quiz te tente-t-il ?'),
+  F('quiz', 'Quiz', 'envie', 'Une série commencée.', 'Toutes les questions sont déjà trouvées.', 'Le quiz te tente-t-il ?'),
   F('sac', 'Mon sac', 'preparer', 'La rubrique Mon sac ouverte.', 'Le départ est loin : on fait son sac plus tard.', 'As-tu trouvé la liste Mon sac ?'),
   F('apporte', 'Qui apporte quoi', 'preparer', 'La liste de ce qu’on apporte ouverte.', 'Tout est déjà réparti.', 'Sais-tu ce que tu apportes ?'),
   F('resas', 'Résas', 'preparer', 'Un toucher dans les réservations (les lire sans toucher ne compte pas).', 'On les lit sans rien toucher.', 'As-tu les infos de ton vol ?'),

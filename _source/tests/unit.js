@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPts,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,quizMaxi,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
+  ';Object.assign(globalThis,{glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,cnPeriode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -458,52 +458,50 @@ test('U54 lien collé : clé avec tiret gardée entière, code skipper à part',
   assert.deepEqual(plain(C.parseInvite('https://x/#k=abc.')), { k: 'abc', s: '' });
   assert.equal(C.parseInvite('rien'), null);
 });
+/* séries et passages d'essai du classement : « x » a 40 questions, pour des totaux quelconques */
+const QS = { x: Array.from({ length: 40 }, (_, i) => 'x_' + i), y: ['y_1', 'y_2', 'y_3', 'y_4', 'y_5'] };
+const passe = (id, ...m) => ({ id, a: {}, c: {}, m: Object.fromEntries(m.map(k => [k, 1])) });
 /* remplace le compteur de badges (retiré en 1.28) : même identifiant, même place dans l'appli */
-test('U55 classement du quiz : points additionnés, égalités à la même place, zéro point et hors équipage ignorés', () => {
-  const D = [{ id: 'a', a: { x: 120, y: 1 } }, { id: 'b', a: { x: 150, y: 100 } }, { id: 'c', a: { x: 120 } }, { id: 'd', a: { x: 110 } }, { id: 'e', a: { x: 2 } }, { id: 'parti', a: { x: 150 } }];
-  const L = plain(C.quizBoard(D, ['a', 'b', 'c', 'd', 'e']));
-  assert.deepEqual(L.map(x => [x.id, x.pts, x.rank]), [['b', 250, 1], ['a', 120, 2], ['c', 120, 2], ['d', 110, 4]]);
-  assert.deepEqual(plain(C.quizBoard([], ['a'])), []);
+test('U55 classement du quiz : meilleurs passages additionnés, à points égaux le plus court devant, zéro point et hors équipage ignorés', () => {
+  const D = [passe('a', 'x:12:0:50', 'y:5:1:40'), passe('b', 'x:12:0:50', 'x:12:2:10', 'y:5:1:30'), passe('c', 'x:12:0:40', 'y:5:1:50'), passe('d', 'y:5:0:9', 'x:12:0:1:h'), passe('e', 'y:2:4:5'), passe('parti', 'x:40:0:1')];
+  const L = plain(C.quizBoard(D, ['a', 'b', 'c', 'd', 'e'], QS));
+  assert.deepEqual(L.map(x => [x.id, x.pts, x.t, x.rank]), [['b', 168, 80, 1], ['a', 168, 90, 2], ['c', 168, 90, 2], ['d', 50, 9, 4], ['e', 12, 5, 5]]);
+  assert.deepEqual(plain(C.quizBoard([], ['a'], QS)), []);
 });
-/* #181 : l'état écrit d'un badge dans la liste */
-test('U181 badge : gagné ou à gagner, avec ce qu\'il reste à jouer', () => {
-  assert.equal(C.badgeEtat(true, false, 5, 5), 'gagné');
-  assert.equal(C.badgeEtat(true, true, 2, 5), 'gagné, à jouer');
-  assert.equal(C.badgeEtat(false, true, 0, 5), 'à gagner');
-  assert.equal(C.badgeEtat(false, true, 2, 5), 'à gagner, 2 sur 5');
-  assert.equal(C.badgeEtat(false, false, 5, 5), 'à gagner, à rejouer');
-  assert.equal(C.badgeEtat(false, false, 0, 0), 'à gagner');
+/* #181, #410 : l'état écrit d'un badge dans la liste */
+test('U181 badge : gagné ou à gagner, avec ce qu\'on sait du meilleur passage', () => {
+  const e = (...a) => plain(C.badgeEtat(...a));
+  assert.deepEqual(e(true, true, 0, false, 5, 5), ['gagné', 'sans faute']);
+  assert.deepEqual(e(true, false, 1, true, 5, 5), ['gagné', '1 erreur']);
+  assert.deepEqual(e(false, false, 3, true, 5, 5), ['à gagner', '3 erreurs']);
+  assert.deepEqual(e(true, false, null, false, 5, 5), ['gagné']);
+  assert.deepEqual(e(true, false, null, true, 2, 5), ['gagné', 'à jouer']);
+  assert.deepEqual(e(false, false, null, true, 2, 5), ['à gagner', '2 sur 5']);
+  assert.deepEqual(e(false, false, 0, false, 5, 5), ['à gagner', 'à rejouer']);
+  assert.deepEqual(e(false, false, null, false, 0, 0), ['à gagner']);
 });
 /* #178 : ce qu'on lit sous le podium */
-test('U135 ma place : joueurs, écart au podium à portée seulement, tout joué, seul, après le départ', () => {
-  const L = plain(C.quizBoard([['a', 300], ['b', 150], ['c', 130], ['d', 110], ['e', 110]].map(([id, n]) => ({ id, a: n > 150 ? { x: 150, y: n - 150 } : { x: n } })), ['a', 'b', 'c', 'd', 'e']));
+test('U135 ma place : joueurs, écart au podium à portée seulement, tout pris, seul, après le départ', () => {
+  const L = plain(C.quizBoard([['a', 'x:30:0:60'], ['b', 'x:15:0:60'], ['c', 'x:13:0:60'], ['d', 'x:11:0:60'], ['e', 'x:11:0:60']].map(([id, k]) => passe(id, k)), ['a', 'b', 'c', 'd', 'e'], QS));
   const t = (me, rest, b, on = true) => plain(C.quizPlace(L, me, rest, b, on));
-  assert.deepEqual(t('d', 62, 6), ['Ta place : 4e sur 5 joueurs, 110 points', 'Le podium est à 20 points de toi.', 'Il te reste 62 questions, 100 à 150 points par bonne réponse.']);
-  assert.equal(t('e', 62, 6)[0], 'Ta place : 4e sur 5 joueurs, 110 points');
-  assert.deepEqual(t('c', 1, 6), ['Ta place : 3e sur 5 joueurs, 130 points', 'Il te reste 1 question, 100 à 150 points par bonne réponse.']);
-  assert.deepEqual(t('d', 0, 6), ['Ta place : 4e sur 5 joueurs, 110 points', 'Tu as joué toutes les questions.', 'Il te reste 6 badges à gagner.']);
-  assert.deepEqual(t('d', 0, 0), ['Ta place : 4e sur 5 joueurs, 110 points']);
-  assert.deepEqual(t('d', 62, 6, false), ['Ta place finale : 4e sur 5 joueurs, 110 points']);
-  assert.deepEqual(t('d', null, 6), ['Ta place : 4e sur 5 joueurs, 110 points']);
+  assert.deepEqual(t('d', 620, 6), ['Ta place : 4e sur 5 joueurs, 110 points en 1 min 00', 'Le podium est à 20 points de toi.', 'Il te reste 620 points à prendre.']);
+  assert.equal(t('e', 620, 6)[0], 'Ta place : 4e sur 5 joueurs, 110 points en 1 min 00');
+  assert.deepEqual(t('c', 8, 6), ['Ta place : 3e sur 5 joueurs, 130 points en 1 min 00', 'Il te reste 8 points à prendre.']);
+  assert.deepEqual(t('d', 0, 6), ['Ta place : 4e sur 5 joueurs, 110 points en 1 min 00', 'Tu as tous les points.', 'Il te reste 6 badges à gagner.']);
+  assert.deepEqual(t('d', 0, 0), ['Ta place : 4e sur 5 joueurs, 110 points en 1 min 00']);
+  assert.deepEqual(t('d', 620, 6, false), ['Ta place finale : 4e sur 5 joueurs, 110 points en 1 min 00']);
+  assert.deepEqual(t('d', null, 6), ['Ta place : 4e sur 5 joueurs, 110 points en 1 min 00']);
   /* pas classé : seulement ce qu'il reste */
-  assert.deepEqual(t('z', 62, 6), ['Il te reste 62 questions, 100 à 150 points par bonne réponse.']);
-  const loin = plain(C.quizBoard([{ id: 'a', a: { x: 150, y: 150, z: 150 } }, { id: 'b', a: { x: 150, y: 150 } }, { id: 'c', a: { x: 150, y: 140 } }, { id: 'd', a: { x: 100 } }], ['a', 'b', 'c', 'd']));
-  assert.deepEqual(plain(C.quizPlace(loin, 'd', 1, 1, true)), ['Ta place : 4e sur 4 joueurs, 100 points', 'Il te reste 1 question à jouer et 1 badge à gagner.']);
-  /* à 150 points par question, l'écart de 190 tient dans deux questions */
-  assert.equal(plain(C.quizPlace(loin, 'd', 2, 1, true))[1], 'Le podium est à 190 points de toi.');
-  assert.deepEqual(plain(C.quizPlace(plain(C.quizBoard([{ id: 'a', a: { x: 130 } }], ['a'])), 'a', 0, 0, true)), ['Premier à jouer : 130 points']);
+  assert.deepEqual(t('z', 620, 6), ['Il te reste 620 points à prendre.']);
 });
-test('U285 sous le podium : question entamée à 100 points, « Seul au classement » si d’autres ont joué sans marquer (#285)', () => {
-  assert.equal(C.quizMaxi(['a', 'b', 'c'], { a: 130 }, { b: 1000 }, 41000), 250);
-  assert.equal(C.quizMaxi(['b'], {}, {}, 0), 150);
-  const L = plain(C.quizBoard([['a', 450], ['b', 440], ['c', 430], ['d', 250]].map(([id, n]) => ({ id, a: { x: 150, y: 150, z: n - 300 } })), ['a', 'b', 'c', 'd']));
-  L[3].pts = 250; /* 180 points sous le podium */
-  assert.equal(plain(C.quizPlace(L, 'd', 2, 0, true, 300))[1], 'Le podium est à 180 points de toi.');
-  assert.deepEqual(plain(C.quizPlace(L, 'd', 2, 0, true, 150)).slice(1), ['Il te reste 2 questions à jouer.']);
-  assert.deepEqual(plain(C.quizPlace(L, 'z', 2, 0, true, 200)), ['Il te reste 2 questions, 100 points par bonne réponse.']);
-  const seul = plain(C.quizBoard([{ id: 'a', a: { x: 130 } }], ['a']));
-  assert.equal(plain(C.quizPlace(seul, 'a', 0, 0, true, 0, 3))[0], 'Seul au classement : 130 points');
-  assert.equal(plain(C.quizPlace(seul, 'a', 0, 0, true, 0, 1))[0], 'Premier à jouer : 130 points');
+test('U285 sous le podium : écart hors de portée tu, égalité de points avec le 3e dite, « Seul au classement » si d’autres ont joué sans marquer (#285, #410)', () => {
+  const L = plain(C.quizBoard([['a', 'x:13:0:10'], ['b', 'x:12:0:10'], ['c', 'x:11:0:10'], ['d', 'x:11:0:20']].map(([id, k]) => passe(id, k)), ['a', 'b', 'c', 'd'], QS));
+  assert.equal(plain(C.quizPlace(L, 'd', 40, 0, true))[1], 'À égalité avec le podium : il faut aller plus vite.');
+  L[3].pts = 40;
+  assert.deepEqual(plain(C.quizPlace(L, 'd', 30, 0, true)).slice(1), ['Il te reste 30 points à prendre.'], '70 points d\'écart, 30 à prendre');
+  const seul = plain(C.quizBoard([passe('a', 'x:13:0:5')], ['a'], QS));
+  assert.equal(plain(C.quizPlace(seul, 'a', 0, 0, true, 3))[0], 'Seul au classement : 130 points en 5 s');
+  assert.equal(plain(C.quizPlace(seul, 'a', 0, 0, true, 1))[0], 'Premier à jouer : 130 points en 5 s');
 });
 test('U56 correction en attente : terminée, ou perdue si publiée sans elle', () => {
   const j = { a: { text: 'n', k: ['text'] }, b: { text: 'n', k: ['text'] }, c: { text: 'n', k: ['text'] }, d: { text: 'n', k: ['text'] } };
@@ -532,21 +530,55 @@ test('U59 genre tapé à la main : mot français connu traduit, sinon gardé tel
 });
 
 /* ---------- grand quiz (v1.28) ---------- */
-test('U60 quiz : 150 points tout de suite, 100 à 30 s et après, horloge déréglée sans effet', () => {
-  assert.deepEqual([0, 15000, 30000, 9e9, -5000, NaN].map(C.quizPts), [150, 125, 100, 100, 150, 150]);
+test('U60 quiz : 10 par question, −2 par mauvaise réponse, temps borné et écrit en clair', () => {
+  assert.deepEqual([C.quizPtsPassage(5, 0), C.quizPtsPassage(5, 1), C.quizPtsPassage(5, 10)], [50, 48, 30]);
+  assert.deepEqual([0, 400, 41400, -5000, NaN, 9e9].map(C.quizSec), [1, 1, 41, 1, 1, 36000]);
+  assert.deepEqual([41, 60, 245].map(C.quizTemps), ['41 s', '1 min 00', '4 min 05']);
 });
-test('U61 quiz reçu : questions connues et nombres permis seulement', () => {
-  const l = plain(C.cleanQuiz([{ id: 'lea', a: { x: 150, y: 1, z: 2, w: 100, inconnue: 120 }, pirate: 1 }, { id: 'paul', a: { x: 151, y: 0, z: 99.5, w: '<b>' } }, { id: 'c', a: [120] }, { id: 'd' }, { id: '<x>', a: { x: 120 } }], ['x', 'y', 'z', 'w']));
-  assert.deepEqual(l, [{ id: 'lea', a: { x: 150, y: 1, z: 2, w: 100 } }, { id: 'paul', a: {} }, { id: 'c', a: {} }, { id: 'd', a: {} }]);
-  assert.equal(C.cleanQuiz([{ id: 'a', a: JSON.parse('{"__proto__":150,"x":120}') }], ['x'])[0].a.x, 120);
+test('U61 quiz reçu : questions, séries et nombres permis seulement', () => {
+  const l = plain(C.cleanQuiz([{ id: 'lea', a: { x_1: 150, y_1: 1, z_1: 2, w_1: 100, inconnue: 120 }, c: { x_1: 100, y_1: 3 }, m: { 'x:5:1:41': 1, 'x:6:12:36000:h': 7, 'x:5:11:41': 1, 'x:0:0:1': 1, 'x:21:0:1': 1, 'x:5:0:0': 1, 'x:5:0:36001': 1, 'inconnue:5:0:1': 1, 'constructor:5:0:1': 1, 'x:5:0:1:z': 1 }, pirate: 1 },
+    { id: 'paul', a: { x_1: 151, y_1: 0, z_1: 99.5, w_1: '<b>' }, m: 'x' }, { id: 'c', a: [120] }, { id: 'd' }, { id: '<x>', a: { x_1: 120 } }], ['x_1', 'y_1', 'z_1', 'w_1']));
+  const vide = id => ({ id, a: {}, c: {}, m: {} });
+  assert.deepEqual(l, [{ id: 'lea', a: { x_1: 150, y_1: 1, z_1: 2, w_1: 100 }, c: { x_1: 100 }, m: { 'x:5:1:41': 1, 'x:6:12:36000:h': 1 } }, vide('paul'), vide('c'), vide('d')]);
+  assert.equal(C.cleanQuiz([{ id: 'a', a: JSON.parse('{"__proto__":150,"x_1":120}') }], ['x_1'])[0].a.x_1, 120);
 });
-test('U62 quiz : votes par réponse, questions maudites dès trois joueurs et seulement celles déjà jouées', () => {
-  const D = [{ id: 'a', a: { x: 120, y: 1, z: 1 } }, { id: 'b', a: { x: 2, y: 2 } }, { id: 'c', a: { x: 100, z: 130 } }, { id: 'parti', a: { x: 1 } }], ids = ['a', 'b', 'c'];
+test('U62 quiz : votes par premier choix, questions maudites dès trois joueurs et seulement celles déjà jouées', () => {
+  const D = [{ id: 'a', a: { x: 120, y: 1, z: 1 } }, { id: 'b', a: {}, c: { x: 2, y: 2 } }, { id: 'c', a: { z: 130 }, c: { x: 100 } }, { id: 'parti', a: { x: 1 } }], ids = ['a', 'b', 'c'];
   assert.deepEqual(plain(C.quizVotes(D, ids, 'x')), [2, 0, 1]);
   assert.deepEqual(plain(C.quizHard(D, ids, 'a', 5)), ['y', 'z', 'x']);
   assert.deepEqual(plain(C.quizHard(D, ids, 'c', 5)), ['z', 'x'], 'y pas encore jouée par c');
   assert.deepEqual(plain(C.quizHard(D, ids, 'a', 1)), ['y']);
   assert.deepEqual(plain(C.quizHard(D, ['a', 'b'], 'a', 5)), []); assert.deepEqual(plain(C.quizHard(D, ids, 'zoe', 5)), []);
+  /* le premier choix depuis la 2.26 prime sur ce qu'une appli pas à jour récrit ensuite */
+  assert.deepEqual(plain(C.quizVotes([{ id: 'a', a: { x: 150 }, c: { x: 2 } }], ['a'], 'x')), [0, 0, 1]);
+});
+test('U410 meilleur passage : points puis temps, étoile gardée, anciens résultats, rien d\'écrit pour moins bien (#410)', () => {
+  const qk = QS.y, best = (d, tous) => { const b = plain(C.quizBest(d, 'y', qk, tous)); return [b.pts, b.t, b.e, b.etoile]; };
+  assert.deepEqual(best(passe('a', 'y:5:0:60', 'y:5:3:5')), [50, 60, 0, true]);
+  assert.deepEqual(best(passe('a', 'y:5:1:60', 'y:5:1:40')), [48, 40, 1, false], 'à points égaux, le plus rapide');
+  assert.deepEqual(best(passe('a', 'y:5:1:60', 'y:5:0:40:h')), [48, 60, 1, false], 'après le départ : hors classement');
+  assert.deepEqual(best(passe('a', 'y:5:1:60', 'y:5:0:40:h'), true), [50, 40, 0, true]);
+  /* avant la 2.26 : 10 par bonne réponse sans malus ; 30 s pour une mauvaise, le bonus donne le temps des bonnes */
+  const vieux = { id: 'a', a: { y_1: 150, y_2: 125, y_3: 100, y_4: 1, y_5: 2 } };
+  assert.deepEqual(best(vieux), [30, 105, 2, false]);
+  assert.deepEqual(best({ a: { y_1: 150, y_2: 150 } }), [20, 1, null, false], 'série à moitié faite : ni erreurs ni étoile');
+  assert.deepEqual(best({ a: { y_1: 150, y_2: 150, y_3: 150, y_4: 150, y_5: 150 } }), [50, 1, 0, true], 'ancienne série parfaite : étoile');
+  assert.deepEqual(best({ a: { y_1: 150 }, c: { y_1: 2 } }), [0, 0, null, false], 'vue d\'abord depuis la 2.26 : ne compte pas');
+  /* les erreurs sont celles du meilleur passage seulement ; fini = un passage complet */
+  const mele = { a: { y_1: 150, y_2: 150, y_3: 150, y_4: 150 }, m: { 'y:5:6:20': 1 } };
+  assert.deepEqual(best(mele), [40, 1, null, false]); assert.equal(C.quizBest(mele, 'y', qk).fini, true);
+  assert.equal(C.quizBest({ a: { y_1: 150 } }, 'y', qk).fini, false);
+  /* série agrandie : l'étoile reste, il y a de nouveau des points à prendre */
+  const plus = { y: [...qk, 'y_6'] };
+  assert.equal(C.quizAPrendre(passe('a', 'y:5:0:10'), plus), 10); assert.equal(C.quizAPrendre(passe('a', 'y:5:0:10'), { y: qk.slice(0, 4) }), 0);
+  const n = (d, e, t, h) => C.quizNouveau(d, 'y', qk, e, t, h);
+  assert.equal(n(passe('a'), 2, 30), 'y:5:2:30', 'premier passage');
+  assert.equal(n(passe('a', 'y:5:1:30'), 2, 5), null, 'moins de points');
+  assert.equal(n(passe('a', 'y:5:1:30'), 1, 30), null, 'même résultat');
+  assert.equal(n(passe('a', 'y:5:1:30'), 1, 29), 'y:5:1:29'); assert.equal(n(passe('a', 'y:5:1:30'), 0, 99), 'y:5:0:99');
+  assert.equal(n(passe('a', 'y:5:0:5:h'), 2, 30), 'y:5:2:30', 'un essai hors classement n\'empêche rien');
+  assert.equal(n(passe('a', 'y:5:1:30'), 0, 9, true), 'y:5:0:9:h');
+  assert.equal(n({ a: { y_1: 150, y_2: 150, y_3: 150, y_4: 150, y_5: 1 } }, 4, 99), 'y:5:4:99', 'premier passage d\'une ancienne série, gardé pour ses erreurs');
 });
 test('U63 mode démo : fusion comme Firestore, les objets se complètent, le reste est remplacé', () => {
   assert.deepEqual(plain(C.mergeDeep({ a: { x: 1 }, l: [1, 2], n: 1 }, { a: { y: 2 }, l: [3], n: null })), { a: { x: 1, y: 2 }, l: [3], n: null });
