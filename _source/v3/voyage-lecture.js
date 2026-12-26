@@ -6,10 +6,10 @@
 
 /* ---------- ouvrir ---------- */
 async function vyOuvreVoyage(id){const B=vyBase();if(!B||VYE.occupe)return;VYE.occupe=true; /* double toucher : un seul écran */
-  const tour=++VYE.tour;VYE.v=null;VYE.vEtat="charge";VYE.grandes={};VYE.msg="";vyVa({vue:"voyage",id});
-  try{const v=await voyLire(B,id,vyRec());if(tour!==VYE.tour)return;VYE.v=v;VYE.vEtat="ok"}
-  catch(e){if(tour!==VYE.tour)return;VYE.vEtat=e&&e.code==="reseau"?"reseau":"refus"}
-  finally{VYE.occupe=false}
+  const tour=++VYE.tourV;VYE.v=null;VYE.vEtat="charge";VYE.grandes={};VYE.msg="";vyVa({vue:"voyage",id});
+  try{const v=await voyLire(B,id,vyRec());if(tour!==VYE.tourV)return;VYE.v=v;VYE.vEtat="ok"}
+  catch(e){if(tour!==VYE.tourV)return;VYE.vEtat=e&&e.code==="reseau"?"reseau":"refus"}
+  finally{if(tour===VYE.tourV)VYE.occupe=false}
   /* refusé, absent, retiré : le même message, retour à la liste, relue (le voyage n'y est plus) */
   if(VYE.vEtat==="refus"){vySortRefus();return}
   if((vyHaut()||{}).vue==="voyage")vyDessine();
@@ -19,7 +19,7 @@ function vySortRefus(){VYE.msg=vyMsg("refus");VYE.v=null;VYE.photo=null;$("vyZ")
   while(vyHaut()&&["liste","cartes","annees"].indexOf(vyHaut().vue)<0)VYE.pile.pop();
   if(!vyHaut())VYE.pile=[{vue:"liste"}];vyCarteOte();vyDessine();syncHist();vyCharge()}
 async function vyGrandeDe(photo,tour){const B=vyBase(),v=VYE.v;if(!v||VYE.grandes[photo])return;
-  try{const g=await voyGrande(B,v.id,photo);if(tour!==VYE.tour||!g)return;VYE.grandes[photo]=g;
+  try{const g=await voyGrande(B,v.id,photo);if(tour!==VYE.tourV||!g)return;VYE.grandes[photo]=g;
     document.querySelectorAll('#vyB img[data-grande="'+photo+'"]').forEach(el=>{el.src=g})}catch(_){/* la vignette reste */}}
 /* les photos vedettes qu'on a le droit de voir, sinon la première photo visible */
 function vyVedettes(){const v=VYE.v,L=(v.fiche.vedettes||[]).map(id=>v.photos.find(p=>p.id===id)).filter(Boolean);return L.length?L:v.photos.slice(0,1)}
@@ -35,7 +35,7 @@ function vyVoyageHtml(){const v=VYE.v;
   let h='<figure class="cnhero vyhero">'+(V[0]?'<button class="vyph" data-vy="photo" data-id="'+esc(V[0].id)+'" aria-label="Ouvrir la photo">'+vyImg(V[0])+'</button>':'<div class="vysans"></div>')+
     '<div><h2>'+esc(f.titre)+'</h2><span>'+esc(voyPeriode(f.debut,f.fin))+(f.bateau?' · '+esc(f.bateau):"")+'</span></div></figure>';
   if(V.length>1)h+='<div class="vyved">'+V.slice(1,3).map(p=>'<button class="vyph" data-vy="photo" data-id="'+esc(p.id)+'" aria-label="Ouvrir la photo">'+vyImg(p)+'</button>').join("")+'</div>';
-  if(e)h+='<p class="alr" role="status">'+esc(e)+' : reprends-le avec le même fichier, depuis « Importer un voyage ».</p>';
+  if(e)h+='<p class="alr" role="status">'+esc(e)+(f.etat==="retrait"?' : touche « Effacer ce voyage » pour finir.':' : reprends-le avec le même fichier, depuis « Importer un voyage ».')+'</p>';
   h+='<p class="vyres">'+(f.zone?'<b>'+esc(f.zone)+'</b> · ':"")+esc(voyMillesTexte(mi))+' · '+esc(voyMeteoTexte(f.meteo))+'</p>';
   if(f.resume)h+='<p class="vytxt">'+esc(f.resume)+'</p>';
   h+='<button class="btn s vybc" data-vy="carte">🗺️ Carte du voyage</button>';
@@ -102,7 +102,9 @@ async function vyPhotoCharge(){const z=VYE.photo,v=VYE.v,B=vyBase();if(!z||!v)re
     if(g){VYE.grandes[id]=g;z.etat="ok"}
     else{
       /* plus lisible : fermée ou cachée entre-temps, ou accès retiré. On vérifie le voyage : refusé → retour à la liste. */
-      try{await voyLire(B,v.id,vyRec())}catch(e){if(VYE.photo!==z)return;if(e&&e.code==="refus"){vySortRefus();return}}
+      /* la fiche suffit à le savoir : on ne relit pas tout le voyage */
+      let f=null,pb="";try{f=await voyAppel(B.fiche(v.id))}catch(e){pb=e&&e.code}
+      if(VYE.photo!==z)return;if(pb!=="reseau"&&pb!=="quota"&&(!f||f.etat==="retire"||(!v.mien&&f.etat!=="complet"))){vySortRefus();return}
       z.etat="absente";if(!v.mien)v.photos=v.photos.filter(x=>x.id!==id)}}
   catch(e){if(VYE.photo!==z)return;if(e&&e.code==="refus"){vySortRefus();return}z.etat="reseau"}
   vyPhotoDessine()}
@@ -120,7 +122,8 @@ async function vyEffacer(){const v=VYE.v,B=vyBase();if(!v||!v.mien||VYE.eff)retu
   if(!confirm("Effacer ce voyage ? Ses jours, ses photos et ses accès sont retirés pour tout le monde. Les autres voyages ne bougent pas."))return;
   VYE.eff="Effacement…";vyDessine();
   try{await voyEffacer(B,v.id,vyRec(),e=>{VYE.eff={retrait:"Je ferme le voyage…",acces:"Je retire les accès…",photos:"Je retire les photos…",dossiers:"Je vide le reste…",fiche:"Dernière étape…"}[e]||"Effacement…";const b=document.querySelector("#vyB .vyeff");if(b)b.textContent="⏳ "+VYE.eff});
-    VYE.eff="";VYE.msg="Voyage effacé.";VYE.v=null;VYE.tour++;
+    VYE.eff="";VYE.msg="Voyage effacé.";VYE.v=null;VYE.tourV++;
     while(vyHaut()&&vyHaut().vue!=="liste")VYE.pile.pop();vyDessine();syncHist();vyCharge()}
   catch(e){VYE.eff="";toast(e&&e.code==="reseau"?"Effacement inachevé : il faut du réseau. Relance-le depuis le voyage.":"L'effacement n'a pas abouti.",6000);
-    if(VYE.v){VYE.v.fiche.etat="retrait";vyDessine()}}}
+    /* où en est-il vraiment ? on relit le voyage plutôt que de le supposer */
+    if(VYE.v){const id=VYE.v.id;try{const v=await voyLire(B,id,vyRec());if(VYE.v&&VYE.v.id===id)VYE.v=v}catch(_){/* illisible pour l'instant */}vyDessine()}}}

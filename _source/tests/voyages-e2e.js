@@ -215,7 +215,7 @@ T('E3964', 'Fichiers refusés : pas un voyage, coupé, format plus récent, chac
   ok(!Object.keys((await etat(p)).voyages).length, 'quelque chose a été écrit');
   const im = { ...(await images()), p004: Buffer.from('pas une image du tout, seulement du texte') };
   await choisit(p, await fichier('unemauvaise', INV.voyage(), im)); await attend(p, () => VYT.E.imp && VYT.E.imp.etat === 'apercu', 'aperçu'); await clic(p, '[data-vy="imp-go"]'); await fini(p);
-  const b = await txt(p, '#vyB'); ok(/4\s*photos/.test(b) && /p004/.test(b), 'bilan : ' + b); await shot(p, 'E3964-refus');
+  const b = await txt(p, '#vyB'); ok(/4\s*photos/.test(b) && /p004/.test(b) && /sauf 1 photo/.test(b) && !/✅ Complet/.test(b), 'bilan : ' + b); await shot(p, 'E3964-refus');
   const E = await etat(p), V = E.voyages[Object.keys(E.voyages)[0]]; ok(Object.keys(V.cols.photos).length === 4 && !V.cols.photos.p004 && V.fiche.etat === 'complet', 'base après refus');
   return p;
 });
@@ -230,11 +230,20 @@ T('E3965', 'Effacer un voyage : question posée, puis plus rien dans la liste, d
   ok(!Object.keys(E.acces).length, 'accès restés');
   return p;
 });
+T('E3967', 'Quitter pendant l\'avertissement de relance : l\'import s\'arrête sans rien changer et l\'écran n\'attend plus', async () => {
+  const p = await page(); await ouvre(p, { graine: await graine() }); await mesVoyages(p); await listePrete(p);
+  const avant = JSON.stringify(await etat(p)); await importe(p, await fichier('quitte')); await fini(p, 'confirme');
+  await retour(p); ok(await vue(p) === 'liste', 'pas revenu à la liste : ' + await vue(p)); await sleep(500);
+  ok(await p.evaluate(() => VYT.E.imp === null), 'import encore en mémoire'); ok(JSON.stringify(await etat(p)) === avant, 'la base a changé');
+  await ouvreVoyage(p); ok(/Îles Inventées/.test(await txt(p, '#vyB')), 'le voyage ne s\'ouvre plus après la sortie'); return p;
+});
 T('E3966', 'Double toucher sur « Importer » : un seul import ; quitter l\'écran pendant l\'envoi demande confirmation et l\'arrête', async () => {
   const p = await page(); await ouvre(p); await mesVoyages(p); await clic(p, '[data-vy="importer"]'); await choisit(p, await fichier('double'));
   await attend(p, () => VYT.E.imp && VYT.E.imp.etat === 'apercu', 'aperçu');
+  /* base ralentie (150 ms par envoi), pour quitter au milieu à coup sûr */
+  await p.evaluate(() => { const B = VYT.base(), lot = B.lot.bind(B); B.lot = async (...a) => { await new Promise(r => setTimeout(r, 150)); return lot(...a); }; });
   await p.evaluate(() => { const b = document.querySelector('[data-vy="imp-go"]'); b.click(); b.click(); });
-  await sleep(80); await p.evaluate(() => document.querySelector('#vyP [data-vy="fermer"]').click()); await sleep(1500);
+  await sleep(450); await p.evaluate(() => document.querySelector('#vyP [data-vy="fermer"]').click()); await sleep(1500);
   ok(p.dialogues.some(d => /Arrêter l'import/.test(d)), 'pas de question en quittant : ' + JSON.stringify(p.dialogues));
   ok(!(await p.$eval('#vyP', e => e.classList.contains('on'))), 'panneau encore ouvert');
   const n1 = Object.keys(((await etat(p)).voyages[Object.keys((await etat(p)).voyages)[0]] || { cols: {} }).cols.photos || {}).length; await sleep(1500);
@@ -282,7 +291,10 @@ T('E4001', 'Liste, carte de tous les voyages et années : la croisière en cours
   const g = await graine(), id = Object.keys(g.voyages)[0], id2 = 'rec-' + 'ab'.repeat(10);
   g.voyages[id2] = JSON.parse(JSON.stringify(g.voyages[id])); Object.assign(g.voyages[id2].fiche, { titre: 'Archipel Fictif', debut: '2029-07-01', fin: '2029-07-05' });
   const p = await page(); await ouvre(p, { graine: g }); await mesVoyages(p); await listePrete(p);
+  g.voyages[id].fiche.mn = 10.1; g.voyages[id].fiche.mnSur = true; g.voyages[id2].fiche.mn = 20.2; g.voyages[id2].fiche.mnSur = true;
+  await ouvre(p, { graine: g }); await mesVoyages(p); await listePrete(p);
   let t = await txt(p, '#vyB'); ok(/À venir/i.test(t) && /Îles Inventées/.test(t) && /Archipel Fictif/.test(t) && /2 voyages/.test(t), 'liste : ' + t);
+  ok(/2 voyages · 30,3 milles à la voile en tout/.test(await txt(p, '#vyB .vytot')), 'total des milles : ' + await txt(p, '#vyB .vytot'));
   ok(t.indexOf('Îles Inventées') < t.indexOf('Archipel Fictif'), 'le plus récent n\'est pas en premier');
   await clic(p, '[data-vy="mode"][data-id="cartes"]', 500); ok(await vue(p) === 'cartes' && await vis(p, '#vyB svg.vymap'), 'carte de tous les voyages absente');
   const pts = await p.$$eval('#vyB svg .vypt', l => l.length); ok(pts === 1, 'points : ' + pts);

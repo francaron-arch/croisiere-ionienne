@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { initializeApp } from 'firebase/app';
-import { getFirestore, connectFirestoreEmulator, collection, doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, query, where, writeBatch } from 'firebase/firestore';
+import { getFirestore, connectFirestoreEmulator, collection, doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, query, where, writeBatch, deleteField } from 'firebase/firestore';
 import { getAuth, signInAnonymously, connectAuthEmulator, GoogleAuthProvider, linkWithCredential, signInWithCredential } from 'firebase/auth';
 import { declarer } from './regles-emu.mjs';
 
@@ -48,6 +48,8 @@ function acces(x, o = {}) {
   const base = v => 'voyages/' + v, at = p => doc(x.db, p), tout = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
   const coupe = () => { if (o.panne && ecrits >= o.panne.apres) throw { code: o.panne.code }; }, fait = () => { ecrits++; };
   const dit = (quoi, e) => { if (process.env.LIRE_DIT) console.log('  [' + quoi + '] ' + (e && (e.code || e.message))); return e; };
+  /* dans une fusion ou une mise à jour de fiche, « null » efface le champ (une légende ôtée du fichier ne reste pas en base) */
+  const nuls = d => { const r = plain(d); for (const k of Object.keys(r)) if (r[k] === null) r[k] = deleteField(); return r; };
   return {
     moi: () => ({ uid: x.uid, google: !!x.mel, adresse: !!x.mel }),
     async liste() { const L = tout(await getDocs(query(collection(x.db, 'voyages'), where('proprio', '==', x.uid)))).map(f => ({ ...f, mien: true }));
@@ -60,11 +62,13 @@ function acces(x, o = {}) {
     async grande(v, id) { try { const s = await getDoc(at(base(v) + '/grandes/' + id)); return s.exists() ? s.data() : null; } catch (e) { if (/permission/i.test(e.code + e.message)) return null; throw e; } },
     /* Créer sans jamais écraser : la base ne sait pas refuser un « set » sur sa propre fiche, alors on regarde d'abord.
        Fiche lisible : elle existe, à moi. Lecture refusée : elle n'existe pas (ou n'est pas à moi, et l'écriture sera refusée). */
-    async creer(v, fiche) { coupe(); let s = null; try { s = await getDoc(at(base(v))); } catch (e) { s = null; }
+    async creer(v, fiche) { coupe(); if (o.lecturePanne) throw { code: 'unavailable' }; let s = null;
+      /* seul un refus vaut « absente » : une lecture en panne ne doit jamais mener à écrire par-dessus un voyage complet */
+      try { s = await getDoc(at(base(v))); } catch (e) { if (!/permission/i.test(e.code + e.message)) throw e; s = null; }
       if (s && s.exists()) throw { code: 'existe' };
       try { await setDoc(at(base(v)), plain(fiche)); } catch (e) { throw dit('creer', e); } fait(); },
-    async majFiche(v, m) { coupe(); try { await updateDoc(at(base(v)), plain(m)); } catch (e) { throw dit('majFiche', e); } fait(); },
-    async lot(v, L) { coupe(); const b = writeBatch(x.db); for (const [c, id, d, mode] of L) { const r = at(base(v) + '/' + c + '/' + id); if (d === null) b.delete(r); else if (mode === 'fusion') b.set(r, plain(d), { merge: true }); else b.set(r, plain(d)); } try { await b.commit(); } catch (e) { throw dit('lot ' + L.map(l => l[0] + '/' + l[1]).join(' '), e); } fait(); },
+    async majFiche(v, m) { coupe(); try { await updateDoc(at(base(v)), nuls(m)); } catch (e) { throw dit('majFiche', e); } fait(); },
+    async lot(v, L) { coupe(); const b = writeBatch(x.db); for (const [c, id, d, mode] of L) { const r = at(base(v) + '/' + c + '/' + id); if (d === null) b.delete(r); else if (mode === 'fusion') b.set(r, nuls(d), { merge: true }); else b.set(r, plain(d)); } try { await b.commit(); } catch (e) { throw dit('lot ' + L.map(l => l[0] + '/' + l[1]).join(' '), e); } fait(); },
     async acces(v) { return tout(await getDocs(query(collection(x.db, 'acces'), where('p', '==', x.uid)))).filter(a => a.v === v); },
     async retirerAcces(id) { coupe(); try { await deleteDoc(at('acces/' + id)); } catch (e) { throw dit('retirerAcces', e); } fait(); },
     _panne(p) { o.panne = p; ecrits = 0; },
@@ -77,7 +81,8 @@ async function etat(x, id) { const cols = {}; let s;
   return { fiche: s.exists() ? s.data() : null, cols }; }
 const IMG = 'data:image/jpeg;base64,';
 function source(v = INV.voyage(), sans = []) { const f = plain(VF.voyFiltrer(v)), images = {};
-  for (const id of Object.keys(v.photos)) if (!sans.includes(id)) images[id] = async () => INV.jpeg({ l: 320 + Object.keys(images).length });
+  /* une image par photo, toujours la même pour le même identifiant (son numéro fait sa largeur) */
+  for (const id of Object.keys(v.photos)) if (!sans.includes(id)) { const l = 320 + Number(id.slice(1)); images[id] = async () => INV.jpeg({ l }); }
   return { v: f.v, refus: f.refus, images }; }
 const reglages = (x, rec = false) => ({ hex: sha(x.uid + ':iles-inventees'), rec, quand: 1000, empreinte: async o => sha(Buffer.from(o)).slice(0, 32),
   encoder: async o => ({ grande: IMG + 'G'.repeat(4000 + o.length), vignette: IMG + 'V'.repeat(400), l: 320, h: 240 }) });
@@ -135,11 +140,18 @@ const VY = acces(sk), ID = VF.voyIdDe(sha(sk.uid + ':iles-inventees'), false);
 
 /* L4 : relance sur un voyage complet : droits gardés, photo retirée jamais revenue, disparu du fichier retiré */
 { await setDoc(doc(sk.db, 'voyages/' + ID + '/retraits/p004'), { par: sk.uid }).catch(() => {}); 
-  const v = INV.voyage(); delete v.photos.p005; v.photos.p001.legende = 'Refaite'; let vu = null;
+  const v = INV.voyage(); delete v.photos.p005; v.photos.p001.legende = 'Refaite'; delete v.photos.p002.legende; delete v.voyage.resume; let vu = null;
+  /* lecture de la fiche en panne : rien n'est écrit, le voyage reste complet */
+  await assert.rejects(VF.voyImporter(acces(sk, { lecturePanne: true }), source(v), reglages(sk)), e => e.code === 'reseau'); assert.equal((await etat(sk, ID)).fiche.etat, 'complet', 'voyage écrasé après une lecture en panne');
+  /* coupée en route : le désigné ne lit plus rien tant que le remplacement n'est pas fini */
+  await assert.rejects(VF.voyImporter(acces(sk, { panne: { apres: 3, code: 'unavailable' } }), source(v), { ...reglages(sk), confirmer: async () => true }), e => e.code === 'reseau');
+  assert.equal((await etat(sk, ID)).fiche.etat, 'import'); await assert.rejects(VF.voyLire(acces(ami), ID, false), e => e.code === 'refus', 'désigné lit un voyage à moitié remplacé');
+  await updateDoc(doc(sk.db, 'voyages/' + ID), { etat: 'complet', reprise: false });
   const b = plain(await VF.voyImporter(VY, source(v), { ...reglages(sk), confirmer: async i => { vu = plain(i); return true; } }));
   assert.ok(vu && vu.photosRetirees === 1, 'avertissement : ' + JSON.stringify(vu)); assert.ok(b.relance);
   const E = await etat(sk, ID); assert.equal(E.fiche.etat, 'complet'); assert.ok(!E.cols.photos.p005 && !E.cols.grandes.p005, 'photo disparue du fichier');
   assert.equal(E.cols.photos.p001.ouverte, true, 'photo ouverte refermée par la relance'); assert.equal(E.cols.photos.p001.legende, 'Refaite');
+  assert.ok(!('legende' in E.cols.photos.p002), 'légende ôtée du fichier restée en base'); assert.ok(!('resume' in E.fiche), 'résumé ôté du fichier resté sur la fiche'); assert.ok(!('vols' in E.fiche) && E.cols.prive.voyage.vols.length === 2, 'vols hors du dossier réservé');
   assert.equal(E.cols.photos.p002.cachee, true, 'photo cachée remise par la relance');
   const A = acces(ami); assert.deepEqual(plain(await VF.voyLire(A, ID, false)).photos.map(p => p.id), ['p001'], 'le désigné après relance');
   console.log('L4 relance : OK'); }

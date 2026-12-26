@@ -203,7 +203,8 @@ function voyResume(v){const mi=voyMilles(v),m=voyMeteo(v.jours),P=[];let nbEtape
    La fiche est lue par les personnes désignées : ni image, ni nombre de photos, ni nom du fichier. */
 function voyVedetteJour(photos,d){const L=voyPhotosDuJour(photos,d);return(L.find(p=>p.vedette)||L.find(p=>p.vis==="voyage")||L[0]||{}).id||""}
 function voyDocs(v,uid,quand){const R=voyResume(v),V=v.voyage,fiche={proprio:uid,etat:"import",format:1,titre:V.titre,debut:V.debut,fin:V.fin,maj:quand};
-  for(const k of["zone","bateau","resume","eau","vols","vedettes"])if(V[k]!==undefined)fiche[k]=V[k];
+  /* les vols restent au skipper (dossier réservé) : aucun écran ne les montre aux personnes désignées */
+  for(const k of["zone","bateau","resume","eau","vedettes"])if(V[k]!==undefined)fiche[k]=V[k];
   Object.assign(fiche,R);
   const jours={};for(const d of voyCles(v.jours)){jours[d]=Object.assign({},v.jours[d]);const ve=voyVedetteJour(v.photos,d);if(ve)jours[d].vedette=ve}
   /* un jour qui n'a que des photos existe aussi : la lecture le montre « sans étape connue » */
@@ -214,7 +215,7 @@ function voyDocs(v,uid,quand){const R=voyResume(v),V=v.voyage,fiche={proprio:uid
     photos[id]=doc;
     /* proposition « voyage ou moi » et sa raison : pour le skipper seul, jamais dans la photo */
     propose[id]=p.pourquoiMoi?{vis:p.vis,pourquoi:p.pourquoiMoi}:{vis:p.vis}}
-  return{fiche,jours,lieux:v.lieux,photos,prive:{suppose:{liste:v.suppose},photos:{propose}}}}
+  return{fiche,jours,lieux:v.lieux,photos,prive:{suppose:{liste:v.suppose},photos:{propose},voyage:{vols:V.vols||[]}}}}
 /* identifiant du voyage : calculé, pour que deux téléphones du même skipper tombent sur le même voyage.
    hex : SHA-256 de « compte:clé du fichier ». En recette, « rec- » devant. */
 function voyIdDe(hex,rec){return typeof hex==="string"&&/^[0-9a-f]{20,}$/.test(hex)?(rec?"rec-":"")+hex.slice(0,20):""}

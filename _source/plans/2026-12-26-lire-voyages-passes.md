@@ -41,7 +41,7 @@ Les nombres de la fiche (milles, météo, centre, jours, étapes) sortent d'une 
 1. fiche créée seule (`etat: "import"`, titre, dates, format) ; si elle existe déjà et qu'elle est complète : avertissement, puis `reprise: true` sans changer l'état ;
 2. marques `retraits` relues : ce qui porte une marque n'est pas réécrit ;
 3. `jours`, `lieux`, `prive/*` par lots de 3 Mo au plus (mesurés en octets) ;
-4. chaque photo : image réencodée par le navigateur (grande ≤ 300 000 signes, vignette ≤ 30 000), puis contrôlée sur les octets écrits (aucun segment caché, rien après la fin de l'image ; jamais les octets d'origine) ; `photos/<id>` et `grandes/<id>` partent dans le même envoi. **Toute photo entre fermée** (`ouverte: false`, `cachee: false`). Une photo déjà en base et inchangée (`src`) est sautée ; changée, elle est écrite par fusion, sans jamais toucher `ouverte`, `cachee` ni leurs signatures ;
+4. chaque photo : image réencodée par le navigateur (grande ≤ 300 000 signes, vignette ≤ 16 000 : choix plus serré que la règle, pour une ouverture légère), puis contrôlée sur les octets écrits (aucun segment caché, rien après la fin de l'image ; jamais les octets d'origine) ; `photos/<id>` et `grandes/<id>` partent dans le même envoi. **Toute photo entre fermée** (`ouverte: false`, `cachee: false`). Une photo déjà en base et inchangée (`src`) est sautée ; changée, elle est écrite par fusion, sans jamais toucher `ouverte`, `cachee` ni leurs signatures ;
 5. tout à la fin : ce qui a disparu du fichier est retiré (nombre annoncé dans l'aperçu ; une photo seulement refusée sur ce téléphone n'est jamais retirée), puis la fiche : `etat: "complet"`, `reprise` ôté, nombres.
 
 Effacer : `etat: "retrait"` d'abord, puis accès retirés, dossiers vidés par lots (les grandes par les identifiants des photos, sans les lire), fiche vidée puis `etat: "retire"` ; reprenable (« Effacement inachevé »). Les marques `retraits` sont gardées : une photo retirée ne revient pas si le voyage est réimporté. Depuis la recette, seuls les voyages « rec- » se listent, s'écrivent et s'effacent.
@@ -55,7 +55,7 @@ Effacer : `etat: "retrait"` d'abord, puis accès retirés, dossiers vidés par l
 ## Choix pris sans attendre (faciles à changer, notés aux tickets)
 - Toute photo entre fermée, comme le dit le ticket 396 ; la proposition « voyage ou moi » du fichier est gardée de côté pour le lot « partager », qui donnera le geste d'ouverture.
 - Les côtes du dessin simple sont celles, grossières, déjà dans la page : la légende dit « côtes simplifiées » ; un trait de côte plus fin pour la Méditerranée fait l'objet d'un ticket.
-- À l'ouverture d'un voyage, seules la couverture et une vignette par jour sont lues ; les autres photos au toucher du jour.
+- À l'ouverture d'un voyage, toutes les vignettes sont lues d'un coup (13 photos par voyage en moyenne, 0,2 Mo) ; la grande image au toucher. Écart au plan d'origine (une vignette par jour), accepté par l'architecte à cette taille ; à revoir au-delà d'une centaine de photos.
 - Le fond détaillé est demandé dès l'ouverture de la carte quand il y a du réseau.
 - Sans réseau, les voyages passés ne s'ouvrent pas tant que « Garder pour la mer » (lot suivant) n'existe pas.
 - Entrée par l'accueil seulement ; l'entrée par le carnet viendra avec l'historique.
@@ -77,4 +77,18 @@ Effacer : `etat: "retrait"` d'abord, puis accès retirés, dossiers vidés par l
 - À la main : fond détaillé avec réseau, ce qui part vers OpenFreeMap.
 
 ## Bilan (après le push)
-À compléter.
+Écrit le 26/12/2026, avant la recette (rien n'est publié).
+
+**Fait.** Format et filtres, moteur d'import, de lecture et d'effacement, base en mémoire pour la démo et les essais, quatre écrans, styles. 194 tests unitaires (dont U3960 à U3975, U3980, U3981, U4000), 18 essais d'écran (`voyages-e2e.js`), 5 parcours avec les vraies règles (`lire-emu.mjs`).
+
+**Changé en route, après les relectures du code (architecte, securite, testeur).**
+- Relance : un champ ôté du fichier est effacé en base ; une image changée sous le même identifiant se referme ; pendant le remplacement la fiche repasse à « import » (les désignés ne lisent pas un voyage à moitié refait) ; une photo écartée par le filtre n'est plus prise pour « disparue ».
+- `creer()` lit avant d'écrire, et seul un refus vaut « absente » : un `setDoc` sur sa propre fiche passe sinon comme une mise à jour et écrasait un voyage complet.
+- Contrat de la base en plus : dans une fusion ou `majFiche`, `null` efface le champ ; codes `quota` et `fichier`.
+- Les vols vont dans le dossier réservé au skipper (`prive/voyage`). Chaque photo porte `src` (empreinte de l'image d'origine, pour la reprise) et `po` (poids) : lisibles des désignés, sans intérêt pour eux ; laissés là pour que photo et empreinte partent dans le même envoi.
+- Images : liste fermée de segments permis (en-tête JFIF de 16 octets, tables, image).
+- Toutes les photos entrent fermées (le ticket disait « voyage » → ouverte) : la proposition du fichier est gardée dans `prive/photos`.
+
+**Ce qui nous a échappé avant relecture, et pourquoi.** La relance fusionnait sans effacer et gardait l'ouverture d'une image remplacée : le test U3968 retirait un champ sans regarder le résultat. Règle : tout test de relance compare l'état final champ par champ. Le total des milles affichait une erreur de virgule : aucun essai d'écran ne lisait le total. Ajouté dans E4001.
+
+**Reste, hors de ce lot.** Brancher la vraie base (#395) : attente d'ouverture (`pret()`), délai sur chaque appel, cache en mémoire. Essais non branchés dans les contrôles GitHub. Fond détaillé OpenFreeMap et import sur un vrai téléphone : à la main. Plafond sur la place réellement prise en base, lecture par jour des gros voyages, côtes plus fines : tickets à part.

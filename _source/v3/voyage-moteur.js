@@ -77,7 +77,7 @@ async function voyImporter(VY,src,o){
       /* 2. le contenu : jours, lieux, et ce qui est réservé au propriétaire */
       suivi({etape:"contenu"});
       const E=[];for(const d of voyCles(D.jours))E.push(["jours",d,D.jours[d]]);for(const l of voyCles(D.lieux))E.push(["lieux",l,D.lieux[l]]);
-      E.push(["prive","suppose",D.prive.suppose],["prive","photos",D.prive.photos]);
+      E.push(["prive","suppose",D.prive.suppose],["prive","photos",D.prive.photos],["prive","voyage",D.prive.voyage]);
       await ecrire(E)}
     /* 3. les photos, une par une : image réencodée, contrôlée, puis photo et grande image dans le même envoi */
     let fait=0;

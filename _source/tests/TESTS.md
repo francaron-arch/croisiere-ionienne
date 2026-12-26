@@ -173,6 +173,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3971 | Voyages passés, 3.0 (#397) : lecture : tri des photos, seules les ouvertes et non cachées pour une personne désignée | unit |
 | U3972 | Voyages passés, 3.0 (#397) : relecture de la base : fiche, jours, lieux et photos abîmés écartés ou réduits, jamais affichés tels quels | unit |
 | U3973 | Voyages passés, 3.0 (#397) : lecture par rôle : propriétaire tout, désigné les seules photos ouvertes et non cachées, les autres le même refus | unit |
+| U3975 | Voyages passés, 3.0 (#396) : filtres durcis : identifiant « constructor », texte énorme, valeur mal écrite nommée, milles au dixième, ferry sans tracé, en-tête d'image avec vignette | unit |
+| U3974 | Voyages passés, 3.0 (#396) : relance durcie : champ ôté du fichier effacé en base, image changée refermée, illisible des désignés pendant le remplacement, photo écartée par le filtre jamais retirée | unit |
 | U3980 | Voyages passés, 3.0 (#398) : carte : voile en trait plein, autres moyens à part, tracé absent « estimé », jour inconnu = trait interrompu | unit |
 | U3981 | Voyages passés, 3.0 (#398) : milles : la voile seulement ; « au moins » quand un jour en voilier n'a pas de nombre | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
@@ -495,6 +497,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E3964 | Fichiers refusés : pas un voyage, coupé, format plus récent, chacun avec sa phrase et sans rien écrire ; une photo illisible est refusée seule (#396) | auto (voyages-e2e.js) |
 | E3965 | Effacer un voyage : question posée, puis plus rien dans la liste, dossiers vidés, fiche gardée « retirée » ; un désigné ne le voit plus (#396) | auto (voyages-e2e.js) |
 | E3966 | Double toucher sur « Importer » : un seul import ; quitter l'écran pendant l'envoi demande confirmation et l'arrête (#396) | auto (voyages-e2e.js) |
+| E3967 | Quitter pendant l'avertissement de relance : l'import s'arrête sans rien changer et l'écran n'attend plus (#396) | auto (voyages-e2e.js) |
 | E3971 | Lecture par le skipper : liste, voyage, journée, photo en grand, puis un « retour » par écran jusqu'à l'accueil (#397) | auto (voyages-e2e.js) |
 | E3972 | Personne désignée : lit le voyage, ne voit que les photos ouvertes et non cachées, ni import, ni effacement, ni « À vérifier » ; une photo fermée ne s'obtient pas (#397) | auto (voyages-e2e.js) |
 | E3973 | Sans droit : désigné ailleurs, compte Google non désigné, équipier sans Google, voyage inachevé d'un autre : aucun voyage, aucune fuite de titre (#397) | auto (voyages-e2e.js) |
@@ -744,3 +747,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.27.0 | Barème du quiz (#410) : U410 ; U55, U60 à U62, U135, U181, U285, E47, E134, E181, E285, Q1 à Q9 suivent le nouveau barème ; toute la suite. |
 | 26/12/2026 | v2.27.1 | Règles de la 3.0 et écran d'essai en recette (#32) : B31 à B38 (nouveaux, avec B3, B4, B5, B7 inchangés), U3201, U3202, F13 ; toute la suite émulateur (12 parcours) et les unitaires en local ; trois tours de relecture (testeur : 47 puis 140 attaques). Rien dans la vraie appli : page et `fb.js` identiques à la 2.27.0. |
 | 26/12/2026 | v2.27.1 (3.0 en préparation) | Voyages passés, lot « lire » (#396, #397, #398, #400) : U3960 à U3973, U3980, U3981, U4000 (nouveaux) ; E3961 à E3966, E3971 à E3976, E3981, E3982, E4001 à E4003 (`voyages-e2e.js`, nouveaux) ; L1 à L5 (`lire-emu.mjs`, nouveaux) ; unitaires, lint et contrôles en local. Le fond de carte détaillé et l'import sur un vrai téléphone restent à la main (S12). |
+| 26/12/2026 | v2.27.1 (3.0 en préparation) | Lot « lire », après relecture par architecte, securite et testeur : U3974, U3975, E3967 (nouveaux), L4 complété (lecture en panne, relance coupée, champ ôté, vols réservés) ; 194 unitaires, 18 essais d'écran et L1 à L5 au vert en local. |

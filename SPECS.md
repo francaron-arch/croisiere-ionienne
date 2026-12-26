@@ -730,18 +730,20 @@ Mise à jour le 26/12, v2.24.3 🧪.
 - Un fichier qui n'est pas un voyage, coupé, ou d'un format plus récent est refusé avec sa phrase.
 - Chaque image est refaite par le téléphone : ni position, ni date, ni tampon caché, ni octet après la fin. Une image illisible est refusée seule, le reste entre.
 - **Toutes les photos entrent fermées (vues du skipper seul)** ; ce que le fichier propose (`vis`) est gardé dans le dossier réservé au skipper. Choix de Claude, à changer en ouvrant les photos depuis l'écran de partage (#401).
-- Si l'envoi s'arrête (réseau, écran quitté), je vois « Import en pause » et où il en est ; « Reprendre » continue sans doublon. Tant qu'il n'est pas complet, je suis seul à voir le voyage.
-- Un voyage déjà entré : je suis prévenu avant tout remplacement. « Remplacer » garde ce que j'ai réglé dans l'appli (photos ouvertes, cachées, retirées) et retire ce qui n'est plus dans le fichier.
+- Si l'envoi s'arrête (réseau, écran quitté), je vois « Import en pause » et où il en est ; « Reprendre » continue sans doublon. Tant qu'il n'est pas complet, je suis seul à voir le voyage, marqué « Import inachevé » dans ma liste.
+- Un voyage déjà entré : je suis prévenu avant tout remplacement. « Remplacer » garde ce que j'ai réglé dans l'appli (photos ouvertes, cachées, retirées) et retire ce qui n'est plus dans le fichier, champ par champ (une légende ôtée disparaît). Une photo dont l'image a changé se referme. Pendant le remplacement, je suis seul à voir le voyage. Si je quitte l'écran sur l'avertissement, rien ne change.
+- Le bilan donne les jours, les étapes, les photos et la place utilisée. Si des photos n'ont pas pu entrer, il dit « Entré, sauf N photos » et pourquoi ; si le téléphone ne lit plus le fichier, l'import se met en pause et me demande de le rechoisir.
+- Une valeur mal écrite dans le fichier (preuve inconnue, heure impossible) est écartée et nommée dans l'aperçu.
 - « Effacer ce voyage » demande confirmation, retire les accès, vide les dossiers, puis marque la fiche « retirée » (elle ne se supprime pas).
 - Limites : grande image 300 000 signes, vignette 16 000, 60 Mo par voyage.
 
 **Lire (#397)**
-- Quand j'ouvre un voyage, je vois sa couverture, son résumé (zone, milles, météo), puis un bandeau par jour ; un jour sans étape connue dit « Étape inconnue ».
+- Quand j'ouvre un voyage, je vois sa couverture (une à trois photos vedettes), son résumé (zone, milles, météo), puis un bandeau par jour ; un jour dont on ne sait rien dit « Rien de connu ce jour-là ».
 - Quand j'ouvre un jour, je vois ses étapes dans l'ordre, avec pour chacune d'où on le sait (position, photo, saisi) et ses photos.
 - Quand je touche une photo, la grande image se charge à ce moment-là ; sans réseau, l'écran le dit et propose de réessayer.
 - Skipper : un cadenas sur les photos fermées, la liste « À vérifier » (ce qui a été supposé à la reprise) et « Effacer ce voyage ».
 - Personne désignée : le même voyage, sans ces boutons, avec les seules photos ouvertes et non cachées. Refusé, absent ou retiré : le même message, « Ce voyage ne peut pas s'ouvrir ».
 
 **Carte (#398)**
-- Quand j'ouvre « Carte du voyage », je vois les étapes numérotées et le trajet : trait plein à la voile, tirets pour les autres moyens, pointillés pour un trajet estimé ; le trait s'interrompt quand un jour est inconnu.
+- Quand j'ouvre « Carte du voyage », je vois les étapes numérotées et le trajet : trait plein à la voile, tirets pour les autres moyens (avec ou sans tracé), pointillés pour un trajet à la voile sans tracé enregistré, dessiné en ligne droite (il peut couper une terre) ; le trait s'interrompt quand un jour est inconnu. Les milles ne comptent que la voile.
 - La carte simple (côtes simplifiées) marche sans réseau une fois le voyage ouvert. Avec du réseau, un fond détaillé est demandé à OpenFreeMap : il reçoit la région regardée, jamais le voyage, ses étapes ni son identifiant. S'il ne vient pas, la carte simple reste.
