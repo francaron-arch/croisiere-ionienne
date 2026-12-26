@@ -4690,8 +4690,9 @@ T('E372', 'Rubriques « À bord » et Équipage sur petit écran : noms entiers,
   const p = await page({ width: 320, height: 640, isMobile: true, hasTouch: true });
   await open(p, { me: 'paul', db: { crew: CREW } });
   await enter(p); await p.$eval('#infoB', e => e.click()); await sleep(500); await p.$eval('#itabs [data-ig="abord"]', e => e.click()); await sleep(400);
-  for (const w of [320, 360, 390, 412]) {
-    await p.setViewport({ width: w, height: 640, isMobile: true, hasTouch: true }); await sleep(200);
+  for (const [police, w] of ['', 'DejaVu Sans'].flatMap(f => [320, 360, 390, 412].map(w => [f, w]))) {
+    await p.setViewport({ width: w, height: 640, isMobile: true, hasTouch: true });
+    await p.evaluate(f => document.querySelectorAll('#itabs .crs button').forEach(x => { x.style.fontFamily = f; }), police); await sleep(200);
     for (const n of [0, 1, 3, 21]) {
       const r = await p.evaluate(n => {
         const b = [...document.querySelectorAll('#itabs .crs button')].filter(x => !x.hidden && x.offsetWidth);
@@ -4709,9 +4710,9 @@ T('E372', 'Rubriques « À bord » et Équipage sur petit écran : noms entiers,
         if (k && k.right > innerWidth) bad.push('pastille hors écran');
         return { noms: b.length, bad };
       }, n);
-      ok(r.noms === 4 && !r.bad.length, w + ' points, ' + n + ' à relire : ' + r.noms + ' rubriques, ' + r.bad.join(', '));
+      ok(r.noms === 4 && !r.bad.length, w + ' points, ' + (police || 'police de l\'appli') + ', ' + n + ' à relire : ' + r.noms + ' rubriques, ' + r.bad.join(', '));
     }
-    await shot(p, 'E372-' + w);
+    await shot(p, 'E372-' + w + (police ? '-large' : ''));
   }
   await p.setViewport({ width: 320, height: 640, isMobile: true, hasTouch: true });
   await p.$eval('#inX', e => e.click()); await sleep(400); await crew(p);
