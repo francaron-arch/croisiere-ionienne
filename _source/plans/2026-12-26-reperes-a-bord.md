@@ -1,4 +1,4 @@
-# Repères à bord (v2.14.0)
+# Repères à bord (v2.15.0)
 
 Demandé par François le 26/12/2026 : ticket #275 lancé ; onglets à ordre fixe (25/12).
 
