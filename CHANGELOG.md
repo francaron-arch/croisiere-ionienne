@@ -9,8 +9,6 @@ Dans la vraie appli : 2.17.1
 - Fiche d'une escale venue d'une idée : le lien du « bon plan » se touche, et s'ouvre dans un nouvel onglet.
 - Chercher des idées : quand un des services de recherche ne répond pas, tu vois les résultats des autres, avec « Liste incomplète » et « Réessayer ».
 
-## 2.22.1 · 26/12
-
 ## 2.22.0 · 26/12
 - Skipper : « Ce qui sert » s'ouvre dans l'appli. Il montre ce qui est utilisé, semaine par semaine, et la participation de l'équipage, sans aucun prénom. Il reste lisible hors ligne.
 - Petit téléphone : les noms des rubriques (« Mouillages & ports »…) se lisent en entier, même avec le nombre de propositions à relire.
