@@ -2,12 +2,21 @@
    firestore.rules telles qu'elles seront collées. Aucune donnée réelle, adresses inventées (example.com).
    Sommaire : V1 contenu du voyage en base · V2 fiche d'un voyage passé · V3 accès par personne
               V4 contenu · V5 photos cachées · V6 ajouts · V7 historique et vitrine · V8 voyage déclaré en base.
-   Importé par owner-emu.mjs et importe rules-emu.mjs : les trois se suivent (npm run test:rules). */
+   Importé par owner-emu.mjs et importe rules-emu.mjs : les trois se suivent (npm run test:rules).
+
+   Documents lus par une règle (Firestore en permet 10 par écriture ou lecture simple) ; les cas les plus lourds :
+     historique d'une recette (rec_) d'un voyage déclaré en base : skippers, owner et skdev de la recette, owner et skdev
+       du vrai voyage, conf/pub, pub/<lien>, declares = 8 (marge 2) ; d'un voyage de la liste : 7 ; sans recette : 5
+     fiche d'un voyage passé créée : skippers, owner, skdev = 3 (6 depuis la recette d'un voyage déclaré en base)
+     ajout écrit, photo ou ajout caché : fiche, accès, auteurs = 3 ; marque de retrait par l'auteur : 1
+     écriture d'équipage dans un voyage déclaré en base : declares, histoire = 2 ; par le skipper : 3 ou 4
+     vitrine écrite : skippers, owner, skdev, histoire, declares = 5 au plus
+   Essayé ci-dessous : V7 (historique de la recette), V8 (voyage déclaré en base, usage plein). */
 import './rules-emu.mjs'; // attendu en entier avant de commencer : chaque fichier pose ses propres voyages déclarés, jamais deux à la fois
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { initializeApp } from 'firebase/app';
-import { getFirestore, connectFirestoreEmulator, collection, doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, query, where,
+import { getFirestore, connectFirestoreEmulator, collection, doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, query, where, writeBatch,
   serverTimestamp, Timestamp, increment, deleteField } from 'firebase/firestore';
 import { getAuth, signInAnonymously, connectAuthEmulator, GoogleAuthProvider, linkWithCredential, signInWithCredential,
   createUserWithEmailAndPassword } from 'firebase/auth';
@@ -132,9 +141,12 @@ await denied(getDoc(at(mdp, vp)), 'voyage lu avec un compte par mot de passe à 
 }
 { const a = 'g-proprio2-' + T + '@example.com'; await setDoc(at(pr, acc(V, a)), fiche(V, a, pr.uid));
   await pr2.auth.currentUser.getIdToken(true);
-  const j = (await pr2.auth.currentUser.getIdTokenResult()).signInProvider; // l'émulateur garde « anonymous » ou donne « google.com » selon la version : on essaie ce que la règle en fait
-  if (j === 'google.com') assert.ok(await lire(pr2, vp), 'un skipper (anonyme relié à Google) désigné chez un autre');
-  else await denied(getDoc(at(pr2, vp)), 'compte anonyme relié à Google, sans connexion Google directe');
+  // un skipper (compte anonyme relié à Google) désigné chez un autre : reconnu si son jeton porte l'adresse vérifiée,
+  // quel que soit « sign_in_provider » ; sinon refusé (l'appli lui demandera alors la connexion Google directe)
+  const j = (await pr2.auth.currentUser.getIdTokenResult()).claims;
+  if (j.email === a && j.email_verified === true) assert.ok(await lire(pr2, vp), 'skipper relié à Google, désigné chez un autre');
+  else await denied(getDoc(at(pr2, vp)), 'compte relié à Google dont le jeton ne porte pas l’adresse vérifiée');
+  console.log('   (jeton d’un compte anonyme relié à Google, sur l’émulateur : fournisseur ' + j.firebase.sign_in_provider + ', adresse ' + (j.email ? 'présente' : 'absente') + ', vérifiée ' + j.email_verified + ')');
   await deleteDoc(at(pr, acc(V, a))); }
 console.log('V3 accès par personne : OK');
 
@@ -216,6 +228,7 @@ await updateDoc(at(ami, ph + 'o1'), remettre(ami));
 console.log('V5 photos cachées : OK');
 
 /* V6 : ajouts des personnes désignées (#406). */
+const re = vp + '/retraits/';
 const aj = vp + '/ajouts/', ajout = (x, plus = {}) => ({ par: x.uid, nom: 'Prénom inventé', texte: 'Souvenir inventé', jour: 'j1', at: serverTimestamp(), cachee: false, ...plus });
 await setDoc(at(ami, aj + ami.uid + '_00'), ajout(ami)); await setDoc(at(ami, aj + ami.uid + '_99'), ajout(ami, { img: IMG, lieu: 'l1', photo: 'o1' }));
 await setDoc(at(ami2, aj + ami2.uid + '_00'), ajout(ami2));
@@ -245,6 +258,8 @@ await denied(setDoc(at(ami, aj + ami.uid + '_99'), ajout(ami, { img: IMG })), 'a
 await denied(updateDoc(at(ami, aj + ami.uid + '_99'), remettre(ami)), 'ajout caché par un autre, remis par son auteur');
 await denied(updateDoc(at(ami2, aj + ami.uid + '_99'), { ...remettre(ami2), texte: 'pirate' }), 'texte changé en remettant un ajout');
 await denied(deleteDoc(at(ami, aj + ami.uid + '_99')), 'ajout caché supprimé par son auteur (il le recréerait visible)');
+await denied(setDoc(at(ami, re + ami.uid + '_99'), { at: serverTimestamp() }), 'retrait marqué sur un ajout caché, qui reste en base');
+await denied(updateDoc(at(ami, aj + ami.uid + '_99'), { texte: 'changé pendant qu’il est caché', at: serverTimestamp() }), 'ajout caché modifié par son auteur');
 await updateDoc(at(ami2, aj + ami.uid + '_99'), remettre(ami2)); assert.equal((await lus(ami)).size, 3);
 // le propriétaire cache et remet un ajout, sans pouvoir le réécrire ; un désigné ne remet pas ce qu'il a caché
 await denied(updateDoc(at(pr, aj + ami.uid + '_99'), { cachee: true }), 'ajout caché par le propriétaire en laissant le nom d’un désigné');
@@ -267,7 +282,6 @@ assert.equal((await getDocs(collection(pr.db, vp + '/auteurs'))).size, 2, 'le pr
 await denied(deleteDoc(at(ami, au + ami.uid)), 'sa fiche d’auteur retirée par soi (le propriétaire doit savoir qui a écrit)');
 await denied(deleteDoc(at(ami2, au + ami.uid)), 'fiche d’auteur retirée par un autre');
 // marques de retrait : le propriétaire, ou l'auteur pour son propre ajout
-const re = vp + '/retraits/';
 await setDoc(at(ami, re + ami.uid + '_99'), { at: serverTimestamp() }); await setDoc(at(ami, re + ami.uid + '_99'), { at: serverTimestamp() }); await setDoc(at(pr, re + 'o9'), { at: 1 });
 await denied(setDoc(at(ami, re + ami.uid + '_50'), { at: serverTimestamp() }), 'retrait marqué pour un ajout qui n’existe pas');
 await denied(setDoc(at(ami, re + ami2.uid + '_00'), { at: serverTimestamp() }), 'retrait marqué pour l’ajout d’un autre');
@@ -286,7 +300,7 @@ await denied(getDoc(at(ami, vp + '/jours/a1')), 'jour lu après le retrait de l�
 await denied(setDoc(at(ami, aj + ami.uid + '_00'), ajout(ami, { texte: 'encore' })), 'ajout modifié après le retrait de l’accès');
 await denied(setDoc(at(ami, aj + ami.uid + '_02'), ajout(ami)), 'ajout créé après le retrait de l’accès');
 await denied(updateDoc(at(ami, ph + 'o1'), cacher(ami)), 'photo cachée après le retrait de l’accès');
-await setDoc(at(ami, re + ami.uid + '_99'), { at: serverTimestamp() }); await deleteDoc(at(ami, aj + ami.uid + '_99')); // accès retiré : on retire encore le sien, avec sa marque
+{ const lot = writeBatch(ami.db); lot.set(at(ami, re + ami.uid + '_99'), { at: serverTimestamp() }); lot.delete(at(ami, aj + ami.uid + '_99')); await lot.commit(); } // accès retiré : on retire encore le sien, avec sa marque, dans le même envoi
 await deleteDoc(at(pr, aj + ami.uid + '_00'));
 console.log('V6 ajouts des personnes désignées : OK');
 
@@ -383,6 +397,10 @@ assert.equal(await lire(out, pubV), false, 'annuler ne rouvre pas la vitrine');
   const x = await anonyme(); await linkWithCredential(x.auth.currentUser, gcred('g-squat-' + T, 'squat-' + T + '@example.com')); await x.auth.currentUser.getIdToken(true);
   await setDoc(at(x, 'trips/' + K4 + '/meta/owner'), { uid: x.uid }); await setDoc(at(x, 'skippers/' + x.uid), { k: K4 });
   await denied(setDoc(at(x, 'trips/' + K4 + '/meta/skkey'), { code: CODE }), 'code skipper posé après coup par un propriétaire sans code');
+  { const K6 = 'voyage-v3f-' + T; await declarer(K, K2, K4, K6); const z = await anonyme();
+    await linkWithCredential(z.auth.currentUser, gcred('g-lot-' + T, 'lot-' + T + '@example.com')); await z.auth.currentUser.getIdToken(true);
+    const lot = writeBatch(z.db); lot.set(at(z, 'trips/' + K6 + '/meta/owner'), { uid: z.uid }); lot.set(at(z, 'trips/' + K6 + '/meta/skkey'), { code: CODE });
+    await denied(lot.commit(), 'propriétaire sans code et code posés dans le même envoi'); await declarer(K, K2, K4); }
   await denied(setDoc(at(x, 'trips/' + K4 + '/skdev/' + x.uid), { code: CODE }), 'appareil rattaché sans code existant');
   await denied(setDoc(at(x, 'voyages/squat-' + T), { proprio: x.uid }), 'voyage passé créé par le propriétaire sans code d’un voyage d’essai');
   await denied(setDoc(at(x, 'histoire/' + sha(K4)), marque(x)), 'voyage d’essai mis en historique par un propriétaire sans code');

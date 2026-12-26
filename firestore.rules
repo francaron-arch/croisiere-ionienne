@@ -12,12 +12,13 @@ service cloud.firestore {
     function signed() { return request.auth != null; }
     // Connecté avec un compte Google (seul le skipper en a besoin).
     function google() { return signed() && 'google.com' in request.auth.token.firebase.identities; }
-    // Connecté par Google, avec une adresse vérifiée (3.0, voyages passés). On regarde cela AVANT de lire
-    // l'adresse : un compte anonyme n'en a pas. La vraie barrière est l'adresse vérifiée ; dans la console,
-    // seules les connexions « Anonyme » et « Google » doivent être activées.
+    // Une personne connue par son adresse Google (3.0, voyages passés) : un compte Google est attaché à la
+    // connexion et l'adresse du jeton est vérifiée. On regarde cela AVANT de lire l'adresse : un compte anonyme
+    // n'en a pas. On ne se fie pas à « sign_in_provider » : pour un appareil d'abord anonyme puis rattaché à
+    // Google, sa valeur réelle n'est pas sûre. Dans la console, seules les connexions « Anonyme » et « Google »
+    // doivent être activées.
     function g() {
-      return signed() && request.auth.token.firebase.sign_in_provider == 'google.com'
-        && request.auth.token.email_verified == true && request.auth.token.email is string;
+      return google() && request.auth.token.get('email_verified', false) == true && request.auth.token.get('email', null) is string;
     }
     function mel() { return request.auth.token.email.lower(); }
     function sha(t) { return hashing.sha256(t).toHexString().lower(); }
@@ -71,12 +72,13 @@ service cloud.firestore {
         allow create: if google() && declare(k) && request.resource.data.keys().hasOnly(['uid'])
           && request.resource.data.uid == request.auth.uid
           && (exists(/databases/$(database)/documents/trips/$(k)/skdev/$(request.auth.uid))
-              || !exists(/databases/$(database)/documents/trips/$(k)/meta/skkey));
+              || (!exists(/databases/$(database)/documents/trips/$(k)/meta/skkey)
+                  && !existsAfter(/databases/$(database)/documents/trips/$(k)/meta/skkey)));
         allow update, delete: if false;
       }
       // L'ancien code skipper : on peut le créer une fois (10 caractères minimum), jamais le relire.
       match /meta/skkey {
-        allow create: if signed() && declare(k) && vivant(k) && !exists(ownerP(k)) && request.resource.data.code is string && request.resource.data.code.size() >= 10;
+        allow create: if signed() && declare(k) && vivant(k) && !existsAfter(ownerP(k)) && request.resource.data.code is string && request.resource.data.code.size() >= 10;
         allow read, update, delete: if false;
       }
       // Les appareils skipper de l'ancien mode : un appareil s'ajoute seulement avec le bon code.
@@ -341,7 +343,7 @@ service cloud.firestore {
         allow read: if proprio() || (designe() && resource.data.cachee == false);
         allow create: if connu() && aMoi(id) && bon(request.resource.data) && request.resource.data.cachee == false
           && !('cacheePar' in request.resource.data) && !('cacheeAt' in request.resource.data);
-        allow update: if connu() && aMoi(id) && resource.data.par == request.auth.uid && bon(request.resource.data)
+        allow update: if connu() && aMoi(id) && resource.data.par == request.auth.uid && resource.data.cachee == false && bon(request.resource.data)
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cachee', 'cacheePar', 'cacheeAt']);
         allow update: if cacheOuRemet();
         allow update: if proprio() && touche() && request.resource.data.cachee is bool
@@ -353,7 +355,8 @@ service cloud.firestore {
       match /retraits/{id} {
         allow read, write: if proprio();
         // l'auteur, même après le retrait de son accès : la marque part avec la suppression, dans le même envoi
-        allow create, update: if signed() && aMoi(id) && get(/databases/$(database)/documents/voyages/$(v)/ajouts/$(id)).data.par == request.auth.uid
+        function ajoutP() { return /databases/$(database)/documents/voyages/$(v)/ajouts/$(id); }
+        allow create, update: if signed() && aMoi(id) && get(ajoutP()).data.par == request.auth.uid && get(ajoutP()).data.cachee == false
           && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
       }
       // Qui écrit ou cache : auteurs/<son identifiant> = {a: son adresse}. Lu par lui et par le propriétaire
