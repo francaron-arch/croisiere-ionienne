@@ -2642,7 +2642,7 @@ T('E79', 'Prénom déjà pris : « C\'est toi ? » avant de reprendre la fiche (
   const p = await page(); await open(p, { db: { crew: { lea: { name: 'Léa', uids: ['autre'] } } }, wait: 3000 });
   let reponse = false, msg = []; p.removeAllListeners('dialog'); p.on('dialog', d => { msg.push(d.message()); reponse ? d.accept() : d.dismiss(); });
   const moi = () => p.evaluate(() => localStorage.getItem('ion27:me:demo'));
-  await p.type('#whoF input', 'lea'); await p.click('#whoF .btn'); await sleep(400);
+  await p.type('#whoF input', 'lea'); await p.click('#whoF .btn'); await sleep(600); /* sous 0,5 s, un second toucher au même endroit est ignoré (#357) */
   ok(msg.length === 1 && /Léa.*C'est toi/.test(msg[0]) && !(await moi()) && await cls(p, '#whoM', 'on'), 'fiche reprise sans question : ' + msg);
   await p.type('#whoF input', ' B'); await p.click('#whoF .btn'); await sleep(400); ok(msg.length === 1 && await moi() === 'lea-b', 'nouveau prénom refusé : ' + await moi());
   const q = await page(); await open(q, { db: { crew: { lea: { name: 'Léa', uids: ['autre'] } } }, wait: 3000 });
