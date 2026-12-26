@@ -418,6 +418,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - La restauration se fait à la demande du skipper. Un dossier que la copie ne connaît pas (créé après elle) est laissé tel quel.
 - ✅ v2.9.2 (#274) : une restauration ne rouvre pas un lien visiteur coupé et ne change pas celui d'aujourd'hui. Après une perte complète, le lien revient coupé et ce qu'il montrait est retiré : le skipper en crée un nouveau.
 - ✅ v2.9.2 (#274) : après une perte complète, le skipper reprend son rôle avant de restaurer.
+- ✅ v2.17.1 (#308) : la copie garde aussi qui est le skipper (un identifiant, sans nom ni adresse). Une restauration complète lui rend son rôle s'il a disparu, sans jamais remplacer un autre compte. Ne vaut que pour les copies faites après la mise en production de ce changement.
 - La restauration a été essayée le 24/12/2026 sur une base jetable, avec une vraie copie : contenu identique. Elle est rejouée le 2 de chaque mois.
 - À vérifier : le premier passage automatique du lundi (ticket #59).
 
