@@ -2344,6 +2344,45 @@ T('E297', 'Passer en équipier : plus de bouton skipper, vote sous son nom, rien
   await p.setOfflineMode(false); p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
   return p;
 });
+T('E358', 'Mode équipier sur petit écran : le bouton de retour ne couvre aucun bouton, à l\'accueil ni sur « Installer l\'appli » (#358)', async () => {
+  const p = await page();
+  await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await skmenu(p); await p.click('#crB [data-a="eqOn"]'); await sleep(2500);
+  /* les boutons encore touchables à l'endroit où le bandeau les recouvre */
+  const sous = () => p.evaluate(() => { const b = document.getElementById('eqB'), a = b.getBoundingClientRect();
+    return [...document.querySelectorAll('button,a[href]')].filter(x => { if (x === b) return false; const r = x.getBoundingClientRect(); const w = Math.min(r.right, a.right) - Math.max(r.left, a.left), h = Math.min(r.bottom, a.bottom) - Math.max(r.top, a.top);
+      return w > 0 && h > 0 && document.elementsFromPoint(Math.max(r.left, a.left) + w / 2, Math.max(r.top, a.top) + h / 2).includes(x); }).map(x => x.id || x.textContent.trim().slice(0, 30)); });
+  for (const [w, h] of [[568, 320], [320, 480], [360, 640]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await p.reload({ waitUntil: 'load' }); await sleep(2200);
+    let g = await sous(); ok(!g.length, w + '×' + h + ' accueil : ' + g.join(', ')); await shot(p, 'E358-accueil-' + w);
+    /* le premier toucher peut ouvrir la demande du navigateur : le second montre l'aide */
+    for (let i = 0; i < 2; i++) await p.evaluate(() => { const b = document.getElementById('goInst'); b.hidden = false; if (!document.getElementById('instM').classList.contains('on')) b.click(); });
+    await sleep(400);
+    await p.$eval('#instD [data-a="instOk"]', e => e.scrollIntoView({ block: 'end' })); await sleep(200);
+    g = await sous(); ok(!g.length, w + '×' + h + ' installer : ' + g.join(', ')); await shot(p, 'E358-installer-' + w);
+    ok(await p.evaluate(() => { const b = document.querySelector('#instD [data-a="instOk"]'), r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; }), w + '×' + h + ' « OK » pas touchable');
+    await p.$eval('#instD [data-a="instOk"]', e => e.click()); await sleep(200);
+    /* les autres fenêtres, qui ont leurs propres règles de hauteur : « Une remarque », « À quoi sert l'appli », « Carte détaillée » */
+    for (const id of ['retM', 'whoM', 'fondM']) {
+      if (id === 'retM') await p.$eval('#spRet', e => e.click());
+      if (id === 'whoM') { await crew(p, 'crew'); await p.$eval('#crB [data-a="apropos"]', e => e.click()); }
+      if (id === 'fondM') await p.evaluate(() => { const d = document.getElementById('fondD'); if (!d.textContent.trim()) d.innerHTML = '<h2>Carte détaillée</h2>' + '<p>Ligne de texte.</p>'.repeat(12) + '<button class="btn">Fermer</button>'; document.getElementById('fondM').classList.add('on'); });
+      await sleep(600);
+      const r = await p.evaluate(id => { const c = document.getElementById(id).firstElementChild.getBoundingClientRect(), a = document.getElementById('eqB').getBoundingClientRect(); return { on: document.getElementById(id).classList.contains('on'), bas: Math.round(c.bottom), haut: Math.round(a.top) }; }, id);
+      ok(r.on && r.bas <= r.haut, w + '×' + h + ' fenêtre ' + id + ' : ' + JSON.stringify(r)); await shot(p, 'E358-' + id + '-' + w);
+      await p.evaluate(id => document.getElementById(id).classList.remove('on'), id);
+      if (id === 'whoM') { await p.reload({ waitUntil: 'load' }); await sleep(2200); }
+    }
+  }
+  /* accueil couché avec une vraie longue annonce, pastille du bonjour comprise : « Embarquer » reste entier à l'écran */
+  await p.setViewport(MOB);
+  await open(p, { sk: true, me: 'fran', db: { crew: CREW, news: { a: { t: 'Rendez-vous au ponton à dix heures. '.repeat(12), at: Date.now() } } } });
+  await skmenu(p); await p.click('#crB [data-a="eqOn"]'); await sleep(2500);
+  await p.setViewport({ width: 667, height: 375, isMobile: true, hasTouch: true }); await p.reload({ waitUntil: 'load' }); await sleep(2200);
+  ok(await vis(p, '#splash .newsb'), 'annonce pas affichée');
+  const m = await p.evaluate(() => [document.getElementById('goB').getBoundingClientRect().bottom, document.querySelector('#splash .spc').getBoundingClientRect().bottom].map(Math.round));
+  ok(m[0] <= m[1] + 1, '667×375 avec annonce : « Embarquer » hors de l\'écran ' + m); await shot(p, 'E358-annonce');
+  return p;
+});
 T('E256', 'Lien visiteur : jamais une photo de l\'équipage (photo d\'exemple créditée), aucun prénom sur la page du bateau (#256)', async () => {
   const p = await page(); const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
   await open(p, { hash: 'v=vistest', query: '?local', k: 'none' });

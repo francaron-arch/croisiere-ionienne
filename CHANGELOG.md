@@ -4,8 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.17.1
 
-## 2.24.2 · 26/12
+## 2.24.3 · 26/12
 - La démo ne montre plus que des informations inventées pour le bateau, le vol et le budget.
+
+## 2.24.2 · 26/12
+- Skipper en mode équipier sur un petit écran : « Redevenir skipper » ne passe plus sur les boutons de l'accueil ni sur les fenêtres.
 
 ## 2.24.1 · 26/12
 - Idées : un lien qui contient une apostrophe n'est plus perdu, y compris sur les idées déjà enregistrées.
