@@ -1,0 +1,8 @@
+/* l'Ionienne en base (ticket 440) : lignes à toucher, formulaire à plusieurs lignes, liste des changements, puce « Afficher » */
+.cvl{display:flex;flex-direction:column;gap:8px;margin:10px 0}.cvl button{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:12px;min-height:48px;font:inherit;overflow-wrap:anywhere}.cvl small{display:block;color:var(--muted);font-size:12px}
+.cvr{border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:0 0 10px;min-width:0}.cvr legend{padding:0 6px;color:var(--muted);font-size:13px}.cvr select,#cvF textarea,#cvF input:not([type=checkbox]){width:100%;max-width:100%;box-sizing:border-box}.cvb{display:flex;gap:8px;margin-top:8px}.cvb .btn{min-width:44px;min-height:44px}
+.cvh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.cvh span{min-width:0;overflow-wrap:anywhere}.cvh small{display:block;color:var(--muted)}.cvh .btn{flex:none}
+.cvp{display:flex;align-items:center;gap:10px}.cvp img{width:64px;height:48px;object-fit:cover;border-radius:8px}.cvp span{flex:1;min-width:0;overflow-wrap:anywhere}
+.cvph img{display:block;max-width:100%;max-height:180px;border-radius:12px;margin:8px 0}.cvph [hidden]{display:none!important}
+#cvN{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);border:0;border-radius:999px;padding:12px 18px;min-height:44px;background:#0a3b58;color:#fff;font:600 14px/1.2 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35);white-space:nowrap}
+#cvS{font-size:13px;margin:6px 0;opacity:.9}

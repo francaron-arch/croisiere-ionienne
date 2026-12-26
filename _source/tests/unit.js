@@ -1595,7 +1595,7 @@ test('U3951 qui peut lire un voyage passé : le bloc selon la connexion, les adr
   const { vaHtml, vaMessage, vaInvente, vaPassee } = new Function(/function vaMessage[\s\S]*?\n(?=\/\* le menu du skipper)/.exec(src)[0] + /function vaInvente[^\n]*/.exec(src)[0] + /function vaPassee[^\n]*/.exec(src)[0] + ';return{vaHtml,vaMessage,vaInvente,vaPassee}')();
   /* le journal de l'appli ne doit jamais recevoir un message de la base sur un voyage passé (chemin, adresse désignée) */
   { const recu = [], faux = { warn: (...x) => recu.push(x.join(' ')), error: (...x) => recu.push(x.join(' ')) };
-    new Function('console', 'localStorage', 'document', fs.readFileSync(path.join(__dirname, '..', 'v3', 'entree.js'), 'utf8'))(faux, { getItem: () => null }, { documentElement: { classList: { add() {} } } });
+    new Function('console', 'localStorage', 'document', 'location', fs.readFileSync(path.join(__dirname, '..', 'v3', 'entree.js'), 'utf8'))(faux, { getItem: () => null }, { documentElement: { classList: { add() {} } } }, { hash: '' });
     faux.warn('@firebase/firestore:', 'RestConnection RPC \'Commit\' failed', { writes: [{ update: { name: 'projects/p/databases/(default)/documents/acces/rec-essai-x_abc', fields: { a: { stringValue: 'ami@example.com' } } } }] });
     faux.error(new Error('Missing permissions on voyages/rec-essai-x')); const boucle = {}; boucle.moi = boucle; faux.warn('illisible', boucle); faux.warn('trips/abc : avertissement ordinaire');
     faux.warn('RPC RunQuery failed', { structuredQuery: { from: [{ collectionId: 'acces' }], where: { value: { stringValue: 'moi@example.com' } } } });
@@ -2367,4 +2367,88 @@ test('U4060 ajouter (#406) : filtre de relecture, nom affiché, numéros, envoi 
   assert.equal(VF.voyNomAjout(L[0], {}), 'Sam (nom donné par la personne)'); assert.equal(VF.voyNomAjout(L[0], VF.voyNoms([{ id: 'Ab', nom: 'Samuel' }])), 'Samuel');
   assert.equal(VF.voyAjoutId('Ab', 3), 'Ab_03');
   assert.ok(VF.voyMemeAjout({ par: 'a', jour: 'j', texte: 't' }, { par: 'a', jour: 'j', texte: 't', img: '' })); assert.ok(!VF.voyMemeAjout({ par: 'a', jour: 'j' }, { par: 'b', jour: 'j' }));
+});
+
+/* ---------- l'Ionienne en base (3.0, ticket 440) ---------- voyage inventé : contenu-invente.js */
+const CI = require('./contenu-invente.js');
+const CVF = (() => { const b = {}; vm.createContext(b); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'v3', 'contenu-format.js'), 'utf8') +
+  ';globalThis.CVF={cvMax,cvJ,cvTexte,cvBalisesOk,cvPublic,cvLire,cvHtml,cvChamps,cvLit,cvPose,cvNeuf,cvChange,cvOrigine,cvAnnulable,cvAnnule,cvVisiteur,cvPhotos,cvGestes,cvDefait,cvEmpreinte}', b); return b.CVF; })();
+const cvDoc = (c = CI.contenu()) => { const r = CVF.cvNeuf(c, CI.ctx(), 1, 'revisiona1'); assert.ok(r.doc, 'contenu inventé refusé : ' + r.dit); return r.doc; };
+const cvRefus = casse => { const c = CI.contenu(); casse(c); return CVF.cvLire({ format: 1, voy: 'essai', rev: 'revisiona1', c }, CI.ctx()).erreur || ''; };
+
+test('U4401 contenu d\'un voyage : lu en entier, quel que soit l\'ordre des champs ; un champ inconnu est laissé de côté', () => {
+  const c = CI.contenu(), r = CVF.cvLire({ format: 1, voy: 'essai', rev: 'revisiona1', c }, CI.ctx()); assert.equal(r.erreur, undefined);
+  assert.equal(CVF.cvJ(r.c), CVF.cvJ(c), 'quelque chose est perdu ou changé en route'); assert.equal(r.c.jours[1].night, null, 'nuit « aucune » perdue');
+  const tri = JSON.parse(CVF.cvJ(c)); assert.equal(CVF.cvJ(CVF.cvLire({ format: 1, voy: 'essai', rev: 'revisiona1', c: tri }, CI.ctx()).c), CVF.cvJ(c));
+  c.piege = 1; c.stops[0].onclick = 'x'; const p = CVF.cvLire({ format: 1, voy: 'essai', rev: 'revisiona1', c }, CI.ctx()).c; assert.ok(!('piege' in p) && !('onclick' in p.stops[0]));
+});
+test('U4402 contenu refusé en entier au premier défaut : format, voyage, taille, types, renvois, liens', () => {
+  const X = CI.ctx(), c = CI.contenu(), lit = (d, x = X) => CVF.cvLire(Object.assign({ format: 1, voy: 'essai', rev: 'revisiona1', c }, d), x).erreur;
+  assert.ok(lit({ format: 2 })); assert.ok(lit({ voy: 'autre' })); assert.ok(lit({ rev: '<b>' })); assert.ok(lit({ rev: 5 })); assert.ok(CVF.cvLire(null, X).erreur); assert.ok(CVF.cvLire({ format: 1, voy: 'essai', rev: 'revisiona1' }, X).erreur);
+  const cas = {
+    'champ manquant': c => { delete c.accueil; }, 'texte devenu nombre': c => { c.stops[0].name = 4; }, 'position hors du globe': c => { c.stops[0].la = 95; }, 'position en texte': c => { c.stops[0].lo = '2'; },
+    'escale en double': c => { c.stops.push(c.stops[0]); }, 'une sortie et une escale du même nom': c => { c.pois[0].id = 'ile'; }, 'lieu disparu': c => { c.stops.pop(); }, 'lieu devenu sortie': c => { c.stops[1].id = 'cap'; c.pois[0].id = 'ile'; },
+    'jour disparu': c => { c.jours.pop(); c.voyage.jours.pop(); }, 'jours qui ne se suivent pas': c => { c.voyage.jours[1].le = '2031-05-13'; }, 'date impossible': c => { c.voyage.jours[0].le = '2031-02-31'; }, 'retour avant départ': c => { c.voyage.retour = '2031-05-01T10:00'; },
+    'fuseau inconnu': c => { c.voyage.fuseau = 'Lune/Mer'; }, 'escale inconnue dans un jour': c => { c.jours[0].stops = ['rien']; }, 'trajet inconnu': c => { c.jours[0].segs = ['rien']; }, 'tracé que l\'appli ne sait pas dessiner': c => { c.segs['ile-cap'] = ['ile', 'cap']; },
+    'nuit inconnue': c => { c.jours[0].night = 'rien'; }, 'photo inconnue': c => { c.stops[1].ph = 'rien'; }, 'photo d\'accueil inconnue': c => { c.slides = ['rien']; }, 'plus de photo d\'accueil': c => { c.slides = []; }, 'base qui n\'en est pas une': c => { c.voyage.roles.base = 'ile'; },
+    'lien javascript': c => { c.ph.p1.u = 'javascript:alert(1)'; }, 'lien avec guillemet': c => { c.stops[1].navily = 'https://example.com/"onerror=x'; }, 'couleur piégée': c => { c.jours[0].c = 'red;x:url(y)'; }, 'numéro piégé': c => { c.urg[0].tel = '112" onclick'; },
+    'sens de lecture retourné': c => { c.accueil.titre = 'a\u202eb'; }, 'texte trop long': c => { c.accueil.titre = 'x'.repeat(91); }, 'passage caché mal fermé': c => { c.accueil.texte = 'a [[b'; }, 'bloc inconnu': c => { c.pages.bateau[3].b = 'script'; },
+    'apparence inventée': c => { c.pages.bateau[4].s = 'color:red'; }, 'élément fixe retiré': c => { c.pages.eau = []; }, 'élément fixe en double': c => { c.pages.eau.push({ id: 'zz', b: 'fixe', w: 'water' }); }, 'groupe de sac inconnu': c => { c.sac[0].groupe = 'rien'; },
+    'option longue à moitié': c => { c.voyage.roles.longues = ['a10']; }, 'clé piégée': c => { c.segs = JSON.parse('{"__proto__":["base","ile"],"base-ile":["base","ile"]}'); } };
+  for (const k in cas) assert.ok(cvRefus(cas[k]), k + ' : accepté');
+  assert.ok(cvRefus(c => { c.pages.bateau[5].l = Array.from({ length: 40 }, () => ({ x: 'y'.repeat(600) })); for (let i = 0; i < 9; i++) c.pages.bateau.push(Object.assign({}, c.pages.bateau[5], { id: 'z' + i })); }), 'trop gros : accepté');
+});
+test('U4403 textes à balises légères : gras, caché, lien, nom du bateau ; tout le reste s\'affiche tel quel', () => {
+  const t = CVF.cvTexte; assert.equal(t('**a** & <b>'), '<b>a</b> &amp; &lt;b&gt;'); assert.equal(t('[[x **y**]]'), '<span class="nvis">x <b>y</b></span>'); assert.equal(t('{bateau}'), '<span data-boat></span>');
+  assert.equal(t('[ici](https://example.com/a?b=1&c=2)'), '<a href="https://example.com/a?b=1&amp;c=2" target="_blank" rel="noopener">ici</a>');
+  for (const x of ['[a](javascript:alert(1))', '[a](http://example.com)', '[a](https://x.y/"onmouseover="z)', "[a](https://x.y/'z)", '<img src=x onerror=1>', '[a](data:text/html,x)']) assert.ok(!t(x).includes('<'), x + ' → ' + t(x));
+  for (const x of ['a [[b', 'a ]] b', '[[a [[b]] c]]', '[[]]']) assert.ok(!CVF.cvBalisesOk(x), x); assert.ok(CVF.cvBalisesOk('a [[b]] c [[d]]'));
+  assert.equal(CVF.cvPublic('a [[b]]c[[d]]'), 'a c');
+  const h = CVF.cvHtml([{ id: 'a', b: 'puces', l: [{ x: '<i>' }] }, { id: 'c', b: 'p', x: 'y', s: 'gris' }, { id: 'd', b: 'fixe', w: 'water' }]); assert.equal(h, '<ul class="bl"><li>&lt;i&gt;</li></ul><p style="color:var(--muted);margin:0">y</p><i data-cvw="water"></i>');
+});
+test('U4404 changer un texte : noté avec son ancienne valeur ; changé ailleurs, rien n\'est écrasé ; une valeur refusée ne passe pas', () => {
+  const d = cvDoc(), X = CI.ctx(), vu = CVF.cvLit(d.c, 'accueil.titre'), r = CVF.cvChange(d, 'accueil.titre', vu, 'Neuf', X, 2, 'revisionb2');
+  assert.equal(r.doc.c.accueil.titre, 'Neuf'); assert.equal(r.doc.rev, 'revisionb2'); assert.equal(d.c.accueil.titre, 'Grand titre', 'le document reçu a été modifié'); assert.equal(JSON.stringify(r.doc.histo), JSON.stringify([{ r: 'revisionb2', at: 2, ch: 'accueil.titre', av: '"Grand titre"', ap: '"Neuf"' }]));
+  const autre = CVF.cvChange(r.doc, 'accueil.titre', vu, 'Mien', X, 3, 'revisionc3'); assert.equal(autre.erreur, 'change'); assert.equal(autre.la, 'Neuf');
+  assert.equal(CVF.cvChange(r.doc, 'pages.bateau.b2', 'Vu [[prix secret]] ici', 'Autre', X, 3, 'revisionc3').doc.c.accueil.titre, 'Neuf', 'un changement ailleurs perdu');
+  assert.equal(CVF.cvChange(d, 'accueil.titre', vu, vu, X, 2, 'revisionb2').erreur, 'pareil'); assert.equal(CVF.cvChange(d, 'accueil.titre', vu, '', X, 2, 'revisionb2').erreur, 'invalide'); assert.equal(CVF.cvChange(d, 'pages.bateau.parti', 'x', 'y', X, 2, 'revisionb2').erreur, 'parti');
+  /* un champ qui n'est pas dans l'écran ne se change pas par là */
+  for (const ch of ['urg', 'stops', 'voyage.depart', 'constructor.x', 'pages.bateau.f0']) { const x = CVF.cvChange(d, ch, CVF.cvLit(d.c, ch), 'x', X, 2, 'revisionb2'); assert.ok(x.erreur, ch + ' modifiable'); }
+});
+test('U4405 annuler : d\'un coup, dans l\'ordre, et l\'annulation s\'annule ; remettre l\'origine aussi', () => {
+  const X = CI.ctx(), a = CVF.cvChange(cvDoc(), 'accueil.titre', 'Grand titre', 'Un', X, 2, 'revisionb2').doc, b = CVF.cvChange(a, 'accueil.texte', 'Avec {bateau}', 'Deux', X, 3, 'revisionc3').doc, c = CVF.cvChange(b, 'accueil.titre', 'Un', 'Trois', X, 4, 'revisiond4').doc;
+  assert.equal(CVF.cvAnnule(c, 'revisionb2', X, 5, 'revisione5').erreur, 'recouvert'); assert.equal(CVF.cvAnnule(c, 'revisionc3', X, 5, 'revisione5').doc.c.accueil.texte, 'Avec {bateau}', 'un autre champ peut s\'annuler');
+  const e = CVF.cvAnnule(c, 'revisiond4', X, 5, 'revisione5').doc; assert.equal(e.c.accueil.titre, 'Un'); assert.equal(CVF.cvAnnule(e, 'revisione5', X, 6, 'revisionf6').doc.c.accueil.titre, 'Trois');
+  assert.equal(CVF.cvAnnule(c, 'inconnue99', X, 5, 'revisione5').erreur, 'recouvert');
+  const o = CVF.cvOrigine(c, CI.contenu(), X, 7, 'revisiong7').doc; assert.equal(CVF.cvJ(o.c), CVF.cvJ(CI.contenu())); assert.equal(CVF.cvAnnulable(o, 'revisiond4').length > 0, true, 'recouvert par le retour à l\'origine');
+  assert.equal(CVF.cvAnnule(o, 'revisiong7', X, 8, 'revisionh8').doc.c.accueil.titre, 'Trois');
+  /* contenu devenu illisible : l'origine se remet quand même */
+  const casse = Object.assign({}, c, { c: {} }); assert.equal(CVF.cvJ(CVF.cvOrigine(casse, CI.contenu(), X, 7, 'revisiong7').doc.c), CVF.cvJ(CI.contenu()));
+});
+test('U4406 l\'historique est borné : en nombre et en octets, les plus vieux partent', () => {
+  const X = CI.ctx(); let d = cvDoc(), v = 'Avec {bateau}'; for (let i = 0; i < 30; i++) { const n = 'Texte ' + i; d = CVF.cvChange(d, 'accueil.texte', v, n, X, i + 2, 'revision' + (10 + i)).doc; v = n; }
+  assert.equal(d.histo.length, CVF.cvMax().changements); assert.equal(d.histo[d.histo.length - 1].ap, '"Texte 29"');
+  const gros = Object.assign({}, d, { histo: Array.from({ length: 10 }, (_, i) => ({ r: 'gros' + i, at: 1, ch: '*', av: 'x'.repeat(100000) })) }), r = CVF.cvChange(gros, 'accueil.texte', v, 'Fin', X, 99, 'revisionzz').doc;
+  assert.ok(JSON.stringify(r.histo).length <= CVF.cvMax().histo && r.histo[r.histo.length - 1].ap === '"Fin"');
+});
+test('U4407 vitrine des visiteurs : sans budget, sans passage caché, sans prix, sans historique ni photo du téléphone', () => {
+  const c = CI.contenu(); c.slides = ['l_ile', 'p1']; c.accueil.titre = '[[tout caché]]'; const d = cvDoc(c), v = CVF.cvVisiteur(d.c, d.rev, CI.ctx()), t = JSON.stringify(v);
+  assert.ok(v, 'pas de vitrine'); for (const s of ['prix secret', 'Prix inventé', '12 €', '100 €', 'tout caché', 'histo', 'l_ile', '[[']) assert.ok(!t.includes(s), 'dans la vitrine : ' + s);
+  assert.equal(v.c.pages.bateau[4].x, 'Vu  ici'); assert.equal(v.c.accueil.titre, 'Essai inventé'); assert.equal(CVF.cvLire(v, CI.ctx()).erreur, undefined);
+});
+test('U4408 photos des lieux : une vraie image JPEG, un lieu au nom sûr, une légende courte', () => {
+  const j = 'data:image/jpeg;base64,AAAA', P = CVF.cvPhotos([{ id: 'ph-ile', img: j, mot: 'x'.repeat(300) }, { id: 'ph-b', img: 'https://x.y/z.jpg' }, { id: 'ph-c', img: 'data:image/svg+xml;base64,AAAA' }, { id: 'ph-d', img: j + '"onerror="x' }, { id: 'ph-e', img: '' }, { id: 'ph-__proto__', img: j }, { id: 'contenu', img: j }, null, { id: 'ph-f', img: j + 'A'.repeat(360000) }, { id: 'ph-g', img: j, mot: 5 }]);
+  assert.equal(Object.keys(P).join(), 'ile,g'); assert.equal(P.ile.mot.length, 120); assert.equal(P.g.mot, ''); assert.equal(Object.keys(CVF.cvPhotos('x')).length, 0);
+});
+test('U4409 défaire un geste : la fiche d\'avant revient ; changée depuis, on n\'y touche pas ; un lieu ajouté est écarté', () => {
+  const g = (c, id, av, ap) => ({ id: 'g-abcdefgh-1', at: 5, nom: 'x', e: [{ c, id, av: av ? CVF.cvJ(av) : '', ap: CVF.cvJ(ap) }] }), S = CVF.cvJ, O = ['ile'];
+  assert.equal(S(CVF.cvDefait(g('prog', 'ile', { short: 'A', maj: 1 }, { short: 'B', maj: 2 }), () => ({ short: 'B', maj: 9 }), O, 7).e), S([['prog', 'ile', { short: 'A', maj: 7 }]]), 'la date seule ne compte pas');
+  assert.ok(CVF.cvDefait(g('prog', 'ile', null, { short: 'B' }), () => ({ short: 'C' }), O, 7).dit); assert.ok(CVF.cvDefait(g('prog', 'ile', null, { short: 'B' }), () => null, O, 7).dit);
+  assert.equal(S(CVF.cvDefait(g('prog', 'ile', null, { short: 'B' }), () => ({ short: 'B' }), O, 7).e), S([['prog', 'ile', { maj: 7 }]]));
+  assert.equal(S(CVF.cvDefait(g('prog', 'neuf', null, { name: 'N' }), () => ({ name: 'N' }), O, 7).e), S([['prog', 'neuf', { name: 'N', _del: true, maj: 7 }]]));
+  const L = CVF.cvGestes([g('prog', 'ile', null, {}), { id: 'g-abcdefgh-2', at: 'x', e: [] }, g('crew', 'fran', null, {}), { id: 'contenu' }, null, Object.assign(g('days', 'a10', null, {}), { id: 'g-abcdefgh-3', at: 9 })]); assert.equal(L.map(x => x.id).join(), 'g-abcdefgh-3,g-abcdefgh-1');
+});
+test('U4410 les textes pris dans les pages du code tiennent dans les blocs connus ; chaque champ de l\'écran existe', () => {
+  const d = cvDoc(), F = CVF.cvChamps(d.c); assert.ok(F.length >= 8); assert.equal(new Set(F.map(x => x.ch)).size, F.length);
+  for (const x of F) { const v = CVF.cvLit(d.c, x.ch); assert.notEqual(v, undefined, x.ch); assert.equal(CVF.cvJ(CVF.cvPose(d.c, x.ch, v)), CVF.cvJ(d.c), x.ch + ' : lire puis poser change autre chose'); }
 });

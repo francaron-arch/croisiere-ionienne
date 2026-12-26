@@ -366,7 +366,8 @@ T('E3976', 'Rien du voyage ne reste dans le téléphone : ni stockage, ni cache,
 T('E4002', 'La croisière en cours ne change pas avec la 3.0 à l\'essai : aucune adresse nouvelle appelée, aucune clé de stockage en plus, aucun voyage lu avant de toucher « Mes voyages »', async () => {
   const p0 = await page(), p1 = await page(); await ouvre(p0, { v3: false }); await ouvre(p1, { v3: true });
   for (const p of [p0, p1]) { await clic(p, '#goB', 1200); }
-  const cles = p => p.evaluate(() => Object.keys(localStorage).filter(k => !/ion27:v3$/.test(k)).sort().join());
+  /* une seule clé en plus, voulue : « ion27:cv:…:non », la base n'a pas de contenu pour cette croisière (#440) */
+  const cles = p => p.evaluate(() => Object.keys(localStorage).filter(k => !/ion27:v3$|ion27:cv:[^:]+:non$/.test(k)).sort().join());
   ok(await cles(p0) === await cles(p1), 'clés : ' + await cles(p0) + ' ≠ ' + await cles(p1));
   ok(p1.dehors.sort().join() === p0.dehors.sort().join(), 'adresses appelées : ' + p1.dehors.join(' '));
   ok(await p1.evaluate(() => VYT.E.liste === null && VYT.E.etat === '' && !document.getElementById('vyP')), 'des voyages lus avant tout geste');
