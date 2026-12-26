@@ -682,6 +682,12 @@ T('E4051', 'Corriger : titre, nom, ordre, retirer puis annuler, ajouter un point
   let j = await J(); ok(j.titre === 'Jour corrigé' && j.etapes.length === 3 && j.rev, 'pas enregistré : ' + JSON.stringify(j).slice(0, 200));
   ok((await etat(p)).voyages[id].fiche.nbEtapes === 10, 'résumé non recalculé : ' + (await etat(p)).voyages[id].fiche.nbEtapes);
   await clic(p, '[data-vy="co-defaire"]', 1500); j = await J(); ok(j.titre === 'Départ' && j.etapes.length === 2, 'enregistrement non annulé : ' + j.titre);
+  /* au doigt : passer d'un champ à l'autre puis « Enregistrer » ne perd rien ; des milles tapés sur un point neuf restent */
+  await p.$eval('#vyCoSvg svg', s => { const r = s.getBoundingClientRect(), o = { clientX: r.left + 60, clientY: r.top + 60, bubbles: true, pointerId: 1 }; s.dispatchEvent(new PointerEvent('pointerdown', o)); s.dispatchEvent(new PointerEvent('pointerup', o)); }); await sleep(400);
+  const neuf = await p.$$eval('#vyCoL .vyco', L => L[L.length - 1].dataset.etape), taper = async (s, t) => { const h = await p.$(s); await h.evaluate(e => e.scrollIntoView({ block: 'center' })); await h.click({ clickCount: 3 }); await p.keyboard.type(t); };
+  await taper('[data-co="titre"]', 'Au doigt'); await taper('[data-co="note"]', 'Une note'); await taper('[data-co="nom"][data-e="' + neuf + '"]', 'Crique neuve'); await taper('[data-co="tmn"][data-e="' + neuf + '"]', '7');
+  await clic(p, '#vyCoL [data-vy="co-ok"]', 1500); j = await J(); ok(j.titre === 'Au doigt' && j.note === 'Une note' && j.etapes.length === 3 && j.etapes[2].nom === 'Crique neuve' && j.etapes[2].trajet && j.etapes[2].trajet.mn === 7, 'saisie au doigt : ' + JSON.stringify(j).slice(0, 400));
+  await clic(p, '[data-vy="co-defaire"]', 1500); j = await J(); ok(j.titre === 'Départ', 'remis');
   /* un autre appareil change la même journée pendant la saisie */
   await sel(p, '[data-co="titre"]', 'Le mien'); await p.evaluate(id => VYT.base().corriger(id, [['jours', '2031-05-10', { titre: 'Le leur', rev: 'ailleurs01' }, 'maj']], []), id); await clic(p, '[data-vy="co-ok"]', 1500);
   ok((await J()).titre === 'Le leur' && /autre appareil/.test(await txt(p, '#vyB')), 'écrasé : ' + (await J()).titre); await shot(p, 'E4051-conflit');
@@ -704,7 +710,11 @@ T('E4061', 'Ajouter : photo et note avec son nom, sans position ; hors ligne « 
   let L = await A(); ok(L.length === 1 && L[0].nom === 'Sam' && L[0].texte === 'Dîner inventé' && /^data:image\/jpeg/.test(L[0].img), 'ajout : ' + L.length);
   const o = Buffer.from(L[0].img.split(',')[1], 'base64').toString('latin1'); for (const s of SECRETS) ok(o.indexOf(s) < 0, 'reste : ' + s);
   await clic(p, '#vyB [data-vy="jour"][data-id="2031-05-10"]', 1200); ok(/Ajouté par Sam \(nom donné par la personne\)/.test(await txt(p, '#vyB')), 'nom : ' + (await txt(p, '#vyB')).slice(-300)); await shot(p, 'E4061-ajout');
-  await clic(p, '[data-vy="aj-ret"]'); await clic(p, '[data-vy="aj-oui"]', 900); ok(!(await A()).length, 'pas retiré');
+  /* la même note, dite d'une autre étape, est un second ajout */
+  await clic(p, '#vyB [data-vy="ajout"]', 700); await sel(p, '[data-fo="etape"]', 'e02'); await sel(p, '[data-fo="texte"]', 'Dîner inventé'); await clic(p, '[data-vy="fo-ok"]', 1500);
+  ok((await A()).length === 2, 'second ajout jeté : ' + (await A()).length);
+  await clic(p, '#vyB [data-vy="jour"][data-id="2031-05-10"]', 1200).catch(() => {}); await clic(p, '[data-vy="aj-ret"]:last-of-type', 300); await clic(p, '[data-vy="aj-non"]', 300);
+  for (let i = 0; i < 2; i++) { await clic(p, '[data-vy="aj-ret"]', 300); await clic(p, '[data-vy="aj-oui"]', 900); } ok(!(await A()).length, 'pas retiré');
   await clic(p, '[data-vy="aj-annul"]', 1500); L = await A(); ok(L.length === 1, 'annuler : ' + L.length);
   const g2 = await etat(p); await p.ctx.close();
   const q = await page(); await dansVoyage(q, SK, g2); await clic(q, '#vyB [data-vy="jour"][data-id="2031-05-10"]', 1200);

@@ -93,5 +93,5 @@
 .vyduo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .vyco{background:var(--panel);border-radius:14px;padding:6px 12px;border:2px solid transparent}.vyco.sel{border-color:var(--accent)}
 .vyzoom{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:6px;z-index:2}.vyzoom .btn{min-width:44px;min-height:44px;font-size:20px}
-.vycarte.vrai .vyzoom{display:none}#vyCoSvg svg{touch-action:none}.vymk.on{background:#ff6a3d}
+.vycarte.vrai .vyzoom{display:none}#vyCoSvg svg{touch-action:pan-y}.vybar .btn:disabled{opacity:.45}.vymk.on{background:#ff6a3d}
 .vyaj small{color:var(--muted)}.vyaj .btn{min-height:44px;margin:4px 4px 0 0}

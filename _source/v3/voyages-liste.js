@@ -45,6 +45,7 @@ function vyPanneau(){let p=$("vyP");if(p)return p;
     else if(d.ch==="fichiers")vyChFichiers(t);else if(d.ch==="range")vyChRange(d.id,t.value);else if(d.co)vyCoSaisie(t);else if(d.fo)vyFoSaisie(t);else if(d.aj)vyAjNomme(t)});
   p.addEventListener("input",e=>{if(e.target.id==="vyMel"&&VYE.pa){VYE.pa.saisie=e.target.value;VYE.pa.doute=""}
     /* le formulaire d'ajout retient la frappe sans se redessiner */
+    if(e.target.dataset.co&&e.target.tagName!=="SELECT")vyCoSaisie(e.target);
     const c=e.target.dataset.fo;if((c==="texte"||c==="nom")&&VYE.fo)VYE.fo[c]=e.target.value});
   p.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="vyMel"){e.preventDefault();vyPaAjoute()}});
   return p}
@@ -66,8 +67,9 @@ function vyRetour(){
   /* pendant un import : on demande, et l'import reste reprenable */
   if(h.vue==="import"&&VYE.imp&&VYE.imp.encours&&!confirm("Arrêter l'import ? Ce qui est déjà entré reste, tu pourras le reprendre avec le même fichier."))return;
   if(h.vue==="import")vyImpArret();
-  if(h.vue==="corriger"){if(VYE.co&&vyCoChange()&&!confirm("Quitter sans enregistrer ?"))return;VYE.co=null}
-  if(h.vue==="ajout"){const F=VYE.fo;if(F&&(F.texte||F.imgs.length)&&!confirm("Quitter sans envoyer ?"))return;VYE.fo=null}
+  if(!vyPeutQuitter())return;
+  if(h.vue==="corriger")VYE.co=null;
+  if(h.vue==="ajout")VYE.fo=null;
   if(h.vue==="choix")VYE.ch=null;
   if(h.vue==="voyage"){vyLache();vyGStop();VYE.v=null;VYE.grandes={};VYE.tourV++;VYE.occupe=false}
   if(h.vue==="lien"){VYE.tourL++;vyLienOte()}
@@ -83,8 +85,14 @@ function vyDessine(){const h=vyHaut(),b=$("vyB");if(!h||!b)return;
   b.innerHTML=h.vue==="voyage"?vyVoyageHtml():h.vue==="jour"?vyJourHtml(h.d):h.vue==="carte"?vyCarteHtml():h.vue==="import"?vyImportHtml():h.vue==="retraits"?vyRetraitsHtml():h.vue==="choix"?vyChoixHtml():h.vue==="corriger"?vyCorrigeHtml(h.d):h.vue==="ajout"?vyAjoutHtml():h.vue==="partage"?vyPartageHtml():h.vue==="personnes"?vyPersonnesHtml():h.vue==="personne"?vyPersonneHtml(h.a):h.vue==="lien"?vyLienHtml():vyListeHtml(h.vue);
   vyAnnulDessine();if(h.vue==="voyage"&&VYE.v)vyGVoir();
   if(h.vue==="carte")vyCarteApres();if(h.vue==="corriger")vyCoApres()}
+/* quelque chose de tapé ou en train de partir : on demande avant de fermer l'écran */
+function vyPeutQuitter(){const h=(vyHaut()||{}).vue,F=VYE.fo,C=VYE.ch;
+  if(h==="corriger")return!VYE.co||!vyCoChange()||confirm("Quitter sans enregistrer ?");
+  if(h==="ajout")return!F||!(F.texte||F.imgs.length)||confirm("Quitter sans envoyer ?");
+  if(h==="choix"&&C&&C.envoi){if(!confirm("Arrêter l'ajout ? Les photos déjà envoyées restent."))return false;C.stop=true}
+  return true}
 function vyClic(e){const t=e.target.closest("[data-vy]");if(!t||t.disabled)return;const a=t.dataset.vy,id=t.dataset.id;
-  if(a==="fermer"){if(VYE.imp&&VYE.imp.encours&&!confirm("Arrêter l'import ? Ce qui est déjà entré reste, tu pourras le reprendre avec le même fichier."))return;vyFermer()}
+  if(a==="fermer"){if(VYE.imp&&VYE.imp.encours&&!confirm("Arrêter l'import ? Ce qui est déjà entré reste, tu pourras le reprendre avec le même fichier."))return;if(vyPeutQuitter())vyFermer()}
   else if(a==="retour")history.back(); /* le même chemin que « retour » d'Android */
   else if(a==="mode"){if(id==="liste"){if(vyHaut().vue!=="liste")history.back()}else if(vyHaut().vue!==id)vyVa({vue:id})}
   else if(a==="avenir"){vyFermer();enter()}
@@ -106,6 +114,8 @@ async function vyGoogle(){const B=vyBase();if(!B||VYE.gg)return;VYE.gg=true; /* 
 /* doux : la liste est déjà à l'écran (retour sur l'appli) ; elle reste telle quelle pendant la relecture et si elle échoue */
 async function vyCharge(doux){const tour=++VYE.tour,la=()=>tour===VYE.tour,sur=()=>["liste","cartes","annees"].indexOf((vyHaut()||{}).vue)>=0,dessine=()=>{if(sur())vyDessine()};
   if(!doux){VYE.liste=null;VYE.couv={};VYE.couvDe={};VYE.etat="charge";VYE.dem={};dessine()}
+  /* les brouillons sont sur le téléphone : montrés même sans réseau */
+  vyBrCharge().then(c=>{if(c&&la())dessine()});
   let G=vyCompteCle()?await vyCopies():[];if(!la())return;
   const copies=()=>{if(!la()||!G.length)return false;VYE.liste=G.map(c=>Object.assign({id:c.id,mien:c.mien,copie:true},c.fiche)).sort((a,b)=>a.debut<b.debut?1:-1);VYE.etat="copie";
       for(const c of G){const p=(c.fiche.vedettes||[]).map(id=>c.photos.find(x=>x.id===id)).filter(Boolean)[0]||c.photos[0];if(p){VYE.couv[c.id]=p.img;VYE.couvDe[c.id]=p.id}}

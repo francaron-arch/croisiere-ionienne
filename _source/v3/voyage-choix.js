@@ -5,7 +5,7 @@
    VYE.ch : {d: jour demandé ou "", sel, conf, propose: {id: {vis, pourquoi}} | null, msg, envoi, lot: [fichiers]} */
 function vyChOuvre(d){const v=VYE.v;if(!v||!v.mien||v.copie)return;VYE.ch={d:d||"",sel:"",conf:"",propose:null,msg:"",lot:null,envoi:""};vyVa({vue:"choix"});vyChPropose()}
 /* pourquoi la photo a été proposée « pour toi seul » : lu à part, réservé au propriétaire */
-async function vyChPropose(){const C=VYE.ch,v=VYE.v;try{const L=await voyAppel(vyBase().dossier(v.id,"prive")),x=L.find(d=>d.id==="photos");if(C&&VYE.ch===C){C.propose=x&&x.propose||{};vyChDessine()}}catch(_){if(VYE.ch===C&&C)C.propose={}}}
+async function vyChPropose(){const C=VYE.ch,v=VYE.v;try{const L=await voyAppel(vyBase().dossier(v.id,"prive")),x=L.find(d=>d.id==="photos");if(C&&VYE.ch===C){C.propose=x&&x.propose||{};vyChDessine()}}catch(_){/* reste inconnu : « Montrer » attend, et redemande */}}
 function vyChDessine(){if((vyHaut()||{}).vue==="choix")vyDessine()}
 
 /* ---------- écran ---------- */
@@ -40,28 +40,29 @@ function vyChAjoutHtml(d,b,cle){const C=VYE.ch;
   return'<label class="btn s sm vylab">Ajouter une photo<input type="file" class="vyfile" accept="image/*" multiple data-ch="fichiers" data-id="'+esc(cle)+'" aria-label="Ajouter des photos : '+esc(b.nom)+'"></label>'}
 
 /* ---------- gestes ---------- */
-async function vyChFais(fait){const C=VYE.ch;if(!C)return;C.msg="";const c=await vyEcrit(fait);if(VYE.ch===C){C.msg=c?vyEcMsg(c):"";if(c==="change")await vyRelit();vyChDessine()}}
+async function vyChFais(fait,ph){const C=VYE.ch;if(!C)return;C.msg="";const c=await vyEcrit(fait,false,ph);if(VYE.ch===C){C.msg=c?vyEcMsg(c):"";if(c==="change")await vyRelit();vyChDessine()}}
 /* montrer ou refermer ; refermer retire des couvertures */
 function vyChMontre(id,oui){return vyChFais(f=>{const p=f.photos.find(x=>x.id===id);if(!p)return{erreur:"Cette photo n'est plus là."};
   const av={ouverte:p.ouverte},E=[["photos",id,{ouverte:oui},"maj"]],ved=f.fiche.vedettes||[],r={E,libelle:oui?"photo montrée":"photo refermée",attendus:[["photos",id,{ouverte:p.ouverte,cachee:false}]]};
   const otee=!oui&&ved.indexOf(id)>=0;if(otee)E.push(["fiche","",{vedettes:ved.filter(x=>x!==id),choisi:true},"maj"]);
   r.annul=g=>{const E2=[["photos",id,av,"maj"]];if(otee)E2.push(["fiche","",{vedettes:ved,choisi:true},"maj"]);return{E:E2,libelle:r.libelle,attendus:[["photos",id,{ouverte:oui,cachee:false}]]}};
-  return r})}
+  return r},id)}
 function vyChCouv(id){return vyChFais(f=>{const r=voyCouvBascule(f.fiche.vedettes,f.photos,id);if(r.erreur)return r;const av=f.fiche.vedettes||[];
   return{E:[["fiche","",{vedettes:r.vedettes,choisi:true},"maj"]],libelle:"couverture",attendus:[],
-    annul:g=>JSON.stringify(g.fiche.vedettes||[])!==JSON.stringify(r.vedettes)?{erreur:"change"}:{E:[["fiche","",{vedettes:av,choisi:true},"maj"]],libelle:"couverture",attendus:[]}}})}
+    annul:g=>JSON.stringify(g.fiche.vedettes||[])!==JSON.stringify(r.vedettes)?{erreur:"change"}:{E:[["fiche","",{vedettes:av,choisi:true},"maj"]],libelle:"couverture",attendus:[]}}},"")}
 function vyChJour(id){return vyChFais(f=>{const p=f.photos.find(x=>x.id===id);if(!p||!p.ouverte)return{erreur:"La photo du jour doit être montrée."};
   const d=p.jour,j=f.jours[d],av=j&&j.vedette||null,m=j?[["jours",d,{vedette:id,vch:true},"maj"]]:[["jours",d,{vedette:id,vch:true}]];
-  return{E:m,libelle:"photo du jour",attendus:[],annul:g=>({E:[["jours",d,{vedette:av},"maj"]],libelle:"photo du jour",attendus:[["jours",d,{vedette:id}]]})}})}
+  return{E:m,libelle:"photo du jour",attendus:[],annul:g=>({E:[["jours",d,{vedette:av},"maj"]],libelle:"photo du jour",attendus:[["jours",d,{vedette:id}]]})}},id)}
 /* ranger ailleurs : une étape du jour, ou le jour entier */
 function vyChRange(id,etape){return vyChFais(f=>{const p=f.photos.find(x=>x.id===id);if(!p)return{erreur:"Cette photo n'est plus là."};
   const e=etape?(f.jours[p.jour]&&f.jours[p.jour].etapes||[]).find(x=>x.id===etape):null;if(etape&&!e)return{erreur:"change"};
   const av={etape:p.etape||null,lieu:p.lieu||null,place:p.place||null},neuf={etape:e?e.id:null,lieu:e&&e.lieu||null,place:true};
   return{E:[["photos",id,neuf,"maj"]],libelle:"photo rangée ailleurs",attendus:[["photos",id,{etape:av.etape,lieu:av.lieu}]],
-    annul:g=>({E:[["photos",id,av,"maj"]],libelle:"photo rangée ailleurs",attendus:[["photos",id,{etape:neuf.etape,lieu:neuf.lieu}]]})}})}
+    annul:g=>({E:[["photos",id,av,"maj"]],libelle:"photo rangée ailleurs",attendus:[["photos",id,{etape:neuf.etape,lieu:neuf.lieu}]]})}},id)}
 async function vyChRetire(id){const C=VYE.ch,v=VYE.v;if(!C||!v||!confirm("Retirer cette photo ? Elle disparaît pour tout le monde ; tu pourras la remettre dans « Photos retirées »."))return;
   if(!navigator.onLine){C.msg=vyEcMsg("hs");vyChDessine();return}
-  try{await vyBase().cacher(v.id,id,true);C.msg="Photo retirée.";C.sel=""}catch(e){C.msg=vyEcMsg(vyEcCode(e))}
+  try{await vyBase().cacher(v.id,id,true);C.msg="Photo retirée.";C.sel="";
+    VYE.defaire=VYE.defaire.filter(x=>x.v===v.id).concat([{v:v.id,libelle:"photo retirée",fait:()=>({E:[["photos",id,{cachee:false},"maj"]],libelle:"photo retirée",attendus:[["photos",id,{cachee:true}]]})}])}catch(e){C.msg=vyEcMsg(vyEcCode(e))}
   await vyRelit();if(VYE.ch===C)vyChDessine()}
 
 /* ---------- ajouter depuis le téléphone ----------
@@ -74,17 +75,19 @@ function vyChFichiers(input){const C=VYE.ch,f=[...input.files||[]];input.value="
 async function vyChAjoute(montre){const C=VYE.ch,v=VYE.v,B=vyBase();if(!C||!C.lot||C.envoi)return;
   if(!navigator.onLine){C.msg=vyEcMsg("hs");vyChDessine();return}
   const{cle,f}=C.lot,[d,etape]=cle.split("/"),e=etape&&(v.jours[d]&&v.jours[d].etapes||[]).find(x=>x.id===etape);
-  C.lot=null;let ok=0,rate=0,arret="";
-  for(let i=0;i<f.length;i++){C.envoi="Photo "+(i+1)+" sur "+f.length;vyChDessine();
+  C.lot=null;C.stop=false;let ok=0,rate=0,deja=0,arret="";
+  for(let i=0;i<f.length&&!C.stop;i++){C.envoi="Photo "+(i+1)+" sur "+f.length;vyChDessine();
     let img;try{img=await vyEncoder(await vyOctets(f[i]))}catch(_){rate++;continue}
-    const id="a"+voyMarque(),emp=(await vyHex(await vyOctets(new Blob([img.grande])))).slice(0,32),
+    /* l'identifiant vient de l'image : une réponse perdue puis un second essai ne la mettent pas deux fois */
+    const emp=(await vyHex(await vyOctets(new Blob([img.grande])))).slice(0,32),id="a"+emp.slice(0,24);
+    if(v.photos.concat(v.retirees||[]).some(p=>p.id===id)){deja++;continue}
+    const 
       doc={jour:d,ordre:9999,img:img.vignette,l:img.l,h:img.h,po:img.grande.length+img.vignette.length,src:emp,ouverte:montre,cachee:false,ajoutee:true};
     if(e){doc.etape=e.id;if(e.lieu)doc.lieu=e.lieu}
-    try{await B.lot(v.id,[["photos",id,doc],["grandes",id,{img:img.grande}]]);ok++}catch(x){arret=vyEcCode(x);break}
-    if(VYE.ch!==C)return}
-  C.envoi="";C.msg=(ok?ok+(ok>1?" photos ajoutées":" photo ajoutée")+(montre?", montrées.":", pour toi seul."):"")+(rate?" "+rate+" illisible"+(rate>1?"s":"")+".":"")+(arret?" "+vyEcMsg(arret):"");
+    try{await B.lot(v.id,[["photos",id,doc],["grandes",id,{img:img.grande}]]);ok++}catch(x){arret=vyEcCode(x);break}}
+  C.envoi="";C.msg=(ok?ok+(ok>1?" photos ajoutées":" photo ajoutée")+(montre?", montrées.":", pour toi seul."):"")+(rate?" "+rate+" illisible"+(rate>1?"s":"")+".":"")+(deja?" "+deja+" déjà dans le voyage.":"")+(arret?" "+vyEcMsg(arret):"");
   /* la fiche change d'heure : les copies gardées des autres se mettent à jour */
-  if(ok)await vyEcrit(()=>({E:[],attendus:[],libelle:""}),true);
+  if(ok){try{const f=await B.fiche(v.id);await B.majFiche(v.id,{maj:voyMaj(f&&f.maj,Date.now())})}catch(_){C.msg+=" Les copies gardées se mettront à jour plus tard."}await vyRelit()}
   if(VYE.ch===C)vyChDessine()}
 
 function vyClicChoix(a,t){const id=t.dataset.id,C=VYE.ch;
@@ -92,7 +95,7 @@ function vyClicChoix(a,t){const id=t.dataset.id,C=VYE.ch;
   else if(!C)return false;
   else if(a==="ch-sel"){C.sel=C.sel===id?"":id;C.conf="";vyChDessine();if(C.sel&&!VYE.grandes[C.sel])vyGrandeDe(C.sel,VYE.tourV)}
   else if(a==="ch-montre"){const p=VYE.v.photos.find(x=>x.id===id);if(!p)return true;
-    if(!p.ouverte&&C.propose&&C.propose[id]&&C.propose[id].vis==="moi"){C.conf=id;vyChDessine()}else if(!p.ouverte&&!C.propose){C.msg="Un instant : je lis ce qui est réservé.";vyChDessine()}else vyChMontre(id,!p.ouverte)}
+    if(!p.ouverte&&C.propose&&C.propose[id]&&C.propose[id].vis==="moi"){C.conf=id;vyChDessine()}else if(!p.ouverte&&!C.propose){C.msg="Un instant : je lis ce qui est réservé.";vyChDessine();vyChPropose()}else vyChMontre(id,!p.ouverte)}
   else if(a==="ch-oui"){C.conf="";vyChMontre(id,true)}
   else if(a==="ch-non"){C.conf="";vyChDessine()}
   else if(a==="ch-couv")vyChCouv(id);

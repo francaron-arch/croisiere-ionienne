@@ -36,7 +36,7 @@ function vyPose(n){const a=VYE.v,z=VYE.photo;VYE.v=n;VYE.vEtat="ok";
   else if(z&&n.photos.some(p=>p.id===z.id)){if(z.etat==="ok"&&!VYE.grandes[z.id])vyPhotoCharge();else if(z.etat!=="charge")vyPhotoDessine()}
   vyVoyDessine()}
 /* redessiner sans déranger : seulement un écran qui montre des photos, jamais une saisie en cours */
-function vyVoyDessine(){if(["voyage","jour","retraits"].indexOf((vyHaut()||{}).vue)<0)return;
+function vyVoyDessine(){if(["voyage","jour","retraits","choix"].indexOf((vyHaut()||{}).vue)<0)return;
   const o=!!document.querySelector("#vyB .vysup[open]");vyDessine();const d=document.querySelector("#vyB .vysup");if(o&&d)d.open=true}
 /* la couverture d'une carte de la liste ne montre pas une photo retirée */
 function vyCouvSans(v,id){if(VYE.couvDe[v]!==id)return;VYE.couvManque=true;delete VYE.couv[v];delete VYE.couvDe[v];document.querySelectorAll('#vyB [data-couv="'+v+'"]').forEach(el=>{el.innerHTML=""})}

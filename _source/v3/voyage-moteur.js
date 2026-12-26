@@ -85,7 +85,8 @@ async function voyImporter(VY,src,o){
           if(o.confirmer&&!(await o.confirmer({photosRetirees:bilan.aRetirer.photos.length,joursRetires:bilan.aRetirer.jours.length,retraits:voyCles(retraits).length}))){bilan.annule=true;return bilan}
           /* pendant le remplacement, le voyage n'est plus lisible que de son propriétaire : personne ne lit un voyage à moitié refait */
           await voyAppel(VY.majFiche(id,{etat:"import",reprise:true,maj:o.quand}))}
-        else{const neuf=Object.assign({},D.fiche);delete neuf.proprio;await voyAppel(VY.majFiche(id,Object.assign(vides(neuf,ficheAvant,["proprio","etat","reprise","maj"]),{reprise:f.reprise===true})))}}
+        else{const neuf=Object.assign({},D.fiche);delete neuf.proprio;if(ficheAvant&&ficheAvant.choisi)delete neuf.vedettes; /* couvertures choisies : elles restent */
+          await voyAppel(VY.majFiche(id,Object.assign(vides(neuf,ficheAvant,["proprio","etat","reprise","maj","choisi"].concat(ficheAvant&&ficheAvant.choisi?["vedettes"]:[])),{reprise:f.reprise===true})))}}
       /* 2. le contenu : jours, lieux, et ce qui est réservé au propriétaire. Relu maintenant (une correction a pu se
          faire pendant la question) : ce qui a été corrigé dans l'appli n'est pas remplacé. */
       suivi({etape:"contenu"});

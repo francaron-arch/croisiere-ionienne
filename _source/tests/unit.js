@@ -1775,7 +1775,7 @@ test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis
    Voyage inventé (voyage-invente.js) : aucun lieu, titre ni personne réels. */
 const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout }; vm.createContext(b);
   vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'voyage-memoire.js', 'voyage-moteur.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
-    ';Object.assign(globalThis,{voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout})', b);
+    ';Object.assign(globalThis,{voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyResumeFiche})', b);
   return b; })();
 const INV = require('./voyage-invente.js');
 const filtre = o => plain(VF.voyFiltrer(o));
@@ -2239,6 +2239,23 @@ test('U4050 corriger (#405) : un trajet dont le départ change perd milles et tr
   assert.deepEqual(plain(VF.voyAVerifier([{ ou: 'jours/d/etapes/e1' }, { ou: 'jours/d/etapes/e10' }, { ou: 'photos/p1' }], ['jours/d/etapes/e1'])), [{ ou: 'jours/d/etapes/e10' }, { ou: 'photos/p1' }]);
   assert.ok(VF.voyMemeChamps({ a: 1 }, { a: 1, rev: null })); assert.ok(!VF.voyMemeChamps({ a: 1, rev: 'x' }, { rev: null }));
   assert.match(VF.voyMarque(), /^[a-z0-9]{10}$/); assert.equal(VF.voyMaj(50, 10), 51); assert.equal(VF.voyMaj(5, 10), 10);
+});
+test('U4053 corriger (#405) : « appliquer quand même » ne pose que ce que j\'ai changé ; un total tapé reste', () => {
+  const base = { titre: 'A', note: 'n', etapes: [{ id: 'e' }] }, mien = { titre: 'Le mien', note: 'n', etapes: [{ id: 'e' }] }, leur = { titre: 'A', note: 'la leur', moyen: 'voilier', etapes: [{ id: 'e' }, { id: 'f' }] };
+  assert.deepEqual(plain(VF.voyFusion(base, mien, leur)), { titre: 'Le mien', note: 'la leur', moyen: 'voilier', etapes: [{ id: 'e' }, { id: 'f' }] });
+  assert.equal(VF.voyFusion({ note: 'n' }, {}, { note: 'n', titre: 't' }).note, undefined, 'ce que j\'ai vidé reste vide');
+  const f = { debut: '2031-05-10', fin: '2031-05-11', mn: 140, mnSource: 'saisi' }, J = { '2031-05-10': { etapes: [{ id: 'a' }], mn: 3, mnSource: 'saisi' } };
+  assert.equal(VF.voyResumeFiche(f, J, {}).mn, 140); assert.notEqual(VF.voyResumeFiche(Object.assign({}, f, { mnSource: undefined }), J, {}).mn, 140);
+  assert.ok(!VF.voyMemeAjout({ par: 'a', jour: 'j', texte: 't', etape: 'e1' }, { par: 'a', jour: 'j', texte: 't', etape: 'e2' }), 'la même note à une autre étape est un autre ajout');
+});
+test('U4054 relance d\'import coupée deux fois (#404) : les couvertures choisies restent', async () => {
+  const { VY, src, o, id } = essaiImport(); await VF.voyImporter(VY, src, o);
+  await VY.corriger(id, [['fiche', '', { vedettes: ['p004'], choisi: true }, 'maj']], []);
+  const vrai = VY.lot; let coupe = 2; VY.lot = async (...a) => { if (coupe) { coupe--; throw { code: 'unavailable' }; } return vrai.apply(VY, a); };
+  for (let i = 0; i < 2; i++) await VF.voyImporter(VY, src, o).then(() => assert.fail('pas coupé'), () => {});
+  assert.equal(VY._etat().voyages[id].fiche.etat, 'import');
+  await VF.voyImporter(VY, src, o); const f = VY._etat().voyages[id].fiche;
+  assert.deepEqual([f.etat, plain(f.vedettes), f.choisi], ['complet', ['p004'], true]);
 });
 test('U4051 relance d\'import après des corrections (#405) : journée et lieu corrigés, couvertures choisies et photos ajoutées restent', async () => {
   const { VY, src, o, id } = essaiImport(); await VF.voyImporter(VY, src, o);

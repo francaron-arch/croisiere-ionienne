@@ -43,10 +43,17 @@ function voyMnJour(avant,apres,tape){const r=Object.assign({},apres);
   if(r.mnSource!=="saisi"&&JSON.stringify((avant&&avant.etapes||[]).map(e=>[e.id,e.lieu||"",e.trajet||0]))!==JSON.stringify((r.etapes||[]).map(e=>[e.id,e.lieu||"",e.trajet||0]))){delete r.mn;delete r.mnSource}
   return r}
 /* le résumé de la fiche, depuis les journées telles qu'elles sont en base : champs absents → null (effacés) */
-function voyResumeFiche(fiche,jours,lieux){const r=voyResume({voyage:{debut:fiche.debut,fin:fiche.fin},jours,lieux});
+function voyResumeFiche(fiche,jours,lieux){
+  /* un total tapé dans le fichier du voyage reste celui-là */
+  const r=voyResume({voyage:{debut:fiche.debut,fin:fiche.fin,mn:fiche.mn,mnSource:fiche.mnSource},jours,lieux});
   return{mn:r.mn,mnSur:r.mnSur,nbJours:r.nbJours,nbEtapes:r.nbEtapes,centre:r.centre||null,meteo:r.meteo||null}}
 /* ce qui n'est plus « supposé » : les entrées qui visent un des chemins corrigés (« jours/<date>/etapes/<id> »…) */
 function voyAVerifier(liste,chemins){return(liste||[]).filter(s=>!chemins.some(c=>s.ou===c||String(s.ou||"").indexOf(c+"/")===0))}
+
+/* « Appliquer quand même » : ma version ne vaut que pour ce que j'ai changé depuis « base » ; le reste est le leur */
+function voyFusion(base,mien,leur){const r=Object.assign({},leur);
+  for(const k of voyCles(Object.assign({},base,mien)))if(JSON.stringify(mien[k])!==JSON.stringify(base[k])){if(mien[k]===undefined)delete r[k];else r[k]=mien[k]}
+  return r}
 
 /* ---------- relance d'import : ce qui a été fait dans l'appli reste ---------- */
 /* les lieux cités par des journées gardées ne sont jamais supprimés */
@@ -68,4 +75,4 @@ function cleanVAjouts(L,fiche){const out=[],dates=voyDates(fiche.debut,fiche.fin
 function voyNoms(L){const r={};for(const x of Array.isArray(L)?L:[]){const n=x&&voyTexte(x.nom,40);if(n&&typeof x.id==="string")r["u:"+x.id]=n}return r}
 function voyNomAjout(a,noms){return noms&&noms["u:"+a.par]||(a.nom?a.nom+" (nom donné par la personne)":"une personne du voyage")}
 /* deux envois du même contenu : la réponse s'était perdue, on ne double pas */
-function voyMemeAjout(a,b){return!!a&&!!b&&a.par===b.par&&a.jour===b.jour&&(a.texte||"")===(b.texte||"")&&(a.img||"")===(b.img||"")}
+function voyMemeAjout(a,b){return!!a&&!!b&&a.par===b.par&&a.jour===b.jour&&(a.etape||"")===(b.etape||"")&&(a.texte||"")===(b.texte||"")&&(a.img||"")===(b.img||"")}

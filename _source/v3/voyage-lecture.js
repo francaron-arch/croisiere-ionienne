@@ -42,7 +42,7 @@ async function vyLit(id,tour,C,doux){const la=()=>tour===VYE.tourV;let code="",B
   return false}
 /* refusé, absent, retiré : le même message, retour à la liste, relue (le voyage n'y est plus) */
 function vySortRefus(code){vySortListe(vyMsg(code||"refus"))}
-function vySortListe(msg){vyLache();vyGStop();VYE.tourV++;VYE.occupe=false;VYE.msg=msg;VYE.v=null;VYE.grandes={};VYE.photo=null;VYE.pa=null;$("vyZ").hidden=true;$("vyZ").innerHTML="";
+function vySortListe(msg){vyFoSauve();vyLache();vyGStop();VYE.tourV++;VYE.occupe=false;VYE.msg=msg;VYE.v=null;VYE.grandes={};VYE.photo=null;VYE.pa=null;$("vyZ").hidden=true;$("vyZ").innerHTML="";
   while(vyHaut()&&["liste","cartes","annees"].indexOf(vyHaut().vue)<0)VYE.pile.pop();
   if(!vyHaut())VYE.pile=[{vue:"liste"}];vyCarteOte();vyDessine();syncHist();vyCharge()}
 /* La grande image : celle de la copie du téléphone si elle y est (même empreinte), sinon le serveur. */

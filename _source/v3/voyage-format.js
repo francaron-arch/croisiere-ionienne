@@ -207,6 +207,7 @@ function voyDocs(v,uid,quand){const R=voyResume(v),V=v.voyage,fiche={proprio:uid
   /* les vols restent au skipper (dossier réservé) : aucun écran ne les montre aux personnes désignées */
   for(const k of["zone","bateau","resume","eau","vedettes"])if(V[k]!==undefined)fiche[k]=V[k];
   Object.assign(fiche,R);
+  if(V.mnSource==="saisi"&&voyNombre(V.mn,0,9999))fiche.mnSource="saisi";
   const jours={};for(const d of voyCles(v.jours)){jours[d]=Object.assign({},v.jours[d]);const ve=voyVedetteJour(v.photos,d);if(ve)jours[d].vedette=ve}
   /* un jour qui n'a que des photos existe aussi : la lecture le montre « sans étape connue » */
   for(const id of voyCles(v.photos)){const d=v.photos[id].jour;if(!jours[d]){jours[d]={};const ve=voyVedetteJour(v.photos,d);if(ve)jours[d].vedette=ve}}
