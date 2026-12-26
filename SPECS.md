@@ -91,7 +91,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Les photos défilent en continu, même avec l'option « réduire les animations » du téléphone (fondu sans zoom).
 - Badge « 👋 Bonjour » suivi du prénom, le même pour tous. Un skipper sans prénom lit « Bonjour capitaine ».
 - Les annonces non lues s'affichent ici (voir [Annonces](#annonces)).
-- 🧪 v2.8.5 : téléphone couché, les chiffres et le texte de présentation s'effacent, le titre tient sur une ligne et le bouton principal est à l'écran sans défiler, comme « Coller mon lien » ; avec un message du skipper, le titre cède aussi la place. Sur petit écran, le titre garde un espace avec ce qui suit.
+- 🧪 v2.8.5 : téléphone couché, les chiffres et le texte de présentation s'effacent, le titre tient sur une ligne et le bouton principal est à l'écran sans défiler, comme « Coller mon lien » ; avec un message du skipper, la date et le titre cèdent la place, l'annonce prend la largeur et, si elle est très longue, défile avec une ombre au bas du cadre. Sur petit écran, le titre garde un espace avec ce qui suit.
 - Les boutons changent selon la période :
 
 | Période | Bouton principal | Bouton équipage |
