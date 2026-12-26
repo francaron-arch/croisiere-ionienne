@@ -7,7 +7,8 @@
    ion27:vyc (stockage de la page) : le compte dont les copies se lisent hors ligne (son identifiant, jamais son adresse),
    ou « 1 » : pas de compte, mais « Mes voyages » reste sur l'accueil (téléphone sans invitation 2027). */
 const VYG={bd:null,run:null,ask:null,etat:null,verif:{}},VYGF=1; /* VYGF : numéro de format d'une copie */
-const vyCompteCle=()=>{const x=LS.get("ion27:vyc");return x&&x!=="1"?x:""};
+/* connecté en ce moment avec un autre compte : celles du compte retenu ne se lisent pas, même hors ligne */
+const vyCompteCle=()=>{const x=LS.get("ion27:vyc"),B=vyBase(),m=B&&B.moi();return x&&x!=="1"&&!(m&&m.google&&m.uid!==x)?x:""};
 
 /* ---------- rangement ---------- */
 const vyGNom=()=>"voyages-gardes"+(window.RECETTE?"-rec":"");
@@ -145,8 +146,8 @@ async function vyVerifie(){const uid=vyCompteCle(),B=vyBase();if(!uid||!B||B.moi
   await vyVerifieAcces(uid,B);
   for(const c of await vyCopies()){if(Date.now()-(VYG.verif[uid+c.id]||0)<36e5||VYG.run||B.moi().uid!==uid)continue;VYG.verif[uid+c.id]=Date.now();
     if(VYE.v&&VYE.v.id===c.id&&!VYE.v.copie)continue; /* ouvert et déjà suivi */
-    try{const v=await voyLire(B,c.id,vyRec());
-      if(!(VYE.v&&VYE.v.id===c.id&&!VYE.v.copie))await vyCopieMaj(v)} /* ouvert pendant la lecture : son suivi est plus récent */
+    try{const t=VYE.tourV,v=await voyLire(B,c.id,vyRec());
+      if(t===VYE.tourV)await vyCopieMaj(v);else delete VYG.verif[uid+c.id]} /* un voyage ouvert ou fermé pendant la lecture : son suivi a pu dire plus récent */
     catch(e){if(e&&e.code==="refus")await vyPourquoi(c.id,c.mien);else delete VYG.verif[uid+c.id]}}}
 
 /* ---------- tout effacer ---------- */

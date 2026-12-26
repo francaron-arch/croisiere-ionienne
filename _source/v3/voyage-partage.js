@@ -18,14 +18,16 @@ async function vyPaCharge(){const P=VYE.pa,B=vyBase();if(!P)return;P.etat="charg
   if(VYE.pa===P)vyPaDessine()}
 function vyPaOuvre(e){VYE.pa={tous:null,etat:"charge",msg:"",saisie:"",doute:"",demande:null,remis:null,occupe:false};vyVa(e);vyPaCharge()}
 /* f : le geste, qui rend la nouvelle liste ; vrai : ce qu'on voulait est-il vrai dans une liste relue ? */
-async function vyPaFais(f,vrai){const P=VYE.pa,B=vyBase();if(!P||P.occupe||!P.tous)return false;
+async function vyPaFais(f,vrai){const P=VYE.pa,B=vyBase(),h=vyHaut();if(!P||P.occupe||!P.tous)return false;
   if(!navigator.onLine||!B){P.msg="Il faut du réseau : rien n'est partagé ni retiré.";vyPaDessine();return false}
   P.occupe=true;P.msg="";vyPaDessine();let bon=true;
   try{P.tous=await f(B,P.tous)}
   catch(e){const i=voyIssue(e);let lu=false;try{P.tous=await B.tousAcces();lu=true}catch(_){/* relue plus tard */}
     bon=lu&&vrai(P.tous);
     if(!bon)P.msg=i==="adresse"?"Ce n'est pas une adresse e-mail (lettres sans accent, chiffres, un seul @).":i==="quota"?"La base a atteint sa limite pour aujourd'hui. Réessaie demain.":
-      lu?"Ça n'a pas marché : la liste ci-dessous vient d'être relue, elle dit ce qui est vrai.":"On ne sait pas encore si c'est passé. Touche « Actualiser » une fois le réseau revenu."}
+      lu?"Ça n'a pas marché : la liste ci-dessous vient d'être relue, elle dit ce qui est vrai.":"On ne sait pas encore si c'est passé. Touche « Actualiser » une fois le réseau revenu.";
+    /* on a changé d'écran : dit sans se coller sous le nom d'une autre personne */
+    if(P.msg&&vyHaut()!==h){toast("Accès demandé juste avant : "+P.msg,7000);P.msg=""}}
   P.occupe=false;if(VYE.pa===P)vyPaDessine();return bon}
 const vyPaDonne=(v,a)=>vyPaFais(async(B,L)=>{const id=await B.designer(v,a);return L.some(x=>x.v===v&&x.a===a)?L:L.concat([{id,v,a}])},L=>L.some(x=>x.v===v&&x.a===a));
 const vyPaOte=x=>vyPaFais(async(B,L)=>{await B.retirerAcces(x.id);return L.filter(y=>y.id!==x.id)},L=>!L.some(y=>y.id===x.id));
@@ -100,6 +102,7 @@ async function vyLien(){const id=VYE.lien,tour=++VYE.tourL,la=()=>tour===VYE.tou
   if(!await vyPrete()){dit("reseau");return}
   if(!la())return;const B=vyBase();
   if(!B.moi().google){dit(B.prete&&!B.prete()?"reseau":"google");return}
+  await vyCompteVu(B.moi().uid);if(!la())return; /* les copies d'un autre compte ne se lisent plus */
   if(!voyIciOk(id,vyRec())){dit("refus");return}
   try{const e=await voyAppel(B.etatFiche(id));
     if(e.etat==="lue"&&(e.fiche.etat!=="retire")){if(la())vyLienVa(id);return}
@@ -128,7 +131,7 @@ function vyCompteHtml(){const B=vyBase();if(!B||!B.moi().google)return"";const c
 /* La seule sortie : après accord, on ferme la session PUIS on efface les copies de ce compte (fermeture ratée : rien
    n'est effacé). tout : aussi celles des autres comptes (« Ne plus essayer la 3.0 »). Rend faux si la personne renonce. */
 async function vyQuitte(B,tout){const uid=B.moi().uid||vyCompteCle(),n=tout||uid?await vyCopiesCombien(tout?"":uid):0;
-  if(n&&!confirm((n>1?"Les "+n+" voyages gardés sur ce téléphone seront effacés":"Le voyage gardé sur ce téléphone sera effacé")+". Continuer ?"))return false;
+  if(n&&!confirm((n>1?"Les "+n+" voyages gardés sur ce téléphone seront effacés":"Le voyage gardé sur ce téléphone sera effacé")+(navigator.onLine?"":", et sans réseau tu ne pourras pas les reprendre")+". Continuer ?"))return false;
   vyGStop();await B.deconnecter();VYE.qui="";if(tout)await vyCopiesFin();else await vyCopiesOte(uid);VYE.annuls=[];return true}
 /* Changer : la fenêtre Google d'abord (fermée, on garde le compte d'avant). Un autre compte : ses voyages, pas ceux de l'ancien. */
 async function vyChange(B){const avant=B.moi().uid;await B.connecter();const apres=B.moi().uid;VYE.qui=B.moi().google?apres:""; /* changement fait d'ici : vyCompteChange n'a rien à fermer */
@@ -146,7 +149,8 @@ function vyCompteChange(B){const u=B.moi().google?B.moi().uid:"";if(VYE.qui===u)
   vyCompteVu(u).then(()=>{if(VYE.gg)return; /* geste d'ici : il redessine lui-même */ if(vyHaut())vySortListe("")})}
 
 /* éteindre la 3.0 sans menu du skipper : un lien a pu l'allumer chez une personne invitée */
-async function vyV3Fin(){const B=vyBase();try{if(B){if(!await vyQuitte(B,true))return}else await vyCopiesFin()}catch(_){toast("Impossible de fermer la connexion des voyages passés. Réessaie dans un instant.");return}
+async function vyV3Fin(){try{if(!await vyPrete())throw voyErreur("reseau"); /* sans la connexion, on ne pourrait pas la fermer : rien n'est effacé */
+    if(!await vyQuitte(vyBase(),true))return}catch(_){toast("Impossible de fermer la connexion des voyages passés. Réessaie dans un instant.");return}
   try{localStorage.removeItem("ion27:v3")}catch(_){/* rien à ôter */}location.reload()}
 
 /* ---------- gestes ---------- rend vrai si le bouton est à ce fichier */
@@ -164,7 +168,7 @@ function vyClicPartage(a,t){const id=t.dataset.id,P=VYE.pa;
   else if(!P)return false;
   else if(a==="pa-act")vyPaCharge();
   else if(a==="pa-add")vyPaAjoute();
-  else if(a==="pa-cor"){P.saisie=P.doute;vyPaAjoute(true)}
+  else if(a==="pa-cor"){if(P.doute){P.saisie=P.doute;vyPaAjoute(true)}else vyPaAjoute()} /* adresse retouchée depuis : elle repasse au contrôle */
   else if(a==="pa-tel")vyPaAjoute(true);
   else if(a==="pa-prev"){if(P.demande)vyPaVeut(P.demande.v,P.demande.a,true)}
   else if(a==="pa-plus"){P.demande=null;vyPaDessine()}

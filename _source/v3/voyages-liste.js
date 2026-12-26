@@ -8,8 +8,8 @@
    Chaque écran compte pour un « retour » d'Android (LAYERS, fermer.js). */
 let VYB=null;
 const VYE={pile:[],liste:null,etat:"",couv:{},v:null,vEtat:"",grandes:{},photo:null,groupe:null,choix:null,imp:null,tour:0,tourV:0,tourL:0,msg:"",
-  /* fin, suivi : le suivi en direct, comment l'arrêter et ce qu'il a dit avant l'affichage ; annuls, dec, auteurs : voyage-retrait.js ; pa, lien : voyage-partage.js ; qui : compte connu ; dem : demandes par voyage */
-  fin:null,annuls:[],dec:null,auteurs:null,pa:null,lien:"",lienE:"",lienM:"",qui:"",dem:{},couvDe:{},couvManque:false,vuL:0,vuA:0,suivi:null}; /* tour : la liste ; tourV : le voyage ouvert ; tourL : le lien */
+  /* fin : arrête le suivi en direct ; annuls, dec, auteurs : voyage-retrait.js ; pa, lien : voyage-partage.js ; qui : compte connu ; dem : demandes par voyage */
+  fin:null,annuls:[],dec:null,auteurs:null,pa:null,lien:"",lienE:"",lienM:"",qui:"",dem:{},couvDe:{},couvManque:false,vuL:0,vuA:0}; /* tour : la liste ; tourV : le voyage ouvert ; tourL : le lien */
 const vyRec=()=>!!window.RECETTE;
 /* La base des voyages : la vraie (accès réservé, ticket 395) quand elle est là, sinon celle en mémoire du mode démo.
    Un seul point de choix. Les essais donnent un état de départ et une identité (window.VY_GRAINE, VY_MOI, VY_PANNE). */
@@ -97,15 +97,16 @@ async function vyGoogle(){const B=vyBase();if(!B||VYE.gg)return;VYE.gg=true; /* 
    base n'a pas à lui répondre « refusé ».
    Des voyages gardés sur ce téléphone ? Hors ligne, ils s'affichent sans attendre Firebase ; en ligne, le serveur
    d'abord, et eux si rien n'est venu quatre secondes après le toucher (la lecture continue derrière). */
-async function vyCharge(){const tour=++VYE.tour,la=()=>tour===VYE.tour,sur=()=>["liste","cartes","annees"].indexOf((vyHaut()||{}).vue)>=0,dessine=()=>{if(sur())vyDessine()};
-  VYE.liste=null;VYE.couv={};VYE.couvDe={};VYE.etat="charge";VYE.dem={};dessine();
+/* doux : la liste est déjà à l'écran (retour sur l'appli) ; elle reste telle quelle pendant la relecture et si elle échoue */
+async function vyCharge(doux){const tour=++VYE.tour,la=()=>tour===VYE.tour,sur=()=>["liste","cartes","annees"].indexOf((vyHaut()||{}).vue)>=0,dessine=()=>{if(sur())vyDessine()};
+  if(!doux){VYE.liste=null;VYE.couv={};VYE.couvDe={};VYE.etat="charge";VYE.dem={};dessine()}
   let G=vyCompteCle()?await vyCopies():[];if(!la())return;
   const copies=()=>{if(!la()||!G.length)return false;VYE.liste=G.map(c=>Object.assign({id:c.id,mien:c.mien,copie:true},c.fiche)).sort((a,b)=>a.debut<b.debut?1:-1);VYE.etat="copie";
       for(const c of G){const p=(c.fiche.vedettes||[]).map(id=>c.photos.find(x=>x.id===id)).filter(Boolean)[0]||c.photos[0];if(p){VYE.couv[c.id]=p.img;VYE.couvDe[c.id]=p.id}}
       dessine();return true},
-    rate=e=>{if(!la())return;if(!copies()){VYE.etat=e;dessine()}};
-  if(!navigator.onLine&&copies())return;
-  const mi=G.length?setTimeout(copies,4000):0;
+    rate=e=>{if(!la()||doux)return;if(!copies()){VYE.etat=e;dessine()}};
+  if(!navigator.onLine&&(doux||copies()))return;
+  const mi=G.length&&!doux?setTimeout(copies,4000):0;
   try{
     /* pas de base du tout (appli pas connectée, ou version sans les voyages) : la même phrase que sans réseau, avec « Réessayer » */
     if(!await vyPrete()){rate("reseau");return}
@@ -114,23 +115,25 @@ async function vyCharge(){const tour=++VYE.tour,la=()=>tour===VYE.tour,sur=()=>[
     if(!connue&&!B.moi().google){rate("reseau");return}
     const uid=B.moi().google?B.moi().uid:"";if(uid!==vyCompteCle())G=[]; /* les copies d'un autre compte ne se montrent pas */
     await vyCompteVu(uid);if(!la())return;
-    if(!uid){VYE.etat="anonyme";VYE.liste=null;dessine();return}
+    if(!uid){VYE.etat="anonyme";VYE.liste=null;VYE.couv={};VYE.couvDe={};dessine();return}
     let L;try{L=await voyListe(B,vyRec())}catch(e){rate(e&&e.code==="reseau"?"reseau":e&&e.code==="quota"?"quota":"vide");return}
-    if(!la())return;clearTimeout(mi);VYE.liste=L;VYE.etat="ok";VYE.vuL=Date.now();VYE.couvManque=false;dessine();
+    if(!la())return;clearTimeout(mi);const change=!doux||JSON.stringify(L)!==JSON.stringify(VYE.liste);VYE.liste=L;VYE.etat="ok";VYE.vuL=Date.now();VYE.couvManque=false;if(change){VYE.groupe=null;dessine()}
     await vyCouvertures(B,L,tour);await vyDemandesDe(B,L,tour);if(la())vyVerifie()}
   finally{clearTimeout(mi)}}
 /* une couverture retirée entre-temps : la vedette suivante, ou la même si elle est revenue */
 function vyCouvReviens(){if(!VYE.couvManque||VYE.etat!=="ok"||["liste","cartes","annees"].indexOf((vyHaut()||{}).vue)<0)return;
   VYE.couvManque=false;vyCouvertures(vyBase(),(VYE.liste||[]).filter(v=>!VYE.couv[v.id]),VYE.tour)}
 /* les couvertures, une par voyage, après la liste ; une photo refusée (fermée, cachée) laisse la place à la vedette suivante */
-async function vyCouvertures(B,L,tour){for(const v of L){if(v.etat!=="complet")continue;
-  for(const ph of v.vedettes||[]){let p=null;try{p=await B.photo(v.id,ph)}catch(_){/* sans image */}if(tour!==VYE.tour)return;
+async function vyCouvertures(B,L,tour){for(const v of L){if(v.etat!=="complet")continue;let vue=false,sue=true;
+  for(const ph of v.vedettes||[]){let p=null;try{p=await B.photo(v.id,ph)}catch(e){if(voyCode(e)!=="refus")sue=false}if(tour!==VYE.tour)return;
     if(!p||!voyImgOk(p.img,voyMax().vignette*2)||p.cachee!==false||(!v.mien&&p.ouverte!==true))continue;
-    VYE.couv[v.id]=p.img;VYE.couvDe[v.id]=ph;document.querySelectorAll('#vyB [data-couv="'+v.id+'"]').forEach(el=>{el.innerHTML='<img src="'+esc(p.img)+'" alt="">'});break}}}
+    VYE.couv[v.id]=p.img;VYE.couvDe[v.id]=ph;document.querySelectorAll('#vyB [data-couv="'+v.id+'"]').forEach(el=>{el.innerHTML='<img src="'+esc(p.img)+'" alt="">'});vue=true;break}
+  /* plus aucune vedette visible, et le serveur l'a dit : l'image d'avant part (une panne la laisse) */
+  if(!vue&&sue&&VYE.couvDe[v.id]){vyCouvSans(v.id,VYE.couvDe[v.id]);VYE.couvManque=false}}}
 /* chez le skipper : combien de demandes de retrait attendent, voyage par voyage (repère sur la carte) */
-async function vyDemandesDe(B,L,tour){let n=0;for(const v of L){if(!v.mien||v.etat!=="complet")continue;
-    let R=[];try{R=await B.cachees(v.id)}catch(_){continue}if(tour!==VYE.tour)return;const k=R.filter(p=>p.cacheePar).length;if(k){VYE.dem[v.id]=k;n+=k}}
-  if(n&&["liste","cartes","annees"].indexOf((vyHaut()||{}).vue)>=0)vyDessine()}
+async function vyDemandesDe(B,L,tour){const avant=JSON.stringify(VYE.dem);for(const v of L){if(!v.mien||v.etat!=="complet")continue;
+    let R=[];try{R=await B.cachees(v.id)}catch(_){continue}if(tour!==VYE.tour)return;const k=R.filter(p=>p.cacheePar).length;if(k)VYE.dem[v.id]=k;else delete VYE.dem[v.id]}
+  if(JSON.stringify(VYE.dem)!==avant&&["liste","cartes","annees"].indexOf((vyHaut()||{}).vue)>=0)vyDessine()}
 const vyTotal=L=>{let mn=0,sur=true;for(const v of L){mn+=v.mn||0;if(v.mnSur===false)sur=false}return{mn:Math.round(mn*10)/10,connu:sur}};
 /* quitter l'import : il s'arrête entre deux photos ; une question restée à l'écran reçoit « non » (sinon l'import attendrait sans fin) */
 function vyImpArret(){const I=VYE.imp;if(!I)return;I.stop=true;const r=I.repond;I.repond=null;if(r)r(false);VYE.imp=null}

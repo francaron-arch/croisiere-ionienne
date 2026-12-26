@@ -9,19 +9,19 @@
    Il sert À LA PLACE de la lecture des photos (sinon on lirait tout deux fois) : la première réponse donne la liste,
    les suivantes font disparaître une photo retirée ailleurs, sans recharger. */
 function vyLache(){const f=VYE.fin;VYE.fin=null;if(f)f()}
-function vySuivie(B,tour){return Object.assign({},B,{photos:(v,mien)=>new Promise((oui,non)=>{
+function vySuivie(B,tour){return Object.assign({},B,{s:null,photos(v,mien){return new Promise((oui,non)=>{
   if(tour!==VYE.tourV){non({code:"unavailable"});return}
   vyLache();let prem=true;const mi=setTimeout(()=>{if(prem){prem=false;vyLache();non({code:"unavailable"})}},12000),
     vif=()=>tour===VYE.tourV&&VYE.v&&VYE.v.id===v,
     /* jours et lieux peuvent arriver après les photos : ce que le suivi dit entre-temps attend ici, vyLit l'applique */
-    S=VYE.suivi={liste:null,erreur:null,pose:false};
+    S=this.s={liste:null,erreur:null,pose:false,fin:null};
   /* le suivi peut répondre avant de nous avoir rendu de quoi l'arrêter */
   let mort=false,stop=null;const fin=()=>{mort=true;clearTimeout(mi);if(stop)stop();if(prem){prem=false;non({code:"unavailable"})}}; /* arrêté avant de répondre : la lecture qui attend échoue, elle ne reste pas en suspens */
-  VYE.fin=fin;
+  VYE.fin=S.fin=fin;
   const rate=e=>{if(VYE.fin===fin)VYE.fin=null;if(prem){prem=false;non(e)}else if(!S.pose)S.erreur=e;else if(vif())vySuiviMort(e);fin()};
   stop=B.suivre(v,mien,{photos:L=>{if(mort)return;if(prem){prem=false;clearTimeout(mi);oui(L)}else if(!S.pose)S.liste=L;else if(vif())vyPhotosVives(L)},
     acces:a=>{if(!a&&!mort)rate({code:"permission-denied"})},erreur:e=>{if(!mort)rate(e)}});
-  if(mort)stop()})})}
+  if(mort)stop()})}})}
 /* une nouvelle liste est arrivée du serveur : l'écran la suit, sauf si rien de visible n'a bougé */
 function vyAvecPhotos(a,L){const T=cleanVPhotos(L,a.fiche),n=Object.assign({},a,{photos:voyVisibles(T,a.mien)});if(a.mien)n.retirees=voyRetirees(T);return n}
 function vyPhotosVives(L){const a=VYE.v,n=vyAvecPhotos(a,L);
@@ -32,7 +32,8 @@ function vyPhotosVives(L){const a=VYE.v,n=vyAvecPhotos(a,L);
 function vyPose(n){const a=VYE.v,z=VYE.photo;VYE.v=n;VYE.vEtat="ok";
   if(a&&a.id===n.id)for(const p of a.photos){const q=n.photos.find(x=>x.id===p.id);if(!q||q.src!==p.src)delete VYE.grandes[p.id];if(!q)vyCouvSans(n.id,p.id)}
   if(z&&!n.photos.some(p=>p.id===z.id)&&z.r!=="envoi"&&z.r!=="doute"){vyPhotoFerme();toast("Cette photo n'est plus visible.")}
-  else if(z&&z.etat!=="charge")vyPhotoDessine(); /* « 2 sur 3 » suit */
+  /* « 2 sur 3 » suit ; image changée : relue ; photo en cours de retrait : son écran ne bouge pas */
+  else if(z&&n.photos.some(p=>p.id===z.id)){if(z.etat==="ok"&&!VYE.grandes[z.id])vyPhotoCharge();else if(z.etat!=="charge")vyPhotoDessine()}
   vyVoyDessine()}
 /* redessiner sans déranger : seulement un écran qui montre des photos, jamais une saisie en cours */
 function vyVoyDessine(){if(["voyage","jour","retraits"].indexOf((vyHaut()||{}).vue)<0)return;
@@ -64,7 +65,7 @@ function vyRetireHtml(z,v){const b=(a,t,c)=>'<button class="btn '+(c||"s")+' sm"
   const m={hs:"Il faut du réseau : rien n'est parti, la photo est toujours là.",doute:"On ne sait pas encore si c'est passé.",encore:"Pas encore : la photo est toujours visible.",quota:"La base a atteint sa limite pour aujourd'hui. Réessaie demain.",panne:"Ça n'a pas marché : la photo est toujours là."}[r];
   return'<div class="vyrt">'+(m?'<p role="alert">'+m+'</p>':"")+(r==="doute"?b("ret-ver","Vérifier"):b("ret",r?"Réessayer":"Retirer cette photo"))+'</div>'}
 /* photo déjà refermée : un échec se dit quand même, sinon on la croirait retirée */
-function vyRetireEtat(z,r){z.r=r;if(VYE.photo===z)vyPhotoDessine();else if(["doute","encore","quota","panne"].indexOf(r)>=0)toast(r==="doute"?"On ne sait pas encore si la photo est retirée : rouvre le voyage pour le voir.":"La photo n'a pas été retirée : elle est toujours visible. Réessaie.",7000)}
+function vyRetireEtat(z,r){z.r=r;if(VYE.photo===z)vyPhotoDessine();else if(["doute","encore","quota","panne"].indexOf(r)>=0&&vyBase()&&vyBase().moi().uid===z.uid)toast(r==="doute"?"On ne sait pas encore si la photo est retirée : rouvre le voyage pour le voir.":"La photo n'a pas été retirée : elle est toujours visible. Réessaie.",7000)}
 async function vyRetire(){const z=VYE.photo,v=VYE.v,B=vyBase();if(!z||!v||z.r==="envoi")return; /* double toucher : un seul envoi */
   if(!navigator.onLine||!B){vyRetireEtat(z,"hs");return}
   vyRetireEtat(z,"envoi");z.uid=B.moi().uid;const t=Date.now(); /* l'heure d'avant l'envoi : le délai affiché ne dépasse jamais celui du serveur */
@@ -151,7 +152,8 @@ async function vyRelit(){const v=VYE.v;return!!v&&await vyLit(v.id,VYE.tourV,v.c
    minute au plus (un voyage remplacé ou un accès retiré pendant qu'on n'était pas là). */
 async function vyReveil(){const v=VYE.v,B=vyBase();if(document.hidden||!navigator.onLine)return;
   /* sur la liste : elle est relue (couverture retirée ailleurs, accès retiré), une fois par minute au plus */
-  if(!v){if(["liste","cartes","annees"].indexOf((vyHaut()||{}).vue)>=0&&VYE.etat==="ok"&&Date.now()-(VYE.vuL||0)>=60000)vyCharge();return}
+  if(!v){if(["liste","cartes","annees"].indexOf((vyHaut()||{}).vue)>=0&&VYE.etat==="ok"&&Date.now()-(VYE.vuL||0)>=60000)vyCharge(true);return}
+  if(VYE.eff)return; /* effacement en cours : rien à relire */
   if(v.copie||!VYE.fin){vyRelit();return}
   const t=Date.now();if(t-(VYE.vuA||0)<60000)return;VYE.vuA=t;
   try{const e=await voyAppel(B.etatFiche(v.id));if(!VYE.v||VYE.v.id!==v.id)return;

@@ -532,6 +532,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E4016 | Retrait raté alors que la photo est déjà refermée : l'échec est dit, jamais de silence (#401) | auto (voyages-e2e.js) |
 | E4017 | Couverture retirée : la carte de la liste en montre une autre au retour ; retirée ailleurs, liste restée ouverte, elle part au retour sur l'appli (#401) | auto (voyages-e2e.js) |
 | E4018 | Retirée, ou accès retiré, pendant que le voyage finit de s'ouvrir : la photo n'apparaît pas, le voyage ne s'affiche pas ; voyage remplacé entre-temps : relu au retour (#401) | auto (voyages-e2e.js) |
+| E4019 | Retour sur l'appli : la liste reste à l'écran pendant la relecture et si le réseau rate ; une relecture ratée d'un voyage ouvert n'empêche pas une photo retirée de partir au retour suivant (#401) | auto (voyages-e2e.js) |
 | E4021 | Partager : nombre de photos vues, rappel avant le premier accès, adresse mal écrite ou douteuse signalée avant l'envoi, doublon compté une fois, retirer puis remettre, lien sans titre (#402) | auto (voyages-e2e.js) |
 | E4022 | Partager sans réseau ou avec une réponse perdue : rien n'est dit fait à tort, rien ne part en retard (#402) | auto (voyages-e2e.js) |
 | E4023 | Par personne : cocher deux voyages, la même chose se lit depuis chaque voyage ; décocher retire (#402) | auto (voyages-e2e.js) |
@@ -539,6 +540,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E4025 | Lien direct sans droit : même écran que le voyage existe ou non, ni titre ni nombre, le compte utilisé est montré ; sans Google, connexion d'abord ; sans réseau, jamais l'écran de refus (#402) | auto (voyages-e2e.js) |
 | E4026 | Lien direct : 3.0 éteinte, il propose de l'essayer puis ouvre ; chez un visiteur, il ouvre sans l'inscrire, et « Mes voyages » reste sur l'accueil (#402) | auto (voyages-e2e.js) |
 | E4027 | Par personne : le rappel demandé pour une personne ne reste pas quand on passe à une autre ; l'accès ne part jamais à la mauvaise adresse (#402) | auto (voyages-e2e.js) |
+| E4028 | Adresse retouchée après « Tu voulais dire » : elle n'est pas perdue ; un échec dit après changement de personne ne se colle pas sous un autre nom (#402) | auto (voyages-e2e.js) |
 | E4031 | Garder : poids avant, avancement, « Complet » ; hors ligne la liste, le voyage, les jours, la carte et les grandes photos s'ouvrent ; ni adresse, ni note du skipper, ni photo retirée dans la copie (#403) | auto (voyages-e2e.js) |
 | E4032 | Copie interrompue : « N photos manquent », « Reprendre » ne relit que le reste ; « Ne plus garder » rend la place et le voyage reste lisible (#403) | auto (voyages-e2e.js) |
 | E4033 | Copie et droits : accès retiré, elle s'efface à la prochaine ouverture avec réseau ; panne, réseau muet, quota ou voyage en cours de remplacement ne l'effacent pas ; une photo retirée en sort (#403) | auto (voyages-e2e.js) |
@@ -550,6 +552,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E4039 | Appli restée ouverte : l'accès retiré efface la copie dès que « Mes voyages » se rouvre avec du réseau, sans redémarrer (#403) | auto (voyages-e2e.js) |
 | E4041 | Le skipper ouvre son propre lien, la fiche a disparu de la base : sa copie, peut-être la dernière, reste et s'ouvre (#403) | auto (voyages-e2e.js) |
 | E4042 | Photo retirée alors que l'écran montre encore la copie : elle quitte aussi le téléphone, grande image comprise (#403) | auto (voyages-e2e.js) |
+| E4043 | Compte refusé par un lien, puis réseau coupé : la copie gardée par l'autre compte ne se voit pas ; elle n'est pas effacée (#403) | auto (voyages-e2e.js) |
+| E4044 | « Ne plus essayer la 3.0 » chez une personne invitée : demande l'accord quand un voyage est gardé ; refusé, rien ne change ; accepté, copies effacées et 3.0 éteinte (#403) | auto (voyages-e2e.js) |
 | L1 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import complet du voyage inventé, mêmes documents que la base en mémoire des essais d'écran | auto (émulateur) |
 | L2 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : qui lit quoi : non désigné, anonyme, désigné (photos ouvertes et non cachées seulement, aucune écriture), rien pendant un import inachevé | auto (émulateur) |
 | L3 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import coupé après chaque écriture puis repris : jamais « complet » avant la fin, même résultat qu'un import d'une traite | auto (émulateur) |
@@ -805,4 +809,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.27.6 | Accès par personne aux voyages passés, en recette (#395) : U3951, F16, B39 (A1 à A9) nouveaux ; unitaires, B39 et F16 en local, toute la suite par GitHub à la recette. Rien dans la vraie appli : `fb.js` identique. |
 | 26/12/2026 | v2.27.6 (3.0 en préparation) | Lot « lire » branché au vrai accès à la base (#395) : F15 (nouveau), L1 à L5 joués avec `fb/voyages.js` ; échelle de météo 1 à 4 (U3975) ; import à blanc des 12 voyages préparés, hors dépôt : 97 jours, 190 étapes, 110 lieux, 162 photos, 1 833 milles, aucun refus (#399). |
 | 26/12/2026 | v2.27.6 (3.0 en préparation) | Lot « lire », seconde relecture de securite : U3976, E3968 (nouveaux) ; fichier rechoisi après une pause repris sans aperçu seulement si c'est le même voyage ; 197 unitaires, 19 essais d'écran |
-| 26/12/2026 | v2.27.6 (3.0 en préparation) | Lot « partager et garder » (#401, #402, #403) : U4010, U4020, U4030, E4011 à E4018, E4021 à E4027, E4031 à E4042, G1 à G6, F17 (nouveaux) ; B31 à B38 rejoués après la précision de la règle d'annulation. Rien dans la vraie appli : `index.html`, `fb.js` et `sw.js` identiques. |
+| 26/12/2026 | v2.27.6 (3.0 en préparation) | Lot « partager et garder » (#401, #402, #403) : U4010, U4020, U4030, E4011 à E4019, E4021 à E4028, E4031 à E4044, G1 à G6, F17 (nouveaux) ; B31 à B38 rejoués après la précision de la règle d'annulation. Rien dans la vraie appli : `index.html`, `fb.js` et `sw.js` identiques. |

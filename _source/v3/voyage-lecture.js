@@ -11,7 +11,7 @@ async function vyOuvreVoyage(id){if(VYE.occupe)return;VYE.occupe=true;vyLache();
   const tour=++VYE.tourV,la=()=>tour===VYE.tourV;VYE.v=null;VYE.vEtat="charge";VYE.grandes={};VYE.msg="";vyVa({vue:"voyage",id});let mi=0;
   try{const C=await vyCopieLire(id);if(!la())return;
     if(C&&!navigator.onLine){vyPose(C);return}
-    if(C)mi=setTimeout(()=>{if(la()&&!VYE.v){vyPose(C);VYE.occupe=false}},4000);
+    if(C)mi=setTimeout(()=>{if(la()&&!VYE.v&&vyCompteCle()===C.uid){vyPose(C);VYE.occupe=false}},4000);
     await vyLit(id,tour,C)}
   finally{clearTimeout(mi);if(la())VYE.occupe=false}
   if(la()&&VYE.v)vyCouverture(tour)}
@@ -19,24 +19,26 @@ async function vyOuvreVoyage(id){if(VYE.occupe)return;VYE.occupe=true;vyLache();
 function vyCouverture(tour){const ved=VYE.v&&vyVedettes()[0];if(ved)vyGrandeDe(ved.id,tour)}
 /* Lit le voyage sur le serveur et le pose à l'écran, suivi en direct compris. C : la copie du téléphone, ou null.
    doux : le voyage est déjà affiché ; un échec de réseau ne le retire pas. Rend vrai si le serveur a répondu et que l'écran est à jour. */
-async function vyLit(id,tour,C,doux){const la=()=>tour===VYE.tourV;let code="";
+async function vyLit(id,tour,C,doux){const la=()=>tour===VYE.tourV;let code="",BS=null;
   try{if(!await vyPrete())throw voyErreur("reseau");if(!la())return false;const B=vyBase();
     if(C){if(B.prete&&!B.prete()&&!B.moi().google)throw voyErreur("reseau"); /* session pas encore relue : pas une réponse */
       /* un autre compte, ou plus aucun : la copie se ferme, sans être effacée ; l'autre compte a peut-être accès lui aussi */
       if(!B.moi().google||B.moi().uid!==C.uid){await vyCompteVu(B.moi().google?B.moi().uid:"");if(!la())return false;if(!B.moi().google){vySortListe("");return false}
-        C=null;if(VYE.v&&VYE.v.copie){VYE.v=null;VYE.photo=null;$("vyZ").hidden=true;$("vyZ").innerHTML="";VYE.grandes={};VYE.vEtat="charge";vyVoyDessine()}}}
-    let v=await voyLire(vySuivie(B,tour),id,vyRec());if(!la())return false;
+        C=null;if(VYE.v&&VYE.v.copie){VYE.v=null;VYE.photo=null;$("vyZ").hidden=true;$("vyZ").innerHTML="";VYE.grandes={};VYE.vEtat="charge";vyVoyDessine();syncHist()}}}
+    BS=vySuivie(B,tour);let v=await voyLire(BS,id,vyRec());if(!la())return false;
     /* ce que le suivi a dit pendant que le reste se lisait : accès retiré, ou photos plus récentes */
-    const S=VYE.suivi;if(S.erreur&&voyCode(S.erreur)==="refus")throw voyErreur("refus");if(S.liste)v=vyAvecPhotos(v,S.liste);S.pose=true;
+    const S=BS.s;if(S.erreur&&voyCode(S.erreur)==="refus")throw voyErreur("refus");if(S.liste)v=vyAvecPhotos(v,S.liste);S.pose=true;
     VYE.vuA=Date.now();vyPose(v);vyCopieMaj(v);return true}
   catch(e){code=e&&e.code||"panne"}
+  /* lecture ratée : son suivi, jamais posé, ne servirait à rien ; arrêté, le prochain retour sur l'appli relit tout */
+  if(BS&&BS.s&&!BS.s.pose){BS.s.fin();if(VYE.fin===BS.s.fin)VYE.fin=null}
   if(!la())return false;
   if(code==="refus"){const m=C?C.mien:VYE.v?VYE.v.mien:((VYE.liste||[]).find(x=>x.id===id)||{}).mien,s=await vyPourquoi(id,m);if(!la())return false;
     /* on ne sait pas pourquoi (le propriétaire, ou pas de réponse) : la copie reste lisible, elle peut être la dernière */
     if(s==="garder"&&C){if(!VYE.v||!VYE.v.copie)vyPose(C);return false}
     vySortRefus(s==="ferme"?"ferme":"refus");return false}
   if(C){if(!VYE.v)vyPose(C);return false}
-  if(!doux){VYE.vEtat=code;if((vyHaut()||{}).vue==="voyage")vyDessine()}
+  if(!doux||!VYE.v){VYE.vEtat=code;if((vyHaut()||{}).vue==="voyage")vyDessine()}
   return false}
 /* refusé, absent, retiré : le même message, retour à la liste, relue (le voyage n'y est plus) */
 function vySortRefus(code){vySortListe(vyMsg(code||"refus"))}
@@ -154,7 +156,7 @@ async function vyEffacer(){const v=VYE.v,B=vyBase();if(!v||!v.mien||VYE.eff)retu
   if(!confirm("Effacer ce voyage ? Ses jours, ses photos et ses accès sont retirés pour tout le monde. Les autres voyages ne bougent pas."))return;
   vyLache();vyGStop();VYE.eff="Effacement…";vyDessine();
   try{await voyEffacer(B,v.id,vyRec(),e=>{VYE.eff={retrait:"Je ferme le voyage…",acces:"Je retire les accès…",photos:"Je retire les photos…",dossiers:"Je vide le reste…",fiche:"Dernière étape…"}[e]||"Effacement…";const b=document.querySelector("#vyB .vyeff");if(b)b.textContent="⏳ "+VYE.eff});
-    await vyCopieOte(B.moi().uid,v.id);VYE.annuls=VYE.annuls.filter(x=>x.v!==v.id);VYE.eff="";VYE.msg="Voyage effacé.";VYE.v=null;VYE.tourV++;
+    await vyCopieOte(B.moi().uid,v.id);VYE.annuls=VYE.annuls.filter(x=>x.v!==v.id);VYE.eff="";VYE.msg="Voyage effacé.";vyLache();VYE.v=null;VYE.tourV++;
     while(vyHaut()&&vyHaut().vue!=="liste")VYE.pile.pop();vyDessine();syncHist();vyCharge()}
   catch(e){VYE.eff="";toast(e&&e.code==="reseau"?"Effacement inachevé : il faut du réseau. Relance-le depuis le voyage.":"L'effacement n'a pas abouti.",6000);
     /* où en est-il vraiment ? on relit le voyage plutôt que de le supposer */

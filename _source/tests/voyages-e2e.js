@@ -465,6 +465,14 @@ T('E4018', 'Retirée, ou accès retiré, pendant que le voyage finit de s\'ouvri
   }
   return null;
 });
+T('E4019', 'Retour sur l\'appli : la liste reste à l\'écran pendant la relecture et si le réseau rate ; une relecture ratée d\'un voyage ouvert n\'empêche pas une photo retirée de partir au retour suivant', async () => {
+  const { g, id } = await ouvert(), p = await page(), revient = () => p.evaluate(() => { VYT.E.vuL = VYT.E.vuA = 0; document.dispatchEvent(new Event('visibilitychange')); }); await comme(p, DESIGNE, g); await mesVoyages(p); await listePrete(p); await sleep(400);
+  await p.evaluate(() => { const B = VYT.base(); window.F = B.liste; B.liste = () => new Promise((_, non) => { window.LACHE = () => non({ code: 'unavailable' }); }); document.querySelector('#vyB .vyc').dataset.meme = '1'; }); await revient(); await sleep(300);
+  ok(/Îles Inventées/.test(await txt(p, '#vyB')) && await p.evaluate(() => VYT.E.etat === 'ok'), 'liste vidée pendant la relecture'); await p.evaluate(() => window.LACHE()); await sleep(300); ok(/Îles Inventées/.test(await txt(p, '#vyB')) && await has(p, '#vyB [data-meme="1"]') && await has(p, '#vyB .vyci img'), 'liste perdue après une panne');
+  await p.evaluate(() => { VYT.base().liste = window.F; }); await revient(); await sleep(500); ok(await has(p, '#vyB [data-meme="1"]'), 'liste redessinée pour rien');
+  await ouvreVoyage(p); await p.evaluate(() => { const B = VYT.base(); window.D = B.dossier; B.dossier = () => Promise.reject({ code: 'unavailable' }); VYT.E.fin(); VYT.E.fin = null; }); await revient(); await sleep(500); ok(await p.evaluate(() => !!VYT.E.v && !VYT.E.fin), 'suivi resté d\'une lecture ratée');
+  await p.evaluate(id => { const B = VYT.base(); B.dossier = window.D; B._cacher(id, 'p003', true); }, id); await revient(); await attend(p, () => VYT.E.v && !VYT.E.v.photos.some(x => x.id === 'p003'), 'photo retirée partie', 4000); return p;
+});
 
 /* =================== PARTAGER (ticket 402) =================== */
 const saisit = async (p, t) => { await p.$eval('#vyMel', (e, t) => { e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); }, t); };
@@ -529,6 +537,11 @@ T('E4027', 'Par personne : le rappel demandé pour une personne ne reste pas qua
   await comme(p, SK, g); await mesVoyages(p); await listePrete(p); await clic(p, '[data-vy="personnes"]', 600); await saisit(p, 'a@example.com'); await clic(p, '[data-vy="pa-add"]', 500); await clic(p, '[data-pav="' + id + '"]', 400); ok(await has(p, '[data-vy="pa-prev"]'), 'rappel attendu');
   await retour(p); await clic(p, '[data-vy="pa-qui"]', 500); ok(/b@example\.com/.test(await txt(p, '#vyB h2')) && !(await has(p, '[data-vy="pa-prev"]')), 'rappel d\'une autre personne'); ok((await acces(p)).length === 1, 'accès donné');
   await clic(p, '[data-pav="' + id + '"]', 400); await clic(p, '[data-vy="pa-prev"]', 500); ok((await acces(p)).join() === ['b@example.com ' + id, 'b@example.com ' + id2].sort().join(), 'accès : ' + await acces(p)); return p;
+});
+T('E4028', 'Adresse retouchée après « Tu voulais dire » : elle n\'est pas perdue ; un échec dit après changement de personne ne se colle pas sous un autre nom', async () => {
+  const { g, id } = await partage(null), p = await page(); await comme(p, SK, g); await mesVoyages(p); await listePrete(p); await clic(p, '[data-vy="personnes"]', 600); await saisit(p, 'x@gmial.com'); await clic(p, '[data-vy="pa-add"]', 300); await saisit(p, 'a@example.com'); await clic(p, '[data-vy="pa-cor"]', 400);
+  ok(await vue(p) === 'personne' && /a@example\.com/.test(await txt(p, '#vyB h2')), 'saisie perdue : ' + await txt(p, '#vyB')); await clic(p, '[data-pav="' + id + '"]', 300);
+  await p.evaluate(() => { VYT.base().designer = () => new Promise((_, non) => setTimeout(() => non({ code: 'resource-exhausted' }), 900)); }); await clic(p, '[data-vy="pa-prev"]', 100); await retour(p); await attend(p, () => /juste avant/.test(document.getElementById('toast').innerText), 'échec dit', 3000); ok(!/limite/.test(await txt(p, '#vyB')), 'message collé au mauvais écran'); return p;
 });
 
 /* =================== GARDER (ticket 403) =================== */
@@ -599,6 +612,15 @@ T('E4042', 'Photo retirée alors que l\'écran montre encore la copie : elle qui
   await p.evaluate(() => { const B = VYT.base(); for (const k of ['fiche', 'liste']) B[k] = () => Promise.reject({ code: 'unavailable' }); });
   await mesVoyages(p); await attend(p, () => VYT.E.etat === 'copie', 'liste gardée', 8000); await ouvreVoyage(p); await attend(p, () => VYT.E.v && VYT.E.v.copie, 'copie affichée'); await photoEnGrand(p, 'p001'); await clic(p, '[data-vy="ret"]'); await clic(p, '[data-vy="ret-oui"]', 900);
   ok((await ph(p, id, 'p001')).cachee === true, 'pas retirée'); const c = await copie(p); ok(c.i.length === 2 && !c.i.some(k => /p001/.test(k)) && !/"id":"p001"/.test(c.t), 'encore dans la copie : ' + c.i); return p;
+});
+T('E4043', 'Compte refusé par un lien, puis réseau coupé : la copie gardée par l\'autre compte ne se voit pas ; elle n\'est pas effacée', async () => {
+  const { g, id } = await ouvert(), p = await page(), AUTRE = { uid: 'u-autre', google: true, mel: 'autre@example.com', chef: false }; await dansVoyage(p, DESIGNE, g); await garde(p);
+  await rouvre(p, { moi: AUTRE, g, hash: lienDe(id) }); await attend(p, () => VYT.E.lienE === 'refus', 'refus'); await clic(p, '#vyP [data-vy="fermer"]', 500); await p.setOfflineMode(true); await mesVoyages(p); await sleep(900); ok(!/Inventées/.test(await txt(p, '#vyB')), 'copie d\'un autre compte lisible'); await p.setOfflineMode(false); ok((await copie(p)).v.length === 1, 'copie effacée'); return p;
+});
+T('E4044', '« Ne plus essayer la 3.0 » chez une personne invitée : demande l\'accord quand un voyage est gardé ; refusé, rien ne change ; accepté, copies effacées et 3.0 éteinte', async () => {
+  const { g } = await ouvert(), p = await page(); await dansVoyage(p, DESIGNE, g); await garde(p); await retour(p); await listePrete(p); ok(await p.$eval('[data-vy="v3-fin"]', e => e.getBoundingClientRect().height >= 44), 'bouton trop petit');
+  const v3 = () => p.evaluate(() => localStorage.getItem('ion27:v3')); await p.evaluate(() => { window.confirm = m => { window.DIT = m; return false; }; }); await clic(p, '[data-vy="v3-fin"]', 700); ok(/effacé/.test(await p.evaluate(() => window.DIT)) && (await copie(p)).v.length === 1 && await v3() === '1', 'refus pas respecté');
+  await p.evaluate(() => { window.confirm = () => true; }); await clic(p, '[data-vy="v3-fin"]', 2500); ok(!(await copie(p)).v.length && !(await v3()), 'pas éteinte ou copie restée'); return p;
 });
 T('E4037', 'Mise à jour de l\'appli : deux versions servies l\'une après l\'autre, la copie est toujours là ; puis l\'appli rechargée sans aucun réseau ouvre le voyage gardé', async () => {
   const { g } = await ouvert(), avant = DIR, base0 = BASE; BASE = base0.replace('127.0.0.1', 'localhost'); /* la copie hors ligne ne s'installe que sur « localhost » ou en https */

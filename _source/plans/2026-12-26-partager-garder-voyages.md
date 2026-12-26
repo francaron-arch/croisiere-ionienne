@@ -108,4 +108,4 @@ Code neuf dans `_source/v3/` (recette seulement, éteint sans `V3`) ; aucun fich
 Lien reçu dans une messagerie, connexion Google et copie sur iPhone (navigateur, puis icône), mode avion après une nuit, deux vrais téléphones. Les photos s'ouvrent avec le ticket 404 : pas de validation des tickets 401 à 403 avant lui, sauf sur un voyage inventé aux photos déjà ouvertes.
 
 ## Bilan (après le push)
-À compléter après les relectures. Écarts avec le plan : aucun fichier commun touché (la forme du lien l'évite) ; la copie s'arrête quand on quitte le voyage ; l'écran « qui peut lire » n'est pas encore réduit.
+Fait, relu deux fois, essayé sur la recette construite et sur la fausse base ; pas encore publié. Écarts avec le plan : aucun fichier commun touché (la forme du lien l'évite) ; la copie s'arrête quand on quitte le voyage ; l'écran « qui peut lire » n'est pas encore réduit. Ce que les relectures ont appris : tout accord en attente appartient à l'écran où il est demandé, et une relecture de fond ne vide jamais ce qui est à l'écran ; les deux ont maintenant leur essai.
