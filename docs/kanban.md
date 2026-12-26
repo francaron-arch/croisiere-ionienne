@@ -30,7 +30,7 @@ Le kanban est le **tableau de suivi** : une page privée, fabriquée à partir d
 | ← Idées | le renvoie dans les idées |
 | 🗑 Supprimé en attente / ✕ Annuler | le met de côté ou l'abandonne ; les deux se reprennent |
 | Me reposer la question | Claude repose sa question |
-| ▶ (deux appuis) | lance le ticket |
+| ▶ (deux appuis) | lance le ticket, même long ou sensible (le plan est alors montré d'abord) |
 | ▲ ▼ | change l'ordre et le sprint dans « À faire » |
 | Lancer le sprint | lance tout un lot, après confirmation |
 | ✓ sur une carte en recette | la range dans « Prêt à livrer » |
@@ -71,7 +71,7 @@ Les filtres permettent de trier et de ne garder qu'une version, une épopée, un
 
 ## Ce qui avance seul
 
-Un robot de GitHub tire les petits tickets sûrs quand un ticket change : il fait préparer des fiches quand il reste moins de 3 tickets prêts, et lance un ticket dès qu'une des 5 places est libre, sauf s'il touche au même module qu'un ticket en cours. Le reste part sur ton « lance » : le chat du projet n'a pas d'horloge. Le détail est dans la [chaîne agentique](../CHAINE-AGENTIQUE.md), « Comment une tâche démarre seule ».
+Un robot de GitHub tire les petits tickets sûrs quand un ticket change : il fait préparer des fiches tant que « À faire » a moins de 10 tickets prêts ou en préparation, et lance un ticket dès qu'une des 5 places est libre, sauf s'il touche au même module qu'un ticket en cours. Le reste attend ton « lance » ; avec lui, le robot peut aussi partir sur un ticket long, sensible ou incomplet. Le chat du projet, lui, n'a pas d'horloge. Le détail est dans la [chaîne agentique](../CHAINE-AGENTIQUE.md), « Comment une tâche démarre seule ».
 
 - L'envoi du code fait passer « À faire » en « En cours » ; la recette publiée, en « En recette » ; la mise en service ferme le ticket.
 - Un petit ticket prêt (une heure au plus, rien à attendre de toi, rien sur les données, les droits ou la navigation) peut partir seul ; venu de l'appli, il lui faut ton accord.
@@ -80,4 +80,6 @@ Un robot de GitHub tire les petits tickets sûrs quand un ticket change : il fai
 - Jamais plus de 20 tickets en recette (une version que tu as entièrement validée ne compte pas), de 15 en affinage, de 10 prêts dans « À faire », ni plus de cinq chantiers à la fois.
 - Tu signales un défaut sur un ticket en recette : il repasse « En cours » pendant la correction.
 - Les tickets finis pendant qu'une recette est en test partent ensemble dans la suivante : une seule version à essayer.
+- Un ticket posé à la main dans « En cours », sans départ ni avancement noté, est lancé après 3 heures sans nouvelle.
+- Un « lance » resté sans départ, ou un commentaire de toi resté sans suite notée, est rappelé au fil du kanban.
 - Écris **« Pause »** : plus rien ne démarre.
