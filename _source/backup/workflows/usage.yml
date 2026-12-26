@@ -58,6 +58,6 @@ jobs:
           n=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" -q "[.[] | select(.title == \"Signal usage (ne pas fusionner)\" and .head.repo.full_name == \"$GITHUB_REPOSITORY\")][0].number // empty")
           [ -n "$n" ] || { echo "::warning::Pas de demande « Signal usage » ouverte : la page ne sera pas refaite."; exit 0; }
           c=$(gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments?per_page=100" -q '[.[] | select(.user.login == "github-actions[bot]")][0].id // empty')
-          texte="usage : nouveau relevé du $(date -u +%F)"
+          texte="usage : page à refaire, signal du $(date -u '+%F %R')"
           if [ -n "$c" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$c" -f body="$texte" >/dev/null
           else gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments" -f body="$texte" >/dev/null; fi

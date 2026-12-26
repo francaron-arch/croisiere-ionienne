@@ -77,7 +77,7 @@ function tableau(voyage, contenu, maintenant) {
   const ouv = s => val(s, 'ouverte') || 0;
   /* les gestes ajoutés depuis la 2.9 se comparent aux téléphones qui savent les compter (v2) */
   const sur = (s, g) => GESTES_V2.includes(g) ? val(s, 'v2') || 0 : ouv(s);
-  const sem = sems[sems.length - 1] || null, joursAvantDepart = Math.ceil((contenu.depart - maintenant) / DAY);
+  const sem = sems[sems.length - 1] || null, /* la dernière peut être vide : on le dit */ joursAvantDepart = Math.ceil((contenu.depart - maintenant) / DAY);
   const semainesLues = sems.filter(s => ouv(s) > 0).length, recul = semainesLues >= 3;
 
   const fonctions = FONCTIONS.map(f => {
@@ -100,7 +100,7 @@ function tableau(voyage, contenu, maintenant) {
   /* revenus : la première semaine « v2 » est partielle, on ne la lit pas */
   const premiereV2 = sems.find(s => val(s, 'v2') > 0);
   const barres = sems.slice(-8).map(s => ({ s, v: ouv(s), revenus: s === premiereV2 ? null : val(s, 'revenu') }));
-  const ouverte = sem ? { v: ouv(sem), icone: val(sem, 'icone'), tendance: tendance(sems.map(ouv)) } : null;
+  const ouverte = sem ? { v: ouv(sem), icone: val(sem, 'icone'), tendance: tendance(sems.map(ouv).filter(v => v > 0)) } : null;
 
   const equipiers = dernier ? nb(dernier.equipiers) || 0 : 0;
   /* comparaison avec le relevé d'il y a 4 semaines au moins, s'il existe */
@@ -130,7 +130,7 @@ function tableau(voyage, contenu, maintenant) {
   /* trois choses à faire au plus, la plus utile avant le départ d'abord */
   const faire = [], f = g => fonctions.find(x => x.g === g);
   if (ouverte && recul && ouverte.icone !== null && ouverte.v - ouverte.icone >= 3)
-    faire.push({ t: 'Faire installer l’icône', d: ouverte.icone + ' téléphones sur ' + ouverte.v + ' passent par elle', vers: 'equipage' });
+    faire.push({ t: 'Faire installer l’icône', d: ouverte.icone + (ouverte.icone > 1 ? ' téléphones sur ' : ' téléphone sur ') + ouverte.v + (ouverte.icone > 1 ? ' passent' : ' passe') + ' par elle', vers: 'equipage' });
   if (dernier && nb(dernier.sans_trace) > 0)
     faire.push({ t: 'Relancer l’équipage', d: dernier.sans_trace + ' sur ' + equipiers + (dernier.sans_trace > 1 ? ' n’ont' : ' n’a') + ' encore rien écrit', vers: 'equipage' });
   const rech = sem ? val(sem, 'recherche') : null, expl = sem ? val(sem, 'explorer') : null;

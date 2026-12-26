@@ -63,12 +63,13 @@ function resume(T) {
   if (!o) return boite('Aucune semaine relevée', 'La première arrive une dizaine de jours après son début. L’onglet Équipage marche déjà.', 'gros') +
     (T.personnes.length ? titre('Déjà lisible', 'personnes') + T.personnes.slice(0, 3).map(p => jauge(p.n, p.v, T.equipiers)).join('') : '');
   const t = o.tendance, mot = t && { hausse: '↗ En hausse', baisse: '↘ En baisse', stable: '→ Stable' }[t.mot];
+  const t0 = T.ouverte.v === 0 ? '<p class="note">Personne n’a ouvert l’appli cette semaine-là.</p>' : '';
   let h = `<div class="hero"><div class="chiffre"><b>${o.v}</b><span>${o.v > 1 ? 'téléphones ont' : 'téléphone a'} ouvert l’appli la ${semaineDe(T.sem)}</span></div>` +
     (T.recul && mot ? `<p><span class="tendance">${mot}</span> d’habitude ${t.bas === t.haut ? t.bas : t.bas + ' à ' + t.haut}</p>` : `<p>Pas assez de recul : ${T.semainesLues} semaine${T.semainesLues > 1 ? 's' : ''} sur 3 pour juger.</p>`) +
     (o.icone ? `<p class="note">Au plus ${o.v} : un iPhone peut compter deux fois.</p>` : '') + '</div>';
-  h += `<div class="carte">${barres(T.barres.map(b => ({ t: court(b.s), total: b.v, part: b.revenus })), 'Téléphones par semaine')}<div class="legende">${cle('fonce', 'Revenus de la semaine d’avant')}${cle('clair', 'Les autres')}${T.barres.some(b => b.revenus === null) ? cle('inconnu', 'Pas mesuré') : ''}</div></div>`;
+  h += t0 + `<div class="carte">${barres(T.barres.map(b => ({ t: court(b.s), total: b.v, part: b.revenus })), 'Téléphones par semaine')}<div class="legende">${cle('fonce', 'Revenus de la semaine d’avant')}${cle('clair', 'Les autres')}${T.barres.some(b => b.revenus === null) ? cle('inconnu', 'Pas mesuré') : ''}</div></div>`;
   h += titre('À faire', '3 au plus') + (T.faire.length ? T.faire.map(a => `<a class="faire" href="#${a.vers}"><i></i><span><b>${esc(a.t)}</b><small>${esc(a.d)}</small></span><em>›</em></a>`).join('') : `<p class="note">${T.recul ? 'Rien à changer sur ces chiffres.' : 'Pas assez de recul pour conseiller.'}</p>`);
-  if (T.recul) h += titre('Ce qui sert', '4 usages') + T.groupes.map(g => `<a class="ligne" href="#fonctions"><span><b>${g.nom}</b><small>${g.detail}</small></span>${spark(g.points)}<span class="fin">${chip(g.classe)}<small>${g.v === null ? 'pas mesuré' : g.v + ' sur ' + g.sur}</small></span></a>`).join('') +
+  if (T.recul) h += titre('Ce qui sert', '4 usages') + T.groupes.map(g => `<a class="ligne" href="#fonctions"><span><b>${g.nom}</b><small>${g.detail}</small></span>${spark(g.points)}<span class="fin">${chip(g.classe)}<small>${g.v === null ? 'pas mesuré' : g.sur ? g.v + ' sur ' + g.sur : '0'}</small></span></a>`).join('') +
     '<p class="note">« Sur » : la fonction la plus utilisée du groupe, parmi les téléphones de la semaine.</p>';
   return h;
 }
@@ -84,7 +85,7 @@ function fonctions(T) {
 function detail(T, f) {
   const d = f.points.slice(-8);
   return `<a class="retour" href="#fonctions">‹ Fonctions</a><div class="titre"><h1>${f.n}</h1>${chip(f.classe)}</div>` +
-    `<p><b class="grand">${ou(f.v)}</b>${f.v === null ? '' : ` téléphone${f.v > 1 ? 's' : ''} sur ${f.sur}, ${semaineDe(T.sem)}`}</p>` +
+    `<p><b class="grand">${ou(f.v)}</b>${f.v === null ? '' : ` téléphone${f.v > 1 ? 's' : ''}${f.sur ? ' sur ' + f.sur : ''}, ${semaineDe(T.sem)}`}</p>` +
     `<div class="carte">${barres(d.map(p => ({ t: court(p.s), total: p.v === null ? null : Math.max(p.sur, p.v), part: p.v })), f.n)}<div class="legende">${cle('fonce', esc(f.n))}${cle('clair', 'Toute l’appli')}</div></div>` +
     `<p><b>Utilisée ${f.present} semaine${f.present > 1 ? 's' : ''} sur ${f.mesurees} mesurée${f.mesurees > 1 ? 's' : ''}.</b></p>` +
     [['Ce qui est compté', f.compte], ['Autre explication possible', f.autre], ['Question à poser à l’équipage', '« ' + f.question + ' »']]
@@ -111,7 +112,7 @@ function jeu(T) {
   h += titre('Les séries', 'personnes, depuis le début') + (j.series.length ? j.series.map(s => `<div class="serie"><div><b>${esc(s.nom)}</b>${s.joue >= 3 && s.fini * 2 < s.joue ? '<span class="chip jamais">Laissée en route</span>' : ''}</div>` +
     `<div class="fond"><div class="c" style="width:${Math.min(100, s.joue / Math.max(T.equipiers, 1) * 100)}%"></div><div class="f" style="width:${Math.min(100, s.fini / Math.max(T.equipiers, 1) * 100)}%"></div></div>` +
     `<small>${s.joue} ${s.joue > 1 ? 'jouent' : 'joue'} · ${s.fini} ${s.fini > 1 ? 'finissent' : 'finit'}${s.badges === null ? '' : ' · ' + s.badges + ' badge' + (s.badges > 1 ? 's' : '')}</small></div>`).join('') : '<p class="note">Aucune série jouée.</p>');
-  if (j.jamais.length) h += boite(`${j.jamais.length} séries sur ${j.total} jamais ouvertes`, esc(j.jamais.map(s => s.nom).join(', ')));
+  if (j.jamais.length) h += boite(`${j.jamais.length} série${j.jamais.length > 1 ? 's' : ''} sur ${j.total} jamais ouverte${j.jamais.length > 1 ? 's' : ''}`, esc(j.jamais.map(s => s.nom).join(', ')));
   h += titre('Les plus ratées', 'dès 3 réponses') + (j.ratees === null ? '<p class="note">Pas encore mesuré : au premier relevé après la prochaine mise en production.</p>'
     : j.ratees.length ? j.ratees.map(q => `<div class="ligne"><span>${esc(q.q)}</span><span class="val">${q.r} sur ${q.n}</span></div>`).join('') : '<p class="note">Aucune pour le moment.</p>');
   h += titre('Les deux épreuves sans questions', 'badges') + (j.epreuves === null ? '<p class="note">Pas encore mesuré : au premier relevé après la prochaine mise en production.</p>'
@@ -155,9 +156,9 @@ const SCRIPT = `function voir(){var h=location.hash.slice(1)||"resume";if(!docum
 document.querySelectorAll("section").forEach(function(s){s.hidden=s.id!=="s-"+h});
 var o=h.indexOf("f-")===0?"fonctions":h;document.querySelectorAll("nav a").forEach(function(a){a.getAttribute("href")==="#"+o?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")});
 document.querySelector("header").hidden=h.indexOf("f-")===0;scrollTo(0,0)}
-addEventListener("hashchange",voir);voir();
+var venu=false;addEventListener("hashchange",function(e){venu=/#f-/.test(location.hash)&&/#fonctions$/.test(e.oldURL);voir()});voir();
 /* « ‹ Fonctions » remplace le détail dans l'historique : sinon le retour du téléphone y revient */
-document.querySelectorAll(".retour").forEach(function(a){a.onclick=function(){location.replace("#fonctions");return false}});
+document.querySelectorAll(".retour").forEach(function(a){a.onclick=function(){if(venu){history.back()}else{location.replace("#fonctions")}return false}});
 var v=document.getElementById("vieux");if(v){var j=Math.floor((Date.now()-Number(v.dataset.releve))/864e5);if(j>10){v.querySelector("b").textContent="Attention : chiffres vieux de "+j+" jours";v.hidden=false}}`;
 
 function page(voyage, c, maintenant) {

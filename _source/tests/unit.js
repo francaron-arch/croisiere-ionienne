@@ -1102,6 +1102,10 @@ test('U333 page : revenus pas mesurés en gris, semaines vides hors du recul, sa
   const coupe = voyageDe({ ouverte: 5 }, 4, { proprietaire: false });
   assert.equal(TB.tableau(coupe, CT, JUIN).semainesLues, 4, 'des ouvertures relevées restent lisibles');
   assert.equal(T.recul, false);
+  const un = voyageDe({ ouverte: [0, 5, 5, 5], icone: 1 }, 4);
+  assert.deepEqual(TB.tableau(un, CT, JUIN).ouverte.tendance, { mot: 'stable', bas: 5, haut: 5 }, 'une semaine vide ne fait pas la fourchette');
+  assert.ok(TB.tableau(un, CT, JUIN).faire.some(a => a.d === '1 téléphone sur 5 passe par elle'));
+  assert.ok(PG.page(voyageDe({ ouverte: 3 }, 3, { quiz: { vocab: { joue: 1, fini: 1 } } }), CT, JUIN).includes('1 série sur 2 jamais ouverte<'));
   const appli = fs.readFileSync(path.join(__dirname, '../ext/securite.js'), 'utf8'), c = PG.contenu(path.join(__dirname, '..'));
   for (const e of c.epreuves) assert.ok(appli.includes('{id:"' + e.id + '",nom:"' + e.nom + '"'), e.id);
   /* un geste compté sans ligne dans « Fonctions » doit être listé ici exprès */
