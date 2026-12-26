@@ -1,6 +1,6 @@
 # Architecture fonctionnelle
 
-État au 26/12/2026. En service chez l'équipage : v2.15.1.
+État au 26/12/2026. En service chez l'équipage : v2.17.1.
 
 Ce document dit **qui** fait **quoi**. Les règles détaillées de chaque fonction sont dans [SPECS.md](../SPECS.md).
 
@@ -24,7 +24,7 @@ Sans aucune invitation, le programme, la carte et les fiches restent visibles ; 
 | Découvrir | accueil, carte, programme (carte ou liste), fiches, photos en grand | accueil, carte |
 | Préparer | idées, escales proposées, votes, qui apporte quoi, résas, sac, budget, quiz et badges, notes d'équipage, « ce qu'il te reste à faire » | espace équipage, Infos |
 | Vivre à bord | météo, urgences, sécurité et VHF, abri, position, carnet et météo de la journée, annonces, feuille de route | Infos, carte, accueil |
-| Piloter | modifier fiches et journées, retenir une escale, publier une annonce ou le carnet, lien visiteur, voir comme mes proches, fiche du bateau | réservé au skipper |
+| Piloter | modifier fiches et journées, retenir une escale, publier une annonce ou le carnet, lien visiteur, voir comme mes proches, passer en équipier, fiche du bateau | réservé au skipper |
 | Entretenir | recette, sauvegarde, remarques sur l'appli, journal des versions | hors de l'écran de l'équipage, sauf les deux derniers |
 
 ## Les droits
@@ -39,6 +39,7 @@ Sans aucune invitation, le programme, la carte et les fiches restent visibles ; 
 | Modifier le programme, publier annonce ou carnet | non | oui | non |
 | Créer ou couper le lien visiteur, retirer un équipier | non | oui | non |
 | Voir l'appli comme ses proches | non | oui | non |
+| Passer en équipier (l'appli sans ses boutons de skipper) | non | oui | non |
 | Corriger ou noter la météo d'une journée du carnet | non | oui | non |
 
 Les règles de la base (le gardien, côté Google, qui accepte ou refuse chaque écriture) protègent le programme, les annonces, le carnet publié, la fiche du bateau et le lien visiteur. Le détail est dans [ARCHITECTURE.md](../ARCHITECTURE.md), planches 1 et 5.
@@ -55,15 +56,22 @@ Les règles de la base (le gardien, côté Google, qui accepte ou refuse chaque 
 
 « **Voir comme mes proches** » : le skipper ouvre la vraie vue visiteur, puis revient. L'aperçu n'écrit rien dans la base ; juste avant, l'appli envoie la dernière version à la vitrine (et crée le lien, après accord, s'il n'existe pas).
 
+« **Passer en équipier** » : le skipper utilise son appli comme un équipier. Ce qu'il y fait est réel, à son nom. Les boutons sont retirés à l'écran seulement : ce n'est pas une protection. Règles : [SPECS.md](../SPECS.md), « Passer en équipier ».
+
+« **Programme modifié** » : quand le skipper change le programme, l'accueil et la journée concernée le disent aux autres (visiteur compris), avec le jour et l'heure, sans nom.
+
 ## Les périodes
 
 L'appli change selon la date :
 
 | Période | Accueil | Espace équipage |
 |---|---|---|
-| Préparation, puis 10 jours avant | « Découvrir le programme » | idées d'abord, puis résas quand le départ approche |
-| Pendant | « Embarquer », ouverture sur le jour en cours | résas, votes, puis idées |
-| Après | « Revivre la croisière », qui ouvre le carnet | résas et idées ; le classement du quiz est figé |
+| Préparation | « Découvrir le programme » | s'ouvre sur les idées |
+| 10 jours avant | « Découvrir le programme » | s'ouvre sur les résas et infos |
+| Pendant | « Embarquer », ouverture sur le jour en cours | s'ouvre sur les résas et infos |
+| Après | « Revivre la croisière », qui ouvre le carnet | s'ouvre sur les résas et infos ; le classement du quiz est figé |
+
+Les boutons de l'accueil et les onglets gardent la même place à toute période.
 
 ## Ce qu'un skipper doit savoir
 
