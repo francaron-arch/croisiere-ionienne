@@ -4,12 +4,13 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.9.4
 
-## 2.14.0 · 26/12
+## 2.15.0 · 26/12
+- Carte : pour placer un lieu, une épingle s'affiche. Glisse-la ou touche l'endroit, puis « Placer ici ».
 - Lien visiteur : les photos ajoutées par l'équipage n'y sont plus, des photos d'exemple les remplacent. La page du bateau ne cite plus de prénom.
+
+## 2.14.0 · 26/12
 - Sur dix lieux, le bouton « Fiche Google Maps » ouvre le lieu par son nom, avec ses photos quand Google en a.
 - Carnet : la météo de toute la semaine en un coup d'œil, puis chaque journée en matin, midi et soir, avec la houle et la température de l'eau.
-- Carte : pour placer un lieu, une épingle s'affiche. Glisse-la ou touche l'endroit, puis « Placer ici ».
-
 
 ## 2.13.1 · 26/12
 - Accueil, petit téléphone : quand un message du skipper ne tient pas en entier, une ombre au bas du cadre dit qu'il y a une suite à faire défiler.
