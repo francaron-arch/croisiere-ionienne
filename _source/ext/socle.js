@@ -157,7 +157,10 @@ function makeLocal(K){
       if(LS.get("ion27:deny")==="apres")return new Promise((_,non)=>setTimeout(()=>{delete db[c][id];emit(c);non({code:"permission-denied"})},300));
       save();emit(c);return Promise.resolve()},
     /* comme updateDoc : une fiche absente n'est pas créée, l'échec est annoncé (#324) */
-    upd(c,id,p){if(bad(p)||!cleSure(c)||!cleSure(id))return;const o=db[c]&&db[c][id];if(!o)return fail({code:"not-found"});for(const k in p)setP(o,k,p[k]);save();noter(c,id);emit(c)},
+    upd(c,id,p){
+      /* tests : écriture montrée plus tard, comme Firebase ; entre-temps la fiche a pu être retirée (#367) */
+      if(LS.get("ion27:lent")==="1")return void setTimeout(()=>{LS.set("ion27:lent",null);load();S.upd(c,id,p);emit(c)},200);
+      if(bad(p)||!cleSure(c)||!cleSure(id))return;const o=db[c]&&db[c][id];if(!o)return fail({code:"not-found"});for(const k in p)setP(o,k,p[k]);save();noter(c,id);emit(c)},
     del(c,id){if(!cleSure(c)||!cleSure(id))return;if(LS.get("ion27:deny")==="apres")return tardDel(c,id);if(denied())return;if(db[c])delete db[c][id];save();emit(c,true)},
     /* comme waitForPendingWrites : réponse seulement avec du réseau, refus compris */
     confirmed(){return new Promise(ok=>{const v=()=>navigator.onLine&&!enVol?ok():setTimeout(v,200);v()})},

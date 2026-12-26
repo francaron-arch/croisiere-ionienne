@@ -98,7 +98,7 @@ function cnGerer(a){const{c,id}=CNV;
   else if(a==="nopos"){ST.upd(c,id,{pos:null});cnView()}
   else if(a==="pub"&&ISSK){CNV=null;cnView();cnPublish(id)}
   else if(a==="no"&&confirm("Retirer cette proposition ?")){CNV=null;cnForget(id);ST.del(c,id);cnView()}
-  else if(a==="del"&&ISSK&&confirm("Retirer du carnet ?")){CNV=null;ST.del("carnet",id);cnView()}}
+  else if(a==="del"&&ISSK&&confirm("Retirer du carnet ?")){CNV=null;cnForget(id);ST.del("carnet",id);cnView()}}
 function cnViewClick(e){const g=e.target.closest("[data-act]");if(g){cnGerer(g.dataset.act);return}const b=e.target.closest("[data-v]");if(!b)return;if(b.dataset.v==="x")CNV=null;else{const L=DATA[CNV.c],y=L[L.findIndex(x=>x.id===CNV.id)+ +b.dataset.v];if(y)CNV.id=y.id}cnView()}
 addEventListener("keydown",e=>{if(e.key==="Escape"&&CNV){e.stopImmediatePropagation();CNV=null;cnView()}},true);
 /* « à envoyer » : écrit sans réseau par ce téléphone, pas encore reçu par le serveur (#315) */
@@ -153,16 +153,17 @@ function cnEdit(id){const c=DATA.carnet.some(x=>x.id===id)?"carnet":"carnetp",x=
   const base={day:x.day,text:x.text,img:x.img};cnReset();CNE={...base,imgs:[],edit:{c,id,base}};CNW=true;CNRANGE=false;renderCrew();
   const f=$("cnB").querySelector('form[data-f="carnet"]');if(f)f.scrollIntoView({block:"start"})}
 /* ---------- correction hors ligne ----------
-   Une correction écrite sans réseau est refusée au retour si la proposition a été publiée
-   entre-temps : on la garde ici (ion27:cnp:<voyage>) jusqu'à la confirmation du serveur. */
+   Une correction écrite sans réseau est refusée au retour si la proposition a été publiée ou la
+   fiche retirée entre-temps : on la garde ici (ion27:cnp:<voyage>) jusqu'à la confirmation du
+   serveur, pour l'équipier comme pour le skipper (#367). */
 const cnKey=()=>"ion27:cnp:"+TK;
 function cnJournal(){try{const j=JSON.parse(LS.get(cnKey())||"{}");return j&&typeof j==="object"?j:{}}catch(_){return{}}}
 /* la photo ne tient pas toujours dans le stockage du téléphone : dans ce cas le mot au moins est gardé */
 function cnStore(j){if(!Object.keys(j).length){LS.set(cnKey(),null);return}
   const s=JSON.stringify(j);LS.set(cnKey(),s);if(LS.get(cnKey())===s)return;
   for(const id in j)delete j[id].img;LS.set(cnKey(),JSON.stringify(j))}
-function cnKeep(id,after,p){const j=cnJournal(),old=j[id]||{k:[]},k=Array.from(new Set([...old.k,...Object.keys(p)]));
-  j[id]={day:after.day,text:after.text,k};if(k.includes("img"))j[id].img=after.img;cnStore(j)}
+function cnKeep(id,after,p,c){const j=cnJournal(),old=j[id]||{k:[]},k=Array.from(new Set([...old.k,...Object.keys(p)]));
+  j[id]={day:after.day,text:after.text,k,c};if(k.includes("img"))j[id].img=after.img;cnStore(j)}
 function cnForget(id){const j=cnJournal();delete j[id];cnStore(j)}
 /* On ne juge que sur des données confirmées par le serveur (ni copie, ni écriture en attente),
    après un court délai qui laisse les deux listes arriver. */
@@ -185,7 +186,10 @@ function cnSave(text){const{c:from,id,base}=CNE.edit,img=CNE.img;
   const p=cnSansAncienLieu(x,cnPatch(base,{day:CNE.day,text,img}));
   if(!Object.keys(p).length){cnReset();renderCrew();return}
   const after={...x,...p};if(!after.text&&!after.img){toast("Garde un mot ou une photo");return}
-  if(c==="carnetp"&&!ISSK)cnKeep(id,after,p);
+  cnKeep(id,after,p,c);
+  /* Firebase montre l'écriture un instant plus tard : sans ceci, cnCheck jugerait « arrivée » une
+     correction d'après la liste d'avant, et la sortirait du journal aussitôt (#367) */
+  FRESH[c]=false;
   const n=WFAILS;ST.upd(c,id,p);if(WFAILS!==n)return;CNF=id;CNVUE=after.day;cnReset();toast("Souvenir modifié");renderCrew()}
 const cnBtn=(a,id,l,cls)=>'<button class="btn sm'+(cls||"")+'" data-cn="'+a+'" data-id="'+id+'">'+l+'</button>';
 /* Publier : la version écrite est celle du serveur (ST.publish), passée par les filtres. Hors
