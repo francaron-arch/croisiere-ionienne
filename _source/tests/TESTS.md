@@ -219,8 +219,6 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E2421 | Carte détaillée : réponse abîmée refusée puis reprise, copie amputée non utilisée (#242) | auto |
 | E2422 | Carte détaillée : après une nouvelle version publiée et sans réseau l’ancienne copie sert, le thème garde le zoom, monde demandé au dézoom seulement, service en panne sans effet (#242) | auto |
 | E2423 | Carte détaillée : le bouton « Carte » se voit sur tout écran sans cacher d’escale ni de bouton ; il s’efface sous un filtre | auto |
-| E394 | Tout est gardé : dit une fois sur l'accueil (équipier, skipper, appli déjà utilisée), derrière les annonces, trois tailles d'écran, double toucher sans effet, puis relu dans Infos hors ligne | auto |
-| E3941 | Tout est gardé : ni visiteur, ni sans invitation, ni démo ; repère propre à chaque voyage | auto |
 | U2420 | Projection Mercator et son retour, échelle (#242) | unit |
 | U2421 | Sortie de zone : un débord ne compte pas (#242) | unit |
 | U2422 | Marque de la copie, fichiers à prendre, adresses refusées (#242) | unit |
@@ -689,3 +687,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.27.0 | Barème du quiz (#410) : U410 ; U55, U60 à U62, U135, U181, U285, E47, E105, E134, E181, E285, Q1 à Q9 suivent le nouveau barème ; toute la suite. |
 | 26/12/2026 | v2.27.0 | Barème du quiz (#410) : U410 ; U55, U60 à U62, U135, U181, U285, E47, E134, E181, E285, Q1 à Q9 suivent le nouveau barème ; toute la suite. |
 | 26/12/2026 | v2.27.1 | Équipier retiré plus compté (#370) : U370, E370 ; unitaires et E370 en local, toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.27.2 | Retrait de « Tout est gardé » (#394, demande de François) : E394 et E3941 partent avec lui, A4 vérifie son absence ; #408 et #410 gardés ; toute la suite par GitHub. |

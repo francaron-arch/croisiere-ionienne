@@ -33,7 +33,6 @@ paths:
 
 - **Journal regroupé et nouveautés** (v2.25, #393, #392) : `_source/journal.json` (groupes du plus récent au plus ancien : `de`, `titre`, trois `lignes`), injecté en `window.GROUPES` ; `grouperJournal`, `nouveauteAMontrer` (core.js, exposé par `globalThis` au script du journal d'`app.html`). Fenêtre : `ext/nouveautes.js`, `ion27:nouv:<clé>`.
 
-- **Tout est gardé** (v2.26, #394, `ext/garde.js`) : carte de l'accueil ajoutée par `showNews` après les annonces, repère `ion27:garde:<voyage>` posé par « OK, vu » ; rappel `#gardeI` dans Infos › Trajet, caché par défaut. Dans les tests, `open()` la marque déjà vue, sauf `garde:true`.
 - **« Ce qui sert »** (v2.22, #238, `ext/usage-ecran.js`, panneau `#usP`) : calculs purs dans `usage-regles.js` (un seul nom `USR`, sans `require`, lu aussi par le robot du jeudi et `page.js`), écrans dans `usage-vues.js` (`USV`). Semaines : `ST.usageSemaine(lundi)`, réponses du serveur seulement ; `semainesRecues` ne met jamais 0 pour une semaine pas reçue. Clés du téléphone par `usKey` (`usclos`, `usinst`, `usprop`), effacées quand on perd le rôle. Jamais de réponses ratées dans l'instantané.
 
 - **Menu du skipper** (v2.23, #363, `ext/menu-skipper.js`) : bouton `.skhome` à côté du bonjour (dessiné par `showNews`), écran = rubrique `CT="skipper"` de `crewP`, sans onglets ni `LASTSUB`, jamais rouverte par `openCrew()`. Une nouvelle commande générale du skipper s'ajoute dans `tSkipper`, pas dans Équipage ; ses tests passent par `skmenu(p)`.

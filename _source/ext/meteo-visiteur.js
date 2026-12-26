@@ -221,9 +221,8 @@ function newsUnread(){return unreadNews(newsList(),newsSeen(),Date.now())}
 function showNews(){if(window.DBG)DBG.log("annonces",DATA.news.length,"invitation:"+!!TK);const el=$("newsS");if(!el||VIS)return;const U=newsUnread();
   const me=ME&&DATA.crew.find(m=>m.id===ME),hi=(me||ISSK)?'<span class="kick visb hello">👋 '+esc(me?hello(me.name).replace(/ !$/,""):"Bonjour capitaine")+'</span>':'';
   const hb=ISSK?'<div class="skh">'+hi+skBouton()+'</div>':hi;
-  const G=gardeAVoir(),nb=U.length+(G?1:0),rang=i=>nb>1?'<span class="newsn">'+(i+1)+'/'+nb+'</span>':''; /* « Tout est gardé » passe après les annonces (#394) */
-  if(!nb){el.innerHTML=hb;return}
-  el.innerHTML=hb+'<div class="newsc">'+U.map((n,i)=>'<div class="newsb"><b>📣 Le skipper'+rang(i)+'</b><p>'+esc(n.t)+'</p><button data-newsok="'+n.at+'">OK, vu</button>'+(i<nb-1?'<span class="newsh">glisse pour la suivante →</span>':'')+'</div>').join("")+(G?gardeCarte(rang(nb-1)):'')+'</div>'}
+  if(!U.length){el.innerHTML=hb;return}
+  el.innerHTML=hb+'<div class="newsc">'+U.map((n,i)=>'<div class="newsb"><b>📣 Le skipper'+(U.length>1?'<span class="newsn">'+(i+1)+'/'+U.length+'</span>':'')+'</b><p>'+esc(n.t)+'</p><button data-newsok="'+n.at+'">OK, vu</button>'+(U.length>1&&i<U.length-1?'<span class="newsh">glisse pour la suivante →</span>':'')+'</div>').join("")+'</div>'}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-newsok]");if(!b)return;const S=newsSeen(),keep=new Set(DATA.news.map(n=>n.at));const L=S.L.filter(a=>keep.has(a));L.push(+b.dataset.newsok);LS.set("ion27:news2:"+TK,JSON.stringify(L));showNews()});
 /* sk : dans le menu du skipper, avec de quoi publier et retirer ; dans Équipage, chacun ne fait que lire (#363) */
 function newsBlock(sk){const L=newsList().slice(0,5);let h='';

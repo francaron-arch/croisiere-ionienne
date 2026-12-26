@@ -25,7 +25,6 @@
    - nouveautés ................... « Nouveau dans l'appli » à l'ouverture (#392)
    - mesure d'usage .............. usage("escale") : totaux par semaine, sans nom
    - « Ce qui sert » .............. l'écran du skipper (calculs : usage-regles.js, écrans : usage-vues.js)
-   - garde ........................ « Tout est gardé » : carte de l'accueil et rappel dans Infos (#394)
    - filtres de la légende, barre des jours, prénom à la première ouverture
 
    Données : DATA.<collection> (listes déjà filtrées par core.js), PROG/DAYO (modifs du
@@ -59,4 +58,3 @@
 /*@inclure ext/menu-skipper.js*/
 /*@inclure ext/usage-ecran.js*/
 /*@inclure ext/fermer.js*/
-/*@inclure ext/garde.js*/
