@@ -5,6 +5,7 @@
    Un cache à part, hors des préfixes que sw.js efface (ion27-, ion27rec-), et distinct en recette (même
    adresse de site). La « marque » liste la dernière copie complète : elle sert jusqu'à ce qu'une nouvelle
    version soit entièrement reçue et vérifiée. */
+/* global maplibregl, pmtiles -- chargés à la demande depuis la copie gardée (fondLibs) */
 const FOND_CACHE=window.RECETTE?"cartes-ion27rec":"cartes-ion27",FOND_MONDE="https://tiles.openfreemap.org/planet";
 const ZONE=ZONES.find(z=>z.annee===VOYAGE.annee&&(window.CARTES||{})[z.id]);
 /* marque : la copie prête ; map : le fond affiché ; gps : la vue a été cadrée sur la position */
@@ -146,7 +147,7 @@ function fondFenetre(){const pret=!!FOND.marque,maj=pret&&!fondAJour(),total=fon
 function fondAvance(){const p=$("fondP");if(p){p.value=FOND.fait;$("fondT").textContent=poids(FOND.fait)+" sur "+poids(FOND.total)}$("fondB").textContent="⬇ "+Math.floor(100*FOND.fait/FOND.total)+" %"}
 function fondOuvrir(){$("legend").classList.remove("on");$("legB").setAttribute("aria-expanded",false);FOND.erreur=FOND.encours?"":FOND.erreur;$("fondM").classList.add("on");fondFenetre()}
 if(fondPossible()){
-  $("legend").insertAdjacentHTML("beforeend",'<button type="button" id="fondL" class="btn s sm"></button>');
+  $("legend").insertAdjacentHTML("afterbegin",'<button type="button" id="fondL" class="btn s sm"></button>');
   $("fondB").onclick=$("fondL").onclick=e=>{e.stopPropagation();fondOuvrir()};
   $("fondD").addEventListener("click",e=>{const a=e.target.closest("[data-fond]");if(!a)return;
     if(a.dataset.fond==="dl")fondTelecharger();else if(a.dataset.fond==="rm"){if(confirm("Retirer la carte détaillée de ce téléphone ?"))fondRetirer()}else $("fondM").classList.remove("on")});

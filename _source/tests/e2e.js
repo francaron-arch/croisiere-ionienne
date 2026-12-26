@@ -3741,10 +3741,10 @@ T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchen
 /* ---------- vraie carte par zone (#242) ---------- */
 const carteEtat = p => p.evaluate(async () => ({ vrai: document.getElementById('mapbox').classList.contains('vrai'), bouton: !document.getElementById('fondB').hidden,
   texte: document.getElementById('fondB').textContent, fichiers: await caches.has('cartes-ion27') ? (await (await caches.open('cartes-ion27')).keys()).length : 0, canvas: !!document.querySelector('#fond canvas') }));
-T('E242', 'carte détaillée : fenêtre avec la zone et le poids, téléchargement, réouverture sans réseau vers elle, retrait (#242)', async () => {
+T('E242', 'carte détaillée : fenêtre avec la zone et le poids, téléchargement, réouverture sans rien redemander, retrait (#242)', async () => {
   const p = await page(MOB); const demandes = []; p.on('request', r => demandes.push(r.url()));
-  await open(p, { me: 'paul', query: '?local&phase=prep' }); await p.evaluate(() => caches.delete('cartes-ion27'));
-  await open(p, { me: 'paul', query: '?local&phase=prep' }); await enter(p); await sleep(600);
+  await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' }); await p.evaluate(() => caches.delete('cartes-ion27'));
+  await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' }); await enter(p); await sleep(600);
   let e = await carteEtat(p); ok(e.bouton && !e.vrai && /Carte/.test(e.texte), 'bouton absent ou carte déjà là : ' + JSON.stringify(e));
   ok(!demandes.some(u => /\/cartes\//.test(u)), 'fichier de carte demandé sans toucher « Télécharger »');
   await p.click('#fondB'); await sleep(500);
@@ -3767,8 +3767,8 @@ T('E2421', 'carte détaillée : fichier abîmé ou copie amputée, la carte dess
   p.removeAllListeners('request');
   p.on('request', r => { const u = r.url(); if (casse && /\.pmtiles/.test(u)) return r.respond({ status: 200, contentType: 'text/html', body: '<h1>portail wifi</h1>' });
     if (u.startsWith(BASE)) return r.continue(); r.abort(); });
-  await open(p, { me: 'paul', query: '?local&phase=prep' }); await p.evaluate(() => caches.delete('cartes-ion27'));
-  await open(p, { me: 'paul', query: '?local&phase=prep' }); await enter(p); await sleep(600);
+  await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' }); await p.evaluate(() => caches.delete('cartes-ion27'));
+  await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' }); await enter(p); await sleep(600);
   await p.click('#fondB'); await sleep(400); await p.click('#fondD [data-fond="dl"]'); await sleep(2500);
   let e = await carteEtat(p); ok(!e.vrai && /Réessaie/.test(await txt(p, '#fondD')), 'fichier abîmé accepté : ' + JSON.stringify(e));
   casse = false; await p.click('#fondD [data-fond="dl"]'); await p.waitForFunction(() => document.getElementById('mapbox').classList.contains('vrai'), { timeout: 30000 });

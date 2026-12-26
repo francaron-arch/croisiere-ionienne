@@ -187,6 +187,11 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | P5 | Chaque fiche a un lien Navily et un lien météo (Météo Consult, sinon Windy) | auto |
 | P8 | Liens Navily et Météo Consult : ils ouvrent la bonne page (réseau réel) | main |
 | P7 | Sur un petit écran (375×553, 390×660), tout le parcours de la semaine est visible au-dessus des cartes | auto |
+| E242 | Carte détaillée : rien demandé avant « Télécharger », fenêtre avec zone et poids, fond affiché, crédit, aucun appel au service en ligne sur la vue d'ensemble, réouverture sans rien redemander, retrait (#242) | auto |
+| E2421 | Carte détaillée : réponse abîmée refusée puis reprise, copie amputée non utilisée (#242) | auto |
+| U2420 | Projection Mercator et son retour, échelle (#242) | unit |
+| U2421 | Sortie de zone : un débord ne compte pas (#242) | unit |
+| U2422 | Marque de la copie, fichiers à prendre, adresses refusées (#242) | unit |
 | P6 | Ma position (GPS simulé) : point et distance à la demande, rien d'enregistré, coupé au second toucher | auto |
 | F1 | Abri de la nuit : rappel loin du départ, alerte quand la prévision vient du côté exposé | auto |
 
@@ -526,3 +531,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.12.0 | Carnet raconté, livraison 2 (#315) : E3153 à E3156, U3152 ; E15, E25, E27, E34, E191, E293, E3150 et R1 suivent les nouveaux écrans ; toute la suite. |
 | 26/12/2026 | v2.13.0 | Badges par catégorie et super badges (#236) : U236, E236 ; Q8 compte la cinquième catégorie ; toute la suite. |
 | 26/12/2026 | v2.13.1 | Annonce coupée (#322) : E322, qui échoue sans la correction ; mode démo (#131) : U1310, U1311 ; toute la suite. |
+| 26/12/2026 | v2.14.0 | Carte détaillée par zone (#242) : E242, E2421, U2420 à U2422 ; toute la suite (188 sur 190 au premier passage), puis E232 et E314 corrigés et rejoués. |

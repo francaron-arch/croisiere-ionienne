@@ -27,7 +27,9 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v2.13)
+## Fonctions (v2.14)
+
+- **Carte détaillée par zone** (v2.14, #242, `ext/fond.js`, `donnees/zones.js`) : MapLibre sous le SVG, calé sur `S.vb` par `APRES_VUE`. Projection Mercator : `carteXY` / `carteLL` (core.js), jamais de formule recopiée. Fichiers dans `cartes/` (fabriqués par `scripts/carte_zone.py`, rangés tels quels ; nouveau contenu = nouveau nom), hors de `FILES` et de la voie commune de `sw.js` ; la page les garde dans `cartes-ion27` (`cartes-ion27rec` en recette), vérifie taille et empreinte (`window.CARTES`, posé par `build_repo.py`), écrit la marque en dernier. OpenFreeMap : seulement hors de la zone (`horsZone`), jamais après un cadrage « Ma position ».
 
 - **Bas de journée en liste** (v2.10, `ext/journee.js`) : blocs `.jour`, jamais des `.card` ; `poseBlocs()` après chaque dessin des cartes, `blocsRefresh()` quand les idées ou l'équipage changent (garde la place de lecture). Ordre des jours par `planJours`, propositions par `ideesDuJour` (core.js). Pas d'attribut `data-day` sur leurs boutons (il change de jour). Jour d'une idée : `jourIdee` (8 jours, 6 pour une escale).
 

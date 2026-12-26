@@ -532,3 +532,5 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 #fondD .btn{width:100%;margin-top:8px}
 #fondD .fpet{font-size:12.5px}
 #fondM>div{max-height:92svh;overflow:auto}
+/* petit écran : les boutons de la carte n'ont plus de place (#253, #314), l'entrée reste en tête de la légende */
+@media(max-width:899px) and (max-height:760px){.mtr #fondB{display:none}}
