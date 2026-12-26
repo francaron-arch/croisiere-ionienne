@@ -154,6 +154,44 @@ test('U90 répétition de restauration : écarts comptés par collection', () =>
   assert.deepEqual(plain(BK.ecarts(v, { k1: { crew: { p: { name: 'B', b: { x: 1, y: [2] } } }, exp: { e1: { amt: 1 }, e3: {} } } })), { crew: 1, exp: 2 }); // changé ; absent et en trop
   assert.deepEqual(plain(BK.ecarts(v, {})), { crew: 1, exp: 2 }); // voyage entier absent
 });
+test('U408 voyages passés : plan de restauration sans accès ni photo retirée, journal en nombres (#408)', () => {
+  const copie = { _fiche: { v: { t: 'A', uid: 'u1' } }, jours: { j1: {}, j2: {} }, photos: { p1: { x: 1 }, p2: {} }, ajouts: { a1: {} }, retraits: { p2: {} }, grandes: { p1: {}, p2: {} }, auteurs: { 'x@y': {} }, inconnu: { z: {} } };
+  const p = plain(BK.planVoyage({}, copie)); // base perdue
+  assert.deepEqual(Object.keys(p.dossiers), ['jours', 'photos', 'grandes', 'ajouts', 'retraits', '_fiche']); // ni accès, ni dossier inconnu ; la fiche en dernier
+  assert.deepEqual([p.connu, p.fermes, p.dossiers.photos.write, p.retenus, p.dossiers.grandes.write], [false, 2, ['p1'], 2, ['p1']]); // p2, retirée dans la copie, ne revient pas
+  const q = plain(BK.planVoyage({ _fiche: { v: { t: 'B', uid: 'u2' } }, jours: { j9: {} }, photos: { p8: {}, p9: {} }, ajouts: { a1: {}, a2: {} }, retraits: { p1: {}, p8: {} } }, copie));
+  assert.deepEqual([q.dossiers.jours.del, q.dossiers.photos.write, q.dossiers.photos.del, q.retenus], [['j9'], [], ['p9'], 4]);
+  assert.deepEqual([q.dossiers.ajouts.write, q.dossiers.ajouts.del, q.dossiers.retraits.write], [[], [], []]);
+  assert.deepEqual(q.dossiers._fiche.docs.v, { t: 'A', uid: 'u2' }); // le propriétaire du jour reste
+  assert.deepEqual(plain(BK.planVoyage({ photos: { p: {} } }, { _fiche: { v: {} } }).dossiers.photos ?? null), null); // dossier absent de la copie : pas touché
+  // une photo cachée ou refermée depuis la copie le reste ; la base du jour l'emporte
+  const ph = plain(BK.planVoyage({ _fiche: { v: { proprio: 'moi' } }, photos: { a: { ouverte: true, cachee: true, cacheePar: 'z' }, b: { ouverte: false, cachee: false } } },
+    { _fiche: { v: { proprio: 'x' } }, photos: { a: { ouverte: true, cachee: false, t: 1 }, b: { ouverte: true, cachee: false, t: 2 } } }).dossiers);
+  assert.deepEqual([ph.photos.docs, ph._fiche.docs.v.proprio], [{ a: { ouverte: true, cachee: true, cacheePar: 'z', t: 1 }, b: { ouverte: false, cachee: false, t: 2 } }, 'moi']);
+  // un voyage retiré par le skipper le reste ; un voyage abîmé reprend l'état de la copie
+  const etat = e => BK.planVoyage({ _fiche: { v: { etat: e, p: 'moi' } } }, { _fiche: { v: { etat: 'complet', p: 'x' } } }).dossiers._fiche.docs.v; assert.deepEqual([plain(etat('retiré')), plain(etat('import'))], [{ etat: 'retiré', p: 'moi' }, { etat: 'complet', p: 'moi' }]);
+  const l = BK.ligneVoyage('id-secret', copie); assert.match(l, /^ {2}voyage passé [0-9a-f]{8} : 2 jours, 0 lieux, 2 photos, 1 ajouts$/); assert.ok(!l.includes('secret'));
+});
+test('U4081 rotation : le fichier des voyages part avec la copie, et une panne se voit sans perdre la copie (#408)', () => {
+  const fs = require('node:fs'), path = require('node:path'), { spawnSync } = require('node:child_process');
+  const d = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'ion27rv-')), c = path.join(d, 'copie.json.gz');
+  fs.writeFileSync(path.join(d, 'gh'), '#!/bin/sh\nif [ "$2" = list ]; then echo "[]"; else echo "$@" >> "' + d + '/fait"; fi\n', { mode: 0o755 });
+  const lance = (...s) => { fs.writeFileSync(path.join(d, 'fait'), ''); const r = spawnSync('node', [path.join(__dirname, '../backup/rotate.mjs'), c, 'r', ...s], { env: { ...process.env, PATH: d + ':' + process.env.PATH }, encoding: 'utf8' }); return [r.status, fs.readFileSync(path.join(d, 'fait'), 'utf8')]; };
+  let [st, f] = lance(); assert.equal(st, 0); assert.ok(f.includes('copie.json.gz') && !f.includes('voyages'));
+  fs.writeFileSync(path.join(d, 'copie.voyages.json.gz'), ''); [st, f] = lance(); assert.equal(st, 0); assert.match(f, /release create.*\n.*release upload sauvegarde-\S+ \S+\/copie\.voyages\.json\.gz#/s);
+  fs.writeFileSync(path.join(d, 'gh'), fs.readFileSync(path.join(d, 'gh'), 'utf8') + '[ "$2" != upload ]\n'); [st, f] = lance(); assert.equal(st, 1, 'envoi raté non signalé'); assert.match(f, /release create/);
+  fs.rmSync(path.join(d, 'copie.voyages.json.gz')); fs.writeFileSync(path.join(d, 'copie.voyages.json.gz.alerte'), '1');
+  for (const s of [[], ['avant-restauration']]) { [st, f] = lance(...s); assert.equal(st, 1); assert.match(f, /release create/); }
+  fs.rmSync(d, { recursive: true });
+});
+test('U4082 restaurer.yml : un ancien voyage ne ramène jamais la croisière en arrière par oubli (#408)', () => {
+  const { spawnSync } = require('node:child_process'), y = require('node:fs').readFileSync(require('node:path').join(__dirname, '../backup/workflows/restaurer.yml'), 'utf8');
+  const bloc = y.match(/name: Demande cohérente[\s\S]*?run: \|\n([\s\S]*?)\n {6}- /)[1];
+  const lance = (PARTIES, VOYAGES, BASE_VIDE = 'false') => spawnSync('bash', ['-e', '-c', bloc], { env: { ...process.env, PARTIES, VOYAGES, BASE_VIDE } }).status;
+  assert.deepEqual([lance('tout', 'aucun'), lance('ideas', 'aucun'), lance('aucune', '0a1b2c3d'), lance('aucune', 'tous'), lance('tout', 'tous', 'true')], [0, 0, 0, 0, 0]);
+  assert.deepEqual([lance('tout', '0a1b2c3d'), lance('tout', 'tous'), lance('aucune', 'aucun'), lance('aucune', 'x; ls')], [1, 1, 1, 1]);
+  assert.ok(y.indexOf('restore-voyages.mjs') < y.indexOf('/restore.mjs'), 'la croisière serait remise avant de vérifier le repère');
+});
 test('U21 rôle skipper : propriétaire Google, ancien code, hors ligne', () => {
   assert.equal(C.skRole({ owner: 'u1', uid: 'u1' }), 'owner');
   assert.equal(C.skRole({ owner: 'u1', uid: 'u2', device: true }), 'no'); // le code ne vaut plus rien
@@ -549,7 +587,7 @@ test('U62 quiz : votes par premier choix, questions maudites dès trois joueurs 
   assert.deepEqual(plain(C.quizHard(D, ids, 'c', 5)), ['z', 'x'], 'y pas encore jouée par c');
   assert.deepEqual(plain(C.quizHard(D, ids, 'a', 1)), ['y']);
   assert.deepEqual(plain(C.quizHard(D, ['a', 'b'], 'a', 5)), []); assert.deepEqual(plain(C.quizHard(D, ids, 'zoe', 5)), []);
-  /* le premier choix depuis la 2.26 prime sur ce qu'une appli pas à jour récrit ensuite */
+  /* le premier choix depuis la 2.27 prime sur ce qu'une appli pas à jour récrit ensuite */
   assert.deepEqual(plain(C.quizVotes([{ id: 'a', a: { x: 150 }, c: { x: 2 } }], ['a'], 'x')), [0, 0, 1]);
 });
 test('U410 meilleur passage : points puis temps, étoile gardée, anciens résultats, rien d\'écrit pour moins bien (#410)', () => {
@@ -558,12 +596,12 @@ test('U410 meilleur passage : points puis temps, étoile gardée, anciens résul
   assert.deepEqual(best(passe('a', 'y:5:1:60', 'y:5:1:40')), [48, 40, 1, false], 'à points égaux, le plus rapide');
   assert.deepEqual(best(passe('a', 'y:5:1:60', 'y:5:0:40:h')), [48, 60, 1, false], 'après le départ : hors classement');
   assert.deepEqual(best(passe('a', 'y:5:1:60', 'y:5:0:40:h'), true), [50, 40, 0, true]);
-  /* avant la 2.26 : 10 par bonne réponse sans malus ; 30 s pour une mauvaise, le bonus donne le temps des bonnes */
+  /* avant la 2.27 : 10 par bonne réponse sans malus ; 30 s pour une mauvaise, le bonus donne le temps des bonnes */
   const vieux = { id: 'a', a: { y_1: 150, y_2: 125, y_3: 100, y_4: 1, y_5: 2 } };
   assert.deepEqual(best(vieux), [30, 105, 2, false]);
   assert.deepEqual(best({ a: { y_1: 150, y_2: 150 } }), [20, 1, null, false], 'série à moitié faite : ni erreurs ni étoile');
   assert.deepEqual(best({ a: { y_1: 150, y_2: 150, y_3: 150, y_4: 150, y_5: 150 } }), [50, 1, 0, true], 'ancienne série parfaite : étoile');
-  assert.deepEqual(best({ a: { y_1: 150 }, c: { y_1: 2 } }), [0, 0, null, false], 'vue d\'abord depuis la 2.26 : ne compte pas');
+  assert.deepEqual(best({ a: { y_1: 150 }, c: { y_1: 2 } }), [0, 0, null, false], 'vue d\'abord depuis la 2.27 : ne compte pas');
   /* les erreurs sont celles du meilleur passage seulement ; fini = un passage complet */
   const mele = { a: { y_1: 150, y_2: 150, y_3: 150, y_4: 150 }, m: { 'y:5:6:20': 1 } };
   assert.deepEqual(best(mele), [40, 1, null, false]); assert.equal(C.quizBest(mele, 'y', qk).fini, true);
@@ -1102,7 +1140,7 @@ test('U3151 carnet : brouillon relu filtré, identifiants refusés à la publica
 });
 test('U3230 restauration : cent photos partent en lots que la base accepte', () => {
   const ops = Array.from({ length: 100 }, (_, i) => i), l = BK.lots(ops, () => 240000);
-  assert.ok(l.length > 1 && l.every(x => x.length * 240000 <= 8e6), l.map(x => x.length).join());
+  assert.ok(l.length > 1 && l.every(x => x.length * 240000 <= 3e6), l.map(x => x.length).join());
   assert.deepEqual(l.flat(), ops);
   assert.deepEqual(BK.lots(Array.from({ length: 900 }, (_, i) => i), () => 200).map(x => x.length), [400, 400, 100]);
   assert.deepEqual(BK.lots([1], () => 9e6), [[1]]);

@@ -4,9 +4,12 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.17.1
 
-## 2.26.0 · 26/12
+## 2.27.0 · 26/12
 - Quiz : on réessaie une question jusqu'à la trouver. 10 points par question, moins 2 par mauvaise réponse ; le meilleur passage de chaque série est gardé.
 - Tes erreurs se voient, et une série sans faute donne au badge une étoile. Le chrono compte : à points égaux, le plus rapide passe devant.
+
+## 2.26.0 · 26/12
+- L'accueil dit une fois que tout est gardé après la croisière : photos, notes et votes, et à qui demander le retrait d'une photo. À relire dans Infos › Départ › Trajet.
 
 ## 2.25.2 · 26/12
 - Accueil : les petits boutons (Quiz, Carnet, votes, Sac) restent sur une seule ligne, sur tous les téléphones.

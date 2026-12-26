@@ -146,6 +146,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U161 | Copie hors ligne : la liste de `sw.js` donne l'empreinte exacte de chaque fichier publié, appli et recette (#161) | unit |
 | U190 | Météo du carnet reçue : identifiant du jour, chiffres bornés, sinon rien ; les souvenirs ne la prennent pas pour un des leurs | unit |
 | U308 | Rôle skipper à la restauration : remis seulement là où il manque, même projet, jamais d'écrasement ; journal sans identifiant (#308) | unit |
+| U408 | Voyages passés : plan de restauration sans accès ni photo retirée, ajouts jamais effacés, journal en nombres (#408) | unit |
+| U4082 | `restaurer.yml` refuse un ancien voyage avec toute la croisière, sauf base perdue ; repère vérifié avant d'écrire (#408) | unit |
+| U4081 | Rotation : le fichier des voyages part avec la copie ; sa panne se voit sans perdre la copie (#408) | unit |
 | U320 | Ligne de chiffres de l'accueil : milles arrondis, singuliers, un nombre nul tu | unit |
 | U191 | Météo calculée de 9 h à 19 h : vent moyen, direction, temps le plus marqué, température maximale ; une heure vide : rien | unit |
 | U192 | Météo d'une journée passée : archive au-delà de 90 jours seulement ; le ciel en un mot | unit |
@@ -215,6 +218,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E2421 | Carte détaillée : réponse abîmée refusée puis reprise, copie amputée non utilisée (#242) | auto |
 | E2422 | Carte détaillée : après une nouvelle version publiée et sans réseau l’ancienne copie sert, le thème garde le zoom, monde demandé au dézoom seulement, service en panne sans effet (#242) | auto |
 | E2423 | Carte détaillée : le bouton « Carte » se voit sur tout écran sans cacher d’escale ni de bouton ; il s’efface sous un filtre | auto |
+| E394 | Tout est gardé : dit une fois sur l'accueil (équipier, skipper, appli déjà utilisée), derrière les annonces, trois tailles d'écran, double toucher sans effet, puis relu dans Infos hors ligne | auto |
+| E3941 | Tout est gardé : ni visiteur, ni sans invitation, ni démo ; repère propre à chaque voyage | auto |
 | U2420 | Projection Mercator et son retour, échelle (#242) | unit |
 | U2421 | Sortie de zone : un débord ne compte pas (#242) | unit |
 | U2422 | Marque de la copie, fichiers à prendre, adresses refusées (#242) | unit |
@@ -485,6 +490,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | U245 | Double toucher : même bouton ou même endroit ignoré une demi-seconde, pas un autre (#245) | unit |
 | B6 | Totaux d'usage sur émulateur (dans `backup-emu.mjs`) : ni clé, ni prénom, ni titre ; recette ignorée ; deux voyages séparés ; un relevé déjà fait ne change plus ; semaines closes seulement ; fichier abîmé laissé tel quel | auto (émulateur) |
 | B9 | Rôle skipper sur émulateur (dans `backup-emu.mjs`) : gardé par la copie sans identifiant au journal, remis par la restauration complète, jamais écrasé ; par parties, autre projet, copie ancienne et fiche illisible dits au journal ; répétition qui compare (#308) | auto (émulateur) |
+| B10 | Voyages passés sur émulateur (dans `backup-emu.mjs`) : aucun voyage = copie comme avant ; un seul voyage remis, les autres et la croisière intacts ; accès jamais redonné, photo retirée jamais revenue, même marquée dans la copie ; 25 grosses photos ; dates rendues ; second fichier impossible à écrire ; copie ancienne, fichier coupé, repère inconnu et autre projet sans effet ; base perdue ; dates gardées ; journal sans titre, lieu, adresse ni identifiant ; répétition qui compare et refuse un accès (#408) | auto (émulateur) |
 | U328 | Tableau d'usage (#238) : sert, peu, jamais, plus tard ; en hausse ou en baisse seulement pour 2 de plus | unit |
 | U329 | Tableau : sans recul ni compte skipper aucun verdict, « pas mesuré » jamais 0, gestes récents comparés à `v2` | unit |
 | U330 | Tableau, jeu : séries et questions des listes du code seulement, ratées dès 3 réponses ; anciens relevés « pas mesuré » | unit |
@@ -676,4 +682,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.25.0 | Journal regroupé (#393) et « Nouveau dans l'appli » (#392) : U392, U393, U3931, U3932, E392, E3920, E393 ; X1, X5, R1 et unitaires en local ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.25.1 | Démo, photos nettes et vraie carte (#345) : U3450 change (copies réduites de 1 200 px au plus, au lieu de vignettes de 240 px, à la demande de François), E3450 vérifie la carte des Ioniennes et de Naples. |
 | 26/12/2026 | v2.25.2 | Accueil, pastilles sur une ligne (#412) : E412 nouveau ; le cas « deux rangées » sort d'E105. |
-| 26/12/2026 | v2.26.0 | Barème du quiz (#410) : U410 ; U55, U60 à U62, U135, U181, U285, E47, E134, E181, E285, Q1 à Q9 suivent le nouveau barème ; toute la suite. |
+| 26/12/2026 | v2.26.0 | « Tout est gardé » (#394) : E394, E3941 ; A3, A4, A5, E305, E322 et E346 en local. Sauvegarde des futurs voyages (#408) : U408, U4081, U4082, B10 (`npm run test:backup`) ; toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.27.0 | Barème du quiz (#410) : U410 ; U55, U60 à U62, U135, U181, U285, E47, E134, E181, E285, Q1 à Q9 suivent le nouveau barème ; toute la suite. |

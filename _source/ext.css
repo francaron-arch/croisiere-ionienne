@@ -444,7 +444,7 @@ button.bdg i.med.sup.mini{display:inline-grid;width:28px;height:28px;font-size:1
 .schoix.qz.f1 i{background:#1f6fae}.schoix.qz.f2 i{background:#7a5300}.schoix.qz span{margin-left:auto;flex:none;color:var(--muted);font-size:13px}
 .schoix.qz:disabled{cursor:default;border-color:var(--line)}.schoix.qz.bon:disabled{opacity:1;border:2.5px solid var(--turq)}.schoix.qz.non:disabled{opacity:1;border:2.5px solid #c23b22}
 .qclk{margin:0 0 8px;text-align:right;font:900 19px var(--fh);font-variant-numeric:tabular-nums}
-/* barème 2.26 (#410) : erreurs en pastilles à l'encre, étoile « sans faute » en médaille carrée,
+/* barème 2.27 (#410) : erreurs en pastilles à l'encre, étoile « sans faute » en médaille carrée,
    lisible sans la couleur et distincte du super badge */
 .qerr{letter-spacing:2px;color:var(--ink);font-size:11px;vertical-align:1px}.qbest{font-weight:800}
 .sgame.sbdg i>span{display:block;white-space:nowrap}.sgame.sbdg i{max-width:52%}

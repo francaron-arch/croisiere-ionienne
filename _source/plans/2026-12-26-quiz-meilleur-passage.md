@@ -1,4 +1,4 @@
-# Quiz : réessai, meilleur passage, étoile et chrono (v2.26.0)
+# Quiz : réessai, meilleur passage, étoile et chrono (v2.27.0)
 
 Demandé par François le 26/12/2026 : « pour les quizz, indiquer à chaque passage le nombre de mauvaises réponses […] comme ça ça motive à recommencer », puis « 10 par bonne, 2 par mauvaise, d'autant + qu'on peut se planter plusieurs fois sur la même question ».
 

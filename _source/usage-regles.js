@@ -26,7 +26,7 @@ function usageExistant(data, series, owner) {
   const D = c => Object.entries((data && data[c]) || {}).filter(([, d]) => d && typeof d === 'object');
   const crew = Object.fromEntries(D('crew')), sk = skippers(crew, owner), gens = Object.keys(crew).filter(id => String(crew[id].name || '').trim() && !sk.includes(id));
   const oui = (o, id) => !!o && o[id] != null && o[id] !== false, objet = o => (o && typeof o === 'object') ? o : {};
-  /* premier choix de chaque question : « c » depuis la 2.26, « a » avant ; « m » : passages finis (#410) */
+  /* premier choix de chaque question : « c » depuis la 2.27, « a » avant ; « m » : passages finis (#410) */
   const quiz = Object.fromEntries(D('quiz').map(([id, d]) => [id, { ...objet(d.a), ...objet(d.c) }])), passes = Object.fromEntries(D('quiz').map(([id, d]) => [id, Object.keys(objet(d.m))]));
   const passe = (id, s) => (passes[id] || []).some(k => k.startsWith(s + ':'));
   const rep = (id, s) => series[s].filter(q => (quiz[id] || {})[q] != null).length; // une question retirée depuis ne compte plus

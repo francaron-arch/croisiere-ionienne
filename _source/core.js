@@ -277,10 +277,10 @@ const visKey=(k,v,myK,myV)=>k?null:v||(myK?null:myV||null);
    téléphone qui a son invitation. Ailleurs (lien transmis à un proche), c'est la vue visiteur ordinaire. */
 const apercuDe=(ap,vk,myK)=>ap==="1"&&!!vk&&!!myK;
 
-/* ---------- grand quiz de l'équipage (v1.28, barème de la 2.26, #410) ----------
+/* ---------- grand quiz de l'équipage (v1.28, barème de la 2.27, #410) ----------
    Un document par équipier. Trois cartes, jamais effacées, seulement complétées :
-   a : réponses d'avant la 2.26 { <série>_<question> : 100 à 150 (bonne) | 1 | 2 (leurre) }, lue seulement ;
-   c : premier choix de chaque question depuis la 2.26, même format (100 | 1 | 2) ;
+   a : réponses d'avant la 2.27 { <série>_<question> : 100 à 150 (bonne) | 1 | 2 (leurre) }, lue seulement ;
+   c : premier choix de chaque question depuis la 2.27, même format (100 | 1 | 2) ;
    m : passages finis { "<série>:<questions>:<erreurs>:<secondes>[:h]" : 1 }, « h » = après le départ.
    Une clé par résultat : deux téléphones s'additionnent sans s'écraser, le meilleur se calcule à la lecture.
    10 points par question trouvée, moins 2 par mauvaise réponse ; à points égaux, le plus court devant. */
@@ -303,9 +303,9 @@ function cleanQuiz(l,keys){const K=new Set(keys),S=quizSeries(keys);
 const quizVus=d=>d?{...d.a,...d.c}:{};
 /* Ce qu'on sait d'une série : le meilleur passage (points, puis temps, puis erreurs), les erreurs
    de ce meilleur, l'étoile (un passage sans faute, gardée). tous : avec les passages d'après le départ.
-   Les réponses d'avant la 2.26 comptent 10 par bonne, sans malus (la règle n'existait pas) ; leur temps
+   Les réponses d'avant la 2.27 comptent 10 par bonne, sans malus (la règle n'existait pas) ; leur temps
    se déduit du bonus de rapidité (30 s pour une mauvaise). Une ancienne série complète vaut un passage.
-   Une réponse vue d'abord depuis la 2.26 (c) ne compte pas, même si une appli pas à jour la récrit dans a. */
+   Une réponse vue d'abord depuis la 2.27 (c) ne compte pas, même si une appli pas à jour la récrit dans a. */
 function quizBest(d,serie,qk,tous){const L=[],a=(d&&d.a)||{},c=(d&&d.c)||{};
   for(const k in (d&&d.m)||{}){const p=k.split(":");if(p[0]!==serie||(p[4]&&!tous))continue;L.push({pts:quizPtsPassage(+p[1],+p[2]),e:+p[2],t:+p[3]})}
   const vus=qk.filter(k=>k in a&&!(k in c));

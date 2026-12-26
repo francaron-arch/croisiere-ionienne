@@ -1,5 +1,5 @@
 //~ Grand quiz et brevet du mousse.
-/* ---------- grand quiz de l'équipage (v1.28, barème de la 2.26, #410) ----------
+/* ---------- grand quiz de l'équipage (v1.28, barème de la 2.27, #410) ----------
    Des séries de questions rangées par familles (brevet.js, securite.js) et deux épreuves plus anciennes.
    Une question se réessaie jusqu'à la trouver : 10 points, moins 2 par mauvaise réponse. Rejouer est
    libre ; le meilleur passage de chaque série compte (dossier « quiz », voir core.js). Badge avec une
