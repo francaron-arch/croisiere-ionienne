@@ -3371,6 +3371,44 @@ T('E3164', 'Bas de journée : idée neuve visible après 3, hors ligne, recherch
   await p.$eval('#cards [data-long]', e => e.click()); await sleep(700); ok((await jours(p)) === 'sam,dim,lun,mar,mer,jeu,ven,s28', 'option longue : ' + await jours(p));
   return p;
 });
+T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchent, aucune escale sous la puce du filtre (#314)', async () => {
+  const p = await page();
+  const mesure = () => p.evaluate(() => { const R = e => e.getBoundingClientRect();
+    const bts = [...document.querySelectorAll('.mctl button,.mtl button,#gripRow button,#mapbox>#fltB')].filter(e => e.offsetParent && R(e).width);
+    const caches = bts.filter(b => [[.5, .5], [.5, .15], [.5, .85]].some(([x, y]) => !b.contains(document.elementFromPoint(R(b).left + R(b).width * x, R(b).top + R(b).height * y)))).map(b => b.id);
+    const f = document.getElementById('fltB'), c = R(f), sous = f.hidden ? [] : [...document.querySelectorAll('#ov g.mk')].filter(g => { const r = R(g.querySelector('.ico')), x = r.left + r.width / 2, y = r.top + r.height / 2; return x > c.left && x < c.right && y > c.top && y < c.bottom; }).map(g => g.dataset.id);
+    return { caches: caches.join(), sous: sous.join(), boutons: bts.length, reduit: document.getElementById('dock').classList.contains('mini'), puce: !f.hidden && !!f.offsetWidth }; });
+  for (const [w, h] of [[481, 451], [360, 500], [667, 375], [844, 390], [932, 430]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+    let m = await mesure(), ou = w + '×' + h + ' : ';
+    ok(!m.caches && m.boutons >= 7 && m.reduit === (w < 900), ou + JSON.stringify(m));
+    await p.$eval('#legB', e => e.click()); await sleep(200); await p.$eval('#legend [data-flt="nuit"]', e => e.click()); await sleep(1200); m = await mesure(); await shot(p, 'E314-' + w);
+    ok(m.puce && !m.caches && !m.sous, ou + 'filtre ' + JSON.stringify(m));
+    await p.click('#fltB'); await sleep(600); ok(!(await vis(p, '#fltB')), ou + 'le filtre ne se retire pas');
+  }
+  /* écran large et bas : « Ma position » ne couvre aucun bouton ; la puce du filtre reste sous les bandeaux du haut */
+  await p.setViewport({ width: 932, height: 430, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+  await p.click('#gpsB'); await sleep(600); let g = await mesure(); ok(!g.caches, '« Ma position » : ' + JSON.stringify(g));
+  await p.$eval('#legB', e => e.click()); await sleep(200); await p.$eval('#legend [data-flt="nuit"]', e => e.click()); await sleep(1200);
+  await p.click('#pinB'); await sleep(300); await p.mouse.click(600, 300); await sleep(900);
+  ok(await p.evaluate(() => { const a = document.getElementById('xpB').getBoundingClientRect(), b = document.getElementById('fltB').getBoundingClientRect(); return a.height > 0 && b.height > 0 && a.bottom <= b.top; }), 'puce du filtre sous le bandeau « autour d\'un point »');
+  /* en liste, tourner le téléphone ne change pas la place de lecture */
+  await p.setViewport(MOB); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+  await p.click('#vueB'); await sleep(700); await p.$eval('#cards', e => { e.scrollTop = e.scrollHeight / 2; }); await sleep(500);
+  const lu = () => p.$eval('#cards', e => e.scrollTop); const avant = await lu();
+  await p.setViewport({ width: 667, height: 375, isMobile: true, hasTouch: true }); await sleep(900); ok(avant > 300 && await lu() > avant / 2, 'liste : place perdue en couchant, ' + avant + ' puis ' + await lu());
+  /* recherche autour d'un point lancée debout, téléphone couché puis recherche fermée : les fiches restent réduites */
+  await p.setViewport(MOB); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+  await p.click('#pinB'); await sleep(300); await p.mouse.click(195, 300); await sleep(900); ok(await vis(p, '#xpB'), 'point non posé');
+  await p.setViewport({ width: 667, height: 375, isMobile: true, hasTouch: true }); await sleep(900); await p.click('#xpBX'); await sleep(600); ok(await cls(p, '#dock', 'mini'), 'recherche fermée couché : grandes fiches');
+  /* « Photos » rouvre les fiches et ce choix tient quand le téléphone tourne ; sans choix, le téléphone debout retrouve les grandes fiches */
+  await p.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+  await p.setViewport(MOB); await sleep(900); ok(!(await cls(p, '#dock', 'mini')), 'debout : fiches restées réduites');
+  await p.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true }); await sleep(900); ok(await cls(p, '#dock', 'mini'), 'recouché : fiches pas réduites');
+  await p.click('#grip'); await sleep(600); ok(!(await cls(p, '#dock', 'mini')), '« Photos » sans effet');
+  await p.setViewport(MOB); await sleep(600); await p.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true }); await sleep(900); ok(!(await cls(p, '#dock', 'mini')), 'choix « Photos » perdu en tournant');
+  return p;
+});
 
 /* ---------- exécution ---------- */
 (async () => {

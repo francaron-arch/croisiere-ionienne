@@ -99,5 +99,12 @@ function tapId(id){if(id.indexOf("xp:")===0){renderExplore();const el=$("xpi"+id
   let i=S.list.findIndex(x=>x.id===id);
   if(i<0){let d=isAct(o)?dayOfAct(o):o.day;if(o.day==="long"){S.long=true;if(!isAct(o))d=["agiaEfi","vassiliki"].includes(id)?"jeu":"ven"}setDay(d,id);setTimeout(()=>openSheet(id),300);return}
   openSheet(id)}
-$("grip").onclick=()=>{S.mini=!S.mini;dock.classList.toggle("mini",S.mini);$("gripT").textContent=S.mini?"Photos":"Réduire";$("grip").setAttribute("aria-expanded",!S.mini);requestAnimationFrame(()=>{jumpTo(S.act);if(!S.touched)goV(curView());else draw()})};
+function dockMini(on){S.mini=on;dock.classList.toggle("mini",on&&!$("app").classList.contains("liste"));$("gripT").textContent=on?"Photos":"Réduire";$("grip").setAttribute("aria-expanded",!on)}
+/* Écran très peu haut (téléphone couché) : des fiches pleines cacheraient les boutons de la carte, elles s'ouvrent donc réduites.
+   « Photos » les rouvre ; ce choix-là est ensuite gardé quand le téléphone tourne (#314). */
+const bas=matchMedia("(max-width:899px) and (max-height:540px)");let dockChoisi=false;
+function dockSelonEcran(){if(!dockChoisi&&S.mini!==bas.matches)dockMini(bas.matches)}
+/* recherche « autour d'un point » en cours : les fiches restent réduites, pinEnd les rouvrira. En liste, la place de lecture ne bouge pas. */
+bas.addEventListener("change",()=>{if(!dockChoisi&&!bas.matches&&XP&&XP.pin){pinMini=true;return}dockSelonEcran();requestAnimationFrame(()=>{if(!VUEON)jumpTo(S.act);if(!S.touched&&S.vb)goV(curView())})});dockSelonEcran();
+$("grip").onclick=()=>{dockChoisi=true;dockMini(!S.mini);requestAnimationFrame(()=>{jumpTo(S.act);if(!S.touched)goV(curView());else draw()})};
 
