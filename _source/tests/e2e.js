@@ -4649,6 +4649,43 @@ T('E324', 'Mode d\'essai : modifier une fiche absente ne la crée pas et annonce
   return p;
 });
 
+T('E372', 'Rubriques « À bord » et Équipage sur petit écran : noms entiers, sans se toucher, pastille en coin sans rien recouvrir (#372)', async () => {
+  const p = await page({ width: 320, height: 640, isMobile: true, hasTouch: true });
+  await open(p, { me: 'paul', db: { crew: CREW } });
+  await enter(p); await p.$eval('#infoB', e => e.click()); await sleep(500); await p.$eval('#itabs [data-ig="abord"]', e => e.click()); await sleep(400);
+  for (const w of [320, 360, 390, 412]) {
+    await p.setViewport({ width: w, height: 640, isMobile: true, hasTouch: true }); await sleep(200);
+    for (const n of [0, 1, 3, 21]) {
+      const r = await p.evaluate(n => {
+        const b = [...document.querySelectorAll('#itabs .crs button')].filter(x => !x.hidden && x.offsetWidth);
+        const carnet = document.querySelector('#itabs [data-t="carnet"]'); carnet.querySelectorAll('.cnt').forEach(c => c.remove());
+        if (n) { const c = document.createElement('span'); c.className = 'cnt'; c.textContent = n; carnet.appendChild(c); }
+        const txt = x => { const g = document.createRange(); g.selectNodeContents(x.firstChild); return [...g.getClientRects()]; };
+        const c = carnet.querySelector('.cnt'), k = c && c.getBoundingClientRect(), bad = [];
+        b.forEach((x, i) => {
+          const o = x.getBoundingClientRect(), R = txt(x), nom = x.firstChild.textContent;
+          if (R.length > 1) bad.push(nom + ' : deux lignes');
+          if (R.some(t => t.left < o.left - .5 || t.right > o.right + .5) || o.right > innerWidth + .5) bad.push(nom + ' : rogné');
+          if (i && R[0].left < txt(b[i - 1])[0].right + 2) bad.push(nom + ' : touche sa voisine');
+          if (k && R.some(t => k.left < t.right && k.right > t.left && k.top < t.bottom - 3 && k.bottom > t.top + 3)) bad.push(nom + ' : sous la pastille');
+        });
+        if (k && k.right > innerWidth) bad.push('pastille hors écran');
+        return { noms: b.length, bad };
+      }, n);
+      ok(r.noms === 4 && !r.bad.length, w + ' points, ' + n + ' à relire : ' + r.noms + ' rubriques, ' + r.bad.join(', '));
+    }
+    await shot(p, 'E372-' + w);
+  }
+  await p.setViewport({ width: 320, height: 640, isMobile: true, hasTouch: true });
+  await p.$eval('#inX', e => e.click()); await sleep(400); await crew(p);
+  for (const g of await p.$$eval('#crT .crg button:not(.hmt)', l => l.map((_, i) => i))) {
+    await p.evaluate(i => document.querySelectorAll('#crT .crg button:not(.hmt)')[i].click(), g); await sleep(300);
+    const bad = await p.$$eval('#crT .crs button', l => l.filter(x => x.offsetWidth && (x.scrollWidth > x.clientWidth + 1 || x.getBoundingClientRect().right > innerWidth + .5)).map(x => x.textContent));
+    ok(!bad.length, 'Équipage, rubriques rognées : ' + bad);
+  }
+  return p;
+});
+
 /* ---------- exécution ---------- */
 (async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox', '--enable-unsafe-swiftshader'] }) /* affichage 3D simulé : la carte détaillée (#242) */;

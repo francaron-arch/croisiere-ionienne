@@ -329,6 +329,10 @@
 #crT .crs button,#itabs .crs button{flex:1 1 auto;min-width:0;height:44px;padding:0 6px;font-size:13px;border-width:0 0 3px;border-radius:0;color:var(--muted)}
 #crT .crs button.on,#itabs .crs button.on{background:none;border-color:var(--accent);color:var(--ink)}
 #crT .crs button.on .cnt,#itabs .crs button.on .cnt{background:var(--accent);color:var(--fonce)}
+/* rubriques : la pastille en coin pour ne pas prendre la place du nom ; sur petit téléphone on resserre, et un nom trop long passe à la ligne au lieu d'être rogné (#372) */
+#crT .crs button,#itabs .crs button{position:relative;white-space:normal;line-height:1.15}
+#crT .crs .cnt,#itabs .crs .cnt{position:absolute;top:-4px;right:-3px;margin:0;min-width:18px;height:18px;font-size:11px}
+@media(max-width:374px){#crT .crs,#itabs .crs{gap:2px}#crT .crs button,#itabs .crs button{font-size:12px;padding:0 2px}}
 @media(max-width:340px){#crT .crg button,#itabs .crg button{font-size:12px}}
 /* carnet : ajout qu'on vient de faire */
 .cne.cnew{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
