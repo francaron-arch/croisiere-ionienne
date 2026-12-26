@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.24.5
+Dans la vraie appli : 2.25.2
 
 ## 2.27.2 · 26/12
 - Rangement d'une version d'essai ; rien de nouveau à l'écran.

@@ -1,6 +1,6 @@
 # Produit
 
-État au 26/12/2026. En service chez l'équipage : v2.24.5.
+État au 26/12/2026. En service chez l'équipage : v2.25.2.
 
 ## En une phrase
 
@@ -47,6 +47,8 @@ Depuis les versions 2.18.0 à 2.24.5 :
 - à la **première ouverture**, une fenêtre qui dit à quoi sert l'appli ;
 - un bouton **Skipper** sur l'accueil qui réunit ses commandes, et « **Ce qui sert** » dans l'appli ;
 - une **démo** à montrer à des curieux, à son adresse, avec deux voyages inventés. Le lien visiteur n'a pas changé.
+
+Depuis les versions 2.25.0 à 2.25.2 : le journal des versions **rangé en groupes** à dérouler ; une petite fenêtre **« Nouveau dans l'appli »** quand un nouveau groupe arrive (rien à cette mise à jour-ci : le téléphone commence par noter où il en est) ; les pastilles de l'accueil toujours sur une ligne ; dans la démo, des photos de Naples nettes et la vraie carte.
 
 ## Ce qui est dehors
 
