@@ -52,6 +52,7 @@ function voyEnteteLong(){return 27}
 function voyEntete(o){const M=voyMax();if(!o||o.length<voyEnteteLong())return{erreur:"Ce fichier est vide ou coupé."};
   let s="";for(let i=0;i<voyEnteteLong();i++)s+=String.fromCharCode(o[i]);
   const m=/^VOYAGE-PAQUET (\d+)\n(\d{10})\n$/.exec(s);
+  if(/^BATEAU-PAQUET /.test(s))return{erreur:"C'est le fichier d'un bateau, pas d'un voyage : ouvre le voyage, puis « Ajouter le bateau »."};
   if(!m)return{erreur:"Ce fichier n'est pas un voyage préparé pour l'appli."};
   if(m[1]!=="1")return{erreur:"Ce fichier est d'une forme plus récente que l'appli. Mets l'appli à jour, puis recommence."};
   const n=+m[2];if(n<2||n>M.json)return{erreur:"Ce fichier est abîmé (texte du voyage trop long)."};

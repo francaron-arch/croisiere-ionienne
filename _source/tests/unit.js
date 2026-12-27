@@ -2593,6 +2593,10 @@ const batCols = (VY, c) => Object.keys(plain(VY._etat()).voyages.essai.cols[c] |
 const batMet = (VY, v, vu, quand = 1e12) => VF.batImporter(VY, 'essai', VF.batFiltre(BAT({ nom: 'Nom ' + v })).b, BIMGS, { v, vu, quand });
 const batEntier = VY => { const t = plain(VY._etat()).voyages.essai.cols.traces || {}, f = batF(VY); if (!f.bat) return !t.bateau; return !!t.bateau && t.bateau.v === f.bat.v && t.bateau.photos.every(p => t[p.id] && t[p.id].img); };
 
+test('U4707 le fichier d’un bateau donné à « Importer un voyage » est refusé avec la marche à suivre (#488)', () => {
+  const o = [...Buffer.from('BATEAU-PAQUET 1\n0000000010\n..........')];
+  assert.match(VF.voyEntete(o).erreur, /bateau, pas d'un voyage.*Ajouter le bateau/);
+});
 test('U4700 bateau (#488), filtre : page complète gardée, lien nettoyé ; e-mail, passage caché, {bateau}, lien piégé, trop de photos refusés avec la raison', () => {
   const r = plain(VF.batFiltre(BAT())); assert.ok(r.ok, r.erreur); assert.equal(r.b.annonce, 'https://exemple.fr/bateau/1'); assert.equal(r.b.blocs.length, 6); assert.equal(r.b.photos[1].plan, true);
   const non = (x, re) => { const f = plain(VF.batFiltre(BAT(x))); assert.equal(f.ok, false, JSON.stringify(x)); assert.match(f.erreur, re); };
