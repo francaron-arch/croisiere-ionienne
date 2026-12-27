@@ -2596,10 +2596,11 @@ const vraiAcces = async existe => {
   const lot = { set: r => W.push(r.p), delete: r => W.push(r.p), update: r => W.push(r.p), get: async r => snap(r), commit: async () => {} };
   const rien = async () => {}, u = { uid: 'moi', providerData: [{ providerId: 'google.com' }], getIdToken: rien, getIdTokenResult: async () => ({ claims: {} }) };
   const M = { initializeApp: () => ({}), getApp: () => ({}), getApps: () => [], initializeFirestore: () => ({}), getFirestore: () => ({}), persistentLocalCache: () => ({}), persistentMultipleTabManager: () => ({}), connectFirestoreEmulator() {}, connectAuthEmulator() {},
-    collection: (_, p) => ({ p }), doc: (a, ...p) => ({ p: p.join('/') || a.p + '/neuf' }), onSnapshot: () => () => {}, setDoc: note, updateDoc: note, deleteDoc: note, addDoc: note, getDoc: async r => snap(r), getDocFromServer: async r => snap(r), getDocsFromServer: async r => snap(r),
+    collection: (_, p) => ({ p }), doc: (a, ...p) => ({ p: p.join('/') || a.p + '/neuf' }), onSnapshot: (r, o, cb) => { (typeof o === 'function' ? o : cb)({ ...snap(r), docs: [{ id: 'a', data: () => ({}), metadata: {} }] }); return () => {}; }, setDoc: note, updateDoc: note, deleteDoc: note, addDoc: note, getDoc: async r => snap(r), getDocFromServer: async r => snap(r), getDocsFromServer: async r => snap(r),
     writeBatch: () => lot, runTransaction: async (_, f) => f(lot), waitForPendingWrites: rien, increment: n => n, serverTimestamp: () => 0, terminate: rien, clearIndexedDbPersistence: rien,
     getAuth: () => ({ currentUser: u, authStateReady: rien }), signInAnonymously: rien, signInWithCredential: rien, signInWithPopup: rien, linkWithPopup: rien, linkWithCredential: rien, unlink: rien, accesVoyages: () => ({}),
     GoogleAuthProvider: class { setCustomParameters() {} static credential() {} static credentialFromError() {} }, navigator: { onLine: true }, localStorage: { getItem: () => null }, setTimeout: () => 0, console: { warn() {} }, crypto: require('node:crypto').webcrypto };
+  for (const f of ['fb-entry.js', 'v3/fb/entree.js']) for (const l of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').match(/^.*(?:^\s*import\b|\bimport\s*\().*$/gm)) assert.match(l, /^import \{[^}]*\} from "/, 'import que l\'essai ne sait pas lire : ' + l);
   /* une fonction de la bibliothèque importée plus tard et inconnue ici arrête l'essai : elle écrit peut-être */
   for (const f of ['fb-entry.js', 'v3/fb/entree.js']) for (const m of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/^import \{([^}]*)\} from "firebase/gm)) for (const n of m[1].split(',')) assert.ok(n.trim() in M, 'fausse bibliothèque à compléter : ' + n);
   const f = new Function(...Object.keys(M), 'return (async()=>{const makeFire2=(()=>{' + lire('fb-entry.js') + '\nreturn makeFire})();const makeFire=(()=>{' + lire('v3/fb/entree.js') + '\nreturn makeFire})();return makeFire({},"croisiereessaicle1")})()');
@@ -2609,26 +2610,33 @@ const vraiAcces = async existe => {
 const ARGS = { move: ['carnetp', 'carnet', 'a', { t: 1 }], publish: ['carnetp', 'carnet', 'a', () => ({ t: 1 })], lot: [[['voyage', 'a', { t: 1 }]]], contenu: [() => ({ doc: { rev: 'r' } })], pubSet: ['vitrine', {}], pubDel: ['vitrine', {}],
   confirme: ['carnet', { t: 1 }], creerVoyage: ['nouveauvoyageinvente1', 'codeinventecodeinvente', {}], chefDe: [], sub: ['carnet', () => {}] };
 const essaieAcces = async (rangee, m) => { const ecrits = []; let refus = 0;
-  for (const existe of [() => true, () => false, p => /carnetp/.test(p)]) { const { S, W } = await vraiAcces(existe); VF.hiEnveloppe(S, () => rangee, () => { refus++; }, () => {}); W.length = 0;
+  for (const existe of [() => true, () => false, p => /carnetp/.test(p), p => !/nouveauvoyage|declares/.test(p)]) { const { S, W } = await vraiAcces(existe); VF.hiEnveloppe(S, () => rangee, () => { refus++; }, () => {}); W.length = 0;
     try { await S[m](...(ARGS[m] || ['carnet', 'a', { t: 1 }])); } catch (e) { if (e && e.code === 'historique') refus++; } await new Promise(r => setImmediate(r)); ecrits.push(...W); }
   return { ecrits, refus }; };
-test('U4075 lecture seule (#462) : aucune façon d\'écrire, présente ou à venir, n\'échappe à la croisière rangée', async () => {
+test('U4075 lecture seule (#462) : aucune méthode qui écrit n\'échappe à la croisière rangée, et une nouvelle doit être classée', async () => {
   const { S } = await vraiAcces(() => true), M = Object.keys(S).filter(m => typeof S[m] === 'function'), libres = plain(VF.hiLibres()), muettes = plain(VF.hiMuettes()); assert.ok(M.length > 25, 'accès mal lu');
   /* ce que le compte du skipper peut écrire même alors ; « histoire » (poser, ôter) a ses propres essais, H1 à H8 */
   const PERMIS = { addDevice: /\/skdev\/moi$/, claimOwner: /\/meta\/owner$/, regSkipper: /^skippers\/moi$/, creerVoyage: /^(trips\/nouveauvoyageinvente1|declares|skippers)\// };
   const CONNUES = ['confirme', 'create', 'publish', 'contenu', 'pubSet', 'pubDel', 'createKey'].concat(muettes);
   for (const m of M) {
     const r = await essaieAcces(true, m);
-    if (libres.includes(m)) { for (const p of r.ecrits) assert.ok(PERMIS[m] && PERMIS[m].test(p), m + ' écrit dans une croisière rangée (' + p + ') : à retirer de hiLibres'); assert.equal(r.refus, 0, m); continue; }
+    if (libres.includes(m)) { for (const p of r.ecrits) assert.ok(PERMIS[m] && PERMIS[m].test(p), m + ' écrit dans une croisière rangée (' + p + ') : à retirer de hiLibres'); assert.equal(r.refus, 0, m); if (PERMIS[m]) assert.ok(r.ecrits.length, m + ' n\'écrit rien : l\'essai ne prouve rien'); continue; }
     assert.ok(CONNUES.includes(m), 'nouvelle méthode « ' + m + ' » : si elle écrit, l\'ajouter à CONNUES ; si elle ne fait que lire, à hiLibres (voyage-histoire-regles.js)');
     assert.deepEqual(r.ecrits, [], m + ' écrit dans une croisière rangée'); assert.ok(r.refus > 0, m + ' ne dit pas son refus');
     assert.ok((await essaieAcces(false, m)).ecrits.length, m + ' n\'écrit rien quand la croisière est ouverte : l\'essai ne prouve rien, compléter ARGS'); }
+  /* rien de caché à l'enveloppe : ni objet, ni propriété invisible, ni méthode posée après coup, ni fonction exportée à côté */
+  const objets = Object.getOwnPropertyNames(S).filter(m => !M.includes(m) && !['uid', 'mode', 'v3'].includes(m)); assert.deepEqual(objets, ['histoire'], 'objet qui échappe à la lecture seule');
+  assert.deepEqual(Object.getOwnPropertyNames(S.histoire).sort(), ['etat', 'lire', 'oter', 'poser', 'rev', 'suivre', 'vider'], 'S.histoire ne passe pas par la lecture seule : elle ne sert qu\'au passage');
+  for (const [f, attendu] of [['fb-entry.js', ['makeFire', 'readPub']], ['v3/fb/entree.js', ['makeFire', 'ouvreVoyages']]]) { const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.deepEqual([...t.matchAll(/^export (?!\*)(?:async )?(?:function|const|let|class)? ?(\w+)/gm)].map(x => x[1]).sort(), attendu, f); assert.doesNotMatch(t, /\bS\s*\[|Object\.(assign|defineProperty)\(S\b/, f);
+    for (const x of t.matchAll(/\bS\s*\.\s*(\w+)\s*=(?![=>])/g)) assert.ok(M.includes(x[1]) || ['v3', 'histoire', 'voyages'].includes(x[1]), f + ' pose S.' + x[1] + ' après coup'); }
   /* une remarque reste permise */
   { const { S, W } = await vraiAcces(() => true); VF.hiEnveloppe(S, () => true, () => {}, () => {}); await S.confirme('retours', { t: 1 }); assert.equal(W.length, 1); }
   /* une méthode posée après coup par un écran échapperait à l'enveloppe : elle doit déjà être connue. Et aucun écran n'écrit sans passer par ST. */
   const dir = d => fs.readdirSync(path.join(__dirname, '..', d)).filter(f => f.endsWith('.js')).map(f => [d + '/' + f, fs.readFileSync(path.join(__dirname, '..', d, f), 'utf8')]);
   for (const [f, brut] of dir('ext').concat(dir('v3'))) { const t = brut.replace(/\/\*[\s\S]*?\*\//g, ''); assert.doesNotMatch(t, /\b(setDoc|updateDoc|deleteDoc|addDoc|writeBatch|runTransaction)\b/, f);
-    for (const x of t.matchAll(/\bST\.(\w+)=(?![=>])/g)) assert.ok(M.includes(x[1]) || ['onError', 'hi', 'histoire', 'voyages'].includes(x[1]), f + ' ajoute ST.' + x[1]); }
+    assert.doesNotMatch(t, /\bST\s*\[[^\]]*\]\s*=(?!=)|Object\.\w+\(ST\b/, f); if (f !== 'ext/socle.js') assert.doesNotMatch(t, /\bmakeFire\(/, f);
+    for (const x of t.matchAll(/\bST\s*\.\s*(\w+)\s*=(?![=>])/g)) assert.ok(M.includes(x[1]) || ['onError', 'hi', 'histoire', 'voyages'].includes(x[1]), f + ' ajoute ST.' + x[1]); }
   /* les voyages passés ont leur propre accès : il ne connaît pas les dossiers de la croisière */
   assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../v3/fb/voyages.js'), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ''), /trips/);
 });

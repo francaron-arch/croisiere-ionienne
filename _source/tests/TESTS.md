@@ -207,7 +207,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4072 | En historique, 3.0 : copie prête lue du seul skipper, puis complète ; publiée ensuite, une photo s'ouvre ; un mot retiré s'en va (#407) | unit |
 | U4073 | En historique, 3.0 : coupée à chaque écriture, la copie se reprend et finit identique (#407) | unit |
 | U4074 | En historique, 3.0 : ce qui reste d'un ajout refusé ; combien perdent l'accès (#407) | unit |
-| U4075 | Lecture seule, 3.0 : aucune façon d'écrire, présente ou à venir, n'échappe à la croisière rangée : chaque méthode du vrai accès à la base est essayée sur une fausse bibliothèque Firebase (#462) | unit |
+| U4075 | Lecture seule, 3.0 : aucune méthode qui écrit n'échappe à la croisière rangée, et une nouvelle doit être classée : chaque méthode du vrai accès à la base est essayée sur une fausse bibliothèque Firebase (#462) | unit |
 | U4076 | Lecture seule, 3.0 : une méthode inconnue est arrêtée d'office ; un geste n'est noté qu'une fois (#462) | unit |
 | U4406 | L'Ionienne en base, 3.0 : l'historique est borné : en nombre et en octets, les plus vieux partent (#440) | unit |
 | U4407 | L'Ionienne en base, 3.0 : vitrine des visiteurs : sans budget, sans passage caché, sans prix, sans historique ni photo du téléphone (#440) | unit |
@@ -952,4 +952,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 27/12/2026 | 3.0 en préparation | Retour sur le premier voyage importé (#457) : U3982, E3977 (nouveaux) ; mots du niveau alignés sur le carnet (calme, tranquille, agité, musclé), force du vent dans la phrase du jour : attentes de U3980, U3975 et U4000 mises à jour en conséquence |
 | 27/12/2026 | v2.27.17 (3.0 en préparation) | Un second voyage (#441), badges et sac par voyage (#351) : U4421 à U4428, E3511, E3512, E4421 à E4431 (`second-e2e.js`), N1 à N5 (`second-emu.mjs`), B11 (nouveaux) ; U23 et U4082 suivent le repère ; E4001 compte l'Ionienne sur la carte ; I10 inchangé et vert ; page de la vraie appli identique, à la version près. |
 | 27/12/2026 | v2.27.18 (3.0 en préparation) | Passer la croisière en historique (#407) : U4070 à U4074, E4071 à E4084 (`histoire-e2e.js`), H1 à H8 (`histoire-emu.mjs`), F19 (nouveaux) ; légende d'une photo portée de 200 à 500 signes (attente de U3962 adaptée) ; suites des voyages passés, du second voyage et de l'Ionienne en base rejouées. |
-| 27/12/2026 | 3.0 en préparation | Finitions du passage en historique (#462) : U4075, U4076, E4085, H9 (nouveaux). L'essai de U4075 vérifié à l'envers : une méthode ajoutée à `fb-entry.js`, ou une écriture rangée par erreur dans les lectures, le fait échouer. |
+| 27/12/2026 | 3.0 en préparation | Finitions du passage en historique (#462) : U4075, U4076, E4085, H9 (nouveaux). L'essai de U4075 vérifié à l'envers : une méthode ajoutée à `fb-entry.js`, une écriture rangée par erreur dans les lectures, cachée dans un objet, posée après coup ou dans un suivi le fait échouer. |

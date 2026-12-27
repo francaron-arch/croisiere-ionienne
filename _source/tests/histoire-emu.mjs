@@ -109,7 +109,7 @@ console.log('ok H8 base remise, marque d\'abord');
 
 /* H9 (#462) : la base entière est perdue pendant l'historique, puis remise par les vrais outils (_source/backup/), lancés comme
    les lance le robot. Pas en recette : elle n'est pas sauvegardée. */
-if (!NOM) { await H.poser(); const O = join(dirname(fileURLToPath(import.meta.url)), '../backup'), tmp = mkdtempSync(join(tmpdir(), 'h9-')), un = join(tmp, 'copie.json.gz'), deux = join(tmp, 'relue.json.gz'), env = { ...process.env, GCLOUD_PROJECT: 'demo-ion27' };
+if (!NOM) { await H.poser(); const O = join(dirname(fileURLToPath(import.meta.url)), '../backup'), tmp = mkdtempSync(join(tmpdir(), 'h9-')), un = join(tmp, 'copie.json.gz'), deux = join(tmp, 'relue.json.gz'), env = { ...process.env, GCLOUD_PROJECT: 'demo-ion27', FIRESTORE_EMULATOR_HOST: '127.0.0.1:8085', FIREBASE_SA: '' }; /* jamais la vraie base, même lancé seul */
   const outil = (f, ...a) => execFileSync('node', [join(O, f), ...a], { env, encoding: 'utf8', stdio: 'pipe' }), pose = (p, champs) => fetch(REST + '/' + p, { method: 'PATCH', headers: ADM, body: JSON.stringify({ fields: champs }) });
   await pose('voyages/essai-h9', { titre: { stringValue: 'Voyage inventé' }, etat: { stringValue: 'complet' } }); await pose('voyages/essai-h9/jours/2031-05-10', { titre: { stringValue: 'Jour inventé' } });
   const contenu = await tout(REC + K, ['meta/skkey', 'skdev/' + S.uid]); outil('backup.mjs', un);
