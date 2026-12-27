@@ -169,7 +169,7 @@ async function hiOctets(s){let b;try{b=await(await fetch(s)).blob()}catch(e){if(
   try{return await vyOctets(b)}catch(_){return null}}
 /* Écrit la copie puis la relit. Elle reste vue du skipper seul : hiOuvre l'ouvre aux personnes désignées, après la marque. */
 async function hiCopie(B,R){hiAvance(R,"Je relis la croisière, photos comprises : plusieurs minutes si le réseau est faible…");const C=await hiSource(),x=hiConvertit(C),f=voyFiltrer(x.o);if(!f.ok)throw{code:"donnees"};
-  if(ST.regSkipper)await ST.regSkipper(); /* la base ne laisse créer un voyage passé qu'au skipper dont la fiche nomme cette croisière */
+  await vyFiche(); /* la base ne laisse créer un voyage passé qu'au skipper dont la fiche nomme une croisière dont il est le chef (#469) */
   f.v.textes=x.textes;const images={};for(const i of voyCles(x.images))images[i]=()=>hiOctets(x.images[i]);
   const b=await voyImporter(B,{v:f.v,images,refus:f.refus},{hex:await hiHash(ST.uid+":croisiere:"+hiVoy()),rec:vyRec(),quand:now(),encoder:vyEncoder,empreinte:async o=>(await vyHex(o)).slice(0,32),arret:()=>!!R.stop,ouvertes:x.ouvertes,prete:true,
     suivi:s=>hiAvance(R,s.etape==="photos"?"Photo "+((s.fait||0)+1)+" sur "+s.total:"Je copie…",s.fait,s.total)});

@@ -103,7 +103,7 @@ function vyPeutQuitter(){const h=(vyHaut()||{}).vue,F=VYE.fo,C=VYE.ch;
    si j'en suis le chef, et en recette celui de la vraie aussi. Sinon on la laisse : écrite par la vraie appli, elle nomme
    déjà la bonne, et l'écraser fermait toute création de voyage (#469, recette ouverte sur une autre clé que la vraie appli). */
 async function vyFiche(){if(!ST||!ST.regSkipper||!ST.chefDe)return;
-  const c=await ST.chefDe(),v=window.RECETTE?await ST.chefDe(TK):c;if(voyChef(c)&&voyChef(v))await ST.regSkipper()}
+  const[c,v]=await Promise.all([ST.chefDe(),window.RECETTE?ST.chefDe(TK):null]);if(voyChef(c)&&(!window.RECETTE||voyChef(v)))await ST.regSkipper()}
 function vyClic(e){const t=e.target.closest("[data-vy]");if(!t||t.disabled)return;const a=t.dataset.vy,id=t.dataset.id;
   if(a==="fermer"){if(VYE.imp&&VYE.imp.encours&&!confirm("Arrêter l'import ? Ce qui est déjà entré reste, tu pourras le reprendre avec le même fichier."))return;if(vyPeutQuitter())vyFermer()}
   else if(a==="retour")history.back(); /* le même chemin que « retour » d'Android */
