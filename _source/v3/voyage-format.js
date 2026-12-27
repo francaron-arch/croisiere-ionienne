@@ -353,8 +353,10 @@ function voyCarte(jours,lieux,dates){const reperes=[],traits=[];let avant=null,t
         traits.push({jour:d,moyen,sorte:moyen==="voilier"?(pts?"voile":"estime"):moyen||pts?"autre":"estime",pts:pts?[avant].concat(pts,[ici]):[avant,ici]})}
       /* le même lieu revient (nuit puis départ) : un seul repère, qui retient ses jours */
       const deja=reperes.find(r=>r.a===ici[0]&&r.o===ici[1]);
-      if(deja){if(deja.jours.indexOf(d)<0)deja.jours.push(d);deja.etapes.push(e.id)}
-      else reperes.push({n:++n,a:ici[0],o:ici[1],nom:voyEtapeNom(e,lieux),jours:[d],etapes:[e.id]});
+      if(deja){if(deja.jours.indexOf(d)<0)deja.jours.push(d);deja.etapes.push(e.id);
+        /* deux lieux différents sur le même point : les deux noms restent lisibles (#431) */
+        const nom=voyEtapeNom(e,lieux);if(deja.noms.indexOf(nom)<0){deja.noms.push(nom);deja.nom=deja.noms.join(" · ")}}
+      else reperes.push({n:++n,a:ici[0],o:ici[1],nom:voyEtapeNom(e,lieux),noms:[voyEtapeNom(e,lieux)],jours:[d],etapes:[e.id]});
       avant=ici;trou=false}
     /* jour inconnu (aucune étape située) : le trait s'interrompt */
     if(!situe)trou=true}

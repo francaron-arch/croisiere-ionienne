@@ -2259,6 +2259,9 @@ test('U3975 filtres durcis : identifiant « constructor », texte énorme, valeu
   const c = { voyage: v.voyage, lieux: { a: { nom: 'A', a: 40, o: 12 }, b: { nom: 'B', a: 40.2, o: 12.2 }, c: { nom: 'C', a: 40.4, o: 12.4 } },
     jours: { '2031-05-10': { moyen: 'voilier', etapes: [{ id: 'e1', lieu: 'a', type: 'depart', preuve: 'position' }, { id: 'e2', lieu: 'b', type: 'passage', preuve: 'position', trajet: { moyen: 'ferry' } }, { id: 'e3', lieu: 'c', type: 'nuit', preuve: 'position', trajet: { moyen: 'voilier' } }] } } };
   eqv(VF.voyCarte(c.jours, c.lieux, ['2031-05-10']).traits.map(t => t.sorte), ['autre', 'estime'], 'un ferry sans tracé reste un ferry');
+  /* U4310 (#431) : deux lieux aux mêmes coordonnées : un seul repère, les deux noms */
+  c.lieux.b = { nom: 'B', a: 40, o: 12 };
+  assert.equal(VF.voyCarte(c.jours, c.lieux, ['2031-05-10']).reperes[0].nom, 'A · B');
   assert.match(VF.voyMeteoTexte({ niveau: 1, vent: 0, rafales: 30 }), /rafales jusqu'à 30 nd/); assert.doesNotMatch(VF.voyMeteoTexte({ niveau: 1, vent: 0, rafales: 30 }), /vent jusqu'à 0/);
   /* l'échelle des fichiers préparés : 1 calme à 4 musclé ; un simple « non » n'est pas une valeur mal écrite */
   const w = INV.voyage(); w.jours['2031-05-11'].meteo.niveau = 4; w.photos.p001.vedette = false; w.photos.p001.choisie = false; const fw = filtre(w);

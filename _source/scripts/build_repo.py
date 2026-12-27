@@ -21,7 +21,7 @@ land=json.load(open(S+'/geo/landS.json'));routes=json.load(open(S+'/geo/routes3.
 r4=lambda x:round(x,4)
 land=[[[r4(a),r4(b)] for a,b in poly['pts']] for poly in land]
 routes={k:[[r4(a),r4(b)] for a,b in (v['pts'] if isinstance(v,dict) else v)] for k,v in routes.items()}
-eu=[[[round(a,2),round(b,2)] for a,b in poly] for poly in eu]
+eu=[[[round(a,3),round(b,3)] for a,b in poly] for poly in eu]
 ph={os.path.basename(f)[:-4]:'photos/'+os.path.basename(f) for f in sorted(glob.glob(R+'/photos/*.jpg'))}
 # Journal des versions : CHANGELOG.md est la source unique. La ligne « Dans la vraie appli » ne sert
 # qu'à la recette (pour signaler ce qui n'y est pas encore) : la production ne la contient pas.
