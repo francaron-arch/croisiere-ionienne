@@ -1,15 +1,45 @@
 /* Le Firebase de la recette, avec la 3.0 en préparation (#32, #395).
-   Sommaire : 1. tout ce que fait fb-entry.js, inchangé  2. ce que la 3.0 y ajoute.
+   Sommaire : 1. tout ce que fait fb-entry.js, inchangé  2. ce que la 3.0 y ajoute : vérifier mon compte,
+   puis les voyages passés (connexion à part, accès dans voyages.js).
    La vraie appli charge fb.js, construit depuis fb-entry.js seul : ce fichier-ci n'y entre pas, et fb.js reste
    le même à l'octet près. La recette charge la sortie de ce fichier (_source/v3/fb/fb.js, fabriquée par
    build_repo.py --fb). Les ajouts retrouvent la connexion déjà ouverte par fb-entry.js, par le nom de l'appli. */
-import {getApp} from "firebase/app";
-import {getFirestore,doc,getDocFromServer} from "firebase/firestore";
-import {getAuth} from "firebase/auth";
+import {getApp,getApps,initializeApp} from "firebase/app";
+import {getFirestore,initializeFirestore,connectFirestoreEmulator,doc,getDocFromServer,runTransaction,waitForPendingWrites,writeBatch,onSnapshot} from "firebase/firestore";
+import {getAuth,connectAuthEmulator,GoogleAuthProvider,signInWithPopup,signInWithCredential,linkWithCredential} from "firebase/auth";
+import {accesVoyages} from "./voyages.js";
 import {makeFire as makeFire2} from "../../fb-entry.js";
 export * from "../../fb-entry.js";
 
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
+
+/* Les voyages passés (#395) : une connexion Firebase À PART, sous un autre nom.
+   - Elle ne garde rien sur le téléphone de ce qu'elle lit (base en mémoire seulement) : ni photo ni texte
+     d'un voyage réservé ne reste après la fermeture. Seule la session Google reste (comme toute connexion),
+     jusqu'à « Se déconnecter ».
+   - Elle ne touche pas à l'identité de l'appareil dans la croisière : se connecter avec Google ici ne relie
+     rien au compte anonyme de l'équipier, qui garde son prénom, ses votes et ses droits.
+   - Le skipper s'y connecte avec le même compte Google que dans « Mode skipper » : Firebase lui rend alors
+     le même identifiant, donc ses droits de propriétaire.
+   Ouverte seulement à la demande (3.0 allumée sur cet appareil) : éteinte, rien de plus ne démarre.
+   Rend toujours la même promesse pour un même nom ; un échec se réessaie. Le démarrage
+   de la croisière ne l'attend pas.
+   - Ouverte aussi sans clé d'invitation (#402) : une personne désignée n'est pas forcément de la croisière 2027.
+     Aucun compte anonyme n'est alors créé. */
+const OUVERTS={};
+export function ouvreVoyages(cfg,emu,name){const nom=(name||"appli")+"-voyages";
+  return OUVERTS[nom]||(OUVERTS[nom]=(async()=>{
+    const app2=getApps().find(a=>a.name===nom)||initializeApp(cfg,nom);
+    let db2;try{db2=initializeFirestore(app2,{})}catch(_){db2=getFirestore(app2)} /* {} : copie en mémoire, jamais sur le téléphone */
+    const auth2=getAuth(app2);let lue=false;
+    if(emu){try{connectFirestoreEmulator(db2,emu.host,emu.fs);connectAuthEmulator(auth2,"http://"+emu.host+":"+emu.auth,{disableWarnings:true})}catch(_){/* déjà branché */}}
+    /* session du téléphone : relue en huit secondes au plus ; au-delà on démarre sans la connaître (prete() le dit) */
+    try{await withTimeout(auth2.authStateReady().then(()=>{lue=true}),8000)}catch(_){/* pas encore relue */}
+    const google=async()=>{
+      /* essais sur le faux Firebase seulement : pas de fenêtre Google, le compte inventé est donné par l'essai */
+      if(emu&&globalThis.V3_GOOGLE_ESSAI){await signInWithCredential(auth2,GoogleAuthProvider.credential(globalThis.V3_GOOGLE_ESSAI));return}
+      const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});await signInWithPopup(auth2,p)};
+    return accesVoyages({db:db2,auth:auth2,rec:name==="recette",google,prete:()=>lue||!!auth2.currentUser})})().catch(()=>{delete OUVERTS[nom];throw{code:"erreur"}}))}
 
 export async function makeFire(cfg,K,emu,name){
   const S=await makeFire2(cfg,K,emu,name),app=name?getApp(name):getApp(),auth=getAuth(app),db=getFirestore(app),uid=auth.currentUser.uid;
@@ -24,5 +54,25 @@ export async function makeFire(cfg,K,emu,name){
     try{const s=await withTimeout(getDocFromServer(doc(db,b+"meta/owner")),8000);proprio=s.exists()&&s.data().uid===uid?1:0}catch(e){if(e&&e.code==="permission-denied")proprio=0}
     try{rattache=(await withTimeout(getDocFromServer(doc(db,b+"skdev/"+uid)),8000)).exists()?1:0}catch(e){if(e&&e.code==="permission-denied")rattache=0}
     return{proprio,rattache}};
+  /* Le contenu du voyage (ticket 440) : relu sur le serveur puis remplacé en entier, dans la même transaction. « make »
+     reçoit le document (ou null) et rend {doc} à écrire, ou {erreur}. Un seul essai et jamais mis en file : hors ligne,
+     c'est un échec tout de suite. Une réponse trop lente porte le code « timeout » : on ne sait pas si c'est passé. */
+  const cref=doc(db,"trips/"+K+"/voyage/contenu"),delai=(p,ms)=>Promise.race([p,new Promise((_,non)=>setTimeout(()=>non({code:"timeout"}),ms))]);
+  S.contenu=async make=>{if(navigator.onLine===false)throw{code:"unavailable"};
+    try{await withTimeout(waitForPendingWrites(db),10000)}catch(_){throw{code:"unavailable"}} /* rien n'est parti */
+    return delai(runTransaction(db,async t=>{const s=await t.get(cref),r=make(s.exists()?s.data():null);if(r.doc)t.set(cref,r.doc);return r},{maxAttempts:1}),15000)};
+  /* le contenu seul, en direct : il arrive avant les photos rangées à côté de lui */
+  S.suisContenu=(cb,rate)=>onSnapshot(cref,{includeMetadataChanges:true},s=>cb(s.exists()?s.data():null,{cache:s.metadata.fromCache,pending:s.metadata.hasPendingWrites}),rate);
+  /* plusieurs écritures en un seul envoi, gardé pour plus tard sans réseau : [dossier, id, fiche ou null pour supprimer, fusion] */
+  S.lot=L=>{const f=e=>{console.warn("write",e);if(S.onError)S.onError(e)};
+    try{const b=writeBatch(db);L.forEach(([c,id,v,m])=>{const r=doc(db,"trips/"+K+"/"+c+"/"+id);if(v)b.set(r,v,{merge:!!m});else b.delete(r)});b.commit().catch(f)}catch(e){f(e)}};
+  /* Les voyages passés : S.ouvrirVoyages() ouvre leur connexion à part et pose S.voyages ; un échec se réessaie.
+     Le démarrage de la croisière ne l'attend pas. */
+  S.ouvrirVoyages=()=>ouvreVoyages(cfg,emu,name).then(v=>S.voyages=v);
+  let v3=false;try{v3=localStorage.getItem("ion27:v3")==="1"}catch(_){/* stockage refusé : la 3.0 reste éteinte */}
+  if(v3)S.ouvrirVoyages().catch(()=>{/* les voyages passés seront indisponibles, l'écran propose de réessayer ; la croisière marche */});
+  /* essais sur le faux Firebase seulement : relier un compte Google inventé à l'appareil, comme le fait
+     « Se connecter avec Google » du mode skipper (pas de fenêtre Google dans un essai) */
+  if(emu&&globalThis.V3_GOOGLE_LIE&&!S.isGoogle()){try{await linkWithCredential(auth.currentUser,GoogleAuthProvider.credential(globalThis.V3_GOOGLE_LIE));await auth.currentUser.getIdToken(true)}catch(_){/* l'essai le verra */}}
   return S;
 }

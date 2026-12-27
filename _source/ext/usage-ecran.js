@@ -25,7 +25,7 @@ async function usLire(){if(!usPeut()||!ST)return;
   /* une seule semaine refusée peut venir d'une horloge en avance ; toutes, des règles pas encore publiées */
   USETAT=refus===reste.length&&refus>1?"refus":rates?"reseau":"";usDessine()}
 /* Le contenu (séries, épreuves, date du départ), pris dans l'appli elle-même. */
-function usContenu(){return{depart:Date.UTC(VOYAGE.annee,VOYAGE.mois,VOYAGE.depart.j),
+function usContenu(){return{depart:Date.parse(VOYAGE.depart.slice(0,10)) /* minuit à Londres, comme page.js */,
   series:SERIES.map(s=>({id:s.id,nom:s.nom,questions:Object.fromEntries(s.quiz.map(q=>[s.id+"_"+q.id,q.q]))})),
   epreuves:[{id:"ordre",nom:"Dans le bon ordre"},{id:"epeler",nom:"Alphabet radio"}]}}
 /* Les totaux de l'équipe, comme le robot, plus des instantanés d'avant (pour les écarts sur 4 semaines). Rien

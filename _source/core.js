@@ -32,10 +32,37 @@ function morceauxLiens(s){const t=String(s==null?"":s),out=[],re=/https:\/\/[^\s
 const okImg=x=>okUrl(x)||(typeof x==="string"&&x.length<350000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x));
 const okDocs=l=>(Array.isArray(l)?l:[]).filter(d=>d&&okId(d.id));
 const STOP_T=["nuit","port","bain"],COK=["fond","vent","prof","large"];
-/* tous les jours du voyage, dans l'ordre, et ceux ouverts aux escales (ni l'arrivée ni le départ) */
-const CDAYS=Object.values(VOYAGE.jours),PDAYS=CDAYS.filter(d=>d!==VOYAGE.roles.premier&&d!==VOYAGE.roles.dernier);
-/* le jour d'une idée (#316) : une escale se propose du dimanche au vendredi, une simple idée n'importe quel jour du voyage */
-const jourIdee=(stop,day)=>(stop?PDAYS:CDAYS).includes(day)?day:"";
+/* ---------- dates du voyage (#435) ----------
+   Calculées à chaque appel, jamais gardées au chargement : la 3.0.0 pourra remplacer le contenu de VOYAGE
+   (sur place) par celui de la base et tout nouveau calcul suivra. Ce qui est dessiné une seule fois au chargement
+   (bouton de l'accueil selon la phase, boutons de la carte détaillée) sera à redessiner à ce moment-là. Pas de
+   « const X=…VOYAGE… » en tête de fichier (U435 le vérifie). Des « function » et non des constantes :
+   app/infos.js s'en sert avant que ce fichier-ci ne soit déroulé. */
+/* date d'un moment « AAAA-MM-JJTHH:MM », à l'heure du téléphone. Découpé à la main : « new Date(texte) » a
+   longtemps varié d'un navigateur à l'autre. */
+function voyageLe(t){const[a,m,j,h,n]=t.split(/\D/).map(Number);return new Date(a,m-1,j,h,n)}
+function departVoyage(){return voyageLe(VOYAGE.depart).getTime()}
+function finVoyage(){return voyageLe(VOYAGE.retour).getTime()}
+/* identifiants des jours du voyage, dans l'ordre, et de ceux ouverts aux escales (ni l'arrivée ni le départ) */
+function joursVoyage(){return VOYAGE.jours.map(j=>j.id)}
+function joursEscale(){return joursVoyage().filter(d=>d!==VOYAGE.roles.premier&&d!==VOYAGE.roles.dernier)}
+/* jours à option longue ; aucun : ni interrupteur, ni total, ni légende (#448) */
+function joursLongs(){return VOYAGE.roles.longues||[]}
+/* date d'un jour (« 2027-08-22 »), et de sa nuit : le dernier matin n'en a pas ; sinon "" */
+function dateDuJour(day){const j=VOYAGE.jours.find(x=>x.id===day);return j?j.le:""}
+function dateNuit(day){return day===VOYAGE.roles.dernier?"":dateDuJour(day)}
+/* nom d'un jour d'après sa date (« vendredi »), et les jours où une escale se propose (« du dimanche au vendredi ») (#113) */
+function nomJour(day){const t=dateDuJour(day);return t?["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][voyageLe(t+"T12:00").getDay()]:""}
+function plageEscale(){const J=joursEscale();return J.length>1?"du "+nomJour(J[0])+" au "+nomJour(J[J.length-1]):J.length?"le "+nomJour(J[0]):"entre l'arrivée et le départ"}
+/* jour du voyage à une date du téléphone, qui change à minuit ; le carnet, lui, attend 4 h (cnJour) */
+function jourLe(d){const n=x=>String(x).padStart(2,"0"),le=d.getFullYear()+"-"+n(d.getMonth()+1)+"-"+n(d.getDate()),j=VOYAGE.jours.find(x=>x.le===le);return j?j.id:""}
+/* « 21 – 28 août 2027 », « 28 août – 4 septembre 2027 », « 30 décembre 2027 – 2 janvier 2028 » (#315, #448) */
+function periode(a,b,sep){const M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+  const[A,B]=[a,b].map(t=>t.split("-").map(Number)),an=A[0]!==B[0];
+  return A[2]+(an||A[1]!==B[1]?" "+M[A[1]-1]:"")+(an?" "+A[0]:"")+" "+sep+" "+B[2]+" "+M[B[1]-1]+" "+B[0]}
+function periodeVoyage(sep){const J=VOYAGE.jours;return periode(J[0].le,J[J.length-1].le,sep)}
+/* le jour d'une idée (#316) : une escale se propose entre l'arrivée et le départ, une simple idée n'importe quel jour du voyage */
+const jourIdee=(stop,day)=>(stop?joursEscale():joursVoyage()).includes(day)?day:"";
 /* un texte reste un texte, un nombre le devient ; tout le reste (objet, liste, vrai/faux) est vidé */
 const txtOf=v=>typeof v==="string"?v:typeof v==="number"&&isFinite(v)?String(v):"";
 const numOf=v=>typeof v==="number"&&Math.abs(v)<=864e13?v:0; /* au-delà, ce n'est plus une date */
@@ -141,7 +168,7 @@ function majCles(prog,days){const de=(c,src)=>Object.keys(src).filter(id=>src[id
 /* changements jamais vus sur ce téléphone, de moins de 30 jours, le plus récent d'abord */
 function majNonVues(cles,vus,now){const V=new Set(vus);return cles.filter(x=>!V.has(x.k)&&now-x.at<=30*864e5).sort((a,b)=>b.at-a.at)}
 /* journée d'un spot, même supprimé : listes = {jour:[ids]} du plus sûr au moins sûr, sinon le jour noté sur sa fiche */
-function jourSpot(id,listes,noms){for(const L of listes)for(const d in L)if((L[d]||[]).includes(id))return d;return noms.find(n=>CDAYS.includes(n))||""}
+function jourSpot(id,listes,noms){for(const L of listes)for(const d in L)if((L[d]||[]).includes(id))return d;return noms.find(n=>joursVoyage().includes(n))||""}
 /* « mardi 8 h », « mardi 8 h 05 » ; au-delà de six jours, la date */
 function quandMaj(at,now){const d=new Date(at),h=d.getHours()+" h"+(d.getMinutes()?" "+String(d.getMinutes()).padStart(2,"0"):"");
   return now-at<6*864e5?["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][d.getDay()]+" "+h:
@@ -199,8 +226,8 @@ function gpsInfo(pos,stops,selId){const here=[pos.la,pos.lo],L=stops.map(o=>({o,
   if(!L.length||L[0].d>60)return{far:true,text:"Tu es loin de la zone de la croisière."};
   const t=L.find(x=>x.o.id===selId)||L[0],nom=t.o.short||t.o.name;
   if(t.d<0.15)return{far:false,id:t.o.id,text:"Tu es à "+nom+"."};
-  const min=Math.round(t.d/5.5*60/5)*5,dur=min<5?"moins de 5 min":min<60?"≈ "+min+" min":"≈ "+Math.floor(min/60)+" h"+(min%60?" "+String(min%60).padStart(2,"0"):"");
-  return{far:false,id:t.o.id,text:nom+" à "+t.d.toFixed(1).replace(".",",")+" MN à vol d'oiseau, "+dur+" à 5,5 nœuds"}}
+  const min=Math.round(t.d/VOYAGE.noeuds*60/5)*5,dur=min<5?"moins de 5 min":min<60?"≈ "+min+" min":"≈ "+Math.floor(min/60)+" h"+(min%60?" "+String(min%60).padStart(2,"0"):"");
+  return{far:false,id:t.o.id,text:nom+" à "+t.d.toFixed(1).replace(".",",")+" MN à vol d'oiseau, "+dur+" à "+String(VOYAGE.noeuds).replace(".",",")+" nœuds"}}
 
 /* Position telle qu'elle se dit à la radio : degrés et minutes décimales (#146). L'arrondi se fait
    sur le total des dixièmes de minute, pour ne jamais dire « 60,0' ». */
@@ -372,8 +399,8 @@ function quizHard(docs,ids,me,max){const D=docs.filter(d=>ids.includes(d.id)&&Ob
 
 /* ---------- carnet de bord ----------
    carnet : ce qui est publié (skipper seul). carnetp : les propositions de l'équipage. */
-function cleanCarnet(l){return okDocs(l).filter(d=>CDAYS.includes(d.day)).map(d=>({id:d.id,day:d.day,text:String(d.text==null?"":d.text).slice(0,400),img:okImg(d.img)?d.img:"",by:okId(d.by)?d.by:"",...(cnPos(d.pos)?{pos:cnPos(d.pos)}:{}),at:typeof d.at==="number"&&isFinite(d.at)?d.at:0}))
-  .filter(d=>d.text||d.img).sort((a,b)=>CDAYS.indexOf(a.day)-CDAYS.indexOf(b.day)||a.at-b.at)}
+function cleanCarnet(l){const J=joursVoyage();return okDocs(l).filter(d=>J.includes(d.day)).map(d=>({id:d.id,day:d.day,text:String(d.text==null?"":d.text).slice(0,400),img:okImg(d.img)?d.img:"",by:okId(d.by)?d.by:"",...(cnPos(d.pos)?{pos:cnPos(d.pos)}:{}),at:typeof d.at==="number"&&isFinite(d.at)?d.at:0}))
+  .filter(d=>d.text||d.img).sort((a,b)=>J.indexOf(a.day)-J.indexOf(b.day)||a.at-b.at)}
 /* ---------- position notée et livre de bord (#315) ----------
    La position est arrondie au millième de degré (environ 100 m) ; hors de la zone des escales, elle
    n'est pas gardée. « pos-<hasard> » : un « On est là » du skipper. « bord-<jour> » : le livre de bord. */
@@ -382,9 +409,9 @@ function cnDansZone(p,pts){if(!p||!pts.length)return false;const la=pts.map(x=>x
   return p.la>=Math.min(...la)-m&&p.la<=Math.max(...la)+m&&p.lo>=Math.min(...lo)-m&&p.lo<=Math.max(...lo)+m}
 /* l'escale à moins de 2 milles, la plus proche ; sinon rien (« en mer ») */
 function cnPres(p,spots){let best=null,d=2;spots.forEach(o=>{const x=distNm([p.la,p.lo],[o.la,o.lo]);if(x<d){d=x;best=o}});return best}
-function cleanIci(l){return okDocs(l).filter(d=>d.id.startsWith("pos-")&&CDAYS.includes(d.day)&&cnPos(d.pos)).map(d=>({id:d.id,day:d.day,at:wxNum(d.at,0,1e14)?d.at:0,...cnPos(d.pos)})).sort((a,b)=>a.at-b.at)}
+function cleanIci(l){return okDocs(l).filter(d=>d.id.startsWith("pos-")&&joursVoyage().includes(d.day)&&cnPos(d.pos)).map(d=>({id:d.id,day:d.day,at:wxNum(d.at,0,1e14)?d.at:0,...cnPos(d.pos)})).sort((a,b)=>a.at-b.at)}
 const BORDNIV=["plein","¾","½","¼","vide"],cnHeure=h=>typeof h==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(h)?h:"";
-function cleanBord(l){const out={};okDocs(l).forEach(d=>{if(!CDAYS.includes(d.day)||d.id!=="bord-"+d.day)return;const o={},txt=(v,n)=>typeof v==="string"?v.slice(0,n):"";
+function cleanBord(l){const out={};okDocs(l).forEach(d=>{if(!joursVoyage().includes(d.day)||d.id!=="bord-"+d.day)return;const o={},txt=(v,n)=>typeof v==="string"?v.slice(0,n):"";
   ["dep","arr"].forEach(k=>{if(cnHeure(d[k]))o[k]=d[k]});
   if(wxNum(d.moteur,0,24))o.moteur=Math.round(d.moteur*10)/10;
   if(wxNum(d.baro,870,1085))o.baro=Math.round(d.baro);
@@ -406,7 +433,7 @@ const wxNum=(v,min,max)=>typeof v==="number"&&v>=min&&v<=max;
 function cleanWxPart(p){if(!p||!wxNum(p.kn,0,150)||!wxNum(p.code,0,99)||!wxNum(p.t,-30,60)||!(p.dir===null||wxNum(p.dir,0,360)))return null;
   const o={kn:Math.round(p.kn),dir:p.dir,code:Math.round(p.code),t:Math.round(p.t)};if(wxNum(p.gust,0,200))o.gust=Math.round(p.gust);return o}
 function cleanWx(l){const out={};okDocs(l).forEach(d=>{const w=d.wx;
-  if(!CDAYS.includes(d.day)||d.id!==wxId(d.day)||!w||!wxNum(w.kn,0,150)||!wxNum(w.code,0,99)||!wxNum(w.t,-30,60)||!(w.dir===null||wxNum(w.dir,0,360)))return;
+  if(!joursVoyage().includes(d.day)||d.id!==wxId(d.day)||!w||!wxNum(w.kn,0,150)||!wxNum(w.code,0,99)||!wxNum(w.t,-30,60)||!(w.dir===null||wxNum(w.dir,0,360)))return;
   const o=out[d.day]={day:d.day,kn:Math.round(w.kn),dir:w.dir,code:Math.round(w.code),t:Math.round(w.t),spot:okId(d.spot)?d.spot:"",auto:d.auto===true,demo:d.demo===true};
   if(wxNum(w.kmax,0,150))o.kmax=Math.round(w.kmax);
   if(wxNum(w.gust,0,200))o.gust=Math.round(w.gust);
@@ -438,13 +465,12 @@ function wxMer(h,date){const t=(h&&h.time)||[],L=[];for(let k=9;k<=19;k++){const
 const WXNIV=["calme","tranquille","agité","musclé"];
 const wxVent=w=>w.kmax===undefined?w.kn:Math.max(w.kmax,w.kn);
 const wxNiveau=kn=>kn<10?0:kn<16?1:kn<22?2:3;
-/* Date d'un jour du voyage, mouillage de sa nuit (le samedi du retour prend celle du vendredi) et
+/* Mouillage de la nuit d'un jour (le samedi du retour prend celle du vendredi) et
    journée finie : après 20 h, ici = « AAAA-MM-JJTHH » à l'heure grecque. */
-function wxDate(day,v){const n=Object.keys(v.jours).find(k=>v.jours[k]===day);return v.annee+"-"+String(v.mois+1).padStart(2,"0")+"-"+String(n).padStart(2,"0")}
 function wxNuit(days,day){const d=days[day===VOYAGE.roles.dernier?VOYAGE.roles.finNav:day];return d&&d.night||""}
 function wxFinie(date,ici){return ici>=date+"T20"}
 /* Le jour noté le plus proche d'un jour sans météo (à égalité, le précédent) : sa météo est proposée à la saisie. */
-function wxProche(wx,day){const i=CDAYS.indexOf(day);return CDAYS.filter(d=>d!==day&&wx[d]).sort((a,b)=>Math.abs(CDAYS.indexOf(a)-i)-Math.abs(CDAYS.indexOf(b)-i)||CDAYS.indexOf(a)-CDAYS.indexOf(b))[0]||""}
+function wxProche(wx,day){const J=joursVoyage(),i=J.indexOf(day);return J.filter(d=>d!==day&&wx[d]).sort((a,b)=>Math.abs(J.indexOf(a)-i)-Math.abs(J.indexOf(b)-i)||J.indexOf(a)-J.indexOf(b))[0]||""}
 /* « Enregistrer » remplacerait-il la correction d'un autre ? Oui si la météo notée à la main a changé depuis
    l'ouverture du formulaire et diffère de la saisie. Une météo calculée se remplace sans demander. */
 function wxConflit(avant,ici,saisie){const sig=w=>w?[w.kn,w.dir,w.code,w.t,w.kmax,w.wave].join():"";
@@ -455,25 +481,36 @@ function wxArchive(date,now){return now-Date.parse(date+"T12:00:00Z")>90*864e5}
 function wxCiel(c){return c<=1?"soleil":c<=2?"éclaircies":c===3?"nuageux":c<=48?"brume":c<=67?"pluie":c<=77?"neige":c<=82?"averses":"orage"}
 /* Modification d'un souvenir : on n'envoie que ce qui a changé par rapport à ce qu'on avait
    ouvert, pour ne pas écraser ce qu'un autre a corrigé entre-temps sur un autre champ. */
-/* Corrections de propositions pas encore confirmées par le serveur (journal gardé sur le
-   téléphone : {id:{day,text,img,k:[champs changés]}}). Si la proposition a été publiée sans
-   elles (ou retirée), elles sont « perdues » et à rendre à leur auteur ; sinon, terminées. */
+/* Corrections pas encore confirmées par le serveur (journal gardé sur le téléphone :
+   {id:{day,text,img,k:[champs changés],c:liste corrigée}}). Proposition publiée sans elles (ou
+   retirée) : « perdues », à rendre à leur auteur ; sinon, terminées. Une fiche du carnet (c
+   "carnet") toujours là est terminée, même recorrigée depuis : la rendre ferait un doublon (#367).
+   Sans mot ni photo, il n'y a rien à rendre. */
 function cnPending(j,prop,pub){const done=[],lost=[];
   for(const id of Object.keys(j||{})){const e=j[id]||{},same=x=>(e.k||[]).every(k=>x[k]===e[k]),p=prop.find(x=>x.id===id),q=pub.find(x=>x.id===id);
-    if(p||(q&&same(q)))done.push(id);else lost.push(id)}
+    const arrivee=e.c==="carnet"?!!q:!!(p||(q&&same(q)));
+    if(arrivee||!e.text&&!e.img)done.push(id);else lost.push(id)}
   return{done,lost}}
 function cnPatch(base,next){const p={};for(const k of["day","text","img"])if(next[k]!==base[k])p[k]=next[k];return p}
 /* le lieu noté vaut pour le jour où il a été lu : déplacer un souvenir l'en détache (#315) */
 function cnSansAncienLieu(x,p){return p.day&&x.pos?{...p,pos:null}:p}
+/* ---------- correction en cours, gardée sur le téléphone (#368) ----------
+   {c, id, base : le souvenir ouvert, p : les seuls champs changés, reste : photo à rechoisir}.
+   sansPhoto : une photo se préparait ou a échoué ; le champ vide n'est pas un retrait voulu. null : rien à garder. */
+function cnAGarder(edit,cur,sansPhoto){const p=cnPatch(edit.base,cur);if(sansPhoto&&!cur.img)delete p.img;
+  return Object.keys(p).length||sansPhoto?{c:edit.c,id:edit.id,base:edit.base,p,...(sansPhoto?{reste:1}:{})}:null}
+/* Relue du téléphone : mêmes filtres que le reste, ou null. */
+function cnRelu(d){if(!d||typeof d!=="object"||!["carnet","carnetp"].includes(d.c)||!okId(d.id))return null;
+  const champs=o=>{const r={};if(o&&typeof o==="object"){if(joursVoyage().includes(o.day))r.day=o.day;if(typeof o.text==="string")r.text=o.text.slice(0,400);if(o.img===""||okImg(o.img))r.img=o.img}return r};
+  const base=champs(d.base),p=champs(d.p);
+  if(Object.keys(base).length<3||!Object.keys(p).length&&!d.reste)return null;
+  return{c:d.c,id:d.id,base,p,...(d.reste?{reste:1}:{})}}
 /* ---------- ajouter au carnet (#315) ----------
    Une feuille d'ajout prend jusqu'à CN_MAX photos, une proposition par photo. */
 const CN_MAX=10;
-/* « 21 – 28 août 2027 », d'après les intitulés du premier et du dernier jour (#315) */
-function cnPeriode(a,b,annee){const d=a.split(" "),f=b.split(" ");return d[1]+(d[2]===f[2]?"":" "+d[2])+" – "+f[1]+" "+f[2]+" "+annee}
 /* Jour proposé : celui d'aujourd'hui, et avant 4 h du matin celui de la veille (la soirée). Hors de
-   la croisière : aucun, c'est à la personne de choisir. jours : {numéro du mois: identifiant}. */
-function cnJour(t,annee,mois,jours){const d=new Date(t-4*3600e3);
-  return d.getFullYear()===annee&&d.getMonth()===mois&&jours[d.getDate()]||""}
+   la croisière : aucun, c'est à la personne de choisir. */
+function cnJour(t){return jourLe(new Date(t-4*3600e3))}
 /* Brouillon relu du téléphone : mêmes filtres que le reste, ou null s'il n'y a rien à garder. */
 function cnBrouillon(d){if(!d||typeof d!=="object")return null;
   const imgs=(Array.isArray(d.imgs)?d.imgs:[]).filter(x=>x&&okId(x.id)&&x.img&&okImg(x.img)).slice(0,CN_MAX).map(x=>({id:x.id,img:x.img}));
@@ -481,7 +518,7 @@ function cnBrouillon(d){if(!d||typeof d!=="object")return null;
   const reste=d.reste>0&&d.reste<=CN_MAX?Math.floor(d.reste):0;
   if(!imgs.length&&!text&&!reste)return null;
   /* lost : la correction refusée que ce brouillon remplace, à retirer du journal une fois envoyée */
-  return{day:CDAYS.includes(d.day)?d.day:"",text,imgs,...(reste?{reste}:{}),...(okId(d.lost)?{lost:d.lost}:{})}}
+  return{day:joursVoyage().includes(d.day)?d.day:"",text,imgs,...(reste?{reste}:{}),...(okId(d.lost)?{lost:d.lost}:{})}}
 /* Identifiant qu'une proposition n'a pas le droit de prendre en entrant au carnet : la collection
    des propositions est ouverte à tous, elle ne doit écraser ni la météo, ni le livre de bord, ni un
    souvenir déjà publié. */
@@ -551,14 +588,14 @@ function seaRoute(G,a,b){const{la0,lo0,dla,dlo,h,w}=SEA,{g,comp,sea}=G,N=w*h;
 
 /* ---------- alertes d'une journée ----------
    d = {id, miles, types:[types des escales dans l'ordre], night: type de l'endroit où l'on dort}.
-   Règles du voyage : 25 MN au plus, départ tard le premier samedi, retour à la base à temps le
-   vendredi (départ 8 h, 5,5 nœuds, 1 h par escale), une nuit au mouillage (ou à la base). */
-function dayAlerts(d){const a=[],r=VOYAGE.roles;if(d.id===r.dernier)return a;
-  if(d.miles>25)a.push("Plus de 25 MN dans la journée");
-  if(d.id===r.premier&&d.miles>6)a.push("Départ vers 20 h : garder une étape très courte");
-  if(d.id===r.finNav){if(d.types[d.types.length-1]!=="base")a.push("Le vendredi doit finir à la base");
-    else if(d.miles/5.5+d.types.length-1>7.5)a.push("Retour à la base tard (après 15 h 30 en partant à 8 h)")}
-  if(d.id!==r.premier&&d.night!=="nuit"&&d.night!=="base")a.push("Pas de nuit au mouillage");
+   Règles et phrases dans VOYAGE.regles (donnees/voyage.js) ; une règle absente ne dit rien (#113).
+   Le jour du retour est nommé d'après sa date. */
+function dayAlerts(d){const a=[],r=VOYAGE.roles,R=VOYAGE.regles||{};if(d.id===r.dernier)return a;
+  if(R.milles&&d.miles>R.milles)a.push("Plus de "+R.milles+" MN dans la journée");
+  if(R.premier&&d.id===r.premier&&d.miles>R.premier.milles)a.push(R.premier.dit);
+  if(R.retour&&d.id===r.finNav){if(d.types[d.types.length-1]!=="base")a.push("Le "+nomJour(d.id)+" doit finir à la base");
+    else if(d.miles/VOYAGE.noeuds+(d.types.length-1)*R.retour.escaleH>R.retour.heures)a.push(R.retour.dit)}
+  if(R.nuit&&d.id!==r.premier&&d.night!=="nuit"&&d.night!=="base")a.push("Pas de nuit au mouillage");
   return a}
 /* ---------- suppression d'une escale retenue (v1.20.5) ---------- */
 /* Une idée n'est « au programme » que si sa fiche existe encore : supprimée, elle redevient à retenir. */
@@ -715,6 +752,19 @@ const masqueCles=s=>String(s==null?"":s).replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]
 function retourDoc(kind,t,page,v,by,at){
   const txt=masqueCles(t).trim().slice(0,1000);if(!txt)return null;
   return{kind:["souci","idee","erreur"].includes(kind)?kind:"souci",t:txt,page:String(page||"").slice(0,60),v:String(v||"").slice(0,60),by:String(by||"").slice(0,40),at}}
+/* Les remarques que la base n'a pas encore acceptées (#348) : une liste, la plus ancienne d'abord,
+   car plusieurs peuvent être refusées avant qu'on rouvre la fenêtre. Une entrée = {id,k,t,a},
+   a = 1 : à renvoyer. brut = la liste rangée sur le téléphone ; ancien = le message seul des
+   versions d'avant, repris à la suite. Ce qui est illisible est écarté. */
+function retFile(brut,ancien){
+  const lire=s=>{try{return JSON.parse(s)}catch(_){return null}},ok=e=>!!e&&typeof e.t==="string"&&!!e.t;
+  const l=lire(brut),f=(Array.isArray(l)?l:[]).filter(e=>ok(e)&&typeof e.id==="string"),o=lire(ancien);
+  if(ok(o)){let n=0;while(f.some(e=>e.id==="a"+n))n++;f.push({id:"a"+n,k:o.k,t:o.t,a:o.a?1:0})}
+  return f}
+const retAvec=(f,e)=>f.some(x=>x.id===e.id)?f.map(x=>x.id===e.id?e:x):[...f,e];
+const retSans=(f,id)=>f.filter(x=>x.id!==id);
+/* À reproposer : tout sauf ce qui est parti depuis cette ouverture et attend sa réponse. */
+const retAProposer=(f,enVol)=>f.filter(e=>e.a||!enVol.has(e.id));
 /* Le jour du téléphone (« 2027-08-21 »), pas celui de Londres : à bord, le plafond repart à minuit (#129). */
 const jourLocal=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 /* Une erreur à signaler est un défaut de l'appli, pas une coupure de réseau ni un refus de la base. */
@@ -770,14 +820,24 @@ function chiffresSemaine(jours){const mn=jours.map(j=>j.mn).filter(x=>x>=1);
   return{nuits:jours.filter(j=>j.nuit==="nuit").length,total:Math.round(jours.reduce((s,j)=>s+j.mn,0)),min:mn.length?Math.round(Math.min(...mn)):0,max:mn.length?Math.round(Math.max(...mn)):0}}
 
 /* ---------- état de la synchro, en clair (#172) ----------
-   On ne promet « partiront » que si la base tient vraiment des ajouts en file (enAttente) ;
+   On ne promet « partiront » que si la base tient vraiment des modifications en file (enAttente) ;
    avant la première connexion, rien ne peut être gardé. Rend [couleur, texte]. */
 function etatSync(e){
   if(e.demo)return["#3b8bd4",globalThis.DEMO?"Démo : rien n'est gardé":"Mode démo : données gardées sur cet appareil seulement"];
-  if(e.erreur)return["#d64550",!e.connecte?"Pas encore connecté au serveur : nouvel essai en cours.":e.enAttente?"Pas de connexion au serveur pour l'instant. Tes ajouts en attente partiront au retour du réseau.":"Pas de connexion au serveur pour l'instant."];
+  if(e.erreur)return["#d64550",!e.connecte?"Pas encore connecté au serveur : nouvel essai en cours.":e.enAttente?"Pas de connexion au serveur pour l'instant. Tes modifications en attente partiront au retour du réseau.":"Pas de connexion au serveur pour l'instant."];
   if(e.enAttente)return["#f2a03d","Hors ligne : tes modifications partiront au retour du réseau"];
   if(e.copie||e.horsLigne)return["#9aa9b3","Hors ligne : affichage des dernières données reçues"];
   return["#2fa86e","À jour, synchronisé avec l'équipage"]}
+
+/* ---------- suppression en attente (#186) ----------
+   La base ne montre pas qu'une suppression attend : la fiche n'est plus dans la liste. On le note donc sur le
+   téléphone (lire, ecrire), jusqu'à ce que la base ait répondu à tout ce qui était en file (confirmer : une
+   promesse) ; une réponse de refus compte aussi. Seule une suppression pose la marque, jamais un compteur d'usage.
+   Une suppression plus récente annule les réponses attendues avant elle. reprendre() : à la réouverture, et quand une
+   autre fenêtre pose la marque (cette fenêtre attend alors à son tour, même si la première se ferme). */
+function suppSuivi(lire,ecrire,confirmer,change){let n=0;
+  const attendre=()=>{const g=n;confirmer().then(()=>{if(g!==n)return;ecrire(false);change()},()=>{})};
+  return{attente:()=>!!lire(),noter(){n++;ecrire(true);change();attendre()},reprendre(){if(lire()){n++;attendre()}}}}
 
 /* ---------- double toucher (#245) ----------
    Le second toucher d’un bouton à bascule, moins d’une demi-seconde après le premier, défaisait le choix. La liste

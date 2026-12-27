@@ -98,7 +98,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U104 | Lien touché appli ouverte ; visiteur qui revient par l'icône (#149) | unit |
 | U105 | Compte à rebours en jours calendaires, juste le matin du départ (#124) | unit |
 | U106 | Chiffres de la semaine : nuits au mouillage, milles total, plus petite et plus grande journée (#105) | unit |
-| U107 | Synchro : « partiront » seulement avec des ajouts en file, jamais avant la connexion (#172) | unit |
+| U186 | Suppression en attente : gardée jusqu'à la réponse de la base, à la réouverture aussi ; rien sans suppression (#186) | unit |
+| U107 | Synchro : « partiront » seulement avec des modifications en file, jamais avant la connexion (#172) | unit |
 | U120 | Notes d'équipage : une par personne et par escale, identifiant vérifié, texte borné (#144) | unit |
 | U121 | À faire : votes ouverts et sac, plus aucune ligne sur les vols (#143, #280) | unit |
 | U122 | Nouveautés : ajouts des autres jamais vus, même avec une vieille date (#143) | unit |
@@ -131,12 +132,15 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U1310 | Démo : une mise à jour par chemin n’écrit jamais sur les objets de base (#131) | unit |
 | U1311 | Démo : ni dossier, ni fiche, ni compteur nommé « __proto__ » ne touche les objets de base (#131) | unit |
 | U129 | Le plafond des erreurs automatiques suit le jour du téléphone (#129) | unit |
+| U348 | Remarques en attente : liste, reprise du message unique, envois en vol écartés (#348) | unit |
 | U346 | Quand demander qui on est, et quand présenter l’appli (#346) | unit |
 | U3361 | « Le bon plan » : seules les adresses https sont des liens, ponctuation exclue, texte recollé inchangé (#336) | unit |
 | U380 | Lien d'idée avec une apostrophe gardé en %27 ; http, guillemets, chevrons et espaces refusés (#380) | unit |
 | U302 | Glisser en plein écran : gauche suivante, droite précédente ; rien si le geste est court, vertical ou la photo agrandie (#302) | unit |
 | X288 | Hors ligne : fausse page « OK », autre fichier ouvert en page, fausse photo, faux réglages : la bonne copie reste ; une page plus récente est gardée (#288) | auto |
 | U3150 | Carnet : jour proposé, avant 4 h la veille, aucun hors croisière (#315) | unit |
+| U3670 | Correction du skipper : fiche du carnet retirée = perdue, toujours là = arrivée, rien à rendre = terminée (#367) | unit |
+| U3680 | Carnet : correction en cours gardée (seuls les champs changés), relue filtrée (#368) | unit |
 | U3151 | Carnet : brouillon relu filtré, identifiants refusés à la publication (#315) | unit |
 | U3152 | carnet : la période de la semaine, sur un ou deux mois | unit |
 | U3155 | position notée : arrondie, dans la zone seulement, près d'une escale ou en mer ; points reçus filtrés | unit |
@@ -158,8 +162,54 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U330 | Photos du bateau reçues : emplacement connu, JPEG intégré seulement, image vide ignorée (#299) | unit |
 | U193 | Météo : date du jour, mouillage de la nuit (samedi du retour : celui du vendredi), journée finie à 20 h | unit |
 | U170 | Voyage : aucun identifiant de la 2.17 (jours, escales, sorties, trajets, photos) ne disparaît, et chaque rôle désigne un jour ou une escale qui existe | unit |
+| U435 | Dates du voyage relues à chaque appel : les valeurs d'avant pour l'Ionienne, tout suit si le voyage change après le chargement, aucune constante de tête de fichier ne garde une date (#435) | unit |
+| U448 | Voyage sur deux mois ou deux années : jours dans l'ordre, dates, période écrite, jour courant (minuit) et jour du carnet (4 h) ; la fiche du voyage passe dans la base telle quelle, et DAYS0 dit les mêmes jours (#448) | unit |
+| U450 | Règles de journée lues dans le voyage : une règle absente ne dit rien, le bon jour est nommé, vitesse du bateau (#450) | unit |
 | U3201 | Rien de la 3.0 en production (#32) : aucune ligne des fichiers `_source/v3/` dans `index.html` ni `demo/index.html`, `fb.js` sans le repère de la 3.0 (et celui de la recette avec), `fb-entry.js` n'en parle pas, la construction ne les ajoute que pour la recette | unit |
 | U3202 | Écran d'essai de la 3.0 : oui, non ou illisible pour chacun des six points, avec quoi faire | unit |
+| U3951 | « Qui peut lire » un voyage passé (#395) : boutons selon la connexion (mode démo, connexion pas ouverte, pas de compte Google dans « Mode skipper », déconnecté, connecté, voyage choisi), saisie gardée au redessin, titres et adresses protégés, adresse retirée jamais réaffichée, voyage inventé proposé en recette seulement, un message qui dit quoi faire pour chaque erreur (sans promettre « rien n'a changé » hors réseau), compte différent de celui du mode skipper signalé ; les messages de la base sur un voyage passé sont masqués avant le journal de l'appli ; réponse perdue : geste reconnu passé si la liste relue montre l'adresse | unit |
+| U3960 | Voyages passés, 3.0 (#396) : paquet : vide, coupé, autre forme, trop long ; table des photos qui ne tombe pas juste | unit |
+| U3961 | Voyages passés, 3.0 (#396) : filtre : le voyage inventé passe entier ; format inconnu refusé avec un message | unit |
+| U3962 | Voyages passés, 3.0 (#396) : filtre : champs piégés, HTML, liens, nombres hors limites, champs inconnus comptés | unit |
+| U3963 | Voyages passés, 3.0 (#396) : filtre : dates hors voyage et renvois cassés nommés, le reste entre | unit |
+| U3964 | Voyages passés, 3.0 (#396) : documents à écrire : fiche sans image ni nombre de photos, photos sans la raison privée, lots de 3 Mo | unit |
+| U3965 | Voyages passés, 3.0 (#396) : JPEG : rien de caché ne passe (position, tampon, commentaire, suite) ; nettoyage puis contrôle | unit |
+| U3966 | Voyages passés, 3.0 (#396) : import : complet, toute photo fermée, fiche « complet » en dernier, nombres du bilan | unit |
+| U3967 | Voyages passés, 3.0 (#396) : import coupé à chaque écriture puis repris : jamais « complet » avant la fin, aucun doublon, rien renvoyé deux fois | unit |
+| U3968 | Voyages passés, 3.0 (#396) : relance : avertissement d'abord, droits gardés, photo retirée jamais revenue, disparu du fichier retiré | unit |
+| U3969 | Voyages passés, 3.0 (#396) : effacer : accès, photos et dossiers vidés, fiche « retire » ; coupé puis repris ; depuis la recette, jamais un vrai voyage | unit |
+| U3970 | Voyages passés, 3.0 (#397) : lecture : étapes dans l'ordre avec leurs photos, preuve en clair, « Étape inconnue » jamais devinée | unit |
+| U3971 | Voyages passés, 3.0 (#397) : lecture : tri des photos, seules les ouvertes et non cachées pour une personne désignée | unit |
+| U3972 | Voyages passés, 3.0 (#397) : relecture de la base : fiche, jours, lieux et photos abîmés écartés ou réduits, jamais affichés tels quels | unit |
+| U3973 | Voyages passés, 3.0 (#397) : lecture par rôle : propriétaire tout, désigné les seules photos ouvertes et non cachées, les autres le même refus | unit |
+| U3975 | Voyages passés, 3.0 (#396) : filtres durcis : identifiant « constructor », texte énorme, valeur mal écrite nommée, milles au dixième, ferry sans tracé, en-tête d'image avec vignette | unit |
+| U3976 | Voyages passés, 3.0 (#396) : relance, photo qui ne peut pas rentrer : déjà en base, elle se referme et ses textes suivent le fichier ; un raté de lecture ne referme rien ; contenu trop lourd refusé avant que le voyage ne se ferme aux personnes désignées | unit |
+| U3974 | Voyages passés, 3.0 (#396) : relance durcie : champ ôté du fichier effacé en base, image changée refermée, illisible des désignés pendant le remplacement, photo écartée par le filtre jamais retirée | unit |
+| U4010 | Voyages passés, 3.0 : retirer (#401) : délai d'annulation un peu plus court que celui du serveur, demandes d'abord, sens de chaque échec | unit |
+| U4020 | Voyages passés, 3.0 : partager (#402) : adresse mise en forme, fautes de frappe signalées, une ligne par personne, lien sans titre et masquable | unit |
+| U4030 | Voyages passés, 3.0 : garder (#403) : complet se compte sur les images présentes ; une copie ne s'efface que sur une réponse sûre du serveur | unit |
+| U4040 | Voyages passés, 3.0 (#404) : trois couvertures montrées au plus, une retirée ne compte plus, rangements d'un jour | unit |
+| U4050 | Voyages passés, 3.0 (#405) : un trajet dont le départ change perd milles et tracé ; milles tapés gardés ; vol d'oiseau | unit |
+| U4051 | Voyages passés, 3.0 (#405) : relance d'import après des corrections : journées et lieux corrigés, couvertures et photos ajoutées restent | unit |
+| U4052 | Voyages passés, 3.0 (#405) : écriture refusée si le document a changé, rien n'est écrit à moitié | unit |
+| U4053 | Voyages passés, 3.0 (#405) : « appliquer quand même » ne pose que ce qui a été changé ; un total de milles tapé reste | unit |
+| U4054 | Voyages passés, 3.0 (#404) : relance d'import coupée deux fois : les couvertures choisies restent | unit |
+| U4055 | Voyages passés, 3.0 (#405) : fusion étape par étape de deux corrections | unit |
+| U4060 | Voyages passés, 3.0 (#406) : filtre de relecture des ajouts, nom affiché, numéros, envoi déjà passé | unit |
+| U4401 | L'Ionienne en base, 3.0 : contenu d'un voyage : lu en entier, quel que soit l'ordre des champs ; un champ inconnu est laissé de côté (#440) | unit |
+| U4402 | L'Ionienne en base, 3.0 : contenu refusé en entier au premier défaut : format, voyage, taille, types, renvois, liens (#440) | unit |
+| U4403 | L'Ionienne en base, 3.0 : textes à balises légères : gras, caché, lien, nom du bateau ; tout le reste s'affiche tel quel (#440) | unit |
+| U4404 | L'Ionienne en base, 3.0 : changer un texte : noté avec son ancienne valeur ; changé ailleurs, rien n'est écrasé ; une valeur refusée ne passe pas (#440) | unit |
+| U4405 | L'Ionienne en base, 3.0 : annuler : pas à pas jusqu'au premier texte, et l'annulation s'annule ; remettre l'origine aussi (#440) | unit |
+| U4411 | L'Ionienne en base, 3.0 : contenu copié par une version plus ancienne : un lieu, une photo ou un trajet ajoutés ensuite dans le code ne le rendent pas illisible (#440) | unit |
+| U4406 | L'Ionienne en base, 3.0 : l'historique est borné : en nombre et en octets, les plus vieux partent (#440) | unit |
+| U4407 | L'Ionienne en base, 3.0 : vitrine des visiteurs : sans budget, sans passage caché, sans prix, sans historique ni photo du téléphone (#440) | unit |
+| U4408 | L'Ionienne en base, 3.0 : photos des lieux : une vraie image JPEG, un lieu au nom sûr, une légende courte ; une image reste tant qu'un geste peut la rendre (#440) | unit |
+| U4409 | L'Ionienne en base, 3.0 : défaire un geste : la fiche d'avant revient ; changée depuis, on n'y touche pas ; un lieu ajouté est écarté (#440) | unit |
+| U4410 | L'Ionienne en base, 3.0 : les textes pris dans les pages du code tiennent dans les blocs connus ; chaque champ de l'écran existe (#440) | unit |
+| U3980 | Voyages passés, 3.0 (#398) : carte : voile en trait plein, autres moyens à part, tracé absent « estimé », jour inconnu = trait interrompu | unit |
+| U3981 | Voyages passés, 3.0 (#398) : milles : la voile seulement ; « au moins » quand un jour en voilier n'a pas de nombre | unit |
+| U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
 | U162 | Restauration : le lien visiteur du jour n'est ni écrit ni supprimé ; base perdue il est remis coupé ; clé mal formée ignorée (#274) | unit |
 | U163 | Sauvegarde : tout dossier que l'appli lit ou écrit est copié ou exclu exprès, et « Restaurer » les propose tous (#274) | unit |
@@ -188,6 +238,11 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F7 | Lien coupé : le téléphone d'un autre skipper, revenu en ligne, ne le rouvre pas (#136) | auto (émulateur) |
 | F11 | Météo du carnet : créée par le skipper sous les vraies règles, lue par l'équipage, correction jamais recouverte (#35) | auto (émulateur) |
 | F13 | Recette, 3.0 à l'essai (#32) : la page de recette construite pour de bon ; « Essayer la 3.0 » puis « Vérifier mon compte » donne six réponses par oui ou non, sans adresse ni identifiant, sans rien écrire dans le vrai voyage | auto (émulateur) |
+| F16 | Recette, 3.0 à l'essai (#395) : pas de connexion proposée sans compte Google relié dans « Mode skipper » ; le skipper se connecte aux voyages passés avec le même identifiant, sans changer l'identité de l'appareil ; connexion ratée et refus de la base dits à l'écran ; double toucher : un seul voyage inventé, un seul accès ; saisie gardée après un refus ; changement de compte raté : on reste connecté ; « Ne plus essayer la 3.0 » ferme la session des voyages ; réseau coupé : message, rien dans le journal du téléphone (ni adresse ni chemin), rien ne part au retour ; champ d'adresse qui garde la main et son curseur au redessin ; voyage inventé avec ses dates ; « Actualiser » montre un accès donné ailleurs ; adresse refusée, adresse en majuscules rangée en minuscules ; retirer puis remettre ; la personne désignée voit le voyage et aucune adresse d'un autre ; accès retiré puis compte jamais désigné : rien ; déconnexion : rien à l'écran ni dans le téléphone | auto CI |
+| F17 | Recette, 3.0, plusieurs téléphones : le skipper désigne et envoie le lien ; il ouvre le voyage sans invitation 2027, et rien à une autre personne ; une photo retirée disparaît chez l’autre sans recharger ; accès retiré, l’écran se ferme et la copie s’efface (#401, #402, #403) | auto (émulateur) |
+| F18 | Recette, 3.0 : le skipper copie l'Ionienne dans la base et change un texte ; un équipier le voit à l'ouverture ; changé ailleurs, rien n'est écrasé ; base muette, la copie du téléphone (#440) | auto (émulateur) |
+| F15 | Recette, 3.0, page branchée à l'émulateur avec les vraies règles et le vrai accès à la base : le skipper se connecte à part, importe un voyage inventé depuis « Mes voyages » (images sans donnée cachée, toutes fermées), le lit, voit sa carte ; une personne désignée le lit avec la seule photo ouverte, sans commande ; un compte non désigné ne voit rien ; rien n'est rangé dans les téléphones (#396, #397, #398, #400) | auto CI |
+| F14 | Suppression seule sans réseau, vraie base : annoncée, encore après réouverture, puis envoyée (#186) | auto (émulateur) |
 | F9 | Mesure d'usage : deux téléphones s'additionnent, hors ligne compris ; avec un ancien `fb.js`, rien ne bloque et rien n'est compté (#179) | auto (émulateur) |
 | F5 | Aucune différence de texte ni d'image entre deux copies de l'appli | à la demande |
 
@@ -298,6 +353,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E43 | La demande de prénom ne recouvre ni les urgences ni une fiche | auto |
 | E44 | Accueil 360 × 640 avec annonce non lue : « Urgences » visible sans défiler | auto |
 | E45 | Carnet : publier garde la correction pas encore reçue ; hors ligne, message et rien de publié | auto |
+| E3670 | Carnet : la correction du skipper refusée après coup lui est rendue (proposition et page publiée), sans rien republier ni écraser une saisie en cours (#367) | auto |
+| E3680 | Carnet : la correction d'un souvenir survit au rechargement (jour, mot, photo), sans doublon, même avant l'arrivée des souvenirs (#368) | auto |
 | E3150 | Carnet : bouton sur l'accueil, plusieurs photos, brouillon gardé après rechargement, double toucher, « à envoyer » hors ligne (#315) | auto |
 | E3151 | Carnet : proposition à l'identifiant réservé ou déjà au carnet, rien n'est écrasé (#315) | auto |
 | E3153 | Carnet raconté : « Notre semaine », page du jour, « retour » par étapes, photo du lieu signalée, grand texte (#315) | auto |
@@ -349,11 +406,16 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E81 | Abri : la nuit jugée est celle du programme, nommée même sans exposition connue (#175) | auto |
 | E85 | Démo visiteur : aucun appel à la vraie base (#130) | auto |
 | E86 | Compte à rebours : en jours, juste le matin du départ, et à jour quand l'appli reste ouverte (#124) | auto |
+| E435 | Voyage changé après le chargement (comme le fera la 3.0.0) : phase, compte à rebours, date de fin du quiz et jours proposés pour une idée suivent (#435) | auto |
+| E448 | Voyage du 28 août au 4 septembre, puis au nouvel an : barre des jours, « Aujourd'hui », carte « La semaine », période du carnet, jour proposé à 2 h du matin et prévision de l'abri pour la bonne nuit (#448) | auto |
+| E4481 | Voyage sans option longue (liste vide ou absente) : ni interrupteur ni légende, aucun plantage, même avec une escale restée « longue » (#448) | auto |
+| E450 | Phrases de la semaine : identiques pour l'Ionienne ; un autre voyage nomme sa base, ses jours et son vent, ou se tait (#450) | auto |
 | E87 | Petit écran : « Urgences » visible sans défiler, même avec une annonce et la demande de prénom (#101) | auto |
 | E88 | Accueil et « Spots vérifiés » : nuits et milles suivent le programme (#105) | auto |
 | E89 | Éditeur de journée : le texte dit que le trajet contourne la terre (#106) | auto |
 | E90 | Recherche d'idées : le champ reste visible et libre quand la liste défile (#112) | auto |
 | E91 | Étiquettes des fiches et couleurs des « Spots vérifiés » intactes malgré le quiz (#141) | auto |
+| E186 | Hors ligne : une suppression seule est annoncée, après réouverture aussi ; rien à la consultation ; refus sans attente qui reste (#186) | auto |
 | E92 | Hors ligne : revenir au programme d'origine, puis relancer, ne fait pas réapparaître l'ancienne journée (#171) | auto |
 | E93 | Police : un service qui ne répond pas ne retarde pas l'ouverture (#173) | auto |
 | E231 | « Voir comme mes proches » : skipper seul, grisé sans réseau, aperçu sans rien garder, bandeau sans rien couvrir, lien transmis ordinaire (#31) | auto |
@@ -417,6 +479,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E325 | Skipper : une seule liste « Jour » sur la fiche d'un resto, d'une activité ou d'une escale ; le jour choisi est gardé à l'enregistrement et à la réouverture (#325) | auto |
 | E331 | Skipper : sur la fiche d'un resto, neuve ou existante, la liste « Type » prend toute la largeur ; rando et escale gardent deux colonnes (#331) | auto |
 | E129 | Remarque : refus tardif, texte gardé ; erreur automatique refusée muette ; clé visiteur masquée ; toucher à côté ferme sans perdre (#129) | auto |
+| E348 | Remarques : deux messages refusés reviennent tous les deux ; « Annuler » n'abandonne que celui affiché (#348) | auto |
 | E159 | Deux skippers : journée changée ailleurs non écrasée sans avertir (garder ou écraser) ; résa supprimée ailleurs qui ne revient pas seule (#159) | auto |
 | E324 | Mode d'essai : une fiche absente modifiée n'est pas créée et l'échec est annoncé ; une fiche existante change (#324) | auto |
 | E322 | Accueil, petit téléphone debout : annonce trop longue, une ombre dit la suite ; courte, rien de plus (#322) | auto |
@@ -464,7 +527,109 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | B36 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : ajouts des désignés : identifiant à soi (100 au plus), champs fermés, sans adresse ; cachés par toute personne désignée, remis par le propriétaire ; marque de retrait ; qui a écrit, lu par le propriétaire seul | auto (émulateur) |
 | B37 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : historique : marqueur posé par le chef, vitrine coupée d'abord ; le lien d'équipage ne lit ni n'écrit plus, la vitrine est fermée, la recette a le sien ; annuler rouvre, sans la vitrine ; propriétaire sans code sans aucun droit | auto (émulateur) |
 | B38 | Règles de la 3.0 sur émulateur (`voyages-emu.mjs`, lancé avec B3) : voyage déclaré en base par le chef d'un voyage de la liste : marche comme un autre, compteurs d'usage pleins compris ; ni chaîne, ni depuis la recette | auto (émulateur) |
+| B39 | Accès aux voyages passés sur émulateur (`acces-emu.mjs`, lancé avec B3) : le fichier que charge la recette (`_source/v3/fb/voyages.js`) avec les règles de la 3.0. A1 créer sans écraser, remplir, relire ; A2 désigner par adresse et lire ce qui est ouvert, rien écrire, voyage inachevé invisible ; A3 non désigné et anonyme ; A4 retirer puis redonner ; A5 recette et vraie appli séparées (`rec-`) ; A6 hors réseau « unavailable », erreurs réduites à un code ; A7 se connecter, fenêtre fermée, se déconnecter ; A8 réseau coupé puis rétabli (relais) : un accès donné ou retiré, une fiche ou un lot annoncés ratés ne partent pas après coup ; A9 données mal formées ou code piégé : un code d'une liste fermée, jamais le chemin | auto CI |
 | S6 | Recette, sur le téléphone de François : connexion Google dans l'appli installée, puis mode avion | main |
+
+## Voyages passés (3.0, en recette seulement)
+
+L'Ionienne en base : `node _source/tests/contenu-e2e.js [E4401]` (même principe, tickets 440) ; vraies règles : `contenu-emu.mjs`.
+
+Écrans : `node _source/tests/voyages-e2e.js` (construit la recette dans un dossier temporaire, mode démo, voyage inventé de `voyage-invente.js`, images dessinées par le navigateur puis chargées d'une position, d'un tampon caché et d'octets en trop). Vraies règles : `npx firebase emulators:exec --project demo-ion27 "node _source/tests/lire-emu.mjs"`. Pas encore branchés dans les contrôles GitHub.
+
+| N° | Vérification | Type |
+|---|---|---|
+| E3961 | Import : aperçu avant tout envoi, envoi, bilan ; les images parties ne portent ni position, ni tampon, ni octets en trop ; toutes fermées (#396) | auto (voyages-e2e.js) |
+| E3962 | Import coupé par le réseau : pause dite à l'écran, voyage « inachevé » invisible d'un désigné, reprise sans doublon jusqu'à « Complet » (#396) | auto (voyages-e2e.js) |
+| E3963 | Relance sur un voyage complet : prévenu avant, « Ne rien changer » ne change rien ; « Remplacer » garde les droits et retire ce qui a disparu du fichier (#396) | auto (voyages-e2e.js) |
+| E3964 | Fichiers refusés : pas un voyage, coupé, format plus récent, chacun avec sa phrase et sans rien écrire ; une photo illisible est refusée seule (#396) | auto (voyages-e2e.js) |
+| E3965 | Effacer un voyage : question posée, puis plus rien dans la liste, dossiers vidés, fiche gardée « retirée » ; un désigné ne le voit plus (#396) | auto (voyages-e2e.js) |
+| E3966 | Double toucher sur « Importer » : un seul import ; quitter l'écran pendant l'envoi demande confirmation et l'arrête (#396) | auto (voyages-e2e.js) |
+| E3967 | Quitter pendant l'avertissement de relance : l'import s'arrête sans rien changer et l'écran n'attend plus (#396) | auto (voyages-e2e.js) |
+| E3968 | Fermer pendant qu'un voyage se charge : à la réouverture, le voyage s'ouvre encore (#397) | auto (voyages-e2e.js) |
+| E3971 | Lecture par le skipper : liste, voyage, journée, photo en grand, puis un « retour » par écran jusqu'à l'accueil (#397) | auto (voyages-e2e.js) |
+| E3972 | Personne désignée : lit le voyage, ne voit que les photos ouvertes et non cachées, ni import, ni effacement, ni « À vérifier » ; une photo fermée ne s'obtient pas (#397) | auto (voyages-e2e.js) |
+| E3973 | Sans droit : désigné ailleurs, compte Google non désigné, équipier sans Google, voyage inachevé d'un autre : aucun voyage, aucune fuite de titre (#397) | auto (voyages-e2e.js) |
+| E3974 | Petit écran, mode sombre, texte agrandi, paysage : rien ne déborde sur la liste, le voyage, la journée, la carte et l'import (#397) | auto (voyages-e2e.js) |
+| E3975 | Sans réseau : la liste le dit et propose de réessayer, la croisière en cours s'ouvre quand même ; une photo en grand le dit aussi (#397) | auto (voyages-e2e.js) |
+| E3976 | Rien du voyage ne reste dans le téléphone : ni stockage, ni cache, ni journal, après import, lecture et fermeture (#397) | auto (voyages-e2e.js) |
+| E3981 | Carte d'un voyage : tracé, points numérotés, légende, liste des étapes ; toucher un point montre l'étape (#398) | auto (voyages-e2e.js) |
+| E3982 | Carte du voyage : toucher un point ou une ligne de la liste montre l'étape ; fond détaillé demandé sans rien dire du voyage, et le dessin simple reste s'il ne vient pas (#398) | auto (voyages-e2e.js) |
+| E4001 | Liste, carte de tous les voyages et années : la croisière en cours en tête, un point par endroit, deux voyages au même endroit se choisissent (#400) | auto (voyages-e2e.js) |
+| E4002 | La croisière en cours ne change pas avec la 3.0 à l'essai : aucune adresse nouvelle appelée, aucune clé de stockage en plus, aucun voyage lu avant de toucher « Mes voyages » (#400) | auto (voyages-e2e.js) |
+| E4003 | L'entrée « Mes voyages » : absente sans « Essayer la 3.0 », pour un visiteur et en aperçu ; la page de production ne contient rien de la 3.0 (#400) | auto (voyages-e2e.js) |
+| E4011 | Retirer une photo : confirmation à l'écran, elle quitte l'écran, la mémoire et la couverture ; « Annuler » la ramène, sans laisser de nom (#401) | auto (voyages-e2e.js) |
+| E4012 | Retirer : sans réseau rien ne part ; réponse perdue mais écrite, on propose « Annuler » ; réponse perdue et rien d'écrit, on le dit ; déjà retirée par un autre, sans « Annuler » (#401) | auto (voyages-e2e.js) |
+| E4013 | En direct : une photo retirée ailleurs disparaît sans recharger, même affichée en grand ; accès retiré : retour à la liste avec le message commun ; voyage en cours de remplacement : dit comme tel (#401) | auto (voyages-e2e.js) |
+| E4014 | Skipper : demandes de retrait signalées sur la liste et dans le voyage, qui et quand ; « Remettre » efface le nom ; « Effacer » confirme, marque et supprime ; demande changée entre-temps : rien n'est écrit (#401) | auto (voyages-e2e.js) |
+| E4015 | « Annuler » trop tard, ou décidé par le skipper entre-temps : dit « demande au skipper » ; au bout de neuf minutes et demie, le bouton n'est plus proposé (#401) | auto (voyages-e2e.js) |
+| E4016 | Retrait raté alors que la photo est déjà refermée : l'échec est dit, jamais de silence (#401) | auto (voyages-e2e.js) |
+| E4017 | Couverture retirée : la carte de la liste en montre une autre au retour ; retirée ailleurs, liste restée ouverte, elle part au retour sur l'appli (#401) | auto (voyages-e2e.js) |
+| E4018 | Retirée, ou accès retiré, pendant que le voyage finit de s'ouvrir : la photo n'apparaît pas, le voyage ne s'affiche pas ; voyage remplacé entre-temps : relu au retour (#401) | auto (voyages-e2e.js) |
+| E4019 | Retour sur l'appli : la liste reste à l'écran pendant la relecture et si le réseau rate ; une relecture ratée d'un voyage ouvert n'empêche pas une photo retirée de partir au retour suivant (#401) | auto (voyages-e2e.js) |
+| E4021 | Partager : nombre de photos vues, rappel avant le premier accès, adresse mal écrite ou douteuse signalée avant l'envoi, doublon compté une fois, retirer puis remettre, lien sans titre (#402) | auto (voyages-e2e.js) |
+| E4022 | Partager sans réseau ou avec une réponse perdue : rien n'est dit fait à tort, rien ne part en retard (#402) | auto (voyages-e2e.js) |
+| E4023 | Par personne : cocher deux voyages, la même chose se lit depuis chaque voyage ; décocher retire (#402) | auto (voyages-e2e.js) |
+| E4024 | Lien direct : connecté, on arrive sur le voyage ; l'adresse est nettoyée, l'identifiant ne reste nulle part ; « retour » mène à la liste puis à l'accueil ; touché appli ouverte, il ouvre sans recharger (#402) | auto (voyages-e2e.js) |
+| E4025 | Lien direct sans droit : même écran que le voyage existe ou non, ni titre ni nombre, le compte utilisé est montré ; sans Google, connexion d'abord ; sans réseau, jamais l'écran de refus (#402) | auto (voyages-e2e.js) |
+| E4026 | Lien direct : 3.0 éteinte, il propose de l'essayer puis ouvre ; chez un visiteur, il ouvre sans l'inscrire, et « Mes voyages » reste sur l'accueil (#402) | auto (voyages-e2e.js) |
+| E4027 | Par personne : le rappel demandé pour une personne ne reste pas quand on passe à une autre ; l'accès ne part jamais à la mauvaise adresse (#402) | auto (voyages-e2e.js) |
+| E4028 | Adresse retouchée après « Tu voulais dire » : elle n'est pas perdue ; un échec dit après changement de personne ne se colle pas sous un autre nom (#402) | auto (voyages-e2e.js) |
+| E4031 | Garder : poids avant, avancement, « Complet » ; hors ligne la liste, le voyage, les jours, la carte et les grandes photos s'ouvrent ; ni adresse, ni note du skipper, ni photo retirée dans la copie (#403) | auto (voyages-e2e.js) |
+| E4032 | Copie interrompue : « N photos manquent », « Reprendre » ne relit que le reste ; « Ne plus garder » rend la place et le voyage reste lisible (#403) | auto (voyages-e2e.js) |
+| E4033 | Copie et droits : accès retiré, elle s'efface à la prochaine ouverture avec réseau ; panne, réseau muet, quota ou voyage en cours de remplacement ne l'effacent pas ; une photo retirée en sort (#403) | auto (voyages-e2e.js) |
+| E4034 | Réseau muet : au bout de quatre secondes la copie s'affiche ; un refus tardif la ferme (#403) | auto (voyages-e2e.js) |
+| E4035 | Changer de compte : les voyages gardés par l'autre ne se voient pas, hors ligne compris ; se déconnecter les efface après accord (#403) | auto (voyages-e2e.js) |
+| E4036 | Téléphone plein : dit avant si la place manque ; en route, ce que l'essai a pris est rendu, message clair (#403) | auto (voyages-e2e.js) |
+| E4037 | Mise à jour de l'appli : deux versions servies l'une après l'autre, la copie est toujours là ; puis l'appli rechargée sans aucun réseau ouvre le voyage gardé (#403) | auto (voyages-e2e.js) |
+| E4038 | Petit écran, paysage et mode sombre : rien ne déborde sur retirer, photos retirées, partager, par personne, lien refusé et copie du téléphone ; tout bouton fait 44 points de haut ou plus (#403) | auto (voyages-e2e.js) |
+| E4039 | Appli restée ouverte : l'accès retiré efface la copie dès que « Mes voyages » se rouvre avec du réseau, sans redémarrer (#403) | auto (voyages-e2e.js) |
+| E4041 | Le skipper ouvre son propre lien, la fiche a disparu de la base : sa copie, peut-être la dernière, reste et s'ouvre (#403) | auto (voyages-e2e.js) |
+| E4042 | Photo retirée alors que l'écran montre encore la copie : elle quitte aussi le téléphone, grande image comprise (#403) | auto (voyages-e2e.js) |
+| E4043 | Compte refusé par un lien, puis réseau coupé : la copie gardée par l'autre compte ne se voit pas ; elle n'est pas effacée (#403) | auto (voyages-e2e.js) |
+| E4044 | « Ne plus essayer la 3.0 » chez une personne invitée : demande l'accord quand un voyage est gardé ; refusé, rien ne change ; accepté, copies effacées et 3.0 éteinte (#403) | auto (voyages-e2e.js) |
+| E4045 | Changer de compte pendant que la fenêtre Google attend, un voyage rouvert entre-temps : il quitte l'écran ; un voyage lu par un autre compte ne se garde pas (#403) | auto (voyages-e2e.js) |
+| E4046 | Effacer un voyage puis en ouvrir un autre avant la fin : l'autre reste à l'écran, même en chargement ; la liste ne propose plus l'effacé et reste utilisable (#400) | auto (voyages-e2e.js) |
+| E4047 | « Ne plus essayer la 3.0 » quand le téléphone refuse d'effacer les copies : une fenêtre le dit avant de recharger, et la marque reste (#403) | auto (voyages-e2e.js) |
+| E4048 | Changer de compte avec « Par personne » ouvert : les adresses de l'ancien compte quittent l'écran ; pendant qu'un voyage s'efface, la page d'un autre le dit ; un voyage effacé n'est plus à cocher et ne reçoit plus d'accès (#402) | auto (voyages-e2e.js) |
+| E4049 | Choisir : montrer une par une (photo proposée « toi seul » : raison et accord), trois couvertures au plus, ranger ailleurs, annuler ; hors ligne rien n'est écrit (#404) | auto (voyages-e2e.js) |
+| E4051 | Corriger : titre, nom, ordre, retirer puis annuler, ajouter un point ; saisie au doigt ; enregistrer puis annuler ; journée changée ailleurs : on choisit ; aucun bouton chez la personne désignée (#405) | auto (voyages-e2e.js) |
+| E4061 | Ajouter : photo et note avec son nom, sans position ; hors ligne « pas encore envoyé » puis un seul envoi ; la même note sur une autre étape est un second ajout ; retirer et annuler ; le skipper nomme et retire (#406) | auto (voyages-e2e.js) |
+| E4401 | L'Ionienne en base : copier l'Ionienne puis rouvrir : les mêmes écrans, pour le skipper, un équipier, un visiteur et sans la 3.0 (#440) | auto (contenu-e2e.js) |
+| E4402 | L'Ionienne en base : un texte changé : enregistré avec ce qu'il remplace, vu par un équipier à l'ouverture suivante, puis remis d'un toucher (#440) | auto (contenu-e2e.js) |
+| E4403 | L'Ionienne en base : une liste : ligne ajoutée, montée, retirée ; ligne vide jetée ; saisie gardée quand la base répond ; quitter demande (#440) | auto (contenu-e2e.js) |
+| E4404 | L'Ionienne en base : deux téléphones sur le même texte : le second voit l'autre version et choisit ; sur deux textes différents, rien ne se perd (#440) | auto (contenu-e2e.js) |
+| E4405 | L'Ionienne en base : sans réseau ou refusé par la base : rien d'enregistré, la saisie reste, la raison est dite (#440) | auto (contenu-e2e.js) |
+| E4406 | L'Ionienne en base : base muette : la copie du téléphone, sinon le voyage du code, complet et annoncé « copie de secours » (#440) | auto (contenu-e2e.js) |
+| E4407 | L'Ionienne en base : contenu illisible, bancal ou piégé en base : l'appli garde la dernière version bonne et le dit ; le skipper peut remettre l'origine (#440) | auto (contenu-e2e.js) |
+| E4408 | L'Ionienne en base : une nouvelle version arrive : sur l'accueil l'appli se rouvre une fois ; pendant une lecture ou une saisie, une pastille attend (#440) | auto (contenu-e2e.js) |
+| E4409 | L'Ionienne en base : fiche d'un lieu et journée modifiées : chaque geste se défait d'un toucher, sauf si la fiche a changé depuis (#440) | auto (contenu-e2e.js) |
+| E4410 | L'Ionienne en base : photo du téléphone sur un lieu : l'équipage la voit ; une version sans la 3.0 garde la photo d'origine ; on la retire (#440) | auto (contenu-e2e.js) |
+| E4411 | L'Ionienne en base : visiteur : ni budget, ni passage caché, ni historique ; lien coupé, la copie part (#440) | auto (contenu-e2e.js) |
+| E4412 | L'Ionienne en base : 3.0 éteinte : l'appli ignore le contenu en base et montre la même chose qu'avant ; votes, idées et carnet intacts (#440) | auto (contenu-e2e.js) |
+| E4413 | L'Ionienne en base : petit écran : chaque texte s'ouvre sans déborder, et « retour » remonte d'un cran à la fois (#440) | auto (contenu-e2e.js) |
+| E4414 | L'Ionienne en base : une mise à jour de l'appli connaît un lieu de plus que le contenu en base : les textes du skipper restent ; un contenu d'une version plus récente ne s'écrase pas (#440) | auto (contenu-e2e.js) |
+| E4415 | L'Ionienne en base : la pastille « Le voyage a changé » laisse libres « Placer ici » et les boutons d'une fiche en cours de saisie (#440) | auto (contenu-e2e.js) |
+| E4416 | L'Ionienne en base : une page Infos du code que la copie ne sait pas lire : l'appli s'ouvre quand même, avec son contenu (#440) | auto (contenu-e2e.js) |
+| L1 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import complet du voyage inventé, mêmes documents que la base en mémoire des essais d'écran | auto (émulateur) |
+| L2 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : qui lit quoi : non désigné, anonyme, désigné (photos ouvertes et non cachées seulement, aucune écriture), rien pendant un import inachevé | auto (émulateur) |
+| L3 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import coupé après chaque écriture puis repris : jamais « complet » avant la fin, même résultat qu'un import d'une traite | auto (émulateur) |
+| L4 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : relance sur un voyage complet : avertissement, droits gardés, photo disparue du fichier retirée | auto (émulateur) |
+| L5 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : effacement coupé puis repris : fiche « retirée », dossiers vidés, accès retirés, plus rien pour personne | auto (émulateur) |
+| S12 | Recette, sur le téléphone de François : importer un vrai voyage préparé (fichier unique), écran allumé jusqu'au bilan ; fond de carte détaillé affiché avec du réseau | main |
+| G1 | Lot « partager et garder » (`partager-emu.mjs`), chaque scénario sur la vraie base d'essai avec les vraies règles et sur la base en mémoire : cacher, annuler, décider : signé et daté par le serveur, dix minutes, « a changé » n'écrit rien (#401, #402, #403) | auto (émulateur) |
+| G2 | Lot « partager et garder » (`partager-emu.mjs`), chaque scénario sur la vraie base d'essai avec les vraies règles et sur la base en mémoire : suivre en direct : photo cachée, accès retiré, arrêt (#401, #402, #403) | auto (émulateur) |
+| G3 | Lot « partager et garder » (`partager-emu.mjs`), chaque scénario sur la vraie base d'essai avec les vraies règles et sur la base en mémoire : accès : tous les accès donnés, les miens, désigner, retirer (#401, #402, #403) | auto (émulateur) |
+| G4 | Lot « partager et garder » (`partager-emu.mjs`), chaque scénario sur la vraie base d'essai avec les vraies règles et sur la base en mémoire : silence et session absente : jamais une liste vide à la place d'une panne (#401, #402, #403) | auto (émulateur) |
+| G5 | Lot « partager et garder » (`partager-emu.mjs`), chaque scénario sur la vraie base d'essai avec les vraies règles et sur la base en mémoire : restauration après un retrait : la photo effacée ne revient pas (#401, #402, #403) | auto (émulateur) |
+| G6 | Lot « partager et garder » (`partager-emu.mjs`), chaque scénario sur la vraie base d'essai avec les vraies règles et sur la base en mémoire : sans invitation : la connexion des voyages s'ouvre seule (#401, #402, #403) | auto (émulateur) |
+| C1 | Lot « corriger et ajouter » (`corriger-emu.mjs`), vraies règles et base en mémoire : refus : photo fermée, écriture d'un jour, ajout d'une autre personne, identifiant usurpé, personne non désignée (#404, #405, #406) | auto (émulateur) |
+| C2 | Lot « corriger et ajouter » (`corriger-emu.mjs`), vraies règles et base en mémoire : ajouter, cacher, annuler, retirer ; un numéro retiré ne se reprend pas (#406) | auto (émulateur) |
+| C3 | Lot « corriger et ajouter » (`corriger-emu.mjs`), vraies règles et base en mémoire : version changée entre-temps : rien n'est écrit (#405) | auto (émulateur) |
+| C4 | Lot « corriger et ajouter » (`corriger-emu.mjs`), vraies règles et base en mémoire : une restauration ne ramène pas un ajout retiré et ne rouvre pas un ajout caché (#406) | auto (émulateur) |
+| K1 | L'Ionienne en base (`contenu-emu.mjs`), vraies règles : le skipper copie, change une fiche avec son geste à défaire, range une photo ; la base rend le contenu à l'identique (#440) | auto (émulateur) |
+| K2 | L'Ionienne en base (`contenu-emu.mjs`), vraies règles : équipier et inconnu refusés sur `contenu`, photos et gestes : écrire, changer, supprimer, en lot (#440) | auto (émulateur) |
+| K3 | L'Ionienne en base (`contenu-emu.mjs`), vraies règles : deux skippers en même temps : deux textes différents restent, le même texte est signalé (#440) | auto (émulateur) |
+| K4 | L'Ionienne en base (`contenu-emu.mjs`), vraies règles : vitrine avec le contenu, lue sans invitation, pas modifiable par un équipier (#440) | auto (émulateur) |
 
 ## Démo à partager
 
@@ -683,6 +848,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.23.0 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
 | 26/12/2026 | v2.24.1 | Liste « Type » d'un resto sur toute la largeur (#331) : E331, qui échoue sans la correction ; E325. |
 | 26/12/2026 | v2.23.1 | Double toucher et fenêtre du prénom (#357) : E3466, qui échouait avant. |
+| 26/12/2026 | v2.27.6 | Second toucher et clavier (#381) : E3466 vérifie que le champ du prénom ne prend pas la main (échouait avant). |
 | 26/12/2026 | v2.24.0 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
 | 26/12/2026 | v2.24.0 | Fin d'épreuve et phrases sous le podium (#285) : U285, E285 ; unitaires, I8, Q, E181, E236, E178 et E153 en local, le reste par GitHub. |
 | 26/12/2026 | v2.24.1 | Restes des photos du bateau (#361) : E3610, qui échoue sans la correction, et E3611 (essai qui manquait) ; E2990 vérifie le message d'envoi ; E2990, E302 et E130 en local, le reste par GitHub. |
@@ -697,6 +863,24 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.26.0 | « Tout est gardé » (#394) : E394, E3941 ; A3, A4, A5, E305, E322 et E346 en local. Sauvegarde des futurs voyages (#408) : U408, U4081, U4082, B10 (`npm run test:backup`) ; toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.27.0 | Barème du quiz (#410) : U410 ; U55, U60 à U62, U135, U181, U285, E47, E105, E134, E181, E285, Q1 à Q9 suivent le nouveau barème ; toute la suite. |
 | 26/12/2026 | v2.27.0 | Barème du quiz (#410) : U410 ; U55, U60 à U62, U135, U181, U285, E47, E134, E181, E285, Q1 à Q9 suivent le nouveau barème ; toute la suite. |
+| 26/12/2026 | v2.27.1 | Règles de la 3.0 et écran d'essai en recette (#32) : B31 à B38 (nouveaux, avec B3, B4, B5, B7 inchangés), U3201, U3202, F13 ; toute la suite émulateur (12 parcours) et les unitaires en local ; trois tours de relecture (testeur : 47 puis 140 attaques). Rien dans la vraie appli : page et `fb.js` identiques à la 2.27.0. |
+| 26/12/2026 | v2.27.1 (3.0 en préparation) | Voyages passés, lot « lire » (#396, #397, #398, #400) : U3960 à U3973, U3980, U3981, U4000 (nouveaux) ; E3961 à E3966, E3971 à E3976, E3981, E3982, E4001 à E4003 (`voyages-e2e.js`, nouveaux) ; L1 à L5 (`lire-emu.mjs`, nouveaux) ; unitaires, lint et contrôles en local. Le fond de carte détaillé et l'import sur un vrai téléphone restent à la main (S12). |
+| 26/12/2026 | v2.27.1 (3.0 en préparation) | Lot « lire », après relecture par architecte, securite et testeur : U3974, U3975, E3967 (nouveaux), L4 complété (lecture en panne, relance coupée, champ ôté, vols réservés) ; 194 unitaires, 18 essais d'écran et L1 à L5 au vert en local. |
 | 26/12/2026 | v2.27.1 | Équipier retiré plus compté (#370) : U370, E370 ; unitaires et E370 en local, toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.27.2 | Règles de la 3.0 et écran d'essai en recette (#32) : B31 à B38 (nouveaux, avec B3, B4, B5, B7 inchangés), U3201, U3202, F13 ; toute la suite émulateur (12 parcours) et les unitaires en local ; trois tours de relecture (testeur : 47 puis 140 attaques). Rien dans la vraie appli : page et `fb.js` identiques à la 2.27.0. |
 | 26/12/2026 | v2.27.3 | Retrait de « Tout est gardé » (#394, demande de François) : E394 et E3941 partent avec lui, A4 vérifie son absence ; #408 et #410 gardés ; toute la suite par GitHub. |
+| 26/12/2026 | v2.27.4 | Carnet, correction gardée au rechargement (#368) : U3680, E3680 ; E24, E27, E315x et toute la suite carnet. |
+| 26/12/2026 | v2.27.5 | Suppression en attente annoncée (#186) : U186, E186, F14 ; toute la suite. |
+| 26/12/2026 | v2.27.7 | Correction du skipper refusée après coup (#367) : U3670, E3670 ; E46, E3680 et la suite carnet. |
+| 26/12/2026 | v2.27.8 | « Une remarque » garde tous les messages non acceptés (#348) : U348, E348, E129, E60 ; unitaires et remarques en local, toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.27.9 | Accès par personne aux voyages passés, en recette (#395) : U3951, F16, B39 (A1 à A9) nouveaux ; unitaires, B39 et F16 en local, toute la suite par GitHub à la recette. Rien dans la vraie appli : `fb.js` identique. |
+| 26/12/2026 | v2.27.9 (3.0 en préparation) | Lot « lire » branché au vrai accès à la base (#395) : F15 (nouveau), L1 à L5 joués avec `fb/voyages.js` ; échelle de météo 1 à 4 (U3975) ; import à blanc des 12 voyages préparés, hors dépôt : 97 jours, 190 étapes, 110 lieux, 162 photos, 1 833 milles, aucun refus (#399). |
+| 26/12/2026 | v2.27.9 (3.0 en préparation) | Lot « lire », seconde relecture de securite : U3976, E3968 (nouveaux) ; fichier rechoisi après une pause repris sans aperçu seulement si c'est le même voyage ; 197 unitaires, 19 essais d'écran |
+| 26/12/2026 | v2.27.10 (3.0 en préparation) | Lot « partager et garder » (#401, #402, #403) : U4010, U4020, U4030, E4011 à E4019, E4021 à E4028, E4031 à E4044, G1 à G6, F17 (nouveaux) ; B31 à B38 rejoués après la précision de la règle d'annulation. Rien dans la vraie appli : `index.html`, `fb.js` et `sw.js` identiques. |
+| 26/12/2026 | v2.27.10 (3.0 en préparation) | Relectures du lot réuni : E4045 à E4048 (nouveaux), E4028, F16, U3951 et B33, B35, B36 complétés ; 204 unitaires, 53 essais d'écran 3.0 et suites de l'émulateur en local, toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.27.11 | Dates du voyage relues à chaque appel (#435) : U435, E435 (nouveaux, E435 échoue sur la 2.27.9) ; toute la suite ; écrans comparés à la 2.27.9 en équipier et en skipper, avant, à bord et après (96 vues) : seul l'ordre de dessin des noms de la carte varie, comme de la 2.27.9 à elle-même. |
+| 26/12/2026 | v2.27.10 (3.0 en préparation) | Lot « corriger et ajouter » (#404, #405, #406) : U4040, U4050 à U4055, U4060, E4049, E4051, E4061, C1 à C4 (nouveaux) ; deux tours de relecture (testeur, sécurité). Pas en recette, rien dans la vraie appli. |
+| 26/12/2026 | v2.27.12 | Voyage sur deux mois, avec ou sans option longue (#448) : U448, E448, E4481 (nouveaux) ; U193, U3150, U3152, U170, U435, E435 lisent la nouvelle forme, mêmes valeurs attendues ; toute la suite ; écrans comparés à la 2.27.11, cinq écrans de plus (premier et dernier jour, option longue, légende), trois fuseaux. |
+| 26/12/2026 | v2.27.13 (3.0 en préparation) | « Corriger et ajouter » (#404, #405, #406) réuni aux 2.27.11 et 2.27.12 : unitaires, essais d'écran 3.0 et émulateur en local, toute la suite par GitHub à la recette. |
+| 26/12/2026 | v2.27.14 | Règles et phrases de la semaine dans les données du voyage (#450) : U450, E450 (nouveaux) ; U31 inchangé et vert ; écrans comparés à la 2.27.12, puis 2.27.13 reprise. |
+| 27/12/2026 | v2.27.15 (3.0 en préparation) | L'Ionienne en base (#440) : U4401 à U4411, E4401 à E4416 (`contenu-e2e.js`), K1 à K4 (`contenu-emu.mjs`), F18 (nouveaux) ; écrans comparés avant et après la copie, pour skipper, équipier et visiteur (accueil, pages, sept jours, toutes les fiches) ; toute la suite par GitHub à la recette. |

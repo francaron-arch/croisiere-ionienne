@@ -69,6 +69,7 @@ async function phone(k, { sk = false, me = null, vieuxFb = false, meteo = null, 
     if (meteo && /open-meteo\.com\/v1\/(forecast|archive)\?.*start_date=/.test(u)) { const d = /start_date=([0-9-]+)/.exec(u)[1], h = Array.from({ length: 24 }, (_, i) => d + 'T' + String(i).padStart(2, '0') + ':00');
       return r.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ hourly: { time: h, temperature_2m: h.map(() => 28), weather_code: h.map(() => 1), wind_speed_10m: h.map(() => meteo), wind_direction_10m: h.map(() => 315) } }) }); }
     if (u.startsWith(BASE + '/config.js')) return r.respond({ status: 200, contentType: 'text/javascript', body: CONFIG });
+    if (p.coupe && u.startsWith('http://127.0.0.1:' + EMU.fs)) return r.abort(); /* la base ne répond plus (F13) */
     if (u.startsWith(BASE) || u.startsWith('data:') || u.startsWith('http://127.0.0.1:' + EMU.fs) || u.startsWith('http://127.0.0.1:' + EMU.auth)) return r.continue();
     r.abort();
   });
@@ -263,6 +264,205 @@ const TESTS = [
     await until(() => p.evaluate(() => /propriétaire du voyage : oui/.test((document.querySelectorAll('.v3l li')[2] || {}).textContent || '')), 'propriétaire de la recette reconnu');
     return [p];
   }],
+  ['F16', 'Recette, 3.0 à l’essai : le skipper se connecte à part, crée un voyage inventé, désigne une adresse ; elle le voit, puis plus (#395)', async k => {
+    const p = await phone(k, { sk: true, rec: true, site: siteRecette() }), base = 'rec_' + k, T = Date.now(), mel = n => n + '-' + T + '@example.com';
+    const cred = n => JSON.stringify({ sub: 'g-' + n + '-' + T, email: mel(n), email_verified: true }), compte = c => p.evaluate(x => { window.V3_GOOGLE_ESSAI = x; }, c);
+    const menu = async () => { await click(p, '#goCrew'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]');
+      await until(() => p.evaluate(() => { const x = document.querySelector('#whoM.on'); if (x) x.classList.remove('on'); return true; }), 'prénom'); };
+    const bloc = () => p.evaluate(() => document.getElementById('crewP').textContent), vu = async (re, quoi, ms) => { try { return await until(async () => re.test(await bloc()), quoi, ms); } catch (e) { throw new Error(e.message + ' ; bloc : …' + (await bloc()).split('qui peut lire').pop().slice(0, 400)); } };
+    const appareil = async () => JSON.stringify((await db.collection('trips/' + base + '/skdev').get()).docs.map(d => d.id));
+    await menu(); await until(() => p.$('[data-v3t]'), 'bloc de la 3.0'); ok(!(await p.$('[data-va]')) && !/qui peut lire/.test(await bloc()), '« qui peut lire » montré 3.0 éteinte');
+    await Promise.all([p.waitForNavigation(), click(p, '[data-v3t]')]);
+    await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper après rechargement');
+    const avant = await appareil(), uid = JSON.parse(avant)[0];
+    /* skipper sans compte Google dans « Mode skipper » : pas de connexion proposée ici */
+    await menu(); await vu(/d'abord avec Google dans « Mode skipper »/, 'consigne sans compte Google'); ok(!(await p.$('[data-va="co"]')), 'connexion proposée sans compte Google relié');
+    /* le compte Google relié à l'appareil, comme par « Se connecter avec Google » du mode skipper (à l'essai : au rechargement) */
+    await p.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; }, cred('sk')); await p.reload({ waitUntil: 'load' });
+    await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper après rechargement');
+    await menu(); await until(() => p.$('[data-va="co"]'), 'bouton de connexion aux voyages passés', 30000);
+    /* connexion ratée : un message, rien de changé */
+    await compte('pas un compte'); await click(p, '[data-va="co"]'); await vu(/Ça n'a pas marché/, 'message après une connexion ratée');
+    /* connexion avec le même compte : même identifiant que l'appareil, qui garde sa place dans la croisière */
+    /* le téléphone retient encore le compte d'avant, dont la session a expiré : se connecter ici l'oublie (ses copies ne se montrent plus) */
+    await p.evaluate(() => localStorage.setItem('ion27:vyc', 'compte-d-avant'));
+    await compte(cred('sk')); await click(p, '[data-va="co"]');
+    await until(() => p.evaluate(() => localStorage.getItem('ion27:vyc') !== 'compte-d-avant'), 'compte d’avant encore retenu après la connexion d’un autre');
+    await vu(new RegExp('Connecté pour les voyages passés avec ' + mel('sk').replace(/\./g, '\\.')), 'compte connecté'); await vu(/Aucun voyage passé à toi ici/, 'liste vide');
+    ok((await admin.auth().getUserByEmail(mel('sk'))).uid === uid, 'le compte des voyages passés n’est pas celui de l’appareil');
+    ok(await appareil() === avant && await p.evaluate(() => document.documentElement.classList.contains('isSk')), 'la connexion aux voyages a changé l’identité de l’appareil');
+    /* pas encore propriétaire Google : la base refuse le voyage inventé, et l'écran le dit */
+    await click(p, '[data-va="inv"]'); await vu(/La base a refusé/, 'refus dit à l’écran');
+    for (const t of [base, k]) { await db.doc('trips/' + t + '/meta/owner').set({ uid }); await db.doc('trips/' + t + '/skdev/' + uid).set({ code: 'codeskipper123' }); }
+    await db.doc('skippers/' + uid).set({ k: base });
+    /* deux touchers coup sur coup : un seul voyage */
+    await p.evaluate(() => { const b = document.querySelector('[data-va="inv"]'); b.click(); b.click(); }); await until(() => p.$('[data-va="v"]'), 'voyage inventé dans la liste');
+    const fiches = (await db.collection('voyages').where('proprio', '==', uid).get()).docs; ok(fiches.length === 1 && /^rec-essai-/.test(fiches[0].id) && fiches[0].data().etat === 'complet', 'voyage inventé mal créé');
+    /* il se lit pour de bon dans « Mes voyages » : deux jours, trois photos ouvertes et une fermée */
+    await click(p, '#goVoy'); await click(p, '#vyB .vyc[data-vy="ouvrir"]'); await until(() => p.evaluate(() => /Voyage inventé/.test(document.getElementById('vyB').innerText) && document.querySelectorAll('#vyB .cnjour img').length === 2), 'voyage inventé lisible'); await click(p, '[data-vy="partage"]');
+    await until(() => p.evaluate(() => /3 photos visibles[\s\S]*1 fermée/.test(document.getElementById('vyB').innerText)), 'photos du voyage inventé'); await click(p, '#vyP [data-vy="fermer"]'); await sleep(400);
+    const v = fiches[0].id, acces = async () => (await db.collection('acces').where('v', '==', v).get()).docs.map(d => d.data().a);
+    /* désigner : adresse refusée (la saisie reste), puis adresse en majuscules rangée en minuscules */
+    await click(p, '[data-va="v"]'); await vu(/toi seul le vois/, 'personne désignée au départ');
+    await p.type('#vaMel', 'pas une adresse'); await click(p, '[data-va="add"]'); await vu(/Ce n'est pas une adresse e-mail/, 'adresse refusée');
+    ok(await p.$eval('#vaMel', x => x.value) === 'pas une adresse', 'saisie effacée après un refus'); await p.$eval('#vaMel', x => { x.value = ''; x.dispatchEvent(new Event('input', { bubbles: true })); });
+    await p.type('#vaMel', ' ' + mel('ami').toUpperCase()); await p.evaluate(() => { const b = document.querySelector('[data-va="add"]'); b.click(); b.click(); }); await until(() => p.$('[data-va="ret"]'), 'personne désignée affichée');
+    ok(JSON.stringify(await acces()) === JSON.stringify([mel('ami')]), 'accès mal enregistré : ' + JSON.stringify(await acces())); ok(await p.$eval('#vaMel', x => x.value) === '', 'saisie gardée après la réussite');
+    /* retirer puis remettre d'un geste */
+    await click(p, '[data-va="ret"]'); await until(() => p.$('[data-va="rem"]'), '« Remettre » proposé'); ok(!(await acces()).length, 'accès pas retiré');
+    await click(p, '[data-va="rem"]'); await until(async () => (await acces()).length === 1 && p.$('[data-va="ret"]'), 'accès remis');
+    /* réseau coupé : le geste échoue, l'écran le dit ; ni l'adresse saisie ni le chemin du voyage ne vont dans le
+       journal du téléphone (la bibliothèque les écrit dans la console) ; réseau revenu, rien n'est parti */
+    await p.setOfflineMode(true); await sleep(1500); /* la coupure redessine le menu : on tape après */ await p.type('#vaMel', mel('horsligne')); await click(p, '[data-va="add"]'); await vu(/Pas de réseau/, 'message sans réseau', 30000);
+    ok(await p.$eval('#vaMel', x => x.value) === mel('horsligne'), 'saisie perdue après un échec');
+    /* le champ garde la main quand le menu se redessine pendant la frappe (une donnée de l'équipage arrive) */
+    await p.$eval('#vaMel', x => { x.value = ''; x.dispatchEvent(new Event('input', { bubbles: true })); }); await p.type('#vaMel', 'abd'); await p.keyboard.press('ArrowLeft');
+    await db.doc('trips/' + base + '/crew/redessin' + T).set({ n: 'Redessin', at: T }); await sleep(1500);
+    ok(await p.evaluate(() => document.activeElement && document.activeElement.id) === 'vaMel', 'le champ d’adresse a perdu la main au redessin');
+    await p.keyboard.type('c'); ok(await p.$eval('#vaMel', x => x.value) === 'abcd', 'après un redessin, la frappe ne continue pas où était le curseur : ' + await p.$eval('#vaMel', x => x.value));
+    await p.$eval('#vaMel', x => { x.value = ''; x.dispatchEvent(new Event('input', { bubbles: true })); }); await p.type('#vaMel', mel('horsligne'));
+    await click(p, '[data-va="ret"]'); await vu(/Pas de réseau/, 'message sans réseau (retirer)', 30000);
+    let range = await p.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage));
+    ok(!range.includes('@example.com') && !range.includes(v) && !/acces\/|voyages\//.test(range), 'adresse ou chemin d’un voyage passé rangé dans le téléphone après un geste raté : ' + (range.match(/.{80}(@example\.com|acces\/|voyages\/).{80}/) || [''])[0]);
+    await p.setOfflineMode(false); await sleep(4000); ok(JSON.stringify(await acces()) === JSON.stringify([mel('ami')]), 'un geste raté sans réseau est parti au retour du réseau : ' + JSON.stringify(await acces()));
+    /* « Actualiser » relit aussi les accès : un accès donné depuis un autre appareil apparaît */
+    await db.doc('acces/' + v + '_' + require('crypto').createHash('sha256').update(mel('deux')).digest('hex')).set({ v, a: mel('deux'), p: uid });
+    /* un voyage effacé garde sa fiche dans la base : il ne se propose plus dans le menu */
+    await db.doc('voyages/rec-efface-' + T).set({ proprio: uid, etat: 'retire', titre: 'Voyage effacé (essai)' });
+    await click(p, '[data-va="li"]'); await vu(new RegExp(mel('deux').replace(/\./g, '\\.')), 'accès donné ailleurs, vu après « Actualiser »'); ok(!/Voyage effacé/.test(await bloc()), 'un voyage effacé reste proposé');
+    await p.$eval('#vaMel', x => { x.value = ''; x.dispatchEvent(new Event('input', { bubbles: true })); });
+    /* changer de compte, fenêtre fermée : on reste connecté, l'écran ne bouge pas */
+    await compte('pas un compte'); await click(p, '[data-va="ch"]'); await vu(/Ça n'a pas marché/, 'changement de compte raté');
+    ok(new RegExp(mel('sk').replace(/\./g, '\\.')).test(await bloc()) && await p.$('[data-va="ret"]'), 'déconnecté par un changement de compte raté');
+    /* la personne désignée, sur ce même téléphone : elle voit le voyage, aucune adresse d'un autre, aucun geste dessus */
+    await compte(cred('ami')); await click(p, '[data-va="ch"]');
+    await vu(/On t'a ouvert\s*Voyage inventé \(essai\)/, 'voyage ouvert à la personne désignée'); let t = await bloc();
+    ok(!t.includes(mel('sk')) && /Aucun voyage passé à toi ici/.test(t) && !(await p.$('[data-va="v"]')) && !(await p.$('[data-va="ret"]')), 'la personne désignée voit trop : ' + t.slice(-300));
+    ok(await appareil() === avant && await p.evaluate(() => document.documentElement.classList.contains('isSk')), 'changer de compte a changé l’identité de l’appareil');
+    /* accès retiré par le skipper : à l'actualisation suivante, plus rien */
+    for (const d of (await db.collection('acces').where('v', '==', v).get()).docs) await d.ref.delete();
+    await click(p, '[data-va="li"]'); await until(async () => !/On t'a ouvert/.test(await bloc()) && /Aucun voyage passé/.test(await bloc()), 'voyage retiré de la liste');
+    /* un compte jamais désigné : même écran */
+    await compte(cred('autre')); await click(p, '[data-va="ch"]'); await vu(new RegExp(mel('autre').replace(/\./g, '\\.')), 'autre compte'); ok(!/On t'a ouvert/.test(await bloc()), 'un compte non désigné voit un voyage');
+    /* se déconnecter : plus rien d'un voyage passé à l'écran ; rien de rangé par l'appli dans le téléphone */
+    await click(p, '[data-va="de"]'); await until(() => p.$('[data-va="co"]'), 'déconnecté'); t = await bloc(); ok(!/Voyage inventé/.test(t) && !t.includes(mel('autre')) && !t.includes(mel('ami')), 'reste d’un voyage après déconnexion');
+    ok(!(await p.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).includes('@example.com'), 'adresse rangée dans le téléphone');
+    /* éteindre la 3.0 en restant connecté : la connexion des voyages se ferme aussi */
+    await compte(cred('ami')); await click(p, '[data-va="co"]'); await vu(new RegExp(mel('ami').replace(/\./g, '\\.')), 'reconnecté');
+    await Promise.all([p.waitForNavigation(), click(p, '[data-v3t]')]); await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper');
+    const garde = await p.evaluate(() => new Promise(r => { const q = indexedDB.open('firebaseLocalStorageDb'); q.onerror = () => r(''); q.onsuccess = () => { try { const g = q.result.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').getAll(); g.onsuccess = () => r(JSON.stringify(g.result)); g.onerror = () => r(''); } catch (e) { r(''); } }; }));
+    ok(!garde.includes(mel('ami')), 'la session des voyages passés est restée sur le téléphone après « Ne plus essayer la 3.0 »');
+    return [p];
+  }],
+  ['F15', 'Recette, 3.0 : le skipper importe un voyage inventé depuis « Mes voyages », le lit et voit sa carte ; une personne désignée le lit sans les photos fermées (#396, #397, #398, #400)', async k => {
+    const INV = require('./voyage-invente.js'), path = require('path'), sha = t => require('crypto').createHash('sha256').update(t).digest('hex');
+    const site = siteRecette(), base = 'rec_' + k, T = Date.now(), mel = n => n + '-' + T + '@example.com', cred = n => JSON.stringify({ sub: 'g-' + n + '-' + T, email: mel(n), email_verified: true });
+    const texte = (x, s) => x.evaluate(s => (document.querySelector(s) || {}).innerText || '', s), vu = (x, re, quoi, ms) => until(async () => re.test(await texte(x, '#vyB')), quoi, ms);
+    /* le skipper : 3.0 allumée, compte Google relié à l'appareil, propriétaire de la recette */
+    const p = await phone(k, { sk: true, rec: true, site });
+    await p.evaluate(() => localStorage.setItem('ion27:v3', '1')); await p.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; }, cred('sk')); await p.reload({ waitUntil: 'load' });
+    await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper après rechargement');
+    const uid = (await db.collection('trips/' + base + '/skdev').get()).docs[0].id;
+    for (const t of [base, k]) { await db.doc('trips/' + t + '/meta/owner').set({ uid }); await db.doc('trips/' + t + '/skdev/' + uid).set({ code: 'codeskipper123' }); }
+    await db.doc('skippers/' + uid).set({ k: base });
+    /* « Mes voyages » : rien n'est lu avant le toucher ; connexion à part, puis le bouton d'import */
+    ok(!(await db.collection('voyages').where('proprio', '==', uid).get()).size, 'un voyage existe déjà');
+    await click(p, '#goVoy'); await until(() => p.$('[data-vy="google"]'), 'connexion proposée au skipper relié à Google', 30000);
+    await p.evaluate(x => { window.V3_GOOGLE_ESSAI = x; }, cred('sk')); await click(p, '[data-vy="google"]'); await until(() => p.$('[data-vy="importer"]'), 'bouton « Importer un voyage »', 30000);
+    /* le fichier : voyage inventé, cinq images dessinées par le navigateur et chargées d'une fausse position */
+    const brut = await p.evaluate(async () => { const out = []; for (let n = 0; n < 5; n++) { const c = document.createElement('canvas'); c.width = 800; c.height = 600; const g = c.getContext('2d'); g.fillStyle = ['#0a3b58', '#14a8bd', '#ff6a3d', '#2a9d8f', '#e9c46a'][n]; g.fillRect(0, 0, 800, 600); g.fillStyle = '#fff'; g.font = '900 120px sans-serif'; g.fillText('Essai ' + (n + 1), 60, 300);
+      const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); out.push([...new Uint8Array(await b.arrayBuffer())]); } return out; });
+    const seg = (m, d) => Buffer.from([0xFF, m, (d.length + 2) >> 8, (d.length + 2) & 255, ...d]), images = {};
+    brut.forEach((o, n) => { const b = Buffer.from(o); images['p00' + (n + 1)] = Buffer.concat([b.subarray(0, 2), seg(0xE1, Buffer.from('Exif\0\0POSITION-SECRETE', 'latin1')), b.subarray(2), Buffer.from('APRES')]); });
+    const f = path.join(require('os').tmpdir(), 'f15-' + T + '.voyage'); fs.writeFileSync(f, INV.paquet(INV.voyage(), images));
+    await click(p, '[data-vy="importer"]'); await until(() => p.$('#vyFichier'), 'choix du fichier'); await (await p.$('#vyFichier')).uploadFile(f);
+    await vu(p, /Îles Inventées[\s\S]*5\s*photos/, 'aperçu avant l\'envoi'); ok(!(await db.collection('voyages').where('proprio', '==', uid).get()).size, 'écrit avant « Importer »');
+    await click(p, '[data-vy="imp-go"]'); await vu(p, /Complet/, 'bilan « Complet »', 60000); fs.unlinkSync(f);
+    /* dans la base : un voyage de recette, complet, cinq photos fermées, images sans rien de caché */
+    const fiches = (await db.collection('voyages').where('proprio', '==', uid).get()).docs; ok(fiches.length === 1 && /^rec-[0-9a-f]{20}$/.test(fiches[0].id) && fiches[0].data().etat === 'complet', 'voyage mal créé : ' + fiches.map(d => d.id + ' ' + d.data().etat));
+    const v = fiches[0].id, photos = (await db.collection('voyages/' + v + '/photos').get()).docs.map(d => d.data()), grandes = (await db.collection('voyages/' + v + '/grandes').get()).docs.map(d => d.data());
+    ok(photos.length === 5 && grandes.length === 5 && photos.every(x => x.ouverte === false && x.cachee === false), 'photos : ' + photos.length + ', grandes : ' + grandes.length);
+    for (const x of photos.concat(grandes)) { const o = Buffer.from(x.img.split(',')[1], 'base64').toString('latin1'); ok(!/POSITION-SECRETE|Exif|APRES$/.test(o), 'image envoyée avec des données cachées'); }
+    ok(!JSON.stringify(fiches[0].data()).includes('iles-inventees') && !('vols' in fiches[0].data()), 'la fiche lue par les désignés porte la clé du fichier ou les vols');
+    /* le skipper lit : voyage, journée, carte */
+    await click(p, '#vyB [data-vy="ouvrir"]'); await vu(p, /Cinq jours autour/, 'voyage ouvert'); ok(await p.$('[data-vy="effacer"]'), '« Effacer ce voyage » absent pour le propriétaire');
+    await click(p, '#vyB [data-vy="jour"]'); await vu(p, /Port Factice[\s\S]*Anse du Leurre/, 'journée');
+    await p.evaluate(() => history.back()); await vu(p, /Cinq jours autour/, 'retour au voyage'); await click(p, '#vyB [data-vy="carte"]'); await until(() => p.$('#vyB svg.vymap .vypt'), 'carte du voyage');
+    /* une personne désignée, sur un autre téléphone, une photo ouverte : elle lit le voyage, cette photo seulement, aucune commande */
+    await db.doc('acces/' + v + '_' + sha(mel('ami'))).set({ v, a: mel('ami'), p: uid }); await db.doc('voyages/' + v + '/photos/p001').update({ ouverte: true });
+    const q = await phone(k, { rec: true, site }); await q.evaluate(() => localStorage.setItem('ion27:v3', '1')); await q.reload({ waitUntil: 'load' });
+    await click(q, '#goVoy'); await until(() => q.$('[data-vy="google"]'), 'connexion proposée à l\'invité', 30000); ok(!/Inventées/.test(await texte(q, '#vyB')), 'voyage montré avant la connexion');
+    await q.evaluate(x => { window.V3_GOOGLE_ESSAI = x; }, cred('ami')); await click(q, '[data-vy="google"]'); await vu(q, /Îles Inventées/, 'voyage dans la liste de la personne désignée', 30000);
+    ok(!(await q.$('[data-vy="importer"]')), 'import proposé à une personne désignée');
+    await click(q, '#vyB .vyc[data-vy="ouvrir"]'); await vu(q, /Cinq jours autour/, 'voyage ouvert par la personne désignée');
+    const vues = await q.evaluate(() => [...new Set([...document.querySelectorAll('#vyB [data-vy="photo"]')].map(e => e.dataset.id))].join());
+    ok(vues === 'p001' && !(await q.$('[data-vy="effacer"]')) && !/À vérifier/.test(await texte(q, '#vyB')), 'la personne désignée voit trop : ' + vues);
+    /* un compte non désigné : rien, la même phrase que pour un compte sans voyage */
+    await q.evaluate(() => document.querySelector('#vyP [data-vy="fermer"]').click());
+    const r = await phone(k, { rec: true, site }); await r.evaluate(() => localStorage.setItem('ion27:v3', '1')); await r.reload({ waitUntil: 'load' });
+    await click(r, '#goVoy'); await until(() => r.$('[data-vy="google"]'), 'connexion proposée', 30000); await r.evaluate(x => { window.V3_GOOGLE_ESSAI = x; }, cred('autre')); await click(r, '[data-vy="google"]');
+    await vu(r, /Aucun voyage passé pour ce compte/, 'compte non désigné', 30000); ok(!/Inventées/.test(await texte(r, '#vyB')), 'voyage montré à un compte non désigné');
+    /* rien du voyage rangé par l'appli dans les téléphones */
+    for (const x of [p, q, r]) ok(!/Invent|Factice|Leurre|@example\.com/.test(await x.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))), 'voyage ou adresse rangés dans le téléphone');
+    return [p, q, r];
+  }],
+  ['F17', 'Recette, 3.0, plusieurs téléphones : le skipper désigne et envoie le lien ; il ouvre le voyage sans invitation 2027, et rien à une autre personne ; une photo retirée disparaît chez l’autre sans recharger ; accès retiré, l’écran se ferme et la copie s’efface (#401, #402, #403)', async k => {
+    process.env.FIREBASE_AUTH_EMULATOR_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:' + EMU.auth;
+    const site = siteRecette(), T = Date.now(), v = 'rec-f17' + T.toString(36), mel = n => n + '-' + T + '@example.com', cred = n => JSON.stringify({ sub: 'g-' + n + '-' + T, email: mel(n), email_verified: true });
+    const texte = (x, s) => x.evaluate(s => (document.querySelector(s) || {}).innerText || '', s), vu = (x, re, quoi, ms) => until(async () => re.test(await texte(x, '#vyB')), quoi, ms).catch(async e => { throw new Error(e.message + ' ; écran : ' + (await texte(x, '#vyP')).slice(0, 300)); });
+    const compte = (x, n) => x.evaluate(c => { window.V3_GOOGLE_ESSAI = c; }, cred(n)), photo = i => db.doc('voyages/' + v + '/photos/' + i).get().then(d => d.data()), acces = () => db.collection('acces').where('v', '==', v).get().then(s => s.docs.map(d => d.data().a));
+    /* le skipper se connecte ; le voyage inventé est posé dans la base à son nom */
+    const p = await phone(k, { rec: true, site }); await p.evaluate(() => localStorage.setItem('ion27:v3', '1')); await p.reload({ waitUntil: 'load' });
+    await click(p, '#goVoy'); await until(() => p.$('[data-vy="google"]'), 'connexion proposée', 30000); await compte(p, 'sk'); await click(p, '[data-vy="google"]'); await vu(p, /Aucun voyage passé/, 'connecté', 30000);
+    const uid = (await admin.auth().getUserByEmail(mel('sk'))).uid, img = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#14a8bd'; g.fillRect(0, 0, 400, 300); return c.toDataURL('image/jpeg', .7); });
+    await db.doc('voyages/' + v).set({ proprio: uid, etat: 'complet', format: 1, titre: 'Îles Inventées', debut: '2031-05-10', fin: '2031-05-11', vedettes: ['p1', 'p2'], mn: 12, mnSur: true });
+    await db.doc('voyages/' + v + '/jours/2031-05-10').set({ titre: 'Départ inventé' });
+    for (const i of ['p1', 'p2', 'p3']) { await db.doc('voyages/' + v + '/photos/' + i).set({ jour: '2031-05-10', ordre: +i[1], img, src: 'abcdef0' + i[1], po: img.length, l: 400, h: 300, ouverte: i !== 'p3', cachee: false }); await db.doc('voyages/' + v + '/grandes/' + i).set({ img }); }
+    await click(p, '#vyP [data-vy="fermer"]'); await click(p, '#goVoy'); await vu(p, /Îles Inventées/, 'voyage dans la liste'); await click(p, '#vyB .vyc[data-vy="ouvrir"]'); await click(p, '[data-vy="partage"]');
+    await vu(p, /2 photos visibles[\s\S]*1 fermée/, 'écran « Partager »'); await until(() => p.$('#vyMel'), 'accès lus'); await p.type('#vyMel', mel('ami').toUpperCase()); await click(p, '[data-vy="pa-add"]'); await vu(p, /enfants compris/, 'rappel'); ok(!(await acces()).length, 'accès donné avant l’accord');
+    await click(p, '[data-vy="pa-prev"]'); await until(async () => (await acces()).join() === mel('ami'), 'accès dans la base'); await p.evaluate(() => { Object.defineProperty(navigator, 'share', { configurable: true, value: async o => { window.PARTI = o.text; } }); });
+    await click(p, '[data-vy="lien-env"]'); const lien = await until(() => p.evaluate(() => window.PARTI), 'message'), hash = lien.slice(lien.indexOf('#voy')); ok(!/Inventées|2031|@/.test(lien), 'message trop bavard : ' + lien);
+    /* deux téléphones sans invitation (visiteur : l'appli n'ouvre pas la base) : la personne désignée, puis une autre à qui le lien est transféré */
+    const invite = async n => { const x = await phone('sansinvitation', { rec: true, site }); await x.evaluate(() => { localStorage.clear(); localStorage.setItem('ion27:v3', '1'); }); await x.goto('about:blank'); await x.goto(site + '/index.html#v=vitrineinconnue' + T, { waitUntil: 'load' });
+      await x.evaluate(h => { location.hash = h; }, hash); await until(() => x.$('[data-vy="lien-g"]'), 'connexion demandée par le lien', 30000); ok(!/Inventées/.test(await texte(x, '#vyP')), 'titre avant la connexion'); await compte(x, n); await click(x, '[data-vy="lien-g"]'); return x; };
+    const q = await invite('ami'); await vu(q, /Îles Inventées/, 'le lien ouvre le voyage', 30000); const r = await invite('autre'); await vu(r, /ne peut pas s'ouvrir avec ce compte/, 'refus', 30000); ok(!/Inventées/.test(await texte(r, '#vyP')), 'titre montré à un compte non désigné');
+    ok(!(await db.collection('trips/rec_' + k + '/crew').get()).docs.some(d => /ami-|autre-/.test(JSON.stringify(d.data()))), 'une personne inscrite à la croisière par le lien');
+    /* garder, puis retirer une photo : elle quitte le téléphone du skipper sans recharger, et la copie */
+    await click(q, '[data-vy="garder"]'); await click(q, '[data-vy="g-oui"]'); await until(async () => /Complet/.test(await texte(q, '#vyG')), 'copie complète');
+    const ranges = x => x.evaluate(() => new Promise(o => { const d = indexedDB.open('voyages-gardes-rec'); d.onsuccess = () => { const g = d.result.transaction('images').objectStore('images').getAllKeys(); g.onsuccess = () => { d.result.close(); o(g.result); }; g.onerror = () => o(null); }; d.onerror = () => o(null); })); ok((await ranges(q)).length === 2, 'images gardées');
+    await p.evaluate(() => history.back()); await until(() => p.$('#vyB [data-vy="photo"][data-id="p1"]'), 'photo chez le skipper'); await click(q, '#vyB [data-vy="photo"][data-id="p1"]'); await click(q, '#vyZ [data-vy="ret"]'); await click(q, '#vyZ [data-vy="ret-oui"]');
+    await until(async () => (await photo('p1')).cachee === true, 'retirée dans la base'); const c1 = await photo('p1'); ok(c1.cacheePar && c1.cacheeAt, 'demande pas signée'); await until(() => p.evaluate(() => !document.querySelector('#vyB [data-vy="photo"][data-id="p1"]') && /1 demande de retrait/.test(document.getElementById('vyB').innerText)), 'disparue chez le skipper, sans recharger');
+    await until(async () => (await ranges(q)).length === 1, 'photo retirée sortie de la copie');
+    await click(q, '[data-vy="annuler"]'); await until(async () => (await photo('p1')).cachee === false, 'annulée'); ok(!('cacheePar' in await photo('p1')), 'nom resté'); await until(() => p.$('#vyB [data-vy="photo"][data-id="p1"]'), 'revenue chez le skipper');
+    /* de nouveau, puis le skipper efface */
+    await click(q, '#vyB [data-vy="photo"][data-id="p1"]'); await click(q, '#vyZ [data-vy="ret"]'); await click(q, '#vyZ [data-vy="ret-oui"]'); await click(p, '[data-vy="retraits"]'); await vu(p, new RegExp('Demandé par ' + mel('ami').replace(/\./g, '\\.')), 'qui a demandé'); await click(p, '[data-vy="dec-eff"]'); await click(p, '[data-vy="dec-oui"]');
+    await until(async () => !(await photo('p1')) && (await db.doc('voyages/' + v + '/retraits/p1').get()).exists, 'effacée et marquée'); await click(q, '[data-vy="annuler"]'); await until(async () => /demande au skipper/.test(await texte(q, '#vyA')), 'trop tard pour annuler');
+    /* accès retiré pendant la lecture */
+    await p.evaluate(() => history.back()); await click(p, '[data-vy="partage"]'); await click(p, '#vyB [data-vy="pa-ote"]'); await until(async () => !(await acces()).length, 'accès retiré'); await vu(q, /ne peut pas s'ouvrir/, 'écran fermé chez la personne', 30000); ok(!/Inventées/.test(await texte(q, '#vyP')), 'titre resté à l’écran');
+    await until(async () => (await ranges(q)).length === 0, 'copie effacée');
+    for (const x of [p, q, r]) { const reste = await x.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage) + location.href); ok(!/Invent|@example\.com/.test(reste) && !reste.includes(v), 'voyage, identifiant ou adresse rangés dans le téléphone'); ok(!x.logs.some(l => /@example\.com|voyages\/|acces\//.test(l)), 'journal : ' + x.logs.find(l => /@example\.com|voyages\/|acces\//.test(l))); }
+    return [p, q, r];
+  }],
+  ['F18', 'Recette, 3.0 : le skipper copie l’Ionienne dans la base et change un texte ; un équipier le voit à l’ouverture ; changé ailleurs, rien n’est écrasé (#440)', async k => {
+    const site = siteRecette(), R = 'trips/rec_' + k + '/', contenu = async () => (await db.doc(R + 'voyage/contenu').get()).data(), titre = x => x.evaluate(() => document.querySelector('#splash .spc h1').textContent.replace(/\s+/g, ' ').trim()), cv = (x, s) => click(x, '#crB [data-cv' + s);
+    const allume = async (x, me) => { await x.evaluate((k, me) => { localStorage.setItem('ion27:v3', '1'); localStorage.setItem('ion27:me:' + k, me); }, k, me); await x.reload({ waitUntil: 'load' }); };
+    await db.doc(R + 'crew/fran').set({ name: 'François', sk: true }); await db.doc(R + 'crew/paul').set({ name: 'Paul' });
+    const p = await phone(k, { sk: true, rec: true, site }); await allume(p, 'fran'); const t0 = await titre(p);
+    const ecran = async () => { await click(p, '[data-skmenu]'); await cv(p, '="va"][data-d="acc"]'); };
+    await ecran(); await cv(p, '="copie"]'); const d = await until(contenu, 'contenu dans la base', 25000); ok(d.voy === 'ionienne' && d.c.stops.length > 5, 'copie incomplète'); ok(await titre(p) === t0, 'écran changé par la copie : ' + t0 + ' → ' + await titre(p));
+    const change = async v => { await cv(p, '="va"][data-d="p:accueil"]'); await cv(p, '="va"][data-d="c:accueil.titre"]'); await until(() => p.$('#cvF textarea'), 'formulaire'); await p.$eval('#cvF textarea', (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, v); };
+    const envoie = () => p.$eval('#cvF', f => f.requestSubmit());
+    await change('Titre émulateur'); await envoie(); await until(async () => (await contenu()).c.accueil.titre === 'Titre émulateur', 'texte changé dans la base', 25000);
+    const q = await phone(k, { rec: true, site }); await allume(q, 'paul'); await until(async () => await titre(q) === 'Titre émulateur', 'vu par l’équipier', 30000); ok(!(await q.evaluate(() => document.documentElement.classList.contains('isSk'))), 'équipier en skipper');
+    /* le même texte changé ailleurs pendant la saisie */
+    await until(() => p.$('#crB [data-d="c:accueil.titre"]'), 'retour à la page'); await click(p, '#crB [data-d="c:accueil.titre"]'); await until(() => p.$('#cvF textarea'), 'formulaire'); await p.$eval('#cvF textarea', e => { e.value = 'Le mien'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    const a = await contenu(); a.c.accueil.titre = 'Le leur'; a.rev = 'ailleurs01'; await db.doc(R + 'voyage/contenu').set(a); await envoie(); await until(async () => /Changé entre-temps/.test(await txt(p, '#cvF')), 'conflit dit', 25000); ok((await contenu()).c.accueil.titre === 'Le leur', 'écrasé');
+    await cv(p, '="mienne"]'); await until(async () => (await contenu()).c.accueil.titre === 'Le mien', 'ma version mise', 25000);
+    /* base muette : la dernière version reçue, complète */
+    await until(async () => { await sleep(500); return q.evaluate(() => Object.keys(localStorage).some(x => /ion27:cv:/.test(x) && (localStorage.getItem(x.replace(/^rec:/, '')) || '').includes('Le mien'))); }, 'copie du téléphone à jour', 30000);
+    q.coupe = true; await q.reload({ waitUntil: 'load' }); await until(async () => await titre(q) === 'Le mien', 'copie du téléphone sans la base'); await click(q, '#goB'); await until(() => q.$('#cards .card'), 'programme sans la base');
+    return [p, q];
+  }],
   ['F7', 'Lien visiteur coupé : le téléphone d’un autre skipper, revenu en ligne, ne le rouvre pas (#136)', async k => {
     const p = await phone(k, { sk: true, me: 'fran' }), b = await phone(k, { sk: true, me: 'fran' });
     for (const x of [p, b]) { await enter(x); await click(x, '#crewB'); await click(x, '#crT [data-cg="groupe"]'); await click(x, '#crT [data-ct="crew"]'); await click(x, '#crB [data-a="skMenu"]'); }
@@ -309,6 +509,26 @@ const TESTS = [
     await sleep(500); ok((await tot()).ouverte === 2 && !(await v.evaluate(() => Object.keys(localStorage).some(x => x.startsWith('ion27:us:')))), 'compté avec l’ancien fb.js');
     ok(!(await db.collection('trips/' + k + '/retours').get()).size && !/Échec/.test(await txt(p, '#toast') + await txt(q, '#toast')), 'échec ou retour créé');
     return [p, q, v];
+  }],
+  ['F14', 'Suppression seule sans réseau : annoncée, encore après réouverture, puis envoyée et plus d’attente (#186)', async k => {
+    await db.doc('trips/' + k + '/bring/b1').set({ t: 'Enceinte', who: null, at: 1 });
+    const p = await phone(k, { me: 'paul' });
+    const sac = async () => { await enter(p); await click(p, '#crewB'); await click(p, '#crT [data-cg="listes"]'); };
+    const attend = () => p.$eval('#crewDot', d => d.classList.contains('wait'));
+    await sac(); await until(() => p.$('#crB [data-a="delB"]'), 'ligne du sac'); await until(async () => !(await attend()), 'rien en attente');
+    await p.setOfflineMode(true); await click(p, '#crB [data-a="delB"]');
+    await until(attend, 'suppression annoncée'); ok(await read(k, 'bring/b1'), 'partie sans réseau');
+    /* la base du téléphone range la suppression quelques dizaines de ms après le toucher : recharger avant la perdrait */
+    await until(() => p.evaluate(() => new Promise(ok => { const o = indexedDB.open('firestore/[DEFAULT]/demo-ion27/main'); o.onsuccess = () => { const r = o.result.transaction('mutations').objectStore('mutations').count(); r.onsuccess = () => { o.result.close(); ok(r.result > 0); }; }; })), 'suppression rangée sur le téléphone');
+    /* fermée puis rouverte : la page vient du serveur d'essai, la base reste muette */
+    p.coupe = true; await p.setOfflineMode(false);
+    const hl = await p.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }));
+    await p.reload({ waitUntil: 'load' }); await until(attend, 'attente dite à la réouverture', 30000); await sleep(3000); ok(await attend(), 'attente oubliée à la réouverture'); ok(await read(k, 'bring/b1'), 'partie alors que la base est muette');
+    await p.removeScriptToEvaluateOnNewDocument(hl.identifier); p.coupe = false;
+    await p.reload({ waitUntil: 'load' });
+    await until(async () => !(await read(k, 'bring/b1')), 'suppression reçue par la base', 45000);
+    await until(async () => !(await attend()), 'plus d’attente');
+    return [p];
   }],
 ];
 

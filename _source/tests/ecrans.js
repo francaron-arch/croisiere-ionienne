@@ -18,6 +18,9 @@ const BASE = 'http://appli.test';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // toujours la même heure ; HEURE=2027-08-24T10:00:00Z pour regarder pendant ou après la croisière
 const HEURE = process.env.HEURE ? Date.parse(process.env.HEURE) : Date.UTC(2027, 4, 15, 10, 0, 0);
+// HASH='k=demo&s=codeskipper123' : les mêmes écrans vus par le skipper ; TAILLE=320x568 : un petit téléphone (#435)
+const HASH = process.env.HASH || 'k=demo';
+const [LARGE, HAUT] = (process.env.TAILLE || '390x844').split('x').map(Number);
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png', jpg: 'image/jpeg', css: 'text/css' };
 const DB = {
   crew: { fran: { name: 'François', sk: true }, paul: { name: 'Paul' } },
@@ -34,6 +37,12 @@ const ECRANS = [
   ['programme', '#app', entrer],
   ['jour', '#app', async p => { await entrer(p); await clic(p, '#dayBar [data-d="lun"]'); }],
   ['fiche', '#sheet', async p => { await entrer(p); await clic(p, '#dayBar [data-d="lun"]'); await clic(p, '#cards .card:not(.ovc)'); }],
+  /* les jours sans trajet ont leur cadre de carte, et l'option longue ses trajets et ses totaux (#448) */
+  ['premier-jour', '#app', async p => { await entrer(p); await clic(p, '#dayBar [data-d="sam"]'); }],
+  ['dernier-jour', '#app', async p => { await entrer(p); await clic(p, '#dayBar [data-d="s28"]'); }],
+  ['option-longue', '#app', async p => { await entrer(p); await clic(p, '#cards [data-long]'); }],
+  ['jour-long', '#app', async p => { await entrer(p); await clic(p, '#dayBar [data-d="jeu"]'); await clic(p, '#cards [data-long]'); }],
+  ['legende', '#app', async p => { await entrer(p); await clic(p, '#legB'); }],
   ['infos-voyage', '#infoP', p => infos(p, 'voyage')],
   ['infos-carnet', '#infoP', p => infos(p, 'carnet')],
   ['infos-bateau', '#infoP', p => infos(p, 'bateau')],
@@ -53,8 +62,9 @@ async function prendre(browser, racine, dir) {
   fs.mkdirSync(dir, { recursive: true });
   for (const [nom, sel, aller, o = {}] of ECRANS) {
     const ctx = await browser.createBrowserContext(), p = await ctx.newPage(), errs = [];
-    await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+    await p.setViewport({ width: LARGE, height: HAUT, isMobile: true, hasTouch: true });
     p.on('pageerror', e => errs.push(e.message));
+    if (process.env.FUSEAU) await p.emulateTimezone(process.env.FUSEAU); // FUSEAU=America/New_York : l'heure du téléphone (#448)
     await p.setBypassServiceWorker(true);
     await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await p.setRequestInterception(true);
@@ -72,7 +82,7 @@ async function prendre(browser, racine, dir) {
       let n = 1; Math.random = () => (n = (n * 16807) % 2147483647) / 2147483647;
       if (!sessionStorage.getItem('pret')) { sessionStorage.setItem('pret', '1'); localStorage.setItem('ion27db:demo', JSON.stringify(db)); localStorage.setItem('ion27:me:demo', 'paul'); }
     }, HEURE, DB);
-    await p.goto(BASE + '/index.html?local#' + (o.hash || 'k=demo'), { waitUntil: 'load' });
+    await p.goto(BASE + '/index.html?local#' + (o.hash || HASH), { waitUntil: 'load' });
     /* rien ne bouge pendant la photo ; les photos qui défilent à l'accueil sont masquées */
     await p.addStyleTag({ content: '*{animation:none!important;transition:none!important;caret-color:transparent!important}#splash img,#splash [style*="background-image"]{visibility:hidden!important}' });
     await sleep(1500);

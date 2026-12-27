@@ -300,7 +300,7 @@ T('E3463', 'Sans prénom : un geste le demande et repart une fois ; prénom reti
   ok(await has(p, '#todoH [data-todo="qui"]') && await fen(p) === false, 'prénom retiré : bouton absent ou présentation');
   return p;
 });
-T('E3466', 'Sans prénom : un double toucher sur « Je prends » laisse la fenêtre ouverte, sans prénom choisi ; ensuite le prénom écrit prend l\'objet (#357)', async () => {
+T('E3466', 'Sans prénom : un double toucher sur « Je prends » laisse la fenêtre ouverte, sans prénom choisi ; ensuite le prénom écrit prend l\'objet ; le champ du prénom ne prend pas la main (#357, #381)', async () => {
   let p;
   for (const [width, height] of [[360, 640], [390, 844], [430, 932]]) {
     if (p) await p.ctx.close();
@@ -315,6 +315,24 @@ T('E3466', 'Sans prénom : un double toucher sur « Je prends » laisse la fenê
       await p.touchscreen.tap(x, y); await sleep(120); await p.touchscreen.tap(x, y); await sleep(600);
       ok(await fen(p), width + ' : la fenêtre s\'est refermée (' + id + ')');
       ok(!(await p.evaluate(() => localStorage.getItem('ion27:me:demo'))), width + ' : un prénom a été choisi (' + id + ')');
+      await p.click('#whoX'); await sleep(500);
+    }
+    /* le champ du prénom ne prend pas la main au second toucher, même quand il tombe dessus : sinon le clavier monte (#381) */
+    const champ = () => p.evaluate(() => document.activeElement === document.querySelector('#whoF input'));
+    let dessus = 0;
+    for (const [x, y, id] of points) {
+      await p.touchscreen.tap(x, y); await sleep(120);
+      if (await p.evaluate(([x, y]) => document.elementFromPoint(x, y) === document.querySelector('#whoF input'), [x, y])) dessus++;
+      await p.touchscreen.tap(x, y); await sleep(600);
+      ok(!(await champ()), width + ' : le champ a pris la main (' + id + ')');
+      await p.click('#whoX'); await sleep(500);
+    }
+    if (width === 430) {
+      ok(dessus > 0, 'aucun bouton sous le champ : le cas n\'est plus essayé');
+      await p.touchscreen.tap(points[0][0], points[0][1]); await sleep(700);
+      const r = await p.$eval('#whoF input', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      await p.touchscreen.tap(...r); await sleep(300);
+      ok(await champ(), 'touché exprès, le champ ne prend pas la main');
       await p.click('#whoX'); await sleep(500);
     }
     const [x, y, id] = points[0];
@@ -780,7 +798,7 @@ T('P7', 'Carte : sur un petit écran, toute la semaine est visible au-dessus des
 T('R3', 'Page des règles : trouve les voyages du téléphone, ne montre aucune clé, n\'appelle rien', async () => {
   const os = require('os'), path = require('path'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ion27rg-'));
   require('child_process').execFileSync('python3', [path.join(__dirname, '../scripts/regles/page.py'), dir], { stdio: 'ignore' });
-  const html = fs.readFileSync(path.join(dir, 'recette/regles.html')), { empreinte } = require('../scripts/regles/regles.js');
+  let html = fs.readFileSync(path.join(dir, 'recette/regles.html')); const { empreinte } = require('../scripts/regles/regles.js');
   const p = await page(), url = BASE + '/recette/regles.html', appels = [];
   p.removeAllListeners('request'); p.on('request', r => { if (r.url() === url) return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: html }); appels.push(r.url()); r.abort(); });
   const ouvrir = async mem => { await p.goto(url); await p.evaluate(m => { localStorage.clear(); for (const k in m) localStorage.setItem(k, m[k]); }, mem); await p.reload(); await sleep(300); };
@@ -808,6 +826,11 @@ T('R3', 'Page des règles : trouve les voyages du téléphone, ne montre aucune 
   // lien collé dans une phrase
   await ouvrir({}); await lien('Voici (https://francaron-arch.github.io/croisiere-ionienne/#k=clevraie12).'); ok((await copie('#copie')).includes(await empreinte('clevraie12')), 'ponctuation prise dans la clé');
   await p.click('#liste label input'); ok(!(await p.$eval('#texte', e => e.value)), 'texte périmé gardé après un changement de liste');
+  // avec les règles d'avant fournies : le retour arrière rend celles-là, limitées aux mêmes voyages
+  const modele = fs.readFileSync(path.join(__dirname, '../../firestore.rules'), 'utf8'), vieux = path.join(dir, 'avant.rules'); fs.writeFileSync(vieux, modele + '\n// texte d\'avant </script>\n');
+  require('child_process').execFileSync('python3', [path.join(__dirname, '../scripts/regles/page.py'), dir, vieux], { stdio: 'ignore' }); html = fs.readFileSync(path.join(dir, 'recette/regles.html'));
+  await ouvrir({ 'ion27:k': 'clevraie12' }); const r = await copie('#retour'); ok(/texte d'avant <\/script>/.test(r) && r.includes(await empreinte('clevraie12')), 'retour arrière : pas les règles d\'avant'); ok(!/texte d'avant/.test(await copie('#copie')), 'nouvelles règles mêlées aux anciennes');
+  await p.click('#liste label input'); ok(await p.$eval('#retour', e => e.disabled), 'retour arrière possible sans voyage coché');
   ok(!appels.filter(u => !u.endsWith('/favicon.ico')).length, 'appels réseau : ' + appels.join());
   return p;
 });
@@ -1198,6 +1221,87 @@ T('E27', 'Carnet : modifier un souvenir (skipper tout, équipier sa proposition)
   await type('Sans photo'); await save(); d = await read();
   ok(d.carnet.c1.img === '' && d.carnet.c1.text === 'Sans photo', 'photo non retirée');
   await shot(p, 'E27-carnet-modifie');
+  return p;
+});
+T('E3680', 'Carnet : la correction d\'un souvenir survit au rechargement, sans doublon (#368)', async () => {
+  const db = { crew: CREW, carnetp: { p1: { day: 'lun', text: 'La mienne', img: '', by: 'paul', at: 2 } } };
+  const p = await page(); await open(p, { me: 'paul', db }); await carnet(p);
+  const press = async s => { await p.$eval(s, e => e.click()); await sleep(400); };
+  const type = async t => { await p.$eval('#cnB textarea[name="text"]', e => { e.value = ''; }); await p.type('#cnB textarea[name="text"]', t); await sleep(900); };
+  const save = () => press('#cnB form[data-f="carnet"] .acts .btn');
+  const read = () => p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+  const reload = async () => { await p.reload({ waitUntil: 'load' }); await sleep(3500); await carnet(p); };
+  const val = () => p.$eval('#cnB textarea[name="text"]', e => e.value).catch(() => null);
+  const jour = () => p.$eval('#cnB select[name="day"]', e => e.value).catch(() => null);
+  await press('#cnB [data-cn="edit"]'); await type('Corrigée'); await p.select('#cnB form[data-f="carnet"] select', 'mar'); await sleep(900);
+  await reload();
+  ok(/Modifier le souvenir/.test(await txt(p, '#cnB')) && await val() === 'Corrigée' && await jour() === 'mar', 'correction perdue : ' + await val());
+  /* souvenirs pas encore arrivés : ni doublon ni saisie perdue */
+  await p.evaluate(() => { localStorage.setItem('ion27:cache', '1'); const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); window.name = JSON.stringify(x.carnetp); delete x.carnetp; localStorage.setItem(k, JSON.stringify(x)); });
+  await reload(); await save();
+  let d = await read();
+  ok(!d.carnetp && await val() === 'Corrigée' && /pas encore arrivés/.test(await txt(p, '#toast')), 'avant les souvenirs : ' + JSON.stringify(d.carnetp) + ' ' + await txt(p, '#toast'));
+  await p.evaluate(() => { localStorage.removeItem('ion27:cache'); const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); x.carnetp = JSON.parse(window.name); localStorage.setItem(k, JSON.stringify(x)); });
+  await reload(); await save(); d = await read();
+  ok(Object.keys(d.carnetp).join() === 'p1' && d.carnetp.p1.text === 'Corrigée' && d.carnetp.p1.day === 'mar' && d.carnetp.p1.at === 2 && !d.carnet, 'mal enregistrée : ' + JSON.stringify(d.carnetp));
+  await reload(); ok(await val() === null, 'correction enregistrée qui revient');
+  /* abandonnée : ne revient pas */
+  await press('#cnB [data-cn="edit"]'); await type('Jetée');
+  p.once('dialog', () => {}); await p.evaluate(() => { window.confirm = () => true; }); await press('#cnB [data-cn="write"]'); await reload();
+  ok(await val() === null, 'correction abandonnée qui revient');
+  /* autre photo choisie, retrouvée ; publiée entre-temps : le texte reste */
+  await press('#cnB [data-cn="edit"]');
+  await (await p.$('#cnB input[name="file"]')).uploadFile('photos/' + fs.readdirSync('photos').find(f => /\.jpe?g$/.test(f)));
+  await p.waitForFunction(() => document.querySelector('#cnB .cnprev'), { timeout: 20000 }); await type('Avec photo'); await reload();
+  ok(await has(p, '#cnB .cnprev') && await val() === 'Avec photo', 'photo choisie perdue');
+  await p.evaluate(() => { const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); x.carnet = { p1: x.carnetp.p1 }; delete x.carnetp.p1; localStorage.setItem(k, JSON.stringify(x)); });
+  await reload(); await save(); d = await read();
+  ok(!d.carnetp.p1 && d.carnet.p1.text === 'Corrigée' && /publié ou retiré/.test(await txt(p, '#toast')) && await val() === 'Avec photo', 'publié entre-temps : ' + await txt(p, '#toast'));
+  /* photo pas prête à la fermeture */
+  await press('#cnB [data-cn="write"]'); await p.evaluate(() => new Promise(fin => { const o = indexedDB.open('ion27-brouillon', 1); o.onsuccess = () => { const t = o.result.transaction('b', 'readwrite'); t.objectStore('b').put({ c: 'carnet', id: 'p1', base: { day: 'mar', text: 'Corrigée', img: '' }, p: {}, reste: 1 }, 'demo:corr'); t.oncomplete = () => fin(); }; }));
+  await reload(); ok(await val() === null, 'correction d\'un souvenir publié rendue à un équipier');
+  /* redit à chaque réouverture tant que la photo n'est pas rechoisie, même après avoir retapé */
+  await p.evaluate(() => new Promise(fin => { const o = indexedDB.open('ion27-brouillon', 1); o.onsuccess = () => { const t = o.result.transaction('b', 'readwrite'); t.objectStore('b').put({ c: 'carnetp', id: 'p9', base: { day: 'mar', text: 'Corrigée', img: '' }, p: {}, reste: 1 }, 'demo:corr'); t.oncomplete = () => fin(); }; }));
+  await reload(); ok(/pas prête/.test(await txt(p, '#cnB .pherr') || ''), 'photo pas prête non dite : ' + await txt(p, '#cnB'));
+  await type('Retapé'); await reload(); ok(await val() === 'Retapé' && /pas prête/.test(await txt(p, '#cnB .pherr') || ''), 'message perdu au second rechargement');
+  p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e));
+  return p;
+});
+T('E3670', 'Carnet : la correction du skipper refusée après coup lui est rendue, sans rien republier (#367)', async () => {
+  const db = { crew: CREW, carnet: { c1: { day: 'lun', text: 'Publié', img: '', by: 'paul', at: 1 }, c2: { day: 'lun', text: 'Resté', img: '', by: 'paul', at: 3 } }, carnetp: { p1: { day: 'lun', text: 'Proposé', img: '', by: 'paul', at: 2 } } };
+  const p = await page(); await open(p, { sk: true, me: 'paul', db }); await carnet(p);
+  const press = async s => { await p.$eval(s, e => e.click()); await sleep(400); };
+  const type = async t => { await p.$eval('#cnB textarea[name="text"]', e => { e.value = ''; }); await p.type('#cnB textarea[name="text"]', t); await sleep(600); };
+  const save = () => press('#cnB form[data-f="carnet"] .acts .btn');
+  const read = () => p.evaluate(() => JSON.parse(localStorage.getItem('ion27db:demo')));
+  const journal = () => p.evaluate(() => localStorage.getItem('ion27:cnp:demo'));
+  const val = () => p.$eval('#cnB textarea[name="text"]', e => e.value).catch(() => null);
+  const reload = async () => { await p.reload({ waitUntil: 'load' }); await sleep(3500); await carnet(p); };
+  const edit = async id => { if (await has(p, '#cnB form[data-f="carnet"]')) await press('#cnB [data-cn="write"]'); await jourC(p, 'lun'); await press('#cnB [data-cnid="' + id + '"]'); await press('#cnV [data-act="edit"]'); };
+  /* retirée ailleurs pendant que la correction part (écriture montrée après coup, comme Firebase) */
+  const refusee = async (c, id, texte) => {
+    await edit(id); await type(texte);
+    await p.evaluate((c, id) => { const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); delete x[c][id]; localStorage.setItem(k, JSON.stringify(x)); localStorage.setItem('ion27:lent', '1'); }, c, id);
+    await save(); await sleep(1800);
+  };
+  await refusee('carnetp', 'p1', 'Mot retouché');
+  ok(await val() === 'Mot retouché' && /pas passée/.test(await txt(p, '#toast')), 'proposition : texte perdu : ' + await val());
+  let d = await read(); ok(!d.carnetp.p1 && Object.keys(d.carnet).length === 2, 'republié tout seul');
+  await reload(); ok(await val() === 'Mot retouché', 'texte perdu après réouverture');
+  await save(); d = await read(); ok(Object.values(d.carnet).filter(x => x.text === 'Mot retouché').length === 1 && !(await journal()), 'renvoi : ' + JSON.stringify(d.carnet));
+  /* page publiée, avec une autre saisie commencée avant le refus : elle n'est pas écrasée */
+  await edit('c1'); await type('Page retouchée');
+  await p.evaluate(() => { const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); delete x.carnet.c1; localStorage.setItem(k, JSON.stringify(x)); localStorage.setItem('ion27:lent', '1'); });
+  await save(); await press('#cnB [data-cn="write"]'); await type('Autre saisie'); await sleep(1800);
+  ok(await val() === 'Autre saisie', 'saisie en cours écrasée : ' + await val());
+  p.once('dialog', () => {}); await p.evaluate(() => { window.confirm = () => true; }); await press('#cnB [data-cn="write"]'); await sleep(1800);
+  d = await read(); ok(await val() === 'Page retouchée' && !d.carnet.c1, 'page retirée : ' + await val());
+  await press('#cnB [data-cn="write"]'); await reload(); ok(await val() === null && !(await journal()), 'texte abandonné qui revient');
+  /* bien enregistrée puis recorrigée d'un autre appareil : rien ne revient */
+  await edit('c2'); await type('Bien partie'); await save();
+  await p.evaluate(() => { const k = 'ion27db:demo', x = JSON.parse(localStorage.getItem(k)); x.carnet.c2.text = 'Recorrigée ailleurs'; localStorage.setItem(k, JSON.stringify(x)); });
+  await reload(); ok(await val() === null && !(await journal()), 'correction enregistrée qui revient');
+  p.errs = p.errs.filter(e => !/Failed to load|net::|fetch|not-found/i.test(e));
   return p;
 });
 T('E28', 'Fermer « Espace équipage » ou les infos ramène à l\'écran d\'où l\'on vient', async () => {
@@ -2892,6 +2996,89 @@ T('E86', 'Compte à rebours : en jours, juste le matin du départ, et à jour qu
   return p;
 });
 
+/* Prépare la 3.0.0 (#435) : le voyage changé juste après le chargement, comme s'il venait de la base. */
+T('E435', 'Voyage changé après le chargement : phase, date du quiz et jours proposés suivent, sans rien garder de l\'ancien (#435)', async () => {
+  const p = await page(); await faireDate(p, '2027-08-30T10:00:00');
+  const html = fs.readFileSync('index.html', 'utf8'), i = html.lastIndexOf('syncHist();'); ok(i > 0, 'fin de l\'appli introuvable');
+  const autre = html.slice(0, i) + 'Object.assign(VOYAGE,{depart:"2027-09-04T09:00",retour:"2027-09-06T12:00",jours:[{id:"sam",le:"2027-09-04"},{id:"dim",le:"2027-09-05"},{id:"lun",le:"2027-09-06"}]});' + html.slice(i);
+  p.removeAllListeners('request');
+  p.on('request', r => { const u = r.url(); if (/\/index\.html/.test(u)) return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: autre }); if (u.startsWith(BASE)) return r.continue(); r.abort(); });
+  await open(p, { me: 'paul', db: { crew: CREW } }); await revenir(p);
+  ok(await txt(p, '#spCount') === 'J − 5', 'compte à rebours : ' + await txt(p, '#spCount'));
+  await crew(p, 'jeu'); ok(/4 septembre 2027/.test(await txt(p, '#qzWhen') || ''), 'le 30 août, le quiz est ouvert jusqu\'au 4 septembre : ' + await txt(p, '#qzWhen'));
+  await ctab(p, 'ideas'); await propo(p, '[data-a="newIdea"]'); await sleep(600);
+  const jours = await p.$$eval('#ideaF select[name="day"] option', l => l.map(o => o.value));
+  ok(jours.join() === ',sam,dim,lun', 'jours proposés pour une idée : ' + jours);
+  return p;
+});
+
+/* Un autre voyage posé avant le premier dessin (#448), là où la démo pose les siens. */
+async function autreVoyage(p, js) {
+  const html = fs.readFileSync('index.html', 'utf8'), rep = '/*@demo*/'; ok(html.split(rep).length === 2, 'repère du voyage introuvable');
+  p.removeAllListeners('request');
+  p.on('request', r => { const u = r.url(); if (/\/index\.html/.test(u)) return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: html.replace(rep, () => js) }); if (u.startsWith(BASE)) return r.continue();
+    if (p.meteo && /\/\/api\.open-meteo\.com/.test(u)) return r.respond({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(p.meteo) }); r.abort(); });
+}
+/* décale les dates et les intitulés des jours : premier = « AAAA-MM-JJ » */
+const DECALE = premier => `{const S=["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"],M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"],[a,m,j]="${premier}".split("-").map(Number);
+  VOYAGE.jours.forEach((x,i)=>{const d=new Date(a,m-1,j+i),n=v=>String(v).padStart(2,"0"),o=DAYS0[i];x.le=d.getFullYear()+"-"+n(d.getMonth()+1)+"-"+n(d.getDate());o.d=S[d.getDay()].slice(0,2)+" "+d.getDate();o.D=S[d.getDay()]+" "+d.getDate()+" "+M[d.getMonth()]});
+  VOYAGE.depart=VOYAGE.jours[0].le+"T14:15";VOYAGE.retour=VOYAGE.jours[VOYAGE.jours.length-1].le+"T21:00";}`;
+/* touche un lieu de la carte, même s'il n'y est pas dessiné en ce moment : un marqueur d'essai, puis Entrée */
+const marqueur = (p, id) => p.evaluate(id => { const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.dataset.id = id; document.getElementById('ov').appendChild(g); g.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }, id);
+T('E448', 'Voyage du 28 août au 4 septembre, puis au nouvel an : jours dans l\'ordre, « Aujourd\'hui », période, carnet et abri à la bonne date (#448)', async () => {
+  for (const [premier, nuit, jourA, veille, semaine, carnetP, ordre, abriD] of [
+    ['2027-08-28', '2027-09-01T02:00:00', 'mer', 'mar', '28 août → 4 septembre 2027', '28 août – 4 septembre 2027', '28,29,30,31,1,2,3,4', 'mercredi 1 septembre'],
+    ['2027-12-29', '2028-01-01T02:00:00', 'mar', 'lun', '29 décembre 2027 → 5 janvier 2028', '29 décembre 2027 – 5 janvier 2028', '29,30,31,1,2,3,4,5', 'dimanche 2 janvier']]) {
+    const p = await page(); await autreVoyage(p, DECALE(premier)); await faireDate(p, nuit);
+    await open(p, { me: 'paul', db: { crew: CREW } }); if (!(await cls(p, '#splash', 'off'))) await enter(p);
+    ok(await has(p, '.dseg.on[data-d="' + jourA + '"]'), premier + ' : pas ouvert sur ' + jourA);
+    ok(await p.$eval('#cards', e => /Aujourd.hui/.test(e.textContent)), premier + ' : « Aujourd\'hui » absent');
+    const num = await p.$$eval('#dayBar [data-d]:not([data-d=""]):not([data-d="top"])', l => l.map(e => (/^\S+ (\d+)/.exec(e.getAttribute('aria-label')) || ['', ''])[1]).join()); ok(num === ordre, 'barre des jours : ' + num);
+    await p.$eval('#dayBar [data-d=""]', e => e.click()); await sleep(600);
+    ok((await txt(p, '#cards .ovc .ovt small')) === semaine, 'carte semaine : ' + await txt(p, '#cards .ovc .ovt small'));
+    /* abri : vent de sud toute la semaine, la nuit de Sarakiniko tombe le mois d'après */
+    const t0 = Date.parse(premier + 'T00:00:00Z'), h = Array.from({ length: 192 }, (_, i) => new Date(t0 + i * 36e5).toISOString().slice(0, 13) + ':00');
+    p.meteo = { hourly: { time: h, temperature_2m: h.map(() => 20), weather_code: h.map(() => 1), precipitation_probability: h.map(() => 0), wind_speed_10m: h.map(() => 16), wind_direction_10m: h.map(() => 180), wind_gusts_10m: h.map(() => 24) } };
+    await p.evaluate(() => { localStorage.removeItem('ion27:met:sarakiniko'); }); await marqueur(p, 'sarakiniko'); await sleep(1500);
+    const a = await txt(p, '#shelB'); ok(/Vent exposé prévu cette nuit : 16 nœuds/.test(a) && a.includes(abriD), premier + ', abri : ' + a);
+    await p.click('#shX'); await sleep(500);
+    await carnet(p); const c = await txt(p, '#infoP'); ok(c.includes(carnetP), 'période du carnet : ' + c.slice(0, 200));
+    await p.$eval('#infoP [data-cn="write"]', e => e.click()); await sleep(500);
+    ok(await p.$eval('[data-f="carnet"] select[name="day"]', e => e.value) === veille, 'à 2 h, le carnet propose la soirée de la veille');
+    if (p.errs.length) throw new Error(premier + ' : ' + p.errs.join(' | ')); await p.ctx.close();
+  }
+});
+T('E4481', 'Voyage sans option longue : ni interrupteur, ni légende ; une escale restée « longue » s\'ouvre sans casser (#448)', async () => {
+  for (const vide of ['VOYAGE.roles.longues=[];', 'delete VOYAGE.roles.longues;delete VOYAGE.roles.avantLongues;delete VOYAGE.roles.debutLongue;delete VOYAGE.longue;delete VOYAGE.cadres;delete VOYAGE.roles.premierSoir;', 'garde']) {
+    /* « garde » : les étapes longues sont encore là, mais plus aucun jour ne les propose */
+    const p = await page(); await autreVoyage(p, vide === 'garde' ? 'VOYAGE.roles.longues=[];delete VOYAGE.longue;' : vide + 'for(const k in LONGD)delete LONGD[k];');
+    await open(p, { sk: true, me: 'fran', db: { crew: CREW, prog: { vassiliki: { day: 'long', star: 1 } } } }); await enter(p);
+    ok(!(await has(p, '[data-long]')), 'interrupteur encore là'); ok(!/longue/i.test(await txt(p, '#legend')), 'légende : ' + await txt(p, '#legend'));
+    for (const d of ['sam', 'jeu', 'ven', 's28']) { await p.$eval('#dayBar [data-d="' + d + '"]', e => e.click()); await sleep(500); ok(!(await has(p, '[data-long]')), d + ' : interrupteur'); }
+    ok((await p.$$('#rtG .seg')).length > 5, 'trajets non dessinés');
+    await marqueur(p, 'vassiliki'); await sleep(900); ok(/Vassiliki/.test(await txt(p, '#sheet')), 'la fiche de Vassiliki ne s\'ouvre pas');
+    if (p.errs.length) throw new Error(vide.slice(0, 40) + ' : ' + p.errs.join(' | ')); await p.ctx.close();
+  }
+});
+
+T('E450', 'Phrases de la semaine : les mêmes pour l\'Ionienne ; un autre voyage nomme sa base, ses jours et son vent, ou se tait (#450)', async () => {
+  const lire = async p => { await enter(p); const leg = await txt(p, '#legend'); await p.$eval('#infoB', e => e.click()); await sleep(400); await p.$eval('#itabs [data-t="meteo"]', e => e.click()); await sleep(500);
+    const met = await txt(p, '#meteoP'); await p.evaluate(() => document.querySelector('#infoP').classList.remove('on')); await crew(p, 'polls'); const q = await p.$eval('[data-f="poll"] [name="q"]', e => e.placeholder); return { leg, met, q }; };
+  let p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); let r = await lire(p);
+  ok(/Ligia, la base \(1re et dernière nuit\)/.test(r.leg) && r.q === 'Ex. Dîner de vendredi', 'Ionienne : ' + r.leg + ' / ' + r.q);
+  ok(r.met.includes("commence une semaine avant. En août, comptez sur le Maistro : nord-ouest 10 à 20 nœuds l'après-midi, calme") && r.met.includes("des vagues en mètres. Au-dessus de 1 m, les côtes exposées au nord-ouest (Porto Katsiki, Egremni) sont à éviter l'après-midi."), 'Ionienne, vent : ' + r.met);
+  await p.ctx.close();
+  /* pendant la croisière : l'autre phrase de vent */
+  p = await page(); await faireDate(p, '2027-08-24T10:00:00'); await open(p, { me: 'paul', db: { crew: CREW } }); r = await lire(p);
+  ok(r.met.includes('Le Maistro (nord-ouest, 10 à 20 nœuds) se lève vers 12–14 h et tombe au coucher du soleil. On navigue'), 'Ionienne à bord, vent : ' + r.met);
+  await p.ctx.close();
+  p = await page(); await autreVoyage(p, DECALE('2027-08-22') + 'delete VOYAGE.vent;VOYAGE.roles.base="kioni";'); await open(p, { me: 'paul', db: { crew: CREW } }); r = await lire(p);
+  ok(/Kioni, la base/.test(r.leg) && !/Ligia/.test(r.leg) && r.q === 'Ex. Dîner de samedi', 'autre voyage : ' + r.leg + ' / ' + r.q);
+  ok(!/dernière nuit/.test(r.leg), 'on ne dort pas à Kioni la première nuit : ' + r.leg);
+  ok(!/Maistro|Egremni/.test(r.met) && /commence une semaine avant\./.test(r.met), 'autre voyage, vent : ' + r.met);
+  if (p.errs.length) throw new Error(p.errs.join(' | ')); return p;
+});
+
 T('E87', 'Petit écran : « Urgences » visible sans défiler, même avec une annonce et la demande de prénom (#101)', async () => {
   let p;
   for (const [w, h, me] of [[320, 568, null], [640, 360, 'paul'], [320, 568, 'paul']]) {
@@ -2973,6 +3160,35 @@ T('E92', 'Hors ligne : revenir au programme d\'origine, puis relancer, ne fait p
   await p.click('#dayBar .dseg:nth-child(3)'); await sleep(900);
   const carte = await p.$eval('#cards [data-eday="dim"]', e => e.closest('.card').textContent);
   ok(!/Journée changée/.test(carte), 'ancienne journée réaffichée à la relance');
+  return p;
+});
+
+T('E186', 'Hors ligne : une suppression seule est en attente, après réouverture aussi ; rien à la consultation ; refus sans attente qui reste (#186)', async () => {
+  const p = await page(); const bring = { b1: { t: 'Enceinte', who: null, at: 1 }, b2: { t: 'Cartes', who: null, at: 2 }, b3: { t: 'Gourde', who: null, at: 3 } };
+  await open(p, { me: 'paul', db: { crew: CREW, bring } }); await crew(p, 'bring');
+  const point = () => p.$eval('#crewDot', d => d.className), oter = id => p.$eval('[data-a="delB"][data-id="' + id + '"]', e => e.click()).then(() => sleep(500));
+  await p.setOfflineMode(true); await sleep(400); ok(!/wait/.test(await point()), 'consultation : ' + await point());
+  await oter('b1'); ok(/wait/.test(await point()), 'suppression non annoncée : ' + await point()); await shot(p, 'E186');
+  /* fermée puis rouverte sans réseau (la page se charge du serveur d'essai, l'appli se croit hors ligne) */
+  await p.setOfflineMode(false); await sleep(500); ok(!/wait/.test(await point()), 'encore en attente au retour du réseau : ' + await point());
+  await p.setOfflineMode(true); await oter('b2');
+  /* la démo ne garde pas la suppression « en file » : on remet la marque après le retour du réseau (la vraie base : F14) */
+  const marque = await p.evaluate(() => localStorage.getItem('ion27:supp:demo')); ok(marque, 'suppression non notée sur le téléphone');
+  await p.setOfflineMode(false); await sleep(500);
+  const hl = await p.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }));
+  await p.evaluate(m => { Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }); localStorage.setItem('ion27:supp:demo', m); }, marque);
+  await p.reload({ waitUntil: 'load' }); await sleep(2000); ok(/wait/.test(await point()), 'attente oubliée à la réouverture : ' + await point());
+  await p.removeScriptToEvaluateOnNewDocument(hl.identifier);
+  await p.reload({ waitUntil: 'load' }); await sleep(2000); ok(!/wait/.test(await point()), 'attente restée avec du réseau : ' + await point());
+  /* refusée par la base : message d'échec, la ligne revient, aucune attente */
+  await enter(p); await crew(p, 'bring'); await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres')); await oter('b3'); await sleep(400);
+  ok(/pas été enregistré/.test(await txt(p, '#toast')), 'échec non dit : ' + await txt(p, '#toast')); ok(!/wait/.test(await point()), 'attente restée après le refus : ' + await point());
+  ok(await has(p, '[data-a="delB"][data-id="b3"]'), 'ligne non revenue');
+  /* une seconde fenêtre suit la marque, et reste juste si la première se ferme avant l'envoi */
+  await p.evaluate(() => localStorage.removeItem('ion27:deny'));
+  const q = await p.browserContext().newPage(); await q.setViewport(p.viewport()); await q.goto(p.url(), { waitUntil: 'load' }); await sleep(1500);
+  await q.setOfflineMode(true); await p.setOfflineMode(true); await oter('b3'); ok(/wait/.test(await q.$eval('#crewDot', d => d.className)), 'seconde fenêtre non prévenue');
+  await p.setOfflineMode(false); await q.setOfflineMode(false); await sleep(300); await arrive(q, () => {}); await sleep(300); /* la démo ne redit pas seule à l'autre fenêtre que la base a confirmé */ ok(!/wait/.test(await q.$eval('#crewDot', d => d.className)), 'seconde fenêtre restée en attente'); await q.close();
   return p;
 });
 
@@ -4457,6 +4673,55 @@ T('E129', 'Remarque : refusée tard, le texte est gardé ; erreur auto refusée 
   return p;
 });
 
+T('E348', 'Remarques : deux messages refusés reviennent tous les deux, l\'un après l\'autre ; « Annuler » n\'abandonne que celui affiché (#348)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
+  const ouvrir = async () => { await p.$eval('#spRet', e => e.click()); await sleep(400); };
+  const texte = () => p.$eval('#retF textarea', e => e.value);
+  const ecrire = t => p.$eval('#retF textarea', (e, t) => { e.value = t; }, t);
+  const envoyer = async () => { await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(900); };
+  const attente = () => p.$eval('#retN', e => e.getBoundingClientRect().height ? e.textContent : '');
+  /* deux envois refusés, sans rouvrir la fenêtre entre les réponses */
+  await p.evaluate(() => localStorage.setItem('ion27:deny', 'apres'));
+  await ouvrir(); ok(await attente() === '', 'annonce à tort : ' + await attente()); await ecrire('Premier'); await envoyer();
+  /* la zone vidée à la main : « Second » est un autre message, il ne remplace pas « Premier » */
+  const vider = () => p.$eval('#retF textarea', e => { e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); });
+  await ouvrir(); await vider(); await ecrire('Second'); await envoyer();
+  await p.reload({ waitUntil: 'load' }); await sleep(1500);
+  await ouvrir(); ok(await texte() === 'Premier', 'premier perdu : ' + await texte());
+  ok(/1 autre message/.test(await attente()), 'second non annoncé : ' + await attente()); await shot(p, 'E348-deux');
+  await p.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true }); await sleep(300);
+  ok(await p.$eval('#retF .btn:not(.s)', b => b.getBoundingClientRect().bottom <= innerHeight), '« Envoyer » hors de l\'écran');
+  await shot(p, 'E348-petit');
+  await p.evaluate(() => localStorage.removeItem('ion27:deny')); await envoyer();
+  await ouvrir(); ok(await texte() === 'Second', 'second perdu : ' + await texte()); ok(await attente() === '', 'annonce restée');
+  await envoyer(); await ouvrir(); ok(await texte() === '', 'un message accepté revient : ' + await texte());
+  const r = Object.values((await DB(p)).retours || {}).map(x => x.t).sort();
+  ok(r.join() === 'Premier,Second', 'partis : ' + r.join());
+  /* « Annuler » abandonne le message affiché, pas les suivants */
+  await p.evaluate(() => localStorage.setItem('ion27:retl:demo', JSON.stringify([{ id: 'u', k: 'souci', t: 'À jeter', a: 1 }, { id: 'v', k: 'idee', t: 'À garder', a: 1 }])));
+  await p.$eval('#retX', e => e.click()); await ouvrir(); ok(await texte() === 'À jeter', 'ordre : ' + await texte());
+  await p.$eval('#retX', e => e.click()); await ouvrir(); ok(await texte() === 'À garder', '« Annuler » : ' + await texte());
+  /* parti depuis un autre onglet pendant que la fenêtre le gardait : il n'est plus proposé */
+  await p.mouse.click(5, 5); await sleep(300); await p.evaluate(() => localStorage.removeItem('ion27:retl:demo'));
+  await ouvrir(); ok(await texte() === '', 'message déjà parti reproposé : ' + await texte());
+  const garder = l => p.evaluate(l => localStorage.setItem('ion27:retl:demo', JSON.stringify(l)), l);
+  const restent = () => p.evaluate(() => JSON.parse(localStorage.getItem('ion27:retl:demo') || '[]').map(e => e.t).join());
+  /* vider puis écrire autre chose puis « Annuler » : le message gardé reste */
+  await p.mouse.click(5, 5); await sleep(300); await garder([{ id: 'u', k: 'souci', t: 'U', a: 1 }, { id: 'v', k: 'idee', t: 'V', a: 1 }]);
+  await ouvrir(); await vider(); await ecrire('Brouillon neuf');
+  await p.$eval('#retX', e => e.click()); await sleep(400); ok(await restent() === 'U,V', '« Annuler » a retiré un message non affiché : ' + await restent());
+  /* la fenêtre ouverte, le message part depuis un autre onglet : « Envoyer » ne le double pas */
+  const avant = Object.keys((await DB(p)).retours || {}).length;
+  await ouvrir(); await garder([]); await envoyer();
+  ok(Object.keys((await DB(p)).retours || {}).length === avant, 'envoyé deux fois');
+  /* stockage plein : le message d'une version d'avant n'est pas effacé tant que la liste ne s'écrit pas */
+  await p.evaluate(() => { localStorage.setItem('ion27:retb:demo', JSON.stringify({ k: 'idee', t: 'Ancien', a: 1 }));
+    const s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'ion27:retl:demo') throw new Error('plein'); return s.call(this, k, v); }; });
+  await ouvrir(); ok(await texte() === 'Ancien' && await p.evaluate(() => !!localStorage.getItem('ion27:retb:demo')), 'message ancien perdu');
+  await p.$eval('#retX', e => e.click()); await ouvrir(); ok(await texte() === '', 'ancien message impossible à abandonner : ' + await texte());
+  return p;
+});
+
 /* ---------- deux skippers (#159) ---------- */
 T('E159', 'Deux skippers : la journée changée ailleurs n\'est pas écrasée sans le dire ; une résa supprimée ailleurs ne revient pas (#159)', async () => {
   const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, docs: { d1: { cat: 'taxi', t: 'Taxi', by: 'paul', at: 1 } } } }); await enter(p);
@@ -5297,6 +5562,7 @@ T('E3450', 'Démo : en skipper, puis Naples avec sa carte et son carnet (#345)',
   await p.click('#demoC .dm[data-t="nap"]'); await sleep(1800);
   ok(/Deux jours dans la baie de Naples/.test(await txt(p, '#splash')) && /2 → 3 août 2025/.test(await txt(p, '#splash')), 'accueil de Naples');
   await demoSuite(p); ok(/Procida/.test(await p.evaluate(() => document.body.innerText)) && /^2 j/.test(await txt(p, '#dayBar .dall')), 'carte de Naples');
+  ok(/Procida, la base/.test(await txt(p, '#legend')) && !/Ligia|dernière nuit/.test(await txt(p, '#legend')), 'légende de Naples : ' + await txt(p, '#legend')); /* (#450) */
   await demoCarte(p, 'cartes/demo-naples-');
   await p.$eval('#dayBar [data-d="sam"]', b => b.click()); await sleep(1200);
   ok(await p.evaluate(() => { const r = document.getElementById('map').getBoundingClientRect(); return [...document.querySelectorAll('.mk[data-id="procida"]')].some(m => { const q = m.getBoundingClientRect(); return q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom; }); }), 'Naples, samedi : Procida hors de la carte');

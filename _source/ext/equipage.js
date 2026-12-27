@@ -22,11 +22,14 @@ function needMe(cb){if(VIS){toast("Lecture seule : mode visiteur");return}
    Le prénom s'écrit, sans liste à toucher (choix de François) : un prénom déjà pris demande « C'est toi ? ». */
 /* Le toucher qui ouvre la fenêtre, redoublé, tombait dessus : elle se refermait et le geste était perdu (#357).
    Dans la fenêtre, un toucher au même endroit qu'un toucher fait juste avant EN DEHORS d'elle ne fait rien. Deux
-   touchers dedans passent (« OK », puis le prénom corrigé et « OK » de nouveau), le clavier aussi (detail 0). */
+   touchers dedans passent (« OK », puis le prénom corrigé et « OK » de nouveau), le clavier aussi (detail 0).
+   Le champ prend la main dès « mousedown », avant le clic : sans le retenir là aussi, le clavier montait seul (#381). */
 let dernierDehors=null;
-document.addEventListener("click",e=>{if(!e.detail)return;const d={t:performance.now(),x:e.clientX,y:e.clientY};
-  if(!$("whoM").contains(e.target)){dernierDehors=d;return}
-  if(doubleToucher({ici:dernierDehors},"qui",d.t,d.x,d.y)){e.preventDefault();e.stopImmediatePropagation();return}
+const redouble=(e,t)=>$("whoM").contains(e.target)&&doubleToucher({ici:dernierDehors},"qui",t,e.clientX,e.clientY);
+document.addEventListener("mousedown",e=>{if(redouble(e,performance.now()))e.preventDefault()},true);
+document.addEventListener("click",e=>{if(!e.detail)return;const t=performance.now();
+  if(!$("whoM").contains(e.target)){dernierDehors={t,x:e.clientX,y:e.clientY};return}
+  if(redouble(e,t)){e.preventDefault();e.stopImmediatePropagation();return}
   dernierDehors=null},true);
 const presKey=()=>"ion27:pres:"+tripPath(TK,!!window.RECETTE);
 const PRES='<ul class="pres"><li><i aria-hidden="true">🗺️</i>La semaine, jour par jour</li><li><i aria-hidden="true">👍</i>Proposer une idée, donner ton avis</li><li><i aria-hidden="true">🎒</i>Ton sac, qui apporte quoi</li></ul><p class="presn">Ouvre-la une fois avec du réseau : ensuite le programme se lit même sans.</p>';
@@ -119,7 +122,7 @@ function tPolls(){const L=DATA.polls.slice().sort((a,b)=>(a.closed-b.closed)||(b
     return'<div class="poll'+(p.closed?" closed":"")+'"><h3>'+esc(p.q)+'</h3><div class="meta">'+tot+' vote'+(tot>1?"s":"")+(p.closed?' · clos':'')+(p.by&&p.by!=="skipper"?' · proposé par '+esc(mName(p.by)):'')+'</div>'+
     (p.opts||[]).map((o,i)=>'<button class="opt'+(mine===i?" me":"")+'" data-a="vote" data-id="'+p.id+'" data-i="'+i+'"'+(p.closed?' disabled':'')+'><i style="width:'+(tot?n[i].length/tot*100:0).toFixed(0)+'%"></i><b>'+esc(o)+'</b><span>'+(n[i].length?esc(n[i].map(mName).join(", ")):"—")+'</span><em>'+n[i].length+'</em></button>').join("")+
     (can?'<div class="pa"><button class="btn s sm" data-a="close" data-id="'+p.id+'">'+(p.closed?"Rouvrir":"Clore le vote")+'</button><button class="btn d sm" data-a="delP" data-id="'+p.id+'">Supprimer</button></div>':'')+'</div>'}).join("")||'<div class="empty">Aucun vote en cours.</div>';
-  h+='<h3>Proposer un vote</h3><form class="frm" data-f="poll"><label>Question<input name="q" maxlength="120" required placeholder="Ex. Dîner de vendredi"></label><label>Choix, un par ligne<textarea name="o" rows="3" required placeholder="Poisson grillé au port&#10;Barbecue à bord"></textarea></label><button class="btn">Lancer le vote</button></form>';return h}
+  h+='<h3>Proposer un vote</h3><form class="frm" data-f="poll"><label>Question<input name="q" maxlength="120" required placeholder="Ex. Dîner de '+esc(nomJour(VOYAGE.roles.finNav)||nomJour(VOYAGE.roles.parDefaut))+'"></label><label>Choix, un par ligne<textarea name="o" rows="3" required placeholder="Poisson grillé au port&#10;Barbecue à bord"></textarea></label><button class="btn">Lancer le vote</button></form>';return h}
 /* Affichage (#50) : Auto, Clair ou Sombre, gardé sur ce téléphone seulement ; un visiteur reste en Auto. */
 /* navigateur ancien (#270) : sans light-dark() l'appli reste en clair, le choix ne ferait rien : on ne le montre pas */
 function affBlock(){if(VIS||!(window.CSS&&CSS.supports("color","light-dark(#000,#fff)")))return"";const c=document.documentElement.dataset.theme||"";

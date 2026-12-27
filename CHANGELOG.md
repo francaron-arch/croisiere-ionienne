@@ -2,7 +2,43 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.27.3
+Dans la vraie appli : 2.27.15
+
+## 2.27.15 · 27/12
+- Rien ne change dans l'appli : préparation technique, dans la recette seulement.
+
+## 2.27.14 · 26/12
+- Rien ne change dans l'appli : préparation technique pour accueillir plus tard d'autres voyages.
+
+## 2.27.13 · 26/12
+- Rien ne change dans l'appli : préparation technique, dans la recette seulement.
+
+## 2.27.12 · 26/12
+- Rien ne change dans l'appli : préparation technique pour accueillir plus tard d'autres voyages.
+
+## 2.27.11 · 26/12
+- Rien ne change dans l'appli : préparation technique pour accueillir plus tard d'autres voyages.
+
+## 2.27.10 · 26/12
+- Rien ne change dans l'appli : préparation technique, dans la recette seulement.
+
+## 2.27.9 · 26/12
+- Rien ne change dans l'appli : préparation technique, dans la recette seulement.
+
+## 2.27.8 · 26/12
+- « Une remarque » : si plusieurs messages n'ont pas pu partir, tu les retrouves tous, l'un après l'autre.
+
+## 2.27.7 · 26/12
+- Carnet, skipper : si le souvenir est retiré pendant que ta correction part, ton texte revient dans le formulaire.
+
+## 2.27.6 · 26/12
+- Sans prénom choisi, un double toucher n'ouvre plus le clavier tout seul dans la fenêtre du prénom.
+
+## 2.27.5 · 26/12
+- Hors ligne, une suppression (ligne du sac, vote, souvenir…) est annoncée elle aussi : elle partira au retour du réseau, même après avoir fermé l'appli.
+
+## 2.27.4 · 26/12
+- Carnet : une correction en cours n'est plus perdue si la page se recharge.
 
 ## 2.27.3 · 26/12
 - Rangement d'une version d'essai ; rien de nouveau à l'écran.

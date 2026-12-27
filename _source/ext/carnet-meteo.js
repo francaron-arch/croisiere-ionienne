@@ -10,12 +10,12 @@ let WXS={},WXK=[];
 const WXR=new Set(); /* « Revenir au calcul » : un à la fois par jour */
 const WXVU=new Set(); /* jours déjà essayés depuis l'ouverture du carnet : pas de boucle sur un échec */
 const wxSpot=day=>{const id=wxNuit(DAY,day);return BY[id]?id:""};
-const wxPassee=day=>wxFinie(wxDate(day,VOYAGE),new Date().toLocaleString("sv-SE",{timeZone:VOYAGE.fuseau}).slice(0,13).replace(" ","T"));
+const wxPassee=day=>wxFinie(dateDuJour(day),new Date().toLocaleString("sv-SE",{timeZone:VOYAGE.fuseau}).slice(0,13).replace(" ","T"));
 /* programme à jour : reçu du serveur, sans écriture en attente. Sinon le mouillage serait peut-être l'ancien. */
 const wxProg=()=>progReady()&&!!FRESH.prog&&!!FRESH.days;
 /* la journée chez Open-Meteo, au mouillage prévu : relevé si elle est passée, prévision sinon */
 async function wxDemande(day){const o=BY[wxSpot(day)];if(!o)return null;
-  const date=wxDate(day,VOYAGE),a=new AbortController();setTimeout(()=>a.abort(),8000);
+  const date=dateDuJour(day),a=new AbortController();setTimeout(()=>a.abort(),8000);
   const base=wxArchive(date,Date.now())?"https://archive-api.open-meteo.com/v1/archive":"https://api.open-meteo.com/v1/forecast";
   const q="?latitude="+o.la.toFixed(3)+"&longitude="+o.lo.toFixed(3)+"&timezone="+encodeURIComponent(VOYAGE.fuseau)+"&start_date="+date+"&end_date="+date+"&hourly=";
   /* la mer est un plus, avec sa propre limite de temps : muette, elle ne fait pas perdre le vent */
@@ -29,7 +29,7 @@ async function wxFetch(day){return wxPassee(day)?wxDemande(day):null}
 /* Ajout à la main : le formulaire s'ouvre prérempli, pour n'avoir qu'à ajuster. D'abord la journée
    elle-même (prévision gardée sur le téléphone, puis Open-Meteo s'il répond), sinon le jour noté le
    plus proche. Rien n'est enregistré sans « Enregistrer », et ce qui est déjà tapé n'est pas remplacé. */
-function wxPropose(day){const o=BY[wxSpot(day)],c=o&&metStored(o),s=c&&wxSummary(c.a.hourly,wxDate(day,VOYAGE)),p=wxProche(DATA.wx,day);
+function wxPropose(day){const o=BY[wxSpot(day)],c=o&&metStored(o),s=c&&wxSummary(c.a.hourly,dateDuJour(day)),p=wxProche(DATA.wx,day);
   const e=WXE={day,v:{},avant:DATA.wx[day],base:s||(p?DATA.wx[p]:null),src:s?"D'après la prévision pour ce jour gardée sur ton téléphone, "+metAge(c.t,Date.now()).text+" : à ajuster.":p?"Repris du "+dayName(p).toLowerCase()+" : à ajuster.":""};
   if(!o||!navigator.onLine)return;
   wxDemande(day).then(v=>{const a=document.activeElement; /* un champ en main ne change pas sous le doigt */
@@ -39,7 +39,7 @@ function wxPropose(day){const o=BY[wxSpot(day)],c=o&&metStored(o),s=c&&wxSummary
    une valeur calculée sur une vieille copie resterait fausse. */
 const wxPeut=()=>!!(ISSK&&SKSUR&&!VIS&&ST&&ST.create&&navigator.onLine&&wxProg()&&FRESH.carnet&&$("carnetP").classList.contains("on")&&$("infoP").classList.contains("on"));
 async function wxAuto(){if(WXB||!wxPeut())return;
-  const day=CDAYS.find(d=>!WXVU.has(d)&&!DATA.wx[d]&&wxPassee(d)&&wxSpot(d));if(!day)return;
+  const day=joursVoyage().find(d=>!WXVU.has(d)&&!DATA.wx[d]&&wxPassee(d)&&wxSpot(d));if(!day)return;
   WXB=true;WXVU.add(day);
   let v=null;
   try{v=await wxFetch(day)}catch(e){console.warn("météo du carnet",e)} /* pas de relevé : aucune ligne, sans message */
@@ -59,8 +59,8 @@ function wxLine(day){const w=DATA.wx[day],o=w&&BY[w.spot];
 /* ---------- ce qu'on en montre ---------- */
 const wxDec=n=>String(n).replace(".",",");
 /* La semaine en barres : le vent le plus fort de chaque jour. Un jour passé sans relevé le dit. */
-function cnGraphe(){if(!CDAYS.some(d=>DATA.wx[d]||wxPassee(d)))return"";
-  return'<div class="cngraf"><div class="cnbars">'+CDAYS.map(d=>{const w=DATA.wx[d],v=w&&wxVent(w),lib=esc(DAY[d].D.slice(0,3).toLowerCase())+'<br>'+cnNum(d);
+function cnGraphe(){if(!joursVoyage().some(d=>DATA.wx[d]||wxPassee(d)))return"";
+  return'<div class="cngraf"><div class="cnbars">'+joursVoyage().map(d=>{const w=DATA.wx[d],v=w&&wxVent(w),lib=esc(DAY[d].D.slice(0,3).toLowerCase())+'<br>'+cnNum(d);
     return'<button data-cn="jour" data-id="'+d+'" aria-label="'+esc(DAY[d].D+(w?" : vent jusqu'à "+v+" nœuds, "+WXNIV[wxNiveau(v)]:wxPassee(d)?" : pas de relevé":""))+'">'+
       '<u>'+(w?'<i class="cnv'+wxNiveau(v)+'" style="height:'+(6+Math.round(Math.min(v,30)*1.6))+'px"></i>':'')+'</u><b>'+lib+'</b>'+
       (w?'<span>'+WMO(w.code)+'</span><span>'+(w.wave===undefined?"–":wxDec(w.wave)+" m")+'</span><span>'+(w.dir===null?"·":'<em style="transform:rotate('+Math.round(w.dir)+'deg)">↓</em>')+'</span><span>'+(w.dir===null?"var.":dirTxt(w.dir))+'</span><strong>'+v+'</strong><small>'+(w.auto&&w.gust!==undefined?w.gust:"–")+'</small>'

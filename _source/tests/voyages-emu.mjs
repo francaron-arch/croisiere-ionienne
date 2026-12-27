@@ -8,7 +8,7 @@
      historique d'une recette (rec_) d'un voyage déclaré en base : skippers, owner et skdev de la recette, owner et skdev
        du vrai voyage, conf/pub, pub/<lien>, declares = 8 (marge 2) ; d'un voyage de la liste : 7 ; sans recette : 5
      fiche d'un voyage passé créée : skippers, owner, skdev = 3 (6 depuis la recette d'un voyage déclaré en base)
-     ajout écrit, photo ou ajout caché : fiche, accès, auteurs = 3 ; marque de retrait par l'auteur : 1
+     ajout écrit : fiche, accès, auteurs, retraits = 4 ; photo ou ajout caché : 3 ; marque de retrait par l'auteur : 2
      écriture d'équipage dans un voyage déclaré en base : declares, histoire = 2 ; par le skipper : 3 ou 4
      vitrine écrite : skippers, owner, skdev, histoire, declares = 5 au plus
    Essayé ci-dessous : B37 (historique de la recette), B38 (voyage déclaré en base, usage plein). */
@@ -111,6 +111,9 @@ await denied(setDoc(at(pr, acc(V, 'pas-une-adresse')), fiche(V, 'pas-une-adresse
 { const a = 'ligne\n' + AMI; await denied(setDoc(at(pr, acc(V, a)), fiche(V, a, pr.uid)), 'adresse avec un retour à la ligne'); }
 for (const a of [AMI, AMI2, NONV, MDP]) await setDoc(at(pr, acc(V, a)), fiche(V, a, pr.uid));
 await setDoc(at(pr2, acc(V2, AMI2)), fiche(V2, AMI2, pr2.uid));
+// un voyage qui s'efface ou qui est effacé ne reçoit plus d'accès (il revivrait à un nouvel import) ; en import, oui
+{ const x = 'tard-' + T + '@example.com', avant = (await getDoc(at(pr2, 'voyages/' + V2))).data().etat; for (const e of ['retrait', 'retire']) { await updateDoc(at(pr2, 'voyages/' + V2), { etat: e }); await denied(setDoc(at(pr2, acc(V2, x)), fiche(V2, x, pr2.uid)), 'accès donné à un voyage « ' + e + ' »'); }
+  await updateDoc(at(pr2, 'voyages/' + V2), { etat: 'import' }); await setDoc(at(pr2, acc(V2, x)), fiche(V2, x, pr2.uid)); await deleteDoc(at(pr2, acc(V2, x))); await updateDoc(at(pr2, 'voyages/' + V2), { etat: avant === undefined ? deleteField() : avant }); }
 await denied(setDoc(at(pr, acc(V, AMI)), fiche(V, AMI, pr.uid)), 'accès réécrit (jamais de modification)');
 // qui lit quoi : le propriétaire les siens, la personne les siens, personne ceux d'un autre
 assert.equal((await getDocs(query(collection(pr.db, 'acces'), where('p', '==', pr.uid)))).size, 4);
@@ -193,7 +196,8 @@ await denied(getDocs(query(collection(ami.db, vp + '/photos'), where('ouverte', 
 await denied(getDoc(at(ami, ph + 'f1')), 'photo non ouverte'); await denied(getDoc(at(ami, ph + 'c1')), 'photo cachée');
 for (const [q, x] of Object.entries(tous)) { await denied(getDoc(at(x, ph + 'o1')), 'photo lue par : ' + q); await denied(visibles(x), 'photos listées par : ' + q); }
 const au = vp + '/auteurs/';
-const cacher = x => ({ cachee: true, cacheePar: x.uid, cacheeAt: serverTimestamp() }), remettre = x => ({ cachee: false, cacheePar: x.uid, cacheeAt: serverTimestamp() });
+const cacher = x => ({ cachee: true, cacheePar: x.uid, cacheeAt: serverTimestamp() }), remettre = () => ({ cachee: false, cacheePar: deleteField(), cacheeAt: deleteField() }),
+  remettreSigne = x => ({ cachee: false, cacheePar: x.uid, cacheeAt: serverTimestamp() });
 await denied(updateDoc(at(ami, ph + 'o1'), { legende: 'pirate' }), 'légende changée par une personne désignée');
 await denied(updateDoc(at(ami, ph + 'o1'), { ...cacher(ami), legende: 'pirate' }), 'photo cachée avec un autre champ changé');
 await denied(updateDoc(at(ami, ph + 'o1'), { ...cacher(ami), ouverte: false }), 'photo fermée par une personne désignée');
@@ -212,14 +216,21 @@ await denied(setDoc(at(ami, ph + 'x'), photo(true)), 'photo créée par une pers
 await updateDoc(at(ami, ph + 'o1'), cacher(ami));
 await denied(getDoc(at(ami, ph + 'o1')), 'photo relue après l’avoir cachée'); assert.equal((await visibles(ami2)).size, 1);
 await denied(updateDoc(at(ami2, ph + 'o1'), remettre(ami2)), 'photo remise par une autre personne désignée');
+await denied(updateDoc(at(ami, ph + 'o1'), remettreSigne(ami)), 'photo remise en laissant son nom');
+await denied(updateDoc(at(ami, ph + 'o1'), { cachee: false }), 'photo remise sans ôter son nom');
+await denied(updateDoc(at(ami, ph + 'o1'), { cachee: false, cacheePar: deleteField() }), 'photo remise en laissant l’heure');
 await updateDoc(at(ami, ph + 'o1'), remettre(ami)); assert.ok(await lire(ami2, ph + 'o1'), 'annuler tout de suite remet la photo');
+{ const d = (await getDoc(at(ami2, ph + 'o1'))).data(); assert.ok(!('cacheePar' in d) && !('cacheeAt' in d), 'photo remise : plus de trace de qui l’avait cachée'); }
+// cachée, remise, puis cachée par le propriétaire (« cachee » seul suffit : plus aucun nom sur la photo)
+await updateDoc(at(pr, ph + 'o1'), { cachee: true }); await updateDoc(at(pr, ph + 'o1'), { cachee: false });
 await updateDoc(at(pr, ph + 'o1'), { legende: 'Corrigée' }); await updateDoc(at(pr, ph + 'o1'), { ouverte: false }); await updateDoc(at(pr, ph + 'o1'), { ouverte: true }); // le propriétaire retouche et referme une photo cachée puis remise
 // plus de 10 minutes après : seul le propriétaire remet
 await updateDoc(at(ami, ph + 'o2'), cacher(ami)); await updateDoc(at(pr, ph + 'o2'), { cacheeAt: Timestamp.fromMillis(Date.now() - 11 * 60000) });
 await denied(updateDoc(at(ami, ph + 'o2'), remettre(ami)), 'photo remise plus de 10 minutes après');
-await updateDoc(at(pr, ph + 'o2'), { cachee: false }); assert.ok(await lire(ami, ph + 'o2'));
+await denied(updateDoc(at(pr, ph + 'o2'), { cachee: false }), 'photo remise par le propriétaire en laissant le nom de qui l’avait cachée');
+await updateDoc(at(pr, ph + 'o2'), remettre()); assert.ok(await lire(ami, ph + 'o2'));
 // le propriétaire cache lui-même : il ne laisse le nom de personne, et un désigné ne peut pas remettre
-await denied(updateDoc(at(pr, ph + 'o2'), { cachee: true }), 'photo cachée par le propriétaire en laissant le nom d’un désigné');
+await denied(updateDoc(at(pr, ph + 'o2'), { cachee: true, cacheePar: ami.uid }), 'photo cachée par le propriétaire en laissant le nom d’un désigné');
 await updateDoc(at(pr, ph + 'o2'), { cachee: true, cacheePar: deleteField(), cacheeAt: deleteField() });
 await denied(updateDoc(at(ami, ph + 'o2'), remettre(ami)), 'photo cachée par le propriétaire, remise par un désigné');
 await updateDoc(at(pr, ph + 'o2'), { cachee: false });
@@ -269,9 +280,10 @@ await denied(updateDoc(at(ami2, aj + ami.uid + '_99'), { ...remettre(ami2), text
 await denied(deleteDoc(at(ami, aj + ami.uid + '_99')), 'ajout caché supprimé par son auteur (il le recréerait visible)');
 await denied(setDoc(at(ami, re + ami.uid + '_99'), { at: serverTimestamp() }), 'retrait marqué sur un ajout caché, qui reste en base');
 await denied(updateDoc(at(ami, aj + ami.uid + '_99'), { texte: 'changé pendant qu’il est caché', at: serverTimestamp() }), 'ajout caché modifié par son auteur');
+await denied(updateDoc(at(ami2, aj + ami.uid + '_99'), remettreSigne(ami2)), 'ajout remis en laissant son nom');
 await updateDoc(at(ami2, aj + ami.uid + '_99'), remettre(ami2)); assert.equal((await lus(ami)).size, 3);
 // le propriétaire cache et remet un ajout, sans pouvoir le réécrire ; un désigné ne remet pas ce qu'il a caché
-await denied(updateDoc(at(pr, aj + ami.uid + '_99'), { cachee: true }), 'ajout caché par le propriétaire en laissant le nom d’un désigné');
+await denied(updateDoc(at(pr, aj + ami.uid + '_99'), { cachee: true, cacheePar: ami2.uid }), 'ajout caché par le propriétaire au nom d’un désigné');
 await updateDoc(at(pr, aj + ami.uid + '_99'), { cachee: true, cacheePar: deleteField(), cacheeAt: deleteField() }); await denied(updateDoc(at(ami, aj + ami.uid + '_99'), remettre(ami)), 'ajout caché par le propriétaire, remis par son auteur');
 await denied(updateDoc(at(pr, aj + ami.uid + '_99'), { cachee: false, texte: 'réécrit' }), 'texte changé par le propriétaire en remettant un ajout');
 await updateDoc(at(pr, aj + ami.uid + '_99'), { cachee: false }); assert.equal((await lus(ami)).size, 3);
@@ -296,7 +308,18 @@ await denied(setDoc(at(ami, re + ami.uid + '_50'), { at: serverTimestamp() }), '
 await denied(setDoc(at(ami, re + ami2.uid + '_00'), { at: serverTimestamp() }), 'retrait marqué pour l’ajout d’un autre');
 await denied(setDoc(at(ami, re + 'o1'), { at: serverTimestamp() }), 'retrait d’une photo marqué par une désignée');
 await denied(setDoc(at(ami, re + ami.uid + '_98'), { at: serverTimestamp(), t: 'x' }), 'champ en trop sur un retrait');
-await denied(getDoc(at(ami, re + ami.uid + '_99')), 'retraits lus par une désignée'); await denied(deleteDoc(at(ami, re + ami.uid + '_99')), 'retrait effacé par une désignée');
+await denied(deleteDoc(at(ami, re + ami.uid + '_99')), 'retrait effacé par une désignée');
+// l'auteur lit la marque de ses propres numéros, une à la fois ; personne d'autre, et jamais la liste
+assert.ok((await getDoc(at(ami, re + ami.uid + '_99'))).exists(), 'l’auteur lit la marque de son numéro'); assert.ok(!(await getDoc(at(ami, re + ami.uid + '_42'))).exists(), 'numéro à soi sans marque : rien');
+await denied(getDoc(at(ami2, re + ami.uid + '_99')), 'marque de retrait lue par une autre personne désignée'); await denied(getDoc(at(ami, re + 'o9')), 'marque de retrait d’une photo lue par une désignée');
+await denied(getDocs(collection(ami.db, vp + '/retraits')), 'liste des retraits par l’auteur'); await denied(getDocs(collection(ami2.db, vp + '/retraits')), 'liste des retraits par une désignée');
+// un numéro libre à soi se lit (rien) ; celui d'un autre non ; son ajout caché non plus
+assert.ok(!(await getDoc(at(ami, aj + ami.uid + '_42'))).exists(), 'numéro libre à soi : rien'); await denied(getDoc(at(ami, aj + ami2.uid + '_42')), 'numéro libre d’un autre');
+await updateDoc(at(ami2, aj + ami.uid + '_00'), cacher(ami2)); await denied(getDoc(at(ami, aj + ami.uid + '_00')), 'son propre ajout caché lu par l’auteur'); await updateDoc(at(ami2, aj + ami.uid + '_00'), remettre(ami2));
+// créer sur un numéro marqué retiré : refusé, même une fois l'ajout supprimé
+{ const b = writeBatch(ami.db); b.set(at(ami, re + ami.uid + '_00'), { at: serverTimestamp() }); b.delete(at(ami, aj + ami.uid + '_00')); await b.commit(); }
+await denied(setDoc(at(ami, aj + ami.uid + '_00'), ajout(ami)), 'ajout recréé sur un numéro marqué retiré');
+await setDoc(at(ami, aj + ami.uid + '_01'), ajout(ami)); await deleteDoc(at(pr, re + ami.uid + '_00')); await setDoc(at(ami, aj + ami.uid + '_00'), ajout(ami)); await deleteDoc(at(ami, aj + ami.uid + '_01'));
 for (const [q, x] of Object.entries(tous)) if (x !== out) await denied(setDoc(at(x, re + x.uid + '_00'), { at: serverTimestamp() }), 'retrait marqué par : ' + q);
 { // un désigné qui n'a pas laissé son adresse n'écrit pas
   const a3 = 'tiers-' + T + '@example.com', t3 = await parGoogle('g-tiers-' + T, a3); await setDoc(at(pr, acc(V, a3)), fiche(V, a3, pr.uid));

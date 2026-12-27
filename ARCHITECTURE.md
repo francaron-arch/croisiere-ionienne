@@ -1,8 +1,10 @@
 # Architecture de l'appli
 
-État au **26/12/2026**. Version de l'équipage : **v2.27.3** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
+État au **27/12/2026**. Version de l'équipage : **v2.27.15** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
 
-Arrivé avec la 2.27.3 (depuis la 2.25.2) : le nouveau barème du quiz, un équipier retiré qui ne compte plus dans les votes et les 👍, la sauvegarde prête pour les futurs voyages. En recette seulement (🧪) : l'écran d'essai de la 3.0.
+Arrivé avec la 2.27.15 (depuis la 2.27.3) : moins de saisies perdues (correction au carnet, remarques non parties, suppression hors ligne annoncée) et, sans rien de visible, la préparation à d'autres voyages. En recette seulement (🧪) : les voyages passés de la 3.0.
+
+Arrivé avec la 2.27.3 (depuis la 2.25.2) : le nouveau barème du quiz, un équipier retiré qui ne compte plus dans les votes et les 👍, la sauvegarde prête pour les futurs voyages.
 
 Arrivé avec la 2.25.2 (depuis la 2.24.5) : le journal des versions en groupes, la fenêtre « Nouveau dans l'appli », les pastilles de l'accueil sur une seule ligne, la démo avec des photos nettes et la vraie carte.
 
@@ -95,6 +97,7 @@ Les règles Firebase ont leurs propres tests, sur un faux Firebase : ce qui doit
 | `cartes/` | carte détaillée par zone, bibliothèques et polices, à télécharger |
 | `_source/geo/` | côtes et routes de la carte |
 | `_source/fb-entry.js` | branchement à Firebase |
+| `_source/v3/` | la 3.0 en préparation, dans la recette seulement : voyages passés (`voyage*.js`) et l'Ionienne en base, modifiable par le skipper (`contenu*.js`, #440 : la base fait foi, puis la copie du téléphone, puis le contenu du code) |
 | `_source/sw.js` | hors ligne |
 | `_source/scripts/` | fabrication de la page, contrôles bloquants, preuve qu'un rangement ne change rien |
 | `_source/backup/` | sauvegarde et restauration |

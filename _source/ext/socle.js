@@ -17,12 +17,12 @@ function applyProg(){
   /* escale « écartée » : plus dans aucune journée ; sa fiche est gardée, mais elle quitte la carte */
   const inSeq=new Set(DAYS.concat(Object.values(LONGD)).flatMap(d=>d.seq||d.stops));
   STOPS.forEach(o=>o.out=o.type!=="base"&&!inSeq.has(o.id));
-  USED=new Set(["sam1"]);DAYS.forEach(d=>d.segs.forEach(k=>USED.add(k)));Object.values(LONGD).forEach(d=>d.segs.forEach(k=>USED.add(k)));
+  USED=new Set([VOYAGE.roles.premierSoir]);DAYS.forEach(d=>d.segs.forEach(k=>USED.add(k)));Object.values(LONGD).forEach(d=>d.segs.forEach(k=>USED.add(k)));
   const uniq=a=>a.filter((x,i)=>a.indexOf(x)===i);
   W_MAIN=uniq(DAYS.filter(d=>d.id!==VOYAGE.roles.dernier).flatMap(d=>d.stops));
   W_LONG=uniq(DAYS.filter(d=>d.id!==VOYAGE.roles.dernier).flatMap(d=>LONGD[d.id]?LONGD[d.id].stops:d.stops));
   TOT=DAYS.reduce((s,d)=>s+dayLen(d),0);
-  TOTL=VOYAGE.roles.longues.reduce((s,j)=>s-dayLen(DAY[j])+dayLen(LONGD[j]),TOT);
+  TOTL=joursLongs().reduce((s,j)=>s-dayLen(DAY[j])+dayLen(LONGD[j]),TOT);
 }
 /* Refait les trajets de toute la semaine : chaque journée part de l'endroit où l'on a dormi la
    veille, même quand c'est la veille qui a changé. Les trajets dessinés à la main sont gardés tant
@@ -32,8 +32,8 @@ function routeDays(clone){
   Object.keys(ROUTES).forEach(k=>{if(k.includes("~")){delete ROUTES[k];delete LEN[k];SYN.delete(k)}});
   DAYS.forEach((d,i)=>{if(d.id===VOYAGE.roles.premier||d.id===VOYAGE.roles.dernier){d.segs=[];return}const p=DAYS[i-1];resegment(d,p.night||p.stops[p.stops.length-1],d.id)});
   /* options longues : on repart toujours de l'original, puis on enchaîne depuis la veille */
-  const L0=applyProg.long0||(applyProg.long0=clone(LONGD));let prev=DAY[VOYAGE.roles.avantLongues].night;
-  VOYAGE.roles.longues.forEach(id=>{const d=clone(L0[id]);d.seq=d.seq.filter(x=>BY[x]);d.stops=d.seq.filter(x=>NAV_T.includes(BY[x].type));resegment(d,prev,"L");prev=d.night;LONGD[id]=d});
+  const L0=applyProg.long0||(applyProg.long0=clone(LONGD));let prev=joursLongs().length?DAY[VOYAGE.roles.avantLongues].night:null;
+  joursLongs().forEach(id=>{const d=clone(L0[id]);d.seq=d.seq.filter(x=>BY[x]);d.stops=d.seq.filter(x=>NAV_T.includes(BY[x].type));resegment(d,prev,"L");prev=d.night;LONGD[id]=d});
   DAYS.forEach((d,i)=>{const b=DAYS0[i];
     d.stale=!(DAYO[d.id]&&DAYO[d.id].tl)&&(d.stops.join()!==b.stops.join()||(i>0&&d.id!==VOYAGE.roles.dernier&&DAYS[i-1].night!==DAYS0[i-1].night));
     d.alerts=dayAlerts({id:d.id,miles:dayLen(d),types:d.stops.map(x=>BY[x].type),night:d.night&&BY[d.night]?BY[d.night].type:""})})}
@@ -51,7 +51,7 @@ function resegment(d,start,tag){
   d.segs=segs;
   const nights=d.stops.filter(x=>["nuit","base"].includes(BY[x].type));d.night=nights.length?nights[nights.length-1]:(d.stops[d.stops.length-1]||start);
 }
-function drawRoutes(){$("rtG").innerHTML=RK().map(k=>{const d=pathD(ROUTES[k]),dash=k[0]==="L"||k==="sam1"||SYN.has(k);return'<g class="seg" data-s="'+k+'"><path class="rt case" d="'+d+'"/><path class="rt ln'+(dash?" dash":"")+'" style="stroke:'+segCol(k)+'" d="'+d+'"/></g>'}).join("")}
+function drawRoutes(){$("rtG").innerHTML=RK().map(k=>{const d=pathD(ROUTES[k]),dash=k[0]==="L"||horsProg(k)||SYN.has(k);return'<g class="seg" data-s="'+k+'"><path class="rt case" d="'+d+'"/><path class="rt ln'+(dash?" dash":"")+'" style="stroke:'+segCol(k)+'" d="'+d+'"/></g>'}).join("")}
 function renderNights(){const rows=[];DAYS.forEach(d=>{d.stops.forEach(id=>{const o=BY[id];if(o.type==="port")rows.push([d,o,"port"])});if(d.night&&BY[d.night]&&d.id!==VOYAGE.roles.dernier)rows.push([d,BY[d.night],BY[d.night].type==="base"?"base":"nuit"])});
   $("nights").innerHTML=rows.map(([d,o,t])=>'<div style="'+cvar(d.c)+'"><span class="k'+(t==="base"?" h":"")+'" style="'+(t==="port"?"border-radius:9px":"")+'">'+ico(TY[t].i)+'</span><div><b>'+esc(d.d)+' · '+esc(o.name)+'</b><span>'+esc(TY[t].l)+(o.pitch?' — '+esc(o.pitch):'')+'</span></div></div>').join("")}
 
@@ -68,7 +68,7 @@ const now=()=>Date.now();
    web. #s=… ajoute le code skipper, #v=… ouvre la vitrine visiteur. Les clés sont gardées
    dans le localStorage pour que l'appli installée s'en souvienne :
    ion27:k (voyage), ion27:s:<k> (code skipper), ion27:me:<k> (qui je suis),
-   ion27:pres:<voyage> (présentation déjà montrée), ion27:v (vitrine d'un visiteur ; jamais écrite en aperçu), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur),
+   ion27:pres:<voyage> (présentation déjà montrée), ion27:supp:<voyage> (suppression pas encore reçue par la base), ion27:v (vitrine d'un visiteur ; jamais écrite en aperçu), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur),
    ion27:us:<voyage> (gestes déjà comptés cette semaine), ion27:passk:<voyage> (pas le skipper, vérifié), ion27:theme (affichage clair ou sombre). */
 const QS=new URLSearchParams(location.hash.slice(1));
 const VK=visKey(QS.get("k"),QS.get("v"),LS.get("ion27:k"),LS.get("ion27:v")),VIS=!!VK;
@@ -143,6 +143,9 @@ function makeLocal(K){
   const vol={};let enVol=0; /* tant qu'une autre attend, rien n'est confirmé ; la défaite rend la dernière valeur confirmée */
   const tard=(c,id,v)=>{db[c]=db[c]||{};const k=c+"/"+id,q=vol[k]=vol[k]||{o:db[c][id],n:0};db[c][id]=v;q.n++;enVol++;emit(c,false,true);
     setTimeout(()=>{if(q.o===undefined)delete db[c][id];else db[c][id]=q.o;if(!--q.n)delete vol[k];emit(c,false,--enVol>0);fail({code:"permission-denied"})},300)};
+  /* la même défaite pour une suppression refusée : la fiche revient, et Firebase ne la compte pas « en attente » */
+  const tardDel=(c,id)=>{const o=db[c]&&db[c][id];if(o===undefined)return;delete db[c][id];enVol++;emit(c,true);
+    setTimeout(()=>{db[c][id]=o;enVol--;emit(c);fail({code:"permission-denied"})},300)};
   addEventListener("storage",e=>{if(e.key===key){load();Object.keys(L).forEach(emit)}});
   let uid=LS.get("ion27:uid");if(!uid){uid="l"+rid(10);LS.set("ion27:uid",uid)}
   const S={uid,mode:"local",
@@ -154,8 +157,13 @@ function makeLocal(K){
       if(LS.get("ion27:deny")==="apres")return new Promise((_,non)=>setTimeout(()=>{delete db[c][id];emit(c);non({code:"permission-denied"})},300));
       save();emit(c);return Promise.resolve()},
     /* comme updateDoc : une fiche absente n'est pas créée, l'échec est annoncé (#324) */
-    upd(c,id,p){if(bad(p)||!cleSure(c)||!cleSure(id))return;const o=db[c]&&db[c][id];if(!o)return fail({code:"not-found"});for(const k in p)setP(o,k,p[k]);save();noter(c,id);emit(c)},
-    del(c,id){if(!cleSure(c)||!cleSure(id))return;if(db[c])delete db[c][id];save();emit(c,true)},
+    upd(c,id,p){
+      /* tests : écriture montrée plus tard, comme Firebase ; entre-temps la fiche a pu être retirée (#367) */
+      if(LS.get("ion27:lent")==="1")return void setTimeout(()=>{LS.set("ion27:lent",null);load();S.upd(c,id,p);emit(c)},200);
+      if(bad(p)||!cleSure(c)||!cleSure(id))return;const o=db[c]&&db[c][id];if(!o)return fail({code:"not-found"});for(const k in p)setP(o,k,p[k]);save();noter(c,id);emit(c)},
+    del(c,id){if(!cleSure(c)||!cleSure(id))return;if(LS.get("ion27:deny")==="apres")return tardDel(c,id);if(denied())return;if(db[c])delete db[c][id];save();emit(c,true)},
+    /* comme waitForPendingWrites : réponse seulement avec du réseau, refus compris */
+    confirmed(){return new Promise(ok=>{const v=()=>navigator.onLine&&!enVol?ok():setTimeout(v,200);v()})},
     /* comme la base : le skipper seul, et une semaine close (#238) ; hors ligne, pas de réponse */
     async usageSemaine(s){if(!navigator.onLine)throw new Error("hors ligne");if(!ISSK||LS.get("ion27:deny")==="1"||Date.parse(s)+10*864e5>now())throw{code:"permission-denied"};load();return(db.usage||{})[s]||null},
     plus(c,id,f){if(LS.get("ion27:deny")==="1"||![c,id,f].every(cleSure))return;const o=(db[c]=db[c]||{})[id]=db[c][id]||{};o[f]=(o[f]||0)+1;try{localStorage.setItem(key,JSON.stringify(db))}catch(_){}},
@@ -223,6 +231,19 @@ function progTake(c,l,meta){
 const retryWait=ms=>new Promise(ok=>{const fin=()=>{clearTimeout(t);removeEventListener("online",fin);document.removeEventListener("visibilitychange",vu);ok()},vu=()=>{if(document.visibilityState==="visible")fin()},t=setTimeout(fin,ms);
   addEventListener("online",fin);document.addEventListener("visibilitychange",vu)});
 
+/* Une suppression partie sans réseau n'apparaît nulle part : on la note (suppSuivi, core.js). La marque est par
+   voyage, gardée après fermeture. Un fb.js ancien sans confirmed() ne la pose pas : elle resterait pour toujours. */
+let SUPP=null;
+const suppKey=()=>"ion27:supp:"+tripPath(TK,!!window.RECETTE);
+function suppBrancher(){if(!ST.confirmed)return;
+  SUPP=suppSuivi(()=>LS.get(suppKey()),v=>LS.set(suppKey(),v?now()+"-"+rid(4):null) /* valeur neuve à chaque fois : les autres fenêtres sont prévenues */,()=>ST.confirmed(),()=>updDot());
+  const del=ST.del;ST.del=(c,id)=>{del(c,id);SUPP.noter()};
+  /* une autre fenêtre de l'appli ; en recette, la clé écrite est préfixée « rec: » */
+  addEventListener("storage",e=>{if(!e.key||!e.key.endsWith(suppKey()))return;if(e.newValue)SUPP.reprendre();updDot()});
+  SUPP.reprendre()}
+/* quelque chose écrit sur ce téléphone n'est pas encore confirmé par la base */
+const enAttente=()=>Object.values(SYNC.pending).some(Boolean)||!!(SUPP&&SUPP.attente());
+
 /* Démarrage de la synchro. Chaque collection est suivie en direct (ST.sub) ; en cas
    d'erreur réseau, on réessaie avec un délai qui double (2 s → 60 s max) et tout de suite
    au retour sur l'appli. Les données reçues passent par les filtres de core.js avant
@@ -240,6 +261,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
       try{await freshFb();mod=mod||await import("./fb.js"+(n?"?r="+n:""));ST=await mod.makeFire(cfg,tripPath(TK,!!window.RECETTE),window.FIREBASE_EMU||null,window.RECETTE?"recette":undefined);SYNC.err=null}
       catch(e){console.warn("Firebase",e);SYNC.err=String(e&&e.message||e);renderCrew();updDot();await retryWait(d)}}
   }else ST=makeLocal(TK);
+  suppBrancher();
   /* après le « Enregistré » affiché par l'action elle-même, pour que l'échec ait le dernier mot */
   ST.onError=e=>(WFAILS++,wxRefus(e),setTimeout(()=>{if(!undeclared(e))toast("Échec : ce changement n'a pas été enregistré",6000)},0));
   UID=ST.uid;SYNC.mode=ST.mode;if(window.DBG)DBG.log("connecté",ST.mode,"uid "+String(UID).slice(0,6));
@@ -333,10 +355,10 @@ function refreshProg(){
   renderCards(fid&&BY[fid]?fid:null,true);
   if($("sheet").classList.contains("on")&&S.sheetId&&!S.editing){if(BY[S.sheetId])openSheet(S.sheetId,true);else closeSheet()}
 }
-function updDot(){const d=$("crewDot");if(!d)return;const pend=Object.values(SYNC.pending).some(Boolean);
+function updDot(){const d=$("crewDot");if(!d)return;const pend=enAttente();
   d.className="dot "+(!TK?"off":SYNC.err?"wait":pend?"wait":(SYNC.mode==="local"||!SYNC.cache)?"ok":"off");
   const s=$("syncL");if(s)s.outerHTML=syncLine()}
-function syncLine(){const[c,t]=etatSync({demo:SYNC.mode==="local",erreur:!!SYNC.err,connecte:!!ST,enAttente:Object.values(SYNC.pending).some(Boolean),copie:SYNC.cache,horsLigne:!navigator.onLine});
+function syncLine(){const[c,t]=etatSync({demo:SYNC.mode==="local",erreur:!!SYNC.err,connecte:!!ST,enAttente:enAttente(),copie:SYNC.cache,horsLigne:!navigator.onLine});
   return'<div class="syncL" id="syncL"><i style="background:'+c+'"></i><span>'+esc(t)+'</span></div>'}
 addEventListener("online",()=>{SYNC.online=true;updDot()});addEventListener("offline",()=>{SYNC.online=false;updDot()});
 
