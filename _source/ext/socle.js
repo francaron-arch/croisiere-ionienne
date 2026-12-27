@@ -55,7 +55,8 @@ function resegment(d,start,tag){
       k=(long?"L":d.id)+"~"+prev+"~"+s;ROUTES[k]=memo[key];LEN[k]=plen(memo[key]);SYN.add(k)}
     segs.push(k);prev=s});
   d.segs=segs;
-  const nights=d.stops.filter(x=>["nuit","base"].includes(BY[x].type));d.night=nights.length?nights[nights.length-1]:(d.stops[d.stops.length-1]||start);
+  const nights=d.stops.filter(x=>["nuit","base"].includes(BY[x].type));const fin=d.stops[d.stops.length-1];d.night=nights.length?nights[nights.length-1]:(fin||start);
+  if(d.night&&BY[d.night]&&BY[d.night].type==="base"&&fin&&fin!==d.night)d.night=fin; /* parti de la base pour une autre escale : on ne dort plus à la base */
 }
 function drawRoutes(){$("rtG").innerHTML=RK().map(k=>{const d=pathD(ROUTES[k]),dash=k[0]==="L"||horsProg(k)||SYN.has(k);return'<g class="seg" data-s="'+k+'"><path class="rt case" d="'+d+'"/><path class="rt ln'+(dash?" dash":"")+'" style="stroke:'+segCol(k)+'" d="'+d+'"/></g>'}).join("")}
 function renderNights(){const rows=[];DAYS.forEach(d=>{d.stops.forEach(id=>{const o=BY[id];if(o.type==="port")rows.push([d,o,"port"])});if(d.night&&BY[d.night]&&d.id!==VOYAGE.roles.dernier)rows.push([d,BY[d.night],BY[d.night].type==="base"?"base":"nuit"])});

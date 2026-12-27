@@ -5356,9 +5356,18 @@ T('E4650', 'Nuit du premier samedi changée : le dimanche part de là ; enregist
   const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await ouvreCarte(p);
   const tout = () => p.$$eval('#rtG .seg', l => l.map(g => g.dataset.s).join()), av = await tout();
   await journeeOuverte(p, 'sam'); await enregistreJour(p); ok(await tout() === av, 'traits changés sans rien toucher : ' + await tout());
-  await journeeOuverte(p, 'sam'); await p.select('#addSel', 'skorpios'); await p.$eval('#dayF [data-a="seqAdd"]', e => e.click()); await sleep(200); await etape(p, 'Ligia', 'rm'); await enregistreJour(p);
+  await journeeOuverte(p, 'sam'); await p.select('#addSel', 'skorpios'); await p.$eval('#dayF [data-a="seqAdd"]', e => e.click()); await sleep(200); await enregistreJour(p);
+  /* la base gardée devant : on dort quand même à la dernière escale */
+  await choisit(p, 'sam'); ok(await traits(p) === 'sam~ligia~skorpios', 'samedi, base gardée : ' + await traits(p)); await choisit(p, 'dim'); ok(!(await traits(p)).includes('dim1'), 'base gardée le samedi : dimanche en repart ' + await traits(p));
+  await journeeOuverte(p, 'sam'); await etape(p, 'Ligia', 'rm'); await enregistreJour(p);
   await choisit(p, 'sam'); ok(await traits(p) === 'sam~ligia~skorpios', 'samedi : ' + await traits(p)); ok(/MN/.test(await milles(p, 'sam')), 'milles du samedi : ' + await milles(p, 'sam'));
   await choisit(p, 'dim'); ok((await traits(p)).includes('dim2'), 'dimanche : ' + await traits(p)); ok(!(await traits(p)).includes('dim1'), 'dimanche part encore de la base : ' + await traits(p));
+  /* base retirée du vendredi puis remise : le samedi garde ses étapes */
+  await journeeOuverte(p, 'sam'); await p.$eval('#dayF [data-a="dreset"]', e => e.click()); await sleep(900);
+  await journeeOuverte(p, 'ven'); await etape(p, 'Ligia', 'rm'); await enregistreJour(p);
+  await journeeOuverte(p, 'ven'); await p.select('#addSel', 'ligia'); await p.$eval('#dayF [data-a="seqAdd"]', e => e.click()); await sleep(200); await enregistreJour(p);
+  await choisit(p, 'ven'); ok((await traits(p)).endsWith('ven2'), 'vendredi ne revient pas à la base : ' + await traits(p));
+  const db = await DB(p); ok(!db.days.sam.seq, 'samedi perd la base : ' + JSON.stringify(db.days.sam)); ok(db.days.ven.seq.includes('ligia'), 'base pas remise au vendredi');
   return p;
 });
 

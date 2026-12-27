@@ -117,8 +117,8 @@ function saveDay(){if(!DED)return;syncDayInputs();const id=DED.id,seq=DED.seq.fi
   if(dayKey(id)!==DED.base){DED.vu=dayKey(id);SALE=true;renderDayEditor();$("dayC").scrollIntoView({block:"center"});return}
   const avant=seqOf(DAY[id]),venus=[];
   progSet("days",id,packDay({t:DED.t.trim()||DAY[id].t,tl:DED.tl.filter(r=>r[0].trim()||r[1].trim()).map(r=>[r[0].trim(),r[1].trim()]),seq}));
-  /* seules les escales ajoutées à cette journée quittent les autres : une base commune à deux jours y reste (#275). Une écriture par journée. */
-  seq.forEach(x=>{const o=BY[x];if(!avant.includes(x)&&o.day!==id&&o.day!=="long"){venus.push(x);progSet("prog",x,{day:id})}});
+  /* seules les escales ajoutées à cette journée quittent les autres : la base, commune à plusieurs jours, y reste (#275, #465). Une écriture par journée. */
+  seq.forEach(x=>{const o=BY[x];if(!avant.includes(x)&&x!==VOYAGE.roles.base&&o.day!==id&&o.day!=="long"){venus.push(x);progSet("prog",x,{day:id})}});
   DAYS.forEach(d=>{if(d.id===id)return;const reste=seqOf(d).filter(y=>!venus.includes(y));if(reste.length<seqOf(d).length)progSet("days",d.id,{seq:reste})});
   DED=null;S.editing=false;closeSheet();toast("Journée enregistrée");setTimeout(()=>setDay(id),120)}
 function resetDay(id){const o=DAYS0.find(q=>q.id===id),ideas=allIdeas();

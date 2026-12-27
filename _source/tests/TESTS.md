@@ -481,7 +481,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E2752 | Skipper : date posée seulement sur un vrai changement, rien sur son téléphone, retour à l'origine (#275) | auto |
 | E2753 | Visiteur : mêmes repères (#275) | auto |
 | E465 | Base supprimée autrefois : elle reste ; étape retirée, ordre et nuit changés déplacent le trait, les milles et le départ du lendemain (#465) | auto |
-| E4650 | Nuit du premier samedi changée : le dimanche part de là ; enregistrer sans rien toucher ne change aucun trait (#465) | auto |
+| E4650 | Nuit du premier samedi changée : le dimanche part de là, base gardée ou non ; base retirée puis remise le vendredi : le samedi la garde ; enregistrer sans rien toucher ne change aucun trait (#465) | auto |
 | E238 | Skipper : « Ce qui sert », quatre chapitres, détail, retour, sans prénom ni débordement (#238) | auto |
 | E2381 | « Ce qui sert » : rien pour un équipier, mêmes chiffres hors ligne, refus sans faux zéros (#238) | auto |
 | E2382 | « Ce qui sert » sans semaine, puis exemple marqué et jamais gardé (#238) | auto |
