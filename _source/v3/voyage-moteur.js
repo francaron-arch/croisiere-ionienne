@@ -76,7 +76,7 @@ async function voyImporter(VY,src,o){
         E0.push(["prive","suppose",D.prive.suppose],["prive","photos",D.prive.photos],["prive","voyage",D.prive.voyage]);if(voyLots(E0,1).erreur)throw voyErreur("refus")}
       /* 1. la fiche, seule. Elle existe déjà : reprise d'un import coupé, relance sur un voyage complet, ou voyage effacé qu'on fait revenir */
       suivi({etape:"fiche"});
-      let existe=false;try{await VY.creer(id,D.fiche)}catch(e){if(voyCode(e)!=="existe")throw voyErreur(voyCode(e));existe=true}
+      let existe=false;try{await VY.creer(id,D.fiche)}catch(e){if(voyCode(e)!=="existe")throw voyErreur(voyCode(e));existe=true;suivi({etape:"reprise"})} /* reprise : la fiche existe déjà, la suite n'est plus une création */
       if(existe){const brut=await voyAppel(VY.fiche(id)),f=brut&&brut.etat==="retire"?{etat:"retire"}:cleanVFiche(brut);
         /* fiche illisible : on n'écrit rien par-dessus sans savoir ce qu'elle est */
         if(!f)throw voyErreur("refus");

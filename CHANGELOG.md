@@ -4,18 +4,21 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.27.15
 
-## 3.0.2 · 27/12
+## 3.0.3 · 27/12
 - Un lien d'invitation coupé ne fait plus perdre ton voyage : l'appli le dit et redemande le bon. Un lien visiteur collé au même endroit ouvre la vue visiteur.
 - Appli restée ouverte la nuit : au retour, elle passe au jour du jour.
 - Une modification faite sans réseau puis refusée est annoncée, même si l'appli a été fermée entre-temps.
 - Skipper : une journée ou la fiche du bateau en cours de saisie ne se perd plus.
 - Votes : un choix écrit deux fois ne compte qu'une fois. Résas : la liste d'abord, le formulaire à la demande.
 
+## 3.0.2 · 27/12
+- Skipper : « Vérifier mon compte » dit quelle condition manque pour créer ou importer un voyage, et le geste qui la répare. Un import refusé dit à quelle étape.
+
 ## 3.0.1 · 27/12
 - Si « Mes voyages » ne peut pas s'ouvrir, la croisière s'ouvre quand même, et l'appli dit ce qui manque.
 - Fiche de la base : elle explique comment partir d'ailleurs.
 - Une photo effacée d'un voyage passé ne revient plus à la réouverture, et un texte refusé par la base n'est plus perdu.
-- Skipper : importer un voyage ou en préparer un second marche de nouveau quand la base le refusait à tort.
+- Skipper : une cause de refus d'un import ou d'un second voyage est levée.
 
 ## 3.0.0 · 27/12
 - « Mes voyages », sur l'accueil : les voyages passés se relisent jour par jour, avec carte, météo et photos, par les seules personnes désignées.

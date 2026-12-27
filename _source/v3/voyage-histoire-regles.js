@@ -118,7 +118,7 @@ function hiDitPerdues(P){const x=P[P.length-1];return"Échec : "+(P.length>1?P.l
    S : l'accès à la base (fb.js, ou la démo). Tout ce que S sait faire est arrêté quand la croisière est rangée, SAUF la liste
    ci-dessous : une nouvelle façon d'écrire est donc arrêtée d'office, même oubliée ici. U4075 vérifie sur le vrai code de la
    base que rien de cette liste n'écrit dans la croisière, hors compte du skipper, et que toute méthode est connue. */
-function hiLibres(){return["sub","suisContenu","relire","confirmed","usageSemaine","getOwner","isDevice","chefDe","jeton","isGoogle","email","onError", /* lire */
+function hiLibres(){return["sub","suisContenu","relire","confirmed","usageSemaine","getOwner","isDevice","chefDe","ficheChef","jeton","isGoogle","email","onError", /* lire */
   "google","unlink","addDevice","claimOwner","regSkipper", /* le compte du skipper, pas la croisière */
   "ouvrirVoyages","creerVoyage"]} /* d'autres voyages */
 /* celles qui ne rendent rien (add : un identifiant) ; les autres rendent une promesse, refusée avec le code « historique » */
