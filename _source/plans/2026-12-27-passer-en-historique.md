@@ -61,7 +61,7 @@ Même base. L'accès à la base refuse, en recette, toute clé qui ne commence p
 ## Tests
 Unitaires (conversion, idempotence, comptes, textes en attente) ; écran sur la construction de recette (skipper, équipier fermé, annulation, hors ligne, « retour ») ; émulateur avec les vraies règles : passage complet depuis la recette et depuis la vraie appli, coupure après chaque étape puis reprise, refus (équipier, code seul, autre compte), `trips/` identique élément par élément avant et après passage puis annulation, restauration d'une base perdue (marque avant contenu), vraie croisière intacte après un passage en recette, vitrine fermée et pas rouverte, attente hors ligne refusée et récupérée.
 
-Clés du téléphone par voyage (ticket 351) : fait en 2.27.17. À écrire dans `firebase.md` : ne jamais retirer l'empreinte de l'Ionienne des règles.
+Clés du téléphone par voyage (ticket 351) : fait en 2.27.17. Écrit dans `firebase.md` : ne jamais retirer l'empreinte de l'Ionienne des règles.
 
 ## Bilan
-À compléter après l'envoi.
+Fait en 2.27.18 (recette), sans règle à recoller. Précisions par rapport au plan : le mot d'une photo est sa légende (limite portée à 500 signes), il part donc avec elle ; textes de la croisière changés sur un autre appareil, la copie s'arrête et demande de rouvrir ; le vidage du téléphone s'essaie une fois par ouverture ; « Gérer l'historique » reste visible même 3.0 éteinte. Restent en tickets : une restauration complète avec le vrai outil, un contrôle que toute écriture passe par la lecture seule, le menu du skipper à épurer en historique.
