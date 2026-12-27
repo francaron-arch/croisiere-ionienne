@@ -53,4 +53,4 @@ Unitaires (choix du voyage, liens, notes, contenu de départ, cadre), écran sur
 Dates et nombre de jours fixés à la création ; un voyage créé ne se supprime pas de la base depuis l'appli (il se retire du téléphone) ; carte détaillée réservée à la zone de l'Ionienne ; sauvegardes de nuit toujours du 21 au 29 août ; en recette, un second voyage n'existe que dans l'espace d'essai.
 
 ## Bilan
-À compléter après l'envoi.
+En recette le 27/12/2026 (2.27.17). Deux tours de relecture. Trouvés avant la recette : un nom de geste pris deux fois (vu par les anciens essais), un voyage retiré qu'on ne pouvait plus rejoindre, le bateau de l'Ionienne dans l'autre voyage. À retenir : relancer tous les essais de la 3.0, pas seulement les nouveaux, et vérifier que le diff remis aux relecteurs n'est pas vide. Restes : tickets 459, 460 et 461.
