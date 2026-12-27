@@ -27,7 +27,7 @@ function accCartes(){const B=$("accPL");if(!B)return;const h=accVoyages().map(v=
 
 /* ---------- dessin ---------- */
 let accVu="";
-function accDessine(){const m=accMode(),R=document.documentElement,bar=$("accB");
+function accDessine(){const m=accMode(),R=document.documentElement;
   R.classList.toggle("accR",m==="rien");R.classList.toggle("accP",m==="passes");
   /* la barre du bas : ce qui a un sens sans voyage à venir. « Équipage » et « Infos » passent alors dans « Plus ». */
   $("goProg").hidden=!!m;$("goCrew").hidden=!!m;$("goInfo").hidden=m==="passes";

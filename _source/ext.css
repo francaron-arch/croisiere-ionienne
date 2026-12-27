@@ -768,3 +768,6 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 .skgrp{margin:26px 0 0;padding-top:14px;border-top:3px solid var(--line);font-size:20px}
 /* couché et très bas (320 points), à bord : le titre cède la place, pour que le bouton principal reste entier */
 @media(orientation:landscape) and (max-height:340px){.spc>h1{display:none}}
+/* couché avec une annonce (#479) : la hauteur manque depuis la barre du bas ; les pastilles attendent « OK, vu »
+   et l'annonce, selon la police du téléphone, garde la place de se lire */
+@media(orientation:landscape) and (max-height:400px){.spc:has(.newsb) #todoH{display:none}.spc .newsb p{max-height:clamp(4.4em,calc(100svh - 290px),12em)}}
