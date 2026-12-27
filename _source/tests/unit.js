@@ -1890,8 +1890,8 @@ test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis
 /* ---------- 3.0 : voyages passés (fonctions pures de _source/v3/voyage-format.js) ----------
    Voyage inventé (voyage-invente.js) : aucun lieu, titre ni personne réels. */
 const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout }; vm.createContext(b);
-  vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'essais/voyage-memoire.js', 'voyage-histoire-regles.js', 'voyage-moteur.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
-    ';Object.assign(globalThis,{voyChef,voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyMoments,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiLibres,hiMuettes,hiEnveloppe,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche,hiOrigines})', b);
+  vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'essais/voyage-memoire.js', 'voyage-histoire-regles.js', 'voyage-moteur.js', 'voyage-bateau-regles.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
+    ';Object.assign(globalThis,{voyChef,voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyMoments,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiLibres,hiMuettes,hiEnveloppe,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche,hiOrigines,batEntete,batTable,batFiltre,cleanBat,cleanBatFiche,batNom,batHtml,batImporter,batRetirer,batVider,batMenage,batImgId})', b);
   return b; })();
 const INV = require('./voyage-invente.js');
 const filtre = o => plain(VF.voyFiltrer(o));
@@ -2582,6 +2582,78 @@ test('U423 refus après une fermeture : ce qui manque dans la base est trouvé, 
   assert.match(hiDitPerdues([A]), /^Échec : un changement fait plus tôt n'a pas été enregistré \(Idée · a\)$/); assert.match(hiDitPerdues([A, D]), /^Échec : 2 changements faits plus tôt n'ont pas été enregistrés \(Idée · d…\)$/);
   /* la note ne contient ni le texte en double, ni la photo */
   assert.ok(!JSON.stringify(hiVeut('add', { t: 'Secret', img: 'data:image/jpeg;base64,AAAA' })).match(/Secret|base64/));
+});
+
+/* ---------- le bateau d'un voyage passé (ticket 488) ---------- bateau inventé : ni nom, ni prix, ni annonce réels */
+const BAT = (x = {}) => ({ format: 1, nom: 'Mouette', modele: 'Essai 38', annonce: 'https://exemple.fr/bateau/1?resa=42#x', photos: [{ id: 'b1', mot: 'Le pont' }, { id: 'b2', mot: 'Le plan', plan: true }],
+  blocs: [{ b: 'h2', x: 'Essai 38 « Mouette »' }, { b: 'p', x: 'Loué **au port**.' }, { b: 'galerie' }, { b: 'mesures', l: [{ a: '11 m', x: 'longueur' }] }, { b: 'etiquettes', l: [{ x: '🧭 Pilote' }] }, { b: 'puces', l: [{ x: 'Caution : 1 000 €' }] }], ...x });
+const BIMG = 'data:image/jpeg;base64,/9j/AAAA', BIMGS = { b1: BIMG, b2: BIMG };
+const batBase = (o = {}) => VF.vyMemoire({ moi: { uid: 'sk' }, graine: o.graine || { voyages: { essai: { fiche: { proprio: 'sk', etat: 'complet', titre: 'Essai', debut: '2031-05-10', fin: '2031-05-12', bateau: 'voilier' }, cols: {} } } }, enLigne: () => true, panne: o.panne });
+const batCols = (VY, c) => Object.keys(plain(VY._etat()).voyages.essai.cols[c] || {}).sort(), batF = VY => plain(VY._etat()).voyages.essai.fiche;
+const batMet = (VY, v, vu, quand = 1e12) => VF.batImporter(VY, 'essai', VF.batFiltre(BAT({ nom: 'Nom ' + v })).b, BIMGS, { v, vu, quand });
+const batEntier = VY => { const t = plain(VY._etat()).voyages.essai.cols.traces || {}, f = batF(VY); if (!f.bat) return !t.bateau; return !!t.bateau && t.bateau.v === f.bat.v && t.bateau.photos.every(p => t[p.id] && t[p.id].img); };
+
+test('U4700 bateau (#488), filtre : page complète gardée, lien nettoyé ; e-mail, passage caché, {bateau}, lien piégé, trop de photos refusés avec la raison', () => {
+  const r = plain(VF.batFiltre(BAT())); assert.ok(r.ok, r.erreur); assert.equal(r.b.annonce, 'https://exemple.fr/bateau/1'); assert.equal(r.b.blocs.length, 6); assert.equal(r.b.photos[1].plan, true);
+  const non = (x, re) => { const f = plain(VF.batFiltre(BAT(x))); assert.equal(f.ok, false, JSON.stringify(x)); assert.match(f.erreur, re); };
+  const p = x => ({ blocs: [{ b: 'p', x }] });
+  non(p('écrire à loueur@exemple.fr'), /e-mail/); non(p('[[1 000 €]]'), /\[\[/); non(p('à bord de {bateau}'), /\{bateau\}/); non(p('voir www.exemple.fr'), /lien/); non(p(''), /vide/); non(p('x'.repeat(1300)), /trop long/);
+  non({ annonce: 'https://samboat.fr@autre.com/x' }, /lien de l'annonce/); non({ annonce: 'javascript:alert(1)' }, /lien de l'annonce/); non({ nom: '' }, /nom/); non({ blocs: [{ b: 'fixe', w: 'boatGal' }] }, /genre inconnu/);
+  non({ photos: Array(21).fill({ id: 'b1' }) }, /20 au plus/); non({ photos: [{ id: 'b1' }, { id: 'b1' }] }, /double/); non({ format: 2 }, /plus récent/); non({ format: undefined }, /format/);
+  assert.equal(VF.batFiltre(null).ok, false); assert.equal(VF.batFiltre([]).ok, false);
+  /* une page sans galerie en reçoit une ; relue en base, les images doivent porter la version */
+  assert.ok(VF.batFiltre(BAT(p('texte'))).b.blocs.some(b => b.b === 'galerie'));
+  assert.equal(VF.cleanBat({ ...BAT(), v: 'abc123' }), null); assert.ok(VF.cleanBat({ ...BAT({ photos: [{ id: 'bateau-abc123-01' }] }), v: 'abc123' }));
+});
+test('U4701 bateau (#488), fichier : un voyage est nommé pour ce qu\'il est ; vide, coupé, plus récent, trop long, trop de photos', () => {
+  const e = s => VF.batEntete(Buffer.from(s));
+  assert.equal(e('BATEAU-PAQUET 1\n0000000120\n').n, 120); assert.match(e('VOYAGE-PAQUET 1\n0000000120\n').erreur, /fichier d'un voyage/); assert.match(e('').erreur, /vide ou coupé/);
+  assert.match(e('<html><body>portail wifi</body></html>').erreur, /pas un bateau/); assert.match(e('BATEAU-PAQUET 2\n0000000120\n').erreur, /plus récente/); assert.match(e('BATEAU-PAQUET 1\n9999999999\n').erreur, /trop long/);
+  assert.match(VF.batTable(Array(21).fill({ id: 'b', octets: 1 }), 0, 21).erreur, /Trop de photos/); assert.match(VF.batTable([{ id: 'b1', octets: 5 }], 0, 3).erreur, /coupé/); assert.match(VF.batTable([], 0, 5e7).erreur, /40 Mo/);
+});
+test('U4702 bateau (#488), page : même dessin que l\'Ionienne, tout échappé, sans l\'identifiant de sa galerie ni nom rempli par l\'appli', () => {
+  const b = VF.batFiltre(BAT({ blocs: [{ b: 'p', x: '<img src=x onerror=1> **gras**' }, { b: 'galerie' }, { b: 'mesures', l: [{ a: '11 m', x: 'longueur' }] }], photos: [{ id: 'b1', mot: '"><script>' }] })).b, h = VF.batHtml(b, () => '');
+  assert.ok(!/<script|<img src=x/.test(h)); assert.match(h, /<b>gras<\/b>/); assert.match(h, /class="specs"/); assert.ok(!/boatGal|data-boat|nvis/.test(h));
+  assert.equal(VF.batNom({ bateau: 'voilier', bat: { nom: 'Mouette' } }), 'Mouette'); assert.equal(VF.batNom({ bateau: 'voilier' }), 'voilier'); assert.equal(VF.batNom({}), '');
+  assert.equal(VF.cleanBatFiche({ v: '../x', nom: 'a' }), undefined); assert.deepEqual(plain(VF.cleanBatFiche({ v: 'abc123', nom: 'a', x: 1 })), { v: 'abc123', nom: 'a' });
+});
+test('U4703 bateau (#488), importer, remplacer, retirer : la mention d\'avant revient, aucune image ni note ne reste', async () => {
+  const VY = batBase(); await batMet(VY, 'aaaaaa', '');
+  assert.deepEqual(batCols(VY, 'traces'), ['bateau', 'bateau-aaaaaa-01', 'bateau-aaaaaa-02']); assert.deepEqual(batCols(VY, 'prive'), []); assert.deepEqual(batF(VY).bat, { v: 'aaaaaa', nom: 'Nom aaaaaa' }); assert.equal(batF(VY).bateau, 'voilier');
+  /* remplacer sans avoir vu le bateau en place : rien ne change */
+  assert.equal((await batMet(VY, 'bbbbbb', '').then(() => null, e => e)).code, 'change'); assert.equal(batF(VY).bat.v, 'aaaaaa');
+  await batMet(VY, 'bbbbbb', 'aaaaaa'); assert.deepEqual(batCols(VY, 'traces'), ['bateau', 'bateau-bbbbbb-01', 'bateau-bbbbbb-02']);
+  assert.equal((await batMet(VY, 'bbbbbb', 'aaaaaa')).deja, true, 'reprise après une réponse perdue');
+  await VF.batRetirer(VY, 'essai', { vu: 'bbbbbb', quand: 1e12 }); assert.deepEqual(batCols(VY, 'traces'), []); assert.deepEqual(batCols(VY, 'prive'), []); assert.ok(!batF(VY).bat); assert.equal(batF(VY).bateau, 'voilier');
+  await batMet(VY, 'cccccc', ''); assert.ok(batEntier(VY));
+  /* une image illisible : rien ne part */
+  const n = JSON.stringify(VY._etat()); assert.equal((await VF.batImporter(VY, 'essai', VF.batFiltre(BAT()).b, { b1: BIMG }, { v: 'dddddd', vu: 'cccccc', quand: 1e12 }).then(() => null, e => e)).code, 'image'); assert.equal(JSON.stringify(VY._etat()), n);
+});
+test('U4704 bateau (#488), coupure à chaque écriture, réponse perdue ou non : l\'ancien entier ou le nouveau entier, puis reprise, abandon ou retrait sans rien d\'inutile', async () => {
+  const depart = batBase(); await batMet(depart, 'aaaaaa', ''); const g = plain(depart._etat()); let coupes = 0;
+  for (const ecrit of [false, true]) for (let n = 0; n < 9; n++) for (const suite of ['reprise', 'autre', 'retrait']) {
+    const c = batBase({ graine: g, panne: { apres: n, code: ecrit ? 'timeout' : 'unavailable', ecrit } }); const e = await batMet(c, 'bbbbbb', 'aaaaaa').then(() => null, x => x); if (e) coupes++;
+    assert.ok(batEntier(c), 'coupé à ' + n); const VY = batBase({ graine: plain(c._etat()) }), la = batF(VY).bat.v, tard = 1e12 + 4e6;
+    if (suite === 'reprise') { await batMet(VY, 'bbbbbb', la === 'bbbbbb' ? '' : la); assert.equal(batF(VY).bat.v, 'bbbbbb'); }
+    else if (suite === 'autre') { await batMet(VY, 'cccccc', la, tard); assert.equal(batF(VY).bat.v, 'cccccc'); }
+    else { await VF.batRetirer(VY, 'essai', { vu: la, quand: tard }); assert.deepEqual(batCols(VY, 'traces'), [], 'après retrait, coupé à ' + n); }
+    assert.ok(batEntier(VY)); assert.equal(batCols(VY, 'traces').length, suite === 'retrait' ? 0 : 3, suite + ' ' + n + ' ' + ecrit); assert.deepEqual(batCols(VY, 'prive'), []);
+  }
+  assert.ok(coupes > 20, 'les coupures ont bien eu lieu');
+});
+test('U4705 bateau (#488), deux téléphones en même temps : un seul bateau, toutes ses photos ; un envoi abandonné puis rattrapé ne bascule plus', async () => {
+  const VY = batBase(), r = await Promise.allSettled([batMet(VY, 'aaaaaa', ''), batMet(VY, 'bbbbbb', '')]);
+  assert.equal(r.filter(x => x.status === 'fulfilled').length, 1); assert.ok(batEntier(VY)); assert.ok(batF(VY).bat);
+  /* le perdant laisse ses images une heure, puis le geste suivant les ôte */
+  await VF.batMenage(VY, 'essai', 1e12 + 4e6); assert.equal(batCols(VY, 'traces').length, 3); assert.deepEqual(batCols(VY, 'prive'), []);
+});
+test('U4706 bateau (#488), voyage effacé pendant un envoi : l\'envoi s\'arrête, rien du bateau ne reste ; une personne désignée ne change rien', async () => {
+  const VY = batBase(); await batMet(VY, 'aaaaaa', ''); const c0 = VY.corriger; let k = 0;
+  VY.corriger = async (...x) => { if (++k === 3) await VY.majFiche('essai', { etat: 'retrait' }); return c0(...x); };
+  const e = await batMet(VY, 'bbbbbb', 'aaaaaa').then(() => null, x => x);
+  assert.ok(e, 'l\'envoi a continué sur un voyage en cours d\'effacement');
+  assert.equal(batCols(VY, 'traces').length, 4, 'une image du nouveau était partie'); const W = batBase({ graine: plain(VY._etat()) }); await VF.batVider(W, 'essai'); assert.deepEqual(batCols(W, 'traces'), []);
+  const D = VF.vyMemoire({ moi: { uid: 'autre' }, graine: plain(VY._etat()), enLigne: () => true }); for (const f of [() => batMet(D, 'cccccc', ''), () => VF.batRetirer(D, 'essai', { vu: 'aaaaaa', quand: 1 })]) assert.equal((await f().then(() => null, x => x)).code, 'refus');
 });
 
 /* ---------- un second voyage (3.0, tickets 351 et 441) ---------- fonctions pures de v3/tot/choix.js et v3/second-creer.js ; voyage inventé */

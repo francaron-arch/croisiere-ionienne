@@ -67,6 +67,7 @@ function vyMemoire(o){
       return liste(v,"photos").filter(p=>(mien||visible(p))&&(jour===undefined||p.jour===jour))},
     async photo(v,id){const r=reseau();if(r)return r;const p=ici(v)&&V(v)&&lu(v,"photos")[id];
       return p&&(proprio(v)||(designe(v)&&visible(p)))?Object.assign({id},copie(p)):null},
+    async trace(v,id){const r=reseau();if(r)return r;return ici(v)&&(proprio(v)||designe(v))&&idOk("traces",id)?copie(lu(v,"traces")[id])||null:null},
     async grande(v,id){const r=reseau();if(r)return r;const p=ici(v)&&V(v)&&lu(v,"photos")[id],g=p&&lu(v,"grandes")[id];
       return g&&(proprio(v)||(designe(v)&&visible(p)))?copie(g):null},
     /* la fiche se crée seule, par le chef d'un voyage déclaré ; elle ne s'écrase pas et ne se supprime jamais */
