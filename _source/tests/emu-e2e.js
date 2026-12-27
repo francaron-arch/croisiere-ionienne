@@ -442,6 +442,33 @@ const TESTS = [
     for (const x of [p, q, r]) { const reste = await x.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage) + location.href); ok(!/Invent|@example\.com/.test(reste) && !reste.includes(v), 'voyage, identifiant ou adresse rangés dans le téléphone'); ok(!x.logs.some(l => /@example\.com|voyages\/|acces\//.test(l)), 'journal : ' + x.logs.find(l => /@example\.com|voyages\/|acces\//.test(l))); }
     return [p, q, r];
   }],
+  ['F21', 'Recette ouverte sur une autre clé que la vraie appli : l’import d’un voyage neuf passe, la fiche du skipper écrite par la vraie appli n’est pas écrasée (#469)', async k => {
+    const INV = require('./voyage-invente.js'), path = require('path'), sha = t => require('crypto').createHash('sha256').update(t).digest('hex');
+    const site = siteRecette(), base = 'rec_' + k, T = Date.now(), vraie = 'vraie' + T.toString(36) + 'croisiere', cred = JSON.stringify({ sub: 'g-f21-' + T, email: 'f21-' + T + '@example.com', email_verified: true });
+    const texte = (x, s) => x.evaluate(s => (document.querySelector(s) || {}).innerText || '', s), vu = (x, re, quoi, ms) => until(async () => re.test(await texte(x, '#vyB')), quoi, ms);
+    const p = await phone(k, { sk: true, rec: true, site });
+    await p.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; }, cred); await p.reload({ waitUntil: 'load' });
+    await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper après rechargement');
+    const uid = (await db.collection('trips/' + base + '/skdev').get()).docs[0].id;
+    /* sa situation : propriétaire de la recette sans rattachement, rien dans le vrai voyage de cette clé ; chef d'une autre
+       croisière déclarée (la vraie appli), que sa fiche nomme parce que la vraie appli l'a écrite */
+    await db.doc('trips/' + base + '/meta/owner').set({ uid }); await db.doc('trips/' + base + '/skdev/' + uid).delete();
+    await db.doc('declares/' + sha(vraie)).set({ p: uid, at: T }); await db.doc('trips/' + vraie + '/meta/owner').set({ uid }); await db.doc('trips/' + vraie + '/skdev/' + uid).set({ code: 'codeskipper123' });
+    await db.doc('skippers/' + uid).set({ k: vraie });
+    await click(p, '#goVoy'); await until(() => p.$('[data-vy="google"]'), 'connexion proposée', 30000);
+    await p.evaluate(x => { window.V3_GOOGLE_ESSAI = x; }, cred); await click(p, '[data-vy="google"]'); await until(() => p.$('[data-vy="importer"]'), 'bouton « Importer un voyage »', 30000);
+    const brut = await p.evaluate(async () => { const out = []; for (let n = 0; n < 5; n++) { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#14a8bd'; g.fillRect(0, 0, 400, 300); g.fillStyle = '#fff'; g.font = '900 60px sans-serif'; g.fillText('Essai ' + (n + 1), 30, 150);
+      const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); out.push([...new Uint8Array(await b.arrayBuffer())]); } return out; });
+    const images = {}; brut.forEach((o, n) => { images['p00' + (n + 1)] = Buffer.from(o); });
+    const f = path.join(require('os').tmpdir(), 'f21-' + T + '.voyage'); fs.writeFileSync(f, INV.paquet(INV.voyage(), images));
+    await click(p, '[data-vy="importer"]'); await until(() => p.$('#vyFichier'), 'choix du fichier'); await (await p.$('#vyFichier')).uploadFile(f);
+    await vu(p, /5\s*photos/, 'aperçu avant l\'envoi'); await new Promise(r => setTimeout(r, 1500)); /* le temps qu'une réécriture de la fiche, s'il y en avait une, arrive */
+    await click(p, '[data-vy="imp-go"]'); await vu(p, /Complet|en pause/, 'fin de l\'import', 60000); fs.unlinkSync(f);
+    ok(/Complet/.test(await texte(p, '#vyB')), 'import refusé : ' + (await texte(p, '#vyB')).slice(0, 160));
+    ok((await db.doc('skippers/' + uid).get()).data().k === vraie, 'la fiche du skipper a été écrasée par la clé de la recette');
+    ok((await db.collection('voyages').where('proprio', '==', uid).get()).size === 1, 'voyage non créé');
+    return [p];
+  }],
   ['F20', 'Vraie appli, 3.0 : la page de l’équipage. Sans Google ou sans accès, aucun voyage passé ; une personne désignée voit le sien, jamais un voyage de la recette ; rien pour un visiteur ; la croisière n’a pas bougé (#461)', async k => {
     process.env.FIREBASE_AUTH_EMULATOR_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:' + EMU.auth;
     const T = Date.now(), v = 'f20' + T.toString(36), sha = t => require('crypto').createHash('sha256').update(t).digest('hex'), mel = n => n + '-' + T + '@example.com', cred = n => JSON.stringify({ sub: 'v-' + n + '-' + T, email: mel(n), email_verified: true });

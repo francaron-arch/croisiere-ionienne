@@ -10,6 +10,9 @@
 /* « quota » : la base gratuite a atteint sa limite du jour ; ce n'est ni le réseau, ni un refus */
 function voyCode(e){const c=e&&e.code;return c==="unavailable"||c==="timeout"||c==="deadline-exceeded"||(e&&e.message==="timeout")?"reseau":c==="resource-exhausted"?"quota":c==="existe"?"existe":!c||c==="permission-denied"||c==="not-found"||c==="unauthenticated"?"refus":"panne"}
 function voyErreur(code){return{voy:true,code}}
+/* Suis-je le chef d'une croisière, d'après « chefDe » ({proprio, rattache} : 1 oui, 0 non, -1 illisible) ? Les deux à oui,
+   rien d'autre : la base ne laisse créer un voyage qu'à ce compte-là (#469). */
+function voyChef(c){return!!c&&c.proprio===1&&c.rattache===1}
 async function voyAppel(p){try{return await p}catch(e){throw e&&e.voy?e:voyErreur(voyCode(e))}}
 
 /* ---------- lecture : la seule porte des écrans ----------

@@ -99,6 +99,11 @@ function vyPeutQuitter(){const h=(vyHaut()||{}).vue,F=VYE.fo,C=VYE.ch;
   if(h==="ajout")return!F||!(F.texte||F.imgs.length)||confirm("Quitter sans envoyer ?");
   if(h==="choix"&&C&&C.envoi){if(!confirm("Arrêter l'ajout ? Les photos déjà envoyées restent."))return false;C.stop=true}
   return true}
+/* Ma fiche de skipper (une par compte, commune à la vraie appli et à la recette) ne prend le nom de la croisière ouverte que
+   si j'en suis le chef, et en recette celui de la vraie aussi. Sinon on la laisse : écrite par la vraie appli, elle nomme
+   déjà la bonne, et l'écraser fermait toute création de voyage (#469, recette ouverte sur une autre clé que la vraie appli). */
+async function vyFiche(){if(!ST||!ST.regSkipper||!ST.chefDe)return;
+  const c=await ST.chefDe(),v=window.RECETTE?await ST.chefDe(TK):c;if(voyChef(c)&&voyChef(v))await ST.regSkipper()}
 function vyClic(e){const t=e.target.closest("[data-vy]");if(!t||t.disabled)return;const a=t.dataset.vy,id=t.dataset.id;
   if(a==="fermer"){if(VYE.imp&&VYE.imp.encours&&!confirm("Arrêter l'import ? Ce qui est déjà entré reste, tu pourras le reprendre avec le même fichier."))return;if(vyPeutQuitter())vyFermer()}
   else if(a==="retour")history.back(); /* le même chemin que « retour » d'Android */
@@ -112,8 +117,8 @@ function vyClic(e){const t=e.target.closest("[data-vy]");if(!t||t.disabled)retur
   else if(a==="relire")vyCharge()
   else if(a==="google")vyGoogle()
   else if(a==="importer"){
-    /* la base demande que ma fiche nomme l'Ionienne : la vitrine d'un second voyage a pu la changer */
-    if(ST&&ST.regSkipper&&!CO)ST.regSkipper().catch(()=>{/* l'import dira ce qui manque */});
+    /* la base demande que ma fiche nomme une croisière dont je suis le chef : la vitrine d'un second voyage a pu la changer */
+    if(!CO)vyFiche().catch(()=>{/* l'import dira ce qui manque */});
     VYE.imp={etat:"choix"};vyVa({vue:"import"})}
   else vyClicVoyage(a,t)}
 async function vyGoogle(){const B=vyBase();if(!B||VYE.gg)return;VYE.gg=true; /* son propre verrou : une fenêtre Google restée ouverte ne bloque pas la lecture */
