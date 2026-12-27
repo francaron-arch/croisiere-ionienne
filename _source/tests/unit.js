@@ -2016,7 +2016,7 @@ test('U3980 carte : voile en trait plein, autres moyens à part, tracé absent �
   const c = VF.voyCadre(K.reperes.map(r => [r.a, r.o])); assert.ok(c[0] < 39.5 && c[1] < 12 && c[2] > 39.82 && c[3] > 12.52); assert.equal(VF.voyCadre([]), null);
   assert.ok(VF.voyCadre([[40, 14]])[2] - VF.voyCadre([[40, 14]])[0] > 0.09, 'un seul point : cadre jamais nul');
 });
-test('U3982 météo jour par jour (maquette) : une colonne par jour, picto du ciel, vent en toutes lettres, niveau nommé, jour sans météo laissé vide', () => {
+test('U3982 météo jour par jour : une colonne par jour, picto du ciel, vent en toutes lettres, niveau nommé, jour sans météo laissé vide', () => {
   const T = VF.voyMeteoTable({ '2031-05-10': { meteo: { ciel: 'Soleil', vent: 8, rafales: 10, ventDe: 'E', houle: 0.44, niveau: 1 } }, '2031-05-11': {}, '2031-05-12': { meteo: { ciel: 'Orage probable', vent: 18, rafales: 20 } } }, ['2031-05-10', '2031-05-11', '2031-05-12']);
   assert.deepEqual(JSON.parse(JSON.stringify(T[0])), { d: '2031-05-10', niv: 1, ico: '☀️', houle: '0,4', de: 'E', cap: 90, tmax: null, vent: 8, raf: 10, haut: 0.5 });
   assert.deepEqual(JSON.parse(JSON.stringify(T[1])), { d: '2031-05-11' }); assert.equal(T[2].niv, 3); assert.equal(T[2].ico, '⛈️'); assert.equal(T[2].haut, 1); assert.equal(T[2].de, '');
