@@ -258,6 +258,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U56 | Correction en attente : terminée, ou perdue si publiée sans elle | unit |
 | U57 | Alphabet radio : au moins deux leurres par lettre, même initiale, hors de l'alphabet | unit |
 | U66 | Retours : ni clé ni chemin, longueurs bornées, message vide refusé | unit |
+| U507 | Journal joint à un souci : 10 dernières minutes, ce voyage, texte écrit par l’appli seulement, clés, chemins et e-mails masqués, borné (#507) | unit |
 | U67 | Erreurs signalées : pas le réseau, une fois chacune, 5 par jour | unit |
 
 ## Faux Firebase et comparaison d'écrans (filet de la refonte)
@@ -381,7 +382,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E24 | Carnet : l'ajout est amené à l'écran ; un refus d'écriture garde le brouillon et se voit | auto |
 | E27 | Carnet : modifier (skipper tout, équipier sa proposition), photo retirée, souvenir vide refusé, proposition publiée entre-temps | auto |
 | E5100 | La même barre en bas partout : écran ouvert surligné, boutons en double partis, « Plus » par-dessus, saisie commencée protégée, libellés entiers à 320 (#510) | auto |
-| E5101 | La barre du bas reste dans « Mes voyages » et un voyage passé ; un onglet en sort (#510) | auto |
+| E5101 | La barre du bas reste dans « Mes voyages » et un voyage passé ; un onglet en sort (#510) | auto (voyages-e2e.js) |
 | E28 | Fermer « Préparer ensemble » ou les infos ramène à l'accueil ou au programme selon l'origine (✕, Échap, rechargement, après une fiche), sans montrer la carte | auto |
 | E29 | Le nom du bateau saisi dans la fiche suit sur l'accueil et la page Le bateau, y compris à la réouverture | auto |
 | E30 | La nuit remplacée redevient la nuit ; escales retirées puis remises à leur place | auto |
@@ -441,6 +442,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E64 | Placer sur la carte puis renoncer rend la saisie ; « Annuler » d’une résa demande ; « retour » ferme le journal d’abord (#58, #158) | auto |
 | E65 | Dernier programme reçu affiché quand la base ne répond pas, sans modification possible (#137) | auto |
 | E66 | Ma position pour la radio : degrés et minutes à la demande, rien d'enregistré (#146) | auto |
+| E507 | Un souci emporte le journal récent : montré avant d’envoyer, sans texte tapé ni prénom ; une idée n’en emporte pas (#507) | auto |
 | E67 | Météo sans réseau : prévision gardée affichée avec sa date, périmée après 24 h (#138) | auto |
 | E69 | Météo : sans réponse sur la mer, aucune hauteur de vagues (#138) | auto |
 | E71 | Visiteur : aucun montant ; l'équipage les voit (#64) | auto |
@@ -1050,3 +1052,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 27/12/2026 | v3.0.7 | Audit de la 3.0.0, troisième lot (#471, #473, #475, #476) : U471, U473, U476, E471, E473, E475, E476, E4730, E4731 (nouveaux ; le dernier pour #498, photo de tête d'une journée). |
 | 27/12/2026 | v3.0.8 | Nouvel accueil (#479, #420) : U479, E479, E4791, E420 nouveaux. Les essais qui touchaient les anciens boutons suivent la barre, « Plus » et le « Urgences » du haut (E23, E34, E87, E105, E109, E150, E153, E284, E412, R1 entre autres) ; aucun retiré. |
 | 27/12/2026 | v3.0.9 | Montrer plusieurs photos d'un coup (#504) : E4740 nouveau ; corriger-emu.mjs gagne C5 (300 photos en un envoi, avec les règles). |
+| 27/12/2026 | v3.1.0 | Installation dès l'accueil (#506) et journal joint aux soucis (#507) : U507, E507 nouveaux, plus les essais de l'installation. |

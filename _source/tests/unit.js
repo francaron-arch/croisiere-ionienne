@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre})', box);
+  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -663,6 +663,16 @@ test('U66 retours : ni clé ni chemin, longueurs bornées, message vide refusé'
   assert.ok(!/AbC|secret/.test(d.t) && d.t.length === 1000);
   assert.equal(C.retourDoc('idee', '   ', '', '', '', 1), null);
   assert.equal(C.retourDoc('idee', 'oui', undefined, undefined, undefined, 1).by, '');
+});
+test('U507 journal joint à un souci : 10 minutes, ce voyage, texte écrit par l’appli seulement, masqué, borné', () => {
+  const t = 1e9, v = C.tagVoyage('clef'), l = (age, sur, voy = v) => [t - age * 1000, 'i', 'DÉTAIL LOCAL Paul', sur, voy];
+  const j = C.journalRecent([l(601, 'trop ancien'), l(599, 'touche button #goCrew'), l(30, ''), l(20, 'autre voyage', C.tagVoyage('rec_clef')), l(10, 'trips/secret_9 voyages/corse2014 a@b.fr #k=ab-CD')], t, v);
+  assert.equal(j, '-09:59 touche button #goCrew\n-00:10 trips/••• voyages/••• (e-mail) #k=•••');
+  const gros = C.journalRecent(Array.from({ length: 300 }, (_, i) => l(1, 'ligne ' + i + ' ' + 'x'.repeat(100))), t, v);
+  assert.ok(gros.length <= 4000 && gros.includes('ligne 299 ') && !gros.includes('ligne 0 '));
+  assert.equal(C.journalRecent(null, t, v), '');
+  assert.equal(C.retourDoc('souci', 'a', '', '', '', 1, j).log, j);
+  assert.ok(!('log' in C.retourDoc('idee', 'a', '', '', '', 1, j)) && !('log' in C.retourDoc('souci', 'a', '', '', '', 1)));
 });
 test('U67 erreurs signalées : pas le réseau, une fois chacune, 5 par jour', () => {
   for (const m of ['TypeError: Failed to fetch', 'Load failed', 'Missing or insufficient permissions.', 'Script error.', '', 'The network connection was lost.', 'Could not connect to the server.', 'auth/network-request-failed', 'error loading dynamically imported module', 'The user aborted a request.', 'Share canceled']) assert.equal(C.errUtile(m), false, m);

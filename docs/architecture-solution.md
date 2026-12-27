@@ -1,6 +1,6 @@
 # Architecture solution
 
-État au 27/12/2026. En service chez l'équipage : v3.0.8.
+État au 27/12/2026. En service chez l'équipage : v3.1.0.
 
 Ce document dit quelles **briques** composent le tout et **qui parle à qui**. Il n'y a pas de serveur à nous : des services gratuits de GitHub et de Google, et l'appli sur chaque téléphone.
 
@@ -52,7 +52,7 @@ L'appli n'envoie pas à ces services les données de l'équipage. OpenFreeMap vo
 | Mise en production | lancé à la main, après l'accord du skipper | refait les tests, publie, compare chaque fichier publié |
 | Suivi des tickets | à chaque mise en production | avance les tickets |
 | Sauvegarde | lundi 3 h UTC ; programmée aussi chaque nuit du 21 au 29 août à 2 h UTC | copie la base dans le dépôt privé ; les voyages passés, quand il y en aura, vont dans un second fichier |
-| Retours | toutes les 2 heures | transforme les remarques sur l'appli et les erreurs en tickets |
+| Retours | toutes les 2 heures | transforme les remarques sur l'appli et les erreurs en tickets privés, avec le journal joint quand il y en a un |
 | Usage | jeudi | relève des totaux sans nom, puis signale que la page privée « Ce qui sert » est à refaire (un fil la republie ; mise en route à vérifier) |
 | Répétition | le 2 du mois | restaure la copie sur une fausse base et compare |
 | Restauration | à la demande | remet les données d'une copie, sans rouvrir ni changer le lien visiteur |

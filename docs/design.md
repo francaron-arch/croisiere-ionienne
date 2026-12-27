@@ -1,6 +1,6 @@
 # Design
 
-État au 27/12/2026. Décrit la v3.0.8, en service.
+État au 27/12/2026. Décrit la v3.1.0, en service.
 
 ## Principes
 
@@ -15,10 +15,10 @@
 
 | Écran | Contenu |
 |---|---|
-| Première ouverture | une fois par téléphone et par voyage : à quoi sert l'appli, puis le prénom (à écrire) ; « Je regarde d'abord » la ferme. Ensuite « 👋 Qui es-tu ? » reste sur l'accueil tant qu'il n'y a pas de prénom. Ni visiteur ni personne sans invitation |
-| Accueil | photos qui défilent. Avec un voyage à venir ou en cours : en haut « Urgences », le bonjour (et, pour le skipper, le bouton « Skipper ») et les annonces ; en bas, des pastilles (qui ne bougent plus à l'arrivée du quiz ou des votes), le bouton principal (à bord, « Aujourd'hui : … »), « Mes voyages », la version, puis une barre « Programme · Équipage · Infos · Plus » (« Plus » : carnet, installer, remarque, journal). Sans invitation : la même barre sans carnet, et « Coller mon lien » |
+| Première ouverture | une fois par téléphone et par voyage : quatre pages à faire glisser (voyage à venir, quiz, voyages précédents, installation et compte), puis le prénom (à écrire) ; « Je regarde d'abord » la ferme. Ensuite « 👋 Qui es-tu ? » reste sur l'accueil tant qu'il n'y a pas de prénom. Ni visiteur ni personne sans invitation |
+| Accueil | photos qui défilent. Avec un voyage à venir ou en cours : en haut « Urgences », le bonjour (et, pour le skipper, le bouton « Skipper ») et les annonces ; en bas, des pastilles (qui ne bougent plus à l'arrivée du quiz ou des votes), le bouton principal (à bord, « Aujourd'hui : … »), « Mes voyages », la version, tant que l'appli n'est pas installée un grand bouton « Installer l'appli » (sur écran court, une case « Installer » dans la barre ; ni visiteur ni démonstration), puis une barre « Programme · Équipage · Infos · Plus » (« Plus » : carnet, installer, remarque, journal). Sans invitation : la même barre sans carnet, et « Coller mon lien » |
 | Accueil sans voyage à venir | « Nos voyages en mer » (une carte par voyage gardé sur le téléphone, barre « Voyages · Carte · Plus ») ; sans aucun voyage, « Aucun voyage pour l'instant », « Coller mon lien » et la démo |
-| Mes voyages | liste et carte des voyages ; un voyage passé jour par jour, avec photos, météo et « Le bateau » |
+| Mes voyages | liste et carte des voyages ; un voyage passé jour par jour, avec photos, météo et « Le bateau » ; « Montrer plusieurs photos » coche des photos ou tout un jour et les montre en une fois, après confirmation ; sans compte Google, « Connexion Google obligatoire » en grand, en haut |
 | Programme et carte | carte ou liste de photos, barre des jours (largeur selon les milles), bouton « ⬇ Carte » (vraie carte de la zone, à télécharger ; sur téléphone, à côté de « Réduire »), cartes d'escale en bas, légende qui filtre ; pendant la croisière, un point et « Aujourd'hui » marquent le jour réel, « ↩ Aujourd'hui » y ramène ; les milles portent « MN » ; « Nuit : … » ouvre la fiche du mouillage ; une journée changée le dit, avec « OK, vu » ; en liste, chaque journée se termine par ses idées « pas encore au programme » et « ＋ Ajouter à … » |
 | Fiche | photo, description, mouillage, sur place, à vérifier, petite carte, 👍, bouton Google Maps (« Fiche Google Maps » pour dix lieux), notes d'équipage |
 | Infos | **Départ** : trajet, le bateau, mon sac, budget, feuille de route à imprimer. **À bord** : météo, mouillages et ports, eau et courses, carnet. **Sécurité** : urgences, que faire et VHF |
@@ -30,7 +30,7 @@
 | Journal des versions | on touche le numéro de version : versions rangées en groupes (titre, versions couvertes, trois lignes), « Voir les versions » déroule le détail ; tout est replié à chaque ouverture |
 | Nouveau dans l'appli | petite fenêtre quand un nouveau groupe du journal arrive : trois lignes, « OK », « Voir le détail » ; une fois par téléphone ; jamais à la première ouverture, ni pour le visiteur, l'aperçu ou la démo |
 
-Fenêtres à part : « Qui es-tu ? », installation, journal technique, « Une remarque sur l'appli » (aussi ouverte depuis Équipage ; elle renvoie vers Idées pour une plage ou un resto, et repropose un par un les messages qui n'ont pas pu partir).
+Fenêtres à part : « Qui es-tu ? », installation, journal technique, « Une remarque sur l'appli » (aussi ouverte depuis Équipage ; elle renvoie vers Idées pour une plage ou un resto, et repropose un par un les messages qui n'ont pas pu partir ; pour un souci, « Voir le journal joint » montre ce qui part avec).
 
 ## La navigation
 

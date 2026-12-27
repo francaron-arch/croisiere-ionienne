@@ -769,10 +769,24 @@ async function dropStale(store,prefix,file,hash,sha,get){
 /* ---------- retours (remarques sur l'appli et erreurs) ----------
    Ce qui part de l'appli finit dans un ticket : ni clé de lien ni chemin de base (il contient
    la clé du voyage), longueurs bornées. */
-const masqueCles=s=>String(s==null?"":s).replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]+/gi,"$1•••").replace(/(trips|pub)(\/|%2F)[\w-]+/gi,"$1$2•••");
-function retourDoc(kind,t,page,v,by,at){
+const masqueCles=s=>String(s==null?"":s).replace(/([#&?](?:k|s|v)(?:=|%3D))[\w-]+/gi,"$1•••").replace(/(trips|pub|voyages|acces|histoire|declares|skippers)(\/|%2F)[\w-]+/gi,"$1$2•••");
+const masqueJournal=s=>masqueCles(s).replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g,"(e-mail)");
+/* Une marque courte du voyage pour ses lignes de journal : la clé elle-même n'y est jamais écrite. */
+const tagVoyage=k=>{let h=5381;for(const c of String(k))h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
+/* Ce qui accompagne un souci (#507) : les lignes des 10 dernières minutes de ce voyage qui ont un texte à
+   joindre (4e case), chacune précédée de son ancienneté ; 80 lignes et 4000 caractères au plus, les plus récentes. */
+function journalRecent(lignes,maintenant,voy){
+  const deux=n=>String(n).padStart(2,"0"),age=ms=>{const s=Math.max(0,Math.round(ms/1000));return"-"+deux(Math.floor(s/60))+":"+deux(s%60)};
+  const l=(Array.isArray(lignes)?lignes:[]).filter(e=>Array.isArray(e)&&typeof e[3]==="string"&&e[3]&&e[4]===voy&&e[0]>=maintenant-6e5&&e[0]<=maintenant+5000)
+    .map(e=>age(maintenant-e[0])+" "+masqueJournal(e[3]).replace(/\s+/g," ").slice(0,200)).slice(-80);
+  while(l.join("\n").length>4000)l.shift();
+  return l.join("\n")}
+function retourDoc(kind,t,page,v,by,at,log){
   const txt=masqueCles(t).trim().slice(0,1000);if(!txt)return null;
-  return{kind:["souci","idee","erreur"].includes(kind)?kind:"souci",t:txt,page:String(page||"").slice(0,60),v:String(v||"").slice(0,60),by:String(by||"").slice(0,40),at}}
+  const d={kind:["souci","idee","erreur"].includes(kind)?kind:"souci",t:txt,page:String(page||"").slice(0,60),v:String(v||"").slice(0,60),by:String(by||"").slice(0,40),at};
+  /* une idée n'est pas un bug : pas de journal */
+  if(log&&d.kind!=="idee")d.log=masqueJournal(log).slice(-4000);
+  return d}
 /* Les remarques que la base n'a pas encore acceptées (#348) : une liste, la plus ancienne d'abord,
    car plusieurs peuvent être refusées avant qu'on rouvre la fenêtre. Une entrée = {id,k,t,a},
    a = 1 : à renvoyer. brut = la liste rangée sur le téléphone ; ancien = le message seul des

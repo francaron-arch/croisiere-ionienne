@@ -11,7 +11,8 @@ const liste = [];
 try {
   const f = connect();
   for (const k of await f.trips(true)) for (const [id, d] of Object.entries(await f.read(k, 'retours'))) {
-    liste.push({ id, kind: txt(d.kind, 10), t: txt(d.t, 1000), v: txt(d.v, 60), page: txt(d.page, 60), at: Number(d.at) || 0, recette: k.startsWith('rec_') });
+    liste.push({ id, kind: txt(d.kind, 10), t: txt(d.t, 1000), v: txt(d.v, 60), page: txt(d.page, 60), at: Number(d.at) || 0, recette: k.startsWith('rec_'),
+      ...(txt(d.log, 4000) ? { log: txt(d.log, 4000) } : {}) });
   }
 } catch (e) { fail(e); }
 liste.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
