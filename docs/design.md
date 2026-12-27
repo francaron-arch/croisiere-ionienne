@@ -1,6 +1,6 @@
 # Design
 
-État au 27/12/2026. Décrit la v2.27.14, en service.
+État au 27/12/2026. Décrit la v2.27.15, en service.
 
 ## Principes
 

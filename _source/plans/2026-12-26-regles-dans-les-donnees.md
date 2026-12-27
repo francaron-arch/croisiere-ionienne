@@ -22,4 +22,4 @@ Restent écrits pour l'Ionienne, à servir par voyage (#440, #441) : titre de la
 Un voyage lu en base doit remplacer la fiche entière, jamais la compléter : sinon il hérite des règles et du vent de l'Ionienne. Le filtre exigera `noeuds`, `photos` et les `dit`. La légende est à redessiner quand le voyage ou sa base change.
 
 ## Bilan
-En service le 27/12 avec la 2.27.14. Rien remonté par François ni en production à la mise en ligne.
+En service le 27/12 avec la 2.27.15. Rien remonté par François ni en production à la mise en ligne.

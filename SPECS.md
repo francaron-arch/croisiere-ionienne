@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **27/12/2026** · équipage : **v2.27.14** · recette : voir le journal des versions (elle peut être en avance)
+État au **27/12/2026** · équipage : **v2.27.15** · recette : voir le journal des versions (elle peut être en avance)
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -725,7 +725,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Si je me connecte ici avec un autre compte Google que celui de « Mode skipper », l'écran le dit.
 - Quand je me déconnecte, plus rien d'un voyage passé ne reste à l'écran.
 - En recette seulement : « Créer un voyage inventé (essai) », pour essayer sans vrai voyage (un seul jour, daté du jour même, lisible dans « Mes voyages ») ; il porte un identifiant « rec- », que la vraie appli ne lit jamais.
-- Tant que les règles de la 3.0 ne sont pas publiées, la base refuse et l'écran le dit (« La base a refusé »), dès « Voir mes voyages passés ».
+- Si les règles de la base ne sont pas celles de la 3.0 (en service depuis le 26/12/2026), la base refuse et l’écran le dit (« La base a refusé »), dès « Voir mes voyages passés ».
 
 ### Droits de la 3.0 (règles en service depuis le 26/12/2026)
 - Contenu d'un voyage à venir en base (`trips/<clé>/voyage`) : l'équipage lit, le skipper seul écrit.

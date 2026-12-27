@@ -1,6 +1,6 @@
 # Produit
 
-État au 27/12/2026. En service chez l'équipage : v2.27.14.
+État au 27/12/2026. En service chez l'équipage : v2.27.15.
 
 ## En une phrase
 
@@ -52,7 +52,7 @@ Depuis les versions 2.25.0 à 2.25.2 : le journal des versions **rangé en group
 
 Depuis les versions 2.26.0 à 2.27.3 : au **quiz**, on réessaie jusqu'à trouver (10 points par question, moins 2 par mauvaise réponse, meilleur passage gardé) ; une personne retirée de l'équipage **ne compte plus** dans les votes et les 👍 ; la sauvegarde est prête pour de futurs voyages (rien à l'écran).
 
-Depuis les versions 2.27.4 à 2.27.14 : on perd moins de choses (une correction en cours au carnet survit à un rechargement, les remarques non parties sont toutes reproposées, une suppression faite hors ligne est annoncée) et, sans prénom choisi, un double toucher n'ouvre plus le clavier tout seul. Le reste prépare l'accueil d'autres voyages, sans rien changer à la croisière.
+Depuis les versions 2.27.4 à 2.27.15 : on perd moins de choses (une correction en cours au carnet survit à un rechargement, les remarques non parties sont toutes reproposées, une suppression faite hors ligne est annoncée) et, sans prénom choisi, un double toucher n'ouvre plus le clavier tout seul. Le reste prépare l'accueil d'autres voyages, sans rien changer à la croisière.
 
 En préparation : une **version 3.0** avec les voyages passés (🧪, à activer par le skipper, dans la recette seulement). Voir [SPECS.md](../SPECS.md), « Version 3.0 en préparation ».
 

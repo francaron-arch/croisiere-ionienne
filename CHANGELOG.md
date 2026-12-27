@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.27.14
+Dans la vraie appli : 2.27.15
 
 ## 2.27.15 · 27/12
 - Rien ne change dans l'appli : préparation technique, dans la recette seulement.
