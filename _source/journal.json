@@ -1,4 +1,5 @@
 [
+ {"de": "3.1.0", "titre": "Installer et signaler", "lignes": ["Installe l'appli d'un grand bouton sur l'accueil", "Voyages passés : montre plusieurs photos d'un coup", "Un souci ? Ta remarque explique mieux ce qui s'est passé"]},
  {"de": "3.0.0", "titre": "Mes voyages", "lignes": ["Les voyages passés se relisent, avec ta photo ou ton mot", "Garde un voyage sur ton téléphone, même sans réseau", "Un accueil plus simple, avec une barre en bas"]},
  {"de": "2.25.0", "titre": "Un quiz à rejouer", "lignes": ["Quiz : réessaie, et le sans-faute donne une étoile", "À ton retour, l'appli montre ce qui est nouveau", "Le journal des versions, rangé par grandes étapes"]},
  {"de": "2.18.0", "titre": "Carte et livre de bord", "lignes": ["La carte se télécharge : côtes précises, même sans réseau", "Carnet : un livre de bord, et le lieu sur les photos", "Photos du bateau en grand, qu'on feuillette du doigt"]},
