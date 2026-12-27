@@ -51,13 +51,13 @@ export async function makeFire(cfg,K,emu,name){
     try{const s=await withTimeout(getDocFromServer(doc(db,b+"meta/owner")),8000);proprio=s.exists()&&s.data().uid===uid?1:0}catch(e){if(e&&e.code==="permission-denied")proprio=0}
     try{rattache=(await withTimeout(getDocFromServer(doc(db,b+"skdev/"+uid)),8000)).exists()?1:0}catch(e){if(e&&e.code==="permission-denied")rattache=0}
     return{proprio,rattache}};
-  /* Ce que la base regarde avant de laisser créer un voyage (#469) : ma fiche skippers/ nomme-t-elle une croisière dont je suis
-     le chef (propriétaire et rattaché ; pour une recette « rec_ », de la vraie aussi) ? {la, ici, proprio, rattache} : 1 oui,
-     0 non, -1 illisible. ici : elle nomme la croisière ouverte. Lu sur le serveur ; la clé nommée n'est jamais rendue. */
-  S.ficheChef=async()=>{let d;try{const s=await withTimeout(getDocFromServer(doc(db,"skippers/"+uid)),8000);d=s.exists()?s.data():null}catch(e){return{la:-1,ici:-1,proprio:-1,rattache:-1}}
-    const k=d&&typeof d.k==="string"?d.k:"";if(!k)return{la:0,ici:0,proprio:0,rattache:0};
-    const rec=/^rec_/.test(k),[c,v]=await Promise.all([S.chefDe(k),rec?S.chefDe(k.replace(/^rec_/,"")):null]),et=(a,b)=>a<0||b<0?-1:a&&b?1:0;
-    return{la:1,ici:k===K?1:0,proprio:rec?et(c.proprio,v.proprio):c.proprio,rattache:rec?et(c.rattache,v.rattache):c.rattache}};
+  /* Diagnostic (#469), lecture seule : ce que la base regarde avant de laisser créer un voyage. Ma fiche skippers/ existe-t-elle,
+     et suis-je propriétaire et rattaché dans la croisière qu'elle nomme (et, si c'est une recette « rec_ », dans la vraie) ?
+     {fiche, rec, nommee:{proprio, rattache}, vraie} en 1 oui, 0 non, -1 illisible. Lu sur le serveur ; la clé nommée ne sort
+     jamais d'ici. Lu par la connexion de la croisière : la connexion des voyages passés ne touche jamais à trips/. */
+  S.ficheChef=async()=>{let d;try{const s=await withTimeout(getDocFromServer(doc(db,"skippers/"+uid)),8000);d=s.exists()?s.data():null}catch(e){return{fiche:-1}}
+    const k=d&&typeof d.k==="string"&&/^[A-Za-z0-9_-]{1,80}$/.test(d.k)?d.k:"";if(!k)return{fiche:0};
+    const rec=/^rec_./.test(k),[nommee,vraie]=await Promise.all([S.chefDe(k),rec?S.chefDe(k.replace(/^rec_/,"")):null]);return{fiche:1,rec,nommee,vraie}};
   /* Le contenu du voyage (ticket 440) : relu sur le serveur puis remplacé en entier, dans la même transaction. « make »
      reçoit le document (ou null) et rend {doc} à écrire, ou {erreur}. Un seul essai et jamais mis en file : hors ligne,
      c'est un échec tout de suite. Une réponse trop lente porte le code « timeout » : on ne sait pas si c'est passé. */

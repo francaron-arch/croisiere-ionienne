@@ -93,11 +93,11 @@ function vyClicImport(a){const I=VYE.imp;if(!I)return;
   if(a==="imp-go")vyImporte();
   else if(a==="imp-oui"||a==="imp-non"){const r=I.repond;I.repond=null;if(r)r(a==="imp-oui")}}
 /* l'envoi : un seul à la fois (double toucher sans effet), avancement à l'écran, pause dès que la base ne répond plus */
-/* Un refus de la base : quelle écriture a été refusée (#469) ? etape : la dernière annoncée par le moteur ; vide, le refus
-   vient d'avant toute écriture (un jour, un lieu ou une note trop gros pour un envoi). Fonction pure. */
+/* Un refus : quelle écriture a été refusée (#469) ? etape : la dernière annoncée par le moteur (« fiche » : créer le voyage ;
+   « reprise » : il existait déjà) ; vide, le refus vient d'avant toute écriture, de l'appli et non de la base. Fonction pure. */
 function vyRefusDit(etape){return"Import en pause : "+(etape==="fiche"?"la base a refusé de créer ce voyage. « Vérifier mon compte », dans le menu du skipper, dit ce qui manque.":
-  etape==="contenu"?"la base a refusé les jours et les lieux.":etape==="photos"?"la base a refusé une photo.":etape==="fin"?"la base a refusé les dernières écritures.":
-  "un jour, un lieu ou une note de ce fichier est trop gros pour la base. Rien n'a été envoyé.")}
+  etape==="reprise"?"la base a refusé de rouvrir ce voyage déjà entré.":etape==="contenu"?"les jours et les lieux ont été refusés.":etape==="photos"?"une photo a été refusée.":etape==="fin"?"les dernières écritures ont été refusées.":
+  "ce fichier ne peut pas entrer tel quel (un jour, un lieu ou une note trop gros, ou voyage d'une autre appli). Rien n'a été envoyé.")}
 async function vyImporte(){const I=VYE.imp,B=vyBase();if(!I||I.encours||!I.p||!B)return;
   I.encours=true;I.etat="encours";I.av="⏳ Préparation…";I.fait=0;I.total=voyCles(I.p.v.photos).length;vyDessine();
   /* écran gardé allumé si le téléphone le permet */
@@ -110,7 +110,9 @@ async function vyImporte(){const I=VYE.imp,B=vyBase();if(!I||I.encours||!I.p||!B
       confirmer:info=>new Promise(ok=>{if(VYE.imp!==I||I.stop){ok(false);return}I.etat="confirme";I.info=info;I.repond=ok;vyDessine()}).then(r=>{if(VYE.imp===I){I.etat="encours";vyDessine()}return r})});
     if(VYE.imp!==I)return;
     I.bilan=bilan;I.etat="fini";VYE.relire=true}
-  catch(e){if(VYE.imp!==I)return;I.bilan=e&&e.bilan;const b=I.bilan||{photos:0,dejaLa:0};
+  catch(e){if(VYE.imp!==I)return;I.bilan=e&&e.bilan;
+    /* au journal technique : le code et l'étape seulement, jamais le texte de la base (il nomme des chemins) */
+    console.warn("import en pause : "+(e&&typeof e.code==="string"?e.code:"erreur")+", étape "+(I.etape||"avant toute écriture"));const b=I.bilan||{photos:0,dejaLa:0};
     I.etat="pause";I.ou=(b.photos+b.dejaLa)+" photos sur "+I.total+" sont traitées.";I.rechoisir=!!(e&&e.code==="fichier");
     I.raison=e&&e.code==="reseau"?"Import en pause : le réseau ne répond plus.":e&&e.code==="retrait"?"Ce voyage est en cours d'effacement : finis de l'effacer d'abord, depuis sa page.":
       e&&e.code==="fichier"?"Import en pause : le téléphone ne lit plus le fichier.":e&&e.code==="quota"?"Import en pause : la base a atteint sa limite pour aujourd'hui. Reprends demain.":e&&e.code==="refus"?vyRefusDit(I.etape):"Import en pause : la base n'a pas répondu comme prévu. Reprends dans un instant.";VYE.relire=true}

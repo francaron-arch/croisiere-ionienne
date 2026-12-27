@@ -229,8 +229,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3982 | Voyages passés, 3.0 (#457) : météo jour par jour : une colonne par jour, picto du ciel, vent en toutes lettres, niveau nommé comme au carnet, force, eau de mer, jour sans météo laissé vide | unit |
 | U3983 | Voyages passés, 3.0 (#464) : matin, midi, soir : gardés par le filtre et relus de la base, dans l'ordre, moments connus seulement ; un voyage sans eux reste lisible | unit |
 | U4692 | Chef d'une croisière (#469) : propriétaire ET rattaché, lus tous les deux ; un doute ne suffit pas | unit |
-| U4693 | « Vérifier mon compte », création de voyages (#469) : la fiche du skipper et le compte des voyages passés, oui, non ou illisible, avec le geste qui répare | unit |
-| U4694 | Import refusé par la base (#469) : le message nomme l'écriture refusée ; avant toute écriture, il parle du fichier, pas du compte | unit |
+| U4693 | « Vérifier mon compte », création de voyages (#469) : chaque condition de la base sur sa ligne, oui, non ou illisible, avec le geste ; ni clé ni compte | unit |
+| U4694 | Import refusé (#469) : le message nomme l'écriture refusée ; créer et rouvrir sont distingués ; avant toute écriture, il parle du fichier, pas du compte | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
 | U162 | Restauration : le lien visiteur du jour n'est ni écrit ni supprimé ; base perdue il est remis coupé ; clé mal formée ignorée (#274) | unit |

@@ -468,12 +468,13 @@ const TESTS = [
     ok((await db.collection('voyages').where('proprio', '==', uid).get()).size === 1, 'voyage non créé');
     /* « Vérifier mon compte » dit vrai dans cette situation : des « non » en haut, mais la création est possible ; fiche écrasée : non, avec le geste */
     const verifie = async () => { await click(p, '#vyP [data-vy="fermer"]').catch(() => {}); await click(p, '[data-skmenu]').catch(() => {}); await until(() => p.$('[data-cpt]'), '« Vérifier mon compte »'); await click(p, '[data-cpt]');
-      return until(() => p.evaluate(() => { const l = [...document.querySelectorAll('.cptc li')].map(e => e.textContent); return l.length === 2 && l; }), 'deux lignes sur la création'); };
-    let C = await verifie(); ok(/code : oui/.test(C[0]) && /même compte : oui/.test(C[1]), 'création possible mal dite : ' + C.join(' | '));
-    ok(/code skipper : non/.test(await p.evaluate(() => document.querySelectorAll('.cptl li')[3].textContent)) && /Tu peux créer et importer/.test(await p.evaluate(() => document.getElementById('crewP').textContent)), 'les lignes du haut ou la conclusion');
-    await db.doc('skippers/' + uid).set({ k: base }); C = await verifie(); ok(/code : non/.test(C[0]) && /lignes du haut/.test(C[0]), 'fiche écrasée mal dite : ' + C[0]);
-    await db.doc('skippers/' + uid).delete(); C = await verifie(); ok(/code : non/.test(C[0]) && /vraie appli/.test(C[0]), 'fiche absente mal dite : ' + C[0]);
-    ok(!(await p.evaluate(() => document.getElementById('crewP').textContent)).includes(vraie), 'la clé nommée par la fiche est affichée');
+      return until(() => p.evaluate(() => { const l = [...document.querySelectorAll('.cptc li')].map(e => e.textContent); return l.length >= 3 && l; }), 'les lignes sur la création'); };
+    const rep = L => L.map(l => (/ : (oui|non|\?)/.exec(l) || [])[1]).join(' ');
+    let C = await verifie(); ok(rep(C) === 'oui oui oui oui oui' && !/recette/.test(C[3]), 'création possible mal dite : ' + C.join(' | '));
+    ok(/code skipper : non/.test(await p.evaluate(() => document.querySelectorAll('.cptl li')[3].textContent)) && /La base doit accepter la création/.test(await p.evaluate(() => document.getElementById('crewP').textContent)), 'les lignes du haut ou la conclusion');
+    await db.doc('skippers/' + uid).set({ k: base }); C = await verifie(); ok(rep(C) === 'oui oui oui oui non non non' && /une recette/.test(C[3]) && /vraie appli/.test(C[4]), 'fiche écrasée par la recette mal dite : ' + C.join(' | '));
+    await db.doc('skippers/' + uid).delete(); C = await verifie(); ok(rep(C) === 'oui oui non' && /vraie appli/.test(C[2]), 'fiche absente mal dite : ' + C.join(' | '));
+    const ecran = await p.evaluate(() => document.getElementById('crewP').textContent), lignes = C.join(' '); ok(!ecran.includes(vraie) && !ecran.includes(uid) && !lignes.includes('@'), 'clé, compte ou adresse à l\'écran');
     return [p];
   }],
   ['F23', 'Vraie appli, skipper propriétaire, lien visiteur actif : à l’ouverture, la fiche du skipper est réécrite avec cette croisière (#469)', async k => {
