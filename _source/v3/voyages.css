@@ -66,7 +66,7 @@
 .vygr{background:var(--panel);border-radius:14px;padding:10px;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.vygr .vyc{margin:0}.vygr b{width:100%}
 .vyol{margin:0 0 12px;padding-left:22px}.vyol li{margin-bottom:6px}.vyol small{color:var(--muted)}
 /* photo en grand */
-#vyZ{position:fixed;inset:0;z-index:8;background:#03141f;color:#fff;display:flex;flex-direction:column}#vyZ[hidden]{display:none}
+#vyZ{position:fixed;inset:0 0 var(--barH,0px);z-index:8;background:#03141f;color:#fff;display:flex;flex-direction:column}#vyZ[hidden]{display:none}
 .vyzi{flex:1;min-height:0;width:100%;object-fit:contain}.vyzi.flou{filter:blur(6px)}
 .vyzx{position:absolute;left:12px;top:max(9px,env(safe-area-inset-top));width:44px;height:44px;border-radius:22px;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px;cursor:pointer;z-index:2}
 .vyzb{padding:8px 14px calc(10px + env(safe-area-inset-bottom));text-align:center}.vyzb p{margin:0 0 6px}

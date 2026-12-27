@@ -46,6 +46,10 @@ function accDessine(){const m=accMode(),R=document.documentElement;
   else if(D)D.remove()}
 
 /* ---------- gestes ---------- */
+/* un onglet de la barre du bas quitte « Mes voyages » comme sa croix, avec les mêmes questions (#513) */
+BARRE_QUITTE.push(()=>{if(!$("vyP")||!$("vyP").classList.contains("on"))return true;
+  if(VYE.imp&&VYE.imp.encours&&!confirm("Arrêter l'import ? Ce qui est déjà entré reste, tu pourras le reprendre avec le même fichier."))return false;
+  if(!vyPeutQuitter())return false;vyFermer();return true});
 /* la barre gagne deux onglets, cachés tant qu'il y a un voyage à venir ; « Plus » reprend ce qu'ils remplacent */
 $("goProg").insertAdjacentHTML("beforebegin",'<button id="goVoyB" hidden><i>⛵</i><span>Voyages</span></button><button id="goCarteB" hidden><i>🗺️</i><span>Carte</span></button>');
 $("plusCn").insertAdjacentHTML("afterend",'<button id="plusEq" hidden>👥 Équipage</button><button id="plusInfo" hidden>ℹ️ Infos et sécurité</button>');

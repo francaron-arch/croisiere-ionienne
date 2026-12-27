@@ -186,6 +186,20 @@ T('E4881', 'Bateau : envoi coupé puis abandonné sans réseau ; les images part
 });
 
 /* =================== LECTURE (ticket 397) =================== */
+T('E5101', 'La barre du bas reste dans « Mes voyages » et dans un voyage passé ; un onglet en sort vers la croisière (#510)', async () => {
+  const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('barre')); await fini(p);
+  await clic(p, '[data-vy="ouvrir"][data-imp]', 900);
+  ok(await vis(p, '#accB') && await vis(p, '#goInfo'), 'barre absente du voyage passé');
+  ok(!(await vis(p, '#vyP [data-vy="fermer"]')), 'croix en double');
+  const dessus = await p.$eval('#goCrew', e => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest('#goCrew') === e; });
+  ok(dessus, 'la barre est recouverte'); await sansDebord(p, 'voyage passé avec la barre');
+  await clic(p, '#goCrew', 900);
+  ok(!(await p.$eval('#vyP', e => e.classList.contains('on'))) && await p.$eval('#crewP', e => e.classList.contains('on')), 'onglet Équipage sans effet');
+  await mesVoyages(p).catch(() => {}); await clic(p, '#goAcc', 900); await mesVoyages(p); await clic(p, '#goAcc', 900);
+  ok(!(await p.$eval('#vyP', e => e.classList.contains('on'))) && await p.$eval('#splash', e => !e.classList.contains('off')), '« Accueil » ne ramène pas');
+  return p;
+});
+
 T('E3971', 'Lecture par le skipper : liste, voyage, journée, photo en grand, puis un « retour » par écran jusqu\'à l\'accueil', async () => {
   const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('lecture')); await fini(p);
   await clic(p, '[data-vy="retour"]', 900); ok(await vue(p) === 'liste', 'pas revenu à la liste : ' + await vue(p));

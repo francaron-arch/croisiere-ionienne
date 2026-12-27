@@ -175,6 +175,6 @@ function todayDay(){return jourLe(new Date())||null}
 /* l'onglet « Équipage » de la barre porte le nombre de votes et d'idées à voir, avant le départ */
 function updCrewBtn(){const b=$("goCrew");if(!b||!TK)return;const p=PHASE();if(p==="trip"||p==="after")return;
   const v=ME?DATA.polls.filter(x=>!x.closed&&!(x.votes&&x.votes[ME]!=null)).length:0,i=ME?DATA.ideas.filter(x=>!ideaInProg(x,PROG)&&x.by!==ME&&!(x.likes&&x.likes[ME])).length:0,n=v+i;
-  b.innerHTML='<i>👥</i><span>Équipage</span>'+(n?'<b class="cnt">'+n+'</b>':'');b.setAttribute("aria-label","Équipage"+(n?", "+n+" nouveautés":""))}
+  b.querySelectorAll(".cnt").forEach(x=>x.remove());if(n)b.insertAdjacentHTML("beforeend",'<b class="cnt">'+n+'</b>'); /* le point d'envoi reste (#510) */b.setAttribute("aria-label","Équipage"+(n?", "+n+" nouveautés":""))}
 APRES_CREW.push(updCrewBtn);
 

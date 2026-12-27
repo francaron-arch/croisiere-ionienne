@@ -17,7 +17,31 @@ $("plusM").addEventListener("click",e=>{if(e.target===$("plusM")||e.target.close
 $("plusCn").onclick=()=>{goCarnet();FROMHOME="info"};
 $("plusJ").onclick=()=>$("spVer").click();
 
-/* ---------- barre du bas ---------- */
+/* ---------- barre du bas (#513) ----------
+   La même sur tous les écrans. Toucher un onglet quitte d'abord l'écran en cours, avec les mêmes questions que
+   sa croix (saisie non enregistrée), puis le bouton agit. BARRE_QUITTE : ce que d'autres modules ont à quitter
+   (« Mes voyages », absent de la démo), appelé en dernier ; faux : la personne reste. */
+var BARRE_QUITTE=[];
+function barreQuitte(){
+  if(!quitSheet()||!quitPanel($("crewP"))||!quitPanel($("infoP"))||!BARRE_QUITTE.every(f=>f()))return false;
+  if(S.placing)endPlacing();closeSheet();closeCrew();closeInfo();usFerme();plusFerme();return true}
+/* « Plus » s'ouvre par-dessus l'écran et « Installer » aussi : eux ne quittent rien. Le carnet, lui, change d'écran. */
+for(const id of ["accB","plusM"])$(id).addEventListener("click",e=>{const b=e.target.closest("button");
+  if(!b||!(id==="accB"?!["goPlus","instT"].includes(b.id):b.id==="plusCn"))return;
+  if(!barreQuitte()){e.preventDefault();e.stopImmediatePropagation()}},true);
+$("goAcc").onclick=()=>goHome();
+/* l'onglet de l'écran affiché ; « passés » : sans voyage à venir, « Voyages » est un onglet */
+function barreEtat(){
+  const on=id=>!!$(id)&&$(id).classList.contains("on"),accueil=!$("splash").classList.contains("off"),
+    k=on("vyP")?($("goVoyB")&&!$("goVoyB").hidden?"goVoyB":"goAcc"):on("infoP")?"goInfo":on("crewP")?"goCrew":on("usP")?"":accueil?"goAcc":"goProg",
+    A=$("accB"),seul=on("vyP")||on("infoP")||on("crewP")||on("usP")||!accueil;
+  A.querySelectorAll("button").forEach(b=>{const la=b.id===k;b.classList.toggle("on",la);if(la)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  /* « Installer » ne prend une case qu'à l'accueil ; elle remplace alors « Accueil », sinon six cases ne tiennent pas */
+  A.classList.toggle("ailleurs",seul);$("goAcc").hidden=!seul&&!$("instT").hidden&&!document.querySelector(".isVis")}
+{const mo=new MutationObserver(barreEtat),voit=id=>{if($(id))mo.observe($(id),{attributes:true,attributeFilter:["class","hidden"]})};
+  ["splash","crewP","infoP","usP","instT","goVoyB"].forEach(voit);
+  new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>{if(n.id==="vyP"){voit("vyP");barreEtat()}}))).observe(document.body,{childList:true});
+  setTimeout(()=>{voit("goVoyB");barreEtat()})}
 /* « Programme » : la carte et la semaine, comme le bouton principal avant le départ (« retour » ramène ici, #198) */
 $("goProg").onclick=()=>{enter();VENU=PHASE()!=="trip";syncHist()};
 
