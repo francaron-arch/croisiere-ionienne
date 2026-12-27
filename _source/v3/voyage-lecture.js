@@ -42,7 +42,7 @@ async function vyLit(id,tour,C,doux){const la=()=>tour===VYE.tourV;let code="",B
   return false}
 /* refusé, absent, retiré : le même message, retour à la liste, relue (le voyage n'y est plus) */
 function vySortRefus(code){vySortListe(vyMsg(code||"refus"))}
-function vySortListe(msg){vyFoSauve();vyLache();vyGStop();VYE.tourV++;VYE.occupe=false;VYE.msg=msg;VYE.v=null;VYE.grandes={};VYE.photo=null;VYE.pa=null;$("vyZ").hidden=true;$("vyZ").innerHTML="";
+function vySortListe(msg){btLache();vyFoSauve();vyLache();vyGStop();VYE.tourV++;VYE.occupe=false;VYE.msg=msg;VYE.v=null;VYE.grandes={};VYE.photo=null;VYE.pa=null;$("vyZ").hidden=true;$("vyZ").innerHTML="";
   while(vyHaut()&&["liste","cartes","annees"].indexOf(vyHaut().vue)<0)VYE.pile.pop();
   if(!vyHaut())VYE.pile=[{vue:"liste"}];vyCarteOte();vyDessine();syncHist();vyCharge()}
 /* La grande image : celle de la copie du téléphone si elle y est (même empreinte), sinon le serveur. */
@@ -64,7 +64,7 @@ function vyVoyageHtml(){const v=VYE.v;
   if(!v)return'<div class="empty">'+(VYE.vEtat==="quota"?"La base a atteint sa limite pour aujourd'hui. Réessaie demain.":VYE.vEtat==="panne"?"Ça n'a pas marché. Réessaie dans un instant.":"Il faut du réseau pour ouvrir ce voyage.")+'<br><button class="btn s sm" data-vy="reessayer">Réessayer</button></div>';
   const f=v.fiche,V=vyVedettes(),dates=voyDates(f.debut,f.fin),mi={mn:f.mn||0,connu:f.mnSur!==false},e=v.mien?vyEtatTxt(Object.assign({id:v.id},f)):"",copie=v.id===HI.id&&f.etat==="import";
   let h='<figure class="cnhero vyhero">'+(V[0]?'<button class="vyph" data-vy="photo" data-id="'+esc(V[0].id)+'" aria-label="Ouvrir la photo">'+vyImg(V[0])+'</button>':'<div class="vysans"></div>')+
-    '<div><h2>'+esc(f.titre)+'</h2><span>'+esc(voyPeriode(f.debut,f.fin))+(f.bateau?' · '+esc(f.bateau):"")+'</span></div></figure>';
+    '<div><h2>'+esc(f.titre)+'</h2><span>'+esc(voyPeriode(f.debut,f.fin))+(batNom(f)?' · '+esc(batNom(f)):"")+'</span></div></figure>';
   if(V.length>1)h+='<div class="vyved">'+V.slice(1,3).map(p=>'<button class="vyph" data-vy="photo" data-id="'+esc(p.id)+'" aria-label="Ouvrir la photo">'+vyImg(p)+'</button>').join("")+'</div>';
   if(v.copie)h+='<p class="alr vycop" role="status">Copie du téléphone</p>';
   if(e)h+='<p class="alr" role="status">'+esc(e)+(copie?' : toi seul la lis pour l\'instant.':f.etat==="retrait"?' : touche « Effacer ce voyage » pour finir.':' : reprends-le avec le même fichier, depuis « Importer un voyage ».')+'</p>';
@@ -74,6 +74,7 @@ function vyVoyageHtml(){const v=VYE.v;
   /* comme sur la maquette : la météo jour par jour, puis la carte, avant les jours */
   h+=vyMeteoHtml(v.jours,dates)+vyMiniCarte(null);
   h+='<button class="btn s vybc" data-vy="carte">🗺️ Carte du voyage</button>';
+  if(f.bat||(v.mien&&!v.copie&&f.etat==="complet"))h+='<button class="btn s vybc" data-vy="bateau">⛵ '+(f.bat?"Le bateau":"Ajouter le bateau")+'</button>';
   if(v.mien&&!v.copie)h+=vyRetraitsBouton(v)+(f.etat==="complet"?'<button class="btn skm vybc" data-vy="choix">Choisir les photos</button>':"")+(f.etat==="complet"||f.etat==="import"?'<button class="btn s vybc" data-vy="partage">Partager ce voyage</button>':"");
   if(vyPeutAjouter())h+='<button class="btn skm vybc" data-vy="ajout">＋ Ajouter ma photo ou ma note</button>';
   h+=vyBrHtml(v.id);
@@ -156,7 +157,7 @@ function vyClicVoyage(a,t){const id=t.dataset.id;
   else if(a==="zx")history.back()
   else if(a==="zp"||a==="zs")vyPhotoPas(a==="zs"?1:-1)
   else if(a==="zr")vyPhotoCharge()
-  else if(!vyClicRetrait(a,t)&&!vyClicPartage(a,t)&&!vyClicGarde(a)&&!vyClicChoix(a,t)&&!vyClicCorriger(a,t)&&!vyClicAjout(a,t))vyClicImport(a,t)}
+  else if(!btClic(a)&&!vyClicRetrait(a,t)&&!vyClicPartage(a,t)&&!vyClicGarde(a)&&!vyClicChoix(a,t)&&!vyClicCorriger(a,t)&&!vyClicAjout(a,t))vyClicImport(a,t)}
 
 /* ---------- photo en grand ----------
    La grande image n'est lue qu'ici, au toucher. Si elle n'arrive pas, on le dit ; si l'accès a été retiré

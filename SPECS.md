@@ -182,10 +182,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v3.0.4 (#254) : chaque bouton posé sur la carte porte son mot (Chercher, Votes, Idée, Zoom, Dézoom, Ma position, Tout voir), « Légende » devient « Légende et filtres », « Équipage » et « Infos » sont écrits en haut, le samedi passé au port dit « à quai » (l'ancre ne veut plus dire que mouillage) et le téléchargement s'appelle « ⬇ Hors ligne ». Sur un petit téléphone (360 de large au plus, ou 700 de haut au plus) les boutons sont plus bas, l'échelle s'efface et « Hors ligne » quitte la carte (il reste en tête de la légende). 💡 quitte la carte sous 560 de haut (au lieu de 630).
 - ✅ v3.0.4 (#470) : à l'ouverture d'une journée, la vue se décale ou dézoome pour qu'aucun repère du jour ne soit sous un bouton. Le crédit « © OpenStreetMap » de la carte détaillée est tout en bas à droite, sous les fiches (dans le coin de la carte sur grand écran).
 - ✅ v3.0.4 (#373) : Skorpios, Egremni, Arkoudi et Gidaki sont placés sur l'eau, et les traits partent et arrivent au repère de leur escale, plus à terre. Les journées affichent les milles recalculés (mercredi environ 1 MN de moins, à vérifier à bord : Sarakiniko).
-- 🧪 v3.0.6 (#471) : les photos du bateau ont toutes la même hauteur ; dès qu'on fait défiler une fiche, le menu Skipper ou un voyage passé, un bandeau passe derrière « Accueil » et la croix ; aucun bouton ne touche ce qui le suit ; « ? » et « : » restent avec leur mot dans le quiz et « Eau et courses ».
-- 🧪 v3.0.6 (#473) : la frise des jours (carnet et voyages passés) tient sur une ligne qui défile ; dans les graphes de météo, un jour sans relevé est un tiret, expliqué une fois dessous ; après le retour l'accueil dit « Croisière terminée » ; « Mes voyages » range en « En cours », « À venir », « Terminé ».
-- 🧪 v3.0.6 (#498) : à l'ouverture d'une journée d'un voyage passé, la photo de tête est demandée en grand (la vignette s'affiche d'abord, et reste sans réseau).
-- 🧪 v3.0.6 (#476) : « Retirer du programme » est tout en bas de la fiche d'une escale, avec la même confirmation ; le menu Skipper est rangé en « L'équipage », « Le voyage », « Mon compte » ; « Rendre ces textes modifiables » remplace « Copier l'Ionienne dans la base ».
+- 🧪 v3.0.7 (#471) : les photos du bateau ont toutes la même hauteur ; dès qu'on fait défiler une fiche, le menu Skipper ou un voyage passé, un bandeau passe derrière « Accueil » et la croix ; aucun bouton ne touche ce qui le suit ; « ? » et « : » restent avec leur mot dans le quiz et « Eau et courses ».
+- 🧪 v3.0.7 (#473) : la frise des jours (carnet et voyages passés) tient sur une ligne qui défile ; dans les graphes de météo, un jour sans relevé est un tiret, expliqué une fois dessous ; après le retour l'accueil dit « Croisière terminée » ; « Mes voyages » range en « En cours », « À venir », « Terminé ».
+- 🧪 v3.0.7 (#498) : à l'ouverture d'une journée d'un voyage passé, la photo de tête est demandée en grand (la vignette s'affiche d'abord, et reste sans réseau).
+- 🧪 v3.0.7 (#476) : « Retirer du programme » est tout en bas de la fiche d'une escale, avec la même confirmation ; le menu Skipper est rangé en « L'équipage », « Le voyage », « Mon compte » ; « Rendre ces textes modifiables » remplace « Copier l'Ionienne dans la base ».
 
 ## Fiches
 
@@ -370,7 +370,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Une pastille indique si les données sont synchronisées.
 - ✅ v1.21 : l'espace a 4 onglets qui tiennent sur un petit téléphone : Idées (idées, votes), Listes (qui apporte quoi), Groupe (équipage, résas et infos) et Jeu (Brevet du mousse, v1.24). Les rubriques sont sur une seconde ligne ; les compteurs d'un onglet additionnent les leurs.
 - ✅ v2.16.0 (#275) : les onglets (Idées, Listes, Groupe, Jeu) et leurs rubriques gardent la même place avant, à bord et après. Seule l'ouverture suit la période : les idées en préparation, les résas et infos à l'approche, à bord et après ; ensuite, la dernière rubrique quittée tant que l'appli reste ouverte.
-- 🧪 v3.0.6 (#475) : en haut de l'onglet Jeu, « Jouer la série suivante » ouvre directement la première série où il reste à gagner ; tout joué, le bouton disparaît.
+- 🧪 v3.0.7 (#475) : en haut de l'onglet Jeu, « Jouer la série suivante » ouvre directement la première série où il reste à gagner ; tout joué, le bouton disparaît.
 - ✅ v2.6.0 (#50) : « Affichage » : Auto (comme le téléphone), Clair ou Sombre, gardé sur ce téléphone, carte et journal des versions compris, sans éclair de l'autre couleur à la réouverture, hors ligne aussi. Le choix est là même sans invitation. Les visiteurs restent en Auto et n'ont pas ce choix. La barre système du téléphone garde sa couleur ; la feuille de route reste une page blanche.
 - ✅ v1.24 (24/12) : la caisse de bord et la liste de courses sont retirées (Tricount et Listonic le font mieux). Ce qui avait été saisi reste dans la base et dans les sauvegardes, mais ne s'affiche plus. L'appli retient la rubrique quittée.
 
@@ -898,6 +898,18 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - La copie est rangée à part (`voyages-gardes`), hors de ce que les mises à jour vident. Elle ne contient ni adresse, ni note du skipper, ni photo retirée. Garder un voyage n'ajoute aucune carte détaillée.
 
 **Limites connues** : une photo déjà vue ou une capture d'écran ne se reprennent pas. « Annuler » ne survit pas à la fermeture de l'appli. Les photos s'ouvrent aux autres avec le ticket #404. Non vérifié : vrai téléphone, Safari, vraie fenêtre Google, lien ouvert depuis une messagerie.
+
+### Voyages passés : le bateau (#488)
+🧪 v3.0.6 (recette). Plan : `_source/plans/2026-12-27-bateau-voyages-passes.md`. Code : `voyage-bateau-regles.js`, `voyage-bateau.js`.
+
+- Sur un voyage, « Le bateau » ouvre une page comme celle de l'Ionienne : texte, prix, photos en grand, plan. Qui peut lire le voyage peut la lire.
+- Le skipper seul voit « Ajouter le bateau », puis « Remplacer le bateau » et « Retirer le bateau ». Il choisit un fichier `.bateau`, voit un aperçu, puis confirme. L'ancien bateau reste en place tant que l'envoi n'est pas fini.
+- Envoi coupé : « Reprendre » finit, « Abandonner » retire ce qui est parti. Pendant les dernières écritures, « Retour » attend.
+- Un fichier de voyage, abîmé ou d'une version plus récente est refusé avec la raison. Un `.bateau` donné à « Importer un voyage » est refusé avec la marche à suivre.
+- « Garder sur ce téléphone » emporte le bateau et ses photos. Effacer le voyage efface le bateau.
+- Abandon sans réseau : le téléphone le note et retire les images au prochain passage sur la page du bateau.
+- Limite : une vieille sauvegarde restaurée peut ramener un bateau retiré ; il se retire de nouveau dans l'appli.
+- Base : `voyages/<v>/traces` (`bateau` et ses images), la fiche note `bat`, les envois en cours sont dans `prive`. Aucune règle à recoller.
 
 ### Voyages passés : choisir les photos, corriger une journée, ajouter (#404, #405, #406)
 🧪 v2.27.13, **dans la recette seulement**, après « Essayer la 3.0 ». Plan : `_source/plans/2026-12-26-corriger-completer-voyages.md`. Code : `voyage-choix.js`, `voyage-corriger.js`, `voyage-ajouts.js`, `voyage-ecrire.js`, `voyage-corrige-regles.js`.
