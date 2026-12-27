@@ -113,7 +113,8 @@ const TESTS = [
     await enter(p); await ideas(p); await click(p, '#crB [data-a="showIdea"]');
     await click(p, '#retB [data-a="retain"]');
     const id = await until(async () => (await read(k, 'ideas/s1')).prog, 'idée marquée au programme');
-    ok(await read(k, 'prog/' + id), 'escale absente du programme : ' + id);
+    /* chaque fiche part seule : l'idée peut arriver dans la base un instant avant le programme */
+    await until(() => read(k, 'prog/' + id), 'escale absente du programme : ' + id, 8000);
     const q = await phone(k, { me: 'paul' }); await day(q, 'dim');
     await until(async () => /Sivota/.test(await txt(q, '#cards')), 'escale sur le second téléphone');
     return [p, q];
