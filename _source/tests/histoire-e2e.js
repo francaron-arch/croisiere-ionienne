@@ -190,6 +190,27 @@ T('E4085', 'Croisière rangée : le menu du skipper ne garde que ce qui sert ; a
   await clic(p, '[data-histo]', 900); await jusque(async () => await p.$('[data-vy="hi-annuler"]'), 'annuler'); await clic(p, '[data-vy="hi-annuler"]', 3500); t = await menu(); ok(/Publier l.annonce/.test(t) && /Lien visiteur/i.test(t), 'menu pas revenu : ' + t); return p;
 });
 
+/* ---------- relecture d'ensemble de la 3.0.0 ---------- */
+T('E4086', 'Rouvrir ne remontre pas à l’équipage une photo retirée de la copie : demande à trancher d’abord ; effacée, elle quitte aussi le carnet, après accord', async () => {
+  const p = await skipper(), carnet = async () => Object.keys(JSON.parse(await note(p, 'ion27db:' + K1)).carnet).sort().join(); await pret(p); await clic(p, '[data-vy="hi-demande"]'); await clic(p, '[data-vy="hi-oui"]', 200); await jusque(async () => /est en historique/.test(await txt(p, '#vyB')), 'passage');
+  const ouvrir = async () => { await clic(p, '[data-vy="hi-voir"]', 1200); await clic(p, '[data-vy="retraits"]', 900); }, revenir = async () => { for (let n = 0; n < 4 && !await p.$('[data-vy="hi-annuler"]'); n++) { await p.evaluate(() => history.back()); await sleep(700); } await jusque(async () => await p.$('[data-vy="hi-voir"]'), 'copie relue'); };
+  await p.evaluate(async () => { const B = window.VYT.base(), id = (await B.liste())[0].id; await B.cacher(id, 'p-c1', true); }); await clic(p, '[data-vy="hi-annuler"]', 2500);
+  ok(/attendent ta décision/.test(await txt(p, '#vyB')) && await note(p, HISTL), 'rouverte sans décision : ' + await txt(p, '#vyB')); ok(await carnet() === 'c1,c2', 'carnet touché');
+  const etat = () => p.evaluate(async () => (await window.VYT.base().liste())[0].etat); ok(await etat() === 'complet', 'copie restée fermée après l’arrêt : ' + await etat());
+  await revenir(); await ouvrir(); await clic(p, '[data-vy="dec-eff"]', 500); await clic(p, '[data-vy="dec-oui"]', 1200); ok(/Photo effacée/.test(await txt(p, '#vyB')), 'pas effacée : ' + await txt(p, '#vyB'));
+  /* accord refusé à la seconde question : rien ne bouge */
+  await revenir(); await p.evaluate(() => { const f = window.confirm, B = window.VYT.base(), m = B.dossier; B.dossier = async (i, c) => { if (c === 'retraits') window.__e = (await B.liste())[0].etat; return m.call(B, i, c); }; let n = 0; window.confirm = t => { window.__q = t; return ++n === 1; }; window.__f = f; }); await clic(p, '[data-vy="hi-annuler"]', 2500); ok(/carnet d.origine/.test(await p.evaluate(() => window.__q)), 'pas demandé'); ok(/reste rangée/.test(await txt(p, '#vyB')) && await note(p, HISTL) && await carnet() === 'c1,c2' && await etat() === 'complet', 'refus : ' + await txt(p, '#vyB')); ok(await p.evaluate(() => window.__e) === 'import', 'question posée copie ouverte'); await p.screenshot({ path: SHOTS + '/E4086-refus.png' });
+  await p.evaluate(() => { window.confirm = window.__f; }); await clic(p, '[data-vy="hi-annuler"]', 3500); ok(await note(p, HISTL) === null, 'marque restée'); ok(await carnet() === 'c2', 'photo effacée encore dans le carnet : ' + await carnet()); return p;
+});
+T('E4087', 'Écrit dans la croisière sans réseau, refusé pendant qu’un autre voyage est ouvert : gardé, puis montré une fois la croisière rouverte', async () => {
+  const p = await tel(), K2 = 'autrevoyage1'; await ouvre(p, '#k=' + K2, { 'ion27:k': K2, 'ion27:uid': 'lequipier1', ['ion27:garde:' + K2]: '1', ['ion27:pres:' + K2]: '1' }, 2500);
+  await pose(p, HISTL, MARQUE); const lire = () => p.evaluate(() => new Promise(o => { const d = indexedDB.open('ion27-attente-rec', 1); d.onupgradeneeded = () => d.result.createObjectStore('a'); d.onsuccess = () => { const r = d.result.transaction('a').objectStore('a').getAll(); r.onsuccess = () => { d.result.close(); o(r.result); }; }; }));
+  await p.evaluate(k => new Promise(o => { const d = indexedDB.open('ion27-attente-rec', 1); d.onupgradeneeded = () => d.result.createObjectStore('a'); d.onsuccess = () => { const t = d.result.transaction('a', 'readwrite'), s = t.objectStore('a'); s.put({ quoi: 'Souvenir', texte: 'Écrit au large', img: '', at: 1 }, 'rec_' + k + '/1-0001aaaa'); s.put({ quoi: 'Note', texte: 'Voyage resté ouvert', img: '', at: 1 }, 'rec_libre00001/1-0001bbbb'); t.oncomplete = () => { d.result.close(); o(); }; }; }), K1);
+  await p.evaluate(() => dispatchEvent(new Event('online'))); await jusque(async () => (await lire()).length === 1, 'autres voyages traités'); const L = await lire(); ok(L[0].texte === 'Écrit au large' && L[0].refuse === true, 'refus pas noté : ' + JSON.stringify(L));
+  /* le skipper a rouvert la croisière entre-temps : le texte est quand même rendu */
+  await pose(p, HISTL, null); await p.evaluate((ls) => { for (const k in ls) localStorage.setItem(k, ls[k]); }, tel1('eq', JPG)); await va(p, '#k=' + K1, 3000); ok(/est rouverte[\s\S]*Écrit au large/.test(await txt(p, '#hiA')), 'texte perdu : ' + await txt(p, '#hiA')); return p;
+});
+
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true }); construit(); const s = await sert(); browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] }); let rate = 0;
   for (const [id, nom, f] of TESTS.filter(t => t[0].startsWith(ONLY))) { ouverts = [];

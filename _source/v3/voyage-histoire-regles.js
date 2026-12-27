@@ -19,7 +19,7 @@ function voyTextesSansJour(T,jours){return(T||[]).filter(t=>!t.jour&&!voyCles(jo
 /* ---------- croisière → voyage ----------
    C : {cle, titre, bateau, jours: [{id, le, t, seq, night, segs: [{vers, mn, pts: [[la, lo]]}]}], endroits: {id: {type, la, lo, nom}},
         carnet, propositions, meteo, bord, points: [{day, la, lo}], notes, equipage: [{id, name}]}, déjà filtrés par core.js.
-   Rend {o: le voyage au format 1, textes: {id: doc}, ouvertes: {id: 1}, images: {id: image}, motsSeuls: propositions sans photo}. */
+   Rend {o: le voyage au format 1, textes: {id: doc}, ouvertes: {id: 1}, images: {id: image}, de: {id: [dossier, id d'origine]}, motsSeuls: propositions sans photo}. */
 /* un identifiant de la croisière (majuscules, longueur) → un nom de document ; deux identifiants ne se confondent jamais */
 function hiNoms(pre){const pris={},de={};return id=>{const k="i:"+id;if(de[k])return de[k];
   const b=(pre+String(id).toLowerCase().replace(/[^a-z0-9-]+/g,"-")).slice(0,36);let s=b,n=1;while(pris[s])s=b+"-"+(++n);pris[s]=1;return de[k]=s}}
@@ -37,7 +37,7 @@ function hiBordTexte(b){const P=[];if(b.dep||b.arr)P.push([b.dep&&"départ "+b.d
   const h=P.join(" · ");return[h&&h[0].toUpperCase()+h.slice(1)].concat((b.ev||[]).map(e=>(e.h?e.h+" ":"")+e.x)).filter(Boolean).join("\n")}
 /* l'endroit le plus proche d'une position, à moins de 2 milles (comme cnPres) */
 function hiPres(p,E,ids){let r="",d=2;for(const i of ids){const o=E[i],x=o&&voyVol({a:p.la,o:p.lo},{a:o.la,o:o.lo});if(o&&x<d){d=x;r=i}}return r}
-function hiConvertit(C){const E=C.endroits,lieu=hiNoms("l-"),photoP=hiNoms("p-"),photoQ=hiNoms("q-"),texte=hiNoms("t-"),jours={},lieux={},photos={},textes={},ouvertes={},images={},suppose=[],
+function hiConvertit(C){const E=C.endroits,lieu=hiNoms("l-"),photoP=hiNoms("p-"),photoQ=hiNoms("q-"),texte=hiNoms("t-"),jours={},lieux={},photos={},textes={},ouvertes={},images={},de={},suppose=[],
     le={},etapeDe={},nomDe=id=>{const m=C.equipage.find(x=>x.id===id);return m&&m.name||(id==="skipper"?"Skipper":"")},navs=voyCles(E).filter(i=>["nuit","port","bain","base"].indexOf(E[i].type)>=0);
   const pose=i=>{const o=E[i],id=lieu(i);if(!lieux[id])lieux[id]={nom:voyTexte(o.nom,80),a:o.la,o:o.lo,type:o.type==="nuit"||o.type==="bain"?"mouillage":o.type==="port"||o.type==="base"?"port":"site",preuve:"saisi"};return id};
   let nTxt=0;const ecrit=(id,d)=>{const x=voyTexte(d.texte,1200);if(x)textes[texte(id)]=Object.assign({ordre:Math.min(9999,nTxt++)},d,{texte:x})};
@@ -61,13 +61,15 @@ function hiConvertit(C){const E=C.endroits,lieu=hiNoms("l-"),photoP=hiNoms("p-")
     if(!x.img){if(publie)ecrit(x.id,Object.assign({genre:"souvenir",jour,texte:mot},qui?{nom:qui}:{}));else motsSeuls++;return}
     const id=(publie?photoP:photoQ)(x.id),p={jour,ordre:Math.min(9999,ordre++),vis:publie?"voyage":"moi",legende:[mot,qui].filter(Boolean).join(" — ")},i=x.pos&&hiPres(x.pos,E,navs);
     if(!publie)p.pourquoiMoi="proposée, jamais publiée";if(i&&etapeDe[x.day][i])p.etape=etapeDe[x.day][i];
-    photos[id]=p;images[id]=x.img;if(publie)ouvertes[id]=1};
+    photos[id]=p;images[id]=x.img;de[id]=[publie?"carnet":"carnetp",x.id];if(publie)ouvertes[id]=1};
   C.carnet.forEach(x=>range(x,true));C.propositions.forEach(x=>range(x,false));
   for(const n of C.notes)ecrit("note-"+n.id,Object.assign({genre:"note",texte:n.t},E[n.s]?{lieu:pose(n.s)}:{},nomDe(n.by)?{nom:nomDe(n.by)}:{}));
   ecrit("equipage",{genre:"equipage",texte:C.equipage.map(m=>m.name).filter(Boolean).join(", ")});
   const v={cle:C.cle,titre:C.titre,debut:C.jours[0].le,fin:C.jours[C.jours.length-1].le,vedettes:voyCles(ouvertes).filter((x,i,L)=>i===0||i===Math.floor(L.length/2)||i===L.length-1).slice(0,3)};
   if(C.bateau)v.bateau=C.bateau;if(!v.vedettes.length)delete v.vedettes;
-  return{o:{format:1,voyage:v,jours,lieux,photos,suppose},textes,ouvertes,images,motsSeuls}}
+  return{o:{format:1,voyage:v,jours,lieux,photos,suppose},textes,ouvertes,images,de,motsSeuls}}
+/* d'où vient chaque photo de la copie : {photo: [dossier, id]}. Les noms ne dépendent que des jours et du carnet. */
+function hiOrigines(jours,carnet,propositions){return hiConvertit({cle:"x",titre:"x",bateau:"",jours,endroits:{},carnet,propositions,meteo:{},bord:{},points:[],notes:[],equipage:[]}).de}
 
 /* ---------- la copie est-elle bien là ? ----------
    v : ce qu'on voulait écrire (après filtre) ; L : le voyage relu sur le serveur (voyLire). Rend ce qui manque, en clair.

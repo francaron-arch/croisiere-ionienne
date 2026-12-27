@@ -210,6 +210,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4074 | En historique, 3.0 : ce qui reste d'un ajout refusé ; combien perdent l'accès (#407) | unit |
 | U4075 | Lecture seule, 3.0 : aucune méthode qui écrit n'échappe à la croisière rangée, et une nouvelle doit être classée : chaque méthode du vrai accès à la base est essayée sur une fausse bibliothèque Firebase (#462) | unit |
 | U4076 | Lecture seule, 3.0 : une méthode inconnue est arrêtée d'office ; un geste n'est noté qu'une fois (#462) | unit |
+| U4077 | En historique, 3.0 : chaque photo de la copie se rattache à sa photo du carnet ; une demande de retrait survit à l'effacement d'un voyage importé, et arrête celui de la copie de la croisière tant qu'elle n'est pas tranchée (relecture de la 3.0.0) | unit |
 | U4406 | L'Ionienne en base, 3.0 : l'historique est borné : en nombre et en octets, les plus vieux partent (#440) | unit |
 | U4407 | L'Ionienne en base, 3.0 : vitrine des visiteurs : sans budget, sans passage caché, sans prix, sans historique ni photo du téléphone (#440) | unit |
 | U4408 | L'Ionienne en base, 3.0 : photos des lieux : une vraie image JPEG, un lieu au nom sûr, une légende courte ; une image reste tant qu'un geste peut la rendre (#440) | unit |
@@ -680,6 +681,8 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4083 | En historique : skipper, 3.0 éteinte : « Gérer l'historique » reste dans le menu ; un souvenir ou une question tapés en lecture seule ne sont pas perdus (#407) | auto (histoire-e2e.js) |
 | E4084 | En historique : textes changés sur un autre appareil : la copie s'arrête et demande de rouvrir ; fb.js d'avant : la croisière marche (#407) | auto (histoire-e2e.js) |
 | E4085 | Croisière rangée : le menu du skipper ne garde que ce qui sert ; aucune méthode de l'appli n'écrit ; rouverte, tout le menu revient (#462) | auto (histoire-e2e.js) |
+| E4086 | Rouvrir la croisière ne remontre pas une photo retirée de la copie : demande à trancher d'abord ; effacée, elle quitte aussi le carnet, après accord, copie fermée pendant la question ; refus : rien ne bouge, la copie se rouvre (relecture de la 3.0.0) | auto (histoire-e2e.js) |
+| E4087 | Écrit dans la croisière sans réseau, refusé pendant qu'un autre voyage est ouvert : gardé, puis montré une fois la croisière rouverte (relecture de la 3.0.0) | auto (histoire-e2e.js) |
 | L1 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import complet du voyage inventé, mêmes documents que la base en mémoire des essais d'écran | auto (émulateur) |
 | L2 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : qui lit quoi : non désigné, anonyme, désigné (photos ouvertes et non cachées seulement, aucune écriture), rien pendant un import inachevé | auto (émulateur) |
 | L3 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import coupé après chaque écriture puis repris : jamais « complet » avant la fin, même résultat qu'un import d'une traite | auto (émulateur) |
@@ -714,6 +717,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | H7 | En historique (`histoire-emu.mjs`), vraies règles, clé de la vraie appli puis de recette : recette : la vraie croisière et sa marque intactes ; la connexion de recette refuse la vraie clé (#407) | auto (émulateur) |
 | H8 | En historique (`histoire-emu.mjs`), vraies règles, clé de la vraie appli puis de recette : base perdue puis remise, marque d'abord : l'équipage reste dehors pendant la remise, puis l'annulation marche (#407) | auto (émulateur) |
 | H9 | En historique (`histoire-emu.mjs`), vraies règles, clé de la vraie appli : base entière perdue, puis remise par les vrais outils de sauvegarde (croisière, voyage passé, marque) ; l'équipier ne lit rien pendant ni après ; le propriétaire rouvre sans code (#462) | auto (émulateur) |
+| H10 | En historique (`histoire-emu.mjs`), vraies règles : croisière rangée, le propriétaire ôte du carnet une photo effacée de la copie, et rien d'autre ; la marque d'un autre voyage du téléphone se lit avec sa clé (relecture de la 3.0.0) | auto (émulateur) |
 
 ## Démo à partager
 
@@ -979,3 +983,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 27/12/2026 | v3.0.0 | La 3.0 entre dans l'appli, sans bouton d'essai (#461, #432) : F20, E4611, E4062 (nouveaux) ; trajets (#465) : E465, E4650 ; U3201, U3202, F13, F16, E4002, E4003, E4026, E4044, E4047, E4410, E4412, E4425, E4430 réécrits pour une 3.0 toujours présente ; E23 et E105 comptent le bouton « Mes voyages » de l'accueil ; E435 suit la fin de l'appli. Unitaires, écrans de l'appli et des voyages, et suites émulateur au vert. |
 | 27/12/2026 | v3.0.1 | Ouverture de secours (#466) : U4660, E4660 à E4665, F22 (nouveaux), qui échouent sans elle ; la mise en production rejoue les mêmes essais que la demande de fusion (`agentique-test.py`, 1 cas ajouté) ; phrase sur la base : E465. |
 | 27/12/2026 | v3.0.1 | Création de voyage refusée (#469) : fiche du skipper plus écrasée par l'import, rattachement du propriétaire refait par le lien skipper, message de l'import : U4690, U4692, E4691, F21, N7 de second-emu.mjs (nouveaux), F13 (complété) |
+| 27/12/2026 | v3.0.1 | Relecture d'ensemble de la 3.0.0 (#462) : ce qui n'apparaît qu'une fois les lots réunis : U4077, E4086, E4087, H10 (nouveaux) ; U3951 (clé du lien jamais au journal) et U4075 complétés. Six parcours croisés joués à la main sur le faux Firebase, dont la mise à jour d'un téléphone en 2.27.15 avec une écriture en attente. |

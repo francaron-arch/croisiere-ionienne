@@ -197,6 +197,6 @@ async function vyEffacer(){const v=VYE.v,B=vyBase();if(!v||!v.mien||VYE.eff)retu
     /* parti ailleurs pendant ce temps (liste, autre voyage même encore en chargement, import) : cet écran reste */
     toast("Voyage effacé.");const h=vyHaut();
     if(h&&["liste","cartes","annees"].indexOf(h.vue)>=0)vyCharge();else{VYE.relire=true;if(VYE.pa&&VYE.pa.tous)VYE.pa.tous=VYE.pa.tous.filter(x=>x.v!==v.id);if(h&&(h.vue==="voyage"&&VYE.v||h.vue==="personnes"||h.vue==="personne"))vyDessine()}}
-  catch(e){VYE.eff="";toast(e&&e.code==="reseau"?"Effacement inachevé : il faut du réseau. Relance-le depuis le voyage.":"L'effacement n'a pas abouti.",6000);
+  catch(e){VYE.eff="";toast(e&&e.code==="reseau"?"Effacement inachevé : il faut du réseau. Relance-le depuis le voyage.":e&&e.code==="demandes"?"Rien n'est effacé : des photos retirées attendent ta décision. Ouvre « Photos retirées », puis recommence.":"L'effacement n'a pas abouti.",6000);
     /* où en est-il vraiment ? on relit le voyage plutôt que de le supposer */
     if(VYE.v){const id=VYE.v.id;try{const v=await voyLire(B,id,vyRec());if(VYE.v&&VYE.v.id===id)VYE.v=v}catch(_){/* illisible pour l'instant */}vyDessine()}}}
