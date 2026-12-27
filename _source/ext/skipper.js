@@ -22,7 +22,7 @@ function openEditor(id,draft){
   h+='<label class="cb"><input type="checkbox" name="star"'+(o.star?" checked":"")+'> ★ Incontournable</label>';
   const phs=PHK();h+='<label>Photo<select name="ph"><option value="">Aucune</option>'+phs.map(k=>'<option value="'+k+'"'+(o.ph===k?" selected":"")+'>'+esc(PH[k].c||k)+'</option>').join("")+'<option value="url"'+(o.ph&&!PH[o.ph]?" selected":"")+'>Lien vers une image…</option></select></label><label>Lien de l\'image (https://…)<input name="phu" value="'+esc(o.ph&&!PH[o.ph]?o.ph:"")+'" placeholder="Seulement si « Lien vers une image »"></label>';
   h+='<div class="note" style="margin:0">Position : '+o.la.toFixed(4)+' N, '+o.lo.toFixed(4)+' E <button type="button" class="btn s sm" data-a="move" style="margin-left:8px">Déplacer sur la carte</button></div>';
-  h+='<div class="acts"><button type="button" class="btn s" data-a="cancel">Annuler</button><button class="btn">Enregistrer</button></div>'+(EDR.isNew?'':'<button type="button" class="btn d" data-a="del">Supprimer ce spot</button>')+'</form></div>';
+  h+='<div class="acts"><button type="button" class="btn s" data-a="cancel">Annuler</button><button class="btn">Enregistrer</button></div>'+(EDR.isNew?'':id===VOYAGE.roles.base?'<p class="hint2">La base ne se supprime pas : le bateau en part et y revient.</p>':'<button type="button" class="btn d" data-a="del">Supprimer ce spot</button>')+'</form></div>';
   $("shB").innerHTML=h;$("sheet").classList.add("on");$("scrim").classList.add("on");$("sheet").scrollTop=0}
 function readEditor(){const f=$("edF"),fd=new FormData(f),o={...EDR.o};
   ["type","lvl","near",...F_ACT.map(x=>x[0]),...F_NAV.map(x=>x[0])].forEach(k=>{if(f.elements[k])o[k]=String(fd.get(k)||"").trim()});

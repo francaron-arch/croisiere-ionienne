@@ -480,6 +480,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E2751 | Programme modifié : accueil et jour concerné, « OK, vu », rien à la première visite, spot supprimé (#275) | auto |
 | E2752 | Skipper : date posée seulement sur un vrai changement, rien sur son téléphone, retour à l'origine (#275) | auto |
 | E2753 | Visiteur : mêmes repères (#275) | auto |
+| E465 | Base supprimée autrefois : elle reste ; étape retirée, ordre et nuit changés déplacent le trait, les milles et le départ du lendemain (#465) | auto |
+| E4650 | Nuit du premier samedi changée : le dimanche part de là ; enregistrer sans rien toucher ne change aucun trait (#465) | auto |
 | E238 | Skipper : « Ce qui sert », quatre chapitres, détail, retour, sans prénom ni débordement (#238) | auto |
 | E2381 | « Ce qui sert » : rien pour un équipier, mêmes chiffres hors ligne, refus sans faux zéros (#238) | auto |
 | E2382 | « Ce qui sert » sans semaine, puis exemple marqué et jamais gardé (#238) | auto |
@@ -948,3 +950,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 27/12/2026 | 3.0 en préparation | Retour sur le premier voyage importé (#457) : U3982, E3977 (nouveaux) ; mots du niveau alignés sur le carnet (calme, tranquille, agité, musclé), force du vent dans la phrase du jour : attentes de U3980, U3975 et U4000 mises à jour en conséquence |
 | 27/12/2026 | v2.27.17 (3.0 en préparation) | Un second voyage (#441), badges et sac par voyage (#351) : U4421 à U4428, E3511, E3512, E4421 à E4431 (`second-e2e.js`), N1 à N5 (`second-emu.mjs`), B11 (nouveaux) ; U23 et U4082 suivent le repère ; E4001 compte l'Ionienne sur la carte ; I10 inchangé et vert ; page de la vraie appli identique, à la version près. |
 | 27/12/2026 | v2.27.18 (3.0 en préparation) | Passer la croisière en historique (#407) : U4070 à U4074, E4071 à E4084 (`histoire-e2e.js`), H1 à H8 (`histoire-emu.mjs`), F19 (nouveaux) ; légende d'une photo portée de 200 à 500 signes (attente de U3962 adaptée) ; suites des voyages passés, du second voyage et de l'Ionienne en base rejouées. |
+| 27/12/2026 | 3.0 en préparation | Trajets figés après la suppression de la base (#465) : E465 et E4650 (nouveaux), qui échouent sans la correction. |
