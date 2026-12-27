@@ -855,7 +855,16 @@ T('E4740', 'Choisir : plusieurs photos cochées ou tout un jour, montrées aprè
   await clic(p, '[data-vy="ch-defaire"]', 1500); ok(await vues() === '', 'annuler : ' + await vues());
   await clic(p, '[data-vy="ch-multi"]'); await toutCocher(); await clic(p, '[data-vy="ch-mmontre"]');
   await p.setOfflineMode(true); await clic(p, '[data-vy="ch-moui"]', 900); ok(/rien n'est enregistré/.test(await txt(p, '#vyB')) && await vues() === '' && await coches() === 5, 'hors ligne'); await p.setOfflineMode(false);
-  await clic(p, '[data-vy="ch-mmontre"]'); await clic(p, '[data-vy="ch-moui"]', 1500); ok(await vues() === 'p001,p002,p003,p004,p005', 'les cinq : ' + await vues()); ok(!(await has(p, '[data-vy="ch-multi"]')), 'rien à cocher : le bouton disparaît'); return p;
+  const enVue = s => p.$$eval('#vyB ' + s, L => L.some(e => { const b = e.getBoundingClientRect(); return b.height && b.top >= 0 && b.bottom <= innerHeight + 1; }));
+  ok(await enVue('.vymulti .alr'), 'message hors de l\'écran');
+  /* une photo ouverte ailleurs pendant la confirmation : rien d'autre n'est écrit */
+  await clic(p, '[data-vy="ch-mmontre"]'); await p.evaluate(id => VYT.base().corriger(id, [['photos', 'p002', { ouverte: true }, 'maj']], []), id);
+  await clic(p, '[data-vy="ch-moui"]', 1500); ok(await vues() === 'p002' && await has(p, '.vymulti .alr'), 'changée ailleurs : ' + await vues());
+  await toutCocher(); await clic(p, '[data-vy="ch-mmontre"]'); await clic(p, '[data-vy="ch-moui"]', 1500); ok(await vues() === 'p001,p002,p003,p004,p005', 'les cinq : ' + await vues()); ok(!(await has(p, '[data-vy="ch-multi"]')), 'rien à cocher : le bouton disparaît');
+  ok(await enVue('.vymulti [data-vy="ch-defaire"]'), '« Annuler » hors de l\'écran'); await shot(p, 'E4740-fait');
+  /* une photo refermée depuis : « Annuler » referme quand même les autres */
+  await clic(p, '[data-vy="ch-sel"][data-id="p001"]', 300); await clic(p, '[data-vy="ch-montre"]', 1200); await p.evaluate(() => { VYT.E.defaire.pop(); VYT.E.ch.msg = ''; });
+  await clic(p, '[data-vy="ch-defaire"]', 1500); ok(await vues() === 'p002', 'annuler après un changement : ' + await vues()); return p;
 });
 T('E4051', 'Corriger : titre, nom, ordre, retirer puis annuler, ajouter un point ; enregistrer, puis annuler l\'enregistrement ; journée changée ailleurs : on choisit ; la personne désignée n\'a aucun bouton', async () => {
   const g = await graine(), id = Object.keys(g.voyages)[0], p = await page(); await dansVoyage(p, SK, g);
