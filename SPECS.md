@@ -894,6 +894,16 @@ Mise à jour le 26/12, v2.24.3 ✅.
 
 **Limites connues** : une photo déjà vue ou une capture d'écran ne se reprennent pas. « Annuler » ne survit pas à la fermeture de l'appli. Les photos s'ouvrent aux autres avec le ticket #404. Non vérifié : vrai téléphone, Safari, vraie fenêtre Google, lien ouvert depuis une messagerie.
 
+### Voyages passés : le bateau (#488)
+🧪 v3.0.6 (recette). Plan : `_source/plans/2026-12-27-bateau-voyages-passes.md`. Code : `voyage-bateau-regles.js`, `voyage-bateau.js`.
+
+- Sur un voyage, « Le bateau » ouvre une page comme celle de l'Ionienne : texte, prix, photos en grand, plan. Qui peut lire le voyage peut la lire.
+- Le skipper seul voit « Ajouter le bateau », puis « Changer » et « Retirer ». Il choisit un fichier `.bateau`, voit un aperçu, puis confirme. L'ancien bateau reste en place tant que l'envoi n'est pas fini.
+- Envoi coupé : « Reprendre » finit, « Abandonner » retire ce qui est parti. Pendant les dernières écritures, « Retour » attend.
+- Un fichier de voyage, abîmé ou d'une version plus récente est refusé avec la raison. Un `.bateau` donné à « Importer un voyage » est refusé avec la marche à suivre.
+- « Garder sur ce téléphone » emporte le bateau et ses photos. Effacer le voyage efface le bateau.
+- Base : `voyages/<v>/traces` (`bateau` et ses images), la fiche note `bat`, les envois en cours sont dans `prive`. Aucune règle à recoller.
+
 ### Voyages passés : choisir les photos, corriger une journée, ajouter (#404, #405, #406)
 🧪 v2.27.13, **dans la recette seulement**, après « Essayer la 3.0 ». Plan : `_source/plans/2026-12-26-corriger-completer-voyages.md`. Code : `voyage-choix.js`, `voyage-corriger.js`, `voyage-ajouts.js`, `voyage-ecrire.js`, `voyage-corrige-regles.js`.
 

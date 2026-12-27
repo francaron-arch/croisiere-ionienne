@@ -236,6 +236,16 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4693 | « Vérifier mon compte », création de voyages (#469) : chaque condition de la base sur sa ligne, oui, non ou illisible, avec le geste ; ni clé ni compte | unit |
 | U4694 | Import refusé (#469) : le message nomme l'écriture refusée ; créer et rouvrir sont distingués ; avant toute écriture, il parle du fichier, pas du compte | unit |
 | U4695 | Fiche du skipper (#469) : bonne si elle nomme une croisière dont on est le chef, et la vraie aussi pour une recette ; une clé de recette ou mal formée n'y entre jamais | unit |
+| U4700 | bateau (#488), filtre : page complète gardée, lien nettoyé ; e-mail, passage caché, {bateau}, lien piégé, trop de photos refusés avec la raison | unit |
+| U4701 | bateau (#488), fichier : un voyage est nommé pour ce qu'il est ; vide, coupé, plus récent, trop long, trop de photos | unit |
+| U4702 | bateau (#488), page : même dessin que l'Ionienne, tout échappé, sans l'identifiant de sa galerie ni nom rempli par l'appli | unit |
+| U4703 | bateau (#488), importer, remplacer, retirer : la mention d'avant revient, aucune image ni note ne reste | unit |
+| U4704 | bateau (#488), coupure à chaque écriture, réponse perdue ou non : l'ancien entier ou le nouveau entier, puis reprise, abandon ou retrait sans rien d'inutile | unit |
+| U4705 | bateau (#488), deux téléphones en même temps : un seul bateau, toutes ses photos ; un envoi abandonné puis rattrapé ne bascule plus | unit |
+| U4706 | bateau (#488), voyage effacé pendant un envoi : l'envoi s'arrête, rien du bateau ne reste ; une personne désignée ne change rien | unit |
+| U4707 | le fichier d’un bateau donné à « Importer un voyage » est refusé avec la marche à suivre (#488) | unit |
+| U4708 | bateau (#488) resté en base sans sa marque (ancienne version, copie restaurée) : il se remplace au lieu de tourner en rond | unit |
+| U4709 | bateau (#488), envoi abandonné : ses images partent aussitôt, l’ancien bateau reste ; si la bascule était passée, rien n’est ôté | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
 | U162 | Restauration : le lien visiteur du jour n'est ni écrit ni supprimé ; base perdue il est remis coupé ; clé mal formée ignorée (#274) | unit |
@@ -744,6 +754,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | H8 | En historique (`histoire-emu.mjs`), vraies règles, clé de la vraie appli puis de recette : base perdue puis remise, marque d'abord : l'équipage reste dehors pendant la remise, puis l'annulation marche (#407) | auto (émulateur) |
 | H9 | En historique (`histoire-emu.mjs`), vraies règles, clé de la vraie appli : base entière perdue, puis remise par les vrais outils de sauvegarde (croisière, voyage passé, marque) ; l'équipier ne lit rien pendant ni après ; le propriétaire rouvre sans code (#462) | auto (émulateur) |
 | H10 | En historique (`histoire-emu.mjs`), vraies règles : croisière rangée, le propriétaire ôte du carnet une photo effacée de la copie, et rien d'autre ; la marque d'un autre voyage du téléphone se lit avec sa clé (relecture de la 3.0.0) | auto (émulateur) |
+| E4880 | Bateau (#488) : ajouté par le skipper après aperçu, photos sans position, en grand puis « retour » ; gardé à la relance du voyage ; remplacé, puis retiré | auto (voyages-e2e.js) |
 
 ## Démo à partager
 
@@ -1016,3 +1027,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 27/12/2026 | v3.0.3 | Audit de la 3.0.0, premier lot (#282, #249, #423, #248, #472) : U472, U423, U2820, U2821, E282, E2820, E2821, E249, E248, E2480, E2481, E472, E423, F24, F25 (nouveaux). E7, E72, E74, E109 et les autres essais des résas ouvrent d'abord le formulaire, qui ne s'affiche plus d'office ; E153 colle un texte sans lien, un lien visiteur étant désormais accepté (E282). |
 | 27/12/2026 | v3.0.4 | Carte et loupe (#470, #373, #474, #254) : U373, U470, E254, E470, E474 (nouveaux) ; E2423, E242, E2422, E50, E314, E327 adaptés au bouton « Hors ligne » et à la loupe par nom ; E232, E314, E107, E316, E333 rejoués. |
 | 27/12/2026 | v3.0.5 | Fiche du skipper remise par la recette avant toute création (#469) : U4695, E4692, E4693, F26 (nouveaux ; F26 s'appelait F24 dans sa branche, identifiant pris par la 3.0.3) ; réuni à la 3.0.4 |
+| 27/12/2026 | v3.0.6 | Bateau des voyages passés (#488) : U4700 à U4709, E4880 (nouveaux) ; L6 de `lire-emu.mjs` sous les vraies règles. |
