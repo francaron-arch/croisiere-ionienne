@@ -5326,6 +5326,51 @@ T('E2753', 'Visiteur : mêmes repères, signalement à la visite suivante, rien 
   return p;
 });
 
+/* Trajets qui suivent les étapes (#465). Lu à l'écran : traits en couleur vive du jour choisi, et milles de la barre. */
+const traits = p => p.$$eval('#rtG .seg', l => l.filter(g => !g.classList.contains('dim')).map(g => g.dataset.s).join());
+const milles = (p, d) => p.$eval('#dayBar [data-d="' + d + '"] small', e => e.innerText.replace(/\s/g, ''));
+/* toucher le jour déjà choisi reviendrait à la semaine */
+const choisit = async (p, d) => { if (!(await has(p, '#dayBar .on[data-d="' + d + '"]'))) await jour(p, d); };
+const journeeOuverte = async (p, d) => { await choisit(p, d); await p.$eval('#cards [data-eday="' + d + '"]', e => e.click()); await sleep(500); };
+const etape = async (p, nom, a) => { const i = await p.$$eval('#dayF .seqL b', (l, nom) => l.findIndex(e => e.textContent.includes(nom)), nom); ok(i >= 0, nom + ' absent de la journée'); await p.$eval('#dayF .seqL > div:nth-child(' + (i + 1) + ') [data-a="' + a + '"]', e => e.click()); await sleep(200); };
+const enregistreJour = async p => { await p.$eval('#dayF', f => f.requestSubmit()); await sleep(900); };
+T('E465', 'Fiche de la base supprimée autrefois : elle reste, et le trajet suit étape retirée, ordre et nuit changés (#465)', async () => {
+  const p = await page(), usp = { type: 'nuit', name: 'Crique neuve', short: 'Crique neuve', la: 38.6625, lo: 20.763, day: 'dim', when: '' };
+  await open(p, { sk: true, me: 'fran', db: { crew: CREW, prog: { ligia: { _del: true }, usp }, days: { dim: { seq: ['skorpios', 'grotte', 'abelike', 'usp'] } } } }); await ouvreCarte(p);
+  await choisit(p, 'dim'); ok(await traits(p) === 'dim1,dim2,dim3,dim~abelike~usp', 'départ : ' + await traits(p)); const m0 = await milles(p, 'dim');
+  await journeeOuverte(p, 'dim'); await etape(p, 'Abelike', 'rm'); await enregistreJour(p);
+  await choisit(p, 'dim'); ok(await traits(p) === 'dim1,dim2,dim~grotte~usp', 'étape retirée : ' + await traits(p)); const m1 = await milles(p, 'dim'); ok(m1 !== m0, 'milles inchangés : ' + m1);
+  await choisit(p, 'lun'); ok(/^lun2,lun~usp~kalamos$/.test(await traits(p)), 'lundi ne part pas de la nuit de dimanche : ' + await traits(p));
+  await journeeOuverte(p, 'dim'); await etape(p, 'Skorpios', 'dn'); await enregistreJour(p);
+  await choisit(p, 'dim'); ok(await traits(p) === 'dim~ligia~grotte,dim~grotte~skorpios,dim~skorpios~usp', 'ordre changé : ' + await traits(p)); ok(await milles(p, 'dim') !== m1, 'milles inchangés après l\'ordre'); await shot(p, 'E465');
+  /* la nuit de lundi passe de Port Leone à Kalamos : mardi part de Kalamos */
+  await journeeOuverte(p, 'lun'); await etape(p, 'Port Leone, Kalamos', 'rm'); await enregistreJour(p);
+  await choisit(p, 'mar'); ok((await traits(p)).includes('mar~kalamos~kastos'), 'mardi ne part pas de la nouvelle nuit : ' + await traits(p));
+  /* la base : au programme du vendredi, pas dans « Écartés », et sa fiche ne propose plus de la supprimer */
+  await choisit(p, 'ven'); ok(await traits(p) === 'ven1,ven2', 'retour à la base : ' + await traits(p));
+  await marqueur(p, 'ligia'); await sleep(700); await p.$eval('#shB [data-edit="ligia"]', e => e.click()); await sleep(500);
+  ok(await has(p, '#edF') && !(await has(p, '#edF [data-a="del"]')) && /ne se supprime pas/.test(await txt(p, '#edF')), 'la base peut encore être supprimée'); await p.$eval('#edF [data-a="cancel"]', e => e.click()); await sleep(400);
+  return p;
+});
+T('E4650', 'Nuit du premier samedi changée : le dimanche part de là ; enregistrer sans rien toucher ne change aucun trait (#465)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await ouvreCarte(p);
+  const tout = () => p.$$eval('#rtG .seg', l => l.map(g => g.dataset.s).join()), av = await tout();
+  await journeeOuverte(p, 'sam'); await enregistreJour(p); ok(await tout() === av, 'traits changés sans rien toucher : ' + await tout());
+  await journeeOuverte(p, 'sam'); await p.select('#addSel', 'skorpios'); await p.$eval('#dayF [data-a="seqAdd"]', e => e.click()); await sleep(200); await enregistreJour(p);
+  /* la base gardée devant : on dort quand même à la dernière escale */
+  await choisit(p, 'sam'); ok(await traits(p) === 'sam~ligia~skorpios', 'samedi, base gardée : ' + await traits(p)); await choisit(p, 'dim'); ok(!(await traits(p)).includes('dim1'), 'base gardée le samedi : dimanche en repart ' + await traits(p));
+  await journeeOuverte(p, 'sam'); await etape(p, 'Ligia', 'rm'); await enregistreJour(p);
+  await choisit(p, 'sam'); ok(await traits(p) === 'sam~ligia~skorpios', 'samedi : ' + await traits(p)); ok(/MN/.test(await milles(p, 'sam')), 'milles du samedi : ' + await milles(p, 'sam'));
+  await choisit(p, 'dim'); ok((await traits(p)).includes('dim2'), 'dimanche : ' + await traits(p)); ok(!(await traits(p)).includes('dim1'), 'dimanche part encore de la base : ' + await traits(p));
+  /* base retirée du vendredi puis remise : le samedi garde ses étapes */
+  await journeeOuverte(p, 'sam'); await p.$eval('#dayF [data-a="dreset"]', e => e.click()); await sleep(900);
+  await journeeOuverte(p, 'ven'); await etape(p, 'Ligia', 'rm'); await enregistreJour(p);
+  await journeeOuverte(p, 'ven'); await p.select('#addSel', 'ligia'); await p.$eval('#dayF [data-a="seqAdd"]', e => e.click()); await sleep(200); await enregistreJour(p);
+  await choisit(p, 'ven'); ok((await traits(p)).endsWith('ven2'), 'vendredi ne revient pas à la base : ' + await traits(p));
+  const db = await DB(p); ok(!db.days.sam.seq, 'samedi perd la base : ' + JSON.stringify(db.days.sam)); ok(db.days.ven.seq.includes('ligia'), 'base pas remise au vendredi');
+  return p;
+});
+
 /* « Ce qui sert » (#238) : des semaines closes, comptées depuis aujourd'hui, et un skipper relié par Google. */
 const USR = require('../usage-regles.js');
 const usSemaines = () => Object.fromEntries(USR.aLire(Date.now()).slice(-4).map((s, i) => [s, { ouverte: 9 + i, v2: 4, journee: 3, escale: 2, sac: 1 }]));

@@ -811,7 +811,7 @@ T('E4062', 'Ajout écrit sans réseau, appli fermée puis rouverte avec du rése
   const { g, id } = await ouvert(), p = await page(), A = async () => Object.values((await etat(p)).voyages[id].cols.ajouts || {}), br = () => p.evaluate(() => localStorage.getItem('ion27:vybr')); await dansVoyage(p, DESIGNE, g);
   await clic(p, '#vyB [data-vy="ajout"]', 700); await sel(p, '[data-fo="nom"]', 'Sam'); await sel(p, '[data-fo="texte"]', 'Mot tardif'); await p.setOfflineMode(true); await clic(p, '[data-vy="fo-ok"]', 1200); ok(await br(), 'attente non notée');
   await p.goto('about:blank'); await p.setOfflineMode(false); await rouvre(p, { g }); ok(await br() && !(await A()).length, 'parti trop tôt : l’essai ne prouve rien');
-  await sleep(4500); const L = await A(); ok(L.length === 1 && L[0].texte === 'Mot tardif' && !(await vis(p, '#vyP')), 'pas parti à la réouverture : ' + L.length); ok(!(await br()), 'attente restée notée'); return p;
+  await sleep(4500); const L = await A(); ok(L.length === 1 && L[0].texte === 'Mot tardif' && !(await vis(p, '#vyP')), 'pas parti à la réouverture : ' + L.length); ok(await br() === null, 'attente restée notée'); return p;
 });
 
 (async () => {

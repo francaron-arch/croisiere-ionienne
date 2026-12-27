@@ -7,6 +7,7 @@ Dans la vraie appli : 2.27.15
 ## 3.0.0 · 27/12
 - « Mes voyages », sur l'accueil : les voyages passés se relisent jour par jour, avec carte, météo et photos, par les seules personnes désignées.
 - Un voyage se garde sur le téléphone pour le relire en mer, et chacun peut y ajouter une photo ou un mot.
+- Programme : changer la nuit d'un jour redessine le trajet et le départ du lendemain ; la base ne peut plus être supprimée par erreur.
 - Skipper : préparer un second voyage, modifier la croisière depuis l'appli, puis la ranger en historique.
 
 ## 2.27.18 · 27/12
