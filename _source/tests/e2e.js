@@ -2373,6 +2373,23 @@ T('E48', 'Rejoindre : une clé à tiret (voyage d\'essai) n\'est pas coupée', a
   ok((await p.evaluate(() => localStorage.getItem('ion27:k'))) === 'essai-abc234', 'clé : ' + await p.evaluate(() => localStorage.getItem('ion27:k')));
   return p;
 });
+T('E507', 'Un souci emporte le journal des 10 minutes : montré avant, sans texte tapé ; pas avec une idée', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: { paul: { name: 'Paul' } } } });
+  await crew(p); await ctab(p, 'crew'); await p.evaluate(() => { console.warn('saisie secrete Paul'); console.warn(new TypeError('plage secrete de Paul')); });
+  await p.$eval('#crB [data-ret]', e => e.click()); await sleep(300);
+  const vu = await p.$eval('#retJ pre', e => e.textContent);
+  ok(await p.$eval('#retJ', e => !e.hidden && !e.open) && /ouvre équipage/.test(vu) && /touche button/.test(vu) && /avertissement TypeError/.test(vu), 'aperçu : ' + vu);
+  ok(!/secrete|Paul|codeskipper|#k=/.test(vu), 'contenu dans le journal joint : ' + vu);
+  await p.type('#retF textarea', 'La carte reste vide'); await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(400);
+  await p.$eval('#crB [data-ret]', e => e.click()); await sleep(300);
+  await p.$eval('#retF input[value="idee"]', e => e.click()); await sleep(100);
+  ok(await p.$eval('#retJ', e => e.hidden), 'journal proposé avec une idée');
+  await p.type('#retF textarea', 'Il manque le tirant d eau'); await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(400);
+  const r = await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ion27db:demo')).retours || {}));
+  const s = r.find(x => x.kind === 'souci'), i = r.find(x => x.kind === 'idee');
+  ok(s && s.log === vu && i && !('log' in i), 'envoyé : ' + JSON.stringify(r));
+  return p;
+});
 T('R4', 'Recette : un voyage d\'essai non déclaré dit pourquoi rien ne s\'enregistre', async () => {
   const p = await page(); await p.evaluateOnNewDocument(() => { window.RECETTE = true; });
   await open(p, { hash: 'k=essai-test', k: 'essai-test', wait: 3000, essai: true });

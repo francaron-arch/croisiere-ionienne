@@ -144,19 +144,40 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 (function(){
   const KEY="ion27:log",MAX=300;let L=[];try{L=JSON.parse(localStorage.getItem(KEY))||[]}catch(_){L=[]}
   /* ni clé de lien, ni chemin de base (il contient la clé du voyage) dans le journal */
-  const mask=s=>String(s).replace(/([#&?](k|s|v)=)[a-z0-9]+/gi,"$1•••").replace(/\b(trips|pub)(\/|%2F)[\w-]+/gi,"$1$2•••");
+  const mask=s=>String(s).replace(/([#&?](k|s|v)=)[\w-]+/gi,"$1•••").replace(/\b(trips|pub)(\/|%2F)[\w-]+/gi,"$1$2•••");
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(L.slice(-MAX)))}catch(_){}};
   const fmt=a=>a.map(x=>{if(x instanceof Error)return x.name+": "+x.message+(x.stack?"\n"+x.stack.split("\n").slice(1,4).join("\n"):"");if(x&&typeof x==="object"){try{return JSON.stringify(x).slice(0,400)}catch(_){return String(x)}}return String(x)}).join(" ");
-  function add(lv,args){L.push([Date.now(),lv,mask(fmt(args)).slice(0,1200)]);if(L.length>MAX*1.2)L=L.slice(-MAX);save();if(D.on)draw()}
+  /* Une ligne : [heure, niveau, texte complet (reste sur le téléphone), texte à joindre à un souci, voyage].
+     Le texte à joindre (#507) est écrit par l'appli seule : ni message libre, ni nom, ni contenu. Sans lui, la
+     ligne ne part jamais. Le voyage évite d'envoyer dans l'un ce qui s'est passé dans un autre. */
+  let voy="";const attente=[];
+  function add(lv,args,sur){const r=[Date.now(),lv,mask(fmt(args)).slice(0,1200),sur||"",voy];if(!voy)attente.push(r);
+    L.push(r);if(L.length>MAX*1.2)L=L.slice(-MAX);save();if(D.on)draw()}
+  const ev=s=>add("i",[s],s);
+  /* d'une erreur, on ne joint que son genre, son code et sa ligne dans le code : son message peut citer une saisie */
+  const mot=v=>typeof v==="string"&&/^[A-Za-z][\w\/-]{0,39}$/.test(v)?" "+v:"";
+  const genre=x=>{if(!x||typeof x!=="object")return"";const m=/:(\d+):(\d+)\)?$/m.exec(String(x.stack||""));return mot(x.name)+mot(x.code)+(m?" l."+m[1]+":"+m[2]:"")};
+  const LIBELLES=/^(write|sync|Firebase|meteo|pub|coupure|visiteur|brouillon|publier|rattachement|propriétaire|google|skipper|carnet|onglet [a-z]+|v3 contenu|fb\.js)$/;
+  const averti=a=>{const l=typeof a[0]==="string"&&LIBELLES.test(a[0])?" "+a[0]:"";
+    return l+(a[0]==="sync"&&/^[a-z]+$/.test(a[1])?" "+a[1]:"")+a.map(genre).join("")};
+  /* ce qui a été touché : la balise, son identifiant et le nom de ses repères, jamais son texte ni sa valeur
+     (sauf les noms d'onglets et d'actions, fixés dans le code) */
+  const geste=t=>{const nom=v=>/^[A-Za-z][A-Za-z-]{0,20}$/.test(v)?v:"";
+    return t.tagName.toLowerCase()+(nom(t.id)?" #"+t.id:"")+Object.keys(t.dataset).slice(0,3).map(k=>" "+k+(/^(a|t|g|ig|ct|rub|top|d)$/.test(k)&&nom(t.dataset[k])?"="+t.dataset[k]:"")).join("")};
   /* la première erreur, gardée pour l'ouverture de secours (v3/tot/secours.js, #466) */
   addEventListener("error",e=>{if(!window.PANNE&&e.message)window.PANNE=String(e.message)});
-  const D=window.DBG={on:false,log:(...a)=>add("i",a),open,close};
-  ["error","warn"].forEach(k=>{const o=console[k].bind(console);console[k]=(...a)=>{add(k==="error"?"e":"w",a);o(...a)}});
-  addEventListener("error",e=>add("e",["JS",e.message,(e.filename||"").split("/").pop()+":"+e.lineno+":"+e.colno,e.error||""]));
-  addEventListener("unhandledrejection",e=>add("e",["Promesse rejetée",e.reason||""]));
-  addEventListener("online",()=>add("i",["réseau : en ligne"]));addEventListener("offline",()=>add("i",["réseau : hors ligne"]));
-  document.addEventListener("visibilitychange",()=>add("i",["visibilité : "+document.visibilityState]));
-  add("i",["--- ouverture",mask(location.pathname+location.search+location.hash),"| "+navigator.userAgent.replace(/Mozilla\/5\.0 /,""),"| installée : "+(matchMedia("(display-mode: standalone)").matches||navigator.standalone===true),"| réseau : "+navigator.onLine,"| service worker : "+(navigator.serviceWorker&&navigator.serviceWorker.controller?"actif":"aucun")]);
+  const D=window.DBG={on:false,log:(...a)=>add("i",a),ev,open,close,lignes:()=>L,
+    voyage:v=>{voy=v;attente.splice(0).forEach(r=>r[4]=v);save()}};
+  ["error","warn"].forEach(k=>{const o=console[k].bind(console);console[k]=(...a)=>{add(k==="error"?"e":"w",a,(k==="error"?"erreur":"avertissement")+averti(a));o(...a)}});
+  addEventListener("error",e=>add("e",["JS",e.message,(e.filename||"").split("/").pop()+":"+e.lineno+":"+e.colno,e.error||""],
+    "erreur JS"+(genre(e.error)||(e.lineno?" l."+e.lineno+":"+e.colno:""))));
+  addEventListener("unhandledrejection",e=>add("e",["Promesse rejetée",e.reason||""],"promesse rejetée"+genre(e.reason)));
+  addEventListener("online",()=>ev("réseau : en ligne"));addEventListener("offline",()=>ev("réseau : hors ligne"));
+  document.addEventListener("visibilitychange",()=>ev("visibilité : "+document.visibilityState));
+  document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("button,a,summary,input,select,label,[data-a],[data-t]");if(t)ev("touche "+geste(t))},true);
+  addEventListener("popstate",()=>ev("retour"));
+  const etat=navigator.userAgent.replace(/Mozilla\/5\.0 /,"").slice(0,90)+" | installée : "+(matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)+" | réseau : "+navigator.onLine+" | service worker : "+(navigator.serviceWorker&&navigator.serviceWorker.controller?"actif":"aucun");
+  add("i",["--- ouverture",mask(location.pathname+location.search+location.hash),"| "+etat],"ouverture | "+etat);
   let box=null;
   function draw(){if(!box)return;const t=box.querySelector("pre");t.textContent=L.slice().reverse().map(r=>new Date(r[0]).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"})+" "+({e:"❌",w:"⚠️",i:"·"})[r[1]]+" "+r[2]).join("\n")}
   const txt=()=>"Version "+(window.APPV||"?")+"\n"+L.map(r=>new Date(r[0]).toISOString().slice(5,19)+" "+r[1]+" "+r[2]).join("\n");

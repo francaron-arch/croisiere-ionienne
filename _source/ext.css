@@ -218,6 +218,7 @@
 #retM .retk{display:flex;gap:8px}#retM .retk label{flex:1;display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:4px 10px;border:1px solid var(--line);border-radius:12px;text-transform:none;letter-spacing:0;font-size:13.5px;line-height:1.2;color:var(--ink)}
 #retM .retk input{width:18px;height:18px;min-height:0;margin:0;flex:none}
 #retM .reti{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#retJ summary{min-height:44px;display:flex;align-items:center;text-decoration:underline;cursor:pointer}#retJ pre{max-height:130px;overflow:auto;margin:0;white-space:pre-wrap;word-break:break-word;font-size:11px;border:1px solid var(--line);border-radius:10px;padding:8px;user-select:text}
 @media(max-height:760px){#retM{padding-top:64px}#retM>div{max-height:calc(100dvh - 84px)}}
 .spver{display:block;flex:none;position:relative;border:0;background:none;color:#fff;font:600 12px var(--fh);min-height:24px;padding:0;margin-left:auto;cursor:pointer;white-space:nowrap}.spver::after{content:"";position:absolute;left:-8px;right:-4px;top:-14px;bottom:-6px}
 /* les deux grands boutons, l'un sous l'autre : le principal, puis « Mes voyages » (#479) */

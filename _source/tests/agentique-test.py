@@ -836,6 +836,17 @@ class Fiches(unittest.TestCase):
 
 
 class Retours(unittest.TestCase):
+    def test_retour_avec_journal(self):
+        j = '-00:05 touche button #goCrew\n``` </details> @x a@b.fr #k=abc123'
+        [(_, corps)] = retours.tickets([{'id': 'j1', 'kind': 'souci', 't': 'Carte vide', 'log': j}], [])
+        self.assertIn('<summary>Journal des 10 minutes avant</summary>', corps)
+        self.assertIn('#goCrew', corps)
+        self.assertEqual(corps.count('</details>'), 1)
+        for fuite in ('abc123', 'a@b.fr', '@x'):
+            self.assertNotIn(fuite, corps)
+        [(_, sans)] = retours.tickets([{'id': 'j2', 'kind': 'souci', 't': 'Carte vide', 'log': 12}], [])
+        self.assertNotIn('<details', sans)
+
     def test_ticket_cite_le_texte_sans_cle(self):
         [(titre, corps)] = retours.tickets([{'id': 'a1', 'kind': 'souci', 't': 'Carte vide @francaron ``` #k=abc123 <img>'}], [])
         self.assertIn('Souci signalé', titre)

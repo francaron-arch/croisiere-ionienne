@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.0.8
 
+## 3.0.11 · 27/12
+- « Une remarque » : un souci emporte le journal des 10 dernières minutes (ce que tu as touché et les erreurs, rien de ce que tu écris). « Voir le journal joint » le montre avant l'envoi.
+
 ## 3.0.10 · 27/12
 - Accueil : un grand bouton « Installer l'appli » tant qu'elle n'est pas installée.
 - Première ouverture : quatre pages à faire glisser (voyage à venir, quiz, voyages précédents, installation et compte).

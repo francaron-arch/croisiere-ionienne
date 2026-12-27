@@ -82,6 +82,8 @@ function hiBranche(){if(!ST||ST.hi)return;ST.hi=true;hiOutils();
     if(navigator.userActivation&&navigator.userActivation.isActive)setTimeout(()=>toast(HILECT,6000),0)},
     geste={set:"set",add:"set",upd:"upd",del:"del"};
   hiEnveloppe(ST,()=>HI.mien,m=>{if(m!=="plus")non();return m==="add"?rid(12):undefined},(m,a)=>{
+    /* au journal (#507) : le geste et le dossier, jamais l'identifiant ni le contenu */
+    if(m!=="plus"&&window.DBG)DBG.ev("envoi "+m+(typeof a[0]==="string"&&/^[a-z]+$/.test(a[0])?" "+a[0]:""));
     if(geste[m])return hiNote(a[0],geste[m],m==="add"?a[1]:a[2],m==="add"?"":a[1],m==="set"&&a[3]);if(m==="move")return hiNote(a[1],"set",a[3],a[2]);
     if(m!=="lot")return 0;const F=a[0].map(([c,id,v,f])=>hiNote(c,v?"set":"del",v,id,f)).filter(Boolean);return()=>F.forEach(f=>f())});
   /* rangée : un formulaire n'est pas envoyé, sinon plusieurs se vident ou disent « Enregistré ». Restent la recherche et la remarque. */

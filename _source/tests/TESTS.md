@@ -258,6 +258,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U56 | Correction en attente : terminée, ou perdue si publiée sans elle | unit |
 | U57 | Alphabet radio : au moins deux leurres par lettre, même initiale, hors de l'alphabet | unit |
 | U66 | Retours : ni clé ni chemin, longueurs bornées, message vide refusé | unit |
+| U507 | Journal joint à un souci : 10 dernières minutes, ce voyage, texte écrit par l’appli seulement, clés, chemins et e-mails masqués, borné (#507) | unit |
 | U67 | Erreurs signalées : pas le réseau, une fois chacune, 5 par jour | unit |
 
 ## Faux Firebase et comparaison d'écrans (filet de la refonte)
@@ -439,6 +440,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E64 | Placer sur la carte puis renoncer rend la saisie ; « Annuler » d’une résa demande ; « retour » ferme le journal d’abord (#58, #158) | auto |
 | E65 | Dernier programme reçu affiché quand la base ne répond pas, sans modification possible (#137) | auto |
 | E66 | Ma position pour la radio : degrés et minutes à la demande, rien d'enregistré (#146) | auto |
+| E507 | Un souci emporte le journal récent : montré avant d’envoyer, sans texte tapé ni prénom ; une idée n’en emporte pas (#507) | auto |
 | E67 | Météo sans réseau : prévision gardée affichée avec sa date, périmée après 24 h (#138) | auto |
 | E69 | Météo : sans réponse sur la mer, aucune hauteur de vagues (#138) | auto |
 | E71 | Visiteur : aucun montant ; l'équipage les voit (#64) | auto |

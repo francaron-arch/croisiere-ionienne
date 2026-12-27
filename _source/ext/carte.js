@@ -43,7 +43,7 @@ let askedMe=false,amT=0;
 /* Appelée à chaque réception de l'équipage : la fenêtre vient 1,8 s après, une seule fois par téléphone. */
 function schedAskMe(){if(askedMe||!doitPresenter({vis:VIS,tk:TK,me:ME,vu:LS.get(presKey())}))return;clearTimeout(amT);amT=setTimeout(()=>{if(askedMe||ME)return;
   if(occupe()){schedAskMe();return}
-  if($("whoM").classList.contains("on")||S.editing)return;if(window.DBG)DBG.log("présentation");openWho("pres")},1800)}
+  if($("whoM").classList.contains("on")||S.editing)return;if(window.DBG)DBG.ev("présentation");openWho("pres")},1800)}
 {const v=$("spVer");if(v)v.textContent=window.APPV||"?"}
 initStore();
 
@@ -140,7 +140,7 @@ $("shB").addEventListener("change",e=>{const t=e.target;if(!RET||(t.id!=="retDay
   const i=DATA.ideas.find(x=>x.id===RET.idea);if(i)$("retB").innerHTML=retainBody(i)});
 function retainIdea(iid){const i=DATA.ideas.find(x=>x.id===iid);if(!i||!ISSK||!RET||RET.idea!==iid||progLock())return;
   const{id,day,old}=RET,o={...newStopOf(i),day},plan=planStop(id,o,day,old);
-  if(window.DBG)DBG.log("escale retenue au programme","type:"+o.type,"jour:"+day);
+  if(window.DBG)DBG.ev("escale retenue au programme");
   progSet("prog",id,o);for(const k in plan.prog)progSet("prog",k,plan.prog[k]);
   progSet("days",day,plan.days[day]);keepLinked(iid);ST.upd("ideas",iid,{prog:id});RET=null;closeSheet();toast("Escale ajoutée au programme");
   setTimeout(()=>{if(BY[id])openSheet(id)},150)}
@@ -194,7 +194,7 @@ function toggleCheck(id,k){const o=BY[id];if(!o||!ISSK||progLock())return;const 
 /* affichés pendant la préparation, masqués pendant la croisière ; le choix du bouton est retenu */
 let PROPS=LS.get("ion27:props")?LS.get("ion27:props")==="1":PHASE()!=="trip";
 function propBtn(){const b=$("propB");b.hidden=!TK||VIS;$("pinB").hidden=b.hidden;b.setAttribute("aria-pressed",PROPS);b.innerHTML='🗳<small>Votes'+(PROPS?" ✓":"")+'</small>'}
-$("propB").onclick=()=>{PROPS=!PROPS;if(window.DBG)DBG.log("propositions "+(PROPS?"affichées":"cachées"));LS.set("ion27:props",PROPS?"1":"0");propBtn();draw()};
+$("propB").onclick=()=>{PROPS=!PROPS;if(window.DBG)DBG.ev("propositions "+(PROPS?"affichées":"cachées"));LS.set("ion27:props",PROPS?"1":"0");propBtn();draw()};
 function pillSvg(x,y,t,bg){const w=tw(t,11.5)+14;return'<g pointer-events="none"><rect x="'+(x-w/2)+'" y="'+(y-10)+'" width="'+w+'" height="20" rx="10" style="fill:'+bg+';stroke:#fff;stroke-width:1.5"/><text x="'+x+'" y="'+(y+.5)+'" font-size="11.5" font-weight="800" text-anchor="middle" dominant-baseline="central" stroke-width="0" style="fill:#fff">'+esc(t)+'</text></g>'}
 const voteTxt=(n,m)=>[n?"👍 "+n:"",m?"👎 "+m:""].filter(Boolean).join("  ");
 /* shown : escales et activités réellement dessinées, pour ne pas poser de votes dans le vide */

@@ -6,8 +6,11 @@ const retPage=()=>$("crewP").classList.contains("on")?"équipage "+CT:$("infoP")
 /* La clé du voyage, celle du lien visiteur et le code skipper sont aussi retirés quand ils sont recopiés seuls. */
 const sansCles=t=>[TK,SKC,(pubConf()||{}).vk,...coCles()].reduce((s,k)=>k&&k.length>5?s.split(k).join("•••"):s,String(t));
 /* Rend la réponse de la base, ou null si rien ne peut partir (pas encore connecté, visiteur, texte vide). */
-function retSend(kind,t){const d=retourDoc(kind,sansCles(t),retPage(),window.APPV,ME,now());/* « !ST.confirme » : sans réseau après une mise à jour, l'ancien fb.js peut servir encore un temps (dropStale). */
+function retSend(kind,t,j){const d=retourDoc(kind,sansCles(t),retPage(),window.APPV,ME,now(),sansCles(j||""));/* « !ST.confirme » : sans réseau après une mise à jour, l'ancien fb.js peut servir encore un temps (dropStale). */
   return!d||!ST||!ST.confirme||VIS?null:ST.confirme("retours",d)}
+/* Le journal joint à un souci (#507), pris une fois : ce qui est montré est ce qui part. */
+const retJournal=()=>window.DBG&&DBG.lignes?sansCles(journalRecent(DBG.lignes(),Date.now(),tagVoyage(TK||""))):"";
+function retApercu(){const f=$("retF"),z=$("retJ");z.hidden=f.elements.k.value==="idee"||!f.dataset.j;z.querySelector("pre").textContent=f.dataset.j||""}
 /* Les envois partis depuis cette ouverture de l'appli et sans réponse : ceux-là ne sont pas à reproposer. */
 const retEnVol=new Set();
 /* Chaque message reste sur le téléphone tant que la base ne l'a pas accepté (#129), tous à la fois (#348).
@@ -19,7 +22,7 @@ function retLire(){const vieux=LS.get(retCleAncienne()),f=retFile(LS.get(retCle(
   return f}
 function retRanger(f){LS.set(retCle(),f.length?JSON.stringify(f):null);if(!f.length)LS.set(retCleAncienne(),null)}
 /* La fenêtre ne porte plus aucun message gardé. */
-function retVider(f){f.reset();f.dataset.rid=f.dataset.lu=f.dataset.neuf=""}
+function retVider(f){f.reset();f.dataset.rid=f.dataset.lu=f.dataset.neuf=f.dataset.j=""}
 /* Les messages gardés autres que celui affiché ; la fenêtre dit combien attendent derrière. */
 function retAutres(){const d=$("retF").dataset,id=d.neuf?"":d.rid;return retSans(retAProposer(retLire(),retEnVol),id).length}
 function retCompte(){const n=retAutres(),p=$("retN");p.hidden=!n;
@@ -27,12 +30,13 @@ function retCompte(){const n=retAutres(),p=$("retN");p.hidden=!n;
 function openRetour(){
   let m=$("retM");
   if(!m){m=document.createElement("div");m.className="dlg";m.id="retM";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-label","Une remarque sur l'appli");
-    m.innerHTML='<div><h2 tabindex="-1">Une remarque sur l\'appli</h2><p class="reti">Une plage, un resto ? <button type="button" class="btn s sm" id="retI">Plutôt dans Idées</button></p><p class="hint2" id="retN" hidden></p><form class="frm" id="retF"><div class="retk"><label><input type="radio" name="k" value="souci" checked> Ça ne marche pas</label><label><input type="radio" name="k" value="idee"> Il manque, ou je ne trouve pas</label></div><textarea name="t" maxlength="1000" rows="4" aria-label="Ton message" placeholder="Ce qui ne va pas, ou ce qui te manque"></textarea><p class="hint2">Tes messages et les erreurs de l\'appli partent avec ton prénom. L\'équipage peut techniquement les lire. Ils deviennent des tickets privés, sans le prénom. Hors ligne : envoi au retour du réseau.</p><div class="addf"><button type="button" class="btn s" id="retX">Annuler</button><button class="btn">Envoyer</button></div></form></div>';
+    m.innerHTML='<div><h2 tabindex="-1">Une remarque sur l\'appli</h2><p class="reti">Une plage, un resto ? <button type="button" class="btn s sm" id="retI">Plutôt dans Idées</button></p><p class="hint2" id="retN" hidden></p><form class="frm" id="retF"><div class="retk"><label><input type="radio" name="k" value="souci" checked> Ça ne marche pas</label><label><input type="radio" name="k" value="idee"> Il manque, ou je ne trouve pas</label></div><textarea name="t" maxlength="1000" rows="4" aria-label="Ton message" placeholder="Ce qui ne va pas, ou ce qui te manque"></textarea><details id="retJ"><summary>Voir le journal joint</summary><pre></pre></details><p class="hint2">Tes messages et les erreurs de l\'appli partent avec ton prénom. Un souci ou une erreur emporte aussi le journal technique des 10 dernières minutes (boutons touchés et erreurs, rien de ce que tu écris). L\'équipage peut techniquement les lire. Ils deviennent des tickets privés, sans le prénom. Hors ligne : envoi au retour du réseau.</p><div class="addf"><button type="button" class="btn s" id="retX">Annuler</button><button class="btn">Envoyer</button></div></form></div>';
     document.body.appendChild(m);
     /* « Annuler » abandonne : ni la fenêtre ni le téléphone ne gardent le texte. Toucher à côté, lui, le garde. */
     $("retX").onclick=()=>{const f=$("retF");if(!f.dataset.neuf)retRanger(retSans(retLire(),f.dataset.rid));retVider(f);m.classList.remove("on")};
     /* zone vidée à la main : ce qui s'écrit ensuite est un autre message, qui ne remplace pas celui repris */
-    $("retF").t.addEventListener("input",e=>{if(!e.target.value.trim())e.target.form.dataset.neuf="1"});
+    $("retF").t.addEventListener("input",e=>{if(!e.target.value.trim()&&e.target.form.dataset.neuf!=="1"){e.target.form.dataset.neuf="1";e.target.form.dataset.j=retJournal();retApercu()}});
+    $("retF").addEventListener("change",e=>{if(e.target.name==="k")retApercu()});
     $("retI").onclick=()=>retIdees(m);
     $("retF").addEventListener("submit",e=>{e.preventDefault();const f=new FormData(e.target);
       if(!String(f.get("t")||"").trim()){toast("Écris d'abord ton message");return}
@@ -40,8 +44,8 @@ function openRetour(){
       /* la fenêtre était déjà ouverte dans un autre onglet, qui a envoyé ou annulé ce message : rien à doubler */
       if(!d.neuf&&d.rid&&e.target.t.value===d.lu&&!retLire().some(x=>x.id===d.rid)){retVider(e.target);retCompte();toast("Ce message n'est plus à envoyer : il est déjà parti ou annulé",6000);return}
       /* un message repris de la liste garde son identifiant : le renvoyer le remplace, sans doubler */
-      const k=f.get("k"),t=String(f.get("t")),id=(!e.target.dataset.neuf&&e.target.dataset.rid)||now().toString(36)+Math.random().toString(36).slice(2,6),envoi=retSend(k,t),
-        fermer=()=>{retVider(e.target);m.classList.remove("on")},garder=a=>retRanger(retAvec(retLire(),{id,k,t,a}));
+      const k=f.get("k"),t=String(f.get("t")),id=(!e.target.dataset.neuf&&e.target.dataset.rid)||now().toString(36)+Math.random().toString(36).slice(2,6),j=k==="idee"?"":d.j||"",envoi=retSend(k,t,j),
+        fermer=()=>{retVider(e.target);m.classList.remove("on")},garder=a=>retRanger(retAvec(retLire(),{id,k,t,a,j}));
       if(!envoi){if(VIS)return;garder(1);fermer();toast("Pas encore connecté : message gardé, rouvre « Une remarque » pour l'envoyer",6000);return}
       garder(0);retEnVol.add(id);
       envoi.then(()=>retRanger(retSans(retLire(),id)),()=>{garder(1);retCompte();toast("Message refusé : il est gardé, rouvre « Une remarque »",6000)});
@@ -58,6 +62,9 @@ function openRetour(){
   if(!f.elements.t.value){const b=retAProposer(retLire(),retEnVol)[0];retVider(f);if(b){f.dataset.rid=b.id;f.dataset.lu=b.t;
     /* a = 0 venu d'une ouverture précédente : l'appli a été fermée avant la réponse, on ne sait pas s'il est parti */
     f.elements.t.value=b.t;f.elements.k.value=b.k;if(!b.a)toast("Envoi non confirmé : renvoie-le s'il n'est pas parti",6000)}}
+  /* un message gardé repart avec son journal d'origine ; un message neuf prend celui de maintenant */
+  const gardee=!f.dataset.neuf&&retLire().find(e=>e.id===f.dataset.rid);
+  f.dataset.j=gardee?gardee.j||"":retJournal();$("retJ").open=false;retApercu();
   retCompte();
   m.classList.add("on");setTimeout(()=>m.querySelector("h2").focus({preventScroll:true}),60)}
 /* « Plutôt dans Idées » : la fenêtre se cache sans être vidée, le texte commencé reste pour la prochaine
@@ -74,10 +81,11 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-ret]")){e.preve
 /* Erreurs non rattrapées (et écrans plantés, signalés par signaleErreur) : sans rien demander.
    Celles d'avant la connexion attendent qu'elle soit là. */
 const ERRQ=[];let errEt=null,errT=0;
-function errFlush(){errT=0;if(!ST){errT=setTimeout(errFlush,8000);return}ERRQ.splice(0).forEach(signaleErreur)}
-function signaleErreur(err){
+function errFlush(){errT=0;if(!ST){errT=setTimeout(errFlush,8000);return}ERRQ.splice(0).forEach(x=>signaleErreur(...x))}
+function signaleErreur(err,j){
   const m=String(err&&err.message||err||"");if(VIS||!TK||!errUtile(m))return;
-  if(!ST){if(ERRQ.length<5){ERRQ.push(err);if(!errT)errT=setTimeout(errFlush,8000)}return}
+  if(j===undefined)j=retJournal(); /* celui du moment de l'erreur, même si elle attend la connexion */
+  if(!ST){if(ERRQ.length<5){ERRQ.push([err,j]);if(!errT)errT=setTimeout(errFlush,8000)}return}
   if(UNDECL)return;
   /* relu à chaque fois (un autre onglet ou l'appli installée compte aussi) ; la mémoire sert si le
      stockage est bloqué, pour qu'une erreur qui se répète ne parte qu'une fois */
@@ -85,7 +93,7 @@ function signaleErreur(err){
   const n=errGate(errEt,m,jourLocal(new Date()));if(!n)return;
   errEt=n;LS.set("ion27:err",JSON.stringify(n));
   const pile=err&&err.stack?String(err.stack).split("\n").slice(0,4).join("\n"):"";
-  const envoi=retSend("erreur",m+(pile?"\n"+pile:""));if(envoi)envoi.catch(()=>{})} /* envoi automatique : un refus reste muet (#129) */
+  const envoi=retSend("erreur",m+(pile?"\n"+pile:""),j);if(envoi)envoi.catch(()=>{})} /* envoi automatique : un refus reste muet (#129) */
 addEventListener("error",e=>signaleErreur(e.error||e.message));
 addEventListener("unhandledrejection",e=>signaleErreur(e.reason));
 {const v=$("spRet");if(v)v.hidden=VIS||!TK}
