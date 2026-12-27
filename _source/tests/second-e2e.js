@@ -221,7 +221,8 @@ T('E4431', 'Base dans la zone de l’Ionienne : la carte détaillée reste propo
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true }); construit(); const s = await sert(); browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] }); let rate = 0;
-  for (const [id, nom, f] of TESTS.filter(t => t[0].startsWith(ONLY))) { ouverts = [];
+  const [lot, lots] = (process.env.LOT || '0/1').split('/').map(Number); /* une part des essais, les autres sur d'autres machines (ecrans.yml) */
+  for (const [id, nom, f] of TESTS.filter((t, i) => i % lots === lot && t[0].startsWith(ONLY))) { ouverts = [];
     try { await f(); const e = ouverts.flatMap(x => x.errs); ok(!e.length, 'erreurs JS : ' + e.join(' | ')); console.log('ok   ' + id + ' ' + nom); }
     catch (e) { rate++; console.log('RATÉ ' + id + ' ' + nom + ' : ' + e.message); for (const x of ouverts) { if (x.errs.length) console.log('     ' + x.errs.slice(0, 4).join(' | ')); await x.screenshot({ path: SHOTS + '/' + id + '-rate.png' }).catch(() => {}); } }
     for (const x of ouverts) await x.ctx.close().catch(() => {}); }

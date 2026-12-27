@@ -8,7 +8,7 @@ Regroupement (demandé par François le 25/12) : les tickets finis pendant qu'un
 sous une seule version. Le dernier arrivé contient les autres : c'est lui qui lance ; les autres scripts attendent leur publication.
 À lancer en arrière-plan : elle attend son tour, puis les tests, jusqu'à 45 minutes chacun.
 La production n'est pas concernée : elle reste sur « OK prod » de François."""
-import argparse, datetime, json, os, re, subprocess, sys, tempfile, time
+import argparse, datetime, json, os, re, shutil, subprocess, sys, tempfile, time
 sys.dont_write_bytecode = True  # un __pycache__ rendrait le dépôt « non enregistré »
 import flux  # noqa: E402  déplace les tickets une fois la recette publiée
 
@@ -16,7 +16,7 @@ R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 APPLI = 'francaron-arch/croisiere-ionienne'
 os.environ['RECETTE_PAR_SCRIPT'] = '1'  # laisse passer nos envois au garde-fou (.githooks/pre-push)
 JOB = 'doc-et-tests'
-ATTENTE = 45  # minutes. Les tests en prennent 5 depuis qu'ils sont en parallèle (#306), 28 avant : abandonner avant oblige à tout relancer (#134, #231)
+ATTENTE = 45  # minutes. Les tests en prennent 6 environ depuis qu'ils sont tous en parallèle (#306, #458), 28 avant : abandonner avant oblige à tout relancer (#134, #231)
 
 
 def avis_ok(texte):
@@ -127,18 +127,62 @@ def groupe(cwd=R):
     return tete if tete and not contient('origin/recette', tete, cwd) else None
 
 
-def genere_a_jour(sha):
-    """index.html et sw.js correspondent-ils aux sources de ce commit ? Après « git merge origin/attente », oublier de reconstruire
-    passerait la recette (elle reconstruit) et ferait refuser la mise en production, donc après l'« OK prod »."""
+GENERES = ('index.html', 'sw.js', 'fb.js', 'demo', '_source/v3/fb/fb.js')  # la liste de checks.yml et de deploy.yml
+
+
+def en_retard(sha, cwd=R):
+    """Fichiers fabriqués qui ne correspondent pas aux sources de ce commit. Après « git merge origin/attente », oublier de reconstruire
+    passerait la recette (elle reconstruit) et ferait refuser la mise en production, donc après l'« OK prod » (fb.js, le 27/12 : #458)."""
     with tempfile.TemporaryDirectory() as tmp:
-        copie = os.path.join(tmp, 'appli')
-        run('git', 'worktree', 'add', '-q', '--detach', copie, sha)
+        copie, fb, outils = os.path.join(tmp, 'appli'), [], os.path.join(tmp, 'fb')
+        run('git', 'worktree', 'add', '-q', '--detach', copie, sha, cwd=cwd)
         try:
+            if os.path.isfile(copie + '/_source/outils-fb/package-lock.json'):  # fb.js se refait avec les versions figées, comme à la mise en production
+                shutil.copytree(copie + '/_source/outils-fb', outils)
+                run('npm', 'install', '--prefix', outils, '--no-audit', '--no-fund', '--silent')
+                fb = ['--fb']
             with open(os.path.join(copie, 'index.html'), encoding='utf-8') as h: m = re.search(r'window\.APPV="v[^"]*· ([^"]*)"', h.read())
-            run(sys.executable, '_source/scripts/build_repo.py', m.group(1) if m else 'sans date', cwd=copie)
-            return not subprocess.run(['git', 'diff', '--quiet', '--', 'index.html', 'sw.js', 'demo'], cwd=copie).returncode
+            run('env', 'BUILD=' + outils, sys.executable, '_source/scripts/build_repo.py', m.group(1) if m else 'sans date', *fb, cwd=copie)
+            return lire('git', 'diff', '--name-only', '--', *GENERES, cwd=copie).split()
         finally:
-            run('git', 'worktree', 'remove', '--force', copie)
+            run('git', 'worktree', 'remove', '--force', copie, cwd=cwd)
+
+
+# lus sur main par la mise en production, jamais dans la recette
+OUTILS_MAIN = ('.github/workflows/deploy.yml', '.github/workflows/checks.yml', '.github/workflows/ecrans.yml',
+               '_source/scripts/controles.py', '_source/scripts/controles-autorises.txt', '_source/scripts/publication.py')
+
+
+def outils_differents(sha, cwd=R):
+    """(outils que la recette change et que main n'a pas encore, outils que main seul a changés depuis) : la mise en production
+    se sert de ceux de main (#458). Les premiers sont à faire entrer dans main ; les seconds, à reprendre dans la recette."""
+    base = lire('git', 'merge-base', 'origin/main', sha, cwd=cwd)
+    change = lambda a, b: set(lire('git', 'diff', '--name-only', a, b, '--', *OUTILS_MAIN, cwd=cwd).split())
+    ecart, miens = change('origin/main', sha), change(base, sha)
+    return sorted(ecart & miens), sorted(ecart & change(base, 'origin/main'))
+
+
+def dire_outils(sha):
+    """Affiché avant l'envoi (à temps pour reprendre main) et après la publication (à faire avant l'« OK prod »)."""
+    miens, main = outils_differents(sha)
+    if miens:
+        print("AVANT L'« OK prod » : faire entrer ces outils seuls dans main (demande de fusion), sinon la mise en production se sert des anciens : " + ', '.join(miens), flush=True)
+    if main:
+        print("main a des outils plus récents, dont la mise en production se servira (et si checks.yml ou ecrans.yml en sont, elle rejouera tous les tests). Pour l'éviter, « git merge origin/main » avant la recette : " + ', '.join(main), flush=True)
+    return main
+
+
+def controles_de_main(prod):
+    """Les contrôles de main, plus récents que ceux d'ici, sur ce commit : ce sont eux que la mise en production lancera."""
+    with tempfile.TemporaryDirectory() as tmp:
+        for f in ('controles.py', 'controles-autorises.txt'):
+            with open(os.path.join(tmp, f), 'w', encoding='utf-8') as h: h.write(lire('git', 'show', 'origin/main:_source/scripts/' + f) + '\n')
+        run(sys.executable, os.path.join(tmp, 'controles.py'), '--repo', R, '--base', prod)
+
+
+def derniere_prod(sha, cwd=R):
+    """Étiquette de la dernière mise en production contenue dans ce commit, la base de comparaison de deploy.yml ; None s'il n'y en a pas."""
+    return max(lire('git', 'tag', '-l', 'prod/*', '--merged', sha, '--no-contains', sha, cwd=cwd).split(), default=None)
 
 
 def controles_ci(sha):
@@ -238,7 +282,9 @@ def main():
     propre(R, "le dépôt de l'appli")
     propre(dest, 'le dépôt de recette')
     sha = lire('git', 'rev-parse', 'HEAD')
-    run('git', 'fetch', '-q', 'origin', 'main', 'recette')
+    if lire('git', 'rev-parse', '--is-shallow-repository') == 'true':  # copie partielle (conteneur neuf) : la dernière mise en production n'y serait pas
+        run('git', 'fetch', '-q', '--unshallow', 'origin')
+    run('git', 'fetch', '-q', '--tags', 'origin', 'main', 'recette')
     if subprocess.run(['git', 'merge-base', '--is-ancestor', 'origin/recette', sha], cwd=R).returncode:
         stop("la recette en cours contient des changements absents d'ici : « git merge origin/recette » d'abord.")
     deja = groupe()
@@ -269,9 +315,18 @@ def main():
         stop('aucun ticket cité depuis la dernière recette : écrire « (#12) » dans un message de commit, ou --hors-ticket.')
     run(sys.executable, '_source/scripts/check_docs.py')
     run(sys.executable, '_source/scripts/controles.py', '--base', base)
+    prod, main_seul = derniere_prod(sha), dire_outils(sha)
+    if prod:  # la comparaison que fera la mise en production : refuser maintenant, pas après l'« OK prod » (#458)
+        run(sys.executable, '_source/scripts/controles.py', '--base', prod)
+        # si la recette les a changés elle aussi, ceux de main ne connaissent pas encore ses autorisations : dire_outils le signale
+        if any('controles' in f for f in main_seul) and not any('controles' in f for f in outils_differents(sha)[0]):
+            controles_de_main(prod)
+    else:
+        print('ATTENTION : aucune mise en production dans ce commit, la mise en production le refuserait.', flush=True)
     run('node', '--test', '_source/tests/unit.js')
-    if not genere_a_jour(sha):
-        stop('index.html ou sw.js ne correspond pas aux sources (fusion sans reconstruction ?) : lancer build_repo.py, enregistrer, relancer.')
+    vieux_fichiers = en_retard(sha)
+    if vieux_fichiers:
+        stop(f"{', '.join(vieux_fichiers)} ne correspond pas aux sources (fusion sans reconstruction ?) : lancer build_repo.py (--fb pour fb.js), enregistrer, relancer.")
     controle_version(sha, dest, controles_ci(lire('git', 'rev-parse', 'origin/recette')))
     if not envoyer(sha, GROUPE):
         entre = groupe()  # relit la branche : quelqu'un est entré, ou l'envoi lui-même a échoué
@@ -297,7 +352,7 @@ def main():
     else:
         stop('envoi refusé cinq fois sur la branche « recette » : regarder pourquoi sur GitHub, puis relancer.')
     avant = derniere_publiee(dest) or lire('git', 'rev-parse', 'origin/recette')
-    print(f'Attente des tests GitHub (5 min environ, 30 sur un code plus ancien que les tests en parallèle ; {ATTENTE} au plus)…', flush=True)
+    print(f'Attente des tests GitHub (6 min environ, 25 sur un code plus ancien que le partage du 27/12 ; {ATTENTE} au plus)…', flush=True)
     debut = time.time()
     for _ in range(ATTENTE * 4):
         time.sleep(15)
@@ -338,6 +393,8 @@ def main():
     if any(flux.tri(flux.messages(sha, avant))) and subprocess.run([sys.executable, '_source/scripts/flux.py', 'recette', avant, sha, version], cwd=R).returncode:
         print('ATTENTION : les tickets ne sont pas passés « En recette », à relancer : '
               f'python3 _source/scripts/flux.py recette {avant} {sha} {version}')
+    run('git', 'fetch', '-q', 'origin', 'main')  # main a pu avancer pendant l'attente
+    dire_outils(sha)
 
 
 if __name__ == '__main__':

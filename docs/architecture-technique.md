@@ -55,7 +55,7 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 | Contrôle | Vérifie |
 |---|---|
 | Tests unitaires (`unit.js`) | les calculs et les filtres : 226 en 2.27.15 |
-| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 248 en 2.27.15, répartis sur 4 machines de GitHub |
+| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 248 en 2.27.15, répartis sur 6 machines de GitHub |
 | Faux Firebase (émulateur) | les droits, la sauvegarde et la restauration |
 | ESLint | les erreurs de code |
 | `controles.py` | secrets, dépendances, tests retirés, correctif sans test, contenu écrit dans le code |

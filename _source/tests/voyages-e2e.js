@@ -826,7 +826,8 @@ T('E4062', 'Ajout écrit sans réseau, appli fermée puis rouverte avec du rése
   construit(); const srv = await sert();
   browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--disable-gpu'] });
   let rouge = 0;
-  for (const t of TESTS) { if (ONLY && !t.id.startsWith(ONLY)) continue;
+  const [lot, lots] = (process.env.LOT || '0/1').split('/').map(Number); /* une part des essais, les autres sur d'autres machines (ecrans.yml) */
+  for (const t of TESTS.filter((_, i) => i % lots === lot)) { if (ONLY && !t.id.startsWith(ONLY)) continue;
     const t0 = Date.now(); let p = null;
     try { p = await t.fn(); if (p && p.errs && p.errs.length) throw new Error('erreurs de page : ' + p.errs.join(' | '));
       console.log('✓ ' + t.id + ' ' + t.name + ' (' + (Date.now() - t0) + ' ms)'); }

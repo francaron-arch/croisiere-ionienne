@@ -282,7 +282,8 @@ T('E4413', 'Petit écran : chaque texte s\'ouvre sans déborder, et « retour »
   construit(); const srv = await sert();
   browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--disable-gpu'] });
   let rouge = 0;
-  for (const t of TESTS) { if (ONLY && !t.id.startsWith(ONLY)) continue;
+  const [lot, lots] = (process.env.LOT || '0/1').split('/').map(Number); /* une part des essais, les autres sur d'autres machines (ecrans.yml) */
+  for (const t of TESTS.filter((_, i) => i % lots === lot)) { if (ONLY && !t.id.startsWith(ONLY)) continue;
     const t0 = Date.now(); ouverts = [];
     try { await t.fn(); const E = ouverts.flatMap(p => p.errs); if (E.length) throw new Error('erreurs de page : ' + E.join(' | '));
       console.log('✓ ' + t.id + ' ' + t.name + ' (' + (Date.now() - t0) + ' ms)'); }

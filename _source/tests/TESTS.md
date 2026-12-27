@@ -12,7 +12,7 @@ NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js      # tout
 NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js E    # seulement les tests E…
 ```
 
-Il faut `puppeteer-core` (npm) et Chrome ou Chromium (variable `CHROME` si le chemin est différent). Les captures vont dans `/tmp/ion27-shots` (variable `SHOTS`). Sur GitHub, les contrôles complets prennent 5 minutes environ (28 avant le 26/12).
+Il faut `puppeteer-core` (npm) et Chrome ou Chromium (variable `CHROME` si le chemin est différent). Les captures vont dans `/tmp/ion27-shots` (variable `SHOTS`). Sur GitHub, les contrôles complets prennent 6 minutes environ : tous les essais longs sont répartis sur 12 machines (`ecrans.yml`). Une suite `…-e2e.js` accepte `LOT=0/4` : un quart de ses essais.
 
 **Les vraies données ne sont jamais touchées.** Les tests tournent en mode démo (`?local`, base dans le `localStorage` d'un profil de navigateur jetable). Toute requête qui ne vise pas le serveur local est soit simulée (Open-Meteo, Photon, Nominatim, Wikipédia, Commons), soit bloquée, y compris Firebase.
 
@@ -983,3 +983,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 27/12/2026 | v3.0.1 | Ouverture de secours (#466) : U4660, E4660 à E4665, F22 (nouveaux), qui échouent sans elle ; la mise en production rejoue les mêmes essais que la demande de fusion (`agentique-test.py`, 1 cas ajouté) ; phrase sur la base : E465. |
 | 27/12/2026 | v3.0.1 | Relecture d'ensemble de la 3.0.0 (#462) : ce qui n'apparaît qu'une fois les lots réunis : U4077, E4086, E4087, H10 (nouveaux) ; U3951 (clé du lien jamais au journal) et U4075 complétés. Six parcours croisés joués à la main sur le faux Firebase, dont la mise à jour d'un téléphone en 2.27.15 avec une écriture en attente. |
 | 27/12/2026 | v3.0.1 | Création de voyage refusée dans une recette ouverte sur une autre clé que la vraie appli (#469) : fiche du skipper plus écrasée par l'import, le second voyage ni la copie de l'historique ; message de l'import : U4692, E4691, F21, N7 de second-emu.mjs (nouveaux) |
+| 27/12/2026 | outillage (v2.27.15) | Recettes et mises en production plus courtes (#458) : `agentique-test.py`, 5 cas ajoutés (essais tous joués par les robots, voyages et faux Firebase répartis, tests déjà passés en recette, fichier fabriqué en retard nommé) ; U349 et U374 plus rapides, mêmes réponses vérifiées sur 63 000 points. |

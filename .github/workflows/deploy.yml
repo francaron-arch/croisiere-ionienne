@@ -3,8 +3,9 @@
 #   Claude ne la lance que sur un message de François qui demande cette mise en production :
 #   version et identifiant de ce message sont exigés, et gardés dans l'étiquette. C'est une trace et un
 #   garde-fou contre l'erreur, pas une preuve : c'est Claude qui les recopie.
-# - Tous les tests sont rejoués sur ce commit ; on publie ses fichiers tels quels, puis on
-#   vérifie le site en ligne, et on pose une étiquette prod/… (journal des mises en production).
+# - Les tests longs ne sont rejoués que s'ils n'ont pas déjà tous passé sur ce commit exact, en recette (François, 27/12, #458) ;
+#   les contrôles, la doc et la comparaison des fichiers construits avec les sources sont toujours refaits.
+# - On publie les fichiers du commit tels quels, puis on vérifie le site en ligne, et on pose une étiquette prod/… (journal des mises en production).
 # - Retour arrière : relancer avec le commit d'une étiquette prod/… précédente (tests déjà passés).
 # - essai = vrai : tout sauf la publication.
 name: Mise en production
@@ -26,16 +27,21 @@ on:
       accord:
         description: "Publication : identifiant de son message d'accord (cmsg_…)"
         default: ""
+      rejouer:
+        description: "Rejouer tous les tests, même déjà passés en recette sur ce commit"
+        type: boolean
+        default: false
 concurrency: { group: production, cancel-in-progress: false }
 permissions:
   contents: read
+  actions: read  # lire le résultat des tests de la recette
 env:
   SHA: ${{ inputs.sha }}
   SITE: https://francaron-arch.github.io/croisiere-ionienne
 jobs:
   controle:
     runs-on: ubuntu-latest
-    outputs: { retour: "${{ steps.c.outputs.retour }}" }
+    outputs: { retour: "${{ steps.c.outputs.retour }}", deja: "${{ steps.deja.outputs.deja }}" }
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ inputs.sha }}", fetch-depth: 0 }
@@ -93,35 +99,44 @@ jobs:
             FB=--fb
           fi
           BUILD=/tmp/fb python3 _source/scripts/build_repo.py "$stamp" $FB
-          git diff --exit-code --stat -- index.html sw.js fb.js demo
-      - name: Tests (sauf retour arrière)
+          git diff --exit-code --stat -- index.html sw.js fb.js demo _source/v3/fb/fb.js
+      - name: Doc à jour (sauf retour arrière)
         if: steps.c.outputs.retour != '1'
+        run: python3 _source/scripts/check_docs.py
+      # rien n'est sauté sans preuve : au moindre doute (GitHub muet, robots différents, passage pas au vert), tout est rejoué
+      - name: Tests déjà passés en recette sur ce commit exact ?
+        id: deja
+        if: steps.c.outputs.retour != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPOT: ${{ github.repository }}
+          OUTILS: ${{ github.sha }}
+          REJOUER: ${{ inputs.rejouer }}
         run: |
-          python3 _source/scripts/check_docs.py
+          rejoue() { echo "Tous les tests sont rejoués : $1."; exit 0; }
+          [ "$REJOUER" != true ] || rejoue "demandé au lancement"
+          # premier chiffre de la version : une refonte (3.0) se rejoue en entier à sa première mise en production (#466)
+          avant=$(git tag -l 'prod/*' --merged HEAD --no-contains HEAD | sort | tail -1 | sed 's/.*-v//')
+          [ "${avant%%.*}" = "$(cut -d. -f1 _source/VERSION)" ] || rejoue "première version $(cut -d. -f1 _source/VERSION).x, après la $avant"
+          # la recette a été testée avec les robots de SON commit : ils doivent être ceux de main, sinon un essai a pu manquer
+          git diff --quiet "$OUTILS" HEAD -- .github/workflows/checks.yml .github/workflows/ecrans.yml || rejoue "les robots de test de ce commit ne sont pas ceux de main"
+          passage=$(gh api "repos/$DEPOT/actions/workflows/checks.yml/runs?head_sha=$SHA&branch=recette&event=push&status=completed&per_page=1" --jq '.workflow_runs[0].id // empty') || rejoue "GitHub ne répond pas"
+          [ -n "$passage" ] || rejoue "aucun passage de la recette sur ce commit"
+          # « doc-et-tests » n'est vert que si toutes les machines le sont ; le résultat du passage entier, lui, tolère des échecs
+          bilan=$(gh api "repos/$DEPOT/actions/runs/$passage/jobs?filter=latest&per_page=100" --jq '[.jobs[] | select(.name == "doc-et-tests") | .conclusion] | join(",")') || rejoue "GitHub ne répond pas"
+          [ "$bilan" = success ] || rejoue "tests de la recette pas au vert (${bilan:-absents})"
+          echo "Déjà passés sur ce commit : https://github.com/$DEPOT/actions/runs/$passage"
+          echo "deja=1" >> "$GITHUB_OUTPUT"
+      - name: Tests (sauf retour arrière, ou déjà passés)
+        if: steps.c.outputs.retour != '1' && steps.deja.outputs.deja != '1'
+        run: |
           npm install --no-save --prefix /tmp/eslint eslint@9 @eslint/js@9 globals@15 >/dev/null
           # trois lignes : dans une suite « && », un échec au milieu n'arrête pas l'étape
           ln -s /tmp/eslint/node_modules node_modules
           node _source/scripts/lint.mjs
           rm node_modules
           node --test _source/tests/unit.js
-          npm install --no-save --no-audit --no-fund firebase@11.10.0 firebase-admin@13 firebase-tools@13 >/dev/null
-          # les mêmes essais que checks.yml (agentique-test.py compare les deux listes). Un commit d'avant la 3.0 ne les a pas tous :
-          # c'est dit, sans bloquer. À partir de la 3.0, un essai absent arrête tout.
-          base="backup-emu.mjs owner-emu.mjs acces-emu.mjs lire-emu.mjs partager-emu.mjs corriger-emu.mjs contenu-emu.mjs second-emu.mjs histoire-emu.mjs"
-          voyages="voyages-e2e.js contenu-e2e.js second-e2e.js histoire-e2e.js"
-          for f in $base emu-e2e.js $voyages; do
-            if [ ! -f "_source/tests/$f" ]; then echo "::warning::absent de ce commit : $f"; [ ! -d _source/v3/tot ]; fi
-          done
-          suite() { for f in "$@"; do if [ -f "_source/tests/$f" ]; then echo "node _source/tests/$f"; fi; done | paste -sd '&' | sed 's/&/ \&\& /g'; }
-          npx firebase emulators:exec --project demo-ion27 "$(suite $base)"
-          npm install --no-save --prefix /tmp/pp puppeteer-core@24
-          export NODE_PATH=/tmp/pp/node_modules:$PWD/node_modules CHROME=$(which google-chrome)
-          python3 -m http.server 8765 >/dev/null 2>&1 &
-          sleep 1
-          # les autres tests d'écran : travail « ecrans », en parallèle
-          npx firebase emulators:exec --project demo-ion27 "$(suite emu-e2e.js)"
-          # la 3.0, sur la recette construite depuis ce commit, en mode démo
-          bash -ec "$(suite $voyages)"
+      # les essais longs (écrans, voyages, faux Firebase) : travail « ecrans », le même que pour la recette
       # la liste des fichiers publiés est dans publication.py, pris sur main comme les contrôles : la même
       # sert à publier et à vérifier, et un retour arrière vers un commit ancien s'en sert aussi
       - name: Fichiers à publier
@@ -140,14 +155,14 @@ jobs:
 
   ecrans:
     needs: controle
-    if: needs.controle.outputs.retour != '1'
+    if: needs.controle.outputs.retour != '1' && needs.controle.outputs.deja != '1'
     uses: ./.github/workflows/ecrans.yml
     with: { sha: "${{ inputs.sha }}" }
 
   # « !cancelled » plutôt que rien : au retour arrière, « ecrans » est sauté et GitHub sauterait aussi la suite. Chaque résultat est donc exigé en clair
   publication:
     needs: [controle, ecrans]
-    if: ${{ !cancelled() && !inputs.essai && needs.controle.result == 'success' && (needs.ecrans.result == 'success' && needs.ecrans.outputs.verts == '1111' || needs.ecrans.result == 'skipped' && needs.controle.outputs.retour == '1') }}
+    if: ${{ !cancelled() && !inputs.essai && needs.controle.result == 'success' && (needs.ecrans.result == 'success' && needs.ecrans.outputs.verts == '111111-1111-11' || needs.ecrans.result == 'skipped' && (needs.controle.outputs.retour == '1' || needs.controle.outputs.deja == '1')) }}
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }

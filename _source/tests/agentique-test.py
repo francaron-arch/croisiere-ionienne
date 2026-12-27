@@ -132,6 +132,32 @@ class Recette(unittest.TestCase):
                 r = subprocess.run(['bash', '-e', '-c', code.replace('/tmp/', d + f'/{v}{sha[0]}')], env={**os.environ, 'VERSION': v, 'SHA': sha, 'JOURNAL': j}, capture_output=True, text=True)
                 self.assertEqual(r.returncode == 0, passe, r.stdout + r.stderr)
 
+    def test_refuse_ce_que_la_production_refuserait(self):
+        """Un fichier fabriqué en retard, fb.js compris, est nommé ; un outil pas encore dans main est signalé (#458)."""
+        with open(os.path.join(R, '.github/workflows/checks.yml'), encoding='utf-8') as h: c = h.read()
+        with open(os.path.join(R, '.github/workflows/deploy.yml'), encoding='utf-8') as h: d = h.read()
+        for y in (c, d): self.assertLessEqual(set(re.search(r'git diff --exit-code --stat -- (.*)', y).group(1).split()), set(recette.GENERES))
+        self.assertNotIn('continue-on-error', c[c.index('- name: index.html, sw.js et fb.js'):c.index('- name: ESLint')])
+        with tempfile.TemporaryDirectory() as t:
+            env = {'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
+            def git(*a): return subprocess.run(['git', *a], cwd=t, env={**os.environ, **env}, check=True, capture_output=True, text=True).stdout.strip()
+            def pose(**f):
+                for n, x in f.items():
+                    n = {'index': 'index.html', 'fb': 'fb.js', 'source': '_source/s', 'build': '_source/scripts/build_repo.py', 'deploy': '.github/workflows/deploy.yml'}[n]
+                    os.makedirs(os.path.dirname(f'{t}/{n}') or t, exist_ok=True)
+                    with open(f'{t}/{n}', 'w') as h: h.write(x)
+                git('add', '-A'); git('commit', '-qm', 'x'); return git('rev-parse', 'HEAD')
+            git('init', '-q')
+            un = pose(index='a', fb='a', source='a', deploy='a', build="s = open('_source/s').read()\nfor f in ('index.html', 'fb.js'): open(f, 'w').write(s)\n")
+            git('tag', '-a', 'prod/1-v1', '-m', 'x'); git('update-ref', 'refs/remotes/origin/main', un)
+            self.assertEqual(recette.en_retard(un, t), []); self.assertIsNone(recette.derniere_prod(un, t))
+            deux = pose(source='b', index='b'); self.assertEqual(recette.en_retard(deux, t), ['fb.js'])
+            self.assertEqual(recette.derniere_prod(deux, t), 'prod/1-v1'); self.assertEqual(recette.outils_differents(deux, t), ([], []))
+            trois = pose(deploy='b'); self.assertEqual(recette.outils_differents(trois, t), (['.github/workflows/deploy.yml'], []))
+            git('update-ref', 'refs/remotes/origin/main', trois); self.assertEqual(recette.outils_differents(trois, t), ([], [])); self.assertEqual(recette.outils_differents(deux, t), ([], ['.github/workflows/deploy.yml']))  # main seul a avancé
+            quatre = pose(deploy='c'); git('update-ref', 'refs/remotes/origin/main', quatre); git('checkout', '-q', trois); cinq = pose(deploy='d')
+            self.assertEqual(recette.outils_differents(cinq, t), (['.github/workflows/deploy.yml'], ['.github/workflows/deploy.yml']))  # les deux ont changé le même
+
     def test_retrait_du_groupe(self):
         """Un ticket retiré reste « En cours » ; remis plus tard, il revient (messages du plus récent au plus ancien)."""
         sans = ['Version sans lui\n\nRetrait #2', 'travail (#3)', 'travail (#2)']
@@ -339,27 +365,6 @@ class Flux(unittest.TestCase):
         self.assertIn("run-name: ${{ inputs.essai && 'Essai à blanc' || format('Mise en production {0}', inputs.version) }}", s)
         self.assertIn('\nname: Mise en production\n', s)  # nom attendu par suivi.yml
 
-    def test_deploy_rejoue_les_essais_de_la_demande_de_fusion(self):
-        """Un essai ajouté à checks.yml et oublié dans deploy.yml laisserait partir en production ce que personne n'a rejoué (#466)."""
-        def lit(f):
-            with open(os.path.join(R, '.github/workflows', f), encoding='utf-8') as h: return h.read()
-        fusion = set(re.findall(r'_source/tests/([\w-]+\.m?js)', lit('checks.yml'))); d = lit('deploy.yml')
-        self.assertGreaterEqual(len(fusion), 15)
-        self.assertEqual([f for f in sorted(fusion) if not re.search(r'(?m)^ {10}[^#\n]*\b' + re.escape(f), d)], [])
-        self.assertNotRegex(d, r'&& node _source/scripts/lint\.mjs')  # au milieu d'un « && », son échec passerait inaperçu
-        # les vraies lignes, sur des essais factices : tout s'enchaîne, le premier rouge arrête, et un essai absent aussi à partir de la 3.0
-        tests = d[d.index('      - name: Tests (sauf retour arrière)'):]
-        code = textwrap.dedent(tests[tests.index('          base='):tests.index('          npx firebase emulators:exec')]); noms = re.findall(r'[\w-]+\.m?js', code.split('for f in')[0])
-        with tempfile.TemporaryDirectory() as t:
-            os.makedirs(t + '/_source/tests'); os.makedirs(t + '/_source/v3/tot')
-            for f in noms + ['emu-e2e.js']: open(t + '/_source/tests/' + f, 'w').close()
-            r = lambda fin: subprocess.run(['bash', '-e', '-c', code + fin], cwd=t, capture_output=True, text=True)
-            v = r('echo "$(suite $voyages)"; bash -ec "$(suite $base)"'); self.assertEqual(v.returncode, 0); self.assertIn('node _source/tests/voyages-e2e.js && node _source/tests/contenu-e2e.js && ', v.stdout)
-            with open(t + '/_source/tests/lire-emu.mjs', 'w') as h: h.write('process.exit(3)')
-            self.assertNotEqual(r('bash -ec "$(suite $base)"').returncode, 0)
-            os.remove(t + '/_source/tests/lire-emu.mjs'); v = r('echo suite'); self.assertNotEqual(v.returncode, 0); self.assertIn('lire-emu.mjs', v.stdout)
-            os.rmdir(t + '/_source/v3/tot'); self.assertEqual(r('echo suite').returncode, 0)
-
 
 class Garde(unittest.TestCase):
     """De vrais « git push » vers des dépôts locaux jetables : on vérifie ce que git refuse, pas un texte."""
@@ -464,25 +469,122 @@ class Chaine(unittest.TestCase):
 
 
 class Parallele(unittest.TestCase):
-    """Tests d'écran répartis (#306) : aucun test perdu, aucun vert sans les quatre machines."""
+    """Essais répartis (#306, #458) : aucun test perdu, aucun vert sans toutes les machines."""
+    VERTS = '111111-1111-11'
+
     def lit(self, nom):
         with open(os.path.join(R, nom), encoding='utf-8') as f: return f.read()
+
+    def jouer(self, d, code, **env):
+        """Joue une étape des robots dans le dossier d, avec les faux outils de d/bin."""
+        return subprocess.run(['bash', '-e', '-c', code.replace('/tmp/', d + '/')], cwd=d, env={**os.environ, 'PATH': d + '/bin:' + os.environ['PATH'], **env}, capture_output=True, text=True)
+
+    def outil(self, d, nom, texte):
+        os.makedirs(d + '/bin', exist_ok=True)
+        with open(f'{d}/bin/{nom}', 'w') as h: h.write('#!/bin/sh\n' + texte + '\n')
+        os.chmod(f'{d}/bin/{nom}', 0o755)
+
+    def test_meme_liste_partout(self):
+        """Un essai présent dans le dépôt et oublié par les robots ne serait jamais joué (#458, #466)."""
+        y, c, d = (self.lit('.github/workflows/' + f) for f in ('ecrans.yml', 'checks.yml', 'deploy.yml'))
+        # « v » dit que tout a réussi : rien ne doit le poser après un échec
+        for travail in re.split(r'(?m)^  (?=\w+:$)', y[y.index('\njobs:'):])[1:]:
+            self.assertEqual(travail.count('continue-on-error'), 1)  # celui du travail entier, sur « recette », sans effet sur « v »
+            etapes = re.split(r'(?m)^      - ', travail); poser = [i for i, e in enumerate(etapes) if 'GITHUB_OUTPUT' in e]; self.assertEqual(len(poser), 1)
+            self.assertRegex(etapes[poser[0]], r'^id: v\n        run: echo "v\$\{\{ matrix\.machine \}\}=1" >> "\$GITHUB_OUTPUT"\n\s*(?:#.*|\w+:)?\s*$')  # rien d'autre dans l'étape, surtout pas un « if: »
+            for e in etapes[1:poser[0]]: self.assertNotRegex(e, r'(?m)^ *if:')  # un essai sauté passerait pour réussi
+        joues = set(re.findall(r'[\w-]+-emu\.mjs|[\w-]*e2e\.js', re.sub('(?m)^ *#.*', '', y)))
+        # tout fichier de code du dossier est joué par les robots, ou connu ici : outils et données d'essai, unit.js (joué par checks.yml), règles importées par owner-emu.mjs
+        presents = {f for f in os.listdir(os.path.join(R, '_source/tests')) if re.search(r'\.[mc]?js$', f)}
+        self.assertLessEqual(presents - joues, {'unit.js', 'ecrans.js', 'fond-mer.js', 'contenu-invente.js', 'voyage-invente.js', 'regles-emu.mjs', 'rules-emu.mjs', 'voyages-emu.mjs'})
+        for f in ('rules-emu.mjs', 'voyages-emu.mjs'): self.assertRegex(self.lit('_source/tests/owner-emu.mjs') + self.lit('_source/tests/voyages-emu.mjs'), r"import\(?\s*'\./" + re.escape(f))
+        for robot in (c, d):
+            self.assertIn('uses: ./.github/workflows/ecrans.yml', robot); self.assertIn(self.VERTS, robot); self.assertIn('node --test _source/tests/unit.js', robot)
+        self.assertNotRegex(d, r'&& node _source/scripts/lint\.mjs')  # au milieu d'un « && », son échec passerait inaperçu
+        machines = [len(json.loads(m)) for m in re.findall(r'machine: (\[.*?\])', y)]
+        self.assertEqual([len(x) for x in self.VERTS.split('-')], machines)
+        self.assertEqual(re.sub(r'\$\{\{ jobs\.\w+\.outputs\.v\d \}\}', '1', re.search(r'value: "(.*)"', y).group(1)), self.VERTS)
+
+    def version(self, v, d):
+        with open(d + '/_source/VERSION', 'w') as h: h.write(v + '\n')
+
+    def etape(self, nom):
+        y = self.lit('.github/workflows/ecrans.yml'); y = y[y.index('- name: ' + nom):]
+        return textwrap.dedent(y[y.index('        run: |\n') + 15:y.index('      - id: v')]).replace('$(which google-chrome)', 'x')
+
+    def test_voyages_repartis(self):
+        code = self.etape('Écrans des voyages'); noms = re.search(r'voyages="(.*)"', code).group(1).split()
+        self.assertEqual(len(noms), 4)
+        for f in noms:
+            if os.path.exists(os.path.join(R, '_source/tests', f)): self.assertRegex(self.lit('_source/tests/' + f), r"process\.env\.LOT \|\| '0/1'[\s\S]*i % lots === lot")
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(d + '/_source/tests'); self.version('2.27.15', d); self.outil(d, 'npm', ':'); self.outil(d, 'node', 'echo "$1 $LOT" >> notes; [ "$1 $LOT" != "$RATE" ]')
+            for i, f in enumerate(noms):
+                with open(f'{d}/_source/tests/{f}', 'w') as h: h.write('ancien' if i == 3 else 'process.env.LOT')
+            self.assertEqual([self.jouer(d, code, MACHINE=str(m)).returncode for m in range(4)], [0] * 4)
+            with open(d + '/notes') as h: vu = sorted(h.read().split('\n')[:-1])
+            self.assertEqual(vu, sorted([f'_source/tests/{f} {m}/4' for f in noms[:3] for m in range(4)] + [f'_source/tests/{noms[3]} 0/4']))
+            self.assertNotEqual(self.jouer(d, code, MACHINE='2', RATE=f'_source/tests/{noms[0]} 2/4').returncode, 0)
+            # absent : toléré avant la 3.0 seulement
+            os.remove(f'{d}/_source/tests/{noms[2]}'); self.assertEqual(self.jouer(d, code, MACHINE='1').returncode, 0)
+            self.version('3.0.0', d); r = self.jouer(d, code, MACHINE='1'); self.assertNotEqual(r.returncode, 0); self.assertIn(noms[2], r.stdout)
+
+    def test_faux_firebase(self):
+        code = self.etape('Essais avec le faux Firebase').replace('sleep 1\n', ''); noms = re.search(r'base="(backup.*)"', code).group(1).split()
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(d + '/_source/tests'); self.version('2.27.15', d); self.outil(d, 'npm', ':'); self.outil(d, 'python3', ':'); self.outil(d, 'npx', 'for x; do c=$x; done; bash -c "$c"'); self.outil(d, 'node', 'echo $1 >> notes; [ "$1" != "$RATE" ]')
+            for f in noms + ['emu-e2e.js']: open(f'{d}/_source/tests/{f}', 'w').close()
+            self.assertEqual([self.jouer(d, code, MACHINE=m).returncode for m in '01'], [0, 0])
+            with open(d + '/notes') as h: self.assertEqual(h.read().split(), ['_source/tests/' + f for f in noms + ['emu-e2e.js']])
+            for m, f in (('0', noms[3]), ('1', 'emu-e2e.js')): self.assertNotEqual(self.jouer(d, code, MACHINE=m, RATE='_source/tests/' + f).returncode, 0)
+            os.remove(f'{d}/_source/tests/{noms[8]}'); self.assertEqual(self.jouer(d, code, MACHINE='0').returncode, 0)
+            self.version('3.0.0', d); self.assertNotEqual(self.jouer(d, code, MACHINE='0').returncode, 0)
+
+    def test_deja_passes_en_recette(self):
+        """La vraie étape de deploy.yml : les tests longs ne sont sautés que s'ils ont tous passé sur ce commit exact (#458)."""
+        y = self.lit('.github/workflows/deploy.yml'); y = y[y.index('- name: Tests déjà passés en recette'):]
+        code = textwrap.dedent(y[y.index('        run: |\n') + 15:y.index('      - name: Tests (sauf')])
+        with tempfile.TemporaryDirectory() as d:
+            env = {'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
+            def git(*a): return subprocess.run(['git', *a], cwd=d, env={**os.environ, **env}, check=True, capture_output=True, text=True).stdout.strip()
+            def pose(f, t):
+                os.makedirs(os.path.dirname(f'{d}/{f}'), exist_ok=True)
+                with open(f'{d}/{f}', 'w') as h: h.write(t + '\n')
+            def commit(v): pose('_source/VERSION', v); git('add', '_source', '.github'); git('commit', '-qm', v); return git('rev-parse', 'HEAD')
+            # faux « gh » : le premier appel donne le passage, le second le résultat de « doc-et-tests »
+            self.outil(d, 'gh', '[ -z "$MUET" ] || exit 1; case "$2" in *"head_sha=$SHA&branch=recette&event=push"*) echo "$PASSAGE";; *runs/77/jobs*) echo "$BILAN";; *) exit 1;; esac')
+            git('init', '-q'); pose('.github/workflows/checks.yml', 'a'); pose('.github/workflows/ecrans.yml', 'a'); commit('3.0.1'); git('tag', '-a', 'prod/1-v3.0.1', '-m', 'x')
+            outils = git('rev-parse', 'HEAD')
+            def deja(**e):
+                open(d + '/sortie', 'w').close()
+                r = self.jouer(d, code, **{'GITHUB_OUTPUT': d + '/sortie', 'SHA': git('rev-parse', 'HEAD'), 'OUTILS': outils, 'DEPOT': 'x/y', 'REJOUER': 'false', 'PASSAGE': '77', 'BILAN': 'success', **e})
+                self.assertEqual(r.returncode, 0, r.stderr)
+                with open(d + '/sortie') as h: return h.read().strip() == 'deja=1'
+            commit('3.0.2'); self.assertTrue(deja())
+            for e in ({'REJOUER': 'true'}, {'PASSAGE': ''}, {'BILAN': 'failure'}, {'BILAN': ''}, {'BILAN': 'success,failure'}, {'MUET': '1'}, {'OUTILS': 'f' * 40}): self.assertFalse(deja(**e), e)
+            pose('.github/workflows/ecrans.yml', 'moins de tests'); commit('3.0.3'); self.assertFalse(deja())  # robots affaiblis par la recette elle-même
+            pose('.github/workflows/ecrans.yml', 'a'); commit('4.0.0'); self.assertFalse(deja())  # première 4.x : tout est rejoué (#466)
+        # sautés, ils n'empêchent pas la publication ; rien d'autre ne l'autorise. Contrôles et fichiers construits ne sont jamais sautés
+        y = self.lit('.github/workflows/deploy.yml')
+        self.assertIn("(needs.controle.outputs.retour == '1' || needs.controle.outputs.deja == '1')", y)
+        for nom in ('Contrôles bloquants (sauf retour arrière)', 'index.html, sw.js et fb.js correspondent aux sources', 'Doc à jour (sauf retour arrière)'):
+            e = y[y.index('- name: ' + nom):]; self.assertNotIn('deja', e[:e.index('run:')])
 
     def test_tous_les_lots(self):
         y = self.lit('.github/workflows/ecrans.yml')
         code = textwrap.dedent(y[y.index('        run: |\n') + 15:y.index('      - id: v')]).replace('$(which google-chrome)', 'x')
         code = code[code.index('lots='):]
         machines = json.loads(re.search(r'machine: (\[.*?\])', y).group(1))
-        for source, attendu in (("process.env.LOT", sorted(f'{i}/12' for i in range(12))), ('ancien', ['0/12'])):
+        for source, attendu in (("process.env.LOT", sorted(f'{i}/18' for i in range(18))), ('ancien', ['0/18'])):
             with tempfile.TemporaryDirectory() as d:  # le vrai script de l'étape, avec un faux « node » qui note son lot
                 os.makedirs(d + '/_source/tests'); os.makedirs(d + '/bin')
                 with open(d + '/_source/tests/e2e.js', 'w') as h: h.write(source)
                 with open(d + '/bin/node', 'w') as h: h.write('#!/bin/sh\necho $LOT >> notes\n[ "$LOT" != "$RATE" ]\n')
                 os.chmod(d + '/bin/node', 0o755)
                 def jouer(m, rate=''): return subprocess.run(['bash', '-e', '-c', code.replace('/tmp/', d + '/')], cwd=d, env={**os.environ, 'PATH': d + '/bin:' + os.environ['PATH'], 'MACHINE': str(m), 'RATE': rate}, capture_output=True, text=True).returncode
-                self.assertEqual([jouer(m) for m in machines], [0] * 4)
+                self.assertEqual([jouer(m) for m in machines], [0] * 6)
                 with open(d + '/notes') as h: self.assertEqual(sorted(h.read().split()), attendu)
-                self.assertNotEqual(jouer(0, '0/12'), 0)  # une seule suite au rouge suffit
+                self.assertNotEqual(jouer(0, '0/18'), 0)  # une seule suite au rouge suffit
         self.assertIn("process.env.LOT || '0/1'", self.lit('_source/tests/e2e.js'))
 
     def test_vert_seulement_si_tout_l_est(self):
@@ -490,7 +592,7 @@ class Parallele(unittest.TestCase):
         bout = y[y.index('  doc-et-tests:'):y.index('  controles:\n')]
         self.assertIn('if: always()', bout); self.assertIn('needs: [controles, ecrans]', bout)
         code = textwrap.dedent(bout[bout.index('run: |\n') + 7:])
-        for c, e, passe in (('1', '1111', True), ('', '1111', False), ('1', '111', False), ('1', '', False)):
+        for c, e, passe in (('1', self.VERTS, True), ('', self.VERTS, False), ('1', self.VERTS[:-1], False), ('1', '1111', False), ('1', '111111--11', False), ('1', '', False)):
             self.assertEqual(subprocess.run(['bash', '-e', '-c', code], env={**os.environ, 'CONTROLES': c, 'ECRANS': e}, capture_output=True).returncode == 0, passe)
 
 
@@ -618,7 +720,7 @@ class Accord(unittest.TestCase):
         self.assertIn('needs: [controle, ecrans]', y)
         self.assertLess(y.index('name: Accord pas encore utilisé'), y.index('uses: actions/deploy-pages'))  # « relancer ce qui a échoué »
         # au retour arrière « ecrans » est sauté : sans ces deux conditions, la publication partirait sans tests, ou plus du tout
-        self.assertIn("needs.ecrans.result == 'skipped' && needs.controle.outputs.retour == '1'", y)
+        self.assertIn("needs.ecrans.result == 'skipped' && (needs.controle.outputs.retour == '1' || ", y)
         self.assertIn("if: ${{ !cancelled() && needs.publication.result == 'success' }}", y)
 
 

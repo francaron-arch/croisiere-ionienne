@@ -98,7 +98,7 @@ PLANCHES.push(() => {
   s.arrow([[1330, 476], [1330, 530], [1080, 530], [1080, 772], [430, 772], [430, 640], [392, 640]], { dash: true }); s.num(750, 772, 8);
   s.table(40, 808, [60, 420, 190, 330, 520], [
     ['N°', 'Flux', 'Protocole', 'Quand', 'À savoir'],
-    ['1', 'Publication des fichiers de l\'appli', 'GitHub Actions', 'sur demande du skipper uniquement', 'tests rejoués avant publication'],
+    ['1', 'Publication des fichiers de l\'appli', 'GitHub Actions', 'sur demande du skipper uniquement', 'tests au vert sur ce commit avant publication'],
     ['2', 'Appli et mises à jour vers le téléphone', 'HTTPS', 'à l\'ouverture, puis toutes les 30 min', 'réseau d\'abord ; copie locale après 1 s, si erreur ou réponse inattendue'],
     ['3', 'Identification de l\'appareil', 'Firebase Auth, HTTPS', 'à la première ouverture', 'aucun compte à créer pour l\'équipage'],
     ['4', 'Données de l\'équipage, dans les deux sens', 'SDK Firestore, HTTPS', 'en direct tant que l\'appli est ouverte', '15 rubriques écoutées ; écritures mises en file hors ligne'],
