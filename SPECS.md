@@ -898,10 +898,12 @@ Mise à jour le 26/12, v2.24.3 ✅.
 🧪 v3.0.6 (recette). Plan : `_source/plans/2026-12-27-bateau-voyages-passes.md`. Code : `voyage-bateau-regles.js`, `voyage-bateau.js`.
 
 - Sur un voyage, « Le bateau » ouvre une page comme celle de l'Ionienne : texte, prix, photos en grand, plan. Qui peut lire le voyage peut la lire.
-- Le skipper seul voit « Ajouter le bateau », puis « Changer » et « Retirer ». Il choisit un fichier `.bateau`, voit un aperçu, puis confirme. L'ancien bateau reste en place tant que l'envoi n'est pas fini.
+- Le skipper seul voit « Ajouter le bateau », puis « Remplacer le bateau » et « Retirer le bateau ». Il choisit un fichier `.bateau`, voit un aperçu, puis confirme. L'ancien bateau reste en place tant que l'envoi n'est pas fini.
 - Envoi coupé : « Reprendre » finit, « Abandonner » retire ce qui est parti. Pendant les dernières écritures, « Retour » attend.
 - Un fichier de voyage, abîmé ou d'une version plus récente est refusé avec la raison. Un `.bateau` donné à « Importer un voyage » est refusé avec la marche à suivre.
 - « Garder sur ce téléphone » emporte le bateau et ses photos. Effacer le voyage efface le bateau.
+- Abandon sans réseau : le téléphone le note et retire les images au prochain passage sur la page du bateau.
+- Limite : une vieille sauvegarde restaurée peut ramener un bateau retiré ; il se retire de nouveau dans l'appli.
 - Base : `voyages/<v>/traces` (`bateau` et ses images), la fiche note `bat`, les envois en cours sont dans `prive`. Aucune règle à recoller.
 
 ### Voyages passés : choisir les photos, corriger une journée, ajouter (#404, #405, #406)

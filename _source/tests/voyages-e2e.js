@@ -169,6 +169,22 @@ T('E4880', 'Bateau : ajouté par le skipper après aperçu, photos sans position
   return p;
 });
 
+T('E4881', 'Bateau : envoi coupé puis abandonné sans réseau ; les images parties sont retirées au retour sur la page (#488)', async () => {
+  const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('bateau')); await fini(p);
+  await clic(p, '[data-vy="ouvrir"][data-imp]', 900); await clic(p, '#vyB [data-vy="bateau"]', 600); await apercuBateau(p, await fichierBateau('un'));
+  const id = Object.keys((await etat(p)).voyages)[0];
+  /* la base répond à la note et à deux images, puis plus rien : ni écriture ni lecture */
+  await p.evaluate(() => { const B = VYT.base(), c = B.corriger, t = B.trace, d = B.dossier; let n = 0; const non = async () => { throw Object.assign(new Error('coupé'), { code: 'unavailable' }); };
+    B.corriger = async (...a) => { if (++n <= 3) return c(...a); B.trace = non; B.dossier = non; return non(); }; window.__reseau = () => { B.corriger = c; B.trace = t; B.dossier = d; }; });
+  await clic(p, '#vyB [data-vy="bt-go"]', 600); await attend(p, () => /Abandonner/.test(document.querySelector('#vyB').innerText), 'pause');
+  await clic(p, '#vyB [data-vy="bt-non"]', 900);
+  ok(Object.keys((await etat(p)).voyages[id].cols.traces || {}).length === 2, 'préparation : deux images parties');
+  await p.evaluate(() => window.__reseau()); await retour(p); await clic(p, '#vyB [data-vy="bateau"]', 900);
+  await attend(p, () => !Object.keys(VYT.base()._etat().voyages[Object.keys(VYT.base()._etat().voyages)[0]].cols.traces || {}).length, 'images retirées au retour');
+  const P = (await etat(p)).voyages[id].cols.prive || {}; ok(!Object.keys(P).some(k => /^bateau-/.test(k)), 'note restée : ' + Object.keys(P));
+  return p;
+});
+
 /* =================== LECTURE (ticket 397) =================== */
 T('E3971', 'Lecture par le skipper : liste, voyage, journée, photo en grand, puis un « retour » par écran jusqu\'à l\'accueil', async () => {
   const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('lecture')); await fini(p);

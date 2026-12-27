@@ -22,6 +22,7 @@ function btOuvre(){const v=VYE.v;if(!v||btIci())return;if(BT.id!==v.id)btLache()
   vyVa({vue:"bateau"});btCharge()}
 /* Le texte d'abord, puis les photos une à une. Un bateau remplacé depuis (autre téléphone) est relu : la marque de la fiche fait foi. */
 async function btCharge(){const v=VYE.v,m=v&&v.fiche.bat;if(!v)return;
+  if(!v.copie&&navigator.onLine&&btGere()&&btLaisses().some(e=>e.id===v.id))btRattrape(v.id);
   if(!m){BT.b=null;BT.img={};BT.etat="sans";btDessine();return}
   if(BT.b&&BT.b.v===m.v){BT.etat="ok";btDessine();btPhotos();return}
   const tour=++BT.tour,la=()=>tour===BT.tour&&VYE.v&&VYE.v.id===BT.id;BT.b=null;BT.img={};BT.etat="charge";btDessine();
@@ -118,7 +119,7 @@ async function btEnvoie(){const I=BT.imp,B=vyBase(),v=VYE.v;if(!I||!B||!btGere()
     btDessine();if(btIci())$("vyP").scrollTop=0;vyCopieMaj(VYE.v,img)}
   catch(e){if(BT.imp!==I)return;const c=e&&e.code||"panne";
     /* changé depuis un autre téléphone : on relit, et l'aperçu redemande avec le bon « ancien » */
-    if(c==="change"&&await btFiche()){if(BT.imp===I){I.v=btVersion();btApercu(I,"Le bateau de ce voyage a changé entre-temps : vérifie avant de valider.")}return}
+    if(c==="change"&&await btFiche()){if(BT.imp===I){btLaisses([...btLaisses(),{id:v.id,v:I.v}]);btRattrape(v.id);I.v=btVersion();btApercu(I,"Le bateau de ce voyage a changé entre-temps : vérifie avant de valider.")}return}
     if(BT.imp!==I)return;I.etat="pause";I.raison=btErreurTxt(c);btDessine()}
   finally{if(veille)try{veille.release()}catch(_){/* déjà relâché */}}}
 /* la fiche relue, pour savoir quel bateau est en place ; faux si elle ne vient pas */
@@ -151,7 +152,20 @@ function btQuitte(){const I=BT.imp;if(!I)return true;
   if(I.etat==="encours"&&!confirm("Arrêter l'envoi ? Le bateau ne changera pas."))return false;
   if((I.etat==="apercu"||I.etat==="pause")&&!confirm("Quitter sans "+(I.vu?"remplacer":"ajouter")+" le bateau ?"))return false;
   if(I.etat==="encours"||I.etat==="pause")btLaisse(I);I.stop=true;BT.imp=null;return true}
-/* envoi laissé en route : ses images partent, et la fiche est relue (la dernière écriture a pu passer sans réponse) */
-async function btLaisse(I){const v=VYE.v,B=vyBase();if(!v||!B||!I.v)return;I.stop=true;
-  try{if(I.course)await I.course.catch(()=>{});await batAbandonner(B,v.id,I.v)}catch(_){/* la note reste : le ménage suivant s'en charge */}
-  if(await btFiche()){VYE.relire=true;if(btIci()&&!BT.imp)btCharge()}}
+/* envoi laissé en route : ses images partent. Noté sur le téléphone tant que ce n'est pas fait : sans réseau, le
+   retrait se fait au prochain passage sur la page du bateau (sinon les images resteraient une heure au moins). */
+async function btLaisse(I){const v=VYE.v;if(!v||!I.v)return;I.stop=true;btLaisses([...btLaisses(),{id:v.id,v:I.v}]);
+  if(I.course)await I.course.catch(()=>{});
+  if(await btRattrape(v.id))toast("Sans réseau : ce qui est parti sera retiré plus tard, en revenant sur la page du bateau.");
+  else if(await btFiche()){VYE.relire=true;if(btIci()&&!BT.imp)btCharge()}}
+/* la liste des envois à retirer : lue, ou réécrite */
+function btLaisses(L){if(L)LS.set("ion27:batab",L.length?JSON.stringify(L):null);
+  try{const x=JSON.parse(LS.get("ion27:batab")||"[]");return Array.isArray(x)?x.filter(e=>e&&voyIdOk(e.v)&&typeof e.id==="string"):[]}catch(_){return[]}}
+/* retire les envois notés pour ce voyage ; vrai s'il en reste */
+async function btRattrape(id){const B=vyBase();
+  for(const e of btLaisses().filter(x=>x.id===id)){if(!B)return true;
+    try{const r=await batAbandonner(B,id,e.v);btLaisses(btLaisses().filter(x=>x.v!==e.v));
+      /* la dernière écriture était passée sans réponse : le dire, et mettre la copie du téléphone d'accord */
+      if(r==="pose"&&VYE.v&&VYE.v.id===id&&await btFiche()){VYE.relire=true;toast("Le bateau était déjà enregistré.");vyCopieMaj(VYE.v);if(btIci()&&!BT.imp)btCharge()}}
+    catch(_){return true}}
+  return false}
