@@ -156,8 +156,11 @@ function installHelp(){if(window.DEMO)return""; /* la démo (#345) ne s'installe
 /* Ses propres badges comptent comme dans l'onglet Jeu (copie du téléphone comprise), pour un même total. */
 const badgesDe=m=>earned(m.id===ME?myBadges().mine:m.badges);
 const supersDe=l=>superBadges(CATEGORIES,l.map(b=>b.id)).filter(c=>c.fini);
-function crewBadges(m){const l=badgesDe(m);if(!l.length)return'';
-  return'<button class="bdg" data-a="bdg" data-id="'+esc(m.id)+'">'+supersDe(l).map(c=>'<i class="med sup on mini" role="img" aria-label="Super badge '+esc(c.nom)+'" title="Super badge '+esc(c.nom)+'">'+c.icone+'</i>').join("")+l.map(b=>'<i role="img" aria-label="'+esc(b.nom)+'" title="'+esc(b.nom)+'">'+b.icone+'</i>').join("")+' '+(l.length===BREVETS.length?'Mousse paré':l.length+' sur '+BREVETS.length)+'</button>'}
+/* Cinq ronds sous chaque prénom, un par super badge, toujours dans le même ordre : en couleur s'il est gagné,
+   grisé en pointillé sinon (#355). Les petits badges et le total suivent pour qui en a. */
+function crewBadges(m){const l=badgesDe(m),s=superBadges(CATEGORIES,l.map(b=>b.id));
+  return'<button class="bdg" data-a="bdg" data-id="'+esc(m.id)+'"><span class="sups">'+s.map(c=>{const t='Super badge '+c.nom+(c.fini?' : gagné':' : à gagner');return'<i class="med sup mini'+(c.fini?' on':'')+'" role="img" aria-label="'+esc(t)+'" title="'+esc(t)+'">'+c.icone+'</i>'}).join("")+'</span>'+
+    (l.length?l.map(b=>'<i role="img" aria-label="'+esc(b.nom)+'" title="'+esc(b.nom)+'">'+b.icone+'</i>').join("")+' '+(l.length===BREVETS.length?'Mousse paré':l.length+' sur '+BREVETS.length):'')+'</button>'}
 function tCrew(){
   const ms=members();
   let h='<h2>L\'équipage</h2>'+TETE_CREW.map(f=>f()).join("")+syncLine()+(ISSK?'<p class="hint2 skleg"><span class="skm">Liseré doré</span> = réservé au skipper, les autres ne le voient pas.</p>':'');
@@ -179,9 +182,10 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
   if((a==="take"||a==="drop")&&rebond("bring:"+id,e)||a==="vote"&&rebond("poll:"+id+":"+t.dataset.i,e))return;
   const act={
     bdg:()=>{const m=DATA.crew.find(x=>x.id===id);if(!m)return;const l=badgesDe(m),s=supersDe(l),
+      reste=superBadges(CATEGORIES,l.map(b=>b.id)).filter(c=>!c.fini),
       tete=s.length?"super badge"+(s.length>1?"s":"")+" "+s.map(c=>c.nom).join(", ")+" · ":"",
       /* au-delà de huit, la liste ne tient plus sur un petit écran : on donne le nombre */
-      t=m.name+" : "+tete+(l.length>8?l.length+" badges sur "+BREVETS.length:l.map(b=>b.nom).join(", "));
+      t=m.name+" : "+tete+(l.length>8?l.length+" badges sur "+BREVETS.length:l.length?l.map(b=>b.nom).join(", "):"pas encore de badge")+(reste.length?". Super badges à gagner : "+reste.map(c=>c.nom).join(", "):"");
       toast(t,Math.min(12000,Math.max(5000,t.length*60)))},
     take:()=>needMe(()=>ST.upd("bring",id,{who:ME})),drop:()=>ST.upd("bring",id,{who:null}),
     delB:()=>{if(confirm("Supprimer cet élément ?"))ST.del("bring",id)},

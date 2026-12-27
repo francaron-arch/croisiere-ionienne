@@ -1663,7 +1663,7 @@ T('I9', 'Brevet : rubrique à lire puis badge, visible par tous à côté du pr�
   ok(/Badge (déjà )?gagné/.test(await qzPlay(p, 'vocab')), 'rubrique non terminée');
   ok((await DB(p)).crew.lea.badges.join() === 'vocab', 'badge non écrit sur la fiche');
   await ctab(p, 'crew');
-  ok((await p.$$('#crB .bdg')).length === 2, 'les deux équipiers devraient montrer leurs badges');
+  ok((await p.$$eval('#crB .bdg', l => l.filter(b => / sur /.test(b.innerText)).length)) === 2, 'les deux équipiers devraient montrer leurs badges');
   await shot(p, 'I9-badges');
   return p;
 });
@@ -4254,8 +4254,8 @@ T('E236', 'Badges par catégorie : total, super badge à la dernière série seu
   await p.setOfflineMode(false);
   /* équipage : le même total, et un super badge acquis avant la mise à jour se voit sans rejouer */
   await ctab(p, 'crew');
-  ok(/ 2 sur 21/.test(await txt(p, '#crB [data-id="lea"].bdg')) && (await p.$$('#crB [data-id="lea"] .med.sup')).length === 1, 'Léa : ' + await txt(p, '#crB [data-id="lea"].bdg'));
-  ok((await p.$eval('#crB [data-id="paul"] .med.sup', e => e.getAttribute('aria-label'))) === 'Super badge Mouillage et quai', 'super badge de Paul');
+  ok(/ 2 sur 21/.test(await txt(p, '#crB [data-id="lea"].bdg')) && (await p.$$('#crB [data-id="lea"] .med.sup.on')).length === 1 && (await p.$$('#crB [data-id="lea"] .med.sup')).length === 5, 'Léa : ' + await txt(p, '#crB [data-id="lea"].bdg'));
+  ok((await p.$eval('#crB [data-id="paul"] .med.sup.on', e => e.getAttribute('aria-label'))) === 'Super badge Mouillage et quai : gagné', 'super badge de Paul');
   await p.$eval('#crB [data-id="paul"].bdg', e => e.click()); await sleep(200);
   ok(/Paul : super badge Mouillage et quai · /.test(await txt(p, '#toast')), 'message : ' + await txt(p, '#toast'));
   await noOverflow(p, 'Équipage'); await shot(p, 'E236-equipage');
