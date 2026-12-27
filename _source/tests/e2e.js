@@ -278,6 +278,12 @@ T('E3461', 'Première ouverture : à quoi sert l\'appli, puis le prénom sans li
   ok(await fen(p), 'pas de présentation');
   const t = await txt(p, '#whoD'); ok(/La semaine, jour par jour/.test(t) && /Ouvre-la une fois avec du réseau/.test(t) && /Écris le même prénom/.test(t), 'texte : ' + t);
   ok(!(await has(p, '#whoD [data-me]')) && !/Léa|Paul/.test(t), 'des prénoms sont proposés');
+  ok(await p.$$eval('#presS section', l => l.length) === 4, 'quatre pages attendues');
+  ok(await has(p, '#instB:not([hidden])') && /voyages précédents/.test(t), 'bouton d\'installation ou raison absents');
+  await p.$eval('#whoM [data-pres="3"]', e => e.click()); await sleep(800);
+  ok(await p.$eval('#presS', e => e.scrollLeft > e.clientWidth * 2), 'la dernière page n\'est pas atteinte');
+  await p.$eval('#presS [data-pres="inst"]', e => e.click()); await sleep(400);
+  ok(await cls(p, '#instM', 'on'), 'aide d\'installation fermée'); await p.$eval('#instM [data-a="instOk"]', e => e.click());
   await shot(p, 'E3461-presentation');
   await p.click('#whoX'); await sleep(500); ok(!(await fen(p)), 'non fermée');
   ok(await has(p, '#todoH [data-todo="qui"]'), 'pas de « Qui es-tu ? » sur l\'accueil'); await shot(p, 'E3461-accueil');

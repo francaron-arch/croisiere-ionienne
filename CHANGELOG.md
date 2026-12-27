@@ -4,6 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.0.8
 
+## 3.0.10 · 27/12
+- Accueil : un grand bouton « Installer l'appli » tant qu'elle n'est pas installée.
+- Première ouverture : quatre pages à faire glisser (voyage à venir, quiz, voyages précédents, installation et compte).
+- Voyages précédents : la connexion Google obligatoire est annoncée en grand, en haut.
+
 ## 3.0.9 · 27/12
 - Voyages passés : « Montrer plusieurs photos » coche des photos, ou tout un jour, et les montre en une fois, après une confirmation.
 

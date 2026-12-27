@@ -185,6 +185,15 @@ function vyCarteVoyage(v,ouvrir){const img=VYE.couv[v.id],e=vyEtatTxt(v);
     (e?'<i>'+esc(e)+'</i>':"")+(VYE.dem[v.id]?'<i>'+vyDemTxt(VYE.dem[v.id])+'</i>':"")+'<b>'+esc(v.titre)+'</b><span>'+esc(voyPeriode(v.debut,v.fin))+'</span><span>'+esc(voyMillesTexte({mn:v.mn||0,connu:v.mnSur!==false}))+'</span>'+(ouvrir===true?'<em>Ouvrir ›</em>':"")+'</span></button>'}
 function vyListeHtml(vue){neDemo();const V=coPoints(),L=VYE.liste||[],B=vyBase(),moi=B?B.moi():{},bt=(m,t,ic)=>'<button data-vy="mode" data-id="'+m+'" aria-pressed="'+(vue===m)+'" aria-label="'+t+'">'+ic+'<span>'+t+'</span></button>';
   let h='<h1>Mes voyages</h1>';
+  /* pas de compte Google : le dire tout en haut et en grand, avant la liste */
+  if(VYE.etat==="anonyme"){
+    /* le skipper se connecte ici avec le compte Google déjà relié à son appareil dans « Mode skipper » ; sans ce
+       compte, on l'y envoie d'abord (le relier après changerait l'identité de l'appareil) */
+    const lie=typeof ST==="object"&&ST&&ST.isGoogle&&ST.isGoogle();
+    h+='<div class="vysso"><b>🔐 Connexion Google obligatoire</b><p>Les voyages précédents ne s\'affichent qu\'une fois connecté avec ton compte Google.</p>';
+    if(ISSK)h+='<p>'+(lie||!B||B.memoire?"Pour importer ou relire un voyage passé, connecte-toi avec ton compte Google.":"Pour importer ou relire un voyage passé, connecte-toi d'abord avec Google dans « Mode skipper ».")+'</p>';
+    if(B&&B.connecter&&(!ISSK||lie||B.memoire))h+='<p class="vyinv">Invité à relire un ancien voyage ? <button class="btn" data-vy="google">Se connecter avec Google</button></p>';
+    h+='</div>'}
   if(L.length||V.length>1)h+='<div class="vyseg" role="group" aria-label="Façon de voir">'+bt("liste","Liste","☰")+bt("cartes","Carte","🗺️")+bt("annees","Années","📅")+'</div>';
   if(VYE.msg)h+='<p class="alr" role="status">'+esc(VYE.msg)+'</p>';
   h+=vyBrHtml("");
@@ -195,12 +204,6 @@ function vyListeHtml(vue){neDemo();const V=coPoints(),L=VYE.liste||[],B=vyBase()
   /* sans réseau : la même phrase pour toute personne connectée avec Google, qu'elle ait des voyages ou non */
   else if(VYE.etat==="reseau")h+='<div class="empty">Les voyages passés demandent du réseau.<br><button class="btn s sm" data-vy="relire">Réessayer</button></div>';
   else if(VYE.etat==="quota")h+='<div class="empty">La base a atteint sa limite pour aujourd\'hui. Réessaie demain.<br><button class="btn s sm" data-vy="relire">Réessayer</button></div>';
-  else if(VYE.etat==="anonyme"){
-    /* le skipper se connecte ici avec le compte Google déjà relié à son appareil dans « Mode skipper » ; sans ce
-       compte, on l'y envoie d'abord (le relier après changerait l'identité de l'appareil) */
-    const lie=typeof ST==="object"&&ST&&ST.isGoogle&&ST.isGoogle();
-    if(ISSK)h+='<p class="hint2">'+(lie||!B||B.memoire?"Pour importer ou relire un voyage passé, connecte-toi avec ton compte Google.":"Pour importer ou relire un voyage passé, connecte-toi d'abord avec Google dans « Mode skipper ».")+'</p>';
-    if(B&&B.connecter&&(!ISSK||lie||B.memoire))h+='<p class="hint2 vyinv">Invité à relire un ancien voyage ? <button class="btn s sm" data-vy="google">Se connecter avec Google</button></p>'}
   if(VYE.etat==="ok"||VYE.etat==="vide"||VYE.etat==="copie"){
     if(!L.length)h+='<p class="hint2">Aucun voyage passé pour ce compte.</p>';
     else if(vue==="cartes"){/* déjà dessinée, avec les voyages à venir */}

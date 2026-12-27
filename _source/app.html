@@ -70,6 +70,8 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 <!--@inclure donnees/accueil-texte.html-->
     <div id="majH"></div>
     <div id="todoH"></div>
+    <!-- tant que l'appli n'est pas installée (updInst, ext/phases.js) : hors de .sbt, pour rester aussi sur les accueils sans voyage à venir -->
+    <button class="instb" id="instB" hidden>📲 <b>Installer l'appli</b><small>Nécessaire pour les voyages précédents</small></button>
     <div class="sbt"><button class="cta" id="goB">Embarquer <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
     <div class="spft"><div class="spcred" id="spCred"></div><div class="dots" id="dots"></div><button class="spver" id="spVer" data-chg aria-label="Version de l'appli, ouvrir le journal des versions"></button></div>
   </div>
