@@ -57,13 +57,15 @@ addEventListener("keydown",e=>{if(e.key!=="Escape")return;
 const on=id=>!!$(id)&&$(id).classList.contains("on");
 /* de la plus haute à la plus basse : ouverte ?, comment la fermer (false : la personne a refusé) */
 const shown=id=>!!$(id)&&$(id).style.display!=="none";
+/* photo en grand : « Mes voyages » la remonte au-dessus de ses écrans (voyages-liste.js) */
+const VZCOUCHE=[()=>!!VZ,()=>vzClose()];
 const LAYERS=[
   /* les journaux (technique, versions) couvrent tout */
   [()=>shown("dbgBox"),()=>$("dbgBox").querySelector('[data-d="x"]').click()],
   [()=>shown("chgBox"),()=>{$("chgBox").style.display="none"}],
   [()=>!!CNV,()=>{CNV=null;cnView()}],
   /* photo en grand et feuille de route : plein écran, par-dessus la fiche ou le panneau */
-  [()=>!!VZ,()=>vzClose()],
+  VZCOUCHE,
   [()=>!!$("feuille"),()=>frClose()],
   [()=>on("retM"),()=>{if(quitPanel($("retM")))$("retM").classList.remove("on")}],
   [()=>on("nvM"),()=>$("nvM").classList.remove("on")],

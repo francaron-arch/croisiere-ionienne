@@ -4,9 +4,12 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.27.15
 
-## 3.0.6 · 27/12
+## 3.0.7 · 27/12
 - Accueil : une barre en bas (Programme, Équipage, Infos, Plus), et à bord un bouton « Aujourd'hui » vers la journée. « Une remarque » est à côté du carnet.
 - Accueil : les pastilles ne bougent plus quand le quiz ou les votes arrivent. Sans voyage à venir, il montre les voyages passés, ou la démonstration.
+
+## 3.0.6 · 27/12
+- Voyages passés : chaque voyage peut avoir sa page « Le bateau », avec photos, plan et prix. Skipper : on l'ajoute, la remplace ou la retire avec un fichier à part.
 
 ## 3.0.5 · 27/12
 - Skipper, en recette : importer un voyage ou en préparer un second remet d'abord ta fiche de skipper sur la bonne croisière, sans ouvrir la vraie appli avant.
