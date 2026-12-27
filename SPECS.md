@@ -727,12 +727,35 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - En recette seulement : « Créer un voyage inventé (essai) », pour essayer sans vrai voyage (un seul jour, daté du jour même, lisible dans « Mes voyages ») ; il porte un identifiant « rec- », que la vraie appli ne lit jamais.
 - Tant que les règles de la 3.0 ne sont pas publiées, la base refuse et l'écran le dit (« La base a refusé »), dès « Voir mes voyages passés ».
 
-### Droits de la 3.0 (règles écrites et essayées, **pas encore publiées**)
+### Droits de la 3.0 (règles en service depuis le 26/12/2026)
 - Contenu d'un voyage à venir en base (`trips/<clé>/voyage`) : l'équipage lit, le skipper seul écrit.
 - Voyage passé (`voyages/<v>`) : son propriétaire fait tout ; les personnes qu'il désigne par leur adresse Google lisent, et personne ne voit l'adresse d'un autre. La fiche ne se supprime pas (état « retiré »).
 - Photos : une personne désignée ne voit que les photos ouvertes et non cachées ; elle peut en cacher une, et revenir sur son geste pendant 10 minutes. Ajouts : 100 au plus par personne, sans adresse ; tout le monde peut en cacher un, le propriétaire seul le remet.
 - Historique : quand le skipper propriétaire le demande, le lien d'équipage ne lit ni n'écrit plus rien et la vitrine des proches est fermée ; le voyage se relit avec Google. Annuler rouvre le lien d'équipage, pas la vitrine.
 - Un second voyage se déclare en base, sans republier les règles.
+
+### L'Ionienne dans la base, modifiable depuis l'appli (#440)
+🧪 27/12/2026, v2.27.15, **dans la recette seulement**, après « Essayer la 3.0 ». Fichiers `_source/v3/contenu*` ; plan : `_source/plans/2026-12-26-ionienne-en-base.md`.
+
+**Copier et lire**
+- Quand je suis skipper, je vois « Modifier le voyage » dans le menu « Skipper ». La première fois, « Copier l'Ionienne dans la base » y range tout le contenu livré avec l'appli : rien ne change à l'écran, pour personne.
+- Quand un équipier ou un visiteur ouvre l'appli, il voit le contenu de la base. Sans réseau, il voit le dernier reçu, complet. S'il n'a jamais rien reçu, le voyage livré avec l'appli, et l'accueil dit « Copie de secours ».
+- Quand le contenu en base est illisible (abîmé, d'une version plus récente, un renvoi vers un lieu inconnu), il est ignoré en entier : la dernière version bonne reste et l'accueil le dit. Une version qui empêche l'appli de s'ouvrir est écartée après trois essais. Une mise à jour de l'appli qui ajoute un lieu ne rend pas le contenu déjà copié illisible.
+- Quand une nouvelle version arrive, l'appli se rouvre seule si je suis sur l'accueil sans rien faire, une fois ; sinon une pastille « Le voyage a changé · Afficher » attend mon geste. Une saisie n'est jamais perdue.
+
+**Modifier (skipper, avec du réseau)**
+- Accueil (nom, ligne du haut, titre, texte, photos qui défilent), pages Infos, spots vérifiés, « Mon sac ». Dans les textes : `**gras**`, `[[caché aux visiteurs]]`, `[lien](https://…)`, `{bateau}` ; tout le reste s'affiche tel quel. Dans « Mon sac », les spots vérifiés et le nom du voyage, `[[…]]` est refusé : il n'y cacherait rien.
+- Quand le même texte a changé sur un autre téléphone pendant que j'écrivais, je vois les deux et je choisis. Deux textes différents : les deux restent.
+- Hors ligne, refus ou réponse qui tarde : l'écran le dit et garde ma saisie.
+- Un lieu ou une journée se modifie comme avant, par sa fiche (`prog`, `days`). En plus, « Prendre une photo de mon téléphone », avec une légende ; une version sans la 3.0 et les visiteurs voient la photo d'origine.
+
+**Annuler**
+- « Derniers changements » liste les vingt derniers textes et les vingt derniers gestes sur les fiches, les journées et les photos, chacun avec « Annuler », qui s'annule aussi. Deux changements du même texte s'annulent l'un après l'autre. Il faut du réseau. Refusé, avec la raison, si un changement plus récent le recouvre.
+- « Remettre le contenu d'origine » reprend les textes livrés avec l'appli (annulable, sauf si le contenu en base était illisible : l'écran prévient) ; les fiches et journées modifiées restent.
+- « Effacer cette liste » retire les anciens textes de la base (tout l'équipage peut techniquement les lire).
+
+**Visiteurs** : la vue des proches n'est publiée qu'une fois le contenu reçu ; la vitrine porte le contenu sans budget, passages cachés, prix, historique ni photo du téléphone. Lien coupé : la copie quitte le téléphone.
+**Pas modifiable ici** : dates, numéros d'urgence, montants du budget, ajout ou retrait d'un bloc de page Infos.
 
 ### Voyages passés : importer, lire, carte, « Mes voyages » (#396, #397, #398, #400)
 🧪 26/12/2026, **dans la recette seulement**, après « Essayer la 3.0 ». Écrans dans `_source/v3/voyage*.js` et `voyages.css` ; plan : `_source/plans/2026-12-26-lire-voyages-passes.md`. Les écrans lisent la base par la connexion à part (#395) ; en mode démo, une base en mémoire la remplace. Le moteur est essayé avec les vraies règles (L1 à L5).

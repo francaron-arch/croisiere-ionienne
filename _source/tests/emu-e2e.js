@@ -443,6 +443,26 @@ const TESTS = [
     for (const x of [p, q, r]) { const reste = await x.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage) + location.href); ok(!/Invent|@example\.com/.test(reste) && !reste.includes(v), 'voyage, identifiant ou adresse rangés dans le téléphone'); ok(!x.logs.some(l => /@example\.com|voyages\/|acces\//.test(l)), 'journal : ' + x.logs.find(l => /@example\.com|voyages\/|acces\//.test(l))); }
     return [p, q, r];
   }],
+  ['F18', 'Recette, 3.0 : le skipper copie l’Ionienne dans la base et change un texte ; un équipier le voit à l’ouverture ; changé ailleurs, rien n’est écrasé (#440)', async k => {
+    const site = siteRecette(), R = 'trips/rec_' + k + '/', contenu = async () => (await db.doc(R + 'voyage/contenu').get()).data(), titre = x => x.evaluate(() => document.querySelector('#splash .spc h1').textContent.replace(/\s+/g, ' ').trim()), cv = (x, s) => click(x, '#crB [data-cv' + s);
+    const allume = async (x, me) => { await x.evaluate((k, me) => { localStorage.setItem('ion27:v3', '1'); localStorage.setItem('ion27:me:' + k, me); }, k, me); await x.reload({ waitUntil: 'load' }); };
+    await db.doc(R + 'crew/fran').set({ name: 'François', sk: true }); await db.doc(R + 'crew/paul').set({ name: 'Paul' });
+    const p = await phone(k, { sk: true, rec: true, site }); await allume(p, 'fran'); const t0 = await titre(p);
+    const ecran = async () => { await click(p, '[data-skmenu]'); await cv(p, '="va"][data-d="acc"]'); };
+    await ecran(); await cv(p, '="copie"]'); const d = await until(contenu, 'contenu dans la base', 25000); ok(d.voy === 'ionienne' && d.c.stops.length > 5, 'copie incomplète'); ok(await titre(p) === t0, 'écran changé par la copie : ' + t0 + ' → ' + await titre(p));
+    const change = async v => { await cv(p, '="va"][data-d="p:accueil"]'); await cv(p, '="va"][data-d="c:accueil.titre"]'); await until(() => p.$('#cvF textarea'), 'formulaire'); await p.$eval('#cvF textarea', (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, v); };
+    const envoie = () => p.$eval('#cvF', f => f.requestSubmit());
+    await change('Titre émulateur'); await envoie(); await until(async () => (await contenu()).c.accueil.titre === 'Titre émulateur', 'texte changé dans la base', 25000);
+    const q = await phone(k, { rec: true, site }); await allume(q, 'paul'); await until(async () => await titre(q) === 'Titre émulateur', 'vu par l’équipier', 30000); ok(!(await q.evaluate(() => document.documentElement.classList.contains('isSk'))), 'équipier en skipper');
+    /* le même texte changé ailleurs pendant la saisie */
+    await until(() => p.$('#crB [data-d="c:accueil.titre"]'), 'retour à la page'); await click(p, '#crB [data-d="c:accueil.titre"]'); await until(() => p.$('#cvF textarea'), 'formulaire'); await p.$eval('#cvF textarea', e => { e.value = 'Le mien'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    const a = await contenu(); a.c.accueil.titre = 'Le leur'; a.rev = 'ailleurs01'; await db.doc(R + 'voyage/contenu').set(a); await envoie(); await until(async () => /Changé entre-temps/.test(await txt(p, '#cvF')), 'conflit dit', 25000); ok((await contenu()).c.accueil.titre === 'Le leur', 'écrasé');
+    await cv(p, '="mienne"]'); await until(async () => (await contenu()).c.accueil.titre === 'Le mien', 'ma version mise', 25000);
+    /* base muette : la dernière version reçue, complète */
+    await until(async () => { await sleep(500); return q.evaluate(() => Object.keys(localStorage).some(x => /ion27:cv:/.test(x) && (localStorage.getItem(x.replace(/^rec:/, '')) || '').includes('Le mien'))); }, 'copie du téléphone à jour', 30000);
+    q.coupe = true; await q.reload({ waitUntil: 'load' }); await until(async () => await titre(q) === 'Le mien', 'copie du téléphone sans la base'); await click(q, '#goB'); await until(() => q.$('#cards .card'), 'programme sans la base');
+    return [p, q];
+  }],
   ['F7', 'Lien visiteur coupé : le téléphone d’un autre skipper, revenu en ligne, ne le rouvre pas (#136)', async k => {
     const p = await phone(k, { sk: true, me: 'fran' }), b = await phone(k, { sk: true, me: 'fran' });
     for (const x of [p, b]) { await enter(x); await click(x, '#crewB'); await click(x, '#crT [data-cg="groupe"]'); await click(x, '#crT [data-ct="crew"]'); await click(x, '#crB [data-a="skMenu"]'); }

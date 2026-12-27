@@ -30,7 +30,7 @@ const v3TSkipper=tSkipper;
 /* tSkipper est une fonction de la page (menu-skipper.js) : on la remplace ici plutôt que d'y écrire une ligne
    pour la 3.0, qui partirait dans la vraie appli. */
 // eslint-disable-next-line no-func-assign
-tSkipper=function(){return v3TSkipper()+v3Bloc()};
+tSkipper=function(){return v3TSkipper()+(CV.vue?"":v3Bloc())}; /* pas sous les écrans du voyage (contenu-ecran.js) */
 async function v3Verifier(){if(V3CPT==="…")return; /* déjà en cours */
   if(!navigator.onLine){V3CPT="hs";renderCrew();return}
   if(!ST||!ST.jeton){V3CPT="ko";renderCrew();return}
