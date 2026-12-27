@@ -2,12 +2,16 @@
    service : c'est S.histoire lui-même (_source/v3/fb/entree.js) qui écrit. Comptes et croisière inventés.
    Sommaire : H1 refus · H2 passage complet, vitrine coupée, croisière intacte · H3 qui lit et écrit ensuite · H4 coupure après
               chaque étape, puis reprise · H5 deux fenêtres · H6 annuler rend tout, vitrine non rouverte · H7 la vraie croisière
-              ne bouge pas depuis la recette · H8 la base restaurée se rouvre et se referme.
+              ne bouge pas depuis la recette · H8 la base restaurée se rouvre et se referme ·
+              H9 (#462) base perdue : les vrais outils de sauvegarde remettent croisière, voyage passé et marque, équipage dehors.
    Joué deux fois : vraie appli, puis recette (données sous rec_).
    Lancer : npx firebase emulators:exec --project demo-ion27 "node _source/tests/histoire-emu.mjs" */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, spawn, execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initializeApp, getApp } from 'firebase/app';
 import { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, getDocs, deleteDoc, collection, serverTimestamp } from 'firebase/firestore';
@@ -102,4 +106,22 @@ if (NOM) { assert.equal(await tout(K), vraie, 'la vraie croisière a changé'); 
   for (const [p, c] of Object.entries(d)) { await refuse(getDocs(collection(eq.db, B + '/carnet')), 'lisible pendant la remise'); await pose(B + '/' + p, c); }
   assert.equal(await tout(REC + K), JSON.stringify(d), 'remise incomplète'); await H.oter(); assert.equal((await getDocs(collection(eq.db, B + '/carnet'))).size, 1); }
 console.log('ok H8 base remise, marque d\'abord');
+
+/* H9 (#462) : la base entière est perdue pendant l'historique, puis remise par les vrais outils (_source/backup/), lancés comme
+   les lance le robot. Pas en recette : elle n'est pas sauvegardée. */
+if (!NOM) { await H.poser(); const O = join(dirname(fileURLToPath(import.meta.url)), '../backup'), tmp = mkdtempSync(join(tmpdir(), 'h9-')), un = join(tmp, 'copie.json.gz'), deux = join(tmp, 'relue.json.gz'), env = { ...process.env, GCLOUD_PROJECT: 'demo-ion27' };
+  const outil = (f, ...a) => execFileSync('node', [join(O, f), ...a], { env, encoding: 'utf8', stdio: 'pipe' }), pose = (p, champs) => fetch(REST + '/' + p, { method: 'PATCH', headers: ADM, body: JSON.stringify({ fields: champs }) });
+  await pose('voyages/essai-h9', { titre: { stringValue: 'Voyage inventé' }, etat: { stringValue: 'complet' } }); await pose('voyages/essai-h9/jours/2031-05-10', { titre: { stringValue: 'Jour inventé' } });
+  const contenu = await tout(REC + K, ['meta/skkey', 'skdev/' + S.uid]); outil('backup.mjs', un);
+  assert.ok((await fetch('http://127.0.0.1:8085/emulator/v1/projects/demo-ion27/databases/(default)/documents', { method: 'DELETE' })).ok, 'base vidée'); assert.equal(await tout(REC + K), '{}');
+  /* pendant la remise, l'équipier essaie sans arrêt : il ne doit jamais rien lire de la croisière */
+  let fini = false, refus = 0; const p = spawn('node', [join(O, 'restore.mjs'), un, 'tout'], { env: { ...env, BASE_VIDE: 'true' }, stdio: 'pipe' }), issue = new Promise(r => p.on('close', c => { fini = true; r(c); }));
+  while (!fini) { try { assert.equal((await getDocs(collection(eq.db, B + '/carnet'))).size, 0, 'lisible pendant la remise'); } catch (e) { if (e.code !== 'permission-denied') throw e; refus++; } await new Promise(r => setTimeout(r, 15)); }
+  assert.equal(await issue, 0, 'restauration en échec'); assert.ok(refus, 'jamais refusé'); outil('restore-voyages.mjs', un.replace('.json.gz', '.voyages.json.gz'), 'tous');
+  assert.equal(await tout(REC + K), contenu, 'croisière remise différente'); await refuse(getDocs(collection(eq.db, B + '/carnet')), 'équipier après la remise');
+  outil('backup.mjs', deux); assert.match(outil('repetition.mjs', un, deux), /Voyages passés : 2 éléments restaurés comme attendu/); assert.ok(readFileSync(un).length);
+  /* le code skipper n'est jamais copié, et ne se repose plus une fois le rôle remis : le propriétaire rouvre sans lui */
+  await refuse(setDoc(at(B + '/meta/skkey'), { code: CODE }), 'code reposé'); assert.equal(await H.oter(), true);
+  assert.equal(await H.etat(), null, 'le propriétaire reste dehors'); assert.equal((await getDocs(collection(eq.db, B + '/carnet'))).size, 1); await code(H.poser(), 'pas-chef', 'repasser demande le code');
+  rmSync(tmp, { recursive: true, force: true }); console.log('ok H9 base perdue pendant l\'historique, remise par les vrais outils'); }
 process.exit(0);

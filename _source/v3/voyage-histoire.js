@@ -49,20 +49,15 @@ function hiOutils(){if(ST.histoire||ST.mode!=="local"||LS.get("ion27:histpanne")
     async poser(){await chef();if(LS.get("ion27:histpanne")==="2"){LS.set("ion27:histpanne","1");LS.set(c,JSON.stringify({p:ST.uid}));throw{code:"timeout"}}if(!lu())LS.set(c,JSON.stringify({p:ST.uid}));return true},
     async oter(){await chef();LS.set(c,null);return true},async vider(){return true}}}
 const HILECT="En historique : lecture seule. Pour modifier, rouvre d'abord la croisière.";
-/* Toute écriture passe ici. Chez le propriétaire d'une croisière rangée, rien ne part : la base, elle, le laisserait
-   écrire, et ses gestes automatiques (météo, badges) changeraient ce que l'on veut garder. Le message ne vient que d'un
-   vrai geste. Restent permis : une remarque (retours) et la création d'un autre voyage. */
+/* Toute écriture passe ici (hiEnveloppe, voyage-histoire-regles.js). Chez le propriétaire d'une croisière rangée, rien ne
+   part : la base, elle, le laisserait écrire, et ses gestes automatiques (météo, badges) changeraient ce que l'on veut
+   garder. Le message ne vient que d'un vrai geste. */
 function hiBranche(){if(!ST||ST.hi)return;ST.hi=true;hiOutils();
   const non=()=>{WFAILS++; /* les écrans qui vident leur saisie regardent ce compteur : elle reste */
     if(navigator.userActivation&&navigator.userActivation.isActive)setTimeout(()=>toast(HILECT,6000),0)},
     geste={set:"set",add:"set",upd:"upd",del:"del"};
-  for(const m of["set","add","upd","del","move","lot","plus"]){const f=ST[m];if(typeof f!=="function")continue;
-    ST[m]=(...a)=>{if(HI.mien){if(m!=="plus")non();return m==="add"?rid(12):undefined}
-      /* un ajout passe parfois lui-même par « set » : une seule note par geste */
-      if(!HI.dans){if(geste[m])hiNote(a[0],geste[m],m==="add"?a[1]:a[2],m==="add"?"":a[1]);else if(m==="move")hiNote(a[1],"set",a[3])}
-      const d=HI.dans;HI.dans=true;try{return f(...a)}finally{HI.dans=d}}}
-  for(const m of["confirme","create","publish","contenu","pubSet","createKey"]){const f=ST[m];if(typeof f!=="function")continue;
-    ST[m]=(...a)=>{if(HI.mien&&!(m==="confirme"&&a[0]==="retours")){non();return Promise.reject({code:"historique"})}return f(...a)}}
+  hiEnveloppe(ST,()=>HI.mien,m=>{if(m!=="plus")non();return m==="add"?rid(12):undefined},(m,a)=>{
+    if(geste[m])hiNote(a[0],geste[m],m==="add"?a[1]:a[2],m==="add"?"":a[1]);else if(m==="move")hiNote(a[1],"set",a[3])});
   /* rangée : un formulaire n'est pas envoyé, sinon plusieurs se vident ou disent « Enregistré ». Restent la recherche et la remarque. */
   document.addEventListener("submit",e=>{if(!HI.mien||!e.target.closest("#crewP,#infoP,#sheet,#secP")||/^(xpG|xpF|retF|visF|cvF)$/.test(e.target.id))return;e.preventDefault();e.stopImmediatePropagation();non()},true);
   /* un fb.js resté de la version d'avant : ni marque, ni notes, mais la croisière marche */
@@ -124,7 +119,7 @@ async function hiToucher(e){const b=e.target.closest("[data-hi]");if(!b)return;c
 /* ---------- chez le skipper ---------- « Mes voyages » d'abord, et la croisière dite en lecture seule */
 function hiMien(){HI.mien=true;if(HI.ferme||$("hiL"))return;const s=document.querySelector("#splash .sbt");if(!s)return;
   vyEntree();const p=document.createElement("p");p.id="hiL";p.textContent="🗄️ En historique · lecture seule";s.insertAdjacentElement("beforebegin",p);
-  s.prepend($("goVoy"));$("goVoy").className="cta";$("goB").className="ghost";$("goB").textContent="Le programme";document.documentElement.classList.add("hiM");renderCrew()}
+  s.prepend($("goVoy"));$("goVoy").className="cta";$("goB").className="ghost";$("goB").textContent="Le programme";document.documentElement.classList.add("hiM");showNews();renderCrew()}
 /* dans le menu du skipper : propriétaire Google seulement, une fois la croisière finie (en recette : tout de suite, pour l'essai) */
 function hiBloc(){if(!ISSK||!ST||!ST.histoire||!(V3||HI.mien))return""; /* rangée : la sortie reste, même 3.0 éteinte */
   const h='<h3>Historique</h3>';
@@ -133,9 +128,16 @@ function hiBloc(){if(!ISSK||!ST||!ST.histoire||!(V3||HI.mien))return""; /* rang�
   if(OWNER!==UID)return h+'<p class="hint2">Pour passer cette croisière en historique, connecte d\'abord ton compte Google, plus haut.</p>';
   if(!window.RECETTE&&finVoyage()>now())return"";
   return h+'<p class="hint2">Elle rejoint tes voyages passés quand tu le décides. Rien ne se fait tout seul.</p><button class="btn s skm" data-histo>Passer en historique…</button>'}
-const hiTSkipper=tSkipper;
+/* Croisière rangée : le menu ne garde que ce qui sert encore. Ni annonce, ni propositions à relire, ni lien visiteur, ni
+   textes à modifier, ni « Passer en équipier » : tout cela serait refusé. L'historique passe en premier : c'est la sortie. */
+function hiMenu(){return(SKRET?'<p><button class="btn s sm" data-ct="crew">‹ L\'équipage</button></p>':"")+"<h2>Skipper</h2>"+syncLine()+hiBloc()+"<h3>Suivi</h3>"+usBouton()+
+  (OWNER===UID?'<h3>Mode skipper ✓</h3><p class="hint2">Connecté avec ton compte Google : lui seul peut rouvrir la croisière.</p>':skCompte())+v3Bloc()}
+const hiTSkipper=tSkipper,hiSkBouton=skBouton;
 // eslint-disable-next-line no-func-assign
-tSkipper=function(){return hiTSkipper()+(CV.vue?"":hiBloc())};
+tSkipper=function(){return HI.mien&&!CV.vue?hiMenu():hiTSkipper()+(CV.vue?"":hiBloc())};
+/* sur l'accueil : plus de compte des propositions à relire, elles ne se publient plus */
+// eslint-disable-next-line no-func-assign
+skBouton=function(){return HI.mien?'<button type="button" class="kick visb skm skhome" data-skmenu aria-label="Menu du skipper">Skipper ›</button>':hiSkBouton()};
 $("crewP").addEventListener("click",e=>{if(!e.target.closest("[data-histo]"))return;if(!quitPanel($("crewP")))return;vyOuvrir();HI.msg="";HI.manque=null;vyVa({vue:"histo"});hiCharge()});
 
 /* ---------- la copie ---------- */

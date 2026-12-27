@@ -61,7 +61,8 @@ function vaHtml(E,I,e){
 /* le menu du skipper : le bloc s'ajoute après celui de la 3.0 à l'essai (essai.js), seulement 3.0 allumée */
 const vaTSkipper=tSkipper;
 // eslint-disable-next-line no-func-assign
-tSkipper=function(){if(!V3||!ISSK||CV.vue)return vaTSkipper();const B=vaBase(),ok=typeof ST==="object"&&!!ST;
+tSkipper=function(){if(!V3||!ISSK||CV.vue||HI.mien)return vaTSkipper(); /* croisière rangée : « Partager » suffit */
+  const B=vaBase(),ok=typeof ST==="object"&&!!ST;
   /* le champ d'adresse était actif : après le redessin il le reste, curseur à la même place (champ de type texte :
      un champ « email » refuse qu'on replace le curseur, et la suite de la frappe partirait au début) */
   {const c=document.activeElement;VA.foyer=c&&c.id==="vaMel"?[c.selectionStart,c.selectionEnd]:null}

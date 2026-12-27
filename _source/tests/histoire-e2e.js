@@ -177,6 +177,16 @@ T('E4084', 'Textes changés sur un autre appareil : la copie s’arrête et dema
   await histo(p); await clic(p, '[data-vy="hi-copie"]', 300); await jusque(async () => /ont changé sur un autre appareil/.test(await txt(p, '#vyB')), 'arrêt dit'); ok(await note(p, HISTL) === null, 'marque');
   const q = await tel(); await ouvre(q, '#k=' + K1, tel1('eq', JPG, { 'ion27:histpanne': 'fb' }), 2500); await q.evaluate(() => window.HIT.st().add('ideas', { t: 'Idée', by: 'paul', at: 1 })); await sleep(400); ok(!await q.$('#hiA') && /Idée/.test(await note(q, 'ion27db:' + K1)), 'croisière arrêtée par un ancien fb.js'); return p;
 });
+T('E4085', 'Croisière rangée : le menu du skipper ne garde que ce qui sert ; aucune méthode de l’appli n’écrit ; rouverte, tout le menu revient', async () => {
+  const p = await skipper(), menu = async () => { await p.evaluate(() => document.querySelector('[data-skmenu]').click()); await sleep(600); return txt(p, '#crB'); };
+  ok(/1/.test(await txt(p, '[data-skmenu]')), 'compte à relire absent avant'); let t = await menu(); ok(/Publier l.annonce/.test(t) && /Lien visiteur/i.test(t) && /Modifier le voyage/.test(t), 'menu ordinaire : ' + t);
+  await pose(p, HISTL, MARQUE); await va(p, '#k=' + K1, 2500); ok(!/\d/.test(await txt(p, '[data-skmenu]')), 'compte à relire resté'); t = await menu();
+  ok(!/annonce|visiteur|proches|à relire|Modifier le voyage|Passer en équipier|peux modifier|qui peut lire/i.test(t), 'menu pas allégé : ' + t); ok(/^Skipper\s[\s\S]*?Historique[\s\S]*?Gérer l.historique[\s\S]*?Ce qui sert/i.test(t), 'l’historique n’est pas en premier : ' + t); await p.screenshot({ path: SHOTS + '/E4085-menu.png' });
+  /* toute l'interface de la base, telle qu'elle est branchée dans la page */
+  const avant = await trips(p), oubli = await p.evaluate(async () => { const S = window.HIT.st(), R = []; for (const m of Object.keys(S)) { if (typeof S[m] !== 'function' || /^(sub|onError|google|unlink|addDevice|claimOwner|regSkipper|creerVoyage|ouvrirVoyages|suisContenu|confirmed)$/.test(m)) continue; const k = 'ion27db:croisiereessai1', a = localStorage.getItem('rec:' + k) || localStorage.getItem(k); try { await S[m]('carnet', 'c1', { text: 'non' }, 'x'); } catch (_) { /* refusée */ } if ((localStorage.getItem('rec:' + k) || localStorage.getItem(k)) !== a) R.push(m); } return R; });
+  ok(!oubli.length && await trips(p) === avant, 'écrit malgré la lecture seule : ' + oubli);
+  await clic(p, '[data-histo]', 900); await jusque(async () => await p.$('[data-vy="hi-annuler"]'), 'annuler'); await clic(p, '[data-vy="hi-annuler"]', 3500); t = await menu(); ok(/Publier l.annonce/.test(t) && /Lien visiteur/i.test(t), 'menu pas revenu : ' + t); return p;
+});
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true }); construit(); const s = await sert(); browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] }); let rate = 0;

@@ -1,5 +1,5 @@
 //~ Passer la croisière en historique (3.0, ticket 407) : règles pures. Testées par unit.js (U407x).
-//~ Sommaire : textes d'un voyage passé (filtre, par jour) · croisière → voyage au format 1 · comparer la copie · qui perd l'accès · ajout en attente.
+//~ Sommaire : textes d'un voyage passé (filtre, par jour) · croisière → voyage au format 1 · comparer la copie · qui perd l'accès · ajout en attente · lecture seule.
 /* Ni écran, ni base, ni téléphone. Que des déclarations « function » (voir voyage-format.js). */
 
 /* ---------- textes ----------
@@ -90,3 +90,20 @@ function hiAttente(col,geste,v,d){const N={ideas:"Idée",polls:"Vote ou sondage"
   const L=[];let img="";const va=(x,n)=>{if(typeof x==="string"){if(/^data:image\//.test(x))img=img||x;else if(x.trim()&&L.length<12)L.push(x.trim().slice(0,1200))}else if(x&&typeof x==="object"&&n<3)for(const k of Object.keys(x))if(!/^(by|id|who|day|near|cat|at|s|r|ex|likes|votes|spot|ph|maj|type|who|url)$/.test(k))va(x[k],n+1)};
   va(v,0);if(!L.length&&!img&&col!=="polls"&&col!=="envies"&&col!=="ideas")return null;
   return{quoi:N[col],texte:L.join(" · ")||(img?"":dit("Un choix, sans texte").texte),img}}
+
+/* ---------- lecture seule ----------
+   S : l'accès à la base (fb.js, ou la démo). Tout ce que S sait faire est arrêté quand la croisière est rangée, SAUF la liste
+   ci-dessous : une nouvelle façon d'écrire est donc arrêtée d'office, même oubliée ici. U4075 vérifie sur le vrai code de la
+   base que rien de cette liste n'écrit dans la croisière, hors compte du skipper, et que toute méthode est connue. */
+function hiLibres(){return["sub","suisContenu","confirmed","usageSemaine","getOwner","isDevice","chefDe","jeton","isGoogle","email","onError", /* lire */
+  "google","unlink","addDevice","claimOwner","regSkipper", /* le compte du skipper, pas la croisière */
+  "ouvrirVoyages","creerVoyage"]} /* d'autres voyages */
+/* celles qui ne rendent rien (add : un identifiant) ; les autres rendent une promesse, refusée avec le code « historique » */
+function hiMuettes(){return["set","add","upd","del","move","lot","plus"]}
+/* rangee() : lecture seule ? ; refus(m) : le dire, et rendre ce qu'une muette rend ; note(m, a) : une fois par geste muet */
+function hiEnveloppe(S,rangee,refus,note){let dans=false;
+  Object.keys(S).forEach(m=>{const f=S[m],muette=hiMuettes().indexOf(m)>=0;if(typeof f!=="function"||hiLibres().indexOf(m)>=0)return;
+    S[m]=(...a)=>{if(rangee()&&!(m==="confirme"&&a[0]==="retours")){const r=refus(m);return muette?r:Promise.reject({code:"historique"})} /* une remarque reste permise */
+      if(!muette)return f(...a);
+      if(!dans)note(m,a);const d=dans;dans=true; /* un ajout passe parfois lui-même par « set » : une seule note par geste */
+      try{return f(...a)}finally{dans=d}}})}

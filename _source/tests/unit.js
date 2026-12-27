@@ -1855,7 +1855,7 @@ test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis
    Voyage inventé (voyage-invente.js) : aucun lieu, titre ni personne réels. */
 const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout }; vm.createContext(b);
   vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'voyage-memoire.js', 'voyage-histoire-regles.js', 'voyage-moteur.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
-    ';Object.assign(globalThis,{voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche})', b);
+    ';Object.assign(globalThis,{voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiLibres,hiMuettes,hiEnveloppe,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche})', b);
   return b; })();
 const INV = require('./voyage-invente.js');
 const filtre = o => plain(VF.voyFiltrer(o));
@@ -2587,4 +2587,54 @@ test('U4074 historique (#407) : ce qui reste d\'un ajout refusé ; combien perde
   assert.equal(a('bring', 'upd', { who: 'eq1' }, { t: 'Palmes' }).texte, 'Je m\'en occupe : Palmes'); assert.match(a('bring', 'upd', { who: null }, undefined).texte, /ne m'en occupe plus/); assert.equal(a('polls', 'upd', { 'votes.eq1': 1 }, { q: 'Où ?', opts: ['Ici', 'Là'] }).texte, 'Mon vote « Là » : Où ?');
   assert.equal(a('polls', 'upd', { 'votes.eq1': null }, { q: 'Où ?', opts: 'x' }).texte, 'Mon vote retiré : Où ?'); assert.equal(a('ideas', 'upd', { 'likes.eq1': true, 'nons.eq1': false }, { t: 'Grotte' }).texte, 'Ça me tente : Grotte'); assert.equal(a('docs', 'del', undefined, { t: 'Taxi' }).texte, 'Suppression demandée : Taxi'); assert.match(a('polls', 'upd', { 'votes.eq1': 1 }).texte, /vote/); assert.match(a('envies', 'set', { s: ['x'] }).texte, /choix/); assert.match(a('docs', 'del').texte, /Suppression/); assert.equal(a('constructor', 'set', { t: 'x' }), null);
   assert.deepEqual([VF.hiPerdent(9, 6), VF.hiPerdent(9, 9), VF.hiPerdent(3, 5)], [3, 0, 0]);
+});
+/* Le vrai code d'accès à la base (fb-entry.js, enveloppé par v3/fb/entree.js), avec une fausse bibliothèque Firebase qui note
+   chaque chemin écrit : une méthode ajoutée plus tard est donc essayée sans que personne y pense. */
+const vraiAcces = async existe => {
+  const W = [], lire = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/^import .*$/gm, '').replace(/^export \* .*$/gm, '').replace(/^export (async )?function/gm, '$1function');
+  const snap = r => ({ exists: () => existe(r.p || ''), data: () => ({ uid: 'moi', p: 'moi', vk: 'vitrine', code: 'x' }), docs: [], metadata: {} }), note = async r => { W.push(r.p); };
+  const lot = { set: r => W.push(r.p), delete: r => W.push(r.p), update: r => W.push(r.p), get: async r => snap(r), commit: async () => {} };
+  const rien = async () => {}, u = { uid: 'moi', providerData: [{ providerId: 'google.com' }], getIdToken: rien, getIdTokenResult: async () => ({ claims: {} }) };
+  const M = { initializeApp: () => ({}), getApp: () => ({}), getApps: () => [], initializeFirestore: () => ({}), getFirestore: () => ({}), persistentLocalCache: () => ({}), persistentMultipleTabManager: () => ({}), connectFirestoreEmulator() {}, connectAuthEmulator() {},
+    collection: (_, p) => ({ p }), doc: (a, ...p) => ({ p: p.join('/') || a.p + '/neuf' }), onSnapshot: () => () => {}, setDoc: note, updateDoc: note, deleteDoc: note, addDoc: note, getDoc: async r => snap(r), getDocFromServer: async r => snap(r), getDocsFromServer: async r => snap(r),
+    writeBatch: () => lot, runTransaction: async (_, f) => f(lot), waitForPendingWrites: rien, increment: n => n, serverTimestamp: () => 0, terminate: rien, clearIndexedDbPersistence: rien,
+    getAuth: () => ({ currentUser: u, authStateReady: rien }), signInAnonymously: rien, signInWithCredential: rien, signInWithPopup: rien, linkWithPopup: rien, linkWithCredential: rien, unlink: rien, accesVoyages: () => ({}),
+    GoogleAuthProvider: class { setCustomParameters() {} static credential() {} static credentialFromError() {} }, navigator: { onLine: true }, localStorage: { getItem: () => null }, setTimeout: () => 0, console: { warn() {} }, crypto: require('node:crypto').webcrypto };
+  /* une fonction de la bibliothèque importée plus tard et inconnue ici arrête l'essai : elle écrit peut-être */
+  for (const f of ['fb-entry.js', 'v3/fb/entree.js']) for (const m of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/^import \{([^}]*)\} from "firebase/gm)) for (const n of m[1].split(',')) assert.ok(n.trim() in M, 'fausse bibliothèque à compléter : ' + n);
+  const f = new Function(...Object.keys(M), 'return (async()=>{const makeFire2=(()=>{' + lire('fb-entry.js') + '\nreturn makeFire})();const makeFire=(()=>{' + lire('v3/fb/entree.js') + '\nreturn makeFire})();return makeFire({},"croisiereessaicle1")})()');
+  return { S: await f(...Object.values(M)), W };
+};
+/* des arguments qui font vraiment écrire chaque méthode ; une nouvelle prend ceux du cas général */
+const ARGS = { move: ['carnetp', 'carnet', 'a', { t: 1 }], publish: ['carnetp', 'carnet', 'a', () => ({ t: 1 })], lot: [[['voyage', 'a', { t: 1 }]]], contenu: [() => ({ doc: { rev: 'r' } })], pubSet: ['vitrine', {}], pubDel: ['vitrine', {}],
+  confirme: ['carnet', { t: 1 }], creerVoyage: ['nouveauvoyageinvente1', 'codeinventecodeinvente', {}], chefDe: [], sub: ['carnet', () => {}] };
+const essaieAcces = async (rangee, m) => { const ecrits = []; let refus = 0;
+  for (const existe of [() => true, () => false, p => /carnetp/.test(p)]) { const { S, W } = await vraiAcces(existe); VF.hiEnveloppe(S, () => rangee, () => { refus++; }, () => {}); W.length = 0;
+    try { await S[m](...(ARGS[m] || ['carnet', 'a', { t: 1 }])); } catch (e) { if (e && e.code === 'historique') refus++; } await new Promise(r => setImmediate(r)); ecrits.push(...W); }
+  return { ecrits, refus }; };
+test('U4075 lecture seule (#462) : aucune façon d\'écrire, présente ou à venir, n\'échappe à la croisière rangée', async () => {
+  const { S } = await vraiAcces(() => true), M = Object.keys(S).filter(m => typeof S[m] === 'function'), libres = plain(VF.hiLibres()), muettes = plain(VF.hiMuettes()); assert.ok(M.length > 25, 'accès mal lu');
+  /* ce que le compte du skipper peut écrire même alors ; « histoire » (poser, ôter) a ses propres essais, H1 à H8 */
+  const PERMIS = { addDevice: /\/skdev\/moi$/, claimOwner: /\/meta\/owner$/, regSkipper: /^skippers\/moi$/, creerVoyage: /^(trips\/nouveauvoyageinvente1|declares|skippers)\// };
+  const CONNUES = ['confirme', 'create', 'publish', 'contenu', 'pubSet', 'pubDel', 'createKey'].concat(muettes);
+  for (const m of M) {
+    const r = await essaieAcces(true, m);
+    if (libres.includes(m)) { for (const p of r.ecrits) assert.ok(PERMIS[m] && PERMIS[m].test(p), m + ' écrit dans une croisière rangée (' + p + ') : à retirer de hiLibres'); assert.equal(r.refus, 0, m); continue; }
+    assert.ok(CONNUES.includes(m), 'nouvelle méthode « ' + m + ' » : si elle écrit, l\'ajouter à CONNUES ; si elle ne fait que lire, à hiLibres (voyage-histoire-regles.js)');
+    assert.deepEqual(r.ecrits, [], m + ' écrit dans une croisière rangée'); assert.ok(r.refus > 0, m + ' ne dit pas son refus');
+    assert.ok((await essaieAcces(false, m)).ecrits.length, m + ' n\'écrit rien quand la croisière est ouverte : l\'essai ne prouve rien, compléter ARGS'); }
+  /* une remarque reste permise */
+  { const { S, W } = await vraiAcces(() => true); VF.hiEnveloppe(S, () => true, () => {}, () => {}); await S.confirme('retours', { t: 1 }); assert.equal(W.length, 1); }
+  /* une méthode posée après coup par un écran échapperait à l'enveloppe : elle doit déjà être connue. Et aucun écran n'écrit sans passer par ST. */
+  const dir = d => fs.readdirSync(path.join(__dirname, '..', d)).filter(f => f.endsWith('.js')).map(f => [d + '/' + f, fs.readFileSync(path.join(__dirname, '..', d, f), 'utf8')]);
+  for (const [f, brut] of dir('ext').concat(dir('v3'))) { const t = brut.replace(/\/\*[\s\S]*?\*\//g, ''); assert.doesNotMatch(t, /\b(setDoc|updateDoc|deleteDoc|addDoc|writeBatch|runTransaction)\b/, f);
+    for (const x of t.matchAll(/\bST\.(\w+)=(?![=>])/g)) assert.ok(M.includes(x[1]) || ['onError', 'hi', 'histoire', 'voyages'].includes(x[1]), f + ' ajoute ST.' + x[1]); }
+  /* les voyages passés ont leur propre accès : il ne connaît pas les dossiers de la croisière */
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../v3/fb/voyages.js'), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ''), /trips/);
+});
+test('U4076 lecture seule (#462) : une méthode inconnue est arrêtée d\'office ; un geste n\'est noté qu\'une fois', async () => {
+  let rangee = true; const fait = [], notes = [], S = { neuve: () => fait.push('neuve'), set: (...a) => fait.push(a[0]), add(c) { S.set(c); return 'id'; }, isGoogle: () => true, uid: 'moi' };
+  VF.hiEnveloppe(S, () => rangee, m => m === 'add' ? 'faux' : undefined, m => notes.push(m));
+  await assert.rejects(async () => S.neuve(), e => e.code === 'historique'); assert.equal(S.add('x'), 'faux'); assert.equal(S.isGoogle(), true); assert.deepEqual(fait, []); assert.deepEqual(notes, []);
+  rangee = false; S.neuve(); assert.equal(S.add('x'), 'id'); assert.deepEqual(fait, ['neuve', 'x']); assert.deepEqual(notes, ['add']);
 });

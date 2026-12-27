@@ -96,8 +96,11 @@ export async function makeFire(cfg,K,emu,name){
         if(!h)h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(K)))].map(x=>x.toString(16).padStart(2,"0")).join("");return at("histoire/"+h)},
       lu=async r=>{const s=await delai(getDocFromServer(r),10000);return s.exists()?s.data():null},
       une=f=>delai(runTransaction(db,f,{maxAttempts:1}),12000),
-      pret=async()=>{if(navigator.onLine===false)throw{code:"unavailable"};if(!S.isGoogle())throw{code:"google"};
-        const r=await ref(),c=await S.chefDe(K);if(c.proprio<0||c.rattache<0)throw{code:"unavailable"};if(!c.proprio||!c.rattache)throw{code:"pas-chef"};
+      /* rouvrir : le propriétaire suffit, comme pour la base. Après une base perdue puis remise, son appareil n'est plus rattaché
+         par le code (jamais copié), et ne peut plus l'être : il resterait enfermé dehors (#462). */
+      pret=async rouvrir=>{if(navigator.onLine===false)throw{code:"unavailable"};if(!S.isGoogle())throw{code:"google"};
+        const r=await ref(),c=await S.chefDe(K);if(c.proprio<0||!rouvrir&&c.rattache<0)throw{code:"unavailable"};if(!c.proprio||!rouvrir&&!c.rattache)throw{code:"pas-chef"};
+        if(rouvrir)return r;
         if(rec){const v=await S.chefDe(K.replace(/^rec_/,""));if(v.proprio<0||v.rattache<0)throw{code:"unavailable"};if(!v.proprio||!v.rattache)throw{code:"pas-chef"}}
         return r},
       /* le lien visiteur, coupé pour de bon : la base ne laisse pas poser la marque sans cela, et une vitrine rouverte par une
@@ -121,7 +124,7 @@ export async function makeFire(cfg,K,emu,name){
         await coupe();
         try{await une(async t=>{t.set(r,{p:uid,at:serverTimestamp()})})}catch(e){const b=await lu(r);if(!b||b.p!==uid)throw e} /* réponse perdue : on regarde */
         return true},
-      async oter(){const r=await pret(),a=await lu(r);if(!a)return true;if(a.p!==uid)throw{code:"pris"};
+      async oter(){const r=await pret(true),a=await lu(r);if(!a)return true;if(a.p!==uid)throw{code:"pris"};
         await coupe();
         try{await une(async t=>{t.delete(r)})}catch(e){if(await lu(r))throw e}
         return true},
