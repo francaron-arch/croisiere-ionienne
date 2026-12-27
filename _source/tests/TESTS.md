@@ -655,7 +655,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4080 | En historique : un manque apparu après la fermeture est dit ; un accord ne vaut que pour le manque montré ; réponse perdue : l'appli dit qu'elle ne sait pas (#407) | auto (histoire-e2e.js) |
 | E4081 | En historique : « Je m'en occupe », vote et photos d'un brouillon : rendus aussi quand la croisière est fermée (#407) | auto (histoire-e2e.js) |
 | E4082 | En historique : deux fenêtres chez l'équipier : la seconde se ferme avec la première, et se rouvre avec elle (#407) | auto (histoire-e2e.js) |
-| E4083 | En historique : skipper, 3.0 éteinte : « Gérer l'historique » reste dans le menu ; un souvenir tapé en lecture seule n'est pas perdu (#407) | auto (histoire-e2e.js) |
+| E4083 | En historique : skipper, 3.0 éteinte : « Gérer l'historique » reste dans le menu ; un souvenir ou une question tapés en lecture seule ne sont pas perdus (#407) | auto (histoire-e2e.js) |
 | E4084 | En historique : textes changés sur un autre appareil : la copie s'arrête et demande de rouvrir ; fb.js d'avant : la croisière marche (#407) | auto (histoire-e2e.js) |
 | L1 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import complet du voyage inventé, mêmes documents que la base en mémoire des essais d'écran | auto (émulateur) |
 | L2 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : qui lit quoi : non désigné, anonyme, désigné (photos ouvertes et non cachées seulement, aucune écriture), rien pendant un import inachevé | auto (émulateur) |

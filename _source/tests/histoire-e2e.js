@@ -143,6 +143,7 @@ T('E4080', 'Un manque apparu après la fermeture est dit ; un accord ne vaut que
   /* deux photos manquent au lieu d'une : on redemande */
   const q = await skipper(); await ajoute(q, 'a1'); await pret(q); await clic(q, '[data-vy="hi-demande"]'); await clic(q, '[data-vy="hi-oui"]', 200); await jusque(async () => /1 photo\./.test(await txt(q, '#vyB')), 'premier manque'); await ajoute(q, 'a2'); await clic(q, '[data-vy="hi-force"]', 200); await jusque(async () => /2 photos\./.test(await txt(q, '#vyB')), 'nouveau manque'); ok(await note(q, HISTL) === null, 'accord repris pour un autre manque');
   const s = await skipper(); await pret(s); await pose(s, 'ion27:histpanne', '2'); await clic(s, '[data-vy="hi-demande"]'); await clic(s, '[data-vy="hi-oui"]', 200); await jusque(async () => /ne sais pas encore/.test(await txt(s, '#vyB')), 'doute dit'); ok(!/rien n.a changé|garde tout/.test(await txt(s, '#vyB')), 'affirme sans savoir');
+  await clic(s, '[data-vy="hi-oui"]', 900); ok(/toujours pas/.test(await txt(s, '#vyB')) && !/rien n.a changé|garde tout/.test(await txt(s, '#vyB')), 'doute oublié au second essai : ' + await txt(s, '#vyB'));
   await pose(s, 'ion27:histpanne', null); await va(s, '#k=' + K1, 2500); ok(await s.$('#hiL'), 'marque reconnue ensuite'); return p;
 });
 T('E4081', '« Je m’en occupe », vote et photos d’un brouillon : rendus aussi quand la croisière est fermée', async () => {
@@ -157,9 +158,15 @@ T('E4082', 'Deux fenêtres chez l’équipier : la seconde se ferme avec la prem
   await q.evaluate(() => { window.HIT.st().histoire.etat = async () => { throw { code: 'timeout' }; }; }); /* sa base à elle ne répond plus */
   await p.evaluate(k => { localStorage.setItem('ion27:hist:rec_' + k, 'vide'); }, K1); await jusque(async () => await q.$('#hiA'), 'seconde fenêtre fermée'); await p.evaluate(k => localStorage.removeItem('ion27:hist:rec_' + k), K1); await jusque(async () => await q.evaluate(() => !document.querySelector('#hiA')), 'seconde fenêtre rouverte'); return p;
 });
-T('E4083', 'Skipper, 3.0 éteinte : « Gérer l’historique » reste dans le menu ; un souvenir tapé en lecture seule n’est pas perdu', async () => {
+T('E4083', 'Skipper, 3.0 éteinte : « Gérer l’historique » reste dans le menu ; un souvenir ou une question tapés en lecture seule ne sont pas perdus', async () => {
   const p = await skipper({ [HISTL]: MARQUE, [DRAP]: 'mien', 'ion27:v3': null }); await p.evaluate(() => localStorage.removeItem('ion27:v3')); await va(p, '#k=' + K1, 2500); const avant = await trips(p);
   await p.evaluate(() => document.querySelector('[data-skmenu]').click()); await sleep(500); ok(await p.$('#crB [data-histo]'), 'plus de sortie'); await clic(p, '[data-histo]', 900); await jusque(async () => await p.$('[data-vy="hi-annuler"]'), 'écran d’annulation');
+  /* textes en base et 3.0 éteinte : la vraie sortie est dite */
+  await p.evaluate(k => { const d = JSON.parse(localStorage.getItem('ion27db:' + k)); d.voyage = { contenu: { rev: 'enbase0001' } }; localStorage.setItem('ion27db:' + k, JSON.stringify(d)); }, K1); await clic(p, '[data-vy="hi-finir"]', 300); await jusque(async () => /3\.0 est éteinte/.test(await txt(p, '#vyB')), 'vraie sortie');
+  await p.evaluate(k => { const d = JSON.parse(localStorage.getItem('ion27db:' + k)); delete d.voyage; localStorage.setItem('ion27db:' + k, JSON.stringify(d)); }, K1);
+  /* un formulaire de l'espace équipage : rien d'envoyé, rien d'effacé */
+  await va(p, '#k=' + K1, 2000); await p.evaluate(() => document.querySelector('#goCrew').click()); await sleep(500); await p.evaluate(() => document.querySelector('[data-ct="polls"]').click()); await sleep(500);
+  ok(await p.evaluate(() => { const f = document.querySelector('#crB form'), x = f.querySelector('input,textarea'); x.value = 'Question tapée'; x.dispatchEvent(new Event('input', { bubbles: true })); f.requestSubmit(); return true; })); await sleep(500); ok(await p.evaluate(() => document.querySelector('#crB form input,#crB form textarea').value) === 'Question tapée', 'question effacée');
   await va(p, '#k=' + K1, 2000); await p.evaluate(() => { document.querySelector('#goInfo').click(); }); await sleep(500); await p.evaluate(() => document.querySelector('#itabs [data-t="carnet"]').click()); await sleep(600);
   if (!await p.$('#cnB [data-f="carnet"]')) { await p.evaluate(() => { document.querySelector('#cnB [data-cn="write"]').click(); }); await sleep(500); }
   await p.evaluate(() => { const f = document.querySelector('#cnB [data-f="carnet"]'), d = f.querySelector('[name="day"]'), x = f.querySelector('textarea'); if (d) { d.value = 'dim'; d.dispatchEvent(new Event('change', { bubbles: true })); } x.value = 'Un long souvenir'; x.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(400);

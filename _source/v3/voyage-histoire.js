@@ -23,7 +23,7 @@ function hiJ(mode,f){return new Promise((oui,non)=>{const o=indexedDB.open("ion2
   o.onsuccess=()=>{const db=o.result;try{const t=db.transaction("a",mode),r=f(t.objectStore("a"));t.oncomplete=()=>{db.close();oui(r&&r.result)};t.onabort=()=>{db.close();non(t.error)}}catch(e){db.close();non(e)}}})}
 const hiPlage=()=>IDBKeyRange.bound(hiVoy()+"/",hiVoy()+"/\uffff");
 let HIN=0;
-function hiNote(col,geste,v,id){const e=hiAttente(col,geste,v,(Array.isArray(DATA[col])?DATA[col]:[]).find(x=>x&&x.id===id));if(!e||HI.ferme)return;
+function hiNote(col,geste,v,id){const e=hiAttente(col,geste,v,(Array.isArray(DATA[col])?DATA[col]:[]).find(x=>x&&x.id===id));if(!e||HI.ferme||!ST.histoire)return;
   hiJ("readwrite",s=>s.put(Object.assign(e,{at:now()}),hiVoy()+"/"+now()+"-"+String(++HIN).padStart(4,"0")+rid(4))).then(hiRange).catch(()=>{/* téléphone sans rangement : comme avant */})}
 /* lus avec leur clé : [{k, quoi, texte, img, at, refuse}] */
 async function hiNotes(){const L=[];await hiJ("readonly",s=>{const c=s.openCursor(hiPlage());c.onsuccess=()=>{const x=c.result;if(x){L.push(Object.assign({k:x.key},x.value));x.continue()}}});return L}
@@ -56,8 +56,6 @@ function hiBranche(){if(!ST||ST.hi)return;ST.hi=true;hiOutils();
   const non=()=>{WFAILS++; /* les écrans qui vident leur saisie regardent ce compteur : elle reste */
     if(navigator.userActivation&&navigator.userActivation.isActive)setTimeout(()=>toast(HILECT,6000),0)},
     geste={set:"set",add:"set",upd:"upd",del:"del"};
-  /* un fb.js resté de la version d'avant : ni marque, ni notes, mais la croisière marche */
-  if(!ST.histoire)return;
   for(const m of["set","add","upd","del","move","lot","plus"]){const f=ST[m];if(typeof f!=="function")continue;
     ST[m]=(...a)=>{if(HI.mien){if(m!=="plus")non();return m==="add"?rid(12):undefined}
       /* un ajout passe parfois lui-même par « set » : une seule note par geste */
@@ -65,15 +63,19 @@ function hiBranche(){if(!ST||ST.hi)return;ST.hi=true;hiOutils();
       const d=HI.dans;HI.dans=true;try{return f(...a)}finally{HI.dans=d}}}
   for(const m of["confirme","create","publish","contenu","pubSet","createKey"]){const f=ST[m];if(typeof f!=="function")continue;
     ST[m]=(...a)=>{if(HI.mien&&!(m==="confirme"&&a[0]==="retours")){non();return Promise.reject({code:"historique"})}return f(...a)}}
+  /* rangée : un formulaire n'est pas envoyé, sinon plusieurs se vident ou disent « Enregistré ». Restent la recherche et la remarque. */
+  document.addEventListener("submit",e=>{if(!HI.mien||!e.target.closest("#crewP,#infoP,#sheet,#secP")||/^(xpG|xpF|retF|visF|cvF)$/.test(e.target.id))return;e.preventDefault();e.stopImmediatePropagation();non()},true);
+  /* un fb.js resté de la version d'avant : ni marque, ni notes, mais la croisière marche */
+  if(!ST.histoire)return;
   if(ST.isGoogle())hiId();
   hiSuit(2000);hiRange();addEventListener("online",hiRange)}
 
 /* ---------- la marque ---------- */
 function hiSuit(d){if(HI.fin)HI.fin();HI.fin=ST.histoire.suivre(m=>{d=2000;hiRecu(m)},e=>{console.warn("v3 historique",e&&e.code||"erreur");if(e&&e.code==="recette")return;HI.fin=null;setTimeout(()=>hiSuit(Math.min(60000,d*2)),d)})}
 /* le serveur a répondu : {p} ou null */
-function hiRecu(m){HI.marque=m;const avant=LS.get(hiCle());
+function hiRecu(m){HI.marque=m;if(HI.doute){HI.doute=false;HI.msg=""}const avant=LS.get(hiCle());
   if(HI.run&&HI.run.fin){HI.vu={m};return} /* le passage ou l'annulation en cours sait ce qu'il fait ; rejoué à la fin (hiFais) */
-  if(!m){if(avant){LS.set(hiCle(),null);location.reload()}else hiReste();return}
+  if(!m){if(avant){LS.set(hiCle(),null);SS.set("ion27:histr",null);location.reload()}else hiReste();return}
   if(m.p===ST.uid){if(avant!=="mien")LS.set(hiCle(),"mien");if(HI.ferme){location.reload();return}hiMien();if((vyHaut()||{}).vue==="histo")hiCharge();return}
   if(HI.mien){HI.mien=false;LS.set(hiCle(),"1");location.reload();return} /* ce n'est plus mon compte */
   hiFerme(true);hiVide()}
@@ -145,7 +147,7 @@ async function hiPret(){if(!navigator.onLine)throw{code:"reseau"};if(!await vyPr
   if(!B.moi().google)throw{code:"google"};if(B.moi().uid!==ST.uid)throw{code:"compte"};if(OWNER!==ST.uid)throw{code:"pas-chef"};await hiId();return B}
 /* Tout ce que la copie reprend, relu sur le serveur et passé par les filtres de l'appli. Les trajets du jour viennent du
    programme tel qu'il vient d'être relu (applyProg). */
-async function hiSource(){if(await ST.histoire.rev()!==CV.rev&&!CV.illisible)throw{code:"contenu"}; /* textes, lieux et trajets viennent de l'écran : changés ailleurs, on recharge d'abord */
+async function hiSource(){if(await ST.histoire.rev()!==CV.rev&&!CV.illisible)throw{code:!V3?"v3":CV.plein||CV.ko?"plein":"contenu"}; /* textes, lieux et trajets viennent de l'écran : changés ailleurs, on recharge d'abord */
   const L=await ST.histoire.lire(["prog","days","carnet","carnetp","notes","crew","boat"]);
   PROG=cleanProg(toMap(L.prog));DAYO=cleanDays(toMap(L.days));applyProg();schedRefresh();
   const le=Object.fromEntries(VOYAGE.jours.map(j=>[j.id,j.le]));
@@ -169,18 +171,18 @@ async function hiCopie(B,R){hiAvance(R,"Je relis la croisière, photos comprises
 const hiSur=()=>(vyHaut()||{}).vue==="histo",hiDessine=()=>{if(hiSur())vyDessine()};
 function hiAvance(R,txt,fait,total){R.txt=txt;R.fait=fait||0;R.total=total||0;const t=$("hiAv"),p=$("hiPr");if(!t||HI.run!==R)return;t.textContent=txt;p.max=R.total||1;p.value=R.fait}
 const hiRaison=c=>c==="reseau"||c==="unavailable"||c==="timeout"?"Le réseau ne répond pas.":c==="quota"||c==="resource-exhausted"?"La base a atteint sa limite pour aujourd'hui : reprends demain.":c==="google"?"Connecte-toi d'abord avec Google.":c==="compte"?"Tu es connecté avec un autre compte Google que celui du skipper.":
-  c==="pas-chef"?"La base demande le propriétaire Google de la croisière, rattaché par le code skipper. Dans le menu Skipper, « Vérifier mon compte » dit ce qui manque.":c==="recette"?"Impossible depuis cette version de l'appli.":c==="retrait"?"L'ancienne copie est en cours d'effacement : finis de l'effacer, dans « Mes voyages ».":c==="contenu"?"Les textes ou les lieux de la croisière ont changé sur un autre appareil : ferme et rouvre l'appli, puis reprends.":c==="rouverte"?"La croisière a été rouverte depuis un autre appareil.":c==="doute"?"Le réseau a lâché au moment de fermer : je ne sais pas encore si c'est passé. Ouvre à nouveau cet écran avec du réseau.":c==="arret"?"Arrêté. Ce qui est copié reste.":c==="donnees"?"La croisière ne se laisse pas copier : dis-le dans le fil.":"La base a refusé.";
+  c==="pas-chef"?"La base demande le propriétaire Google de la croisière, rattaché par le code skipper. Dans le menu Skipper, « Vérifier mon compte » dit ce qui manque.":c==="recette"?"Impossible depuis cette version de l'appli.":c==="retrait"?"L'ancienne copie est en cours d'effacement : finis de l'effacer, dans « Mes voyages ».":c==="v3"?"Les textes de la croisière sont en base, et la 3.0 est éteinte sur ce téléphone : touche « Essayer la 3.0 » dans le menu du skipper, puis reviens finir ici.":c==="plein"?"Ce téléphone n'arrive pas à charger les derniers textes de la croisière : fais de la place, ou reprends depuis un autre appareil.":c==="fichier"?"Trois photos de suite ne se laissent pas lire, sans doute le réseau. Réessaie plus tard.":c==="contenu"?"Les textes ou les lieux de la croisière ont changé sur un autre appareil : ferme et rouvre l'appli, puis reprends.":c==="rouverte"?"La croisière a été rouverte depuis un autre appareil.":c==="doute"?"Le réseau a lâché au moment de fermer : je ne sais pas encore si c'est passé. Ouvre à nouveau cet écran avec du réseau.":c==="arret"?"Arrêté. Ce qui est copié reste.":c==="donnees"?"La croisière ne se laisse pas copier : dis-le dans le fil.":"La base a refusé.";
 /* un seul geste à la fois ; quoi qu'il arrive, l'écran dit où l'on en est vraiment */
 async function hiFais(f,fin){if(HI.run)return false;const R=HI.run={txt:"⏳ Préparation…",fait:0,total:0,fin:!!fin,stop:false};HI.msg="";HI.dit="";hiDessine();
   let veille=null,bon=false;try{veille=navigator.wakeLock?await navigator.wakeLock.request("screen"):null}catch(_){veille=null}
-  try{await f(await hiPret(),R);bon=true}catch(e){HI.msg=hiRaison(e&&e.code);if(!HI.mien&&(e&&e.code)!=="doute")HI.msg+=R.coupe?" L'équipage garde tout, mais le lien visiteur est peut-être déjà coupé.":" Pour l'équipage, rien n'a changé."}
+  try{await f(await hiPret(),R);bon=true}catch(e){HI.msg=hiRaison(e&&e.code);if(e&&e.code==="doute")HI.doute=true;else if(HI.doute&&!HI.mien)HI.msg+=" Je ne sais toujours pas si la croisière est déjà fermée.";else if(!HI.mien)HI.msg+=R.coupe?" L'équipage garde tout, mais le lien visiteur est peut-être déjà coupé.":" Pour l'équipage, rien n'a changé."}
   if(veille)try{veille.release()}catch(_){/* déjà relâché */}
   HI.run=null;if(HI.vu){const v=HI.vu;HI.vu=null;hiRecu(v.m)}hiDessine();await hiCharge();return bon}
 const hiPrepare=()=>hiFais(async(B,R)=>{VYE.relire=true;HI.bilan=await hiCopie(B,R)}); /* la liste, dessous, sera relue */
 /* Le passage : copie refaite, vérifiée ; lien visiteur coupé et marque posée (base) ; puis la fin. force : le skipper a vu ce
    qui manque et continue, les originaux restent dans la croisière. */
-const hiPasse=force=>{const su=force&&HI.manque?HI.manque.join():"";return hiFais(async(B,R)=>{VYE.relire=true;const b=HI.bilan=await hiCopie(B,R);
-  if(b.manque.length&&b.manque.join()!==su){HI.manque=b.manque;return} /* l'accord ne vaut que pour le manque qui a été montré */
+const hiPasse=force=>{const cle=b=>b.manque.concat(b.refus.map(r=>r.ou)).join(),su=force&&HI.manque&&HI.bilan?cle(HI.bilan):"";return hiFais(async(B,R)=>{VYE.relire=true;const b=HI.bilan=await hiCopie(B,R);
+  if(b.manque.length&&cle(b)!==su){HI.manque=b.manque;return} /* l'accord ne vaut que pour le manque qui a été montré */
   HI.manque=null;if(R.stop)throw{code:"arret"};R.fin=true;hiAvance(R,"Je ferme le lien d'équipage…");
   R.coupe=true;try{await ST.histoire.poser()}catch(e){const vu=await hiVerifie();if(!HI.mien)throw vu?e:{code:"doute"}}
   HI.marque={p:ST.uid};LS.set(hiCle(),"mien");hiMien();await hiFinit(B,R,b.emp);HI.dit="La croisière est en historique."})};
@@ -190,7 +192,7 @@ async function hiFinit(B,R,emp){hiAvance(R,"Dernière vérification…");const n
 /* ouvrir la copie aux personnes désignées, seulement si la marque est toujours là (annulée ailleurs entre-temps ?) */
 async function hiOuvre(B){const m=await ST.histoire.etat();if(!m||m.p!==ST.uid)throw{code:"rouverte"};await voyAppel(B.majFiche(HI.id,{etat:"complet",reprise:false,maj:now()}));VYE.relire=true}
 const hiTermine=()=>hiFais(async(B,R)=>{R.fin=true;HI.bilan=await hiCopie(B,R);await hiOuvre(B);HI.dit=HI.bilan.manque.length?"":"C'est fini."},true);
-async function hiVerifie(){try{const m=await ST.histoire.etat();HI.marque=m;if(m&&m.p===ST.uid){LS.set(hiCle(),"mien");hiMien()}return true}catch(_){return false}} /* faux : on ne sait pas, le suivi en direct le dira */
+async function hiVerifie(){try{const m=await ST.histoire.etat();HI.marque=m;HI.doute=false;if(m&&m.p===ST.uid){LS.set(hiCle(),"mien");hiMien()}return true}catch(_){return false}} /* faux : on ne sait pas, le suivi en direct le dira */
 /* Annuler : la copie se referme d'abord aux personnes désignées, puis la marque part. Coupé entre les deux : « à finir ». */
 const hiAnnule=()=>hiFais(async(B,R)=>{hiAvance(R,"Je rouvre la croisière…");const f=await voyAppel(B.fiche(HI.id));if(f&&f.etat==="complet")await voyAppel(B.majFiche(HI.id,{etat:"import"}));
   await ST.histoire.oter();HI.mien=false;HI.marque=null;LS.set(hiCle(),null);SS.set("ion27:histo","1");location.reload()},true);
@@ -220,6 +222,8 @@ function hiHtml(h){const R=HI.run,c=HI.copie,n=(HI.acces||[]).length,E=HI.equipa
       '<p class="vytxt">Le lien d\'équipage n\'ouvre plus rien. Seules les personnes désignées la relisent, avec Google.</p>'+bt("voir","Voir le voyage",""))+(c?qui+bt("qui","Changer qui peut relire"):"")+
       (c&&c.etat==="complet"?bt("finir","Refaire la copie")+'<p class="hint2">À refaire si tu crois qu\'il manque quelque chose. Tes corrections restent. Pendant ce temps, toi seul la lis.</p>':"")+
       '<h3>Annuler</h3><p class="vytxt">La croisière se rouvre pour l\'équipage avec tout ce qu\'elle contenait. Le lien visiteur, lui, reste coupé : tu en feras un neuf si tu veux.</p>'+bt("annuler","Rouvrir la croisière");
+  /* textes en base illisibles ici : la copie prendrait ceux de l'écran, on le dit avant */
+  if(h.oui&&CV.illisible)t+='<p class="alr" role="status">Les derniers textes de la croisière ne se lisent pas sur ce téléphone : la copie prendra ceux que tu vois à l\'écran.</p>';
   if(h.oui)return t+(HI.manque?'<p class="alr" role="alert">Il manque dans la copie : '+esc(HI.manque.join(", "))+'. L\'original reste dans la croisière.</p>'+refus+bt("oui","Réessayer","")+bt("force","Continuer quand même"):
       '<ul class="hik"><li><b>Se relit</b> : jours, étapes, météo, photos, mots, notes et livre de bord.</li><li><b>Gardé, sans se relire</b> : votes, listes, idées, réservations, quiz. Ils reviennent si tu annules.</li><li><b>Le lien d\'équipage</b> n\'ouvre plus rien, sur aucun téléphone. Un téléphone jamais reconnecté garde ce qu\'il avait.</li><li><b>Le lien visiteur</b> est coupé pour de bon.</li></ul>'+qui+reste+
       '<p class="vytxt">Tu peux annuler plus tard.</p>'+bt("oui","Oui, passer en historique",""))+bt("non","Pas maintenant");
@@ -251,7 +255,7 @@ suppBrancher=function(){hiSupp();if(TK&&!VIS)hiBranche()};
 if(TK&&!VIS&&!window.DEMO){const d=LS.get(hiCle());
   if(d==="mien")hiMien();else if(d)hiFerme();
   /* une autre fenêtre de ce téléphone s'est fermée ou rouverte : celle-ci suit, car le vidage lui a coupé la base */
-  addEventListener("storage",e=>{if(!e.key||!e.key.endsWith(hiCle()))return;const v=LS.get(hiCle());if(v&&v!=="mien"&&!HI.mien)hiFerme(true);else if(!v&&HI.ferme)location.reload()});
+  addEventListener("storage",e=>{if(!e.key||!e.key.endsWith(hiCle()))return;const v=LS.get(hiCle());if(v&&v!=="mien"&&!HI.mien)hiFerme(true);else if(!v&&HI.ferme){SS.set("ion27:histr",null);location.reload()}});
   if(SS.get("ion27:histo")){SS.set("ion27:histo",null);setTimeout(()=>toast("La croisière est rouverte pour l'équipage",6000),800)}
   if(ST)setTimeout(hiBranche)} /* mode démo : la base est déjà là, mais les fichiers suivants de la 3.0 ne sont pas encore lus */
 /* prise des essais d'écran (histoire-e2e.js), en mode démo ou sur le faux Firebase seulement */
