@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.0.8
+Dans la vraie appli : 3.1.0
 
 ## 3.1.0 · 27/12
 - « Une remarque » : un souci emporte le journal des 10 dernières minutes (ce que tu as touché et les erreurs, rien de ce que tu écris). « Voir le journal joint » le montre avant l'envoi.

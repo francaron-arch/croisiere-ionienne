@@ -16,4 +16,4 @@ Que l'équipage installe l'appli, et qu'un souci signalé arrive avec de quoi co
 - U507, E507, essai du robot dans agentique-test.py ; essais de l'installation au catalogue.
 
 ## Bilan (après le push)
-À compléter après la mise en production.
+En service le 27/12/2026 (3.1.0). Aucun défaut constaté à la mise en production ; l'arrivée du journal dans un vrai ticket reste à voir au premier souci signalé.

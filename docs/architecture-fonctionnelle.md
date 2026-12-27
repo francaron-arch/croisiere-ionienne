@@ -1,6 +1,6 @@
 # Architecture fonctionnelle
 
-État au 27/12/2026. En service chez l'équipage : v3.0.8.
+État au 27/12/2026. En service chez l'équipage : v3.1.0.
 
 Ce document dit **qui** fait **quoi**. Les règles détaillées de chaque fonction sont dans [SPECS.md](../SPECS.md).
 
@@ -56,11 +56,11 @@ Les règles de la base (le gardien, côté Google, qui accepte ou refuse chaque 
 
 ![Parcours clés](archi/2-parcours.png)
 
-1. **Arriver** : le skipper envoie le lien ; l'équipier l'ouvre, lit à quoi sert l'appli, écrit son prénom, installe l'appli. Si l'appli installée ne connaît pas l'invitation (cas de l'iPhone), il colle son lien depuis l'accueil.
+1. **Arriver** : le skipper envoie le lien ; l'équipier l'ouvre, feuillette les quatre pages d'accueil, écrit son prénom, installe l'appli. Si l'appli installée ne connaît pas l'invitation (cas de l'iPhone), il colle son lien depuis l'accueil.
 2. **D'une idée au programme** : un équipier propose un lieu (en liste, au bas de la journée voulue), les autres votent, le skipper le retient sur une journée ; carte et trajets se recalculent.
 3. **Annoncer** : le skipper écrit un message court, chacun le lit sur l'accueil et touche « OK, vu ».
 4. **Carnet** : on l'ouvre depuis l'accueil. Un équipier propose des photos (10 au plus d'un coup) ou un mot, seul le skipper publie, au besoin plusieurs propositions d'un toucher. Le carnet publié se lit comme « Notre semaine », puis jour par jour. Pendant la croisière, une photo du jour peut noter le lieu et le skipper peut toucher « On est là » : les escales où l'on est passé s'ajoutent à la journée, sans rien changer au programme. La météo de chaque journée finie (vent, ciel, houle, température de l'air et de l'eau, matin, midi et soir) est calculée par le téléphone du skipper quand il ouvre le carnet ; il peut la corriger. Fermer le panneau abandonne une correction non enregistrée ; une correction refusée revient à l'écran si le carnet est encore ouvert. La correction d'un souvenir (jour, mot, photo), elle, est gardée sur le téléphone tant qu'elle n'est pas enregistrée ou annulée.
-5. **Signaler** : « Une remarque sur l'appli ? » (équipier et skipper, pas le visiteur) envoie un message qui devient un ticket ; les erreurs de l'appli partent aussi.
+5. **Signaler** : « Une remarque sur l'appli ? » (équipier et skipper, pas le visiteur) envoie un message qui devient un ticket ; les erreurs de l'appli partent aussi. Un souci et une erreur emportent le journal des 10 dernières minutes (ce qui a été touché et les erreurs, rien de ce qui est écrit), montré avant l'envoi d'un souci.
 
 « **Voir comme mes proches** » : le skipper ouvre la vraie vue visiteur, puis revient. L'aperçu n'écrit rien dans la base ; juste avant, l'appli envoie la dernière version à la vitrine (et crée le lien, après accord, s'il n'existe pas).
 
