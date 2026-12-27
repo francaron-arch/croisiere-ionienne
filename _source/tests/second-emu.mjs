@@ -2,7 +2,8 @@
    c'est S.creerVoyage lui-même (_source/v3/fb/entree.js) qui écrit. Comptes et voyages inventés.
    Sommaire : N1 création complète, sans recoller les règles · N2 coupure après chaque étape, puis reprise · N3 deux appels
               à la fois · N4 qui lit et écrit ensuite · N5 équipier, inconnu, voyage déjà pris · N6 fiche skippers remise.
-   Joué deux fois : vraie appli, puis recette (données sous rec_).
+              · N7 recette ouverte sur une autre clé que la vraie appli (#469).
+   Joué deux fois : vraie appli, puis recette (données sous rec_) ; N7 à part, dans un troisième passage.
    Lancer : npx firebase emulators:exec --project demo-ion27 "node _source/tests/second-emu.mjs" */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,7 +16,7 @@ import { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, getDocs, d
 import { getAuth, signInAnonymously, connectAuthEmulator, GoogleAuthProvider, linkWithCredential } from 'firebase/auth';
 import { declarer } from './regles-emu.mjs';
 
-if (!process.argv[2]) { for (const m of ['appli', 'recette']) { const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), m], { stdio: 'inherit' }); if (r.status) process.exit(1); } process.exit(0); }
+if (!process.argv[2]) { for (const m of ['appli', 'recette', 'autre']) { const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), m], { stdio: 'inherit' }); if (r.status) process.exit(1); } process.exit(0); }
 const NOM = process.argv[2] === 'recette' ? 'recette' : undefined, REC = NOM ? 'rec_' : '', T = Date.now().toString(36);
 const K = 'croisiere-' + T, CODE = 'codeskipper-test', sha = x => createHash('sha256').update(x).digest('hex'), cle = p => (p + T + 'a'.repeat(24)).slice(0, 24);
 await declarer(K);
@@ -30,6 +31,24 @@ async function autre(google) { const app = initializeApp(CFG, 'x' + (n++)), db =
   await signInAnonymously(auth); if (google) { await linkWithCredential(auth.currentUser, gcred(google)); await auth.currentUser.getIdToken(true); } return { db, uid: auth.currentUser.uid }; }
 const refuse = (p, quoi) => assert.rejects(p, e => e.code === 'permission-denied', quoi);
 const code = (p, c, quoi) => assert.rejects(p, e => e.code === c, quoi);
+
+/* N7 (#469), passage « autre » : la recette est ouverte sur SA clé (R), pas sur celle de la vraie appli (K). Le compte est
+   propriétaire de la recette sans rattachement, rien n'existe sous R sans « rec_ », et sa fiche nomme K, écrite par la vraie
+   appli. Le second voyage se crée, la fiche n'est pas touchée ; fiche écrasée par la clé de recette : refus dit « pas-chef ». */
+if (process.argv[2] === 'autre') {
+  const R = 'recette-' + T; await declarer(K, R);
+  const { makeFire } = await import('../v3/fb/entree.js'), S = await makeFire(CFG, 'rec_' + R, EMU, 'recette'), app = getApp('recette'), db = getFirestore(app), at = p => doc(db, p), auth = getAuth(app);
+  await linkWithCredential(auth.currentUser, gcred('sk-autre-' + T)); await auth.currentUser.getIdToken(true);
+  await setDoc(at('trips/' + K + '/meta/skkey'), { code: CODE }); await setDoc(at('trips/' + K + '/skdev/' + S.uid), { code: CODE }); await setDoc(at('trips/' + K + '/meta/owner'), { uid: S.uid });
+  await setDoc(at('trips/rec_' + R + '/meta/owner'), { uid: S.uid }); await setDoc(at('skippers/' + S.uid), { k: K });
+  assert.deepEqual(await S.chefDe(R), { proprio: 0, rattache: 0 }, 'N7 : rien sous la clé de recette sans rec_');
+  const k = cle('n7'); assert.equal(await S.creerVoyage(k, cle('n7s'), CONTENU), true, 'N7 : création');
+  assert.equal((await getDoc(at('trips/rec_' + k + '/meta/owner'))).data().uid, S.uid, 'N7 : propriétaire'); assert.ok((await getDoc(at('trips/rec_' + k + '/voyage/contenu'))).exists(), 'N7 : contenu');
+  assert.equal((await getDoc(at('skippers/' + S.uid))).data().k, K, 'N7 : la fiche a été touchée'); assert.equal((await getDocs(collection(db, 'trips/' + K + '/voyage'))).size, 0, 'N7 : la vraie croisière a changé');
+  await setDoc(at('skippers/' + S.uid), { k: 'rec_' + R }); await code(S.creerVoyage(cle('n8'), cle('n8s'), CONTENU), 'pas-chef', 'N7 : fiche écrasée par la clé de recette');
+  assert.equal((await getDoc(at('skippers/' + S.uid))).data().k, 'rec_' + R, 'N7 : un refus a réécrit la fiche'); assert.ok(!(await getDoc(at('trips/rec_' + cle('n8') + '/meta/owner'))).exists(), 'N7 : voyage refusé mais commencé');
+  console.log('ok N7 recette sur une autre clé'); process.exit(0);
+}
 
 /* le skipper : l'appli elle-même, propriétaire Google de la vraie croisière et de sa recette */
 const { makeFire } = await import('../v3/fb/entree.js');
