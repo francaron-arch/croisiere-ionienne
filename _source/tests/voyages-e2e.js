@@ -221,6 +221,14 @@ T('E3963', 'Relance sur un voyage complet : prévenu avant, « Ne rien changer �
   ok(V.fiche.etat === 'complet' && V.fiche.reprise === false, 'fiche : ' + V.fiche.etat);
   return p;
 });
+T('E4691', 'Import refusé par la base avant toute écriture (#469) : le message renvoie à « Vérifier mon compte » ; coupé par le réseau, non', async () => {
+  const p = await page(); await ouvre(p, { panne: { apres: 0, code: 'permission-denied' } }); await mesVoyages(p); await importe(p, await fichier('coupe')); await fini(p, 'pause');
+  const t = await txt(p, '#vyB'); ok(/a refusé l'envoi/.test(t) && /Vérifier mon compte/.test(t) && /0 photos sur 5/.test(t), 'refus : ' + t);
+  ok(Object.keys((await etat(p)).voyages).length === 0, 'un voyage a été écrit malgré le refus'); await shot(p, 'E4691-refus');
+  await p.close();
+  const q = await page(); await ouvre(q, { panne: { apres: 0, code: 'unavailable' } }); await mesVoyages(q); await importe(q, await fichier('coupe')); await fini(q, 'pause');
+  const u = await txt(q, '#vyB'); ok(/réseau/.test(u) && !/Vérifier mon compte/.test(u), 'panne de réseau : ' + u); await q.close();
+});
 T('E3964', 'Fichiers refusés : pas un voyage, coupé, format plus récent, chacun avec sa phrase et sans rien écrire ; une photo illisible est refusée seule', async () => {
   const p = await page(); await ouvre(p); await mesVoyages(p); await clic(p, '[data-vy="importer"]');
   const essai = async (f, re) => { await choisit(p, f); await attend(p, () => VYT.E.imp && VYT.E.imp.etat !== 'lecture' && VYT.E.imp.etat !== 'choix', 'fichier lu'); const t = await txt(p, '#vyB [role="alert"]'); ok(re.test(t || ''), 'message : ' + t); ok(await has(p, '#vyFichier'), 'plus de choix de fichier'); };
