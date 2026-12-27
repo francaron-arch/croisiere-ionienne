@@ -5078,6 +5078,18 @@ const bloc = (p, j) => txt(p, '#cards .jour[data-j="' + j + '"]');
 const ajoute = async (p, j) => { await p.$eval('#cards [data-jadd="' + j + '"]', e => e.click()); await sleep(600); };
 const idees = p => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ion27db:demo')).ideas));
 const envoie = async p => { await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(800); };
+T('E3320', 'Liste : le skipper range les idées d\'un jour avec les flèches, l\'ordre reste ; un équipier n\'a pas de flèches (#332)', async () => {
+  const db = () => ({ ...DBE(), crew: CREW, ideas: { i1: { t: 'Plage', cat: 'plage', day: 'mar', at: 1, likes: {} }, i2: { t: 'Taverne', cat: 'resto', day: 'mar', at: 2, likes: {} } } });
+  const p = await page(); await open(p, { me: 'fran', sk: true, db: db() }); await enter(p); if (!(await cls(p, '#app', 'liste'))) await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="mar"]'); await sleep(600);
+  const ordre = () => p.$$eval('#cards .jour [data-ji]', l => l.map(e => e.dataset.ji).join());
+  ok((await ordre()) === 'i1,i2', 'ordre de départ : ' + await ordre());
+  await p.$eval('#cards [data-jm="-1"][data-id="i2"]', e => e.click()); await sleep(600); ok((await ordre()) === 'i2,i1', 'la flèche n\'a rien changé : ' + await ordre());
+  await p.reload({ waitUntil: 'load' }); await sleep(1500); await enter(p); if (!(await cls(p, '#app', 'liste'))) await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="mar"]'); await sleep(600);
+  ok((await ordre()) === 'i2,i1', 'ordre perdu au retour : ' + await ordre()); await noOverflow(p, 'flèches');
+  const q = await page(); await open(q, { me: 'paul', db: db() }); await enter(q); if (!(await cls(q, '#app', 'liste'))) await q.click('#vueB'); await sleep(400);
+  ok(!(await q.$('#cards [data-jm]')), 'flèches montrées à un équipier'); await q.ctx.close();
+  return p;
+});
 T('E316', 'Liste : « Ajouter à … » au bas de chaque journée, l\'idée reste sous son jour (#316)', async () => {
   const p = await page(NARROW); await open(p, { me: 'paul', db: DBE() }); await enter(p); await p.click('#vueB'); await sleep(500);
   ok((await jours(p)) === 'sam,dim,lun,mar,mer,jeu,ven,s28', 'les 8 jours en semaine : ' + await jours(p));

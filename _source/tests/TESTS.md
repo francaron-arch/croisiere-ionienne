@@ -383,6 +383,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E27 | Carnet : modifier (skipper tout, équipier sa proposition), photo retirée, souvenir vide refusé, proposition publiée entre-temps | auto |
 | E4490 | Idées : menu « Voir » à partir de dix, filtre gardé après un vote, oublié en quittant la page (#449) | auto |
 | E4160 | Messages de l'accueil : double toucher sur « OK » sans effet derrière, « OK, vu » tient quand la mémoire refuse, fenêtre qui défile (#416) | auto |
+| E3320 | Liste : le skipper range les idées d’un jour avec les flèches, l’ordre reste, rien pour un équipier (#332) | auto |
 | E4950 | Grand écran (ordinateur, tablette) : accueil et barre centrés ; le téléphone ne change pas (#495) | auto |
 | E5100 | La même barre en bas partout : écran ouvert surligné, boutons en double partis, « Plus » par-dessus, saisie commencée protégée, libellés entiers à 320 (#510) | auto |
 | E5101 | La barre du bas reste dans « Mes voyages » et un voyage passé ; un onglet en sort (#510) | auto (voyages-e2e.js) |

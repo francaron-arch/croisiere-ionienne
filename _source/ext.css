@@ -628,6 +628,8 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .jour button{min-height:44px;display:flex;align-items:center;gap:8px;text-align:left;background:none;border:1px dashed var(--line);border-radius:12px;padding:8px 12px;color:var(--ink);font:inherit;cursor:pointer}
 .jour .ji small{display:block;color:var(--muted)}
 .jour .ja,.jour .jp{justify-content:center;border:0;font-weight:800}
+/* ranger les idées (#332) : la ligne prend la place, deux flèches à droite */
+.jour .jr{display:flex;gap:4px}.jour .jr .ji{flex:1;min-width:0}.jour .jr .jm{flex:none;width:44px;justify-content:center;padding:0;border-style:solid}.jour .jr .jm:disabled{opacity:.3}
 .frm details.plus summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:800}
 .frm details.plus{display:flex;flex-direction:column;gap:12px}
 /* carnet : photos de la feuille d'ajout et envoi en attente (#315) */

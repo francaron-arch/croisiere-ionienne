@@ -107,6 +107,7 @@ function cleanDays(src){const out={};if(!src||typeof src!=="object")return out;
     const s=v=>String(v==null?"":v),h=Array.isArray(d.horaires)?d.horaires:d.tl; /* tl : ancienne forme du mode démo */
     if(Array.isArray(h))q.tl=h.filter(r=>r&&typeof r==="object").map(r=>Array.isArray(r)?[s(r[0]),s(r[1])]:[s(r.h),s(r.x)]);
     if(Array.isArray(d.seq))q.seq=d.seq.filter(okId);
+    if(Array.isArray(d.ordre))q.ordre=d.ordre.filter(okId);
     if(numOf(d.maj)>0)q.maj=d.maj;
     out[id]=q}
   return out}
@@ -622,9 +623,13 @@ function dayAlerts(d){const a=[],r=VOYAGE.roles,R=VOYAGE.regles||{};if(d.id===r.
 /* Une idée n'est « au programme » que si sa fiche existe encore : supprimée, elle redevient à retenir. */
 const ideaInProg=(i,prog)=>!!i.prog&&!(prog&&prog[i.prog]&&prog[i.prog]._del);
 /* Les propositions d'un jour, sous la journée en liste (#316) : pas encore au programme, les plus soutenues
-   d'abord, puis les plus anciennes. */
-function ideesDuJour(ideas,day,prog,ids){const n=i=>Object.values(voixPresentes(i.likes,ids)).filter(Boolean).length;
-  return ideas.filter(i=>i.day===day&&!ideaInProg(i,prog)).sort((a,b)=>n(b)-n(a)||(a.at||0)-(b.at||0))}
+   d'abord, puis les plus anciennes. ordre : le rang choisi par le skipper (#332) passe devant ; une idée arrivée
+   depuis se range à la suite, selon les voix. */
+function ideesDuJour(ideas,day,prog,ids,ordre){const n=i=>Object.values(voixPresentes(i.likes,ids)).filter(Boolean).length,
+  r=i=>{const k=(ordre||[]).indexOf(i.id);return k<0?1e9:k};
+  return ideas.filter(i=>i.day===day&&!ideaInProg(i,prog)).sort((a,b)=>r(a)-r(b)||n(b)-n(a)||(a.at||0)-(b.at||0))}
+/* Monter (-1) ou descendre (+1) une idée d'un rang ; aux deux bouts, rien ne bouge. */
+function deplaceId(ids,id,pas){const L=ids.slice(),k=L.indexOf(id),n=k+pas;if(k<0||n<0||n>=L.length)return L;L[k]=L[n];L[n]=id;return L}
 /* Où clore chaque journée dans la liste de la semaine (#316). cartes : le jour de chaque carte, dans l'ordre
    affiché ("" pour le résumé) ; jours : les jours du voyage. Rend, dans l'ordre des jours, la carte après
    laquelle poser la journée, et si elle n'a aucune carte (il lui faut alors son titre). */

@@ -5,6 +5,7 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 Dans la vraie appli : 3.1.0
 
 ## 3.2.0 · 28/12
+- Liste du programme : le skipper range les idées de chaque jour avec deux flèches.
 - Voyages passés : la carte sans réseau a des côtes plus fines.
 - Sur ordinateur et tablette, l'accueil et la barre du bas sont centrés et les boutons se mettent côte à côte.
 - La même barre en bas sur tous les écrans, voyages passés compris : Accueil, Programme, Équipage, Infos, Plus. Les boutons du haut qui faisaient double emploi sont partis.
