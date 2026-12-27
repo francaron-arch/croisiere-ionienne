@@ -2372,7 +2372,7 @@ test('U4060 ajouter (#406) : filtre de relecture, nom affiché, numéros, envoi 
 /* ---------- l'Ionienne en base (3.0, ticket 440) ---------- voyage inventé : contenu-invente.js */
 const CI = require('./contenu-invente.js');
 const CVF = (() => { const b = {}; vm.createContext(b); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'v3', 'contenu-format.js'), 'utf8') +
-  ';globalThis.CVF={cvMax,cvJ,cvTexte,cvBalisesOk,cvPublic,cvLire,cvHtml,cvChamps,cvLit,cvPose,cvNeuf,cvChange,cvOrigine,cvAnnulable,cvAnnule,cvVisiteur,cvPhotos,cvGestes,cvDefait,cvEmpreinte}', b); return b.CVF; })();
+  ';globalThis.CVF={cvMax,cvJ,cvTexte,cvBalisesOk,cvPublic,cvLire,cvHtml,cvChamps,cvLit,cvPose,cvNeuf,cvChange,cvOrigine,cvAnnule,cvVisiteur,cvPhotos,cvImagesPerdues,cvGestes,cvDefait,cvEmpreinte}', b); return b.CVF; })();
 const cvDoc = (c = CI.contenu()) => { const r = CVF.cvNeuf(c, CI.ctx(), 1, 'revisiona1'); assert.ok(r.doc, 'contenu inventé refusé : ' + r.dit); return r.doc; };
 const cvRefus = casse => { const c = CI.contenu(); casse(c); return CVF.cvLire({ format: 1, voy: 'essai', rev: 'revisiona1', c }, CI.ctx()).erreur || ''; };
 
@@ -2392,7 +2392,7 @@ test('U4402 contenu refusé en entier au premier défaut : format, voyage, taill
     'fuseau inconnu': c => { c.voyage.fuseau = 'Lune/Mer'; }, 'escale inconnue dans un jour': c => { c.jours[0].stops = ['rien']; }, 'trajet inconnu': c => { c.jours[0].segs = ['rien']; }, 'tracé que l\'appli ne sait pas dessiner': c => { c.segs['ile-cap'] = ['ile', 'cap']; },
     'nuit inconnue': c => { c.jours[0].night = 'rien'; }, 'photo inconnue': c => { c.stops[1].ph = 'rien'; }, 'photo d\'accueil inconnue': c => { c.slides = ['rien']; }, 'plus de photo d\'accueil': c => { c.slides = []; }, 'base qui n\'en est pas une': c => { c.voyage.roles.base = 'ile'; },
     'lien javascript': c => { c.ph.p1.u = 'javascript:alert(1)'; }, 'lien avec guillemet': c => { c.stops[1].navily = 'https://example.com/"onerror=x'; }, 'couleur piégée': c => { c.jours[0].c = 'red;x:url(y)'; }, 'numéro piégé': c => { c.urg[0].tel = '112" onclick'; },
-    'sens de lecture retourné': c => { c.accueil.titre = 'a\u202eb'; }, 'texte trop long': c => { c.accueil.titre = 'x'.repeat(91); }, 'passage caché mal fermé': c => { c.accueil.texte = 'a [[b'; }, 'bloc inconnu': c => { c.pages.bateau[3].b = 'script'; },
+    'sens de lecture retourné': c => { c.accueil.titre = 'a\u202eb'; }, 'texte trop long': c => { c.accueil.titre = 'x'.repeat(91); }, 'passage « caché » dans un texte qui ne sait pas cacher': c => { c.checks[0].x = 'Bon [[40 €]]'; }, 'pareil dans le sac': c => { c.sac[0].nom = '[[x]]'; }, 'passage caché mal fermé': c => { c.accueil.texte = 'a [[b'; }, 'bloc inconnu': c => { c.pages.bateau[3].b = 'script'; },
     'apparence inventée': c => { c.pages.bateau[4].s = 'color:red'; }, 'élément fixe retiré': c => { c.pages.eau = []; }, 'élément fixe en double': c => { c.pages.eau.push({ id: 'zz', b: 'fixe', w: 'water' }); }, 'groupe de sac inconnu': c => { c.sac[0].groupe = 'rien'; },
     'option longue à moitié': c => { c.voyage.roles.longues = ['a10']; }, 'clé piégée': c => { c.segs = JSON.parse('{"__proto__":["base","ile"],"base-ile":["base","ile"]}'); } };
   for (const k in cas) assert.ok(cvRefus(cas[k]), k + ' : accepté');
@@ -2415,15 +2415,20 @@ test('U4404 changer un texte : noté avec son ancienne valeur ; changé ailleurs
   /* un champ qui n'est pas dans l'écran ne se change pas par là */
   for (const ch of ['urg', 'stops', 'voyage.depart', 'constructor.x', 'pages.bateau.f0']) { const x = CVF.cvChange(d, ch, CVF.cvLit(d.c, ch), 'x', X, 2, 'revisionb2'); assert.ok(x.erreur, ch + ' modifiable'); }
 });
-test('U4405 annuler : d\'un coup, dans l\'ordre, et l\'annulation s\'annule ; remettre l\'origine aussi', () => {
-  const X = CI.ctx(), a = CVF.cvChange(cvDoc(), 'accueil.titre', 'Grand titre', 'Un', X, 2, 'revisionb2').doc, b = CVF.cvChange(a, 'accueil.texte', 'Avec {bateau}', 'Deux', X, 3, 'revisionc3').doc, c = CVF.cvChange(b, 'accueil.titre', 'Un', 'Trois', X, 4, 'revisiond4').doc;
-  assert.equal(CVF.cvAnnule(c, 'revisionb2', X, 5, 'revisione5').erreur, 'recouvert'); assert.equal(CVF.cvAnnule(c, 'revisionc3', X, 5, 'revisione5').doc.c.accueil.texte, 'Avec {bateau}', 'un autre champ peut s\'annuler');
-  const e = CVF.cvAnnule(c, 'revisiond4', X, 5, 'revisione5').doc; assert.equal(e.c.accueil.titre, 'Un'); assert.equal(CVF.cvAnnule(e, 'revisione5', X, 6, 'revisionf6').doc.c.accueil.titre, 'Trois');
-  assert.equal(CVF.cvAnnule(c, 'inconnue99', X, 5, 'revisione5').erreur, 'recouvert');
-  const o = CVF.cvOrigine(c, CI.contenu(), X, 7, 'revisiong7').doc; assert.equal(CVF.cvJ(o.c), CVF.cvJ(CI.contenu())); assert.equal(CVF.cvAnnulable(o, 'revisiond4').length > 0, true, 'recouvert par le retour à l\'origine');
-  assert.equal(CVF.cvAnnule(o, 'revisiong7', X, 8, 'revisionh8').doc.c.accueil.titre, 'Trois');
-  /* contenu devenu illisible : l'origine se remet quand même */
-  const casse = Object.assign({}, c, { c: {} }); assert.equal(CVF.cvJ(CVF.cvOrigine(casse, CI.contenu(), X, 7, 'revisiong7').doc.c), CVF.cvJ(CI.contenu()));
+test('U4405 annuler : pas à pas jusqu\'au premier texte, et l\'annulation s\'annule ; remettre l\'origine aussi', () => {
+  const X = CI.ctx(), nul = (d, r, n) => CVF.cvAnnule(d, r, X, n, 'revisionx' + n), a = CVF.cvChange(cvDoc(), 'accueil.titre', 'Grand titre', 'Un', X, 2, 'revisionb2').doc, b = CVF.cvChange(a, 'accueil.texte', 'Avec {bateau}', 'Deux', X, 3, 'revisionc3').doc, c = CVF.cvChange(b, 'accueil.titre', 'Un', 'Trois', X, 4, 'revisiond4').doc;
+  assert.equal(nul(c, 'revisionb2', 5).erreur, 'recouvert'); assert.equal(nul(c, 'revisionc3', 5).doc.c.accueil.texte, 'Avec {bateau}', 'un autre champ peut s\'annuler');
+  /* deux changements du même texte : les deux s'annulent, l'un après l'autre */
+  const e = nul(c, 'revisiond4', 5).doc, f = nul(e, 'revisionb2', 6).doc; assert.equal(e.c.accueil.titre, 'Un'); assert.equal(f.c.accueil.titre, 'Grand titre'); assert.equal(f.c.accueil.texte, 'Deux');
+  assert.equal(nul(e, 'revisionx5', 6).doc.c.accueil.titre, 'Trois', 'annuler l\'annulation'); assert.equal(nul(c, 'inconnue99', 5).erreur, 'recouvert');
+  const o = CVF.cvOrigine(c, CI.contenu(), X, 7, 'revisiong7').doc; assert.equal(CVF.cvJ(o.c), CVF.cvJ(CI.contenu())); assert.equal(nul(o, 'revisiond4', 8).erreur, 'recouvert', 'recouvert par le retour à l\'origine');
+  const g = nul(o, 'revisiong7', 8).doc; assert.equal(g.c.accueil.titre, 'Trois'); assert.equal(nul(g, 'revisiond4', 9).doc.c.accueil.titre, 'Un', 'après l\'annulation de l\'origine, le reste s\'annule'); assert.equal(CVF.cvJ(nul(g, 'revisionx8', 9).doc.c), CVF.cvJ(CI.contenu()));
+  /* contenu illisible : l'origine se remet quand même, sans promettre de retour */
+  const h = CVF.cvOrigine(Object.assign({}, c, { c: {} }), CI.contenu(), X, 7, 'revisiong7').doc; assert.equal(CVF.cvJ(h.c), CVF.cvJ(CI.contenu())); assert.equal(nul(h, 'revisiong7', 8).erreur, 'recouvert');
+});
+test('U4411 contenu copié par une version plus ancienne : un lieu, une photo ou un trajet ajoutés ensuite dans le code ne le rendent pas illisible', () => {
+  const X = CI.ctx(); X.lieux.push('neuf', 'neuve'); X.sorties.push('neuve'); X.photos.push('p3'); X.traces.push('ile-neuf');
+  const c = CI.contenu(); c.accueil.titre = 'À garder'; const r = CVF.cvLire({ format: 1, voy: 'essai', rev: 'revisiona1', c }, X); assert.equal(r.erreur, undefined); assert.equal(r.c.accueil.titre, 'À garder');
 });
 test('U4406 l\'historique est borné : en nombre et en octets, les plus vieux partent', () => {
   const X = CI.ctx(); let d = cvDoc(), v = 'Avec {bateau}'; for (let i = 0; i < 30; i++) { const n = 'Texte ' + i; d = CVF.cvChange(d, 'accueil.texte', v, n, X, i + 2, 'revision' + (10 + i)).doc; v = n; }
@@ -2436,9 +2441,13 @@ test('U4407 vitrine des visiteurs : sans budget, sans passage caché, sans prix,
   assert.ok(v, 'pas de vitrine'); for (const s of ['prix secret', 'Prix inventé', '12 €', '100 €', 'tout caché', 'histo', 'l_ile', '[[']) assert.ok(!t.includes(s), 'dans la vitrine : ' + s);
   assert.equal(v.c.pages.bateau[4].x, 'Vu  ici'); assert.equal(v.c.accueil.titre, 'Essai inventé'); assert.equal(CVF.cvLire(v, CI.ctx()).erreur, undefined);
 });
-test('U4408 photos des lieux : une vraie image JPEG, un lieu au nom sûr, une légende courte', () => {
-  const j = 'data:image/jpeg;base64,AAAA', P = CVF.cvPhotos([{ id: 'ph-ile', img: j, mot: 'x'.repeat(300) }, { id: 'ph-b', img: 'https://x.y/z.jpg' }, { id: 'ph-c', img: 'data:image/svg+xml;base64,AAAA' }, { id: 'ph-d', img: j + '"onerror="x' }, { id: 'ph-e', img: '' }, { id: 'ph-__proto__', img: j }, { id: 'contenu', img: j }, null, { id: 'ph-f', img: j + 'A'.repeat(360000) }, { id: 'ph-g', img: j, mot: 5 }]);
-  assert.equal(Object.keys(P).join(), 'ile,g'); assert.equal(P.ile.mot.length, 120); assert.equal(P.g.mot, ''); assert.equal(Object.keys(CVF.cvPhotos('x')).length, 0);
+test('U4408 photos des lieux : une vraie image JPEG, un lieu au nom sûr, une légende courte ; une image reste tant qu\'un geste peut la rendre', () => {
+  const j = 'data:image/jpeg;base64,AAAA', im = (id, img) => ({ id, img }), ph = (l, i, x) => Object.assign({ id: 'ph-' + l, im: i }, x);
+  const P = CVF.cvPhotos([im('im-aaaaaaaa', j), im('im-bbbbbbbb', 'https://x.y/z.jpg'), im('im-cccccccc', 'data:image/svg+xml;base64,AAAA'), im('im-dddddddd', j + '"onerror="x'), im('im-eeeeeeee', j + 'A'.repeat(300000)),
+    ph('ile', 'im-aaaaaaaa', { mot: 'x'.repeat(300), o: 'p1' }), ph('b', 'im-bbbbbbbb'), ph('c', 'im-cccccccc'), ph('d', 'im-dddddddd'), ph('e', 'im-eeeeeeee'), ph('f', ''), ph('g', 'im-absente1'), ph('__proto__', 'im-aaaaaaaa'), ph('h', 'im-aaaaaaaa', { mot: 5 }), null]);
+  assert.equal(Object.keys(P).join(), 'ile,h'); assert.equal(P.ile.mot.length, 120); assert.equal(P.ile.o, 'p1'); assert.equal(P.h.mot, ''); assert.equal(Object.keys(CVF.cvPhotos('x')).length, 0);
+  const g = { e: [{ c: 'voyage', id: 'ph-ile', av: '{"im":"im-avant000"}', ap: '{"im":"im-aaaaaaaa"}' }] }, D = ['im-avant000', 'im-aaaaaaaa', 'im-perdue00'].map(x => im(x, j)).concat(ph('ile', 'im-aaaaaaaa'));
+  assert.equal(CVF.cvImagesPerdues(D, [g]).join(), 'im-perdue00'); assert.equal(CVF.cvImagesPerdues(D, []).join(), 'im-avant000,im-perdue00');
 });
 test('U4409 défaire un geste : la fiche d\'avant revient ; changée depuis, on n\'y touche pas ; un lieu ajouté est écarté', () => {
   const g = (c, id, av, ap) => ({ id: 'g-abcdefgh-1', at: 5, nom: 'x', e: [{ c, id, av: av ? CVF.cvJ(av) : '', ap: CVF.cvJ(ap) }] }), S = CVF.cvJ, O = ['ile'];

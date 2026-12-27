@@ -5,7 +5,7 @@
    le même à l'octet près. La recette charge la sortie de ce fichier (_source/v3/fb/fb.js, fabriquée par
    build_repo.py --fb). Les ajouts retrouvent la connexion déjà ouverte par fb-entry.js, par le nom de l'appli. */
 import {getApp,getApps,initializeApp} from "firebase/app";
-import {getFirestore,initializeFirestore,connectFirestoreEmulator,doc,getDocFromServer,runTransaction,waitForPendingWrites,writeBatch} from "firebase/firestore";
+import {getFirestore,initializeFirestore,connectFirestoreEmulator,doc,getDocFromServer,runTransaction,waitForPendingWrites,writeBatch,onSnapshot} from "firebase/firestore";
 import {getAuth,connectAuthEmulator,GoogleAuthProvider,signInWithPopup,signInWithCredential,linkWithCredential} from "firebase/auth";
 import {accesVoyages} from "./voyages.js";
 import {makeFire as makeFire2} from "../../fb-entry.js";
@@ -61,6 +61,8 @@ export async function makeFire(cfg,K,emu,name){
   S.contenu=async make=>{if(navigator.onLine===false)throw{code:"unavailable"};
     try{await withTimeout(waitForPendingWrites(db),10000)}catch(_){throw{code:"unavailable"}} /* rien n'est parti */
     return delai(runTransaction(db,async t=>{const s=await t.get(cref),r=make(s.exists()?s.data():null);if(r.doc)t.set(cref,r.doc);return r},{maxAttempts:1}),15000)};
+  /* le contenu seul, en direct : il arrive avant les photos rangées à côté de lui */
+  S.suisContenu=(cb,rate)=>onSnapshot(cref,{includeMetadataChanges:true},s=>cb(s.exists()?s.data():null,{cache:s.metadata.fromCache,pending:s.metadata.hasPendingWrites}),rate);
   /* plusieurs écritures en un seul envoi, gardé pour plus tard sans réseau : [dossier, id, fiche ou null pour supprimer, fusion] */
   S.lot=L=>{const f=e=>{console.warn("write",e);if(S.onError)S.onError(e)};
     try{const b=writeBatch(db);L.forEach(([c,id,v,m])=>{const r=doc(db,"trips/"+K+"/"+c+"/"+id);if(v)b.set(r,v,{merge:!!m});else b.delete(r)});b.commit().catch(f)}catch(e){f(e)}};

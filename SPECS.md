@@ -740,21 +740,21 @@ Mise à jour le 26/12, v2.24.3 ✅.
 **Copier et lire**
 - Quand je suis skipper, je vois « Modifier le voyage » dans le menu « Skipper ». La première fois, « Copier l'Ionienne dans la base » y range tout le contenu livré avec l'appli : rien ne change à l'écran, pour personne.
 - Quand un équipier ou un visiteur ouvre l'appli, il voit le contenu de la base. Sans réseau, il voit le dernier reçu, complet. S'il n'a jamais rien reçu, le voyage livré avec l'appli, et l'accueil dit « Copie de secours ».
-- Quand le contenu en base est illisible (abîmé, d'une version plus récente, un renvoi vers un lieu inconnu), il est ignoré en entier : la dernière version bonne reste et l'accueil le dit. Une version qui empêche l'appli de s'ouvrir est écartée d'elle-même.
+- Quand le contenu en base est illisible (abîmé, d'une version plus récente, un renvoi vers un lieu inconnu), il est ignoré en entier : la dernière version bonne reste et l'accueil le dit. Une version qui empêche l'appli de s'ouvrir est écartée après trois essais. Une mise à jour de l'appli qui ajoute un lieu ne rend pas le contenu déjà copié illisible.
 - Quand une nouvelle version arrive, l'appli se rouvre seule si je suis sur l'accueil sans rien faire, une fois ; sinon une pastille « Le voyage a changé · Afficher » attend mon geste. Une saisie n'est jamais perdue.
 
 **Modifier (skipper, avec du réseau)**
-- Accueil (nom, ligne du haut, titre, texte, photos qui défilent), pages Infos, spots vérifiés, « Mon sac ». Dans les textes : `**gras**`, `[[caché aux visiteurs]]`, `[lien](https://…)`, `{bateau}` ; tout le reste s'affiche tel quel.
+- Accueil (nom, ligne du haut, titre, texte, photos qui défilent), pages Infos, spots vérifiés, « Mon sac ». Dans les textes : `**gras**`, `[[caché aux visiteurs]]`, `[lien](https://…)`, `{bateau}` ; tout le reste s'affiche tel quel. Dans « Mon sac », les spots vérifiés et le nom du voyage, `[[…]]` est refusé : il n'y cacherait rien.
 - Quand le même texte a changé sur un autre téléphone pendant que j'écrivais, je vois les deux et je choisis. Deux textes différents : les deux restent.
 - Hors ligne, refus ou réponse qui tarde : l'écran le dit et garde ma saisie.
 - Un lieu ou une journée se modifie comme avant, par sa fiche (`prog`, `days`). En plus, « Prendre une photo de mon téléphone », avec une légende ; une version sans la 3.0 et les visiteurs voient la photo d'origine.
 
 **Annuler**
-- « Derniers changements » liste les vingt derniers textes et les vingt derniers gestes sur les fiches et journées, chacun avec « Annuler », qui s'annule aussi. Refusé, avec la raison, si un changement plus récent le recouvre.
-- « Remettre le contenu d'origine » reprend les textes livrés avec l'appli (annulable) ; les fiches et journées modifiées restent.
+- « Derniers changements » liste les vingt derniers textes et les vingt derniers gestes sur les fiches, les journées et les photos, chacun avec « Annuler », qui s'annule aussi. Deux changements du même texte s'annulent l'un après l'autre. Il faut du réseau. Refusé, avec la raison, si un changement plus récent le recouvre.
+- « Remettre le contenu d'origine » reprend les textes livrés avec l'appli (annulable, sauf si le contenu en base était illisible : l'écran prévient) ; les fiches et journées modifiées restent.
 - « Effacer cette liste » retire les anciens textes de la base (tout l'équipage peut techniquement les lire).
 
-**Visiteurs** : la vitrine porte le contenu sans budget, passages cachés, prix, historique ni photo du téléphone. Lien coupé : la copie quitte le téléphone.
+**Visiteurs** : la vue des proches n'est publiée qu'une fois le contenu reçu ; la vitrine porte le contenu sans budget, passages cachés, prix, historique ni photo du téléphone. Lien coupé : la copie quitte le téléphone.
 **Pas modifiable ici** : dates, numéros d'urgence, montants du budget, ajout ou retrait d'un bloc de page Infos.
 
 ### Voyages passés : importer, lire, carte, « Mes voyages » (#396, #397, #398, #400)

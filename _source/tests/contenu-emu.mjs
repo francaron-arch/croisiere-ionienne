@@ -31,14 +31,14 @@ const s1 = await skipper(true), s2 = await skipper(false), eq = await appli();
 await setDoc(s1.at('voyage/contenu'), plat(neuf));
 const lu = (await getDoc(eq.at('voyage/contenu'))).data(), r = CVF.cvLire(lu, X); assert.equal(r.erreur, undefined); assert.equal(CVF.cvJ(r.c), CVF.cvJ(neuf.c), 'changé par la base');
 { const b = writeBatch(s1.db); b.set(s1.at('prog/ile'), { short: 'Neuf', maj: 1 }, { merge: true }); b.set(s1.at('voyage/g-abcdefgh-123456'), { at: 1, nom: 'Île', e: [{ c: 'prog', id: 'ile', av: '', ap: '{"short":"Neuf"}' }] }); await b.commit(); }
-await setDoc(s1.at('voyage/ph-ile'), { img: 'data:image/jpeg;base64,' + 'A'.repeat(299900), mot: '', at: 1 });
-assert.equal((await getDocs(collection(eq.db, B + '/voyage'))).size, 3, 'l\'équipage ne lit pas tout');
+await setDoc(s1.at('voyage/im-abcdefgh'), { img: 'data:image/jpeg;base64,' + 'A'.repeat(200000), at: 1 }); await setDoc(s1.at('voyage/ph-ile'), { im: 'im-abcdefgh', mot: '', o: '', maj: 1 });
+assert.equal((await getDocs(collection(eq.db, B + '/voyage'))).size, 4, 'l\'équipage ne lit pas tout');
 console.log('ok K1 le skipper copie, change et range');
 
 /* K2 */
 const inconnu = await appli();
 for (const [qui, x] of [['équipier', eq], ['inconnu', inconnu]]) {
-  for (const p of ['voyage/contenu', 'voyage/ph-ile', 'voyage/ph-autre', 'voyage/g-abcdefgh-999999', 'voyage/fiche', 'prog/ile', 'days/a10']) await refuse(setDoc(x.at(p), { at: 1 }), qui + ' écrit ' + p);
+  for (const p of ['voyage/contenu', 'voyage/ph-ile', 'voyage/ph-autre', 'voyage/im-abcdefgh', 'voyage/g-abcdefgh-999999', 'voyage/fiche', 'prog/ile', 'days/a10']) await refuse(setDoc(x.at(p), { at: 1 }), qui + ' écrit ' + p);
   await refuse(updateDoc(x.at('voyage/contenu'), { rev: 'piratage1' }), qui + ' change'); await refuse(deleteDoc(x.at('voyage/contenu')), qui + ' efface'); await refuse(deleteDoc(x.at('voyage/g-abcdefgh-123456')), qui + ' efface un geste');
   const b = writeBatch(x.db); b.set(x.at('voyage/g-abcdefgh-999999'), { at: 1 }); await refuse(b.commit(), qui + ' en lot'); }
 console.log('ok K2 équipier et inconnu refusés');

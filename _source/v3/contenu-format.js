@@ -6,7 +6,7 @@
    remplace le précédent en entier, on ne complète jamais ce qui manque avec les données du code. */
 
 /* ---------- outils ---------- */
-function cvMax(){return{format:1,c:200000,doc:700000,histo:250000,gestes:20,changements:20,lieux:24}}
+function cvMax(){return{format:1,c:200000,doc:700000,histo:250000,gestes:20,changements:20,lieux:24,image:200000}}
 /* texte d'une valeur, clés rangées : la base ne rend pas les champs dans l'ordre où on les a écrits */
 function cvJ(v){return JSON.stringify(v,(_,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((r,k)=>{r[k]=x[k];return r},{}):x)}
 function cvCopie(v){return JSON.parse(JSON.stringify(v))}
@@ -18,7 +18,7 @@ function cvEsc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;
 /* ---------- textes à balises légères ----------
    **gras**, [[caché aux visiteurs]], [texte](https://…), {bateau}. Rien d'autre n'est compris : le reste s'affiche
    tel quel, échappé. */
-function cvLienOk(u){return/^https:\/\/[^\s"'<>`\\()]+$/.test(u)}
+function cvLienOk(u){return/^https:\/\/[^\s"'<>`\\()[\]]+$/.test(u)}
 /* un « [[ » mal fermé partirait en clair chez les visiteurs : le texte est refusé ; pas de passage caché dans un autre */
 function cvBalisesOk(x){return!/\[\[|\]\]/.test(String(x).replace(/\[\[(?:(?!\[\[|\]\]).)+\]\]/g,""))}
 function cvTexte(x){return cvEsc(x).replace(/\[([^[\]]+)\]\((https:\/\/[^\s()]+)\)/g,(m,t,u)=>!/&(?!amp;)/.test(u)&&cvLienOk(u.replace(/&amp;/g,"&"))?'<a href="'+u+'" target="_blank" rel="noopener">'+t+"</a>":m)
@@ -31,6 +31,8 @@ function cvT(max,min){return(v,ou)=>{if(typeof v!=="string")cvNon(ou,"un texte e
   if(/[\u0000-\u0008\u000b-\u001f\u202a-\u202e\u2066-\u2069]/.test(v))cvNon(ou,"caractère interdit");return v}}
 /* texte qui comprend les balises légères */
 function cvTB(max,min){const t=cvT(max,min);return(v,ou)=>{v=t(v,ou);if(!cvBalisesOk(v))cvNon(ou,"« [[ » sans « ]] »");return v}}
+/* texte affiché tel quel : « [[…]] » n'y cacherait rien aux visiteurs, il est donc refusé */
+function cvTS(max,min){const t=cvT(max,min);return(v,ou)=>{v=t(v,ou);if(/\[\[|\]\]/.test(v))cvNon(ou,"« [[…]] » ne cache rien ici : retire-le");return v}}
 function cvR(re,quoi){return(v,ou)=>typeof v==="string"&&re.test(v)?v:cvNon(ou,quoi||"forme inattendue")}
 function cvN(a,b){return(v,ou)=>typeof v==="number"&&v>=a&&v<=b?v:cvNon(ou,"nombre entre "+a+" et "+b)}
 function cvB(){return(v,ou)=>v===true||v===false||v===0||v===1?v:cvNon(ou,"oui ou non")}
@@ -65,7 +67,7 @@ function cvForme(){const jour=cvR(/^[a-z0-9]{3}$/,"identifiant de jour"),date=cv
   trajet=(v,ou)=>{const r=cvL(cle,2,2)(v,ou);return r},groupes=cvL(cvO({id:cle,titre:cvT(60,1)}),12);
   const pages={};for(const p in cvPagesFixes())pages[p]=cvL(cvBloc(p),40);
   return cvO({
-    voyage:cvO({nom:cvT(80,1),zone:cle,depart:heure,retour:heure,jours:cvL(cvO({id:jour,le:date}),40,2),fuseau:cvR(/^[A-Za-z_]+(\/[A-Za-z_+-]+){0,2}$/,"fuseau"),decalage:cvR(/^[+-]\d\d:\d\d$/,"décalage horaire"),
+    voyage:cvO({nom:cvTS(80,1),zone:cle,depart:heure,retour:heure,jours:cvL(cvO({id:jour,le:date}),40,2),fuseau:cvR(/^[A-Za-z_]+(\/[A-Za-z_+-]+){0,2}$/,"fuseau"),decalage:cvR(/^[+-]\d\d:\d\d$/,"décalage horaire"),
       roles:cvO({premier:jour,dernier:jour,finNav:jour,parDefaut:jour,"avantLongues?":jour,"longues?":cvL(jour,2),base:cle,"premierSoir?":cle,"debutLongue?":cvO({"escales?":cvL(cle,20),"sorties?":cvL(cle,20)})}),
       "longue?":cvO({legende:court,semaine:court,jours:cvM(court,2)}),"cadres?":cvO({"premier?":cvL(pt,20,2),"dernier?":cvL(pt,20,2)}),noeuds:cvN(1,30),
       "regles?":cvO({"milles?":cvN(1,300),"nuit?":cvB(),"premier?":cvO({milles:cvN(0,300),dit}),"retour?":cvO({heures:cvN(0,24),escaleH:cvN(0,24),dit})}),
@@ -76,13 +78,13 @@ function cvForme(){const jour=cvR(/^[a-z0-9]{3}$/,"identifiant de jour"),date=cv
     ph:cvM(cvO({a:cvT(120),u:url,c:cvT(200),"l?":cvT(40)}),200),slides:cvL(cvT(66,1),12,1),
     abris:cvM(cvO({de:cvN(0,360),a:cvN(0,360),vent:court,source:court}),80),navily:cvM(cvR(/^[a-z]+\/[a-z0-9-]+\/\d+$/,"adresse Navily"),80),
     gmaps:cvM(cvO({n:court,la,lo,q:court}),80),mcons:cvL(cvO({n:court,la,lo,u:url}),60,1),
-    checks:cvL(cvO({e:cvParmi(["ok","warn","no"]),t:cvT(80,1),x:cvT(600),s:cvT(200),"p?":cvT(200)}),40),
-    sacg:groupes,sac:cvL(cvO({id:cle,groupe:cle,nom:cvT(100,1)}),80),
+    checks:cvL(cvO({e:cvParmi(["ok","warn","no"]),t:cvTS(80,1),x:cvTS(600),s:cvTS(200),"p?":cvTS(200)}),40),
+    sacg:groupes,sac:cvL(cvO({id:cle,groupe:cle,nom:cvTS(100,1)}),80),
     urgg:groupes,urg:cvL(cvO({id:cle,groupe:cle,nom:cvT(80,1),tel:cvR(/^\+?[0-9 ]{2,20}$/,"numéro"),sur:cvB(),"feuille?":cvB()}),40,1),
     budget:cvO({paye:cvN(0,1e6),pack:cvN(0,1e6),vol:cvN(0,1e5),parts:cvN(1,50),lignes:cvL(cvO({n:court,v:court}),20)}),eau:cvL(cvO({j:cvT(6,1),f:cvParmi(["f",""]),x:cvT(40)}),40),
     accueil:cvO({accroche:cvTB(80),titre:cvTB(90,1),texte:cvTB(400)}),pages:cvO(pages)})}
 
-/* ctx : {id, jours, lieux : identifiants que les données de l'équipage désignent ; traces, photos : ce que l'appli sait dessiner} */
+/* ctx : {id, jours, lieux, sorties : ce que le code connaît ; traces, photos : ce que l'appli sait dessiner} */
 function cvLire(brut,ctx){try{
   if(!brut||typeof brut!=="object")cvNon("contenu","vide");
   if(brut.format!==cvMax().format)cvNon("contenu","version plus récente que l'appli");
@@ -96,7 +98,9 @@ function cvAccorde(c,ctx){const V=c.voyage,R=V.roles,ids=V.jours.map(j=>j.id),J=
   c.pois.forEach(p=>{if(S[p.id])cvNon("sorties","identifiant en double ("+p.id+")")});
   if(ids.join()!==c.jours.map(d=>d.id).join())cvNon("jours","pas les mêmes que ceux du voyage");
   if(ids.join()!==ctx.jours.join())cvNon("jours","l'équipage en désigne d'autres");
-  ctx.lieux.forEach(x=>{if(!T[x])cvNon("escales","« "+x+" » manque");if(!!S[x]!==!ctx.sorties.includes(x))cvNon("escales","« "+x+" » a changé de genre")});
+  /* un lieu du code absent d'ici est admis : une version plus récente de l'appli peut en avoir ajouté un, les textes
+     déjà en base doivent rester lisibles. Il ne peut pas changer de genre : ses fiches modifiées n'iraient plus. */
+  ctx.lieux.forEach(x=>{if(T[x]&&!!S[x]!==!ctx.sorties.includes(x))cvNon("escales","« "+x+" » a changé de genre")});
   V.jours.forEach((j,i)=>{const d=new Date(j.le+"T12:00:00Z");if(isNaN(d)||d.toISOString().slice(0,10)!==j.le||(i&&Date.parse(j.le)-Date.parse(V.jours[i-1].le)!==864e5))cvNon("voyage.jours","dates qui ne se suivent pas")});
   [V.depart,V.retour].forEach(x=>{if(isNaN(Date.parse(x+":00Z")))cvNon("voyage","date de départ ou de retour")});if(V.depart>=V.retour)cvNon("voyage","retour avant le départ");
   try{new Intl.DateTimeFormat("fr",{timeZone:V.fuseau})}catch(_){cvNon("voyage.fuseau","inconnu")}
@@ -132,10 +136,10 @@ function cvHtml(B){const S=cvStyles(),x=cvTexte;return B.map(b=>{const s=b.s&&S[
    modifient par leurs écrans, qui écrivent prog et days (un seul chemin par information). */
 function cvPagesNoms(){return[["accueil","Accueil"],["voyage","Trajet"],["bateau","Le bateau"],["sac","Mon sac"],["budget","Budget"],["rythme","Mouillages et ports"],["eau","Eau et courses"]]}
 function cvChamps(c){const F=cvLignes(),L=[
-    {ch:"voyage.nom",page:"accueil",lib:"Nom du voyage",genre:"texte"},{ch:"accueil.accroche",page:"accueil",lib:"Ligne au-dessus du titre",genre:"texte"},{ch:"accueil.titre",page:"accueil",lib:"Grand titre",genre:"texte"},
-    {ch:"accueil.texte",page:"accueil",lib:"Texte sous le titre",genre:"texte"},{ch:"slides",page:"accueil",lib:"Photos qui défilent",genre:"photos"}];
+    {ch:"voyage.nom",page:"accueil",lib:"Nom du voyage",genre:"texte",max:80},{ch:"accueil.accroche",page:"accueil",lib:"Ligne au-dessus du titre",genre:"texte",max:80},{ch:"accueil.titre",page:"accueil",lib:"Grand titre",genre:"texte",max:90},
+    {ch:"accueil.texte",page:"accueil",lib:"Texte sous le titre",genre:"texte",max:400},{ch:"slides",page:"accueil",lib:"Photos qui défilent",genre:"photos"}];
   for(const p in cvPagesFixes())c.pages[p].forEach(b=>{if(b.b==="fixe"){if(b.w==="checks")L.push({ch:"checks",page:p,lib:"Spots vérifiés",genre:"liste",cols:[["e","État",[["ok","✓ bon"],["warn","! à confirmer"],["no","✕ non"]]],["t","Titre",80],["x","Texte",600],["s","Source",200],["p","Prix (caché aux visiteurs)",200]]});return}
-    const t=b.l?(b.b==="etiquettes"?"Équipements":b.b==="mesures"?"Mesures":"Liste"):{h2:"Titre",h3:"Sous-titre",p:"Texte",note:"Encadré"}[b.b];L.push({ch:"pages."+p+"."+b.id,page:p,lib:t,genre:b.l?"liste":"texte",cols:F[b.b]})});
+    const t=b.l?(b.b==="etiquettes"?"Équipements":b.b==="mesures"?"Mesures":"Liste"):{h2:"Titre",h3:"Sous-titre",p:"Texte",note:"Encadré"}[b.b];L.push({ch:"pages."+p+"."+b.id,page:p,lib:t,genre:b.l?"liste":"texte",cols:F[b.b],max:1200})});
   L.push({ch:"sac",page:"sac",lib:"Mon sac",genre:"liste",cols:[["groupe","Où",c.sacg.map(g=>[g.id,g.titre])],["nom","Quoi",100]]});
   return L}
 function cvLit(c,ch){const k=ch.split(".");if(k[0]==="pages"){const b=(c.pages[k[1]]||[]).find(x=>x.id===k[2]);return b?b.l||b.x:undefined}
@@ -150,22 +154,27 @@ function cvExtrait(v){const t=typeof v==="string"?v:Array.isArray(v)?v.map(x=>ty
 function cvNote(doc,c,note,at,rev){let H=(Array.isArray(doc.histo)?doc.histo:[]).concat([Object.assign({r:rev,at},note)]).slice(-cvMax().changements);
   while(H.length>1&&JSON.stringify(H).length>cvMax().histo)H=H.slice(1);
   return Object.assign({},doc,{c,rev,at,histo:H})}
-function cvFini(doc,ctx){const r=cvLire(doc,ctx);if(r.erreur)return{erreur:"invalide",dit:r.erreur};return JSON.stringify(doc).length>cvMax().doc?{erreur:"invalide",dit:"le contenu est trop gros"}:{doc:Object.assign({},doc,{c:r.c})}}
+function cvFini(doc,ctx){const r=cvLire(doc,ctx);if(r.erreur)return{erreur:"invalide",dit:r.erreur.replace(/^contenu[^:]* : /,"")};return JSON.stringify(doc).length>cvMax().doc?{erreur:"invalide",dit:"le contenu est trop gros"}:{doc:Object.assign({},doc,{c:r.c})}}
 function cvNeuf(c,ctx,at,rev){return cvFini({format:cvMax().format,voy:ctx.id,rev,at,src:cvEmpreinte(cvJ(c)),c:cvCopie(c),histo:[]},ctx)}
 /* vu : la valeur affichée quand on a commencé à écrire. Changée ailleurs depuis : on ne pose rien, on rend la leur. */
 function cvChange(doc,ch,vu,v,ctx,at,rev){const lu=cvLire(doc,ctx);if(lu.erreur)return{erreur:"illisible",dit:lu.erreur};
   const la=cvLit(lu.c,ch);if(la===undefined)return{erreur:"parti"};if(cvJ(la)!==cvJ(vu))return{erreur:"change",la};
   if(cvJ(la)===cvJ(v))return{erreur:"pareil"};const c=cvPose(lu.c,ch,v);
   return cvFini(cvNote(doc,c,{ch,av:cvJ(la),ap:cvJ(v)},at,rev),ctx)}
-function cvOrigine(doc,c,ctx,at,rev){const av=cvLire(doc,ctx);const d=cvNote(doc,cvCopie(c),{ch:"*",av:av.erreur?"":cvJ(av.c)},at,rev);d.src=cvEmpreinte(cvJ(c));return cvFini(d,ctx)}
-function cvAnnulable(doc,r){const H=Array.isArray(doc.histo)?doc.histo:[],i=H.findIndex(x=>x&&x.r===r),n=H[i];if(!n||!n.av)return"ce changement n'est plus dans la liste";
-  const apres=H.slice(i+1);if(n.ch==="*"?apres.length:apres.some(x=>x.ch==="*"||x.ch===n.ch))return"un changement plus récent le recouvre : annule d'abord celui-là";return""}
-function cvAnnule(doc,r,ctx,at,rev){const non=cvAnnulable(doc,r);if(non)return{erreur:"recouvert",dit:non};const n=doc.histo.find(x=>x.r===r),lu=cvLire(doc,ctx);let av;try{av=JSON.parse(n.av)}catch(_){return{erreur:"recouvert",dit:"changement illisible"}}
-  if(lu.erreur&&n.ch!=="*")return{erreur:"illisible",dit:lu.erreur};
-  if(n.ch!=="*"&&cvJ(cvLit(lu.c,n.ch))!==n.ap)return{erreur:"recouvert",dit:"ce texte a changé depuis"};
-  const c=n.ch==="*"?av:cvPose(lu.c,n.ch,av);if(!c)return{erreur:"parti"};
-  /* l'annulation prend la place du changement : on peut l'annuler à son tour */
-  const d=cvNote(Object.assign({},doc,{histo:doc.histo.filter(x=>x.r!==r)}),c,n.ch==="*"?{ch:"*",av:lu.erreur?"":cvJ(lu.c),nul:1}:{ch:n.ch,av:n.ap,ap:n.av,nul:1},at,rev);return cvFini(d,ctx)}
+/* av vide : le contenu d'avant était illisible, ce geste-là ne se défait pas (l'écran prévient) */
+function cvOrigine(doc,c0,ctx,at,rev){const av=cvLire(doc,ctx),r=cvLire({format:cvMax().format,voy:ctx.id,rev,c:cvCopie(c0)},ctx);if(r.erreur)return{erreur:"invalide",dit:r.erreur};
+  const d=cvNote(Object.assign({},doc,{format:cvMax().format,voy:ctx.id}),r.c,{ch:"*",av:av.erreur?"":cvJ(av.c),ap:cvEmpreinte(cvJ(r.c))},at,rev);d.src=cvEmpreinte(cvJ(c0));return cvFini(d,ctx)}
+/* On ne défait que ce qui est encore en place : la valeur d'aujourd'hui doit être celle que ce changement avait posée.
+   Annuler le dernier rend donc le précédent annulable à son tour, pas à pas. L'annulation prend la place du changement
+   dans la liste et s'annule aussi. « * » (tout le contenu) se reconnaît à son empreinte. */
+function cvAnnule(doc,r,ctx,at,rev){const n=(Array.isArray(doc.histo)?doc.histo:[]).find(x=>x&&x.r===r),tout=n&&n.ch==="*",lu=cvLire(doc,ctx);let av;
+  if(!n)return{erreur:"recouvert",dit:"ce changement n'est plus dans la liste"};if(!n.av)return{erreur:"recouvert",dit:"la version d'avant était illisible"};
+  try{av=JSON.parse(n.av)}catch(_){return{erreur:"recouvert",dit:"changement illisible"}}
+  if(lu.erreur)return{erreur:"illisible",dit:lu.erreur};
+  const la=tout?lu.c:cvLit(lu.c,n.ch);if(la===undefined)return{erreur:"parti",dit:"ce texte n'existe plus"};
+  if((tout?cvEmpreinte(cvJ(la)):cvJ(la))!==n.ap)return{erreur:"recouvert",dit:"un changement plus récent le recouvre : annule d'abord celui-là"};
+  const c=tout?av:cvPose(lu.c,n.ch,av);if(!c)return{erreur:"parti",dit:"ce texte n'existe plus"};
+  return cvFini(cvNote(Object.assign({},doc,{histo:doc.histo.filter(x=>x!==n)}),c,Object.assign({ch:n.ch,av:cvJ(la),ap:tout?cvEmpreinte(cvJ(c)):n.av},n.nul?{}:{nul:1}),at,rev),ctx)}
 
 /* ---------- vitrine des visiteurs ---------- c vient du filtre : seuls les champs connus y sont. On ôte le budget, les
    passages cachés, les prix et les photos du téléphone ; l'historique n'y entre jamais. */
@@ -176,14 +185,24 @@ function cvVisiteur(c0,rev,ctx){const c=cvCopie(c0),net=o=>{for(const k in o)if(
   if(!c.accueil.titre.trim())c.accueil.titre=c.voyage.nom||"Croisière";
   const d={format:cvMax().format,voy:ctx.id,rev,c};return cvLire(d,ctx).erreur?null:d}
 
-/* ---------- photos d'un lieu ---------- « ph-<lieu> » {img, mot, at} ; img vide = photo d'origine */
-function cvPhotos(L,lieux){const r={};for(const d of Array.isArray(L)?L:[]){const m=d&&/^ph-([A-Za-z0-9_-]{1,60})$/.exec(d.id);if(!m||!cvIdOk(m[1])||(lieux&&!lieux.includes(m[1])))continue;
-  if(typeof d.img==="string"&&d.img.length<350000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d.img))r[m[1]]={img:d.img,mot:typeof d.mot==="string"?d.mot.slice(0,120):""}}return r}
+/* ---------- photos d'un lieu ----------
+   « ph-<lieu> » {im, mot, o, maj} dit quelle image montrer ; « im-<hasard> » {img, at} porte l'image. Changer de photo
+   ne remplace donc jamais une image : l'ancienne reste tant qu'un geste de la liste peut la rendre. im vide = photo
+   d'origine. o : la photo choisie dans la fiche (prog) à ce moment-là ; si elle a changé depuis, par une version sans
+   la 3.0, c'est ce choix plus récent qui compte. */
+function cvPhotos(L){const I={},r={};if(!Array.isArray(L))return r;
+  L.forEach(d=>{if(d&&/^im-[a-z0-9]{8,20}$/.test(d.id)&&typeof d.img==="string"&&d.img.length<=cvMax().image+1000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d.img))I[d.id]=d.img});
+  for(const d of L){const m=d&&/^ph-([A-Za-z0-9_-]{1,60})$/.exec(d.id);if(m&&cvIdOk(m[1])&&typeof d.im==="string"&&I[d.im])r[m[1]]={im:d.im,img:I[d.im],mot:typeof d.mot==="string"?d.mot.slice(0,120):"",o:typeof d.o==="string"?d.o:""}}
+  return r}
+/* images que plus rien ne montre ni ne peut rendre : ni un lieu, ni un geste gardé */
+function cvImagesPerdues(docs,gestes){const V=new Set(),note=o=>{if(o&&typeof o.im==="string")V.add(o.im)};docs.forEach(d=>{if(/^ph-/.test(d.id))note(d)});
+  gestes.forEach(g=>g.e.forEach(x=>{if(x.c==="voyage")[x.av,x.ap].forEach(t=>{try{note(t&&JSON.parse(t))}catch(_){/* illisible */}})}));
+  return docs.filter(d=>/^im-/.test(d.id)&&!V.has(d.id)).map(d=>d.id)}
 
 /* ---------- gestes sur les fiches et les journées ---------- un document « g-<date>-<hasard> » par geste :
-   {at, nom, e:[{c, id, av, ap}]} ; av et ap sont les fiches entières de prog ou days, en texte (av vide : pas de fiche) */
+   {at, nom, e:[{c, id, av, ap}]} ; av et ap sont les fiches entières (prog, days, ou photo d'un lieu dans voyage), en texte (av vide : pas de fiche) */
 function cvGestes(L){return(Array.isArray(L)?L:[]).filter(d=>d&&/^g-[a-z0-9-]{8,30}$/.test(d.id)&&typeof d.at==="number"&&d.at>0&&d.at<4e12&&Array.isArray(d.e)&&d.e.length&&d.e.length<=40&&
-    d.e.every(x=>x&&["prog","days"].includes(x.c)&&cvIdOk(x.id)&&typeof x.av==="string"&&typeof x.ap==="string"))
+    d.e.every(x=>x&&(["prog","days"].includes(x.c)||x.c==="voyage"&&/^ph-/.test(x.id))&&cvIdOk(x.id)&&typeof x.av==="string"&&typeof x.ap==="string"))
   .map(d=>({id:d.id,at:d.at,nom:typeof d.nom==="string"?d.nom.slice(0,120):"",e:d.e})).sort((a,b)=>b.at-a.at||(a.id<b.id?1:-1))}
 function cvSansDate(o){const r=Object.assign({},o);delete r.maj;delete r.id;return cvJ(r)}
 /* de quoi défaire un geste : {e:[[dossier, id, fiche entière]]} ou {dit}. actuel(c,id) : la fiche telle qu'en base.

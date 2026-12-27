@@ -95,6 +95,7 @@ Les règles Firebase ont leurs propres tests, sur un faux Firebase : ce qui doit
 | `cartes/` | carte détaillée par zone, bibliothèques et polices, à télécharger |
 | `_source/geo/` | côtes et routes de la carte |
 | `_source/fb-entry.js` | branchement à Firebase |
+| `_source/v3/` | la 3.0 en préparation, dans la recette seulement : voyages passés (`voyage*.js`) et l'Ionienne en base, modifiable par le skipper (`contenu*.js`, #440 : la base fait foi, puis la copie du téléphone, puis le contenu du code) |
 | `_source/sw.js` | hors ligne |
 | `_source/scripts/` | fabrication de la page, contrôles bloquants, preuve qu'un rangement ne change rien |
 | `_source/backup/` | sauvegarde et restauration |
