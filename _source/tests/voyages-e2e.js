@@ -837,6 +837,26 @@ T('E4049', 'Choisir : montrer une par une (photo proposée « toi seul » : rais
   await p.setOfflineMode(true); const avant = JSON.stringify(await etat(p)); await clic(p, '[data-vy="ch-montre"]', 900);
   ok(/rien n'est enregistré/.test(await txt(p, '#vyB')) && JSON.stringify(await etat(p)) === avant, 'hors ligne'); await p.setOfflineMode(false); await retour(p); ok(await vue(p) === 'voyage', 'retour : ' + await vue(p)); return p;
 });
+T('E4740', 'Choisir : plusieurs photos cochées ou tout un jour, montrées après une seule confirmation, « proposées pour toi seul » laissables de côté, annulables d\'un coup ; hors ligne rien n\'est écrit (#504)', async () => {
+  const g = await graine(), id = Object.keys(g.voyages)[0], p = await page(); await dansVoyage(p, SK, g);
+  await clic(p, '#vyB [data-vy="choix"]', 900); await clic(p, '[data-vy="ch-multi"]');
+  const vues = async () => Object.entries((await etat(p)).voyages[id].cols.photos).filter(x => x[1].ouverte).map(x => x[0]).sort().join();
+  const coches = () => p.$$eval('#vyB [data-vy="ch-coche"][aria-pressed="true"]', L => L.length);
+  const toutCocher = async () => { for (const d of await p.$$eval('[data-vy="ch-tout"][aria-pressed="false"]', L => L.map(b => b.dataset.d))) await clic(p, '[data-vy="ch-tout"][data-d="' + d + '"]', 200); };
+  ok(await p.$eval('[data-vy="ch-mmontre"]', b => b.disabled), 'rien de coché : le bouton reste gris');
+  await clic(p, '[data-vy="ch-coche"][data-id="p001"]', 200); ok(await coches() === 1 && /Montrer 1 photo/.test(await txt(p, '#vyB')), 'une coche');
+  await clic(p, '[data-vy="ch-coche"][data-id="p001"]', 200); ok(await coches() === 0, 'décochée');
+  await toutCocher(); ok(await coches() === 5, 'tous les jours : ' + await coches());
+  await clic(p, '[data-vy="ch-mmontre"]'); ok(/Montrer 5 photos \?[^]*Dont 1 proposée pour toi seul/.test(await txt(p, '#vyB')) && await vues() === '', 'confirmation');
+  await shot(p, 'E4740-confirmation'); await sansDebord(p, 'plusieurs');
+  await clic(p, '[data-vy="ch-non"]'); ok(await coches() === 5 && await vues() === '', '« Non » écrit ou décoche');
+  await clic(p, '[data-vy="ch-mmontre"]'); await clic(p, '[data-vy="ch-msans"]', 1500);
+  ok(await vues() === 'p001,p002,p004,p005', 'sans la réservée : ' + await vues()); ok(!(await has(p, '[data-vy="ch-coche"]')), 'resté en sélection');
+  await clic(p, '[data-vy="ch-defaire"]', 1500); ok(await vues() === '', 'annuler : ' + await vues());
+  await clic(p, '[data-vy="ch-multi"]'); await toutCocher(); await clic(p, '[data-vy="ch-mmontre"]');
+  await p.setOfflineMode(true); await clic(p, '[data-vy="ch-moui"]', 900); ok(/rien n'est enregistré/.test(await txt(p, '#vyB')) && await vues() === '' && await coches() === 5, 'hors ligne'); await p.setOfflineMode(false);
+  await clic(p, '[data-vy="ch-mmontre"]'); await clic(p, '[data-vy="ch-moui"]', 1500); ok(await vues() === 'p001,p002,p003,p004,p005', 'les cinq : ' + await vues()); ok(!(await has(p, '[data-vy="ch-multi"]')), 'rien à cocher : le bouton disparaît'); return p;
+});
 T('E4051', 'Corriger : titre, nom, ordre, retirer puis annuler, ajouter un point ; enregistrer, puis annuler l\'enregistrement ; journée changée ailleurs : on choisit ; la personne désignée n\'a aucun bouton', async () => {
   const g = await graine(), id = Object.keys(g.voyages)[0], p = await page(); await dansVoyage(p, SK, g);
   await clic(p, '#vyB [data-vy="jour"][data-id="2031-05-10"]', 700); await clic(p, '[data-vy="corriger"]', 900); ok(await vue(p) === 'corriger', 'écran : ' + await vue(p));

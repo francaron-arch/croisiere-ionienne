@@ -685,6 +685,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4062 | Ajout écrit sans réseau, appli fermée puis rouverte avec du réseau : il part seul, sans ouvrir « Mes voyages », puis plus rien ne rouvre la connexion (#461) | auto (voyages-e2e.js) |
 | E4731 | Journée d'un voyage passé : photo de tête en grand ; sans réseau, la vignette reste, sans message (#498) | auto (voyages-e2e.js) |
 | E4730 | Voyage passé de 21 jours : frise sur une ligne qui montre le jour ouvert, météo inconnue en tiret (#473) | auto (voyages-e2e.js) |
+| E4740 | Choisir : plusieurs photos ou tout un jour montrés après une seule confirmation, réservées laissables de côté, annulables d'un coup ; hors ligne rien n'est écrit (#504) | auto (voyages-e2e.js) |
 | E4401 | L'Ionienne en base : copier l'Ionienne puis rouvrir : les mêmes écrans, pour le skipper, un équipier, un visiteur et sans la 3.0 (#440) | auto (contenu-e2e.js) |
 | E4402 | L'Ionienne en base : un texte changé : enregistré avec ce qu'il remplace, vu par un équipier à l'ouverture suivante, puis remis d'un toucher (#440) | auto (contenu-e2e.js) |
 | E4403 | L'Ionienne en base : une liste : ligne ajoutée, montée, retirée ; ligne vide jetée ; saisie gardée quand la base répond ; quitter demande (#440) | auto (contenu-e2e.js) |
@@ -1045,3 +1046,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 27/12/2026 | v3.0.6 | Bateau des voyages passés (#488) : U4700 à U4710, E4880, E4881 (nouveaux) ; L6 de `lire-emu.mjs` sous les vraies règles. |
 | 27/12/2026 | v3.0.7 | Audit de la 3.0.0, troisième lot (#471, #473, #475, #476) : U471, U473, U476, E471, E473, E475, E476, E4730, E4731 (nouveaux ; le dernier pour #498, photo de tête d'une journée). |
 | 27/12/2026 | v3.0.8 | Nouvel accueil (#479, #420) : U479, E479, E4791, E420 nouveaux. Les essais qui touchaient les anciens boutons suivent la barre, « Plus » et le « Urgences » du haut (E23, E34, E87, E105, E109, E150, E153, E284, E412, R1 entre autres) ; aucun retiré. |
+| 27/12/2026 | v3.0.9 | Montrer plusieurs photos d'un coup (#504) : E4740 nouveau ; corriger-emu.mjs gagne C5 (300 photos en un envoi, avec les règles). |

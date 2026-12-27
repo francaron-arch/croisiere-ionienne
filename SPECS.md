@@ -916,7 +916,8 @@ Mise à jour le 26/12, v2.24.3 ✅.
 ✅ dans l'appli de l'équipage depuis la 3.0.8 (écrit en 2.27.13). Plan : `_source/plans/2026-12-26-corriger-completer-voyages.md`. Code : `voyage-choix.js`, `voyage-corriger.js`, `voyage-ajouts.js`, `voyage-ecrire.js`, `voyage-corrige-regles.js`.
 
 **Choisir les photos (#404), skipper**
-- Quand je touche « Choisir les photos », je les vois jour par jour et lieu par lieu, « Montrée » ou « Toi seul ». Chaque photo s'ouvre une par une, il n'y a pas de « tout montrer ». Une photo proposée « pour toi seul » demande un accord, avec la raison.
+- Quand je touche « Choisir les photos », je les vois jour par jour et lieu par lieu, « Montrée » ou « Toi seul ». Une photo proposée « pour toi seul » demande un accord, avec la raison.
+- « Montrer plusieurs photos » (🧪 3.0.9, 27/12, #504) : je coche des photos « Toi seul », ou « Tout le jour », puis « Montrer N photos » et une seule confirmation (300 au plus à la fois). Si des photos proposées « pour toi seul » sont cochées, la confirmation le dit et permet de les laisser de côté. « Annuler » les referme toutes ; tout est enregistré ou rien.
 - Je mets jusqu'à trois couvertures parmi les photos montrées, je choisis la photo du jour, je range une photo dans une autre étape, j'en retire ou j'en ajoute depuis le téléphone (« Ajouter et montrer » ou « pour moi seul », 400 photos au plus par voyage).
 - « Annuler » défait la dernière action, puis la précédente, tant que l'appli n'est pas fermée.
 

@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.0.8
 
+## 3.0.9 · 27/12
+- Voyages passés : « Montrer plusieurs photos » coche des photos, ou tout un jour, et les montre en une fois, après une confirmation.
+
 ## 3.0.8 · 27/12
 - Accueil : une barre en bas (Programme, Équipage, Infos, Plus), et à bord un bouton « Aujourd'hui » vers la journée. « Une remarque » est à côté du carnet.
 - Accueil : les pastilles ne bougent plus quand le quiz ou les votes arrivent. Sans voyage à venir, il montre les voyages passés, ou la démonstration.
