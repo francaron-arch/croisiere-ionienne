@@ -2721,10 +2721,10 @@ test('U373 repères et bouts de trait sur l\'eau : escales corrigées, traits au
   const b = vm.createContext({});
   vm.runInContext(['voyage', 'photos', 'itineraire', 'escales'].map(lire).join('\n') + ';globalThis.ids={escales:STOPS0,trajets:SEGS}', b);
   const { escales, trajets } = plain(b.ids), de = new Map(escales.map(s => [s.id, [s.la, s.lo]]));
-  /* Vassiliki : 10 m, c'est le quai. Un bout de trait à plus de 300 m de son escale est une erreur (Foki : 290 m, dans l'anse) */
+  /* Vassiliki : 10 m, c'est le quai. Un bout de trait à plus de 50 m de son escale est une erreur, et un bout à terre aussi (Ligia : la marina) */
   assert.deepEqual(escales.filter(s => ['nuit', 'bain', 'port'].includes(s.type) && s.id !== 'vassiliki' && fond.terre(s.la, s.lo)).map(s => s.id), []);
   const routes = JSON.parse(fs.readFileSync(path.join(R, 'geo', 'routes3.json'))), loin = [];
   for (const k in routes) { const p = routes[k].pts;
-    for (const [bout, id] of [[p[0], trajets[k][0]], [p[p.length - 1], trajets[k][1]]]) if (de.has(id) && M.metres(bout, de.get(id)) > 300) loin.push(k + ' ' + id); }
+    for (const [bout, id] of [[p[0], trajets[k][0]], [p[p.length - 1], trajets[k][1]]]) if (de.has(id) && (M.metres(bout, de.get(id)) > 50 || id !== 'ligia' && id !== 'vassiliki' && fond.terre(...bout))) loin.push(k + ' ' + id); }
   assert.deepEqual(loin, []);
 });

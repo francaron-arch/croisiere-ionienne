@@ -899,9 +899,9 @@ function cadreLibre(pts,v,W,bas,boutons,r=15){
       p=pts.map(q=>[(q[0]-x0)/k,(q[1]-y0)/k]);
     const libre=(dx,dy)=>p.every(q=>{const a=q[0]+dx,b=q[1]+dy;return a>=r&&a<=W-r&&b>=r&&b<=bas-r&&
       !boutons.some(o=>{const i=a-Math.max(o.x,Math.min(a,o.x+o.w)),j=b-Math.max(o.y,Math.min(b,o.y+o.h));return i*i+j*j<r*r})});
+    if(f===1&&libre(0,0))return v; /* le cas courant : rien à chercher */
     let best=null;
     for(let dx=-W/2;dx<=W/2;dx+=6)for(let dy=-bas/2;dy<=bas/2;dy+=6){const d=Math.abs(dx)+Math.abs(dy);if((!best||d<best.d)&&libre(dx,dy))best={dx,dy,d}}
-    if(f===1&&libre(0,0))return v;
     if(best)return{x:x0-best.dx*k,y:y0-best.dy*k,w}}
   return v}
 /* unités de carte pour un mille à la latitude la (barre d'échelle) */

@@ -469,8 +469,11 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
    Écran très bas : 💡 quitte la carte (il reste dans Équipage › Idées) et la colonne de droite se resserre. */
 @media(max-width:899px){.mtl:has(#legend.on) .mtr>:not(#legB){display:none}}
 @media(max-width:899px) and (max-height:760px) and (min-height:451px){#mapbox:has(#xpB.on) .mtr #ideaB{display:none}}
+/* le bandeau « autour d'un point » tient entre les deux colonnes (il couvrait « Zoom ») ; couché, il passe sous les rangées */
+@media(max-width:899px){#xpB{left:84px;right:84px;transform:none;flex-wrap:wrap;justify-content:center;white-space:normal}}
+@media(max-width:899px) and (max-height:450px){#xpB{top:58px}}
 /* un filtre ajoute sa puce à la colonne : sous 700 de haut, 💡 passerait sous les fiches (#253) */
-@media(max-width:899px) and (max-height:699px) and (min-height:451px){#app:has(#fltB:not([hidden])) .mtr #ideaB{display:none}}
+@media(max-width:899px) and (max-height:720px) and (min-height:451px){#app:has(#fltB:not([hidden])) .mtr #ideaB{display:none}}
 @media(max-width:899px) and (max-height:560px) and (min-height:451px){.mtr #ideaB{display:none}}
 @media(max-width:899px) and (max-height:450px){.mctl{display:grid;grid-template-rows:44px;grid-auto-flow:column;direction:rtl}} /* téléphone couché : une seule ligne */
 /* couché : la place est en largeur, les boutons de gauche se rangent côte à côte */
@@ -648,6 +651,9 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 /* aperçu et mode équipier ont une barre en bas : le crédit se pose au-dessus */
 .isAp #osmC,.isEq #osmC{bottom:calc(env(safe-area-inset-bottom) + 44px)}
 #app.liste #osmC{display:none}
+/* les règles ci-dessus pèsent plus lourd que celles de la barre du bas et de la liste : on les redit */
+.isAp #dock:has(#osmC:not([hidden])),.isEq #dock:has(#osmC:not([hidden])){padding-bottom:calc(env(safe-area-inset-bottom) + 58px)}
+#app.liste #dock:has(#osmC){padding-bottom:0}
 @media(min-width:900px){#dock:has(#osmC){padding-bottom:0}#mapbox>#osmC{bottom:2px;z-index:3}}
 .fzone{width:100%;max-height:36svh;background:var(--sea);border-radius:12px;margin-bottom:10px}
 .fzone rect{fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
@@ -722,3 +728,5 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
   .mb small{font-size:10.5px}.mb svg{width:15px;height:15px}
   #legB{font-size:11px;padding:4px 3px}.mtl{gap:4px}.mtl .scale{display:none}
   #gripRow>#fondB{display:none}}
+/* couché et étroit : deux rangées face à face, il faut des boutons moins larges */
+@media(max-width:660px) and (max-height:450px){.mtr .mb,.mctl .mb,#legB{width:56px}.mb small,#legB{font-size:9.5px}}
