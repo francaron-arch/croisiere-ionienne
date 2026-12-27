@@ -13,6 +13,12 @@ function voyErreur(code){return{voy:true,code}}
 /* Suis-je le chef d'une croisière, d'après « chefDe » ({proprio, rattache} : 1 oui, 0 non, -1 illisible) ? Les deux à oui,
    rien d'autre : la base ne laisse créer un voyage qu'à ce compte-là (#469). */
 function voyChef(c){return!!c&&c.proprio===1&&c.rattache===1}
+/* La fiche lue (ficheChef) ouvre-t-elle la création d'un voyage ? Elle doit nommer une croisière dont je suis le chef, et si
+   c'est une recette, sa vraie croisière aussi (#469). */
+function voyFicheBonne(f){return!!f&&f.fiche===1&&voyChef(f.nommee)&&(!f.rec||voyChef(f.vraie))}
+/* Une clé de croisière lue dans la mémoire du téléphone, à mettre dans la fiche : jamais celle d'une recette, rien d'autre
+   que des lettres, chiffres, « _ » et « - ». Rend "" sinon. */
+function voyCleVraie(k){return typeof k==="string"&&/^[A-Za-z0-9_-]{1,80}$/.test(k)&&!/^rec_/.test(k)?k:""}
 async function voyAppel(p){try{return await p}catch(e){throw e&&e.voy?e:voyErreur(voyCode(e))}}
 
 /* ---------- lecture : la seule porte des écrans ----------

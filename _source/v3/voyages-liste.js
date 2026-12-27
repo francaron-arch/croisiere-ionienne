@@ -101,10 +101,17 @@ function vyPeutQuitter(){const h=(vyHaut()||{}).vue,F=VYE.fo,C=VYE.ch;
   if(h==="choix"&&C&&C.envoi){if(!confirm("Arrêter l'ajout ? Les photos déjà envoyées restent."))return false;C.stop=true}
   return true}
 /* Ma fiche de skipper (une par compte, commune à la vraie appli et à la recette) ne prend le nom de la croisière ouverte que
-   si j'en suis le chef, et en recette celui de la vraie aussi. Sinon on la laisse : écrite par la vraie appli, elle nomme
-   déjà la bonne, et l'écraser fermait toute création de voyage (#469, recette ouverte sur une autre clé que la vraie appli). */
+   si j'en suis le chef, et en recette celui de la vraie aussi (#469). Sinon, en recette : si la fiche ne nomme pas déjà une
+   croisière dont je suis le chef, on y remet celle de la vraie appli de ce téléphone, si j'en suis le chef. La recette n'a
+   pas à attendre que la vraie appli soit rouverte, ni dans quel ordre. */
 async function vyFiche(){if(!ST||!ST.regSkipper||!ST.chefDe)return;
-  const[c,v]=await Promise.all([ST.chefDe(),window.RECETTE?ST.chefDe(TK):null]);if(voyChef(c)&&(!window.RECETTE||voyChef(v)))await ST.regSkipper()}
+  const[c,v]=await Promise.all([ST.chefDe(),window.RECETTE?ST.chefDe(TK):null]);if(voyChef(c)&&(!window.RECETTE||voyChef(v))){await ST.regSkipper();return}
+  if(!window.RECETTE||!ST.ficheChef||!ST.ficheVers)return;
+  const f=await ST.ficheChef();if(voyFicheBonne(f))return;const k=vyCleVraie();if(k)await ST.ficheVers(k)}
+/* La clé de la croisière ouverte par la vraie appli sur ce téléphone, lue par la recette : même adresse, donc même mémoire,
+   où la recette range ses réglages sous « rec: ». La page de la recette préfixe getItem : on lit donc le nom tel quel.
+   La clé ne sort pas du téléphone : elle ne va que dans ma propre fiche, où la vraie appli l'écrit déjà. */
+function vyCleVraie(){try{return voyCleVraie(localStorage["ion27:k"])}catch(_){return""}}
 function vyClic(e){const t=e.target.closest("[data-vy]");if(!t||t.disabled)return;const a=t.dataset.vy,id=t.dataset.id;
   if(a==="fermer"){if(VYE.imp&&VYE.imp.encours&&!confirm("Arrêter l'import ? Ce qui est déjà entré reste, tu pourras le reprendre avec le même fichier."))return;if(vyPeutQuitter())vyFermer()}
   else if(a==="retour")history.back(); /* le même chemin que « retour » d'Android */
@@ -118,8 +125,6 @@ function vyClic(e){const t=e.target.closest("[data-vy]");if(!t||t.disabled)retur
   else if(a==="relire")vyCharge()
   else if(a==="google")vyGoogle()
   else if(a==="importer"){
-    /* la base demande que ma fiche nomme une croisière dont je suis le chef : la vitrine d'un second voyage a pu la changer */
-    if(!CO)vyFiche().catch(()=>{/* l'import dira ce qui manque */});
     VYE.imp={etat:"choix"};vyVa({vue:"import"})}
   else vyClicVoyage(a,t)}
 async function vyGoogle(){const B=vyBase();if(!B||VYE.gg)return;VYE.gg=true; /* son propre verrou : une fenêtre Google restée ouverte ne bloque pas la lecture */

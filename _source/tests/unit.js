@@ -1599,14 +1599,15 @@ test('U4660 ouverture de secours : les repères de la 3.0 sont dans la page de l
 });
 /* la fonction pure de « Vérifier mon compte » : quatre lignes, six en recette ; « non » accompagné de quoi faire */
 test('U4693 « Vérifier mon compte », création de voyages (#469) : chaque condition de la base sur sa ligne, oui, non ou illisible, avec le geste ; ni clé ni compte', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'mon-compte.js'), 'utf8'), f = /function cptCreer\(d,memes\)\{[\s\S]*?\n {2}return L\}/.exec(src)[0];
+  const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'mon-compte.js'), 'utf8'), f = /function cptCreer\(d,memes,rec\)\{[\s\S]*?\n {2}return L\}/.exec(src)[0];
   const cptCreer = new Function(f + ';return cptCreer')(), v = (d, m) => cptCreer(d, m).map(l => l[1]), oui = { proprio: 1, rattache: 1 };
   assert.deepEqual(v(null, -1), ['?']); assert.match(cptCreer(null, -1)[0][2], /Mes voyages/);
   assert.deepEqual(v({ google: 1, fiche: 1, rec: false, nommee: oui, vraie: null }, 1), ['oui', 'oui', 'oui', 'oui', 'oui']);
   assert.deepEqual(v({ google: 0, fiche: 0 }, 1), ['non', 'oui', 'non']); assert.deepEqual(v({ google: 1, fiche: -2 }, 0), ['oui', 'non']); /* autre compte : la fiche n'est pas lue */ assert.deepEqual(v({ google: -1, fiche: -1 }, 1), ['?', 'oui', '?']);
   /* fiche qui nomme une recette : la recette, puis sa vraie croisière */
-  const R = cptCreer({ google: 1, fiche: 1, rec: true, nommee: { proprio: 1, rattache: 0 }, vraie: { proprio: 0, rattache: -1 } }, 1);
-  assert.deepEqual(R.map(l => l[1]), ['oui', 'oui', 'oui', 'oui', 'non', 'non', '?']); assert.match(R[3][0], /une recette/); assert.match(R[5][0], /vraie croisière/); assert.match(R[4][2], /vraie appli/);
+  const FR = { google: 1, fiche: 1, rec: true, nommee: { proprio: 1, rattache: 0 }, vraie: { proprio: 0, rattache: -1 } }, R = cptCreer(FR, 1, true);
+  assert.deepEqual(R.map(l => l[1]), ['oui', 'oui', 'oui', 'oui', 'non', 'non', '?']); assert.match(R[3][0], /une recette/); assert.match(R[5][0], /vraie croisière/); assert.match(R[4][2], /vraie appli/); assert.match(R[4][2], /Importer un voyage/); /* en recette : elle se répare seule */
+  assert.match(cptCreer(FR, 1, false)[4][2], /Rouvre l'appli/); assert.doesNotMatch(cptCreer(FR, 1, false)[4][2], /Importer/);
   /* une vraie croisière nommée, sans rattachement : rien à faire depuis l'appli */
   assert.match(cptCreer({ google: 1, fiche: 1, rec: false, nommee: { proprio: 1, rattache: 0 }, vraie: null }, 1)[4][2], /capture/);
   assert.ok(R.every(l => l.length === 3 && l[2].length > 10 && !l.join(' ').includes('@')));
@@ -2208,6 +2209,13 @@ test('U3974 relance durcie : champ ôté du fichier effacé en base, image chang
 test('U4692 chef d\'une croisière (#469) : propriétaire ET rattaché, lus tous les deux ; un doute ne suffit pas', () => {
   assert.equal(VF.voyChef({ proprio: 1, rattache: 1 }), true);
   for (const c of [{ proprio: 1, rattache: 0 }, { proprio: 0, rattache: 1 }, { proprio: -1, rattache: 1 }, { proprio: 1, rattache: -1 }, { proprio: true, rattache: true }, {}, null, undefined]) assert.equal(VF.voyChef(c), false);
+});
+test('U4695 fiche du skipper (#469) : bonne si elle nomme une croisière dont on est le chef, et la vraie aussi pour une recette ; une clé de recette ou mal formée n\'y entre jamais', () => {
+  const C = { proprio: 1, rattache: 1 }, N = { proprio: 1, rattache: 0 };
+  assert.equal(VF.voyFicheBonne({ fiche: 1, rec: false, nommee: C, vraie: null }), true); assert.equal(VF.voyFicheBonne({ fiche: 1, rec: true, nommee: C, vraie: C }), true);
+  for (const f of [{ fiche: 1, rec: true, nommee: N, vraie: { proprio: 0, rattache: 0 } }, { fiche: 1, rec: true, nommee: C, vraie: null }, { fiche: 1, rec: false, nommee: N }, { fiche: 0 }, { fiche: -1 }, null]) assert.equal(VF.voyFicheBonne(f), false);
+  assert.equal(VF.voyCleVraie('abcDEF_12-x'), 'abcDEF_12-x');
+  for (const k of ['rec_abc', '', 'a/b', 'a b', null, undefined, 12, 'x'.repeat(81)]) assert.equal(VF.voyCleVraie(k), '');
 });
 test('U3976 relance, photo qui ne peut pas rentrer (plus un JPEG) : déjà en base, elle se referme et ses textes suivent le fichier ; un raté de lecture ne referme rien ; neuve, elle n\'entre pas', async () => {
   const { VY, src, o, id } = essaiImport(); await VF.voyImporter(VY, src, o);
@@ -2832,7 +2840,7 @@ const essaieAcces = async (rangee, m) => { const ecrits = []; let refus = 0;
 test('U4075 lecture seule (#462) : aucune méthode qui écrit n\'échappe à la croisière rangée, et une nouvelle doit être classée', async () => {
   const { S } = await vraiAcces(() => true), M = Object.keys(S).filter(m => typeof S[m] === 'function'), libres = plain(VF.hiLibres()), muettes = plain(VF.hiMuettes()); assert.ok(M.length > 25, 'accès mal lu');
   /* ce que le compte du skipper peut écrire même alors ; « histoire » (poser, ôter) a ses propres essais, H1 à H8 */
-  const PERMIS = { addDevice: /\/skdev\/moi$/, claimOwner: /\/meta\/owner$/, regSkipper: /^skippers\/moi$/, creerVoyage: /^(trips\/nouveauvoyageinvente1|declares|skippers)\// };
+  const PERMIS = { addDevice: /\/skdev\/moi$/, claimOwner: /\/meta\/owner$/, regSkipper: /^skippers\/moi$/, ficheVers: /^skippers\/moi$/, creerVoyage: /^(trips\/nouveauvoyageinvente1|declares|skippers)\// };
   const CONNUES = ['confirme', 'create', 'publish', 'contenu', 'pubSet', 'pubDel', 'createKey'].concat(muettes);
   for (const m of M) {
     const r = await essaieAcces(true, m);
