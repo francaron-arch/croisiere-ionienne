@@ -654,7 +654,7 @@ const TESTS = [
     await until(async () => !(await attend()), 'plus d’attente');
     return [p];
   }],
-  ['F23', 'Écrit sans réseau, appli fermée, refusé par les règles à la réouverture : l’échec est dit ; accepté : rien (#423)', async k => {
+  ['F25', 'Écrit sans réseau, appli fermée, refusé par les règles à la réouverture : l’échec est dit ; accepté : rien (#423)', async k => {
     const { declarer } = await import('./regles-emu.mjs'), p = await phone(k, { me: 'paul' });
     const enFile = () => p.evaluate(() => new Promise(ok => { const o = indexedDB.open('firestore/[DEFAULT]/demo-ion27/main'); o.onsuccess = () => { const r = o.result.transaction('mutations').objectStore('mutations').count(); r.onsuccess = () => { o.result.close(); ok(r.result > 0); }; }; }));
     const notes = () => p.evaluate(() => new Promise((ok, non) => { const o = indexedDB.open('ion27-attente', 1); o.onupgradeneeded = () => o.result.createObjectStore('a'); o.onerror = non; o.onsuccess = () => { const r = o.result.transaction('a').objectStore('a').count(); r.onsuccess = () => { o.result.close(); ok(r.result); }; }; }));
