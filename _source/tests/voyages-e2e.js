@@ -288,20 +288,20 @@ T('E4691', 'Import refusé par la base avant toute écriture (#469) : le message
 /* Recette sur sa propre clé : je n'y suis pas chef, la fiche nomme la recette, et la vraie appli a laissé sa clé sur le téléphone.
    J note ce qui est lu et écrit dans la fiche ; o.refus fait échouer l'écriture, o.ms ralentit les lectures. */
 const fautive = (p, o = {}) => p.evaluate(o => { window.J = []; window.O = o; localStorage['ion27:k'] = 'vraiecle'; const ST = VYT.st(), non = { proprio: 1, rattache: 0 }, dodo = () => new Promise(r => setTimeout(r, window.O.ms || 0));
-  ST.regSkipper = async () => { J.push('reg'); }; ST.chefDe = async () => { await dodo(); return non; };
-  ST.ficheChef = async () => { J.push('lit'); await dodo(); return { fiche: 1, rec: true, nommee: non, vraie: non }; };
-  ST.ficheVers = async k => { J.push('vers:' + k); if (window.O.refus) throw { code: 'permission-denied' }; return true; }; }, o);
+  ST.regSkipper = async () => { window.J.push('reg'); }; ST.chefDe = async () => { await dodo(); return non; };
+  ST.ficheChef = async () => { window.J.push('lit'); await dodo(); return { fiche: 1, rec: true, nommee: non, vraie: non }; };
+  ST.ficheVers = async k => { window.J.push('vers:' + k); if (window.O.refus) throw { code: 'permission-denied' }; return true; }; }, o);
 T('E4692', 'Import refusé, fiche du skipper à refaire (#469) : « Reprendre » relit la fiche et la réécrit, puis l’import va au bout', async () => {
   const p = await page(); await ouvre(p, { panne: { apres: 0, code: 'permission-denied' } }); await fautive(p, { refus: true }); await mesVoyages(p); await importe(p, await fichier('reprend')); await fini(p, 'pause');
-  ok(/vers:vraiecle/.test(await p.evaluate(() => J.join())), 'fiche pas remise au premier envoi');
-  await p.evaluate(() => { J.length = 0; O.refus = false; VYT.base()._panne(null); }); await clic(p, '[data-vy="imp-go"]'); await fini(p);
-  const j = await p.evaluate(() => J.join()); ok(/lit/.test(j) && /vers:vraiecle/.test(j) && !/reg/.test(j), '« Reprendre » n\'a pas refait la fiche : ' + j);
+  ok(/vers:vraiecle/.test(await p.evaluate(() => window.J.join())), 'fiche pas remise au premier envoi');
+  await p.evaluate(() => { window.J.length = 0; window.O.refus = false; VYT.base()._panne(null); }); await clic(p, '[data-vy="imp-go"]'); await fini(p);
+  const j = await p.evaluate(() => window.J.join()); ok(/lit/.test(j) && /vers:vraiecle/.test(j) && !/reg/.test(j), '« Reprendre » n\'a pas refait la fiche : ' + j);
   ok(Object.keys((await etat(p)).voyages).length === 1, 'un seul voyage attendu'); return p;
 });
 T('E4693', 'Import fermé pendant que la fiche du skipper se prépare (#469) : rien n’est créé, et un nouvel import passe', async () => {
   const p = await page(); await ouvre(p); await fautive(p, { ms: 1500 }); await mesVoyages(p); const f = await fichier('ferme'); await importe(p, f);
-  ok(await p.evaluate(() => VYT.E.imp.encours && !J.some(x => /^vers/.test(x))), 'l\'import n\'attend pas la fiche'); await clic(p, '#vyP [data-vy="fermer"]');
-  await attend(p, () => J.some(x => /^vers/.test(x)), 'fiche finie'); await sleep(2500); ok(Object.keys((await etat(p)).voyages).length === 0, 'voyage créé malgré la fermeture');
+  ok(await p.evaluate(() => VYT.E.imp.encours && !window.J.some(x => /^vers/.test(x))), 'l\'import n\'attend pas la fiche'); await clic(p, '#vyP [data-vy="fermer"]');
+  await attend(p, () => window.J.some(x => /^vers/.test(x)), 'fiche finie'); await sleep(2500); ok(Object.keys((await etat(p)).voyages).length === 0, 'voyage créé malgré la fermeture');
   await mesVoyages(p); await importe(p, f); await fini(p); ok(Object.keys((await etat(p)).voyages).length === 1, 'le nouvel import n\'a pas abouti'); return p;
 });
 T('E3964', 'Fichiers refusés : pas un voyage, coupé, format plus récent, chacun avec sa phrase et sans rien écrire ; une photo illisible est refusée seule', async () => {
