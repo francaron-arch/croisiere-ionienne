@@ -168,7 +168,7 @@ function restoreStop(id){const o=BY[id];if(!o||!ISSK||progLock())return;
 var OUTOPEN=false; /* var : un premier dessin peut arriver avant cette ligne, quand un spot est déjà écarté */
 function deletedSpots(){const linked=new Set(allIdeas().map(i=>i.prog).filter(Boolean));
   return Object.keys(PROG).filter(id=>PROG[id]._del&&id!==VOYAGE.roles.base&&!PROG[id].prop&&!linked.has(id)).map(id=>({...[...STOPS0,...POIS0].find(o=>o.id===id),...PROG[id],id})).filter(o=>o.type&&o.name)}
-function outList(fam){if(VIS)return"";const I=DATA.ideasOut.filter(i=>!fam||familleIdee(i)===fam),L=STOPS.filter(o=>o.out),D=deletedSpots(),n=I.length+L.length+D.length;if(!n)return"";
+function outList(fam){if(VIS)return"";const I=DATA.ideasOut.filter(i=>!fam||familleIdee(i)===fam),L=STOPS.filter(o=>o.out&&(!fam||familleIdee({stop:o.type})===fam)),D=deletedSpots().filter(o=>!fam||familleIdee({stop:o.type})===fam),n=I.length+L.length+D.length;if(!n)return"";
   const li=(txt,sub,attr,btn)=>'<li><div class="tx"'+attr+'><b>'+esc(txt)+'</b><span>'+esc(sub)+'</span></div>'+btn+'</li>',back=(a,id,sk)=>'<button class="btn s sm'+(sk?" skm":"")+'" data-a="'+a+'" data-id="'+id+'">Remettre</button>';
   const bloc=(titre,rows)=>rows.length?'<h4>'+titre+'</h4><ul class="lst">'+rows.join("")+'</ul>':'';
   return'<details class="outd" id="outD"'+(OUTOPEN?" open":"")+'><summary>Écartés ('+n+')</summary>'+

@@ -17,18 +17,19 @@ $("plusM").addEventListener("click",e=>{if(e.target===$("plusM")||e.target.close
 $("plusCn").onclick=()=>{goCarnet();FROMHOME="info"};
 $("plusJ").onclick=()=>$("spVer").click();
 
-/* ---------- barre du bas (#513) ----------
+/* ---------- barre du bas (#510) ----------
    La même sur tous les écrans. Toucher un onglet quitte d'abord l'écran en cours, avec les mêmes questions que
    sa croix (saisie non enregistrée), puis le bouton agit. BARRE_QUITTE : ce que d'autres modules ont à quitter
    (« Mes voyages », absent de la démo), appelé en dernier ; faux : la personne reste. */
 var BARRE_QUITTE=[];
-function barreQuitte(){
+function barreQuitte(accueil){
   if(!quitSheet()||!quitPanel($("crewP"))||!quitPanel($("infoP"))||!BARRE_QUITTE.every(f=>f()))return false;
+  if(accueil)return true;
   if(S.placing)endPlacing();closeSheet();closeCrew();closeInfo();usFerme();plusFerme();return true}
 /* « Plus » s'ouvre par-dessus l'écran et « Installer » aussi : eux ne quittent rien. Le carnet, lui, change d'écran. */
 for(const id of ["accB","plusM"])$(id).addEventListener("click",e=>{const b=e.target.closest("button");
   if(!b||!(id==="accB"?!["goPlus","instT"].includes(b.id):b.id==="plusCn"))return;
-  if(!barreQuitte()){e.preventDefault();e.stopImmediatePropagation()}},true);
+  if(!barreQuitte(b.id==="goAcc")){e.preventDefault();e.stopImmediatePropagation()}},true);
 $("goAcc").onclick=()=>goHome();
 /* l'onglet de l'écran affiché ; « passés » : sans voyage à venir, « Voyages » est un onglet */
 function barreEtat(){

@@ -46,7 +46,7 @@ function accDessine(){const m=accMode(),R=document.documentElement;
   else if(D)D.remove()}
 
 /* ---------- gestes ---------- */
-/* un onglet de la barre du bas quitte « Mes voyages » comme sa croix, avec les mêmes questions (#513) */
+/* un onglet de la barre du bas quitte « Mes voyages » comme sa croix, avec les mêmes questions (#510) */
 BARRE_QUITTE.push(()=>{if(!$("vyP")||!$("vyP").classList.contains("on"))return true;
   if(VYE.imp&&VYE.imp.encours&&!confirm("Arrêter l'import ? Ce qui est déjà entré reste, tu pourras le reprendre avec le même fichier."))return false;
   if(!vyPeutQuitter())return false;vyFermer();return true});

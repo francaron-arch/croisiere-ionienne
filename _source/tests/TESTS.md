@@ -1056,3 +1056,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 27/12/2026 | v3.0.8 | Nouvel accueil (#479, #420) : U479, E479, E4791, E420 nouveaux. Les essais qui touchaient les anciens boutons suivent la barre, « Plus » et le « Urgences » du haut (E23, E34, E87, E105, E109, E150, E153, E284, E412, R1 entre autres) ; aucun retiré. |
 | 27/12/2026 | v3.0.9 | Montrer plusieurs photos d'un coup (#504) : E4740 nouveau ; corriger-emu.mjs gagne C5 (300 photos en un envoi, avec les règles). |
 | 27/12/2026 | v3.1.0 | Installation dès l'accueil (#506) et journal joint aux soucis (#507) : U507, E507 nouveaux, plus les essais de l'installation. |
+| 28/12/2026 | v3.2.0 | Barre du bas partout (#510), messages de l’accueil (#416), super badges (#355), filtre des idées (#449) : E5100, E5101, E4160, E4490, U4490 nouveaux ; unitaires, suites des voyages et essais touchés rejoués ; la série complète passe sur GitHub à la recette. |

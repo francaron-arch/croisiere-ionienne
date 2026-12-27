@@ -232,7 +232,7 @@
 #accB button{flex:1 1 0;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:50px;border:0;background:none;color:#fff;font:800 11.5px/1.2 var(--fh);padding:2px;cursor:pointer;white-space:nowrap}
 #accB i{font-style:normal;font-size:19px;line-height:1.2}
 #accB button[hidden]{display:none}
-/* la même barre partout (#513) : l'onglet ouvert en corail ; les panneaux et la carte s'arrêtent au-dessus d'elle */
+/* la même barre partout (#510) : l'onglet ouvert en corail ; les panneaux et la carte s'arrêtent au-dessus d'elle */
 :root{--barH:calc(66px + env(safe-area-inset-bottom))}
 #accB button.on{background:#ff6a3d;color:#1d0a02;border-radius:14px}
 #accB.ailleurs #instT{display:none}
@@ -253,8 +253,10 @@ body:has(#placeB.on){--barH:env(safe-area-inset-bottom)} /* barre cachée : la c
 body:has(#placeB.on) #app{bottom:0}
 @media(max-width:360px){#accB{padding-inline:2px}#accB button{font-size:10px;padding-inline:0}}
 /* téléphone couché avec une saisie ouverte : la hauteur manque, la barre laisse la place aux boutons d'envoi */
-@media(max-height:500px){body:has(.panel.on .frm) #accB{display:none}
-  :root:has(.panel.on .frm){--barH:env(safe-area-inset-bottom)}:root.isEq:has(.panel.on .frm){--barH:calc(56px + env(safe-area-inset-bottom))}}
+@media(max-height:500px){body:has(#sheet.on .frm,.panel.on form[data-f="carnet"]) #accB{display:none}
+  body:has(.panel.on form[data-f="carnet"]) :is(#inX,#crX){display:grid!important}
+  :root:has(#sheet.on .frm,.panel.on form[data-f="carnet"]){--barH:env(safe-area-inset-bottom)}
+  :root.isEq:has(#sheet.on .frm,.panel.on form[data-f="carnet"]){--barH:calc(56px + env(safe-area-inset-bottom))}}
 #accB .cnt{position:absolute;top:2px;left:calc(50% + 8px);min-width:18px;height:18px;line-height:18px;font-size:11px;padding:0 4px;margin:0}
 /* ---------- « Plus » ---------- */
 .idbar{display:flex;gap:8px;align-items:center}.idbar .propo{flex:none;width:auto}.idbar select{flex:1;min-width:0;min-height:44px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:6px 8px}

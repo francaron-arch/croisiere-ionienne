@@ -1376,6 +1376,13 @@ T('E5100', 'La même barre en bas partout : l\'écran ouvert surligné, un touch
   let n = 0; p.removeAllListeners('dialog'); p.on('dialog', d => { n++; d.dismiss(); }); await p.$eval('#goInfo', e => e.click()); await sleep(500);
   ok(n === 1 && await has(p, '#ideaF') && !(await cls(p, '#infoP', 'on')), 'saisie perdue sans question'); p.removeAllListeners('dialog'); p.on('dialog', d => d.accept());
   await p.$eval('#goInfo', e => e.click()); await sleep(700); ok(await cls(p, '#infoP', 'on') && !(await cls(p, '#sheet', 'on')), 'onglet sans effet après accord');
+  /* couché, onglet Votes (son formulaire est toujours là) : la barre reste, donc une sortie aussi */
+  await p.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true }); await va('goCrew'); await ctab(p, 'polls'); await sleep(300);
+  ok(await vis(p, '#accB'), 'couché, votes : plus aucune sortie');
+  /* ouvert depuis la carte, « retour » revient à la carte */
+  await p.setViewport(MOB); await va('goProg'); await va('goCrew'); await p.evaluate(() => history.back()); await sleep(700);
+  ok(!(await cls(p, '#crewP', 'on')) && await cls(p, '#splash', 'off'), '« retour » n\'a pas ramené à la carte');
+  await va('goCrew');
   /* petit téléphone : cinq cases lisibles */
   await p.setViewport({ width: 320, height: 640, isMobile: true, hasTouch: true }); await sleep(300); b = await barre(); ok(b.large, 'libellé coupé à 320 : ' + JSON.stringify(b));
   return p;
@@ -3539,7 +3546,7 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
     await p.$eval('#goCrew', e => { let n = e.querySelector('.cnt'); if (!n) { n = document.createElement('b'); n.className = 'cnt'; e.append(n); } n.textContent = '12'; });
     const m = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), v = document.getElementById('spVer'), l = [...document.querySelectorAll('#splash .sbt > button, #accB > button')].filter(e => e.offsetParent), c = r(document.querySelector('#goCrew .cnt')), o = r(document.getElementById('goCrew'));
       return { petits: l.filter(e => r(e).height < 42 || r(e).bottom > innerHeight).map(e => e.id), ordre: l.map(e => e.id).join(), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1 && e.id !== 'goCrew').map(e => e.id), cnt: c.right <= o.right && c.top >= o.top, ver: r(v).right <= innerWidth && r(v).bottom <= r(document.getElementById('accB')).top + 1, pas: document.querySelector('#todoH .pas').offsetHeight }; });
-    ok(!m.petits.length && m.ordre === 'goB,goVoy,' + (h <= 600 ? 'instT,' : '') + 'goProg,goCrew,goInfo,goPlus' && !m.coupe.length && m.cnt && m.ver && m.pas <= 62, w + ' : accueil pas rangé ' + JSON.stringify(m));
+    ok(!m.petits.length && m.ordre === 'goB,goVoy,' + (h <= 600 ? 'instT,' : 'goAcc,') + 'goProg,goCrew,goInfo,goPlus' && !m.coupe.length && m.cnt && m.ver && m.pas <= 62, w + ' : accueil pas rangé ' + JSON.stringify(m));
   }
   for (const f of ['trip', 'after']) { await open(p, { me: 'paul', db: DBE(), query: '?local&phase=' + f }); ok((await L()) === 'carnet', f + ' : ' + await L()); }
   await open(p, { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }); ok(!(await txt(p, '#todoH')), 'visiteur');
@@ -4041,7 +4048,7 @@ T('E152', 'Hébergeur en erreur (503, 404) : la copie gardée passe devant ; san
 T('E153', 'Sans invitation : « Aucun voyage pour l\'instant », coller le lien ou voir la démonstration ; ni relié ni visiteur ne le voient (#272, #479)', async () => {
   const p = await page(); await open(p, { hash: 'x', me: null });
   ok(await vis(p, '#lienH') && /Aucun voyage pour l'instant/.test(await txt(p, '#lienH')) && /Coller mon lien d'invitation/.test(await txt(p, '#lienB')), 'accueil sans voyage absent : ' + await txt(p, '#lienH'));
-  ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goInfo,goPlus', 'barre sans voyage');
+  ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goAcc,goInfo,goPlus', 'barre sans voyage');
   ok(await vis(p, '#goDemo') && await p.$eval('#goDemo', e => e.getAttribute('href') === 'demo/'), 'démonstration absente');
   ok(!(await vis(p, '#goB')) && !(await vis(p, '#todoH')) && !(await vis(p, '#newsS')), 'l\'accueil d\'un voyage reste affiché');
   ok(!(await vis(p, '#lienOff')), 'annonce hors ligne affichée avec du réseau'); await shot(p, 'E153_accueil');
@@ -5998,7 +6005,7 @@ T('E474', 'La loupe ouvre la recherche par nom, « autour d\'un point » dessous
 T('E479', 'Accueil à bord : « Aujourd\'hui : <mouillage du soir> » ouvre la journée ; « Plus » s\'ouvre et « retour » la ferme (#479)', async () => {
   const p = await page(); await faireDate(p, '2027-08-23T09:30:00+03:00'); await open(p, { me: 'paul', db: { crew: CREW } });
   ok(/Aujourd'hui : Port Leone/.test(await txt(p, '#goB')), 'bouton : ' + await txt(p, '#goB'));
-  ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goProg,goCrew,goInfo,goPlus', 'barre du bas');
+  ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goAcc,goProg,goCrew,goInfo,goPlus', 'barre du bas');
   ok(await vis(p, '#urgTop') && await vis(p, '#spVer') && await vis(p, '#spCred'), 'urgences, version ou crédit absents');
   await p.click('#goPlus'); await sleep(400); ok(await cls(p, '#plusM', 'on') && await vis(p, '#plusCn') && await vis(p, '#spRet'), '« Plus » incomplet');
   await retour(p); ok(!(await cls(p, '#plusM', 'on')) && !(await cls(p, '#splash', 'off')), '« retour » ne ferme pas « Plus »');
@@ -6011,14 +6018,14 @@ T('E479', 'Accueil à bord : « Aujourd\'hui : <mouillage du soir> » ouvre la j
 T('E4791', 'Accueil après la croisière : « Nos voyages en mer », la croisière en carte, barre Voyages · Carte · Plus, tout reste atteignable (#479)', async () => {
   const p = await page(NARROW); await faireDate(p, '2027-09-10T10:00:00+03:00'); await open(p, { me: 'paul', db: { crew: CREW } });
   ok(/Nos voyages/.test(await txt(p, '#accP h1')) && /Ionienne/.test(await txt(p, '#accPL')), 'accueil des voyages passés : ' + await txt(p, '#accP'));
-  ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goVoyB,goCarteB,goPlus', 'barre du bas');
+  ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goAcc,goVoyB,goCarteB,goPlus', 'barre du bas');
   ok(!(await vis(p, '#goB')) && !(await vis(p, '#spCount')) && await vis(p, '#urgTop'), 'accueil d\'avant resté');
   await noOverflow(p, 'accueil passés'); await shot(p, 'E4791');
   await p.click('#accPL [data-acc="tel"]'); await sleep(900); ok(await cls(p, '#infoP', 'on') && await has(p, '#cnB'), 'la carte n\'ouvre pas le carnet');
   await hors(p, '#inX'); await sleep(700);
   await p.click('#goPlus'); await sleep(400); ok(await vis(p, '#plusEq') && await vis(p, '#plusInfo') && await vis(p, '#plusCn'), '« Plus » : Équipage, Infos ou Carnet absents');
   await p.click('#plusEq'); await sleep(700); ok(await cls(p, '#crewP', 'on'), 'équipage pas ouvert'); await hors(p, '#crX'); await sleep(500);
-  for (const s of ['#goVoyB', '#goCarteB', '#accP [data-acc="tous"]']) { await p.click(s); await sleep(900); ok(await cls(p, '#vyP', 'on'), s + ' : « Mes voyages » pas ouvert'); await p.click('#vyP [data-vy="fermer"]'); await sleep(600); }
+  for (const s of ['#goVoyB', '#goCarteB', '#accP [data-acc="tous"]']) { await p.click(s); await sleep(900); ok(await cls(p, '#vyP', 'on'), s + ' : « Mes voyages » pas ouvert'); await p.click('#goAcc'); await sleep(600); }
   return p;
 });
 T('E420', 'Accueil : ce qui est affiché ne bouge pas quand le quiz, les votes et les nouveautés s\'ajoutent (#420)', async () => {

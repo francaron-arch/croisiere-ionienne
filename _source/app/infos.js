@@ -64,7 +64,7 @@ function startSlides(){clearInterval(sT);sT=setInterval(slide,reduced()?8000:520
 let entered=false;
 function enter(){$("splash").classList.add("off");clearInterval(sT);try{localStorage.setItem("ionien27","1")}catch(_){}
   if(!entered){entered=true;requestAnimationFrame(()=>{setV(home());goV(curView());if(!vertical()&&!reduced()&&S.act===0)setTimeout(()=>{cardsEl.scrollTo({left:cardsEl.scrollLeft+90,behavior:"smooth"});setTimeout(()=>cardsEl.scrollTo({left:cardOffset(0),behavior:"smooth"}),550)},900)})}else requestAnimationFrame(()=>goV(curView()));snap()}
-$("goB").onclick=enter;$("goCrew").onclick=()=>{enter();openCrew();FROMHOME="crew"};$("goInfo").onclick=()=>{enter();openInfo(infoHome());FROMHOME="info"};
+$("goB").onclick=enter;$("goCrew").onclick=()=>{const h=!$("splash").classList.contains("off");enter();openCrew();if(h)FROMHOME="crew"};$("goInfo").onclick=()=>{const h=!$("splash").classList.contains("off");enter();openInfo(infoHome());if(h)FROMHOME="info"};
 /* « Urgences » : toujours en haut de l'accueil (#479), et au-dessus des fenêtres d'ouverture (#101) */
 $("urgTop").onclick=()=>{const h=!$("splash").classList.contains("off");["whoM","nvM","instM","plusM","retM"].forEach(i=>{const e=$(i);if(e)e.classList.remove("on")});
   afterWho=null; /* comme « Plus tard » : l'action qui attendait le prénom est abandonnée */
