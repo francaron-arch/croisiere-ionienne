@@ -97,7 +97,7 @@
 /* « Nouveau dans l'appli » (#392) */
 #nvM>div{position:relative}#nvM h2{padding-right:40px}.nvx{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;background:none;color:var(--ink);font-size:20px;cursor:pointer}
 .nvl{margin:10px 0 16px;padding-left:20px;line-height:1.4}.nvl li{margin-bottom:6px}.nvok{width:100%;min-height:46px}.nvd{width:100%;min-height:44px;border:0;background:none;color:var(--ink);font:700 15px var(--fh);text-decoration:underline;cursor:pointer}
-#todoH .pas button[data-todo="qui"]{background:var(--accent);border-color:transparent;color:var(--fonce)}
+#splash #todoH .pas button[data-todo="qui"],#todoH .pas button[data-todo="qui"]{background:var(--accent);border-color:transparent;color:var(--fonce)}
 .apropos{display:block;width:100%;min-height:46px;margin:0 0 12px}
 /* petit écran : tout doit tenir sans faire défiler */
 @media(max-height:700px){#whoM{padding-inline:10px;padding-bottom:10px}#whoM>div{padding:14px}#whoM h2{font-size:20px}.dlg .pres{gap:1px;margin:4px 0 6px}.pres li{font-size:13.5px;gap:6px}.pres i{flex-basis:auto;height:auto;background:none;font-size:13px}.dlg .presn{font-size:12px;margin:0 0 6px}#whoF{margin:2px 0 5px}#whoF input{min-height:42px}.dlg .skip{min-height:42px}}
@@ -510,11 +510,11 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 #todoH .pas i{font-style:normal;font-size:16px;line-height:1.1}
 #splash #todoH .pas button.rem span{text-align:center}
 #splash #todoH .pas button.inv{background:var(--turq);border-color:transparent;color:var(--fonce)}
-/* trop de texte pour la largeur (texte agrandi, très petit écran) : les pastilles se serrent et passent à la ligne
-   dans leur case plutôt que de sortir de l'écran ; tant que tout tient, aucune ne change de taille */
-#splash #todoH .pas button{flex:0 1 auto;min-width:44px;white-space:normal;text-align:center;overflow-wrap:break-word}#splash #todoH .pas button span{max-width:100%}
-@media(max-width:360px){#splash #todoH .pas button{padding-left:4px;padding-right:4px}#todoH .pas{gap:4px}}
-@media(max-width:340px){#splash #todoH .pas button{padding-left:1px;padding-right:1px}#todoH .pas{gap:2px}}
+/* les libellés tiennent sur deux lignes, donc six pastilles entrent même à 320 sans rien resserrer ; les mots ne sont
+   coupés que si le texte est très agrandi, pour ne rien sortir de l'écran */
+#splash #todoH .pas button{flex:0 1 auto;white-space:normal;text-align:center;overflow-wrap:break-word}#splash #todoH .pas button span{max-width:100%}
+@media(max-width:400px){#splash #todoH .pas button{padding-left:4px;padding-right:4px;min-width:44px}#todoH .pas{gap:4px}}
+@media(max-width:340px){#splash #todoH .pas button{padding-left:1px;padding-right:1px;min-width:40px}#todoH .pas{gap:2px}}
 /* nouveautés dépliées : la ligne de chiffres laisse la place */
 .spc:has(.vul) .sfig{display:none}
 @media(max-height:760px){.avant .spc:has(.newsb) :is(h1,h1+p){display:none}}
@@ -565,7 +565,7 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
   #splash .sbt{flex-direction:row;max-width:100%}#splash .sbt>button{flex:1 1 0;min-width:0}
   .lie #splash #newsS{min-height:0}
   /* couché, la hauteur manque : pastilles basses, picto à côté du texte */
-  #splash #todoH .pas button{flex-direction:row;gap:4px;min-height:38px}#splash #todoH .pas button.rem br{display:none}
+  #splash #todoH .pas button{flex-direction:row;gap:4px;min-height:38px}#splash #todoH .pas button br{display:none}
   /* en plus, mode équipier avec une annonce : le bouton « Redevenir skipper » prend aussi sa place, les pastilles attendent */
   .isEq .spc:has(.newsb) #todoH{display:none}
   #todoH{margin:0 0 8px}
@@ -749,3 +749,5 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
   #gripRow>#fondB{display:none}}
 /* couché et étroit : deux rangées face à face, il faut des boutons moins larges */
 @media(max-width:660px) and (max-height:450px){.mtr .mb,.mctl .mb,#legB{width:56px}.mb small,#legB{font-size:9.5px}}
+/* couché et très bas (320 points), à bord : le titre cède la place, pour que le bouton principal reste entier */
+@media(orientation:landscape) and (max-height:340px){.spc>h1{display:none}}

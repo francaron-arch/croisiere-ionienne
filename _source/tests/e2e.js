@@ -2355,7 +2355,7 @@ T('E48', 'Rejoindre : une clé à tiret (voyage d\'essai) n\'est pas coupée', a
 });
 T('R4', 'Recette : un voyage d\'essai non déclaré dit pourquoi rien ne s\'enregistre', async () => {
   const p = await page(); await p.evaluateOnNewDocument(() => { window.RECETTE = true; });
-  await open(p, { hash: 'k=essai-test', k: 'essai-test', wait: 3000 });
+  await open(p, { hash: 'k=essai-test', k: 'essai-test', wait: 3000, essai: true });
   await p.evaluate(() => localStorage.setItem('ion27:deny', '1'));
   /* la demande de prénom de la première ouverture est déjà à l'écran : on y répond */
   ok(await cls(p, '#whoM', 'on'), 'pas de demande de prénom');
@@ -3815,10 +3815,10 @@ T('E133', 'Affichage : Sombre et Clair forcés et gardés, Auto suit le téléph
   /* le journal des versions suit aussi ; sans invitation, le choix est là */
   await p.$eval('#crB [data-aff="dark"]', e => e.click()); await p.$eval('#spVer', e => e.click()); await sleep(300);
   ok(await p.$eval('#chgBox', e => getComputedStyle(e).backgroundColor) !== 'rgb(255, 255, 255)', 'journal des versions resté blanc');
-  await open(p, { hash: 'sans-voyage' }); await crew(p, 'crew'); ok(await has(p, '#crB [data-aff="dark"]'), 'choix absent sans invitation');
+  await open(p, { hash: 'sans-voyage', essai: true }); await crew(p, 'crew'); ok(await has(p, '#crB [data-aff="dark"]'), 'choix absent sans invitation');
   /* lien qui porte les deux clés : c'est un équipier, son choix reste */
   await p.evaluate(() => localStorage.setItem('ion27:theme', 'dark')); await p.goto('about:blank'); await p.goto(BASE + '/index.html?local#k=demo&v=vitrine123', { waitUntil: 'load' }); await sleep(1200); ok(await mode() === 'dark', 'k= et v= : choix perdu');
-  await open(p, { hash: 'sans-voyage' }); await p.evaluate(() => localStorage.setItem('ion27:theme', 'dark')); await p.reload({ waitUntil: 'load' }); await sleep(1200); await crew(p, 'crew');
+  await open(p, { hash: 'sans-voyage', essai: true }); await p.evaluate(() => localStorage.setItem('ion27:theme', 'dark')); await p.reload({ waitUntil: 'load' }); await sleep(1200); await crew(p, 'crew');
   /* choix changé dans un autre onglet : celui-ci suit */
   const p2 = await p.ctx.newPage(); await p2.goto(BASE + '/manifest.webmanifest'); await p2.evaluate(() => localStorage.setItem('ion27:theme', 'light')); await p2.close(); await sleep(400);
   ok(await mode() === 'light' && await presse() === 'Clair', 'autre onglet : ' + await mode() + ' ' + await presse());
@@ -5937,7 +5937,7 @@ T('E420', 'Accueil : ce qui est affiché ne bouge pas quand le quiz, les votes e
     if (ONLY && !t.id.startsWith(ONLY)) continue;
     const t0 = Date.now(); let err = null, note = '';
     try { const p = await t.fn(); if (p) { if (p.errs.length) err = new Error('erreurs JS : ' + p.errs.join(' | ')); note = p.note || ''; await p.ctx.close(); } }
-    catch (e) { err = e; }
+    catch (e) { err = e; if (process.env.STACK) console.log(e.stack); }
     const s = ((Date.now() - t0) / 1000).toFixed(1);
     if (err) fail++;
     console.log((err ? '✗ ' : '✓ ') + t.id + ' ' + t.name + ' (' + s + ' s)' + (err ? '\n    → ' + err.message.split('\n')[0] : '') + (note ? '\n    · ' + note : ''));

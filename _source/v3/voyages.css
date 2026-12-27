@@ -146,3 +146,9 @@ body:has(#hiA) :is(#whoM,#nvM,#instM){display:none!important}
 .accR #splash #lienH h1{margin:0;max-width:12ch;font-size:clamp(30px,8.5vw,46px);line-height:1.05}
 #splash #accR>.ghost{display:flex;justify-content:center;align-items:center;min-height:46px;text-decoration:none;text-align:center;border-radius:14px;padding:8px}
 #accR>.lnk{color:#fff;min-height:44px}
+/* téléphone couché : titre sur une ligne et petit, une seule carte, pour que « Voir tous les voyages » reste
+   au-dessus de la barre */
+@media(orientation:landscape) and (max-height:500px){
+  #splash #accP h1,.accR #splash #lienH h1{font-size:24px;max-width:none}#accP h1 br{display:none}
+  #accP{gap:6px}#accPL .accv+.accv{display:none}#accPL .accv{min-height:0;padding:4px 8px}#accPL .accv img,#accPL .accv i{width:36px;height:36px}
+}

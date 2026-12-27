@@ -66,7 +66,9 @@ const vuSet=()=>LS.set(vuKey(),JSON.stringify([...new Set([...(vuGet()||[]),...v
 const VUL={ideas:n=>n+(n>1?" idées":" idée"),docs:n=>n+(n>1?" résas":" résa"),polls:n=>n+(n>1?" votes":" vote"),notes:n=>n+(n>1?" notes":" note")};
 let VUO=false; /* liste des nouveautés dépliée */
 /* « 🎒 Sac 0/15 » : le picto au-dessus du texte, la forme de toutes les pastilles */
-const pico=t=>{const i=t.indexOf(" ");return'<i>'+esc(t.slice(0,i))+'</i> <span>'+esc(t.slice(i+1))+'</span>'};
+/* le texte passe à la ligne après son premier mot (« Sac / 0/15 ») : les pastilles restent étroites et six tiennent
+   sur un petit écran sans qu'un mot soit coupé ; téléphone couché, la coupure est retirée (ext.css) */
+const pico=t=>{const i=t.indexOf(" ");return'<i>'+esc(t.slice(0,i))+'</i> <span>'+esc(t.slice(i+1)).replace(" "," <br>")+'</span>'};
 /* Une seule rangée (#412), où rien ne bouge (#420) : d'abord ce que le téléphone sait seul (qui es-tu, carnet,
    sac, remarque), puis, quand l'équipage est reçu, le quiz, les votes et les nouveautés s'ajoutent à droite.
    Toutes ont la même forme quel que soit leur nombre : en ajouter une ne redimensionne pas les autres. */
@@ -77,7 +79,7 @@ function renderTodo(){const B=$("todoH");if(!B)return;const p=PHASE();ctaJour();
   const qui=sansPrenom(ME,GOT.crew,DATA.crew),sac=[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length];
   let pas=(qui?'<button data-todo="qui">'+pico("👋 Qui es-tu ?")+'</button>':"")+'<button data-todo="carnet">'+pico("📖 Carnet")+'</button>';
   if(!qui&&p!=="trip"&&p!=="after")pas+=aFaire({me:ME,polls:[],sac}).map(x=>'<button data-todo="'+x.k+'">'+pico(x.t)+'</button>').join("");
-  pas+='<button class="rem" data-ret><i>💬</i> <span>Une <br>remarque</span></button>';
+  pas+='<button class="rem" data-ret>'+pico("💬 Une remarque")+'</button>';
   let h="";
   if(!qui&&p!=="after"&&["crew","docs","polls","ideas","notes"].every(c=>GOT[c])){
     const inv=accInvite({ouvert:quizOpen(),recu:!!GOT.quiz,compte:quizCounts(),reste:quizReste()});

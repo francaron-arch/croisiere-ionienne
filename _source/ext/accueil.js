@@ -6,7 +6,7 @@
    boutons bougeaient sous le doigt (#420). « lie » : la place du « Bonjour » est gardée ; « avant » : le titre
    cède la place aux pastilles sur un écran court. */
 document.documentElement.classList.toggle("lie",!!TK&&!VIS);
-document.documentElement.classList.toggle("avant",PHASE()==="prep"||PHASE()==="soon");
+document.documentElement.classList.toggle("avant",!!TK&&!VIS&&(PHASE()==="prep"||PHASE()==="soon"));
 
 /* ---------- « Plus » ---------- */
 const plusFerme=()=>$("plusM").classList.remove("on");
@@ -25,10 +25,12 @@ $("goProg").onclick=()=>{enter();VENU=PHASE()!=="trip";syncHist()};
    « Aujourd'hui : <mouillage du soir> » ouvre la carte sur la journée. Hors des jours du programme (rare), il
    reste « Embarquer ». Refait quand le programme change et quand le jour tourne ; en historique, le bouton
    est pris par voyage-histoire.js. */
-function ctaJour(){if(PHASE()!=="trip"||document.documentElement.classList.contains("hiM"))return;
-  const go=$("goB"),j=todayDay(),d=j&&DAY[j],s=d&&d.night&&BY[d.night],
+let ctaAvant=null; /* le bouton d'avant « Aujourd'hui », rendu si la croisière finit appli ouverte */
+function ctaJour(){const go=$("goB");if(document.documentElement.classList.contains("hiM"))return;
+  if(PHASE()!=="trip"){if(ctaAvant){go.innerHTML=ctaAvant.h;go.onclick=ctaAvant.c;delete go.dataset.t;ctaAvant=null}return}
+  const j=todayDay(),d=j&&DAY[j],s=d&&d.night&&BY[d.night],
     t=d?"☀️ Aujourd'hui"+(s?" : "+s.short:""):"Embarquer";
-  if(go.dataset.t===t)return;go.dataset.t=t;
+  if(go.dataset.t===t)return;if(!ctaAvant)ctaAvant={h:go.innerHTML,c:go.onclick};go.dataset.t=t;
   go.innerHTML='<span>'+esc(t)+'</span> <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   go.onclick=()=>{const k=todayDay();enter();if(k&&DAY[k])setDay(k)}}
 ctaJour();setInterval(ctaJour,60e3);document.addEventListener("visibilitychange",()=>{if(!document.hidden)ctaJour()});
