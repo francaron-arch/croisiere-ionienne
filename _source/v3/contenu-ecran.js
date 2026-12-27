@@ -22,7 +22,8 @@ function cvApercu(x){const v=cvLit(cvC(),x.ch);return x.genre==="photos"?v.map(c
 function cvAccueil(){let h="";
   if(!CV.vu)return'<p class="hint2">En attente de la base. Il faut du réseau pour modifier le voyage.</p>';
   if(CV.neuve)return'<p class="alr" role="alert">Le voyage a été modifié par une version plus récente de l\'appli. Mets l\'appli à jour pour le modifier d\'ici.</p>';
-  if(CV.illisible)return'<p class="alr" role="alert">Le contenu en base est illisible par cette version ('+esc(CV.illisible)+'). L\'équipage voit la dernière version bonne reçue, sinon celle livrée avec l\'appli.</p>'+cvBtn("origine","Remettre le contenu d'origine","d",undefined,CV.occ);
+  if(CV.illisible)return'<p class="alr" role="alert">Le contenu en base est illisible par cette version ('+esc(CV.illisible)+'). L\'équipage voit la dernière version bonne reçue, sinon celle livrée avec l\'appli.</p>'+(CO?"":cvBtn("origine","Remettre le contenu d'origine","d",undefined,CV.occ));
+  if(!CV.doc&&CO)return'<p class="alr" role="alert">Ce voyage n\'a pas encore de contenu en base. Reviens à l\'Ionienne, puis « Mes voyages » : la création s\'y reprend où elle s\'est arrêtée.</p>';
   if(!CV.doc)return'<p>Les textes du voyage sont encore dans l\'appli. Copie-les une fois dans la base : tu pourras ensuite les modifier d\'ici. Rien ne change à l\'écran.</p>'+cvBtn("copie",CV.occ?"⏳ Copie…":"Copier l'Ionienne dans la base","skm",undefined,CV.occ);
   if(CV.attend)h+='<p class="note">Une version plus récente est prête. '+cvBtn("affiche","Afficher","s sm")+"</p>";
   h+='<p class="hint2">L\'équipage voit tes changements à sa prochaine ouverture avec du réseau.'+(window.RECETTE?" En recette, la vue des proches part quand tu partages le lien.":"")+'</p><div class="cvl">'+cvPagesNoms().map(([p,n])=>'<button type="button" data-cv="va" data-d="p:'+p+'"><span>'+n+"</span></button>").join("")+"</div>"+
@@ -30,9 +31,10 @@ function cvAccueil(){let h="";
   const P=Object.keys(CV.photos);if(P.length)h+="<h3>Photos de ton téléphone</h3>"+P.map(id=>'<p class="cvp"><img src="'+CV.photos[id].img+'" alt=""><span>'+esc((BY[id]||{}).name||id)+"</span>"+cvBtn("phorig","Remettre celle d'origine","s sm",id)+"</p>").join("");
   if(CV.gros)h+='<p class="alr" role="alert">La vue des proches est trop lourde : elle part sans tes textes modifiés.</p>';
   h+="<p>"+cvBtn("va","↶ Derniers changements ›","s","hist")+"</p>";
-  if(CV.doc.src!==cvEmpreinte(cvJ(CV0)))h+='<p class="hint2">Les textes livrés avec l\'appli ont changé depuis la copie. « Remettre le contenu d\'origine » les reprend.</p>';
-  return h+"<h3>Essayer sur un autre téléphone</h3>"+'<p class="hint2">Le lien d\'équipage, avec la 3.0 allumée.</p>'+cvBtn("lien","Partager ce lien","s")+
-    "<h3>Repartir de l'origine</h3>"+'<p class="hint2">Reprend tous les textes livrés avec l\'appli. Tes fiches et journées modifiées restent comme elles sont.</p>'+cvBtn("origine","Remettre le contenu d'origine","d",undefined,CV.occ)}
+  if(!CO&&CV.doc.src!==cvEmpreinte(cvJ(CV0)))h+='<p class="hint2">Les textes livrés avec l\'appli ont changé depuis la copie. « Remettre le contenu d\'origine » les reprend.</p>';
+  /* un second voyage n'a pas de textes dans l'appli : rien d'origine à remettre */
+  if(CO)return h+"<h3>Inviter</h3>"+'<p class="hint2">Le lien d\'équipage de ce voyage. Il s\'ajoute à « Mes voyages » du téléphone qui l\'ouvre.</p>'+cvBtn("lien","Partager ce lien","s");
+  return h+"<h3>Repartir de l'origine</h3>"+'<p class="hint2">Reprend tous les textes livrés avec l\'appli. Tes fiches et journées modifiées restent comme elles sont.</p>'+cvBtn("origine","Remettre le contenu d'origine","d",undefined,CV.occ)}
 const cvQuand=t=>new Date(t).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 function cvHist(){const H=(CV.doc.histo||[]).filter(x=>x&&x.r&&typeof x.at==="number").map(x=>{let ap="";try{ap=x.ch==="*"?"":cvExtrait(JSON.parse(x.ap))}catch(_){/* illisible */}const c=x.ch==="*"?null:cvChamp(x.ch);
       return{at:x.at,a:x.av?"annule":"",d:x.r,t:(x.nul?"Annulé : ":"")+(x.ch==="*"?"Contenu d'origine remis":(c?cvPageNom(c.page)+" · "+c.lib:x.ch)),s:ap}}),
@@ -86,7 +88,8 @@ function cvRecule(){const v=CV.vue;return cvVa(v==="acc"?"menu":v.startsWith("c:
 async function cvClic(a,d){const E=CV.ed,i=E&&Array.isArray(E.v)?E.v.findIndex(r=>String(r.n)===d):-1;
   if(a==="va"){cvVa(d);return}
   if(a==="affiche"){SS.set("ion27:cvr",CV.attend);location.reload();return}
-  if(a==="lien"){shareLink(crewLink()+"&v3=1",VOYAGE.nom);return}
+  if(a==="lien"){shareLink(crewLink(),VOYAGE.nom);return}
+  if(CO&&(a==="copie"||a==="origine"))return;
   if(a==="copie"){const r=await cvFais(x=>x?{erreur:"deja",la:x}:cvNeuf(CV0,CVCTX,now(),cvRev()),"Copié : l'Ionienne est dans la base");if(r&&r.erreur)toast(r.erreur==="deja"?"Déjà copié depuis un autre téléphone":r.dit||"Pas copié",6000);if(r&&r.la)cvRecoit(r.la);cvDessine(true);return}
   if(a==="origine"){if(!confirm(CV.illisible?"Remettre tous les textes livrés avec l'appli ? Le contenu illisible sera perdu, sans retour possible.":"Remettre tous les textes livrés avec l'appli ? Tu pourras l'annuler dans « Derniers changements »."))return;
     const r=await cvFais(x=>x&&x.format>cvMax().format?{erreur:"neuve",dit:"mets d'abord l'appli à jour"}:x&&x.voy===CVCTX.id?cvOrigine(x,CV0,CVCTX,now(),cvRev()):cvNeuf(CV0,CVCTX,now(),cvRev()),"Contenu d'origine remis");if(r&&r.erreur)toast("Pas fait : "+r.dit,6000);cvDessine();return}

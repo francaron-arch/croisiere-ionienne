@@ -139,10 +139,12 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 (function(){
   const KEY="ion27:log",MAX=300;let L=[];try{L=JSON.parse(localStorage.getItem(KEY))||[]}catch(_){L=[]}
   /* ni clé de lien, ni chemin de base (il contient la clé du voyage) dans le journal */
-  const mask=s=>String(s).replace(/([#&?](k|s|v)=)[a-z0-9]+/gi,"$1•••").replace(/\b(trips|pub)\/[\w-]+/g,"$1/•••");
+  const mask=s=>String(s).replace(/([#&?](k|s|v)=)[a-z0-9]+/gi,"$1•••").replace(/\b(trips|pub)(\/|%2F)[\w-]+/gi,"$1$2•••");
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(L.slice(-MAX)))}catch(_){}};
   const fmt=a=>a.map(x=>{if(x instanceof Error)return x.name+": "+x.message+(x.stack?"\n"+x.stack.split("\n").slice(1,4).join("\n"):"");if(x&&typeof x==="object"){try{return JSON.stringify(x).slice(0,400)}catch(_){return String(x)}}return String(x)}).join(" ");
   function add(lv,args){L.push([Date.now(),lv,mask(fmt(args)).slice(0,1200)]);if(L.length>MAX*1.2)L=L.slice(-MAX);save();if(D.on)draw()}
+  /* la première erreur, gardée pour l'ouverture de secours (v3/tot/secours.js, #466) */
+  addEventListener("error",e=>{if(!window.PANNE&&e.message)window.PANNE=String(e.message)});
   const D=window.DBG={on:false,log:(...a)=>add("i",a),open,close};
   ["error","warn"].forEach(k=>{const o=console[k].bind(console);console[k]=(...a)=>{add(k==="error"?"e":"w",a);o(...a)}});
   addEventListener("error",e=>add("e",["JS",e.message,(e.filename||"").split("/").pop()+":"+e.lineno+":"+e.colno,e.error||""]));
@@ -240,6 +242,7 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
    skipper ne les modifie pas : ses changements (PROG, DAYO) sont appliqués par applyProg.
    ===================================================================== */
 /*DATA*/
+/*@appli*/
 (()=>{
 /*@inclure app/base.js*/
 /*@inclure app/carte.js*/
@@ -247,8 +250,9 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 /*@inclure app/fiche.js*/
 /*@inclure app/infos.js*/
 /* ---------- persistance, démarrage ---------- */
-/*EXTJS*/
+/* avant ext/ et la 3.0 : le défilement s'en sert, même si l'un d'eux plante */
 const hot=window.claude&&window.claude.hot;
+/*EXTJS*/
 function snap(){if(hot&&hot.snapshot)hot.snapshot(()=>({day:S.day,top:S.top,long:S.long,act:S.act,splash:!$("splash").classList.contains("off")}))}
 function start(d){d=d||{};S.long=!!d.long&&joursLongs().length>0;S.day=d.day||(PHASE()==="trip"?todayDay():null);S.top=!!d.top&&!S.day;pills();
   let seen=false;try{seen=localStorage.getItem("ionien27")==="1"}catch(_){}
@@ -261,6 +265,7 @@ function start(d){d=d||{};S.long=!!d.long&&joursLongs().length>0;S.day=d.day||(P
   if(showSplash)startSlides();else{$("splash").classList.add("off");entered=true}}
 const ro=new ResizeObserver(()=>{if(!S.vb)return;if(S.touched)setV(S.vb);else{anim++;setV(curView())}});ro.observe(svg);
 if(hot&&hot.ready)hot.ready(start);else start({});
+window.OUVERT=true; /* tout s'est ouvert : sinon v3/tot/secours.js prend le relais (ticket 466) */
 })();
 </script>
 <!-- appli complète -->

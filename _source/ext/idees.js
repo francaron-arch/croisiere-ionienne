@@ -1,6 +1,6 @@
 //~ Banque d’idées, autour d’un point, photos.
 /* ---------- banque d'idées : recherche OpenStreetMap + Wikipédia ---------- */
-const BOX="20.40,38.95,21.10,38.20";
+const BOX=coBoite("20.40,38.95,21.10,38.20");
 const XCAT={resto:["🍽️ Restos","restaurant"],bar:["🍹 Bars & cafés","bar"],plage:["🏖️ Plages","beach"],voir:["🏛️ À voir","wiki"],glace:["🍦 Glaces","ice cream"],courses:["🛒 Courses","supermarket"],pain:["🥖 Boulangerie","bakery"],pharma:["💊 Pharmacie","pharmacy"],dab:["🏧 Distributeur","atm"],carbu:["⛽ Carburant","fuel"]};
 /* le mot envoyé à OpenStreetMap pour un genre : celui de la liste, ou celui que l'équipier a tapé */
 const genreQ=k=>k==="libre"?genreTerm(XP.lib):XCAT[k][1];
@@ -22,7 +22,7 @@ async function wikiSum(tag){const m=/^([a-z-]+):(.+)$/.exec(tag||"");if(!m)retur
 const stopLbl=s=>String(s.name||s.short).split(",")[0].replace(/ \(option longue\)/,"");
 function nearStop(la,lo){let best=null,bd=1e9;STOPS.forEach(s=>{if(s.day==="long")return;const d=hav([s.la,s.lo],[la,lo]);if(d<bd){bd=d;best=s}});return best&&bd<8?best:null}
 function photonCat(p){return osmCat({category:p.osm_key,type:p.osm_value})}
-async function photon(q){const b=BOX.split(","),u="https://photon.komoot.io/api/?limit=10&lang=fr&bbox="+b[0]+","+b[3]+","+b[2]+","+b[1]+"&lat=38.6&lon=20.75&q="+encodeURIComponent(q);
+async function photon(q){const b=BOX.split(","),u="https://photon.komoot.io/api/?limit=10&lang=fr&bbox="+b[0]+","+b[3]+","+b[2]+","+b[1]+coCentre("&lat=38.6&lon=20.75")+"&q="+encodeURIComponent(q);
   const r=await lire(u);if(!r.ok)throw new Error("recherche "+r.status);const j=r.j;
   return(j.features||[]).filter(f=>{const p=f.properties||{};return p.osm_key!=="boundary"&&!(p.osm_key==="place"&&/^(state|region|county|municipality)$/.test(p.osm_value))}).map(f=>{const p=f.properties||{},c=f.geometry&&f.geometry.coordinates||[];return{src:"osm",t:latin(p.name||""),sub:latin([p.street,p.city||p.locality||p.district].filter(Boolean).join(", ")),la:+c[1],lo:+c[0],cat:photonCat(p),web:p.extent?"":"",wp:""}}).filter(x=>x.t&&isFinite(x.la))}
 function openExplore(near){usage("explorer");if(XP.pin)pinEnd();pickN++; /* un lieu encore en chargement ne s'applique plus à la recherche neuve */
@@ -59,7 +59,7 @@ function xpListe(){
   return'<div class="xpl">'+XP.res.map(xpItem).join("")+'</div>'}
 function renderExplore(){const stops=STOPS.filter(s=>s.day!=="long").slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
   let h=(XP.from&&XP.brouillon?'<button type="button" class="btn s" data-xb>✍️ Revenir à mon idée</button>':'')+'<div class="edh"><h2>Chercher des idées</h2><p>Tape un nom de resto, de plage ou de village : les suggestions arrivent en tapant, sur toute la zone de la croisière. Ou parcours par genre. « Proposer » l\'ajoute aux idées, et l\'équipage vote.</p></div><div class="edb">';
-  h+='<form class="xpf" id="xpF" autocomplete="off"><input id="xpQ" name="q" value="'+esc(XP.q)+'" placeholder="Ex. taverne Kioni, plage Meganisi…" autocomplete="off" enterkeyhint="search"><div id="xpS"></div></form>';
+  h+='<form class="xpf" id="xpF" autocomplete="off"><input id="xpQ" name="q" value="'+esc(XP.q)+'" placeholder="'+(CO?"Ex. plage, restaurant…":"Ex. taverne Kioni, plage Meganisi…")+'" autocomplete="off" enterkeyhint="search"><div id="xpS"></div></form>';
   h+='<div id="xpR">'+(XP.q?xpResults():'')+'</div>';
   if(!XP.pin)h+='<button type="button" class="btn xppb" data-xp>📍 Chercher autour d’un point de la carte</button>';
   h+='<h3 class="sec">Parcourir par genre</h3><div class="tg2 xpcat">'+Object.keys(XCAT).map(k=>'<button type="button" class="'+((XP.pin?XP.f===k:XP.browse&&XP.cat===k&&!XP.q)?"on":"")+'" data-xc="'+k+'">'+XCAT[k][0]+'</button>').join("")+'</div>';

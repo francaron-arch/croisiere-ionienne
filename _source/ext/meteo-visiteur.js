@@ -99,7 +99,7 @@ APRES_ONGLET.push(t=>{if(t==="meteo")renderMeteo()});
 
 /* ---------- mode visiteur ---------- */
 let PUBV=null,pT=0;
-const visLink=v=>location.origin+location.pathname+"#v="+v;
+const visLink=v=>location.origin+location.pathname+coFin("x",v);
 function pubConf(){return DATA.conf.find(c=>c.id==="pub")||null}
 /* Vitrine visiteur : l'appareil du skipper republie pub/<clé visiteur> quelques secondes après chaque modif du programme ou des idées (sans prénoms ni photos de l'équipage). */
 /* La vue des proches ne part que programme, idées et lien confirmés par la base : sinon elle pouvait
@@ -163,7 +163,7 @@ async function voirCommeProches(){if(APBUSY||navigator.onLine===false)return;
     /* la préparation peut durer : panneau quitté ou saisie commencée entre-temps, on ne recharge pas */
     if(!on("crewP")||on("sheet")||typing()){toast("Aperçu annulé : touche à nouveau quand tu as fini",5000);return}
     SS.set("ion27:apat",String(PUBAT));SS.set("ion27:apret","1");
-    history.replaceState({ion:0,ap:1},"",location.pathname+location.search+"#v="+vk+"&ap=1");location.reload()}
+    history.replaceState({ion:0,ap:1},"",location.pathname+location.search+coFin("x",vk)+"&ap=1");location.reload()}
   finally{APBUSY=false;apBouton()}}
 function apTexte(){return navigator.onLine===false?"👀 Voir comme mes proches · Réseau nécessaire":APBUSY?"Préparation…":"👀 Voir comme mes proches"}
 /* seul le bouton est retouché : redessiner l'onglet effacerait une annonce en cours de saisie */

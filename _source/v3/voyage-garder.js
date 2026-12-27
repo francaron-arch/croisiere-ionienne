@@ -36,7 +36,7 @@ async function vyCompteVu(uid){if(!LS.get("ion27:vyc")||vyCompteCle()===uid)retu
 /* la fiche rangée → un voyage pour l'écran, repassé par les filtres ; null si sa forme n'est pas la nôtre */
 function vyGRelit(uid,r){if(!r||r.f!==VYGF||typeof r.id!=="string")return null;const fiche=cleanVFiche(r.fiche);if(!fiche||fiche.etat!=="complet")return null;delete fiche.proprio;
   const l=o=>Object.keys(o||{}).map(k=>Object.assign({},o[k],{id:k})),mien=r.mien===true;
-  return{id:r.id,uid,mien,copie:true,fiche,jours:cleanVJours(l(r.jours),fiche),lieux:cleanVLieux(l(r.lieux)),photos:voyVisibles(cleanVPhotos(r.photos,fiche),mien)}}
+  return{id:r.id,uid,mien,copie:true,fiche,jours:cleanVJours(l(r.jours),fiche),lieux:cleanVLieux(l(r.lieux)),textes:cleanVTextes(r.textes,fiche),photos:voyVisibles(cleanVPhotos(r.photos,fiche),mien)}}
 async function vyCopies(){const uid=vyCompteCle();if(!uid)return[];
   try{return(await vyGFais("readonly",o=>o("voyages").getAll(vyGPlage(uid+"/")))).map(r=>vyGRelit(uid,r)).filter(Boolean)}catch(_){return[]}}
 async function vyCopieLire(id){const uid=vyCompteCle();if(!uid)return null;
@@ -48,7 +48,7 @@ async function vyCopieImage(v,p){const uid=vyCompteCle();if(!uid||!p||(v.uid&&v.
 /* ---------- tenir à jour ----------
    v vient d'être lu sur le serveur : si ce voyage est gardé, la copie le suit. Une photo retirée, fermée ou changée en
    sort aussitôt ; une nouvelle compte comme manquante. */
-const vyGFiche=v=>({f:VYGF,id:v.id,mien:!!v.mien,fiche:v.fiche,jours:v.jours,lieux:v.lieux,photos:v.photos,quand:Date.now()});
+const vyGFiche=v=>({f:VYGF,id:v.id,mien:!!v.mien,fiche:v.fiche,jours:v.jours,lieux:v.lieux,textes:v.textes||[],photos:v.photos,quand:Date.now()});
 async function vyCopieMaj(v){const uid=vyCompteCle(),B=vyBase();if(!uid||!v||v.copie||v.uid!==uid||!B||B.moi().uid!==uid||v.fiche.etat!=="complet")return;
   try{await vyGFais("readwrite",o=>{const k=uid+"/"+v.id,g=o("voyages").getKey(k);g.onsuccess=()=>{if(g.result===undefined)return; /* pas gardé */
       o("voyages").put(vyGFiche(v),k);const c=o("images").getAllKeys(vyGPlage(k+"/"));c.onsuccess=()=>{for(const x of voyCopieEtat(uid,v.id,v.photos,c.result).enTrop)o("images").delete(x)}}})}
@@ -156,11 +156,3 @@ async function vyVerifie(){const uid=vyCompteCle(),B=vyBase();if(!uid||!B||B.moi
 async function vyCopiesCombien(uid){if(!LS.get("ion27:vyc"))return 0;try{return await vyGFais("readonly",o=>uid?o("voyages").count(vyGPlage(uid+"/")):o("voyages").count())}catch(_){return 0}}
 async function vyCopiesOte(uid){vyGStop();if(!uid||!LS.get("ion27:vyc"))return;
   await vyGFais("readwrite",o=>{o("voyages").delete(vyGPlage(uid+"/"));o("images").delete(vyGPlage(uid+"/"))}).catch(()=>toast("Les copies gardées n'ont pas pu être effacées de ce téléphone : efface les données de ce site dans ses réglages.",9000));await vyGReste(uid);vyGVoir()}
-/* « Ne plus essayer la 3.0 » : la base entière, tous comptes confondus */
-async function vyCopiesFin(){vyGStop();if(!LS.get("ion27:vyc"))return;
-  try{const d=await vyGBase();d.close()}catch(_){/* pas ouverte */}VYG.bd=null;
-  /* bloquée par un autre onglet : il la lâche (onversionchange) et elle s'efface juste après */
-  const ok=await new Promise(r=>{try{const q=indexedDB.deleteDatabase(vyGNom());q.onsuccess=q.onblocked=()=>r(true);q.onerror=()=>r(false)}catch(_){r(false)}});
-  /* ratée : la marque reste (on sait qu'il y a des copies) et la personne est prévenue */
-  /* une vraie fenêtre : la page se recharge juste après, un message en bas d'écran ne se verrait pas */
-  if(ok)LS.set("ion27:vyc",null);else alert("Les copies gardées n'ont pas pu être effacées de ce téléphone : efface les données de ce site dans ses réglages.")}

@@ -51,7 +51,7 @@ function siteRecette() {
   srv.unref();
   return RECSITE = 'http://localhost:8766';
 }
-async function phone(k, { sk = false, me = null, vieuxFb = false, meteo = null, rec = false, site = null } = {}) {
+async function phone(k, { sk = false, me = null, vieuxFb = false, meteo = null, rec = false, site = null, panne = false } = {}) {
   const BASE = site || BASE0;
   const ctx = await browser.createBrowserContext();
   const p = await ctx.newPage(); p.errs = []; p.ctx = ctx; p.logs = []; ouverts.push(p);
@@ -76,6 +76,8 @@ async function phone(k, { sk = false, me = null, vieuxFb = false, meteo = null, 
   /* après la croisière, pour que ses journées soient finies */
   if (meteo) await p.evaluateOnNewDocument(() => { const R = Date, d = new R('2027-09-01T10:00:00+03:00').getTime() - R.now(); window.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + d); } static now() { return R.now() + d; } }; });
   await p.evaluateOnNewDocument((emu, k, me, rec) => { window.FIREBASE_EMU = emu; if (rec) window.RECETTE = true; if (me) localStorage.setItem('ion27:me:' + k, me); }, EMU, k, me, rec);
+  /* la 3.0 plante au démarrage, sur un écouteur qu'elle seule pose : l'appli se rouvre sans elle (#466) */
+  if (panne) await p.evaluateOnNewDocument(() => { const f = EventTarget.prototype.addEventListener; EventTarget.prototype.addEventListener = function (t, g, ...a) { if (t === 'hashchange' && /voyLienId/.test(String(g))) throw new Error("panne d'essai"); return f.call(this, t, g, ...a); }; });
   await p.goto(BASE + '/index.html#k=' + k + (sk ? '&s=codeskipper123' : ''), { waitUntil: 'load' });
   /* « isSk » est posé dès la lecture du lien : on attend que l'appareil soit rattaché dans la base */
   if (sk) {
@@ -101,7 +103,7 @@ const TESTS = [
     await day(p, 'lun');
     await click(p, '#cards [data-eday="lun"]'); await until(() => p.$('#dayF [data-tl="0"][data-c="1"]'), 'éditeur de journée');
     await p.$eval('#dayF [data-tl="0"][data-c="1"]', e => { e.value = 'Départ émulateur'; e.dispatchEvent(new Event('input', { bubbles: true })); });
-    await p.$eval('#dayF', f => f.requestSubmit());
+    await p.evaluate(() => document.querySelector('#dayF').requestSubmit());
     const d = await until(async () => { const x = await read(k, 'days/lun'); return x && x.horaires && x; }, 'journée dans la base');
     ok(d.horaires[0].x === 'Départ émulateur', 'mal écrite : ' + JSON.stringify(d));
     const q = await phone(k, { me: 'paul' }); await day(q, 'lun');
@@ -113,7 +115,8 @@ const TESTS = [
     await enter(p); await ideas(p); await click(p, '#crB [data-a="showIdea"]');
     await click(p, '#retB [data-a="retain"]');
     const id = await until(async () => (await read(k, 'ideas/s1')).prog, 'idée marquée au programme');
-    ok(await read(k, 'prog/' + id), 'escale absente du programme : ' + id);
+    /* chaque fiche part seule : l'idée peut arriver dans la base un instant avant le programme */
+    await until(() => read(k, 'prog/' + id), 'escale absente du programme : ' + id, 8000);
     const q = await phone(k, { me: 'paul' }); await day(q, 'dim');
     await until(async () => /Sivota/.test(await txt(q, '#cards')), 'escale sur le second téléphone');
     return [p, q];
@@ -243,37 +246,32 @@ const TESTS = [
     ok(!(await read(k, 'conf/pub')), 'la recette a touché au voyage de la vraie appli');
     return [p];
   }],
-  ['F13', 'Recette, 3.0 à l’essai : « Essayer la 3.0 » puis « Vérifier mon compte » répond par oui ou non, sans adresse (#32)', async k => {
+  ['F13', 'Recette : « Vérifier mon compte » répond par oui ou non, sans adresse (#32)', async k => {
     const p = await phone(k, { sk: true, rec: true, site: siteRecette() }), base = 'rec_' + k;
     const menu = async () => { await click(p, '#goCrew'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]');
       await until(() => p.evaluate(() => { const x = document.querySelector('#whoM.on'); if (x) x.classList.remove('on'); return true; }), 'prénom'); };
-    await menu(); await until(() => p.$('[data-v3t]'), 'bloc de la 3.0 dans le menu du skipper');
-    ok(!(await p.$('[data-v3c]')), '« Vérifier mon compte » proposé avant d’avoir choisi d’essayer la 3.0');
-    await Promise.all([p.waitForNavigation(), click(p, '[data-v3t]')]); // « Essayer la 3.0 » : la page se recharge
-    await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper après rechargement');
-    await menu(); await click(p, '[data-v3c]');
-    const lignes = await until(() => p.evaluate(() => { const l = [...document.querySelectorAll('.v3l li')].map(e => e.textContent); return l.length === 6 && l; }), 'six réponses');
+    await menu(); await until(() => p.$('[data-cpt]'), '« Vérifier mon compte » dans le menu du skipper');
+    ok(!(await p.$('[data-v3t]')) && !/3\.0/.test(await p.evaluate(() => document.getElementById('crewP').textContent)), 'interrupteur de la 3.0 encore là');
+    await click(p, '[data-cpt]');
+    const lignes = await until(() => p.evaluate(() => { const l = [...document.querySelectorAll('.cptl li')].map(e => e.textContent); return l.length === 6 && l; }), 'six réponses');
     /* skipper par code, sans compte Google : rattaché à la recette, rien d'autre */
     ok(/attaché à cet appareil : non/.test(lignes[0]) && /vérifiée : non/.test(lignes[1]) && /propriétaire du voyage : non/.test(lignes[2]), 'compte sans Google mal lu : ' + lignes.join(' | '));
-    ok(/Recette : cet appareil est rattaché par le code skipper : oui/.test(lignes[3]) && /Vrai voyage.*propriétaire : non/.test(lignes[4]) && /Vrai voyage.*code skipper : non/.test(lignes[5]), 'rattachement mal lu : ' + lignes.join(' | '));
+    ok(/Recette : cet appareil est rattaché par le code skipper : oui/.test(lignes[3]) && /Vraie croisière.*propriétaire : non/.test(lignes[4]) && /Vraie croisière.*code skipper : non/.test(lignes[5]), 'rattachement mal lu : ' + lignes.join(' | '));
     const ecran = await p.evaluate(() => document.getElementById('crewP').textContent), uid = (await db.collection('trips/' + base + '/skdev').get()).docs[0].id;
     ok(!ecran.includes('@') && !ecran.includes(uid), 'adresse ou identifiant de compte affiché');
     ok(!(await read(k, 'meta/owner')) && (await db.collection('trips/' + k + '/skdev').get()).size === 0, 'la vérification a écrit dans le vrai voyage');
     /* le propriétaire Google de la recette, posé dans la base pour l'essai : la ligne passe à oui */
-    await db.doc('trips/' + base + '/meta/owner').set({ uid }); await click(p, '[data-v3c]');
-    await until(() => p.evaluate(() => /propriétaire du voyage : oui/.test((document.querySelectorAll('.v3l li')[2] || {}).textContent || '')), 'propriétaire de la recette reconnu');
+    await db.doc('trips/' + base + '/meta/owner').set({ uid }); await click(p, '[data-cpt]');
+    await until(() => p.evaluate(() => /propriétaire du voyage : oui/.test((document.querySelectorAll('.cptl li')[2] || {}).textContent || '')), 'propriétaire de la recette reconnu');
     return [p];
   }],
-  ['F16', 'Recette, 3.0 à l’essai : le skipper se connecte à part, crée un voyage inventé, désigne une adresse ; elle le voit, puis plus (#395)', async k => {
+  ['F16', 'Recette, 3.0 : le skipper se connecte à part, crée un voyage inventé, désigne une adresse ; elle le voit, puis plus (#395)', async k => {
     const p = await phone(k, { sk: true, rec: true, site: siteRecette() }), base = 'rec_' + k, T = Date.now(), mel = n => n + '-' + T + '@example.com';
     const cred = n => JSON.stringify({ sub: 'g-' + n + '-' + T, email: mel(n), email_verified: true }), compte = c => p.evaluate(x => { window.V3_GOOGLE_ESSAI = x; }, c);
     const menu = async () => { await click(p, '#goCrew'); await click(p, '#crT [data-cg="groupe"]'); await click(p, '#crT [data-ct="crew"]'); await click(p, '#crB [data-a="skMenu"]');
       await until(() => p.evaluate(() => { const x = document.querySelector('#whoM.on'); if (x) x.classList.remove('on'); return true; }), 'prénom'); };
     const bloc = () => p.evaluate(() => document.getElementById('crewP').textContent), vu = async (re, quoi, ms) => { try { return await until(async () => re.test(await bloc()), quoi, ms); } catch (e) { throw new Error(e.message + ' ; bloc : …' + (await bloc()).split('qui peut lire').pop().slice(0, 400)); } };
     const appareil = async () => JSON.stringify((await db.collection('trips/' + base + '/skdev').get()).docs.map(d => d.id));
-    await menu(); await until(() => p.$('[data-v3t]'), 'bloc de la 3.0'); ok(!(await p.$('[data-va]')) && !/qui peut lire/.test(await bloc()), '« qui peut lire » montré 3.0 éteinte');
-    await Promise.all([p.waitForNavigation(), click(p, '[data-v3t]')]);
-    await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper après rechargement');
     const avant = await appareil(), uid = JSON.parse(avant)[0];
     /* skipper sans compte Google dans « Mode skipper » : pas de connexion proposée ici */
     await menu(); await vu(/d'abord avec Google dans « Mode skipper »/, 'consigne sans compte Google'); ok(!(await p.$('[data-va="co"]')), 'connexion proposée sans compte Google relié');
@@ -347,11 +345,11 @@ const TESTS = [
     /* se déconnecter : plus rien d'un voyage passé à l'écran ; rien de rangé par l'appli dans le téléphone */
     await click(p, '[data-va="de"]'); await until(() => p.$('[data-va="co"]'), 'déconnecté'); t = await bloc(); ok(!/Voyage inventé/.test(t) && !t.includes(mel('autre')) && !t.includes(mel('ami')), 'reste d’un voyage après déconnexion');
     ok(!(await p.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).includes('@example.com'), 'adresse rangée dans le téléphone');
-    /* éteindre la 3.0 en restant connecté : la connexion des voyages se ferme aussi */
+    /* se déconnecter ferme aussi la session gardée par Firebase sur le téléphone */
     await compte(cred('ami')); await click(p, '[data-va="co"]'); await vu(new RegExp(mel('ami').replace(/\./g, '\\.')), 'reconnecté');
-    await Promise.all([p.waitForNavigation(), click(p, '[data-v3t]')]); await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper');
+    await click(p, '[data-va="de"]'); await until(() => p.$('[data-va="co"]'), 'déconnecté de nouveau');
     const garde = await p.evaluate(() => new Promise(r => { const q = indexedDB.open('firebaseLocalStorageDb'); q.onerror = () => r(''); q.onsuccess = () => { try { const g = q.result.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').getAll(); g.onsuccess = () => r(JSON.stringify(g.result)); g.onerror = () => r(''); } catch (e) { r(''); } }; }));
-    ok(!garde.includes(mel('ami')), 'la session des voyages passés est restée sur le téléphone après « Ne plus essayer la 3.0 »');
+    ok(!garde.includes(mel('ami')), 'la session des voyages passés est restée sur le téléphone après « Se déconnecter »');
     return [p];
   }],
   ['F15', 'Recette, 3.0 : le skipper importe un voyage inventé depuis « Mes voyages », le lit et voit sa carte ; une personne désignée le lit sans les photos fermées (#396, #397, #398, #400)', async k => {
@@ -360,7 +358,7 @@ const TESTS = [
     const texte = (x, s) => x.evaluate(s => (document.querySelector(s) || {}).innerText || '', s), vu = (x, re, quoi, ms) => until(async () => re.test(await texte(x, '#vyB')), quoi, ms);
     /* le skipper : 3.0 allumée, compte Google relié à l'appareil, propriétaire de la recette */
     const p = await phone(k, { sk: true, rec: true, site });
-    await p.evaluate(() => localStorage.setItem('ion27:v3', '1')); await p.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; }, cred('sk')); await p.reload({ waitUntil: 'load' });
+    await p.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; }, cred('sk')); await p.reload({ waitUntil: 'load' });
     await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper après rechargement');
     const uid = (await db.collection('trips/' + base + '/skdev').get()).docs[0].id;
     for (const t of [base, k]) { await db.doc('trips/' + t + '/meta/owner').set({ uid }); await db.doc('trips/' + t + '/skdev/' + uid).set({ code: 'codeskipper123' }); }
@@ -390,7 +388,7 @@ const TESTS = [
     await p.evaluate(() => history.back()); await vu(p, /Cinq jours autour/, 'retour au voyage'); await click(p, '#vyB [data-vy="carte"]'); await until(() => p.$('#vyB svg.vymap .vypt'), 'carte du voyage');
     /* une personne désignée, sur un autre téléphone, une photo ouverte : elle lit le voyage, cette photo seulement, aucune commande */
     await db.doc('acces/' + v + '_' + sha(mel('ami'))).set({ v, a: mel('ami'), p: uid }); await db.doc('voyages/' + v + '/photos/p001').update({ ouverte: true });
-    const q = await phone(k, { rec: true, site }); await q.evaluate(() => localStorage.setItem('ion27:v3', '1')); await q.reload({ waitUntil: 'load' });
+    const q = await phone(k, { rec: true, site }); await q.reload({ waitUntil: 'load' });
     await click(q, '#goVoy'); await until(() => q.$('[data-vy="google"]'), 'connexion proposée à l\'invité', 30000); ok(!/Inventées/.test(await texte(q, '#vyB')), 'voyage montré avant la connexion');
     await q.evaluate(x => { window.V3_GOOGLE_ESSAI = x; }, cred('ami')); await click(q, '[data-vy="google"]'); await vu(q, /Îles Inventées/, 'voyage dans la liste de la personne désignée', 30000);
     ok(!(await q.$('[data-vy="importer"]')), 'import proposé à une personne désignée');
@@ -399,7 +397,7 @@ const TESTS = [
     ok(vues === 'p001' && !(await q.$('[data-vy="effacer"]')) && !/À vérifier/.test(await texte(q, '#vyB')), 'la personne désignée voit trop : ' + vues);
     /* un compte non désigné : rien, la même phrase que pour un compte sans voyage */
     await q.evaluate(() => document.querySelector('#vyP [data-vy="fermer"]').click());
-    const r = await phone(k, { rec: true, site }); await r.evaluate(() => localStorage.setItem('ion27:v3', '1')); await r.reload({ waitUntil: 'load' });
+    const r = await phone(k, { rec: true, site }); await r.reload({ waitUntil: 'load' });
     await click(r, '#goVoy'); await until(() => r.$('[data-vy="google"]'), 'connexion proposée', 30000); await r.evaluate(x => { window.V3_GOOGLE_ESSAI = x; }, cred('autre')); await click(r, '[data-vy="google"]');
     await vu(r, /Aucun voyage passé pour ce compte/, 'compte non désigné', 30000); ok(!/Inventées/.test(await texte(r, '#vyB')), 'voyage montré à un compte non désigné');
     /* rien du voyage rangé par l'appli dans les téléphones */
@@ -412,18 +410,18 @@ const TESTS = [
     const texte = (x, s) => x.evaluate(s => (document.querySelector(s) || {}).innerText || '', s), vu = (x, re, quoi, ms) => until(async () => re.test(await texte(x, '#vyB')), quoi, ms).catch(async e => { throw new Error(e.message + ' ; écran : ' + (await texte(x, '#vyP')).slice(0, 300)); });
     const compte = (x, n) => x.evaluate(c => { window.V3_GOOGLE_ESSAI = c; }, cred(n)), photo = i => db.doc('voyages/' + v + '/photos/' + i).get().then(d => d.data()), acces = () => db.collection('acces').where('v', '==', v).get().then(s => s.docs.map(d => d.data().a));
     /* le skipper se connecte ; le voyage inventé est posé dans la base à son nom */
-    const p = await phone(k, { rec: true, site }); await p.evaluate(() => localStorage.setItem('ion27:v3', '1')); await p.reload({ waitUntil: 'load' });
+    const p = await phone(k, { rec: true, site }); await p.reload({ waitUntil: 'load' });
     await click(p, '#goVoy'); await until(() => p.$('[data-vy="google"]'), 'connexion proposée', 30000); await compte(p, 'sk'); await click(p, '[data-vy="google"]'); await vu(p, /Aucun voyage passé/, 'connecté', 30000);
     const uid = (await admin.auth().getUserByEmail(mel('sk'))).uid, img = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#14a8bd'; g.fillRect(0, 0, 400, 300); return c.toDataURL('image/jpeg', .7); });
     await db.doc('voyages/' + v).set({ proprio: uid, etat: 'complet', format: 1, titre: 'Îles Inventées', debut: '2031-05-10', fin: '2031-05-11', vedettes: ['p1', 'p2'], mn: 12, mnSur: true });
-    await db.doc('voyages/' + v + '/jours/2031-05-10').set({ titre: 'Départ inventé' });
+    await db.doc('voyages/' + v + '/jours/2031-05-10').set({ note: 'Jour inventé' });
     for (const i of ['p1', 'p2', 'p3']) { await db.doc('voyages/' + v + '/photos/' + i).set({ jour: '2031-05-10', ordre: +i[1], img, src: 'abcdef0' + i[1], po: img.length, l: 400, h: 300, ouverte: i !== 'p3', cachee: false }); await db.doc('voyages/' + v + '/grandes/' + i).set({ img }); }
     await click(p, '#vyP [data-vy="fermer"]'); await click(p, '#goVoy'); await vu(p, /Îles Inventées/, 'voyage dans la liste'); await click(p, '#vyB .vyc[data-vy="ouvrir"]'); await click(p, '[data-vy="partage"]');
     await vu(p, /2 photos visibles[\s\S]*1 fermée/, 'écran « Partager »'); await until(() => p.$('#vyMel'), 'accès lus'); await p.type('#vyMel', mel('ami').toUpperCase()); await click(p, '[data-vy="pa-add"]'); await vu(p, /enfants compris/, 'rappel'); ok(!(await acces()).length, 'accès donné avant l’accord');
     await click(p, '[data-vy="pa-prev"]'); await until(async () => (await acces()).join() === mel('ami'), 'accès dans la base'); await p.evaluate(() => { Object.defineProperty(navigator, 'share', { configurable: true, value: async o => { window.PARTI = o.text; } }); });
     await click(p, '[data-vy="lien-env"]'); const lien = await until(() => p.evaluate(() => window.PARTI), 'message'), hash = lien.slice(lien.indexOf('#voy')); ok(!/Inventées|2031|@/.test(lien), 'message trop bavard : ' + lien);
     /* deux téléphones sans invitation (visiteur : l'appli n'ouvre pas la base) : la personne désignée, puis une autre à qui le lien est transféré */
-    const invite = async n => { const x = await phone('sansinvitation', { rec: true, site }); await x.evaluate(() => { localStorage.clear(); localStorage.setItem('ion27:v3', '1'); }); await x.goto('about:blank'); await x.goto(site + '/index.html#v=vitrineinconnue' + T, { waitUntil: 'load' });
+    const invite = async n => { const x = await phone('sansinvitation', { rec: true, site }); await x.evaluate(() => { localStorage.clear(); }); await x.goto('about:blank'); await x.goto(site + '/index.html#v=vitrineinconnue' + T, { waitUntil: 'load' });
       await x.evaluate(h => { location.hash = h; }, hash); await until(() => x.$('[data-vy="lien-g"]'), 'connexion demandée par le lien', 30000); ok(!/Inventées/.test(await texte(x, '#vyP')), 'titre avant la connexion'); await compte(x, n); await click(x, '[data-vy="lien-g"]'); return x; };
     const q = await invite('ami'); await vu(q, /Îles Inventées/, 'le lien ouvre le voyage', 30000); const r = await invite('autre'); await vu(r, /ne peut pas s'ouvrir avec ce compte/, 'refus', 30000); ok(!/Inventées/.test(await texte(r, '#vyP')), 'titre montré à un compte non désigné');
     ok(!(await db.collection('trips/rec_' + k + '/crew').get()).docs.some(d => /ami-|autre-/.test(JSON.stringify(d.data()))), 'une personne inscrite à la croisière par le lien');
@@ -443,25 +441,131 @@ const TESTS = [
     for (const x of [p, q, r]) { const reste = await x.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage) + location.href); ok(!/Invent|@example\.com/.test(reste) && !reste.includes(v), 'voyage, identifiant ou adresse rangés dans le téléphone'); ok(!x.logs.some(l => /@example\.com|voyages\/|acces\//.test(l)), 'journal : ' + x.logs.find(l => /@example\.com|voyages\/|acces\//.test(l))); }
     return [p, q, r];
   }],
+  ['F21', 'Recette ouverte sur une autre clé que la vraie appli : l’import d’un voyage neuf passe, la fiche du skipper écrite par la vraie appli n’est pas écrasée (#469)', async k => {
+    const INV = require('./voyage-invente.js'), path = require('path'), sha = t => require('crypto').createHash('sha256').update(t).digest('hex');
+    const site = siteRecette(), base = 'rec_' + k, T = Date.now(), vraie = 'vraie' + T.toString(36) + 'croisiere', cred = JSON.stringify({ sub: 'g-f21-' + T, email: 'f21-' + T + '@example.com', email_verified: true });
+    const texte = (x, s) => x.evaluate(s => (document.querySelector(s) || {}).innerText || '', s), vu = (x, re, quoi, ms) => until(async () => re.test(await texte(x, '#vyB')), quoi, ms);
+    const p = await phone(k, { sk: true, rec: true, site });
+    await p.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; }, cred); await p.reload({ waitUntil: 'load' });
+    await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper après rechargement');
+    const uid = (await db.collection('trips/' + base + '/skdev').get()).docs[0].id;
+    /* sa situation : propriétaire de la recette sans rattachement, rien dans le vrai voyage de cette clé ; chef d'une autre
+       croisière déclarée (la vraie appli), que sa fiche nomme parce que la vraie appli l'a écrite */
+    await db.doc('trips/' + base + '/meta/owner').set({ uid }); await db.doc('trips/' + base + '/skdev/' + uid).delete();
+    await db.doc('declares/' + sha(vraie)).set({ p: uid, at: T }); await db.doc('trips/' + vraie + '/meta/owner').set({ uid }); await db.doc('trips/' + vraie + '/skdev/' + uid).set({ code: 'codeskipper123' });
+    await db.doc('skippers/' + uid).set({ k: vraie });
+    await click(p, '#goVoy'); await until(() => p.$('[data-vy="google"]'), 'connexion proposée', 30000);
+    await p.evaluate(x => { window.V3_GOOGLE_ESSAI = x; }, cred); await click(p, '[data-vy="google"]'); await until(() => p.$('[data-vy="importer"]'), 'bouton « Importer un voyage »', 30000);
+    const brut = await p.evaluate(async () => { const out = []; for (let n = 0; n < 5; n++) { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#14a8bd'; g.fillRect(0, 0, 400, 300); g.fillStyle = '#fff'; g.font = '900 60px sans-serif'; g.fillText('Essai ' + (n + 1), 30, 150);
+      const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); out.push([...new Uint8Array(await b.arrayBuffer())]); } return out; });
+    const images = {}; brut.forEach((o, n) => { images['p00' + (n + 1)] = Buffer.from(o); });
+    const f = path.join(require('os').tmpdir(), 'f21-' + T + '.voyage'); fs.writeFileSync(f, INV.paquet(INV.voyage(), images));
+    await click(p, '[data-vy="importer"]'); await until(() => p.$('#vyFichier'), 'choix du fichier'); await (await p.$('#vyFichier')).uploadFile(f);
+    await vu(p, /5\s*photos/, 'aperçu avant l\'envoi'); await new Promise(r => setTimeout(r, 1500)); /* le temps qu'une réécriture de la fiche, s'il y en avait une, arrive */
+    await click(p, '[data-vy="imp-go"]'); await vu(p, /Complet|en pause/, 'fin de l\'import', 60000); fs.unlinkSync(f);
+    ok(/Complet/.test(await texte(p, '#vyB')), 'import refusé : ' + (await texte(p, '#vyB')).slice(0, 160));
+    ok((await db.doc('skippers/' + uid).get()).data().k === vraie, 'la fiche du skipper a été écrasée par la clé de la recette');
+    ok((await db.collection('voyages').where('proprio', '==', uid).get()).size === 1, 'voyage non créé');
+    return [p];
+  }],
+  ['F20', 'Vraie appli, 3.0 : la page de l’équipage. Sans Google ou sans accès, aucun voyage passé ; une personne désignée voit le sien, jamais un voyage de la recette ; rien pour un visiteur ; la croisière n’a pas bougé (#461)', async k => {
+    process.env.FIREBASE_AUTH_EMULATOR_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:' + EMU.auth;
+    const T = Date.now(), v = 'f20' + T.toString(36), sha = t => require('crypto').createHash('sha256').update(t).digest('hex'), mel = n => n + '-' + T + '@example.com', cred = n => JSON.stringify({ sub: 'v-' + n + '-' + T, email: mel(n), email_verified: true });
+    const texte = (x, s) => x.evaluate(s => (document.querySelector(s) || {}).innerText || '', s), vu = (x, re, quoi) => until(async () => re.test(await texte(x, '#vyB')), quoi, 40000).catch(async e => { throw new Error(e.message + ' ; écran : ' + (await texte(x, '#vyP')).slice(0, 300)); });
+    const croisiere = async () => { const o = {}; for (const c of await db.doc('trips/' + k).listCollections()) if (!/^(usage|skdev|meta)$/.test(c.id)) for (const d of (await c.get()).docs) o[c.id + '/' + d.id] = d.data(); return JSON.stringify(o); };
+    const connecte = async (x, n) => { await click(x, '#goVoy'); await until(() => x.$('[data-vy="google"]'), 'connexion proposée', 40000); ok(!/Inventé/.test(await texte(x, '#vyB')), 'voyage montré avant la connexion'); await x.evaluate(c => { window.V3_GOOGLE_ESSAI = c; }, cred(n)); await click(x, '[data-vy="google"]'); };
+    /* le skipper, propriétaire Google de la croisière */
+    const p = await phone(k, { sk: true }); ok(!(await p.evaluate(() => window.RECETTE || window.VYT || window.HIT || typeof vyMemoire !== 'undefined')), 'outil d’essai dans la vraie page');
+    await p.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; }, cred('sk')); await p.reload({ waitUntil: 'load' });
+    const uid = (await until(() => admin.auth().getUserByEmail(mel('sk')), 'compte relié', 30000)).uid; await db.doc('trips/' + k + '/skdev/' + uid).set({ code: 'codeskipper123' }); await db.doc('trips/' + k + '/meta/owner').set({ uid }); await db.doc('skippers/' + uid).set({ k });
+    await p.reload({ waitUntil: 'load' }); await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper');
+    /* deux voyages à lui, tous deux ouverts à la même personne : un vrai, et un importé depuis la recette */
+    for (const [id, titre] of [[v, 'Vrai Inventé'], ['rec-' + v, 'Recette Inventée']]) { await db.doc('voyages/' + id).set({ proprio: uid, etat: 'complet', format: 1, titre, debut: '2031-05-10', fin: '2031-05-11', vedettes: [], mn: 12, mnSur: true }); await db.doc('voyages/' + id + '/jours/2031-05-10').set({ note: 'Jour inventé' }); await db.doc('acces/' + id + '_' + sha(mel('ami'))).set({ v: id, a: mel('ami'), p: uid }); }
+    const avant = await croisiere();
+    await connecte(p, 'sk'); await vu(p, /Vrai Inventé/, 'voyage du skipper'); ok(!/Recette Inventée/.test(await texte(p, '#vyB')) && await p.$('[data-vy="importer"]'), 'liste du skipper : ' + await texte(p, '#vyB'));
+    await click(p, '#vyP [data-vy="fermer"]'); await click(p, '[data-skmenu]'); await click(p, '[data-cpt]'); const L = await until(() => p.evaluate(() => { const l = [...document.querySelectorAll('.cptl li')].map(e => e.textContent); return l.length && l; }), 'réponses', 30000);
+    ok(L.length === 4 && L.every(l => /: oui/.test(l)) && !/ecette|inventé \(essai\)|Passer en historique/.test(await texte(p, '#crewP')), 'menu du skipper : ' + L.join(' | '));
+    /* un équipier sans Google, puis un compte sans accès, puis la personne désignée */
+    const q = await phone(k); await click(q, '#goVoy'); await vu(q, /Invité à relire/, 'équipier sans Google'); ok(!/Inventé|Importer/.test(await texte(q, '#vyB')), 'équipier : ' + await texte(q, '#vyB')); await click(q, '#vyP [data-vy="fermer"]');
+    await connecte(q, 'autre'); await vu(q, /Aucun voyage passé pour ce compte/, 'compte sans accès'); ok(!/Inventé/.test(await texte(q, '#vyB')), 'voyage montré sans accès');
+    const r = await phone(k); await connecte(r, 'ami'); await vu(r, /Vrai Inventé/, 'voyage de la personne désignée'); ok(!/Recette Inventée/.test(await texte(r, '#vyB')) && !(await r.$('[data-vy="importer"]')), 'personne désignée : ' + await texte(r, '#vyB'));
+    await click(r, '#vyB .vyc[data-vy="ouvrir"]'); await vu(r, /12 milles à la voile/, 'voyage ouvert');
+    /* un visiteur : ni bouton, ni compte */
+    const z = await phone('sansinvitation'); await z.evaluate(() => localStorage.clear()); await z.goto('about:blank'); await z.goto(BASE + '/index.html#v=vitrineinconnue' + T, { waitUntil: 'load' }); await sleep(2500); ok(!(await z.$('#goVoy')) && !(await z.$('[data-skmenu]')), 'visiteur : bouton présent');
+    ok(await croisiere() === avant, 'la croisière a changé');
+    for (const x of [p, q, r]) ok(!/Invent|@example\.com/.test(await x.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))), 'voyage ou adresse rangés dans le téléphone');
+    return [p, q, r, z];
+  }],
   ['F18', 'Recette, 3.0 : le skipper copie l’Ionienne dans la base et change un texte ; un équipier le voit à l’ouverture ; changé ailleurs, rien n’est écrasé (#440)', async k => {
     const site = siteRecette(), R = 'trips/rec_' + k + '/', contenu = async () => (await db.doc(R + 'voyage/contenu').get()).data(), titre = x => x.evaluate(() => document.querySelector('#splash .spc h1').textContent.replace(/\s+/g, ' ').trim()), cv = (x, s) => click(x, '#crB [data-cv' + s);
-    const allume = async (x, me) => { await x.evaluate((k, me) => { localStorage.setItem('ion27:v3', '1'); localStorage.setItem('ion27:me:' + k, me); }, k, me); await x.reload({ waitUntil: 'load' }); };
+    const allume = async (x, me) => { await x.evaluate((k, me) => { localStorage.setItem('ion27:me:' + k, me); }, k, me); await x.reload({ waitUntil: 'load' }); };
     await db.doc(R + 'crew/fran').set({ name: 'François', sk: true }); await db.doc(R + 'crew/paul').set({ name: 'Paul' });
     const p = await phone(k, { sk: true, rec: true, site }); await allume(p, 'fran'); const t0 = await titre(p);
     const ecran = async () => { await click(p, '[data-skmenu]'); await cv(p, '="va"][data-d="acc"]'); };
     await ecran(); await cv(p, '="copie"]'); const d = await until(contenu, 'contenu dans la base', 25000); ok(d.voy === 'ionienne' && d.c.stops.length > 5, 'copie incomplète'); ok(await titre(p) === t0, 'écran changé par la copie : ' + t0 + ' → ' + await titre(p));
-    const change = async v => { await cv(p, '="va"][data-d="p:accueil"]'); await cv(p, '="va"][data-d="c:accueil.titre"]'); await until(() => p.$('#cvF textarea'), 'formulaire'); await p.$eval('#cvF textarea', (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, v); };
-    const envoie = () => p.$eval('#cvF', f => f.requestSubmit());
+    const change = async v => { await cv(p, '="va"][data-d="p:accueil"]'); await cv(p, '="va"][data-d="c:accueil.titre"]'); await until(() => p.$('#cvF textarea'), 'formulaire'); await p.evaluate(v => { const e = document.querySelector('#cvF textarea'); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, v); };
+    /* trouvé et touché d'un seul geste, dans la page : la base qui arrive redessine le formulaire, et un envoi sur l'ancien se perd */
+    const envoie = () => p.evaluate(() => document.querySelector('#cvF').requestSubmit());
     await change('Titre émulateur'); await envoie(); await until(async () => (await contenu()).c.accueil.titre === 'Titre émulateur', 'texte changé dans la base', 25000);
     const q = await phone(k, { rec: true, site }); await allume(q, 'paul'); await until(async () => await titre(q) === 'Titre émulateur', 'vu par l’équipier', 30000); ok(!(await q.evaluate(() => document.documentElement.classList.contains('isSk'))), 'équipier en skipper');
     /* le même texte changé ailleurs pendant la saisie */
-    await until(() => p.$('#crB [data-d="c:accueil.titre"]'), 'retour à la page'); await click(p, '#crB [data-d="c:accueil.titre"]'); await until(() => p.$('#cvF textarea'), 'formulaire'); await p.$eval('#cvF textarea', e => { e.value = 'Le mien'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    await until(() => p.$('#crB [data-d="c:accueil.titre"]'), 'retour à la page'); await click(p, '#crB [data-d="c:accueil.titre"]'); await until(() => p.$('#cvF textarea'), 'formulaire'); await p.evaluate(() => { const e = document.querySelector('#cvF textarea'); e.value = 'Le mien'; e.dispatchEvent(new Event('input', { bubbles: true })); });
     const a = await contenu(); a.c.accueil.titre = 'Le leur'; a.rev = 'ailleurs01'; await db.doc(R + 'voyage/contenu').set(a); await envoie(); await until(async () => /Changé entre-temps/.test(await txt(p, '#cvF')), 'conflit dit', 25000); ok((await contenu()).c.accueil.titre === 'Le leur', 'écrasé');
     await cv(p, '="mienne"]'); await until(async () => (await contenu()).c.accueil.titre === 'Le mien', 'ma version mise', 25000);
     /* base muette : la dernière version reçue, complète */
     await until(async () => { await sleep(500); return q.evaluate(() => Object.keys(localStorage).some(x => /ion27:cv:/.test(x) && (localStorage.getItem(x.replace(/^rec:/, '')) || '').includes('Le mien'))); }, 'copie du téléphone à jour', 30000);
     q.coupe = true; await q.reload({ waitUntil: 'load' }); await until(async () => await titre(q) === 'Le mien', 'copie du téléphone sans la base'); await click(q, '#goB'); await until(() => q.$('#cards .card'), 'programme sans la base');
     return [p, q];
+  }],
+  ['F19', 'Recette, 3.0 : le skipper passe la croisière en historique ; l’équipier est fermé, son ajout parti trop tard lui est rendu, même appli rouverte ; la personne désignée la relit avec Google ; annulé, tout revient et la vraie croisière n’a pas bougé (#407)', async k => {
+    process.env.FIREBASE_AUTH_EMULATOR_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:' + EMU.auth;
+    /* l'appli se recharge d'elle-même quand la marque change : les deux rechargements peuvent se croiser */
+    const rouvre = async x => { await x.reload({ waitUntil: 'load' }).catch(async () => { await sleep(1500); await x.reload({ waitUntil: 'load' }); }); };
+    const site = siteRecette(), T = Date.now(), R = 'trips/rec_' + k, mel = n => n + '-' + T + '@example.com', cred = n => JSON.stringify({ sub: 'h-' + n + '-' + T, email: mel(n), email_verified: true });
+    const texte = (x, s) => x.evaluate(s => (document.querySelector(s) || {}).innerText || '', s), vu = (x, s, re, quoi, ms = 40000) => until(async () => re.test(await texte(x, s)), quoi, ms).catch(async e => { throw new Error(e.message + ' ; écran : ' + (await texte(x, s)).slice(0, 500)); });
+    const marque = async () => (await db.collection('histoire').get()).docs.filter(d => d.id === require('crypto').createHash('sha256').update('rec_' + k).digest('hex')).length, vraieM = async () => (await db.doc('histoire/' + require('crypto').createHash('sha256').update(k).digest('hex')).get()).exists;
+    const tout = async b => { const o = {}; for (const c of await db.doc(b).listCollections()) for (const d of (await c.get()).docs) if (!/^(usage|conf|skdev)$/.test(c.id)) o[c.id + '/' + d.id] = d.data(); return o; }, garde = (a, b) => Object.keys(a).filter(x => JSON.stringify(a[x]) !== JSON.stringify(b[x]));
+    await db.doc(R + '/crew/fran').set({ name: 'François', sk: true }); await db.doc(R + '/crew/paul').set({ name: 'Paul' });
+    const p = await phone(k, { sk: true, rec: true, site }), img = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#14a8bd'; g.fillRect(0, 0, 400, 300); return c.toDataURL('image/jpeg', .7); });
+    await db.doc(R + '/carnet/c9').set({ day: 'dim', text: 'Mot publié', img, by: 'paul', at: 5 });
+    /* le skipper : propriétaire Google de la vraie croisière et de sa recette */
+    await p.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; }, cred('sk')); await p.evaluate(k => { localStorage.setItem('ion27:me:' + k, 'fran'); }, k); await rouvre(p);
+    const uid = (await until(() => admin.auth().getUserByEmail(mel('sk')), 'compte relié', 30000)).uid; for (const b of ['trips/' + k, R]) { await db.doc(b + '/skdev/' + uid).set({ code: 'codeskipper123' }); await db.doc(b + '/meta/owner').set({ uid }); }
+    await rouvre(p); await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper');
+    const q = await phone(k, { rec: true, site }); await q.evaluate(k => localStorage.setItem('ion27:me:' + k, 'paul'), k); await rouvre(q); await vu(q, '#splash', /Paul/, 'équipier reconnu');
+    const avant = await tout(R), vraie = await tout('trips/' + k);
+    /* copie, une personne désignée */
+    await click(p, '[data-skmenu]'); await until(() => p.$('#crB [data-histo]'), 'bouton du menu', 30000); await click(p, '[data-histo]'); await vu(p, '#vyB', /Connecte-toi avec le compte Google du skipper/, 'connexion demandée'); await p.evaluate(c => { window.V3_GOOGLE_ESSAI = c; }, cred('sk')); await click(p, '[data-vy="hi-google"]'); await until(() => p.$('[data-vy="hi-copie"]'), 'écran', 30000); await click(p, '[data-vy="hi-copie"]'); await vu(p, '#vyB', /Prête : 1 photo/, 'copie prête', 60000); ok(!await marque(), 'marque posée par la copie');
+    await click(p, '[data-vy="hi-qui"]'); await until(() => p.$('#vyMel'), 'accès'); await p.type('#vyMel', mel('ami')); await click(p, '[data-vy="pa-add"]'); await click(p, '[data-vy="pa-prev"]'); await until(async () => (await db.collection('acces').where('a', '==', mel('ami')).get()).size === 1, 'accès dans la base');
+    const ami = await phone(k, { rec: true, site }), copie = async () => (await db.collection('voyages').where('proprio', '==', uid).get()).docs[0].data().etat; ok(await copie() === 'import', 'copie ouverte avant le passage');
+    /* l'équipier écrit pendant que la base ne lui répond plus ; le passage se fait ; il ferme et rouvre l'appli */
+    q.coupe = true; await q.setOfflineMode(true); await q.evaluate(() => { window.HIT.st().add('carnetp', { day: 'dim', text: 'Écrit au large', by: 'paul', at: 9 }); }); await sleep(1500);
+    await p.evaluate(() => history.back()); await until(() => p.$('[data-vy="hi-demande"]'), 'étape 3'); await click(p, '[data-vy="hi-demande"]'); await click(p, '[data-vy="hi-oui"]'); await vu(p, '#vyB', /La croisière est en historique/, 'passage', 60000); ok(await marque() === 1 && !await vraieM(), 'marque');
+    ok(!garde(avant, await tout(R)).length, 'croisière changée : ' + garde(avant, await tout(R)));
+    await q.setOfflineMode(false); q.coupe = false; await rouvre(q); await vu(q, '#hiA', /rangée en historique[\s\S]*Écrit au large/, 'ajout rendu à l’équipier'); ok(!(await db.collection(R + '/carnetp').get()).docs.some(d => d.data().text === 'Écrit au large'), 'écrit après le passage');
+    await sleep(4000); await rouvre(q); await vu(q, '#hiA', /Écrit au large/, 'toujours là'); ok(!/Mot publié|Titre/.test(await texte(q, 'body')), 'croisière encore lisible');
+    ok(await q.evaluate(() => new Promise(o => { const d = indexedDB.open('firestore/recette/demo-ion27/main'); d.onsuccess = () => { const b = d.result; if (!b.objectStoreNames.contains('remoteDocumentsV14')) { b.close(); return o(true); } const r = b.transaction('remoteDocumentsV14').objectStore('remoteDocumentsV14').getAll(); r.onsuccess = () => { b.close(); o(!JSON.stringify(r.result).includes('Mot publié')); }; }; d.onerror = () => o(true); })), 'contenu resté dans la copie du téléphone');
+    /* la personne désignée, équipière jusque-là : l'écran fermé la mène à la relecture, sans avoir allumé la 3.0 */
+    await vu(ami, '#hiA', /rangée en historique/, 'fermé en direct, sans recharger'); await sleep(3000); await ami.evaluate(c => { window.V3_GOOGLE_ESSAI = c; }, cred('ami')); await click(ami, '[data-hi="voy"]'); await click(ami, '[data-vy="google"]'); await vu(ami, '#vyB', /à la voile/i, 'voyage chez la personne désignée'); await click(ami, '#vyB .vyc[data-vy="ouvrir"]'); await until(() => ami.$('#vyB [data-vy="photo"]'), 'photo relue', 30000);
+    /* annuler : tout revient, la personne désignée ne lit plus la copie */
+    await click(p, '[data-vy="hi-annuler"]'); await until(async () => !(await marque()), 'marque ôtée', 40000); await rouvre(q); await vu(q, '#hiA', /est rouverte[\s\S]*Écrit au large/, 'rouverte'); await click(q, '[data-hi="ok"]'); await vu(q, '#splash', /Paul/, 'équipier de retour');
+    ok(!garde(avant, await tout(R)).length, 'pas revenu : ' + garde(avant, await tout(R))); ok(JSON.stringify(vraie) === JSON.stringify(await tout('trips/' + k)) && !await vraieM(), 'la vraie croisière a bougé');
+    ok(await copie() === 'import', 'copie restée ouverte'); await rouvre(ami); await until(() => ami.evaluate(() => !document.querySelector('#hiA') && !document.documentElement.classList.contains('hiF')), 'croisière rouverte chez la personne', 30000);
+    /* l'appli en production, sans la 3.0, devant la marque : elle reste debout (la base refuse, l'écran garde ce qu'il a) */
+    const v = await phone(k, { me: 'paul' }); await db.doc('histoire/' + require('crypto').createHash('sha256').update(k).digest('hex')).set({ p: uid, at: new Date() }); await rouvre(v); await sleep(3000); await enter(v); ok(await v.$('#cards .card'), 'appli en production vide');
+    return [p, q, ami, v];
+  }],
+  ['F22', 'Vraie appli, la 3.0 plante au démarrage : le skipper modifie une journée, enregistrée en base ; la vitrine déjà publiée n’est ni refaite ni coupée (#466)', async k => {
+    const skm = async x => { await enter(x); await click(x, '#crewB'); await click(x, '#crT [data-cg="groupe"]'); await click(x, '#crT [data-ct="crew"]'); await click(x, '#crB [data-a="skMenu"]'); };
+    const p = await phone(k, { sk: true, me: 'fran' }); await skm(p); await click(p, '#crB [data-a2="vis"]');
+    const vk = await until(async () => { const c = await read(k, 'conf/pub'); return c && c.vk; }, 'clé de la vitrine'), pub = async () => (await db.doc('pub/' + vk).get()).data(), avant = await until(pub, 'vitrine publiée', 25000);
+    await p.ctx.close(); ouverts.splice(ouverts.indexOf(p), 1);
+    const q = await phone(k, { sk: true, me: 'fran', panne: true }); ok(q.errs.some(e => /panne d'essai/.test(e)), 'la panne n’a pas eu lieu'); q.errs = q.errs.filter(e => !/panne d'essai/.test(e)); ok(!(await q.$('#goVoy')), '« Mes voyages » proposé');
+    await day(q, 'lun'); await click(q, '#cards [data-eday="lun"]'); await until(() => q.$('#dayF [name="t"]'), 'journée ouverte');
+    await q.evaluate(() => { const e = document.querySelector('#dayF [name="t"]'); e.value = 'Journée de secours'; e.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#dayF').requestSubmit(); });
+    await until(async () => ((await read(k, 'days/lun')) || {}).t === 'Journée de secours', 'journée en base'); await sleep(8000); /* le temps d'une publication automatique */
+    await click(q, '#crewB'); await click(q, '#crT [data-cg="groupe"]'); await click(q, '#crT [data-ct="crew"]'); await click(q, '#crB [data-a="skMenu"]'); await click(q, '#crB [data-a2="vis"]'); await until(async () => /attend que l'appli s'ouvre en entier/.test(await txt(q, '#toast')), 'refus dit');
+    ok((await pub()).at === avant.at && (await read(k, 'conf/pub')).vk === vk, 'vitrine refaite sans le voyage de la base'); return [q];
   }],
   ['F7', 'Lien visiteur coupé : le téléphone d’un autre skipper, revenu en ligne, ne le rouvre pas (#136)', async k => {
     const p = await phone(k, { sk: true, me: 'fran' }), b = await phone(k, { sk: true, me: 'fran' });
@@ -550,7 +654,7 @@ const TESTS = [
       console.log('✅ ' + id + ' ' + name);
     } catch (e) {
       failed++; console.log('❌ ' + id + ' ' + name + '\n   ' + e.message); phones = ouverts;
-      for (const p of ouverts) console.log('   écran : ' + await txt(p, '#toast') + ' | ' + p.logs.slice(-4).join(' / '));
+      for (const p of ouverts) console.log('   écran : ' + await txt(p, '#toast') + ' | ' + (await txt(p, '#vyB')).slice(0, 300) + ' | ' + p.logs.slice(-4).join(' / '));
     }
     for (const p of phones) await p.ctx.close();
   }

@@ -4,6 +4,9 @@ function applyProg(){
   const clone=o=>JSON.parse(JSON.stringify(o));
   const items=[...STOPS0,...POIS0].map(clone),byId=Object.fromEntries(items.map(o=>[o.id,o]));
   for(const id in PROG){const p=PROG[id];if(!p)continue;if(byId[id])Object.assign(byId[id],p);else if(p.type&&p.la!=null&&p.name){const o={id,...p};items.push(o);byId[id]=o}}
+  /* la base ne se supprime pas : le bateau en part et y revient, et sans elle plus aucun trajet ne se calculait.
+     Une suppression déjà enregistrée est ignorée. */
+  if(byId[VOYAGE.roles.base])delete byId[VOYAGE.roles.base]._del;
   const live=items.filter(o=>!o._del&&(NAV_T.includes(o.type)||ACT_T.includes(o.type)));
   live.forEach(o=>{if(!o.short)o.short=o.name;if(!o.pitch)o.pitch="";if(!o.desc)o.desc="";if(!o.when)o.when=""});
   STOPS=live.filter(o=>NAV_T.includes(o.type));POIS=live.filter(o=>ACT_T.includes(o.type));
@@ -30,7 +33,9 @@ function applyProg(){
    Appelée dès le premier affichage : n'utiliser ici ni DATA ni les constantes de ce fichier. */
 function routeDays(clone){
   Object.keys(ROUTES).forEach(k=>{if(k.includes("~")){delete ROUTES[k];delete LEN[k];SYN.delete(k)}});
-  DAYS.forEach((d,i)=>{if(d.id===VOYAGE.roles.premier||d.id===VOYAGE.roles.dernier){d.segs=[];return}const p=DAYS[i-1];resegment(d,p.night||p.stops[p.stops.length-1],d.id)});
+  DAYS.forEach((d,i)=>{if(d.id===VOYAGE.roles.dernier){d.segs=[];return}
+    /* le premier jour ne navigue pas, sauf si le skipper y a changé les étapes : le lendemain part alors de là */
+    if(d.id===VOYAGE.roles.premier){d.segs=[];if(d.edited||!BY[d.night])resegment(d,VOYAGE.roles.base,d.id);return}const p=DAYS[i-1];resegment(d,p.night||p.stops[p.stops.length-1],d.id)});
   /* options longues : on repart toujours de l'original, puis on enchaîne depuis la veille */
   const L0=applyProg.long0||(applyProg.long0=clone(LONGD));let prev=joursLongs().length?DAY[VOYAGE.roles.avantLongues].night:null;
   joursLongs().forEach(id=>{const d=clone(L0[id]);d.seq=d.seq.filter(x=>BY[x]);d.stops=d.seq.filter(x=>NAV_T.includes(BY[x].type));resegment(d,prev,"L");prev=d.night;LONGD[id]=d});
@@ -39,6 +44,7 @@ function routeDays(clone){
     d.alerts=dayAlerts({id:d.id,miles:dayLen(d),types:d.stops.map(x=>BY[x].type),night:d.night&&BY[d.night]?BY[d.night].type:""})})}
 function stopMoved(id){const o=STOPS0.find(x=>x.id===id);return!!o&&(o.la!==BY[id].la||o.lo!==BY[id].lo)}
 function resegment(d,start,tag){
+  if(!BY[start])start=undefined; /* nuit de la veille supprimée : la journée part de sa première étape */
   const long=tag==="L";let prev=start;const segs=[];
   d.stops.forEach(s=>{if(!prev||s===prev){prev=s;return}
     let k=Object.keys(SEGS).find(x=>(x[0]==="L")===long&&SEGS[x][0]===prev&&SEGS[x][1]===s&&ROUTES[x]&&!stopMoved(prev)&&!stopMoved(s));
@@ -49,14 +55,15 @@ function resegment(d,start,tag){
       k=(long?"L":d.id)+"~"+prev+"~"+s;ROUTES[k]=memo[key];LEN[k]=plen(memo[key]);SYN.add(k)}
     segs.push(k);prev=s});
   d.segs=segs;
-  const nights=d.stops.filter(x=>["nuit","base"].includes(BY[x].type));d.night=nights.length?nights[nights.length-1]:(d.stops[d.stops.length-1]||start);
+  const nights=d.stops.filter(x=>["nuit","base"].includes(BY[x].type));const fin=d.stops[d.stops.length-1];d.night=nights.length?nights[nights.length-1]:(fin||start);
+  if(d.night&&BY[d.night]&&BY[d.night].type==="base"&&fin&&fin!==d.night)d.night=fin; /* parti de la base pour une autre escale : on ne dort plus à la base */
 }
 function drawRoutes(){$("rtG").innerHTML=RK().map(k=>{const d=pathD(ROUTES[k]),dash=k[0]==="L"||horsProg(k)||SYN.has(k);return'<g class="seg" data-s="'+k+'"><path class="rt case" d="'+d+'"/><path class="rt ln'+(dash?" dash":"")+'" style="stroke:'+segCol(k)+'" d="'+d+'"/></g>'}).join("")}
 function renderNights(){const rows=[];DAYS.forEach(d=>{d.stops.forEach(id=>{const o=BY[id];if(o.type==="port")rows.push([d,o,"port"])});if(d.night&&BY[d.night]&&d.id!==VOYAGE.roles.dernier)rows.push([d,BY[d.night],BY[d.night].type==="base"?"base":"nuit"])});
   $("nights").innerHTML=rows.map(([d,o,t])=>'<div style="'+cvar(d.c)+'"><span class="k'+(t==="base"?" h":"")+'" style="'+(t==="port"?"border-radius:9px":"")+'">'+ico(TY[t].i)+'</span><div><b>'+esc(d.d)+' · '+esc(o.name)+'</b><span>'+esc(TY[t].l)+(o.pitch?' — '+esc(o.pitch):'')+'</span></div></div>').join("")}
 
 /* ---------- utilitaires ---------- */
-const LS={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}}};
+const LS=coLS({get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}}});
 const rid=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("")};
 
 const AVC=["#e4572e","#17a398","#3b8bd4","#8e5bc0","#ee7f2d","#b84a82","#2fa86e","#d99a00","#0a3b58","#6b7787","#a05616","#12a5a0"];
@@ -70,7 +77,7 @@ const now=()=>Date.now();
    ion27:k (voyage), ion27:s:<k> (code skipper), ion27:me:<k> (qui je suis),
    ion27:pres:<voyage> (présentation déjà montrée), ion27:supp:<voyage> (suppression pas encore reçue par la base), ion27:v (vitrine d'un visiteur ; jamais écrite en aperçu), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur),
    ion27:us:<voyage> (gestes déjà comptés cette semaine), ion27:passk:<voyage> (pas le skipper, vérifié), ion27:theme (affichage clair ou sombre). */
-const QS=new URLSearchParams(location.hash.slice(1));
+const QS=coQS(new URLSearchParams(location.hash.slice(1)));
 const VK=visKey(QS.get("k"),QS.get("v"),LS.get("ion27:k"),LS.get("ion27:v")),VIS=!!VK;
 /* aperçu du skipper (#31) : la vraie vue visiteur, sans rien en garder sur le téléphone */
 const APERCU=VIS&&apercuDe(QS.get("ap"),QS.get("v"),LS.get("ion27:k"));
@@ -89,7 +96,7 @@ if(window.RECETTE&&!VIS&&!TK){TK="essai-"+rid(16);LS.set("ion27:k",TK)}
 if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get("s"))}
 /* Lien touché alors que l'appli est ouverte : le navigateur ne change que la fin de l'adresse, sans
    recharger. On recharge nous-mêmes, après accord si une saisie est en cours (refus : on revient). */
-const linkElsewhere=()=>otherLink(location.hash,{k:TK,s:SKC,v:VK});
+const linkElsewhere=()=>coAilleurs(location.hash,{k:TK,s:SKC,v:VK});
 const typing=()=>(S.editing&&SALE)||!!(XP&&XP.from&&XP.brouillon&&XP.sale)||!!S.placing||cnDirty()||cnBordChange()||["crewP","infoP","retM"].some(id=>$(id)&&dirtyForms($(id)).length);
 const HASH0=location.hash;
 addEventListener("hashchange",()=>{if(!linkElsewhere()||history.state)return; /* avec un état : « retour », voir fermer.js */
@@ -124,8 +131,8 @@ let BOATVU=0; /* la fiche du bateau a été reçue : ensuite, Sécurité ne se r
 /* Une liste vide venue de la seule copie du téléphone ne prouve rien (hors ligne, dossier jamais
    reçu) : elle ne vaut que si le serveur a déjà répondu une fois ici. */
 function gotIt(c,l){const k="ion27:got:"+c+":"+TK;if(!SYNC.cache&&!GOT[c])LS.set(k,"1");if(l.length||!SYNC.cache||LS.get(k)==="1")GOT[c]=1}
-const crewLink=()=>location.origin+location.pathname+"#k="+TK;
-const skLink=()=>crewLink()+"&s="+SKC;
+const crewLink=()=>location.origin+location.pathname+coFin("w",TK);
+const skLink=()=>location.origin+location.pathname+coFin("w",TK,SKC);
 
 /* Mode démo (?local) : même interface que makeFire (fb-entry.js), mais tout reste dans le
    localStorage de l'appareil (clé ion27db:<k>). Sert aux tests et aux essais sans Firebase. */

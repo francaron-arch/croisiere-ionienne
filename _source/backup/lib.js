@@ -55,10 +55,10 @@ function summaryAll(trips) {
 /* Une ligne par voyage, pour reconnaître le vrai sans montrer sa clé : nombre d'équipiers,
    d'éléments et date du dernier ajout. Les plus fournis en premier. */
 function tripLines(trips) {
-  return Object.values(trips || {}).map(data => {
+  return Object.entries(trips || {}).map(([k, data]) => {
     let at = 0; for (const c of COLLECTIONS) for (const d of Object.values((data && data[c]) || {})) if (typeof d.at === 'number' && d.at > at && d.at < 4e12) at = d.at;
-    return { crew: Object.keys((data && data.crew) || {}).length, total: summary(data).total, at };
-  }).sort((a, b) => b.crew - a.crew || b.total - a.total).map((t, i) => '  voyage ' + (i + 1) + ' : ' + t.crew + ' équipiers, ' + t.total + ' éléments, dernier ajout ' + (t.at ? new Date(t.at).toISOString().slice(0, 10) : 'inconnu'));
+    return { rep: repere(k), crew: Object.keys((data && data.crew) || {}).length, total: summary(data).total, at };
+  }).sort((a, b) => b.crew - a.crew || b.total - a.total).map((t, i) => '  voyage ' + (i + 1) + ' (repère ' + t.rep + ') : ' + t.crew + ' équipiers, ' + t.total + ' éléments, dernier ajout ' + (t.at ? new Date(t.at).toISOString().slice(0, 10) : 'inconnu'));
 }
 /* Plan de restauration d'une collection : documents à écrire et à supprimer. */
 function restorePlan(current, saved) {
@@ -130,6 +130,14 @@ function ecarts(a, b) {
 }
 /* Repère d'un voyage dans le fichier des totaux : on ne peut en retrouver ni la clé, ni l'empreinte des règles. */
 function repere(k) { return require('node:crypto').createHash('sha256').update('usage:' + k).digest('hex').slice(0, 8); }
+/* Un seul voyage de la copie, désigné par son repère (#441) : le reste de la copie n'existe plus pour la restauration, petits
+   dossiers de la racine compris. Rend null si le repère ne désigne pas exactement un voyage. */
+function unVoyage(trips, racine, rep) {
+  const K = Object.keys(trips || {}).filter(k => repere(k) === rep); if (K.length !== 1) return null;
+  const sha = t => require('node:crypto').createHash('sha256').update(t).digest('hex'), id = { histoire: sha(K[0]), declares: sha(K[0].replace(/^rec_/, '')) }, out = {};
+  for (const c of RACINE) { const d = ((racine || {})[c] || {})[id[c]]; if (d) out[c] = { [id[c]]: d }; }
+  return { trips: { [K[0]]: trips[K[0]] }, racine: out };
+}
 /* Écritures d'une restauration, en lots que Firestore accepte : 400 opérations au plus (limite 500) et
    environ 8 Mo (limite 10), sinon une centaine de photos fait refuser tout le lot (#323). */
 const LOT_OPS = 400, LOT_OCTETS = 3e6; // le faux Firebase de la répétition se bloque sans un mot au-delà de 4 Mo (#408)
@@ -187,4 +195,4 @@ function planVoyage(actuel, copie) {
 /* Lignes du journal : repère et nombres seulement. */
 const ligneVoyage = (id, v) => { const n = c => Object.keys((v || {})[c] || {}).length;
   return '  voyage passé ' + repereVoyage(id) + ' : ' + n('jours') + ' jours, ' + n('lieux') + ' lieux, ' + n('photos') + ' photos, ' + n('ajouts') + ' ajouts'; };
-module.exports = { RACINE, VOY_RETIRABLE, range, VOY_CONTENU, VOY_FICHE, repereVoyage, planVoyage, ligneVoyage, planRole, rolesRendus, journalRole, lots, EXCLUS, planConf, attendu, liensActifs, COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, repere };
+module.exports = { unVoyage, RACINE, VOY_RETIRABLE, range, VOY_CONTENU, VOY_FICHE, repereVoyage, planVoyage, ligneVoyage, planRole, rolesRendus, journalRole, lots, EXCLUS, planConf, attendu, liensActifs, COLLECTIONS, SKIPPER_ONLY, backupName, backupsToPurge, gapDays, summary, summaryAll, tripLines, restorePlan, connus, ecarts, copies, ouvrir, repere };

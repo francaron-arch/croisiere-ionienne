@@ -1,4 +1,4 @@
-//~ Voyages passés (3.0, #395) : « qui peut lire », dans le menu du skipper de la recette quand la 3.0 est à l'essai.
+//~ Voyages passés (3.0, #395) : « qui peut lire », dans le menu du skipper.
 /* ---------- qui peut lire un voyage passé ----------
    Sommaire : état de l'écran · vaMessage (que dire d'une erreur) · vaHtml (le bloc, fonction pure) · gestes.
    Le skipper se connecte avec Google dans la connexion À PART des voyages (ST.voyages, _source/v3/fb/), choisit
@@ -6,8 +6,7 @@
    voyages qu'on lui a ouverts, et seulement ceux-là.
    Les adresses : celle du compte connecté n'est montrée qu'à lui ; celles des personnes désignées ne sont lues
    que par le propriétaire du voyage. Aucune n'est écrite dans un journal, ni rangée par l'appli sur le téléphone ;
-   seule la session Google de Firebase y reste, jusqu'à « Se déconnecter » (ou « Ne plus essayer la 3.0 »).
-   Ce fichier n'existe que dans la recette et ne fait rien tant que la 3.0 n'est pas à l'essai (V3). */
+   seule la session Google de Firebase y reste, jusqu'à « Se déconnecter ». */
 /* etat : null, "…", ou un code d'erreur ; pour : le compte dont viennent liste et accès ; remis : dernière adresse
    retirée, à remettre d'un geste ; saisie : l'adresse en cours de frappe (le bloc est redessiné souvent) */
 const VA={etat:null,liste:null,v:null,acces:null,remis:null,saisie:"",pour:"",occupe:false,ecoute:false,foyer:null};
@@ -58,10 +57,11 @@ function vaHtml(E,I,e){
       '<p><label for="vaMel">Adresse Google de la personne</label><br><input id="vaMel" type="text" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" value="'+e(E.saisie||"")+'"> <button class="btn s" data-va="add">Désigner</button></p>'+
       '<p class="hint2">Elle se connecte avec Google, avec cette adresse précise. Elle voit ce voyage et pas les autres, et jamais les adresses des autres personnes.</p>'}
   return h}
-/* le menu du skipper : le bloc s'ajoute après celui de la 3.0 à l'essai (essai.js), seulement 3.0 allumée */
+/* le menu du skipper : le bloc s'ajoute après « Mon compte » (mon-compte.js) */
 const vaTSkipper=tSkipper;
 // eslint-disable-next-line no-func-assign
-tSkipper=function(){if(!V3||!ISSK||CV.vue)return vaTSkipper();const B=vaBase(),ok=typeof ST==="object"&&!!ST;
+tSkipper=function(){if(!ISSK||CV.vue||HI.mien)return vaTSkipper(); /* croisière rangée : « Partager » suffit */
+  const B=vaBase(),ok=typeof ST==="object"&&!!ST;
   /* le champ d'adresse était actif : après le redessin il le reste, curseur à la même place (champ de type texte :
      un champ « email » refuse qu'on replace le curseur, et la suite de la frappe partirait au début) */
   {const c=document.activeElement;VA.foyer=c&&c.id==="vaMel"?[c.selectionStart,c.selectionEnd]:null}
@@ -69,7 +69,7 @@ tSkipper=function(){if(!V3||!ISSK||CV.vue)return vaTSkipper();const B=vaBase(),o
     /* compte changé depuis la dernière lecture (autre onglet, session expirée) : ce qui est affiché n'est plus à lui */
     if(!VA.occupe&&B.moi().uid!==VA.pour){vaOublie();VA.etat=null;VA.pour=B.moi().uid}
     if(!VA.ecoute){VA.ecoute=true;B.surChangement(()=>{if(!VA.occupe)vaDessine()})}}
-  /* la connexion à part s'ouvre toute seule au démarrage : dès qu'elle est prête, le bloc se redessine */
+  /* la connexion à part s'ouvre avec ce menu, jamais au lancement de l'appli : dès qu'elle est prête, le bloc se redessine */
   else if(ok&&ST.ouvrirVoyages&&!VA.occupe&&!VA.etat)ST.ouvrirVoyages().then(vaDessine,()=>{});
   return vaTSkipper()+vaHtml(VA,{ouvrable:ok&&!!ST.ouvrirVoyages,base:!!B,lie:ok&&!!ST.isGoogle&&ST.isGoogle(),moi:B?B.moi():null,compte:B?B.compte():"",autre:!!B&&B.moi().google&&ok&&!!ST.uid&&B.moi().uid!==ST.uid,rec:!!window.RECETTE},esc)};
 /* après chaque dessin du menu (liste de la page, prévue pour cela) : rendre la main au champ d'adresse */
@@ -108,7 +108,7 @@ function vaEssai(){const L=[["jours",VAJ[0],{titre:"Premier jour inventé",moyen
 /* l'identifiant du voyage inventé de ce compte, en recette : « rec- » en tête, lettres et chiffres seulement */
 function vaInvente(uid){return"rec-essai-"+String(uid).toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,20)}
 $("crewP").addEventListener("input",ev=>{if(ev.target&&ev.target.id==="vaMel")VA.saisie=ev.target.value});
-$("crewP").addEventListener("click",ev=>{const b=ev.target.closest("[data-va]");if(!b||!V3)return;const g=b.dataset.va,id=b.dataset.id;
+$("crewP").addEventListener("click",ev=>{const b=ev.target.closest("[data-va]");if(!b)return;const g=b.dataset.va,id=b.dataset.id;
   if(g==="ou")vaFais(async()=>{await ST.ouvrirVoyages()});
   /* la fenêtre Google s'ouvre dans le toucher lui-même (pas après une attente : l'iPhone la bloquerait) */
   else if(g==="co")vaFais(vaGoogle);

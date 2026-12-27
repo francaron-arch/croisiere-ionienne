@@ -98,7 +98,7 @@ addEventListener("popstate",()=>{
   if(APERCU&&!/[#&]ap=1(&|$)/.test(location.hash)){location.reload();return}
   /* Adresse d'un autre voyage. Entrée neuve (sans état) : un lien touché, voir hashchange (socle.js).
      Entrée déjà vue : « retour » après un lien accepté ; on ne rouvre pas l'ancien voyage, on recule encore. */
-  if(linkElsewhere()){if(history.state){history.replaceState(history.state,"",HASH0||"#k="+TK);history.back()}return}
+  if(linkElsewhere()){if(history.state){history.replaceState(history.state,"",HASH0||coAdresse());history.back()}return}
   /* le lien de son propre voyage, retouché : une page de plus, rien à fermer ni à recharger */
   if(!history.state){history.replaceState({ion:HN},"");return}
   if(HWAIT){clearTimeout(HWAIT);HWAIT=0;syncHist();return}

@@ -2,7 +2,7 @@
 
 État au **27/12/2026**. Version de l'équipage : **v2.27.15** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
 
-Arrivé avec la 2.27.15 (depuis la 2.27.3) : moins de saisies perdues (correction au carnet, remarques non parties, suppression hors ligne annoncée) et, sans rien de visible, la préparation à d'autres voyages. En recette seulement (🧪) : les voyages passés de la 3.0.
+Arrivé avec la 2.27.15 (depuis la 2.27.3) : moins de saisies perdues (correction au carnet, remarques non parties, suppression hors ligne annoncée) et, sans rien de visible, la préparation à d'autres voyages. En recette (🧪) : la 3.0.0.
 
 Arrivé avec la 2.27.3 (depuis la 2.25.2) : le nouveau barème du quiz, un équipier retiré qui ne compte plus dans les votes et les 👍, la sauvegarde prête pour les futurs voyages.
 
@@ -97,7 +97,7 @@ Les règles Firebase ont leurs propres tests, sur un faux Firebase : ce qui doit
 | `cartes/` | carte détaillée par zone, bibliothèques et polices, à télécharger |
 | `_source/geo/` | côtes et routes de la carte |
 | `_source/fb-entry.js` | branchement à Firebase |
-| `_source/v3/` | la 3.0 en préparation, dans la recette seulement : voyages passés (`voyage*.js`) et l'Ionienne en base, modifiable par le skipper (`contenu*.js`, #440 : la base fait foi, puis la copie du téléphone, puis le contenu du code) |
+| `_source/v3/` | la 3.0 (🧪 3.0.0) : `essais/` (base inventée, prises d'essai) n'entre que dans la recette, rien n'entre dans la démo ; `fb/entree.js` est l'entrée de `fb.js` ; voyages passés (`voyage*.js`) et l'Ionienne en base, modifiable par le skipper (`contenu*.js`, #440 : la base fait foi, puis la copie du téléphone, puis le contenu du code), un second voyage à venir (`second-*.js`, `tot/choix.js` chargé avant tout calcul, branché dans `app.html` et `ext/` par les fonctions `co…`, #441 : un voyage ouvert à la fois, l'appli reçoit sa clé à la place de celle de l'Ionienne), le passage en historique (`voyage-histoire*.js`, #407 : la croisière est recopiée en voyage passé, puis une marque en base ferme son lien ; rien n'en est effacé) |
 | `_source/sw.js` | hors ligne |
 | `_source/scripts/` | fabrication de la page, contrôles bloquants, preuve qu'un rangement ne change rien |
 | `_source/backup/` | sauvegarde et restauration |

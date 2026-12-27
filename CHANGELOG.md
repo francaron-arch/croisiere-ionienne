@@ -4,6 +4,27 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.27.15
 
+## 3.0.1 · 27/12
+- Si « Mes voyages » ne peut pas s'ouvrir, la croisière s'ouvre quand même, et l'appli dit ce qui manque.
+- Fiche de la base : elle explique comment partir d'ailleurs.
+- Une photo effacée d'un voyage passé ne revient plus à la réouverture, et un texte refusé par la base n'est plus perdu.
+- Skipper : importer un voyage ou en préparer un second marche de nouveau quand la base le refusait à tort.
+
+## 3.0.0 · 27/12
+- « Mes voyages », sur l'accueil : les voyages passés se relisent jour par jour, avec carte, météo et photos, par les seules personnes désignées.
+- Un voyage se garde sur le téléphone pour le relire en mer, et chacun peut y ajouter une photo ou un mot.
+- Programme : changer la nuit d'un jour redessine le trajet et le départ du lendemain ; la base ne peut plus être supprimée par erreur.
+- Skipper : préparer un second voyage, modifier la croisière depuis l'appli, puis la ranger en historique.
+
+## 2.27.18 · 27/12
+- Rien ne change dans l'appli : préparation technique, dans la recette seulement.
+
+## 2.27.17 · 27/12
+- Rien ne change dans l'appli : préparation technique, dans la recette seulement.
+
+## 2.27.16 · 27/12
+- Rien ne change dans l'appli : dans la recette seulement, la météo et la carte d'un voyage passé se lisent comme dans le carnet.
+
 ## 2.27.15 · 27/12
 - Rien ne change dans l'appli : préparation technique, dans la recette seulement.
 

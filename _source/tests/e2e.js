@@ -1391,7 +1391,7 @@ T('E23', 'Équipage : 4 onglets visibles sans défilement à 360 px, chaque rubr
   /* même place avant, à bord et après (#275) : onglets, rubriques et boutons de l'accueil */
   for (const [ph, ouvre] of [['prep', 'ideas'], ['soon', 'docs'], ['trip', 'docs'], ['after', 'docs']]) {
     await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=' + ph });
-    ok((await p.$$eval('.sbt > button', a => a.slice(0, 4).map(e => e.id))).join() === 'goB,goCrew,goInfo,goUrg', ph + ' : boutons de l\'accueil déplacés');
+    ok((await p.$$eval('.sbt > button', a => a.slice(0, 5).map(e => e.id))).join() === 'goB,goCrew,goVoy,goInfo,goUrg', ph + ' : boutons de l\'accueil déplacés');
     await crew(p); ok(await cls(p, '#crT [data-ct="' + ouvre + '"]', 'on'), ph + ' : mauvaise rubrique à l\'ouverture');
     ok((await p.$$eval('#crT [data-cg]', a => a.map(e => e.dataset.cg))).join() === Object.keys(G).join(), ph + ' : onglets déplacés');
     for (const [g, subs] of [['idees', G.idees], ['groupe', G.groupe]]) {
@@ -2999,7 +2999,7 @@ T('E86', 'Compte à rebours : en jours, juste le matin du départ, et à jour qu
 /* Prépare la 3.0.0 (#435) : le voyage changé juste après le chargement, comme s'il venait de la base. */
 T('E435', 'Voyage changé après le chargement : phase, date du quiz et jours proposés suivent, sans rien garder de l\'ancien (#435)', async () => {
   const p = await page(); await faireDate(p, '2027-08-30T10:00:00');
-  const html = fs.readFileSync('index.html', 'utf8'), i = html.lastIndexOf('syncHist();'); ok(i > 0, 'fin de l\'appli introuvable');
+  const html = fs.readFileSync('index.html', 'utf8'), i = html.lastIndexOf('\nsyncHist();\n'); ok(i > 0, 'fin de l\'appli introuvable');
   const autre = html.slice(0, i) + 'Object.assign(VOYAGE,{depart:"2027-09-04T09:00",retour:"2027-09-06T12:00",jours:[{id:"sam",le:"2027-09-04"},{id:"dim",le:"2027-09-05"},{id:"lun",le:"2027-09-06"}]});' + html.slice(i);
   p.removeAllListeners('request');
   p.on('request', r => { const u = r.url(); if (/\/index\.html/.test(u)) return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: autre }); if (u.startsWith(BASE)) return r.continue(); r.abort(); });
@@ -3418,8 +3418,8 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
     /* avec deux chiffres sur « Espace équipage », la pastille reste dans le bouton */
     await p.$eval('#goCrew', e => { let n = e.querySelector('.cnt'); if (!n) { n = document.createElement('span'); n.className = 'cnt'; e.append(' ', n); } n.textContent = '12'; });
     const m = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), v = document.getElementById('spVer'), l = [...document.querySelectorAll('#splash .sbt > button')].filter(e => e.offsetParent);
-      return { h: l.map(e => r(e).height), deux: Math.abs(r(document.getElementById('goCrew')).top - r(document.getElementById('goInfo')).top), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id), ver: r(v).right <= innerWidth && r(v).height <= 46, pas: document.querySelector('#todoH .pas').offsetHeight }; });
-    ok(m.h.every(x => x >= 37 && x <= 42) && m.deux < 2 && !m.coupe.length && m.ver && (w < 360 || m.pas <= 48), w + ' : accueil pas resserré ' + JSON.stringify(m));
+      return { h: l.map(e => r(e).height), ordre: l.slice(1, 4).map(e => e.id).join(), deux: Math.max(...[1, 3].map(i => Math.abs(r(l[i]).top - r(l[i + 1]).top))), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id), ver: r(v).right <= innerWidth && r(v).height <= 46, pas: document.querySelector('#todoH .pas').offsetHeight }; });
+    ok(m.h.every(x => x >= 37 && x <= 42) && m.ordre === 'goCrew,goVoy,goInfo' && m.deux < 2 && !m.coupe.length && m.ver && (w < 360 || m.pas <= 48), w + ' : accueil pas resserré ' + JSON.stringify(m));
   }
   for (const f of ['trip', 'after']) { await open(p, { me: 'paul', db: DBE(), query: '?local&phase=' + f }); ok((await L()) === 'carnet', f + ' : ' + await L()); }
   await open(p, { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }); ok(!(await txt(p, '#todoH')), 'visiteur');
@@ -5323,6 +5323,125 @@ T('E2753', 'Visiteur : mêmes repères, signalement à la visite suivante, rien 
   await pub({ mar: { t: 'Changé', maj: Date.parse('2027-08-24T08:00:00') } }); await p.reload({ waitUntil: 'load' }); await sleep(1500);
   ok(/Programme modifié mardi 8 h/.test(await txt(p, '#majH')), 'visiteur : ' + await txt(p, '#majH'));
   await p.click('#majH button'); await sleep(900); ok((await marques(p)).join() === 'mar' && await has(p, '#cards .majl') && await has(p, '#cards .nuitb'), 'repères absents chez le visiteur');
+  return p;
+});
+
+/* Trajets qui suivent les étapes (#465). Lu à l'écran : traits en couleur vive du jour choisi, et milles de la barre. */
+const traits = p => p.$$eval('#rtG .seg', l => l.filter(g => !g.classList.contains('dim')).map(g => g.dataset.s).join());
+const milles = (p, d) => p.$eval('#dayBar [data-d="' + d + '"] small', e => e.innerText.replace(/\s/g, ''));
+/* toucher le jour déjà choisi reviendrait à la semaine */
+const choisit = async (p, d) => { if (!(await has(p, '#dayBar .on[data-d="' + d + '"]'))) await jour(p, d); };
+const journeeOuverte = async (p, d) => { await choisit(p, d); await p.$eval('#cards [data-eday="' + d + '"]', e => e.click()); await sleep(500); };
+const etape = async (p, nom, a) => { const i = await p.$$eval('#dayF .seqL b', (l, nom) => l.findIndex(e => e.textContent.includes(nom)), nom); ok(i >= 0, nom + ' absent de la journée'); await p.$eval('#dayF .seqL > div:nth-child(' + (i + 1) + ') [data-a="' + a + '"]', e => e.click()); await sleep(200); };
+const enregistreJour = async p => { await p.$eval('#dayF', f => f.requestSubmit()); await sleep(900); };
+T('E465', 'Fiche de la base supprimée autrefois : elle reste, et le trajet suit étape retirée, ordre et nuit changés (#465)', async () => {
+  const p = await page(), usp = { type: 'nuit', name: 'Crique neuve', short: 'Crique neuve', la: 38.6625, lo: 20.763, day: 'dim', when: '' };
+  await open(p, { sk: true, me: 'fran', db: { crew: CREW, prog: { ligia: { _del: true }, usp }, days: { dim: { seq: ['skorpios', 'grotte', 'abelike', 'usp'] } } } }); await ouvreCarte(p);
+  await choisit(p, 'dim'); ok(await traits(p) === 'dim1,dim2,dim3,dim~abelike~usp', 'départ : ' + await traits(p)); const m0 = await milles(p, 'dim');
+  await journeeOuverte(p, 'dim'); await etape(p, 'Abelike', 'rm'); await enregistreJour(p);
+  await choisit(p, 'dim'); ok(await traits(p) === 'dim1,dim2,dim~grotte~usp', 'étape retirée : ' + await traits(p)); const m1 = await milles(p, 'dim'); ok(m1 !== m0, 'milles inchangés : ' + m1);
+  await choisit(p, 'lun'); ok(/^lun2,lun~usp~kalamos$/.test(await traits(p)), 'lundi ne part pas de la nuit de dimanche : ' + await traits(p));
+  await journeeOuverte(p, 'dim'); await etape(p, 'Skorpios', 'dn'); await enregistreJour(p);
+  await choisit(p, 'dim'); ok(await traits(p) === 'dim~ligia~grotte,dim~grotte~skorpios,dim~skorpios~usp', 'ordre changé : ' + await traits(p)); ok(await milles(p, 'dim') !== m1, 'milles inchangés après l\'ordre'); await shot(p, 'E465');
+  /* la nuit de lundi passe de Port Leone à Kalamos : mardi part de Kalamos */
+  await journeeOuverte(p, 'lun'); await etape(p, 'Port Leone, Kalamos', 'rm'); await enregistreJour(p);
+  await choisit(p, 'mar'); ok((await traits(p)).includes('mar~kalamos~kastos'), 'mardi ne part pas de la nouvelle nuit : ' + await traits(p));
+  /* la base : au programme du vendredi, pas dans « Écartés », et sa fiche ne propose plus de la supprimer */
+  await choisit(p, 'ven'); ok(await traits(p) === 'ven1,ven2', 'retour à la base : ' + await traits(p));
+  await marqueur(p, 'ligia'); await sleep(700); await p.$eval('#shB [data-edit="ligia"]', e => e.click()); await sleep(500);
+  ok(await has(p, '#edF') && !(await has(p, '#edF [data-a="del"]')) && /ne se supprime pas/.test(await txt(p, '#edF')), 'la base peut encore être supprimée'); ok(/Pour partir d'ailleurs, change son nom et déplace-la/.test(await txt(p, '#edF')), 'rien ne dit comment changer de départ'); await p.$eval('#edF [data-a="cancel"]', e => e.click()); await sleep(400);
+  return p;
+});
+
+/* ---------- ouverture de secours (#466) ---------- la panne est provoquée, jamais réelle : une ligne qui plante est ajoutée
+   à la page, à un endroit de la 3.0. En vrai : _source/v3/tot/secours.js. */
+const PANNE = 'throw new Error("panne d\'essai");';
+async function panne(p, avant, js = PANNE) {
+  const html = fs.readFileSync('index.html', 'utf8'); ok(html.split(avant).length === 2, 'endroit introuvable ou en double : ' + avant); p.charges = 0; await p.setBypassServiceWorker(true); /* sinon la copie hors ligne répondrait à la place */
+  p.removeAllListeners('request');
+  p.on('request', r => { const u = r.url(); if (/\/index\.html/.test(u)) { p.charges++; return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: html.replace(avant, () => js + avant) }); } if (u.startsWith(BASE)) return r.continue(); r.abort(); });
+}
+/* seule la panne provoquée est attendue : toute autre erreur fait échouer l'essai */
+const sansPanne = p => { const n = p.errs.length; p.errs = p.errs.filter(e => !/panne d'essai/.test(e)); return n - p.errs.length; };
+async function enSecours(p, ou) {
+  ok(sansPanne(p) > 0, ou + ' : la panne n\'a pas eu lieu'); ok(!p.errs.length, ou + ' : ' + p.errs.join(' | ')); ok(await vis(p, '#goB'), ou + ' : pas d\'accueil');
+  ok(!(await has(p, '#goVoy')) && !(await cls(p, 'html', 'second')), ou + ' : « Mes voyages » proposé, ou un second voyage à moitié ouvert'); ok(/Mes voyages.* manque/.test(await txt(p, '#toast')), ou + ' : rien ne dit ce qui manque : ' + await txt(p, '#toast'));
+  await enter(p); ok((await p.$$('#cards .card')).length > 3, ou + ' : programme absent'); ok((await p.$$('#dayBar [data-d="mar"]')).length === 1, ou + ' : jours absents ou en double');
+}
+T('E4660', 'Panne au démarrage de la 3.0, à cinq endroits : la croisière s\'ouvre quand même, sans « Mes voyages », et garde le prénom (#466)', async () => {
+  let p;
+  for (const [ou, avant] of [['choix du voyage', 'let CO=null,COID="";'], ['premier fichier', '\n/*@fin-v3*/'], ['second voyage', 'const coFitPts=fitPts'], ['historique', 'const hiSupp=suppBrancher;'], ['liste des voyages', '\nvyDemarre();\n']]) {
+    p = await page(); await panne(p, avant); await open(p, { me: 'paul', db: { crew: CREW }, wait: 4500 });
+    await enSecours(p, ou); ok(await p.evaluate(() => localStorage.getItem('ion27:me:demo')) === 'paul', ou + ' : prénom perdu');
+  }
+  await shot(p, 'E4660'); return p;
+});
+T('E4661', 'Un second voyage qui plante : l\'appli revient à la croisière, et la panne ne revient pas à l\'ouverture d\'après, où « Mes voyages » est là (#466)', async () => {
+  const K2 = 'secondvoyageinvente1', p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.evaluate(k => { localStorage.setItem('ion27:voys', JSON.stringify([{ q: 'w', k, f: null }])); localStorage.setItem('ion27:ici', 'w:' + k); sessionStorage.clear(); }, K2);
+  await panne(p, 'const coFitPts=fitPts', 'if(CO)' + PANNE);
+  await p.goto('about:blank'); await p.goto(BASE + '/index.html?local', { waitUntil: 'load' }); await sleep(4500); await enSecours(p, 'choix gardé');
+  const etat = () => p.evaluate(() => [localStorage.getItem('ion27:ici'), sessionStorage.getItem('ion27:secours'), JSON.parse(localStorage.getItem('ion27:voys')).length, localStorage.getItem('ion27:k')].join());
+  ok(await etat() === ',,1,demo', 'notes du téléphone : ' + await etat());
+  await p.reload({ waitUntil: 'load' }); await sleep(2000); ok(sansPanne(p) === 0 && await has(p, '#goVoy'), 'la panne revient, ou « Mes voyages » manque encore');
+  /* le lien du second voyage, écrit comme aujourd'hui puis à l'ancienne : jamais la croisière sur les données d'un autre */
+  for (const h of ['#w=trips/' + K2, '#k=' + K2]) { await p.goto('about:blank'); await p.goto(BASE + '/index.html?local' + h, { waitUntil: 'load' }); await sleep(4500); await enSecours(p, h);
+    ok(!(await p.evaluate(() => location.hash)).includes(K2) && await etat() === ',,1,demo', h + ' : ' + await etat()); }
+  return p;
+});
+T('E4662', 'Panne hors ligne, et téléphone qui refuse de rien garder : l\'appli s\'ouvre, sans recharger en boucle (#466)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW }, wait: 4000 }); await p.reload({ waitUntil: 'load' }); await sleep(2500);
+  /* la page vient de la copie hors ligne : la panne passe par un écouteur que seule la 3.0 pose */
+  await p.evaluateOnNewDocument(() => { const f = EventTarget.prototype.addEventListener; EventTarget.prototype.addEventListener = function (t, g, ...a) { if (t === 'hashchange' && /voyLienId/.test(String(g))) throw new Error("panne d'essai"); return f.call(this, t, g, ...a); }; });
+  await p.setOfflineMode(true); await p.reload({ waitUntil: 'load' }).catch(() => {}); await sleep(4500); p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e)); await enSecours(p, 'hors ligne'); await p.setOfflineMode(false);
+  const q = await page(); await panne(q, '\nvyDemarre();\n'); await q.evaluateOnNewDocument(() => { for (const f of ['getItem', 'setItem', 'removeItem']) Storage.prototype[f] = () => { throw new Error('refusé'); }; });
+  await q.goto(BASE + '/index.html?local#k=demo', { waitUntil: 'load' }); await sleep(4500); ok(q.charges === 1, 'rechargée ' + q.charges + ' fois'); await enSecours(q, 'rien gardé');
+  /* données du site bloquées par le navigateur : le mot « sessionStorage » lève déjà l'erreur. Appli saine, panne, puis fichier qui ne se lit pas */
+  for (const [ou, js] of [['saine', ''], ['panne', PANNE], ['illisible', '\nlet x=;']]) {
+    const b = await page(); await panne(b, ou === 'illisible' ? '\n/*@fin-v3*/' : '\nvyDemarre();\n', js);
+    await b.evaluateOnNewDocument(() => { for (const n of ['localStorage', 'sessionStorage']) Object.defineProperty(window, n, { get() { throw new DOMException('refusé', 'SecurityError'); } }); });
+    await b.goto(BASE + '/index.html?local#k=demo', { waitUntil: 'load' }); await sleep(4500); ok(b.charges === 1, 'bloqué, ' + ou + ' : ' + b.charges + ' chargements');
+    b.errs = b.errs.filter(e => !/Unexpected token/.test(e)); if (ou === 'panne') { await enSecours(b, 'bloqué'); continue; }
+    ok(!b.errs.length && await vis(b, '#goB') && (await has(b, '#goVoy')) === (ou === 'saine'), 'bloqué, ' + ou + ' : ' + b.errs.join(' | ')); await enter(b); ok((await b.$$('#cards .card')).length > 3, 'bloqué, ' + ou + ' : programme absent'); }
+  return p;
+});
+T('E4663', 'Ouverture de secours chez le skipper ; une panne de l\'appli elle-même ne recharge qu\'une fois (#466)', async () => {
+  const p = await page(); await panne(p, '\nvyDemarre();\n'); await open(p, { sk: true, me: 'fran', db: { crew: CREW }, wait: 4500 }); await enSecours(p, 'skipper'); ok(await cls(p, 'html', 'isSk'), 'plus skipper');
+  const q = await page(); await panne(q, '/*@demo*/'); await open(q, { me: 'paul', wait: 3000 }); ok(sansPanne(q) >= 2 && q.charges <= 4, 'chargée ' + q.charges + ' fois'); return p;
+});
+T('E4664', 'Un fichier de la 3.0 qui ne se lit pas (faute d\'écriture, nom en double) : l\'appli s\'ouvre après un seul rechargement ; dans l\'appli elle-même, pas de boucle non plus (#466)', async () => {
+  let p; const vers = async (avant, js) => { p = await page(); await panne(p, avant, js); await p.evaluateOnNewDocument(() => { try { if (location.host) localStorage.setItem('ion27:me:demo', 'paul'); } catch (_) { /* page vide */ } }); await p.goto(BASE + '/index.html?local#k=demo', { waitUntil: 'load' }); await sleep(4500); };
+  const lu = () => { const n = p.errs.length; p.errs = p.errs.filter(e => !/Unexpected token|already been declared/.test(e)); return n - p.errs.length; };
+  for (const js of ['let x=;', 'let STOPS0=1;']) { await vers('\n/*@fin-v3*/', '\n' + js); ok(lu() === 2 && p.charges === 2, js + ' : ' + p.charges + ' chargements'); ok(!p.errs.length, p.errs.join(' | ')); ok(await vis(p, '#goB') && !(await has(p, '#goVoy')) && /manque/.test(await txt(p, '#toast')), js + ' : pas ouverte'); await enter(p); ok((await p.$$('#cards .card')).length > 3, js + ' : programme absent'); }
+  await vers('/*@demo*/', 'let x=;'); ok(lu() === 3 && p.charges === 2, 'appli illisible : ' + p.charges + ' chargements'); return p;
+});
+T('E4665', 'Panne et croisière rangée en historique : rien ne s\'ouvre en écriture, l\'écran le dit et propose de réessayer ; un visiteur garde sa vue, sans parler de « Mes voyages » (#466)', async () => {
+  { const src = fs.readFileSync('_source/v3/voyage-histoire.js', 'utf8'), sec = fs.readFileSync('_source/v3/tot/secours.js', 'utf8'); /* la même note des deux côtés */
+    ok(src.includes('function hiNom(v){return"ion27:hist:"+v}') && src.includes('hiVoy=()=>tripPath(TK,!!window.RECETTE)') && sec.includes('"ion27:hist:"+(window.RECETTE?"rec_":"")+k'), 'note d\'historique'); }
+  for (const note of ['1', 'mien', 'vide']) {
+    const p = await page(); await open(p, { sk: note === 'mien', me: 'fran', db: { crew: CREW } }); await p.evaluate(v => localStorage.setItem('ion27:hist:demo', v), note);
+    await panne(p, 'const hiSupp=suppBrancher;'); /* avant que la base d'essai, où rien n'est rangé, ne retire la note */
+    await p.reload({ waitUntil: 'load' }); await sleep(2500); ok(sansPanne(p) === 1 && /rangée en historique/.test(await txt(p, '#hiA')) && !(await p.$$('#cards .card')).length, note + ' : la croisière s\'est ouverte'); ok(await cls(p, 'html', 'hiF'), note + ' : « Urgences » visible mais mort');
+    const n = p.charges; await p.$eval('#hiA button', e => e.click()); await sleep(2500); ok(p.charges === n + 2 && sansPanne(p) === 1, note + ' : « Réessayer » sans effet'); if (note === 'mien') await shot(p, 'E4665'); }
+  const v = await page(); await panne(v, '\nvyDemarre();\n'); await open(v, { hash: 'v=vitrine', wait: 4500 }); ok(sansPanne(v) > 0 && !v.errs.length && await vis(v, '#goB'), 'visiteur : ' + v.errs.join(' | '));
+  ok(/n'a pas pu s'ouvrir\. Ferme/.test(await txt(v, '#toast')), 'visiteur : ' + await txt(v, '#toast')); return v;
+});
+T('E4650', 'Nuit du premier samedi changée : le dimanche part de là ; enregistrer sans rien toucher ne change aucun trait (#465)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await ouvreCarte(p);
+  const tout = () => p.$$eval('#rtG .seg', l => l.map(g => g.dataset.s).join()), av = await tout();
+  await journeeOuverte(p, 'sam'); await enregistreJour(p); ok(await tout() === av, 'traits changés sans rien toucher : ' + await tout());
+  await journeeOuverte(p, 'sam'); await p.select('#addSel', 'skorpios'); await p.$eval('#dayF [data-a="seqAdd"]', e => e.click()); await sleep(200); await enregistreJour(p);
+  /* la base gardée devant : on dort quand même à la dernière escale */
+  await choisit(p, 'sam'); ok(await traits(p) === 'sam~ligia~skorpios', 'samedi, base gardée : ' + await traits(p)); await choisit(p, 'dim'); ok(!(await traits(p)).includes('dim1'), 'base gardée le samedi : dimanche en repart ' + await traits(p));
+  await journeeOuverte(p, 'sam'); await etape(p, 'Ligia', 'rm'); await enregistreJour(p);
+  await choisit(p, 'sam'); ok(await traits(p) === 'sam~ligia~skorpios', 'samedi : ' + await traits(p)); ok(/MN/.test(await milles(p, 'sam')), 'milles du samedi : ' + await milles(p, 'sam'));
+  await choisit(p, 'dim'); ok((await traits(p)).includes('dim2'), 'dimanche : ' + await traits(p)); ok(!(await traits(p)).includes('dim1'), 'dimanche part encore de la base : ' + await traits(p));
+  /* base retirée du vendredi puis remise : le samedi garde ses étapes */
+  await journeeOuverte(p, 'sam'); await p.$eval('#dayF [data-a="dreset"]', e => e.click()); await sleep(900);
+  await journeeOuverte(p, 'ven'); await etape(p, 'Ligia', 'rm'); await enregistreJour(p);
+  await journeeOuverte(p, 'ven'); await p.select('#addSel', 'ligia'); await p.$eval('#dayF [data-a="seqAdd"]', e => e.click()); await sleep(200); await enregistreJour(p);
+  await choisit(p, 'ven'); ok((await traits(p)).endsWith('ven2'), 'vendredi ne revient pas à la base : ' + await traits(p));
+  const db = await DB(p); ok(!db.days.sam.seq, 'samedi perd la base : ' + JSON.stringify(db.days.sam)); ok(db.days.ven.seq.includes('ligia'), 'base pas remise au vendredi');
   return p;
 });
 

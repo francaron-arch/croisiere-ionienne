@@ -79,7 +79,7 @@ function vyImportHtml(){const I=VYE.imp||{etat:"choix"},champ='<input type="file
     (b.dejaLa?'<p class="hint2">'+b.dejaLa+' photos étaient déjà entrées, inchangées.</p>':"")+(b.gardees?'<p class="hint2">'+b.gardees+' photos retirées dans l\'appli ne sont pas revenues.</p>':"")+(b.retirees?'<p class="hint2">'+b.retirees+' photos absentes du fichier ont été retirées.</p>':"")+
     (b.corriges?'<p class="hint2">'+b.corriges+(b.corriges>1?" journées corrigées dans l\'appli sont restées":" journée corrigée dans l\'appli est restée")+'.</p>':"")+
     (b.suppose?'<p class="hint2">'+b.suppose+' points supposés : liste « À vérifier » dans le voyage.</p>':"")+refus+
-    '<p class="vytxt">Tu es seul à le voir. Pense à effacer le fichier de ton téléphone.</p><button class="btn" data-vy="ouvrir" data-id="'+esc(b.id)+'" data-imp="1">Voir le voyage</button>')+
+    '<p class="vytxt">'+(b.existait?"Les personnes que tu as désignées, s'il y en a, le lisent maintenant.":"Tu es seul à le voir.")+' Pense à effacer le fichier de ton téléphone.</p><button class="btn" data-vy="ouvrir" data-id="'+esc(b.id)+'" data-imp="1">Voir le voyage</button>')+
     ' <button class="btn s" data-vy="retour">Retour à mes voyages</button>'}
 async function vyChoisi(input){const f=input.files&&input.files[0];input.value="";if(!f||!VYE.imp||VYE.imp.encours)return;
   /* après une pause, on ne reprend sans aperçu que le MÊME voyage ; un autre fichier repasse par l'aperçu */
@@ -108,6 +108,8 @@ async function vyImporte(){const I=VYE.imp,B=vyBase();if(!I||I.encours||!I.p||!B
   catch(e){if(VYE.imp!==I)return;I.bilan=e&&e.bilan;const b=I.bilan||{photos:0,dejaLa:0};
     I.etat="pause";I.ou=(b.photos+b.dejaLa)+" photos sur "+I.total+" sont traitées.";I.rechoisir=!!(e&&e.code==="fichier");
     I.raison=e&&e.code==="reseau"?"Import en pause : le réseau ne répond plus.":e&&e.code==="retrait"?"Ce voyage est en cours d'effacement : finis de l'effacer d'abord, depuis sa page.":
-      e&&e.code==="fichier"?"Import en pause : le téléphone ne lit plus le fichier.":e&&e.code==="quota"?"Import en pause : la base a atteint sa limite pour aujourd'hui. Reprends demain.":"Import en pause : la base a refusé l'envoi.";VYE.relire=true}
+      e&&e.code==="fichier"?"Import en pause : le téléphone ne lit plus le fichier.":e&&e.code==="quota"?"Import en pause : la base a atteint sa limite pour aujourd'hui. Reprends demain.":"Import en pause : la base a refusé l'envoi."+
+      /* rien n'est entré : le plus souvent, la base ne reconnaît pas ce compte comme skipper des deux croisières (#469) */
+      (b.photos+b.dejaLa||!e||e.code!=="refus"?"":" « Vérifier mon compte », dans le menu du skipper, dit ce qui manque.");VYE.relire=true}
   finally{I.encours=false;if(veille)try{veille.release()}catch(_){/* déjà relâché */}}
   if(VYE.imp===I&&(vyHaut()||{}).vue==="import")vyDessine()}

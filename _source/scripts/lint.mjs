@@ -33,7 +33,7 @@ function assemble() {
     if (l.t.trim() === '<script>') cur = [];
     else if (l.t.trim() === '</script>' && cur) { out.push(cur); cur = null; }
     else if (cur) {
-      if (l.t.trim() === '/*EXTJS*/') cur.push(...lines('_source/core.js'), ...lines('_source/securite.js'), ...lines('_source/brevet.js'), ...lines('_source/ext.js'), ...lines('_source/demo.js'), ...readdirSync(join(R, '_source/v3')).filter(f => f.endsWith('.js')).sort((a, b) => (a !== 'entree.js') - (b !== 'entree.js') || (a < b ? -1 : 1)).flatMap(f => lines('_source/v3/' + f)));
+      if (l.t.trim() === '/*EXTJS*/') cur.push(...lines('_source/core.js'), ...lines('_source/securite.js'), ...lines('_source/brevet.js'), ...lines('_source/v3/tot/choix.js'), ...lines('_source/ext.js'), ...lines('_source/demo.js'), ...readdirSync(join(R, '_source/v3')).filter(f => f.endsWith('.js')).sort((a, b) => (a !== 'entree.js') - (b !== 'entree.js') || (a < b ? -1 : 1)).flatMap(f => lines('_source/v3/' + f)), ...list('_source/v3/essais').sort().flatMap(lines));
       else cur.push(l);
     }
   }
@@ -48,8 +48,10 @@ const list = d => readdirSync(join(R, d)).filter(f => /\.m?js$/.test(f)).map(f =
 
 const targets = [
   ...assemble().map(src => ({src, sourceType: 'script', globals: {...browser, ...data}})),
+  {src: lines('_source/v3/tot/secours.js'), sourceType: 'script', globals: {...browser, __UN_VOYAGE__: 'readonly'}},
   {src: lines('_source/sw.js'), sourceType: 'script', globals: {...globals.serviceworker, __FILES__: 'readonly'}},
   {src: lines('_source/fb-entry.js'), sourceType: 'module', globals: browser},
+  ...list('_source/v3/fb').map(f => ({src: lines(f), sourceType: 'module', globals: browser})),
   ...list('_source/backup').map(f => ({src: lines(f), sourceType: 'module', globals: node})),
   /* les tests contiennent du code exécuté dans la page : globales navigateur en plus de Node */
   ...list('_source/tests').map(f => ({src: lines(f), sourceType: f.endsWith('.mjs') ? 'module' : 'commonjs', globals: {...node, ...browser}})),

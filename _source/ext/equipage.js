@@ -109,7 +109,7 @@ function dessinCrew(){
   updDot()}
 /* Lien d'invitation collé (onglet Équipage et accueil, #272) : on le garde et on recharge avec lui.
    Autre chose qu'un lien : on le dit, et rien ne change. */
-function rejoindre(v){const i=parseInvite(v);if(!i){toast("Ce n'est pas un lien d'invitation : rien n'est changé",4000);return}
+function rejoindre(v){if(coRejoint(v))return;const i=parseInvite(v);if(!i){toast("Ce n'est pas un lien d'invitation : rien n'est changé",4000);return}
   LS.set("ion27:k",i.k);if(i.s)LS.set("ion27:s:"+i.k,i.s);location.hash="k="+i.k+(i.s?"&s="+i.s:"");location.reload()}
 function noTrip(){return'<h2>Rejoindre l\'équipage</h2><p>Pour partager les listes et les votes, ouvre le lien d\'invitation envoyé par le skipper. Tu peux aussi le coller ici :</p><form class="addf" id="joinF"><input name="l" placeholder="https://…#k=…" autocomplete="off"><button class="btn">Rejoindre</button></form><p class="hint2">Le programme, la carte et les fiches marchent sans invitation.</p>'+affBlock()+installHelp()}
 function tBring(){const ids=crewSur(),L=DATA.bring.map(b=>({...b,who:porteurPresent(b.who,ids)})).sort((a,b)=>(a.at||0)-(b.at||0));
@@ -173,7 +173,7 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
     delM:()=>{if(confirm("Retirer "+mName(id)+" de l'équipage ?"))ST.del("crew",id)},
     who:()=>{afterWho=null;openWho("court")},
     apropos:()=>openWho("relire"),
-    share:()=>shareLink(crewLink(),"Rejoins l'équipage de la croisière Ionienne"),
+    share:()=>shareLink(crewLink(),(CO?"Rejoins l'équipage : "+VOYAGE.nom:"Rejoins l'équipage de la croisière Ionienne")),
     skshare:()=>{copy(skLink());toast("Lien skipper copié : garde-le pour toi")},
     skGoogle:()=>googleSk(),
     eqOn:()=>eqPasser(true),

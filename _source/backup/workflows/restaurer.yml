@@ -11,6 +11,9 @@ on:
       parties:
         description: "tout, ou une liste : crew,bring,shop,polls,exp,ideas,docs,news,conf,prog,days,envies,carnet,carnetp,boat,quiz,notes,voyage (un dossier absent de la copie est laissé tel quel) ; aucune : voyages passés seulement"
         default: tout
+      voyage:
+        description: "Voyage à venir : tous, ou le repère d'un seul (8 caractères, dans le résumé de la copie) ; les autres ne bougent pas"
+        default: tous
       voyages:
         description: "Voyages passés : aucun, tous, ou le repère d'un seul (8 caractères, dans le résumé de la copie)"
         default: aucun
@@ -32,6 +35,7 @@ jobs:
           PARTIES: ${{ inputs.parties }}
           VOYAGES: ${{ inputs.voyages }}
           BASE_VIDE: ${{ inputs.base_vide }}
+          VOYAGE: ${{ inputs.voyage }}
         run: |
           # remettre un ancien voyage ne doit pas ramener la croisière en arrière par oubli : « tout » est la valeur par défaut
           if [ "$VOYAGES" != "aucun" ] && [ "$PARTIES" = "tout" ] && [ "$BASE_VIDE" != "true" ]; then
@@ -39,6 +43,7 @@ jobs:
           fi
           if [ "$VOYAGES" = "aucun" ] && [ "$PARTIES" = "aucune" ]; then echo "::error::Rien à restaurer."; exit 1; fi
           [[ "$VOYAGES" =~ ^(aucun|tous|[0-9a-f]{8})$ ]] || { echo "::error::Voyages : aucun, tous, ou un repère de 8 caractères."; exit 1; }
+          [[ "$VOYAGE" =~ ^(tous|[0-9a-f]{8})$ ]] || { echo "::error::Voyage : tous, ou un repère de 8 caractères."; exit 1; }
       - name: Code de la dernière version acceptée
         id: prod
         run: |
@@ -54,6 +59,11 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with: { repository: francaron-arch/croisiere-ionienne, ref: "${{ steps.prod.outputs.sha }}", path: app, persist-credentials: false }   # npm ne doit pas pouvoir lire le jeton
+      - name: Ce code sait restaurer un seul voyage
+        if: inputs.voyage != 'tous'
+        # un code plus ancien (retour arrière) ignorerait le repère et remettrait tous les voyages
+        run: |
+          grep -q unVoyage app/_source/backup/lib.js || { echo "::error::La version en production ne sait pas restaurer un seul voyage : rien n'est lancé."; exit 1; }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: cd app && npm install --no-save --no-audit --no-fund firebase-admin@13 >/dev/null
@@ -91,4 +101,5 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           PARTIES: ${{ inputs.parties }}
           BASE_VIDE: ${{ inputs.base_vide }}
-        run: node app/_source/backup/restore.mjs /tmp/copie.json.gz "$PARTIES"
+          VOYAGE: ${{ inputs.voyage }}
+        run: node app/_source/backup/restore.mjs /tmp/copie.json.gz "$PARTIES" "$VOYAGE"
