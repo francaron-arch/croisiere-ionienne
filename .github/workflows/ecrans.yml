@@ -70,7 +70,7 @@ jobs:
           rate=0; suites=""
           for f in $voyages; do
             # un commit d'avant la 3.0 ne les a pas tous : c'est dit, sans bloquer. À partir de la 3.0, un essai absent arrête tout
-            if [ ! -f "_source/tests/$f" ]; then echo "::warning::absent de ce commit : $f"; [ ! -d _source/v3/tot ] || rate=1; continue; fi
+            if [ ! -f "_source/tests/$f" ]; then echo "::warning::absent de ce commit : $f"; [ "$(cut -d. -f1 _source/VERSION)" -lt 3 ] || rate=1; continue; fi
             # un commit d'avant ne sait pas se découper : la suite entière, une seule fois
             if ! grep -q 'process.env.LOT' "_source/tests/$f"; then [ "$MACHINE" = 0 ] || continue; fi
             LOT=$MACHINE/4 SHOTS=/tmp/shots/$f node "_source/tests/$f" > "/tmp/lot-$f.txt" 2>&1 & suites="$suites $!"
@@ -104,7 +104,7 @@ jobs:
           if [ "$MACHINE" = 1 ]; then base="emu-e2e.js"; fi
           suite=""
           for f in $base; do
-            if [ ! -f "_source/tests/$f" ]; then echo "::warning::absent de ce commit : $f"; [ ! -d _source/v3/tot ] || exit 1; continue; fi
+            if [ ! -f "_source/tests/$f" ]; then echo "::warning::absent de ce commit : $f"; [ "$(cut -d. -f1 _source/VERSION)" -lt 3 ] || exit 1; continue; fi
             suite="$suite${suite:+ && }node _source/tests/$f"
           done
           [ -n "$suite" ] || exit 0

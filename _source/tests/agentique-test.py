@@ -152,9 +152,9 @@ class Recette(unittest.TestCase):
             git('tag', '-a', 'prod/1-v1', '-m', 'x'); git('update-ref', 'refs/remotes/origin/main', un)
             self.assertEqual(recette.en_retard(un, t), []); self.assertIsNone(recette.derniere_prod(un, t))
             deux = pose(source='b', index='b'); self.assertEqual(recette.en_retard(deux, t), ['fb.js'])
-            self.assertEqual(recette.derniere_prod(deux, t), 'prod/1-v1'); self.assertEqual(recette.outils_a_entrer(deux, t), [])
-            trois = pose(deploy='b'); self.assertEqual(recette.outils_a_entrer(trois, t), ['.github/workflows/deploy.yml'])
-            git('update-ref', 'refs/remotes/origin/main', trois); self.assertEqual(recette.outils_a_entrer(trois, t), [])
+            self.assertEqual(recette.derniere_prod(deux, t), 'prod/1-v1'); self.assertEqual(recette.outils_differents(deux, t), ([], []))
+            trois = pose(deploy='b'); self.assertEqual(recette.outils_differents(trois, t), (['.github/workflows/deploy.yml'], []))
+            git('update-ref', 'refs/remotes/origin/main', trois); self.assertEqual(recette.outils_differents(trois, t), ([], [])); self.assertEqual(recette.outils_differents(deux, t), ([], ['.github/workflows/deploy.yml']))  # main seul a avancé
 
     def test_retrait_du_groupe(self):
         """Un ticket retiré reste « En cours » ; remis plus tard, il revient (messages du plus récent au plus ancien)."""
@@ -485,8 +485,12 @@ class Parallele(unittest.TestCase):
     def test_meme_liste_partout(self):
         """Un essai présent dans le dépôt et oublié par les robots ne serait jamais joué (#458, #466)."""
         y, c, d = (self.lit('.github/workflows/' + f) for f in ('ecrans.yml', 'checks.yml', 'deploy.yml'))
+        # « v » dit que tout a réussi : rien ne doit le poser après un échec
+        for travail in re.split(r'(?m)^  (?=\w+:$)', y[y.index('\njobs:'):])[1:]:
+            self.assertEqual(travail.count('continue-on-error'), 1)  # celui du travail entier, sur « recette », sans effet sur « v »
+            self.assertIn('      - id: v\n        run: echo "v${{ matrix.machine }}=1"', travail); self.assertLess(travail.index('- id: v'), travail.find('if: always()') % 10**9)
         joues = set(re.findall(r'[\w-]+-emu\.mjs|[\w-]*e2e\.js', re.sub('(?m)^ *#.*', '', y)))
-        presents = {f for f in os.listdir(os.path.join(R, '_source/tests')) if re.search(r'-emu\.mjs$|e2e\.js$', f)}
+        presents = {f for f in os.listdir(os.path.join(R, '_source/tests')) if re.search(r'(emu|e2e|test|essai)[^.]*\.m?js$|(emu|e2e)[^/]*$', f)}
         self.assertEqual(presents - joues, {'regles-emu.mjs', 'rules-emu.mjs', 'voyages-emu.mjs'})  # déclarations communes ; les deux autres sont importés par owner-emu.mjs
         for f in ('rules-emu.mjs', 'voyages-emu.mjs'): self.assertRegex(self.lit('_source/tests/owner-emu.mjs') + self.lit('_source/tests/voyages-emu.mjs'), r"import\(?\s*'\./" + re.escape(f))
         for robot in (c, d):
@@ -495,6 +499,9 @@ class Parallele(unittest.TestCase):
         machines = [len(json.loads(m)) for m in re.findall(r'machine: (\[.*?\])', y)]
         self.assertEqual([len(x) for x in self.VERTS.split('-')], machines)
         self.assertEqual(re.sub(r'\$\{\{ jobs\.\w+\.outputs\.v\d \}\}', '1', re.search(r'value: "(.*)"', y).group(1)), self.VERTS)
+
+    def version(self, v, d):
+        with open(d + '/_source/VERSION', 'w') as h: h.write(v + '\n')
 
     def etape(self, nom):
         y = self.lit('.github/workflows/ecrans.yml'); y = y[y.index('- name: ' + nom):]
@@ -506,7 +513,7 @@ class Parallele(unittest.TestCase):
         for f in noms:
             if os.path.exists(os.path.join(R, '_source/tests', f)): self.assertRegex(self.lit('_source/tests/' + f), r"process\.env\.LOT \|\| '0/1'[\s\S]*i % lots === lot")
         with tempfile.TemporaryDirectory() as d:
-            os.makedirs(d + '/_source/tests'); self.outil(d, 'npm', ':'); self.outil(d, 'node', 'echo "$1 $LOT" >> notes; [ "$1 $LOT" != "$RATE" ]')
+            os.makedirs(d + '/_source/tests'); self.version('2.27.15', d); self.outil(d, 'npm', ':'); self.outil(d, 'node', 'echo "$1 $LOT" >> notes; [ "$1 $LOT" != "$RATE" ]')
             for i, f in enumerate(noms):
                 with open(f'{d}/_source/tests/{f}', 'w') as h: h.write('ancien' if i == 3 else 'process.env.LOT')
             self.assertEqual([self.jouer(d, code, MACHINE=str(m)).returncode for m in range(4)], [0] * 4)
@@ -515,18 +522,18 @@ class Parallele(unittest.TestCase):
             self.assertNotEqual(self.jouer(d, code, MACHINE='2', RATE=f'_source/tests/{noms[0]} 2/4').returncode, 0)
             # absent : toléré avant la 3.0 seulement
             os.remove(f'{d}/_source/tests/{noms[2]}'); self.assertEqual(self.jouer(d, code, MACHINE='1').returncode, 0)
-            os.makedirs(d + '/_source/v3/tot'); r = self.jouer(d, code, MACHINE='1'); self.assertNotEqual(r.returncode, 0); self.assertIn(noms[2], r.stdout)
+            self.version('3.0.0', d); r = self.jouer(d, code, MACHINE='1'); self.assertNotEqual(r.returncode, 0); self.assertIn(noms[2], r.stdout)
 
     def test_faux_firebase(self):
         code = self.etape('Essais avec le faux Firebase').replace('sleep 1\n', ''); noms = re.search(r'base="(backup.*)"', code).group(1).split()
         with tempfile.TemporaryDirectory() as d:
-            os.makedirs(d + '/_source/tests'); self.outil(d, 'npm', ':'); self.outil(d, 'python3', ':'); self.outil(d, 'npx', 'for x; do c=$x; done; bash -c "$c"'); self.outil(d, 'node', 'echo $1 >> notes; [ "$1" != "$RATE" ]')
+            os.makedirs(d + '/_source/tests'); self.version('2.27.15', d); self.outil(d, 'npm', ':'); self.outil(d, 'python3', ':'); self.outil(d, 'npx', 'for x; do c=$x; done; bash -c "$c"'); self.outil(d, 'node', 'echo $1 >> notes; [ "$1" != "$RATE" ]')
             for f in noms + ['emu-e2e.js']: open(f'{d}/_source/tests/{f}', 'w').close()
             self.assertEqual([self.jouer(d, code, MACHINE=m).returncode for m in '01'], [0, 0])
             with open(d + '/notes') as h: self.assertEqual(h.read().split(), ['_source/tests/' + f for f in noms + ['emu-e2e.js']])
             for m, f in (('0', noms[3]), ('1', 'emu-e2e.js')): self.assertNotEqual(self.jouer(d, code, MACHINE=m, RATE='_source/tests/' + f).returncode, 0)
             os.remove(f'{d}/_source/tests/{noms[8]}'); self.assertEqual(self.jouer(d, code, MACHINE='0').returncode, 0)
-            os.makedirs(d + '/_source/v3/tot'); self.assertNotEqual(self.jouer(d, code, MACHINE='0').returncode, 0)
+            self.version('3.0.0', d); self.assertNotEqual(self.jouer(d, code, MACHINE='0').returncode, 0)
 
     def test_deja_passes_en_recette(self):
         """La vraie étape de deploy.yml : les tests longs ne sont sautés que s'ils ont tous passé sur ce commit exact (#458)."""

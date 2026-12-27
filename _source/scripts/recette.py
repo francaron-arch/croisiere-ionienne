@@ -154,11 +154,31 @@ OUTILS_MAIN = ('.github/workflows/deploy.yml', '.github/workflows/checks.yml', '
                '_source/scripts/controles.py', '_source/scripts/controles-autorises.txt', '_source/scripts/publication.py')
 
 
-def outils_a_entrer(sha, cwd=R):
-    """Outils que la recette change et que main n'a pas encore : la mise en production se servirait des anciens (#458)."""
+def outils_differents(sha, cwd=R):
+    """(outils que la recette change et que main n'a pas encore, outils que main seul a changés depuis) : la mise en production
+    se sert de ceux de main (#458). Les premiers sont à faire entrer dans main ; les seconds, à reprendre dans la recette."""
     base = lire('git', 'merge-base', 'origin/main', sha, cwd=cwd)
-    miens = lire('git', 'diff', '--name-only', base, sha, '--', *OUTILS_MAIN, cwd=cwd).split()
-    return [f for f in miens if subprocess.run(['git', 'diff', '--quiet', 'origin/main', sha, '--', f], cwd=cwd).returncode]
+    change = lambda a, b: set(lire('git', 'diff', '--name-only', a, b, '--', *OUTILS_MAIN, cwd=cwd).split())
+    ecart, miens = change('origin/main', sha), change(base, sha)
+    return sorted(ecart & miens), sorted(ecart - miens)
+
+
+def dire_outils(sha):
+    """Affiché avant l'envoi (à temps pour reprendre main) et après la publication (à faire avant l'« OK prod »)."""
+    miens, main = outils_differents(sha)
+    if miens:
+        print("AVANT L'« OK prod » : faire entrer ces outils seuls dans main (demande de fusion), sinon la mise en production se sert des anciens : " + ', '.join(miens), flush=True)
+    if main:
+        print("main a des outils plus récents : la mise en production s'en servira et rejouera tous les tests. Pour l'éviter, « git merge origin/main » avant la recette : " + ', '.join(main), flush=True)
+    return main
+
+
+def controles_de_main(prod):
+    """Les contrôles de main, plus récents que ceux d'ici, sur ce commit : ce sont eux que la mise en production lancera."""
+    with tempfile.TemporaryDirectory() as tmp:
+        for f in ('controles.py', 'controles-autorises.txt'):
+            with open(os.path.join(tmp, f), 'w', encoding='utf-8') as h: h.write(lire('git', 'show', 'origin/main:_source/scripts/' + f) + '\n')
+        run(sys.executable, os.path.join(tmp, 'controles.py'), '--repo', R, '--base', prod)
 
 
 def derniere_prod(sha, cwd=R):
@@ -296,11 +316,14 @@ def main():
         stop('aucun ticket cité depuis la dernière recette : écrire « (#12) » dans un message de commit, ou --hors-ticket.')
     run(sys.executable, '_source/scripts/check_docs.py')
     run(sys.executable, '_source/scripts/controles.py', '--base', base)
-    prod = derniere_prod(sha)
+    prod, main_seul = derniere_prod(sha), dire_outils(sha)
     if prod:  # la comparaison que fera la mise en production : refuser maintenant, pas après l'« OK prod » (#458)
         run(sys.executable, '_source/scripts/controles.py', '--base', prod)
+        # si la recette les a changés elle aussi, ceux de main ne connaissent pas encore ses autorisations : dire_outils le signale
+        if any('controles' in f for f in main_seul) and not any('controles' in f for f in outils_differents(sha)[0]):
+            controles_de_main(prod)
     else:
-        print('Aucune mise en production dans ce commit : pas de comparaison avec la vraie appli.', flush=True)
+        print('ATTENTION : aucune mise en production dans ce commit, la mise en production le refuserait.', flush=True)
     run('node', '--test', '_source/tests/unit.js')
     vieux_fichiers = en_retard(sha)
     if vieux_fichiers:
@@ -366,14 +389,13 @@ def main():
     run('git', 'commit', '-q', '-m', f'Recette {version} ({sha[:7]}) : relectures OK', cwd=dest)
     run('git', 'push', '-q', 'origin', 'HEAD', cwd=dest)
     print(f'Recette {version} publiée. Commit essayé : {sha}')
-    outils = outils_a_entrer(sha)
-    if outils:
-        print("AVANT L'« OK prod » : faire entrer ces outils seuls dans main (demande de fusion), sinon la mise en production se sert des anciens : " + ', '.join(outils))
     # la recette est déjà en ligne : un ticket qui ne bouge pas se signale, il n'annule rien
     # --hors-ticket ne vaut que pour ce fil : les tickets du groupe, eux, passent en recette
     if any(flux.tri(flux.messages(sha, avant))) and subprocess.run([sys.executable, '_source/scripts/flux.py', 'recette', avant, sha, version], cwd=R).returncode:
         print('ATTENTION : les tickets ne sont pas passés « En recette », à relancer : '
               f'python3 _source/scripts/flux.py recette {avant} {sha} {version}')
+    run('git', 'fetch', '-q', 'origin', 'main')  # main a pu avancer pendant l'attente
+    dire_outils(sha)
 
 
 if __name__ == '__main__':
