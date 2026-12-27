@@ -103,7 +103,7 @@ const TESTS = [
     await day(p, 'lun');
     await click(p, '#cards [data-eday="lun"]'); await until(() => p.$('#dayF [data-tl="0"][data-c="1"]'), 'éditeur de journée');
     await p.$eval('#dayF [data-tl="0"][data-c="1"]', e => { e.value = 'Départ émulateur'; e.dispatchEvent(new Event('input', { bubbles: true })); });
-    await p.$eval('#dayF', f => f.requestSubmit());
+    await p.evaluate(() => document.querySelector('#dayF').requestSubmit());
     const d = await until(async () => { const x = await read(k, 'days/lun'); return x && x.horaires && x; }, 'journée dans la base');
     ok(d.horaires[0].x === 'Départ émulateur', 'mal écrite : ' + JSON.stringify(d));
     const q = await phone(k, { me: 'paul' }); await day(q, 'lun');
@@ -503,12 +503,13 @@ const TESTS = [
     const p = await phone(k, { sk: true, rec: true, site }); await allume(p, 'fran'); const t0 = await titre(p);
     const ecran = async () => { await click(p, '[data-skmenu]'); await cv(p, '="va"][data-d="acc"]'); };
     await ecran(); await cv(p, '="copie"]'); const d = await until(contenu, 'contenu dans la base', 25000); ok(d.voy === 'ionienne' && d.c.stops.length > 5, 'copie incomplète'); ok(await titre(p) === t0, 'écran changé par la copie : ' + t0 + ' → ' + await titre(p));
-    const change = async v => { await cv(p, '="va"][data-d="p:accueil"]'); await cv(p, '="va"][data-d="c:accueil.titre"]'); await until(() => p.$('#cvF textarea'), 'formulaire'); await p.$eval('#cvF textarea', (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, v); };
-    const envoie = () => p.$eval('#cvF', f => f.requestSubmit());
+    const change = async v => { await cv(p, '="va"][data-d="p:accueil"]'); await cv(p, '="va"][data-d="c:accueil.titre"]'); await until(() => p.$('#cvF textarea'), 'formulaire'); await p.evaluate(v => { const e = document.querySelector('#cvF textarea'); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, v); };
+    /* trouvé et touché d'un seul geste, dans la page : la base qui arrive redessine le formulaire, et un envoi sur l'ancien se perd */
+    const envoie = () => p.evaluate(() => document.querySelector('#cvF').requestSubmit());
     await change('Titre émulateur'); await envoie(); await until(async () => (await contenu()).c.accueil.titre === 'Titre émulateur', 'texte changé dans la base', 25000);
     const q = await phone(k, { rec: true, site }); await allume(q, 'paul'); await until(async () => await titre(q) === 'Titre émulateur', 'vu par l’équipier', 30000); ok(!(await q.evaluate(() => document.documentElement.classList.contains('isSk'))), 'équipier en skipper');
     /* le même texte changé ailleurs pendant la saisie */
-    await until(() => p.$('#crB [data-d="c:accueil.titre"]'), 'retour à la page'); await click(p, '#crB [data-d="c:accueil.titre"]'); await until(() => p.$('#cvF textarea'), 'formulaire'); await p.$eval('#cvF textarea', e => { e.value = 'Le mien'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    await until(() => p.$('#crB [data-d="c:accueil.titre"]'), 'retour à la page'); await click(p, '#crB [data-d="c:accueil.titre"]'); await until(() => p.$('#cvF textarea'), 'formulaire'); await p.evaluate(() => { const e = document.querySelector('#cvF textarea'); e.value = 'Le mien'; e.dispatchEvent(new Event('input', { bubbles: true })); });
     const a = await contenu(); a.c.accueil.titre = 'Le leur'; a.rev = 'ailleurs01'; await db.doc(R + 'voyage/contenu').set(a); await envoie(); await until(async () => /Changé entre-temps/.test(await txt(p, '#cvF')), 'conflit dit', 25000); ok((await contenu()).c.accueil.titre === 'Le leur', 'écrasé');
     await cv(p, '="mienne"]'); await until(async () => (await contenu()).c.accueil.titre === 'Le mien', 'ma version mise', 25000);
     /* base muette : la dernière version reçue, complète */
