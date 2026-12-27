@@ -466,6 +466,25 @@ const TESTS = [
     ok(/Complet/.test(await texte(p, '#vyB')), 'import refusé : ' + (await texte(p, '#vyB')).slice(0, 160));
     ok((await db.doc('skippers/' + uid).get()).data().k === vraie, 'la fiche du skipper a été écrasée par la clé de la recette');
     ok((await db.collection('voyages').where('proprio', '==', uid).get()).size === 1, 'voyage non créé');
+    /* « Vérifier mon compte » dit vrai dans cette situation : des « non » en haut, mais la création est possible ; fiche écrasée : non, avec le geste */
+    const verifie = async () => { await click(p, '#vyP [data-vy="fermer"]').catch(() => {}); await click(p, '[data-skmenu]').catch(() => {}); await until(() => p.$('[data-cpt]'), '« Vérifier mon compte »'); await click(p, '[data-cpt]');
+      return until(() => p.evaluate(() => { const l = [...document.querySelectorAll('.cptc li')].map(e => e.textContent); return l.length >= 3 && l; }), 'les lignes sur la création'); };
+    const rep = L => L.map(l => (/ : (oui|non|\?)/.exec(l) || [])[1]).join(' ');
+    let C = await verifie(); ok(rep(C) === 'oui oui oui oui oui' && !/recette/.test(C[3]), 'création possible mal dite : ' + C.join(' | '));
+    ok(/code skipper : non/.test(await p.evaluate(() => document.querySelectorAll('.cptl li')[3].textContent)) && /La base doit accepter la création/.test(await p.evaluate(() => document.getElementById('crewP').textContent)), 'les lignes du haut ou la conclusion');
+    await db.doc('skippers/' + uid).set({ k: base }); C = await verifie(); ok(rep(C) === 'oui oui oui oui non non non' && /une recette/.test(C[3]) && /vraie appli/.test(C[4]), 'fiche écrasée par la recette mal dite : ' + C.join(' | '));
+    await db.doc('skippers/' + uid).delete(); C = await verifie(); ok(rep(C) === 'oui oui non' && /vraie appli/.test(C[2]), 'fiche absente mal dite : ' + C.join(' | '));
+    const ecran = await p.evaluate(() => document.getElementById('crewP').textContent), lignes = C.join(' '); ok(!ecran.includes(vraie) && !ecran.includes(uid) && !lignes.includes('@'), 'clé, compte ou adresse à l\'écran');
+    return [p];
+  }],
+  ['F23', 'Vraie appli, skipper propriétaire, lien visiteur actif : à l’ouverture, la fiche du skipper est réécrite avec cette croisière (#469)', async k => {
+    const p = await phone(k, { sk: true });
+    await until(async () => (await db.collection('trips/' + k + '/skdev').get()).size > 0, 'appareil skipper rattaché');
+    const uid = (await db.collection('trips/' + k + '/skdev').get()).docs[0].id;
+    await db.doc('trips/' + k + '/meta/owner').set({ uid }); await db.doc('trips/' + k + '/conf/pub').set({ vk: 'vitrinef23' + Date.now().toString(36), off: false, at: Date.now() });
+    await db.doc('skippers/' + uid).set({ k: 'rec_autrecle' });
+    await p.reload({ waitUntil: 'load' });
+    await until(async () => ((await db.doc('skippers/' + uid).get()).data() || {}).k === k, 'fiche du skipper réécrite à l\'ouverture', 40000);
     return [p];
   }],
   ['F20', 'Vraie appli, 3.0 : la page de l’équipage. Sans Google ou sans accès, aucun voyage passé ; une personne désignée voit le sien, jamais un voyage de la recette ; rien pour un visiteur ; la croisière n’a pas bougé (#461)', async k => {

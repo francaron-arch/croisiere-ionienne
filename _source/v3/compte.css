@@ -1,5 +1,5 @@
 /* « Vérifier mon compte », dans le menu du skipper */
-.cptl{list-style:none;padding:0;margin:.6em 0}.cptl li{padding:.35em 0;border-bottom:1px solid rgba(0,0,0,.08)}.cptl .ko b{color:#b3261e}
+.cptl,.cptc{list-style:none;padding:0;margin:.6em 0}.cptl li,.cptc li{padding:.35em 0;border-bottom:1px solid rgba(0,0,0,.08)}.cptl .ko b,.cptc .ko b{color:#b3261e}
 /* qui peut lire un voyage passé (#395) */
 .val{list-style:none;padding:0;margin:.5em 0}.val li{display:flex;align-items:center;justify-content:space-between;gap:.6em;padding:.35em 0;border-bottom:1px solid rgba(0,0,0,.08)}.val li span{overflow-wrap:anywhere}
 .vaErr{color:#b3261e}.vav .btn[aria-pressed="true"]{outline:2px solid currentColor}#vaMel{width:100%;max-width:22em;min-height:44px;font-size:16px;margin:.3em 0}

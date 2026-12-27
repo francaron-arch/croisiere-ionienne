@@ -1598,6 +1598,26 @@ test('U4660 ouverture de secours : les repères de la 3.0 sont dans la page de l
   assert.throws(() => f('rien'), /repère absent/);
 });
 /* la fonction pure de « Vérifier mon compte » : quatre lignes, six en recette ; « non » accompagné de quoi faire */
+test('U4693 « Vérifier mon compte », création de voyages (#469) : chaque condition de la base sur sa ligne, oui, non ou illisible, avec le geste ; ni clé ni compte', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'mon-compte.js'), 'utf8'), f = /function cptCreer\(d,memes\)\{[\s\S]*?\n {2}return L\}/.exec(src)[0];
+  const cptCreer = new Function(f + ';return cptCreer')(), v = (d, m) => cptCreer(d, m).map(l => l[1]), oui = { proprio: 1, rattache: 1 };
+  assert.deepEqual(v(null, -1), ['?']); assert.match(cptCreer(null, -1)[0][2], /Mes voyages/);
+  assert.deepEqual(v({ google: 1, fiche: 1, rec: false, nommee: oui, vraie: null }, 1), ['oui', 'oui', 'oui', 'oui', 'oui']);
+  assert.deepEqual(v({ google: 0, fiche: 0 }, 1), ['non', 'oui', 'non']); assert.deepEqual(v({ google: 1, fiche: -2 }, 0), ['oui', 'non']); /* autre compte : la fiche n'est pas lue */ assert.deepEqual(v({ google: -1, fiche: -1 }, 1), ['?', 'oui', '?']);
+  /* fiche qui nomme une recette : la recette, puis sa vraie croisière */
+  const R = cptCreer({ google: 1, fiche: 1, rec: true, nommee: { proprio: 1, rattache: 0 }, vraie: { proprio: 0, rattache: -1 } }, 1);
+  assert.deepEqual(R.map(l => l[1]), ['oui', 'oui', 'oui', 'oui', 'non', 'non', '?']); assert.match(R[3][0], /une recette/); assert.match(R[5][0], /vraie croisière/); assert.match(R[4][2], /vraie appli/);
+  /* une vraie croisière nommée, sans rattachement : rien à faire depuis l'appli */
+  assert.match(cptCreer({ google: 1, fiche: 1, rec: false, nommee: { proprio: 1, rattache: 0 }, vraie: null }, 1)[4][2], /capture/);
+  assert.ok(R.every(l => l.length === 3 && l[2].length > 10 && !l.join(' ').includes('@')));
+});
+test('U4694 import refusé (#469) : le message nomme l\'écriture refusée ; créer et rouvrir sont distingués ; avant toute écriture, il parle du fichier, pas du compte', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'voyage-import.js'), 'utf8'), f = /function vyRefusDit\(etape\)\{[\s\S]*?"\)\}/.exec(src)[0];
+  const dit = new Function(f + ';return vyRefusDit')();
+  assert.match(dit('fiche'), /créer ce voyage.*Vérifier mon compte/); assert.match(dit('reprise'), /rouvrir ce voyage déjà entré/); assert.match(dit('contenu'), /jours et les lieux/); assert.match(dit('photos'), /une photo/); assert.match(dit('fin'), /dernières écritures/);
+  assert.match(dit(''), /trop gros/); assert.ok(!/Vérifier mon compte|créer/.test(dit('') + dit('reprise') + dit('contenu') + dit('photos') + dit('fin')));
+});
+
 test('U3202 « Vérifier mon compte » : oui, non ou illisible pour chaque point ; la vraie appli ne parle ni de recette ni d’un autre voyage', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'mon-compte.js'), 'utf8'), f = /function cptLignes\(r,rec\)\{[\s\S]*?:\[\]\)\]\}/.exec(src)[0];
   const cptLignes = new Function(f + ';return cptLignes')();

@@ -223,7 +223,7 @@ T('E3963', 'Relance sur un voyage complet : prévenu avant, « Ne rien changer �
 });
 T('E4691', 'Import refusé par la base avant toute écriture (#469) : le message renvoie à « Vérifier mon compte » ; coupé par le réseau, non', async () => {
   const p = await page(); await ouvre(p, { panne: { apres: 0, code: 'permission-denied' } }); await mesVoyages(p); await importe(p, await fichier('coupe')); await fini(p, 'pause');
-  const t = await txt(p, '#vyB'); ok(/a refusé l'envoi/.test(t) && /Vérifier mon compte/.test(t) && /0 photos sur 5/.test(t), 'refus : ' + t);
+  const t = await txt(p, '#vyB'); ok(/a refusé de créer ce voyage/.test(t) && /Vérifier mon compte/.test(t) && /0 photos sur 5/.test(t), 'refus : ' + t);
   ok(Object.keys((await etat(p)).voyages).length === 0, 'un voyage a été écrit malgré le refus'); await shot(p, 'E4691-refus');
   await p.close();
   const q = await page(); await ouvre(q, { panne: { apres: 0, code: 'unavailable' } }); await mesVoyages(q); await importe(q, await fichier('coupe')); await fini(q, 'pause');
