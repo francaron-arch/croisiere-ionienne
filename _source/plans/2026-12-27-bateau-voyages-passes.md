@@ -11,7 +11,7 @@ Lecture retenue : le bateau vise un voyage au choix, passé ou à venir ; il s'a
 - **Fichier** : un `.bateau` par bateau, même principe que `.voyage` (en-tête, texte, images JPEG). Le texte reprend les blocs de la page « Le bateau » (`contenu-format.js`) : même filtre, même dessin. Le même fichier sert à plusieurs voyages.
 - **Écran** (skipper) : « Importer un bateau », choix du voyage, aperçu de la page, puis « Ajouter » ou « Remplacer » ; « Retirer le bateau » sur la page. Les photos sont refaites par le téléphone, comme à l'import d'un voyage.
 - **Base** : `voyages/<v>/traces`, dossier déjà prévu par les règles en service et encore vide : `bateau` (texte) et `bateau-NN-<version>` (une image chacun, 20 au plus). **Aucune règle à recoller.** Les personnes désignées lisent, le propriétaire seul écrit. Rien n'est lu tant que la page n'est pas ouverte.
-- **Prix et caution** : pas repris, la page étant lue par les personnes désignées.
+- **Prix et caution** : repris dans la page, comme pour l'Ionienne (François, 27/12). Les personnes désignées les lisent donc aussi.
 - **Seconde étape, voyages à venir** : le même fichier remplit la page « Le bateau » d'un second voyage (`voyage/contenu`), et sa galerie.
 - **Reprise** : rien à convertir. Un voyage sans bateau garde sa mention actuelle. Retour arrière : une version sans cette page ignore ces documents.
 
