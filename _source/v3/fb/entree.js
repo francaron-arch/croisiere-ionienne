@@ -70,15 +70,18 @@ export async function makeFire(cfg,K,emu,name){
   S.creerVoyage=async(k,code,contenu)=>{const rec=name==="recette"?"rec_":"",b="trips/"+rec+k+"/",vrai=K.replace(/^rec_/,""),non=e=>!!e&&e.code==="permission-denied";
     if(!/^[a-z0-9]{20,64}$/.test(k)||!/^[a-z0-9]{20,64}$/.test(code))throw{code:"invalid-argument"};
     if(navigator.onLine===false)throw{code:"unavailable"};if(!S.isGoogle())throw{code:"google"};
-    const chef=await S.chefDe(vrai);if(chef.proprio<0||chef.rattache<0)throw{code:"unavailable"};if(!chef.proprio||!chef.rattache)throw{code:"pas-chef"};
+    const chef=await S.chefDe(vrai);if(chef.proprio<0||chef.rattache<0)throw{code:"unavailable"};
+    /* ici : chef de la croisière ouverte. Sinon (recette ouverte sur une autre clé que la vraie appli, #469), ma fiche n'est pas
+       touchée : la vraie appli y a écrit la croisière dont je suis le chef, et c'est la base qui dit oui ou non à la déclaration. */
+    const ici=!!chef.proprio&&!!chef.rattache;
     /* undefined : lecture refusée. Pour declares/, c'est la réponse de la base quand la fiche n'existe pas. */
     const lu=async p=>{try{const s=await delai(getDocFromServer(doc(db,p)),10000);return s.exists()?s.data():null}catch(e){if(non(e))return undefined;throw e}},
       pose=(p,v)=>delai(runTransaction(db,async t=>{t.set(doc(db,p),v)},{maxAttempts:1}),12000),
       h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k)))].map(x=>x.toString(16).padStart(2,"0")).join("");
     if(!await lu("declares/"+h)){
       /* ma fiche doit nommer la vraie croisière : la vitrine d'un autre voyage a pu la changer */
-      await pose("skippers/"+uid,{k:vrai});
-      try{await pose("declares/"+h,{p:uid,at:serverTimestamp()})}catch(e){if(!await lu("declares/"+h))throw e}}
+      if(ici)await pose("skippers/"+uid,{k:vrai});
+      try{await pose("declares/"+h,{p:uid,at:serverTimestamp()})}catch(e){if(!await lu("declares/"+h))throw !ici&&non(e)?{code:"pas-chef"}:e}}
     if(!await lu(b+"skdev/"+uid)){try{await pose(b+"meta/skkey",{code})}catch(e){if(!non(e))throw e} /* déjà posé : il ne se relit pas, l'étape suivante dira si c'est le mien */
       try{await pose(b+"skdev/"+uid,{code})}catch(e){if(!await lu(b+"skdev/"+uid))throw non(e)?{code:"pris"}:e}}
     const o=await lu(b+"meta/owner");if(o&&o.uid!==uid)throw{code:"pris"};

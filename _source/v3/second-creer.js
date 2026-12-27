@@ -70,7 +70,7 @@ function neCree(){if(NE.occ||neBrouillon())return;const r=neVerifie(NE.n,"v"+rid
   /* relu avant d'écrire quoi que ce soit en base */
   if(cvJ(neBrouillon())!==cvJ(b)){COL.pose("ion27:voyneuf",null);NE.msg="Ce téléphone ne garde rien (navigation privée, ou mémoire pleine) : crée le voyage depuis un autre.";vyDessine();return}
   neEnvoi()}
-const neDit=c=>c==="google"?"Connecte-toi d'abord avec Google dans « Mode skipper ».":c==="pas-chef"?"La base ne te reconnaît pas comme skipper de la vraie croisière : « Vérifier mon compte », dans le menu du skipper, dit ce qui manque.":
+const neDit=c=>c==="google"?"Connecte-toi d'abord avec Google dans « Mode skipper ».":c==="pas-chef"?"La base ne te reconnaît pas comme skipper de la vraie croisière : « Vérifier mon compte », dans le menu du skipper, dit ce qui manque."+(window.RECETTE?" En recette, ouvre d'abord une fois la vraie appli, en skipper, avec du réseau.":""):
   c==="pris"?"Ce voyage a déjà un autre skipper. Abandonne ce brouillon et recommence.":c==="permission-denied"?"La base refuse. Réessaie dans un instant ; si cela dure, dis-le dans le fil.":"Le réseau n'a pas suivi. Touche « Reprendre » : rien ne sera créé en double.";
 async function neEnvoi(){const b=neBrouillon();if(!b||NE.occ||!nePeut())return;NE.occ=true;NE.msg="";vyDessine();let err="";
   try{if(!ST.creerVoyage)throw{code:"unavailable"};const d=cvNeuf(cvDepart(b.f),cvCtxLibre({voy:b.f.voy,c:cvDepart(b.f)}),now(),b.rev);if(!d.doc)throw new Error("contenu de départ");await ST.creerVoyage(b.k,b.s,d.doc)}
