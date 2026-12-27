@@ -3,7 +3,7 @@
    Lancer : node _source/tests/histoire-e2e.js [E4071]   (REC=<dossier> : recette déjà construite)
    Sommaire : outils · passer, relire, annuler · refus et reprises · l'équipier fermé · ajouts refusés · « Mes voyages » · retour. */
 const puppeteer = require('puppeteer-core');
-const fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), cp = require('child_process'), vm = require('vm');
+const fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), cp = require('child_process');
 const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/opt/pw-browsers/chromium', '/usr/bin/chromium'].find(f => fs.existsSync(f));
 const SHOTS = process.env.SHOTS || '/tmp/ion27-shots', ONLY = process.argv[2] || '', ROOT = path.resolve(__dirname, '../..');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -44,7 +44,7 @@ async function ouvre(p, hash, ls = {}, ms = 1500) {
 async function va(p, hash, ms = 1500) { await p.goto('about:blank'); await p.goto(BASE + '/index.html?local' + hash, { waitUntil: 'load' }); await sleep(ms); }
 
 /* ---------- la croisière d'essai ---------- */
-const K1 = 'croisiereessai1', K2 = 'secondvoyageinvente1', JPG = 'data:image/jpeg;base64,' + Buffer.from(require('./voyage-invente.js').jpeg({ l: 320, h: 240 })).toString('base64');
+const K1 = 'croisiereessai1', JPG = 'data:image/jpeg;base64,' + Buffer.from(require('./voyage-invente.js').jpeg({ l: 320, h: 240 })).toString('base64');
 const BASE_K1 = photo => ({ crew: { fran: { name: 'Skipper', sk: true }, paul: { name: 'Équipier' }, lea: { name: 'Équipière' } }, meta: { owner: { uid: 'lskipper01' } }, polls: { v1: { q: 'Vote d’essai ?', opts: ['a', 'b'], votes: { paul: 1 }, at: 1 } },
   carnet: { c1: { day: 'dim', text: 'Premier bain', img: photo, by: 'paul', at: 1 }, c2: { day: 'dim', text: 'Sans photo', by: 'fran', at: 2 } }, carnetp: { c3: { day: 'lun', text: 'Pas publiée', img: photo, by: 'paul', at: 3 } }, notes: {} });
 const tel1 = (role, photo, x = {}) => Object.assign({ 'ion27:k': K1, 'ion27:visskip': '1', ['ion27:garde:' + K1]: '1', ['ion27:pres:' + K1]: '1', ['ion27:pres:rec_' + K1]: '1', ['ion27:me:' + K1]: role === 'sk' ? 'fran' : 'paul', ['ion27db:' + K1]: JSON.stringify(BASE_K1(photo)) },
