@@ -218,10 +218,17 @@ T('E4410', 'Photo du téléphone sur un lieu : l\'équipage la voit ; une versio
   const q = await tel(); await ouvre(q, { role: 'eq', base: b }); await clic(q, '#goB'); await q.evaluate(id => CVT.fiche(id), id); await sleep(300); ok(/^data:/.test(await q.$eval('#shB figure img', e => e.src)) && /Légende d'essai/.test(await txt(q, '#shB')), 'équipier'); await shot(q, 'E4410-fiche');
   const r = await tel(); await ouvre(r, { v3: false, role: 'eq', base: b }); await clic(r, '#goB'); await r.evaluate(id => CVT.fiche(id), id); await sleep(300); ok(!/Légende d'essai/.test(await txt(r, '#shB')), 'vue sans la 3.0');
   /* choisir une autre photo dans une version sans la 3.0 : ce choix plus récent l'emporte */
-  const z = await tel(); await ouvre(z, { role: 'eq', base: Object.assign({}, b, { prog: { [id]: { ph: Object.keys((await contenu(p)).c.ph)[0], maj: 9 } } }) }); await clic(z, '#goB'); await z.evaluate(id => CVT.fiche(id), id); await sleep(300); ok(!/^data:/.test(await z.$eval('#shB figure img', e => e.src)), 'choix plus récent ignoré');
+  const z = await tel(); await ouvre(z, { role: 'eq', base: Object.assign({}, b, { prog: { [id]: { ph: Object.keys((await contenu(p)).c.ph).find(k => k !== b.voyage.contenu.c.stops.find(s => s.id === id).ph), maj: 9 } } }) }); await clic(z, '#goB'); await z.evaluate(id => CVT.fiche(id), id); await sleep(300); ok(!/^data:/.test(await z.$eval('#shB figure img', e => e.src)), 'choix plus récent ignoré');
   /* rouvrir la fiche et l'enregistrer sans toucher à la photo la garde */
   const enreg = async () => { await p.$eval('#edF', f => f.requestSubmit()); await sleep(700); }, montre = async () => { await p.evaluate(id => CVT.fiche(id), id); await sleep(300); return p.$eval('#shB figure img', e => e.src); };
   await p.evaluate(id => CVT.editeur(id), id); await sleep(300); await met(p, '#edF [name="short"]', 'Autre'); await enreg(); ok((await base(p)).voyage['ph-' + id].im === im, 'photo perdue');
+  /* une description changée avant la photo, puis défaite : la photo reste */
+  const dg = await tel(); await ouvre(dg, { base: await copiee() }); await clic(dg, '#goB'); const sauve = async f => { await dg.evaluate(id => CVT.editeur(id), id); await sleep(300); await f(); await dg.$eval('#edF', f => f.requestSubmit()); await sleep(700); };
+  await sauve(() => met(dg, '#edF [name="pitch"]', 'Phrase essai')); const g1 = Object.keys((await base(dg)).voyage).find(k => k.startsWith('g-'));
+  await sauve(async () => { await met(dg, '#edF [name="short"]', 'Nom et photo'); await (await dg.$('#cvPhF')).uploadFile(f); await attend(dg, () => /^data:/.test(document.getElementById('cvPhI').src), 'aperçu'); });
+  ok(/fiche et photo$/.test(await dg.evaluate(() => CVT.CV.gestes[0].nom)), 'nom du geste : ' + await dg.evaluate(() => CVT.CV.gestes[0].nom));
+  await sauve(() => met(dg, '#edF [name="short"]', (b.voyage.contenu.c.stops.find(s => s.id === id) || {}).short)); await menu(dg); await cv(dg, 'va', 'acc'); await cv(dg, 'va', 'hist'); await cv(dg, 'defait', g1, 700); ok(!/Phrase essai/.test(JSON.stringify((await base(dg)).prog)), 'phrase pas défaite');
+  await dg.evaluate(id => CVT.fiche(id), id); await sleep(300); ok(/^data:/.test(await dg.$eval('#shB figure img', e => e.src)), 'photo disparue avec la phrase');
   /* photo d'origine remise, puis annulée : la mienne revient */
   await menu(p); await cv(p, 'va', 'acc'); await cv(p, 'phorig', id, 600); ok(!/^data:/.test(await montre()), 'encore montrée'); const mienne = b.voyage[im].img;
   const dernier = async () => { await menu(p); await cv(p, 'va', 'acc'); await cv(p, 'va', 'hist'); await cv(p, 'defait', await p.$eval('#crB [data-cv="defait"]', e => e.dataset.d), 700); };
@@ -249,6 +256,8 @@ T('E4415', 'La pastille « Le voyage a changé » laisse libres « Placer ici »
 T('E4411', 'Visiteur : ni budget, ni passage caché, ni historique ; lien coupé, la copie part', async () => {
   const p = await tel(); await ouvre(p, { base: await copiee(d => { d.c.accueil.texte = 'Public [[secret-essai]] fin'; d.histo = [{ r: 'x', at: 1, ch: 'accueil.texte', av: '"ancien-essai"', ap: '"y"' }]; }) }); await rouvre(p);
   const pub = await p.evaluate(() => CVT.vitrine()); const t = JSON.stringify(pub); ok(pub.voyage && !/secret-essai|ancien-essai/.test(t) && !pub.voyage.c.budget.lignes.length, 'fuite');
+  /* la vue des proches attend le contenu, et ne part pas avec un contenu illisible */
+  ok(/connecté à Firebase/.test(await p.evaluate(() => CVT.publier())), 'contenu reçu : publication retenue'); ok(/illisible/.test(await p.evaluate(() => { CVT.CV.illisible = 'essai'; return CVT.publier(); })), 'publiée malgré un contenu illisible'); ok(/synchronisé/.test(await p.evaluate(() => { CVT.CV.vu = false; return CVT.publier(); })), 'publiée avant le contenu');
   const v = await tel(); await ouvre(v, { role: 'vis', pub }); await rouvre(v); ok(/Public\s+fin/.test(await txt(v, '#splash .spc h1 + p')), 'texte : ' + await txt(v, '#splash .spc h1 + p')); ok(!/secret-essai/.test(await v.content()), 'dans la page');
   ok(await v.evaluate(() => Object.keys(localStorage).some(k => k.includes('ion27:cvp:'))), 'copie attendue');
   await v.evaluate(() => localStorage.removeItem('ion27:pub:vitrine-essai')); await rouvre(v); ok(!await v.evaluate(() => Object.keys(localStorage).some(k => k.includes('ion27:cvp:') && !k.endsWith(':non'))), 'copie gardée après coupure'); ok(await v.evaluate(() => CVT.CV.etat) === 'code', 'contenu gardé après coupure');

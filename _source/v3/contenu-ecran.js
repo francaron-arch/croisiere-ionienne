@@ -28,7 +28,7 @@ function cvAccueil(){let h="";
   h+='<p class="hint2">L\'équipage voit tes changements à sa prochaine ouverture avec du réseau.'+(window.RECETTE?" En recette, la vue des proches part quand tu partages le lien.":"")+'</p><div class="cvl">'+cvPagesNoms().map(([p,n])=>'<button type="button" data-cv="va" data-d="p:'+p+'"><span>'+n+"</span></button>").join("")+"</div>"+
     '<p class="hint2">Un lieu ou une journée : ouvre sa fiche, puis « Modifier ». Sur un lieu, tu peux mettre une photo de ton téléphone.</p>';
   const P=Object.keys(CV.photos);if(P.length)h+="<h3>Photos de ton téléphone</h3>"+P.map(id=>'<p class="cvp"><img src="'+CV.photos[id].img+'" alt=""><span>'+esc((BY[id]||{}).name||id)+"</span>"+cvBtn("phorig","Remettre celle d'origine","s sm",id)+"</p>").join("");
-  if(CV.gros)h+='<p class="alr" role="alert">La vue des proches est trop lourde : elle garde les textes d\'avant.</p>';
+  if(CV.gros)h+='<p class="alr" role="alert">La vue des proches est trop lourde : elle part sans tes textes modifiés.</p>';
   h+="<p>"+cvBtn("va","↶ Derniers changements ›","s","hist")+"</p>";
   if(CV.doc.src!==cvEmpreinte(cvJ(CV0)))h+='<p class="hint2">Les textes livrés avec l\'appli ont changé depuis la copie. « Remettre le contenu d\'origine » les reprend.</p>';
   return h+"<h3>Essayer sur un autre téléphone</h3>"+'<p class="hint2">Le lien d\'équipage, avec la 3.0 allumée.</p>'+cvBtn("lien","Partager ce lien","s")+
@@ -52,7 +52,7 @@ const cvAide=ch=>/^(accueil|pages)\./.test(ch)?'<p class="hint2">**gras** · [[c
 function cvForm(x){if(!CV.ed||CV.ed.ch!==x.ch)cvOuvre(x.ch);const E=CV.ed,off=E.envoi?" disabled":"";
   let h='<form class="frm" id="cvF" data-f="cv-'+esc(x.ch)+'"><input type="checkbox" name="touche" hidden tabindex="-1" aria-hidden="true">'+(E.msg?'<p class="alr" role="alert">'+esc(E.msg)+"</p>":"");
   if(E.conflit!==undefined)return h+'<div class="note" role="alert"><b>Changé entre-temps sur un autre téléphone.</b><br>Là-bas : '+esc(x.genre==="photos"?E.conflit.map(cvPhotoNom).join(" · "):cvExtrait(E.conflit))+"<br>Ici : "+esc(x.genre==="photos"?cvValeur().map(cvPhotoNom).join(" · "):cvExtrait(cvValeur()))+'</div><div class="acts">'+cvBtn("sienne","Garder l'autre","s")+cvBtn("mienne","Mettre la mienne","skm")+"</div></form>";
-  const lieux=cvC().stops.concat(cvC().pois).map(o=>o.id),ph=Object.keys(PH).concat(Object.keys(CV.photos).filter(id=>lieux.includes(id)).map(cvPhCle)); /* un lieu ajouté n'est pas dans le contenu : il ne peut pas être photo d'accueil */
+  const lieux=cvC().stops.concat(cvC().pois).map(o=>o.id),ph=Object.keys(cvC().ph).concat(Object.keys(CV.photos).filter(id=>lieux.includes(id)).map(cvPhCle)); /* un lieu ajouté n'est pas dans le contenu : il ne peut pas être photo d'accueil */
   if(x.genre==="texte")h+='<label>'+esc(x.lib)+'<textarea name="x" rows="5" maxlength="'+x.max+'"'+off+">"+esc(E.v)+"</textarea></label>";
   else h+=E.v.map((r,i)=>'<fieldset class="cvr"><legend>'+(i+1)+"</legend>"+(x.genre==="photos"?'<select name="'+r.n+'.k" aria-label="Photo '+(i+1)+'"'+off+">"+ph.concat(ph.includes(r.k)?[]:[r.k]).map(k=>'<option value="'+esc(k)+'"'+(k===r.k?" selected":"")+">"+esc(cvPhotoNom(k))+"</option>").join("")+"</select>":
       x.cols.map(([k,t,m])=>"<label>"+esc(t)+(Array.isArray(m)?'<select name="'+r.n+"."+k+'"'+off+">"+m.map(([a,b])=>'<option value="'+esc(a)+'"'+(r.l[k]===a?" selected":"")+">"+esc(b)+"</option>").join("")+"</select>":

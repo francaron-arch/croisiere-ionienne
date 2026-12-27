@@ -125,7 +125,8 @@ function cvNetC(){if(CV.net&&CV.net[0]===CV.c)return CV.net[1];const r=cvLire({f
 /* l'appli quittée tout de suite après l'ouverture n'est pas une panne : les cartes étaient là */
 addEventListener("pagehide",()=>{if(CVOK&&CV.etat==="base"&&document.querySelector("#cards .card"))CVMEM.set(CVK+":es",null)});
 /* document vérifié, ou null : le voyage n'a pas (ou plus) de contenu en base */
-function cvRecoit(d){CV.vu=true;CV.secours=false;CV.neuve=!!d&&d.format>cvMax().format;
+function cvRecoit(d){if(!CV.vu&&!VIS)schedPub(); /* une publication a pu être refusée en attendant cette réponse, quelle qu'elle soit */
+  CV.vu=true;CV.secours=false;CV.neuve=!!d&&d.format>cvMax().format;
   if(!d){CV.doc=null;CV.illisible="";CVMEM.set(CVK+":non","1");if(CV.etat==="base"||cvGet("")){cvOublie();if(CV.etat==="base")cvNouveau("aucun")}cvLigne();return}
   CVMEM.set(CVK+":non",null);const r=cvLire(d,CVCTX);if(r.erreur){CV.illisible=r.erreur;console.warn("v3 contenu illisible",r.erreur);cvLigne();return}
   CV.illisible="";CV.doc=Object.assign({},d,{c:r.c});
@@ -155,7 +156,7 @@ function cvOutils(){if(ST.contenu||ST.mode!=="local")return;const refuse=()=>LS.
 /* ---------- visiteur ---------- la vitrine porte le contenu, sans budget ni passages cachés (cvVisiteur) */
 const cvPubData=pubData,cvPubNow=pubNow;
 // eslint-disable-next-line no-func-assign
-pubNow=async function(){return CVOK&&!VIS&&!CV.hors&&!CV.vu?PUB_ATTENTE:cvPubNow()};
+pubNow=async function(){return CVOK&&!VIS&&!CV.hors&&!CV.vu?PUB_ATTENTE:CVOK&&!VIS&&CV.illisible?"Le voyage en base est illisible par cette version : la vue des proches reste comme elle est":cvPubNow()};
 // eslint-disable-next-line no-func-assign
 pubData=function(){const d=cvPubData();if(!CVOK||VIS||!CV.doc)return d;const v=cvVisiteur(CV.doc.c,CV.doc.rev,CVCTX);if(!v)return d;
   /* une vitrine de plus d'un mégaoctet serait refusée en entier : le programme passe d'abord */
@@ -179,7 +180,9 @@ function cvPhotoPose(id){const p=CV.photos[id],k=cvPhCle(id),o=cvPhotoOrig(id);c
 function cvPhotosAttente(){SLIDES.filter(k=>k.startsWith("l_")).forEach(k=>cvPhotoPose(k.slice(2)))}
 function cvPhotosRecues(l){const P=cvPhotos(l);if(cvJ(P)===cvJ(CV.photos))return;const ids=[...new Set(Object.keys(P).concat(Object.keys(CV.photos)))];CV.photos=P;ids.forEach(cvPhotoPose);
   if(SLIDES.some(k=>k.startsWith("l_")&&ids.includes(k.slice(2))))cvSlides();schedRefresh()}
-const cvProgPh=id=>(PROG[id]||{}).ph||"";
+/* la photo de la fiche, sans celle du téléphone : enregistrer une fiche recopie toujours la photo d'origine dans prog,
+   on compare donc la photo vue, pas le champ */
+const cvProgPh=id=>(PROG[id]||{}).ph||(STOPS0.concat(POIS0).find(x=>x.id===id)||{}).ph||"";
 const cvApplyProg=applyProg;
 // eslint-disable-next-line no-func-assign
 applyProg=function(){cvApplyProg();if(CVOK&&!VIS)Object.keys(CV.photos).forEach(id=>{if(BY[id]&&cvProgPh(id)===CV.photos[id].o)BY[id].ph=cvPhCle(id)})};
@@ -197,6 +200,7 @@ function cvEcrit(c,id,v,merge){if(!CVG){CVG={L:[],e:{},nom:""};queueMicrotask(cv
   const k=c+"/"+id,av=cvBrut(c,id),x=CVG.e[k]||(CVG.e[k]={c,id,av:av?cvJ(av):"",cur:av});if(!CVG.nom||c==="prog"&&CVG.nomC==="days"){CVG.nom=cvNomGeste(c,id,v);CVG.nomC=c}
   x.cur=merge?mergeDeep(x.cur,v):v;CVG.L.push([c,id,v,merge])}
 function cvEnvoie(){const G=CVG;CVG=null;const e=Object.values(G.e).filter(x=>cvSansDate(x.av?JSON.parse(x.av):{})!==cvSansDate(x.cur)).map(x=>({c:x.c,id:x.id,av:x.av,ap:cvJ(x.cur)}));
+  if(e.some(x=>x.c==="voyage")&&e.some(x=>x.c!=="voyage"))G.nom=G.nom.replace(/ : photo$/,"")+" : fiche et photo";
   if(e.length)G.L.push(...cvNoteGeste(G.nom,e));ST.lot(G.L)}
 function cvNoteGeste(nom,e,sauf){const t=now(),G=CV.gestes.filter(g=>g.id!==sauf);return[["voyage","g-"+t.toString(36)+"-"+rid(6),{at:t,nom,e}]].concat(G.slice(cvMax().gestes-1).map(g=>["voyage",g.id,null]),sauf?[["voyage",sauf,null]]:[],
     cvImagesPerdues(CV.docs,G.slice(0,cvMax().gestes-1).concat({e})).map(id=>["voyage",id,null]))}
@@ -217,7 +221,7 @@ function cvPhotoChoisie(id,patch){const p=CV.pre,k=cvPhCle(id),{ph,...r}=patch;
 function cvPhotoRetire(id){cvEcrit("voyage","ph-"+id,{im:"",mot:"",o:"",maj:now()},false)}
 function cvDefaire(id){const g=CV.gestes.find(x=>x.id===id);if(!g||!cvActif()||progLock())return;
   /* la fiche entière est remplacée : sans réseau, on effacerait sans le voir un changement fait ailleurs */
-  if(!navigator.onLine){toast("Il faut du réseau pour annuler",5000);return}
+  if(!navigator.onLine||!FRESH.prog||!FRESH.days){toast("Il faut du réseau pour annuler",5000);return}
   const r=cvDefait(g,cvBrut,STOPS0.concat(POIS0).map(o=>o.id),now());
   if(r.dit){toast("Pas annulé : "+r.dit,7000);return}
   if(r.e.some(([c,,v])=>c==="voyage"&&v.im&&!CV.docs.some(d=>d.id===v.im))){toast("Pas annulé : cette photo n'est plus gardée",7000);return}
@@ -233,5 +237,5 @@ if(CVOK&&!CV.hors){
   /* la base se tait et rien n'a jamais été reçu ici : dire que c'est la copie du code */
   setTimeout(()=>{if(!CV.vu&&CV.etat==="code"&&CVMEM.get(CVK+":non")!=="1"){CV.secours=true;cvLigne();if($("splash").classList.contains("off"))toast("Copie de secours : le voyage livré avec l'appli, en attendant le réseau",5000)}},navigator.onLine?12000:1500);cvLigne()}
 /* prises des essais d'écran (contenu-e2e.js), en mode démo seulement */
-if(/[?&]local\b/.test(location.search))window.CVT={CV,S,DATA,prendre:()=>CV0,ctx:()=>CVCTX,html:cvHtml,relu:cvBlocs,neuf:cvNeuf,change:cvChange,lire:cvLire,vitrine:()=>pubData(),jour:d=>setDay(d),fiche:id=>openSheet(id),menu:()=>openSkipper(),
+if(/[?&]local\b/.test(location.search))window.CVT={CV,S,DATA,prendre:()=>CV0,ctx:()=>CVCTX,html:cvHtml,relu:cvBlocs,neuf:cvNeuf,change:cvChange,lire:cvLire,vitrine:()=>pubData(),publier:()=>pubNow(),jour:d=>setDay(d),fiche:id=>openSheet(id),menu:()=>openSkipper(),
   editeur:id=>openEditor(id),st:()=>ST,donnees:()=>({VOYAGE,STOPS,POIS,DAYS,LONGD,SEGS,PH,SLIDES,ABRIS,NAVILY,GMAPS,MCONS,CHECKS,SAC,SAC_GROUPES,URG,URG_GROUPES,BUDGET,EAU})};
