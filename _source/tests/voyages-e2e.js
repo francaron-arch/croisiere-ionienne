@@ -129,6 +129,46 @@ T('E3961', 'Import : aperçu avant tout envoi, envoi, bilan ; les images parties
 });
 
 
+/* =================== LE BATEAU D'UN VOYAGE PASSÉ (ticket 488) =================== */
+async function fichierBateau(nom, o = {}) {
+  const im = await images(), ids = ['p001', 'p002', 'p003'];
+  const b = { format: 1, nom: o.nom || 'La Bernache', modele: 'Voilier Inventé 37', blocs: [{ b: 'h2', x: 'Voilier Inventé 37 « ' + (o.nom || 'La Bernache') + ' »' }, { b: 'p', x: 'Loué pour l\'essai.' }, { b: 'galerie' },
+    { b: 'mesures', l: [{ a: '11 m', x: 'longueur' }] }, { b: 'puces', l: [{ x: '**Total : 1 234 €**' }] }], photos: ids.map((id, n) => ({ id, mot: 'Vue ' + (n + 1), credit: 'Essai' })),
+    paquet: ids.map(id => ({ id, octets: im[id].length })) };
+  const j = Buffer.from(JSON.stringify(b)), f = path.join(DIR, '..', path.basename(DIR) + '-' + nom + '.bateau');
+  fs.writeFileSync(f, Buffer.concat([Buffer.from('BATEAU-PAQUET 1\n' + String(j.length).padStart(10, '0') + '\n'), j, ...ids.map(id => im[id])]));
+  return f;
+}
+const apercuBateau = async (p, f) => { await (await p.$('#btFichier')).uploadFile(f); await attend(p, () => /Aperçu/.test(document.querySelector('#vyB').innerText), 'aperçu du bateau'); };
+const pageBateau = p => attend(p, () => !!document.querySelector('#vyB .btpage .specs') && [...document.querySelectorAll('#vyB img[data-bat]')].every(i => i.naturalWidth > 0), 'page du bateau et ses photos');
+
+T('E4880', 'Bateau : ajouté par le skipper après aperçu, photos sans position, en grand puis « retour » ; gardé à la relance du voyage ; remplacé, puis retiré', async () => {
+  const p = await page(); await ouvre(p); await mesVoyages(p); const fv = await fichier('bateau'); await importe(p, fv); await fini(p);
+  await clic(p, '[data-vy="ouvrir"][data-imp]', 900); await attend(p, () => !!document.querySelector('#vyB [data-vy="bateau"]'), 'bouton du bateau');
+  await clic(p, '#vyB [data-vy="bateau"]', 600); await apercuBateau(p, await fichierBateau('un'));
+  const id = Object.keys((await etat(p)).voyages)[0]; ok(!(await etat(p)).voyages[id].cols.traces, 'écrit avant « Ajouter »');
+  await sansDebord(p, 'aperçu du bateau'); await shot(p, 'E4880-apercu');
+  await clic(p, '#vyB [data-vy="bt-go"]', 600); await attend(p, () => /Bateau ajouté/.test(document.querySelector('#vyB').innerText), 'ajouté'); await pageBateau(p);
+  let V = (await etat(p)).voyages[id], T = V.cols.traces;
+  ok(V.fiche.bat && V.fiche.bat.nom === 'La Bernache' && Object.keys(T).length === 4, 'base : ' + JSON.stringify(V.fiche.bat) + ' ' + Object.keys(T));
+  for (const k of Object.keys(T)) if (T[k].img) { const o = Buffer.from(T[k].img.split(',')[1], 'base64').toString('latin1'); for (const x of SECRETS) ok(o.indexOf(x) < 0, 'reste dans l\'image : ' + x); }
+  await sansDebord(p, 'bateau'); await shot(p, 'E4880-page');
+  await clic(p, '#vyB img[data-bat]', 600); ok(await vis(p, '#vzV'), 'photo en grand absente'); await retour(p);
+  ok(!(await has(p, '#vzV')) && await vue(p) === 'bateau', 'retour depuis la photo : ' + await vue(p));
+  await retour(p); ok(await vue(p) === 'voyage', 'retour depuis le bateau : ' + await vue(p));
+  ok(/La Bernache/.test(await txt(p, '#vyB .vyhero')), 'nom du bateau absent sous le titre');
+  /* relance du voyage : le bateau reste */
+  await retour(p); await retour(p); await importe(p, fv); await fini(p, 'confirme'); await clic(p, '[data-vy="imp-oui"]'); await fini(p);
+  V = (await etat(p)).voyages[id]; ok(V.fiche.bat && V.fiche.bat.nom === 'La Bernache' && Object.keys(V.cols.traces).length === 4, 'bateau perdu à la relance');
+  await clic(p, '[data-vy="ouvrir"][data-imp]', 900); await clic(p, '#vyB [data-vy="bateau"]', 600); await pageBateau(p);
+  await apercuBateau(p, await fichierBateau('deux', { nom: 'Le Fou' })); ok(/La Bernache.*sera remplacé par.*Le Fou/s.test(await txt(p, '#vyB .btav')), 'ancien et nouveau non nommés');
+  await clic(p, '#vyB [data-vy="bt-go"]', 600); await attend(p, () => /Bateau remplacé/.test(document.querySelector('#vyB').innerText), 'remplacé');
+  V = (await etat(p)).voyages[id]; ok(V.fiche.bat.nom === 'Le Fou' && Object.keys(V.cols.traces).length === 4, 'anciennes images restées : ' + Object.keys(V.cols.traces));
+  await clic(p, '#vyB [data-vy="bt-ote"]', 600); await attend(p, () => /Bateau retiré/.test(document.querySelector('#vyB').innerText), 'retiré');
+  V = (await etat(p)).voyages[id]; ok(!V.fiche.bat && !Object.keys(V.cols.traces || {}).length, 'restes : ' + Object.keys(V.cols.traces || {}));
+  return p;
+});
+
 /* =================== LECTURE (ticket 397) =================== */
 T('E3971', 'Lecture par le skipper : liste, voyage, journée, photo en grand, puis un « retour » par écran jusqu\'à l\'accueil', async () => {
   const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('lecture')); await fini(p);
