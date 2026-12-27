@@ -4,6 +4,12 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.27.15
 
+## 3.0.5 · 27/12
+- Affichage : plus de grands vides autour des photos du bateau, la croix et « Accueil » ne couvrent plus le texte, des boutons décollés, et un « ? » ne part plus seul à la ligne.
+- La frise des jours tient sur une ligne qui défile ; météo manquante : un tiret. Après le retour, l'accueil ne dit plus « Bon vent ! ».
+- Jeu : un grand bouton « Jouer la série suivante ».
+- Skipper : « Retirer du programme » en bas de la fiche, et un menu rangé en trois groupes.
+
 ## 3.0.4 · 27/12
 - Carte : un mot sous chaque bouton, « Légende et filtres », et « à quai » pour le samedi.
 - La loupe cherche un lieu par son nom ; « autour d'un point » est juste dessous.

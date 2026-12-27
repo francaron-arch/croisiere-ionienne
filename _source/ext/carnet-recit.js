@@ -77,7 +77,9 @@ function cnSemaine(){const ici=cnBtnIci();const x=DATA.carnet.find(y=>y.img),mn=
   h+=n>6?'<button class="btn s" data-cn="relire">Propositions en attente ('+n+')</button>':cnListeProps("");
   return h}
 /* ---------- un jour ---------- */
-function cnPage(d){const j=DAY[d],L=cnDuJour(d),x=L.find(y=>y.img),stops=cnStops(d),mn=cnMilles([d]),plus=cnAjoutes(d,stops);
+/* La frise tient sur une ligne qui défile (#473) : après le dessin, le jour ouvert est amené au milieu. */
+function friseCale(){document.querySelectorAll(".cnfrise").forEach(n=>{const b=n.querySelector(".on");if(b)n.scrollLeft=b.offsetLeft-(n.clientWidth-b.offsetWidth)/2})}
+function cnPage(d){setTimeout(friseCale);const j=DAY[d],L=cnDuJour(d),x=L.find(y=>y.img),stops=cnStops(d),mn=cnMilles([d]),plus=cnAjoutes(d,stops);
   let h='<nav class="cnfrise" aria-label="Les jours">'+joursVoyage().map(k=>'<button data-cn="jour" data-id="'+k+'"'+(k===d?' class="on" aria-current="true"':'')+' aria-label="'+esc(DAY[k].D)+'"><small>'+esc(DAY[k].D.slice(0,2))+'</small>'+cnNum(k)+(cnDuJour(k).length?'<i></i>':'')+'</button>').join("")+'</nav>'+
     '<button class="btn s sm" data-cn="semaine">‹ La semaine</button>'+
     (x?'<figure class="cnhero cne" data-cnid="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Ouvrir la photo du jour"><img src="'+esc(x.img)+'" alt="Photo du '+esc(dayName(d))+'">':cnPhotoLieu(eff(j).ph,"cnhero").replace("</figure>",""))+'<div><h2>'+esc(j.D)+'</h2><span>'+esc(cnNoms(d))+'</span></div></figure>'+

@@ -111,6 +111,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.16.1 (#320) : sous la date, une seule ligne « ≈ 104 milles · 5 nuits au mouillage », calculée depuis le programme affiché ; elle remplace les quatre cases (jours, milles, nuits, îles). Elle reste à côté des pastilles, et s'efface avec une annonce non lue, des nouveautés dépliées, un téléphone couché, ou la ligne « pas relié » sur un écran court. Les mots du titre et la ligne des dates ne se modifient pas dans l'appli : le skipper demande le changement.
 - ✅ v2.9.3 : téléphone couché, les chiffres et le texte de présentation s'effacent, le titre tient sur une ligne et le bouton principal est à l'écran sans défiler, comme « Coller mon lien » ; avec un message du skipper, la date et le titre cèdent la place, l'annonce prend la largeur et, si elle est très longue, défile avec une ombre au bas du cadre. Sur petit écran, le titre garde un espace avec ce qui suit.
 - ✅ v2.16.0 (#275) : les boutons gardent la même place à toute période (principal, Espace équipage, Infos et sécurité, Urgences) ; seuls leur texte et la mise en avant changent :
+- 🧪 v3.0.5 (#475) : en haut de l'onglet Jeu, « Jouer la série suivante » ouvre directement la première série où il reste à gagner ; tout joué, le bouton disparaît.
 
 | Période | Bouton principal | Bouton équipage |
 |---|---|---|
@@ -182,6 +183,9 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v3.0.4 (#254) : chaque bouton posé sur la carte porte son mot (Chercher, Votes, Idée, Zoom, Dézoom, Ma position, Tout voir), « Légende » devient « Légende et filtres », « Équipage » et « Infos » sont écrits en haut, le samedi passé au port dit « à quai » (l'ancre ne veut plus dire que mouillage) et le téléchargement s'appelle « ⬇ Hors ligne ». Sur un petit téléphone (360 de large au plus, ou 700 de haut au plus) les boutons sont plus bas, l'échelle s'efface et « Hors ligne » quitte la carte (il reste en tête de la légende). 💡 quitte la carte sous 560 de haut (au lieu de 630).
 - ✅ v3.0.4 (#470) : à l'ouverture d'une journée, la vue se décale ou dézoome pour qu'aucun repère du jour ne soit sous un bouton. Le crédit « © OpenStreetMap » de la carte détaillée est tout en bas à droite, sous les fiches (dans le coin de la carte sur grand écran).
 - ✅ v3.0.4 (#373) : Skorpios, Egremni, Arkoudi et Gidaki sont placés sur l'eau, et les traits partent et arrivent au repère de leur escale, plus à terre. Les journées affichent les milles recalculés (mercredi environ 1 MN de moins, à vérifier à bord : Sarakiniko).
+- 🧪 v3.0.5 (#471) : les photos du bateau ont toutes la même hauteur ; dès qu'on fait défiler une fiche, le menu Skipper ou un voyage passé, un bandeau passe derrière « Accueil » et la croix ; aucun bouton ne touche ce qui le suit ; « ? » et « : » restent avec leur mot dans le quiz et « Eau et courses ».
+- 🧪 v3.0.5 (#473) : la frise des jours (carnet et voyages passés) tient sur une ligne qui défile ; dans les graphes de météo, un jour sans relevé est un tiret, expliqué une fois dessous ; après le retour l'accueil dit « Croisière terminée » ; « Mes voyages » range en « En cours », « À venir », « Terminé ».
+- 🧪 v3.0.5 (#476) : « Retirer du programme » est tout en bas de la fiche d'une escale, avec la même confirmation ; le menu Skipper est rangé en « L'équipage », « Le voyage », « Mon compte » ; « Rendre ces textes modifiables » remplace « Copier l'Ionienne dans la base ».
 
 ## Fiches
 

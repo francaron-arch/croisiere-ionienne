@@ -792,7 +792,10 @@ function errGate(etat,m,jour){
 /* Jours calendaires avant le départ (dates locales du téléphone), pas des tranches de 24 h :
    sinon le matin du départ, avant l'heure prévue, on lisait encore « J − 1 ». */
 function joursAvant(depart,maintenant){const j=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};return Math.round((j(depart)-j(maintenant))/864e5)}
-function compteARebours(depart,maintenant){const n=joursAvant(depart,maintenant);return n>0?"J − "+n:n===0?"C'est le jour J !":"Bon vent !"}
+function compteARebours(depart,maintenant,retour){const n=joursAvant(depart,maintenant);if(retour&&joursAvant(retour,maintenant)<0)return"Croisière terminée";return n>0?"J − "+n:n===0?"C'est le jour J !":"Bon vent !"}
+/* Où en est un voyage, d'après ses dates « AAAA-MM-JJ » (#473) : « avenir », « encours » (jour du retour
+   compris) ou « fini ». Sans dates (voyage pas encore ouvert) : « avenir ». */
+function momentVoyage(debut,fin,auj){return!debut?"avenir":fin&&fin<auj?"fini":debut<=auj?"encours":"avenir"}
 
 /* La ligne de chiffres sous la date (#320) : milles et nuits au mouillage du programme affiché. Un nombre nul
    est tu : « 0 nuit au mouillage » ne donne envie à personne. Sans rien à dire, la ligne disparaît. */
@@ -962,3 +965,17 @@ function nouveauteAMontrer(de,vu){if(!de)return"rien";
   return verNum(de)>verNum(vu)?"montrer":"rien"}
 /* le journal des versions est dessiné par un script à part (app.html), qui doit les trouver */
 globalThis.grouperJournal=grouperJournal;
+/* Menu du skipper en trois groupes (#476). Chaque fichier ajoute son bloc « <h3>titre</h3>… » à la suite ;
+   ici on les range, une fois le menu complet : un titre par groupe, les blocs un cran dessous. Un bloc au
+   titre inconnu va dans « Le voyage » : rien ne disparaît. Sans le titre « Skipper » (écran des textes du
+   voyage), rien ne change. Les blocs sont à plat et les textes reçus échappés : couper aux <h3> est sûr. */
+const MENU_GROUPES=[["L'équipage",["Annonce à l","Carnet","Lien visiteur"]],["Le voyage",["Le voyage","Historique","Voyages passés","Suivi"]],["Mon compte",["Mode skipper","Mon compte"]]];
+function menuGroupes(h){if(h.indexOf("<h2>Skipper</h2>")<0)return h;const[tete,...B]=h.split(/(?=<h3>)/);
+  const rang=b=>{for(let g=0;g<MENU_GROUPES.length;g++){const i=MENU_GROUPES[g][1].findIndex(t=>b.startsWith("<h3>"+t));if(i>=0)return[g,i]}return[1,99]};
+  /* le bloc qui porte le même nom que son groupe est rebaptisé, pour ne pas lire deux fois le même titre */
+  const AUTRE={"Le voyage":"Textes et photos","Mon compte":"Vérification"};
+  return tete+MENU_GROUPES.map(([nom],g)=>{const L=B.filter(b=>rang(b)[0]===g).sort((a,b)=>rang(a)[1]-rang(b)[1]);
+    return L.length?'<h3 class="skg">'+nom+'</h3>'+L.map(b=>b.replace(/^<h3>(.*?)<\/h3>/,(_,t)=>"<h4>"+(AUTRE[t]||t)+"</h4>")).join(""):""}).join("")}
+/* Ponctuation gardée avec son mot (#471) : le mot et son « ? » ou « : » ne se séparent pas en fin de ligne.
+   Reçoit un texte DÉJÀ échappé ; le texte lu à l'écran reste le même, au caractère près. */
+function insec(h){return h.replace(/(« [^\s<>]+|[^\s<>]+ [?!:;»])/g,'<span class="nw">$1</span>')}

@@ -822,6 +822,18 @@ T('E4062', 'Ajout écrit sans réseau, appli fermée puis rouverte avec du rése
   await sleep(4500); const L = await A(); ok(L.length === 1 && L[0].texte === 'Mot tardif' && !(await vis(p, '#vyP')), 'pas parti à la réouverture : ' + L.length); ok(await br() === null, 'attente restée notée'); return p;
 });
 
+T('E4730', 'Voyage de 21 jours : la frise tient sur une ligne qui défile et montre le jour ouvert ; météo inconnue : un tiret, la phrase une fois (#473)', async () => {
+  const v = INV.voyage(); v.voyage.fin = '2031-05-30';
+  const p = await page(PETIT); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('long', v)); await fini(p);
+  const g = await etat(p); await p.ctx.close();
+  const q = await page(PETIT); await dansVoyage(q, SK, g);
+  const t = await q.$$eval('#vyB .vygraf .cnsans', l => l.map(e => e.textContent));
+  ok(t.length > 10 && t.every(x => x === '–') && (await q.$$('#vyB .cnsl')).length === 1, 'météo : ' + t.slice(0, 3));
+  await clic(q, '#vyB .vygraf [data-vy="jour"][data-id="2031-05-30"]', 900);
+  const f = await q.$eval('.vyfr', n => ({ n: n.children.length, lignes: new Set([...n.children].map(b => Math.round(b.getBoundingClientRect().top))).size, vu: n.querySelector('.on').getBoundingClientRect().right <= n.getBoundingClientRect().right + 1 }));
+  ok(f.n === 21 && f.lignes === 1 && f.vu, 'frise : ' + JSON.stringify(f)); await sansDebord(q, 'jour'); return q;
+});
+
 (async () => {
   construit(); const srv = await sert();
   browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--disable-gpu'] });

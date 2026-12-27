@@ -27,7 +27,7 @@
 .vyhero .vysans{height:120px;background:linear-gradient(135deg,#0a3b58,#14a8bd)}
 .vyved{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:-6px 0 10px}.vyved img{width:100%;height:110px;object-fit:cover;border-radius:12px;display:block}
 .cnjour.vyjs{min-height:76px;color:var(--ink)}.cnjour.vyjs::after{display:none}
-.vyfr{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
+.vyfr button{flex-basis:44px}
 #vyB .vyet{margin:0 0 14px}#vyB .vyet h3{font:800 17px var(--fh);text-transform:none;letter-spacing:0;color:var(--ink);margin:0 0 2px;display:flex;align-items:center;gap:8px}
 #vyB .vyet h3 i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font:800 13px system-ui;display:grid;place-items:center;font-style:normal}
 #vyB .vyet.inc h3{color:var(--muted)}#vyB .vyet.inc h3 i{background:var(--muted)}

@@ -118,15 +118,16 @@
 .tagok{display:inline-block;font-size:11.5px;font-weight:800;background:#1f7a50;color:#fff;border-radius:7px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .ghost.hl{background:#fff;color:#0a3b58;border-color:#fff}
 #ideaB{font-size:20px}
-.gal{display:flex;align-items:center;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -4px 0;padding:0 4px 6px;scrollbar-width:thin}
+/* --gh : une seule hauteur pour toutes les photos, en largeur comme en hauteur : plus de vide autour (#471) */
+.gal{--gh:min(58vw,260px,40vh);display:flex;align-items:flex-start;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -4px 0;padding:0 4px 6px;scrollbar-width:thin}
 .gal figure{flex:none;width:min(78vw,380px);margin:0;scroll-snap-align:start;border-radius:16px;overflow:hidden;background:var(--panel);position:relative}
-.gal img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+.gal img{display:block;width:100%;height:var(--gh);object-fit:cover}
 .gal .plan img{object-fit:contain;background:#fff}
 .gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:18px 12px 8px;color:#fff;font-weight:800;font-size:13.5px;background:linear-gradient(transparent,rgba(0,0,0,.6))}
 .gal .plan figcaption{color:var(--ink);background:none;position:static;padding:6px 12px 10px}
 /* photo en hauteur et plan (#302) : entiers, plus hauts que les autres plutôt que recadrés */
-.gal figure.haut{width:min(52vw,250px,40vh)} /* 40vh : téléphone couché, elle tient sous les onglets */
-.gal figure.haut img{aspect-ratio:2/3;object-fit:contain}
+.gal figure.haut{width:calc(var(--gh)*2/3)} /* entière ; --gh plafonnée à 40vh : téléphone couché, elle tient sous les onglets */
+.gal figure.haut img{object-fit:contain}
 .specs{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))!important}
 .eq{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .eq span{background:var(--panel);border-radius:10px;padding:6px 10px;font-size:13.5px;font-weight:700}
@@ -592,8 +593,8 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .cnjour i,.cnjour em{max-width:100%;margin-bottom:2px;padding:2px 8px;border-radius:8px;background:rgba(3,20,31,.7);font-style:normal;font-size:11px}
 .cnjour i{align-self:flex-start}
 .cnjour em{align-self:flex-end;font-size:13px;font-weight:800}
-.cnfrise{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 8px}
-.cnfrise button{min-height:52px;padding:4px 0;border:0;border-radius:12px;background:var(--panel);color:var(--ink);font:800 16px var(--fh);cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.cnfrise{display:flex;gap:4px;margin:0 0 8px;overflow-x:auto;position:relative;scrollbar-width:none} /* une ligne, qui défile (#473) */
+.cnfrise button{flex:1 0 40px;min-height:52px;padding:4px 0;border:0;border-radius:12px;background:var(--panel);color:var(--ink);font:800 16px var(--fh);cursor:pointer;display:flex;flex-direction:column;align-items:center}
 .cnfrise small{font-size:11px;font-weight:700}
 .cnfrise button.on{background:var(--ink);color:var(--bg)}
 .cnfrise i{width:5px;height:5px;border-radius:50%;background:var(--accent);margin-top:2px}
@@ -730,3 +731,17 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
   #gripRow>#fondB{display:none}}
 /* couché et étroit : deux rangées face à face, il faut des boutons moins larges */
 @media(max-width:660px) and (max-height:450px){.mtr .mb,.mctl .mb,#legB{width:56px}.mb small,#legB{font-size:9.5px}}
+/* audit 3.0 (#471, #475, #476) */
+/* la croix et « Accueil » ne couvrent aucun texte : dès qu'on fait défiler, un bandeau plein passe derrière */
+.panel.defile .px::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 64px);background:var(--bg);z-index:-1}
+.isRec .panel.defile .px::before{height:calc(env(safe-area-inset-top) + 80px)}
+#crewP.defile:has(#crT:not([hidden])) .px::before{content:none} /* la barre d'onglets fait déjà ce bandeau */
+#crewP:has(#crT[hidden]) .px{left:0;justify-content:flex-end} /* sans onglets, le bandeau prend toute la largeur */
+#crB h4{margin:20px 0 6px;font:800 16px var(--fh)}
+#crT[hidden]+#crB>:first-child{min-height:56px;padding-right:56px} /* menu Skipper : la croix à côté du titre, pas dessus */
+/* des boutons jamais collés à ce qui les suit */
+.panel .btn+p,.panel .btn+.empty,.panel .btn+.btn,.panel .btn+figure,.panel .btn+.cnhero{margin-top:10px}
+.nw{white-space:nowrap}
+.qgo{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:0 0 12px}.qgo span{font-size:13px;font-weight:600}
+.outr.bas{justify-content:center;margin-top:28px}
+.skg{margin:26px 0 0;padding-top:14px;border-top:3px solid var(--line);font-size:20px}

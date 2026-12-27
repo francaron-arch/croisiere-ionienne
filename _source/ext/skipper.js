@@ -149,6 +149,8 @@ function onSheetEdit(e){const t=e.target.closest("[data-edit],[data-a],[data-eda
 function onSheetSubmit(e){if(e.target.id==="edF"){e.preventDefault();saveEditor()}else if(e.target.id==="dayF"){e.preventDefault();saveDay()}}
 
 /* ---------- branchements ---------- */
+/* un panneau qu'on a fait défiler : « Accueil » et la croix passent sur un bandeau (#471) */
+document.addEventListener("scroll",e=>{const p=e.target;if(p.classList&&p.classList.contains("panel"))p.classList.toggle("defile",p.scrollTop>8)},true);
 $("crewB").onclick=()=>openCrew();$("crX").onclick=()=>userClose("crew");
 $("crewP").addEventListener("click",onCrewClick);$("crewP").addEventListener("submit",onCrewSubmit);
 $("whoM").addEventListener("click",e=>{if(e.target.id==="whoX"||e.target===$("whoM")){$("whoM").classList.remove("on");afterWho=null}});

@@ -2804,3 +2804,26 @@ test('U373 repères et bouts de trait sur l\'eau : escales corrigées, traits au
     for (const [bout, id] of [[p[0], trajets[k][0]], [p[p.length - 1], trajets[k][1]]]) if (de.has(id) && (M.metres(bout, de.get(id)) > 50 || id !== 'ligia' && id !== 'vassiliki' && fond.terre(...bout))) loin.push(k + ' ' + id); }
   assert.deepEqual(loin, []);
 });
+
+/* ---------- audit 3.0 (#471, #473, #476) ---------- */
+test('U471 ponctuation gardée avec son mot : le texte lu ne change pas', () => {
+  const h = C.insec('Que fait-on ? D&#39;abord : « avant » !'), nu = h.replace(/<[^>]+>/g, '');
+  assert.equal(nu, 'Que fait-on ? D&#39;abord : « avant » !');
+  assert.ok(h.includes('<span class="nw">fait-on ?</span>') && h.includes('<span class="nw">D&#39;abord :</span>') && h.includes('<span class="nw">« avant</span>'));
+  assert.equal(C.insec('rien à coller'), 'rien à coller');
+});
+test('U473 où en est un voyage, et plus de « Bon vent ! » après le retour', () => {
+  const m = j => C.momentVoyage('2027-08-21', '2027-08-28', j);
+  assert.deepEqual(['2027-08-20', '2027-08-21', '2027-08-28', '2027-08-29'].map(m), ['avenir', 'encours', 'encours', 'fini']);
+  assert.equal(C.momentVoyage('', '', '2027-01-01'), 'avenir');
+  const d = new Date(2027, 7, 21, 14).getTime(), r = new Date(2027, 7, 28, 8).getTime(), a = j => C.compteARebours(d, new Date(2027, 7, j, 20).getTime(), r);
+  assert.equal(a(28), 'Bon vent !'); assert.equal(a(29), 'Croisière terminée');
+});
+test('U476 menu du skipper : trois groupes, rien de perdu, autre écran intact', () => {
+  const t = ['Annonce à l\'équipage', 'Carnet', 'Suivi', 'Lien visiteur (lecture seule)', 'Mode skipper ✓', 'Le voyage', 'Voyages passés : qui peut lire', 'Mon compte', 'Bloc inconnu'];
+  const h = C.menuGroupes('<h2>Skipper</h2>' + t.map((x, i) => '<h3>' + x + '</h3><p>b' + i + '</p>').join(''));
+  assert.deepEqual([...h.matchAll(/<h3 class="skg">(.*?)<\/h3>/g)].map(x => x[1]), ['L\'équipage', 'Le voyage', 'Mon compte']);
+  t.forEach((_, i) => assert.ok(h.includes('<p>b' + i + '</p>')));
+  assert.ok(h.indexOf('b3<') < h.indexOf('b5<') && h.indexOf('b5<') < h.indexOf('b4<'), 'lien visiteur avec l\'équipage, compte à la fin');
+  assert.equal(C.menuGroupes('<h2>Le voyage</h2><h3>Carnet</h3>'), '<h2>Le voyage</h2><h3>Carnet</h3>');
+});

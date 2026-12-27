@@ -58,13 +58,16 @@ function wxLine(day){const w=DATA.wx[day],o=w&&BY[w.spot];
   return h+wxBoutons(day)}
 /* ---------- ce qu'on en montre ---------- */
 const wxDec=n=>String(n).replace(".",",");
+/* Ce que veut dire le tiret du tableau, une seule fois dessous : les mots ne tiennent pas dans une colonne (#473) */
+const wxSans=()=>{const L=joursVoyage().filter(d=>!DATA.wx[d]);if(!L.length)return'';const p=L.some(wxPassee),v=!L.every(wxPassee);
+  return'<p class="cnleg cnsl">– : '+(p?"pas de relevé":"")+(p&&v?", ou ":"")+(v?"jour à venir":"")+'</p>'};
 /* La semaine en barres : le vent le plus fort de chaque jour. Un jour passé sans relevé le dit. */
 function cnGraphe(){if(!joursVoyage().some(d=>DATA.wx[d]||wxPassee(d)))return"";
   return'<div class="cngraf"><div class="cnbars">'+joursVoyage().map(d=>{const w=DATA.wx[d],v=w&&wxVent(w),lib=esc(DAY[d].D.slice(0,3).toLowerCase())+'<br>'+cnNum(d);
     return'<button data-cn="jour" data-id="'+d+'" aria-label="'+esc(DAY[d].D+(w?" : vent jusqu'à "+v+" nœuds, "+WXNIV[wxNiveau(v)]:wxPassee(d)?" : pas de relevé":""))+'">'+
       '<u>'+(w?'<i class="cnv'+wxNiveau(v)+'" style="height:'+(6+Math.round(Math.min(v,30)*1.6))+'px"></i>':'')+'</u><b>'+lib+'</b>'+
       (w?'<span>'+WMO(w.code)+'</span><span>'+(w.wave===undefined?"–":wxDec(w.wave)+" m")+'</span><span>'+(w.dir===null?"·":'<em style="transform:rotate('+Math.round(w.dir)+'deg)">↓</em>')+'</span><span>'+(w.dir===null?"var.":dirTxt(w.dir))+'</span><strong>'+v+'</strong><small>'+(w.auto&&w.gust!==undefined?w.gust:"–")+'</small>'
-        :'<small class="cnsans">'+(wxPassee(d)?"pas de relevé":"à venir")+'</small>')+'</button>'}).join("")+'</div>'+
+        :'<small class="cnsans">–</small>')+'</button>'}).join("")+'</div>'+wxSans()+
     '<p class="cnleg">'+WXNIV.map((n,i)=>'<span><i class="cnv'+i+'"></i>'+n+'</span>').join("")+'</p><p class="cnleg">jour · ciel · houle · vent d\'où il vient · <b>max en nœuds</b> · rafales</p></div>'}
 /* La météo d'une journée sur sa page : en une phrase, puis matin, midi et soir quand elle est calculée. */
 function cnMeteoJour(d){if(WXE&&WXE.day===d)return wxForm(d);
