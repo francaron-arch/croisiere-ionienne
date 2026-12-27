@@ -18,7 +18,7 @@ import { accesVoyages } from '../v3/fb/voyages.js';
 
 const INV = createRequire(import.meta.url)('./voyage-invente.js');
 const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout }; vm.createContext(b);
-  vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'voyage-memoire.js', 'voyage-moteur.js'].map(f => readFileSync(new URL('../v3/' + f, import.meta.url), 'utf8')).join('\n') +
+  vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'voyage-memoire.js', 'voyage-histoire-regles.js', 'voyage-moteur.js'].map(f => readFileSync(new URL('../v3/' + f, import.meta.url), 'utf8')).join('\n') +
     ';Object.assign(globalThis,{voyFiltrer,voyImporter,voyLire,voyListe,voyGrande,voyEffacer,vyMemoire,voyIdDe});', b); return b; })();
 const plain = x => JSON.parse(JSON.stringify(x));
 const T = Date.now(), K = 'voyage-lire-' + T, CODE = 'codeskipper-test', sha = t => createHash('sha256').update(t).digest('hex');

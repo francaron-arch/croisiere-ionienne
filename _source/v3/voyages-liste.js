@@ -4,7 +4,7 @@
    Tout vit en mémoire et se lâche à la fermeture : rien du voyage dans le téléphone (ni localStorage, ni cache),
    sauf les voyages que la personne a choisi de garder (voyage-garder.js).
    pile : les écrans ouverts, du plus ancien au plus récent : {vue: "liste" | "cartes" | "annees" | "voyage" | "jour" | "carte" |
-   "import" | "neuf" (second-creer.js) | "retraits" | "partage" | "personnes" | "personne" | "lien", …}.
+   "import" | "histo" (voyage-histoire.js) | "neuf" (second-creer.js) | "retraits" | "partage" | "personnes" | "personne" | "lien", …}.
    Chaque écran compte pour un « retour » d'Android (LAYERS, fermer.js). */
 let VYB=null;
 const VYE={pile:[],liste:null,etat:"",couv:{},v:null,vEtat:"",grandes:{},photo:null,groupe:null,choix:null,imp:null,tour:0,tourV:0,tourL:0,msg:"",
@@ -54,6 +54,7 @@ function vyOuvrir(){const p=vyPanneau();VYE.pile=[{vue:"liste"}];VYE.msg="";p.cl
   setTimeout(()=>{const b=p.querySelector('[data-vy="fermer"]');if(b)b.focus()},60)}
 /* à la fermeture, tout est lâché : liste, voyage ouvert, images, carte */
 function vyFermer(){const p=$("vyP");vyLache();vyGStop();vyLienOte();VYE.pa=null;VYE.dec=null;VYE.auteurs=null;VYE.dem={};VYE.couvDe={};VYE.tourL++;VYE.etat="";VYE.pile=[];VYE.liste=null;VYE.couv={};VYE.v=null;VYE.grandes={};VYE.photo=null;VYE.groupe=null;VYE.choix=null;VYE.ch=null;VYE.co=null;VYE.fo=null;VYE.aj=null;VYE.defaire=[];vyImpArret();VYE.tour++;VYE.tourV++;VYE.occupe=false;
+  if(HI.recharge){location.reload();return} /* téléphone vidé pendant que ce panneau était ouvert */
   vyCarteOte();if(p){p.classList.remove("on");$("vyB").innerHTML="";$("vyZ").innerHTML="";$("vyZ").hidden=true}syncHist()}
 /* ouvrir un écran : la place de lecture de celui qu'on quitte est retenue, pour y revenir au même endroit */
 function vyVa(e){const h=vyHaut(),p=$("vyP");if(h)h.pos=p.scrollTop;
@@ -79,16 +80,18 @@ function vyRetour(){
   const n=vyHaut();if(!n){vyFermer();return}
   vyDessine();$("vyP").scrollTop=n.pos||0;syncHist();
   /* de retour sur la liste après un import ou un effacement : elle est relue */
+  if(n.vue==="histo")hiCharge(); /* des accès ont pu changer */
   if(n.vue==="liste"&&(VYE.relire||(!VYE.liste&&!VYE.etat))){VYE.relire=false;vyCharge()}
   else vyCouvReviens()}
 function vyDessine(){const h=vyHaut(),b=$("vyB");if(!h||!b)return;
   $("vyP").querySelector('[data-vy="retour"]').hidden=VYE.pile.length<2;
   b.className="vy-"+h.vue;
-  b.innerHTML=h.vue==="voyage"?vyVoyageHtml():h.vue==="jour"?vyJourHtml(h.d):h.vue==="carte"?vyCarteHtml():h.vue==="import"?vyImportHtml():h.vue==="neuf"?vyNeufHtml():h.vue==="retraits"?vyRetraitsHtml():h.vue==="choix"?vyChoixHtml():h.vue==="corriger"?vyCorrigeHtml(h.d):h.vue==="ajout"?vyAjoutHtml():h.vue==="partage"?vyPartageHtml():h.vue==="personnes"?vyPersonnesHtml():h.vue==="personne"?vyPersonneHtml(h.a):h.vue==="lien"?vyLienHtml():vyListeHtml(h.vue);
+  b.innerHTML=h.vue==="voyage"?vyVoyageHtml():h.vue==="jour"?vyJourHtml(h.d):h.vue==="carte"?vyCarteHtml():h.vue==="import"?vyImportHtml():h.vue==="neuf"?vyNeufHtml():h.vue==="histo"?hiHtml(h):h.vue==="retraits"?vyRetraitsHtml():h.vue==="choix"?vyChoixHtml():h.vue==="corriger"?vyCorrigeHtml(h.d):h.vue==="ajout"?vyAjoutHtml():h.vue==="partage"?vyPartageHtml():h.vue==="personnes"?vyPersonnesHtml():h.vue==="personne"?vyPersonneHtml(h.a):h.vue==="lien"?vyLienHtml():vyListeHtml(h.vue);
   vyAnnulDessine();if(h.vue==="voyage"&&VYE.v)vyGVoir();
   if(h.vue==="carte")vyCarteApres();if(h.vue==="corriger")vyCoApres()}
 /* quelque chose de tapé ou en train de partir : on demande avant de fermer l'écran */
 function vyPeutQuitter(){const h=(vyHaut()||{}).vue,F=VYE.fo,C=VYE.ch;
+  if(h==="histo")return hiQuitte();
   if(h==="neuf")return NE.occ?(toast("Création en cours : encore un instant"),false):!neSale()||confirm("Quitter sans créer le voyage ?");
   if(h==="corriger")return!VYE.co||!vyCoChange()||confirm("Quitter sans enregistrer ?");
   if(h==="ajout")return!F||!(F.texte||F.imgs.length)||confirm("Quitter sans envoyer ?");
@@ -101,6 +104,7 @@ function vyClic(e){const t=e.target.closest("[data-vy]");if(!t||t.disabled)retur
   else if(a==="aller")coVa(id)
   else if(a==="aller-ote"){const x=coListe()[+id.slice(1)];if(x)coRetire(x)}
   else if(/^ne(-|$)/.test(a))neClic(a,id)
+  else if(/^hi-/.test(a))hiClic(a)
   else if(a==="ouvrir")vyOuvreVoyage(id)
   else if(a==="groupe"){VYE.groupe=+id;vyDessine()}
   else if(a==="relire")vyCharge()
@@ -162,7 +166,7 @@ const vyTotal=L=>{let mn=0,sur=true;for(const v of L){mn+=v.mn||0;if(v.mnSur===f
 /* quitter l'import : il s'arrête entre deux photos ; une question restée à l'écran reçoit « non » (sinon l'import attendrait sans fin) */
 function vyImpArret(){const I=VYE.imp;if(!I)return;I.stop=true;const r=I.repond;I.repond=null;if(r)r(false);VYE.imp=null}
 /* une ligne d'état pour le skipper : import ou effacement resté en route */
-const vyEtatTxt=v=>v.etat==="retrait"?"Effacement inachevé":v.reprise?"Remplacement inachevé":v.etat==="import"?"Import inachevé":"";
+const vyEtatTxt=v=>v.id&&v.id===HI.id&&v.etat==="import"?(HI.mien?"Passage à finir":"Copie de la croisière, prête"):v.etat==="retrait"?"Effacement inachevé":v.reprise?"Remplacement inachevé":v.etat==="import"?"Import inachevé":"";
 function vyCarteVoyage(v,ouvrir){const img=VYE.couv[v.id],e=vyEtatTxt(v);
   return'<button class="vyc" data-vy="ouvrir" data-id="'+esc(v.id)+'"><span class="vyci" data-couv="'+esc(v.id)+'">'+(img?'<img src="'+esc(img)+'" alt="">':"")+'</span><span class="vyct">'+
     (e?'<i>'+esc(e)+'</i>':"")+(VYE.dem[v.id]?'<i>'+vyDemTxt(VYE.dem[v.id])+'</i>':"")+'<b>'+esc(v.titre)+'</b><span>'+esc(voyPeriode(v.debut,v.fin))+'</span><span>'+esc(voyMillesTexte({mn:v.mn||0,connu:v.mnSur!==false}))+'</span>'+(ouvrir===true?'<em>Ouvrir ›</em>':"")+'</span></button>'}

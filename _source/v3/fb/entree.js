@@ -5,7 +5,7 @@
    le même à l'octet près. La recette charge la sortie de ce fichier (_source/v3/fb/fb.js, fabriquée par
    build_repo.py --fb). Les ajouts retrouvent la connexion déjà ouverte par fb-entry.js, par le nom de l'appli. */
 import {getApp,getApps,initializeApp} from "firebase/app";
-import {getFirestore,initializeFirestore,connectFirestoreEmulator,doc,getDocFromServer,runTransaction,waitForPendingWrites,writeBatch,onSnapshot,serverTimestamp} from "firebase/firestore";
+import {getFirestore,initializeFirestore,connectFirestoreEmulator,doc,getDocFromServer,getDocsFromServer,collection,runTransaction,waitForPendingWrites,writeBatch,onSnapshot,serverTimestamp,terminate,clearIndexedDbPersistence} from "firebase/firestore";
 import {getAuth,connectAuthEmulator,GoogleAuthProvider,signInWithPopup,signInWithCredential,linkWithCredential} from "firebase/auth";
 import {accesVoyages} from "./voyages.js";
 import {makeFire as makeFire2} from "../../fb-entry.js";
@@ -87,6 +87,45 @@ export async function makeFire(cfg,K,emu,name){
     const o=await lu(b+"meta/owner");if(o&&o.uid!==uid)throw{code:"pris"};
     if(!o)try{await pose(b+"meta/owner",{uid})}catch(e){const r=await lu(b+"meta/owner");if(!r||r.uid!==uid)throw r?{code:"pris"}:e}
     await delai(runTransaction(db,async t=>{const r=doc(db,b+"voyage/contenu");if(!(await t.get(r)).exists())t.set(r,contenu)},{maxAttempts:1}),15000);return true};
+  /* Passer ce voyage en historique (ticket 407) : la marque histoire/<empreinte de la clé ouverte>. Tant qu'elle existe, la
+     base ne laisse lire et écrire que le propriétaire. Toujours l'empreinte de K, jamais un paramètre : d'ici, on ne peut
+     toucher à aucun autre voyage. La base ne vérifie pas laquelle on supprime (la règle ne regarde que son auteur), d'où
+     le refus, en recette, d'une clé qui n'est pas celle de la recette. Rien n'est mis en file : hors ligne, tout échoue. */
+  S.histoire=(()=>{const rec=name==="recette",non=e=>!!e&&e.code==="permission-denied",at=p=>doc(db,p);let h="";
+    const ref=async()=>{if(rec!==/^rec_/.test(K))throw{code:"recette"};
+        if(!h)h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(K)))].map(x=>x.toString(16).padStart(2,"0")).join("");return at("histoire/"+h)},
+      lu=async r=>{const s=await delai(getDocFromServer(r),10000);return s.exists()?s.data():null},
+      une=f=>delai(runTransaction(db,f,{maxAttempts:1}),12000),
+      pret=async()=>{if(navigator.onLine===false)throw{code:"unavailable"};if(!S.isGoogle())throw{code:"google"};
+        const r=await ref(),c=await S.chefDe(K);if(c.proprio<0||c.rattache<0)throw{code:"unavailable"};if(!c.proprio||!c.rattache)throw{code:"pas-chef"};
+        if(rec){const v=await S.chefDe(K.replace(/^rec_/,""));if(v.proprio<0||v.rattache<0)throw{code:"unavailable"};if(!v.proprio||!v.rattache)throw{code:"pas-chef"}}
+        return r},
+      /* le lien visiteur, coupé pour de bon : la base ne laisse pas poser la marque sans cela, et une vitrine rouverte par une
+         vieille version reviendrait à l'annulation. Ma fiche désigne d'abord ce voyage (un second voyage a pu la changer). */
+      coupe=async()=>{await une(async t=>{t.set(at("skippers/"+uid),{k:K})});
+        const c=await lu(at("trips/"+K+"/conf/pub")),vk=c&&typeof c.vk==="string"&&c.vk?c.vk:"";if(!c||(c.off===true&&!vk))return;
+        let la=false;if(vk)try{la=!!await lu(at("pub/"+vk))}catch(e){if(!non(e))throw e;la=true}
+        await une(async t=>{if(la)t.delete(at("pub/"+vk));t.set(at("trips/"+K+"/conf/pub"),{vk:null,off:true,at:Date.now()})})};
+    return{
+      /* la marque sur le serveur : null, ou {p: son auteur} ; une panne remonte */
+      async etat(){const d=await lu(await ref());return d?{p:String(d.p||"")}:null},
+      /* en direct, réponses du serveur seulement : le silence ne ferme ni n'ouvre rien. Rend la fonction qui arrête. */
+      suivre(cb,rate){let fin=null,mort=false;ref().then(r=>{if(!mort)fin=onSnapshot(r,{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache&&!s.metadata.hasPendingWrites)cb(s.exists()?{p:String(s.data().p||"")}:null)},rate)}).catch(rate);return()=>{mort=true;if(fin)fin()}},
+      /* les dossiers de la croisière, relus sur le serveur : {dossier: [fiches]} */
+      async lire(cols){try{await withTimeout(waitForPendingWrites(db),10000)}catch(_){throw{code:"unavailable"}}
+        const L=await Promise.all(cols.map(c=>delai(getDocsFromServer(collection(db,"trips/"+K+"/"+c)),30000)));return Object.fromEntries(cols.map((c,i)=>[c,L[i].docs.map(d=>({id:d.id,...d.data()}))]))},
+      async poser(){const r=await pret(),a=await lu(r);if(a){if(a.p!==uid)throw{code:"pris"};return true}
+        try{await withTimeout(waitForPendingWrites(db),10000)}catch(_){throw{code:"unavailable"}}
+        await coupe();
+        try{await une(async t=>{t.set(r,{p:uid,at:serverTimestamp()})})}catch(e){const b=await lu(r);if(!b||b.p!==uid)throw e} /* réponse perdue : on regarde */
+        return true},
+      async oter(){const r=await pret(),a=await lu(r);if(!a)return true;if(a.p!==uid)throw{code:"pris"};
+        await coupe();
+        try{await une(async t=>{t.delete(r)})}catch(e){if(await lu(r))throw e}
+        return true},
+      /* Vider la copie Firebase de ce téléphone (équipier d'un voyage fermé). Ce qui attendait est d'abord parti ou refusé.
+         Faux : une autre fenêtre est ouverte, à refaire plus tard. Ensuite, S ne sert plus : l'appelant recharge. */
+      async vider(){await withTimeout(waitForPendingWrites(db),20000);try{await terminate(db);await clearIndexedDbPersistence(db);return true}catch(e){return!!e&&e.code==="unimplemented"}}}})();
   /* Les voyages passés : S.ouvrirVoyages() ouvre leur connexion à part et pose S.voyages ; un échec se réessaie.
      Le démarrage de la croisière ne l'attend pas. */
   S.ouvrirVoyages=()=>ouvreVoyages(cfg,emu,name).then(v=>S.voyages=v);

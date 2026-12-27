@@ -463,6 +463,44 @@ const TESTS = [
     q.coupe = true; await q.reload({ waitUntil: 'load' }); await until(async () => await titre(q) === 'Le mien', 'copie du téléphone sans la base'); await click(q, '#goB'); await until(() => q.$('#cards .card'), 'programme sans la base');
     return [p, q];
   }],
+  ['F19', 'Recette, 3.0 : le skipper passe la croisière en historique ; l’équipier est fermé, son ajout parti trop tard lui est rendu, même appli rouverte ; la personne désignée la relit avec Google ; annulé, tout revient et la vraie croisière n’a pas bougé (#407)', async k => {
+    process.env.FIREBASE_AUTH_EMULATOR_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:' + EMU.auth;
+    /* l'appli se recharge d'elle-même quand la marque change : les deux rechargements peuvent se croiser */
+    const rouvre = async x => { await x.reload({ waitUntil: 'load' }).catch(async () => { await sleep(1500); await x.reload({ waitUntil: 'load' }); }); };
+    const site = siteRecette(), T = Date.now(), R = 'trips/rec_' + k, mel = n => n + '-' + T + '@example.com', cred = n => JSON.stringify({ sub: 'h-' + n + '-' + T, email: mel(n), email_verified: true });
+    const texte = (x, s) => x.evaluate(s => (document.querySelector(s) || {}).innerText || '', s), vu = (x, s, re, quoi, ms = 40000) => until(async () => re.test(await texte(x, s)), quoi, ms).catch(async e => { throw new Error(e.message + ' ; écran : ' + (await texte(x, s)).slice(0, 500)); });
+    const marque = async () => (await db.collection('histoire').get()).docs.filter(d => d.id === require('crypto').createHash('sha256').update('rec_' + k).digest('hex')).length, vraieM = async () => (await db.doc('histoire/' + require('crypto').createHash('sha256').update(k).digest('hex')).get()).exists;
+    const tout = async b => { const o = {}; for (const c of await db.doc(b).listCollections()) for (const d of (await c.get()).docs) if (!/^(usage|conf|skdev)$/.test(c.id)) o[c.id + '/' + d.id] = d.data(); return o; }, garde = (a, b) => Object.keys(a).filter(x => JSON.stringify(a[x]) !== JSON.stringify(b[x]));
+    await db.doc(R + '/crew/fran').set({ name: 'François', sk: true }); await db.doc(R + '/crew/paul').set({ name: 'Paul' });
+    const p = await phone(k, { sk: true, rec: true, site }), img = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#14a8bd'; g.fillRect(0, 0, 400, 300); return c.toDataURL('image/jpeg', .7); });
+    await db.doc(R + '/carnet/c9').set({ day: 'dim', text: 'Mot publié', img, by: 'paul', at: 5 });
+    /* le skipper : propriétaire Google de la vraie croisière et de sa recette */
+    await p.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; }, cred('sk')); await p.evaluate(k => { localStorage.setItem('ion27:v3', '1'); localStorage.setItem('ion27:me:' + k, 'fran'); }, k); await rouvre(p);
+    const uid = (await until(() => admin.auth().getUserByEmail(mel('sk')), 'compte relié', 30000)).uid; for (const b of ['trips/' + k, R]) { await db.doc(b + '/skdev/' + uid).set({ code: 'codeskipper123' }); await db.doc(b + '/meta/owner').set({ uid }); }
+    await rouvre(p); await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper');
+    const q = await phone(k, { rec: true, site }); await q.evaluate(k => localStorage.setItem('ion27:me:' + k, 'paul'), k); await rouvre(q); await vu(q, '#splash', /Paul/, 'équipier reconnu');
+    const avant = await tout(R), vraie = await tout('trips/' + k);
+    /* copie, une personne désignée */
+    await click(p, '[data-skmenu]'); await until(() => p.$('#crB [data-histo]'), 'bouton du menu', 30000); await click(p, '[data-histo]'); await vu(p, '#vyB', /Connecte-toi avec le compte Google du skipper/, 'connexion demandée'); await p.evaluate(c => { window.V3_GOOGLE_ESSAI = c; }, cred('sk')); await click(p, '[data-vy="hi-google"]'); await until(() => p.$('[data-vy="hi-copie"]'), 'écran', 30000); await click(p, '[data-vy="hi-copie"]'); await vu(p, '#vyB', /Prête : 1 photo/, 'copie prête', 60000); ok(!await marque(), 'marque posée par la copie');
+    await click(p, '[data-vy="hi-qui"]'); await until(() => p.$('#vyMel'), 'accès'); await p.type('#vyMel', mel('ami')); await click(p, '[data-vy="pa-add"]'); await click(p, '[data-vy="pa-prev"]'); await until(async () => (await db.collection('acces').where('a', '==', mel('ami')).get()).size === 1, 'accès dans la base');
+    const ami = await phone(k, { rec: true, site }), copie = async () => (await db.collection('voyages').where('proprio', '==', uid).get()).docs[0].data().etat; ok(await copie() === 'import', 'copie ouverte avant le passage');
+    /* l'équipier écrit pendant que la base ne lui répond plus ; le passage se fait ; il ferme et rouvre l'appli */
+    q.coupe = true; await q.setOfflineMode(true); await q.evaluate(() => { window.HIT.st().add('carnetp', { day: 'dim', text: 'Écrit au large', by: 'paul', at: 9 }); }); await sleep(1500);
+    await p.evaluate(() => history.back()); await until(() => p.$('[data-vy="hi-demande"]'), 'étape 3'); await click(p, '[data-vy="hi-demande"]'); await click(p, '[data-vy="hi-oui"]'); await vu(p, '#vyB', /La croisière est en historique/, 'passage', 60000); ok(await marque() === 1 && !await vraieM(), 'marque');
+    ok(!garde(avant, await tout(R)).length, 'croisière changée : ' + garde(avant, await tout(R)));
+    await q.setOfflineMode(false); q.coupe = false; await rouvre(q); await vu(q, '#hiA', /rangée en historique[\s\S]*Écrit au large/, 'ajout rendu à l’équipier'); ok(!(await db.collection(R + '/carnetp').get()).docs.some(d => d.data().text === 'Écrit au large'), 'écrit après le passage');
+    await sleep(4000); await rouvre(q); await vu(q, '#hiA', /Écrit au large/, 'toujours là'); ok(!/Mot publié|Titre/.test(await texte(q, 'body')), 'croisière encore lisible');
+    ok(await q.evaluate(() => new Promise(o => { const d = indexedDB.open('firestore/recette/demo-ion27/main'); d.onsuccess = () => { const b = d.result; if (!b.objectStoreNames.contains('remoteDocumentsV14')) { b.close(); return o(true); } const r = b.transaction('remoteDocumentsV14').objectStore('remoteDocumentsV14').getAll(); r.onsuccess = () => { b.close(); o(!JSON.stringify(r.result).includes('Mot publié')); }; }; d.onerror = () => o(true); })), 'contenu resté dans la copie du téléphone');
+    /* la personne désignée, équipière jusque-là : l'écran fermé la mène à la relecture, sans avoir allumé la 3.0 */
+    await vu(ami, '#hiA', /rangée en historique/, 'fermé en direct, sans recharger'); await sleep(3000); await ami.evaluate(c => { window.V3_GOOGLE_ESSAI = c; }, cred('ami')); await click(ami, '[data-hi="voy"]'); await click(ami, '[data-vy="google"]'); await vu(ami, '#vyB', /à la voile/i, 'voyage chez la personne désignée'); await click(ami, '#vyB .vyc[data-vy="ouvrir"]'); await until(() => ami.$('#vyB [data-vy="photo"]'), 'photo relue', 30000);
+    /* annuler : tout revient, la personne désignée ne lit plus la copie */
+    await click(p, '[data-vy="hi-annuler"]'); await until(async () => !(await marque()), 'marque ôtée', 40000); await rouvre(q); await vu(q, '#hiA', /est rouverte[\s\S]*Écrit au large/, 'rouverte'); await click(q, '[data-hi="ok"]'); await vu(q, '#splash', /Paul/, 'équipier de retour');
+    ok(!garde(avant, await tout(R)).length, 'pas revenu : ' + garde(avant, await tout(R))); ok(JSON.stringify(vraie) === JSON.stringify(await tout('trips/' + k)) && !await vraieM(), 'la vraie croisière a bougé');
+    ok(await copie() === 'import', 'copie restée ouverte'); await rouvre(ami); await until(() => ami.evaluate(() => !document.querySelector('#hiA') && !document.documentElement.classList.contains('hiF')), 'croisière rouverte chez la personne', 30000);
+    /* l'appli en production, sans la 3.0, devant la marque : elle reste debout (la base refuse, l'écran garde ce qu'il a) */
+    const v = await phone(k, { me: 'paul' }); await db.doc('histoire/' + require('crypto').createHash('sha256').update(k).digest('hex')).set({ p: uid, at: new Date() }); await rouvre(v); await sleep(3000); await enter(v); ok(await v.$('#cards .card'), 'appli en production vide');
+    return [p, q, ami, v];
+  }],
   ['F7', 'Lien visiteur coupé : le téléphone d’un autre skipper, revenu en ligne, ne le rouvre pas (#136)', async k => {
     const p = await phone(k, { sk: true, me: 'fran' }), b = await phone(k, { sk: true, me: 'fran' });
     for (const x of [p, b]) { await enter(x); await click(x, '#crewB'); await click(x, '#crT [data-cg="groupe"]'); await click(x, '#crT [data-ct="crew"]'); await click(x, '#crB [data-a="skMenu"]'); }
@@ -550,7 +588,7 @@ const TESTS = [
       console.log('✅ ' + id + ' ' + name);
     } catch (e) {
       failed++; console.log('❌ ' + id + ' ' + name + '\n   ' + e.message); phones = ouverts;
-      for (const p of ouverts) console.log('   écran : ' + await txt(p, '#toast') + ' | ' + p.logs.slice(-4).join(' / '));
+      for (const p of ouverts) console.log('   écran : ' + await txt(p, '#toast') + ' | ' + (await txt(p, '#vyB')).slice(0, 300) + ' | ' + p.logs.slice(-4).join(' / '));
     }
     for (const p of phones) await p.ctx.close();
   }

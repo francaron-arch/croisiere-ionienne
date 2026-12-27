@@ -1854,8 +1854,8 @@ test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis
 /* ---------- 3.0 : voyages passés (fonctions pures de _source/v3/voyage-format.js) ----------
    Voyage inventé (voyage-invente.js) : aucun lieu, titre ni personne réels. */
 const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout }; vm.createContext(b);
-  vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'voyage-memoire.js', 'voyage-moteur.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
-    ';Object.assign(globalThis,{voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche})', b);
+  vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'voyage-memoire.js', 'voyage-histoire-regles.js', 'voyage-moteur.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
+    ';Object.assign(globalThis,{voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche})', b);
   return b; })();
 const INV = require('./voyage-invente.js');
 const filtre = o => plain(VF.voyFiltrer(o));
@@ -2529,4 +2529,61 @@ test('U4428 restauration d\'un seul voyage : lui seul, avec ses petits dossiers 
   const sha = t => require('node:crypto').createHash('sha256').update(t).digest('hex'), T = { cleA: { crew: {} }, cleB: { crew: {} } }, R = { declares: { [sha('cleA')]: { p: 1 }, [sha('cleB')]: { p: 2 } }, histoire: { [sha('cleB')]: { v: 1 } } };
   const u = plain(BK.unVoyage(T, R, BK.repere('cleB'))); assert.deepEqual(Object.keys(u.trips), ['cleB']); assert.deepEqual(u.racine, { declares: { [sha('cleB')]: { p: 2 } }, histoire: { [sha('cleB')]: { v: 1 } } });
   assert.deepEqual(plain(BK.unVoyage(T, {}, BK.repere('cleA')).racine), {}); for (const r of ['', 'tous', '00000000', undefined]) assert.equal(BK.unVoyage(T, R, r), null);
+});
+
+/* ---------- 3.0 : passer en historique (voyage-histoire-regles.js, ticket 407) ---------- croisière inventée */
+const hiCroisiere = () => ({ cle: 'croisiere', titre: 'Croisière inventée', bateau: 'Bateau inventé',
+  jours: [{ id: 'j01', le: '2031-05-30', t: 'Arrivée', seq: ['base'], night: 'base', segs: [] },
+    { id: 'j02', le: '2031-05-31', t: 'Vers la baie', seq: ['criqueA', 'moulin', 'baie'], night: 'baie', segs: [{ vers: 'criqueA', mn: 3.14, pts: [[47, -3], [47.02, -3], [47.04, -3], [47.05, -3]] }, { vers: 'baie', mn: 4, pts: [[47.05, -3], [47.1, -3]] }] },
+    { id: 'j03', le: '2031-06-01', t: 'Retour', seq: ['base'], night: 'base', segs: [] }],
+  endroits: { base: { type: 'base', la: 47, lo: -3, nom: 'Port Inventé' }, criqueA: { type: 'bain', la: 47.05, lo: -3, nom: 'Crique' }, baie: { type: 'nuit', la: 47.1, lo: -3, nom: 'Baie' }, moulin: { type: 'rando', la: 47.1, lo: -3.01, nom: 'Moulin' }, autre: { type: 'nuit', la: 47.3, lo: -3, nom: 'Anse' } },
+  carnet: [{ id: 'AbC', day: 'j02', text: 'Bain', img: 'IMG1', by: 'eq1', at: 1, pos: { la: 47.051, lo: -3 } }, { id: 'abc', day: 'j02', text: 'Un mot seul', img: '', by: 'eq1', at: 2 }, { id: 'long', day: 'j03', text: 'm'.repeat(390), img: 'IMG2', by: 'skipper', at: 3 }],
+  propositions: [{ id: 'pr1', day: 'j02', text: 'Jamais publiée', img: 'IMG3', by: 'eq1', at: 4 }, { id: 'pr2', day: 'j02', text: 'mot proposé', img: '', by: 'eq1', at: 5 }],
+  meteo: { j02: { day: 'j02', kn: 8, kmax: 17, gust: 24, dir: 315, code: 2, t: 27, wave: .6, sea: 21 } }, bord: { j02: { dep: '08:00', arr: '15:30', moteur: 1.5, ev: [{ id: 'e', h: '10:00', x: 'Dauphins' }] } },
+  points: [{ day: 'j02', la: 47.301, lo: -3 }], notes: [{ id: 'eq1_baie', s: 'baie', by: 'eq1', t: 'Eau claire', at: 1 }, { id: 'eq1_disparu', s: 'disparu', by: 'eq1', t: 'Lieu retiré', at: 1 }], equipage: [{ id: 'eq1', name: 'Équipier' }, { id: 'eq2', name: 'Équipière' }] });
+test('U4070 historique (#407) : la croisière devient un voyage accepté par le filtre, sans rien perdre ni montrer de trop', () => {
+  const x = plain(VF.hiConvertit(hiCroisiere())), f = filtre(x.o); assert.ok(f.ok, f.erreur); assert.deepEqual(f.refus, []); assert.equal(f.nIgnores, 0);
+  const E = f.v.jours['2031-05-31'].etapes; assert.deepEqual(E.map(e => [e.nom, e.type, e.preuve]), [['Crique', 'bain', 'position'], ['Baie', 'nuit', 'saisi'], ['Anse', 'passage', 'position']], 'programme, puis l\'escale où l\'on est passé');
+  assert.equal(E[0].trajet.mnEstime, 3.1); assert.equal(E[0].trajet.points.length, 2); assert.ok(!E[2].trajet, 'trajet inventé');
+  assert.match(f.v.jours['2031-05-31'].note, /Moulin/); assert.equal(VF.voyMilles(f.v).mn, 7);
+  const P = Object.entries(f.v.photos), pub = P.filter(([i]) => x.ouvertes[i]); assert.equal(P.length, 3); assert.equal(pub.length, 2);
+  const non = P.find(([i]) => !x.ouvertes[i]); assert.equal(non[1].vis, 'moi'); assert.match(non[0], /^q-/); assert.equal(x.motsSeuls, 1);
+  assert.equal(pub.find(([, p]) => /Bain/.test(p.legende))[1].etape, E[0].id, 'photo à son étape'); assert.match(pub[0][1].legende, /Équipier/);
+  const T = VF.cleanVTextes(Object.entries(x.textes).map(([id, d]) => ({ id, ...d })), { debut: '2031-05-30', fin: '2031-06-01' });
+  assert.equal(T.length, Object.keys(x.textes).length, 'un texte refusé à la relecture'); assert.ok(T.some(t => t.texte.length === 390), 'mot long coupé sans être gardé entier');
+  assert.deepEqual(plain(VF.voyTextesDuJour(T, '2031-05-31', f.v.jours['2031-05-31'])).map(t => t.genre).sort(), ['bord', 'note', 'souvenir']);
+  assert.deepEqual(plain(VF.voyTextesSansJour(T, f.v.jours)).map(t => t.texte).sort(), ['Lieu retiré', 'Équipier, Équipière'], 'note d\'un lieu disparu perdue');
+  assert.ok(!f.v.voyage.vedettes.some(i => !x.ouvertes[i]), 'couverture jamais publiée'); assert.deepEqual(plain(VF.hiConvertit(hiCroisiere())), x, 'refaire la copie donne autre chose');
+});
+test('U4071 historique (#407) : météo, noms de document, tracé réduit', () => {
+  assert.deepEqual(plain(VF.hiMeteo({ kn: 8, kmax: 17, gust: 24, dir: 315, code: 2, t: 27, wave: .6, sea: 21 })), { ciel: 'voilé', tmax: 27, vent: 17, niveau: 3, ventDe: 'NO', rafales: 24, houle: .6, eau: 21 });
+  assert.equal(VF.hiMeteo({ kn: 5, dir: null, code: 0, t: 20 }).ventDe, undefined); assert.equal(VF.hiMeteo({ kn: 5, dir: 359, code: 0, t: 20 }).ventDe, 'N'); assert.equal(VF.hiMeteo(undefined), undefined);
+  for (const c of [0, 2, 3, 45, 61, 73, 81, 95]) assert.ok(VF.voyCielIco(VF.hiMeteo({ kn: 5, dir: 0, code: c, t: 20 }).ciel), 'ciel sans dessin : ' + c);
+  const n = VF.hiNoms('p-'); assert.notEqual(n('AbC'), n('abc')); assert.equal(n('AbC'), n('AbC')); assert.ok(VF.voyIdOk(n('É/._' + 'x'.repeat(80))));
+  assert.equal(VF.hiPoints(Array.from({ length: 200 }, (_, i) => [47, i / 100]), 60).length, 60); assert.equal(VF.hiPoints([[1, 1], [2, 2]], 60).length, 0);
+});
+const hiEssai = async (VY, C, o = {}) => { const x = VF.hiConvertit(C), f = VF.voyFiltrer(x.o); f.v.textes = x.textes; const images = {}; for (const i of Object.keys(x.images)) images[i] = async () => INV.jpeg({ l: 320 + Number(x.images[i].slice(3)) });
+  const b = await VF.voyImporter(VY, { v: f.v, images, refus: f.refus }, { hex: 'a'.repeat(64), rec: false, quand: 1000, encoder: async () => ({ grande: 'data:image/jpeg;base64,AAAA', vignette: 'data:image/jpeg;base64,AAAA', l: 320, h: 240 }), empreinte: async o => Buffer.from(o).toString('hex').slice(0, 64), ouvertes: x.ouvertes, prete: true, ...o }); return { b, v: f.v, id: b.id }; };
+test('U4072 historique (#407) : copie prête lue du seul skipper, puis complète ; publiée ensuite, une photo s\'ouvre ; un mot retiré s\'en va', async () => {
+  const VY = VF.vyMemoire({ moi: { uid: 'sk', google: true, mel: 'sk@example.com', chef: true }, enLigne: () => true }), C = hiCroisiere();
+  let r = await hiEssai(VY, C); const V = () => VY._etat().voyages[r.id]; assert.equal(V().fiche.etat, 'import', 'lisible avant le « oui »'); assert.equal(V().fiche.textes, true);
+  const ph = () => Object.fromEntries(Object.entries(V().cols.photos).map(([i, p]) => [i, p.ouverte])); assert.deepEqual(ph(), { 'p-abc': true, 'p-long': true, 'q-pr1': false });
+  let L = await VF.voyLire(VY, r.id, false); assert.deepEqual(plain(VF.hiManque(r.v, L, [])), []); assert.ok(L.textes.length >= 5);
+  assert.deepEqual(plain(VF.hiManque({ ...r.v, photos: { ...r.v.photos, perdue: {} } }, L, [])), ['1 photo']); assert.deepEqual(plain(VF.hiManque({ ...r.v, photos: { ...r.v.photos, perdue: {} } }, L, ['perdue'])), [], 'retirée exprès');
+  /* le skipper referme une photo ; la proposition est publiée ; le mot seul est effacé : la copie suivante suit */
+  await VY.lot(r.id, [['photos', 'p-long', { ouverte: false }, 'fusion']]);
+  C.carnet.push(C.propositions.shift()); C.carnet = C.carnet.filter(c => c.id !== 'abc'); r = await hiEssai(VY, C, { prete: false });
+  assert.equal(V().fiche.etat, 'complet'); assert.deepEqual(ph(), { 'p-abc': true, 'p-long': false, 'p-pr1': true }); assert.ok(!Object.values(V().cols.textes).some(t => t.texte === 'Un mot seul'), 'mot retiré encore lisible');
+  await VF.voyEffacer(VY, r.id, false); assert.ok(!Object.keys(V().cols.textes || {}).length, 'textes restés après l\'effacement');
+});
+test('U4073 historique (#407) : coupée à chaque écriture, la copie se reprend et finit identique', async () => {
+  const neuf = () => VF.vyMemoire({ moi: { uid: 'sk', google: true, mel: 'sk@example.com', chef: true }, enLigne: () => true }), temoin = neuf(), t = await hiEssai(temoin, hiCroisiere()), but = JSON.stringify(plain(temoin._etat().voyages[t.id].cols));
+  for (let n = 0; n < 12; n++) { const VY = neuf(); let reste = n; for (const m of ['creer', 'lot', 'majFiche']) { const f = VY[m]; VY[m] = async (...a) => { if (reste-- === 0) throw { code: 'unavailable' }; return f.apply(VY, a); }; }
+    await hiEssai(VY, hiCroisiere()).catch(() => {}); reste = Infinity; await hiEssai(VY, hiCroisiere()); const c = plain(VY._etat().voyages[t.id].cols), b = JSON.parse(but); assert.deepEqual([c.jours, c.lieux, c.photos, c.textes], [b.jours, b.lieux, b.photos, b.textes], 'coupure ' + n); }
+});
+test('U4074 historique (#407) : ce qui reste d\'un ajout refusé ; combien perdent l\'accès', () => {
+  const a = (...x) => plain(VF.hiAttente(...x)); assert.deepEqual(a('carnetp', 'set', { day: 'j01', text: 'Mon mot', by: 'eq1', img: 'data:image/jpeg;base64,AA', at: 5 }), { quoi: 'Souvenir', texte: 'Mon mot', img: 'data:image/jpeg;base64,AA' });
+  assert.equal(a('crew', 'set', { name: 'x' }), null); assert.equal(a('usage', 'set', { n: 1 }), null); assert.equal(a('carnet', 'set', { day: 'j01', wx: { kn: 5 }, spot: 'baie' }), null, 'météo automatique');
+  assert.match(a('polls', 'upd', { 'votes.eq1': 1 }).texte, /choix/); assert.match(a('docs', 'del').texte, /Suppression/); assert.equal(a('constructor', 'set', { t: 'x' }), null);
+  assert.deepEqual([VF.hiPerdent(9, 6), VF.hiPerdent(9, 9), VF.hiPerdent(3, 5)], [3, 0, 0]);
 });

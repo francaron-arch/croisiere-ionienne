@@ -115,3 +115,12 @@ body:has(#coA) :is(#whoM,#nvM,#instM){display:none!important}
 .coV{margin:0 0 10px}.coV .vyc{margin-bottom:4px}.coV .btn{min-height:44px}
 #neF{display:flex;flex-direction:column;gap:10px}#neF summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}
 html.second .flight,html.second #boatGal,html.second #boatGal+.hint2,html.second #spCred{display:none}
+/* passer en historique (ticket 407) : écran d'un voyage fermé, équipage et adresses côte à côte */
+#hiA{position:fixed;inset:0;z-index:59;overflow:auto;background:var(--bg);color:var(--ink);padding:max(60px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+#hiA>*{max-width:480px;margin-left:auto;margin-right:auto}#hiA h1{font:900 26px var(--fh)}#hiA h2{font:900 18px var(--fh);margin-top:28px}#hiA .btn{min-height:44px}
+body:has(#hiA) :is(#whoM,#nvM,#instM){display:none!important}
+.hil{list-style:none;padding:0}.hil li{border-top:1px solid var(--line);padding:12px 0}.hil p{margin:4px 0 8px;white-space:pre-line;overflow-wrap:anywhere}.hil img{display:block;max-width:100%;max-height:240px;border-radius:12px;margin:0 0 8px}
+.hiq{display:grid;grid-template-columns:1fr 1.4fr;gap:12px}.hiq h3{margin-top:0}.hiq p{overflow-wrap:anywhere}.vytx .vytxt{white-space:pre-line}
+#hiA h1:focus{outline:0}.hik{margin:0 0 14px;padding-left:20px}.hik li{margin:0 0 8px}
+.hiM #splash .sbt .ghost{padding-left:8px;padding-right:8px;font-size:14px}
+#hiL{margin:0 0 8px;font-weight:800;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}

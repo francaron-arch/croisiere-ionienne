@@ -51,16 +51,17 @@ if(CO){
 /* Ce que « Mes voyages » en montre : le principal (si le téléphone a son lien ; un visiteur, seulement s'il a un second voyage), puis les seconds. id : « p » ou « s<rang> »,
    jamais la clé, qui n'a rien à faire dans la page. */
 function coAVenir(){const p=coPrincipal(),L=coListe(),R=[];
-  if(CO?p.k||p.v:TK||(VIS&&L.length))R.push({id:"p",ici:!CO,titre:COP.nom,debut:COP.jours[0].le,fin:COP.jours[COP.jours.length-1].le,centre:{a:COP.la,o:COP.lo},ph:COP.ph,vis:CO?!p.k:VIS});
-  L.forEach((x,i)=>{const f=x.f,ici=!!CO&&!CO.ap&&coId(x)===coId(CO);R.push({id:"s"+i,ici,titre:f?f.nom:"Voyage pas encore ouvert",debut:f?f.jours[0].le:"",fin:f?f.jours[f.jours.length-1].le:"",centre:f?{a:f.base.la,o:f.base.lo}:null,ph:"",vis:x.q==="x"})});
+  if(CO?p.k||p.v:TK||(VIS&&L.length))R.push({id:"p",ici:!CO,titre:COP.nom,debut:COP.jours[0].le,fin:COP.jours[COP.jours.length-1].le,centre:{a:COP.la,o:COP.lo},ph:COP.ph,vis:CO?!p.k:VIS,hist:p.k?hiDe(p.k):""});
+  L.forEach((x,i)=>{const f=x.f,ici=!!CO&&!CO.ap&&coId(x)===coId(CO);R.push({id:"s"+i,ici,titre:f?f.nom:"Voyage pas encore ouvert",debut:f?f.jours[0].le:"",fin:f?f.jours[f.jours.length-1].le:"",centre:f?{a:f.base.la,o:f.base.lo}:null,ph:"",vis:x.q==="x",hist:x.q==="w"?hiDe(x.k):""})});
   /* le programme en base peut avoir changé le nom ou les dates de l'Ionienne ouverte */
   if(!CO&&R.length&&R[0].id==="p")Object.assign(R[0],{titre:VOYAGE.nom,debut:VOYAGE.jours[0].le,fin:VOYAGE.jours[VOYAGE.jours.length-1].le});
   return R}
 function coCarte(v){return'<div class="coV"><button class="vyc vyav" data-vy="aller" data-id="'+v.id+'"><span class="vyci">'+(v.ph&&img(v.ph)?'<img src="'+esc(img(v.ph))+'" alt="">':"")+'</span><span class="vyct">'+(v.ici?"<i>Ouvert</i>":"")+"<b>"+esc(v.titre)+"</b><span>"+esc(v.debut?voyPeriode(v.debut,v.fin):"")+(v.vis?" · en visiteur":"")+"</span>"+(v.ici?"":"<em>Ouvrir ›</em>")+"</span></button>"+
     (v.id==="p"?"":'<button class="btn s sm" data-vy="aller-ote" data-id="'+v.id+'">Retirer de ce téléphone</button>')+"</div>"}
-function coListeHtml(){const L=coAVenir();return(L.length?"<h3>À venir</h3>"+L.map(coCarte).join(""):"")+coNeufCarte()}
+function coListeHtml(){const T=coAVenir(),L=T.filter(v=>!v.hist),H=T.filter(v=>v.hist); /* en historique (ticket 407) : relue plus bas, dans les voyages passés */
+  return(L.length?"<h3>À venir</h3>"+L.map(coCarte).join(""):"")+coNeufCarte()+(H.length?'<p class="hint2">'+H.map(v=>esc(v.titre)+" : en historique"+(v.hist==="mien"?', <button class="lnk" data-vy="aller" data-id="'+v.id+'">revoir la croisière en lecture seule</button>':"")).join("<br>")+"</p>":"")}
 /* pour la carte de tous les voyages (vyToutesHtml) : même forme qu'un voyage passé */
-function coPoints(){return coAVenir().filter(v=>v.centre).map(v=>({...v,etat:"complet",avenir:true}))}
+function coPoints(){return coAVenir().filter(v=>v.centre&&!v.hist).map(v=>({...v,etat:"complet",avenir:true}))}
 
 /* ---------- changer de voyage ---------- */
 function coVa(id){const v=coAVenir().find(x=>x.id===id);if(!v)return;if(v.ici){if($("vyP")&&on("vyP")){vyFermer();enter()}return}

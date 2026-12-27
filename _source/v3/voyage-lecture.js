@@ -61,12 +61,12 @@ const vyImg=(p,cls)=>'<img'+(cls?' class="'+cls+'"':"")+' src="'+esc(VYE.grandes
 function vyVoyageHtml(){const v=VYE.v;
   if(VYE.vEtat==="charge")return'<p class="hint2 vyatt" role="status">J\'ouvre le voyage…</p>';
   if(!v)return'<div class="empty">'+(VYE.vEtat==="quota"?"La base a atteint sa limite pour aujourd'hui. Réessaie demain.":VYE.vEtat==="panne"?"Ça n'a pas marché. Réessaie dans un instant.":"Il faut du réseau pour ouvrir ce voyage.")+'<br><button class="btn s sm" data-vy="reessayer">Réessayer</button></div>';
-  const f=v.fiche,V=vyVedettes(),dates=voyDates(f.debut,f.fin),mi={mn:f.mn||0,connu:f.mnSur!==false},e=v.mien?vyEtatTxt(f):"";
+  const f=v.fiche,V=vyVedettes(),dates=voyDates(f.debut,f.fin),mi={mn:f.mn||0,connu:f.mnSur!==false},e=v.mien?vyEtatTxt(Object.assign({id:v.id},f)):"",copie=v.id===HI.id&&f.etat==="import";
   let h='<figure class="cnhero vyhero">'+(V[0]?'<button class="vyph" data-vy="photo" data-id="'+esc(V[0].id)+'" aria-label="Ouvrir la photo">'+vyImg(V[0])+'</button>':'<div class="vysans"></div>')+
     '<div><h2>'+esc(f.titre)+'</h2><span>'+esc(voyPeriode(f.debut,f.fin))+(f.bateau?' · '+esc(f.bateau):"")+'</span></div></figure>';
   if(V.length>1)h+='<div class="vyved">'+V.slice(1,3).map(p=>'<button class="vyph" data-vy="photo" data-id="'+esc(p.id)+'" aria-label="Ouvrir la photo">'+vyImg(p)+'</button>').join("")+'</div>';
   if(v.copie)h+='<p class="alr vycop" role="status">Copie du téléphone</p>';
-  if(e)h+='<p class="alr" role="status">'+esc(e)+(f.etat==="retrait"?' : touche « Effacer ce voyage » pour finir.':' : reprends-le avec le même fichier, depuis « Importer un voyage ».')+'</p>';
+  if(e)h+='<p class="alr" role="status">'+esc(e)+(copie?' : toi seul la lis pour l\'instant.':f.etat==="retrait"?' : touche « Effacer ce voyage » pour finir.':' : reprends-le avec le même fichier, depuis « Importer un voyage ».')+'</p>';
   h+='<p class="vyres">'+(f.zone?'<b>'+esc(f.zone)+'</b> · ':"")+esc(voyMillesTexte(mi))+' · '+esc(voyMeteoTexte(f.meteo))+'</p>';
   {const eau=voyEau(v.jours);if(eau!==null)h+='<p class="vyeau">💧 Eau de mer : <b>'+eau+' °C</b></p>'}
   if(f.resume)h+='<p class="vytxt">'+esc(f.resume)+'</p>';
@@ -83,6 +83,7 @@ function vyVoyageHtml(){const v=VYE.v;
     return'<button class="cnjour'+(p?"":" lieu vyjs")+'" data-vy="jour" data-id="'+d+'">'+(p?'<img src="'+esc(p.img)+'" alt="" loading="lazy">':"")+
       vyPastille(m)+
       '<b>'+esc(voyJourNom(d))+'</b><span>'+esc(noms.join(" · ")||"Rien de connu ce jour-là")+(n?' · '+n+(n>1?" photos":" photo"):"")+'</span></button>'}).join("");
+  h+=vyTextesHtml(voyTextesSansJour(v.textes,v.jours));
   h+='<div id="vyG" class="vygarde">'+vyGHtml()+'</div>';
   /* pour le skipper seul : ce qui a été supposé à la reprise, la place prise, effacer */
   if(v.mien&&!v.copie){
@@ -131,7 +132,10 @@ function vyJourHtml(d){const v=VYE.v;if(!v)return"";const f=v.fiche,dates=voyDat
     (x.e.note&&!voyEtapeInconnue(x.e)?'<p class="vytxt">'+esc(x.e.note)+'</p>':"")+(x.photos.length?vyVignettes(x.photos):"")+'</section>').join("");
   if(J.reste.length)h+='<section class="vyet"><h3>'+(J.etapes.length?"Autres photos du jour":"Photos du jour")+'</h3>'+vyVignettes(J.reste)+'</section>';
   if(!P.length)h+='<p class="hint2 vynp">Pas de photo ce jour-là.</p>';
-  return h+vyAjoutsHtml(d)+(v.mien&&!v.copie&&f.etat==="complet"?'<button class="btn s vybc" data-vy="corriger" data-d="'+d+'">✏️ Corriger cette journée</button><button class="btn s vybc" data-vy="choix" data-d="'+d+'">Choisir les photos de ce jour</button>':"")+'<button class="btn s vybc" data-vy="carte">🗺️ Carte du voyage</button>'}
+  return h+vyTextesHtml(voyTextesDuJour(v.textes,d,j))+vyAjoutsHtml(d)+(v.mien&&!v.copie&&f.etat==="complet"?'<button class="btn s vybc" data-vy="corriger" data-d="'+d+'">✏️ Corriger cette journée</button><button class="btn s vybc" data-vy="choix" data-d="'+d+'">Choisir les photos de ce jour</button>':"")+'<button class="btn s vybc" data-vy="carte">🗺️ Carte du voyage</button>'}
+
+/* les textes d'une croisière passée en historique (ticket 407) : souvenirs sans photo, notes d'équipage, livre de bord, équipage */
+function vyTextesHtml(L){return L.length?'<section class="vyet vytx">'+L.map(t=>{const l=t.lieu&&VYE.v.lieux[t.lieu];return'<div><h3>'+esc({souvenir:"Souvenir",note:"Note"+(l?" · "+l.nom:""),bord:"Livre de bord",equipage:"L'équipage"}[t.genre])+'</h3><p class="vytxt">'+esc(t.texte)+(t.nom?' <small>— '+esc(t.nom)+'</small>':"")+'</p></div>'}).join("")+'</section>':""}
 
 /* ---------- gestes dans un voyage ---------- */
 function vyClicVoyage(a,t){const id=t.dataset.id;

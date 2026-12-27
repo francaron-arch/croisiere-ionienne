@@ -233,13 +233,15 @@ function voyDocs(v,uid,quand){const R=voyResume(v),V=v.voyage,fiche={proprio:uid
   const jours={};for(const d of voyCles(v.jours)){jours[d]=Object.assign({},v.jours[d]);const ve=voyVedetteJour(v.photos,d);if(ve)jours[d].vedette=ve}
   /* un jour qui n'a que des photos existe aussi : la lecture le montre « sans étape connue » */
   for(const id of voyCles(v.photos)){const d=v.photos[id].jour;if(!jours[d]){jours[d]={};const ve=voyVedetteJour(v.photos,d);if(ve)jours[d].vedette=ve}}
+  /* textes : la croisière passée en historique seulement (ticket 407), jamais un fichier. La fiche le dit, pour ne lire ce dossier que s'il existe. */
+  const textes=v.textes||{};if(voyCles(textes).length)fiche.textes=true;
   const photos={},propose={};
   for(const id of voyCles(v.photos)){const p=v.photos[id],doc={jour:p.jour,ordre:p.ordre===undefined?9999:p.ordre};
     for(const k of["etape","lieu","legende","genre"])if(p[k]!==undefined)doc[k]=p[k];
     photos[id]=doc;
     /* proposition « voyage ou moi » et sa raison : pour le skipper seul, jamais dans la photo */
     propose[id]=p.pourquoiMoi?{vis:p.vis,pourquoi:p.pourquoiMoi}:{vis:p.vis}}
-  return{fiche,jours,lieux:v.lieux,photos,prive:{suppose:{liste:v.suppose},photos:{propose},voyage:{vols:V.vols||[]}}}}
+  return{fiche,jours,lieux:v.lieux,photos,textes,prive:{suppose:{liste:v.suppose},photos:{propose},voyage:{vols:V.vols||[]}}}}
 /* identifiant du voyage : calculé, pour que deux téléphones du même skipper tombent sur le même voyage.
    hex : SHA-256 de « compte:clé du fichier ». En recette, « rec- » devant. */
 function voyIdDe(hex,rec){return typeof hex==="string"&&/^[0-9a-f]{20,}$/.test(hex)?(rec?"rec-":"")+hex.slice(0,20):""}
@@ -266,7 +268,7 @@ function voyEtats(){return["import","complet","retrait","retire"]}
 function cleanVFiche(d){if(!d||typeof d!=="object")return null;const ctx={ignores:[],nIgnores:0,notes:{liens:0,coupes:0}},Mo=voyModeles(ctx);
   const f=voyChamps(d,Object.assign({},Mo.voyage,{etat:v=>voyEtats().indexOf(v)>=0?v:undefined,reprise:v=>v===true?true:undefined,format:v=>voyEntier(v,1,999)?v:undefined,
     proprio:v=>typeof v==="string"&&v.length<=128?v:undefined,mnSur:v=>v===true||v===false?v:undefined,nbJours:v=>voyEntier(v,0,99)?v:undefined,nbEtapes:v=>voyEntier(v,0,9999)?v:undefined,
-    maj:v=>voyNombre(v,0,1e14)?v:undefined,rev:voyRevOk,choisi:v=>v===true?true:undefined,
+    maj:v=>voyNombre(v,0,1e14)?v:undefined,rev:voyRevOk,choisi:v=>v===true?true:undefined,textes:v=>v===true?true:undefined,
     centre:v=>v&&voyNombre(v.a,-90,90)&&voyNombre(v.o,-180,180)?{a:v.a,o:v.o}:undefined,
     meteo:v=>{if(!v||typeof v!=="object")return undefined;const m={};for(const k of["vent","rafales","houle","tmin","tmax"])if(voyNombre(v[k],-30,200))m[k]=v[k];if(voyEntier(v.niveau,1,4))m.niveau=v.niveau;return m.niveau===undefined?undefined:m}}),ctx,"fiche");
   /* mnSur est un oui ou non : « faux » ne doit pas être pris pour « absent » */

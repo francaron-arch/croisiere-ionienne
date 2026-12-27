@@ -36,7 +36,7 @@ async function vyCompteVu(uid){if(!LS.get("ion27:vyc")||vyCompteCle()===uid)retu
 /* la fiche rangée → un voyage pour l'écran, repassé par les filtres ; null si sa forme n'est pas la nôtre */
 function vyGRelit(uid,r){if(!r||r.f!==VYGF||typeof r.id!=="string")return null;const fiche=cleanVFiche(r.fiche);if(!fiche||fiche.etat!=="complet")return null;delete fiche.proprio;
   const l=o=>Object.keys(o||{}).map(k=>Object.assign({},o[k],{id:k})),mien=r.mien===true;
-  return{id:r.id,uid,mien,copie:true,fiche,jours:cleanVJours(l(r.jours),fiche),lieux:cleanVLieux(l(r.lieux)),photos:voyVisibles(cleanVPhotos(r.photos,fiche),mien)}}
+  return{id:r.id,uid,mien,copie:true,fiche,jours:cleanVJours(l(r.jours),fiche),lieux:cleanVLieux(l(r.lieux)),textes:cleanVTextes(r.textes,fiche),photos:voyVisibles(cleanVPhotos(r.photos,fiche),mien)}}
 async function vyCopies(){const uid=vyCompteCle();if(!uid)return[];
   try{return(await vyGFais("readonly",o=>o("voyages").getAll(vyGPlage(uid+"/")))).map(r=>vyGRelit(uid,r)).filter(Boolean)}catch(_){return[]}}
 async function vyCopieLire(id){const uid=vyCompteCle();if(!uid)return null;
@@ -48,7 +48,7 @@ async function vyCopieImage(v,p){const uid=vyCompteCle();if(!uid||!p||(v.uid&&v.
 /* ---------- tenir à jour ----------
    v vient d'être lu sur le serveur : si ce voyage est gardé, la copie le suit. Une photo retirée, fermée ou changée en
    sort aussitôt ; une nouvelle compte comme manquante. */
-const vyGFiche=v=>({f:VYGF,id:v.id,mien:!!v.mien,fiche:v.fiche,jours:v.jours,lieux:v.lieux,photos:v.photos,quand:Date.now()});
+const vyGFiche=v=>({f:VYGF,id:v.id,mien:!!v.mien,fiche:v.fiche,jours:v.jours,lieux:v.lieux,textes:v.textes||[],photos:v.photos,quand:Date.now()});
 async function vyCopieMaj(v){const uid=vyCompteCle(),B=vyBase();if(!uid||!v||v.copie||v.uid!==uid||!B||B.moi().uid!==uid||v.fiche.etat!=="complet")return;
   try{await vyGFais("readwrite",o=>{const k=uid+"/"+v.id,g=o("voyages").getKey(k);g.onsuccess=()=>{if(g.result===undefined)return; /* pas gardé */
       o("voyages").put(vyGFiche(v),k);const c=o("images").getAllKeys(vyGPlage(k+"/"));c.onsuccess=()=>{for(const x of voyCopieEtat(uid,v.id,v.photos,c.result).enTrop)o("images").delete(x)}}})}
