@@ -311,7 +311,7 @@ async function skInit(){if(EQ||!ST||!ST.getOwner)return; /* mode équipier : auc
   const r=skRole({owner,uid:UID,device:ISSK,wasSk:ISSK});if(window.DBG)DBG.log("rôle skipper",r,"google:"+ST.isGoogle());
   if(r==="owner"){if(!ISSK)setSk(true)}else if(r==="no"&&ISSK)setSk(false);
   /* propriétaire sans rattachement : le lien skipper le refait, sinon aucun voyage ne se crée (#469) */
-  if(skRattacher({owner,uid:UID,code:SKC}))await attach();
+  if(navigator.onLine&&skRattacher({owner,uid:UID,code:SKC}))await attach(); /* sans réseau : au prochain lancement, sans faire attendre le menu */
   if(owner===null&&ISSK&&ST.isGoogle())await claimOwner();
   SKSUR=owner!==undefined;usageRole(owner);renderCrew()}
 /* Un téléphone skipper par code doit rester rattaché sous son compte du moment. Ce compte change

@@ -110,6 +110,6 @@ async function vyImporte(){const I=VYE.imp,B=vyBase();if(!I||I.encours||!I.p||!B
     I.raison=e&&e.code==="reseau"?"Import en pause : le réseau ne répond plus.":e&&e.code==="retrait"?"Ce voyage est en cours d'effacement : finis de l'effacer d'abord, depuis sa page.":
       e&&e.code==="fichier"?"Import en pause : le téléphone ne lit plus le fichier.":e&&e.code==="quota"?"Import en pause : la base a atteint sa limite pour aujourd'hui. Reprends demain.":"Import en pause : la base a refusé l'envoi."+
       /* rien n'est entré : le plus souvent, la base ne reconnaît pas ce compte comme skipper des deux croisières (#469) */
-      (b.photos+b.dejaLa?"":" « Vérifier mon compte », dans le menu du skipper, dit ce qui manque.");VYE.relire=true}
+      (b.photos+b.dejaLa||!e||e.code!=="refus"?"":" « Vérifier mon compte », dans le menu du skipper, dit ce qui manque.");VYE.relire=true}
   finally{I.encours=false;if(veille)try{veille.release()}catch(_){/* déjà relâché */}}
   if(VYE.imp===I&&(vyHaut()||{}).vue==="import")vyDessine()}
