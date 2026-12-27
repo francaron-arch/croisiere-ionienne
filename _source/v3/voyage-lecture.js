@@ -48,9 +48,10 @@ function vySortListe(msg){vyFoSauve();vyLache();vyGStop();VYE.tourV++;VYE.occupe
 /* La grande image : celle de la copie du téléphone si elle y est (même empreinte), sinon le serveur. */
 async function vyGrandeLit(v,id){const c=await vyCopieImage(v,v.photos.find(p=>p.id===id));if(c)return c;
   if(v.copie&&!vyBase())throw voyErreur("reseau");return voyGrande(vyBase(),v.id,id)}
-async function vyGrandeDe(photo,tour){const v=VYE.v;if(!v||VYE.grandes[photo])return;
+const VY_DEMANDES=new Set(); /* lectures en cours : un écran redessiné ne relit pas la même image */
+async function vyGrandeDe(photo,tour){const v=VYE.v,cle=tour+" "+photo;if(!v||VYE.grandes[photo]||VY_DEMANDES.has(cle))return;VY_DEMANDES.add(cle);
   try{const g=await vyGrandeLit(v,photo);if(tour!==VYE.tourV||!g||!VYE.v||!VYE.v.photos.some(p=>p.id===photo))return;VYE.grandes[photo]=g;
-    document.querySelectorAll('#vyB img[data-grande="'+photo+'"]').forEach(el=>{el.src=g})}catch(_){/* la vignette reste */}}
+    document.querySelectorAll('#vyB img[data-grande="'+photo+'"]').forEach(el=>{el.src=g})}catch(_){/* la vignette reste */}finally{VY_DEMANDES.delete(cle)}}
 /* les photos vedettes qu'on a le droit de voir, sinon la première photo visible */
 function vyVedettes(){const v=VYE.v,L=(v.fiche.vedettes||[]).map(id=>v.photos.find(p=>p.id===id)).filter(Boolean);return L.length?L:v.photos.slice(0,1)}
 /* la photo qui représente un jour : sa vedette si on la voit, sinon sa première photo visible */
@@ -121,7 +122,9 @@ function vyMiniCarte(d){const v=VYE.v,K=vyCarteModele(),R=d?K.reperes.filter(r=>
   /* un lieu où l'on passe deux fois dans la journée porte ses deux numéros (« 1·3 ») */
   const num=r=>{if(!d)return String(r.n);const E=v.jours[d]&&v.jours[d].etapes||[],N=[];for(let k=0;k<E.length;k++)if(r.etapes.indexOf(E[k].id)>=0)N.push(k+1);return N.length?N.join("·"):String(r.n)};
   return'<div class="vycarte vymini" data-vy="carte" role="button" tabindex="0" aria-label="Ouvrir la grande carte">'+vySvg({cadre,h:d?170:300,points:R.map(r=>({a:r.a,o:r.o,n:num(r),i:K.reperes.indexOf(r),nom:num(r)+". "+r.nom})),traits:T,action:"carte",label:d?"Carte de la journée":"Carte du voyage"})+'</div>'}
-function vyJourHtml(d){const v=VYE.v;if(!v)return"";setTimeout(friseCale);const f=v.fiche,dates=voyDates(f.debut,f.fin),j=v.jours[d],P=voyPhotosDuJour(v.photos,d),J=voyJournee(j,P,v.lieux),p=vyPhotoJour(d),mi=voyMillesJour(j);
+function vyJourHtml(d){const v=VYE.v;if(!v)return"";setTimeout(friseCale);
+  /* la photo de tête en grand (la vignette d'une photo en hauteur, étirée, est floue) : demandée à chaque ouverture, la vignette reste sans réseau */
+  {const t=vyPhotoJour(d);if(t)vyGrandeDe(t.id,VYE.tourV)}const f=v.fiche,dates=voyDates(f.debut,f.fin),j=v.jours[d],P=voyPhotosDuJour(v.photos,d),J=voyJournee(j,P,v.lieux),p=vyPhotoJour(d),mi=voyMillesJour(j);
   let h='<nav class="cnfrise vyfr" aria-label="Les jours">'+dates.map(k=>'<button data-vy="jour" data-id="'+k+'"'+(k===d?' class="on" aria-current="true"':"")+' aria-label="'+esc(voyJourNom(k))+'"><small>'+esc(voyJourNom(k,true))+'</small>'+(+k.slice(8))+(voyPhotosDuJour(v.photos,k).length?'<i></i>':"")+'</button>').join("")+'</nav>'+
     '<button class="btn s sm" data-vy="retour">‹ Le voyage</button>'+
     '<figure class="cnhero vyhero">'+(p?'<button class="vyph" data-vy="photo" data-id="'+esc(p.id)+'" aria-label="Ouvrir la photo du jour">'+vyImg(p)+'</button>':'<div class="vysans"></div>')+'<div><h2>'+esc(voyJourNom(d))+'</h2><span>'+esc(j&&j.titre||"")+'</span></div></figure>';

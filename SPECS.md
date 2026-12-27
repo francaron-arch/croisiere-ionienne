@@ -184,6 +184,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v3.0.4 (#373) : Skorpios, Egremni, Arkoudi et Gidaki sont placés sur l'eau, et les traits partent et arrivent au repère de leur escale, plus à terre. Les journées affichent les milles recalculés (mercredi environ 1 MN de moins, à vérifier à bord : Sarakiniko).
 - 🧪 v3.0.6 (#471) : les photos du bateau ont toutes la même hauteur ; dès qu'on fait défiler une fiche, le menu Skipper ou un voyage passé, un bandeau passe derrière « Accueil » et la croix ; aucun bouton ne touche ce qui le suit ; « ? » et « : » restent avec leur mot dans le quiz et « Eau et courses ».
 - 🧪 v3.0.6 (#473) : la frise des jours (carnet et voyages passés) tient sur une ligne qui défile ; dans les graphes de météo, un jour sans relevé est un tiret, expliqué une fois dessous ; après le retour l'accueil dit « Croisière terminée » ; « Mes voyages » range en « En cours », « À venir », « Terminé ».
+- 🧪 v3.0.6 (#498) : à l'ouverture d'une journée d'un voyage passé, la photo de tête est demandée en grand (la vignette s'affiche d'abord, et reste sans réseau).
 - 🧪 v3.0.6 (#476) : « Retirer du programme » est tout en bas de la fiche d'une escale, avec la même confirmation ; le menu Skipper est rangé en « L'équipage », « Le voyage », « Mon compte » ; « Rendre ces textes modifiables » remplace « Copier l'Ionienne dans la base ».
 
 ## Fiches
