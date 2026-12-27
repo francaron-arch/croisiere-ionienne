@@ -3452,7 +3452,7 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
     await p.$eval('#goCrew', e => { let n = e.querySelector('.cnt'); if (!n) { n = document.createElement('b'); n.className = 'cnt'; e.append(n); } n.textContent = '12'; });
     const m = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), v = document.getElementById('spVer'), l = [...document.querySelectorAll('#splash .sbt > button, #accB > button')].filter(e => e.offsetParent), c = r(document.querySelector('#goCrew .cnt')), o = r(document.getElementById('goCrew'));
       return { petits: l.filter(e => r(e).height < 42 || r(e).bottom > innerHeight).map(e => e.id), ordre: l.map(e => e.id).join(), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1 && e.id !== 'goCrew').map(e => e.id), cnt: c.right <= o.right && c.top >= o.top, ver: r(v).right <= innerWidth && r(v).bottom <= r(document.getElementById('accB')).top + 1, pas: document.querySelector('#todoH .pas').offsetHeight }; });
-    ok(!m.petits.length && m.ordre === 'goB,goVoy,goProg,goCrew,goInfo,goPlus' && !m.coupe.length && m.cnt && m.ver && m.pas <= 62, w + ' : accueil pas rangé ' + JSON.stringify(m));
+    ok(!m.petits.length && m.ordre === 'goB,goVoy,' + (h <= 600 ? 'instT,' : '') + 'goProg,goCrew,goInfo,goPlus' && !m.coupe.length && m.cnt && m.ver && m.pas <= 62, w + ' : accueil pas rangé ' + JSON.stringify(m));
   }
   for (const f of ['trip', 'after']) { await open(p, { me: 'paul', db: DBE(), query: '?local&phase=' + f }); ok((await L()) === 'carnet', f + ' : ' + await L()); }
   await open(p, { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }); ok(!(await txt(p, '#todoH')), 'visiteur');
