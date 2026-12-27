@@ -44,7 +44,7 @@ addEventListener("keydown",e=>{if(e.key!=="Escape")return;
     /* petite fenêtre ou placement au-dessus : Échap ne concerne pas le panneau */
     if(on("fondM")){e.preventDefault();e.stopImmediatePropagation();$("fondM").classList.remove("on");return}
     if(on("nvM")){e.preventDefault();e.stopImmediatePropagation();$("nvM").classList.remove("on");return}
-    if(on("whoM")||on("instM")||S.placing)return;
+    if(on("whoM")||on("instM")||on("plusM")||S.placing)return;
     if(xpRetour()||spotRetour()){e.preventDefault();e.stopImmediatePropagation();return}
     const r=$("retM")&&$("retM").classList.contains("on")?$("retM"):
     !$("sheet").classList.contains("on")?$("crewP").classList.contains("on")?$("crewP"):$("infoP").classList.contains("on")?$("infoP"):null:null;
@@ -68,6 +68,7 @@ const LAYERS=[
   [()=>on("retM"),()=>{if(quitPanel($("retM")))$("retM").classList.remove("on")}],
   [()=>on("nvM"),()=>$("nvM").classList.remove("on")],
   [()=>on("instM"),()=>$("instM").classList.remove("on")],
+  [()=>on("plusM"),()=>plusFerme()],
   [()=>on("fondM"),()=>$("fondM").classList.remove("on")],
   [()=>on("whoM"),()=>{$("whoM").classList.remove("on");afterWho=null}],
   [()=>!!S.placing,()=>$("placeX").click()],
@@ -111,7 +112,7 @@ addEventListener("popstate",()=>{
   if(k<HN){HN=k;if(openCount()>k){const top=LAYERS.find(l=>l[0]());if(top)top[1]()}}
   syncHist()});
 {const mo=new MutationObserver(syncHist),watch=el=>mo.observe(el,{attributes:true,attributeFilter:["class"]});
-  ["sheet","infoP","crewP","usP","whoM","nvM","instM","fondM","placeB","splash"].forEach(id=>watch($(id)));
+  ["sheet","infoP","crewP","usP","whoM","nvM","instM","plusM","fondM","placeB","splash"].forEach(id=>watch($(id)));
   /* le souvenir en grand et la fenêtre de remarque sont créés à la demande, au bout de la page */
   const creee=n=>{if(n.id==="retM")watch(n);else if(n.id==="dbgBox"||n.id==="chgBox")mo.observe(n,{attributes:true,attributeFilter:["style"]})};
   ["dbgBox","chgBox"].forEach(id=>{if($(id))creee($(id))});

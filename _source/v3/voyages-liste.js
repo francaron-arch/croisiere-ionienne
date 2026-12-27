@@ -57,7 +57,7 @@ function vyOuvrir(){const p=vyPanneau();VYE.pile=[{vue:"liste"}];VYE.msg="";p.cl
 /* à la fermeture, tout est lâché : liste, voyage ouvert, images, carte */
 function vyFermer(){const p=$("vyP");vyLache();vyGStop();vyLienOte();VYE.pa=null;VYE.dec=null;VYE.auteurs=null;VYE.dem={};VYE.couvDe={};VYE.tourL++;VYE.etat="";VYE.pile=[];VYE.liste=null;VYE.couv={};VYE.v=null;VYE.grandes={};VYE.photo=null;VYE.groupe=null;VYE.choix=null;VYE.ch=null;VYE.co=null;VYE.fo=null;VYE.aj=null;VYE.defaire=[];vyImpArret();VYE.tour++;VYE.tourV++;VYE.occupe=false;
   if(HI.recharge){location.reload();return} /* téléphone vidé pendant que ce panneau était ouvert */
-  vyCarteOte();if(p){p.classList.remove("on");$("vyB").innerHTML="";$("vyZ").innerHTML="";$("vyZ").hidden=true}syncHist()}
+  vyCarteOte();if(p){p.classList.remove("on");$("vyB").innerHTML="";$("vyZ").innerHTML="";$("vyZ").hidden=true}syncHist();if(typeof accDessine==="function")accDessine()}
 /* ouvrir un écran : la place de lecture de celui qu'on quitte est retenue, pour y revenir au même endroit */
 function vyVa(e){const h=vyHaut(),p=$("vyP");if(h)h.pos=p.scrollTop;
   /* liste, carte de tous les voyages, années : trois façons de voir le même écran, une seule à la fois */
@@ -221,8 +221,10 @@ function vyToutesHtml(L){const G=voyGroupes(L.filter(v=>v.etat==="complet"),.6),
    gardé (ion27:vyc). Jamais dans l'aperçu « comme mes proches ». Rien n'est demandé à la base ni à Google tant qu'on ne
    l'a pas touché : la croisière en cours ne change pas. */
 function vyEntree(){if($("goVoy"))return;
-  const b=document.createElement("button");b.className="ghost";b.id="goVoy";b.textContent="Mes voyages";b.onclick=()=>vyOuvrir();
-  $("goCrew").insertAdjacentElement("afterend",b)}
+  const b=document.createElement("button");b.className="ghost";b.id="goVoy";b.onclick=()=>vyOuvrir();
+  /* avec un second voyage à venir, l'écran ne montre pas que des voyages passés (#479) */
+  b.textContent=coListe().length?"⛵ Mes voyages ›":"⛵ Mes voyages passés ›";
+  $("goB").insertAdjacentElement("afterend",b)}
 function vyDemarre(){if(typeof APERCU!=="undefined"&&APERCU)return;
   const lien=voyLienId(location.hash);
   /* « retour » d'Android : un cran par écran ouvert, au-dessus de tout le reste */
