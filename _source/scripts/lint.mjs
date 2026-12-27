@@ -48,6 +48,7 @@ const list = d => readdirSync(join(R, d)).filter(f => /\.m?js$/.test(f)).map(f =
 
 const targets = [
   ...assemble().map(src => ({src, sourceType: 'script', globals: {...browser, ...data}})),
+  {src: lines('_source/v3/tot/secours.js'), sourceType: 'script', globals: {...browser, __UN_VOYAGE__: 'readonly'}},
   {src: lines('_source/sw.js'), sourceType: 'script', globals: {...globals.serviceworker, __FILES__: 'readonly'}},
   {src: lines('_source/fb-entry.js'), sourceType: 'module', globals: browser},
   ...list('_source/v3/fb').map(f => ({src: lines(f), sourceType: 'module', globals: browser})),

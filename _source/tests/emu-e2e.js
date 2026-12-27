@@ -51,7 +51,7 @@ function siteRecette() {
   srv.unref();
   return RECSITE = 'http://localhost:8766';
 }
-async function phone(k, { sk = false, me = null, vieuxFb = false, meteo = null, rec = false, site = null } = {}) {
+async function phone(k, { sk = false, me = null, vieuxFb = false, meteo = null, rec = false, site = null, panne = false } = {}) {
   const BASE = site || BASE0;
   const ctx = await browser.createBrowserContext();
   const p = await ctx.newPage(); p.errs = []; p.ctx = ctx; p.logs = []; ouverts.push(p);
@@ -76,6 +76,8 @@ async function phone(k, { sk = false, me = null, vieuxFb = false, meteo = null, 
   /* après la croisière, pour que ses journées soient finies */
   if (meteo) await p.evaluateOnNewDocument(() => { const R = Date, d = new R('2027-09-01T10:00:00+03:00').getTime() - R.now(); window.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + d); } static now() { return R.now() + d; } }; });
   await p.evaluateOnNewDocument((emu, k, me, rec) => { window.FIREBASE_EMU = emu; if (rec) window.RECETTE = true; if (me) localStorage.setItem('ion27:me:' + k, me); }, EMU, k, me, rec);
+  /* la 3.0 plante au démarrage, sur un écouteur qu'elle seule pose : l'appli se rouvre sans elle (#466) */
+  if (panne) await p.evaluateOnNewDocument(() => { const f = EventTarget.prototype.addEventListener; EventTarget.prototype.addEventListener = function (t, g, ...a) { if (t === 'hashchange' && /voyLienId/.test(String(g))) throw new Error("panne d'essai"); return f.call(this, t, g, ...a); }; });
   await p.goto(BASE + '/index.html#k=' + k + (sk ? '&s=codeskipper123' : ''), { waitUntil: 'load' });
   /* « isSk » est posé dès la lecture du lien : on attend que l'appareil soit rattaché dans la base */
   if (sk) {
@@ -524,6 +526,18 @@ const TESTS = [
     /* l'appli en production, sans la 3.0, devant la marque : elle reste debout (la base refuse, l'écran garde ce qu'il a) */
     const v = await phone(k, { me: 'paul' }); await db.doc('histoire/' + require('crypto').createHash('sha256').update(k).digest('hex')).set({ p: uid, at: new Date() }); await rouvre(v); await sleep(3000); await enter(v); ok(await v.$('#cards .card'), 'appli en production vide');
     return [p, q, ami, v];
+  }],
+  ['F21', 'Vraie appli, la 3.0 plante au démarrage : le skipper modifie une journée, enregistrée en base ; la vitrine déjà publiée n’est ni refaite ni coupée (#466)', async k => {
+    const skm = async x => { await enter(x); await click(x, '#crewB'); await click(x, '#crT [data-cg="groupe"]'); await click(x, '#crT [data-ct="crew"]'); await click(x, '#crB [data-a="skMenu"]'); };
+    const p = await phone(k, { sk: true, me: 'fran' }); await skm(p); await click(p, '#crB [data-a2="vis"]');
+    const vk = await until(async () => { const c = await read(k, 'conf/pub'); return c && c.vk; }, 'clé de la vitrine'), pub = async () => (await db.doc('pub/' + vk).get()).data(), avant = await until(pub, 'vitrine publiée', 25000);
+    await p.ctx.close(); ouverts.splice(ouverts.indexOf(p), 1);
+    const q = await phone(k, { sk: true, me: 'fran', panne: true }); ok(q.errs.some(e => /panne d'essai/.test(e)), 'la panne n’a pas eu lieu'); q.errs = q.errs.filter(e => !/panne d'essai/.test(e)); ok(!(await q.$('#goVoy')), '« Mes voyages » proposé');
+    await day(q, 'lun'); await click(q, '#cards [data-eday="lun"]'); await until(() => q.$('#dayF [name="t"]'), 'journée ouverte');
+    await q.evaluate(() => { const e = document.querySelector('#dayF [name="t"]'); e.value = 'Journée de secours'; e.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#dayF').requestSubmit(); });
+    await until(async () => ((await read(k, 'days/lun')) || {}).t === 'Journée de secours', 'journée en base'); await sleep(8000); /* le temps d'une publication automatique */
+    await click(q, '#crewB'); await click(q, '#crT [data-cg="groupe"]'); await click(q, '#crT [data-ct="crew"]'); await click(q, '#crB [data-a="skMenu"]'); await click(q, '#crB [data-a2="vis"]'); await until(async () => /attend que l'appli s'ouvre en entier/.test(await txt(q, '#toast')), 'refus dit');
+    ok((await pub()).at === avant.at && (await read(k, 'conf/pub')).vk === vk, 'vitrine refaite sans le voyage de la base'); return [q];
   }],
   ['F7', 'Lien visiteur coupé : le téléphone d’un autre skipper, revenu en ligne, ne le rouvre pas (#136)', async k => {
     const p = await phone(k, { sk: true, me: 'fran' }), b = await phone(k, { sk: true, me: 'fran' });

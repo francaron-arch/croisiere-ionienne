@@ -1579,6 +1579,21 @@ test('U3201 la 3.0 dans la vraie appli : tous ses fichiers y sont, sans interrup
   /* 4. aucun contenu d'un vrai voyage passé, ni photo, dans ce qui est publié : l'appli n'a que le code qui les lit */
   assert.ok(!/data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]{400}/.test(page), 'une photo est écrite dans la page');
 });
+test('U4660 ouverture de secours : les repères de la 3.0 sont dans la page de l’équipage, ce qui reste ne porte aucune de ses fonctions et les noms attendus par l’appli y sont (#466)', () => {
+  const R = path.join(__dirname, '..', '..'), page = fs.readFileSync(path.join(R, 'index.html'), 'utf8'), demo = fs.readFileSync(path.join(R, 'demo/index.html'), 'utf8');
+  for (const r of ['\n/*@appli*/\n', '\n/*@choix*/\n', '\n/*@fin-choix*/\n', '\n/*@v3*/\n', '\n/*@fin-v3*/\n', '\nwindow.OUVERT=true;']) assert.equal(page.split(r).length, 2, 'repère absent ou en double : ' + r.trim());
+  assert.ok(!demo.includes('ion27:secours') && !demo.includes('window.SECOURS'), 'la démo n’a pas la 3.0, ni son secours');
+  assert.ok(page.includes('ion27:secours') && page.trimEnd().endsWith('</html>') && page.includes('<!-- appli complète -->\n</body>'), 'fin de page');
+  /* la vraie fonction, sur la vraie page */
+  const src = fs.readFileSync(path.join(__dirname, '..', 'v3/tot/secours.js'), 'utf8'), un = fs.readFileSync(path.join(__dirname, '..', 'demo-page/un-voyage.js'), 'utf8').replace(/^(?:\/\/~.*\n)+/, '');
+  const f = new Function('UN_VOYAGE', /const NOTES=.*\n/.exec(src)[0] + /const APRES=[\s\S]*?;\\n';\n/.exec(src)[0] + /function sansLa3[\s\S]*?\n\n/.exec(src)[0] + 'return sansLa3')(un);
+  const i = page.indexOf('\n/*@appli*/\n'), t = f(page.slice(0, page.indexOf('</script>', i))); assert.doesNotThrow(() => new vm.Script(t), 'la page de secours ne se lit pas');
+  const v3 = path.join(__dirname, '..', 'v3'), js = d => fs.readdirSync(path.join(v3, d)).filter(x => /\.js$/.test(x)).map(x => path.join(d, x)), noms = [...js(''), ...js('tot')].flatMap(x => [...fs.readFileSync(path.join(v3, x), 'utf8').matchAll(/^(?:async )?function\s+([A-Za-z_$][\w$]*)\s*\(/gm)].map(m => m[1]));
+  assert.ok(noms.length > 200); assert.deepEqual(noms.filter(n => t.includes('function ' + n + '(')), []);
+  /* ce que l'appli appelle encore de choix.js est dans un-voyage.js : sinon la page de secours planterait aussi */
+  const appelle = [...new Set([...t.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?<![\w$.])(co[A-Z][A-Za-z]*)\(/g)].map(m => m[1]))]; assert.deepEqual(appelle.filter(n => !new RegExp('[,\\s]' + n + '=').test(un) && !new RegExp('(function|const|let) ' + n + '\\b').test(t)), []);
+  assert.throws(() => f('rien'), /repère absent/);
+});
 /* la fonction pure de « Vérifier mon compte » : quatre lignes, six en recette ; « non » accompagné de quoi faire */
 test('U3202 « Vérifier mon compte » : oui, non ou illisible pour chaque point ; la vraie appli ne parle ni de recette ni d’un autre voyage', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'mon-compte.js'), 'utf8'), f = /function cptLignes\(r,rec\)\{[\s\S]*?:\[\]\)\]\}/.exec(src)[0];

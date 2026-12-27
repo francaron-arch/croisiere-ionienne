@@ -339,6 +339,23 @@ class Flux(unittest.TestCase):
         self.assertIn("run-name: ${{ inputs.essai && 'Essai à blanc' || format('Mise en production {0}', inputs.version) }}", s)
         self.assertIn('\nname: Mise en production\n', s)  # nom attendu par suivi.yml
 
+    def test_deploy_rejoue_les_essais_de_la_demande_de_fusion(self):
+        """Un essai ajouté à checks.yml et oublié dans deploy.yml laisserait partir en production ce que personne n'a rejoué (#466)."""
+        def lit(f):
+            with open(os.path.join(R, '.github/workflows', f), encoding='utf-8') as h: return h.read()
+        fusion = set(re.findall(r'_source/tests/([\w-]+\.m?js)', lit('checks.yml'))); d = lit('deploy.yml')
+        self.assertGreaterEqual(len(fusion), 15)
+        self.assertEqual([f for f in sorted(fusion) if not re.search(r'(?m)^ {10}[^#\n]*\b' + re.escape(f), d)], [])
+        # la commande construite, jouée pour de vrai : elle enchaîne, dit ce qui manque et s'arrête au premier rouge
+        code = textwrap.dedent(d[d.index('          presents()'):d.index('          npx firebase emulators:exec', d.index('          presents()'))])
+        with tempfile.TemporaryDirectory() as t:
+            os.makedirs(t + '/_source/tests')
+            for f, s in (('a.js', 'process.exit(0)'), ('b.js', 'process.exit(3)'), ('c.js', 'require("fs").writeFileSync("vu","")')):
+                with open(t + '/_source/tests/' + f, 'w') as h: h.write(s)
+            r = lambda x: subprocess.run(['bash', '-e', '-c', code + x], cwd=t, capture_output=True, text=True)
+            v = r('suite a.js absent.js c.js'); self.assertEqual(v.stdout.strip(), 'node _source/tests/a.js && node _source/tests/c.js'); self.assertIn('absent.js', v.stderr)
+            self.assertNotEqual(r('bash -ec "$(suite a.js b.js c.js)"').returncode, 0); self.assertFalse(os.path.exists(t + '/vu'))
+
 
 class Garde(unittest.TestCase):
     """De vrais « git push » vers des dépôts locaux jetables : on vérifie ce que git refuse, pas un texte."""

@@ -5352,6 +5352,55 @@ T('E465', 'Fiche de la base supprimée autrefois : elle reste, et le trajet suit
   ok(await has(p, '#edF') && !(await has(p, '#edF [data-a="del"]')) && /ne se supprime pas/.test(await txt(p, '#edF')), 'la base peut encore être supprimée'); ok(/Pour partir d'ailleurs, change son nom et déplace-la/.test(await txt(p, '#edF')), 'rien ne dit comment changer de départ'); await p.$eval('#edF [data-a="cancel"]', e => e.click()); await sleep(400);
   return p;
 });
+
+/* ---------- ouverture de secours (#466) ---------- la panne est provoquée, jamais réelle : une ligne qui plante est ajoutée
+   à la page, à un endroit de la 3.0. En vrai : _source/v3/tot/secours.js. */
+const PANNE = 'throw new Error("panne d\'essai");';
+async function panne(p, avant, js = PANNE) {
+  const html = fs.readFileSync('index.html', 'utf8'); ok(html.split(avant).length === 2, 'endroit introuvable ou en double : ' + avant); p.charges = 0; await p.setBypassServiceWorker(true); /* sinon la copie hors ligne répondrait à la place */
+  p.removeAllListeners('request');
+  p.on('request', r => { const u = r.url(); if (/\/index\.html/.test(u)) { p.charges++; return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: html.replace(avant, () => js + avant) }); } if (u.startsWith(BASE)) return r.continue(); r.abort(); });
+}
+/* seule la panne provoquée est attendue : toute autre erreur fait échouer l'essai */
+const sansPanne = p => { const n = p.errs.length; p.errs = p.errs.filter(e => !/panne d'essai/.test(e)); return n - p.errs.length; };
+async function enSecours(p, ou) {
+  ok(sansPanne(p) > 0, ou + ' : la panne n\'a pas eu lieu'); ok(!p.errs.length, ou + ' : ' + p.errs.join(' | ')); ok(await vis(p, '#goB'), ou + ' : pas d\'accueil');
+  ok(!(await has(p, '#goVoy')) && !(await cls(p, 'html', 'second')), ou + ' : « Mes voyages » proposé, ou un second voyage à moitié ouvert'); ok(/Mes voyages.* manque/.test(await txt(p, '#toast')), ou + ' : rien ne dit ce qui manque : ' + await txt(p, '#toast'));
+  await enter(p); ok((await p.$$('#cards .card')).length > 3, ou + ' : programme absent'); ok((await p.$$('#dayBar [data-d="mar"]')).length === 1, ou + ' : jours absents ou en double');
+}
+T('E4660', 'Panne au démarrage de la 3.0, à cinq endroits : la croisière s\'ouvre quand même, sans « Mes voyages », et garde le prénom (#466)', async () => {
+  let p;
+  for (const [ou, avant] of [['choix du voyage', 'let CO=null,COID="";'], ['premier fichier', '\n/*@fin-v3*/'], ['second voyage', 'const coFitPts=fitPts'], ['historique', 'const hiSupp=suppBrancher;'], ['liste des voyages', '\nvyDemarre();\n']]) {
+    p = await page(); await panne(p, avant); await open(p, { me: 'paul', db: { crew: CREW }, wait: 3000 });
+    await enSecours(p, ou); ok(await p.evaluate(() => localStorage.getItem('ion27:me:demo')) === 'paul', ou + ' : prénom perdu');
+  }
+  await shot(p, 'E4660'); return p;
+});
+T('E4661', 'Un second voyage qui plante : l\'appli revient à la croisière, et la panne ne revient pas à l\'ouverture d\'après, où « Mes voyages » est là (#466)', async () => {
+  const K2 = 'secondvoyageinvente1', p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
+  await p.evaluate(k => { localStorage.setItem('ion27:voys', JSON.stringify([{ q: 'w', k, f: null }])); localStorage.setItem('ion27:ici', 'w:' + k); sessionStorage.clear(); }, K2);
+  await panne(p, 'const coFitPts=fitPts', 'if(CO)' + PANNE);
+  await p.goto('about:blank'); await p.goto(BASE + '/index.html?local', { waitUntil: 'load' }); await sleep(3000); await enSecours(p, 'choix gardé');
+  const etat = () => p.evaluate(() => [localStorage.getItem('ion27:ici'), sessionStorage.getItem('ion27:secours'), JSON.parse(localStorage.getItem('ion27:voys')).length, localStorage.getItem('ion27:k')].join());
+  ok(await etat() === ',,1,demo', 'notes du téléphone : ' + await etat());
+  await p.reload({ waitUntil: 'load' }); await sleep(2000); ok(sansPanne(p) === 0 && await has(p, '#goVoy'), 'la panne revient, ou « Mes voyages » manque encore');
+  /* le lien du second voyage, écrit comme aujourd'hui puis à l'ancienne : jamais la croisière sur les données d'un autre */
+  for (const h of ['#w=trips/' + K2, '#k=' + K2]) { await p.goto('about:blank'); await p.goto(BASE + '/index.html?local' + h, { waitUntil: 'load' }); await sleep(3000); await enSecours(p, h);
+    ok(!(await p.evaluate(() => location.hash)).includes(K2) && await etat() === ',,1,demo', h + ' : ' + await etat()); }
+  return p;
+});
+T('E4662', 'Panne hors ligne, et téléphone qui refuse de rien garder : l\'appli s\'ouvre, sans recharger en boucle (#466)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW }, wait: 4000 }); await p.reload({ waitUntil: 'load' }); await sleep(2500);
+  /* la page vient de la copie hors ligne : la panne passe par un écouteur que seule la 3.0 pose */
+  await p.evaluateOnNewDocument(() => { const f = EventTarget.prototype.addEventListener; EventTarget.prototype.addEventListener = function (t, g, ...a) { if (t === 'hashchange' && /voyLienId/.test(String(g))) throw new Error("panne d'essai"); return f.call(this, t, g, ...a); }; });
+  await p.setOfflineMode(true); await p.reload({ waitUntil: 'load' }).catch(() => {}); await sleep(3000); p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e)); await enSecours(p, 'hors ligne'); await p.setOfflineMode(false);
+  const q = await page(); await panne(q, '\nvyDemarre();\n'); await q.evaluateOnNewDocument(() => { for (const f of ['getItem', 'setItem', 'removeItem']) Storage.prototype[f] = () => { throw new Error('refusé'); }; });
+  await q.goto(BASE + '/index.html?local#k=demo', { waitUntil: 'load' }); await sleep(3000); ok(q.charges === 1, 'rechargée ' + q.charges + ' fois'); await enSecours(q, 'rien gardé'); return p;
+});
+T('E4663', 'Ouverture de secours chez le skipper ; une panne de l\'appli elle-même ne recharge qu\'une fois (#466)', async () => {
+  const p = await page(); await panne(p, '\nvyDemarre();\n'); await open(p, { sk: true, me: 'fran', db: { crew: CREW }, wait: 3000 }); await enSecours(p, 'skipper'); ok(await cls(p, 'html', 'isSk'), 'plus skipper');
+  const q = await page(); await panne(q, '/*@demo*/'); await open(q, { me: 'paul', wait: 3000 }); ok(sansPanne(q) >= 2 && q.charges <= 4, 'chargée ' + q.charges + ' fois'); return p;
+});
 T('E4650', 'Nuit du premier samedi changée : le dimanche part de là ; enregistrer sans rien toucher ne change aucun trait (#465)', async () => {
   const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await ouvreCarte(p);
   const tout = () => p.$$eval('#rtG .seg', l => l.map(g => g.dataset.s).join()), av = await tout();

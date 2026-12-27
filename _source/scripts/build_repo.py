@@ -61,9 +61,14 @@ chg=groupes+'window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</
 V3JS=sorted(glob.glob(S+'/v3/*.js'),key=lambda f:(os.path.basename(f)!='entree.js',f));V3CSS=sorted(glob.glob(S+'/v3/*.css'))  # entree.js d'abord : il protège le journal
 if REC: V3JS+=sorted(glob.glob(S+'/v3/essais/*.js'))
 def composer(T,data,chg,appv,suite={},essai='',autres={},voyages=False):
-    page=T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')+(''.join(lire(f) for f in V3CSS) if voyages else '')).replace('/*EXTJS*/','\n'.join(lire(S+'/'+f,suite,autres) for f in ('core.js','securite.js','brevet.js','ext.js'))+essai+(''.join('\n'+lire(f) for f in V3JS) if voyages else ''))
+    page=T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')+(''.join(lire(f) for f in V3CSS) if voyages else '')).replace('/*EXTJS*/','\n'.join(lire(S+'/'+f,suite,autres) for f in ('core.js','securite.js','brevet.js','ext.js'))+essai+('\n/*@v3*/'+''.join('\n'+lire(f) for f in V3JS)+'\n/*@fin-v3*/' if voyages else ''))
     # quel voyage ouvrir : posé avant tout calcul (ticket 441). La démo pose le sien au même repère (demo_page.py).
-    return demo_page.remplacer(page,'/*@demo*/\n',lire(S+'/v3/tot/choix.js')+'\n/*@demo*/\n') if voyages else page
+    if not voyages:return page
+    page=demo_page.remplacer(page,'/*@demo*/\n','/*@choix*/\n'+lire(S+'/v3/tot/choix.js')+'\n/*@fin-choix*/\n/*@demo*/\n')
+    # l'appli s'ouvre même si la 3.0 plante (ticket 466) : le bloc rend la main au rechargement de secours, secours.js le relance sans elle
+    page=demo_page.remplacer(page,'/*@appli*/\n(()=>{\n','try{window.SECOURS=sessionStorage.getItem("ion27:secours")==="1"}catch(_){/* stockage refusé */}\n/*@appli*/\n(()=>{if(window.SECOURS)return;\n')
+    un=json.dumps(lire(S+'/demo-page/un-voyage.js'),ensure_ascii=False).replace('</','<\\/')
+    return demo_page.remplacer(page,'<!-- appli complète -->','<script>\n'+lire(S+'/v3/tot/secours.js').replace('__UN_VOYAGE__',un)+'</script>\n<!-- appli complète -->')
 out=composer(T,data,chg,appv,essai='\n'+lire(S+'/demo.js') if REC else '',voyages=True)  # données d'essai : jamais dans la vraie appli
 open(D+'/index.html','w',encoding='utf-8').write(out)
 # La démo à partager (#345), dans demo/ : la même page sans la variante recette, les photos un cran plus haut.

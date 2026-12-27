@@ -708,6 +708,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 🧪 v3.0.0, 27/12/2026 : la 3.0 est dans l'appli elle-même, sans bouton « Essayer la 3.0 ». Ses fichiers sont dans `_source/v3/` ; la démo n'en porte rien. La recette garde en plus sa base inventée et ses prises d'essai (`_source/v3/essais/`), que la vraie appli n'a pas. U3201 le vérifie.
 - Quand la mise à jour arrive, je garde mon prénom, mes votes, mes badges et mon sac (E4611).
 - La connexion des voyages passés ne s'ouvre pas au lancement : seulement par « Mes voyages », le menu du skipper, ou pour envoyer un ajout écrit sans réseau, à la réouverture ou au retour du réseau.
+- 🧪 v3.0.1, 27/12/2026, ouverture de secours (#466) : si l'appli ne finit pas de s'ouvrir, elle se recharge une fois et se rouvre sans la 3.0, sur la croisière principale, réseau ou pas. Un message dit que « Mes voyages » manque et que le programme peut dater. L'ouverture suivante réessaie en entier, sans rouvrir le second voyage qui était choisi ; il reste dans la liste. Pendant ce temps, le lien visiteur garde sa dernière vue, sans être republié (E4660 à E4663, F21, U4660). Code : `_source/v3/tot/secours.js`, posé par `build_repo.py`.
 - Équipier sans compte désigné : « Mes voyages » montre la croisière et l'invitation à se connecter, aucun voyage passé. Visiteur : pas de bouton (F20).
 
 ### Vérifier mon compte (skipper)

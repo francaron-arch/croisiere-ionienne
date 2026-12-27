@@ -167,6 +167,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U450 | Règles de journée lues dans le voyage : une règle absente ne dit rien, le bon jour est nommé, vitesse du bateau (#450) | unit |
 | U3201 | La 3.0 dans la vraie appli (#461) : tous ses fichiers y sont, sans interrupteur ni outil d'essai ; la connexion des voyages ne s'ouvre pas au lancement ; la démo n'en porte rien | unit |
 | U3202 | « Vérifier mon compte » : oui, non ou illisible pour chaque point ; la vraie appli ne parle ni de recette ni d'un autre voyage | unit |
+| U4660 | Ouverture de secours : les repères de la 3.0 sont dans la page, ce qui reste ne porte aucune de ses fonctions et se lit ; la démo n'a rien de tout cela (#466) | unit |
 | U3951 | « Qui peut lire » un voyage passé (#395) : boutons selon la connexion (mode démo, connexion pas ouverte, pas de compte Google dans « Mode skipper », déconnecté, connecté, voyage choisi), saisie gardée au redessin, titres et adresses protégés, adresse retirée jamais réaffichée, voyage inventé proposé en recette seulement, un message qui dit quoi faire pour chaque erreur (sans promettre « rien n'a changé » hors réseau), compte différent de celui du mode skipper signalé ; les messages de la base sur un voyage passé sont masqués avant le journal de l'appli ; réponse perdue : geste reconnu passé si la liste relue montre l'adresse | unit |
 | U3960 | Voyages passés, 3.0 (#396) : paquet : vide, coupé, autre forme, trop long ; table des photos qui ne tombe pas juste | unit |
 | U3961 | Voyages passés, 3.0 (#396) : filtre : le voyage inventé passe entier ; format inconnu refusé avec un message | unit |
@@ -260,6 +261,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F18 | Recette, 3.0 : le skipper copie l'Ionienne dans la base et change un texte ; un équipier le voit à l'ouverture ; changé ailleurs, rien n'est écrasé ; base muette, la copie du téléphone (#440) | auto (émulateur) |
 | F19 | Recette, 3.0 : le skipper passe la croisière en historique ; l'équipier est fermé, son ajout parti trop tard lui est rendu, même appli rouverte, et la copie du téléphone est vidée ; la personne désignée la relit avec Google ; annulé, tout revient ; la vraie croisière n'a pas bougé ; l'appli d'aujourd'hui reste debout devant la marque (#407) | auto (émulateur) |
 | F20 | Vraie appli, 3.0, vraies règles : sans Google ou sans accès, aucun voyage passé ; une personne désignée voit le sien, jamais un voyage de la recette ; rien pour un visiteur ; quatre lignes « Vérifier mon compte » ; la croisière n'a pas bougé (#461) | auto (émulateur) |
+| F21 | Vraie appli, la 3.0 plante au démarrage : le skipper modifie une journée, enregistrée en base ; la vitrine déjà publiée n'est ni refaite ni coupée (#466) | auto (émulateur) |
 | F15 | Recette, 3.0, page branchée à l'émulateur avec les vraies règles et le vrai accès à la base : le skipper se connecte à part, importe un voyage inventé depuis « Mes voyages » (images sans donnée cachée, toutes fermées), le lit, voit sa carte ; une personne désignée le lit avec la seule photo ouverte, sans commande ; un compte non désigné ne voit rien ; rien n'est rangé dans les téléphones (#396, #397, #398, #400) | auto CI |
 | F14 | Suppression seule sans réseau, vraie base : annoncée, encore après réouverture, puis envoyée (#186) | auto (émulateur) |
 | F9 | Mesure d'usage : deux téléphones s'additionnent, hors ligne compris ; avec un ancien `fb.js`, rien ne bloque et rien n'est compté (#179) | auto (émulateur) |
@@ -486,6 +488,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E2753 | Visiteur : mêmes repères (#275) | auto |
 | E465 | Base supprimée autrefois : elle reste ; étape retirée, ordre et nuit changés déplacent le trait, les milles et le départ du lendemain (#465) | auto |
 | E4650 | Nuit du premier samedi changée : le dimanche part de là, base gardée ou non ; base retirée puis remise le vendredi : le samedi la garde ; enregistrer sans rien toucher ne change aucun trait (#465) | auto |
+| E4660 | Panne provoquée au démarrage de la 3.0, à cinq endroits : la croisière s'ouvre, sans « Mes voyages », avec le prénom (#466) | auto |
+| E4661 | Second voyage qui plante, choisi sur le téléphone ou ouvert par son lien : retour à la croisière ; à l'ouverture d'après, plus de panne et « Mes voyages » est là (#466) | auto |
+| E4662 | Panne hors ligne ; téléphone qui refuse de rien garder : l'appli s'ouvre, sans recharger en boucle (#466) | auto |
+| E4663 | Panne chez le skipper : il le reste ; une panne de l'appli elle-même ne recharge qu'une fois (#466) | auto |
 | E238 | Skipper : « Ce qui sert », quatre chapitres, détail, retour, sans prénom ni débordement (#238) | auto |
 | E2381 | « Ce qui sert » : rien pour un équipier, mêmes chiffres hors ligne, refus sans faux zéros (#238) | auto |
 | E2382 | « Ce qui sert » sans semaine, puis exemple marqué et jamais gardé (#238) | auto |
@@ -965,3 +971,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 27/12/2026 | 3.0 en préparation | Numéros loin de leurs lieux sur le fond détaillé (#463, vu par François sur son téléphone) : E3983 (nouveau). Le fond détaillé ne se charge pas dans les essais d'écran : l'essai pose des pastilles comme le moteur et vérifie la règle ; la mesure sur le vrai fond (écart nul, avant et après zoom) a été faite à la main |
 | 27/12/2026 | 3.0 en préparation | Matin, midi, soir dans la météo d'un voyage passé (#464) : U3983, E3978 (nouveaux) |
 | 27/12/2026 | v3.0.0 | La 3.0 entre dans l'appli, sans bouton d'essai (#461, #432) : F20, E4611, E4062 (nouveaux) ; trajets (#465) : E465, E4650 ; U3201, U3202, F13, F16, E4002, E4003, E4026, E4044, E4047, E4410, E4412, E4425, E4430 réécrits pour une 3.0 toujours présente ; E23 et E105 comptent le bouton « Mes voyages » de l'accueil ; E435 suit la fin de l'appli. Unitaires, écrans de l'appli et des voyages, et suites émulateur au vert. |
+| 27/12/2026 | v3.0.1 | Ouverture de secours (#466) : U4660, E4660 à E4663, F21 (nouveaux), qui échouent sans elle ; la mise en production rejoue les mêmes essais que la demande de fusion (`agentique-test.py`, 1 cas ajouté) ; phrase sur la base : E465. |
