@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.27.3
+Dans la vraie appli : 2.27.15
 
 ## 3.0.0 · 27/12
 - « Mes voyages », sur l'accueil : les voyages passés se relisent jour par jour, avec carte, météo et photos, par les seules personnes désignées.

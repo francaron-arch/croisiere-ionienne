@@ -120,7 +120,9 @@ if (!NOM) { await H.poser(); const O = join(dirname(fileURLToPath(import.meta.ur
   while (!fini) { try { assert.equal((await getDocs(collection(eq.db, B + '/carnet'))).size, 0, 'lisible pendant la remise'); } catch (e) { if (e.code !== 'permission-denied') throw e; refus++; } await new Promise(r => setTimeout(r, 15)); }
   assert.equal(await issue, 0, 'restauration en échec'); assert.ok(refus, 'jamais refusé'); outil('restore-voyages.mjs', un.replace('.json.gz', '.voyages.json.gz'), 'tous');
   assert.equal(await tout(REC + K), contenu, 'croisière remise différente'); await refuse(getDocs(collection(eq.db, B + '/carnet')), 'équipier après la remise');
-  outil('backup.mjs', deux); assert.match(outil('repetition.mjs', un, deux), /Voyages passés : 2 éléments restaurés comme attendu/); assert.ok(readFileSync(un).length);
+  outil('backup.mjs', deux); { /* les suites lancées avant ont pu laisser leurs voyages : au moins les deux d'ici, et le jour inventé relu dans la base */
+    const m = /Voyages passés : (\d+) éléments restaurés comme attendu/.exec(outil('repetition.mjs', un, deux)); assert.ok(m && +m[1] >= 2, 'répétition : ' + (m && m[1]));
+    assert.match(JSON.stringify(await (await fetch(REST + '/voyages/essai-h9/jours/2031-05-10', { headers: ADM })).json()), /Jour inventé/); } assert.ok(readFileSync(un).length);
   /* le code skipper n'est jamais copié, et ne se repose plus une fois le rôle remis : le propriétaire rouvre sans lui */
   await refuse(setDoc(at(B + '/meta/skkey'), { code: CODE }), 'code reposé'); assert.equal(await H.oter(), true);
   assert.equal(await H.etat(), null, 'le propriétaire reste dehors'); assert.equal((await getDocs(collection(eq.db, B + '/carnet'))).size, 1); await code(H.poser(), 'pas-chef', 'repasser demande le code');

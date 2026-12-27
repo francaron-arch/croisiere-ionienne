@@ -1,6 +1,6 @@
 # Design
 
-État au 26/12/2026. Décrit la v2.27.3, en service.
+État au 27/12/2026. Décrit la v2.27.15, en service.
 
 ## Principes
 
@@ -28,7 +28,7 @@
 | Journal des versions | on touche le numéro de version : versions rangées en groupes (titre, versions couvertes, trois lignes), « Voir les versions » déroule le détail ; tout est replié à chaque ouverture |
 | Nouveau dans l'appli | petite fenêtre quand un nouveau groupe du journal arrive : trois lignes, « OK », « Voir le détail » ; une fois par téléphone ; jamais à la première ouverture, ni pour le visiteur, l'aperçu ou la démo |
 
-Fenêtres à part : « Qui es-tu ? », installation, journal technique, « Une remarque sur l'appli » (aussi ouverte depuis Équipage ; elle renvoie vers Idées pour une plage ou un resto).
+Fenêtres à part : « Qui es-tu ? », installation, journal technique, « Une remarque sur l'appli » (aussi ouverte depuis Équipage ; elle renvoie vers Idées pour une plage ou un resto, et repropose un par un les messages qui n'ont pas pu partir).
 
 ## La navigation
 
