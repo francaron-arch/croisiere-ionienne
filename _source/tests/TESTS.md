@@ -231,6 +231,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4692 | Chef d'une croisière (#469) : propriétaire ET rattaché, lus tous les deux ; un doute ne suffit pas | unit |
 | U4693 | « Vérifier mon compte », création de voyages (#469) : chaque condition de la base sur sa ligne, oui, non ou illisible, avec le geste ; ni clé ni compte | unit |
 | U4694 | Import refusé (#469) : le message nomme l'écriture refusée ; créer et rouvrir sont distingués ; avant toute écriture, il parle du fichier, pas du compte | unit |
+| U4695 | Fiche du skipper (#469) : bonne si elle nomme une croisière dont on est le chef, et la vraie aussi pour une recette ; une clé de recette ou mal formée n'y entre jamais | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
 | U162 | Restauration : le lien visiteur du jour n'est ni écrit ni supprimé ; base perdue il est remis coupé ; clé mal formée ignorée (#274) | unit |
@@ -268,6 +269,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F21 | Recette ouverte sur une autre clé que la vraie appli : l'import d'un voyage neuf passe, la fiche du skipper écrite par la vraie appli n'est pas écrasée ; « Vérifier mon compte » y dit que la création est possible, et le geste quand la fiche est écrasée ou absente (#469) | auto (émulateur) |
 | F22 | Vraie appli, la 3.0 plante au démarrage : le skipper modifie une journée, enregistrée en base ; la vitrine déjà publiée n'est ni refaite ni coupée (#466) | auto (émulateur) |
 | F23 | Vraie appli, skipper propriétaire, lien visiteur actif : à l'ouverture, la fiche du skipper est réécrite avec cette croisière (#469) | auto (émulateur) |
+| F24 | Recette sur sa propre clé, fiche du skipper restée sur la recette : « Importer » y remet la croisière de la vraie appli du téléphone et l'import passe ; pas chef de cette croisière, la fiche ne bouge pas (#469) | auto (émulateur) |
 | F15 | Recette, 3.0, page branchée à l'émulateur avec les vraies règles et le vrai accès à la base : le skipper se connecte à part, importe un voyage inventé depuis « Mes voyages » (images sans donnée cachée, toutes fermées), le lit, voit sa carte ; une personne désignée le lit avec la seule photo ouverte, sans commande ; un compte non désigné ne voit rien ; rien n'est rangé dans les téléphones (#396, #397, #398, #400) | auto CI |
 | F14 | Suppression seule sans réseau, vraie base : annoncée, encore après réouverture, puis envoyée (#186) | auto (émulateur) |
 | F9 | Mesure d'usage : deux téléphones s'additionnent, hors ligne compris ; avec un ancien `fb.js`, rien ne bloque et rien n'est compté (#179) | auto (émulateur) |

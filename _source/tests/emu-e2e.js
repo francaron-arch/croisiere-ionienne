@@ -477,6 +477,42 @@ const TESTS = [
     const ecran = await p.evaluate(() => document.getElementById('crewP').textContent), lignes = C.join(' '); ok(!ecran.includes(vraie) && !ecran.includes(uid) && !lignes.includes('@'), 'clé, compte ou adresse à l\'écran');
     return [p];
   }],
+  ['F24', 'Recette sur sa propre clé, fiche du skipper restée sur la recette : « Importer » y remet la croisière de la vraie appli du téléphone et l’import passe ; pas chef de cette croisière, la fiche ne bouge pas (#469)', async k => {
+    const INV = require('./voyage-invente.js'), path = require('path'), sha = t => require('crypto').createHash('sha256').update(t).digest('hex');
+    const site = siteRecette(), base = 'rec_' + k, T = Date.now(), vraie = 'vraie' + T.toString(36) + 'croisiere', cred = JSON.stringify({ sub: 'g-f24-' + T, email: 'f24-' + T + '@example.com', email_verified: true });
+    const texte = (x, s) => x.evaluate(s => (document.querySelector(s) || {}).innerText || '', s), vu = (x, re, quoi, ms) => until(async () => re.test(await texte(x, '#vyB')), quoi, ms);
+    const p = await phone(k, { sk: true, rec: true, site });
+    await p.evaluateOnNewDocument(c => { window.V3_GOOGLE_LIE = c; }, cred); await p.reload({ waitUntil: 'load' });
+    await until(() => p.evaluate(() => document.documentElement.classList.contains('isSk')), 'mode skipper après rechargement');
+    const uid = (await db.collection('trips/' + base + '/skdev').get()).docs[0].id;
+    /* la situation lue sur la capture du 27/12 : propriétaire de la recette sans rattachement, rien dans le vrai voyage de cette
+       clé, fiche qui nomme la recette ; chef de la croisière de la vraie appli, dont la clé est dans la mémoire du téléphone
+       (même adresse que la recette, nom sans « rec: ») */
+    await db.doc('trips/' + base + '/meta/owner').set({ uid }); await db.doc('trips/' + base + '/skdev/' + uid).delete();
+    await db.doc('declares/' + sha(vraie)).set({ p: uid, at: T }); await db.doc('trips/' + vraie + '/meta/owner').set({ uid }); await db.doc('trips/' + vraie + '/skdev/' + uid).set({ code: 'codeskipper123' });
+    await db.doc('skippers/' + uid).set({ k: base });
+    await p.evaluate(v => { localStorage['ion27:k'] = v; }, vraie);
+    ok(await p.evaluate(v => localStorage.getItem('ion27:k') !== v, vraie), 'la clé de la recette et celle de la vraie appli sont confondues dans l\'essai');
+    await click(p, '#goVoy'); await until(() => p.$('[data-vy="google"]'), 'connexion proposée', 30000);
+    await p.evaluate(x => { window.V3_GOOGLE_ESSAI = x; }, cred); await click(p, '[data-vy="google"]'); await until(() => p.$('[data-vy="importer"]'), 'bouton « Importer un voyage »', 30000);
+    const brut = await p.evaluate(async () => { const out = []; for (let n = 0; n < 2; n++) { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#14a8bd'; g.fillRect(0, 0, 400, 300); g.fillStyle = '#fff'; g.font = '900 60px sans-serif'; g.fillText('Essai ' + (n + 1), 30, 150);
+      const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); out.push([...new Uint8Array(await b.arrayBuffer())]); } return out; });
+    const images = {}; for (let n = 0; n < 5; n++) images['p00' + (n + 1)] = Buffer.from(brut[n % 2]);
+    const f = path.join(require('os').tmpdir(), 'f24-' + T + '.voyage'); fs.writeFileSync(f, INV.paquet(INV.voyage(), images));
+    await click(p, '[data-vy="importer"]'); await until(() => p.$('#vyFichier'), 'choix du fichier'); await (await p.$('#vyFichier')).uploadFile(f);
+    await vu(p, /5\s*photos/, 'aperçu avant l\'envoi'); await click(p, '[data-vy="imp-go"]'); /* tout de suite : l'import attend la fiche */
+    await vu(p, /Complet|en pause/, 'fin de l\'import', 60000);
+    ok(/Complet/.test(await texte(p, '#vyB')), 'import refusé : ' + (await texte(p, '#vyB')).slice(0, 160));
+    ok((await db.doc('skippers/' + uid).get()).data().k === vraie, 'la fiche ne nomme pas la croisière de la vraie appli');
+    ok((await db.collection('voyages').where('proprio', '==', uid).get()).size === 1, 'voyage non créé');
+    /* pas chef de la croisière de la vraie appli (pas rattaché) : la recette ne touche pas à la fiche */
+    await db.doc('trips/' + vraie + '/skdev/' + uid).delete(); await db.doc('skippers/' + uid).set({ k: base });
+    /* le même fichier renvoyé (un remplacement ne demande que d'être le propriétaire du voyage) : l'envoi retente la fiche */
+    await click(p, '[data-vy="retour"]').catch(() => {}); await until(() => p.$('[data-vy="importer"]'), 'retour à la liste'); await click(p, '[data-vy="importer"]'); await until(() => p.$('#vyFichier'), 'choix du fichier'); await (await p.$('#vyFichier')).uploadFile(f);
+    await vu(p, /5\s*photos/, 'aperçu avant le second envoi'); await click(p, '[data-vy="imp-go"]'); await until(async () => { const t = await texte(p, '#vyB'); if (/[Rr]emplacer|déjà entré/.test(t) && await p.$('[data-vy="imp-oui"]')) await click(p, '[data-vy="imp-oui"]').catch(() => {}); return /Complet|en pause/.test(t); }, 'fin du second envoi', 60000); fs.unlinkSync(f);
+    ok((await db.doc('skippers/' + uid).get()).data().k === base, 'fiche réécrite sans être chef');
+    return [p];
+  }],
   ['F23', 'Vraie appli, skipper propriétaire, lien visiteur actif : à l’ouverture, la fiche du skipper est réécrite avec cette croisière (#469)', async k => {
     const p = await phone(k, { sk: true });
     await until(async () => (await db.collection('trips/' + k + '/skdev').get()).size > 0, 'appareil skipper rattaché');
