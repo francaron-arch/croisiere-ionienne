@@ -309,7 +309,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E242 | Carte détaillée : rien demandé avant « Télécharger », fenêtre avec zone et poids, fond affiché, crédit, aucun appel au service en ligne sur la vue d'ensemble, réouverture sans rien redemander, retrait (#242) | auto |
 | E2421 | Carte détaillée : réponse abîmée refusée puis reprise, copie amputée non utilisée (#242) | auto |
 | E2422 | Carte détaillée : après une nouvelle version publiée et sans réseau l’ancienne copie sert, le thème garde le zoom, monde demandé au dézoom seulement, service en panne sans effet (#242) | auto |
-| E2423 | Carte détaillée : le bouton « Carte » se voit sur tout écran sans cacher d’escale ni de bouton ; il s’efface sous un filtre | auto |
+| E2423 | Carte détaillée : le bouton « Hors ligne » se voit sur un grand écran, quitte la carte d’un petit, sans cacher d’escale ni de bouton ; il s’efface sous un filtre | auto |
 | U2420 | Projection Mercator et son retour, échelle (#242) | unit |
 | U2421 | Sortie de zone : un débord ne compte pas (#242) | unit |
 | U2422 | Marque de la copie, fichiers à prendre, adresses refusées (#242) | unit |
@@ -456,6 +456,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E100 | Fiche : Google Maps ouvre la fiche d'un lieu vérifié, sinon le point ; sans réseau, on le dit (#102, #234) | auto |
 | U3170 | Lien Google Maps : fiche seulement pour un lieu vérifié resté à son nom et à sa place (#234) | unit |
 | U349 | Traits du parcours : aucun à terre sur la carte détaillée ni sur la carte dessinée, hors sortie et entrée de port (#349) | unit |
+| U373 | Escales au mouillage et au port sur l'eau (carte détaillée), chaque trait part et arrive près de son escale (#373) | unit |
+| U470 | Cadrage : un repère sous un bouton fait décaler ou dézoomer la vue, sinon elle ne bouge pas (#470) | unit |
 | U374 | Escale ajoutée : la route calculée d'une escale à l'autre ne passe à terre sur aucune des deux cartes, hors départ et arrivée (#374) | unit |
 | U3741 | Escale posée librement autour des 4 endroits : les routes ne mordent aucune côte à cet endroit, sur les deux cartes (#374) | unit |
 | E101 | Un seul « Proposer » dans Idées ; météo, le tableau avant les liens (#144) | auto |
@@ -482,7 +484,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E134 | Quiz : ma place, les joueurs, le podium à portée, ce qu'il reste à gagner, hors ligne et après le départ (#178) | auto |
 | E151 | Navigateur ancien sans `light-dark()` : panneaux opaques en clair, Urgences lisible, même avec Sombre choisi (#270) | auto |
 | E152 | Hébergeur en erreur (503, 404) : la copie gardée passe devant ; sans copie, la réponse du serveur (#271) | auto |
-| E232 | Carte à 360×640 et 375×548 : aucune escale sous un bouton, aucun nom sur un autre, 💡 à gauche (absent si très bas) (#253) | auto |
+| E232 | Carte à 360×640 et 375×548 : aucune escale sous un bouton, aucun nom sur un autre, 💡 à gauche (absent sous 560 de haut) (#253) | auto |
 | E153 | Sans invitation : l'accueil le dit, coller le lien fait rejoindre ; autre texte refusé ; ni équipier ni visiteur ne voient la ligne (#272) | auto |
 | E282 | Lien coupé collé : l'appli dit qu'il ne mène à aucun voyage et laisse recoller ; bon lien ; lien visiteur (#282) | auto |
 | E2820 | Lien coupé touché sur un téléphone relié : voyage, prénom et données gardés ; jamais pour le skipper, ni sans réponse (#282) | auto |
@@ -500,6 +502,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E284 | Accueil couché (667×375, 844×390) et petit écran (320×568, 360×640), relié, pas relié, visiteur ou avec message : bouton principal et « Urgences » sans défiler, « Coller mon lien » visible, un espace sous le titre (#284) | auto |
 | E320 | Accueil : la ligne « milles · nuits au mouillage » sous la date, à côté des pastilles, suit le programme, cède à une annonce et au téléphone couché (#320) | auto |
 | E305 | Accueil sur 375×812, 390×844 et 412×915, avant, à bord et après, avec une ou deux annonces dont une de 400 caractères : « Urgences » entier sans défiler, une seule fois, non recouvert ; l'annonce se ferme par « OK, vu » et « Urgences » reste (#305) | auto |
+| E254 | Carte : un mot sous chaque bouton, « à quai » le samedi, « Équipage » et « Infos » écrits, à 390 et 320 points (#254) | auto |
+| E470 | Carte à 390, 360 et 320 points : aucun repère du jour sous un bouton ; crédit OpenStreetMap en bas à droite (#470) | auto |
+| E474 | La loupe ouvre la recherche par nom ; fermée, la carte est comme avant ; sans réseau, l'écran le dit (#474) | auto |
 | E314 | Carte à 481×451, 360×500, 667×375, 844×390, 932×430 : chaque bouton se touche, aucune escale sous la puce du filtre ; fiches réduites sur écran très bas, choix « Photos » gardé en tournant (#314) | auto |
 | E236 | Badges par catégorie : total, super badge à la dernière série et pas au rejeu, équipage, petit écran (#236) | auto |
 | E2750 | À bord : jour réel marqué et retrouvé, milles avec leur unité, « Nuit » ouvre la fiche ; rien hors croisière (#275) | auto |
@@ -1005,3 +1010,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 27/12/2026 | v3.0.2 | « Vérifier mon compte » lit ce que la base regarde pour créer un voyage, le message d'import nomme l'écriture refusée (#469) : U4693, U4694, F23 (nouveaux), E4691 et F21 (complétés) |
 | 27/12/2026 | outillage (v2.27.15) | E4404, rouge une fois sur `main` : le geste partait parfois sur un formulaire que l'appli venait de redessiner. Trouver et toucher se font maintenant en un seul temps (`contenu-e2e.js`) ; reproduit une fois sur cinq sous charge avant, 15 passages verts sous charge après. |
 | 27/12/2026 | v3.0.3 | Audit de la 3.0.0, premier lot (#282, #249, #423, #248, #472) : U472, U423, U2820, U2821, E282, E2820, E2821, E249, E248, E2480, E2481, E472, E423, F24, F25 (nouveaux). E7, E72, E74, E109 et les autres essais des résas ouvrent d'abord le formulaire, qui ne s'affiche plus d'office ; E153 colle un texte sans lien, un lien visiteur étant désormais accepté (E282). |
+| 27/12/2026 | v3.0.4 | Carte et loupe (#470, #373, #474, #254) : U373, U470, E254, E470, E474 (nouveaux) ; E2423, E242, E2422, E50, E314, E327 adaptés au bouton « Hors ligne » et à la loupe par nom ; E232, E314, E107, E316, E333 rejoués. |

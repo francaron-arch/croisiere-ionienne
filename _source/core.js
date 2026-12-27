@@ -899,6 +899,24 @@ function carteK(){return 60*Math.cos(38.6*Math.PI/180)}
 function carteMy(la){return Math.asinh(Math.tan(la*Math.PI/180))*180/Math.PI}
 function carteXY(la,lo){return[(lo-20.40)*carteK(),(carteMy(38.98)-carteMy(la))*carteK()]}
 function carteLL(x,y){const my=carteMy(38.98)-y/carteK();return[Math.atan(Math.sinh(my*Math.PI/180))*180/Math.PI,x/carteK()+20.40]}
+/* Cadrage sans repère sous un bouton (#470). pts : repères à montrer, en unités de carte ; v : la vue prévue
+   {x,y,w} ; W : largeur de l'écran en pixels ; bas : limite basse de la carte visible (au-dessus des fiches) ;
+   boutons : rectangles {x,y,w,h} en pixels ; r : rayon d'un repère. Rend v si rien n'est caché ; sinon la vue
+   la moins dézoomée, puis la moins décalée, où tous les repères sont dégagés. Aucune ne convient : v. */
+function cadreLibre(pts,v,W,bas,boutons,r=15){
+  const cx=v.x+v.w/2,cyk=v.y*W/v.w;
+  for(let f=1;f<=2.2;f+=.08){
+    const w=v.w*f,k=w/W,x0=cx-w/2,
+      /* le dézoom se fait autour du milieu de la carte visible */
+      y0=(cyk+bas/2)*v.w/W-bas/2*k,
+      p=pts.map(q=>[(q[0]-x0)/k,(q[1]-y0)/k]);
+    const libre=(dx,dy)=>p.every(q=>{const a=q[0]+dx,b=q[1]+dy;return a>=r&&a<=W-r&&b>=r&&b<=bas-r&&
+      !boutons.some(o=>{const i=a-Math.max(o.x,Math.min(a,o.x+o.w)),j=b-Math.max(o.y,Math.min(b,o.y+o.h));return i*i+j*j<r*r})});
+    if(f===1&&libre(0,0))return v; /* le cas courant : rien à chercher */
+    let best=null;
+    for(let dx=-W/2;dx<=W/2;dx+=6)for(let dy=-bas/2;dy<=bas/2;dy+=6){const d=Math.abs(dx)+Math.abs(dy);if((!best||d<best.d)&&libre(dx,dy))best={dx,dy,d}}
+    if(best)return{x:x0-best.dx*k,y:y0-best.dy*k,w}}
+  return v}
 /* unités de carte pour un mille à la latitude la (barre d'échelle) */
 function carteMille(la){return Math.cos(38.6*Math.PI/180)/Math.cos(la*Math.PI/180)}
 /* zoom du fond de carte qui correspond à une vue de largeur w (unités) sur un écran de W pixels */

@@ -43,21 +43,22 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
     <svg id="map" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="Carte de l'itinéraire : glisser pour déplacer, pincer pour zoomer">
       <rect id="seaR" style="fill:var(--sea)"></rect><g id="landG"></g><g id="rtG"></g><g id="ov" class="ov"></g>
     </svg>
-    <div class="mtl"><div class="scale"><span id="scaleT"></span><div id="scaleB"></div></div><div class="mtr"><button id="legB" aria-expanded="false">Légende</button><button id="pinB" aria-label="Chercher autour d’un point de la carte" title="Chercher autour d’un point" hidden>🔎</button><button id="propB" aria-label="Propositions" aria-pressed="false" hidden></button><button id="fondB" aria-label="Carte détaillée à télécharger" hidden></button></div><div id="legend"></div><div id="osmC" hidden></div></div>
+    <div class="mtl"><div class="scale"><span id="scaleT"></span><div id="scaleB"></div></div><div class="mtr"><button id="legB" aria-expanded="false">Légende<br>et filtres</button><button id="pinB" class="mb" aria-label="Chercher un lieu" title="Chercher un lieu" hidden>🔎<small>Chercher</small></button><button id="propB" class="mb" aria-label="Votes sur les escales proposées" title="Escales proposées, à voter" aria-pressed="false" hidden></button><button id="fondB" aria-label="Carte détaillée à télécharger" hidden></button></div><div id="legend"></div></div>
     <div id="gpsBox" role="status" hidden></div>
     <div id="xpB" role="status"><span id="xpBT"></span><button id="xpBL">Liste</button><button id="xpBX" aria-label="Terminer la recherche autour du point">✕</button></div>
     <div id="placeB" role="status"><span id="placeT"></span><button id="placeX">Annuler</button><button id="placeOk" hidden>Placer ici</button></div>
     <div class="mctl">
-      <button id="zIn" aria-label="Zoomer">+</button>
-      <button id="zOut" aria-label="Dézoomer">−</button>
-      <button id="gpsB" aria-label="Voir ma position" aria-pressed="false" title="Ma position">📍</button>
-      <button id="ideaB" aria-label="Proposer une idée sur la carte" title="Proposer une idée">💡</button>
-      <button id="zFit" aria-label="Recentrer"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="zIn" class="mb" aria-label="Zoomer">+<small>Zoom</small></button>
+      <button id="zOut" class="mb" aria-label="Dézoomer">−<small>Dézoom</small></button>
+      <button id="gpsB" class="mb" aria-label="Voir ma position" aria-pressed="false" title="Ma position">📍<small>Ma position</small></button>
+      <button id="ideaB" aria-label="Proposer une idée sur la carte" title="Proposer une idée" class="mb">💡<small>Idée</small></button>
+      <button id="zFit" class="mb" aria-label="Recentrer : tout voir"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><small>Tout voir</small></button>
     </div>
   </div>
   <section id="dock" aria-label="Escales">
     <div id="gripRow"><button id="grip" aria-expanded="true"><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><span id="gripT">Réduire</span></button></div>
     <div id="cards"></div>
+    <div id="osmC" hidden></div>
   </section>
 </div>
 

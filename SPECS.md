@@ -179,6 +179,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.24.3 (#374) : la route que l'appli trace seule vers une escale ajoutée ou déplacée contourne aussi, près des escales du voyage, les îlots et les pointes de côte que la carte dessinée oubliait (entre Meganisi et Skorpios, entre Kalamos et Kastos, à l'est de Skorpios, au sud d'Ithaque). Ailleurs, un trait calculé peut encore mordre un bout de côte sur la carte détaillée : il reste indicatif.
 - L'avertissement d'approche d'Atokos se lit dans sa fiche (« À vérifier »). L'essai de l'afficher aussi sur les cartes (v2.2.1, #160) est retiré en ✅ v2.3.0, à la demande de François.
 
+- ✅ v3.0.4 (#254) : chaque bouton posé sur la carte porte son mot (Chercher, Votes, Idée, Zoom, Dézoom, Ma position, Tout voir), « Légende » devient « Légende et filtres », « Équipage » et « Infos » sont écrits en haut, le samedi passé au port dit « à quai » (l'ancre ne veut plus dire que mouillage) et le téléchargement s'appelle « ⬇ Hors ligne ». Sur un petit téléphone (360 de large au plus, ou 700 de haut au plus) les boutons sont plus bas, l'échelle s'efface et « Hors ligne » quitte la carte (il reste en tête de la légende). 💡 quitte la carte sous 560 de haut (au lieu de 630).
+- ✅ v3.0.4 (#470) : à l'ouverture d'une journée, la vue se décale ou dézoome pour qu'aucun repère du jour ne soit sous un bouton. Le crédit « © OpenStreetMap » de la carte détaillée est tout en bas à droite, sous les fiches (dans le coin de la carte sur grand écran).
+- ✅ v3.0.4 (#373) : Skorpios, Egremni, Arkoudi et Gidaki sont placés sur l'eau, et les traits partent et arrivent au repère de leur escale, plus à terre. Les journées affichent les milles recalculés (mercredi environ 1 MN de moins, à vérifier à bord : Sarakiniko).
+
 ## Fiches
 
 - ✅ v2.2.2 : les étiquettes des fiches et les couleurs de « Spots vérifiés » ne sont plus écrasées par les styles du quiz.
@@ -301,6 +305,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v1.27.1 : après avoir posé le point, on reste sur la carte ; l'épingle rouge se déplace en la faisant glisser, les distances suivent et la recherche repart. La liste s'ouvre par le bandeau « Liste ».
 - ✅ v1.27.1 : chaque résultat de recherche a une photo libre avec son crédit et un court descriptif (Wikipédia, champs d'OpenStreetMap). Sans photo du lieu, une photo prise à moins de 150 m est montrée et signalée « prise à proximité ». Quand il n'y a rien, c'est écrit. Le nombre d'avis Google n'est pas affiché (clé payante).
 - ✅ v1.27.2 : l'épingle se pose aussi depuis la carte : bouton 🔎 à côté de « Légende », ou doigt tenu une demi-seconde. Pas pour les visiteurs.
+- ✅ v3.0.4 (#474) : la loupe « Chercher » de la carte ouvre la recherche par nom, avec « 📍 Chercher autour d'un point de la carte » juste dessous ; fermer la recherche rend la carte telle quelle ; sans réseau, l'écran le dit.
 - ✅ v1.27.2 : genres en plus (glaces, courses, boulangerie, pharmacie, distributeur, carburant) et champ « Autre genre » (plongée, crêpes…), sur tout le parcours, autour d'une escale ou de l'épingle. Les mots français courants sont compris ; les autres sont cherchés tels quels.
 - ✅ v1.27.2 : sans photo à moins de 150 m, une photo prise jusqu'à 4 km est montrée, signalée « vue du coin, pas ce lieu » ; certains coins n'en ont aucune. Les restos n'ont presque jamais leur propre photo libre. Le site du lieu est proposé quand OpenStreetMap le connaît.
 - Le skipper peut ajouter une idée au programme. Elle reste dans la liste, marquée « au programme ✓ ».

@@ -112,6 +112,8 @@ async function noOverflow(p, where) { const o = await p.evaluate(() => document.
 
 /* le prénom s'écrit, sans liste à toucher (#346) ; déjà pris : « C'est toi ? », accepté par le test */
 async function quiEs(p, nom) { await p.type('#whoF input', nom); await p.click('#whoF .btn'); await sleep(500); }
+/* la loupe ouvre la recherche par nom (#474) ; « autour d'un point » est le bouton juste dessous */
+const loupe = async p => { await p.$eval('#pinB', e => e.click()); await sleep(300); await p.$eval('#shB [data-xp]', e => e.click()); await sleep(400); };
 const CREW = { fran: { name: 'François', sk: true }, paul: { name: 'Paul' }, lea: { name: 'Léa' } };
 /* Grand quiz : le contenu lu dans les sources, pour savoir quelle réponse est la bonne. */
 const QUIZ = (() => { const b = {}; const vm = require('vm'); vm.createContext(b);
@@ -1919,7 +1921,7 @@ T('E50', 'Depuis la carte : bouton et appui long au doigt posent l’épingle ; 
     await p.touchscreen.tap(pt.x, pt.y); await sleep(900); ok(!(await has(p, '#ov .xppin')), 'un simple toucher a posé une épingle');
     await p.$eval('#sheet', e => { if (e.classList.contains('on')) document.querySelector('#shX').click(); }); await sleep(600);
     /* le bouton de la carte */
-    await p.click('#pinB'); await sleep(900); const q = await libre(); await p.touchscreen.tap(q.x, q.y); await sleep(5500);
+    await loupe(p); await sleep(900); const q = await libre(); await p.touchscreen.tap(q.x, q.y); await sleep(5500);
     ok(await has(p, '#ov .xppin'), 'bouton : pas d’épingle ' + JSON.stringify([q, p.errs]));
     await p.click('#xpBL'); await sleep(3500);
     let t = await txt(p, '#shB');
@@ -3492,7 +3494,7 @@ T('E107', 'Lisible et touchable : contrastes 4,5, jours, rubriques et ✕ à 44 
     ok(!bas.length, theme + ', contraste trop faible : ' + bas.slice(0, 8).map(x => x.join(' ')).join(' ; ')); ok(!p.errs.length, p.errs.join(' | ')); await p.ctx.close();
   }
 });
-T('E2423', 'carte détaillée : le bouton « Carte » se voit sur tout écran, sans cacher d\'escale ni de bouton (#242)', async () => {
+T('E2423', 'carte détaillée : le bouton « Hors ligne » se voit sur un grand écran et quitte la carte d\'un petit (#254), sans cacher d\'escale ni de bouton (#242)', async () => {
   const p = await page();
   for (const [w, h] of [[320, 568], [360, 640], [375, 548], [412, 760], [360, 500], [481, 451], [568, 320], [640, 360], [667, 375], [740, 360], [844, 390], [896, 414], [800, 540], [899, 700], [1280, 800]]) {
     await p.setViewport({ width: w, height: h, isMobile: w < 900, hasTouch: w < 900 }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
@@ -3500,7 +3502,7 @@ T('E2423', 'carte détaillée : le bouton « Carte » se voit sur tout écran, s
       sur = e => { const a = R(e); return Math.min(a.right, c.right) - Math.max(a.left, c.left) > 2 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 2; };
       return { vu: !!f.offsetWidth && f.contains(document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)),
         sous: [...document.querySelectorAll('#ov g.mk .ico,#ov text.lbl,.mctl button,.mtl button,.mtl .scale,#grip')].filter(e => e !== f && e.getBoundingClientRect().width && sur(e)).map(e => e.id || e.textContent).join() }; });
-    ok(h < 340 ? !m.vu : m.vu && !m.sous, w + '×' + h + ' : ' + JSON.stringify(m));
+    const petit = w <= 360 || (w < 900 && h <= 700); ok(petit ? !m.vu : m.vu && !m.sous, w + '×' + h + ' : ' + JSON.stringify(m));
     /* écran court, fiches dépliées : les boutons de gauche restent touchables */
     if (w < 900 && h <= 540) {
       await p.click('#grip'); await sleep(900);
@@ -5044,7 +5046,7 @@ T('E327', 'Bas de journée : fermer la recherche rend la saisie ; choisir un lie
   ok(!(await cls(p, '#sheet', 'on')) && !questions.length, 'recherche vide non fermée');
   /* rien de saisi : le jour abandonné ne colle pas à la recherche lancée de la carte */
   const autour = async () => { await p.mouse.click(150, 300); await sleep(1200); await p.$eval('#xpBL', e => e.click()); await sleep(500); };
-  await p.$eval('#pinB', e => e.click()); await sleep(400); await autour(); ok(await has(p, '#xpQ') && !(await has(p, '#shB [data-xb]')), 'jour abandonné gardé'); await p.$eval('#xpBX', e => e.click()); await p.$eval('#shB [data-xx]', e => e.click()).catch(() => {}); await sleep(400);
+  await loupe(p); await sleep(400); await autour(); ok(await has(p, '#xpQ') && !(await has(p, '#shB [data-xb]')), 'jour abandonné gardé'); await p.$eval('#xpBX', e => e.click()); await p.$eval('#shB [data-xx]', e => e.click()).catch(() => {}); await sleep(400);
   /* lieu long à charger : fermer pendant l'attente, ou toucher deux fois, ne touche pas à la saisie */
   await p.evaluate(() => { const f = window.fetch, r = (j, ms = 0) => new Promise(ok => setTimeout(() => ok(new Response(JSON.stringify(j))), ms)); window.fetch = (u, o) => /photon/.test(String(u)) ? r({ features: [] }) : /nominatim/.test(String(u)) ? r([{ lat: '38.4480', lon: '20.6950', name: 'Lent', display_name: 'Lent, Kioni', category: 'amenity', type: 'restaurant', extratags: { wikipedia: 'fr:X' } }]) : /api\/rest_v1/.test(String(u)) ? r({ extract: 'Du lieu' }, 1500) : f(u, o); });
   const saisit = async () => { await ajoute(p, 'lun'); await p.type('#ideaF [name="note"]', 'Ma note'); await cherche(); };
@@ -5124,7 +5126,7 @@ T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchen
   await p.setViewport({ width: 932, height: 430, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
   await p.click('#gpsB'); await sleep(600); let g = await mesure(); ok(!g.caches, '« Ma position » : ' + JSON.stringify(g));
   await p.$eval('#legB', e => e.click()); await sleep(200); await p.$eval('#legend [data-flt="nuit"]', e => e.click()); await sleep(1200);
-  await p.click('#pinB'); await sleep(300); await p.mouse.click(600, 300); await sleep(900);
+  await loupe(p); await sleep(300); await p.mouse.click(600, 300); await sleep(900);
   ok(await p.evaluate(() => { const a = document.getElementById('xpB').getBoundingClientRect(), b = document.getElementById('fltB').getBoundingClientRect(); return a.height > 0 && b.height > 0 && a.bottom <= b.top; }), 'puce du filtre sous le bandeau « autour d\'un point »');
   /* en liste, tourner le téléphone ne change pas la place de lecture */
   await p.setViewport(MOB); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
@@ -5133,7 +5135,7 @@ T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchen
   await p.setViewport({ width: 667, height: 375, isMobile: true, hasTouch: true }); await sleep(900); ok(avant > 300 && await lu() > avant / 2, 'liste : place perdue en couchant, ' + avant + ' puis ' + await lu());
   /* recherche autour d'un point lancée debout, téléphone couché puis recherche fermée : les fiches restent réduites */
   await p.setViewport(MOB); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
-  await p.click('#pinB'); await sleep(300); await p.mouse.click(195, 300); await sleep(900); ok(await vis(p, '#xpB'), 'point non posé');
+  await loupe(p); await sleep(300); await p.mouse.click(195, 300); await sleep(900); ok(await vis(p, '#xpB'), 'point non posé');
   await p.setViewport({ width: 667, height: 375, isMobile: true, hasTouch: true }); await sleep(900); await p.click('#xpBX'); await sleep(600); ok(await cls(p, '#dock', 'mini'), 'recherche fermée couché : grandes fiches');
   /* « Photos » rouvre les fiches et ce choix tient quand le téléphone tourne ; sans choix, le téléphone debout retrouve les grandes fiches */
   await p.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
@@ -5151,7 +5153,7 @@ T('E242', 'carte détaillée : fenêtre avec la zone et le poids, téléchargeme
   const p = await page(MOB); const demandes = []; p.on('request', r => demandes.push(r.url()));
   await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' }); await p.evaluate(() => caches.delete('cartes-ion27'));
   await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=prep' }); await enter(p); await sleep(600);
-  let e = await carteEtat(p); ok(e.bouton && !e.vrai && /Carte/.test(e.texte), 'bouton absent ou carte déjà là : ' + JSON.stringify(e));
+  let e = await carteEtat(p); ok(e.bouton && !e.vrai && /Hors ligne/.test(e.texte), 'bouton absent ou carte déjà là : ' + JSON.stringify(e));
   ok(!demandes.some(u => /\/cartes\//.test(u)), 'fichier de carte demandé sans toucher « Télécharger »');
   await p.click('#fondB'); await sleep(500);
   ok(/Lefkada/.test(await txt(p, '#fondD')) && /Mo/.test(await txt(p, '#fondD [data-fond="dl"]')), 'zone ou poids absent de la fenêtre');
@@ -5198,7 +5200,7 @@ T('E2422', 'carte détaillée : sans réseau et après une nouvelle version publ
   await ouvrir(); await p.evaluate(() => caches.delete('cartes-ion27')); await ouvrir();
   await p.click('#fondB'); await sleep(400); await p.click('#fondD [data-fond="dl"]'); await p.waitForFunction(() => document.getElementById('mapbox').classList.contains('vrai'), { timeout: 30000 });
   coupe = true; neuve = true; await p.reload({ waitUntil: 'load' }); await sleep(2000); if (!(await cls(p, '#splash', 'off'))) await enter(p); await sleep(800);
-  let e = await carteEtat(p); ok(e.vrai && e.canvas && /↻ Carte/.test(e.texte), 'ancienne copie abandonnée : ' + JSON.stringify(e));
+  let e = await carteEtat(p); ok(e.vrai && e.canvas && /↻ Hors ligne/.test(e.texte), 'ancienne copie abandonnée : ' + JSON.stringify(e));
   const echelle = () => txt(p, '#scaleT');
   for (let i = 0; i < 4; i++) { await p.click('#zIn'); await sleep(150); }
   const avant = await echelle(); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await sleep(1200);
@@ -5826,6 +5828,53 @@ T('E372', 'Rubriques « À bord » et Équipage sur petit écran : noms entiers,
     const bad = await p.$$eval('#crT .crs button', l => l.filter(x => x.offsetWidth && (x.scrollWidth > x.clientWidth + 1 || x.getBoundingClientRect().right > innerWidth + .5)).map(x => x.textContent));
     ok(!bad.length, 'Équipage, rubriques rognées : ' + bad);
   }
+  return p;
+});
+
+/* ---------- carte et loupe (#470, #373, #474, #254) ---------- */
+T('E254', 'Carte : un mot sous chaque bouton, « Légende et filtres », « à quai » pour le samedi, « Équipage » et « Infos » écrits en haut (#254)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(700);
+  for (const [w, h] of [[390, 844], [320, 568]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await sleep(900);
+    const mots = await p.evaluate(() => Object.fromEntries(['legB', 'pinB', 'propB', 'ideaB', 'zIn', 'zOut', 'gpsB', 'zFit', 'crewB', 'infoB'].map(id => [id, document.getElementById(id).innerText.replace(/[^A-Za-zÀ-ÿ ]+/g, ' ').replace(/\s+/g, ' ').trim()])));
+    const attendu = { legB: 'Légende et filtres', pinB: 'Chercher', propB: 'Votes', ideaB: 'Idée', zIn: 'Zoom', zOut: 'Dézoom', gpsB: 'Ma position', zFit: 'Tout voir', crewB: 'Équipage', infoB: 'Infos' };
+    ok(JSON.stringify(mots) === JSON.stringify(attendu), w + ' : ' + JSON.stringify(mots));
+    ok(await p.evaluate(() => { const t = e => Math.round(document.getElementById(e).getBoundingClientRect().top); return Math.abs(t('crewB') - t('infoB')) < 2 && Math.abs(t('homeB') - t('infoB')) < 6; }), w + ' : la barre du haut passe à la ligne');
+    await noOverflow(p, 'carte ' + w); await shot(p, 'E254-' + w);
+  }
+  const sam = await p.$$eval('#dayBar .dseg', l => l.map(e => e.textContent).filter(t => /^Sa/.test(t)));
+  ok(sam.length && sam.every(t => /à quai/.test(t) && !/⚓/.test(t)), 'samedi : ' + sam.join());
+  return p;
+});
+T('E470', 'Carte : à 390, 360 et 320 points, aucun repère du jour sous un bouton, chaque journée ; crédit OpenStreetMap tout en bas à droite (#470)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await p.evaluate(() => caches.delete('cartes-ion27'));
+  for (const [w, h] of [[390, 760], [360, 640], [320, 568], [390, 844]]) {
+    await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+    for (const d of ['sam', 'dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 's28']) {
+      await p.$eval('#dayBar [data-d="' + d + '"]', e => { if (!e.classList.contains('on')) e.click(); }); await sleep(1100);
+      const sous = await p.evaluate(() => { const R = e => e.getBoundingClientRect(), bts = [...document.querySelectorAll('.mtl>.scale,#legB,.mtr>button,.mctl>button')].filter(e => R(e).width);
+        return [...document.querySelectorAll('#ov g.mk:not([opacity])')].flatMap(m => { const q = R(m.querySelector('.hc')), x = q.left + q.width / 2, y = q.top + q.height / 2; const b = bts.find(b => { const r = R(b); return x > r.left - 8 && x < r.right + 8 && y > r.top - 8 && y < r.bottom + 8; }); return b ? [m.dataset.id + ' sous ' + b.id] : []; }); });
+      ok(!sous.length, w + '×' + h + ', ' + d + ' : ' + sous.join(', '));
+    }
+  }
+  await p.setViewport(MOB); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(700);
+  await p.click('#fondB'); await sleep(400); await p.click('#fondD [data-fond="dl"]'); await p.waitForFunction(() => document.getElementById('mapbox').classList.contains('vrai'), { timeout: 30000 });
+  await p.click('#fondD [data-fond="x"]'); await sleep(900);
+  const c = await p.evaluate(() => { const R = e => e.getBoundingClientRect(), e = document.getElementById('osmC'), c = R(e), sur = x => { const a = R(x); return a.width && Math.min(a.right, c.right) - Math.max(a.left, c.left) > 0 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 0; };
+    return { bas: innerHeight - c.bottom, droite: innerWidth - c.right, taille: parseFloat(getComputedStyle(e).fontSize), vu: e.contains(document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)), sur: [...document.querySelectorAll('#cards>*,#grip,.mtl button,.mctl button')].filter(sur).length, texte: e.textContent }; });
+  ok(c.vu && c.bas >= 0 && c.bas <= 4 && c.droite >= 0 && c.droite <= 10 && c.taille <= 11 && !c.sur && /OpenStreetMap/.test(c.texte), 'crédit : ' + JSON.stringify(c));
+  await shot(p, 'E470-credit'); await p.evaluate(() => caches.delete('cartes-ion27'));
+  return p;
+});
+T('E474', 'La loupe ouvre la recherche par nom, « autour d\'un point » dessous ; fermée, la carte est comme avant ; sans réseau, l\'écran le dit (#474)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900);
+  await p.click('#zIn'); await sleep(500); const vue = () => p.$eval('#map', e => e.getAttribute('viewBox')), avant = await vue();
+  await p.click('#pinB'); await sleep(600);
+  ok(await vis(p, '#xpQ') && await vis(p, '#shB [data-xp]') && !(await vis(p, '#xpOff')), 'champ ou bouton absent');
+  await p.click('#shX'); await sleep(600); ok(!(await cls(p, '#sheet', 'on')) && await vue() === avant && !(await has(p, '#ov .xppin')), 'carte changée');
+  await p.setOfflineMode(true); await sleep(300); await p.click('#pinB'); await sleep(600);
+  ok(await vis(p, '#xpOff'), 'sans réseau : rien ne le dit'); await shot(p, 'E474-hors-ligne');
+  await p.setOfflineMode(false); await sleep(600); ok(!(await vis(p, '#xpOff')), 'réseau revenu : mention restée');
   return p;
 });
 

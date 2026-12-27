@@ -3,7 +3,9 @@
 #crewB{position:relative}
 #crewB .dot{position:absolute;right:5px;top:5px;width:9px;height:9px;border-radius:5px;background:#9aa9b3;border:2px solid var(--panel)}
 #crewB .dot.ok{background:#2fa86e}#crewB .dot.wait{background:#f2a03d}#crewB .dot.off{background:#9aa9b3}
-@media(max-width:899px){#infoB span{display:none}#infoB{width:42px;padding:0;justify-content:center}}
+/* barre du haut sur téléphone : le dessin, son mot dessous (#254) */
+@media(max-width:899px){#crewB.txt,#infoB.txt{flex-direction:column;justify-content:center;gap:0;width:auto;min-width:42px;height:46px;padding:0 4px;font-size:11px;line-height:1.15}#crewB.txt .ic,#infoB.txt .ic{width:20px;height:20px}}
+@media(max-width:340px){#top{gap:4px;padding-left:5px;padding-right:5px}#top .ib.txt{padding-left:5px;padding-right:5px;font-size:13px}#crewB.txt,#infoB.txt{font-size:10.5px;min-width:38px;padding:0 2px}}
 #crewP .px{position:fixed;right:0;top:0;height:auto;z-index:6}
 #crewP .px button{background:var(--panel);color:var(--ink);border:1px solid var(--line);margin-top:max(9px,env(safe-area-inset-top))}
 @media(min-width:900px){#crewP{left:50%;top:4vh;bottom:4vh;width:min(860px,94vw);border-radius:22px;transform:translate(-50%,104vh)}#crewP.on{transform:translate(-50%,0)}#crewP .px{position:sticky;right:auto}}
@@ -105,7 +107,6 @@
 .hint2{font-size:13px;color:var(--muted);margin:-4px 0 12px}
 .toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;z-index:210;background:#0c2333;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;transition:all .3s;pointer-events:none;width:max-content;max-width:90vw;box-sizing:border-box}
 .toast.on{transform:translate(-50%,0);opacity:1}
-@media(max-width:899px){#crewB span{display:none}#crewB{width:42px;padding:0;justify-content:center}}
 .frm input,.frm select,.frm textarea{font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink)}
 .tg2 label{text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);font-weight:700;display:inline-flex}
 .tg2 label:has(input:checked){color:#fff}
@@ -322,9 +323,7 @@
 .cne p{margin:0 0 6px;white-space:pre-wrap}.cne small{color:var(--muted)}.cne .pa{margin-top:8px}
 
 /* ---------- escales proposées et votes (v1.20) ---------- */
-#propB{min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;box-shadow:var(--sh);padding:0 14px;font-weight:800;cursor:pointer}
-#propB[hidden]{display:none}#pinB{min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;box-shadow:var(--sh);width:44px;padding:0;font-size:18px;cursor:pointer}#pinB[hidden]{display:none}
-.mtr{display:flex;gap:8px}
+.mtr{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
 .xppb{width:100%;margin:4px 0 6px}.xpg{display:flex;gap:8px;margin:10px 0}.xpg input{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:0 12px;font:inherit}.xpg input.on{border-color:var(--ink);border-width:2px}
 #map{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}#propB[aria-pressed=true]{background:#c5316a;border-color:#c5316a;color:#fff}
 .outr{display:flex;flex-wrap:wrap;align-items:center;gap:10px;flex-basis:100%}
@@ -473,26 +472,30 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .gml:not(a){font-size:13px;color:var(--muted);align-self:center}
 .lst .ntx{white-space:pre-wrap;font-size:15px;color:var(--ink)}
 /* boutons de gauche en colonne : côte à côte, ils couvraient les escales du nord (#142) */
-@media(max-width:480px){#propB .pl{display:none}#propB{min-width:44px;padding:0 10px}.mtr{flex-direction:column;align-items:flex-start}#gpsBox{left:78px}}
+@media(max-width:899px){#gpsBox{left:84px;right:84px}}
 .propo{margin:0 0 14px}
 /* petit écran (#253) : une colonne de chaque côté (deux colonnes à droite cachaient des escales) ; 💡 passe à gauche
    (rangeIdee, carte.js). Légende ouverte : les autres boutons de gauche s'effacent, sinon elle sort de l'écran.
    Écran très bas : 💡 quitte la carte (il reste dans Équipage › Idées) et la colonne de droite se resserre. */
-.mtr #ideaB{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg);box-shadow:var(--sh);display:grid;place-items:center;padding:0;cursor:pointer}
-@media(max-width:899px) and (max-height:760px) and (min-height:451px){.mtr{flex-direction:column;align-items:flex-start}#propB .pl{display:none}#propB{min-width:44px;padding:0 10px}.mtl:has(#legend.on) .mtr>:not(#legB){display:none}#mapbox:has(#xpB.on) .mtr #ideaB{display:none}#gpsBox{left:78px}}
-/* un filtre ajoute sa puce à la colonne : sous 700 de haut, 💡 passerait sous les fiches (#253) */
-@media(max-width:899px) and (max-height:699px) and (min-height:451px){#app:has(#fltB:not([hidden])) .mtr #ideaB{display:none}}
-@media(max-width:899px) and (max-height:629px) and (min-height:451px){.mtr #ideaB{display:none}.mctl{top:2px;gap:2px}}
+@media(max-width:899px){.mtl:has(#legend.on) .mtr>:not(#legB){display:none}}
+@media(max-width:899px) and (max-height:760px) and (min-height:451px){#mapbox:has(#xpB.on) .mtr #ideaB{display:none}}
+/* le bandeau « autour d'un point » tient entre les deux colonnes (il couvrait « Zoom ») ; couché, il passe sous les rangées */
+@media(max-width:899px){#xpB{left:84px;right:84px;transform:none;flex-wrap:wrap;justify-content:center;white-space:normal}}
+@media(max-width:899px) and (max-height:450px){#xpB{top:58px}}
+/* un filtre ajoute sa puce à la colonne : sous 720 de haut, 💡 passerait sous les fiches (#253) */
+@media(max-width:899px) and (max-height:720px) and (min-height:451px){#app:has(#fltB:not([hidden])) .mtr #ideaB{display:none}}
+@media(max-width:899px) and (max-height:560px) and (min-height:451px){.mtr #ideaB{display:none}}
 @media(max-width:899px) and (max-height:450px){.mctl{display:grid;grid-template-rows:44px;grid-auto-flow:column;direction:rtl}} /* téléphone couché : une seule ligne */
+/* couché : la place est en largeur, les boutons de gauche se rangent côte à côte */
+@media(max-width:899px) and (max-height:450px) and (min-width:481px){.mtr{flex-direction:row}}
 /* écran très peu haut (#314) : les fiches s'ouvrent réduites (programme.js) et « Réduire » se range à droite et la puce du filtre à gauche, hors du milieu de la carte */
 @media(max-width:899px) and (max-height:540px){#dock>#gripRow{justify-content:flex-end}#gripRow>#fltB{margin-right:auto}}
-@media(min-width:900px) and (max-height:540px){.mtr{flex-direction:column;align-items:flex-start}#propB .pl{display:none}#propB{min-width:44px;padding:0 10px}#gpsBox{left:100px}}
+@media(min-width:900px) and (max-height:540px){#gpsBox{left:100px}}
 @media(min-width:900px){#mapbox>#fltB{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap}#mapbox:has(#xpB.on,#placeB.on:not(.pose))>#fltB{top:72px}} /* les bandeaux du haut passent d'abord */
 #gripRow>#fltB{white-space:nowrap}
 /* téléphone étroit, filtre posé : « Réduire » ne garde que sa flèche, la rangée ne mord plus sur « Recentrer » */
 @media(max-width:420px){#gripRow>#fltB{font-size:12px;padding:7px 9px}#gripRow:has(#fltB:not([hidden])) #gripT{font-size:0}#gripRow:has(#fltB:not([hidden])) #grip{gap:0}}
 @media(max-width:899px) and (max-height:340px){.mtl .scale{display:none}} /* la place manque : l'échelle cède la sienne aux boutons */
-@media(max-width:899px) and (max-height:450px){#propB .pl{display:none}#propB{min-width:44px;padding:0 10px}}
 /* accueil : invitation, à faire et nouveautés (#143, #280) */
 #todoH:empty{display:none}
 #todoH{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;max-width:520px;margin:10px 0 14px}
@@ -651,8 +654,17 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 #mapbox.vrai #seaR{display:none}
 #mapbox.monde #landG{display:none}
 #fondB{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:0 10px;font-weight:800;font-size:13px;box-shadow:var(--sh);cursor:pointer}
-#osmC{font-size:11px;background:var(--bg);border-radius:8px;padding:2px 6px;opacity:.9}
-#osmC a{color:inherit}
+/* crédit de la carte détaillée (#470) : tout en bas à droite, en petit, dans une bande à lui sous les fiches */
+#osmC{position:absolute;right:max(6px,env(safe-area-inset-right));bottom:1px;font-size:10px;line-height:13px;background:var(--bg);color:var(--ink);border-radius:6px;padding:0 5px;opacity:.9;pointer-events:auto;white-space:nowrap}
+#osmC[hidden]{display:none}#osmC a{color:inherit}
+#dock:has(#osmC:not([hidden])){padding-bottom:max(16px,env(safe-area-inset-bottom))}
+/* aperçu et mode équipier ont une barre en bas : le crédit se pose au-dessus */
+.isAp #osmC,.isEq #osmC{bottom:calc(env(safe-area-inset-bottom) + 44px)}
+#app.liste #osmC{display:none}
+/* les règles ci-dessus pèsent plus lourd que celles de la barre du bas et de la liste : on les redit */
+.isAp #dock:has(#osmC:not([hidden])),.isEq #dock:has(#osmC:not([hidden])){padding-bottom:calc(env(safe-area-inset-bottom) + 58px)}
+#app.liste #dock:has(#osmC){padding-bottom:0}
+@media(min-width:900px){#dock:has(#osmC){padding-bottom:0}#mapbox>#osmC{bottom:2px;z-index:3}}
 .fzone{width:100%;max-height:36svh;background:var(--sea);border-radius:12px;margin-bottom:10px}
 .fzone rect{fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
 #fondD progress{width:100%;height:12px}
@@ -711,3 +723,20 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 #usB .serie .fond div{position:absolute;left:0;top:0;bottom:0}#usB .serie .fond .c{background:var(--clair)}#usB .serie .fond .f{background:var(--fort)}
 #usB .retour{display:flex;align-items:center;min-height:44px;font-weight:700}#usB .grand{font-size:40px;font-weight:900}#usB .bloc{border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:10px 0 0;margin:0}
 @media(min-width:900px){#usP{left:50%;top:4vh;bottom:4vh;width:min(600px,94vw);border-radius:22px;transform:translate(-50%,104vh)}#usP.on{transform:translate(-50%,0)}}
+
+/* ---------- boutons de la carte : un mot sous chaque dessin (#254, maquette « piste A » validée le 27/12) ---------- */
+.mtr .mb,.mctl .mb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:66px;min-height:48px;height:auto;padding:3px 2px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;box-shadow:var(--sh);font-size:19px;font-weight:800;line-height:1.1;cursor:pointer}
+.mtr .mb[hidden],.mctl .mb[hidden]{display:none}
+.mb small{font-size:11px;font-weight:800;line-height:1.15;white-space:nowrap}
+.mb svg{width:20px;height:20px}
+#legB{width:66px;padding:5px 3px;font-size:12px;line-height:1.15;text-align:center;justify-content:center;color:var(--ink)}
+#propB[aria-pressed=true]{background:#c5316a;border-color:#c5316a;color:#fff}
+#gpsB.on{background:#1a73e8;border-color:#1a73e8;color:#fff}
+/* petit téléphone : boutons plus bas, échelle masquée, « Hors ligne » quitte la carte (il reste en tête de la légende) */
+@media(max-width:360px),(max-width:899px) and (max-height:700px){
+  .mtr,.mctl{gap:3px}.mtr .mb,.mctl .mb{min-height:38px;height:38px;gap:0;padding:1px;font-size:14px;line-height:1.05}
+  .mb small{font-size:10.5px}.mb svg{width:15px;height:15px}
+  #legB{font-size:11px;padding:4px 3px}.mtl{gap:4px}.mtl .scale{display:none}
+  #gripRow>#fondB{display:none}}
+/* couché et étroit : deux rangées face à face, il faut des boutons moins larges */
+@media(max-width:660px) and (max-height:450px){.mtr .mb,.mctl .mb,#legB{width:56px}.mb small,#legB{font-size:9.5px}}

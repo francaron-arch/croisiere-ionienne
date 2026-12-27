@@ -59,6 +59,7 @@ function xpListe(){
   return'<div class="xpl">'+XP.res.map(xpItem).join("")+'</div>'}
 function renderExplore(){const stops=STOPS.filter(s=>s.day!=="long").slice().sort((a,b)=>a.short.localeCompare(b.short,"fr"));
   let h=(XP.from&&XP.brouillon?'<button type="button" class="btn s" data-xb>✍️ Revenir à mon idée</button>':'')+'<div class="edh"><h2>Chercher des idées</h2><p>Tape un nom de resto, de plage ou de village : les suggestions arrivent en tapant, sur toute la zone de la croisière. Ou parcours par genre. « Proposer » l\'ajoute aux idées, et l\'équipage vote.</p></div><div class="edb">';
+  h+='<div class="note" id="xpOff" role="status"'+(navigator.onLine===false?'':' hidden')+'>Pas de réseau : la recherche de lieux reviendra avec lui.</div>';
   h+='<form class="xpf" id="xpF" autocomplete="off"><input id="xpQ" name="q" value="'+esc(XP.q)+'" placeholder="'+(CO?"Ex. plage, restaurant…":"Ex. taverne Kioni, plage Meganisi…")+'" autocomplete="off" enterkeyhint="search"><div id="xpS"></div></form>';
   h+='<div id="xpR">'+(XP.q?xpResults():'')+'</div>';
   if(!XP.pin)h+='<button type="button" class="btn xppb" data-xp>📍 Chercher autour d’un point de la carte</button>';
@@ -87,7 +88,10 @@ function startPin(){startPlacing("Touche la carte à l'endroit à explorer",pinA
 /* depuis la carte : le bouton, ou un doigt tenu 0,6 s sans bouger (comme dans les applis de cartes).
    Jamais pour un visiteur. */
 const pinOk=()=>!!TK&&!VIS;
-$("pinB").onclick=()=>{if(S.placing)return;if(XP.pin)pinEnd();XP.err="";if(!(XP.brouillon&&XP.sale))XP.from="";startPin()};
+/* la loupe ouvre la recherche par nom (#474) : « autour d'un point de la carte » y est proposé juste dessous */
+$("pinB").onclick=()=>{if(S.placing)return;openExplore()};
+/* le réseau revient ou s'en va pendant que la recherche est ouverte : la mention suit */
+["online","offline"].forEach(t=>addEventListener(t,()=>{const n=$("xpOff");if(n)n.hidden=navigator.onLine!==false}));
 let holdT=0;
 function holdEnd(){clearTimeout(holdT);holdT=0}
 function holdStart(e){holdEnd();if(!pinOk()||S.placing||S.editing||ptrs.size!==1||e.pointerType==="mouse"||e.target.closest("[data-id],.xppin"))return;
