@@ -55,7 +55,8 @@ const txt = (p, s) => p.$eval(s, e => e.innerText.trim()).catch(() => '');
 const has = (p, s) => p.$(s).then(Boolean);
 const clic = async (p, s, ms = 300) => { await p.$eval(s, e => e.click()); await sleep(ms); };
 const cv = (p, a, d, ms = 350) => clic(p, '#crB [data-cv="' + a + '"]' + (d === undefined ? '' : '[data-d="' + d + '"]'), ms);
-const met = (p, s, v) => p.$eval(s, (e, v) => { e.value = v; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); }, v);
+/* trouvé et rempli d'un seul geste : en deux temps ($eval), un redessin entre les deux donnait l'ancien formulaire, détaché, et rien ne partait */
+const met = (p, s, v) => p.evaluate((s, v) => { const e = document.querySelector(s); if (!e) throw new Error('absent : ' + s); e.value = v; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); }, s, v);
 const attend = async (p, f, msg, ms = 8000, ...a) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(f, ...a).catch(() => false)) return; await sleep(100); } throw new Error('attendu en vain : ' + msg); };
 const base = (p, k = 'demo') => p.evaluate(k => JSON.parse(localStorage.getItem('ion27db:' + k)), k);
 const shot = async (p, n) => { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + '/' + n + '.png' }); };
@@ -111,7 +112,7 @@ function visible(R) { const r = { ...R }; delete r['page budget']; Object.keys(r
 
 /* =================== MODIFIER, ANNULER =================== */
 const champ = async (p, page, ch) => { await cv(p, 'va', 'p:' + page); await cv(p, 'va', 'c:' + ch); };
-const envoie = async (p, ms = 500) => { await p.$eval('#cvF', f => f.requestSubmit()); await sleep(ms); };
+const envoie = async (p, ms = 500) => { await p.evaluate(() => document.querySelector('#cvF').requestSubmit()); await sleep(ms); };
 const contenu = async p => (await base(p)).voyage.contenu;
 T('E4402', 'Un texte changé : enregistré avec ce qu\'il remplace, vu par un équipier à l\'ouverture suivante, puis remis d\'un toucher', async () => {
   const p = await tel(); await ouvre(p, { base: await copiee() }); await menu(p); await cv(p, 'va', 'acc');

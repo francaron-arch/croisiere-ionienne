@@ -209,7 +209,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4074 | En historique, 3.0 : ce qui reste d'un ajout refusé ; combien perdent l'accès (#407) | unit |
 | U4075 | Lecture seule, 3.0 : aucune méthode qui écrit n'échappe à la croisière rangée, et une nouvelle doit être classée : chaque méthode du vrai accès à la base est essayée sur une fausse bibliothèque Firebase (#462) | unit |
 | U4076 | Lecture seule, 3.0 : une méthode inconnue est arrêtée d'office ; un geste n'est noté qu'une fois (#462) | unit |
-| U4077 | En historique, 3.0 : chaque photo de la copie se rattache à sa photo du carnet ; une demande de retrait survit à l'effacement du voyage passé (relecture de la 3.0.0) | unit |
+| U4077 | En historique, 3.0 : chaque photo de la copie se rattache à sa photo du carnet ; une demande de retrait survit à l'effacement d'un voyage importé, et arrête celui de la copie de la croisière tant qu'elle n'est pas tranchée (relecture de la 3.0.0) | unit |
 | U4406 | L'Ionienne en base, 3.0 : l'historique est borné : en nombre et en octets, les plus vieux partent (#440) | unit |
 | U4407 | L'Ionienne en base, 3.0 : vitrine des visiteurs : sans budget, sans passage caché, sans prix, sans historique ni photo du téléphone (#440) | unit |
 | U4408 | L'Ionienne en base, 3.0 : photos des lieux : une vraie image JPEG, un lieu au nom sûr, une légende courte ; une image reste tant qu'un geste peut la rendre (#440) | unit |
@@ -669,7 +669,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4083 | En historique : skipper, 3.0 éteinte : « Gérer l'historique » reste dans le menu ; un souvenir ou une question tapés en lecture seule ne sont pas perdus (#407) | auto (histoire-e2e.js) |
 | E4084 | En historique : textes changés sur un autre appareil : la copie s'arrête et demande de rouvrir ; fb.js d'avant : la croisière marche (#407) | auto (histoire-e2e.js) |
 | E4085 | Croisière rangée : le menu du skipper ne garde que ce qui sert ; aucune méthode de l'appli n'écrit ; rouverte, tout le menu revient (#462) | auto (histoire-e2e.js) |
-| E4086 | Rouvrir la croisière ne remontre pas une photo retirée de la copie : demande à trancher d'abord ; effacée, elle quitte aussi le carnet, après accord ; refus : rien ne bouge (relecture de la 3.0.0) | auto (histoire-e2e.js) |
+| E4086 | Rouvrir la croisière ne remontre pas une photo retirée de la copie : demande à trancher d'abord ; effacée, elle quitte aussi le carnet, après accord, copie fermée pendant la question ; refus : rien ne bouge, la copie se rouvre (relecture de la 3.0.0) | auto (histoire-e2e.js) |
 | E4087 | Écrit dans la croisière sans réseau, refusé pendant qu'un autre voyage est ouvert : gardé, puis montré une fois la croisière rouverte (relecture de la 3.0.0) | auto (histoire-e2e.js) |
 | L1 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import complet du voyage inventé, mêmes documents que la base en mémoire des essais d'écran | auto (émulateur) |
 | L2 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : qui lit quoi : non désigné, anonyme, désigné (photos ouvertes et non cachées seulement, aucune écriture), rien pendant un import inachevé | auto (émulateur) |

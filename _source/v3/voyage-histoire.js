@@ -27,15 +27,17 @@ function hiNote(col,geste,v,id){const e=hiAttente(col,geste,v,(Array.isArray(DAT
   hiJ("readwrite",s=>s.put(Object.assign(e,{at:now()}),hiVoy()+"/"+now()+"-"+String(++HIN).padStart(4,"0")+rid(4))).then(hiRange).catch(()=>{/* téléphone sans rangement : comme avant */})}
 /* lus avec leur clé : [{k, quoi, texte, img, at, refuse}] ; tout : ceux de tous les voyages de ce téléphone */
 async function hiNotes(tout){const L=[];await hiJ("readonly",s=>{const c=s.openCursor(tout?null:hiPlage());c.onsuccess=()=>{const x=c.result;if(x){L.push(Object.assign({k:x.key},x.value));x.continue()}}});return L}
+/* relue avant d'être effacée : une autre fenêtre a pu la marquer « refuse » entre-temps */
+const hiOteNote=(s,k)=>{s.get(k).onsuccess=e=>{const x=e.target.result;if(x&&!x.refuse)s.delete(k)}};
 /* La base a-t-elle tout reçu ? Une seule attente à la fois ; sans réseau, elle dure jusqu'au retour du réseau. Les voyages du
    téléphone partagent une même file : celle d'un autre voyage part aussi d'ici, et son refus ne serait dit nulle part. On
    regarde donc maintenant s'il est rangé ; plus tard, le skipper a pu le rouvrir, et tout aurait l'air d'être passé. */
 async function hiRange(){if(HI.range||HI.ferme||!ST||!ST.confirmed||!ST.histoire)return;HI.range=true;let encore=false;
   try{await retryWait(1500);const T=(await hiNotes(true)).filter(x=>!x.refuse),L=T.filter(x=>!hiAutre(x));if(T.length)await ST.confirmed();
     for(const v of new Set(T.filter(hiAutre).map(x=>x.k.slice(0,x.k.indexOf("/")))))try{const a=await ST.histoire.etatDe(v),N=T.filter(x=>x.k.startsWith(v+"/"));
-      await hiJ("readwrite",s=>{N.forEach(({k,...x})=>{if(a&&a.p!==ST.uid)s.put(Object.assign(x,{refuse:true}),k);else s.delete(k)})})}catch(_){/* pas de réponse : ses notes restent */}
+      await hiJ("readwrite",s=>{N.forEach(({k,...x})=>{if(a&&a.p!==ST.uid)s.put(Object.assign(x,{refuse:true}),k);else hiOteNote(s,k)})})}catch(_){/* pas de réponse : ses notes restent */}
     if(L.length){const m=await ST.histoire.etat();
-      if(m)hiRecu(m);else if(!HI.ferme){await hiJ("readwrite",s=>{L.forEach(x=>s.delete(x.k))});encore=(await hiNotes()).some(x=>!x.refuse)}}}
+      if(m)hiRecu(m);else if(!HI.ferme){await hiJ("readwrite",s=>{L.forEach(x=>hiOteNote(s,x.k))});encore=(await hiNotes()).some(x=>!x.refuse)}}}
   catch(_){/* pas de réponse : ce qui est noté reste ; on reprend à la prochaine écriture, au retour du réseau ou à l'ouverture */}
   HI.range=false;if(encore)hiRange()}
 async function hiRefuse(){const L=(await hiNotes()).filter(x=>!x.refuse);if(L.length)await hiJ("readwrite",s=>{L.forEach(({k,...x})=>s.put(Object.assign(x,{refuse:true}),k))})}
@@ -207,8 +209,10 @@ async function hiRetirees(B){const ids=async p=>(await voyAppel(p)).map(x=>x.id)
   if(cachees.some(i=>de[i]))throw{code:"demandes"};const S=otees.filter(i=>de[i]).map(i=>de[i]);if(!S.length)return;
   if(!confirm((S.length>1?S.length+" photos que tu as effacées sont encore dans le carnet d'origine. Elles vont en être enlevées, avec leur mot.":"Une photo que tu as effacée est encore dans le carnet d'origine. Elle va en être enlevée, avec son mot.")+" Continuer ?"))throw{code:"garde"};
   await ST.histoire.enlever(S)}
-/* Annuler : la copie se referme d'abord aux personnes désignées, puis la marque part. Coupé entre les deux : « à finir ». */
-const hiAnnule=()=>hiFais(async(B,R)=>{hiAvance(R,"Je rouvre la croisière…");const f=await voyAppel(B.fiche(HI.id));if(f)await hiRetirees(B);if(f&&f.etat==="complet")await voyAppel(B.majFiche(HI.id,{etat:"import"}));
+/* Annuler : la copie se referme d'abord aux personnes désignées, puis la marque part. Coupé entre les deux : « à finir ».
+   Les photos retirées se regardent une fois la copie refermée : plus personne ne peut en cacher une pendant la question. Arrêt : elle se rouvre. */
+const hiAnnule=()=>hiFais(async(B,R)=>{hiAvance(R,"Je rouvre la croisière…");const f=await voyAppel(B.fiche(HI.id));const etat=e=>f&&f.etat==="complet"?voyAppel(B.majFiche(HI.id,{etat:e})):null;await etat("import");
+  try{if(f)await hiRetirees(B)}catch(e){await etat("complet");throw e}
   await ST.histoire.oter();HI.mien=false;HI.marque=null;LS.set(hiCle(),null);SS.set("ion27:histo","1");location.reload()},true);
 /* où en est-on : la copie, les accès, l'équipage. Une lecture ratée laisse ce qu'on savait. */
 async function hiCharge(){if(HI.run||!hiSur())return;HI.etat=HI.acces?"":"charge";hiDessine();
