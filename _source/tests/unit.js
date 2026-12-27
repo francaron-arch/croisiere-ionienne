@@ -2613,8 +2613,13 @@ test('U4077 relecture 3.0.0 : l\'origine d\'une photo de la copie ; une demande 
   const C = hiCroisiere(), x = plain(VF.hiConvertit(C)); assert.deepEqual(x.de, { 'p-abc': ['carnet', C.carnet.find(c => c.img && VF.hiNoms('p-')(c.id) === 'p-abc').id], 'p-long': ['carnet', 'long'], 'q-pr1': ['carnetp', 'pr1'] });
   assert.deepEqual(plain(VF.hiOrigines(C.jours.map(j => ({ id: j.id, le: j.le })), C.carnet, C.propositions)), x.de, 'les noms dépendent d\'autre chose que des jours et du carnet');
   const VY = VF.vyMemoire({ moi: { uid: 'sk', google: true, mel: 'sk@example.com', chef: true }, enLigne: () => true }), r = await hiEssai(VY, C), V = () => VY._etat().voyages[r.id];
-  /* copie de la croisière : on tranche d'abord, et rien n'a bougé ; coupée pendant la vérification, elle n'est pas vidée non plus */
+  /* copie de la croisière : on tranche d'abord, et rien n'a bougé */
   await VY.cacher(r.id, 'p-abc', true); const etat = V().fiche.etat, av = JSON.stringify(V().cols); assert.equal((await VF.voyEffacer(VY, r.id, false).then(() => null, e => e)).code, 'demandes'); assert.equal(V().fiche.etat, etat); assert.equal(JSON.stringify(V().cols), av, 'copie entamée');
+  /* réseau coupé juste après la fermeture, remise comprise ; à la relance, la demande n'est toujours pas prise pour un effacement */
+  const mf = VY.majFiche, ca = VY.cachees, coupe = async () => { throw { code: 'unavailable' }; }; VY.majFiche = async (...a) => { const x = await mf.apply(VY, a); VY.majFiche = coupe; return x; }; VY.cachees = coupe;
+  assert.equal((await VF.voyEffacer(VY, r.id, false).then(() => null, e => e)).code, 'reseau'); VY.majFiche = mf; VY.cachees = ca; assert.equal(V().fiche.etat, 'retrait');
+  assert.equal((await VF.voyEffacer(VY, r.id, false).then(() => null, e => e)).code, 'demandes', 'relance : demande oubliée'); assert.equal(JSON.stringify(V().cols), av, 'relance : copie entamée');
+  await VY.decider(r.id, 'p-abc', (await VY.cachees(r.id))[0], 'remettre'); assert.equal(await VF.voyEffacer(VY, r.id, false), true, 'tranchée : l\'effacement finit'); await hiEssai(VY, C); await VY.cacher(r.id, 'p-abc', true);
   /* voyage importé : l'original est dans le fichier, la demande devient une marque */
   await VY.majFiche(r.id, { textes: false }); await VF.voyEffacer(VY, r.id, false); assert.deepEqual(Object.keys(V().cols.retraits), ['p-abc'], 'demande oubliée');
   await hiEssai(VY, C); assert.deepEqual(Object.keys(V().cols.photos).sort(), ['p-long', 'q-pr1'], 'photo retirée remontrée par la nouvelle copie');
