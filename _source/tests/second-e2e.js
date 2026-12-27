@@ -1,0 +1,188 @@
+/* Essais d'écran d'un second voyage (3.0, tickets 351 et 441), sur la construction de RECETTE, en mode démo.
+   Voyages et équipages inventés. Les droits se prouvent ailleurs : second-emu.mjs (vraies règles).
+   Lancer : node _source/tests/second-e2e.js [E4421]   (REC=<dossier> : recette déjà construite)
+   Sommaire : outils · badges et sac par voyage · créer · ouvrir et revenir · visiteur · liens · téléphone neuf · liste et carte. */
+const puppeteer = require('puppeteer-core');
+const fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), cp = require('child_process'), vm = require('vm');
+const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/opt/pw-browsers/chromium', '/usr/bin/chromium'].find(f => fs.existsSync(f));
+const SHOTS = process.env.SHOTS || '/tmp/ion27-shots', ONLY = process.argv[2] || '', ROOT = path.resolve(__dirname, '../..');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const MOB = { width: 390, height: 844, isMobile: true, hasTouch: true };
+let BASE = '', browser, DIR = '';
+function ok(c, msg) { if (!c) throw new Error(msg); }
+
+/* ---------- outils ---------- */
+function construit() {
+  if (process.env.REC) { DIR = process.env.REC; return; }
+  DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'co-rec-'));
+  cp.execFileSync('python3', [path.join(ROOT, '_source/scripts/build_repo.py'), '--recette=' + DIR], { stdio: 'ignore', env: { ...process.env, BUILD: ROOT } });
+}
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
+const sert = () => new Promise(res => {
+  const s = http.createServer((q, r) => { const f = path.join(DIR, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
+    if (!f.startsWith(DIR) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+    r.writeHead(200, { 'Content-Type': TYPES[f.split('.').pop()] || 'application/octet-stream', 'Cache-Control': 'no-store' }); r.end(fs.readFileSync(f)); })
+    .listen(0, '127.0.0.1', () => { BASE = 'http://127.0.0.1:' + s.address().port; res(s); }); });
+
+/* le contenu et la vitrine d'un second voyage inventé, faits par le code de l'appli */
+const F = (() => { const b = { console }; vm.createContext(b); vm.runInContext(fs.readFileSync(path.join(__dirname, '../v3/contenu-format.js'), 'utf8') + ';globalThis.F={cvNeuf,cvDepart,cvCtxLibre,cvVisiteur}', b); return b.F; })();
+const K1 = 'ionienneessai1', K2 = 'secondvoyageinvente1', K3 = 'autrecroisiere22', V2 = 'vitrineinventee1';
+const RESUME = { voy: 'vinvente1', nom: 'Tour des îles inventées', jours: ['01', '02', '03', '04'].map((n, i) => ({ id: 'j' + n, le: '2031-05-' + (30 + i > 31 ? '' : 30 + i) })).map((j, i) => ({ id: j.id, le: ['2031-05-30', '2031-05-31', '2031-06-01', '2031-06-02'][i] })),
+  base: { id: 'base', la: 47.5, lo: -3.1, nom: 'Port Inventé', court: 'Port Inventé' }, depart: '2031-05-30T12:00', retour: '2031-06-02T18:00', fuseau: 'Europe/Paris', decalage: '+02:00' };
+const contenu = F.cvNeuf(F.cvDepart(RESUME), F.cvCtxLibre({ voy: RESUME.voy, c: F.cvDepart(RESUME) }), 1, 'revision01').doc;
+const VITRINE = { v: 1, at: 1, prog: {}, days: {}, ideas: [], voyage: F.cvVisiteur(contenu.c, 'revision01', F.cvCtxLibre(contenu, '')) };
+const CREW = { fran: { name: 'Skipper', sk: true }, paul: { name: 'Équipier' } };
+/* rien de l'Ionienne à l'écran : ni lieu, ni date, ni prix, ni numéro */
+const IONIE = /ionien|lefkad|ligia|meganisi|kalamos|kastos|ithaque|c[ée]phalonie|fiskardo|kioni|nydri|pr[ée]veza|orly|skorpios|atokos|21 août|28 août|août 2027|\+30|1 840|maistro/i;
+
+let ouverts = [];
+async function tel(vp = MOB) {
+  const ctx = await browser.createBrowserContext(), p = await ctx.newPage(); await p.setViewport(vp);
+  p.errs = []; p.dialogues = []; p.reponse = true; p.ctx = ctx; ouverts.push(p);
+  p.on('pageerror', e => p.errs.push('JS : ' + e.message));
+  p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/Failed to load resource|@firebase\//.test(t)) p.errs.push('console : ' + t.slice(0, 200)); });
+  p.on('dialog', d => { p.dialogues.push(d.message()); if (p.reponse) d.accept(); else d.dismiss(); });
+  await p.setRequestInterception(true);
+  p.on('request', r => { const u = r.url(); if (p.ports && u.startsWith('https://photon.komoot.io/')) return r.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(p.ports) });
+    if (u.startsWith(BASE) || /^(data|blob):/.test(u)) return r.continue(); r.abort(); });
+  return p;
+}
+/* un téléphone : notes de départ, puis l'adresse ouverte */
+async function ouvre(p, hash, ls = {}, ms = 1500) {
+  await p.goto(BASE + '/fb.js'); await p.evaluate(ls => { localStorage.clear(); sessionStorage.clear(); for (const k in ls) localStorage.setItem('rec:' + k, ls[k]); }, ls);
+  await va(p, hash, ms);
+}
+async function va(p, hash, ms = 1500) { await p.goto('about:blank'); await p.goto(BASE + '/index.html?local' + hash, { waitUntil: 'load' }); await sleep(ms); }
+/* l'équipage de l'Ionienne d'essai sur ce téléphone ; le mode démo range chaque base sous sa clé */
+const ion = (role, x = {}) => Object.assign({ 'ion27:k': K1, 'ion27:v3': '1', 'ion27:visskip': '1', ['ion27:garde:' + K1]: '1', ['ion27:garde:' + K2]: '1', ['ion27:me:' + K1]: role === 'sk' ? 'fran' : 'paul', ['ion27db:' + K1]: JSON.stringify({ crew: CREW, polls: { v1: { q: 'Vote ionien ?', opts: ['a', 'b'], votes: { paul: 1 }, at: 1 } } }) },
+  role === 'sk' ? { ['ion27:sk:' + K1]: '1', ['ion27:s:' + K1]: 'codeskipper123' } : {}, x);
+const second = (x = {}) => Object.assign({ ['ion27db:' + K2]: JSON.stringify({ voyage: { contenu } }) }, x);
+const lien = '#w=trips/rec_' + K2 + '&v3=1';
+const note = (p, k) => p.evaluate(k => localStorage.getItem(k), k);
+const txt = (p, s) => p.$eval(s, e => e.innerText.trim()).catch(() => '');
+const clic = async (p, s, ms = 400) => { await p.$eval(s, e => e.click()); await sleep(ms); };
+const met = (p, s, v) => p.$eval(s, (e, v) => { e.value = v; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); }, v);
+const titre = p => txt(p, '#splash .spc h1');
+const sac = p => p.evaluate(() => window.COT.sac());
+const mesVoyages = async p => { await clic(p, '#goVoy', 700); };
+/* tout le texte de la page, panneaux fermés compris, sauf ce qui est commun à toute l'appli (journal des versions, sécurité) */
+const toutTexte = p => p.evaluate(() => { const c = document.body.cloneNode(true); c.querySelectorAll('script,style,#secP,#dbgBox,#chgBox,#vyP,.flight,#boatGal').forEach(e => e.remove()); return document.title + ' ' + c.textContent.replace(/\s+/g, ' '); });
+const sansIonienne = async (p, ou) => { const t = await toutTexte(p), m = IONIE.exec(t); ok(!m, ou + ' : de l\'Ionienne à l\'écran, « …' + (m && t.slice(Math.max(0, m.index - 60), m.index + 40)) + '… »'); };
+
+const TESTS = [];
+const T = (id, nom, f) => TESTS.push([id, nom, f]);
+
+/* ---------- badges et sac par voyage (ticket 351) ---------- */
+T('E3511', 'Badges, sac et propositions : à part dans l’autre voyage, retrouvés en revenant, les anciennes notes intactes', async () => {
+  const p = await tel(), notes = { 'ion27:brevet': '["quiz"]', 'ion27:brevetof': 'paul', 'ion27:sac': '["frontale"]', 'ion27:props': '0' };
+  await ouvre(p, '#k=' + K1, ion('eq', second(notes))); await sac(p);
+  ok(await p.$eval('#sacP [data-sac="frontale"]', e => e.checked), 'sac de l’Ionienne');
+  await va(p, lien, 3500);
+  ok(await titre(p) === RESUME.nom, 'le second voyage est ouvert : ' + await titre(p)); await sac(p);
+  ok(!await p.$eval('#sacP [data-sac="frontale"]', e => e.checked), 'la coche de l’Ionienne est dans le sac du second');
+  await p.$eval('#sacP [data-sac="gourde"]', e => { e.checked = true; e.dispatchEvent(new Event('change', { bubbles: true })); });
+  ok(await note(p, 'ion27:sac:' + K2) === '["gourde"]', 'sac du second');
+  for (const k in notes) ok(await note(p, k) === notes[k], k + ' de l’Ionienne a changé : ' + await note(p, k));
+  ok(await note(p, 'ion27:brevet:' + K2) === null, 'badges repris dans l’autre voyage');
+  await va(p, '#k=' + K1); await sac(p); ok(await p.$eval('#sacP [data-sac="frontale"]', e => e.checked) && !await p.$eval('#sacP [data-sac="gourde"]', e => e.checked), 'sac retrouvé');
+  ok(await note(p, 'ion27:k') === K1, 'clé de l’Ionienne'); return p;
+});
+T('E3512', 'Mise à jour en ouvrant d’abord un autre voyage : les anciens badges restent à l’Ionienne', async () => {
+  const p = await tel(); await ouvre(p, '#k=' + K3 + '&v3=1', ion('eq', { 'ion27:v3': '0', 'ion27:brevet': '["quiz"]', 'ion27:brevetof': 'paul' }));
+  ok(await note(p, 'ion27:premier') === K1 && await note(p, 'ion27:brevet') === '["quiz"]', 'propriétaire des anciennes notes : ' + await note(p, 'ion27:premier')); await sac(p);
+  await p.$eval('#sacP [data-sac="gourde"]', e => { e.checked = true; e.dispatchEvent(new Event('change', { bubbles: true })); });
+  ok(await note(p, 'ion27:sac:' + K3) === '["gourde"]' && await note(p, 'ion27:sac') === null, 'note de l’autre voyage à part'); return p;
+});
+
+/* ---------- créer ---------- */
+T('E4421', 'Le skipper prépare un voyage : refus expliqués, port trouvé, un seul voyage créé, ouvert depuis la liste', async () => {
+  const p = await tel(); p.ports = { features: [{ properties: { name: 'Port Inventé', city: 'Ville', country: 'France' }, geometry: { coordinates: [-3.1, 47.5] } }] };
+  await ouvre(p, '#k=' + K1, ion('sk')); await mesVoyages(p); await clic(p, '[data-vy="ne"]', 700);
+  await clic(p, '[data-vy="ne-cree"]'); ok(/nom au voyage/.test(await txt(p, '#vyB .alr')), 'nom demandé');
+  await met(p, '[data-ne="nom"]', 'Tour <b>inventé</b>'); await met(p, '[data-ne="debut"]', '2031-05-30');
+  for (const [fin, re] of [['2031-05-30', /au moins deux jours/], ['2031-05-01', /avant le premier/], ['2031-08-30', /40 jours/]]) { await met(p, '[data-ne="fin"]', fin); await clic(p, '[data-vy="ne-cree"]'); ok(re.test(await txt(p, '#vyB .alr')), fin + ' : ' + await txt(p, '#vyB .alr')); }
+  await met(p, '[data-ne="fin"]', '2031-06-02'); await met(p, '[data-ne="port"]', 'port inv'); await clic(p, '[data-vy="ne-port"]', 900); await p.screenshot({ path: SHOTS + '/E4421-form.png' });
+  await clic(p, '[data-vy="ne-pris"]'); ok(await p.$eval('[data-ne="la"]', e => e.value) === '47.5000', 'position du port');
+  ok(await note(p, 'ion27:voyneuf') === null, 'rien n’est écrit avant « Créer »');
+  await p.evaluate(() => { const b = document.querySelector('[data-vy="ne-cree"]'); b.click(); document.querySelector('[data-vy="ne-cree"]').click(); }); await sleep(1200);
+  const L = JSON.parse(await note(p, 'ion27:voys')); ok(L.length === 1 && await note(p, 'ion27:voyneuf') === null, 'un seul voyage, brouillon parti');
+  await p.screenshot({ path: SHOTS + '/E4421-liste.png' }); ok(await p.$$eval('#vyB .coV', l => l.length) === 2, 'deux voyages à venir'); ok(await p.$('#vyB .coV b b') === null, 'nom échappé');
+  await p.$$eval('#vyB [data-vy="aller"]', l => l[1].click()); await sleep(3500);
+  ok(await titre(p) === 'Tour <b>inventé</b>', 'ouvert : ' + await titre(p)); ok(await p.evaluate(() => document.documentElement.classList.contains('isSk')), 'je suis skipper du nouveau');
+  await sansIonienne(p, 'voyage créé'); await p.screenshot({ path: SHOTS + '/E4421-ouvert.png' });
+  await clic(p, '#goB', 1500); await p.screenshot({ path: SHOTS + '/E4421-carte.png' }); return p;
+});
+T('E4422', 'Création coupée : elle se reprend avec la même clé ; sans réseau, rien n’est commencé ; un équipier n’a pas le bouton', async () => {
+  const p = await tel(); await ouvre(p, '#k=' + K1, ion('sk', { 'ion27:deny': 'coupe' })); await mesVoyages(p); await clic(p, '[data-vy="ne"]', 600);
+  for (const [c, v] of [['nom', 'Reprise'], ['debut', '2031-05-30'], ['fin', '2031-06-02'], ['port', 'Port'], ['la', '47,5'], ['lo', '-3,1']]) await met(p, '[data-ne="' + c + '"]', v);
+  await p.setOfflineMode(true); await clic(p, '[data-vy="ne-cree"]'); ok(/réseau/.test(await txt(p, '#vyB .alr')) && await note(p, 'ion27:voyneuf') === null, 'hors ligne'); await p.setOfflineMode(false);
+  await clic(p, '[data-vy="ne-cree"]', 1200); const b = JSON.parse(await note(p, 'ion27:voyneuf')); ok(b && b.k.length === 24 && /Reprendre/.test(await txt(p, '#vyB')), 'brouillon gardé : ' + await txt(p, '#vyB'));
+  ok(!(await toutTexte(p)).includes(b.k) && !(await note(p, 'ion27:log')).includes(b.k), 'clé écrite à l’écran ou dans le journal');
+  await p.evaluate(() => localStorage.removeItem('ion27:deny')); await va(p, '', 1500); await mesVoyages(p); await clic(p, '[data-vy="ne-envoi"]', 1200);
+  ok(JSON.parse(await note(p, 'ion27:voys'))[0].k === b.k && await note(p, 'ion27:voyneuf') === null, 'repris avec la même clé');
+  const q = await tel(); await ouvre(q, '#k=' + K1, ion('eq')); await mesVoyages(q); ok(!await q.$('[data-vy="ne"]'), 'bouton chez un équipier'); return p;
+});
+
+/* ---------- ouvrir et revenir ---------- */
+T('E4423', 'Téléphone neuf, un seul toucher : le second voyage s’ouvre, sans une donnée de l’Ionienne ; hors ligne ensuite', async () => {
+  const p = await tel(); await ouvre(p, lien, second({ 'ion27:visskip': '1', ['ion27:garde:' + K2]: '1' }), 4000);
+  ok(await titre(p) === RESUME.nom, 'ouvert : ' + await titre(p)); await sansIonienne(p, 'téléphone neuf'); ok(await note(p, 'ion27:k') === null && await note(p, 'ion27:s:' + K2) === null, 'aucun voyage d’essai créé');
+  await p.screenshot({ path: SHOTS + '/E4423-accueil.png' }); await clic(p, '#whoM button.s', 300).catch(() => {}); await clic(p, '#goB', 1500); await p.screenshot({ path: SHOTS + '/E4423-carte.png' });
+  ok(await p.$$eval('#cards .card', l => l.length) > 0, 'cartes des jours'); ok(await p.$eval('#map', e => !/NaN/.test(e.getAttribute('viewBox'))), 'cadre de la carte');
+  ok(!/Ionienne/.test(await p.evaluate(() => localStorage.getItem('ion27db:secondvoyageinvente1'))), 'l’Ionienne écrite en base');
+  await va(p, '', 2000); ok(await titre(p) === RESUME.nom, 'par l’icône, sans la fin du lien'); return p;
+});
+T('E4424', 'Aller et retour : mon prénom, mes votes et mes badges de l’Ionienne m’attendent ; la fenêtre garde son voyage', async () => {
+  const p = await tel(); await ouvre(p, '#k=' + K1, ion('eq', second({ 'ion27:brevet': '["quiz"]', 'ion27:brevetof': 'paul' }))); await va(p, lien, 4000);
+  ok(await titre(p) === RESUME.nom, 'second ouvert'); await mesVoyages(p); ok(await p.$$eval('#vyB .coV', l => /Ouvert/.test(l[1].textContent) && !/Ouvert/.test(l[0].textContent)), 'le voyage ouvert est marqué'); await p.screenshot({ path: SHOTS + '/E4424-liste.png' });
+  /* une autre fenêtre du même téléphone ouvre l'Ionienne : celle-ci, rechargée, garde le sien */
+  const q = await p.ctx.newPage(); await q.setViewport(MOB); await q.goto(BASE + '/index.html?local#k=' + K1, { waitUntil: 'load' }); await sleep(1500); ok(/Ionienne|voile|catamaran/i.test(await titre(q)) && await titre(q) !== RESUME.nom, 'autre fenêtre : ' + await titre(q));
+  await p.reload({ waitUntil: 'load' }); await sleep(1500); ok(await titre(p) === RESUME.nom, 'la fenêtre rechargée a changé de voyage'); await q.close();
+  await mesVoyages(p); await p.$$eval('#vyB [data-vy="aller"]', l => l[0].click()); await sleep(2500);
+  ok(await titre(p) !== RESUME.nom && await p.evaluate(() => location.hash) === '#k=' + K1, 'revenu à l’Ionienne'); await p.reload({ waitUntil: 'load' }); await sleep(1500); ok(await titre(p) !== RESUME.nom, 'rechargée : toujours l’Ionienne');
+  const db = JSON.parse(await note(p, 'ion27db:' + K1)); ok(db.polls.v1.votes.paul === 1 && await note(p, 'ion27:me:' + K1) === 'paul' && await note(p, 'ion27:brevet') === '["quiz"]', 'votes, prénom, badges');
+  ok(!JSON.parse(await note(p, 'ion27db:' + K2)).polls, 'sondages de l’Ionienne dans le second'); return p;
+});
+T('E4425', 'Version sans la 3.0 : le lien du second voyage ouvre l’Ionienne et n’écrit rien ; 3.0 éteinte : pareil', async () => {
+  const p = await tel(); await ouvre(p, '#k=' + K1, ion('eq', { 'ion27:v3': '0' })); const avant = await note(p, 'ion27db:' + K1);
+  await va(p, '#w=trips/rec_' + K2, 2000); ok(await titre(p) !== RESUME.nom && await note(p, 'ion27:k') === K1 && await note(p, 'ion27db:' + K1) === avant && await note(p, 'ion27db:' + K2) === null && await note(p, 'ion27:voys') === null, 'l’Ionienne a changé');
+  ok(!(await note(p, 'ion27:log')).includes(K2), 'clé dans le journal'); return p;
+});
+
+/* ---------- visiteur ---------- */
+T('E4426', 'Visiteur du second voyage : lecture seule, sans donnée de l’Ionienne ; l’icône ramène l’équipier chez lui ; lien coupé, plus rien', async () => {
+  const p = await tel(); await ouvre(p, '#x=pub/' + V2 + '&v3=1', { ['ion27:pub:' + V2]: JSON.stringify(VITRINE), 'ion27:visskip': '1', 'ion27:visname': 'Tante' }, 4000);
+  ok(await titre(p) === RESUME.nom && await p.evaluate(() => document.documentElement.classList.contains('isVis') || !document.querySelector('#goCrew')?.offsetParent), 'vue visiteur : ' + await titre(p)); await sansIonienne(p, 'visiteur'); await p.screenshot({ path: SHOTS + '/E4426.png' });
+  await va(p, '', 1800); ok(await titre(p) === RESUME.nom, 'par l’icône, il le retrouve');
+  const q = await tel(); await ouvre(q, '#x=pub/' + V2 + '&v3=1', ion('eq', { ['ion27:pub:' + V2]: JSON.stringify(VITRINE) }), 3500); ok(await titre(q) === RESUME.nom, 'chez un équipier');
+  const r = await q.ctx.newPage(); await r.setViewport(MOB); await r.goto(BASE + '/index.html?local', { waitUntil: 'load' }); await sleep(1500); ok(await titre(r) !== RESUME.nom, 'l’icône ouvre toujours l’Ionienne'); return p;
+});
+
+/* ---------- liens ---------- */
+T('E4427', 'Lien collé, dans les deux sens ; liens partagés du second voyage ; lien faux : écran d’attente', async () => {
+  const p = await tel(); await ouvre(p, '#k=' + K1, ion('eq', second())); await p.evaluate(l => { history.replaceState(null, '', location.pathname + location.search); window.rejoindreEssai = l; }, lien);
+  await p.evaluate(l => { document.querySelector('#goCrew').click(); }, lien); await sleep(500);
+  await p.evaluate(l => window.COT.rejoint(l), BASE + '/index.html' + lien); await sleep(3500); ok(await titre(p) === RESUME.nom, 'collé : second voyage');
+  ok(await p.evaluate(() => window.COT.lien()) === BASE + '/index.html' + lien, 'lien d’équipage : ' + await p.evaluate(() => window.COT.lien()));
+  await p.evaluate(l => window.COT.rejoint(l), BASE + '/index.html#k=' + K3); await sleep(2500); ok(await note(p, 'ion27:k') === K3 && await titre(p) !== RESUME.nom, 'collé : retour à une croisière');
+  const q = await tel(); await ouvre(q, '#w=trips/rec_inconnuinconnu12&v3=1', ion('eq'), 2500); ok(await q.$('#coA') && await q.$eval('#whoM', e => getComputedStyle(e).display === 'none') && /cherche|répond/.test(await txt(q, '#coA')), 'attente : ' + await txt(q, '#coA')); 
+  await q.screenshot({ path: SHOTS + '/E4427-attente.png' }); await clic(q, '#coA [data-co="p"]', 2500); ok(!await q.$('#coA') && await note(q, 'ion27:k') === K1, 'retour à l’Ionienne'); return p;
+});
+
+/* ---------- liste et carte ---------- */
+T('E4428', '« Mes voyages » : deux voyages dans la liste et sur la carte ; retirer du téléphone ; petit écran', async () => {
+  const p = await tel({ width: 320, height: 568, isMobile: true, hasTouch: true }); await ouvre(p, '#k=' + K1, ion('eq', second({ 'ion27:voys': JSON.stringify([{ q: 'w', k: K2, f: RESUME }]) }))); await mesVoyages(p);
+  ok(await p.$$eval('#vyB .coV', l => l.length) === 2, 'liste'); await clic(p, '[data-vy="mode"][data-id="cartes"]', 800);
+  const n = await p.$$eval('#vyB svg [data-vy="groupe"]', l => l.length); ok(n === 2, 'points sur la carte : ' + n); await p.screenshot({ path: SHOTS + '/E4428-carte.png' });
+  await p.$$eval('#vyB svg [data-vy="groupe"]', l => l[1].dispatchEvent(new MouseEvent('click', { bubbles: true }))); await sleep(400); ok((await txt(p, '#vyB .vygr')).includes(RESUME.nom), 'point touché'); ok(await p.evaluate(() => document.querySelector('#vyP').scrollWidth <= innerWidth), 'débordement');
+  await p.goBack().catch(() => {}); await sleep(500); await clic(p, '[data-vy="aller-ote"]', 500); ok(await note(p, 'ion27:voys') === null && await note(p, 'ion27db:' + K2) !== null, 'retiré du téléphone, pas de la base'); return p;
+});
+
+(async () => {
+  fs.mkdirSync(SHOTS, { recursive: true }); construit(); const s = await sert(); browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] }); let rate = 0;
+  for (const [id, nom, f] of TESTS.filter(t => t[0].startsWith(ONLY))) { ouverts = [];
+    try { await f(); const e = ouverts.flatMap(x => x.errs); ok(!e.length, 'erreurs JS : ' + e.join(' | ')); console.log('ok   ' + id + ' ' + nom); }
+    catch (e) { rate++; console.log('RATÉ ' + id + ' ' + nom + ' : ' + e.message); for (const x of ouverts) { if (x.errs.length) console.log('     ' + x.errs.slice(0, 4).join(' | ')); await x.screenshot({ path: SHOTS + '/' + id + '-rate.png' }).catch(() => {}); } }
+    for (const x of ouverts) await x.ctx.close().catch(() => {}); }
+  await browser.close(); s.close(); if (!process.env.REC) fs.rmSync(DIR, { recursive: true, force: true }); console.log(rate ? rate + ' raté(s)' : 'Tout passe'); process.exit(rate ? 1 : 0);
+})();

@@ -187,9 +187,10 @@ test('U4081 rotation : le fichier des voyages part avec la copie, et une panne s
 test('U4082 restaurer.yml : un ancien voyage ne ramène jamais la croisière en arrière par oubli (#408)', () => {
   const { spawnSync } = require('node:child_process'), y = require('node:fs').readFileSync(require('node:path').join(__dirname, '../backup/workflows/restaurer.yml'), 'utf8');
   const bloc = y.match(/name: Demande cohérente[\s\S]*?run: \|\n([\s\S]*?)\n {6}- /)[1];
-  const lance = (PARTIES, VOYAGES, BASE_VIDE = 'false') => spawnSync('bash', ['-e', '-c', bloc], { env: { ...process.env, PARTIES, VOYAGES, BASE_VIDE } }).status;
+  const lance = (PARTIES, VOYAGES, BASE_VIDE = 'false', VOYAGE = 'tous') => spawnSync('bash', ['-e', '-c', bloc], { env: { ...process.env, PARTIES, VOYAGES, BASE_VIDE, VOYAGE } }).status;
   assert.deepEqual([lance('tout', 'aucun'), lance('ideas', 'aucun'), lance('aucune', '0a1b2c3d'), lance('aucune', 'tous'), lance('tout', 'tous', 'true')], [0, 0, 0, 0, 0]);
   assert.deepEqual([lance('tout', '0a1b2c3d'), lance('tout', 'tous'), lance('aucune', 'aucun'), lance('aucune', 'x; ls')], [1, 1, 1, 1]);
+  assert.deepEqual([lance('tout', 'aucun', 'false', '0a1b2c3d'), lance('tout', 'aucun', 'false', ''), lance('tout', 'aucun', 'false', 'x; ls')], [0, 1, 1]); // #441 : un seul voyage à venir
   assert.ok(y.indexOf('restore-voyages.mjs') < y.indexOf('/restore.mjs'), 'la croisière serait remise avant de vérifier le repère');
 });
 test('U21 rôle skipper : propriétaire Google, ancien code, hors ligne', () => {
@@ -207,7 +208,7 @@ test('U24 sauvegarde de tous les voyages : totaux par collection, aucune clé da
 });
 test('U23 journal : une ligne par voyage (équipiers, éléments, dernier ajout), sans clé ni contenu', () => {
   const L = plain(BK.tripLines({ cleA: { bring: { b: { t: 'secret', at: 0 } } }, cleB: { crew: { p: { name: 'Paul', at: Date.UTC(2026, 11, 23) } } } }));
-  assert.equal(L[0], '  voyage 1 : 1 équipiers, 1 éléments, dernier ajout 2026-12-23');
+  assert.equal(L[0], '  voyage 1 (repère ' + BK.repere('cleB') + ') : 1 équipiers, 1 éléments, dernier ajout 2026-12-23');
   assert.match(L[1], /inconnu$/);
   assert.ok(!/cle|Paul|secret/.test(L.join()));
 });
@@ -1559,14 +1560,14 @@ test('U3741 escale posée librement près des 4 endroits : la route ne mord aucu
 test('U3201 rien de la 3.0 en production : ses fichiers ne sont ni dans la page, ni dans la démo, ni dans fb.js', () => {
   const R = path.join(__dirname, '..', '..'), v3 = path.join(__dirname, '..', 'v3'), lire = f => fs.readFileSync(f, 'utf8');
   /* 1. aucune ligne de code des fichiers de _source/v3/ dans les deux pages publiées */
-  const sources = fs.readdirSync(v3).filter(f => /\.(js|css)$/.test(f));
+  const sources = [...fs.readdirSync(v3), ...fs.readdirSync(path.join(v3, 'tot')).map(f => 'tot/' + f)].filter(f => /\.(js|css)$/.test(f));
   const lignes = sources.flatMap(f => lire(path.join(v3, f)).split(/\r?\n/)).map(l => l.trim())
     .filter(l => l.length > 25 && /v3/i.test(l) && !/^(\/\/|\/\*)/.test(l) && !/\*\/$/.test(l)); // les lignes qui nomment la 3.0 : les autres peuvent ressembler à du code 2.x
   assert.ok(sources.length >= 2 && lignes.length > 10, 'rien à chercher : le test ne prouverait rien');
   for (const f of ['index.html', 'demo/index.html']) {
     const page = lire(path.join(R, f));
     assert.deepEqual(lignes.filter(l => page.includes(l)), [], f);
-    for (const mot of ['data-v3', 'ion27:v3', 'ion27-v3', 'v3Bloc', 'data-va', 'vaHtml', 'data-vy', 'VY_GRAINE', 'ouvrirVoyages', 'V3_GOOGLE']) assert.ok(!page.includes(mot), f + ' contient « ' + mot + ' »');
+    for (const mot of ['data-v3', 'ion27:v3', 'ion27-v3', 'v3Bloc', 'data-va', 'vaHtml', 'data-vy', 'VY_GRAINE', 'ouvrirVoyages', 'V3_GOOGLE', 'coLS(', 'coQS(', 'coFin(', 'ion27:voys', 'ion27:ici', 'ion27:premier']) assert.ok(!page.includes(mot), f + ' contient « ' + mot + ' »');
     /* aucune fonction déclarée dans _source/v3/ (tous ses fichiers, qu'ils nomment la 3.0 ou non) n'est dans la page */
     for (const s of sources) for (const m of lire(path.join(v3, s)).matchAll(/(?:^|[;}\s])function\s+([A-Za-z_$][\w$]*)\s*\(/g)) assert.ok(!page.includes('function ' + m[1] + '('), f + ' contient la fonction « ' + m[1] + ' » de _source/v3/' + s);
   }
@@ -2469,4 +2470,58 @@ test('U4409 défaire un geste : la fiche d\'avant revient ; changée depuis, on 
 test('U4410 les textes pris dans les pages du code tiennent dans les blocs connus ; chaque champ de l\'écran existe', () => {
   const d = cvDoc(), F = CVF.cvChamps(d.c); assert.ok(F.length >= 8); assert.equal(new Set(F.map(x => x.ch)).size, F.length);
   for (const x of F) { const v = CVF.cvLit(d.c, x.ch); assert.notEqual(v, undefined, x.ch); assert.equal(CVF.cvJ(CVF.cvPose(d.c, x.ch, v)), CVF.cvJ(d.c), x.ch + ' : lire puis poser change autre chose'); }
+});
+
+/* ---------- un second voyage (3.0, tickets 351 et 441) ---------- fonctions pures de v3/tot/choix.js et v3/second-creer.js ; voyage inventé */
+const SEC = (() => { const lire = f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8'), choix = lire('tot/choix.js'), creer = lire('second-creer.js'), b = { Intl };
+  vm.createContext(b); vm.runInContext(lire('contenu-format.js') + choix.slice(0, choix.indexOf('\nconst COL=')) + choix.slice(choix.indexOf('\nfunction coCadre'), choix.indexOf('/* le voyage du code')) +
+    creer.slice(creer.indexOf('const CNZ='), creer.indexOf('\nfunction neBrouillon')).replace(/\nconst NE=[^\n]*/g, '') + ';globalThis.SEC={coLien,coEcrit,coChoisit,coResume,coResumeDe,coNote,coCadre,cvDepart,cvCtxLibre,cvNeuf,cvLire,cvJ,neFuseau,neEcart,neDegre,neVerifie,neChange,CNZ}', b); return b.SEC; })();
+const SK1 = 'a1b2c3d4e5f6a1b2c3d4e5f6', SCODE = 'f6e5d4c3b2a1f6e5d4c3b2a1';
+const neForm = o => ({ nom: 'Tour inventé', debut: '2031-05-30', fin: '2031-06-02', port: 'Port Inventé, Pays', la: '43,1', lo: '5.9', fuseau: 'Europe/Paris', ...o });
+
+test('U4421 liens d\'un second voyage : écrits puis relus ; un lien de recette refusé par la vraie appli ; aucun masque d\'avant ne laisse voir la clé', () => {
+  for (const rec of [true, false]) for (const o of [{ q: 'w', k: SK1, s: '' }, { q: 'w', k: SK1, s: SCODE }, { q: 'x', k: SK1, s: '' }]) for (const fin of ['', '&v3=1']) assert.deepEqual(plain(SEC.coLien('https://exemple.test/' + SEC.coEcrit(o, rec) + fin, rec)), { ...o, ap: false });
+  assert.equal(SEC.coLien(SEC.coEcrit({ q: 'w', k: SK1 }, true), false), null, 'un voyage de recette ouvert dans la vraie appli');
+  assert.equal(SEC.coLien('#x=pub/' + SK1 + '&v3=1&ap=1', true).ap, true); assert.equal(SEC.coLien('#w=trips%2Frec_' + SK1, true).k, SK1);
+  for (const h of ['', '#k=' + SK1, '#v=' + SK1, '#w=pub/' + SK1, '#x=trips/' + SK1, '#w=trips/court', '#w=trips/../' + SK1, '#w=trips/' + SK1 + '/x', '#x=pub/' + SK1 + '-' + SCODE]) assert.equal(SEC.coLien(h, true), null, h);
+  const masque = new Function('return ' + /const masqueCles=(s=>.*);\n/.exec(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8'))[1])();
+  for (const o of [{ q: 'w', k: SK1, s: SCODE }, { q: 'x', k: SK1 }]) { const m = masque('erreur sur https://exemple.test/' + SEC.coEcrit(o, true)); assert.ok(!m.includes(SK1) && !m.includes(SCODE), m); }
+});
+test('U4422 quel voyage s\'ouvre : l\'adresse, puis la fenêtre, puis le téléphone ; le principal sinon', () => {
+  const liste = [{ q: 'w', k: SK1 }, { q: 'x', k: 'vitrine12345' }], ou = o => { const r = SEC.coChoisit({ hash: '', fen: null, tel: null, liste, rec: true, ...o }); return r && r.q + ':' + r.k; };
+  assert.equal(ou({}), null); assert.equal(ou({ tel: 'w:' + SK1 }), 'w:' + SK1); assert.equal(ou({ fen: '-', tel: 'w:' + SK1 }), null, 'la fenêtre passe avant le téléphone'); assert.equal(ou({ fen: 'x:vitrine12345', tel: 'w:' + SK1 }), 'x:vitrine12345');
+  assert.equal(ou({ hash: '#k=ionienne1234', fen: 'w:' + SK1 }), null, 'le lien de l\'Ionienne ouvre l\'Ionienne'); assert.equal(ou({ hash: '#k=' + SK1 }), 'w:' + SK1, 'un second voyage écrit à l\'ancienne');
+  assert.equal(ou({ hash: '#w=trips/rec_nouveau12345', fen: '-' }), 'w:nouveau12345'); assert.equal(ou({ tel: 'w:pasdanslaliste' }), null); assert.equal(ou({ tel: 'w:' + SK1, liste: [] }), null);
+});
+test('U4423 notes du téléphone par voyage : celles d\'avant restent à qui les a écrites, rien n\'est emprunté (#351)', () => {
+  const N = ['ion27:brevet', 'ion27:brevetof', 'ion27:sac', 'ion27:props'];
+  for (const n of N) { assert.equal(SEC.coNote(n, 'A', 'A', false), n); assert.equal(SEC.coNote(n, 'A', 'B', true), n + ':B'); assert.equal(SEC.coNote(n, 'A', 'B', false), n + ':B'); assert.equal(SEC.coNote(n, null, 'B', true), n + ':B', 'un second voyage a pris les notes d\'origine'); assert.equal(SEC.coNote(n, null, 'A', false), n); assert.equal(SEC.coNote(n, 'A', '', false), n); }
+  assert.equal(SEC.coNote('ion27:cine', 'A', 'B', true), 'ion27:cine'); assert.equal(SEC.coNote('ion27:me:B', 'A', 'B', true), 'ion27:me:B');
+});
+test('U4424 résumé d\'un voyage : tout ou rien', () => {
+  const f = plain(SEC.neVerifie(neForm(), 'vinvente', '2031-01-01').f); assert.deepEqual(plain(SEC.coResume(f)), f); assert.deepEqual(plain(SEC.coResume({ ...f, piege: 1 })), f, 'champ inconnu gardé');
+  const cas = { 'identifiant de l\'Ionienne': f => { f.voy = 'ionienne'; }, 'nom vide': f => { f.nom = ''; }, 'jour sauté': f => { f.jours[1].le = '2031-06-05'; }, 'jour en double': f => { f.jours[1].id = 'j01'; }, 'un seul jour': f => { f.jours.length = 1; }, 'date impossible': f => { f.depart = '2031-13-01T10:00'; }, 'fuseau inconnu': f => { f.fuseau = 'Nulle/Part'; }, 'écart illisible': f => { f.decalage = '2'; }, 'position en texte': f => { f.base.la = '43'; }, 'hors du globe': f => { f.base.lo = 200; }, 'base sans nom': f => { delete f.base.nom; }, 'retour avant le départ': f => { f.retour = '2031-05-01T10:00'; } };
+  for (const k in cas) { const g = plain(f); cas[k](g); assert.equal(SEC.coResume(g), null, k); } for (const x of [null, 'x', [], {}]) assert.equal(SEC.coResume(x), null);
+});
+test('U4425 contenu de départ : accepté par la lecture normale, relu à l\'identique, sans rien de l\'Ionienne', () => {
+  for (const o of [{}, { fin: '2031-05-31' }, { fin: '2031-07-08' }, { debut: '2031-12-30', fin: '2032-01-03' }]) { const f = SEC.neVerifie(neForm(o), 'vinvente', '2031-01-01').f, c = SEC.cvDepart(f), n = SEC.cvNeuf(c, SEC.cvCtxLibre({ voy: 'vinvente', c }), 1, 'revisiona1'); assert.ok(n.doc, n.dit);
+    assert.ok(!C.fsProblem(plain(n.doc)), C.fsProblem(plain(n.doc))); const r = SEC.cvLire(plain(n.doc), SEC.cvCtxLibre(n.doc, 'vinvente')); assert.equal(r.erreur, undefined); assert.equal(SEC.cvJ(r.c), SEC.cvJ(c)); assert.deepEqual(plain(SEC.coResumeDe(r.c, 'vinvente')), plain(f), 'le résumé tiré du contenu change le voyage');
+    assert.ok(!/ionien|lefkada|ligia|gr[eè]ce|preveza|transavia|lagoon/i.test(SEC.cvJ(c).replace('github.com/francaron-arch/croisiere-ionienne', '')), 'un mot de l\'Ionienne dans un voyage neuf'); assert.ok(SEC.cvLire(plain(n.doc), SEC.cvCtxLibre(n.doc, 'autre')).erreur, 'contenu d\'un autre voyage accepté'); }
+  assert.ok(SEC.cvLire({ format: 1, voy: 'ionienne', rev: 'revisiona1', c: {} }, SEC.cvCtxLibre({ voy: 'ionienne', c: {} })).erreur); assert.ok(SEC.cvLire(null, SEC.cvCtxLibre(null)).erreur);
+});
+test('U4426 formulaire « Nouveau voyage » : ce qui est refusé, et l\'heure sur place', () => {
+  const dit = o => SEC.neVerifie(neForm(o), 'vinvente', '2031-01-01').dit || ''; assert.equal(dit({}), '');
+  for (const [o, m] of [[{ nom: ' ' }, /nom/], [{ nom: 'a [[b]]' }, /crochets/], [{ debut: '' }, /jour/], [{ fin: '2031-05-29' }, /avant/], [{ fin: '2031-05-30' }, /deux jours/], [{ fin: '2031-07-20' }, /40 jours/], [{ debut: '2030-05-01', fin: '2030-05-05' }, /déjà passé/], [{ port: '' }, /port/], [{ la: 'abc' }, /port/], [{ la: '89' }, /port/], [{ fuseau: 'Mars' }, /heure/]]) assert.match(dit(o), m, JSON.stringify(o));
+  assert.deepEqual([SEC.neDegre('38,79'), SEC.neDegre('-5.1'), SEC.neDegre(''), SEC.neDegre('1e3'), SEC.neDegre(null)].map(String), ['38.79', '-5.1', 'NaN', 'NaN', 'NaN']);
+  assert.deepEqual([SEC.neEcart('Europe/Paris', '2031-01-10'), SEC.neEcart('Europe/Paris', '2031-07-10'), SEC.neEcart('America/Martinique', '2031-07-10'), SEC.neEcart('Pacific/Tahiti', '2031-07-10')], ['+01:00', '+02:00', '-04:00', '-10:00']);
+  assert.equal(SEC.neChange(SEC.neVerifie(neForm({ debut: '2031-10-24', fin: '2031-10-28' }), 'vinvente', '2031-01-01').f), true); assert.equal(SEC.neChange(SEC.neVerifie(neForm(), 'vinvente', '2031-01-01').f), false);
+  assert.deepEqual([SEC.neFuseau(43, 5), SEC.neFuseau(38.8, 20.7), SEC.neFuseau(38.7, -9.2), SEC.neFuseau(14.5, -61)], ['Europe/Paris', 'Europe/Athens', 'Europe/Lisbon', 'America/Martinique']); for (const z of SEC.CNZ) assert.match(SEC.neEcart(z[0], '2031-06-01'), /^[+-]\d\d:\d\d$/);
+});
+test('U4427 cadre de la carte autour de la base : elle est au milieu, même loin de l\'équateur', () => {
+  for (const [la, lo] of [[43, 5.9], [-17.5, -149.5], [70, 20]]) { const m = SEC.coCadre(la, lo), [n, o, s, e] = m.carte; assert.ok(n > la && s < la && o < lo && e > lo); assert.ok(Math.abs((n + s) / 2 - la) < 1e-9 && Math.abs((o + e) / 2 - lo) < 1e-9); assert.ok(m.mer.dla > 0 && m.mer.dlo > 0 && m.mer.la0 < la); }
+});
+test('U4428 restauration d\'un seul voyage : lui seul, avec ses petits dossiers ; repère inconnu ou douteux : rien', () => {
+  const sha = t => require('node:crypto').createHash('sha256').update(t).digest('hex'), T = { cleA: { crew: {} }, cleB: { crew: {} } }, R = { declares: { [sha('cleA')]: { p: 1 }, [sha('cleB')]: { p: 2 } }, histoire: { [sha('cleB')]: { v: 1 } } };
+  const u = plain(BK.unVoyage(T, R, BK.repere('cleB'))); assert.deepEqual(Object.keys(u.trips), ['cleB']); assert.deepEqual(u.racine, { declares: { [sha('cleB')]: { p: 2 } }, histoire: { [sha('cleB')]: { v: 1 } } });
+  assert.deepEqual(plain(BK.unVoyage(T, {}, BK.repere('cleA')).racine), {}); for (const r of ['', 'tous', '00000000', undefined]) assert.equal(BK.unVoyage(T, R, r), null);
 });

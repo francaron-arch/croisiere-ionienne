@@ -5,7 +5,7 @@
    le même à l'octet près. La recette charge la sortie de ce fichier (_source/v3/fb/fb.js, fabriquée par
    build_repo.py --fb). Les ajouts retrouvent la connexion déjà ouverte par fb-entry.js, par le nom de l'appli. */
 import {getApp,getApps,initializeApp} from "firebase/app";
-import {getFirestore,initializeFirestore,connectFirestoreEmulator,doc,getDocFromServer,runTransaction,waitForPendingWrites,writeBatch,onSnapshot} from "firebase/firestore";
+import {getFirestore,initializeFirestore,connectFirestoreEmulator,doc,getDocFromServer,runTransaction,waitForPendingWrites,writeBatch,onSnapshot,serverTimestamp} from "firebase/firestore";
 import {getAuth,connectAuthEmulator,GoogleAuthProvider,signInWithPopup,signInWithCredential,linkWithCredential} from "firebase/auth";
 import {accesVoyages} from "./voyages.js";
 import {makeFire as makeFire2} from "../../fb-entry.js";
@@ -66,6 +66,27 @@ export async function makeFire(cfg,K,emu,name){
   /* plusieurs écritures en un seul envoi, gardé pour plus tard sans réseau : [dossier, id, fiche ou null pour supprimer, fusion] */
   S.lot=L=>{const f=e=>{console.warn("write",e);if(S.onError)S.onError(e)};
     try{const b=writeBatch(db);L.forEach(([c,id,v,m])=>{const r=doc(db,"trips/"+K+"/"+c+"/"+id);if(v)b.set(r,v,{merge:!!m});else b.delete(r)});b.commit().catch(f)}catch(e){f(e)}};
+  /* Un second voyage à venir (ticket 441), sans recoller les règles : le propriétaire de la vraie croisière le déclare, puis
+     y pose son code, son appareil, son compte et le contenu de départ. Une écriture à la fois : les règles regardent
+     l'état d'avant. Chaque étape regarde si elle est déjà faite (coupure, réponse perdue) ; rien n'est mis en file.
+     k : clé du nouveau voyage, code : code skipper, contenu : document vérifié par l'appelant. */
+  S.creerVoyage=async(k,code,contenu)=>{const rec=name==="recette"?"rec_":"",b="trips/"+rec+k+"/",vrai=K.replace(/^rec_/,""),non=e=>!!e&&e.code==="permission-denied";
+    if(!/^[a-z0-9]{20,64}$/.test(k)||!/^[a-z0-9]{20,64}$/.test(code))throw{code:"invalid-argument"};
+    if(navigator.onLine===false)throw{code:"unavailable"};if(!S.isGoogle())throw{code:"google"};
+    const chef=await S.chefDe(vrai);if(chef.proprio<0||chef.rattache<0)throw{code:"unavailable"};if(!chef.proprio||!chef.rattache)throw{code:"pas-chef"};
+    /* undefined : lecture refusée. Pour declares/, c'est la réponse de la base quand la fiche n'existe pas. */
+    const lu=async p=>{try{const s=await delai(getDocFromServer(doc(db,p)),10000);return s.exists()?s.data():null}catch(e){if(non(e))return undefined;throw e}},
+      pose=(p,v)=>delai(runTransaction(db,async t=>{t.set(doc(db,p),v)},{maxAttempts:1}),12000),
+      h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k)))].map(x=>x.toString(16).padStart(2,"0")).join("");
+    if(!await lu("declares/"+h)){
+      /* ma fiche doit nommer la vraie croisière : la vitrine d'un autre voyage a pu la changer */
+      await pose("skippers/"+uid,{k:vrai});
+      try{await pose("declares/"+h,{p:uid,at:serverTimestamp()})}catch(e){if(!await lu("declares/"+h))throw e}}
+    if(!await lu(b+"skdev/"+uid)){try{await pose(b+"meta/skkey",{code})}catch(e){if(!non(e))throw e} /* déjà posé : il ne se relit pas, l'étape suivante dira si c'est le mien */
+      try{await pose(b+"skdev/"+uid,{code})}catch(e){if(!await lu(b+"skdev/"+uid))throw non(e)?{code:"pris"}:e}}
+    const o=await lu(b+"meta/owner");if(o&&o.uid!==uid)throw{code:"pris"};
+    if(!o)try{await pose(b+"meta/owner",{uid})}catch(e){const r=await lu(b+"meta/owner");if(!r||r.uid!==uid)throw r?{code:"pris"}:e}
+    await delai(runTransaction(db,async t=>{const r=doc(db,b+"voyage/contenu");if(!(await t.get(r)).exists())t.set(r,contenu)},{maxAttempts:1}),15000);return true};
   /* Les voyages passés : S.ouvrirVoyages() ouvre leur connexion à part et pose S.voyages ; un échec se réessaie.
      Le démarrage de la croisière ne l'attend pas. */
   S.ouvrirVoyages=()=>ouvreVoyages(cfg,emu,name).then(v=>S.voyages=v);

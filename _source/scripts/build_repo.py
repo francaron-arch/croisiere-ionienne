@@ -7,7 +7,7 @@ import re,json,glob,os,hashlib,sys,datetime,subprocess
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));S=R+'/_source';D=R
 BUILD=os.environ.get('BUILD','/home/user/build')
 import garde;garde.pose() # le garde-fou des envois se pose tout seul
-import demo_page
+import demo_page,accroches_v3
 # Une ligne « /*@inclure chemin*/ » (ou <!--@inclure chemin-->) est remplacée par le fichier, tel quel :
 # les sources sont rangées en fichiers, la page fabriquée reste la même.
 INCLURE=re.compile(r'^(?:/\*|<!--)@inclure (\S+?)(?:\*/|-->)\n',re.M)
@@ -64,6 +64,7 @@ V3JS=sorted(glob.glob(S+'/v3/*.js'),key=lambda f:(os.path.basename(f)!='entree.j
 def composer(T,data,chg,appv,suite={},essai='',autres={},v3=False):
     return T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')+(''.join(lire(f) for f in V3CSS) if v3 else '')).replace('/*EXTJS*/','\n'.join(lire(S+'/'+f,suite,autres) for f in ('core.js','securite.js','brevet.js','ext.js'))+essai+(''.join('\n'+lire(f) for f in V3JS) if v3 else ''))
 out=composer(T,data,chg,appv,essai='\n'+lire(S+'/demo.js') if REC else '',v3=bool(REC))  # données d'essai et 3.0 : jamais dans la vraie appli
+if REC: out=accroches_v3.poser(out,lire(S+'/v3/tot/choix.js'))  # quel voyage ouvrir : posé avant tout calcul (ticket 441)
 open(D+'/index.html','w',encoding='utf-8').write(out)
 # La démo à partager (#345), dans demo/ : la même page sans la variante recette, les photos un cran plus haut.
 suite=demo_page.apres(S);autres=demo_page.autres(S)

@@ -1,6 +1,6 @@
 //~ Le contenu d'un voyage à venir, rangé en base (3.0, ticket 440) : règles pures. Testées par unit.js.
 //~ Sommaire : outils · textes à balises légères · filtre (tout ou rien) · blocs → HTML · champs modifiables
-//~   · changer, annuler, remettre l'origine · vitrine des visiteurs.
+//~   · changer, annuler, remettre l'origine · vitrine des visiteurs · contenu de départ d'un second voyage.
 /* Ni écran, ni base, ni téléphone. Que des déclarations « function » (voir voyage-format.js).
    Le document « contenu » de trips/<clé>/voyage : {format, voy, rev, at, src, c, histo}. Il porte TOUT le contenu : il
    remplace le précédent en entier, on ne complète jamais ce qui manque avec les données du code. */
@@ -77,7 +77,7 @@ function cvForme(){const jour=cvR(/^[a-z0-9]{3}$/,"identifiant de jour"),date=cv
     longues:cvM(cvO({t:cvT(120,1),stops:cvL(cle,12),seq:cvL(cle,20),segs:cvL(cle,12),ph:cvT(64),night:cle,horaires}),2),
     ph:cvM(cvO({a:cvT(120),u:url,c:cvT(200),"l?":cvT(40)}),200),slides:cvL(cvT(66,1),12,1),
     abris:cvM(cvO({de:cvN(0,360),a:cvN(0,360),vent:court,source:court}),80),navily:cvM(cvR(/^[a-z]+\/[a-z0-9-]+\/\d+$/,"adresse Navily"),80),
-    gmaps:cvM(cvO({n:court,la,lo,q:court}),80),mcons:cvL(cvO({n:court,la,lo,u:url}),60,1),
+    gmaps:cvM(cvO({n:court,la,lo,q:court}),80),mcons:cvL(cvO({n:court,la,lo,u:url}),60),
     checks:cvL(cvO({e:cvParmi(["ok","warn","no"]),t:cvTS(80,1),x:cvTS(600),s:cvTS(200),"p?":cvTS(200)}),40),
     sacg:groupes,sac:cvL(cvO({id:cle,groupe:cle,nom:cvTS(100,1)}),80),
     urgg:groupes,urg:cvL(cvO({id:cle,groupe:cle,nom:cvT(80,1),tel:cvR(/^\+?[0-9 ]{2,20}$/,"numéro"),sur:cvB(),"feuille?":cvB()}),40,1),
@@ -211,3 +211,28 @@ function cvDefait(g,actuel,origine,at){const e=[];for(const x of g.e){let av,ap;
     const la=actuel(x.c,x.id);if(cvSansDate(la||{})!==cvSansDate(ap||{}))return{dit:"cette fiche a changé depuis : annule d'abord le changement plus récent"};
     const r=av?Object.assign({},av):x.c==="prog"&&!origine.includes(x.id)?Object.assign({},ap,{_del:true}):{};delete r.id;r.maj=at;e.push([x.c,x.id,r])}
   return{e}}
+
+/* ---------- second voyage (ticket 441) ---------- */
+/* Le contenu d'un second voyage n'est pas dans le code : ce qu'on attend de lui (jours, photos) vient de lui-même. voy :
+   son identifiant une fois connu ; à la première réception, n'importe lequel, sauf l'Ionienne. */
+function cvCtxLibre(d,voy){const c=d&&d.c||{},J=c.voyage&&Array.isArray(c.voyage.jours)?c.voyage.jours:[],v=voy||(d&&cvIdOk(d.voy)&&d.voy!=="ionienne"?d.voy:"");
+  return{id:v,jours:J.map(j=>j&&j.id),lieux:[],sorties:[],traces:[],photos:["fond"]}}
+/* Le contenu de départ : les jours vides autour de la base. Le même sert à créer le voyage et, sur chaque téléphone, à
+   dessiner l'appli avant que le vrai contenu ne soit posé. f : résumé vérifié (coResume, tot/choix.js). */
+function cvDepart(f){const C=["#e4572e","#17a398","#3b8bd4","#8e5bc0","#ee7f2d","#b84a82","#2fa86e","#d99a00"],n=f.jours.length,b=f.base.id,
+  dit=(le,o)=>{const t=new Intl.DateTimeFormat("fr-FR",{timeZone:"UTC",...o}).format(new Date(le+"T12:00:00Z"));return t[0].toUpperCase()+t.slice(1)},
+  jours=f.jours.map((j,i)=>{const p=!i,d=i===n-1,nom=dit(j.le,{weekday:"long"});return{id:j.id,d:nom.slice(0,2)+" "+Number(j.le.slice(8)),D:dit(j.le,{weekday:"long",day:"numeric",month:"long"}),c:C[i%C.length],t:p?"Arrivée au port":d?"Retour":"Journée à écrire",
+    stops:p||d?[b]:[],segs:[],ph:"fond",night:p?b:null,horaires:p?[{h:f.depart.slice(11),x:"Départ du voyage"}]:d?[{h:f.retour.slice(11),x:"Fin du voyage"}]:[]}}),
+  pages={},fixes=cvPagesFixes(),bloc=(id,b,x)=>({id,b,x});
+  for(const p in fixes)pages[p]=fixes[p].map((w,i)=>({id:"f"+(i+1),b:"fixe",w}));
+  pages.voyage.unshift(bloc("b1","h2","Comment on y va"),bloc("b2","p","À écrire par le skipper : vols, trains, rendez-vous."));
+  pages.rythme.unshift(bloc("b1","h2","Nos nuits"));pages.eau.unshift(bloc("b1","h2","Eau et courses"),bloc("b2","p","À écrire par le skipper."));
+  pages.bateau.unshift(bloc("b1","h2","Le bateau"),bloc("b2","p","À écrire par le skipper."));pages.budget.unshift(bloc("b1","h2","Budget"),bloc("b2","p","À écrire par le skipper."));
+  return{voyage:{nom:f.nom,zone:"aucune",depart:f.depart,retour:f.retour,jours:f.jours.map(j=>({id:j.id,le:j.le})),fuseau:f.fuseau,decalage:f.decalage,
+      roles:{premier:f.jours[0].id,dernier:f.jours[n-1].id,finNav:f.jours[Math.max(0,n-2)].id,parDefaut:f.jours[Math.min(1,n-1)].id,base:b},noeuds:5.5,photos:{semaine:"fond",incontournables:"fond"}},
+    stops:[{id:b,type:"base",la:f.base.la,lo:f.base.lo,short:f.base.court,name:f.base.nom,day:f.jours[0].id,when:"",pitch:"Le port de départ.",desc:"",ph:"fond"}],pois:[],segs:{},jours,longues:{},
+    ph:{fond:{a:"Dessin de l'appli",u:"https://github.com/francaron-arch/croisiere-ionienne",c:"Photo à venir"}},slides:["fond"],abris:{},navily:{},gmaps:{},mcons:[],checks:[],
+    sacg:[{id:"papiers",titre:"Papiers et argent"},{id:"bord",titre:"Sur le bateau"},{id:"terre",titre:"À terre"}],
+    sac:[["identite","papiers","Carte d'identité ou passeport"],["sac-souple","bord","Sac souple (pas de valise rigide)"],["frontale","bord","Lampe frontale"],["creme","bord","Crème solaire"],["pull","bord","Un pull pour le soir"],["medicaments","bord","Médicaments personnels et mal de mer"],["gourde","terre","Gourde"]].map(([id,groupe,nom])=>({id,groupe,nom})),
+    urgg:[{id:"mer",titre:"En mer et à terre"}],urg:[{id:"europe",groupe:"mer",nom:"Urgence (Europe)",tel:"112",sur:true}],
+    budget:{paye:0,pack:0,vol:0,parts:1,lignes:[]},eau:[],accueil:{accroche:"Prochain voyage",titre:f.nom,texte:"Le programme s'écrit petit à petit."},pages}}

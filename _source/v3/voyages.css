@@ -105,3 +105,13 @@
 .vygraf .cnbars button{overflow-wrap:normal;word-break:normal;white-space:nowrap;min-width:40px}.vygraf .cnbars .cnsans{white-space:normal}
 #vyB .cnjour.vyjs em{color:#fff}.vyeau{margin:0 0 10px}
 .vymini{margin:0 0 12px;cursor:pointer}.vymini .vypt text{pointer-events:none}
+/* second voyage (ticket 441) : écran d'attente, liste « À venir », ce qui n'a de sens que pour l'Ionienne */
+#coA{position:fixed;inset:0;z-index:59;overflow:auto;background:var(--bg);color:var(--ink);padding:max(60px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+#coA>*{max-width:480px;margin-left:auto;margin-right:auto}#coA h1{font:900 26px var(--fh)}#coA h2{font:900 18px var(--fh);margin-top:28px}
+/* le mot de bienvenue demande un prénom : pas pour un voyage qu'on n'a pas encore trouvé */
+body:has(#coA) :is(#whoM,#nvM,#instM){display:none!important}
+#coC{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:58px;margin:0;padding:4px 10px;border-radius:99px;background:var(--panel);color:var(--ink);font-size:12px;pointer-events:none;white-space:nowrap}#splash:not(.off)~#coC{display:none}
+.vyimp+.hint2{margin-top:14px}
+.coV{margin:0 0 10px}.coV .vyc{margin-bottom:4px}.coV .btn{min-height:44px}
+#neF{display:flex;flex-direction:column;gap:10px}#neF summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}
+html.second .flight,html.second #boatGal,html.second #boatGal+.hint2,html.second #spCred{display:none}

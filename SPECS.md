@@ -757,6 +757,26 @@ Mise à jour le 26/12, v2.24.3 ✅.
 **Visiteurs** : la vue des proches n'est publiée qu'une fois le contenu reçu ; la vitrine porte le contenu sans budget, passages cachés, prix, historique ni photo du téléphone. Lien coupé : la copie quitte le téléphone.
 **Pas modifiable ici** : dates, numéros d'urgence, montants du budget, ajout ou retrait d'un bloc de page Infos.
 
+### Un second voyage à venir (#441), badges et sac par voyage (#351)
+🧪 27/12/2026, v2.27.17, **dans la recette seulement**, après « Essayer la 3.0 ». Fichiers `_source/v3/tot/choix.js`, `second-ecran.js`, `second-creer.js`, posés par `_source/scripts/accroches_v3.py` ; plan : `_source/plans/2026-12-27-second-voyage.md`.
+
+**Créer (skipper, avec Google et du réseau)**
+- Quand je touche « Préparer un nouveau voyage » dans « Mes voyages », je donne son nom, son premier et son dernier jour (2 à 40 jours), son port de départ (cherché par son nom, ou en degrés) et l'heure sur place. Un refus dit pourquoi.
+- Quand la création est coupée, « Mes voyages » propose « Reprendre » ou « Abandonner » ; reprendre finit le même voyage, jamais un second. Le voyage ne s'ouvre et son lien ne se montre qu'à la fin.
+- Le voyage neuf contient ses jours vides, son port, un dégradé de mer à la place des photos, une liste de sac générale et le 112. Rien de l'Ionienne. Ses textes, ses lieux et ses journées se changent par les écrans de l'Ionienne.
+
+**Passer de l'un à l'autre**
+- « Mes voyages » montre les voyages à venir dans la liste et sur la carte ; en toucher un l'ouvre. Un visiteur de la seule Ionienne n'y voit pas l'Ionienne.
+- Quand un autre voyage est ouvert, aucune donnée de l'Ionienne ne se voit : titre, accueil, légende, jours, urgences, budget, sac, partage. Sans copie sur le téléphone et sans réseau, un écran d'attente le dit.
+- Chaque voyage garde son prénom, ses votes, ses badges, son sac et ses propositions affichées ; revenir à l'Ionienne les retrouve. Les badges d'avant restent à l'Ionienne, même si la mise à jour arrive en ouvrant un autre voyage. Prêter son téléphone dans un autre voyage n'y donne pas ses badges.
+- Une fenêtre rechargée garde son voyage. L'icône rouvre le dernier voyage d'équipage ouvert.
+- « Retirer de ce téléphone » enlève un second voyage de la liste ; rien n'est effacé en base.
+- Hors de la zone de l'Ionienne, la carte montre des côtes simplifiées et le dit.
+
+**Liens** : `#w=trips/<clé>` (équipage), `#x=pub/<clé>` (visiteurs). Une version sans la 3.0 ouvre l'Ionienne et n'écrit rien. Un voyage créé en recette ne s'ouvre pas dans la vraie appli.
+**Pas encore** : changer les dates ou supprimer un voyage créé ; carte détaillée hors de l'Ionienne ; import d'un voyage passé et passage en historique depuis un second voyage. Des textes généraux (sécurité, quiz) citent encore la Grèce.
+**Sauvegarde** : un seul voyage peut être restauré, par son repère ; les autres ne bougent pas.
+
 ### Voyages passés : importer, lire, carte, « Mes voyages » (#396, #397, #398, #400)
 🧪 26/12/2026, **dans la recette seulement**, après « Essayer la 3.0 ». Écrans dans `_source/v3/voyage*.js` et `voyages.css` ; plan : `_source/plans/2026-12-26-lire-voyages-passes.md`. Les écrans lisent la base par la connexion à part (#395) ; en mode démo, une base en mémoire la remplace. Le moteur est essayé avec les vraies règles (L1 à L5).
 

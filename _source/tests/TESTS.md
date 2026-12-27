@@ -207,6 +207,14 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4408 | L'Ionienne en base, 3.0 : photos des lieux : une vraie image JPEG, un lieu au nom sûr, une légende courte ; une image reste tant qu'un geste peut la rendre (#440) | unit |
 | U4409 | L'Ionienne en base, 3.0 : défaire un geste : la fiche d'avant revient ; changée depuis, on n'y touche pas ; un lieu ajouté est écarté (#440) | unit |
 | U4410 | L'Ionienne en base, 3.0 : les textes pris dans les pages du code tiennent dans les blocs connus ; chaque champ de l'écran existe (#440) | unit |
+| U4421 | Second voyage, 3.0 : liens d'un second voyage : écrits puis relus ; un lien de recette refusé par la vraie appli ; aucun masque d'avant ne laisse voir la clé (#441) | unit |
+| U4422 | Second voyage, 3.0 : quel voyage s'ouvre : l'adresse, puis la fenêtre, puis le téléphone ; le principal sinon (#441) | unit |
+| U4423 | Second voyage, 3.0 : notes du téléphone par voyage : celles d'avant restent à qui les a écrites, rien n'est emprunté (#351) | unit |
+| U4424 | Second voyage, 3.0 : résumé d'un voyage : tout ou rien (#441) | unit |
+| U4425 | Second voyage, 3.0 : contenu de départ : accepté par la lecture normale, relu à l'identique, sans rien de l'Ionienne (#441) | unit |
+| U4426 | Second voyage, 3.0 : formulaire « Nouveau voyage » : ce qui est refusé, et l'heure sur place (#441) | unit |
+| U4427 | Second voyage, 3.0 : cadre de la carte autour de la base : elle est au milieu, même loin de l'équateur (#441) | unit |
+| U4428 | Second voyage, 3.0 : restauration d'un seul voyage : lui seul, avec ses petits dossiers ; repère inconnu ou douteux : rien (#441) | unit |
 | U3980 | Voyages passés, 3.0 (#398) : carte : voile en trait plein, autres moyens à part, tracé absent « estimé », jour inconnu = trait interrompu | unit |
 | U3981 | Voyages passés, 3.0 (#398) : milles : la voile seulement ; « au moins » quand un jour en voilier n'a pas de nombre | unit |
 | U3982 | Voyages passés, 3.0 (#457) : météo jour par jour : une colonne par jour, picto du ciel, vent en toutes lettres, niveau nommé comme au carnet, force, eau de mer, jour sans météo laissé vide | unit |
@@ -535,6 +543,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 
 L'Ionienne en base : `node _source/tests/contenu-e2e.js [E4401]` (même principe, tickets 440) ; vraies règles : `contenu-emu.mjs`.
 
+Un second voyage : `node _source/tests/second-e2e.js [E4421]` (même principe, tickets 351 et 441) ; vraies règles : `second-emu.mjs`.
+
 Écrans : `node _source/tests/voyages-e2e.js` (construit la recette dans un dossier temporaire, mode démo, voyage inventé de `voyage-invente.js`, images dessinées par le navigateur puis chargées d'une position, d'un tampon caché et d'octets en trop). Vraies règles : `npx firebase emulators:exec --project demo-ion27 "node _source/tests/lire-emu.mjs"`. Pas encore branchés dans les contrôles GitHub.
 
 | N° | Vérification | Type |
@@ -612,6 +622,16 @@ L'Ionienne en base : `node _source/tests/contenu-e2e.js [E4401]` (même principe
 | E4414 | L'Ionienne en base : une mise à jour de l'appli connaît un lieu de plus que le contenu en base : les textes du skipper restent ; un contenu d'une version plus récente ne s'écrase pas (#440) | auto (contenu-e2e.js) |
 | E4415 | L'Ionienne en base : la pastille « Le voyage a changé » laisse libres « Placer ici » et les boutons d'une fiche en cours de saisie (#440) | auto (contenu-e2e.js) |
 | E4416 | L'Ionienne en base : une page Infos du code que la copie ne sait pas lire : l'appli s'ouvre quand même, avec son contenu (#440) | auto (contenu-e2e.js) |
+| E3511 | Second voyage : badges, sac et propositions : à part dans l'autre voyage, retrouvés en revenant, les anciennes notes intactes (#351) | auto (second-e2e.js) |
+| E3512 | Second voyage : mise à jour en ouvrant d'abord un autre voyage : les anciens badges restent à l'Ionienne (#351) | auto (second-e2e.js) |
+| E4421 | Second voyage : le skipper prépare un voyage : refus expliqués, port trouvé, un seul voyage créé, ouvert depuis la liste (#441) | auto (second-e2e.js) |
+| E4422 | Second voyage : création coupée : elle se reprend avec la même clé ; sans réseau, rien n'est commencé ; un équipier n'a pas le bouton (#441) | auto (second-e2e.js) |
+| E4423 | Second voyage : téléphone neuf, un seul toucher : le second voyage s'ouvre, sans une donnée de l'Ionienne ; hors ligne ensuite (#441) | auto (second-e2e.js) |
+| E4424 | Second voyage : aller et retour : mon prénom, mes votes et mes badges de l'Ionienne m'attendent ; la fenêtre garde son voyage (#441) | auto (second-e2e.js) |
+| E4425 | Second voyage : version sans la 3.0 : le lien du second voyage ouvre l'Ionienne et n'écrit rien ; 3.0 éteinte : pareil (#441) | auto (second-e2e.js) |
+| E4426 | Second voyage : visiteur du second voyage : lecture seule, sans donnée de l'Ionienne ; l'icône ramène l'équipier chez lui ; lien coupé, plus rien (#441) | auto (second-e2e.js) |
+| E4427 | Second voyage : lien collé, dans les deux sens ; liens partagés du second voyage ; lien faux : écran d'attente (#441) | auto (second-e2e.js) |
+| E4428 | Second voyage : « Mes voyages » : deux voyages dans la liste et sur la carte ; retirer du téléphone ; petit écran (#441) | auto (second-e2e.js) |
 | L1 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import complet du voyage inventé, mêmes documents que la base en mémoire des essais d'écran | auto (émulateur) |
 | L2 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : qui lit quoi : non désigné, anonyme, désigné (photos ouvertes et non cachées seulement, aucune écriture), rien pendant un import inachevé | auto (émulateur) |
 | L3 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import coupé après chaque écriture puis repris : jamais « complet » avant la fin, même résultat qu'un import d'une traite | auto (émulateur) |
@@ -632,6 +652,11 @@ L'Ionienne en base : `node _source/tests/contenu-e2e.js [E4401]` (même principe
 | K2 | L'Ionienne en base (`contenu-emu.mjs`), vraies règles : équipier et inconnu refusés sur `contenu`, photos et gestes : écrire, changer, supprimer, en lot (#440) | auto (émulateur) |
 | K3 | L'Ionienne en base (`contenu-emu.mjs`), vraies règles : deux skippers en même temps : deux textes différents restent, le même texte est signalé (#440) | auto (émulateur) |
 | K4 | L'Ionienne en base (`contenu-emu.mjs`), vraies règles : vitrine avec le contenu, lue sans invitation, pas modifiable par un équipier (#440) | auto (émulateur) |
+| N1 | Second voyage (`second-emu.mjs`), vraies règles, clé de la vraie appli puis de recette : le skipper le crée sans recoller les règles ; déclaration, code, appareil, propriétaire, contenu relu bon ; sans Google ou sans être skipper de l'Ionienne, refusé (#441) | auto (émulateur) |
+| N2 | Second voyage (`second-emu.mjs`), vraies règles, clé de la vraie appli puis de recette : coupé après chacune des cinq étapes, la reprise finit ; un programme déjà écrit reste (#441) | auto (émulateur) |
+| N3 | Second voyage (`second-emu.mjs`), vraies règles, clé de la vraie appli puis de recette : deux appels à la fois : un seul voyage, complet (#441) | auto (émulateur) |
+| N4 | Second voyage (`second-emu.mjs`), vraies règles, clé de la vraie appli puis de recette : avec le lien, un équipier lit et vote, n'écrit ni contenu, ni programme, ni rôle ; le code seul ne donne pas l'écriture ; vitrine lue sans invitation (#441) | auto (émulateur) |
+| N5 | Second voyage (`second-emu.mjs`), vraies règles, clé de la vraie appli puis de recette : ni équipier ni inconnu ne déclare, ne liste, ne retire ; voyage pris par un autre : arrêt ; rien d'écrit chez l'Ionienne (#441) | auto (émulateur) |
 
 ## Démo à partager
 
@@ -669,6 +694,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | B6 | Totaux d'usage sur émulateur (dans `backup-emu.mjs`) : ni clé, ni prénom, ni titre ; recette ignorée ; deux voyages séparés ; un relevé déjà fait ne change plus ; semaines closes seulement ; fichier abîmé laissé tel quel | auto (émulateur) |
 | B9 | Rôle skipper sur émulateur (dans `backup-emu.mjs`) : gardé par la copie sans identifiant au journal, remis par la restauration complète, jamais écrasé ; par parties, autre projet, copie ancienne et fiche illisible dits au journal ; répétition qui compare (#308) | auto (émulateur) |
 | B10 | Voyages passés sur émulateur (dans `backup-emu.mjs`) : aucun voyage = copie comme avant ; un seul voyage remis, les autres et la croisière intacts ; accès jamais redonné, photo retirée jamais revenue, même marquée dans la copie ; 25 grosses photos ; dates rendues ; second fichier impossible à écrire ; copie ancienne, fichier coupé, repère inconnu et autre projet sans effet ; base perdue ; dates gardées ; journal sans titre, lieu, adresse ni identifiant ; répétition qui compare et refuse un accès (#408) | auto (émulateur) |
+| B11 | Un seul voyage à venir restauré sur émulateur (dans `backup-emu.mjs`) : l'autre et sa déclaration ne bougent pas ; repère inconnu ou vide : rien d'écrit ; ni clé ni prénom au journal (#441) | auto (émulateur) |
 | U328 | Tableau d'usage (#238) : sert, peu, jamais, plus tard ; en hausse ou en baisse seulement pour 2 de plus | unit |
 | U329 | Tableau : sans recul ni compte skipper aucun verdict, « pas mesuré » jamais 0, gestes récents comparés à `v2` | unit |
 | U330 | Tableau, jeu : séries et questions des listes du code seulement, ratées dès 3 réponses ; anciens relevés « pas mesuré » | unit |
@@ -887,3 +913,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.27.14 | Règles et phrases de la semaine dans les données du voyage (#450) : U450, E450 (nouveaux) ; U31 inchangé et vert ; écrans comparés à la 2.27.12, puis 2.27.13 reprise. |
 | 27/12/2026 | v2.27.15 (3.0 en préparation) | L'Ionienne en base (#440) : U4401 à U4411, E4401 à E4416 (`contenu-e2e.js`), K1 à K4 (`contenu-emu.mjs`), F18 (nouveaux) ; écrans comparés avant et après la copie, pour skipper, équipier et visiteur (accueil, pages, sept jours, toutes les fiches) ; toute la suite par GitHub à la recette. |
 | 27/12/2026 | 3.0 en préparation | Retour sur le premier voyage importé (#457) : U3982, E3977 (nouveaux) ; mots du niveau alignés sur le carnet (calme, tranquille, agité, musclé), force du vent dans la phrase du jour : attentes de U3980, U3975 et U4000 mises à jour en conséquence |
+| 27/12/2026 | v2.27.17 (3.0 en préparation) | Un second voyage (#441), badges et sac par voyage (#351) : U4421 à U4428, E3511, E3512, E4421 à E4428 (`second-e2e.js`), N1 à N5 (`second-emu.mjs`), B11 (nouveaux) ; U23 et U4082 suivent le repère ; E4001 compte l'Ionienne sur la carte ; I10 inchangé et vert ; page de la vraie appli identique, à la version près. |

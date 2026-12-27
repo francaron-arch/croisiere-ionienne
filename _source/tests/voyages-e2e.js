@@ -321,12 +321,13 @@ T('E4001', 'Liste, carte de tous les voyages et années : la croisière en cours
   ok(/2 voyages · 30,3 milles à la voile en tout/.test(await txt(p, '#vyB .vytot')), 'total des milles : ' + await txt(p, '#vyB .vytot'));
   ok(t.indexOf('Îles Inventées') < t.indexOf('Archipel Fictif'), 'le plus récent n\'est pas en premier');
   await clic(p, '[data-vy="mode"][data-id="cartes"]', 500); ok(await vue(p) === 'cartes' && await vis(p, '#vyB svg.vymap'), 'carte de tous les voyages absente');
-  const pts = await p.$$eval('#vyB svg .vypt', l => l.length); ok(pts === 1, 'points : ' + pts);
-  await p.$eval('#vyB svg .vypt', e => e.dispatchEvent(new MouseEvent('click', { bubbles: true }))); await sleep(300);
+  const pts = await p.$$eval('#vyB svg .vypt', l => l.length); ok(pts === 2, 'points : ' + pts); // un par endroit : la croisière à venir (#441), et les deux voyages passés du même port
+  const pt = await p.$$eval('#vyB svg .vypt', l => l.findIndex(e => /2/.test(e.textContent))); ok(pt >= 0, 'point commun aux deux voyages absent');
+  await p.evaluate(i => document.querySelectorAll('#vyB svg .vypt')[i].dispatchEvent(new MouseEvent('click', { bubbles: true })), pt); await sleep(300);
   ok((await p.$$eval('#vyB .vygr .vyc', l => l.length)) === 2, 'choix entre les deux voyages absent'); await sansDebord(p, 'carte de tous'); await shot(p, 'E4001-cartes');
   await clic(p, '[data-vy="mode"][data-id="annees"]', 500); t = await txt(p, '#vyB'); ok(/2031/.test(t) && /2029/.test(t) && t.indexOf('2031') < t.indexOf('2029'), 'années : ' + t); await shot(p, 'E4001-annees');
   await retour(p); ok(await vue(p) === 'liste', 'retour depuis les années : ' + await vue(p));
-  await clic(p, '[data-vy="avenir"]', 1200); ok(!(await p.$eval('#vyP', e => e.classList.contains('on'))) && await p.$eval('#splash', e => e.classList.contains('off')), 'la croisière en cours ne s\'ouvre pas');
+  await clic(p, '[data-vy="aller"][data-id="p"]', 1200); ok(!(await p.$eval('#vyP', e => e.classList.contains('on'))) && await p.$eval('#splash', e => e.classList.contains('off')), 'la croisière en cours ne s\'ouvre pas');
   return p;
 });
 T('E3982', 'Carte du voyage : toucher un point ou une ligne de la liste montre l\'étape ; fond détaillé demandé sans rien dire du voyage, et le dessin simple reste s\'il ne vient pas', async () => {
@@ -360,7 +361,7 @@ T('E3974', 'Petit écran, mode sombre, texte agrandi, paysage : rien ne déborde
 });
 T('E3975', 'Sans réseau : la liste le dit et propose de réessayer, la croisière en cours s\'ouvre quand même ; une photo en grand le dit aussi', async () => {
   const p = await page(); await ouvre(p, { graine: await graine() }); await p.setOfflineMode(true); await mesVoyages(p); await listePrete(p);
-  let t = await txt(p, '#vyB'); ok(/demandent du réseau/.test(t) && await vis(p, '[data-vy="relire"]') && await vis(p, '[data-vy="avenir"]'), 'hors ligne : ' + t); await shot(p, 'E3975-hors-ligne');
+  let t = await txt(p, '#vyB'); ok(/demandent du réseau/.test(t) && await vis(p, '[data-vy="relire"]') && await vis(p, '[data-vy="aller"][data-id="p"]'), 'hors ligne : ' + t); await shot(p, 'E3975-hors-ligne');
   await p.setOfflineMode(false); await clic(p, '[data-vy="relire"]', 600); await listePrete(p); await ouvreVoyage(p); await clic(p, '#vyB [data-vy="jour"]', 500);
   await clic(p, '#vyB [data-vy="jour"][data-id="2031-05-11"]', 500);
   const pas = await p.evaluate(() => VYT.E.v.photos.filter(x => x.jour === '2031-05-11' && !VYT.E.grandes[x.id]).map(x => x.id)[0]); ok(pas, 'aucune photo encore non lue ce jour-là');
