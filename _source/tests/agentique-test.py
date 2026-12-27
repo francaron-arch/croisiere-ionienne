@@ -155,6 +155,8 @@ class Recette(unittest.TestCase):
             self.assertEqual(recette.derniere_prod(deux, t), 'prod/1-v1'); self.assertEqual(recette.outils_differents(deux, t), ([], []))
             trois = pose(deploy='b'); self.assertEqual(recette.outils_differents(trois, t), (['.github/workflows/deploy.yml'], []))
             git('update-ref', 'refs/remotes/origin/main', trois); self.assertEqual(recette.outils_differents(trois, t), ([], [])); self.assertEqual(recette.outils_differents(deux, t), ([], ['.github/workflows/deploy.yml']))  # main seul a avancé
+            quatre = pose(deploy='c'); git('update-ref', 'refs/remotes/origin/main', quatre); git('checkout', '-q', trois); cinq = pose(deploy='d')
+            self.assertEqual(recette.outils_differents(cinq, t), (['.github/workflows/deploy.yml'], ['.github/workflows/deploy.yml']))  # les deux ont changé le même
 
     def test_retrait_du_groupe(self):
         """Un ticket retiré reste « En cours » ; remis plus tard, il revient (messages du plus récent au plus ancien)."""
@@ -488,10 +490,13 @@ class Parallele(unittest.TestCase):
         # « v » dit que tout a réussi : rien ne doit le poser après un échec
         for travail in re.split(r'(?m)^  (?=\w+:$)', y[y.index('\njobs:'):])[1:]:
             self.assertEqual(travail.count('continue-on-error'), 1)  # celui du travail entier, sur « recette », sans effet sur « v »
-            self.assertIn('      - id: v\n        run: echo "v${{ matrix.machine }}=1"', travail); self.assertLess(travail.index('- id: v'), travail.find('if: always()') % 10**9)
+            etapes = re.split(r'(?m)^      - ', travail); poser = [i for i, e in enumerate(etapes) if 'GITHUB_OUTPUT' in e]; self.assertEqual(len(poser), 1)
+            self.assertRegex(etapes[poser[0]], r'^id: v\n        run: echo "v\$\{\{ matrix\.machine \}\}=1" >> "\$GITHUB_OUTPUT"\n\s*(?:#.*|\w+:)?\s*$')  # rien d'autre dans l'étape, surtout pas un « if: »
+            for e in etapes[1:poser[0]]: self.assertNotRegex(e, r'(?m)^ *if:')  # un essai sauté passerait pour réussi
         joues = set(re.findall(r'[\w-]+-emu\.mjs|[\w-]*e2e\.js', re.sub('(?m)^ *#.*', '', y)))
-        presents = {f for f in os.listdir(os.path.join(R, '_source/tests')) if re.search(r'(emu|e2e|test|essai)[^.]*\.m?js$|(emu|e2e)[^/]*$', f)}
-        self.assertEqual(presents - joues, {'regles-emu.mjs', 'rules-emu.mjs', 'voyages-emu.mjs'})  # déclarations communes ; les deux autres sont importés par owner-emu.mjs
+        # tout fichier de code du dossier est joué par les robots, ou connu ici : outils et données d'essai, unit.js (joué par checks.yml), règles importées par owner-emu.mjs
+        presents = {f for f in os.listdir(os.path.join(R, '_source/tests')) if re.search(r'\.[mc]?js$', f)}
+        self.assertLessEqual(presents - joues, {'unit.js', 'ecrans.js', 'fond-mer.js', 'contenu-invente.js', 'voyage-invente.js', 'regles-emu.mjs', 'rules-emu.mjs', 'voyages-emu.mjs'})
         for f in ('rules-emu.mjs', 'voyages-emu.mjs'): self.assertRegex(self.lit('_source/tests/owner-emu.mjs') + self.lit('_source/tests/voyages-emu.mjs'), r"import\(?\s*'\./" + re.escape(f))
         for robot in (c, d):
             self.assertIn('uses: ./.github/workflows/ecrans.yml', robot); self.assertIn(self.VERTS, robot); self.assertIn('node --test _source/tests/unit.js', robot)

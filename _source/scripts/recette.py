@@ -160,7 +160,7 @@ def outils_differents(sha, cwd=R):
     base = lire('git', 'merge-base', 'origin/main', sha, cwd=cwd)
     change = lambda a, b: set(lire('git', 'diff', '--name-only', a, b, '--', *OUTILS_MAIN, cwd=cwd).split())
     ecart, miens = change('origin/main', sha), change(base, sha)
-    return sorted(ecart & miens), sorted(ecart - miens)
+    return sorted(ecart & miens), sorted(ecart & change(base, 'origin/main'))
 
 
 def dire_outils(sha):
@@ -169,7 +169,7 @@ def dire_outils(sha):
     if miens:
         print("AVANT L'« OK prod » : faire entrer ces outils seuls dans main (demande de fusion), sinon la mise en production se sert des anciens : " + ', '.join(miens), flush=True)
     if main:
-        print("main a des outils plus récents : la mise en production s'en servira et rejouera tous les tests. Pour l'éviter, « git merge origin/main » avant la recette : " + ', '.join(main), flush=True)
+        print("main a des outils plus récents, dont la mise en production se servira (et si checks.yml ou ecrans.yml en sont, elle rejouera tous les tests). Pour l'éviter, « git merge origin/main » avant la recette : " + ', '.join(main), flush=True)
     return main
 
 
