@@ -264,9 +264,10 @@ T('E3977', 'Voyage : météo jour par jour en barres comme le carnet, carte du t
   const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('meteo')); await fini(p);
   await clic(p, '[data-vy="ouvrir"][data-imp]', 900); await attend(p, () => (VYT.haut() || {}).vue === 'voyage' && !!document.querySelector('#vyB h2'), 'voyage ouvert');
   const g = await p.evaluate(() => { const B = document.querySelector('#vyB'), c = [...B.querySelectorAll('.vygraf .cnbars button')];
-    return { cols: c.length, barres: B.querySelectorAll('.vygraf .cnbars u i').length, hautes: [...B.querySelectorAll('.vygraf .cnbars u i')].filter(i => i.getBoundingClientRect().height > 5).length, leg: (B.querySelector('.vygraf') || {}).innerText || '',
+    return { cols: c.length, larg: Math.min(...c.map(b => b.getBoundingClientRect().width)), unLigne: c.every(b => b.querySelector('b').getBoundingClientRect().height < 40), tout: B.innerText, fleches: B.querySelectorAll('.vygraf .cnbars em').length, barres: B.querySelectorAll('.vygraf .cnbars u i').length, hautes: [...B.querySelectorAll('.vygraf .cnbars u i')].filter(i => i.getBoundingClientRect().height > 5).length, leg: (B.querySelector('.vygraf') || {}).innerText || '',
       mini: !!B.querySelector('.vymini svg .vypt'), avant: !!B.querySelector('.vygraf') && !!(B.querySelector('.vygraf').compareDocumentPosition(B.querySelector('[data-vy="jour"].cnjour, .cnjour')) & 4), jours: [...B.querySelectorAll('.cnjour em')].map(e => e.innerText) }; });
-  ok(g.cols === 5, 'une colonne par jour attendue : ' + g.cols); ok(g.barres >= 1 && g.hautes === g.barres, 'barres : ' + g.barres + ' dont visibles ' + g.hautes);
+  ok(g.cols === 5, 'une colonne par jour attendue : ' + g.cols); ok(g.larg >= 40 && g.unLigne, 'colonnes trop étroites ou jour coupé en lettres : ' + g.larg);
+  ok(/Eau de mer : \d+ °C/.test(g.tout), 'eau de mer absente'); ok(g.fleches >= 1, 'pas de flèche du vent'); ok(g.barres >= 1 && g.hautes === g.barres, 'barres : ' + g.barres + ' dont visibles ' + g.hautes);
   ok(/calme/.test(g.leg) && /tranquille/.test(g.leg) && /agité/.test(g.leg) && /musclé/.test(g.leg) && /rafales/.test(g.leg), 'légende : ' + g.leg.slice(-200));
   ok(/météo inconnue/.test(g.leg), 'un jour sans météo doit le dire : ' + g.leg); ok(g.mini, 'pas de carte dans la page'); ok(g.avant, 'la météo doit venir avant les jours'); ok(g.jours.some(t => /nd max/.test(t)), 'bandeaux des jours : ' + g.jours.join('|'));
   await sansDebord(p, 'voyage avec météo'); await shot(p, 'E3977-voyage');

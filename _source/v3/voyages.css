@@ -99,5 +99,9 @@
 #vyCarte .maplibregl-cooperative-gesture-screen{display:none}
 
 /* météo jour par jour (graphe et encadré du carnet, ext.css) et carte dans la page */
-.vygraf{margin:0 0 12px}.vygraf .cnbars{overflow-x:auto}.vyeau{margin:0 0 10px}
+.vygraf{margin:0 0 12px}
+/* voyage long : chaque colonne garde sa largeur et le graphe défile, au lieu de couper les mots lettre par lettre */
+.vygraf .cnbars{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(40px,1fr);min-width:max-content}
+.vygraf .cnbars button{overflow-wrap:normal;word-break:normal;white-space:nowrap;min-width:40px}.vygraf .cnbars .cnsans{white-space:normal}
+#vyB .cnjour.vyjs em{color:#fff}.vyeau{margin:0 0 10px}
 .vymini{margin:0 0 12px;cursor:pointer}.vymini .vypt text{pointer-events:none}
