@@ -93,7 +93,7 @@ async function voyImporter(VY,src,o){
           /* pendant le remplacement, le voyage n'est plus lisible que de son propriétaire : personne ne lit un voyage à moitié refait */
           await voyAppel(VY.majFiche(id,{etat:"import",reprise:true,maj:o.quand}))}
         else{const neuf=Object.assign({},D.fiche);delete neuf.proprio;if(ficheAvant&&ficheAvant.choisi)delete neuf.vedettes; /* couvertures choisies : elles restent */
-          await voyAppel(VY.majFiche(id,Object.assign(vides(neuf,ficheAvant,["proprio","etat","reprise","maj","choisi"].concat(ficheAvant&&ficheAvant.choisi?["vedettes"]:[])),{reprise:f.reprise===true})))}}
+          await voyAppel(VY.majFiche(id,Object.assign(vides(neuf,ficheAvant,["proprio","etat","reprise","maj","choisi","bat"].concat(ficheAvant&&ficheAvant.choisi?["vedettes"]:[])),{reprise:f.reprise===true})))}}
       /* 2. le contenu : jours, lieux, et ce qui est réservé au propriétaire. Relu maintenant (une correction a pu se
          faire pendant la question) : ce qui a été corrigé dans l'appli n'est pas remplacé. */
       suivi({etape:"contenu"});
@@ -158,7 +158,7 @@ async function voyImporter(VY,src,o){
     if(ficheAvant&&ficheAvant.choisi){fin.choisi=true;fin.vedettes=ficheAvant.vedettes||[]}
     if(voyCles(gardeJ).length||voyCles(gardeL).length){const[J,L]=await voyAppel(Promise.all([VY.dossier(id,"jours"),VY.dossier(id,"lieux")]));
       const r=voyResumeFiche(fin,cleanVJours(J,fin),cleanVLieux(L));for(const k of voyCles(r)){if(r[k]===null)delete fin[k];else fin[k]=r[k]}}
-    await voyAppel(VY.majFiche(id,vides(fin,ficheAvant,["proprio","rev","choisi"])));
+    await voyAppel(VY.majFiche(id,vides(fin,ficheAvant,["proprio","rev","choisi","bat"])));
     return bilan}
   catch(e){const x=e&&e.voy?e:voyErreur(voyCode(e));x.bilan=bilan;throw x}}
 
@@ -184,7 +184,8 @@ async function voyEffacer(VY,id,rec,suivi){suivi=suivi||(()=>{});
   for(const lot of voyLots(P.filter(p=>p.cachee===true).map(p=>["retraits",p.id,{at:Date.now()}])).lots)await voyAppel(VY.lot(id,lot));
   for(const lot of voyLots(S,2).lots)await voyAppel(VY.lot(id,lot));
   suivi("dossiers");
+  await batVider(VY,id); /* le bateau et ses images, par les noms, avant de vider les notes qui les nomment */
   for(const c of voyDossiersAVider()){const L=await voyAppel(VY.dossier(id,c));for(const lot of voyLots(L.map(d=>[c,d.id,null])).lots)await voyAppel(VY.lot(id,lot))}
   suivi("fiche");
-  await voyAppel(VY.majFiche(id,{etat:"retire",reprise:false,titre:"",debut:"",fin:"",zone:"",bateau:"",resume:"",eau:"",vols:[],vedettes:[],mn:0,mnSur:false,nbJours:0,nbEtapes:0,centre:{},meteo:{},maj:0}));
+  await voyAppel(VY.majFiche(id,{etat:"retire",reprise:false,titre:"",debut:"",fin:"",zone:"",bateau:"",resume:"",eau:"",vols:[],vedettes:[],mn:0,mnSur:false,nbJours:0,nbEtapes:0,centre:{},meteo:{},bat:null,maj:0}));
   return true}

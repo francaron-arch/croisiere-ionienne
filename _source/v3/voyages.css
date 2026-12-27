@@ -130,3 +130,7 @@ body:has(#hiA) :is(#whoM,#nvM,#instM){display:none!important}
 /* un petit écran cache les phrases de l'accueil : pas celle-ci */
 #splash #hiL{display:block}.hiF #urgTop{display:none!important}
 #hiL{margin:0 0 8px;font-weight:800;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+/* la page « Le bateau » d'un voyage passé (ticket 488) */
+.btpage h2{margin-top:6px!important}.btpage .gal img{cursor:zoom-in}
+.btav{background:var(--panel);border-radius:16px;padding:4px 14px 14px;margin:8px 0}
+.btgere{margin:22px 0 0;display:flex;flex-wrap:wrap;gap:8px}

@@ -286,6 +286,7 @@ function cleanVFiche(d){if(!d||typeof d!=="object")return null;const ctx={ignore
     proprio:v=>typeof v==="string"&&v.length<=128?v:undefined,mnSur:v=>v===true||v===false?v:undefined,nbJours:v=>voyEntier(v,0,99)?v:undefined,nbEtapes:v=>voyEntier(v,0,9999)?v:undefined,
     maj:v=>voyNombre(v,0,1e14)?v:undefined,rev:voyRevOk,choisi:v=>v===true?true:undefined,textes:v=>v===true?true:undefined,
     centre:v=>v&&voyNombre(v.a,-90,90)&&voyNombre(v.o,-180,180)?{a:v.a,o:v.o}:undefined,
+    bat:cleanBatFiche,
     meteo:v=>{if(!v||typeof v!=="object")return undefined;const m={};for(const k of["vent","rafales","houle","tmin","tmax"])if(voyNombre(v[k],-30,200))m[k]=v[k];if(voyEntier(v.niveau,1,4))m.niveau=v.niveau;return m.niveau===undefined?undefined:m}}),ctx,"fiche");
   /* mnSur est un oui ou non : « faux » ne doit pas être pris pour « absent » */
   if(d.mnSur===false)f.mnSur=false;

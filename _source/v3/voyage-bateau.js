@@ -39,7 +39,7 @@ async function btPhotos(){const b=BT.b,tour=BT.tour,v=VYE.v,la=()=>tour===BT.tou
     BT.sans=false;btManque()}
   finally{if(BT.lit===b)BT.lit=null}}
 /* la copie du téléphone d'abord, sinon le serveur ; tout repasse par le contrôle des images */
-async function btImage(v,p){const c=await vyCopieImage(v,{id:p.id,src:BT.b.v});if(c)return c;if(v.copie&&!vyBase())throw voyErreur("reseau");
+async function btImage(v,p,version){const c=await vyCopieImage(v,{id:p.id,src:version||BT.b.v});if(c)return c;if(v.copie&&!vyBase())throw voyErreur("reseau");
   const d=await voyAppel(vyBase().trace(v.id,p.id));return d&&voyImgOk(d.img,voyMax().grande*2)?d.img:null}
 function btPose(id,s){document.querySelectorAll('#vyB img[data-bat="'+id+'"]').forEach(el=>{el.src=s;el.dataset.zoom="";el.tabIndex=0;el.setAttribute("role","button")})}
 /* des photos qui ne viennent pas : le dire sous la page, avec de quoi réessayer */
