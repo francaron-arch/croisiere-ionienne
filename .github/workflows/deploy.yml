@@ -99,14 +99,21 @@ jobs:
         run: |
           python3 _source/scripts/check_docs.py
           npm install --no-save --prefix /tmp/eslint eslint@9 @eslint/js@9 globals@15 >/dev/null
-          ln -s /tmp/eslint/node_modules node_modules && node _source/scripts/lint.mjs && rm node_modules
+          # trois lignes : dans une suite « && », un échec au milieu n'arrête pas l'étape
+          ln -s /tmp/eslint/node_modules node_modules
+          node _source/scripts/lint.mjs
+          rm node_modules
           node --test _source/tests/unit.js
           npm install --no-save --no-audit --no-fund firebase@11.10.0 firebase-admin@13 firebase-tools@13 >/dev/null
-          # les mêmes essais que checks.yml (agentique-test.py compare les deux listes). Un commit d'avant la 3.0 n'a pas tous les fichiers :
-          # on le dit, sans bloquer ; dans un commit récent, controles.py a déjà refusé un essai retiré
-          presents() { for f in "$@"; do if [ -f "_source/tests/$f" ]; then echo "node _source/tests/$f"; else echo "::warning::absent de ce commit : $f" >&2; fi; done; }
-          suite() { presents "$@" | paste -sd '&' | sed 's/&/ \&\& /g'; }
-          npx firebase emulators:exec --project demo-ion27 "$(suite backup-emu.mjs owner-emu.mjs acces-emu.mjs lire-emu.mjs partager-emu.mjs corriger-emu.mjs contenu-emu.mjs second-emu.mjs histoire-emu.mjs)"
+          # les mêmes essais que checks.yml (agentique-test.py compare les deux listes). Un commit d'avant la 3.0 ne les a pas tous :
+          # c'est dit, sans bloquer. À partir de la 3.0, un essai absent arrête tout.
+          base="backup-emu.mjs owner-emu.mjs acces-emu.mjs lire-emu.mjs partager-emu.mjs corriger-emu.mjs contenu-emu.mjs second-emu.mjs histoire-emu.mjs"
+          voyages="voyages-e2e.js contenu-e2e.js second-e2e.js histoire-e2e.js"
+          for f in $base emu-e2e.js $voyages; do
+            if [ ! -f "_source/tests/$f" ]; then echo "::warning::absent de ce commit : $f"; [ ! -d _source/v3/tot ]; fi
+          done
+          suite() { for f in "$@"; do if [ -f "_source/tests/$f" ]; then echo "node _source/tests/$f"; fi; done | paste -sd '&' | sed 's/&/ \&\& /g'; }
+          npx firebase emulators:exec --project demo-ion27 "$(suite $base)"
           npm install --no-save --prefix /tmp/pp puppeteer-core@24
           export NODE_PATH=/tmp/pp/node_modules:$PWD/node_modules CHROME=$(which google-chrome)
           python3 -m http.server 8765 >/dev/null 2>&1 &
@@ -114,7 +121,7 @@ jobs:
           # les autres tests d'écran : travail « ecrans », en parallèle
           npx firebase emulators:exec --project demo-ion27 "$(suite emu-e2e.js)"
           # la 3.0, sur la recette construite depuis ce commit, en mode démo
-          bash -ec "$(suite voyages-e2e.js contenu-e2e.js second-e2e.js histoire-e2e.js)"
+          bash -ec "$(suite $voyages)"
       # la liste des fichiers publiés est dans publication.py, pris sur main comme les contrôles : la même
       # sert à publier et à vérifier, et un retour arrière vers un commit ancien s'en sert aussi
       - name: Fichiers à publier

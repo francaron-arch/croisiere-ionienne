@@ -263,6 +263,9 @@ const TESTS = [
     /* le propriétaire Google de la recette, posé dans la base pour l'essai : la ligne passe à oui */
     await db.doc('trips/' + base + '/meta/owner').set({ uid }); await click(p, '[data-cpt]');
     await until(() => p.evaluate(() => /propriétaire du voyage : oui/.test((document.querySelectorAll('.cptl li')[2] || {}).textContent || '')), 'propriétaire de la recette reconnu');
+    /* rattachement perdu (base remise, propriétaire pris avant le code) : rouvrir avec le lien skipper le refait (#469) */
+    await db.doc('trips/' + base + '/skdev/' + uid).delete(); await p.reload();
+    await until(async () => (await db.doc('trips/' + base + '/skdev/' + uid).get()).exists, 'rattachement du propriétaire refait à la réouverture', 40000);
     return [p];
   }],
   ['F16', 'Recette, 3.0 : le skipper se connecte à part, crée un voyage inventé, désigne une adresse ; elle le voit, puis plus (#395)', async k => {

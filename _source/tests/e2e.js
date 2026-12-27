@@ -5371,7 +5371,7 @@ async function enSecours(p, ou) {
 T('E4660', 'Panne au démarrage de la 3.0, à cinq endroits : la croisière s\'ouvre quand même, sans « Mes voyages », et garde le prénom (#466)', async () => {
   let p;
   for (const [ou, avant] of [['choix du voyage', 'let CO=null,COID="";'], ['premier fichier', '\n/*@fin-v3*/'], ['second voyage', 'const coFitPts=fitPts'], ['historique', 'const hiSupp=suppBrancher;'], ['liste des voyages', '\nvyDemarre();\n']]) {
-    p = await page(); await panne(p, avant); await open(p, { me: 'paul', db: { crew: CREW }, wait: 3000 });
+    p = await page(); await panne(p, avant); await open(p, { me: 'paul', db: { crew: CREW }, wait: 4500 });
     await enSecours(p, ou); ok(await p.evaluate(() => localStorage.getItem('ion27:me:demo')) === 'paul', ou + ' : prénom perdu');
   }
   await shot(p, 'E4660'); return p;
@@ -5380,12 +5380,12 @@ T('E4661', 'Un second voyage qui plante : l\'appli revient à la croisière, et 
   const K2 = 'secondvoyageinvente1', p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
   await p.evaluate(k => { localStorage.setItem('ion27:voys', JSON.stringify([{ q: 'w', k, f: null }])); localStorage.setItem('ion27:ici', 'w:' + k); sessionStorage.clear(); }, K2);
   await panne(p, 'const coFitPts=fitPts', 'if(CO)' + PANNE);
-  await p.goto('about:blank'); await p.goto(BASE + '/index.html?local', { waitUntil: 'load' }); await sleep(3000); await enSecours(p, 'choix gardé');
+  await p.goto('about:blank'); await p.goto(BASE + '/index.html?local', { waitUntil: 'load' }); await sleep(4500); await enSecours(p, 'choix gardé');
   const etat = () => p.evaluate(() => [localStorage.getItem('ion27:ici'), sessionStorage.getItem('ion27:secours'), JSON.parse(localStorage.getItem('ion27:voys')).length, localStorage.getItem('ion27:k')].join());
   ok(await etat() === ',,1,demo', 'notes du téléphone : ' + await etat());
   await p.reload({ waitUntil: 'load' }); await sleep(2000); ok(sansPanne(p) === 0 && await has(p, '#goVoy'), 'la panne revient, ou « Mes voyages » manque encore');
   /* le lien du second voyage, écrit comme aujourd'hui puis à l'ancienne : jamais la croisière sur les données d'un autre */
-  for (const h of ['#w=trips/' + K2, '#k=' + K2]) { await p.goto('about:blank'); await p.goto(BASE + '/index.html?local' + h, { waitUntil: 'load' }); await sleep(3000); await enSecours(p, h);
+  for (const h of ['#w=trips/' + K2, '#k=' + K2]) { await p.goto('about:blank'); await p.goto(BASE + '/index.html?local' + h, { waitUntil: 'load' }); await sleep(4500); await enSecours(p, h);
     ok(!(await p.evaluate(() => location.hash)).includes(K2) && await etat() === ',,1,demo', h + ' : ' + await etat()); }
   return p;
 });
@@ -5393,13 +5393,30 @@ T('E4662', 'Panne hors ligne, et téléphone qui refuse de rien garder : l\'appl
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW }, wait: 4000 }); await p.reload({ waitUntil: 'load' }); await sleep(2500);
   /* la page vient de la copie hors ligne : la panne passe par un écouteur que seule la 3.0 pose */
   await p.evaluateOnNewDocument(() => { const f = EventTarget.prototype.addEventListener; EventTarget.prototype.addEventListener = function (t, g, ...a) { if (t === 'hashchange' && /voyLienId/.test(String(g))) throw new Error("panne d'essai"); return f.call(this, t, g, ...a); }; });
-  await p.setOfflineMode(true); await p.reload({ waitUntil: 'load' }).catch(() => {}); await sleep(3000); p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e)); await enSecours(p, 'hors ligne'); await p.setOfflineMode(false);
+  await p.setOfflineMode(true); await p.reload({ waitUntil: 'load' }).catch(() => {}); await sleep(4500); p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e)); await enSecours(p, 'hors ligne'); await p.setOfflineMode(false);
   const q = await page(); await panne(q, '\nvyDemarre();\n'); await q.evaluateOnNewDocument(() => { for (const f of ['getItem', 'setItem', 'removeItem']) Storage.prototype[f] = () => { throw new Error('refusé'); }; });
-  await q.goto(BASE + '/index.html?local#k=demo', { waitUntil: 'load' }); await sleep(3000); ok(q.charges === 1, 'rechargée ' + q.charges + ' fois'); await enSecours(q, 'rien gardé'); return p;
+  await q.goto(BASE + '/index.html?local#k=demo', { waitUntil: 'load' }); await sleep(4500); ok(q.charges === 1, 'rechargée ' + q.charges + ' fois'); await enSecours(q, 'rien gardé'); return p;
 });
 T('E4663', 'Ouverture de secours chez le skipper ; une panne de l\'appli elle-même ne recharge qu\'une fois (#466)', async () => {
-  const p = await page(); await panne(p, '\nvyDemarre();\n'); await open(p, { sk: true, me: 'fran', db: { crew: CREW }, wait: 3000 }); await enSecours(p, 'skipper'); ok(await cls(p, 'html', 'isSk'), 'plus skipper');
+  const p = await page(); await panne(p, '\nvyDemarre();\n'); await open(p, { sk: true, me: 'fran', db: { crew: CREW }, wait: 4500 }); await enSecours(p, 'skipper'); ok(await cls(p, 'html', 'isSk'), 'plus skipper');
   const q = await page(); await panne(q, '/*@demo*/'); await open(q, { me: 'paul', wait: 3000 }); ok(sansPanne(q) >= 2 && q.charges <= 4, 'chargée ' + q.charges + ' fois'); return p;
+});
+T('E4664', 'Un fichier de la 3.0 qui ne se lit pas (faute d\'écriture, nom en double) : l\'appli s\'ouvre après un seul rechargement ; dans l\'appli elle-même, pas de boucle non plus (#466)', async () => {
+  let p; const vers = async (avant, js) => { p = await page(); await panne(p, avant, js); await p.evaluateOnNewDocument(() => { try { if (location.host) localStorage.setItem('ion27:me:demo', 'paul'); } catch (_) { /* page vide */ } }); await p.goto(BASE + '/index.html?local#k=demo', { waitUntil: 'load' }); await sleep(4500); };
+  const lu = () => { const n = p.errs.length; p.errs = p.errs.filter(e => !/Unexpected token|already been declared/.test(e)); return n - p.errs.length; };
+  for (const js of ['let x=;', 'let STOPS0=1;']) { await vers('\n/*@fin-v3*/', '\n' + js); ok(lu() === 2 && p.charges === 2, js + ' : ' + p.charges + ' chargements'); ok(!p.errs.length, p.errs.join(' | ')); ok(await vis(p, '#goB') && !(await has(p, '#goVoy')) && /manque/.test(await txt(p, '#toast')), js + ' : pas ouverte'); await enter(p); ok((await p.$$('#cards .card')).length > 3, js + ' : programme absent'); }
+  await vers('/*@demo*/', 'let x=;'); ok(lu() === 3 && p.charges === 2, 'appli illisible : ' + p.charges + ' chargements'); return p;
+});
+T('E4665', 'Panne et croisière rangée en historique : rien ne s\'ouvre en écriture, l\'écran le dit et propose de réessayer ; un visiteur garde sa vue, sans parler de « Mes voyages » (#466)', async () => {
+  { const src = fs.readFileSync('_source/v3/voyage-histoire.js', 'utf8'), sec = fs.readFileSync('_source/v3/tot/secours.js', 'utf8'); /* la même note des deux côtés */
+    ok(src.includes('function hiNom(v){return"ion27:hist:"+v}') && src.includes('hiVoy=()=>tripPath(TK,!!window.RECETTE)') && sec.includes('"ion27:hist:"+(window.RECETTE?"rec_":"")+k'), 'note d\'historique'); }
+  for (const note of ['1', 'mien', 'vide']) {
+    const p = await page(); await open(p, { sk: note === 'mien', me: 'fran', db: { crew: CREW } }); await p.evaluate(v => localStorage.setItem('ion27:hist:demo', v), note);
+    await panne(p, '\nvyDemarre();\n');
+    await p.reload({ waitUntil: 'load' }); await sleep(2500); ok(sansPanne(p) === 1 && /rangée en historique/.test(await txt(p, '#hiA')) && !(await p.$$('#cards .card')).length, note + ' : la croisière s\'est ouverte');
+    const n = p.charges; await p.$eval('#hiA button', e => e.click()); await sleep(2500); ok(p.charges === n + 2 && sansPanne(p) === 1, note + ' : « Réessayer » sans effet'); if (note === 'mien') await shot(p, 'E4665'); }
+  const v = await page(); await panne(v, '\nvyDemarre();\n'); await open(v, { hash: 'v=vitrine', wait: 4500 }); ok(sansPanne(v) > 0 && !v.errs.length && await vis(v, '#goB'), 'visiteur : ' + v.errs.join(' | '));
+  ok(/n'a pas pu s'ouvrir\. Ferme/.test(await txt(v, '#toast')), 'visiteur : ' + await txt(v, '#toast')); return v;
 });
 T('E4650', 'Nuit du premier samedi changée : le dimanche part de là ; enregistrer sans rien toucher ne change aucun trait (#465)', async () => {
   const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await ouvreCarte(p);

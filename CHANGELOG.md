@@ -7,6 +7,7 @@ Dans la vraie appli : 2.27.15
 ## 3.0.1 · 27/12
 - Si « Mes voyages » ne peut pas s'ouvrir, la croisière s'ouvre quand même, et l'appli dit ce qui manque.
 - Fiche de la base : elle explique comment partir d'ailleurs.
+- Skipper : rouvrir ton lien rattache de nouveau ton compte Google s'il ne l'était plus.
 
 ## 3.0.0 · 27/12
 - « Mes voyages », sur l'accueil : les voyages passés se relisent jour par jour, avec carte, météo et photos, par les seules personnes désignées.

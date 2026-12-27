@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer})', box);
+  ';Object.assign(globalThis,{suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,skRattacher,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -203,6 +203,13 @@ test('U21 rôle skipper : propriétaire Google, ancien code, hors ligne', () => 
   assert.equal(C.skRole({ owner: null, uid: 'u2', device: false }), 'no');
   assert.equal(C.skRole({ owner: undefined, wasSk: true }), 'keep'); // en mer, sans réseau
   assert.equal(C.skRole({ owner: undefined, wasSk: false }), 'no');
+});
+test('U4690 propriétaire sans rattachement (#469) : le code gardé sur le téléphone est redonné à la base, pour lui seul', () => {
+  assert.equal(C.skRattacher({ owner: 'u1', uid: 'u1', code: 'c0de' }), true);
+  assert.equal(C.skRattacher({ owner: 'u1', uid: 'u1', code: null }), false); // pas de code gardé
+  assert.equal(C.skRattacher({ owner: 'u1', uid: 'u2', code: 'c0de' }), false); // un autre compte
+  assert.equal(C.skRattacher({ owner: null, uid: 'u1', code: 'c0de' }), false); // sans propriétaire : ancien mode
+  assert.equal(C.skRattacher({ owner: undefined, uid: 'u1', code: 'c0de' }), false); // hors ligne
 });
 test('U24 sauvegarde de tous les voyages : totaux par collection, aucune clé dans le résumé', () => {
   const s = BK.summaryAll({ cleSecrete1: { exp: { a: {} } }, cleSecrete2: { exp: { b: {} }, crew: { p: {} } } });
@@ -1586,7 +1593,7 @@ test('U4660 ouverture de secours : les repères de la 3.0 sont dans la page de l
   assert.ok(page.includes('ion27:secours') && page.trimEnd().endsWith('</html>') && page.includes('<!-- appli complète -->\n</body>'), 'fin de page');
   /* la vraie fonction, sur la vraie page */
   const src = fs.readFileSync(path.join(__dirname, '..', 'v3/tot/secours.js'), 'utf8'), un = fs.readFileSync(path.join(__dirname, '..', 'demo-page/un-voyage.js'), 'utf8').replace(/^(?:\/\/~.*\n)+/, '');
-  const f = new Function('UN_VOYAGE', /const NOTES=.*\n/.exec(src)[0] + /const APRES=[\s\S]*?;\\n';\n/.exec(src)[0] + /function sansLa3[\s\S]*?\n\n/.exec(src)[0] + 'return sansLa3')(un);
+  const f = new Function('UN_VOYAGE', 'window', /const NOTES=.*\n/.exec(src)[0] + /const APRES=[\s\S]*?(?=function sansLa3)/.exec(src)[0] + /function sansLa3[\s\S]*?\n\n/.exec(src)[0] + 'return sansLa3')(un, { APPV: 1 });
   const i = page.indexOf('\n/*@appli*/\n'), t = f(page.slice(0, page.indexOf('</script>', i))); assert.doesNotThrow(() => new vm.Script(t), 'la page de secours ne se lit pas');
   const v3 = path.join(__dirname, '..', 'v3'), js = d => fs.readdirSync(path.join(v3, d)).filter(x => /\.js$/.test(x)).map(x => path.join(d, x)), noms = [...js(''), ...js('tot')].flatMap(x => [...fs.readFileSync(path.join(v3, x), 'utf8').matchAll(/^(?:async )?function\s+([A-Za-z_$][\w$]*)\s*\(/gm)].map(m => m[1]));
   assert.ok(noms.length > 200); assert.deepEqual(noms.filter(n => t.includes('function ' + n + '(')), []);

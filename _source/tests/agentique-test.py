@@ -346,15 +346,19 @@ class Flux(unittest.TestCase):
         fusion = set(re.findall(r'_source/tests/([\w-]+\.m?js)', lit('checks.yml'))); d = lit('deploy.yml')
         self.assertGreaterEqual(len(fusion), 15)
         self.assertEqual([f for f in sorted(fusion) if not re.search(r'(?m)^ {10}[^#\n]*\b' + re.escape(f), d)], [])
-        # la commande construite, jouée pour de vrai : elle enchaîne, dit ce qui manque et s'arrête au premier rouge
-        code = textwrap.dedent(d[d.index('          presents()'):d.index('          npx firebase emulators:exec', d.index('          presents()'))])
+        self.assertNotRegex(d, r'&& node _source/scripts/lint\.mjs')  # au milieu d'un « && », son échec passerait inaperçu
+        # les vraies lignes, sur des essais factices : tout s'enchaîne, le premier rouge arrête, et un essai absent aussi à partir de la 3.0
+        tests = d[d.index('      - name: Tests (sauf retour arrière)'):]
+        code = textwrap.dedent(tests[tests.index('          base='):tests.index('          npx firebase emulators:exec')]); noms = re.findall(r'[\w-]+\.m?js', code.split('for f in')[0])
         with tempfile.TemporaryDirectory() as t:
-            os.makedirs(t + '/_source/tests')
-            for f, s in (('a.js', 'process.exit(0)'), ('b.js', 'process.exit(3)'), ('c.js', 'require("fs").writeFileSync("vu","")')):
-                with open(t + '/_source/tests/' + f, 'w') as h: h.write(s)
-            r = lambda x: subprocess.run(['bash', '-e', '-c', code + x], cwd=t, capture_output=True, text=True)
-            v = r('suite a.js absent.js c.js'); self.assertEqual(v.stdout.strip(), 'node _source/tests/a.js && node _source/tests/c.js'); self.assertIn('absent.js', v.stderr)
-            self.assertNotEqual(r('bash -ec "$(suite a.js b.js c.js)"').returncode, 0); self.assertFalse(os.path.exists(t + '/vu'))
+            os.makedirs(t + '/_source/tests'); os.makedirs(t + '/_source/v3/tot')
+            for f in noms + ['emu-e2e.js']: open(t + '/_source/tests/' + f, 'w').close()
+            r = lambda fin: subprocess.run(['bash', '-e', '-c', code + fin], cwd=t, capture_output=True, text=True)
+            v = r('echo "$(suite $voyages)"; bash -ec "$(suite $base)"'); self.assertEqual(v.returncode, 0); self.assertIn('node _source/tests/voyages-e2e.js && node _source/tests/contenu-e2e.js && ', v.stdout)
+            with open(t + '/_source/tests/lire-emu.mjs', 'w') as h: h.write('process.exit(3)')
+            self.assertNotEqual(r('bash -ec "$(suite $base)"').returncode, 0)
+            os.remove(t + '/_source/tests/lire-emu.mjs'); v = r('echo suite'); self.assertNotEqual(v.returncode, 0); self.assertIn('lire-emu.mjs', v.stdout)
+            os.rmdir(t + '/_source/v3/tot'); self.assertEqual(r('echo suite').returncode, 0)
 
 
 class Garde(unittest.TestCase):

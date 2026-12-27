@@ -66,7 +66,7 @@ def composer(T,data,chg,appv,suite={},essai='',autres={},voyages=False):
     if not voyages:return page
     page=demo_page.remplacer(page,'/*@demo*/\n','/*@choix*/\n'+lire(S+'/v3/tot/choix.js')+'\n/*@fin-choix*/\n/*@demo*/\n')
     # l'appli s'ouvre même si la 3.0 plante (ticket 466) : le bloc rend la main au rechargement de secours, secours.js le relance sans elle
-    page=demo_page.remplacer(page,'/*@appli*/\n(()=>{\n','try{window.SECOURS=sessionStorage.getItem("ion27:secours")==="1"}catch(_){/* stockage refusé */}\n/*@appli*/\n(()=>{if(window.SECOURS)return;\n')
+    page=demo_page.remplacer(page,'/*@appli*/\n(()=>{\n','try{window.SECOURS=sessionStorage.getItem("ion27:secours")!=null}catch(_){/* stockage refusé */}\n/*@appli*/\n(()=>{if(window.SECOURS)return;\n')
     un=json.dumps(lire(S+'/demo-page/un-voyage.js'),ensure_ascii=False).replace('</','<\\/')
     return demo_page.remplacer(page,'<!-- appli complète -->','<script>\n'+lire(S+'/v3/tot/secours.js').replace('__UN_VOYAGE__',un)+'</script>\n<!-- appli complète -->')
 out=composer(T,data,chg,appv,essai='\n'+lire(S+'/demo.js') if REC else '',voyages=True)  # données d'essai : jamais dans la vraie appli

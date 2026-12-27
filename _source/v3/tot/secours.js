@@ -1,6 +1,6 @@
 //~ Ouverture de secours (ticket 466) : si l'appli n'a pas fini de s'ouvrir, elle se rouvre sans la 3.0 (« Mes voyages »).
 //~ Posé par build_repo.py dans son propre <script>, juste après celui de l'appli. Pas dans la démo, qui n'a pas la 3.0.
-//~ Sommaire : constat · nettoyage des choix du téléphone · page sans la 3.0 · lancement.
+//~ Sommaire : constat · nettoyage des choix du téléphone · croisière rangée · page sans la 3.0 · lancement.
 /* Tout le code de l'appli est dans un seul bloc : une erreur dans un fichier de la 3.0 arrêtait aussi la croisière.
    Le bloc pose window.OUVERT à sa dernière ligne. S'il manque, on recharge une fois avec la note « ion27:secours » : le
    bloc rend alors la main tout de suite, et son texte est relancé ici sans ce qui est entre les repères de la 3.0.
@@ -9,7 +9,8 @@
 (()=>{
 const bloc=document.currentScript.previousElementSibling,N="ion27:secours";
 const lit=(s,k)=>{try{return s.getItem(k)}catch(_){return null}},pose=(s,k,v)=>{try{if(v==null)s.removeItem(k);else s.setItem(k,v)}catch(_){/* stockage refusé */}};
-const enSecours=!!window.SECOURS;if(window.OUVERT&&!enSecours)return;
+/* la note est relue ici : un bloc qui ne se lit pas du tout (faute d'écriture, vieux navigateur) n'a pas pu poser SECOURS */
+const enSecours=!!window.SECOURS||lit(sessionStorage,N)!=null;if(window.OUVERT&&!enSecours)return;
 
 /* ---------- choix du téléphone ---------- le voyage principal, pour que la même panne ne revienne pas à chaque ouverture.
    La liste des voyages, elle, n'est pas touchée. Un lien de second voyage quitte l'adresse ; écrit à l'ancienne (#k=), il
@@ -19,21 +20,37 @@ function principal(){pose(localStorage,"ion27:ici",null);pose(sessionStorage,"io
   const h=location.hash,m=/[#&]([kv])=([^&]+)/.exec(h),p=m&&m[2]===lit(localStorage,"ion27:"+m[1]);
   if(/[#&][wx]=/.test(h)||(m&&!p&&Array.isArray(L)&&L.some(x=>x&&x.k===m[2])))history.replaceState(null,"",location.pathname+location.search)}
 
+/* ---------- croisière rangée ---------- la lecture seule de l'historique est dans la 3.0 (voyage-histoire.js). Sans elle, le
+   skipper pourrait modifier une croisière déjà copiée, et l'ajout d'un équipier serait refusé sans être mis de côté :
+   on n'ouvre rien, on propose de réessayer. */
+function rangee(){const h=location.hash,m=/[#&]k=([^&]+)/.exec(h);if(!m&&/[#&]v=/.test(h))return false;const k=m?m[1]:lit(localStorage,"ion27:k");
+  if(!k||lit(localStorage,"ion27:hist:"+(window.RECETTE?"rec_":"")+k)==null)return false;
+  const e=document.createElement("div");e.id="hiA";e.setAttribute("role","alert");e.innerHTML="<h1>🗄️ Cette croisière est rangée en historique</h1><p>Elle ne s'est pas ouverte cette fois. Rien n'est perdu.</p><p><button class=\"btn\">Réessayer</button></p>";
+  e.querySelector("button").onclick=()=>location.reload();document.body.appendChild(e);return true}
+
 /* ---------- page sans la 3.0 ---------- UN_VOYAGE : ce que la démo répond déjà à la place de choix.js */
 const UN_VOYAGE=__UN_VOYAGE__;
 /* les badges et le sac d'un autre voyage ne se mélangent pas à ceux-ci (même règle que coNote, dans choix.js) */
 const NOTES='{const g=k=>{try{return localStorage.getItem(k)}catch(_){return null}},a=g("ion27:premier"),h=/[#&]k=([^&]+)/.exec(location.hash),id=h?h[1]:/[#&]v=/.test(location.hash)?"":g("ion27:k")||"",n=k=>/^ion27:(brevet|brevetof|sac|props)$/.test(k)&&id&&a&&a!==id?k+":"+id:k;return{get:k=>l.get(n(k)),set:(k,v)=>l.set(n(k),v)}}';
 /* sans la 3.0, l'appli ne connaît que le voyage écrit dans son code : le publier effacerait, chez les visiteurs, celui de la base */
-const APRES='\npubNow=async function(){return"La vue visiteur attend que l\'appli s\'ouvre en entier"};'+
-  'setTimeout(()=>toast("Une partie de l\'appli n\'a pas pu s\'ouvrir : « Mes voyages » manque et le programme peut dater. Ferme puis rouvre l\'appli pour réessayer.",9000),1500);\n';
+const APRES='\n{const non="La vue visiteur attend que l\'appli s\'ouvre en entier";pubNow=async()=>non;creeVis=async()=>({err:non});}'+
+  /* après le message « Programme reçu… » du départ sans réseau (3 s, socle.js), qui l'effacerait */
+  'setTimeout(()=>toast("Une partie de l\'appli n\'a pas pu s\'ouvrir"+(VIS?"":" : « Mes voyages » manque et le programme peut dater")+". Ferme puis rouvre l\'appli pour réessayer.",9000),3300);'+
+  /* la première page n'a pas eu le temps d'envoyer l'erreur : elle part d'ici, comme les autres (retours.js) */
+  'signaleErreur("Ouverture de secours : "+(window.PANNE||"cause inconnue"));\n';
+/* les clés des autres voyages du téléphone sont masquées dans une remarque, comme le fait coCles dans choix.js */
+const CLES='()=>{try{return JSON.parse(localStorage.getItem("ion27:voys")).flatMap(x=>[x.k,localStorage.getItem("ion27:s:"+x.k)]).filter(x=>typeof x==="string")}catch(_){return[]}}';
 function sansLa3(t){const coupe=(t,a,b,par)=>{const i=t.indexOf(a),j=t.indexOf(b,i);if(i<0||j<0)throw new Error("repère absent : "+a);return t.slice(0,i)+par+t.slice(j+b.length)};
-  t=t.slice(t.indexOf("\n/*@appli*/\n"));
-  return coupe(coupe(t,"/*@choix*/","/*@fin-choix*/",UN_VOYAGE.replace("coLS=l=>l","coLS=l=>"+NOTES)),"/*@v3*/","/*@fin-v3*/",APRES)}
+  /* les données d'abord dans la page ne se posent qu'une fois : on les reprend seulement si rien n'a été lu */
+  if(window.APPV)t=t.slice(t.indexOf("\n/*@appli*/\n"));
+  return coupe(coupe(t,"/*@choix*/","/*@fin-choix*/",UN_VOYAGE.replace("coLS=l=>l","coLS=l=>"+NOTES).replace("coCles=()=>[]","coCles="+CLES)),"/*@v3*/","/*@fin-v3*/",APRES)}
 
 /* ---------- lancement ---------- */
-pose(sessionStorage,N,null);
-if(!enSecours){principal();pose(sessionStorage,N,"1");if(lit(sessionStorage,N)==="1"){location.reload();return}
+const NOTE=lit(sessionStorage,N);pose(sessionStorage,N,null);
+if(!enSecours){principal();const cause=String(window.PANNE||"?").slice(0,200);pose(sessionStorage,N,cause);if(lit(sessionStorage,N)===cause){location.reload();return}
   /* stockage refusé : pas de rechargement, il tournerait en rond. On fait au mieux dans cette page. */
   document.documentElement.classList.remove("second")}
+else window.PANNE=NOTE||window.PANNE;
+if(rangee())return;
 window.SECOURS=false;const s=document.createElement("script");s.textContent=sansLa3(bloc.textContent);document.body.appendChild(s);window.SECOURS=true;
 })();

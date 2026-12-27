@@ -143,6 +143,8 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(L.slice(-MAX)))}catch(_){}};
   const fmt=a=>a.map(x=>{if(x instanceof Error)return x.name+": "+x.message+(x.stack?"\n"+x.stack.split("\n").slice(1,4).join("\n"):"");if(x&&typeof x==="object"){try{return JSON.stringify(x).slice(0,400)}catch(_){return String(x)}}return String(x)}).join(" ");
   function add(lv,args){L.push([Date.now(),lv,mask(fmt(args)).slice(0,1200)]);if(L.length>MAX*1.2)L=L.slice(-MAX);save();if(D.on)draw()}
+  /* la première erreur, gardée pour l'ouverture de secours (v3/tot/secours.js, #466) */
+  addEventListener("error",e=>{if(!window.PANNE&&e.message)window.PANNE=String(e.message)});
   const D=window.DBG={on:false,log:(...a)=>add("i",a),open,close};
   ["error","warn"].forEach(k=>{const o=console[k].bind(console);console[k]=(...a)=>{add(k==="error"?"e":"w",a);o(...a)}});
   addEventListener("error",e=>add("e",["JS",e.message,(e.filename||"").split("/").pop()+":"+e.lineno+":"+e.colno,e.error||""]));

@@ -191,6 +191,10 @@ function tripPath(k,rec){return rec?"rec_"+k:k}
    owner : uid du propriétaire, null s'il n'y en a pas, undefined si on n'a pas pu le lire
    (hors ligne sans copie) : on garde alors l'état connu de l'appareil (wasSk). */
 function skRole(o){if(o.owner===undefined)return o.wasSk?"keep":"no";if(o.owner)return o.owner===o.uid?"owner":"no";return o.device?"code":"no"}
+/* Faut-il redonner le code skipper à la base (#469) ? Oui pour le propriétaire dont le téléphone garde le code : son
+   rattachement peut manquer (base remise, propriétaire pris avant le code), et créer un voyage le demande. Sans
+   propriétaire, l'ancien mode s'en charge déjà ; pour un autre compte, le code ne vaut plus rien. */
+function skRattacher(o){return!!o.code&&!!o.owner&&o.owner===o.uid}
 
 /* ---------- prénom (#346) ---------- */
 /* Faut-il demander qui on est ? Pas de prénom sur ce téléphone, ou l'équipage est arrivé sans ma fiche (retirée par
