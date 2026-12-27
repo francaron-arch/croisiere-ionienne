@@ -5395,7 +5395,15 @@ T('E4662', 'Panne hors ligne, et téléphone qui refuse de rien garder : l\'appl
   await p.evaluateOnNewDocument(() => { const f = EventTarget.prototype.addEventListener; EventTarget.prototype.addEventListener = function (t, g, ...a) { if (t === 'hashchange' && /voyLienId/.test(String(g))) throw new Error("panne d'essai"); return f.call(this, t, g, ...a); }; });
   await p.setOfflineMode(true); await p.reload({ waitUntil: 'load' }).catch(() => {}); await sleep(4500); p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e)); await enSecours(p, 'hors ligne'); await p.setOfflineMode(false);
   const q = await page(); await panne(q, '\nvyDemarre();\n'); await q.evaluateOnNewDocument(() => { for (const f of ['getItem', 'setItem', 'removeItem']) Storage.prototype[f] = () => { throw new Error('refusé'); }; });
-  await q.goto(BASE + '/index.html?local#k=demo', { waitUntil: 'load' }); await sleep(4500); ok(q.charges === 1, 'rechargée ' + q.charges + ' fois'); await enSecours(q, 'rien gardé'); return p;
+  await q.goto(BASE + '/index.html?local#k=demo', { waitUntil: 'load' }); await sleep(4500); ok(q.charges === 1, 'rechargée ' + q.charges + ' fois'); await enSecours(q, 'rien gardé');
+  /* données du site bloquées par le navigateur : le mot « sessionStorage » lève déjà l'erreur. Appli saine, panne, puis fichier qui ne se lit pas */
+  for (const [ou, js] of [['saine', ''], ['panne', PANNE], ['illisible', '\nlet x=;']]) {
+    const b = await page(); await panne(b, ou === 'illisible' ? '\n/*@fin-v3*/' : '\nvyDemarre();\n', js);
+    await b.evaluateOnNewDocument(() => { for (const n of ['localStorage', 'sessionStorage']) Object.defineProperty(window, n, { get() { throw new DOMException('refusé', 'SecurityError'); } }); });
+    await b.goto(BASE + '/index.html?local#k=demo', { waitUntil: 'load' }); await sleep(4500); ok(b.charges === 1, 'bloqué, ' + ou + ' : ' + b.charges + ' chargements');
+    b.errs = b.errs.filter(e => !/Unexpected token/.test(e)); if (ou === 'panne') { await enSecours(b, 'bloqué'); continue; }
+    ok(!b.errs.length && await vis(b, '#goB') && (await has(b, '#goVoy')) === (ou === 'saine'), 'bloqué, ' + ou + ' : ' + b.errs.join(' | ')); await enter(b); ok((await b.$$('#cards .card')).length > 3, 'bloqué, ' + ou + ' : programme absent'); }
+  return p;
 });
 T('E4663', 'Ouverture de secours chez le skipper ; une panne de l\'appli elle-même ne recharge qu\'une fois (#466)', async () => {
   const p = await page(); await panne(p, '\nvyDemarre();\n'); await open(p, { sk: true, me: 'fran', db: { crew: CREW }, wait: 4500 }); await enSecours(p, 'skipper'); ok(await cls(p, 'html', 'isSk'), 'plus skipper');
@@ -5413,7 +5421,7 @@ T('E4665', 'Panne et croisière rangée en historique : rien ne s\'ouvre en écr
   for (const note of ['1', 'mien', 'vide']) {
     const p = await page(); await open(p, { sk: note === 'mien', me: 'fran', db: { crew: CREW } }); await p.evaluate(v => localStorage.setItem('ion27:hist:demo', v), note);
     await panne(p, 'const hiSupp=suppBrancher;'); /* avant que la base d'essai, où rien n'est rangé, ne retire la note */
-    await p.reload({ waitUntil: 'load' }); await sleep(2500); ok(sansPanne(p) === 1 && /rangée en historique/.test(await txt(p, '#hiA')) && !(await p.$$('#cards .card')).length, note + ' : la croisière s\'est ouverte');
+    await p.reload({ waitUntil: 'load' }); await sleep(2500); ok(sansPanne(p) === 1 && /rangée en historique/.test(await txt(p, '#hiA')) && !(await p.$$('#cards .card')).length, note + ' : la croisière s\'est ouverte'); ok(await cls(p, 'html', 'hiF'), note + ' : « Urgences » visible mais mort');
     const n = p.charges; await p.$eval('#hiA button', e => e.click()); await sleep(2500); ok(p.charges === n + 2 && sansPanne(p) === 1, note + ' : « Réessayer » sans effet'); if (note === 'mien') await shot(p, 'E4665'); }
   const v = await page(); await panne(v, '\nvyDemarre();\n'); await open(v, { hash: 'v=vitrine', wait: 4500 }); ok(sansPanne(v) > 0 && !v.errs.length && await vis(v, '#goB'), 'visiteur : ' + v.errs.join(' | '));
   ok(/n'a pas pu s'ouvrir\. Ferme/.test(await txt(v, '#toast')), 'visiteur : ' + await txt(v, '#toast')); return v;
