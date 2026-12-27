@@ -299,10 +299,12 @@ T('E3461', 'Première ouverture : à quoi sert l\'appli, puis le prénom sans li
 T('E3462', 'Présentation : relue dans Groupe sans redemander le prénom ; rien pour le visiteur, sans lien ni avec un prénom', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW }, wait: 3500 });
   ok(!(await fen(p)) && !(await has(p, '#todoH [data-todo="qui"]')), 'quelqu\'un qui a un prénom est interrompu');
+  ok(await p.$eval('#instB', e => getComputedStyle(e).display !== 'none'), 'bouton d\'installation absent');
   await crew(p, 'crew'); await p.$eval('#crB [data-a="apropos"]', e => e.click()); await sleep(300);
   ok(await fen(p) && /La semaine, jour par jour/.test(await txt(p, '#whoD')) && !(await has(p, '#whoF')), 'relecture : ' + await txt(p, '#whoD'));
   await p.click('#whoX'); await sleep(300); ok(!(await fen(p)), 'non fermée');
   await open(p, { hash: 'v=vitrine-essai', wait: 3500 }); ok(!/La semaine, jour par jour/.test(await txt(p, '#whoD') || ''), 'présentation montrée au visiteur');
+  ok(await p.$eval('#instB', e => getComputedStyle(e).display === 'none'), 'bouton d\'installation chez le visiteur');
   await open(p, { hash: 'sans=lien', wait: 3500 }); ok(!(await fen(p)) && !(await has(p, '#todoH [data-todo="qui"]')), 'sans lien : fenêtre ou bouton');
   return p;
 });

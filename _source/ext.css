@@ -557,7 +557,8 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
   /* « non relié » reste en haut */
   .spc>#lienH:not(:empty){margin-top:0}
   .spc>#todoH{margin-top:auto;padding-top:14px;margin-bottom:8px}
-  .spc>#todoH:empty+.sbt{margin-top:auto;padding-top:14px}
+  /* le grand bouton d'installation s'intercale entre les deux : c'est lui qui pousse vers le bas, sinon les boutons */
+  .spc>#todoH:empty+.instb{margin-top:auto}.spc>#todoH:empty+.instb[hidden]+.sbt{margin-top:auto;padding-top:14px}
   .spc>.spft{margin-top:6px}
 }
 
