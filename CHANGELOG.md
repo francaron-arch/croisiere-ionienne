@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.27.3
 
+## 2.27.16 · 27/12
+- Rien ne change dans l'appli : dans la recette seulement, la météo et la carte d'un voyage passé se lisent comme dans le carnet.
+
 ## 2.27.15 · 27/12
 - Rien ne change dans l'appli : préparation technique, dans la recette seulement.
 
