@@ -105,6 +105,10 @@ async function vyImporte(){const I=VYE.imp,B=vyBase();if(!I||I.encours||!I.p||!B
   I.etape="";const suivi=s=>{if(VYE.imp!==I)return;I.etape=s.etape||"";I.fait=s.fait||0;I.av=s.etape==="photos"?"Photo "+(I.fait+1)+" sur "+s.total:s.etape==="fin"?"Dernières écritures…":s.etape==="contenu"?"Jours et lieux…":"⏳ Préparation…";
     const el=$("vyAv"),pr=$("vyPr");if(el&&I.etat==="encours"){el.textContent=I.av;pr.max=s.total||1;pr.value=I.fait}};
   try{const hex=await vyHex(new TextEncoder().encode(B.moi().uid+":"+I.p.v.voyage.cle));
+    /* Ma fiche de skipper est remise avant la création, à chaque envoi : « Reprendre » la retente aussi (#469). 25 s au plus :
+       au-delà, la base dira elle-même ce qui manque. Avec un second voyage ouvert, la fiche n'est pas la sienne : on n'y touche pas. */
+    if(!CO)await Promise.race([vyFiche().catch(()=>{/* l'import dira ce qui manque */}),new Promise(r=>setTimeout(r,25000))]);
+    if(VYE.imp!==I)return; /* fermé pendant l'attente : rien n'est créé */
     const bilan=await voyImporter(B,I.p,{hex,rec:vyRec(),quand:Date.now(),encoder:vyEncoder,empreinte:async o=>(await vyHex(o)).slice(0,32),suivi,arret:()=>VYE.imp!==I||!!I.stop,
       /* voyage déjà entré : on prévient avant tout remplacement, et on attend la réponse */
       confirmer:info=>new Promise(ok=>{if(VYE.imp!==I||I.stop){ok(false);return}I.etat="confirme";I.info=info;I.repond=ok;vyDessine()}).then(r=>{if(VYE.imp===I){I.etat="encours";vyDessine()}return r})});
