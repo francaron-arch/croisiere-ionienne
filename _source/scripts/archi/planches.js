@@ -4,7 +4,7 @@ const PLANCHES = [];
 
 /* ---------------------------------------------------------------- 1. fonctionnel */
 PLANCHES.push(() => {
-  const s = new Sheet('1-fonctionnel', 1600, '1. Architecture fonctionnelle', 'Acteurs, domaines, fonctions et droits. Version en production : v2.27.3 (26/12/2026).');
+  const s = new Sheet('1-fonctionnel', 1600, '1. Architecture fonctionnelle', 'Acteurs, domaines, fonctions et droits. Version en production : v2.27.14 (27/12/2026).');
   const actors = [['Équipier', 'lien d\'invitation, sans compte', C.navy], ['Skipper', 'équipier avec droits en plus', C.sk], ['Visiteur', 'lien visiteur, lecture seule', C.idea]];
   actors.forEach(([n, d, c], i) => s.box(160 + i * 480, 120, 320, n, [d], { color: c }));
   s.text(40, 256, 'DOMAINES ET FONCTIONS', { size: 15, bold: true, color: C.mut });
@@ -29,7 +29,7 @@ PLANCHES.push(() => {
     ['Modifier le programme, publier une annonce ou le carnet', 'non', 'oui', 'non', 'règles Firebase'],
     ['Publier ou couper la vitrine visiteur', 'non', 'oui', 'non', 'règles Firebase'],
     ['Tenir le livre de bord, remplacer une photo du bateau', 'non', 'oui', 'non', 'règles Firebase'],
-    ['Lire les totaux d\'usage (« Ce qui sert »)', 'non', 'oui', 'non', 'règles (à republier : à vérifier)'],
+    ['Lire les totaux d\'usage (« Ce qui sert »)', 'non', 'oui', 'non', 'règles Firebase'],
     ['Supprimer l\'idée ou la résa d\'un autre', 'non', 'oui', 'non', 'écran de l\'appli seul'],
     ['Retirer un équipier de la liste', 'non', 'oui', 'non', 'écran de l\'appli seul'],
   ], { center: [1, 2, 3], boldFirst: false });
@@ -147,9 +147,9 @@ PLANCHES.push(() => {
   s.text(40, y, 'CONTRÔLES DU CODE', { size: 15, bold: true, color: C.mut });
   s.table(40, y + 14, [300, 800, 420], [
     ['Contrôle', 'Ce qu\'il vérifie', 'Effet d\'un échec'],
-    ['Tests unitaires (176)', 'filtres des données reçues, textes, règles de sauvegarde', 'bloque'],
-    ['Tests dans un navigateur (240)', 'parcours complets en mode démo, hors ligne, mise en page ; aucune vraie donnée', 'bloque'],
-    ['Faux Firebase', 'droits de chacun, sauvegarde puis restauration, 11 parcours d\'écran avec les vraies règles', 'bloque'],
+    ['Tests unitaires (215)', 'filtres des données reçues, textes, règles de sauvegarde', 'bloque'],
+    ['Tests dans un navigateur (248)', 'parcours complets en mode démo, hors ligne, mise en page ; aucune vraie donnée', 'bloque'],
+    ['Faux Firebase', 'droits de chacun, sauvegarde puis restauration, 16 parcours d\'écran avec les vraies règles', 'bloque'],
     ['ESLint', 'erreurs de code (pas le style) ; seules les nouvelles alertes comptent', 'bloque'],
     ['controles.py', 'secrets, dépendances non autorisées, tests retirés, correctif sans test, contenu écrit dans le code', 'bloque'],
     ['check_docs.py', 'documentation, version et catalogue de tests à jour', 'bloque'],
@@ -191,7 +191,7 @@ PLANCHES.push(() => {
   s.box(580, y, 440, 'skippers / {appareil}', ['Voyage pour lequel cet appareil peut publier une vitrine.', 'Lecture : l\'appareil lui-même.', 'Écriture : lui-même, s\'il est skipper de ce voyage.'], { h: b1 });
   s.box(1060, y, 500, 'Hors de la base', ['Dans le code : programme d\'origine, escales, activités, carte, photos.', 'Sur le téléphone : clé du voyage, prénom, annonces vues, dernières météos, vraie carte téléchargée.', 'L\'appli superpose prog et days au contenu d\'origine.'], { h: b1, color: C.sk });
   y += b1 + 30;
-  s.para(40, y, 'Avant affichage, l\'appli échappe les textes et nettoie le programme, les idées, le carnet, le quiz et la fiche du bateau (types, longueurs, liens https, images). La base n\'accepte d\'écriture que dans les voyages déclarés par le skipper (empreinte de leur clé, inscrite dans les règles) ; la recette suit la même liste.', 1520, { size: 16, color: C.mut });
+  s.para(40, y, 'Avant affichage, l\'appli échappe les textes et nettoie le programme, les idées, le carnet, le quiz et la fiche du bateau (types, longueurs, liens https, images). La base n\'accepte d\'écriture que dans les voyages déclarés par le skipper (empreinte de leur clé, inscrite dans les règles ou déclarée en base par le propriétaire) ; la recette suit la même liste.', 1520, { size: 16, color: C.mut });
   return s;
 });
 
@@ -252,13 +252,13 @@ PLANCHES.push(() => {
   const h2 = s.box(40, y, 740, 'Retour arrière', ['Relancer « Mise en production » avec le commit d\'une étiquette précédente, sur demande aussi. Les tests déjà passés ne sont pas rejoués.'], { color: C.sk });
   s.box(820, y, 740, 'Code de référence', ['Demande de fusion vers main : contrôles bloquants, puis fusion. Cela ne publie rien.'], { h: h2 });
   y += h2 + 36;
-  s.para(40, y, 'État au 26/12/2026 : la version en ligne (v2.27.3) est passée par cette chaîne. Agents, verrous et rôles : voir la documentation de la chaîne agentique.', 1520, { size: 17, bold: true, color: C.ok });
+  s.para(40, y, 'État au 27/12/2026 : la version en ligne (v2.27.14) est passée par cette chaîne. Agents, verrous et rôles : voir la documentation de la chaîne agentique.', 1520, { size: 17, bold: true, color: C.ok });
   return s;
 });
 
 /* ---------------------------------------------------------------- 8. évolutions */
 PLANCHES.push(() => {
-  const s = new Sheet('8-evolutions', 1600, '8. Évolutions : en service et envisageables', 'État au 26/12/2026, version v2.27.3. Aucun sujet « envisageable » n\'est décidé.');
+  const s = new Sheet('8-evolutions', 1600, '8. Évolutions : en service et envisageables', 'État au 27/12/2026, version v2.27.14. Aucun sujet « envisageable » n\'est décidé.');
   const cols = [['En service : bases', 'versions 1.20 à 2.1', C.ok], ['En service : à bord', 'versions 2.1.1 à 2.2.2', C.ok], ['En service : usage', 'versions 2.3.0 à 2.7.0', C.ok], ['En service : depuis', 'versions 2.8.0 à 2.17.1', C.ok]];
   const items = [
     [['Escales proposées et votes', 'v1.20. Propositions et votes sur la carte.'], ['Sécurité à bord et VHF', 'v1.22. Fiches réflexes, exemples radio, fiche du bateau.'], ['Grand quiz', 'v1.28 et v1.29. Séries, podium, badges.'], ['Contenu séparé du code', 'v2.0. Un fichier par sujet, usage inchangé.'], ['Remarques sur l\'appli', 'v2.1. Messages et erreurs transmis au suivi.']],
@@ -283,7 +283,7 @@ PLANCHES.push(() => {
   s.table(40, y + 16, [260, 330, 390, 430, 110], [
     ['Idée', 'Quand ça vaudrait le coup', 'Intérêt', 'Coût et contraintes', 'Effort'],
     ['Notifications sur le téléphone', 'annonces importantes manquées', 'prévenir sans ouvrir l\'appli', 'envoi côté serveur : formule Firebase payante à l\'usage (Blaze) ; sur iPhone, appli installée obligatoire', 'M'],
-    ['Plusieurs voyages', 'une deuxième croisière se prépare', 'réutiliser l\'appli, garder les souvenirs', 'contenu séparé du code depuis la v2.0 ; restent la semaine du samedi au samedi et les textes liés à un lieu (#73, #113)', 'L'],
+    ['Plusieurs voyages', 'une deuxième croisière se prépare', 'réutiliser l\'appli, garder les souvenirs', 'dates et règles d\'une journée dans la fiche du voyage (2.27.14) ; restent textes et carte propres à l\'Ionienne (#440, #441), lecture en base (3.0)', 'L'],
     ['Retirer l\'accès à une personne', 'lien d\'invitation trop diffusé', 'aujourd\'hui le lien vaut clé pour tous', 'changer de clé et déplacer les données, ou comptes nominatifs', 'M à L'],
     ['Vérification de l\'appli (App Check)', 'avant de diffuser plus largement', 'Firebase n\'accepte que les requêtes venant de l\'appli', 'gratuit attendu à cette taille (à confirmer) ; à tester hors ligne', 'S à M'],
     ['Album photo de la croisière', 'avant le départ, pour la semaine à bord', 'souvenirs partagés', 'stockage de fichiers Firebase : formule Blaze', 'M'],
