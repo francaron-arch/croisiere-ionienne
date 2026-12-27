@@ -1383,6 +1383,12 @@ T('E5100', 'La même barre en bas partout : l\'écran ouvert surligné, un touch
   await p.setViewport(MOB); await va('goProg'); await va('goCrew'); await p.evaluate(() => history.back()); await sleep(700);
   ok(!(await cls(p, '#crewP', 'on')) && await cls(p, '#splash', 'off'), '« retour » n\'a pas ramené à la carte');
   await va('goCrew');
+  /* changer d'onglet, ou retoucher l'onglet ouvert, garde l'origine ; « Plus » puis le carnet aussi */
+  const retour = async () => { await p.evaluate(() => history.back()); await sleep(700); };
+  await va('goAcc'); for (const id of ['goCrew', 'goInfo', 'goInfo']) await va(id); await retour();
+  ok(!(await cls(p, '#splash', 'off')) && !(await cls(p, '#infoP', 'on')), 'deux onglets puis « retour » : pas à l\'accueil');
+  await va('goProg'); await va('goPlus'); await va('plusCn'); ok(await cls(p, '#infoP', 'on'), 'carnet non ouvert'); await retour();
+  ok(await cls(p, '#splash', 'off') && !(await cls(p, '#infoP', 'on')), 'carnet ouvert depuis la carte : « retour » quitte la carte');
   /* petit téléphone : cinq cases lisibles */
   await p.setViewport({ width: 320, height: 640, isMobile: true, hasTouch: true }); await sleep(300); b = await barre(); ok(b.large, 'libellé coupé à 320 : ' + JSON.stringify(b));
   return p;

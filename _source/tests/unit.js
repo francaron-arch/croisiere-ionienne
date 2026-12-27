@@ -2964,5 +2964,5 @@ test('U476 menu du skipper : trois groupes, rien de perdu, autre écran intact',
 
 test('U4490 famille d’une idée : le type d’escale passe avant le genre (#449)', () => {
   assert.deepEqual([{ cat: 'resto' }, { cat: 'bar' }, { cat: 'plage' }, { cat: 'rando' }, { cat: 'visite' }, { cat: 'mouillage' }, {}].map(C.familleIdee), ['manger', 'manger', 'baigner', 'marcher', 'marcher', 'bateau', 'autres']);
-  assert.deepEqual([{ stop: 'bain', cat: 'autre' }, { stop: 'nuit' }, { stop: 'port', cat: 'resto' }].map(C.familleIdee), ['baigner', 'bateau', 'bateau']);
+  assert.deepEqual([{ stop: 'bain', cat: 'autre' }, { stop: 'nuit' }, { stop: 'port', cat: 'resto' }, { stop: 'rando' }, { stop: 'resto' }].map(C.familleIdee), ['baigner', 'bateau', 'bateau', 'marcher', 'manger']);
 });

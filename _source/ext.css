@@ -253,10 +253,10 @@ body:has(#placeB.on){--barH:env(safe-area-inset-bottom)} /* barre cachée : la c
 body:has(#placeB.on) #app{bottom:0}
 @media(max-width:360px){#accB{padding-inline:2px}#accB button{font-size:10px;padding-inline:0}}
 /* téléphone couché avec une saisie ouverte : la hauteur manque, la barre laisse la place aux boutons d'envoi */
-@media(max-height:500px){body:has(#sheet.on .frm,.panel.on form[data-f="carnet"]) #accB{display:none}
-  body:has(.panel.on form[data-f="carnet"]) :is(#inX,#crX){display:grid!important}
-  :root:has(#sheet.on .frm,.panel.on form[data-f="carnet"]){--barH:env(safe-area-inset-bottom)}
-  :root.isEq:has(#sheet.on .frm,.panel.on form[data-f="carnet"]){--barH:calc(56px + env(safe-area-inset-bottom))}}
+@media(max-height:500px){body:has(#sheet.on .frm,.panel.on .ipane.on form[data-f="carnet"]) #accB{display:none}
+  body:has(.panel.on .ipane.on form[data-f="carnet"]) :is(#inX,#crX){display:grid!important}
+  :root:has(#sheet.on .frm,.panel.on .ipane.on form[data-f="carnet"]){--barH:env(safe-area-inset-bottom)}
+  :root.isEq:has(#sheet.on .frm,.panel.on .ipane.on form[data-f="carnet"]){--barH:calc(56px + env(safe-area-inset-bottom))}}
 #accB .cnt{position:absolute;top:2px;left:calc(50% + 8px);min-width:18px;height:18px;line-height:18px;font-size:11px;padding:0 4px;margin:0}
 /* ---------- « Plus » ---------- */
 .idbar{display:flex;gap:8px;align-items:center}.idbar .propo{flex:none;width:auto}.idbar select{flex:1;min-width:0;min-height:44px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:6px 8px}

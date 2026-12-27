@@ -833,8 +833,11 @@ function genresIdee(cles,actuel){return cles.filter(k=>k!=="mouillage"||actuel==
 function genreCoche(proposes,cat){return proposes.includes(cat)?cat:cat==="mouillage"?"plage":"autre"}
 /* Filtre de la page des idées (#449) : la famille d'une idée. Une escale se range par son type, sinon le genre. */
 function familleIdee(i){const s=i&&i.stop,c=i&&i.cat;
-  if(s)return s==="bain"?"baigner":"bateau";
-  return c==="resto"||c==="bar"?"manger":c==="plage"?"baigner":c==="rando"||c==="visite"?"marcher":c==="mouillage"?"bateau":"autres"}
+  if(s==="bain")return"baigner";
+  if(s==="nuit"||s==="port"||s==="base")return"bateau";
+  /* un lieu à terre supprimé n'a que son type (rando, visite…) : il se range comme un genre */
+  const g=s||c;
+  return g==="resto"||g==="bar"?"manger":g==="plage"?"baigner":g==="rando"||g==="visite"||g==="vue"||g==="terre"?"marcher":g==="mouillage"?"bateau":"autres"}
 /* Une escale n'a pas de genre à choisir : il découle de son type. */
 function genreEnregistre(stop,choisi){return stop?({nuit:"mouillage",bain:"plage"})[stop]||"autre":choisi||"autre"}
 

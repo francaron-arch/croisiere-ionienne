@@ -2,7 +2,8 @@
 /* ---------- infos ---------- */
 /* Infos ou l'espace équipage ouverts depuis l'accueil (« info » / « crew ») : les fermer y ramène.
    Toute autre ouverture, ou une fermeture faite par l'appli (vers une fiche, la carte), l'oublie. */
-let FROMHOME=null;
+let FROMHOME=null,BARRE_DEPUIS=false; /* BARRE_DEPUIS : la barre vient de fermer un panneau lui-même ouvert depuis l'accueil */
+const deLAccueil=()=>!$("splash").classList.contains("off")||BARRE_DEPUIS;
 function userClose(which){if(which==="crew"&&skRetour())return;if(FROMHOME===which)goHome();else if(which==="crew")closeCrew();else closeInfo()}
 /* Première ouverture : le trajet avant le départ, la météo pendant la croisière ; ensuite on retrouve sa rubrique. */
 let INFOVU=false;
@@ -64,7 +65,7 @@ function startSlides(){clearInterval(sT);sT=setInterval(slide,reduced()?8000:520
 let entered=false;
 function enter(){$("splash").classList.add("off");clearInterval(sT);try{localStorage.setItem("ionien27","1")}catch(_){}
   if(!entered){entered=true;requestAnimationFrame(()=>{setV(home());goV(curView());if(!vertical()&&!reduced()&&S.act===0)setTimeout(()=>{cardsEl.scrollTo({left:cardsEl.scrollLeft+90,behavior:"smooth"});setTimeout(()=>cardsEl.scrollTo({left:cardOffset(0),behavior:"smooth"}),550)},900)})}else requestAnimationFrame(()=>goV(curView()));snap()}
-$("goB").onclick=enter;$("goCrew").onclick=()=>{const h=!$("splash").classList.contains("off");enter();openCrew();if(h)FROMHOME="crew"};$("goInfo").onclick=()=>{const h=!$("splash").classList.contains("off");enter();openInfo(infoHome());if(h)FROMHOME="info"};
+$("goB").onclick=enter;$("goCrew").onclick=()=>{const h=deLAccueil();enter();openCrew();if(h)FROMHOME="crew"};$("goInfo").onclick=()=>{const h=deLAccueil();enter();openInfo(infoHome());if(h)FROMHOME="info"};
 /* « Urgences » : toujours en haut de l'accueil (#479), et au-dessus des fenêtres d'ouverture (#101) */
 $("urgTop").onclick=()=>{const h=!$("splash").classList.contains("off");["whoM","nvM","instM","plusM","retM"].forEach(i=>{const e=$(i);if(e)e.classList.remove("on")});
   afterWho=null; /* comme « Plus tard » : l'action qui attendait le prénom est abandonnée */

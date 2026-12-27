@@ -14,7 +14,7 @@ function plusOuvre(){const moi=!!TK&&!VIS;$("plusCn").hidden=!moi;updInst();$("p
 $("goPlus").onclick=plusOuvre;
 /* le fond ferme ; un choix ferme aussi, avant que son propre geste (déjà branché sur le bouton) n'agisse */
 $("plusM").addEventListener("click",e=>{if(e.target===$("plusM")||e.target.closest("button"))plusFerme()});
-$("plusCn").onclick=()=>{goCarnet();FROMHOME="info"};
+$("plusCn").onclick=()=>{const h=deLAccueil();goCarnet();if(h)FROMHOME="info"};
 $("plusJ").onclick=()=>$("spVer").click();
 
 /* ---------- barre du bas (#510) ----------
@@ -29,6 +29,8 @@ function barreQuitte(accueil){
 /* « Plus » s'ouvre par-dessus l'écran et « Installer » aussi : eux ne quittent rien. Le carnet, lui, change d'écran. */
 for(const id of ["accB","plusM"])$(id).addEventListener("click",e=>{const b=e.target.closest("button");
   if(!b||!(id==="accB"?!["goPlus","instT"].includes(b.id):b.id==="plusCn"))return;
+  /* lu avant de quitter : fermer un panneau oublie qu'il venait de l'accueil */
+  BARRE_DEPUIS=!!FROMHOME&&($("crewP").classList.contains("on")||$("infoP").classList.contains("on"));
   if(!barreQuitte(b.id==="goAcc")){e.preventDefault();e.stopImmediatePropagation()}},true);
 $("goAcc").onclick=()=>goHome();
 /* l'onglet de l'écran affiché ; « passés » : sans voyage à venir, « Voyages » est un onglet */
