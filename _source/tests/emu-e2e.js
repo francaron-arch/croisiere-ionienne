@@ -651,7 +651,8 @@ const TESTS = [
   ['F24', 'Lien coupé, vraie base : le téléphone relié garde son voyage, le téléphone neuf redemande le lien ; base muette : jamais déclaré faux (#282)', async k => {
     const faux = k.slice(0, -2), ici = p => p.evaluate(() => localStorage.getItem('ion27:k')), va = (p, k) => p.goto('about:blank').then(() => p.goto(BASE + '/index.html#k=' + k, { waitUntil: 'load' })), DIT = /ne mène à aucun voyage/;
     const p = await phone(k, { me: 'paul' }); p.coupe = true; await va(p, faux); await sleep(9000); ok(await ici(p) === faux && !DIT.test(await txt(p, '#toast') + await txt(p, '#lienH')), 'déclaré faux sans réponse'); await until(() => p.$('#lienR'), 'retour proposé'); p.coupe = false;
-    await va(p, faux); await until(async () => DIT.test(await txt(p, '#toast')) && await ici(p) === k, 'voyage gardé', 40000); await until(async () => /Paul/.test(await txt(p, '#splash')), 'prénom gardé');
+    /* la base répond enfin : le verdict vient sans rouvrir l'appli */
+    await until(async () => DIT.test(await txt(p, '#toast')) && await ici(p) === k, 'voyage gardé', 90000); await until(async () => /Paul/.test(await txt(p, '#splash')), 'prénom gardé');
     const n = await phone(faux); await until(async () => DIT.test(await txt(n, '#lienH')) && !(await ici(n)), 'lien redemandé', 40000); await click(n, '#lienB');
     await n.evaluate(l => { const f = document.querySelector('#lienF'); f.elements.l.value = l; f.requestSubmit(); }, 'https://exemple.test/#k=' + k); await until(async () => await ici(n) === k && !(await n.evaluate(() => localStorage.getItem('ion27:avant'))), 'bon lien rejoint', 30000);
     ok(!(await db.collection('trips/' + faux + '/crew').get()).size, 'écrit à l’adresse fausse'); return [p, n];

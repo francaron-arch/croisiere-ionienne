@@ -2531,6 +2531,8 @@ test('U2821 lien pas encore vérifié : on note ce que le téléphone ouvrait, o
   /* téléphone neuf : rien à rouvrir, et rien ne reste au nom du faux voyage */
   n = {}; a = tel(n); a.touche('faux', ''); n['ion27:premier'] = 'faux'; assert.equal(a.coRemet('faux'), false); assert.deepEqual(n, {});
   /* visiteur, et second voyage ouvert : rendus aussi */
+  /* deux fenêtres sur le même lien faux : la seconde n'efface pas le voyage que la première vient de rendre */
+  n = { 'ion27:k': 'bon' }; a = tel(n); a.touche('faux', ''); assert.equal(a.coRemet('faux'), true); assert.equal(a.coRemet('faux'), true); assert.deepEqual(n, { 'ion27:k': 'bon' });
   n = { 'ion27:v': 'vitrine' }; a = tel(n); a.touche('faux', ''); delete n['ion27:v']; assert.equal(a.coRemet('faux'), true); assert.deepEqual(n, { 'ion27:v': 'vitrine' });
   n = { 'ion27:ici': 'w:abc' }; a = tel(n); a.touche('faux', ''); delete n['ion27:ici']; assert.equal(a.coRemet('faux'), true); assert.deepEqual(n, { 'ion27:ici': 'w:abc' }); assert.deepEqual(plain(a.fen), ['w:abc']);
   /* même lien retouché, ou lien avec le code skipper : jamais mis en doute */
@@ -2553,6 +2555,9 @@ test('U423 refus après une fermeture : ce qui manque dans la base est trouvé, 
   assert.deepEqual(P([w('m', 'add', { t: 'un' }), w('m', 'upd', { t: 'deux' })], { 'ideas/m': { t: 'deux' } }), []); assert.deepEqual(P([w('m', 'add', { t: 'un' }), w('m', 'upd', { t: 'deux' })], { 'ideas/m': { t: 'un' } }), ['m']);
   assert.deepEqual(P([w('m', 'add', { t: 'un' }), w('m', 'del')], { 'ideas/m': null }), []);
   assert.deepEqual(P([w('v', 'set', { votes: { paul: 1 } }, true), V], { 'ideas/v': { votes: { paul: 2 } } }), [], 'champ entier puis pointé');
+  /* dernier geste sans rien de lisible (jour changé, lieu retiré) : pas de fausse alerte ; refusé, on redonne le texte d'avant */
+  const J = { ...w('m', 'upd', { day: 'mar', pos: null }), texte: '', muet: true }, U = w('m', 'add', { t: 'un', day: 'lun', pos: [1, 2] });
+  assert.deepEqual(P([U, J], { 'ideas/m': { t: 'un', day: 'mar', pos: null } }), []); assert.deepEqual(P([U, J], { 'ideas/m': null }), ['m']); assert.deepEqual(P([J], { 'ideas/m': { t: 'un', day: 'lun' } }), ['']);
   /* la phrase : le geste, son texte, et combien */
   assert.match(hiDitPerdues([A]), /^Échec : un changement fait plus tôt n'a pas été enregistré \(Idée · a\)$/); assert.match(hiDitPerdues([A, D]), /^Échec : 2 changements faits plus tôt n'ont pas été enregistrés \(Idée · d…\)$/);
   /* la note ne contient ni le texte en double, ni la photo */

@@ -262,7 +262,9 @@ $("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a2]");if
   if(a==="vis")makeVisLink();else if(a==="ap")voirCommeProches();else if(a==="visOff")stopVisLink();
   else if(a==="delN"){if(confirm("Retirer cette annonce ?"))ST.del("news",id)}
   else if(a==="docE"){DOCE={...DATA.docs.find(d=>d.id===id)};renderCrew();$("crewP").scrollTop=0}
-  else if(a==="docN"){DOCE={};renderCrew();const f=$("crB").querySelector('form[data-f="doc"]');f.previousElementSibling.scrollIntoView({behavior:reduced()?"auto":"smooth"});f.elements.t.focus({preventScroll:true})}
+  else if(a==="docN"){DOCE={};renderCrew();const f=$("crB").querySelector('form[data-f="doc"]');const h=f.previousElementSibling;
+    h.style.scrollMarginTop=Math.max(0,$("crT").getBoundingClientRect().bottom-$("crewP").getBoundingClientRect().top)+8+"px"; /* les onglets restent collés en haut : ne pas glisser dessous */
+    h.scrollIntoView({behavior:reduced()?"auto":"smooth"});f.elements.t.focus({preventScroll:true})}
   else if(a==="docX"){DOCE=null;renderCrew()}
   else if(a==="docD"){if(confirm("Supprimer cette info ?"))ST.del("docs",id)}
   else if(a==="explore")openExplore(t.dataset.near||"")},true);

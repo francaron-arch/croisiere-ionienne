@@ -199,7 +199,7 @@ function renderSec(sync){const P=$("secP");if(!P)return;
   open.forEach(id=>{const d=P.querySelector('[data-f="'+id+'"],[data-m="'+id+'"]');if(d)d.open=true})}
 /* un champ de la fiche a le doigt : le formulaire reste en place, seuls les champs pas touchés sont remis à jour */
 function boatRecu(f){if(!f)return;const v=boatValues(DATA.boat,BOAT_CHAMPS);
-  BOAT_CHAMPS.forEach(c=>{const x=f.elements[c.id];if(!x)return;const touche=fieldDirty(x)||x===document.activeElement;if(!touche)x.value=v[c.id];x.defaultValue=v[c.id]})}
+  BOAT_CHAMPS.forEach(c=>{const x=f.elements[c.id];if(!x)return;if(!fieldDirty(x))x.value=v[c.id];x.defaultValue=v[c.id]})}
 $("secP").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.sec){SEC.tab=d.sec;renderSec()}});
 /* Une famille ouverte ou fermée le reste quand l'écran se redessine. Le clic arrive avant que le

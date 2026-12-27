@@ -58,8 +58,8 @@ export async function makeFire(cfg,K,emu,name){
   S.contenu=async make=>{if(navigator.onLine===false)throw{code:"unavailable"};
     try{await withTimeout(waitForPendingWrites(db),10000)}catch(_){throw{code:"unavailable"}} /* rien n'est parti */
     return delai(runTransaction(db,async t=>{const s=await t.get(cref),r=make(s.exists()?s.data():null);if(r.doc)t.set(cref,r.doc);return r},{maxAttempts:1}),15000)};
-  /* une fiche telle que la base l'a vraiment, jamais la copie du téléphone (#423) ; null si elle n'existe pas */
-  S.relire=async(c,id)=>{const s=await withTimeout(getDocFromServer(doc(db,"trips/"+K+"/"+c+"/"+id)),10000);return s.exists()?s.data():null};
+  /* une fiche telle que la base l'a vraiment, jamais la copie du téléphone (#423) ; null si elle n'existe pas. v : un autre voyage de ce téléphone, sa clé entière */
+  S.relire=async(c,id,v)=>{const s=await withTimeout(getDocFromServer(doc(db,"trips/"+(v||K)+"/"+c+"/"+id)),10000);return s.exists()?s.data():null};
   /* le contenu seul, en direct : il arrive avant les photos rangées à côté de lui */
   S.suisContenu=(cb,rate)=>onSnapshot(cref,{includeMetadataChanges:true},s=>cb(s.exists()?s.data():null,{cache:s.metadata.fromCache,pending:s.metadata.hasPendingWrites}),rate);
   /* plusieurs écritures en un seul envoi, gardé pour plus tard sans réseau : [dossier, id, fiche ou null pour supprimer, fusion] */

@@ -155,6 +155,7 @@ function makeLocal(K){
   const tardDel=(c,id)=>{const o=db[c]&&db[c][id];if(o===undefined)return;delete db[c][id];enVol++;emit(c,true);
     setTimeout(()=>{db[c][id]=o;enVol--;emit(c);fail({code:"permission-denied"})},300)};
   addEventListener("storage",e=>{if(e.key===key){load();Object.keys(L).forEach(emit)}});
+  addEventListener("online",()=>Object.keys(L).forEach(c=>emit(c))); /* comme Firebase : au retour du réseau, tout est confirmé */
   let uid=LS.get("ion27:uid");if(!uid){uid="l"+rid(10);LS.set("ion27:uid",uid)}
   const S={uid,mode:"local",
     sub(c,cb){(L[c]=L[c]||[]).push(cb);setTimeout(()=>emit(c))},
@@ -262,15 +263,25 @@ const LIENDIT="<b>Ce lien ne mène à aucun voyage.</b> Il a sans doute été co
 const lienDit=()=>SS.get("ion27:lienfaux")==="seul";
 let LIENV=0,LIENT=false; /* LIENT : la réponse tarde, on propose de revenir */
 const lienTout=()=>["prog","days",...DOSSIERS];
-const lienFaux=()=>lienVide({sk:skReel(),code:SKC,owner:SKSUR?OWNER:undefined,n:NSRV,dossiers:lienTout()});
+/* la note du lien pas encore vérifié ne parle que du voyage principal, pas d'un second voyage ouvert */
+const lienAvant=()=>CO?null:coAvant();
+const lienFaux=owner=>lienVide({sk:skReel(),code:SKC,owner,n:NSRV,dossiers:lienTout()});
+/* la note n'est levée que si une autre fenêtre n'a pas ouvert un autre lien entre-temps */
+function lienBon(){LIENV=2;if(coAvant()){if(LS.get("ion27:k")===TK)LS.set("ion27:avant",null);if(NSRV.crew!==undefined)schedAskMe()}renderLien()}
+let LIENR=0;
 async function lienControle(){if(LIENV||!coRemet||CO||!ST)return;
   /* sans vraie base (démo, essais), un voyage vide est normal ; les tests posent ion27:verif. Celui que la recette crée toute seule aussi */
   const sans=ST.mode==="local"&&LS.get("ion27:verif")!=="1"||window.RECETTE&&TK.startsWith("essai-");
-  if(sans||SKC||skReel()||OWNER||lienTout().some(c=>NSRV[c]>0)){LIENV=2;if(coAvant()){LS.set("ion27:avant",null);if(NSRV.crew!==undefined)schedAskMe()}renderLien();return}
-  if(!lienFaux())return;
-  /* un propriétaire a pu être lu dans la copie du téléphone : on redemande avant de conclure */
-  LIENV=1;const o=await ST.getOwner().catch(()=>undefined);LIENV=0;if(o!==null||navigator.onLine===false||!lienFaux())return;
+  if(sans||SKC||skReel()||OWNER||lienTout().some(c=>NSRV[c]>0)){lienBon();return}
+  if(!lienFaux(null))return;
+  /* tout est vide : le propriétaire est redemandé ici, car celui du démarrage a pu être lu dans la copie du téléphone, ou pas
+     du tout (hors ligne à l'ouverture). Pas de réponse : on réessaie, de moins en moins souvent, et au retour du réseau. */
+  LIENV=1;const o=await ST.getOwner().catch(()=>undefined);LIENV=0;
+  if(o){lienBon();return}
+  if(o===undefined||navigator.onLine===false){clearTimeout(LIENR);LIENRN=Math.min(60000,LIENRN*2);LIENR=setTimeout(lienControle,LIENRN);return}
+  if(!lienFaux(o))return;
   LIENV=1;console.warn("lien d'invitation : aucun voyage à cette adresse");lienRemet(true)}
+let LIENRN=2000;addEventListener("online",()=>{LIENRN=2000;lienControle()});
 /* revenir à ce que le téléphone ouvrait. faux : le lien est faux, on le dira après le rechargement (notes.js) */
 function lienRemet(faux){const garde=coRemet(TK);SS.set("ion27:lienfaux",faux?(garde?"garde":"seul"):null);
   history.replaceState({ion:0},"",location.pathname+location.search);location.reload()}
@@ -305,7 +316,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   fix("days",(l,meta)=>{if(!progTake("days",l,meta))return;DAYO=cleanDays(toMap(l));if(progReady()&&FRESH.prog&&FRESH.days)majRecu();schedRefresh();schedPub();metPrefetch();wxAuto()});
   const CLEAN={crew:cleanCrew,bring:cleanBring,polls:cleanPolls,docs:cleanDocs,news:cleanNews,conf:cleanConf,notes:cleanNotes};
   DOSSIERS.forEach(c=>fix(c,l=>{gotIt(c,l);if(c==="carnet"){DATA.wx=cleanWx(l);DATA.bord=cleanBord(l);DATA.ici=cleanIci(l)} /* météo, livre de bord et lieux notés voyagent avec le carnet (#35, #315) */
-    if(c==="boat")boatPhotos(l);const ficheAvant=c==="boat"&&BOATVU&&JSON.stringify(DATA.boat);if(c==="boat")BOATVU=1;l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);if(LIENV===2||!coAvant())schedAskMe(); /* pas de prénom demandé pour un voyage qui n'existe peut-être pas (#282) */setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;if(c==="ideas"||c==="crew")blocsRefresh();schedCrew();if(c==="envies"||c==="crew")envyRefresh(); /* les pouces (carte, cartes du programme, fiche) suivent la liste (#370) */if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);if(ficheAvant!==JSON.stringify(DATA.boat))renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news"||c==="carnetp")showNews();usRafraichit()}));
+    if(c==="boat")boatPhotos(l);const ficheAvant=c==="boat"&&BOATVU&&JSON.stringify(DATA.boat);if(c==="boat")BOATVU=1;l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);if(LIENV===2||!lienAvant())schedAskMe(); /* pas de prénom demandé pour un voyage qui n'existe peut-être pas (#282) */setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;if(c==="ideas"||c==="crew")blocsRefresh();schedCrew();if(c==="envies"||c==="crew")envyRefresh(); /* les pouces (carte, cartes du programme, fiche) suivent la liste (#370) */if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);if(ficheAvant!==JSON.stringify(DATA.boat))renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news"||c==="carnetp")showNews();usRafraichit()}));
   SYNC.ready=true;
   skInit();
   renderCrew();updDot();apRetour()}

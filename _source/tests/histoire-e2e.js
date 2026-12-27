@@ -223,7 +223,11 @@ T('E423', 'Écrit sans réseau, appli fermée, refusé après la réouverture : 
   await ferme(() => window.HIT.st().add('ideas', { t: 'Crique reçue', by: 'paul', at: 1 })); await va(p, '#k=' + K1, 1000); await jusque(async () => !(await notes()), 'note oubliée'); await sleep(500); ok(!/Échec/.test(await dit()), 'fausse alerte : ' + await dit());
   /* base illisible : rien d'inventé, la note reste ; elle répond : c'est dit */
   await ferme(() => window.HIT.st().add('ideas', { t: 'Crique muette', by: 'paul', at: 1 })); await p.goto(BASE + '/fb.js'); await retire('ideas', 'Crique muette'); await pose(p, 'rec:ion27:relire', '1'); await va(p, '#k=' + K1, 3500); ok(!/Échec/.test(await dit()) && await notes() === 1, 'panne prise pour un refus : ' + await dit());
-  await pose(p, 'ion27:relire', null); await p.evaluate(() => dispatchEvent(new Event('online'))); await jusque(async () => /Crique muette/.test(await dit()), 'dit quand la base répond'); return p;
+  await pose(p, 'ion27:relire', null); await p.evaluate(() => dispatchEvent(new Event('online'))); await jusque(async () => /Crique muette/.test(await dit()), 'dit quand la base répond'); await jusque(async () => !(await notes()), 'note oubliée');
+  /* ajouté puis changé de jour, tout accepté : pas de fausse alerte */
+  await va(p, '#k=' + K1, 1500); await ferme(() => { const s = window.HIT.st(), id = s.add('carnetp', { day: 'lun', text: 'Bain du soir', by: 'paul', at: 5 }); s.upd('carnetp', id, { day: 'mar' }); }); await va(p, '#k=' + K1, 1000); await jusque(async () => !(await notes()), 'note oubliée'); await sleep(500); ok(!/Échec/.test(await dit()), 'fausse alerte : ' + await dit());
+  /* rouvert sur un autre voyage : le refus est dit quand même */
+  await ferme(() => window.HIT.st().add('ideas', { t: 'Crique d’ailleurs', by: 'paul', at: 1 })); await p.goto(BASE + '/fb.js'); await retire('ideas', 'Crique d’ailleurs'); await va(p, '#k=autrevoyage1', 500); await jusque(async () => /Crique d’ailleurs.*dans un autre voyage/.test(await dit()), 'refus dans l’autre voyage'); return p;
 });
 
 (async () => {

@@ -68,7 +68,9 @@ function coNouveauLien(k,s){const p=coPrincipal(),a=coAvant();
   else if(!a&&k!==p.k)COL.pose("ion27:avant",JSON.stringify({k:p.k,v:p.v,ici:COL.lit("ion27:ici")}))}
 /* le lien de la clé k est faux, ou l'on y renonce : le téléphone rouvrira ce qu'il ouvrait. Rend vrai s'il ouvrait un
    voyage. Les notes d'origine (badges, sac) ne restent pas au nom d'un voyage qui n'existe pas. */
-function coRemet(k){const a=coAvant(),b=a||{};COL.pose("ion27:avant",null);COL.pose("ion27:k",b.k||null);COL.pose("ion27:v",b.v||null);
+function coRemet(k){const a=coAvant(),b=a||{},p=coPrincipal();
+  if(p.k!==k)return!!(p.k||p.v||COL.lit("ion27:ici")); /* une autre fenêtre l'a déjà fait : ne pas effacer le bon voyage */
+  COL.pose("ion27:avant",null);COL.pose("ion27:k",b.k||null);COL.pose("ion27:v",b.v||null);
   if(COL.lit("ion27:premier")===k)COL.pose("ion27:premier",null);
   if(a)COL.pose("ion27:ici",b.ici||null);COL.poseFen(b.ici||"-");return!!(b.k||b.v||b.ici)}
 
@@ -113,7 +115,7 @@ function coVers(o){if(o)coAjoute(o);COL.poseFen(coId(o));if(!o)COL.pose("ion27:i
   history.replaceState({ion:0},"",location.pathname+location.search+a);location.reload()}
 /* clés et codes à retirer d'une remarque ou d'une erreur envoyée, en plus de ceux du voyage ouvert */
 function coCles(){const p=coPrincipal(),L=coListe().flatMap(x=>[x.k,COL.lit("ion27:s:"+x.k)]);let b=null;try{b=JSON.parse(COL.lit("ion27:voyneuf"))}catch(_){/* pas de brouillon */}
-  return[p.k,p.v,p.k&&COL.lit("ion27:s:"+p.k),...L,b&&b.k,b&&b.s].filter(x=>typeof x==="string")}
+  const a=coAvant()||{};return[p.k,p.v,p.k&&COL.lit("ion27:s:"+p.k),a.k,a.v,a.k&&COL.lit("ion27:s:"+a.k),...L,b&&b.k,b&&b.s].filter(x=>typeof x==="string")}
 /* la recherche de lieux se fait autour de la base du voyage */
 function coBoite(b){if(!CO||!CO.f)return b;const{la,lo}=CO.f.base,d=.4,e=d/Math.max(.2,Math.cos(la*Math.PI/180));return[lo-e,la+d,lo+e,la-d].map(x=>x.toFixed(2)).join(",")}
 function coCentre(c){return CO&&CO.f?"&lat="+CO.f.base.la.toFixed(2)+"&lon="+CO.f.base.lo.toFixed(2):c}

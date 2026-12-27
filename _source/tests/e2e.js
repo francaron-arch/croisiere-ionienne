@@ -3981,7 +3981,10 @@ T('E2821', 'Lien touché hors ligne : jamais déclaré faux avant la réponse ; 
   await p.setOfflineMode(true); await p.evaluate(() => { location.hash = 'k=dem'; }); await sleep(5000);
   ok(await clef(p) === 'dem' && !FAUXLIEN.test(await txt(p, '#toast') + await txt(p, '#lienH')), 'déclaré faux hors ligne : ' + await txt(p, '#lienH')); ok(/pas encore vérifié/.test(await txt(p, '#lienH')) && await vis(p, '#lienR'), 'pas de retour proposé : ' + await txt(p, '#lienH')); await shot(p, 'E2821-attente');
   await p.click('#lienR'); await sleep(4000); ok(await clef(p) === 'demo' && /Paul/.test(await txt(p, '#splash')) && !FAUXLIEN.test(await txt(p, '#toast')), 'pas revenu : ' + await clef(p));
-  await p.setOfflineMode(false); p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e)); return p;
+  /* touché hors ligne et laissé ouvert, rôle pas encore lu : le réseau revient, le verdict vient sans rien rouvrir */
+  await p.evaluate(() => localStorage.setItem('ion27:noowner', '1')); await p.evaluate(() => { location.hash = 'k=dem'; }); await sleep(4000); await p.setOfflineMode(false); await sleep(1500); ok(await clef(p) === 'dem', 'conclu sans connaître le rôle');
+  await p.evaluate(() => { localStorage.removeItem('ion27:noowner'); dispatchEvent(new Event('online')); }); await sleep(4000); ok(await clef(p) === 'demo' && FAUXLIEN.test(await txt(p, '#toast')), 'réseau revenu : pas de verdict : ' + await clef(p) + ' · ' + await txt(p, '#toast'));
+  p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e)); return p;
 });
 
 /* ---------- jour affiché, saisies gardées, votes et résas (audit de la 3.0.0) ---------- */
@@ -4014,6 +4017,8 @@ T('E2480', 'Fiche du bateau en cours de saisie : ce qui arrive des autres ne l\'
   /* la même fiche, changée par un autre téléphone : le nom arrive, l'indicatif que je tape reste */
   const change = (nom) => arrive(p, (db, nom) => { const t = JSON.stringify(db.boat).replace(/Essai|Sirène|Dauphin/g, nom); db.boat = JSON.parse(t); }, nom);
   await p.$eval('#boatF [name="indicatif"]', e => { e.focus(); e.value = 'SVXYZ'; e.dispatchEvent(new Event('input', { bubbles: true })); }); await change('Sirène'); ok(await v('indicatif') === 'SVXYZ' && await v('nom') === 'Sirène', 'doigt dans le champ : ' + await v('indicatif') + ' / ' + await v('nom'));
+  /* le doigt dans le nom, sans y toucher : il prend ce qui arrive */
+  await p.focus('#boatF [name="nom"]'); await change('Dauphin'); ok(await v('nom') === 'Dauphin', 'nom reçu ignoré : ' + await v('nom')); await change('Sirène');
   await p.evaluate(() => document.activeElement.blur()); await change('Dauphin'); ok(await v('indicatif') === 'SVXYZ' && await v('nom') === 'Dauphin', 'doigt ailleurs : ' + await v('indicatif') + ' / ' + await v('nom'));
   await p.$eval('#secP [data-sec="vhf"]', e => e.click()); await sleep(300); ok(demandes === 1 && await v('indicatif') === 'SVXYZ', 'rubrique changée sans demander (' + demandes + ')');
   await p.$eval('#boatF', f => f.requestSubmit()); await sleep(500); const b = await p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('ion27db:demo')).boat)); ok(/Dauphin/.test(b) && /SVXYZ/.test(b), 'enregistrement : ' + b); void recu; return p;
@@ -4025,12 +4030,13 @@ T('E2481', 'Nouvelle version de l\'appli : pas de rechargement tant qu\'un broui
   ok(await p.evaluate(() => window.__la) === 1 && /prochaine ouverture/.test(await txt(p, '#toast')), 'rechargée malgré le brouillon'); return p;
 });
 T('E472', 'Vote : deux fois le même choix n\'en fait qu\'un, et il en faut deux différents ; Résas : la liste seule, le formulaire à la demande et gardé (#472)', async () => {
-  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, docs: { d1: { cat: 'vol', t: 'Vol de Léa', by: 'lea', at: 1 } } } }); await crew(p, 'polls'); const F = '#crB form[data-f="poll"]', base = () => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ion27db:demo')).polls || {}));
+  const p = await page(NARROW); await open(p, { me: 'paul', db: { crew: CREW, docs: { d1: { cat: 'vol', t: 'Vol de Léa', by: 'lea', at: 1 } } } }); await crew(p, 'polls'); const F = '#crB form[data-f="poll"]', base = () => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ion27db:demo')).polls || {}));
   await p.type(F + ' [name="q"]', 'Où dîner ?'); await p.type(F + ' [name="o"]', 'Port\n port '); await p.$eval(F, f => f.requestSubmit()); await sleep(500);
   ok(/deux choix différents/.test(await txt(p, '#toast')) && !(await base()).length, 'vote à un choix accepté'); ok(await p.$eval(F + ' [name="q"]', e => e.value) === 'Où dîner ?' && /Port/.test(await p.$eval(F + ' [name="o"]', e => e.value)), 'saisie perdue');
   await p.type(F + ' [name="o"]', '\nBord'); await p.$eval(F, f => f.requestSubmit()); await sleep(500); const b = await base(); ok(b.length === 1 && b[0].opts.join('|') === 'Port|Bord', 'choix : ' + JSON.stringify(b));
   await ctab(p, 'docs'); const D = '#crB form[data-f="doc"]'; ok(/Vol de Léa/.test(await txt(p, '#crB')) && !(await has(p, D)) && await vis(p, '#crB [data-a2="docN"]'), 'formulaire affiché d\'office'); await shot(p, 'E472-liste');
   await docNew(p); await p.type(D + ' [name="t"]', 'Taxi'); await arrive(p, db => { db.docs.d2 = { cat: 'loc', t: 'Voiture', by: 'lea', at: 2 }; }); ok(/Voiture/.test(await txt(p, '#crB')) && await p.$eval(D + ' [name="t"]', e => e.value).catch(() => '') === 'Taxi', 'saisie perdue à l\'arrivée d\'une info'); await shot(p, 'E472-formulaire');
+  { const o = await p.evaluate(() => [document.querySelector('#crB form[data-f="doc"]').previousElementSibling.getBoundingClientRect().top, document.querySelector('#crT').getBoundingClientRect().bottom]); ok(o[0] >= o[1] - 1, 'titre du formulaire caché sous les onglets : ' + o); }
   await p.$eval(D + ' [data-a2="docX"]', e => e.click()); await sleep(400); ok(!(await has(p, D)), 'Annuler ne referme pas');
   /* ouvert sans rien écrire, puis quitté : on retrouve la liste */
   await docNew(p); await ctab(p, 'crew'); await ctab(p, 'docs'); ok(!(await has(p, D)), 'formulaire vide resté ouvert'); return p;
