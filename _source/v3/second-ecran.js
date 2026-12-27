@@ -59,7 +59,7 @@ function coAVenir(){const p=coPrincipal(),L=coListe(),R=[];
 function coCarte(v){return'<div class="coV"><button class="vyc vyav" data-vy="aller" data-id="'+v.id+'"><span class="vyci">'+(v.ph&&img(v.ph)?'<img src="'+esc(img(v.ph))+'" alt="">':"")+'</span><span class="vyct">'+(v.ici?"<i>Ouvert</i>":"")+"<b>"+esc(v.titre)+"</b><span>"+esc(v.debut?voyPeriode(v.debut,v.fin):"")+(v.vis?" · en visiteur":"")+"</span>"+(v.ici?"":"<em>Ouvrir ›</em>")+"</span></button>"+
     (v.id==="p"?"":'<button class="btn s sm" data-vy="aller-ote" data-id="'+v.id+'">Retirer de ce téléphone</button>')+"</div>"}
 function coListeHtml(){const T=coAVenir(),L=T.filter(v=>!v.hist),H=T.filter(v=>v.hist); /* en historique (ticket 407) : relue plus bas, dans les voyages passés */
-  /* rangés d'après leurs dates (#473) ; la création reste sous « À venir » */
+  /* rangés d'après leurs dates (#473) ; la création vient après « À venir » */
   const auj=new Date().toLocaleDateString("sv-SE"),part=(m,t)=>{const l=L.filter(v=>momentVoyage(v.debut,v.fin,auj)===m);return l.length?"<h3>"+t+"</h3>"+l.map(coCarte).join(""):""};
   return part("encours","En cours")+part("avenir","À venir")+coNeufCarte()+part("fini","Terminé")+(H.length?'<p class="hint2">'+H.map(v=>esc(v.titre)+" : en historique"+(v.hist==="mien"?', <button class="lnk" data-vy="aller" data-id="'+v.id+'">revoir la croisière en lecture seule</button>':"")).join("<br>")+"</p>":"")}
 /* pour la carte de tous les voyages (vyToutesHtml) : même forme qu'un voyage passé */

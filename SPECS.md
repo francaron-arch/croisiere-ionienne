@@ -111,7 +111,6 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.16.1 (#320) : sous la date, une seule ligne « ≈ 104 milles · 5 nuits au mouillage », calculée depuis le programme affiché ; elle remplace les quatre cases (jours, milles, nuits, îles). Elle reste à côté des pastilles, et s'efface avec une annonce non lue, des nouveautés dépliées, un téléphone couché, ou la ligne « pas relié » sur un écran court. Les mots du titre et la ligne des dates ne se modifient pas dans l'appli : le skipper demande le changement.
 - ✅ v2.9.3 : téléphone couché, les chiffres et le texte de présentation s'effacent, le titre tient sur une ligne et le bouton principal est à l'écran sans défiler, comme « Coller mon lien » ; avec un message du skipper, la date et le titre cèdent la place, l'annonce prend la largeur et, si elle est très longue, défile avec une ombre au bas du cadre. Sur petit écran, le titre garde un espace avec ce qui suit.
 - ✅ v2.16.0 (#275) : les boutons gardent la même place à toute période (principal, Espace équipage, Infos et sécurité, Urgences) ; seuls leur texte et la mise en avant changent :
-- 🧪 v3.0.5 (#475) : en haut de l'onglet Jeu, « Jouer la série suivante » ouvre directement la première série où il reste à gagner ; tout joué, le bouton disparaît.
 
 | Période | Bouton principal | Bouton équipage |
 |---|---|---|
@@ -370,6 +369,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Une pastille indique si les données sont synchronisées.
 - ✅ v1.21 : l'espace a 4 onglets qui tiennent sur un petit téléphone : Idées (idées, votes), Listes (qui apporte quoi), Groupe (équipage, résas et infos) et Jeu (Brevet du mousse, v1.24). Les rubriques sont sur une seconde ligne ; les compteurs d'un onglet additionnent les leurs.
 - ✅ v2.16.0 (#275) : les onglets (Idées, Listes, Groupe, Jeu) et leurs rubriques gardent la même place avant, à bord et après. Seule l'ouverture suit la période : les idées en préparation, les résas et infos à l'approche, à bord et après ; ensuite, la dernière rubrique quittée tant que l'appli reste ouverte.
+- 🧪 v3.0.5 (#475) : en haut de l'onglet Jeu, « Jouer la série suivante » ouvre directement la première série où il reste à gagner ; tout joué, le bouton disparaît.
 - ✅ v2.6.0 (#50) : « Affichage » : Auto (comme le téléphone), Clair ou Sombre, gardé sur ce téléphone, carte et journal des versions compris, sans éclair de l'autre couleur à la réouverture, hors ligne aussi. Le choix est là même sans invitation. Les visiteurs restent en Auto et n'ont pas ce choix. La barre système du téléphone garde sa couleur ; la feuille de route reste une page blanche.
 - ✅ v1.24 (24/12) : la caisse de bord et la liste de courses sont retirées (Tricount et Listonic le font mieux). Ce qui avait été saisi reste dans la base et dans les sauvegardes, mais ne s'affiche plus. L'appli retient la rubrique quittée.
 

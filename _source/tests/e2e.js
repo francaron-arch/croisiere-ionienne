@@ -1490,7 +1490,7 @@ T('E18', 'Voter pour enlever une escale ; le skipper la retire puis la remet', a
   await p.$eval('#envyB [data-vote="s"]', e => e.click()); await sleep(500);
   let db = await DB(p); ok(db.envies.fran.s.includes('atokos') && !db.envies.fran.r.includes('atokos'), '👍 et 👎 non exclusifs');
   await shot(p, 'E18-fiche');
-  await p.$eval('#envyB [data-rm]', e => e.click()); await sleep(800);
+  await p.$eval('#shB [data-rm]', e => e.click()); await sleep(800);
   db = await DB(p); ok(db.days.mar.seq && !db.days.mar.seq.includes('atokos'), 'toujours au programme');
   ok(!(await p.$('#ov .mk[data-id="atokos"]')), 'toujours sur la carte');
   await crew(p, 'ideas'); ok(/Escales écartées/.test(await txt(p, '#crB')) && /Atokos/.test(await txt(p, '#crB')), 'liste des écartées');
@@ -5880,11 +5880,13 @@ T('E474', 'La loupe ouvre la recherche par nom, « autour d\'un point » dessous
 
 /* ---------- audit 3.0, lot 3 (#471, #473, #475, #476) ---------- */
 const PETIT471 = { width: 320, height: 568, isMobile: true, hasTouch: true };
-T('E471', 'Affichage : photos du bateau sans vide, bandeau derrière « Accueil » et la croix, menu Skipper dégagé à 320, boutons décollés, « ? » avec son mot (#471)', async () => {
+T('E471', 'Affichage : photos du bateau sans vide, bandeau derrière « Accueil » et la croix, menu Skipper dégagé à 320, boutons décollés (#471)', async () => {
   const p = await page(PETIT471); await open(p, { sk: true, me: 'fran' }); await enter(p);
   await p.$eval('#infoB', e => e.click()); await sleep(500); await p.$eval('#itabs [data-t="bateau"]', e => e.click()); await sleep(900);
   const h = await p.$$eval('#boatGal figure:not(.plan) img', l => l.map(i => Math.round(i.getBoundingClientRect().height)));
   ok(h.length > 1 && new Set(h).size === 1, 'hauteurs des photos : ' + h);
+  const pl = await p.$$eval('#boatGal figure', l => l.map(f => Math.round(f.getBoundingClientRect().height)));
+  ok(Math.max(...pl) - Math.min(...pl) <= 2, 'le plan fait un vide : ' + pl);
   await p.$eval('#inX', e => e.click()); await sleep(500);
   if (!(await has(p, '#cards .card:not(.ovc)'))) { await p.click('#dayBar .dseg'); await sleep(600); }
   await p.click('#cards .card:not(.ovc)'); await sleep(900);
@@ -5931,7 +5933,7 @@ T('E476', 'Skipper : « Retirer du programme » dernier bouton de la fiche et co
   const b = await p.$$eval('#shB button', l => l.map(x => x.textContent.trim()));
   ok(b[b.length - 1] === 'Retirer du programme', 'dernier bouton : ' + b[b.length - 1]);
   await p.$eval('#shX', e => e.click()); await sleep(500); await skmenu(p);
-  const g = await p.$$eval('#crB h3.skg', l => l.map(x => x.textContent)); ok(g.join() === 'L\'équipage,Le voyage,Mon compte', 'groupes : ' + g);
+  const g = await p.$$eval('#crB h3.skgrp', l => l.map(x => x.textContent)); ok(g.join() === 'L\'équipage,Le voyage,Mon compte', 'groupes : ' + g);
   ok(await has(p, '#crB form[data-f="news"]') && await has(p, '#crB [data-a="usEcran"]') && await has(p, '#crB [data-a2="vis"]'), 'une commande a disparu');
   ok(!(await p.$$eval('#crB button', l => l.some(x => /base|copie|vitrine/i.test(x.textContent)))), 'mot technique dans un bouton');
   await p.ctx.close();

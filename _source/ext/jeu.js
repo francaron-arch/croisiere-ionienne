@@ -93,7 +93,7 @@ const qzErr=e=>'<span class="qerr" aria-hidden="true">'+"●".repeat(Math.min(e,
 const qzBouton=(b,gagne)=>b.etoile?"Rejouer":b.fini?"Rejouer pour l'étoile":gagne?"Rejouer":"Jouer";
 /* Une série : les fiches à lire s'il y en a, son meilleur passage, puis le bouton qui lance les questions. */
 function secRub(r,ok){const b=quizVu(r);
-  return'<button class="btn s sm" data-rub="">← Les séries</button><h3>'+r.icone+' '+esc(r.nom)+'</h3><p class="hint2">'+insec(esc(r.intro))+(r.relu===false?' <em>Questions pas encore relues par le skipper.</em>':'')+'</p>'+
+  return'<button class="btn s sm" data-rub="">← Les séries</button><h3>'+r.icone+' '+insec(esc(r.nom))+'</h3><p class="hint2">'+insec(esc(r.intro))+(r.relu===false?' <em>Questions pas encore relues par le skipper.</em>':'')+'</p>'+
   r.fiches.map(f=>'<details class="sfic" data-f="'+f.id+'"><summary>'+esc(f.t)+'</summary>'+(f.etapes?'<ol>'+sLi(f.etapes)+'</ol>':'')+'<p>'+insec(esc(f.x))+sSur(f.sur!==false)+'</p></details>').join("")+
   '<p class="note">'+r.quiz.length+' questions. '+QZ_OK+' points par question trouvée, −'+QZ_KO+' par mauvaise réponse, on réessaie jusqu\'à trouver. Badge avec une mauvaise réponse au plus, sans faute : une étoile. À points égaux, le plus rapide passe devant.</p>'+
   (b.joue?'<p class="qbest" id="qzBest">Ton meilleur : <b>'+fmtPts(b.pts)+'</b> en '+quizTemps(b.t)+(b.etoile?' · ★ sans faute':b.e?' · '+qzErr(b.e):'')+'</p>':'')+
@@ -162,7 +162,7 @@ function secJeu(){const g=SEC.game,done=myBadges().mine;
     /* rond plein : gagné ; rond vide en pointillé : à gagner. L'état est aussi écrit, pour qui ne voit pas le rond. */
     const carte=b=>{const s=rubOf(b.id),gagne=done.includes(b.id),m=s&&ST&&!VIS?quizVu(s):null,net=!!(m&&m.etoile),
       lignes=badgeEtat(gagne,net,m&&m.e,!!s&&quizTodo(s),s&&ST?quizDone(s):0,s?s.quiz.length:0);
-      return'<button class="sgame sbdg'+(gagne?" ok":"")+(net?" net":"")+'" '+(s?'data-rub':'data-play')+'="'+b.id+'"><span class="med" aria-hidden="true">'+(gagne?b.icone:'')+'</span><b>'+esc(b.nom)+'</b><i>'+lignes.map((t,i)=>'<span>'+(i&&!net&&m&&m.e?'<span class="qerr" aria-hidden="true">'+"●".repeat(Math.min(m.e,5))+'</span> ':'')+t+'</span>').join("")+'</i></button>'};
+      return'<button class="sgame sbdg'+(gagne?" ok":"")+(net?" net":"")+'" '+(s?'data-rub':'data-play')+'="'+b.id+'"><span class="med" aria-hidden="true">'+(gagne?b.icone:'')+'</span><b>'+insec(esc(b.nom))+'</b><i>'+lignes.map((t,i)=>'<span>'+(i&&!net&&m&&m.e?'<span class="qerr" aria-hidden="true">'+"●".repeat(Math.min(m.e,5))+'</span> ':'')+t+'</span>').join("")+'</i></button>'};
     /* nouveau téléphone : tant que l'équipage n'est pas reçu, on ne dit pas « premier badge » à qui en a peut-être */
     const sur=!TK||UNDECL||GOT.crew;
     return'<h3 id="mesBadges">🎖️ '+(miens.length?'Mes badges : '+miens.length+' sur '+BREVETS.length:sur?'Gagne ton premier badge':'Mes badges')+'</h3>'+

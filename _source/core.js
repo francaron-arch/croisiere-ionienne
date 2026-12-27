@@ -975,7 +975,7 @@ function menuGroupes(h){if(h.indexOf("<h2>Skipper</h2>")<0)return h;const[tete,.
   /* le bloc qui porte le même nom que son groupe est rebaptisé, pour ne pas lire deux fois le même titre */
   const AUTRE={"Le voyage":"Textes et photos","Mon compte":"Vérification"};
   return tete+MENU_GROUPES.map(([nom],g)=>{const L=B.filter(b=>rang(b)[0]===g).sort((a,b)=>rang(a)[1]-rang(b)[1]);
-    return L.length?'<h3 class="skg">'+nom+'</h3>'+L.map(b=>b.replace(/^<h3>(.*?)<\/h3>/,(_,t)=>"<h4>"+(AUTRE[t]||t)+"</h4>")).join(""):""}).join("")}
+    return L.length?'<h3 class="skgrp">'+nom+'</h3>'+L.map(b=>b.replace(/^<h3>(.*?)<\/h3>/,(_,t)=>"<h4>"+(AUTRE[t]||t)+"</h4>")).join(""):""}).join("")}
 /* Ponctuation gardée avec son mot (#471) : le mot et son « ? » ou « : » ne se séparent pas en fin de ligne.
    Reçoit un texte DÉJÀ échappé ; le texte lu à l'écran reste le même, au caractère près. */
-function insec(h){return h.replace(/(« [^\s<>]+|[^\s<>]+ [?!:;»])/g,'<span class="nw">$1</span>')}
+function insec(h){return h.replace(/((?:« )?[^\s<>]+(?: [?!:;»])+|« [^\s<>]+)/g,'<span class="nw">$1</span>')}
