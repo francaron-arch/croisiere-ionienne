@@ -1598,6 +1598,23 @@ test('U4660 ouverture de secours : les repères de la 3.0 sont dans la page de l
   assert.throws(() => f('rien'), /repère absent/);
 });
 /* la fonction pure de « Vérifier mon compte » : quatre lignes, six en recette ; « non » accompagné de quoi faire */
+test('U4693 « Vérifier mon compte », création de voyages (#469) : la fiche du skipper et le compte des voyages passés, oui, non ou illisible, avec le geste qui répare', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'mon-compte.js'), 'utf8'), f = /function cptCreer\(f,memes\)\{[\s\S]*?\]\]\}/.exec(src)[0];
+  const cptCreer = new Function(f + ';return cptCreer')(), v = (f, m) => cptCreer(f, m).map(l => l[1]);
+  assert.deepEqual(v({ la: 1, ici: 0, proprio: 1, rattache: 1 }, 1), ['oui', 'oui']);
+  assert.deepEqual(v({ la: 1, ici: 1, proprio: 1, rattache: 0 }, 0), ['non', 'non']); assert.deepEqual(v({ la: 0, ici: 0, proprio: 0, rattache: 0 }, -1), ['non', '?']);
+  assert.deepEqual(v({ la: -1, ici: -1, proprio: -1, rattache: -1 }, 1), ['?', 'oui']); assert.deepEqual(v(null, -1), ['?', '?']); assert.deepEqual(v({ la: 1, ici: 0, proprio: 1, rattache: -1 }, 1), ['?', 'oui']);
+  /* fiche écrasée par la croisière ouverte : régler le haut ; sinon, la vraie appli la réécrit */
+  assert.match(cptCreer({ la: 1, ici: 1, proprio: 1, rattache: 0 }, 1)[0][2], /lignes du haut/); assert.match(cptCreer({ la: 1, ici: 0, proprio: 0, rattache: 0 }, 1)[0][2], /vraie appli/);
+  assert.match(cptCreer(null, -1)[1][2], /Mes voyages/); assert.ok(cptCreer(null, 0).every(l => l.length === 3 && !l.join(' ').includes('@')));
+});
+test('U4694 import refusé par la base (#469) : le message nomme l\'écriture refusée ; avant toute écriture, il parle du fichier, pas du compte', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'voyage-import.js'), 'utf8'), f = /function vyRefusDit\(etape\)\{[\s\S]*?"\)\}/.exec(src)[0];
+  const dit = new Function(f + ';return vyRefusDit')();
+  assert.match(dit('fiche'), /créer ce voyage.*Vérifier mon compte/); assert.match(dit('contenu'), /jours et les lieux/); assert.match(dit('photos'), /une photo/); assert.match(dit('fin'), /dernières écritures/);
+  assert.match(dit(''), /trop gros/); assert.ok(!/Vérifier mon compte/.test(dit('') + dit('contenu') + dit('photos') + dit('fin')));
+});
+
 test('U3202 « Vérifier mon compte » : oui, non ou illisible pour chaque point ; la vraie appli ne parle ni de recette ni d’un autre voyage', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'mon-compte.js'), 'utf8'), f = /function cptLignes\(r,rec\)\{[\s\S]*?:\[\]\)\]\}/.exec(src)[0];
   const cptLignes = new Function(f + ';return cptLignes')();
