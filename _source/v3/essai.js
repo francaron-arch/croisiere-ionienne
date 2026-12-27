@@ -1,4 +1,6 @@
 //~ Écran d'essai de la 3.0 (#32, #395) : « Essayer la 3.0 » et « Vérifier mon compte », dans le menu du skipper de la recette.
+/* un « retour » de l'appli (état gardé) vers une adresse d'avant ne la rallume pas ; un lien touché, lui, n'a pas d'état */
+addEventListener("popstate",e=>{if(e.state&&!V3&&/[#&]v3=1(&|$)/.test(location.hash))v3Eteint()});
 /* ---------- la 3.0 à l'essai ----------
    Ce fichier n'existe que dans la recette. Il ajoute un bloc au menu du skipper sans toucher au code des
    versions 2.x : il enveloppe tSkipper(). Rien n'est écrit en base. La vérification répond par oui ou non ;
@@ -42,7 +44,7 @@ async function v3Verifier(){if(V3CPT==="…")return; /* déjà en cours */
   if(CT==="skipper")renderCrew()}
 $("crewP").addEventListener("click",e=>{
   if(e.target.closest("[data-v3t]")){
-    const bascule=()=>{try{if(V3)localStorage.removeItem("ion27:v3");else localStorage.setItem("ion27:v3","1")}catch(_){toast("Impossible de retenir ce choix sur cet appareil");return}location.reload()};
+    const bascule=()=>{try{if(V3)v3Eteint();else localStorage.setItem("ion27:v3","1")}catch(_){toast("Impossible de retenir ce choix sur cet appareil");return}location.reload()};
     /* Éteindre la 3.0 ferme d'abord la connexion des voyages passés (#395) : sinon sa session Google resterait
        sur le téléphone, sans plus aucun bouton pour en sortir. On attend qu'elle soit ouverte pour la fermer
        (5 s au plus) ; si ça rate, la 3.0 reste allumée et on le dit. */

@@ -43,7 +43,7 @@ function cvPrendre(){const L=applyProg.long0||LONGD,A=cvAcc(),jour=({tl,...d})=>
 /* la base rend les fiches par ordre alphabétique : celles du code gardent leur rang (crédits des photos, réglages) */
 const cvListe=(a,b)=>{a.length=0;b.forEach(x=>a.push(x))},cvFiche=(a,b)=>{const K=Object.keys(a);K.forEach(k=>delete a[k]);K.concat(Object.keys(b)).forEach(k=>{if(k in b)a[k]=b[k]})};
 function cvMettre(c0){const c=cvCopie(c0),jour=({horaires,...d})=>({...d,tl:horaires.map(r=>[r.h,r.x])});
-  cvFiche(VOYAGE,c.voyage);cvListe(STOPS0,c.stops);cvListe(POIS0,c.pois.map(o=>o.path?{...o,path:o.path.map(q=>[q.la,q.lo])}:o));cvFiche(SEGS,c.segs);cvListe(DAYS0,c.jours.map(jour));
+  cvFiche(VOYAGE,c.voyage);if(CO)VOYAGE.zone=CO.zone;cvListe(STOPS0,c.stops);cvListe(POIS0,c.pois.map(o=>o.path?{...o,path:o.path.map(q=>[q.la,q.lo])}:o));cvFiche(SEGS,c.segs);cvListe(DAYS0,c.jours.map(jour));
   applyProg.long0=null;cvFiche(LONGD,Object.fromEntries(Object.entries(c.longues).map(([k,d])=>[k,jour(d)])));
   cvFiche(PH,Object.assign({},CV0.ph,c.ph)); /* les photos livrées avec l'appli gardent leur crédit, même ajoutées après la copie */
   cvListe(SLIDES,c.slides);cvFiche(ABRIS,c.abris);cvFiche(NAVILY,c.navily);cvFiche(GMAPS,c.gmaps);cvListe(MCONS,c.mcons.map(m=>[m.n,m.la,m.lo,m.u]));

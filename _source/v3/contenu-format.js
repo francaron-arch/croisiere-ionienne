@@ -221,6 +221,8 @@ function cvCtxLibre(d,voy){const c=d&&d.c||{},J=c.voyage&&Array.isArray(c.voyage
    dessiner l'appli avant que le vrai contenu ne soit posé. f : résumé vérifié (coResume, tot/choix.js). */
 function cvDepart(f){const C=["#e4572e","#17a398","#3b8bd4","#8e5bc0","#ee7f2d","#b84a82","#2fa86e","#d99a00"],n=f.jours.length,b=f.base.id,
   dit=(le,o)=>{const t=new Intl.DateTimeFormat("fr-FR",{timeZone:"UTC",...o}).format(new Date(le+"T12:00:00Z"));return t[0].toUpperCase()+t.slice(1)},
+  /* l'accueil d'un petit écran ne garde que cette ligne : des dates, vraies avant, pendant et après */
+  court=i=>(i?"":"Du ")+dit(f.jours[i].le,{day:"numeric",month:"long"}),
   jours=f.jours.map((j,i)=>{const p=!i,d=i===n-1,nom=dit(j.le,{weekday:"long"});return{id:j.id,d:nom.slice(0,2)+" "+Number(j.le.slice(8)),D:dit(j.le,{weekday:"long",day:"numeric",month:"long"}),c:C[i%C.length],t:p?"Arrivée au port":d?"Retour":"Journée à écrire",
     stops:p||d?[b]:[],segs:[],ph:"fond",night:p?b:null,horaires:p?[{h:f.depart.slice(11),x:"Départ du voyage"}]:d?[{h:f.retour.slice(11),x:"Fin du voyage"}]:[]}}),
   pages={},fixes=cvPagesFixes(),bloc=(id,b,x)=>({id,b,x});
@@ -235,4 +237,4 @@ function cvDepart(f){const C=["#e4572e","#17a398","#3b8bd4","#8e5bc0","#ee7f2d",
     sacg:[{id:"papiers",titre:"Papiers et argent"},{id:"bord",titre:"Sur le bateau"},{id:"terre",titre:"À terre"}],
     sac:[["identite","papiers","Carte d'identité ou passeport"],["sac-souple","bord","Sac souple (pas de valise rigide)"],["frontale","bord","Lampe frontale"],["creme","bord","Crème solaire"],["pull","bord","Un pull pour le soir"],["medicaments","bord","Médicaments personnels et mal de mer"],["gourde","terre","Gourde"]].map(([id,groupe,nom])=>({id,groupe,nom})),
     urgg:[{id:"mer",titre:"En mer et à terre"}],urg:[{id:"europe",groupe:"mer",nom:"Urgence (Europe)",tel:"112",sur:true}],
-    budget:{paye:0,pack:0,vol:0,parts:1,lignes:[]},eau:[],accueil:{accroche:"Prochain voyage",titre:f.nom,texte:"Le programme s'écrit petit à petit."},pages}}
+    budget:{paye:0,pack:0,vol:0,parts:1,lignes:[]},eau:[],accueil:{accroche:court(0)+" au "+court(n-1)+" "+f.jours[n-1].le.slice(0,4),titre:f.nom,texte:"Le programme s'écrit petit à petit."},pages}}

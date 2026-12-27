@@ -4,6 +4,8 @@ Une accroche introuvable, ou trouvée deux fois, arrête la construction (comme 
 
 # (texte exact de la page, ce qui prend sa place) ; une ligne de l'appli qui change doit être reprise ici
 ACCROCHES = (
+    # app.html : le journal technique masque aussi la clé d'un lien dont la barre a été encodée
+    (r'.replace(/\b(trips|pub)\/[\w-]+/g,"$1/•••")', r'.replace(/\b(trips|pub)(\/|%2F)[\w-]+/gi,"$1$2•••")'),
     # ext/socle.js : stockage et adresse passent par le voyage ouvert
     ('const LS={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}}};',
      'const LS=coLS({get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}}});'),

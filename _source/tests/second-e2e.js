@@ -124,13 +124,16 @@ T('E4422', 'Création coupée : elle se reprend avec la même clé ; sans résea
 });
 
 /* ---------- ouvrir et revenir ---------- */
-T('E4423', 'Téléphone neuf, un seul toucher : le second voyage s’ouvre, sans une donnée de l’Ionienne ; hors ligne ensuite', async () => {
+T('E4423', 'Téléphone neuf, un seul toucher : le second voyage s’ouvre, sans une donnée de l’Ionienne ; base muette ensuite, la copie du téléphone', async () => {
   const p = await tel(); await ouvre(p, lien, second({ 'ion27:visskip': '1', ['ion27:garde:' + K2]: '1' }), 4000);
   ok(await titre(p) === RESUME.nom, 'ouvert : ' + await titre(p)); await sansIonienne(p, 'téléphone neuf'); ok(await note(p, 'ion27:k') === null && await note(p, 'ion27:s:' + K2) === null, 'aucun voyage d’essai créé');
   await p.screenshot({ path: SHOTS + '/E4423-accueil.png' }); await clic(p, '#whoM button.s', 300).catch(() => {}); await clic(p, '#goB', 1500); await p.screenshot({ path: SHOTS + '/E4423-carte.png' });
   ok(await p.$$eval('#cards .card', l => l.length) > 0, 'cartes des jours'); ok(await p.$eval('#map', e => !/NaN/.test(e.getAttribute('viewBox'))), 'cadre de la carte');
+  /* sécurité et feuille de route : ni le bateau de l'Ionienne, ni ses canaux de port (les phrases d'exemple citent encore la Grèce) */
+  const vhf = await p.evaluate(() => window.COT.vhf() + [...document.querySelectorAll('[data-boat]')].map(e => e.textContent)); ok(!/Deep Blue/i.test(vhf) && /MAYDAY nom du bateau/i.test(vhf), 'nom du bateau de l’Ionienne'); ok(!/Police portuaire grecque|Marina de Lefkada \(/.test(vhf) && /Détresse/.test(vhf), 'canaux de port de l’Ionienne');
   ok(!/Ionienne/.test(await p.evaluate(() => localStorage.getItem('ion27db:secondvoyageinvente1'))), 'l’Ionienne écrite en base');
-  await va(p, '', 2000); ok(await titre(p) === RESUME.nom, 'par l’icône, sans la fin du lien'); return p;
+  await va(p, '', 2000); ok(await titre(p) === RESUME.nom, 'par l’icône, sans la fin du lien');
+  await p.evaluate(k => localStorage.removeItem(k), 'ion27db:' + K2); await va(p, '', 2000); ok(await titre(p) === RESUME.nom && !await p.$('#coA') && await p.$$eval('#cards .card', l => l.length) > 0, 'base muette : la copie du téléphone'); return p;
 });
 T('E4424', 'Aller et retour : mon prénom, mes votes et mes badges de l’Ionienne m’attendent ; la fenêtre garde son voyage', async () => {
   const p = await tel(); await ouvre(p, '#k=' + K1, ion('eq', second({ 'ion27:brevet': '["quiz"]', 'ion27:brevetof': 'paul' }))); await va(p, lien, 4000);
@@ -155,7 +158,8 @@ T('E4426', 'Visiteur du second voyage : lecture seule, sans donnée de l’Ionie
   ok(await titre(p) === RESUME.nom && await p.evaluate(() => document.documentElement.classList.contains('isVis') || !document.querySelector('#goCrew')?.offsetParent), 'vue visiteur : ' + await titre(p)); await sansIonienne(p, 'visiteur'); await p.screenshot({ path: SHOTS + '/E4426.png' });
   await va(p, '', 1800); ok(await titre(p) === RESUME.nom, 'par l’icône, il le retrouve');
   const q = await tel(); await ouvre(q, '#x=pub/' + V2 + '&v3=1', ion('eq', { ['ion27:pub:' + V2]: JSON.stringify(VITRINE) }), 3500); ok(await titre(q) === RESUME.nom, 'chez un équipier');
-  const r = await q.ctx.newPage(); await r.setViewport(MOB); await r.goto(BASE + '/index.html?local', { waitUntil: 'load' }); await sleep(1500); ok(await titre(r) !== RESUME.nom, 'l’icône ouvre toujours l’Ionienne'); return p;
+  const r = await q.ctx.newPage(); await r.setViewport(MOB); await r.goto(BASE + '/index.html?local', { waitUntil: 'load' }); await sleep(1500); ok(await titre(r) !== RESUME.nom, 'l’icône ouvre toujours l’Ionienne');
+  await p.evaluate(() => window.COT.coupe()); await sleep(2500); ok(await p.$('#coA') && !(await txt(p, 'body')).includes(RESUME.nom) && JSON.parse(await note(p, 'ion27:voys'))[0].f === null && !await p.evaluate(() => Object.keys(localStorage).some(k => /ion27:cvp:/.test(k) && !/:non$/.test(k))), 'lien coupé : quelque chose reste'); return p;
 });
 
 /* ---------- liens ---------- */
@@ -176,6 +180,22 @@ T('E4428', '« Mes voyages » : deux voyages dans la liste et sur la carte ; ret
   const n = await p.$$eval('#vyB svg [data-vy="groupe"]', l => l.length); ok(n === 2, 'points sur la carte : ' + n); await p.screenshot({ path: SHOTS + '/E4428-carte.png' });
   await p.$$eval('#vyB svg [data-vy="groupe"]', l => l[1].dispatchEvent(new MouseEvent('click', { bubbles: true }))); await sleep(400); ok((await txt(p, '#vyB .vygr')).includes(RESUME.nom), 'point touché'); ok(await p.evaluate(() => document.querySelector('#vyP').scrollWidth <= innerWidth), 'débordement');
   await p.goBack().catch(() => {}); await sleep(500); await clic(p, '[data-vy="aller-ote"]', 500); ok(await note(p, 'ion27:voys') === null && await note(p, 'ion27db:' + K2) !== null, 'retiré du téléphone, pas de la base'); return p;
+});
+T('E4429', 'Voyage retiré puis rejoint dans la même fenêtre : il se rouvre ; rien de lui ne restait sur le téléphone', async () => {
+  const p = await tel(); await ouvre(p, lien, ion('eq', second()), 4000); ok(await titre(p) === RESUME.nom, 'ouvert'); await p.evaluate(k => { localStorage.setItem('ion27:s:' + k, 'codeinvente1'); localStorage.setItem('ion27:brevet:' + k, '["quiz"]'); }, K2);
+  await mesVoyages(p); await clic(p, '[data-vy="aller-ote"]', 2500); ok(await titre(p) !== RESUME.nom, 'retour à l’Ionienne');
+  const reste = await p.evaluate(k => Object.keys(localStorage).filter(x => x.includes(k) && !/^rec:ion27db:/.test(x)), K2); ok(!reste.length, 'restes : ' + reste);
+  await p.evaluate(l => window.COT.rejoint(l), BASE + '/index.html' + lien); await sleep(4500); ok(await titre(p) === RESUME.nom && !await p.$('#coA'), 'ne se rouvre plus : ' + await txt(p, '#coA')); return p;
+});
+T('E4430', '« Ne plus essayer la 3.0 » après un lien reçu : elle reste éteinte, l’Ionienne s’ouvre', async () => {
+  const p = await tel(); await ouvre(p, lien, ion('eq', second()), 4000); ok(await titre(p) === RESUME.nom, 'ouvert'); await mesVoyages(p); await clic(p, '[data-vy="v3-fin"]', 3000);
+  ok(await note(p, 'ion27:v3') === null && await titre(p) !== RESUME.nom && !/v3=1/.test(await p.evaluate(() => location.hash)), 'rallumée par l’adresse'); return p;
+});
+T('E4431', 'Base dans la zone de l’Ionienne : la carte détaillée reste proposée ; ailleurs non ; petit écran : l’accueil donne les dates', async () => {
+  const R = { ...RESUME, base: { id: 'base', la: 38.7, lo: 20.75, nom: 'Port Inventé', court: 'Port Inventé' } }, c = F.cvNeuf(F.cvDepart(R), F.cvCtxLibre({ voy: R.voy, c: F.cvDepart(R) }), 1, 'revision01').doc;
+  const p = await tel({ width: 320, height: 568, isMobile: true, hasTouch: true }); await ouvre(p, lien, ion('eq', { ['ion27db:' + K2]: JSON.stringify({ voyage: { contenu: c } }) }), 4000); ok((await p.evaluate(() => window.COT.zone()))[1] === true, 'zone perdue : ' + await p.evaluate(() => window.COT.zone()));
+  ok(/30 mai au 2 juin 2031/i.test(await txt(p, '#splash')), 'accueil : ' + await txt(p, '#splash')); await p.screenshot({ path: SHOTS + '/E4431-320.png' });
+  const q = await tel(); await ouvre(q, lien, ion('eq', second()), 4000); ok((await q.evaluate(() => window.COT.zone()))[1] === false, 'zone de l’Ionienne ailleurs'); return p;
 });
 
 (async () => {

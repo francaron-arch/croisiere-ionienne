@@ -3,6 +3,8 @@
 {const m=/[#&]v3=([01])(&|$)/.exec(location.hash);if(m)try{if(m[1]==="1")localStorage.setItem("ion27:v3","1");else localStorage.removeItem("ion27:v3")}catch(_){/* stockage refusé */}}
 /* Éteinte tant qu'on n'a pas touché « Essayer la 3.0 » (le bouton arrive avec le premier écran de la 3.0) :
    les essais des versions 2.x ne sont pas brouillés. Tout écran de la 3.0 commence par tester V3. */
+/* éteindre : l'adresse d'un lien reçu porte « &v3=1 », qui rallumerait la 3.0 au rechargement */
+function v3Eteint(){localStorage.removeItem("ion27:v3");history.replaceState(history.state,"",location.pathname+location.search+location.hash.replace(/([#&])v3=1(?=&|$)/,(m,a)=>a==="#"?"#":""))}
 const V3=(()=>{try{return localStorage.getItem("ion27:v3")==="1"}catch(_){return false}})(); /* stockage refusé : la 3.0 reste éteinte */
 /* allumée, cela se voit sur tous les écrans (pastille en bas à gauche) : on ne valide pas une 2.x avec la 3.0 allumée sans le savoir */
 if(V3)document.documentElement.classList.add("v3on");

@@ -191,6 +191,9 @@ test('U4082 restaurer.yml : un ancien voyage ne ramène jamais la croisière en 
   assert.deepEqual([lance('tout', 'aucun'), lance('ideas', 'aucun'), lance('aucune', '0a1b2c3d'), lance('aucune', 'tous'), lance('tout', 'tous', 'true')], [0, 0, 0, 0, 0]);
   assert.deepEqual([lance('tout', '0a1b2c3d'), lance('tout', 'tous'), lance('aucune', 'aucun'), lance('aucune', 'x; ls')], [1, 1, 1, 1]);
   assert.deepEqual([lance('tout', 'aucun', 'false', '0a1b2c3d'), lance('tout', 'aucun', 'false', ''), lance('tout', 'aucun', 'false', 'x; ls')], [0, 1, 1]); // #441 : un seul voyage à venir
+  /* code en production trop ancien pour connaître le repère : arrêt, sinon il remettrait tous les voyages */
+  const d = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'sait-')), sait = y.match(/if: inputs\.voyage != 'tous'[\s\S]*?run: \|\n([\s\S]*?)\n {6}- /)[1], code = t => { fs.mkdirSync(path.join(d, 'app/_source/backup'), { recursive: true }); fs.writeFileSync(path.join(d, 'app/_source/backup/lib.js'), t); return spawnSync('bash', ['-e', '-c', sait], { cwd: d }).status; };
+  assert.deepEqual([code('ancien code'), code(fs.readFileSync(path.join(__dirname, '../backup/lib.js'), 'utf8'))], [1, 0]); assert.ok(y.indexOf('unVoyage') < y.indexOf('restore-voyages.mjs /tmp'));
   assert.ok(y.indexOf('restore-voyages.mjs') < y.indexOf('/restore.mjs'), 'la croisière serait remise avant de vérifier le repère');
 });
 test('U21 rôle skipper : propriétaire Google, ancien code, hors ligne', () => {
@@ -2481,6 +2484,8 @@ const neForm = o => ({ nom: 'Tour inventé', debut: '2031-05-30', fin: '2031-06-
 
 test('U4421 liens d\'un second voyage : écrits puis relus ; un lien de recette refusé par la vraie appli ; aucun masque d\'avant ne laisse voir la clé', () => {
   for (const rec of [true, false]) for (const o of [{ q: 'w', k: SK1, s: '' }, { q: 'w', k: SK1, s: SCODE }, { q: 'x', k: SK1, s: '' }]) for (const fin of ['', '&v3=1']) assert.deepEqual(plain(SEC.coLien('https://exemple.test/' + SEC.coEcrit(o, rec) + fin, rec)), { ...o, ap: false });
+  /* le journal technique de la recette (accroches_v3.py) masque aussi une barre encodée */
+  const acc = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'accroches_v3.py'), 'utf8').match(/r'(\.replace\([^']*%2F[^']*\))'/)[1], jm = new Function('s', 'return s' + acc); for (const l of ['trips/rec_' + SK1 + '-' + SCODE, 'trips%2Frec_' + SK1 + '-' + SCODE, 'pub%2f' + SK1]) assert.ok(!jm('#w=' + l).includes(SK1) && !jm('#w=' + l).includes(SCODE), l);
   assert.equal(SEC.coLien(SEC.coEcrit({ q: 'w', k: SK1 }, true), false), null, 'un voyage de recette ouvert dans la vraie appli');
   assert.equal(SEC.coLien('#x=pub/' + SK1 + '&v3=1&ap=1', true).ap, true); assert.equal(SEC.coLien('#w=trips%2Frec_' + SK1, true).k, SK1);
   for (const h of ['', '#k=' + SK1, '#v=' + SK1, '#w=pub/' + SK1, '#x=trips/' + SK1, '#w=trips/court', '#w=trips/../' + SK1, '#w=trips/' + SK1 + '/x', '#x=pub/' + SK1 + '-' + SCODE]) assert.equal(SEC.coLien(h, true), null, h);

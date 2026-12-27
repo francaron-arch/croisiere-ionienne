@@ -14,6 +14,9 @@ function coRecu(c,voy){const f=coResumeDe(c,voy),a=CO.f;if(!f||(a&&cvJ(a)===cvJ(
 /* la vitrine a disparu : le visiteur ne garde ni programme, ni dates */
 function coCoupe(){coAjoute(CO,null);cvOublie();location.reload()}
 
+/* le voyage s'est ouvert : la note qui empêche de recharger sans fin a servi. Sans cela, un voyage retiré puis rejoint serait refusé. */
+if(CO&&CO.f)SS.set("ion27:cor",null);
+
 /* ---------- écran d'attente ---------- il couvre l'appli tant qu'on ne sait rien du voyage : jamais l'Ionienne à la place */
 function coEcran(t){if(!CO||CO.f)return;let e=$("coA");
   if(!e){e=document.createElement("div");e.id="coA";e.setAttribute("role","dialog");e.setAttribute("aria-label","Ouverture du voyage");document.body.appendChild(e);
@@ -23,7 +26,7 @@ function coEcran(t){if(!CO||CO.f)return;let e=$("coA");
   e.innerHTML='<h1 tabindex="-1">⛵ Ton voyage</h1><p role="status">'+esc(t||(navigator.onLine?"Je cherche ce voyage…":"Il faut du réseau pour ouvrir ce voyage la première fois."))+'</p><p><button class="btn" data-co="encore">Réessayer</button></p>'+
     (L.length?"<h2>Un autre voyage</h2>"+L.map(v=>'<p><button class="btn s" data-co="'+v.id+'">'+esc(v.titre)+"</button></p>").join(""):"")+'<p><button class="btn s sm" data-co="ote">Retirer ce voyage de ce téléphone</button></p>'}
 if(CO&&!CO.f){coEcran();const tard=()=>coEcran(navigator.onLine?"Ce voyage ne répond pas. Le lien est peut-être incomplet ou coupé : redemande-le au skipper, ou réessaie.":undefined);
-  setTimeout(tard,navigator.onLine?15000:0);addEventListener("offline",tard);addEventListener("online",()=>coEcran())}
+  let min=setTimeout(tard,navigator.onLine?15000:0);addEventListener("offline",()=>{clearTimeout(min);tard()});addEventListener("online",()=>{coEcran();clearTimeout(min);min=setTimeout(tard,15000)})}
 
 /* ---------- réglages de l'Ionienne ---------- ce que le code suppose encore d'elle, sans objet pour un autre voyage */
 const coFitPts=fitPts,coMcons=mcons;
@@ -34,11 +37,14 @@ if(CO){
   fitPts=function(pts,pad){const b=VOYAGE.roles&&BY[VOYAGE.roles.base];return pts.length||!b?coFitPts(pts,pad):coFitPts([[b.la-.12,b.lo-.15],[b.la+.12,b.lo+.15]],pad)};
   // eslint-disable-next-line no-func-assign
   mcons=function(la,lo){return MCONS.length?coMcons(la,lo):null};
+  /* son bateau n'est pas celui de l'Ionienne, ni ses canaux de port */
+  BOAT_CHAMPS.find(c=>c.id==="nom").defaut="nom du bateau";applyBoatName();
+  for(let i=SEC_CANAUX.length;i--;)if(/^(c12|c69)$/.test(SEC_CANAUX[i].id))SEC_CANAUX.splice(i,1);
   /* les listes de départ et les sondages sont ceux de l'Ionienne */
   // eslint-disable-next-line no-func-assign
   seed=function(){};
   /* hors de la zone de l'Ionienne, les côtes sont celles, très grossières, du dessin de l'Europe : le dire sur la carte */
-  if(window.CADRE_CARTE){const c=document.createElement("p");c.id="coC";c.textContent="Côtes simplifiées";$("mapbox").appendChild(c)}
+  if(window.CADRE_CARTE){const c=document.createElement("p");c.id="coC";c.textContent=LAND.length?"Côtes simplifiées":"Côtes non dessinées ici";$("mapbox").appendChild(c)}
   const h=document.querySelector("#splash .sptop>span");if(h)h.textContent="⛵ Notre bateau"}
 
 /* ---------- voyages à venir ---------- */
@@ -62,10 +68,13 @@ function coVa(id){const v=coAVenir().find(x=>x.id===id);if(!v)return;if(v.ici){i
   if(typing()&&!confirm("Changer de voyage ? Ce que tu es en train de saisir peut être perdu."))return;
   coVers(id==="p"?null:coListe()[+id.slice(1)])}
 function coRetire(o){const x=coListe().find(y=>y.q===o.q&&y.k===o.k);if(!x)return;
-  if(!confirm("Retirer « "+(x.f?x.f.nom:"ce voyage")+" » de ce téléphone ? Rien n'est effacé en base. Il faudra son lien pour le rouvrir"+(LS.get("ion27:sk:"+x.k)==="1"?" : partage-le d'abord avec toi-même.":".")))return;
+  if(!confirm("Retirer « "+(x.f?x.f.nom:"ce voyage")+" » de ce téléphone ? Rien n'est effacé en base, mais tes badges et tes coches du sac de ce voyage, gardés ici seulement, partent aussi. Il faudra son lien pour le rouvrir"+(LS.get("ion27:sk:"+x.k)==="1"?" : partage-le d'abord avec toi-même.":".")))return;
   coRange(coListe().filter(y=>coId(y)!==coId(x)));
   ["ion27:cv:"+tripPath(x.k,!!window.RECETTE),"ion27:cvp:"+x.k].forEach(c=>["",":av",":es",":ko",":non"].forEach(s=>LS.set(c+s,null)));
+  /* tout ce que ce téléphone gardait de lui porte sa clé à la fin du nom : code, prénom, dernier programme, vitrine, badges,
+     sac. En recette, les noms commencent par « rec: », ajouté tout seul par la page. Une remarque pas encore partie reste. */
+  try{Object.keys(localStorage).forEach(n=>{const k=window.RECETTE?/^rec:/.test(n)?n.slice(4):"":n;if(/^ion27:(?!ret[bl]:)/.test(k)&&(k.endsWith(":"+x.k)||k.endsWith(":rec_"+x.k)))COL.pose(k,null)})}catch(_){/* stockage refusé : rien n'y est */}
   if(COL.lit("ion27:ici")===coId(x))COL.pose("ion27:ici",null);
   if(CO&&coId(CO)===coId(x))coVers(null);else vyDessine()}
 /* prises des essais d'écran (second-e2e.js), en mode démo seulement */
-if(/[?&]local\b/.test(location.search))window.COT={rejoint:v=>rejoindre(v),lien:()=>crewLink(),etat:()=>CO,sac:()=>renderSac()};
+if(/[?&]local\b/.test(location.search))window.COT={rejoint:v=>rejoindre(v),lien:()=>crewLink(),etat:()=>CO,sac:()=>renderSac(),coupe:()=>{LS.set("ion27:pub:"+VK,null);PUBV=null;cvPub()},vhf:()=>secVhf()+secBateau(),zone:()=>[VOYAGE.zone,!!zoneVoyage()]};

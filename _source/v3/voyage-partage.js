@@ -160,7 +160,7 @@ function vyCompteChange(B){const u=B.moi().google?B.moi().uid:"";if(VYE.qui===u)
 /* éteindre la 3.0 sans menu du skipper : un lien a pu l'allumer chez une personne invitée */
 async function vyV3Fin(){try{if(!await vyPrete())throw voyErreur("reseau"); /* sans la connexion, on ne pourrait pas la fermer : rien n'est effacé */
     if(!await vyQuitte(vyBase(),true))return}catch(_){toast("Impossible de fermer la connexion des voyages passés. Réessaie dans un instant.");return}
-  try{localStorage.removeItem("ion27:v3")}catch(_){/* rien à ôter */}location.reload()}
+  try{v3Eteint()}catch(_){/* rien à ôter */}location.reload()}
 
 /* ---------- gestes ---------- rend vrai si le bouton est à ce fichier */
 function vyClicPartage(a,t){const id=t.dataset.id,P=VYE.pa;

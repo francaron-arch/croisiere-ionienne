@@ -59,6 +59,11 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with: { repository: francaron-arch/croisiere-ionienne, ref: "${{ steps.prod.outputs.sha }}", path: app, persist-credentials: false }   # npm ne doit pas pouvoir lire le jeton
+      - name: Ce code sait restaurer un seul voyage
+        if: inputs.voyage != 'tous'
+        # un code plus ancien (retour arrière) ignorerait le repère et remettrait tous les voyages
+        run: |
+          grep -q unVoyage app/_source/backup/lib.js || { echo "::error::La version en production ne sait pas restaurer un seul voyage : rien n'est lancé."; exit 1; }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: cd app && npm install --no-save --no-audit --no-fund firebase-admin@13 >/dev/null

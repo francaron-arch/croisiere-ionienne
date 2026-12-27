@@ -47,7 +47,7 @@ const COL={lit:k=>{try{return localStorage.getItem(k)}catch(_){return null}},pos
   fen:()=>{try{return sessionStorage.getItem("ion27:ici")}catch(_){return null}},poseFen:v=>{try{sessionStorage.setItem("ion27:ici",v)}catch(_){/* stockage refusé */}}};
 /* la liste : [{q, k, f : résumé ou null}] ; ce qui est illisible est laissé de côté */
 function coListe(){let L;try{L=JSON.parse(COL.lit("ion27:voys"))}catch(_){L=null}
-  return(Array.isArray(L)?L:[]).filter(x=>x&&(x.q==="w"||x.q==="x")&&/^[a-z0-9]{8,64}$/i.test(x.k)).slice(0,20).map(x=>({q:x.q,k:x.k,f:coResume(x.f)}))}
+  return(Array.isArray(L)?L:[]).filter(x=>x&&(x.q==="w"||x.q==="x")&&/^[a-z0-9]{8,64}$/i.test(x.k)).slice(0,100).map(x=>({q:x.q,k:x.k,f:coResume(x.f)}))}
 function coRange(L){COL.pose("ion27:voys",L.length?JSON.stringify(L):null)}
 /* garde ou remplace un voyage de la liste ; rend vrai s'il est bien rangé (téléphone plein ou navigation privée : non) */
 function coAjoute(o,f){const L=coListe(),d=L.find(x=>x.q===o.q&&x.k===o.k);if(d){if(f!==undefined)d.f=f}else L.push({q:o.q,k:o.k,f:f||null});coRange(L);
@@ -117,7 +117,7 @@ if(CO){const f=CO.f||coAttente(),c=cvDepart(f),z=ZONES.find(q=>{const[o,s,e,n]=q
   document.documentElement.classList.add("second");
   /* aucune donnée de l'Ionienne : ni programme, ni trajets. Le reste (sac, urgences, pages…) l'est par contenu-base.js. */
   PHOTOS.fond=coFond();PH.fond=c.ph.fond;
-  vide(VOYAGE);Object.assign(VOYAGE,cvCopie(c.voyage));if(z)VOYAGE.zone=z.id;
+  vide(VOYAGE);Object.assign(VOYAGE,cvCopie(c.voyage));CO.zone=z?z.id:"aucune";VOYAGE.zone=CO.zone; /* cvMettre la remet : le contenu en base ne connaît pas les cartes de l'appli */
   STOPS0.splice(0,STOPS0.length,...cvCopie(c.stops));POIS0.splice(0);DAYS0.splice(0,DAYS0.length,...cvCopie(c.jours).map(({horaires,...d})=>({...d,tl:horaires.map(r=>[r.h,r.x])})));
   [LONGD,SEGS,ROUTES,LEN].forEach(vide);
   /* dans la zone de l'Ionienne, sa carte ; ailleurs, les côtes simplifiées d'Europe et un cadre autour de la base */
