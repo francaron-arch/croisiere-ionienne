@@ -1478,9 +1478,12 @@ test('U297 mode équipier : repère du même voyage, téléphone skipper, jamais
 /* ---------- traits du parcours et carte détaillée (#349) ---------- */
 /* la carte dessinée, lue comme la carte détaillée : à terre = dans un des contours */
 function carteDessinee(land) {
-  return { terre: (la, lo) => land.some(P => { let dans = false;
-    for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j];
-      if ((a[0] > la) !== (b[0] > la) && lo < a[1] + (la - a[0]) / (b[0] - a[0]) * (b[1] - a[1])) dans = !dans; }
+  /* côtés rangés par bande de latitude : seuls ceux de la bande du point peuvent compter. Même réponse, 30 s de moins (tous les parcourir à chaque point) */
+  const cotes = land.map(P => { const la = P.map(q => q[0]), bas = Math.min(...la), pas = (Math.max(...la) - bas) / 256 || 1, bande = v => Math.floor((v - bas) / pas), B = Array.from({ length: 257 }, () => []);
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) for (let k = bande(Math.min(P[i][0], P[j][0])); k <= bande(Math.max(P[i][0], P[j][0])); k++) B[k].push([P[i], P[j]]);
+    return { B, bande }; });
+  return { terre: (la, lo) => cotes.some(({ B, bande }) => { let dans = false;
+    for (const [a, b] of B[bande(la)] || []) if ((a[0] > la) !== (b[0] > la) && lo < a[1] + (la - a[0]) / (b[0] - a[0]) * (b[1] - a[1])) dans = !dans;
     return dans; }) };
 }
 /* certaines escales sont posées à terre (le repère, pas le mouillage) : le bout toléré va jusqu'à l'eau la plus proche,
