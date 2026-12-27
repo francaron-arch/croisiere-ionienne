@@ -11,6 +11,9 @@ on:
       parties:
         description: "tout, ou une liste : crew,bring,shop,polls,exp,ideas,docs,news,conf,prog,days,envies,carnet,carnetp,boat,quiz,notes,voyage (un dossier absent de la copie est laissé tel quel) ; aucune : voyages passés seulement"
         default: tout
+      voyage:
+        description: "Voyage à venir : tous, ou le repère d'un seul (8 caractères, dans le résumé de la copie) ; les autres ne bougent pas"
+        default: tous
       voyages:
         description: "Voyages passés : aucun, tous, ou le repère d'un seul (8 caractères, dans le résumé de la copie)"
         default: aucun
@@ -32,6 +35,7 @@ jobs:
           PARTIES: ${{ inputs.parties }}
           VOYAGES: ${{ inputs.voyages }}
           BASE_VIDE: ${{ inputs.base_vide }}
+          VOYAGE: ${{ inputs.voyage }}
         run: |
           # remettre un ancien voyage ne doit pas ramener la croisière en arrière par oubli : « tout » est la valeur par défaut
           if [ "$VOYAGES" != "aucun" ] && [ "$PARTIES" = "tout" ] && [ "$BASE_VIDE" != "true" ]; then
@@ -39,6 +43,7 @@ jobs:
           fi
           if [ "$VOYAGES" = "aucun" ] && [ "$PARTIES" = "aucune" ]; then echo "::error::Rien à restaurer."; exit 1; fi
           [[ "$VOYAGES" =~ ^(aucun|tous|[0-9a-f]{8})$ ]] || { echo "::error::Voyages : aucun, tous, ou un repère de 8 caractères."; exit 1; }
+          [[ "$VOYAGE" =~ ^(tous|[0-9a-f]{8})$ ]] || { echo "::error::Voyage : tous, ou un repère de 8 caractères."; exit 1; }
       - name: Code de la dernière version acceptée
         id: prod
         run: |
@@ -91,4 +96,5 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           PARTIES: ${{ inputs.parties }}
           BASE_VIDE: ${{ inputs.base_vide }}
-        run: node app/_source/backup/restore.mjs /tmp/copie.json.gz "$PARTIES"
+          VOYAGE: ${{ inputs.voyage }}
+        run: node app/_source/backup/restore.mjs /tmp/copie.json.gz "$PARTIES" "$VOYAGE"
