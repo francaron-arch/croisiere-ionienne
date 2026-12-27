@@ -53,7 +53,9 @@ async function ouvre(p, { v3 = true, role = 'sk', base = null, pub = null, ls = 
 async function rouvre(p, ms = 1300) { await p.goto('about:blank'); await p.goto(p.url0, { waitUntil: 'load' }); await sleep(ms); }
 const txt = (p, s) => p.$eval(s, e => e.innerText.trim()).catch(() => '');
 const has = (p, s) => p.$(s).then(Boolean);
-const clic = async (p, s, ms = 300) => { await p.$eval(s, e => e.click()); await sleep(ms); };
+/* trouver et toucher en un seul temps : entre les deux de « $eval », l'écran peut se redessiner et le geste se perd sur l'ancien bouton (E4404, #458) */
+const geste = (p, s, f) => p.evaluate((s, f) => { const e = document.querySelector(s); if (!e) throw new Error('absent : ' + s); e[f](); }, s, f);
+const clic = async (p, s, ms = 300) => { await geste(p, s, 'click'); await sleep(ms); };
 const cv = (p, a, d, ms = 350) => clic(p, '#crB [data-cv="' + a + '"]' + (d === undefined ? '' : '[data-d="' + d + '"]'), ms);
 const met = (p, s, v) => p.$eval(s, (e, v) => { e.value = v; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); }, v);
 const attend = async (p, f, msg, ms = 8000, ...a) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(f, ...a).catch(() => false)) return; await sleep(100); } throw new Error('attendu en vain : ' + msg); };
@@ -111,7 +113,7 @@ function visible(R) { const r = { ...R }; delete r['page budget']; Object.keys(r
 
 /* =================== MODIFIER, ANNULER =================== */
 const champ = async (p, page, ch) => { await cv(p, 'va', 'p:' + page); await cv(p, 'va', 'c:' + ch); };
-const envoie = async (p, ms = 500) => { await p.$eval('#cvF', f => f.requestSubmit()); await sleep(ms); };
+const envoie = async (p, ms = 500) => { await geste(p, '#cvF', 'requestSubmit'); await sleep(ms); };
 const contenu = async p => (await base(p)).voyage.contenu;
 T('E4402', 'Un texte changé : enregistré avec ce qu\'il remplace, vu par un équipier à l\'ouverture suivante, puis remis d\'un toucher', async () => {
   const p = await tel(); await ouvre(p, { base: await copiee() }); await menu(p); await cv(p, 'va', 'acc');
@@ -147,9 +149,11 @@ T('E4404', 'Deux téléphones sur le même texte : le second voit l\'autre versi
   await champ(p, 'accueil', 'accueil.texte'); await met(p, '#cvF textarea', 'Ma version'); await ailleurs('accueil.accroche', 'Accroche ailleurs'); await sleep(300); await envoie(p);
   let c = (await contenu(p)).c; ok(c.accueil.texte === 'Ma version' && c.accueil.accroche === 'Accroche ailleurs', 'un des deux perdu');
   await cv(p, 'va', 'c:accueil.texte'); await met(p, '#cvF textarea', 'Ma suite'); await ailleurs('accueil.texte', 'La leur'); await envoie(p);
-  ok(/Changé entre-temps/.test(await txt(p, '#cvF')) && /La leur/.test(await txt(p, '#cvF')), 'conflit pas dit'); ok((await contenu(p)).c.accueil.texte === 'La leur', 'écrasé'); await shot(p, 'E4404-conflit');
-  await cv(p, 'mienne', undefined, 600); ok((await contenu(p)).c.accueil.texte === 'Ma suite', 'la mienne pas mise');
-  await cv(p, 'va', 'c:accueil.texte'); await met(p, '#cvF textarea', 'Encore'); await ailleurs('accueil.texte', 'La leur 2'); await envoie(p); await cv(p, 'sienne', undefined, 500);
+  /* on attend l'écran plutôt qu'un délai fixe : sur une machine chargée il arrive plus tard (#458) */
+  const conflit = v => attend(p, v => { const t = (document.querySelector('#cvF') || {}).innerText || ''; return /Changé entre-temps/.test(t) && t.includes(v); }, 'conflit pas dit', 8000, v), lu = (v, msg) => attend(p, v => JSON.parse(localStorage.getItem('ion27db:demo')).voyage.contenu.c.accueil.texte === v, msg, 8000, v);
+  await conflit('La leur'); ok((await contenu(p)).c.accueil.texte === 'La leur', 'écrasé'); await shot(p, 'E4404-conflit');
+  await cv(p, 'mienne', undefined, 600); await lu('Ma suite', 'la mienne pas mise'); await attend(p, () => !document.querySelector('#cvF'), 'formulaire resté ouvert'); ok((await contenu(p)).c.accueil.texte === 'Ma suite', 'la mienne pas mise');
+  await cv(p, 'va', 'c:accueil.texte'); await met(p, '#cvF textarea', 'Encore'); await ailleurs('accueil.texte', 'La leur 2'); await envoie(p); await conflit('La leur 2'); await cv(p, 'sienne', undefined, 500);
   c = (await contenu(p)).c; ok(c.accueil.texte === 'La leur 2', 'la leur pas gardée'); ok(!await has(p, '#cvF'), 'resté sur le formulaire');
 });
 T('E4405', 'Sans réseau ou refusé par la base : rien d\'enregistré, la saisie reste, la raison est dite', async () => {
@@ -201,7 +205,7 @@ T('E4408', 'Une nouvelle version arrive : sur l\'accueil l\'appli se rouvre une 
 const lieu = p => p.evaluate(() => CVT.donnees().STOPS.find(s => s.type === 'nuit').id);
 T('E4409', 'Fiche d\'un lieu et journée modifiées : chaque geste se défait d\'un toucher, sauf si la fiche a changé depuis', async () => {
   const p = await tel(), prog0 = { avant: { name: 'Lieu ajouté', type: 'visite', la: 38.7, lo: 20.7, day: 'dim', add: 1 } }; await ouvre(p, { base: Object.assign(await copiee(), { prog: prog0 }) }); await clic(p, '#goB'); const id = await lieu(p);
-  const modif = async v => { await p.evaluate(id => CVT.editeur(id), id); await sleep(300); await met(p, '#edF [name="short"]', v); await p.$eval('#edF', f => f.requestSubmit()); await sleep(600); };
+  const modif = async v => { await p.evaluate(id => CVT.editeur(id), id); await sleep(300); await met(p, '#edF [name="short"]', v); await geste(p, '#edF', 'requestSubmit'); await sleep(600); };
   await modif('Nom essai'); let b = await base(p); ok(b.prog[id].short === 'Nom essai', 'pas écrit'); let g = Object.keys(b.voyage).filter(k => k.startsWith('g-')); ok(g.length === 1, 'gestes : ' + g.length);
   const ap = JSON.stringify(b.days || {}); await menu(p); await cv(p, 'va', 'acc'); await cv(p, 'va', 'hist'); await shot(p, 'E4409-histo'); await cv(p, 'defait', g[0], 600);
   b = await base(p); ok(!b.prog[id].short, 'pas défait : ' + JSON.stringify(b.prog[id])); ok(b.prog.avant.name === 'Lieu ajouté', 'autre fiche touchée'); ok(ap.length >= JSON.stringify(b.days || {}).length - 60, 'journées');
@@ -214,16 +218,16 @@ T('E4410', 'Photo du téléphone sur un lieu : l\'équipage la voit ; une versio
   fs.writeFileSync(f, Buffer.from((await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 600; const g = c.getContext('2d'); g.fillStyle = '#0a7'; g.fillRect(0, 0, 900, 600); g.fillStyle = '#fff'; g.fillRect(100, 100, 300, 200); return c.toDataURL('image/png'); })).split(',')[1], 'base64'));
   await p.evaluate(id => CVT.editeur(id), id); await sleep(300); await (await p.$('#cvPhF')).uploadFile(f); await attend(p, () => { const i = document.getElementById('cvPhI'); return i && !i.hidden && /^data:/.test(i.src); }, 'aperçu');
   await met(p, '#cvPhM', 'Légende d\'essai'); await shot(p, 'E4410-editeur'); ok(!Object.keys((await base(p)).voyage).some(k => k.startsWith('ph-')), 'partie avant « Enregistrer »');
-  await p.$eval('#edF', f => f.requestSubmit()); await sleep(700); const b = await base(p); const im = b.voyage['ph-' + id].im; ok(/^data:image\/jpeg/.test(b.voyage[im].img), 'pas écrite'); ok(!(b.prog && b.prog[id] && b.prog[id].ph), 'photo dans prog');
+  await geste(p, '#edF', 'requestSubmit'); await sleep(700); const b = await base(p); const im = b.voyage['ph-' + id].im; ok(/^data:image\/jpeg/.test(b.voyage[im].img), 'pas écrite'); ok(!(b.prog && b.prog[id] && b.prog[id].ph), 'photo dans prog');
   const q = await tel(); await ouvre(q, { role: 'eq', base: b }); await clic(q, '#goB'); await q.evaluate(id => CVT.fiche(id), id); await sleep(300); ok(/^data:/.test(await q.$eval('#shB figure img', e => e.src)) && /Légende d'essai/.test(await txt(q, '#shB')), 'équipier'); await shot(q, 'E4410-fiche');
   const r = await tel(); await ouvre(r, { v3: false, role: 'eq', base: b }); await clic(r, '#goB'); await r.evaluate(id => CVT.fiche(id), id); await sleep(300); ok(!/Légende d'essai/.test(await txt(r, '#shB')), 'vue sans la 3.0');
   /* choisir une autre photo dans une version sans la 3.0 : ce choix plus récent l'emporte */
   const z = await tel(); await ouvre(z, { role: 'eq', base: Object.assign({}, b, { prog: { [id]: { ph: Object.keys((await contenu(p)).c.ph).find(k => k !== b.voyage.contenu.c.stops.find(s => s.id === id).ph), maj: 9 } } }) }); await clic(z, '#goB'); await z.evaluate(id => CVT.fiche(id), id); await sleep(300); ok(!/^data:/.test(await z.$eval('#shB figure img', e => e.src)), 'choix plus récent ignoré');
   /* rouvrir la fiche et l'enregistrer sans toucher à la photo la garde */
-  const enreg = async () => { await p.$eval('#edF', f => f.requestSubmit()); await sleep(700); }, montre = async () => { await p.evaluate(id => CVT.fiche(id), id); await sleep(300); return p.$eval('#shB figure img', e => e.src); };
+  const enreg = async () => { await geste(p, '#edF', 'requestSubmit'); await sleep(700); }, montre = async () => { await p.evaluate(id => CVT.fiche(id), id); await sleep(300); return p.$eval('#shB figure img', e => e.src); };
   await p.evaluate(id => CVT.editeur(id), id); await sleep(300); await met(p, '#edF [name="short"]', 'Autre'); await enreg(); ok((await base(p)).voyage['ph-' + id].im === im, 'photo perdue');
   /* une description changée avant la photo, puis défaite : la photo reste */
-  const dg = await tel(); await ouvre(dg, { base: await copiee() }); await clic(dg, '#goB'); const sauve = async f => { await dg.evaluate(id => CVT.editeur(id), id); await sleep(300); await f(); await dg.$eval('#edF', f => f.requestSubmit()); await sleep(700); };
+  const dg = await tel(); await ouvre(dg, { base: await copiee() }); await clic(dg, '#goB'); const sauve = async f => { await dg.evaluate(id => CVT.editeur(id), id); await sleep(300); await f(); await geste(dg, '#edF', 'requestSubmit'); await sleep(700); };
   await sauve(() => met(dg, '#edF [name="pitch"]', 'Phrase essai')); const g1 = Object.keys((await base(dg)).voyage).find(k => k.startsWith('g-'));
   await sauve(async () => { await met(dg, '#edF [name="short"]', 'Nom et photo'); await (await dg.$('#cvPhF')).uploadFile(f); await attend(dg, () => /^data:/.test(document.getElementById('cvPhI').src), 'aperçu'); });
   ok(/fiche et photo$/.test(await dg.evaluate(() => CVT.CV.gestes[0].nom)), 'nom du geste : ' + await dg.evaluate(() => CVT.CV.gestes[0].nom));
