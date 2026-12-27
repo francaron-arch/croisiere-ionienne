@@ -56,7 +56,7 @@ $("creds").innerHTML=Object.keys(PH).map(k=>'<li>'+esc(PH[k].c)+' — <a href="'
 $("slides").innerHTML=SLIDES.map((k,i)=>'<div class="sl'+(i?"":" on")+'"><img src="'+img(k)+'" alt="'+esc(PH[k].c)+'"'+(i?' loading="lazy"':'')+'></div>').join("");
 $("dots").innerHTML=SLIDES.map((_,i)=>'<i'+(i?"":' class="on"')+'></i>').join("");
 /* compte à rebours : refait chaque minute et au retour sur l'appli, qui peut rester ouverte des jours */
-function renderCount(){$("spCount").textContent=compteARebours(voyageLe(VOYAGE.depart),Date.now())}
+function renderCount(){$("spCount").textContent=compteARebours(voyageLe(VOYAGE.depart),Date.now(),finVoyage())}
 renderCount();setInterval(renderCount,60e3);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")renderCount()});
 let si=0,sT=0;const setCred=()=>{const k=SLIDES[si];$("spCred").textContent=PH[k].c+" · © "+PH[k].a};setCred();
 function slide(){const sl=document.querySelectorAll(".sl"),dt=document.querySelectorAll("#dots i");sl[si].classList.remove("on");dt[si].classList.remove("on");si=(si+1)%SLIDES.length;sl[si].classList.add("on");dt[si].classList.add("on");setCred()}

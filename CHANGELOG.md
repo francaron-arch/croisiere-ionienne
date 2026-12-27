@@ -4,9 +4,15 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.27.15
 
-## 3.0.7 · 27/12
+## 3.0.8 · 27/12
 - Accueil : une barre en bas (Programme, Équipage, Infos, Plus), et à bord un bouton « Aujourd'hui » vers la journée. « Une remarque » est à côté du carnet.
 - Accueil : les pastilles ne bougent plus quand le quiz ou les votes arrivent. Sans voyage à venir, il montre les voyages passés, ou la démonstration.
+
+## 3.0.7 · 27/12
+- Affichage : plus de grands vides autour des photos du bateau, la croix et « Accueil » ne couvrent plus le texte, des boutons décollés, et un « ? » ne part plus seul à la ligne.
+- La frise des jours tient sur une ligne qui défile ; météo manquante : un tiret. Après le retour, l'accueil ne dit plus « Bon vent ! ». Voyage passé : la photo de tête d'une journée est nette.
+- Jeu : un grand bouton « Jouer la série suivante ».
+- Skipper : « Retirer du programme » en bas de la fiche, et un menu rangé en trois groupes.
 
 ## 3.0.6 · 27/12
 - Voyages passés : chaque voyage peut avoir sa page « Le bateau », avec photos, plan et prix. Skipper : on l'ajoute, la remplace ou la retire avec un fichier à part.

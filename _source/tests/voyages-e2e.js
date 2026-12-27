@@ -897,6 +897,29 @@ T('E4062', 'Ajout écrit sans réseau, appli fermée puis rouverte avec du rése
   await sleep(4500); const L = await A(); ok(L.length === 1 && L[0].texte === 'Mot tardif' && !(await vis(p, '#vyP')), 'pas parti à la réouverture : ' + L.length); ok(await br() === null, 'attente restée notée'); return p;
 });
 
+T('E4730', 'Voyage de 21 jours : la frise tient sur une ligne qui défile et montre le jour ouvert ; météo inconnue : un tiret, la phrase une fois (#473)', async () => {
+  const v = INV.voyage(); v.voyage.fin = '2031-05-30';
+  const p = await page(PETIT); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('long', v)); await fini(p);
+  const g = await etat(p); await p.ctx.close();
+  const q = await page(PETIT); await dansVoyage(q, SK, g);
+  const t = await q.$$eval('#vyB .vygraf .cnsans', l => l.map(e => e.textContent));
+  ok(t.length > 10 && t.every(x => x === '–') && (await q.$$('#vyB .cnsl')).length === 1, 'météo : ' + t.slice(0, 3));
+  await clic(q, '#vyB .vygraf [data-vy="jour"][data-id="2031-05-30"]', 900);
+  const f = await q.$eval('.vyfr', n => ({ n: n.children.length, lignes: new Set([...n.children].map(b => Math.round(b.getBoundingClientRect().top))).size, vu: n.querySelector('.on').getBoundingClientRect().right <= n.getBoundingClientRect().right + 1 }));
+  ok(f.n === 21 && f.lignes === 1 && f.vu, 'frise : ' + JSON.stringify(f)); await sansDebord(q, 'jour'); return q;
+});
+
+T('E4731', 'Journée d\'un voyage passé : la photo de tête arrive en grand ; sans réseau, la vignette reste, sans message (#498)', async () => {
+  const p = await page(); await ouvre(p, { graine: await graine() }); await mesVoyages(p); await listePrete(p); await ouvreVoyage(p);
+  const tete = () => p.$eval('#vyB .vyhero img', i => ({ id: i.dataset.grande, src: i.getAttribute('src'), v: VYT.E.v.photos.find(x => x.id === i.dataset.grande).img }));
+  await clic(p, '#vyB .cnjour[data-id="2031-05-11"]', 900);
+  await attend(p, () => { const i = document.querySelector('#vyB .vyhero img'); return i && i.getAttribute('src') !== VYT.E.v.photos.find(x => x.id === i.dataset.grande).img && i.naturalWidth > 600; }, 'photo de tête restée en vignette', 8000);
+  const autre = await p.evaluate(() => [...document.querySelectorAll('#vyB .vyfr [data-id]')].map(b => b.dataset.id).find(d => { const P = VYT.E.v.photos.filter(x => x.jour === d); return d !== '2031-05-11' && P.length && P.every(x => !VYT.E.grandes[x.id]); })); ok(autre, 'aucun autre jour avec des photos non lues');
+  await p.setOfflineMode(true); await clic(p, '#vyB .vyfr [data-id="' + autre + '"]', 2500);
+  const t = await tete(); ok(t.src === t.v, 'hors ligne : la vignette devait rester'); const m = await txt(p, '#vyB'); ok(!/Il faut du réseau pour|pas marché/i.test(m) && !(await vis(p, '#vyZ')), 'message affiché : ' + m.slice(0, 200));
+  return p;
+});
+
 (async () => {
   construit(); const srv = await sert();
   browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--disable-gpu'] });

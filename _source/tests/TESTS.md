@@ -471,6 +471,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3170 | Lien Google Maps : fiche seulement pour un lieu vérifié resté à son nom et à sa place (#234) | unit |
 | U349 | Traits du parcours : aucun à terre sur la carte détaillée ni sur la carte dessinée, hors sortie et entrée de port (#349) | unit |
 | U373 | Escales au mouillage et au port sur l'eau (carte détaillée), chaque trait part et arrive près de son escale (#373) | unit |
+| U471 | La ponctuation reste avec son mot sans changer le texte lu (#471) | unit |
+| U473 | Voyage à venir, en cours, fini ; plus de « Bon vent ! » après le retour (#473) | unit |
+| U476 | Menu du skipper en trois groupes, rien de perdu (#476) | unit |
 | U470 | Cadrage : un repère sous un bouton fait décaler ou dézoomer la vue, sinon elle ne bouge pas (#470) | unit |
 | U374 | Escale ajoutée : la route calculée d'une escale à l'autre ne passe à terre sur aucune des deux cartes, hors départ et arrivée (#374) | unit |
 | U3741 | Escale posée librement autour des 4 endroits : les routes ne mordent aucune côte à cet endroit, sur les deux cartes (#374) | unit |
@@ -522,6 +525,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E254 | Carte : un mot sous chaque bouton, « à quai » le samedi, « Équipage » et « Infos » écrits, à 390 et 320 points (#254) | auto |
 | E470 | Carte à 390, 360 et 320 points : aucun repère du jour sous un bouton ; crédit OpenStreetMap en bas à droite (#470) | auto |
 | E474 | La loupe ouvre la recherche par nom ; fermée, la carte est comme avant ; sans réseau, l'écran le dit (#474) | auto |
+| E471 | Photos du bateau à la même hauteur, bandeau derrière « Accueil » et la croix, menu Skipper dégagé à 320, boutons décollés (#471) | auto |
+| E475 | « Jouer la série suivante » visible sans défiler à 390 et 320, ouvre la série (#475) | auto |
+| E473 | Carnet : frise sur une ligne, météo manquante en tiret expliqué une fois, plus de « Bon vent ! » (#473) | auto |
+| E476 | « Retirer du programme » dernier bouton ; menu Skipper en trois groupes ; rien pour un équipier (#476) | auto |
 | E314 | Carte à 481×451, 360×500, 667×375, 844×390, 932×430 : chaque bouton se touche, aucune escale sous la puce du filtre ; fiches réduites sur écran très bas, choix « Photos » gardé en tournant (#314) | auto |
 | E236 | Badges par catégorie : total, super badge à la dernière série et pas au rejeu, équipage, petit écran (#236) | auto |
 | E2750 | À bord : jour réel marqué et retrouvé, milles avec leur unité, « Nuit » ouvre la fiche ; rien hors croisière (#275) | auto |
@@ -676,6 +683,8 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4051 | Corriger : titre, nom, ordre, retirer puis annuler, ajouter un point ; saisie au doigt ; enregistrer puis annuler ; journée changée ailleurs : on choisit ; aucun bouton chez la personne désignée (#405) | auto (voyages-e2e.js) |
 | E4061 | Ajouter : photo et note avec son nom, sans position ; hors ligne « pas encore envoyé » puis un seul envoi ; la même note sur une autre étape est un second ajout ; retirer et annuler ; le skipper nomme et retire (#406) | auto (voyages-e2e.js) |
 | E4062 | Ajout écrit sans réseau, appli fermée puis rouverte avec du réseau : il part seul, sans ouvrir « Mes voyages », puis plus rien ne rouvre la connexion (#461) | auto (voyages-e2e.js) |
+| E4731 | Journée d'un voyage passé : photo de tête en grand ; sans réseau, la vignette reste, sans message (#498) | auto (voyages-e2e.js) |
+| E4730 | Voyage passé de 21 jours : frise sur une ligne qui montre le jour ouvert, météo inconnue en tiret (#473) | auto (voyages-e2e.js) |
 | E4401 | L'Ionienne en base : copier l'Ionienne puis rouvrir : les mêmes écrans, pour le skipper, un équipier, un visiteur et sans la 3.0 (#440) | auto (contenu-e2e.js) |
 | E4402 | L'Ionienne en base : un texte changé : enregistré avec ce qu'il remplace, vu par un équipier à l'ouverture suivante, puis remis d'un toucher (#440) | auto (contenu-e2e.js) |
 | E4403 | L'Ionienne en base : une liste : ligne ajoutée, montée, retirée ; ligne vide jetée ; saisie gardée quand la base répond ; quitter demande (#440) | auto (contenu-e2e.js) |
@@ -1034,4 +1043,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 27/12/2026 | v3.0.4 | Carte et loupe (#470, #373, #474, #254) : U373, U470, E254, E470, E474 (nouveaux) ; E2423, E242, E2422, E50, E314, E327 adaptés au bouton « Hors ligne » et à la loupe par nom ; E232, E314, E107, E316, E333 rejoués. |
 | 27/12/2026 | v3.0.5 | Fiche du skipper remise par la recette avant toute création (#469) : U4695, E4692, E4693, F26 (nouveaux ; F26 s'appelait F24 dans sa branche, identifiant pris par la 3.0.3) ; réuni à la 3.0.4 |
 | 27/12/2026 | v3.0.6 | Bateau des voyages passés (#488) : U4700 à U4710, E4880, E4881 (nouveaux) ; L6 de `lire-emu.mjs` sous les vraies règles. |
-| 27/12/2026 | v3.0.7 | Nouvel accueil (#479, #420) : U479, E479, E4791, E420 nouveaux. Les essais qui touchaient les anciens boutons suivent la barre, « Plus » et le « Urgences » du haut (E23, E34, E87, E105, E109, E150, E153, E284, E412, R1 entre autres) ; aucun retiré. |
+| 27/12/2026 | v3.0.7 | Audit de la 3.0.0, troisième lot (#471, #473, #475, #476) : U471, U473, U476, E471, E473, E475, E476, E4730, E4731 (nouveaux ; le dernier pour #498, photo de tête d'une journée). |
+| 27/12/2026 | v3.0.8 | Nouvel accueil (#479, #420) : U479, E479, E4791, E420 nouveaux. Les essais qui touchaient les anciens boutons suivent la barre, « Plus » et le « Urgences » du haut (E23, E34, E87, E105, E109, E150, E153, E284, E412, R1 entre autres) ; aucun retiré. |

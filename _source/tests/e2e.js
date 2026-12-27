@@ -1497,7 +1497,7 @@ T('E18', 'Voter pour enlever une escale ; le skipper la retire puis la remet', a
   await p.$eval('#envyB [data-vote="s"]', e => e.click()); await sleep(500);
   let db = await DB(p); ok(db.envies.fran.s.includes('atokos') && !db.envies.fran.r.includes('atokos'), '👍 et 👎 non exclusifs');
   await shot(p, 'E18-fiche');
-  await p.$eval('#envyB [data-rm]', e => e.click()); await sleep(800);
+  await p.$eval('#shB [data-rm]', e => e.click()); await sleep(800);
   db = await DB(p); ok(db.days.mar.seq && !db.days.mar.seq.includes('atokos'), 'toujours au programme');
   ok(!(await p.$('#ov .mk[data-id="atokos"]')), 'toujours sur la carte');
   await crew(p, 'ideas'); ok(/Escales écartées/.test(await txt(p, '#crB')) && /Atokos/.test(await txt(p, '#crB')), 'liste des écartées');
@@ -5925,6 +5925,69 @@ T('E420', 'Accueil : ce qui est affiché ne bouge pas quand le quiz, les votes e
     ok(JSON.stringify(peu) === JSON.stringify(beaucoup), w + ' : déplacé ' + JSON.stringify([peu, beaucoup]));
   }
   return p;
+});
+/* ---------- audit 3.0, lot 3 (#471, #473, #475, #476) ---------- */
+const PETIT471 = { width: 320, height: 568, isMobile: true, hasTouch: true };
+T('E471', 'Affichage : photos du bateau sans vide, bandeau derrière « Accueil » et la croix, menu Skipper dégagé à 320, boutons décollés (#471)', async () => {
+  const p = await page(PETIT471); await open(p, { sk: true, me: 'fran' }); await enter(p);
+  await p.$eval('#infoB', e => e.click()); await sleep(500); await p.$eval('#itabs [data-t="bateau"]', e => e.click()); await sleep(900);
+  const h = await p.$$eval('#boatGal figure:not(.plan) img', l => l.map(i => Math.round(i.getBoundingClientRect().height)));
+  ok(h.length > 1 && new Set(h).size === 1, 'hauteurs des photos : ' + h);
+  const pl = await p.$$eval('#boatGal figure', l => l.map(f => Math.round(f.getBoundingClientRect().height)));
+  ok(Math.max(...pl) - Math.min(...pl) <= 2, 'le plan fait un vide : ' + pl);
+  await p.$eval('#inX', e => e.click()); await sleep(500);
+  if (!(await has(p, '#cards .card:not(.ovc)'))) { await p.click('#dayBar .dseg'); await sleep(600); }
+  await p.click('#cards .card:not(.ovc)'); await sleep(900);
+  const fond = () => p.$eval('#sheet .px', e => getComputedStyle(e, '::before').content);
+  ok(await fond() === 'none', 'bandeau avant défilement'); await p.$eval('#sheet', e => { e.scrollTop = 500; }); await sleep(300);
+  ok(await fond() !== 'none', 'pas de bandeau une fois défilé');
+  await p.$eval('#shX', e => e.click()); await sleep(500); await skmenu(p);
+  const c = await p.evaluate(() => { const R = s => document.querySelector(s).getBoundingClientRect(), x = R('#crX');
+    return [...document.querySelectorAll('#crB>:nth-child(-n+3)')].filter(e => { const r = e.getBoundingClientRect(); const g = r.right - parseFloat(getComputedStyle(e).paddingRight);
+      return r.top < x.bottom && r.bottom > x.top && g > x.left; }).map(e => e.tagName); });
+  ok(!c.length, 'la croix couvre : ' + c);
+  await p.$eval('#crewP', e => { e.scrollTop = 300; }); await sleep(300);
+  const l = await p.$eval('#crewP .px', e => [getComputedStyle(e, '::before').content, e.getBoundingClientRect().width]);
+  ok(l[0] !== 'none' && l[1] >= 300, 'bandeau du menu : ' + l);
+  const colles = await p.evaluate(() => [...document.querySelectorAll('#crB .btn')].filter(b => { let n = b.nextElementSibling; return n && n.getBoundingClientRect().height && n.getBoundingClientRect().top - b.getBoundingClientRect().bottom < 6 && n.getBoundingClientRect().top >= b.getBoundingClientRect().bottom - 1; }).length);
+  ok(!colles, colles + ' bouton(s) collé(s)'); await shot(p, 'E471-menu');
+  return p;
+});
+T('E475', 'Jeu : « Jouer la série suivante » visible sans défiler à 390 et 320, ouvre la première série à jouer (#475)', async () => {
+  let p;
+  for (const vp of [MOB, PETIT471]) {
+    if (p) await p.ctx.close();
+    p = await page(vp); await open(p, { me: 'fran', db: { crew: CREW }, query: '?local&phase=prep' }); await crew(p, 'jeu');
+    const r = await p.$eval('#crB .qgo', e => ({ bas: e.getBoundingClientRect().bottom, id: e.dataset.play, t: e.textContent }));
+    ok(r.bas < vp.height && /Jouer la série suivante/.test(r.t), 'bouton : ' + JSON.stringify(r));
+    await qzClick(p, '#crB .qgo'); await sleep(500);
+    ok(qzOf(r.id).map(q => q.q).includes(await txt(p, '#crB h3')), 'la série ne s\'est pas ouverte');
+  }
+  return p;
+});
+T('E473', 'Carnet : la frise tient sur une ligne, la météo manquante est un tiret expliqué une fois, plus de « Bon vent ! » après le retour (#473)', async () => {
+  const p = await page(PETIT471); await faireDate(p, '2027-10-05T10:00:00+03:00'); await open(p, { me: 'fran' });
+  ok((await txt(p, '#spCount')) === 'Croisière terminée', 'accueil : ' + await txt(p, '#spCount'));
+  await carnet(p);
+  const g = await p.$$eval('#carnetP .cnbars .cnsans', l => l.map(e => e.textContent));
+  ok(g.length === 8 && g.every(x => x === '–') && (await p.$$('#carnetP .cnsl')).length === 1, 'météo : ' + g);
+  await p.$eval('#carnetP .cnbars button:last-child', e => e.click()); await sleep(600);
+  const f = await p.$eval('.cnfrise', n => ({ lignes: new Set([...n.children].map(b => Math.round(b.getBoundingClientRect().top))).size, on: n.querySelector('.on').getBoundingClientRect().right <= n.getBoundingClientRect().right + 1 }));
+  ok(f.lignes === 1 && f.on, 'frise : ' + JSON.stringify(f));
+  return p;
+});
+T('E476', 'Skipper : « Retirer du programme » dernier bouton de la fiche et confirmé ; menu en trois groupes ; rien pour un équipier (#476)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran' }); await enter(p); await p.click('#dayBar [data-d="mar"]'); await sleep(700); await fiche(p, 'kioni');
+  const b = await p.$$eval('#shB button', l => l.map(x => x.textContent.trim()));
+  ok(b[b.length - 1] === 'Retirer du programme', 'dernier bouton : ' + b[b.length - 1]);
+  await p.$eval('#shX', e => e.click()); await sleep(500); await skmenu(p);
+  const g = await p.$$eval('#crB h3.skgrp', l => l.map(x => x.textContent)); ok(g.join() === 'L\'équipage,Le voyage,Mon compte', 'groupes : ' + g);
+  ok(await has(p, '#crB form[data-f="news"]') && await has(p, '#crB [data-a="usEcran"]') && await has(p, '#crB [data-a2="vis"]'), 'une commande a disparu');
+  ok(!(await p.$$eval('#crB button', l => l.some(x => /base|copie|vitrine/i.test(x.textContent)))), 'mot technique dans un bouton');
+  await p.ctx.close();
+  const q = await page(); await open(q, { me: 'paul', db: { crew: CREW } }); await enter(q); await q.click('#dayBar [data-d="mar"]'); await sleep(700); await fiche(q, 'kioni');
+  ok(!(await has(q, '#shB [data-rm]')), 'équipier : bouton montré');
+  return q;
 });
 
 /* ---------- exécution ---------- */

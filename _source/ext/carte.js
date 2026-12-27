@@ -181,9 +181,11 @@ function restoreSpot(id){if(!ISSK||!PROG[id]||progLock())return;/* écrit avant 
   progSet("prog",id,{_del:false});PROG={...PROG,[id]:{...PROG[id],_del:0}};applyProg();
   const o=BY[id];if(!o){schedRefresh();return}
   if(NAV_T.includes(o.type)&&o.type!=="base"&&o.day!=="long")restoreStop(id);else toast("Spot remis");schedRefresh();schedCrew()}
-/* sur la fiche d'une escale : le skipper peut la retirer (les votes, eux, ne font que conseiller) */
-function outRow(o){if(isAct(o)||o.type==="base")return"";if(o.out)return'<div class="outr"><span class="tagout">Écartée du programme</span></div>';
-  return ISSK&&DAYS.some(d=>seqOf(d).includes(o.id))?'<div class="outr"><button class="btn d sm skm" data-rm="'+esc(o.id)+'">Retirer du programme</button></div>':''}
+/* sur la fiche d'une escale : « écartée » se lit avec les votes ; le bouton du skipper qui la retire est
+   tout en bas de la fiche, loin du pouce qui vote (#476). Les votes, eux, ne font que conseiller. */
+function outRow(o){return!isAct(o)&&o.type!=="base"&&o.out?'<div class="outr"><span class="tagout">Écartée du programme</span></div>':''}
+function retireRow(o){return!ISSK||isAct(o)||o.type==="base"||o.out||!DAYS.some(d=>seqOf(d).includes(o.id))?'':
+  '<div class="outr bas"><button class="btn d sm skm" data-rm="'+esc(o.id)+'">Retirer du programme</button></div>'}
 /* escale ajoutée par l'équipage : « à vérifier » tant que le skipper n'a pas coché les quatre points */
 function checkBlock(o){if(!o.prop||VIS)return"";const ok=o.cok||[];if(ok.length>=4)return"";
   return'<div class="cok"><b>⚠ À vérifier avant d\'y aller</b>'+Object.entries(COKL).map(([k,l])=>ISSK?'<button class="skm" data-cok="'+esc(o.id)+'" data-k="'+k+'" aria-pressed="'+ok.includes(k)+'">'+(ok.includes(k)?"☑":"☐")+' '+esc(l)+'</button>':'<span>'+(ok.includes(k)?"☑":"☐")+' '+esc(l)+'</span>').join("")+'</div>'}
