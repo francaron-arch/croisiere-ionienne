@@ -2375,7 +2375,7 @@ T('E48', 'Rejoindre : une clé à tiret (voyage d\'essai) n\'est pas coupée', a
 });
 T('E507', 'Un souci emporte le journal des 10 minutes : montré avant, sans texte tapé ; pas avec une idée', async () => {
   const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: { paul: { name: 'Paul' } } } });
-  await crew(p); await ctab(p, 'crew'); await p.evaluate(() => { console.warn('saisie secrete Paul'); console.warn(new TypeError('plage secrete de Paul')); });
+  await crew(p); await ctab(p, 'crew'); await p.evaluate(() => { console.warn('saisie secrete Paul'); console.warn(new TypeError('plage secrete de Paul')); console.warn({ name: 'Paul' }); });
   await p.$eval('#crB [data-ret]', e => e.click()); await sleep(300);
   const vu = await p.$eval('#retJ pre', e => e.textContent);
   ok(await p.$eval('#retJ', e => !e.hidden && !e.open) && /ouvre équipage/.test(vu) && /touche button/.test(vu) && /avertissement TypeError/.test(vu), 'aperçu : ' + vu);
@@ -2388,6 +2388,19 @@ T('E507', 'Un souci emporte le journal des 10 minutes : montré avant, sans text
   const r = await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ion27db:demo')).retours || {}));
   const s = r.find(x => x.kind === 'souci'), i = r.find(x => x.kind === 'idee');
   ok(s && s.log === vu && i && !('log' in i), 'envoyé : ' + JSON.stringify(r));
+  /* l'erreur automatique l'emporte ; un message gardé (refusé) repart avec son journal d'origine */
+  await p.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'boum', error: new Error('boum') })));
+  await p.evaluate(() => localStorage.setItem('ion27:deny', '1'));
+  await p.$eval('#crB [data-ret]', e => e.click()); await sleep(300);
+  await p.type('#retF textarea', 'Refusé une fois'); const avant = await p.$eval('#retJ pre', e => e.textContent);
+  await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(500);
+  await p.evaluate(() => { localStorage.removeItem('ion27:deny'); console.warn('publier'); });
+  await p.$eval('#crB [data-ret]', e => e.click()); await sleep(300);
+  ok(await p.$eval('#retJ pre', e => e.textContent) === avant, 'le message gardé a changé de journal');
+  await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(400);
+  const r2 = await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ion27db:demo')).retours));
+  ok(r2.find(x => x.kind === 'erreur').log.includes('erreur JS Error'), 'erreur sans journal');
+  ok(r2.find(x => x.t === 'Refusé une fois').log === avant, 'journal d\'origine perdu');
   return p;
 });
 T('R4', 'Recette : un voyage d\'essai non déclaré dit pourquoi rien ne s\'enregistre', async () => {

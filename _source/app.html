@@ -151,12 +151,13 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
      Le texte à joindre (#507) est écrit par l'appli seule : ni message libre, ni nom, ni contenu. Sans lui, la
      ligne ne part jamais. Le voyage évite d'envoyer dans l'un ce qui s'est passé dans un autre. */
   let voy="";const attente=[];
-  function add(lv,args,sur){const r=[Date.now(),lv,mask(fmt(args)).slice(0,1200),sur||"",voy];if(!voy)attente.push(r);
+  function add(lv,args,sur){const r=[Date.now(),lv,mask(fmt(args)).slice(0,1200),sur||"",voy];if(!voy&&attente.length<MAX)attente.push(r);
     L.push(r);if(L.length>MAX*1.2)L=L.slice(-MAX);save();if(D.on)draw()}
   const ev=s=>add("i",[s],s);
   /* d'une erreur, on ne joint que son genre, son code et sa ligne dans le code : son message peut citer une saisie */
   const mot=v=>typeof v==="string"&&/^[A-Za-z][\w\/-]{0,39}$/.test(v)?" "+v:"";
-  const genre=x=>{if(!x||typeof x!=="object")return"";const m=/:(\d+):(\d+)\)?$/m.exec(String(x.stack||""));return mot(x.name)+mot(x.code)+(m?" l."+m[1]+":"+m[2]:"")};
+  /* d'une vraie erreur seulement : un objet de données peut avoir un « name », qui serait un prénom */
+  const genre=x=>{if(!x||typeof x!=="object"||!(x instanceof Error||/(Error|Exception)$/.test(x.name)))return"";const m=/:(\d+):(\d+)\)?$/m.exec(String(x.stack||""));return mot(x.name)+mot(x.code)+(m?" l."+m[1]+":"+m[2]:"")};
   const LIBELLES=/^(write|sync|Firebase|meteo|pub|coupure|visiteur|brouillon|publier|rattachement|propriétaire|google|skipper|carnet|onglet [a-z]+|v3 contenu|fb\.js)$/;
   const averti=a=>{const l=typeof a[0]==="string"&&LIBELLES.test(a[0])?" "+a[0]:"";
     return l+(a[0]==="sync"&&/^[a-z]+$/.test(a[1])?" "+a[1]:"")+a.map(genre).join("")};

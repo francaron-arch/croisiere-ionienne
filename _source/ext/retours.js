@@ -62,9 +62,9 @@ function openRetour(){
   if(!f.elements.t.value){const b=retAProposer(retLire(),retEnVol)[0];retVider(f);if(b){f.dataset.rid=b.id;f.dataset.lu=b.t;
     /* a = 0 venu d'une ouverture précédente : l'appli a été fermée avant la réponse, on ne sait pas s'il est parti */
     f.elements.t.value=b.t;f.elements.k.value=b.k;if(!b.a)toast("Envoi non confirmé : renvoie-le s'il n'est pas parti",6000)}}
-  /* un message gardé repart avec son journal d'origine ; un message neuf prend celui de maintenant */
+  /* un message gardé, ou un texte commencé, garde son journal d'origine ; un message neuf prend celui de maintenant */
   const gardee=!f.dataset.neuf&&retLire().find(e=>e.id===f.dataset.rid);
-  f.dataset.j=gardee?gardee.j||"":retJournal();$("retJ").open=false;retApercu();
+  f.dataset.j=gardee&&gardee.k!=="idee"?gardee.j||"":(f.elements.t.value.trim()&&f.dataset.j)||retJournal();$("retJ").open=false;retApercu();
   retCompte();
   m.classList.add("on");setTimeout(()=>m.querySelector("h2").focus({preventScroll:true}),60)}
 /* « Plutôt dans Idées » : la fenêtre se cache sans être vidée, le texte commencé reste pour la prochaine

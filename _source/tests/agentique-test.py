@@ -837,12 +837,12 @@ class Fiches(unittest.TestCase):
 
 class Retours(unittest.TestCase):
     def test_retour_avec_journal(self):
-        j = '-00:05 touche button #goCrew\n``` </details> @x a@b.fr #k=abc123'
+        j = '-00:05 touche button #goCrew\n``` </details> @x a@b.fr #k=abc123 voyages/corse2014'
         [(_, corps)] = retours.tickets([{'id': 'j1', 'kind': 'souci', 't': 'Carte vide', 'log': j}], [])
         self.assertIn('<summary>Journal des 10 minutes avant</summary>', corps)
         self.assertIn('#goCrew', corps)
         self.assertEqual(corps.count('</details>'), 1)
-        for fuite in ('abc123', 'a@b.fr', '@x'):
+        for fuite in ('abc123', 'a@b.fr', '@x', 'corse2014'):
             self.assertNotIn(fuite, corps)
         [(_, sans)] = retours.tickets([{'id': 'j2', 'kind': 'souci', 't': 'Carte vide', 'log': 12}], [])
         self.assertNotIn('<details', sans)
