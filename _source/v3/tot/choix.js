@@ -1,6 +1,6 @@
 //~ Quel voyage ouvrir ? (3.0, tickets 351 et 441). Posé par build_repo.py au repère « @demo » d'app/base.js : avant tout calcul.
 //~ La page demo/ n'a qu'un voyage : demo-page/un-voyage.js y répond aux mêmes noms.
-//~ Sommaire : liens · choix · résumé d'un voyage · notes du téléphone · ce que l'appli demande · données du voyage.
+//~ Sommaire : liens · choix · résumé d'un voyage · notes du téléphone · lien pas encore vérifié · ce que l'appli demande · données du voyage.
 /* Le voyage principal est celui du lien d'aujourd'hui (#k=, ion27:k) : rien ne change pour lui. Un second voyage a un
    autre lien et sa place dans une liste du téléphone. Quand il est ouvert, l'appli demande « la clé du voyage » comme
    d'habitude (ion27:k) et reçoit la sienne ; la vraie note n'est jamais écrite.
@@ -56,6 +56,24 @@ function coAjoute(o,f){const L=coListe(),d=L.find(x=>x.q===o.q&&x.k===o.k);if(d)
 /* la clé et la vitrine du voyage principal, telles qu'elles sont vraiment rangées */
 const coPrincipal=()=>({k:COL.lit("ion27:k"),v:COL.lit("ion27:v")});
 
+/* ---------- lien pas encore vérifié (#282) ----------
+   Un lien d'invitation coupé s'ouvre comme un bon : la base ne dit rien, tout est vide. Avant qu'un nouveau lien ne
+   remplace ce que le téléphone ouvrait, on le note (ion27:avant : {k, v, ici}) ; on l'oublie dès que le serveur a
+   montré que le lien est bon (lienControle, socle.js), on y revient s'il est faux. */
+function coAvant(){try{const a=JSON.parse(COL.lit("ion27:avant"));return a&&typeof a==="object"?a:null}catch(_){return null}}
+/* à appeler avant de changer quoi que ce soit. Un lien avec le code skipper n'est jamais mis en doute. Un second lien
+   touché avant la réponse ne remplace pas la note : c'est au dernier voyage sûr qu'on reviendra. */
+function coNouveauLien(k,s){const p=coPrincipal(),a=coAvant();
+  if(s||a&&a.k===k)COL.pose("ion27:avant",null);
+  else if(!a&&k!==p.k)COL.pose("ion27:avant",JSON.stringify({k:p.k,v:p.v,ici:COL.lit("ion27:ici")}))}
+/* le lien de la clé k est faux, ou l'on y renonce : le téléphone rouvrira ce qu'il ouvrait. Rend vrai s'il ouvrait un
+   voyage. Les notes d'origine (badges, sac) ne restent pas au nom d'un voyage qui n'existe pas. */
+function coRemet(k){const a=coAvant(),b=a||{},p=coPrincipal();
+  if(p.k!==k){const i=COL.lit("ion27:ici");COL.poseFen(i||"-");return!!(p.k||p.v||i)} /* une autre fenêtre l'a déjà fait : ne pas effacer le bon voyage */
+  COL.pose("ion27:avant",null);COL.pose("ion27:k",b.k||null);COL.pose("ion27:v",b.v||null);
+  if(COL.lit("ion27:premier")===k)COL.pose("ion27:premier",null);
+  if(a)COL.pose("ion27:ici",b.ici||null);COL.poseFen(b.ici||"-");return!!(b.k||b.v||b.ici)}
+
 /* CO : le second voyage ouvert {q, k, s, ap, f, parent}, ou null. COID : le voyage dont on lit et écrit les notes. */
 let CO=null,COID="";
 { /* à qui sont les notes d'origine : noté à la première ouverture, avant qu'un lien ne change ion27:k. Un voyage d'essai de la
@@ -69,7 +87,7 @@ let CO=null,COID="";
       CO={...o,f:(coListe().find(x=>coId(x)===coId(o))||{f:null}).f,parent:null};COL.poseFen(coId(o));
       /* un lien de visiteur ne change pas ce qu'ouvre l'icône d'un téléphone d'équipage */
       if(o.q==="w"||(!coPrincipal().k&&!liste.some(x=>x.q==="w")))COL.pose("ion27:ici",coId(o))}
-    else{COL.poseFen("-");if(h||(!location.hash&&!fen))COL.pose("ion27:ici",null)}}
+    else{if(h)coNouveauLien(h[1],/[#&]s=[^&]/.test(location.hash));COL.poseFen("-");if(h||(!location.hash&&!fen))COL.pose("ion27:ici",null)}}
   /* le voyage dont on lit et écrit les notes */
   COID=CO?(CO.q==="w"?CO.k:CO.parent||"pub-"+CO.k):h?h[1]:/[#&]v=/.test(location.hash)?"":coPrincipal().k||""}
 
@@ -90,14 +108,14 @@ function coFin(q,k,s){return CO?coEcrit({q,k,s},!!window.RECETTE):(q==="w"?"#k="
 function coAdresse(){const p=coPrincipal();return CO?coEcrit(CO,!!window.RECETTE):p.k?"#k="+p.k:p.v?"#v="+p.v:""}
 /* un lien collé dans « Rejoindre » : ouvre un second voyage, ou revient au principal ; faux si ce n'en est pas un */
 function coRejoint(v){const L=coLien(v,!!window.RECETTE),i=L?null:parseInvite(v);
-  if(L)coVers(L);else if(i&&CO){COL.pose("ion27:k",i.k);if(i.s)COL.pose("ion27:s:"+i.k,i.s);coVers(null)}else return false;return true}
+  if(L)coVers(L);else if(i&&CO){coNouveauLien(i.k,i.s);COL.pose("ion27:k",i.k);if(i.s)COL.pose("ion27:s:"+i.k,i.s);coVers(null)}else return false;return true}
 /* change de voyage : l'adresse est remise d'accord avant de recharger, sinon elle ramènerait au précédent */
 function coVers(o){if(o)coAjoute(o);COL.poseFen(coId(o));if(!o)COL.pose("ion27:ici",null);
   const p=coPrincipal(),a=o?coEcrit(o,!!window.RECETTE)+(o.ap?"&ap=1":""):p.k?"#k="+p.k:p.v?"#v="+p.v:"";
   history.replaceState({ion:0},"",location.pathname+location.search+a);location.reload()}
 /* clés et codes à retirer d'une remarque ou d'une erreur envoyée, en plus de ceux du voyage ouvert */
 function coCles(){const p=coPrincipal(),L=coListe().flatMap(x=>[x.k,COL.lit("ion27:s:"+x.k)]);let b=null;try{b=JSON.parse(COL.lit("ion27:voyneuf"))}catch(_){/* pas de brouillon */}
-  return[p.k,p.v,p.k&&COL.lit("ion27:s:"+p.k),...L,b&&b.k,b&&b.s].filter(x=>typeof x==="string")}
+  const a=coAvant()||{};return[p.k,p.v,p.k&&COL.lit("ion27:s:"+p.k),a.k,a.v,a.k&&COL.lit("ion27:s:"+a.k),...L,b&&b.k,b&&b.s].filter(x=>typeof x==="string")}
 /* la recherche de lieux se fait autour de la base du voyage */
 function coBoite(b){if(!CO||!CO.f)return b;const{la,lo}=CO.f.base,d=.4,e=d/Math.max(.2,Math.cos(la*Math.PI/180));return[lo-e,la+d,lo+e,la-d].map(x=>x.toFixed(2)).join(",")}
 function coCentre(c){return CO&&CO.f?"&lat="+CO.f.base.la.toFixed(2)+"&lon="+CO.f.base.lo.toFixed(2):c}

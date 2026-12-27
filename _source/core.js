@@ -287,11 +287,24 @@ function sleepDay(days,id,past){const L=days.filter(d=>d.id!==VOYAGE.roles.derni
    vide venue de la seule copie de la base n'efface pas le programme gardé. */
 function progDecide(n,cache,sure,kept){const s=!!(sure||!cache);return{sure:s,take:!!(n||s||!kept)}}
 
+/* ---------- choix d'un vote (#472) ----------
+   Un choix par ligne, huit au plus. Le même écrit deux fois (majuscules et espaces à part) partagerait les voix :
+   le premier est gardé, tel qu'il est écrit. */
+function choixVote(t){const vus=new Set();return String(t||"").split("\n").map(x=>x.trim().replace(/\s+/g," ")).filter(x=>{
+  const c=x.normalize("NFC").toLocaleLowerCase("fr");if(!x||vus.has(c))return false;vus.add(c);return true}).slice(0,8)}
+
 /* ---------- lien d'invitation collé ----------
    Rend la clé du voyage (et le code skipper) d'un lien ou d'un message qui le contient. Les
    voyages d'essai de la recette ont un tiret dans leur clé (« essai-… »). */
 function parseInvite(v){const get=n=>{const m=String(v||"").match(new RegExp("[#&]"+n+"=([a-z0-9_-]+)","i"));return m?m[1].replace(/[-_]+$/,""):""};
   const k=get("k");return k?{k,s:get("s")}:null}
+/* La clé d'un lien visiteur collé au même endroit : on ouvre la vitrine au lieu de refuser (#282). */
+function parseVitrine(v){const m=/[#&]v=([a-z0-9_-]+)/i.exec(String(v||""));return m?m[1].replace(/[-_]+$/,""):""}
+/* Ce lien ne mène-t-il à aucun voyage (#282) ? Une clé coupée se lit sans erreur et rend des dossiers vides. Oui
+   seulement si le serveur a répondu pour tous les dossiers attendus, tous vides, et qu'il n'y a pas de propriétaire.
+   Jamais pour un skipper : il peut préparer un voyage neuf. n : fiches par dossier, absent tant que le serveur n'a
+   rien dit ; owner : null s'il n'y en a pas, undefined si on n'a pas pu le lire. */
+function lienVide({sk,code,owner,n,dossiers}){return!sk&&!code&&owner===null&&dossiers.every(c=>n[c]===0)}
 
 /* Mode équipier (#297) : le skipper a-t-il mis ses droits de côté dans cette fenêtre ? Le repère nomme le
    voyage : un autre lien ouvert dans la même fenêtre ne l'hérite pas. Jamais pour un visiteur, ni sur un

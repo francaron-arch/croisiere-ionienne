@@ -18,9 +18,14 @@ const fieldDirty=el=>el.type==="checkbox"||el.type==="radio"?el.checked!==el.def
   el.type==="file"||el.type==="hidden"||el.tagName==="BUTTON"?false:el.value!==el.defaultValue;
 const dirtyForms=root=>[...root.querySelectorAll('form:not(#joinF):not(#whoF):not([data-f="carnet"])')].filter(f=>[...f.elements].some(fieldDirty));
 function quitPanel(root){const l=dirtyForms(root);if(!l.length)return true;if(!confirm(QUIT_MSG))return false;l.forEach(f=>f.reset());return true}
+/* Nouveau spot ouvert depuis une journée : la croix, « retour » ou Échap font comme « Annuler », ils ramènent à la
+   journée telle que tapée (#248). Vrai : c'est fait (ou refusé), la fiche ne se ferme pas. */
+function spotRetour(){if(!(on("sheet")&&EDR&&EDR.afterDay&&$("edF")))return false;$("edF").querySelector('[data-a="cancel"]').click();return true}
 /* les fermetures demandées à la main ; celles que fait l'appli (vers une fiche, la carte) ne passent pas ici */
 function mayClose(t){
-  if((t.closest("#shX,#shB [data-xx]")||t.id==="scrim")&&xpRetour())return false;
+  if((t.closest("#shX,#shB [data-xx]")||t.id==="scrim")&&(xpRetour()||spotRetour()))return false;
+  /* une autre rubrique de Sécurité efface la fiche du bateau en cours de saisie */
+  const sb=t.closest("#secP [data-sec]");if(sb&&sb.dataset.sec!==SEC.tab)return quitPanel($("secP"));
   if(t.closest("#shX"))return quitSheet();
   if(t.closest("#crX"))return quitPanel($("crewP"));
   if(t.closest("#inX"))return quitPanel($("infoP"));
@@ -40,7 +45,7 @@ addEventListener("keydown",e=>{if(e.key!=="Escape")return;
     if(on("fondM")){e.preventDefault();e.stopImmediatePropagation();$("fondM").classList.remove("on");return}
     if(on("nvM")){e.preventDefault();e.stopImmediatePropagation();$("nvM").classList.remove("on");return}
     if(on("whoM")||on("instM")||S.placing)return;
-    if(xpRetour()){e.preventDefault();e.stopImmediatePropagation();return}
+    if(xpRetour()||spotRetour()){e.preventDefault();e.stopImmediatePropagation();return}
     const r=$("retM")&&$("retM").classList.contains("on")?$("retM"):
     !$("sheet").classList.contains("on")?$("crewP").classList.contains("on")?$("crewP"):$("infoP").classList.contains("on")?$("infoP"):null:null;
   if(r&&!quitPanel(r)){e.preventDefault();e.stopImmediatePropagation()}},true);
@@ -66,7 +71,7 @@ const LAYERS=[
   [()=>on("fondM"),()=>$("fondM").classList.remove("on")],
   [()=>on("whoM"),()=>{$("whoM").classList.remove("on");afterWho=null}],
   [()=>!!S.placing,()=>$("placeX").click()],
-  [()=>on("sheet"),()=>{if(!xpRetour()&&quitSheet())closeSheet()}],
+  [()=>on("sheet"),()=>{if(!xpRetour()&&!spotRetour()&&quitSheet())closeSheet()}],
   /* « Ce qui sert » : le détail d'une fonction revient d'où l'on vient, puis l'écran se ferme */
   [()=>on("usP")&&USVUE.startsWith("f-"),()=>usVa(USRET)],
   [()=>on("usP"),()=>usFerme()],

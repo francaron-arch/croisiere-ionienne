@@ -3,13 +3,19 @@
 /* le jour réel, pendant la croisière seulement (#275). Appelé aussi avant que la suite de l'appli soit prête. */
 const auj=()=>{try{return PHASE()==="trip"?todayDay():null}catch(_){return null}};
 let AUJ=null; /* jour marqué au dernier dessin : après minuit, on redessine au retour sur l'appli */
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&auj()!==AUJ){pills();renderCards(null,true)}});
+/* Appli restée ouverte (#249) : de retour un autre jour de croisière, on passe au jour du jour. Pas si une fiche est
+   ouverte ou une saisie en cours : ce sera au retour suivant. JSUIVI : dernier jour montré ainsi, à part d'AUJ, que
+   n'importe quel redessin met à jour. */
+let JSUIVI;
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible")return;const a=auj();
+  if(a&&a!==JSUIVI&&!$("sheet").classList.contains("on")&&!S.editing&&!(XP&&XP.pin)&&!typing()){JSUIVI=a;S.top=false;S.day=a;pills();renderCards(null);return}
+  if(a!==AUJ){pills();renderCards(null,true)}});
 function pills(){
   const cur=S.top?"top":S.day;
   $("pills").innerHTML=[{id:"",l:"Semaine",c:"#14a8bd"},{id:"top",l:"★",c:"#d99a00",t:"Incontournables",x:"tpill"}].map(it=>'<button class="pill'+(it.x?" "+it.x:"")+((cur||"")===it.id?" on":"")+'" data-d="'+it.id+'" style="'+cvar(it.c)+'"'+(it.t?' aria-label="'+it.t+'"':'')+'><i></i>'+esc(it.l)+(it.t?'&nbsp;<span class="pm">Top</span><span class="plt">'+it.t+'</span>':'')+'</button>').join("");
   if(!$("dayBar"))return; /* la barre est créée par ext/carte.js : un dessin plus tôt la saute */
   const L=DAYS.map(d0=>{const d=eff(d0),mn=dayLen(d);return{id:d.id,d:d.d,c:dayCol(d),mn,lg:!!d.lg}});
-  AUJ=auj();$("dayBar").innerHTML=L.map(x=>'<button class="dseg'+(cur===x.id?" on":"")+(AUJ===x.id?" auj":"")+'" data-d="'+x.id+'" style="'+cvar(x.c)+';flex-grow:'+x.mn.toFixed(1)+'" aria-pressed="'+(cur===x.id)+'" aria-label="'+esc(x.d+(AUJ===x.id?", aujourd'hui":"")+(x.mn?", "+fmt(x.mn)+" milles":", à quai"))+'"><b>'+esc(x.d.slice(0,2))+'</b><small>'+(x.mn?fmt(x.mn)+'<i>MN</i>':"à quai")+'</small></button>').join("");
+  AUJ=auj();if(JSUIVI===undefined)JSUIVI=AUJ;$("dayBar").innerHTML=L.map(x=>'<button class="dseg'+(cur===x.id?" on":"")+(AUJ===x.id?" auj":"")+'" data-d="'+x.id+'" style="'+cvar(x.c)+';flex-grow:'+x.mn.toFixed(1)+'" aria-pressed="'+(cur===x.id)+'" aria-label="'+esc(x.d+(AUJ===x.id?", aujourd'hui":"")+(x.mn?", "+fmt(x.mn)+" milles":", à quai"))+'"><b>'+esc(x.d.slice(0,2))+'</b><small>'+(x.mn?fmt(x.mn)+'<i>MN</i>':"à quai")+'</small></button>').join("");
   $("dayBar").insertAdjacentHTML("afterbegin",'<button class="dseg dall'+(!cur?" on":"")+'" data-d="" style="--c:#14a8bd;--t:#06202f" aria-label="Toute la semaine"><b>'+DAYS.filter(d=>d.id!==VOYAGE.roles.dernier).length+' j</b><small>tout</small></button>');
   $("dayBar").insertAdjacentHTML("beforeend",'<button class="dseg dtop'+(cur==="top"?" on":"")+'" data-d="top" style="--c:#d99a00;--t:#06202f" aria-label="Les incontournables"><b>★</b><small>top</small></button>');
   /* la barre peut dépasser de l'écran : le jour choisi reste visible */

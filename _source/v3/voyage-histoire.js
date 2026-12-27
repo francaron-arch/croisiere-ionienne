@@ -23,8 +23,24 @@ function hiJ(mode,f){return new Promise((oui,non)=>{const o=indexedDB.open("ion2
   o.onsuccess=()=>{const db=o.result;try{const t=db.transaction("a",mode),r=f(t.objectStore("a"));t.oncomplete=()=>{db.close();oui(r&&r.result)};t.onabort=()=>{db.close();non(t.error)}}catch(e){db.close();non(e)}}})}
 const hiPlage=()=>IDBKeyRange.bound(hiVoy()+"/",hiVoy()+"/\uffff"),hiAutre=x=>!x.k.startsWith(hiVoy()+"/");
 let HIN=0;
-function hiNote(col,geste,v,id){const e=hiAttente(col,geste,v,(Array.isArray(DATA[col])?DATA[col]:[]).find(x=>x&&x.id===id));if(!e||HI.ferme||!ST.histoire)return;
-  hiJ("readwrite",s=>s.put(Object.assign(e,{at:now()}),hiVoy()+"/"+now()+"-"+String(++HIN).padStart(4,"0")+rid(4))).then(hiRange).catch(()=>{/* téléphone sans rangement : comme avant */})}
+const HIDEBUT=now(); /* une note plus vieille vient d'une ouverture précédente */
+/* rend la suite à appeler une fois l'écriture faite : elle reçoit l'identifiant d'un ajout */
+function hiNote(col,geste,v,id,fusion){const e=hiAttente(col,geste,v,(Array.isArray(DATA[col])?DATA[col]:[]).find(x=>x&&x.id===id))||(hiQuoi(col)?{quoi:hiQuoi(col),texte:"",img:"",muet:true}:null);if(!e||HI.ferme||!ST.histoire)return 0; /* muet : rien à montrer, mais la fiche a changé (#423) */
+  return r=>{const i=id||r,k=hiVoy()+"/"+now()+"-"+String(++HIN).padStart(4,"0")+rid(4);if(typeof i==="string")Object.assign(e,{ou:[col,i],veut:hiVeut(geste,v,fusion)});
+    hiJ("readwrite",s=>s.put(Object.assign(e,{at:now()}),k)).then(()=>{hiRange();
+      /* « su » : la base a répondu pendant que l'appli était ouverte, un refus a déjà été annoncé (ST.onError) */
+      return ST.confirmed&&ST.confirmed().then(()=>hiJ("readwrite",s=>{s.get(k).onsuccess=q=>{const x=q.target.result;if(x)s.put(Object.assign(x,{su:true}),k)}}))}).catch(()=>{/* téléphone sans rangement : comme avant */})}}
+/* Après la réouverture (#423) : ce qui attendait encore quand l'appli s'est fermée est-il bien dans la base ? Une fiche que l'on
+   vient de retoucher n'est pas regardée : son refus s'annonce tout seul. Une panne de lecture remonte : on réessaiera. */
+async function hiReverifie(L,v){const cle=x=>x.ou.join("/"),neuves=l=>l.filter(x=>x.k.startsWith(v+"/")&&x.ou&&x.at>=HIDEBUT).map(cle),
+    su=x=>x.su||L.some(y=>y.su&&y.ou&&y.at>=x.at&&cle(y)===cle(x)), /* la file part dans l'ordre : une réponse vaut pour ce qui précède */
+    A=L.filter(x=>x.ou&&x.veut&&x.at<HIDEBUT&&!su(x));if(!A.length||!ST.relire)return;
+  const lus={};for(const c of new Set(A.map(cle)))try{lus[c]=await ST.relire(...A.find(x=>cle(x)===c).ou,v)}catch(e){if(!e||e.code!=="permission-denied")throw e}
+  const N=neuves(await hiNotes(true)),P=hiPerdues(A,lus).filter(x=>!N.includes(cle(x)));if(!P.length)return;
+  console.warn("écriture refusée après une fermeture : "+P.length);
+  /* appli cachée : on attend qu'elle revienne, et les notes avec nous */
+  if(document.visibilityState!=="visible")await new Promise(o=>{const f=()=>{if(document.visibilityState!=="visible")return;document.removeEventListener("visibilitychange",f);o()};document.addEventListener("visibilitychange",f)});
+  toast(hiDitPerdues(P)+(v===hiVoy()?"":", dans un autre voyage"),10000)}
 /* lus avec leur clé : [{k, quoi, texte, img, at, refuse}] ; tout : ceux de tous les voyages de ce téléphone */
 async function hiNotes(tout){const L=[];await hiJ("readonly",s=>{const c=s.openCursor(tout?null:hiPlage());c.onsuccess=()=>{const x=c.result;if(x){L.push(Object.assign({k:x.key},x.value));x.continue()}}});return L}
 /* relue avant d'être effacée : une autre fenêtre a pu la marquer « refuse » entre-temps */
@@ -34,13 +50,13 @@ const hiOteNote=(s,k)=>{s.get(k).onsuccess=e=>{const x=e.target.result;if(x&&!x.
    regarde donc maintenant s'il est rangé ; plus tard, le skipper a pu le rouvrir, et tout aurait l'air d'être passé. */
 async function hiRange(){if(HI.range||HI.ferme||!ST||!ST.confirmed||!ST.histoire)return;HI.range=true;let encore=false;
   try{await retryWait(1500);const T=(await hiNotes(true)).filter(x=>!x.refuse),L=T.filter(x=>!hiAutre(x));if(T.length)await ST.confirmed();
-    for(const v of new Set(T.filter(hiAutre).map(x=>x.k.slice(0,x.k.indexOf("/")))))try{const a=await ST.histoire.etatDe(v),N=T.filter(x=>x.k.startsWith(v+"/"));
-      await hiJ("readwrite",s=>{N.forEach(({k,...x})=>{if(a&&a.p!==ST.uid)s.put(Object.assign(x,{refuse:true}),k);else hiOteNote(s,k)})})}catch(_){/* pas de réponse : ses notes restent */}
+    for(const v of new Set(T.filter(hiAutre).map(x=>x.k.slice(0,x.k.indexOf("/")))))try{const a=await ST.histoire.etatDe(v),N=T.filter(x=>x.k.startsWith(v+"/"));if(!a)await hiReverifie(N,v);
+      await hiJ("readwrite",s=>{N.forEach(({k,...x})=>{if(a&&a.p!==ST.uid&&!x.muet)s.put(Object.assign(x,{refuse:true}),k);else hiOteNote(s,k)})})}catch(_){/* pas de réponse : ses notes restent */}
     if(L.length){const m=await ST.histoire.etat();
-      if(m)hiRecu(m);else if(!HI.ferme){await hiJ("readwrite",s=>{L.forEach(x=>hiOteNote(s,x.k))});encore=(await hiNotes()).some(x=>!x.refuse)}}}
+      if(m)hiRecu(m);else if(!HI.ferme){await hiReverifie(L,hiVoy());await hiJ("readwrite",s=>{L.forEach(x=>hiOteNote(s,x.k))});encore=(await hiNotes()).some(x=>!x.refuse)}}}
   catch(_){/* pas de réponse : ce qui est noté reste ; on reprend à la prochaine écriture, au retour du réseau ou à l'ouverture */}
   HI.range=false;if(encore)hiRange()}
-async function hiRefuse(){const L=(await hiNotes()).filter(x=>!x.refuse);if(L.length)await hiJ("readwrite",s=>{L.forEach(({k,...x})=>s.put(Object.assign(x,{refuse:true}),k))})}
+async function hiRefuse(){const L=(await hiNotes()).filter(x=>!x.refuse);if(L.length)await hiJ("readwrite",s=>{L.forEach(({k,...x})=>{if(x.muet)s.delete(k);else s.put(Object.assign(x,{refuse:true}),k)})})}
 
 /* ---------- base ---------- */
 /* mode démo : la marque est une note du téléphone (ion27:histl:<clé>), partagée entre les fenêtres. Pannes d'essai, note
@@ -48,6 +64,8 @@ async function hiRefuse(){const L=(await hiNotes()).filter(x=>!x.refuse);if(L.le
 function hiOutils(){if(ST.histoire||ST.mode!=="local"||LS.get("ion27:histpanne")==="fb")return;const c="ion27:histl:"+TK,lu=()=>{try{return JSON.parse(LS.get(c))}catch(_){return null}},
     net=()=>{if(!navigator.onLine)throw{code:"unavailable"};if(LS.get("ion27:histpanne")==="1")throw{code:"timeout"}},
     chef=async()=>{net();if(!ST.isGoogle())throw{code:"google"};if(await ST.getOwner()!==ST.uid)throw{code:"pas-chef"}};
+  /* note d'essai ion27:relire = « 1 » : lecture en panne */
+  ST.relire=async(c,id,v)=>{net();if(LS.get("ion27:relire")==="1")throw{code:"unavailable"};return(JSON.parse(LS.get("ion27db:"+(v||TK).replace(/^rec_/,""))||"{}")[c]||{})[id]||null};
   ST.histoire={async etat(){net();return lu()},async etatDe(v){net();try{return JSON.parse(LS.get("ion27:histl:"+v.replace(/^rec_/,"")))}catch(_){return null}},
     async enlever(L){await chef();const n="ion27db:"+TK,db=JSON.parse(LS.get(n)||"{}");L.forEach(([c,id])=>{if(db[c])delete db[c][id]});LS.set(n,JSON.stringify(db))},
     suivre(cb){const dit=()=>{if(navigator.onLine)cb(lu())};setTimeout(dit);addEventListener("online",dit);addEventListener("storage",e=>{if(e.key&&e.key.endsWith(c))dit()});return()=>{}},
@@ -64,7 +82,8 @@ function hiBranche(){if(!ST||ST.hi)return;ST.hi=true;hiOutils();
     if(navigator.userActivation&&navigator.userActivation.isActive)setTimeout(()=>toast(HILECT,6000),0)},
     geste={set:"set",add:"set",upd:"upd",del:"del"};
   hiEnveloppe(ST,()=>HI.mien,m=>{if(m!=="plus")non();return m==="add"?rid(12):undefined},(m,a)=>{
-    if(geste[m])hiNote(a[0],geste[m],m==="add"?a[1]:a[2],m==="add"?"":a[1]);else if(m==="move")hiNote(a[1],"set",a[3])});
+    if(geste[m])return hiNote(a[0],geste[m],m==="add"?a[1]:a[2],m==="add"?"":a[1],m==="set"&&a[3]);if(m==="move")return hiNote(a[1],"set",a[3],a[2]);
+    if(m!=="lot")return 0;const F=a[0].map(([c,id,v,f])=>hiNote(c,v?"set":"del",v,id,f)).filter(Boolean);return()=>F.forEach(f=>f())});
   /* rangée : un formulaire n'est pas envoyé, sinon plusieurs se vident ou disent « Enregistré ». Restent la recherche et la remarque. */
   document.addEventListener("submit",e=>{if(!HI.mien||!e.target.closest("#crewP,#infoP,#sheet,#secP")||/^(xpG|xpF|retF|visF|cvF)$/.test(e.target.id))return;e.preventDefault();e.stopImmediatePropagation();non()},true);
   /* un fb.js resté de la version d'avant : ni marque, ni notes, mais la croisière marche */

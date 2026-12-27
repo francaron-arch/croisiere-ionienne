@@ -1,5 +1,5 @@
 //~ Passer la croisière en historique (3.0, ticket 407) : règles pures. Testées par unit.js (U407x).
-//~ Sommaire : textes d'un voyage passé (filtre, par jour) · croisière → voyage au format 1 · comparer la copie · qui perd l'accès · ajout en attente · lecture seule.
+//~ Sommaire : textes d'un voyage passé (filtre, par jour) · croisière → voyage au format 1 · comparer la copie · qui perd l'accès · ajout en attente · refus après une fermeture · lecture seule.
 /* Ni écran, ni base, ni téléphone. Que des déclarations « function » (voir voyage-format.js). */
 
 /* ---------- textes ----------
@@ -84,28 +84,49 @@ function hiPerdent(equipiers,designees){return Math.max(0,equipiers-designees)}
    Ce qu'une écriture de l'équipage contient de lisible, pour le rendre si la base la refuse. null : rien à rendre
    (réglage, badge, compteur). geste : "set", "upd", "del" ; d : la fiche touchée telle que le téléphone la connaît, pour
    dire de quoi il s'agit quand l'écriture ne porte qu'un choix. */
-function hiAttente(col,geste,v,d){const N={ideas:"Idée",polls:"Vote ou sondage",bring:"À apporter",docs:"Info pratique",envies:"Envie",carnetp:"Souvenir",carnet:"Souvenir",notes:"Note",days:"Journée",prog:"Escale",news:"Annonce",boat:"Bateau"};
-  if(!Object.prototype.hasOwnProperty.call(N,col))return null;const nom=String(d&&(d.t||d.q||d.text||d.title)||"").trim().slice(0,200),dit=x=>({quoi:N[col],texte:nom?x+" : "+nom:x,img:""});if(geste==="del")return dit("Suppression demandée");
+/* les dossiers suivis, et leur nom à l'écran */
+function hiQuoi(col){const N={ideas:"Idée",polls:"Vote ou sondage",bring:"À apporter",docs:"Info pratique",envies:"Envie",carnetp:"Souvenir",carnet:"Souvenir",notes:"Note",days:"Journée",prog:"Escale",news:"Annonce",boat:"Bateau"};return Object.prototype.hasOwnProperty.call(N,col)?N[col]:""}
+function hiAttente(col,geste,v,d){const quoi=hiQuoi(col);if(!quoi)return null;const nom=String(d&&(d.t||d.q||d.text||d.title)||"").trim().slice(0,200),dit=x=>({quoi,texte:nom?x+" : "+nom:x,img:""});if(geste==="del")return dit("Suppression demandée");
   if(geste==="upd"&&v&&typeof v==="object")for(const k of Object.keys(v)){if(col==="bring"&&k==="who")return dit(v.who?"Je m'en occupe":"Je ne m'en occupe plus");
     if(/^votes\./.test(k)){const c=d&&Array.isArray(d.opts)&&d.opts[v[k]];return dit(v[k]===null?"Mon vote retiré":"Mon vote"+(typeof c==="string"?" « "+c.slice(0,120)+" »":""))}
     if(/^(likes|nons)\./.test(k)&&v[k])return dit(k[0]==="l"?"Ça me tente":"Ça ne me tente pas")}
   const L=[];let img="";const va=(x,n)=>{if(typeof x==="string"){if(/^data:image\//.test(x))img=img||x;else if(x.trim()&&L.length<12)L.push(x.trim().slice(0,1200))}else if(x&&typeof x==="object"&&n<3)for(const k of Object.keys(x))if(!/^(by|id|who|day|near|cat|at|s|r|ex|likes|votes|spot|ph|maj|type|who|url)$/.test(k))va(x[k],n+1)};
   va(v,0);if(!L.length&&!img&&col!=="polls"&&col!=="envies"&&col!=="ideas")return null;
-  return{quoi:N[col],texte:L.join(" · ")||(img?"":dit("Un choix, sans texte").texte),img}}
+  return{quoi,texte:L.join(" · ")||(img?"":dit("Un choix, sans texte").texte),img}}
+
+/* ---------- refus arrivé après une fermeture (#423) ----------
+   Firebase ne prévient que la page qui a écrit : fermée puis rouverte, l'appli voit l'écriture refusée disparaître sans un
+   mot. On retient donc ce que la base devrait montrer (hiVeut), et on le compare à ce qu'elle montre une fois la file
+   vidée (hiPerdues). Des empreintes, pas les textes ni les photos : la note contient déjà ce qui est lisible.
+   Seuls les champs écrits comptent ; un objet vide ne dit rien, d'autres ont pu le remplir. */
+function hiVeut(geste,v,fusion){if(geste==="del")return{m:"del"};const f={},va=(o,p)=>{for(const k of Object.keys(o||{})){const x=o[k];if(x===undefined)continue;
+    if(x&&typeof x==="object"&&!Array.isArray(x))va(x,p+k+".");else f[p+k]=cvEmpreinte(cvJ(x))}};
+  va(v,"");return{m:geste==="set"&&!fusion?"set":"maj",f}}
+/* Une note « muet » (un jour changé, un lieu retiré : rien de lisible) compte autant que les autres ; la phrase garde le texte de
+   celle d'avant. L : notes {ou: [dossier, id], veut, …}, de la plus vieille à la plus récente ; lus : "dossier/id" → fiche lue sur le serveur,
+   null si elle n'existe pas, absente si on n'a pas pu la lire. Rend la dernière note de chaque fiche où il manque quelque chose. */
+function hiPerdues(L,lus){const D={};
+  for(const x of L){const c=x.ou.join("/"),a=D[c],w=x.veut,dite=x.muet&&a?a.x:x;if(w.m==="del"){D[c]={x:dite,la:false,f:{}};continue}
+    const f=w.m==="maj"&&a?a.f:{};
+    for(const p of Object.keys(w.f)){for(const q of Object.keys(f))if(q.startsWith(p+".")||p.startsWith(q+"."))delete f[q];f[p]=w.f[p]}
+    D[c]={x:dite,la:true,f}}
+  return Object.keys(D).filter(c=>{const d=lus[c],w=D[c];if(d===undefined)return false;if(!d||!w.la)return!!d!==w.la;
+    return Object.keys(w.f).some(p=>{const v=p.split(".").reduce((o,k)=>o&&typeof o==="object"?o[k]:undefined,d);return v===undefined||cvEmpreinte(cvJ(v))!==w.f[p]})}).map(c=>D[c].x)}
+function hiDitPerdues(P){const x=P[P.length-1];return"Échec : "+(P.length>1?P.length+" changements faits plus tôt n'ont pas été enregistrés":"un changement fait plus tôt n'a pas été enregistré")+" ("+[x.quoi,String(x.texte||"").slice(0,80)].filter(Boolean).join(" · ")+(P.length>1?"…":"")+")"}
 
 /* ---------- lecture seule ----------
    S : l'accès à la base (fb.js, ou la démo). Tout ce que S sait faire est arrêté quand la croisière est rangée, SAUF la liste
    ci-dessous : une nouvelle façon d'écrire est donc arrêtée d'office, même oubliée ici. U4075 vérifie sur le vrai code de la
    base que rien de cette liste n'écrit dans la croisière, hors compte du skipper, et que toute méthode est connue. */
-function hiLibres(){return["sub","suisContenu","confirmed","usageSemaine","getOwner","isDevice","chefDe","ficheChef","jeton","isGoogle","email","onError", /* lire */
+function hiLibres(){return["sub","suisContenu","relire","confirmed","usageSemaine","getOwner","isDevice","chefDe","ficheChef","jeton","isGoogle","email","onError", /* lire */
   "google","unlink","addDevice","claimOwner","regSkipper", /* le compte du skipper, pas la croisière */
   "ouvrirVoyages","creerVoyage"]} /* d'autres voyages */
 /* celles qui ne rendent rien (add : un identifiant) ; les autres rendent une promesse, refusée avec le code « historique » */
 function hiMuettes(){return["set","add","upd","del","move","lot","plus"]}
-/* rangee() : lecture seule ? ; refus(m) : le dire, et rendre ce qu'une muette rend ; note(m, a) : une fois par geste muet */
+/* rangee() : lecture seule ? ; refus(m) : le dire, et rendre ce qu'une muette rend ; note(m, a) : une fois par geste muet, avant lui ; peut rendre une fonction, appelée après avec ce que le geste a rendu (l'identifiant d'un ajout) */
 function hiEnveloppe(S,rangee,refus,note){let dans=false;
   Object.keys(S).forEach(m=>{const f=S[m],muette=hiMuettes().indexOf(m)>=0;if(typeof f!=="function"||hiLibres().indexOf(m)>=0)return;
     S[m]=(...a)=>{if(rangee()&&!(m==="confirme"&&a[0]==="retours")){const r=refus(m);return muette?r:Promise.reject({code:"historique"})} /* une remarque reste permise */
       if(!muette)return f(...a);
-      if(!dans)note(m,a);const d=dans;dans=true; /* un ajout passe parfois lui-même par « set » : une seule note par geste */
-      try{return f(...a)}finally{dans=d}}})}
+      const suite=dans?0:note(m,a),d=dans;dans=true; /* un ajout passe parfois lui-même par « set » : une seule note par geste */
+      try{const r=f(...a);if(typeof suite==="function")suite(r);return r}finally{dans=d}}})}

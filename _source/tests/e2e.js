@@ -94,6 +94,8 @@ async function carnet(p) {
   if (!(await cls(p, '#infoP', 'on'))) { await p.$eval('#infoB', e => e.click()); await sleep(500); }
   await p.$eval('#itabs [data-t="carnet"]', e => e.click()); await sleep(500);
 }
+/* le formulaire des résas ne s'ouvre qu'à la demande (#472) */
+const docNew = async p => { await p.$eval('#crB [data-a2="docN"]', e => e.click()); await sleep(200); };
 async function ctab(p, tab) {
   if (!(await has(p, '#crT [data-ct="' + tab + '"]'))) { /* rubrique d'un autre onglet : l'ouvrir d'abord */
     const g = { ideas: 'idees', polls: 'idees', bring: 'listes', crew: 'groupe', docs: 'groupe', jeu: 'jeu' }[tab];
@@ -403,7 +405,7 @@ T('E13', 'Texte piégé (annonce, apport, idée) : affiché tel quel, jamais ex�
   return p;
 });
 T('E7', 'Résas & infos : ajouter, modifier, supprimer', async () => {
-  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p, 'docs');
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p, 'docs'); await docNew(p);
   await p.type('#crB form[data-f="doc"] [name="t"]', 'Vol test Orly'); await p.type('#crB form[data-f="doc"] [name="ref"]', 'ABC123'); await p.click('#crB form[data-f="doc"] button:not([type="button"])'); await sleep(400);
   ok(/Vol test Orly/.test(await txt(p, '#crB')), 'résa non ajoutée');
   await p.click('#crB [data-a2="docE"]'); await sleep(300); ok(/Modifier/.test(await txt(p, '#crB')), 'formulaire de modification absent');
@@ -2640,9 +2642,9 @@ T('E256', 'Lien visiteur : jamais une photo de l\'équipage (photo d\'exemple cr
 T('E62', 'Fermer un formulaire rempli demande confirmation ; vide, non (#158)', async () => {
   const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW } });
   let reponse = false, demandes = 0; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes++; reponse ? d.accept() : d.dismiss(); });
-  await crew(p, 'docs'); await p.click('#crX'); await sleep(600);
+  await crew(p, 'docs'); await docNew(p); await p.click('#crX'); await sleep(600);
   ok(!demandes && !(await cls(p, '#crewP', 'on')), 'formulaire vide : question posée');
-  await crew(p, 'docs'); await p.type('#crB form[data-f="doc"] input[name="t"]', 'Vol aller');
+  await crew(p, 'docs'); await docNew(p); await p.type('#crB form[data-f="doc"] input[name="t"]', 'Vol aller');
   await p.click('#crX'); await sleep(600);
   ok(demandes === 1 && await cls(p, '#crewP', 'on'), 'fermé malgré « Annuler »');
   await retour(p); ok(demandes === 2 && await cls(p, '#crewP', 'on'), 'le « retour » ferme sans demander');
@@ -2805,7 +2807,7 @@ T('E71', 'Visiteur : aucun montant dans Trajet, Le bateau et Vérifié ; l\'équ
 T('E72', 'Résa, vote et annonce en cours : tous les champs restent quand un autre écrit (#139)', async () => {
   const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW, polls: {} } });
   const val = (f, n) => p.$eval('#crB form[data-f="' + f + '"] [name="' + n + '"]', e => e.value);
-  await crew(p, 'docs');
+  await crew(p, 'docs'); await docNew(p);
   await p.select('#crB form[data-f="doc"] [name="cat"]', 'taxi'); await p.select('#crB form[data-f="doc"] [name="who"]', 'lea');
   await p.type('#crB form[data-f="doc"] [name="t"]', 'Taxi aéroport'); await p.type('#crB form[data-f="doc"] [name="ref"]', 'AB12'); await p.type('#crB form[data-f="doc"] [name="note"]', 'Porte 3');
   await p.$eval('#crB form[data-f="doc"] [name="note"]', e => e.setSelectionRange(2, 2));
@@ -2815,11 +2817,12 @@ T('E72', 'Résa, vote et annonce en cours : tous les champs restent quand un aut
   ok(l.join('|') === 'taxi|lea|Taxi aéroport|AB12|Porte 3', 'champs perdus : ' + l.join('|'));
   await p.keyboard.type('X'); ok(await val('doc', 'note') === 'PoXrte 3', 'curseur déplacé : ' + await val('doc', 'note'));
   await p.$eval('#crB form[data-f="doc"]', f => f.requestSubmit()); await sleep(600);
-  ok(await val('doc', 't') === '' && /Taxi aéroport/.test(await txt(p, '#crB .docs')), 'formulaire pas vidé après l\'envoi');
+  ok(!(await has(p, '#crB form[data-f="doc"]')) && /Taxi aéroport/.test(await txt(p, '#crB .docs')), 'pas revenu à la liste après l\'envoi');
+  await docNew(p); ok(await val('doc', 't') === '', 'formulaire pas vidé après l\'envoi');
   /* résa modifiée puis validée au clavier : l'ancien texte ne revient pas dans « Ajouter » */
   await p.$eval('#crB [data-a2="docE"][data-id="d9"]', e => e.click()); await sleep(400);
   await p.focus('#crB form[data-f="doc"] [name="t"]'); await p.keyboard.press('End'); await p.keyboard.type(' bis'); await p.keyboard.press('Enter'); await sleep(600);
-  ok(await val('doc', 't') === '' && /Vol de Léa bis/.test(await txt(p, '#crB .docs')), 'ancien titre revenu : ' + await val('doc', 't'));
+  ok(/Vol de Léa bis/.test(await txt(p, '#crB .docs')), 'titre pas modifié'); await docNew(p); ok(await val('doc', 't') === '', 'ancien titre revenu : ' + await val('doc', 't'));
   await ctab(p, 'polls'); await p.type('#crB form[data-f="poll"] [name="q"]', 'Dîner ?'); await p.type('#crB form[data-f="poll"] [name="o"]', 'Port');
   await arrive(p, db => { db.polls = { p1: { q: 'Autre vote', opts: ['a', 'b'], votes: {}, by: 'lea', at: 1, closed: false } }; });
   ok(await val('poll', 'q') === 'Dîner ?' && await val('poll', 'o') === 'Port', 'vote perdu');
@@ -2852,14 +2855,14 @@ T('E74', 'Changer de rubrique avec un formulaire rempli demande confirmation (#1
   const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: CREW, docs: { d1: { cat: 'vol', t: 'Vol', by: 'paul', at: 1 } } } });
   let reponse = false, demandes = 0; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes++; reponse ? d.accept() : d.dismiss(); });
   await crew(p, 'docs'); const T1 = '#crB form[data-f="doc"] [name="t"]';
-  await p.$eval('#crT [data-ct="crew"]', e => e.click()); await sleep(300); await p.$eval('#crT [data-ct="docs"]', e => e.click()); await sleep(300);
-  ok(!demandes, 'question posée sans saisie');
+  await docNew(p); await p.$eval('#crT [data-ct="crew"]', e => e.click()); await sleep(300); await p.$eval('#crT [data-ct="docs"]', e => e.click()); await sleep(300);
+  ok(!demandes, 'question posée sans saisie'); await docNew(p);
   await p.type(T1, 'Taxi'); const garde = async (s, n) => { await p.$eval(s, e => e.click()); await sleep(300); ok(demandes === n && await p.$eval(T1, e => e.value).catch(() => '') === 'Taxi', s + ' : saisie perdue ou pas de question (' + demandes + ')'); };
   await garde('#crT [data-ct="crew"]', 1); await garde('#crT [data-cg="listes"]', 2); await garde('#crB [data-a2="docE"]', 3);
   await garde('#crT [data-ct="docs"]', 3); await garde('#crT [data-cg="groupe"]', 3); /* même rubrique : rien à perdre */
   reponse = true; await p.$eval('#crT [data-cg="listes"]', e => e.click()); await sleep(300);
   ok(demandes === 4 && await has(p, '#crB form[data-f="bring"]'), 'pas changé après accord');
-  await ctab(p, 'docs'); ok(await p.$eval(T1, e => e.value) === '', 'saisie abandonnée revenue');
+  await ctab(p, 'docs'); await docNew(p); ok(await p.$eval(T1, e => e.value) === '', 'saisie abandonnée revenue');
   return p;
 });
 T('E75', 'Données abîmées : chaque onglet s\'ouvre quand même (#145)', async () => {
@@ -2894,7 +2897,7 @@ T('E77', 'Lien touché alors que l\'appli est ouverte : on rejoint l\'équipage 
   /* saisie en cours : refus, rien n'est perdu ; accord, on change de voyage */
   await p.evaluate(() => { localStorage.setItem('ion27db:demo', JSON.stringify({ crew: { paul: { name: 'Paul' } } })); localStorage.setItem('ion27:me:demo', 'paul'); }); await p.reload(); await sleep(1500);
   let reponse = false, demandes = 0; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes++; reponse ? d.accept() : d.dismiss(); });
-  await crew(p, 'docs'); await p.type('#crB form[data-f="doc"] [name="t"]', 'Taxi');
+  await crew(p, 'docs'); await docNew(p); await p.type('#crB form[data-f="doc"] [name="t"]', 'Taxi');
   await p.evaluate(() => { location.hash = 'k=autre'; }); await sleep(1200);
   ok(demandes === 1 && await p.$eval('#crB form[data-f="doc"] [name="t"]', e => e.value).catch(() => '') === 'Taxi' && await cls(p, '#crewP', 'on'), 'refus : saisie perdue ou panneau fermé (' + demandes + ')');
   ok(/#k=demo$/.test(p.url()), 'adresse restée sur l\'autre voyage : ' + p.url().split('#')[1]);
@@ -3397,7 +3400,7 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
   /* « retour » du téléphone : depuis le cadre, on revient à l'accueil */
   await p.goBack(); await sleep(700); ok(!(await cls(p, '#crewP', 'on')) && !(await cls(p, '#splash', 'off')), 'retour : pas revenu à l\'accueil');
   /* les vols se notent toujours dans Résas & infos (#280) */
-  await crew(p, 'docs'); await p.select('#crB form[data-f="doc"] [name="cat"]', 'vol'); await p.type('#crB form[data-f="doc"] [name="t"]', 'Vol aller'); await p.click('#crB form[data-f="doc"] .acts .btn:not(.s)'); await sleep(500); ok(/Vol aller/.test(await txt(p, '#crB .docs')), 'vol pas noté'); await p.click('#crX'); await sleep(500);
+  await crew(p, 'docs'); await docNew(p); await p.select('#crB form[data-f="doc"] [name="cat"]', 'vol'); await p.type('#crB form[data-f="doc"] [name="t"]', 'Vol aller'); await p.click('#crB form[data-f="doc"] .acts .btn:not(.s)'); await sleep(500); ok(/Vol aller/.test(await txt(p, '#crB .docs')), 'vol pas noté'); await p.click('#crX'); await sleep(500);
   await p.click('#todoH [data-todo="votes"]'); await sleep(500); ok(/Les votes/.test(await txt(p, '#crB h2')), 'votes'); await p.click('#crX'); await sleep(500);
   await p.click('#todoH [data-todo="sac"]'); await sleep(500); ok(await cls(p, '#sacP', 'on'), 'sac'); await p.click('#inX'); await sleep(500);
   /* depuis le barème de #410, tout raté laisse des points à prendre : le quiz reste proposé */
@@ -3548,7 +3551,7 @@ T('E109', 'Finitions : un seul nom d\'espace, « Nydri », Résas en liste d\'ab
   await open(p, { me: 'paul', db, query: '?local&phase=prep' }); ok(/^Espace équipage/.test(await txt(p, '#goCrew')), 'accueil : ' + await txt(p, '#goCrew'));
   ok((await p.$eval('#crewB', e => e.getAttribute('aria-label'))) === 'Espace équipage' && (await p.$eval('#infoB', e => e.getAttribute('aria-label'))) === (await txt(p, '#goInfo')), 'noms différents');
   ok((await p.$eval('#toast', e => e.getAttribute('role'))) === 'status', 'message non annoncé'); ok(!/Nidri/.test(await p.evaluate(() => document.documentElement.innerHTML)), 'Nidri');
-  await enter(p); await crew(p, 'docs'); ok(await p.evaluate(() => !!(document.querySelector('#crB .docs').compareDocumentPosition(document.querySelector('#crB form')) & 4)), 'formulaire avant la liste');
+  await enter(p); await crew(p, 'docs'); ok(await has(p, '#crB .docs') && !(await has(p, '#crB form')), 'formulaire affiché sans avoir été demandé');
   const w = await p.$eval('#crewP', e => { e.scrollLeft = 99; return [e.scrollLeft, Math.max(...[...e.querySelectorAll('.docs *')].map(x => x.getBoundingClientRect().right))]; }); ok(w[0] === 0 && w[1] <= 361, 'panneau de côté : ' + w); await shot(p, 'E109');
   await p.click('#crB [data-a2="docN"]'); await sleep(700); ok(await p.evaluate(() => document.activeElement.name === 't'), 'ajout : champ pas atteint'); ok((await p.$eval('#crB [name="cat"]', e => e.value)) === 'autre', 'type par défaut');
   return p;
@@ -3929,7 +3932,7 @@ T('E153', 'Sans invitation : l\'accueil le dit et propose de coller le lien ; ni
   await p.setOfflineMode(true); await p.evaluate(() => window.dispatchEvent(new Event('offline'))); await sleep(200);
   ok(await vis(p, '#lienOff') && /réseau pour rejoindre/.test(await txt(p, '#lienOff')), 'hors ligne non signalé');
   await p.setOfflineMode(false); await p.evaluate(() => window.dispatchEvent(new Event('online')));
-  await p.click('#lienB'); await p.type('#lienF input', 'https://exemple/#v=abc'); await p.$eval('#lienF button', e => e.click()); await sleep(400);
+  await p.click('#lienB'); await p.type('#lienF input', 'https://exemple/voyage'); await p.$eval('#lienF button', e => e.click()); await sleep(400);
   ok(/pas un lien d'invitation/.test(await txt(p, '#toast')), 'aucun message : ' + await txt(p, '#toast'));
   ok(await vis(p, '#lienF') && !(await p.evaluate(() => localStorage.getItem('ion27:k'))), 'quelque chose a changé');
   await p.$eval('#lienF input', e => { e.value = 'Viens ! https://exemple/#k=demo'; }); await p.$eval('#lienF button', e => e.click()); await sleep(1800);
@@ -3944,6 +3947,101 @@ T('E153', 'Sans invitation : l\'accueil le dit et propose de coller le lien ; ni
   ok(await vis(s, '#urgTop'), 'Urgences pas en haut sur petit écran'); await noOverflow(s, 'petit écran');
   await s.$eval('#lienB', e => e.scrollIntoView()); await s.click('#lienB'); ok(await vis(s, '#lienF input'), 'bouton recouvert sur petit écran');
   return s;
+});
+
+/* ---------- lien d'invitation coupé (#282) ----------
+   En démo, un voyage vide est normal : la note d'essai ion27:verif demande la même vérification que la vraie base. */
+const verif = p => p.evaluate(() => localStorage.setItem('ion27:verif', '1')), clef = p => p.evaluate(() => localStorage.getItem('ion27:k'));
+const colle = async (p, l, ms = 3500) => { await p.click('#lienB'); await p.type('#lienF input', l); await p.$eval('#lienF button', e => e.click()); await sleep(ms); };
+const FAUXLIEN = /ne mène à aucun voyage/;
+T('E282', 'Lien coupé collé : l\'appli dit qu\'il ne mène à aucun voyage et laisse recoller ; bon lien : on rejoint ; lien visiteur : la vue visiteur (#282)', async () => {
+  const p = await page(); await open(p, { hash: 'x', db: { crew: CREW } }); await verif(p);
+  await colle(p, 'https://exemple.test/#k=dem');
+  ok(FAUXLIEN.test(await txt(p, '#lienH')) && /coupé/.test(await txt(p, '#lienH')), 'pas dit : ' + await txt(p, '#lienH')); ok(await clef(p) === null && !/k=/.test(p.url()), 'clé fausse gardée : ' + await clef(p) + ' ' + p.url()); ok(await vis(p, '#lienB') && !(await cls(p, '#whoM', 'on')), 'on ne peut pas recoller');
+  await shot(p, 'E282-coupe'); await noOverflow(p, 'accueil');
+  await p.$eval('#goCrew', e => e.click()); await sleep(500); ok(FAUXLIEN.test(await txt(p, '#crB')) && await has(p, '#joinF'), 'espace équipage : ' + (await txt(p, '#crB')).slice(0, 200)); await p.click('#crX'); await sleep(400);
+  await colle(p, 'Viens ! https://exemple.test/#k=demo'); ok(await clef(p) === 'demo' && !(await vis(p, '#lienH')), 'bon lien pas rejoint : ' + await txt(p, '#lienH')); ok(!(await p.evaluate(() => localStorage.getItem('ion27:avant'))), 'bon lien : note restée'); await sleep(2500); ok(await cls(p, '#whoM', 'on'), 'prénom pas demandé sur le bon lien'); await p.keyboard.press('Escape');
+  await p.reload(); await sleep(1500); ok(await clef(p) === 'demo' && !FAUXLIEN.test(await txt(p, '#lienH') + await txt(p, '#toast')), 'message revenu');
+  await p.ctx.close();
+  const v = await page(); await open(v, { hash: 'x' }); await verif(v); await colle(v, 'https://exemple.test/#v=vistest', 2500);
+  ok(await cls(v, 'html', 'isVis') && !(await clef(v)), 'vue visiteur pas ouverte : ' + v.url()); return v;
+});
+T('E2820', 'Lien coupé touché sur un téléphone déjà relié : il garde son voyage, son prénom et ses données, et l\'appli le dit (#282)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW, bring: { b1: { t: 'Masque', at: 1 } } } }); await verif(p);
+  await p.evaluate(() => { location.hash = 'k=dem'; }); await sleep(4000);
+  ok(await clef(p) === 'demo' && FAUXLIEN.test(await txt(p, '#toast')) && /gardes ton voyage/.test(await txt(p, '#toast')), 'pas revenu ou pas dit : ' + await clef(p) + ' · ' + await txt(p, '#toast')); ok(/Paul/.test(await txt(p, '#splash')), 'prénom perdu');
+  await crew(p, 'bring'); ok(/Masque/.test(await txt(p, '#crB')), 'données perdues'); await p.click('#crX'); await sleep(400);
+  /* relancée depuis l'icône : toujours le bon voyage, et le message ne revient pas */
+  await p.goto('about:blank'); await p.goto(BASE + '/index.html?local', { waitUntil: 'load' }); await sleep(1500); ok(await clef(p) === 'demo' && /Paul/.test(await txt(p, '#splash')) && !FAUXLIEN.test(await txt(p, '#toast')), 'à la réouverture');
+  /* le skipper n'est jamais mis en doute : il peut préparer un voyage neuf */
+  await p.evaluate(() => { location.hash = 'k=neuf&s=codeskipper123'; }); await sleep(4000); ok(await clef(p) === 'neuf' && !FAUXLIEN.test(await txt(p, '#toast')), 'lien du skipper refusé');
+  /* rôle illisible : on ne sait pas, donc on ne dit rien */
+  await p.evaluate(() => { localStorage.setItem('ion27:noowner', '1'); location.hash = 'k=inconnu'; }); await sleep(4000); ok(await clef(p) === 'inconnu' && !FAUXLIEN.test(await txt(p, '#toast')), 'déclaré faux sans réponse'); return p;
+});
+T('E2821', 'Lien touché hors ligne : jamais déclaré faux avant la réponse ; on peut revenir à son voyage tout de suite (#282)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await verif(p); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload({ waitUntil: 'load' }); await sleep(2000);
+  await p.setOfflineMode(true); await p.evaluate(() => { location.hash = 'k=dem'; }); await sleep(5000);
+  ok(await clef(p) === 'dem' && !FAUXLIEN.test(await txt(p, '#toast') + await txt(p, '#lienH')), 'déclaré faux hors ligne : ' + await txt(p, '#lienH')); ok(/pas encore vérifié/.test(await txt(p, '#lienH')) && await vis(p, '#lienR'), 'pas de retour proposé : ' + await txt(p, '#lienH')); await shot(p, 'E2821-attente');
+  await p.click('#lienR'); await sleep(4000); ok(await clef(p) === 'demo' && /Paul/.test(await txt(p, '#splash')) && !FAUXLIEN.test(await txt(p, '#toast')), 'pas revenu : ' + await clef(p));
+  /* touché hors ligne et laissé ouvert, rôle pas encore lu : le réseau revient, le verdict vient sans rien rouvrir */
+  await p.evaluate(() => localStorage.setItem('ion27:noowner', '1')); await p.evaluate(() => { location.hash = 'k=dem'; }); await sleep(4000); await p.setOfflineMode(false); await sleep(1500); ok(await clef(p) === 'dem', 'conclu sans connaître le rôle');
+  await p.evaluate(() => { localStorage.removeItem('ion27:noowner'); dispatchEvent(new Event('online')); }); await sleep(4000); ok(await clef(p) === 'demo' && FAUXLIEN.test(await txt(p, '#toast')), 'réseau revenu : pas de verdict : ' + await clef(p) + ' · ' + await txt(p, '#toast'));
+  p.errs = p.errs.filter(e => !/Failed to load|net::|fetch/i.test(e)); return p;
+});
+
+/* ---------- jour affiché, saisies gardées, votes et résas (audit de la 3.0.0) ---------- */
+T('E249', 'Appli restée ouverte la nuit : au retour, le jour du jour ; pas pendant une fiche ou une saisie, ni si on regarde un autre jour le même jour (#249)', async () => {
+  const p = await page(); await faireDate(p, '2027-08-24T21:00:00+03:00'); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await enter(p);
+  const jour = () => p.$eval('#dayBar .dseg.on', e => e.dataset.d), nuit = () => p.evaluate(() => window.__avance(864e5)), aujourdhui = () => p.$eval('#dayBar .auj', e => e.dataset.d);
+  await p.$eval('#dayBar [data-d="lun"]', e => e.click()); await sleep(600); await revenir(p); await sleep(400); ok(await jour() === 'lun', 'jour choisi changé dans la même journée : ' + await jour());
+  await nuit(); await revenir(p); await sleep(700); ok(await jour() === 'mer' && await aujourdhui() === 'mer', 'mercredi : ' + await jour() + ', aujourd\'hui ' + await aujourdhui()); ok(await has(p, '#cards .card'), 'pas de cartes');
+  /* une fiche ouverte : rien ne bouge dessous ; le retour suivant, fiche fermée, passe au jour */
+  await p.$eval('#cards .card:not(.ovc)', e => e.click()); await sleep(700); ok(await cls(p, '#sheet', 'on'), 'fiche pas ouverte'); await nuit(); await revenir(p); await sleep(500); ok(await cls(p, '#sheet', 'on') && await jour() === 'mer', 'fiche fermée ou jour changé'); await p.click('#shX'); await sleep(500); await revenir(p); await sleep(500); ok(await jour() === 'jeu', 'jeudi : ' + await jour());
+  /* une saisie en cours, panneau ouvert */
+  await crew(p, 'polls'); await p.type('#crB form[data-f="poll"] [name="q"]', 'Dîner ?'); await nuit(); await revenir(p); await sleep(500); ok(await jour() === 'jeu' && await p.$eval('#crB form[data-f="poll"] [name="q"]', e => e.value) === 'Dîner ?', 'saisie dérangée'); return p;
+});
+T('E248', '« Nouveau spot » depuis une journée : la croix, le retour du téléphone et Échap ramènent à la journée telle que tapée (#248)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); await enter(p); let demandes = 0, reponse = true; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes++; reponse ? d.accept() : d.dismiss(); });
+  await p.click('#dayBar [data-d="lun"]'); await sleep(700); await p.$eval('#cards [data-eday="lun"]', e => e.click()); await sleep(500);
+  await p.$eval('#dayF [name="t"]', e => { e.value = 'Lundi changé'; e.dispatchEvent(new Event('input', { bubbles: true })); }); const titre = () => p.$eval('#dayF [name="t"]', e => e.value).catch(() => null);
+  const poser = async () => { await p.$eval('#shB [data-a="newSpot"]', e => e.click()); await sleep(500); await p.mouse.click(200, 250); await sleep(500); await p.click('#placeOk'); await sleep(600); ok(await has(p, '#edF'), 'fiche du nouveau spot pas ouverte'); };
+  for (const [quoi, geste] of [['croix', () => p.$eval('#shX', e => e.click())], ['retour', () => p.goBack().catch(() => {})], ['Échap', () => p.keyboard.press('Escape')]]) { await poser(); await geste(); await sleep(700); ok(await titre() === 'Lundi changé' && await cls(p, '#sheet', 'on'), quoi + ' : journée perdue (' + await titre() + ')'); }
+  ok(!demandes, 'question posée sans rien de saisi dans le spot'); /* un nom tapé : on demande, et refuser garde la fiche du spot */
+  await poser(); await p.type('#edF [name="name"]', 'Crique'); reponse = false; await p.$eval('#shX', e => e.click()); await sleep(500); ok(demandes === 1 && await p.$eval('#edF [name="name"]', e => e.value).catch(() => '') === 'Crique', 'nom du spot perdu (' + demandes + ')');
+  reponse = true; await p.$eval('#shX', e => e.click()); await sleep(600); ok(await titre() === 'Lundi changé', 'journée perdue après accord'); return p;
+});
+T('E2480', 'Fiche du bateau en cours de saisie : ce qui arrive des autres ne l\'efface pas et n\'est pas écrasé ; changer de rubrique demande (#248)', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'fran', db: { crew: CREW } }); let demandes = 0, reponse = false; p.removeAllListeners('dialog'); p.on('dialog', d => { demandes++; reponse ? d.accept() : d.dismiss(); });
+  await p.$eval('#infoB', e => e.click()); await sleep(500); await p.$eval('#itabs [data-t="sec"]', e => e.click()); await p.$eval('#secP [data-sec="bateau"]', e => e.click()); await sleep(300);
+  const v = n => p.$eval('#boatF [name="' + n + '"]', e => e.value).catch(() => null); await p.type('#boatF [name="indicatif"]', 'SVABC');
+  const recu = o => arrive(p, (db, o) => { db.boat = db.boat || {}; Object.keys(o).forEach(c => { db.boat[c] = { v: o[c] }; }); }, o); await p.evaluate(() => document.activeElement.blur());
+  const forme = await p.evaluate(() => { const f = document.querySelector('#boatF'); f.elements.nom.value = 'Essai'; f.requestSubmit(); return new Promise(o => setTimeout(() => o(JSON.parse(localStorage.getItem('ion27db:demo')).boat), 500)); }); ok(forme, 'fiche pas enregistrée');
+  /* la même fiche, changée par un autre téléphone : le nom arrive, l'indicatif que je tape reste */
+  const change = (nom) => arrive(p, (db, nom) => { const t = JSON.stringify(db.boat).replace(/Essai|Sirène|Dauphin/g, nom); db.boat = JSON.parse(t); }, nom);
+  await p.$eval('#boatF [name="indicatif"]', e => { e.focus(); e.value = 'SVXYZ'; e.dispatchEvent(new Event('input', { bubbles: true })); }); await change('Sirène'); ok(await v('indicatif') === 'SVXYZ' && await v('nom') === 'Sirène', 'doigt dans le champ : ' + await v('indicatif') + ' / ' + await v('nom'));
+  /* le doigt dans le nom, sans y toucher : il prend ce qui arrive */
+  await p.focus('#boatF [name="nom"]'); await change('Dauphin'); ok(await v('nom') === 'Dauphin', 'nom reçu ignoré : ' + await v('nom')); await change('Sirène');
+  await p.evaluate(() => document.activeElement.blur()); await change('Dauphin'); ok(await v('indicatif') === 'SVXYZ' && await v('nom') === 'Dauphin', 'doigt ailleurs : ' + await v('indicatif') + ' / ' + await v('nom'));
+  await p.$eval('#secP [data-sec="vhf"]', e => e.click()); await sleep(300); ok(demandes === 1 && await v('indicatif') === 'SVXYZ', 'rubrique changée sans demander (' + demandes + ')');
+  await p.$eval('#boatF', f => f.requestSubmit()); await sleep(500); const b = await p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('ion27db:demo')).boat)); ok(/Dauphin/.test(b) && /SVXYZ/.test(b), 'enregistrement : ' + b); void recu; return p;
+});
+T('E2481', 'Nouvelle version de l\'appli : pas de rechargement tant qu\'un brouillon attend, même panneau fermé (#248)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } }); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload({ waitUntil: 'load' }); await sleep(2000);
+  await carnet(p); await p.$eval('#cnB .cnplus', e => e.click()).catch(() => {}); await sleep(500); await p.$eval('#cnB form[data-f="carnet"] textarea', e => { e.value = 'Brouillon'; e.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(200);
+  await p.evaluate(() => { document.getElementById('infoP').classList.remove('on'); document.getElementById('scrim').classList.remove('on'); document.activeElement.blur(); window.__la = 1; navigator.serviceWorker.dispatchEvent(new Event('controllerchange')); }); await sleep(2000);
+  ok(await p.evaluate(() => window.__la) === 1 && /prochaine ouverture/.test(await txt(p, '#toast')), 'rechargée malgré le brouillon'); return p;
+});
+T('E472', 'Vote : deux fois le même choix n\'en fait qu\'un, et il en faut deux différents ; Résas : la liste seule, le formulaire à la demande et gardé (#472)', async () => {
+  const p = await page(NARROW); await open(p, { me: 'paul', db: { crew: CREW, docs: { d1: { cat: 'vol', t: 'Vol de Léa', by: 'lea', at: 1 } } } }); await crew(p, 'polls'); const F = '#crB form[data-f="poll"]', base = () => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ion27db:demo')).polls || {}));
+  await p.type(F + ' [name="q"]', 'Où dîner ?'); await p.type(F + ' [name="o"]', 'Port\n port '); await p.$eval(F, f => f.requestSubmit()); await sleep(500);
+  ok(/deux choix différents/.test(await txt(p, '#toast')) && !(await base()).length, 'vote à un choix accepté'); ok(await p.$eval(F + ' [name="q"]', e => e.value) === 'Où dîner ?' && /Port/.test(await p.$eval(F + ' [name="o"]', e => e.value)), 'saisie perdue');
+  await p.type(F + ' [name="o"]', '\nBord'); await p.$eval(F, f => f.requestSubmit()); await sleep(500); const b = await base(); ok(b.length === 1 && b[0].opts.join('|') === 'Port|Bord', 'choix : ' + JSON.stringify(b));
+  await ctab(p, 'docs'); const D = '#crB form[data-f="doc"]'; ok(/Vol de Léa/.test(await txt(p, '#crB')) && !(await has(p, D)) && await vis(p, '#crB [data-a2="docN"]'), 'formulaire affiché d\'office'); await shot(p, 'E472-liste');
+  await docNew(p); await p.type(D + ' [name="t"]', 'Taxi'); await arrive(p, db => { db.docs.d2 = { cat: 'loc', t: 'Voiture', by: 'lea', at: 2 }; }); ok(/Voiture/.test(await txt(p, '#crB')) && await p.$eval(D + ' [name="t"]', e => e.value).catch(() => '') === 'Taxi', 'saisie perdue à l\'arrivée d\'une info'); await shot(p, 'E472-formulaire');
+  { const o = await p.evaluate(() => [document.querySelector('#crB form[data-f="doc"]').previousElementSibling.getBoundingClientRect().top, document.querySelector('#crT').getBoundingClientRect().bottom]); ok(o[0] >= o[1] - 1, 'titre du formulaire caché sous les onglets : ' + o); }
+  await p.$eval(D + ' [data-a2="docX"]', e => e.click()); await sleep(400); ok(!(await has(p, D)), 'Annuler ne referme pas');
+  /* ouvert sans rien écrire, puis quitté : on retrouve la liste */
+  await docNew(p); await ctab(p, 'crew'); await ctab(p, 'docs'); ok(!(await has(p, D)), 'formulaire vide resté ouvert'); return p;
 });
 
 T('E181', 'Badges : gagné en grand avec son nom, « déjà gagné » au rejeu, ronds vides ou pleins dans la liste (#181)', async () => {

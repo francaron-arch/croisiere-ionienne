@@ -53,7 +53,9 @@ async function ouvre(p, { role = 'sk', base = null, pub = null, ls = {}, k = 'de
 async function rouvre(p, ms = 1300) { await p.goto('about:blank'); await p.goto(p.url0, { waitUntil: 'load' }); await sleep(ms); }
 const txt = (p, s) => p.$eval(s, e => e.innerText.trim()).catch(() => '');
 const has = (p, s) => p.$(s).then(Boolean);
-const clic = async (p, s, ms = 300) => { await p.$eval(s, e => e.click()); await sleep(ms); };
+/* trouver et toucher en un seul temps : entre les deux de « $eval », l'écran peut se redessiner et le geste se perd sur l'ancien bouton (E4404, #458) */
+const geste = (p, s, f) => p.evaluate((s, f) => { const e = document.querySelector(s); if (!e) throw new Error('absent : ' + s); e[f](); }, s, f);
+const clic = async (p, s, ms = 300) => { await geste(p, s, 'click'); await sleep(ms); };
 const cv = (p, a, d, ms = 350) => clic(p, '#crB [data-cv="' + a + '"]' + (d === undefined ? '' : '[data-d="' + d + '"]'), ms);
 /* trouvé et rempli d'un seul geste : en deux temps ($eval), un redessin entre les deux donnait l'ancien formulaire, détaché, et rien ne partait */
 const met = (p, s, v) => p.evaluate((s, v) => { const e = document.querySelector(s); if (!e) throw new Error('absent : ' + s); e.value = v; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); }, s, v);
@@ -148,9 +150,11 @@ T('E4404', 'Deux téléphones sur le même texte : le second voit l\'autre versi
   await champ(p, 'accueil', 'accueil.texte'); await met(p, '#cvF textarea', 'Ma version'); await ailleurs('accueil.accroche', 'Accroche ailleurs'); await sleep(300); await envoie(p);
   let c = (await contenu(p)).c; ok(c.accueil.texte === 'Ma version' && c.accueil.accroche === 'Accroche ailleurs', 'un des deux perdu');
   await cv(p, 'va', 'c:accueil.texte'); await met(p, '#cvF textarea', 'Ma suite'); await ailleurs('accueil.texte', 'La leur'); await envoie(p);
-  ok(/Changé entre-temps/.test(await txt(p, '#cvF')) && /La leur/.test(await txt(p, '#cvF')), 'conflit pas dit'); ok((await contenu(p)).c.accueil.texte === 'La leur', 'écrasé'); await shot(p, 'E4404-conflit');
-  await cv(p, 'mienne', undefined, 600); ok((await contenu(p)).c.accueil.texte === 'Ma suite', 'la mienne pas mise');
-  await cv(p, 'va', 'c:accueil.texte'); await met(p, '#cvF textarea', 'Encore'); await ailleurs('accueil.texte', 'La leur 2'); await envoie(p); await cv(p, 'sienne', undefined, 500);
+  /* on attend l'écran plutôt qu'un délai fixe : sur une machine chargée il arrive plus tard (#458) */
+  const conflit = v => attend(p, v => { const t = (document.querySelector('#cvF') || {}).innerText || ''; return /Changé entre-temps/.test(t) && t.includes(v); }, 'conflit pas dit', 8000, v), lu = (v, msg) => attend(p, v => JSON.parse(localStorage.getItem('ion27db:demo')).voyage.contenu.c.accueil.texte === v, msg, 8000, v);
+  await conflit('La leur'); ok((await contenu(p)).c.accueil.texte === 'La leur', 'écrasé'); await shot(p, 'E4404-conflit');
+  await cv(p, 'mienne', undefined, 600); await lu('Ma suite', 'la mienne pas mise'); await attend(p, () => !document.querySelector('#cvF'), 'formulaire resté ouvert'); ok((await contenu(p)).c.accueil.texte === 'Ma suite', 'la mienne pas mise');
+  await cv(p, 'va', 'c:accueil.texte'); await met(p, '#cvF textarea', 'Encore'); await ailleurs('accueil.texte', 'La leur 2'); await envoie(p); await conflit('La leur 2'); await cv(p, 'sienne', undefined, 500);
   c = (await contenu(p)).c; ok(c.accueil.texte === 'La leur 2', 'la leur pas gardée'); ok(!await has(p, '#cvF'), 'resté sur le formulaire');
 });
 T('E4405', 'Sans réseau ou refusé par la base : rien d\'enregistré, la saisie reste, la raison est dite', async () => {

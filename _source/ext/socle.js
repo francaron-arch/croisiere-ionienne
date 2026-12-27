@@ -76,6 +76,7 @@ const now=()=>Date.now();
    dans le localStorage pour que l'appli installée s'en souvienne :
    ion27:k (voyage), ion27:s:<k> (code skipper), ion27:me:<k> (qui je suis),
    ion27:pres:<voyage> (présentation déjà montrée), ion27:supp:<voyage> (suppression pas encore reçue par la base), ion27:v (vitrine d'un visiteur ; jamais écrite en aperçu), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur),
+   ion27:avant (ce que le téléphone ouvrait avant un lien pas encore vérifié, v3/tot/choix.js),
    ion27:us:<voyage> (gestes déjà comptés cette semaine), ion27:passk:<voyage> (pas le skipper, vérifié), ion27:theme (affichage clair ou sombre). */
 const QS=coQS(new URLSearchParams(location.hash.slice(1)));
 const VK=visKey(QS.get("k"),QS.get("v"),LS.get("ion27:k"),LS.get("ion27:v")),VIS=!!VK;
@@ -154,6 +155,7 @@ function makeLocal(K){
   const tardDel=(c,id)=>{const o=db[c]&&db[c][id];if(o===undefined)return;delete db[c][id];enVol++;emit(c,true);
     setTimeout(()=>{db[c][id]=o;enVol--;emit(c);fail({code:"permission-denied"})},300)};
   addEventListener("storage",e=>{if(e.key===key){load();Object.keys(L).forEach(emit)}});
+  addEventListener("online",()=>Object.keys(L).forEach(c=>emit(c))); /* comme Firebase : au retour du réseau, tout est confirmé */
   let uid=LS.get("ion27:uid");if(!uid){uid="l"+rid(10);LS.set("ion27:uid",uid)}
   const S={uid,mode:"local",
     sub(c,cb){(L[c]=L[c]||[]).push(cb);setTimeout(()=>emit(c))},
@@ -207,8 +209,8 @@ async function freshFb(){
    suite au démarrage. La copie ne sert qu'à l'affichage : tant que la synchro n'est pas là
    (progReady), ni modification ni publication, pour ne rien écraser avec une vieille version. */
 const RDY={};let SNAP={};
-/* dossiers confirmés par le serveur au moins une fois depuis l'ouverture (#31) */
-const SRV={};
+/* dossiers confirmés par le serveur au moins une fois depuis l'ouverture (#31), et leur nombre de fiches (#282) */
+const SRV={},NSRV={};
 /* documents pas encore reçus par le serveur, par dossier : « à envoyer » (#315) */
 const ATT={};
 const snapKey=()=>"ion27:snap:"+tripPath(TK,!!window.RECETTE);
@@ -251,6 +253,40 @@ function suppBrancher(){if(!ST.confirmed)return;
 /* quelque chose écrit sur ce téléphone n'est pas encore confirmé par la base */
 const enAttente=()=>Object.values(SYNC.pending).some(Boolean)||!!(SUPP&&SUPP.attente());
 
+/* ---------- lien qui ne mène à aucun voyage (#282) ----------
+   Le lien ouvert est-il bon ? Une fiche ou un propriétaire lus sur le serveur : oui. Tout vide, confirmé par le serveur
+   (lienVide, core.js) : il a été coupé. On remet le voyage d'avant s'il y en avait un, sinon on redemande le lien.
+   Hors ligne on ne sait rien, donc on ne dit rien. LIENV : 0 pas encore su, 1 on revérifie, 2 bon. */
+const DOSSIERS=["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat","quiz","notes"];
+/* la phrase, sur l'accueil et dans l'espace équipage : ici, car les deux se dessinent dès l'ouverture */
+const LIENDIT="<b>Ce lien ne mène à aucun voyage.</b> Il a sans doute été coupé : copie-le en entier, ou redemande-le au skipper.";
+const lienDit=()=>SS.get("ion27:lienfaux")==="seul";
+let LIENV=0,LIENT=false; /* LIENT : la réponse tarde, on propose de revenir */
+const lienTout=()=>["prog","days",...DOSSIERS];
+/* la note du lien pas encore vérifié ne parle que du voyage principal, pas d'un second voyage ouvert */
+const lienAvant=()=>CO?null:coAvant();
+const lienFaux=owner=>lienVide({sk:skReel(),code:SKC,owner,n:NSRV,dossiers:lienTout()});
+/* la note n'est levée que si une autre fenêtre n'a pas ouvert un autre lien entre-temps */
+function lienBon(){LIENV=2;if(coAvant()){if(LS.get("ion27:k")===TK)LS.set("ion27:avant",null);if(NSRV.crew!==undefined)schedAskMe()}renderLien()}
+let LIENR=0;
+async function lienControle(){if(LIENV||!coRemet||CO||!ST)return;
+  /* sans vraie base (démo, essais), un voyage vide est normal ; les tests posent ion27:verif. Celui que la recette crée toute seule aussi */
+  const sans=ST.mode==="local"&&LS.get("ion27:verif")!=="1"||window.RECETTE&&TK.startsWith("essai-");
+  if(sans||SKC||skReel()||OWNER||lienTout().some(c=>NSRV[c]>0)){lienBon();return}
+  if(!lienFaux(null))return;
+  /* tout est vide : le propriétaire est redemandé ici, car celui du démarrage a pu être lu dans la copie du téléphone, ou pas
+     du tout (hors ligne à l'ouverture). Pas de réponse : on réessaie, de moins en moins souvent, et au retour du réseau. */
+  LIENV=1;const o=await ST.getOwner().catch(()=>undefined);LIENV=0;
+  if(o){lienBon();return}
+  if(o===undefined||navigator.onLine===false){clearTimeout(LIENR);LIENRN=Math.min(60000,LIENRN*2);LIENR=setTimeout(lienControle,LIENRN);return}
+  if(!lienFaux(o))return;
+  LIENV=1;console.warn("lien d'invitation : aucun voyage à cette adresse");lienRemet(true)}
+let LIENRN=2000;addEventListener("online",()=>{LIENRN=2000;lienControle()});
+/* revenir à ce que le téléphone ouvrait. faux : le lien est faux, on le dira après le rechargement (notes.js) */
+function lienRemet(faux){const garde=coRemet(TK);SS.set("ion27:lienfaux",faux?(garde?"garde":"seul"):null);
+  history.replaceState({ion:0},"",location.pathname+location.search);location.reload()}
+setTimeout(()=>{LIENT=true;renderLien()},8000);
+
 /* Démarrage de la synchro. Chaque collection est suivie en direct (ST.sub) ; en cas
    d'erreur réseau, on réessaie avec un délai qui double (2 s → 60 s max) et tout de suite
    au retour sur l'appli. Les données reçues passent par les filtres de core.js avant
@@ -273,14 +309,14 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   ST.onError=e=>(WFAILS++,wxRefus(e),setTimeout(()=>{if(!undeclared(e))toast("Échec : ce changement n'a pas été enregistré",6000)},0));
   UID=ST.uid;SYNC.mode=ST.mode;if(window.DBG)DBG.log("connecté",ST.mode,"uid "+String(UID).slice(0,6));
   const ERRS={},RETRY={};
-  const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;ATT[c]=new Set(meta.att||[]);FRESH[c]=!meta.cache&&!meta.pending;if(!meta.cache)SRV[c]=1;cb(list,meta);if(c.startsWith("carnet"))cnCheck();updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
+  const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;ATT[c]=new Set(meta.att||[]);FRESH[c]=!meta.cache&&!meta.pending;if(!meta.cache)SRV[c]=1;if(FRESH[c])NSRV[c]=list.length;else delete NSRV[c];cb(list,meta);lienControle();if(c.startsWith("carnet"))cnCheck();updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
     const d=Math.min(60000,(delay||2000)*2);clearTimeout(RETRY[c]);RETRY[c]=setTimeout(()=>fix(c,cb,d),d);RETRY[c+"_f"]=()=>fix(c,cb,2000)})}catch(e){console.warn(e)}};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")Object.keys(ERRS).forEach(c=>{clearTimeout(RETRY[c]);const f=RETRY[c+"_f"];if(f)f()})});
   fix("prog",(l,meta)=>{if(!progTake("prog",l,meta))return;PROG=cleanProg(toMap(l));if(progReady()&&FRESH.prog&&FRESH.days)majRecu();schedRefresh();schedCrew();schedPub();metPrefetch();wxAuto()});
   fix("days",(l,meta)=>{if(!progTake("days",l,meta))return;DAYO=cleanDays(toMap(l));if(progReady()&&FRESH.prog&&FRESH.days)majRecu();schedRefresh();schedPub();metPrefetch();wxAuto()});
   const CLEAN={crew:cleanCrew,bring:cleanBring,polls:cleanPolls,docs:cleanDocs,news:cleanNews,conf:cleanConf,notes:cleanNotes};
-  ["crew","bring","polls","ideas","docs","news","conf","envies","carnet","carnetp","boat","quiz","notes"].forEach(c=>fix(c,l=>{gotIt(c,l);if(c==="carnet"){DATA.wx=cleanWx(l);DATA.bord=cleanBord(l);DATA.ici=cleanIci(l)} /* météo, livre de bord et lieux notés voyagent avec le carnet (#35, #315) */
-    if(c==="boat")boatPhotos(l);const ficheAvant=c==="boat"&&BOATVU&&JSON.stringify(DATA.boat);if(c==="boat")BOATVU=1;l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);schedAskMe();setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;if(c==="ideas"||c==="crew")blocsRefresh();schedCrew();if(c==="envies"||c==="crew")envyRefresh(); /* les pouces (carte, cartes du programme, fiche) suivent la liste (#370) */if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);if(ficheAvant!==JSON.stringify(DATA.boat))renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news"||c==="carnetp")showNews();usRafraichit()}));
+  DOSSIERS.forEach(c=>fix(c,l=>{gotIt(c,l);if(c==="carnet"){DATA.wx=cleanWx(l);DATA.bord=cleanBord(l);DATA.ici=cleanIci(l)} /* météo, livre de bord et lieux notés voyagent avec le carnet (#35, #315) */
+    if(c==="boat")boatPhotos(l);const ficheAvant=c==="boat"&&BOATVU&&JSON.stringify(DATA.boat);if(c==="boat")BOATVU=1;l=c==="quiz"?cleanQuiz(l,QKEYS):c==="boat"?cleanBoat(l,BOAT_CHAMPS):c==="ideas"?cleanIdeas(l):c==="envies"?cleanEnvies(l):c.startsWith("carnet")?cleanCarnet(l):(CLEAN[c]||okDocs)(l);if(c==="crew"){setTimeout(syncBadges,0);if(LIENV===2||!lienAvant())schedAskMe(); /* pas de prénom demandé pour un voyage qui n'existe peut-être pas (#282) */setTimeout(showNews,0)}if(c==="ideas")setIdeas(l);else DATA[c]=l;if(c==="ideas"||c==="crew")blocsRefresh();schedCrew();if(c==="envies"||c==="crew")envyRefresh(); /* les pouces (carte, cartes du programme, fiche) suivent la liste (#370) */if(c==="notes")notesRefresh();if(c==="docs")renderUrg();if(c==="boat"){applyBoatName(!SYNC.cache||!!DATA.boat.nom);if(ficheAvant!==JSON.stringify(DATA.boat))renderSec(true)}if(c==="ideas"&&S.vb)draw();if(c==="ideas"||c==="conf")schedPub();if(c==="news"||c==="carnetp")showNews();usRafraichit()}));
   SYNC.ready=true;
   skInit();
   renderCrew();updDot();apRetour()}
@@ -311,7 +347,7 @@ async function skInit(){if(EQ||!ST||!ST.getOwner)return; /* mode équipier : auc
   const r=skRole({owner,uid:UID,device:ISSK,wasSk:ISSK});if(window.DBG)DBG.log("rôle skipper",r,"google:"+ST.isGoogle());
   if(r==="owner"){if(!ISSK)setSk(true)}else if(r==="no"&&ISSK)setSk(false);
   if(owner===null&&ISSK&&ST.isGoogle())await claimOwner();
-  SKSUR=owner!==undefined;usageRole(owner);renderCrew()}
+  SKSUR=owner!==undefined;usageRole(owner);renderCrew();lienControle()}
 /* Un téléphone skipper par code doit rester rattaché sous son compte du moment. Ce compte change
    quand le compte Google était déjà connu (essai en recette, autre téléphone) : sans ce
    rattachement, l'appli se dirait skipper mais toutes ses écritures seraient refusées. Refait à

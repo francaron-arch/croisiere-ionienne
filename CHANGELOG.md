@@ -4,10 +4,17 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.27.15
 
-## 3.0.3 · 27/12
+## 3.0.4 · 27/12
 - Carte : un mot sous chaque bouton, « Légende et filtres », et « à quai » pour le samedi.
 - La loupe cherche un lieu par son nom ; « autour d'un point » est juste dessous.
 - Plus de repère caché sous un bouton, le crédit de la carte descend en bas, et des escales et des traits posés à terre sont remis sur l'eau.
+
+## 3.0.3 · 27/12
+- Un lien d'invitation coupé ne fait plus perdre ton voyage : l'appli le dit et redemande le bon. Un lien visiteur collé au même endroit ouvre la vue visiteur.
+- Appli restée ouverte la nuit : au retour, elle passe au jour du jour.
+- Une modification faite sans réseau puis refusée est annoncée, même si l'appli a été fermée entre-temps.
+- Skipper : une journée ou la fiche du bateau en cours de saisie ne se perd plus.
+- Votes : un choix écrit deux fois ne compte qu'une fois. Résas : la liste d'abord, le formulaire à la demande.
 
 ## 3.0.2 · 27/12
 - Skipper : « Vérifier mon compte » dit quelle condition manque pour créer ou importer un voyage, et le geste qui la répare. Un import refusé dit à quelle étape.
