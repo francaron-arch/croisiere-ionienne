@@ -36,7 +36,7 @@ function accDessine(){const m=accMode(),R=document.documentElement,bar=$("accB")
   if(m!==accVu){accVu=m;renderLien()}
   let A=$("accP"),D=$("accR");
   if(m==="passes"){
-    if(!A){A=document.createElement("div");A.id="accP";A.innerHTML='<h1>Nos voyages<br>en mer</h1><div id="accPL"></div><button class="cta" data-acc="tous">Voir tous les voyages <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>';
+    if(!A){A=document.createElement("div");A.id="accP";A.innerHTML='<h1>Nos voyages <br>en mer</h1><div id="accPL"></div><button class="cta" data-acc="tous">Voir tous les voyages <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>';
       $("splash").querySelector(".spft").before(A)}
     accCartes();accGardes()}
   else if(A)A.remove();
