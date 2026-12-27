@@ -170,8 +170,9 @@ async function voyEffacer(VY,id,rec,suivi){suivi=suivi||(()=>{});
   if(f.etat==="retire")return true;
   suivi("retrait");await voyAppel(VY.majFiche(id,{etat:"retrait"}));
   /* Copie de la croisière (textes) : l'original est encore dans le carnet. Une demande pas tranchée passerait ensuite pour une photo
-     effacée, et « Rouvrir » détruirait l'original : le skipper décide d'abord. Regardé une fois le voyage fermé, puis on le remet. */
-  if(f.textes===true&&f.etat!=="retrait"){let att;try{att=(await voyAppel(VY.cachees(id))).length}catch(e){await voyAppel(VY.majFiche(id,{etat:f.etat}));throw e}
+     effacée, et « Rouvrir » détruirait l'original : le skipper décide d'abord. Regardé une fois le voyage fermé, puis on le remet.
+     Aussi à la reprise d'un effacement coupé : il reste alors « à finir », et le skipper peut trancher dans cet état. */
+  if(f.textes===true){let att;try{att=(await voyAppel(VY.cachees(id))).length}catch(e){await voyAppel(VY.majFiche(id,{etat:f.etat}));throw e}
     if(att){await voyAppel(VY.majFiche(id,{etat:f.etat}));throw voyErreur("demandes")}}
   suivi("acces");for(const a of await voyAppel(VY.acces(id)))await voyAppel(VY.retirerAcces(a.id));
   /* les grandes images par les identifiants des photos : les lister les ferait toutes télécharger */
