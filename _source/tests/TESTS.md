@@ -615,6 +615,8 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E3977 | Voyage : météo jour par jour en barres comme le carnet, carte du trajet dans la page ; journée : encadré du niveau, carte du jour (#457) | auto (voyages-e2e.js) |
 | E3978 | Journée : matin, midi et soir en trois cases quand le fichier les donne, seulement les moments connus ; une journée sans eux se lit comme avant (#464) | auto (voyages-e2e.js) |
 | E4691 | Import refusé par la base avant toute écriture (#469) : le message renvoie à « Vérifier mon compte » ; coupé par le réseau, non | auto (voyages-e2e.js) |
+| E4692 | Import refusé, fiche du skipper à refaire (#469) : « Reprendre » relit la fiche et la réécrit, puis l'import va au bout | auto (voyages-e2e.js) |
+| E4693 | Import fermé pendant que la fiche du skipper se prépare (#469) : rien n'est créé, et un nouvel import passe | auto (voyages-e2e.js) |
 | E3981 | Carte d'un voyage : tracé, points numérotés, légende, liste des étapes ; toucher un point montre l'étape (#398) | auto (voyages-e2e.js) |
 | E3982 | Carte du voyage : toucher un point ou une ligne de la liste montre l'étape ; fond détaillé demandé sans rien dire du voyage, et le dessin simple reste s'il ne vient pas (#398) | auto (voyages-e2e.js) |
 | E3983 | Carte : chaque numéro est au bout du trait de son lieu (dessin simple) ; sur le fond détaillé, une pastille est accrochée au coin de la carte, pas rangée dessous (#463) | auto (voyages-e2e.js) |
@@ -1013,4 +1015,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 27/12/2026 | outillage (v2.27.15) | E4404, rouge une fois sur `main` : le geste partait parfois sur un formulaire que l'appli venait de redessiner. Trouver et toucher se font maintenant en un seul temps (`contenu-e2e.js`) ; reproduit une fois sur cinq sous charge avant, 15 passages verts sous charge après. |
 | 27/12/2026 | v3.0.3 | Audit de la 3.0.0, premier lot (#282, #249, #423, #248, #472) : U472, U423, U2820, U2821, E282, E2820, E2821, E249, E248, E2480, E2481, E472, E423, F24, F25 (nouveaux). E7, E72, E74, E109 et les autres essais des résas ouvrent d'abord le formulaire, qui ne s'affiche plus d'office ; E153 colle un texte sans lien, un lien visiteur étant désormais accepté (E282). |
 | 27/12/2026 | v3.0.4 | Carte et loupe (#470, #373, #474, #254) : U373, U470, E254, E470, E474 (nouveaux) ; E2423, E242, E2422, E50, E314, E327 adaptés au bouton « Hors ligne » et à la loupe par nom ; E232, E314, E107, E316, E333 rejoués. |
-| 27/12/2026 | v3.0.5 | Fiche du skipper remise par la recette avant toute création (#469) : U4695, F26 (nouveaux ; F26 s'appelait F24 dans sa branche, identifiant pris par la 3.0.3) ; réuni à la 3.0.4 |
+| 27/12/2026 | v3.0.5 | Fiche du skipper remise par la recette avant toute création (#469) : U4695, E4692, E4693, F26 (nouveaux ; F26 s'appelait F24 dans sa branche, identifiant pris par la 3.0.3) ; réuni à la 3.0.4 |
