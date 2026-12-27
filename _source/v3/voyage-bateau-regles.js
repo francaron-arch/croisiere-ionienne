@@ -39,7 +39,7 @@ function batTxt(v,max,ou,vide){if(v===undefined&&vide)return"";if(typeof v!=="st
 /* lien de l'annonce : https, un vrai nom de site sans « compte@ » ; ce qui suit « ? » ou « # » peut porter un numéro de réservation */
 function batLien(v){if(v===undefined||v==="")return"";
   const m=typeof v==="string"&&v.length<=400&&/^https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)(\/[A-Za-z0-9\-._~%/]*)?(?:[?#]\S*)?$/.exec(v);
-  if(!m)batNon("lien de l'annonce","adresse https simple attendue");return"https://"+m[1]+(m[2]||"")}
+  if(!m)batNon("lien de l'annonce","adresse https simple attendue");return v.split(/[?#]/)[0]}
 function batBlocs(L){const M=batMax();if(!Array.isArray(L)||!L.length||L.length>M.blocs)batNon("page","de 1 à "+M.blocs+" blocs");
   let gal=0;const R=L.map((b,i)=>{const ou="bloc "+(i+1),t=b&&b.b;
     if(t==="galerie"){if(gal++)batNon(ou,"une seule galerie");return{b:t}}
