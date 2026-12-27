@@ -408,6 +408,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E86 | Compte à rebours : en jours, juste le matin du départ, et à jour quand l'appli reste ouverte (#124) | auto |
 | E435 | Voyage changé après le chargement (comme le fera la 3.0.0) : phase, compte à rebours, date de fin du quiz et jours proposés pour une idée suivent (#435) | auto |
 | E448 | Voyage du 28 août au 4 septembre, puis au nouvel an : barre des jours, « Aujourd'hui », carte « La semaine », période du carnet, jour proposé à 2 h du matin et prévision de l'abri pour la bonne nuit (#448) | auto |
+| E4481 | Voyage sans option longue (liste vide ou absente) : ni interrupteur ni légende, aucun plantage, même avec une escale restée « longue » (#448) | auto |
 | E450 | Phrases de la semaine : identiques pour l'Ionienne ; un autre voyage nomme sa base, ses jours et son vent, ou se tait (#450) | auto |
 | E87 | Petit écran : « Urgences » visible sans défiler, même avec une annonce et la demande de prénom (#101) | auto |
 | E88 | Accueil et « Spots vérifiés » : nuits et milles suivent le programme (#105) | auto |
