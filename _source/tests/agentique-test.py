@@ -513,6 +513,8 @@ class Parallele(unittest.TestCase):
         return textwrap.dedent(y[y.index('        run: |\n') + 15:y.index('      - id: v')]).replace('$(which google-chrome)', 'x')
 
     def test_voyages_repartis(self):
+        # second-e2e.js relit la page de la dernière mise en production à son étiquette : sans l'historique, elle manque (rouge le 27/12)
+        y = self.lit('.github/workflows/ecrans.yml'); self.assertIn('fetch-depth: 0', y[y.index('\n  voyages:'):y.index('- name: Écrans des voyages')])
         code = self.etape('Écrans des voyages'); noms = re.search(r'voyages="(.*)"', code).group(1).split()
         self.assertEqual(len(noms), 4)
         for f in noms:

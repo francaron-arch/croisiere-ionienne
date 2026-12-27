@@ -59,7 +59,8 @@ jobs:
     outputs: { v0: "${{ steps.v.outputs.v0 }}", v1: "${{ steps.v.outputs.v1 }}", v2: "${{ steps.v.outputs.v2 }}", v3: "${{ steps.v.outputs.v3 }}" }
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "${{ inputs.sha }}" }
+        # tout l'historique : deux essais ouvrent la page de la vraie appli d'avant, prise à son étiquette prod/…
+        with: { ref: "${{ inputs.sha }}", fetch-depth: 0 }
       - name: Écrans des voyages (3.0, recette construite)
         env:
           MACHINE: ${{ matrix.machine }}
