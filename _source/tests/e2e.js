@@ -1393,6 +1393,16 @@ T('E5100', 'La même barre en bas partout : l\'écran ouvert surligné, un touch
   await p.setViewport({ width: 320, height: 640, isMobile: true, hasTouch: true }); await sleep(300); b = await barre(); ok(b.large, 'libellé coupé à 320 : ' + JSON.stringify(b));
   return p;
 });
+T('E4950', 'Grand écran (ordinateur, tablette) : l\'accueil et la barre sont centrés ; le téléphone ne change pas (#495)', async () => {
+  const p = await page(); await p.setViewport({ width: 1440, height: 900 }); await open(p, { me: 'paul', db: { crew: CREW }, stay: true });
+  const mes = () => p.evaluate(() => { const c = e => { const r = e.getBoundingClientRect(); return Math.round(r.left + r.width / 2 - innerWidth / 2); }; return { titre: c(document.querySelector('.spc h1')), go: c(document.getElementById('goB')), barre: c(document.getElementById('accB')), gauche: Math.round(document.getElementById('goB').getBoundingClientRect().left), h: document.documentElement.scrollWidth <= innerWidth }; });
+  await sleep(600); let m = await mes(); ok(Math.abs(m.titre) <= 2 && Math.abs(m.go) <= 330 && Math.abs(m.barre) <= 2 && m.h, 'ordinateur : ' + JSON.stringify(m));
+  await p.screenshot({ path: '/tmp/rev/e4950-pc.png' });
+  await p.setViewport({ width: 820, height: 1180, isMobile: true, hasTouch: true }); await sleep(600); m = await mes(); ok(Math.abs(m.titre) <= 2 && Math.abs(m.barre) <= 2 && m.h, 'tablette : ' + JSON.stringify(m));
+  await p.screenshot({ path: '/tmp/rev/e4950-tab.png' });
+  await p.setViewport(MOB); await sleep(600); m = await mes(); ok(m.gauche < 40 && m.h, 'téléphone déplacé : ' + JSON.stringify(m));
+  return p;
+});
 T('E28', 'Fermer « Espace équipage » ou les infos ramène à l\'écran d\'où l\'on vient', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW } });
   const home = async () => { await sleep(600); return !(await cls(p, '#splash', 'off')); };

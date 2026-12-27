@@ -814,3 +814,16 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 /* couché avec une annonce (#479) : la hauteur manque depuis la barre du bas ; les pastilles attendent « OK, vu »
    et l'annonce, selon la police du téléphone, garde la place de se lire */
 @media(orientation:landscape) and (max-height:400px){.spc:has(.newsb) #todoH{display:none}.spc .newsb p{max-height:clamp(4.4em,calc(100svh - 290px),12em)}}
+
+/* ---------- accueil sur grand écran (#495) : ordinateur et tablette ----------
+   Le contenu et la barre se centrent, les boutons passent côte à côte. Le téléphone ne change pas. */
+@media(min-width:700px) and (min-height:600px){
+  .spc{max-width:900px;margin-inline:auto;align-items:center;text-align:center}
+  #splash .spc h1{max-width:none;font-size:clamp(40px,4.4vw,58px);text-wrap:balance}
+  #splash .spc p{max-width:52ch;margin-inline:auto}
+  #splash .spc>:is(#lienH,#newsS,#majH,#todoH,.instb,#accR,.sbt){align-self:center;width:100%;max-width:640px}
+  #splash .spc h1{margin-inline:auto}#splash .spc #lienH{justify-items:center}#splash #todoH .pas{justify-content:center}
+  #splash .sbt{flex-direction:row}#splash .sbt>button{flex:1 1 0;min-width:0}
+  #splash .spft{align-self:stretch;max-width:100%}
+  body:has(#splash:not(.off)):not(:has(.panel.on)) #accB{left:50%;right:auto;width:600px;max-width:calc(100vw - 16px);transform:translateX(-50%)}
+}
