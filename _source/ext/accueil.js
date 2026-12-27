@@ -10,10 +10,15 @@ document.documentElement.classList.toggle("avant",!!TK&&!VIS&&(PHASE()==="prep"|
 
 /* ---------- « Plus » ---------- */
 const plusFerme=()=>$("plusM").classList.remove("on");
-function plusOuvre(){const moi=!!TK&&!VIS;$("plusCn").hidden=!moi;updInst();$("plusM").classList.add("on");setTimeout(()=>$("plusX").focus({preventScroll:true}),60)}
+/* « Mes réglages » (#235) : ce qui ne vaut que pour ce téléphone, au même endroit ; rien pour un visiteur */
+function regDessine(){const nom=TK&&!VIS&&ME&&DATA.crew.some(m=>m.id===ME),aff=affBlock();
+  $("regS").innerHTML=nom||aff?'<h2>Mes réglages</h2>'+(nom?'<div class="regq"><span>Tu es <b>'+esc(mName(ME))+'</b></span><button type="button" class="btn s sm" data-reg="who">Changer</button></div>':'')+aff:""}
+function plusOuvre(){const moi=!!TK&&!VIS;$("plusCn").hidden=!moi;updInst();regDessine();$("plusM").classList.add("on");setTimeout(()=>$("plusX").focus({preventScroll:true}),60)}
 $("goPlus").onclick=plusOuvre;
 /* le fond ferme ; un choix ferme aussi, avant que son propre geste (déjà branché sur le bouton) n'agisse */
-$("plusM").addEventListener("click",e=>{if(e.target===$("plusM")||e.target.closest("button"))plusFerme()});
+$("plusM").addEventListener("click",e=>{const a=e.target.closest("[data-aff]");if(a){choisirAffichage(a.dataset.aff);return} /* la fenêtre reste : on voit l'effet */
+  if(e.target===$("plusM")||e.target.closest("button"))plusFerme();
+  if(e.target.closest("[data-reg]")){afterWho=null;openWho("court")}});
 $("plusCn").onclick=()=>{const h=deLAccueil();goCarnet();if(h)FROMHOME="info"};
 $("plusJ").onclick=()=>$("spVer").click();
 

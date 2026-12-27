@@ -86,6 +86,8 @@ function ok(c, msg) { if (!c) throw new Error(msg); }
 async function shot(p, name) { await p.screenshot({ path: SHOTS + '/' + name + '.png' }); }
 /* après la croisière, l'accueil est « Nos voyages en mer » (#479) : la carte de la croisière ouvre son carnet */
 async function enter(p) { await p.click(await vis(p, '#goB') ? '#goB' : '#accPL [data-acc="tel"]'); await sleep(900); }
+/* « Plus » et ses réglages (#235) */
+const reg = async p => { if (!(await cls(p, '#plusM', 'on'))) await p.$eval('#goPlus', e => e.click()); await sleep(400); };
 async function crew(p, tab) {
   if (await p.$eval('#sheet', e => e.classList.contains('on'))) { await p.click('#shX'); await sleep(400); }
   await p.waitForFunction(() => !document.getElementById('scrim').classList.contains('on') && getComputedStyle(document.getElementById('scrim')).visibility === 'hidden', { timeout: 3000 }).catch(() => {});
@@ -3932,30 +3934,30 @@ T('E133', 'Affichage : Sombre et Clair forcés et gardés, Auto suit le téléph
   await p.evaluateOnNewDocument(() => new MutationObserver((_, o) => { if (document.body) { window.themeAuDessin = document.documentElement.dataset.theme || ''; o.disconnect(); } }).observe(document, { childList: true, subtree: true }));
   const coul = () => p.evaluate(() => [getComputedStyle(document.body).color, getComputedStyle(document.body).backgroundColor, getComputedStyle(document.querySelector('.landp')).fill].join(' '));
   const mode = () => p.evaluate(() => document.documentElement.dataset.theme || '');
-  const presse = () => p.$$eval('#crB [data-aff][aria-pressed="true"]', l => l.map(b => b.textContent).join());
-  await open(p, { me: 'lea', db: DBE() }); const clair = await coul(); await crew(p, 'crew');
-  ok(await presse() === 'Auto', 'au départ : ' + await presse()); await p.$eval('#crB [data-aff="dark"]', e => e.click()); await sleep(300);
+  const presse = () => p.$$eval('#plusM [data-aff][aria-pressed="true"]', l => l.map(b => b.textContent).join());
+  await open(p, { me: 'lea', db: DBE() }); const clair = await coul(); await reg(p);
+  ok(await presse() === 'Auto', 'au départ : ' + await presse()); await p.$eval('#plusM [data-aff="dark"]', e => e.click()); await sleep(300);
   const sombre = await coul(); ok(await mode() === 'dark' && sombre !== clair && await presse() === 'Sombre', 'sombre : ' + sombre);
   ok(sombre.split('rgb').length === clair.split('rgb').length && sombre.split(') ').every((c, i) => c !== clair.split(') ')[i]), 'texte, fond ou carte inchangés : ' + clair + ' / ' + sombre);
   await shot(p, 'E133');
   await p.reload({ waitUntil: 'load' }); await sleep(1200); ok(await p.evaluate(() => window.themeAuDessin) === 'dark' && await coul() === sombre, 'choix perdu ou éclair à la réouverture');
-  await crew(p, 'crew'); await p.$eval('#crB [data-aff="light"]', e => e.click()); await tel('dark'); await sleep(300); ok(await coul() === clair, 'Clair sur un téléphone sombre : ' + await coul());
-  await p.$eval('#crB [data-aff=""]', e => e.click()); await sleep(300); ok(await mode() === '' && await coul() === sombre && await p.evaluate(() => localStorage.getItem('ion27:theme')) === null, 'Auto ne suit pas le téléphone');
+  await reg(p); await p.$eval('#plusM [data-aff="light"]', e => e.click()); await tel('dark'); await sleep(300); ok(await coul() === clair, 'Clair sur un téléphone sombre : ' + await coul());
+  await p.$eval('#plusM [data-aff=""]', e => e.click()); await sleep(300); ok(await mode() === '' && await coul() === sombre && await p.evaluate(() => localStorage.getItem('ion27:theme')) === null, 'Auto ne suit pas le téléphone');
   await tel('light'); await sleep(300); ok(await coul() === clair, 'Auto, téléphone repassé en clair');
   /* le journal des versions suit aussi ; sans invitation, le choix est là */
-  await p.$eval('#crB [data-aff="dark"]', e => e.click()); await p.$eval('#spVer', e => e.click()); await sleep(300);
+  await p.$eval('#plusM [data-aff="dark"]', e => e.click()); await p.$eval('#plusX', e => e.click()); await p.$eval('#spVer', e => e.click()); await sleep(300);
   ok(await p.$eval('#chgBox', e => getComputedStyle(e).backgroundColor) !== 'rgb(255, 255, 255)', 'journal des versions resté blanc');
-  await open(p, { hash: 'sans-voyage', essai: true }); await crew(p, 'crew'); ok(await has(p, '#crB [data-aff="dark"]'), 'choix absent sans invitation');
+  await open(p, { hash: 'sans-voyage', essai: true }); await reg(p); ok(await has(p, '#plusM [data-aff="dark"]'), 'choix absent sans invitation');
   /* lien qui porte les deux clés : c'est un équipier, son choix reste */
   await p.evaluate(() => localStorage.setItem('ion27:theme', 'dark')); await p.goto('about:blank'); await p.goto(BASE + '/index.html?local#k=demo&v=vitrine123', { waitUntil: 'load' }); await sleep(1200); ok(await mode() === 'dark', 'k= et v= : choix perdu');
-  await open(p, { hash: 'sans-voyage', essai: true }); await p.evaluate(() => localStorage.setItem('ion27:theme', 'dark')); await p.reload({ waitUntil: 'load' }); await sleep(1200); await crew(p, 'crew');
+  await open(p, { hash: 'sans-voyage', essai: true }); await p.evaluate(() => localStorage.setItem('ion27:theme', 'dark')); await p.reload({ waitUntil: 'load' }); await sleep(1200); await reg(p);
   /* choix changé dans un autre onglet : celui-ci suit */
   const p2 = await p.ctx.newPage(); await p2.goto(BASE + '/manifest.webmanifest'); await p2.evaluate(() => localStorage.setItem('ion27:theme', 'light')); await p2.close(); await sleep(400);
   ok(await mode() === 'light' && await presse() === 'Clair', 'autre onglet : ' + await mode() + ' ' + await presse());
   /* le même téléphone avec un choix gardé, ouvert par le lien visiteur */
   await p.evaluate(() => localStorage.setItem('ion27:theme', 'dark')); await p.goto('about:blank'); await p.goto(BASE + '/index.html?local#v=vitrine123', { waitUntil: 'load' }); await sleep(1200);
-  ok(await mode() === '' && await coul() === clair, 'visiteur pas en Auto : ' + await coul()); await enter(p); await p.$eval('#crewB', e => e.click()); await sleep(600);
-  ok(!await has(p, '#crB [data-aff]'), 'visiteur : choix affiché');
+  ok(await mode() === '' && await coul() === clair, 'visiteur pas en Auto : ' + await coul()); await reg(p);
+  ok(!await has(p, '#plusM [data-aff]'), 'visiteur : choix affiché');
   return p;
 });
 
@@ -4029,7 +4031,7 @@ T('E151', 'Navigateur ancien sans light-dark() : panneaux opaques en clair, Urge
   const d = await fond(p, '#infoP'); ok(opaque(d.bg) && clarte(d.bg) > 200, 'Sombre choisi : fond ' + d.bg);
   ok((await p.evaluate(() => getComputedStyle(document.documentElement).colorScheme)) === 'light', 'champs sombres sur fond clair');
   const q = await page(); await q.evaluateOnNewDocument(() => { const f = CSS.supports.bind(CSS); CSS.supports = (...a) => /light-dark/.test(a.join()) ? false : f(...a); });
-  await open(q, { me: 'paul', db: { crew: CREW } }); await crew(q, 'crew'); ok(!(await has(q, '#crB [data-aff]')), 'choix Sombre proposé alors qu\'il ne ferait rien'); await q.ctx.close();
+  await open(q, { me: 'paul', db: { crew: CREW } }); await reg(q); ok(!(await has(q, '#plusM [data-aff]')), 'choix Sombre proposé alors qu\'il ne ferait rien'); await q.ctx.close();
   return p;
 });
 
