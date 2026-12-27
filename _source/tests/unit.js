@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{choixVote,parseVitrine,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre})', box);
+  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -2803,4 +2803,19 @@ test('U373 repères et bouts de trait sur l\'eau : escales corrigées, traits au
   for (const k in routes) { const p = routes[k].pts;
     for (const [bout, id] of [[p[0], trajets[k][0]], [p[p.length - 1], trajets[k][1]]]) if (de.has(id) && (M.metres(bout, de.get(id)) > 50 || id !== 'ligia' && id !== 'vassiliki' && fond.terre(...bout))) loin.push(k + ' ' + id); }
   assert.deepEqual(loin, []);
+});
+
+test('U479 Accueil : « aucun voyage », « nos voyages en mer » ou l\'accueil habituel selon ce que le téléphone a (#479)', () => {
+  const o = { vis: false, seul: false, garde: false, seconds: false, essai: false, historique: false, auj: '2027-09-10', fini: false, L: [{ ici: true, fin: '2027-08-28' }] };
+  const m = x => box.accueilMode({ ...o, ...x });
+  assert.equal(m({}), '', 'croisière à venir ou en cours');
+  assert.equal(m({ fini: true }), 'passes');
+  assert.equal(m({ fini: true, L: [{ ici: true, fin: '2027-08-28' }, { ici: false, fin: '2028-05-01' }] }), '', 'un autre voyage à venir');
+  assert.equal(m({ fini: true, L: [{ ici: true }, { ici: false, fin: '' }] }), '', 'sans date connue : à venir');
+  assert.equal(m({ fini: true, L: [{ ici: true }, { ici: false, fin: '2027-09-01' }] }), 'passes');
+  assert.equal(m({ seul: true, L: [] }), 'rien', 'sans lien');
+  assert.equal(m({ seul: true, essai: true, L: [{ ici: true, fin: '2027-08-28' }] }), '', 'voyage d\'essai demandé (recette)');
+  assert.equal(m({ seul: true, garde: true, L: [] }), 'passes', 'voyages passés seulement');
+  assert.equal(m({ vis: true, seul: true, L: [] }), '', 'visiteur');
+  assert.equal(m({ fini: true, historique: true }), '', 'croisière rangée, chez le skipper');
 });

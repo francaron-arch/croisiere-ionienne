@@ -41,9 +41,10 @@ function renderLien(){const B=$("lienH");if(!B)return;
   if(a&&(a.k||a.v||a.ici)&&(LIENT||navigator.onLine===false)){if(!$("lienR"))B.innerHTML='<p><b>Nouveau lien, pas encore vérifié.</b> Il faut du réseau pour ouvrir son voyage. Le tien est toujours sur ce téléphone.</p><button id="lienR">Revenir à mon voyage</button>';return}
   if(!pasRelie({vis:VIS,tk:TK,recette:!!window.RECETTE,sk:skReel()})){B.innerHTML="";return}
   /* aucun voyage sur ce téléphone : c'est tout l'accueil (voyages-mon-accueil.js pose « accR ») */
-  const rien=document.documentElement.classList.contains("accR");
-  if(!$("lienF")||B.dataset.rien!==String(rien)){B.dataset.rien=String(rien);
-    B.innerHTML=(lienDit()?'<p role="status">'+LIENDIT+'</p>':'')+(rien?'<h1>Aucun voyage pour l\'instant</h1><p>Le skipper t\'a envoyé un lien ? Colle-le ici.</p>':'<p><b>Tu n\'es pas relié à l\'équipage.</b> Tu vois le programme d\'origine, sans les changements du skipper, les résas ni les annonces.</p>')+'<p id="lienOff">Il faudra du réseau pour rejoindre.</p><button id="lienB">'+(rien?"Coller mon lien d\'invitation":"Coller mon lien")+'</button><form id="lienF" hidden><input name="l" placeholder="https://…#k=…" autocomplete="off" aria-label="Mon lien d\'invitation"><button>Rejoindre</button></form>'}
+  /* « Nos voyages en mer » : rien à dire du « programme d'origine », qui n'y est pas montré */
+  const rien=document.documentElement.classList.contains("accR"),passes=document.documentElement.classList.contains("accP");
+  if(!$("lienF")||B.dataset.acc!==String(rien)+passes){B.dataset.acc=String(rien)+passes;
+    B.innerHTML=(lienDit()?'<p role="status">'+LIENDIT+'</p>':'')+(rien?'<h1>Aucun voyage pour l\'instant</h1><p>Le skipper t\'a envoyé un lien ? Colle-le ici.</p>':passes?'<p>Le skipper t\'a envoyé un lien ? Colle-le ici.</p>':'<p><b>Tu n\'es pas relié à l\'équipage.</b> Tu vois le programme d\'origine, sans les changements du skipper, les résas ni les annonces.</p>')+'<p id="lienOff">Il faudra du réseau pour rejoindre.</p><button id="lienB">'+(rien?"Coller mon lien d\'invitation":"Coller mon lien")+'</button><form id="lienF" hidden><input name="l" placeholder="https://…#k=…" autocomplete="off" aria-label="Mon lien d\'invitation"><button>Rejoindre</button></form>'}
   $("lienOff").hidden=navigator.onLine!==false}
 $("lienH").addEventListener("click",e=>{if(e.target.id==="lienR"){if(!typing()||confirm("Revenir à ton voyage ? Ta saisie en cours sera perdue."))lienRemet(false);return}
   if(e.target.id!=="lienB")return;const f=$("lienF");f.hidden=false;e.target.hidden=true;f.elements.l.focus()});
@@ -76,7 +77,7 @@ function renderTodo(){const B=$("todoH");if(!B)return;const p=PHASE();ctaJour();
   const qui=sansPrenom(ME,GOT.crew,DATA.crew),sac=[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length];
   let pas=(qui?'<button data-todo="qui">'+pico("👋 Qui es-tu ?")+'</button>':"")+'<button data-todo="carnet">'+pico("📖 Carnet")+'</button>';
   if(!qui&&p!=="trip"&&p!=="after")pas+=aFaire({me:ME,polls:[],sac}).map(x=>'<button data-todo="'+x.k+'">'+pico(x.t)+'</button>').join("");
-  pas+='<button class="rem" data-ret>'+pico("💬 Une remarque")+'</button>';
+  pas+='<button class="rem" data-ret><i>💬</i> <span>Une <br>remarque</span></button>';
   let h="";
   if(!qui&&p!=="after"&&["crew","docs","polls","ideas","notes"].every(c=>GOT[c])){
     const inv=accInvite({ouvert:quizOpen(),recu:!!GOT.quiz,compte:quizCounts(),reste:quizReste()});

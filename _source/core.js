@@ -127,6 +127,14 @@ function cleanNotes(l){return okDocs(l).filter(n=>okId(n.by)&&okId(n.s)&&n.id===
    Les vols ne sont plus sur l'accueil (#280) : ils se notent dans Résas & infos. sac : [cochés, total]. */
 function aFaire({me,polls,sac}){const n=polls.filter(p=>!p.closed&&p.votes[me]==null).length;
   return[n&&{k:"votes",t:"🗳 "+n+(n>1?" votes":" vote")},sac[0]<sac[1]&&{k:"sac",t:"🎒 Sac "+sac[0]+"/"+sac[1]}].filter(Boolean)}
+/* Quel accueil montrer (#479) ? L : les voyages de ce téléphone qui ne sont pas rangés en historique, sous la
+   forme {ici, fin} ; fini : la croisière ouverte est terminée. Un autre voyage sans date connue compte comme à venir.
+   "rien" : ni lien, ni voyage gardé, ni second voyage. "passes" : plus aucun voyage à venir. "" : l'accueil habituel. */
+function accueilMode({vis,seul,garde,seconds,essai,historique,L,auj,fini}){if(vis)return"";
+  if(seul&&!garde&&!seconds&&!essai)return"rien";
+  if(historique)return""; /* le skipper d'une croisière rangée garde son accueil (#407) */
+  if(L.some(v=>v.ici?!fini:!v.fin||v.fin>=auj))return"";
+  return(seul?garde:L.length>0)?"passes":""}
 /* Le grand cadre de l'accueil : le quiz tant que des réponses peuvent compter, sinon proposer une idée.
    Rien après le départ, ni tant que le quiz n'est pas reçu : on inviterait à tort à jouer. */
 function accInvite({ouvert,recu,compte,reste}){return!ouvert||!recu?null:compte&&reste>0?"quiz":"idee"}

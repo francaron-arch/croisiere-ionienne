@@ -4,13 +4,11 @@
    "" : l'accueil habituel. "rien" : aucun voyage (ni lien, ni voyage passé, ni second voyage). "passes" : tous les
    voyages de ce téléphone sont finis. Ne lit que ce que le téléphone sait : rien n'est demandé à la base. */
 const accAuj=()=>jourLocal(new Date());
-function accMode(){if(VIS||(typeof APERCU!=="undefined"&&APERCU))return"";
-  const seul=pasRelie({vis:VIS,tk:TK,recette:!!window.RECETTE,sk:skReel()}),vu=LS.get("ion27:vyc");
-  /* en recette, le voyage d'essai créé tout seul compte comme « aucun voyage », sauf si on demande à y entrer */
-  if(seul&&!vu&&!coListe().length&&SS.get("ion27:essai")!=="1")return"rien";
-  if(document.documentElement.classList.contains("hiM"))return""; /* le skipper d'une croisière rangée garde son accueil (#407) */
-  const L=coAVenir(),avenir=L.some(v=>!v.hist&&(v.ici?PHASE()!=="after":!v.fin||v.fin>=accAuj()));
-  return!avenir&&(seul?!!vu:L.length>0)?"passes":""}
+function accMode(){const vu=!!LS.get("ion27:vyc"),seul=pasRelie({vis:VIS,tk:TK,recette:!!window.RECETTE,sk:skReel()});
+  return accueilMode({vis:VIS||typeof APERCU!=="undefined"&&!!APERCU,seul,garde:vu,seconds:coListe().length>0,
+    /* en recette, le voyage d'essai créé tout seul compte comme « aucun voyage », sauf si on demande à y entrer */
+    essai:SS.get("ion27:essai")==="1",historique:document.documentElement.classList.contains("hiM"),
+    L:coAVenir().filter(v=>!v.hist),auj:accAuj(),fini:PHASE()==="after"})}
 
 /* ---------- les voyages de ce téléphone ----------
    Les croisières de ce téléphone qui sont finies, puis les voyages gardés pour la mer (voyage-garder.js). Les autres
