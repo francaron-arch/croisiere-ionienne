@@ -246,6 +246,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4707 | le fichier d’un bateau donné à « Importer un voyage » est refusé avec la marche à suivre (#488) | unit |
 | U4708 | bateau (#488) resté en base sans sa marque (ancienne version, copie restaurée) : il se remplace au lieu de tourner en rond | unit |
 | U4709 | bateau (#488), envoi abandonné : ses images partent aussitôt, l’ancien bateau reste ; si la bascule était passée, rien n’est ôté | unit |
+| U4710 | bateau (#488), abandon coupé entre la note et les images : recommencé, il les retire quand même | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
 | U162 | Restauration : le lien visiteur du jour n'est ni écrit ni supprimé ; base perdue il est remis coupé ; clé mal formée ignorée (#274) | unit |
@@ -1028,4 +1029,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 27/12/2026 | v3.0.3 | Audit de la 3.0.0, premier lot (#282, #249, #423, #248, #472) : U472, U423, U2820, U2821, E282, E2820, E2821, E249, E248, E2480, E2481, E472, E423, F24, F25 (nouveaux). E7, E72, E74, E109 et les autres essais des résas ouvrent d'abord le formulaire, qui ne s'affiche plus d'office ; E153 colle un texte sans lien, un lien visiteur étant désormais accepté (E282). |
 | 27/12/2026 | v3.0.4 | Carte et loupe (#470, #373, #474, #254) : U373, U470, E254, E470, E474 (nouveaux) ; E2423, E242, E2422, E50, E314, E327 adaptés au bouton « Hors ligne » et à la loupe par nom ; E232, E314, E107, E316, E333 rejoués. |
 | 27/12/2026 | v3.0.5 | Fiche du skipper remise par la recette avant toute création (#469) : U4695, E4692, E4693, F26 (nouveaux ; F26 s'appelait F24 dans sa branche, identifiant pris par la 3.0.3) ; réuni à la 3.0.4 |
-| 27/12/2026 | v3.0.6 | Bateau des voyages passés (#488) : U4700 à U4709, E4880, E4881 (nouveaux) ; L6 de `lire-emu.mjs` sous les vraies règles. |
+| 27/12/2026 | v3.0.6 | Bateau des voyages passés (#488) : U4700 à U4710, E4880, E4881 (nouveaux) ; L6 de `lire-emu.mjs` sous les vraies règles. |

@@ -104,7 +104,8 @@ async function batImporter(VY,id,b,images,o){const suivi=o.suivi||(()=>{}),v=o.v
 /* envoi abandonné : ses images partent tout de suite. Rend "pose" si la bascule était en fait passée (réponse perdue). */
 async function batAbandonner(VY,id,v){const la=await voyAppel(VY.trace(id,"bateau"));if(la&&la.v===v)return"pose";
   /* note déjà marquée finie : un retrait précédent s'est arrêté avant d'ôter les images */
-  const n=(await batNotes(VY,id)).find(x=>x.v===v&&x.id==="bateau-"+v);if(n){if(n.fini!==true)await voyAppel(VY.corriger(id,[["prive",n.id,{v:"",ids:n.ids,at:n.at,fini:true}]],[["prive",n.id,{v,fini:null}]]));}
+  /* par son nom : une note marquée finie ne porte plus sa version */
+  const n=(await batNotes(VY,id)).find(x=>x.id==="bateau-"+v);if(n){if(n.fini!==true)await voyAppel(VY.corriger(id,[["prive",n.id,{v:"",ids:n.ids,at:n.at,fini:true}]],[["prive",n.id,{v,fini:null}]]));}
   else return"";
   await voyAppel(VY.lot(id,n.ids.filter(voyIdOk).map(i=>["traces",i,null]).concat([["prive",n.id,null]])));return""}
 function batNote(v,av,quand){const ids=(av&&Array.isArray(av.photos)?av.photos:[]).map(p=>p&&p.id).filter(voyIdOk);return{v,ids,at:quand,fini:true}}

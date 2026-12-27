@@ -2617,6 +2617,15 @@ test('U4709 bateau (#488), envoi abandonné : ses images partent aussitôt, l’
   assert.equal(await VF.batAbandonner(VY, 'essai', 'aaaaaa'), 'pose');
   assert.deepEqual(batCols(VY, 'traces'), avant);
 });
+test('U4710 bateau (#488), abandon coupé entre la note et les images : recommencé, il les retire quand même', async () => {
+  const VY = batBase(); await batMet(VY, 'aaaaaa', ''); const avant = batCols(VY, 'traces'), c0 = VY.corriger, l0 = VY.lot, non = async () => { throw Object.assign(new Error('r'), { code: 'unavailable' }); }; let k = 0;
+  VY.corriger = async (...x) => ++k === 3 ? non() : c0(...x);
+  await batMet(VY, 'bbbbbb', 'aaaaaa').then(() => assert.fail('envoi passé'), () => {}); VY.corriger = c0;
+  VY.lot = non; await VF.batAbandonner(VY, 'essai', 'bbbbbb').then(() => assert.fail('retrait passé'), () => {}); VY.lot = l0;
+  assert.ok(batCols(VY, 'traces').length > avant.length);
+  await VF.batAbandonner(VY, 'essai', 'bbbbbb');
+  assert.deepEqual(batCols(VY, 'traces'), avant);
+});
 test('U4707 le fichier d’un bateau donné à « Importer un voyage » est refusé avec la marche à suivre (#488)', () => {
   const o = [...Buffer.from('BATEAU-PAQUET 1\n0000000010\n..........')];
   assert.match(VF.voyEntete(o).erreur, /bateau, pas d'un voyage.*Ajouter le bateau/);

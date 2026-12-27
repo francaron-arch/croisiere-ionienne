@@ -159,8 +159,9 @@ async function btLaisse(I){const v=VYE.v;if(!v||!I.v)return;I.stop=true;btLaisse
   if(await btRattrape(v.id))toast("Sans réseau : ce qui est parti sera retiré plus tard, en revenant sur la page du bateau.");
   else if(await btFiche()){VYE.relire=true;if(btIci()&&!BT.imp)btCharge()}}
 /* la liste des envois à retirer : lue, ou réécrite */
-function btLaisses(L){if(L)LS.set("ion27:batab",L.length?JSON.stringify(L):null);
-  try{const x=JSON.parse(LS.get("ion27:batab")||"[]");return Array.isArray(x)?x.filter(e=>e&&voyIdOk(e.v)&&typeof e.id==="string"):[]}catch(_){return[]}}
+let BTAB=null; /* la même liste en mémoire : un téléphone qui refuse d'écrire ne doit pas l'oublier */
+function btLaisses(L){if(L){BTAB=L;LS.set("ion27:batab",L.length?JSON.stringify(L):null)}
+  try{const x=BTAB||JSON.parse(LS.get("ion27:batab")||"[]");return Array.isArray(x)?x.filter(e=>e&&voyIdOk(e.v)&&typeof e.id==="string"):[]}catch(_){return[]}}
 /* retire les envois notés pour ce voyage ; vrai s'il en reste */
 async function btRattrape(id){const B=vyBase();
   for(const e of btLaisses().filter(x=>x.id===id)){if(!B)return true;
