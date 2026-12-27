@@ -381,6 +381,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E23 | 4 onglets sans défilement à 360 px, chaque rubrique à un geste, retenue ; à bord, résas avant l'équipage | auto |
 | E24 | Carnet : l'ajout est amené à l'écran ; un refus d'écriture garde le brouillon et se voit | auto |
 | E27 | Carnet : modifier (skipper tout, équipier sa proposition), photo retirée, souvenir vide refusé, proposition publiée entre-temps | auto |
+| E4490 | Idées : menu « Voir » à partir de dix, filtre gardé après un vote, oublié en quittant la page (#449) | auto |
 | E4160 | Messages de l'accueil : double toucher sur « OK » sans effet derrière, « OK, vu » tient quand la mémoire refuse, fenêtre qui défile (#416) | auto |
 | E5100 | La même barre en bas partout : écran ouvert surligné, boutons en double partis, « Plus » par-dessus, saisie commencée protégée, libellés entiers à 320 (#510) | auto |
 | E5101 | La barre du bas reste dans « Mes voyages » et un voyage passé ; un onglet en sort (#510) | auto (voyages-e2e.js) |
@@ -829,6 +830,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | U393 | Journal regroupé : chaque version dans un groupe et un seul (#393) | unit |
 | U3931 | Journal regroupé : mention de recette par groupe (#393) | unit |
 | U3932 | Fichier des groupes : ordre, titre, une à trois lignes, aucun groupe vide (#393) | unit |
+| U4490 | Famille d'une idée : le type d'escale passe avant le genre (#449) | unit |
 | U2384 | Exemple de recette : cinq semaines closes, gestes connus (#238) | unit |
 | B2 | Premier vrai passage dans le dépôt privé : release créée, journal lisible, purge | main |
 

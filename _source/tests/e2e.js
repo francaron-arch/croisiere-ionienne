@@ -682,6 +682,23 @@ T('E392', 'Nouveau dans l\'appli : rien la première fois, trois lignes une seul
   return p;
 });
 
+T('E4490', 'Idées : à partir de dix, le menu « Voir » filtre par famille ; il reste après un vote, s\'oublie en quittant la page (#449)', async () => {
+  const ideas = {}; for (let i = 1; i <= 9; i++) ideas['i' + i] = { t: 'Idée ' + i, cat: i <= 3 ? 'resto' : 'plage', by: 'paul', at: i };
+  const p = await page({ ...MOB, width: 320 }); await open(p, { me: 'paul', db: { crew: CREW, ideas } }); await crew(p, 'ideas');
+  ok(!(await has(p, '#idf')), 'menu avant dix idées');
+  ideas.i10 = { t: 'Idée 10', cat: 'rando', by: 'lea', at: 10 };
+  const q = await page({ ...MOB, width: 320 }); await open(q, { me: 'paul', db: { crew: CREW, ideas } }); await crew(q, 'ideas');
+  const liste = () => q.$$eval('#crB .lst [data-a="showIdea"] b', l => l.length);
+  const choisit = async v => { await q.$eval('#idf', (e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, v); await sleep(400); };
+  ok((await q.$$eval('#idf option', l => l.map(o => o.textContent).join('|'))) === 'Voir : Tout|Manger et boire (3)|Se baigner (6)|Marcher et visiter (1)', 'menu : ' + await q.$$eval('#idf option', l => l.map(o => o.textContent).join('|')));
+  await choisit('manger'); ok(await liste() === 3 && /3 sur 10/.test(await txt(q, '#crB .idn')), 'filtre : ' + await liste());
+  await q.$eval('#crB [data-a="like"]', e => e.click()); await sleep(500); ok(await liste() === 3, 'filtre perdu au vote');
+  await noOverflow(q, 'idées filtrées');
+  await q.$eval('#crB [data-tout]', e => e.click()); await sleep(300); ok(await liste() === 10, '« Tout voir » sans effet');
+  await choisit('marcher'); await ctab(q, 'polls'); await sleep(300); await ctab(q, 'ideas'); await sleep(300); ok(await liste() === 10, 'filtre gardé après avoir quitté la page');
+  await p.ctx.close();
+  return q;
+});
 T('E4160', 'Messages de l\'accueil : un double toucher sur « OK » ne traverse pas ; « OK, vu » tient sans mémoire ; texte agrandi, la fenêtre défile (#416)', async () => {
   const p = await page({ ...MOB, width: 320, height: 568 }); await open(p, { me: 'paul', db: { crew: CREW, news: { n1: { t: 'Annonce d’essai', at: Date.now() - 1000 } } }, wait: 2500 });
   await nvVu(p, '1.0'); await relance(p); ok(await cls(p, '#nvM', 'on'), 'fenêtre attendue');

@@ -321,6 +321,9 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.11.3 (#325) : la fiche « Nouveau spot » d'un resto ou d'un bar n'a qu'une liste « Jour », et le jour choisi est gardé, sur toute fiche, même après « Déplacer sur la carte ».
 - ✅ v2.24.1 (#331) : sur la fiche d'un resto, la liste « Type » prend toute la largeur ; rando et escale gardent leurs deux colonnes.
 
+- 🧪 v3.2.0 (#449) : à partir de 10 idées, un menu « Voir » à côté de « Proposer » n'en montre qu'une famille (Manger et boire, Se baigner, Marcher et visiter, En bateau, Autres), avec « N sur M · Tout voir ». Les « Écartés » suivent. Le choix reste après un vote et s'oublie en quittant la page. Une idée écrite sans genre va dans « Autre ».
+- 🧪 v3.2.0 (#355) : dans Équipage, cinq ronds sous chaque prénom, un par super badge, en couleur s'il est gagné ; les toucher dit lesquels restent à gagner.
+
 ## Votes
 
 ✅

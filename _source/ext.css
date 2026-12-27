@@ -257,6 +257,7 @@ body:has(#placeB.on) #app{bottom:0}
   :root:has(.panel.on .frm){--barH:env(safe-area-inset-bottom)}:root.isEq:has(.panel.on .frm){--barH:calc(56px + env(safe-area-inset-bottom))}}
 #accB .cnt{position:absolute;top:2px;left:calc(50% + 8px);min-width:18px;height:18px;line-height:18px;font-size:11px;padding:0 4px;margin:0}
 /* ---------- « Plus » ---------- */
+.idbar{display:flex;gap:8px;align-items:center}.idbar .propo{flex:none;width:auto}.idbar select{flex:1;min-width:0;min-height:44px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:6px 8px}
 .plusl{display:grid;gap:8px;margin-bottom:12px}
 .plusl button{min-height:48px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:800 15px var(--fh);padding:8px 14px;cursor:pointer}
 .plusl button[hidden]{display:none}

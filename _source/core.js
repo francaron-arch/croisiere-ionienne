@@ -830,7 +830,11 @@ function ligneChiffres(milles,nuits){const n=Math.round(milles);
 function genresIdee(cles,actuel){return cles.filter(k=>k!=="mouillage"||actuel==="mouillage")}
 /* Le genre coché : celui de l'idée s'il est proposé ; une baie trouvée par la recherche, ou une nuit
    repassée en simple idée, arrive en « mouillage » : on coche alors la plage. */
-function genreCoche(proposes,cat){return proposes.includes(cat)?cat:cat==="mouillage"?"plage":"resto"}
+function genreCoche(proposes,cat){return proposes.includes(cat)?cat:cat==="mouillage"?"plage":"autre"}
+/* Filtre de la page des idées (#449) : la famille d'une idée. Une escale se range par son type, sinon le genre. */
+function familleIdee(i){const s=i&&i.stop,c=i&&i.cat;
+  if(s)return s==="bain"?"baigner":"bateau";
+  return c==="resto"||c==="bar"?"manger":c==="plage"?"baigner":c==="rando"||c==="visite"?"marcher":c==="mouillage"?"bateau":"autres"}
 /* Une escale n'a pas de genre à choisir : il découle de son type. */
 function genreEnregistre(stop,choisi){return stop?({nuit:"mouillage",bain:"plage"})[stop]||"autre":choisi||"autre"}
 

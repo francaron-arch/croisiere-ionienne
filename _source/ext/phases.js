@@ -26,16 +26,27 @@ const likeWho=i=>pouces(i,"likes").map(mName).join(", ");
 function ideaNear(i){if(i.near&&BY[i.near])return BY[i.near].short;let best=null,bd=1e9;STOPS.forEach(s=>{const d=hav([s.la,s.lo],[i.la,i.lo]);if(d<bd){bd=d;best=s}});return best&&bd<4?best.short:""}
 /* un seul bouton « Proposer » (#144), qui déplie le choix */
 let PROPO=false;
+/* Filtre par famille (#449) : à partir de 10 idées ; oublié en quittant la page, gardé après un vote. */
+var IDF="";
+const FAMILLES=[["manger","Manger et boire"],["baigner","Se baigner"],["marcher","Marcher et visiter"],["bateau","En bateau"],["autres","Autres"]];
 const propoList=()=>'<div class="todo" id="propoL">'+[['data-a2="explore"',"🔎","Chercher un lieu","Restos, plages, balades près du parcours"],['data-a="newIdea"',"💡","Écrire une idée","Un nom, une photo, pourquoi ça vaut le coup"],['data-a="ideaMap"',"📍","Placer sur la carte","Touche l'endroit, puis décris-le"],['data-a="newStop"',"⚓","Une escale","Mouillage, port ou pause bain, à faire voter"]]
   .map(([a,i,t,d])=>'<button '+a+'><span class="k">'+i+'</span><div><b>'+t+'</b><span>'+d+'</span></div></button>').join("")+'</div>';
 $("crewP").addEventListener("click",e=>{if(e.target.closest("[data-propo]")){PROPO=!PROPO;renderCrew();const b=$("crB").querySelector("[data-propo]");if(b)b.focus({preventScroll:true})}
-  else if(e.target.closest("#propoL button"))PROPO=false},true); /* le choix se replie pour la prochaine fois */
-function tIdeas(){const L=DATA.ideas.slice().sort((a,b)=>(ideaInProg(a,PROG)-ideaInProg(b,PROG))||(likeN(b)-likeN(a))||(b.at||0)-(a.at||0));
-  let h='<h2>Les idées de l\'équipage</h2><p class="hint2">Un mouillage, une plage, un resto, une balade… Propose, et 👍 ce qui te tente : le skipper ajoute au programme les idées qui plaisent.</p><button class="btn propo" data-propo aria-expanded="'+PROPO+'">＋ Proposer</button>'+(PROPO?propoList():"");
+  else if(e.target.closest("#propoL button")){PROPO=false;IDF=""}
+  else if(e.target.closest("[data-tout]")){IDF="";renderCrew()}
+  else if(e.target.closest("[data-ct],[data-cg]"))IDF=""},true);
+$("crewP").addEventListener("change",e=>{if(e.target.id==="idf"){IDF=e.target.value;renderCrew()}}); /* le choix se replie pour la prochaine fois */
+function tIdeas(){const TOUTES=DATA.ideas,N=TOUTES.length,compte=k=>TOUTES.filter(i=>familleIdee(i)===k).length;
+  if(IDF&&(N<10||!compte(IDF)))IDF="";
+  const L=TOUTES.filter(i=>!IDF||familleIdee(i)===IDF).sort((a,b)=>(ideaInProg(a,PROG)-ideaInProg(b,PROG))||(likeN(b)-likeN(a))||(b.at||0)-(a.at||0));
+  let h='<h2>Les idées de l\'équipage</h2><p class="hint2">Un mouillage, une plage, un resto, une balade… Propose, et 👍 ce qui te tente : le skipper ajoute au programme les idées qui plaisent.</p><button class="btn propo" data-propo aria-expanded="'+PROPO+'">＋ Proposer</button>';
+  if(N>=10)h='<h2>Les idées de l\'équipage</h2><p class="hint2">Un mouillage, une plage, un resto, une balade… Propose, et 👍 ce qui te tente : le skipper ajoute au programme les idées qui plaisent.</p><div class="idbar"><button class="btn propo" data-propo aria-expanded="'+PROPO+'">＋ Proposer</button><select id="idf" aria-label="Voir les idées"><option value="">Voir : Tout</option>'+FAMILLES.filter(f=>compte(f[0])).map(f=>'<option value="'+f[0]+'"'+(IDF===f[0]?" selected":"")+'>'+f[1]+' ('+compte(f[0])+')</option>').join("")+'</select></div>';
+  h+=PROPO?propoList():"";
+  if(IDF)h+='<p class="hint2 idn">'+L.length+' sur '+N+' <button class="btn s sm" data-tout>Tout voir</button></p>';
   h+=L.length?'<ul class="lst">'+L.map(i=>{const n=likeN(i),moi=retire()?null:ME,mine=moi&&i.likes&&i.likes[moi],near=ideaNear(i);
     const P=isProp(i);
     return'<li><button class="ib2" data-a="showIdea" data-id="'+i.id+'" aria-label="Voir l\'idée">'+ideaIco(i)+'</button><div class="tx" data-a="showIdea" data-id="'+i.id+'"><b>'+esc(i.t)+(ideaInProg(i,PROG)?' <span class="tagok">au programme ✓</span>':'')+'</b><span>'+esc([P?"Escale proposée : "+STOPL[i.stop]:ideaGenre(i),near?"près de "+near:"",i.day?DAY[i.day].d:"",i.by?"par "+mName(i.by):""].filter(Boolean).join(" · "))+'</span></div>'+voteHtml(n,nopeN(i),mine,!!moi&&!!i.nons[moi],'data-a="like" data-id="'+i.id+'"','data-a="nope" data-id="'+i.id+'"',true)+'</li>'}).join("")+'</ul>':'<div class="empty">Aucune idée pour l\'instant. Lance-toi !</div>';
-  return h+outList()}
+  return h+outList(IDF)}
 function ideasHere(o){if(!TK||isAct(o))return"";const L=DATA.ideas.filter(i=>!ideaInProg(i,PROG)&&(i.near===o.id||(!i.near&&i.la!=null&&hav([o.la,o.lo],[i.la,i.lo])<1.2)));
   return'<h3 class="sec">Idées de l\'équipage ici</h3><div class="pa" style="margin:0 0 8px"><button class="btn s sm" data-a3n="'+o.id+'">🔎 Chercher des idées autour</button></div>'+(L.length?'<div class="todo">'+L.map(i=>{return'<button data-a="showIdea" data-id="'+i.id+'"><span class="k" style="background:'+PINK+'">'+ideaIco(i)+'</span><div><b>'+esc(i.t)+'</b><span>'+esc(ideaGenre(i))+(likeN(i)?' · 👍 '+likeN(i):'')+(nopeN(i)?' · 👎 '+nopeN(i):'')+(i.by?' · par '+esc(mName(i.by)):'')+'</span></div></button>'}).join("")+'</div>':'')+'<div class="pa" style="margin:0 0 14px"><button class="btn s sm" data-a="newIdea" data-near="'+o.id+'">＋ Proposer un resto, une plage, une balade près d\'ici</button></div>'}
 let IDR=null;
