@@ -79,7 +79,7 @@ function vyImportHtml(){const I=VYE.imp||{etat:"choix"},champ='<input type="file
     (b.dejaLa?'<p class="hint2">'+b.dejaLa+' photos étaient déjà entrées, inchangées.</p>':"")+(b.gardees?'<p class="hint2">'+b.gardees+' photos retirées dans l\'appli ne sont pas revenues.</p>':"")+(b.retirees?'<p class="hint2">'+b.retirees+' photos absentes du fichier ont été retirées.</p>':"")+
     (b.corriges?'<p class="hint2">'+b.corriges+(b.corriges>1?" journées corrigées dans l\'appli sont restées":" journée corrigée dans l\'appli est restée")+'.</p>':"")+
     (b.suppose?'<p class="hint2">'+b.suppose+' points supposés : liste « À vérifier » dans le voyage.</p>':"")+refus+
-    '<p class="vytxt">Tu es seul à le voir. Pense à effacer le fichier de ton téléphone.</p><button class="btn" data-vy="ouvrir" data-id="'+esc(b.id)+'" data-imp="1">Voir le voyage</button>')+
+    '<p class="vytxt">'+(b.existait?"Les personnes que tu as désignées, s'il y en a, le lisent maintenant.":"Tu es seul à le voir.")+' Pense à effacer le fichier de ton téléphone.</p><button class="btn" data-vy="ouvrir" data-id="'+esc(b.id)+'" data-imp="1">Voir le voyage</button>')+
     ' <button class="btn s" data-vy="retour">Retour à mes voyages</button>'}
 async function vyChoisi(input){const f=input.files&&input.files[0];input.value="";if(!f||!VYE.imp||VYE.imp.encours)return;
   /* après une pause, on ne reprend sans aperçu que le MÊME voyage ; un autre fichier repasse par l'aperçu */

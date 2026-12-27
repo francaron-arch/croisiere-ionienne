@@ -4,6 +4,7 @@
               chaque étape, puis reprise · H5 deux fenêtres · H6 annuler rend tout, vitrine non rouverte · H7 la vraie croisière
               ne bouge pas depuis la recette · H8 la base restaurée se rouvre et se referme ·
               H9 (#462) base perdue : les vrais outils de sauvegarde remettent croisière, voyage passé et marque, équipage dehors.
+              H10 (relecture 3.0.0) photo effacée de la copie ôtée du carnet ; marque d’un autre voyage.
    Joué deux fois : vraie appli, puis recette (données sous rec_).
    Lancer : npx firebase emulators:exec --project demo-ion27 "node _source/tests/histoire-emu.mjs" */
 import assert from 'node:assert/strict';
@@ -79,8 +80,16 @@ assert.deepEqual((await getDoc(doc(eq.db, M))).data().p, S.uid, 'l\'équipier do
 await refuse(setDoc(at('pub/' + VK), { kh: sha(REC + K), at: 2 }), 'vitrine rouverte sur une croisière rangée');
 console.log('ok H3 équipage fermé, propriétaire ouvert');
 
+/* H10 (relecture 3.0.0) : croisière rangée, le propriétaire ôte du carnet une photo déjà effacée de la copie, et rien d'autre ; la marque
+   d'un autre voyage du téléphone se lit avec sa clé */
+await setDoc(at(B + '/carnet/c10'), { day: 'dim', text: 'À ôter', by: 'x', at: 1 }); await setDoc(at(B + '/carnetp/q10'), { day: 'dim', text: 'À ôter', by: 'x', at: 1 });
+await H.enlever([['carnet', 'c10'], ['carnetp', 'q10']]); assert.ok(!(await getDoc(at(B + '/carnet/c10'))).exists() && !(await getDoc(at(B + '/carnetp/q10'))).exists(), 'encore là');
+for (const L of [[['days', 'dim']], [['carnet', 'a/b/c']], [['carnet', 'c1'], ['prog', 'x']]]) await assert.rejects(H.enlever(L), e => e.code === 'invalid-argument'); assert.ok((await getDoc(at(B + '/carnet/c1'))).exists());
+assert.deepEqual(await H.etatDe(REC + K), { p: S.uid }); assert.equal(await H.etatDe(REC + 'jamaisvu0001'), null); await assert.rejects(H.etatDe(NOM ? K : 'rec_' + K), e => e.code === 'recette');
+console.log('ok H10 photo effacée ôtée du carnet, marque d\'un autre voyage lue');
+
 /* H6 */
-assert.equal(await H.oter(), true); assert.equal(await H.etat(), null); assert.equal(await H.oter(), true, 'deuxième toucher'); assert.equal(await tout(REC + K, PUB), avant, 'tout n\'est pas revenu');
+assert.equal(await H.oter(), true); assert.equal(await H.etat(), null); assert.equal(await H.oter(), true, 'deuxième toucher'); assert.equal(await tout(REC + K, PUB), avant, 'tout n\'est pas revenu'); assert.equal(await H.etatDe(REC + K), null);
 await setDoc(E('/ideas/i1'), { t: 'De retour', by: eq.uid }); assert.equal((await getDocs(collection(eq.db, B + '/carnetp'))).size, 1); assert.ok(!(await fetch(REST + '/pub/' + VK, { headers: ADM })).ok, 'vitrine rouverte');
 console.log('ok H6 annulé : tout est revenu');
 

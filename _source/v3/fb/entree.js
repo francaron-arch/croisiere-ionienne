@@ -89,8 +89,8 @@ export async function makeFire(cfg,K,emu,name){
      toucher à aucun autre voyage. La base ne vérifie pas laquelle on supprime (la règle ne regarde que son auteur), d'où
      le refus, en recette, d'une clé qui n'est pas celle de la recette. Rien n'est mis en file : hors ligne, tout échoue. */
   S.histoire=(()=>{const rec=name==="recette",non=e=>!!e&&e.code==="permission-denied",at=p=>doc(db,p);let h="";
-    const ref=async()=>{if(rec!==/^rec_/.test(K))throw{code:"recette"};
-        if(!h)h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(K)))].map(x=>x.toString(16).padStart(2,"0")).join("");return at("histoire/"+h)},
+    const emp=async k=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k)))].map(x=>x.toString(16).padStart(2,"0")).join(""),
+      ref=async()=>{if(rec!==/^rec_/.test(K))throw{code:"recette"};if(!h)h=await emp(K);return at("histoire/"+h)},
       lu=async r=>{const s=await delai(getDocFromServer(r),10000);return s.exists()?s.data():null},
       une=f=>delai(runTransaction(db,f,{maxAttempts:1}),12000),
       /* rouvrir : le propriétaire suffit, comme pour la base. Après une base perdue puis remise, son appareil n'est plus rattaché
@@ -109,6 +109,11 @@ export async function makeFire(cfg,K,emu,name){
     return{
       /* la marque sur le serveur : null, ou {p: son auteur} ; une panne remonte */
       async etat(){const d=await lu(await ref());return d?{p:String(d.p||"")}:null},
+      /* un autre voyage de ce téléphone est-il rangé ? Lecture seule. k : sa clé entière, « rec_ » compris */
+      async etatDe(k){if(rec!==/^rec_/.test(k))throw{code:"recette"};const d=await lu(at("histoire/"+await emp(k)));return d?{p:String(d.p||"")}:null},
+      /* ôter du carnet d'origine des photos déjà effacées pour de bon de la copie : [[dossier, id]] */
+      async enlever(L){await pret(true);if(!L.every(([c,id])=>/^carnetp?$/.test(c)&&typeof id==="string"&&id&&!id.includes("/")))throw{code:"invalid-argument"};
+        for(let i=0;i<L.length;i+=400)await une(async t=>{L.slice(i,i+400).forEach(([c,id])=>t.delete(at("trips/"+K+"/"+c+"/"+id)))})},
       /* en direct, réponses du serveur seulement : le silence ne ferme ni n'ouvre rien. Rend la fonction qui arrête. */
       suivre(cb,rate){let fin=null,mort=false;ref().then(r=>{if(!mort)fin=onSnapshot(r,{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache&&!s.metadata.hasPendingWrites)cb(s.exists()?{p:String(s.data().p||"")}:null)},rate)}).catch(rate);return()=>{mort=true;if(fin)fin()}},
       /* les dossiers de la croisière, relus sur le serveur : {dossier: [fiches]}. Le carnet arrive avec ses photos : long sur un réseau de port */

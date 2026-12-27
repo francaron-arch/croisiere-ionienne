@@ -50,7 +50,7 @@ async function voyListe(VY,rec){const L=await voyAppel(VY.liste()),out=[];
 async function voyImporter(VY,src,o){
   const v=src.v,id=voyIdDe(o.hex,o.rec),uid=VY.moi().uid,D=voyDocs(v,uid,o.quand),M=voyMax(),suivi=o.suivi||(()=>{}),
     ids=voyTri(voyCles(v.photos).map(i=>Object.assign({id:i},v.photos[i]))).map(p=>p.id),
-    bilan={id,titre:v.voyage.titre,jours:voyCles(D.jours).length,etapes:D.fiche.nbEtapes,lieux:voyCles(D.lieux).length,photos:0,dejaLa:0,retirees:0,gardees:0,octets:0,refus:(src.refus||[]).slice(),suppose:v.suppose.length,relance:false,refermees:0,blanc:!!o.blanc};
+    bilan={id,titre:v.voyage.titre,jours:voyCles(D.jours).length,etapes:D.fiche.nbEtapes,lieux:voyCles(D.lieux).length,photos:0,dejaLa:0,retirees:0,gardees:0,octets:0,refus:(src.refus||[]).slice(),suppose:v.suppose.length,relance:false,refermees:0,existait:false,blanc:!!o.blanc};
   if(!id||!voyIciOk(id,o.rec))throw voyErreur("refus");
   const non=(ou,pourquoi)=>{if(bilan.refus.length<300)bilan.refus.push({ou,pourquoi})};
   for(const i of voyCles(src.images))if(!v.photos[i])non("image "+i,"en trop dans le fichier, non importée");
@@ -81,7 +81,7 @@ async function voyImporter(VY,src,o){
         ficheAvant=brut;
         const[P,J,L,R,X]=await voyAppel(Promise.all([VY.photos(id,true),VY.dossier(id,"jours"),VY.dossier(id,"lieux"),VY.dossier(id,"retraits"),brut.textes===true||voyCles(D.textes).length?VY.dossier(id,"textes"):[]]));
         for(const p of P)dejaPhotos[p.id]={src:typeof p.src==="string"?p.src:"",po:voyNombre(p.po,0,1e7)?p.po:0,ouverte:p.ouverte===true,doc:p};
-        for(const r of R)retraits[r.id]=1;
+        for(const r of R)retraits[r.id]=1;bilan.existait=true;
         /* une photo que le filtre a écartée (date mal écrite…) est toujours dans le fichier : elle n'est pas « disparue » */
         bilan.aRetirer={photos:voyCles(dejaPhotos).filter(i=>!v.photos[i]&&!(src.ids&&src.ids[i])&&dejaPhotos[i].doc.ajoutee!==true),jours:J.filter(d=>!D.jours[d.id]&&!d.rev).map(d=>d.id),lieux:L.filter(d=>!D.lieux[d.id]&&!d.rev).map(d=>d.id),textes:X.filter(d=>!D.textes[d.id]).map(d=>d.id)};
         if(f.etat==="complet"){bilan.relance=true;
@@ -172,6 +172,8 @@ async function voyEffacer(VY,id,rec,suivi){suivi=suivi||(()=>{});
   suivi("acces");for(const a of await voyAppel(VY.acces(id)))await voyAppel(VY.retirerAcces(a.id));
   /* les grandes images par les identifiants des photos : les lister les ferait toutes télécharger */
   suivi("photos");const P=await voyAppel(VY.photos(id,true)),S=[];for(const p of P)S.push(["photos",p.id,null],["grandes",p.id,null]);
+  /* retirée, mais pas encore effacée : la marque d'abord, sinon un nouvel import la remontrerait et la demande serait oubliée */
+  for(const lot of voyLots(P.filter(p=>p.cachee===true).map(p=>["retraits",p.id,{at:Date.now()}])).lots)await voyAppel(VY.lot(id,lot));
   for(const lot of voyLots(S,2).lots)await voyAppel(VY.lot(id,lot));
   suivi("dossiers");
   for(const c of voyDossiersAVider()){const L=await voyAppel(VY.dossier(id,c));for(const lot of voyLots(L.map(d=>[c,d.id,null])).lots)await voyAppel(VY.lot(id,lot))}
