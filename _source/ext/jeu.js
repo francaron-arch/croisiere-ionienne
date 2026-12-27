@@ -186,14 +186,20 @@ function quizView(g,it){const txt=[it.q.bon,it.q.faux1,it.q.faux2],fini=it.pick!
   else if(it.bad.length)h+='<p class="note" role="status"><b>Raté'+(g.libre?'':', −'+QZ_KO)+'. Essaie encore.</b></p>';
   return h}
 const SEC_TABS=[{id:"reflex",nom:"Réflexes"},{id:"regles",nom:"Règles"},{id:"vhf",nom:"VHF"},{id:"bateau",nom:"Notre bateau"}];
-/* sync : appel venu de la synchro ; on ne redessine pas un formulaire en cours de saisie. */
+/* sync : appel venu de la synchro ; on ne redessine pas sous le doigt. Un champ modifié dans la fiche du bateau garde ce
+   qu'on y a tapé, les autres prennent ce qui vient d'arriver : enregistrer ne l'écrase donc pas (#248). */
 function renderSec(sync){const P=$("secP");if(!P)return;
-  if(sync&&SEC.tab==="bateau"&&P.contains(document.activeElement))return;
+  const f0=$("boatF"),tape=f0?[...f0.elements].filter(x=>x.name&&fieldDirty(x)).map(x=>[x.name,x.value]):[];
+  if(sync&&SEC.tab==="bateau"&&P.contains(document.activeElement)){boatRecu(f0);return}
   const open=[...P.querySelectorAll("details[open]")].map(d=>d.dataset.f||d.dataset.m);
   if(VIS&&SEC.tab==="bateau")SEC.tab="reflex";
   P.innerHTML='<h2>Sécurité à bord</h2><div class="stabs">'+SEC_TABS.filter(t=>!(VIS&&t.id==="bateau")).map(t=>'<button data-sec="'+t.id+'" aria-pressed="'+(t.id===SEC.tab)+'">'+t.nom+'</button>').join("")+'</div>'+
     ({reflex:secReflex,regles:secRegles,vhf:secVhf,bateau:secBateau})[SEC.tab]();
+  if($("boatF"))tape.forEach(([n,v])=>{$("boatF").elements[n].value=v});
   open.forEach(id=>{const d=P.querySelector('[data-f="'+id+'"],[data-m="'+id+'"]');if(d)d.open=true})}
+/* un champ de la fiche a le doigt : le formulaire reste en place, seuls les champs pas touchés sont remis à jour */
+function boatRecu(f){if(!f)return;const v=boatValues(DATA.boat,BOAT_CHAMPS);
+  BOAT_CHAMPS.forEach(c=>{const x=f.elements[c.id];if(!x)return;const touche=fieldDirty(x)||x===document.activeElement;if(!touche)x.value=v[c.id];x.defaultValue=v[c.id]})}
 $("secP").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.sec){SEC.tab=d.sec;renderSec()}});
 /* Une famille ouverte ou fermée le reste quand l'écran se redessine. Le clic arrive avant que le

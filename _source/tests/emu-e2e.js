@@ -20,7 +20,7 @@ const EMU = { host: '127.0.0.1', fs: 8085, auth: 9099 };
 const CONFIG = 'window.FIREBASE_CONFIG={apiKey:"demo",authDomain:"demo-ion27.firebaseapp.com",projectId:"demo-ion27",appId:"demo"};';
 const PROP = { t: 'Sivota', cat: 'mouillage', stop: 'nuit', day: 'dim', note: 'Baie abritée.', la: 38.6228, lo: 20.6845, likes: {}, nons: {}, by: 'paul', at: 1 };
 
-let browser, db, failed = 0, ouverts = [];
+let browser, db, failed = 0, ouverts = [], CLES = [];
 function ok(c, msg) { if (!c) throw new Error(msg); }
 /* attend qu'une condition devienne vraie (dans la page ou la base) : pas de pause chronométrée */
 async function until(fn, msg, ms = 15000) {
@@ -75,7 +75,7 @@ async function phone(k, { sk = false, me = null, vieuxFb = false, meteo = null, 
   });
   /* après la croisière, pour que ses journées soient finies */
   if (meteo) await p.evaluateOnNewDocument(() => { const R = Date, d = new R('2027-09-01T10:00:00+03:00').getTime() - R.now(); window.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + d); } static now() { return R.now() + d; } }; });
-  await p.evaluateOnNewDocument((emu, k, me, rec) => { window.FIREBASE_EMU = emu; if (rec) window.RECETTE = true; if (me) localStorage.setItem('ion27:me:' + k, me); }, EMU, k, me, rec);
+  await p.evaluateOnNewDocument((emu, k, me, rec) => { if (location.protocol === 'about:') return; /* page vide : pas de stockage */ window.FIREBASE_EMU = emu; if (rec) window.RECETTE = true; if (me) localStorage.setItem('ion27:me:' + k, me); }, EMU, k, me, rec);
   /* la 3.0 plante au démarrage, sur un écouteur qu'elle seule pose : l'appli se rouvre sans elle (#466) */
   if (panne) await p.evaluateOnNewDocument(() => { const f = EventTarget.prototype.addEventListener; EventTarget.prototype.addEventListener = function (t, g, ...a) { if (t === 'hashchange' && /voyLienId/.test(String(g))) throw new Error("panne d'essai"); return f.call(this, t, g, ...a); }; });
   await p.goto(BASE + '/index.html#k=' + k + (sk ? '&s=codeskipper123' : ''), { waitUntil: 'load' });
@@ -634,13 +634,35 @@ const TESTS = [
     await until(async () => !(await attend()), 'plus d’attente');
     return [p];
   }],
+  ['F23', 'Écrit sans réseau, appli fermée, refusé par les règles à la réouverture : l’échec est dit ; accepté : rien (#423)', async k => {
+    const { declarer } = await import('./regles-emu.mjs'), p = await phone(k, { me: 'paul' });
+    const enFile = () => p.evaluate(() => new Promise(ok => { const o = indexedDB.open('firestore/[DEFAULT]/demo-ion27/main'); o.onsuccess = () => { const r = o.result.transaction('mutations').objectStore('mutations').count(); r.onsuccess = () => { o.result.close(); ok(r.result > 0); }; }; }));
+    const notes = () => p.evaluate(() => new Promise((ok, non) => { const o = indexedDB.open('ion27-attente', 1); o.onupgradeneeded = () => o.result.createObjectStore('a'); o.onerror = non; o.onsuccess = () => { const r = o.result.transaction('a').objectStore('a').count(); r.onsuccess = () => { o.result.close(); ok(r.result); }; }; }));
+    const ecrit = async t => { await enter(p); await click(p, '#crewB'); await click(p, '#crT [data-cg="listes"]'); await until(() => p.$('#crB form[data-f="bring"]'), 'sac'); await p.setOfflineMode(true);
+      await p.evaluate(t => { const f = document.querySelector('#crB form[data-f="bring"]'); f.elements.t.value = t; f.requestSubmit(); }, t); await until(enFile, 'écriture rangée'); await until(notes, 'écriture notée');
+      await p.goto('about:blank').catch(() => {}); await p.setOfflineMode(false); };
+    await ecrit('Enceinte refusée'); await declarer('autrevoyagedeclare');
+    try { await p.goto(BASE + '/index.html#k=' + k, { waitUntil: 'load' }); await until(async () => /Échec : un changement fait plus tôt n'a pas été enregistré .*Enceinte refusée/.test(await txt(p, '#toast')), 'échec dit', 45000); }
+    finally { await declarer(...CLES); }
+    ok(!(await db.collection('trips/' + k + '/bring').get()).size, 'écriture acceptée : l’essai ne prouve rien'); await until(async () => !(await notes()), 'note oubliée');
+    await p.reload({ waitUntil: 'load' }); await until(async () => /Paul/.test(await txt(p, '#splash')), 'rouverte'); await ecrit('Masque reçu');
+    await p.goto(BASE + '/index.html#k=' + k, { waitUntil: 'load' }); await until(async () => (await db.collection('trips/' + k + '/bring').get()).size === 1, 'écriture reçue', 45000); await until(async () => !(await notes()), 'note oubliée après réception', 45000); ok(!/Échec/.test(await txt(p, '#toast')), 'fausse alerte'); return [p];
+  }],
+  ['F24', 'Lien coupé, vraie base : le téléphone relié garde son voyage, le téléphone neuf redemande le lien ; base muette : jamais déclaré faux (#282)', async k => {
+    const faux = k.slice(0, -2), ici = p => p.evaluate(() => localStorage.getItem('ion27:k')), va = (p, k) => p.goto('about:blank').then(() => p.goto(BASE + '/index.html#k=' + k, { waitUntil: 'load' })), DIT = /ne mène à aucun voyage/;
+    const p = await phone(k, { me: 'paul' }); p.coupe = true; await va(p, faux); await sleep(9000); ok(await ici(p) === faux && !DIT.test(await txt(p, '#toast') + await txt(p, '#lienH')), 'déclaré faux sans réponse'); await until(() => p.$('#lienR'), 'retour proposé'); p.coupe = false;
+    await va(p, faux); await until(async () => DIT.test(await txt(p, '#toast')) && await ici(p) === k, 'voyage gardé', 40000); await until(async () => /Paul/.test(await txt(p, '#splash')), 'prénom gardé');
+    const n = await phone(faux); await until(async () => DIT.test(await txt(n, '#lienH')) && !(await ici(n)), 'lien redemandé', 40000); await click(n, '#lienB');
+    await n.evaluate(l => { const f = document.querySelector('#lienF'); f.elements.l.value = l; f.requestSubmit(); }, 'https://exemple.test/#k=' + k); await until(async () => await ici(n) === k && !(await n.evaluate(() => localStorage.getItem('ion27:avant'))), 'bon lien rejoint', 30000);
+    ok(!(await db.collection('trips/' + faux + '/crew').get()).size, 'écrit à l’adresse fausse'); return [p, n];
+  }],
 ];
 
 (async () => {
   const { declarer } = await import('./regles-emu.mjs');
   admin.initializeApp({ projectId: 'demo-ion27' }); db = admin.firestore();
   const keys = TESTS.map(([id]) => 'emu' + id + 'parcours' + Date.now().toString(36));
-  await declarer(...keys);
+  CLES = keys; await declarer(...keys);
   browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] });
   for (const [i, [id, name, fn]] of TESTS.entries()) {
     if (process.argv[2] && process.argv[2] !== id) continue; /* un seul parcours : node emu-e2e.js F7 */

@@ -36,13 +36,19 @@ $("shB").addEventListener("submit",e=>{if(e.target.id!=="noteF")return;e.prevent
    recette, le voyage d'essai créé tout seul (« essai-… ») compte comme non relié, sauf pour qui s'en
    est fait le skipper : c'est le seul moyen d'essayer la ligne. */
 function renderLien(){const B=$("lienH");if(!B)return;
+  /* un nouveau lien attend la réponse du serveur, et le téléphone ouvrait déjà un voyage : ne pas l'y enfermer (#282) */
+  const a=LIENV!==2&&!VIS&&coAvant();
+  if(a&&(a.k||a.v||a.ici)&&(LIENT||navigator.onLine===false)){if(!$("lienR"))B.innerHTML='<p><b>Nouveau lien, pas encore vérifié.</b> Il faut du réseau pour ouvrir son voyage. Le tien est toujours sur ce téléphone.</p><button id="lienR">Revenir à mon voyage</button>';return}
   if(!pasRelie({vis:VIS,tk:TK,recette:!!window.RECETTE,sk:skReel()})){B.innerHTML="";return}
-  if(!B.firstChild)B.innerHTML='<p><b>Tu n\'es pas relié à l\'équipage.</b> Tu vois le programme d\'origine, sans les changements du skipper, les résas ni les annonces.</p><p id="lienOff">Il faudra du réseau pour rejoindre.</p><button id="lienB">Coller mon lien</button><form id="lienF" hidden><input name="l" placeholder="https://…#k=…" autocomplete="off" aria-label="Mon lien d\'invitation"><button>Rejoindre</button></form>';
+  if(!$("lienF"))B.innerHTML=(lienDit()?'<p role="status">'+LIENDIT+'</p>':'')+'<p><b>Tu n\'es pas relié à l\'équipage.</b> Tu vois le programme d\'origine, sans les changements du skipper, les résas ni les annonces.</p><p id="lienOff">Il faudra du réseau pour rejoindre.</p><button id="lienB">Coller mon lien</button><form id="lienF" hidden><input name="l" placeholder="https://…#k=…" autocomplete="off" aria-label="Mon lien d\'invitation"><button>Rejoindre</button></form>';
   $("lienOff").hidden=navigator.onLine!==false}
-$("lienH").addEventListener("click",e=>{if(e.target.id!=="lienB")return;const f=$("lienF");f.hidden=false;e.target.hidden=true;f.elements.l.focus()});
+$("lienH").addEventListener("click",e=>{if(e.target.id==="lienR"){if(!typing()||confirm("Revenir à ton voyage ? Ta saisie en cours sera perdue."))lienRemet(false);return}
+  if(e.target.id!=="lienB")return;const f=$("lienF");f.hidden=false;e.target.hidden=true;f.elements.l.focus()});
 $("lienH").addEventListener("submit",e=>{e.preventDefault();rejoindre(e.target.elements.l.value)});
 ["online","offline"].forEach(t=>addEventListener(t,renderLien));
 APRES_CREW.push(renderLien);renderLien();
+/* le lien d'avant était faux, et rien n'a changé ici : le dire une fois. Sans voyage d'avant, c'est écrit au-dessus du champ (#282). */
+if(SS.get("ion27:lienfaux")==="garde"){SS.set("ion27:lienfaux",null);setTimeout(()=>toast("Ce lien ne mène à aucun voyage : il a sans doute été coupé. Tu gardes ton voyage.",9000),600)}
 
 /* ---------- accueil : invitation, à faire et nouveautés ----------
    Les calculs sont dans core.js (accInvite, aFaire, nouveautes). Les éléments déjà vus sont gardés sur le

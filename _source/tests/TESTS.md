@@ -168,6 +168,10 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3201 | La 3.0 dans la vraie appli (#461) : tous ses fichiers y sont, sans interrupteur ni outil d'essai ; la connexion des voyages ne s'ouvre pas au lancement ; la démo n'en porte rien | unit |
 | U3202 | « Vérifier mon compte » : oui, non ou illisible pour chaque point ; la vraie appli ne parle ni de recette ni d'un autre voyage | unit |
 | U4660 | Ouverture de secours : les repères de la 3.0 sont dans la page, ce qui reste ne porte aucune de ses fonctions et se lit ; la démo n'a rien de tout cela (#466) | unit |
+| U472 | Vote : le même choix écrit deux fois ne compte qu'une fois, tel qu'écrit d'abord (#472) | unit |
+| U2820 | Lien d'invitation : faux seulement si la base a tout dit vide, sans propriétaire, et jamais pour un skipper ; clé d'un lien visiteur (#282) | unit |
+| U2821 | Lien pas encore vérifié : on note ce que le téléphone ouvrait, on y revient s'il est faux (#282) | unit |
+| U423 | Refus après une fermeture : ce qui manque dans la base est trouvé, jamais une écriture arrivée ou retouchée (#423) | unit |
 | U3951 | « Qui peut lire » un voyage passé (#395) : boutons selon la connexion (mode démo, connexion pas ouverte, pas de compte Google dans « Mode skipper », déconnecté, connecté, voyage choisi), saisie gardée au redessin, titres et adresses protégés, adresse retirée jamais réaffichée, voyage inventé proposé en recette seulement, un message qui dit quoi faire pour chaque erreur (sans promettre « rien n'a changé » hors réseau), compte différent de celui du mode skipper signalé ; les messages de la base sur un voyage passé sont masqués avant le journal de l'appli ; réponse perdue : geste reconnu passé si la liste relue montre l'adresse | unit |
 | U3960 | Voyages passés, 3.0 (#396) : paquet : vide, coupé, autre forme, trop long ; table des photos qui ne tombe pas juste | unit |
 | U3961 | Voyages passés, 3.0 (#396) : filtre : le voyage inventé passe entier ; format inconnu refusé avec un message | unit |
@@ -267,6 +271,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | F22 | Vraie appli, la 3.0 plante au démarrage : le skipper modifie une journée, enregistrée en base ; la vitrine déjà publiée n'est ni refaite ni coupée (#466) | auto (émulateur) |
 | F15 | Recette, 3.0, page branchée à l'émulateur avec les vraies règles et le vrai accès à la base : le skipper se connecte à part, importe un voyage inventé depuis « Mes voyages » (images sans donnée cachée, toutes fermées), le lit, voit sa carte ; une personne désignée le lit avec la seule photo ouverte, sans commande ; un compte non désigné ne voit rien ; rien n'est rangé dans les téléphones (#396, #397, #398, #400) | auto CI |
 | F14 | Suppression seule sans réseau, vraie base : annoncée, encore après réouverture, puis envoyée (#186) | auto (émulateur) |
+| F23 | Écrit sans réseau, appli fermée, refusé par les règles à la réouverture : l'échec est dit ; accepté : rien (#423) | auto (émulateur) |
+| F24 | Lien coupé, vraie base : téléphone relié gardé, téléphone neuf invité à recoller ; base muette : jamais déclaré faux (#282) | auto (émulateur) |
 | F9 | Mesure d'usage : deux téléphones s'additionnent, hors ligne compris ; avec un ancien `fb.js`, rien ne bloque et rien n'est compté (#179) | auto (émulateur) |
 | F5 | Aucune différence de texte ni d'image entre deux copies de l'appli | à la demande |
 
@@ -475,6 +481,14 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E152 | Hébergeur en erreur (503, 404) : la copie gardée passe devant ; sans copie, la réponse du serveur (#271) | auto |
 | E232 | Carte à 360×640 et 375×548 : aucune escale sous un bouton, aucun nom sur un autre, 💡 à gauche (absent si très bas) (#253) | auto |
 | E153 | Sans invitation : l'accueil le dit, coller le lien fait rejoindre ; autre texte refusé ; ni équipier ni visiteur ne voient la ligne (#272) | auto |
+| E282 | Lien coupé collé : l'appli dit qu'il ne mène à aucun voyage et laisse recoller ; bon lien ; lien visiteur (#282) | auto |
+| E2820 | Lien coupé touché sur un téléphone relié : voyage, prénom et données gardés ; jamais pour le skipper, ni sans réponse (#282) | auto |
+| E2821 | Lien touché hors ligne : jamais déclaré faux ; « Revenir à mon voyage » (#282) | auto |
+| E249 | Appli restée ouverte la nuit : au retour, le jour du jour ; pas pendant une fiche ou une saisie (#249) | auto |
+| E248 | « Nouveau spot » depuis une journée : croix, retour et Échap ramènent à la journée telle que tapée (#248) | auto |
+| E2480 | Fiche du bateau en cours de saisie : ce qui arrive ne l'efface pas et n'est pas écrasé ; autre rubrique : on demande (#248) | auto |
+| E2481 | Nouvelle version : pas de rechargement tant qu'un brouillon attend, même panneau fermé (#248) | auto |
+| E472 | Vote : choix en double ; Résas : liste seule, formulaire à la demande et gardé (#472) | auto |
 | E150 | Bouton de remarque entier en 375×667, 390×844 et 412×915, crédit qui ne recouvre rien ; fenêtre sans clavier d'office, « Plutôt dans Idées » (texte gardé, « retour »), même nom dans Équipage, hors ligne (#177) | auto |
 | E363 | Menu du skipper : bouton à côté du bonjour (360×640 et couché, annonce, long prénom), écran sans onglets, carnet à relire, Équipage allégé, retour (✕, « retour », Échap, fond gris), annonce commencée protégée, hors ligne, rien pour un équipier ni après retrait du rôle (#363) | auto |
 | E285 | Fin d'épreuve : « Rejouer » (double appui sans effet), « Épreuve réussie » avant l'équipage, sous le podium après le départ, sans point et seul classé (#285) ; depuis la 2.26, écart et égalité au nouveau barème, et dix erreurs dans la liste à 360 px (#410) ; Q1 et I8 suivent | auto |
@@ -682,6 +696,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4085 | Croisière rangée : le menu du skipper ne garde que ce qui sert ; aucune méthode de l'appli n'écrit ; rouverte, tout le menu revient (#462) | auto (histoire-e2e.js) |
 | E4086 | Rouvrir la croisière ne remontre pas une photo retirée de la copie : demande à trancher d'abord ; effacée, elle quitte aussi le carnet, après accord, copie fermée pendant la question ; refus : rien ne bouge, la copie se rouvre (relecture de la 3.0.0) | auto (histoire-e2e.js) |
 | E4087 | Écrit dans la croisière sans réseau, refusé pendant qu'un autre voyage est ouvert : gardé, puis montré une fois la croisière rouverte (relecture de la 3.0.0) | auto (histoire-e2e.js) |
+| E423 | Écrit sans réseau, appli fermée, refusé après la réouverture : dit une fois ; accepté : rien ; base illisible : on garde (#423) | auto (histoire-e2e.js) |
 | L1 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import complet du voyage inventé, mêmes documents que la base en mémoire des essais d'écran | auto (émulateur) |
 | L2 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : qui lit quoi : non désigné, anonyme, désigné (photos ouvertes et non cachées seulement, aucune écriture), rien pendant un import inachevé | auto (émulateur) |
 | L3 | Lot « lire » sur émulateur (`lire-emu.mjs`), moteur d'import et de lecture avec les vraies règles : import coupé après chaque écriture puis repris : jamais « complet » avant la fin, même résultat qu'un import d'une traite | auto (émulateur) |
@@ -985,3 +1000,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 27/12/2026 | v3.0.1 | Création de voyage refusée dans une recette ouverte sur une autre clé que la vraie appli (#469) : fiche du skipper plus écrasée par l'import, le second voyage ni la copie de l'historique ; message de l'import : U4692, E4691, F21, N7 de second-emu.mjs (nouveaux) |
 | 27/12/2026 | outillage (v2.27.15) | Recettes et mises en production plus courtes (#458) : `agentique-test.py`, 5 cas ajoutés (essais tous joués par les robots, voyages et faux Firebase répartis, tests déjà passés en recette, fichier fabriqué en retard nommé) ; U349 et U374 plus rapides, mêmes réponses vérifiées sur 63 000 points. |
 | 27/12/2026 | outillage (v2.27.15) | E4404, rouge une fois sur `main` : le geste partait parfois sur un formulaire que l'appli venait de redessiner. Trouver et toucher se font maintenant en un seul temps (`contenu-e2e.js`) ; reproduit une fois sur cinq sous charge avant, 15 passages verts sous charge après. |
+| 27/12/2026 | v3.0.2 | Audit de la 3.0.0, premier lot (#282, #249, #423, #248, #472) : U472, U423, U2820, U2821, E282, E2820, E2821, E249, E248, E2480, E2481, E472, E423, F23, F24 (nouveaux). E7, E72, E74, E109 et les autres essais des résas ouvrent d'abord le formulaire, qui ne s'affiche plus d'office ; E153 colle un texte sans lien, un lien visiteur étant désormais accepté (E282). |

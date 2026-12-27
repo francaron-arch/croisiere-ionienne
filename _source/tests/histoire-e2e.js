@@ -210,6 +210,21 @@ T('E4087', 'Écrit dans la croisière sans réseau, refusé pendant qu’un autr
   /* le skipper a rouvert la croisière entre-temps : le texte est quand même rendu */
   await pose(p, HISTL, null); await p.evaluate((ls) => { for (const k in ls) localStorage.setItem(k, ls[k]); }, tel1('eq', JPG)); await va(p, '#k=' + K1, 3000); ok(/est rouverte[\s\S]*Écrit au large/.test(await txt(p, '#hiA')), 'texte perdu : ' + await txt(p, '#hiA')); return p;
 });
+T('E423', 'Écrit sans réseau, appli fermée, refusé après la réouverture : l’échec est dit une fois ; accepté : rien ; base illisible : on garde et on redemande', async () => {
+  const p = await tel(), ST = f => p.evaluate(f), notes = async () => (await p.evaluate(() => window.HIT.notes())).length, dit = () => txt(p, '#toast');
+  const ferme = async f => { await p.setOfflineMode(true); await sleep(200); await ST(f); await sleep(900); ok(await notes() > 0, 'rien de noté sur le téléphone'); await p.goto('about:blank').catch(() => {}); await p.setOfflineMode(false); };
+  const retire = (c, id) => p.evaluate((k, c, t) => { const d = JSON.parse(localStorage.getItem(k)); for (const i in d[c]) if (d[c][i].t === t) delete d[c][i]; localStorage.setItem(k, JSON.stringify(d)); }, 'rec:ion27db:' + K1, c, id); /* page nue : la recette range ses notes sous « rec: » */
+  await ouvre(p, '#k=' + K1, tel1('eq', JPG), 2000);
+  /* refusé : la base ne l'a pas */
+  await ferme(() => window.HIT.st().add('ideas', { t: 'Crique refusée', by: 'paul', at: 1 })); await p.goto(BASE + '/fb.js'); await retire('ideas', 'Crique refusée');
+  await va(p, '#k=' + K1, 500); await jusque(async () => /Échec : un changement fait plus tôt n'a pas été enregistré \(.*Crique refusée/.test(await dit()), 'échec dit'); await p.screenshot({ path: SHOTS + '/E423-echec.png' }); await jusque(async () => !(await notes()), 'note oubliée une fois dite');
+  await va(p, '#k=' + K1, 3500); ok(!/Échec/.test(await dit()), 'dit deux fois');
+  /* accepté : pas un mot */
+  await ferme(() => window.HIT.st().add('ideas', { t: 'Crique reçue', by: 'paul', at: 1 })); await va(p, '#k=' + K1, 1000); await jusque(async () => !(await notes()), 'note oubliée'); await sleep(500); ok(!/Échec/.test(await dit()), 'fausse alerte : ' + await dit());
+  /* base illisible : rien d'inventé, la note reste ; elle répond : c'est dit */
+  await ferme(() => window.HIT.st().add('ideas', { t: 'Crique muette', by: 'paul', at: 1 })); await p.goto(BASE + '/fb.js'); await retire('ideas', 'Crique muette'); await pose(p, 'rec:ion27:relire', '1'); await va(p, '#k=' + K1, 3500); ok(!/Échec/.test(await dit()) && await notes() === 1, 'panne prise pour un refus : ' + await dit());
+  await pose(p, 'ion27:relire', null); await p.evaluate(() => dispatchEvent(new Event('online'))); await jusque(async () => /Crique muette/.test(await dit()), 'dit quand la base répond'); return p;
+});
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true }); construit(); const s = await sert(); browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] }); let rate = 0;

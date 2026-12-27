@@ -235,30 +235,34 @@ function visBlock(){if(!ISSK||window.DEMO)return""; /* la démo (#345) n'a pas d
 
 /* ---------- résas & infos pratiques ---------- */
 const DCAT={vol:["✈️","Vol"],taxi:["🚕","Taxi, transfert"],loc:["🚗","Location"],hotel:["🏨","Hébergement"],bateau:["⛵","Bateau"],autre:["📄","Autre"]};
+/* null : la liste seule ; {} : ajouter ; une fiche : la modifier (#472). garde : fiche supprimée par un autre pendant la
+   saisie, à ne pas perdre. */
 let DOCE=null;
+/* rubrique quittée ou rouverte : on revient à la liste, sauf si une saisie s'y trouve encore */
+function docRange(){if(DOCE&&!DOCE.garde&&!dirtyForms($("crB")).some(f=>f.dataset.f==="doc"))DOCE=null}
 function tDocs(){const ms=members(),L=DATA.docs.slice().sort((a,b)=>String(a.when||"~").localeCompare(String(b.when||"~"))||(a.at||0)-(b.at||0));
   let h='<h2>Résas & infos pratiques</h2><p class="hint2">Vols, taxis, location, hébergement : les infos utiles au même endroit, visibles par tout l\'équipage et gardées hors ligne.</p><div class="note">Pas de numéro de passeport, de carte bancaire ni de mot de passe ici : tout l\'équipage voit cette liste.</div>';
-  /* la liste d'abord (#150) ; le formulaire passe devant quand on modifie une ligne */
+  /* la liste d'abord (#150) ; le formulaire ne vient qu'à la demande, devant elle (#472) */
   const e=DOCE||{};let form='<h3>'+(e.id?"Modifier":"Ajouter une info")+'</h3><form class="frm" data-f="doc"><div class="r2"><label>Type<select name="cat">'+Object.keys(DCAT).map(k=>'<option value="'+k+'"'+((e.cat||"autre")===k?" selected":"")+'>'+DCAT[k][0]+' '+DCAT[k][1]+'</option>').join("")+'</select></label><label>Pour qui<select name="who"><option value="">Tout le monde</option>'+ms.map(m=>'<option value="'+esc(m.id)+'"'+(e.who===m.id?" selected":"")+'>'+esc(m.name)+'</option>').join("")+'</select></label></div>'+
     '<label>Quoi<input name="t" maxlength="80" required value="'+esc(e.t||"")+'" placeholder="Ex. Vol aller, avec son numéro"></label>'+
     '<div class="r2"><label>Quand<input name="when" type="datetime-local" value="'+esc(e.when||"")+'"></label><label>N° de réservation<input name="ref" maxlength="40" value="'+esc(e.ref||"")+'"></label></div>'+
     '<div class="r2"><label>Téléphone<input name="tel" inputmode="tel" maxlength="30" value="'+esc(e.tel||"")+'" placeholder="+30 …"></label><label>Lien<input name="url" inputmode="url" value="'+esc(e.url||"")+'" placeholder="https://…"></label></div>'+
     '<label>Note<textarea name="note" rows="2" maxlength="400" placeholder="Terminal, point de rendez-vous, bagages…">'+esc(e.note||"")+'</textarea></label>'+
-    '<div class="acts">'+(DOCE?'<button type="button" class="btn s" data-a2="docX">Annuler</button>':'')+'<button class="btn">'+(e.id?"Enregistrer":"Ajouter")+'</button></div></form>';
+    '<div class="acts"><button type="button" class="btn s" data-a2="docX">Annuler</button><button class="btn">'+(e.id?"Enregistrer":"Ajouter")+'</button></div></form>';
   let liste="";
   if(L.length){liste='<h3>Ce qui est noté</h3><ul class="lst docs">'+L.map(d=>{const c=DCAT[d.cat]||DCAT.autre,can=ISSK||d.by===ME,w=d.when?new Date(d.when):null;
     return'<li><span class="ib2">'+c[0]+'</span><div class="tx"><b>'+esc(d.t)+'</b><span>'+esc([w&&!isNaN(w)?w.toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"",d.who?"pour "+mName(d.who):"tout le monde",d.ref?"réf. "+d.ref:""].filter(Boolean).join(" · "))+'</span>'+(d.note?'<span>'+esc(d.note)+'</span>':'')+
     '<span class="dl">'+(d.tel?'<a href="tel:'+esc(d.tel.replace(/[^\d+]/g,""))+'">📞 '+esc(d.tel)+'</a>':'')+(d.url&&/^https:\/\//.test(d.url)?'<a href="'+esc(d.url)+'" target="_blank" rel="noopener">Lien ↗</a>':'')+(d.by?'<em>ajouté par '+esc(mName(d.by))+'</em>':'')+'</span></div>'+
     (can?'<div class="pa"><button class="btn s sm" data-a2="docE" data-id="'+d.id+'">Modifier</button><button class="btn d sm" data-a2="docD" data-id="'+d.id+'">Suppr.</button></div>':'')+'</li>'}).join("")+'</ul>'}
   else liste='<div class="empty">Rien pour l\'instant. Commence par ton vol !</div>';
-  return h+(DOCE?form+liste:'<button class="btn" data-a2="docN">＋ Ajouter une info</button>'+liste+form)}
+  return h+(DOCE?form+liste:'<button class="btn" data-a2="docN">＋ Ajouter une info</button>'+liste)}
 
 /* actions supplémentaires de l'espace équipage */
 $("crewP").addEventListener("click",e=>{const t=e.target.closest("[data-a2]");if(!t)return;e.stopImmediatePropagation();const a=t.dataset.a2,id=t.dataset.id;
   if(a==="vis")makeVisLink();else if(a==="ap")voirCommeProches();else if(a==="visOff")stopVisLink();
   else if(a==="delN"){if(confirm("Retirer cette annonce ?"))ST.del("news",id)}
   else if(a==="docE"){DOCE={...DATA.docs.find(d=>d.id===id)};renderCrew();$("crewP").scrollTop=0}
-  else if(a==="docN"){const f=$("crB").querySelector('form[data-f="doc"]');f.previousElementSibling.scrollIntoView({behavior:reduced()?"auto":"smooth"});f.elements.t.focus({preventScroll:true})}
+  else if(a==="docN"){DOCE={};renderCrew();const f=$("crB").querySelector('form[data-f="doc"]');f.previousElementSibling.scrollIntoView({behavior:reduced()?"auto":"smooth"});f.elements.t.focus({preventScroll:true})}
   else if(a==="docX"){DOCE=null;renderCrew()}
   else if(a==="docD"){if(confirm("Supprimer cette info ?"))ST.del("docs",id)}
   else if(a==="explore")openExplore(t.dataset.near||"")},true);
@@ -268,6 +272,6 @@ $("crewP").addEventListener("submit",e=>{const f=e.target,k=f.dataset.f;if(k!=="
     const d={cat:g("cat")||"autre",who:g("who"),t:g("t"),when:g("when"),ref:g("ref"),tel:g("tel"),url,note:g("note")};if(!d.t){toast("Donne un titre");return}
     /* supprimée par quelqu'un d'autre pendant que je l'écrivais : elle ne renaît pas toute seule, ma saisie
        reste dans le formulaire, qui propose de l'ajouter (#159) */
-    if(DOCE&&DOCE.id&&!DATA.docs.some(x=>x.id===DOCE.id)){DOCE={...d};toast("Quelqu'un vient de la supprimer : « Ajouter » pour la recréer",6000);renderCrew();return}
+    if(DOCE&&DOCE.id&&!DATA.docs.some(x=>x.id===DOCE.id)){DOCE={...d,garde:true};toast("Quelqu'un vient de la supprimer : « Ajouter » pour la recréer",6000);renderCrew();return}
     if(DOCE&&DOCE.id)ST.set("docs",DOCE.id,d,true);else ST.add("docs",{...d,by:ME,at:now()});DOCE=null;crbReset("doc");toast("Enregistré");renderCrew()})},true);
 

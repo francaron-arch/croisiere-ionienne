@@ -149,6 +149,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.27.14 (#450, tiré de #113) : les règles d'une journée (25 MN, départ tard, retour à la base, nuit au mouillage), la vitesse du bateau, les phrases sur le vent et les photos des cartes « La semaine » et « Les incontournables » sont écrites dans la fiche du voyage. Une règle absente ne dit rien ; les jours et la base sont nommés d'après le voyage. Rien ne change pour la croisière d'août ; dans la démo, la légende, l'exemple de vote et le refus d'une escale suivent son voyage ; Naples montre ses photos et ne parle plus du vent de Grèce.
 - ✅ v2.16.0 (#275), repères à bord :
   - **Aujourd'hui** : pendant la croisière seulement (du départ au retour), un point marque le jour réel dans la barre des jours, sa carte et son titre dans la liste disent « Aujourd'hui », et la carte d'une autre journée propose « ↩ Aujourd'hui ».
+  - 🧪 v3.0.2 (#249) : appli laissée ouverte, puis reprise un autre jour de la croisière : elle affiche le jour du jour. Pas si une fiche est ouverte ou une saisie en cours : ce sera au retour suivant.
   - Les milles de la barre des jours portent « MN ». « Nuit : … » sur la carte d'une journée ouvre la fiche du mouillage.
   - **Programme modifié** : un changement du skipper (journée, escale, retrait, remise, retour au programme d'origine) est daté. L'accueil affiche « Programme modifié mardi 8 h », qui ouvre le jour ; la carte de ce jour le dit aussi, avec « OK, vu ». Visiteur compris, sans aucun nom. Rien à la première visite, ni pour un enregistrement sans changement ni pour une coche « à vérifier », ni sur le téléphone qui a fait le changement, ni après la croisière ou au-delà de 30 jours. Un changement fait depuis un téléphone resté en version antérieure n'est pas signalé.
 
@@ -251,6 +252,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Fermer un formulaire rempli (✕, « Annuler », « retour », touche à côté) demande confirmation. Un formulaire vide se ferme sans question. Le brouillon du carnet reste quand on ferme le panneau.
 - ✅ v2.2.1 : dans l'espace équipage, tous les champs touchés restent quand un autre écrit. Changer d'onglet ou de rubrique, ou modifier une autre résa, demande confirmation si un formulaire est rempli.
 - ✅ v2.2.1 : « Nouveau spot » depuis une journée en cours de modification ramène à cette journée, avec ses changements, que le spot soit enregistré ou annulé.
+- 🧪 v3.0.2 (#248) : la croix, le retour du téléphone et Échap font comme « Annuler » : on retrouve la journée telle que tapée. Dans la fiche du bateau, une information reçue ne remplace pas un champ que j'ai modifié, met à jour les autres, et changer de rubrique avec une saisie demande d'abord. Une nouvelle version de l'appli attend tant qu'une saisie ou un brouillon n'est pas enregistré, même panneau fermé.
 - ✅ v2.2.1 : une donnée abîmée ne bloque plus un onglet : le champ illisible est vidé, une ligne sans texte est ignorée.
 
 ## Rejoindre l'équipage
@@ -270,6 +272,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.2.1 : un prénom déjà pris demande « C'est toi ? ». Non : l'appli propose d'ajouter une initiale. Pas de question sur un téléphone déjà lié à cette fiche.
 - Sans invitation : le programme, la carte et les fiches marchent quand même.
 - ✅ v2.6.3 (#272) : sans invitation connue (cas d'une appli installée sur iPhone, qui ne reçoit pas le lien ouvert dans Safari), la première ligne de l'accueil dit « Tu n'es pas relié à l'équipage » et propose « Coller mon lien ». Un autre texte qu'un lien d'invitation : un message le dit et rien ne change. Hors ligne, la ligne ajoute qu'il faudra du réseau pour rejoindre. Ni l'équipier ni le visiteur ne la voient. En recette, le voyage d'essai créé tout seul compte comme non relié (sauf pour son skipper).
+- 🧪 v3.0.2 (#282) : un lien d'invitation coupé ne mène à aucun voyage. L'appli le dit dès que la base a répondu, laisse recoller le lien, et un téléphone déjà relié garde son voyage, son prénom et ses données. Tant que la base n'a pas répondu (sans réseau, ou réseau lent), le lien n'est jamais déclaré faux : l'accueil dit « Nouveau lien, pas encore vérifié » et propose « Revenir à mon voyage ». Un lien visiteur collé au même endroit ouvre la vue visiteur. Jamais pour le skipper, ni pour un lien avec le code skipper. Aucune règle de la base ne change.
 - Le lien d'invitation donne accès aux listes : il ne se publie pas.
 
 ## Idées
@@ -309,6 +312,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ✅
 
 - Tout le monde peut lancer un vote : une question, de 2 à 8 choix.
+- 🧪 v3.0.2 (#472) : un choix écrit deux fois (majuscules et espaces à part) ne compte qu'une fois. S'il n'en reste qu'un, l'appli en demande un second et garde la saisie.
 - Une voix par personne. On la change en touchant un autre choix, on l'annule en retouchant le même.
 - On voit qui a voté quoi.
 - Clore, rouvrir ou supprimer : l'auteur du vote ou le skipper.
@@ -327,8 +331,9 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ✅
 
+- 🧪 v3.0.2 (#472) : la rubrique montre la liste ; le formulaire ne s'ouvre qu'avec « Ajouter une info » ou « Modifier », et « Annuler » le referme. Une info reçue pendant la saisie ne le ferme pas.
 - Vols, taxi, location, hébergement, bateau, autre.
-- ✅ v2.3.0 (#150) : la liste d'abord, le formulaire ensuite (« Ajouter une info » y mène ; il passe devant quand on modifie une ligne). Une adresse longue se coupe.
+- ✅ v2.3.0 (#150) : la liste d'abord ; une adresse longue se coupe.
 - Par ligne : quoi, quand, pour qui, n° de réservation, téléphone, lien, note.
 - Modifier ou supprimer : l'auteur ou le skipper.
 - Jamais de passeport, de carte bancaire ni de mot de passe : tout l'équipage voit la liste.
@@ -460,6 +465,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 ## Hors ligne et mises à jour
 
 - ✅ v2.2.2 : les modifications encore en attente d'envoi font partie du programme gardé sur le téléphone (une journée remise à l'origine le reste après relance). « Partiront au retour du réseau » ne s'affiche que s'il y a des modifications en attente. ✅ v2.27.5 (#186) : une suppression seule en fait partie (le téléphone la note jusqu'à la réponse de la base, même après fermeture de l'appli) ; la consultation hors ligne n'affiche rien, et une suppression refusée donne le message d'échec (tant que l'appli est restée ouverte). La police vient après : elle ne retarde jamais l'ouverture. La démo (`?local`) n'appelle jamais la base, visiteur compris. ✅ 26/12, v2.21.0 : comme la vraie base, elle refuse de modifier une fiche absente (message d'échec, rien de créé).
+- 🧪 v3.0.2 (#423) : une modification faite sans réseau, puis refusée par la base après la fermeture de l'appli, est annoncée à la réouverture (« Échec : un changement fait plus tôt n'a pas été enregistré », avec ce que c'était). Le téléphone compare ce qu'il avait écrit à ce que la base contient ; s'il ne peut pas la lire, il ne dit rien et réessaie. Pas couverts : le prénom et les scores du quiz.
 
 ✅
 
