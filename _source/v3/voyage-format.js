@@ -102,7 +102,7 @@ function voyModeles(ctx){const E=voyEnums(),R=ctx.notes,
     jour:{ordre:ent(1,99),titre:txt(80),moyen:parmi(E.moyen),note:txt(600),mn:num(0,400),mnSource:parmi(E.mnSource),meteo,etapes:v=>v},
     etape:{id:v=>voyIdOk(v)?v:undefined,lieu:v=>voyIdOk(v)?v:undefined,nom:txt(80),type:parmi(E.type),h:v=>typeof v==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v)?v:undefined,note:txt(600),preuve:parmi(E.preuve),trajet},
     lieu:{nom:txt(80),a:num(-90,90),o:num(-180,180),type:parmi(E.lieu),preuve:parmi(E.preuveLieu)},
-    photo:{jour:v=>voyDateOk(v)?v:undefined,etape:v=>voyIdOk(v)?v:undefined,lieu:v=>voyIdOk(v)?v:undefined,ordre:ent(0,9999),legende:txt(200),genre:parmi(E.genre),
+    photo:{jour:v=>voyDateOk(v)?v:undefined,etape:v=>voyIdOk(v)?v:undefined,lieu:v=>voyIdOk(v)?v:undefined,ordre:ent(0,9999),legende:txt(500),genre:parmi(E.genre),
       vis:parmi(E.vis),pourquoiMoi:txt(80),l:ent(1,20000),h:ent(1,20000),octets:ent(1,voyMax().origine),vedette:oui,choisie:oui},
     suppose:{ou:txt(120),quoi:txt(300)}}}
 function voyFiltrer(o){const M=voyMax(),ctx={ignores:[],nIgnores:0,ecarts:[],nEcarts:0,notes:{liens:0,coupes:0}},refus=[],non=(ou,pourquoi)=>{if(refus.length<200)refus.push({ou,pourquoi})};

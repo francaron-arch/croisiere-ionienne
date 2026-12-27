@@ -111,9 +111,11 @@ export async function makeFire(cfg,K,emu,name){
       async etat(){const d=await lu(await ref());return d?{p:String(d.p||"")}:null},
       /* en direct, réponses du serveur seulement : le silence ne ferme ni n'ouvre rien. Rend la fonction qui arrête. */
       suivre(cb,rate){let fin=null,mort=false;ref().then(r=>{if(!mort)fin=onSnapshot(r,{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache&&!s.metadata.hasPendingWrites)cb(s.exists()?{p:String(s.data().p||"")}:null)},rate)}).catch(rate);return()=>{mort=true;if(fin)fin()}},
-      /* les dossiers de la croisière, relus sur le serveur : {dossier: [fiches]} */
+      /* les dossiers de la croisière, relus sur le serveur : {dossier: [fiches]}. Le carnet arrive avec ses photos : long sur un réseau de port */
       async lire(cols){try{await withTimeout(waitForPendingWrites(db),10000)}catch(_){throw{code:"unavailable"}}
-        const L=await Promise.all(cols.map(c=>delai(getDocsFromServer(collection(db,"trips/"+K+"/"+c)),30000)));return Object.fromEntries(cols.map((c,i)=>[c,L[i].docs.map(d=>({id:d.id,...d.data()}))]))},
+        const L=await Promise.all(cols.map(c=>delai(getDocsFromServer(collection(db,"trips/"+K+"/"+c)),240000)));return Object.fromEntries(cols.map((c,i)=>[c,L[i].docs.map(d=>({id:d.id,...d.data()}))]))},
+      /* la version du contenu en base (#440) : "" sans contenu */
+      async rev(){const d=await lu(at("trips/"+K+"/voyage/contenu"));return d&&typeof d.rev==="string"?d.rev:""},
       async poser(){const r=await pret(),a=await lu(r);if(a){if(a.p!==uid)throw{code:"pris"};return true}
         try{await withTimeout(waitForPendingWrites(db),10000)}catch(_){throw{code:"unavailable"}}
         await coupe();

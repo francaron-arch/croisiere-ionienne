@@ -1906,7 +1906,7 @@ test('U3962 filtre : champs piégés, HTML, liens, nombres hors limites, champs 
   assert.deepEqual(r.v.jours['2031-05-10'].meteo, { ciel: 'soleil', tmax: 22 }); assert.equal(r.v.jours['2031-05-10'].moyen, undefined);
   assert.equal(r.v.jours['2031-05-10'].etapes[0].h, undefined); assert.equal(r.v.jours['2031-05-10'].etapes[0].type, undefined);
   assert.deepEqual(r.v.jours['2031-05-10'].etapes[1].trajet.points, [{ a: 39.5, o: 12 }, { a: 39.6, o: 12.1 }]);
-  assert.equal(r.v.photos.p001.legende.length, 200); assert.equal(r.v.photos.p001.vis, 'moi', 'valeur inconnue : pour le skipper seul'); assert.equal(r.v.photos.p001.l, undefined);
+  assert.equal(r.v.photos.p001.legende.length, 500); assert.equal(r.v.photos.p001.vis, 'moi', 'valeur inconnue : pour le skipper seul'); assert.equal(r.v.photos.p001.l, undefined);
   assert.ok(r.notes.coupes >= 2);
   /* identifiants piégés : jamais un nom de document */
   const w = INV.voyage(); w.lieux = JSON.parse('{"__proto__":{"nom":"x","a":1,"o":1},"a/b":{"a":1,"o":1},"..":{"a":1,"o":1},"OK":{"a":1,"o":1},"bon":{"a":1,"o":1}}');
@@ -2550,7 +2550,7 @@ test('U4070 historique (#407) : la croisière devient un voyage accepté par le 
   const non = P.find(([i]) => !x.ouvertes[i]); assert.equal(non[1].vis, 'moi'); assert.match(non[0], /^q-/); assert.equal(x.motsSeuls, 1);
   assert.equal(pub.find(([, p]) => /Bain/.test(p.legende))[1].etape, E[0].id, 'photo à son étape'); assert.match(pub[0][1].legende, /Équipier/);
   const T = VF.cleanVTextes(Object.entries(x.textes).map(([id, d]) => ({ id, ...d })), { debut: '2031-05-30', fin: '2031-06-01' });
-  assert.equal(T.length, Object.keys(x.textes).length, 'un texte refusé à la relecture'); assert.ok(T.some(t => t.texte.length === 390), 'mot long coupé sans être gardé entier');
+  assert.equal(T.length, Object.keys(x.textes).length, 'un texte refusé à la relecture'); const lg = f.v.photos['p-long'].legende; assert.ok(lg.includes('m'.repeat(390)) && /Skipper$/.test(lg), 'mot long coupé'); assert.ok(!T.some(t => t.texte.includes('mmm')), 'le mot d\'une photo écrit à part : il resterait lisible, photo retirée');
   assert.deepEqual(plain(VF.voyTextesDuJour(T, '2031-05-31', f.v.jours['2031-05-31'])).map(t => t.genre).sort(), ['bord', 'note', 'souvenir']);
   assert.deepEqual(plain(VF.voyTextesSansJour(T, f.v.jours)).map(t => t.texte).sort(), ['Lieu retiré', 'Équipier, Équipière'], 'note d\'un lieu disparu perdue');
   assert.ok(!f.v.voyage.vedettes.some(i => !x.ouvertes[i]), 'couverture jamais publiée'); assert.deepEqual(plain(VF.hiConvertit(hiCroisiere())), x, 'refaire la copie donne autre chose');
@@ -2584,6 +2584,7 @@ test('U4073 historique (#407) : coupée à chaque écriture, la copie se reprend
 test('U4074 historique (#407) : ce qui reste d\'un ajout refusé ; combien perdent l\'accès', () => {
   const a = (...x) => plain(VF.hiAttente(...x)); assert.deepEqual(a('carnetp', 'set', { day: 'j01', text: 'Mon mot', by: 'eq1', img: 'data:image/jpeg;base64,AA', at: 5 }), { quoi: 'Souvenir', texte: 'Mon mot', img: 'data:image/jpeg;base64,AA' });
   assert.equal(a('crew', 'set', { name: 'x' }), null); assert.equal(a('usage', 'set', { n: 1 }), null); assert.equal(a('carnet', 'set', { day: 'j01', wx: { kn: 5 }, spot: 'baie' }), null, 'météo automatique');
-  assert.match(a('polls', 'upd', { 'votes.eq1': 1 }).texte, /choix/); assert.match(a('docs', 'del').texte, /Suppression/); assert.equal(a('constructor', 'set', { t: 'x' }), null);
+  assert.equal(a('bring', 'upd', { who: 'eq1' }, { t: 'Palmes' }).texte, 'Je m\'en occupe : Palmes'); assert.match(a('bring', 'upd', { who: null }, undefined).texte, /ne m'en occupe plus/); assert.equal(a('polls', 'upd', { 'votes.eq1': 1 }, { q: 'Où ?', opts: ['Ici', 'Là'] }).texte, 'Mon vote « Là » : Où ?');
+  assert.equal(a('polls', 'upd', { 'votes.eq1': null }, { q: 'Où ?', opts: 'x' }).texte, 'Mon vote retiré : Où ?'); assert.equal(a('ideas', 'upd', { 'likes.eq1': true, 'nons.eq1': false }, { t: 'Grotte' }).texte, 'Ça me tente : Grotte'); assert.equal(a('docs', 'del', undefined, { t: 'Taxi' }).texte, 'Suppression demandée : Taxi'); assert.match(a('polls', 'upd', { 'votes.eq1': 1 }).texte, /vote/); assert.match(a('envies', 'set', { s: ['x'] }).texte, /choix/); assert.match(a('docs', 'del').texte, /Suppression/); assert.equal(a('constructor', 'set', { t: 'x' }), null);
   assert.deepEqual([VF.hiPerdent(9, 6), VF.hiPerdent(9, 9), VF.hiPerdent(3, 5)], [3, 0, 0]);
 });

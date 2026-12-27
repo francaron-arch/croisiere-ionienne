@@ -131,8 +131,44 @@ T('E4078', '« Mes voyages » : la croisière rangée quitte « À venir » ; «
   await p.evaluate(() => history.back()); await sleep(600); ok(!await p.$eval('#vyP', e => e.classList.contains('on')), 'panneau resté'); await histo(p); await sleep(600); await clic(p, '[data-vy="hi-demande"]'); await clic(p, '[data-vy="hi-oui"]', 200); await jusque(async () => /est en historique/.test(await txt(p, '#vyB')), 'passage');
   await p.evaluate(() => history.back()); await sleep(500); await p.evaluate(() => history.back()); await sleep(1200); t = await txt(p, '#vyB'); ok(!/À venir/i.test(t) && /en historique/.test(t) && !/prête/i.test(t), 'liste après : ' + t); await p.screenshot({ path: SHOTS + '/E4078-liste.png', fullPage: true }); return p;
 });
-T('E4079', 'Un second voyage en recette ne propose pas le passage ; sur un petit écran, l’écran fermé tient en largeur', async () => {
-  const p = await tel({ width: 320, height: 568, isMobile: true, hasTouch: true }); await ouvre(p, '#k=' + K1, tel1('eq', JPG, { [HISTL]: MARQUE }), 5000); ok(await p.$('#hiA') && await p.$eval('#hiA', e => e.scrollWidth <= e.clientWidth), 'déborde'); await p.screenshot({ path: SHOTS + '/E4079-320.png' }); return p;
+T('E4079', 'Petit écran : l’écran fermé tient en largeur, sans bouton mort ; chez le skipper, « lecture seule » se voit', async () => {
+  const p = await tel({ width: 320, height: 568, isMobile: true, hasTouch: true }); await ouvre(p, '#k=' + K1, tel1('eq', JPG, { [HISTL]: MARQUE }), 5000); ok(await p.$('#hiA') && await p.$eval('#hiA', e => e.scrollWidth <= e.clientWidth), 'déborde'); ok(await p.$eval('#urgTop', e => getComputedStyle(e).display) === 'none', '« Urgences » sans effet sous l’écran fermé'); await p.screenshot({ path: SHOTS + '/E4079-320.png' });
+  const s = await tel({ width: 360, height: 640, isMobile: true, hasTouch: true }); await ouvre(s, '#k=' + K1, tel1('sk', JPG, { [HISTL]: MARQUE, [DRAP]: 'mien' }), 2500); ok(/En historique/.test(await txt(s, '#hiL')), 'ligne cachée'); await s.screenshot({ path: SHOTS + '/E4079-360.png' }); return p;
+});
+
+T('E4080', 'Un manque apparu après la fermeture est dit ; un accord ne vaut que pour le manque montré ; réponse perdue : l’appli dit qu’elle ne sait pas', async () => {
+  const p = await skipper(), ajoute = (p, id) => p.evaluate((k, id) => { const d = JSON.parse(localStorage.getItem('ion27db:' + k)); d.carnet[id] = { day: 'dim', text: 'Arrivé tard', img: 'data:image/jpeg;base64,AAAA', by: 'paul', at: 9 }; localStorage.setItem('ion27db:' + k, JSON.stringify(d)); }, K1, id);
+  await pret(p); await clic(p, '[data-vy="hi-demande"]'); await p.evaluate(() => { const h = window.HIT.st().histoire, f = h.poser; h.poser = async () => { const r = await f(); window.apres(); return r; }; }); await p.evaluate(k => { window.apres = () => { const d = JSON.parse(localStorage.getItem('ion27db:' + k)); d.carnet.tard = { day: 'dim', text: 'Arrivé tard', img: 'data:image/jpeg;base64,AAAA', by: 'paul', at: 9 }; localStorage.setItem('ion27db:' + k, JSON.stringify(d)); }; }, K1);
+  await clic(p, '[data-vy="hi-oui"]', 200); await jusque(async () => /Il manque dans la copie : 1 photo/.test(await txt(p, '#vyB')) && /En historique/.test(await txt(p, '#vyB')), 'manque dit après la marque'); await p.screenshot({ path: SHOTS + '/E4080-manque.png', fullPage: true });
+  /* deux photos manquent au lieu d'une : on redemande */
+  const q = await skipper(); await ajoute(q, 'a1'); await pret(q); await clic(q, '[data-vy="hi-demande"]'); await clic(q, '[data-vy="hi-oui"]', 200); await jusque(async () => /1 photo\./.test(await txt(q, '#vyB')), 'premier manque'); await ajoute(q, 'a2'); await clic(q, '[data-vy="hi-force"]', 200); await jusque(async () => /2 photos\./.test(await txt(q, '#vyB')), 'nouveau manque'); ok(await note(q, HISTL) === null, 'accord repris pour un autre manque');
+  const s = await skipper(); await pret(s); await pose(s, 'ion27:histpanne', '2'); await clic(s, '[data-vy="hi-demande"]'); await clic(s, '[data-vy="hi-oui"]', 200); await jusque(async () => /ne sais pas encore/.test(await txt(s, '#vyB')), 'doute dit'); ok(!/rien n.a changé|garde tout/.test(await txt(s, '#vyB')), 'affirme sans savoir');
+  await pose(s, 'ion27:histpanne', null); await va(s, '#k=' + K1, 2500); ok(await s.$('#hiL'), 'marque reconnue ensuite'); return p;
+});
+T('E4081', '« Je m’en occupe », vote et photos d’un brouillon : rendus aussi quand la croisière est fermée', async () => {
+  const p = await tel(), db = BASE_K1(JPG); db.bring = { b1: { t: 'Palmes', at: 1, who: null } }; await ouvre(p, '#k=' + K1, tel1('eq', JPG, { ['ion27db:' + K1]: JSON.stringify(db) }), 2000); await p.setOfflineMode(true); await sleep(200);
+  await p.evaluate(() => { const s = window.HIT.st(); s.upd('bring', 'b1', { who: 'paul' }); s.upd('polls', 'v1', { 'votes.paul': 0 }); }); await sleep(1500); await pose(p, HISTL, MARQUE); await p.setOfflineMode(false);
+  await jusque(async () => { const t = await txt(p, '#hiA'); return /Je m.en occupe : Palmes/.test(t) && /Mon vote « a » : Vote d.essai/.test(t); }, 'choix rendus');
+  await p.evaluate((k, img) => new Promise((o, n) => { indexedDB.databases().then(L => { const r = indexedDB.open(L.find(d => /brouillon|carnet/.test(d.name)).name); r.onsuccess = () => { const t = r.result.transaction('b', 'readwrite'); t.objectStore('b').put({ day: 'dim', text: '', imgs: [{ id: 'a', img }, { id: 'b', img }] }, k); t.oncomplete = () => { r.result.close(); o(); }; }; r.onerror = n; }); }), K1, JPG);
+  await p.reload(); await jusque(async () => (await p.$$('#hiA img')).length === 2, 'photos du brouillon'); await p.screenshot({ path: SHOTS + '/E4081.png' }); return p;
+});
+T('E4082', 'Deux fenêtres chez l’équipier : la seconde se ferme avec la première, et se rouvre avec elle', async () => {
+  const p = await tel(); await ouvre(p, '#k=' + K1, tel1('eq', JPG), 2000); const q = await p.ctx.newPage(); q.errs = []; await q.goto(BASE + '/index.html?local#k=' + K1, { waitUntil: 'load' }); await sleep(1500);
+  await q.evaluate(() => { window.HIT.st().histoire.etat = async () => { throw { code: 'timeout' }; }; }); /* sa base à elle ne répond plus */
+  await p.evaluate(k => { localStorage.setItem('ion27:hist:rec_' + k, 'vide'); }, K1); await jusque(async () => await q.$('#hiA'), 'seconde fenêtre fermée'); await p.evaluate(k => localStorage.removeItem('ion27:hist:rec_' + k), K1); await jusque(async () => await q.evaluate(() => !document.querySelector('#hiA')), 'seconde fenêtre rouverte'); return p;
+});
+T('E4083', 'Skipper, 3.0 éteinte : « Gérer l’historique » reste dans le menu ; un souvenir tapé en lecture seule n’est pas perdu', async () => {
+  const p = await skipper({ [HISTL]: MARQUE, [DRAP]: 'mien', 'ion27:v3': null }); await p.evaluate(() => localStorage.removeItem('ion27:v3')); await va(p, '#k=' + K1, 2500); const avant = await trips(p);
+  await p.evaluate(() => document.querySelector('[data-skmenu]').click()); await sleep(500); ok(await p.$('#crB [data-histo]'), 'plus de sortie'); await clic(p, '[data-histo]', 900); await jusque(async () => await p.$('[data-vy="hi-annuler"]'), 'écran d’annulation');
+  await va(p, '#k=' + K1, 2000); await p.evaluate(() => { document.querySelector('#goInfo').click(); }); await sleep(500); await p.evaluate(() => document.querySelector('#itabs [data-t="carnet"]').click()); await sleep(600);
+  if (!await p.$('#cnB [data-f="carnet"]')) { await p.evaluate(() => { document.querySelector('#cnB [data-cn="write"]').click(); }); await sleep(500); }
+  await p.evaluate(() => { const f = document.querySelector('#cnB [data-f="carnet"]'), d = f.querySelector('[name="day"]'), x = f.querySelector('textarea'); if (d) { d.value = 'dim'; d.dispatchEvent(new Event('change', { bubbles: true })); } x.value = 'Un long souvenir'; x.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(400);
+  await p.evaluate(() => document.querySelector('#cnB [data-f="carnet"]').requestSubmit()); await sleep(900); ok(await p.evaluate(() => (document.querySelector('#cnB textarea') || {}).value) === 'Un long souvenir', 'saisie perdue'); ok(await trips(p) === avant, 'écrit quand même'); return p;
+});
+T('E4084', 'Textes changés sur un autre appareil : la copie s’arrête et demande de rouvrir ; fb.js d’avant : la croisière marche', async () => {
+  const p = await skipper(); await p.evaluate(k => { const d = JSON.parse(localStorage.getItem('ion27db:' + k)); d.voyage = { contenu: { rev: 'ailleurs01' } }; localStorage.setItem('ion27db:' + k, JSON.stringify(d)); }, K1);
+  await histo(p); await clic(p, '[data-vy="hi-copie"]', 300); await jusque(async () => /ont changé sur un autre appareil/.test(await txt(p, '#vyB')), 'arrêt dit'); ok(await note(p, HISTL) === null, 'marque');
+  const q = await tel(); await ouvre(q, '#k=' + K1, tel1('eq', JPG, { 'ion27:histpanne': 'fb' }), 2500); await q.evaluate(() => window.HIT.st().add('ideas', { t: 'Idée', by: 'paul', at: 1 })); await sleep(400); ok(!await q.$('#hiA') && /Idée/.test(await note(q, 'ion27db:' + K1)), 'croisière arrêtée par un ancien fb.js'); return p;
 });
 
 (async () => {

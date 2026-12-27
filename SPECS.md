@@ -780,22 +780,22 @@ Mise à jour le 26/12, v2.24.3 ✅.
 **Sauvegarde** : un seul voyage peut être restauré, par son repère ; les autres ne bougent pas.
 
 ### Passer la croisière en historique (#407)
-🧪 27/12/2026, v2.27.18, **dans la recette seulement**. Fichiers `_source/v3/voyage-histoire.js` (écrans, déroulé) et `voyage-histoire-regles.js` (calculs) ; accès à la base : `S.histoire` (`_source/v3/fb/entree.js`) ; plan : `_source/plans/2026-12-27-passer-en-historique.md`. Rien à recoller dans Firebase.
+🧪 27/12/2026, v2.27.18, **dans la recette seulement**, bouton visible après « Essayer la 3.0 ». Fichiers `_source/v3/voyage-histoire.js` (écrans, déroulé) et `voyage-histoire-regles.js` (calculs) ; accès à la base : `S.histoire` (`_source/v3/fb/entree.js`) ; plan : `_source/plans/2026-12-27-passer-en-historique.md`. Rien à recoller dans Firebase.
 
 **Passer (skipper propriétaire, avec Google et du réseau)**
 - Quand je touche « Passer en historique… » dans le menu du skipper, je vois trois étapes : préparer la copie, choisir qui pourra relire, passer. Rien ne se fait tout seul, ni à une date. Dans la vraie appli, le bouton n'apparaît qu'une fois la croisière finie ; en recette, tout de suite, pour essayer.
 - Quand je prépare la copie, rien ne change pour l'équipage ; la croisière est recopiée dans « Mes voyages », vue de moi seul. Arrêtée, elle se reprend.
 - Avant de confirmer, je vois ce qui se relira, ce qui est gardé sans se relire, les prénoms de l'équipage à côté des adresses désignées et combien d'équipiers, au moins, perdraient l'accès. L'appli ne sait pas à qui est chaque adresse.
-- Quand je confirme, la copie est refaite et relue ; s'il manque une photo, je le vois avant que rien ne ferme, et je choisis « Réessayer » ou « Continuer quand même ». Puis le lien visiteur est coupé, l'équipage fermé, la copie ouverte aux personnes désignées, dans cet ordre.
-- Interrompu avant la fermeture : l'équipage garde tout. Après : « Passage à finir », que je termine d'un toucher.
+- Quand je confirme, la copie est refaite et relue ; s'il manque une photo, je le vois avant que rien ne ferme, et je choisis « Réessayer » ou « Continuer quand même » (cet accord ne vaut que pour le manque montré). Un manque apparu ensuite est dit sur l'écran « En historique ». Textes ou lieux changés sur un autre appareil : je dois d'abord rouvrir l'appli. Puis le lien visiteur est coupé, l'équipage fermé, la copie ouverte aux personnes désignées, dans cet ordre.
+- Interrompu avant la fermeture : l'équipage garde tout. Après : « Passage à finir », que je termine d'un toucher. Si le réseau lâche au moment de fermer, l'appli dit qu'elle ne sait pas encore.
 - Hors ligne, équipier, simple code skipper ou autre compte Google : pas de bouton, ou un refus expliqué ; la base refuse aussi. En recette, un second voyage ne peut pas passer en historique, et la vraie croisière n'est jamais touchée.
 
 **Après**
-- Quand j'ouvre l'ancien lien d'équipage, je vois « Cette croisière est rangée en historique », sans rien d'elle, et « Relire avec Google ». Le voyage ne s'ouvre qu'aux personnes désignées. Le dernier programme gardé sur le téléphone est effacé (sauf si un second voyage s'y trouve : l'écran reste fermé). Mon prénom, mon sac et mes badges restent, pour une annulation.
-- Quand un ajout n'avait pas été confirmé avant la fermeture, je le vois sous « Pas enregistré », texte et photo, avec « Copier » et « Enregistrer la photo », même si j'ai fermé l'appli entre-temps, jusqu'à « C'est noté ».
+- Quand j'ouvre l'ancien lien d'équipage, je vois « Cette croisière est rangée en historique », sans rien d'elle, et « Relire avec Google ». Le voyage ne s'ouvre qu'aux personnes désignées. Le dernier programme gardé sur le téléphone est effacé (la copie Firebase attend si un second voyage s'y trouve ou si une autre fenêtre est ouverte ; toutes les fenêtres se ferment). Mon prénom, mon sac et mes badges restent, pour une annulation.
+- Quand un ajout n'avait pas été confirmé avant la fermeture, je le vois sous « Pas enregistré », texte, photo ou choix (vote, « je m'en occupe »), avec « Copier » et « Enregistrer la photo », même si j'ai fermé l'appli entre-temps, jusqu'à « C'est noté ».
 - Sans réseau ou si la base ne répond pas, rien ne se ferme ; un écran déjà fermé le reste.
-- Skipper : l'accueil met « Mes voyages » en premier et dit « En historique · lecture seule ». Je revois tout ; aucune modification ne part.
-- La croisière quitte « À venir ». Dans « Mes voyages », je relis jours, étapes du programme, milles, météo, photos, mots, notes d'équipage et livre de bord. Les photos publiées sont ouvertes, celles jamais publiées restent vues de moi seul. Votes, listes, idées, réservations et quiz restent en base, sans se relire.
+- Skipper : l'accueil met « Mes voyages » en premier et dit « En historique · lecture seule ». Je revois tout ; aucune modification ne part, et un souvenir tapé reste dans son formulaire. « Gérer l'historique » reste dans le menu, même après « Ne plus essayer la 3.0 ».
+- La croisière quitte « À venir ». Dans « Mes voyages », je relis jours, étapes du programme, milles, météo, photos, mots, notes d'équipage et livre de bord. Le mot d'une photo est sa légende : photo fermée ou retirée, il part avec elle. Les photos publiées sont ouvertes, celles jamais publiées restent vues de moi seul. Votes, listes, idées, réservations et quiz restent en base, sans se relire.
 
 **Annuler** : « Rouvrir la croisière » referme la copie aux personnes désignées, puis rend la croisière à l'équipage, telle quelle. Seul le lien visiteur reste coupé. Repasser retombe sur la même copie, corrections gardées.
 **Pas encore** : un téléphone jamais reconnecté garde ce qu'il avait ; un autre appareil du skipper resté sur une ancienne version peut encore écrire dans la croisière, sans effet sur la copie.

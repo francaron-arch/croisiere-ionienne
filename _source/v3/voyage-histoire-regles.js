@@ -9,10 +9,9 @@ function voyTexteGenres(){return["souvenir","note","bord","equipage"]}
 function cleanVTextes(L,fiche){const dates=voyDates(fiche.debut,fiche.fin),out=[];
   for(const d of(Array.isArray(L)?L:[]).slice(0,2000)){if(!d||!voyIdOk(d.id)||voyTexteGenres().indexOf(d.genre)<0||(d.jour!==undefined&&dates.indexOf(d.jour)<0))continue;
     const t={id:d.id,genre:d.genre,texte:voyTexte(d.texte,1200),ordre:voyEntier(d.ordre,0,9999)?d.ordre:9999};if(!t.texte)continue;
-    if(d.jour)t.jour=d.jour;const n=voyTexte(d.nom,80);if(n)t.nom=n;for(const k of["lieu","photo"])if(voyIdOk(d[k]))t[k]=d[k];out.push(t)}
+    if(d.jour)t.jour=d.jour;const n=voyTexte(d.nom,80);if(n)t.nom=n;if(voyIdOk(d.lieu))t.lieu=d.lieu;out.push(t)}
   return out.sort((a,b)=>a.ordre-b.ordre||(a.id<b.id?-1:1))}
-/* les textes d'un jour : les siens, et les notes des endroits où l'on est passé ce jour-là. Le mot d'une photo n'est là que
-   s'il a fallu le couper sous l'image : il reste même si la photo est fermée à la personne. */
+/* les textes d'un jour : les siens, et les notes des endroits où l'on est passé ce jour-là. */
 function voyTextesDuJour(T,d,jour){const L=(jour&&jour.etapes||[]).map(e=>e.lieu).filter(Boolean);return(T||[]).filter(t=>t.jour?t.jour===d:!!t.lieu&&L.indexOf(t.lieu)>=0)}
 /* ceux qu'aucun jour ne montre : l'équipage, et la note d'un endroit où l'on n'est pas passé */
 function voyTextesSansJour(T,jours){return(T||[]).filter(t=>!t.jour&&!voyCles(jours).some(d=>voyTextesDuJour([t],d,jours[d]).length))}
@@ -55,13 +54,13 @@ function hiConvertit(C){const E=C.endroits,lieu=hiNoms("l-"),photoP=hiNoms("p-")
     if(terre.length)d.note="Au programme à terre : "+terre.map(i=>E[i].nom).join(", ")+".";const m=hiMeteo(C.meteo[j.id]);if(m)d.meteo=m;if(etapes.length)d.etapes=etapes;jours[j.le]=d;
     if(etapes.length)suppose.push({ou:"jours/"+j.le,quoi:"Étapes et milles du programme : corrige ce qui s'est passé autrement."});
     const b=C.bord[j.id];if(b)ecrit("bord-"+j.id,{genre:"bord",jour:j.le,texte:hiBordTexte(b)})});
+  /* le mot d'une photo reste sa légende, jamais un texte à part : photo fermée ou retirée, son mot part avec elle */
   /* souvenirs : publiés, photos ouvertes ; proposés sans avoir été publiés, photos pour le skipper seul. Deux familles de
      noms : une proposition publiée depuis entre comme une photo neuve, donc ouverte. */
   let ordre=0,motsSeuls=0;const range=(x,publie)=>{const jour=le[x.day];if(!jour)return;const qui=nomDe(x.by),mot=voyTexte(x.text,400);
     if(!x.img){if(publie)ecrit(x.id,Object.assign({genre:"souvenir",jour,texte:mot},qui?{nom:qui}:{}));else motsSeuls++;return}
     const id=(publie?photoP:photoQ)(x.id),p={jour,ordre:Math.min(9999,ordre++),vis:publie?"voyage":"moi",legende:[mot,qui].filter(Boolean).join(" — ")},i=x.pos&&hiPres(x.pos,E,navs);
     if(!publie)p.pourquoiMoi="proposée, jamais publiée";if(i&&etapeDe[x.day][i])p.etape=etapeDe[x.day][i];
-    if(p.legende.length>200){p.legende=voyTexte(mot,120)+"…"+(qui?" — "+qui:"");if(publie)ecrit(x.id,Object.assign({genre:"souvenir",jour,texte:mot,photo:id},qui?{nom:qui}:{}))}
     photos[id]=p;images[id]=x.img;if(publie)ouvertes[id]=1};
   C.carnet.forEach(x=>range(x,true));C.propositions.forEach(x=>range(x,false));
   for(const n of C.notes)ecrit("note-"+n.id,Object.assign({genre:"note",texte:n.t},E[n.s]?{lieu:pose(n.s)}:{},nomDe(n.by)?{nom:nomDe(n.by)}:{}));
@@ -81,9 +80,13 @@ function hiPerdent(equipiers,designees){return Math.max(0,equipiers-designees)}
 
 /* ---------- ajout en attente ----------
    Ce qu'une écriture de l'équipage contient de lisible, pour le rendre si la base la refuse. null : rien à rendre
-   (réglage, badge, compteur). geste : "set", "upd", "del". */
-function hiAttente(col,geste,v){const N={ideas:"Idée",polls:"Vote ou sondage",bring:"À apporter",docs:"Info pratique",envies:"Envie",carnetp:"Souvenir",carnet:"Souvenir",notes:"Note",days:"Journée",prog:"Escale",news:"Annonce",boat:"Bateau"};
-  if(!Object.prototype.hasOwnProperty.call(N,col))return null;if(geste==="del")return{quoi:N[col],texte:"Suppression demandée",img:""};
+   (réglage, badge, compteur). geste : "set", "upd", "del" ; d : la fiche touchée telle que le téléphone la connaît, pour
+   dire de quoi il s'agit quand l'écriture ne porte qu'un choix. */
+function hiAttente(col,geste,v,d){const N={ideas:"Idée",polls:"Vote ou sondage",bring:"À apporter",docs:"Info pratique",envies:"Envie",carnetp:"Souvenir",carnet:"Souvenir",notes:"Note",days:"Journée",prog:"Escale",news:"Annonce",boat:"Bateau"};
+  if(!Object.prototype.hasOwnProperty.call(N,col))return null;const nom=String(d&&(d.t||d.q||d.text||d.title)||"").trim().slice(0,200),dit=x=>({quoi:N[col],texte:nom?x+" : "+nom:x,img:""});if(geste==="del")return dit("Suppression demandée");
+  if(geste==="upd"&&v&&typeof v==="object")for(const k of Object.keys(v)){if(col==="bring"&&k==="who")return dit(v.who?"Je m'en occupe":"Je ne m'en occupe plus");
+    if(/^votes\./.test(k)){const c=d&&Array.isArray(d.opts)&&d.opts[v[k]];return dit(v[k]===null?"Mon vote retiré":"Mon vote"+(typeof c==="string"?" « "+c.slice(0,120)+" »":""))}
+    if(/^(likes|nons)\./.test(k)&&v[k])return dit(k[0]==="l"?"Ça me tente":"Ça ne me tente pas")}
   const L=[];let img="";const va=(x,n)=>{if(typeof x==="string"){if(/^data:image\//.test(x))img=img||x;else if(x.trim()&&L.length<12)L.push(x.trim().slice(0,1200))}else if(x&&typeof x==="object"&&n<3)for(const k of Object.keys(x))if(!/^(by|id|who|day|near|cat|at|s|r|ex|likes|votes|spot|ph|maj|type|who|url)$/.test(k))va(x[k],n+1)};
   va(v,0);if(!L.length&&!img&&col!=="polls"&&col!=="envies"&&col!=="ideas")return null;
-  return{quoi:N[col],texte:L.join(" · ")||(img?"":"Un choix ou un pouce, sans texte"),img}}
+  return{quoi:N[col],texte:L.join(" · ")||(img?"":dit("Un choix, sans texte").texte),img}}
