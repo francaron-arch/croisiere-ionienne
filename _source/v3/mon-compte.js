@@ -15,9 +15,9 @@ function cptLignes(r,rec){const o=v=>v===1||v===true?"oui":v===0||v===false?"non
     [vrai+"ce compte y est rattaché par le code skipper",o(r.vrai.rattache),"Normal si cette recette n'a pas la même clé que la vraie appli."]]:[])]}
 /* Ce que la base regarde vraiment avant de laisser créer ou importer un voyage (#469), condition par condition :
    [texte, oui/non/?, que faire si non]. d : ce qu'on a lu (null : voyages passés pas encore ouverts) ; memes :
-   c'est le compte de la croisière (1, 0, -1). d : {google, fiche (-2 : autre compte, non lue), rec, nommee, vraie}. Fonction pure. */
-function cptCreer(d,memes){const o=v=>v===1?"oui":v===0?"non":"?",
-    V="Ouvre une fois la vraie appli, en skipper, avec du réseau et un lien visiteur actif. Attends dix secondes, puis vérifie à nouveau ici.",
+   c'est le compte de la croisière (1, 0, -1). rec : dans la recette (le conseil change). d : {google, fiche (-2 : autre compte, non lue), rec, nommee, vraie}. Fonction pure. */
+function cptCreer(d,memes,rec){const o=v=>v===1?"oui":v===0?"non":"?",
+    V=rec?"La recette la remet d'elle-même quand tu touches « Importer un voyage », si la vraie appli est ouverte en skipper sur ce téléphone. Touche-le, puis vérifie à nouveau ici.":"Rouvre l'appli en skipper, avec du réseau et un lien visiteur actif. Attends dix secondes, puis vérifie à nouveau ici.",
     R="Ce rattachement ne se refait pas depuis l'appli : envoie cette capture.";
   if(!d)return[["Voyages passés : connexion ouverte","?","Ouvre « Mes voyages », connecte-toi avec Google, puis reviens vérifier."]];
   const L=[["Voyages passés : connecté avec Google",o(d.google),"Dans « Mes voyages », connecte-toi avec Google."],
@@ -37,7 +37,7 @@ function cptBloc(){if(!ISSK)return"";
     h+='<h4>Pour passer cette croisière en historique</h4><ul class="cptl">'+L.map(l=>'<li class="'+(l[1]==="oui"?"ok":"ko")+'">'+(l[1]==="oui"?"✅":l[1]==="non"?"❌":"❔")+" "+esc(l[0])+" : <b>"+l[1]+"</b>"+(l[1]==="non"?'<br><span class="hint2">'+esc(l[2])+"</span>":"")+"</li>").join("")+"</ul>"+
       '<p class="hint2">'+(ok?"Tout est bon : ce compte pourra passer cette croisière en historique.":"Un « non » ici n'empêche que de passer cette croisière en historique.")+"</p>"
     /* la création de voyages, à part : elle peut marcher avec des « non » au-dessus (recette ouverte sur une autre clé que la vraie appli) */
-    const C=cptCreer(CPT.creer,CPT.memes),bon=C.every(l=>l[1]==="oui");
+    const C=cptCreer(CPT.creer,CPT.memes,!!window.RECETTE),bon=C.every(l=>l[1]==="oui");
     h+='<h4>Pour créer ou importer un voyage</h4><ul class="cptc">'+C.map(l=>'<li class="'+(l[1]==="oui"?"ok":"ko")+'">'+(l[1]==="oui"?"✅":l[1]==="non"?"❌":"❔")+" "+esc(l[0])+" : <b>"+l[1]+"</b>"+(l[1]==="oui"?"":'<br><span class="hint2">'+esc(l[1]==="non"||C.length===1?l[2]:"Illisible pour l'instant : vérifie à nouveau.")+"</span>")+"</li>").join("")+"</ul>"+
       '<p class="hint2">'+(bon?"La base doit accepter la création d'un voyage. Si un import est encore refusé, envoie cette capture.":C.length>1?"La première de ces lignes qui ne dit pas « oui » est ce qui bloque la création.":"")+"</p>"}
   return h}

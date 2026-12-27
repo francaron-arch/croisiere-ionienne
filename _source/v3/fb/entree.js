@@ -58,6 +58,12 @@ export async function makeFire(cfg,K,emu,name){
   S.ficheChef=async()=>{let d;try{const s=await withTimeout(getDocFromServer(doc(db,"skippers/"+uid)),8000);d=s.exists()?s.data():null}catch(e){return{fiche:-1}}
     const k=d&&typeof d.k==="string"&&/^[A-Za-z0-9_-]{1,80}$/.test(d.k)?d.k:"";if(!k)return{fiche:0};
     const rec=/^rec_./.test(k),[nommee,vraie]=await Promise.all([S.chefDe(k),rec?S.chefDe(k.replace(/^rec_/,"")):null]);return{fiche:1,rec,nommee,vraie}};
+  /* Ma fiche nomme la croisière k, seulement si j'en suis le chef (#469). Sert à la recette, dont la clé n'ouvre jamais la
+     création d'un voyage : elle remet dans la fiche la croisière de la vraie appli de ce téléphone, ce que la vraie appli
+     écrit elle-même. Jamais une clé « rec_ ». Rend true si la fiche est écrite. */
+  S.ficheVers=async k=>{if(typeof k!=="string"||!/^[A-Za-z0-9_-]{1,80}$/.test(k)||/^rec_/.test(k))return false;
+    const c=await S.chefDe(k);if(c.proprio!==1||c.rattache!==1)return false;
+    await delai(runTransaction(db,async t=>{t.set(doc(db,"skippers/"+uid),{k})},{maxAttempts:1}),12000);return true};
   /* Le contenu du voyage (ticket 440) : relu sur le serveur puis remplacé en entier, dans la même transaction. « make »
      reçoit le document (ou null) et rend {doc} à écrire, ou {erreur}. Un seul essai et jamais mis en file : hors ligne,
      c'est un échec tout de suite. Une réponse trop lente porte le code « timeout » : on ne sait pas si c'est passé. */
