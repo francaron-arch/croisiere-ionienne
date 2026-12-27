@@ -36,13 +36,23 @@ $("shB").addEventListener("submit",e=>{if(e.target.id!=="noteF")return;e.prevent
    recette, le voyage d'essai créé tout seul (« essai-… ») compte comme non relié, sauf pour qui s'en
    est fait le skipper : c'est le seul moyen d'essayer la ligne. */
 function renderLien(){const B=$("lienH");if(!B)return;
+  /* un nouveau lien attend la réponse du serveur, et le téléphone ouvrait déjà un voyage : ne pas l'y enfermer (#282) */
+  const a=LIENV!==2&&!VIS&&lienAvant();
+  if(a&&(a.k||a.v||a.ici)&&(LIENT||navigator.onLine===false)){if(!$("lienR"))B.innerHTML='<p><b>Nouveau lien, pas encore vérifié.</b> Il faut du réseau pour ouvrir son voyage. Le tien est toujours sur ce téléphone.</p><button id="lienR">Revenir à mon voyage</button>';return}
   if(!pasRelie({vis:VIS,tk:TK,recette:!!window.RECETTE,sk:skReel()})){B.innerHTML="";return}
-  if(!B.firstChild)B.innerHTML='<p><b>Tu n\'es pas relié à l\'équipage.</b> Tu vois le programme d\'origine, sans les changements du skipper, les résas ni les annonces.</p><p id="lienOff">Il faudra du réseau pour rejoindre.</p><button id="lienB">Coller mon lien</button><form id="lienF" hidden><input name="l" placeholder="https://…#k=…" autocomplete="off" aria-label="Mon lien d\'invitation"><button>Rejoindre</button></form>';
+  /* aucun voyage sur ce téléphone : c'est tout l'accueil (voyages-mon-accueil.js pose « accR ») */
+  /* « Nos voyages en mer » : rien à dire du « programme d'origine », qui n'y est pas montré */
+  const rien=document.documentElement.classList.contains("accR"),passes=document.documentElement.classList.contains("accP");
+  if(!$("lienF")||B.dataset.acc!==String(rien)+passes){B.dataset.acc=String(rien)+passes;
+    B.innerHTML=(lienDit()?'<p role="status">'+LIENDIT+'</p>':'')+(rien?'<h1>Aucun voyage pour l\'instant</h1><p>Le skipper t\'a envoyé un lien ? Colle-le ici.</p>':passes?'<p>Le skipper t\'a envoyé un lien ? Colle-le ici.</p>':'<p><b>Tu n\'es pas relié à l\'équipage.</b> Tu vois le programme d\'origine, sans les changements du skipper, les résas ni les annonces.</p>')+'<p id="lienOff">Il faudra du réseau pour rejoindre.</p><button id="lienB">'+(rien?"Coller mon lien d\'invitation":"Coller mon lien")+'</button><form id="lienF" hidden><input name="l" placeholder="https://…#k=…" autocomplete="off" aria-label="Mon lien d\'invitation"><button>Rejoindre</button></form>'}
   $("lienOff").hidden=navigator.onLine!==false}
-$("lienH").addEventListener("click",e=>{if(e.target.id!=="lienB")return;const f=$("lienF");f.hidden=false;e.target.hidden=true;f.elements.l.focus()});
+$("lienH").addEventListener("click",e=>{if(e.target.id==="lienR"){if(!typing()||confirm("Revenir à ton voyage ? Ta saisie en cours sera perdue."))lienRemet(false);return}
+  if(e.target.id!=="lienB")return;const f=$("lienF");f.hidden=false;e.target.hidden=true;f.elements.l.focus()});
 $("lienH").addEventListener("submit",e=>{e.preventDefault();rejoindre(e.target.elements.l.value)});
 ["online","offline"].forEach(t=>addEventListener(t,renderLien));
 APRES_CREW.push(renderLien);renderLien();
+/* le lien d'avant était faux, et rien n'a changé ici : le dire une fois. Sans voyage d'avant, c'est écrit au-dessus du champ (#282). */
+if(SS.get("ion27:lienfaux")==="garde"){SS.set("ion27:lienfaux",null);setTimeout(()=>toast("Ce lien ne mène à aucun voyage : il a sans doute été coupé. Tu gardes ton voyage.",9000),600)}
 
 /* ---------- accueil : invitation, à faire et nouveautés ----------
    Les calculs sont dans core.js (accInvite, aFaire, nouveautes). Les éléments déjà vus sont gardés sur le
@@ -55,34 +65,33 @@ const vuTout=()=>({ideas:DATA.ideas,docs:DATA.docs,polls:DATA.polls,notes:DATA.n
 const vuSet=()=>LS.set(vuKey(),JSON.stringify([...new Set([...(vuGet()||[]),...vuIds(vuTout())])]));
 const VUL={ideas:n=>n+(n>1?" idées":" idée"),docs:n=>n+(n>1?" résas":" résa"),polls:n=>n+(n>1?" votes":" vote"),notes:n=>n+(n>1?" notes":" note")};
 let VUO=false; /* liste des nouveautés dépliée */
-/* « 🎒 Sac 0/15 » : le picto et le texte à part, pour les mettre l'un sur l'autre quand la place manque */
-const pico=t=>{const i=t.indexOf(" ");return'<i>'+esc(t.slice(0,i))+'</i> <span>'+esc(t.slice(i+1))+'</span>'};
-/* les pastilles tiennent toujours sur une rangée (#412) : on garde leur forme tant qu'elle entre, sinon
-   on les serre, sinon le picto passe au-dessus du texte. Mesuré, car la largeur dépend du téléphone et de
-   sa police. Le niveau est posé sur #todoH : le contenu comparé par renderTodo ne change pas. */
-function serrePas(){const B=$("todoH"),P=B&&B.querySelector(".pas");if(!P||!P.clientWidth)return;
-  for(const n of["","1","2"]){B.dataset.serre=n;if(P.scrollWidth<=P.clientWidth)break}}
-function renderTodo(){const B=$("todoH");if(!B)return;const p=PHASE();
+/* « 🎒 Sac 0/15 » : le picto au-dessus du texte, la forme de toutes les pastilles */
+/* le texte passe à la ligne après son premier mot (« Sac / 0/15 ») : les pastilles restent étroites et six tiennent
+   sur un petit écran sans qu'un mot soit coupé ; téléphone couché, la coupure est retirée (ext.css) */
+const pico=t=>{const i=t.indexOf(" ");return'<i>'+esc(t.slice(0,i))+'</i> <span>'+esc(t.slice(i+1)).replace(" "," <br>")+'</span>'};
+/* Une seule rangée (#412), où rien ne bouge (#420) : d'abord ce que le téléphone sait seul (qui es-tu, carnet,
+   sac, remarque), puis, quand l'équipage est reçu, le quiz, les votes et les nouveautés s'ajoutent à droite.
+   Toutes ont la même forme quel que soit leur nombre : en ajouter une ne redimensionne pas les autres. */
+function renderTodo(){const B=$("todoH");if(!B)return;const p=PHASE();ctaJour();
   if(!TK||VIS){B.innerHTML="";return}
   /* « Carnet » reste là en toute saison, avant même de savoir qui l'on est (#315) */
   /* sans prénom, « Qui es-tu ? » reste là en toute saison (#346) : la présentation ne revient pas */
-  const qui=sansPrenom(ME,GOT.crew,DATA.crew)?'<button data-todo="qui">'+pico("👋 Qui es-tu ?")+'</button>':"",cn=qui+'<button data-todo="carnet">'+pico("📖 Carnet")+'</button>';
-  if(qui||p==="after"||!["crew","docs","polls","ideas","notes"].every(c=>GOT[c])){const h='<div class="pas">'+cn+'</div>';if(B.innerHTML!==h)B.innerHTML=h;serrePas();return}
-  const L=p==="trip"?[]:aFaire({me:ME,polls:DATA.polls,sac:[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length]});
-  const inv=accInvite({ouvert:quizOpen(),recu:!!GOT.quiz,compte:quizCounts(),reste:quizReste()});
-  /* une seule rangée de pastilles, pour laisser l'accueil léger : l'invitation d'abord, puis le reste */
-  let pas=inv?'<button class="inv" data-todo="'+inv+'" aria-label="'+(inv==="quiz"?'Quiz : à toi de jouer':'Une idée ? Propose la tienne')+'">'+pico(inv==="quiz"?"🏆 Quiz":"💡 Une idée ?")+'</button>':"";
-  pas+=cn+L.map(x=>'<button data-todo="'+x.k+'">'+pico(x.t)+'</button>').join("");
-  let vu=vuGet();if(!vu){vuSet();vu=vuGet()||[]}
-  const N=nouveautes(vuTout(),vu,ME),par=Object.keys(VUL).map(c=>[c,N.filter(x=>x.c===c).length]).filter(x=>x[1]),
-    detail="Depuis ta dernière visite : "+par.map(([c,n])=>VUL[c](n)).join(", ");
-  if(N.length)pas+='<button data-todo="vu" aria-expanded="'+VUO+'" aria-label="'+esc(detail)+'">'+pico("🆕 "+N.length+" "+(VUO?"⌃":"⌄"))+'</button>';
-  let h='<div class="pas">'+pas+'</div>';
-  if(N.length&&VUO)h+='<div class="vul"><span>'+esc(detail)+'</span>'+N.slice(0,12).map(x=>'<button data-vu="'+x.c+'" data-id="'+esc(x.id)+'"><b>'+esc(x.t)+'</b>'+(x.by?' <span>'+esc(mName(x.by))+'</span>':'')+'</button>').join("")+(N.length>12?'<span>et '+(N.length-12)+' de plus</span>':'')+'<button data-todo="ok">OK, vu</button></div>';
-  if(B.innerHTML!==h)B.innerHTML=h;serrePas()}
-/* on remesure quand la largeur change (rotation, accueil qui réapparaît) et quand la police arrive */
-let pasW=0;if(window.ResizeObserver)new ResizeObserver(e=>{const w=Math.round(e[0].contentRect.width);if(w!==pasW){pasW=w;requestAnimationFrame(serrePas)}}).observe($("todoH"));
-if(document.fonts)document.fonts.ready.then(serrePas);
+  const qui=sansPrenom(ME,GOT.crew,DATA.crew),sac=[SAC.filter(x=>sacGet().includes(x.id)).length,SAC.length];
+  let pas=(qui?'<button data-todo="qui">'+pico("👋 Qui es-tu ?")+'</button>':"")+'<button data-todo="carnet">'+pico("📖 Carnet")+'</button>';
+  if(!qui&&p!=="trip"&&p!=="after")pas+=aFaire({me:ME,polls:[],sac}).map(x=>'<button data-todo="'+x.k+'">'+pico(x.t)+'</button>').join("");
+  pas+='<button class="rem" data-ret>'+pico("💬 Une remarque")+'</button>';
+  let h="";
+  if(!qui&&p!=="after"&&["crew","docs","polls","ideas","notes"].every(c=>GOT[c])){
+    const inv=accInvite({ouvert:quizOpen(),recu:!!GOT.quiz,compte:quizCounts(),reste:quizReste()});
+    if(inv)pas+='<button class="inv" data-todo="'+inv+'" aria-label="'+(inv==="quiz"?'Quiz : à toi de jouer':'Une idée ? Propose la tienne')+'">'+pico(inv==="quiz"?"🏆 Quiz":"💡 Une idée ?")+'</button>';
+    if(p!=="trip")pas+=aFaire({me:ME,polls:DATA.polls,sac:[0,0]}).map(x=>'<button data-todo="'+x.k+'">'+pico(x.t)+'</button>').join("");
+    let vu=vuGet();if(!vu){vuSet();vu=vuGet()||[]}
+    const N=nouveautes(vuTout(),vu,ME),par=Object.keys(VUL).map(c=>[c,N.filter(x=>x.c===c).length]).filter(x=>x[1]),
+      detail="Depuis ta dernière visite : "+par.map(([c,n])=>VUL[c](n)).join(", ");
+    if(N.length)pas+='<button data-todo="vu" aria-expanded="'+VUO+'" aria-label="'+esc(detail)+'">'+pico("🆕 "+N.length+" "+(VUO?"⌃":"⌄"))+'</button>';
+    if(N.length&&VUO)h='<div class="vul"><span>'+esc(detail)+'</span>'+N.slice(0,12).map(x=>'<button data-vu="'+x.c+'" data-id="'+esc(x.id)+'"><b>'+esc(x.t)+'</b>'+(x.by?' <span>'+esc(mName(x.by))+'</span>':'')+'</button>').join("")+(N.length>12?'<span>et '+(N.length-12)+' de plus</span>':'')+'<button data-todo="ok">OK, vu</button></div>'}
+  h='<div class="pas">'+pas+'</div>'+h;
+  if(B.innerHTML!==h)B.innerHTML=h}
 $("todoH").addEventListener("click",e=>{const v=e.target.closest("[data-vu]"),t=e.target.closest("[data-todo]"),dep=()=>{$("splash").classList.add("off")};
   if(v){const id=v.dataset.id,c=v.dataset.vu;
     if(c==="notes"){const n=DATA.notes.find(x=>x.id===id);if(n&&BY[n.s]){dep();openSheet(n.s)}}

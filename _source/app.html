@@ -43,21 +43,22 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
     <svg id="map" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="Carte de l'itinéraire : glisser pour déplacer, pincer pour zoomer">
       <rect id="seaR" style="fill:var(--sea)"></rect><g id="landG"></g><g id="rtG"></g><g id="ov" class="ov"></g>
     </svg>
-    <div class="mtl"><div class="scale"><span id="scaleT"></span><div id="scaleB"></div></div><div class="mtr"><button id="legB" aria-expanded="false">Légende</button><button id="pinB" aria-label="Chercher autour d’un point de la carte" title="Chercher autour d’un point" hidden>🔎</button><button id="propB" aria-label="Propositions" aria-pressed="false" hidden></button><button id="fondB" aria-label="Carte détaillée à télécharger" hidden></button></div><div id="legend"></div><div id="osmC" hidden></div></div>
+    <div class="mtl"><div class="scale"><span id="scaleT"></span><div id="scaleB"></div></div><div class="mtr"><button id="legB" aria-expanded="false">Légende<br>et filtres</button><button id="pinB" class="mb" aria-label="Chercher un lieu" title="Chercher un lieu" hidden>🔎<small>Chercher</small></button><button id="propB" class="mb" aria-label="Votes sur les escales proposées" title="Escales proposées, à voter" aria-pressed="false" hidden></button><button id="fondB" aria-label="Carte détaillée à télécharger" hidden></button></div><div id="legend"></div></div>
     <div id="gpsBox" role="status" hidden></div>
     <div id="xpB" role="status"><span id="xpBT"></span><button id="xpBL">Liste</button><button id="xpBX" aria-label="Terminer la recherche autour du point">✕</button></div>
     <div id="placeB" role="status"><span id="placeT"></span><button id="placeX">Annuler</button><button id="placeOk" hidden>Placer ici</button></div>
     <div class="mctl">
-      <button id="zIn" aria-label="Zoomer">+</button>
-      <button id="zOut" aria-label="Dézoomer">−</button>
-      <button id="gpsB" aria-label="Voir ma position" aria-pressed="false" title="Ma position">📍</button>
-      <button id="ideaB" aria-label="Proposer une idée sur la carte" title="Proposer une idée">💡</button>
-      <button id="zFit" aria-label="Recentrer"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="zIn" class="mb" aria-label="Zoomer">+<small>Zoom</small></button>
+      <button id="zOut" class="mb" aria-label="Dézoomer">−<small>Dézoom</small></button>
+      <button id="gpsB" class="mb" aria-label="Voir ma position" aria-pressed="false" title="Ma position">📍<small>Ma position</small></button>
+      <button id="ideaB" aria-label="Proposer une idée sur la carte" title="Proposer une idée" class="mb">💡<small>Idée</small></button>
+      <button id="zFit" class="mb" aria-label="Recentrer : tout voir"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><small>Tout voir</small></button>
     </div>
   </div>
   <section id="dock" aria-label="Escales">
     <div id="gripRow"><button id="grip" aria-expanded="true"><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><span id="gripT">Réduire</span></button></div>
     <div id="cards"></div>
+    <div id="osmC" hidden></div>
   </section>
 </div>
 
@@ -69,10 +70,11 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 <!--@inclure donnees/accueil-texte.html-->
     <div id="majH"></div>
     <div id="todoH"></div>
-    <div class="sbt"><button class="cta" id="goB">Embarquer <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="ghost" id="goCrew">Espace équipage</button><button class="ghost" id="goInfo">Infos et sécurité</button><button class="ghost urgb" id="goUrg">🆘 Urgences</button><button class="ghost inst" id="goInst" hidden>📲 Installer l'appli</button><button class="ghost" id="spRet" data-ret hidden>💬 Une remarque ?</button></div>
-    <div class="spft"><div class="dots" id="dots"></div><button class="spver" id="spVer" data-chg aria-label="Version de l'appli, ouvrir le journal des versions"></button></div>
-    <div class="spcred" id="spCred"></div>
+    <div class="sbt"><button class="cta" id="goB">Embarquer <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+    <div class="spft"><div class="spcred" id="spCred"></div><div class="dots" id="dots"></div><button class="spver" id="spVer" data-chg aria-label="Version de l'appli, ouvrir le journal des versions"></button></div>
   </div>
+  <!-- barre du bas (#479) : hors de la zone qui défile, pour rester sous le pouce -->
+  <nav id="accB" aria-label="Menu de l'accueil"><button id="goProg"><i>🗺️</i><span>Programme</span></button><button id="goCrew"><i>👥</i><span>Équipage</span></button><button id="goInfo" aria-label="Infos et sécurité"><i>ℹ️</i><span>Infos</span></button><button id="goPlus" aria-haspopup="dialog"><i>⋯</i><span>Plus</span></button></nav>
 </div>
 
 <!-- présent dès le départ : un lecteur d'écran n'annonce que ce qui change dans une zone déjà là (#150) -->
@@ -88,6 +90,7 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
   <nav class="itabs" id="crT"></nav>
   <section class="ipane on" id="crB"></section>
 </aside>
+<div class="dlg" id="plusM" role="dialog" aria-modal="true" aria-label="Plus"><div><h2>Plus</h2><div class="plusl"><button id="plusCn">📖 Carnet de bord</button><button class="inst" id="goInst" hidden>📲 Installer l'appli</button><button id="spRet" data-ret hidden>💬 Une remarque ?</button><button id="plusJ">🆕 Journal des versions</button></div><button class="btn s" id="plusX">Fermer</button></div></div>
 <div class="dlg" id="instM" role="dialog" aria-modal="true" aria-label="Installer l'appli"><div id="instD"></div></div>
 <div class="dlg" id="fondM" role="dialog" aria-modal="true" aria-label="Carte détaillée"><div id="fondD"></div></div>
 <div class="dlg" id="nvM" role="dialog" aria-modal="true" aria-label="Nouveau dans l'appli"><div id="nvD"></div></div>
@@ -139,10 +142,12 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 (function(){
   const KEY="ion27:log",MAX=300;let L=[];try{L=JSON.parse(localStorage.getItem(KEY))||[]}catch(_){L=[]}
   /* ni clé de lien, ni chemin de base (il contient la clé du voyage) dans le journal */
-  const mask=s=>String(s).replace(/([#&?](k|s|v)=)[a-z0-9]+/gi,"$1•••").replace(/\b(trips|pub)\/[\w-]+/g,"$1/•••");
+  const mask=s=>String(s).replace(/([#&?](k|s|v)=)[a-z0-9]+/gi,"$1•••").replace(/\b(trips|pub)(\/|%2F)[\w-]+/gi,"$1$2•••");
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(L.slice(-MAX)))}catch(_){}};
   const fmt=a=>a.map(x=>{if(x instanceof Error)return x.name+": "+x.message+(x.stack?"\n"+x.stack.split("\n").slice(1,4).join("\n"):"");if(x&&typeof x==="object"){try{return JSON.stringify(x).slice(0,400)}catch(_){return String(x)}}return String(x)}).join(" ");
   function add(lv,args){L.push([Date.now(),lv,mask(fmt(args)).slice(0,1200)]);if(L.length>MAX*1.2)L=L.slice(-MAX);save();if(D.on)draw()}
+  /* la première erreur, gardée pour l'ouverture de secours (v3/tot/secours.js, #466) */
+  addEventListener("error",e=>{if(!window.PANNE&&e.message)window.PANNE=String(e.message)});
   const D=window.DBG={on:false,log:(...a)=>add("i",a),open,close};
   ["error","warn"].forEach(k=>{const o=console[k].bind(console);console[k]=(...a)=>{add(k==="error"?"e":"w",a);o(...a)}});
   addEventListener("error",e=>add("e",["JS",e.message,(e.filename||"").split("/").pop()+":"+e.lineno+":"+e.colno,e.error||""]));
@@ -240,6 +245,7 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
    skipper ne les modifie pas : ses changements (PROG, DAYO) sont appliqués par applyProg.
    ===================================================================== */
 /*DATA*/
+/*@appli*/
 (()=>{
 /*@inclure app/base.js*/
 /*@inclure app/carte.js*/
@@ -247,8 +253,9 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 /*@inclure app/fiche.js*/
 /*@inclure app/infos.js*/
 /* ---------- persistance, démarrage ---------- */
-/*EXTJS*/
+/* avant ext/ et la 3.0 : le défilement s'en sert, même si l'un d'eux plante */
 const hot=window.claude&&window.claude.hot;
+/*EXTJS*/
 function snap(){if(hot&&hot.snapshot)hot.snapshot(()=>({day:S.day,top:S.top,long:S.long,act:S.act,splash:!$("splash").classList.contains("off")}))}
 function start(d){d=d||{};S.long=!!d.long&&joursLongs().length>0;S.day=d.day||(PHASE()==="trip"?todayDay():null);S.top=!!d.top&&!S.day;pills();
   let seen=false;try{seen=localStorage.getItem("ionien27")==="1"}catch(_){}
@@ -261,6 +268,7 @@ function start(d){d=d||{};S.long=!!d.long&&joursLongs().length>0;S.day=d.day||(P
   if(showSplash)startSlides();else{$("splash").classList.add("off");entered=true}}
 const ro=new ResizeObserver(()=>{if(!S.vb)return;if(S.touched)setV(S.vb);else{anim++;setV(curView())}});ro.observe(svg);
 if(hot&&hot.ready)hot.ready(start);else start({});
+window.OUVERT=true; /* tout s'est ouvert : sinon v3/tot/secours.js prend le relais (ticket 466) */
 })();
 </script>
 <!-- appli complète -->

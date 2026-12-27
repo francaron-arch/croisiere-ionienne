@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer})', box);
+  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -187,9 +187,13 @@ test('U4081 rotation : le fichier des voyages part avec la copie, et une panne s
 test('U4082 restaurer.yml : un ancien voyage ne ramène jamais la croisière en arrière par oubli (#408)', () => {
   const { spawnSync } = require('node:child_process'), y = require('node:fs').readFileSync(require('node:path').join(__dirname, '../backup/workflows/restaurer.yml'), 'utf8');
   const bloc = y.match(/name: Demande cohérente[\s\S]*?run: \|\n([\s\S]*?)\n {6}- /)[1];
-  const lance = (PARTIES, VOYAGES, BASE_VIDE = 'false') => spawnSync('bash', ['-e', '-c', bloc], { env: { ...process.env, PARTIES, VOYAGES, BASE_VIDE } }).status;
+  const lance = (PARTIES, VOYAGES, BASE_VIDE = 'false', VOYAGE = 'tous') => spawnSync('bash', ['-e', '-c', bloc], { env: { ...process.env, PARTIES, VOYAGES, BASE_VIDE, VOYAGE } }).status;
   assert.deepEqual([lance('tout', 'aucun'), lance('ideas', 'aucun'), lance('aucune', '0a1b2c3d'), lance('aucune', 'tous'), lance('tout', 'tous', 'true')], [0, 0, 0, 0, 0]);
   assert.deepEqual([lance('tout', '0a1b2c3d'), lance('tout', 'tous'), lance('aucune', 'aucun'), lance('aucune', 'x; ls')], [1, 1, 1, 1]);
+  assert.deepEqual([lance('tout', 'aucun', 'false', '0a1b2c3d'), lance('tout', 'aucun', 'false', ''), lance('tout', 'aucun', 'false', 'x; ls')], [0, 1, 1]); // #441 : un seul voyage à venir
+  /* code en production trop ancien pour connaître le repère : arrêt, sinon il remettrait tous les voyages */
+  const d = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'sait-')), sait = y.match(/if: inputs\.voyage != 'tous'[\s\S]*?run: \|\n([\s\S]*?)\n {6}- /)[1], code = t => { fs.mkdirSync(path.join(d, 'app/_source/backup'), { recursive: true }); fs.writeFileSync(path.join(d, 'app/_source/backup/lib.js'), t); return spawnSync('bash', ['-e', '-c', sait], { cwd: d }).status; };
+  assert.deepEqual([code('ancien code'), code(fs.readFileSync(path.join(__dirname, '../backup/lib.js'), 'utf8'))], [1, 0]); assert.ok(y.indexOf('unVoyage') < y.indexOf('restore-voyages.mjs /tmp'));
   assert.ok(y.indexOf('restore-voyages.mjs') < y.indexOf('/restore.mjs'), 'la croisière serait remise avant de vérifier le repère');
 });
 test('U21 rôle skipper : propriétaire Google, ancien code, hors ligne', () => {
@@ -207,7 +211,7 @@ test('U24 sauvegarde de tous les voyages : totaux par collection, aucune clé da
 });
 test('U23 journal : une ligne par voyage (équipiers, éléments, dernier ajout), sans clé ni contenu', () => {
   const L = plain(BK.tripLines({ cleA: { bring: { b: { t: 'secret', at: 0 } } }, cleB: { crew: { p: { name: 'Paul', at: Date.UTC(2026, 11, 23) } } } }));
-  assert.equal(L[0], '  voyage 1 : 1 équipiers, 1 éléments, dernier ajout 2026-12-23');
+  assert.equal(L[0], '  voyage 1 (repère ' + BK.repere('cleB') + ') : 1 équipiers, 1 éléments, dernier ajout 2026-12-23');
   assert.match(L[1], /inconnu$/);
   assert.ok(!/cle|Paul|secret/.test(L.join()));
 });
@@ -1558,37 +1562,69 @@ test('U3741 escale posée librement près des 4 endroits : la route ne mord aucu
   assert.deepEqual([...new Set(fautes)], []);
 });
 
-/* ---------- la 3.0 en préparation (#32) ---------- */
-test('U3201 rien de la 3.0 en production : ses fichiers ne sont ni dans la page, ni dans la démo, ni dans fb.js', () => {
+/* ---------- la 3.0 livrée (#461) ---------- */
+test('U3201 la 3.0 dans la vraie appli : tous ses fichiers y sont, sans interrupteur ni outil d’essai ; la démo n’en porte rien', () => {
   const R = path.join(__dirname, '..', '..'), v3 = path.join(__dirname, '..', 'v3'), lire = f => fs.readFileSync(f, 'utf8');
-  /* 1. aucune ligne de code des fichiers de _source/v3/ dans les deux pages publiées */
-  const sources = fs.readdirSync(v3).filter(f => /\.(js|css)$/.test(f));
-  const lignes = sources.flatMap(f => lire(path.join(v3, f)).split(/\r?\n/)).map(l => l.trim())
-    .filter(l => l.length > 25 && /v3/i.test(l) && !/^(\/\/|\/\*)/.test(l) && !/\*\/$/.test(l)); // les lignes qui nomment la 3.0 : les autres peuvent ressembler à du code 2.x
-  assert.ok(sources.length >= 2 && lignes.length > 10, 'rien à chercher : le test ne prouverait rien');
-  for (const f of ['index.html', 'demo/index.html']) {
-    const page = lire(path.join(R, f));
-    assert.deepEqual(lignes.filter(l => page.includes(l)), [], f);
-    for (const mot of ['data-v3', 'ion27:v3', 'ion27-v3', 'v3Bloc', 'data-va', 'vaHtml', 'data-vy', 'VY_GRAINE', 'ouvrirVoyages', 'V3_GOOGLE']) assert.ok(!page.includes(mot), f + ' contient « ' + mot + ' »');
-    /* aucune fonction déclarée dans _source/v3/ (tous ses fichiers, qu'ils nomment la 3.0 ou non) n'est dans la page */
-    for (const s of sources) for (const m of lire(path.join(v3, s)).matchAll(/(?:^|[;}\s])function\s+([A-Za-z_$][\w$]*)\s*\(/g)) assert.ok(!page.includes('function ' + m[1] + '('), f + ' contient la fonction « ' + m[1] + ' » de _source/v3/' + s);
-  }
-  /* 2. le Firebase de la vraie appli vient de fb-entry.js seul, qui ne sait rien de la 3.0 ; celui de la recette porte le repère */
-  for (const mot of ['ion27-v3', 'ouvrirVoyages', 'V3_GOOGLE', '-voyages']) assert.ok(!lire(path.join(R, 'fb.js')).includes(mot), 'fb.js porte un morceau de la 3.0 : ' + mot);
-  assert.ok(lire(path.join(v3, 'fb', 'fb.js')).includes('ion27-v3'), 'le fb.js de la recette n’a pas été reconstruit (build_repo.py --fb)');
-  assert.ok(!/v3/i.test(lire(path.join(R, '_source', 'fb-entry.js'))), 'fb-entry.js parle de la 3.0 : la mettre dans _source/v3/fb/entree.js');
-  /* 3. la construction ne les ajoute que pour la recette, et la page de recette les porte bien (sinon le point 1 passerait à vide) */
-  const build = lire(path.join(R, '_source', 'scripts', 'build_repo.py'));
-  assert.equal((build.match(/ if v3 else ''/g) || []).length, 2, 'build_repo.py : les fichiers v3 doivent dépendre de « v3 »');
-  assert.ok(/v3=bool\(REC\)/.test(build) && (build.match(/v3=/g) || []).length === 2, 'build_repo.py : seule la page de recette reçoit v3');
+  const js = d => fs.readdirSync(path.join(v3, d)).filter(f => /\.js$/.test(f)).map(f => path.join(d, f)), fonctions = f => [...lire(path.join(v3, f)).matchAll(/^(?:async )?function\s+([A-Za-z_$][\w$]*)\s*\(/gm)].map(m => m[1]);
+  const page = lire(path.join(R, 'index.html')), demo = lire(path.join(R, 'demo/index.html')), fb = lire(path.join(R, 'fb.js'));
+  /* 1. chaque fonction de chaque fichier de la 3.0 est dans la page de l'équipage, aucune dans la démo */
+  const L = [...js(''), ...js('tot')].flatMap(f => fonctions(f).map(n => [f, n])); assert.ok(L.length > 200, 'rien à chercher : le test ne prouverait rien');
+  assert.deepEqual(L.filter(([, n]) => !page.includes('function ' + n + '(')), [], 'manque dans index.html'); assert.deepEqual(L.filter(([, n]) => demo.includes('function ' + n + '(')), [], 'en trop dans la démo');
+  for (const mot of ['ouvrirVoyages', '-voyages', 'creerVoyage']) assert.ok(fb.includes(mot), 'fb.js sans « ' + mot + ' » (build_repo.py --fb)');
+  /* la connexion des voyages s'ouvre à la demande, jamais au lancement (elle compte double chez chaque équipier) */
+  assert.ok(!/ouvrirVoyages\(\)/.test(lire(path.join(v3, 'fb/entree.js')).replace(/\/\*[\s\S]*?\*\//g, '')), 'fb/entree.js ouvre la connexion des voyages au lancement');
+  /* 2. les outils d'essai (base inventée, prises) ne sont que dans la recette */
+  const E = js('essais'); assert.ok(E.length === 2 && fonctions('essais/voyage-memoire.js').includes('vyMemoire'), 'outils d’essai introuvables');
+  for (const mot of ['function vyMemoire(', 'window.VYT=', 'window.HIT=', 'window.CVT=', 'window.COT=', 'demo-ideas', 'window.RECETTE=true']) assert.ok(!page.includes(mot) && !demo.includes(mot), 'dans une page publiée : ' + mot);
+  assert.ok(/if REC: V3JS\+=sorted\(glob\.glob\(S\+'\/v3\/essais\/\*\.js'\)\)/.test(lire(path.join(R, '_source/scripts/build_repo.py'))), 'build_repo.py : essais/ réservé à la recette');
+  /* 3. plus d'interrupteur, nulle part */
+  for (const [f, t] of [['index.html', page], ['demo', demo], ['fb.js', fb], ...[...js(''), ...js('tot'), ...js('fb')].map(f => [f, lire(path.join(v3, f))])]) for (const mot of ['ion27:v3', 'v3=1', 'v3on', 'Essayer la 3.0', 'plus essayer']) assert.ok(!t.includes(mot), f + ' contient « ' + mot + ' »');
+  /* 4. aucun contenu d'un vrai voyage passé, ni photo, dans ce qui est publié : l'appli n'a que le code qui les lit */
+  assert.ok(!/data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]{400}/.test(page), 'une photo est écrite dans la page');
 });
-/* la fonction pure de l'écran d'essai : six lignes, « non » accompagné de quoi faire */
-test('U3202 écran d’essai de la 3.0 : oui, non ou illisible pour chaque point, jamais autre chose', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'essai.js'), 'utf8'), f = /function v3Lignes\(r\)\{[\s\S]*?\]\]\}/.exec(src)[0];
-  const v3Lignes = new Function(f + ';return v3Lignes')();
-  const L = v3Lignes({ jeton: { google: true, adresse: false }, rec: { proprio: 1, rattache: 0 }, vrai: { proprio: -1, rattache: 1 } });
-  assert.deepEqual(L.map(l => l[1]), ['oui', 'non', 'oui', 'non', '?', 'oui']);
-  assert.ok(L.every(l => l.length === 3 && l[2].length > 10 && !l.join(' ').includes('@')));
+test('U4660 ouverture de secours : les repères de la 3.0 sont dans la page de l’équipage, ce qui reste ne porte aucune de ses fonctions et les noms attendus par l’appli y sont (#466)', () => {
+  const R = path.join(__dirname, '..', '..'), page = fs.readFileSync(path.join(R, 'index.html'), 'utf8'), demo = fs.readFileSync(path.join(R, 'demo/index.html'), 'utf8');
+  for (const r of ['\n/*@appli*/\n', '\n/*@choix*/\n', '\n/*@fin-choix*/\n', '\n/*@v3*/\n', '\n/*@fin-v3*/\n', '\nwindow.OUVERT=true;']) assert.equal(page.split(r).length, 2, 'repère absent ou en double : ' + r.trim());
+  assert.ok(!demo.includes('ion27:secours') && !demo.includes('window.SECOURS'), 'la démo n’a pas la 3.0, ni son secours');
+  assert.ok(page.includes('ion27:secours') && page.trimEnd().endsWith('</html>') && page.includes('<!-- appli complète -->\n</body>'), 'fin de page');
+  /* la vraie fonction, sur la vraie page */
+  const src = fs.readFileSync(path.join(__dirname, '..', 'v3/tot/secours.js'), 'utf8'), un = fs.readFileSync(path.join(__dirname, '..', 'demo-page/un-voyage.js'), 'utf8').replace(/^(?:\/\/~.*\n)+/, '');
+  const f = new Function('UN_VOYAGE', 'window', /const NOTES=.*\n/.exec(src)[0] + /const APRES=[\s\S]*?(?=function sansLa3)/.exec(src)[0] + /function sansLa3[\s\S]*?\n\n/.exec(src)[0] + 'return sansLa3')(un, { APPV: 1 });
+  const i = page.indexOf('\n/*@appli*/\n'), t = f(page.slice(0, page.indexOf('</script>', i))); assert.doesNotThrow(() => new vm.Script(t), 'la page de secours ne se lit pas');
+  const v3 = path.join(__dirname, '..', 'v3'), js = d => fs.readdirSync(path.join(v3, d)).filter(x => /\.js$/.test(x)).map(x => path.join(d, x)), noms = [...js(''), ...js('tot')].flatMap(x => [...fs.readFileSync(path.join(v3, x), 'utf8').matchAll(/^(?:async )?function\s+([A-Za-z_$][\w$]*)\s*\(/gm)].map(m => m[1]));
+  assert.ok(noms.length > 200); assert.deepEqual(noms.filter(n => t.includes('function ' + n + '(')), []);
+  /* ce que l'appli appelle encore de choix.js est dans un-voyage.js : sinon la page de secours planterait aussi */
+  const appelle = [...new Set([...t.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?<![\w$.])(co[A-Z][A-Za-z]*)\(/g)].map(m => m[1]))]; assert.deepEqual(appelle.filter(n => !new RegExp('[,\\s]' + n + '=').test(un) && !new RegExp('(function|const|let) ' + n + '\\b').test(t)), []);
+  assert.throws(() => f('rien'), /repère absent/);
+});
+/* la fonction pure de « Vérifier mon compte » : quatre lignes, six en recette ; « non » accompagné de quoi faire */
+test('U4693 « Vérifier mon compte », création de voyages (#469) : chaque condition de la base sur sa ligne, oui, non ou illisible, avec le geste ; ni clé ni compte', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'mon-compte.js'), 'utf8'), f = /function cptCreer\(d,memes,rec\)\{[\s\S]*?\n {2}return L\}/.exec(src)[0];
+  const cptCreer = new Function(f + ';return cptCreer')(), v = (d, m) => cptCreer(d, m).map(l => l[1]), oui = { proprio: 1, rattache: 1 };
+  assert.deepEqual(v(null, -1), ['?']); assert.match(cptCreer(null, -1)[0][2], /Mes voyages/);
+  assert.deepEqual(v({ google: 1, fiche: 1, rec: false, nommee: oui, vraie: null }, 1), ['oui', 'oui', 'oui', 'oui', 'oui']);
+  assert.deepEqual(v({ google: 0, fiche: 0 }, 1), ['non', 'oui', 'non']); assert.deepEqual(v({ google: 1, fiche: -2 }, 0), ['oui', 'non']); /* autre compte : la fiche n'est pas lue */ assert.deepEqual(v({ google: -1, fiche: -1 }, 1), ['?', 'oui', '?']);
+  /* fiche qui nomme une recette : la recette, puis sa vraie croisière */
+  const FR = { google: 1, fiche: 1, rec: true, nommee: { proprio: 1, rattache: 0 }, vraie: { proprio: 0, rattache: -1 } }, R = cptCreer(FR, 1, true);
+  assert.deepEqual(R.map(l => l[1]), ['oui', 'oui', 'oui', 'oui', 'non', 'non', '?']); assert.match(R[3][0], /une recette/); assert.match(R[5][0], /vraie croisière/); assert.match(R[4][2], /vraie appli/); assert.match(R[4][2], /Importer un voyage/); /* en recette : elle se répare seule */
+  assert.match(cptCreer(FR, 1, false)[4][2], /Rouvre l'appli/); assert.doesNotMatch(cptCreer(FR, 1, false)[4][2], /Importer/);
+  /* une vraie croisière nommée, sans rattachement : rien à faire depuis l'appli */
+  assert.match(cptCreer({ google: 1, fiche: 1, rec: false, nommee: { proprio: 1, rattache: 0 }, vraie: null }, 1)[4][2], /capture/);
+  assert.ok(R.every(l => l.length === 3 && l[2].length > 10 && !l.join(' ').includes('@')));
+});
+test('U4694 import refusé (#469) : le message nomme l\'écriture refusée ; créer et rouvrir sont distingués ; avant toute écriture, il parle du fichier, pas du compte', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'voyage-import.js'), 'utf8'), f = /function vyRefusDit\(etape\)\{[\s\S]*?"\)\}/.exec(src)[0];
+  const dit = new Function(f + ';return vyRefusDit')();
+  assert.match(dit('fiche'), /créer ce voyage.*Vérifier mon compte/); assert.match(dit('reprise'), /rouvrir ce voyage déjà entré/); assert.match(dit('contenu'), /jours et les lieux/); assert.match(dit('photos'), /une photo/); assert.match(dit('fin'), /dernières écritures/);
+  assert.match(dit(''), /trop gros/); assert.ok(!/Vérifier mon compte|créer/.test(dit('') + dit('reprise') + dit('contenu') + dit('photos') + dit('fin')));
+});
+
+test('U3202 « Vérifier mon compte » : oui, non ou illisible pour chaque point ; la vraie appli ne parle ni de recette ni d’un autre voyage', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'mon-compte.js'), 'utf8'), f = /function cptLignes\(r,rec\)\{[\s\S]*?:\[\]\)\]\}/.exec(src)[0];
+  const cptLignes = new Function(f + ';return cptLignes')();
+  const L = cptLignes({ jeton: { google: true, adresse: false }, ici: { proprio: 1, rattache: 0 }, vrai: { proprio: -1, rattache: 1 } }, true), V = cptLignes({ jeton: { google: false, adresse: true }, ici: { proprio: -1, rattache: 1 }, vrai: null }, false);
+  assert.deepEqual(L.map(l => l[1]), ['oui', 'non', 'oui', 'non', '?', 'oui']); assert.deepEqual(V.map(l => l[1]), ['non', 'oui', '?', 'oui']);
+  assert.ok([...L, ...V].every(l => l.length === 3 && l[2].length > 10 && !l.join(' ').includes('@'))); assert.ok(!/recette|fil/i.test(JSON.stringify(V)), JSON.stringify(V));
 });
 
 test('U3951 qui peut lire un voyage passé : le bloc selon la connexion, les adresses protégées, un message par erreur (#395)', () => {
@@ -1602,7 +1638,9 @@ test('U3951 qui peut lire un voyage passé : le bloc selon la connexion, les adr
     faux.warn('@firebase/firestore:', 'RestConnection RPC \'Commit\' failed', { writes: [{ update: { name: 'projects/p/databases/(default)/documents/acces/rec-essai-x_abc', fields: { a: { stringValue: 'ami@example.com' } } } }] });
     faux.error(new Error('Missing permissions on voyages/rec-essai-x')); const boucle = {}; boucle.moi = boucle; faux.warn('illisible', boucle); faux.warn('trips/abc : avertissement ordinaire');
     faux.warn('RPC RunQuery failed', { structuredQuery: { from: [{ collectionId: 'acces' }], where: { value: { stringValue: 'moi@example.com' } } } });
-    assert.deepEqual(recu, ['v3 : message de la base masqué (voyages passés)', 'v3 : message de la base masqué (voyages passés)', 'v3 : message de la base masqué (voyages passés)', 'trips/abc : avertissement ordinaire', 'v3 : message de la base masqué (voyages passés)']); }
+    /* passer en historique écrit d'abord skippers/<compte> = {k: la clé du lien d'équipage} : une requête ratée ne la laisse pas au journal (relecture 3.0.0) */
+    faux.warn('RestConnection RPC \'Commit\' failed', { writes: [{ update: { name: 'projects/p/databases/(default)/documents/skippers/uid1', fields: { k: { stringValue: 'clesecrete0123456789' } } } }] }); assert.ok(!/clesecrete/.test(recu.pop()), 'clé du lien au journal');
+    assert.deepEqual(recu, ['voyages passés : message de la base masqué', 'voyages passés : message de la base masqué', 'voyages passés : message de la base masqué', 'trips/abc : avertissement ordinaire', 'voyages passés : message de la base masqué']); }
   const e = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), E = o => Object.assign({ etat: null, liste: null, v: null, acces: null, remis: null }, o);
   const boutons = h => [...h.matchAll(/data-va="([a-z]+)"/g)].map(m => m[1]), moi = { google: true, adresse: true };
   const H = (E0, o) => vaHtml(E(E0), Object.assign({ ouvrable: true, base: true, lie: true, moi, compte: 'm@example.com', rec: true }, o), e);
@@ -1853,8 +1891,8 @@ test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis
 /* ---------- 3.0 : voyages passés (fonctions pures de _source/v3/voyage-format.js) ----------
    Voyage inventé (voyage-invente.js) : aucun lieu, titre ni personne réels. */
 const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout }; vm.createContext(b);
-  vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'voyage-memoire.js', 'voyage-moteur.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
-    ';Object.assign(globalThis,{voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche})', b);
+  vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'essais/voyage-memoire.js', 'voyage-histoire-regles.js', 'voyage-moteur.js', 'voyage-bateau-regles.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
+    ';Object.assign(globalThis,{voyChef,voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyMoments,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiLibres,hiMuettes,hiEnveloppe,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche,hiOrigines,batEntete,batTable,batFiltre,cleanBat,cleanBatFiche,batNom,batHtml,batImporter,batRetirer,batVider,batMenage,batImgId})', b);
   return b; })();
 const INV = require('./voyage-invente.js');
 const filtre = o => plain(VF.voyFiltrer(o));
@@ -1905,7 +1943,7 @@ test('U3962 filtre : champs piégés, HTML, liens, nombres hors limites, champs 
   assert.deepEqual(r.v.jours['2031-05-10'].meteo, { ciel: 'soleil', tmax: 22 }); assert.equal(r.v.jours['2031-05-10'].moyen, undefined);
   assert.equal(r.v.jours['2031-05-10'].etapes[0].h, undefined); assert.equal(r.v.jours['2031-05-10'].etapes[0].type, undefined);
   assert.deepEqual(r.v.jours['2031-05-10'].etapes[1].trajet.points, [{ a: 39.5, o: 12 }, { a: 39.6, o: 12.1 }]);
-  assert.equal(r.v.photos.p001.legende.length, 200); assert.equal(r.v.photos.p001.vis, 'moi', 'valeur inconnue : pour le skipper seul'); assert.equal(r.v.photos.p001.l, undefined);
+  assert.equal(r.v.photos.p001.legende.length, 500); assert.equal(r.v.photos.p001.vis, 'moi', 'valeur inconnue : pour le skipper seul'); assert.equal(r.v.photos.p001.l, undefined);
   assert.ok(r.notes.coupes >= 2);
   /* identifiants piégés : jamais un nom de document */
   const w = INV.voyage(); w.lieux = JSON.parse('{"__proto__":{"nom":"x","a":1,"o":1},"a/b":{"a":1,"o":1},"..":{"a":1,"o":1},"OK":{"a":1,"o":1},"bon":{"a":1,"o":1}}');
@@ -1981,7 +2019,7 @@ test('U3970 lecture : étapes dans l\'ordre avec leurs photos, preuve en clair, 
   assert.equal(VF.voyPeriode('2031-05-10', '2031-05-14'), '10 – 14 mai 2031'); assert.equal(VF.voyPeriode('2025-08-28', '2025-09-04'), '28 août – 4 septembre 2025');
   assert.equal(VF.voyPeriode('2024-12-29', '2025-01-01'), '29 décembre 2024 – 1er janvier 2025'); assert.equal(VF.voyPeriode('x', 'y'), '');
   assert.equal(VF.voyJourNom('2031-05-11'), 'Dimanche 11 mai'); assert.equal(VF.voyJourNom('2031-05-11', true), 'dim'); assert.equal(VF.voyJourNom('<x>'), '');
-  assert.equal(VF.voyMeteoJour(v.jours['2031-05-10'].meteo), 'soleil · houle 0,4 m · vent de E 8 nd, rafales 11 · 16 à 22 °C · eau 18 °C'); assert.equal(VF.voyMeteoJour(undefined), '');
+  assert.equal(VF.voyMeteoJour(v.jours['2031-05-10'].meteo), 'soleil · houle 0,4 m · vent d\'est 8 nd (force 3), rafales 11 · 16 à 22 °C · eau 18 °C'); assert.equal(VF.voyMeteoJour(undefined), '');
 });
 test('U3971 lecture : tri des photos, seules les ouvertes et non cachées pour une personne désignée', () => {
   const L = [{ id: 'b', jour: '2031-05-11', ordre: 1, ouverte: true, cachee: false }, { id: 'a', jour: '2031-05-11', ordre: 1, ouverte: false, cachee: false }, { id: 'c', jour: '2031-05-10', ordre: 9, ouverte: true, cachee: true },
@@ -2019,6 +2057,28 @@ test('U3980 carte : voile en trait plein, autres moyens à part, tracé absent �
   const c = VF.voyCadre(K.reperes.map(r => [r.a, r.o])); assert.ok(c[0] < 39.5 && c[1] < 12 && c[2] > 39.82 && c[3] > 12.52); assert.equal(VF.voyCadre([]), null);
   assert.ok(VF.voyCadre([[40, 14]])[2] - VF.voyCadre([[40, 14]])[0] > 0.09, 'un seul point : cadre jamais nul');
 });
+test('U3982 météo jour par jour : une colonne par jour, picto du ciel, vent en toutes lettres, niveau nommé, jour sans météo laissé vide', () => {
+  const T = VF.voyMeteoTable({ '2031-05-10': { meteo: { ciel: 'Soleil', vent: 8, rafales: 10, ventDe: 'E', houle: 0.44, niveau: 1 } }, '2031-05-11': {}, '2031-05-12': { meteo: { ciel: 'Orage probable', vent: 18, rafales: 20 } } }, ['2031-05-10', '2031-05-11', '2031-05-12']);
+  assert.deepEqual(JSON.parse(JSON.stringify(T[0])), { d: '2031-05-10', niv: 1, ico: '☀️', houle: '0,4', de: 'E', cap: 90, tmax: null, vent: 8, raf: 10, haut: 0.5 });
+  assert.deepEqual(JSON.parse(JSON.stringify(T[1])), { d: '2031-05-11' }); assert.equal(T[2].niv, 3); assert.equal(T[2].ico, '⛈️'); assert.equal(T[2].haut, 1); assert.equal(T[2].de, '');
+  assert.equal(VF.voyMeteoTable({ a: {} }, ['a']), null); assert.equal(VF.voyMeteoTable(undefined, []), null);
+  assert.equal(VF.voyCielIco('Éclaircies'), '⛅'); assert.equal(VF.voyCielIco('Pluie'), '🌧️'); assert.equal(VF.voyCielIco('Nuageux'), '☁️'); assert.equal(VF.voyCielIco('<b>'), ''); assert.equal(VF.voyCielIco(undefined), '');
+  assert.equal(VF.voyVentNom('NO'), 'du nord-ouest'); assert.equal(VF.voyVentNom('constructor'), ''); assert.equal(VF.voyNiveauNom(4), 'Musclé'); assert.equal(VF.voyForce(12), 4); assert.equal(VF.voyForce(0), 0); assert.equal(VF.voyVentCap('SO'), 225); assert.equal(VF.voyVentCap('toString'), null); assert.equal(VF.voyVentNom('NNE'), 'du nord-nord-est'); assert.equal(VF.voyVentCap('OSO'), 247.5); assert.equal(VF.voyMeteoJour({ ciel: 'soleil', rafales: 30 }), 'soleil · rafales 30 nd'); assert.equal(VF.voyMeteoTable({ a: { meteo: { vent: 20, rafales: 10 } }, b: { meteo: { vent: 10 } } }, ['a', 'b'])[1].haut, 0.5); assert.equal(VF.voyEau({ a: { meteo: { eau: 20 } }, b: { meteo: { eau: 23 } }, c: {} }), 22); assert.equal(VF.voyEau({}), null); assert.equal(VF.voyNiveauNom(9), ''); assert.equal(VF.voyNiveauJour({ vent: 9 }), 1); assert.equal(VF.voyNiveauJour({}), 0);
+  assert.equal(VF.voyMeteoJour({ tmin: 20, tmax: 20.2, vent: 12, ventDe: 'E' }), 'vent d\'est 12 nd (force 4) · 20 °C');
+});
+test('U3983 matin, midi, soir : gardés par le filtre et relus de la base, dans l\'ordre, moments connus seulement ; un voyage sans eux reste lisible', () => {
+  const v = INV.voyage(), d = Object.keys(v.jours)[0]; v.jours[d].meteo = { ...(v.jours[d].meteo || { vent: 8 }), moments: { soir: { ciel: 'Soleil', t: 20.4, vent: 0, ventDe: 'O', rafales: 5 }, matin: { ciel: 'Éclaircies', t: 19, vent: 4, ventDe: 'NE', rafales: 8 }, midi: {}, minuit: { t: 3 }, constructor: { t: 1 } } };
+  const f = VF.voyFiltrer(v), mo = f.v.jours[d].meteo.moments;
+  eqv(Object.keys(mo).sort(), ['matin', 'soir']); eqv(mo.matin, { ciel: 'Éclaircies', t: 19, vent: 4, ventDe: 'NE', rafales: 8 }); eqv(f.refus, []);
+  eqv(VF.voyMoments(f.v.jours[d].meteo), [{ nom: 'Matin', ico: '⛅', ciel: 'Éclaircies', ligne: '19 °C · NE 4 nd', rafales: 8 }, { nom: 'Soir', ico: '☀️', ciel: 'Soleil', ligne: '20 °C · O 0 nd', rafales: 5 }]);
+  /* valeurs mal écrites : écartées ; rien du tout : liste vide */
+  const w = INV.voyage(); w.jours[d].meteo = { vent: 8, moments: { matin: { t: 'chaud', vent: -3, ventDe: 'XX', ciel: 7 }, midi: 'beau' } }; assert.ok(!('moments' in VF.voyFiltrer(w).v.jours[d].meteo));
+  eqv(VF.voyMoments(undefined), []); eqv(VF.voyMoments({ vent: 8 }), []); eqv(VF.voyMoments({ moments: 'x' }), []); eqv(VF.voyMoments({ moments: { matin: null, midi: { rafales: 12 } } }), [{ nom: 'Midi', ico: '', ciel: '', ligne: '', rafales: 12 }]);
+  /* relu de la base (personne désignée, copie du téléphone) : même filtre */
+  const J = VF.cleanVJours([{ id: d, ...f.v.jours[d] }], { debut: f.v.voyage.debut, fin: f.v.voyage.fin }); eqv(Object.keys((J[d] || {}).meteo.moments).sort(), ['matin', 'soir']);
+  /* un jour importé avant ce champ : inchangé */
+  const anc = VF.voyFiltrer(INV.voyage()); for (const k of Object.keys(anc.v.jours)) assert.ok(!anc.v.jours[k].meteo || !('moments' in anc.v.jours[k].meteo));
+});
 test('U3981 milles : la voile seulement ; « au moins » quand un jour en voilier n\'a pas de nombre', () => {
   const v = filtre(INV.voyage()).v;
   assert.deepEqual(Object.keys(v.jours).map(d => plain(VF.voyMillesJour(v.jours[d]))), [{ mn: 12, connu: true }, { mn: 18, connu: true }, { mn: 0, connu: false }, { mn: 22, connu: true }, { mn: 0, connu: true }],
@@ -2034,7 +2094,7 @@ test('U3981 milles : la voile seulement ; « au moins » quand un jour en voilie
 test('U4000 « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés', () => {
   const v = filtre(INV.voyage()).v, m = plain(VF.voyMeteo(v.jours));
   assert.deepEqual(m, { vent: 17, rafales: 24, houle: 1.3, niveau: 3, tmin: 15, tmax: 22 });
-  assert.equal(VF.voyMeteoTexte(m), 'Semaine ventée · vent jusqu\'à 17 nd, rafales 24 · houle jusqu\'à 1,3 m');
+  assert.equal(VF.voyMeteoTexte(m), 'Au plus fort : agité · vent jusqu\'à 17 nd, rafales 24 · houle jusqu\'à 1,3 m');
   assert.equal(VF.voyMeteo({ a: {}, b: { meteo: { ciel: 'soleil' } } }), null); assert.equal(VF.voyMeteoTexte(null), 'météo inconnue'); assert.equal(VF.voyMeteoTexte({ vent: 5 }), 'météo inconnue');
   assert.equal(VF.voyMeteo({ a: { meteo: { vent: 23 } } }).niveau, 4, 'sans niveau écrit : celui du vent le plus fort');
   const L = [{ id: 'a', debut: '2029-05-01', centre: { a: 40, o: 14 } }, { id: 'b', debut: '2031-05-10', centre: { a: 40.2, o: 14.1 } }, { id: 'c', debut: '2031-09-01', centre: { a: 36, o: 25 } }, { id: 'd', debut: '2030-01-01' }];
@@ -2146,6 +2206,17 @@ test('U3974 relance durcie : champ ôté du fichier effacé en base, image chang
   const w = essaiImport({ graine: { voyages: { [id]: { fiche: { proprio: 'sk', etat: 'complet', titre: 42 }, cols: {} } } } });
   await assert.rejects(VF.voyImporter(w.VY, w.src, { ...w.o, confirmer: async () => true }), e => e.code === 'refus'); assert.equal(etat(w.VY, id).fiche.titre, 42);
 });
+test('U4692 chef d\'une croisière (#469) : propriétaire ET rattaché, lus tous les deux ; un doute ne suffit pas', () => {
+  assert.equal(VF.voyChef({ proprio: 1, rattache: 1 }), true);
+  for (const c of [{ proprio: 1, rattache: 0 }, { proprio: 0, rattache: 1 }, { proprio: -1, rattache: 1 }, { proprio: 1, rattache: -1 }, { proprio: true, rattache: true }, {}, null, undefined]) assert.equal(VF.voyChef(c), false);
+});
+test('U4695 fiche du skipper (#469) : bonne si elle nomme une croisière dont on est le chef, et la vraie aussi pour une recette ; une clé de recette ou mal formée n\'y entre jamais', () => {
+  const C = { proprio: 1, rattache: 1 }, N = { proprio: 1, rattache: 0 };
+  assert.equal(VF.voyFicheBonne({ fiche: 1, rec: false, nommee: C, vraie: null }), true); assert.equal(VF.voyFicheBonne({ fiche: 1, rec: true, nommee: C, vraie: C }), true);
+  for (const f of [{ fiche: 1, rec: true, nommee: N, vraie: { proprio: 0, rattache: 0 } }, { fiche: 1, rec: true, nommee: C, vraie: null }, { fiche: 1, rec: false, nommee: N }, { fiche: 0 }, { fiche: -1 }, null]) assert.equal(VF.voyFicheBonne(f), false);
+  assert.equal(VF.voyCleVraie('abcDEF_12-x'), 'abcDEF_12-x');
+  for (const k of ['rec_abc', '', 'a/b', 'a b', null, undefined, 12, 'x'.repeat(81)]) assert.equal(VF.voyCleVraie(k), '');
+});
 test('U3976 relance, photo qui ne peut pas rentrer (plus un JPEG) : déjà en base, elle se referme et ses textes suivent le fichier ; un raté de lecture ne referme rien ; neuve, elle n\'entre pas', async () => {
   const { VY, src, o, id } = essaiImport(); await VF.voyImporter(VY, src, o);
   await VY.lot(id, [['photos', 'p001', { ouverte: true }, 'fusion'], ['photos', 'p002', { ouverte: true }, 'fusion'], ['photos', 'p003', { ouverte: true, cachee: true }, 'fusion']]);
@@ -2179,9 +2250,9 @@ test('U3975 filtres durcis : identifiant « constructor », texte énorme, valeu
     jours: { '2031-05-10': { moyen: 'voilier', etapes: [{ id: 'e1', lieu: 'a', type: 'depart', preuve: 'position' }, { id: 'e2', lieu: 'b', type: 'passage', preuve: 'position', trajet: { moyen: 'ferry' } }, { id: 'e3', lieu: 'c', type: 'nuit', preuve: 'position', trajet: { moyen: 'voilier' } }] } } };
   eqv(VF.voyCarte(c.jours, c.lieux, ['2031-05-10']).traits.map(t => t.sorte), ['autre', 'estime'], 'un ferry sans tracé reste un ferry');
   assert.match(VF.voyMeteoTexte({ niveau: 1, vent: 0, rafales: 30 }), /rafales jusqu'à 30 nd/); assert.doesNotMatch(VF.voyMeteoTexte({ niveau: 1, vent: 0, rafales: 30 }), /vent jusqu'à 0/);
-  /* l'échelle des fichiers préparés : 1 calme à 4 grand vent ; un simple « non » n'est pas une valeur mal écrite */
+  /* l'échelle des fichiers préparés : 1 calme à 4 musclé ; un simple « non » n'est pas une valeur mal écrite */
   const w = INV.voyage(); w.jours['2031-05-11'].meteo.niveau = 4; w.photos.p001.vedette = false; w.photos.p001.choisie = false; const fw = filtre(w);
-  assert.equal(fw.v.jours['2031-05-11'].meteo.niveau, 4); eqv(fw.refus, []); assert.match(VF.voyMeteoTexte(VF.voyMeteo(fw.v.jours)), /^Semaine de grand vent/);
+  assert.equal(fw.v.jours['2031-05-11'].meteo.niveau, 4); eqv(fw.refus, []); assert.match(VF.voyMeteoTexte(VF.voyMeteo(fw.v.jours)), /^Au plus fort : musclé/);
   const jfxx = INV.jpeg({ jfif: false, plus: [[0xE0, 0x4A, 0x46, 0x58, 0x58, 0, 0x10, 1, 2, 3]] }), gros = INV.jpeg({ jfif: false, plus: [[0xE0, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 9, 9, 9]] }), reserve = INV.jpeg({ plus: [[0xF3, 1, 2]] });
   for (const o of [jfxx, gros, reserve]) { assert.equal(VF.voyJpegPropre(o).ok, false); assert.deepEqual(plain(VF.voyJpegPropre(VF.voyJpegNet(o))), { ok: true }); }
 });
@@ -2463,4 +2534,420 @@ test('U4409 défaire un geste : la fiche d\'avant revient ; changée depuis, on 
 test('U4410 les textes pris dans les pages du code tiennent dans les blocs connus ; chaque champ de l\'écran existe', () => {
   const d = cvDoc(), F = CVF.cvChamps(d.c); assert.ok(F.length >= 8); assert.equal(new Set(F.map(x => x.ch)).size, F.length);
   for (const x of F) { const v = CVF.cvLit(d.c, x.ch); assert.notEqual(v, undefined, x.ch); assert.equal(CVF.cvJ(CVF.cvPose(d.c, x.ch, v)), CVF.cvJ(d.c), x.ch + ' : lire puis poser change autre chose'); }
+});
+
+/* ---------- audit de la 3.0.0, premier lot (#282, #423, #472) ---------- */
+test('U472 vote : le même choix écrit deux fois ne compte qu\'une fois, tel qu\'il a été écrit d\'abord (#472)', () => {
+  const v = t => plain(C.choixVote(t));
+  assert.deepEqual(v('Lundi\nlundi \n  LUNDI\nMardi'), ['Lundi', 'Mardi']); assert.deepEqual(v('Port  de  pêche\nport de pêche'), ['Port de pêche']);
+  assert.deepEqual(v('Été\n\u0045\u0301te\u0301'), ['Été'], 'accent écrit en deux signes'); assert.deepEqual(v('Ete\nÉté'), ['Ete', 'Été'], 'un accent fait un autre mot');
+  assert.deepEqual(v('\n \n'), []); assert.deepEqual(v(null), []); assert.deepEqual(v('a\nb\na\nc\nd\ne\nf\ng\nh\ni'), ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], 'huit choix, doublons ôtés avant de compter');
+});
+test('U2820 lien d\'invitation : faux seulement si le serveur a tout dit vide, sans propriétaire, et jamais pour un skipper (#282)', () => {
+  const dossiers = ['prog', 'crew', 'news'], vide = { prog: 0, crew: 0, news: 0 }, f = o => C.lienVide({ sk: false, code: '', owner: null, n: vide, dossiers, ...o });
+  assert.equal(f({}), true);
+  assert.equal(f({ n: { prog: 0, crew: 0 } }), false, 'un dossier sans réponse'); assert.equal(f({ n: {} }), false, 'hors ligne'); assert.equal(f({ n: { ...vide, crew: 1 } }), false, 'une fiche');
+  assert.equal(f({ owner: 'uid1' }), false); assert.equal(f({ owner: undefined }), false, 'propriétaire pas encore lu'); assert.equal(f({ sk: true }), false); assert.equal(f({ code: 'x' }), false);
+  assert.equal(C.parseVitrine('Regarde : https://exemple.test/#v=abc123-'), 'abc123'); assert.equal(C.parseVitrine('https://exemple.test/#k=abc'), ''); assert.equal(C.parseVitrine(null), '');
+});
+test('U2821 lien pas encore vérifié : on note ce que le téléphone ouvrait, on y revient s\'il est faux (#282)', () => {
+  const t = fs.readFileSync(path.join(__dirname, '../v3/tot/choix.js'), 'utf8'), code = t.slice(t.indexOf('function coAvant'), t.indexOf('/* CO : le second voyage ouvert'));
+  const tel = n => { const fen = [], b = { COL: { lit: k => n[k] ?? null, pose: (k, v) => { if (v == null) delete n[k]; else n[k] = v; }, poseFen: v => fen.push(v) }, fen }; vm.createContext(b);
+    vm.runInContext('const coPrincipal=()=>({k:COL.lit("ion27:k"),v:COL.lit("ion27:v")});' + code + ';globalThis.F={coAvant,coNouveauLien,coRemet}', b); return { ...b.F, fen, touche(k, s) { b.F.coNouveauLien(k, s); n['ion27:k'] = k; } }; };
+  /* un équipier touche un lien coupé, puis un autre avant la réponse : c'est au voyage sûr qu'on revient */
+  let n = { 'ion27:k': 'bonvoyage', 'ion27:premier': 'bonvoyage' }, a = tel(n); a.touche('bonvoy', ''); a.touche('bonvo', ''); assert.equal(plain(a.coAvant()).k, 'bonvoyage'); assert.equal(a.coRemet('bonvo'), true); assert.deepEqual(n, { 'ion27:k': 'bonvoyage', 'ion27:premier': 'bonvoyage' });
+  /* téléphone neuf : rien à rouvrir, et rien ne reste au nom du faux voyage */
+  n = {}; a = tel(n); a.touche('faux', ''); n['ion27:premier'] = 'faux'; assert.equal(a.coRemet('faux'), false); assert.deepEqual(n, {});
+  /* visiteur, et second voyage ouvert : rendus aussi */
+  /* deux fenêtres sur le même lien faux : la seconde n'efface pas le voyage que la première vient de rendre */
+  n = { 'ion27:k': 'bon' }; a = tel(n); a.touche('faux', ''); assert.equal(a.coRemet('faux'), true); assert.equal(a.coRemet('faux'), true); assert.deepEqual(n, { 'ion27:k': 'bon' });
+  n = { 'ion27:v': 'vitrine' }; a = tel(n); a.touche('faux', ''); delete n['ion27:v']; assert.equal(a.coRemet('faux'), true); assert.deepEqual(n, { 'ion27:v': 'vitrine' });
+  n = { 'ion27:ici': 'w:abc' }; a = tel(n); a.touche('faux', ''); delete n['ion27:ici']; assert.equal(a.coRemet('faux'), true); assert.deepEqual(n, { 'ion27:ici': 'w:abc' }); assert.deepEqual(plain(a.fen), ['w:abc']);
+  /* même lien retouché, ou lien avec le code skipper : jamais mis en doute */
+  n = { 'ion27:k': 'bon' }; a = tel(n); a.touche('bon', ''); assert.equal(a.coAvant(), null); a.touche('neuf', 'code'); assert.equal(a.coAvant(), null);
+  /* note illisible : comme s'il n'y en avait pas */
+  assert.equal(tel({ 'ion27:avant': '{' }).coAvant(), null); assert.equal(tel({ 'ion27:avant': '3' }).coAvant(), null);
+});
+test('U423 refus après une fermeture : ce qui manque dans la base est trouvé, jamais une écriture arrivée ou retouchée (#423)', () => {
+  const lire = f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8'), b = {}; vm.createContext(b);
+  vm.runInContext(lire('contenu-format.js') + lire('voyage-histoire-regles.js') + ';globalThis.R={hiVeut,hiPerdues,hiDitPerdues}', b); const { hiVeut, hiPerdues, hiDitPerdues } = b.R;
+  const w = (id, geste, v, fusion) => ({ ou: ['ideas', id], veut: hiVeut(geste, v, fusion), quoi: 'Idée', texte: id }), P = (L, lus) => plain(hiPerdues(L, lus)).map(x => x.texte);
+  const A = w('a', 'add', { t: 'Crique', la: 38.5, likes: {}, img: undefined });
+  assert.deepEqual(P([A], { 'ideas/a': null }), ['a'], 'ajout refusé'); assert.deepEqual(P([A], {}), [], 'pas pu lire : on ne dit rien');
+  assert.deepEqual(P([A], { 'ideas/a': { la: 38.5, t: 'Crique', likes: { paul: 1 } } }), [], 'arrivé, un autre a aimé depuis'); assert.deepEqual(P([A], { 'ideas/a': { t: 'Autre', la: 38.5 } }), ['a']);
+  /* champ pointé (vote, « je prends ») : sa valeur seule compte ; remis à rien */
+  const V = w('v', 'upd', { 'votes.paul': 2 }); assert.deepEqual(P([V], { 'ideas/v': { q: '?', votes: { lea: 1, paul: 2 } } }), []); assert.deepEqual(P([V], { 'ideas/v': { votes: { lea: 1 } } }), ['v']); assert.deepEqual(P([w('n', 'upd', { who: null })], { 'ideas/n': { who: null } }), []);
+  /* suppression */
+  const D = w('d', 'del'); assert.deepEqual(P([D], { 'ideas/d': null }), []); assert.deepEqual(P([D], { 'ideas/d': { t: 1 } }), ['d']);
+  /* plusieurs gestes sur la même fiche : le dernier état compte, une seule annonce */
+  assert.deepEqual(P([w('m', 'add', { t: 'un' }), w('m', 'upd', { t: 'deux' })], { 'ideas/m': { t: 'deux' } }), []); assert.deepEqual(P([w('m', 'add', { t: 'un' }), w('m', 'upd', { t: 'deux' })], { 'ideas/m': { t: 'un' } }), ['m']);
+  assert.deepEqual(P([w('m', 'add', { t: 'un' }), w('m', 'del')], { 'ideas/m': null }), []);
+  assert.deepEqual(P([w('v', 'set', { votes: { paul: 1 } }, true), V], { 'ideas/v': { votes: { paul: 2 } } }), [], 'champ entier puis pointé');
+  /* dernier geste sans rien de lisible (jour changé, lieu retiré) : pas de fausse alerte ; refusé, on redonne le texte d'avant */
+  const J = { ...w('m', 'upd', { day: 'mar', pos: null }), texte: '', muet: true }, U = w('m', 'add', { t: 'un', day: 'lun', pos: [1, 2] });
+  assert.deepEqual(P([U, J], { 'ideas/m': { t: 'un', day: 'mar', pos: null } }), []); assert.deepEqual(P([U, J], { 'ideas/m': null }), ['m']); assert.deepEqual(P([J], { 'ideas/m': { t: 'un', day: 'lun' } }), ['']);
+  /* la phrase : le geste, son texte, et combien */
+  assert.match(hiDitPerdues([A]), /^Échec : un changement fait plus tôt n'a pas été enregistré \(Idée · a\)$/); assert.match(hiDitPerdues([A, D]), /^Échec : 2 changements faits plus tôt n'ont pas été enregistrés \(Idée · d…\)$/);
+  /* la note ne contient ni le texte en double, ni la photo */
+  assert.ok(!JSON.stringify(hiVeut('add', { t: 'Secret', img: 'data:image/jpeg;base64,AAAA' })).match(/Secret|base64/));
+});
+
+/* ---------- le bateau d'un voyage passé (ticket 488) ---------- bateau inventé : ni nom, ni prix, ni annonce réels */
+const BAT = (x = {}) => ({ format: 1, nom: 'Mouette', modele: 'Essai 38', annonce: 'https://exemple.fr/bateau/1?resa=42#x', photos: [{ id: 'b1', mot: 'Le pont' }, { id: 'b2', mot: 'Le plan', plan: true }],
+  blocs: [{ b: 'h2', x: 'Essai 38 « Mouette »' }, { b: 'p', x: 'Loué **au port**.' }, { b: 'galerie' }, { b: 'mesures', l: [{ a: '11 m', x: 'longueur' }] }, { b: 'etiquettes', l: [{ x: '🧭 Pilote' }] }, { b: 'puces', l: [{ x: 'Caution : 1 000 €' }] }], ...x });
+const BIMG = 'data:image/jpeg;base64,/9j/AAAA', BIMGS = { b1: BIMG, b2: BIMG };
+const batBase = (o = {}) => VF.vyMemoire({ moi: { uid: 'sk' }, graine: o.graine || { voyages: { essai: { fiche: { proprio: 'sk', etat: 'complet', titre: 'Essai', debut: '2031-05-10', fin: '2031-05-12', bateau: 'voilier' }, cols: {} } } }, enLigne: () => true, panne: o.panne });
+const batCols = (VY, c) => Object.keys(plain(VY._etat()).voyages.essai.cols[c] || {}).sort(), batF = VY => plain(VY._etat()).voyages.essai.fiche;
+const batMet = (VY, v, vu, quand = 1e12) => VF.batImporter(VY, 'essai', VF.batFiltre(BAT({ nom: 'Nom ' + v })).b, BIMGS, { v, vu, quand });
+const batEntier = VY => { const t = plain(VY._etat()).voyages.essai.cols.traces || {}, f = batF(VY); if (!f.bat) return !t.bateau; return !!t.bateau && t.bateau.v === f.bat.v && t.bateau.photos.every(p => t[p.id] && t[p.id].img); };
+
+test('U4708 bateau (#488) resté en base sans sa marque (ancienne version, copie restaurée) : il se remplace au lieu de tourner en rond', async () => {
+  const VY = batBase(); await batMet(VY, 'aaaaaa', ''); await VY.majFiche('essai', { bat: null });
+  await batMet(VY, 'bbbbbb', '');
+  assert.equal((await VY.fiche('essai')).bat.v, 'bbbbbb');
+  assert.ok(batCols(VY, 'traces').every(i => i === 'bateau' || i.startsWith('bateau-bbbbbb-')), batCols(VY, 'traces').join());
+});
+test('U4709 bateau (#488), envoi abandonné : ses images partent aussitôt, l’ancien bateau reste ; si la bascule était passée, rien n’est ôté', async () => {
+  const VY = batBase(); await batMet(VY, 'aaaaaa', ''); const avant = batCols(VY, 'traces'), c0 = VY.corriger; let k = 0;
+  VY.corriger = async (...x) => { if (++k === 3) throw Object.assign(new Error('r'), { code: 'unavailable' }); return c0(...x); };
+  await batMet(VY, 'bbbbbb', 'aaaaaa').then(() => assert.fail('envoi passé'), () => {}); VY.corriger = c0;
+  assert.ok(batCols(VY, 'traces').length > avant.length);
+  assert.equal(await VF.batAbandonner(VY, 'essai', 'bbbbbb'), '');
+  assert.deepEqual(batCols(VY, 'traces'), avant);
+  assert.equal(await VF.batAbandonner(VY, 'essai', 'aaaaaa'), 'pose');
+  assert.deepEqual(batCols(VY, 'traces'), avant);
+});
+test('U4710 bateau (#488), abandon coupé entre la note et les images : recommencé, il les retire quand même', async () => {
+  const VY = batBase(); await batMet(VY, 'aaaaaa', ''); const avant = batCols(VY, 'traces'), c0 = VY.corriger, l0 = VY.lot, non = async () => { throw Object.assign(new Error('r'), { code: 'unavailable' }); }; let k = 0;
+  VY.corriger = async (...x) => ++k === 3 ? non() : c0(...x);
+  await batMet(VY, 'bbbbbb', 'aaaaaa').then(() => assert.fail('envoi passé'), () => {}); VY.corriger = c0;
+  VY.lot = non; await VF.batAbandonner(VY, 'essai', 'bbbbbb').then(() => assert.fail('retrait passé'), () => {}); VY.lot = l0;
+  assert.ok(batCols(VY, 'traces').length > avant.length);
+  await VF.batAbandonner(VY, 'essai', 'bbbbbb');
+  assert.deepEqual(batCols(VY, 'traces'), avant);
+});
+test('U4707 le fichier d’un bateau donné à « Importer un voyage » est refusé avec la marche à suivre (#488)', () => {
+  const o = [...Buffer.from('BATEAU-PAQUET 1\n0000000010\n..........')];
+  assert.match(VF.voyEntete(o).erreur, /bateau, pas d'un voyage.*Ajouter le bateau/);
+});
+test('U4700 bateau (#488), filtre : page complète gardée, lien nettoyé ; e-mail, passage caché, {bateau}, lien piégé, trop de photos refusés avec la raison', () => {
+  const r = plain(VF.batFiltre(BAT())); assert.ok(r.ok, r.erreur); assert.equal(r.b.annonce, 'https://exemple.fr/bateau/1'); assert.equal(r.b.blocs.length, 6); assert.equal(r.b.photos[1].plan, true);
+  const non = (x, re) => { const f = plain(VF.batFiltre(BAT(x))); assert.equal(f.ok, false, JSON.stringify(x)); assert.match(f.erreur, re); };
+  const p = x => ({ blocs: [{ b: 'p', x }] });
+  non(p('écrire à loueur@exemple.fr'), /e-mail/); non(p('[[1 000 €]]'), /\[\[/); non(p('à bord de {bateau}'), /\{bateau\}/); non(p('voir www.exemple.fr'), /lien/); non(p(''), /vide/); non(p('x'.repeat(1300)), /trop long/);
+  non({ annonce: 'https://samboat.fr@autre.com/x' }, /lien de l'annonce/); non({ annonce: 'javascript:alert(1)' }, /lien de l'annonce/); non({ nom: '' }, /nom/); non({ blocs: [{ b: 'fixe', w: 'boatGal' }] }, /genre inconnu/);
+  non({ photos: Array(21).fill({ id: 'b1' }) }, /20 au plus/); non({ photos: [{ id: 'b1' }, { id: 'b1' }] }, /double/); non({ format: 2 }, /plus récent/); non({ format: undefined }, /format/);
+  assert.equal(VF.batFiltre(null).ok, false); assert.equal(VF.batFiltre([]).ok, false);
+  /* une page sans galerie en reçoit une ; relue en base, les images doivent porter la version */
+  assert.ok(VF.batFiltre(BAT(p('texte'))).b.blocs.some(b => b.b === 'galerie'));
+  assert.equal(VF.cleanBat({ ...BAT(), v: 'abc123' }), null); assert.ok(VF.cleanBat({ ...BAT({ photos: [{ id: 'bateau-abc123-01' }] }), v: 'abc123' }));
+});
+test('U4701 bateau (#488), fichier : un voyage est nommé pour ce qu\'il est ; vide, coupé, plus récent, trop long, trop de photos', () => {
+  const e = s => VF.batEntete(Buffer.from(s));
+  assert.equal(e('BATEAU-PAQUET 1\n0000000120\n').n, 120); assert.match(e('VOYAGE-PAQUET 1\n0000000120\n').erreur, /fichier d'un voyage/); assert.match(e('').erreur, /vide ou coupé/);
+  assert.match(e('<html><body>portail wifi</body></html>').erreur, /pas un bateau/); assert.match(e('BATEAU-PAQUET 2\n0000000120\n').erreur, /plus récente/); assert.match(e('BATEAU-PAQUET 1\n9999999999\n').erreur, /trop long/);
+  assert.match(VF.batTable(Array(21).fill({ id: 'b', octets: 1 }), 0, 21).erreur, /Trop de photos/); assert.match(VF.batTable([{ id: 'b1', octets: 5 }], 0, 3).erreur, /coupé/); assert.match(VF.batTable([], 0, 5e7).erreur, /40 Mo/);
+});
+test('U4702 bateau (#488), page : même dessin que l\'Ionienne, tout échappé, sans l\'identifiant de sa galerie ni nom rempli par l\'appli', () => {
+  const b = VF.batFiltre(BAT({ blocs: [{ b: 'p', x: '<img src=x onerror=1> **gras**' }, { b: 'galerie' }, { b: 'mesures', l: [{ a: '11 m', x: 'longueur' }] }], photos: [{ id: 'b1', mot: '"><script>' }] })).b, h = VF.batHtml(b, () => '');
+  assert.ok(!/<script|<img src=x/.test(h)); assert.match(h, /<b>gras<\/b>/); assert.match(h, /class="specs"/); assert.ok(!/boatGal|data-boat|nvis/.test(h));
+  assert.equal(VF.batNom({ bateau: 'voilier', bat: { nom: 'Mouette' } }), 'Mouette'); assert.equal(VF.batNom({ bateau: 'voilier' }), 'voilier'); assert.equal(VF.batNom({}), '');
+  assert.equal(VF.cleanBatFiche({ v: '../x', nom: 'a' }), undefined); assert.deepEqual(plain(VF.cleanBatFiche({ v: 'abc123', nom: 'a', x: 1 })), { v: 'abc123', nom: 'a' });
+});
+test('U4703 bateau (#488), importer, remplacer, retirer : la mention d\'avant revient, aucune image ni note ne reste', async () => {
+  const VY = batBase(); await batMet(VY, 'aaaaaa', '');
+  assert.deepEqual(batCols(VY, 'traces'), ['bateau', 'bateau-aaaaaa-01', 'bateau-aaaaaa-02']); assert.deepEqual(batCols(VY, 'prive'), []); assert.deepEqual(batF(VY).bat, { v: 'aaaaaa', nom: 'Nom aaaaaa' }); assert.equal(batF(VY).bateau, 'voilier');
+  /* remplacer sans avoir vu le bateau en place : rien ne change */
+  assert.equal((await batMet(VY, 'bbbbbb', '').then(() => null, e => e)).code, 'change'); assert.equal(batF(VY).bat.v, 'aaaaaa');
+  await batMet(VY, 'bbbbbb', 'aaaaaa'); assert.deepEqual(batCols(VY, 'traces'), ['bateau', 'bateau-bbbbbb-01', 'bateau-bbbbbb-02']);
+  assert.equal((await batMet(VY, 'bbbbbb', 'aaaaaa')).deja, true, 'reprise après une réponse perdue');
+  await VF.batRetirer(VY, 'essai', { vu: 'bbbbbb', quand: 1e12 }); assert.deepEqual(batCols(VY, 'traces'), []); assert.deepEqual(batCols(VY, 'prive'), []); assert.ok(!batF(VY).bat); assert.equal(batF(VY).bateau, 'voilier');
+  await batMet(VY, 'cccccc', ''); assert.ok(batEntier(VY));
+  /* une image illisible : rien ne part */
+  const n = JSON.stringify(VY._etat()); assert.equal((await VF.batImporter(VY, 'essai', VF.batFiltre(BAT()).b, { b1: BIMG }, { v: 'dddddd', vu: 'cccccc', quand: 1e12 }).then(() => null, e => e)).code, 'image'); assert.equal(JSON.stringify(VY._etat()), n);
+});
+test('U4704 bateau (#488), coupure à chaque écriture, réponse perdue ou non : l\'ancien entier ou le nouveau entier, puis reprise, abandon ou retrait sans rien d\'inutile', async () => {
+  const depart = batBase(); await batMet(depart, 'aaaaaa', ''); const g = plain(depart._etat()); let coupes = 0;
+  for (const ecrit of [false, true]) for (let n = 0; n < 9; n++) for (const suite of ['reprise', 'autre', 'retrait']) {
+    const c = batBase({ graine: g, panne: { apres: n, code: ecrit ? 'timeout' : 'unavailable', ecrit } }); const e = await batMet(c, 'bbbbbb', 'aaaaaa').then(() => null, x => x); if (e) coupes++;
+    assert.ok(batEntier(c), 'coupé à ' + n); const VY = batBase({ graine: plain(c._etat()) }), la = batF(VY).bat.v, tard = 1e12 + 4e6;
+    if (suite === 'reprise') { await batMet(VY, 'bbbbbb', la === 'bbbbbb' ? '' : la); assert.equal(batF(VY).bat.v, 'bbbbbb'); }
+    else if (suite === 'autre') { await batMet(VY, 'cccccc', la, tard); assert.equal(batF(VY).bat.v, 'cccccc'); }
+    else { await VF.batRetirer(VY, 'essai', { vu: la, quand: tard }); assert.deepEqual(batCols(VY, 'traces'), [], 'après retrait, coupé à ' + n); }
+    assert.ok(batEntier(VY)); assert.equal(batCols(VY, 'traces').length, suite === 'retrait' ? 0 : 3, suite + ' ' + n + ' ' + ecrit); assert.deepEqual(batCols(VY, 'prive'), []);
+  }
+  assert.ok(coupes > 20, 'les coupures ont bien eu lieu');
+});
+test('U4705 bateau (#488), deux téléphones en même temps : un seul bateau, toutes ses photos ; un envoi abandonné puis rattrapé ne bascule plus', async () => {
+  const VY = batBase(), r = await Promise.allSettled([batMet(VY, 'aaaaaa', ''), batMet(VY, 'bbbbbb', '')]);
+  assert.equal(r.filter(x => x.status === 'fulfilled').length, 1); assert.ok(batEntier(VY)); assert.ok(batF(VY).bat);
+  /* le perdant laisse ses images une heure, puis le geste suivant les ôte */
+  await VF.batMenage(VY, 'essai', 1e12 + 4e6); assert.equal(batCols(VY, 'traces').length, 3); assert.deepEqual(batCols(VY, 'prive'), []);
+});
+test('U4706 bateau (#488), voyage effacé pendant un envoi : l\'envoi s\'arrête, rien du bateau ne reste ; une personne désignée ne change rien', async () => {
+  const VY = batBase(); await batMet(VY, 'aaaaaa', ''); const c0 = VY.corriger; let k = 0;
+  VY.corriger = async (...x) => { if (++k === 3) await VY.majFiche('essai', { etat: 'retrait' }); return c0(...x); };
+  const e = await batMet(VY, 'bbbbbb', 'aaaaaa').then(() => null, x => x);
+  assert.ok(e, 'l\'envoi a continué sur un voyage en cours d\'effacement');
+  assert.equal(batCols(VY, 'traces').length, 4, 'une image du nouveau était partie'); const W = batBase({ graine: plain(VY._etat()) }); await VF.batVider(W, 'essai'); assert.deepEqual(batCols(W, 'traces'), []);
+  const D = VF.vyMemoire({ moi: { uid: 'autre' }, graine: plain(VY._etat()), enLigne: () => true }); for (const f of [() => batMet(D, 'cccccc', ''), () => VF.batRetirer(D, 'essai', { vu: 'aaaaaa', quand: 1 })]) assert.equal((await f().then(() => null, x => x)).code, 'refus');
+});
+
+/* ---------- un second voyage (3.0, tickets 351 et 441) ---------- fonctions pures de v3/tot/choix.js et v3/second-creer.js ; voyage inventé */
+const SEC = (() => { const lire = f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8'), choix = lire('tot/choix.js'), creer = lire('second-creer.js'), b = { Intl };
+  vm.createContext(b); vm.runInContext(lire('contenu-format.js') + choix.slice(0, choix.indexOf('\nconst COL=')) + choix.slice(choix.indexOf('\nfunction coCadre'), choix.indexOf('/* le voyage du code')) +
+    creer.slice(creer.indexOf('const CNZ='), creer.indexOf('\nfunction neBrouillon')).replace(/\nconst NE=[^\n]*/g, '') + ';globalThis.SEC={coLien,coEcrit,coChoisit,coResume,coResumeDe,coNote,coCadre,cvDepart,cvCtxLibre,cvNeuf,cvLire,cvJ,neFuseau,neEcart,neDegre,neVerifie,neChange,CNZ}', b); return b.SEC; })();
+const SK1 = 'a1b2c3d4e5f6a1b2c3d4e5f6', SCODE = 'f6e5d4c3b2a1f6e5d4c3b2a1';
+const neForm = o => ({ nom: 'Tour inventé', debut: '2031-05-30', fin: '2031-06-02', port: 'Port Inventé, Pays', la: '43,1', lo: '5.9', fuseau: 'Europe/Paris', ...o });
+
+test('U4421 liens d\'un second voyage : écrits puis relus ; un lien de recette refusé par la vraie appli ; aucun masque d\'avant ne laisse voir la clé', () => {
+  for (const rec of [true, false]) for (const o of [{ q: 'w', k: SK1, s: '' }, { q: 'w', k: SK1, s: SCODE }, { q: 'x', k: SK1, s: '' }]) for (const fin of ['', '&v3=1', '&ap=0']) assert.deepEqual(plain(SEC.coLien('https://exemple.test/' + SEC.coEcrit(o, rec) + fin, rec)), { ...o, ap: false });
+  /* le journal technique (app.html) masque aussi une barre encodée */
+  const acc = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8').match(/\.replace\(\/\\b\(trips\|pub\)[^\n]*?•••"\)/)[0], jm = new Function('s', 'return s' + acc); for (const l of ['trips/rec_' + SK1 + '-' + SCODE, 'trips%2Frec_' + SK1 + '-' + SCODE, 'pub%2f' + SK1]) assert.ok(!jm('#w=' + l).includes(SK1) && !jm('#w=' + l).includes(SCODE), l);
+  assert.equal(SEC.coLien(SEC.coEcrit({ q: 'w', k: SK1 }, true), false), null, 'un voyage de recette ouvert dans la vraie appli');
+  assert.equal(SEC.coLien('#x=pub/' + SK1 + '&v3=1&ap=1', true).ap, true); assert.equal(SEC.coLien('#w=trips%2Frec_' + SK1, true).k, SK1);
+  for (const h of ['', '#k=' + SK1, '#v=' + SK1, '#w=pub/' + SK1, '#x=trips/' + SK1, '#w=trips/court', '#w=trips/../' + SK1, '#w=trips/' + SK1 + '/x', '#x=pub/' + SK1 + '-' + SCODE]) assert.equal(SEC.coLien(h, true), null, h);
+  const masque = new Function('return ' + /const masqueCles=(s=>.*);\n/.exec(fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8'))[1])();
+  for (const o of [{ q: 'w', k: SK1, s: SCODE }, { q: 'x', k: SK1 }]) { const m = masque('erreur sur https://exemple.test/' + SEC.coEcrit(o, true)); assert.ok(!m.includes(SK1) && !m.includes(SCODE), m); }
+});
+test('U4422 quel voyage s\'ouvre : l\'adresse, puis la fenêtre, puis le téléphone ; le principal sinon', () => {
+  const liste = [{ q: 'w', k: SK1 }, { q: 'x', k: 'vitrine12345' }], ou = o => { const r = SEC.coChoisit({ hash: '', fen: null, tel: null, liste, rec: true, ...o }); return r && r.q + ':' + r.k; };
+  assert.equal(ou({}), null); assert.equal(ou({ tel: 'w:' + SK1 }), 'w:' + SK1); assert.equal(ou({ fen: '-', tel: 'w:' + SK1 }), null, 'la fenêtre passe avant le téléphone'); assert.equal(ou({ fen: 'x:vitrine12345', tel: 'w:' + SK1 }), 'x:vitrine12345');
+  assert.equal(ou({ hash: '#k=ionienne1234', fen: 'w:' + SK1 }), null, 'le lien de l\'Ionienne ouvre l\'Ionienne'); assert.equal(ou({ hash: '#k=' + SK1 }), 'w:' + SK1, 'un second voyage écrit à l\'ancienne');
+  assert.equal(ou({ hash: '#w=trips/rec_nouveau12345', fen: '-' }), 'w:nouveau12345'); assert.equal(ou({ tel: 'w:pasdanslaliste' }), null); assert.equal(ou({ tel: 'w:' + SK1, liste: [] }), null);
+});
+test('U4423 notes du téléphone par voyage : celles d\'avant restent à qui les a écrites, rien n\'est emprunté (#351)', () => {
+  const N = ['ion27:brevet', 'ion27:brevetof', 'ion27:sac', 'ion27:props'];
+  for (const n of N) { assert.equal(SEC.coNote(n, 'A', 'A', false), n); assert.equal(SEC.coNote(n, 'A', 'B', true), n + ':B'); assert.equal(SEC.coNote(n, 'A', 'B', false), n + ':B'); assert.equal(SEC.coNote(n, null, 'B', true), n + ':B', 'un second voyage a pris les notes d\'origine'); assert.equal(SEC.coNote(n, null, 'A', false), n); assert.equal(SEC.coNote(n, 'A', '', false), n); }
+  assert.equal(SEC.coNote('ion27:cine', 'A', 'B', true), 'ion27:cine'); assert.equal(SEC.coNote('ion27:me:B', 'A', 'B', true), 'ion27:me:B');
+});
+test('U4424 résumé d\'un voyage : tout ou rien', () => {
+  const f = plain(SEC.neVerifie(neForm(), 'vinvente', '2031-01-01').f); assert.deepEqual(plain(SEC.coResume(f)), f); assert.deepEqual(plain(SEC.coResume({ ...f, piege: 1 })), f, 'champ inconnu gardé');
+  const cas = { 'identifiant de l\'Ionienne': f => { f.voy = 'ionienne'; }, 'nom vide': f => { f.nom = ''; }, 'jour sauté': f => { f.jours[1].le = '2031-06-05'; }, 'jour en double': f => { f.jours[1].id = 'j01'; }, 'un seul jour': f => { f.jours.length = 1; }, 'date impossible': f => { f.depart = '2031-13-01T10:00'; }, 'fuseau inconnu': f => { f.fuseau = 'Nulle/Part'; }, 'écart illisible': f => { f.decalage = '2'; }, 'position en texte': f => { f.base.la = '43'; }, 'hors du globe': f => { f.base.lo = 200; }, 'base sans nom': f => { delete f.base.nom; }, 'retour avant le départ': f => { f.retour = '2031-05-01T10:00'; } };
+  for (const k in cas) { const g = plain(f); cas[k](g); assert.equal(SEC.coResume(g), null, k); } for (const x of [null, 'x', [], {}]) assert.equal(SEC.coResume(x), null);
+});
+test('U4425 contenu de départ : accepté par la lecture normale, relu à l\'identique, sans rien de l\'Ionienne', () => {
+  for (const o of [{}, { fin: '2031-05-31' }, { fin: '2031-07-08' }, { debut: '2031-12-30', fin: '2032-01-03' }]) { const f = SEC.neVerifie(neForm(o), 'vinvente', '2031-01-01').f, c = SEC.cvDepart(f), n = SEC.cvNeuf(c, SEC.cvCtxLibre({ voy: 'vinvente', c }), 1, 'revisiona1'); assert.ok(n.doc, n.dit);
+    assert.ok(!C.fsProblem(plain(n.doc)), C.fsProblem(plain(n.doc))); const r = SEC.cvLire(plain(n.doc), SEC.cvCtxLibre(n.doc, 'vinvente')); assert.equal(r.erreur, undefined); assert.equal(SEC.cvJ(r.c), SEC.cvJ(c)); assert.deepEqual(plain(SEC.coResumeDe(r.c, 'vinvente')), plain(f), 'le résumé tiré du contenu change le voyage');
+    assert.ok(!/ionien|lefkada|ligia|gr[eè]ce|preveza|transavia|lagoon/i.test(SEC.cvJ(c).replace('github.com/francaron-arch/croisiere-ionienne', '')), 'un mot de l\'Ionienne dans un voyage neuf'); assert.ok(SEC.cvLire(plain(n.doc), SEC.cvCtxLibre(n.doc, 'autre')).erreur, 'contenu d\'un autre voyage accepté'); }
+  assert.ok(SEC.cvLire({ format: 1, voy: 'ionienne', rev: 'revisiona1', c: {} }, SEC.cvCtxLibre({ voy: 'ionienne', c: {} })).erreur); assert.ok(SEC.cvLire(null, SEC.cvCtxLibre(null)).erreur);
+});
+test('U4426 formulaire « Nouveau voyage » : ce qui est refusé, et l\'heure sur place', () => {
+  const dit = o => SEC.neVerifie(neForm(o), 'vinvente', '2031-01-01').dit || ''; assert.equal(dit({}), '');
+  for (const [o, m] of [[{ nom: ' ' }, /nom/], [{ nom: 'a [[b]]' }, /crochets/], [{ debut: '' }, /jour/], [{ fin: '2031-05-29' }, /avant/], [{ fin: '2031-05-30' }, /deux jours/], [{ fin: '2031-07-20' }, /40 jours/], [{ debut: '2030-05-01', fin: '2030-05-05' }, /déjà passé/], [{ port: '' }, /port/], [{ la: 'abc' }, /port/], [{ la: '89' }, /port/], [{ fuseau: 'Mars' }, /heure/]]) assert.match(dit(o), m, JSON.stringify(o));
+  assert.deepEqual([SEC.neDegre('38,79'), SEC.neDegre('-5.1'), SEC.neDegre(''), SEC.neDegre('1e3'), SEC.neDegre(null)].map(String), ['38.79', '-5.1', 'NaN', 'NaN', 'NaN']);
+  assert.deepEqual([SEC.neEcart('Europe/Paris', '2031-01-10'), SEC.neEcart('Europe/Paris', '2031-07-10'), SEC.neEcart('America/Martinique', '2031-07-10'), SEC.neEcart('Pacific/Tahiti', '2031-07-10')], ['+01:00', '+02:00', '-04:00', '-10:00']);
+  assert.equal(SEC.neChange(SEC.neVerifie(neForm({ debut: '2031-10-24', fin: '2031-10-28' }), 'vinvente', '2031-01-01').f), true); assert.equal(SEC.neChange(SEC.neVerifie(neForm(), 'vinvente', '2031-01-01').f), false);
+  assert.deepEqual([SEC.neFuseau(43, 5), SEC.neFuseau(38.8, 20.7), SEC.neFuseau(38.7, -9.2), SEC.neFuseau(14.5, -61)], ['Europe/Paris', 'Europe/Athens', 'Europe/Lisbon', 'America/Martinique']); for (const z of SEC.CNZ) assert.match(SEC.neEcart(z[0], '2031-06-01'), /^[+-]\d\d:\d\d$/);
+});
+test('U4427 cadre de la carte autour de la base : elle est au milieu, même loin de l\'équateur', () => {
+  for (const [la, lo] of [[43, 5.9], [-17.5, -149.5], [70, 20]]) { const m = SEC.coCadre(la, lo), [n, o, s, e] = m.carte; assert.ok(n > la && s < la && o < lo && e > lo); assert.ok(Math.abs((n + s) / 2 - la) < 1e-9 && Math.abs((o + e) / 2 - lo) < 1e-9); assert.ok(m.mer.dla > 0 && m.mer.dlo > 0 && m.mer.la0 < la); }
+});
+test('U4428 restauration d\'un seul voyage : lui seul, avec ses petits dossiers ; repère inconnu ou douteux : rien', () => {
+  const sha = t => require('node:crypto').createHash('sha256').update(t).digest('hex'), T = { cleA: { crew: {} }, cleB: { crew: {} } }, R = { declares: { [sha('cleA')]: { p: 1 }, [sha('cleB')]: { p: 2 } }, histoire: { [sha('cleB')]: { v: 1 } } };
+  const u = plain(BK.unVoyage(T, R, BK.repere('cleB'))); assert.deepEqual(Object.keys(u.trips), ['cleB']); assert.deepEqual(u.racine, { declares: { [sha('cleB')]: { p: 2 } }, histoire: { [sha('cleB')]: { v: 1 } } });
+  assert.deepEqual(plain(BK.unVoyage(T, {}, BK.repere('cleA')).racine), {}); for (const r of ['', 'tous', '00000000', undefined]) assert.equal(BK.unVoyage(T, R, r), null);
+});
+
+/* ---------- 3.0 : passer en historique (voyage-histoire-regles.js, ticket 407) ---------- croisière inventée */
+const hiCroisiere = () => ({ cle: 'croisiere', titre: 'Croisière inventée', bateau: 'Bateau inventé',
+  jours: [{ id: 'j01', le: '2031-05-30', t: 'Arrivée', seq: ['base'], night: 'base', segs: [] },
+    { id: 'j02', le: '2031-05-31', t: 'Vers la baie', seq: ['criqueA', 'moulin', 'baie'], night: 'baie', segs: [{ vers: 'criqueA', mn: 3.14, pts: [[47, -3], [47.02, -3], [47.04, -3], [47.05, -3]] }, { vers: 'baie', mn: 4, pts: [[47.05, -3], [47.1, -3]] }] },
+    { id: 'j03', le: '2031-06-01', t: 'Retour', seq: ['base'], night: 'base', segs: [] }],
+  endroits: { base: { type: 'base', la: 47, lo: -3, nom: 'Port Inventé' }, criqueA: { type: 'bain', la: 47.05, lo: -3, nom: 'Crique' }, baie: { type: 'nuit', la: 47.1, lo: -3, nom: 'Baie' }, moulin: { type: 'rando', la: 47.1, lo: -3.01, nom: 'Moulin' }, autre: { type: 'nuit', la: 47.3, lo: -3, nom: 'Anse' } },
+  carnet: [{ id: 'AbC', day: 'j02', text: 'Bain', img: 'IMG1', by: 'eq1', at: 1, pos: { la: 47.051, lo: -3 } }, { id: 'abc', day: 'j02', text: 'Un mot seul', img: '', by: 'eq1', at: 2 }, { id: 'long', day: 'j03', text: 'm'.repeat(390), img: 'IMG2', by: 'skipper', at: 3 }],
+  propositions: [{ id: 'pr1', day: 'j02', text: 'Jamais publiée', img: 'IMG3', by: 'eq1', at: 4 }, { id: 'pr2', day: 'j02', text: 'mot proposé', img: '', by: 'eq1', at: 5 }],
+  meteo: { j02: { day: 'j02', kn: 8, kmax: 17, gust: 24, dir: 315, code: 2, t: 27, wave: .6, sea: 21 } }, bord: { j02: { dep: '08:00', arr: '15:30', moteur: 1.5, ev: [{ id: 'e', h: '10:00', x: 'Dauphins' }] } },
+  points: [{ day: 'j02', la: 47.301, lo: -3 }], notes: [{ id: 'eq1_baie', s: 'baie', by: 'eq1', t: 'Eau claire', at: 1 }, { id: 'eq1_disparu', s: 'disparu', by: 'eq1', t: 'Lieu retiré', at: 1 }], equipage: [{ id: 'eq1', name: 'Équipier' }, { id: 'eq2', name: 'Équipière' }] });
+test('U4070 historique (#407) : la croisière devient un voyage accepté par le filtre, sans rien perdre ni montrer de trop', () => {
+  const x = plain(VF.hiConvertit(hiCroisiere())), f = filtre(x.o); assert.ok(f.ok, f.erreur); assert.deepEqual(f.refus, []); assert.equal(f.nIgnores, 0);
+  const E = f.v.jours['2031-05-31'].etapes; assert.deepEqual(E.map(e => [e.nom, e.type, e.preuve]), [['Crique', 'bain', 'position'], ['Baie', 'nuit', 'saisi'], ['Anse', 'passage', 'position']], 'programme, puis l\'escale où l\'on est passé');
+  assert.equal(E[0].trajet.mnEstime, 3.1); assert.equal(E[0].trajet.points.length, 2); assert.ok(!E[2].trajet, 'trajet inventé');
+  assert.match(f.v.jours['2031-05-31'].note, /Moulin/); assert.equal(VF.voyMilles(f.v).mn, 7);
+  const P = Object.entries(f.v.photos), pub = P.filter(([i]) => x.ouvertes[i]); assert.equal(P.length, 3); assert.equal(pub.length, 2);
+  const non = P.find(([i]) => !x.ouvertes[i]); assert.equal(non[1].vis, 'moi'); assert.match(non[0], /^q-/); assert.equal(x.motsSeuls, 1);
+  assert.equal(pub.find(([, p]) => /Bain/.test(p.legende))[1].etape, E[0].id, 'photo à son étape'); assert.match(pub[0][1].legende, /Équipier/);
+  const T = VF.cleanVTextes(Object.entries(x.textes).map(([id, d]) => ({ id, ...d })), { debut: '2031-05-30', fin: '2031-06-01' });
+  assert.equal(T.length, Object.keys(x.textes).length, 'un texte refusé à la relecture'); const lg = f.v.photos['p-long'].legende; assert.ok(lg.includes('m'.repeat(390)) && /Skipper$/.test(lg), 'mot long coupé'); assert.ok(!T.some(t => t.texte.includes('mmm')), 'le mot d\'une photo écrit à part : il resterait lisible, photo retirée');
+  assert.deepEqual(plain(VF.voyTextesDuJour(T, '2031-05-31', f.v.jours['2031-05-31'])).map(t => t.genre).sort(), ['bord', 'note', 'souvenir']);
+  assert.deepEqual(plain(VF.voyTextesSansJour(T, f.v.jours)).map(t => t.texte).sort(), ['Lieu retiré', 'Équipier, Équipière'], 'note d\'un lieu disparu perdue');
+  assert.ok(!f.v.voyage.vedettes.some(i => !x.ouvertes[i]), 'couverture jamais publiée'); assert.deepEqual(plain(VF.hiConvertit(hiCroisiere())), x, 'refaire la copie donne autre chose');
+});
+test('U4071 historique (#407) : météo, noms de document, tracé réduit', () => {
+  assert.deepEqual(plain(VF.hiMeteo({ kn: 8, kmax: 17, gust: 24, dir: 315, code: 2, t: 27, wave: .6, sea: 21 })), { ciel: 'voilé', tmax: 27, vent: 17, niveau: 3, ventDe: 'NO', rafales: 24, houle: .6, eau: 21 });
+  assert.equal(VF.hiMeteo({ kn: 5, dir: null, code: 0, t: 20 }).ventDe, undefined); assert.equal(VF.hiMeteo({ kn: 5, dir: 359, code: 0, t: 20 }).ventDe, 'N'); assert.equal(VF.hiMeteo(undefined), undefined);
+  for (const c of [0, 2, 3, 45, 61, 73, 81, 95]) assert.ok(VF.voyCielIco(VF.hiMeteo({ kn: 5, dir: 0, code: c, t: 20 }).ciel), 'ciel sans dessin : ' + c);
+  const n = VF.hiNoms('p-'); assert.notEqual(n('AbC'), n('abc')); assert.equal(n('AbC'), n('AbC')); assert.ok(VF.voyIdOk(n('É/._' + 'x'.repeat(80))));
+  assert.equal(VF.hiPoints(Array.from({ length: 200 }, (_, i) => [47, i / 100]), 60).length, 60); assert.equal(VF.hiPoints([[1, 1], [2, 2]], 60).length, 0);
+});
+const hiEssai = async (VY, C, o = {}) => { const x = VF.hiConvertit(C), f = VF.voyFiltrer(x.o); f.v.textes = x.textes; const images = {}; for (const i of Object.keys(x.images)) images[i] = async () => INV.jpeg({ l: 320 + Number(x.images[i].slice(3)) });
+  const b = await VF.voyImporter(VY, { v: f.v, images, refus: f.refus }, { hex: 'a'.repeat(64), rec: false, quand: 1000, encoder: async () => ({ grande: 'data:image/jpeg;base64,AAAA', vignette: 'data:image/jpeg;base64,AAAA', l: 320, h: 240 }), empreinte: async o => Buffer.from(o).toString('hex').slice(0, 64), ouvertes: x.ouvertes, prete: true, ...o }); return { b, v: f.v, id: b.id }; };
+test('U4072 historique (#407) : copie prête lue du seul skipper, puis complète ; publiée ensuite, une photo s\'ouvre ; un mot retiré s\'en va', async () => {
+  const VY = VF.vyMemoire({ moi: { uid: 'sk', google: true, mel: 'sk@example.com', chef: true }, enLigne: () => true }), C = hiCroisiere();
+  let r = await hiEssai(VY, C); const V = () => VY._etat().voyages[r.id]; assert.equal(V().fiche.etat, 'import', 'lisible avant le « oui »'); assert.equal(V().fiche.textes, true);
+  const ph = () => Object.fromEntries(Object.entries(V().cols.photos).map(([i, p]) => [i, p.ouverte])); assert.deepEqual(ph(), { 'p-abc': true, 'p-long': true, 'q-pr1': false });
+  let L = await VF.voyLire(VY, r.id, false); assert.deepEqual(plain(VF.hiManque(r.v, L, [])), []); assert.ok(L.textes.length >= 5);
+  assert.deepEqual(plain(VF.hiManque({ ...r.v, photos: { ...r.v.photos, perdue: {} } }, L, [])), ['1 photo']); assert.deepEqual(plain(VF.hiManque({ ...r.v, photos: { ...r.v.photos, perdue: {} } }, L, ['perdue'])), [], 'retirée exprès');
+  /* le skipper referme une photo ; la proposition est publiée ; le mot seul est effacé : la copie suivante suit */
+  await VY.lot(r.id, [['photos', 'p-long', { ouverte: false }, 'fusion']]);
+  C.carnet.push(C.propositions.shift()); C.carnet = C.carnet.filter(c => c.id !== 'abc'); r = await hiEssai(VY, C, { prete: false });
+  assert.equal(V().fiche.etat, 'complet'); assert.deepEqual(ph(), { 'p-abc': true, 'p-long': false, 'p-pr1': true }); assert.ok(!Object.values(V().cols.textes).some(t => t.texte === 'Un mot seul'), 'mot retiré encore lisible');
+  await VF.voyEffacer(VY, r.id, false); assert.ok(!Object.keys(V().cols.textes || {}).length, 'textes restés après l\'effacement');
+});
+test('U4077 relecture 3.0.0 : l\'origine d\'une photo de la copie ; une demande de retrait survit à l\'effacement du voyage', async () => {
+  const C = hiCroisiere(), x = plain(VF.hiConvertit(C)); assert.deepEqual(x.de, { 'p-abc': ['carnet', C.carnet.find(c => c.img && VF.hiNoms('p-')(c.id) === 'p-abc').id], 'p-long': ['carnet', 'long'], 'q-pr1': ['carnetp', 'pr1'] });
+  assert.deepEqual(plain(VF.hiOrigines(C.jours.map(j => ({ id: j.id, le: j.le })), C.carnet, C.propositions)), x.de, 'les noms dépendent d\'autre chose que des jours et du carnet');
+  const VY = VF.vyMemoire({ moi: { uid: 'sk', google: true, mel: 'sk@example.com', chef: true }, enLigne: () => true }), r = await hiEssai(VY, C), V = () => VY._etat().voyages[r.id];
+  /* copie de la croisière : on tranche d'abord, et rien n'a bougé */
+  await VY.cacher(r.id, 'p-abc', true); const etat = V().fiche.etat, av = JSON.stringify(V().cols); assert.equal((await VF.voyEffacer(VY, r.id, false).then(() => null, e => e)).code, 'demandes'); assert.equal(V().fiche.etat, etat); assert.equal(JSON.stringify(V().cols), av, 'copie entamée');
+  /* réseau coupé juste après la fermeture, remise comprise ; à la relance, la demande n'est toujours pas prise pour un effacement */
+  const mf = VY.majFiche, ca = VY.cachees, coupe = async () => { throw { code: 'unavailable' }; }; VY.majFiche = async (...a) => { const x = await mf.apply(VY, a); VY.majFiche = coupe; return x; }; VY.cachees = coupe;
+  assert.equal((await VF.voyEffacer(VY, r.id, false).then(() => null, e => e)).code, 'reseau'); VY.majFiche = mf; VY.cachees = ca; assert.equal(V().fiche.etat, 'retrait');
+  assert.equal((await VF.voyEffacer(VY, r.id, false).then(() => null, e => e)).code, 'demandes', 'relance : demande oubliée'); assert.equal(JSON.stringify(V().cols), av, 'relance : copie entamée');
+  await VY.decider(r.id, 'p-abc', (await VY.cachees(r.id))[0], 'remettre'); assert.equal(await VF.voyEffacer(VY, r.id, false), true, 'tranchée : l\'effacement finit'); await hiEssai(VY, C); await VY.cacher(r.id, 'p-abc', true);
+  /* voyage importé : l'original est dans le fichier, la demande devient une marque */
+  await VY.majFiche(r.id, { textes: false }); await VF.voyEffacer(VY, r.id, false); assert.deepEqual(Object.keys(V().cols.retraits), ['p-abc'], 'demande oubliée');
+  await hiEssai(VY, C); assert.deepEqual(Object.keys(V().cols.photos).sort(), ['p-long', 'q-pr1'], 'photo retirée remontrée par la nouvelle copie');
+});
+test('U4073 historique (#407) : coupée à chaque écriture, la copie se reprend et finit identique', async () => {
+  const neuf = () => VF.vyMemoire({ moi: { uid: 'sk', google: true, mel: 'sk@example.com', chef: true }, enLigne: () => true }), temoin = neuf(), t = await hiEssai(temoin, hiCroisiere()), but = JSON.stringify(plain(temoin._etat().voyages[t.id].cols));
+  for (let n = 0; n < 12; n++) { const VY = neuf(); let reste = n; for (const m of ['creer', 'lot', 'majFiche']) { const f = VY[m]; VY[m] = async (...a) => { if (reste-- === 0) throw { code: 'unavailable' }; return f.apply(VY, a); }; }
+    await hiEssai(VY, hiCroisiere()).catch(() => {}); reste = Infinity; await hiEssai(VY, hiCroisiere()); const c = plain(VY._etat().voyages[t.id].cols), b = JSON.parse(but); assert.deepEqual([c.jours, c.lieux, c.photos, c.textes], [b.jours, b.lieux, b.photos, b.textes], 'coupure ' + n); }
+});
+test('U4074 historique (#407) : ce qui reste d\'un ajout refusé ; combien perdent l\'accès', () => {
+  const a = (...x) => plain(VF.hiAttente(...x)); assert.deepEqual(a('carnetp', 'set', { day: 'j01', text: 'Mon mot', by: 'eq1', img: 'data:image/jpeg;base64,AA', at: 5 }), { quoi: 'Souvenir', texte: 'Mon mot', img: 'data:image/jpeg;base64,AA' });
+  assert.equal(a('crew', 'set', { name: 'x' }), null); assert.equal(a('usage', 'set', { n: 1 }), null); assert.equal(a('carnet', 'set', { day: 'j01', wx: { kn: 5 }, spot: 'baie' }), null, 'météo automatique');
+  assert.equal(a('bring', 'upd', { who: 'eq1' }, { t: 'Palmes' }).texte, 'Je m\'en occupe : Palmes'); assert.match(a('bring', 'upd', { who: null }, undefined).texte, /ne m'en occupe plus/); assert.equal(a('polls', 'upd', { 'votes.eq1': 1 }, { q: 'Où ?', opts: ['Ici', 'Là'] }).texte, 'Mon vote « Là » : Où ?');
+  assert.equal(a('polls', 'upd', { 'votes.eq1': null }, { q: 'Où ?', opts: 'x' }).texte, 'Mon vote retiré : Où ?'); assert.equal(a('ideas', 'upd', { 'likes.eq1': true, 'nons.eq1': false }, { t: 'Grotte' }).texte, 'Ça me tente : Grotte'); assert.equal(a('docs', 'del', undefined, { t: 'Taxi' }).texte, 'Suppression demandée : Taxi'); assert.match(a('polls', 'upd', { 'votes.eq1': 1 }).texte, /vote/); assert.match(a('envies', 'set', { s: ['x'] }).texte, /choix/); assert.match(a('docs', 'del').texte, /Suppression/); assert.equal(a('constructor', 'set', { t: 'x' }), null);
+  assert.deepEqual([VF.hiPerdent(9, 6), VF.hiPerdent(9, 9), VF.hiPerdent(3, 5)], [3, 0, 0]);
+});
+/* Le vrai code d'accès à la base (fb-entry.js, enveloppé par v3/fb/entree.js), avec une fausse bibliothèque Firebase qui note
+   chaque chemin écrit : une méthode ajoutée plus tard est donc essayée sans que personne y pense. */
+const vraiAcces = async existe => {
+  const W = [], lire = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/^import .*$/gm, '').replace(/^export \* .*$/gm, '').replace(/^export (async )?function/gm, '$1function');
+  const snap = r => ({ exists: () => existe(r.p || ''), data: () => ({ uid: 'moi', p: 'moi', vk: 'vitrine', code: 'x' }), docs: [], metadata: {} }), note = async r => { W.push(r.p); };
+  const lot = { set: r => W.push(r.p), delete: r => W.push(r.p), update: r => W.push(r.p), get: async r => snap(r), commit: async () => {} };
+  const rien = async () => {}, u = { uid: 'moi', providerData: [{ providerId: 'google.com' }], getIdToken: rien, getIdTokenResult: async () => ({ claims: {} }) };
+  const M = { initializeApp: () => ({}), getApp: () => ({}), getApps: () => [], initializeFirestore: () => ({}), getFirestore: () => ({}), persistentLocalCache: () => ({}), persistentMultipleTabManager: () => ({}), connectFirestoreEmulator() {}, connectAuthEmulator() {},
+    collection: (_, p) => ({ p }), doc: (a, ...p) => ({ p: p.join('/') || a.p + '/neuf' }), onSnapshot: (r, o, cb) => { (typeof o === 'function' ? o : cb)({ ...snap(r), docs: [{ id: 'a', data: () => ({}), metadata: {} }] }); return () => {}; }, setDoc: note, updateDoc: note, deleteDoc: note, addDoc: note, getDoc: async r => snap(r), getDocFromServer: async r => snap(r), getDocsFromServer: async r => snap(r),
+    writeBatch: () => lot, runTransaction: async (_, f) => f(lot), waitForPendingWrites: rien, increment: n => n, serverTimestamp: () => 0, terminate: rien, clearIndexedDbPersistence: rien,
+    getAuth: () => ({ currentUser: u, authStateReady: rien }), signInAnonymously: rien, signInWithCredential: rien, signInWithPopup: rien, linkWithPopup: rien, linkWithCredential: rien, unlink: rien, accesVoyages: () => ({}),
+    GoogleAuthProvider: class { setCustomParameters() {} static credential() {} static credentialFromError() {} }, navigator: { onLine: true }, localStorage: { getItem: () => null }, setTimeout: () => 0, console: { warn() {} }, crypto: require('node:crypto').webcrypto };
+  for (const f of ['fb-entry.js', 'v3/fb/entree.js']) for (const l of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').match(/^.*(?:^\s*import\b|\bimport\s*\().*$/gm)) assert.match(l, /^import \{[^}]*\} from "/, 'import que l\'essai ne sait pas lire : ' + l);
+  /* une fonction de la bibliothèque importée plus tard et inconnue ici arrête l'essai : elle écrit peut-être */
+  for (const f of ['fb-entry.js', 'v3/fb/entree.js']) for (const m of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/^import \{([^}]*)\} from "firebase/gm)) for (const n of m[1].split(',')) assert.ok(n.trim() in M, 'fausse bibliothèque à compléter : ' + n);
+  const f = new Function(...Object.keys(M), 'return (async()=>{const makeFire2=(()=>{' + lire('fb-entry.js') + '\nreturn makeFire})();const makeFire=(()=>{' + lire('v3/fb/entree.js') + '\nreturn makeFire})();return makeFire({},"croisiereessaicle1")})()');
+  return { S: await f(...Object.values(M)), W };
+};
+/* des arguments qui font vraiment écrire chaque méthode ; une nouvelle prend ceux du cas général */
+const ARGS = { move: ['carnetp', 'carnet', 'a', { t: 1 }], publish: ['carnetp', 'carnet', 'a', () => ({ t: 1 })], lot: [[['voyage', 'a', { t: 1 }]]], contenu: [() => ({ doc: { rev: 'r' } })], pubSet: ['vitrine', {}], pubDel: ['vitrine', {}],
+  confirme: ['carnet', { t: 1 }], creerVoyage: ['nouveauvoyageinvente1', 'codeinventecodeinvente', {}], chefDe: [], sub: ['carnet', () => {}] };
+const essaieAcces = async (rangee, m) => { const ecrits = []; let refus = 0;
+  for (const existe of [() => true, () => false, p => /carnetp/.test(p), p => !/nouveauvoyage|declares/.test(p)]) { const { S, W } = await vraiAcces(existe); VF.hiEnveloppe(S, () => rangee, () => { refus++; }, () => {}); W.length = 0;
+    try { await S[m](...(ARGS[m] || ['carnet', 'a', { t: 1 }])); } catch (e) { if (e && e.code === 'historique') refus++; } await new Promise(r => setImmediate(r)); ecrits.push(...W); }
+  return { ecrits, refus }; };
+test('U4075 lecture seule (#462) : aucune méthode qui écrit n\'échappe à la croisière rangée, et une nouvelle doit être classée', async () => {
+  const { S } = await vraiAcces(() => true), M = Object.keys(S).filter(m => typeof S[m] === 'function'), libres = plain(VF.hiLibres()), muettes = plain(VF.hiMuettes()); assert.ok(M.length > 25, 'accès mal lu');
+  /* ce que le compte du skipper peut écrire même alors ; « histoire » (poser, ôter) a ses propres essais, H1 à H8 */
+  const PERMIS = { addDevice: /\/skdev\/moi$/, claimOwner: /\/meta\/owner$/, regSkipper: /^skippers\/moi$/, ficheVers: /^skippers\/moi$/, creerVoyage: /^(trips\/nouveauvoyageinvente1|declares|skippers)\// };
+  const CONNUES = ['confirme', 'create', 'publish', 'contenu', 'pubSet', 'pubDel', 'createKey'].concat(muettes);
+  for (const m of M) {
+    const r = await essaieAcces(true, m);
+    if (libres.includes(m)) { for (const p of r.ecrits) assert.ok(PERMIS[m] && PERMIS[m].test(p), m + ' écrit dans une croisière rangée (' + p + ') : à retirer de hiLibres'); assert.equal(r.refus, 0, m); if (PERMIS[m]) assert.ok(r.ecrits.length, m + ' n\'écrit rien : l\'essai ne prouve rien'); continue; }
+    assert.ok(CONNUES.includes(m), 'nouvelle méthode « ' + m + ' » : si elle écrit, l\'ajouter à CONNUES ; si elle ne fait que lire, à hiLibres (voyage-histoire-regles.js)');
+    assert.deepEqual(r.ecrits, [], m + ' écrit dans une croisière rangée'); assert.ok(r.refus > 0, m + ' ne dit pas son refus');
+    assert.ok((await essaieAcces(false, m)).ecrits.length, m + ' n\'écrit rien quand la croisière est ouverte : l\'essai ne prouve rien, compléter ARGS'); }
+  /* rien de caché à l'enveloppe : ni objet, ni propriété invisible, ni méthode posée après coup, ni fonction exportée à côté */
+  const objets = Object.getOwnPropertyNames(S).filter(m => !M.includes(m) && !['uid', 'mode', 'v3'].includes(m)); assert.deepEqual(objets, ['histoire'], 'objet qui échappe à la lecture seule');
+  assert.deepEqual(Object.getOwnPropertyNames(S.histoire).sort(), ['enlever', 'etat', 'etatDe', 'lire', 'oter', 'poser', 'rev', 'suivre', 'vider'], 'S.histoire ne passe pas par la lecture seule : elle ne sert qu\'au passage');
+  /* enlever : seulement des photos du carnet, juste avant de rouvrir (H10) ; etatDe ne fait que lire */
+  { const { S, W } = await vraiAcces(() => true); W.length = 0; await S.histoire.etatDe('autrecroisiere1'); await assert.rejects(S.histoire.enlever([['prog', 'a']])); assert.deepEqual(W, []); await S.histoire.enlever([['carnet', 'a'], ['carnetp', 'b']]); assert.deepEqual(W, ['trips/croisiereessaicle1/carnet/a', 'trips/croisiereessaicle1/carnetp/b']); }
+  for (const [f, attendu] of [['fb-entry.js', ['makeFire', 'readPub']], ['v3/fb/entree.js', ['makeFire', 'ouvreVoyages']]]) { const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.deepEqual([...t.matchAll(/^export (?!\*)(?:async )?(?:function|const|let|class)? ?(\w+)/gm)].map(x => x[1]).sort(), attendu, f); assert.doesNotMatch(t, /\bfetch\(|XMLHttpRequest|sendBeacon|\bS\s*\[|Object\.(assign|defineProperty)\(S\b/, f);
+    for (const x of t.matchAll(/\bS\s*\.\s*(\w+)\s*=(?![=>])/g)) assert.ok(M.includes(x[1]) || ['v3', 'histoire', 'voyages'].includes(x[1]), f + ' pose S.' + x[1] + ' après coup'); }
+  /* une remarque reste permise */
+  { const { S, W } = await vraiAcces(() => true); VF.hiEnveloppe(S, () => true, () => {}, () => {}); await S.confirme('retours', { t: 1 }); assert.equal(W.length, 1); }
+  /* une méthode posée après coup par un écran échapperait à l'enveloppe : elle doit déjà être connue. Et aucun écran n'écrit sans passer par ST. */
+  const dir = d => fs.readdirSync(path.join(__dirname, '..', d)).filter(f => f.endsWith('.js')).map(f => [d + '/' + f, fs.readFileSync(path.join(__dirname, '..', d, f), 'utf8')]);
+  for (const [f, brut] of dir('ext').concat(dir('v3'))) { const t = brut.replace(/\/\*[\s\S]*?\*\//g, ''); assert.doesNotMatch(t, /\b(setDoc|updateDoc|deleteDoc|addDoc|writeBatch|runTransaction)\b/, f);
+    assert.doesNotMatch(t, /\bST\s*\[[^\]]*\]\s*=(?!=)|Object\.\w+\(ST\b/, f); if (f !== 'ext/socle.js') assert.doesNotMatch(t, /\bmakeFire\(/, f);
+    for (const x of t.matchAll(/\bST\s*\.\s*(\w+)\s*=(?![=>])/g)) assert.ok(M.includes(x[1]) || ['onError', 'hi', 'histoire', 'voyages'].includes(x[1]), f + ' ajoute ST.' + x[1]); }
+  /* les voyages passés ont leur propre accès : il ne connaît pas les dossiers de la croisière */
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../v3/fb/voyages.js'), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ''), /trips/);
+});
+test('U4076 lecture seule (#462) : une méthode inconnue est arrêtée d\'office ; un geste n\'est noté qu\'une fois', async () => {
+  let rangee = true; const fait = [], notes = [], S = { neuve: () => fait.push('neuve'), set: (...a) => fait.push(a[0]), add(c) { S.set(c); return 'id'; }, isGoogle: () => true, uid: 'moi' };
+  VF.hiEnveloppe(S, () => rangee, m => m === 'add' ? 'faux' : undefined, m => notes.push(m));
+  await assert.rejects(async () => S.neuve(), e => e.code === 'historique'); assert.equal(S.add('x'), 'faux'); assert.equal(S.isGoogle(), true); assert.deepEqual(fait, []); assert.deepEqual(notes, []);
+  rangee = false; S.neuve(); assert.equal(S.add('x'), 'id'); assert.deepEqual(fait, ['neuve', 'x']); assert.deepEqual(notes, ['add']);
+});
+test('U470 cadrage : un repère du jour ne reste pas sous un bouton de la carte (#470)', () => {
+  const W = 320, bas = 250, boutons = [{ x: 8, y: 8, w: 66, h: 200 }, { x: 246, y: 8, w: 66, h: 170 }];
+  const v = { x: 100, y: 100, w: 32 }, ecran = (vue, p) => [(p[0] - vue.x) * W / vue.w, (p[1] - vue.y) * W / vue.w];
+  const monde = (x, y) => [v.x + x * v.w / W, v.y + y * v.w / W];
+  /* rien de caché : la vue prévue, sans la toucher */
+  assert.equal(C.cadreLibre([monde(160, 120), monde(120, 200)], v, W, bas, boutons), v);
+  /* un départ sous la colonne de gauche et une arrivée sous celle de droite */
+  const pts = [monde(30, 100), monde(290, 150), monde(160, 230)], u = C.cadreLibre(pts, v, W, bas, boutons);
+  assert.notEqual(u, v);
+  for (const p of pts) {
+    const [a, b] = ecran(u, p);
+    assert.ok(a >= 15 && a <= W - 15 && b >= 15 && b <= bas - 15, 'hors champ : ' + [a, b]);
+    for (const o of boutons) assert.ok(Math.hypot(a - Math.max(o.x, Math.min(a, o.x + o.w)), b - Math.max(o.y, Math.min(b, o.y + o.h))) >= 15, 'sous un bouton : ' + [a, b]);
+  }
+  /* aucune place possible (tout l'écran est pris) : la vue prévue reste */
+  assert.equal(C.cadreLibre(pts, v, W, bas, [{ x: 0, y: 0, w: W, h: bas }]), v);
+});
+
+test('U373 repères et bouts de trait sur l\'eau : escales corrigées, traits au bout des escales, carte détaillée (#373)', () => {
+  const R = path.join(__dirname, '..'), M = require('./fond-mer.js'), lire = f => fs.readFileSync(path.join(R, 'donnees', f + '.js'), 'utf8');
+  const zone = /fichier:"([^"]+\.pmtiles)"/.exec(lire('zones'))[1];
+  const fond = M.ouvrir(path.join(R, '..', zone));
+  const b = vm.createContext({});
+  vm.runInContext(['voyage', 'photos', 'itineraire', 'escales'].map(lire).join('\n') + ';globalThis.ids={escales:STOPS0,trajets:SEGS}', b);
+  const { escales, trajets } = plain(b.ids), de = new Map(escales.map(s => [s.id, [s.la, s.lo]]));
+  /* Vassiliki : 10 m, c'est le quai. Un bout de trait à plus de 50 m de son escale est une erreur, et un bout à terre aussi (Ligia : la marina) */
+  assert.deepEqual(escales.filter(s => ['nuit', 'bain', 'port'].includes(s.type) && s.id !== 'vassiliki' && fond.terre(s.la, s.lo)).map(s => s.id), []);
+  const routes = JSON.parse(fs.readFileSync(path.join(R, 'geo', 'routes3.json'))), loin = [];
+  for (const k in routes) { const p = routes[k].pts;
+    for (const [bout, id] of [[p[0], trajets[k][0]], [p[p.length - 1], trajets[k][1]]]) if (de.has(id) && (M.metres(bout, de.get(id)) > 50 || id !== 'ligia' && id !== 'vassiliki' && fond.terre(...bout))) loin.push(k + ' ' + id); }
+  assert.deepEqual(loin, []);
+});
+
+test('U479 Accueil : « aucun voyage », « nos voyages en mer » ou l\'accueil habituel selon ce que le téléphone a (#479)', () => {
+  const o = { vis: false, seul: false, garde: false, seconds: false, essai: false, historique: false, auj: '2027-09-10', fini: false, L: [{ ici: true, fin: '2027-08-28' }] };
+  const m = x => box.accueilMode({ ...o, ...x });
+  assert.equal(m({}), '', 'croisière à venir ou en cours');
+  assert.equal(m({ fini: true }), 'passes');
+  assert.equal(m({ fini: true, L: [{ ici: true, fin: '2027-08-28' }, { ici: false, fin: '2028-05-01' }] }), '', 'un autre voyage à venir');
+  assert.equal(m({ fini: true, L: [{ ici: true }, { ici: false, fin: '' }] }), '', 'sans date connue : à venir');
+  assert.equal(m({ fini: true, L: [{ ici: true }, { ici: false, fin: '2027-09-01' }] }), 'passes');
+  assert.equal(m({ seul: true, L: [] }), 'rien', 'sans lien');
+  assert.equal(m({ seul: true, essai: true, L: [{ ici: true, fin: '2027-08-28' }] }), '', 'voyage d\'essai demandé (recette)');
+  assert.equal(m({ seul: true, garde: true, L: [] }), 'passes', 'voyages passés seulement');
+  assert.equal(m({ vis: true, seul: true, L: [] }), '', 'visiteur');
+  assert.equal(m({ fini: true, historique: true }), '', 'croisière rangée, chez le skipper');
+});
+/* ---------- audit 3.0 (#471, #473, #476) ---------- */
+test('U471 ponctuation gardée avec son mot : le texte lu ne change pas', () => {
+  const h = C.insec('Que fait-on ? D&#39;abord : « avant » !'), nu = h.replace(/<[^>]+>/g, '');
+  assert.equal(nu, 'Que fait-on ? D&#39;abord : « avant » !');
+  assert.ok(h.includes('<span class="nw">fait-on ?</span>') && h.includes('<span class="nw">D&#39;abord :</span>') && h.includes('<span class="nw">« avant » !</span>'));
+  assert.equal(C.insec('rien à coller'), 'rien à coller');
+  assert.equal(C.insec('dire « avant » !'), 'dire <span class="nw">« avant » !</span>');
+});
+test('U473 où en est un voyage, et plus de « Bon vent ! » après le retour', () => {
+  const m = j => C.momentVoyage('2027-08-21', '2027-08-28', j);
+  assert.deepEqual(['2027-08-20', '2027-08-21', '2027-08-28', '2027-08-29'].map(m), ['avenir', 'encours', 'encours', 'fini']);
+  assert.equal(C.momentVoyage('', '', '2027-01-01'), 'avenir');
+  const d = new Date(2027, 7, 21, 14).getTime(), r = new Date(2027, 7, 28, 8).getTime(), a = j => C.compteARebours(d, new Date(2027, 7, j, 20).getTime(), r);
+  assert.equal(a(28), 'Bon vent !'); assert.equal(a(29), 'Croisière terminée');
+});
+test('U476 menu du skipper : trois groupes, rien de perdu, autre écran intact', () => {
+  const t = ['Annonce à l\'équipage', 'Carnet', 'Suivi', 'Lien visiteur (lecture seule)', 'Mode skipper ✓', 'Le voyage', 'Voyages passés : qui peut lire', 'Mon compte', 'Bloc inconnu'];
+  const h = C.menuGroupes('<h2>Skipper</h2>' + t.map((x, i) => '<h3>' + x + '</h3><p>b' + i + '</p>').join(''));
+  assert.deepEqual([...h.matchAll(/<h3 class="skgrp">(.*?)<\/h3>/g)].map(x => x[1]), ['L\'équipage', 'Le voyage', 'Mon compte']);
+  t.forEach((_, i) => assert.ok(h.includes('<p>b' + i + '</p>')));
+  assert.ok(h.indexOf('b3<') < h.indexOf('b5<') && h.indexOf('b5<') < h.indexOf('b4<'), 'lien visiteur avec l\'équipage, compte à la fin');
+  assert.equal(C.menuGroupes('<h2>Le voyage</h2><h3>Carnet</h3>'), '<h2>Le voyage</h2><h3>Carnet</h3>');
 });

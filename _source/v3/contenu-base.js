@@ -4,7 +4,7 @@
 //~   · base · visiteur · photos des lieux · gestes à défaire.
 /* Ce fichier passe après toute l'appli et avant start() (app.html) : l'essentiel est déjà calculé avec les données du
    code, on les remplace sur place (ce sont des constantes) puis on refait ce qui en dépend, avant la première image. */
-const CVOK=V3&&!window.DEMO&&!!(TK||VIS);
+const CVOK=!window.DEMO&&!!(TK||VIS);
 /* etat : « code » (contenu livré avec l'appli) ou « base » ; doc : dernier document reçu de la base, vérifié */
 const CV={etat:"code",rev:"",doc:null,illisible:"",vu:false,attend:"",plein:false,ko:false,docs:[],neuve:false,photos:{},gestes:[],pre:null,pages:{},cache:0};
 
@@ -43,7 +43,7 @@ function cvPrendre(){const L=applyProg.long0||LONGD,A=cvAcc(),jour=({tl,...d})=>
 /* la base rend les fiches par ordre alphabétique : celles du code gardent leur rang (crédits des photos, réglages) */
 const cvListe=(a,b)=>{a.length=0;b.forEach(x=>a.push(x))},cvFiche=(a,b)=>{const K=Object.keys(a);K.forEach(k=>delete a[k]);K.concat(Object.keys(b)).forEach(k=>{if(k in b)a[k]=b[k]})};
 function cvMettre(c0){const c=cvCopie(c0),jour=({horaires,...d})=>({...d,tl:horaires.map(r=>[r.h,r.x])});
-  cvFiche(VOYAGE,c.voyage);cvListe(STOPS0,c.stops);cvListe(POIS0,c.pois.map(o=>o.path?{...o,path:o.path.map(q=>[q.la,q.lo])}:o));cvFiche(SEGS,c.segs);cvListe(DAYS0,c.jours.map(jour));
+  cvFiche(VOYAGE,c.voyage);if(CO)VOYAGE.zone=CO.zone;cvListe(STOPS0,c.stops);cvListe(POIS0,c.pois.map(o=>o.path?{...o,path:o.path.map(q=>[q.la,q.lo])}:o));cvFiche(SEGS,c.segs);cvListe(DAYS0,c.jours.map(jour));
   applyProg.long0=null;cvFiche(LONGD,Object.fromEntries(Object.entries(c.longues).map(([k,d])=>[k,jour(d)])));
   cvFiche(PH,Object.assign({},CV0.ph,c.ph)); /* les photos livrées avec l'appli gardent leur crédit, même ajoutées après la copie */
   cvListe(SLIDES,c.slides);cvFiche(ABRIS,c.abris);cvFiche(NAVILY,c.navily);cvFiche(GMAPS,c.gmaps);cvListe(MCONS,c.mcons.map(m=>[m.n,m.la,m.lo,m.u]));
@@ -67,7 +67,7 @@ function cvRefait(){const c=CV.c;
   $("bars").innerHTML=[["Bateau (part de "+BUDGET.parts+")",boat,"#14a8bd"],["Avion aller-retour",fl,"#ff6a3d"]].map(b=>'<div class="bar"><span>'+esc(b[0])+"</span><b>"+Math.round(b[1])+' €</b><div><span style="width:'+(b[1]/(tot||1)*100).toFixed(1)+"%;background:"+b[2]+'"></span></div></div>').join("");
   $("btab").innerHTML=[...BUDGET.lignes,["Soit par personne (÷ "+BUDGET.parts+")",Math.round(boat)+" €"]].map((r,i,a)=>"<tr"+(i===a.length-1?' class="t"':"")+"><td>"+esc(r[0])+"</td><td>"+esc(r[1])+"</td></tr>").join("");
   renderFigures();renderCount();
-  const der=$("creds").lastElementChild.outerHTML;$("creds").innerHTML=Object.keys(PH).map(k=>"<li>"+esc(PH[k].c)+' — <a href="'+esc(PH[k].u)+'" target="_blank" rel="noopener">'+esc(PH[k].a)+"</a></li>").join("")+der;
+  const der=$("creds").lastElementChild.outerHTML;$("creds").innerHTML=Object.keys(PH).filter(k=>k!=="fond").map(k=>"<li>"+esc(PH[k].c)+' — <a href="'+esc(PH[k].u)+'" target="_blank" rel="noopener">'+esc(PH[k].a)+"</a></li>").join("")+der;
   cvSlides();renderSac();renderUrg();applyBoatName()}
 function cvSlides(){si=0;$("slides").innerHTML=SLIDES.map((k,i)=>'<div class="sl'+(i?"":" on")+'"><img src="'+img(k)+'" alt="'+esc(PH[k].c)+'"'+(i?' loading="lazy"':"")+"></div>").join("");
   $("dots").innerHTML=SLIDES.map((_,i)=>"<i"+(i?"":' class="on"')+"></i>").join("");setCred()}
@@ -91,11 +91,16 @@ function cvGarde(d){const t=JSON.stringify({format:d.format,voy:d.voy,rev:d.rev,
 
 /* ---------- démarrage ---------- */
 let CVCTX=null,CV0=null;
-function cvDemarre(){CV0=cvPrendre();CV.c=CV0;for(const p in CV0.pages)CV.pages[p]=cvJ(CV0.pages[p]);
-  CVCTX={id:"ionienne",jours:CV0.voyage.jours.map(j=>j.id),lieux:CV0.stops.concat(CV0.pois).map(o=>o.id),sorties:CV0.pois.map(o=>o.id),traces:Object.keys(ROUTES).filter(k=>!k.includes("~")),photos:Object.keys(PHOTOS)};
+/* ce qu'on attend d'un contenu : celui du code pour l'Ionienne ; pour un second voyage (ticket 441), voir cvCtxLibre */
+function cvPour(d){if(CO)CVCTX=cvCtxLibre(d,CO.f&&CO.f.voy);return CVCTX}
+function cvDemarre(){
+  /* second voyage : le contenu de départ, jamais les textes de la page, qui sont ceux de l'Ionienne */
+  if(CO){CV0=cvDepart(CO.f||coAttente());cvPour({voy:CO.f&&CO.f.voy,c:CV0});cvMettre(CV0);cvRefait()}
+  else{CV0=cvPrendre();CV.c=CV0;for(const p in CV0.pages)CV.pages[p]=cvJ(CV0.pages[p]);
+  CVCTX={id:"ionienne",jours:CV0.voyage.jours.map(j=>j.id),lieux:CV0.stops.concat(CV0.pois).map(o=>o.id),sorties:CV0.pois.map(o=>o.id),traces:Object.keys(ROUTES).filter(k=>!k.includes("~")),photos:Object.keys(PHOTOS)}}
   /* lien visiteur coupé : la copie gardée est partie, le contenu part avec */
   if(VIS&&!APERCU&&!LS.get("ion27:pub:"+VK))cvOublie();
-  for(const s of["",":av"]){const d=cvLu(s),r=d&&cvLire(d,CVCTX);if(!d)continue;if(r.erreur||cvGet(":ko")===r.rev){CV.ko=true;continue}
+  for(const s of["",":av"]){const d=cvLu(s),r=d&&cvLire(d,cvPour(d));if(!d)continue;if(r.erreur||cvGet(":ko")===r.rev){CV.ko=true;continue}
     const[er,n]=String(cvGet(":es")||"").split(":");if(er===r.rev&&+n>=3){cvSet(":ko",r.rev);CV.ko=true;continue}
     cvSet(":es",r.rev+":"+(er===r.rev?+n+1:1));
     try{cvMettre(r.c);cvRefait();CV.etat="base";CV.rev=r.rev;break}
@@ -117,8 +122,8 @@ function cvPuce(){let b=$("cvN");if(!CV.attend){if(b)b.remove();return}if(b)retu
 document.addEventListener("visibilitychange",()=>{if(!CVOK)return;if(document.visibilityState!=="visible"){CV.cache=now();return}
   if(CV.attend&&CV.cache&&now()-CV.cache>3e5&&!cvOccupe())cvRecharge()});
 /* d'où vient ce qu'on lit, quand ce n'est pas la dernière version : une ligne en bas de l'accueil */
-function cvLigne(){let e=$("cvS");const t=CV.plein?"Mémoire du téléphone pleine : le voyage affiché n'est pas le plus récent.":CV.illisible||CV.ko?(CV.etat==="base"?"La dernière version du voyage est illisible ici : la précédente est affichée.":"Copie de secours : la dernière version du voyage est illisible ici."):
-    CV.secours?"Copie de secours : le voyage livré avec l'appli, en attendant le réseau.":"";
+function cvLigne(){let e=$("cvS");const t=CV.plein?"Mémoire du téléphone pleine : le voyage affiché n'est pas le plus récent.":CV.illisible||CV.ko?(CV.etat==="base"?"La dernière version du voyage est illisible ici : la précédente est affichée.":(CO?"La dernière version du voyage est illisible ici.":"Copie de secours : la dernière version du voyage est illisible ici.")):
+    CV.secours?(CO?"Le programme n'est pas encore arrivé sur ce téléphone.":"Copie de secours : le voyage livré avec l'appli, en attendant le réseau."):"";
   if(!t){if(e)e.remove();return}if(!e){e=document.createElement("p");e.id="cvS";e.setAttribute("role","status");document.querySelector("#splash .spft").before(e)}e.textContent=t}
 /* le contenu à l'écran, passé par le même filtre que celui de la base */
 function cvNetC(){if(CV.net&&CV.net[0]===CV.c)return CV.net[1];const r=cvLire({format:cvMax().format,voy:CVCTX.id,rev:"ecran0",c:CV.c},CVCTX);CV.net=[CV.c,r.c||null];return CV.net[1]}
@@ -127,9 +132,13 @@ addEventListener("pagehide",()=>{if(CVOK&&CV.etat==="base"&&document.querySelect
 /* document vérifié, ou null : le voyage n'a pas (ou plus) de contenu en base */
 function cvRecoit(d){if(!CV.vu&&!VIS)schedPub(); /* une publication a pu être refusée en attendant cette réponse, quelle qu'elle soit */
   CV.vu=true;CV.secours=false;CV.neuve=!!d&&d.format>cvMax().format;
+  /* second voyage sans contenu : pas encore créé jusqu'au bout, ou lien faux. Rien à montrer à la place, on garde ce qu'on a. */
+  if(!d&&CO){coEcran();cvLigne();return}
   if(!d){CV.doc=null;CV.illisible="";CVMEM.set(CVK+":non","1");if(CV.etat==="base"||cvGet("")){cvOublie();if(CV.etat==="base")cvNouveau("aucun")}cvLigne();return}
-  CVMEM.set(CVK+":non",null);const r=cvLire(d,CVCTX);if(r.erreur){CV.illisible=r.erreur;console.warn("v3 contenu illisible",r.erreur);cvLigne();return}
+  CVMEM.set(CVK+":non",null);const r=cvLire(d,cvPour(d));if(r.erreur){CV.illisible=r.erreur;console.warn("v3 contenu illisible",r.erreur);if(CO)coEcran();cvLigne();return}
   CV.illisible="";CV.doc=Object.assign({},d,{c:r.c});
+  /* second voyage : son résumé (nom, dates, base) sert dès le début du chargement ; neuf ou changé, on repart avec lui */
+  if(CO&&!CO.ap&&coRecu(r.c,d.voy))return;
   /* la vue des proches suit le contenu : publiée avant qu'il arrive, elle partirait sans lui */
   if(!VIS&&CV.pub!==r.rev){CV.pub=r.rev;schedPub()}
   /* même contenu que celui à l'écran (juste après la copie, ou un changement annulé) : rien à montrer */
@@ -156,14 +165,14 @@ function cvOutils(){if(ST.contenu||ST.mode!=="local")return;const refuse=()=>LS.
 /* ---------- visiteur ---------- la vitrine porte le contenu, sans budget ni passages cachés (cvVisiteur) */
 const cvPubData=pubData,cvPubNow=pubNow;
 // eslint-disable-next-line no-func-assign
-pubNow=async function(){return CVOK&&!VIS&&!CV.hors&&!CV.vu?PUB_ATTENTE:CVOK&&!VIS&&CV.illisible?"Le voyage en base est illisible par cette version : la vue des proches reste comme elle est":cvPubNow()};
+pubNow=async function(){return CVOK&&!VIS&&!CV.hors&&(!CV.vu||CO&&(!CO.f||!CV.doc))?PUB_ATTENTE:CVOK&&!VIS&&CV.illisible?"Le voyage en base est illisible par cette version : la vue des proches reste comme elle est":cvPubNow()};
 // eslint-disable-next-line no-func-assign
 pubData=function(){const d=cvPubData();if(!CVOK||VIS||!CV.doc)return d;const v=cvVisiteur(CV.doc.c,CV.doc.rev,CVCTX);if(!v)return d;
   /* une vitrine de plus d'un mégaoctet serait refusée en entier : le programme passe d'abord */
   const t=Object.assign({},d,{voyage:v});CV.gros=new Blob([JSON.stringify(t)]).size>950000;return CV.gros?d:t};
 let CVPUB=null;
 function cvPub(){if(!VIS||PUBV===CVPUB)return;const avant=CVPUB;CVPUB=PUBV;
-  if(!PUBV){if(avant||CV.etat==="base"){cvOublie();if(CV.etat==="base")cvNouveau("aucun")}return}
+  if(!PUBV){if(CO){if(avant)coCoupe();return}if(avant||CV.etat==="base"){cvOublie();if(CV.etat==="base")cvNouveau("aucun")}return}
   /* pas de contenu dans la vitrine (publiée par un appareil sans la 3.0) : on garde le dernier reçu */
   if(PUBV.voyage)cvRecoit(PUBV.voyage);else{CV.vu=true;CV.secours=false;cvLigne()}}
 const cvRefreshProg=refreshProg;
@@ -235,7 +244,4 @@ if(CVOK)try{cvDemarre()}catch(e){console.warn("v3 contenu",e);CV.hors=true}
 if(CVOK&&!CV.hors){
   if(VIS){if(PUBV)setTimeout(cvPub)}else cvBranche();
   /* la base se tait et rien n'a jamais été reçu ici : dire que c'est la copie du code */
-  setTimeout(()=>{if(!CV.vu&&CV.etat==="code"&&CVMEM.get(CVK+":non")!=="1"){CV.secours=true;cvLigne();if($("splash").classList.contains("off"))toast("Copie de secours : le voyage livré avec l'appli, en attendant le réseau",5000)}},navigator.onLine?12000:1500);cvLigne()}
-/* prises des essais d'écran (contenu-e2e.js), en mode démo seulement */
-if(/[?&]local\b/.test(location.search))window.CVT={CV,S,DATA,prendre:()=>CV0,ctx:()=>CVCTX,html:cvHtml,relu:cvBlocs,neuf:cvNeuf,change:cvChange,lire:cvLire,vitrine:()=>pubData(),publier:()=>pubNow(),jour:d=>setDay(d),fiche:id=>openSheet(id),menu:()=>openSkipper(),
-  editeur:id=>openEditor(id),st:()=>ST,donnees:()=>({VOYAGE,STOPS,POIS,DAYS,LONGD,SEGS,PH,SLIDES,ABRIS,NAVILY,GMAPS,MCONS,CHECKS,SAC,SAC_GROUPES,URG,URG_GROUPES,BUDGET,EAU})};
+  setTimeout(()=>{if(!CV.vu&&CV.etat==="code"&&CVMEM.get(CVK+":non")!=="1"){CV.secours=true;cvLigne();if(!CO&&$("splash").classList.contains("off"))toast("Copie de secours : le voyage livré avec l'appli, en attendant le réseau",5000)}},navigator.onLine?12000:1500);cvLigne()}

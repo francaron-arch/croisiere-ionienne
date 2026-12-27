@@ -60,7 +60,7 @@ const LASTSUB={};
 const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));
 /* Onglets et rubriques gardent la même place avant, à bord et après (#275) ; seule la rubrique
    d'ouverture suit la période (rubriqueUtile, ext/phases.js). */
-function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));if(t==="skipper"&&CT!=="skipper")CTAV=CT;CT=t||(CT!=="skipper"&&CT)||CTAV||rubriqueUtile();FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60)}
+function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));if(t==="skipper"&&CT!=="skipper")CTAV=CT;CT=t||(CT!=="skipper"&&CT)||CTAV||rubriqueUtile();docRange();FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60)}
 function closeCrew(){PROPO=false;if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
 function renderCrew(){dessinCrew();APRES_CREW.forEach(f=>f())}
 /* Ce que je suis en train d'écrire survit au redessin (#139) : chaque donnée reçue refait l'onglet, on
@@ -91,12 +91,13 @@ function dessinCrew(){
     Object.keys(GROUPS).map(g=>'<button data-cg="'+g+'"'+on(g===cg)+'>'+GROUPS[g][0]+cnt(GROUPS[g][1].reduce((n,k)=>n+TB[k][1],0))+'</button>').join("")+'</div>'+
     (GROUPS[cg][1].length>1?'<div class="crs">'+GROUPS[cg][1].map(k=>'<button data-ct="'+k+'"'+on(k===CT)+'>'+TB[k][0]+cnt(TB[k][1])+'</button>').join("")+'</div>':'');
   $("crT").hidden=sk;
+  if(CTD!==CT)docRange();
   const ae=document.activeElement,keep=CTD===CT?crbKeep():[];CTD=CT;
   let h="";
   if(CT==="jeu")h=tJeu(); /* le jeu marche sans invitation ni connexion */
   else if(!TK)h=noTrip();
   else if(!ST)h='<h2>Connexion…</h2>'+syncLine()+(SYNC.err?'<p class="hint2">Détail : '+esc(SYNC.err)+'</p><p>La première ouverture a besoin du réseau. Ensuite l\'appli marche hors ligne.</p>':'');
-  else{try{h=({ideas:tIdeas,bring:tBring,polls:tPolls,docs:tDocs,crew:tCrew,skipper:tSkipper})[CT]()}catch(err){console.error("onglet "+CT,err);signaleErreur(err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
+  else{try{h=({ideas:tIdeas,bring:tBring,polls:tPolls,docs:tDocs,crew:tCrew,skipper:tSkipper})[CT]();if(sk)h=menuGroupes(h)}catch(err){console.error("onglet "+CT,err);signaleErreur(err);h='<h2>Oups, cet onglet a planté</h2><p>Le détail est dans le journal technique. Envoie-le au skipper.</p><button class="btn" data-dbg>🐞 Ouvrir le journal</button>'}}
   /* relire la présentation (#346) : dans Groupe, sur les deux rubriques */
   if(cg==="groupe"&&TK&&ST)h='<button class="btn s apropos" data-a="apropos">❓ À quoi sert l\'appli ?</button>'+h;
   if(!h)console.warn("onglet vide",CT,"TK:"+!!TK,"ST:"+!!ST,"mode:"+SYNC.mode);
@@ -107,11 +108,15 @@ function dessinCrew(){
   if(nx&&$("qzN"))$("qzN").focus({preventScroll:true});
   keep.forEach(crbBack);
   updDot()}
-/* Lien d'invitation collé (onglet Équipage et accueil, #272) : on le garde et on recharge avec lui.
+/* Lien d'invitation collé (onglet Équipage et accueil, #272) : on recharge avec lui.
    Autre chose qu'un lien : on le dit, et rien ne change. */
-function rejoindre(v){const i=parseInvite(v);if(!i){toast("Ce n'est pas un lien d'invitation : rien n'est changé",4000);return}
-  LS.set("ion27:k",i.k);if(i.s)LS.set("ion27:s:"+i.k,i.s);location.hash="k="+i.k+(i.s?"&s="+i.s:"");location.reload()}
-function noTrip(){return'<h2>Rejoindre l\'équipage</h2><p>Pour partager les listes et les votes, ouvre le lien d\'invitation envoyé par le skipper. Tu peux aussi le coller ici :</p><form class="addf" id="joinF"><input name="l" placeholder="https://…#k=…" autocomplete="off"><button class="btn">Rejoindre</button></form><p class="hint2">Le programme, la carte et les fiches marchent sans invitation.</p>'+affBlock()+installHelp()}
+function rejoindre(v){SS.set("ion27:lienfaux",null);if(coRejoint(v))return;const i=parseInvite(v),vit=i?"":parseVitrine(v);
+  /* un proche colle son lien visiteur ici : on lui ouvre la vue visiteur (#282) */
+  if(vit){location.hash="v="+vit;location.reload();return}
+  if(!i){toast("Ce n'est pas un lien d'invitation : rien n'est changé",4000);return}
+  /* la clé est gardée au redémarrage, comme pour un lien touché : c'est là qu'on note le voyage d'avant (coNouveauLien) */
+  location.hash="k="+i.k+(i.s?"&s="+i.s:"");location.reload()}
+function noTrip(){return'<h2>Rejoindre l\'équipage</h2>'+(lienDit()?'<p class="note" role="status">'+LIENDIT+'</p>':'')+'<p>Pour partager les listes et les votes, ouvre le lien d\'invitation envoyé par le skipper. Tu peux aussi le coller ici :</p><form class="addf" id="joinF"><input name="l" placeholder="https://…#k=…" autocomplete="off"><button class="btn">Rejoindre</button></form><p class="hint2">Le programme, la carte et les fiches marchent sans invitation.</p>'+affBlock()+installHelp()}
 function tBring(){const ids=crewSur(),L=DATA.bring.map(b=>({...b,who:porteurPresent(b.who,ids)})).sort((a,b)=>(a.at||0)-(b.at||0));
   return'<h2>Qui apporte quoi</h2><p class="hint2">Ajoute ce qui serait utile à bord, et prends ce que tu peux apporter.</p><form class="addf" data-f="bring"><input name="t" placeholder="Ex. enceinte étanche" maxlength="80" required><button class="btn">Ajouter</button></form>'+
   (L.length?'<ul class="lst">'+L.map(b=>'<li><div class="tx"><b>'+esc(b.t)+'</b>'+(b.who?'<span class="who">'+av(b.who)+esc(mName(b.who))+' s\'en occupe</span>':'<span>Personne pour l\'instant</span>')+'</div>'+(!b.who?'<button class="btn sm" data-a="take" data-id="'+b.id+'">Je prends</button>':b.who===ME?'<button class="btn s sm" data-a="drop" data-id="'+b.id+'">Je lâche</button>':'')+'<button class="x" data-a="delB" data-id="'+b.id+'" aria-label="Supprimer">✕</button></li>').join("")+'</ul>':'<div class="empty">Rien pour l\'instant.</div>')}
@@ -173,7 +178,7 @@ function onCrewClick(e){const t=e.target.closest("[data-ct],[data-cg],[data-a],[
     delM:()=>{if(confirm("Retirer "+mName(id)+" de l'équipage ?"))ST.del("crew",id)},
     who:()=>{afterWho=null;openWho("court")},
     apropos:()=>openWho("relire"),
-    share:()=>shareLink(crewLink(),"Rejoins l'équipage de la croisière Ionienne"),
+    share:()=>shareLink(crewLink(),(CO?"Rejoins l'équipage : "+VOYAGE.nom:"Rejoins l'équipage de la croisière Ionienne")),
     skshare:()=>{copy(skLink());toast("Lien skipper copié : garde-le pour toi")},
     skGoogle:()=>googleSk(),
     eqOn:()=>eqPasser(true),
@@ -194,7 +199,7 @@ function onCrewSubmit(e){const f=e.target;e.preventDefault();const fd=new FormDa
   const k=f.dataset.f;
   needMe(()=>{
     if(k==="bring"){const t=String(fd.get("t")||"").trim();if(t)ST.add("bring",{t,who:null,by:ME,at:now()})}
-    else if(k==="poll"){const q=String(fd.get("q")||"").trim(),o=String(fd.get("o")||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,8);if(!q||o.length<2){toast("Il faut au moins deux choix");return}ST.add("polls",{q,opts:o,votes:{},by:ME,at:now(),closed:false})}
+    else if(k==="poll"){const q=String(fd.get("q")||"").trim(),o=choixVote(fd.get("o"));if(!q||o.length<2){toast("Il faut au moins deux choix différents");return}ST.add("polls",{q,opts:o,votes:{},by:ME,at:now(),closed:false})}
     const g=crbReset(k),i=g&&g.querySelector("input");if(i&&k!=="poll")i.focus({preventScroll:true})})}
 async function shareLink(url,title){try{if(navigator.share){await navigator.share({title,text:title,url});return}}catch(_){return}copy(url);toast("Lien copié")}
 function copy(t){try{navigator.clipboard.writeText(t)}catch(_){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}}

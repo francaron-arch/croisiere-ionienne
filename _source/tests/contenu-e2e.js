@@ -2,7 +2,7 @@
    Équipage et textes inventés ; le voyage est celui livré avec l'appli.
    Lancer : node _source/tests/contenu-e2e.js [E4401]   (construit la recette dans un dossier temporaire et la sert)
    Sommaire : outils (construction, serveur, téléphones, relevé de l'écran) · copie · modifier et annuler · secours
-              · nouvelle version · lieux et photos · visiteur · 3.0 éteinte. */
+              · nouvelle version · lieux et photos · visiteur · copie fidèle. */
 /* global CVT */
 const puppeteer = require('puppeteer-core');
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), cp = require('child_process');
@@ -42,11 +42,11 @@ async function tel(vp = MOB) {
   return p;
 }
 /* ouvre la recette. base : état de la base d'essai ; pub : vitrine reçue par un visiteur ; ls : autres notes du téléphone */
-async function ouvre(p, { v3 = true, role = 'sk', base = null, pub = null, ls = {}, k = 'demo', attend = 1300 } = {}) {
+async function ouvre(p, { role = 'sk', base = null, pub = null, ls = {}, k = 'demo', attend = 1300 } = {}) {
   await p.goto('about:blank'); await p.goto(BASE + '/index.html?local#k=none', { waitUntil: 'load' });
-  await p.evaluate((k, me, v3, db, pub, ls) => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('ion27:garde:' + k, '1'); localStorage.setItem('ion27:visskip', '1');
+  await p.evaluate((k, me, db, pub, ls) => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('ion27:garde:' + k, '1'); localStorage.setItem('ion27:visskip', '1');
     if (pub) localStorage.setItem('ion27:pub:vitrine-essai', JSON.stringify(pub)); else { localStorage.setItem('ion27db:' + k, JSON.stringify(db)); localStorage.setItem('ion27:me:' + k, me); }
-    if (v3) localStorage.setItem('ion27:v3', '1'); for (const x in ls) localStorage.setItem(x, ls[x]); }, k, role === 'sk' ? 'fran' : 'paul', v3, Object.assign({ crew: CREW }, base || {}), pub, ls);
+    for (const x in ls) localStorage.setItem(x, ls[x]); }, k, role === 'sk' ? 'fran' : 'paul', Object.assign({ crew: CREW }, base || {}), pub, ls);
   p.url0 = BASE + '/index.html?local#' + (role === 'vis' ? 'v=vitrine-essai' : 'k=' + k + (role === 'sk' ? '&s=codeskipper123' : ''));
   await rouvre(p, attend);
 }
@@ -57,7 +57,8 @@ const has = (p, s) => p.$(s).then(Boolean);
 const geste = (p, s, f) => p.evaluate((s, f) => { const e = document.querySelector(s); if (!e) throw new Error('absent : ' + s); e[f](); }, s, f);
 const clic = async (p, s, ms = 300) => { await geste(p, s, 'click'); await sleep(ms); };
 const cv = (p, a, d, ms = 350) => clic(p, '#crB [data-cv="' + a + '"]' + (d === undefined ? '' : '[data-d="' + d + '"]'), ms);
-const met = (p, s, v) => p.$eval(s, (e, v) => { e.value = v; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); }, v);
+/* trouvé et rempli d'un seul geste : en deux temps ($eval), un redessin entre les deux donnait l'ancien formulaire, détaché, et rien ne partait */
+const met = (p, s, v) => p.evaluate((s, v) => { const e = document.querySelector(s); if (!e) throw new Error('absent : ' + s); e.value = v; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); }, s, v);
 const attend = async (p, f, msg, ms = 8000, ...a) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(f, ...a).catch(() => false)) return; await sleep(100); } throw new Error('attendu en vain : ' + msg); };
 const base = (p, k = 'demo') => p.evaluate(k => JSON.parse(localStorage.getItem('ion27db:' + k)), k);
 const shot = async (p, n) => { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + '/' + n + '.png' }); };
@@ -213,15 +214,14 @@ T('E4409', 'Fiche d\'un lieu et journée modifiées : chaque geste se défait d\
   await modif('Un'); await modif('Deux'); b = await base(p); g = Object.entries(b.voyage).filter(([k]) => k.startsWith('g-')).sort((x, y) => x[1].at - y[1].at).map(x => x[0]);
   await menu(p); await cv(p, 'va', 'acc'); await cv(p, 'va', 'hist'); await cv(p, 'defait', g[g.length - 2], 500); ok((await base(p)).prog[id].short === 'Deux', 'a défait un changement recouvert');
 });
-T('E4410', 'Photo du téléphone sur un lieu : l\'équipage la voit ; une version sans la 3.0 garde la photo d\'origine ; on la retire', async () => {
+T('E4410', 'Photo du téléphone sur un lieu : l\'équipage la voit ; le programme garde la photo d\'origine, pour une version d\'avant ; on la retire', async () => {
   const f = path.join(os.tmpdir(), 'cv-photo.png'); const p = await tel(); await ouvre(p, { base: await copiee() }); await clic(p, '#goB'); const id = await lieu(p);
   fs.writeFileSync(f, Buffer.from((await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 600; const g = c.getContext('2d'); g.fillStyle = '#0a7'; g.fillRect(0, 0, 900, 600); g.fillStyle = '#fff'; g.fillRect(100, 100, 300, 200); return c.toDataURL('image/png'); })).split(',')[1], 'base64'));
   await p.evaluate(id => CVT.editeur(id), id); await sleep(300); await (await p.$('#cvPhF')).uploadFile(f); await attend(p, () => { const i = document.getElementById('cvPhI'); return i && !i.hidden && /^data:/.test(i.src); }, 'aperçu');
   await met(p, '#cvPhM', 'Légende d\'essai'); await shot(p, 'E4410-editeur'); ok(!Object.keys((await base(p)).voyage).some(k => k.startsWith('ph-')), 'partie avant « Enregistrer »');
   await geste(p, '#edF', 'requestSubmit'); await sleep(700); const b = await base(p); const im = b.voyage['ph-' + id].im; ok(/^data:image\/jpeg/.test(b.voyage[im].img), 'pas écrite'); ok(!(b.prog && b.prog[id] && b.prog[id].ph), 'photo dans prog');
   const q = await tel(); await ouvre(q, { role: 'eq', base: b }); await clic(q, '#goB'); await q.evaluate(id => CVT.fiche(id), id); await sleep(300); ok(/^data:/.test(await q.$eval('#shB figure img', e => e.src)) && /Légende d'essai/.test(await txt(q, '#shB')), 'équipier'); await shot(q, 'E4410-fiche');
-  const r = await tel(); await ouvre(r, { v3: false, role: 'eq', base: b }); await clic(r, '#goB'); await r.evaluate(id => CVT.fiche(id), id); await sleep(300); ok(!/Légende d'essai/.test(await txt(r, '#shB')), 'vue sans la 3.0');
-  /* choisir une autre photo dans une version sans la 3.0 : ce choix plus récent l'emporte */
+  /* choisir une autre photo dans une version d'avant la 3.0 : ce choix plus récent l'emporte */
   const z = await tel(); await ouvre(z, { role: 'eq', base: Object.assign({}, b, { prog: { [id]: { ph: Object.keys((await contenu(p)).c.ph).find(k => k !== b.voyage.contenu.c.stops.find(s => s.id === id).ph), maj: 9 } } }) }); await clic(z, '#goB'); await z.evaluate(id => CVT.fiche(id), id); await sleep(300); ok(!/^data:/.test(await z.$eval('#shB figure img', e => e.src)), 'choix plus récent ignoré');
   /* rouvrir la fiche et l'enregistrer sans toucher à la photo la garde */
   const enreg = async () => { await geste(p, '#edF', 'requestSubmit'); await sleep(700); }, montre = async () => { await p.evaluate(id => CVT.fiche(id), id); await sleep(300); return p.$eval('#shB figure img', e => e.src); };
@@ -256,7 +256,7 @@ T('E4415', 'La pastille « Le voyage a changé » laisse libres « Placer ici »
   p.reponse = true; await p.evaluate(() => { document.querySelector('#edF').closest('#shB').querySelector('[data-a="cancel"]').click(); }); await sleep(500); ok(await vu() === true, 'pas revenue');
 });
 
-/* =================== VISITEUR, 3.0 ÉTEINTE, RETOUR =================== */
+/* =================== VISITEUR, COPIE, RETOUR =================== */
 T('E4411', 'Visiteur : ni budget, ni passage caché, ni historique ; lien coupé, la copie part', async () => {
   const p = await tel(); await ouvre(p, { base: await copiee(d => { d.c.accueil.texte = 'Public [[secret-essai]] fin'; d.histo = [{ r: 'x', at: 1, ch: 'accueil.texte', av: '"ancien-essai"', ap: '"y"' }]; }) }); await rouvre(p);
   const pub = await p.evaluate(() => CVT.vitrine()); const t = JSON.stringify(pub); ok(pub.voyage && !/secret-essai|ancien-essai/.test(t) && !pub.voyage.c.budget.lignes.length, 'fuite');
@@ -266,12 +266,11 @@ T('E4411', 'Visiteur : ni budget, ni passage caché, ni historique ; lien coupé
   ok(await v.evaluate(() => Object.keys(localStorage).some(k => k.includes('ion27:cvp:'))), 'copie attendue');
   await v.evaluate(() => localStorage.removeItem('ion27:pub:vitrine-essai')); await rouvre(v); ok(!await v.evaluate(() => Object.keys(localStorage).some(k => k.includes('ion27:cvp:') && !k.endsWith(':non'))), 'copie gardée après coupure'); ok(await v.evaluate(() => CVT.CV.etat) === 'code', 'contenu gardé après coupure');
 });
-T('E4412', '3.0 éteinte : l\'appli ignore le contenu en base et montre la même chose qu\'avant ; votes, idées et carnet intacts', async () => {
+T('E4412', 'Contenu copié en base : l\'appli montre la même chose qu\'avant la copie ; votes, idées et carnet intacts', async () => {
   const autres = { ideas: { i1: { t: 'Idée essai', by: 'paul', at: 5, likes: { paul: true } } }, carnetp: { c1: { day: 'dim', text: 'Souvenir', by: 'paul', at: 1 } } };
-  const p = await tel(), q = await tel(); await ouvre(p, { v3: false, base: autres }); const a = await releve(p);
-  await ouvre(q, { v3: false, base: Object.assign(await copiee(d => { d.c.accueil.titre = 'Jamais vu'; d.c.stops[0].name = 'Jamais vu'; }), autres) }); await rouvre(q); pareil(a, await releve(q), '3.0 éteinte');
-  await menu(q); ok(!await has(q, '#crB [data-cv]'), 'écran montré'); ok(!await has(q, '#cvN') && !await has(q, '#cvS'), 'pastille');
-  const r = await tel(); await ouvre(r, { base: Object.assign(await copiee(), autres) }); await rouvre(r); const b = await base(r); ok(JSON.stringify([b.ideas, b.carnetp]) === JSON.stringify([autres.ideas, autres.carnetp]), 'données touchées');
+  const p = await tel(), q = await tel(); await ouvre(p, { base: autres }); const a = await releve(p);
+  await ouvre(q, { base: Object.assign(await copiee(), autres) }); await rouvre(q); pareil(a, await releve(q), 'après la copie');
+  const b = await base(q); ok(JSON.stringify([b.ideas, b.carnetp]) === JSON.stringify([autres.ideas, autres.carnetp]), 'données touchées');
 });
 T('E4413', 'Petit écran : chaque texte s\'ouvre sans déborder, et « retour » remonte d\'un cran à la fois', async () => {
   const p = await tel(PETIT); await ouvre(p, { base: await copiee() }); await menu(p); await cv(p, 'va', 'acc'); await sansDebord(p, 'accueil');

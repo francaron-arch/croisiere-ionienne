@@ -2,7 +2,59 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 2.27.15
+Dans la vraie appli : 3.0.8
+
+## 3.0.8 · 27/12
+- Accueil : une barre en bas (Programme, Équipage, Infos, Plus), et à bord un bouton « Aujourd'hui » vers la journée. « Une remarque » est à côté du carnet.
+- Accueil : les pastilles ne bougent plus quand le quiz ou les votes arrivent. Sans voyage à venir, il montre les voyages passés, ou la démonstration.
+
+## 3.0.7 · 27/12
+- Affichage : plus de grands vides autour des photos du bateau, la croix et « Accueil » ne couvrent plus le texte, des boutons décollés, et un « ? » ne part plus seul à la ligne.
+- La frise des jours tient sur une ligne qui défile ; météo manquante : un tiret. Après le retour, l'accueil ne dit plus « Bon vent ! ». Voyage passé : la photo de tête d'une journée est nette.
+- Jeu : un grand bouton « Jouer la série suivante ».
+- Skipper : « Retirer du programme » en bas de la fiche, et un menu rangé en trois groupes.
+
+## 3.0.6 · 27/12
+- Voyages passés : chaque voyage peut avoir sa page « Le bateau », avec photos, plan et prix. Skipper : on l'ajoute, la remplace ou la retire avec un fichier à part.
+
+## 3.0.5 · 27/12
+- Skipper, en recette : importer un voyage ou en préparer un second remet d'abord ta fiche de skipper sur la bonne croisière, sans ouvrir la vraie appli avant.
+
+## 3.0.4 · 27/12
+- Carte : un mot sous chaque bouton, « Légende et filtres », et « à quai » pour le samedi.
+- La loupe cherche un lieu par son nom ; « autour d'un point » est juste dessous.
+- Plus de repère caché sous un bouton, le crédit de la carte descend en bas, et des escales et des traits posés à terre sont remis sur l'eau.
+
+## 3.0.3 · 27/12
+- Un lien d'invitation coupé ne fait plus perdre ton voyage : l'appli le dit et redemande le bon. Un lien visiteur collé au même endroit ouvre la vue visiteur.
+- Appli restée ouverte la nuit : au retour, elle passe au jour du jour.
+- Une modification faite sans réseau puis refusée est annoncée, même si l'appli a été fermée entre-temps.
+- Skipper : une journée ou la fiche du bateau en cours de saisie ne se perd plus.
+- Votes : un choix écrit deux fois ne compte qu'une fois. Résas : la liste d'abord, le formulaire à la demande.
+
+## 3.0.2 · 27/12
+- Skipper : « Vérifier mon compte » dit quelle condition manque pour créer ou importer un voyage, et le geste qui la répare. Un import refusé dit à quelle étape.
+
+## 3.0.1 · 27/12
+- Si « Mes voyages » ne peut pas s'ouvrir, la croisière s'ouvre quand même, et l'appli dit ce qui manque.
+- Fiche de la base : elle explique comment partir d'ailleurs.
+- Une photo effacée d'un voyage passé ne revient plus à la réouverture, et un texte refusé par la base n'est plus perdu.
+- Skipper : une cause de refus d'un import ou d'un second voyage est levée.
+
+## 3.0.0 · 27/12
+- « Mes voyages », sur l'accueil : les voyages passés se relisent jour par jour, avec carte, météo et photos, par les seules personnes désignées.
+- Un voyage se garde sur le téléphone pour le relire en mer, et chacun peut y ajouter une photo ou un mot.
+- Programme : changer la nuit d'un jour redessine le trajet et le départ du lendemain ; la base ne peut plus être supprimée par erreur.
+- Skipper : préparer un second voyage, modifier la croisière depuis l'appli, puis la ranger en historique.
+
+## 2.27.18 · 27/12
+- Rien ne change dans l'appli : préparation technique, dans la recette seulement.
+
+## 2.27.17 · 27/12
+- Rien ne change dans l'appli : préparation technique, dans la recette seulement.
+
+## 2.27.16 · 27/12
+- Rien ne change dans l'appli : dans la recette seulement, la météo et la carte d'un voyage passé se lisent comme dans le carnet.
 
 ## 2.27.15 · 27/12
 - Rien ne change dans l'appli : préparation technique, dans la recette seulement.

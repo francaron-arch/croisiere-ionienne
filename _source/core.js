@@ -127,6 +127,14 @@ function cleanNotes(l){return okDocs(l).filter(n=>okId(n.by)&&okId(n.s)&&n.id===
    Les vols ne sont plus sur l'accueil (#280) : ils se notent dans Résas & infos. sac : [cochés, total]. */
 function aFaire({me,polls,sac}){const n=polls.filter(p=>!p.closed&&p.votes[me]==null).length;
   return[n&&{k:"votes",t:"🗳 "+n+(n>1?" votes":" vote")},sac[0]<sac[1]&&{k:"sac",t:"🎒 Sac "+sac[0]+"/"+sac[1]}].filter(Boolean)}
+/* Quel accueil montrer (#479) ? L : les voyages de ce téléphone qui ne sont pas rangés en historique, sous la
+   forme {ici, fin} ; fini : la croisière ouverte est terminée. Un autre voyage sans date connue compte comme à venir.
+   "rien" : ni lien, ni voyage gardé, ni second voyage. "passes" : plus aucun voyage à venir. "" : l'accueil habituel. */
+function accueilMode({vis,seul,garde,seconds,essai,historique,L,auj,fini}){if(vis)return"";
+  if(seul&&!garde&&!seconds&&!essai)return"rien";
+  if(historique)return""; /* le skipper d'une croisière rangée garde son accueil (#407) */
+  if(L.some(v=>v.ici?!fini:!v.fin||v.fin>=auj))return"";
+  return(seul?garde:L.length>0)?"passes":""}
 /* Le grand cadre de l'accueil : le quiz tant que des réponses peuvent compter, sinon proposer une idée.
    Rien après le départ, ni tant que le quiz n'est pas reçu : on inviterait à tort à jouer. */
 function accInvite({ouvert,recu,compte,reste}){return!ouvert||!recu?null:compte&&reste>0?"quiz":"idee"}
@@ -287,11 +295,24 @@ function sleepDay(days,id,past){const L=days.filter(d=>d.id!==VOYAGE.roles.derni
    vide venue de la seule copie de la base n'efface pas le programme gardé. */
 function progDecide(n,cache,sure,kept){const s=!!(sure||!cache);return{sure:s,take:!!(n||s||!kept)}}
 
+/* ---------- choix d'un vote (#472) ----------
+   Un choix par ligne, huit au plus. Le même écrit deux fois (majuscules et espaces à part) partagerait les voix :
+   le premier est gardé, tel qu'il est écrit. */
+function choixVote(t){const vus=new Set();return String(t||"").split("\n").map(x=>x.trim().replace(/\s+/g," ")).filter(x=>{
+  const c=x.normalize("NFC").toLocaleLowerCase("fr");if(!x||vus.has(c))return false;vus.add(c);return true}).slice(0,8)}
+
 /* ---------- lien d'invitation collé ----------
    Rend la clé du voyage (et le code skipper) d'un lien ou d'un message qui le contient. Les
    voyages d'essai de la recette ont un tiret dans leur clé (« essai-… »). */
 function parseInvite(v){const get=n=>{const m=String(v||"").match(new RegExp("[#&]"+n+"=([a-z0-9_-]+)","i"));return m?m[1].replace(/[-_]+$/,""):""};
   const k=get("k");return k?{k,s:get("s")}:null}
+/* La clé d'un lien visiteur collé au même endroit : on ouvre la vitrine au lieu de refuser (#282). */
+function parseVitrine(v){const m=/[#&]v=([a-z0-9_-]+)/i.exec(String(v||""));return m?m[1].replace(/[-_]+$/,""):""}
+/* Ce lien ne mène-t-il à aucun voyage (#282) ? Une clé coupée se lit sans erreur et rend des dossiers vides. Oui
+   seulement si le serveur a répondu pour tous les dossiers attendus, tous vides, et qu'il n'y a pas de propriétaire.
+   Jamais pour un skipper : il peut préparer un voyage neuf. n : fiches par dossier, absent tant que le serveur n'a
+   rien dit ; owner : null s'il n'y en a pas, undefined si on n'a pas pu le lire. */
+function lienVide({sk,code,owner,n,dossiers}){return!sk&&!code&&owner===null&&dossiers.every(c=>n[c]===0)}
 
 /* Mode équipier (#297) : le skipper a-t-il mis ses droits de côté dans cette fenêtre ? Le repère nomme le
    voyage : un autre lien ouvert dans la même fenêtre ne l'hérite pas. Jamais pour un visiteur, ni sur un
@@ -779,7 +800,10 @@ function errGate(etat,m,jour){
 /* Jours calendaires avant le départ (dates locales du téléphone), pas des tranches de 24 h :
    sinon le matin du départ, avant l'heure prévue, on lisait encore « J − 1 ». */
 function joursAvant(depart,maintenant){const j=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};return Math.round((j(depart)-j(maintenant))/864e5)}
-function compteARebours(depart,maintenant){const n=joursAvant(depart,maintenant);return n>0?"J − "+n:n===0?"C'est le jour J !":"Bon vent !"}
+function compteARebours(depart,maintenant,retour){const n=joursAvant(depart,maintenant);if(retour&&joursAvant(retour,maintenant)<0)return"Croisière terminée";return n>0?"J − "+n:n===0?"C'est le jour J !":"Bon vent !"}
+/* Où en est un voyage, d'après ses dates « AAAA-MM-JJ » (#473) : « avenir », « encours » (jour du retour
+   compris) ou « fini ». Sans dates (voyage pas encore ouvert) : « avenir ». */
+function momentVoyage(debut,fin,auj){return!debut?"avenir":fin&&fin<auj?"fini":debut<=auj?"encours":"avenir"}
 
 /* La ligne de chiffres sous la date (#320) : milles et nuits au mouillage du programme affiché. Un nombre nul
    est tu : « 0 nuit au mouillage » ne donne envie à personne. Sans rien à dire, la ligne disparaît. */
@@ -886,6 +910,24 @@ function carteK(){return 60*Math.cos(38.6*Math.PI/180)}
 function carteMy(la){return Math.asinh(Math.tan(la*Math.PI/180))*180/Math.PI}
 function carteXY(la,lo){return[(lo-20.40)*carteK(),(carteMy(38.98)-carteMy(la))*carteK()]}
 function carteLL(x,y){const my=carteMy(38.98)-y/carteK();return[Math.atan(Math.sinh(my*Math.PI/180))*180/Math.PI,x/carteK()+20.40]}
+/* Cadrage sans repère sous un bouton (#470). pts : repères à montrer, en unités de carte ; v : la vue prévue
+   {x,y,w} ; W : largeur de l'écran en pixels ; bas : limite basse de la carte visible (au-dessus des fiches) ;
+   boutons : rectangles {x,y,w,h} en pixels ; r : rayon d'un repère. Rend v si rien n'est caché ; sinon la vue
+   la moins dézoomée, puis la moins décalée, où tous les repères sont dégagés. Aucune ne convient : v. */
+function cadreLibre(pts,v,W,bas,boutons,r=15){
+  const cx=v.x+v.w/2,cyk=v.y*W/v.w;
+  for(let f=1;f<=2.2;f+=.08){
+    const w=v.w*f,k=w/W,x0=cx-w/2,
+      /* le dézoom se fait autour du milieu de la carte visible */
+      y0=(cyk+bas/2)*v.w/W-bas/2*k,
+      p=pts.map(q=>[(q[0]-x0)/k,(q[1]-y0)/k]);
+    const libre=(dx,dy)=>p.every(q=>{const a=q[0]+dx,b=q[1]+dy;return a>=r&&a<=W-r&&b>=r&&b<=bas-r&&
+      !boutons.some(o=>{const i=a-Math.max(o.x,Math.min(a,o.x+o.w)),j=b-Math.max(o.y,Math.min(b,o.y+o.h));return i*i+j*j<r*r})});
+    if(f===1&&libre(0,0))return v; /* le cas courant : rien à chercher */
+    let best=null;
+    for(let dx=-W/2;dx<=W/2;dx+=6)for(let dy=-bas/2;dy<=bas/2;dy+=6){const d=Math.abs(dx)+Math.abs(dy);if((!best||d<best.d)&&libre(dx,dy))best={dx,dy,d}}
+    if(best)return{x:x0-best.dx*k,y:y0-best.dy*k,w}}
+  return v}
 /* unités de carte pour un mille à la latitude la (barre d'échelle) */
 function carteMille(la){return Math.cos(38.6*Math.PI/180)/Math.cos(la*Math.PI/180)}
 /* zoom du fond de carte qui correspond à une vue de largeur w (unités) sur un écran de W pixels */
@@ -931,3 +973,17 @@ function nouveauteAMontrer(de,vu){if(!de)return"rien";
   return verNum(de)>verNum(vu)?"montrer":"rien"}
 /* le journal des versions est dessiné par un script à part (app.html), qui doit les trouver */
 globalThis.grouperJournal=grouperJournal;
+/* Menu du skipper en trois groupes (#476). Chaque fichier ajoute son bloc « <h3>titre</h3>… » à la suite ;
+   ici on les range, une fois le menu complet : un titre par groupe, les blocs un cran dessous. Un bloc au
+   titre inconnu va dans « Le voyage » : rien ne disparaît. Sans le titre « Skipper » (écran des textes du
+   voyage), rien ne change. Les blocs sont à plat et les textes reçus échappés : couper aux <h3> est sûr. */
+const MENU_GROUPES=[["L'équipage",["Annonce à l","Carnet","Lien visiteur"]],["Le voyage",["Le voyage","Historique","Voyages passés","Suivi"]],["Mon compte",["Mode skipper","Mon compte"]]];
+function menuGroupes(h){if(h.indexOf("<h2>Skipper</h2>")<0)return h;const[tete,...B]=h.split(/(?=<h3>)/);
+  const rang=b=>{for(let g=0;g<MENU_GROUPES.length;g++){const i=MENU_GROUPES[g][1].findIndex(t=>b.startsWith("<h3>"+t));if(i>=0)return[g,i]}return[1,99]};
+  /* le bloc qui porte le même nom que son groupe est rebaptisé, pour ne pas lire deux fois le même titre */
+  const AUTRE={"Le voyage":"Textes et photos","Mon compte":"Vérification"};
+  return tete+MENU_GROUPES.map(([nom],g)=>{const L=B.filter(b=>rang(b)[0]===g).sort((a,b)=>rang(a)[1]-rang(b)[1]);
+    return L.length?'<h3 class="skgrp">'+nom+'</h3>'+L.map(b=>b.replace(/^<h3>(.*?)<\/h3>/,(_,t)=>"<h4>"+(AUTRE[t]||t)+"</h4>")).join(""):""}).join("")}
+/* Ponctuation gardée avec son mot (#471) : le mot et son « ? » ou « : » ne se séparent pas en fin de ligne.
+   Reçoit un texte DÉJÀ échappé ; le texte lu à l'écran reste le même, au caractère près. */
+function insec(h){return h.replace(/((?:« )?[^\s<>]+(?: [?!:;»])+|« [^\s<>]+)/g,'<span class="nw">$1</span>')}

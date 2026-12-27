@@ -38,7 +38,7 @@ $("dayBar").addEventListener("click",e=>{const b=e.target.closest(".dseg");if(!b
    recouvrir, on repassera quand la personne aura fini. */
 const reading=()=>["sheet","infoP"].some(i=>$(i).classList.contains("on"));
 /* la présentation attend aussi la fin de ce qu'on fait dans l'espace équipage, sur la carte, l'aide d'installation ou « Une remarque ? » */
-const occupe=()=>reading()||!!document.querySelector("#crewP.on,#instM.on,#retM.on,#nvM.on")||!!S.placing;
+const occupe=()=>reading()||!!document.querySelector("#crewP.on,#instM.on,#retM.on,#nvM.on,#plusM.on")||!!S.placing;
 let askedMe=false,amT=0;
 /* Appelée à chaque réception de l'équipage : la fenêtre vient 1,8 s après, une seule fois par téléphone. */
 function schedAskMe(){if(askedMe||!doitPresenter({vis:VIS,tk:TK,me:ME,vu:LS.get(presKey())}))return;clearTimeout(amT);amT=setTimeout(()=>{if(askedMe||ME)return;
@@ -167,7 +167,7 @@ function restoreStop(id){const o=BY[id];if(!o||!ISSK||progLock())return;
    du programme, spots supprimés. Une fiche née d'une proposition n'y est pas : l'idée la représente. */
 var OUTOPEN=false; /* var : un premier dessin peut arriver avant cette ligne, quand un spot est déjà écarté */
 function deletedSpots(){const linked=new Set(allIdeas().map(i=>i.prog).filter(Boolean));
-  return Object.keys(PROG).filter(id=>PROG[id]._del&&!PROG[id].prop&&!linked.has(id)).map(id=>({...[...STOPS0,...POIS0].find(o=>o.id===id),...PROG[id],id})).filter(o=>o.type&&o.name)}
+  return Object.keys(PROG).filter(id=>PROG[id]._del&&id!==VOYAGE.roles.base&&!PROG[id].prop&&!linked.has(id)).map(id=>({...[...STOPS0,...POIS0].find(o=>o.id===id),...PROG[id],id})).filter(o=>o.type&&o.name)}
 function outList(){if(VIS)return"";const I=DATA.ideasOut,L=STOPS.filter(o=>o.out),D=deletedSpots(),n=I.length+L.length+D.length;if(!n)return"";
   const li=(txt,sub,attr,btn)=>'<li><div class="tx"'+attr+'><b>'+esc(txt)+'</b><span>'+esc(sub)+'</span></div>'+btn+'</li>',back=(a,id,sk)=>'<button class="btn s sm'+(sk?" skm":"")+'" data-a="'+a+'" data-id="'+id+'">Remettre</button>';
   const bloc=(titre,rows)=>rows.length?'<h4>'+titre+'</h4><ul class="lst">'+rows.join("")+'</ul>':'';
@@ -181,9 +181,11 @@ function restoreSpot(id){if(!ISSK||!PROG[id]||progLock())return;/* écrit avant 
   progSet("prog",id,{_del:false});PROG={...PROG,[id]:{...PROG[id],_del:0}};applyProg();
   const o=BY[id];if(!o){schedRefresh();return}
   if(NAV_T.includes(o.type)&&o.type!=="base"&&o.day!=="long")restoreStop(id);else toast("Spot remis");schedRefresh();schedCrew()}
-/* sur la fiche d'une escale : le skipper peut la retirer (les votes, eux, ne font que conseiller) */
-function outRow(o){if(isAct(o)||o.type==="base")return"";if(o.out)return'<div class="outr"><span class="tagout">Écartée du programme</span></div>';
-  return ISSK&&DAYS.some(d=>seqOf(d).includes(o.id))?'<div class="outr"><button class="btn d sm skm" data-rm="'+esc(o.id)+'">Retirer du programme</button></div>':''}
+/* sur la fiche d'une escale : « écartée » se lit avec les votes ; le bouton du skipper qui la retire est
+   tout en bas de la fiche, loin du pouce qui vote (#476). Les votes, eux, ne font que conseiller. */
+function outRow(o){return!isAct(o)&&o.type!=="base"&&o.out?'<div class="outr"><span class="tagout">Écartée du programme</span></div>':''}
+function retireRow(o){return!ISSK||isAct(o)||o.type==="base"||o.out||!DAYS.some(d=>seqOf(d).includes(o.id))?'':
+  '<div class="outr bas"><button class="btn d sm skm" data-rm="'+esc(o.id)+'">Retirer du programme</button></div>'}
 /* escale ajoutée par l'équipage : « à vérifier » tant que le skipper n'a pas coché les quatre points */
 function checkBlock(o){if(!o.prop||VIS)return"";const ok=o.cok||[];if(ok.length>=4)return"";
   return'<div class="cok"><b>⚠ À vérifier avant d\'y aller</b>'+Object.entries(COKL).map(([k,l])=>ISSK?'<button class="skm" data-cok="'+esc(o.id)+'" data-k="'+k+'" aria-pressed="'+ok.includes(k)+'">'+(ok.includes(k)?"☑":"☐")+' '+esc(l)+'</button>':'<span>'+(ok.includes(k)?"☑":"☐")+' '+esc(l)+'</span>').join("")+'</div>'}
@@ -191,7 +193,7 @@ function toggleCheck(id,k){const o=BY[id];if(!o||!ISSK||progLock())return;const 
 /* ---------- propositions et votes sur la carte ---------- */
 /* affichés pendant la préparation, masqués pendant la croisière ; le choix du bouton est retenu */
 let PROPS=LS.get("ion27:props")?LS.get("ion27:props")==="1":PHASE()!=="trip";
-function propBtn(){const b=$("propB");b.hidden=!TK||VIS;$("pinB").hidden=b.hidden;b.setAttribute("aria-pressed",PROPS);b.innerHTML='🗳<span class="pl"> Propositions</span>'+(PROPS?" ✓":"")}
+function propBtn(){const b=$("propB");b.hidden=!TK||VIS;$("pinB").hidden=b.hidden;b.setAttribute("aria-pressed",PROPS);b.innerHTML='🗳<small>Votes'+(PROPS?" ✓":"")+'</small>'}
 $("propB").onclick=()=>{PROPS=!PROPS;if(window.DBG)DBG.log("propositions "+(PROPS?"affichées":"cachées"));LS.set("ion27:props",PROPS?"1":"0");propBtn();draw()};
 function pillSvg(x,y,t,bg){const w=tw(t,11.5)+14;return'<g pointer-events="none"><rect x="'+(x-w/2)+'" y="'+(y-10)+'" width="'+w+'" height="20" rx="10" style="fill:'+bg+';stroke:#fff;stroke-width:1.5"/><text x="'+x+'" y="'+(y+.5)+'" font-size="11.5" font-weight="800" text-anchor="middle" dominant-baseline="central" stroke-width="0" style="fill:#fff">'+esc(t)+'</text></g>'}
 const voteTxt=(n,m)=>[n?"👍 "+n:"",m?"👎 "+m:""].filter(Boolean).join("  ");

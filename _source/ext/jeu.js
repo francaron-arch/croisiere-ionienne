@@ -93,8 +93,8 @@ const qzErr=e=>'<span class="qerr" aria-hidden="true">'+"●".repeat(Math.min(e,
 const qzBouton=(b,gagne)=>b.etoile?"Rejouer":b.fini?"Rejouer pour l'étoile":gagne?"Rejouer":"Jouer";
 /* Une série : les fiches à lire s'il y en a, son meilleur passage, puis le bouton qui lance les questions. */
 function secRub(r,ok){const b=quizVu(r);
-  return'<button class="btn s sm" data-rub="">← Les séries</button><h3>'+r.icone+' '+esc(r.nom)+'</h3><p class="hint2">'+esc(r.intro)+(r.relu===false?' <em>Questions pas encore relues par le skipper.</em>':'')+'</p>'+
-  r.fiches.map(f=>'<details class="sfic" data-f="'+f.id+'"><summary>'+esc(f.t)+'</summary>'+(f.etapes?'<ol>'+sLi(f.etapes)+'</ol>':'')+'<p>'+esc(f.x)+sSur(f.sur!==false)+'</p></details>').join("")+
+  return'<button class="btn s sm" data-rub="">← Les séries</button><h3>'+r.icone+' '+insec(esc(r.nom))+'</h3><p class="hint2">'+insec(esc(r.intro))+(r.relu===false?' <em>Questions pas encore relues par le skipper.</em>':'')+'</p>'+
+  r.fiches.map(f=>'<details class="sfic" data-f="'+f.id+'"><summary>'+esc(f.t)+'</summary>'+(f.etapes?'<ol>'+sLi(f.etapes)+'</ol>':'')+'<p>'+insec(esc(f.x))+sSur(f.sur!==false)+'</p></details>').join("")+
   '<p class="note">'+r.quiz.length+' questions. '+QZ_OK+' points par question trouvée, −'+QZ_KO+' par mauvaise réponse, on réessaie jusqu\'à trouver. Badge avec une mauvaise réponse au plus, sans faute : une étoile. À points égaux, le plus rapide passe devant.</p>'+
   (b.joue?'<p class="qbest" id="qzBest">Ton meilleur : <b>'+fmtPts(b.pts)+'</b> en '+quizTemps(b.t)+(b.etoile?' · ★ sans faute':b.e?' · '+qzErr(b.e):'')+'</p>':'')+
   '<button class="btn" data-play="'+r.id+'">'+qzBouton(b,ok)+'</button>'}
@@ -134,7 +134,12 @@ async function quizShare(){const t='🏆 Le grand quiz de l\'équipage\n'+quizTo
 ["online","offline"].forEach(t=>addEventListener(t,()=>{const e=$("qzOff");if(e)e.hidden=navigator.onLine!==false}));
 /* Accueil du jeu : podium, ma place, séries, épreuves. */
 function tJeu(){if(SEC.game&&!SEC.game.fini||!SEC.game&&rubOf(SEC.rub))return secJeu();
-  return'<h2>Le grand quiz</h2>'+(SEC.game?secFin(SEC.game):'')+quizPodium()+secJeu()}
+  return'<h2>Le grand quiz</h2>'+(SEC.game?secFin(SEC.game):quizJouer())+quizPodium()+secJeu()}
+/* Le grand bouton du haut (#475) : la première série, dans l'ordre des familles, où il reste à gagner.
+   Tout joué : pas de bouton, les séries restent à rejouer dans la liste. Après une partie, « Série
+   suivante » le remplace. */
+function quizJouer(){const s=QUIZ_FAMILLES.flatMap(f=>f.series).map(rubOf).find(x=>x&&quizTodo(x));
+  return s?'<button class="btn qgo" data-play="'+s.id+'"><b>▶ Jouer la série suivante</b><span>'+s.icone+' '+esc(s.nom)+'</span></button>':''}
 /* Le badge en grand, avec son nom : le moment où on le gagne doit se voir (#181). */
 function badgeGagne(g){const b=BREVETS.find(x=>x.id===g.id);
   return'<div class="bwin'+(g.res&&!g.res.e?' net':'')+'"><span class="med" aria-hidden="true">'+b.icone+'</span><b>'+(g.deja?'Badge déjà gagné':!g.inconnu?'Badge gagné':(rubOf(g.id)?'Série':'Épreuve')+' réussie')+' : '+esc(b.nom)+'</b>'+(g.sup?'<p class="bsup"><span class="med sup on" aria-hidden="true">'+g.sup.icone+'</span><b>Super badge gagné : '+esc(g.sup.nom)+'</b></p>':'')+'</div>'}
@@ -157,7 +162,7 @@ function secJeu(){const g=SEC.game,done=myBadges().mine;
     /* rond plein : gagné ; rond vide en pointillé : à gagner. L'état est aussi écrit, pour qui ne voit pas le rond. */
     const carte=b=>{const s=rubOf(b.id),gagne=done.includes(b.id),m=s&&ST&&!VIS?quizVu(s):null,net=!!(m&&m.etoile),
       lignes=badgeEtat(gagne,net,m&&m.e,!!s&&quizTodo(s),s&&ST?quizDone(s):0,s?s.quiz.length:0);
-      return'<button class="sgame sbdg'+(gagne?" ok":"")+(net?" net":"")+'" '+(s?'data-rub':'data-play')+'="'+b.id+'"><span class="med" aria-hidden="true">'+(gagne?b.icone:'')+'</span><b>'+esc(b.nom)+'</b><i>'+lignes.map((t,i)=>'<span>'+(i&&!net&&m&&m.e?'<span class="qerr" aria-hidden="true">'+"●".repeat(Math.min(m.e,5))+'</span> ':'')+t+'</span>').join("")+'</i></button>'};
+      return'<button class="sgame sbdg'+(gagne?" ok":"")+(net?" net":"")+'" '+(s?'data-rub':'data-play')+'="'+b.id+'"><span class="med" aria-hidden="true">'+(gagne?b.icone:'')+'</span><b>'+insec(esc(b.nom))+'</b><i>'+lignes.map((t,i)=>'<span>'+(i&&!net&&m&&m.e?'<span class="qerr" aria-hidden="true">'+"●".repeat(Math.min(m.e,5))+'</span> ':'')+t+'</span>').join("")+'</i></button>'};
     /* nouveau téléphone : tant que l'équipage n'est pas reçu, on ne dit pas « premier badge » à qui en a peut-être */
     const sur=!TK||UNDECL||GOT.crew;
     return'<h3 id="mesBadges">🎖️ '+(miens.length?'Mes badges : '+miens.length+' sur '+BREVETS.length:sur?'Gagne ton premier badge':'Mes badges')+'</h3>'+
@@ -178,22 +183,28 @@ function secJeu(){const g=SEC.game,done=myBadges().mine;
    les choix des autres. Trouvée : les points, pourquoi, et combien d'équipiers ont choisi chaque
    réponse en premier (jamais qui). */
 function quizView(g,it){const txt=[it.q.bon,it.q.faux1,it.q.faux2],fini=it.pick!=null,v=fini&&ST?quizVotes(DATA.quiz,quizIds(),it.key):null,tot=v?v[0]+v[1]+v[2]:0;
-  let h='<h3>'+esc(it.q.q)+'</h3>';
+  let h='<h3>'+insec(esc(it.q.q))+'</h3>';
   if(!g.libre)h+='<div class="qclk" id="qzT">⏱ <span>'+quizChrono(g)+'</span></div>';
   h+=it.c.map((x,k)=>{const rate=it.bad.includes(x),bon=fini&&x===0;
-    return'<button class="schoix qz f'+k+(bon?' bon':rate?' non':'')+'" data-k="'+k+'"'+(fini||rate?' disabled':'')+'><i aria-hidden="true">'+(bon?"✓":rate?"✗":["▲","●","■"][k])+'</i><b>'+esc(txt[x])+'</b>'+(tot?'<span>'+v[x]+' sur '+tot+'</span>':'')+'</button>'}).join("");
-  if(fini)h+='<p class="note" role="status"><b>'+(it.bad.length?'Trouvé !':'Bien vu !')+(g.libre?'':' +'+fmtPts(QZ_OK-QZ_KO*it.bad.length))+'</b><br>'+esc(it.q.pourquoi)+'</p><button class="btn" id="qzN" data-next>'+(g.i+1<g.items.length?'Question suivante':'Voir le résultat')+'</button>';
+    return'<button class="schoix qz f'+k+(bon?' bon':rate?' non':'')+'" data-k="'+k+'"'+(fini||rate?' disabled':'')+'><i aria-hidden="true">'+(bon?"✓":rate?"✗":["▲","●","■"][k])+'</i><b>'+insec(esc(txt[x]))+'</b>'+(tot?'<span>'+v[x]+' sur '+tot+'</span>':'')+'</button>'}).join("");
+  if(fini)h+='<p class="note" role="status"><b>'+(it.bad.length?'Trouvé !':'Bien vu !')+(g.libre?'':' +'+fmtPts(QZ_OK-QZ_KO*it.bad.length))+'</b><br>'+insec(esc(it.q.pourquoi))+'</p><button class="btn" id="qzN" data-next>'+(g.i+1<g.items.length?'Question suivante':'Voir le résultat')+'</button>';
   else if(it.bad.length)h+='<p class="note" role="status"><b>Raté'+(g.libre?'':', −'+QZ_KO)+'. Essaie encore.</b></p>';
   return h}
 const SEC_TABS=[{id:"reflex",nom:"Réflexes"},{id:"regles",nom:"Règles"},{id:"vhf",nom:"VHF"},{id:"bateau",nom:"Notre bateau"}];
-/* sync : appel venu de la synchro ; on ne redessine pas un formulaire en cours de saisie. */
+/* sync : appel venu de la synchro ; on ne redessine pas sous le doigt. Un champ modifié dans la fiche du bateau garde ce
+   qu'on y a tapé, les autres prennent ce qui vient d'arriver : enregistrer ne l'écrase donc pas (#248). */
 function renderSec(sync){const P=$("secP");if(!P)return;
-  if(sync&&SEC.tab==="bateau"&&P.contains(document.activeElement))return;
+  const f0=$("boatF"),tape=f0?[...f0.elements].filter(x=>x.name&&fieldDirty(x)).map(x=>[x.name,x.value]):[];
+  if(sync&&SEC.tab==="bateau"&&P.contains(document.activeElement)){boatRecu(f0);return}
   const open=[...P.querySelectorAll("details[open]")].map(d=>d.dataset.f||d.dataset.m);
   if(VIS&&SEC.tab==="bateau")SEC.tab="reflex";
   P.innerHTML='<h2>Sécurité à bord</h2><div class="stabs">'+SEC_TABS.filter(t=>!(VIS&&t.id==="bateau")).map(t=>'<button data-sec="'+t.id+'" aria-pressed="'+(t.id===SEC.tab)+'">'+t.nom+'</button>').join("")+'</div>'+
     ({reflex:secReflex,regles:secRegles,vhf:secVhf,bateau:secBateau})[SEC.tab]();
+  if($("boatF"))tape.forEach(([n,v])=>{$("boatF").elements[n].value=v});
   open.forEach(id=>{const d=P.querySelector('[data-f="'+id+'"],[data-m="'+id+'"]');if(d)d.open=true})}
+/* un champ de la fiche a le doigt : le formulaire reste en place, seuls les champs pas touchés sont remis à jour */
+function boatRecu(f){if(!f)return;const v=boatValues(DATA.boat,BOAT_CHAMPS);
+  BOAT_CHAMPS.forEach(c=>{const x=f.elements[c.id];if(!x)return;if(!fieldDirty(x))x.value=v[c.id];x.defaultValue=v[c.id]})}
 $("secP").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.sec){SEC.tab=d.sec;renderSec()}});
 /* Une famille ouverte ou fermée le reste quand l'écran se redessine. Le clic arrive avant que le

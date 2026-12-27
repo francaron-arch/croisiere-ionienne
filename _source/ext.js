@@ -58,3 +58,4 @@
 /*@inclure ext/menu-skipper.js*/
 /*@inclure ext/usage-ecran.js*/
 /*@inclure ext/fermer.js*/
+/*@inclure ext/accueil.js*/

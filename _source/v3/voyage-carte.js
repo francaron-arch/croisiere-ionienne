@@ -12,7 +12,7 @@ const VYC={map:null,tour:0,etat:""};
 function vyProj(cadre,W,H){const[s,w,n,e]=cadre,k=Math.cos((s+n)/2*Math.PI/180),ech=Math.min(W/((e-w)*k),H/(n-s)),cx=(w+e)/2,cy=(s+n)/2;
   return(la,lo)=>[W/2+(lo-cx)*k*ech,H/2-(la-cy)*ech]}
 /* o : {cadre, points:[{a,o,n,i,nom,on}], traits:[{sorte,pts}], action, label}. Les points sont des boutons. */
-function vySvg(o){const W=360,H=300,P=vyProj(o.cadre,W,H),f=p=>P(p[0],p[1]).map(x=>x.toFixed(1)).join(",");
+function vySvg(o){const W=360,H=o.h||300,P=vyProj(o.cadre,W,H),f=p=>P(p[0],p[1]).map(x=>x.toFixed(1)).join(",");
   let h='<svg class="vymap" viewBox="0 0 '+W+' '+H+'" role="group" aria-label="'+esc(o.label)+'"><rect width="'+W+'" height="'+H+'" class="vymer"/>';
   for(const r of EUROPE)h+='<polygon class="vyterre" points="'+r.map(f).join(" ")+'"/>';
   for(const t of o.traits)h+='<polyline class="vyt vyt-'+t.sorte+'" points="'+t.pts.map(f).join(" ")+'"/>';

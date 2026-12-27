@@ -1,11 +1,9 @@
-/* Le Firebase de la recette, avec la 3.0 en préparation (#32, #395).
+/* Le Firebase de l'appli : la croisière (fb-entry.js) et les voyages de la 3.0 (#32, #395).
    Sommaire : 1. tout ce que fait fb-entry.js, inchangé  2. ce que la 3.0 y ajoute : vérifier mon compte,
    puis les voyages passés (connexion à part, accès dans voyages.js).
-   La vraie appli charge fb.js, construit depuis fb-entry.js seul : ce fichier-ci n'y entre pas, et fb.js reste
-   le même à l'octet près. La recette charge la sortie de ce fichier (_source/v3/fb/fb.js, fabriquée par
-   build_repo.py --fb). Les ajouts retrouvent la connexion déjà ouverte par fb-entry.js, par le nom de l'appli. */
+   fb.js, à la racine, est fabriqué depuis ce fichier (build_repo.py --fb). Les ajouts retrouvent la connexion déjà ouverte par fb-entry.js, par le nom de l'appli. */
 import {getApp,getApps,initializeApp} from "firebase/app";
-import {getFirestore,initializeFirestore,connectFirestoreEmulator,doc,getDocFromServer,runTransaction,waitForPendingWrites,writeBatch,onSnapshot} from "firebase/firestore";
+import {getFirestore,initializeFirestore,connectFirestoreEmulator,doc,getDocFromServer,getDocsFromServer,collection,runTransaction,waitForPendingWrites,writeBatch,onSnapshot,serverTimestamp,terminate,clearIndexedDbPersistence} from "firebase/firestore";
 import {getAuth,connectAuthEmulator,GoogleAuthProvider,signInWithPopup,signInWithCredential,linkWithCredential} from "firebase/auth";
 import {accesVoyages} from "./voyages.js";
 import {makeFire as makeFire2} from "../../fb-entry.js";
@@ -21,7 +19,7 @@ const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>re
      rien au compte anonyme de l'équipier, qui garde son prénom, ses votes et ses droits.
    - Le skipper s'y connecte avec le même compte Google que dans « Mode skipper » : Firebase lui rend alors
      le même identifiant, donc ses droits de propriétaire.
-   Ouverte seulement à la demande (3.0 allumée sur cet appareil) : éteinte, rien de plus ne démarre.
+   Ouverte seulement à la demande (« Mes voyages », le menu du skipper) : au lancement, rien de plus ne démarre.
    Rend toujours la même promesse pour un même nom ; un échec se réessaie. Le démarrage
    de la croisière ne l'attend pas.
    - Ouverte aussi sans clé d'invitation (#402) : une personne désignée n'est pas forcément de la croisière 2027.
@@ -43,9 +41,8 @@ export function ouvreVoyages(cfg,emu,name){const nom=(name||"appli")+"-voyages";
 
 export async function makeFire(cfg,K,emu,name){
   const S=await makeFire2(cfg,K,emu,name),app=name?getApp(name):getApp(),auth=getAuth(app),db=getFirestore(app),uid=auth.currentUser.uid;
-  S.v3="ion27-v3"; // repère : cherché par le test U3201, qui le refuse dans le fb.js de la vraie appli
   /* Ce que le jeton de connexion dit du compte, par oui ou non : jamais l'adresse ni l'identifiant. Sert à
-     vérifier, avant de publier les règles de la 3.0, qu'elles reconnaîtront ce compte. */
+     vérifier que les règles de la base reconnaîtront ce compte. */
   S.jeton=async()=>{const c=(await withTimeout(auth.currentUser.getIdTokenResult(true),10000)).claims,f=c.firebase||{};
     return{google:!!(f.identities&&f.identities["google.com"]),parGoogle:f.sign_in_provider==="google.com",adresse:typeof c.email==="string"&&c.email_verified===true}};
   /* Suis-je le propriétaire Google du voyage k (celui-ci par défaut), et cet appareil y est-il rattaché par le
@@ -54,6 +51,19 @@ export async function makeFire(cfg,K,emu,name){
     try{const s=await withTimeout(getDocFromServer(doc(db,b+"meta/owner")),8000);proprio=s.exists()&&s.data().uid===uid?1:0}catch(e){if(e&&e.code==="permission-denied")proprio=0}
     try{rattache=(await withTimeout(getDocFromServer(doc(db,b+"skdev/"+uid)),8000)).exists()?1:0}catch(e){if(e&&e.code==="permission-denied")rattache=0}
     return{proprio,rattache}};
+  /* Diagnostic (#469), lecture seule : ce que la base regarde avant de laisser créer un voyage. Ma fiche skippers/ existe-t-elle,
+     et suis-je propriétaire et rattaché dans la croisière qu'elle nomme (et, si c'est une recette « rec_ », dans la vraie) ?
+     {fiche, rec, nommee:{proprio, rattache}, vraie} en 1 oui, 0 non, -1 illisible. Lu sur le serveur ; la clé nommée ne sort
+     jamais d'ici. Lu par la connexion de la croisière : la connexion des voyages passés ne touche jamais à trips/. */
+  S.ficheChef=async()=>{let d;try{const s=await withTimeout(getDocFromServer(doc(db,"skippers/"+uid)),8000);d=s.exists()?s.data():null}catch(e){return{fiche:-1}}
+    const k=d&&typeof d.k==="string"&&/^[A-Za-z0-9_-]{1,80}$/.test(d.k)?d.k:"";if(!k)return{fiche:0};
+    const rec=/^rec_./.test(k),[nommee,vraie]=await Promise.all([S.chefDe(k),rec?S.chefDe(k.replace(/^rec_/,"")):null]);return{fiche:1,rec,nommee,vraie}};
+  /* Ma fiche nomme la croisière k, seulement si j'en suis le chef (#469). Sert à la recette, dont la clé n'ouvre jamais la
+     création d'un voyage : elle remet dans la fiche la croisière de la vraie appli de ce téléphone, ce que la vraie appli
+     écrit elle-même. Jamais une clé « rec_ ». Rend true si la fiche est écrite. */
+  S.ficheVers=async k=>{if(typeof k!=="string"||!/^[A-Za-z0-9_-]{1,80}$/.test(k)||/^rec_/.test(k))return false;
+    const c=await S.chefDe(k);if(c.proprio!==1||c.rattache!==1)return false;
+    await delai(runTransaction(db,async t=>{t.set(doc(db,"skippers/"+uid),{k})},{maxAttempts:1}),12000);return true};
   /* Le contenu du voyage (ticket 440) : relu sur le serveur puis remplacé en entier, dans la même transaction. « make »
      reçoit le document (ou null) et rend {doc} à écrire, ou {erreur}. Un seul essai et jamais mis en file : hors ligne,
      c'est un échec tout de suite. Une réponse trop lente porte le code « timeout » : on ne sait pas si c'est passé. */
@@ -61,16 +71,89 @@ export async function makeFire(cfg,K,emu,name){
   S.contenu=async make=>{if(navigator.onLine===false)throw{code:"unavailable"};
     try{await withTimeout(waitForPendingWrites(db),10000)}catch(_){throw{code:"unavailable"}} /* rien n'est parti */
     return delai(runTransaction(db,async t=>{const s=await t.get(cref),r=make(s.exists()?s.data():null);if(r.doc)t.set(cref,r.doc);return r},{maxAttempts:1}),15000)};
+  /* une fiche telle que la base l'a vraiment, jamais la copie du téléphone (#423) ; null si elle n'existe pas. v : un autre voyage de ce téléphone, sa clé entière */
+  S.relire=async(c,id,v)=>{const s=await withTimeout(getDocFromServer(doc(db,"trips/"+(v||K)+"/"+c+"/"+id)),10000);return s.exists()?s.data():null};
   /* le contenu seul, en direct : il arrive avant les photos rangées à côté de lui */
   S.suisContenu=(cb,rate)=>onSnapshot(cref,{includeMetadataChanges:true},s=>cb(s.exists()?s.data():null,{cache:s.metadata.fromCache,pending:s.metadata.hasPendingWrites}),rate);
   /* plusieurs écritures en un seul envoi, gardé pour plus tard sans réseau : [dossier, id, fiche ou null pour supprimer, fusion] */
   S.lot=L=>{const f=e=>{console.warn("write",e);if(S.onError)S.onError(e)};
     try{const b=writeBatch(db);L.forEach(([c,id,v,m])=>{const r=doc(db,"trips/"+K+"/"+c+"/"+id);if(v)b.set(r,v,{merge:!!m});else b.delete(r)});b.commit().catch(f)}catch(e){f(e)}};
+  /* Un second voyage à venir (ticket 441), sans recoller les règles : le propriétaire de la vraie croisière le déclare, puis
+     y pose son code, son appareil, son compte et le contenu de départ. Une écriture à la fois : les règles regardent
+     l'état d'avant. Chaque étape regarde si elle est déjà faite (coupure, réponse perdue) ; rien n'est mis en file.
+     k : clé du nouveau voyage, code : code skipper, contenu : document vérifié par l'appelant. */
+  S.creerVoyage=async(k,code,contenu)=>{const rec=name==="recette"?"rec_":"",b="trips/"+rec+k+"/",vrai=K.replace(/^rec_/,""),non=e=>!!e&&e.code==="permission-denied";
+    if(!/^[a-z0-9]{20,64}$/.test(k)||!/^[a-z0-9]{20,64}$/.test(code))throw{code:"invalid-argument"};
+    if(navigator.onLine===false)throw{code:"unavailable"};if(!S.isGoogle())throw{code:"google"};
+    const chef=await S.chefDe(vrai);if(chef.proprio<0||chef.rattache<0)throw{code:"unavailable"};
+    /* ici : chef de la croisière ouverte. Sinon (recette ouverte sur une autre clé que la vraie appli, #469), ma fiche n'est pas
+       touchée : la vraie appli y a écrit la croisière dont je suis le chef, et c'est la base qui dit oui ou non à la déclaration. */
+    const ici=!!chef.proprio&&!!chef.rattache;
+    /* undefined : lecture refusée. Pour declares/, c'est la réponse de la base quand la fiche n'existe pas. */
+    const lu=async p=>{try{const s=await delai(getDocFromServer(doc(db,p)),10000);return s.exists()?s.data():null}catch(e){if(non(e))return undefined;throw e}},
+      pose=(p,v)=>delai(runTransaction(db,async t=>{t.set(doc(db,p),v)},{maxAttempts:1}),12000),
+      h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k)))].map(x=>x.toString(16).padStart(2,"0")).join("");
+    if(!await lu("declares/"+h)){
+      /* ma fiche doit nommer la vraie croisière : la vitrine d'un autre voyage a pu la changer */
+      if(ici)await pose("skippers/"+uid,{k:vrai});
+      try{await pose("declares/"+h,{p:uid,at:serverTimestamp()})}catch(e){if(!await lu("declares/"+h))throw !ici&&non(e)?{code:"pas-chef"}:e}}
+    if(!await lu(b+"skdev/"+uid)){try{await pose(b+"meta/skkey",{code})}catch(e){if(!non(e))throw e} /* déjà posé : il ne se relit pas, l'étape suivante dira si c'est le mien */
+      try{await pose(b+"skdev/"+uid,{code})}catch(e){if(!await lu(b+"skdev/"+uid))throw non(e)?{code:"pris"}:e}}
+    const o=await lu(b+"meta/owner");if(o&&o.uid!==uid)throw{code:"pris"};
+    if(!o)try{await pose(b+"meta/owner",{uid})}catch(e){const r=await lu(b+"meta/owner");if(!r||r.uid!==uid)throw r?{code:"pris"}:e}
+    await delai(runTransaction(db,async t=>{const r=doc(db,b+"voyage/contenu");if(!(await t.get(r)).exists())t.set(r,contenu)},{maxAttempts:1}),15000);return true};
+  /* Passer ce voyage en historique (ticket 407) : la marque histoire/<empreinte de la clé ouverte>. Tant qu'elle existe, la
+     base ne laisse lire et écrire que le propriétaire. Toujours l'empreinte de K, jamais un paramètre : d'ici, on ne peut
+     toucher à aucun autre voyage. La base ne vérifie pas laquelle on supprime (la règle ne regarde que son auteur), d'où
+     le refus, en recette, d'une clé qui n'est pas celle de la recette. Rien n'est mis en file : hors ligne, tout échoue. */
+  S.histoire=(()=>{const rec=name==="recette",non=e=>!!e&&e.code==="permission-denied",at=p=>doc(db,p);let h="";
+    const emp=async k=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k)))].map(x=>x.toString(16).padStart(2,"0")).join(""),
+      ref=async()=>{if(rec!==/^rec_/.test(K))throw{code:"recette"};if(!h)h=await emp(K);return at("histoire/"+h)},
+      lu=async r=>{const s=await delai(getDocFromServer(r),10000);return s.exists()?s.data():null},
+      une=f=>delai(runTransaction(db,f,{maxAttempts:1}),12000),
+      /* rouvrir : le propriétaire suffit, comme pour la base. Après une base perdue puis remise, son appareil n'est plus rattaché
+         par le code (jamais copié), et ne peut plus l'être : il resterait enfermé dehors (#462). */
+      pret=async rouvrir=>{if(navigator.onLine===false)throw{code:"unavailable"};if(!S.isGoogle())throw{code:"google"};
+        const r=await ref(),c=await S.chefDe(K);if(c.proprio<0||!rouvrir&&c.rattache<0)throw{code:"unavailable"};if(!c.proprio||!rouvrir&&!c.rattache)throw{code:"pas-chef"};
+        if(rouvrir)return r;
+        if(rec){const v=await S.chefDe(K.replace(/^rec_/,""));if(v.proprio<0||v.rattache<0)throw{code:"unavailable"};if(!v.proprio||!v.rattache)throw{code:"pas-chef"}}
+        return r},
+      /* le lien visiteur, coupé pour de bon : la base ne laisse pas poser la marque sans cela, et une vitrine rouverte par une
+         vieille version reviendrait à l'annulation. Ma fiche désigne d'abord ce voyage (un second voyage a pu la changer). */
+      coupe=async()=>{await une(async t=>{t.set(at("skippers/"+uid),{k:K})});
+        const c=await lu(at("trips/"+K+"/conf/pub")),vk=c&&typeof c.vk==="string"&&c.vk?c.vk:"";if(!c||(c.off===true&&!vk))return;
+        let la=false;if(vk)try{la=!!await lu(at("pub/"+vk))}catch(e){if(!non(e))throw e;la=true}
+        await une(async t=>{if(la)t.delete(at("pub/"+vk));t.set(at("trips/"+K+"/conf/pub"),{vk:null,off:true,at:Date.now()})})};
+    return{
+      /* la marque sur le serveur : null, ou {p: son auteur} ; une panne remonte */
+      async etat(){const d=await lu(await ref());return d?{p:String(d.p||"")}:null},
+      /* un autre voyage de ce téléphone est-il rangé ? Lecture seule. k : sa clé entière, « rec_ » compris */
+      async etatDe(k){if(rec!==/^rec_/.test(k))throw{code:"recette"};const d=await lu(at("histoire/"+await emp(k)));return d?{p:String(d.p||"")}:null},
+      /* ôter du carnet d'origine des photos déjà effacées pour de bon de la copie : [[dossier, id]] */
+      async enlever(L){await pret(true);if(!L.every(([c,id])=>/^carnetp?$/.test(c)&&typeof id==="string"&&id&&!id.includes("/")))throw{code:"invalid-argument"};
+        for(let i=0;i<L.length;i+=400)await une(async t=>{L.slice(i,i+400).forEach(([c,id])=>t.delete(at("trips/"+K+"/"+c+"/"+id)))})},
+      /* en direct, réponses du serveur seulement : le silence ne ferme ni n'ouvre rien. Rend la fonction qui arrête. */
+      suivre(cb,rate){let fin=null,mort=false;ref().then(r=>{if(!mort)fin=onSnapshot(r,{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache&&!s.metadata.hasPendingWrites)cb(s.exists()?{p:String(s.data().p||"")}:null)},rate)}).catch(rate);return()=>{mort=true;if(fin)fin()}},
+      /* les dossiers de la croisière, relus sur le serveur : {dossier: [fiches]}. Le carnet arrive avec ses photos : long sur un réseau de port */
+      async lire(cols){try{await withTimeout(waitForPendingWrites(db),10000)}catch(_){throw{code:"unavailable"}}
+        const L=await Promise.all(cols.map(c=>delai(getDocsFromServer(collection(db,"trips/"+K+"/"+c)),240000)));return Object.fromEntries(cols.map((c,i)=>[c,L[i].docs.map(d=>({id:d.id,...d.data()}))]))},
+      /* la version du contenu en base (#440) : "" sans contenu */
+      async rev(){const d=await lu(at("trips/"+K+"/voyage/contenu"));return d&&typeof d.rev==="string"?d.rev:""},
+      async poser(){const r=await pret(),a=await lu(r);if(a){if(a.p!==uid)throw{code:"pris"};return true}
+        try{await withTimeout(waitForPendingWrites(db),10000)}catch(_){throw{code:"unavailable"}}
+        await coupe();
+        try{await une(async t=>{t.set(r,{p:uid,at:serverTimestamp()})})}catch(e){const b=await lu(r);if(!b||b.p!==uid)throw e} /* réponse perdue : on regarde */
+        return true},
+      async oter(){const r=await pret(true),a=await lu(r);if(!a)return true;if(a.p!==uid)throw{code:"pris"};
+        await coupe();
+        try{await une(async t=>{t.delete(r)})}catch(e){if(await lu(r))throw e}
+        return true},
+      /* Vider la copie Firebase de ce téléphone (équipier d'un voyage fermé). Ce qui attendait est d'abord parti ou refusé.
+         Faux : une autre fenêtre est ouverte, à refaire plus tard. Ensuite, S ne sert plus : l'appelant recharge. */
+      async vider(){await withTimeout(waitForPendingWrites(db),20000);try{await terminate(db);await clearIndexedDbPersistence(db);return true}catch(e){return!!e&&e.code==="unimplemented"}}}})();
   /* Les voyages passés : S.ouvrirVoyages() ouvre leur connexion à part et pose S.voyages ; un échec se réessaie.
      Le démarrage de la croisière ne l'attend pas. */
   S.ouvrirVoyages=()=>ouvreVoyages(cfg,emu,name).then(v=>S.voyages=v);
-  let v3=false;try{v3=localStorage.getItem("ion27:v3")==="1"}catch(_){/* stockage refusé : la 3.0 reste éteinte */}
-  if(v3)S.ouvrirVoyages().catch(()=>{/* les voyages passés seront indisponibles, l'écran propose de réessayer ; la croisière marche */});
   /* essais sur le faux Firebase seulement : relier un compte Google inventé à l'appareil, comme le fait
      « Se connecter avec Google » du mode skipper (pas de fenêtre Google dans un essai) */
   if(emu&&globalThis.V3_GOOGLE_LIE&&!S.isGoogle()){try{await linkWithCredential(auth.currentUser,GoogleAuthProvider.credential(globalThis.V3_GOOGLE_LIE));await auth.currentUser.getIdToken(true)}catch(_){/* l'essai le verra */}}

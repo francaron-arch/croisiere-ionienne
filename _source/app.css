@@ -166,12 +166,14 @@ h3.sec{font-size:17px;margin:20px 0 8px}
 .ghost{border:1.5px solid rgba(255,255,255,.6);background:rgba(255,255,255,.08);color:#fff;font:800 15px var(--fh);padding:13px 18px;border-radius:16px;cursor:pointer}
 #urgTop{display:none;position:fixed;top:max(10px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));z-index:70;border:1.5px solid rgba(255,255,255,.7);background:#a8262f;color:#fff;font:800 14px var(--fh);padding:9px 14px;border-radius:16px;cursor:pointer}
 #whoM.on~#urgTop,#nvM.on~#urgTop{display:block}
-/* petit écran : « Urgences » monte en haut de l'accueil, à la place du nom du bateau (#101) */
-@media(max-height:760px),(max-width:360px){#splash:not(.off)~#urgTop{display:block}#splash #goUrg{display:none}.sptop>span:first-child{display:none}#whoM,#nvM{padding-top:64px}#whoM>div,#nvM>div{max-height:calc(100dvh - 84px);overflow-y:auto}}
+/* « Urgences » reste en haut de l'accueil, à toutes les tailles (#479) ; le compte à rebours a la gauche */
+#splash:not(.off)~#urgTop{display:block}
+.sptop>span:first-child{display:none}
+@media(max-height:760px),(max-width:360px){#whoM,#nvM{padding-top:64px}#whoM>div,#nvM>div{max-height:calc(100dvh - 84px);overflow-y:auto}}
 /* le crédit est au pied du contenu et défile avec lui : en surimpression, il recouvrait le bas de l'accueil (#177) */
-.spcred{align-self:flex-end;margin:6px -8px 0 0;font-size:11px;opacity:.7;text-align:right}
-.dots{display:flex;gap:6px}
-.spft{display:flex;align-items:center;justify-content:space-between;gap:12px;align-self:stretch;max-width:560px}
+.spcred{font-size:10.5px;line-height:1.25;opacity:.7;min-width:0}
+.dots{display:none}
+.spft{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;align-self:stretch;max-width:520px}
 .dots i{width:22px;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}
 .dots i.on{background:#fff}
 @media(max-width:420px){#splash p{font-size:15.5px;margin:0 0 14px}}

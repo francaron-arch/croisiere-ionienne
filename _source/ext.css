@@ -3,7 +3,9 @@
 #crewB{position:relative}
 #crewB .dot{position:absolute;right:5px;top:5px;width:9px;height:9px;border-radius:5px;background:#9aa9b3;border:2px solid var(--panel)}
 #crewB .dot.ok{background:#2fa86e}#crewB .dot.wait{background:#f2a03d}#crewB .dot.off{background:#9aa9b3}
-@media(max-width:899px){#infoB span{display:none}#infoB{width:42px;padding:0;justify-content:center}}
+/* barre du haut sur téléphone : le dessin, son mot dessous (#254) */
+@media(max-width:899px){#crewB.txt,#infoB.txt{flex-direction:column;justify-content:center;gap:0;width:auto;min-width:42px;height:46px;padding:0 4px;font-size:11px;line-height:1.15}#crewB.txt .ic,#infoB.txt .ic{width:20px;height:20px}}
+@media(max-width:340px){#top{gap:4px;padding-left:5px;padding-right:5px}#top .ib.txt{padding-left:5px;padding-right:5px;font-size:13px}#crewB.txt,#infoB.txt{font-size:10.5px;min-width:38px;padding:0 2px}}
 #crewP .px{position:fixed;right:0;top:0;height:auto;z-index:6}
 #crewP .px button{background:var(--panel);color:var(--ink);border:1px solid var(--line);margin-top:max(9px,env(safe-area-inset-top))}
 @media(min-width:900px){#crewP{left:50%;top:4vh;bottom:4vh;width:min(860px,94vw);border-radius:22px;transform:translate(-50%,104vh)}#crewP.on{transform:translate(-50%,0)}#crewP .px{position:sticky;right:auto}}
@@ -95,7 +97,7 @@
 /* « Nouveau dans l'appli » (#392) */
 #nvM>div{position:relative}#nvM h2{padding-right:40px}.nvx{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;background:none;color:var(--ink);font-size:20px;cursor:pointer}
 .nvl{margin:10px 0 16px;padding-left:20px;line-height:1.4}.nvl li{margin-bottom:6px}.nvok{width:100%;min-height:46px}.nvd{width:100%;min-height:44px;border:0;background:none;color:var(--ink);font:700 15px var(--fh);text-decoration:underline;cursor:pointer}
-#todoH .pas button[data-todo="qui"]{background:var(--accent);border-color:transparent;color:var(--fonce)}
+#splash #todoH .pas button[data-todo="qui"],#todoH .pas button[data-todo="qui"]{background:var(--accent);border-color:transparent;color:var(--fonce)}
 .apropos{display:block;width:100%;min-height:46px;margin:0 0 12px}
 /* petit écran : tout doit tenir sans faire défiler */
 @media(max-height:700px){#whoM{padding-inline:10px;padding-bottom:10px}#whoM>div{padding:14px}#whoM h2{font-size:20px}.dlg .pres{gap:1px;margin:4px 0 6px}.pres li{font-size:13.5px;gap:6px}.pres i{flex-basis:auto;height:auto;background:none;font-size:13px}.dlg .presn{font-size:12px;margin:0 0 6px}#whoF{margin:2px 0 5px}#whoF input{min-height:42px}.dlg .skip{min-height:42px}}
@@ -105,7 +107,6 @@
 .hint2{font-size:13px;color:var(--muted);margin:-4px 0 12px}
 .toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;z-index:210;background:#0c2333;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;transition:all .3s;pointer-events:none;width:max-content;max-width:90vw;box-sizing:border-box}
 .toast.on{transform:translate(-50%,0);opacity:1}
-@media(max-width:899px){#crewB span{display:none}#crewB{width:42px;padding:0;justify-content:center}}
 .frm input,.frm select,.frm textarea{font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink)}
 .tg2 label{text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);font-weight:700;display:inline-flex}
 .tg2 label:has(input:checked){color:#fff}
@@ -117,15 +118,16 @@
 .tagok{display:inline-block;font-size:11.5px;font-weight:800;background:#1f7a50;color:#fff;border-radius:7px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .ghost.hl{background:#fff;color:#0a3b58;border-color:#fff}
 #ideaB{font-size:20px}
-.gal{display:flex;align-items:center;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -4px 0;padding:0 4px 6px;scrollbar-width:thin}
-.gal figure{flex:none;width:min(78vw,380px);margin:0;scroll-snap-align:start;border-radius:16px;overflow:hidden;background:var(--panel);position:relative}
-.gal img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+/* --gh : une seule hauteur pour toutes les photos, en largeur comme en hauteur : plus de vide autour (#471) */
+.gal{--gh:min(73vw,300px,60vh);display:flex;align-items:flex-start;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -4px 0;padding:0 4px 6px;scrollbar-width:thin}
+.gal figure{flex:none;width:min(86vw,380px);margin:0;scroll-snap-align:start;border-radius:16px;overflow:hidden;background:var(--panel);position:relative}
+.gal img{display:block;width:100%;height:var(--gh);object-fit:cover}
 .gal .plan img{object-fit:contain;background:#fff}
 .gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:18px 12px 8px;color:#fff;font-weight:800;font-size:13.5px;background:linear-gradient(transparent,rgba(0,0,0,.6))}
 .gal .plan figcaption{color:var(--ink);background:none;position:static;padding:6px 12px 10px}
 /* photo en hauteur et plan (#302) : entiers, plus hauts que les autres plutôt que recadrés */
-.gal figure.haut{width:min(52vw,250px,40vh)} /* 40vh : téléphone couché, elle tient sous les onglets */
-.gal figure.haut img{aspect-ratio:2/3;object-fit:contain}
+.gal figure.haut{width:calc(var(--gh)*2/3)} /* entière ; --gh plafonnée à 60vh : téléphone couché, elle tient sous les onglets */
+.gal figure.haut img{object-fit:contain}
 .specs{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))!important}
 .eq{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .eq span{background:var(--panel);border-radius:10px;padding:6px 10px;font-size:13.5px;font-weight:700}
@@ -171,7 +173,9 @@
 /* toutes les fenêtres, celles aux règles par identifiant comprises (!important) : leur case s'arrête au-dessus du bouton */
 .isEq .dlg.on{grid-template-rows:minmax(0,1fr);padding-bottom:calc(env(safe-area-inset-bottom) + 58px)!important} /* le bouton monte avec la barre du bas de l'iPhone */
 .isEq .dlg.on>div{max-height:100%!important;overflow-y:auto}
-.isEq #splash .spc{bottom:calc(env(safe-area-inset-bottom) + 56px);padding-bottom:4px!important}
+/* le bouton « Redevenir skipper » ou « Revenir » de l'aperçu garde le bas de l'écran : la barre passe au-dessus */
+.isEq #splash #accB,body:has(#apB) #splash #accB{bottom:calc(env(safe-area-inset-bottom) + 56px)}
+.isEq #splash .spc,body:has(#apB) #splash .spc{bottom:calc(var(--accH) + 56px)}
 .isVis #crewB,.isVis #ideaB,.isVis #goCrew,.isVis #goInst,.isVis .nvis,.isVis .skbar,.isVis [data-a=like],.isVis [data-a=editIdea],.isVis [data-a=delIdea],.isVis [data-a=ideaProg],.isVis [data-a=newIdea]{display:none!important}
 .lst.docs li{align-items:flex-start}.lst.docs .ib2{background:var(--panel);border:1px solid var(--line);cursor:default}
 .lst.docs .tx span{display:block}.lst.docs .dl{display:flex!important;flex-wrap:wrap;gap:10px;margin-top:3px}.lst.docs .dl em{font-style:normal}
@@ -196,21 +200,28 @@
 .xps button{display:grid;grid-template-columns:28px 1fr;gap:0 8px;width:100%;text-align:left;border:0;background:transparent;padding:9px 8px;border-radius:10px;cursor:pointer;font:inherit;color:var(--ink)}
 .xps button:hover,.xps button:focus{background:var(--panel)}
 .xps span{grid-row:span 2;font-size:20px;align-self:center}.xps small{color:var(--muted);font-size:12.5px}
-#spRet{background:rgba(3,20,31,.6)}
-#spRet[hidden]{display:none}
 /* fenêtre de la remarque (#177) : les deux choix en liste, la fenêtre défile sur petit écran sous « Urgences » */
 #retM>div{max-height:calc(100dvh - 36px);overflow-y:auto}
 #retM .retk{display:flex;gap:8px}#retM .retk label{flex:1;display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:4px 10px;border:1px solid var(--line);border-radius:12px;text-transform:none;letter-spacing:0;font-size:13.5px;line-height:1.2;color:var(--ink)}
 #retM .retk input{width:18px;height:18px;min-height:0;margin:0;flex:none}
 #retM .reti{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 @media(max-height:760px){#retM{padding-top:64px}#retM>div{max-height:calc(100dvh - 84px)}}
-.spver{display:block;border:0;background:none;color:#fff;font-size:12px;min-height:44px;padding:0 6px 0 0;cursor:pointer;white-space:nowrap}
-/* téléphone : des boutons bas, sur deux colonnes, pour tenir en peu de lignes (#280) ; 44 points au moins pour le doigt */
-@media(max-width:600px){#splash .sbt{gap:8px;align-self:stretch}#splash .sbt>button{flex:1 1 40%;position:relative;min-height:44px;justify-content:center;text-align:center;white-space:nowrap;font-size:14px;gap:6px;padding:5px 6px;border-radius:12px}
-  #splash .dots{gap:4px}#splash .dots i{width:14px}
-  @media(max-width:374px){#splash .sbt>button{font-size:12.5px;gap:4px;padding:5px 3px}#goCrew .cnt{min-width:18px;height:18px;line-height:18px;font-size:11px;padding:0 3px;margin-left:0}}
-  @media(max-width:340px){#splash .sbt>button{font-size:12px;padding:5px 1px}}
-  #splash .sbt>.cta{flex-basis:100%;font-size:16px}#splash .sbt>[hidden]{display:none}}
+.spver{display:block;flex:none;position:relative;border:0;background:none;color:#fff;font:600 12px var(--fh);min-height:24px;padding:0;margin-left:auto;cursor:pointer;white-space:nowrap}.spver::after{content:"";position:absolute;left:-8px;right:-4px;top:-14px;bottom:-6px}
+/* les deux grands boutons, l'un sous l'autre : le principal, puis « Mes voyages » (#479) */
+#splash .sbt{flex-direction:column;align-items:stretch;align-self:stretch;max-width:520px;gap:8px}
+#splash .sbt>button{justify-content:center;text-align:center;min-height:44px;padding:8px 14px;border-radius:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#splash .sbt>.cta{font-size:16px;min-height:46px;gap:8px}#splash .sbt>.cta span{min-width:0;overflow:hidden;text-overflow:ellipsis}#splash .sbt>.cta .ic{flex:none}
+/* ---------- barre du bas ---------- */
+#splash{--accH:calc(66px + env(safe-area-inset-bottom))}
+#accB{position:absolute;z-index:3;left:8px;right:8px;bottom:max(6px,env(safe-area-inset-bottom));max-width:520px;display:flex;background:rgba(6,32,47,.94);border-radius:18px;padding:4px}
+#accB button{flex:1 1 0;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:50px;border:0;background:none;color:#fff;font:800 11.5px/1.2 var(--fh);padding:2px;cursor:pointer;white-space:nowrap}
+#accB i{font-style:normal;font-size:19px;line-height:1.2}
+#accB button[hidden]{display:none}
+#accB .cnt{position:absolute;top:2px;left:calc(50% + 8px);min-width:18px;height:18px;line-height:18px;font-size:11px;padding:0 4px;margin:0}
+/* ---------- « Plus » ---------- */
+.plusl{display:grid;gap:8px;margin-bottom:12px}
+.plusl button{min-height:48px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:800 15px var(--fh);padding:8px 14px;cursor:pointer}
+.plusl button[hidden]{display:none}
 .php{position:relative;border-radius:14px;overflow:hidden;max-width:360px}.php img{display:block;width:100%;max-height:220px;object-fit:cover}
 .php span{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 5px;font-size:11px;color:#fff;background:linear-gradient(180deg,transparent,rgba(0,0,0,.65))}
 .phg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.phg button{border:0;padding:0;border-radius:10px;overflow:hidden;aspect-ratio:1;cursor:pointer;background:var(--panel)}.phg img{width:100%;height:100%;object-fit:cover;display:block}
@@ -252,7 +263,7 @@
 @media(min-width:900px){.dseg.dall,.dseg.dtop{display:none}}
 .newsb.in{max-width:none;box-shadow:none;margin:0 0 14px}
 /* accueil : jamais caché sous la barre d'adresse du navigateur, défilable si l'écran est court */
-.spc{top:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:flex-start;padding-top:max(64px,calc(env(safe-area-inset-top) + 56px))!important;scrollbar-width:none}
+.spc{top:0;bottom:var(--accH);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:flex-start;padding-top:max(64px,calc(env(safe-area-inset-top) + 56px))!important;scrollbar-width:none}
 .spc::-webkit-scrollbar{display:none}
 .spc>:first-child,.spc>#lienH:empty+*{margin-top:auto}
 .spc>*{flex:none}
@@ -265,7 +276,7 @@
    du texte dit qu'il y a une suite, la bande jaune la cache une fois arrivé en bas (#322). */
 /* une annonce passe avant les chiffres, à toutes les tailles (#320) */
 .spc:has(.newsb) .sfig{display:none}
-@media(max-height:760px){.spc:has(.newsb) :is(.cta,.ghost){padding-top:11px;padding-bottom:11px}.spc:has(.newsb) .sbt{gap:8px}.newsb{background:#ffd23f}.newsb p{max-height:4.4em;overflow-y:auto;background:linear-gradient(#ffd23f,#ffd23f) bottom/100% 12px no-repeat local,linear-gradient(transparent,rgba(59,42,0,.35)) bottom/100% 10px no-repeat scroll}}
+@media(max-height:760px){.spc:has(.newsb) :is(.cta,.ghost){padding-top:6px;padding-bottom:6px}.spc:has(.newsb) .sbt{gap:8px}.newsb{background:#ffd23f}.newsb p{max-height:4.4em;overflow-y:auto;background:linear-gradient(#ffd23f,#ffd23f) bottom/100% 12px no-repeat local,linear-gradient(transparent,rgba(59,42,0,.35)) bottom/100% 10px no-repeat scroll}}
 
 /* annonces : carrousel quand plusieurs non lues */
 .newsc{max-width:520px;margin-bottom:12px;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;max-width:100%}
@@ -276,7 +287,9 @@
 #newsS{width:100%;max-width:520px}.newsc{max-width:100%}
 .visb.hello{background:#127a8a!important}
 @media(prefers-reduced-motion:reduce){.sl img,.sl.on img{transform:none!important;transition:none!important}.sl{transition:opacity .8s ease!important}}
-.spc{padding-bottom:max(36px,calc(env(safe-area-inset-bottom) + 28px))!important}
+.spc{padding-bottom:6px!important}
+/* la place du « Bonjour » est gardée chez l'équipage : son arrivée ne pousse rien (#420) */
+.lie #splash #newsS{display:block;min-height:42px}
 
 /* recette : bandeau orange permanent, pour ne jamais la confondre avec l'appli de l'équipage */
 .isRec body::before{content:"RECETTE · données d'essai";position:fixed;z-index:9999;top:0;left:50%;transform:translateX(-50%);background:#ff7a00;color:#06202f;font:800 11px/1 system-ui,sans-serif;letter-spacing:.06em;padding:4px 12px 5px;border-radius:0 0 10px 10px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
@@ -312,9 +325,7 @@
 .cne p{margin:0 0 6px;white-space:pre-wrap}.cne small{color:var(--muted)}.cne .pa{margin-top:8px}
 
 /* ---------- escales proposées et votes (v1.20) ---------- */
-#propB{min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;box-shadow:var(--sh);padding:0 14px;font-weight:800;cursor:pointer}
-#propB[hidden]{display:none}#pinB{min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;box-shadow:var(--sh);width:44px;padding:0;font-size:18px;cursor:pointer}#pinB[hidden]{display:none}
-.mtr{display:flex;gap:8px}
+.mtr{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
 .xppb{width:100%;margin:4px 0 6px}.xpg{display:flex;gap:8px;margin:10px 0}.xpg input{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:0 12px;font:inherit}.xpg input.on{border-color:var(--ink);border-width:2px}
 #map{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}#propB[aria-pressed=true]{background:#c5316a;border-color:#c5316a;color:#fff}
 .outr{display:flex;flex-wrap:wrap;align-items:center;gap:10px;flex-basis:100%}
@@ -463,49 +474,58 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .gml:not(a){font-size:13px;color:var(--muted);align-self:center}
 .lst .ntx{white-space:pre-wrap;font-size:15px;color:var(--ink)}
 /* boutons de gauche en colonne : côte à côte, ils couvraient les escales du nord (#142) */
-@media(max-width:480px){#propB .pl{display:none}#propB{min-width:44px;padding:0 10px}.mtr{flex-direction:column;align-items:flex-start}#gpsBox{left:78px}}
+@media(max-width:899px){#gpsBox{left:84px;right:84px}}
 .propo{margin:0 0 14px}
 /* petit écran (#253) : une colonne de chaque côté (deux colonnes à droite cachaient des escales) ; 💡 passe à gauche
    (rangeIdee, carte.js). Légende ouverte : les autres boutons de gauche s'effacent, sinon elle sort de l'écran.
    Écran très bas : 💡 quitte la carte (il reste dans Équipage › Idées) et la colonne de droite se resserre. */
-.mtr #ideaB{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg);box-shadow:var(--sh);display:grid;place-items:center;padding:0;cursor:pointer}
-@media(max-width:899px) and (max-height:760px) and (min-height:451px){.mtr{flex-direction:column;align-items:flex-start}#propB .pl{display:none}#propB{min-width:44px;padding:0 10px}.mtl:has(#legend.on) .mtr>:not(#legB){display:none}#mapbox:has(#xpB.on) .mtr #ideaB{display:none}#gpsBox{left:78px}}
-/* un filtre ajoute sa puce à la colonne : sous 700 de haut, 💡 passerait sous les fiches (#253) */
-@media(max-width:899px) and (max-height:699px) and (min-height:451px){#app:has(#fltB:not([hidden])) .mtr #ideaB{display:none}}
-@media(max-width:899px) and (max-height:629px) and (min-height:451px){.mtr #ideaB{display:none}.mctl{top:2px;gap:2px}}
+@media(max-width:899px){.mtl:has(#legend.on) .mtr>:not(#legB){display:none}}
+@media(max-width:899px) and (max-height:760px) and (min-height:451px){#mapbox:has(#xpB.on) .mtr #ideaB{display:none}}
+/* le bandeau « autour d'un point » tient entre les deux colonnes (il couvrait « Zoom ») ; couché, il passe sous les rangées */
+@media(max-width:899px){#xpB{left:84px;right:84px;transform:none;flex-wrap:wrap;justify-content:center;white-space:normal}}
+@media(max-width:899px) and (max-height:450px){#xpB{top:58px}}
+/* un filtre ajoute sa puce à la colonne : sous 720 de haut, 💡 passerait sous les fiches (#253) */
+@media(max-width:899px) and (max-height:720px) and (min-height:451px){#app:has(#fltB:not([hidden])) .mtr #ideaB{display:none}}
+@media(max-width:899px) and (max-height:560px) and (min-height:451px){.mtr #ideaB{display:none}}
 @media(max-width:899px) and (max-height:450px){.mctl{display:grid;grid-template-rows:44px;grid-auto-flow:column;direction:rtl}} /* téléphone couché : une seule ligne */
+/* couché : la place est en largeur, les boutons de gauche se rangent côte à côte */
+@media(max-width:899px) and (max-height:450px) and (min-width:481px){.mtr{flex-direction:row}}
 /* écran très peu haut (#314) : les fiches s'ouvrent réduites (programme.js) et « Réduire » se range à droite et la puce du filtre à gauche, hors du milieu de la carte */
 @media(max-width:899px) and (max-height:540px){#dock>#gripRow{justify-content:flex-end}#gripRow>#fltB{margin-right:auto}}
-@media(min-width:900px) and (max-height:540px){.mtr{flex-direction:column;align-items:flex-start}#propB .pl{display:none}#propB{min-width:44px;padding:0 10px}#gpsBox{left:100px}}
+@media(min-width:900px) and (max-height:540px){#gpsBox{left:100px}}
 @media(min-width:900px){#mapbox>#fltB{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap}#mapbox:has(#xpB.on,#placeB.on:not(.pose))>#fltB{top:72px}} /* les bandeaux du haut passent d'abord */
 #gripRow>#fltB{white-space:nowrap}
 /* téléphone étroit, filtre posé : « Réduire » ne garde que sa flèche, la rangée ne mord plus sur « Recentrer » */
 @media(max-width:420px){#gripRow>#fltB{font-size:12px;padding:7px 9px}#gripRow:has(#fltB:not([hidden])) #gripT{font-size:0}#gripRow:has(#fltB:not([hidden])) #grip{gap:0}}
 @media(max-width:899px) and (max-height:340px){.mtl .scale{display:none}} /* la place manque : l'échelle cède la sienne aux boutons */
-@media(max-width:899px) and (max-height:450px){#propB .pl{display:none}#propB{min-width:44px;padding:0 10px}}
 /* accueil : invitation, à faire et nouveautés (#143, #280) */
 #todoH:empty{display:none}
 #todoH{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;max-width:520px;margin:10px 0 14px}
 #todoH button{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;border:1px solid rgba(255,255,255,.45);border-radius:14px;background:rgba(3,20,31,.62);color:#fff;font:800 15px var(--fh);padding:6px 13px;text-align:left;cursor:pointer}
-/* les pastilles : toujours une seule rangée (#412) ; l'invitation est pleine pour passer avant le reste.
-   data-serre (posé par serrePas) : 1, serrées ; 2, picto au-dessus du texte, qui passe à la ligne s'il le faut */
-#todoH .pas{display:flex;gap:4px}
-#todoH .pas button{flex:none;width:auto;justify-content:center;gap:4px;border-radius:999px;font-size:13px;padding:4px 7px;white-space:nowrap}
-#todoH .pas i{font-style:normal}
-#todoH[data-serre="1"] .pas button{flex:1 0 auto;gap:3px;font-size:12.5px;padding-left:4px;padding-right:4px}
-#todoH[data-serre="2"] .pas button{flex:1 1 auto;min-width:min-content;flex-direction:column;gap:0;border-radius:12px;font-size:11.5px;line-height:1.2;padding:4px 2px;white-space:normal;text-align:center}
-#todoH .pas button.inv{background:var(--turq);border-color:transparent;color:var(--fonce)}
+/* les pastilles : une seule rangée (#412), de la même forme quel que soit leur nombre : en ajouter une à droite ne
+   déplace ni ne redimensionne les autres (#420). Au-delà de la largeur (cas rare), la rangée glisse. */
+#todoH{width:100%;max-width:520px}
+#todoH .pas{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:3px 0}
+#todoH .pas::-webkit-scrollbar{display:none}
+#splash #todoH .pas button{flex:none;width:auto;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:48px;min-width:48px;border-radius:13px;font-size:11px;line-height:1.1;padding:2px 9px;white-space:nowrap;background:rgba(3,20,31,.6)}
+#todoH .pas i{font-style:normal;font-size:16px;line-height:1.1}
+#splash #todoH .pas button.rem span{text-align:center}
+#splash #todoH .pas button.inv{background:var(--turq);border-color:transparent;color:var(--fonce)}
+/* les libellés tiennent sur deux lignes, donc six pastilles entrent même à 320 sans rien resserrer ; les mots ne sont
+   coupés que si le texte est très agrandi, pour ne rien sortir de l'écran */
+#splash #todoH .pas button{flex:0 1 auto;white-space:normal;text-align:center;overflow-wrap:break-word}#splash #todoH .pas button span{max-width:100%}
+@media(max-width:400px){#splash #todoH .pas button{padding-left:4px;padding-right:4px;min-width:44px}#todoH .pas{gap:4px}}
+@media(max-width:340px){#splash #todoH .pas button{padding-left:1px;padding-right:1px;min-width:40px}#todoH .pas{gap:2px}}
 /* nouveautés dépliées : la ligne de chiffres laisse la place */
 .spc:has(.vul) .sfig{display:none}
-.spc:has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"])):has(.newsb) :is(h1,h1+p){display:none}
+@media(max-height:760px){.avant .spc:has(.newsb) :is(h1,h1+p){display:none}}
 /* écran court : le texte d'accueil (puis le titre) cède la place, pour que le bouton de remarque reste au
    premier écran (#177) */
 .spc:has(.vul) h1+p{display:none}
-@media(max-height:760px){.spc:has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"])) h1+p{display:none}}
-@media(max-height:640px){.spc:has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"])) h1{display:none}}
-/* des lignes « à faire » ou une annonce non lue : l'accueil peut dépasser de l'écran, « Urgences » monte en
-   haut quelle que soit la taille (#305 : la hauteur d'une annonce dépend de son texte) */
-#splash:not(.off):has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"]),#newsS .newsb)~#urgTop{display:block}#splash:has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"]),#newsS .newsb) #goUrg,#splash:has(#todoH button:not([data-todo="carnet"]):not([data-todo="qui"]),#newsS .newsb) .sptop>span:first-child{display:none}
+/* écran court avant le départ : le texte d'accueil puis le titre cèdent la place aux pastilles (#177). Décidé à
+   l'ouverture, pas à l'arrivée des données : le titre ne disparaît plus sous les yeux (#420). */
+@media(max-height:760px){.avant .spc h1+p{display:none}}
+@media(max-height:640px){.avant .spc>h1{display:none}}
 .spcred{pointer-events:none}
 #todoH .vul{display:grid;gap:4px;max-height:38svh;overflow-y:auto;overscroll-behavior:contain}
 #todoH .vul button{display:block;font-weight:500}#todoH .vul button b{overflow-wrap:anywhere}
@@ -518,7 +538,7 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 #lienH form{display:flex;gap:6px}#lienH form[hidden],#lienH button[hidden],#lienH p[hidden]{display:none}
 #splash #lienH p[hidden]{display:none}
 #lienH input{flex:1;width:0;min-height:44px;border-radius:12px;border:1px solid #fff;background:#fff;color:#0c2333;font-size:16px;padding:0 10px}
-@media(max-height:900px){#splash:not(.off):has(#lienH p)~#urgTop{display:block}#splash:has(#lienH p) #goUrg,#splash:has(#lienH p) .sptop>span:first-child{display:none}.spc:has(#lienH p) .sfig{display:none}}
+@media(max-height:900px){.spc:has(#lienH p) .sfig{display:none}}
 
 /* accueil sur téléphone debout : deux zones (#280). En haut le bonjour, les messages, la date et le titre ; en bas les pastilles et les boutons.
    Le dessin des boutons est bas, la zone qui répond au doigt garde 44 points (::after). */
@@ -527,13 +547,9 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
   #splash h1+p{display:none}
   /* « non relié » reste en haut */
   .spc>#lienH:not(:empty){margin-top:0}
-  #splash .sbt>button{min-height:38px}#splash .sbt>.cta{min-height:40px}
-  .spc>#todoH{margin-top:auto;padding-top:14px;margin-bottom:12px}
+  .spc>#todoH{margin-top:auto;padding-top:14px;margin-bottom:8px}
   .spc>#todoH:empty+.sbt{margin-top:auto;padding-top:14px}
-  .spc{padding-bottom:max(12px,calc(env(safe-area-inset-bottom) + 6px))!important}
-  .spc>.spft{margin-top:4px}.spc>.spcred{margin-top:0}
-  #splash #todoH .pas button{position:relative;min-height:36px;padding-top:2px;padding-bottom:2px}
-  #splash #todoH .pas button::after,#splash .sbt>button::after{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}
+  .spc>.spft{margin-top:6px}
 }
 
 /* téléphone couché (#284) : peu de hauteur, de la largeur. Les chiffres et le texte d'accueil s'effacent,
@@ -541,17 +557,24 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
    « Embarquer » soit à l'écran sans défiler */
 @media(orientation:landscape) and (max-height:500px){
   /* la zone qui défile commence sous « Urgences » : avec un simple retrait en haut, le message passait dessous (#329) */
-  .spc{top:max(50px,calc(env(safe-area-inset-top) + 48px));padding-top:0!important;padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
+  .spc{top:max(50px,calc(env(safe-area-inset-top) + 48px));padding-top:0!important;padding-bottom:2px!important}
   .spc .sfig,.spc h1+p{display:none}
   #splash h1{font-size:26px;max-width:none;margin-bottom:8px}
-  #splash .sbt{gap:8px}#splash .sbt>button{min-height:44px;padding:8px 14px;font-size:14px;border-radius:14px}
-  #splash .sbt>.cta{font-size:16px}
+  #splash{--accH:calc(48px + env(safe-area-inset-bottom))}
+  #accB{bottom:max(2px,env(safe-area-inset-bottom));padding:1px 4px}
+  #accB button{flex-direction:row;gap:6px;min-height:42px}
+  #splash .sbt{flex-direction:row;max-width:100%}#splash .sbt>button{flex:1 1 0;min-width:0}
+  .lie #splash #newsS{min-height:0}
+  /* couché, la hauteur manque : pastilles basses, picto à côté du texte */
+  #splash #todoH .pas button{flex-direction:row;gap:4px;min-height:38px}#splash #todoH .pas button br{display:none}
+  /* en plus, mode équipier avec une annonce : le bouton « Redevenir skipper » prend aussi sa place, les pastilles attendent */
+  .isEq .spc:has(.newsb) #todoH{display:none}
   #todoH{margin:0 0 8px}
   /* avec une annonce, la date et le titre cèdent la place et l'annonce prend la largeur : trois lignes au moins avant « OK, vu » ; au-delà de la
      place, elle défile et une ombre au bas du cadre le dit (la bande jaune la cache une fois arrivé en bas) */
-  .spc:has(.newsb) :is(h1,#newsS~.kick){display:none}.spc:has(.newsb) #todoH{margin-top:auto}#splash .newsb p{max-width:none}.newsc{max-width:100%}.newsb{padding:6px 10px;max-width:100%;background:#ffd23f}.spc .newsb p{max-height:clamp(4.4em,calc(100svh - 290px),12em);overflow-y:auto;background:linear-gradient(#ffd23f,#ffd23f) bottom/100% 12px no-repeat local,linear-gradient(transparent,rgba(59,42,0,.35)) bottom/100% 10px no-repeat scroll}
+  .spc:has(.newsb) :is(h1,#newsS~.kick){display:none}.spc:has(.newsb) #todoH{margin-top:auto}#splash .newsb p{max-width:none}.newsc{max-width:100%}.newsb{padding:6px 10px;max-width:100%;background:#ffd23f}.spc .newsb p{max-height:clamp(4.4em,calc(100svh - 338px),12em);overflow-y:auto;background:linear-gradient(#ffd23f,#ffd23f) bottom/100% 12px no-repeat local,linear-gradient(transparent,rgba(59,42,0,.35)) bottom/100% 10px no-repeat scroll}
   /* la zone perd la place du bouton (#358) : l'annonce, qui défile, cède une ligne pour que le bouton principal reste entier */
-  .isEq .spc .newsb p{max-height:clamp(2.6em,calc(100svh - 388px - env(safe-area-inset-bottom)),12em)}
+  .isEq .spc .newsb p{max-height:clamp(2.6em,calc(100svh - 440px - env(safe-area-inset-bottom)),12em)}
   #lienH{grid-template-columns:1fr auto;align-items:center;column-gap:12px;max-width:100%;margin-bottom:8px;padding:8px 12px}
   #lienH p{grid-column:1}#splash #lienH p{font-size:13px}
   #lienB{grid-column:2;grid-row:1/span 2}#lienF{grid-column:1/-1}
@@ -589,8 +612,8 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
 .cnjour i,.cnjour em{max-width:100%;margin-bottom:2px;padding:2px 8px;border-radius:8px;background:rgba(3,20,31,.7);font-style:normal;font-size:11px}
 .cnjour i{align-self:flex-start}
 .cnjour em{align-self:flex-end;font-size:13px;font-weight:800}
-.cnfrise{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 8px}
-.cnfrise button{min-height:52px;padding:4px 0;border:0;border-radius:12px;background:var(--panel);color:var(--ink);font:800 16px var(--fh);cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.cnfrise{display:flex;gap:4px;margin:0 0 8px;overflow-x:auto;position:relative;scrollbar-width:none} /* une ligne, qui défile (#473) */
+.cnfrise button{flex:1 0 40px;min-height:52px;padding:4px 0;border:0;border-radius:12px;background:var(--panel);color:var(--ink);font:800 16px var(--fh);cursor:pointer;display:flex;flex-direction:column;align-items:center}
 .cnfrise small{font-size:11px;font-weight:700}
 .cnfrise button.on{background:var(--ink);color:var(--bg)}
 .cnfrise i{width:5px;height:5px;border-radius:50%;background:var(--accent);margin-top:2px}
@@ -641,8 +664,17 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 #mapbox.vrai #seaR{display:none}
 #mapbox.monde #landG{display:none}
 #fondB{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:0 10px;font-weight:800;font-size:13px;box-shadow:var(--sh);cursor:pointer}
-#osmC{font-size:11px;background:var(--bg);border-radius:8px;padding:2px 6px;opacity:.9}
-#osmC a{color:inherit}
+/* crédit de la carte détaillée (#470) : tout en bas à droite, en petit, dans une bande à lui sous les fiches */
+#osmC{position:absolute;right:max(6px,env(safe-area-inset-right));bottom:1px;font-size:10px;line-height:13px;background:var(--bg);color:var(--ink);border-radius:6px;padding:0 5px;opacity:.9;pointer-events:auto;white-space:nowrap}
+#osmC[hidden]{display:none}#osmC a{color:inherit}
+#dock:has(#osmC:not([hidden])){padding-bottom:max(16px,env(safe-area-inset-bottom))}
+/* aperçu et mode équipier ont une barre en bas : le crédit se pose au-dessus */
+.isAp #osmC,.isEq #osmC{bottom:calc(env(safe-area-inset-bottom) + 44px)}
+#app.liste #osmC{display:none}
+/* les règles ci-dessus pèsent plus lourd que celles de la barre du bas et de la liste : on les redit */
+.isAp #dock:has(#osmC:not([hidden])),.isEq #dock:has(#osmC:not([hidden])){padding-bottom:calc(env(safe-area-inset-bottom) + 58px)}
+#app.liste #dock:has(#osmC){padding-bottom:0}
+@media(min-width:900px){#dock:has(#osmC){padding-bottom:0}#mapbox>#osmC{bottom:2px;z-index:3}}
 .fzone{width:100%;max-height:36svh;background:var(--sea);border-radius:12px;margin-bottom:10px}
 .fzone rect{fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
 #fondD progress{width:100%;height:12px}
@@ -701,3 +733,41 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
 #usB .serie .fond div{position:absolute;left:0;top:0;bottom:0}#usB .serie .fond .c{background:var(--clair)}#usB .serie .fond .f{background:var(--fort)}
 #usB .retour{display:flex;align-items:center;min-height:44px;font-weight:700}#usB .grand{font-size:40px;font-weight:900}#usB .bloc{border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:10px 0 0;margin:0}
 @media(min-width:900px){#usP{left:50%;top:4vh;bottom:4vh;width:min(600px,94vw);border-radius:22px;transform:translate(-50%,104vh)}#usP.on{transform:translate(-50%,0)}}
+
+/* ---------- boutons de la carte : un mot sous chaque dessin (#254, maquette « piste A » validée le 27/12) ---------- */
+.mtr .mb,.mctl .mb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:66px;min-height:48px;height:auto;padding:3px 2px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;box-shadow:var(--sh);font-size:19px;font-weight:800;line-height:1.1;cursor:pointer}
+.mtr .mb[hidden],.mctl .mb[hidden]{display:none}
+.mb small{font-size:11px;font-weight:800;line-height:1.15;white-space:nowrap}
+.mb svg{width:20px;height:20px}
+#legB{width:66px;padding:5px 3px;font-size:12px;line-height:1.15;text-align:center;justify-content:center;color:var(--ink)}
+#propB[aria-pressed=true]{background:#c5316a;border-color:#c5316a;color:#fff}
+#gpsB.on{background:#1a73e8;border-color:#1a73e8;color:#fff}
+/* petit téléphone : boutons plus bas, échelle masquée, « Hors ligne » quitte la carte (il reste en tête de la légende) */
+@media(max-width:360px),(max-width:899px) and (max-height:700px){
+  .mtr,.mctl{gap:3px}.mtr .mb,.mctl .mb{min-height:38px;height:38px;gap:0;padding:1px;font-size:14px;line-height:1.05}
+  .mb small{font-size:10.5px}.mb svg{width:15px;height:15px}
+  #legB{font-size:11px;padding:4px 3px}.mtl{gap:4px}.mtl .scale{display:none}
+  #gripRow>#fondB{display:none}}
+/* couché et étroit : deux rangées face à face, il faut des boutons moins larges */
+@media(max-width:660px) and (max-height:450px){.mtr .mb,.mctl .mb,#legB{width:56px}.mb small,#legB{font-size:9.5px}}
+/* audit 3.0 (#471, #475, #476) */
+/* la croix et « Accueil » ne couvrent aucun texte : dès qu'on fait défiler, un bandeau plein passe derrière */
+.panel.defile .px::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 64px);background:var(--bg);z-index:-1;pointer-events:auto} /* un toucher ne traverse pas vers un bouton caché dessous */
+.isRec .panel.defile .px::before{height:calc(env(safe-area-inset-top) + 80px)}
+#infoP.defile .px::before,#crewP.defile:has(#crT:not([hidden])) .px::before{content:none} /* la barre d'onglets fait déjà ce bandeau */
+#crewP:has(#crT[hidden]) .px{left:0;justify-content:flex-end} /* sans onglets, le bandeau prend toute la largeur */
+#crB h4{margin:20px 0 6px;font:800 16px var(--fh)}
+#crT[hidden]+#crB>:first-child{min-height:56px;padding-right:56px} /* menu Skipper : la croix à côté du titre, pas dessus */
+/* des boutons jamais collés à ce qui les suit */
+.panel .btn+p,.panel .btn+.empty,.panel .btn+figure,.panel .btn+.cnhero{margin-top:10px}
+/* le plan : son titre à côté, pour qu'il reste aussi grand que les photos sans allonger la bande */
+.gal figure.plan{display:flex;width:min(86vw,380px);height:var(--gh)}.gal .plan img{flex:none;width:calc(var(--gh)*2/3);height:var(--gh)}.gal .plan figcaption{flex:1;align-self:flex-end}
+.nw{white-space:nowrap}
+.qgo{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:0 0 12px}.qgo span{font-size:13px;font-weight:600}
+.outr.bas{justify-content:center;margin-top:28px}
+.skgrp{margin:26px 0 0;padding-top:14px;border-top:3px solid var(--line);font-size:20px}
+/* couché et très bas (320 points), à bord : le titre cède la place, pour que le bouton principal reste entier */
+@media(orientation:landscape) and (max-height:340px){.spc>h1{display:none}}
+/* couché avec une annonce (#479) : la hauteur manque depuis la barre du bas ; les pastilles attendent « OK, vu »
+   et l'annonce, selon la police du téléphone, garde la place de se lire */
+@media(orientation:landscape) and (max-height:400px){.spc:has(.newsb) #todoH{display:none}.spc .newsb p{max-height:clamp(4.4em,calc(100svh - 290px),12em)}}

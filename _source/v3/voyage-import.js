@@ -79,7 +79,7 @@ function vyImportHtml(){const I=VYE.imp||{etat:"choix"},champ='<input type="file
     (b.dejaLa?'<p class="hint2">'+b.dejaLa+' photos étaient déjà entrées, inchangées.</p>':"")+(b.gardees?'<p class="hint2">'+b.gardees+' photos retirées dans l\'appli ne sont pas revenues.</p>':"")+(b.retirees?'<p class="hint2">'+b.retirees+' photos absentes du fichier ont été retirées.</p>':"")+
     (b.corriges?'<p class="hint2">'+b.corriges+(b.corriges>1?" journées corrigées dans l\'appli sont restées":" journée corrigée dans l\'appli est restée")+'.</p>':"")+
     (b.suppose?'<p class="hint2">'+b.suppose+' points supposés : liste « À vérifier » dans le voyage.</p>':"")+refus+
-    '<p class="vytxt">Tu es seul à le voir. Pense à effacer le fichier de ton téléphone.</p><button class="btn" data-vy="ouvrir" data-id="'+esc(b.id)+'" data-imp="1">Voir le voyage</button>')+
+    '<p class="vytxt">'+(b.existait?"Les personnes que tu as désignées, s'il y en a, le lisent maintenant.":"Tu es seul à le voir.")+' Pense à effacer le fichier de ton téléphone.</p><button class="btn" data-vy="ouvrir" data-id="'+esc(b.id)+'" data-imp="1">Voir le voyage</button>')+
     ' <button class="btn s" data-vy="retour">Retour à mes voyages</button>'}
 async function vyChoisi(input){const f=input.files&&input.files[0];input.value="";if(!f||!VYE.imp||VYE.imp.encours)return;
   /* après une pause, on ne reprend sans aperçu que le MÊME voyage ; un autre fichier repasse par l'aperçu */
@@ -93,21 +93,32 @@ function vyClicImport(a){const I=VYE.imp;if(!I)return;
   if(a==="imp-go")vyImporte();
   else if(a==="imp-oui"||a==="imp-non"){const r=I.repond;I.repond=null;if(r)r(a==="imp-oui")}}
 /* l'envoi : un seul à la fois (double toucher sans effet), avancement à l'écran, pause dès que la base ne répond plus */
+/* Un refus : quelle écriture a été refusée (#469) ? etape : la dernière annoncée par le moteur (« fiche » : créer le voyage ;
+   « reprise » : il existait déjà) ; vide, le refus vient d'avant toute écriture, de l'appli et non de la base. Fonction pure. */
+function vyRefusDit(etape){return"Import en pause : "+(etape==="fiche"?"la base a refusé de créer ce voyage. « Vérifier mon compte », dans le menu du skipper, dit ce qui manque.":
+  etape==="reprise"?"la base a refusé de rouvrir ce voyage déjà entré.":etape==="contenu"?"les jours et les lieux ont été refusés.":etape==="photos"?"une photo a été refusée.":etape==="fin"?"les dernières écritures ont été refusées.":
+  "ce fichier ne peut pas entrer tel quel (un jour, un lieu ou une note trop gros, ou voyage d'une autre appli). Rien n'a été envoyé.")}
 async function vyImporte(){const I=VYE.imp,B=vyBase();if(!I||I.encours||!I.p||!B)return;
   I.encours=true;I.etat="encours";I.av="⏳ Préparation…";I.fait=0;I.total=voyCles(I.p.v.photos).length;vyDessine();
   /* écran gardé allumé si le téléphone le permet */
   let veille=null;try{veille=navigator.wakeLock?await navigator.wakeLock.request("screen"):null}catch(_){veille=null}
-  const suivi=s=>{if(VYE.imp!==I)return;I.fait=s.fait||0;I.av=s.etape==="photos"?"Photo "+(I.fait+1)+" sur "+s.total:s.etape==="fin"?"Dernières écritures…":s.etape==="contenu"?"Jours et lieux…":"⏳ Préparation…";
+  I.etape="";const suivi=s=>{if(VYE.imp!==I)return;I.etape=s.etape||"";I.fait=s.fait||0;I.av=s.etape==="photos"?"Photo "+(I.fait+1)+" sur "+s.total:s.etape==="fin"?"Dernières écritures…":s.etape==="contenu"?"Jours et lieux…":"⏳ Préparation…";
     const el=$("vyAv"),pr=$("vyPr");if(el&&I.etat==="encours"){el.textContent=I.av;pr.max=s.total||1;pr.value=I.fait}};
   try{const hex=await vyHex(new TextEncoder().encode(B.moi().uid+":"+I.p.v.voyage.cle));
+    /* Ma fiche de skipper est remise avant la création, à chaque envoi : « Reprendre » la retente aussi (#469). 25 s au plus :
+       au-delà, la base dira elle-même ce qui manque. Avec un second voyage ouvert, la fiche n'est pas la sienne : on n'y touche pas. */
+    if(!CO)await Promise.race([vyFiche().catch(()=>{/* l'import dira ce qui manque */}),new Promise(r=>setTimeout(r,25000))]);
+    if(VYE.imp!==I)return; /* fermé pendant l'attente : rien n'est créé */
     const bilan=await voyImporter(B,I.p,{hex,rec:vyRec(),quand:Date.now(),encoder:vyEncoder,empreinte:async o=>(await vyHex(o)).slice(0,32),suivi,arret:()=>VYE.imp!==I||!!I.stop,
       /* voyage déjà entré : on prévient avant tout remplacement, et on attend la réponse */
       confirmer:info=>new Promise(ok=>{if(VYE.imp!==I||I.stop){ok(false);return}I.etat="confirme";I.info=info;I.repond=ok;vyDessine()}).then(r=>{if(VYE.imp===I){I.etat="encours";vyDessine()}return r})});
     if(VYE.imp!==I)return;
     I.bilan=bilan;I.etat="fini";VYE.relire=true}
-  catch(e){if(VYE.imp!==I)return;I.bilan=e&&e.bilan;const b=I.bilan||{photos:0,dejaLa:0};
+  catch(e){if(VYE.imp!==I)return;I.bilan=e&&e.bilan;
+    /* au journal technique : le code et l'étape seulement, jamais le texte de la base (il nomme des chemins) */
+    console.warn("import en pause : "+(e&&typeof e.code==="string"?e.code:"erreur")+", étape "+(I.etape||"avant toute écriture"));const b=I.bilan||{photos:0,dejaLa:0};
     I.etat="pause";I.ou=(b.photos+b.dejaLa)+" photos sur "+I.total+" sont traitées.";I.rechoisir=!!(e&&e.code==="fichier");
     I.raison=e&&e.code==="reseau"?"Import en pause : le réseau ne répond plus.":e&&e.code==="retrait"?"Ce voyage est en cours d'effacement : finis de l'effacer d'abord, depuis sa page.":
-      e&&e.code==="fichier"?"Import en pause : le téléphone ne lit plus le fichier.":e&&e.code==="quota"?"Import en pause : la base a atteint sa limite pour aujourd'hui. Reprends demain.":"Import en pause : la base a refusé l'envoi.";VYE.relire=true}
+      e&&e.code==="fichier"?"Import en pause : le téléphone ne lit plus le fichier.":e&&e.code==="quota"?"Import en pause : la base a atteint sa limite pour aujourd'hui. Reprends demain.":e&&e.code==="refus"?vyRefusDit(I.etape):"Import en pause : la base n'a pas répondu comme prévu. Reprends dans un instant.";VYE.relire=true}
   finally{I.encours=false;if(veille)try{veille.release()}catch(_){/* déjà relâché */}}
   if(VYE.imp===I&&(vyHaut()||{}).vue==="import")vyDessine()}

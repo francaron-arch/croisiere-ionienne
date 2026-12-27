@@ -2,7 +2,7 @@
    firestore.rules telles qu'elles seront collées : le moteur d'import, de lecture et d'effacement de
    _source/v3/voyage-moteur.js y écrit et y lit pour de bon. Voyage inventé, adresses en example.com.
    Sommaire : outils (comptes, accès à la base) · L1 import complet et parité avec la base en mémoire
-              L2 qui lit quoi · L3 import coupé à chaque écriture puis repris · L4 relance · L5 effacement.
+              L2 qui lit quoi · L3 import coupé à chaque écriture puis repris · L4 relance · L5 effacement · L6 bateau.
    Lancer : npx firebase emulators:exec --project demo-ion27 "node _source/tests/lire-emu.mjs"
    L'accès à la base est le vrai (_source/v3/fb/voyages.js, fil des bases) ; voyage-memoire.js en est le double en mémoire. */
 import assert from 'node:assert/strict';
@@ -18,8 +18,8 @@ import { accesVoyages } from '../v3/fb/voyages.js';
 
 const INV = createRequire(import.meta.url)('./voyage-invente.js');
 const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout }; vm.createContext(b);
-  vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'voyage-memoire.js', 'voyage-moteur.js'].map(f => readFileSync(new URL('../v3/' + f, import.meta.url), 'utf8')).join('\n') +
-    ';Object.assign(globalThis,{voyFiltrer,voyImporter,voyLire,voyListe,voyGrande,voyEffacer,vyMemoire,voyIdDe});', b); return b; })();
+  vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'essais/voyage-memoire.js', 'voyage-histoire-regles.js', 'voyage-bateau-regles.js', 'voyage-moteur.js'].map(f => readFileSync(new URL('../v3/' + f, import.meta.url), 'utf8')).join('\n') +
+    ';Object.assign(globalThis,{batFiltre,batImporter,batRetirer,batImgId,voyFiltrer,voyImporter,voyLire,voyListe,voyGrande,voyEffacer,vyMemoire,voyIdDe});', b); return b; })();
 const plain = x => JSON.parse(JSON.stringify(x));
 const T = Date.now(), K = 'voyage-lire-' + T, CODE = 'codeskipper-test', sha = t => createHash('sha256').update(t).digest('hex');
 await declarer(K, K + '-3', K + '-4'); /* un propriétaire par voyage déclaré */
@@ -49,12 +49,12 @@ function acces(x, o = {}) {
   let ecrits = 0; const Y = accesVoyages({ db: x.db, auth: x.auth, rec: false, delai: 8000, delaiLot: 20000 });
   const ecrire = f => async (...a) => { if (o.lecturePanne) throw { code: 'unavailable' }; if (o.panne && ecrits >= o.panne.apres) throw { code: o.panne.code };
     try { const r = await f(...a.map(v => v && typeof v === 'object' ? plain(v) : v)); ecrits++; return r; } catch (e) { if (process.env.LIRE_DIT) console.log('  [écriture] ' + (e && e.code)); throw e; } };
-  return { ...Y, moi: () => Y.moi(), creer: ecrire(Y.creer), majFiche: ecrire(Y.majFiche), lot: ecrire(Y.lot), retirerAcces: ecrire(Y.retirerAcces), _panne(p) { o.panne = p; ecrits = 0; } };
+  return { ...Y, moi: () => Y.moi(), creer: ecrire(Y.creer), majFiche: ecrire(Y.majFiche), lot: ecrire(Y.lot), retirerAcces: ecrire(Y.retirerAcces), corriger: ecrire(Y.corriger), _panne(p) { o.panne = p; ecrits = 0; } };
 }
 /* tout ce que la base tient d'un voyage, lu par son propriétaire */
 async function etat(x, id) { const cols = {}; let s;
   try { s = await getDoc(doc(x.db, 'voyages/' + id)); } catch (e) { return { fiche: null, cols }; } /* pas encore de fiche : la base refuse, comme pour un voyage d'un autre */
-  for (const c of ['jours', 'lieux', 'prive', 'photos', 'grandes', 'retraits']) { const L = await getDocs(collection(x.db, 'voyages/' + id + '/' + c)); if (L.size) { cols[c] = {}; L.forEach(d => { cols[c][d.id] = d.data(); }); } }
+  for (const c of ['jours', 'lieux', 'prive', 'photos', 'grandes', 'retraits', 'traces']) { const L = await getDocs(collection(x.db, 'voyages/' + id + '/' + c)); if (L.size) { cols[c] = {}; L.forEach(d => { cols[c][d.id] = d.data(); }); } }
   return { fiche: s.exists() ? s.data() : null, cols }; }
 const IMG = 'data:image/jpeg;base64,';
 function source(v = INV.voyage(), sans = []) { const f = plain(VF.voyFiltrer(v)), images = {};
@@ -132,6 +132,17 @@ const VY = acces(sk), ID = VF.voyIdDe(sha(sk.uid + ':iles-inventees'), false);
   assert.equal(E.cols.photos.p002.cachee, true, 'photo cachée remise par la relance');
   const A = acces(ami); assert.deepEqual(plain(await VF.voyLire(A, ID, false)).photos.map(p => p.id), ['p001'], 'le désigné après relance');
   console.log('L4 relance : OK'); }
+
+/* L6 : le bateau (#488) : ajouté, remplacé, resté sans sa marque, retiré ; sous les vraies règles (la fiche garde bat:{v,nom}
+   que la base rend dans l'ordre qu'elle veut : la condition « rien n'a changé » doit quand même passer). */
+{ const images = v => ({ b01: IMG + 'G'.repeat(900 + v.length) }), bat = nom => plain(VF.batFiltre({ format: 1, nom, modele: 'Modèle inventé', blocs: [{ b: 'p', x: 'Texte inventé.' }], photos: [{ id: 'b01', mot: 'vue' }] }).b);
+  const texte = async () => (await getDoc(doc(sk.db, 'voyages/' + ID + '/traces/bateau'))).data(), traces = async () => (await getDocs(collection(sk.db, 'voyages/' + ID + '/traces'))).docs.map(d => d.id).filter(i => /^bateau/.test(i)).sort();
+  const met = async (v, vu, nom) => { const b = bat(nom), I = {}; b.photos[0].id = VF.batImgId(v, 'b01'); I[b.photos[0].id] = images(v).b01; await VF.batImporter(VY, ID, b, I, { v, vu, quand: Date.now(), suivi: () => {} }); };
+  await met('aaaaaa', '', 'Voilier inventé'); await met('bbbbbb', 'aaaaaa', 'Autre voilier'); assert.equal((await texte()).v, 'bbbbbb'); assert.equal((await traces()).length, 2, 'images du bateau d\'avant restées');
+  await VY.majFiche(ID, { bat: null }); await met('cccccc', '', 'Voilier sans marque'); assert.equal((await texte()).v, 'cccccc');
+  await VF.batRetirer(VY, ID, { vu: 'cccccc', quand: Date.now() }); assert.deepEqual(await traces(), []); assert.ok(!(await getDoc(doc(sk.db, 'voyages/' + ID))).data().bat);
+  await met('dddddd', '', 'Gardé jusqu\'à l\'effacement'); await assert.rejects(getDoc(doc(autre.db, 'voyages/' + ID + '/traces/bateau')), 'bateau lu par une personne non désignée');
+  console.log('L6 bateau : OK'); }
 
 /* L5 : effacement coupé puis repris ; fiche gardée « retirée », plus rien pour personne, accès retirés */
 { const A = acces(ami);

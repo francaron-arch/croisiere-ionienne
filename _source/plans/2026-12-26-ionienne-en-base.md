@@ -53,4 +53,5 @@ Unitaires (filtre, textes, champs, annulation, vitrine), écran sur la construct
 Constantes simples du code (région Navily, météo du large, photos d'exemple des visiteurs), titre de la page, carte du vol, listes de départ ; ajout ou retrait d'un bloc de page Infos. À reprendre aussi : l'identifiant « ionienne » et les jours attendus viennent du code ; la copie de secours est l'Ionienne ; cadre et noms de la carte, aéroport, carte détaillée et ligne « option longue » de la légende sont fixés au chargement. Tant que le contenu est en base, ne pas retirer du code une photo ou un tracé, ni changer les jours.
 
 ## Bilan
-À compléter après l'envoi.
+
+En production le 27/12 avec la 3.0.8 (étiquette `prod/20261227-173605-v3.0.8`).

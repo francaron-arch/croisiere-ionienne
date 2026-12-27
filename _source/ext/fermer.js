@@ -18,9 +18,14 @@ const fieldDirty=el=>el.type==="checkbox"||el.type==="radio"?el.checked!==el.def
   el.type==="file"||el.type==="hidden"||el.tagName==="BUTTON"?false:el.value!==el.defaultValue;
 const dirtyForms=root=>[...root.querySelectorAll('form:not(#joinF):not(#whoF):not([data-f="carnet"])')].filter(f=>[...f.elements].some(fieldDirty));
 function quitPanel(root){const l=dirtyForms(root);if(!l.length)return true;if(!confirm(QUIT_MSG))return false;l.forEach(f=>f.reset());return true}
+/* Nouveau spot ouvert depuis une journée : la croix, « retour » ou Échap font comme « Annuler », ils ramènent à la
+   journée telle que tapée (#248). Vrai : c'est fait (ou refusé), la fiche ne se ferme pas. */
+function spotRetour(){if(!(on("sheet")&&EDR&&EDR.afterDay&&$("edF")))return false;$("edF").querySelector('[data-a="cancel"]').click();return true}
 /* les fermetures demandées à la main ; celles que fait l'appli (vers une fiche, la carte) ne passent pas ici */
 function mayClose(t){
-  if((t.closest("#shX,#shB [data-xx]")||t.id==="scrim")&&xpRetour())return false;
+  if((t.closest("#shX,#shB [data-xx]")||t.id==="scrim")&&(xpRetour()||spotRetour()))return false;
+  /* une autre rubrique de Sécurité efface la fiche du bateau en cours de saisie */
+  const sb=t.closest("#secP [data-sec]");if(sb&&sb.dataset.sec!==SEC.tab)return quitPanel($("secP"));
   if(t.closest("#shX"))return quitSheet();
   if(t.closest("#crX"))return quitPanel($("crewP"));
   if(t.closest("#inX"))return quitPanel($("infoP"));
@@ -39,8 +44,8 @@ addEventListener("keydown",e=>{if(e.key!=="Escape")return;
     /* petite fenêtre ou placement au-dessus : Échap ne concerne pas le panneau */
     if(on("fondM")){e.preventDefault();e.stopImmediatePropagation();$("fondM").classList.remove("on");return}
     if(on("nvM")){e.preventDefault();e.stopImmediatePropagation();$("nvM").classList.remove("on");return}
-    if(on("whoM")||on("instM")||S.placing)return;
-    if(xpRetour()){e.preventDefault();e.stopImmediatePropagation();return}
+    if(on("whoM")||on("instM")||on("plusM")||S.placing)return;
+    if(xpRetour()||spotRetour()){e.preventDefault();e.stopImmediatePropagation();return}
     const r=$("retM")&&$("retM").classList.contains("on")?$("retM"):
     !$("sheet").classList.contains("on")?$("crewP").classList.contains("on")?$("crewP"):$("infoP").classList.contains("on")?$("infoP"):null:null;
   if(r&&!quitPanel(r)){e.preventDefault();e.stopImmediatePropagation()}},true);
@@ -52,21 +57,24 @@ addEventListener("keydown",e=>{if(e.key!=="Escape")return;
 const on=id=>!!$(id)&&$(id).classList.contains("on");
 /* de la plus haute à la plus basse : ouverte ?, comment la fermer (false : la personne a refusé) */
 const shown=id=>!!$(id)&&$(id).style.display!=="none";
+/* photo en grand : « Mes voyages » la remonte au-dessus de ses écrans (voyages-liste.js) */
+const VZCOUCHE=[()=>!!VZ,()=>vzClose()];
 const LAYERS=[
   /* les journaux (technique, versions) couvrent tout */
   [()=>shown("dbgBox"),()=>$("dbgBox").querySelector('[data-d="x"]').click()],
   [()=>shown("chgBox"),()=>{$("chgBox").style.display="none"}],
   [()=>!!CNV,()=>{CNV=null;cnView()}],
   /* photo en grand et feuille de route : plein écran, par-dessus la fiche ou le panneau */
-  [()=>!!VZ,()=>vzClose()],
+  VZCOUCHE,
   [()=>!!$("feuille"),()=>frClose()],
   [()=>on("retM"),()=>{if(quitPanel($("retM")))$("retM").classList.remove("on")}],
   [()=>on("nvM"),()=>$("nvM").classList.remove("on")],
   [()=>on("instM"),()=>$("instM").classList.remove("on")],
+  [()=>on("plusM"),()=>plusFerme()],
   [()=>on("fondM"),()=>$("fondM").classList.remove("on")],
   [()=>on("whoM"),()=>{$("whoM").classList.remove("on");afterWho=null}],
   [()=>!!S.placing,()=>$("placeX").click()],
-  [()=>on("sheet"),()=>{if(!xpRetour()&&quitSheet())closeSheet()}],
+  [()=>on("sheet"),()=>{if(!xpRetour()&&!spotRetour()&&quitSheet())closeSheet()}],
   /* « Ce qui sert » : le détail d'une fonction revient d'où l'on vient, puis l'écran se ferme */
   [()=>on("usP")&&USVUE.startsWith("f-"),()=>usVa(USRET)],
   [()=>on("usP"),()=>usFerme()],
@@ -98,7 +106,7 @@ addEventListener("popstate",()=>{
   if(APERCU&&!/[#&]ap=1(&|$)/.test(location.hash)){location.reload();return}
   /* Adresse d'un autre voyage. Entrée neuve (sans état) : un lien touché, voir hashchange (socle.js).
      Entrée déjà vue : « retour » après un lien accepté ; on ne rouvre pas l'ancien voyage, on recule encore. */
-  if(linkElsewhere()){if(history.state){history.replaceState(history.state,"",HASH0||"#k="+TK);history.back()}return}
+  if(linkElsewhere()){if(history.state){history.replaceState(history.state,"",HASH0||coAdresse());history.back()}return}
   /* le lien de son propre voyage, retouché : une page de plus, rien à fermer ni à recharger */
   if(!history.state){history.replaceState({ion:HN},"");return}
   if(HWAIT){clearTimeout(HWAIT);HWAIT=0;syncHist();return}
@@ -106,7 +114,7 @@ addEventListener("popstate",()=>{
   if(k<HN){HN=k;if(openCount()>k){const top=LAYERS.find(l=>l[0]());if(top)top[1]()}}
   syncHist()});
 {const mo=new MutationObserver(syncHist),watch=el=>mo.observe(el,{attributes:true,attributeFilter:["class"]});
-  ["sheet","infoP","crewP","usP","whoM","nvM","instM","fondM","placeB","splash"].forEach(id=>watch($(id)));
+  ["sheet","infoP","crewP","usP","whoM","nvM","instM","plusM","fondM","placeB","splash"].forEach(id=>watch($(id)));
   /* le souvenir en grand et la fenêtre de remarque sont créés à la demande, au bout de la page */
   const creee=n=>{if(n.id==="retM")watch(n);else if(n.id==="dbgBox"||n.id==="chgBox")mo.observe(n,{attributes:true,attributeFilter:["style"]})};
   ["dbgBox","chgBox"].forEach(id=>{if($(id))creee($(id))});

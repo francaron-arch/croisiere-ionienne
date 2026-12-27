@@ -1,4 +1,4 @@
-/* Voyages passés (3.0) : « Mes voyages », lecture, carte, import. Dans la seule recette. Couleurs par les variables
+/* Voyages passés (3.0) : « Mes voyages », lecture, carte, import. Couleurs par les variables
    de l'appli (clair et sombre) ; toute couleur neuve passe par light-dark(), sa version claire juste avant. */
 #vyP{z-index:60;color:var(--ink)}
 /* les deux boutons à gauche : le bouton Urgences de l'accueil garde le coin droit, au-dessus de tout */
@@ -27,7 +27,7 @@
 .vyhero .vysans{height:120px;background:linear-gradient(135deg,#0a3b58,#14a8bd)}
 .vyved{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:-6px 0 10px}.vyved img{width:100%;height:110px;object-fit:cover;border-radius:12px;display:block}
 .cnjour.vyjs{min-height:76px;color:var(--ink)}.cnjour.vyjs::after{display:none}
-.vyfr{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
+.vyfr button{flex-basis:44px}
 #vyB .vyet{margin:0 0 14px}#vyB .vyet h3{font:800 17px var(--fh);text-transform:none;letter-spacing:0;color:var(--ink);margin:0 0 2px;display:flex;align-items:center;gap:8px}
 #vyB .vyet h3 i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font:800 13px system-ui;display:grid;place-items:center;font-style:normal}
 #vyB .vyet.inc h3{color:var(--muted)}#vyB .vyet.inc h3 i{background:var(--muted)}
@@ -52,6 +52,10 @@
 .vypt.on circle:not(.vyzone){fill:#ff6a3d}.vypt text{fill:#fff;font:800 11px system-ui;pointer-events:none}
 .vypt:focus-visible{outline:3px solid var(--accent)}
 #vyFond{position:absolute;inset:0;visibility:hidden}
+/* Le moteur de carte place ses pastilles par un décalage depuis le coin haut gauche : sans ces deux règles (sa
+   feuille de style n'est pas chargée), elles se rangent l'une après l'autre sous la carte, loin de leurs lieux. */
+#vyFond{overflow:hidden}#vyFond .maplibregl-canvas{position:absolute;left:0;top:0}
+#vyFond .maplibregl-marker{position:absolute;left:0;top:0;will-change:transform}
 .vycarte.vrai #vyFond{visibility:visible}.vycarte.vrai .vymap{visibility:hidden}
 .vymk{width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:#0a3b58;color:#fff;font:800 12px system-ui;cursor:pointer;padding:0}
 .vycred{position:absolute;right:6px;bottom:4px;font-size:10px;color:var(--ink);background:var(--bg);border-radius:6px;padding:0 5px;opacity:.85}.vycred:empty{display:none}
@@ -78,7 +82,7 @@
 .vymel .btn{min-height:44px}
 .vycase{background:var(--panel);border-radius:14px;padding:8px 12px;margin:0 0 6px}.vycase label{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}.vycase input{width:24px;height:24px;flex:none}.vycase small{display:block;color:var(--muted)}
 .vygarde{background:var(--panel);border-radius:14px;padding:10px 12px;margin:12px 0}.vygarde:empty{display:none}#vyB .vygarde h3{margin-top:0}.vygarde .btn{min-height:44px;margin:0 6px 4px 0}
-.vycpt{border-top:1px solid var(--line);margin-top:18px;padding-top:8px}.vycpt .btn,.btn[data-vy="v3-fin"]{min-height:44px;margin:0 6px 4px 0}
+.vycpt{border-top:1px solid var(--line);margin-top:18px;padding-top:8px}.vycpt .btn{min-height:44px;margin:0 6px 4px 0}
 /* le bouton d'entrée, sur l'accueil */
 #goVoy{order:0}
 @media(orientation:landscape) and (max-height:480px){.cnhero.vyhero img{height:150px}.vyc,.vyct{min-height:92px}}
@@ -97,3 +101,58 @@
 .vyaj small{color:var(--muted)}.vyaj .btn{min-height:44px;margin:4px 4px 0 0}
 /* « deux doigts pour déplacer » : message anglais de la carte, sans sa feuille de style il déborde */
 #vyCarte .maplibregl-cooperative-gesture-screen{display:none}
+
+/* météo jour par jour (graphe et encadré du carnet, ext.css) et carte dans la page */
+.vygraf{margin:0 0 12px}
+/* voyage long : chaque colonne garde sa largeur et le graphe défile, au lieu de couper les mots lettre par lettre */
+.vygraf .cnbars{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(40px,1fr);min-width:max-content}
+.vygraf .cnbars button{overflow-wrap:normal;word-break:normal;white-space:nowrap;min-width:40px}.vygraf .cnbars .cnsans{white-space:normal}
+#vyB .cnjour.vyjs em{color:#fff}.vyeau{margin:0 0 10px}
+.vymini{margin:0 0 12px;cursor:pointer}.vymini .vypt text{pointer-events:none}
+/* second voyage (ticket 441) : écran d'attente, liste « À venir », ce qui n'a de sens que pour l'Ionienne */
+#coA{position:fixed;inset:0;z-index:59;overflow:auto;background:var(--bg);color:var(--ink);padding:max(60px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+#coA>*{max-width:480px;margin-left:auto;margin-right:auto}#coA h1{font:900 26px var(--fh)}#coA h2{font:900 18px var(--fh);margin-top:28px}
+/* le mot de bienvenue demande un prénom : pas pour un voyage qu'on n'a pas encore trouvé */
+body:has(#coA) :is(#whoM,#nvM,#instM){display:none!important}
+#coC{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:58px;margin:0;padding:4px 10px;border-radius:99px;background:var(--panel);color:var(--ink);font-size:12px;pointer-events:none;white-space:nowrap}#splash:not(.off)~#coC{display:none}
+.vyimp+.hint2{margin-top:14px}
+.coV{margin:0 0 10px}.coV .vyc{margin-bottom:4px}.coV .btn{min-height:44px}
+#neF{display:flex;flex-direction:column;gap:10px}#neF summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}
+html.second .flight,html.second #boatGal,html.second #boatGal+.hint2,html.second #spCred{display:none}
+/* passer en historique (ticket 407) : écran d'un voyage fermé, équipage et adresses côte à côte */
+#hiA{position:fixed;inset:0;z-index:59;overflow:auto;background:var(--bg);color:var(--ink);padding:max(60px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+#hiA>*{max-width:480px;margin-left:auto;margin-right:auto}#hiA h1{font:900 26px var(--fh)}#hiA h2{font:900 18px var(--fh);margin-top:28px}#hiA .btn{min-height:44px}
+body:has(#hiA) :is(#whoM,#nvM,#instM){display:none!important}
+.hil{list-style:none;padding:0}.hil li{border-top:1px solid var(--line);padding:12px 0}.hil p{margin:4px 0 8px;white-space:pre-line;overflow-wrap:anywhere}.hil img{display:block;max-width:100%;max-height:240px;border-radius:12px;margin:0 0 8px}
+.hiq{display:grid;grid-template-columns:1fr 1.4fr;gap:12px}.hiq h3{margin-top:0}.hiq p{overflow-wrap:anywhere}.vytx .vytxt{white-space:pre-line}
+#hiA h1:focus{outline:0}.hik{margin:0 0 14px;padding-left:20px}.hik li{margin:0 0 8px}
+.hiM #splash .sbt .ghost{padding-left:8px;padding-right:8px;font-size:14px}
+/* un petit écran cache les phrases de l'accueil : pas celle-ci */
+#splash #hiL{display:block}.hiF #urgTop{display:none!important}
+#hiL{margin:0 0 8px;font-weight:800;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+/* la page « Le bateau » d'un voyage passé (ticket 488) */
+.btpage h2{margin-top:6px!important}.btpage .gal img{cursor:zoom-in}
+.btav{background:var(--panel);border-radius:16px;padding:4px 14px 14px;margin:8px 0}
+.btgere{margin:22px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+/* l'accueil sans voyage à venir (#479) : la photo, puis ce qu'on peut ouvrir, sous le pouce */
+.accP #splash .spc>:is(.kick,#sfig,h1,h1+p,#majH,#todoH,.sbt),.accR #splash .spc>:is(#newsS,.kick,#sfig,h1,h1+p,#majH,#todoH,.sbt){display:none!important}
+.accP .sptop,.accR .sptop{display:none}
+#accP,#accR{align-self:stretch;display:flex;flex-direction:column;align-items:stretch;gap:8px;max-width:520px}
+.accP #splash .spc>#accP{margin-top:auto}.accR #splash .spc>#lienH{margin-top:auto}
+#splash #accP h1{margin:0;max-width:11ch;font-size:clamp(30px,8.5vw,46px);line-height:1.05}
+#accPL{display:grid;gap:8px}
+.accv{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;text-align:left;background:#fff;color:#0c2333;border:0;border-radius:14px;padding:7px;font:900 15px var(--fh);cursor:pointer}
+.accv img,.accv i{width:48px;height:48px;flex:none;border-radius:9px;object-fit:cover}.accv i{display:grid;place-items:center;background:#eef5f8;font-style:normal;font-size:22px}
+.accv span{min-width:0}.accv b{display:block;overflow-wrap:anywhere}.accv small{display:block;font:600 12.5px var(--fh);color:#4f6778}
+.accv em{margin-left:auto;padding-right:6px;font-style:normal}
+#accP>.cta{justify-content:center;min-height:46px;padding:10px;font-size:16px}
+.accR #splash .spc>#lienH{border:0;background:none;padding:0;margin-bottom:8px;gap:8px}
+.accR #splash #lienH h1{margin:0;max-width:12ch;font-size:clamp(30px,8.5vw,46px);line-height:1.05}
+#splash #accR>.ghost{display:flex;justify-content:center;align-items:center;min-height:46px;text-decoration:none;text-align:center;border-radius:14px;padding:8px}
+#accR>.lnk{color:#fff;min-height:44px}
+/* téléphone couché : titre sur une ligne et petit, une seule carte, pour que « Voir tous les voyages » reste
+   au-dessus de la barre */
+@media(orientation:landscape) and (max-height:500px){
+  #splash #accP h1,.accR #splash #lienH h1{font-size:24px;max-width:none}#accP h1 br{display:none}
+  #accP{gap:6px}#accPL .accv+.accv{display:none}#accPL .accv{min-height:0;padding:4px 8px}#accPL .accv img,#accPL .accv i{width:36px;height:36px}
+}

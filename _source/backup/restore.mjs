@@ -1,17 +1,20 @@
 /* Restauration : remet le voyage dans l'état d'une copie, pour tout ou pour certaines collections.
-     FIREBASE_SA='{…}' node restore.mjs <copie.json.gz> [collections séparées par des virgules | tout]
+     FIREBASE_SA='{…}' node restore.mjs <copie.json.gz> [collections séparées par des virgules | tout] [voyage]
+   voyage : le repère d'un seul (8 caractères, dans le résumé de la copie) ; absent ou « tous » : tous ceux de la copie. Les
+   autres ne bougent pas. Repère inconnu : arrêt avant toute écriture.
    Le compte de service doit avoir le droit d'écrire (rôle « Utilisateur Cloud Datastore »).
    Le workflow fait une copie de l'état actuel juste avant. Journal : nombres seulement. */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { connect, fail, revivre } from './fire.mjs';
-const { COLLECTIONS, RACINE, restorePlan, planConf, connus, ouvrir, planRole, journalRole } = createRequire(import.meta.url)('./lib.js');
+const { COLLECTIONS, RACINE, restorePlan, planConf, connus, ouvrir, planRole, journalRole, unVoyage } = createRequire(import.meta.url)('./lib.js');
 
-const [file, which = 'tout'] = process.argv.slice(2);
-if (!file) { console.error('usage : node restore.mjs <copie.json.gz> [collections|tout]'); process.exit(2); }
+const [file, which = 'tout', seul = 'tous'] = process.argv.slice(2);
+if (!file) { console.error('usage : node restore.mjs <copie.json.gz> [collections|tout] [voyage]'); process.exit(2); }
 const cols = which === 'tout' ? COLLECTIONS : which.split(',').map(s => s.trim()).filter(Boolean);
 const bad = cols.filter(c => !COLLECTIONS.includes(c)); if (bad.length) { console.error('Collections inconnues : ' + bad.join(', ')); process.exit(2); }
 let trips, venue, racine; try { ({ trips, projet: venue, racine = {} } = ouvrir(readFileSync(file), revivre)); } catch (e) { console.error(e.message); process.exit(1); }
+if (seul !== 'tous') { const un = unVoyage(trips, racine, seul); if (!un) { console.error('Aucun voyage de la copie ne porte ce repère : rien n\'est écrit.'); process.exit(2); } ({ trips, racine } = un); console.log('Un seul voyage restauré : ' + seul + '.'); }
 const total = Object.fromEntries(cols.map(c => [c, { write: 0, del: 0 }]));
 const laisses = new Set(cols), lien = { gardes: 0, fermes: 0, vues: 0 }, role = {}, complet = which === 'tout'; const rendus = {}, absents = {};
 try {

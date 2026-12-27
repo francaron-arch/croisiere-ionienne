@@ -1,6 +1,6 @@
 # Produit
 
-État au 27/12/2026. En service chez l'équipage : v2.27.15.
+État au 27/12/2026. En service chez l'équipage : v3.0.8.
 
 ## En une phrase
 
@@ -27,7 +27,7 @@ Les cinq profils ci-dessous sont des portraits types, pas des personnes réelles
 | Rêver | photos, carte, programme jour par jour, fiches des escales et balades |
 | Préparer | idées et escales proposées, votes, qui apporte quoi, résas, sac, grand quiz |
 | À bord | programme hors ligne, météo, urgences, sécurité et radio VHF, abri de la nuit, position |
-| Se souvenir | carnet de bord : « Notre semaine » avec la carte et une photo par jour, puis une page par jour |
+| Se souvenir | carnet de bord : « Notre semaine » avec la carte et une photo par jour, puis une page par jour ; après le retour, les voyages passés |
 
 Depuis les versions 2.3.0 à 2.7.0 : le programme en liste de photos, « ce qu'il te reste à faire » sur l'accueil, des notes d'équipage sur les fiches, les photos en grand, une feuille de route à imprimer, le choix clair ou sombre, ta place au quiz sous le podium, un bouton bien visible pour faire une remarque sur l'appli, des badges du jeu qu'on voit gagner et, pour le skipper, « Voir comme mes proches » : l'appli telle que ses proches la voient. L'appli ouverte sans invitation le dit dès l'accueil, reste lisible sur un téléphone ancien, et la copie du téléphone s'ouvre même si le site est en panne. Une mise à jour ne retélécharge plus que ce qui a changé : elle pèse moins sur un réseau faible.
 
@@ -54,7 +54,14 @@ Depuis les versions 2.26.0 à 2.27.3 : au **quiz**, on réessaie jusqu'à trouve
 
 Depuis les versions 2.27.4 à 2.27.15 : on perd moins de choses (une correction en cours au carnet survit à un rechargement, les remarques non parties sont toutes reproposées, une suppression faite hors ligne est annoncée) et, sans prénom choisi, un double toucher n'ouvre plus le clavier tout seul. Le reste prépare l'accueil d'autres voyages, sans rien changer à la croisière.
 
-En préparation : une **version 3.0** avec les voyages passés (🧪, à activer par le skipper, dans la recette seulement). Voir [SPECS.md](../SPECS.md), « Version 3.0 en préparation ».
+Depuis les versions 3.0.0 à 3.0.8 :
+
+- **« Mes voyages »** : les voyages passés se relisent jour par jour, avec carte, météo, photos et la page « Le bateau », par les seules personnes désignées ; on peut les garder sur son téléphone pour la mer et y ajouter une photo ou un mot ;
+- pour le skipper : préparer un **second voyage**, modifier la croisière depuis l'appli, puis la ranger en **historique** ;
+- un **accueil avec une barre en bas** (Programme, Équipage, Infos, Plus), un bouton « Aujourd'hui » à bord ;
+- une carte aux boutons nommés avec une recherche par nom, et moins de saisies perdues.
+
+Les règles : [SPECS.md](../SPECS.md), « Version 3.0 ».
 
 ## Ce qui est dehors
 
@@ -63,7 +70,7 @@ En préparation : une **version 3.0** avec les voyages passés (🧪, à activer
 - **Les notifications** sur le téléphone : il faut ouvrir l'appli.
 - **Les comptes et mots de passe** pour l'équipage : un lien suffit.
 - **Les passeports, cartes bancaires, mots de passe** : à ne jamais saisir, tout l'équipage lit les listes.
-- **Plusieurs voyages** : pas encore. Le contenu est séparé du code pour le permettre un jour.
+- **Changer les dates d'un second voyage créé, ou le supprimer** : pas encore. Il n'a pas non plus de carte détaillée hors de la zone de l'Ionienne.
 
 ## Les choix qui structurent
 

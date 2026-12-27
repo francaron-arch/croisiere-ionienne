@@ -1,6 +1,6 @@
 # Architecture technique
 
-État au 27/12/2026. En service chez l'équipage : v2.27.15.
+État au 27/12/2026. En service chez l'équipage : v3.0.8.
 
 ![Le code et sa fabrication](archi/4-code.png)
 
@@ -20,9 +20,9 @@ Aucune nouvelle dépendance n'entre sans être justifiée : un contrôle la refu
 
 ## Fabrication
 
-Les sources sont dans `_source/` : `app/` (carte, programme, fiches, infos), `ext/` (équipage et skipper), `donnees/` (le contenu du voyage, séparé du code : dates, règles d'une journée, vitesse du bateau, phrases sur le vent ; `donnees/demo/` pour la démo ; des textes et la carte restent écrits pour l'Ionienne dans le code, tickets #440 et #441), `demo-page/` (l'entrée de la démo), `usage-regles.js` (les calculs de « Ce qui sert »), `journal.json` (les groupes du journal des versions), `core.js` (les calculs et le nettoyage des données reçues).
+Les sources sont dans `_source/` : `app/` (carte, programme, fiches, infos), `ext/` (équipage et skipper), `donnees/` (le contenu du voyage, séparé du code : dates, règles d'une journée, vitesse du bateau, phrases sur le vent ; `donnees/demo/` pour la démo ; des textes et la carte restent écrits pour l'Ionienne dans le code, tickets #440 et #441), `demo-page/` (l'entrée de la démo), `v3/` (voyages passés, second voyage, historique, contenu modifiable), `usage-regles.js` (les calculs de « Ce qui sert »), `journal.json` (les groupes du journal des versions), `core.js` (les calculs et le nettoyage des données reçues).
 
-`build_repo.py` recolle le tout en **une seule page**, `index.html` (environ 960 Ko), prépare la copie hors ligne (`sw.js`) et, à la demande, `fb.js` (environ 500 Ko). Il fabrique aussi la démo (`demo/`, par `demo_page.py`). Ces fichiers sont **fabriqués** : on ne les modifie pas à la main. Le dossier `cartes/` (environ 13 Mo, zone de Naples de la démo comprise) est préparé à part par `carte_zone.py`, et n'entre pas dans la copie hors ligne ordinaire.
+`build_repo.py` recolle le tout en **une seule page**, `index.html` (environ 1,5 Mo), prépare la copie hors ligne (`sw.js`) et, à la demande, `fb.js` (environ 500 Ko). Il fabrique aussi la démo (`demo/`, par `demo_page.py`). Ces fichiers sont **fabriqués** : on ne les modifie pas à la main. Le dossier `cartes/` (environ 13 Mo, zone de Naples de la démo comprise) est préparé à part par `carte_zone.py`, et n'entre pas dans la copie hors ligne ordinaire.
 
 La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fonction (milieu), refonte (premier).
 
@@ -44,7 +44,7 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 
 - **Base** : un dossier par voyage, avec une rubrique par sujet (équipage, idées, votes, listes, résas, annonces, programme, journées, carnet, bateau, quiz…). La recette a ses dossiers à part. Détail des champs et droits : planche 5 et [firestore.rules](../firestore.rules).
 - Deux autres rubriques : les notes d'équipage et les totaux d'usage de la semaine.
-- Les règles en service prévoient déjà les **voyages passés** de la 3.0 ; la vraie appli ne s'en sert pas.
+- Les **voyages passés** sont rangés à part (`voyages/…`), lus par le skipper et les personnes désignées. Le contenu de la croisière, une fois copié dans la base par le skipper, se modifie depuis l'appli ; le code en garde une copie de secours.
 - **Téléphone** : la copie hors ligne de l'appli (une nouvelle version ne reprend que les fichiers changés), la copie locale de la base, la vraie carte si on l'a téléchargée, et de petits réglages (clé du voyage, prénom, sac, annonces vues, changements de programme déjà vus, gestes déjà comptés dans la semaine, ajout ou correction au carnet pas encore envoyé, photos comprises, remarques non parties, suppressions en attente, dernier groupe de nouveautés noté).
 - **La position GPS** : « Ma position » (carte et fiche radio) ne l'enregistre ni ne l'envoie. Seules exceptions, au carnet et pendant la croisière : le lieu noté avec une photo du jour (décochable) et « On est là » ; arrondie à environ 100 m, gardée seulement dans la zone des escales, lue par l'équipage, jamais par les visiteurs.
 - **Photos du bateau** remplacées et **livre de bord** : dans les rubriques du bateau et du carnet.
@@ -54,8 +54,8 @@ La version est dans `_source/VERSION` : correctif (dernier chiffre), nouvelle fo
 
 | Contrôle | Vérifie |
 |---|---|
-| Tests unitaires (`unit.js`) | les calculs et les filtres : 226 en 2.27.15 |
-| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 248 en 2.27.15, répartis sur 6 machines de GitHub |
+| Tests unitaires (`unit.js`) | les calculs et les filtres : 270 au catalogue en 3.0.8 |
+| Tests de bout en bout (`e2e.js`, navigateur automatique Puppeteer) | les parcours à l'écran, avec de fausses données : 274 au catalogue en 3.0.8 (plus des suites à part pour les voyages), répartis sur plusieurs machines de GitHub |
 | Faux Firebase (émulateur) | les droits, la sauvegarde et la restauration |
 | ESLint | les erreurs de code |
 | `controles.py` | secrets, dépendances, tests retirés, correctif sans test, contenu écrit dans le code |

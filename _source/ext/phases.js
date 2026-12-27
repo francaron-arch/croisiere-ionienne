@@ -129,11 +129,9 @@ $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&
 $("shB").addEventListener("submit",e=>{if(e.target.id==="ideaF"){e.preventDefault();e.stopImmediatePropagation();saveIdea()}},true);
 $("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlacing({}))};
 /* accueil selon la phase */
-(function(){const p=PHASE(),go=$("goB"),cr=$("goCrew"),arrow=go.querySelector("svg");
+(function(){const p=PHASE(),go=$("goB"),arrow=go.querySelector("svg");
   const lbl={prep:"Découvrir le programme",soon:"Découvrir le programme",trip:"Embarquer",after:"Revivre la croisière"}[p];
   go.textContent=lbl+" ";if(arrow)go.appendChild(arrow);
-  cr.textContent="Espace équipage";
-  if(p==="prep"||p==="soon")cr.classList.add("hl"); /* mis en avant, mais toujours à la même place (#275) */
   /* après la croisière, « Revivre la croisière » ouvre le carnet (#315) */
   if(p==="after"&&TK&&!VIS)go.onclick=()=>goCarnet()})();
 
@@ -146,8 +144,8 @@ function goHome(){if(!quitSheet())return;
   const sp=$("splash"),sec=$("crewP").classList.contains("on")||$("infoP").classList.contains("on");
   if(sec){sp.style.transition="none";sp.classList.remove("off");void sp.offsetWidth;sp.style.transition=""}
   VENU=false;
-  if(S.placing)endPlacing();closeSheet();closeInfo();closeCrew();usFerme();$("whoM").classList.remove("on");$("nvM").classList.remove("on");$("instM").classList.remove("on");$("scrim").classList.remove("on");
-  sp.classList.remove("off");startSlides();updInst();renderTodo();snap()}
+  if(S.placing)endPlacing();closeSheet();closeInfo();closeCrew();usFerme();$("whoM").classList.remove("on");$("nvM").classList.remove("on");$("instM").classList.remove("on");plusFerme();$("scrim").classList.remove("on");
+  sp.classList.remove("off");startSlides();updInst();renderTodo();ctaJour();if(typeof accDessine==="function")accDessine();snap()}
 document.addEventListener("click",e=>{const h=e.target.closest("[data-home]");if(h){e.preventDefault();e.stopPropagation();goHome()}},true);
 const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 function updInst(){const b=$("goInst");if(b)b.hidden=isStandalone()}
@@ -170,8 +168,9 @@ updInst();
 
 /* accueil : jour du voyage, nouveautés à préparer */
 function todayDay(){return jourLe(new Date())||null}
+/* l'onglet « Équipage » de la barre porte le nombre de votes et d'idées à voir, avant le départ */
 function updCrewBtn(){const b=$("goCrew");if(!b||!TK)return;const p=PHASE();if(p==="trip"||p==="after")return;
   const v=ME?DATA.polls.filter(x=>!x.closed&&!(x.votes&&x.votes[ME]!=null)).length:0,i=ME?DATA.ideas.filter(x=>!ideaInProg(x,PROG)&&x.by!==ME&&!(x.likes&&x.likes[ME])).length:0,n=v+i;
-  b.innerHTML='Espace équipage'+(n?' <span class="cnt">'+n+'</span>':'');b.setAttribute("aria-label","Espace équipage"+(n?", "+n+" nouveautés":""))}
+  b.innerHTML='<i>👥</i><span>Équipage</span>'+(n?'<b class="cnt">'+n+'</b>':'');b.setAttribute("aria-label","Équipage"+(n?", "+n+" nouveautés":""))}
 APRES_CREW.push(updCrewBtn);
 

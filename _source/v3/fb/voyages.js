@@ -102,6 +102,8 @@ export function accesVoyages(o){
     async etatFiche(v){if(!ici(v))return{etat:"refusee"};const f=await un(base(v));return f?{etat:"lue",fiche:f}:{etat:"refusee"}},
     async fiche(v){return ici(v)?un(base(v)):null},
     async dossier(v,c){if(!ici(v)||!nom(c))return refus();return tout(await tard(getDocsFromServer(collection(db,base(v)+"/"+c))))},
+    /* un seul document de « traces » (le bateau, une de ses images : ticket 488) ; lister ce dossier les téléchargerait toutes */
+    async trace(v,id){return ici(v)&&nom(id)?un(base(v)+"/traces/"+id):null},
     /* une personne désignée ne peut lister qu'avec les deux filtres ; le jour se trie ici (pas d'index à créer) */
     async photos(v,mien,jour){if(!ici(v))return refus();const c=collection(db,base(v)+"/photos");
       const L=tout(await tard(getDocsFromServer(mien?c:query(c,where("ouverte","==",true),where("cachee","==",false)))));

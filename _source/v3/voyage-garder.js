@@ -36,7 +36,8 @@ async function vyCompteVu(uid){if(!LS.get("ion27:vyc")||vyCompteCle()===uid)retu
 /* la fiche rangée → un voyage pour l'écran, repassé par les filtres ; null si sa forme n'est pas la nôtre */
 function vyGRelit(uid,r){if(!r||r.f!==VYGF||typeof r.id!=="string")return null;const fiche=cleanVFiche(r.fiche);if(!fiche||fiche.etat!=="complet")return null;delete fiche.proprio;
   const l=o=>Object.keys(o||{}).map(k=>Object.assign({},o[k],{id:k})),mien=r.mien===true;
-  return{id:r.id,uid,mien,copie:true,fiche,jours:cleanVJours(l(r.jours),fiche),lieux:cleanVLieux(l(r.lieux)),photos:voyVisibles(cleanVPhotos(r.photos,fiche),mien)}}
+  const bateau=fiche.bat&&r.bateau?cleanBat(r.bateau):null;
+  return{id:r.id,uid,mien,copie:true,fiche,bateau:bateau&&bateau.v===fiche.bat.v?bateau:null,jours:cleanVJours(l(r.jours),fiche),lieux:cleanVLieux(l(r.lieux)),textes:cleanVTextes(r.textes,fiche),photos:voyVisibles(cleanVPhotos(r.photos,fiche),mien)}}
 async function vyCopies(){const uid=vyCompteCle();if(!uid)return[];
   try{return(await vyGFais("readonly",o=>o("voyages").getAll(vyGPlage(uid+"/")))).map(r=>vyGRelit(uid,r)).filter(Boolean)}catch(_){return[]}}
 async function vyCopieLire(id){const uid=vyCompteCle();if(!uid)return null;
@@ -48,11 +49,22 @@ async function vyCopieImage(v,p){const uid=vyCompteCle();if(!uid||!p||(v.uid&&v.
 /* ---------- tenir à jour ----------
    v vient d'être lu sur le serveur : si ce voyage est gardé, la copie le suit. Une photo retirée, fermée ou changée en
    sort aussitôt ; une nouvelle compte comme manquante. */
-const vyGFiche=v=>({f:VYGF,id:v.id,mien:!!v.mien,fiche:v.fiche,jours:v.jours,lieux:v.lieux,photos:v.photos,quand:Date.now()});
-async function vyCopieMaj(v){const uid=vyCompteCle(),B=vyBase();if(!uid||!v||v.copie||v.uid!==uid||!B||B.moi().uid!==uid||v.fiche.etat!=="complet")return;
-  try{await vyGFais("readwrite",o=>{const k=uid+"/"+v.id,g=o("voyages").getKey(k);g.onsuccess=()=>{if(g.result===undefined)return; /* pas gardé */
-      o("voyages").put(vyGFiche(v),k);const c=o("images").getAllKeys(vyGPlage(k+"/"));c.onsuccess=()=>{for(const x of voyCopieEtat(uid,v.id,v.photos,c.result).enTrop)o("images").delete(x)}}})}
+const vyGFiche=v=>({f:VYGF,id:v.id,mien:!!v.mien,fiche:v.fiche,jours:v.jours,lieux:v.lieux,textes:v.textes||[],photos:v.photos,bateau:v.bateau||null,quand:Date.now()});
+/* le bateau (ticket 488) se garde avec le voyage : son texte dans la fiche rangée, ses photos avec les autres,
+   sous la version du bateau en guise d'empreinte. Un bateau remplacé ou retiré sort de la copie comme une photo. */
+const vyGToutes=(photos,b)=>photos.concat(b?b.photos.map(p=>({id:p.id,src:b.v,bat:true})):[]);
+/* le bateau du voyage v : déjà lu (même version) ou relu sur le serveur ; null s'il n'y en a pas ou s'il est illisible */
+async function vyGBateau(B,v,la){const m=v.fiche.bat;if(!m)return null;if(la&&la.v===m.v)return la;
+  const b=cleanBat(await voyAppel(B.trace(v.id,"bateau")));return b&&b.v===m.v?b:null}
+/* images : celles d'un bateau qu'on vient d'envoyer, rangées sans les retélécharger */
+async function vyCopieMaj(v,images){const uid=vyCompteCle(),B=vyBase();if(!uid||!v||v.copie||v.uid!==uid||!B||B.moi().uid!==uid||v.fiche.etat!=="complet")return;
+  try{const k=uid+"/"+v.id,avant=await vyGFais("readonly",o=>o("voyages").get(k));if(!avant)return; /* pas gardé */
+    let bateau=null;try{bateau=await vyGBateau(B,v,avant.bateau&&cleanBat(avant.bateau))}catch(_){/* relu à la prochaine ouverture */}
+    await vyGFais("readwrite",o=>{const g=o("voyages").getKey(k);g.onsuccess=()=>{if(g.result===undefined)return;
+      o("voyages").put(vyGFiche(Object.assign({},v,{bateau})),k);const c=o("images").getAllKeys(vyGPlage(k+"/"));c.onsuccess=()=>{for(const x of voyCopieEtat(uid,v.id,vyGToutes(v.photos,bateau),c.result).enTrop)o("images").delete(x)}}})}
   catch(_){/* la copie d'avant reste ; la prochaine ouverture recommence */}
+  if(images&&v.fiche.bat)try{const k=uid+"/"+v.id;if(await vyGFais("readonly",o=>o("voyages").getKey(k)))
+    await vyGFais("readwrite",o=>{for(const i of Object.keys(images))o("images").put(vyGOctets(images[i]),voyCleImage(uid,v.id,{id:i,src:v.fiche.bat.v}))})}catch(_){/* « Reprendre » les reprendra */}
   vyGVoir()}
 /* une photo que je viens de retirer quitte la copie, même si l'écran montrait la copie ou s'est fermé entre-temps */
 async function vyCopieSans(uid,v,p){if(!uid||!LS.get("ion27:vyc"))return;const k=uid+"/"+v;
@@ -76,15 +88,16 @@ async function vyGarde(){const v=VYE.v,B=vyBase();VYG.ask=null;if(!v||VYG.run)re
   const uid=B.moi().uid,k=uid+"/"+v.id,R=VYG.run={id:v.id,uid,fait:0,total:v.photos.length,stop:false},neuves=[];VYG.msg="";vyGDessine();
   const meme=()=>!R.stop&&!!uid&&B.moi().uid===uid;let neuf=false,fin="";
   try{
-    await vyGFais("readwrite",o=>{const g=o("voyages").getKey(k);g.onsuccess=()=>{neuf=g.result===undefined;o("voyages").put(vyGFiche(v),k)}});
+    const bateau=await vyGBateau(B,v,null),L=vyGToutes(v.photos,bateau);R.total=L.length;
+    await vyGFais("readwrite",o=>{const g=o("voyages").getKey(k);g.onsuccess=()=>{neuf=g.result===undefined;o("voyages").put(vyGFiche(Object.assign({},v,{bateau})),k)}});
     LS.set("ion27:vyc",uid);
     const la=new Set(await vyGFais("readonly",o=>o("images").getAllKeys(vyGPlage(k+"/"))));
-    for(const p of v.photos){const c=voyCleImage(uid,v.id,p);if(la.has(c)){R.fait++;continue}
+    for(const p of L){const c=voyCleImage(uid,v.id,p);if(la.has(c)){R.fait++;continue}
       if(!meme())break;vyGAvance();
       /* la photo a pu être retirée depuis le début : absente ou refusée, on passe ; le suivi en direct a corrigé la fiche */
-      let g;try{g=await voyGrande(B,v.id,p.id)}catch(e){if(e&&e.code==="refus")continue;throw e}
+      let g;try{g=p.bat?await btImage(v,p,bateau.v):await voyGrande(B,v.id,p.id)}catch(e){if(e&&e.code==="refus")continue;throw e}
       if(!g)continue;if(!meme())break;
-      await vyGFais("readwrite",(o,t)=>{const f=o("voyages").get(k);f.onsuccess=()=>{if(f.result&&f.result.photos.some(x=>x.id===p.id))o("images").put(vyGOctets(g),c);else if(!f.result){R.stop=true;t.abort()}}});
+      await vyGFais("readwrite",(o,t)=>{const f=o("voyages").get(k);f.onsuccess=()=>{if(f.result&&vyGToutes(f.result.photos,f.result.bateau).some(x=>x.id===p.id))o("images").put(vyGOctets(g),c);else if(!f.result){R.stop=true;t.abort()}}});
       neuves.push(c);R.fait++}}
   catch(e){const plein=e&&(e.name==="QuotaExceededError"||/quota/i.test(e.name+" "+e.message));
     if(R.stop)fin="";
@@ -99,7 +112,10 @@ const vyGStop=()=>{if(VYG.run)VYG.run.stop=true;VYG.ask=null;VYG.msg=""};
 /* ---------- écran (bloc « Sur ce téléphone », dans la page d'un voyage) ---------- */
 /* ce qui est vraiment rangé, compté sur les images présentes ; puis le bloc se redessine */
 async function vyGVoir(){const v=VYE.v;if(!v)return;const uid=vyCompteCle();let e=null;
-  if(uid)try{const k=uid+"/"+v.id;if(await vyGFais("readonly",o=>o("voyages").getKey(k)))e=voyCopieEtat(uid,v.id,v.photos,await vyGFais("readonly",o=>o("images").getAllKeys(vyGPlage(k+"/"))))}catch(_){/* rangement illisible */}
+  if(uid)try{const k=uid+"/"+v.id,r=await vyGFais("readonly",o=>o("voyages").get(k));
+    if(r){e=voyCopieEtat(uid,v.id,vyGToutes(v.photos,r.bateau),await vyGFais("readonly",o=>o("images").getAllKeys(vyGPlage(k+"/"))));
+      /* le bateau du voyage n'est pas dans la copie : elle n'est pas complète */
+      if(v.fiche.bat&&!(r.bateau&&r.bateau.v===v.fiche.bat.v))e.manque++}}catch(_){/* rangement illisible */}
   if(VYE.v&&VYE.v.id===v.id){VYG.etat=e?Object.assign({v:v.id},e):null;vyGDessine()}}
 function vyGDessine(){const el=$("vyG");if(el)el.innerHTML=vyGHtml()}
 function vyGAvance(){const R=VYG.run,el=$("vyGa"),p=$("vyGp");if(!R||!el)return;el.textContent=vyGTxt(R);p.value=R.fait}
@@ -123,7 +139,9 @@ async function vyGDemande(){const v=VYE.v;if(!v)return;if(VYG.run){VYG.msg="La c
   if(VYG.ask!==A)return;
   if(!ok){VYG.ask=null;VYG.msg="Ce téléphone ne permet pas de garder un voyage.";vyGDessine();return}
   let la=new Set();if(vyCompteCle())try{la=new Set(await vyGFais("readonly",o=>o("images").getAllKeys(vyGPlage(vyCompteCle()+"/"+v.id+"/"))))}catch(_){/* rien de rangé */}
-  A.poids=voyPoidsPhotos(v.photos.filter(p=>!la.has(voyCleImage(vyCompteCle(),v.id,p))));A.libre=e.quota?Math.max(0,e.quota-(e.usage||0)):0;
+  let bat=null;try{const B=vyBase();if(B)bat=await vyGBateau(B,v,null)}catch(_){/* poids sans le bateau */}
+  if(VYG.ask!==A)return;
+  A.poids=voyPoidsPhotos(vyGToutes(v.photos,bat).filter(p=>!la.has(voyCleImage(vyCompteCle(),v.id,p))));A.libre=e.quota?Math.max(0,e.quota-(e.usage||0)):0;
   /* une marge reste pour les mises à jour de l'appli et la carte de la croisière */
   A.plein=!!e.quota&&A.libre<A.poids+30e6;A.etat="";vyGDessine()}
 /* le rangement marche-t-il ? (navigation privée de certains navigateurs : non) */
@@ -156,11 +174,3 @@ async function vyVerifie(){const uid=vyCompteCle(),B=vyBase();if(!uid||!B||B.moi
 async function vyCopiesCombien(uid){if(!LS.get("ion27:vyc"))return 0;try{return await vyGFais("readonly",o=>uid?o("voyages").count(vyGPlage(uid+"/")):o("voyages").count())}catch(_){return 0}}
 async function vyCopiesOte(uid){vyGStop();if(!uid||!LS.get("ion27:vyc"))return;
   await vyGFais("readwrite",o=>{o("voyages").delete(vyGPlage(uid+"/"));o("images").delete(vyGPlage(uid+"/"))}).catch(()=>toast("Les copies gardées n'ont pas pu être effacées de ce téléphone : efface les données de ce site dans ses réglages.",9000));await vyGReste(uid);vyGVoir()}
-/* « Ne plus essayer la 3.0 » : la base entière, tous comptes confondus */
-async function vyCopiesFin(){vyGStop();if(!LS.get("ion27:vyc"))return;
-  try{const d=await vyGBase();d.close()}catch(_){/* pas ouverte */}VYG.bd=null;
-  /* bloquée par un autre onglet : il la lâche (onversionchange) et elle s'efface juste après */
-  const ok=await new Promise(r=>{try{const q=indexedDB.deleteDatabase(vyGNom());q.onsuccess=q.onblocked=()=>r(true);q.onerror=()=>r(false)}catch(_){r(false)}});
-  /* ratée : la marque reste (on sait qu'il y a des copies) et la personne est prévenue */
-  /* une vraie fenêtre : la page se recharge juste après, un message en bas d'écran ne se verrait pas */
-  if(ok)LS.set("ion27:vyc",null);else alert("Les copies gardées n'ont pas pu être effacées de ce téléphone : efface les données de ce site dans ses réglages.")}

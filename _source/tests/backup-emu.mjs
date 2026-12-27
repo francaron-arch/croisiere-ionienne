@@ -3,6 +3,7 @@
      npx firebase emulators:exec --project demo-ion27 "node _source/tests/backup-emu.mjs"
    (firebase et firebase-tools installés par npm, NODE_PATH si besoin.) */
 import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -239,6 +240,17 @@ await admin('voyages/' + V1 + '/photos/p1', { vis: true }); execFileSync('node',
 // second fichier impossible à écrire : la copie de la croisière existe, l'alerte est posée
 mkdirSync(join(tmp, 'plein.voyages.json.gz')); writeFileSync(join(tmp, 'plein.voyages.json.gz', 'x'), ''); 
 assert.match(execFileSync('node', [join(B, 'backup.mjs'), join(tmp, 'plein.json.gz')], { env, encoding: 'utf8', stdio: 'pipe' }), /n'ont pas pu être copiés/); assert.ok(existsSync(join(tmp, 'plein.json.gz')) && existsSync(join(tmp, 'plein.voyages.json.gz.alerte')));
+
+// 5 bis. un seul voyage restauré (#441) : l'autre ne bouge pas, dossiers de la racine compris ; repère inconnu : rien n'est écrit
+{ const DEUX = 'secondvoyage456', kh2 = createHash('sha256').update(DEUX).digest('hex'), b2 = 'trips/' + DEUX, deux = join(tmp, 'deux.json.gz'), { repere } = createRequire(import.meta.url)('../backup/lib.js'), rep1 = repere(KEY), rep2 = repere(DEUX);
+  const seul = r => execFileSync('node', [join(B, 'restore.mjs'), deux, 'tout', r], { env: { ...env, BASE_VIDE: 'true' }, encoding: 'utf8', stdio: 'pipe' });
+  await admin(b2 + '/crew/zoe', { name: 'Zoé' }); await admin(b2 + '/news/n1', { t: 'Avant', at: 1 }); await admin('declares/' + kh2, { p: 'x' }); await admin(base + '/news/n1', { t: 'Annonce', at: 1 });
+  const j = execFileSync('node', [join(B, 'backup.mjs'), deux], { env, encoding: 'utf8', stdio: 'pipe' }); assert.ok(j.includes('repère ' + rep1) && j.includes('repère ' + rep2) && !j.includes(DEUX), j);
+  const change = async () => { for (const b of [base, b2]) { await admin(b + '/news/n1', { t: 'Après', at: 2 }); await admin(b + '/news/neuf', { t: 'Neuve', at: 3 }); } await admin('declares/' + kh2); };
+  const etat = async b => [(await lire(b + '/news/n1')).t.stringValue, !!(await lire(b + '/news/neuf'))];
+  await change(); for (const r of ['00000000', 'Tous', '']) assert.throws(() => seul(r), e => e.status === 2 && /rien n'est écrit/.test(e.stderr)); assert.deepEqual([await etat(base), await etat(b2)], [['Après', true], ['Après', true]]);
+  seul(rep1); assert.deepEqual([await etat(base), await etat(b2)], [['Annonce', false], ['Après', true]], 'le second voyage a bougé'); assert.equal(await lire('declares/' + kh2), null, 'la déclaration du second voyage a bougé');
+  await change(); const l = seul(rep2); assert.deepEqual([await etat(base), await etat(b2)], [['Après', true], ['Avant', false]], 'l\'Ionienne a bougé'); assert.ok(await lire('declares/' + kh2)); assert.ok(!l.includes(DEUX) && !l.includes('Zoé')); }
 
 // 6. base vide : la sauvegarde échoue au lieu de produire une copie vide
 await fetch('http://127.0.0.1:8085/emulator/v1/projects/demo-ion27/databases/(default)/documents', { method: 'DELETE' });

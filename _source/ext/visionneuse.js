@@ -5,9 +5,9 @@
 var VZ=null; /* {l:[{src,alt,mot,cred,slot}], i, de:image touchée, pre:photo à confirmer} ; var : lu par fermer.js */
 const vzLegende=f=>{const c=f&&f.querySelector("figcaption");return c?c.textContent.replace(/ ↗/g,""):""};
 /* au bateau, la légende décrit la photo et le crédit est commun ; dans une fiche, la légende est le crédit */
-function vzItem(im){const f=im.closest("figure"),g=im.closest("#boatGal");
+function vzItem(im){const f=im.closest("figure"),g=im.closest("#boatGal,.batgal"); /* .batgal : bateau d'un voyage passé */
   return g?{src:im.src,alt:im.alt,mot:vzLegende(f),cred:f.dataset.cred||g.dataset.cred||"",slot:im.dataset.slot||""}:{src:im.src,alt:im.alt,mot:"",cred:vzLegende(f)}}
-function vzOpen(im){usage("photo");const g=im.closest("#boatGal"),l=g?[...g.querySelectorAll("img")]:[im];
+function vzOpen(im){usage("photo");const g=im.closest("#boatGal,.batgal"),l=g?[...g.querySelectorAll("img")]:[im];
   VZ={l:l.map(vzItem),i:l.indexOf(im),de:im};vzView();$("vzV").querySelector('[data-v="x"]').focus({preventScroll:true})}
 function vzView(){let v=$("vzV");if(!VZ){if(v)v.remove();return}
   if(!v){v=document.createElement("div");v.id="vzV";v.setAttribute("role","dialog");v.setAttribute("aria-modal","true");v.setAttribute("aria-label","Photo en grand");document.body.appendChild(v);v.onclick=vzClick;vzGestes(v)}
