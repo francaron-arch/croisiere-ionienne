@@ -2044,6 +2044,18 @@ T('E43', 'Infos : la demande de prénom ne recouvre ni les urgences ni une fiche
   ok(await cls(p, '#whoM', 'on'), 'prénom jamais demandé ensuite');
   return p;
 });
+T('E506', 'Installer : grand bouton, ou case de la barre sur écran court, sans repousser le bouton principal (#506)', async () => {
+  const db = { news: { n1: { t: 'Pensez à l’assurance annulation avant le 15 mars et à m’envoyer vos pièces d’identité, merci à tous.', at: Date.now() } } };
+  let p;
+  for (const [width, height] of [[320, 568], [568, 320], [640, 360], [390, 664]]) {
+    p = await page({ width, height, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db });
+    const r = await p.evaluate(() => { const vu = s => getComputedStyle(document.querySelector(s)).display !== 'none';
+      return { grand: vu('#instB'), barre: vu('#instT'), cta: document.getElementById('goB').getBoundingClientRect().bottom, bas: document.getElementById('accB').getBoundingClientRect().top }; });
+    ok(height > 600 ? r.grand && !r.barre : !r.grand && r.barre, width + '×' + height + ' : bouton d\'installation ' + JSON.stringify(r));
+    ok(r.cta <= r.bas + 1, width + '×' + height + ' : bouton principal sous la barre ' + JSON.stringify(r)); await shot(p, 'E506-' + width + 'x' + height);
+  }
+  return p;
+});
 T('E44', 'Accueil 360 × 640 avec une annonce non lue : « Urgences » visible sans défiler', async () => {
   const db = { news: { n1: { t: 'Pensez à prendre l’assurance annulation avant le 15 mars et à m’envoyer vos pièces d’identité, merci à tous.', at: Date.now() } } };
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { db });

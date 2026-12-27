@@ -98,7 +98,10 @@
 /* accueil : impossible à manquer tant que l'appli n'est pas installée */
 .instb{margin-bottom:6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:8px;align-self:stretch;max-width:520px;min-height:52px;flex:none;border:3px solid #fff;border-radius:16px;background:#ffd23f;color:#06202f;font:900 18px var(--fh);padding:8px 12px;cursor:pointer}
 .instb small{flex-basis:100%;font-size:13px;font-weight:800}.instb[hidden],.isVis .instb{display:none}
-@media(max-height:760px){.instb{min-height:44px;font-size:16px;padding:4px 10px;border-width:2px}.instb small{font-size:12px}}
+/* écran court ou téléphone couché : le grand bouton poussait « Découvrir le programme » sous la barre. Il devient
+   alors une case jaune dans la barre du bas, toujours à l'écran sans rien prendre en hauteur. */
+#accB #instT{background:#ffd23f;color:#06202f;border-radius:14px}.isVis #accB #instT{display:none}
+@media(max-height:600px){.instb{display:none}.spc>#todoH:empty~.sbt{margin-top:auto;padding-top:14px}}
 .dlg .presn{font-size:13px;margin:0 0 12px}
 .dlg .qui{font-weight:800;color:var(--ink);margin:0 0 2px;font-size:16px}
 #whoF{flex-wrap:nowrap;margin:6px 0 8px}#whoF input{flex:1 1 0;min-width:0}

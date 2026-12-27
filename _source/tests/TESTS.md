@@ -398,6 +398,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E50 | Épingle depuis la carte (bouton, appui long), genres en plus et genre tapé, photo du coin, banque d'images occupée | auto |
 | E42 | Idée écartée pendant que sa fiche est ouverte : message, pas d'erreur | auto |
 | E43 | La demande de prénom ne recouvre ni les urgences ni une fiche | auto |
+| E506 | Installer : grand bouton, ou case de la barre sur écran court, sans repousser le bouton principal (#506) | auto |
 | E44 | Accueil 360 × 640 avec annonce non lue : « Urgences » visible sans défiler | auto |
 | E45 | Carnet : publier garde la correction pas encore reçue ; hors ligne, message et rien de publié | auto |
 | E3670 | Carnet : la correction du skipper refusée après coup lui est rendue (proposition et page publiée), sans rien republier ni écraser une saisie en cours (#367) | auto |
