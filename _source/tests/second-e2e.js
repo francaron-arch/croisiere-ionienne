@@ -184,8 +184,11 @@ T('E4428', '« Mes voyages » : deux voyages dans la liste et sur la carte ; ret
 T('E4429', 'Voyage retiré puis rejoint dans la même fenêtre : il se rouvre ; rien de lui ne restait sur le téléphone', async () => {
   const p = await tel(); await ouvre(p, lien, ion('eq', second()), 4000); ok(await titre(p) === RESUME.nom, 'ouvert'); await p.evaluate(k => { localStorage.setItem('ion27:s:' + k, 'codeinvente1'); localStorage.setItem('ion27:brevet:' + k, '["quiz"]'); }, K2);
   await mesVoyages(p); await clic(p, '[data-vy="aller-ote"]', 2500); ok(await titre(p) !== RESUME.nom, 'retour à l’Ionienne');
-  const reste = await p.evaluate(k => Object.keys(localStorage).filter(x => x.includes(k) && !/^rec:ion27db:/.test(x)), K2); ok(!reste.length, 'restes : ' + reste);
-  await p.evaluate(l => window.COT.rejoint(l), BASE + '/index.html' + lien); await sleep(4500); ok(await titre(p) === RESUME.nom && !await p.$('#coA'), 'ne se rouvre plus : ' + await txt(p, '#coA')); return p;
+  const reste = await p.evaluate(k => Object.keys(localStorage).filter(x => x.includes(k) && !/^rec:ion27db:/.test(x)), K2); ok(!reste.length, 'restes : ' + reste); ok(await note(p, 'ion27:me:' + K1) === 'paul' && await note(p, 'ion27:garde:' + K1) === '1', 'notes de l’Ionienne effacées');
+  await p.evaluate(l => window.COT.rejoint(l), BASE + '/index.html' + lien); await sleep(4500); ok(await titre(p) === RESUME.nom && !await p.$('#coA'), 'ne se rouvre plus : ' + await txt(p, '#coA'));
+  /* un visiteur : ses notes portent « pub- » ; un souvenir pas encore parti n'est jamais effacé */
+  const q = await tel(); await ouvre(q, '#x=pub/' + V2 + '&v3=1', ion('eq', { ['ion27:pub:' + V2]: JSON.stringify(VITRINE), ['ion27:sac:pub-' + V2]: '["gourde"]', ['ion27:cnp:' + V2]: '{}' }), 4000);
+  await mesVoyages(q); await clic(q, '[data-vy="aller-ote"]', 2500); ok(await note(q, 'ion27:sac:pub-' + V2) === null && await note(q, 'ion27:pub:' + V2) === null && await note(q, 'ion27:cnp:' + V2) === '{}', 'notes du visiteur'); return p;
 });
 T('E4430', '« Ne plus essayer la 3.0 » après un lien reçu : elle reste éteinte, l’Ionienne s’ouvre', async () => {
   const p = await tel(); await ouvre(p, lien, ion('eq', second()), 4000); ok(await titre(p) === RESUME.nom, 'ouvert'); await mesVoyages(p); await clic(p, '[data-vy="v3-fin"]', 3000);

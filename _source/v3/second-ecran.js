@@ -72,8 +72,9 @@ function coRetire(o){const x=coListe().find(y=>y.q===o.q&&y.k===o.k);if(!x)retur
   coRange(coListe().filter(y=>coId(y)!==coId(x)));
   ["ion27:cv:"+tripPath(x.k,!!window.RECETTE),"ion27:cvp:"+x.k].forEach(c=>["",":av",":es",":ko",":non"].forEach(s=>LS.set(c+s,null)));
   /* tout ce que ce téléphone gardait de lui porte sa clé à la fin du nom : code, prénom, dernier programme, vitrine, badges,
-     sac. En recette, les noms commencent par « rec: », ajouté tout seul par la page. Une remarque pas encore partie reste. */
-  try{Object.keys(localStorage).forEach(n=>{const k=window.RECETTE?/^rec:/.test(n)?n.slice(4):"":n;if(/^ion27:(?!ret[bl]:)/.test(k)&&(k.endsWith(":"+x.k)||k.endsWith(":rec_"+x.k)))COL.pose(k,null)})}catch(_){/* stockage refusé : rien n'y est */}
+     sac. En recette, les noms commencent par « rec: », ajouté tout seul par la page. Restent : une remarque ou une correction de souvenir pas
+     encore partie, et la coupure de vitrine pas confirmée, qui empêche de la republier. */
+  try{Object.keys(localStorage).forEach(n=>{const k=window.RECETTE?/^rec:/.test(n)?n.slice(4):"":n;if(/^ion27:(?!(ret[bl]|cnp|pubcut):)/.test(k)&&[":",":rec_",":pub-"].some(d=>k.endsWith(d+x.k)))COL.pose(k,null)})}catch(_){/* stockage refusé : rien n'y est */}
   if(COL.lit("ion27:ici")===coId(x))COL.pose("ion27:ici",null);
   if(CO&&coId(CO)===coId(x))coVers(null);else vyDessine()}
 /* prises des essais d'écran (second-e2e.js), en mode démo seulement */

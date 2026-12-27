@@ -770,7 +770,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Quand un autre voyage est ouvert, aucune donnée de l'Ionienne ne se voit : titre, accueil, légende, jours, urgences, budget, sac, partage. Sans copie sur le téléphone et sans réseau, un écran d'attente le dit.
 - Chaque voyage garde son prénom, ses votes, ses badges, son sac et ses propositions affichées ; revenir à l'Ionienne les retrouve. Les badges d'avant restent à l'Ionienne, même si la mise à jour arrive en ouvrant un autre voyage. Prêter son téléphone dans un autre voyage n'y donne pas ses badges.
 - Une fenêtre rechargée garde son voyage. L'icône rouvre le dernier voyage d'équipage ouvert.
-- « Retirer de ce téléphone » enlève un second voyage de la liste et tout ce que le téléphone gardait de lui (prénom, code, badges, sac) ; rien n'est effacé en base. Son lien le rouvre.
+- « Retirer de ce téléphone » enlève un second voyage de la liste avec le prénom, le code, le dernier programme, les badges et le sac gardés sur le téléphone ; un brouillon de carnet, une remarque ou une correction pas encore partis y restent. Rien n'est effacé en base. Son lien le rouvre.
 - « Ne plus essayer la 3.0 » rouvre l'Ionienne, même après un lien reçu.
 - Le bateau s'appelle « nom du bateau » tant que le skipper n'a pas rempli sa fiche. Sur un petit écran, l'accueil donne les dates du voyage.
 - Base dans la zone de l'Ionienne : la carte détaillée reste proposée. Hors de cette zone, la carte montre des côtes simplifiées et le dit.
