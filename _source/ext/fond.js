@@ -145,12 +145,15 @@ function fondSuit(){const m=FOND.map;if(!m||!S.vb)return;
 /* ---------- bouton, fenêtre et crédit ---------- */
 function fondCredit(){const c=$("osmC");c.hidden=!FOND.map;
   c.innerHTML='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>'+(FOND.monde===2?' · OpenFreeMap © OpenMapTiles':'')}
+/* Le crédit de la carte détaillée se tient tout en bas à droite, sous les fiches ; sur grand écran elles sont
+   à côté, il va donc dans le coin de la carte (#470) */
+{const large=matchMedia("(min-width:900px)"),poser=()=>$(large.matches?"mapbox":"dock").append($("osmC"));large.addEventListener("change",poser);poser()}
 /* la zone, dessinée sur la carte de l'appli */
 function fondApercu(){const zone=zoneVoyage(),z=zoneRect(zone.bbox),m=z.w*.25,v=[z.x-m,z.y-m,z.w+2*m,z.h+2*m];
   return'<svg class="fzone" viewBox="'+v.join(" ")+'" role="img" aria-label="'+esc("Zone téléchargée : "+zone.nom)+'">'+$("landG").innerHTML+'<rect x="'+z.x+'" y="'+z.y+'" width="'+z.w+'" height="'+z.h+'"/></svg>'}
 function fondDessine(){const b=$("fondB"),l=$("fondL");if(!b)return;
   if(window.DEMO){b.hidden=true;fondCredit();return} /* rien à télécharger ni à gérer */const ok=fondPossible(),pret=!!FOND.marque,maj=pret&&!fondAJour();
-  b.hidden=!ok||pret&&!maj&&!FOND.encours;b.textContent=FOND.encours?"⬇ "+Math.floor(100*FOND.fait/FOND.total)+" %":maj?"↻ Carte":"⬇ Carte"; /* court : « Mettre à jour » couvrait « recadrer » ; la légende et la fenêtre le disent */
+  b.hidden=!ok||pret&&!maj&&!FOND.encours;b.textContent=FOND.encours?"⬇ "+Math.floor(100*FOND.fait/FOND.total)+" %":maj?"↻ Hors ligne":"⬇ Hors ligne"; /* « Carte » est déjà le bouton de la vue (#254) ; court : « Mettre à jour » couvrait « recadrer » */
   if(l){l.hidden=!ok;l.textContent=maj?"Carte détaillée : à mettre à jour":pret?"Carte détaillée ✓ : gérer":FOND.encours?"Carte détaillée : en cours…":"Carte détaillée : télécharger"}
   fondCredit();if($("fondM").classList.contains("on"))fondFenetre()}
 function fondFenetre(){const pret=!!FOND.marque,maj=pret&&!fondAJour(),total=fondVoulu().reduce((s,f)=>s+f[1],0);

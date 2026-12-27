@@ -4,6 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.27.15
 
+## 3.0.2 · 27/12
+- Carte : un mot sous chaque bouton, « Légende et filtres », et « à quai » pour le samedi.
+- La loupe cherche un lieu par son nom ; « autour d'un point » est juste dessous.
+- Plus de repère caché sous un bouton, le crédit de la carte descend en bas, et des escales et des traits posés à terre sont remis sur l'eau.
+
 ## 3.0.1 · 27/12
 - Si « Mes voyages » ne peut pas s'ouvrir, la croisière s'ouvre quand même, et l'appli dit ce qui manque.
 - Fiche de la base : elle explique comment partir d'ailleurs.

@@ -29,7 +29,14 @@ const actPts=d=>seqOf(d).map(i=>BY[i]).filter(o=>isAct(o)&&(o.day!=="long"||S.lo
 const dayView=id=>{const d=eff(DAY[id]),pts=d.segs.flatMap(k=>ROUTES[k]).concat(d.segs.length?actPts(d):[]);if(!pts.length){
   /* un jour sans trajet a son cadre dans le voyage ; sans lui, et dans la démo de Naples, on cadre ses escales */
   const c=!window.CADRE_CARTE&&VOYAGE.cadres&&VOYAGE.cadres[id===VOYAGE.roles.dernier?"dernier":"premier"];
-  return c?fitPts(c.map(p=>[p.la,p.lo]),1.5):fitPts(d.stops.filter(i=>BY[i]).flatMap(i=>[[BY[i].la-.03,BY[i].lo-.03],[BY[i].la+.03,BY[i].lo+.03]]),1.2)}return fitPts(pts,1)};
+  return c?fitPts(c.map(p=>[p.la,p.lo]),1.5):fitPts(d.stops.filter(i=>BY[i]).flatMap(i=>[[BY[i].la-.03,BY[i].lo-.03],[BY[i].la+.03,BY[i].lo+.03]]),1.2)}/* aucun repère du jour sous un bouton de la carte (#470) */
+  /* repères du jour : ses escales et les bouts de ses trajets (le mouillage d'où l'on part n'est pas dans la journée) */
+  const reperes=seqOf(d).filter(i=>BY[i]&&(BY[i].day!=="long"||S.long)).map(i=>[BY[i].la,BY[i].lo]).concat(d.segs.flatMap(k=>[ROUTES[k][0],ROUTES[k][ROUTES[k].length-1]]));
+  return degage(fitPts(pts,1),reperes.map(p=>P(p[0],p[1])))};
+/* les boutons des deux colonnes, mesurés à l'écran ; la légende ouverte ne compte pas */
+function degage(v,pts){const[W]=size(),o=svg.getBoundingClientRect(),
+  boutons=[...document.querySelectorAll(".mtl>.scale,#legB,.mtr>button,.mctl>button")].map(e=>e.getBoundingClientRect()).filter(b=>b.width).map(b=>({x:b.x-o.x,y:b.y-o.y,w:b.width,h:b.height}));
+  return cadreLibre(pts,v,W,size()[1]-ob(),boutons)};
 const stopView=id=>{const o=BY[id];if(isAct(o)&&o.path)return fitPts(o.path,1.2+(o.span||3)/4);if(isAct(o))return centerOn(o.la,o.lo,Math.max(4,(o.span||3)*1.6));return centerOn(o.la,o.lo,Math.max(5,Math.min(9,S.vb?S.vb.w:9)))};
 function zoomAt(f,cx,cy){const v=S.vb,[W]=size(),px=v.x+cx/W*v.w,py=v.y+cy/W*v.w;setV({x:px-(px-v.x)*f,y:py-(py-v.y)*f,w:v.w*f})}
 /* pendant un placement, on zoome autour de l'épingle (#333) */

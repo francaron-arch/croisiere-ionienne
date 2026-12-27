@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer})', box);
+  ';Object.assign(globalThis,{suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -2695,4 +2695,36 @@ test('U4076 lecture seule (#462) : une méthode inconnue est arrêtée d\'office
   VF.hiEnveloppe(S, () => rangee, m => m === 'add' ? 'faux' : undefined, m => notes.push(m));
   await assert.rejects(async () => S.neuve(), e => e.code === 'historique'); assert.equal(S.add('x'), 'faux'); assert.equal(S.isGoogle(), true); assert.deepEqual(fait, []); assert.deepEqual(notes, []);
   rangee = false; S.neuve(); assert.equal(S.add('x'), 'id'); assert.deepEqual(fait, ['neuve', 'x']); assert.deepEqual(notes, ['add']);
+});
+test('U470 cadrage : un repère du jour ne reste pas sous un bouton de la carte (#470)', () => {
+  const W = 320, bas = 250, boutons = [{ x: 8, y: 8, w: 66, h: 200 }, { x: 246, y: 8, w: 66, h: 170 }];
+  const v = { x: 100, y: 100, w: 32 }, ecran = (vue, p) => [(p[0] - vue.x) * W / vue.w, (p[1] - vue.y) * W / vue.w];
+  const monde = (x, y) => [v.x + x * v.w / W, v.y + y * v.w / W];
+  /* rien de caché : la vue prévue, sans la toucher */
+  assert.equal(C.cadreLibre([monde(160, 120), monde(120, 200)], v, W, bas, boutons), v);
+  /* un départ sous la colonne de gauche et une arrivée sous celle de droite */
+  const pts = [monde(30, 100), monde(290, 150), monde(160, 230)], u = C.cadreLibre(pts, v, W, bas, boutons);
+  assert.notEqual(u, v);
+  for (const p of pts) {
+    const [a, b] = ecran(u, p);
+    assert.ok(a >= 15 && a <= W - 15 && b >= 15 && b <= bas - 15, 'hors champ : ' + [a, b]);
+    for (const o of boutons) assert.ok(Math.hypot(a - Math.max(o.x, Math.min(a, o.x + o.w)), b - Math.max(o.y, Math.min(b, o.y + o.h))) >= 15, 'sous un bouton : ' + [a, b]);
+  }
+  /* aucune place possible (tout l'écran est pris) : la vue prévue reste */
+  assert.equal(C.cadreLibre(pts, v, W, bas, [{ x: 0, y: 0, w: W, h: bas }]), v);
+});
+
+test('U373 repères et bouts de trait sur l\'eau : escales corrigées, traits au bout des escales, carte détaillée (#373)', () => {
+  const R = path.join(__dirname, '..'), M = require('./fond-mer.js'), lire = f => fs.readFileSync(path.join(R, 'donnees', f + '.js'), 'utf8');
+  const zone = /fichier:"([^"]+\.pmtiles)"/.exec(lire('zones'))[1];
+  const fond = M.ouvrir(path.join(R, '..', zone));
+  const b = vm.createContext({});
+  vm.runInContext(['voyage', 'photos', 'itineraire', 'escales'].map(lire).join('\n') + ';globalThis.ids={escales:STOPS0,trajets:SEGS}', b);
+  const { escales, trajets } = plain(b.ids), de = new Map(escales.map(s => [s.id, [s.la, s.lo]]));
+  /* Vassiliki : 10 m, c'est le quai. Un bout de trait à plus de 300 m de son escale est une erreur (Foki : 290 m, dans l'anse) */
+  assert.deepEqual(escales.filter(s => ['nuit', 'bain', 'port'].includes(s.type) && s.id !== 'vassiliki' && fond.terre(s.la, s.lo)).map(s => s.id), []);
+  const routes = JSON.parse(fs.readFileSync(path.join(R, 'geo', 'routes3.json'))), loin = [];
+  for (const k in routes) { const p = routes[k].pts;
+    for (const [bout, id] of [[p[0], trajets[k][0]], [p[p.length - 1], trajets[k][1]]]) if (de.has(id) && M.metres(bout, de.get(id)) > 300) loin.push(k + ' ' + id); }
+  assert.deepEqual(loin, []);
 });
