@@ -236,6 +236,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4693 | « Vérifier mon compte », création de voyages (#469) : chaque condition de la base sur sa ligne, oui, non ou illisible, avec le geste ; ni clé ni compte | unit |
 | U4694 | Import refusé (#469) : le message nomme l'écriture refusée ; créer et rouvrir sont distingués ; avant toute écriture, il parle du fichier, pas du compte | unit |
 | U4695 | Fiche du skipper (#469) : bonne si elle nomme une croisière dont on est le chef, et la vraie aussi pour une recette ; une clé de recette ou mal formée n'y entre jamais | unit |
+| U479 | Accueil (#479) : « aucun voyage », « nos voyages en mer » ou l'accueil habituel selon ce que le téléphone a | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
 | U162 | Restauration : le lien visiteur du jour n'est ni écrit ni supprimé ; base perdue il est remis coupé ; clé mal formée ignorée (#274) | unit |
@@ -473,6 +474,9 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E107 | Contrastes, tailles de 44 points, boutons de la carte à 360 × 640, clair et sombre (#142) | auto |
 | E108 | Repère « skipper » sur ce que lui seul peut faire, nulle part ailleurs (#80) | auto |
 | E109 | Un seul nom d'espace, « Nydri », Résas en liste d'abord, adresse longue coupée, message annoncé (#150) | auto |
+| E479 | Accueil à bord : « Aujourd'hui : <mouillage du soir> » ouvre la journée ; « Plus » s'ouvre et « retour » la ferme (#479) | auto |
+| E4791 | Accueil après la croisière : « Nos voyages en mer », la croisière en carte, barre Voyages · Carte · Plus, tout reste atteignable (#479) | auto |
+| E420 | Accueil : ce qui est affiché ne bouge pas quand le quiz, les votes et les nouveautés s'ajoutent (#420) | auto |
 | E110 | Mesure d'usage : une visite complète compte chaque geste une fois, refaire ne change rien, aucun nom (#179) | auto |
 | E111 | Mesure d'usage : idée et quiz commencés puis finis, recherche vide ; modifier, rejouer ou une panne ne comptent pas (#179) | auto |
 | E112 | Mesure d'usage : skipper, propriétaire inconnu, visiteur, stockage bloqué, météo d'office et synchro ne comptent pas ; retour la semaine suivante, Ma position (#179) | auto |
@@ -1016,3 +1020,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 27/12/2026 | v3.0.3 | Audit de la 3.0.0, premier lot (#282, #249, #423, #248, #472) : U472, U423, U2820, U2821, E282, E2820, E2821, E249, E248, E2480, E2481, E472, E423, F24, F25 (nouveaux). E7, E72, E74, E109 et les autres essais des résas ouvrent d'abord le formulaire, qui ne s'affiche plus d'office ; E153 colle un texte sans lien, un lien visiteur étant désormais accepté (E282). |
 | 27/12/2026 | v3.0.4 | Carte et loupe (#470, #373, #474, #254) : U373, U470, E254, E470, E474 (nouveaux) ; E2423, E242, E2422, E50, E314, E327 adaptés au bouton « Hors ligne » et à la loupe par nom ; E232, E314, E107, E316, E333 rejoués. |
 | 27/12/2026 | v3.0.5 | Fiche du skipper remise par la recette avant toute création (#469) : U4695, E4692, E4693, F26 (nouveaux ; F26 s'appelait F24 dans sa branche, identifiant pris par la 3.0.3) ; réuni à la 3.0.4 |
+| 27/12/2026 | v3.0.6 | Nouvel accueil (#479, #420) : U479, E479, E4791, E420 nouveaux. Les essais qui touchaient les anciens boutons suivent la barre, « Plus » et le « Urgences » du haut (E23, E34, E87, E105, E109, E150, E153, E284, E412, R1 entre autres) ; aucun retiré. |
