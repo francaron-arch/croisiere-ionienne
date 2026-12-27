@@ -385,7 +385,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **Ce qu'il permet**
 - Modifier une fiche, ajouter ou retirer un spot, le déplacer sur la carte.
 - Modifier une journée : titre, horaires, ordre des étapes. Un trajet nouveau est calculé en contournant les terres, à titre indicatif.
-- 🧪 27/12/2026 (#465) : quand je retire une étape, change l'ordre ou la nuit, puis enregistre, le trait, les milles et le départ du lendemain suivent, premier samedi compris. La base ne se supprime plus : le bateau en part et y revient. Si elle l'avait été, elle revient seule ; avant, cette suppression figeait tous les trajets.
+- 🧪 27/12/2026 (#465) : quand je retire une étape, change l'ordre ou la nuit, puis enregistre, le trait, les milles et le départ du lendemain suivent, premier samedi compris. La base ne se supprime plus : le bateau en part et y revient ; sa fiche dit comment partir d'ailleurs (changer son nom, la déplacer sur la carte). Si elle l'avait été, elle revient seule ; avant, cette suppression figeait tous les trajets.
 - Revenir au programme d'origine pour une journée.
 - ✅ v2.15.1 (#159) : si un autre skipper a changé la journée pendant que tu la modifiais, l'enregistrement montre sa version et demande : garder la sienne, ou écraser avec la tienne. Une résa supprimée ailleurs pendant sa modification ne revient pas toute seule : la saisie reste, avec « Ajouter ». Limite : deux téléphones hors ligne ne peuvent pas le voir, la dernière écriture arrivée gagne.
 - Publier les annonces, gérer le lien visiteur, retirer quelqu'un de l'équipage.

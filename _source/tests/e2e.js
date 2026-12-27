@@ -5349,7 +5349,7 @@ T('E465', 'Fiche de la base supprimée autrefois : elle reste, et le trajet suit
   /* la base : au programme du vendredi, pas dans « Écartés », et sa fiche ne propose plus de la supprimer */
   await choisit(p, 'ven'); ok(await traits(p) === 'ven1,ven2', 'retour à la base : ' + await traits(p));
   await marqueur(p, 'ligia'); await sleep(700); await p.$eval('#shB [data-edit="ligia"]', e => e.click()); await sleep(500);
-  ok(await has(p, '#edF') && !(await has(p, '#edF [data-a="del"]')) && /ne se supprime pas/.test(await txt(p, '#edF')), 'la base peut encore être supprimée'); await p.$eval('#edF [data-a="cancel"]', e => e.click()); await sleep(400);
+  ok(await has(p, '#edF') && !(await has(p, '#edF [data-a="del"]')) && /ne se supprime pas/.test(await txt(p, '#edF')), 'la base peut encore être supprimée'); ok(/Pour partir d'ailleurs, change son nom et déplace-la/.test(await txt(p, '#edF')), 'rien ne dit comment changer de départ'); await p.$eval('#edF [data-a="cancel"]', e => e.click()); await sleep(400);
   return p;
 });
 T('E4650', 'Nuit du premier samedi changée : le dimanche part de là ; enregistrer sans rien toucher ne change aucun trait (#465)', async () => {
