@@ -2593,6 +2593,22 @@ const batCols = (VY, c) => Object.keys(plain(VY._etat()).voyages.essai.cols[c] |
 const batMet = (VY, v, vu, quand = 1e12) => VF.batImporter(VY, 'essai', VF.batFiltre(BAT({ nom: 'Nom ' + v })).b, BIMGS, { v, vu, quand });
 const batEntier = VY => { const t = plain(VY._etat()).voyages.essai.cols.traces || {}, f = batF(VY); if (!f.bat) return !t.bateau; return !!t.bateau && t.bateau.v === f.bat.v && t.bateau.photos.every(p => t[p.id] && t[p.id].img); };
 
+test('U4708 bateau (#488) resté en base sans sa marque (ancienne version, copie restaurée) : il se remplace au lieu de tourner en rond', async () => {
+  const VY = batBase(); await batMet(VY, 'aaaaaa', ''); await VY.majFiche('essai', { bat: null });
+  await batMet(VY, 'bbbbbb', '');
+  assert.equal((await VY.fiche('essai')).bat.v, 'bbbbbb');
+  assert.ok(batCols(VY, 'traces').every(i => i === 'bateau' || i.startsWith('bateau-bbbbbb-')), batCols(VY, 'traces').join());
+});
+test('U4709 bateau (#488), envoi abandonné : ses images partent aussitôt, l’ancien bateau reste ; si la bascule était passée, rien n’est ôté', async () => {
+  const VY = batBase(); await batMet(VY, 'aaaaaa', ''); const avant = batCols(VY, 'traces'), c0 = VY.corriger; let k = 0;
+  VY.corriger = async (...x) => { if (++k === 3) throw Object.assign(new Error('r'), { code: 'unavailable' }); return c0(...x); };
+  await batMet(VY, 'bbbbbb', 'aaaaaa').then(() => assert.fail('envoi passé'), () => {}); VY.corriger = c0;
+  assert.ok(batCols(VY, 'traces').length > avant.length);
+  assert.equal(await VF.batAbandonner(VY, 'essai', 'bbbbbb'), '');
+  assert.deepEqual(batCols(VY, 'traces'), avant);
+  assert.equal(await VF.batAbandonner(VY, 'essai', 'aaaaaa'), 'pose');
+  assert.deepEqual(batCols(VY, 'traces'), avant);
+});
 test('U4707 le fichier d’un bateau donné à « Importer un voyage » est refusé avec la marche à suivre (#488)', () => {
   const o = [...Buffer.from('BATEAU-PAQUET 1\n0000000010\n..........')];
   assert.match(VF.voyEntete(o).erreur, /bateau, pas d'un voyage.*Ajouter le bateau/);

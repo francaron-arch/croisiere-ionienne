@@ -32,11 +32,11 @@ async function btLit(v){if(v.copie)return v.bateau||null;const B=vyBase();if(!B)
 
 /* ---------- photos ---------- */
 async function btPhotos(){const b=BT.b,tour=BT.tour,v=VYE.v,la=()=>tour===BT.tour&&BT.b===b&&VYE.v&&VYE.v.id===BT.id&&btIci();if(!b||BT.etat!=="ok"||BT.lit===b)return;
-  BT.lit=b;
+  BT.lit=b;let manque=false;
   try{for(const p of b.photos){if(BT.img[p.id])continue;if(!la())return;let s=null;
       try{s=await btImage(v,p)}catch(e){if(e&&e.code==="reseau"){if(la()){BT.sans=true;btManque()}return}}
-      if(!la())return;if(s){BT.img[p.id]=s;btPose(p.id,s)}}
-    BT.sans=false;btManque()}
+      if(!la())return;if(s){BT.img[p.id]=s;btPose(p.id,s)}else manque=true}
+    BT.sans=manque;btManque()}
   finally{if(BT.lit===b)BT.lit=null}}
 /* la copie du téléphone d'abord, sinon le serveur ; tout repasse par le contrôle des images */
 async function btImage(v,p,version){const c=await vyCopieImage(v,{id:p.id,src:version||BT.b.v});if(c)return c;if(v.copie&&!vyBase())throw voyErreur("reseau");
@@ -44,7 +44,7 @@ async function btImage(v,p,version){const c=await vyCopieImage(v,{id:p.id,src:ve
 function btPose(id,s){document.querySelectorAll('#vyB img[data-bat="'+id+'"]').forEach(el=>{el.src=s;el.dataset.zoom="";el.tabIndex=0;el.setAttribute("role","button")})}
 /* des photos qui ne viennent pas : le dire sous la page, avec de quoi réessayer */
 function btManque(){const el=$("btM");if(el)el.innerHTML=btManqueHtml()}
-const btManqueHtml=()=>BT.sans?'<p class="alr" role="status">Des photos manquent : il faut du réseau. <button class="btn s sm" data-vy="bt-photos">Réessayer</button></p>':"";
+const btManqueHtml=()=>BT.sans?'<p class="alr" role="status">Des photos manquent : vérifie le réseau. <button class="btn s sm" data-vy="bt-photos">Réessayer</button></p>':"";
 /* après chaque dessin : photos déjà lues à toucher, celles en hauteur gardent leurs proportions */
 function btApres(){const b=$("vyB");b.querySelectorAll("img[data-bat]").forEach(im=>{im.addEventListener("load",()=>vzSens(im));if(im.getAttribute("src")){im.dataset.zoom="";im.tabIndex=0;im.setAttribute("role","button")}})}
 
@@ -68,7 +68,7 @@ function btImpHtml(I){const v=VYE.v;
   if(I.etat==="lecture")return'<p class="hint2" role="status" id="btAv">'+esc(I.av)+'</p>';
   if(I.etat==="erreur")return'<p class="alr" role="alert">'+esc(I.erreur)+'</p><p class="vytxt">Rien n\'a été envoyé.</p>'+btChoix("Autre fichier","s")+' <button class="btn s" data-vy="bt-non">Annuler</button>';
   if(I.etat==="encours")return'<p class="vyenc" role="status" id="btAv">'+esc(I.av)+'</p><progress id="btPr" max="'+(I.b.photos.length||1)+'" value="'+(I.fait||0)+'"></progress><p class="hint2">Garde l\'appli ouverte et l\'écran allumé.</p>';
-  if(I.etat==="pause")return'<p class="alr" role="alert">Envoi en pause : '+esc(I.raison)+'</p><p class="vytxt">'+(I.vu?"Tant que l'envoi n'est pas fini, l'ancien bateau reste en place.":"Tant que l'envoi n'est pas fini, personne ne voit le bateau.")+'</p><button class="btn skm" data-vy="bt-go">Reprendre</button> <button class="btn s" data-vy="bt-non">Abandonner</button>';
+  if(I.etat==="pause")return'<p class="alr" role="alert">Envoi en pause : '+esc(I.raison)+'</p><p class="vytxt">« Reprendre » termine l\'envoi. « Abandonner » retire ce qui est parti.</p><button class="btn skm" data-vy="bt-go">Reprendre</button> <button class="btn s" data-vy="bt-non">Abandonner</button>';
   /* aperçu : la vraie page, telle qu'elle sera ; ancien et nouveau nommés avant de remplacer, pour ne pas se tromper de voyage */
   const nom=x=>'<b>'+esc(x)+'</b>';
   return(I.alerte?'<p class="alr" role="alert">'+esc(I.alerte)+'</p>':"")+'<div class="btav" role="status"><p>'+(I.vu?nom(I.ancien||"Le bateau actuel")+' sera remplacé par '+nom(I.b.nom)+'.':nom(I.b.nom)+' sera ajouté à ce voyage.')+' Les personnes que tu as désignées verront cette page, prix compris s\'il y en a.</p>'+
@@ -78,7 +78,7 @@ function btImpHtml(I){const v=VYE.v;
 
 /* ---------- lire un fichier ---------- */
 async function btPaquet(file){const n0=voyEnteteLong(),e=batEntete(await vyOctets(file.slice(0,n0)));if(e.erreur)return e;
-  const j=voyJson(new TextDecoder("utf-8").decode(await vyOctets(file.slice(n0,n0+e.n))));if(j.erreur)return j;
+  const j=voyJson(new TextDecoder("utf-8").decode(await vyOctets(file.slice(n0,n0+e.n))));if(j.erreur)return{erreur:"Ce fichier est abîmé (texte du bateau illisible)."};
   const t=batTable(j.o.paquet,n0+e.n,file.size);if(t.erreur)return t;
   const f=batFiltre(j.o);if(!f.ok)return{erreur:f.erreur};
   const places={};for(const p of t.photos)places[p.id]=p;
@@ -107,30 +107,30 @@ async function btEnvoie(){const I=BT.imp,B=vyBase(),v=VYE.v;if(!I||!B||!btGere()
   if(!navigator.onLine){I.etat="pause";I.raison=btErreurTxt("reseau");btDessine();return}
   I.etat="encours";I.av="⏳ Préparation…";I.fait=0;btDessine();
   let veille=null;try{veille=navigator.wakeLock?await navigator.wakeLock.request("screen"):null}catch(_){veille=null}
-  const suivi=s=>{if(I.stop)throw voyErreur("arret");I.fait=s.fait;I.av=s.fait<s.total?"Photo "+(s.fait+1)+" sur "+s.total:"Dernières écritures…";
+  const suivi=s=>{if(I.stop)throw voyErreur("arret");I.fait=s.fait;I.fin=s.fait>=s.total;I.av=s.fait<s.total?"Photo "+(s.fait+1)+" sur "+s.total:"Dernières écritures…";
     const el=$("btAv"),pr=$("btPr");if(el&&pr&&BT.imp===I){el.textContent=I.av;pr.value=I.fait}};
-  try{await batImporter(B,v.id,I.b,I.images,{v:I.v,vu:I.vu,quand:Date.now(),suivi});
+  try{I.course=batImporter(B,v.id,I.b,I.images,{v:I.v,vu:I.vu,quand:Date.now(),suivi});await I.course;
     VYE.relire=true; /* la fiche a changé : la liste la relira */
     if(BT.imp!==I||!VYE.v||VYE.v.id!==v.id)return;
     /* ce qui vient de partir s'affiche tel quel : inutile de le retélécharger */
     const photos=I.b.photos.map((p,n)=>Object.assign({},p,{id:batImgId(I.v,n)})),img={};I.b.photos.forEach((p,n)=>{img[photos[n].id]=I.images[p.id]});
     VYE.v.fiche.bat={v:I.v,nom:I.b.nom};BT.tour++;Object.assign(BT,{b:Object.assign({},I.b,{v:I.v,photos}),img,etat:"ok",sans:false,imp:null,msg:(I.vu?"Bateau remplacé.":"Bateau ajouté.")+" Pense à effacer le fichier de ton téléphone."});
-    btDessine();if(btIci())$("vyP").scrollTop=0;vyCopieMaj(VYE.v)}
+    btDessine();if(btIci())$("vyP").scrollTop=0;vyCopieMaj(VYE.v,img)}
   catch(e){if(BT.imp!==I)return;const c=e&&e.code||"panne";
     /* changé depuis un autre téléphone : on relit, et l'aperçu redemande avec le bon « ancien » */
     if(c==="change"&&await btFiche()){if(BT.imp===I){I.v=btVersion();btApercu(I,"Le bateau de ce voyage a changé entre-temps : vérifie avant de valider.")}return}
     if(BT.imp!==I)return;I.etat="pause";I.raison=btErreurTxt(c);btDessine()}
   finally{if(veille)try{veille.release()}catch(_){/* déjà relâché */}}}
 /* la fiche relue, pour savoir quel bateau est en place ; faux si elle ne vient pas */
-async function btFiche(){const v=VYE.v;try{const f=cleanVFiche(await voyAppel(vyBase().fiche(v.id)));if(!f||VYE.v!==v)return false;if(f.bat)v.fiche.bat=f.bat;else delete v.fiche.bat;return true}catch(_){return false}}
+async function btFiche(){const v=VYE.v;try{const f=cleanVFiche(await voyAppel(vyBase().fiche(v.id)));if(!f||!VYE.v||VYE.v.id!==v.id)return false;if(f.bat)VYE.v.fiche.bat=f.bat;else delete VYE.v.fiche.bat;return true}catch(_){return false}}
 
 /* ---------- retirer ---------- */
 async function btOte(){const v=VYE.v,B=vyBase();if(BT.occ||BT.imp||!btGere()||!BT.b||!B)return;
   if(!navigator.onLine){toast("Il faut du réseau pour retirer le bateau.");return}
   if(!confirm("Retirer « "+BT.b.nom+" » de ce voyage ? La page et ses photos s'effacent pour tout le monde. Le reste du voyage ne bouge pas."))return;
-  const vu=BT.b.v,ici=()=>VYE.v===v&&BT.id===v.id;BT.occ=true;BT.msg="";btDessine();
+  const vu=BT.b.v,ici=()=>!!VYE.v&&VYE.v.id===v.id&&BT.id===v.id;BT.occ=true;BT.msg="";btDessine();
   try{await batRetirer(B,v.id,{vu,quand:Date.now()});VYE.relire=true;if(!ici())return;
-    delete v.fiche.bat;BT.tour++;Object.assign(BT,{b:null,img:{},etat:"sans",msg:"Bateau retiré."});vyCopieMaj(v)}
+    delete VYE.v.fiche.bat;BT.tour++;Object.assign(BT,{b:null,img:{},etat:"sans",msg:"Bateau retiré."});vyCopieMaj(VYE.v)}
   catch(e){if(!ici())return;const c=e&&e.code||"panne";
     if(c==="change"&&await btFiche()){BT.occ=false;BT.msg="Le bateau a changé entre-temps : rien n'est retiré.";btCharge();return}
     /* réponse perdue : le retrait est peut-être passé, on ne dit pas « rien n'a changé » */
@@ -142,11 +142,16 @@ async function btOte(){const v=VYE.v,B=vyBase();if(BT.occ||BT.imp||!btGere()||!B
 function btClic(a){
   if(a==="bateau")btOuvre();else if(a==="bt-relire")btCharge();else if(a==="bt-photos"){BT.sans=false;btManque();btPhotos()}
   else if(a==="bt-go")btEnvoie();else if(a==="bt-ote")btOte();
-  else if(a==="bt-non"){if(BT.imp&&BT.imp.etat!=="encours"){BT.imp.stop=true;BT.imp=null;btCharge()}}
+  else if(a==="bt-non"){const I=BT.imp;if(I&&I.etat!=="encours"){const en=I.etat==="pause";I.stop=true;BT.imp=null;btCharge();if(en)btLaisse(I)}}
   else return false;
   return true}
 /* quitter la page : demander si un envoi part ou si un aperçu attend sa réponse */
 function btQuitte(){const I=BT.imp;if(!I)return true;
+  if(I.etat==="encours"&&I.fin){toast("Dernières écritures : encore un instant");return false}
   if(I.etat==="encours"&&!confirm("Arrêter l'envoi ? Le bateau ne changera pas."))return false;
   if((I.etat==="apercu"||I.etat==="pause")&&!confirm("Quitter sans "+(I.vu?"remplacer":"ajouter")+" le bateau ?"))return false;
-  I.stop=true;BT.imp=null;return true}
+  if(I.etat==="encours"||I.etat==="pause")btLaisse(I);I.stop=true;BT.imp=null;return true}
+/* envoi laissé en route : ses images partent, et la fiche est relue (la dernière écriture a pu passer sans réponse) */
+async function btLaisse(I){const v=VYE.v,B=vyBase();if(!v||!B||!I.v)return;I.stop=true;
+  try{if(I.course)await I.course.catch(()=>{});await batAbandonner(B,v.id,I.v)}catch(_){/* la note reste : le ménage suivant s'en charge */}
+  if(await btFiche()){VYE.relire=true;if(btIci()&&!BT.imp)btCharge()}}

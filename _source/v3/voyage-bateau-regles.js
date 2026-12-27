@@ -93,13 +93,19 @@ async function batImporter(VY,id,b,images,o){const suivi=o.suivi||(()=>{}),v=o.v
   for(let n=0;n<photos.length;n++){suivi({fait:n,total:photos.length});
     await voyAppel(VY.corriger(id,[["traces",photos[n].id,{img:images[b.photos[n].id]}]],[complet,["prive",note,{v}]]))}
   suivi({fait:photos.length,total:photos.length});
-  const av=la?await voyAppel(VY.trace(id,"bateau")):null;
+  /* lu même sans marque sur la fiche : une version d'avant, ou une copie restaurée, peut avoir laissé un bateau */
+  const av=await voyAppel(VY.trace(id,"bateau"));
   /* la bascule, d'un coup : texte, marque de la fiche, et la note désigne désormais les images de l'ancien bateau */
   await voyAppel(VY.corriger(id,[["traces","bateau",doc],["fiche",id,{bat:{v,nom:b.nom},maj:o.quand},"maj"],["prive",note,batNote(v,av,o.quand)]],
     [["fiche",id,{etat:"complet",bat:f.bat||null}],["prive",note,{v}],["traces","bateau",av?{v:av.v}:null]]));
   /* à partir d'ici le bateau est bon : un ménage raté se refera au prochain geste */
   try{await batMenage(VY,id,o.quand)}catch(_){/* la note reste */}
   return{deja:false,photos:photos.length}}
+/* envoi abandonné : ses images partent tout de suite. Rend "pose" si la bascule était en fait passée (réponse perdue). */
+async function batAbandonner(VY,id,v){const la=await voyAppel(VY.trace(id,"bateau"));if(la&&la.v===v)return"pose";
+  const n=(await batNotes(VY,id)).find(x=>x.v===v&&x.fini!==true);if(!n)return"";
+  await voyAppel(VY.corriger(id,[["prive",n.id,{v:"",ids:n.ids,at:n.at,fini:true}]],[["prive",n.id,{v,fini:null}]]));
+  await voyAppel(VY.lot(id,n.ids.filter(voyIdOk).map(i=>["traces",i,null]).concat([["prive",n.id,null]])));return""}
 function batNote(v,av,quand){const ids=(av&&Array.isArray(av.photos)?av.photos:[]).map(p=>p&&p.id).filter(voyIdOk);return{v,ids,at:quand,fini:true}}
 
 /* ---------- retirer ---------- */
@@ -121,7 +127,7 @@ async function batMenage(VY,id,quand,sauf){const N=(await batNotes(VY,id)).filte
   const la=await voyAppel(VY.trace(id,"bateau")),garde={};for(const p of la&&la.photos||[])garde["p:"+p.id]=1;
   for(const n of N){
     /* la note d'abord marquée finie : un envoi lent ne peut plus basculer pendant qu'on ôte ses images */
-    if(n.fini!==true&&!(la&&la.v===n.v))await voyAppel(VY.corriger(id,[["prive",n.id,{v:"",ids:n.ids,at:n.at,fini:true}]],[["prive",n.id,{v:n.v}]]));
+    if(n.fini!==true&&!(la&&la.v===n.v))await voyAppel(VY.corriger(id,[["prive",n.id,{v:"",ids:n.ids,at:n.at,fini:true}]],[["prive",n.id,{v:n.v,at:n.at,fini:null}]]));
     await voyAppel(VY.lot(id,n.ids.filter(i=>voyIdOk(i)&&!garde["p:"+i]).map(i=>["traces",i,null]).concat([["prive",n.id,null]])))}}
 /* effacement du voyage (déjà « retrait », donc plus aucun envoi ne passe) : par les noms, sans rien télécharger */
 async function batVider(VY,id){const la=await voyAppel(VY.trace(id,"bateau")),L={};
