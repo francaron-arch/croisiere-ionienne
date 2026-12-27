@@ -179,18 +179,36 @@ function voyMeteo(jours){let n=0,vent=-1,raf=-1,houle=-1,niv=-1,tmin=99,tmax=-99
   const r={};if(vent>=0)r.vent=vent;if(raf>=0)r.rafales=raf;if(houle>=0)r.houle=houle;
   /* sans niveau écrit, celui du vent le plus fort (mêmes seuils que le carnet : 10, 16, 22 nœuds) */
   r.niveau=niv>=1?niv:vent<10?1:vent<16?2:vent<22?3:4;if(tmin<=tmax){r.tmin=tmin;r.tmax=tmax}return r}
-/* niveau : 1 calme, 2 maniable, 3 venté, 4 grand vent (l'échelle des fichiers préparés, format 1) */
+/* niveau : 1 calme, 2 tranquille, 3 agité, 4 musclé : les mots du carnet de la croisière (WXNIV), pour l'échelle 1 à 4 des fichiers */
 function voyMeteoTexte(m){if(!m||!voyEntier(m.niveau,1,4))return"météo inconnue";
-  const P=[["Semaine calme","Semaine maniable","Semaine ventée","Semaine de grand vent"][m.niveau-1]];
+  const P=["Au plus fort : "+["calme","tranquille","agité","musclé"][m.niveau-1]];
   if(voyNombre(m.vent,0,150)&&m.vent>0)P.push("vent jusqu'à "+Math.round(m.vent)+" nd"+(voyNombre(m.rafales,0,200)&&m.rafales>m.vent?", rafales "+Math.round(m.rafales):""));
   else if(voyNombre(m.rafales,0,200)&&m.rafales>0)P.push("rafales jusqu'à "+Math.round(m.rafales)+" nd");
   if(voyNombre(m.houle,0,20))P.push("houle jusqu'à "+String(Math.round(m.houle*10)/10).replace(".",",")+" m");
   return P.join(" · ")}
+/* Météo d'un jour, comme sur la maquette : le ciel en picto, le vent « d'où il vient » en toutes lettres, le niveau nommé. */
+function voyCielIco(c){const t=String(c||"").toLowerCase();
+  return/orage/.test(t)?"⛈️":/neige/.test(t)?"🌨️":/pluie|averse|bruine/.test(t)?"🌧️":/brume|brouillard/.test(t)?"🌫️":/clairc|voil|variable|partiel/.test(t)?"⛅":/nuage|couvert|gris/.test(t)?"☁️":/soleil|beau|clair|dégagé/.test(t)?"☀️":""}
+function voyVentNom(d){const T={N:"du nord",NE:"du nord-est",E:"d'est",SE:"du sud-est",S:"du sud",SO:"du sud-ouest",O:"d'ouest",NO:"du nord-ouest"};
+  return typeof d==="string"&&Object.prototype.hasOwnProperty.call(T,d)?T[d]:"" /* « constructor » n'est pas un vent */}
+/* niveau d'un jour : celui du fichier, sinon celui du vent (mêmes seuils que la semaine) ; 0 : inconnu */
+function voyNiveauJour(m){if(!m)return 0;if(voyEntier(m.niveau,1,4))return m.niveau;return voyNombre(m.vent,0,150)?(m.vent<10?1:m.vent<16?2:m.vent<22?3:4):0}
+/* force Beaufort d'un vent en nœuds ; cap d'où vient le vent, en degrés (pour la flèche) ; eau de mer moyenne du voyage */
+function voyForce(kn){const B=[1,4,7,11,17,22,28,34,41,48,56,64];let i=0;while(i<B.length&&kn>=B[i])i++;return i}
+function voyVentCap(d){const T={N:0,NE:45,E:90,SE:135,S:180,SO:225,O:270,NO:315};return typeof d==="string"&&Object.prototype.hasOwnProperty.call(T,d)?T[d]:null}
+function voyEau(jours){let s=0,n=0;for(const d of voyCles(jours||{})){const m=jours[d]&&jours[d].meteo;if(m&&voyNombre(m.eau,-2,40)){s+=m.eau;n++}}return n?Math.round(s/n):null}
+function voyNiveauNom(n){return["","Calme","Tranquille","Agité","Musclé"][n]||""}
 function voyMeteoJour(m){if(!m)return"";const P=[];
   if(m.ciel)P.push(m.ciel);if(voyNombre(m.houle,0,20))P.push("houle "+String(m.houle).replace(".",",")+" m");
-  if(voyNombre(m.vent,0,150))P.push("vent"+(m.ventDe?" de "+m.ventDe:"")+" "+Math.round(m.vent)+" nd"+(voyNombre(m.rafales,0,200)?", rafales "+Math.round(m.rafales):""));
-  if(voyNombre(m.tmax,-30,60))P.push((voyNombre(m.tmin,-30,60)?Math.round(m.tmin)+" à ":"")+Math.round(m.tmax)+" °C");
+  if(voyNombre(m.vent,0,150))P.push("vent"+(voyVentNom(m.ventDe)?" "+voyVentNom(m.ventDe):"")+" "+Math.round(m.vent)+" nd (force "+voyForce(m.vent)+")"+(voyNombre(m.rafales,0,200)?", rafales "+Math.round(m.rafales):""));
+  if(voyNombre(m.tmax,-30,60))P.push((voyNombre(m.tmin,-30,60)&&Math.round(m.tmin)!==Math.round(m.tmax)?Math.round(m.tmin)+" à ":"")+Math.round(m.tmax)+" °C");
   if(voyNombre(m.eau,-2,40))P.push("eau "+Math.round(m.eau)+" °C");return P.join(" · ")}
+/* Le tableau de la semaine : une colonne par jour ({d, niv, ico, houle, de, vent, raf, haut}), « haut » de 0 à 1
+   pour la barre (rafales, sinon vent, rapportés au plus fort de la semaine). null : aucun jour n'a de météo. */
+function voyMeteoTable(jours,dates){let max=0,n=0;const L=dates.map(d=>{const m=jours&&jours[d]&&jours[d].meteo;if(!m)return{d};n++;
+    const vent=voyNombre(m.vent,0,150)?Math.round(m.vent):null,raf=voyNombre(m.rafales,0,200)?Math.round(m.rafales):null,f=raf!==null?raf:vent||0;max=Math.max(max,f);
+    return{d,niv:voyNiveauJour(m),ico:voyCielIco(m.ciel),houle:voyNombre(m.houle,0,20)?String(Math.round(m.houle*10)/10).replace(".",","):"",de:voyVentNom(m.ventDe)?m.ventDe:"",cap:voyVentCap(m.ventDe),tmax:voyNombre(m.tmax,-30,60)?Math.round(m.tmax):null,vent,raf,f}});
+  if(!n)return null;for(const x of L)if("f"in x){x.haut=max?Math.max(.15,x.f/max):.15;delete x.f}return L}
 /* Ce que la fiche dit du voyage : une seule fonction, rappelée après toute correction (lot « corriger »). */
 function voyResume(v){const mi=voyMilles(v),m=voyMeteo(v.jours),P=[];let nbEtapes=0;
   for(const d of voyCles(v.jours))for(const e of v.jours[d].etapes||[]){nbEtapes++;const l=e.lieu&&v.lieux[e.lieu];if(l)P.push([l.a,l.o])}

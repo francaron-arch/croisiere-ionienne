@@ -97,3 +97,7 @@
 .vyaj small{color:var(--muted)}.vyaj .btn{min-height:44px;margin:4px 4px 0 0}
 /* « deux doigts pour déplacer » : message anglais de la carte, sans sa feuille de style il déborde */
 #vyCarte .maplibregl-cooperative-gesture-screen{display:none}
+
+/* météo jour par jour (graphe et encadré du carnet, ext.css) et carte dans la page */
+.vygraf{margin:0 0 12px}.vygraf .cnbars{overflow-x:auto}.vyeau{margin:0 0 10px}
+.vymini{margin:0 0 12px;cursor:pointer}.vymini .vypt text{pointer-events:none}

@@ -209,6 +209,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U4410 | L'Ionienne en base, 3.0 : les textes pris dans les pages du code tiennent dans les blocs connus ; chaque champ de l'écran existe (#440) | unit |
 | U3980 | Voyages passés, 3.0 (#398) : carte : voile en trait plein, autres moyens à part, tracé absent « estimé », jour inconnu = trait interrompu | unit |
 | U3981 | Voyages passés, 3.0 (#398) : milles : la voile seulement ; « au moins » quand un jour en voilier n'a pas de nombre | unit |
+| U3982 | Voyages passés, 3.0 (#457) : météo jour par jour : une colonne par jour, picto du ciel, vent en toutes lettres, niveau nommé comme au carnet, force, eau de mer, jour sans météo laissé vide | unit |
 | U4000 | Voyages passés, 3.0 (#400) : « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés | unit |
 | U1110 | Plan du bateau : image entière, plus haute que large | unit |
 | U162 | Restauration : le lien visiteur du jour n'est ni écrit ni supprimé ; base perdue il est remis coupé ; clé mal formée ignorée (#274) | unit |
@@ -552,6 +553,7 @@ L'Ionienne en base : `node _source/tests/contenu-e2e.js [E4401]` (même principe
 | E3974 | Petit écran, mode sombre, texte agrandi, paysage : rien ne déborde sur la liste, le voyage, la journée, la carte et l'import (#397) | auto (voyages-e2e.js) |
 | E3975 | Sans réseau : la liste le dit et propose de réessayer, la croisière en cours s'ouvre quand même ; une photo en grand le dit aussi (#397) | auto (voyages-e2e.js) |
 | E3976 | Rien du voyage ne reste dans le téléphone : ni stockage, ni cache, ni journal, après import, lecture et fermeture (#397) | auto (voyages-e2e.js) |
+| E3977 | Voyage : météo jour par jour en barres comme le carnet, carte du trajet dans la page ; journée : encadré du niveau, carte du jour (#457) | auto (voyages-e2e.js) |
 | E3981 | Carte d'un voyage : tracé, points numérotés, légende, liste des étapes ; toucher un point montre l'étape (#398) | auto (voyages-e2e.js) |
 | E3982 | Carte du voyage : toucher un point ou une ligne de la liste montre l'étape ; fond détaillé demandé sans rien dire du voyage, et le dessin simple reste s'il ne vient pas (#398) | auto (voyages-e2e.js) |
 | E4001 | Liste, carte de tous les voyages et années : la croisière en cours en tête, un point par endroit, deux voyages au même endroit se choisissent (#400) | auto (voyages-e2e.js) |
@@ -884,3 +886,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.27.13 (3.0 en préparation) | « Corriger et ajouter » (#404, #405, #406) réuni aux 2.27.11 et 2.27.12 : unitaires, essais d'écran 3.0 et émulateur en local, toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.27.14 | Règles et phrases de la semaine dans les données du voyage (#450) : U450, E450 (nouveaux) ; U31 inchangé et vert ; écrans comparés à la 2.27.12, puis 2.27.13 reprise. |
 | 27/12/2026 | v2.27.15 (3.0 en préparation) | L'Ionienne en base (#440) : U4401 à U4411, E4401 à E4416 (`contenu-e2e.js`), K1 à K4 (`contenu-emu.mjs`), F18 (nouveaux) ; écrans comparés avant et après la copie, pour skipper, équipier et visiteur (accueil, pages, sept jours, toutes les fiches) ; toute la suite par GitHub à la recette. |
+| 27/12/2026 | 3.0 en préparation | Retour sur le premier voyage importé (#457) : U3982, E3977 (nouveaux) ; mots du niveau alignés sur le carnet (calme, tranquille, agité, musclé), force du vent dans la phrase du jour : attentes de U3980, U3975 et U4000 mises à jour en conséquence |

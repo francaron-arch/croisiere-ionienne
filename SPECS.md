@@ -783,6 +783,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 
 **Lire (#397)**
 - Quand j'ouvre un voyage, je vois sa couverture (une à trois photos vedettes), son résumé (zone, milles, météo), puis un bandeau par jour ; un jour dont on ne sait rien dit « Rien de connu ce jour-là ».
+- 🧪 27/12/2026 (#457) : sous le résumé, la météo jour par jour dessinée comme le graphe du carnet (barre du vent à la couleur du niveau, ciel, houle, flèche et côté d'où vient le vent, vent, rafales ; légende calme, tranquille, agité, musclé ; un jour sans météo dit « météo inconnue »), la température de l'eau, puis la carte du trajet dans la page (dessin simple, sans réseau ; la toucher ouvre la grande carte). Chaque bandeau de jour porte l'icône du ciel, la température et le vent. Une journée s'ouvre sur l'encadré du carnet (mot du niveau à sa couleur, icône, force du vent) et la carte du jour, numérotée comme ses étapes. Matin, midi et soir ne sont pas dans le fichier d'un voyage : pas affichés.
 - Quand j'ouvre un jour, je vois ses étapes dans l'ordre, avec pour chacune d'où on le sait (position, photo, saisi) et ses photos.
 - Quand je touche une photo, la grande image se charge à ce moment-là ; sans réseau, l'écran le dit et propose de réessayer.
 - Skipper : un cadenas sur les photos fermées, la liste « À vérifier » (ce qui a été supposé à la reprise) et « Effacer ce voyage ».

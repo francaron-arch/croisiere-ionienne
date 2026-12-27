@@ -260,6 +260,22 @@ T('E3966', 'Double toucher sur « Importer » : un seul import ; quitter l\'écr
 });
 
 /* =================== RÔLES (tickets 397 et 400) =================== */
+T('E3977', 'Voyage : météo jour par jour en barres comme le carnet, carte du trajet dans la page ; journée : encadré du niveau, carte du jour', async () => {
+  const p = await page(); await ouvre(p); await mesVoyages(p); await importe(p, await fichier('meteo')); await fini(p);
+  await clic(p, '[data-vy="ouvrir"][data-imp]', 900); await attend(p, () => (VYT.haut() || {}).vue === 'voyage' && !!document.querySelector('#vyB h2'), 'voyage ouvert');
+  const g = await p.evaluate(() => { const B = document.querySelector('#vyB'), c = [...B.querySelectorAll('.vygraf .cnbars button')];
+    return { cols: c.length, barres: B.querySelectorAll('.vygraf .cnbars u i').length, hautes: [...B.querySelectorAll('.vygraf .cnbars u i')].filter(i => i.getBoundingClientRect().height > 5).length, leg: (B.querySelector('.vygraf') || {}).innerText || '',
+      mini: !!B.querySelector('.vymini svg .vypt'), avant: !!B.querySelector('.vygraf') && !!(B.querySelector('.vygraf').compareDocumentPosition(B.querySelector('[data-vy="jour"].cnjour, .cnjour')) & 4), jours: [...B.querySelectorAll('.cnjour em')].map(e => e.innerText) }; });
+  ok(g.cols === 5, 'une colonne par jour attendue : ' + g.cols); ok(g.barres >= 1 && g.hautes === g.barres, 'barres : ' + g.barres + ' dont visibles ' + g.hautes);
+  ok(/calme/.test(g.leg) && /tranquille/.test(g.leg) && /agité/.test(g.leg) && /musclé/.test(g.leg) && /rafales/.test(g.leg), 'légende : ' + g.leg.slice(-200));
+  ok(/météo inconnue/.test(g.leg), 'un jour sans météo doit le dire : ' + g.leg); ok(g.mini, 'pas de carte dans la page'); ok(g.avant, 'la météo doit venir avant les jours'); ok(g.jours.some(t => /nd max/.test(t)), 'bandeaux des jours : ' + g.jours.join('|'));
+  await sansDebord(p, 'voyage avec météo'); await shot(p, 'E3977-voyage');
+  await clic(p, '#vyB .vymini', 700); ok(await vue(p) === 'carte', 'toucher la carte de la page ouvre la grande carte : ' + await vue(p)); await retour(p);
+  await clic(p, '#vyB .vygraf .cnbars button', 700); ok(await vue(p) === 'jour', 'toucher une colonne ouvre sa journée');
+  const j = await p.evaluate(() => { const B = document.querySelector('#vyB'), m = B.querySelector('.cnmet'); return { t: m ? m.innerText : '', cl: m ? m.className : '', mini: [...B.querySelectorAll('.vymini .vypt text')].map(t => t.textContent) }; });
+  ok(/cnv[0-3]/.test(j.cl) && /(Calme|Tranquille|Agité|Musclé)/.test(j.t) && /force \d/.test(j.t), 'encadré du jour : ' + j.cl + ' ' + j.t); ok(j.mini.length && j.mini[0] === '1', 'carte du jour numérotée comme ses étapes : ' + j.mini.join(','));
+  await sansDebord(p, 'journée avec météo'); await shot(p, 'E3977-jour'); return p;
+});
 T('E3972', 'Personne désignée : lit le voyage, ne voit que les photos ouvertes et non cachées, ni import, ni effacement, ni « À vérifier » ; une photo fermée ne s\'obtient pas', async () => {
   const { g, id } = await partage(); const p = await page(); await ouvre(p, { sk: false, me: 'paul', moi: DESIGNE, graine: g }); await mesVoyages(p); await listePrete(p);
   ok(!(await has(p, '[data-vy="importer"]')), 'bouton d\'import chez un désigné');

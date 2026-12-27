@@ -1851,7 +1851,7 @@ test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis
    Voyage inventé (voyage-invente.js) : aucun lieu, titre ni personne réels. */
 const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout }; vm.createContext(b);
   vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'voyage-memoire.js', 'voyage-moteur.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
-    ';Object.assign(globalThis,{voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche})', b);
+    ';Object.assign(globalThis,{voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche})', b);
   return b; })();
 const INV = require('./voyage-invente.js');
 const filtre = o => plain(VF.voyFiltrer(o));
@@ -1978,7 +1978,7 @@ test('U3970 lecture : étapes dans l\'ordre avec leurs photos, preuve en clair, 
   assert.equal(VF.voyPeriode('2031-05-10', '2031-05-14'), '10 – 14 mai 2031'); assert.equal(VF.voyPeriode('2025-08-28', '2025-09-04'), '28 août – 4 septembre 2025');
   assert.equal(VF.voyPeriode('2024-12-29', '2025-01-01'), '29 décembre 2024 – 1er janvier 2025'); assert.equal(VF.voyPeriode('x', 'y'), '');
   assert.equal(VF.voyJourNom('2031-05-11'), 'Dimanche 11 mai'); assert.equal(VF.voyJourNom('2031-05-11', true), 'dim'); assert.equal(VF.voyJourNom('<x>'), '');
-  assert.equal(VF.voyMeteoJour(v.jours['2031-05-10'].meteo), 'soleil · houle 0,4 m · vent de E 8 nd, rafales 11 · 16 à 22 °C · eau 18 °C'); assert.equal(VF.voyMeteoJour(undefined), '');
+  assert.equal(VF.voyMeteoJour(v.jours['2031-05-10'].meteo), 'soleil · houle 0,4 m · vent d\'est 8 nd (force 3), rafales 11 · 16 à 22 °C · eau 18 °C'); assert.equal(VF.voyMeteoJour(undefined), '');
 });
 test('U3971 lecture : tri des photos, seules les ouvertes et non cachées pour une personne désignée', () => {
   const L = [{ id: 'b', jour: '2031-05-11', ordre: 1, ouverte: true, cachee: false }, { id: 'a', jour: '2031-05-11', ordre: 1, ouverte: false, cachee: false }, { id: 'c', jour: '2031-05-10', ordre: 9, ouverte: true, cachee: true },
@@ -2016,6 +2016,15 @@ test('U3980 carte : voile en trait plein, autres moyens à part, tracé absent �
   const c = VF.voyCadre(K.reperes.map(r => [r.a, r.o])); assert.ok(c[0] < 39.5 && c[1] < 12 && c[2] > 39.82 && c[3] > 12.52); assert.equal(VF.voyCadre([]), null);
   assert.ok(VF.voyCadre([[40, 14]])[2] - VF.voyCadre([[40, 14]])[0] > 0.09, 'un seul point : cadre jamais nul');
 });
+test('U3982 météo jour par jour (maquette) : une colonne par jour, picto du ciel, vent en toutes lettres, niveau nommé, jour sans météo laissé vide', () => {
+  const T = VF.voyMeteoTable({ '2031-05-10': { meteo: { ciel: 'Soleil', vent: 8, rafales: 10, ventDe: 'E', houle: 0.44, niveau: 1 } }, '2031-05-11': {}, '2031-05-12': { meteo: { ciel: 'Orage probable', vent: 18, rafales: 20 } } }, ['2031-05-10', '2031-05-11', '2031-05-12']);
+  assert.deepEqual(JSON.parse(JSON.stringify(T[0])), { d: '2031-05-10', niv: 1, ico: '☀️', houle: '0,4', de: 'E', cap: 90, tmax: null, vent: 8, raf: 10, haut: 0.5 });
+  assert.deepEqual(JSON.parse(JSON.stringify(T[1])), { d: '2031-05-11' }); assert.equal(T[2].niv, 3); assert.equal(T[2].ico, '⛈️'); assert.equal(T[2].haut, 1); assert.equal(T[2].de, '');
+  assert.equal(VF.voyMeteoTable({ a: {} }, ['a']), null); assert.equal(VF.voyMeteoTable(undefined, []), null);
+  assert.equal(VF.voyCielIco('Éclaircies'), '⛅'); assert.equal(VF.voyCielIco('Pluie'), '🌧️'); assert.equal(VF.voyCielIco('Nuageux'), '☁️'); assert.equal(VF.voyCielIco('<b>'), ''); assert.equal(VF.voyCielIco(undefined), '');
+  assert.equal(VF.voyVentNom('NO'), 'du nord-ouest'); assert.equal(VF.voyVentNom('constructor'), ''); assert.equal(VF.voyNiveauNom(4), 'Musclé'); assert.equal(VF.voyForce(12), 4); assert.equal(VF.voyForce(0), 0); assert.equal(VF.voyVentCap('SO'), 225); assert.equal(VF.voyVentCap('toString'), null); assert.equal(VF.voyEau({ a: { meteo: { eau: 20 } }, b: { meteo: { eau: 23 } }, c: {} }), 22); assert.equal(VF.voyEau({}), null); assert.equal(VF.voyNiveauNom(9), ''); assert.equal(VF.voyNiveauJour({ vent: 9 }), 1); assert.equal(VF.voyNiveauJour({}), 0);
+  assert.equal(VF.voyMeteoJour({ tmin: 20, tmax: 20.2, vent: 12, ventDe: 'E' }), 'vent d\'est 12 nd (force 4) · 20 °C');
+});
 test('U3981 milles : la voile seulement ; « au moins » quand un jour en voilier n\'a pas de nombre', () => {
   const v = filtre(INV.voyage()).v;
   assert.deepEqual(Object.keys(v.jours).map(d => plain(VF.voyMillesJour(v.jours[d]))), [{ mn: 12, connu: true }, { mn: 18, connu: true }, { mn: 0, connu: false }, { mn: 22, connu: true }, { mn: 0, connu: true }],
@@ -2031,7 +2040,7 @@ test('U3981 milles : la voile seulement ; « au moins » quand un jour en voilie
 test('U4000 « Mes voyages » : météo de la semaine ou « météo inconnue », années, voyages au même endroit groupés', () => {
   const v = filtre(INV.voyage()).v, m = plain(VF.voyMeteo(v.jours));
   assert.deepEqual(m, { vent: 17, rafales: 24, houle: 1.3, niveau: 3, tmin: 15, tmax: 22 });
-  assert.equal(VF.voyMeteoTexte(m), 'Semaine ventée · vent jusqu\'à 17 nd, rafales 24 · houle jusqu\'à 1,3 m');
+  assert.equal(VF.voyMeteoTexte(m), 'Au plus fort : agité · vent jusqu\'à 17 nd, rafales 24 · houle jusqu\'à 1,3 m');
   assert.equal(VF.voyMeteo({ a: {}, b: { meteo: { ciel: 'soleil' } } }), null); assert.equal(VF.voyMeteoTexte(null), 'météo inconnue'); assert.equal(VF.voyMeteoTexte({ vent: 5 }), 'météo inconnue');
   assert.equal(VF.voyMeteo({ a: { meteo: { vent: 23 } } }).niveau, 4, 'sans niveau écrit : celui du vent le plus fort');
   const L = [{ id: 'a', debut: '2029-05-01', centre: { a: 40, o: 14 } }, { id: 'b', debut: '2031-05-10', centre: { a: 40.2, o: 14.1 } }, { id: 'c', debut: '2031-09-01', centre: { a: 36, o: 25 } }, { id: 'd', debut: '2030-01-01' }];
@@ -2176,9 +2185,9 @@ test('U3975 filtres durcis : identifiant « constructor », texte énorme, valeu
     jours: { '2031-05-10': { moyen: 'voilier', etapes: [{ id: 'e1', lieu: 'a', type: 'depart', preuve: 'position' }, { id: 'e2', lieu: 'b', type: 'passage', preuve: 'position', trajet: { moyen: 'ferry' } }, { id: 'e3', lieu: 'c', type: 'nuit', preuve: 'position', trajet: { moyen: 'voilier' } }] } } };
   eqv(VF.voyCarte(c.jours, c.lieux, ['2031-05-10']).traits.map(t => t.sorte), ['autre', 'estime'], 'un ferry sans tracé reste un ferry');
   assert.match(VF.voyMeteoTexte({ niveau: 1, vent: 0, rafales: 30 }), /rafales jusqu'à 30 nd/); assert.doesNotMatch(VF.voyMeteoTexte({ niveau: 1, vent: 0, rafales: 30 }), /vent jusqu'à 0/);
-  /* l'échelle des fichiers préparés : 1 calme à 4 grand vent ; un simple « non » n'est pas une valeur mal écrite */
+  /* l'échelle des fichiers préparés : 1 calme à 4 musclé ; un simple « non » n'est pas une valeur mal écrite */
   const w = INV.voyage(); w.jours['2031-05-11'].meteo.niveau = 4; w.photos.p001.vedette = false; w.photos.p001.choisie = false; const fw = filtre(w);
-  assert.equal(fw.v.jours['2031-05-11'].meteo.niveau, 4); eqv(fw.refus, []); assert.match(VF.voyMeteoTexte(VF.voyMeteo(fw.v.jours)), /^Semaine de grand vent/);
+  assert.equal(fw.v.jours['2031-05-11'].meteo.niveau, 4); eqv(fw.refus, []); assert.match(VF.voyMeteoTexte(VF.voyMeteo(fw.v.jours)), /^Au plus fort : musclé/);
   const jfxx = INV.jpeg({ jfif: false, plus: [[0xE0, 0x4A, 0x46, 0x58, 0x58, 0, 0x10, 1, 2, 3]] }), gros = INV.jpeg({ jfif: false, plus: [[0xE0, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 9, 9, 9]] }), reserve = INV.jpeg({ plus: [[0xF3, 1, 2]] });
   for (const o of [jfxx, gros, reserve]) { assert.equal(VF.voyJpegPropre(o).ok, false); assert.deepEqual(plain(VF.voyJpegPropre(VF.voyJpegNet(o))), { ok: true }); }
 });
