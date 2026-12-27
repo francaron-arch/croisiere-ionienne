@@ -6,6 +6,7 @@ Dans la vraie appli : 3.1.0
 
 ## 3.2.0 · 28/12
 - La même barre en bas sur tous les écrans, voyages passés compris : Accueil, Programme, Équipage, Infos, Plus. Les boutons du haut qui faisaient double emploi sont partis.
+- Les messages de l'accueil se ferment mieux : un double toucher ne part plus sur l'écran derrière.
 
 ## 3.1.0 · 27/12
 - « Une remarque » : un souci emporte le journal des 10 dernières minutes (ce que tu as touché et les erreurs, rien de ce que tu écris). « Voir le journal joint » le montre avant l'envoi.

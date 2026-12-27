@@ -682,6 +682,20 @@ T('E392', 'Nouveau dans l\'appli : rien la première fois, trois lignes une seul
   return p;
 });
 
+T('E4160', 'Messages de l\'accueil : un double toucher sur « OK » ne traverse pas ; « OK, vu » tient sans mémoire ; texte agrandi, la fenêtre défile (#416)', async () => {
+  const p = await page({ ...MOB, width: 320, height: 568 }); await open(p, { me: 'paul', db: { crew: CREW, news: { n1: { t: 'Annonce d’essai', at: Date.now() - 1000 } } }, wait: 2500 });
+  await nvVu(p, '1.0'); await relance(p); ok(await cls(p, '#nvM', 'on'), 'fenêtre attendue');
+  /* le second toucher tombe au même endroit, sur ce que la fenêtre cachait */
+  const c = await p.$eval('#nvM .nvok', e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await p.touchscreen.tap(...c); await sleep(150); await p.touchscreen.tap(...c); await sleep(900);
+  ok(!(await cls(p, '#nvM', 'on')) && !(await cls(p, '#splash', 'off')) && !(await cls(p, '#infoP', 'on')) && !(await cls(p, '#crewP', 'on')), 'le second toucher a ouvert un autre écran');
+  await p.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('plein'); }; });
+  ok(await has(p, '[data-newsok]'), 'annonce attendue'); await p.$eval('[data-newsok]', e => e.click()); await sleep(400);
+  ok(!(await has(p, '[data-newsok]')), 'l\'annonce reste après « OK, vu »');
+  const d = await p.$eval('#nvM>div', e => { document.documentElement.style.fontSize = '24px'; e.style.fontSize = '22px'; document.getElementById('nvM').classList.add('on'); const r = e.getBoundingClientRect(); return { haut: r.top >= 0 && r.bottom <= innerHeight, defile: getComputedStyle(e).overflowY }; });
+  ok(d.haut && d.defile === 'auto', 'fenêtre hors de l\'écran : ' + JSON.stringify(d));
+  return p;
+});
 T('E3920', 'Nouveau dans l\'appli : rien par-dessus une autre fenêtre ou après un toucher, rien pour le visiteur (#392)', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW }, wait: 2500 });
   await nvVu(p, '1.0'); await p.reload({ waitUntil: 'load' }); await p.mouse.click(5, 400); await sleep(2500);
