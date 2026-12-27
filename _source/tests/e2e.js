@@ -5412,7 +5412,7 @@ T('E4665', 'Panne et croisière rangée en historique : rien ne s\'ouvre en écr
     ok(src.includes('function hiNom(v){return"ion27:hist:"+v}') && src.includes('hiVoy=()=>tripPath(TK,!!window.RECETTE)') && sec.includes('"ion27:hist:"+(window.RECETTE?"rec_":"")+k'), 'note d\'historique'); }
   for (const note of ['1', 'mien', 'vide']) {
     const p = await page(); await open(p, { sk: note === 'mien', me: 'fran', db: { crew: CREW } }); await p.evaluate(v => localStorage.setItem('ion27:hist:demo', v), note);
-    await panne(p, '\nvyDemarre();\n');
+    await panne(p, 'const hiSupp=suppBrancher;'); /* avant que la base d'essai, où rien n'est rangé, ne retire la note */
     await p.reload({ waitUntil: 'load' }); await sleep(2500); ok(sansPanne(p) === 1 && /rangée en historique/.test(await txt(p, '#hiA')) && !(await p.$$('#cards .card')).length, note + ' : la croisière s\'est ouverte');
     const n = p.charges; await p.$eval('#hiA button', e => e.click()); await sleep(2500); ok(p.charges === n + 2 && sansPanne(p) === 1, note + ' : « Réessayer » sans effet'); if (note === 'mien') await shot(p, 'E4665'); }
   const v = await page(); await panne(v, '\nvyDemarre();\n'); await open(v, { hash: 'v=vitrine', wait: 4500 }); ok(sansPanne(v) > 0 && !v.errs.length && await vis(v, '#goB'), 'visiteur : ' + v.errs.join(' | '));
