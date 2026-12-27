@@ -69,7 +69,7 @@ function coNouveauLien(k,s){const p=coPrincipal(),a=coAvant();
 /* le lien de la clé k est faux, ou l'on y renonce : le téléphone rouvrira ce qu'il ouvrait. Rend vrai s'il ouvrait un
    voyage. Les notes d'origine (badges, sac) ne restent pas au nom d'un voyage qui n'existe pas. */
 function coRemet(k){const a=coAvant(),b=a||{},p=coPrincipal();
-  if(p.k!==k)return!!(p.k||p.v||COL.lit("ion27:ici")); /* une autre fenêtre l'a déjà fait : ne pas effacer le bon voyage */
+  if(p.k!==k){const i=COL.lit("ion27:ici");COL.poseFen(i||"-");return!!(p.k||p.v||i)} /* une autre fenêtre l'a déjà fait : ne pas effacer le bon voyage */
   COL.pose("ion27:avant",null);COL.pose("ion27:k",b.k||null);COL.pose("ion27:v",b.v||null);
   if(COL.lit("ion27:premier")===k)COL.pose("ion27:premier",null);
   if(a)COL.pose("ion27:ici",b.ici||null);COL.poseFen(b.ici||"-");return!!(b.k||b.v||b.ici)}
