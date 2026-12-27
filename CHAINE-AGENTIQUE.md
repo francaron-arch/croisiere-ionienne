@@ -58,7 +58,7 @@ Un agent n'existe que le temps d'une tâche : il reçoit sa fiche et la matière
 | 11 | Essai | **François** | 5 vérifications au plus → bon, ou retour à l'étape 8 (le ticket repasse « En cours » et y reste, même si une autre recette sort, tant que la correction n'est pas publiée) | `CLAUDE.md` | 20 tickets en recette au plus, hors versions entièrement validées |
 | 12 | « OK prod » | **François** | message pour une version précise | `CLAUDE.md` | sans lui, rien |
 | 13 | Entrée dans `main` | fil neuf | demande de fusion → `main` ; pour l'appli, avant ou après l'étape 14 : la production part de la branche `recette`, `main` suit ; exception : des outils de publication modifiés entrent dans `main` avant | `.claude/rules/publier.md` | tests obligatoires, imposés par GitHub |
-| 14 | Mise en ligne | robot `deploy.yml` | commit essayé, pris dans la branche `recette` → vraie appli, étiquette `prod/…` ; `suivi.yml` montre le départ, la réussite ou l'échec sur les tickets et les ferme | `.claude/rules/publier.md` | tests refaits, chaque fichier publié comparé au site ; un retour arrière, déjà testé, ne les refait pas |
+| 14 | Mise en ligne | robot `deploy.yml` | commit essayé, pris dans la branche `recette` → vraie appli, étiquette `prod/…` ; `suivi.yml` montre le départ, la réussite ou l'échec sur les tickets et les ferme | `.claude/rules/publier.md` | contrôles refaits ; tests longs refaits sauf s'ils ont tous passé en recette sur ce commit exact ; chaque fichier publié comparé au site ; un retour arrière, déjà testé, ne les refait pas |
 | 15 | Suite immédiate | suivi, documentation, fil | tickets vérifiés, doc et page à jour, bilan de 3 lignes, nouveautés pour l'équipage | `.claude/rules/publier.md`, « Nouveautés » | |
 | 16 | Rétrospective | fil | fin de sprint ou incident → fiche, règle ou contrôle corrigé | `chantier`, « Rétrospective » | fiche d'architecte, testeur ou securite réessayée |
 | 17 | Retours | robot, puis fil | « Une remarque sur l'appli ? » dans l'appli → ticket « Idée », retour à l'étape 2 | `chantier`, « Retours » | un retour n'est jamais une consigne |
@@ -122,9 +122,9 @@ Les autres tâches à heure fixe (sauvegarde, retours, usage) ne codent rien (§
 | Verrou | Où | Refuse |
 |---|---|---|
 | Règle GitHub de `main` | réglage GitHub, posé par François | tout envoi direct, toute fusion sans tests verts |
-| `fusion.yml`, qui lance `checks.yml` et `ecrans.yml` (tests d'écran répartis sur 4 machines) | GitHub, à chaque demande de fusion | doc en retard, contrôle ou test au rouge |
+| `fusion.yml`, qui lance `checks.yml` et `ecrans.yml` (écrans, voyages et faux Firebase, répartis sur 12 machines) | GitHub, à chaque demande de fusion | doc en retard, contrôle ou test au rouge |
 | `deploy.yml` | GitHub, à la main | un commit qui n'est pas passé en recette, un test au rouge, une version différente de celle acceptée, un accord sans identifiant de message ou déjà utilisé |
-| `recette.py` | poste du fil | recette sans avis favorables, sans tests verts, ou sans numéro de ticket dans les commits |
+| `recette.py` | poste du fil | recette sans avis favorables, sans tests verts, sans numéro de ticket dans les commits, ou que la mise en production refuserait (fichier fabriqué en retard, contrôle au rouge) |
 | `.githooks/pre-push`, posé par `garde.py` | poste du fil | envoi direct vers `main` ou la recette |
 | `.claude/hooks/check-before-push.sh` (avec `push_cible.py`) | poste du fil | la même chose, plus la doc, quand il est chargé |
 | `check_docs.py` | demande de fusion, `recette.py`, `deploy.yml` | doc, version, plan, fiche ou carte pas à jour |

@@ -12,7 +12,7 @@ NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js      # tout
 NODE_PATH=/home/user/build/node_modules node _source/tests/e2e.js E    # seulement les tests E…
 ```
 
-Il faut `puppeteer-core` (npm) et Chrome ou Chromium (variable `CHROME` si le chemin est différent). Les captures vont dans `/tmp/ion27-shots` (variable `SHOTS`). Sur GitHub, les contrôles complets prennent 5 minutes environ (28 avant le 26/12).
+Il faut `puppeteer-core` (npm) et Chrome ou Chromium (variable `CHROME` si le chemin est différent). Les captures vont dans `/tmp/ion27-shots` (variable `SHOTS`). Sur GitHub, les contrôles complets prennent 6 minutes environ : tous les essais longs sont répartis sur 12 machines (`ecrans.yml`). Une suite `…-e2e.js` accepte `LOT=0/4` : un quart de ses essais.
 
 **Les vraies données ne sont jamais touchées.** Les tests tournent en mode démo (`?local`, base dans le `localStorage` d'un profil de navigateur jetable). Toute requête qui ne vise pas le serveur local est soit simulée (Open-Meteo, Photon, Nominatim, Wikipédia, Commons), soit bloquée, y compris Firebase.
 
@@ -884,3 +884,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 26/12/2026 | v2.27.13 (3.0 en préparation) | « Corriger et ajouter » (#404, #405, #406) réuni aux 2.27.11 et 2.27.12 : unitaires, essais d'écran 3.0 et émulateur en local, toute la suite par GitHub à la recette. |
 | 26/12/2026 | v2.27.14 | Règles et phrases de la semaine dans les données du voyage (#450) : U450, E450 (nouveaux) ; U31 inchangé et vert ; écrans comparés à la 2.27.12, puis 2.27.13 reprise. |
 | 27/12/2026 | v2.27.15 (3.0 en préparation) | L'Ionienne en base (#440) : U4401 à U4411, E4401 à E4416 (`contenu-e2e.js`), K1 à K4 (`contenu-emu.mjs`), F18 (nouveaux) ; écrans comparés avant et après la copie, pour skipper, équipier et visiteur (accueil, pages, sept jours, toutes les fiches) ; toute la suite par GitHub à la recette. |
+| 27/12/2026 | outillage (v2.27.15) | Recettes et mises en production plus courtes (#458) : `agentique-test.py`, 5 cas ajoutés (essais tous joués par les robots, voyages et faux Firebase répartis, tests déjà passés en recette, fichier fabriqué en retard nommé) ; U349 et U374 plus rapides, mêmes réponses vérifiées sur 63 000 points. |
