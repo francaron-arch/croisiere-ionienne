@@ -1,6 +1,6 @@
 # Architecture solution
 
-État au 27/12/2026. En service chez l'équipage : v2.27.15.
+État au 27/12/2026. En service chez l'équipage : v3.0.8.
 
 Ce document dit quelles **briques** composent le tout et **qui parle à qui**. Il n'y a pas de serveur à nous : des services gratuits de GitHub et de Google, et l'appli sur chaque téléphone.
 
@@ -18,7 +18,9 @@ Ce document dit quelles **briques** composent le tout et **qui parle à qui**. I
 | Démo (`demo/`) | la même appli avec des voyages inventés ; aucune base, rien n'est gardé ; vraie carte lue en ligne |
 | Vraie carte (`cartes/`) | fichier de la zone, bibliothèques et polices, téléchargés à la demande et gardés à part sur le téléphone |
 | Connexion (Firebase Authentication) | identifie chaque appareil, et le compte Google du skipper |
-| Base de données (Firestore) | données de l'équipage et vitrine visiteur, filtrées par des règles |
+| Base de données (Firestore) | données de l'équipage, vitrine visiteur et voyages passés, filtrées par des règles |
+| Connexion Google des voyages passés | à part de celle de la croisière ; ouverte seulement par « Mes voyages », le menu du skipper ou un ajout à envoyer |
+| Voyage gardé sur le téléphone | copie d'un voyage passé, sur demande, pour le relire sans réseau |
 | Vitrine visiteur | copie en lecture seule, sans les noms d'auteurs ni les photos de l'équipage |
 | Services publics | météo, recherche de lieux, photos libres, police |
 | Robots | contrôler, publier, sauvegarder, relever les retours, compter |

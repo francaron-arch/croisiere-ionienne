@@ -37,4 +37,5 @@ Lecture retenue : le bateau vise un voyage au choix, passé ou à venir ; il s'a
 - Vraies règles (émulateur) : une personne désignée lit, n'écrit pas ; un inconnu ne lit rien.
 
 ## Bilan (après le push)
-À compléter.
+
+En production le 27/12 avec la 3.0.8 (étiquette `prod/20261227-173605-v3.0.8`).

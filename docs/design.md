@@ -1,6 +1,6 @@
 # Design
 
-État au 27/12/2026. Décrit la v2.27.15, en service.
+État au 27/12/2026. Décrit la v3.0.8, en service.
 
 ## Principes
 
@@ -16,13 +16,15 @@
 | Écran | Contenu |
 |---|---|
 | Première ouverture | une fois par téléphone et par voyage : à quoi sert l'appli, puis le prénom (à écrire) ; « Je regarde d'abord » la ferme. Ensuite « 👋 Qui es-tu ? » reste sur l'accueil tant qu'il n'y a pas de prénom. Ni visiteur ni personne sans invitation |
-| Accueil | photos qui défilent ; en haut, bonjour (et, pour le skipper, le bouton « Skipper »), annonces, « Programme modifié » (s'il y a un changement non vu), date, titre et une ligne « milles · nuits au mouillage » ; en bas, des pastilles (quiz ou idée, votes, sac, nouveautés, avant le départ), toujours sur une seule ligne (serrées, puis picto au-dessus du texte quand la place manque), et les boutons vers le programme, l'espace équipage, Infos et sécurité, Urgences, à la même place à toute période ; « 📖 Carnet » en toute saison (ni visiteur ni aperçu) ; tant qu'un message n'est pas marqué « OK, vu », « Urgences » se tient en haut ; au pied, « Une remarque ? » (équipage et skipper). Sur téléphone debout, pas de paragraphe sous le titre. Téléphone couché : ni ligne de chiffres ni paragraphe, titre sur une ligne, bouton principal à l'écran sans défiler ; avec un message du skipper, la date et le titre lui cèdent la place ; sur petit téléphone, un message trop long défile dans son cadre, avec une ombre au bas. Sans invitation (et hors visiteur) : en tête, « Tu n'es pas relié à l'équipage » et « Coller mon lien » |
+| Accueil | photos qui défilent. Avec un voyage à venir ou en cours : en haut « Urgences », le bonjour (et, pour le skipper, le bouton « Skipper ») et les annonces ; en bas, des pastilles (qui ne bougent plus à l'arrivée du quiz ou des votes), le bouton principal (à bord, « Aujourd'hui : … »), « Mes voyages », la version, puis une barre « Programme · Équipage · Infos · Plus » (« Plus » : carnet, installer, remarque, journal). Sans invitation : la même barre sans carnet, et « Coller mon lien » |
+| Accueil sans voyage à venir | « Nos voyages en mer » (une carte par voyage gardé sur le téléphone, barre « Voyages · Carte · Plus ») ; sans aucun voyage, « Aucun voyage pour l'instant », « Coller mon lien » et la démo |
+| Mes voyages | liste et carte des voyages ; un voyage passé jour par jour, avec photos, météo et « Le bateau » |
 | Programme et carte | carte ou liste de photos, barre des jours (largeur selon les milles), bouton « ⬇ Carte » (vraie carte de la zone, à télécharger ; sur téléphone, à côté de « Réduire »), cartes d'escale en bas, légende qui filtre ; pendant la croisière, un point et « Aujourd'hui » marquent le jour réel, « ↩ Aujourd'hui » y ramène ; les milles portent « MN » ; « Nuit : … » ouvre la fiche du mouillage ; une journée changée le dit, avec « OK, vu » ; en liste, chaque journée se termine par ses idées « pas encore au programme » et « ＋ Ajouter à … » |
 | Fiche | photo, description, mouillage, sur place, à vérifier, petite carte, 👍, bouton Google Maps (« Fiche Google Maps » pour dix lieux), notes d'équipage |
 | Infos | **Départ** : trajet, le bateau, mon sac, budget, feuille de route à imprimer. **À bord** : météo, mouillages et ports, eau et courses, carnet. **Sécurité** : urgences, que faire et VHF |
 | Carnet | « Notre semaine » : couverture, dates, milles « au programme », carte de la route prévue, une photo par jour ; la météo des huit jours en barres (vent le plus fort, ciel, houle, direction, rafales) ; puis la page d'un jour : programme, météo en une phrase puis matin, midi et soir, mots, photos, carte, lieux, « Lieux notés » et le livre de bord replié. « ＋ Ajouter » en bas ; la feuille d'ajout occupe l'écran et se range sans rien perdre. Une photo publiée se gère depuis son affichage en grand |
 | Espace équipage | **Idées** : idées (un seul bouton « Proposer »), votes. **Listes** : qui apporte quoi. **Groupe** : résas et infos, puis équipage (dont le choix clair ou sombre et « À quoi sert l'appli ? » ; pour le skipper, un bouton « Menu skipper »). **Jeu** : grand quiz (on réessaie une question jusqu'à la trouver ; chrono qui monte ; en fin de série, les erreurs, et une étoile pour une série sans faute), avec sous le podium ta place et ce qu'il te reste à gagner ; dans la liste, rond plein coché pour un badge gagné, rond vide en pointillés pour un badge à gagner (l'état est aussi écrit) ; à la victoire, le badge en grand avec son nom ; « Mes badges » par catégorie, et un super badge doré pour une catégorie entière, montré aussi à côté du prénom dans Groupe |
-| Menu du skipper | annonce, carnet à relire, « Ce qui sert », lien visiteur, « Voir comme mes proches » (grisé sans réseau), connexion Google, « Passer en équipier » |
+| Menu du skipper | rangé en « L'équipage », « Le voyage », « Mon compte » : annonce, carnet à relire, « Ce qui sert », lien visiteur, « Voir comme mes proches » (grisé sans réseau), modifier le voyage, passer en historique (croisière finie), connexion Google, « Vérifier mon compte », « Passer en équipier » |
 | Ce qui sert (skipper) | Résumé, Fonctions et le détail de chacune, Équipage, Jeu ; aucun prénom |
 | Démo (adresse à part) | « Mes voyages » en liste ou en carte, choix « En équipier » ou « En skipper », visite guidée, onglet « DÉMO · visite » ; la vraie carte détaillée s'y affiche seule, sans bouton, pour les Ioniennes et Naples |
 | Journal des versions | on touche le numéro de version : versions rangées en groupes (titre, versions couvertes, trois lignes), « Voir les versions » déroule le détail ; tout est replié à chaque ouverture |
@@ -32,6 +34,7 @@ Fenêtres à part : « Qui es-tu ? », installation, journal technique, « Une r
 
 ## La navigation
 
+- En bas de l'accueil : la barre **Programme · Équipage · Infos · Plus**.
 - En haut de la carte : **Accueil**, **Équipage**, **Infos**. Sur téléphone, un bouton **Liste** / **Carte** montre le programme en liste de photos.
 - Petit téléphone : les boutons de la carte tiennent en une colonne de chaque côté. Un nom sans place libre n'est pas écrit ; il revient en zoomant.
 - Toucher une photo du bateau, le plan ou la grande photo d'une fiche l'affiche en grand. On passe d'une photo du bateau à l'autre en glissant le doigt ; le skipper peut y remplacer une photo ou remettre celle d'origine.
@@ -40,7 +43,7 @@ Fenêtres à part : « Qui es-tu ? », installation, journal technique, « Une r
 - Toucher une carte ou un repère ouvre la fiche. ✕, toucher à côté ou le « retour » d'Android la ferment.
 - Ce qui a été ouvert depuis l'accueil y ramène.
 - « Nouveau dans l'appli » se ferme par ✕, « OK », toucher à côté ou Échap. Ouverte sans qu'on ait touché l'écran, le « retour » d'Android peut quitter l'appli au lieu de la fermer (à vérifier sur un vrai téléphone).
-- Dans le carnet, « retour » revient d'un jour à la semaine. Après la croisière, « Revivre la croisière » ouvre le carnet.
+- Dans le carnet, « retour » revient d'un jour à la semaine. Après la croisière, la carte de la croisière sur « Nos voyages en mer » ouvre le carnet.
 - Écran très bas (téléphone couché) : les fiches de la carte s'ouvrent réduites ; « Photos » les rouvre.
 - Les onglets de l'équipage et leurs rubriques gardent la même place. Seule la rubrique d'ouverture suit la période : les idées en préparation, ensuite les résas et infos ; puis la dernière quittée tant que l'appli reste ouverte.
 - Visiteur : ni espace équipage, ni carnet, ni budget ; des photos d'exemple à la place de celles de l'équipage.

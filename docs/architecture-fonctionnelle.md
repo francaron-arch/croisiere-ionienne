@@ -1,6 +1,6 @@
 # Architecture fonctionnelle
 
-État au 27/12/2026. En service chez l'équipage : v2.27.15.
+État au 27/12/2026. En service chez l'équipage : v3.0.8.
 
 Ce document dit **qui** fait **quoi**. Les règles détaillées de chaque fonction sont dans [SPECS.md](../SPECS.md).
 
@@ -24,6 +24,7 @@ Sans aucune invitation, le programme, la carte et les fiches restent visibles ; 
 |---|---|---|
 | Découvrir | première ouverture, accueil, carte (dont la vraie carte à télécharger), programme (carte ou liste), fiches, photos en grand, « Nouveau dans l'appli », démo | accueil, carte |
 | Préparer | idées, escales proposées, votes, qui apporte quoi, résas, sac, budget, quiz et badges, notes d'équipage, « ce qu'il te reste à faire » | espace équipage, Infos |
+| Se souvenir et préparer d'autres voyages | voyages passés (lire, garder, compléter, partager, bateau), second voyage, passage en historique, contenu modifiable | « Mes voyages », menu du skipper |
 | Vivre à bord | météo, urgences, sécurité et VHF, abri, position, carnet, météo de la journée, lieux notés et livre de bord, annonces, feuille de route | Infos, carte, accueil |
 | Piloter | menu du skipper, « Ce qui sert », modifier fiches et journées, retenir une escale, publier une annonce ou le carnet, lien visiteur, voir comme mes proches, passer en équipier, fiche et photos du bateau, livre de bord | réservé au skipper |
 | Entretenir | recette, sauvegarde, remarques sur l'appli, journal des versions | hors de l'écran de l'équipage, sauf les deux derniers |
@@ -48,6 +49,8 @@ Sans aucune invitation, le programme, la carte et les fiches restent visibles ; 
 | Voir « Ce qui sert » (totaux sans nom) | non | oui | non |
 
 Les règles de la base (le gardien, côté Google, qui accepte ou refuse chaque écriture) protègent le programme, les annonces, le carnet publié, la fiche et les photos du bateau, le livre de bord et le lien visiteur. Elles réservent aussi au skipper la lecture des totaux d'usage. Le détail est dans [ARCHITECTURE.md](../ARCHITECTURE.md), planches 1 et 5.
+
+**Voyages passés** : seules les personnes que le skipper désigne par leur adresse Google les lisent ; elles peuvent ajouter une photo ou une note, retirer une photo (le skipper décide ensuite) ou cacher un ajout. Importer, corriger, partager et passer la croisière en historique sont réservés au skipper. Règles : [SPECS.md](../SPECS.md), « Version 3.0 ».
 
 ## Les parcours clés
 
@@ -75,13 +78,13 @@ L'appli change selon la date :
 |---|---|---|
 | Préparation | « Découvrir le programme » | s'ouvre sur les idées |
 | 10 jours avant | « Découvrir le programme » | s'ouvre sur les résas et infos |
-| Pendant | « Embarquer », ouverture sur le jour en cours | s'ouvre sur les résas et infos |
-| Après | « Revivre la croisière », qui ouvre le carnet | s'ouvre sur les résas et infos ; le classement du quiz est figé |
+| Pendant | « Aujourd'hui : … », qui ouvre la journée (« Embarquer » hors des jours du programme) | s'ouvre sur les résas et infos |
+| Après (sans autre voyage à venir) | « Nos voyages en mer » ; la carte de la croisière ouvre le carnet | s'ouvre sur les résas et infos ; le classement du quiz est figé |
 
-Les boutons de l'accueil et les onglets gardent la même place à toute période.
+Tant qu'un voyage est à venir ou en cours, la barre du bas de l'accueil et les onglets gardent la même place.
 
 ## Ce qu'un skipper doit savoir
 
 - Modifier le programme demande que l'appli ait reçu le programme à jour depuis son ouverture, donc du réseau.
 - Deux corrections de la même donnée : la dernière reçue l'emporte. Deux exceptions : une journée changée par un autre skipper pendant que tu la modifies (l'appli montre sa version et demande laquelle garder), et une résa supprimée pendant que tu la modifies (elle ne revient pas toute seule). Hors ligne des deux côtés, l'appli ne peut pas le voir.
-- Un nouveau voyage, même d'essai, demande de republier les règles de la base. Les règles permettent aussi au skipper propriétaire de le déclarer dans la base, mais aucun écran de la vraie appli ne le fait.
+- Un second voyage se crée depuis « Mes voyages » (compte Google et réseau), sans republier les règles de la base.

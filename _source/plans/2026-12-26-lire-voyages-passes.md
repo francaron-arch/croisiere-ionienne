@@ -92,3 +92,5 @@ Effacer : `etat: "retrait"` d'abord, puis accès retirés, dossiers vidés par l
 **Ce qui nous a échappé avant relecture, et pourquoi.** La relance fusionnait sans effacer et gardait l'ouverture d'une image remplacée : le test U3968 retirait un champ sans regarder le résultat. Règle : tout test de relance compare l'état final champ par champ. Le total des milles affichait une erreur de virgule : aucun essai d'écran ne lisait le total. Ajouté dans E4001.
 
 **Reste, hors de ce lot.** Brancher la vraie base (#395) : attente d'ouverture (`pret()`), délai sur chaque appel, cache en mémoire. Essais non branchés dans les contrôles GitHub. Fond détaillé OpenFreeMap et import sur un vrai téléphone : à la main. Plafond sur la place réellement prise en base, lecture par jour des gros voyages, côtes plus fines : tickets à part.
+
+En production le 27/12 avec la 3.0.8 (étiquette `prod/20261227-173605-v3.0.8`).

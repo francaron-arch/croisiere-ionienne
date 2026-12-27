@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **27/12/2026** · équipage : **v2.27.15** · recette : voir le journal des versions (elle peut être en avance)
+État au **27/12/2026** · équipage : **v3.0.8** · recette : voir le journal des versions (elle peut être en avance)
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -38,7 +38,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - ✅ v2.15.1 (#129) : le message reste sur le téléphone tant que la base ne l'a pas accepté (refus tardif, pas encore connecté) ; toucher à côté ferme sans le perdre, « Annuler » l'abandonne ; un envoi resté sans réponse est reproposé à l'ouverture suivante ; les deux choix sont côte à côte ; la clé du lien visiteur recopiée est masquée ; une erreur envoyée toute seule échoue en silence ; son plafond (5 par jour et par téléphone) repart à minuit.
 - ✅ v2.27.8 (#348) : plusieurs messages non acceptés sont tous gardés. La fenêtre les repropose un par un, le plus ancien d'abord, et dit combien attendent derrière ; « Annuler » n'abandonne que celui affiché ; vider la zone puis écrire autre chose n'écrase ni n'abandonne le message gardé. Le message unique d'une version d'avant est repris. Après une fermeture avant la réponse, chaque envoi resté sans réponse est reproposé (il a pu partir : à renvoyer ou annuler).
-- Pastille « Une remarque » sur l'accueil (🧪 v3.0.8 ; avant, un bouton au pied) et bouton dans l'onglet Équipage (« Une remarque sur l'appli ? »), pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien ; quand il y a des pastilles, le texte d'accueil (et le titre sur petit écran) s'efface sur un écran court pour remonter le bouton. Avec une annonce, le titre s'efface aussi (toutes tailles) ; sur un petit téléphone avec des nouveautés ou une annonce, le bouton peut rester à atteindre en défilant.
+- Pastille « Une remarque » sur l'accueil (✅ v3.0.8 ; avant, un bouton au pied) et bouton dans l'onglet Équipage (« Une remarque sur l'appli ? »), pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien ; quand il y a des pastilles, le texte d'accueil (et le titre sur petit écran) s'efface sur un écran court pour remonter le bouton. Avec une annonce, le titre s'efface aussi (toutes tailles) ; sur un petit téléphone avec des nouveautés ou une annonce, le bouton peut rester à atteindre en défilant.
 - La fenêtre propose « Plutôt dans Idées » pour une plage ou un resto (le texte commencé est gardé ; depuis l'accueil, « retour » y ramène), puis deux choix : « Ça ne marche pas » ou « Il manque, ou je ne trouve pas ». Le clavier ne s'ouvre pas seul.
 - Elle dit que les messages et les erreurs partent avec le prénom, que l'équipage peut techniquement les lire et qu'ils deviennent des tickets privés sans le prénom.
 - Le message (1 000 caractères au plus) est enregistré avec la version, l'écran et l'identifiant de la personne. Hors ligne, il part au retour du réseau.
@@ -110,7 +110,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Les annonces non lues s'affichent ici (voir [Annonces](#annonces)).
 - ✅ v2.16.1 (#320) : sous la date, une seule ligne « ≈ 104 milles · 5 nuits au mouillage », calculée depuis le programme affiché ; elle remplace les quatre cases (jours, milles, nuits, îles). Elle reste à côté des pastilles, et s'efface avec une annonce non lue, des nouveautés dépliées, un téléphone couché, ou la ligne « pas relié » sur un écran court. Les mots du titre et la ligne des dates ne se modifient pas dans l'appli : le skipper demande le changement.
 - ✅ v2.9.3 : téléphone couché, les chiffres et le texte de présentation s'effacent, le titre tient sur une ligne et le bouton principal est à l'écran sans défiler, comme « Coller mon lien » ; avec un message du skipper, la date et le titre cèdent la place, l'annonce prend la largeur et, si elle est très longue, défile avec une ombre au bas du cadre. Sur petit écran, le titre garde un espace avec ce qui suit.
-- 🧪 v3.0.8 (27/12, #479), accueil avec un voyage à venir ou en cours. En haut : « 🆘 Urgences », toujours, puis le bonjour (et le bouton « Skipper ») et les annonces. En bas, sous le pouce : les pastilles, le bouton principal, « Mes voyages passés » (ou « Mes voyages » avec un second voyage à venir), le crédit de la photo, la version tout en bas, puis une barre « Programme · Équipage · Infos · Plus ». « Plus » ouvre une fenêtre : Carnet, Installer l'appli, Une remarque sur l'appli, Journal des versions (selon le cas) ; ✕, toucher à côté, Échap et « retour » la ferment. « Urgences » n'est plus qu'en haut. Le visiteur et la personne sans invitation ont la même barre, sans Carnet.
+- ✅ v3.0.8 (27/12, #479), accueil avec un voyage à venir ou en cours. En haut : « 🆘 Urgences », toujours, puis le bonjour (et le bouton « Skipper ») et les annonces. En bas, sous le pouce : les pastilles, le bouton principal, « Mes voyages passés » (ou « Mes voyages » avec un second voyage à venir), le crédit de la photo, la version tout en bas, puis une barre « Programme · Équipage · Infos · Plus ». « Plus » ouvre une fenêtre : Carnet, Installer l'appli, Une remarque sur l'appli, Journal des versions (selon le cas) ; ✕, toucher à côté, Échap et « retour » la ferment. « Urgences » n'est plus qu'en haut. Le visiteur et la personne sans invitation ont la même barre, sans Carnet.
 
 | Période | Bouton principal |
 |---|---|
@@ -118,7 +118,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 | Pendant la croisière | « ☀️ Aujourd'hui : <mouillage du soir> », qui ouvre la journée ; hors des jours du programme, « Embarquer » |
 | Après, tant que la croisière n'est pas en historique | voir « Sans voyage à venir » |
 
-- 🧪 v3.0.8 (#479), sans voyage à venir. **Seulement des voyages passés** (croisière finie, ou copies gardées sur le téléphone) : « Nos voyages en mer », une carte par voyage gardé sur le téléphone (deux au plus, puis « Tous les voyages »), barre « Voyages · Carte · Plus » ; Carnet, Équipage et Infos passent dans « Plus ». Un voyage qui n'est pas sur le téléphone n'a pas de carte. **Aucun voyage** (pas d'invitation, aucune copie) : « Aucun voyage pour l'instant », « Coller mon lien d'invitation » et « Voir un voyage de démonstration » ; ni programme, ni quiz. En recette, un lien « Voyage d'essai » y ouvre l'ancien voyage d'essai.
+- ✅ v3.0.8 (#479), sans voyage à venir. **Seulement des voyages passés** (croisière finie, ou copies gardées sur le téléphone) : « Nos voyages en mer », une carte par voyage gardé sur le téléphone (deux au plus, puis « Tous les voyages »), barre « Voyages · Carte · Plus » ; Carnet, Équipage et Infos passent dans « Plus ». Un voyage qui n'est pas sur le téléphone n'a pas de carte. **Aucun voyage** (pas d'invitation, aucune copie) : « Aucun voyage pour l'instant », « Coller mon lien d'invitation » et « Voir un voyage de démonstration » ; ni programme, ni quiz. En recette, un lien « Voyage d'essai » y ouvre l'ancien voyage d'essai.
 - Le numéro de version est en bas. Le toucher ouvre le journal des versions ; le journal technique est derrière.
 - ✅ v2.25.0 (#393), journal regroupé : les versions sont rangées en groupes (le plus récent en haut), chacun avec un titre, les versions couvertes et trois lignes au plus. « Voir les versions » déroule les entrées comme avant, « Refermer » les replie ; tout est replié à chaque ouverture. En recette, chaque version absente de la vraie appli reste signalée, et le groupe le dit (« pas encore » ou « en partie pas encore »).
 - ✅ v2.25.0 (#392), « Nouveau dans l'appli » : quand un nouveau groupe du journal arrive, une fenêtre montre ses trois lignes, avec « OK » et « Voir le détail » (le journal). Une seule fois par groupe et par téléphone : la croix, « OK », à côté et Échap la ferment. Rien à la première ouverture (y compris la première après la mise à jour qui apporte la fenêtre), rien pour le visiteur, l'aperçu « mes proches » ni la démo, rien tant qu'une autre fenêtre est ouverte ou après un premier toucher (ce sera la fois suivante). Elle ne dit rien des changements du voyage, signalés comme avant. Rien n'est envoyé. Ouverte sans qu'on ait touché l'écran, le « retour » d'Android peut quitter l'appli au lieu de la fermer : elle ne revient pas pour autant. En recette, « Revoir « Nouveau dans l'appli » » (données d'essai) permet de l'essayer.
@@ -138,7 +138,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.8.4 (#280) : sur téléphone tenu debout (600 points de large au plus), des boutons bas (44 points au moins) : « Découvrir le programme » sur toute la largeur, les autres deux par deux ; la ligne de version tient sur une ligne.
 - ✅ v2.9.2 (#280) : sur téléphone debout, deux zones : le bonjour, les messages, la date et le titre en haut, sans le paragraphe sous le titre ; les pastilles et les boutons en bas, avec peu de vide dessous. Les boutons sont dessinés plus bas (38 points) ; la zone qui répond au doigt reste de 44 points.
 - ✅ v2.25.2 (26/12, #412) : les pastilles tiennent toujours sur une seule ligne. Quand la place manque (petit téléphone, grande police, textes longs comme « 12 votes »), elles se serrent, puis le picto passe au-dessus du texte.
-- 🧪 v3.0.8 (#479, #420) : les pastilles ont toutes la même forme (picto au-dessus), quel que soit leur nombre. Ordre fixe : « Qui es-tu ? », Carnet, Sac, « Une remarque » (connus dès l'ouverture), puis, à droite, Quiz ou idée, votes et nouveautés quand ils arrivent : rien de ce qui est affiché ne bouge. En très grands caractères, les mots passent à la ligne dans leur pastille.
+- ✅ v3.0.8 (#479, #420) : les pastilles ont toutes la même forme (picto au-dessus), quel que soit leur nombre. Ordre fixe : « Qui es-tu ? », Carnet, Sac, « Une remarque » (connus dès l'ouverture), puis, à droite, Quiz ou idée, votes et nouveautés quand ils arrivent : rien de ce qui est affiché ne bouge. En très grands caractères, les mots passent à la ligne dans leur pastille.
 - ✅ v2.11.1 (#305) : tant qu'une annonce n'est pas marquée « OK, vu », « Urgences » se tient en haut de l'accueil, sur tous les écrans, à la place du nom du bateau : une longue annonce ne le pousse plus hors de l'écran.
 - ✅ v2.21.0 (#329) : sur un téléphone couché, l'accueil défile sous « Urgences » sans jamais passer derrière lui : le message du skipper et son compteur restent lisibles en entier.
 
@@ -150,7 +150,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.27.14 (#450, tiré de #113) : les règles d'une journée (25 MN, départ tard, retour à la base, nuit au mouillage), la vitesse du bateau, les phrases sur le vent et les photos des cartes « La semaine » et « Les incontournables » sont écrites dans la fiche du voyage. Une règle absente ne dit rien ; les jours et la base sont nommés d'après le voyage. Rien ne change pour la croisière d'août ; dans la démo, la légende, l'exemple de vote et le refus d'une escale suivent son voyage ; Naples montre ses photos et ne parle plus du vent de Grèce.
 - ✅ v2.16.0 (#275), repères à bord :
   - **Aujourd'hui** : pendant la croisière seulement (du départ au retour), un point marque le jour réel dans la barre des jours, sa carte et son titre dans la liste disent « Aujourd'hui », et la carte d'une autre journée propose « ↩ Aujourd'hui ».
-  - 🧪 v3.0.3 (#249) : appli laissée ouverte, puis reprise un autre jour de la croisière : elle affiche le jour du jour. Pas si une fiche est ouverte ou une saisie en cours : ce sera au retour suivant.
+  - ✅ v3.0.3 (#249) : appli laissée ouverte, puis reprise un autre jour de la croisière : elle affiche le jour du jour. Pas si une fiche est ouverte ou une saisie en cours : ce sera au retour suivant.
   - Les milles de la barre des jours portent « MN ». « Nuit : … » sur la carte d'une journée ouvre la fiche du mouillage.
   - **Programme modifié** : un changement du skipper (journée, escale, retrait, remise, retour au programme d'origine) est daté. L'accueil affiche « Programme modifié mardi 8 h », qui ouvre le jour ; la carte de ce jour le dit aussi, avec « OK, vu ». Visiteur compris, sans aucun nom. Rien à la première visite, ni pour un enregistrement sans changement ni pour une coche « à vérifier », ni sur le téléphone qui a fait le changement, ni après la croisière ou au-delà de 30 jours. Un changement fait depuis un téléphone resté en version antérieure n'est pas signalé.
 
@@ -183,10 +183,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v3.0.4 (#254) : chaque bouton posé sur la carte porte son mot (Chercher, Votes, Idée, Zoom, Dézoom, Ma position, Tout voir), « Légende » devient « Légende et filtres », « Équipage » et « Infos » sont écrits en haut, le samedi passé au port dit « à quai » (l'ancre ne veut plus dire que mouillage) et le téléchargement s'appelle « ⬇ Hors ligne ». Sur un petit téléphone (360 de large au plus, ou 700 de haut au plus) les boutons sont plus bas, l'échelle s'efface et « Hors ligne » quitte la carte (il reste en tête de la légende). 💡 quitte la carte sous 560 de haut (au lieu de 630).
 - ✅ v3.0.4 (#470) : à l'ouverture d'une journée, la vue se décale ou dézoome pour qu'aucun repère du jour ne soit sous un bouton. Le crédit « © OpenStreetMap » de la carte détaillée est tout en bas à droite, sous les fiches (dans le coin de la carte sur grand écran).
 - ✅ v3.0.4 (#373) : Skorpios, Egremni, Arkoudi et Gidaki sont placés sur l'eau, et les traits partent et arrivent au repère de leur escale, plus à terre. Les journées affichent les milles recalculés (mercredi environ 1 MN de moins, à vérifier à bord : Sarakiniko).
-- 🧪 v3.0.7 (#471) : les photos du bateau ont toutes la même hauteur ; dès qu'on fait défiler une fiche, le menu Skipper ou un voyage passé, un bandeau passe derrière « Accueil » et la croix ; aucun bouton ne touche ce qui le suit ; « ? » et « : » restent avec leur mot dans le quiz et « Eau et courses ».
-- 🧪 v3.0.7 (#473) : la frise des jours (carnet et voyages passés) tient sur une ligne qui défile ; dans les graphes de météo, un jour sans relevé est un tiret, expliqué une fois dessous ; après le retour l'accueil dit « Croisière terminée » ; « Mes voyages » range en « En cours », « À venir », « Terminé ».
-- 🧪 v3.0.7 (#498) : à l'ouverture d'une journée d'un voyage passé, la photo de tête est demandée en grand (la vignette s'affiche d'abord, et reste sans réseau).
-- 🧪 v3.0.7 (#476) : « Retirer du programme » est tout en bas de la fiche d'une escale, avec la même confirmation ; le menu Skipper est rangé en « L'équipage », « Le voyage », « Mon compte » ; « Rendre ces textes modifiables » remplace « Copier l'Ionienne dans la base ».
+- ✅ v3.0.7 (#471) : les photos du bateau ont toutes la même hauteur ; dès qu'on fait défiler une fiche, le menu Skipper ou un voyage passé, un bandeau passe derrière « Accueil » et la croix ; aucun bouton ne touche ce qui le suit ; « ? » et « : » restent avec leur mot dans le quiz et « Eau et courses ».
+- ✅ v3.0.7 (#473) : la frise des jours (carnet et voyages passés) tient sur une ligne qui défile ; dans les graphes de météo, un jour sans relevé est un tiret, expliqué une fois dessous ; après le retour l'accueil dit « Croisière terminée » ; « Mes voyages » range en « En cours », « À venir », « Terminé ».
+- ✅ v3.0.7 (#498) : à l'ouverture d'une journée d'un voyage passé, la photo de tête est demandée en grand (la vignette s'affiche d'abord, et reste sans réseau).
+- ✅ v3.0.7 (#476) : « Retirer du programme » est tout en bas de la fiche d'une escale, avec la même confirmation ; le menu Skipper est rangé en « L'équipage », « Le voyage », « Mon compte » ; « Rendre ces textes modifiables » remplace « Copier l'Ionienne dans la base ».
 
 ## Fiches
 
@@ -257,11 +257,11 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ## Retour et formulaires (v2.1.1, ✅)
 
 - Sur Android, le geste ou le bouton « retour » ferme la fenêtre du dessus : journal, souvenir en grand, demande de prénom, fiche, espace équipage, infos, journaux. Quand plus rien n'est ouvert, il quitte l'appli, sauf dans le cas ci-dessous.
-- ✅ v2.2.3 : avant et après la croisière, la carte ouverte par le bouton principal de l'accueil (« Découvrir le programme », « Revivre la croisière ») compte comme une page : « retour » ramène à l'accueil, un second quitte. Pendant la croisière (« Embarquer »), « retour » sur la carte quitte. Le jour et le filtre choisis restent quand on revient à la carte ; le zoom est recadré.
+- ✅ v2.2.3 : avant et après la croisière, la carte ouverte par le bouton principal de l'accueil (« Découvrir le programme ») compte comme une page : « retour » ramène à l'accueil, un second quitte. Pendant la croisière (« Embarquer »), « retour » sur la carte quitte. Le jour et le filtre choisis restent quand on revient à la carte ; le zoom est recadré.
 - Fermer un formulaire rempli (✕, « Annuler », « retour », touche à côté) demande confirmation. Un formulaire vide se ferme sans question. Le brouillon du carnet reste quand on ferme le panneau.
 - ✅ v2.2.1 : dans l'espace équipage, tous les champs touchés restent quand un autre écrit. Changer d'onglet ou de rubrique, ou modifier une autre résa, demande confirmation si un formulaire est rempli.
 - ✅ v2.2.1 : « Nouveau spot » depuis une journée en cours de modification ramène à cette journée, avec ses changements, que le spot soit enregistré ou annulé.
-- 🧪 v3.0.3 (#248) : la croix, le retour du téléphone et Échap font comme « Annuler » : on retrouve la journée telle que tapée. Dans la fiche du bateau, une information reçue ne remplace pas un champ que j'ai modifié, met à jour les autres, et changer de rubrique avec une saisie demande d'abord. Une nouvelle version de l'appli attend tant qu'une saisie ou un brouillon n'est pas enregistré, même panneau fermé.
+- ✅ v3.0.3 (#248) : la croix, le retour du téléphone et Échap font comme « Annuler » : on retrouve la journée telle que tapée. Dans la fiche du bateau, une information reçue ne remplace pas un champ que j'ai modifié, met à jour les autres, et changer de rubrique avec une saisie demande d'abord. Une nouvelle version de l'appli attend tant qu'une saisie ou un brouillon n'est pas enregistré, même panneau fermé.
 - ✅ v2.2.1 : une donnée abîmée ne bloque plus un onglet : le champ illisible est vidé, une ligne sans texte est ignorée.
 
 ## Rejoindre l'équipage
@@ -281,7 +281,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v2.2.1 : un prénom déjà pris demande « C'est toi ? ». Non : l'appli propose d'ajouter une initiale. Pas de question sur un téléphone déjà lié à cette fiche.
 - Sans invitation : le programme, la carte et les fiches marchent quand même.
 - ✅ v2.6.3 (#272) : sans invitation connue (cas d'une appli installée sur iPhone, qui ne reçoit pas le lien ouvert dans Safari), la première ligne de l'accueil dit « Tu n'es pas relié à l'équipage » et propose « Coller mon lien ». Un autre texte qu'un lien d'invitation : un message le dit et rien ne change. Hors ligne, la ligne ajoute qu'il faudra du réseau pour rejoindre. Ni l'équipier ni le visiteur ne la voient. En recette, le voyage d'essai créé tout seul compte comme non relié (sauf pour son skipper).
-- 🧪 v3.0.3 (#282) : un lien d'invitation coupé ne mène à aucun voyage. L'appli le dit dès que la base a répondu, laisse recoller le lien, et un téléphone déjà relié garde son voyage, son prénom et ses données. Tant que la base n'a pas répondu (sans réseau, ou réseau lent), le lien n'est jamais déclaré faux : l'accueil dit « Nouveau lien, pas encore vérifié » et propose « Revenir à mon voyage ». Un lien visiteur collé au même endroit ouvre la vue visiteur. Jamais pour le skipper, ni pour un lien avec le code skipper. Aucune règle de la base ne change. Le lien d'un second voyage n'est pas concerné : « Mes voyages » permet de le retirer.
+- ✅ v3.0.3 (#282) : un lien d'invitation coupé ne mène à aucun voyage. L'appli le dit dès que la base a répondu, laisse recoller le lien, et un téléphone déjà relié garde son voyage, son prénom et ses données. Tant que la base n'a pas répondu (sans réseau, ou réseau lent), le lien n'est jamais déclaré faux : l'accueil dit « Nouveau lien, pas encore vérifié » et propose « Revenir à mon voyage ». Un lien visiteur collé au même endroit ouvre la vue visiteur. Jamais pour le skipper, ni pour un lien avec le code skipper. Aucune règle de la base ne change. Le lien d'un second voyage n'est pas concerné : « Mes voyages » permet de le retirer.
 - Le lien d'invitation donne accès aux listes : il ne se publie pas.
 
 ## Idées
@@ -322,7 +322,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ✅
 
 - Tout le monde peut lancer un vote : une question, de 2 à 8 choix.
-- 🧪 v3.0.3 (#472) : un choix écrit deux fois (majuscules et espaces à part) ne compte qu'une fois. S'il n'en reste qu'un, l'appli en demande un second et garde la saisie.
+- ✅ v3.0.3 (#472) : un choix écrit deux fois (majuscules et espaces à part) ne compte qu'une fois. S'il n'en reste qu'un, l'appli en demande un second et garde la saisie.
 - Une voix par personne. On la change en touchant un autre choix, on l'annule en retouchant le même.
 - On voit qui a voté quoi.
 - Clore, rouvrir ou supprimer : l'auteur du vote ou le skipper.
@@ -341,7 +341,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 ✅
 
-- 🧪 v3.0.3 (#472) : la rubrique montre la liste ; le formulaire ne s'ouvre qu'avec « Ajouter une info » ou « Modifier », et « Annuler » le referme. Une info reçue pendant la saisie ne le ferme pas.
+- ✅ v3.0.3 (#472) : la rubrique montre la liste ; le formulaire ne s'ouvre qu'avec « Ajouter une info » ou « Modifier », et « Annuler » le referme. Une info reçue pendant la saisie ne le ferme pas.
 - Vols, taxi, location, hébergement, bateau, autre.
 - ✅ v2.3.0 (#150) : la liste d'abord ; une adresse longue se coupe.
 - Par ligne : quoi, quand, pour qui, n° de réservation, téléphone, lien, note.
@@ -371,7 +371,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Une pastille indique si les données sont synchronisées.
 - ✅ v1.21 : l'espace a 4 onglets qui tiennent sur un petit téléphone : Idées (idées, votes), Listes (qui apporte quoi), Groupe (équipage, résas et infos) et Jeu (Brevet du mousse, v1.24). Les rubriques sont sur une seconde ligne ; les compteurs d'un onglet additionnent les leurs.
 - ✅ v2.16.0 (#275) : les onglets (Idées, Listes, Groupe, Jeu) et leurs rubriques gardent la même place avant, à bord et après. Seule l'ouverture suit la période : les idées en préparation, les résas et infos à l'approche, à bord et après ; ensuite, la dernière rubrique quittée tant que l'appli reste ouverte.
-- 🧪 v3.0.7 (#475) : en haut de l'onglet Jeu, « Jouer la série suivante » ouvre directement la première série où il reste à gagner ; tout joué, le bouton disparaît.
+- ✅ v3.0.7 (#475) : en haut de l'onglet Jeu, « Jouer la série suivante » ouvre directement la première série où il reste à gagner ; tout joué, le bouton disparaît.
 - ✅ v2.6.0 (#50) : « Affichage » : Auto (comme le téléphone), Clair ou Sombre, gardé sur ce téléphone, carte et journal des versions compris, sans éclair de l'autre couleur à la réouverture, hors ligne aussi. Le choix est là même sans invitation. Les visiteurs restent en Auto et n'ont pas ce choix. La barre système du téléphone garde sa couleur ; la feuille de route reste une page blanche.
 - ✅ v1.24 (24/12) : la caisse de bord et la liste de courses sont retirées (Tricount et Listonic le font mieux). Ce qui avait été saisi reste dans la base et dans les sauvegardes, mais ne s'affiche plus. L'appli retient la rubrique quittée.
 
@@ -401,7 +401,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 **Ce qu'il permet**
 - Modifier une fiche, ajouter ou retirer un spot, le déplacer sur la carte.
 - Modifier une journée : titre, horaires, ordre des étapes. Un trajet nouveau est calculé en contournant les terres, à titre indicatif.
-- 🧪 27/12/2026 (#465) : quand je retire une étape, change l'ordre ou la nuit, puis enregistre, le trait, les milles et le départ du lendemain suivent, premier samedi compris. La base ne se supprime plus : le bateau en part et y revient ; sa fiche dit comment partir d'ailleurs (changer son nom, la déplacer sur la carte). Si elle l'avait été, elle revient seule ; avant, cette suppression figeait tous les trajets.
+- ✅ 27/12/2026 (#465) : quand je retire une étape, change l'ordre ou la nuit, puis enregistre, le trait, les milles et le départ du lendemain suivent, premier samedi compris. La base ne se supprime plus : le bateau en part et y revient ; sa fiche dit comment partir d'ailleurs (changer son nom, la déplacer sur la carte). Si elle l'avait été, elle revient seule ; avant, cette suppression figeait tous les trajets.
 - Revenir au programme d'origine pour une journée.
 - ✅ v2.15.1 (#159) : si un autre skipper a changé la journée pendant que tu la modifiais, l'enregistrement montre sa version et demande : garder la sienne, ou écraser avec la tienne. Une résa supprimée ailleurs pendant sa modification ne revient pas toute seule : la saisie reste, avec « Ajouter ». Limite : deux téléphones hors ligne ne peuvent pas le voir, la dernière écriture arrivée gagne.
 - Publier les annonces, gérer le lien visiteur, retirer quelqu'un de l'équipage.
@@ -476,7 +476,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 ## Hors ligne et mises à jour
 
 - ✅ v2.2.2 : les modifications encore en attente d'envoi font partie du programme gardé sur le téléphone (une journée remise à l'origine le reste après relance). « Partiront au retour du réseau » ne s'affiche que s'il y a des modifications en attente. ✅ v2.27.5 (#186) : une suppression seule en fait partie (le téléphone la note jusqu'à la réponse de la base, même après fermeture de l'appli) ; la consultation hors ligne n'affiche rien, et une suppression refusée donne le message d'échec (tant que l'appli est restée ouverte). La police vient après : elle ne retarde jamais l'ouverture. La démo (`?local`) n'appelle jamais la base, visiteur compris. ✅ 26/12, v2.21.0 : comme la vraie base, elle refuse de modifier une fiche absente (message d'échec, rien de créé).
-- 🧪 v3.0.3 (#423) : une modification faite sans réseau, puis refusée par la base après la fermeture de l'appli, est annoncée à la réouverture (« Échec : un changement fait plus tôt n'a pas été enregistré », avec ce que c'était). Le téléphone compare ce qu'il avait écrit à ce que la base contient ; s'il ne peut pas la lire, il ne dit rien et réessaie. Pas couverts : le prénom et les scores du quiz. Limite rare : si la même chose est changée par un autre avant ma réouverture, l'échec peut être annoncé à tort.
+- ✅ v3.0.3 (#423) : une modification faite sans réseau, puis refusée par la base après la fermeture de l'appli, est annoncée à la réouverture (« Échec : un changement fait plus tôt n'a pas été enregistré », avec ce que c'était). Le téléphone compare ce qu'il avait écrit à ce que la base contient ; s'il ne peut pas la lire, il ne dit rien et réessaie. Pas couverts : le prénom et les scores du quiz. Limite rare : si la même chose est changée par un autre avant ma réouverture, l'échec peut être annoncé à tort.
 
 ✅
 
@@ -519,7 +519,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Une appli à part, avec un bandeau orange, qu'on installe à côté de la vraie.
 - Ses données sont des données d'essai : rien ne touche celles de l'équipage.
 - Rien ne passe dans la vraie appli sans que le skipper le demande (ticket #9).
-- 🧪 Ouverte sans invitation, elle crée un voyage d'essai propre au téléphone.
+- ✅ v3.0.8 : ouverte sans invitation, elle montre « Aucun voyage pour l'instant » ; le lien « Voyage d'essai » crée un voyage propre au téléphone.
 - ✅ Depuis le 24/12 (ticket #74), la base n'accepte d'ajouts que dans les voyages déclarés par le skipper. Pour l'équipage, rien ne change. Un voyage d'essai non déclaré refuse tout ajout (depuis la v1.27 un message dit pourquoi) ; un ajout fait hors ligne y est refusé au retour du réseau, donc perdu, et la connexion Google n'y rend pas skipper.
 - Page « Règles de la base » pour le skipper, mise en ligne seulement le temps de publier des règles (nouveau voyage, règle modifiée) : elle liste les voyages connus de son téléphone, il coche ceux à garder et copie le texte à coller dans Firebase. Un voyage inconnu du téléphone s'ajoute en collant son lien d'invitation (liens visiteur, démo ou d'un autre site refusés). Une clé de moins de 10 caractères est décochée. Copie bloquée sans voyage de la vraie appli ; aucune clé affichée ni envoyée. Un second bouton copie les règles d'avant.
 
@@ -722,10 +722,10 @@ Mise à jour le 26/12, v2.24.3 ✅.
 
 ## Version 3.0 (tickets #32, #395, #401, #402, #403, #406, #407, #461)
 
-🧪 v3.0.0, 27/12/2026 : la 3.0 est dans l'appli elle-même, sans bouton « Essayer la 3.0 ». Ses fichiers sont dans `_source/v3/` ; la démo n'en porte rien. La recette garde en plus sa base inventée et ses prises d'essai (`_source/v3/essais/`), que la vraie appli n'a pas. U3201 le vérifie.
+✅ v3.0.0, 27/12/2026 : la 3.0 est dans l'appli elle-même, sans bouton « Essayer la 3.0 ». Ses fichiers sont dans `_source/v3/` ; la démo n'en porte rien. La recette garde en plus sa base inventée et ses prises d'essai (`_source/v3/essais/`), que la vraie appli n'a pas. U3201 le vérifie.
 - Quand la mise à jour arrive, je garde mon prénom, mes votes, mes badges et mon sac (E4611).
 - La connexion des voyages passés ne s'ouvre pas au lancement : seulement par « Mes voyages », le menu du skipper, ou pour envoyer un ajout écrit sans réseau, à la réouverture ou au retour du réseau.
-- 🧪 v3.0.1, 27/12/2026, ouverture de secours (#466) : si l'appli ne finit pas de s'ouvrir, elle se recharge une fois et se rouvre sans la 3.0, sur la croisière principale, réseau ou pas. Un message dit que « Mes voyages » manque et que le programme peut dater. L'ouverture suivante réessaie en entier, sans rouvrir le second voyage qui était choisi ; il reste dans la liste. Pendant ce temps, le lien visiteur garde sa dernière vue, sans être republié (E4660 à E4665, F22, U4660). Une croisière rangée en historique ne s'ouvre pas dans ce mode : la lecture seule est dans la 3.0 ; un écran le dit et propose de réessayer. La panne est envoyée au skipper comme les autres erreurs (sauf croisière rangée). Ce mode couvre les pannes jusqu'à la fin de l'ouverture ; une panne plus tard, à l'arrivée des données, ne le déclenche pas. Code : `_source/v3/tot/secours.js`, posé par `build_repo.py`.
+- ✅ v3.0.1, 27/12/2026, ouverture de secours (#466) : si l'appli ne finit pas de s'ouvrir, elle se recharge une fois et se rouvre sans la 3.0, sur la croisière principale, réseau ou pas. Un message dit que « Mes voyages » manque et que le programme peut dater. L'ouverture suivante réessaie en entier, sans rouvrir le second voyage qui était choisi ; il reste dans la liste. Pendant ce temps, le lien visiteur garde sa dernière vue, sans être republié (E4660 à E4665, F22, U4660). Une croisière rangée en historique ne s'ouvre pas dans ce mode : la lecture seule est dans la 3.0 ; un écran le dit et propose de réessayer. La panne est envoyée au skipper comme les autres erreurs (sauf croisière rangée). Ce mode couvre les pannes jusqu'à la fin de l'ouverture ; une panne plus tard, à l'arrivée des données, ne le déclenche pas. Code : `_source/v3/tot/secours.js`, posé par `build_repo.py`.
 - Équipier sans compte désigné : « Mes voyages » montre la croisière et l'invitation à se connecter, aucun voyage passé. Visiteur : pas de bouton (F20).
 
 ### Vérifier mon compte (skipper)
@@ -733,7 +733,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Sans réseau : « Vérification impossible sans réseau ». Autre échec, ou mode démo : « Vérification impossible pour l'instant ».
 - Un équipier ne voit pas ce bloc.
 
-### Qui peut lire un voyage passé (skipper) · 🧪 v2.27.9 (#395)
+### Qui peut lire un voyage passé (skipper) · ✅ v2.27.9 (#395)
 - Les voyages passés ont leur propre connexion Google, à part de la croisière : quand je m'y connecte, je garde mon prénom, mes votes et mes droits de la croisière, et rien de ce qui est lu d'un voyage passé n'est gardé sur le téléphone. Seule la session Google y reste, jusqu'à « Se déconnecter ».
 - Quand j'ouvre le menu « Skipper », je vois « Voyages passés : qui peut lire » et « Se connecter avec Google » ; si l'appareil n'a pas encore de compte Google dans « Mode skipper », l'écran demande de commencer par là. Connecté, je vois avec quelle adresse (montrée à moi seul), « Changer de compte » et « Se déconnecter ».
 - Quand je touche un de mes voyages, je vois les adresses que j'ai désignées. J'en ajoute une (« Désigner ») : écrite avec des majuscules ou des espaces autour, elle est rangée en minuscules ; ce qui n'est pas une adresse est refusé avec un message. « Retirer » enlève l'accès, « Remettre » le rend d'un geste.
@@ -755,7 +755,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Un second voyage se déclare en base, sans republier les règles.
 
 ### L'Ionienne dans la base, modifiable depuis l'appli (#440)
-🧪 27/12/2026, v2.27.15, **dans la recette seulement**, après « Essayer la 3.0 ». Fichiers `_source/v3/contenu*` ; plan : `_source/plans/2026-12-26-ionienne-en-base.md`.
+✅ 27/12/2026, dans l'appli de l'équipage depuis la 3.0.8 (écrit en 2.27.15). Fichiers `_source/v3/contenu*` ; plan : `_source/plans/2026-12-26-ionienne-en-base.md`.
 
 **Copier et lire**
 - Quand je suis skipper, je vois « Modifier le voyage » dans le menu « Skipper ». La première fois, « Copier l'Ionienne dans la base » y range tout le contenu livré avec l'appli : rien ne change à l'écran, pour personne.
@@ -778,7 +778,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 **Pas modifiable ici** : dates, numéros d'urgence, montants du budget, ajout ou retrait d'un bloc de page Infos.
 
 ### Un second voyage à venir (#441), badges et sac par voyage (#351)
-🧪 27/12/2026, v2.27.17, **dans la recette seulement**, après « Essayer la 3.0 ». Fichiers `_source/v3/tot/choix.js`, `second-ecran.js`, `second-creer.js`, posés par `_source/scripts/accroches_v3.py` ; plan : `_source/plans/2026-12-27-second-voyage.md`.
+✅ 27/12/2026, dans l'appli de l'équipage depuis la 3.0.8 (écrit en 2.27.17). Fichiers `_source/v3/tot/choix.js`, `second-ecran.js`, `second-creer.js`, posés par `_source/scripts/accroches_v3.py` ; plan : `_source/plans/2026-12-27-second-voyage.md`.
 
 **Créer (skipper, avec Google et du réseau)**
 - Quand je touche « Préparer un nouveau voyage » dans « Mes voyages », je donne son nom, son premier et son dernier jour (2 à 40 jours), son port de départ (cherché par son nom, ou en degrés) et l'heure sur place. Un refus dit pourquoi.
@@ -799,7 +799,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 **Sauvegarde** : un seul voyage peut être restauré, par son repère ; les autres ne bougent pas.
 
 ### Passer la croisière en historique (#407)
-🧪 27/12/2026, v2.27.18, **dans la recette seulement**, bouton visible après « Essayer la 3.0 ». Fichiers `_source/v3/voyage-histoire.js` (écrans, déroulé) et `voyage-histoire-regles.js` (calculs) ; accès à la base : `S.histoire` (`_source/v3/fb/entree.js`) ; plan : `_source/plans/2026-12-27-passer-en-historique.md`. Rien à recoller dans Firebase.
+✅ 27/12/2026, dans l'appli de l'équipage depuis la 3.0.8 (écrit en 2.27.18). Fichiers `_source/v3/voyage-histoire.js` (écrans, déroulé) et `voyage-histoire-regles.js` (calculs) ; accès à la base : `S.histoire` (`_source/v3/fb/entree.js`) ; plan : `_source/plans/2026-12-27-passer-en-historique.md`. Rien à recoller dans Firebase.
 
 **Passer (skipper propriétaire, avec Google et du réseau)**
 - Quand je touche « Passer en historique… » dans le menu du skipper, je vois trois étapes : préparer la copie, choisir qui pourra relire, passer. Rien ne se fait tout seul, ni à une date. Dans la vraie appli, le bouton n'apparaît qu'une fois la croisière finie ; en recette, tout de suite, pour essayer.
@@ -820,10 +820,10 @@ Mise à jour le 26/12, v2.24.3 ✅.
 **Pas encore** : un téléphone jamais reconnecté garde ce qu'il avait ; un autre appareil du skipper resté sur une ancienne version peut encore écrire dans la croisière, sans effet sur la copie.
 
 ### Voyages passés : importer, lire, carte, « Mes voyages » (#396, #397, #398, #400)
-🧪 26/12/2026. Écrans dans `_source/v3/voyage*.js` et `voyages.css` ; plan : `_source/plans/2026-12-26-lire-voyages-passes.md`. Les écrans lisent la base par la connexion à part (#395) ; en mode démo, une base en mémoire la remplace. Le moteur est essayé avec les vraies règles (L1 à L5).
+✅ 26/12/2026. Écrans dans `_source/v3/voyage*.js` et `voyages.css` ; plan : `_source/plans/2026-12-26-lire-voyages-passes.md`. Les écrans lisent la base par la connexion à part (#395) ; en mode démo, une base en mémoire la remplace. Le moteur est essayé avec les vraies règles (L1 à L5).
 
 **« Mes voyages » (#400)**
-- Je vois « Mes voyages » sur l'accueil, à côté d'« Espace équipage ». L'aperçu « comme mes proches » ne l'a pas ; un visiteur ne l'a que si un voyage passé s'est déjà ouvert sur son téléphone par un lien (#402).
+- Je vois « Mes voyages » sur l'accueil, sous le bouton principal. L'aperçu « comme mes proches » ne l'a pas ; un visiteur ne l'a que si un voyage passé s'est déjà ouvert sur son téléphone par un lien (#402).
 - Quand je l'ouvre, je vois la croisière en cours en tête (elle s'ouvre sans réseau), puis mes voyages passés, du plus récent au plus ancien, avec dates et milles à la voile (« au moins » quand un jour n'a pas de nombre).
 - Quand je touche « Carte », je vois un point par endroit ; deux voyages au même endroit se choisissent sous la carte. « Années » les range par année avec la météo de la semaine.
 - Sans compte Google, je vois seulement l'invitation à me connecter ; avec un compte qui n'a aucun voyage, « Aucun voyage passé pour ce compte ». Rien ne dit qu'il en existe pour d'autres.
@@ -845,12 +845,12 @@ Mise à jour le 26/12, v2.24.3 ✅.
 
 **Lire (#397)**
 - Quand j'ouvre un voyage, je vois sa couverture (une à trois photos vedettes), son résumé (zone, milles, météo), puis un bandeau par jour ; un jour dont on ne sait rien dit « Rien de connu ce jour-là ».
-- 🧪 27/12/2026 (#464) : le fichier d'un voyage peut donner, dans la météo d'un jour, le matin, le midi et le soir (champ facultatif `moments` : ciel, température, vent et son côté, rafales). La journée les montre dans les cases du carnet, pour les moments connus seulement. Un voyage importé sans ce champ se lit comme avant ; rien n'est deviné.
-- 🧪 27/12/2026 (#469) : créer un voyage (import ou second voyage) demande d'être propriétaire Google et rattaché par le code d'une croisière déclarée, que la fiche du skipper nomme. Cette fiche (une par compte, commune à la vraie appli et à la recette) n'est réécrite par « Importer un voyage », par la création d'un second voyage et par la copie de l'historique que si le compte est chef de la croisière ouverte : une recette ouverte sur une autre clé que la vraie appli garde la fiche écrite par la vraie appli (à la publication de la page des proches), et les créations y passent. Un import refusé avant toute écriture renvoie à « Vérifier mon compte ». Reste connu : en recette, publier ou couper la page des proches réécrit encore la fiche. Tests U4692, E4691, F21, N7 de `second-emu.mjs`.
-- 🧪 27/12/2026 (#469, suite) : « Vérifier mon compte » a deux parties. « Pour passer cette croisière en historique » : les lignes d'avant, dont un « non » n'empêche rien d'autre. « Pour créer ou importer un voyage » : une ligne par condition que la base regarde (voyages passés connectés avec Google ; même compte que la croisière ; la fiche du skipper existe ; propriétaire, puis rattaché par le code, dans la croisière qu'elle nomme, et dans sa vraie croisière si c'est une recette), chacune avec le geste qui répare ; la première qui ne dit pas « oui » est ce qui bloque. Ces lignes demandent d'avoir ouvert « Mes voyages ». Ni clé de voyage, ni identifiant de compte, ni adresse à l'écran. Un import refusé dit quelle écriture l'a été (créer le voyage, rouvrir un voyage déjà entré, jours et lieux, photo, dernières écritures) ; un fichier qui ne peut pas entrer tel quel est dit comme tel, sans parler du compte ; le journal technique note le code et l'étape. Tests U4693, U4694, E4691, F21, F23.
-- 🧪 27/12/2026 (#469, réparation) : en recette, « Importer un voyage » et la création d'un second voyage remettent d'eux-mêmes la fiche du skipper sur la croisière de la vraie appli de ce téléphone, si la fiche ne nomme pas déjà une croisière dont il est le chef et s'il est le chef de celle-là (propriétaire Google et rattaché par le code, relus en base). Jamais une clé de recette. Plus besoin d'ouvrir la vraie appli d'abord. L'import attend cette fiche avant sa première écriture, dans la vraie appli aussi, 25 s au plus ; « Reprendre » retente la fiche, et fermer pendant l'attente ne crée rien. La clé est lue dans la mémoire du téléphone : si la recette et la vraie appli n'y partagent pas la même (icônes séparées sur iPhone, non essayé), la fiche n'est pas remise. Règles Firebase inchangées. Deux fiches séparées (vraie appli, recette) : plan `_source/plans/2026-12-27-deux-fiches-skipper.md`, prévu après la 3.0. Tests U4695, E4692, E4693, F26.
-- 🧪 27/12/2026 (#463) : sur le fond détaillé de la grande carte et de l'écran de correction, chaque numéro est posé sur son lieu et suit la carte quand on la déplace ou qu'on zoome (ils se rangeaient en bas de la carte).
-- 🧪 27/12/2026 (#457) : sous le résumé, la météo jour par jour dessinée comme le graphe du carnet (barre du vent à la couleur du niveau, ciel, houle, flèche et côté d'où vient le vent, vent, rafales ; légende calme, tranquille, agité, musclé ; un jour sans météo dit « météo inconnue »), la température de l'eau, puis la carte du trajet dans la page (dessin simple, sans réseau ; la toucher ouvre la grande carte). Chaque bandeau de jour porte l'icône du ciel, la température et le vent. Une journée s'ouvre sur l'encadré du carnet (mot du niveau à sa couleur, icône, force du vent) et la carte du jour, numérotée comme ses étapes.
+- ✅ 27/12/2026 (#464) : le fichier d'un voyage peut donner, dans la météo d'un jour, le matin, le midi et le soir (champ facultatif `moments` : ciel, température, vent et son côté, rafales). La journée les montre dans les cases du carnet, pour les moments connus seulement. Un voyage importé sans ce champ se lit comme avant ; rien n'est deviné.
+- ✅ 27/12/2026 (#469) : créer un voyage (import ou second voyage) demande d'être propriétaire Google et rattaché par le code d'une croisière déclarée, que la fiche du skipper nomme. Cette fiche (une par compte, commune à la vraie appli et à la recette) n'est réécrite par « Importer un voyage », par la création d'un second voyage et par la copie de l'historique que si le compte est chef de la croisière ouverte : une recette ouverte sur une autre clé que la vraie appli garde la fiche écrite par la vraie appli (à la publication de la page des proches), et les créations y passent. Un import refusé avant toute écriture renvoie à « Vérifier mon compte ». Reste connu : en recette, publier ou couper la page des proches réécrit encore la fiche. Tests U4692, E4691, F21, N7 de `second-emu.mjs`.
+- ✅ 27/12/2026 (#469, suite) : « Vérifier mon compte » a deux parties. « Pour passer cette croisière en historique » : les lignes d'avant, dont un « non » n'empêche rien d'autre. « Pour créer ou importer un voyage » : une ligne par condition que la base regarde (voyages passés connectés avec Google ; même compte que la croisière ; la fiche du skipper existe ; propriétaire, puis rattaché par le code, dans la croisière qu'elle nomme, et dans sa vraie croisière si c'est une recette), chacune avec le geste qui répare ; la première qui ne dit pas « oui » est ce qui bloque. Ces lignes demandent d'avoir ouvert « Mes voyages ». Ni clé de voyage, ni identifiant de compte, ni adresse à l'écran. Un import refusé dit quelle écriture l'a été (créer le voyage, rouvrir un voyage déjà entré, jours et lieux, photo, dernières écritures) ; un fichier qui ne peut pas entrer tel quel est dit comme tel, sans parler du compte ; le journal technique note le code et l'étape. Tests U4693, U4694, E4691, F21, F23.
+- ✅ 27/12/2026 (#469, réparation) : en recette, « Importer un voyage » et la création d'un second voyage remettent d'eux-mêmes la fiche du skipper sur la croisière de la vraie appli de ce téléphone, si la fiche ne nomme pas déjà une croisière dont il est le chef et s'il est le chef de celle-là (propriétaire Google et rattaché par le code, relus en base). Jamais une clé de recette. Plus besoin d'ouvrir la vraie appli d'abord. L'import attend cette fiche avant sa première écriture, dans la vraie appli aussi, 25 s au plus ; « Reprendre » retente la fiche, et fermer pendant l'attente ne crée rien. La clé est lue dans la mémoire du téléphone : si la recette et la vraie appli n'y partagent pas la même (icônes séparées sur iPhone, non essayé), la fiche n'est pas remise. Règles Firebase inchangées. Deux fiches séparées (vraie appli, recette) : plan `_source/plans/2026-12-27-deux-fiches-skipper.md`, prévu après la 3.0. Tests U4695, E4692, E4693, F26.
+- ✅ 27/12/2026 (#463) : sur le fond détaillé de la grande carte et de l'écran de correction, chaque numéro est posé sur son lieu et suit la carte quand on la déplace ou qu'on zoome (ils se rangeaient en bas de la carte).
+- ✅ 27/12/2026 (#457) : sous le résumé, la météo jour par jour dessinée comme le graphe du carnet (barre du vent à la couleur du niveau, ciel, houle, flèche et côté d'où vient le vent, vent, rafales ; légende calme, tranquille, agité, musclé ; un jour sans météo dit « météo inconnue »), la température de l'eau, puis la carte du trajet dans la page (dessin simple, sans réseau ; la toucher ouvre la grande carte). Chaque bandeau de jour porte l'icône du ciel, la température et le vent. Une journée s'ouvre sur l'encadré du carnet (mot du niveau à sa couleur, icône, force du vent) et la carte du jour, numérotée comme ses étapes.
 - Quand j'ouvre un jour, je vois ses étapes dans l'ordre, avec pour chacune d'où on le sait (position, photo, saisi) et ses photos.
 - Quand je touche une photo, la grande image se charge à ce moment-là ; sans réseau, l'écran le dit et propose de réessayer.
 - Skipper : un cadenas sur les photos fermées, la liste « À vérifier » (ce qui a été supposé à la reprise) et « Effacer ce voyage ».
@@ -861,7 +861,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - La carte simple (côtes simplifiées) marche sans réseau une fois le voyage ouvert. Avec du réseau, un fond détaillé est demandé à OpenFreeMap : il reçoit la région regardée, jamais le voyage, ses étapes ni son identifiant. S'il ne vient pas, la carte simple reste.
 
 ### Voyages passés : retirer une photo, partager, garder pour la mer (#401, #402, #403)
-🧪 26/12/2026, **dans la recette seulement**, après « Essayer la 3.0 ». Plan : `_source/plans/2026-12-26-partager-garder-voyages.md`. Code : `voyage-retrait.js`, `voyage-partage.js`, `voyage-garder.js`, et les règles pures dans `voyage-regles.js`.
+✅ 26/12/2026, dans l'appli de l'équipage depuis la 3.0.8. Plan : `_source/plans/2026-12-26-partager-garder-voyages.md`. Code : `voyage-retrait.js`, `voyage-partage.js`, `voyage-garder.js`, et les règles pures dans `voyage-regles.js`.
 
 **Retirer une photo (#401), toute personne du voyage**
 - Quand j'ouvre une photo en grand et que je touche « Retirer cette photo », une confirmation dit qu'elle disparaît pour tous, que le skipper verra que la demande vient de moi, et que les copies de sécurité la gardent encore au moins 31 jours.
@@ -901,7 +901,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 **Limites connues** : une photo déjà vue ou une capture d'écran ne se reprennent pas. « Annuler » ne survit pas à la fermeture de l'appli. Les photos s'ouvrent aux autres avec le ticket #404. Non vérifié : vrai téléphone, Safari, vraie fenêtre Google, lien ouvert depuis une messagerie.
 
 ### Voyages passés : le bateau (#488)
-🧪 v3.0.6 (recette). Plan : `_source/plans/2026-12-27-bateau-voyages-passes.md`. Code : `voyage-bateau-regles.js`, `voyage-bateau.js`.
+✅ v3.0.6. Plan : `_source/plans/2026-12-27-bateau-voyages-passes.md`. Code : `voyage-bateau-regles.js`, `voyage-bateau.js`.
 
 - Sur un voyage, « Le bateau » ouvre une page comme celle de l'Ionienne : texte, prix, photos en grand, plan. Qui peut lire le voyage peut la lire.
 - Le skipper seul voit « Ajouter le bateau », puis « Remplacer le bateau » et « Retirer le bateau ». Il choisit un fichier `.bateau`, voit un aperçu, puis confirme. L'ancien bateau reste en place tant que l'envoi n'est pas fini.
@@ -913,7 +913,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Base : `voyages/<v>/traces` (`bateau` et ses images), la fiche note `bat`, les envois en cours sont dans `prive`. Aucune règle à recoller.
 
 ### Voyages passés : choisir les photos, corriger une journée, ajouter (#404, #405, #406)
-🧪 v2.27.13, **dans la recette seulement**, après « Essayer la 3.0 ». Plan : `_source/plans/2026-12-26-corriger-completer-voyages.md`. Code : `voyage-choix.js`, `voyage-corriger.js`, `voyage-ajouts.js`, `voyage-ecrire.js`, `voyage-corrige-regles.js`.
+✅ dans l'appli de l'équipage depuis la 3.0.8 (écrit en 2.27.13). Plan : `_source/plans/2026-12-26-corriger-completer-voyages.md`. Code : `voyage-choix.js`, `voyage-corriger.js`, `voyage-ajouts.js`, `voyage-ecrire.js`, `voyage-corrige-regles.js`.
 
 **Choisir les photos (#404), skipper**
 - Quand je touche « Choisir les photos », je les vois jour par jour et lieu par lieu, « Montrée » ou « Toi seul ». Chaque photo s'ouvre une par une, il n'y a pas de « tout montrer ». Une photo proposée « pour toi seul » demande un accord, avec la raison.
