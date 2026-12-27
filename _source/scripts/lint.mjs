@@ -26,8 +26,6 @@ const lines = f => readFileSync(join(R, f), 'utf8').split('\n').flatMap((t, i) =
   return m ? lines('_source/' + m[1]).filter((l, j, a) => j < a.length - 1 || l.t) : [{f, n: i + 1, t}];
 });
 
-/* les fonctions de v3/tot/choix.js que seule la page de recette appelle, là où accroches_v3.py les pose */
-const accroches = () => ({f: '_source/scripts/accroches_v3.py', n: 1, t: 'void [' + [...new Set(readFileSync(join(R, '_source/scripts/accroches_v3.py'), 'utf8').match(/\bco[A-Z]\w*(?=\()/g))].join(', ') + '];'});
 /* assemble : un morceau par <script> en ligne de app.html, avec EXTJS remplacé par core.js puis ext.js */
 function assemble() {
   const out = []; let cur = null;
@@ -35,7 +33,7 @@ function assemble() {
     if (l.t.trim() === '<script>') cur = [];
     else if (l.t.trim() === '</script>' && cur) { out.push(cur); cur = null; }
     else if (cur) {
-      if (l.t.trim() === '/*EXTJS*/') cur.push(...lines('_source/core.js'), ...lines('_source/securite.js'), ...lines('_source/brevet.js'), ...lines('_source/v3/tot/choix.js'), accroches(), ...lines('_source/ext.js'), ...lines('_source/demo.js'), ...readdirSync(join(R, '_source/v3')).filter(f => f.endsWith('.js')).sort((a, b) => (a !== 'entree.js') - (b !== 'entree.js') || (a < b ? -1 : 1)).flatMap(f => lines('_source/v3/' + f)));
+      if (l.t.trim() === '/*EXTJS*/') cur.push(...lines('_source/core.js'), ...lines('_source/securite.js'), ...lines('_source/brevet.js'), ...lines('_source/v3/tot/choix.js'), ...lines('_source/ext.js'), ...lines('_source/demo.js'), ...readdirSync(join(R, '_source/v3')).filter(f => f.endsWith('.js')).sort((a, b) => (a !== 'entree.js') - (b !== 'entree.js') || (a < b ? -1 : 1)).flatMap(f => lines('_source/v3/' + f)), ...list('_source/v3/essais').sort().flatMap(lines));
       else cur.push(l);
     }
   }
@@ -52,6 +50,7 @@ const targets = [
   ...assemble().map(src => ({src, sourceType: 'script', globals: {...browser, ...data}})),
   {src: lines('_source/sw.js'), sourceType: 'script', globals: {...globals.serviceworker, __FILES__: 'readonly'}},
   {src: lines('_source/fb-entry.js'), sourceType: 'module', globals: browser},
+  ...list('_source/v3/fb').map(f => ({src: lines(f), sourceType: 'module', globals: browser})),
   ...list('_source/backup').map(f => ({src: lines(f), sourceType: 'module', globals: node})),
   /* les tests contiennent du code exécuté dans la page : globales navigateur en plus de Node */
   ...list('_source/tests').map(f => ({src: lines(f), sourceType: f.endsWith('.mjs') ? 'module' : 'commonjs', globals: {...node, ...browser}})),

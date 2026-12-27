@@ -1391,7 +1391,7 @@ T('E23', 'Équipage : 4 onglets visibles sans défilement à 360 px, chaque rubr
   /* même place avant, à bord et après (#275) : onglets, rubriques et boutons de l'accueil */
   for (const [ph, ouvre] of [['prep', 'ideas'], ['soon', 'docs'], ['trip', 'docs'], ['after', 'docs']]) {
     await open(p, { me: 'paul', db: { crew: CREW }, query: '?local&phase=' + ph });
-    ok((await p.$$eval('.sbt > button', a => a.slice(0, 4).map(e => e.id))).join() === 'goB,goCrew,goInfo,goUrg', ph + ' : boutons de l\'accueil déplacés');
+    ok((await p.$$eval('.sbt > button', a => a.slice(0, 5).map(e => e.id))).join() === 'goB,goCrew,goVoy,goInfo,goUrg', ph + ' : boutons de l\'accueil déplacés');
     await crew(p); ok(await cls(p, '#crT [data-ct="' + ouvre + '"]', 'on'), ph + ' : mauvaise rubrique à l\'ouverture');
     ok((await p.$$eval('#crT [data-cg]', a => a.map(e => e.dataset.cg))).join() === Object.keys(G).join(), ph + ' : onglets déplacés');
     for (const [g, subs] of [['idees', G.idees], ['groupe', G.groupe]]) {
@@ -2999,7 +2999,7 @@ T('E86', 'Compte à rebours : en jours, juste le matin du départ, et à jour qu
 /* Prépare la 3.0.0 (#435) : le voyage changé juste après le chargement, comme s'il venait de la base. */
 T('E435', 'Voyage changé après le chargement : phase, date du quiz et jours proposés suivent, sans rien garder de l\'ancien (#435)', async () => {
   const p = await page(); await faireDate(p, '2027-08-30T10:00:00');
-  const html = fs.readFileSync('index.html', 'utf8'), i = html.lastIndexOf('syncHist();'); ok(i > 0, 'fin de l\'appli introuvable');
+  const html = fs.readFileSync('index.html', 'utf8'), i = html.lastIndexOf('\nsyncHist();\n'); ok(i > 0, 'fin de l\'appli introuvable');
   const autre = html.slice(0, i) + 'Object.assign(VOYAGE,{depart:"2027-09-04T09:00",retour:"2027-09-06T12:00",jours:[{id:"sam",le:"2027-09-04"},{id:"dim",le:"2027-09-05"},{id:"lun",le:"2027-09-06"}]});' + html.slice(i);
   p.removeAllListeners('request');
   p.on('request', r => { const u = r.url(); if (/\/index\.html/.test(u)) return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: autre }); if (u.startsWith(BASE)) return r.continue(); r.abort(); });
@@ -3418,8 +3418,8 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
     /* avec deux chiffres sur « Espace équipage », la pastille reste dans le bouton */
     await p.$eval('#goCrew', e => { let n = e.querySelector('.cnt'); if (!n) { n = document.createElement('span'); n.className = 'cnt'; e.append(' ', n); } n.textContent = '12'; });
     const m = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), v = document.getElementById('spVer'), l = [...document.querySelectorAll('#splash .sbt > button')].filter(e => e.offsetParent);
-      return { h: l.map(e => r(e).height), deux: Math.abs(r(document.getElementById('goCrew')).top - r(document.getElementById('goInfo')).top), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id), ver: r(v).right <= innerWidth && r(v).height <= 46, pas: document.querySelector('#todoH .pas').offsetHeight }; });
-    ok(m.h.every(x => x >= 37 && x <= 42) && m.deux < 2 && !m.coupe.length && m.ver && (w < 360 || m.pas <= 48), w + ' : accueil pas resserré ' + JSON.stringify(m));
+      return { h: l.map(e => r(e).height), ordre: l.slice(1, 4).map(e => e.id).join(), deux: Math.max(...[1, 3].map(i => Math.abs(r(l[i]).top - r(l[i + 1]).top))), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id), ver: r(v).right <= innerWidth && r(v).height <= 46, pas: document.querySelector('#todoH .pas').offsetHeight }; });
+    ok(m.h.every(x => x >= 37 && x <= 42) && m.ordre === 'goCrew,goVoy,goInfo' && m.deux < 2 && !m.coupe.length && m.ver && (w < 360 || m.pas <= 48), w + ' : accueil pas resserré ' + JSON.stringify(m));
   }
   for (const f of ['trip', 'after']) { await open(p, { me: 'paul', db: DBE(), query: '?local&phase=' + f }); ok((await L()) === 'carnet', f + ' : ' + await L()); }
   await open(p, { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }); ok(!(await txt(p, '#todoH')), 'visiteur');

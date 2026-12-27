@@ -33,7 +33,7 @@ function neChange(f){return neEcart(f.fuseau,f.jours[0].le)!==neEcart(f.fuseau,f
 function neBrouillon(){let b;try{b=JSON.parse(COL.lit("ion27:voyneuf"))}catch(_){b=null}const f=b&&coResume(b.f);
   return f&&/^[a-z0-9]{20,64}$/.test(b.k)&&/^[a-z0-9]{20,64}$/.test(b.s)&&/^[a-z0-9]{6,20}$/.test(b.rev)?{k:b.k,s:b.s,f,rev:b.rev}:null}
 const NE={n:null,L:null,msg:"",occ:false,tour:0};
-const nePeut=()=>V3&&!CO&&ISSK&&!EQ&&!!ST;
+const nePeut=()=>!CO&&ISSK&&!EQ&&!!ST;
 
 /* ---------- écran ---------- */
 /* sous « À venir » : le bouton, ou la création restée en route */

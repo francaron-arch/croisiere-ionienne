@@ -1,9 +1,7 @@
-/* Le Firebase de la recette, avec la 3.0 en préparation (#32, #395).
+/* Le Firebase de l'appli : la croisière (fb-entry.js) et les voyages de la 3.0 (#32, #395).
    Sommaire : 1. tout ce que fait fb-entry.js, inchangé  2. ce que la 3.0 y ajoute : vérifier mon compte,
    puis les voyages passés (connexion à part, accès dans voyages.js).
-   La vraie appli charge fb.js, construit depuis fb-entry.js seul : ce fichier-ci n'y entre pas, et fb.js reste
-   le même à l'octet près. La recette charge la sortie de ce fichier (_source/v3/fb/fb.js, fabriquée par
-   build_repo.py --fb). Les ajouts retrouvent la connexion déjà ouverte par fb-entry.js, par le nom de l'appli. */
+   fb.js, à la racine, est fabriqué depuis ce fichier (build_repo.py --fb). Les ajouts retrouvent la connexion déjà ouverte par fb-entry.js, par le nom de l'appli. */
 import {getApp,getApps,initializeApp} from "firebase/app";
 import {getFirestore,initializeFirestore,connectFirestoreEmulator,doc,getDocFromServer,getDocsFromServer,collection,runTransaction,waitForPendingWrites,writeBatch,onSnapshot,serverTimestamp,terminate,clearIndexedDbPersistence} from "firebase/firestore";
 import {getAuth,connectAuthEmulator,GoogleAuthProvider,signInWithPopup,signInWithCredential,linkWithCredential} from "firebase/auth";
@@ -21,7 +19,7 @@ const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>re
      rien au compte anonyme de l'équipier, qui garde son prénom, ses votes et ses droits.
    - Le skipper s'y connecte avec le même compte Google que dans « Mode skipper » : Firebase lui rend alors
      le même identifiant, donc ses droits de propriétaire.
-   Ouverte seulement à la demande (3.0 allumée sur cet appareil) : éteinte, rien de plus ne démarre.
+   Ouverte seulement à la demande (« Mes voyages », le menu du skipper) : au lancement, rien de plus ne démarre.
    Rend toujours la même promesse pour un même nom ; un échec se réessaie. Le démarrage
    de la croisière ne l'attend pas.
    - Ouverte aussi sans clé d'invitation (#402) : une personne désignée n'est pas forcément de la croisière 2027.
@@ -43,9 +41,8 @@ export function ouvreVoyages(cfg,emu,name){const nom=(name||"appli")+"-voyages";
 
 export async function makeFire(cfg,K,emu,name){
   const S=await makeFire2(cfg,K,emu,name),app=name?getApp(name):getApp(),auth=getAuth(app),db=getFirestore(app),uid=auth.currentUser.uid;
-  S.v3="ion27-v3"; // repère : cherché par le test U3201, qui le refuse dans le fb.js de la vraie appli
   /* Ce que le jeton de connexion dit du compte, par oui ou non : jamais l'adresse ni l'identifiant. Sert à
-     vérifier, avant de publier les règles de la 3.0, qu'elles reconnaîtront ce compte. */
+     vérifier que les règles de la base reconnaîtront ce compte. */
   S.jeton=async()=>{const c=(await withTimeout(auth.currentUser.getIdTokenResult(true),10000)).claims,f=c.firebase||{};
     return{google:!!(f.identities&&f.identities["google.com"]),parGoogle:f.sign_in_provider==="google.com",adresse:typeof c.email==="string"&&c.email_verified===true}};
   /* Suis-je le propriétaire Google du voyage k (celui-ci par défaut), et cet appareil y est-il rattaché par le
@@ -134,8 +131,6 @@ export async function makeFire(cfg,K,emu,name){
   /* Les voyages passés : S.ouvrirVoyages() ouvre leur connexion à part et pose S.voyages ; un échec se réessaie.
      Le démarrage de la croisière ne l'attend pas. */
   S.ouvrirVoyages=()=>ouvreVoyages(cfg,emu,name).then(v=>S.voyages=v);
-  let v3=false;try{v3=localStorage.getItem("ion27:v3")==="1"}catch(_){/* stockage refusé : la 3.0 reste éteinte */}
-  if(v3)S.ouvrirVoyages().catch(()=>{/* les voyages passés seront indisponibles, l'écran propose de réessayer ; la croisière marche */});
   /* essais sur le faux Firebase seulement : relier un compte Google inventé à l'appareil, comme le fait
      « Se connecter avec Google » du mode skipper (pas de fenêtre Google dans un essai) */
   if(emu&&globalThis.V3_GOOGLE_LIE&&!S.isGoogle()){try{await linkWithCredential(auth.currentUser,GoogleAuthProvider.credential(globalThis.V3_GOOGLE_LIE));await auth.currentUser.getIdToken(true)}catch(_){/* l'essai le verra */}}

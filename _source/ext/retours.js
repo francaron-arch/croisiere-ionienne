@@ -4,7 +4,7 @@
    Hors ligne, la base garde le message et l'envoie au retour du réseau. */
 const retPage=()=>$("crewP").classList.contains("on")?"équipage "+CT:$("infoP").classList.contains("on")?"infos":$("sheet").classList.contains("on")?"fiche":$("splash").classList.contains("off")?"carte":"accueil";
 /* La clé du voyage, celle du lien visiteur et le code skipper sont aussi retirés quand ils sont recopiés seuls. */
-const sansCles=t=>[TK,SKC,(pubConf()||{}).vk].reduce((s,k)=>k&&k.length>5?s.split(k).join("•••"):s,String(t));
+const sansCles=t=>[TK,SKC,(pubConf()||{}).vk,...coCles()].reduce((s,k)=>k&&k.length>5?s.split(k).join("•••"):s,String(t));
 /* Rend la réponse de la base, ou null si rien ne peut partir (pas encore connecté, visiteur, texte vide). */
 function retSend(kind,t){const d=retourDoc(kind,sansCles(t),retPage(),window.APPV,ME,now());/* « !ST.confirme » : sans réseau après une mise à jour, l'ancien fb.js peut servir encore un temps (dropStale). */
   return!d||!ST||!ST.confirme||VIS?null:ST.confirme("retours",d)}

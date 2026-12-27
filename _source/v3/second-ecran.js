@@ -78,5 +78,3 @@ function coRetire(o){const x=coListe().find(y=>y.q===o.q&&y.k===o.k);if(!x)retur
   try{Object.keys(localStorage).forEach(n=>{const k=window.RECETTE?/^rec:/.test(n)?n.slice(4):"":n;if(/^ion27:(?!(ret[bl]|cnp|pubcut):)/.test(k)&&[":",":rec_",":pub-"].some(d=>k.endsWith(d+x.k)))COL.pose(k,null)})}catch(_){/* stockage refusé : rien n'y est */}
   if(COL.lit("ion27:ici")===coId(x))COL.pose("ion27:ici",null);
   if(CO&&coId(CO)===coId(x))coVers(null);else vyDessine()}
-/* prises des essais d'écran (second-e2e.js), en mode démo seulement */
-if(/[?&]local\b/.test(location.search))window.COT={rejoint:v=>rejoindre(v),lien:()=>crewLink(),etat:()=>CO,sac:()=>renderSac(),coupe:()=>{LS.set("ion27:pub:"+VK,null);PUBV=null;cvPub()},vhf:()=>secVhf()+secBateau(),zone:()=>[VOYAGE.zone,!!zoneVoyage()]};

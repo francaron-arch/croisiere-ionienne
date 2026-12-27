@@ -3,7 +3,9 @@
 Appelé par build_repo.py, qui lui donne ses fonctions de composition : la démo suit l'appli sans rien recopier.
 Sources : _source/demo-page/ (cale et écran d'entrée) et _source/donnees/demo/ (tout le contenu inventé).
 """
-import glob, json, os, shutil
+import glob, json, os, re, shutil
+
+ENTETE = re.compile(r'\A(?://~.*\n)+')  # le sommaire d'une source n'est pas publié (build_repo.py)
 
 def remplacer(page, avant, apres):
     """Un remplacement qui ne trouve pas sa cible arrête la construction : mieux que de publier une démo ouverte."""
@@ -44,7 +46,7 @@ def cale(S, europe):
 
 def fabriquer(S, D, page, europe):
     """page : la page composée pour la démo (jamais la variante recette). Écrit D/demo/."""
-    page = remplacer(page, '/*@demo*/\n', lire(S + '/donnees/demo/zones.js') + lire(S + '/donnees/demo/voyage.js'))
+    page = remplacer(page, '/*@demo*/\n', ENTETE.sub('', lire(S + '/demo-page/un-voyage.js')) + lire(S + '/donnees/demo/zones.js') + lire(S + '/donnees/demo/voyage.js'))
     page = remplacer(page, '<head>', '<head>\n<meta name="robots" content="noindex">\n<script>' + cale(S, europe) + '</script>')
     page = remplacer(page, '<title>', '<title>Démo · ')
     # sans configuration ni manifeste : mode local, aucune base, rien à installer

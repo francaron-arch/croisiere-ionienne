@@ -74,7 +74,7 @@ jobs:
             FB=--fb
           fi
           BUILD=/tmp/fb python3 _source/scripts/build_repo.py "$stamp" $FB
-          git diff --exit-code --stat -- index.html sw.js fb.js demo _source/v3/fb/fb.js
+          git diff --exit-code --stat -- index.html sw.js fb.js demo
       - name: ESLint (erreurs de code, pas le style)
         run: |
           npm install --no-save --prefix /tmp/eslint eslint@9 @eslint/js@9 globals@15 >/dev/null
@@ -94,7 +94,7 @@ jobs:
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1
           NODE_PATH=/tmp/pp/node_modules:$PWD/node_modules CHROME=$(which google-chrome) npx firebase emulators:exec --project demo-ion27 "node _source/tests/emu-e2e.js"
-      # la 3.0 en préparation (recette seulement) : écrans des voyages passés, sur la recette construite, en mode démo
+      # la 3.0 : écrans des voyages passés, sur la recette construite, en mode démo
       - name: Écrans des voyages passés (3.0, recette)
         run: NODE_PATH=/tmp/pp/node_modules:$PWD/node_modules CHROME=$(which google-chrome) node _source/tests/voyages-e2e.js && NODE_PATH=/tmp/pp/node_modules:$PWD/node_modules CHROME=$(which google-chrome) node _source/tests/contenu-e2e.js && NODE_PATH=/tmp/pp/node_modules:$PWD/node_modules CHROME=$(which google-chrome) node _source/tests/second-e2e.js && NODE_PATH=/tmp/pp/node_modules:$PWD/node_modules CHROME=$(which google-chrome) node _source/tests/histoire-e2e.js
       - id: fin

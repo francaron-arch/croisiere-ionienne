@@ -54,10 +54,10 @@ async function ouvre(p, hash, ls = {}, ms = 1500) {
 }
 async function va(p, hash, ms = 1500) { await p.goto('about:blank'); await p.goto(BASE + '/index.html?local' + hash, { waitUntil: 'load' }); await sleep(ms); }
 /* l'équipage de l'Ionienne d'essai sur ce téléphone ; le mode démo range chaque base sous sa clé */
-const ion = (role, x = {}) => Object.assign({ 'ion27:k': K1, 'ion27:v3': '1', 'ion27:visskip': '1', ['ion27:garde:' + K1]: '1', ['ion27:garde:' + K2]: '1', ['ion27:me:' + K1]: role === 'sk' ? 'fran' : 'paul', ['ion27db:' + K1]: JSON.stringify({ crew: CREW, polls: { v1: { q: 'Vote ionien ?', opts: ['a', 'b'], votes: { paul: 1 }, at: 1 } } }) },
+const ion = (role, x = {}) => Object.assign({ 'ion27:k': K1, 'ion27:visskip': '1', ['ion27:garde:' + K1]: '1', ['ion27:garde:' + K2]: '1', ['ion27:me:' + K1]: role === 'sk' ? 'fran' : 'paul', ['ion27db:' + K1]: JSON.stringify({ crew: CREW, polls: { v1: { q: 'Vote ionien ?', opts: ['a', 'b'], votes: { paul: 1 }, at: 1 } } }) },
   role === 'sk' ? { ['ion27:sk:' + K1]: '1', ['ion27:s:' + K1]: 'codeskipper123' } : {}, x);
 const second = (x = {}) => Object.assign({ ['ion27db:' + K2]: JSON.stringify({ voyage: { contenu } }) }, x);
-const lien = '#w=trips/rec_' + K2 + '&v3=1';
+const lien = '#w=trips/rec_' + K2;
 const note = (p, k) => p.evaluate(k => localStorage.getItem(k), k);
 const txt = (p, s) => p.$eval(s, e => e.innerText.trim()).catch(() => '');
 const clic = async (p, s, ms = 400) => { await p.$eval(s, e => e.click()); await sleep(ms); };
@@ -88,7 +88,7 @@ T('E3511', 'Badges, sac et propositions : à part dans l’autre voyage, retrouv
   ok(await note(p, 'ion27:k') === K1, 'clé de l’Ionienne'); return p;
 });
 T('E3512', 'Mise à jour en ouvrant d’abord un autre voyage : les anciens badges restent à l’Ionienne', async () => {
-  const p = await tel(); await ouvre(p, '#k=' + K3 + '&v3=1', ion('eq', { 'ion27:v3': '0', 'ion27:brevet': '["quiz"]', 'ion27:brevetof': 'paul' }));
+  const p = await tel(); await ouvre(p, '#k=' + K3, ion('eq', { 'ion27:brevet': '["quiz"]', 'ion27:brevetof': 'paul' }));
   ok(await note(p, 'ion27:premier') === K1 && await note(p, 'ion27:brevet') === '["quiz"]', 'propriétaire des anciennes notes : ' + await note(p, 'ion27:premier')); await sac(p);
   await p.$eval('#sacP [data-sac="gourde"]', e => { e.checked = true; e.dispatchEvent(new Event('change', { bubbles: true })); });
   ok(await note(p, 'ion27:sac:' + K3) === '["gourde"]' && await note(p, 'ion27:sac') === null, 'note de l’autre voyage à part'); return p;
@@ -147,18 +147,36 @@ T('E4424', 'Aller et retour : mon prénom, mes votes et mes badges de l’Ionien
   const db = JSON.parse(await note(p, 'ion27db:' + K1)); ok(db.polls.v1.votes.paul === 1 && await note(p, 'ion27:me:' + K1) === 'paul' && await note(p, 'ion27:brevet') === '["quiz"]', 'votes, prénom, badges');
   ok(!JSON.parse(await note(p, 'ion27db:' + K2)).polls, 'sondages de l’Ionienne dans le second'); return p;
 });
-T('E4425', 'Version sans la 3.0 : le lien du second voyage ouvre l’Ionienne et n’écrit rien ; 3.0 éteinte : pareil', async () => {
-  const p = await tel(); await ouvre(p, '#k=' + K1, ion('eq', { 'ion27:v3': '0' })); const avant = await note(p, 'ion27db:' + K1);
-  await va(p, '#w=trips/rec_' + K2, 2000); ok(await titre(p) !== RESUME.nom && await note(p, 'ion27:k') === K1 && await note(p, 'ion27db:' + K1) === avant && await note(p, 'ion27db:' + K2) === null && await note(p, 'ion27:voys') === null, 'l’Ionienne a changé');
-  ok(!(await note(p, 'ion27:log')).includes(K2), 'clé dans le journal'); return p;
+/* Les versions d'avant : la vraie page 2.27.15, relue dans l'historique, servie à côté de la page de l'équipage (jamais la recette :
+   c'est chez l'équipage que la mise à jour se fait). avant : la page d'avant ; apres : la 3.0, même adresse, mêmes notes. */
+async function miseAJour(p, hash, ls, geste) {
+  const v = cp.execFileSync('git', ['show', 'prod/20261227-080914-v2.27.15:index.html'], { cwd: ROOT, maxBuffer: 1e8 }), n = fs.readFileSync(path.join(ROOT, 'index.html')), f = path.join(DIR, 'equipage.html'), ou = BASE + '/equipage.html?local';
+  const lance = async h => { await p.goto('about:blank'); await p.goto(ou + h, { waitUntil: 'load' }); await sleep(2000); };
+  fs.writeFileSync(f, v); await p.goto(BASE + '/fb.js'); await p.evaluate(ls => { localStorage.clear(); sessionStorage.clear(); for (const k in ls) localStorage.setItem(k, ls[k]); }, ls); await lance(hash);
+  ok(/2\.27\.15/.test(await p.evaluate(() => window.APPV)), 'pas la version d’avant'); if (geste) await geste(lance);
+  fs.writeFileSync(f, n); return lance;
+}
+T('E4425', 'Version d’avant (2.27.15) encore sur un téléphone : le lien du second voyage ouvre l’Ionienne et n’écrit rien', async () => {
+  const p = await tel(); let avant;
+  await miseAJour(p, '#k=' + K1, ion('eq'), async lance => { avant = await note(p, 'ion27db:' + K1); await lance('#w=trips/' + K2); ok(await titre(p) !== RESUME.nom && await note(p, 'ion27:k') === K1 && await note(p, 'ion27db:' + K1) === avant && await note(p, 'ion27db:' + K2) === null && await note(p, 'ion27:voys') === null, 'l’Ionienne a changé'); });
+  ok(!(await note(p, 'ion27:log') || '').includes(K2), 'clé dans le journal'); return p;
+});
+T('E4611', 'Mise à jour de la 2.27.15 à la 3.0 sur la page de l’équipage : badges, sac, votes et prénom restent à l’Ionienne, par son lien, par l’icône ou en ouvrant d’abord le lien d’un second voyage', async () => {
+  for (const [nom, h] of [['son lien', '#k=' + K1], ['l’icône', ''], ['le second voyage', '#w=trips/' + K2]]) { const p = await tel();
+    const lance = await miseAJour(p, '#k=' + K1, ion('eq', second({ 'ion27:brevet': '["quiz"]', 'ion27:brevetof': 'paul', 'ion27:sac': '["gourde"]' })));
+    await lance(h); ok(/3\.\d/.test(await p.evaluate(() => window.APPV)) && !await p.evaluate(() => window.RECETTE), nom + ' : pas la page de l’équipage'); ok((await titre(p) === RESUME.nom) === /#w/.test(h), nom + ' : mauvais voyage : ' + await titre(p));
+    if (/#w/.test(h)) { ok(await note(p, 'ion27:brevet:' + K2) === null && await note(p, 'ion27:sac:' + K2) === null, nom + ' : notes copiées'); await lance('#k=' + K1); }
+    const db = JSON.parse(await note(p, 'ion27db:' + K1)); ok(await titre(p) !== RESUME.nom && db.polls.v1.votes.paul === 1 && await note(p, 'ion27:me:' + K1) === 'paul' && await note(p, 'ion27:brevet') === '["quiz"]' && await note(p, 'ion27:sac') === '["gourde"]' && await note(p, 'ion27:k') === K1 && await note(p, 'ion27:premier') === K1, nom + ' : notes perdues');
+    ok(await p.$('#goVoy'), nom + ' : « Mes voyages » absent'); ok(!await p.$eval('#whoM', e => e.classList.contains('on')), nom + ' : prénom redemandé'); }
+  return ouverts[ouverts.length - 1];
 });
 
 /* ---------- visiteur ---------- */
 T('E4426', 'Visiteur du second voyage : lecture seule, sans donnée de l’Ionienne ; l’icône ramène l’équipier chez lui ; lien coupé, plus rien', async () => {
-  const p = await tel(); await ouvre(p, '#x=pub/' + V2 + '&v3=1', { ['ion27:pub:' + V2]: JSON.stringify(VITRINE), 'ion27:visskip': '1', 'ion27:visname': 'Tante' }, 4000);
+  const p = await tel(); await ouvre(p, '#x=pub/' + V2, { ['ion27:pub:' + V2]: JSON.stringify(VITRINE), 'ion27:visskip': '1', 'ion27:visname': 'Tante' }, 4000);
   ok(await titre(p) === RESUME.nom && await p.evaluate(() => document.documentElement.classList.contains('isVis') || !document.querySelector('#goCrew')?.offsetParent), 'vue visiteur : ' + await titre(p)); await sansIonienne(p, 'visiteur'); await p.screenshot({ path: SHOTS + '/E4426.png' });
   await va(p, '', 1800); ok(await titre(p) === RESUME.nom, 'par l’icône, il le retrouve');
-  const q = await tel(); await ouvre(q, '#x=pub/' + V2 + '&v3=1', ion('eq', { ['ion27:pub:' + V2]: JSON.stringify(VITRINE) }), 3500); ok(await titre(q) === RESUME.nom, 'chez un équipier');
+  const q = await tel(); await ouvre(q, '#x=pub/' + V2, ion('eq', { ['ion27:pub:' + V2]: JSON.stringify(VITRINE) }), 3500); ok(await titre(q) === RESUME.nom, 'chez un équipier');
   const r = await q.ctx.newPage(); await r.setViewport(MOB); await r.goto(BASE + '/index.html?local', { waitUntil: 'load' }); await sleep(1500); ok(await titre(r) !== RESUME.nom, 'l’icône ouvre toujours l’Ionienne');
   await p.evaluate(() => window.COT.coupe()); await sleep(2500); ok(await p.$('#coA') && !(await txt(p, 'body')).includes(RESUME.nom) && JSON.parse(await note(p, 'ion27:voys'))[0].f === null && !await p.evaluate(() => Object.keys(localStorage).some(k => /ion27:cvp:/.test(k) && !/:non$/.test(k))), 'lien coupé : quelque chose reste'); return p;
 });
@@ -170,7 +188,7 @@ T('E4427', 'Lien collé, dans les deux sens ; liens partagés du second voyage ;
   await p.evaluate(l => window.COT.rejoint(l), BASE + '/index.html' + lien); await sleep(3500); ok(await titre(p) === RESUME.nom, 'collé : second voyage');
   ok(await p.evaluate(() => window.COT.lien()) === BASE + '/index.html' + lien, 'lien d’équipage : ' + await p.evaluate(() => window.COT.lien()));
   await p.evaluate(l => window.COT.rejoint(l), BASE + '/index.html#k=' + K3); await sleep(2500); ok(await note(p, 'ion27:k') === K3 && await titre(p) !== RESUME.nom, 'collé : retour à une croisière');
-  const q = await tel(); await ouvre(q, '#w=trips/rec_inconnuinconnu12&v3=1', ion('eq'), 2500); ok(await q.$('#coA') && await q.$eval('#whoM', e => getComputedStyle(e).display === 'none') && /cherche|répond/.test(await txt(q, '#coA')), 'attente : ' + await txt(q, '#coA')); 
+  const q = await tel(); await ouvre(q, '#w=trips/rec_inconnuinconnu12', ion('eq'), 2500); ok(await q.$('#coA') && await q.$eval('#whoM', e => getComputedStyle(e).display === 'none') && /cherche|répond/.test(await txt(q, '#coA')), 'attente : ' + await txt(q, '#coA')); 
   await q.screenshot({ path: SHOTS + '/E4427-attente.png' }); await clic(q, '#coA [data-co="p"]', 2500); ok(!await q.$('#coA') && await note(q, 'ion27:k') === K1, 'retour à l’Ionienne'); return p;
 });
 
@@ -188,12 +206,11 @@ T('E4429', 'Voyage retiré puis rejoint dans la même fenêtre : il se rouvre ; 
   const reste = await p.evaluate(k => Object.keys(localStorage).filter(x => x.includes(k) && !/^rec:ion27db:/.test(x)), K2); ok(!reste.length, 'restes : ' + reste); ok(await note(p, 'ion27:me:' + K1) === 'paul' && await note(p, 'ion27:garde:' + K1) === '1', 'notes de l’Ionienne effacées');
   await p.evaluate(l => window.COT.rejoint(l), BASE + '/index.html' + lien); await sleep(4500); ok(await titre(p) === RESUME.nom && !await p.$('#coA'), 'ne se rouvre plus : ' + await txt(p, '#coA'));
   /* un visiteur : ses notes portent « pub- » ; un souvenir pas encore parti n'est jamais effacé */
-  const q = await tel(); await ouvre(q, '#x=pub/' + V2 + '&v3=1', ion('eq', { ['ion27:pub:' + V2]: JSON.stringify(VITRINE), ['ion27:sac:pub-' + V2]: '["gourde"]', ['ion27:cnp:' + V2]: '{}' }), 4000);
+  const q = await tel(); await ouvre(q, '#x=pub/' + V2, ion('eq', { ['ion27:pub:' + V2]: JSON.stringify(VITRINE), ['ion27:sac:pub-' + V2]: '["gourde"]', ['ion27:cnp:' + V2]: '{}' }), 4000);
   await mesVoyages(q); await clic(q, '[data-vy="aller-ote"]', 2500); ok(await note(q, 'ion27:sac:pub-' + V2) === null && await note(q, 'ion27:pub:' + V2) === null && await note(q, 'ion27:cnp:' + V2) === '{}', 'notes du visiteur'); return p;
 });
-T('E4430', '« Ne plus essayer la 3.0 » après un lien reçu : elle reste éteinte, l’Ionienne s’ouvre', async () => {
-  const p = await tel(); await ouvre(p, lien, ion('eq', second()), 4000); ok(await titre(p) === RESUME.nom, 'ouvert'); await mesVoyages(p); await clic(p, '[data-vy="v3-fin"]', 3000);
-  ok(await note(p, 'ion27:v3') === null && await titre(p) !== RESUME.nom && !/v3=1/.test(await p.evaluate(() => location.hash)), 'rallumée par l’adresse'); return p;
+T('E4430', 'Un vieux lien d’essai (« &v3=1 » ou « &v3=0 ») ouvre le bon voyage, comme un lien d’aujourd’hui', async () => {
+  const p = await tel(); await ouvre(p, lien + '&v3=0', ion('eq', second()), 4000); ok(await titre(p) === RESUME.nom, 'second voyage'); await va(p, '#k=' + K1 + '&v3=1', 2000); ok(await titre(p) !== RESUME.nom && await note(p, 'ion27:k') === K1 && await note(p, 'ion27:v3') === null, 'Ionienne'); return p;
 });
 T('E4431', 'Base dans la zone de l’Ionienne : la carte détaillée reste proposée ; ailleurs non ; petit écran : l’accueil donne les dates', async () => {
   const R = { ...RESUME, base: { id: 'base', la: 38.7, lo: 20.75, nom: 'Port Inventé', court: 'Port Inventé' } }, c = F.cvNeuf(F.cvDepart(R), F.cvCtxLibre({ voy: R.voy, c: F.cvDepart(R) }), 1, 'revision01').doc;

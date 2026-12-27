@@ -1,9 +1,10 @@
-//~ Quel voyage ouvrir ? (3.0, tickets 351 et 441). Dans la seule recette, au repère « @demo » d'app/base.js : avant tout calcul.
+//~ Quel voyage ouvrir ? (3.0, tickets 351 et 441). Posé par build_repo.py au repère « @demo » d'app/base.js : avant tout calcul.
+//~ La page demo/ n'a qu'un voyage : demo-page/un-voyage.js y répond aux mêmes noms.
 //~ Sommaire : liens · choix · résumé d'un voyage · notes du téléphone · ce que l'appli demande · données du voyage.
 /* Le voyage principal est celui du lien d'aujourd'hui (#k=, ion27:k) : rien ne change pour lui. Un second voyage a un
    autre lien et sa place dans une liste du téléphone. Quand il est ouvert, l'appli demande « la clé du voyage » comme
-   d'habitude (ion27:k) et reçoit la sienne ; la vraie note n'est jamais écrite. accroches_v3.py branche ce fichier.
-   À ce point du chargement, seules les fonctions existent : ni LS, ni V3, ni les réglages d'ext/. */
+   d'habitude (ion27:k) et reçoit la sienne ; la vraie note n'est jamais écrite.
+   À ce point du chargement, seules les fonctions existent : ni LS, ni les réglages d'ext/. */
 
 /* ---------- liens ----------
    #w=trips/<clé>[-<code skipper>] pour l'équipage, #x=pub/<clé> pour les visiteurs. Sous ces deux formes, le journal des
@@ -55,16 +56,13 @@ function coAjoute(o,f){const L=coListe(),d=L.find(x=>x.q===o.q&&x.k===o.k);if(d)
 /* la clé et la vitrine du voyage principal, telles qu'elles sont vraiment rangées */
 const coPrincipal=()=>({k:COL.lit("ion27:k"),v:COL.lit("ion27:v")});
 
-/* CO : le second voyage ouvert {q, k, s, ap, f, parent}, ou null. COA : la 3.0 est allumée. */
-let CO=null,COA=false,COID="";
-{ /* « &v3=1 » est lu ici d'abord : le premier toucher sur le lien d'un second voyage doit déjà l'ouvrir */
-  const m=/[#&]v3=([01])(&|$)/.exec(location.hash);if(m)COL.pose("ion27:v3",m[1]==="1"?"1":null);
-  COA=COL.lit("ion27:v3")==="1"&&!window.DEMO;
-  /* à qui sont les notes d'origine : noté même 3.0 éteinte, avant qu'un lien ne change ion27:k. Un voyage d'essai de la
+/* CO : le second voyage ouvert {q, k, s, ap, f, parent}, ou null. COID : le voyage dont on lit et écrit les notes. */
+let CO=null,COID="";
+{ /* à qui sont les notes d'origine : noté à la première ouverture, avant qu'un lien ne change ion27:k. Un voyage d'essai de la
      recette (« essai-… ») ne les prend pas : elles iront à la première vraie invitation. */
   const h=/[#&]k=([^&]+)/.exec(location.hash),prem=coPrincipal().k||(h&&h[1])||"";
   if(!COL.lit("ion27:premier")&&prem&&!/^essai-/.test(prem))COL.pose("ion27:premier",prem);
-  if(COA){const liste=coListe(),fen=COL.fen(),o=coChoisit({hash:location.hash,fen,tel:COL.lit("ion27:ici"),liste,rec:!!window.RECETTE});
+  {const liste=coListe(),fen=COL.fen(),o=coChoisit({hash:location.hash,fen,tel:COL.lit("ion27:ici"),liste,rec:!!window.RECETTE});
     if(o&&o.ap&&/^w:/.test(fen||"")){ /* aperçu « comme mes proches » du second voyage : ni liste, ni choix ne changent */
       const p=liste.find(x=>coId(x)===fen);CO={...o,f:p?p.f:null,parent:p?p.k:null}}
     else if(o){o.ap=false;if(coLien(location.hash,!!window.RECETTE))coAjoute(o);
@@ -75,23 +73,23 @@ let CO=null,COA=false,COID="";
   /* le voyage dont on lit et écrit les notes */
   COID=CO?(CO.q==="w"?CO.k:CO.parent||"pub-"+CO.k):h?h[1]:/[#&]v=/.test(location.hash)?"":coPrincipal().k||""}
 
-/* ---------- ce que l'appli demande ---------- branché par accroches_v3.py */
+/* ---------- ce que l'appli demande ---------- appelé par app.html et ext/ */
 /* le stockage de l'appli (LS) : la clé du voyage ouvert à la place de celle du principal, et les notes par voyage */
 function coLS(l){return{get:k=>{
-      if(CO&&k==="ion27:k")return CO.q==="w"?CO.k:CO.parent;if(CO&&k==="ion27:v")return CO.q==="x"?CO.k:null;return l.get(COA?coNote(k,COL.lit("ion27:premier"),COID,!!CO):k)},
-    set:(k,v)=>{if(CO&&(k==="ion27:k"||k==="ion27:v"))return undefined;return l.set(COA?coNote(k,COL.lit("ion27:premier"),COID,!!CO):k,v)}}}
+      if(CO&&k==="ion27:k")return CO.q==="w"?CO.k:CO.parent;if(CO&&k==="ion27:v")return CO.q==="x"?CO.k:null;return l.get(coNote(k,COL.lit("ion27:premier"),COID,!!CO))},
+    set:(k,v)=>{if(CO&&(k==="ion27:k"||k==="ion27:v"))return undefined;return l.set(coNote(k,COL.lit("ion27:premier"),COID,!!CO),v)}}}
 /* l'adresse (QS) : le lien d'un second voyage est lu comme un lien d'aujourd'hui */
 function coQS(q){if(!CO)return q;["k","s","v","w","x","ap"].forEach(c=>q.delete(c));
   if(CO.q==="w"){q.set("k",CO.k);if(CO.s)q.set("s",CO.s)}else{q.set("v",CO.k);if(CO.ap)q.set("ap","1")}return q}
 /* une adresse touchée pendant que l'appli est ouverte mène-t-elle ailleurs ? */
-function coAilleurs(h,ici){const L=COA?coLien(h,!!window.RECETTE):null;
+function coAilleurs(h,ici){const L=coLien(h,!!window.RECETTE);
   if(L)return!CO||L.q!==CO.q||L.k!==CO.k||!!(L.s&&L.s!==ici.s);
   return otherLink(h,CO?{k:null,s:null,v:null}:ici)}
-/* la fin des liens à partager, et l'adresse de la page. Tant que la 3.0 est à l'essai, le lien l'allume. */
-function coFin(q,k,s){return CO?coEcrit({q,k,s},!!window.RECETTE)+"&v3=1":(q==="w"?"#k=":"#v=")+k+(s?"&s="+s:"")}
+/* la fin des liens à partager, et l'adresse de la page. */
+function coFin(q,k,s){return CO?coEcrit({q,k,s},!!window.RECETTE):(q==="w"?"#k=":"#v=")+k+(s?"&s="+s:"")}
 function coAdresse(){const p=coPrincipal();return CO?coEcrit(CO,!!window.RECETTE):p.k?"#k="+p.k:p.v?"#v="+p.v:""}
 /* un lien collé dans « Rejoindre » : ouvre un second voyage, ou revient au principal ; faux si ce n'en est pas un */
-function coRejoint(v){if(!COA)return false;const L=coLien(v,!!window.RECETTE),i=L?null:parseInvite(v);
+function coRejoint(v){const L=coLien(v,!!window.RECETTE),i=L?null:parseInvite(v);
   if(L)coVers(L);else if(i&&CO){COL.pose("ion27:k",i.k);if(i.s)COL.pose("ion27:s:"+i.k,i.s);coVers(null)}else return false;return true}
 /* change de voyage : l'adresse est remise d'accord avant de recharger, sinon elle ramènerait au précédent */
 function coVers(o){if(o)coAjoute(o);COL.poseFen(coId(o));if(!o)COL.pose("ion27:ici",null);

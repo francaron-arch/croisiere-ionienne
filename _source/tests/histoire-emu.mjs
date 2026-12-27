@@ -109,11 +109,12 @@ console.log('ok H8 base remise, marque d\'abord');
 
 /* H9 (#462) : la base entière est perdue pendant l'historique, puis remise par les vrais outils (_source/backup/), lancés comme
    les lance le robot. Pas en recette : elle n'est pas sauvegardée. */
-if (!NOM) { await H.poser(); const O = join(dirname(fileURLToPath(import.meta.url)), '../backup'), tmp = mkdtempSync(join(tmpdir(), 'h9-')), un = join(tmp, 'copie.json.gz'), deux = join(tmp, 'relue.json.gz'), env = { ...process.env, GCLOUD_PROJECT: 'demo-ion27' };
+if (!NOM) { await H.poser(); const O = join(dirname(fileURLToPath(import.meta.url)), '../backup'), tmp = mkdtempSync(join(tmpdir(), 'h9-')), un = join(tmp, 'copie.json.gz'), deux = join(tmp, 'relue.json.gz'), env = { ...process.env, GCLOUD_PROJECT: 'demo-ion27', FIRESTORE_EMULATOR_HOST: '127.0.0.1:8085', FIREBASE_SA: '' }; /* jamais la vraie base, même lancé seul */
   const outil = (f, ...a) => execFileSync('node', [join(O, f), ...a], { env, encoding: 'utf8', stdio: 'pipe' }), pose = (p, champs) => fetch(REST + '/' + p, { method: 'PATCH', headers: ADM, body: JSON.stringify({ fields: champs }) });
   await pose('voyages/essai-h9', { titre: { stringValue: 'Voyage inventé' }, etat: { stringValue: 'complet' } }); await pose('voyages/essai-h9/jours/2031-05-10', { titre: { stringValue: 'Jour inventé' } });
   const contenu = await tout(REC + K, ['meta/skkey', 'skdev/' + S.uid]); outil('backup.mjs', un);
-  assert.ok((await fetch('http://127.0.0.1:8085/emulator/v1/projects/demo-ion27/databases/(default)/documents', { method: 'DELETE' })).ok, 'base vidée'); assert.equal(await tout(REC + K), '{}');
+  /* l'émulateur chargé par les suites précédentes coupe parfois cet effacement en route (code 499) : on le redemande, la ligne suivante vérifie qu'il ne reste rien */
+  { let r; for (let i = 0; i < 6; i++) { r = await fetch('http://127.0.0.1:8085/emulator/v1/projects/demo-ion27/databases/(default)/documents', { method: 'DELETE' }); if (r.ok) break; await new Promise(f => setTimeout(f, 1000)); } assert.ok(r.ok, 'base vidée : ' + r.status); } assert.equal(await tout(REC + K), '{}');
   /* pendant la remise, l'équipier essaie sans arrêt : il ne doit jamais rien lire de la croisière */
   let fini = false, refus = 0; const p = spawn('node', [join(O, 'restore.mjs'), un, 'tout'], { env: { ...env, BASE_VIDE: 'true' }, stdio: 'pipe' }), issue = new Promise(r => p.on('close', c => { fini = true; r(c); }));
   while (!fini) { try { assert.equal((await getDocs(collection(eq.db, B + '/carnet'))).size, 0, 'lisible pendant la remise'); } catch (e) { if (e.code !== 'permission-denied') throw e; refus++; } await new Promise(r => setTimeout(r, 15)); }

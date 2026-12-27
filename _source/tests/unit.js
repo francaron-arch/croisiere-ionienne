@@ -1559,37 +1559,33 @@ test('U3741 escale posée librement près des 4 endroits : la route ne mord aucu
   assert.deepEqual([...new Set(fautes)], []);
 });
 
-/* ---------- la 3.0 en préparation (#32) ---------- */
-test('U3201 rien de la 3.0 en production : ses fichiers ne sont ni dans la page, ni dans la démo, ni dans fb.js', () => {
+/* ---------- la 3.0 livrée (#461) ---------- */
+test('U3201 la 3.0 dans la vraie appli : tous ses fichiers y sont, sans interrupteur ni outil d’essai ; la démo n’en porte rien', () => {
   const R = path.join(__dirname, '..', '..'), v3 = path.join(__dirname, '..', 'v3'), lire = f => fs.readFileSync(f, 'utf8');
-  /* 1. aucune ligne de code des fichiers de _source/v3/ dans les deux pages publiées */
-  const sources = [...fs.readdirSync(v3), ...fs.readdirSync(path.join(v3, 'tot')).map(f => 'tot/' + f)].filter(f => /\.(js|css)$/.test(f));
-  const lignes = sources.flatMap(f => lire(path.join(v3, f)).split(/\r?\n/)).map(l => l.trim())
-    .filter(l => l.length > 25 && /v3/i.test(l) && !/^(\/\/|\/\*)/.test(l) && !/\*\/$/.test(l)); // les lignes qui nomment la 3.0 : les autres peuvent ressembler à du code 2.x
-  assert.ok(sources.length >= 2 && lignes.length > 10, 'rien à chercher : le test ne prouverait rien');
-  for (const f of ['index.html', 'demo/index.html']) {
-    const page = lire(path.join(R, f));
-    assert.deepEqual(lignes.filter(l => page.includes(l)), [], f);
-    for (const mot of ['data-v3', 'ion27:v3', 'ion27-v3', 'v3Bloc', 'data-va', 'vaHtml', 'data-vy', 'VY_GRAINE', 'ouvrirVoyages', 'V3_GOOGLE', 'coLS(', 'coQS(', 'coFin(', 'ion27:voys', 'ion27:ici', 'ion27:premier']) assert.ok(!page.includes(mot), f + ' contient « ' + mot + ' »');
-    /* aucune fonction déclarée dans _source/v3/ (tous ses fichiers, qu'ils nomment la 3.0 ou non) n'est dans la page */
-    for (const s of sources) for (const m of lire(path.join(v3, s)).matchAll(/(?:^|[;}\s])function\s+([A-Za-z_$][\w$]*)\s*\(/g)) assert.ok(!page.includes('function ' + m[1] + '('), f + ' contient la fonction « ' + m[1] + ' » de _source/v3/' + s);
-  }
-  /* 2. le Firebase de la vraie appli vient de fb-entry.js seul, qui ne sait rien de la 3.0 ; celui de la recette porte le repère */
-  for (const mot of ['ion27-v3', 'ouvrirVoyages', 'V3_GOOGLE', '-voyages']) assert.ok(!lire(path.join(R, 'fb.js')).includes(mot), 'fb.js porte un morceau de la 3.0 : ' + mot);
-  assert.ok(lire(path.join(v3, 'fb', 'fb.js')).includes('ion27-v3'), 'le fb.js de la recette n’a pas été reconstruit (build_repo.py --fb)');
-  assert.ok(!/v3/i.test(lire(path.join(R, '_source', 'fb-entry.js'))), 'fb-entry.js parle de la 3.0 : la mettre dans _source/v3/fb/entree.js');
-  /* 3. la construction ne les ajoute que pour la recette, et la page de recette les porte bien (sinon le point 1 passerait à vide) */
-  const build = lire(path.join(R, '_source', 'scripts', 'build_repo.py'));
-  assert.equal((build.match(/ if v3 else ''/g) || []).length, 2, 'build_repo.py : les fichiers v3 doivent dépendre de « v3 »');
-  assert.ok(/v3=bool\(REC\)/.test(build) && (build.match(/v3=/g) || []).length === 2, 'build_repo.py : seule la page de recette reçoit v3');
+  const js = d => fs.readdirSync(path.join(v3, d)).filter(f => /\.js$/.test(f)).map(f => path.join(d, f)), fonctions = f => [...lire(path.join(v3, f)).matchAll(/^(?:async )?function\s+([A-Za-z_$][\w$]*)\s*\(/gm)].map(m => m[1]);
+  const page = lire(path.join(R, 'index.html')), demo = lire(path.join(R, 'demo/index.html')), fb = lire(path.join(R, 'fb.js'));
+  /* 1. chaque fonction de chaque fichier de la 3.0 est dans la page de l'équipage, aucune dans la démo */
+  const L = [...js(''), ...js('tot')].flatMap(f => fonctions(f).map(n => [f, n])); assert.ok(L.length > 200, 'rien à chercher : le test ne prouverait rien');
+  assert.deepEqual(L.filter(([, n]) => !page.includes('function ' + n + '(')), [], 'manque dans index.html'); assert.deepEqual(L.filter(([, n]) => demo.includes('function ' + n + '(')), [], 'en trop dans la démo');
+  for (const mot of ['ouvrirVoyages', '-voyages', 'creerVoyage']) assert.ok(fb.includes(mot), 'fb.js sans « ' + mot + ' » (build_repo.py --fb)');
+  /* la connexion des voyages s'ouvre à la demande, jamais au lancement (elle compte double chez chaque équipier) */
+  assert.ok(!/ouvrirVoyages\(\)/.test(lire(path.join(v3, 'fb/entree.js')).replace(/\/\*[\s\S]*?\*\//g, '')), 'fb/entree.js ouvre la connexion des voyages au lancement');
+  /* 2. les outils d'essai (base inventée, prises) ne sont que dans la recette */
+  const E = js('essais'); assert.ok(E.length === 2 && fonctions('essais/voyage-memoire.js').includes('vyMemoire'), 'outils d’essai introuvables');
+  for (const mot of ['function vyMemoire(', 'window.VYT=', 'window.HIT=', 'window.CVT=', 'window.COT=', 'demo-ideas', 'window.RECETTE=true']) assert.ok(!page.includes(mot) && !demo.includes(mot), 'dans une page publiée : ' + mot);
+  assert.ok(/if REC: V3JS\+=sorted\(glob\.glob\(S\+'\/v3\/essais\/\*\.js'\)\)/.test(lire(path.join(R, '_source/scripts/build_repo.py'))), 'build_repo.py : essais/ réservé à la recette');
+  /* 3. plus d'interrupteur, nulle part */
+  for (const [f, t] of [['index.html', page], ['demo', demo], ['fb.js', fb], ...[...js(''), ...js('tot'), ...js('fb')].map(f => [f, lire(path.join(v3, f))])]) for (const mot of ['ion27:v3', 'v3=1', 'v3on', 'Essayer la 3.0', 'plus essayer']) assert.ok(!t.includes(mot), f + ' contient « ' + mot + ' »');
+  /* 4. aucun contenu d'un vrai voyage passé, ni photo, dans ce qui est publié : l'appli n'a que le code qui les lit */
+  assert.ok(!/data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]{400}/.test(page), 'une photo est écrite dans la page');
 });
-/* la fonction pure de l'écran d'essai : six lignes, « non » accompagné de quoi faire */
-test('U3202 écran d’essai de la 3.0 : oui, non ou illisible pour chaque point, jamais autre chose', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'essai.js'), 'utf8'), f = /function v3Lignes\(r\)\{[\s\S]*?\]\]\}/.exec(src)[0];
-  const v3Lignes = new Function(f + ';return v3Lignes')();
-  const L = v3Lignes({ jeton: { google: true, adresse: false }, rec: { proprio: 1, rattache: 0 }, vrai: { proprio: -1, rattache: 1 } });
-  assert.deepEqual(L.map(l => l[1]), ['oui', 'non', 'oui', 'non', '?', 'oui']);
-  assert.ok(L.every(l => l.length === 3 && l[2].length > 10 && !l.join(' ').includes('@')));
+/* la fonction pure de « Vérifier mon compte » : quatre lignes, six en recette ; « non » accompagné de quoi faire */
+test('U3202 « Vérifier mon compte » : oui, non ou illisible pour chaque point ; la vraie appli ne parle ni de recette ni d’un autre voyage', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'v3', 'mon-compte.js'), 'utf8'), f = /function cptLignes\(r,rec\)\{[\s\S]*?:\[\]\)\]\}/.exec(src)[0];
+  const cptLignes = new Function(f + ';return cptLignes')();
+  const L = cptLignes({ jeton: { google: true, adresse: false }, ici: { proprio: 1, rattache: 0 }, vrai: { proprio: -1, rattache: 1 } }, true), V = cptLignes({ jeton: { google: false, adresse: true }, ici: { proprio: -1, rattache: 1 }, vrai: null }, false);
+  assert.deepEqual(L.map(l => l[1]), ['oui', 'non', 'oui', 'non', '?', 'oui']); assert.deepEqual(V.map(l => l[1]), ['non', 'oui', '?', 'oui']);
+  assert.ok([...L, ...V].every(l => l.length === 3 && l[2].length > 10 && !l.join(' ').includes('@'))); assert.ok(!/recette|fil/i.test(JSON.stringify(V)), JSON.stringify(V));
 });
 
 test('U3951 qui peut lire un voyage passé : le bloc selon la connexion, les adresses protégées, un message par erreur (#395)', () => {
@@ -1603,7 +1599,7 @@ test('U3951 qui peut lire un voyage passé : le bloc selon la connexion, les adr
     faux.warn('@firebase/firestore:', 'RestConnection RPC \'Commit\' failed', { writes: [{ update: { name: 'projects/p/databases/(default)/documents/acces/rec-essai-x_abc', fields: { a: { stringValue: 'ami@example.com' } } } }] });
     faux.error(new Error('Missing permissions on voyages/rec-essai-x')); const boucle = {}; boucle.moi = boucle; faux.warn('illisible', boucle); faux.warn('trips/abc : avertissement ordinaire');
     faux.warn('RPC RunQuery failed', { structuredQuery: { from: [{ collectionId: 'acces' }], where: { value: { stringValue: 'moi@example.com' } } } });
-    assert.deepEqual(recu, ['v3 : message de la base masqué (voyages passés)', 'v3 : message de la base masqué (voyages passés)', 'v3 : message de la base masqué (voyages passés)', 'trips/abc : avertissement ordinaire', 'v3 : message de la base masqué (voyages passés)']); }
+    assert.deepEqual(recu, ['voyages passés : message de la base masqué', 'voyages passés : message de la base masqué', 'voyages passés : message de la base masqué', 'trips/abc : avertissement ordinaire', 'voyages passés : message de la base masqué']); }
   const e = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), E = o => Object.assign({ etat: null, liste: null, v: null, acces: null, remis: null }, o);
   const boutons = h => [...h.matchAll(/data-va="([a-z]+)"/g)].map(m => m[1]), moi = { google: true, adresse: true };
   const H = (E0, o) => vaHtml(E(E0), Object.assign({ ouvrable: true, base: true, lie: true, moi, compte: 'm@example.com', rec: true }, o), e);
@@ -1854,8 +1850,8 @@ test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis
 /* ---------- 3.0 : voyages passés (fonctions pures de _source/v3/voyage-format.js) ----------
    Voyage inventé (voyage-invente.js) : aucun lieu, titre ni personne réels. */
 const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout }; vm.createContext(b);
-  vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'voyage-memoire.js', 'voyage-histoire-regles.js', 'voyage-moteur.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
-    ';Object.assign(globalThis,{voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiLibres,hiMuettes,hiEnveloppe,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche})', b);
+  vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'essais/voyage-memoire.js', 'voyage-histoire-regles.js', 'voyage-moteur.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
+    ';Object.assign(globalThis,{voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyMoments,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiLibres,hiMuettes,hiEnveloppe,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche})', b);
   return b; })();
 const INV = require('./voyage-invente.js');
 const filtre = o => plain(VF.voyFiltrer(o));
@@ -2028,6 +2024,19 @@ test('U3982 météo jour par jour : une colonne par jour, picto du ciel, vent en
   assert.equal(VF.voyCielIco('Éclaircies'), '⛅'); assert.equal(VF.voyCielIco('Pluie'), '🌧️'); assert.equal(VF.voyCielIco('Nuageux'), '☁️'); assert.equal(VF.voyCielIco('<b>'), ''); assert.equal(VF.voyCielIco(undefined), '');
   assert.equal(VF.voyVentNom('NO'), 'du nord-ouest'); assert.equal(VF.voyVentNom('constructor'), ''); assert.equal(VF.voyNiveauNom(4), 'Musclé'); assert.equal(VF.voyForce(12), 4); assert.equal(VF.voyForce(0), 0); assert.equal(VF.voyVentCap('SO'), 225); assert.equal(VF.voyVentCap('toString'), null); assert.equal(VF.voyVentNom('NNE'), 'du nord-nord-est'); assert.equal(VF.voyVentCap('OSO'), 247.5); assert.equal(VF.voyMeteoJour({ ciel: 'soleil', rafales: 30 }), 'soleil · rafales 30 nd'); assert.equal(VF.voyMeteoTable({ a: { meteo: { vent: 20, rafales: 10 } }, b: { meteo: { vent: 10 } } }, ['a', 'b'])[1].haut, 0.5); assert.equal(VF.voyEau({ a: { meteo: { eau: 20 } }, b: { meteo: { eau: 23 } }, c: {} }), 22); assert.equal(VF.voyEau({}), null); assert.equal(VF.voyNiveauNom(9), ''); assert.equal(VF.voyNiveauJour({ vent: 9 }), 1); assert.equal(VF.voyNiveauJour({}), 0);
   assert.equal(VF.voyMeteoJour({ tmin: 20, tmax: 20.2, vent: 12, ventDe: 'E' }), 'vent d\'est 12 nd (force 4) · 20 °C');
+});
+test('U3983 matin, midi, soir : gardés par le filtre et relus de la base, dans l\'ordre, moments connus seulement ; un voyage sans eux reste lisible', () => {
+  const v = INV.voyage(), d = Object.keys(v.jours)[0]; v.jours[d].meteo = { ...(v.jours[d].meteo || { vent: 8 }), moments: { soir: { ciel: 'Soleil', t: 20.4, vent: 0, ventDe: 'O', rafales: 5 }, matin: { ciel: 'Éclaircies', t: 19, vent: 4, ventDe: 'NE', rafales: 8 }, midi: {}, minuit: { t: 3 }, constructor: { t: 1 } } };
+  const f = VF.voyFiltrer(v), mo = f.v.jours[d].meteo.moments;
+  eqv(Object.keys(mo).sort(), ['matin', 'soir']); eqv(mo.matin, { ciel: 'Éclaircies', t: 19, vent: 4, ventDe: 'NE', rafales: 8 }); eqv(f.refus, []);
+  eqv(VF.voyMoments(f.v.jours[d].meteo), [{ nom: 'Matin', ico: '⛅', ciel: 'Éclaircies', ligne: '19 °C · NE 4 nd', rafales: 8 }, { nom: 'Soir', ico: '☀️', ciel: 'Soleil', ligne: '20 °C · O 0 nd', rafales: 5 }]);
+  /* valeurs mal écrites : écartées ; rien du tout : liste vide */
+  const w = INV.voyage(); w.jours[d].meteo = { vent: 8, moments: { matin: { t: 'chaud', vent: -3, ventDe: 'XX', ciel: 7 }, midi: 'beau' } }; assert.ok(!('moments' in VF.voyFiltrer(w).v.jours[d].meteo));
+  eqv(VF.voyMoments(undefined), []); eqv(VF.voyMoments({ vent: 8 }), []); eqv(VF.voyMoments({ moments: 'x' }), []); eqv(VF.voyMoments({ moments: { matin: null, midi: { rafales: 12 } } }), [{ nom: 'Midi', ico: '', ciel: '', ligne: '', rafales: 12 }]);
+  /* relu de la base (personne désignée, copie du téléphone) : même filtre */
+  const J = VF.cleanVJours([{ id: d, ...f.v.jours[d] }], { debut: f.v.voyage.debut, fin: f.v.voyage.fin }); eqv(Object.keys((J[d] || {}).meteo.moments).sort(), ['matin', 'soir']);
+  /* un jour importé avant ce champ : inchangé */
+  const anc = VF.voyFiltrer(INV.voyage()); for (const k of Object.keys(anc.v.jours)) assert.ok(!anc.v.jours[k].meteo || !('moments' in anc.v.jours[k].meteo));
 });
 test('U3981 milles : la voile seulement ; « au moins » quand un jour en voilier n\'a pas de nombre', () => {
   const v = filtre(INV.voyage()).v;
@@ -2483,9 +2492,9 @@ const SK1 = 'a1b2c3d4e5f6a1b2c3d4e5f6', SCODE = 'f6e5d4c3b2a1f6e5d4c3b2a1';
 const neForm = o => ({ nom: 'Tour inventé', debut: '2031-05-30', fin: '2031-06-02', port: 'Port Inventé, Pays', la: '43,1', lo: '5.9', fuseau: 'Europe/Paris', ...o });
 
 test('U4421 liens d\'un second voyage : écrits puis relus ; un lien de recette refusé par la vraie appli ; aucun masque d\'avant ne laisse voir la clé', () => {
-  for (const rec of [true, false]) for (const o of [{ q: 'w', k: SK1, s: '' }, { q: 'w', k: SK1, s: SCODE }, { q: 'x', k: SK1, s: '' }]) for (const fin of ['', '&v3=1']) assert.deepEqual(plain(SEC.coLien('https://exemple.test/' + SEC.coEcrit(o, rec) + fin, rec)), { ...o, ap: false });
-  /* le journal technique de la recette (accroches_v3.py) masque aussi une barre encodée */
-  const acc = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'accroches_v3.py'), 'utf8').match(/r'(\.replace\([^']*%2F[^']*\))'/)[1], jm = new Function('s', 'return s' + acc); for (const l of ['trips/rec_' + SK1 + '-' + SCODE, 'trips%2Frec_' + SK1 + '-' + SCODE, 'pub%2f' + SK1]) assert.ok(!jm('#w=' + l).includes(SK1) && !jm('#w=' + l).includes(SCODE), l);
+  for (const rec of [true, false]) for (const o of [{ q: 'w', k: SK1, s: '' }, { q: 'w', k: SK1, s: SCODE }, { q: 'x', k: SK1, s: '' }]) for (const fin of ['', '&v3=1', '&ap=0']) assert.deepEqual(plain(SEC.coLien('https://exemple.test/' + SEC.coEcrit(o, rec) + fin, rec)), { ...o, ap: false });
+  /* le journal technique (app.html) masque aussi une barre encodée */
+  const acc = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8').match(/\.replace\(\/\\b\(trips\|pub\)[^\n]*?•••"\)/)[0], jm = new Function('s', 'return s' + acc); for (const l of ['trips/rec_' + SK1 + '-' + SCODE, 'trips%2Frec_' + SK1 + '-' + SCODE, 'pub%2f' + SK1]) assert.ok(!jm('#w=' + l).includes(SK1) && !jm('#w=' + l).includes(SCODE), l);
   assert.equal(SEC.coLien(SEC.coEcrit({ q: 'w', k: SK1 }, true), false), null, 'un voyage de recette ouvert dans la vraie appli');
   assert.equal(SEC.coLien('#x=pub/' + SK1 + '&v3=1&ap=1', true).ap, true); assert.equal(SEC.coLien('#w=trips%2Frec_' + SK1, true).k, SK1);
   for (const h of ['', '#k=' + SK1, '#v=' + SK1, '#w=pub/' + SK1, '#x=trips/' + SK1, '#w=trips/court', '#w=trips/../' + SK1, '#w=trips/' + SK1 + '/x', '#x=pub/' + SK1 + '-' + SCODE]) assert.equal(SEC.coLien(h, true), null, h);
@@ -2596,10 +2605,11 @@ const vraiAcces = async existe => {
   const lot = { set: r => W.push(r.p), delete: r => W.push(r.p), update: r => W.push(r.p), get: async r => snap(r), commit: async () => {} };
   const rien = async () => {}, u = { uid: 'moi', providerData: [{ providerId: 'google.com' }], getIdToken: rien, getIdTokenResult: async () => ({ claims: {} }) };
   const M = { initializeApp: () => ({}), getApp: () => ({}), getApps: () => [], initializeFirestore: () => ({}), getFirestore: () => ({}), persistentLocalCache: () => ({}), persistentMultipleTabManager: () => ({}), connectFirestoreEmulator() {}, connectAuthEmulator() {},
-    collection: (_, p) => ({ p }), doc: (a, ...p) => ({ p: p.join('/') || a.p + '/neuf' }), onSnapshot: () => () => {}, setDoc: note, updateDoc: note, deleteDoc: note, addDoc: note, getDoc: async r => snap(r), getDocFromServer: async r => snap(r), getDocsFromServer: async r => snap(r),
+    collection: (_, p) => ({ p }), doc: (a, ...p) => ({ p: p.join('/') || a.p + '/neuf' }), onSnapshot: (r, o, cb) => { (typeof o === 'function' ? o : cb)({ ...snap(r), docs: [{ id: 'a', data: () => ({}), metadata: {} }] }); return () => {}; }, setDoc: note, updateDoc: note, deleteDoc: note, addDoc: note, getDoc: async r => snap(r), getDocFromServer: async r => snap(r), getDocsFromServer: async r => snap(r),
     writeBatch: () => lot, runTransaction: async (_, f) => f(lot), waitForPendingWrites: rien, increment: n => n, serverTimestamp: () => 0, terminate: rien, clearIndexedDbPersistence: rien,
     getAuth: () => ({ currentUser: u, authStateReady: rien }), signInAnonymously: rien, signInWithCredential: rien, signInWithPopup: rien, linkWithPopup: rien, linkWithCredential: rien, unlink: rien, accesVoyages: () => ({}),
     GoogleAuthProvider: class { setCustomParameters() {} static credential() {} static credentialFromError() {} }, navigator: { onLine: true }, localStorage: { getItem: () => null }, setTimeout: () => 0, console: { warn() {} }, crypto: require('node:crypto').webcrypto };
+  for (const f of ['fb-entry.js', 'v3/fb/entree.js']) for (const l of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').match(/^.*(?:^\s*import\b|\bimport\s*\().*$/gm)) assert.match(l, /^import \{[^}]*\} from "/, 'import que l\'essai ne sait pas lire : ' + l);
   /* une fonction de la bibliothèque importée plus tard et inconnue ici arrête l'essai : elle écrit peut-être */
   for (const f of ['fb-entry.js', 'v3/fb/entree.js']) for (const m of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/^import \{([^}]*)\} from "firebase/gm)) for (const n of m[1].split(',')) assert.ok(n.trim() in M, 'fausse bibliothèque à compléter : ' + n);
   const f = new Function(...Object.keys(M), 'return (async()=>{const makeFire2=(()=>{' + lire('fb-entry.js') + '\nreturn makeFire})();const makeFire=(()=>{' + lire('v3/fb/entree.js') + '\nreturn makeFire})();return makeFire({},"croisiereessaicle1")})()');
@@ -2609,26 +2619,33 @@ const vraiAcces = async existe => {
 const ARGS = { move: ['carnetp', 'carnet', 'a', { t: 1 }], publish: ['carnetp', 'carnet', 'a', () => ({ t: 1 })], lot: [[['voyage', 'a', { t: 1 }]]], contenu: [() => ({ doc: { rev: 'r' } })], pubSet: ['vitrine', {}], pubDel: ['vitrine', {}],
   confirme: ['carnet', { t: 1 }], creerVoyage: ['nouveauvoyageinvente1', 'codeinventecodeinvente', {}], chefDe: [], sub: ['carnet', () => {}] };
 const essaieAcces = async (rangee, m) => { const ecrits = []; let refus = 0;
-  for (const existe of [() => true, () => false, p => /carnetp/.test(p)]) { const { S, W } = await vraiAcces(existe); VF.hiEnveloppe(S, () => rangee, () => { refus++; }, () => {}); W.length = 0;
+  for (const existe of [() => true, () => false, p => /carnetp/.test(p), p => !/nouveauvoyage|declares/.test(p)]) { const { S, W } = await vraiAcces(existe); VF.hiEnveloppe(S, () => rangee, () => { refus++; }, () => {}); W.length = 0;
     try { await S[m](...(ARGS[m] || ['carnet', 'a', { t: 1 }])); } catch (e) { if (e && e.code === 'historique') refus++; } await new Promise(r => setImmediate(r)); ecrits.push(...W); }
   return { ecrits, refus }; };
-test('U4075 lecture seule (#462) : aucune façon d\'écrire, présente ou à venir, n\'échappe à la croisière rangée', async () => {
+test('U4075 lecture seule (#462) : aucune méthode qui écrit n\'échappe à la croisière rangée, et une nouvelle doit être classée', async () => {
   const { S } = await vraiAcces(() => true), M = Object.keys(S).filter(m => typeof S[m] === 'function'), libres = plain(VF.hiLibres()), muettes = plain(VF.hiMuettes()); assert.ok(M.length > 25, 'accès mal lu');
   /* ce que le compte du skipper peut écrire même alors ; « histoire » (poser, ôter) a ses propres essais, H1 à H8 */
   const PERMIS = { addDevice: /\/skdev\/moi$/, claimOwner: /\/meta\/owner$/, regSkipper: /^skippers\/moi$/, creerVoyage: /^(trips\/nouveauvoyageinvente1|declares|skippers)\// };
   const CONNUES = ['confirme', 'create', 'publish', 'contenu', 'pubSet', 'pubDel', 'createKey'].concat(muettes);
   for (const m of M) {
     const r = await essaieAcces(true, m);
-    if (libres.includes(m)) { for (const p of r.ecrits) assert.ok(PERMIS[m] && PERMIS[m].test(p), m + ' écrit dans une croisière rangée (' + p + ') : à retirer de hiLibres'); assert.equal(r.refus, 0, m); continue; }
+    if (libres.includes(m)) { for (const p of r.ecrits) assert.ok(PERMIS[m] && PERMIS[m].test(p), m + ' écrit dans une croisière rangée (' + p + ') : à retirer de hiLibres'); assert.equal(r.refus, 0, m); if (PERMIS[m]) assert.ok(r.ecrits.length, m + ' n\'écrit rien : l\'essai ne prouve rien'); continue; }
     assert.ok(CONNUES.includes(m), 'nouvelle méthode « ' + m + ' » : si elle écrit, l\'ajouter à CONNUES ; si elle ne fait que lire, à hiLibres (voyage-histoire-regles.js)');
     assert.deepEqual(r.ecrits, [], m + ' écrit dans une croisière rangée'); assert.ok(r.refus > 0, m + ' ne dit pas son refus');
     assert.ok((await essaieAcces(false, m)).ecrits.length, m + ' n\'écrit rien quand la croisière est ouverte : l\'essai ne prouve rien, compléter ARGS'); }
+  /* rien de caché à l'enveloppe : ni objet, ni propriété invisible, ni méthode posée après coup, ni fonction exportée à côté */
+  const objets = Object.getOwnPropertyNames(S).filter(m => !M.includes(m) && !['uid', 'mode', 'v3'].includes(m)); assert.deepEqual(objets, ['histoire'], 'objet qui échappe à la lecture seule');
+  assert.deepEqual(Object.getOwnPropertyNames(S.histoire).sort(), ['etat', 'lire', 'oter', 'poser', 'rev', 'suivre', 'vider'], 'S.histoire ne passe pas par la lecture seule : elle ne sert qu\'au passage');
+  for (const [f, attendu] of [['fb-entry.js', ['makeFire', 'readPub']], ['v3/fb/entree.js', ['makeFire', 'ouvreVoyages']]]) { const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.deepEqual([...t.matchAll(/^export (?!\*)(?:async )?(?:function|const|let|class)? ?(\w+)/gm)].map(x => x[1]).sort(), attendu, f); assert.doesNotMatch(t, /\bfetch\(|XMLHttpRequest|sendBeacon|\bS\s*\[|Object\.(assign|defineProperty)\(S\b/, f);
+    for (const x of t.matchAll(/\bS\s*\.\s*(\w+)\s*=(?![=>])/g)) assert.ok(M.includes(x[1]) || ['v3', 'histoire', 'voyages'].includes(x[1]), f + ' pose S.' + x[1] + ' après coup'); }
   /* une remarque reste permise */
   { const { S, W } = await vraiAcces(() => true); VF.hiEnveloppe(S, () => true, () => {}, () => {}); await S.confirme('retours', { t: 1 }); assert.equal(W.length, 1); }
   /* une méthode posée après coup par un écran échapperait à l'enveloppe : elle doit déjà être connue. Et aucun écran n'écrit sans passer par ST. */
   const dir = d => fs.readdirSync(path.join(__dirname, '..', d)).filter(f => f.endsWith('.js')).map(f => [d + '/' + f, fs.readFileSync(path.join(__dirname, '..', d, f), 'utf8')]);
   for (const [f, brut] of dir('ext').concat(dir('v3'))) { const t = brut.replace(/\/\*[\s\S]*?\*\//g, ''); assert.doesNotMatch(t, /\b(setDoc|updateDoc|deleteDoc|addDoc|writeBatch|runTransaction)\b/, f);
-    for (const x of t.matchAll(/\bST\.(\w+)=(?![=>])/g)) assert.ok(M.includes(x[1]) || ['onError', 'hi', 'histoire', 'voyages'].includes(x[1]), f + ' ajoute ST.' + x[1]); }
+    assert.doesNotMatch(t, /\bST\s*\[[^\]]*\]\s*=(?!=)|Object\.\w+\(ST\b/, f); if (f !== 'ext/socle.js') assert.doesNotMatch(t, /\bmakeFire\(/, f);
+    for (const x of t.matchAll(/\bST\s*\.\s*(\w+)\s*=(?![=>])/g)) assert.ok(M.includes(x[1]) || ['onError', 'hi', 'histoire', 'voyages'].includes(x[1]), f + ' ajoute ST.' + x[1]); }
   /* les voyages passés ont leur propre accès : il ne connaît pas les dossiers de la croisière */
   assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../v3/fb/voyages.js'), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ''), /trips/);
 });

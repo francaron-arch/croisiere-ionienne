@@ -702,20 +702,21 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - « Horaires à revoir » : les escales d'une journée ont changé, pas ses horaires. Le skipper les corrige avec « Modifier la journée ».
 - « Supprimer ce spot » sur une escale retenue (1.20.5) : la proposition redevient à retenir, et la nuit qu'elle avait changée en pause bain redevient la nuit, même si l'escale avait d'abord été retirée. ✅ v1.23.1 : l'escale retenue note la nuit qu'elle remplace, qui redevient la nuit même si le skipper l'avait créée ou si la journée a changé. Elle revient aussi si elle était « sortie de la journée ». Pour une escale retenue avant, seule une nuit d'origine est rétablie. Une journée ne garde qu'une nuit.
 
-## Version 3.0 en préparation (tickets #32, #395, #401, #402, #403, #406, #407)
+## Version 3.0 (tickets #32, #395, #401, #402, #403, #406, #407, #461)
 
-🧪 v2.27.2 v2.27.9 et v2.27.10, **dans la recette seulement**. Rien de la 3.0 n'est dans la vraie appli ni dans la démo : ses fichiers sont dans `_source/v3/`, ajoutés par la seule construction de recette, et la recette charge son propre `fb.js` (`_source/v3/fb/`). Le test U3201 le vérifie.
+🧪 v3.0.0, 27/12/2026 : la 3.0 est dans l'appli elle-même, sans bouton « Essayer la 3.0 ». Ses fichiers sont dans `_source/v3/` ; la démo n'en porte rien. La recette garde en plus sa base inventée et ses prises d'essai (`_source/v3/essais/`), que la vraie appli n'a pas. U3201 le vérifie.
+- Quand la mise à jour arrive, je garde mon prénom, mes votes, mes badges et mon sac (E4611).
+- La connexion des voyages passés ne s'ouvre pas au lancement : seulement par « Mes voyages », le menu du skipper, ou pour envoyer un ajout écrit sans réseau, à la réouverture ou au retour du réseau.
+- Équipier sans compte désigné : « Mes voyages » montre la croisière et l'invitation à se connecter, aucun voyage passé. Visiteur : pas de bouton (F20).
 
-### Essayer la 3.0 (recette, skipper)
-- Quand j'ouvre le menu « Skipper » de la recette, je vois en bas « Version 3.0 (à l'essai) » et le bouton « Essayer la 3.0 ». Tant que je ne l'ai pas touché, aucun écran de la 3.0 n'apparaît.
-- Quand je touche « Essayer la 3.0 », la page se recharge ; le bouton devient « Ne plus essayer la 3.0 » et « Vérifier mon compte » apparaît. Ce choix reste sur cet appareil, pour la recette seulement.
-- Quand je touche « Vérifier mon compte », je vois six lignes en oui ou non : compte Google attaché, adresse donnée et vérifiée par Google, propriétaire et appareil rattaché dans la recette, puis dans le vrai voyage. Une ligne à « non » dit quoi faire. Ni adresse ni identifiant ne sont affichés ou enregistrés ; rien n'est écrit en base.
+### Vérifier mon compte (skipper)
+- Quand je touche « Vérifier mon compte », en bas du menu « Skipper », je vois quatre lignes en oui ou non : compte Google attaché, adresse donnée et vérifiée par Google, propriétaire et appareil rattaché. En recette, deux lignes de plus parlent du vrai voyage. Une ligne à « non » dit quoi faire. Ni adresse ni identifiant ne sont affichés ou enregistrés ; rien n'est écrit en base.
 - Sans réseau : « Vérification impossible sans réseau ». Autre échec, ou mode démo : « Vérification impossible pour l'instant ».
-- Un équipier de la recette ne voit pas ce bloc. Le choix « Essayer la 3.0 » est rangé avec les autres réglages de la recette (préfixe `rec:`) : la vraie appli ne le lit pas.
+- Un équipier ne voit pas ce bloc.
 
-### Qui peut lire un voyage passé (recette, skipper, 3.0 à l'essai) · 🧪 v2.27.9 (#395)
-- Les voyages passés ont leur propre connexion Google, à part de la croisière : quand je m'y connecte, je garde mon prénom, mes votes et mes droits de la croisière, et rien de ce qui est lu d'un voyage passé n'est gardé sur le téléphone. Seule la session Google y reste, jusqu'à « Se déconnecter » ou « Ne plus essayer la 3.0 ».
-- Quand j'ouvre le menu « Skipper » avec la 3.0 à l'essai, je vois « Voyages passés : qui peut lire » et « Se connecter avec Google » ; si l'appareil n'a pas encore de compte Google dans « Mode skipper », l'écran demande de commencer par là. Connecté, je vois avec quelle adresse (montrée à moi seul), « Changer de compte » et « Se déconnecter ».
+### Qui peut lire un voyage passé (skipper) · 🧪 v2.27.9 (#395)
+- Les voyages passés ont leur propre connexion Google, à part de la croisière : quand je m'y connecte, je garde mon prénom, mes votes et mes droits de la croisière, et rien de ce qui est lu d'un voyage passé n'est gardé sur le téléphone. Seule la session Google y reste, jusqu'à « Se déconnecter ».
+- Quand j'ouvre le menu « Skipper », je vois « Voyages passés : qui peut lire » et « Se connecter avec Google » ; si l'appareil n'a pas encore de compte Google dans « Mode skipper », l'écran demande de commencer par là. Connecté, je vois avec quelle adresse (montrée à moi seul), « Changer de compte » et « Se déconnecter ».
 - Quand je touche un de mes voyages, je vois les adresses que j'ai désignées. J'en ajoute une (« Désigner ») : écrite avec des majuscules ou des espaces autour, elle est rangée en minuscules ; ce qui n'est pas une adresse est refusé avec un message. « Retirer » enlève l'accès, « Remettre » le rend d'un geste.
 - Quand je suis une personne désignée, je vois sous « On t'a ouvert » les voyages qu'on m'a ouverts, et jamais l'adresse d'une autre personne. Quand mon accès est retiré, le voyage disparaît à l'actualisation suivante ; un compte jamais désigné ne voit rien, que le voyage existe ou non.
 - Quand je ferme la fenêtre Google ou que la base refuse, un message dit quoi faire et rien n'a changé ; « Changer de compte » raté me laisse connecté ; la croisière marche toujours.
@@ -771,7 +772,6 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Chaque voyage garde son prénom, ses votes, ses badges, son sac et ses propositions affichées ; revenir à l'Ionienne les retrouve. Les badges d'avant restent à l'Ionienne, même si la mise à jour arrive en ouvrant un autre voyage. Prêter son téléphone dans un autre voyage n'y donne pas ses badges.
 - Une fenêtre rechargée garde son voyage. L'icône rouvre le dernier voyage d'équipage ouvert.
 - « Retirer de ce téléphone » enlève un second voyage de la liste avec le prénom, le code, le dernier programme, les badges et le sac gardés sur le téléphone ; un brouillon de carnet, une remarque ou une correction pas encore partis y restent. Rien n'est effacé en base. Son lien le rouvre.
-- « Ne plus essayer la 3.0 » rouvre l'Ionienne, même après un lien reçu.
 - Le bateau s'appelle « nom du bateau » tant que le skipper n'a pas rempli sa fiche. Sur un petit écran, l'accueil donne les dates du voyage.
 - Base dans la zone de l'Ionienne : la carte détaillée reste proposée. Hors de cette zone, la carte montre des côtes simplifiées et le dit.
 
@@ -794,17 +794,17 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Quand j'ouvre l'ancien lien d'équipage, je vois « Cette croisière est rangée en historique », sans rien d'elle, et « Relire avec Google ». Le voyage ne s'ouvre qu'aux personnes désignées. Le dernier programme gardé sur le téléphone est effacé (la copie Firebase attend si un second voyage s'y trouve ou si une autre fenêtre est ouverte ; toutes les fenêtres se ferment). Mon prénom, mon sac et mes badges restent, pour une annulation.
 - Quand un ajout n'avait pas été confirmé avant la fermeture, je le vois sous « Pas enregistré », texte, photo ou choix (vote, « je m'en occupe »), avec « Copier » et « Enregistrer la photo », même si j'ai fermé l'appli entre-temps, jusqu'à « C'est noté ».
 - Sans réseau ou si la base ne répond pas, rien ne se ferme ; un écran déjà fermé le reste.
-- Skipper : l'accueil met « Mes voyages » en premier et dit « En historique · lecture seule ». Je revois tout ; aucune modification ne part, et ce que j'ai tapé reste dans son formulaire. « Gérer l'historique » reste dans le menu, même après « Ne plus essayer la 3.0 ». Tant qu'elle est rangée, le menu ne propose plus ni annonce, ni proposition à relire, ni lien visiteur, ni texte à modifier, ni « Passer en équipier » ; tout revient quand je la rouvre (#462, 27/12/2026).
+- Skipper : l'accueil met « Mes voyages » en premier et dit « En historique · lecture seule ». Je revois tout ; aucune modification ne part, et ce que j'ai tapé reste dans son formulaire. « Gérer l'historique » reste dans le menu. Tant qu'elle est rangée, le menu ne propose plus ni annonce, ni proposition à relire, ni lien visiteur, ni texte à modifier, ni « Passer en équipier » ; tout revient quand je la rouvre (#462, 27/12/2026).
 - La croisière quitte « À venir ». Dans « Mes voyages », je relis jours, étapes du programme, milles, météo, photos, mots, notes d'équipage et livre de bord. Le mot d'une photo est sa légende : photo fermée ou retirée, il part avec elle. Les photos publiées sont ouvertes, celles jamais publiées restent vues de moi seul. Votes, listes, idées, réservations et quiz restent en base, sans se relire.
 
-**Annuler** : « Rouvrir la croisière » referme la copie aux personnes désignées, puis rend la croisière à l'équipage, telle quelle. Seul le lien visiteur reste coupé. Repasser retombe sur la même copie, corrections gardées. Après une base perdue puis remise, le propriétaire rouvre sans redonner le code skipper (#462) ; repasser le demande encore.
+**Annuler** : « Rouvrir la croisière » referme la copie aux personnes désignées, puis rend la croisière à l'équipage, telle quelle. Seul le lien visiteur reste coupé. Repasser retombe sur la même copie, corrections gardées. Après une base perdue puis remise, le propriétaire rouvre sans redonner le code skipper (#462) ; la ranger à nouveau demande d'avoir rouvert son lien skipper avant la remise.
 **Pas encore** : un téléphone jamais reconnecté garde ce qu'il avait ; un autre appareil du skipper resté sur une ancienne version peut encore écrire dans la croisière, sans effet sur la copie.
 
 ### Voyages passés : importer, lire, carte, « Mes voyages » (#396, #397, #398, #400)
-🧪 26/12/2026, **dans la recette seulement**, après « Essayer la 3.0 ». Écrans dans `_source/v3/voyage*.js` et `voyages.css` ; plan : `_source/plans/2026-12-26-lire-voyages-passes.md`. Les écrans lisent la base par la connexion à part (#395) ; en mode démo, une base en mémoire la remplace. Le moteur est essayé avec les vraies règles (L1 à L5).
+🧪 26/12/2026. Écrans dans `_source/v3/voyage*.js` et `voyages.css` ; plan : `_source/plans/2026-12-26-lire-voyages-passes.md`. Les écrans lisent la base par la connexion à part (#395) ; en mode démo, une base en mémoire la remplace. Le moteur est essayé avec les vraies règles (L1 à L5).
 
 **« Mes voyages » (#400)**
-- Quand j'ai touché « Essayer la 3.0 », je vois « Mes voyages » sur l'accueil, sous « Espace équipage ». L'aperçu « comme mes proches » et la vraie appli ne l'ont pas ; un visiteur ne l'a que si un voyage passé s'est déjà ouvert sur son téléphone par un lien (#402).
+- Je vois « Mes voyages » sur l'accueil, à côté d'« Espace équipage ». L'aperçu « comme mes proches » ne l'a pas ; un visiteur ne l'a que si un voyage passé s'est déjà ouvert sur son téléphone par un lien (#402).
 - Quand je l'ouvre, je vois la croisière en cours en tête (elle s'ouvre sans réseau), puis mes voyages passés, du plus récent au plus ancien, avec dates et milles à la voile (« au moins » quand un jour n'a pas de nombre).
 - Quand je touche « Carte », je vois un point par endroit ; deux voyages au même endroit se choisissent sous la carte. « Années » les range par année avec la météo de la semaine.
 - Sans compte Google, je vois seulement l'invitation à me connecter ; avec un compte qui n'a aucun voyage, « Aucun voyage passé pour ce compte ». Rien ne dit qu'il en existe pour d'autres.
@@ -826,7 +826,9 @@ Mise à jour le 26/12, v2.24.3 ✅.
 
 **Lire (#397)**
 - Quand j'ouvre un voyage, je vois sa couverture (une à trois photos vedettes), son résumé (zone, milles, météo), puis un bandeau par jour ; un jour dont on ne sait rien dit « Rien de connu ce jour-là ».
-- 🧪 27/12/2026 (#457) : sous le résumé, la météo jour par jour dessinée comme le graphe du carnet (barre du vent à la couleur du niveau, ciel, houle, flèche et côté d'où vient le vent, vent, rafales ; légende calme, tranquille, agité, musclé ; un jour sans météo dit « météo inconnue »), la température de l'eau, puis la carte du trajet dans la page (dessin simple, sans réseau ; la toucher ouvre la grande carte). Chaque bandeau de jour porte l'icône du ciel, la température et le vent. Une journée s'ouvre sur l'encadré du carnet (mot du niveau à sa couleur, icône, force du vent) et la carte du jour, numérotée comme ses étapes. Matin, midi et soir ne sont pas dans le fichier d'un voyage : pas affichés.
+- 🧪 27/12/2026 (#464) : le fichier d'un voyage peut donner, dans la météo d'un jour, le matin, le midi et le soir (champ facultatif `moments` : ciel, température, vent et son côté, rafales). La journée les montre dans les cases du carnet, pour les moments connus seulement. Un voyage importé sans ce champ se lit comme avant ; rien n'est deviné.
+- 🧪 27/12/2026 (#463) : sur le fond détaillé de la grande carte et de l'écran de correction, chaque numéro est posé sur son lieu et suit la carte quand on la déplace ou qu'on zoome (ils se rangeaient en bas de la carte).
+- 🧪 27/12/2026 (#457) : sous le résumé, la météo jour par jour dessinée comme le graphe du carnet (barre du vent à la couleur du niveau, ciel, houle, flèche et côté d'où vient le vent, vent, rafales ; légende calme, tranquille, agité, musclé ; un jour sans météo dit « météo inconnue »), la température de l'eau, puis la carte du trajet dans la page (dessin simple, sans réseau ; la toucher ouvre la grande carte). Chaque bandeau de jour porte l'icône du ciel, la température et le vent. Une journée s'ouvre sur l'encadré du carnet (mot du niveau à sa couleur, icône, force du vent) et la carte du jour, numérotée comme ses étapes.
 - Quand j'ouvre un jour, je vois ses étapes dans l'ordre, avec pour chacune d'où on le sait (position, photo, saisi) et ses photos.
 - Quand je touche une photo, la grande image se charge à ce moment-là ; sans réseau, l'écran le dit et propose de réessayer.
 - Skipper : un cadenas sur les photos fermées, la liste « À vérifier » (ce qui a été supposé à la reprise) et « Effacer ce voyage ».
@@ -860,8 +862,8 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - Quand je touche le lien et que je suis connecté avec la bonne adresse, j'arrive sur le voyage ; « retour » mène à « Mes voyages ». Sinon l'écran demande la connexion Google d'abord. Il marche sans invitation 2027 et chez un visiteur, n'inscrit personne à la croisière et ne montre rien d'elle à un visiteur.
 - Sans droit, le même écran que le voyage existe ou non : « Ce voyage ne peut pas s'ouvrir avec ce compte », le compte utilisé et « Changer de compte ». Le titre de l'onglet ne change jamais.
 - Pas de réseau, limite de la base, panne, voyage en cours de remplacement : une phrase à part et « Réessayer », jamais l'écran de refus.
-- Le lien est `…#voy?v=<voyage>` : cette partie n'est pas envoyée au serveur du site. Elle quitte l'adresse à l'ouverture et n'est rangée nulle part. En recette, 3.0 éteinte : « Essayer la 3.0 et ouvrir ».
-- En bas de « Mes voyages », toute personne connectée voit son compte, « Changer de compte » et « Se déconnecter » ; en recette, « Ne plus essayer la 3.0 » pour qui n'a pas le menu du skipper (sans la connexion, rien n'est effacé et la 3.0 reste).
+- Le lien est `…#voy?v=<voyage>` : cette partie n'est pas envoyée au serveur du site. Elle quitte l'adresse à l'ouverture et n'est rangée nulle part.
+- En bas de « Mes voyages », toute personne connectée voit son compte, « Changer de compte » et « Se déconnecter ».
 - Le rappel « Avant de partager » vaut pour la personne et le voyage affichés : changer d'écran l'abandonne.
 - Un voyage gardé s'ouvre par son lien même quand le réseau est muet. Le lien n'efface jamais la copie du skipper.
 
@@ -869,7 +871,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 - « Garder sur ce téléphone », en bas de la page d'un voyage complet, dit le poids et la place libre avant de confirmer, puis « 7 photos sur 13 ». Ensuite : « Complet », ou « 12 photos manquent » et « Reprendre », qui ne relit que le reste. La copie avance tant que je reste sur ce voyage.
 - Sans réseau, la liste, le voyage, ses jours, sa carte simple et ses photos s'ouvrent depuis la copie, y compris après un rechargement de l'appli. Avec un réseau muet, la copie s'affiche au bout de quatre secondes et la vérification continue : un refus tardif ferme tout.
 - Quand mon accès est retiré, la copie s'efface dès que « Mes voyages » s'ouvre avec du réseau, même si l'appli est restée ouverte. Le contenu des copies est relu une fois par heure au plus. Une panne, un réseau muet, la limite de la base ou un voyage en cours de remplacement ne l'effacent pas. La copie du skipper ne s'efface que s'il a effacé le voyage. Une photo retirée quitte la copie.
-- « Ne plus garder » rend la place. « Se déconnecter » et « Ne plus essayer la 3.0 » effacent les copies après accord ; « Changer de compte » demande s'il faut les effacer. Les voyages gardés par un autre compte ne se voient pas, même hors ligne après un lien refusé.
+- « Ne plus garder » rend la place. « Se déconnecter » efface les copies après accord ; « Changer de compte » demande s'il faut les effacer. Les voyages gardés par un autre compte ne se voient pas, même hors ligne après un lien refusé.
 - Téléphone plein : dit avant si la place manque (30 Mo de marge) ; en route, ce que l'essai a pris est rendu et la croisière 2027 n'est pas touchée.
 - L'écran dit : « Un téléphone jamais reconnecté garde sa copie. » Dans un navigateur, il dit aussi que la copie ne se lira pas depuis l'icône.
 - La copie est rangée à part (`voyages-gardes`), hors de ce que les mises à jour vident. Elle ne contient ni adresse, ni note du skipper, ni photo retirée. Garder un voyage n'ajoute aucune carte détaillée.

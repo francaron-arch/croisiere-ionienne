@@ -11,13 +11,14 @@ const VYE={pile:[],liste:null,etat:"",couv:{},v:null,vEtat:"",grandes:{},photo:n
   /* fin : arrête le suivi en direct ; annuls, dec, auteurs : voyage-retrait.js ; pa, lien : voyage-partage.js ; qui : compte connu ; dem : demandes par voyage */
   fin:null,annuls:[],dec:null,ch:null,co:null,coM:[],fo:null,aj:null,br:[],monNom:"",defaire:[],auteurs:null,pa:null,lien:"",lienE:"",lienM:"",qui:"",dem:{},couvDe:{},couvManque:false,vuL:0,vuA:0}; /* tour : la liste ; tourV : le voyage ouvert ; tourL : le lien */
 const vyRec=()=>!!window.RECETTE;
-/* La base des voyages : la vraie (accès réservé, ticket 395) quand elle est là, sinon celle en mémoire du mode démo.
+/* La base des voyages : la vraie (accès réservé, ticket 395) quand elle est là, sinon celle en mémoire des essais
+   (essais/voyage-memoire.js : dans la recette seulement ; la vraie appli dit alors qu'il faut du réseau).
    Un seul point de choix. Les essais donnent un état de départ et une identité (window.VY_GRAINE, VY_MOI, VY_PANNE). */
 const vyLocal=()=>/[?&]local\b/.test(location.search)||!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey);
 function vyBase(){if(VYB)return VYB;
   if(typeof ST==="object"&&ST&&ST.voyages)VYB=ST.voyages;
   /* en mode démo, sans attendre l'appli : un visiteur n'a jamais de ST */
-  else if(vyLocal()&&(window.VY_MOI||(ST&&ST.mode==="local")))VYB=vyMemoire({graine:window.VY_GRAINE,moi:window.VY_MOI||{uid:ST.uid,google:ST.isGoogle(),mel:ST.isGoogle()?"moi@example.com":"",chef:ISSK},enLigne:()=>navigator.onLine,rec:vyRec(),panne:window.VY_PANNE,muet:window.VY_MUET});
+  else if(typeof vyMemoire==="function"&&vyLocal()&&(window.VY_MOI||(ST&&ST.mode==="local")))VYB=vyMemoire({graine:window.VY_GRAINE,moi:window.VY_MOI||{uid:ST.uid,google:ST.isGoogle(),mel:ST.isGoogle()?"moi@example.com":"",chef:ISSK},enLigne:()=>navigator.onLine,rec:vyRec(),panne:window.VY_PANNE,muet:window.VY_MUET});
   if(VYB){VYE.qui=VYB.moi().google?VYB.moi().uid:"";VYB.surChangement(()=>vyCompteChange(VYB))}
   return VYB}
 /* La vraie base s'ouvre à part et prend un instant (connexion des voyages, ticket 395) : on l'attend avant de
@@ -27,7 +28,8 @@ async function vyPrete(){if(vyBase())return true;
   if((!TK||VIS)&&!vyLocal()){try{await freshFb();const m=await import("./fb.js");VYB=await m.ouvreVoyages(window.FIREBASE_CONFIG,window.FIREBASE_EMU||null,window.RECETTE?"recette":undefined)}catch(_){return false}
     VYE.qui=VYB.moi().google?VYB.moi().uid:"";VYB.surChangement(()=>vyCompteChange(VYB));return true}
   /* l'appli elle-même finit peut-être de se connecter (ST pas encore posé) : on lui laisse une dizaine de secondes */
-  for(let n=0;n<40&&!(typeof ST==="object"&&ST);n++)await new Promise(r=>setTimeout(r,300));
+  /* sans réseau, elle est prête tout de suite ou pas du tout : inutile de faire attendre */
+  for(let n=0;n<(navigator.onLine?40:4)&&!(typeof ST==="object"&&ST);n++)await new Promise(r=>setTimeout(r,300));
   if(!VYB&&typeof ST==="object"&&ST&&ST.mode!=="local"&&!ST.voyages&&ST.ouvrirVoyages){try{await ST.ouvrirVoyages()}catch(_){return false}}
   return!!vyBase()}
 const vyHaut=()=>VYE.pile[VYE.pile.length-1]||null;
@@ -197,7 +199,7 @@ function vyListeHtml(vue){neDemo();const V=coPoints(),L=VYE.liste||[],B=vyBase()
   /* seul le skipper importe */
   if(ISSK&&!CO&&B&&moi.google)h+='<button class="btn s skm vyimp" data-vy="importer">Importer un voyage</button>';
   if(VYE.etat==="ok"&&L.some(v=>v.mien))h+='<button class="btn s vyimp" data-vy="personnes">Partager, par personne</button>';
-  if(VYE.etat!=="charge")h+=vyCompteHtml()+(ISSK?"":'<button class="btn s sm" data-vy="v3-fin">Ne plus essayer la 3.0</button>');
+  if(VYE.etat!=="charge")h+=vyCompteHtml();
   return h}
 /* carte de tous les voyages : un point par endroit ; deux voyages au même endroit se choisissent dans la liste dessous */
 function vyToutesHtml(L){const G=voyGroupes(L.filter(v=>v.etat==="complet"),.6),sans=L.filter(v=>!v.centre||v.etat!=="complet");
@@ -222,9 +224,12 @@ function vyDemarre(){if(typeof APERCU!=="undefined"&&APERCU)return;
   for(let k=1;k<=8;k++)LAYERS.unshift([()=>vyProf()>=k,()=>vyRetour()]);
   /* Échap : comme « retour » */
   addEventListener("keydown",e=>{if(e.key!=="Escape"||!vyProf())return;e.preventDefault();e.stopImmediatePropagation();history.back()},true);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)vyReveil()});addEventListener("online",()=>{vyReveil();vyBrVide();if(VYE.etat==="copie"&&(vyHaut()||{}).vue==="liste")vyCharge()});
-  if(V3&&((TK&&!VIS)||LS.get("ion27:vyc")||coListe().length))vyEntree();
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)vyReveil()});addEventListener("online",async()=>{vyReveil();
+    /* un ajout attend le réseau : la connexion des voyages s'ouvre pour lui, même si « Mes voyages » n'est pas ouvert */
+    if(!vyBase()&&LS.get("ion27:vybr"))await vyPrete();
+    vyBrVide();if(VYE.etat==="copie"&&(vyHaut()||{}).vue==="liste")vyCharge()});
+  if((TK&&!VIS)||LS.get("ion27:vyc")||coListe().length)vyEntree();
+  /* un ajout écrit sans réseau, appli fermée depuis : il part à la réouverture, comme promis à l'écran. Un peu après le reste. */
+  if(navigator.onLine&&LS.get("ion27:vybr"))setTimeout(async()=>{if(await vyPrete())vyBrVide()},3000);
   if(lien)vyLienOuvre(lien)}
-/* mode démo seulement (base en mémoire) : une prise pour les essais d'écran, qui regardent l'état sans passer par l'écran */
-if(/[?&]local\b/.test(location.search))window.VYT={E:VYE,base:vyBase,haut:vyHaut,photo:vyPhoto,annul:vyAnnulDessine};
 vyDemarre();

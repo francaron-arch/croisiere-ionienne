@@ -4,6 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.27.3
 
+## 3.0.0 · 27/12
+- « Mes voyages », sur l'accueil : les voyages passés se relisent jour par jour, avec carte, météo et photos, par les seules personnes désignées.
+- Un voyage se garde sur le téléphone pour le relire en mer, et chacun peut y ajouter une photo ou un mot.
+- Skipper : préparer un second voyage, modifier la croisière depuis l'appli, puis la ranger en historique.
+
 ## 2.27.18 · 27/12
 - Rien ne change dans l'appli : préparation technique, dans la recette seulement.
 

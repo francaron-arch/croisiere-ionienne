@@ -4,7 +4,7 @@
 //~   · base · visiteur · photos des lieux · gestes à défaire.
 /* Ce fichier passe après toute l'appli et avant start() (app.html) : l'essentiel est déjà calculé avec les données du
    code, on les remplace sur place (ce sont des constantes) puis on refait ce qui en dépend, avant la première image. */
-const CVOK=V3&&!window.DEMO&&!!(TK||VIS);
+const CVOK=!window.DEMO&&!!(TK||VIS);
 /* etat : « code » (contenu livré avec l'appli) ou « base » ; doc : dernier document reçu de la base, vérifié */
 const CV={etat:"code",rev:"",doc:null,illisible:"",vu:false,attend:"",plein:false,ko:false,docs:[],neuve:false,photos:{},gestes:[],pre:null,pages:{},cache:0};
 
@@ -245,6 +245,3 @@ if(CVOK&&!CV.hors){
   if(VIS){if(PUBV)setTimeout(cvPub)}else cvBranche();
   /* la base se tait et rien n'a jamais été reçu ici : dire que c'est la copie du code */
   setTimeout(()=>{if(!CV.vu&&CV.etat==="code"&&CVMEM.get(CVK+":non")!=="1"){CV.secours=true;cvLigne();if(!CO&&$("splash").classList.contains("off"))toast("Copie de secours : le voyage livré avec l'appli, en attendant le réseau",5000)}},navigator.onLine?12000:1500);cvLigne()}
-/* prises des essais d'écran (contenu-e2e.js), en mode démo seulement */
-if(/[?&]local\b/.test(location.search))window.CVT={CV,S,DATA,prendre:()=>CV0,ctx:()=>CVCTX,html:cvHtml,relu:cvBlocs,neuf:cvNeuf,change:cvChange,lire:cvLire,vitrine:()=>pubData(),publier:()=>pubNow(),jour:d=>setDay(d),fiche:id=>openSheet(id),menu:()=>openSkipper(),
-  editeur:id=>openEditor(id),st:()=>ST,donnees:()=>({VOYAGE,STOPS,POIS,DAYS,LONGD,SEGS,PH,SLIDES,ABRIS,NAVILY,GMAPS,MCONS,CHECKS,SAC,SAC_GROUPES,URG,URG_GROUPES,BUDGET,EAU})};

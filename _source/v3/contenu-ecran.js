@@ -34,8 +34,7 @@ function cvAccueil(){let h="";
   if(!CO&&CV.doc.src!==cvEmpreinte(cvJ(CV0)))h+='<p class="hint2">Les textes livrés avec l\'appli ont changé depuis la copie. « Remettre le contenu d\'origine » les reprend.</p>';
   /* un second voyage n'a pas de textes dans l'appli : rien d'origine à remettre */
   if(CO)return h+"<h3>Inviter</h3>"+'<p class="hint2">Le lien d\'équipage de ce voyage. Il s\'ajoute à « Mes voyages » du téléphone qui l\'ouvre.</p>'+cvBtn("lien","Partager ce lien","s");
-  return h+"<h3>Essayer sur un autre téléphone</h3>"+'<p class="hint2">Le lien d\'équipage, avec la 3.0 allumée.</p>'+cvBtn("lien","Partager ce lien","s")+
-    "<h3>Repartir de l'origine</h3>"+'<p class="hint2">Reprend tous les textes livrés avec l\'appli. Tes fiches et journées modifiées restent comme elles sont.</p>'+cvBtn("origine","Remettre le contenu d'origine","d",undefined,CV.occ)}
+  return h+"<h3>Repartir de l'origine</h3>"+'<p class="hint2">Reprend tous les textes livrés avec l\'appli. Tes fiches et journées modifiées restent comme elles sont.</p>'+cvBtn("origine","Remettre le contenu d'origine","d",undefined,CV.occ)}
 const cvQuand=t=>new Date(t).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 function cvHist(){const H=(CV.doc.histo||[]).filter(x=>x&&x.r&&typeof x.at==="number").map(x=>{let ap="";try{ap=x.ch==="*"?"":cvExtrait(JSON.parse(x.ap))}catch(_){/* illisible */}const c=x.ch==="*"?null:cvChamp(x.ch);
       return{at:x.at,a:x.av?"annule":"",d:x.r,t:(x.nul?"Annulé : ":"")+(x.ch==="*"?"Contenu d'origine remis":(c?cvPageNom(c.page)+" · "+c.lib:x.ch)),s:ap}}),
@@ -89,7 +88,7 @@ function cvRecule(){const v=CV.vue;return cvVa(v==="acc"?"menu":v.startsWith("c:
 async function cvClic(a,d){const E=CV.ed,i=E&&Array.isArray(E.v)?E.v.findIndex(r=>String(r.n)===d):-1;
   if(a==="va"){cvVa(d);return}
   if(a==="affiche"){SS.set("ion27:cvr",CV.attend);location.reload();return}
-  if(a==="lien"){shareLink(crewLink()+(CO?"":"&v3=1"),VOYAGE.nom);return}
+  if(a==="lien"){shareLink(crewLink(),VOYAGE.nom);return}
   if(CO&&(a==="copie"||a==="origine"))return;
   if(a==="copie"){const r=await cvFais(x=>x?{erreur:"deja",la:x}:cvNeuf(CV0,CVCTX,now(),cvRev()),"Copié : l'Ionienne est dans la base");if(r&&r.erreur)toast(r.erreur==="deja"?"Déjà copié depuis un autre téléphone":r.dit||"Pas copié",6000);if(r&&r.la)cvRecoit(r.la);cvDessine(true);return}
   if(a==="origine"){if(!confirm(CV.illisible?"Remettre tous les textes livrés avec l'appli ? Le contenu illisible sera perdu, sans retour possible.":"Remettre tous les textes livrés avec l'appli ? Tu pourras l'annuler dans « Derniers changements »."))return;

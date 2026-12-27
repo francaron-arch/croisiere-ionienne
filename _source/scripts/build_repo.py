@@ -7,7 +7,7 @@ import re,json,glob,os,hashlib,sys,datetime,subprocess
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));S=R+'/_source';D=R
 BUILD=os.environ.get('BUILD','/home/user/build')
 import garde;garde.pose() # le garde-fou des envois se pose tout seul
-import demo_page,accroches_v3
+import demo_page
 # Une ligne « /*@inclure chemin*/ » (ou <!--@inclure chemin-->) est remplacée par le fichier, tel quel :
 # les sources sont rangées en fichiers, la page fabriquée reste la même.
 INCLURE=re.compile(r'^(?:/\*|<!--)@inclure (\S+?)(?:\*/|-->)\n',re.M)
@@ -47,24 +47,24 @@ if REC:
     T=T.replace('<head>','<head>\n<script>window.RECETTE=true;document.documentElement.classList.add("isRec");(()=>{const P="rec:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script>',1)
     T=T.replace('<title>','<title>Recette · ',1).replace('<meta name="theme-color" content="#0a3b58">','<meta name="theme-color" content="#ff7a00">',1)
 if '--fb' in sys.argv:
-    import shutil;shutil.copy(S+'/fb-entry.js',BUILD+'/fb-entry.js')
-    subprocess.run([BUILD+'/node_modules/.bin/esbuild',BUILD+'/fb-entry.js','--bundle','--format=esm','--minify','--target=es2020','--outfile='+R+'/fb.js','--log-level=warning'],check=True,cwd=BUILD)
-    # La recette a son propre fichier, avec la 3.0 en préparation (#32) : _source/v3/fb/entree.js enveloppe fb-entry.js,
-    # qui n'est pas touché. Le fb.js de la vraie appli reste donc le même à l'octet près.
-    os.makedirs(BUILD+'/v3/fb',exist_ok=True);[shutil.copy(f,BUILD+'/v3/fb/'+os.path.basename(f)) for f in glob.glob(S+'/v3/fb/*.js') if os.path.basename(f)!='fb.js']  # tout le dossier, sauf la sortie
-    subprocess.run([BUILD+'/node_modules/.bin/esbuild',BUILD+'/v3/fb/entree.js','--bundle','--format=esm','--minify','--target=es2020','--outfile='+S+'/v3/fb/fb.js','--log-level=warning'],check=True,cwd=BUILD)
-FBJS=S+'/v3/fb/fb.js' if REC else R+'/fb.js'  # la recette charge sa propre copie, avec la 3.0
+    # fb.js part de _source/v3/fb/entree.js, qui enveloppe fb-entry.js (la croisière) et y ajoute les voyages (3.0)
+    import shutil;os.makedirs(BUILD+'/v3/fb',exist_ok=True);shutil.copy(S+'/fb-entry.js',BUILD+'/fb-entry.js')
+    [shutil.copy(f,BUILD+'/v3/fb/'+os.path.basename(f)) for f in glob.glob(S+'/v3/fb/*.js')]
+    subprocess.run([BUILD+'/node_modules/.bin/esbuild',BUILD+'/v3/fb/entree.js','--bundle','--format=esm','--minify','--target=es2020','--outfile='+R+'/fb.js','--log-level=warning'],check=True,cwd=BUILD)
 # empreinte de fb.js : la page s'en sert pour écarter une copie hors ligne d'une version précédente (#104)
-fbh=hashlib.sha256(open(FBJS,'rb').read()).hexdigest()[:16]
+fbh=hashlib.sha256(open(R+'/fb.js','rb').read()).hexdigest()[:16]
 # Groupes du journal (#393) : titres et trois lignes par groupe, repris par la fenêtre des nouveautés (#392)
 groupes='window.GROUPES='+json.dumps(json.load(open(S+'/journal.json',encoding='utf-8')),ensure_ascii=False).replace('</','<\\/')+';'
 chg=groupes+'window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';'+('window.PRODV='+json.dumps(prodv)+';' if REC else '')
-# La 3.0 en préparation (#32) : _source/v3/ n'entre que dans la construction de recette, jamais dans la vraie appli ni la démo.
-V3JS=sorted(glob.glob(S+'/v3/*.js'),key=lambda f:(os.path.basename(f)!='entree.js',f));V3CSS=sorted(glob.glob(S+'/v3/*.css'))  # entree.js d'abord : il déclare V3
-def composer(T,data,chg,appv,suite={},essai='',autres={},v3=False):
-    return T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')+(''.join(lire(f) for f in V3CSS) if v3 else '')).replace('/*EXTJS*/','\n'.join(lire(S+'/'+f,suite,autres) for f in ('core.js','securite.js','brevet.js','ext.js'))+essai+(''.join('\n'+lire(f) for f in V3JS) if v3 else ''))
-out=composer(T,data,chg,appv,essai='\n'+lire(S+'/demo.js') if REC else '',v3=bool(REC))  # données d'essai et 3.0 : jamais dans la vraie appli
-if REC: out=accroches_v3.poser(out,lire(S+'/v3/tot/choix.js'))  # quel voyage ouvrir : posé avant tout calcul (ticket 441)
+# Les voyages (3.0) : tout _source/v3/*.js entre dans l'appli, pas dans la démo. _source/v3/essais/ (base inventée en mémoire, prises
+# des essais d'écran) n'entre que dans la recette, comme demo.js : U3201 le vérifie dans la page de la vraie appli.
+V3JS=sorted(glob.glob(S+'/v3/*.js'),key=lambda f:(os.path.basename(f)!='entree.js',f));V3CSS=sorted(glob.glob(S+'/v3/*.css'))  # entree.js d'abord : il protège le journal
+if REC: V3JS+=sorted(glob.glob(S+'/v3/essais/*.js'))
+def composer(T,data,chg,appv,suite={},essai='',autres={},voyages=False):
+    page=T.replace('/*DATA*/','window.APPV="'+appv+'";window.FBH="'+fbh+'";'+chg+data).replace('/*EXTCSS*/',lire(S+'/ext.css')+(''.join(lire(f) for f in V3CSS) if voyages else '')).replace('/*EXTJS*/','\n'.join(lire(S+'/'+f,suite,autres) for f in ('core.js','securite.js','brevet.js','ext.js'))+essai+(''.join('\n'+lire(f) for f in V3JS) if voyages else ''))
+    # quel voyage ouvrir : posé avant tout calcul (ticket 441). La démo pose le sien au même repère (demo_page.py).
+    return demo_page.remplacer(page,'/*@demo*/\n',lire(S+'/v3/tot/choix.js')+'\n/*@demo*/\n') if voyages else page
+out=composer(T,data,chg,appv,essai='\n'+lire(S+'/demo.js') if REC else '',voyages=True)  # données d'essai : jamais dans la vraie appli
 open(D+'/index.html','w',encoding='utf-8').write(out)
 # La démo à partager (#345), dans demo/ : la même page sans la variante recette, les photos un cran plus haut.
 suite=demo_page.apres(S);autres=demo_page.autres(S)
@@ -72,7 +72,7 @@ demo_page.fabriquer(S,D,composer(lire(S+'/app.html',suite,autres),data.replace('
   groupes+'window.CHANGES='+json.dumps(changes,ensure_ascii=False).replace('</','<\\/')+';','v'+open(S+'/VERSION').read().strip()+' · '+stamp,suite,autres=autres),eu)
 if REC:
     import shutil
-    shutil.copy(FBJS,D+'/fb.js');shutil.copy(R+'/config.js',D+'/config.js')
+    shutil.copy(R+'/fb.js',D+'/fb.js');shutil.copy(R+'/config.js',D+'/config.js')
     for d in ['icons','photos','vendor','cartes']:shutil.copytree(R+'/'+d,D+'/'+d,dirs_exist_ok=True)
     shutil.copytree(S+'/icons-recette',D+'/icons',dirs_exist_ok=True)  # icône orange « RECETTE » : on la distingue de l'appli de l'équipage sur l'écran d'accueil
     m=json.load(open(R+'/manifest.webmanifest',encoding='utf-8'))

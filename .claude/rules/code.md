@@ -27,7 +27,7 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v2.27)
+## Fonctions (v3.0)
 
 - **Barème du quiz** (v2.27, #410) : dossier `quiz`, `a` (avant la 2.27, lu seulement), `c` (premier choix), `m` (passages finis `série:questions:erreurs:secondes[:h]`, jamais écrasés). Meilleur, étoile, points et temps : `quizBest`, `quizNouveau`, `quizBoard` (core.js), rien d'autre n'est enregistré. 10 par question, −2 par mauvaise réponse, réessai jusqu'à trouver.
 
@@ -91,6 +91,6 @@ paths:
 - **Recette** (`…/croisiere-ionienne-recette/`) : copie d'essai séparée de la production, voir `publier.md`.
 - **Journal des versions** : toucher la version ; c'est `CHANGELOG.md` (source unique, ajouté à l'appli par `build_repo.py`). « Fermer » reste en haut ; le skipper y a aussi en haut « Journal technique » et « Recharger » (mise à jour forcée).
 - **Journal technique** : bouton dans le journal des versions, ou 3 fois le compteur, avec « Forcer la mise à jour ».
-- **Second voyage** (3.0, #441, `_source/v3/tot/choix.js`) : dans la page de recette, `LS`, l'adresse et les liens passent par le voyage ouvert (`CO`). `accroches_v3.py` remplace des lignes exactes de `ext/` : en changer une arrête la construction de recette, reprendre alors l'accroche. Nouvelle note du téléphone : mettre la clé du voyage (`TK`) dans son nom.
-- **En historique** (3.0, #407, `_source/v3/voyage-histoire.js`) : toute écriture passe par `hiEnveloppe` (lecture seule chez le propriétaire, notée en attente chez l'équipier). Une nouvelle méthode de `ST` y est arrêtée d'office : si elle ne fait que lire, l'ajouter à `hiLibres` ; U4075 le demande et vérifie qu'elle n'écrit pas. Nouveau dossier de la croisière à relire ensuite : `hiSource` et `hiConvertit`.
+- **Second voyage** (3.0, #441, `_source/v3/tot/choix.js`) : `LS`, l'adresse et les liens passent par le voyage ouvert (`CO`). Les branchements dans `ext/` sont les fonctions `co…` (`coLS`, `coQS`, `coFin`…) ; en ajouter une demande son équivalent pour la démo (`demo-page/un-voyage.js`). `v3/essais/` : recette seulement, rien d'utile à l'appli n'y va. Nouvelle note du téléphone : mettre la clé du voyage (`TK`) dans son nom.
+- **En historique** (3.0, #407, `_source/v3/voyage-histoire.js`) : toute écriture passe par `hiEnveloppe` (lecture seule chez le propriétaire, notée en attente chez l'équipier). Une nouvelle méthode de `ST` y est arrêtée d'office : si elle ne fait que lire, l'ajouter à `hiLibres` ; U4075 le demande et vérifie qu'elle n'écrit pas. Limites de l'essai : un second nom donné à `ST` dans un écran, et une méthode classée à tort dans `hiLibres` qui n'écrirait qu'avec une option qu'il ne donne pas. Nouveau dossier de la croisière à relire ensuite : `hiSource` et `hiConvertit`.
 - **Démo à partager** (#345) : page `demo/`, fabriquée par `demo_page.py` depuis la même page que l'appli ; cale et écran d'entrée dans `_source/demo-page/`, voyages inventés dans `_source/donnees/demo/`. Mémoire de la seule page, aucune base. Ce qui remplace des données se colle après les fiches ; l'appli n'a que de petits crochets (`CADRE_CARTE`, `CADRE_MER`, `DEMO_QUIZ`, `DEMO_RACINE`).

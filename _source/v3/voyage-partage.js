@@ -93,7 +93,7 @@ function vyLienPose(){if(!VYE.lien||(vyHaut()||{}).vue!=="lien"||voyLienId(locat
 function vyLienOuvre(id){const p=vyPanneau();vyLienNet();vyImpArret();vyGStop();vyLache();VYE.tourV++;VYE.occupe=false;VYE.v=null;VYE.photo=null;$("vyZ").hidden=true;$("vyZ").innerHTML="";
   VYE.lien=id;VYE.msg="";VYE.liste=null;VYE.etat="";VYE.pile=[{vue:"liste"},{vue:"lien"}];p.classList.add("on");vyDessine();syncHist();vyLienPose();vyLien()}
 async function vyLien(){const id=VYE.lien,tour=++VYE.tourL,la=()=>tour===VYE.tourL&&(vyHaut()||{}).vue==="lien",dit=e=>{if(la()){VYE.lienE=e;vyDessine()}};
-  if(!id)return;if(!V3){dit("essai");return}
+  if(!id)return;
   dit("charge");
   /* un voyage gardé s'ouvre comme depuis la liste : copie sans réseau ou réseau muet, et ses propres vérifications */
   const C=await vyCopieLire(id);if(!la())return;
@@ -113,7 +113,6 @@ function vyLienVa(id){vyLienOte();if((!TK||VIS)&&!LS.get("ion27:vyc")){LS.set("i
   VYE.pile=[{vue:"liste"}];vyOuvreVoyage(id)}
 function vyLienHtml(){const e=VYE.lienE||"charge",B=vyBase(),b=(a,t,c)=>'<button class="btn '+(c||"s")+'" data-vy="'+a+'">'+t+'</button> ',c=B&&B.compte?B.compte():"";
   let h='<h1>Voyage partagé</h1>';
-  if(e==="essai")return h+'<p class="vytxt">Ce lien ouvre un voyage passé, dans la version 3.0 encore à l\'essai.</p>'+b("lien-v3","Essayer la 3.0 et ouvrir"," ");
   if(e==="charge")return h+'<p class="hint2" role="status">J\'ouvre le voyage…</p>';
   if(e==="google")return h+'<p class="vytxt">Connecte-toi avec Google, avec l\'adresse que tu as donnée au skipper.</p>'+b("lien-g","Se connecter avec Google"," ")+(VYE.lienM?'<p class="alr" role="alert">'+esc(VYE.lienM)+'</p>':"");
   if(e==="refus")return h+'<p class="alr" role="alert">Ce voyage ne peut pas s\'ouvrir avec ce compte.</p><p class="vytxt">'+(c?"Compte utilisé : <b>"+esc(c)+"</b>. Donne cette adresse au skipper, ou change de compte.":"Google ne donne pas d'adresse vérifiée pour ce compte : prends-en un autre.")+'</p>'+b("lien-g","Changer de compte"," ")+b("lien-re","Réessayer")+(VYE.lienM?'<p class="alr" role="alert">'+esc(VYE.lienM)+'</p>':"");
@@ -129,11 +128,11 @@ addEventListener("hashchange",()=>{const id=voyLienId(location.hash);if(!id||(ty
 function vyCompteHtml(){const B=vyBase();if(!B||!B.moi().google)return"";const c=B.compte?B.compte():"";
   return'<div class="vycpt"><p class="hint2">Voyages passés : connecté avec <b>'+esc(c||"un compte sans adresse vérifiée")+'</b>.</p><button class="btn s sm" data-vy="cpt-ch">Changer de compte</button> <button class="btn s sm" data-vy="cpt-de">Se déconnecter</button></div>'}
 /* La seule sortie : après accord, on ferme la session PUIS on efface les copies de ce compte (fermeture ratée : rien
-   n'est effacé). tout : aussi celles des autres comptes (« Ne plus essayer la 3.0 »). Rend faux si la personne renonce. */
-async function vyQuitte(B,tout){const uid=B.moi().uid||vyCompteCle(),n=tout||uid?await vyCopiesCombien(tout?"":uid):0;
+   n'est effacé). Rend faux si la personne renonce. */
+async function vyQuitte(B){const uid=B.moi().uid||vyCompteCle(),n=uid?await vyCopiesCombien(uid):0;
   if(n&&!confirm((n>1?"Les "+n+" voyages gardés sur ce téléphone seront effacés":"Le voyage gardé sur ce téléphone sera effacé")+(navigator.onLine?"":", et sans réseau tu ne pourras pas les reprendre")+". Continuer ?"))return false;
-  if(await vyBrouillonsCombien(tout?"":uid)&&!confirm("Des ajouts ne sont pas encore envoyés : ils seront perdus. Continuer ?"))return false;
-  vyGStop();await B.deconnecter();VYE.qui="";if(tout)await vyCopiesFin();else await vyCopiesOte(uid);await vyBrouillonsOte(tout?"":uid);VYE.annuls=[];return true}
+  if(await vyBrouillonsCombien(uid)&&!confirm("Des ajouts ne sont pas encore envoyés : ils seront perdus. Continuer ?"))return false;
+  vyGStop();await B.deconnecter();VYE.qui="";await vyCopiesOte(uid);await vyBrouillonsOte(uid);VYE.annuls=[];return true}
 /* Changer : la fenêtre Google d'abord (fermée, on garde le compte d'avant). Un autre compte : ses voyages, pas ceux de l'ancien. */
 /* Le compte a changé d'ici : tout ce qui montrait l'ancien (liste, voyage, adresses désignées) quitte l'écran et la
    mémoire. L'écran d'un lien reste : il se relit avec le nouveau compte. */
@@ -157,11 +156,6 @@ function vyCompteChange(B){const u=B.moi().google?B.moi().uid:"";if(VYE.qui===u)
   const h=vyHaut();if(h&&h.vue==="lien"){vyCompteVu(u).then(()=>{if(!VYE.gg)vyLien()});return}
   vyCompteVu(u).then(()=>{if(VYE.gg)return; /* geste d'ici : il redessine lui-même */ if(vyHaut())vySortListe("")})}
 
-/* éteindre la 3.0 sans menu du skipper : un lien a pu l'allumer chez une personne invitée */
-async function vyV3Fin(){try{if(!await vyPrete())throw voyErreur("reseau"); /* sans la connexion, on ne pourrait pas la fermer : rien n'est effacé */
-    if(!await vyQuitte(vyBase(),true))return}catch(_){toast("Impossible de fermer la connexion des voyages passés. Réessaie dans un instant.");return}
-  try{v3Eteint()}catch(_){/* rien à ôter */}location.reload()}
-
 /* ---------- gestes ---------- rend vrai si le bouton est à ce fichier */
 function vyClicPartage(a,t){const id=t.dataset.id,P=VYE.pa;
   if(a==="partage"){if(VYE.v&&VYE.v.mien&&!VYE.v.copie)vyPaOuvre({vue:"partage"})}
@@ -169,9 +163,7 @@ function vyClicPartage(a,t){const id=t.dataset.id,P=VYE.pa;
   else if(a==="lien-g"){VYE.lienM="";if(VYE.gg)return true;VYE.gg=true;const B=vyBase(); /* la fenêtre s'ouvre dans le toucher lui-même : l'iPhone la bloquerait sinon */
     vyChange(B).then(()=>{VYE.gg=false;if(!vyAutreCompte(B))vyLien()},e=>{VYE.gg=false;VYE.lienM=e&&/^(popup-closed-by-user|cancelled-popup-request|user-cancelled)$/.test(e.code)?"Fenêtre Google fermée. Réessaie quand tu veux.":"La connexion Google n'a pas abouti. Si tu lis ce lien dans une messagerie, ouvre-le dans Safari ou Chrome.";if((vyHaut()||{}).vue==="lien")vyDessine()})}
   else if(a==="lien-re"){VYE.lienM="";vyLien()}
-  else if(a==="lien-v3"){try{localStorage.setItem("ion27:v3","1")}catch(_){toast("Impossible de retenir ce choix sur cet appareil");return true}location.reload()}
   else if(a==="lien-env")vyLienEnvoie(id);
-  else if(a==="v3-fin")vyV3Fin();
   else if(a==="cpt-ch")vyCompteFais(vyChange);
   else if(a==="cpt-de")vyCompteFais(B=>vyQuitte(B));
   else if(!P)return false;

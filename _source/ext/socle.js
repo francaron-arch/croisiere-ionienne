@@ -56,7 +56,7 @@ function renderNights(){const rows=[];DAYS.forEach(d=>{d.stops.forEach(id=>{cons
   $("nights").innerHTML=rows.map(([d,o,t])=>'<div style="'+cvar(d.c)+'"><span class="k'+(t==="base"?" h":"")+'" style="'+(t==="port"?"border-radius:9px":"")+'">'+ico(TY[t].i)+'</span><div><b>'+esc(d.d)+' · '+esc(o.name)+'</b><span>'+esc(TY[t].l)+(o.pitch?' — '+esc(o.pitch):'')+'</span></div></div>').join("")}
 
 /* ---------- utilitaires ---------- */
-const LS={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}}};
+const LS=coLS({get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}}});
 const rid=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("")};
 
 const AVC=["#e4572e","#17a398","#3b8bd4","#8e5bc0","#ee7f2d","#b84a82","#2fa86e","#d99a00","#0a3b58","#6b7787","#a05616","#12a5a0"];
@@ -70,7 +70,7 @@ const now=()=>Date.now();
    ion27:k (voyage), ion27:s:<k> (code skipper), ion27:me:<k> (qui je suis),
    ion27:pres:<voyage> (présentation déjà montrée), ion27:supp:<voyage> (suppression pas encore reçue par la base), ion27:v (vitrine d'un visiteur ; jamais écrite en aperçu), ion27:sk:<k> (appareil skipper), ion27:news2:<k> (annonces vues), ion27:visname (visiteur),
    ion27:us:<voyage> (gestes déjà comptés cette semaine), ion27:passk:<voyage> (pas le skipper, vérifié), ion27:theme (affichage clair ou sombre). */
-const QS=new URLSearchParams(location.hash.slice(1));
+const QS=coQS(new URLSearchParams(location.hash.slice(1)));
 const VK=visKey(QS.get("k"),QS.get("v"),LS.get("ion27:k"),LS.get("ion27:v")),VIS=!!VK;
 /* aperçu du skipper (#31) : la vraie vue visiteur, sans rien en garder sur le téléphone */
 const APERCU=VIS&&apercuDe(QS.get("ap"),QS.get("v"),LS.get("ion27:k"));
@@ -89,7 +89,7 @@ if(window.RECETTE&&!VIS&&!TK){TK="essai-"+rid(16);LS.set("ion27:k",TK)}
 if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get("s"))}
 /* Lien touché alors que l'appli est ouverte : le navigateur ne change que la fin de l'adresse, sans
    recharger. On recharge nous-mêmes, après accord si une saisie est en cours (refus : on revient). */
-const linkElsewhere=()=>otherLink(location.hash,{k:TK,s:SKC,v:VK});
+const linkElsewhere=()=>coAilleurs(location.hash,{k:TK,s:SKC,v:VK});
 const typing=()=>(S.editing&&SALE)||!!(XP&&XP.from&&XP.brouillon&&XP.sale)||!!S.placing||cnDirty()||cnBordChange()||["crewP","infoP","retM"].some(id=>$(id)&&dirtyForms($(id)).length);
 const HASH0=location.hash;
 addEventListener("hashchange",()=>{if(!linkElsewhere()||history.state)return; /* avec un état : « retour », voir fermer.js */
@@ -124,8 +124,8 @@ let BOATVU=0; /* la fiche du bateau a été reçue : ensuite, Sécurité ne se r
 /* Une liste vide venue de la seule copie du téléphone ne prouve rien (hors ligne, dossier jamais
    reçu) : elle ne vaut que si le serveur a déjà répondu une fois ici. */
 function gotIt(c,l){const k="ion27:got:"+c+":"+TK;if(!SYNC.cache&&!GOT[c])LS.set(k,"1");if(l.length||!SYNC.cache||LS.get(k)==="1")GOT[c]=1}
-const crewLink=()=>location.origin+location.pathname+"#k="+TK;
-const skLink=()=>crewLink()+"&s="+SKC;
+const crewLink=()=>location.origin+location.pathname+coFin("w",TK);
+const skLink=()=>location.origin+location.pathname+coFin("w",TK,SKC);
 
 /* Mode démo (?local) : même interface que makeFire (fb-entry.js), mais tout reste dans le
    localStorage de l'appareil (clé ion27db:<k>). Sert aux tests et aux essais sans Firebase. */

@@ -98,6 +98,9 @@ function vyVoyageHtml(){const v=VYE.v;
 function vyTypeTxt(t){return{depart:"Départ",passage:"Passage",bain:"Baignade",port:"Port",nuit:"Nuit"}[t]||""}
 function vyVignettes(L){return'<div class="cngrille vygr3">'+L.map(p=>'<button class="vyph" data-vy="photo" data-id="'+esc(p.id)+'" aria-label="Ouvrir la photo'+(p.legende?" : "+esc(p.legende):"")+'"><img src="'+esc(p.img)+'" alt="'+esc(p.legende||"")+'" loading="lazy">'+
   (VYE.v.mien&&!p.ouverte?'<small title="Visible de toi seul">🔒</small>':"")+'</button>').join("")+'</div>'}
+/* matin, midi, soir : les trois cases du carnet, pour les moments connus seulement */
+function vyMomentsHtml(m){const L=voyMoments(m);if(!L.length)return"";
+  return'<div class="cnparts vyparts">'+L.map(x=>'<div><b>'+esc(x.nom)+'</b>'+(x.ciel?'<span>'+(x.ico?x.ico+" ":"")+esc(x.ciel)+'</span>':"")+(x.ligne?'<strong>'+esc(x.ligne)+'</strong>':"")+(x.rafales===null?"":'<small>rafales '+x.rafales+'</small>')+'</div>').join("")+'</div>'}
 /* la pastille d'un bandeau de jour : icône du ciel, température, vent le plus fort ; ce qu'on ne sait pas n'y est pas */
 function vyPastille(m){if(!m)return"";const ic=voyCielIco(m.ciel),P=[];
   if(voyNombre(m.tmax,-30,60))P.push(Math.round(m.tmax)+"°");if(voyNombre(m.vent,0,150))P.push(Math.round(m.vent)+" nd max");else if(voyNombre(m.rafales,0,200))P.push("rafales "+Math.round(m.rafales));
@@ -125,7 +128,7 @@ function vyJourHtml(d){const v=VYE.v;if(!v)return"";const f=v.fiche,dates=voyDat
   /* ce qui manque est dit, sans trou ni erreur */
   {const m=j&&j.meteo,nv=voyNiveauJour(m),mil=j&&j.moyen==="voilier"?(mi.connu?String(mi.mn).replace(".",",")+" milles":"milles inconnus"):"";
     /* l'encadré du carnet : le niveau en un mot, à sa couleur, puis la phrase */
-    h+=(m&&(nv||voyMeteoJour(m))?'<div class="cnmet'+(nv?" cnv"+(nv-1):"")+'">'+(nv?'<b>'+esc(voyNiveauNom(nv))+'</b>':"")+'<p class="cnwx">'+(voyCielIco(m.ciel)?voyCielIco(m.ciel)+" ":"")+esc(voyMeteoJour(m))+'</p>'+(mil?'<small>'+esc(mil)+'</small>':"")+'</div>':'<p class="vyres">Météo inconnue'+(mil?' · '+esc(mil):"")+'</p>')+vyMiniCarte(d)}
+    h+=(m&&(nv||voyMeteoJour(m))?'<div class="cnmet'+(nv?" cnv"+(nv-1):"")+'">'+(nv?'<b>'+esc(voyNiveauNom(nv))+'</b>':"")+'<p class="cnwx">'+(voyCielIco(m.ciel)?voyCielIco(m.ciel)+" ":"")+esc(voyMeteoJour(m))+'</p>'+(mil?'<small>'+esc(mil)+'</small>':"")+'</div>':'<p class="vyres">'+(voyMoments(m).length?"":"Météo inconnue"+(mil?" · ":""))+(mil?esc(mil):"")+'</p>')+vyMomentsHtml(m)+vyMiniCarte(d)}
   if(j&&j.note)h+='<p class="vytxt">'+esc(j.note)+'</p>';
   if(!J.etapes.length)h+='<div class="empty">Aucune étape connue ce jour-là.</div>';
   h+=J.etapes.map((x,i)=>'<section class="vyet'+(voyEtapeInconnue(x.e)?" inc":"")+'"><h3><i>'+(i+1)+'</i> '+esc(x.nom)+'</h3><p class="vypr">'+esc([voyEtapeInconnue(x.e)?"":vyTypeTxt(x.e.type),x.e.h||"",voyEtapeInconnue(x.e)?"Ni position ni photo ce jour-là : rien n'est deviné.":x.preuve].filter(Boolean).join(" · "))+'</p>'+

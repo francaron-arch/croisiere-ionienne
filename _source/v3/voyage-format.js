@@ -90,7 +90,12 @@ function voyChamps(o,modele,ctx,ou){const out={};
 function voyModeles(ctx){const E=voyEnums(),R=ctx.notes,
   txt=n=>v=>voyTexte(v,n,R)||undefined,num=(a,b)=>v=>voyNombre(v,a,b)?v:undefined,ent=(a,b)=>v=>voyEntier(v,a,b)?v:undefined,
   parmi=L=>v=>L.indexOf(v)>=0?v:undefined,oui=v=>v===true?true:undefined;
-  const meteo=v=>{const m=voyChamps(v,{ciel:txt(40),tmin:num(-30,60),tmax:num(-30,60),vent:num(0,150),rafales:num(0,200),ventDe:parmi(E.vent),houle:num(0,20),eau:num(-2,40),niveau:ent(1,4)},ctx,"meteo");return voyCles(m).length?m:undefined};
+  /* matin, midi, soir (facultatif) : {ciel, t, vent, ventDe, rafales} pour chacun ; un moment vide ou inconnu n'est pas gardé */
+  const moment=v=>{const m=voyChamps(v,{ciel:txt(40),t:num(-30,60),vent:num(0,150),rafales:num(0,200),ventDe:parmi(E.vent)},ctx,"meteo.moments");return voyCles(m).length?m:undefined};
+  const moments=v=>{if(!v||typeof v!=="object"||Array.isArray(v))return undefined;const o={};
+    for(const k of voyCles(v)){if(VOY_MOMENTS.indexOf(k)<0){ctx.nIgnores++;if(ctx.ignores.indexOf("meteo.moments."+k)<0&&ctx.ignores.length<40)ctx.ignores.push("meteo.moments."+k);continue}const x=moment(v[k]);if(x)o[k]=x}
+    return voyCles(o).length?o:undefined};
+  const meteo=v=>{const m=voyChamps(v,{ciel:txt(40),tmin:num(-30,60),tmax:num(-30,60),vent:num(0,150),rafales:num(0,200),ventDe:parmi(E.vent),houle:num(0,20),eau:num(-2,40),niveau:ent(1,4),moments},ctx,"meteo");return voyCles(m).length?m:undefined};
   const points=v=>{if(!Array.isArray(v))return undefined;const L=[];
     for(const p of v.slice(0,voyMax().points))if(p&&voyNombre(p.a,-90,90)&&voyNombre(p.o,-180,180))L.push({a:p.a,o:p.o});
     if(v.length>voyMax().points)R.coupes++;return L.length?L:undefined};
@@ -207,6 +212,17 @@ function voyMeteoJour(m){if(!m)return"";const P=[];
   else if(voyNombre(m.rafales,0,200))P.push("rafales "+Math.round(m.rafales)+" nd");
   if(voyNombre(m.tmax,-30,60))P.push((voyNombre(m.tmin,-30,60)&&Math.round(m.tmin)!==Math.round(m.tmax)?Math.round(m.tmin)+" à ":"")+Math.round(m.tmax)+" °C");
   if(voyNombre(m.eau,-2,40))P.push("eau "+Math.round(m.eau)+" °C");return P.join(" · ")}
+/* Matin, midi, soir d'un jour, dans cet ordre, pour l'écran : [{nom, ico, ciel, ligne, rafales}]. Seuls les moments
+   connus sont rendus ; un voyage importé sans eux rend une liste vide. */
+const VOY_MOMENTS=["matin","midi","soir"];
+function voyMoments(m){const M=m&&m.moments,L=[];if(!M||typeof M!=="object")return L;
+  for(const k of VOY_MOMENTS){const x=Object.prototype.hasOwnProperty.call(M,k)&&M[k];if(!x||typeof x!=="object")continue;const P=[];
+    if(voyNombre(x.t,-30,60))P.push(Math.round(x.t)+" °C");
+    if(voyNombre(x.vent,0,150))P.push((voyVentConnu(x.ventDe)?x.ventDe+" ":"")+Math.round(x.vent)+" nd");
+    const ciel=typeof x.ciel==="string"?x.ciel:"",raf=voyNombre(x.rafales,0,200)?Math.round(x.rafales):null;
+    if(!ciel&&!P.length&&raf===null)continue;
+    L.push({nom:k.charAt(0).toUpperCase()+k.slice(1),ico:voyCielIco(ciel),ciel,ligne:P.join(" · "),rafales:raf})}
+  return L}
 /* Le tableau de la semaine : une colonne par jour ({d, niv, ico, houle, de, vent, raf, haut}), « haut » de 0 à 1
    pour la barre (rafales, sinon vent, rapportés au plus fort de la semaine). null : aucun jour n'a de météo. */
 function voyMeteoTable(jours,dates){let max=0,n=0;const L=dates.map(d=>{const m=jours&&jours[d]&&jours[d].meteo;if(!m)return{d};n++;

@@ -156,11 +156,3 @@ async function vyVerifie(){const uid=vyCompteCle(),B=vyBase();if(!uid||!B||B.moi
 async function vyCopiesCombien(uid){if(!LS.get("ion27:vyc"))return 0;try{return await vyGFais("readonly",o=>uid?o("voyages").count(vyGPlage(uid+"/")):o("voyages").count())}catch(_){return 0}}
 async function vyCopiesOte(uid){vyGStop();if(!uid||!LS.get("ion27:vyc"))return;
   await vyGFais("readwrite",o=>{o("voyages").delete(vyGPlage(uid+"/"));o("images").delete(vyGPlage(uid+"/"))}).catch(()=>toast("Les copies gardées n'ont pas pu être effacées de ce téléphone : efface les données de ce site dans ses réglages.",9000));await vyGReste(uid);vyGVoir()}
-/* « Ne plus essayer la 3.0 » : la base entière, tous comptes confondus */
-async function vyCopiesFin(){vyGStop();if(!LS.get("ion27:vyc"))return;
-  try{const d=await vyGBase();d.close()}catch(_){/* pas ouverte */}VYG.bd=null;
-  /* bloquée par un autre onglet : il la lâche (onversionchange) et elle s'efface juste après */
-  const ok=await new Promise(r=>{try{const q=indexedDB.deleteDatabase(vyGNom());q.onsuccess=q.onblocked=()=>r(true);q.onerror=()=>r(false)}catch(_){r(false)}});
-  /* ratée : la marque reste (on sait qu'il y a des copies) et la personne est prévenue */
-  /* une vraie fenêtre : la page se recharge juste après, un message en bas d'écran ne se verrait pas */
-  if(ok)LS.set("ion27:vyc",null);else alert("Les copies gardées n'ont pas pu être effacées de ce téléphone : efface les données de ce site dans ses réglages.")}
