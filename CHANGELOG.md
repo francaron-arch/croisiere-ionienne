@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 2.27.15
 
+## 3.0.5 · 27/12
+- Skipper, en recette : importer un voyage ou en préparer un second remet d'abord ta fiche de skipper sur la bonne croisière, sans ouvrir la vraie appli avant.
+
 ## 3.0.4 · 27/12
 - Carte : un mot sous chaque bouton, « Légende et filtres », et « à quai » pour le samedi.
 - La loupe cherche un lieu par son nom ; « autour d'un point » est juste dessous.
