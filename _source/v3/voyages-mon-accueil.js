@@ -27,7 +27,8 @@ function accCartes(){const B=$("accPL");if(!B)return;const h=accVoyages().map(v=
 
 /* ---------- dessin ---------- */
 let accVu="";
-function accDessine(){const m=accMode(),R=document.documentElement;
+/* recu : appelé à chaque réception de l'équipage, sans relire les copies gardées (#502) */
+function accDessine(recu){const m=accMode(),R=document.documentElement;
   R.classList.toggle("accR",m==="rien");R.classList.toggle("accP",m==="passes");
   /* la barre du bas : ce qui a un sens sans voyage à venir. « Équipage » et « Infos » passent alors dans « Plus ». */
   $("goProg").hidden=!!m;$("goCrew").hidden=!!m;$("goInfo").hidden=m==="passes";
@@ -38,7 +39,7 @@ function accDessine(){const m=accMode(),R=document.documentElement;
   if(m==="passes"){
     if(!A){A=document.createElement("div");A.id="accP";A.innerHTML='<h1>Nos voyages <br>en mer</h1><div id="accPL"></div><button class="cta" data-acc="tous">Voir tous les voyages <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>';
       $("splash").querySelector(".spft").before(A)}
-    accCartes();accGardes()}
+    accCartes();if(recu!==true||!ACCG.length)accGardes()}
   else if(A)A.remove();
   if(m==="rien"){
     if(!D){D=document.createElement("div");D.id="accR";D.innerHTML='<a class="ghost" id="goDemo" href="demo/">Voir un voyage de démonstration</a>'+(window.RECETTE&&TK?'<button class="lnk" data-acc="essai">Voyage d\'essai (recette)</button>':"");
@@ -66,4 +67,4 @@ $("splash").addEventListener("click",e=>{
   else if(a==="essai"){SS.set("ion27:essai","1");accDessine()}
   /* la croisière ouverte : son carnet (#315) ; une autre : on y passe */
   else if(a==="tel"){const v=coAVenir().find(x=>x.id===id);if(v&&v.ici){goCarnet();FROMHOME="info"}else coVa(id)}});
-accDessine();APRES_CREW.push(accDessine);
+accDessine();APRES_CREW.push(()=>accDessine(true));

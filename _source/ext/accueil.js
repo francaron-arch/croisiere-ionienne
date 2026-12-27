@@ -54,7 +54,7 @@ $("goProg").onclick=()=>{enter();VENU=PHASE()!=="trip";syncHist()};
    est pris par voyage-histoire.js. */
 let ctaAvant=null; /* le bouton d'avant « Aujourd'hui », rendu si la croisière finit appli ouverte */
 function ctaJour(){const go=$("goB");if(document.documentElement.classList.contains("hiM"))return;
-  if(PHASE()!=="trip"){if(ctaAvant){go.innerHTML=ctaAvant.h;go.onclick=ctaAvant.c;delete go.dataset.t;ctaAvant=null}return}
+  if(PHASE()!=="trip"){if(ctaAvant){go.innerHTML=ctaAvant.h;go.onclick=ctaAvant.c;delete go.dataset.t;ctaAvant=null}ctaPhase();return}
   const j=todayDay(),d=j&&DAY[j],s=d&&d.night&&BY[d.night],
     t=d?"☀️ Aujourd'hui"+(s?" : "+s.short:""):"Embarquer";
   if(go.dataset.t===t)return;if(!ctaAvant)ctaAvant={h:go.innerHTML,c:go.onclick};go.dataset.t=t;

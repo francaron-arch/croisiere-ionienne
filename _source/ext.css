@@ -829,3 +829,6 @@ i.cnv0{background:#4f8a9c}i.cnv1{background:#2f7d4f}i.cnv2{background:#b56d00}i.
   #splash .spft{align-self:stretch;max-width:100%}
   body:has(#splash:not(.off)):not(:has(.panel.on)) #accB{left:50%;right:auto;width:600px;max-width:calc(100vw - 16px);transform:translateX(-50%)}
 }
+
+/* téléphone couché très bas, à bord : le bouton principal passe sur deux lignes plutôt que d'être coupé (#502) */
+@media(orientation:landscape) and (max-height:340px){#splash .sbt>.cta{white-space:normal;font-size:14px;line-height:1.15}#splash .sbt>.cta span{white-space:normal}}

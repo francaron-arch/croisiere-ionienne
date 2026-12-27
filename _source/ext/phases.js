@@ -140,11 +140,13 @@ $("shB").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t&
 $("shB").addEventListener("submit",e=>{if(e.target.id==="ideaF"){e.preventDefault();e.stopImmediatePropagation();saveIdea()}},true);
 $("ideaB").onclick=()=>{if(!TK){openCrew("crew");return}needMe(()=>startIdeaPlacing({}))};
 /* accueil selon la phase */
-(function(){const p=PHASE(),go=$("goB"),arrow=go.querySelector("svg");
+/* rejoué par ctaJour (accueil.js) : l'appli restée ouverte à la fin de la croisière change de bouton (#502) */
+function ctaPhase(){const p=PHASE(),go=$("goB"),arrow=go.querySelector("svg");
   const lbl={prep:"Découvrir le programme",soon:"Découvrir le programme",trip:"Embarquer",after:"Revivre la croisière"}[p];
   go.textContent=lbl+" ";if(arrow)go.appendChild(arrow);
   /* après la croisière, « Revivre la croisière » ouvre le carnet (#315) */
-  if(p==="after"&&TK&&!VIS)go.onclick=()=>goCarnet()})();
+  if(p==="after"&&TK&&!VIS)go.onclick=()=>goCarnet()}
+ctaPhase();
 
 
 /* =====================================================================
