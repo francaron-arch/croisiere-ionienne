@@ -542,7 +542,7 @@ const TESTS = [
     await click(p, '#vyP [data-vy="fermer"]'); await click(p, '[data-skmenu]'); await click(p, '[data-cpt]'); const L = await until(() => p.evaluate(() => { const l = [...document.querySelectorAll('.cptl li')].map(e => e.textContent); return l.length && l; }), 'réponses', 30000);
     ok(L.length === 4 && L.every(l => /: oui/.test(l)) && !/ecette|inventé \(essai\)|Passer en historique/.test(await texte(p, '#crewP')), 'menu du skipper : ' + L.join(' | '));
     /* un équipier sans Google, puis un compte sans accès, puis la personne désignée */
-    const q = await phone(k); await click(q, '#goVoy'); await vu(q, /Invité à relire/, 'équipier sans Google'); ok(!/Inventé|Importer/.test(await texte(q, '#vyB')), 'équipier : ' + await texte(q, '#vyB')); await click(q, '#vyP [data-vy="fermer"]');
+    const q = await phone(k); await click(q, '#goVoy'); await vu(q, /Invité à relire/, 'équipier sans Google'); ok(/Connexion Google obligatoire/.test(await texte(q, '#vyB')), 'encadré Google absent'); ok(!/Inventé|Importer/.test(await texte(q, '#vyB')), 'équipier : ' + await texte(q, '#vyB')); await click(q, '#vyP [data-vy="fermer"]');
     await connecte(q, 'autre'); await vu(q, /Aucun voyage passé pour ce compte/, 'compte sans accès'); ok(!/Inventé/.test(await texte(q, '#vyB')), 'voyage montré sans accès');
     const r = await phone(k); await connecte(r, 'ami'); await vu(r, /Vrai Inventé/, 'voyage de la personne désignée'); ok(!/Recette Inventée/.test(await texte(r, '#vyB')) && !(await r.$('[data-vy="importer"]')), 'personne désignée : ' + await texte(r, '#vyB'));
     await click(r, '#vyB .vyc[data-vy="ouvrir"]'); await vu(r, /12 milles à la voile/, 'voyage ouvert');

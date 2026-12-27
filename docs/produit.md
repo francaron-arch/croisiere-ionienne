@@ -1,6 +1,6 @@
 # Produit
 
-État au 27/12/2026. En service chez l'équipage : v3.0.8.
+État au 27/12/2026. En service chez l'équipage : v3.1.0.
 
 ## En une phrase
 
@@ -62,6 +62,8 @@ Depuis les versions 3.0.0 à 3.0.8 :
 - une carte aux boutons nommés avec une recherche par nom, et moins de saisies perdues.
 
 Les règles : [SPECS.md](../SPECS.md), « Version 3.0 ».
+
+Depuis les versions 3.0.9 et 3.1.0 : plusieurs photos montrées d'un coup dans un voyage passé ; un bouton « Installer l'appli » et une première ouverture en quatre pages ; un souci signalé emporte le journal technique des 10 dernières minutes, montré avant l'envoi.
 
 ## Ce qui est dehors
 

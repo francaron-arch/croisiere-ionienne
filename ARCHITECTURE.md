@@ -1,6 +1,8 @@
 # Architecture de l'appli
 
-État au **27/12/2026**. Version de l'équipage : **v3.0.8** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
+État au **27/12/2026**. Version de l'équipage : **v3.1.0** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
+
+Arrivé avec la 3.1.0 (depuis la 3.0.8) : plusieurs photos montrées d'un coup, le bouton « Installer l'appli », la première ouverture en quatre pages et le journal joint aux soucis.
 
 Arrivé avec la 3.0.8 (depuis la 2.27.15) : les voyages passés, un second voyage à venir, le passage de la croisière en historique, le contenu modifiable par le skipper, la page « Le bateau » d'un voyage passé, et un accueil avec une barre en bas.
 

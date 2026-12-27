@@ -148,7 +148,11 @@ function goHome(){if(!quitSheet())return;
   sp.classList.remove("off");startSlides();updInst();renderTodo();ctaJour();if(typeof accDessine==="function")accDessine();snap()}
 document.addEventListener("click",e=>{const h=e.target.closest("[data-home]");if(h){e.preventDefault();e.stopPropagation();goHome()}},true);
 const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
-function updInst(){const b=$("goInst");if(b)b.hidden=isStandalone()}
+/* le bouton de « Plus » et le grand bouton de l'accueil : visibles tant que l'appli n'est pas ouverte depuis son icône.
+   Su dès l'ouverture, donc rien ne bouge ensuite sous le doigt (#420). La démo ne s'installe pas. */
+/* écran court : la case de la barre (#instT) remplace le grand bouton, qui repousserait le bouton principal */
+const COURT=matchMedia("(max-height:600px)");COURT.addEventListener("change",()=>updInst());
+function updInst(){const h=isStandalone()||!!window.DEMO;for(const id of ["goInst","instB","instT"]){const b=$(id);if(b)b.hidden=h||id==="instT"&&!COURT.matches}}
 function doInstall(){if(DEFERRED){const d=DEFERRED;DEFERRED=null;d.prompt();d.userChoice.then(r=>{if(r&&r.outcome==="accepted")toast("C'est installé : l'icône est sur ton écran d'accueil");updInst();renderCrew()}).catch(()=>{});return}openInstHelp()}
 function openInstHelp(){const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),android=/android/i.test(ua),safari=ios&&!/crios|fxios|edgios/i.test(ua);
   let steps;
@@ -161,7 +165,7 @@ function openInstHelp(){const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.tes
   $("instD").innerHTML=h;$("instM").classList.add("on")}
 $("instM").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(e.target===$("instM")||(t&&t.dataset.a==="instOk")){$("instM").classList.remove("on");return}
   if(t&&t.dataset.a==="instCopy"){copy(ISSK&&SKC?skLink():crewLink());toast(ISSK?"Lien skipper copié":"Lien d'invitation copié")}});
-$("goInst").onclick=doInstall;
+$("goInst").onclick=doInstall;$("instB").onclick=$("instT").onclick=doInstall;
 addEventListener("appinstalled",()=>{DEFERRED=null;updInst();toast("C'est installé : l'icône est sur ton écran d'accueil")});
 updInst();
 

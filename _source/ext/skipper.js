@@ -166,7 +166,7 @@ document.documentElement.classList.toggle("isSk",ISSK);
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
   const hadCtrl=!!navigator.serviceWorker.controller;let reloading=false;
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!hadCtrl||reloading)return;
-    if(window.DBG)DBG.log("nouvelle version installée");
+    if(window.DBG)DBG.ev("nouvelle version installée");
     /* typing : aussi un brouillon de carnet ou une saisie dont le panneau est fermé (#248) */
     const busy=S.editing||typing()||CNP==="wait"||document.querySelector(".panel.on,#whoM.on,#nvM.on,#vyP.on")||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
     if(!busy){reloading=true;location.reload()}else toast("Nouvelle version prête : elle s'affichera à la prochaine ouverture")});

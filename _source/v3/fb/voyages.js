@@ -192,8 +192,8 @@ export function accesVoyages(o){
        DANS la transaction : au moindre écart, rien n'est écrit et le code est « change ». */
     async corriger(v,E,attendus){if(!ici(v)||!Array.isArray(E)||E.length>400||!E.every(l=>(l[0]==="fiche"||(nom(l[0])&&nom(l[1])))))return refus();
       const r=(c,id)=>at(c==="fiche"?base(v):base(v)+"/"+c+"/"+id);
-      await ecrire(async tx=>{for(const[c,id,vu]of attendus||[]){const s=await tx.get(r(c,id)),d=s.exists()?s.data():null;
-          if(vu===null?d!==null:!d||!voyMeme(d,vu))throw{code:"change"}}
+      await ecrire(async tx=>{const A=attendus||[],lus=await Promise.all(A.map(([c,id])=>tx.get(r(c,id)))); /* ensemble : 300 lectures une à une dépassaient le délai */
+        A.forEach(([,,vu],i)=>{const d=lus[i].exists()?lus[i].data():null;if(vu===null?d!==null:!d||!voyMeme(d,vu))throw{code:"change"}});
         for(const[c,id,d,mode]of E){if(d===null)tx.delete(r(c,id));else if(mode==="maj")tx.update(r(c,id),efface(d));else tx.set(r(c,id),d)}},o.delaiLot||DELAI*5);return true},
 
     /* ---------- 8. ajouts des personnes désignées (#406) ---------- */

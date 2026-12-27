@@ -278,6 +278,12 @@ T('E3461', 'Première ouverture : à quoi sert l\'appli, puis le prénom sans li
   ok(await fen(p), 'pas de présentation');
   const t = await txt(p, '#whoD'); ok(/La semaine, jour par jour/.test(t) && /Ouvre-la une fois avec du réseau/.test(t) && /Écris le même prénom/.test(t), 'texte : ' + t);
   ok(!(await has(p, '#whoD [data-me]')) && !/Léa|Paul/.test(t), 'des prénoms sont proposés');
+  ok(await p.$$eval('#presS section', l => l.length) === 4, 'quatre pages attendues');
+  ok(await has(p, '#instB:not([hidden])') && /voyages précédents/.test(t), 'bouton d\'installation ou raison absents');
+  await p.$eval('#whoM [data-pres="3"]', e => e.click()); await sleep(800);
+  ok(await p.$eval('#presS', e => e.scrollLeft > e.clientWidth * 2), 'la dernière page n\'est pas atteinte');
+  await p.$eval('#presS [data-pres="inst"]', e => e.click()); await sleep(400);
+  ok(await cls(p, '#instM', 'on'), 'aide d\'installation fermée'); await p.$eval('#instM [data-a="instOk"]', e => e.click());
   await shot(p, 'E3461-presentation');
   await p.click('#whoX'); await sleep(500); ok(!(await fen(p)), 'non fermée');
   ok(await has(p, '#todoH [data-todo="qui"]'), 'pas de « Qui es-tu ? » sur l\'accueil'); await shot(p, 'E3461-accueil');
@@ -293,10 +299,12 @@ T('E3461', 'Première ouverture : à quoi sert l\'appli, puis le prénom sans li
 T('E3462', 'Présentation : relue dans Groupe sans redemander le prénom ; rien pour le visiteur, sans lien ni avec un prénom', async () => {
   const p = await page(); await open(p, { me: 'paul', db: { crew: CREW }, wait: 3500 });
   ok(!(await fen(p)) && !(await has(p, '#todoH [data-todo="qui"]')), 'quelqu\'un qui a un prénom est interrompu');
+  ok(await p.$eval('#instB', e => getComputedStyle(e).display !== 'none'), 'bouton d\'installation absent');
   await crew(p, 'crew'); await p.$eval('#crB [data-a="apropos"]', e => e.click()); await sleep(300);
   ok(await fen(p) && /La semaine, jour par jour/.test(await txt(p, '#whoD')) && !(await has(p, '#whoF')), 'relecture : ' + await txt(p, '#whoD'));
   await p.click('#whoX'); await sleep(300); ok(!(await fen(p)), 'non fermée');
   await open(p, { hash: 'v=vitrine-essai', wait: 3500 }); ok(!/La semaine, jour par jour/.test(await txt(p, '#whoD') || ''), 'présentation montrée au visiteur');
+  ok(await p.$eval('#instB', e => getComputedStyle(e).display === 'none'), 'bouton d\'installation chez le visiteur');
   await open(p, { hash: 'sans=lien', wait: 3500 }); ok(!(await fen(p)) && !(await has(p, '#todoH [data-todo="qui"]')), 'sans lien : fenêtre ou bouton');
   return p;
 });
@@ -2036,6 +2044,18 @@ T('E43', 'Infos : la demande de prénom ne recouvre ni les urgences ni une fiche
   ok(await cls(p, '#whoM', 'on'), 'prénom jamais demandé ensuite');
   return p;
 });
+T('E506', 'Installer : grand bouton, ou case de la barre sur écran court, sans repousser le bouton principal (#506)', async () => {
+  const db = { news: { n1: { t: 'Pensez à l’assurance annulation avant le 15 mars et à m’envoyer vos pièces d’identité, merci à tous.', at: Date.now() } } };
+  let p;
+  for (const [width, height] of [[320, 568], [568, 320], [640, 360], [390, 664]]) {
+    p = await page({ width, height, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db });
+    const r = await p.evaluate(() => { const vu = s => getComputedStyle(document.querySelector(s)).display !== 'none';
+      return { grand: vu('#instB'), barre: vu('#instT'), cta: document.getElementById('goB').getBoundingClientRect().bottom, bas: document.getElementById('accB').getBoundingClientRect().top }; });
+    ok(height > 600 ? r.grand && !r.barre : !r.grand && r.barre, width + '×' + height + ' : bouton d\'installation ' + JSON.stringify(r));
+    ok(r.cta <= r.bas + 1, width + '×' + height + ' : bouton principal sous la barre ' + JSON.stringify(r)); await shot(p, 'E506-' + width + 'x' + height);
+  }
+  return p;
+});
 T('E44', 'Accueil 360 × 640 avec une annonce non lue : « Urgences » visible sans défiler', async () => {
   const db = { news: { n1: { t: 'Pensez à prendre l’assurance annulation avant le 15 mars et à m’envoyer vos pièces d’identité, merci à tous.', at: Date.now() } } };
   const p = await page({ width: 360, height: 640, isMobile: true, hasTouch: true }); await open(p, { db });
@@ -2351,6 +2371,36 @@ T('E48', 'Rejoindre : une clé à tiret (voyage d\'essai) n\'est pas coupée', a
   const p = await page(); await open(p, { hash: 'x=1', essai: true, k: 'none' }); await crew(p);
   await p.type('#joinF input', 'Viens : https://exemple/recette/#k=essai-abc234'); await p.$eval('#joinF button', e => e.click()); await sleep(1500);
   ok((await p.evaluate(() => localStorage.getItem('ion27:k'))) === 'essai-abc234', 'clé : ' + await p.evaluate(() => localStorage.getItem('ion27:k')));
+  return p;
+});
+T('E507', 'Un souci emporte le journal des 10 minutes : montré avant, sans texte tapé ; pas avec une idée', async () => {
+  const p = await page(); await open(p, { sk: true, me: 'paul', db: { crew: { paul: { name: 'Paul' } } } });
+  await crew(p); await ctab(p, 'crew'); await p.evaluate(() => { console.warn('saisie secrete Paul'); console.warn(new TypeError('plage secrete de Paul')); console.warn({ name: 'Paul' }); });
+  await p.$eval('#crB [data-ret]', e => e.click()); await sleep(300);
+  const vu = await p.$eval('#retJ pre', e => e.textContent);
+  ok(await p.$eval('#retJ', e => !e.hidden && !e.open) && /ouvre équipage/.test(vu) && /touche button/.test(vu) && /avertissement TypeError/.test(vu), 'aperçu : ' + vu);
+  ok(!/secrete|Paul|codeskipper|#k=/.test(vu), 'contenu dans le journal joint : ' + vu);
+  await p.type('#retF textarea', 'La carte reste vide'); await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(400);
+  await p.$eval('#crB [data-ret]', e => e.click()); await sleep(300);
+  await p.$eval('#retF input[value="idee"]', e => e.click()); await sleep(100);
+  ok(await p.$eval('#retJ', e => e.hidden), 'journal proposé avec une idée');
+  await p.type('#retF textarea', 'Il manque le tirant d eau'); await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(400);
+  const r = await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ion27db:demo')).retours || {}));
+  const s = r.find(x => x.kind === 'souci'), i = r.find(x => x.kind === 'idee');
+  ok(s && s.log === vu && i && !('log' in i), 'envoyé : ' + JSON.stringify(r));
+  /* l'erreur automatique l'emporte ; un message gardé (refusé) repart avec son journal d'origine */
+  await p.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'boum', error: new Error('boum') })));
+  await p.evaluate(() => localStorage.setItem('ion27:deny', '1'));
+  await p.$eval('#crB [data-ret]', e => e.click()); await sleep(300);
+  await p.type('#retF textarea', 'Refusé une fois'); const avant = await p.$eval('#retJ pre', e => e.textContent);
+  await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(500);
+  await p.evaluate(() => { localStorage.removeItem('ion27:deny'); console.warn('publier'); });
+  await p.$eval('#crB [data-ret]', e => e.click()); await sleep(300);
+  ok(await p.$eval('#retJ pre', e => e.textContent) === avant, 'le message gardé a changé de journal');
+  await p.$eval('#retF .btn:not(.s)', e => e.click()); await sleep(400);
+  const r2 = await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ion27db:demo')).retours));
+  ok(r2.find(x => x.kind === 'erreur').log.includes('erreur JS Error'), 'erreur sans journal');
+  ok(r2.find(x => x.t === 'Refusé une fois').log === avant, 'journal d\'origine perdu');
   return p;
 });
 T('R4', 'Recette : un voyage d\'essai non déclaré dit pourquoi rien ne s\'enregistre', async () => {
@@ -3432,7 +3482,7 @@ T('E105', 'Accueil : le quiz ou une idée en grand, votes et sac en pastilles, r
     await p.$eval('#goCrew', e => { let n = e.querySelector('.cnt'); if (!n) { n = document.createElement('b'); n.className = 'cnt'; e.append(n); } n.textContent = '12'; });
     const m = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), v = document.getElementById('spVer'), l = [...document.querySelectorAll('#splash .sbt > button, #accB > button')].filter(e => e.offsetParent), c = r(document.querySelector('#goCrew .cnt')), o = r(document.getElementById('goCrew'));
       return { petits: l.filter(e => r(e).height < 42 || r(e).bottom > innerHeight).map(e => e.id), ordre: l.map(e => e.id).join(), coupe: l.filter(e => e.scrollWidth > e.clientWidth + 1 && e.id !== 'goCrew').map(e => e.id), cnt: c.right <= o.right && c.top >= o.top, ver: r(v).right <= innerWidth && r(v).bottom <= r(document.getElementById('accB')).top + 1, pas: document.querySelector('#todoH .pas').offsetHeight }; });
-    ok(!m.petits.length && m.ordre === 'goB,goVoy,goProg,goCrew,goInfo,goPlus' && !m.coupe.length && m.cnt && m.ver && m.pas <= 62, w + ' : accueil pas rangé ' + JSON.stringify(m));
+    ok(!m.petits.length && m.ordre === 'goB,goVoy,' + (h <= 600 ? 'instT,' : '') + 'goProg,goCrew,goInfo,goPlus' && !m.coupe.length && m.cnt && m.ver && m.pas <= 62, w + ' : accueil pas rangé ' + JSON.stringify(m));
   }
   for (const f of ['trip', 'after']) { await open(p, { me: 'paul', db: DBE(), query: '?local&phase=' + f }); ok((await L()) === 'carnet', f + ' : ' + await L()); }
   await open(p, { hash: 'v=vitrine', db: null, query: '?local&phase=prep' }); ok(!(await txt(p, '#todoH')), 'visiteur');

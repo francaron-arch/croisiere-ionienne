@@ -55,7 +55,7 @@ async function fondTelecharger(){if(FOND.encours||!fondPossible())return;
     fondEteindre();FOND.libs=null;FOND.marque=voulu;FOND.encours=false;fondDessine();await fondAllumer();
     if(FOND.map)toast("Carte détaillée prête, même sans réseau");else{FOND.erreur="La carte est reçue, mais ce téléphone n'arrive pas à l'afficher : la carte habituelle reste.";toast(FOND.erreur,6000);fondDessine()}}
   catch(e){FOND.encours=false;FOND.erreur=e&&e.name==="QuotaExceededError"?"Pas assez de place sur ce téléphone.":!navigator.onLine?"Pas de réseau : réessaie quand il revient, ce qui est reçu est gardé.":"Le téléchargement n'est pas arrivé au bout. Réessaie avec un meilleur réseau : ce qui est reçu est gardé.";
-    if(window.DBG)DBG.log("carte détaillée : échec",String(e&&e.message||e));if(!$("fondM").classList.contains("on"))toast(FOND.erreur,6000);fondDessine()}}
+    if(window.DBG)DBG.ev("carte détaillée : échec");if(window.DBG)DBG.log("carte détaillée : échec",String(e&&e.message||e));if(!$("fondM").classList.contains("on"))toast(FOND.erreur,6000);fondDessine()}}
 async function fondRetirer(){if(FOND.encours)return;fondEteindre();FOND.marque=null;FOND.libs=null;FOND.erreur="";
   try{await caches.delete(FOND_CACHE)}catch(_){}fondDessine();toast("Carte détaillée retirée")}
 
@@ -108,7 +108,7 @@ async function fondAllumer(){if(!FOND.marque||FOND.map)return;
       m.on("error",e=>{if(FOND.map===m&&e&&e.sourceId==="z"){fondEteindre();FOND.libs=null;fondDessine()}})}
     else $("mapbox").classList.add("vrai");
     fondBornes();setV(S.vb);fondDessine()}
-  catch(e){if(window.DBG)DBG.log("carte détaillée : affichage impossible",String(e&&e.message||e));fondEteindre();fondDessine()}}
+  catch(e){if(window.DBG)DBG.ev("carte détaillée : affichage impossible");if(window.DBG)DBG.log("carte détaillée : affichage impossible",String(e&&e.message||e));fondEteindre();fondDessine()}}
 function fondEteindre(){FOND.style=false;if(FOND.map){const m=FOND.map;FOND.map=null;try{m.remove()}catch(_){}}FOND.monde=0;
   $("mapbox").classList.remove("vrai","monde");$("landG").removeAttribute("clip-path");const d=$("fond");if(d)d.remove();fondBornes();if(S.vb)setV(S.vb)}
 /* zoom bien plus près avec le fond ; dézoom au-delà de la croisière seulement avec du réseau */

@@ -32,7 +32,20 @@ document.addEventListener("click",e=>{if(!e.detail)return;const t=performance.no
   if(redouble(e,t)){e.preventDefault();e.stopImmediatePropagation();return}
   dernierDehors=null},true);
 const presKey=()=>"ion27:pres:"+tripPath(TK,!!window.RECETTE);
-const PRES='<ul class="pres"><li><i aria-hidden="true">🗺️</i>La semaine, jour par jour</li><li><i aria-hidden="true">👍</i>Proposer une idée, donner ton avis</li><li><i aria-hidden="true">🎒</i>Ton sac, qui apporte quoi</li></ul><p class="presn">Ouvre-la une fois avec du réseau : ensuite le programme se lit même sans.</p>';
+/* Présentation en pages à faire glisser : ce que fait l'appli, puis pourquoi l'installer et avoir un compte.
+   Le prénom reste sous les pages, donc jamais caché derrière un glissement. */
+const PRESP=[["⛵","Le voyage à venir","La semaine, jour par jour, avec la carte. Propose une idée, donne ton avis, prépare ton sac et dis qui apporte quoi."],
+  ["🎓","Le quiz du mousse","Apprends les gestes du bord et le mouillage avant de partir, et vois ta place au classement."],
+  ["📸","Les voyages précédents","Les photos, les cartes et les étapes des croisières passées. Il faut installer l'appli et te connecter avec ton compte Google."],
+  ["📲","Installe l'appli, crée ton compte","C'est nécessaire pour accéder aux voyages précédents. Ouvre-la une fois avec du réseau : ensuite le programme se lit même sans. Ton compte Google te reconnaît : « Voir tous les voyages » ou « Mes voyages »."]];
+function presHtml(){return'<div class="pres" id="presS" tabindex="0" aria-label="Présentation, à faire glisser">'+PRESP.map(([i,t,x],k)=>'<section><i aria-hidden="true">'+i+'</i><h3>'+t+'</h3><p>'+x+'</p>'+
+    (k===PRESP.length-1&&!isStandalone()&&!window.DEMO?'<button type="button" class="btn" data-pres="inst">📲 Installer l\'appli</button>':'')+'</section>').join("")+
+  '</div><div class="presd">'+PRESP.map((p,k)=>'<button type="button" data-pres="'+k+'" aria-label="Page '+(k+1)+' sur '+PRESP.length+'"'+(k?'':' aria-current="true"')+'></button>').join("")+'</div>'}
+/* les points suivent le doigt, et se touchent */
+function presSuit(){const S=$("presS");if(!S)return;S.onscroll=()=>{const k=Math.round(S.scrollLeft/(S.clientWidth||1));S.nextElementSibling.querySelectorAll("button").forEach((b,i)=>i===k?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current"))}}
+$("whoM").addEventListener("click",e=>{const b=e.target.closest("[data-pres]");if(!b)return;
+  if(b.dataset.pres==="inst"){doInstall();return}
+  const S=$("presS");S.scrollTo({left:+b.dataset.pres*S.clientWidth,behavior:"smooth"})});
 function openWho(mode){
   const court=mode==="court",relire=mode==="relire",connu=!sansPrenom(ME,GOT.crew,DATA.crew);
   /* présentation ou relecture : aucun geste n'attend (Urgences ou l'accueil ont pu fermer la fenêtre sans l'abandonner) */
@@ -41,10 +54,10 @@ function openWho(mode){
   if(mode==="pres")LS.set(presKey(),"1"); /* posé à l'affichage : quelle que soit la façon de fermer, elle ne revient pas */
   const form='<form class="addf" id="whoF"><input name="n" placeholder="Ton prénom" aria-label="Ton prénom" maxlength="24" autocomplete="given-name"><button class="btn">OK</button></form>';
   $("whoD").innerHTML=(court?'<h2>Toi, c\'est qui ?</h2><p>Ton prénom, pour que chacun sache qui fait quoi. Déjà inscrit ? Écris le même.</p>'+form
-      :'<h2>Bienvenue à bord !</h2>'+PRES+(relire&&connu?'':'<p class="qui">Toi, c\'est qui ?</p><p class="presn">Déjà inscrit ? Écris le même prénom.</p>'+form))+
+      :'<h2>Bienvenue à bord !</h2>'+presHtml()+(relire&&connu?'':'<p class="qui">Toi, c\'est qui ?</p><p class="presn">Déjà inscrit ? Écris le même prénom.</p>'+form))+
     '<button class="btn s skip" id="whoX">'+(court?"Plus tard":relire?"Fermer":"Je regarde d\'abord")+'</button>';
   $("whoM").setAttribute("aria-label",court?"Qui es-tu ?":"À quoi sert l'appli");
-  $("whoM").classList.add("on")}
+  $("whoM").classList.add("on");presSuit()}
 function setMe(id,name){SEC.game=null;SEC.fam=null; /* une partie appartient à une seule personne */ ME=id;LS.set("ion27:me:"+TK,id);const ex=DATA.crew.find(m=>m.id===id);
   const uids=Array.from(new Set([...(ex&&ex.uids||[]),UID]));ST.set("crew",id,{name:ex&&ex.name||name,uids,at:ex&&ex.at||now(),...(skReel()?{sk:true}:{})},true);
   $("whoM").classList.remove("on");toast(hello(ex&&ex.name||name));showNews();const cb=afterWho;afterWho=null;if(cb)setTimeout(cb,50);renderCrew()}
@@ -60,7 +73,7 @@ const LASTSUB={};
 const groupOf=k=>Object.keys(GROUPS).find(g=>GROUPS[g][1].includes(k));
 /* Onglets et rubriques gardent la même place avant, à bord et après (#275) ; seule la rubrique
    d'ouverture suit la période (rubriqueUtile, ext/phases.js). */
-function openCrew(t){if(window.DBG)DBG.log("ouvre équipage",t||CT||"","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));if(t==="skipper"&&CT!=="skipper")CTAV=CT;CT=t||(CT!=="skipper"&&CT)||CTAV||rubriqueUtile();docRange();FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60)}
+function openCrew(t){if(window.DBG)DBG.ev("ouvre équipage "+(t||CT||""));if(window.DBG)DBG.log("état équipage","TK:"+!!TK,"ST:"+!!ST,"prêt:"+SYNC.ready,"err:"+(SYNC.err||"-"));if(t==="skipper"&&CT!=="skipper")CTAV=CT;CT=t||(CT!=="skipper"&&CT)||CTAV||rubriqueUtile();docRange();FROMHOME=null;SEC.game=null;SEC.rub="";$("crewP").classList.add("on");$("scrim").classList.add("on");renderCrew();setTimeout(()=>$("crX").focus({preventScroll:true}),60)}
 function closeCrew(){PROPO=false;if(FROMHOME==="crew")FROMHOME=null;$("crewP").classList.remove("on");if(!$("sheet").classList.contains("on")&&!$("infoP").classList.contains("on"))$("scrim").classList.remove("on")}
 function renderCrew(){dessinCrew();APRES_CREW.forEach(f=>f())}
 /* Ce que je suis en train d'écrire survit au redessin (#139) : chaque donnée reçue refait l'onglet, on

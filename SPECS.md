@@ -2,7 +2,7 @@
 
 Les règles de chaque fonction, pour relire ou décider sans lire le code.
 
-État au **27/12/2026** · équipage : **v3.0.8** · recette : voir le journal des versions (elle peut être en avance)
+État au **27/12/2026** · équipage : **v3.1.0** · recette : voir le journal des versions (elle peut être en avance)
 
 ✅ dans l'appli de l'équipage · 🧪 en recette, pas encore chez l'équipage
 
@@ -37,6 +37,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ## « Une remarque sur l'appli ? » (v2.1, ✅ ; 25/12, v2.6.2 ✅)
 
 - ✅ v2.15.1 (#129) : le message reste sur le téléphone tant que la base ne l'a pas accepté (refus tardif, pas encore connecté) ; toucher à côté ferme sans le perdre, « Annuler » l'abandonne ; un envoi resté sans réponse est reproposé à l'ouverture suivante ; les deux choix sont côte à côte ; la clé du lien visiteur recopiée est masquée ; une erreur envoyée toute seule échoue en silence ; son plafond (5 par jour et par téléphone) repart à minuit.
+- ✅ v3.1.0 (#507) : un souci et une erreur emportent le journal technique des 10 dernières minutes de ce téléphone, pour le voyage ouvert (80 lignes et 4 000 caractères au plus). Seulement des lignes écrites par l'appli : boutons et onglets touchés, ouverture, réseau, ajouts, modifications et suppressions (le geste et le dossier), genre et ligne des erreurs. Jamais de texte tapé ou reçu, de prénom, de message d'erreur, de clé ni d'adresse. La fenêtre le montre avant l'envoi (« Voir le journal joint »). Une idée n'en emporte pas. Un message gardé repart avec son journal d'origine. La collecte, qui prend le code de la dernière version en service, le recopie dans le ticket privé (pas encore vu sur un vrai ticket).
 - ✅ v2.27.8 (#348) : plusieurs messages non acceptés sont tous gardés. La fenêtre les repropose un par un, le plus ancien d'abord, et dit combien attendent derrière ; « Annuler » n'abandonne que celui affiché ; vider la zone puis écrire autre chose n'écrase ni n'abandonne le message gardé. Le message unique d'une version d'avant est repris. Après une fermeture avant la réponse, chaque envoi resté sans réponse est reproposé (il a pu partir : à renvoyer ou annuler).
 - Pastille « Une remarque » sur l'accueil (✅ v3.0.8 ; avant, un bouton au pied) et bouton dans l'onglet Équipage (« Une remarque sur l'appli ? »), pour l'équipage et le skipper. Le visiteur et la personne sans invitation ne le voient pas. Sur l'accueil, le crédit de la photo suit le contenu et ne recouvre rien ; quand il y a des pastilles, le texte d'accueil (et le titre sur petit écran) s'efface sur un écran court pour remonter le bouton. Avec une annonce, le titre s'efface aussi (toutes tailles) ; sur un petit téléphone avec des nouveautés ou une annonce, le bouton peut rester à atteindre en défilant.
 - La fenêtre propose « Plutôt dans Idées » pour une plage ou un resto (le texte commencé est gardé ; depuis l'accueil, « retour » y ramène), puis deux choix : « Ça ne marche pas » ou « Il manque, ou je ne trouve pas ». Le clavier ne s'ouvre pas seul.
@@ -270,6 +271,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 
 - Ouvrir le lien d'invitation une fois : le téléphone s'en souvient.
 - ✅ v2.21.0 (#346) : à la première ouverture, une seule fenêtre dit à quoi sert l'appli (la semaine jour par jour, idées et avis, sac et qui apporte quoi, lecture hors réseau après une première ouverture), puis demande le prénom. Il s'écrit : aucune liste de prénoms. « Je regarde d'abord » la ferme.
+- ✅ v3.1.0 (27/12) : cette fenêtre montre quatre pages à faire glisser (ou par les points) : le voyage à venir et ce qu'on y ajoute, le quiz, les voyages précédents, puis « Installe l'appli, crée ton compte » avec son bouton. Tant que l'appli n'est pas installée, l'accueil porte un grand bouton jaune « Installer l'appli » (pas en visiteur ni en démonstration) ; sur écran court ou téléphone couché, c'est une case jaune « Installer » dans la barre du bas. Sans compte Google, « Mes voyages » l'annonce en grand, en haut : « Connexion Google obligatoire ».
 - Elle ne s'affiche qu'une fois par téléphone et par voyage, quelle que soit la façon de la fermer. Elle attend que les infos (urgences comprises), la fiche, l'espace équipage, l'aide d'installation ou le placement sur la carte soient fermés. Un téléphone qui a déjà un prénom ne la voit pas.
 - Ensuite, « 👋 Qui es-tu ? » reste sur l'accueil tant qu'on n'a pas de prénom (ou que le skipper l'a retiré), et un geste qui en a besoin (vote, idée, quiz, carnet…) le demande puis reprend. Ouvrir l'espace équipage ne demande plus rien.
 - ✅ v2.23.1 (#357) : un double toucher sur le bouton qui demande le prénom ne referme pas la fenêtre et n'actionne aucun de ses boutons (un second toucher au même endroit, aussitôt après, est ignoré).
@@ -916,7 +918,8 @@ Mise à jour le 26/12, v2.24.3 ✅.
 ✅ dans l'appli de l'équipage depuis la 3.0.8 (écrit en 2.27.13). Plan : `_source/plans/2026-12-26-corriger-completer-voyages.md`. Code : `voyage-choix.js`, `voyage-corriger.js`, `voyage-ajouts.js`, `voyage-ecrire.js`, `voyage-corrige-regles.js`.
 
 **Choisir les photos (#404), skipper**
-- Quand je touche « Choisir les photos », je les vois jour par jour et lieu par lieu, « Montrée » ou « Toi seul ». Chaque photo s'ouvre une par une, il n'y a pas de « tout montrer ». Une photo proposée « pour toi seul » demande un accord, avec la raison.
+- Quand je touche « Choisir les photos », je les vois jour par jour et lieu par lieu, « Montrée » ou « Toi seul ». Une photo proposée « pour toi seul » demande un accord, avec la raison.
+- « Montrer plusieurs photos » (✅ 3.0.9, 27/12, #504) : je coche des photos « Toi seul », ou « Tout le jour », puis « Montrer N photos » et une seule confirmation (300 au plus à la fois). Si des photos proposées « pour toi seul » sont cochées, la confirmation le dit et permet de les laisser de côté. « Annuler » les referme toutes ; tout est enregistré ou rien.
 - Je mets jusqu'à trois couvertures parmi les photos montrées, je choisis la photo du jour, je range une photo dans une autre étape, j'en retire ou j'en ajoute depuis le téléphone (« Ajouter et montrer » ou « pour moi seul », 400 photos au plus par voyage).
 - « Annuler » défait la dernière action, puis la précédente, tant que l'appli n'est pas fermée.
 

@@ -94,6 +94,7 @@ let TK=VIS?null:(QS.get("k")||LS.get("ion27:k")),SKC=QS.get("s")||LS.get("ion27:
 /* Recette sans invitation : un voyage d'essai propre à cet appareil, pour tout essayer (dont
    la connexion Google du skipper) sans avoir de lien à retrouver. */
 if(window.RECETTE&&!VIS&&!TK){TK="essai-"+rid(16);LS.set("ion27:k",TK)}
+if(window.DBG&&TK)DBG.voyage(tagVoyage(TK)); /* les lignes du journal sont rangées par voyage (#507) */
 if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get("s"))}
 /* Lien touché alors que l'appli est ouverte : le navigateur ne change que la fin de l'adresse, sans
    recharger. On recharge nous-mêmes, après accord si une saisie est en cours (refus : on revient). */
@@ -291,7 +292,7 @@ setTimeout(()=>{LIENT=true;renderLien()},8000);
    d'erreur réseau, on réessaie avec un délai qui double (2 s → 60 s max) et tout de suite
    au retour sur l'appli. Les données reçues passent par les filtres de core.js avant
    d'aller dans DATA, puis l'affichage est redessiné au prochain rafraîchissement d'écran. */
-async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.APPV,"invitation:"+!!TK,"skipper:"+ISSK,"visiteur:"+VIS,"phase:"+PHASE());
+async function initStore(){if(window.DBG)DBG.ev("démarrage, version "+window.APPV+" invitation:"+!!TK+" skipper:"+ISSK+" visiteur:"+VIS+" phase:"+PHASE());
   if(VIS){initVisitor();return}
   if(!TK){SYNC.ready=true;renderCrew();return}
   snapApply();
@@ -307,7 +308,7 @@ async function initStore(){if(window.DBG)DBG.log("démarrage, version "+window.A
   suppBrancher();
   /* après le « Enregistré » affiché par l'action elle-même, pour que l'échec ait le dernier mot */
   ST.onError=e=>(WFAILS++,wxRefus(e),setTimeout(()=>{if(!undeclared(e))toast("Échec : ce changement n'a pas été enregistré",6000)},0));
-  UID=ST.uid;SYNC.mode=ST.mode;if(window.DBG)DBG.log("connecté",ST.mode,"uid "+String(UID).slice(0,6));
+  UID=ST.uid;SYNC.mode=ST.mode;if(window.DBG)DBG.ev("connecté "+ST.mode);
   const ERRS={},RETRY={};
   const fix=(c,cb,delay)=>{try{ST.sub(c,(list,meta)=>{if(ERRS[c]){delete ERRS[c];if(!Object.keys(ERRS).length)SYNC.err=null}SYNC.pending[c]=!!meta.pending;SYNC.cache=!!meta.cache;ATT[c]=new Set(meta.att||[]);FRESH[c]=!meta.cache&&!meta.pending;if(!meta.cache)SRV[c]=1;if(FRESH[c])NSRV[c]=list.length;else delete NSRV[c];cb(list,meta);lienControle();if(c.startsWith("carnet"))cnCheck();updDot()},err=>{console.warn("sync",c,err);ERRS[c]=1;SYNC.err=String(err&&err.message||err);renderCrew();updDot();
     const d=Math.min(60000,(delay||2000)*2);clearTimeout(RETRY[c]);RETRY[c]=setTimeout(()=>fix(c,cb,d),d);RETRY[c+"_f"]=()=>fix(c,cb,2000)})}catch(e){console.warn(e)}};
@@ -344,7 +345,7 @@ let OWNER=null,SKSUR=false; /* SKSUR : le serveur a répondu sur le rôle (#35) 
 async function skInit(){if(EQ||!ST||!ST.getOwner)return; /* mode équipier : aucun contrôle ne rend les droits (#297) */
   const owner=await ST.getOwner();OWNER=owner;
   if(owner===null){if(SKC&&!ISSK)await claimSkipper();else if(SKC)await attach();else if(!ISSK&&ST.isDevice&&await ST.isDevice().catch(()=>false))setSk(true)}
-  const r=skRole({owner,uid:UID,device:ISSK,wasSk:ISSK});if(window.DBG)DBG.log("rôle skipper",r,"google:"+ST.isGoogle());
+  const r=skRole({owner,uid:UID,device:ISSK,wasSk:ISSK});if(window.DBG)DBG.ev("rôle skipper "+r+" google:"+ST.isGoogle());
   if(r==="owner"){if(!ISSK)setSk(true)}else if(r==="no"&&ISSK)setSk(false);
   if(owner===null&&ISSK&&ST.isGoogle())await claimOwner();
   SKSUR=owner!==undefined;usageRole(owner);renderCrew();lienControle()}
@@ -361,7 +362,7 @@ async function claimOwner(){
   if(!confirm("Faire de "+(ST.email()||"ce compte Google")+" le seul skipper de ce voyage ? C'est définitif.")){
     try{await ST.unlink()}catch(e){console.warn(e)}await attach();toast("Compte non enregistré : reconnecte-toi avec le bon");renderCrew();return}
   await attach();
-  try{await ST.claimOwner();OWNER=UID;if(!ISSK)setSk(true);toast("Compte Google enregistré : toi seul es skipper");if(window.DBG)DBG.log("propriétaire enregistré")}
+  try{await ST.claimOwner();OWNER=UID;if(!ISSK)setSk(true);toast("Compte Google enregistré : toi seul es skipper");if(window.DBG)DBG.ev("propriétaire enregistré")}
   catch(e){console.warn("propriétaire",e);undeclared(e)}}
 async function googleSk(){if(EQ)return; /* sans cela, « propriétaire définitif » serait proposé (#297) */
   if(!ST||!ST.google){toast("Il faut être connecté à Firebase");return}

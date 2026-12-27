@@ -87,9 +87,22 @@
 .dlg>div{background:var(--bg);border-radius:22px;padding:22px 20px;width:min(420px,100%);box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .dlg h2{font-size:24px;margin-bottom:4px}.dlg p{color:var(--muted);margin:0 0 12px}
 /* présentation de la première ouverture et demande du prénom (#346) */
-.dlg .pres{list-style:none;margin:10px 0 12px;padding:0;display:grid;gap:7px}
-.pres li{display:flex;gap:10px;align-items:center;font-size:15px;line-height:1.3}
-.pres i{font-style:normal;flex:0 0 34px;height:34px;border-radius:11px;background:var(--panel);display:grid;place-items:center;font-size:17px}
+.dlg .pres{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:8px 0 0}
+.pres section{flex:0 0 100%;scroll-snap-align:start;text-align:center;padding:0 4px;box-sizing:border-box}
+.pres i{font-style:normal;font-size:38px}.pres h3{margin:4px 0}.pres p{font-size:14.5px;line-height:1.35;margin:4px 0 8px}
+.presd{display:flex;justify-content:center;margin-bottom:8px}.presd button{border:0;background:none;width:30px;height:30px;padding:0;cursor:pointer}
+.presd button::after{content:"";display:block;width:9px;height:9px;margin:auto;border-radius:50%;background:currentColor;opacity:.3}
+.presd button[aria-current]::after{opacity:1}
+/* l'aide d'installation s'ouvre aussi depuis la présentation : au-dessus d'elle */
+#instM{z-index:61}
+/* accueil : impossible à manquer tant que l'appli n'est pas installée */
+.instb{margin-bottom:6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:8px;align-self:stretch;max-width:520px;min-height:52px;flex:none;border:3px solid #fff;border-radius:16px;background:#ffd23f;color:#06202f;font:900 18px var(--fh);padding:8px 12px;cursor:pointer}
+.instb small{flex-basis:100%;font-size:13px;font-weight:800}.instb[hidden],.isVis .instb{display:none}
+/* écran court ou téléphone couché : le grand bouton poussait « Découvrir le programme » sous la barre. Il devient
+   alors une case jaune dans la barre du bas, toujours à l'écran sans rien prendre en hauteur. */
+#accB #instT{background:#ffd23f;color:#06202f;border-radius:14px}.isVis #accB #instT{display:none}
+@media(max-height:600px) and (max-width:360px){#accB button{font-size:10.5px;padding-inline:0}#accB #instT{flex:0 0 50px}}
+@media(max-height:600px){.instb{display:none}.spc>#todoH:empty~.sbt{margin-top:auto;padding-top:14px}}
 .dlg .presn{font-size:13px;margin:0 0 12px}
 .dlg .qui{font-weight:800;color:var(--ink);margin:0 0 2px;font-size:16px}
 #whoF{flex-wrap:nowrap;margin:6px 0 8px}#whoF input{flex:1 1 0;min-width:0}
@@ -100,7 +113,7 @@
 #splash #todoH .pas button[data-todo="qui"],#todoH .pas button[data-todo="qui"]{background:var(--accent);border-color:transparent;color:var(--fonce)}
 .apropos{display:block;width:100%;min-height:46px;margin:0 0 12px}
 /* petit écran : tout doit tenir sans faire défiler */
-@media(max-height:700px){#whoM{padding-inline:10px;padding-bottom:10px}#whoM>div{padding:14px}#whoM h2{font-size:20px}.dlg .pres{gap:1px;margin:4px 0 6px}.pres li{font-size:13.5px;gap:6px}.pres i{flex-basis:auto;height:auto;background:none;font-size:13px}.dlg .presn{font-size:12px;margin:0 0 6px}#whoF{margin:2px 0 5px}#whoF input{min-height:42px}.dlg .skip{min-height:42px}}
+@media(max-height:700px){#whoM{padding-inline:10px;padding-bottom:10px}#whoM>div{padding:14px}#whoM h2{font-size:20px}.pres i{font-size:24px}.pres p{font-size:13.5px;margin-bottom:4px}.presd{margin-bottom:2px}.presd button{height:22px}.dlg .presn{font-size:12px;margin:0 0 6px}#whoF{margin:2px 0 5px}#whoF input{min-height:42px}.dlg .skip{min-height:42px}}
 .syncL{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:12px;padding:9px 12px;font-size:14px;margin:6px 0 14px}
 .syncL i{width:10px;height:10px;border-radius:5px;flex:none}
 .empty{color:var(--muted);text-align:center;padding:18px 10px;background:var(--panel);border-radius:14px}
@@ -205,6 +218,7 @@
 #retM .retk{display:flex;gap:8px}#retM .retk label{flex:1;display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:4px 10px;border:1px solid var(--line);border-radius:12px;text-transform:none;letter-spacing:0;font-size:13.5px;line-height:1.2;color:var(--ink)}
 #retM .retk input{width:18px;height:18px;min-height:0;margin:0;flex:none}
 #retM .reti{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#retJ summary{min-height:44px;display:flex;align-items:center;text-decoration:underline;cursor:pointer}#retJ pre{max-height:130px;overflow:auto;margin:0;white-space:pre-wrap;word-break:break-word;font-size:11px;border:1px solid var(--line);border-radius:10px;padding:8px;user-select:text}
 @media(max-height:760px){#retM{padding-top:64px}#retM>div{max-height:calc(100dvh - 84px)}}
 .spver{display:block;flex:none;position:relative;border:0;background:none;color:#fff;font:600 12px var(--fh);min-height:24px;padding:0;margin-left:auto;cursor:pointer;white-space:nowrap}.spver::after{content:"";position:absolute;left:-8px;right:-4px;top:-14px;bottom:-6px}
 /* les deux grands boutons, l'un sous l'autre : le principal, puis « Mes voyages » (#479) */
@@ -548,7 +562,8 @@ button.bdg{display:block;margin-top:2px;line-height:1.5;border:0;background:none
   /* « non relié » reste en haut */
   .spc>#lienH:not(:empty){margin-top:0}
   .spc>#todoH{margin-top:auto;padding-top:14px;margin-bottom:8px}
-  .spc>#todoH:empty+.sbt{margin-top:auto;padding-top:14px}
+  /* le grand bouton d'installation s'intercale entre les deux : c'est lui qui pousse vers le bas, sinon les boutons */
+  .spc>#todoH:empty+.instb{margin-top:auto}.spc>#todoH:empty+.instb[hidden]+.sbt{margin-top:auto;padding-top:14px}
   .spc>.spft{margin-top:6px}
 }
 
