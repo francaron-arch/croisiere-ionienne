@@ -575,6 +575,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E321 | Météo du carnet, cas rares : dernier souvenir retiré pendant la saisie ; « - » gardé quand une donnée arrive ; double toucher sur « Revenir au calcul » ; correction d'un autre téléphone, demande avant de remplacer ; deux refus, les deux saisies reviennent (#321) | auto |
 | E325 | Skipper : une seule liste « Jour » sur la fiche d'un resto, d'une activité ou d'une escale ; le jour choisi est gardé à l'enregistrement et à la réouverture (#325) | auto |
 | E331 | Skipper : sur la fiche d'un resto, neuve ou existante, la liste « Type » prend toute la largeur ; rando et escale gardent deux colonnes (#331) | auto |
+| E384 | Skipper : les cases suivent le « Type » choisi sans perdre la saisie, « Annuler » demande confirmation, un resto né d'une rando n'affiche rien d'elle et la retrouve en redevenant rando (#384) | auto |
 | E129 | Remarque : refus tardif, texte gardé ; erreur automatique refusée muette ; clé visiteur masquée ; toucher à côté ferme sans perdre (#129) | auto |
 | E348 | Remarques : deux messages refusés reviennent tous les deux ; « Annuler » n'abandonne que celui affiché (#348) | auto |
 | E159 | Deux skippers : journée changée ailleurs non écrasée sans avertir (garder ou écraser) ; résa supprimée ailleurs qui ne revient pas seule (#159) | auto |
@@ -841,6 +842,7 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | U329 | Tableau : sans recul ni compte skipper aucun verdict, « pas mesuré » jamais 0, gestes récents comparés à `v2` | unit |
 | U330 | Tableau, jeu : séries et questions des listes du code seulement, ratées dès 3 réponses ; anciens relevés « pas mesuré » | unit |
 | U331 | Page du tableau : rien d'extérieur, textes échappés, aucun pourcentage, repère inconnu refusé, jamais écrite dans le dépôt | unit |
+| U3840 | Un resto n'affiche aucun champ de rando, sans rien effacer de la fiche (#384) | unit |
 | U332 | Relevé : badges des listes du code, réponses ratées à partir de 3 seulement | unit |
 | U333 | Page : revenus non mesurés en gris, semaines vides hors du recul, fonction de saison utilisée jugée, mêmes épreuves que l'appli, tout geste rangé | unit |
 | U2380 | Semaines à lire : closes seulement, 26 au plus (#238) | unit |
@@ -1082,3 +1084,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 28/12/2026 | v3.3.1 | Chercher un lieu depuis une idée sans jour (#330) : E330 nouveau (échoue avec l’ancien code) ; E327 et unitaires rejoués. |
 | 28/12/2026 | v3.3.3 | Carte de « Mes voyages » coupée en ligne droite (#522) : U5220, U5221 nouveaux (U5221 échoue avec les anciennes côtes) ; voyages-e2e.js et unitaires rejoués. |
 | 28/12/2026 | v3.3.3 | Restes de l'aperçu d'une photo du bateau (#383) : E3830 nouveau (échoue avec l'ancien code) ; E2990 et E3610 rejoués en local, le reste par GitHub. |
+| 28/12/2026 | v3.3.3 | Champs selon le type d'une fiche (#384) : U3840 et E384 ajoutés, qui échouent sans la correction. |

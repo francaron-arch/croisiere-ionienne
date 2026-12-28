@@ -17,6 +17,10 @@ const okUrl=x=>typeof x==="string"&&/^https:\/\/[^\s"'<>`\\]+$/.test(x);
 /* Lien collé par quelqu'un (idée) : une apostrophe droite est courante (« l'île ») et désigne la même page une fois
    écrite %27. La convertir plutôt que de jeter le lien (#380) ; le reste passe par okUrl, et aucune apostrophe ne sort d'ici. */
 const okLien=x=>{const u=typeof x==="string"?x.replace(/'/g,"%27"):"";return okUrl(u)?u:""};
+/* Une rando devenue « Resto & bar » garde en base sa durée, sa distance, son dénivelé, son niveau, « À prévoir »
+   et son tracé : rien de cela ne s'affiche sur un resto, et tout revient si la fiche redevient une rando (#384).
+   Pour l'affichage seulement : ne jamais enregistrer ce que cette fonction rend. */
+function sansRando(o){if(!o||o.type!=="resto")return o;const r={...o};["dur","dist","dplus","lvl","need","path"].forEach(k=>delete r[k]);return r}
 /* Découpe un texte libre en morceaux [texte, est-une-adresse] pour ne rendre touchables que les adresses https
    (« Le bon plan » d'une escale née d'une idée, #336). La ponctuation qui suit une adresse reste du texte ;
    une parenthèse reste dans l'adresse si elle s'y ouvre (pages Wikipédia). Les morceaux recollés redonnent le texte. */

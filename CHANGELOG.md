@@ -6,6 +6,7 @@ Dans la vraie appli : 3.1.0
 
 ## 3.3.3 · 28/12
 - Voyages passés : sur la carte sans réseau, les terres vont jusqu'aux bords, sans coupure en ligne droite. Avec un seul endroit, la carte montre toute sa région.
+- Changer le « Type » d'une fiche : les cases suivent aussitôt, et un resto n'affiche plus la durée ni le niveau d'une ancienne rando.
 - Photos du bateau, pour le skipper : pendant l'aperçu, ouvrir un autre lien demande d'abord, le clavier reste sur un bouton et le message d'attente s'efface.
 
 ## 3.3.1 · 28/12
