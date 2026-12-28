@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.3.1
 
+## 3.3.9 · 28/12
+- Jeu : sans prénom choisi, la fin d'une épreuve dit « Épreuve réussie » et n'annonce plus un badge peut-être déjà gagné ailleurs.
+
 ## 3.3.8 · 28/12
 - Carte, téléphone couché ou très petit : « autour d'un point » et « Ma position » ne couvrent plus de bouton, et leur texte se lit en entier.
 
