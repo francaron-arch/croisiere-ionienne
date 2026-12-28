@@ -735,6 +735,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4412 | L'Ionienne en base : copiée, l'appli montre la même chose qu'avant ; votes, idées et carnet intacts (#440) | auto (contenu-e2e.js) |
 | E4413 | L'Ionienne en base : petit écran : chaque texte s'ouvre sans déborder, et « retour » remonte d'un cran à la fois (#440) | auto (contenu-e2e.js) |
 | E4414 | L'Ionienne en base : une mise à jour de l'appli connaît un lieu de plus que le contenu en base : les textes du skipper restent ; un contenu d'une version plus récente ne s'écrase pas (#440) | auto (contenu-e2e.js) |
+| E4417 | L'Ionienne en base : une photo livrée avec l'appli a changé depuis la copie : la nouvelle image porte son crédit, pas celui gardé en base (#478) | auto (contenu-e2e.js) |
 | E4415 | L'Ionienne en base : la pastille « Le voyage a changé » laisse libres « Placer ici » et les boutons d'une fiche en cours de saisie (#440) | auto (contenu-e2e.js) |
 | E4416 | L'Ionienne en base : une page Infos du code que la copie ne sait pas lire : l'appli s'ouvre quand même, avec son contenu (#440) | auto (contenu-e2e.js) |
 | E3511 | Second voyage : badges, sac et propositions : à part dans l'autre voyage, retrouvés en revenant, les anciennes notes intactes (#351) | auto (second-e2e.js) |
