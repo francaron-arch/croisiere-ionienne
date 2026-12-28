@@ -5947,7 +5947,7 @@ T('E3830', 'Photos du bateau, aperçu : rien ne couvre les boutons sur petit té
   /* le lien d'un autre voyage : on demande, et refuser garde l'aperçu */
   await choisir(); await p.evaluate(() => { window.temoin = 1; location.hash = 'k=autrevoyageinvente1'; }); await sleep(900);
   ok(vu.length === 1 && /Ouvrir ce lien/.test(vu[0]), 'pas demandé : ' + vu.join(' | '));
-  ok(await has(p, '#vzMot') && await p.evaluate(() => window.temoin === 1 && !location.hash.includes('autrevoyage')), 'aperçu perdu après refus');
+  ok(await p.$eval('#vzMot', e => e.value) === 'Au ponton de Ligia' && await p.evaluate(() => window.temoin === 1 && !location.hash.includes('autrevoyage')), 'aperçu perdu après refus');
   reponse = true; await p.evaluate(() => { location.hash = 'k=autrevoyageinvente1'; }); await sleep(2500);
   ok(vu.length === 2 && await p.evaluate(() => !window.temoin), 'accepter n\'ouvre pas le lien : ' + vu.length);
   return p;
