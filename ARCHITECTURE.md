@@ -22,6 +22,8 @@ Huit planches. Toucher une image pour l'ouvrir en grand et zoomer ; chaque planc
 
 Couleurs : bleu = en service, orange = en recette, violet = en cours ou proposé, vert = arrivé récemment en service, brun = réservé au skipper ou à décider, gris = visiteur, service extérieur ou idée non décidée.
 
+**Entrée avec Google (#535, 3.4)** : `portes/<clé>` dit si l'inscription est exigée ; l'écran est choisi par `porteSuite` (core.js), la base est dans `v3/fb/porte.js`, les écrans dans `v3/porte.js`. Droits : `.claude/rules/firebase.md`.
+
 ## 1. Architecture fonctionnelle
 
 Acteurs, domaines, fonctions et matrice des droits, avec ce qui les fait respecter (les règles Firebase, ou seulement l'écran).

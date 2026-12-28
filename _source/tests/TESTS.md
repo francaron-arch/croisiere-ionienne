@@ -647,6 +647,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 |---|---|---|
 | U5351 | Entrée avec Google : on ne ferme que sur une réponse de la base ; skipper jamais dehors ; retiré, connexion, inscription | unit |
 | U5352 | Messageries qui gênent Google reconnues ; le lien porte son code | unit |
+| U5353 | Lien refait pris appli ouverte ; fiches de l'entrée bornées | unit |
+| U5354 | Première ouverture : glisser change de page dans les deux sens, pas sur un défilement | unit |
 | E5351 | Entrée par le lien : pleine page tout de suite, « Kairos » et sa devise, aucun nom de voyage ; pourquoi Google ; prénom prérempli | auto |
 | E5352 | Lien coupé, puis adresse retirée : message clair, rien n'est inscrit | auto |
 | E5353 | Déjà dans l'équipage : une seule connexion ; porte « off » : rien n'est demandé | auto |
@@ -1121,3 +1123,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 28/12/2026 | v3.3.8 | Cas rares de la carte (#326) : E326, E3261 (nouveaux) ; E314, E232, E107, E2423, E231 et les essais E2… |
 | 28/12/2026 | v3.3.9 | Badge tu sans prénom choisi (#377) : E377 nouveau (échoue avec l'ancien code) ; unitaires, E181, E236, E285, E178, E134, I8 et Q rejoués en local, le reste par GitHub. |
 | 28/12/2026 | v3.3.9 | Adresses saisies (#385) : U385, E385 (échouent sans la correction) ; unitaires et essais voisins en local, toute la suite par GitHub à la recette. |
+| 29/12/2026 | v3.4.0 | Entrée avec Google (#535, #534) et Kairos (#537) : E5351 à E5354, E4029, U5351 à U5353, B535 ; tests unitaires, essais sur faux Firebase et essais d'écran visés en local, toute la suite par GitHub. |

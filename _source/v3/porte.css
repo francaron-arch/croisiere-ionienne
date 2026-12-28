@@ -9,6 +9,8 @@
 #porte .btn.lnk{background:none;color:var(--muted);text-decoration:underline;min-height:40px}
 #porte .btn.pog{background:var(--navy);color:#fff}
 .popts{display:flex;gap:8px;justify-content:center;margin:0}.popts span{width:9px;height:9px;border-radius:5px;background:var(--line)}.popts span.ici{width:26px;background:var(--navy)}
+/* le geste de côté reste à l'appli (pages à glisser), le défilement vertical au navigateur */
+#porte{touch-action:pan-y}
 /* première page (#537) : toujours bleu marine, quel que soit l'affichage ; les lettres se resserrent sur un écran étroit */
 #porte.p1{background:#0a3b58;color:#fff;text-align:center;font-family:KairosDidot,serif}
 #porte .pomot{margin:6vh 0 0;font:400 16px/1.1 KairosDidot,serif}
