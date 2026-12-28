@@ -6379,6 +6379,22 @@ T('E471', 'Affichage : photos du bateau sans vide, bandeau derrière « Accueil 
   ok(!colles, colles + ' bouton(s) collé(s)'); await shot(p, 'E471-menu');
   return p;
 });
+T('E533', 'Un seul nom : pastille, onglet, retour de la manœuvre, première ouverture et texte partagé disent « Jeux » ; « quiz » reste aux questions (#533)', async () => {
+  const p = await page(NARROW); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' });
+  const pastille = await p.$eval('#todoH [data-todo="quiz"]', e => [e.textContent, e.getAttribute('aria-label')].join('|'));
+  ok(/Jeux\|Jeux : à toi de jouer$/.test(pastille) && !/Quiz/.test(pastille), 'pastille : ' + pastille);
+  await p.click('#todoH [data-todo="quiz"]'); await sleep(600);
+  ok((await txt(p, '#crT [data-cg="jeu"]')).startsWith('Jeux') && (await txt(p, '#crB h2')) === 'Le grand quiz', 'onglet : ' + await txt(p, '#crT [data-cg="jeu"]'));
+  await p.$eval('#crB [data-man="go"]', e => e.click()); await sleep(200);
+  ok((await txt(p, '#crB [data-man="quit"]')) === '← Les jeux', 'retour : ' + await txt(p, '#crB [data-man="quit"]'));
+  /* le texte partagé tel qu'il part, et la première ouverture telle qu'elle s'affiche (pas le code de la page) */
+  await p.ctx.close();
+  const k = qzOf('orin').map(x => 'orin_' + x.id), q = await page(); await open(q, { me: 'lea', db: { crew: CREW, quiz: { lea: { a: { [k[0]]: 140, [k[1]]: 130 } } } } });
+  await q.evaluate(() => { window.__c = ''; Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__c = t; } }, configurable: true }); });
+  await crew(q); await ctab(q, 'jeu'); await qzClick(q, '#crB [data-qshare]'); ok(/onglet Jeux, jusqu/.test(await q.evaluate(() => window.__c)), 'partage : ' + await q.evaluate(() => window.__c));
+  await open(q, { db: { crew: CREW }, wait: 3500 }); ok(/Les jeux de l'équipage/.test(await txt(q, '#whoD')), 'première ouverture : ' + await txt(q, '#whoD'));
+  return q;
+});
 T('E475', 'Jeu : « Jouer la série suivante » visible sans défiler à 390 et 320, ouvre la première série à jouer (#475)', async () => {
   let p;
   for (const vp of [MOB, PETIT471]) {

@@ -83,7 +83,7 @@ function renderTodo(){const B=$("todoH");if(!B)return;const p=PHASE();ctaJour();
   let h="";
   if(!qui&&p!=="after"&&["crew","docs","polls","ideas","notes"].every(c=>GOT[c])){
     const inv=accInvite({ouvert:quizOpen(),recu:!!GOT.quiz,compte:quizCounts(),reste:quizReste()});
-    if(inv)pas+='<button class="inv" data-todo="'+inv+'" aria-label="'+(inv==="quiz"?'Quiz : à toi de jouer':'Une idée ? Propose la tienne')+'">'+pico(inv==="quiz"?"🏆 Quiz":"💡 Une idée ?")+'</button>';
+    if(inv)pas+='<button class="inv" data-todo="'+inv+'" aria-label="'+(inv==="quiz"?'Jeux : à toi de jouer':'Une idée ? Propose la tienne')+'">'+pico(inv==="quiz"?"🏆 Jeux":"💡 Une idée ?")+'</button>';
     if(p!=="trip")pas+=aFaire({me:ME,polls:DATA.polls,sac:[0,0]}).map(x=>'<button data-todo="'+x.k+'">'+pico(x.t)+'</button>').join("");
     let vu=vuGet();if(!vu){vuSet();vu=vuGet()||[]}
     const N=nouveautes(vuTout(),vu,ME),par=Object.keys(VUL).map(c=>[c,N.filter(x=>x.c===c).length]).filter(x=>x[1]),
