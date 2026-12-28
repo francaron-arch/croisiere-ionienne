@@ -8,8 +8,6 @@ Dans la vraie appli : 3.1.0
 - Carnet, pour le skipper : si la proposition qu'il corrige est publiée depuis un autre appareil, le bouton « Enregistrer » le signale aussitôt par son contour doré.
 - Voyages passés : sur la carte sans réseau, les terres vont jusqu'aux bords, sans coupure en ligne droite. Avec un seul endroit, la carte montre toute sa région.
 - Changer le « Type » d'une fiche : les cases suivent aussitôt, et un resto n'affiche plus la durée ni le niveau d'une ancienne rando.
-
-## 3.3.2 · 28/12
 - Photos du bateau, pour le skipper : pendant l'aperçu, ouvrir un autre lien demande d'abord, le clavier reste sur un bouton et le message d'attente s'efface.
 
 ## 3.3.1 · 28/12

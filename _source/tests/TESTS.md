@@ -1086,4 +1086,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 28/12/2026 | v3.3.3 | Carte de « Mes voyages » coupée en ligne droite (#522) : U5220, U5221 nouveaux (U5221 échoue avec les anciennes côtes) ; voyages-e2e.js et unitaires rejoués. |
 | 28/12/2026 | v3.3.2 | Restes de l'aperçu d'une photo du bateau (#383) : E3830 nouveau (échoue avec l'ancien code) ; E2990 et E3610 rejoués en local, le reste par GitHub. |
 | 28/12/2026 | v3.3.3 | Carnet, proposition publiée pendant sa correction (#371) : E371, qui échoue sans la correction ; E340. |
+| 28/12/2026 | v3.3.3 | Restes de l'aperçu d'une photo du bateau (#383) : E3830 nouveau (échoue avec l'ancien code) ; E2990 et E3610 rejoués en local, le reste par GitHub. |
 | 28/12/2026 | v3.3.3 | Champs selon le type d'une fiche (#384) : U3840 et E384 ajoutés, qui échouent sans la correction. |

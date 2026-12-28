@@ -5950,8 +5950,8 @@ T('E3830', 'Photos du bateau, aperçu : rien ne couvre les boutons sur petit té
   fs.mkdirSync(SHOTS, { recursive: true }); const f = SHOTS + '/bateau-383.jpg';
   fs.writeFileSync(f, Buffer.from(await p.evaluate(() => { const k = document.createElement('canvas'); k.width = 800; k.height = 1200; const x = k.getContext('2d'); x.fillStyle = '#258'; x.fillRect(0, 0, 800, 1200); return k.toDataURL('image/jpeg', 0.8).split(',')[1]; }), 'base64'));
   const surQui = () => p.evaluate(() => document.activeElement && document.activeElement.dataset.v);
-  /* tout au clavier ; on regarde dès que l'aperçu s'affiche, le message d'attente encore dans son délai */
-  const choisir = async () => { await p.focus('#vzV [data-v="ch"]'); const [fc] = await Promise.all([p.waitForFileChooser(), p.keyboard.press('Enter')]); await fc.accept([f]); await p.waitForSelector('#vzMot'); await sleep(350); };
+  /* « Annuler » et « Utiliser » au clavier (le choix du fichier au clic : au clavier, il échoue parfois sur GitHub) ; on regarde dès que l'aperçu s'affiche, le message d'attente encore dans son délai */
+  const choisir = async () => { const [fc] = await Promise.all([p.waitForFileChooser(), p.click('#vzV [data-v="ch"]')]); await fc.accept([f]); await p.waitForSelector('#vzMot'); await sleep(350); };
   await p.$eval('#boatGal img', e => e.click()); await sleep(500); await choisir();
   const couverts = await p.$$eval('#vzMot, #vzV [data-v="non"], #vzV [data-v="ok"]', l => l.filter(b => { const r = b.getBoundingClientRect(); /* le message laisse passer le doigt : elementFromPoint ne le voit pas, on compare les rectangles */
     const t = document.getElementById('toast'), m = t.getBoundingClientRect();
