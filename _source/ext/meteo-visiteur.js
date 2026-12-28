@@ -242,7 +242,7 @@ const DCAT={vol:["✈️","Vol"],taxi:["🚕","Taxi, transfert"],loc:["🚗","Lo
 let DOCE=null;
 /* rubrique quittée ou rouverte : on revient à la liste, sauf si une saisie s'y trouve encore */
 function docRange(){if(DOCE&&!DOCE.garde&&!dirtyForms($("crB")).some(f=>f.dataset.f==="doc"))DOCE=null}
-function tDocs(){const ms=members(),L=DATA.docs.slice().sort((a,b)=>String(a.when||"~").localeCompare(String(b.when||"~"))||(a.at||0)-(b.at||0));
+function tDocs(){const ms=members(),L=triResas(DATA.docs);
   let h='<h2>Résas & infos pratiques</h2><p class="hint2">Vols, taxis, location, hébergement : les infos utiles au même endroit, visibles par tout l\'équipage et gardées hors ligne.</p><div class="note">Pas de numéro de passeport, de carte bancaire ni de mot de passe ici : tout l\'équipage voit cette liste.</div>';
   /* la liste d'abord (#150) ; le formulaire ne vient qu'à la demande, devant elle (#472) */
   const e=DOCE||{};let form='<h3>'+(e.id?"Modifier":"Ajouter une info")+'</h3><form class="frm" data-f="doc"><div class="r2"><label>Type<select name="cat">'+Object.keys(DCAT).map(k=>'<option value="'+k+'"'+((e.cat||"autre")===k?" selected":"")+'>'+DCAT[k][0]+' '+DCAT[k][1]+'</option>').join("")+'</select></label><label>Pour qui<select name="who"><option value="">Tout le monde</option>'+ms.map(m=>'<option value="'+esc(m.id)+'"'+(e.who===m.id?" selected":"")+'>'+esc(m.name)+'</option>').join("")+'</select></label></div>'+

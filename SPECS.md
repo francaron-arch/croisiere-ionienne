@@ -368,6 +368,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v3.0.3 (#472) : la rubrique montre la liste ; le formulaire ne s'ouvre qu'avec « Ajouter une info » ou « Modifier », et « Annuler » le referme. Une info reçue pendant la saisie ne le ferme pas.
 - Vols, taxi, location, hébergement, bateau, autre.
 - ✅ v2.3.0 (#150) : la liste d'abord ; une adresse longue se coupe.
+- ✅ v3.3.7 (#526) : les lignes datées d'abord, par date et heure ; celles sans date ensuite, dans l'ordre d'ajout.
 - Par ligne : quoi, quand, pour qui, n° de réservation, téléphone, lien, note.
 - Modifier ou supprimer : l'auteur ou le skipper.
 - Jamais de passeport, de carte bancaire ni de mot de passe : tout l'équipage voit la liste.
