@@ -44,7 +44,7 @@ async function enrich(){const file=XP.res.filter(r=>!r.done&&!r.doing);
 function xpItem(r,i){const c=ICAT[r.cat]||ICAT.autre,dup=DATA.ideas.some(x=>x.t.toLowerCase()===r.t.toLowerCase()),ns=nearStop(r.la,r.lo);
   return'<div class="xpi" id="xpi'+i+'">'+(r.img?'<img src="'+esc(r.img)+'" alt="" loading="lazy">':'<span class="xpe">'+c[0]+'</span>')+'<div><b>'+(XP.pin?(i+1)+'. ':'')+esc(r.t)+'</b>'+(XP.pin?'<span class="xpd">'+(r.nm<.1?"tout près":"à "+fmt(r.nm)+" MN")+' de ton point</span>':'')+'<span>'+esc([c[1],r.sub,ns&&!(r.sub||"").includes(ns.short)?"près de "+stopLbl(ns):""].filter(Boolean).join(" · "))+'</span>'+(r.note?'<p>'+esc(r.note)+'</p>':r.done?'<p class="xpno">Pas de description publiée.</p>':'')+
   '<small class="xpcr">'+(r.img?"Photo : "+esc(r.imgc||"Wikipédia / Wikimedia Commons")+(r.loin?" · vue du coin, pas ce lieu":r.autour?" · prise à proximité, pas forcément ce lieu":""):r.done?"Pas de photo libre par ici.":r.fail?"Photo pas reçue (banque d’images occupée ou réseau faible).":"Recherche d'une photo…")+'</small>'+
-  '<div class="pa"><button class="btn sm" data-xi="'+i+'"'+(dup?' disabled':'')+'>'+(dup?"Déjà proposé":"💡 Proposer")+'</button><a class="btn s sm" href="'+esc(gmaps(r.t,r.la,r.lo))+'" target="_blank" rel="noopener">Google Maps ↗</a>'+(/^https?:\/\//.test(r.web||"")?'<a class="btn s sm" href="'+esc(r.web)+'" target="_blank" rel="noopener">Site ↗</a>':'')+(r.url?'<a class="btn s sm" href="'+esc(r.url)+'" target="_blank" rel="noopener">Wikipédia ↗</a>':'')+'</div></div></div>'}
+  '<div class="pa"><button class="btn sm" data-xi="'+i+'"'+(dup?' disabled':'')+'>'+(dup?"Déjà proposé":"💡 Proposer")+'</button><a class="btn s sm" href="'+esc(gmaps(r.t,r.la,r.lo))+'" target="_blank" rel="noopener">Google Maps ↗</a>'+(/^https?:\/\//.test(premierSite(r.web))?'<a class="btn s sm" href="'+esc(premierSite(r.web))+'" target="_blank" rel="noopener">Site ↗</a>':'')+(r.url?'<a class="btn s sm" href="'+esc(r.url)+'" target="_blank" rel="noopener">Wikipédia ↗</a>':'')+'</div></div></div>'}
 const XP_ERR="Recherche impossible pour l'instant. Il faut du réseau.";
 const XP_RETRY='<button type="button" class="btn s xpmap" data-xr>↻ Réessayer</button>';
 /* une source a répondu et une autre non (#356) : ce qui est arrivé reste affiché, en le disant */
@@ -202,7 +202,7 @@ async function pickExplore(r){const n=++pickN,ouvert=xpOpen();let x={...r};if(r.
   /* cherché depuis une journée : le jour et le retour à la liste suivent le lieu choisi (#316) */
   const saisie=XP.from&&XP.brouillon,b=saisie||{},jour=XP.from?{from:XP.from,day:b.day===undefined?XP.from:b.day}:{};
   /* ce qui était déjà saisi (type, lien, photo, « pourquoi ») passe devant ce que dit le lieu (#327) */
-  const lieu={note:x.note||"",url:String(x.url||x.web||gmaps(x.t,x.la,x.lo)).split(/[;\s]+/)[0],img:/^https:\/\//.test(x.img||"")?x.img:"",imgc:x.img?((x.imgc||"Wikipédia / Wikimedia Commons")+(x.loin?" (vue du coin)":x.autour?" (prise à proximité)":"")).slice(0,160):""};
+  const lieu={note:x.note||"",url:x.url||premierSite(x.web)||gmaps(x.t,x.la,x.lo),img:/^https:\/\//.test(x.img||"")?x.img:"",imgc:x.img?((x.imgc||"Wikipédia / Wikimedia Commons")+(x.loin?" (vue du coin)":x.autour?" (prise à proximité)":"")).slice(0,160):""};
   needMe(()=>{ideaForm({...jour,...lieuDansSaisie(b,lieu),t:x.t.slice(0,70),cat:x.cat,near,la:+x.la.toFixed(5),lo:+x.lo.toFixed(5)});
     /* la saisie est repassée dans le formulaire : fermer redemande, et la recherche ne la rend pas deux fois */
     if(saisie){SALE=true;XP.brouillon=null}})}

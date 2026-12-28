@@ -731,6 +731,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4408 | L'Ionienne en base : une nouvelle version arrive : sur l'accueil l'appli se rouvre une fois ; pendant une lecture ou une saisie, une pastille attend (#440) | auto (contenu-e2e.js) |
 | E4409 | L'Ionienne en base : fiche d'un lieu et journée modifiées : chaque geste se défait d'un toucher, sauf si la fiche a changé depuis (#440) | auto (contenu-e2e.js) |
 | E4410 | L'Ionienne en base : photo du téléphone sur un lieu : l'équipage la voit ; le programme garde la photo d'origine, pour une version d'avant ; on la retire (#440) | auto (contenu-e2e.js) |
+| E4420 | Première photo du téléphone sur un lieu sans photo : enregistrée, pas prise pour une adresse (#385) | auto (contenu-e2e.js) |
 | E4411 | L'Ionienne en base : visiteur : ni budget, ni passage caché, ni historique ; lien coupé, la copie part (#440) | auto (contenu-e2e.js) |
 | E4412 | L'Ionienne en base : copiée, l'appli montre la même chose qu'avant ; votes, idées et carnet intacts (#440) | auto (contenu-e2e.js) |
 | E4413 | L'Ionienne en base : petit écran : chaque texte s'ouvre sans déborder, et « retour » remonte d'un cran à la fois (#440) | auto (contenu-e2e.js) |

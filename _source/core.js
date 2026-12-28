@@ -20,6 +20,8 @@ const okLien=x=>{const u=typeof x==="string"?x.replace(/'/g,"%27"):"";return okU
 /* Adresse tapée à la main (#385). Le clavier met parfois une majuscule (« Https:// ») : le début, quel qu'il soit, devient
    « https:// » une seule fois (ce qui répare aussi un « https://Https://… » déjà enregistré). */
 function avecHttps(x){const t=String(x==null?"":x).trim();return t?"https://"+t.replace(/^(https?:\/\/)+/i,""):""}
+/* Un lieu d'OpenStreetMap liste parfois plusieurs sites (« a ; b ») : seul le premier fait un lien. */
+function premierSite(x){return String(x||"").trim().split(/[;\s]+/)[0]}
 /* Ancienne saisie de « Https:// » enregistrée en « https://Https://… » : réparée à la lecture, sans rien réécrire. */
 function sansDouble(x){return typeof x==="string"&&/^https:\/\/https?:\/\//i.test(x)?avecHttps(x):x}
 /* Ce qu'un formulaire doit enregistrer : "" (case vide), l'adresse gardée, ou null si les filtres la jetteraient

@@ -1657,7 +1657,8 @@ T('E385', 'Adresses saisies : « Https:// » gardé, un lien impossible est refu
   db = await DB(p); ok(Object.values(db.prog || {}).some(x => x.ph === 'https://exemple.org/a.jpg'), 'image pas gardée');
   /* fiche au lien illisible en base : enregistrer autre chose ne l'efface pas */
   const q = await page(); await open(q, { sk: true, me: 'fran', db: { crew: CREW, prog: { abelike: { navily: 'https://x.fr/a b' } } } }); await enter(q);
-  await q.$$eval('#cards .card', l => l[1].click()); await sleep(900);
+  await q.$$eval('#cards .card', l => l.find(c => /Abelike/.test(c.textContent)).click()); await sleep(900);
+  ok(await q.$eval('#shB [data-edit]', e => e.dataset.edit) === 'abelike', 'mauvaise fiche ouverte');
   await q.$eval('#shB [data-edit]', e => e.click()); await sleep(500);
   await q.$eval('#edF .acts .btn:not(.s)', e => e.click()); await sleep(1200);
   ok((await DB(q)).prog.abelike.navily === 'https://x.fr/a b', 'lien de la fiche effacé');

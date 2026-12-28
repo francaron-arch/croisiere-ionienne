@@ -1881,6 +1881,8 @@ test('U385 adresse saisie à la main : « Https:// » reconnu, ce qui serait jet
   assert.equal(C.cleanIdeas([{ id: 'a', t: 'x', url: 'https://Https://x.fr/a' }])[0].url, 'https://x.fr/a');
   assert.equal(C.cleanIdeas([{ id: 'a', t: 'x', url: 'http://x.fr' }])[0].url, '');
   assert.equal(nav('https://Https://x.fr'), 'https://x.fr');
+  assert.equal(C.premierSite(' http://a.fr ; http://b.fr'), 'http://a.fr');
+  assert.equal(C.premierSite(undefined), '');
 });
 
 /* ---------- journal regroupé (#393) et « Nouveau dans l'appli » (#392) ---------- */

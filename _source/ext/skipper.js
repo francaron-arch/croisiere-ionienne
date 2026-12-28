@@ -44,7 +44,7 @@ function saveEditor(){if(!EDR)return;const jour=EDR.afterDay,o=readEditor(),id=E
   const A=ACT_T.includes(o.type);
   /* adresses tapées à la main : gardées telles que les filtres les reliront, ou refusées avec un message (#385) */
   if(!A&&o.type!=="resto"){const u=lienSaisi(o.navily);if(u===null){lienRefuse($("edF").elements.navily);return}o.navily=u}
-  if(o.ph&&!PH[o.ph]&&!PHOTOS[o.ph]){const u=lienSaisi(o.ph);if(u===null){lienRefuse($("edF").elements.phu);return}o.ph=u}
+  if($("edF").elements.ph.value==="url"){ /* les autres choix (photo du téléphone comprise) sont des repères, pas des adresses */const u=lienSaisi(o.ph);if(u===null){lienRefuse($("edF").elements.phu);return}o.ph=u}
   const keys=["type","name","short","when","pitch","desc","star","ph","la","lo",...(A?["dur","dist","dplus","lvl","from","need","near"]:["moor","serv","navily"]),"tip","warn"];
   const patch={};keys.forEach(k=>{if(o[k]!==undefined)patch[k]=o[k]});
   /* rien de lisible avant, case laissée vide : ne pas écraser ce que la base garde (#385) */
