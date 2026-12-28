@@ -27,8 +27,9 @@ paths:
 - Fichiers à la racine (`index.html`, `fb.js`, `sw.js`) : **générés**, ne pas les modifier à la main.
 - `package.json` : raccourcis (`npm run build`, `npm test`) et dépendances de fabrication et de test, pas de code de l'appli.
 
-## Fonctions (v3.3)
+## Fonctions (v3.4)
 
+- **Entrée avec Google** (v3.4, #535, `v3/porte.js`, base : `v3/fb/porte.js`) : écran `#porte` en pleine page ; le choix de l'écran est `porteSuite` (core.js) ; « Qui a accès » est ajouté au menu du skipper par `porteBloc`. En essai : `ion27:porte-essai` en mémoire du navigateur.
 - **Barre du bas** (v3.2, #510, `ext/accueil.js`) : la même sur tous les écrans. Un nouvel écran plein se déclare dans `barreEtat` (onglet surligné) et, s’il a quelque chose à quitter, dans `BARRE_QUITTE`. Les boutons du haut qu’elle remplace restent dans la page, cachés : les essais les actionnent par `hors()`.
 
 - **Barème du quiz** (v2.27, #410) : dossier `quiz`, `a` (avant la 2.27, lu seulement), `c` (premier choix), `m` (passages finis `série:questions:erreurs:secondes[:h]`, jamais écrasés). Meilleur, étoile, points et temps : `quizBest`, `quizNouveau`, `quizBoard` (core.js), rien d'autre n'est enregistré. 10 par question, −2 par mauvaise réponse, réessai jusqu'à trouver.

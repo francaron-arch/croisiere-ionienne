@@ -283,6 +283,20 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - ✅ v3.0.3 (#248) : la croix, le retour du téléphone et Échap font comme « Annuler » : on retrouve la journée telle que tapée. Dans la fiche du bateau, une information reçue ne remplace pas un champ que j'ai modifié, met à jour les autres, et changer de rubrique avec une saisie demande d'abord. Une nouvelle version de l'appli attend tant qu'une saisie ou un brouillon n'est pas enregistré, même panneau fermé.
 - ✅ v2.2.1 : une donnée abîmée ne bloque plus un onglet : le champ illisible est vidé, une ligne sans texte est ignorée.
 
+## Entrer avec son compte Google (#535, 3.4.0 🧪)
+
+Demandé par François le 28/12. Un lien suffit pour une croisière à venir, à condition de se connecter avec Google ; un voyage passé demande son accord.
+
+- **Première ouverture** : pleine page, tout de suite, sans nom de voyage ni de bateau. 1. « Kairos », « Le bon moment, le bon endroit, les bonnes personnes. », avant, à bord, après ; 2. ce qu'on peut faire ; 3. pourquoi Google, puis « Continuer avec Google » ou « Voir la démo ». Ensuite le prénom, prérempli. « Urgences » reste touchable.
+- **Déjà à bord** : une seule connexion, demandée à l'ouverture ; le prénom est gardé.
+- **Porte** : elle s'allume seule à la première ouverture du skipper (`portes/<clé>`), sans bouton. `off` posé à la main dans la base : tout redevient comme avant.
+- **Qui a accès** (menu du skipper) : la liste, « Retirer » (l'adresse ne peut plus revenir), « Remettre », « Envoyer le lien », « Couper ce lien » (les déjà entrés restent).
+- **Messageries** Facebook, Instagram, Line : la page propose d'ouvrir dans le navigateur.
+- **Hors ligne** : la copie du téléphone reste lisible ; seul un refus du serveur ferme.
+- **Voyage passé** : `#voy?v=…`, connexion, puis « Demander au skipper ». Il voit « N demande de lecture » sur sa liste, et « Accepter » (en « Invité ») ou « Refuser » dans « Partager ».
+- **Démo** : ouverte depuis l'appli, elle offre « Me connecter » pour revenir.
+- **Sauvegarde** : ni inscrits, ni retirés, ni code, ni demandes, ni l'état de la porte. Après une base perdue, le skipper rouvre la porte en ouvrant l'appli ; les retirés peuvent revenir avec le lien.
+
 ## Rejoindre l'équipage
 
 ✅
