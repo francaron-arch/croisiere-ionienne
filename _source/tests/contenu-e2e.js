@@ -204,6 +204,13 @@ T('E4408', 'Une nouvelle version arrive : sur l\'accueil l\'appli se rouvre une 
 
 /* =================== LIEUX, JOURNÉES, PHOTOS =================== */
 const lieu = p => p.evaluate(() => CVT.donnees().STOPS.find(s => s.type === 'nuit').id);
+T('E4420', 'Première photo du téléphone sur un lieu qui n\'en avait pas : enregistrée, jamais prise pour une adresse (#385)', async () => {
+  const f = path.join(os.tmpdir(), 'cv-photo2.png'); const p = await tel(), b0 = await copiee(), s = b0.voyage.contenu.c.stops.find(s => s.type === 'nuit'); s.ph = ''; await ouvre(p, { base: b0 }); await clic(p, '#goB');
+  fs.writeFileSync(f, Buffer.from((await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 600; c.getContext('2d').fillRect(100, 100, 300, 200); return c.toDataURL('image/png'); })).split(',')[1], 'base64'));
+  await p.evaluate(id => CVT.editeur(id), s.id); await sleep(300); await (await p.$('#cvPhF')).uploadFile(f); await attend(p, () => { const i = document.getElementById('cvPhI'); return i && !i.hidden && /^data:/.test(i.src); }, 'aperçu');
+  await geste(p, '#edF', 'requestSubmit'); await sleep(700); const b = await base(p), ph = b.voyage['ph-' + s.id];
+  ok(!!ph && /^data:image\/jpeg/.test(b.voyage[ph.im].img), 'photo pas écrite'); ok(!(b.prog && b.prog[s.id] && b.prog[s.id].ph), 'repère pris pour une adresse : ' + JSON.stringify(b.prog));
+});
 T('E4409', 'Fiche d\'un lieu et journée modifiées : chaque geste se défait d\'un toucher, sauf si la fiche a changé depuis', async () => {
   const p = await tel(), prog0 = { avant: { name: 'Lieu ajouté', type: 'visite', la: 38.7, lo: 20.7, day: 'dim', add: 1 } }; await ouvre(p, { base: Object.assign(await copiee(), { prog: prog0 }) }); await clic(p, '#goB'); const id = await lieu(p);
   const modif = async v => { await p.evaluate(id => CVT.editeur(id), id); await sleep(300); await met(p, '#edF [name="short"]', v); await geste(p, '#edF', 'requestSubmit'); await sleep(600); };
