@@ -431,7 +431,7 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 - Publier les annonces, gérer le lien visiteur, retirer quelqu'un de l'équipage.
 - ✅ v2.3.0 (#80) : tout ce que lui seul peut faire porte un liseré doré et ⚓, expliqué une fois dans Équipage. Ce que l'auteur d'une idée ou d'une résa peut faire aussi ne le porte pas.
 - ✅ v2.20.2 (#340, 26/12/2026) : au carnet aussi. Portent le repère « Publier », « Publier les N », « Écarter », pour un souvenir publié « Modifier », « Enregistrer », « Retirer le lieu » et « Retirer du carnet », le « Publier » de sa feuille d'ajout, l'« Enregistrer » de la météo, et au livre de bord « On est là », « ＋ Noter », « Retirer » et « Enregistrer ». Modifier ou retirer une proposition ne le porte pas : son auteur le peut.
-- 🧪 v3.3.3 (#371, 28/12/2026) : si la proposition qu'il corrige est publiée depuis un autre appareil, « Enregistrer » prend le repère aussitôt, sans effacer la saisie.
+- 🧪 v3.3.4 (#371, 28/12/2026) : si la proposition qu'il corrige est publiée depuis un autre appareil, « Enregistrer » prend le repère aussitôt, sans effacer la saisie.
 
 **Comment on le devient**
 - ✅ Par un lien skipper, à garder pour soi.
