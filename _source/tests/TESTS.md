@@ -1080,5 +1080,5 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 28/12/2026 | v3.2.0 | Barre du bas partout (#510), messages de l’accueil (#416), super badges (#355), filtre des idées (#449) : E5100, E5101, E4160, E4490, U4490 nouveaux ; unitaires, suites des voyages et essais touchés rejoués ; la série complète passe sur GitHub à la recette. |
 | 28/12/2026 | v3.3.0 | Présentation à passer page par page (#514) : E5141, E5142 nouveaux ; E3461, E3463 à E3466, E1 et les essais qui fermaient la présentation la parcourent d’abord ; E3464 ajoute le téléphone couché. |
 | 28/12/2026 | v3.3.1 | Chercher un lieu depuis une idée sans jour (#330) : E330 nouveau (échoue avec l’ancien code) ; E327 et unitaires rejoués. |
-| 28/12/2026 | v3.3.2 | Carte de « Mes voyages » coupée en ligne droite (#522) : U5220, U5221 nouveaux (U5221 échoue avec les anciennes côtes) ; voyages-e2e.js et unitaires rejoués. |
+| 28/12/2026 | v3.3.3 | Carte de « Mes voyages » coupée en ligne droite (#522) : U5220, U5221 nouveaux (U5221 échoue avec les anciennes côtes) ; voyages-e2e.js et unitaires rejoués. |
 | 28/12/2026 | v3.3.2 | Restes de l'aperçu d'une photo du bateau (#383) : E3830 nouveau (échoue avec l'ancien code) ; E2990 et E3610 rejoués en local, le reste par GitHub. |

@@ -4,8 +4,10 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.1.0
 
-## 3.3.2 · 28/12
+## 3.3.3 · 28/12
 - Voyages passés : sur la carte sans réseau, les terres vont jusqu'aux bords, sans coupure en ligne droite. Avec un seul endroit, la carte montre toute sa région.
+
+## 3.3.2 · 28/12
 - Photos du bateau, pour le skipper : pendant l'aperçu, ouvrir un autre lien demande d'abord, le clavier reste sur un bouton et le message d'attente s'efface.
 
 ## 3.3.1 · 28/12
