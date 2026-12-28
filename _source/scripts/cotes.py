@@ -12,7 +12,7 @@ choisie une fois pour toutes, jamais les voyages de quelqu'un (le dépôt est pu
 import json, math, os, sys
 
 # (sud, nord, ouest, est, écart toléré en degrés) : la première zone qui contient le point l'emporte
-ZONES = [(30, 52, -12, 37, 0.007),   # Méditerranée et Manche : environ 600 m
+ZONES = [(30, 52, -12, 37, 0.007),   # Méditerranée et Manche : environ 700 m
          (20, 66, -30, 45, 0.06)]    # reste de l'Europe et ses abords
 AILLEURS = 0.2                        # reste du monde : la silhouette suffit
 SUD = -60                            # plus bas (Antarctique) : jamais cadré
@@ -51,14 +51,14 @@ def fabriquer(geojson):
     for f in geojson['features']:
         g = f['geometry']
         for poly in ([g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']):
-            r = poly[0]  # contour seul : les rares mers intérieures ne sont pas creusées
+            r = poly[0]  # contour seul : les mers intérieures (Caspienne) ne sont pas creusées
             xs, ys = [p[0] for p in r], [p[1] for p in r]
             if max(ys) < SUD:
                 continue
             # une île trop petite pour se voir n'alourdit pas la page ; au loin on garde tout de même celles
             # d'une vingtaine de kilomètres (Antilles…), et leur forme : jamais un écart de plus d'un huitième de l'île
             taille = max(max(xs) - min(xs), max(ys) - min(ys))
-            if taille < min(4 * min(tolerance(x, y) for x, y in r), 0.2):
+            if taille < min(min(tolerance(x, y) for x, y in r), 0.2):  # un îlot plus petit que le trait
                 continue
             r = simplifier([(p[0], p[1]) for p in r], taille / 8)
             if len(r) >= 4:
