@@ -4462,6 +4462,22 @@ T('E340', 'Carnet : les boutons que seul le skipper a portent le liseré doré e
   ok(e.liste === 'edit,no' && e.prop === 'edit,no' && e.publie === '' && e.envoi === 'envoi' && e.corr === 'envoi' && !(await e.p.$('#cnB .skm')), 'équipier : ' + [e.liste, e.prop, e.publie, e.envoi, e.corr].join(' | '));
   return e.p;
 });
+T('E371', 'Carnet : publiée ailleurs pendant sa correction, « Enregistrer » prend le repère du skipper, la saisie reste (#371)', async () => {
+  const db = { crew: CREW, carnetp: { p1: { day: 'dim', text: 'Mot', img: '', by: 'lea', at: 1 } } };
+  const p = await page(); await open(p, { sk: true, me: 'fran', db }); await carnet(p); await jourC(p, 'dim');
+  await p.$eval('#cnB [data-cnid="p1"]', e => e.click()); await sleep(300); await p.$eval('#cnV [data-act="edit"]', e => e.click()); await sleep(400);
+  const repere = () => p.$eval('#cnB form[data-f="carnet"] .acts .btn', e => e.classList.contains('skm') && getComputedStyle(e, '::before').content.includes('⚓'));
+  ok(!(await repere()), 'repère sur une proposition encore en attente');
+  await p.click('#cnB textarea[name="text"]'); await p.keyboard.press('End'); await p.type('#cnB textarea[name="text"]', ' corrigé');
+  /* un autre appareil publie : rien n'est touché ici */
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('ion27db:demo')); d.carnet = { p1: d.carnetp.p1 }; d.carnetp = {}; localStorage.setItem('ion27db:demo', JSON.stringify(d)); dispatchEvent(new StorageEvent('storage', { key: 'ion27db:demo' })); }); await sleep(800);
+  ok(await repere(), 'pas de repère après la publication');
+  ok((await p.$eval('#cnB textarea[name="text"]', e => e.value)) === 'Mot corrigé' && await p.evaluate(() => document.activeElement.name === 'text'), 'saisie ou curseur perdus');
+  await shot(p, 'E371');
+  await p.$eval('#cnB form[data-f="carnet"] .acts .btn', e => e.click()); await sleep(600);
+  ok((await base(p)).carnet.p1.text === 'Mot corrigé', 'correction non écrite au carnet');
+  return p;
+});
 T('E3155', 'Carnet à 100 photos : rien n\'est dessiné tant qu\'il est fermé, la semaine ne montre qu\'une photo par jour (#315)', async () => {
   const jpg = 'data:image/jpeg;base64,' + fs.readFileSync('photos/' + fs.readdirSync('photos').filter(f => /\.jpe?g$/.test(f))[0]).toString('base64').slice(0, 20000);
   const carnetDB = {}; for (let i = 0; i < 100; i++) carnetDB['x' + i] = { day: ['sam', 'dim', 'lun', 'mar', 'mer', 'jeu', 'ven'][i % 7], text: '', img: jpg, by: 'paul', at: i + 1 };
