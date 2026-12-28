@@ -5481,7 +5481,7 @@ const carteRare = (id, tailles) => async () => {
     await p.addStyleTag({ content: '*{font-family:"DejaVu Sans",Verdana,sans-serif!important}' }); await p.evaluate(() => window.dispatchEvent(new Event('resize'))); await sleep(500); };
   for (const [w, h] of tailles) {
     const ou = w + '×' + h;
-    await neuf(w, h); await loupe(p); await sleep(500); await note(ou + ' placer');
+    await neuf(w, h); await note(ou + ' rien'); await loupe(p); await sleep(500); await note(ou + ' placer');
     await poser(); if (!(await vis(p, '#xpB'))) bad.push(ou + ' : point non posé'); await note(ou + ' autour');
     await filtre('resto'); await note(ou + ' autour, filtre');
     await neuf(w, h); await p.$eval('#gpsB', e => e.click()); await sleep(1500); await note(ou + ' position'); await loupe(p); await sleep(500); await note(ou + ' position puis placer'); await poser(); await note(ou + ' position puis autour');
