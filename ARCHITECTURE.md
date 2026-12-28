@@ -1,6 +1,8 @@
 # Architecture de l'appli
 
-État au **28/12/2026**. Version de l'équipage : **v3.3.1** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
+État au **28/12/2026**. Version de l'équipage : **v3.3.10** ✅ ; la recette peut être en avance (voir le [journal des versions](CHANGELOG.md), qui dit aussi ce qui est arrivé à chaque version).
+
+Arrivé avec la 3.3.10 (depuis la 3.3.1) : des correctifs seulement (carte sur petit écran, feuille de route datée de la réception du programme, adresses saisies, ordre des résas, aperçu des photos du bateau, nouvelle photo d'une escale), sans règle ni donnée nouvelle.
 
 Arrivé avec la 3.3.1 (depuis la 3.1.0) : les statuts et « Qui a accès » des voyages passés, l'album chiffré, le bateau d'un voyage à venir, « Mes réglages », la barre du bas sur tous les écrans, et les quatre pages de la première ouverture passées une à une.
 

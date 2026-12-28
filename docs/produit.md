@@ -1,6 +1,6 @@
 # Produit
 
-État au 28/12/2026. En service chez l'équipage : v3.3.1.
+État au 28/12/2026. En service chez l'équipage : v3.3.10.
 
 ## En une phrase
 
@@ -72,6 +72,8 @@ Depuis les versions 3.2.0 à 3.3.1 :
 - la page « Le bateau » d'un voyage à venir ;
 - un jeu de manœuvre « Arriver au quai », un filtre des idées, les super badges sous chaque prénom ;
 - à la première ouverture, les quatre pages se passent une à une.
+
+Depuis les versions 3.3.5 à 3.3.10 : des correctifs seulement. La feuille de route donne la date à laquelle le programme a été reçu, la carte se touche mieux sur très petit écran, et un lien saisi qui ne peut pas être gardé est signalé.
 
 ## Ce qui est dehors
 

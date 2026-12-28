@@ -2,7 +2,7 @@
 
 Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle version, la plus récente en haut. L'appli affiche ce fichier quand on touche le numéro de version.
 
-Dans la vraie appli : 3.3.1
+Dans la vraie appli : 3.3.10
 
 ## 3.3.10 · 28/12
 - Feuille de route : elle donne la date à laquelle le programme a été reçu, et ne dit plus « à jour » quand le Wi-Fi n'a peut-être plus Internet.
