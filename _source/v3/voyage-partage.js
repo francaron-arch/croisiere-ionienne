@@ -16,7 +16,7 @@ function vyPaDessine(){if(!vyPaVue())return;const c=document.activeElement,f=c&&
 async function vyPaCharge(){const P=VYE.pa,B=vyBase();if(!P)return;P.etat="charge";P.msg="";vyPaDessine();
   try{if(!B)throw voyErreur("reseau");P.tous=await voyAppel(B.tousAcces());
     /* les demandes reçues par le lien ; illisibles (règles pas encore publiées) : l'écran reste utilisable */
-    if((vyHaut()||{}).vue==="partage"&&VYE.v)try{P.dem=await voyAppel(B.demandes(VYE.v.id))}catch(_){P.dem=[]}
+    if((vyHaut()||{}).vue==="partage"&&VYE.v)try{P.dem=porteFiches(await voyAppel(B.demandes(VYE.v.id)))}catch(_){P.dem=[]}
     P.etat="ok";if((vyHaut()||{}).vue==="partage"&&VYE.v&&P.tous.some(x=>x.v===VYE.v.id))vyPaQui(VYE.v.id,P.tous)}catch(e){P.etat=e&&e.code==="quota"?"quota":e&&e.code==="reseau"?"reseau":"panne"}
   if(VYE.pa===P)vyPaDessine()}
 function vyPaOuvre(e){VYE.pa={tous:null,etat:"charge",msg:"",saisie:"",doute:"",demande:null,remis:null,occupe:false};vyVa(e);vyPaCharge()}
@@ -75,7 +75,7 @@ function vyPartageHtml(){const v=VYE.v,P=VYE.pa;if(!v||!P)return"";
   h+='<h3>Peuvent ouvrir ('+L.length+')</h3>'+(L.length?'<ul class="vyacc">'+L.map(x=>'<li><span>'+(x.n?'<b>'+esc(x.n)+'</b><br>':"")+esc(x.a)+'</span><button class="btn s sm" data-vy="pa-st" data-id="'+esc(x.id)+'"'+(P.occupe?" disabled":"")+' aria-label="Statut de '+esc(x.a)+' : '+VY_STATUT[voyStatut(x.s)][1]+'. Toucher pour changer">'+VY_STATUT[voyStatut(x.s)].join(" ")+'</button><button class="btn s sm" data-vy="pa-ote" data-id="'+esc(x.id)+'" aria-label="Retirer '+esc(x.a)+'"'+(P.occupe?" disabled":"")+'>Retirer</button></li>').join("")+'</ul>':'<p class="hint2">Personne pour l\'instant : toi seul le vois.</p>');
   if(P.remis&&P.remis.v===v.id)h+='<p class="hint2" role="status">Accès retiré. <button class="btn s sm" data-vy="pa-rem"'+(P.occupe?" disabled":"")+'>Remettre</button></p>';
   h+=P.demande?vyPaRappel(P):vyPaQuoi(P)+vyPaChamp(P,"Donner l'accès");
-  if(v.fiche.etat==="complet")h+='<button class="btn vybc" data-vy="lien-env" data-id="'+esc(v.id)+'">Envoyer le lien</button><p class="hint2">Il ouvre ce voyage après connexion avec Google, avec une adresse ci-dessus ; les autres peuvent te demander à le lire. C\'est toi qui l\'envoies, l\'appli n\'écrit à personne.</p>'+vyLienTexte(v.id);
+  if(v.fiche.etat==="complet")h+='<button class="btn vybc" data-vy="lien-env" data-id="'+esc(v.id)+'">Envoyer le lien</button><p class="hint2">Il ouvre ce voyage après connexion avec Google, '+(L.length?', avec une adresse ci-dessus. Les autres peuvent te demander à le lire.':'. La personne peut alors te demander à le lire.')+' C\'est toi qui l\'envoies, l\'appli n\'écrit à personne.</p>'+vyLienTexte(v.id);
   return h+'<button class="btn s vybc" data-vy="pa-act">Actualiser</button><p class="hint2">Un accès retiré ferme le voyage tout de suite. Une copie gardée sur un téléphone s\'efface quand il retrouve du réseau : un téléphone jamais reconnecté garde sa copie.</p>'}
 
 /* ---------- par personne ---------- */

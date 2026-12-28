@@ -14,18 +14,23 @@ export function porteApi(db,auth,K){
     lu=async p=>{try{const s=await delai(getDocFromServer(at(p)));return s.exists()?s.data():null}catch(_){return undefined}},
     u=()=>auth.currentUser,
     compte=()=>{const x=u(),p=x&&x.providerData.find(p=>p.providerId==="google.com");return p||null},
-    mel=()=>{const p=compte();return p&&p.email?p.email.toLowerCase():""};
+    /* l'adresse DU JETON, vérifiée : c'est elle que les règles comparent, pas celle que le fournisseur annonce */
+    mel=async neuf=>{const x=u();if(!x||!compte())return"";const c=(await delai(x.getIdTokenResult(!!neuf))).claims;
+      return c.email_verified===true&&typeof c.email==="string"?c.email.toLowerCase():""};
   return{
+    /* propriétaire du voyage : lu en direct, sans attendre que l'appli connaisse mon rôle. null : illisible */
+    async proprio(){const d=await lu("trips/"+K+"/meta/owner");return d===undefined?null:!!d&&!!u()&&d.uid===u().uid},
     /* « absente » quand les règles d'avant refusent le chemin, comme pour le propriétaire */
     async etat(){try{const s=await delai(getDocFromServer(at(P)));if(!s.exists())return"absente";const e=s.data().etat;return["off","prepare","on"].includes(e)?e:"off"}catch(e){return refus(e)?"off":"inconnue"}},
     google:()=>!!compte(),
     prenomGoogle(){const p=compte();return p&&p.displayName?String(p.displayName).trim().split(/\s+/)[0].slice(0,24):""},
     /* {membre: true|false|null (pas de réponse), banni: true|false} */
-    async moi(){const m=mel();if(!m)return{membre:false,banni:false};
+    async moi(){if(!compte())return{membre:false,banni:false};let m="";try{m=await mel()}catch(_){return{membre:null,banni:false}}
+      if(!m)return{membre:false,banni:false};
       const[f,b]=await Promise.all([lu(P+"/membres/"+u().uid),lu(P+"/bannis/"+await sha(m))]);
       return{membre:f===undefined?null:!!f&&f.a===m,banni:!!b}},
     /* code : celui du lien, "" sans code. Erreur : {code:"lien"} (lien coupé ou périmé), {code:"banni"} */
-    async entrer(code){const m=mel();if(!m)throw{code:"google"};await u().getIdToken(true);
+    async entrer(code){const m=await mel(true);if(!m)throw{code:"google"};
       const ref=at(P+"/membres/"+u().uid),deja=await lu(P+"/membres/"+u().uid);
       if(deja&&deja.a===m)return;
       try{if(deja)await delai(deleteDoc(ref));await delai(setDoc(ref,{a:m,at:serverTimestamp(),i:String(code||"").slice(0,64)}))}
@@ -37,7 +42,8 @@ export function porteApi(db,auth,K){
     /* le skipper : la porte s'ouvre toute seule à sa première visite, jamais par-dessus un « off » posé à la main.
        Le code d'abord : sans lui personne ne s'inscrit. "" laisse entrer les liens déjà envoyés. */
     async ouvrir(){if(await lu(P)!==null)return false;
-      if(await lu(P+"/prive/code")===null)await delai(setDoc(at(P+"/prive/code"),{code:""}));
+      const c=await lu(P+"/prive/code");if(c===undefined)return false; /* pas de réponse : jamais de porte sans code */
+      if(c===null)await delai(setDoc(at(P+"/prive/code"),{code:""}));
       await delai(setDoc(at(P),{etat:"on"}));return true},
     async membres(){const s=await delai(getDocsFromServer(collection(db,P+"/membres")));return s.docs.map(d=>({uid:d.id,...d.data()}))},
     /* retirer : toutes les fiches de cette adresse, et l'adresse bannie, d'un seul envoi */

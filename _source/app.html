@@ -145,7 +145,7 @@ try{const h=location.hash,g=k=>localStorage.getItem(k);if(/[#&]k=/.test(h)||!(/[
 (function(){
   const KEY="ion27:log",MAX=300;let L=[];try{L=JSON.parse(localStorage.getItem(KEY))||[]}catch(_){L=[]}
   /* ni clé de lien, ni chemin de base (il contient la clé du voyage) dans le journal */
-  const mask=s=>String(s).replace(/([#&?](k|s|v|i|h)=)[\w-]+/gi,"$1•••").replace(/\b(trips|pub|portes)(\/|%2F)[\w-]+/gi,"$1$2•••");
+  const mask=s=>String(s).replace(/([#&?](k|s|v|i|h)=)[\w-]+/gi,"$1•••").replace(/\b(trips|pub|portes)(\/|%2F)[\w-]+/gi,"$1$2•••").replace(/\b(comptes(?:\/|%2F)[\w-]+(?:\/|%2F)voyages(?:\/|%2F))[\w-]+/gi,"$1•••");
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(L.slice(-MAX)))}catch(_){}};
   const fmt=a=>a.map(x=>{if(x instanceof Error)return x.name+": "+x.message+(x.stack?"\n"+x.stack.split("\n").slice(1,4).join("\n"):"");if(x&&typeof x==="object"){try{return JSON.stringify(x).slice(0,400)}catch(_){return String(x)}}return String(x)}).join(" ");
   /* Une ligne : [heure, niveau, texte complet (reste sur le téléphone), texte à joindre à un souci, voyage].

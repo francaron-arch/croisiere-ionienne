@@ -342,6 +342,8 @@ function porteSuite({porte,google,membre,banni,proprio}){
 /* Les messageries qui ouvrent les liens dans leur propre navigateur, où Google refuse souvent de se connecter.
    WhatsApp ne se reconnaît pas. */
 function dansMessagerie(ua){return/FBAN|FBAV|Instagram|\bLine\//.test(String(ua||""))}
+/* Les fiches de l'entrée (inscrits, retirés, demandes) : une adresse et un prénom, bornés ; le reste est écarté. */
+function porteFiches(L){return(Array.isArray(L)?L:[]).filter(x=>x&&typeof x.a==="string"&&x.a&&x.a.length<=254).map(x=>({id:String(x.id||x.uid||"").slice(0,128),a:x.a,n:typeof x.n==="string"?x.n.slice(0,40):""}))}
 /* La clé d'un lien visiteur collé au même endroit : on ouvre la vitrine au lieu de refuser (#282). */
 function parseVitrine(v){const m=/[#&]v=([a-z0-9_-]+)/i.exec(String(v||""));return m?m[1].replace(/[-_]+$/,""):""}
 /* Ce lien ne mène-t-il à aucun voyage (#282) ? Une clé coupée se lit sans erreur et rend des dossiers vides. Oui
@@ -361,8 +363,8 @@ const pasRelie=o=>!o.vis&&(!o.tk||!!o.recette&&String(o.tk).startsWith("essai-")
 
 /* Lien touché alors que l'appli est déjà ouverte (#149) : mène-t-il ailleurs que là où l'on est ?
    ici = {k,s,v} : voyage, code skipper et vitrine ouverts en ce moment. */
-function otherLink(hash,ici){const q=new URLSearchParams(String(hash||"").replace(/^#/,"")),k=q.get("k"),s=q.get("s"),v=q.get("v");
-  return k?k!==ici.k||!!(s&&s!==ici.s):!!v&&v!==ici.v}
+function otherLink(hash,ici){const q=new URLSearchParams(String(hash||"").replace(/^#/,"")),k=q.get("k"),s=q.get("s"),v=q.get("v"),i=q.get("i");
+  return k?k!==ici.k||!!(s&&s!==ici.s)||!!(i&&i!==ici.i):!!v&&v!==ici.v}
 /* Vitrine à ouvrir : celle du lien, sinon la dernière gardée si ce téléphone n'est d'aucun équipage. */
 const visKey=(k,v,myK,myV)=>k?null:v||(myK?null:myV||null);
 /* Aperçu « comme mes proches » (#31) : un lien visiteur marqué ap=1 n'est un aperçu que sur un

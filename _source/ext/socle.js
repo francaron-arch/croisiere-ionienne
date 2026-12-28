@@ -98,7 +98,7 @@ if(window.DBG&&TK)DBG.voyage(tagVoyage(TK)); /* les lignes du journal sont rang�
 if(QS.get("k")){LS.set("ion27:k",TK);if(QS.get("s"))LS.set("ion27:s:"+TK,QS.get("s"));if(QS.get("i"))LS.set("ion27:i:"+TK,QS.get("i"))}
 /* Lien touché alors que l'appli est ouverte : le navigateur ne change que la fin de l'adresse, sans
    recharger. On recharge nous-mêmes, après accord si une saisie est en cours (refus : on revient). */
-const linkElsewhere=()=>coAilleurs(location.hash,{k:TK,s:SKC,v:VK});
+const linkElsewhere=()=>coAilleurs(location.hash,{k:TK,s:SKC,v:VK,i:LS.get("ion27:i:"+TK)});
 /* VZ.pre : photo du bateau en aperçu, pas encore envoyée (#383) */
 const typing=()=>!!(VZ&&VZ.pre)||(S.editing&&SALE)||!!(XP&&XP.from&&XP.brouillon&&XP.sale)||!!S.placing||cnDirty()||cnBordChange()||["crewP","infoP","retM"].some(id=>$(id)&&dirtyForms($(id)).length);
 const HASH0=location.hash;
@@ -190,7 +190,7 @@ function makeLocal(K){
     async getOwner(){if(LS.get("ion27:noowner")==="1")return undefined/* tests : rôle illisible */;return db.meta&&db.meta.owner?db.meta.owner.uid:null},
     /* essais de l'entrée avec Google (#535) : la porte du faux Firebase, seulement si l'essai la demande */
     porte:LS.get("ion27:porte-essai")!=="1"?undefined:(()=>{const G=()=>LS.get("ion27:gg")==="1",MEL="camille@example.com",P=()=>(db.porte=db.porte||{etat:"absente",code:null,membres:{},bannis:{}});
-      return{async etat(){load();return P().etat},google:G,prenomGoogle:()=>G()?"Camille":"",
+      return{async proprio(){load();return!!db.meta&&!!db.meta.owner&&db.meta.owner.uid===uid},async etat(){load();return P().etat},google:G,prenomGoogle:()=>G()?"Camille":"",
         async moi(){load();return{membre:!!P().membres[uid],banni:!!P().bannis[MEL]}},
         async entrer(i){load();const p=P();if(p.bannis[MEL])throw{code:"banni"};if(p.code===null||String(i||"")!==p.code)throw{code:"lien"};p.membres[uid]={uid,a:MEL};save()},
         async nommer(n){load();if(P().membres[uid]){P().membres[uid].n=n;save()}},async noter(){},async codeLire(){return P().code},async changer(){LS.set("ion27:gg",null)},

@@ -304,6 +304,8 @@ T('E5351', 'Entrée par le lien (#535) : pleine page tout de suite, sans nom de 
   ok(!(await poOuverte(p)), 'la porte reste fermée après Google');
   ok(await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('ion27db:demo')).porte.membres).length === 1), 'pas inscrit');
   ok((await p.$eval('#whoF input', e => e.value).catch(() => null)) === 'Camille', 'prénom non prérempli');
+  await p.$eval('#whoF', f => f.requestSubmit()); await sleep(600);
+  ok(await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ion27db:demo')).porte.membres)[0].n === 'Camille'), '« Sans prénom » dans la liste');
   await shot(p, 'E5351-prenom'); return p;
 });
 T('E5352', 'Entrée par le lien (#535) : lien coupé, puis adresse retirée : message clair, rien n\'est inscrit', async () => {
@@ -320,7 +322,8 @@ T('E5353', 'Entrée par le lien (#535) : déjà dans l\'équipage, on se connect
   ok(await poOuverte(p) && /Pourquoi Google/.test(await txt(p, '#porte')), 'pas de demande de connexion');
   await po(p, 'google'); await sleep(3500);
   ok(!(await poOuverte(p)), 'reste fermée'); ok(await p.evaluate(() => localStorage.getItem('ion27:me:demo') === 'paul'), 'prénom perdu');
-  await porteOuvre(p, { porte: 'off', me: 'paul' }); ok(!(await poOuverte(p)), 'porte off : demande quand même'); return p;
+  await porteOuvre(p, { porte: 'off', me: 'paul' }); ok(!(await poOuverte(p)), 'porte off : demande quand même');
+  await porteOuvre(p, { porte: 'off' }); ok(!(await poOuverte(p)), 'porte off : un nouveau téléphone reste enfermé'); return p;
 });
 T('E5354', 'Skipper (#535) : la porte s\'allume seule ; « Qui a accès » retire et coupe le lien', async () => {
   const p = await page(); await porteOuvre(p, { sk: true, me: 'francois', wait: 1500 });

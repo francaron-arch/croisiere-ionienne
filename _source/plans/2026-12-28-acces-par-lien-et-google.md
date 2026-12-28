@@ -22,7 +22,7 @@ Un équipier reçoit un lien, comprend l'appli, se connecte avec Google et entre
 - Données : tout à part, sous `portes/<clé>` (état, code du lien, membres, bannis), que les règles d'avant refusent. Aucun bouton (François, 28/12) : l'appli du skipper allume l'entrée Google à sa première ouverture. Le code du lien n'est lisible que du skipper et des membres ; sans code enregistré, personne ne s'inscrit.
 - Voyages passés : une demande sous le voyage, que seul son propriétaire liste.
 - Règles à coller par François. La vraie appli d'aujourd'hui marche tant que l'entrée n'est pas allumée.
-- Sauvegarde : ni membres, ni bannis, ni code, ni demandes ; l'état de la porte seul.
+- Sauvegarde : ni membres, ni bannis, ni code, ni demandes, ni état de la porte (changé au code : la porte se rallume à la visite du skipper).
 - Reprise : les équipiers déjà entrés se connectent une fois et gardent prénom, votes et ajouts. Ordre : règles collées (sans effet), mise en production, ouverture par le skipper. L'équipage est prévenu avant d'ouvrir l'appli avec du réseau.
 - Retour arrière : entrée remise à « off » dans la base d'abord, ensuite l'appli d'avant, les règles en dernier.
 
