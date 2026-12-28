@@ -5334,6 +5334,18 @@ T('E330', 'Chercher un lieu depuis une idée sans jour : la saisie en attente d\
   ok((await val('day')) === '' && (await val('note')) !== 'Ma note', 'ancienne saisie mêlée : jour ' + await val('day'));
   return p;
 });
+T('E520', 'Chercher un lieu sans réseau depuis une idée neuve sans jour : on reste sur l\'idée, la saisie est gardée et le message dit pourquoi (#520)', async () => {
+  const p = await page(); await open(p, { me: 'paul', db: DBE() }); await enter(p);
+  const questions = []; p.removeAllListeners('dialog'); p.on('dialog', d => { questions.push(d.message()); d.accept(); });
+  await crew(p, 'ideas'); await propo(p, '[data-a="newIdea"]'); await sleep(600); ok(await has(p, '#ideaF'), 'idée sans jour non ouverte');
+  await p.type('#ideaF [name="t"]', 'Glace');
+  await p.setOfflineMode(true); await sleep(300); await p.$eval('#ideaF [data-a3="explore"]', e => e.click()); await sleep(600);
+  ok(!(await has(p, '#xpQ')) && (await has(p, '#ideaF')) && (await p.$eval('#ideaF [name="t"]', e => e.value)) === 'Glace', 'hors ligne : saisie perdue');
+  ok(!questions.length, 'question posée : ' + questions.join(' | '));
+  ok(/Sans réseau, pas de recherche/.test(await txt(p, '#toast')), 'refus non dit');
+  await p.setOfflineMode(false); await sleep(300);
+  return p;
+});
 T('E325', 'Skipper : la fiche d\'un resto, d\'une activité ou d\'une escale n\'a qu\'une liste « Jour », et le jour choisi est gardé (#325)', async () => {
   const resto = { t: 'Taverne du port', cat: 'resto', day: 'lun', la: 38.45, lo: 20.69, by: 'paul', at: 1, likes: {} };
   const p = await page(); await open(p, { me: 'fran', sk: true, db: { ...DBE(), crew: CREW, ideas: { m1: resto } } }); await enter(p); await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="lun"]'); await sleep(600);
