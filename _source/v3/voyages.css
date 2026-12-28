@@ -162,3 +162,6 @@ body:has(#hiA) :is(#whoM,#nvM,#instM){display:none!important}
   #splash #accP h1,.accR #splash #lienH h1{font-size:24px;max-width:none}#accP h1 br{display:none}
   #accP{gap:6px}#accPL .accv+.accv{display:none}#accPL .accv{min-height:0;padding:4px 8px}#accPL .accv img,#accPL .accv i{width:36px;height:36px}
 }
+
+/* coller la réponse d'une IA (#391) */
+.vyia{display:block;margin:10px 0}.vyia textarea{width:100%;box-sizing:border-box}

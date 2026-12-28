@@ -168,6 +168,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U3201 | La 3.0 dans la vraie appli (#461) : tous ses fichiers y sont, sans interrupteur ni outil d'essai ; la connexion des voyages ne s'ouvre pas au lancement ; la démo n'en porte rien | unit |
 | U3202 | « Vérifier mon compte » : oui, non ou illisible pour chaque point ; la vraie appli ne parle ni de recette ni d'un autre voyage | unit |
 | U4660 | Ouverture de secours : les repères de la 3.0 sont dans la page, ce qui reste ne porte aucune de ses fonctions et se lit ; la démo n'a rien de tout cela (#466) | unit |
+| U3910 | Un voyage exporté pour une IA se relit à l’identique sous une clé neuve ; bavardage ignoré (#391) | unit |
 | U472 | Vote : le même choix écrit deux fois ne compte qu'une fois, tel qu'écrit d'abord (#472) | unit |
 | U2820 | Lien d'invitation : faux seulement si la base a tout dit vide, sans propriétaire, et jamais pour un skipper ; clé d'un lien visiteur (#282) | unit |
 | U2821 | Lien pas encore vérifié : on note ce que le téléphone ouvrait, on y revient s'il est faux (#282) | unit |
@@ -629,6 +630,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 
 | N° | Vérification | Type |
 |---|---|---|
+| E3910 | Import : la réponse d’une IA collée entre sans photos, après aperçu ; export du voyage (#391) | auto (voyages-e2e.js) |
 | E3961 | Import : aperçu avant tout envoi, envoi, bilan ; les images parties ne portent ni position, ni tampon, ni octets en trop ; toutes fermées (#396) | auto (voyages-e2e.js) |
 | E3962 | Import coupé par le réseau : pause dite à l'écran, voyage « inachevé » invisible d'un désigné, reprise sans doublon jusqu'à « Complet » (#396) | auto (voyages-e2e.js) |
 | E3963 | Relance sur un voyage complet : prévenu avant, « Ne rien changer » ne change rien ; « Remplacer » garde les droits et retire ce qui a disparu du fichier (#396) | auto (voyages-e2e.js) |

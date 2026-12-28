@@ -104,6 +104,19 @@ const TESTS = [];
 const T = (id, name, fn) => TESTS.push({ id, name, fn });
 
 /* =================== IMPORT (ticket 396) =================== */
+T('E3910', 'Import : la réponse d\'une IA collée entre après aperçu, sans photos ; le voyage s\'exporte en texte (#391)', async () => {
+  const p = await page(); await ouvre(p); await mesVoyages(p); await clic(p, '[data-vy="importer"]');
+  const v = INV.voyage(), rep = 'Voici :\n```json\n' + JSON.stringify({ format: 1, voyage: v.voyage, jours: v.jours, lieux: v.lieux }) + '\n```';
+  await p.$eval('#vyColle', (e, t) => { e.value = t; }, rep); await clic(p, '[data-vy="imp-colle"]');
+  await attend(p, () => VYT.E.imp && VYT.E.imp.etat === 'apercu', 'aperçu');
+  ok(!Object.keys((await etat(p)).voyages).length, 'écrit avant « Importer »'); await sansDebord(p, 'aperçu d\'un texte');
+  await clic(p, '[data-vy="imp-go"]'); await fini(p); ok(/Complet/.test(await txt(p, '#vyB')), 'bilan');
+  await clic(p, '#vyB [data-vy="ouvrir"]', 800);
+  await p.evaluate(() => { window.DL = []; window.confirm = () => true; HTMLAnchorElement.prototype.click = function () { if (this.download) window.DL.push(this.download); }; });
+  await clic(p, '#vyB [data-vy="exporter"]'); ok((await p.evaluate(() => window.DL.join())) === 'voyage-pour-ia.txt', 'export sans fichier');
+  return p;
+});
+
 T('E3961', 'Import : aperçu avant tout envoi, envoi, bilan ; les images parties ne portent ni position, ni tampon, ni octets en trop ; toutes fermées', async () => {
   const p = await page(); await ouvre(p); await mesVoyages(p);
   ok(await vis(p, '[data-vy="importer"]'), 'bouton d\'import absent pour le skipper');
