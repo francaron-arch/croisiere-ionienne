@@ -1,7 +1,7 @@
 //~ « Ce qui sert » (#238) : l'écran du skipper, ses lectures et ce que le téléphone garde.
 
 /* ---------- « Ce qui sert » (#238) ----------
-   Réservé au skipper. Équipage et Jeu : calculés ici sur les données déjà reçues. Fonctions : totaux des semaines
+   Réservé au skipper. Équipage et Jeux : calculés ici sur les données déjà reçues. Fonctions : totaux des semaines
    closes, lus du serveur et gardés sur le téléphone (une semaine close ne change plus). Les calculs sont dans
    usage-regles.js (USR), les écrans dans usage-vues.js (USV). Une semaine pas reçue n'est jamais un 0. */
 let USVUE="resume",USRET="fonctions",USLU={},USETAT="",USEX=false,USLIT=false;
@@ -49,18 +49,18 @@ function usDessine(){if(!$("usP")||!on("usP"))return;if(!usPeut()){usFerme();ret
   const notes=[];
   if(USETAT==="lecture")notes.push('<p class="note">Lecture des semaines…</p>');
   if(USETAT==="ancien")notes.push(usNote("Semaines pas encore lisibles","Ferme puis rouvre l'appli avec du réseau pour finir sa mise à jour.","alerte"));
-  if(USETAT==="refus")notes.push(usNote("La base refuse de donner les semaines","Les nouvelles règles ne sont peut-être pas encore publiées. Équipage et Jeu marchent.","alerte"));
+  if(USETAT==="refus")notes.push(usNote("La base refuse de donner les semaines","Les nouvelles règles ne sont peut-être pas encore publiées. Équipage et Jeux marchent.","alerte"));
   /* rien reçu du tout : on ne sait pas combien de semaines existent, donc pas de nombre */
   else if(manquent&&USETAT!=="lecture"&&USETAT!=="ancien")notes.push(usNote(aucune?"Semaines pas reçues":manquent+(manquent>1?" semaines pas reçues":" semaine pas reçue"),aucune?"Rouvre cet écran avec du réseau.":"Elles ne comptent pas. Rouvre cet écran avec du réseau.","alerte"));
   /* semaines pas lues : ne pas dire qu'il n'y en a aucune */
   const inconnu=aucune&&!!(manquent||USETAT);
-  if(!USR.DOSSIERS.every(n=>GOT[n]))notes.push(usNote("Équipage et Jeu en attente","Les données de l'équipage ne sont pas encore toutes arrivées."));
+  if(!USR.DOSSIERS.every(n=>GOT[n]))notes.push(usNote("Équipage et Jeux en attente","Les données de l'équipage ne sont pas encore toutes arrivées."));
   if(ex)notes.push(usNote("Exemple : chiffres inventés","Ils servent à juger l'écran. Résumé et Fonctions ne parlent pas de ton équipage.","alerte"));
   notes.push(...T.alertes.map(([t,d])=>usNote(t,d,"alerte")));
   const sous=T.sem?"Semaines closes jusqu'à la "+USV.semaineDe(T.sem)+" · toi à part":(inconnu?"Semaines pas encore lues":"Aucune semaine close")+" · toi à part";
   const essai=usEssai()&&!USETAT?'<p><button class="btn s sm" data-usx>'+(USEX?"Cacher l'exemple":"Voir un exemple")+'</button></p>':"";
-  const tete=detail?"":'<h2 class="ust">Ce qui sert</h2><p class="note">'+USV.esc(sous)+'</p><nav class="usn">'+[["resume","Résumé"],["fonctions","Fonctions"],["equipage","Équipage"],["jeu","Jeu"]].map(([i,n])=>'<a href="#'+i+'"'+(USVUE===i?' aria-current="page"':'')+'>'+n+'</a>').join("")+'</nav>';
-  const corps=inconnu&&(USVUE==="resume"||USVUE==="fonctions")?'<p class="note">Rien à montrer tant que les semaines ne sont pas lues. Équipage et Jeu restent à jour.</p>':detail?USV.detail(T,detail):USV[["resume","fonctions","equipage","jeu"].includes(USVUE)?USVUE:"resume"](T);
+  const tete=detail?"":'<h2 class="ust">Ce qui sert</h2><p class="note">'+USV.esc(sous)+'</p><nav class="usn">'+[["resume","Résumé"],["fonctions","Fonctions"],["equipage","Équipage"],["jeu","Jeux"]].map(([i,n])=>'<a href="#'+i+'"'+(USVUE===i?' aria-current="page"':'')+'>'+n+'</a>').join("")+'</nav>';
+  const corps=inconnu&&(USVUE==="resume"||USVUE==="fonctions")?'<p class="note">Rien à montrer tant que les semaines ne sont pas lues. Équipage et Jeux restent à jour.</p>':detail?USV.detail(T,detail):USV[["resume","fonctions","equipage","jeu"].includes(USVUE)?USVUE:"resume"](T);
   const h=tete+notes.join("")+corps+essai,B=$("usB");if(B.innerHTML!==h)B.innerHTML=h}
 function usVa(v){if(v.startsWith("f-")&&!USVUE.startsWith("f-"))USRET=USVUE;USVUE=v;usDessine();$("usP").scrollTop=0;syncHist()}
 function usOuvrir(){if(!usPeut())return;USVUE="resume";USLU=usRelu();USETAT="";$("usP").classList.add("on");$("scrim").classList.add("on");usDessine();usLire();setTimeout(()=>$("usX").focus({preventScroll:true}),60)}
