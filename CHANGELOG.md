@@ -4,6 +4,9 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.3.1
 
+## 3.3.6 · 28/12
+- Carte, téléphone couché ou très petit : « autour d'un point » et « Ma position » ne couvrent plus de bouton, et leur texte se lit en entier.
+
 ## 3.3.5 · 28/12
 - « À quoi sert l’appli ? » se relit comme à la première ouverture : « Suivant », puis la croix à la quatrième page.
 - Carnet, pour le skipper : si la proposition qu'il corrige est publiée depuis un autre appareil, le bouton « Enregistrer » le signale aussitôt par son contour doré.

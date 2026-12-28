@@ -5418,6 +5418,38 @@ T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchen
   return p;
 });
 
+T('E326', 'Cas rares de la carte : sous la recherche autour d\'un point ou « Ma position » filtrée, chaque bouton se touche et tout le texte se lit (#326)', async () => {
+  const p = await page(); await p.ctx.overridePermissions(BASE, ['geolocation']); await p.setGeolocation({ latitude: 38.62, longitude: 20.70, accuracy: 12 });
+  /* ce qui est recouvert : un bouton pas touchable, une ligne de texte cachée, une escale sous un bouton */
+  const mesure = () => p.evaluate(() => { const R = e => e.getBoundingClientRect(), nom = e => e.id || (e.closest('[id]') || {}).id + ' ' + e.tagName.toLowerCase();
+    const bts = [...document.querySelectorAll('.mctl button,.mtl button,#gripRow button,#mapbox>#fltB,#xpB button,#placeB button')].filter(e => R(e).width);
+    const caches = bts.filter(b => [[.5, .5], [.5, .12], [.5, .88], [.12, .5], [.88, .5]].some(([x, y]) => !b.contains(document.elementFromPoint(R(b).left + R(b).width * x, R(b).top + R(b).height * y))))
+      .map(b => { const h = document.elementFromPoint(R(b).left + R(b).width / 2, R(b).top + R(b).height / 2); return nom(b) + (b.contains(h) ? ' (bord)' : ' < ' + (h ? nom(h) : 'hors écran')); });
+    const textes = [];
+    for (const box of ['gpsBox', 'xpBT', 'placeT'].map(i => document.getElementById(i))) { if (!box || !R(box).width) continue;
+      const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const g = document.createRange(); g.selectNodeContents(n);
+        for (const r of g.getClientRects()) for (const x of [.03, .25, .5, .75, .97]) { const h = document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2); if (!box.contains(h)) textes.push(box.id + ' < ' + (h ? nom(h) : 'hors écran')); } } }
+    const f = document.getElementById('fltB'), sous = [];
+    if (!f.hidden && f.offsetWidth && document.getElementById('gpsBox').hidden) for (const g of document.querySelectorAll('#ov g.mk[data-id]')) { if (g.dataset.id.startsWith('xp:')) continue; const i = g.querySelector('.ico') || g, r = R(i), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      for (const b of bts) { const c = R(b); if (x > c.left && x < c.right && y > c.top && y < c.bottom) sous.push(g.dataset.id + ' sous ' + nom(b)); } }
+    return [...new Set([...caches, ...textes, ...sous.map(s => 'escale ' + s)])]; });
+  const bad = [];
+  const note = async (ou) => { const m = await mesure(); if (m.length) { bad.push(ou + ' : ' + m.join(', ')); await shot(p, 'E326-' + ou.replace(/[^\w]+/g, '-')); } };
+  const filtre = async f => { await p.$eval('#legB', e => e.click()); await sleep(200); await p.$eval('#legend [data-flt="' + f + '"]', e => e.click()); await sleep(1200); };
+  const neuf = async (w, h) => { await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900); };
+  for (const [w, h] of [[667, 375], [844, 390], [568, 320], [360, 640], [320, 568], [920, 500]]) {
+    const ou = w + '×' + h;
+    await neuf(w, h); await loupe(p); await sleep(500); await note(ou + ' placer');
+    /* un endroit de la carte que rien ne couvre */
+    const pt = await p.evaluate(() => { const s = document.getElementById('map'), r = s.getBoundingClientRect(); for (let y = r.top + 20; y < r.bottom; y += 8) for (let x = r.left + r.width / 2; x < r.right - 20; x += 16) if (s.contains(document.elementFromPoint(x, y))) return [x, y]; return null; });
+    if (pt) await p.mouse.click(pt[0], pt[1]); await sleep(1800); if (!(await vis(p, '#xpB'))) bad.push(ou + ' : point non posé'); await note(ou + ' autour');
+    await filtre('resto'); await note(ou + ' autour, filtre');
+    for (const f of ['nuit', 'idea']) { await neuf(w, h); await filtre(f); await note(ou + ' filtre ' + f); await p.$eval('#gpsB', e => e.click()); await sleep(1500); await note(ou + ' position, filtre ' + f); }
+  }
+  ok(!bad.length, bad.join(' || '));
+  return p;
+});
+
 /* ---------- vraie carte par zone (#242) ---------- */
 const carteEtat = p => p.evaluate(async () => ({ vrai: document.getElementById('mapbox').classList.contains('vrai'), bouton: !document.getElementById('fondB').hidden,
   texte: document.getElementById('fondB').textContent, fichiers: await caches.has('cartes-ion27') ? (await (await caches.open('cartes-ion27')).keys()).length : 0, canvas: !!document.querySelector('#fond canvas') }));
