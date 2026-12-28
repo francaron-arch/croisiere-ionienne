@@ -289,6 +289,12 @@ T('E4413', 'Petit écran : chaque texte s\'ouvre sans déborder, et « retour »
   await retour(p); ok(!await p.$eval('#crewP', e => e.classList.contains('on')), 'retour 4');
 });
 
+T('E4417', 'Photo livrée avec l\'appli changée depuis la copie : la nouvelle image s\'affiche avec son crédit, pas celui gardé en base', async () => {
+  const B = await copiee(d => { d.c.ph.ligia = { a: 'Ancien auteur', u: 'https://example.org/ancienne', c: 'Ancienne légende' }; });
+  const p = await tel(); await ouvre(p, { base: B }); await rouvre(p); ok(await p.evaluate(() => CVT.CV.etat) === 'base', 'pas ouvert depuis la base');
+  const h = await p.$eval('#creds', e => e.textContent); ok(h.includes('Le catamaran au ponton de Ligia') && !h.includes('Ancien'), 'crédit : ' + h.slice(0, 200));
+});
+
 (async () => {
   construit(); const srv = await sert();
   browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--disable-gpu'] });

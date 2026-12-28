@@ -789,6 +789,7 @@ Mise à jour le 26/12, v2.24.3 ✅.
 
 **Copier et lire**
 - Quand je suis skipper, je vois « Modifier le voyage » dans le menu « Skipper ». La première fois, « Copier l'Ionienne dans la base » y range tout le contenu livré avec l'appli : rien ne change à l'écran, pour personne.
+- 🧪 v3.3.9 (#478) : le crédit et la légende d'une photo livrée avec l'appli viennent toujours de l'appli, comme l'image, même si une copie plus ancienne est en base. La photo de Ligia est celle du catamaran au ponton.
 - Quand un équipier ou un visiteur ouvre l'appli, il voit le contenu de la base. Sans réseau, il voit le dernier reçu, complet. S'il n'a jamais rien reçu, le voyage livré avec l'appli, et l'accueil dit « Copie de secours ».
 - Quand le contenu en base est illisible (abîmé, d'une version plus récente, un renvoi vers un lieu inconnu), il est ignoré en entier : la dernière version bonne reste et l'accueil le dit. Une version qui empêche l'appli de s'ouvrir est écartée après trois essais. Une mise à jour de l'appli qui ajoute un lieu ne rend pas le contenu déjà copié illisible.
 - Quand une nouvelle version arrive, l'appli se rouvre seule si je suis sur l'accueil sans rien faire, une fois ; sinon une pastille « Le voyage a changé · Afficher » attend mon geste. Une saisie n'est jamais perdue.
