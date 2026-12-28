@@ -268,9 +268,10 @@ Voir aussi : les schémas dans [ARCHITECTURE.md](ARCHITECTURE.md), les règles d
 ### Feuille de route à imprimer (✅ v2.4.0, #90)
 
 - Bouton dans Infos › Trajet, avec une invitation d'équipage seulement (pas pour le visiteur).
-- Une page à part : date du programme affiché, une ligne par jour (escales, nuit quand elle est prévue, milles, option longue si elle est affichée), VHF et numéros publics d'urgence, « à vérifier » compris. Deux pages A4 au plus.
+- Une page à part : date du programme affiché (voir ci-dessous), une ligne par jour (escales, nuit quand elle est prévue, milles, option longue si elle est affichée), VHF et numéros publics d'urgence, « à vérifier » compris. Deux pages A4 au plus.
 - Ni photo, ni note, ni horaire, ni prénom, ni contact privé, ni position, ni indicatif du bateau, ni prix, ni taxi.
 - Tant qu'elle est ouverte, l'adresse ne porte plus la clé ; rien d'autre ne s'imprime.
+- 🧪 v3.3.10 (#228) : la feuille écrit « Programme reçu le » avec la date et l'heure de la dernière réponse du serveur, jamais l'heure d'impression, et ne dit plus « à jour ». Si l'appli sait qu'elle n'est pas synchronisée : « (non synchronisé) ». Programme jamais reçu : « Programme d'origine (non synchronisé) ».
 
 ## Retour et formulaires (v2.1.1, ✅)
 

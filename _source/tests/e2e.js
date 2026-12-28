@@ -3980,6 +3980,14 @@ T('E132', 'Feuille de route : équipage seulement, sans privé, deux pages au pl
   await p.$eval('#feuilleB', e => e.click()); await sleep(600); await p.keyboard.press('Escape'); await sleep(900); ok(!await has(p, '#feuille') && await cls(p, '#infoP', 'on') && /k=demo/.test(p.url()), 'Échap : ' + p.url());
   await p.$eval('#feuilleB', e => e.click()); await sleep(600); await p.click('#feuille [data-fr="x"]'); await sleep(900); ok(!await has(p, '#feuille') && /k=demo/.test(p.url()), 'Fermer : ' + p.url());
   await retour(p); ok(!await cls(p, '#infoP', 'on'), '« retour » ferme ensuite le panneau');
+  /* la date est celle de la dernière réponse du serveur, pas l'heure courante (#228) : horloge avancée de
+     trois jours, comme sur un Wi-Fi qui a perdu Internet sans que le téléphone le remarque */
+  const recu = await p.evaluate(() => { const vrai = Date.now; Date.now = () => vrai() + 3 * 864e5; return JSON.parse(localStorage.getItem('ion27:snap:demo')).at; });
+  await hors(p, '#infoB'); await sleep(600); await p.$eval('#feuilleB', e => e.click()); await sleep(600);
+  const d = (await txt(p, '#feuille')).replace(/\s+/g, ' ');
+  const attendu = await p.evaluate(t => new Date(t).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(/\s+/g, ' '), recu);
+  ok(d.includes('Programme reçu le ' + attendu) && !/à jour au|non synchronisé/.test(d), 'date : ' + d.slice(0, 160));
+  await p.click('#feuille [data-fr="x"]'); await sleep(900); await retour(p);
   /* sans réseau, la feuille ne se dit pas à jour */
   await hors(p, '#infoB'); await sleep(600); await p.setOfflineMode(true); await p.$eval('#feuilleB', e => e.click()); await sleep(600);
   const h = await txt(p, '#feuille'); ok(/non synchronisé/.test(h) && !/à jour au/.test(h), 'hors ligne : ' + h.slice(0, 160)); await p.setOfflineMode(false);
