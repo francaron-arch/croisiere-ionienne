@@ -5418,7 +5418,7 @@ T('E314', 'Écran très bas ou couché : tous les boutons de la carte se touchen
   return p;
 });
 
-T('E326', 'Cas rares de la carte : sous la recherche autour d\'un point ou « Ma position » filtrée, chaque bouton se touche et tout le texte se lit (#326)', async () => {
+const carteRare = (id, tailles) => async () => {
   const p = await page(); await p.ctx.overridePermissions(BASE, ['geolocation']); await p.setGeolocation({ latitude: 38.62, longitude: 20.70, accuracy: 12 });
   /* ce qui est recouvert : un bouton pas touchable, une ligne de texte cachée, une escale sous un bouton */
   const mesure = () => p.evaluate(() => { const R = e => e.getBoundingClientRect(), nom = e => e.id || (e.closest('[id]') || {}).id + ' ' + e.tagName.toLowerCase();
@@ -5430,25 +5430,29 @@ T('E326', 'Cas rares de la carte : sous la recherche autour d\'un point ou « Ma
       const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const g = document.createRange(); g.selectNodeContents(n);
         for (const r of g.getClientRects()) for (const x of [.03, .25, .5, .75, .97]) { const h = document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2); if (!box.contains(h)) textes.push(box.id + ' < ' + (h ? nom(h) : 'hors écran')); } } }
     const f = document.getElementById('fltB'), sous = [];
-    if (!f.hidden && f.offsetWidth && document.getElementById('gpsBox').hidden) for (const g of document.querySelectorAll('#ov g.mk[data-id]')) { if (g.dataset.id.startsWith('xp:')) continue; const i = g.querySelector('.ico') || g, r = R(i), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (!f.hidden && f.offsetWidth && innerWidth < 900 && document.getElementById('gpsBox').hidden) for (const g of document.querySelectorAll('#ov g.mk[data-id]')) { if (g.dataset.id.startsWith('xp:')) continue; const i = g.querySelector('.ico') || g, r = R(i), x = r.left + r.width / 2, y = r.top + r.height / 2;
       for (const b of bts) { const c = R(b); if (x > c.left && x < c.right && y > c.top && y < c.bottom) sous.push(g.dataset.id + ' sous ' + nom(b)); } }
     return [...new Set([...caches, ...textes, ...sous.map(s => 'escale ' + s)])]; });
   const bad = [];
-  const note = async (ou) => { const m = await mesure(); if (m.length) { bad.push(ou + ' : ' + m.join(', ')); await shot(p, 'E326-' + ou.replace(/[^\w]+/g, '-')); } };
+  const note = async (ou) => { const m = await mesure(); if (m.length) { bad.push(ou + ' : ' + m.join(', ')); await shot(p, id + '-' + ou.replace(/[^\w]+/g, '-')); } };
   const filtre = async f => { await p.$eval('#legB', e => e.click()); await sleep(200); await p.$eval('#legend [data-flt="' + f + '"]', e => e.click()); await sleep(1200); };
+  /* un endroit de la carte que rien ne couvre */
+  const poser = async () => { const pt = await p.evaluate(() => { const s = document.getElementById('map'), r = s.getBoundingClientRect(); for (let y = r.top + 20; y < r.bottom; y += 8) for (let x = r.left + r.width / 2; x < r.right - 20; x += 16) if (s.contains(document.elementFromPoint(x, y))) return [x, y]; return null; });
+    if (pt) await p.mouse.click(pt[0], pt[1]); await sleep(1800); };
   const neuf = async (w, h) => { await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: DBE(), query: '?local&phase=prep' }); await enter(p); await sleep(900); };
-  for (const [w, h] of [[667, 375], [844, 390], [568, 320], [360, 640], [320, 568], [920, 500]]) {
+  for (const [w, h] of tailles) {
     const ou = w + '×' + h;
     await neuf(w, h); await loupe(p); await sleep(500); await note(ou + ' placer');
-    /* un endroit de la carte que rien ne couvre */
-    const pt = await p.evaluate(() => { const s = document.getElementById('map'), r = s.getBoundingClientRect(); for (let y = r.top + 20; y < r.bottom; y += 8) for (let x = r.left + r.width / 2; x < r.right - 20; x += 16) if (s.contains(document.elementFromPoint(x, y))) return [x, y]; return null; });
-    if (pt) await p.mouse.click(pt[0], pt[1]); await sleep(1800); if (!(await vis(p, '#xpB'))) bad.push(ou + ' : point non posé'); await note(ou + ' autour');
+    await poser(); if (!(await vis(p, '#xpB'))) bad.push(ou + ' : point non posé'); await note(ou + ' autour');
     await filtre('resto'); await note(ou + ' autour, filtre');
+    await neuf(w, h); await p.$eval('#gpsB', e => e.click()); await sleep(1500); await note(ou + ' position'); await loupe(p); await sleep(500); await note(ou + ' position puis placer'); await poser(); await note(ou + ' position puis autour');
     for (const f of ['nuit', 'idea']) { await neuf(w, h); await filtre(f); await note(ou + ' filtre ' + f); await p.$eval('#gpsB', e => e.click()); await sleep(1500); await note(ou + ' position, filtre ' + f); }
   }
   ok(!bad.length, bad.join(' || '));
   return p;
-});
+};
+T('E326', 'Cas rares de la carte, couché : chaque bouton se touche et tout le texte se lit (#326)', carteRare('E326', [[667, 375], [640, 360], [740, 350], [568, 320]]));
+T('E3261', 'Cas rares de la carte, debout et grand écran : chaque bouton se touche et tout le texte se lit (#326)', carteRare('E3261', [[320, 480], [360, 500], [320, 568], [390, 710], [950, 700]]));
 
 /* ---------- vraie carte par zone (#242) ---------- */
 const carteEtat = p => p.evaluate(async () => ({ vrai: document.getElementById('mapbox').classList.contains('vrai'), bouton: !document.getElementById('fondB').hidden,

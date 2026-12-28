@@ -550,7 +550,8 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E473 | Carnet : frise sur une ligne, météo manquante en tiret expliqué une fois, plus de « Bon vent ! » (#473) | auto |
 | E476 | « Retirer du programme » dernier bouton ; menu Skipper en trois groupes ; rien pour un équipier (#476) | auto |
 | E314 | Carte à 481×451, 360×500, 667×375, 844×390, 932×430 : chaque bouton se touche, aucune escale sous la puce du filtre ; fiches réduites sur écran très bas, choix « Photos » gardé en tournant (#314) | auto |
-| E326 | Carte à 667×375, 844×390, 568×320, 360×640, 320×568, 920×500 : recherche autour d'un point, filtre et « Ma position » : chaque bouton se touche, chaque ligne des bandeaux se lit, aucune escale filtrée sous un bouton (#326) | auto |
+| E326 | Carte couchée (667×375, 640×360, 740×350, 568×320) : recherche autour d'un point, filtre et « Ma position » : chaque bouton se touche, chaque ligne des bandeaux se lit, aucune escale filtrée sous un bouton (#326) | auto |
+| E3261 | Les mêmes gestes debout (320×480, 360×500, 320×568, 390×710) et sur grand écran (950×700) (#326) | auto |
 | E236 | Badges par catégorie : total, super badge à la dernière série et pas au rejeu, équipage, petit écran (#236) | auto |
 | E2750 | À bord : jour réel marqué et retrouvé, milles avec leur unité, « Nuit » ouvre la fiche ; rien hors croisière (#275) | auto |
 | E2751 | Programme modifié : accueil et jour concerné, « OK, vu », rien à la première visite, spot supprimé (#275) | auto |
@@ -1091,4 +1092,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 28/12/2026 | v3.3.3 | Champs selon le type d'une fiche (#384) : U3840 et E384 ajoutés, qui échouent sans la correction. |
 | 28/12/2026 | v3.3.2 | Restes de l'aperçu d'une photo du bateau (#383) : E3830 nouveau (échoue avec l'ancien code) ; E2990 et E3610 rejoués en local, le reste par GitHub. |
 | 28/12/2026 | v3.3.5 | Relecture de la présentation avec la même règle qu'à la première ouverture (#514) : E3462 étendu. |
-| 28/12/2026 | v3.3.6 | Cas rares de la carte (#326) : E326 (nouveau) ; E314, E232, E107, E2423, E231 et les essais E2… |
+| 28/12/2026 | v3.3.6 | Cas rares de la carte (#326) : E326, E3261 (nouveaux) ; E314, E232, E107, E2423, E231 et les essais E2… |
