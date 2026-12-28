@@ -1,6 +1,6 @@
 # Retirer l'ancien lien visiteur (démo, étape 2, #418)
 
-Suite de `2026-12-26-demo.md`. Lancé par François le 27/12/2026. **Rien n'est codé : plan à valider**, car il touche aux données, aux droits et à la navigation.
+Suite de `2026-12-26-demo.md`. **En attente jusqu’après la croisière** : le 28/12/2026, François a choisi de garder le lien visiteur pendant la croisière. Rien n’est codé ; plan à revoir et à valider à la reprise.
 
 ## But
 Un ancien lien visiteur ouvre la démo. Le programme tenu à jour par le skipper ne sort plus de l'équipage.
