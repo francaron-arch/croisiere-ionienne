@@ -105,6 +105,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U122 | Nouveautés : ajouts des autres jamais vus, même avec une vieille date (#143) | unit |
 | U140 | Genre d'une idée : « mouillage » seulement pour qui l'a déjà ; une escale le déduit de son type (#119) | unit |
 | U141 | Feuille de route : une ligne par jour, aucune nuit inventée (#90) | unit |
+| U4090 | Feuille de route : date de la dernière réponse du serveur, jamais « à jour » (#228) | unit |
 | U142 | Pas relié à l'équipage : sans voyage ou voyage d'essai de la recette, jamais un visiteur (#272) | unit |
 | U123 | Texte sur une couleur : contraste de 4,5 sur chaque jour et type (#142) | unit |
 | U130 | Mesure d'usage : l'appli et le robot donnent la même date de lundi | unit |
@@ -520,7 +521,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E114 | Mesure d'usage : Mon sac ouvert depuis l'accueil compte ; météo et résas affichées d'office, position refusée, panne partielle et skipper connecté dans un autre onglet ne comptent pas (#179) | auto |
 | E130 | Photos en grand : bateau, plan entier à 360×640, fiche ; Échap, « retour » et le lien du crédit (#110) ; les 18 photos de l'annonce puis le plan, toutes lisibles (#300) | auto |
 | E131 | Idée : un seul type, genre pour une simple idée, dessin selon le type, idée retenue signalée (#119) | auto |
-| E132 | Feuille de route : équipage seulement, sans privé, deux pages au plus, clé hors de l'adresse (#90) | auto |
+| E132 | Feuille de route : équipage seulement, sans privé, deux pages au plus, clé hors de l'adresse (#90) ; date de réception et non d'impression (#228) | auto |
 | E133 | Affichage : Sombre et Clair forcés et gardés, Auto suit le téléphone, visiteur en Auto (#50) | auto |
 | E134 | Quiz : ma place, les joueurs, le podium à portée, ce qu'il reste à gagner, hors ligne et après le départ (#178) | auto |
 | E151 | Navigateur ancien sans `light-dark()` : panneaux opaques en clair, Urgences lisible, même avec Sombre choisi (#270) | auto |
