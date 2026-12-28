@@ -2,7 +2,7 @@
 
 Demandé par François le 28/12/2026 : « l'envoi d'un lien d'une croisière suffit pour avoir accès à un voyage sous réserve uniquement de se connecter avec son compte Google ». Liés : suivi #483, #534.
 
-**État : plan corrigé après l'échange 1 (28/12), en attente de l'accord de François. Suivi #535.**
+**État : plan accepté le 28/12, code en cours. Suivi #535.**
 
 ## But
 Un équipier reçoit un lien, comprend l'appli, se connecte avec Google et entre. Sans connexion, il voit la démo.
@@ -18,20 +18,20 @@ Un équipier reçoit un lien, comprend l'appli, se connecte avec Google et entre
 - Rien. L'ancien lien visiteur (`#v=`) n'est pas touché dans ce chantier.
 
 ## Ce qui change
-- Écrans : première ouverture, bandeau « Me connecter » de la démo, avertissement dans Facebook, Instagram ou Line, demande en attente, refus, « Qui a accès » (retirer, couper le lien, activer l'entrée avec Google).
-- Données : tout à part, sous `portes/<clé>` (état, code du lien, membres, bannis), que les règles d'avant refusent. État par voyage, posé par le skipper seul : éteint, « inscription ouverte » (rien d'exigé), « exigé ». Le code du lien n'est lisible que du skipper et des membres ; sans code enregistré, personne ne s'inscrit.
+- Écrans : première ouverture, bandeau « Me connecter » de la démo, avertissement dans Facebook, Instagram ou Line, demande en attente, refus, « Qui a accès » (retirer, couper le lien).
+- Données : tout à part, sous `portes/<clé>` (état, code du lien, membres, bannis), que les règles d'avant refusent. Aucun bouton (François, 28/12) : l'appli du skipper allume l'entrée Google à sa première ouverture. Le code du lien n'est lisible que du skipper et des membres ; sans code enregistré, personne ne s'inscrit.
 - Voyages passés : une demande sous le voyage, que seul son propriétaire liste.
-- Règles à coller par François. La vraie appli d'aujourd'hui marche tant que l'entrée avec Google n'est pas « exigée ».
+- Règles à coller par François. La vraie appli d'aujourd'hui marche tant que l'entrée n'est pas allumée.
 - Sauvegarde : ni membres, ni bannis, ni code, ni demandes ; l'état de la porte seul.
-- Reprise : les équipiers déjà entrés se connectent une fois et gardent prénom, votes et ajouts. « Exiger » vient après la mise en production et avant le départ, jamais en mer.
-- Retour arrière : entrée « éteinte » d'abord, ensuite l'appli d'avant, les règles en dernier.
+- Reprise : les équipiers déjà entrés se connectent une fois et gardent prénom, votes et ajouts. Ordre : règles collées (sans effet), mise en production, ouverture par le skipper. L'équipage est prévenu avant d'ouvrir l'appli avec du réseau.
+- Retour arrière : entrée remise à « off » dans la base d'abord, ensuite l'appli d'avant, les règles en dernier.
 
 ## Ce qui pourrait casser
 - Lien transféré : la personne écrit jusqu'à son retrait (accepté par François). « Retirer » propose de couper le lien.
-- Téléphone pas à jour au moment d'« exiger » : ce qu'il n'avait pas envoyé est perdu ; l'écran le dit.
+- Téléphone pas à jour au moment de l'allumage : ce qu'il n'avait pas envoyé est perdu ; l'écran le dit.
 - Hors ligne : la copie du téléphone reste lisible ; seul un refus du serveur ferme.
-- iPhone : Safari et l'appli installée se connectent chacun une fois ; connexion à essayer sur un vrai téléphone avant d'« exiger ».
-- Personne sans compte Google : reste dans la démo. Entrée « exigée » puis éteinte : les retirés peuvent revenir, l'écran le dit.
+- iPhone : Safari et l'appli installée se connectent chacun une fois ; connexion à essayer sur un vrai téléphone avant la mise en production.
+- Personne sans compte Google : reste dans la démo. Entrée allumée puis éteinte : les retirés peuvent revenir, l'écran le dit.
 
 ## Tests
 - Règles (émulateur) : sans Google, rien ; ancien lien coupé, pas d'inscription ; retiré, plus rien ; vraie appli d'avant, chaque état ; restauration.
