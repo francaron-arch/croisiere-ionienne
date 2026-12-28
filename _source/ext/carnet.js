@@ -179,7 +179,7 @@ function cnCheck(){clearTimeout(cnT);if(!FRESH.carnet||!FRESH.carnetp)return;
 /* Où est maintenant le souvenir corrigé : une proposition publiée pendant que le skipper la corrigeait
    est au carnet. Sert à l'enregistrement et au liseré d'« Enregistrer » (#371). Absent : rien. */
 const cnLa=({c,id})=>[c,ISSK?"carnet":c].find(k=>DATA[k].some(x=>x.id===id));
-function cnSave(text){const{c:from,id,base}=CNE.edit,img=CNE.img;
+function cnSave(text){const{id,base}=CNE.edit,img=CNE.img;
   const c=cnLa(CNE.edit),x=c&&DATA[c].find(y=>y.id===id);
   /* juste après une réouverture ou sans réseau : absent ne veut pas dire retiré (#368) */
   if(!x&&!(SRV.carnet&&SRV.carnetp)){CNE.text=text;cnSauve();toast("Les souvenirs ne sont pas encore arrivés : ta correction reste là, réessaie dans un instant.",6000);return}
