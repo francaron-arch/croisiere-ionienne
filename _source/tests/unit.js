@@ -19,7 +19,7 @@ const box = {
 };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'donnees', 'voyage.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8') +
-  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal})', box);
+  ';Object.assign(globalThis,{accueilMode,choixVote,parseVitrine,lienVide,suppSuivi,cnAGarder,cnRelu,glisse,doubleToucher,gmapsLien,morceauxLiens,setP,cleanNotes,accInvite,aFaire,vuIds,nouveautes,contraste,texteSur,okId,okUrl,okImg,okDocs,cleanProg,cleanDays,cleanIdeas,unreadNews,hello,slug,latin,tripPath,eqActif,skRole,fsProblem,packDay,distNm,gpsInfo,cleanEnvies,quizPtsPassage,quizSec,quizTemps,quizSeries,quizBest,quizNouveau,quizAPrendre,cleanQuiz,sansTrace,quizBoard,quizVotes,quizHard,lundiDe,usageDu,usageSur,mergeDeep,envyWho,nightRisk,metOk,progDecide,radioPos,metAge,cleanCarnet,cnPatch,restoreSeq,outWho,seaGrid,seaRoute,crossesLand,dayAlerts,bestInsert,manDepart,manPas,manFin,ideaInProg,deplaceId,nightsBack,cleanCrew,voixPresentes,porteurPresent,badgeState,splitIdeas,dayReset,sortByDist,osmNote,genreTerm,quizPlace,badgeEtat,cleanBring,cleanPolls,cleanDocs,cleanNews,cleanConf,visCredit,photoVisiteur,seaOk,metFresh,sleepDay,otherLink,visKey,apercuDe,genresIdee,genreEnregistre,genreCoche,familleIdee,lieuDansSaisie,lignesFeuille,pasRelie,periode,cnJour,cnBrouillon,cnReserve,wxMer,wxNiveau,wxVent,setP,cnPos,cnDansZone,cnPres,cleanIci,cleanBord,cnDuree,superBadges,grouperJournal,nouveauteAMontrer,jourLocal,carteXY,carteLL,carteMille,zoneRect,horsZone,carteCle,carteAPrendre,carteAJour,carteMarqueOk,poids,retFile,retAvec,retSans,retAProposer,cadreLibre,journalRecent,tagVoyage,masqueJournal})', box);
 const C = box;
 const plain = o => JSON.parse(JSON.stringify(o)); // objets du bac à sable → objets normaux pour deepEqual
 
@@ -1903,9 +1903,9 @@ test('U392 nouveautés : rien la première fois ni sur une valeur abîmée, puis
 
 /* ---------- 3.0 : voyages passés (fonctions pures de _source/v3/voyage-format.js) ----------
    Voyage inventé (voyage-invente.js) : aucun lieu, titre ni personne réels. */
-const VF = (() => { const b = { TextEncoder, Uint8Array, setTimeout }; vm.createContext(b);
+const VF = (() => { const b = { TextEncoder, TextDecoder, Uint8Array, atob, btoa, crypto: require('node:crypto').webcrypto, setTimeout }; vm.createContext(b);
   vm.runInContext(['voyage-format.js', 'voyage-regles.js', 'voyage-corrige-regles.js', 'essais/voyage-memoire.js', 'voyage-histoire-regles.js', 'voyage-moteur.js', 'voyage-bateau-regles.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'v3', f), 'utf8')).join('\n') +
-    ';Object.assign(globalThis,{voyExport,voyExportTexte,voyTexteLu,voyChef,voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyMoments,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiLibres,hiMuettes,hiEnveloppe,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche,hiOrigines,batEntete,batTable,batFiltre,cleanBat,cleanBatFiche,batNom,batHtml,batImporter,batRetirer,batVider,batMenage,batImgId})', b);
+    ';Object.assign(globalThis,{voyQui,voyQuiNet,voyStatut,voyPrenom,albumOk,albumFerme,albumOuvre,voyExport,voyExportTexte,voyTexteLu,voyChef,voyMax,voyIdOk,voyDateOk,voyDates,voyTexte,voyEntete,voyEnteteLong,voyTable,voyJson,voyFiltrer,voyMillesJour,voyMilles,voyMillesTexte,voyMeteo,voyMeteoTexte,voyMeteoJour,voyMeteoTable,voyMoments,voyForce,voyVentCap,voyEau,voyCielIco,voyVentNom,voyNiveauJour,voyNiveauNom,voyResume,voyDocs,voyIdDe,voyIciOk,voyPoids,voyLots,voyImgOk,cleanVFiche,cleanVJours,cleanVLieux,cleanVPhotos,cleanVSuppose,cleanVTextes,voyTextesDuJour,voyTextesSansJour,hiConvertit,hiManque,hiPerdent,hiAttente,hiLibres,hiMuettes,hiEnveloppe,hiMeteo,hiNoms,hiPoints,voyHeure,voyAnnulable,voyRetirees,voyIssue,voyAdresse,voyParPersonne,voyLien,voyLienId,voyMessage,voyCleImage,voyCopieEtat,voyPoidsPhotos,voyCopieSort,voyTri,voyPhotosDuJour,voyVisibles,voyEtapeInconnue,voyPreuveTexte,voyEtapeNom,voyJournee,voyPeriode,voyJourNom,voyCarte,voyCadre,voyGroupes,voyAnnees,voyJpegSegments,voyJpegPropre,voyJpegNet,voyJpegTaille,vyMemoire,voyCode,voyLire,voyGrande,voyListe,voyImporter,voyEffacer,voyMarque,voyMaj,voyMemeChamps,voyCouvBascule,voyRangements,voyTrajetsSurs,voyMonte,voyVol,voyMnJour,voyAVerifier,cleanVAjouts,voyNomAjout,voyNoms,voyAjoutId,voyMemeAjout,voyFusion,voyFusionJour,voyResumeFiche,hiOrigines,batEntete,batTable,batFiltre,cleanBat,cleanBatFiche,batNom,batHtml,batImporter,batRetirer,batVider,batMenage,batImgId})', b);
   return b; })();
 const INV = require('./voyage-invente.js');
 const filtre = o => plain(VF.voyFiltrer(o));
@@ -2980,4 +2980,31 @@ test('U3910 (#391) un voyage exporté pour une IA se relit à l\'identique, sous
   eqv(r.v.lieux, v.lieux); eqv(r.v.jours, v.jours); eqv(r.v.photos, {});
   assert.equal(VF.voyTexteLu(t).v.voyage.cle, r.v.voyage.cle, 'même texte, même clé');
   assert.ok(VF.voyTexteLu('pas de bloc').erreur); assert.ok(VF.voyTexteLu('{ "format": 1, "voyage": ').erreur);
+});
+
+test('U2400 (#240) à la manœuvre : le moteur gauche fait tourner à droite ; arrivée, voisin, quai trop vite', () => {
+  let s = C.manDepart(); s.l = 1; for (let i = 0; i < 20; i++) s = C.manPas(s, .05); assert.ok(s.h > 90 && s.v > 0);
+  s = C.manDepart(); s.l = s.r = -1; for (let i = 0; i < 20; i++) s = C.manPas(s, .05); assert.ok(s.v < 0 && s.x < 28, 'marche arrière');
+  const f = o => C.manFin(Object.assign(C.manDepart(), { x: 50, h: 0, y: 118 }, o));
+  assert.deepEqual([f({}), f({ l: 1 }), f({ y: 70 }), f({ x: 34 }), f({ y: 124, v: -5 }), f({ y: 5 })], ['ok', '', '', 'voisin', 'quai', 'large']);
+});
+
+test('U4830 (#483) qui a accès : prénoms et statuts, jamais d\'adresse ; sans statut, équipier', () => {
+  const L = [{ v: 'a', a: 'z@e.fr', n: 'Zoé', s: 'invite' }, { v: 'a', a: 'b@e.fr' }, { v: 'b', a: 'c@e.fr', n: 'Autre' }, { v: 'a', a: 'd@e.fr', n: 'Ali x@y.fr', s: 'skipper' }, null];
+  assert.deepEqual(plain(VF.voyQui(L, 'a')), [{ n: '', s: 'equipier' }, { n: 'Ali', s: 'equipier' }, { n: 'Zoé', s: 'invite' }]);
+  assert.equal(VF.voyQuiNet(undefined, true), null); assert.deepEqual(plain(VF.voyQuiNet({ l: 'x' })), []);
+});
+test('U5120 (#512) album : seul un lien Google Photos ; chiffré, illisible sans la clé du voyage', async () => {
+  for (const u of ['https://photos.app.goo.gl/Ab12', 'https://photos.google.com/share/AF1?key=x']) assert.ok(VF.albumOk(u), u);
+  for (const u of ['http://photos.app.goo.gl/a', 'https://photos.app.goo.gl.evil.fr/a', 'javascript:alert(1)', 'https://photos.google.com/a"x', '']) assert.ok(!VF.albumOk(u), u);
+  const u = 'https://photos.app.goo.gl/Ab12', a = await VF.albumFerme(u), b = await VF.albumFerme(u);
+  assert.ok(!JSON.stringify(a.lien).includes('goo.gl') && a.cle.k !== b.cle.k && a.lien.c !== b.lien.c);
+  assert.equal(await VF.albumOuvre(a.lien, a.cle), u); assert.equal(await VF.albumOuvre(a.lien, b.cle), null); assert.equal(await VF.albumOuvre(a.lien, undefined), null);
+});
+test('U5121 (#512) sauvegarde des voyages passés : la clé des albums (dossier cle) n’est jamais copiée, le lien chiffré oui', async () => {
+  const os = require('node:os'), zlib = require('node:zlib'), f = path.join(os.tmpdir(), 'u5121-' + process.pid + '.json.gz');
+  const { copierVoyages } = await import(path.join(__dirname, '..', 'backup', 'voyages.mjs'));
+  await copierVoyages({ projet: 'essai', voyages: async () => ['v1'], voyage: async () => ({ equipage: { album: { c: 'chiffré', iv: 'i' } }, cle: { album: { k: 'SECRET-DE-CLE' } } }) }, f);
+  const t = zlib.gunzipSync(fs.readFileSync(f)).toString('utf8'); fs.unlinkSync(f);
+  assert.ok(t.includes('chiffré') && !t.includes('SECRET-DE-CLE'), t);
 });

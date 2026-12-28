@@ -1013,3 +1013,25 @@ function menuGroupes(h){if(h.indexOf("<h2>Skipper</h2>")<0)return h;const[tete,.
 /* Ponctuation gardée avec son mot (#471) : le mot et son « ? » ou « : » ne se séparent pas en fin de ligne.
    Reçoit un texte DÉJÀ échappé ; le texte lu à l'écran reste le même, au caractère près. */
 function insec(h){return h.replace(/((?:« )?[^\s<>]+(?: [?!:;»])+|« [^\s<>]+)/g,'<span class="nw">$1</span>')}
+
+/* ---------- à la manœuvre (#240) ----------
+   Port vu du dessus, 100 sur 140, quai en bas. s : {x, y, h (cap en degrés, 0 = étrave vers le haut), v, w, l, r} ;
+   l et r : moteurs gauche et droit (1 avant, 0 point mort, -1 arrière). Simplifié : ni vent ni courant. */
+const MAN_VOISINS=[[10,98,34,134],[66,98,90,134]];
+function manDepart(){return{x:28,y:35,h:90,v:0,w:0,l:0,r:0}}
+/* un pas de dt secondes : la vitesse et la rotation rejoignent peu à peu ce que demandent les moteurs (inertie).
+   Moteur gauche en avant seul : l'étrave part à droite. */
+function manPas(s,dt){const v=s.v+((s.l+s.r)*4-s.v)*dt*.8,w=s.w+((s.l-s.r)*18-s.w)*dt*1.5,h=(s.h+w*dt+360)%360,a=h*Math.PI/180;
+  return{x:s.x+Math.sin(a)*v*dt,y:s.y-Math.cos(a)*v*dt,h,v,w,l:s.l,r:s.r}}
+/* les quatre coins de la coque (14 sur 23) */
+function manCoins(s){const a=s.h*Math.PI/180,f=[Math.sin(a),-Math.cos(a)],d=[Math.cos(a),Math.sin(a)];
+  return[[1,1],[1,-1],[-1,1],[-1,-1]].map(([i,j])=>[s.x+f[0]*11.5*i+d[0]*7*j,s.y+f[1]*11.5*i+d[1]*7*j])}
+/* "" en route ; "voisin", "quai" (arrivé trop vite), "large" (sorti) ; "ok" : arrière dans la place, droit, moteurs
+   coupés et presque arrêté */
+function manFin(s){const C=manCoins(s);
+  if(C.some(([x,y])=>MAN_VOISINS.some(([x1,y1,x2,y2])=>x>x1&&x<x2&&y>y1&&y<y2)))return"voisin";
+  const bas=Math.max(...C.map(c=>c[1]));
+  if(bas>134&&Math.abs(s.v)>2||bas>137)return"quai";
+  if(C.some(([x,y])=>x<0||x>100||y<0))return"large";
+  const droit=Math.min(s.h,360-s.h)<12;
+  return droit&&Math.abs(s.x-50)<6&&bas>=124&&!s.l&&!s.r&&Math.abs(s.v)<1.5?"ok":""}

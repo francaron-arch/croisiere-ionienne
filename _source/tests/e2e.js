@@ -4068,6 +4068,9 @@ T('E153', 'Sans invitation : « Aucun voyage pour l\'instant », coller le lien 
   ok(await vis(p, '#lienH') && /Aucun voyage pour l'instant/.test(await txt(p, '#lienH')) && /Coller mon lien d'invitation/.test(await txt(p, '#lienB')), 'accueil sans voyage absent : ' + await txt(p, '#lienH'));
   ok((await p.$$eval('#accB > button:not([hidden])', a => a.map(e => e.id))).join() === 'goAcc,goInfo,goPlus', 'barre sans voyage');
   ok(await vis(p, '#goDemo') && await p.$eval('#goDemo', e => e.getAttribute('href') === 'demo/'), 'démonstration absente');
+  /* #496 : une personne désignée, sans lien, retrouve ses voyages avec Google */
+  ok(await vis(p, '#goSso') && /avec Google/.test(await txt(p, '#goSso')), 'retrouver ses voyages absent');
+  await p.click('#goSso'); await sleep(500); ok(await p.evaluate(() => !!document.querySelector('#vyP.on')), '« Mes voyages » ne s\'ouvre pas'); await p.evaluate(() => history.back()); await sleep(600);
   ok(!(await vis(p, '#goB')) && !(await vis(p, '#todoH')) && !(await vis(p, '#newsS')), 'l\'accueil d\'un voyage reste affiché');
   ok(!(await vis(p, '#lienOff')), 'annonce hors ligne affichée avec du réseau'); await shot(p, 'E153_accueil');
   await p.setOfflineMode(true); await p.evaluate(() => window.dispatchEvent(new Event('offline'))); await sleep(200);
@@ -5080,6 +5083,18 @@ const bloc = (p, j) => txt(p, '#cards .jour[data-j="' + j + '"]');
 const ajoute = async (p, j) => { await p.$eval('#cards [data-jadd="' + j + '"]', e => e.click()); await sleep(600); };
 const idees = p => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ion27db:demo')).ideas));
 const envoie = async p => { await p.$eval('#ideaF .acts .btn:not(.s)', e => e.click()); await sleep(800); };
+T('E2400', 'À la manœuvre : les deux moteurs pilotent le bateau ; choc dit, « Recommencer », arrivée « Geste fait » ; petit écran (#240)', async () => {
+  const p = await page({ width: 320, height: 640, isMobile: true, hasTouch: true }); await open(p, { me: 'paul', db: { crew: CREW } }); await crew(p, 'jeu');
+  const va = async s => { await p.$eval('#crB [data-man="' + s + '"]', e => e.click()); await sleep(200); };
+  await va('go'); const pos = () => p.$eval('#manB', e => e.getAttribute('transform')); const d = await pos(); await noOverflow(p, 'manœuvre');
+  await va('l1'); await sleep(1200); ok((await pos()) !== d, 'le bateau ne bouge pas');
+  await p.$eval('#manB', e => { Object.assign(e.man, { x: 34, y: 118, h: 0, v: 0, w: 0, l: 0, r: 0 }); }); await sleep(400);
+  ok(/bateau voisin/.test(await txt(p, '#crB')), 'choc non dit'); await va('go');
+  await p.$eval('#manB', e => { Object.assign(e.man, { x: 50, y: 118, h: 0 }); }); await sleep(400);
+  ok(/Geste fait/.test(await txt(p, '#crB')), 'arrivée non dite : ' + await txt(p, '#crB'));
+  await va('quit'); ok(await has(p, '#crB [data-man="go"]') && !(await has(p, '#manB')), 'retour au jeu');
+  return p;
+});
 T('E3320', 'Liste : le skipper range les idées d\'un jour avec les flèches, l\'ordre reste ; un équipier n\'a pas de flèches (#332)', async () => {
   const db = () => ({ ...DBE(), crew: CREW, ideas: { i1: { t: 'Plage', cat: 'plage', day: 'mar', at: 1, likes: {} }, i2: { t: 'Taverne', cat: 'resto', day: 'mar', at: 2, likes: {} } } });
   const p = await page(); await open(p, { me: 'fran', sk: true, db: db() }); await enter(p); if (!(await cls(p, '#app', 'liste'))) await p.click('#vueB'); await sleep(400); await p.click('#dayBar [data-d="mar"]'); await sleep(600);

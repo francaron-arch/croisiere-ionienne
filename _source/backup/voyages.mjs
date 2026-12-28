@@ -23,7 +23,7 @@ export async function copierVoyages(f, file) {
     yield ligne({ format: 1, at: new Date().toISOString(), projet: f.projet });
     for (const v of ids) {
       const voyage = await f.voyage(v); lignes.push(ligneVoyage(v, voyage));
-      for (const [c, docs] of Object.entries(voyage)) for (const [i, d] of Object.entries(docs)) { n++; yield ligne({ v, c, i, d }); }
+      for (const [c, docs] of Object.entries(voyage)) if (c !== 'cle') for (const [i, d] of Object.entries(docs)) { n++; yield ligne({ v, c, i, d }); }
     }
     yield ligne({ fin: n });
   }

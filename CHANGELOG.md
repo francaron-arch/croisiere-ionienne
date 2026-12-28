@@ -5,9 +5,14 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 Dans la vraie appli : 3.1.0
 
 ## 3.2.0 · 28/12
+- Voyages passés, partage : un prénom et un statut par personne (« Invité » en lecture seule, proposé d'office ; « Équipier » peut ajouter). Chacun voit « Qui a accès », sans adresse.
+- Voyages passés : un lien vers un album Google Photos, chiffré, visible des seules personnes désignées.
+- Voyages passés : nouveaux écrans, onglets Jours, Carte, Météo, Gérer en haut et un trajet par ligne dans Météo.
+- Sans lien : « Retrouver mes voyages avec Google », à côté de la démonstration.
 - « Plus » a maintenant « Mes réglages » : ton prénom et le choix clair ou sombre (qui quitte Équipage).
 - Voyages passés : « Exporter pour une IA », puis sa réponse se colle dans « Importer un voyage » (sans photos).
 - Un nouveau voyage : le skipper importe le fichier du bateau, l'équipage voit sa page.
+- Jeu : « Arriver au quai », le bateau à piloter avec ses deux moteurs.
 - Liste du programme : le skipper range les idées de chaque jour avec deux flèches.
 - Voyages passés : la carte sans réseau a des côtes plus fines.
 - Sur ordinateur et tablette, l'accueil et la barre du bas sont centrés et les boutons se mettent côte à côte.

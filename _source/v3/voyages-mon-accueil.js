@@ -42,7 +42,9 @@ function accDessine(recu){const m=accMode(),R=document.documentElement;
     accCartes();if(recu!==true||!ACCG.length)accGardes()}
   else if(A)A.remove();
   if(m==="rien"){
-    if(!D){D=document.createElement("div");D.id="accR";D.innerHTML='<a class="ghost" id="goDemo" href="demo/">Voir un voyage de démonstration</a>'+(window.RECETTE&&TK?'<button class="lnk" data-acc="essai">Voyage d\'essai (recette)</button>':"");
+    if(!D){D=document.createElement("div");D.id="accR";D.innerHTML='<a class="ghost" id="goDemo" href="demo/">Voir un voyage de démonstration</a>'+
+      /* sans lien, une personne désignée retrouve ses voyages avec son compte Google (#496) */
+      '<button class="ghost" data-acc="tous" id="goSso">Retrouver mes voyages avec Google</button>'+(window.RECETTE&&TK?'<button class="lnk" data-acc="essai">Voyage d\'essai (recette)</button>':"");
       $("splash").querySelector(".spft").before(D)}}
   else if(D)D.remove()}
 

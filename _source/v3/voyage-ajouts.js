@@ -24,7 +24,7 @@ function vyBrHtml(v){const L=(VYE.br||[]).filter(b=>!v||b.v===v);if(!L.length)re
     (b.texte?'<textarea class="vylien" readonly rows="2" aria-label="Ton texte">'+esc(b.texte)+'</textarea>':"")+'<button class="btn s sm" data-vy="br-go" data-id="'+esc(b.k)+'">Envoyer</button> <button class="btn d sm" data-vy="br-ote" data-id="'+esc(b.k)+'">Jeter</button>').join("")+'</div>'}
 
 /* ---------- formulaire ---------- */
-const vyPeutAjouter=()=>!!VYE.v&&!VYE.v.mien&&VYE.v.fiche.etat==="complet";
+const vyPeutAjouter=()=>!!VYE.v&&!VYE.v.mien&&VYE.v.fiche.etat==="complet"&&!(VYE.plus&&VYE.plus.v===VYE.v.id&&VYE.plus.statut==="invite");
 function vyFoOuvre(d){const v=VYE.v;if(!vyPeutAjouter())return;if(!vyBrMoi())return;
   VYE.fo={v:v.id,uid:vyBrMoi(),titre:v.fiche.titre,d:d||v.fiche.debut,etape:"",nom:VYE.monNom||"",texte:"",imgs:[],msg:"",occupe:false};vyVa({vue:"ajout"})}
 function vyAjoutHtml(){const F=VYE.fo,v=VYE.v;if(!F||!v)return"";const M=voyAjoutMax(),E=v.jours[F.d]&&v.jours[F.d].etapes||[];

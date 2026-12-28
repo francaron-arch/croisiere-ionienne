@@ -99,7 +99,8 @@ console.log('B4 règles de base et vitrines : OK');
   await (ouverte ? plus(eq, jour(-7), 'sac') : denied(plus(eq, jour(-7), 'sac'), 'semaine close'));
   for (const [sem, q] of [[jour(-14), 'semaine close'], [jour(7), 'semaine future'], [jour(1), 'mardi'], ['2026-02-30', 'date impossible'], ['2026-13-01', 'mois impossible'], [L + 'x', 'nom inconnu'], ['total', 'nom libre']])
     await denied(plus(eq, sem, 'sac'), q);
-  await denied(setDoc(u(eq, jour(-7)), { sac: 2 }), 'création à 2');
+  /* du lundi au mercredi la semaine d'avant vient d'être créée à 1 : « 3 » y reste un saut de deux */
+  await denied(setDoc(u(eq, jour(-7)), { sac: ouverte ? 3 : 2 }), 'création ou saut à 2');
   await denied(plus(eq, L, 'sac', 1, 'invente-usage'), 'voyage non déclaré');
   /* #276 : fiche pleine (les 33 noms), la limite de calculs d'une règle tient pour chacun d'eux */
   const P = 'rec_' + K; // fiche remplie comme le fait l'appli : un nom par envoi
