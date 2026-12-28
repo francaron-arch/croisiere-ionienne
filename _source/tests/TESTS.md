@@ -105,6 +105,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U122 | Nouveautés : ajouts des autres jamais vus, même avec une vieille date (#143) | unit |
 | U140 | Genre d'une idée : « mouillage » seulement pour qui l'a déjà ; une escale le déduit de son type (#119) | unit |
 | U141 | Feuille de route : une ligne par jour, aucune nuit inventée (#90) | unit |
+| U4090 | Feuille de route : date de la dernière réponse du serveur, jamais « à jour » (#228) | unit |
 | U142 | Pas relié à l'équipage : sans voyage ou voyage d'essai de la recette, jamais un visiteur (#272) | unit |
 | U123 | Texte sur une couleur : contraste de 4,5 sur chaque jour et type (#142) | unit |
 | U130 | Mesure d'usage : l'appli et le robot donnent la même date de lundi | unit |
@@ -136,6 +137,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | U346 | Quand demander qui on est, et quand présenter l’appli (#346) | unit |
 | U3361 | « Le bon plan » : seules les adresses https sont des liens, ponctuation exclue, texte recollé inchangé (#336) | unit |
 | U380 | Lien d'idée avec une apostrophe gardé en %27 ; http, guillemets, chevrons et espaces refusés (#380) | unit |
+| U385 | « Https:// » reconnu, adresse impossible à garder signalée, lien Navily à apostrophe gardé (#385) | unit |
 | U302 | Glisser en plein écran : gauche suivante, droite précédente ; rien si le geste est court, vertical ou la photo agrandie (#302) | unit |
 | X288 | Hors ligne : fausse page « OK », autre fichier ouvert en page, fausse photo, faux réglages : la bonne copie reste ; une page plus récente est gardée (#288) | auto |
 | U3150 | Carnet : jour proposé, avant 4 h la veille, aucun hors croisière (#315) | unit |
@@ -381,6 +383,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E16 | Escale proposée : sur la carte, bouton Propositions, vote pour ou contre, pas de « retenir » pour un équipier | auto |
 | E3361 | Lien d'une idée sur la fiche de l'escale : touchable (escale déjà au programme ou retenue à l'instant), nouvel onglet, texte inchangé, rien d'autre touchable, visiteur compris (#336) | auto |
 | E380 | Idée déjà enregistrée ou saisie avec un lien à apostrophe : « Voir le lien » est là et pointe la bonne page (#380) | auto |
+| E385 | Idée, fiche du skipper, réservation : « Https:// » gardé, refus avec message et saisie intacte (#385) | auto |
 | E17 | Le skipper retient une escale : aperçu des milles, programme, « à vérifier », alerte et horaires à revoir | auto |
 | E18 | Voter 👎 sur une escale, la retirer puis la remettre | auto |
 | E19 | Votes 👍 👎 réellement touchables sur petit écran (360 × 640), équipier et skipper : cartes du programme, fiches d'escale et d'activité, liste et fiche d'une proposition | auto |
@@ -520,7 +523,7 @@ Un test échoue aussi s'il y a une erreur JavaScript ou une erreur dans la conso
 | E114 | Mesure d'usage : Mon sac ouvert depuis l'accueil compte ; météo et résas affichées d'office, position refusée, panne partielle et skipper connecté dans un autre onglet ne comptent pas (#179) | auto |
 | E130 | Photos en grand : bateau, plan entier à 360×640, fiche ; Échap, « retour » et le lien du crédit (#110) ; les 18 photos de l'annonce puis le plan, toutes lisibles (#300) | auto |
 | E131 | Idée : un seul type, genre pour une simple idée, dessin selon le type, idée retenue signalée (#119) | auto |
-| E132 | Feuille de route : équipage seulement, sans privé, deux pages au plus, clé hors de l'adresse (#90) | auto |
+| E132 | Feuille de route : équipage seulement, sans privé, deux pages au plus, clé hors de l'adresse (#90) ; date de réception et non d'impression (#228) | auto |
 | E133 | Affichage : Sombre et Clair forcés et gardés, Auto suit le téléphone, visiteur en Auto (#50) | auto |
 | E134 | Quiz : ma place, les joueurs, le podium à portée, ce qu'il reste à gagner, hors ligne et après le départ (#178) | auto |
 | E151 | Navigateur ancien sans `light-dark()` : panneaux opaques en clair, Urgences lisible, même avec Sombre choisi (#270) | auto |
@@ -732,6 +735,7 @@ Passer en historique : `node _source/tests/histoire-e2e.js [E4071]` (même princ
 | E4408 | L'Ionienne en base : une nouvelle version arrive : sur l'accueil l'appli se rouvre une fois ; pendant une lecture ou une saisie, une pastille attend (#440) | auto (contenu-e2e.js) |
 | E4409 | L'Ionienne en base : fiche d'un lieu et journée modifiées : chaque geste se défait d'un toucher, sauf si la fiche a changé depuis (#440) | auto (contenu-e2e.js) |
 | E4410 | L'Ionienne en base : photo du téléphone sur un lieu : l'équipage la voit ; le programme garde la photo d'origine, pour une version d'avant ; on la retire (#440) | auto (contenu-e2e.js) |
+| E4420 | Première photo du téléphone sur un lieu sans photo : enregistrée, pas prise pour une adresse (#385) | auto (contenu-e2e.js) |
 | E4411 | L'Ionienne en base : visiteur : ni budget, ni passage caché, ni historique ; lien coupé, la copie part (#440) | auto (contenu-e2e.js) |
 | E4412 | L'Ionienne en base : copiée, l'appli montre la même chose qu'avant ; votes, idées et carnet intacts (#440) | auto (contenu-e2e.js) |
 | E4413 | L'Ionienne en base : petit écran : chaque texte s'ouvre sans déborder, et « retour » remonte d'un cran à la fois (#440) | auto (contenu-e2e.js) |
@@ -1100,3 +1104,4 @@ Lancé sur un faux Firebase (émulateur Firestore et Auth, vraies règles `fires
 | 28/12/2026 | v3.3.7 | Ordre de Résas & infos (#526) : U526, E526 nouveaux (échouent avec l'ancien tri) ; E7, E472 et unitaires rejoués. |
 | 28/12/2026 | v3.3.8 | Cas rares de la carte (#326) : E326, E3261 (nouveaux) ; E314, E232, E107, E2423, E231 et les essais E2… |
 | 28/12/2026 | v3.3.9 | Badge tu sans prénom choisi (#377) : E377 nouveau (échoue avec l'ancien code) ; unitaires, E181, E236, E285, E178, E134, I8 et Q rejoués en local, le reste par GitHub. |
+| 28/12/2026 | v3.3.9 | Adresses saisies (#385) : U385, E385 (échouent sans la correction) ; unitaires et essais voisins en local, toute la suite par GitHub à la recette. |

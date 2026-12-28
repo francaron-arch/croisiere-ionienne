@@ -4,7 +4,11 @@ Ce qui change pour l'équipage, en langage simple. Une entrée par nouvelle vers
 
 Dans la vraie appli : 3.3.1
 
+## 3.3.10 · 28/12
+- Feuille de route : elle donne la date à laquelle le programme a été reçu, et ne dit plus « à jour » quand le Wi-Fi n'a peut-être plus Internet.
+
 ## 3.3.9 · 28/12
+- Liens saisis : « Https:// » avec une majuscule est reconnu, un lien Navily avec une apostrophe reste, et une adresse impossible à garder est signalée au lieu de disparaître.
 - Jeu : sans prénom choisi, la fin d'une épreuve dit « Épreuve réussie » et n'annonce plus un badge peut-être déjà gagné ailleurs.
 
 ## 3.3.8 · 28/12
